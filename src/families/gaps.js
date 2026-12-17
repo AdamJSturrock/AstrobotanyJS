@@ -6,6 +6,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
 import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
+import { veil, veilShape } from '../parts/gaps-veil.js'
 import { along, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
@@ -137,6 +138,35 @@ defineFamily({
     }
     forms.length = Math.min(forms.length, far)
     for (const [i, f] of forms.entries()) { const ph = rng.next(); m.at(frame(f.p, rng.dir(), rng.dir()), f.s).bind(rng.range(0.55, 1), ph); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'veilcorals', poster: 3, name: 'Redveils', habitat: 'reef', water: true, echo: 'red seaweeds', about: 'Sheets so thin the light comes through them, deep in the middle and lit at every edge, rising in tongues like a fire under water. Light runs up the veins and round the margins as they ripple.',
+  height: [0.4, 2.6], skins: { plain: 3, mottled: 1 }, nouns: ['veil', 'flame', 'frond', 'ribbon', 'tongue'],
+  palettes: ['Ember reef', 'Blood moon', 'Bruised plum', 'Coral noon', 'Night orchid', 'Ultraviolet', 'Mango shade', 'Royal rot', 'Salt rose', 'Cobalt fire', 'Void bloom', 'Deep lagoon', 'Kelp forge', 'Copper dusk'],
+  genes: { arms: [6, 16, 10, 'Blades', 'shape'], spread: [0.3, 1], tipSize: [0.75, 1.3], coverDensity: [0.5, 1.3], restless: [0.2, 0.7], wave: [0.3, 0.9], ring: [0.3, 0.9], run: [0.2, 0.6], veins: [0.5, 1], breath: [0, 0.3], beat: [0, 0], signal: [0.15, 0.45], sharp: [0.3, 0.8] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ tuft: 3, tree: 2, carpet: 2, tower: 2 })), o = ctx.once('veil', veilShape), kinds = ctx.once('kinds', r => { const a = r.weighted({ flame: 3, ribbon: 2, feather: 2, fan: 2 }); return [a, r.chance(0.4) ? r.pick(['flame', 'ribbon', 'feather', 'fan']) : a] }), seed = rng.range(0, 99)
+    m.at().bind(0, 0)
+    const holdfast = (p, r) => { m.root(p, [0, 1, 0], false); m.held = true; surface(m, ctx.k(20, 10), ctx.k(6, 4), (u, v) => { const a = u * TAU, k = r * (1.1 - v * 0.75) * (1 + 0.25 * fbm(Math.cos(a) * 2 + seed, v * 2, Math.sin(a) * 2, 2)); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(v * Math.PI / 2) * r * 0.6 - r * 0.1, p[2] + Math.sin(a) * k] }, { loop: true, paint: (u, v) => m.flex(0).skin(0.3, 0.6).ink(pal.stemAt(0.05 + v * 0.3), 0.45 + 0.4 * v).glow() }); m.held = false }
+    const stipe = (p, d, L, r, A, ph, s1 = 0.12) => { const pts = []; let q = p, e = d; for (let i = 0; i <= 8; i++) { pts.push(q); q = mad(q, e, L / 8); e = norm(add(steer(e, [0, 1, 0], 0.06), mul(rng.dir(), 0.06))) } m.root(p, [0, 1, 0], false); m.held = true; tube(m, pts, { sides: ctx.sides(7), radius: t => r * (1.3 - t * 0.5), paint: t => m.flex(A, t * s1, ph).skin(0.5, 0.6).ink(pal.stemAt(0.15 + t * 0.4), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * ctx.lit) }); m.held = false; return { p: pts[8], d: e } }
+    const size = (kind, L) => L * g.tipSize * { flame: 0.3, ribbon: 0.34, feather: 1, fan: 1 }[kind], kids = kind => kind === 'flame' || kind === 'ribbon' ? Math.round(rng.range(0.6, 3.6) * g.coverDensity) : 0
+    const blade = (p, d, L, A, ph, i, t0 = 0.12, span = 0.88) => { const kind = kinds[i % 3 ? 0 : 1], l = kind === 'fan' ? L * 0.62 : kind === 'feather' ? L * 0.9 : L; return veil(ctx, m, p, d, l, size(kind, l), o, { kind, A, t0, span, ph, kids: kids(kind), tone: rng.range(-0.08, 0.08) }) }
+    if (plan === 'tuft' || plan === 'carpet') {
+      const feet = plan === 'tuft' ? [[0, 0, 0]] : Array.from({ length: rng.int(3, 6) }, (_, i) => { const a = i * GOLDEN + seed, q = H * 0.5 * g.spread * Math.sqrt((i + 0.5) / 5); return [Math.cos(a) * q, 0, Math.sin(a) * q] })
+      for (const [k, f] of feet.entries()) { // fans are wide, so fewer of them
+        const n = Math.round((plan === 'tuft' ? g.arms : rng.int(3, 6)) * (kinds[0] === 'fan' ? 0.55 : 1)), Lf = H * (plan === 'tuft' ? rng.range(0.75, 0.95) : rng.range(0.45, 0.9)); holdfast(f, H * 0.03)
+        for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3) + k, ph = a / TAU, A = Lf * 0.4, s = stipe(add(f, [0, H * 0.01, 0]), norm([Math.cos(a) * g.spread * 0.7, 1, Math.sin(a) * g.spread * 0.7]), H * rng.range(0.03, 0.09), H * 0.006, A, ph); blade(s.p, s.d, Lf * rng.range(0.65, 1), A, ph, i + k) }
+      }
+    } else if (plan === 'tree') { // a stalk that forks, a veil at every fork's end
+      holdfast([0, 0, 0], H * 0.035); const A = H * 0.35, trunk = stipe([0, H * 0.01, 0], norm([rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2)]), H * rng.range(0.22, 0.38), H * 0.011, A, 0.1, 0.18), n = rng.int(2, 4), a0 = rng.range(0, TAU)
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, ph = a / TAU, b = stipe(trunk.p, norm([Math.cos(a), 0.9, Math.sin(a)]), H * rng.range(0.08, 0.16), H * 0.007, A, ph, 0.3), m2 = rng.int(2, 4); for (let j = 0; j < m2; j++) blade(b.p, norm(add(add(b.d, [Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6]), mul(rng.dir(), 0.3))), H * rng.range(0.4, 0.58), A, ph + j * 0.03, i + j, 0.3, 0.7) }
+    } else { // a tower: each veil throws the next tier from its tip
+      holdfast([0, 0, 0], H * 0.03); const A = H * 0.4, s = stipe([0, H * 0.01, 0], [0, 1, 0], H * 0.06, H * 0.008, A, 0.1); let tips = [{ ...s, L: H * 0.38 }], tier = 0
+      while (tips.length && tier < 3) { const next = [], t0 = 0.12 + tier * 0.29; for (const [i, t] of tips.entries()) { const n = tier ? 2 : rng.int(2, 3); for (let j = 0; j < n; j++) { const a = (j / n + i * 0.37 + tier * 0.21) * TAU, ph = a / TAU, d = norm(add(t.d, mul([Math.cos(a), 0.15, Math.sin(a)], 0.55))), pts = blade(t.p, d, t.L * rng.range(0.85, 1.05), A, ph, i + j + tier, t0, 0.29); if (pts && tier < 2) next.push({ p: pts[pts.length - 1], d: norm(sub(pts[pts.length - 1], pts[pts.length - 2])), L: t.L * 0.72 }) } } tips = next.slice(0, 4); tier++ }
+    }
     m.at()
   },
 })
