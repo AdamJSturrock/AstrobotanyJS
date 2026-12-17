@@ -5,6 +5,7 @@ import { fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
+import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
 import { along, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
@@ -109,6 +110,33 @@ defineFamily({
       const p = add(under[Math.floor(rng.next() * under.length)], [0, -w0, 0]), big = i % 3 === 0, L = Math.min(y0 * 0.93, H * mix(0.3, 0.7, rng.next()) * g.tendrilLength * (big ? 1.2 : 0.8)), a0 = matAlong(p), ph = phaseAt(p)
       ride(m, q => [A * 1.4, a0 + (1 - a0) * clamp(dist(q, p) / L), ph], () => arm(ctx, m, p, norm([p[0] / R * 0.4, -1, p[2] / R * 0.4]), L, H * (big ? 0.007 : 0.0045), { kind: K[big ? 0 : 1], phase: ph, goal: norm([ctx.drift[0] * 0.25, -1, ctx.drift[2] * 0.25]), pull: 1.6, wob: 0.22 }))
     }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'planktide', poster: 3, name: 'Planktides', habitat: 'adrift', water: true, echo: 'plankton blooms', about: 'A cloud of glass seen far too close: discs, stars, chains and horns, each a living shell with a light inside. They drift apart and gather again, and wink to keep together.',
+  height: [0.8, 5], skins: { plain: 1 }, nouns: ['bloom', 'cloud', 'shoal', 'swarm', 'drift'],
+  genes: { arms: [20, 60, 36, 'Shells', 'shape'], spread: [0.4, 1], tipSize: [0.75, 1.35], hover: [0.6, 1], roam: [0.1, 0.4], roll: [0, 0], spin: [0, 0.06], beat: [0.15, 0.45], tempo: [0.1, 0.3], spark: [0.4, 1], run: [0, 0.3], ring: [0, 0.4], restless: [0.3, 1], dots: [0, 0], throb: [0, 0], breath: [0, 0], signal: [0.2, 0.6] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, c = [0, H * 0.55, 0], R = H * 0.4 * mix(0.75, 1.1, g.spread), o = rng.range(0, 99)
+    ctx.body = { c, r: R }
+    const cloud = ctx.once('cloud', r => r.weighted({ ball: 3, plume: 2, swirl: 2, drift: 2 })), dd = norm([Math.cos(o), 0.4, Math.sin(o)]), tiltK = norm([Math.cos(o + 1), 0, Math.sin(o + 1)])
+    const kinds = ctx.once('mix', r => { const out = []; for (let n = r.int(2, 4); out.length < n;) { const k = r.pick(GLASS_KINDS); if (!out.includes(k)) out.push(k) } return Object.fromEntries(out.map((k, i) => [k, i ? 1 : 2.5])) })
+    const place = () => {
+      if (cloud === 'ball') return add(c, mul(norm(rng.dir()), R * rng.next() ** 0.5))
+      if (cloud === 'plume') { const t = rng.next(), w = R * (0.3 + 0.55 * t); return [Math.sin(t * 3 + o) * R * 0.3 + rng.range(-1, 1) * w, H * (0.1 + 0.86 * t), Math.cos(t * 2 + o) * R * 0.2 + rng.range(-1, 1) * w] }
+      if (cloud === 'swirl') { const arms = 3, t = rng.next() ** 0.8, a = rng.int(0, arms - 1) / arms * TAU + t * 4.2, q = R * (0.12 + 0.95 * t); return add(c, rotate([Math.cos(a) * q + rng.range(-1, 1) * R * 0.08, rng.range(-1, 1) * R * 0.14, Math.sin(a) * q + rng.range(-1, 1) * R * 0.08], tiltK, 0.55)) }
+      const t = rng.next(); return add(add(c, mul(dd, (t - 0.5) * R * 2.3)), mul(rng.dir(), R * 0.28 * (0.3 + t)))
+    }
+    const forms = [], n = Math.round(g.arms), far = Math.round(n * mix(0.6, 1, clamp(ctx.detail * 1.4))) // far away the smallest shells are left out
+    for (let i = 0; i < n; i++) {
+      const s = H * 0.05 * g.tipSize * (i < 2 ? rng.range(2.3, 3) : i < 8 ? rng.range(1, 1.4) : rng.range(0.5, 0.9)) * Math.sqrt(36 / Math.max(20, n)); let p = null, z = s
+      for (let k = 0; k < 60 && !p; k++) { z = s * (1 - k / 90); const q = place(); q[1] = Math.max(q[1], z * 1.8); if (forms.every(f => dist(f.p, q) > (f.s + z) * 1.3)) p = q }
+      if (p) forms.push({ p, s: z, kind: rng.weighted(kinds) })
+    }
+    forms.length = Math.min(forms.length, far)
+    for (const [i, f] of forms.entries()) { const ph = rng.next(); m.at(frame(f.p, rng.dir(), rng.dir()), f.s).bind(rng.range(0.55, 1), ph); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
     m.at()
   },
 })
