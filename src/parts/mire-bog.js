@@ -57,7 +57,7 @@ function jaw(ctx, m, o, open, fx, fine) {
   })
   for (const side of [1, -1]) {
     // Teeth: one lobe's sit between the other's, so a shut jaw interlocks.
-    const n = Math.round(o.teeth * (0.6 + 0.4 * fine)), d = [side * Math.sin(th), 0, Math.cos(th)], nn = [-side * Math.cos(th), 0, Math.sin(th)]
+    const n = Math.round(o.teeth * (0.6 + 0.4 * fine) * clamp(0.3 + ctx.detail, 0, 1)), d = [side * Math.sin(th), 0, Math.cos(th)], nn = [-side * Math.cos(th), 0, Math.sin(th)]
     for (let i = 0; i < n; i++) {
       const s = mix(0.07, 0.93, (i + (side > 0 ? 0.25 : 0.75)) / n), L = o.tooth * (0.45 + 0.55 * Math.sin(Math.PI * s)) * W(s) ** 0.3, dir = norm(add(add(d, mul(nn, curl * 2)), [0, (s - 0.5) * 0.7, 0]))
       turned(m, P(side, s, 0.985, 0), dir, L / 4, SPIKE, { sides: 4, bend: v => mul(nn, L * o.bendT * v * v), paint: v => { fx(); m.skin(0.4, 0.6).ink(pal.nubAt(0.35 + 0.65 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 6 * 0.4 * lit) } })
@@ -89,7 +89,7 @@ function claw(ctx, m, o, open, fx, fine) {
       },
     })
     // Teeth down both margins and round the tip, bent inwards so neighbours cross when the fist shuts.
-    const tn = Math.round(o.teeth * 0.55 * (0.6 + 0.4 * fine))
+    const tn = Math.round(o.teeth * 0.55 * (0.6 + 0.4 * fine) * clamp(0.3 + ctx.detail, 0, 1))
     for (const sx of [-1, 1]) for (let j = 0; j < tn; j++) {
       const s = mix(0.22, 0.97, (j + (sx > 0 ? 0.3 : 0.8)) / tn), [, , psi] = at(s), T = add(mul(rad, Math.sin(psi)), mul(UP, Math.cos(psi))), nIn = add(mul(rad, -Math.cos(psi)), mul(UP, Math.sin(psi))), L = o.tooth * 0.75 * (0.5 + 0.5 * Math.sin(Math.PI * s))
       turned(m, P(s, sx * 0.985, 0), norm(add(add(mul(side, sx), mul(T, 0.45 + s * 0.6)), mul(nIn, 0.2))), L / 4, SPIKE, { sides: 4, bend: v => mul(nIn, L * o.bendT * v * v), paint: v => { fx(); m.skin(0.4, 0.6).ink(pal.nubAt(0.35 + 0.65 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 6 * 0.4 * lit) } })

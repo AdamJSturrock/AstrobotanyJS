@@ -134,7 +134,7 @@ ORGANS.pitcher = (ctx, m, f, R, tip) => {
     return [rad(1) * spout(a, 1) + Lw * 0.62 + x, H + tilt(a, 1) + Lh * 0.55 + y, rib]
   }
   const b0 = -0.62 * Math.PI, b1 = 1.12 * Math.PI, B = ctx.k(14, 6)
-  surface(m, ctx.k(Math.min(200, o.ribs * 3), 24), B, (u, v) => { const a = u * TAU, [r, h] = collar(a, mix(b0, b1, v)); return [Math.cos(a) * r, h, Math.sin(a) * r] }, {
+  surface(m, ctx.k(Math.min(200, o.ribs * 3) * (ctx.detail < 0.5 ? 0.6 : 1), 24), B, (u, v) => { const a = u * TAU, [r, h] = collar(a, mix(b0, b1, v)); return [Math.cos(a) * r, h, Math.sin(a) * r] }, {
     loop: true, paint: (u, v) => { const a = u * TAU, b = mix(b0, b1, v), rib = smooth(0.12, 0.55, Math.abs(Math.cos(a * o.ribs / 2))), edge = smooth(0.1, -0.6, Math.abs(b - 0.15)); fx(1).skin(0.3, 0.92).ink(pal.discAt(0.55 + 0.45 * edge).map((x, i) => mix(veinC[i] * 0.7, x, rib)), 0.55 + 0.45 * rib).glow(pal.glow2, edge * rib * 0.12 * lit) },
   })
   // Inside, down to the pool, then the pool itself, lit from below.
