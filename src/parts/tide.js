@@ -10,6 +10,7 @@ import { lilyOptions, radix } from './tide-lily.js'
 import { penOptions } from './tide-pen.js'
 import { softOptions } from './tide-softree.js'
 import { bellOptions } from './tide-bell.js'
+import { bedOptions } from './tide-ribbon.js'
 
 /** The stock order of work, with tips that carry their own head size and plan-aware head options. */
 export function buildAnemone(ctx, m) {
@@ -68,4 +69,13 @@ export function buildBell(ctx, m) {
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
   heads(ctx, m, sk, { gap: 0.8 })
+}
+
+/** Ribbon beds: runners first, then shoots along them, flowering spikes on some growing ends. */
+export function buildBed(ctx, m) {
+  const o = ctx.once('bed', rng => bedOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, bed: o, k: ctx.k })
+  STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
+  m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
+  m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
+  heads(ctx, m, sk)
 }

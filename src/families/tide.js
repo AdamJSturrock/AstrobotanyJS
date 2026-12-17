@@ -1,6 +1,6 @@
 // Families of team tide. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
-import { buildAnemone, buildBell, buildKelp, buildLily, buildPen, buildSoft } from '../parts/tide.js'
+import { buildAnemone, buildBed, buildBell, buildKelp, buildLily, buildPen, buildSoft } from '../parts/tide.js'
 
 defineFamily({
   id: 'anemone', name: 'Anemones', habitat: 'reef', echo: 'sea anemones and tube anemones', water: true,
@@ -49,4 +49,12 @@ defineFamily({
   height: [0.5, 2], form: { veil: 1 }, stem: { jelly: 1 }, cover: { bare: 1 }, tip: { veilbell: 1 }, growth: { none: 1 }, skins: { plain: 5, mottled: 1 },
   genes: { girth: [0.01, 0.018], wander: [0.1, 0.6], tendrils: [16, 40], tendrilLength: [1.1, 1.8] },
   headSize: 0.1, nouns: ['bell', 'lantern', 'veil', 'goblet', 'jelly'], build: buildBell,
+})
+
+defineFamily({
+  id: 'ribbonbed', name: 'Ribbon beds', habitat: 'reef', echo: 'seagrass, eelgrass and tape grass', water: true,
+  about: 'Runners crawl over the floor and send up sheathed shoots of long blades with lit margins, strap, corkscrew, fringed or paddle by species, all bending together as the current goes through.',
+  height: [0.6, 2.4], form: { bed: 1 }, stem: { rhizome: 1 }, cover: { shoots: 1 }, tip: { spathe: 1 }, growth: { none: 1 }, skins: { plain: 5, mottled: 1 },
+  genes: { girth: [0.008, 0.013], spread: [0.7, 1.3], tipCount: [0.15, 0.45], coverDensity: [0.8, 1.3] },
+  headSize: 0.05, nouns: ['grass', 'ribbon', 'meadow', 'tape', 'bed'], build: buildBed,
 })
