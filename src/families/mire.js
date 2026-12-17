@@ -3,9 +3,11 @@
 import { defineFamily } from './registry.js'
 import { build, moss } from '../parts/mire.js'
 import '../parts/mire-bog.js'
+import { gravel } from '../parts/mire-dry.js'
 
 // Stripes round a stem read as candy, so these families leave banding out.
 const SKINS = { plain: 3, mottled: 3, spotted: 2, marbled: 2 }
+const DRY = ['Jade smoke', 'Verdigris', 'Copper dusk', 'Dust lily', 'Salt rose', 'Sea glass', 'Glacier vein', 'Pearl moth', 'Kelp forge', 'Hot spring', 'Sulphur vent', 'Mango shade', 'Royal rot', 'Coral noon']
 const BOG = ['Verdigris', 'Blood moon', 'Toxic lime', 'Kelp forge', 'Jade smoke', 'Royal rot', 'Bruised plum', 'Night orchid', 'Copper dusk', 'Mango shade', 'Sulphur vent', 'Ember reef']
 
 defineFamily({
@@ -24,4 +26,22 @@ defineFamily({
   genes: { girth: [0.01, 0.02], arms: [5, 10], spread: [0.2, 0.9], lean: [0, 0.4], wander: [0.1, 0.5], flare: [0.2, 0.7], tipSize: [0.85, 1.15] },
   headSize: 0.08, nouns: ['jaw', 'snap', 'trap', 'maw', 'clasp'],
   build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'snapRosette' ? 0.14 : 0.2))),
+})
+
+defineFamily({
+  id: 'dewlash', name: 'Dewlashes', habitat: 'mire', echo: 'sundews',
+  about: 'Coiling straps and paddles furred with stalked drops of glowing glue, young leaves still rolled into fiddleheads.',
+  height: [0.4, 2], form: { dewRosette: 3, dewFountain: 3, dewForks: 2, dewTree: 2 }, stem: { creeper: 1 }, cover: { bare: 4, dew: 1 }, tip: { dewpad: 1 }, palettes: BOG, skins: SKINS,
+  genes: { girth: [0.008, 0.016], arms: [5, 10], spread: [0.2, 0.9], lean: [0, 0.4], wander: [0.1, 0.5], flare: [0.2, 0.7], tipSize: [0.85, 1.15], coverDensity: [0.6, 1.2] },
+  headSize: 0.07, nouns: ['dew', 'lash', 'glue', 'whip', 'tear'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'dewTree' ? 0.09 : 0.14))),
+})
+
+defineFamily({
+  id: 'ribcolumn', name: 'Ribcolumns', habitat: 'dryland', echo: 'cacti',
+  about: 'Ribbed, twisted and segmented columns with a spine star on every node of every rib, and flowers ringed round their crowns.',
+  height: [0.6, 3.5], form: { cactusCandelabra: 3, cactusOrgan: 3, cactusBarrel: 2, cactusChain: 2 }, stem: { columnar: 1 }, cover: { bare: 1 }, tip: { cactusbloom: 1 }, palettes: DRY, skins: { plain: 4, mottled: 2, marbled: 1, spotted: 1 },
+  genes: { girth: [0.05, 0.1], arms: [2, 8], spread: [0.2, 0.8], lean: [0, 0.3], wander: [0.1, 0.4], tipSize: [0.85, 1.15] },
+  headSize: 0.06, nouns: ['rib', 'column', 'spine', 'candle', 'barrel'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.4)),
 })

@@ -243,11 +243,14 @@ FORMS.pitcherUrns = (rng, g) => {
   return G.done()
 }
 
+/** Limb kinds other team files draw: KINDS[kind](ctx, mesh, limb). */
+export const KINDS = {}
 /** Bog stems: a vine with leaf scars, strap leaves, wiry tendrils and flower scapes, each limb by its kind. */
 STEMS.creeper = (ctx, m, sk) => {
   const { pal } = ctx
   for (const l of sk.limbs) {
     if (l.kind === 'socket') continue
+    if (KINDS[l.kind]) { m.at().glow(); KINDS[l.kind](ctx, m, l); continue }
     if (l.kind === 'blade' || l.kind === 'petiole') { blade(ctx, m, l, l.kind === 'petiole' ? { shape: t => 0.16 + 0.84 * Math.sin(Math.PI * clamp(t) ** 1.5) ** 0.6, thick: 0.12 } : {}); continue }
     if (l.kind === 'tendril' || l.kind === 'stalk') { const [sw, ph] = swayOf(l); m.skin(0.35, 0.5); limbTube(ctx, m, l, { sides: l.kind === 'stalk' ? 8 : 6, dense: 3, cap: 'none', color: (t, T) => (m.flex(sw, t, ph), pal.stemAt(0.3 + 0.35 * t)) }); continue }
     if (l.kind === 'scape') { m.skin(0.3, 0.4); limbTube(ctx, m, l, { sides: 7, dense: 3 }); FLOWERS[l.flower ?? 'nodding'](ctx, m, l); continue }
