@@ -9,6 +9,7 @@ import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, 
 import { starBud, starOptions } from '../parts/bloom-star.js'
 import { faceFrame, maskBud, maskHead, maskOptions } from '../parts/bloom-mask.js'
 import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
+import { globeHead, globeOptions } from '../parts/bloom-globe.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
@@ -142,5 +143,28 @@ defineFamily({
     // Leaves climb the bare stem below the flowers, smaller as they go.
     for (const l of sk.limbs) { const t1 = l.depth ? 0.25 : o.from, k = Math.round(lr.rng.range(2, 5) * t1 / 0.4); for (let i = 0; i < k; i++) { const t = mix(l.depth ? 0.08 : 0.05, t1 - 0.04, (i + 0.5) / k), q = along(l, t), a = i * 2.4 + lr.rng.range(0, 1), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(lr, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.14 * (1 - 0.6 * i / k) * (l.depth ? 0.6 : 1), shape, ink, { up: 1, droop: 0.2 }) } }
     sk.limbs.forEach((l, i) => raceme(ctx.fork('raceme' + i), m, l, o, size * (l.depth ? 0.8 : 1), l.depth ? 0.3 : o.from))
+  },
+})
+
+defineFamily({
+  id: 'sporeglobe', name: 'Sporeglobes', habitat: 'bloom', echo: 'alliums, dandelions and sea hollies',
+  about: 'Perfect spheres on stems, laid out by the golden angle: star umbels, seed clocks letting parachutes go on the air, spiny cones on metal ruffs, and netted cages with a light floating inside.',
+  height: [0.3, 2.2], form: { single: 3, bouquet: 3, cyme: 2 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { sporeglobe: 1 }, skins: SKINS,
+  genes: { girth: [0.006, 0.013], arms: [1, 6], tiers: [1, 2], spread: [0.1, 0.7], droop: [-0.2, 0.15], wander: [0.05, 0.35], flare: [0, 0.3], lean: [0, 0.4], tipSize: [0.8, 1.2], florets: [0, 1, 0.5, 'Florets', 'tips'] },
+  headSize: 0.15, nouns: ['globe', 'orb', 'clock', 'moon', 'puff'],
+  build(ctx, m) {
+    const form = ctx.genome.form, pick = { single: { allium: 3, cage: 3, clock: 1 }, bouquet: { clock: 3, allium: 1, cage: 1 }, cyme: { holly: 3, allium: 1 } }[form] ?? { allium: 1 }
+    const o = ctx.once('sporeglobe', rng => globeOptions(rng, ctx, { kind: rng.weighted(pick) })), sk = stock.skeleton(ctx), H = ctx.height, r = ctx.fork('globes').rng
+    stock.stem(ctx, m, sk)
+    if (o.kind === 'clock') {
+      const c = ctx.fork('rosette'), sh = petalShape(c.rng, { tip: 'point', width: c.rng.range(0.13, 0.2), at: 0.7, claw: 0.04, clawLen: 0.1, cup: 0.2, swirl: 0, curl: 0, twist: 0, ruffle: 0.1, waves: 4, venation: 'pinnate', veins: 6, keel: 1, reflex: 0.2, lobes: c.rng.int(3, 6), lobeDepth: c.rng.range(0.45, 0.7) })
+      rosette(c, m, c.rng.int(7, 14), H * c.rng.range(0.18, 0.3), sh, leafInk(ctx, m), { tilt: c.rng.range(1.15, 1.4), droop: 0.3 })
+    } else if (o.kind === 'holly') {
+      const c = ctx.fork('spiny'), sh = petalShape(c.rng, { tip: 'acute', width: c.rng.range(0.16, 0.26), at: 0.45, claw: 0.08, clawLen: 0.02, cup: 0.3, swirl: 0, curl: 0, twist: 0, ruffle: 0.2, waves: 5, venation: 'pinnate', veins: 6, keel: 0.8, reflex: 0.3, lobes: c.rng.int(4, 6), lobeDepth: 0.4 }), ink = leafInk(ctx, m, { veinK: 0.6 })
+      basal(ctx, m, { n: [4, 8], len: [0.14, 0.22], kinds: { spoon: 1 } })
+      for (const l of sk.limbs) if (l.depth < 2) for (let i = 0, k = r.int(1, 2); i < k; i++) { const q = along(l, 0.15 + i * 0.3 + r.range(0, 0.1)), a = r.range(0, TAU), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.12 * (l.depth ? 0.6 : 1), sh, ink, { up: 0.6, droop: 0.3 }) }
+    } else basal(ctx, m, { n: [5, 10], len: [0.3, 0.5], tilt: [0.45, 0.9], kinds: { strap: 3, lance: 1 } })
+    const tips = sk.tips, R = H * (tips.length > 1 ? 0.15 : 0.18) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.42
+    tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); globeHead(ctx.fork('globe' + i), m, frame(t.p, steer(t.dir, UP, 0.5)), R * r.range(0.8, 1.1) * (i ? 0.9 : 1) * (o.kind === 'holly' ? 1.6 : o.kind === 'clock' ? 1.2 : 1), o) })
   },
 })
