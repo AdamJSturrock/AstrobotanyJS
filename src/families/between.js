@@ -11,6 +11,7 @@ import { ball, blob, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
+import { clamwort } from '../parts/between-sea.js'
 
 const foot = (p, r) => ({ limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const UP = [0, 1, 0]
@@ -350,3 +351,10 @@ function digit(ctx, m, d, H, g, kind) {
   surface(m, ctx.k(20, 9), ctx.k(14, 7), (u, v) => { const a = u * TAU, b = v * Math.PI, s = Math.sin(b); return add(c, add(mul(ed, -Math.cos(b) * rt * 1.35), add(mul(side, Math.cos(a) * s * rt * 1.4), mul(palm, Math.sin(a) * s * rt * (Math.sin(a) > 0 ? 0.95 : 0.6))))) }, { loop: true, paint: (u, v, q) => { const f = smooth(0.1, 0.7, Math.sin(u * TAU)) * Math.sin(Math.PI * v), ridge = (0.5 + 0.5 * Math.sin(dot(sub(q, c), ed) / rt * 9 + Math.sin(u * TAU * 2) * 0.6)) ** 6; set(1); m.skin(0.75, 0.85, 0.2).ink(pal.discAt(clamp(0.2 + f * 0.6 + ridge * 0.2))).glow(pal.glow2, clamp(f * (0.35 + 0.65 * ridge)) * ctx.lit) } })
   m.held = false
 }
+
+defineFamily({
+  id: 'clamwort', poster: 23, name: 'Clamworts', habitat: 'between', water: true, echo: 'giant clams, which farm sunlight in their mantles', about: 'Two fluted valves that interlock, opened to the light and lined with a ruffled, spotted mantle that shimmers as it turns. Pearls lie in its folds and a siphon breathes from the middle. Every so often it shuts, quickly, and opens again slowly.',
+  height: [0.5, 2.2], skins: { banded: 2, plain: 2, mottled: 1 }, nouns: ['clam', 'valve', 'locket', 'pearler', 'purse', 'shell'],
+  genes: { beat: [0.6, 1], tempo: [0.05, 0.12], breath: [0, 0], throb: [0, 0], wave: [0.3, 0.7], ring: [0.2, 0.6], spark: [0, 0.4], run: [0, 0.3], restless: [0, 0.3], signal: [0.2, 0.5] },
+  build: clamwort,
+})
