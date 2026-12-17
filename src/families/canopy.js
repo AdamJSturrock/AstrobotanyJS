@@ -8,6 +8,7 @@ const tilt = (d, max) => { const a = Math.acos(Math.max(-1, Math.min(1, d[1])));
 import { ORGANS } from '../parts/organs.js'
 import '../parts/canopy-cordwood.js'
 import '../parts/canopy-parasol.js'
+import '../parts/canopy-weeper.js'
 
 defineFamily({
   id: 'cordwood', name: 'Cordwoods', habitat: 'canopy', echo: 'banyans and strangler figs',
@@ -30,4 +31,12 @@ defineFamily({
     else sk.tips.forEach((t, i) => { const R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) * t.scale / (sk.tips.length > 1 ? 1.35 : 1); m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, tilt(t.dir, t.through ? 0.35 : 0.7)), R, t) })
     stock.growth(ctx, m, sk)
   },
+})
+
+defineFamily({
+  id: 'weeper', name: 'Weepers', habitat: 'canopy', echo: 'willows and wisteria',
+  about: 'Sinewy limbs arch over and pour curtains almost to the ground: strings of beads, twisting ribbons or threads of lit pods, all swaying as one cloth. Lanterns hang from the ends of the arms.',
+  height: [5, 18], form: { weeper: 1 }, stem: { sinew: 1 }, cover: { curtain: 1 }, tip: { lantern: 1 }, growth: { none: 1 },
+  genes: { girth: [0.03, 0.06], arms: [5, 10], tiers: [1, 3], spread: [0.3, 0.9], droop: [-0.2, 0.6], wander: [0.2, 0.6], flare: [0.3, 1], lean: [0, 0.6], tipSize: [0.8, 1.2], tipCount: [0.3, 0.8], coverDensity: [0.7, 1.4] },
+  headSize: 0.024, headGap: 1, nouns: ['weeper', 'veil', 'curtain', 'willow', 'bough'],
 })
