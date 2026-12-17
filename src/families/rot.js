@@ -1,10 +1,12 @@
 // Families of team rot: the Underglow, the dark floor of the forest. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { clamp, frame, mix, steer } from '../core/math.js'
+import { clamp, frame, mix, smooth, steer, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { annulus, capOptions, cords, fungusColours, limbAt, share, UP, volva } from '../parts/rot.js'
+import { cageColours, egg } from '../parts/rot-veil.js'
+import { FORMS } from '../core/skeleton.js'
 
 /** Every head on its tip; caps turn back towards the sky unless they hang. */
 function heads(ctx, m, sk, size) {
@@ -50,3 +52,36 @@ function stipeStub(ctx, m, p, h, r) {
   const C = fungusColours(ctx)
   tube(m, [[p[0], 0, p[2]], [p[0], h * 0.5, p[2]], [p[0], h, p[2]]], { sides: 7, radius: t => r * (1.3 - 0.4 * t), cap: 'none', paint: t => m.skin(0.45, 0.3).ink(C.stipe(0.2 + t * 0.7), 0.6 + 0.4 * t).glow() })
 }
+
+defineFamily({
+  id: 'veilcage', name: 'Veilcages', habitat: 'rot', echo: 'stinkhorns and cage fungi',
+  about: 'Netted balls, spongy arms that meet overhead and heads that drop lace skirts to the ground, each bursting from a torn egg. Slime gathers inside the nets and is lit where it drips.',
+  height: [0.45, 1.6], form: { hatch: 3, stinkhorn: 3 }, stem: { spongy: 1 }, tip: { latticeball: 3, veilhead: 2.2, cagearms: 2.6 }, cover: { bare: 1 }, growth: { none: 1 },
+  genes: { girth: [0.035, 0.06], arms: [1, 6], spread: [0.2, 0.9], wander: [0.1, 0.5], flare: [0.2, 0.8], lean: [0, 0.4], tipSize: [0.85, 1.15], coverDensity: [0.4, 1.4] },
+  palettes: ['Blood moon', 'Ember reef', 'Mango shade', 'Sulphur vent', 'Royal rot', 'Toxic lime', 'Bruised plum', 'Kelp forge', 'Hot spring', 'Copper dusk', 'Ultraviolet', 'Night orchid', 'Cobalt fire'],
+  nouns: ['cage', 'veil', 'lantern', 'horn', 'lace', 'net'],
+  build(ctx, m) {
+    const tip = ctx.genome.tip, form = tip === 'veilhead' && ctx.genome.form === 'hatch' ? 'stinkhorn' : ctx.genome.form, size = ctx.g.tipSize ?? 1, rng = ctx.fork('dress').rng, C = cageColours(ctx)
+    const sk = (FORMS[form] ?? FORMS[ctx.genome.form])(ctx.fork('form').rng, { ...ctx.g, height: ctx.height, girth: ctx.g.girth * (tip === 'latticeball' ? 1 : 0.62) })
+    const live = sk.tips.filter(t => (t.age ?? 1) >= 0.22), eggs = sk.tips.filter(t => (t.age ?? 1) < 0.22)
+    ctx.load = share(ctx, live.map(t => (t.cap ?? ctx.height * 0.15) * size), 2.4)
+    stock.stem(ctx, m, { ...sk, limbs: sk.limbs.filter(l => live.some(t => t.limb === l)) })
+    const feet = []
+    for (const t of sk.tips) {
+      const base = t.limb.nodes[0], R = (t.cap ?? ctx.height * 0.15) * size, young = smooth(0.22, 0.6, t.age ?? 1)
+      feet.push({ p: base.p })
+      if ((t.age ?? 1) < 0.22) { egg(ctx.fork('egg' + feet.length), m, base.p, R * 0.42, { crack: (t.age ?? 0) / 0.22 }); continue }
+      m.bind(0, 0); const cup = form !== 'hatch' ? [base.r * 1.15, 1.8] : tip === 'latticeball' ? [R * mix(0.45, 0.72, young), mix(1.6, 0.8, young)] : [R * 0.33, 1.15]
+      volva(ctx.fork('volva' + feet.length), m, base.p, UP, cup[0], { h: cup[1], lobes: rng.int(3, 6), color: C.egg })
+    }
+    // Eggs still waiting round the foot of tall ones.
+    if (form === 'stinkhorn') for (let i = 0, n = rng.int(1, 3); i < n; i++) { const a = rng.range(0, TAU), d = ctx.height * rng.range(0.12, 0.3), p = [Math.cos(a) * d, 0, Math.sin(a) * d]; feet.push({ p }); egg(ctx.fork('wait' + i), m, p, ctx.height * rng.range(0.03, 0.06), { crack: rng.next() }) }
+    cords(ctx.fork('cords'), m, feet, { reach: 0.25, glow: 0.2, color: C.egg })
+    sk.tips.forEach((t, i) => {
+      if ((t.age ?? 1) < 0.22) return
+      const R = (t.cap ?? ctx.height * 0.15) * size * mix(0.45, 1, smooth(0.22, 0.6, t.age ?? 1)), y = form === 'hatch' ? UP : steer(t.dir, UP, 0.4)
+      m.bind(t.flex, t.phase).flex(0).glow()
+      ORGANS[tip](ctx.fork('head' + i), m, frame(t.p, y), R, t)
+    })
+  },
+})

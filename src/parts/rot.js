@@ -13,6 +13,17 @@ export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), M
 export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
 export const wrapA = a => a - TAU * Math.floor((a + Math.PI) / TAU)
 
+/** Cheap cells for pits and honeycomb: jitter kept inside the middle half of each cell, so 8 neighbours are enough. Returns f2 - f1, 0 on a wall. */
+const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
+export function honey(x, y, z) {
+  const i0 = Math.floor(x - 0.5), j0 = Math.floor(y - 0.5), k0 = Math.floor(z - 0.5); let a = 9, b = 9
+  for (let i = i0; i < i0 + 2; i++) for (let j = j0; j < j0 + 2; j++) for (let k = k0; k < k0 + 2; k++) {
+    const h = hash(i, j, k), d = (i + 0.25 + 0.5 * h - x) ** 2 + (j + 0.25 + 0.5 * hash(k, i, j) - y) ** 2 + (k + 0.25 + 0.5 * hash(j, k, i + 7) - z) ** 2
+    if (d < a) { b = a; a = d } else if (d < b) b = d
+  }
+  return Math.sqrt(b) - Math.sqrt(a)
+}
+
 /** Surface of revolution round local +y. rows [{ r, y }] must run counterclockwise in (r, y) for outward normals. warp(a, row) -> [r, y]. */
 export function lathe(m, nu, rows, { warp, paint, thin = false } = {}) {
   const nv = rows.length - 1
