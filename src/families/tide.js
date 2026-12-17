@@ -1,6 +1,6 @@
 // Families of team tide. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
-import { buildAnemone, buildKelp, buildLily } from '../parts/tide.js'
+import { buildAnemone, buildKelp, buildLily, buildPen } from '../parts/tide.js'
 
 defineFamily({
   id: 'anemone', name: 'Anemones', habitat: 'reef', echo: 'sea anemones and tube anemones', water: true,
@@ -25,4 +25,12 @@ defineFamily({
   height: [0.8, 3], form: { lily: 1 }, stem: { columnal: 1 }, cover: { bare: 1 }, tip: { crinoid: 1 }, growth: { none: 1 }, skins: { plain: 4, mottled: 1.5, marbled: 1 },
   genes: { girth: [0.008, 0.014], wander: [0.1, 0.6], tendrilLength: [1, 1.7], curl: [0.5, 1.3] },
   headSize: 0.07, nouns: ['lily', 'feather', 'parasol', 'stalk', 'star'], build: buildLily,
+})
+
+defineFamily({
+  id: 'seapen', name: 'Sea pens', habitat: 'reef', echo: 'sea pens, sea whips and umbellulids', water: true,
+  about: 'A fleshy quill anchored by a swollen bulb, with ranks of crescent leaves edged in polyps; bands of light seem to run up it as the leaves ripple in turn.',
+  height: [0.6, 2.4], form: { quill: 1 }, stem: { quill: 1 }, cover: { penleaves: 1 }, tip: { umbel: 1 }, growth: { none: 1 }, skins: { plain: 4, mottled: 1, marbled: 1 },
+  genes: { girth: [0.016, 0.026], wander: [0.1, 0.6], coverLength: [0.8, 1.25] },
+  headSize: 0.05, nouns: ['pen', 'quill', 'feather', 'whip', 'plume'], build: buildPen,
 })
