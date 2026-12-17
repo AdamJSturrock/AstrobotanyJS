@@ -72,6 +72,16 @@ export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 
   return b
 }
 
+/**
+ * A palmate or fan leaf in frame f: radiates from f.o over +-spread radians about +y, face +z. R radius in metres.
+ * edge(s) radius share at s -1..1 across (lobes, fingers, scallops), cup lifts the rim, wave ruffles it. paint(s, r, p, n).
+ */
+export function palm(m, f, R, { spread = 1, edge = () => 1, nu = 8, nv = 3, cup = 0, wave = 0, waves = 5, paint, thin = true }) {
+  m.at(f, 1)
+  surface(m, nu, nv, (u, v) => { const s = u * 2 - 1, a = s * spread, r = R * v * edge(s), lift = R * v * v * (cup + wave * Math.sin(s * waves * Math.PI)); return [Math.sin(a) * r, Math.cos(a) * r, lift] }, { thin, paint: paint && ((u, v, p, n) => paint(u * 2 - 1, v, p, n)) })
+  m.at()
+}
+
 /** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */
 export function heads(ctx, m, sk, { gap = 0.6, size = 1 } = {}) {
   const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1)))

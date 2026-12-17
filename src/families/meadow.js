@@ -4,6 +4,7 @@ import { defineFamily } from './registry.js'
 import { meadowBuild } from '../parts/meadow.js'
 import { grassBlades } from '../parts/meadow-grass.js'
 import { reedJoints } from '../parts/meadow-reed.js'
+import { fernFronds } from '../parts/meadow-fern.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -24,4 +25,16 @@ defineFamily({
   skins: { plain: 3, banded: 1, mottled: 1, spotted: 1 },
   genes: { girth: [0.012, 0.022], arms: [3, 7], spread: [0.2, 0.8], droop: [-0.1, 0.5], wander: [0.1, 0.5], lean: [0, 0.4], tipSize: [0.8, 1.3], tipCount: [0.7, 1] },
   headSize: 0.04, build: meadowBuild(reedJoints, { gap: 0.6 }), nouns: ['reed', 'pipe', 'flute', 'tail', 'cane'],
+})
+
+defineFamily({
+  id: 'coilfern', name: 'Coilferns', habitat: 'meadow', echo: 'ferns',
+  about: 'Fronds that unroll from tight spirals, each pinna a smaller spiral of its own; grown fronds keep a curl at every tip. Pinnules are scales, little hands or fans, with spores lit beneath.',
+  height: [0.4, 1.5], form: { shuttle: 4, treefern: 3, bracken: 2, sprawl: 1 }, stem: { frondstalk: 1 }, cover: { bare: 1 }, tip: { sporespike: 3, crozierhead: 1 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, banded: 1 },
+  genes: {
+    girth: [0.006, 0.011], arms: [3, 8], spread: [0.1, 0.9], droop: [-0.6, 0.8], wander: [0.1, 0.5], lean: [0, 0.4], flare: [0.3, 1], tipCount: [0, 0.7], tipSize: [0.8, 1.3],
+    pairs: [9, 16, 12, 'Pinna pairs', 'shape'], pinnaLength: [0.2, 0.32, 0.26, 'Pinna length', 'shape'], curlKeep: [0.12, 0.24, 0.17, 'Kept curl', 'shape'], fertility: [0.2, 0.8, 0.5, 'Fertile fronds', 'cover'],
+  },
+  headSize: 0.06, build: meadowBuild(fernFronds), nouns: ['fern', 'coil', 'frond', 'crozier', 'brake'],
 })
