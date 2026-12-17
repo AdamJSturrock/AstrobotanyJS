@@ -1,7 +1,7 @@
 // Families. A family is a way of life with a range of shapes, not one plant.
 export const FAMILIES = new Map()
 export const HABITATS = {
-  canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift',
+  canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift', between: 'Half alive',
 }
 /** Genes every plant may have: [min, max, default, label, group]. A family narrows them with genes: { name: [min, max] }. */
 export const GENES = {
