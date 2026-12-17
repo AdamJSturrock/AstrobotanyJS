@@ -5,17 +5,18 @@ import { stock } from '../grow.js'
 import { add, clamp, cross, frame, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
-import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, UP } from '../parts/bloom.js'
+import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, stemLeaf, UP } from '../parts/bloom.js'
 import { starBud, starOptions } from '../parts/bloom-star.js'
 import { faceFrame, maskBud, maskHead, maskOptions } from '../parts/bloom-mask.js'
+import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
 
 /** Leaves at the foot: straps, spoons or lances, one shape per plant. */
-function basal(ctx, m, { n = [5, 11], len = [0.12, 0.28], tilt = [0.9, 1.3] } = {}) {
-  const c = ctx.fork('basal'), r = c.rng, kind = r.weighted({ strap: 2, lance: 2, spoon: 1 })
-  const shape = petalShape(r, { tip: kind === 'spoon' ? 'round' : r.pick(['point', 'acute']), width: kind === 'strap' ? r.range(0.05, 0.09) : kind === 'spoon' ? r.range(0.18, 0.28) : r.range(0.1, 0.17), at: kind === 'spoon' ? 0.72 : r.range(0.3, 0.5), claw: 0.04, clawLen: kind === 'spoon' ? 0.3 : 0.02, cup: r.range(0.2, 0.7), swirl: 0, curl: 0, ruffle: r.chance(0.35) ? r.range(0.05, 0.2) : 0, waves: r.range(3, 6), venation: kind === 'strap' ? 'fan' : 'pinnate', veins: kind === 'strap' ? 3 : r.int(5, 9), keel: 0.9, reflex: r.range(0.2, 0.6), twist: 0 })
+function basal(ctx, m, { n = [5, 11], len = [0.12, 0.28], tilt = [0.9, 1.3], kinds = { strap: 2, lance: 2, spoon: 1 }, quilt = 0 } = {}) {
+  const c = ctx.fork('basal'), r = c.rng, kind = r.weighted(kinds)
+  const shape = petalShape(r, { tip: kind === 'spoon' ? 'round' : r.pick(['point', 'acute']), width: kind === 'strap' ? r.range(0.05, 0.09) : kind === 'spoon' ? r.range(0.18, 0.28) : r.range(0.1, 0.17), at: kind === 'spoon' ? 0.72 : r.range(0.3, 0.5), claw: 0.04, clawLen: kind === 'spoon' ? 0.3 : 0.02, cup: r.range(0.2, 0.7), swirl: 0, curl: 0, ruffle: r.chance(0.35) ? r.range(0.05, 0.2) : 0, waves: r.range(3, 6), venation: kind === 'strap' ? 'fan' : 'pinnate', veins: kind === 'strap' ? 3 : r.int(5, 9), keel: 0.9, reflex: r.range(0.2, 0.6), twist: 0, quilt: kind === 'strap' ? 0 : quilt * r.range(0.5, 1) })
   rosette(c, m, r.int(...n), ctx.height * r.range(...len), shape, leafInk(ctx, m, { lift: -0.05 }), { tilt: r.range(...tilt), r: ctx.height * ctx.g.girth * 0.8 })
 }
 
@@ -119,5 +120,27 @@ defineFamily({
   build(ctx, m) {
     const plan = ctx.genome.form === 'arch' ? 'orchid' : 'iris', o = ctx.once('maskflower', rng => maskOptions(rng, ctx, { plan }))
     plan === 'orchid' ? orchid(ctx, m, o) : iris(ctx, m, o)
+  },
+})
+
+defineFamily({
+  id: 'spiretower', name: 'Spiretowers', habitat: 'bloom', echo: 'foxgloves, lupins and delphiniums',
+  about: 'Tall spikes that open from the bottom up, buds tight at the top: bells that hang glowing clappers, pea flowers or spurred stars, on single towers, clumps, candelabras or corkscrews.',
+  height: [0.6, 3], form: { spires: 1 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { spiretower: 1 }, skins: SKINS,
+  genes: { girth: [0.008, 0.016], arms: [1, 5], tiers: [1, 2], spread: [0, 0.6], wander: [0, 0.3], flare: [0, 0.3], lean: [0, 0.3], tipSize: [0.8, 1.2] },
+  headSize: 0.1, nouns: ['spire', 'tower', 'bell', 'candle', 'steeple'],
+  build(ctx, m) {
+    const o = ctx.once('spiretower', rng => spireOptions(rng, ctx)), sk = stock.skeleton(ctx), H = ctx.height, r = ctx.fork('spikes').rng
+    if (o.helix) for (const l of sk.limbs) for (const q of l.nodes) { const k = smooth01(q.u, 0.2, 0.6) * H * o.helix.r * (l.depth ? 0.6 : 1), a = o.helix.turns * TAU * q.u; q.p = [q.p[0] + Math.cos(a) * k, q.p[1], q.p[2] + Math.sin(a) * k] }
+    stock.stem(ctx, m, sk)
+    if (o.leaf === 'palmate') {
+      const c = ctx.fork('palmate'), ink = leafInk(ctx, m), k = c.rng.int(5, 11), n = c.rng.int(6, 11)
+      m.bind(0, 0)
+      for (let i = 0; i < n; i++) { const a = i * 2.4 + c.rng.range(-0.2, 0.2), d = [Math.cos(a), 0.15, Math.sin(a)]; palmate(c, m, [Math.cos(a) * H * 0.01, H * 0.01, Math.sin(a) * H * 0.01], norm(d), H * c.rng.range(0.16, 0.26) * (1 - i * 0.03), k, ink, i * 0.1) }
+    } else basal(ctx, m, o.leaf === 'broad' ? { n: [6, 12], len: [0.16, 0.3], tilt: [1, 1.35], kinds: { spoon: 2, lance: 1 }, quilt: 1.6 } : { len: [0.15, 0.3], quilt: 0.6 })
+    const size = H * o.size * (ctx.g.tipSize ?? 1) / Math.max(1, sk.limbs.length) ** 0.2, lr = ctx.fork('stemleaves'), shape = petalShape(lr.rng, { tip: 'point', width: lr.rng.range(0.14, 0.24), at: 0.35, claw: 0.1, clawLen: 0.01, cup: 0.3, swirl: 0, curl: 0, twist: 0, ruffle: 0.05, venation: 'pinnate', veins: 6, keel: 0.8, reflex: 0.3, quilt: o.leaf === 'broad' ? 1 : 0 }), ink = leafInk(ctx, m)
+    // Leaves climb the bare stem below the flowers, smaller as they go.
+    for (const l of sk.limbs) { const t1 = l.depth ? 0.25 : o.from, k = Math.round(lr.rng.range(2, 5) * t1 / 0.4); for (let i = 0; i < k; i++) { const t = mix(l.depth ? 0.08 : 0.05, t1 - 0.04, (i + 0.5) / k), q = along(l, t), a = i * 2.4 + lr.rng.range(0, 1), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(lr, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.14 * (1 - 0.6 * i / k) * (l.depth ? 0.6 : 1), shape, ink, { up: 1, droop: 0.2 }) } }
+    sk.limbs.forEach((l, i) => raceme(ctx.fork('raceme' + i), m, l, o, size * (l.depth ? 0.8 : 1), l.depth ? 0.3 : o.from))
   },
 })

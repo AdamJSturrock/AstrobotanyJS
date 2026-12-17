@@ -69,6 +69,7 @@ export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror
     const side = s < 0 ? -1 : 1, q = Math.abs(s), w = halfWidth(o, y, side), x = s * w
     let z = (o.cupEnd === undefined ? o.cup * (1 - 0.35 * y) : mix(o.cup, o.cupEnd, smooth(0, 0.9, y))) * x * x / W - o.keel * W * 0.12 * Math.exp(-((s * 3.2) ** 2)) * (1 - y * 0.6)
     if (o.pleats) z += w * 0.12 * Math.cos(s * Math.PI * o.pleats) * smooth(0.1, 0.8, y)
+    if (o.quilt) z += o.quilt * W * 0.06 * Math.abs(Math.sin(s * Math.PI * o.veins * 0.5)) * Math.abs(Math.sin((y - q * 0.4) * Math.PI * o.veins * 1.4)) * smooth(0.05, 0.3, y)
     if (o.ruffle) z += o.ruffle * w * (q ** 2.2 + 0.6 * y ** 6) * smooth(0.12, 0.6, y) * (Math.sin((y + q * w) * o.waves * TAU + ph + side * 1.3) + 0.35 * Math.sin((y * 2.3 + q) * o.waves * TAU + ph * 2))
     const t = o.twist * y, c = Math.cos(t), sn = Math.sin(t), X = x * c - z * sn, Z = x * sn + z * c, [Y0, Z0, a] = spine(y)
     return [X, Y0 + Math.sin(a) * Z, Z0 + Math.cos(a) * Z]
