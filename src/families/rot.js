@@ -4,11 +4,13 @@ import { stock } from '../grow.js'
 import { add, clamp, frame, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
-import { annulus, capOptions, cords, fungusColours, limbAt, share, UP, volva } from '../parts/rot.js'
+import { annulus, capOptions, cords, fungusColours, limbAt, shade, share, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
 import { moss } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
+import { orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
+import { surface } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 
 /** Every head on its tip; caps turn back towards the sky unless they hang. */
@@ -160,3 +162,42 @@ defineFamily({
     sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shard' + i), m, frame(t.p, t.dir), t.cap * size, t) })
   },
 })
+
+defineFamily({
+  id: 'orbweaver', name: 'Orbweavers', habitat: 'rot', echo: 'nothing: plants that hold a light in the air',
+  about: 'Each holds a lit seed it never touches: hung in a lantern of ribs and veins, pinned inside rings within rings, circled by petals on hairs, or caught at the hub of a web spun between its stems.',
+  height: [0.8, 2.4], form: { orbstalk: 3, nodding: 2.5, webframe: 2 }, stem: { ringed: 1 }, tip: { lantern: 3, armillary: 2.5, orbit: 2 }, cover: { bare: 1 }, growth: { none: 1 },
+  genes: { girth: [0.01, 0.022], arms: [2, 6], spread: [0.2, 0.9], wander: [0.1, 0.5], flare: [0.2, 0.7], lean: [0, 0.4], tipSize: [0.85, 1.2] },
+  palettes: ['Void bloom', 'Night orchid', 'Ultraviolet', 'Deep lagoon', 'Glacier vein', 'Royal rot', 'Blood moon', 'Cobalt fire', 'Ember reef', 'Copper dusk', 'Bruised plum', 'Jade smoke', 'Hot spring', 'Sea glass'],
+  nouns: ['orb', 'lantern', 'weaver', 'cradle', 'loom', 'halo'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('orb').rng, o = ctx.once('orb', r => orbOptions(r, ctx.g)), H = ctx.height
+    stock.stem(ctx, m, sk)
+    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 2.5)
+    for (const l of sk.limbs) if (l.nodes[0].p[1] < 0.01) leaves(ctx.fork('leaf' + sk.limbs.indexOf(l)), m, l.nodes[0].p, rng.int(3, 6), H * rng.range(0.1, 0.18))
+    if (sk.web) {
+      // Anchor the web on each stem, spin it, and hang a head at the hub.
+      const anchors = sk.limbs.flatMap(l => [0.45, 0.72, 0.95].map(f => limbAt(l, limbAt(l, 0).length * f).p)), hub = [0, 0, 0]
+      for (const p of anchors) for (let i = 0; i < 3; i++) hub[i] += p[i] / anchors.length
+      hub[1] *= 1.05
+      web(ctx.fork('web'), m, hub, anchors, o)
+      const R = H * 0.22 * size, k = { lantern: 0.6 * (o.squash * 1.05), armillary: 0.62 * 1.25, orbit: 0.75 * 0.9 }[ctx.genome.tip] ?? 0.6
+      m.bind(0.6, 0.3).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('hub'), m, frame(mad(hub, UP, -R * k), UP), R, null)
+      sk.tips.forEach(t => { m.at().bind(t.flex, t.phase).flex(0); seed(ctx.fork('bud'), m, mad(t.p, t.dir, t.cap * 0.4), t.cap * 0.4, o) })
+      return
+    }
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('orb' + i), m, frame(t.p, t.hang ? [0, -1, 0] : steer(t.dir, UP, 0.5)), t.cap * size, t) })
+  },
+})
+
+/** Lance leaves round a foot, arching out and down, veined. */
+function leaves(ctx, m, p, n, L) {
+  const { rng, pal } = ctx, C = orbColours(ctx)
+  m.at().bind(0, 0).skin(0.6, 0.4).glow()
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rng.range(-0.3, 0.3), d = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)], l = L * rng.range(0.7, 1.2), w = l * rng.range(0.12, 0.2), ph = rng.next()
+    surface(m, ctx.k(4, 2), ctx.k(10, 5), (u, v) => { const s = u * 2 - 1, wv = w * Math.sin(Math.PI * Math.min(1, v * 1.1)) ** 0.7, arch = Math.sin(v * Math.PI * 0.8) * l * 0.35 - v * v * l * 0.25; return [p[0] + d[0] * v * l + side[0] * s * wv, Math.max(0.002, arch + Math.abs(s) * wv * 0.3), p[2] + d[2] * v * l + side[2] * s * wv] },
+      { thin: true, paint: (u, v) => { const mid = smooth(0.15, 0, Math.abs(u - 0.5)); m.flex(l * 0.08, v, ph).ink(shade(pal.leafAt(0.15 + 0.7 * v), 0.8 + 0.3 * mid), 0.5 + 0.5 * v) } })
+  }
+  m.flex(0)
+}
