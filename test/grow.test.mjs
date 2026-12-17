@@ -18,3 +18,7 @@ test('every planet grows a coherent flora', () => {
   }
   assert.ok(![...worldOf(PLANETS['Gas giant skies']).families.keys()].includes('tumbler'), 'nothing rolls on a gas giant')
 })
+test('species of any two families cross, many times over', () => {
+  const ids = [...FAMILIES.keys()]
+  for (let i = 0; i < 160; i++) grow(cross(resolve({ family: ids[i % ids.length], seed: i }), resolve({ family: ids[(i * 7 + 3) % ids.length], seed: i + 50 }), i), { detail: 0.1 })
+})

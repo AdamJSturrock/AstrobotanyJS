@@ -52,8 +52,12 @@ export function vary(genome, seed, amount = 0.35) {
 /** Cross two species: each part comes from one parent, numbers blend. */
 export function cross(a, b, seed) {
   const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: a.world ?? b.world }
-  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) p[k] = r.chance(0.5) ? a[k] : b[k]
+  // A family with its own anatomy reads its parts its own way: it only takes a part it lists itself.
+  const child = FAMILIES.get(p.family), fits = (k, v) => !child.build || k === 'skin' || Object.keys(child[k] ?? {}).includes(v)
+  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) { const v = r.chance(0.5) ? a[k] : b[k]; if (v !== undefined && fits(k, v)) p[k] = v }
   const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
-  for (const k in a.genes) if (k in b.genes) p.genes[k] = mix(a.genes[k], b.genes[k], r.next())
+  // Numbers blend, then stay inside what the child's family can grow: the same dial can mean a different thing to another family.
+  const G = genesOf(FAMILIES.get(p.family))
+  for (const k in a.genes) if (k in b.genes && k in G) p.genes[k] = G[k].set ? clamp(mix(a.genes[k], b.genes[k], r.next()), G[k].min, G[k].max) : mix(a.genes[k], b.genes[k], r.next())
   return resolve(p)
 }
