@@ -1,14 +1,15 @@
 // Families of team gaps. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
-import { add, clamp, cross, curve, dist, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
 import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
 import { veil, veilShape } from '../parts/gaps-veil.js'
-import { beadString, brush, drape, gradient, PERCHES } from '../parts/gaps-dry.js'
+import { beadString, brush, drape, gradient, nightBud, nightFlower, pad, PERCHES, rope } from '../parts/gaps-dry.js'
 import { implicit } from '../core/implicit.js'
+import { mop, reed, strap } from '../parts/gaps-tall.js'
 import { along, bark, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
@@ -194,6 +195,83 @@ defineFamily({
     // Young strings stand up in the crown before they are heavy enough to fall.
     for (let i = 0, k = ctx.count(14) + 3; i < k; i++) { const a = i * GOLDEN * 1.7 + o, q = Math.sqrt(rng.next()) * Rc * 0.6, base = onto([c[0] + Math.cos(a) * q, S.top + gap * 2, c[2] + Math.sin(a) * q]), out = [Math.cos(a), 0, Math.sin(a)], pts = []; for (let j = 0, nb = rng.int(3, 6); j < nb; j++) { const t = j / 5, p = add(base, add(mul(out, t * step * 2.4), [0, Math.sin(t * 2.2) * step * 2.2, 0])); pts.push({ p, n: norm(add([0, 1, 0], mul(out, 0.6))), free: 0 }) } beadString(ctx, m, pts, { ...o2, r: r * 0.8 }, { phase: a / TAU, A: 0 }) }
     for (let i = 0; i < Math.round(g.blooms); i++) { const a = i * GOLDEN * 2.3 + o, q = rng.range(0.2, 0.8) * Rc, p = onto([c[0] + Math.cos(a) * q, S.top + gap * 2, c[2] + Math.sin(a) * q]); brush(ctx, m, p, norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), H * rng.range(0.12, 0.24), H * 0.04, a / TAU) }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'spongecactus', poster: 3, name: 'Coilcacti', habitat: 'dryland', echo: 'night-blooming cacti', about: 'Flat jointed pads and ribbed ropes that coil over the sand like sleeping snakes. At dusk every areole lights, and once a year one enormous flower opens for a single night.',
+  height: [0.6, 3.2], skins: { plain: 2, mottled: 2, spotted: 2 }, nouns: ['coil', 'paddle', 'nightbloom', 'queen', 'serpent'],
+  genes: { arms: [5, 16, 10, 'Pads', 'shape'], spread: [0.3, 1], tendrils: [0, 5, 2, 'Ropes', 'shape'], girth: [0.016, 0.028], tipSize: [0.85, 1.3], buds: [0, 2, 1, 'Buds', 'tips'], spark: [0.4, 0.9], run: [0.1, 0.4], dots: [0, 0], breath: [0.2, 0.6], beat: [0.15, 0.4], tempo: [0.06, 0.18], restless: [0.1, 0.4], wave: [0, 0.4], shy: [0.3, 1] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ pads: 3, ropes: 2.5, tower: 1.3, fan: 2 })), o = rng.range(0, 99), ratio = ctx.once('ratio', r => r.range(0.55, 0.8)), pads = [], budget = Math.round(g.arms), deep = plan === 'tower' ? 6 : plan === 'ropes' ? 1 : 4
+    const make = (o2, y, x) => { y = norm(y); x = norm(sub(x, mul(y, dot(x, y)))); return { o: o2, y, x, z: cross(x, y) } }
+    const grow = (f, l, depth, ph) => {
+      if (pads.length >= budget) return
+      const S = pad(ctx, m, f, l, l * ratio, l * 0.12, { bind: [clamp(f.o[1] / H) * 0.22, ph], rows: Math.max(4, Math.round(7 * ctx.fine)), tone: rng.range(-0.06, 0.06), spines: plan === 'fan' ? 4 : 3 }); pads.push({ S, f, l, ph, depth })
+      if (depth >= deep) return
+      const kids = plan === 'tower' ? 1 : rng.int(1, depth ? 3 : 2)
+      for (let k = 0; k < kids; k++) {
+        const s = kids === 1 ? rng.range(-0.35, 0.35) : (k / (kids - 1) * 2 - 1) * rng.range(0.55, 0.85), v = 0.72 + 0.22 * (1 - Math.abs(s)), p = add(add(f.o, mul(f.y, S.along(v))), mul(f.x, s * S.hw(v) * 0.85))
+        const y = norm(add(add(f.y, mul(f.x, s * 1.3 * g.spread)), [0, plan === 'fan' ? 0 : 0.35, 0])), rot = plan === 'fan' ? 0 : plan === 'tower' ? Math.PI / 2 : rng.range(-1.3, 1.3)
+        const c = make(p, y, f.x); grow({ ...c, x: rotate(c.x, c.y, rot), z: rotate(c.z, c.y, rot) }, l * rng.range(0.76, 0.94), depth + 1, ph + 0.13 * (k + 1))
+      }
+    }
+    m.at()
+    const l0 = H * { pads: 0.3, ropes: 0.22, tower: 0.21, fan: 0.32 }[plan], a0 = rng.range(0, TAU)
+    const bases = plan === 'pads' ? rng.int(1, 2) : plan === 'ropes' ? rng.int(2, 3) : 1
+    for (let i = 0; i < bases; i++) { const a = a0 + i * 2.3, lean = plan === 'ropes' ? 0.9 : plan === 'tower' ? 0.08 : 0.3 * (i ? 1 : 0.4), p = [Math.cos(a) * l0 * 0.15 * i, -l0 * 0.04, Math.sin(a) * l0 * 0.15 * i]; grow(make(p, [Math.cos(a) * lean, 1, Math.sin(a) * lean], [-Math.sin(a), 0, Math.cos(a)]), l0 * (i ? 0.85 : 1), 0, i * 0.3) }
+    // Ropes: coil over the ground, climb the pads, or loop out and back. Where they lie they are still; where they arch they sway.
+    const rr = H * g.girth, nr = plan === 'ropes' ? rng.int(3, 6) : Math.round(g.tendrils), topPad = pads.reduce((a, b) => (b.f.o[1] + b.l > a.f.o[1] + a.l ? b : a), pads[0]), ends = []
+    for (let i = 0; i < nr; i++) {
+      const a = a0 + i * GOLDEN + 0.5, N = ctx.k(70, 24), kind = plan === 'tower' && i === 0 ? 'helix' : plan === 'ropes' ? (i < 3 ? 'serpent' : 'coil') : rng.weighted({ coil: 2, loop: 2, serpent: 1 }), turns = rng.range(0.4, 1.1) * rng.sign(), R0 = l0 * 0.25, Rm = H * rng.range(0.2, 0.45) * g.spread + H * 0.1, hump = rng.range(0.08, 0.22) * H, rise = H * rng.range(0.5, 0.85) * (i ? 0.8 : 1), arches = rng.int(1, 3), pts = []
+      for (let j = 0; j <= N; j++) {
+        const t = j / N
+        if (kind === 'helix') { const top = topPad.f.o[1] + topPad.l * 0.8, b = a + t * turns * 3 * TAU; pts.push([Math.cos(b) * (l0 * ratio * 0.62 + rr * 2), rr + t * top, Math.sin(b) * (l0 * ratio * 0.62 + rr * 2)]) }
+        else if (kind === 'coil') { const b = a + t * turns * TAU, q = R0 + t * Rm; pts.push([Math.cos(b) * q, rr + Math.max(0, Math.sin(t * arches * Math.PI)) ** 1.5 * hump + smooth(0.85, 1, t) * hump * 0.8, Math.sin(b) * q]) }
+        else if (kind === 'serpent') { const b = a + t * turns * 2.2, q = R0 + Rm * 0.7 * Math.sin(Math.min(1, t * 1.6) * Math.PI) ** 0.7 * (1 - t * 0.5), up = smooth(0.18, 0.75, t); pts.push([Math.cos(b) * q, rr + up * rise - smooth(0.8, 1, t) * rise * 0.12 + Math.sin(t * 9) * rr * 2 * up, Math.sin(b) * q]) }
+        else { const q = R0 + t * Rm, b = a + t * turns * 0.6; pts.push([Math.cos(b) * q, rr + Math.sin(Math.min(1, t * 1.2) * Math.PI) * H * 0.3 * (1 - t * 0.5) + smooth(0.9, 1, t) * hump, Math.sin(b) * q]) }
+      }
+      const line = curve(pts, N), free = t => { const p = line[Math.round(t * N)]; return clamp((p[1] - rr * 2) / (H * 0.25)) }
+      rope(ctx, m, line, rr * rng.range(0.85, 1.15), { ribs: ctx.once('ribs', r => r.int(3, 6)), A: H * 0.06, phase: a / TAU, free, tone: rng.range(-0.05, 0.05) }); ends.push({ p: line[N], d: norm(sub(line[N], line[N - 3])), ph: a / TAU, kind })
+    }
+    // One enormous flower, from the highest pad or the end of a rope that lifted, and a bud or two still shut.
+    const R = H * 0.19 * g.tipSize, rim = (P, s) => { const v = 0.93, p = add(add(P.f.o, mul(P.f.y, P.S.along(v))), mul(P.f.x, s * P.S.hw(v) * 0.6)); return { p, d: norm(add(add(P.f.y, [0, 0.8, 0]), mul(P.f.z, 0.45))) } }, rope0 = plan === 'ropes' && ends.filter(e => e.kind === 'serpent').sort((a, b) => b.p[1] - a.p[1])[0]
+    const at = rope0 ? { p: rope0.p, d: norm(add(rope0.d, [0, 1.2, 0])) } : rim(topPad, rng.range(-0.3, 0.3))
+    m.bind(clamp(at.p[1] / H) * 0.22, topPad.ph); nightFlower(ctx, m, at.p, at.d, R, 0.2)
+    const others = pads.filter(p => p !== topPad).sort((a, b) => b.f.o[1] - a.f.o[1])
+    for (let i = 0; i < Math.round(g.buds) && i < others.length; i++) { const q = rim(others[i], rng.range(-0.5, 0.5)); m.bind(clamp(q.p[1] / H) * 0.22, others[i].ph); nightBud(ctx, m, q.p, q.d, R * rng.range(0.5, 0.8), 0.3 + i * 0.2) }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'lanternreed', poster: 3, name: 'Lanternreeds', habitat: 'meadow', echo: 'cattails and papyrus', about: 'Tall reeds that sway together. Some carry a velvet club that glows like an ember from inside; others open a mop of fine rays that closes and opens again, like a jellyfish swimming in the air.',
+  height: [1, 4.5], skins: { plain: 3, mottled: 1 }, nouns: ['reed', 'lantern', 'torch', 'mop', 'rush'],
+  genes: { arms: [5, 16, 9, 'Stems', 'shape'], spread: [0.2, 1], girth: [0.005, 0.01], tipSize: [0.8, 1.3], coverDensity: [0.4, 1.3], tendrils: [50, 140, 90, 'Rays per mop', 'tips'], beat: [0.2, 0.6], tempo: [0.12, 0.35], wave: [0.3, 0.8], restless: [0.2, 0.7], run: [0.4, 0.9], signal: [0.2, 0.6], throb: [0, 0.35], spark: [0, 0.4], sharp: [0.3, 0.8], breath: [0, 0.3] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ cattail: 3, papyrus: 2, mixed: 3, bursting: 1.5 })), layout = ctx.once('layout', r => r.weighted({ clump: 3, line: 2, fan: 2 })), mopKind = ctx.once('mop', r => r.weighted({ umbrella: 3, fountain: 2, globe: 1 })), o = rng.range(0, 99), n = Math.round(g.arms), feet = [], a0 = rng.range(0, TAU)
+    for (let i = 0; i < n; i++) {
+      const s = (i + 0.5) / n
+      if (layout === 'clump') { const a = i * GOLDEN + o, q = H * 0.12 * g.spread * Math.sqrt(s); feet.push({ p: [Math.cos(a) * q, 0, Math.sin(a) * q], d: norm([Math.cos(a) * Math.sqrt(s) * 0.25, 1, Math.sin(a) * Math.sqrt(s) * 0.25]), mid: 1 - Math.sqrt(s) }) }
+      else if (layout === 'line') { const x = (s - 0.5) * H * 0.6 * g.spread, z = Math.sin(s * 5 + o) * H * 0.05; feet.push({ p: [Math.cos(a0) * x - Math.sin(a0) * z, 0, Math.sin(a0) * x + Math.cos(a0) * z], d: norm([rng.range(-0.1, 0.1), 1, rng.range(-0.1, 0.1)]), mid: 1 - Math.abs(s - 0.5) * 2 }) }
+      else { const b = a0 + (s - 0.5) * 2.4 * g.spread + rng.range(-0.1, 0.1), lean = 0.15 + Math.abs(s - 0.5) * 0.9; feet.push({ p: [Math.cos(b) * H * 0.02, 0, Math.sin(b) * H * 0.02], d: norm([Math.cos(b) * lean, 1, Math.sin(b) * lean]), mid: 1 - Math.abs(s - 0.5) * 2 }) }
+    }
+    // The rhizome: a knotted cord along the ground joining the feet, half sunk.
+    const order = [...feet].sort((a, b) => Math.atan2(a.p[2], a.p[0]) - Math.atan2(b.p[2], b.p[0]))
+    m.at().bind(0, 0); m.root([0, 0, 0], [0, 1, 0], false); m.held = true
+    for (const f of layout === 'line' ? [feet[0]] : feet) { const pts = layout === 'line' ? feet.map(q => [q.p[0], H * 0.004, q.p[2]]) : [[0, H * 0.003, 0], [f.p[0] * 0.5, H * 0.006, f.p[2] * 0.5], [f.p[0], H * 0.004, f.p[2]]]; if (pts.length < 2 || Math.hypot(f.p[0], f.p[2]) < H * 0.01 && layout !== 'line') continue; tube(m, curve(pts, ctx.k(layout === 'line' ? 30 : 6, 4)), { sides: ctx.sides(7), radius: t => H * g.girth * 1.6 * (1 + 0.25 * Math.sin(t * 40)), paint: (t, a, p) => m.flex(0).skin(0.3, 0.4).ink(pal.stemAt(0.05 + 0.1 * Math.sin(t * 9)), 0.5).glow(pal.glow, 0.15 * ctx.lit) }) }
+    m.held = false
+    const leafy = kind !== 'papyrus'
+    for (const [i, f] of feet.entries()) {
+      const ph = Math.atan2(f.p[2], f.p[0]) / TAU + i * 0.03, L = H * mix(0.72, 1, f.mid) * rng.range(0.88, 1.04), isMop = kind === 'papyrus' ? rng.chance(0.92) : kind === 'mixed' ? i % 2 === 1 : rng.chance(0.15), t0 = rng.range(0.5, 0.64)
+      const club = isMop ? null : { t0, t1: t0 + rng.range(0.17, 0.27), r: H * 0.03 * g.tipSize * rng.range(0.8, 1.2) }
+      m.at(); const R = reed(ctx, m, f.p, f.d, L, H * g.girth * (isMop && kind === 'papyrus' ? 1.3 : 1), { ph, club, tri: kind === 'papyrus' || (isMop && rng.chance(0.6)), bend: rng.range(0.2, 0.6), sway: mix(0.6, 1, L / H), burst: kind === 'bursting' && club && rng.chance(0.7) })
+      if (isMop) { m.bind(...R.bindAt(1)); mop(ctx, m, R.top, R.dir, H * 0.095 * g.tipSize * rng.range(0.75, 1.2), { kind: mopKind, n: g.tendrils, ph, w: H * 0.0022, bracts: kind === 'papyrus' ? rng.int(3, 6) : 0 }) }
+      // At the foot: a sheath, and for the leafy kinds a fan of straps.
+      m.at().bind(0, 0); m.root(f.p, [0, 1, 0]); m.held = true; turned(m, f.p, f.d, H * g.girth * 2.2, [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], { sides: ctx.sides(8), paint: v => m.flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
+      if (leafy) for (let k = 0, nl = Math.round(rng.range(1, 3) * g.coverDensity); k < nl; k++) { const a = rng.range(0, TAU); strap(ctx, m, f.p, [Math.cos(a), 0, Math.sin(a)], H * rng.range(0.25, 0.55), H * rng.range(0.008, 0.014), { ph: ph + k * 0.1, arch: rng.range(0.3, 1) }) }
+    }
     m.at()
   },
 })
