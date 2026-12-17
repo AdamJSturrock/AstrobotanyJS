@@ -1,0 +1,106 @@
+// Shared kit for the meadow families: walked curves, blades, leaves, and a build that still honours the genome's parts,
+// so a cross that hands one of these families a foreign stem or head keeps working.
+import { add, clamp, cross, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, sub, TAU } from '../core/math.js'
+import { frames, surface } from '../core/shapes.js'
+import { FORMS } from '../core/skeleton.js'
+import { STEMS } from './stems.js'
+import { COVERS } from './covers.js'
+import { GROWTHS } from './growths.js'
+import { ORGANS } from './organs.js'
+
+export const UP = [0, 1, 0], DOWN = [0, -1, 0]
+/** A count that shapes the silhouette: thinned far less than ctx.count() when detail drops. */
+export const few = (ctx, n, keep = 0.45) => Math.max(1, Math.round(n * mix(keep, 1, clamp(ctx.detail))))
+/** Heading at azimuth a, tilted e from the vertical. */
+export const out = (a, e) => [Math.cos(a) * Math.sin(e), Math.cos(e), Math.sin(a) * Math.sin(e)]
+/** Horizontal unit vector square to azimuth a. */
+export const across = a => [-Math.sin(a), 0, Math.cos(a)]
+/** Walk n steps over length L from p along d; turn(t, d, p) returns the next heading. Points never sink below `ground`. */
+export function walk(p, d, L, n, turn, ground = -1) {
+  const pts = [p]; d = norm(d)
+  for (let i = 1; i <= n; i++) {
+    if (turn) d = norm(turn(i / n, d, p))
+    p = mad(p, d, L / n)
+    if (p[1] < ground) { p = [p[0], ground, p[2]]; d = norm([d[0], Math.max(0, d[1]), d[2]]) }
+    pts.push(p)
+  }
+  return pts
+}
+/** Point and heading at fraction t of a polyline. */
+export function along(pts, t) {
+  const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), u = f - i
+  return { p: lerp(pts[i], pts[i + 1], u), d: norm(sub(pts[i + 1], pts[i])) }
+}
+/** Unit vector square to d, turned by angle a about it. */
+export const around = (d, a, hint = UP) => { let x = cross(d, hint); if (dot(x, x) < 1e-6) x = cross(d, [1, 0, 0]); x = norm(x); return norm(add(mul(x, Math.cos(a)), mul(cross(d, x), Math.sin(a)))) }
+export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
+
+// Columns across a blade: narrow strips at the margins so a lit edge reads as a line, not a smear.
+const ACROSS = { 2: [-1, 0, 1], 4: [-1, -0.82, 0, 0.82, 1], 6: [-1, -0.86, -0.45, 0, 0.45, 0.86, 1] }
+/**
+ * A blade or strap along a path. width(t) half width in metres, side: the across direction at the root (kept square to the path),
+ * fold: V keel as a share of the half width (edges lift), cup: rounded section, twist: radians root to tip, cols 2 | 4 | 6.
+ * paint(e, t, p, n, x) with e 0 on the midrib .. 1 at the margin, x -1..1 across. Returns its rows; rows.edge(t, x) finds a point on it.
+ */
+export function blade(m, pts, { width, side, fold = 0, cup = 0, twist = 0, cols = 4, paint, thin = true, wave }) {
+  const fs = frames(pts), X = ACROSS[cols]; let s = side
+  const rows = fs.map(f => { s = norm(sub(s, mul(f.y, dot(s, f.y)))); const w = twist ? rotate(s, f.y, twist * f.t) : s; return { o: f.o, w, n: cross(w, f.y), t: f.t, W: width(f.t) } })
+  const nv = rows.length - 1
+  rows.edge = (t, x) => { const r = rows[Math.round(clamp(t) * nv)], k = r.W * x, h = r.W * Math.abs(x) * fold; return { p: [r.o[0] + r.w[0] * k + r.n[0] * h, r.o[1] + r.w[1] * k + r.n[1] * h, r.o[2] + r.w[2] * k + r.n[2] * h], w: r.w, n: r.n } }
+  surface(m, cols, nv, (u, v) => {
+    const r = rows[Math.round(v * nv)], x = X[Math.round(u * cols)], k = r.W * x, h = r.W * (Math.abs(x) * fold + x * x * cup + (wave ? wave(x, r.t) : 0))
+    return [r.o[0] + r.w[0] * k + r.n[0] * h, r.o[1] + r.w[1] * k + r.n[1] * h, r.o[2] + r.w[2] * k + r.n[2] * h]
+  }, { thin, paint: paint && ((u, v, p, n) => { const x = X[Math.round(u * cols)]; paint(Math.abs(x), rows[Math.round(v * nv)].t, p, n, x) }) })
+  return rows
+}
+
+/**
+ * A leaf blade in frame f: grows along +y, across along x, its face towards +z. L length, W greatest half width (metres).
+ * outline(v) half width 0..1 along the leaf, bend: midrib curl in radians (positive rolls the tip back over -z),
+ * fold: V across, cup: rounded across, height(x, v): extra relief in units of W (quilting, ruffles, veins).
+ * paint(x, v, p, n) with x -1..1 across.
+ */
+export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 0, cup = 0, height, paint, thin = true, droop = 0 }) {
+  const spine = [], step = L / nv; let y = 0, z = 0
+  for (let j = 0; j <= nv; j++) { const v = j / nv, a = bend * v + droop * v * v; spine.push({ y, z, c: Math.cos(a), s: Math.sin(a) }); y += Math.cos(a) * step; z -= Math.sin(a) * step }
+  m.at(f, 1)
+  const b = surface(m, nu, nv, (u, v) => {
+    const q = spine[Math.round(v * nv)], x = u * 2 - 1, w = outline(v) * W, lift = W * (Math.abs(x) * fold + x * x * cup + (height ? height(x, v) : 0)) * Math.min(1, outline(v) * 3)
+    return [x * w, q.y + q.s * lift, q.z + q.c * lift]
+  }, { thin, paint: paint && ((u, v, p, n) => paint(u * 2 - 1, v, p, n)) })
+  m.at()
+  return b
+}
+
+/**
+ * A palmate or fan leaf in frame f: radiates from f.o over +-spread radians about +y, face +z. R radius in metres.
+ * edge(s) radius share at s -1..1 across (lobes, fingers, scallops), cup lifts the rim, wave ruffles it. paint(s, r, p, n).
+ */
+export function palm(m, f, R, { spread = 1, edge = () => 1, nu = 8, nv = 3, cup = 0, wave = 0, waves = 5, paint, thin = true }) {
+  m.at(f, 1)
+  surface(m, nu, nv, (u, v) => { const s = u * 2 - 1, a = s * spread, r = R * v * edge(s), lift = R * v * v * (cup + wave * Math.sin(s * waves * Math.PI)); return [Math.sin(a) * r, Math.cos(a) * r, lift] }, { thin, paint: paint && ((u, v, p, n) => paint(u * 2 - 1, v, p, n)) })
+  m.at()
+}
+
+/** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */
+export function heads(ctx, m, sk, { gap = 0.6, size = 1 } = {}) {
+  const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1)))
+  const R = size * ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng, kept = []
+  for (const t of tips.slice(0, n)) if (!kept.some(q => dist(q.p, t.p) < R * gap)) kept.push(t)
+  kept.forEach((t, i) => { m.at().bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, t.dir), R * r.range(0.8, 1.15), t) })
+  m.at()
+}
+
+/** The meadow build: skeleton from the genome's form, the family's own body, then the genome's stem, cover, growth and heads. */
+export const meadowBuild = (body, { before, after, gap, size } = {}) => (ctx, m) => {
+  const sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height })
+  before?.(ctx.fork('before'), m, sk)
+  STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
+  m.at().flex(0).glow(); body?.(ctx.fork('body'), m, sk)
+  m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
+  m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
+  heads(ctx, m, sk, { gap, size })
+  m.at().flex(0).glow(); after?.(ctx.fork('after'), m, sk)
+  m.at()
+}
+export { TAU }
