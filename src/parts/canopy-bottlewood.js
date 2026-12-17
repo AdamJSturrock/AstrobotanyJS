@@ -15,7 +15,9 @@ function bottle(rng, c, h, Rb, g, flask) {
   const stops = [[0, Rb * (0.78 + foot)], [belly * 0.45, Rb * 0.9], [belly, Rb], [mix(belly, neckAt, 0.6), Rb * mix(0.85, 0.6, flask ? 1 : 0)], [neckAt, neck * 1.45], [mix(neckAt, 1, 0.6), neck * 1.08], [1, neck]]
   const n = Math.round(rng.range(3, 12) * (0.4 + (g.holes ?? 0.5)))
   const windows = Array.from({ length: n }, (_, i) => ({ a: i * GOLDEN * 1.7 + rng.range(-0.3, 0.3), u: mix(0.12, flask ? 0.38 : neckAt * 0.85, rng.next() ** 0.8), w: rng.range(0.12, 0.26), hgt: rng.range(0.22, 0.45) }))
-  return { c, h, Rb, prof: u => table(stops, clamp(u)), neck, neckAt, folds: rng.int(7, 16), fold: rng.range(0.06, 0.15), sharp: rng.range(1.5, 4), twist: rng.chance(0.4) ? rng.range(-2.2, 2.2) : rng.range(-0.3, 0.3), wall: rng.range(0.1, 0.16), windows, lip: rng.range(0.03, 0.08), seed: rng.range(0, 99), buttress: rng.range(0.2, 0.6) }
+  const prof = u => table(stops, clamp(u))
+  for (const w of windows) w.ru = prof(w.u)
+  return { c, h, Rb, prof, neck, neckAt, folds: rng.int(7, 16), fold: rng.range(0.06, 0.15), sharp: rng.range(1.5, 4), twist: rng.chance(0.4) ? rng.range(-2.2, 2.2) : rng.range(-0.3, 0.3), wall: rng.range(0.1, 0.16), windows, lip: rng.range(0.03, 0.08), seed: rng.range(0, 99), buttress: rng.range(0.2, 0.6) }
 }
 
 /** The body as bottles fused together, and a small crown of jittery twigs from the top of each. */
@@ -64,8 +66,9 @@ STEMS.bottle = (ctx, m, sk) => {
     d = smax(d, Y - b.h, b.neck * 0.5)
     let hole = 1e3
     for (const w of b.windows) {
+      if (Math.abs(Y - w.u * b.h) > w.hgt * b.Rb * 1.8) continue
       const da = wrap(a - w.a); if (Math.abs(da) > 1.3) continue
-      const ru = b.prof(w.u), e = Math.hypot(da * ru / (w.w * b.Rb), (Y - w.u * b.h) / (w.hgt * b.Rb)) - 1
+      const e = Math.hypot(da * w.ru / (w.w * b.Rb), (Y - w.u * b.h) / (w.hgt * b.Rb)) - 1
       d -= b.lip * b.Rb * Math.exp(-((e / 0.35) ** 2)) // swollen lips round each window
       hole = Math.min(hole, e * Math.min(w.w, w.hgt) * b.Rb * 0.8)
     }
@@ -79,7 +82,7 @@ STEMS.bottle = (ctx, m, sk) => {
   }
   const lo = [1e9, 0, 1e9], hi = [-1e9, -1e9, -1e9]
   for (const b of bottles) { const R = b.Rb * (1.35 + b.buttress); lo[0] = Math.min(lo[0], b.c[0] - R); lo[2] = Math.min(lo[2], b.c[2] - R); hi[0] = Math.max(hi[0], b.c[0] + R); hi[2] = Math.max(hi[2], b.c[2] + R); hi[1] = Math.max(hi[1], b.c[1] + b.h + b.neck) }
-  const Rb = bottles[0].Rb, cell = Rb / (ctx.detail > 0.75 ? 16 : ctx.detail > 0.4 ? 10 : 6)
+  const Rb = bottles[0].Rb, cell = Rb / (ctx.detail > 0.75 ? 14 : ctx.detail > 0.4 ? 10 : 6)
   implicit(m.at(), {
     min: lo, max: hi, cell,
     near(x, y, z, R) {
