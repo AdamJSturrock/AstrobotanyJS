@@ -6,7 +6,7 @@ import { fbm } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { DRIFT, mixc, out, pathLimb, shade, streamPath, UP } from './tide-kit.js'
+import { DRIFT, floorOf, headScale, mixc, out, pathLimb, shade, streamPath, UP, WORLD_FLOOR } from './tide-kit.js'
 
 export const LILY_PLANS = { tall: 3, garden: 2.6, crook: 1.6, star: 1.6, spiral: 1.2 }
 export const lilyOptions = (rng, g = {}, plan = rng.weighted(LILY_PLANS)) => {
@@ -62,7 +62,7 @@ STEMS.columnal = (ctx, m, sk) => {
       const t = s / L, f = fs[Math.round(t * N)], n = l.nodes[Math.round(t * N)], cl = n.r * rng.range(5, 9) * (1 - t * 0.5), a0 = rng.range(0, TAU)
       m.bind(n.flex, n.phase)
       for (let i = 0; i < 5; i++) {
-        const a = a0 + i / 5 * TAU, side = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), pts = streamPath(mad(f.o, side, n.r * 0.8), norm(add(side, mul(f.y, 0.3))), cl, { steps: ctx.k(7, 4), goal: [0, -1, 0], pull: 2.5, curl: 1.2, curlAxis: norm(cross(side, UP)), from: 0.6 })
+        const a = a0 + i / 5 * TAU, side = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), pts = streamPath(mad(f.o, side, n.r * 0.8), norm(add(side, mul(f.y, 0.3))), cl, { steps: ctx.k(7, 4), goal: [0, -1, 0], pull: 2.5, curl: 1.2, curlAxis: norm(cross(side, UP)), from: 0.6, floor: WORLD_FLOOR })
         tube(m, pts, { sides: ctx.sides(5), radius: q => n.r * 0.16 * (1 - 0.5 * q) * (1 - 0.18 * Math.abs(Math.sin(q * 18))), paint: q => m.flex(cl * 0.4, q, n.phase + i * 0.2).ink(shade(mixc(pal.stemAt(n.t), pal.rim, q * 0.4), 0.8 + 0.2 * Math.cos(q * 36)), 0.6 + 0.4 * q).glow() })
       }
     }
@@ -98,12 +98,13 @@ export function crinoid(ctx, m, f, R, tip, opts) {
   surface(m, ctx.k(40, 15), ctx.k(6, 3), (u, v) => { const a = u * TAU, p = cup(a, 1), k = 1 - v; return [p[0] * k, D + 0.25 * Math.sin(v * Math.PI / 2) - 0.05 * v * v, p[2] * k] }, { loop: true, paint: (u, v) => m.ink(pal.discAt(0.5 + v * 0.4), 0.8).glow(pal.glow, v ** 4 * 0.5 * lit) })
   // Arms: each primary forks `levels` times; every branch continues one flex chain from the cup to its tip.
   const P = o.primaries, Ltot = o.length * rng.range(0.9, 1.1), w = o.width, pose = rng.chance(0.25) ? rng.pick(['parasol', 'open', 'tulip', 'stream']) : o.pose, crowd = o.crowns ?? 1
-  o = { ...o, levels: crowd > 3 ? Math.min(o.levels, 2) : o.levels, gap: o.gap * Math.max(1, Math.sqrt(crowd) / 1.5) }
+  const hs = headScale(ctx, R, o.own)
+  o = { ...o, levels: crowd > 3 || hs < 0.7 ? Math.min(o.levels, hs < 0.5 ? 1 : 2) : o.levels, gap: o.gap * Math.max(1, Math.sqrt(crowd) / 1.5) / hs }
   const lean = { parasol: [1.35, -0.55, 0.45], open: [1.0, 0.15, 0.5], tulip: [0.38, 0.9, 0.2], stream: [0.9, 0.1, 1.1] }[pose]
   for (let i = 0; i < P; i++) {
     const a = (i + 0.5) / P * TAU + ph * TAU, rad = [Math.cos(a), 0, Math.sin(a)], tilt = lean[0] * rng.range(0.85, 1.1), d0 = norm(add(mul([0, 1, 0], Math.cos(tilt)), mul(rad, Math.sin(tilt))))
     const start = add(cup(a, 1), [0, 0.02, 0]), goal = norm(add(add(mul(up, lean[1]), mul(rad, 0.6)), mul(drift, lean[2])))
-    branch(ctx, m, o, { p: start, d: d0, rad, goal, len: Ltot, seg: Ltot * o.first, w, lv: 0, a0: 0, ph: i / P + ph, lit })
+    branch(ctx, m, o, { p: start, d: d0, rad, goal, len: Ltot, seg: Ltot * o.first, w, lv: 0, a0: 0, ph: i / P + ph, lit, floor: floorOf(f, R) })
   }
   m.at()
 }
@@ -111,7 +112,7 @@ export function crinoid(ctx, m, f, R, tip, opts) {
 function branch(ctx, m, o, s) {
   const { rng, pal } = ctx, last = s.lv >= o.levels, L = last ? s.len - s.a0 * s.len : s.seg, amp = s.len * 0.42, A0 = s.a0, A1 = last ? 1 : s.a0 + L / s.len
   const steps = ctx.k(Math.max(5, Math.round(L / s.w * (last ? 0.9 : 1.2))), 4), axis = norm(cross(s.rad, [0, 1, 0]))
-  const pts = streamPath(s.p, s.d, L, { steps, goal: s.goal, pull: 2.2, ease: 0.1, wob: 0.1, q: rng.range(0, 9), curl: last ? o.curl * rng.range(0.7, 1.3) : 0, curlAxis: axis, from: 0.62 })
+  const pts = streamPath(s.p, s.d, L, { steps, goal: s.goal, pull: 2.2, ease: 0.1, wob: 0.1, q: rng.range(0, 9), curl: last ? o.curl * rng.range(0.7, 1.3) : 0, curlAxis: axis, from: 0.62, floor: s.floor })
   const w0 = s.w, w1 = last ? s.w * 0.35 : s.w * 0.8, joints = L / (s.w * 1.5)
   tube(m, pts, { sides: ctx.sides(6), cap: last ? 'round' : 'none', radius: t => mix(w0, w1, t) * (1 - 0.12 * Math.abs(Math.sin(t * joints * Math.PI)) ** 6),
     paint: t => m.flex(amp, mix(A0, A1, t), s.ph).skin(0.55, 0.55).ink(shade(pal.leafAt(0.3 + mix(A0, A1, t) * 0.6), 0.75 + 0.25 * Math.abs(Math.cos(t * joints * Math.PI))), 0.55 + 0.45 * Math.min(1, mix(A0, A1, t) * 3)).glow() })

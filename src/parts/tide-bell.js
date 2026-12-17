@@ -6,7 +6,7 @@ import { fbm, noise } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { DRIFT, mixc, out, pathLimb, ribbon, shade, streamPath, UP } from './tide-kit.js'
+import { DRIFT, floorOf, headScale, mixc, out, pathLimb, ribbon, shade, streamPath, UP } from './tide-kit.js'
 
 export const BELL_PLANS = { lantern: 3, goblet: 2.4, chandelier: 1.8, cluster: 1.8 }
 export const bellOptions = (rng, g = {}, plan = rng.weighted(BELL_PLANS)) => ({
@@ -51,7 +51,7 @@ export function veilBell(ctx, m, f, R, tip, o) {
   const outer = s => cup ? [c + (1 - c) * s ** 1.5, D * 1.2 * s ** 0.8 - 0.05] : [Math.sin(s * Math.PI / 2) ** 0.75 * (1 - c) + c * (1 - s), D * (1 - Math.cos(s * Math.PI / 2) ** 1.3) - 0.05]
   const lap = (a, s) => smooth(0.8, 1, s) * (1 - Math.abs(Math.cos(a * k / 2))) ** 1.5
   const at = (a, s, inner) => { let [r, h] = outer(s); if (inner) { r = r * 0.9 - 0.02; h += 0.06 + 0.08 * (1 - s) } r *= 1 + 0.03 * Math.cos(a * k); h += o.lapDepth * lap(a, s); return [Math.cos(a) * r, h, Math.sin(a) * r] }
-  const P = ctx.k(16, 7), rows = []
+  const hs = headScale(ctx, R, o.own), floor = floorOf(f, R), P = ctx.k(16 * Math.sqrt(hs), 5), rows = []
   for (let i = 0; i <= P; i++) rows.push({ s: i / P, inner: false })
   for (let i = 0; i <= 3; i++) { const b = i / 3 * Math.PI; rows.push({ s: 1, lip: b }) }
   for (let i = P; i >= 0; i--) rows.push({ s: Math.max(0.12, i / P), inner: true })
@@ -70,9 +70,9 @@ export function veilBell(ctx, m, f, R, tip, o) {
   m.skin(0.8, 0.7)
   surface(m, ctx.sides(12), ctx.k(5, 3), (u, v) => { const a = u * TAU, r = 0.14 * (1 - v * 0.4) * (1 + 0.12 * Math.cos(a * 4)); return [Math.cos(a) * r, 0.05 + v * D * 0.5, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.ink(mixc(pal.throat, pal.disc, v), 0.6 + 0.3 * v).glow(pal.glow, v * 0.3 * lit) })
   const away = cup ? norm(add(mul(up, -0.9), mul(drift, 0.8))) : norm(add(add(down, mul(drift, 0.9)), mul(up, -0.3)))
-  for (let i = 0; i < o.veils; i++) {
+  for (let i = 0, nv = Math.max(3, Math.round(o.veils * Math.sqrt(hs))); i < nv; i++) {
     const a = (i + 0.5) / o.veils * TAU + ph * TAU, rad = [Math.cos(a), 0, Math.sin(a)], L = o.veilLength * rng.range(0.7, 1.15) * (cup ? 0.55 : 1), W = o.veilWidth * rng.range(0.8, 1.2), q = rng.range(0, 9), freq = o.folds * L / 2
-    const d0 = norm(add(down, mul(rad, cup ? 0.35 : 0.2))), pts = streamPath(add(mouth, mul(rad, 0.08)), d0, L, { steps: ctx.k(Math.round(Math.min(90, freq * 3)), 14), goal: away, pull: cup ? 5 : 1.8, ease: cup ? 0.15 : 0.2, wob: 0.15, freq: 3, q }), amp = L * 0.45, vph = ph + i / o.veils * 0.5
+    const d0 = norm(add(down, mul(rad, cup ? 0.35 : 0.2))), pts = streamPath(add(mouth, mul(rad, 0.08)), d0, L, { steps: ctx.k(Math.round(Math.min(90, freq * 3)), 14), goal: away, pull: cup ? 5 : 1.8, ease: cup ? 0.15 : 0.2, wob: 0.15, freq: 3, q, floor }), amp = L * 0.45, vph = ph + i / o.veils * 0.5
     m.skin(0.88, 0.6, 0.15)
     ribbon(m, pts, { side: norm(cross(rad, down)), nu: ctx.k(8, 4), width: t => W * (0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.6 + 0.1)) ** 0.5) * (1 - 0.3 * t ** 2), twist: t => 1.5 * t * (i % 2 ? 1 : -1),
       shape: (s, t, w) => { const e = Math.abs(s); return [s * w * (1 - 0.15 * e * Math.sin(t * freq * TAU)), w * (0.35 * e * e + o.frill * 0.45 * e ** 1.6 * Math.sin(t * freq * TAU + q + s * 2))] },
@@ -91,10 +91,10 @@ export function veilBell(ctx, m, f, R, tip, o) {
       }
     }
   }
-  const n = ctx.count(cup ? Math.round(o.threads * 0.4) : o.threads)
+  const n = ctx.count((cup ? Math.round(o.threads * 0.4) : o.threads) * hs)
   for (let i = 0; i < n; i++) {
     const a = (i + rng.range(-0.3, 0.3)) / n * TAU, base = at(a, 1, false), rad = [Math.cos(a), 0, Math.sin(a)], L = o.threadLength * rng.range(0.55, 1.15) * (cup ? 0.5 : 1)
-    const pts = streamPath(base, norm(add(rad, [0, 0.6, 0])), L, { steps: ctx.k(18, 7), goal: cup ? norm(add(mul(drift, 1), mul(up, 0.2))) : norm(add(away, mul(rad, 0.25))), pull: 2.2, wob: 0.2, freq: 5, q: rng.range(0, 9) })
+    const pts = streamPath(base, norm(add(rad, [0, 0.6, 0])), L, { steps: ctx.k(18, 7), goal: cup ? norm(add(mul(drift, 1), mul(up, 0.2))) : norm(add(away, mul(rad, 0.25))), pull: 2.2, wob: 0.2, freq: 5, q: rng.range(0, 9), floor })
     tube(m, pts, { sides: ctx.sides(4), cap: 'point', radius: t => 0.012 * (1.3 - t), paint: t => m.flex(L * 0.45, t, ph + a / TAU * 0.4).skin(0.7, 0.5).ink(pal.threadAt(t)).glow(pal.glow2, (t > 0.9 ? 0.6 : 0.05) * lit) })
   }
   m.at()
@@ -102,6 +102,6 @@ export function veilBell(ctx, m, f, R, tip, o) {
 
 /** A hanging bell swings on its joint to face the floor, whatever angle its stalk ends at. */
 ORGANS.veilbell = (ctx, m, f, R, tip) => {
-  const o = ctx.once('bell', rng => bellOptions(rng, ctx.g)), cup = o.plan === 'goblet' || o.plan === 'cluster'
-  veilBell(ctx, m, cup ? f : frame(f.o, norm(add(mul(f.y, 0.35), norm(add(mul(DRIFT, 0.35), [0, -1, 0]))))), R, tip, o)
+  const o = ctx.once('bell', rng => bellOptions(rng, ctx.g)), cup = o.plan === 'goblet' || o.plan === 'cluster' || f.o[1] < R * 4
+  veilBell(ctx, m, cup ? f : frame(f.o, norm(add(mul(f.y, 0.35), norm(add(mul(DRIFT, 0.35), [0, -1, 0]))))), R, tip, cup === (o.plan === 'goblet' || o.plan === 'cluster') ? o : { ...o, plan: 'goblet' })
 }

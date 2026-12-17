@@ -4,7 +4,7 @@ import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { GROWTHS } from './growths.js'
 import { heads } from './tide-kit.js'
-import { anemoneOptions } from './tide-anemone.js'
+import { ANEMONE_PLANS, anemoneOptions } from './tide-anemone.js'
 import { holdfast, kelpOptions } from './tide-kelp.js'
 import { lilyOptions, radix } from './tide-lily.js'
 import { penOptions } from './tide-pen.js'
@@ -15,7 +15,7 @@ import { bedOptions } from './tide-ribbon.js'
 /** The stock order of work, with tips that carry their own head size and plan-aware head options. */
 export function buildAnemone(ctx, m) {
   const sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height })
-  if (sk.plan) ctx.once('anemone', rng => anemoneOptions(rng, ctx.g, sk.plan, ctx.family.anemone, sk.tips.length))
+  ctx.once('anemone', rng => ({ ...anemoneOptions(rng, ctx.g, ANEMONE_PLANS[sk.plan] ? sk.plan : undefined, ctx.family.anemone, sk.tips.length), own: ctx.genome.form === 'polyps' }))
   STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
@@ -36,7 +36,7 @@ export function buildKelp(ctx, m) {
 export function buildLily(ctx, m) {
   const o = ctx.once('lily', rng => lilyOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, lily: o, k: ctx.k })
   if (sk.feet) radix(ctx.fork('radix'), m, sk.feet, sk.limbs[0].nodes[0].r * 0.6)
-  o.crowns = sk.tips.length
+  o.crowns = sk.tips.length; o.own = ctx.genome.form === 'lily'
   STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
@@ -55,7 +55,7 @@ export function buildPen(ctx, m) {
 /** Soft trees: blossoms thin out as their number grows, so a bushy tree stays within budget. */
 export function buildSoft(ctx, m) {
   const o = ctx.once('soft', rng => softOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, soft: o, k: ctx.k })
-  o.crowd = sk.tips.length
+  o.crowd = sk.tips.length; o.own = true
   STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
@@ -65,6 +65,7 @@ export function buildSoft(ctx, m) {
 /** Veil bells: the plan decides whether bells hang from arched stalks or stand up as goblets. */
 export function buildBell(ctx, m) {
   const o = ctx.once('bell', rng => bellOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, bell: o, k: ctx.k })
+  o.own = ctx.genome.form === 'veil'
   STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)

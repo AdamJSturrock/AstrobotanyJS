@@ -15,9 +15,9 @@ export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), M
 /**
  * A path that leaves p along d and gives in to `goal` as it grows, the way a soft arm settles in a current.
  * pull: how quickly it gives in, more towards the end. wob: a slow waver, q its phase, freq its count.
- * curl: radians of extra turn over the last part, about curlAxis. Returns steps + 1 points.
+ * curl: radians of extra turn over the last part, about curlAxis. floor: { up, h } keeps points where dot(p, up) >= h. Returns steps + 1 points.
  */
-export function streamPath(p, d, L, { steps = 16, goal, pull = 2, ease = 0.4, wob = 0, freq = 5, q = 0, curl = 0, curlAxis, from = 0.55 } = {}) {
+export function streamPath(p, d, L, { steps = 16, goal, pull = 2, ease = 0.4, wob = 0, freq = 5, q = 0, curl = 0, curlAxis, from = 0.55, floor } = {}) {
   const pts = [p], w = norm([Math.cos(q), 0.5 * Math.sin(q * 1.7), Math.sin(q)])
   d = norm(d)
   for (let j = 1; j <= steps; j++) {
@@ -25,7 +25,10 @@ export function streamPath(p, d, L, { steps = 16, goal, pull = 2, ease = 0.4, wo
     if (goal) d = steer(d, goal, clamp(pull / steps * (ease + t)))
     if (wob) { const s = norm(cross(d, w)); if (len(s) > 0.1) d = norm(mad(d, s, Math.sin(t * freq + q) * wob * (0.35 + t) * 6 / steps)) }
     if (curl && t > from) d = rotate(d, curlAxis, curl / steps / (1 - from) * 1.6 * ((t - from) / (1 - from)) ** 0.6)
-    p = mad(p, d, L / steps); pts.push(p)
+    p = mad(p, d, L / steps)
+    // On the floor an arm lies down and slides along it instead of passing through.
+    if (floor) { const h = dot(p, floor.up) - floor.h; if (h < 0) { p = mad(p, floor.up, -h); const k = dot(d, floor.up); if (k < 0) d = norm(mad(d, floor.up, -k * 1.2)) } }
+    pts.push(p)
   }
   return pts
 }
@@ -66,6 +69,12 @@ export function pathLimb(G, pts, radius, { depth = 0, from, tip = true } = {}) {
   G.limbs.push(limb); if (tip) G.tips.push({ limb, node: e, p: e.p, dir: limb.dir, r: e.r, depth })
   return limb
 }
+
+/** The floor in a part's local space (m.at(f, R)): points p with dot(p, up) >= h are above it. A little clearance keeps tips off it. */
+export const floorOf = (f, R, clear = 0.01) => ({ up: [f.x[1], f.y[1], f.z[1]], h: (clear * R - f.o[1]) / R })
+export const WORLD_FLOOR = { up: UP, h: 0.002 }
+/** Heads grown on another family's plant are often many and small: thin them by their size against the plant. */
+export const headScale = (ctx, R, own) => own ? 1 : clamp(R / ctx.height / 0.12, 0.25, 1)
 
 /** Shade a colour by how buried it is: dark at the root of a part, open at its end. */
 export const ao = (t, lo = 0.5) => lo + (1 - lo) * clamp(t)

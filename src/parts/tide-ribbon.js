@@ -30,7 +30,8 @@ FORMS.bed = (rng, g) => {
   const n = o.plan === 'ring' ? rng.int(7, 11) : o.plan === 'tuft' ? rng.int(3, 5) : rng.int(3, 5), a0 = rng.range(0, TAU)
   for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), p = o.plan === 'ring' ? [Math.cos(a) * span * 0.25, r * 1.25, Math.sin(a) * span * 0.25] : [rng.range(-0.05, 0.05) * span, r * 1.25, rng.range(-0.05, 0.05) * span]; run(p, a, span * rng.range(0.4, 0.6), 0) }
   const sk = G.done()
-  for (const t of sk.tips) t.R = H * 0.05
+  // Growing ends point up, so whatever grows on them stands off the floor.
+  for (const t of sk.tips) { t.R = H * 0.05; t.dir = UP; t.p = [t.p[0], t.p[1] + r, t.p[2]] }
   return Object.assign(sk, { plan: o.plan, span })
 }
 
@@ -79,7 +80,7 @@ function shoot(ctx, m, o, s, n, span, bed) {
     const d = norm(add(add(s.dir, mul(side, fan * (o.plan === 'tuft' ? 0.9 : 0.3))), mul(DRIFT, 0.15))), L = L0 * (o.plan === 'tuft' ? 1 - 0.35 * Math.abs(fan) : rng.range(0.75, 1.1)), W = W0 * rng.range(0.85, 1.15), q = rng.range(0, 9)
     if (o.plan === 'paddle') { paddle(ctx, m, o, top, d, L, W, ph + i * 0.1); continue }
     const goal = norm(add(mul(DRIFT, o.current), [0, o.buoy, 0])), steps = ctx.k(o.plan === 'spiral' ? 30 : 18, 7)
-    let pts = streamPath(mad(top, d, -sh * 0.2), d, L, { steps, goal, pull: 3, ease: 0.05, wob: 0.14, freq: 3, q })
+    let pts = streamPath(mad(top, d, -sh * 0.2), d, L, { steps, goal, pull: 3, ease: 0.05, wob: 0.14, freq: 3, q, floor: { up: UP, h: W * 0.6 } })
     if (o.plan === 'spiral') { const fs = frames(pts), hr = H * o.coil; pts = fs.map(f => { const a = f.t * o.turns * TAU + q, rr = hr * smooth(0, 0.25, f.t); return add(f.o, add(mul(f.x, Math.cos(a) * rr), mul(f.z, Math.sin(a) * rr))) }) }
     const amp = L * 0.38, fringe = o.plan === 'fringe'
     m.skin(0.82, 0.55)

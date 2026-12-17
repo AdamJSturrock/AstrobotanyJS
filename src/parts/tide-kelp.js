@@ -8,7 +8,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { DRIFT, mixc, out, pathLimb, ribbon, shade, streamPath, UP } from './tide-kit.js'
+import { DRIFT, headScale, mixc, out, pathLimb, ribbon, shade, streamPath, UP, WORLD_FLOOR } from './tide-kit.js'
 
 export const KELP_PLANS = { giant: 3, bull: 2.2, palm: 2, digit: 1.6, chain: 1.6 }
 const BLADES = { lance: 3, strap: 2, oval: 1.5, fringe: 1.2 }
@@ -36,7 +36,7 @@ const outline = (shape, t) => shape === 'strap' ? smooth(0, 0.07, t) * (1 - 0.35
 /** One blade from p along d: a ruffled, corrugated, translucent sheet that streams. phase is its rhythm. */
 export function kelpBlade(ctx, m, p, d, L, W, o, { phase = 0, side, along = [0, 1], amp = L * 0.5, goal } = {}) {
   const { rng, pal } = ctx, waves = clamp(Math.round(L / W * 0.5 * (0.7 + o.ruffle * 0.4)), 3, 14), steps = ctx.k(Math.min(44, Math.max(16, waves * 3)), 8), q = rng.range(0, 9)
-  const pts = streamPath(p, d, L, { steps, goal: goal ?? norm(add(mul(ctx.drift, o.current), [0, o.lift, 0])), pull: o.pull ?? 4, ease: 0.25, wob: 0.12, freq: 3 + rng.range(0, 3), q })
+  const pts = streamPath(p, d, L, { steps, goal: goal ?? norm(add(mul(ctx.drift, o.current), [0, o.lift, 0])), pull: o.pull ?? 4, ease: 0.25, wob: 0.12, freq: 3 + rng.range(0, 3), q, floor: { up: UP, h: W * 0.6 } })
   const teeth = o.shape === 'fringe' ? rng.int(30, 60) : 0, tw = o.twist * rng.range(0.5, 1.5)
   m.skin(0.85, 0.5)
   ribbon(m, pts, {
@@ -104,6 +104,7 @@ COVERS.fronds = (ctx, m, sk) => {
     while (s < total * 0.94) {
       const t = s / total, f = fs[Math.round(t * N)], node = l.nodes[Math.round(t * N)], side = o.unilateral ? 1 : i % 2 ? 1 : -1, sway = rng.range(-0.5, 0.5)
       const dirOut = norm(add(add(mul(f.x, side * Math.cos(sway)), mul(f.z, Math.sin(sway))), mul(f.y, 0.3))), L = L0 * rng.range(0.75, 1.2) * (0.7 + 0.5 * Math.sin(Math.PI * t)), W = L * o.width
+      if (f.o[1] < L0 * 0.12) { s += L0 * 0.3; continue }
       m.bind(node.flex, node.phase).flex(0)
       if (chain) {
         // Small blades off both edges of the strap; every few, a short hanging string of lantern beads.
@@ -130,13 +131,13 @@ ORGANS.kelptip = (ctx, m, f, R, tip) => {
   const o = ctx.once('kelp', rng => kelpOptions(rng, ctx.g)), { rng } = ctx, H = ctx.height, r = tip?.r ?? R * 0.2, ph = tip?.phase ?? rng.next()
   if (o.plan === 'bull' || !tip?.kelp) {
     // A hollow float: the stipe swells into it, straps pour from its crown.
-    const Lb = R * rng.range(1.6, 2.4), Rb = R * rng.range(0.55, 0.8), pal = ctx.pal, k = rng.int(5, 9)
+    const Lb = Math.min(R * rng.range(1.6, 2.4), Math.max(R * 0.05, (f.o[1] - R * 0.6) / 0.9 / Math.max(0.3, f.y[1]))), Rb = R * rng.range(0.55, 0.8), pal = ctx.pal, k = rng.int(5, 9)
     m.skin(0.75, 0.9, 0.2).flex(0)
     surface(m, ctx.sides(16), ctx.k(14, 6), (u, v) => {
       const a = u * TAU, y = mix(-Lb * 0.9, Lb * 0.35, v), w = mix(r, Rb, smooth(0, 0.75, v) ** 1.3) * (v > 0.75 ? Math.sqrt(Math.max(0, 1 - ((v - 0.75) / 0.25) ** 2)) : 1) * (1 + 0.03 * Math.cos(a * k))
       return add(add(f.o, mul(f.y, y)), add(mul(f.x, Math.cos(a) * w), mul(f.z, Math.sin(a) * w)))
     }, { loop: true, paint: (u, v) => m.ink(mixc(pal.stemAt(1), pal.tip, smooth(0.3, 0.9, v)), 0.8 + 0.2 * v).glow(pal.glow, smooth(0.35, 0.8, v) * 0.85 * ctx.lit) })
-    const n = ctx.count(o.fronds ?? 12), L = H * (o.plan === 'bull' ? o.len : 0.15), top = mad(f.o, f.y, Lb * 0.2), groups = rng.int(2, 3), g0 = rng.range(0, TAU)
+    const n = ctx.count((o.fronds ?? 12) * headScale(ctx, R * 3, tip?.kelp)), L = H * (o.plan === 'bull' ? o.len : 0.15), top = mad(f.o, f.y, Lb * 0.2), groups = rng.int(2, 3), g0 = rng.range(0, TAU)
     for (let i = 0; i < n; i++) {
       const a = g0 + Math.floor(i % groups) / groups * TAU + rng.range(-0.5, 0.5), d = norm(add(mul(f.y, 0.8), add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))))), p = mad(top, d, Rb * 0.55)
       kelpBlade(ctx, m, p, d, L * rng.range(0.6, 1.15), L * o.width * rng.range(0.8, 1.2), o, { phase: ph + i * 0.03, side: cross(d, f.y) })
