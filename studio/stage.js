@@ -4,7 +4,7 @@ import { cameraPosition, color, emissive, float, Fn, fract, hash, instanceIndex,
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { detailTexture } from '../src/three/detail.js'
-import { clock, VIEWS, world } from '../src/three/material.js'
+import { clock, step, stepGlow, VIEWS, world } from '../src/three/material.js'
 import { CALM, signal, wander } from '../src/motion.js'
 
 const C = h => new THREE.Color(h)
@@ -22,7 +22,7 @@ export async function createStage(canvas) {
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.62, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
   canvas.addEventListener('pointerdown', () => controls.autoRotate = false)
 
-  const u = { sky: uniform(C('#777')), low: uniform(C('#444')), ground: uniform(C('#555')), size: uniform(5), caustic: uniform(0), dust: uniform(0), solid: uniform(1) }
+  const u = { sky: uniform(C('#777')), low: uniform(C('#444')), ground: uniform(C('#555')), size: uniform(5), caustic: uniform(0), dust: uniform(0), solid: uniform(1), vein: uniform(new THREE.Color('#7fe')) }
   scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.42)).length(); return vec4(mix(u.sky, u.low, smoothstep(0.05, 0.95, d)), 1) })()
 
   // Light from soft boxes, baked once into an environment.
@@ -36,7 +36,7 @@ export async function createStage(canvas) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; scene.add(floor)
   const map = detailTexture(), g = positionWorld.xz.div(u.size), away = positionLocal.xz.length()
   const net = k => { const q = g.mul(k), a = texture(map, q.add(vec2(time.mul(0.021), time.mul(0.013)))).z, b = texture(map, q.mul(1.23).sub(vec2(time.mul(0.017), time.mul(-0.02)))).z; return a.min(b) }
-  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away))
+  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away)).add(u.vein.mul(stepGlow(positionWorld)).mul(0.35).mul(world.glow))
 
   // Drifting motes: spores in air, plankton in water.
   const motes = new THREE.Sprite(new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), n = 260, r = k => hash(instanceIndex.add(k)); motes.count = n; motes.frustumCulled = false; scene.add(motes)
@@ -44,8 +44,9 @@ export async function createStage(canvas) {
   motes.material.colorNode = vec4(mix(vec3(0.5, 1, 0.9), vec3(1, 0.85, 0.5), r(9)).mul(2), smoothstep(0.5, 0, uv().sub(0.5).length()).mul(u.dust).mul(sin(time.mul(r(10).add(0.4)).add(r(11).mul(6.28))).mul(0.5).add(0.5)).mul(0.6))
 
   // A touch: where the pointer passes the plant, parts flinch or lean in and flare.
+  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), foot = new THREE.Vector3(), lastFoot = new THREE.Vector3(1e9, 0, 0); let lastStep = 0
   const ray = new THREE.Raycaster(), aim = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(); let reach = 0
-  canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) { world.touch.value.x = hit.x; world.touch.value.y = hit.y; world.touch.value.z = hit.z; reach = 1 } }); canvas.addEventListener('pointerleave', () => reach = 0)
+  canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) { world.touch.value.x = hit.x; world.touch.value.y = hit.y; world.touch.value.z = hit.z; reach = 1 } if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', () => reach = 0)
 
   const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
   const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
@@ -80,7 +81,7 @@ export async function createStage(canvas) {
     /** Put a plant on the floor. frame: move the camera to fit it. */
     show(mesh, frame = true) {
       if (plant) free(plant)
-      plant = mesh; if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3
+      plant = mesh; if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; world.stepSize.value = Math.max(0.12, mesh.userData.plant.height * 0.12); u.vein.value.setRGB(...(mesh.userData.plant.vein ?? [0.5, 1, 0.9]))
       if (frame) { const t = new THREE.Vector3(...trail); for (const v of [camera.position, controls.target]) v.sub(t); trail.fill(0) }
       if (!wall) api.fit(frame)
     },

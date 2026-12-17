@@ -9,7 +9,7 @@ export const GENES = {
   tipSize: [0.4, 2, 1, 'Head size', 'tips'], tipCount: [0.2, 1, 1, 'Heads', 'tips'], tendrils: [0, 40, 14, 'Tendrils per head', 'tips'], tendrilLength: [0.2, 3, 1.4, 'Tendril length', 'tips'], curl: [0, 1.5, 0.6, 'Curl', 'tips'],
   coverDensity: [0, 2, 1, 'Cover density', 'cover'], coverLength: [0.3, 2.5, 1, 'Cover length', 'cover'], hang: [-1, 1, 0, 'Hang', 'cover'],
   reach: [0.4, 2, 1, 'Reach', 'growth'], sweep: [0, 1, 0.6, 'Sweep', 'growth'], leaders: [3, 18, 9, 'Leaders', 'growth'],
-  breath: [0, 1, 0, 'Breathing', 'life'], beat: [0, 1, 0, 'Heartbeat', 'life'], tempo: [0.05, 1.5, 0.3, 'Tempo', 'life'], restless: [0, 2, 0.2, 'Restless', 'life'], shy: [-1, 1, 0.5, 'Shyness', 'life'], throb: [0, 1, 0, 'Throb', 'life'], wave: [0, 1, 0, 'Rim wave', 'life'],
+  breath: [0, 1, 0, 'Breathing', 'life'], beat: [0, 1, 0, 'Heartbeat', 'life'], tempo: [0.05, 1.5, 0.3, 'Tempo', 'life'], restless: [0, 2, 0.2, 'Restless', 'life'], shy: [-1, 2, 0.5, 'Shyness', 'life'], throb: [0, 1, 0, 'Throb', 'life'], wave: [0, 1, 0, 'Rim wave', 'life'],
   run: [0, 1, 0.6, 'Running waves', 'light'], dots: [0, 1, 0, 'Running dots', 'light'], ring: [0, 1, 0, 'Round the rim', 'light'], spark: [0, 1, 0, 'Winking', 'light'], signal: [-1.5, 1.5, 0.3, 'Speed and direction', 'light'], train: [0.5, 8, 2.2, 'Pulses at once', 'light'], sharp: [0, 1, 0.4, 'Pulse tightness', 'light'], veins: [0, 1, 0.2, 'Lit veins', 'light'],
   hover: [0, 1, 0, 'Float', 'move'], roam: [0, 1, 0, 'Wander about', 'move'], roll: [0, 1, 0, 'Tumble', 'move'], spin: [0, 1, 0, 'Spin', 'move'],
   rootReach: [0.2, 2.5, 1, 'Root reach', 'roots'], rootCount: [2, 12, 6, 'Roots', 'roots'], deep: [0, 1.5, 0, 'Depth below ground', 'roots'],

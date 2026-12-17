@@ -1,6 +1,6 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import * as THREE from 'three/webgpu'
-import { attribute, If, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, vec3, vec4 } from 'three/tsl'
+import { attribute, If, Loop, positionWorld, uniformArray, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, vec3, vec4 } from 'three/tsl'
 import { detailTexture } from './detail.js'
 import { season } from '../motion.js'
 
@@ -9,12 +9,16 @@ export const clock = { t: 0, rate: 1, last: 0 }
 const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; return clock.t })
 /** Ways of looking at a plant. */
 export const VIEWS = { Full: 0, Clay: 1, Light: 2, Outline: 3 }
+/** Footsteps: where something touched the ground, and when. Ground plants light up there and fade. Call step(x, z). */
+const STEPS = 24, steps = uniformArray(Array.from({ length: STEPS }, () => new THREE.Vector4(0, 0, -99, 0)), 'vec4'); let stepAt = 0
+export function step(x, z, strength = 1) { steps.array[stepAt].set(x, z, clock.t, strength); stepAt = (stepAt + 1) % STEPS }
 /** Shared knobs. Set .value on any of them at any time. */
 export const world = {
   /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), 
   /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), time: clockNode,
   /** One of VIEWS. */ view: uniform(0), /** 0 keeps wandering plants on the spot. */ free: uniform(1),
   /** Something near: a hand, a player. xyz in world space, w its strength 0..1. */ touch: uniform(new THREE.Vector4(0, -999, 0, 0)), /** How far a touch is felt, metres. */ feel: uniform(1),
+  /** Footsteps: how wide each glows, metres, and how long it takes to fade, seconds. */ stepSize: uniform(0.45), stepFade: uniform(4),
   /** Age of everything, 0 sprout to 1 grown; multiplies each plant's own. */ age: uniform(1),
   /** The season, set by setSeason(0..4). */ open: uniform(1), vigour: uniform(1), light: uniform(1),
 }
@@ -22,6 +26,8 @@ export const world = {
 export function setSeason(s) { const y = season(s); world.open.value = y.open; world.vigour.value = y.life; world.light.value = y.light }
 const plant = (key, fallback) => uniform(fallback).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? fallback)
 
+/** How much the footsteps light a point, 0..1.5. For your own ground material too. */
+export const stepGlow = Fn(([at]) => { const sum = float(0).toVar(); Loop(STEPS, ({ i }) => { const s = steps.element(i), age = world.time.sub(s.z), d = at.xz.sub(s.xy).length(); sum.addAssign(s.w.mul(smoothstep(world.stepSize, 0, d).pow(1.5)).mul(smoothstep(world.stepFade, 0, age)).mul(age.greaterThanEqual(0).select(1, 0))) }); return sum.min(1.5) })
 const plantVector = key => uniform(new THREE.Vector3()).onObjectUpdate(({ object }, self) => self.value.fromArray(object.userData.plant?.[key] ?? [0, 0, 0]))
 
 /** Instancing has already moved positionLocal, so run the pose in the plant's own space and lay the instance's turn and size over it. */
@@ -82,12 +88,15 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), pivot = root.xyz.mul(plant('box', 1)), restless = plant('restless', 0), shy = plant('shy', 0), grown = world.age.mul(plant('age', 1)), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
   // Touch is felt where the part is rooted: shy parts shrink back and flare, bold ones lean in.
   const near = world.touch.xyz.sub(modelWorldMatrix.mul(vec4(pivot, 1)).xyz), felt = smoothstep(world.feel, world.feel.mul(0.25), near.length()).mul(world.touch.w).toVar()
-  const open = world.open.mul(float(1).sub(felt.mul(shy.max(0)).mul(0.62)))
+  const open = world.open.mul(float(1).sub(felt.mul(shy.clamp(0, 1)).mul(0.62)))
+  // Shyness above 1: the whole plant pulls down into the ground and only slowly dares to come back up.
+  const foot = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, hide = smoothstep(1, 2, shy).mul(smoothstep(world.feel.mul(1.6), world.feel.mul(0.4), world.touch.xyz.sub(foot).length())).mul(world.touch.w).toVar()
   m.positionNode = Fn(() => {
     const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: positionGeometry, r: pivot, a: axis, part, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open, throb, rate, train })).toVar()
     p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(grown), water, restless.add(felt.mul(shy.abs()).mul(0.8))))
     p.addAssign(axis.mul(bind.z.mul(reach).mul(grown)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(crestNode(bind.w, rate)).mul(0.6))
     p.addAssign(near.normalize().mul(bind.z.mul(reach)).mul(skin.w).mul(felt).mul(shy.negate()).mul(0.7))
+    p.assign(mix(p, p.mul(vec3(0.3, 0.04, 0.3)), hide))
     If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0))) })
     return p
   })()
@@ -112,7 +121,9 @@ export function plantMaterial(kind = 'solid', growing = false) {
   // Light is a signal that travels: see signal(). Veins carry it under any skin.
   const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo }), along = bind.x.add(skin.w.mul(0.45))
   const vein = pow(d.z, 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(world.time.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
-  const lit = glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, beat, world.pulse)).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(felt.mul(2.5).add(1)).toVar()
+  // Footsteps light what grows low, for a while.
+  const trail = stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y))
+  const lit = plantVector('vein').mul(trail).mul(1.1).add(glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, beat, world.pulse))).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(felt.mul(2.5).add(1)).toVar()
   m.emissiveNode = is(1).or(is(3)).select(vec3(0), lit)
   m.thicknessColorNode = is(0).select(m.thicknessColorNode, vec3(0))
   // Glass is clearest face on and closes up at its edges and where it glows.

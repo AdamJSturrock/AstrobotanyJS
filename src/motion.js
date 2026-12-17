@@ -12,7 +12,7 @@ export const WATER = { water: 1, strength: 1, dir: 0.4, speed: 1 }
 /**
  * Temperament, part of the genome (genes of the group "life"):
  * breath 0..1 a swelling that climbs the stem, beat 0..1 how hard heads contract, tempo beats per second,
- * restless 0..2 how much arms search by themselves, shy -1..1 flinch from a touch (1) or reach for it (-1).
+ * restless 0..2 how much arms search by themselves, shy -1..2 flinch from a touch (1), reach for it (-1), or pull down into the ground (2).
  * throb 0..1 the whole body beats, two knocks and a rest, and its light flashes with it.
  * Light is a signal: run 0..1 waves that travel along every stem, root and arm, and the body swells where they pass (breath);
  * dots 0..1 separate sparks darting along each arm at its own speed; ring 0..1 a wave that goes round each rim; spark 0..1 each part
