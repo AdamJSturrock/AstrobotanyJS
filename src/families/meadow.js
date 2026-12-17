@@ -3,6 +3,7 @@
 import { defineFamily } from './registry.js'
 import { meadowBuild } from '../parts/meadow.js'
 import { grassBlades } from '../parts/meadow-grass.js'
+import { reedJoints } from '../parts/meadow-reed.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -14,4 +15,13 @@ defineFamily({
     blades: [26, 80, 50, 'Blades', 'shape'], bladeWidth: [0.012, 0.032, 0.022, 'Blade width', 'shape'], arch: [0.35, 1.1, 0.7, 'Arch', 'shape'],
   },
   headSize: 0.075, build: meadowBuild(grassBlades, { gap: 0.5 }), nouns: ['grass', 'sedge', 'rush', 'tuft', 'quill'],
+})
+
+defineFamily({
+  id: 'pipereed', name: 'Pipereeds', habitat: 'meadow', echo: 'horsetails and bamboo',
+  about: 'Stems built joint by joint, a toothed sheath and a lit ring at every node, hung with whorls of needles, umbrella discs or funnels, and crowned with tiled spore cones or umbels of rays.',
+  height: [0.8, 2.6], form: { grove: 3, horsetail: 3, candelabra: 2, zigzag: 2 }, stem: { pipe: 1 }, cover: { bare: 1 }, tip: { sporecone: 3, rayumbel: 2 }, growth: { none: 1 },
+  skins: { plain: 3, banded: 1, mottled: 1, spotted: 1 },
+  genes: { girth: [0.012, 0.022], arms: [3, 7], spread: [0.2, 0.8], droop: [-0.1, 0.5], wander: [0.1, 0.5], lean: [0, 0.4], tipSize: [0.8, 1.3], tipCount: [0.7, 1] },
+  headSize: 0.04, build: meadowBuild(reedJoints, { gap: 0.6 }), nouns: ['reed', 'pipe', 'flute', 'tail', 'cane'],
 })
