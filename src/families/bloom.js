@@ -164,7 +164,8 @@ defineFamily({
       basal(ctx, m, { n: [4, 8], len: [0.14, 0.22], kinds: { spoon: 1 } })
       for (const l of sk.limbs) if (l.depth < 2) for (let i = 0, k = r.int(1, 2); i < k; i++) { const q = along(l, 0.15 + i * 0.3 + r.range(0, 0.1)), a = r.range(0, TAU), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.12 * (l.depth ? 0.6 : 1), sh, ink, { up: 0.6, droop: 0.3 }) }
     } else basal(ctx, m, { n: [5, 10], len: [0.3, 0.5], tilt: [0.45, 0.9], kinds: { strap: 3, lance: 1 } })
-    const tips = sk.tips, R = H * (tips.length > 1 ? 0.15 : 0.18) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.42
+    const tips = sk.tips; ctx.headRes = tips.length > 2 ? 0.7 : tips.length > 1 ? 0.85 : 1
+    const R = H * (tips.length > 1 ? 0.15 : 0.18) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.42
     tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); globeHead(ctx.fork('globe' + i), m, frame(t.p, steer(t.dir, UP, 0.5)), R * r.range(0.8, 1.1) * (i ? 0.9 : 1) * (o.kind === 'holly' ? 1.6 : o.kind === 'clock' ? 1.2 : 1), o) })
   },
 })

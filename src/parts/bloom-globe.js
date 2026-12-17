@@ -100,7 +100,7 @@ function holly(ctx, m, f, R, o) {
 
 /** A hollow sphere eaten into a net, a glowing core floating inside, spines at some of the knots. */
 function cage(ctx, m, c, R, o) {
-  const { pal, rng } = ctx, lit = ctx.lit, sc = o.cell / R, th = R * o.shell, w = o.web, cell = R / (ctx.detail > 0.75 ? 26 : ctx.detail > 0.4 ? 17 : 11), sd = o.seed
+  const { pal, rng } = ctx, lit = ctx.lit, sc = o.cell / R, th = R * o.shell, w = o.web, cell = R / ((ctx.detail > 0.75 ? 21 : ctx.detail > 0.4 ? 15 : 10) * (ctx.headRes ?? 1)), sd = o.seed
   const lo = c.map(x => x - R * 1.15), hi = c.map(x => x + R * 1.15)
   implicit(m.at(), {
     min: lo, max: hi, cell,
