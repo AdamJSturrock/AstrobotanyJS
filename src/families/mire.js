@@ -4,10 +4,12 @@ import { defineFamily } from './registry.js'
 import { build, moss } from '../parts/mire.js'
 import '../parts/mire-bog.js'
 import { gravel } from '../parts/mire-dry.js'
+import '../parts/mire-stone.js'
 
 // Stripes round a stem read as candy, so these families leave banding out.
 const SKINS = { plain: 3, mottled: 3, spotted: 2, marbled: 2 }
 const DRY = ['Jade smoke', 'Verdigris', 'Copper dusk', 'Dust lily', 'Salt rose', 'Sea glass', 'Glacier vein', 'Pearl moth', 'Kelp forge', 'Hot spring', 'Sulphur vent', 'Mango shade', 'Royal rot', 'Coral noon']
+const STONE = ['Dust lily', 'Salt rose', 'Pearl moth', 'Copper dusk', 'Jade smoke', 'Sea glass', 'Royal rot', 'Kelp forge', 'Coral noon', 'Bruised plum', 'Mango shade', 'Verdigris']
 const BOG = ['Verdigris', 'Blood moon', 'Toxic lime', 'Kelp forge', 'Jade smoke', 'Royal rot', 'Bruised plum', 'Night orchid', 'Copper dusk', 'Mango shade', 'Sulphur vent', 'Ember reef']
 
 defineFamily({
@@ -53,4 +55,13 @@ defineFamily({
   genes: { girth: [0.03, 0.06], arms: [4, 10], spread: [0.3, 0.9], lean: [0, 0.3], wander: [0.2, 0.6], tipSize: [0.85, 1.15] },
   headSize: 0.14, nouns: ['rosette', 'star', 'whorl', 'crown', 'urn'],
   build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.6, 60)),
+})
+
+defineFamily({
+  id: 'livingstone', name: 'Living stones', habitat: 'dryland', echo: 'lithops',
+  about: 'Plump split bodies melted into huddles, rings, pillars or stacks that grow out of their own clefts, each topped by a translucent patterned window, one daisy from the cleft.',
+  height: [0.15, 0.7], form: { stoneCluster: 4, stoneRing: 2, stonePillars: 2, stoneStack: 2 }, stem: { stones: 1 }, cover: { bare: 1 }, tip: { stoneflower: 1 }, palettes: STONE, skins: { plain: 1 },
+  genes: { arms: [3, 12], spread: [0.2, 0.9], tipSize: [0.85, 1.2] },
+  headSize: 0.12, nouns: ['stone', 'pebble', 'split', 'egg', 'tooth'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.55, 50)),
 })
