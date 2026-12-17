@@ -5,7 +5,7 @@ import { cells, fbm, noise } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { flat, limbOf, out, UP, walk } from './mire.js'
+import { flat, KINDS, limbOf, out, UP, walk } from './mire.js'
 
 const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
@@ -14,7 +14,7 @@ export function gravel(ctx, m, r, n = 40) {
   const { rng, pal } = ctx, grit = [0.16, 0.14, 0.12]
   m.at().bind(0, 0).flex(0).glow().skin(0.05, 0.12)
   for (let i = 0, N = ctx.count(n); i < N; i++) {
-    const a = rng.range(0, TAU), q = mix(0.25, 1, Math.sqrt(rng.next())), k = r * rng.range(0.025, 0.07) * (1.2 - q * 0.5), c = pal.base.map((x, j) => mix(x, grit[j], 0.85) * rng.range(0.75, 1.25))
+    const a = rng.range(0, TAU), q = mix(0.25, 1, Math.sqrt(rng.next())), k = r * rng.range(0.025, 0.07) * (1.2 - q * 0.5), c = pal.base.map((x, j) => mix(x, grit[j], 0.92) * rng.range(0.75, 1.25))
     turned(m, [Math.cos(a) * q * r, -k * 0.25, Math.sin(a) * q * r], norm(add(UP, mul(rng.dir(), 0.3))), k, [[0, 0], [0.9, 0.08], [1, 0.3], [0.75, 0.6], [0, 0.68]], { sides: 6, section: t => 1 + 0.25 * Math.cos(t * 2 + i), paint: v => m.ink(c, 0.5 + 0.5 * v) })
   }
 }
@@ -136,5 +136,140 @@ FORMS.cactusChain = (rng, g) => {
     if (lv < 2) for (let i = 0, k = rng.int(1, 2); i < k; i++) { const t = (rng.int(1, segs - 1) + 0) / segs, nd = l.nodes[Math.round(t * (l.nodes.length - 1))], a = a0 + rng.range(0, TAU); grow(nd.p, norm(add(out(a, rng.range(0.6, 1.1)), mul(d, 0.3))), Math.max(2, segs - rng.int(1, 2)), rad * 0.82, lv + 1, nd) }
   }
   for (let i = 0, k = rng.int(1, 3); i < k; i++) grow([0, 0, 0], out(a0 + i / k * TAU, k > 1 ? 0.35 : 0.08), rng.int(3, 5), r, 0)
+  return G.done()
+}
+
+// ---------------------------------------------------------------- rosettes
+
+const TYPES = {
+  agave: { n: [18, 34], wide: [0.14, 0.2], thick: [0.45, 0.6], channel: 0.45, lift: [0.15, 1.3], curl: [-0.25, 0.15], teeth: [8, 16], tooth: 0.07, spine: 0.7, shape: 'lance', inner: 0.3, mast: 'panicle', wax: [0.25, 0.55] },
+  aloe: { n: [14, 26], wide: [0.08, 0.12], thick: [0.5, 0.65], channel: 0.5, lift: [0.3, 1.2], curl: [-1, -0.45], teeth: [10, 18], tooth: 0.045, spine: 0, shape: 'lance', inner: 0.3, mast: 'raceme', wax: [0, 0.2] },
+  echeveria: { n: [30, 60], wide: [0.22, 0.3], thick: [0.3, 0.42], channel: 0.15, lift: [0.25, 1.35], curl: [0.25, 0.75], teeth: [0, 0], spine: 0.12, shape: 'spoon', inner: 0.22, mast: 'arch', wax: [0.35, 0.7] },
+  haworthia: { n: [14, 28], wide: [0.2, 0.27], thick: [0.55, 0.75], channel: 0.05, lift: [0.65, 1.4], curl: [-0.15, 0.3], teeth: [0, 0], spine: 0, shape: 'wedge', inner: 0.35, mast: 'arch', wax: [0, 0.1], window: 1 },
+  aeon: { n: [40, 80], wide: [0.24, 0.32], thick: [0.12, 0.18], channel: 0.1, lift: [0.12, 1.3], curl: [0, 0.4], teeth: [0, 0], spine: 0, shape: 'spoon', inner: 0.18, mast: 'panicle', wax: [0, 0.15] },
+}
+const SHAPES = {
+  lance: v => (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, v * 1.25 + 0.1)) ** 0.5) * (1 - v ** 2.2),
+  spoon: v => Math.sin(Math.PI * (0.12 + 0.88 * v) ** 1.6) ** 0.5,
+  wedge: v => (1 - v ** 1.5) ** 0.9 * (0.75 + 0.25 * Math.sin(Math.PI * v)) + 0.02,
+}
+export const rosetteOptions = (rng, plan) => {
+  const type = rng.weighted(plan === 'rosetteTree' ? { aeon: 3, echeveria: 1 } : plan === 'rosetteClump' ? { echeveria: 3, haworthia: 2, aeon: 1, aloe: 0.5 } : plan === 'rosetteTower' ? { echeveria: 2, haworthia: 1, aeon: 1 } : { agave: 3, aloe: 2, echeveria: 2, haworthia: 1 }), T = TYPES[type], r = a => rng.range(a[0], a[1])
+  return { type, ...T, n: rng.int(...T.n), wide: r(T.wide), thick: r(T.thick), lift0: T.lift[0] + rng.range(-0.1, 0.15), lift1: T.lift[1], curl: r(T.curl), teeth: rng.int(...T.teeth), wax: r(T.wax), angle: rng.chance(0.2) ? TAU * 2 / 5 + rng.range(0.03, 0.08) : GOLDEN, band: rng.chance(0.35), fleck: rng.chance(type === 'aloe' ? 0.75 : 0.2), blush: rng.range(0, type === 'echeveria' ? 0.9 : 0.4), mastH: rng.range(2.4, 5), seed: rng.range(0, 99) }
+}
+/** One fat leaf along pts: a lens cross-section with a channelled top and a keeled back, side its fixed width axis. youth 0 outer .. 1 inner. */
+export function fatLeaf(ctx, m, pts, side, W, o, youth, fx, fine = 1) {
+  const { pal, lit } = ctx, n = pts.length - 1, sh = SHAPES[o.shape], fs = pts.map((p, i) => { const T = norm(sub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])); return { p, T, N: norm(cross(side, T)) } })
+  const at = v => { const f = clamp(v) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i, a = fs[i], b = fs[i + 1]; return { p: lerp3(a.p, b.p, u), T: norm(lerp3(a.T, b.T, u)), N: norm(lerp3(a.N, b.N, u)) } }
+  const w = v => W * sh(v), th = v => W * o.thick * (1 - 0.55 * v) * (o.shape === 'spoon' ? 1 - v ** 4 : 1) + W * 0.02
+  const P = (u, v) => { const a = u * TAU, s = Math.sin(a), f = at(v), x = w(v) * Math.cos(a), z = s > 0 ? th(v) * 0.55 * s ** 0.7 - o.channel * w(v) * 0.3 * s * s : -th(v) * (-s) ** 0.7; return add(add(f.p, mul(side, x)), mul(f.N, z)) }
+  const young = pal.top, tipC = pal[o.blush > 0.5 ? 'throat' : 'rim']
+  surface(m, ctx.sides(Math.round(12 * fine)), ctx.k(Math.round(12 * fine), 5), P, {
+    loop: true, paint: (u, v, p) => {
+      const a = u * TAU, s = Math.sin(a), edge = Math.abs(Math.cos(a)), top = s > 0, [f1] = cells(p[0] * 30 + o.seed, p[1] * 30, p[2] * 30)
+      let c = pal.leafAt(0.2 + 0.55 * v).map((q, i) => mix(q, young[i], youth * 0.3) * (top ? 1 : 0.78))
+      if (o.band) c = c.map((q, i) => mix(q, pal.rim[i], smooth(0.75, 0.95, edge) * 0.7))
+      if (o.fleck || (o.window && !top)) c = c.map((q, i) => mix(q, pal.thread[i], smooth(0.16, 0.1, f1) * 0.8))
+      c = c.map((q, i) => mix(q, tipC[i], o.blush * smooth(0.55, 1, v * 0.6 + edge * 0.5) * 0.85))
+      const win = o.window && top ? smooth(0.5, 0.8, v) : 0, vein = win * smooth(0.85, 1, Math.abs(Math.cos(a * 7)))
+      if (win) c = c.map((q, i) => mix(q, pal.thread[i], win * 0.55) * (1 - vein * 0.5))
+      fx(v); m.skin(0.15 + win * 0.75, 0.2 + win * 0.6, o.wax * 0.6).ink(ctx.mark(c, p, 0.5), 0.45 + 0.55 * Math.min(1, v + 0.3 + youth * 0.3)).glow(pal.glow, win * (1 - vein) * 0.3 * lit)
+    },
+  })
+  for (let j = 0; j < o.teeth; j++) for (const sx of [-1, 1]) {
+    const v = mix(0.12, 0.9, (j + (sx > 0 ? 0.3 : 0.8)) / o.teeth), f = at(v), L = W * o.tooth * (1.2 - v * 0.5) * 6
+    turned(m, add(f.p, mul(side, sx * w(v) * 0.97)), norm(add(add(mul(side, sx), mul(f.T, 0.55)), mul(f.N, 0.15))), L / 25, NEEDLE, { sides: 3, bend: q => mul(f.T, L * 0.3 * q * q), paint: q => { fx(v); m.skin(0.1, 0.4).ink(pal.base.map((x, i) => mix(x, pal.tip[i], q * 0.6)), 0.8).glow() } })
+  }
+  if (o.spine) { const f = at(1); turned(m, mad(f.p, f.T, -W * 0.05), f.T, W * o.spine / 25 * 6, NEEDLE, { sides: 4, paint: q => { fx(1); m.skin(0.1, 0.5).ink(pal.base.map((x, i) => mix(x, pal.tip[i], q * 0.4)), 0.8).glow() } }) }
+}
+
+/** A rosette: leaves on the golden angle (or a five-row spiral), old ones low and long, young ones small and upright at the heart. Grows along +y. */
+ORGANS.rosette = (ctx, m, f, R, tip) => {
+  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng } = ctx, n = Math.max(6, Math.round(o.n * (tip?.youth ? mix(1, 0.55, tip.youth) : 1))), ph = rng.next(), fine = clamp(R / (ctx.height * 0.3), 0.45, 1)
+  m.at(f, R)
+  for (let i = 0; i < n; i++) {
+    const k = i / n, th = i * o.angle + rng.range(-0.03, 0.03), L = mix(1, o.inner, k ** 0.85), e0 = mix(o.lift0, o.lift1, k ** 0.8), rad = [Math.cos(th), 0, Math.sin(th)], side = [-Math.sin(th), 0, Math.cos(th)]
+    const pts = []; let p = add(mul(rad, 0.05 * (1 - k)), [0, 0.12 * k ** 1.5 * (1 + o.thick), 0])
+    for (let j = 0; j <= 10; j++) { pts.push(p); const e = e0 + o.curl * (j / 10) * (1 - 0.6 * k); p = add(p, add(mul(rad, Math.cos(e) * L / 10), [0, Math.sin(e) * L / 10, 0])) }
+    fatLeaf(ctx, m, pts, side, L * o.wide, o, k, v => m.flex(0.035 * L, v, ph + i * 0.13), fine * (0.7 + 0.3 * L))
+  }
+  if (tip?.mast ?? rng.chance(0.25)) mast(ctx, m, o, ph)
+  m.at()
+}
+const TUBE = [[0.3, 0], [0.42, 1.5], [0.5, 3], [0.66, 4], [0.5, 4.3], [0, 4.4]]
+/** A flower mast from the heart of the rosette: a branched candelabra of upright tufts, or spikes of hanging tubes. */
+function mast(ctx, m, o, ph) {
+  const { rng, pal, lit } = ctx, arch = o.mast === 'arch', Hm = arch ? o.mastH * 0.4 : o.mastH, lean = arch ? rng.range(0.6, 1.1) : rng.range(0, 0.15), a0 = rng.range(0, TAU), d0 = [Math.cos(a0), 0, Math.sin(a0)]
+  const pts = curve([[0, 0.05, 0], mad([0, Hm * 0.4, 0], d0, Hm * lean * 0.15), mad([0, Hm * (arch ? 0.75 : 0.85), 0], d0, Hm * lean * 0.5), mad([0, Hm * (arch ? 0.7 : 1), 0], d0, Hm * lean * 0.9)], 18), sw = Hm * 0.07
+  tube(m, pts, { sides: ctx.sides(8), radius: t => (arch ? 0.025 : 0.06) * (1.2 - 0.7 * t), cap: 'round', paint: t => m.flex(sw, t, ph).skin(0.2, 0.3).ink(pal.leafAt(0.3 + 0.5 * t), 0.6 + 0.4 * t).glow() })
+  const fs = frames(pts), at = t => fs[Math.min(fs.length - 1, Math.round(t * (fs.length - 1)))]
+  for (let t = 0.12; t < 0.6; t += 0.07) { const f = at(t), a = t * 31; turned(m, f.o, norm(add(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), mul(f.y, 1.4))), arch ? 0.012 : 0.03, PROFILES.spine, { sides: 3, paint: () => m.flex(sw, t, ph).ink(pal.backAt(0.4)).glow() }) }
+  const flower = (p, d, s, t, open) => turned(m, p, d, s, TUBE, { sides: ctx.sides(6), paint: v => m.flex(sw, t, ph).skin(0.5, 0.45).ink(pal.discAt(mix(0.05, open ? 0.95 : 0.6, v)).map((c, i) => mix(c, pal.throat[i], (1 - v) * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.85 && open ? 0.5 * lit : 0) })
+  if (o.mast === 'panicle') {
+    const k = ctx.count(rng.int(6, 11))
+    for (let i = 0; i < k; i++) {
+      const t = mix(0.55, 0.97, i / k), f = at(t), a = i * GOLDEN, d = norm(add(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), mul(f.y, 0.25))), L = Hm * 0.2 * (1.1 - t * 0.6), e = add(mad(f.o, d, L), [0, L * 0.25, 0])
+      tube(m, [f.o, mad(f.o, d, L * 0.55), e], { sides: 4, radius: () => 0.018, cap: 'none', paint: () => m.flex(sw, t, ph).ink(pal.leafAt(0.6)).glow() })
+      for (let j = 0, nf = ctx.count(12); j < nf; j++) { const b = j * GOLDEN, q = Math.sqrt((j + 0.5) / nf), dd = norm([Math.cos(b) * q, 1.1 - q * 0.4, Math.sin(b) * q]); flower(mad(e, dd, 0.03), dd, 0.04, t, true) }
+    }
+  } else {
+    const nf = ctx.count(arch ? 18 : 46)
+    for (let j = 0; j < nf; j++) { const q = j / nf, t = mix(arch ? 0.55 : 0.66, 0.99, q), f = at(t), a = j * GOLDEN, out2 = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), open = q < 0.7, d = norm(add(mul(out2, 0.6), mul(UP, open ? -0.9 : 0.6))); flower(mad(f.o, out2, 0.04), d, (arch ? 0.035 : 0.055) * (open ? 1 : 0.7), t, open) }
+  }
+}
+
+/** Leaves stacked up a stem in pairs at right angles, or on the spiral: a tower of rosette. */
+KINDS.leafy = (ctx, m, l) => {
+  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng } = ctx, nodes = l.nodes, N = nodes.length, L0 = l.leaf, pairs = l.pairs, n = Math.round(l.count)
+  m.at()
+  for (let i = 0; i < n; i++) {
+    const k = i / n, j = Math.min(N - 2, Math.floor(k * (N - 1))), u = k * (N - 1) - j, a = nodes[j], b = nodes[j + 1], c = lerp3(a.p, b.p, u), r = mix(a.r, b.r, u), T = norm(sub(b.p, a.p)), x0 = norm(cross(T, [0.3, 0, 1])), z0 = cross(x0, T)
+    for (let q = 0; q < (pairs ? 2 : 1); q++) {
+      const th = pairs ? Math.floor(i) * Math.PI / 2 + q * Math.PI : i * GOLDEN, rad = add(mul(x0, Math.cos(th)), mul(z0, Math.sin(th))), side = cross(T, rad), Lk = L0 * mix(1, 0.3, k ** 1.4), e0 = mix(o.lift0 + 0.2, 1.1, k ** 1.2)
+      const pts = []; let p = mad(c, rad, r * 0.6)
+      for (let s = 0; s <= 8; s++) { pts.push(p); const e = e0 + o.curl * 0.6 * s / 8; p = add(p, add(mul(rad, Math.cos(e) * Lk / 8), mul(T, Math.sin(e) * Lk / 8))) }
+      const fl = mix(a.flex ?? 0, b.flex ?? 0, u), ph = a.phase
+      fatLeaf(ctx, m, pts, side, Lk * o.wide * (pairs ? 1.5 : 1), o, k, v => m.bind(fl, ph).flex(0.03 * Lk, v, ph + i * 0.1))
+    }
+  }
+  m.bind(nodes.at(-1).flex ?? 1, nodes[0].phase).flex(0)
+}
+
+// Body plans: tips are rosettes facing up; size is the rosette's radius.
+const rosetteTip = (G, l, size, extra = {}) => { const e = l.nodes.at(-1); G.tips.push({ limb: l, node: e, p: e.p, dir: norm(add(l.dir, [0, 2, 0])), r: e.r, depth: l.depth, size, ...extra }) }
+/** One great rosette, sometimes towering into a mast, with pups crowding its skirt. */
+FORMS.rosetteSingle = (rng, g) => {
+  const G = new Grower(rng), H = g.height, R = H * 0.5, a0 = rng.range(0, TAU)
+  rosetteTip(G, limbOf(G, [[0, -0.02 * R, 0], [0, 0.01 * R, 0]], R * 0.1, R * 0.1, { kind: 'socket' }), R, { mast: rng.chance(0.5) })
+  for (let i = 0, k = rng.chance(0.6) ? rng.int(1, 6) : 0; i < k; i++) { const a = a0 + i * GOLDEN * 1.7, d = R * rng.range(0.85, 1.25), p = [Math.cos(a) * d, 0, Math.sin(a) * d], l = limbOf(G, walk([Math.cos(a) * R * 0.3, 0, Math.sin(a) * R * 0.3], out(a, 1.5), d * 0.75, 4), R * 0.03, R * 0.02, { kind: 'runner' }); G.tips.push({ limb: l, node: l.nodes.at(-1), p, dir: out(a, 0.35), r: 0, depth: 1, size: R * rng.range(0.22, 0.4), youth: rng.range(0.3, 0.8), mast: false }) }
+  return G.done()
+}
+/** Rosettes packed in a mound, big at the heart and young round the edge, some lifted on short stems. */
+FORMS.rosetteClump = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = Math.max(4, Math.round(g.arms * 1.2)), a0 = rng.range(0, TAU), Rm = H * 0.25
+  for (let i = 0; i < n; i++) {
+    const q = Math.sqrt((i + 0.5) / n), a = a0 + i * GOLDEN, R = Rm * mix(1.1, 0.5, q) * rng.range(0.85, 1.1), d = q * Rm * Math.sqrt(n) * 0.72, rise = (1 - q) ** 2 * Rm * rng.range(0.1, 0.7)
+    const foot = [Math.cos(a) * d, 0, Math.sin(a) * d], l = limbOf(G, walk(foot, out(a, q * 0.5), rise + Rm * 0.03, 4), R * 0.12, R * 0.1, { kind: 'vine' })
+    rosetteTip(G, l, R, { youth: q * 0.6, mast: i < 2 && rng.chance(0.35) })
+    G.tips.at(-1).dir = norm(add(out(a, q * 0.8), [0, 0.2, 0]))
+  }
+  return G.done()
+}
+/** A branching succulent tree with a rosette at the end of every branch. */
+FORMS.rosetteTree = (rng, g) => {
+  const G = new Grower(rng), H = g.height, r = H * g.girth, a0 = rng.range(0, TAU), levels = rng.int(2, 3)
+  const grow = (p, d, L, rad, lv, from) => {
+    const l = G.limb(p, d, L, { r0: rad, r1: rad * 0.8, steps: 8, wander: g.wander * 0.6, rise: 0.4, depth: lv, from, tip: false }); l.kind = 'vine'
+    if (lv >= levels) return rosetteTip(G, l, H * rng.range(0.15, 0.22) * (1 - lv * 0.12), { mast: rng.chance(0.05) })
+    const e = l.nodes.at(-1), k = lv === 0 ? rng.int(2, 4) : rng.chance(0.4) ? 3 : 2
+    for (let i = 0; i < k; i++) grow(e.p, norm(add(l.dir, mul(out(a0 + i / k * TAU + lv + rng.range(-0.4, 0.4), 1.4), mix(0.7, 1.3, g.spread)))), L * 0.72, rad * 0.72, lv + 1, e)
+  }
+  grow([0, 0, 0], out(a0, g.lean * 0.3), H * (levels > 1 ? 0.38 : 0.5), r, 0)
+  return G.done()
+}
+/** Towers of leaves stacked in crossed pairs or on the spiral, shrinking as they rise. */
+FORMS.rosetteTower = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = rng.int(1, 4), a0 = rng.range(0, TAU), pairs = rng.chance(0.55)
+  for (let i = 0; i < n; i++) { const a = a0 + i * GOLDEN * 1.3, d = i ? H * rng.range(0.15, 0.3) : 0, L = H * (i ? rng.range(0.45, 0.75) : 1), l = limbOf(G, walk([Math.cos(a) * d, 0, Math.sin(a) * d], out(a, i ? 0.25 : 0.04), L, 10, (dd, t) => add(dd, [0, 0.03, 0])), H * 0.025, H * 0.012, { kind: 'leafy', leaf: H * 0.22 * (i ? 0.8 : 1), pairs, count: (pairs ? 0.55 : 1) * rng.range(22, 34) * (i ? 0.7 : 1) }) }
   return G.done()
 }
