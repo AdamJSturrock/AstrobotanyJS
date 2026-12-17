@@ -2,13 +2,16 @@
 // Flowers in air, 0.2 to 5 m. Each family has its own build; their heads are organs too, so crossed species keep them.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, frame, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, stemLeaf, UP } from '../parts/bloom.js'
 import { starBud, starOptions } from '../parts/bloom-star.js'
 import { faceFrame, maskBud, maskHead, maskOptions } from '../parts/bloom-mask.js'
 import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
+import { globeHead, globeOptions } from '../parts/bloom-globe.js'
+import { lotusBud, lotusHead, lotusOptions, pad, pod } from '../parts/bloom-lotus.js'
+import { Grower } from '../core/skeleton.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
@@ -142,5 +145,75 @@ defineFamily({
     // Leaves climb the bare stem below the flowers, smaller as they go.
     for (const l of sk.limbs) { const t1 = l.depth ? 0.25 : o.from, k = Math.round(lr.rng.range(2, 5) * t1 / 0.4); for (let i = 0; i < k; i++) { const t = mix(l.depth ? 0.08 : 0.05, t1 - 0.04, (i + 0.5) / k), q = along(l, t), a = i * 2.4 + lr.rng.range(0, 1), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(lr, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.14 * (1 - 0.6 * i / k) * (l.depth ? 0.6 : 1), shape, ink, { up: 1, droop: 0.2 }) } }
     sk.limbs.forEach((l, i) => raceme(ctx.fork('raceme' + i), m, l, o, size * (l.depth ? 0.8 : 1), l.depth ? 0.3 : o.from))
+  },
+})
+
+defineFamily({
+  id: 'sporeglobe', name: 'Sporeglobes', habitat: 'bloom', echo: 'alliums, dandelions and sea hollies',
+  about: 'Perfect spheres on stems, laid out by the golden angle: star umbels, seed clocks letting parachutes go on the air, spiny cones on metal ruffs, and netted cages with a light floating inside.',
+  height: [0.3, 2.2], form: { single: 3, bouquet: 3, cyme: 2 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { sporeglobe: 1 }, skins: SKINS,
+  genes: { girth: [0.006, 0.013], arms: [1, 6], tiers: [1, 2], spread: [0.1, 0.7], droop: [-0.2, 0.15], wander: [0.05, 0.35], flare: [0, 0.3], lean: [0, 0.4], tipSize: [0.8, 1.2], florets: [0, 1, 0.5, 'Florets', 'tips'] },
+  headSize: 0.15, nouns: ['globe', 'orb', 'clock', 'moon', 'puff'],
+  build(ctx, m) {
+    const form = ctx.genome.form, pick = { single: { allium: 3, cage: 3, clock: 1 }, bouquet: { clock: 3, allium: 1, cage: 1 }, cyme: { holly: 3, allium: 1 } }[form] ?? { allium: 1 }
+    const o = ctx.once('sporeglobe', rng => globeOptions(rng, ctx, { kind: rng.weighted(pick) })), sk = stock.skeleton(ctx), H = ctx.height, r = ctx.fork('globes').rng
+    stock.stem(ctx, m, sk)
+    if (o.kind === 'clock') {
+      const c = ctx.fork('rosette'), sh = petalShape(c.rng, { tip: 'point', width: c.rng.range(0.13, 0.2), at: 0.7, claw: 0.04, clawLen: 0.1, cup: 0.2, swirl: 0, curl: 0, twist: 0, ruffle: 0.1, waves: 4, venation: 'pinnate', veins: 6, keel: 1, reflex: 0.2, lobes: c.rng.int(3, 6), lobeDepth: c.rng.range(0.45, 0.7) })
+      rosette(c, m, c.rng.int(7, 14), H * c.rng.range(0.18, 0.3), sh, leafInk(ctx, m), { tilt: c.rng.range(1.15, 1.4), droop: 0.3 })
+    } else if (o.kind === 'holly') {
+      const c = ctx.fork('spiny'), sh = petalShape(c.rng, { tip: 'acute', width: c.rng.range(0.16, 0.26), at: 0.45, claw: 0.08, clawLen: 0.02, cup: 0.3, swirl: 0, curl: 0, twist: 0, ruffle: 0.2, waves: 5, venation: 'pinnate', veins: 6, keel: 0.8, reflex: 0.3, lobes: c.rng.int(4, 6), lobeDepth: 0.4 }), ink = leafInk(ctx, m, { veinK: 0.6 })
+      basal(ctx, m, { n: [4, 8], len: [0.14, 0.22], kinds: { spoon: 1 } })
+      for (const l of sk.limbs) if (l.depth < 2) for (let i = 0, k = r.int(1, 2); i < k; i++) { const q = along(l, 0.15 + i * 0.3 + r.range(0, 0.1)), a = r.range(0, TAU), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.12 * (l.depth ? 0.6 : 1), sh, ink, { up: 0.6, droop: 0.3 }) }
+    } else basal(ctx, m, { n: [5, 10], len: [0.3, 0.5], tilt: [0.45, 0.9], kinds: { strap: 3, lance: 1 } })
+    const tips = sk.tips; ctx.headRes = tips.length > 2 ? 0.7 : tips.length > 1 ? 0.85 : 1
+    const R = H * (tips.length > 1 ? 0.15 : 0.18) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.42
+    tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); globeHead(ctx.fork('globe' + i), m, frame(t.p, steer(t.dir, UP, 0.5)), R * r.range(0.8, 1.1) * (i ? 0.9 : 1) * (o.kind === 'holly' ? 1.6 : o.kind === 'clock' ? 1.2 : 1), o) })
+  },
+})
+
+/** Stalks drawn as skeleton limbs, so they sway and take the stem builder: [{ from, to, r0, r1, bow }]. */
+function stalks(rng, list) {
+  const G = new Grower(rng)
+  for (const s of list) {
+    const N = 12, mid = add(lerp3(s.from, s.to, 0.5), s.bow), ph = rng.next(), nodes = []; let len = 0
+    for (let i = 0; i <= N; i++) { const t = i / N, p = add(add(mul(s.from, (1 - t) ** 2), mul(mid, 2 * t * (1 - t))), mul(s.to, t * t)); if (i) len += Math.hypot(...sub(p, nodes[i - 1].p)); nodes.push({ p, r: mix(s.r0, s.r1, t), len, phase: ph, u: t }) }
+    const limb = { nodes, depth: 0, dir: norm(sub(nodes[N].p, nodes[N - 1].p)) }; G.limbs.push(limb); G.tips.push({ limb, node: nodes[N], p: nodes[N].p, dir: limb.dir, r: s.r1, depth: 0 }); s.limb = limb
+  }
+  return G.done()
+}
+
+defineFamily({
+  id: 'mirelotus', name: 'Lotuses', habitat: 'bloom', echo: 'water lilies and lotus',
+  about: 'Deep bowls of petals laid by the golden angle over great veined pads: pads that float flat, turn up a coloured wall, cup like funnels, or pour off their edges in strands that end in drops of light.',
+  height: [0.4, 2.2], form: { single: 1, clump: 1 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { mirelotus: 1 }, skins: { plain: 5, mottled: 2 },
+  genes: { girth: [0.006, 0.012], spread: [0.4, 1], tipSize: [0.85, 1.2], pads: [0, 1, 0.5, 'Pads', 'shape'] },
+  headSize: 0.15, nouns: ['lotus', 'lily', 'bowl', 'pad', 'chalice'],
+  build(ctx, m) {
+    const plan = ctx.genome.form === 'single' ? 'lotus' : 'lily', lily = plan === 'lily', o = ctx.once('mirelotus', rng => lotusOptions(rng, ctx, { plan })), r = ctx.fork('mire').rng, H = ctx.height, g = ctx.g
+    const W = H * (lily ? 0.75 : 0.7) * (0.7 + 0.5 * g.spread), np = Math.round(mix(lily ? 4 : 3, lily ? 10 : 8, g.pads ?? 0.5)), sw = H * g.girth, a0 = r.range(0, TAU), list = [], pads = [], heads = []
+    for (let i = 0; i < np; i++) {
+      const q = Math.sqrt((i + 0.6) / np), a = a0 + i * GOLDEN, R = H * (lily ? r.range(0.2, 0.32) : r.range(0.2, 0.3)) * (1.1 - q * 0.3), c = [Math.cos(a) * q * W, 0, Math.sin(a) * q * W]
+      const raised = !lily && (o.pad !== 'flat' || r.chance(0.4)), y = raised ? H * r.range(0.25, 0.7) * (1.2 - q * 0.5) : H * 0.012
+      const P = { c: [c[0], y, c[2]], R, raised }; pads.push(P)
+      if (raised) list.push(P.s = { from: [c[0] * 0.55, 0, c[2] * 0.55], to: [c[0], y - R * 0.02, c[2]], r0: sw * 1.1, r1: sw * 0.8, bow: [0, y * 0.1, 0] })
+    }
+    const nf = r.int(1, lily ? 3 : 4)
+    for (let i = 0; i < nf; i++) {
+      const a = a0 + 1.3 + i * 2.4, q = i ? r.range(0.25, 0.6) : r.range(0, 0.2), kind = i === 0 ? 'flower' : r.weighted(lily ? { flower: 2, bud: 1 } : { flower: 2, bud: 2, pod: 1 })
+      const top = [Math.cos(a) * q * W * (lily ? 0.6 : 1), H * (lily ? r.range(0.1, 0.22) : r.range(0.75, 1) * (i ? 0.85 : 1)), Math.sin(a) * q * W * (lily ? 0.6 : 1)]
+      heads.push({ kind, s: { from: [top[0] * 0.5, 0, top[2] * 0.5], to: top, r0: sw * 1.2, r1: sw * 0.9, bow: [Math.cos(a) * H * 0.05, 0, Math.sin(a) * H * 0.05] } }); list.push(heads[i].s)
+    }
+    const sk = stalks(r, list)
+    stock.stem(ctx, m, sk)
+    pads.forEach((P, i) => { const t = P.s?.limb.nodes.at(-1); m.bind(t ? t.flex : 0.05, t ? t.phase : i * 0.17).flex(0).glow(); pad(ctx.fork('pad' + i), m, P.c, P.R, o, i * 0.17, { tilt: P.raised ? [r.range(-0.15, 0.15), 1, r.range(-0.15, 0.15)] : [0, 1, 0] }) })
+    const Rf = H * (lily ? 0.34 : 0.26) * (g.tipSize ?? 1)
+    heads.forEach((h, i) => {
+      const t = h.s.limb.nodes.at(-1), d = h.s.limb.dir, c = ctx.fork('head' + i)
+      m.bind(t.flex, t.phase).flex(0).glow()
+      if (h.kind === 'flower') lotusHead(c, m, frame(t.p, steer(d, UP, 0.7)), Rf * (i ? 0.85 : 1), o)
+      else if (h.kind === 'bud') lotusBud(c, m, frame(t.p, steer(d, UP, 0.5)), Rf * 0.7, o)
+      else pod(c, m, t.p, norm(add(d, [0, -1.2, 0])), Rf * 0.32, o, false)
+    })
   },
 })

@@ -30,7 +30,8 @@ export function petalShape(rng, pin = {}) {
 /** Half width at y along the petal, on one side (-1 left, 1 right). The swirl moves the widest point, so petals turn like a pinwheel. */
 export function halfWidth(o, y, side) {
   const sw = o.swirl * side, at = clamp(o.at - sw * 0.22, 0.2, 0.88), W = o.width * (1 + sw * 0.55), [a, b, end] = TIPS[o.tip]
-  const waist = o.waist ? 1 - o.waist * Math.exp(-(((y - 0.5) / 0.09) ** 2)) : 1
+  // Waist: a three-lobed lip. Lobes: teeth that point back to the foot, as on a dandelion leaf.
+  const waist = (o.waist ? 1 - o.waist * Math.exp(-(((y - 0.5) / 0.09) ** 2)) : 1) * (o.lobes ? 1 - o.lobeDepth * ((y * o.lobes) % 1) ** 1.5 * smooth(0.08, 0.25, y) * (1 - smooth(0.85, 1, y)) : 1)
   if (y < at) { const x = clamp((y - o.clawLen) / Math.max(0.05, at - o.clawLen)); return mix(o.claw, W, Math.sin(x * Math.PI / 2) ** o.full) * waist }
   const x = clamp((y - at) / (1 - at)) * end; return W * Math.max(0, 1 - x ** a) ** (1 / b) * waist
 }
