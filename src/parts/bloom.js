@@ -189,7 +189,7 @@ export function receptacle(ctx, m, f, r, ink, profile = [[0.55, -0.4], [0.75, 0]
 /** Leaf colours: dark at the foot, the palette's leaf ramp out to the tip, veins lit or dark. */
 export function leafInk(ctx, m, { light = 0, veinK = 0.35, lift = 0 } = {}) {
   const pal = ctx.pal, vein = tune(pal.top, 0.12, 1.2)
-  return (s, y, v, p) => { const c = pal.leafAt(clamp(lift + 0.05 + y * 0.6 + light)), d = 0.62 + 0.38 * smooth(0, 0.3, y); m.ink(lerp3(shade(c, d * (0.85 + 0.15 * Math.abs(s))), vein, v * veinK), 0.55 + 0.45 * y).skin(0.5, 0.45, 0).glow() }
+  return (s, y, v, p) => { const c = pal.leafAt(clamp(lift + 0.05 + y * 0.38 + light)), d = 0.62 + 0.38 * smooth(0, 0.3, y); m.ink(lerp3(shade(c, d * (0.85 + 0.15 * Math.abs(s))), vein, v * veinK), 0.55 + 0.45 * y).skin(0.5, 0.45, 0).glow() }
 }
 /** One leaf on a stem point: petiole, sheath and blade. s from onStems(). */
 export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5 } = {}) {
@@ -237,6 +237,16 @@ FORMS.bouquet = (rng, g) => {
   }
   return G.done()
 }
+/** Stems that rise and arch over, bowing at the end: orchid sprays, fountains, canes. */
+FORMS.arch = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = Math.max(1, Math.round(g.arms)), r = H * g.girth, a0 = rng.range(0, TAU)
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i / n * TAU + rng.range(-0.4, 0.4), tilt = rng.range(0.05, 0.3) + g.spread * 0.25, side = [-Math.sin(a), 0, Math.cos(a)], o = [Math.cos(a) * r * 1.5, 0, Math.sin(a) * r * 1.5]
+    G.limb(o, [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], H * rng.range(0.85, 1.05), { r0: r, r1: r * 0.45, steps: 20, wander: g.wander * 0.25, bend: [side, -(0.95 + g.droop * 0.7) * rng.range(0.8, 1.15)] })
+  }
+  return G.done()
+}
+
 /** A stalk that forks again and again, each fork ending in a flower. */
 FORMS.cyme = (rng, g) => {
   const G = new Grower(rng), H = g.height, r = H * g.girth, split = rng.range(0.4, 0.62)
@@ -251,6 +261,14 @@ FORMS.cyme = (rng, g) => {
   }
   fork(trunk.nodes[trunk.nodes.length - 1], trunk.dir, H * (1 - split) * (g.tiers > 1 ? 0.55 : 0.9), r * 0.8, 0)
   return G.done()
+}
+
+/** A closed bud: n petals folded round the axis of f, twisted shut. open 0..1 lets them part. */
+export function bud(ctx, m, f, L, n, ink, { open = 0, twist = 0.5, phase = 0 } = {}) {
+  const sh = { tip: 'point', claw: 0.12, clawLen: 0.01, width: 0.42, at: 0.42, full: 0.7, swirl: 0.2, cup: 1.4, cupEnd: 0.9, lift: 0, reflex: -0.35 + open * 0.5, curl: 0, twist, ruffle: 0, waves: 3, keel: 0.3, pleats: 0, veins: 4, venation: 'fan', notch: 0.1, teeth: 3 }
+  m.at().flex(0)
+  turned(m, f.o, f.y, L * 0.1, [[0.5, -0.5], [0.9, 0], [1, 0.5], [0, 0.8]], { sides: ctx.sides(8), paint: v => ink(0, v * 0.1, 0, [0, 0, 0]) })
+  for (let i = 0; i < n; i++) petal(ctx, m, around(f, i / n * TAU + phase, 0.28 + open * 0.5, L * 0.07, 0), L * ctx.rng.range(0.92, 1.05), sh, { paint: ink, phase: phase + i / n, sway: 0.04, nu: 6, nv: 8 })
 }
 
 /** Steer a direction towards the horizontal by k: flowers on tall stalks turn to face out. */
