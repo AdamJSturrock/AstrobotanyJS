@@ -8,7 +8,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS, onStems } from './covers.js'
 import { ORGANS } from './organs.js'
-import { DRIFT, mixc, out, pathLimb, shade, streamPath, UP } from './tide-kit.js'
+import { DRIFT, floorOf, headScale, mixc, out, pathLimb, shade, streamPath, UP } from './tide-kit.js'
 
 export const SOFT_PLANS = { carnation: 3, xenia: 2.4, willow: 1.6, fan: 1.3 }
 export const softOptions = (rng, g = {}, plan = rng.weighted(SOFT_PLANS)) => ({
@@ -22,7 +22,7 @@ FORMS.softtree = (rng, g) => {
   const grow = (p, d, L, rad, lv, from, max, spread, rise, droop = 0) => {
     const last = lv >= max, l = G.limb(p, d, L, { r0: rad, r1: rad * (last ? 0.5 : 0.68), steps: last ? 5 : 7, wander: 0.5, rise: rise - droop * lv, depth: lv, from, tip: last, swell: 0.22 })
     if (last) return
-    const e = l.nodes[l.nodes.length - 1], n = rng.chance(0.35) ? 3 : 2, a0 = rng.range(0, TAU)
+    const e = l.nodes[l.nodes.length - 1], n = rng.chance(lv ? 0.15 : 0.4) ? 3 : 2, a0 = rng.range(0, TAU)
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.4, 0.4), x = perp(l.dir), s = add(mul(x, Math.cos(a)), mul(cross(l.dir, x), Math.sin(a))); grow(e.p, norm(add(l.dir, mul(s, spread * rng.range(0.7, 1.2)))), L * rng.range(0.62, 0.8), rad * 0.62, lv + 1, e, max, spread, rise, droop) }
   }
   if (o.plan === 'xenia') {
@@ -52,6 +52,7 @@ STEMS.spicule = (ctx, m, sk) => {
   const n = ctx.count(Math.round(420 * o.spicules * Math.sqrt(sk.limbs.length / 8 + 0.5) * (o.plan === 'xenia' ? 0.1 : 1)))
   m.skin(0.4, 0.8)
   onStems(ctx, sk, n, s => {
+    if (s.p[1] < s.r) return
     const k = s.r * rng.range(0.06, 0.12) * o.needle, d = norm(add(s.dir, mul(cross(s.n, s.dir), rng.range(-0.8, 0.8))))
     m.bind(s.flex, s.phase).flex(0)
     turned(m, mad(mad(s.p, s.n, s.r * 0.22 + lump), d, -k * 3), d, k, [[0, 0], [0.6, 1.2], [1, 3], [0.6, 4.8], [0, 6]], { sides: 4, paint: v => m.ink(o.pale ? mixc(pal.tip, pal.thread, v) : shade(pal.nubAt(0), 0.75 + 0.25 * Math.sin(v * Math.PI)), 0.85).glow(pal.glow2, 0.12 * ctx.lit) })
@@ -62,13 +63,13 @@ STEMS.spicule = (ctx, m, sk) => {
 COVERS.knobs = (ctx, m, sk) => {
   const { pal, rng } = ctx
   m.at().skin(0.7, 0.6)
-  onStems(ctx, sk, ctx.count(Math.round(90 * (ctx.g.coverDensity ?? 1))), s => { const k = s.r * rng.range(0.18, 0.3); m.bind(s.flex, s.phase).flex(0); turned(m, mad(s.p, s.n, s.r * 0.05), s.n, k, PROFILES.nub, { sides: ctx.sides(6), paint: v => m.ink(mixc(pal.discAt(0.35), pal.disc, v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.4 * ctx.lit) }) }, { from: 0.4, inset: 1.05 })
+  onStems(ctx, sk, ctx.count(Math.round(90 * (ctx.g.coverDensity ?? 1))), s => { if (s.p[1] < s.r) return; const k = s.r * rng.range(0.18, 0.3); m.bind(s.flex, s.phase).flex(0); turned(m, mad(s.p, s.n, s.r * 0.05), s.n, k, PROFILES.nub, { sides: ctx.sides(6), paint: v => m.ink(mixc(pal.discAt(0.35), pal.disc, v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.4 * ctx.lit) }) }, { from: 0.4, inset: 1.05 })
 }
 
 /** A blossom of eight-armed polyps on a soft knot: tight bunches on a carnation tree, a pom-pom of feathered hands on xenia. R is its radius. */
 ORGANS.blossom = (ctx, m, f, R, tip) => {
   const o = ctx.once('soft', r => softOptions(r, ctx.g)), { rng, pal } = ctx, lit = ctx.lit, up = dirToLocal(f, UP), drift = dirToLocal(f, DRIFT), c = clamp((tip?.r ?? R * 0.3) / R, 0.1, 0.8)
-  const crowd = o.crowd ?? 1, n = ctx.count(clamp(Math.round((o.feather ? 120 : 260) / crowd), 3, o.polyps)), dome = 0.45, ph0 = rng.next()
+  const crowd = o.crowd ?? 1, n = ctx.count(clamp(Math.round((o.feather ? 120 : 260) / crowd * headScale(ctx, R * 2, o.own)), 3, o.polyps)), dome = 0.45, ph0 = rng.next()
   m.at(f, R).flex(0).skin(0.85, 0.6)
   surface(m, ctx.sides(14), ctx.k(7, 4), (u, v) => { const a = u * TAU, w = mix(c, dome, Math.sin(v * Math.PI / 2)) * Math.cos(v * Math.PI / 2 * 0.95) + c * 0.1 * (1 - v), h = -0.3 + v * 0.55 + Math.sin(v * Math.PI / 2) * 0.15; return [Math.cos(a) * w, h, Math.sin(a) * w] }, { loop: true, paint: (u, v) => m.ink(mixc(mixc(pal.stemAt(0.85), pal.disc, 0.3), pal.thread, 0.2 + 0.2 * v), 0.6 + 0.3 * v).glow() })
   spiral(n, (i, q, a) => {

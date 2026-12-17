@@ -7,7 +7,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { DRIFT, mixc, out, pathLimb, shade, streamPath, UP } from './tide-kit.js'
+import { DRIFT, floorOf, headScale, mixc, out, pathLimb, shade, streamPath, UP } from './tide-kit.js'
 
 export const PEN_PLANS = { feather: 3.2, whip: 1.8, brush: 2, bouquet: 1.8 }
 export const penOptions = (rng, g = {}, plan = rng.weighted(PEN_PLANS)) => ({
@@ -63,9 +63,9 @@ COVERS.penleaves = (ctx, m, sk) => {
     const fs = frames(l.nodes.map(n => n.p)), N = l.nodes.length - 1, Lr = fs.length_, scale = Lr / H, Lmax = H * o.leaf * Math.max(0.5, scale), b = Lmax * o.chord
     let s = Lr * o.start, i = 0
     while (s < Lr * 0.97) {
-      const t = s / Lr, x = (t - o.start) / (1 - o.start), env = o.envelope === 'top' ? Math.sin(Math.PI * Math.min(1, x * 0.75 + 0.1)) ** 0.6 : o.envelope === 'even' ? smooth(0, 0.15, x) * smooth(1, 0.8, x) : Math.sin(Math.PI * x) ** 0.7
+      const t = s / Lr, x = clamp((t - o.start) / (1 - o.start)), env = o.envelope === 'top' ? Math.sin(Math.PI * Math.min(1, x * 0.75 + 0.1)) ** 0.6 : o.envelope === 'even' ? smooth(0, 0.15, x) * smooth(1, 0.8, x) : Math.sin(Math.PI * x) ** 0.7
       const F = fs[Math.round(t * N)], node = l.nodes[Math.round(t * N)], L = Lmax * (0.15 + 0.85 * env), side0 = norm(cross(F.y, DRIFT)), base = len(side0) > 0.2 ? side0 : F.x
-      const ang = o.spiral ? i * 2.39996 : (i % 2 ? 0 : Math.PI) + (i % 4 < 2 ? 0.08 : -0.08), side = rotate(base, F.y, ang), ph = t * 2.2 + (i % 2) * 0.12
+      const ang = o.spiral ? i * 2.39996 : (i % 2 ? 0 : Math.PI) + (i % 4 < 2 ? 0.08 : -0.08), s1 = rotate(base, F.y, ang), side = s1[1] < -0.3 ? rotate(s1, F.y, Math.PI) : s1, ph = t * 2.2 + (i % 2) * 0.12
       m.bind(node.flex, node.phase)
       leaf(ctx, m, o, F.o, F.y, side, node.r, L, b * (0.5 + 0.5 * env), t, ph, crowd)
       s += Math.max(b * (1 - o.overlap) * (o.spiral ? 0.9 : 1) + b * 0.25, H * 0.011); i++
@@ -106,7 +106,7 @@ ORGANS.umbel = (ctx, m, f, R, tip) => {
   }
   // The knot: a swollen head where the polyps sit.
   surface(m, ctx.sides(16), ctx.k(8, 4), (u, v) => { const a = u * TAU, w = mix(r, 0.32, Math.sin(v * Math.PI * 0.6)) * (1 - smooth(0.75, 1, v) * 0.8), h = -0.5 + v * 0.7; return [Math.cos(a) * w, h, Math.sin(a) * w] }, { loop: true, paint: (u, v) => m.ink(pal.stemAt(0.85 + 0.15 * v), 0.75 + 0.25 * v).glow() })
-  const n = o.heads
+  const n = Math.max(3, Math.round(o.heads * headScale(ctx, R * 1.5, tip?.pen))), floor = floorOf(f, R)
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + rng.range(-0.2, 0.2), rad = [Math.cos(a), 0, Math.sin(a)], d = norm(add(mul(rad, 1), mul(up, rng.range(-0.2, 0.6)))), base = add([0, -0.05, 0], mul(rad, 0.2)), ph = i / n
     // Polyp body: a translucent club, then eight feathered arms.
@@ -114,7 +114,7 @@ ORGANS.umbel = (ctx, m, f, R, tip) => {
     surface(m, ctx.sides(10), ctx.k(7, 4), (u, v) => { const aa = u * TAU, w = 0.12 * (0.7 + 0.6 * Math.sin(v * Math.PI * 0.85)) * (1 + 0.06 * Math.cos(aa * 8)); return add(add(bf.o, mul(bf.y, v * bl)), add(mul(bf.x, Math.cos(aa) * w), mul(bf.z, Math.sin(aa) * w))) }, { loop: true, paint: (u, v) => m.flex(o.arms * 0.45, v * 0.2, ph).skin(0.8, 0.6).ink(mixc(pal.discAt(0.3), pal.disc, v), 0.75 + 0.25 * v).glow(pal.glow, v * 0.3 * lit) })
     for (let j = 0; j < 8; j++) {
       const b = j / 8 * TAU, dd = norm(add(add(mul(d, 0.6), mul(bf.x, Math.cos(b))), mul(bf.z, Math.sin(b)))), L = o.arms * rng.range(0.8, 1.15)
-      const pts = streamPath(mad(bodyEnd, dd, 0.08), dd, L, { steps: ctx.k(12, 5), goal: norm(add(mul(drift, 1), mul(up, -0.5))), pull: 2.2, wob: 0.15, q: rng.range(0, 9) })
+      const pts = streamPath(mad(bodyEnd, dd, 0.08), dd, L, { steps: ctx.k(12, 5), goal: norm(add(mul(drift, 1), mul(up, -0.5))), pull: 2.2, wob: 0.15, q: rng.range(0, 9), floor })
       tube(m, pts, { sides: ctx.sides(5), radius: t => 0.05 * (1 - 0.7 * t), paint: t => m.flex(o.arms * 0.45, 0.2 + 0.8 * t, ph).skin(0.7, 0.5).ink(pal.threadAt(t * 0.8), 0.6 + 0.4 * t).glow(pal.glow2, t ** 3 * 0.5 * lit) })
       const fs = frames(pts), k = ctx.count(9)
       for (let p = 0; p < k; p++) { const t = mix(0.15, 0.9, p / k), F = fs[Math.round(t * (fs.length - 1))]; for (const sg of [-1, 1]) { const pd = norm(add(mul(F.x, sg), mul(F.y, 0.5))); m.flex(o.arms * 0.45, 0.2 + 0.8 * t, ph); turned(m, F.o, pd, 0.035 * (1 - 0.6 * t), [[0.5, 0], [0.3, 3], [0, 6]], { sides: 3, paint: v => m.ink(mixc(pal.threadAt(t), pal.thread, v), 0.7 + 0.3 * v).glow(pal.glow2, v * 0.25 * lit) }) } }

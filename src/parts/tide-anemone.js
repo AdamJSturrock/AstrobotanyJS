@@ -6,7 +6,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { COVERS, onStems } from './covers.js'
 import { ORGANS } from './organs.js'
-import { bump, mixc, out, shade, streamPath, UP } from './tide-kit.js'
+import { bump, floorOf, headScale, mixc, out, shade, streamPath, UP } from './tide-kit.js'
 
 export const ANEMONE_PLANS = { solitary: 3.4, cluster: 2.6, carpet: 1.3, tube: 1.6, tower: 1.5 }
 
@@ -49,10 +49,10 @@ STEMS.column = (ctx, m, sk) => {
   const ribs = rng.int(18, 40), deep = rng.range(0.035, 0.09), rings = rng.range(26, 60), stripes = rng.chance(0.55) ? rng.int(3, 6) : 0, lobes = rng.int(7, 13), o = rng.range(0, 50)
   m.skin(0.45, 0.55)
   for (const l of sk.limbs) {
-    const k = l.depth ? Math.max(8, ribs >> 1) : ribs, grounded = l.nodes[0].p[1] < 0.02 * ctx.height, L = l.nodes[l.nodes.length - 1].len - l.nodes[0].len, r0 = l.nodes[0].r
+    const thin = l.nodes[0].r < ctx.height * 0.02, many = Math.min(1, Math.sqrt(6 / sk.limbs.length)), k = thin ? 8 : Math.max(8, Math.round((l.depth ? ribs >> 1 : ribs) * many)), grounded = l.nodes[0].p[1] < 0.02 * ctx.height, L = l.nodes[l.nodes.length - 1].len - l.nodes[0].len, r0 = l.nodes[0].r
     const footT = grounded ? Math.min(0.25, r0 * 0.6 / L) : 0
     limbTube(ctx, m, l, {
-      sides: k * 3, dense: 3,
+      sides: k * 3, dense: thin ? 2 : 3,
       section: (a, t) => (1 - deep * Math.abs(Math.sin(a * k / 2)) ** 0.8) * (footT ? 1 + 0.14 * Math.sin(a * lobes + o) * smooth(footT, 0, t) : 1),
       swell: (t, T) => 1 + 0.022 * Math.sin(T * rings + Math.sin(T * 7) * 2) * smooth(0.05, 0.3, t),
       color: (t, T, a) => {
@@ -85,13 +85,14 @@ function sheath(ctx, m, sk) {
 
 /** Sticky warts in rows up the column, small at the waist and crowding under the disc. */
 COVERS.verrucae = (ctx, m, sk) => {
-  const pal = ctx.pal, rng = ctx.rng, rows = rng.int(14, 26), from = rng.range(0.3, 0.6), dens = ctx.g.coverDensity ?? 1
+  const pal = ctx.pal, rng = ctx.rng, rows = rng.int(14, 26), from = rng.range(0.3, 0.6), dens = ctx.g.coverDensity ?? 1, use = sk.limbs.filter(l => l.depth <= 1 && l.nodes[0].r > ctx.height * 0.02)
+  // Rows of warts cost by length over size; thin the rows evenly when a plant has much more stem than a column.
+  const est = use.reduce((a, l) => a + rows * (l.nodes[l.nodes.length - 1].len - l.nodes[0].len) * (1 - from) / (l.nodes[0].r * 0.14), 0), keep = Math.min(1, ctx.count(700 * dens) / Math.max(1, est))
   m.at().skin(0.5, 0.75)
-  for (const l of sk.limbs) {
-    if (l.depth > 1) continue
+  for (const l of use) {
     const fs = frames(l.nodes.map(n => n.p)), N = l.nodes.length - 1, at = t => { const f = t * N, i = Math.min(N - 1, Math.floor(f)); return [l.nodes[i], l.nodes[i + 1], f - i] }
     for (let j = 0; j < rows; j++) {
-      if (rng.next() > 0.55 + dens * 0.3) continue
+      if (rng.next() > (0.55 + dens * 0.3) * keep) continue
       let t = from + rng.range(0, 0.05)
       while (t < 0.97) {
         const [a, b, u] = at(t), r = mix(a.r, b.r, u), f = fs[Math.round(t * N)], k = r * mix(0.035, 0.075, smooth(from, 1, t)), ang = (j + (Math.round(t * 40) % 2) * 0.5) / rows * TAU
@@ -126,7 +127,7 @@ export const anemoneOptions = (rng, g = {}, plan, pin = {}, heads = 1) => {
 
 /** A whole anemone head on frame f: collar, oral disc with a mouth, acrorhagi, whorls of arms. R is the disc radius. */
 export function anemoneHead(ctx, m, f, R, tip, o) {
-  const { rng, pal } = ctx, lit = ctx.lit, up = dirToLocal(f, UP), drift = dirToLocal(f, ctx.drift), ph = rng.next(), seed = rng.range(0, 99)
+  const { rng, pal } = ctx, lit = ctx.lit, up = dirToLocal(f, UP), drift = dirToLocal(f, ctx.drift), ph = rng.next(), seed = rng.range(0, 99), hs = headScale(ctx, R, o.own), fine = Math.sqrt(hs), floor = floorOf(f, R)
   const c = clamp((tip?.r ?? R * 0.5) / R * 1.04, 0.15, 0.92), L = o.lip, rm = o.mouth, hM = o.margin ?? Math.max(0.1, c * 0.9) + o.neck, hT = hM + 2 * L, hC = Math.max(c + 0.05, hT - o.cup)
   const discH = r => hC + (hT - hC) * clamp((r - rm) / (1 - rm)) ** 1.6
   const fl = o.flutes ?? 28, warp = (r, h, a, collar = 0) => {
@@ -136,13 +137,13 @@ export function anemoneHead(ctx, m, f, R, tip, o) {
     return [Math.cos(a) * r * e * s, y, Math.sin(a) * r * e]
   }
   // Profile: collar up from the column, over the margin, across the disc, over the lips and down the throat.
-  const A = ctx.k(10, 5), B = ctx.k(8, 4), C = ctx.k(12, 5), E = ctx.k(8, 4), prof = []
+  const A = ctx.k(10 * fine, 4), B = ctx.k(8 * fine, 3), C = ctx.k(12 * fine, 4), E = ctx.k(8 * fine, 3), prof = []
   for (let i = 0; i < A; i++) { const s = i / A; prof.push({ r: c + (1 - c) * s ** o.bell, h: -o.drop + (hM + o.drop) * (1 - (1 - s) ** 1.5), z: 0, s }) }
   for (let i = 0; i <= B; i++) { const a = -Math.PI / 2 + i / B * Math.PI; prof.push({ r: 1 + Math.cos(a) * L, h: hM + L + Math.sin(a) * L, z: 1, s: i / B }) }
   for (let i = 1; i <= C; i++) { const r = mix(1, rm * 1.3, i / C); prof.push({ r, h: discH(r), z: 2, s: r }) }
   for (let i = 1; i <= E; i++) { const s = i / E, r = rm * 1.3 * (1 - s) ** 0.8; prof.push({ r, h: hC + 0.05 * Math.sin(Math.PI * Math.min(1, s * 1.6)) - 0.08 * smooth(0.6, 1, s), z: 3, s }) }
   m.at(f, R).flex(0)
-  const nu = ctx.k(96, 24)
+  const nu = ctx.k(96 * fine, 16)
   surface(m, nu, prof.length - 1, (u, v) => { const q = prof[Math.round(v * (prof.length - 1))]; return warp(q.r, q.h, u * TAU, q.z === 0 ? 1 - q.s : 0) }, {
     loop: true, paint: (u, v, p) => {
       const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU, cl = fbm(p[0] * 3 + seed, p[1] * 3, p[2] * 3, 2), st = Math.abs(Math.cos(a * o.stripes / 2 + cl))
@@ -168,20 +169,20 @@ export function anemoneHead(ctx, m, f, R, tip, o) {
   }
 
   // Arms, whorl by whorl (or on a pinwheel), each with its own life.
-  const n = ctx.count(o.n), spots = []
+  const n = ctx.count(o.n * hs), spots = []
   if (o.lay === 'spiral') for (let i = 0; i < n; i++) spots.push({ r: mix(o.inner, 0.95, Math.sqrt((i + 0.5) / n)), a: i * GOLDEN + ph * TAU, k: 0 })
   else {
     const W = o.whorls, wsum = Array.from({ length: W }, (_, k) => mix(0.95, o.inner, W > 1 ? k / (W - 1) : 0)).reduce((s, r) => s + r, 0)
     for (let k = 0; k < W; k++) { const r = mix(0.95, o.inner, W > 1 ? k / (W - 1) : 0), nk = Math.max(3, Math.round(n * r / wsum)); for (let i = 0; i < nk; i++) spots.push({ r, a: (i + (k % 2) * 0.5) / nk * TAU + ph * TAU, k }) }
   }
-  for (const s of spots) arm(ctx, m, o, s, disc(s.r, s.a), { up, drift, lit, R })
-  if (o.labial) { const k = ctx.count(o.labial); for (let i = 0; i < k; i++) { const a = i / k * TAU + ph, r = rm * rng.range(1.5, 2.6); arm(ctx, m, { ...o, arm: 'taper', length: o.labialLength, width: o.width * 0.7, sky: 0.9, current: 0.2, spread: 0.2, tilt0: 0.1, tilt1: 0.4, curl: 1.2, sag: 0, banded: 0 }, { r, a, k: 1, inner: true }, disc(r, a), { up, drift, lit, R }) } }
+  for (const s of spots) arm(ctx, m, o, s, disc(s.r, s.a), { up, drift, lit, R, floor })
+  if (o.labial) { const k = ctx.count(o.labial); for (let i = 0; i < k; i++) { const a = i / k * TAU + ph, r = rm * rng.range(1.5, 2.6); arm(ctx, m, { ...o, arm: 'taper', length: o.labialLength, width: o.width * 0.7, sky: 0.9, current: 0.2, spread: 0.2, tilt0: 0.1, tilt1: 0.4, curl: 1.2, sag: 0, banded: 0 }, { r, a, k: 1, inner: true }, disc(r, a), { up, drift, lit, R, floor }) } }
   m.at()
 }
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 
 /** One arm in head space. */
-function arm(ctx, m, o, s, base, { up, drift, lit }) {
+function arm(ctx, m, o, s, base, { up, drift, lit, floor }) {
   const { rng, pal } = ctx, x = clamp((s.r - o.inner) / (0.95 - o.inner)), lf = s.inner ? 1 : o.outerLong ? mix(0.55, 1, x) : mix(1, 0.6, x)
   const len = o.length * lf * rng.range(0.82, 1.18) * (o.arm === 'stub' || o.arm === 'bulb' ? 0.75 + 0.5 * noise(Math.cos(s.a) * 2.5, Math.sin(s.a) * 2.5, s.r * 3) ** 2 + 0.25 : 1), w = o.width * mix(0.85, 1.12, lf) * rng.range(0.9, 1.1), oa = [Math.cos(s.a), 0, Math.sin(s.a)], ta = [-Math.sin(s.a), 0, Math.cos(s.a)]
   const tilt = mix(o.tilt0, o.tilt1, x) + rng.range(-0.12, 0.12), d0 = norm(add(add(mul(base.n, Math.cos(tilt)), mul(oa, Math.sin(tilt))), mul(ta, o.swirl)))
@@ -197,17 +198,17 @@ function arm(ctx, m, o, s, base, { up, drift, lit }) {
   }
   const paint = (t, tipAt = 0.9, g = 0.6) => m.flex(amp, t, ph).skin(0.65, 0.55).ink(t > tipAt ? mixc(col(t), pal.tip, smooth(tipAt, 1, t)) : col(t), 0.45 + 0.55 * Math.min(1, t * 2.5)).glow(pal.glow2, smooth(tipAt - 0.05, 1, t) * g * lit)
   if (style === 'fork') {
-    const split = rng.range(0.5, 0.68), main = streamPath(root, d0, len * split, { steps: Math.round(steps * split) + 2, goal, pull: o.pull, wob: o.wob, q })
+    const split = rng.range(0.5, 0.68), main = streamPath(root, d0, len * split, { steps: Math.round(steps * split) + 2, goal, pull: o.pull, wob: o.wob, q, floor })
     tube(m, main, { sides, cap: 'none', radius: t => w * (1.05 - 0.3 * t), paint: t => paint(t * split, 2) })
     const e = main[main.length - 1], d = norm(add(e, mul(main[main.length - 2], -1))), k = rng.chance(0.3) ? 3 : 2, ax0 = norm(cross(d, rng.dir()))
     for (let i = 0; i < k; i++) {
-      const dd = norm(add(d, mul(rotate(ax0, d, i / k * TAU), 0.75))), sub = streamPath(e, dd, len * (1 - split) * rng.range(0.9, 1.3), { steps: ctx.k(9, 4), goal, pull: o.pull, wob: o.wob, q: q + i, curl: curl * 0.7, curlAxis: axis, from: 0.3 })
+      const dd = norm(add(d, mul(rotate(ax0, d, i / k * TAU), 0.75))), sub = streamPath(e, dd, len * (1 - split) * rng.range(0.9, 1.3), { steps: ctx.k(9, 4), goal, pull: o.pull, wob: o.wob, q: q + i, curl: curl * 0.7, curlAxis: axis, from: 0.3, floor })
       tube(m, sub, { sides: Math.max(3, sides - 1), cap: 'none', radius: t => w * (0.75 - 0.25 * t), paint: t => paint(split + (1 - split) * t, 0.85) })
       m.flex(amp, 1, ph); turned(m, sub[sub.length - 1], norm(add(sub[sub.length - 1], mul(sub[sub.length - 2], -1))), w * 0.9, PROFILES.ball, { sides: ctx.sides(6), paint: v => m.ink(mixc(col(1), pal.tip, 0.4 + v * 0.6), 0.85).glow(pal.glow2, 0.75 * lit) })
     }
     return
   }
-  let pts = streamPath(root, d0, len, { steps, goal, pull: o.pull, wob: o.wob, q, curl, curlAxis: axis })
+  let pts = streamPath(root, d0, len, { steps, goal, pull: o.pull, wob: o.wob, q, curl, curlAxis: axis, floor })
   if (style === 'spiral') { const fs = frames(pts), turns = rng.range(1.8, 3.4) * (rng.chance(0.5) ? 1 : -1), hr = w * rng.range(1, 1.6); pts = fs.map(f => { const a = f.t * turns * TAU, r = hr * smooth(0, 0.15, f.t) * (1 - 0.4 * f.t); return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }) }
   const radius = {
     taper: t => w * (1.1 - 0.75 * t ** 0.9),
