@@ -6,10 +6,10 @@ import { $, button, el, say, seed } from './dom.js'
 import { growNow } from './growers.js'
 import { bare, decode, encode, judge, onVerdict, verdictOf, VERDICTS } from './store.js'
 import { drawGuide } from './guide.js'
-import { drawEditor, pins } from './editor.js'
+import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 
-const keep = new Set(), past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
+const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let G = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
 
@@ -45,14 +45,15 @@ const save = (href, ext) => { el('a', { href, download: `${G.name.latin.toLowerC
 function tools() {
   const pick = (label, list, now, set) => { const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: o, selected: o === now }))); return s }
   const paused = stage.clock.rate === 0, grow = mode === 'grow'
+  const act = (label, list, go) => { const s = pick(label, [label, ...list], label, v => { if (v !== label) go(v); s.value = label }); return s }
+  const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(grow ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
+  const more = el('details', { className: 'pop', open: tools.more }, el('summary', { textContent: 'Conditions' }), el('div', {}, ...sliders.map(a => slide(...a)))); more.ontoggle = () => tools.more = more.open
   $('tools').replaceChildren(...[
     el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
-    pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }),
-    grow && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
-    grow && el('div', { className: 'seg', role: 'group', 'aria-label': 'Camera' }, ...['Front', 'Side', 'Above', 'Below', 'Close'].map(c => button(c, () => stage.from(c)))),
-    grow && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }), grow && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+    pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }), grow && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
+    grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more,
     button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }), paused && button('Step', () => { stage.clock.t += 0.1 }),
-    slide('Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v), slide('Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v), slide('Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v), grow && slide('Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }),
+    grow && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }), grow && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
   ].filter(Boolean))
 }
 const slide = (label, min, max, get, set) => { const i = el('input', { type: 'range', min, max, step: 0.01, value: get(), 'aria-label': label, oninput: () => set(+i.value) }); return el('label', { className: 'mini' }, label, i) }
@@ -60,9 +61,7 @@ const setScene = s => { scene = s; stage.look(s); tools() }
 
 // ---- bars
 function bar() {
-  const held = { structure: 'Structure', crowns: 'Heads', cover: 'Covering', pigment: 'Colour', skin: 'Markings', growth: 'Growth', temper: 'Life and light' }
-  $('bar').replaceChildren(button('New species', newSpecies, { className: 'main', title: 'Space' }), button('Anything', anything, { title: 'A' }), button('Vary', another, { title: 'V' }), button('Undo', () => step(past, ahead), { title: 'Z' }), button('Redo', () => step(ahead, past), { title: 'Shift Z' }), button('Keep', keepPlant, { title: 'K' }), button('See 24 more', () => setMode('review', 'family', G.family)), button('See variations', () => setMode('review', 'vary')),
-    el('fieldset', {}, el('legend', { textContent: 'Hold on to' }), ...Object.entries(held).map(([k, t]) => { const i = el('input', { type: 'checkbox', checked: keep.has(k), onchange: () => i.checked ? keep.add(k) : keep.delete(k) }); return el('label', {}, i, t) })))
+  $('bar').replaceChildren(button('New species', newSpecies, { className: 'main', title: 'Space' }), button('Anything', anything, { title: 'A' }), button('Vary', another, { title: 'V' }), button('Undo', () => step(past, ahead), { title: 'Z' }), button('Redo', () => step(ahead, past), { title: 'Shift Z' }), button('Keep', keepPlant, { title: 'K' }), button('See 24 more', () => setMode('review', 'family', G.family)), button('See variations', () => setMode('review', 'vary')))
 }
 async function keepPlant() { shelf.unshift({ g: bare(G), name: G.name.common, pic: await stage.snapshot() }); shelf.length = Math.min(shelf.length, 24); store() }
 const store = () => { try { localStorage.setItem('astrobotany.shelf', JSON.stringify(shelf)) } catch { shelf.pop() } drawShelf() }

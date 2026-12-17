@@ -11,12 +11,16 @@
 <canvas id="view" aria-label="The plant. Drag to turn it, scroll to come closer."></canvas>
 <div id="wall" aria-label="Plants to review"></div>
 <nav id="guide" aria-label="Field guide"></nav>
-<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p><div id="verdict" role="group" aria-label="Your verdict"></div></header>
+<div id="north">
 <div id="tools" role="toolbar" aria-label="View"></div>
-<aside id="edit" aria-label="Edit the plant"></aside>
+<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p><div id="verdict" role="group" aria-label="Your verdict"></div></header>
+</div>
+<div id="south">
+<section id="shelf" aria-label="Kept plants"></section>
 <section id="bar" aria-label="Grow"></section>
 <section id="reviewbar" aria-label="Review"></section>
-<section id="shelf" aria-label="Kept plants"></section>
+</div>
+<aside id="edit" aria-label="Edit the plant"></aside>
 <p id="note" role="status"></p>
 <script type="module" src="studio/main.js"></script>
 </body>

@@ -58,6 +58,8 @@ export async function createStage(canvas) {
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
   const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
   const area = () => { const w = innerWidth, side = w > 760 ? (w > 1180 ? 292 : 240) : 0; return { x: side, w: w - side, h: innerHeight } }
+  // The part of the window no panel covers, while editing.
+  const clearing = () => { const w = innerWidth, h = innerHeight, l = w > 1180 ? 276 : w > 760 ? 228 : 0, r = w > 1180 ? 300 : w > 760 ? 264 : 0, t = w > 760 ? 64 : 10, b = w > 760 ? 76 : 190; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) } }
   const free = m => { m.geometry.dispose(); m.parent?.remove(m) }
   const layShelf = () => {
     const A = area(); shelf.cols = Math.max(2, Math.min(8, Math.round(A.w / (A.w > 1400 ? 230 : 185)))); const rows = Math.max(1, Math.ceil(shelf.cells.length / shelf.cols)), per = shelf.cols * shelf.w / A.w
@@ -88,7 +90,7 @@ export async function createStage(canvas) {
       Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: R * 0.2, far: R * 12 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = R * 0.004
       if (frame) { const d = api.distance(R), dir = api.single ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); api.single = true; controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.1; controls.maxDistance = d * 3 }
     },
-    distance: R => R / Math.tan(camera.fov * Math.PI / 360) * 1.12 * Math.max(1, 1.15 / camera.aspect),
+    distance: R => { const p = clearing(); return R / Math.tan(camera.fov * Math.PI / 360) * 1.06 * innerHeight / Math.min(p.h, p.w / 1.05) },
     /** Stand somewhere useful: Front, Side, Above, Below, Close. */
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
@@ -101,7 +103,7 @@ export async function createStage(canvas) {
     closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
     resize() {
       const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (wall) { layShelf(); const A = area(); camera.aspect = w / h; const k = A.h / h; camera.fov = 16; camera.setViewOffset(w, h, -A.x / 2, 0, w, h); camera.updateProjectionMatrix(); return }
-      camera.aspect = w / h; w > 760 ? camera.setViewOffset(w, h, -10, h > 620 ? 18 : 0, w, h) : camera.clearViewOffset(); camera.updateProjectionMatrix()
+      camera.aspect = w / h; const p = clearing(); camera.setViewOffset(w, h, -(p.l - p.r) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix()
     },
     onFrame(f) { tick = f },
     /** Small picture of what is on screen. */
