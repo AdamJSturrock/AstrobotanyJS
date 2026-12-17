@@ -6,9 +6,11 @@ import { frame, norm } from '../core/math.js'
 /** Lean a direction towards the sky until it is at most `max` radians from straight up. */
 const tilt = (d, max) => { const a = Math.acos(Math.max(-1, Math.min(1, d[1]))); if (a <= max) return d; const h = Math.hypot(d[0], d[2]) || 1; return norm([d[0] / h * Math.sin(max), Math.cos(max), d[2] / h * Math.sin(max)]) }
 import { ORGANS } from '../parts/organs.js'
+import { COVERS } from '../parts/covers.js'
 import '../parts/canopy-cordwood.js'
 import '../parts/canopy-parasol.js'
 import '../parts/canopy-weeper.js'
+import '../parts/canopy-spirewood.js'
 
 defineFamily({
   id: 'cordwood', name: 'Cordwoods', habitat: 'canopy', echo: 'banyans and strangler figs',
@@ -39,4 +41,21 @@ defineFamily({
   height: [5, 18], form: { weeper: 1 }, stem: { sinew: 1 }, cover: { curtain: 1 }, tip: { lantern: 1 }, growth: { none: 1 },
   genes: { girth: [0.03, 0.06], arms: [5, 10], tiers: [1, 3], spread: [0.3, 0.9], droop: [-0.2, 0.6], wander: [0.2, 0.6], flare: [0.3, 1], lean: [0, 0.6], tipSize: [0.8, 1.2], tipCount: [0.3, 0.8], coverDensity: [0.7, 1.4] },
   headSize: 0.024, headGap: 1, nouns: ['weeper', 'veil', 'curtain', 'willow', 'bough'],
+})
+
+defineFamily({
+  id: 'spirewood', name: 'Spirewoods', habitat: 'canopy', echo: 'conifers and monkey puzzles',
+  about: 'A ringed mast wound with whorls of blades that crowd and shorten upwards on a logarithmic spacing, or with one or two helical frills, or clad in armour of scale-blades. Its cones open at the top like eyes of light.',
+  height: [8, 30], form: { mast: 3, puzzle: 1 }, stem: { mast: 1 }, cover: { whorls: 4, frill: 3, scaleblades: 2 }, tip: { cone: 1 }, growth: { none: 1 },
+  genes: { girth: [0.012, 0.028], arms: [5, 10], tiers: [1, 3], spread: [0.3, 0.9], droop: [-0.3, 0.5], wander: [0, 0.4], lean: [0, 0.4], flare: [0.3, 1], tipSize: [0.8, 1.3], coverDensity: [0.75, 1.3], coverLength: [0.8, 1.3] },
+  headSize: 0.03, headGap: 1, nouns: ['spire', 'mast', 'pine', 'cone', 'spindle'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx), cover = ctx.genome.cover, arms = sk.limbs.filter(l => l.depth)
+    stock.stem(ctx, m, sk)
+    // Arms are always armoured; a lone armoured mast carries a whorled crown above its armour.
+    if (sk.mast && arms.length && cover !== 'scaleblades') COVERS.scaleblades(ctx.fork('armour'), m, { ...sk, limbs: arms })
+    if (sk.mast && !arms.length && cover === 'scaleblades') { const from = ctx.fork('crown').rng.range(0.5, 0.68); COVERS.scaleblades({ ...ctx.fork('cover'), armourTo: from + 0.05 }, m, sk); COVERS.whorls({ ...ctx.fork('whorls'), whorlFrom: from }, m, sk) }
+    else stock.cover(ctx, m, sk)
+    stock.heads(ctx, m, sk); stock.growth(ctx, m, sk)
+  },
 })
