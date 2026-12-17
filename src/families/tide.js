@@ -1,6 +1,6 @@
 // Families of team tide. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
-import { buildAnemone, buildKelp, buildLily, buildPen } from '../parts/tide.js'
+import { buildAnemone, buildBell, buildKelp, buildLily, buildPen, buildSoft } from '../parts/tide.js'
 
 defineFamily({
   id: 'anemone', name: 'Anemones', habitat: 'reef', echo: 'sea anemones and tube anemones', water: true,
@@ -33,4 +33,20 @@ defineFamily({
   height: [0.6, 2.4], form: { quill: 1 }, stem: { quill: 1 }, cover: { penleaves: 1 }, tip: { umbel: 1 }, growth: { none: 1 }, skins: { plain: 4, mottled: 1, marbled: 1 },
   genes: { girth: [0.016, 0.026], wander: [0.1, 0.6], coverLength: [0.8, 1.25] },
   headSize: 0.05, nouns: ['pen', 'quill', 'feather', 'whip', 'plume'], build: buildPen,
+})
+
+defineFamily({
+  id: 'softree', name: 'Soft trees', habitat: 'reef', echo: 'carnation corals, tree corals and pulsing xenia', water: true,
+  about: 'A swollen, translucent trunk melted at its forks, its spicules showing in the skin, carrying blossoms of eight-armed polyps that shimmer open and shut.',
+  height: [0.5, 2], form: { softtree: 1 }, stem: { spicule: 1 }, cover: { bare: 3, knobs: 1 }, tip: { blossom: 1 }, growth: { none: 1 }, skins: { plain: 4, mottled: 1.5, marbled: 1 },
+  genes: { girth: [0.03, 0.05], coverDensity: [0.7, 1.4] },
+  headSize: 0.05, nouns: ['tree', 'carnation', 'blossom', 'bush', 'pulse'], build: buildSoft,
+})
+
+defineFamily({
+  id: 'veilbell', name: 'Veil bells', habitat: 'reef', echo: 'stalked jellyfish', water: true,
+  about: 'A glassy bell on a soft stalk, lit from inside by its canals and gonads, pouring frilled oral veils and long marginal threads into the current.',
+  height: [0.5, 2], form: { veil: 1 }, stem: { jelly: 1 }, cover: { bare: 1 }, tip: { veilbell: 1 }, growth: { none: 1 }, skins: { plain: 5, mottled: 1 },
+  genes: { girth: [0.01, 0.018], wander: [0.1, 0.6], tendrils: [16, 40], tendrilLength: [1.1, 1.8] },
+  headSize: 0.1, nouns: ['bell', 'lantern', 'veil', 'goblet', 'jelly'], build: buildBell,
 })
