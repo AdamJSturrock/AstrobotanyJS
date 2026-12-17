@@ -523,164 +523,307 @@ export function cupFloret(ctx, m, p, dir, size, kind, bindFlex, bindPh, ownPh, {
   m.thin(false); m.at()
 }
 
-/** Dichotomous or palmate velvet antler skeleton. */
+/** Multi-stemmed velvet antler shrub skeleton: 10-30 antlers from one knotted base, each forking 3-4 times into a rounded open crown. */
 export function antlerSkeleton(rng, g, H, kind) {
-  const G = new Grower(rng), r0 = H * g.girth, racks = kind === 'thicket' ? Math.max(3, Math.round(g.arms)) : kind === 'stag' ? rng.int(2, 3) : 1
-  const maxTier = kind === 'thicket' ? 2 : Math.round(g.tiers) + (kind === 'candelabra' ? 1 : 0)
-  const maxLimbs = kind === 'thicket' ? 38 : 34
-  const fork = (from, dir, L, rad, level, yaw) => {
-    const last = level >= maxTier || G.limbs.length >= maxLimbs - 2
-    const steps = last ? 6 : 5
-    const upBias = kind === 'stag' ? 0.48 : kind === 'candelabra' ? 0.62 : 0.35
-    const limb = G.limb(from.p, dir, L, {
-      r0: rad, r1: rad * (last ? (kind === 'palmate' ? 0.72 : 0.58) : 0.78), steps, wander: g.wander * 0.45,
-      rise: upBias - g.droop * 0.35, depth: level, from, tip: last,
-    })
-    if (last) return
-    const e = limb.nodes[limb.nodes.length - 1]
-    const n = kind === 'palmate' && level >= maxTier - 1 ? rng.int(3, 4) : (rng.chance(0.22) && G.limbs.length < maxLimbs - 8 ? 3 : 2)
-    const ax = safeNorm(cross(limb.dir, [0, 1, 0]), perp(limb.dir)), ay = cross(limb.dir, ax)
-    const roll = yaw + (kind === 'palmate' ? 0.2 : 1.15)
-    for (let i = 0; i < n; i++) {
-      const s = n > 1 ? (i / (n - 1)) * 2 - 1 : 0
-      const spread = mix(0.38, 0.92, g.spread) * (kind === 'palmate' ? 0.95 : rng.range(0.75, 1.15))
-      const side = add(mul(ax, Math.cos(roll) * s), mul(ay, Math.sin(roll) * s))
-      const nd = safeNorm(add(add(limb.dir, mul(side, spread)), [0, 0.28, 0]))
-      const nextR = kind === 'palmate' ? Math.max(H * 0.022, rad * 0.86) : rad * 0.74
-      fork(e, nd, L * rng.range(0.7, 0.88), nextR, level + 1, roll + i * 0.4)
+  const G = new Grower(rng)
+  const nAntlers = Math.max(4, Math.round(g.arms))
+  const maxTier = Math.max(2, Math.round(g.tiers))
+  const dens = clamp((nAntlers - 10) / 20)
+  const r0 = H * g.girth * mix(1.12, 0.74, dens)
+  const burlR = clamp(H * mix(0.085, 0.145, g.spread) * mix(0.86, 1.18, dens), r0 * 2.2, H * 0.22)
+  const burlH = burlR * rng.range(0.74, 1.04)
+  const subProb = mix(0.82, 0.24, dens)
+  const maxPerAntler = Math.round(mix(18, 11, dens))
+  const leanA = rng.range(0, TAU), leanV = [Math.cos(leanA) * g.lean * 0.22, 0, Math.sin(leanA) * g.lean * 0.22]
+
+  const sculpt = (limb, rad0, rad1, isTip, isRoot) => {
+    const last = limb.nodes.length - 1
+    for (let i = 0; i <= last; i++) {
+      const u = i / last, node = limb.nodes[i]
+      if (!isRoot || i > 1) {
+        const minY = isRoot ? 0.04 * H : 0.1 * H
+        if (node.p[1] < minY) node.p = [node.p[0], minY, node.p[2]]
+      }
+      if (isTip) {
+        const waist = 1 - 0.14 * Math.sin(Math.PI * Math.min(1, u * 1.18))
+        const bulb = 1 + 0.56 * smooth(0.44, 0.9, u) - 0.09 * smooth(0.9, 1, u)
+        const joinFlare = 1 + 0.12 * Math.exp(-u * 8)
+        node.r = Math.max(H * 0.0055, mix(rad0, rad1, u * 0.65) * waist * bulb * joinFlare)
+      } else {
+        const baseFlare = isRoot ? (1 + 0.72 * Math.exp(-u * 5.5)) : (1 + 0.14 * Math.exp(-u * 8))
+        const forkSwell = 1 + 0.15 * smooth(0.72, 1, u)
+        node.r = Math.max(H * 0.005, mix(rad0, rad1, u ** 0.85) * baseFlare * forkSwell)
+      }
+    }
+    const e = limb.nodes[last]
+    limb.dir = safeNorm(sub(e.p, limb.nodes[Math.max(0, last - 1)].p), limb.dir)
+    if (isTip && G.tips.length) {
+      const tip = G.tips[G.tips.length - 1]
+      if (tip.limb === limb) { tip.p = e.p; tip.dir = limb.dir; tip.r = e.r }
     }
   }
-  const a0 = rng.range(0, TAU)
-  for (let i = 0; i < racks; i++) {
-    const a = a0 + (i / racks) * TAU + rng.range(-0.22, 0.22)
-    const tilt = racks > 1 ? mix(0.28, 0.72, g.spread) * rng.range(0.8, 1.15) : g.lean * 0.25
-    const dir = norm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)])
-    const trunkL = H * (racks > 1 ? 0.34 : 0.38) * rng.range(0.85, 1.12)
-    const trunk = G.limb([Math.cos(a) * r0 * 0.5, 0, Math.sin(a) * r0 * 0.5], dir, trunkL, {
-      r0: r0 * (racks > 1 ? 0.82 : 1.15), r1: r0 * 0.74, steps: 8, wander: g.wander * 0.3, flare: 0.75, rise: 0.25, depth: 0, tip: false,
+
+  let used = 0
+  const fork = (from, dir, L, rad, level, rank, yaw, outDir) => {
+    let isTip = level >= maxTier
+    if (!isTip && rank > 0 && used >= maxPerAntler - 1) isTip = true
+    if (!isTip && rank === 1 && level >= 2 && !rng.chance(subProb)) isTip = true
+    if (!isTip && rank >= 2 && (level >= maxTier - 1 || nAntlers > 15 || !rng.chance(0.4))) isTip = true
+    const steps = isTip ? 6 : level === 0 ? 6 : 4
+    const upBias = kind === 'candelabra' ? 0.66 : kind === 'stag' ? 0.46 : kind === 'thicket' ? 0.28 : 0.36
+    const startP = level === 0 ? from.p : mad(from.p, dir, -rad * 0.24)
+    const limb = G.limb(startP, dir, L, {
+      r0: rad, r1: rad * (isTip ? 0.82 : 0.76), steps, wander: g.wander * (level === 0 ? 0.3 : 0.46),
+      rise: upBias - g.droop * 0.38, depth: level, from, tip: isTip,
     })
-    fork(trunk.nodes[trunk.nodes.length - 1], trunk.dir, H * 0.28, r0 * 0.72, 1, a)
+    used++
+    sculpt(limb, rad, rad * (isTip ? 0.8 : 0.76), isTip, level === 0)
+    if (isTip) return
+
+    const e = limb.nodes[limb.nodes.length - 1]
+    const royal = rank === 0 && level === maxTier - 1 && (kind === 'palmate' || rng.chance(0.28)) && used <= maxPerAntler - 2
+    const k = royal ? 3 : 2
+    const ax = safeNorm(cross(limb.dir, [0, 1, 0]), perp(limb.dir))
+    const ay = safeNorm(cross(limb.dir, ax), perp(ax))
+    const roll = kind === 'palmate' ? yaw * 0.22 : yaw + (level % 2 ? 1.24 : -1.16)
+    const radOut = safeNorm([e.p[0], 0, e.p[2]], outDir)
+    const mainIdx = rng.chance(0.5) ? 0 : k - 1
+    // Recurse main beam first so every antler is guaranteed its full 3-4 forks before secondary tines spend the remainder.
+    const order = k === 2 ? (mainIdx === 0 ? [0, 1] : [1, 0]) : [0, 1, 2]
+    for (const i of order) {
+      const s = k > 1 ? (i / (k - 1)) * 2 - 1 : 0
+      const sp = mix(0.42, 0.78, g.spread) * (kind === 'thicket' ? 1.16 : kind === 'palmate' ? 0.92 : 1) * rng.range(0.84, 1.14)
+      const side = add(mul(ax, Math.cos(roll) * s), mul(ay, Math.sin(roll) * s))
+      const upLift = kind === 'candelabra' ? 0.44 : kind === 'stag' ? 0.34 : 0.24
+      let nd = safeNorm(add(add(limb.dir, mul(side, sp)), add([0, upLift, 0], mul(radOut, 0.16))))
+      if (nd[0] * radOut[0] + nd[2] * radOut[2] < -0.15) nd = safeNorm(add(nd, add(mul(radOut, 0.48), [0, 0.22, 0])))
+      if (nd[1] < 0.08 && e.p[1] < 0.46 * H) nd = safeNorm([nd[0], 0.3, nd[2]], [0, 1, 0])
+      const isMain = k === 2 && i === mainIdx
+      const nextRank = royal ? rank + 1 : (isMain ? rank : rank + 1)
+      const nextL = L * (isMain ? rng.range(0.75, 0.9) : rng.range(0.62, 0.82))
+      const nextR = kind === 'palmate' ? Math.max(H * 0.011, e.r * 0.84) : Math.max(H * 0.008, e.r * (isMain ? 0.8 : 0.72))
+      fork(e, nd, nextL, nextR, level + 1, nextRank, roll + i * 0.35, radOut)
+    }
   }
-  return G.done()
+
+  const a0 = rng.range(0, TAU)
+  for (let i = 0; i < nAntlers; i++) {
+    used = 0
+    const q = Math.sqrt((i + 0.35) / nAntlers)
+    const a = a0 + i * GOLDEN + rng.range(-0.16, 0.16)
+    const outDir = [Math.cos(a), 0, Math.sin(a)]
+    const radP = q * burlR * 0.78
+    const baseP = [outDir[0] * radP, burlH * mix(0.62, 0.22, q * q), outDir[2] * radP]
+    const tiltMax = kind === 'thicket' ? 1.06 : kind === 'candelabra' ? 0.76 : 0.94
+    const tilt = clamp(mix(0.14, tiltMax, q ** 0.9) * mix(0.76, 1.14, g.spread) * rng.range(0.86, 1.12), 0.08, 1.18)
+    const initDir = safeNorm(add([outDir[0] * Math.sin(tilt), Math.cos(tilt), outDir[2] * Math.sin(tilt)], leanV))
+    const reach = H * mix(1.04, 0.66, q ** 1.35) * rng.range(0.88, 1.12)
+    const L0 = reach * (maxTier >= 4 ? 0.29 : 0.34)
+    const rStem = r0 * mix(1.08, 0.76, q) * rng.range(0.88, 1.12)
+    fork({ p: baseP, len: 0, phase: (i * GOLDEN / TAU) % 1 }, initDir, L0, rStem, 0, 0, a, outDir)
+  }
+  return { ...G.done(), burlR, burlH, nAntlers }
 }
 
-/** Velvet antler body (either smooth swollen tubes or fused implicit palmate rack) plus short lit nap. */
+/** Knotted basal burl, velvet antler racks with swollen lit growing tips, and dense visible backlit nap. */
 export function velvetAntlers(ctx, m, sk, kind) {
   const { rng, pal, height: H } = ctx
-  if (kind === 'palmate' && ctx.detail >= 0.4) {
-    const thick = sk.limbs.reduce((a, l) => Math.max(a, l.nodes[0].r), H * 0.03)
-    const field = limbField(sk, { blend: 1.05 })
-    const cell = Math.max(H * 0.011, thick / mix(4.2, 7.2, ctx.detail))
-    implicit(m.at(), {
-      min: field.min, max: field.max, cell, near: field.near,
-      write(x, y, z) {
-        const w = field.where(x, y, z), p = [x, y, z], tip = smooth(0.68, 1, w.t)
-        const c = tint(pal.stemAt(clamp(w.t * 0.95)), pal.tip, tip * 0.7)
-        m.root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).skin(0.65, 0.2).ink(ctx.mark(c, p, w.t), ctx.ground(p)).glow(tip > 0.3 ? pal.glow2 : pal.glow, (tip ** 1.4 * 0.88 + 0.05) * ctx.lit)
+  const burlR = sk.burlR ?? H * 0.11, burlH = sk.burlH ?? burlR * 0.85, seed = rng.range(0, 80)
+
+  // Sculpted knotted woody-velvet basal burl grounding all antlers together.
+  const bNu = ctx.k(30, 12), bNv = ctx.k(12, 5)
+  m.at().root([0, 0, 0], [0, 1, 0], false)
+  surface(m, bNu, bNv, (u, v) => {
+    const a = u * TAU, q = Math.max(0, 1 - v) ** 0.82
+    const fl = 1 + 0.13 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 9 - seed * 1.7) + 0.14 * fbm(Math.cos(a) * 2.1 + seed, v * 2.2, Math.sin(a) * 2.1 + seed, 2)
+    const r = burlR * 1.18 * q * (0.9 + 0.14 * fl) * (1 + 0.18 * Math.exp(-v * 6))
+    const y = v === 0 ? 0 : Math.max(0.002 * H, burlH * Math.max(0, 1 - (1 - v) ** 1.8) * (0.86 + 0.22 * fl))
+    return [Math.cos(a) * r, y, Math.sin(a) * r]
+  }, {
+    loop: true,
+    paint: (u, v, p) => {
+      const k = fbm(p[0] / Math.max(burlR, 1e-3) * 3.2 + seed, p[1] / Math.max(burlH, 1e-3) * 2.2, p[2] / Math.max(burlR, 1e-3) * 3.2, 2)
+      const c = tint(pal.base, pal.stemAt(clamp(0.18 + v * 0.32 + k * 0.28)), smooth(0, 0.4, v))
+      m.bind(0, 0).flex(0).skin(0.32, 0.22).ink(ctx.mark(c, p, v * 0.2), 0.42 + 0.54 * v).glow(pal.glow, smooth(0.12, 0.48, -k) * 0.22 * ctx.lit)
+    },
+  })
+
+  // Velvet antler shafts and plump swollen luminous growing tips.
+  const tipLimbs = new Set(sk.tips.map(t => t.limb))
+  for (const l of sk.limbs) {
+    const isTip = tipLimbs.has(l)
+    m.skin(isTip ? 0.78 : 0.68, 0.15)
+    limbTube(ctx, m, l, {
+      sides: l.depth === 0 ? 10 : l.depth === 1 ? 8 : 7,
+      dense: isTip ? 1.8 : l.depth === 0 ? 1.8 : 1.45,
+      flat: kind === 'palmate' && l.depth >= 1 ? 0.58 : 1,
+      swell: (t, T) => 1 + 0.04 * Math.sin(t * 14 + l.depth * 2 + T * 5),
+      color: (t, T) => {
+        const tipFlush = isTip ? smooth(0.4, 0.96, t) : smooth(0.84, 1, T) * 0.28
+        const shaft = tint(pal.stemAt(clamp(0.08 + T * 0.82)), pal.backAt(clamp(0.15 + T * 0.7)), 0.32)
+        const warmTip = tint(pal.discAt(clamp(0.55 + tipFlush * 0.4)), pal.tip, 0.48 + tipFlush * 0.36)
+        return tint(shaft, warmTip, tipFlush * 0.92)
+      },
+      glow: (t, T, a) => {
+        const tipGlow = isTip ? smooth(0.44, 0.98, t) : 0
+        const vein = Math.abs(Math.cos(a * 2 + T * 9)) ** 18 * 0.14 * smooth(0.14, 0.7, T)
+        const amt = clamp(tipGlow ** 1.3 * 0.94 + vein)
+        return amt > 0.02 ? [tipGlow > 0.25 ? pal.glow2 : pal.glow, amt * ctx.lit] : null
       },
     })
-  } else {
-    m.skin(0.65, 0.2)
-    const tipLimbs = new Set(sk.tips.map(t => t.limb))
-    for (const l of sk.limbs) {
-      const isTip = tipLimbs.has(l)
-      limbTube(ctx, m, l, {
-        sides: l.depth ? 9 : 13, dense: 2.2, flat: kind === 'palmate' && l.depth >= 1 ? 0.6 : 1,
-        swell: (t, T) => 1 + 0.14 * Math.exp(-t * 9) + (isTip ? 0.26 * smooth(0.7, 1, t) : 0.1 * smooth(0.8, 1, t)),
-        color: (t, T) => tint(pal.stemAt(clamp(T * 0.92)), pal.tip, smooth(0.66, 1, T) * 0.72),
-        glow: (t, T) => { const tip = smooth(0.66, 1, T); return tip > 0.04 ? [pal.glow2, tip ** 1.4 * 0.88 * ctx.lit] : null },
-      })
-    }
   }
 
-  // Fur-short backlit nap hairs carpeting the antler velvet.
-  const napN = ctx.count(Math.round(1450 * (ctx.g.nap ?? 1)))
-  const hairW = H * 0.0038 * mix(1.6, 1, ctx.detail)
+  // Visible backlit downy velvet nap standing proud along every antler contour.
+  const napN = ctx.count(Math.round(5200 * (ctx.g.nap ?? 1)))
+  const wComp = mix(1.75, 1, ctx.detail)
   onStems(ctx, sk, napN, s => {
-    const tipBoost = smooth(0.68, 1, s.t)
-    const L = H * mix(0.015, 0.032, tipBoost) * rng.range(0.7, 1.3)
-    const d0 = safeNorm(add(mul(s.n, 0.78), mul(s.dir, 0.55)))
-    const p1 = mad(s.p, d0, L * 0.55), p2 = mad(p1, safeNorm(add(d0, mul(s.dir, 0.4))), L * 0.45)
+    const tipBoost = smooth(0.6, 1, s.t)
+    const L = clamp(s.r * mix(0.84, 1.35, tipBoost), H * 0.015, H * 0.044) * rng.range(0.72, 1.3)
+    const hw0 = clamp(s.r * 0.21, H * 0.0036, H * 0.0078) * wComp
+    const d0 = safeNorm(add(mul(s.n, 0.82), mul(s.dir, 0.56)))
+    const d1 = safeNorm(add(mul(s.n, 0.58), mul(s.dir, 0.8)))
+    const p0 = [s.p[0], Math.max(0.01 * H, s.p[1]), s.p[2]]
+    const p1 = mad(p0, d0, L * 0.54), p2 = mad(p1, d1, L * 0.46)
     const sd = safeNorm(cross(d0, s.dir), perp(d0))
-    m.at().root(s.p, d0, true); m.held = true
-    thinStrip(m, [s.p, p1, p2], [sd, sd], [hairW, hairW * 0.55], v => {
-      const c = tint(pal.leafAt(clamp(0.25 + s.t * 0.65)), pal.tip, tipBoost * 0.6 + v * 0.35)
-      m.bind(s.flex, s.phase).flex(L * 0.22, v, s.phase + s.t).skin(0.88, 0.22).ink(c, 0.6 + 0.4 * v).glow(tipBoost > 0.4 ? pal.glow2 : pal.glow, (0.1 + v * (0.45 + tipBoost * 0.45)) * ctx.lit)
+    m.at().root(p0, d0, true); m.held = true
+    thinStrip(m, [p0, [p1[0], Math.max(0.01 * H, p1[1]), p1[2]], [p2[0], Math.max(0.01 * H, p2[1]), p2[2]]], [sd, sd], [hw0, hw0 * 0.52], v => {
+      const rootC = tint(pal.base, pal.stemAt(clamp(0.15 + s.t * 0.7)), 0.72)
+      const endC = tint(pal.leafAt(clamp(0.45 + s.t * 0.5)), pal.tip, 0.35 + tipBoost * 0.55)
+      const c = tint(rootC, endC, smooth(0.05, 0.95, v))
+      m.bind(s.flex, s.phase).flex(L * 0.26, v, s.phase + s.t * 0.5).skin(0.95, 0.12).ink(c, 0.46 + 0.54 * v).glow(tipBoost > 0.35 ? pal.glow2 : pal.glow, clamp(v * (0.14 + tipBoost * 0.62)) * ctx.lit)
     })
     m.held = false
-  }, { from: 0.08, inset: 0.96 })
+  }, { from: 0.06, inset: 0.9 })
 
-  // Extra glowing plush halo right on the plump growing tips.
-  const tipDots = ctx.count(10)
+  // Glowing plush velvet halo crowning every swollen growing tip bulb.
+  const perTip = Math.max(2, ctx.count(sk.tips.length > 90 ? 7 : 11))
   for (const tip of sk.tips) {
     const f = frame(tip.p, tip.dir)
-    for (let i = 0; i < tipDots; i++) {
-      const a = i * GOLDEN, b = Math.sqrt((i + 0.4) / tipDots) * 1.15
+    const tW = clamp(tip.r * 0.22, H * 0.0038, H * 0.008) * wComp
+    for (let i = 0; i < perTip; i++) {
+      const a = i * GOLDEN, b = Math.sqrt((i + 0.35) / perTip) * 1.32
       const d = safeNorm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a)))))
-      const p0 = mad(tip.p, d, tip.r * 0.9), L = tip.r * rng.range(0.45, 0.85), sd = perp(d)
+      const p0 = mad(tip.p, d, tip.r * 0.88), L = tip.r * rng.range(0.55, 1.02), sd = perp(d)
+      const p1 = mad(p0, d, L * 0.54), p2 = mad(p0, d, L)
       m.at().root(p0, d, true); m.held = true
-      thinStrip(m, [p0, mad(p0, d, L * 0.55), mad(p0, d, L)], [sd, sd], [hairW * 1.1, hairW * 0.6], v => {
-        m.bind(tip.flex, tip.phase).flex(L * 0.2, v, tip.phase + a / TAU).skin(0.9, 0.3).ink(pal.tip, 0.8 + 0.2 * v).glow(pal.glow2, (0.45 + 0.5 * v) * ctx.lit)
+      thinStrip(m, [p0, [p1[0], Math.max(0.01 * H, p1[1]), p1[2]], [p2[0], Math.max(0.01 * H, p2[1]), p2[2]]], [sd, sd], [tW, tW * 0.55], v => {
+        m.bind(tip.flex, tip.phase).flex(L * 0.24, v, tip.phase + a / TAU).skin(0.95, 0.2).ink(pal.tip, 0.78 + 0.22 * v).glow(pal.glow2, (0.42 + 0.56 * v) * ctx.lit)
       })
       m.held = false
     }
   }
 }
 
-/** Flat winged twisting stem with real scalloped marginal notches; returns notch sockets for flowers/beads. */
-export function ribbonStem(ctx, m, rawPts, flexA, flexB, ph, { coreR = 0.012, wingW = 0.048, twist = 3.2, notchCount = 7, tipCap = true } = {}) {
+/** Truly flat, paper-thin twisting ribbon stem with crisp regular marginal notches and a slender midrib; returns notch sockets + end frame. */
+export function ribbonStem(ctx, m, rawPts, flexA, flexB, ph, { coreR = 0.005, wingW = 0.05, twist = 1.35, notchCount = 7, tipCap = true, initX = null, altNotch = true, startTaper = 0.32, forkEnd = false, midStart = null } = {}) {
   const { pal, height: H } = ctx
-  // Resample densely enough to resolve every scalloped marginal notch cleanly.
-  const pts = curve(rawPts, ctx.k(Math.max(16, notchCount * 4), Math.max(8, notchCount * 2)))
+  const nNotch = Math.max(2, Math.round(notchCount))
+  const perNotch = ctx.detail > 0.42 ? 8 : 4
+  const nv = Math.max(12, Math.round(nNotch * perNotch))
+  const pts = curve(rawPts, nv)
   const fs = frames(pts), N = fs.length - 1
-  const nu = ctx.sides(10), notches = []
-  // Precompute wing notch envelope along v for left (-1) and right (+1) margins.
-  const notchDepth = (v, side) => {
-    const u = v * notchCount + (side > 0 ? 0 : 0.5)
-    const frac = u - Math.floor(u), d = Math.abs(frac - 0.5) * 2
-    return smooth(0.08, 0.68, d)
+
+  // Align frame roll at v = 0 with parent's flat ribbon plane so forks split coplanar with zero kink.
+  let roll0 = 0
+  if (initX) {
+    const proj = sub(initX, mul(fs[0].y, dot(initX, fs[0].y)))
+    if (len(proj) > 1e-5) {
+      const u0 = norm(proj)
+      roll0 = Math.atan2(dot(u0, fs[0].z), dot(u0, fs[0].x))
+    }
   }
-  const rows = fs.map((f, i) => ({ f, v: f.t, tw: twist * f.t, r: coreR * (1.12 - 0.45 * f.t), w: wingW * (0.45 + 0.65 * Math.sin(Math.PI * Math.min(1, f.t * 0.82 + 0.14)) ** 0.65) }))
-  if (tipCap) {
-    const e = fs[N]
-    rows.push({ f: { ...e, o: mad(e.o, e.y, coreR * 1.5) }, v: 1, tw: twist, r: 0, w: 0 })
+
+  // Regular arc-length notch steps along left (-1) and right (+1) margins.
+  const notchStep = 0.82 / nNotch
+  const makeCenters = side => {
+    const off = altNotch && side < 0 ? 0.5 : 0, list = []
+    for (let k = 0; k < nNotch; k++) {
+      const vc = 0.09 + (k + 0.5 + off) * notchStep
+      if (vc <= 0.91) list.push(vc)
+    }
+    return list
   }
-  const nv = rows.length - 1
+  const leftCs = makeCenters(-1), rightCs = makeCenters(1)
+  const dipAt = (v, list) => {
+    let best = 0
+    for (let i = 0; i < list.length; i++) {
+      const d = (v - list[i]) / notchStep
+      const k = Math.exp(-((d / 0.17) ** 2))
+      if (k > best) best = k
+    }
+    return best
+  }
+
+  const rows = fs.map(f => {
+    const v = f.t, tw = roll0 + twist * v, ct = Math.cos(tw), st = Math.sin(tw)
+    const rx = add(mul(f.x, ct), mul(f.z, st)), rz = add(mul(f.z, ct), mul(f.x, -st))
+    const baseIn = mix(startTaper, 1, smooth(0, 0.14, v))
+    const lenTaper = mix(1, forkEnd ? 0.92 : 0.74, v ** 1.1)
+    const endShape = forkEnd ? (1 + 0.16 * smooth(0.82, 1, v)) : tipCap ? Math.sqrt(Math.max(0.0025, 1 - smooth(0.86, 1, v) ** 1.7)) : 1
+    const w = wingW * baseIn * lenTaper * endShape
+    const dipL = dipAt(v, leftCs), dipR = dipAt(v, rightCs)
+    return { f, v, rx, rz, w, dipL, dipR }
+  })
+
+  // Crisp paper-thin two-sided ribbon blade (width:thickness ~20:1) with subtle raised central vein and shallow camber.
   m.at().root(pts[0], fs[0].y, false); m.held = true
-  surface(m, nu, nv, (u, v) => {
-    const row = rows[Math.round(v * nv)], a = u * TAU, cx = Math.cos(a), cy = Math.sin(a)
-    const nEnv = row.v > 0.08 && row.v < 0.94 ? mix(0.24, 1, notchDepth(row.v, cx >= 0 ? 1 : -1)) : 1
-    const wx = cx * (row.r + row.w * nEnv * Math.abs(cx) ** 1.25)
-    const wz = cy * (row.r * 0.72 * (1 - 0.45 * Math.abs(cx) ** 1.1) + row.r * 0.14)
-    const ct = Math.cos(row.tw), st = Math.sin(row.tw)
-    const rx = add(mul(row.f.x, ct), mul(row.f.z, st)), rz = add(mul(row.f.z, ct), mul(row.f.x, -st))
-    const p = add(row.f.o, add(mul(rx, wx), mul(rz, wz)))
-    return [p[0], Math.max(0.008 * H, p[1]), p[2]]
+  surface(m, 6, N, (u, v) => {
+    const row = rows[Math.round(v * N)], s = (u - 0.5) * 2, absS = Math.abs(s)
+    const dip = s >= 0 ? row.dipR : row.dipL
+    const wSide = row.w * (1 - 0.36 * dip * smooth(0.22, 1, absS))
+    const rib = coreR * 0.65 * Math.exp(-(s * s) * 18)
+    const camber = -row.w * 0.045 * (s * s)
+    const lip = dip * row.w * 0.035 * (absS * absS)
+    const p = add(row.f.o, add(mul(row.rx, s * wSide), mul(row.rz, rib + camber + lip)))
+    return [p[0], Math.max(0.01 * H, p[1]), p[2]]
   }, {
-    loop: true,
+    thin: true,
     paint: (u, v, p) => {
-      const row = rows[Math.round(v * nv)], fl = mix(flexA, flexB, row.v), cx = Math.cos(u * TAU), edge = Math.abs(cx)
-      const nDip = row.v > 0.08 && row.v < 0.94 ? 1 - notchDepth(row.v, cx >= 0 ? 1 : -1) : 0
-      const c = tint(pal.stemAt(clamp(0.15 + fl * 0.75)), pal.leafAt(clamp(0.35 + fl * 0.6)), smooth(0.3, 0.95, edge))
-      m.root(row.f.o, row.f.y, false).bind(fl, ph).flex(0).skin(0.35 + edge * 0.45, 0.55, 0.08).ink(ctx.mark(c, p, fl), ctx.ground(p) * (0.7 + 0.3 * edge)).glow(nDip > 0.4 ? pal.glow2 : pal.glow, clamp(smooth(0.84, 1, edge) * 0.45 + nDip * 0.65) * ctx.lit)
+      const row = rows[Math.round(v * N)], s = (u - 0.5) * 2, edge = Math.abs(s)
+      const fl = mix(flexA, flexB, row.v)
+      const mid = 1 - smooth(0, 0.2, edge), rim = smooth(0.76, 1, edge)
+      const nDip = (s >= 0 ? row.dipR : row.dipL) * smooth(0.54, 1, edge)
+      const bodyC = tint(pal.stemAt(clamp(0.14 + fl * 0.58)), pal.leafAt(clamp(0.26 + fl * 0.64)), smooth(0.12, 0.72, edge))
+      const c = tint(bodyC, pal.rim, rim * 0.62 + nDip * 0.28)
+      const tipLit = !forkEnd && tipCap ? smooth(0.9, 1, row.v) * 0.42 : 0
+      const gAmt = clamp(rim ** 1.4 * 0.62 + mid * 0.24 + nDip * 0.68 + tipLit) * ctx.lit
+      m.root(row.f.o, row.f.y, false).bind(fl, ph).flex(0).skin(0.55 + edge * 0.35, 0.58, 0.14).ink(ctx.mark(c, p, fl), ctx.ground(p) * (0.72 + 0.28 * edge)).glow(nDip > 0.3 ? pal.glow2 : pal.glow, gAmt)
+    },
+  })
+
+  // Slender structural midrib rod running down the flat ribbon's centerline (branching cleanly from midStart on Y-forks).
+  const midRaw = pts.length > 26 ? curve(rawPts, ctx.k(22, 10)) : pts
+  const midPts = midStart ? [midStart, ...midRaw.slice(1)] : midRaw
+  const midFs = frames(midPts)
+  tube(m, midFs, {
+    keepRoot: true, sides: ctx.sides(5), cap: forkEnd || !tipCap ? 'none' : 'point',
+    radius: t => coreR * (1.12 - 0.58 * t) * (forkEnd || !tipCap ? 1 : 1 - smooth(0.88, 1, t) * 0.75),
+    paint: (t, ang, p) => {
+      const fl = mix(flexA, flexB, t), idx = Math.min(midFs.length - 1, Math.round(t * (midFs.length - 1)))
+      m.root(midFs[idx].o, midFs[idx].y, false).bind(fl, ph).flex(0).skin(0.32, 0.62, 0.08).ink(ctx.mark(pal.stemAt(clamp(0.12 + fl * 0.72)), p, fl), ctx.ground(p)).glow(pal.glow, (0.22 + 0.2 * fl) * ctx.lit)
     },
   })
   m.held = false
 
-  // Record exact world sockets at every marginal notch.
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < notchCount; k++) {
-      const v = (k + (side > 0 ? 0.5 : 0)) / notchCount
-      if (v < 0.1 || v > 0.92) continue
-      const idx = Math.min(N, Math.round(v * N)), row = rows[idx]
-      const ct = Math.cos(row.tw), st = Math.sin(row.tw)
-      const rx = add(mul(row.f.x, ct), mul(row.f.z, st)), out = mul(rx, side)
-      const distOut = row.r + row.w * 0.24
-      const np = mad(row.f.o, out, distOut)
+  // Record exact world sockets nestled right at the bottom of every marginal notch (matched by true arc-length row.v).
+  const notches = []
+  for (const [side, list] of [[-1, leftCs], [1, rightCs]]) {
+    for (let k = 0; k < list.length; k++) {
+      const vc = list[k]
+      let i0 = 0
+      while (i0 < N - 1 && rows[i0 + 1].v < vc) i0++
+      const a = rows[i0], b = rows[i0 + 1]
+      const frac = clamp((vc - a.v) / Math.max(1e-6, b.v - a.v))
+      const o = lerp(a.f.o, b.f.o, frac), up = safeNorm(lerp(a.f.y, b.f.y, frac), a.f.y)
+      const rx = safeNorm(lerp(a.rx, b.rx, frac), a.rx), face = safeNorm(lerp(a.rz, b.rz, frac), a.rz)
+      const w = mix(a.w, b.w, frac), out = mul(rx, side)
+      const np = mad(o, out, w * 0.64)
       if (np[1] < 0.03 * H) continue
-      notches.push({ p: np, out, up: row.f.y, t: v, flex: mix(flexA, flexB, v), stemPh: ph, ownPh: ph + v * 0.3 + (side > 0 ? 0 : 0.15) })
+      notches.push({ p: np, out, up, face, w, t: vc, flex: mix(flexA, flexB, vc), stemPh: ph, ownPh: ph + vc * 0.45 + (side > 0 ? 0 : 0.23) })
     }
   }
+  const endRow = rows[N]
+  notches.end = { p: endRow.f.o, dir: endRow.f.y, rx: endRow.rx, rz: endRow.rz, w: endRow.w, flex: flexB }
   return notches
 }
 
@@ -886,106 +1029,286 @@ export function pencilTree(ctx, m, H, { kind = 'coral', segments = 88, spread = 
   }
 }
 
-/** Animal-coat patch of ground: sculpted hummock + ultra-light single-strip blades in whorl/parting flow fields. */
-export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stripes', blades = 3200, coatScale = 1, swirl = 0.7 } = {}) {
+/** Living animal-coat hummock: sculpted hide with crisp partings, whorls & crown, two-tone whorl-following markings, short underfur + long guard hairs, and sweeping stroking light waves. */
+export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stripes', blades = 3800, coatScale = 1.1, swirl = 0.95 } = {}) {
   const { rng, pal, height: H } = ctx, seed = rng.range(0, 80)
-  const aspect = kind === 'parting' ? rng.range(0.62, 0.8) : rng.range(0.82, 1.05)
-  const heightAt = mound(ctx, m, patchR, patchR * aspect, patchH, seed, { topTone: 0.16, glowSeam: 0.35 })
-
+  const aspect = kind === 'parting' ? rng.range(0.66, 0.82) : kind === 'drift' ? rng.range(0.74, 0.88) : rng.range(0.84, 1.02)
   const axisA = rng.range(0, TAU), ca = Math.cos(axisA), sa = Math.sin(axisA)
-  const whorls = Array.from({ length: kind === 'tufted' ? 3 : rng.int(2, 4) }, (_, i) => {
-    const a = axisA + i * GOLDEN * 2, q = (0.18 + 0.38 * ((i + 0.5) / 3)) * patchR
-    return { x: Math.cos(a) * q, z: Math.sin(a) * q * aspect, spin: (i % 2 ? 1 : -1) * swirl }
-  })
+  const spin0 = rng.sign()
 
-  const flowAt = (x, z) => {
+  // Arrange a clear primary crown whorl plus counter-rotating flank whorls.
+  const whorls = []
+  if (kind === 'parting') {
+    whorls.push({ x: -ca * patchR * 0.28, z: -sa * patchR * 0.28, spin: spin0 * swirl * 1.1, rad: patchR * 0.32, amp: 1.1 })
+    for (const s of [-1, 1]) {
+      const ux = 0.28 * patchR, vz = s * 0.36 * patchR * aspect
+      whorls.push({ x: ux * ca - vz * sa, z: ux * sa + vz * ca, spin: -s * spin0 * swirl * 0.95, rad: patchR * 0.32, amp: 0.85 })
+    }
+  } else if (kind === 'drift') {
+    whorls.push({ x: -ca * patchR * 0.3, z: -sa * patchR * 0.3, spin: spin0 * swirl * 1.25, rad: patchR * 0.36, amp: 1.2 })
+    const ux = 0.22 * patchR, vz = spin0 * 0.32 * patchR * aspect
+    whorls.push({ x: ux * ca - vz * sa, z: ux * sa + vz * ca, spin: -spin0 * swirl * 1.05, rad: patchR * 0.32, amp: 0.9 })
+  } else if (kind === 'tufted') {
+    const count = rng.int(3, 4)
+    whorls.push({ x: -ca * patchR * 0.08, z: -sa * patchR * 0.08, spin: spin0 * swirl * 1.2, rad: patchR * 0.34, amp: 1.25 })
+    for (let i = 1; i < count; i++) {
+      const locA = (i / (count - 1)) * TAU + rng.range(-0.25, 0.25), q = rng.range(0.36, 0.5)
+      const ux = Math.cos(locA) * q * patchR, vz = Math.sin(locA) * q * patchR * aspect
+      whorls.push({ x: ux * ca - vz * sa, z: ux * sa + vz * ca, spin: (i % 2 ? -1 : 1) * spin0 * swirl, rad: patchR * 0.3, amp: 0.95 })
+    }
+  } else {
+    whorls.push({ x: -ca * patchR * 0.14 - sa * patchR * 0.06, z: -sa * patchR * 0.14 + ca * patchR * 0.06, spin: spin0 * swirl * 1.28, rad: patchR * 0.38, amp: 1.3 })
+    const extra = rng.int(2, 3)
+    for (let i = 0; i < extra; i++) {
+      const locA = (i / extra) * TAU + 0.55 + rng.range(-0.22, 0.22), q = rng.range(0.38, 0.52)
+      const ux = Math.cos(locA) * q * patchR, vz = Math.sin(locA) * q * patchR * aspect
+      whorls.push({ x: ux * ca - vz * sa, z: ux * sa + vz * ca, spin: (i % 2 ? 1 : -1) * -spin0 * swirl, rad: patchR * 0.32, amp: 0.92 })
+    }
+  }
+  const crown = whorls[0]
+
+  const edgeScale = a => 0.92 + 0.055 * Math.sin(a * 3 + seed) + 0.035 * Math.cos(a * 5 - seed * 1.7)
+  const partingDist = (x, z) => {
+    const along = x * ca + z * sa, across = -x * sa + z * ca
+    const bow = Math.sin(along / patchR * 2.4) * patchR * 0.15
+    return { along, d: across - bow }
+  }
+
+  // Sculpted creature-back hummock with crown rise, tuft bosses, and recessed parting cleft.
+  const heightAt = (x, z) => {
+    const ux = (x * ca + z * sa) / patchR, vz = (-x * sa + z * ca) / (patchR * aspect)
+    const sc = edgeScale(Math.atan2(vz, ux)), q = Math.hypot(ux, vz) / sc
+    if (q >= 1) return 0
+    let h = patchH * Math.max(0, 1 - q * q) ** 0.72
+    if (kind === 'drift' || kind === 'parting') h *= 1 + 0.18 * smooth(0.55, -0.55, ux)
+    let boss = 0, dimple = 0
+    for (let i = 0; i < whorls.length; i++) {
+      const w = whorls[i], d2 = (x - w.x) ** 2 + (z - w.z) ** 2
+      if (kind === 'tufted') boss += 0.24 * Math.exp(-d2 / (w.rad * w.rad * 0.9))
+      else if (i === 0) boss += 0.15 * Math.exp(-d2 / (w.rad * w.rad))
+      dimple = Math.max(dimple, Math.exp(-d2 / ((patchR * 0.09) ** 2)))
+    }
+    h *= 1 + boss - dimple * 0.09
     if (kind === 'parting') {
-      const along = x * ca + z * sa, across = -x * sa + z * ca
-      const bow = Math.sin(along / patchR * 2.2) * patchR * 0.16
-      const d = across - bow, s = d >= 0 ? 1 : -1, ridge = Math.exp(-((d / (patchR * 0.14)) ** 2))
-      const fx = (-sa * s * 0.85 + ca * 0.52), fz = (ca * s * 0.85 + sa * 0.52)
-      return { dir: safeNorm([fx, 0, fz], [ca, 0, sa]), ridge }
+      const { along, d } = partingDist(x, z)
+      const cleft = Math.exp(-((d / (patchR * 0.095)) ** 2)) * smooth(0.92, 0.28, Math.abs(along / patchR))
+      h *= 1 - cleft * 0.16
+    }
+    const ripple = 1 + 0.1 * fbm(x / patchR * 2.3 + seed, 0.5, z / patchR * 2.3 + seed, 3)
+    return Math.max(0, h * ripple)
+  }
+
+  const surfNormal = (x, z) => {
+    const e = patchR * 0.016
+    return safeNorm([heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)], [0, 1, 0])
+  }
+
+  // Flow field with crisp partings, radiating crown pinwheels, counter-rotating whorls, and raised collision crests.
+  const flowAt = (x, z) => {
+    let wfx = 0, wfz = 0, sumW = 0, crownEye = 0
+    for (let i = 0; i < whorls.length; i++) {
+      const w = whorls[i], dx = x - w.x, dz = z - w.z, r = Math.hypot(dx, dz) + patchR * 0.024
+      const wt = w.amp / (r * r + (patchR * 0.12) ** 2)
+      wfx += (dx * 0.62 - dz * w.spin * 1.15) / r * wt
+      wfz += (dz * 0.62 + dx * w.spin * 1.15) / r * wt
+      sumW += wt
+      crownEye = Math.max(crownEye, Math.exp(-((r / (patchR * (i === 0 ? 0.105 : 0.082))) ** 2)))
+    }
+    const coh = clamp(Math.hypot(wfx, wfz) / (sumW + 1e-6))
+    const whorlCrest = clamp((1 - coh) * 1.35) * (1 - crownEye)
+
+    if (kind === 'parting') {
+      const { along, d } = partingDist(x, z)
+      const s = d >= 0 ? 1 : -1
+      const inSpan = smooth(0.96, 0.32, Math.abs(along / patchR))
+      const parting = Math.exp(-((d / (patchR * 0.085)) ** 2)) * inSpan
+      const shoulder = Math.exp(-(((Math.abs(d) - patchR * 0.15) / (patchR * 0.13)) ** 2)) * inSpan
+      const pfx = -sa * s * 0.88 + ca * 0.48, pfz = ca * s * 0.88 + sa * 0.48
+      const wn = safeNorm([wfx, 0, wfz], [pfx, 0, pfz])
+      const mixW = clamp(smooth(0.18, 0.55, Math.abs(d) / patchR) * 0.48 + crownEye * 0.65)
+      return { dir: safeNorm([mix(pfx, wn[0], mixW), 0, mix(pfz, wn[2], mixW)], [ca, 0, sa]), parting, crownEye: crownEye * 0.7, crest: clamp(Math.max(shoulder, whorlCrest * 0.65)) }
     }
     if (kind === 'drift') {
-      const w = whorls[0], dx = x - w.x, dz = z - w.z, d2 = dx * dx + dz * dz + (patchR * 0.18) ** 2
-      const eddy = (patchR * 0.25) ** 2 / d2
-      const fx = ca + (-dz * w.spin + dx * 0.25) * eddy * 2.2 / patchR
-      const fz = sa + (dx * w.spin + dz * 0.25) * eddy * 2.2 / patchR
-      return { dir: safeNorm([fx, 0, fz], [ca, 0, sa]), ridge: clamp(eddy * 1.4) }
+      const { along, d } = partingDist(x, z)
+      const wn = safeNorm([wfx, 0, wfz], [ca, 0, sa])
+      const pull = clamp(crownEye * 0.92 + 0.38 * smooth(patchR * 0.55, 0, Math.hypot(x - crown.x, z - crown.z)))
+      const parting = Math.exp(-((d / (patchR * 0.075)) ** 2)) * smooth(0.2, -0.45, along / patchR) * 0.65
+      return { dir: safeNorm([mix(ca, wn[0], pull), 0, mix(sa, wn[2], pull)], [ca, 0, sa]), parting, crownEye, crest: clamp(Math.max(whorlCrest, Math.exp(-(((Math.abs(d) - patchR * 0.14) / (patchR * 0.14)) ** 2)) * 0.55)) }
     }
-    let fx = 0, fz = 0, near = 0
-    for (const w of whorls) {
-      const dx = x - w.x, dz = z - w.z, r = Math.hypot(dx, dz) + patchR * 0.07
-      const wt = 1 / (r * r + (patchR * 0.15) ** 2)
-      fx += (dx * 0.72 - dz * w.spin) / r * wt
-      fz += (dz * 0.72 + dx * w.spin) / r * wt
-      near = Math.max(near, Math.exp(-((r / (patchR * 0.18)) ** 2)))
-    }
-    return { dir: safeNorm([fx, 0, fz], [ca, 0, sa]), ridge: clamp(near) }
+    return { dir: safeNorm([wfx, 0, wfz], [ca, 0, sa]), parting: 0, crownEye, crest: whorlCrest }
   }
 
+  // Two-tone coat markings warped smoothly by the whorls and parting so stripes & rosettes follow the fur flow.
   const coatAt = (x, z) => {
-    const u = (x * ca + z * sa) / patchR, v = (-x * sa + z * ca) / patchR
-    const warp = fbm(x / patchR * 2.6 + seed, 0.4, z / patchR * 2.6 + seed, 2) * 0.45
+    let wx = x, wz = z, swirlPhase = 0
+    for (const w of whorls) {
+      const dx = x - w.x, dz = z - w.z, r = Math.hypot(dx, dz)
+      const inf = Math.exp(-((r / (w.rad * 1.25)) ** 2))
+      const ang = w.spin * 1.45 * inf, c = Math.cos(ang), s = Math.sin(ang)
+      wx += (dx * c - dz * s - dx) * 0.85
+      wz += (dx * s + dz * c - dz) * 0.85
+      swirlPhase += (Math.atan2(dz, dx) * w.spin * 0.35 + (r / patchR) * 2.1) * inf
+    }
+    const u = (wx * ca + wz * sa) / patchR, v = (-wx * sa + wz * ca) / patchR
+    const warp = fbm(wx / patchR * 2.5 + seed, 0.4, wz / patchR * 2.5 + seed, 2) * 0.32
     if (coat === 'stripes') {
-      const s = Math.sin((u * 5.8 + warp * 2.4) * coatScale * Math.PI * 0.5)
-      return { tone: smooth(-0.35, 0.55, s), spot: smooth(0.45, 0.95, s), dark: smooth(0.2, 0.85, -s) }
+      const coord = kind === 'parting' ? (u * 4.8 - Math.abs(v) * 2.5 + warp * 2.0) : (u * 4.2 + swirlPhase * 1.35 + warp * 2.2)
+      const s = Math.sin(coord * coatScale * Math.PI * 0.55)
+      return { dark: smooth(0.05, 0.56, -s), light: smooth(0.05, 0.56, s), spot: smooth(0.38, 0.9, s) }
     }
     if (coat === 'rosettes') {
-      const [f1] = cells(x / patchR * 3.1 * coatScale + seed, 0.5, z / patchR * 3.1 * coatScale + seed)
-      const ring = smooth(0.18, 0.27, f1) * (1 - smooth(0.28, 0.39, f1))
-      const core = 1 - smooth(0.14, 0.24, f1)
-      return { tone: clamp(0.42 + core * 0.5 - ring * 0.4), spot: core, dark: ring }
+      const [f1] = cells(wx / patchR * 2.95 * coatScale + seed, 0.5, wz / patchR * 2.95 * coatScale + seed)
+      const ring = smooth(0.18, 0.27, f1) * (1 - smooth(0.3, 0.4, f1))
+      const core = 1 - smooth(0.15, 0.24, f1)
+      const ground = smooth(0.36, 0.46, f1)
+      return { dark: ring, light: ground, spot: core }
     }
     if (coat === 'chevron') {
-      const s = Math.sin((u * 5.2 - Math.abs(v) * 4.2 + warp * 1.8) * coatScale * Math.PI * 0.5)
-      return { tone: smooth(-0.3, 0.55, s), spot: smooth(0.4, 0.92, s), dark: smooth(0.25, 0.85, -s) }
+      const s = Math.sin((u * 4.6 - Math.abs(v) * 4.1 + swirlPhase * 0.85 + warp * 1.8) * coatScale * Math.PI * 0.55)
+      return { dark: smooth(0.04, 0.54, -s), light: smooth(0.04, 0.54, s), spot: smooth(0.36, 0.88, s) }
     }
-    const n = fbm(x / patchR * 3.4 * coatScale + seed, 0.3, z / patchR * 3.4 * coatScale + seed, 3)
-    return { tone: clamp(0.5 + n * 0.95), spot: smooth(0.12, 0.45, n), dark: smooth(0.1, 0.45, -n) }
+    const n = fbm(wx / patchR * 3.1 * coatScale + seed, 0.3, wz / patchR * 3.1 * coatScale + seed, 3) + swirlPhase * 0.12
+    return { dark: smooth(0.04, 0.36, -n), light: smooth(0.04, 0.36, n), spot: smooth(0.18, 0.46, n) }
   }
 
-  const N = Math.max(360, Math.round(blades * mix(0.22, 1, ctx.detail)))
+  // Smooth sweeping stroke phase (1.75 cycles across the coat -> 1-2 unmistakable travelling wave crests).
+  const strokeA = axisA + 0.35, sca = Math.cos(strokeA), ssa = Math.sin(strokeA)
+  const strokeRaw = (x, z) => {
+    if (kind === 'whorls' || kind === 'tufted') {
+      const dc = Math.hypot(x - crown.x, z - crown.z), ac = Math.atan2(z - crown.z, x - crown.x)
+      return (dc / (patchR * 1.12)) * 1.75 - (ac / TAU) * 0.24 * (crown.spin >= 0 ? 1 : -1)
+    }
+    const across = Math.abs(-x * sa + z * ca) / patchR
+    return ((x * sca + z * ssa) / (2 * patchR) + 0.5) * 1.75 + across * 0.18
+  }
+
+  // Sculpted hide body underneath the fur, revealing warm glowing parting clefts and crown eyes.
+  const hNu = ctx.k(42, 16), hNv = ctx.k(16, 7)
+  m.at().root([0, 0, 0], [0, 1, 0], false)
+  surface(m, hNu, hNv, (u, v) => {
+    const a = u * TAU, sc = edgeScale(a), q = (1 - v) * 0.999
+    const ux = Math.cos(a) * q * sc, vz = Math.sin(a) * q * sc
+    const x = (ux * ca - vz * sa * aspect) * patchR
+    const z = (ux * sa + vz * ca * aspect) * patchR
+    return [x, v === 0 ? 0 : Math.max(0.002 * H, heightAt(x, z)), z]
+  }, {
+    loop: true,
+    paint: (u, v, p) => {
+      const fl = flowAt(p[0], p[2]), pat = coatAt(p[0], p[2])
+      const seam = clamp(fl.parting * 0.85 + fl.crownEye * 0.72)
+      const hideC = tint(tint(pal.base, pal.stemAt(0.24), pat.light * 0.55 + pat.spot * 0.65), pal.throat, seam * 0.65)
+      const hidePh = clamp(strokeRaw(p[0], p[2]) / 1.9, 0.02, 0.98)
+      m.bind(0.02, hidePh).flex(0, 0.5, hidePh).skin(0.35 + seam * 0.35, 0.28).ink(hideC, 0.38 + 0.52 * v).glow(seam > 0.35 ? pal.glow2 : pal.glow, seam * 0.52 * ctx.lit)
+    },
+  })
+
   const segs = ctx.detail > 0.36 ? 3 : 2
   const wScale = mix(1.85, 1, ctx.detail)
-  const strokeA = axisA + 0.4, sca = Math.cos(strokeA), ssa = Math.sin(strokeA)
 
-  spiral(N, (i, q, a) => {
-    const r = q * 0.96, jA = a + rng.range(-0.18, 0.18)
-    const x = Math.cos(jA) * r * patchR * (0.92 + 0.06 * Math.sin(jA * 5 + seed))
-    const z = Math.sin(jA) * r * patchR * aspect * (0.92 + 0.06 * Math.cos(jA * 3 - seed * 2))
+  // Shared two-tone color mixer for both underfur and guard hairs.
+  const hairColors = (pat, crest) => {
+    const darkRoot = tint(pal.base, pal.stem, 0.25), darkTip = tint(pal.base, pal.stemAt(0.32), 0.72)
+    const lightRoot = tint(pal.stem, pal.top, 0.32), lightTip = tint(pal.leafAt(0.76), pal.rim, 0.58)
+    const spotTip = coat === 'rosettes' ? tint(pal.discAt(0.34), pal.disc, 0.62) : tint(pal.discAt(0.76), pal.tip, 0.42)
+    const toneL = clamp(pat.light * 0.85 + pat.spot * 0.7 - pat.dark * 0.65 + 0.15)
+    const rootC = tint(darkRoot, lightRoot, toneL)
+    let tipC = tint(darkTip, lightTip, toneL)
+    if (pat.spot > 0.05) tipC = tint(tipC, spotTip, clamp(pat.spot * 0.82))
+    if (crest > 0.05) tipC = tint(tipC, pal.rim, crest * 0.26)
+    return { rootC, tipC }
+  }
+
+  // Layer 1: Dense short plush velvety underfur hugging the sculpted hide in clumped flowing locks.
+  const nUnder = Math.max(460, Math.round(blades * mix(0.22, 1, ctx.detail)))
+  spiral(nUnder, (i, q, a) => {
+    const jA = a + rng.range(-0.16, 0.16), sc = edgeScale(jA), r = q * 0.96
+    const ux = Math.cos(jA) * r * sc, vz = Math.sin(jA) * r * sc
+    const x = (ux * ca - vz * sa * aspect) * patchR
+    const z = (ux * sa + vz * ca * aspect) * patchR
     const y = heightAt(x, z)
-    const { dir, ridge } = flowAt(x, z), pat = coatAt(x, z)
-    const guard = i % 73 === 0
-    const L = H * (guard ? rng.range(0.55, 0.82) : rng.range(0.28, 0.48)) * (1.05 - q * 0.3) * (1 + ridge * 0.25)
-    const hw0 = Math.max(H * 0.011, patchR * 0.022) * wScale * (guard ? 0.65 : rng.range(0.8, 1.2))
-    const side = [-dir[2], 0, dir[0]]
-    const lift = mix(0.32, 0.72, ridge) + (guard ? 0.28 : 0)
+    if (y < 0.001 * H && q > 0.92) return
+    const fl = flowAt(x, z)
+    // Open up crisp parting line and pinwheel crown eyes so the coat architecture reads clearly.
+    if ((fl.parting > 0.76 || fl.crownEye > 0.82) && rng.chance(0.64)) return
+    const surfN = surfNormal(x, z), pat = coatAt(x, z)
+    const tang0 = safeNorm(sub(fl.dir, mul(surfN, dot(fl.dir, surfN))), fl.dir)
+    const clump = fbm(x / patchR * 10.5 + seed, 0.2, z / patchR * 10.5 + seed, 2)
+    const tang = safeNorm(rotate(tang0, surfN, clump * 0.22), tang0)
+    const side = safeNorm(cross(tang, surfN), [-tang[2], 0, tang[0]])
+
+    const shortCut = (1 - fl.parting * 0.38) * (1 - fl.crownEye * 0.32)
+    const L = H * mix(0.22, 0.34, clamp(fl.crest * 0.85 + (1 - q) * 0.3)) * rng.range(0.8, 1.18) * shortCut
+    const hw0 = clamp(patchR * 0.023, H * 0.011, H * 0.026) * wScale * rng.range(0.82, 1.18)
+    const lift = mix(0.3, 0.62, fl.crest) * (1 - fl.crownEye * 0.38)
     const pts = [[x, Math.max(0.002 * H, y), z]], sides = [], widths = []
-    let p = pts[0], d = safeNorm([dir[0] * (1 - lift * 0.45), lift, dir[2] * (1 - lift * 0.45)])
+    let p = pts[0], d = safeNorm(add(mul(tang, 1 - lift * 0.34), mul(surfN, lift)))
+    const goal = safeNorm(add(mul(tang, 0.96), mul(surfN, 0.1 + fl.crest * 0.18)), tang)
     for (let s = 1; s <= segs; s++) {
-      const v = s / segs
       p = mad(p, d, L / segs)
       if (p[1] < 0.004 * H) p = [p[0], 0.004 * H, p[2]]
-      pts.push(p)
-      sides.push(side)
-      widths.push(hw0 * (1 - ((s - 1) / segs) * 0.55))
-      d = safeNorm(steer(d, [dir[0], 0.06 + ridge * 0.16, dir[2]], 0.72 / segs), dir)
+      pts.push(p); sides.push(side)
+      widths.push(hw0 * (1 - ((s - 1) / segs) * 0.56))
+      d = safeNorm(steer(d, goal, 0.78 / segs), tang)
     }
-    // Smooth spatial phase so wave & ring glide across the coat like a hand stroking fur.
-    const strokePh = kind === 'whorls' || kind === 'tufted'
-      ? clamp(Math.hypot(x, z) / (patchR * 1.1)) * 0.75 + Math.atan2(z, x) / TAU * 0.25
-      : ((x * sca + z * ssa) / (2.2 * patchR) + 0.5)
-    const baseC = tint(pal.base, pal.stemAt(clamp(0.15 + pat.tone * 0.65)), 1 - pat.dark * 0.65)
-    const tipC = tint(pal.leafAt(clamp(0.25 + pat.tone * 0.7)), pal.discAt(clamp(0.45 + pat.spot * 0.55)), pat.spot * 0.75 + ridge * 0.3)
-    m.at().root(pts[0], [0, 1, 0], true); m.held = true
+
+    const strokePh = strokeRaw(x, z)
+    const liftAxis = safeNorm(add(mul(surfN, 0.85), mul(tang, 0.45)), [0, 1, 0])
+    const { rootC, tipC } = hairColors(pat, fl.crest)
+    const tipGlowBase = (0.28 + pat.spot * 0.38 + pat.light * 0.2 + fl.crest * 0.24) * ctx.lit
+    m.at().root(pts[0], liftAxis, true); m.held = true
     thinStrip(m, pts, sides, widths, v => {
-      const c = tint(baseC, tipC, smooth(0.05, 0.9, v))
-      const g = smooth(0.55, 1, v) * (0.14 + pat.spot * 0.68 + ridge * 0.45 + (guard ? 0.35 : 0)) * ctx.lit
-      m.bind(0.04, strokePh).flex(L * 0.55, v, strokePh).skin(0.75, 0.36).ink(c, 0.48 + 0.52 * v).glow(pat.spot > 0.4 || guard ? pal.glow2 : pal.glow, clamp(g))
+      const c = tint(rootC, tipC, smooth(0.06, 0.92, v))
+      const gAmt = smooth(0.38, 1, v) * tipGlowBase
+      m.bind(0.03, strokePh).flex(Math.min(H * 0.28, L * 0.66), v, strokePh).skin(0.78, 0.32).ink(c, 0.42 + 0.58 * v).glow(pat.spot > 0.38 ? pal.glow2 : pal.glow, clamp(gAmt))
     })
     m.held = false
   })
+
+  // Layer 2: Longer arching silky guard hairs emerging prominently through the short underfur.
+  const nGuard = Math.max(76, Math.round(blades * 0.15 * mix(0.24, 1, ctx.detail)))
+  spiral(nGuard, (i, q, a) => {
+    const jA = a + rng.range(-0.2, 0.2), sc = edgeScale(jA), r = (q ** 1.12) * 0.91
+    const ux = Math.cos(jA) * r * sc, vz = Math.sin(jA) * r * sc
+    const x = (ux * ca - vz * sa * aspect) * patchR
+    const z = (ux * sa + vz * ca * aspect) * patchR
+    const y = heightAt(x, z)
+    if (y < 0.01 * H) return
+    const fl = flowAt(x, z)
+    if (fl.parting > 0.7 || fl.crownEye > 0.78) return
+    const surfN = surfNormal(x, z), pat = coatAt(x, z)
+    const tang = safeNorm(sub(fl.dir, mul(surfN, dot(fl.dir, surfN))), fl.dir)
+    const side = safeNorm(cross(tang, surfN), [-tang[2], 0, tang[0]])
+
+    const L = H * rng.range(0.48, 0.8) * (1.06 - q * 0.36) * (1 + fl.crest * 0.22)
+    const hw0 = clamp(patchR * 0.012, H * 0.006, H * 0.014) * wScale
+    const lift = mix(0.56, 0.82, fl.crest)
+    const pts = [[x, Math.max(0.004 * H, y), z]], sides = [], widths = []
+    let p = pts[0], d = safeNorm(add(mul(tang, 1 - lift * 0.35), mul(surfN, lift)))
+    const goal = safeNorm(add(mul(tang, 0.94), mul(surfN, 0.05)), tang)
+    for (let s = 1; s <= segs; s++) {
+      p = mad(p, d, L / segs)
+      if (p[1] < 0.006 * H) p = [p[0], 0.006 * H, p[2]]
+      pts.push(p)
+      // Slight gentle roll along the guard hair so its silky edge catches rim light from every angle.
+      const sVec = safeNorm(rotate(side, d, (s - 1) * 0.35 * (i % 2 ? 1 : -1)), side)
+      sides.push(sVec)
+      widths.push(hw0 * (1 - ((s - 1) / segs) * 0.62))
+      d = safeNorm(steer(d, goal, 0.85 / segs), tang)
+    }
+
+    const strokePh = strokeRaw(x, z)
+    const liftAxis = safeNorm(add(mul(surfN, 0.86), mul(tang, 0.44)), [0, 1, 0])
+    const { rootC } = hairColors(pat, fl.crest)
+    const shaftC = tint(rootC, pal.stemAt(0.45), 0.38), guardTip = tint(pal.rim, pal.tip, 0.62)
+    const guardGlow = (0.48 + pat.spot * 0.32 + fl.crest * 0.2) * ctx.lit
+    m.at().root(pts[0], liftAxis, true); m.held = true
+    thinStrip(m, pts, sides, widths, v => {
+      const c = tint(shaftC, guardTip, smooth(0.28, 0.94, v))
+      const gAmt = smooth(0.4, 1, v) * guardGlow
+      m.bind(0.03, strokePh).flex(Math.min(H * 0.36, L * 0.66), v, strokePh).skin(mix(0.65, 0.88, v), mix(0.72, 0.6, v), 0.16 * v).ink(c, 0.52 + 0.48 * v).glow(v > 0.62 ? pal.glow2 : pal.glow, clamp(gAmt))
+    })
+    m.held = false
+  }, 1.9)
 }
 
 /** Melted cushion-dome body with glowing fissures and tightly packed 3D star-rosettes (domescrub). */
