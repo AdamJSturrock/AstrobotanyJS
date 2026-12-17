@@ -9,6 +9,7 @@ import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
 import { veil, veilShape } from '../parts/gaps-veil.js'
 import { beadString, brush, drape, gradient, nightBud, nightFlower, pad, PERCHES, rope } from '../parts/gaps-dry.js'
 import { implicit } from '../core/implicit.js'
+import { mop, reed, strap } from '../parts/gaps-tall.js'
 import { along, bark, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
@@ -240,6 +241,37 @@ defineFamily({
     m.bind(clamp(at.p[1] / H) * 0.22, topPad.ph); nightFlower(ctx, m, at.p, at.d, R, 0.2)
     const others = pads.filter(p => p !== topPad).sort((a, b) => b.f.o[1] - a.f.o[1])
     for (let i = 0; i < Math.round(g.buds) && i < others.length; i++) { const q = rim(others[i], rng.range(-0.5, 0.5)); m.bind(clamp(q.p[1] / H) * 0.22, others[i].ph); nightBud(ctx, m, q.p, q.d, R * rng.range(0.5, 0.8), 0.3 + i * 0.2) }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'lanternreed', poster: 3, name: 'Lanternreeds', habitat: 'meadow', echo: 'cattails and papyrus', about: 'Tall reeds that sway together. Some carry a velvet club that glows like an ember from inside; others open a mop of fine rays that closes and opens again, like a jellyfish swimming in the air.',
+  height: [1, 4.5], skins: { plain: 3, mottled: 1 }, nouns: ['reed', 'lantern', 'torch', 'mop', 'rush'],
+  genes: { arms: [5, 16, 9, 'Stems', 'shape'], spread: [0.2, 1], girth: [0.005, 0.01], tipSize: [0.8, 1.3], coverDensity: [0.4, 1.3], tendrils: [50, 140, 90, 'Rays per mop', 'tips'], beat: [0.2, 0.6], tempo: [0.12, 0.35], wave: [0.3, 0.8], restless: [0.2, 0.7], run: [0.4, 0.9], signal: [0.2, 0.6], throb: [0, 0.35], spark: [0, 0.4], sharp: [0.3, 0.8], breath: [0, 0.3] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ cattail: 3, papyrus: 2, mixed: 3, bursting: 1.5 })), layout = ctx.once('layout', r => r.weighted({ clump: 3, line: 2, fan: 2 })), mopKind = ctx.once('mop', r => r.weighted({ umbrella: 3, fountain: 2, globe: 1 })), o = rng.range(0, 99), n = Math.round(g.arms), feet = [], a0 = rng.range(0, TAU)
+    for (let i = 0; i < n; i++) {
+      const s = (i + 0.5) / n
+      if (layout === 'clump') { const a = i * GOLDEN + o, q = H * 0.12 * g.spread * Math.sqrt(s); feet.push({ p: [Math.cos(a) * q, 0, Math.sin(a) * q], d: norm([Math.cos(a) * Math.sqrt(s) * 0.25, 1, Math.sin(a) * Math.sqrt(s) * 0.25]), mid: 1 - Math.sqrt(s) }) }
+      else if (layout === 'line') { const x = (s - 0.5) * H * 0.6 * g.spread, z = Math.sin(s * 5 + o) * H * 0.05; feet.push({ p: [Math.cos(a0) * x - Math.sin(a0) * z, 0, Math.sin(a0) * x + Math.cos(a0) * z], d: norm([rng.range(-0.1, 0.1), 1, rng.range(-0.1, 0.1)]), mid: 1 - Math.abs(s - 0.5) * 2 }) }
+      else { const b = a0 + (s - 0.5) * 2.4 * g.spread + rng.range(-0.1, 0.1), lean = 0.15 + Math.abs(s - 0.5) * 0.9; feet.push({ p: [Math.cos(b) * H * 0.02, 0, Math.sin(b) * H * 0.02], d: norm([Math.cos(b) * lean, 1, Math.sin(b) * lean]), mid: 1 - Math.abs(s - 0.5) * 2 }) }
+    }
+    // The rhizome: a knotted cord along the ground joining the feet, half sunk.
+    const order = [...feet].sort((a, b) => Math.atan2(a.p[2], a.p[0]) - Math.atan2(b.p[2], b.p[0]))
+    m.at().bind(0, 0); m.root([0, 0, 0], [0, 1, 0], false); m.held = true
+    for (const f of layout === 'line' ? [feet[0]] : feet) { const pts = layout === 'line' ? feet.map(q => [q.p[0], H * 0.004, q.p[2]]) : [[0, H * 0.003, 0], [f.p[0] * 0.5, H * 0.006, f.p[2] * 0.5], [f.p[0], H * 0.004, f.p[2]]]; if (pts.length < 2 || Math.hypot(f.p[0], f.p[2]) < H * 0.01 && layout !== 'line') continue; tube(m, curve(pts, ctx.k(layout === 'line' ? 30 : 6, 4)), { sides: ctx.sides(7), radius: t => H * g.girth * 1.6 * (1 + 0.25 * Math.sin(t * 40)), paint: (t, a, p) => m.flex(0).skin(0.3, 0.4).ink(pal.stemAt(0.05 + 0.1 * Math.sin(t * 9)), 0.5).glow(pal.glow, 0.15 * ctx.lit) }) }
+    m.held = false
+    const leafy = kind !== 'papyrus'
+    for (const [i, f] of feet.entries()) {
+      const ph = Math.atan2(f.p[2], f.p[0]) / TAU + i * 0.03, L = H * mix(0.72, 1, f.mid) * rng.range(0.88, 1.04), isMop = kind === 'papyrus' ? rng.chance(0.92) : kind === 'mixed' ? i % 2 === 1 : rng.chance(0.15), t0 = rng.range(0.5, 0.64)
+      const club = isMop ? null : { t0, t1: t0 + rng.range(0.17, 0.27), r: H * 0.03 * g.tipSize * rng.range(0.8, 1.2) }
+      m.at(); const R = reed(ctx, m, f.p, f.d, L, H * g.girth * (isMop && kind === 'papyrus' ? 1.3 : 1), { ph, club, tri: kind === 'papyrus' || (isMop && rng.chance(0.6)), bend: rng.range(0.2, 0.6), sway: mix(0.6, 1, L / H), burst: kind === 'bursting' && club && rng.chance(0.7) })
+      if (isMop) { m.bind(...R.bindAt(1)); mop(ctx, m, R.top, R.dir, H * 0.095 * g.tipSize * rng.range(0.75, 1.2), { kind: mopKind, n: g.tendrils, ph, w: H * 0.0022, bracts: kind === 'papyrus' ? rng.int(3, 6) : 0 }) }
+      // At the foot: a sheath, and for the leafy kinds a fan of straps.
+      m.at().bind(0, 0); m.root(f.p, [0, 1, 0]); m.held = true; turned(m, f.p, f.d, H * g.girth * 2.2, [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], { sides: ctx.sides(8), paint: v => m.flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
+      if (leafy) for (let k = 0, nl = Math.round(rng.range(1, 3) * g.coverDensity); k < nl; k++) { const a = rng.range(0, TAU); strap(ctx, m, f.p, [Math.cos(a), 0, Math.sin(a)], H * rng.range(0.25, 0.55), H * rng.range(0.008, 0.014), { ph: ph + k * 0.1, arch: rng.range(0.3, 1) }) }
+    }
     m.at()
   },
 })
