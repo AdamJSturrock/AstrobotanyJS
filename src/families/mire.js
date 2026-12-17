@@ -76,3 +76,12 @@ defineFamily({
   headSize: 0.03, nouns: ['vine', 'rope', 'coil', 'lantern', 'spiral'],
   build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * 0.1, { tone: 0.1 })),
 })
+
+defineFamily({
+  id: 'driftbladder', name: 'Driftbladders', habitat: 'sky', echo: 'nothing; a kelp that lives in the air',
+  about: 'Gas bags and crest sails held up on threads from a clawed holdfast, lit along their veins, trailing kelp blades, veils and beaded threads downwind.',
+  height: [1.5, 4.5], form: { driftSingle: 2, driftCluster: 3, driftChain: 3, driftSail: 2 }, stem: { creeper: 1 }, cover: { bare: 1 }, tip: { bladder: 1 }, palettes: SKY, skins: SKINS,
+  genes: { arms: [4, 10], spread: [0.2, 0.9], tipSize: [0.85, 1.2] },
+  headSize: 0.06, nouns: ['float', 'bladder', 'kite', 'veil', 'drifter'],
+  build: (ctx, m) => build(ctx, m),
+})
