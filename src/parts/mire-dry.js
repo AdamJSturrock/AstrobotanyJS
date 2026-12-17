@@ -15,7 +15,7 @@ export function gravel(ctx, m, r, n = 40) {
   m.at().bind(0, 0).flex(0).glow().skin(0.05, 0.12)
   for (let i = 0, N = ctx.count(n); i < N; i++) {
     const a = rng.range(0, TAU), q = mix(0.25, 1, Math.sqrt(rng.next())), k = r * rng.range(0.025, 0.07) * (1.2 - q * 0.5), c = pal.base.map((x, j) => mix(x, grit[j], 0.92) * rng.range(0.75, 1.25))
-    turned(m, [Math.cos(a) * q * r, -k * 0.25, Math.sin(a) * q * r], norm(add(UP, mul(rng.dir(), 0.3))), k, [[0, 0], [0.9, 0.08], [1, 0.3], [0.75, 0.6], [0, 0.68]], { sides: 6, section: t => 1 + 0.25 * Math.cos(t * 2 + i), paint: v => m.ink(c, 0.5 + 0.5 * v) })
+    turned(m, [Math.cos(a) * q * r, -k * 0.04, Math.sin(a) * q * r], norm(add(UP, mul(rng.dir(), 0.3))), k, [[0, 0], [0.9, 0.08], [1, 0.3], [0.75, 0.6], [0, 0.68]], { sides: 6, section: t => 1 + 0.25 * Math.cos(t * 2 + i), paint: v => m.ink(c, 0.5 + 0.5 * v) })
   }
 }
 
@@ -46,7 +46,7 @@ STEMS.columnar = (ctx, m, sk) => {
     const q = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))], end = l.nodes.at(-1).r, dome = l.depth && !l.tipped ? 0 : end
     const bead = t => l.beads ? 0.5 + 0.5 * Math.sin(Math.PI * clamp(t * l.beads % 1)) ** 0.55 : 1
     const R = t => { const s = t * L, d = dome ? clamp((s - (L - dome)) / dome) : 0; return Math.max(end * 0.03, q(t)[3] * bead(t) * Math.sqrt(1 - d * d) * (1 + 0.25 * Math.exp(-s / (l.nodes[0].r * 0.8)) * (l.depth ? 0 : 1))) }
-    const tw = o.twist * L / (l.nodes[0].r * 12), rib = a => Math.abs(Math.cos(a * n / 2)) ** o.sharp, fan = l.crest ?? (dome && !l.beads && rng.chance(0.5) ? o.crest : 0), cr = t => fan * smooth(0.45, 0.95, t), wave = (a, t) => 1 + cr(t) * (2.6 * Math.abs(Math.cos(a)) ** 1.2 - 0.6) * (1 + 0.18 * Math.sin(a * 6 + t * 11))
+    const tw = o.twist * L / (l.nodes[0].r * 12), rib = a => Math.abs(Math.cos(a * n / 2)) ** o.sharp, fan = l.crest ?? (dome && !l.beads && rng.chance(l.depth ? 0.18 : 0.5) ? o.crest : 0), cr = t => fan * smooth(0.45, 0.95, t), wave = (a, t) => 1 + cr(t) * (2.6 * Math.abs(Math.cos(a)) ** 1.2 - 0.6) * (1 + 0.18 * Math.sin(a * 6 + t * 11))
     const valley = pal[o.valley]
     m.at()
     tube(m, fs, {
@@ -71,7 +71,7 @@ STEMS.columnar = (ctx, m, sk) => {
 /** Flowers from the crown of a column: funnels of glossy petals on scaly tubes, ringed round the shoulder of the dome. */
 ORGANS.cactusbloom = (ctx, m, f, R) => {
   const o = ctx.once('cbloom', rng => ({ n: rng.int(1, 5), petals: rng.int(14, 24), long: rng.range(0.9, 1.6), tube: rng.range(0.3, 1.3), open: rng.range(0.4, 1), size: rng.range(0.45, 0.75) })), { rng, pal, lit } = ctx
-  const centre = mad(f.o, f.y, -R), big = R > ctx.height * 0.12, n = o.n + (big ? 4 : 0)
+  const centre = mad(f.o, f.y, -R), big = R > ctx.height * 0.12, n = Math.max(1, Math.round((o.n + (big ? 4 : 0)) * clamp(ctx.detail * 1.6, 0.35, 1)))
   for (let k = 0; k < n; k++) {
     const al = (k + rng.range(-0.2, 0.2)) / n * TAU, th = n > 1 ? rng.range(0.45, 0.75) * (big ? 0.7 : 1) : rng.range(0, 0.2), dir = norm(add(mul(f.y, Math.cos(th)), mul(add(mul(f.x, Math.cos(al)), mul(f.z, Math.sin(al))), Math.sin(th))))
     bloom(ctx, m, frame(mad(centre, dir, R * 0.95), norm(add(dir, mul(f.y, 0.6)))), R * o.size * (big ? 0.42 : 1) * rng.range(0.8, 1.15), o)
@@ -84,10 +84,10 @@ function bloom(ctx, m, F, R, o) {
   turned(m, [0, -0.1, 0], UP, 0.32, [[0.7, 0], [0.8, T * 0.4 / 0.32], [1.1, T / 0.32 + 0.3]], { sides: ctx.sides(10), paint: v => m.flex(0.04, v * 0.3, ph).ink(pal.stemAt(0.6 + 0.3 * v), 0.6 + 0.4 * v).glow() })
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, h = T * (0.2 + 0.13 * i); turned(m, [Math.cos(a) * 0.3, h, Math.sin(a) * 0.3], norm([Math.cos(a), 1.2, Math.sin(a)]), 0.05, PROFILES.spine, { sides: 3, paint: () => m.ink(pal.backAt(0.4)).glow() }) }
   const petal = (b, w0, spine, color, glowAt) => { const r = [Math.cos(b), 0, Math.sin(b)], s = [-Math.sin(b), 0, Math.cos(b)]; surface(m, 5, k, (u, v) => { const x = (u * 2 - 1) * w0 * Math.sin(Math.PI * (0.05 + 0.95 * v) ** 0.65) ** 0.8, [rr, hh] = spine(v); return add(add(mul(r, rr - 0.12 * x * x / w0), mul(s, x)), [0, hh + 0.08 * x * x / w0, 0]) }, { thin: true, paint: (u, v) => m.flex(0.12, 0.4 + 0.6 * v, ph).ink(color(u, v), 0.55 + 0.45 * v).glow(pal.glow, glowAt(v) * lit) }) }
-  const n2 = Math.round(o.petals * 0.5), L = o.long, op = o.open
+  const np = Math.max(8, Math.round(o.petals * clamp(ctx.detail * 1.5, 0.4, 1))), n2 = Math.round(np * 0.5), L = o.long, op = o.open
   for (let i = 0; i < n2; i++) petal(i / n2 * TAU + 0.3, 0.22, v => [0.3 + v * L * mix(0.55, 1, op), T + v * L * mix(0.8, 0.45, op) - v * v * 0.25 * op], (u, v) => pal.backAt(0.35 + 0.55 * v), () => 0)
-  for (let i = 0; i < o.petals - n2; i++) petal((i + 0.5) / (o.petals - n2) * TAU, 0.2, v => [0.26 + v * L * mix(0.4, 0.85, op), T + v * L * mix(0.95, 0.6, op)], (u, v) => pal.discAt(0.3 + 0.7 * v).map(c => c * (0.88 + 0.12 * Math.cos((u - 0.5) * 16))), v => (1 - v) ** 3 * 0.35)
-  for (let i = 0, n = ctx.count(30); i < n; i++) { const a = i * GOLDEN, rr = 0.06 + 0.16 * ((i * 7) % 5) / 5, top = T + 0.35 + 0.25 * rng.next(); tube(m, [[Math.cos(a) * rr, T * 0.6, Math.sin(a) * rr], [Math.cos(a) * rr * 1.6, top, Math.sin(a) * rr * 1.6]], { sides: 3, radius: () => 0.012, cap: 'none', paint: t => m.flex(0.1, 0.5 + 0.5 * t, ph).ink(pal.threadAt(t)).glow() }); turned(m, [Math.cos(a) * rr * 1.6, top, Math.sin(a) * rr * 1.6], UP, 0.025, PROFILES.ball, { sides: 4, paint: () => m.ink(pal.tip).glow(pal.glow2, 0.3 * lit) }) }
+  for (let i = 0; i < np - n2; i++) petal((i + 0.5) / (np - n2) * TAU, 0.2, v => [0.26 + v * L * mix(0.4, 0.85, op), T + v * L * mix(0.95, 0.6, op)], (u, v) => pal.discAt(0.3 + 0.7 * v).map(c => c * (0.88 + 0.12 * Math.cos((u - 0.5) * 16))), v => (1 - v) ** 3 * 0.35)
+  for (let i = 0, n = ctx.detail < 0.3 ? 0 : ctx.count(30); i < n; i++) { const a = i * GOLDEN, rr = 0.06 + 0.16 * ((i * 7) % 5) / 5, top = T + 0.35 + 0.25 * rng.next(); tube(m, [[Math.cos(a) * rr, T * 0.6, Math.sin(a) * rr], [Math.cos(a) * rr * 1.6, top, Math.sin(a) * rr * 1.6]], { sides: 3, radius: () => 0.012, cap: 'none', paint: t => m.flex(0.1, 0.5 + 0.5 * t, ph).ink(pal.threadAt(t)).glow() }); turned(m, [Math.cos(a) * rr * 1.6, top, Math.sin(a) * rr * 1.6], UP, 0.025, PROFILES.ball, { sides: 4, paint: () => m.ink(pal.tip).glow(pal.glow2, 0.3 * lit) }) }
   const sty = T + 0.55; tube(m, [[0, T * 0.5, 0], [0, sty, 0]], { sides: 5, radius: () => 0.03, cap: 'none', paint: t => m.flex(0.1, 0.5 + 0.5 * t, ph).ink(pal.discAt(0.2)).glow() })
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; turned(m, [0, sty, 0], norm([Math.cos(a), 0.6, Math.sin(a)]), 0.02, [[1, 0], [1.2, 4], [0, 6]], { sides: 3, paint: () => m.flex(0.1, 1, ph).ink(pal.glow2).glow(pal.glow2, 0.7 * lit) }) }
 }
@@ -98,7 +98,7 @@ const tipAt = (G, l, size) => { const e = l.nodes.at(-1); G.tips.push({ limb: l,
 FORMS.cactusCandelabra = (rng, g) => {
   const G = new Grower(rng), H = g.height, r = H * g.girth, a0 = rng.range(0, TAU), side = [-Math.sin(a0), 0, Math.cos(a0)]
   const trunk = G.limb([0, 0, 0], out(a0, g.lean * 0.15), H, { r0: r, r1: r * 0.86, steps: 14, wander: g.wander * 0.12, bend: [side, rng.range(-0.12, 0.12)], tip: false }); tipAt(G, trunk)
-  const n = Math.max(0, Math.round(g.arms * rng.range(0.4, 0.8)))
+  const n = Math.max(0, Math.round(g.arms * rng.range(0.3, 0.6)))
   for (let i = 0; i < n; i++) {
     const t = mix(0.28, 0.68, (i + rng.next()) / Math.max(1, n)), f = G.at(trunk, t), a = a0 + i * GOLDEN * 1.3 + rng.range(-0.3, 0.3), ra = r * rng.range(0.62, 0.82), L = H * rng.range(0.3, 0.55) * (1.1 - t * 0.5), reach = r * rng.range(1.6, 2.8)
     const p0 = mad(f.p, flat(a), r * 0.3), elbow = mad(mad(f.p, flat(a), r + reach), UP, ra * 0.4), pts = curve([p0, mad(mad(f.p, flat(a), r * 0.6 + reach * 0.5), UP, -ra * 0.2), elbow, mad(elbow, UP, ra * 1.6), mad(mad(elbow, UP, L), flat(a), rng.range(-0.2, 0.4) * ra)], 20)
@@ -111,7 +111,7 @@ FORMS.cactusOrgan = (rng, g) => {
   const G = new Grower(rng), H = g.height, n = Math.max(4, Math.round(g.arms * 1.3)), r = H * g.girth * 0.65, a0 = rng.range(0, TAU)
   for (let i = 0; i < n; i++) {
     const q = Math.sqrt((i + 0.5) / n), a = a0 + i * GOLDEN, foot = [Math.cos(a) * q * r * Math.sqrt(n) * 0.95, 0, Math.sin(a) * q * r * Math.sqrt(n) * 0.95], L = H * mix(1, 0.45, q) * rng.range(0.8, 1.1), lean = q * mix(0.15, 0.45, g.spread)
-    const pts = walk(foot, out(a, lean + 0.3 * q), L, 12, (d, t) => add(d, [0, 0.06 + 0.05 * t, 0])), l = limbOf(G, pts, r * rng.range(0.85, 1.1), r * 0.85)
+    const r0 = r * rng.range(0.85, 1.1), pts = [foot, ...walk([foot[0], r0 * 1.3, foot[2]], out(a, lean + 0.3 * q), L - r0 * 1.3, 12, (d, t) => add(d, [0, 0.06 + 0.05 * t, 0]))], l = limbOf(G, pts, r0, r * 0.85)
     tipAt(G, l)
   }
   return G.done()
@@ -121,7 +121,7 @@ FORMS.cactusBarrel = (rng, g) => {
   const G = new Grower(rng), H = g.height, R = H * 0.3, n = rng.chance(0.5) ? 1 : rng.int(2, 6), a0 = rng.range(0, TAU)
   for (let i = 0; i < n; i++) {
     const k = i ? rng.range(0.3, 0.6) : 1, r = R * k, a = a0 + i * GOLDEN * 1.6, d = i ? R * (0.95 + 0.25 * k) : 0, foot = [Math.cos(a) * d, -r * 0.04, Math.sin(a) * d], L = r * rng.range(1.4, 2.2)
-    const l = limbOf(G, walk(foot, out(a, i ? rng.range(0.15, 0.4) : 0), L, 10), r * 0.82, r * 0.9, { ribs: Math.round(rng.range(14, 26) * (0.7 + 0.3 * k)) })
+    const l = limbOf(G, [foot, ...walk([foot[0], r * 0.35, foot[2]], out(a, i ? rng.range(0.12, 0.35) : 0), L - r * 0.35, 10)], r * 0.82, r * 0.9, { ribs: Math.round(rng.range(14, 26) * (0.7 + 0.3 * k)) })
     for (const nd of l.nodes) nd.r *= 1 + 0.32 * Math.sin(Math.PI * clamp(nd.u * 1.05)) ** 1.2
     tipAt(G, l, r * 0.85)
   }
@@ -185,12 +185,14 @@ export function fatLeaf(ctx, m, pts, side, W, o, youth, fx, fine = 1) {
 
 /** A rosette: leaves on the golden angle (or a five-row spiral), old ones low and long, young ones small and upright at the heart. Grows along +y. */
 ORGANS.rosette = (ctx, m, f, R, tip) => {
-  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng } = ctx, n = Math.max(6, Math.round(o.n * (tip?.youth ? mix(1, 0.55, tip.youth) : 1))), ph = rng.next(), fine = clamp(R / (ctx.height * 0.3), 0.45, 1)
+  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng } = ctx, n = Math.max(6, Math.round(o.n * (tip?.youth ? mix(1, 0.55, tip.youth) : 1) * mix(0.5, 1, clamp(ctx.detail * 1.4)))), ph = rng.next(), fine = clamp(R / (ctx.height * 0.3), 0.45, 1)
   m.at(f, R)
   for (let i = 0; i < n; i++) {
     const k = i / n, th = i * o.angle + rng.range(-0.03, 0.03), L = mix(1, o.inner, k ** 0.85), e0 = mix(o.lift0, o.lift1, k ** 0.8), rad = [Math.cos(th), 0, Math.sin(th)], side = [-Math.sin(th), 0, Math.cos(th)]
     const pts = []; let p = add(mul(rad, 0.05 * (1 - k)), [0, 0.12 * k ** 1.5 * (1 + o.thick), 0])
-    for (let j = 0; j <= 10; j++) { pts.push(p); const e = e0 + o.curl * (j / 10) * (1 - 0.6 * k); p = add(p, add(mul(rad, Math.cos(e) * L / 10), [0, Math.sin(e) * L / 10, 0])) }
+    const keel = R * (L * o.wide * (o.thick * 0.7 + Math.sqrt(Math.max(0, 1 - f.y[1] ** 2))) + 0.01), wy = q => f.o[1] + R * (f.x[1] * q[0] + f.y[1] * q[1] + f.z[1] * q[2])
+    // Leaves that bow down rest on the ground instead of passing through it.
+    for (let j = 0; j <= 10; j++) { const y = wy(p); pts.push(y < keel && f.y[1] > 0.3 ? [p[0], p[1] + (keel - y) / (R * f.y[1]), p[2]] : p); const e = e0 + o.curl * (j / 10) * (1 - 0.6 * k); p = add(p, add(mul(rad, Math.cos(e) * L / 10), [0, Math.sin(e) * L / 10, 0])) }
     fatLeaf(ctx, m, pts, side, L * o.wide, o, k, v => m.flex(0.035 * L, v, ph + i * 0.13), fine * (0.7 + 0.3 * L))
   }
   if (tip?.mast ?? rng.chance(0.25)) mast(ctx, m, o, ph)
