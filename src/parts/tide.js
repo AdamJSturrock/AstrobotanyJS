@@ -8,6 +8,7 @@ import { anemoneOptions } from './tide-anemone.js'
 import { holdfast, kelpOptions } from './tide-kelp.js'
 import { lilyOptions, radix } from './tide-lily.js'
 import { penOptions } from './tide-pen.js'
+import { softOptions } from './tide-softree.js'
 
 /** The stock order of work, with tips that carry their own head size and plan-aware head options. */
 export function buildAnemone(ctx, m) {
@@ -47,4 +48,14 @@ export function buildPen(ctx, m) {
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
   heads(ctx, m, sk, { gap: 0 })
+}
+
+/** Soft trees: blossoms thin out as their number grows, so a bushy tree stays within budget. */
+export function buildSoft(ctx, m) {
+  const o = ctx.once('soft', rng => softOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, soft: o, k: ctx.k })
+  o.crowd = sk.tips.length
+  STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
+  m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
+  m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
+  heads(ctx, m, sk, { gap: 0.5 })
 }
