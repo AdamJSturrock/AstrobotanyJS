@@ -46,7 +46,7 @@ export function pad(m, f, nu, nv, outline, { thick = () => 0.03, dome = () => 0,
 
 /** How far a leaf or tendril swings at its tip and its rhythm; an organ on its end borrows this so they move as one. */
 export const swayOf = l => [dist(l.nodes[0].p, l.nodes.at(-1).p) * (l.kind === 'tendril' ? 0.22 : 0.12), l.nodes[0].phase]
-const SWINGS = new Set(['tendril', 'blade', 'petiole', 'lash'])
+const SWINGS = new Set(['tendril', 'blade', 'petiole', 'lash', 'stalk'])
 
 /** Heads at every tip, sized by the form (tip.size radius, tip.reach height). Foreign forms fall back to the stock heads. */
 export function heads(ctx, m, sk) {
@@ -75,7 +75,7 @@ export function blade(ctx, m, l, { width = l.width ?? l.nodes[0].r * 3, shape = 
 export function moss(ctx, m, r, { tone = 0.18 } = {}) {
   const { rng, pal } = ctx, o = rng.range(0, 99), lump = (x, z) => fbm(x / r * 2.5 + o, 0, z / r * 2.5, 3)
   m.at().bind(0, 0).flex(0).glow().skin(0.3, 0.15)
-  surface(m, ctx.k(40, 12), ctx.k(10, 4), (u, v) => { const a = u * TAU, q = 1 - v, w = 1 + 0.22 * noise(Math.cos(a) * 2 + o, Math.sin(a) * 2, 0), x = Math.cos(a) * q * r * w, z = Math.sin(a) * q * r * w; return [x, Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z)) - 0.004 * r), z] }, { loop: true, paint: (u, v, p) => m.ink(pal.stemAt(tone + 0.15 * lump(p[0], p[2])), 0.45 + 0.4 * v) })
+  surface(m, ctx.k(40, 12), ctx.k(10, 4), (u, v) => { const a = u * TAU, q = 1 - v, w = 1 + 0.22 * noise(Math.cos(a) * 2 + o, Math.sin(a) * 2, 0), x = Math.cos(a) * q * r * w, z = Math.sin(a) * q * r * w; return [x, Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z)) - 0.004 * r), z] }, { loop: true, paint: (u, v, p) => m.ink(pal.stemAt(tone + 0.15 * lump(p[0], p[2])).map((c, i) => mix(c, pal.base[i], 0.45) * 0.8), 0.45 + 0.4 * v) })
   const n = ctx.count(Math.round(160 * r / 0.25))
   for (let i = 0; i < n; i++) { const a = rng.range(0, TAU), q = Math.sqrt(rng.next()) * 0.92, x = Math.cos(a) * q * r, z = Math.sin(a) * q * r, y = Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z))), k = r * rng.range(0.01, 0.02); turned(m, [x, y - k * 0.5, z], norm(add(UP, mul(rng.dir(), 0.35))), k, PROFILES.nub, { sides: 5, paint: v => m.ink(pal.stemAt(tone + 0.25 + v * 0.3), 0.45 + 0.4 * v) }) }
 }
@@ -248,15 +248,17 @@ STEMS.creeper = (ctx, m, sk) => {
   const { pal } = ctx
   for (const l of sk.limbs) {
     if (l.kind === 'socket') continue
-    if (l.kind === 'blade') { blade(ctx, m, l); continue }
-    if (l.kind === 'tendril') { const [sw, ph] = swayOf(l); m.skin(0.35, 0.5); limbTube(ctx, m, l, { sides: 6, dense: 3, cap: 'none', color: (t, T) => (m.flex(sw, t, ph), pal.stemAt(0.3 + 0.35 * t)) }); continue }
-    if (l.kind === 'scape') { m.skin(0.3, 0.4); limbTube(ctx, m, l, { sides: 7, dense: 3 }); nodding(ctx, m, l); continue }
+    if (l.kind === 'blade' || l.kind === 'petiole') { blade(ctx, m, l, l.kind === 'petiole' ? { shape: t => 0.16 + 0.84 * Math.sin(Math.PI * clamp(t) ** 1.5) ** 0.6, thick: 0.12 } : {}); continue }
+    if (l.kind === 'tendril' || l.kind === 'stalk') { const [sw, ph] = swayOf(l); m.skin(0.35, 0.5); limbTube(ctx, m, l, { sides: l.kind === 'stalk' ? 8 : 6, dense: 3, cap: 'none', color: (t, T) => (m.flex(sw, t, ph), pal.stemAt(0.3 + 0.35 * t)) }); continue }
+    if (l.kind === 'scape') { m.skin(0.3, 0.4); limbTube(ctx, m, l, { sides: 7, dense: 3 }); FLOWERS[l.flower ?? 'nodding'](ctx, m, l); continue }
     const step = ctx.rng.range(0.05, 0.09) * ctx.height
     m.skin(0.3, 0.45); limbTube(ctx, m, l, { sides: l.depth ? 8 : 14, dense: 3, swell: (t, T) => 1 + 0.12 * Math.exp(-((T * ctx.height / step % 1 - 0.5) ** 2) * 160), color: (t, T, a, p) => { const c = pal.stemAt(T * 0.85), b = Math.exp(-((T * ctx.height / step % 1 - 0.5) ** 2) * 220); return c.map((x, i) => mix(x * (0.85 + 0.15 * Math.cos(a * 5)), pal.top[i], b * 0.3)) } })
   }
 }
+/** Flowers at the end of a scape, by name. Other team files add to this. */
+export const FLOWERS = {}
 /** A nodding flower at the end of a scape: sepals like a skirt, long petals hanging past an umbrella. Local +y hangs along the scape. */
-export function nodding(ctx, m, l) {
+FLOWERS.nodding = function nodding(ctx, m, l) {
   const { pal, rng, lit } = ctx, e = l.nodes.at(-1), R = ctx.height * rng.range(0.028, 0.042), f = frame(e.p, l.dir), n = 5, ph = e.phase, k = ctx.k(8, 4)
   m.at(f, R).bind(e.flex ?? 1, ph).skin(0.6, 0.4).glow()
   turned(m, [0, -0.15, 0], UP, 0.2, PROFILES.ball, { sides: 10, paint: v => m.flex(0.3, 0.5, ph).ink(pal.stemAt(0.75 + 0.25 * v), 0.7) })
