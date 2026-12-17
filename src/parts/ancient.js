@@ -1,10 +1,13 @@
 // Anatomy of team ancient: shields, antlers, diamond bark, spore cones, liverwort parasols, quilted pads, forked whorls, carpet flora, ruin hosts and resurrection rosettes.
-import { add, clamp, cross, curve, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU, toWorld } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { implicit, smax, smin } from '../core/implicit.js'
 import { STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
+
+const cMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+const cMul = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
 
 /** Project a point onto an implicit surface f(x, y, z) = 0; returns { p, n } with unit normal. */
 export function sdfPull(f, R) {
@@ -50,159 +53,287 @@ export function renderHost(ctx, m, S, { cell, o = 0, wood = false, cut = true, s
 // HORNFERN: dead snag / floating stone hosts, clasping shields, forked antlers
 // ============================================================================
 
-/** Hosts for staghorn ferns: dead snag, mossy pillar, hovering sky-stone, or bowed branch. */
+/** Hosts for staghorn ferns: weathered snag, tall pillar trunk, craggy floating stone shard, or sweeping branch arch. */
 export function hornHost(H, rng, kind) {
   const o = rng.range(0, 80), sgn = rng.sign()
   if (kind === 'float') {
-    const cy = H * 0.66, R = H * rng.range(0.19, 0.25), sx = rng.range(0.9, 1.25), sy = rng.range(0.68, 0.95), sz = rng.range(0.8, 1.1)
+    // Craggy, stratified, spire-like floating sky-stone (never a round potato lump!) with shields wrapping its waist.
+    const cy = H * 0.65, R = H * rng.range(0.135, 0.165)
+    const sx = rng.range(0.72, 0.92), sy = rng.range(1.24, 1.48), sz = rng.range(0.64, 0.84)
     const f = (x, y, z) => {
-      const q = (Math.hypot(x / sx, (y - cy) / sy, z / sz) - R) * 0.72
-      const pit = smooth(0.15, 0.55, noise(x / R * 4.5 + o, y / R * 4.5, z / R * 4.5)) * R * 0.08
-      return q + fbm(x / R * 2.5 + o, y / R * 2.5, z / R * 2.5, 4) * R * 0.18 + pit
+      const dy = (y - cy) / (R * sy)
+      const taper = dy < 0 ? 1 - 0.36 * clamp(-dy) : 1 - 0.24 * clamp(dy)
+      const q = (Math.hypot(x / (sx * taper), (y - cy) / sy, z / (sz * taper)) - R) * 0.72
+      const strata = Math.sin((y - cy) / R * 7.8 + o) * R * 0.045
+      const facet = fbm(x / R * 2.8 + o, y / R * 2.4, z / R * 2.8, 4) * R * 0.16
+      return q + strata + facet
     }
-    const pull = sdfPull(f, R)
+    const pull = sdfPull(f, R), a0 = rng.range(-0.5, 0.5)
+    const front = norm([Math.cos(a0), 0, Math.sin(a0)]), back = [-front[0], 0, -front[2]]
+    const waistY = cy - R * 0.14, hostR = R * Math.max(sx, sz) * 0.88
     return {
       f, pull, floating: true, wood: false, cut: false, R,
       min: [-R * sx * 1.45, Math.max(0.05 * H, cy - R * sy * 1.45), -R * sz * 1.45],
       max: [R * sx * 1.45, cy + R * sy * 1.45, R * sz * 1.45],
       seats: [
-        { p: pull([R * sx * 0.85, cy + R * 0.06, R * 0.25]).p, d: norm([0.9, 0.15, 0.3]), r: R * 1.05 },
-        { p: pull([-R * sx * 0.8, cy + R * 0.12, -R * 0.25]).p, d: norm([-0.85, 0.25, -0.3]), r: R * 0.78 },
+        { center: [0, waistY, 0], axis: [0, 1, 0], front, hostR, p: pull(mad([0, waistY, 0], front, hostR * 1.2)).p, d: front, r: H * 0.205 },
+        { center: [0, cy + R * 0.1, 0], axis: [0, 1, 0], front: back, hostR: hostR * 0.9, p: pull(mad([0, cy + R * 0.1, 0], back, hostR * 1.2)).p, d: back, r: H * 0.14 },
       ],
       center: [0, cy, 0],
     }
   }
   if (kind === 'arch') {
-    const pts = curve([[sgn * -H * 0.22, 0, 0], [sgn * -H * 0.18, H * 0.36, H * 0.03], [0, H * 0.68, -H * 0.02], [sgn * H * 0.28, H * 0.84, H * 0.04], [sgn * H * 0.44, H * 0.8, H * 0.02]], 10)
-    const r0 = H * 0.075, segs = []
-    for (let i = 1; i < pts.length; i++) segs.push({ a: pts[i - 1], b: pts[i], d: sub(pts[i], pts[i - 1]), r0: mix(r0 * 1.3, r0 * 0.48, (i - 1) / (pts.length - 1)), r1: mix(r0 * 1.3, r0 * 0.48, i / (pts.length - 1)) })
+    const pts = curve([
+      [sgn * -H * 0.26, 0, 0],
+      [sgn * -H * 0.2, H * 0.38, H * 0.03],
+      [0, H * 0.68, -H * 0.02],
+      [sgn * H * 0.28, H * 0.84, H * 0.04],
+      [sgn * H * 0.44, H * 0.8, H * 0.02],
+    ], 10)
+    const r0 = H * 0.072, segs = []
+    for (let i = 1; i < pts.length; i++) {
+      segs.push({
+        a: pts[i - 1], b: pts[i], d: sub(pts[i], pts[i - 1]),
+        r0: mix(r0 * 1.35, r0 * 0.44, (i - 1) / (pts.length - 1)),
+        r1: mix(r0 * 1.35, r0 * 0.44, i / (pts.length - 1)),
+      })
+    }
     const f = (x, y, z) => {
       let d = 1e3
       for (const s of segs) {
-        const px = x - s.a[0], py = y - s.a[1], pz = z - s.a[2], l2 = dot(s.d, s.d) || 1e-6, t = clamp((px * s.d[0] + py * s.d[1] + pz * s.d[2]) / l2)
+        const px = x - s.a[0], py = y - s.a[1], pz = z - s.a[2], l2 = dot(s.d, s.d) || 1e-6
+        const t = clamp((px * s.d[0] + py * s.d[1] + pz * s.d[2]) / l2)
         const e = Math.hypot(px - s.d[0] * t, py - s.d[1] * t, pz - s.d[2] * t) - mix(s.r0, s.r1, t)
         d = d > 900 ? e : smin(d, e, r0 * 0.45)
       }
-      return d + fbm(x / H * 10 + o, y / H * 5, z / H * 10, 3) * H * 0.016
+      return d + fbm(x / H * 10 + o, y / H * 5, z / H * 10, 3) * H * 0.015
     }
-    const pull = sdfPull(f, H * 0.12), elbow = pts[6]
+    const pull = sdfPull(f, H * 0.12), elbow = pts[6], front = norm([sgn * 0.22, 0, 0.97])
+    const hostR = r0 * 0.88
     return {
-      f, pull, floating: false, wood: true, cut: true, R: r0 * 2.2,
+      f, pull, floating: false, wood: true, cut: true, R: r0 * 2.1,
       min: [-H * 0.56, 0, -H * 0.22], max: [H * 0.56, H * 0.98, H * 0.22],
-      seats: [{ p: pull(add(elbow, [0, r0 * 0.3, r0 * 1.1])).p, d: norm([sgn * 0.25, 0.2, 0.95]), r: H * 0.17 }],
+      seats: [{ center: elbow, axis: [0, 1, 0], front, hostR, p: pull(mad(elbow, front, hostR * 1.3)).p, d: front, r: H * 0.19 }],
       center: elbow,
     }
   }
-  // 'snag' or 'pillar': weathered trunk rising from ground with subtle lean and bark flutes.
-  const tall = kind === 'pillar' ? 0.94 : 0.86, R = H * (kind === 'pillar' ? 0.095 : 0.082), lean = rng.range(-0.14, 0.14)
+  // 'snag' or 'pillar': weathered trunk rising cleanly ABOVE the fern collar, with flared roots and an asymmetric broken stub.
+  const tall = kind === 'pillar' ? 0.96 : 0.94, R = H * (kind === 'pillar' ? 0.088 : 0.078), lean = rng.range(-0.12, 0.12)
+  const stubY = H * 0.72, stubDir = norm([sgn * 0.75, 0.55, rng.range(-0.35, 0.35)]), stubL = H * 0.2
+  const cxAt = t => lean * H * t * t + Math.sin(t * 4.5 + o) * H * 0.026
+  const czAt = t => Math.cos(t * 3.8 + o) * H * 0.022
+  const radAt = t => R * (1.1 - t * 0.44 + 0.88 * Math.exp(-t * 14))
+  const stubO = [cxAt(0.72), stubY, czAt(0.72)]
   const f = (x, y, z) => {
-    const t = clamp(y / H), cx = lean * H * t * t + Math.sin(t * 4.5 + o) * H * 0.03, cz = Math.cos(t * 3.8 + o) * H * 0.025
-    const a = Math.atan2(z - cz, x - cx), rad = R * (1.12 - t * 0.42 + 0.85 * Math.exp(-t * 14)) * (1 + 0.1 * Math.sin(a * 7 + t * 4))
-    const top = H * (tall + 0.05 * Math.sin(a * 3 + o))
-    return smax(Math.hypot(x - cx, z - cz) - rad, y - top, H * 0.025) + fbm(x / H * 9 + o, y / H * 4, z / H * 9, 3) * H * 0.018
+    const t = clamp(y / H), cx = cxAt(t), cz = czAt(t)
+    const a = Math.atan2(z - cz, x - cx), rad = radAt(t) * (1 + 0.1 * Math.sin(a * 7 + t * 4))
+    const top = H * (tall + 0.04 * Math.sin(a * 3 + o))
+    let d = smax(Math.hypot(x - cx, z - cz) - rad, y - top, H * 0.02)
+    if (kind === 'snag') {
+      const px = x - stubO[0], py = y - stubO[1], pz = z - stubO[2]
+      const u = clamp((px * stubDir[0] + py * stubDir[1] + pz * stubDir[2]) / stubL)
+      const sb = Math.hypot(px - stubDir[0] * u * stubL, py - stubDir[1] * u * stubL, pz - stubDir[2] * u * stubL) - R * mix(0.55, 0.22, u)
+      d = smin(d, sb, R * 0.35)
+    }
+    return d + fbm(x / H * 9 + o, y / H * 4, z / H * 9, 3) * H * 0.016
   }
   const pull = sdfPull(f, R * 1.4), a0 = rng.range(-0.6, 0.6)
   const mk = (yFrac, ang, sc) => {
-    const q = pull([Math.cos(ang) * R * 1.3, H * yFrac, Math.sin(ang) * R * 1.3])
-    return { p: q.p, d: norm(add(q.n, [0, 0.18, 0])), r: H * sc }
+    const c = [cxAt(yFrac), H * yFrac, czAt(yFrac)], front = [Math.cos(ang), 0, Math.sin(ang)], hostR = radAt(yFrac) * 1.04
+    const q = pull(mad(c, front, hostR * 1.35))
+    return { center: c, axis: [0, 1, 0], front, hostR, p: q.p, d: front, r: H * sc }
   }
-  const seats = kind === 'pillar' ? [mk(0.74, a0, 0.155), mk(0.46, a0 + 2.3, 0.125)] : [mk(0.64, a0, 0.175)]
-  return { f, pull, floating: false, wood: true, cut: true, R, min: [-H * 0.34, 0, -H * 0.32], max: [H * 0.34, H * 1.02, H * 0.32], seats, center: [0, H * 0.62, 0] }
+  const seats = kind === 'pillar' ? [mk(0.66, a0, 0.185), mk(0.39, a0 + 2.45, 0.145)] : [mk(0.56, a0, 0.215)]
+  return { f, pull, floating: false, wood: true, cut: true, R, min: [-H * 0.38, 0, -H * 0.34], max: [H * 0.38, H * 1.02, H * 0.34], seats, center: [0, H * 0.56, 0] }
 }
 
-/** Clasping basal shield frond hugging a trunk or stone, with scalloped upper crown and branching lit veins. */
-export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, cup = 0.48, phase = 0 } = {}) {
-  const { pal } = ctx, seed = phase * 37
-  m.at(f, R).bind(0.06, phase)
-  // u = angle round fan (-1..1), v = radial out from bud (0..1); wraps backward (-z) to clasp host.
-  surface(m, ctx.k(24, 10), ctx.k(16, 7), (u, v) => {
-    const s = (u - 0.5) * 2, ang = s * Math.PI * 0.88
-    const top = smooth(-0.2, 0.7, Math.cos(ang))
-    const crown = 1 + top * (0.28 + 0.14 * Math.sin(s * lobes * Math.PI) ** 2) * smooth(0.35, 1, v)
-    const r = (0.06 + v * 0.94) * crown * (0.82 + 0.18 * Math.cos(ang))
-    const x = Math.sin(ang) * r, y = Math.cos(ang) * r * 0.95 + 0.18 * v
-    const wrap = -cup * (x * x + Math.max(0, -y) * 0.4) + top * smooth(0.65, 1, v) * 0.22
-    const ridge = Math.sin(v * 22 + seed) * 0.018 * v + Math.abs(Math.cos(ang * lobes * 1.5)) ** 10 * 0.025 * Math.sin(Math.PI * v)
-    return [x, y, wrap + ridge + 0.08 * (1 - v)]
-  }, {
+/**
+ * Clasping staghorn shield frond: broad, deeply lobed, strongly ribbed & veined shingle frond
+ * wrapping cleanly around a trunk or floating stone of radius `wrapR`, with proud scalloped upper crown.
+ */
+export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.65, phase = 0, heroVeins = false } = {}) {
+  const { pal } = ctx, nL = Math.max(3, Math.round(lobes)), freq = nL * 1.8, asym = Math.sin(phase * 19.3) * 0.35
+  const effR = Math.max(R * 0.32, wrapR)
+
+  const pointAt = (u, v) => {
+    const s = (u - 0.5) * 2, ang = s * Math.PI * 0.78
+    const topMask = smooth(-0.18, 0.52, Math.cos(ang))
+    const pWave = Math.cos(ang * freq + asym)
+    const sWave = Math.cos(ang * freq * 2 + asym * 2)
+    const lobeProf = 0.14 + 0.44 * ((0.5 + 0.5 * pWave) ** 1.3)
+    const secScallop = 0.045 * Math.cos(ang * freq * 3 + asym * 2)
+    const rEdge = (0.72 + 0.28 * Math.cos(ang * 0.65)) * (1 + topMask * (lobeProf + secScallop))
+    const rad = R * mix(0.06, rEdge, v ** 0.92)
+    const arcX = Math.sin(ang) * rad
+    const yLocal = Math.cos(ang) * rad * 0.96 + 0.12 * R * v
+    // Cylindrical wrap matching the host trunk/stone radius so overlapping shingles hug cleanly without clipping.
+    const phi = clamp(arcX / effR, -1.68, 1.68)
+    const nxC = Math.sin(phi), nzC = Math.cos(phi)
+    const cx = effR * nxC, czWrap = effR * (nzC - 1)
+    const crownFlare = R * 0.28 * topMask * (smooth(0.38, 1, v) ** 1.35)
+    const lowHug = -R * 0.035 * smooth(-0.2, -0.75, Math.cos(ang)) * v
+    // Bold sculpted 3D primary + forked secondary radial ribs!
+    const rib1 = Math.max(0, pWave) ** 2 * Math.sin(Math.PI * clamp(v * 0.96))
+    const rib2 = Math.max(0, sWave) ** 2 * smooth(0.32, 0.84, v) * (1 - smooth(0.92, 1, v))
+    const ruff = Math.sin(ang * freq * 3 + asym * 2) * 0.018 * smooth(0.68, 1, v)
+    const lift = crownFlare + lowHug + R * (0.048 * rib1 + 0.024 * rib2 + ruff)
+    return [cx + nxC * lift, yLocal, czWrap + nzC * lift]
+  }
+
+  m.at(f, 1).bind(0.05, phase)
+  surface(m, ctx.k(48, 22), ctx.k(20, 9), pointAt, {
     thin: true,
     paint: (u, v, p) => {
-      const s = (u - 0.5) * 2, ang = s * Math.PI * 0.88, rim = smooth(0.84, 1, v)
-      const vein = Math.abs(Math.cos(ang * lobes * 1.5 + Math.sin(v * 7) * 0.25)) ** 16 * smooth(0.08, 0.5, v)
-      const net = Math.abs(Math.sin(v * 20 + Math.cos(ang * 9) * 1.5)) ** 14 * smooth(0.25, 0.9, v)
-      const base = age > 0.65 ? pal.stemAt(clamp(0.22 + v * 0.45)) : pal.leafAt(clamp(0.18 + v * 0.72 - age * 0.25))
-      const c = base.map((x, i) => mix(x, pal.rim[i], clamp(rim * 0.7 + vein * 0.4)))
-      const lit = (rim * 0.65 * smooth(-0.1, 0.6, Math.cos(ang)) + vein * 0.45 + net * 0.18) * (1 - age * 0.55)
-      m.flex(0.04, v, phase).skin(age > 0.65 ? 0.3 : 0.72, 0.26).ink(ctx.mark(c, m.world(p), v), 0.52 + 0.48 * v).glow(pal.glow, clamp(lit) * ctx.lit)
+      const s = (u - 0.5) * 2, ang = s * Math.PI * 0.78, rim = smooth(0.84, 1, v)
+      const topMask = smooth(-0.18, 0.52, Math.cos(ang))
+      const pWave = Math.cos(ang * freq + asym)
+      const sWave = Math.cos(ang * freq * 2 + asym * 2)
+      const vein1 = Math.max(0, pWave) ** 14 * smooth(0.04, 0.36, v)
+      const vein2 = Math.max(0, sWave) ** 14 * smooth(0.32, 0.72, v)
+      const [f1, f2] = cells(p[0] / R * 7.2 + phase * 11, p[1] / R * 7.2, p[2] / R * 7.2)
+      const retic = smooth(0.14, 0.02, f2 - f1) * smooth(0.18, 0.85, v) * 0.42
+      const valley = 0.72 + 0.28 * (0.5 + 0.5 * pWave)
+      const oldCol = cMix(pal.stemAt(clamp(0.18 + v * 0.48)), pal.backAt(clamp(0.22 + v * 0.48)), 0.45)
+      const freshCol = pal.leafAt(clamp(0.14 + v * 0.68 - age * 0.2))
+      const base = age > 0.58 ? oldCol : cMix(freshCol, oldCol, smooth(0.35, 0.62, age))
+      const col = cMix(cMul(base, valley), pal.rim, clamp(rim * 0.58 + vein1 * 0.52 + vein2 * 0.34 + retic * 0.22))
+      const lit = (vein1 * 0.58 + vein2 * 0.42 + retic * 0.28 + rim * topMask * 0.55) * (1 - age * 0.52)
+      const ao = clamp((0.46 + 0.54 * smooth(0, 0.55, v)) * (0.74 + 0.26 * valley), 0.28, 1)
+      m.flex(R * 0.035, v, phase).skin(age > 0.58 ? 0.32 : 0.74, 0.24, age > 0.58 ? 0 : 0.04)
+        .ink(ctx.mark(col, m.world(p), v), ao).glow(pal.glow, clamp(lit) * ctx.lit)
     },
   })
+
+  // Physical 3D raised branching veins on younger front shields so ribs catch grazing light & glow crisply!
+  if (heroVeins && ctx.detail > 0.35 && age < 0.68) {
+    const vSteps = 7
+    for (let k = -nL; k <= nL; k++) {
+      const ang = (k * TAU - asym) / freq
+      if (Math.abs(ang) > 1.88) continue
+      const u = ang / (Math.PI * 0.78) * 0.5 + 0.5
+      if (u < 0.06 || u > 0.94) continue
+      const pts = []
+      for (let j = 0; j <= vSteps; j++) {
+        const vv = mix(0.08, 0.88, j / vSteps), pt = pointAt(u, vv)
+        const nOut = norm([pt[0], 0, pt[2] + effR])
+        pts.push([pt[0] + nOut[0] * R * 0.009, pt[1], pt[2] + nOut[2] * R * 0.009])
+      }
+      tube(m, pts, {
+        keepRoot: true, sides: 4, cap: 'point',
+        radius: t => R * mix(0.015, 0.003, t ** 0.85),
+        paint: t => m.flex(R * 0.035, mix(0.08, 0.88, t), phase).skin(0.68, 0.32)
+          .ink(pal.rim, 0.75 + 0.25 * t).glow(pal.glow, (0.42 + 0.45 * t) * (1 - age * 0.45) * ctx.lit),
+      })
+      // Fork two slender secondary veinlets off mid-rib out toward adjacent sub-lobes.
+      for (const sg of [-1, 1]) {
+        const subPts = []
+        for (let j = 0; j <= 4; j++) {
+          const tt = j / 4, vv = mix(0.42, 0.86, tt), uu = clamp(u + sg * tt * (0.28 / nL), 0.05, 0.95)
+          const pt = pointAt(uu, vv), nOut = norm([pt[0], 0, pt[2] + effR])
+          subPts.push([pt[0] + nOut[0] * R * 0.007, pt[1], pt[2] + nOut[2] * R * 0.007])
+        }
+        tube(m, subPts, {
+          keepRoot: true, sides: 3, cap: 'point',
+          radius: t => R * mix(0.0085, 0.0022, t),
+          paint: t => m.flex(R * 0.035, mix(0.42, 0.86, t), phase).skin(0.72, 0.3)
+            .ink(pal.rim, 0.8).glow(pal.glow, (0.38 + 0.42 * t) * (1 - age * 0.45) * ctx.lit),
+        })
+      }
+    }
+  }
   m.at()
 }
 
-/** Fleshy felted staghorn antler frond that pours outward and forks dichotomously 2-3 times, lit along its edges and spore-tips. */
-export function antlerFrond(ctx, m, rootP, dir, sideHint, L, W, { depth = 2, droop = 0.7, spread = 0.55, phase = 0, curl = 0.4, felt = 1 } = {}) {
-  const { rng, pal } = ctx
+/**
+ * Fleshy felted staghorn antler frond pouring out below and around the shield collar:
+ * broad palmate-webbed forks (2-3 dichotomous tiers), sculpted mid-ribs, velvety matte felt and luminous lit edges.
+ */
+export function antlerFrond(ctx, m, rootP, dir, sideHint, L, W, { depth = 3, droop = 0.7, spread = 0.55, phase = 0, curl = 0.4, felt = 1 } = {}) {
+  const { rng, pal, height: H } = ctx
   const drawBlade = (p0, d0, side0, lenSeg, w0, w1, along0, along1, level) => {
-    const N = ctx.k(level ? 10 : 14, 5), nu = ctx.k(10, 5), pts = []
+    const N = ctx.k(level === 0 ? 12 : level === 1 ? 9 : 7, 5), nu = ctx.k(10, 5), pts = []
     let p = p0, d = norm(d0), side = norm(sub(side0, mul(d, dot(side0, d))))
     if (len(side) < 1e-5) side = perp(d)
-    const twist = rng.range(-0.45, 0.45) * (level + 1) * 0.5
+    const twist = rng.range(-0.38, 0.38) * (level + 1) * 0.42
     for (let i = 0; i <= N; i++) {
       const t = i / N
       const s = norm(rotate(side, d, twist * t)), up = cross(s, d)
       pts.push({ p, d, s, up, t })
       p = mad(p, d, lenSeg / N)
-      if (p[1] < ctx.height * 0.04) { p = [p[0], ctx.height * 0.04, p[2]]; d = norm([d[0], Math.max(0.15, d[1]), d[2]]) }
-      const pullDown = droop * (0.45 + t * 0.9) + (level ? 0.25 : 0)
-      d = norm(add(steer(d, norm([d[0] * 0.6, -1, d[2] * 0.6]), pullDown / N * 1.5), add(mul(up, curl * 0.35 * t / N), mul(rng.dir(), 0.06 / N))))
+      if (p[1] < H * 0.045) { p = [p[0], H * 0.045, p[2]]; d = norm([d[0], Math.max(0.18, d[1]), d[2]]) }
+      const pullDown = droop * (0.42 + t * 0.85) + (level ? 0.22 : 0)
+      const tipCurl = level >= depth - 1 ? curl * 0.48 * t : curl * 0.22 * t
+      d = norm(add(steer(d, norm([d[0] * 0.55, -1, d[2] * 0.55]), pullDown / N * 1.45), add(mul(up, tipCurl / N), mul(rng.dir(), 0.05 / N))))
       side = norm(sub(side, mul(d, dot(side, d))))
       if (len(side) < 1e-5) side = perp(d)
     }
-    const isTip = level >= depth, forks = isTip ? 0 : 2
+    const isTip = level >= depth
     m.at().root(rootP, [0, 1, 0], true); m.held = true
     surface(m, nu, N, (u, v) => {
       const q = pts[Math.round(v * N)], x = (u - 0.5) * 2, ax = Math.abs(x)
-      const flare = !isTip ? smooth(0.62, 1, v) * 0.55 : 0
-      const taper = isTip ? Math.sqrt(Math.max(0.002, 1 - smooth(0.72, 1, v) ** 2.2)) : 1
+      // Broad webbed palmate flare leading smoothly into every dichotomous Y-fork!
+      const flare = !isTip ? (smooth(0.52, 1, v) ** 1.25) * 0.62 : 0
+      const taper = isTip ? Math.sqrt(Math.max(0.003, 1 - (smooth(0.68, 1, v) ** 2.1))) : 1
       const w = mix(w0, w1, v) * (1 + flare) * taper
-      const cup = (ax * ax * 0.22 - Math.exp(-x * x * 16) * 0.16) * w
-      const ruff = Math.sin(v * 14 + phase * 12) * 0.06 * w * ax * ax
+      const midKeel = Math.exp(-x * x * 18) * 0.16
+      const subRib = Math.exp(-((ax - 0.52) ** 2) * 32) * 0.065
+      const cup = (ax * ax * 0.22 - midKeel + subRib) * w
+      const ruff = Math.sin(v * 13 + phase * 11) * 0.055 * w * ax * ax
       return add(q.p, add(mul(q.s, x * w), mul(q.up, cup + ruff)))
     }, {
       thin: true,
       paint: (u, v, p) => {
         const x = Math.abs((u - 0.5) * 2), al = mix(along0, along1, v)
-        const edge = smooth(0.74, 1, x), mid = 1 - smooth(0, 0.18, x), sporePad = isTip ? smooth(0.55, 0.96, v) * (1 - x * 0.4) : 0
-        const base = pal.leafAt(clamp(0.15 + al * 0.72))
-        const c = base.map((q, i) => mix(mix(q, pal.rim[i], edge * 0.75 + mid * 0.22), pal.tip[i], sporePad * 0.45))
-        const glowAmt = clamp(edge * 0.85 + mid * 0.28 + sporePad * 0.75) * ctx.lit
-        m.bind(0.08, phase).flex(L * 0.28, al, phase).skin(0.78, 0.22, 0.08).ink(ctx.mark(c, p, al), 0.58 + 0.42 * al).glow(sporePad > 0.45 ? pal.glow2 : pal.glow, glowAmt)
+        const edge = smooth(0.68, 1, x), mid = 1 - smooth(0, 0.16, x)
+        const feltDust = 0.5 + 0.5 * fbm(p[0] / H * 18, p[1] / H * 18, p[2] / H * 18, 2)
+        const sori = isTip ? smooth(0.52, 0.94, v) * (1 - x * 0.45) : (!isTip ? smooth(0.72, 0.98, v) * (1 - x) * 0.45 : 0)
+        const base = pal.leafAt(clamp(0.14 + al * 0.68))
+        // Silvery velvety stellate felt dusting + bright edge highlight + warm fertile sori patches.
+        const felted = cMix(base, pal.rim, clamp(felt * 0.22 * feltDust + edge * 0.78 + mid * 0.24))
+        const col = cMix(felted, pal.tip, sori * 0.42)
+        const glowAmt = clamp(edge * 0.88 + mid * 0.26 + sori * 0.68) * ctx.lit
+        m.bind(0.06, phase).flex(L * 0.28, al, phase).skin(0.78, 0.16, 0.12)
+          .ink(ctx.mark(col, p, al), 0.54 + 0.46 * al).glow(sori > 0.48 ? pal.glow2 : pal.glow, glowAmt)
       },
     })
-    // Velvety glowing felt cilia lining the antler edges.
-    if (felt > 0.25 && ctx.detail > 0.25) {
-      const k = ctx.count(isTip ? 10 : 7)
+
+    // Fine luminous velvety edge-felt cilia haloing BOTH margins of every antler fork!
+    if (felt > 0.2 && ctx.detail > 0.25) {
+      const k = ctx.count(isTip ? 11 : 8)
       for (let i = 1; i < k; i++) {
         const v = i / k, q = pts[Math.min(N, Math.round(v * N))], al = mix(along0, along1, v)
-        const w = mix(w0, w1, v) * (isTip ? Math.sqrt(Math.max(0.05, 1 - smooth(0.72, 1, v) ** 2)) : 1 + smooth(0.62, 1, v) * 0.5)
+        const w = mix(w0, w1, v) * (isTip ? Math.sqrt(Math.max(0.05, 1 - (smooth(0.68, 1, v) ** 2))) : 1 + (smooth(0.52, 1, v) ** 1.25) * 0.58)
         for (const sg of [-1, 1]) {
-          const ep = add(q.p, add(mul(q.s, sg * w * 0.96), mul(q.up, w * 0.2))), ed = norm(add(mul(q.s, sg * 0.85), add(mul(q.d, 0.45), mul(q.up, 0.25))))
-          turned(m, ep, ed, w * 0.085, [[0.8, 0], [0.55, 2.2], [0, 4.5]], { sides: 3, paint: t => m.bind(0.08, phase).flex(L * 0.28, al, phase).skin(0.85, 0.2).ink(pal.rim, 0.85).glow(pal.glow, (0.35 + t * 0.55) * ctx.lit) })
+          const ep = add(q.p, add(mul(q.s, sg * w * 0.96), mul(q.up, w * 0.18)))
+          const ed = norm(add(mul(q.s, sg * 0.88), add(mul(q.d, 0.44), mul(q.up, 0.2))))
+          turned(m, ep, ed, w * 0.068 * (0.7 + felt * 0.45), [[0.75, 0], [0.48, 2.4], [0, 4.8]], {
+            sides: 3,
+            paint: t => m.bind(0.06, phase).flex(L * 0.28, al, phase).skin(0.88, 0.14, 0.12)
+              .ink(pal.rim, 0.85).glow(pal.glow, (0.4 + t * 0.58) * ctx.lit),
+          })
         }
       }
     }
     m.held = false
-    if (forks) {
-      const end = pts[N], splitA = mix(0.28, 0.62, spread) * rng.range(0.82, 1.18)
+
+    if (!isTip) {
+      const end = pts[N], splitA = mix(0.28, 0.56, spread) * rng.range(0.84, 1.16)
+      const mainSide = rng.sign()
       for (let k = 0; k < 2; k++) {
-        const sg = k === 0 ? -1 : 1, ang = sg * splitA
-        const childD = norm(add(mul(end.d, Math.cos(ang)), add(mul(end.s, Math.sin(ang)), mul(end.up, rng.range(-0.12, 0.14)))))
-        const startP = add(end.p, mul(end.s, sg * w1 * 0.46))
-        drawBlade(startP, childD, end.s, lenSeg * rng.range(0.62, 0.82), w1 * 0.72, w1 * (level + 1 >= depth ? 0.52 : 0.68), along1, Math.min(1, along1 + (1 - along1) * (level + 1 >= depth ? 1 : 0.55)), level + 1)
+        const sg = k === 0 ? -1 : 1, isLonger = sg === mainSide
+        const ang = sg * splitA * (isLonger ? 0.9 : 1.12)
+        const childD = norm(add(mul(end.d, Math.cos(ang)), add(mul(end.s, Math.sin(ang)), mul(end.up, rng.range(-0.1, 0.14)))))
+        const startP = add(mad(end.p, end.d, -w1 * 0.14), mul(end.s, sg * w1 * 0.44))
+        const nextL = lenSeg * (isLonger ? rng.range(0.74, 0.9) : rng.range(0.58, 0.76))
+        const nextDepth = !isLonger && level === 1 && depth >= 3 && rng.chance(0.42) ? level + 1 : depth
+        const nextW0 = w1 * (isLonger ? 0.76 : 0.66), nextW1 = w1 * (level + 1 >= nextDepth ? 0.48 : 0.66)
+        const nextAl1 = Math.min(1, along1 + (1 - along1) * (level + 1 >= nextDepth ? 1 : 0.52))
+        drawBlade(startP, childD, end.s, nextL, nextW0, nextW1, along1, nextAl1, level + 1 > nextDepth ? depth : level + 1)
       }
     }
   }
-  drawBlade(rootP, dir, sideHint, L * 0.48, W * 0.62, W, 0, 0.44, 0)
+  const seg0 = depth >= 3 ? L * 0.36 : L * 0.46
+  drawBlade(rootP, dir, sideHint, seg0, W * 0.58, W, 0, depth >= 3 ? 0.34 : 0.44, 0)
   m.at()
 }
 
@@ -640,143 +771,294 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
 }
 
 // ============================================================================
-// GLOWCARPET: lightweight overlapping ground-cover mat & miniature flora
+// GLOWCARPET: miniature alien ecosystem — pillowed multi-hued velvet moss turf,
+// scattered edge clumps, crusts, stars, stalked cups, trumpets, bead clusters & winking threads
+// (strictly < 4,000 triangles at detail 0.2!)
 // ============================================================================
 
-/** Height function + ruffled round moss/crust mat (ultra-light at detail <= 0.3). */
+/** Deeply lobed, multi-hued velvet moss cushion base (180 tris at detail <= 0.3). */
 export function carpetBase(ctx, m, R, moundH, kind, seed) {
   const { pal } = ctx, lo = ctx.detail <= 0.3
-  const nu = lo ? 24 : ctx.k(48, 24), nv = lo ? 8 : ctx.k(18, 10)
-  const edgeR = a => R * (1 + 0.12 * Math.sin(a * 5 + seed) + 0.07 * Math.cos(a * 9 - seed * 1.7) + 0.04 * Math.sin(a * 14 + seed * 2.3))
+  const nu = lo ? 18 : ctx.k(44, 22), nv = lo ? 5 : ctx.k(14, 8)
+  // Deep irregular peninsulas & coves so the patch never reads as a round coaster!
+  const edgeR = a => R * (0.86 + 0.19 * Math.sin(a * 3 + seed) + 0.11 * Math.cos(a * 5 - seed * 1.6) + 0.06 * Math.sin(a * 8 + seed * 2.1))
   const heightAt = (x, z) => {
     const a = Math.atan2(z, x), er = edgeR(a), q = Math.hypot(x, z) / (er || 1)
     if (q >= 1) return 0.002
-    const edgeFall = smooth(1, 0.74, q)
-    const base = kind === 'fairyring' ? moundH * (0.45 + 0.55 * Math.sin(clamp(q) * Math.PI) ** 1.1) : moundH * (1 - q * q * 0.72)
-    const pillows = (0.5 + 0.5 * fbm(x / R * 3.8 + seed, 0.7, z / R * 3.8, 3)) * moundH * 0.75
-    const bumps = (0.5 + 0.5 * noise(x / R * 11 + seed, 1.3, z / R * 11)) * moundH * 0.24
+    const edgeFall = smooth(1, 0.68, q)
+    const base = kind === 'fairyring' ? moundH * (0.42 + 0.65 * (Math.sin(clamp(q) * Math.PI) ** 1.05)) : moundH * (1.05 - q * q * 0.68)
+    const pillows = (0.5 + 0.5 * fbm(x / R * 3.6 + seed, 0.7, z / R * 3.6, 3)) * moundH * 0.92
+    const bumps = (0.5 + 0.5 * noise(x / R * 10 + seed, 1.3, z / R * 10)) * moundH * 0.28
     return Math.max(0.002, (base + pillows + bumps) * edgeFall + 0.002)
   }
   m.at().root([0, 0, 0], [0, 1, 0], false); m.held = true
-  // v = 0 at outer rim, v = 1 at center -> cross(dv, du) points UPWARD (+Y)!
+  // v = 0 outer rim -> v = 1 center => cross(dv, du) points UPWARD (+Y)!
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU, q = 1 - v, r = q * edgeR(a), x = Math.cos(a) * r, z = Math.sin(a) * r
     return [x, heightAt(x, z), z]
   }, {
     loop: true,
     paint: (u, v, p) => {
-      const q = 1 - v, n = fbm(p[0] / R * 4.5 + seed, p[1] * 8, p[2] / R * 4.5, 3)
-      const [f1, f2] = cells(p[0] / R * 6 + seed, 0.4, p[2] / R * 6)
-      const vein = smooth(0.14, 0.02, f2 - f1) * (kind === 'fairyring' ? smooth(0.65, 0.15, q) : 0.45)
-      const crust = smooth(0.12, 0.42, n)
-      const moss = pal.leafAt(clamp(0.14 + (1 - q * 0.45) * 0.55 + n * 0.45))
-      const c = moss.map((k, i) => mix(k, pal.discAt(0.55 + n * 0.4)[i], crust * 0.55))
-      const lit = (vein * 0.65 + smooth(0.32, 0.65, n) * 0.25) * smooth(1, 0.75, q)
-      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, 0.1).flex(0).skin(0.62, 0.28).ink(ctx.mark(c, p, 1 - q), 0.5 + 0.5 * smooth(0, moundH * 0.5, p[1])).glow(pal.glow, lit * ctx.lit)
+      const q = 1 - v
+      const n1 = fbm(p[0] / R * 4.2 + seed, 0.5, p[2] / R * 4.2, 3)
+      const n2 = fbm(p[0] / R * 7.5 - seed, 1.9, p[2] / R * 7.5, 2)
+      const [f1, f2] = cells(p[0] / R * 6.5 + seed, 0.4, p[2] / R * 6.5)
+      const seam = smooth(0.14, 0.02, f2 - f1)
+      const dotGlow = smooth(0.18, 0.04, f1) * smooth(0.95, 0.65, q)
+      // Multi-colour mottled velvet turf (deep base/stem pillows + top + throat + disc patches — never flat white!).
+      const mossCore = cMix(pal.base, pal.stem, clamp(0.38 + (1 - q * 0.4) * 0.45 + n1 * 0.4))
+      const patchTop = cMix(mossCore, pal.top, smooth(-0.08, 0.42, n1) * 0.72)
+      const patchAccent = cMix(patchTop, pal.throat, smooth(0.16, 0.52, n2) * 0.48)
+      const col = cMix(cMul(patchAccent, 1 - seam * 0.36), pal.disc, smooth(0.28, 0.65, n1 - n2 * 0.5) * 0.36)
+      const ao = clamp((0.36 + 0.64 * smooth(0, moundH * 0.65, p[1])) * (1 - seam * 0.35), 0.22, 1)
+      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, 0.1).flex(0).skin(0.58, 0.22)
+        .ink(ctx.mark(col, p, 1 - q), ao)
+        .glow(n2 > 0.05 ? pal.glow2 : pal.glow, clamp(dotGlow * 0.72 + seam * 0.16) * ctx.lit)
     },
   })
   m.held = false; m.at()
   return { heightAt, edgeR }
 }
 
-/** Overlapping ruffled foliose lichen crust plate sitting on a carpet mound. */
-export function carpetCrust(ctx, m, cx, cz, R, heightAt, lobes, seed, lo) {
-  const { pal } = ctx, nu = lo ? 10 : 20, nv = lo ? 3 : 6
-  m.at().root([cx, heightAt(cx, cz), cz], [0, 1, 0], true); m.held = true
+/** Detached pillowed satellite clump breaking up the edges of a glowcarpet (28 tris at detail <= 0.3). */
+export function carpetClump(ctx, m, cx, cz, r, h, seed, lo) {
+  const { pal } = ctx, nu = lo ? 7 : 14, nv = lo ? 2 : 5
+  const lobe = a => 1 + 0.22 * Math.sin(a * 3 + seed) + 0.11 * Math.cos(a * 5 - seed)
+  const heightAt = (x, z) => {
+    const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx), q = Math.hypot(dx, dz) / (r * lobe(a) || 1)
+    if (q >= 1) return 0.002
+    return Math.max(0.002, h * (1 - q * q) * smooth(1, 0.55, q) + 0.002)
+  }
+  const morph = Math.sin(seed * 7.1) > 0
+  m.at().root([cx, 0, cz], [0, 1, 0], false); m.held = true
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, q = 1 - v, sc = 1 + 0.24 * Math.sin(a * lobes + seed) * smooth(0.25, 1, q)
+    const a = u * TAU, q = 1 - v, rad = q * r * lobe(a), x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad
+    return [x, heightAt(x, z), z]
+  }, {
+    loop: true,
+    paint: (u, v, p) => {
+      const q = 1 - v
+      const base = morph ? cMix(pal.base, pal.top, 0.35 + (1 - q) * 0.55) : cMix(pal.stem, pal.throat, 0.32 + (1 - q) * 0.35)
+      const col = cMix(base, pal.disc, smooth(0.45, 0, q) * 0.35)
+      m.bind(0, seed * 0.13).flex(0).skin(0.56, 0.24)
+        .ink(ctx.mark(col, p, 1 - q), 0.42 + 0.58 * (1 - q))
+        .glow(morph ? pal.glow : pal.glow2, smooth(0.28, 0, q) * 0.45 * ctx.lit)
+    },
+  })
+  m.held = false; m.at()
+  return { heightAt, cx, cz, r }
+}
+
+/** Overlapping ruffled foliose lichen crust plate with contrasting glowing apothecium dot(s) (52 tris at detail <= 0.3). */
+export function carpetCrust(ctx, m, cx, cz, R, heightAt, lobes, seed, lo) {
+  const { pal } = ctx, nu = lo ? 9 : 20, nv = lo ? 2 : 6
+  const yC = heightAt(cx, cz)
+  m.at().root([cx, yC, cz], [0, 1, 0], true); m.held = true
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU, q = 1 - v, sc = 1 + 0.28 * Math.sin(a * lobes + seed) * smooth(0.2, 1, q)
     const r = q * R * sc, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r
-    const lift = smooth(0.6, 1, q) * R * 0.16 * (0.6 + 0.4 * Math.sin(a * lobes + seed))
-    return [x, heightAt(x, z) + 0.005 + lift, z]
+    const lift = smooth(0.55, 1, q) * R * 0.22 * (0.62 + 0.38 * Math.sin(a * lobes + seed))
+    return [x, heightAt(x, z) + 0.004 + lift, z]
   }, {
     loop: true, thin: true,
     paint: (u, v, p) => {
       const q = 1 - v, rim = smooth(0.72, 1, q)
-      const c = pal.discAt(clamp(0.2 + q * 0.78))
-      m.bind(0, seed * 0.1).flex(R * 0.06, q, u).skin(0.58, 0.44).ink(ctx.mark(c, p, q), 0.6 + 0.4 * q).glow(pal.glow, rim * 0.65 * ctx.lit)
+      const body = cMix(pal.top, pal.disc, 0.3 + q * 0.65)
+      const c = cMix(body, pal.rim, rim * 0.55)
+      m.bind(0, seed * 0.1).flex(R * 0.06, q, u).skin(0.62, 0.42)
+        .ink(ctx.mark(c, p, q), 0.56 + 0.44 * q).glow(pal.glow, rim * 0.62 * ctx.lit)
     },
   })
+  // Glowing saucer apothecia fruiting dot(s) in contrasting accent hue atop the lichen crust!
+  const dots = lo ? 1 : 3
+  for (let i = 0; i < dots; i++) {
+    const a = i * GOLDEN + seed, rr = i === 0 ? R * 0.14 : R * 0.42
+    const dx = cx + Math.cos(a) * rr, dz = cz + Math.sin(a) * rr, dy = heightAt(dx, dz) + 0.005
+    turned(m, [dx, dy, dz], [0, 1, 0], R * (i === 0 ? 0.18 : 0.13), [[0.9, 0], [0.65, 0.5], [0, 0.85]], {
+      sides: lo ? 4 : 6,
+      paint: v => m.bind(0, seed * 0.1 + i * 0.17).flex(0).skin(0.75, 0.85)
+        .ink(cMix(pal.throat, pal.tip, v * 0.65)).glow(pal.glow2, (0.55 + 0.4 * v) * ctx.lit),
+    })
+  }
   m.held = false; m.at()
 }
 
-/** Tiny flared pixie-cup lichen goblet with glowing rim beads (ultra-lean in low detail). */
+/** Stalked pixie-cup lichen goblet in contrasting accent colours with glowing rim/basin gems (52 tris at detail <= 0.3). */
 export function pixieCup(ctx, m, p, up, r, h, phase, lo) {
   const { pal } = ctx, f = frame(p, up)
   m.at(f, 1).bind(0, phase)
   const nu = lo ? 6 : 12, nv = lo ? 3 : 6
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, rad = r * (0.28 + 0.74 * v ** 1.25 + 0.08 * Math.sin(a * 6) * v)
+    const a = u * TAU
+    // Slender stalk (v 0..0.42) flaring smoothly into a sculpted goblet bowl (v 0.42..1).
+    const flare = smooth(0.32, 1, v) ** 1.35
+    const rad = r * (0.22 + 0.82 * flare + 0.09 * Math.sin(a * 6) * flare)
     return [Math.cos(a) * rad, v * h, Math.sin(a) * rad]
   }, {
     loop: true, thin: true,
-    paint: (u, v) => m.flex(h * 0.12, v, phase).skin(0.75, 0.45).ink(pal.discAt(clamp(0.2 + v * 0.78)), 0.5 + 0.5 * v).glow(pal.glow, (smooth(0.68, 1, v) * 0.78 + (1 - v) * 0.12) * ctx.lit),
+    paint: (u, v) => {
+      const cup = smooth(0.36, 1, v), rim = smooth(0.76, 1, v)
+      const col = cMix(cMix(pal.stem, pal.throat, cup * 0.7), pal.disc, smooth(0.55, 1, v) * 0.72)
+      m.flex(h * 0.12, v, phase).skin(0.72, 0.48)
+        .ink(cMix(col, pal.rim, rim * 0.45), 0.48 + 0.52 * v)
+        .glow(rim > 0.45 ? pal.glow2 : pal.glow, (rim * 0.82 + (1 - v) * 0.1) * ctx.lit)
+    },
   })
   if (lo) {
-    // One lean glowing spore-gem inside the cup rim.
-    turned(m, [0, h * 0.72, 0], [0, 1, 0], r * 0.42, [[0.5, 0], [0.9, 0.5], [0, 1]], { sides: 4, paint: () => m.flex(h * 0.12, 1, phase).skin(0.8, 0.8).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+    turned(m, [0, h * 0.72, 0], [0, 1, 0], r * 0.46, [[0.4, 0], [0.95, 0.55], [0, 1.1]], {
+      sides: 4, paint: () => m.flex(h * 0.12, 1, phase).skin(0.82, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
+    })
   } else {
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * TAU
-      turned(m, [Math.cos(a) * r * 0.96, h * 0.94, Math.sin(a) * r * 0.96], [Math.cos(a) * 0.2, 1, Math.sin(a) * 0.2], r * 0.19, PROFILES.bead, {
-        sides: 5, paint: v => m.flex(h * 0.14, 1, a / TAU).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, (0.5 + 0.45 * v) * ctx.lit),
+      turned(m, [Math.cos(a) * r * 0.98, h * 0.95, Math.sin(a) * r * 0.98], [Math.cos(a) * 0.22, 1, Math.sin(a) * 0.22], r * 0.21, PROFILES.bead, {
+        sides: 5, paint: v => m.flex(h * 0.14, 1, (phase + i / 6) % 1).skin(0.82, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * ctx.lit),
       })
     }
   }
   m.at()
 }
 
-/** Crisp star-moss rosette (5-7 pointed tiny leaves radiating from a glowing center). */
-export function starTuft(ctx, m, p, up, r, phase, lo) {
-  const { pal } = ctx, f = frame(p, up), petals = lo ? 5 : 7, nv = lo ? 1 : 2
-  m.at(f, r).bind(0, phase)
-  for (let i = 0; i < petals; i++) {
-    const a = i / petals * TAU + phase * 6, ca = Math.cos(a), sa = Math.sin(a), sx = -sa, sz = ca
-    surface(m, 1, nv, (u, v) => {
-      const s = (u - 0.5) * 2, w = (lo ? 0.34 * (1 - v * 0.85) : Math.sin(Math.PI * (0.15 + v * 0.82)) * 0.34)
-      const rad = 0.08 + v * 0.95, y = 0.12 + v * 0.42 - v * v * 0.28
-      return [ca * rad + sx * s * w, y, sa * rad + sz * s * w]
-    }, {
-      thin: true,
-      paint: (_, v) => m.flex(0.14, v, a / TAU).skin(0.75, 0.42).ink(pal.leafAt(clamp(0.32 + v * 0.65)), 0.6 + 0.4 * v).glow(pal.glow, ((1 - v) * 0.55 + smooth(0.75, 1, v) * 0.35) * ctx.lit),
+/** Curved flared alien horn-trumpet nestled in the carpet with glowing open mouth (48 tris at detail <= 0.3). */
+export function carpetTrumpet(ctx, m, p, up, r, h, phase, lo) {
+  const { pal, rng } = ctx, f = frame(p, up)
+  const bendA = rng.range(0, TAU), ca = Math.cos(bendA), sa = Math.sin(bendA)
+  const bend = h * rng.range(0.32, 0.52)
+  const nu = lo ? 6 : 10, nv = lo ? 4 : 8
+  m.at(f, 1).bind(0, phase)
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU
+    // Spine arches upward then sweeps sideways into an oblique flared trumpet bell.
+    const cx = ca * bend * (v ** 1.75), cy = h * (v * 0.95 - 0.12 * v * v), cz = sa * bend * (v ** 1.75)
+    // Tangent along spine -> local frame tilted toward bell mouth.
+    const tx = ca * bend * 1.75 * (v ** 0.75 + 1e-4), ty = h * (0.95 - 0.24 * v), tz = sa * bend * 1.75 * (v ** 0.75 + 1e-4)
+    const tl = Math.hypot(tx, ty, tz) || 1
+    const nx = -sa, nz = ca // perpendicular sideways
+    const bx = -ca * ty / tl, by = (ca * tx + sa * tz) / tl, bz = -sa * ty / tl
+    const flare = 0.22 + 0.92 * (v ** 2.15)
+    const ruff = lo ? 1 : 1 + 0.12 * Math.sin(a * 5 + phase * 12) * smooth(0.55, 1, v)
+    const rad = r * flare * ruff
+    const c = Math.cos(a) * rad, s = Math.sin(a) * rad
+    return [cx + nx * c + bx * s, cy + by * s, cz + nz * c + bz * s]
+  }, {
+    loop: true, thin: true,
+    paint: (u, v) => {
+      const bell = smooth(0.45, 1, v), mouth = smooth(0.75, 1, v)
+      const col = cMix(cMix(pal.throat, pal.top, 0.38), pal.disc, bell * 0.72)
+      m.flex(h * 0.18, v, phase).skin(0.74, 0.55, 0.12)
+        .ink(cMix(col, pal.tip, mouth * 0.58), 0.48 + 0.52 * v)
+        .glow(mouth > 0.4 ? pal.glow2 : pal.glow, clamp(bell * 0.25 + mouth * 0.75) * ctx.lit)
+    },
+  })
+  m.at()
+}
+
+/** Tight cluster of glistening wet glowing alien berry/spore beads (60 tris at detail <= 0.3). */
+export function carpetBeadCluster(ctx, m, p, up, r, phase, lo) {
+  const { pal, rng } = ctx, f = frame(p, up), count = lo ? 3 : rng.int(5, 7)
+  const prof = lo ? [[0.45, 0], [1.0, 0.65], [0, 1.45]] : PROFILES.ball
+  const sides = lo ? 5 : 7
+  m.at(f, 1).bind(0, phase)
+  for (let i = 0; i < count; i++) {
+    const a = i * GOLDEN + phase * 9, q = i === 0 ? 0.15 : Math.sqrt((i + 0.2) / count) * 0.95
+    const bs = r * mix(0.62, 0.38, i / count) * rng.range(0.85, 1.15)
+    const bp = [Math.cos(a) * q * r * 0.85, bs * 0.12, Math.sin(a) * q * r * 0.85]
+    const bd = norm([Math.cos(a) * q * 0.45, 1, Math.sin(a) * q * 0.45])
+    const hot = i % 2 === 0
+    turned(m, bp, bd, bs, prof, {
+      sides,
+      paint: v => m.flex(bs * 0.15, v, (phase + i * 0.13) % 1).skin(0.76, 0.96, 0.42)
+        .ink(cMix(hot ? pal.throat : pal.disc, pal.tip, 0.35 + v * 0.6), 0.6 + 0.4 * v)
+        .glow(hot ? pal.glow2 : pal.glow, (0.45 + 0.55 * v) * ctx.lit),
     })
   }
   m.at()
 }
 
-/** Arching moss sporophyte hair-stalk tipped with a nodding glowing spore capsule. */
+/** Crisp multi-hued star-moss rosette (5 pointed leaves in lo = 10 tris; 7 arched leaves + center gem in full detail). */
+export function starTuft(ctx, m, p, up, r, phase, lo, morph = 0) {
+  const { pal } = ctx, f = frame(p, up), petals = lo ? 5 : 7, nv = lo ? 1 : 2
+  const cRoot = morph ? cMix(pal.stem, pal.throat, 0.55) : pal.stem
+  const cMid = morph ? pal.disc : pal.top
+  const cTip = morph ? pal.rim : pal.disc
+  const gCol = morph ? pal.glow2 : pal.glow
+  m.at(f, r).bind(0, phase)
+  for (let i = 0; i < petals; i++) {
+    const a = i / petals * TAU + phase * 6, ca = Math.cos(a), sa = Math.sin(a), sx = -sa, sz = ca
+    surface(m, 1, nv, (u, v) => {
+      const s = (u - 0.5) * 2
+      const w = lo ? 0.38 * (1 - v * 0.86) : Math.sin(Math.PI * (0.14 + v * 0.82)) * 0.36
+      const rad = 0.06 + v * 0.98, y = 0.1 + v * 0.44 - v * v * 0.26
+      return [ca * rad + sx * s * w, y, sa * rad + sz * s * w]
+    }, {
+      thin: true,
+      paint: (_, v) => {
+        const col = v < 0.5 ? cMix(cRoot, cMid, v * 2) : cMix(cMid, cTip, (v - 0.5) * 2)
+        m.flex(0.14, v, (phase + i / petals) % 1).skin(0.74, 0.36)
+          .ink(col, 0.54 + 0.46 * v)
+          .glow(gCol, ((1 - v) * 0.72 + smooth(0.78, 1, v) * 0.32) * ctx.lit)
+      },
+    })
+  }
+  if (!lo) {
+    turned(m, [0, 0.12, 0], [0, 1, 0], 0.16, PROFILES.bead, {
+      sides: 5, paint: v => m.flex(0.05, 0.2, phase).skin(0.85, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * v) * ctx.lit),
+    })
+  }
+  m.at()
+}
+
+/** Arching moss sporophyte hair-stalk tipped with a bright winking nodding glowing spore capsule (20 tris at detail <= 0.3). */
 export function sporeThread(ctx, m, p, up, h, phase, lo) {
-  const { pal, rng } = ctx, lean = rng.range(0, TAU), tilt = h * rng.range(0.16, 0.36)
+  const { pal, rng } = ctx, lean = rng.range(0, TAU), tilt = h * rng.range(0.16, 0.38)
   const mid = [p[0] + Math.cos(lean) * tilt * 0.45, p[1] + h * 0.62, p[2] + Math.sin(lean) * tilt * 0.45]
   const tip = [p[0] + Math.cos(lean) * tilt, p[1] + h, p[2] + Math.sin(lean) * tilt]
   m.at().root(p, up, true); m.held = true; m.bind(0, phase)
   if (lo) {
-    const sx = -Math.sin(lean), sz = Math.cos(lean), w = h * 0.018
+    const sx = -Math.sin(lean), sz = Math.cos(lean), w = h * 0.02
     surface(m, 1, 2, (u, v) => {
       const s = (u - 0.5) * 2, q = v < 0.5 ? add(mul(p, 1 - v * 2), mul(mid, v * 2)) : add(mul(mid, 2 - v * 2), mul(tip, v * 2 - 1))
       return [q[0] + sx * s * w, q[1], q[2] + sz * s * w]
-    }, { thin: true, paint: (_, v) => m.flex(h * 0.3, v, phase).skin(0.7, 0.5).ink(pal.threadAt(v)).glow(pal.glow, v * 0.35 * ctx.lit) })
-    turned(m, tip, norm([Math.cos(lean) * 0.6, 0.5, Math.sin(lean) * 0.6]), h * 0.065, [[0.3, 0], [0.95, 0.85], [0, 1.9]], {
-      sides: 4, paint: v => m.flex(h * 0.3, 1, phase).skin(0.85, 0.9).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * v) * ctx.lit),
+    }, { thin: true, paint: (_, v) => m.flex(h * 0.3, v, phase).skin(0.7, 0.5).ink(cMix(pal.top, pal.thread, v)).glow(pal.glow, v * 0.32 * ctx.lit) })
+    turned(m, tip, norm([Math.cos(lean) * 0.6, 0.5, Math.sin(lean) * 0.6]), h * 0.072, [[0.35, 0], [0.95, 0.85], [0, 1.9]], {
+      sides: 4, paint: v => m.flex(h * 0.3, 1, phase).skin(0.88, 0.94, 0.3).ink(pal.tip).glow(pal.glow2, (0.72 + 0.28 * v) * ctx.lit),
     })
   } else {
-    tube(m, [p, mid, tip], { keepRoot: true, sides: 4, cap: 'none', radius: t => h * 0.015 * (1.2 - t * 0.4), paint: t => m.flex(h * 0.32, t, phase).skin(0.65, 0.5).ink(pal.threadAt(t)).glow(pal.glow, t * 0.3 * ctx.lit) })
-    turned(m, tip, norm([Math.cos(lean) * 0.7, 0.45, Math.sin(lean) * 0.7]), h * 0.055, PROFILES.drop, {
-      sides: 6, paint: v => m.flex(h * 0.32, 1, phase).skin(0.85, 0.92).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * v) * ctx.lit),
+    tube(m, [p, mid, tip], {
+      keepRoot: true, sides: 4, cap: 'none', radius: t => h * 0.015 * (1.2 - t * 0.4),
+      paint: t => m.flex(h * 0.32, t, phase).skin(0.65, 0.5).ink(cMix(pal.top, pal.thread, t)).glow(pal.glow, t * 0.3 * ctx.lit),
+    })
+    turned(m, tip, norm([Math.cos(lean) * 0.7, 0.45, Math.sin(lean) * 0.7]), h * 0.06, PROFILES.drop, {
+      sides: 6, paint: v => m.flex(h * 0.32, 1, phase).skin(0.88, 0.94, 0.32).ink(pal.tip).glow(pal.glow2, (0.7 + 0.3 * v) * ctx.lit),
     })
   }
   m.held = false; m.at()
 }
 
-/** Miniature branching reindeer-lichen coral tuft for ecosystem variety in glowcarpets. */
+/** Miniature branching reindeer-lichen coral tuft for micro-ecosystem variety (36 tris at detail <= 0.3). */
 export function miniCoralTuft(ctx, m, p, up, h, phase, lo) {
-  const { pal } = ctx, branches = lo ? 3 : 5
+  const { pal } = ctx
   m.at().root(p, up, true); m.held = true; m.bind(0, phase)
-  for (let i = 0; i < branches; i++) {
-    const a = i / branches * TAU + phase * 6, d1 = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55])
-    const mid = mad(p, d1, h * 0.55)
-    for (const sg of lo ? [0] : [-1, 1]) {
-      const d2 = norm(add(d1, [Math.cos(a + sg * 0.8) * 0.45, 0.3, Math.sin(a + sg * 0.8) * 0.45])), tip = mad(mid, d2, h * 0.48)
-      tube(m, [p, mid, tip], { keepRoot: true, sides: lo ? 3 : 5, cap: 'point', radius: t => h * 0.075 * (1.1 - t * 0.75), paint: t => m.flex(h * 0.16, t, phase + i * 0.1).skin(0.62, 0.4).ink(pal.discAt(clamp(0.25 + t * 0.7)), 0.55 + 0.45 * t).glow(pal.glow, t ** 2 * 0.7 * ctx.lit) })
+  if (lo) {
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * TAU + phase * 6, d = norm([Math.cos(a) * 0.52, 1, Math.sin(a) * 0.52])
+      turned(m, p, d, h * 0.11, [[0.8, 0], [0.45, 4.8], [0, 9.2]], {
+        sides: 3, paint: v => m.flex(h * 0.16, v, (phase + i * 0.13) % 1).skin(0.65, 0.4)
+          .ink(cMix(pal.disc, pal.rim, v * 0.75), 0.55 + 0.45 * v).glow(pal.glow, (v ** 2) * 0.75 * ctx.lit),
+      })
+    }
+  } else {
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * TAU + phase * 6, d1 = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55])
+      const mid = mad(p, d1, h * 0.52)
+      for (const sg of [-1, 1]) {
+        const d2 = norm(add(d1, [Math.cos(a + sg * 0.8) * 0.45, 0.3, Math.sin(a + sg * 0.8) * 0.45])), tip = mad(mid, d2, h * 0.48)
+        tube(m, [p, mid, tip], {
+          keepRoot: true, sides: 5, cap: 'point', radius: t => h * 0.072 * (1.1 - t * 0.75),
+          paint: t => m.flex(h * 0.16, t, (phase + i * 0.1) % 1).skin(0.65, 0.4)
+            .ink(cMix(pal.disc, pal.rim, t * 0.75), 0.55 + 0.45 * t).glow(pal.glow, (t ** 2) * 0.75 * ctx.lit),
+        })
+      }
     }
   }
   m.held = false; m.at()

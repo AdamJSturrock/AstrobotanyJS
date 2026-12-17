@@ -8,18 +8,20 @@ import { arm } from '../parts/arms.js'
 import { ride } from '../parts/ride.js'
 import { ball } from '../parts/swell.js'
 import {
-  antlerFrond, carpetBase, carpetCrust, clubTuft, diamondTube, eggBeater, forkedWhorl, gemCup, holdfast,
-  hornHost, miniCoralTuft, pixieCup, raftPad, renderHost, resurrectRosette, ruinHost, shieldFrond,
-  sporeThread, starTuft, stigmariaRoots, stoneBoulder, stoneCrust, stoneCup, strobilus, thallusRibbon,
-  vineLeaf, wortParasol,
+  antlerFrond, carpetBase, carpetBeadCluster, carpetClump, carpetCrust, carpetTrumpet, clubTuft,
+  diamondTube, eggBeater, forkedWhorl, gemCup, holdfast, hornHost, miniCoralTuft, pixieCup,
+  raftPad, renderHost, resurrectRosette, ruinHost, shieldFrond, sporeThread, starTuft,
+  stigmariaRoots, stoneBoulder, stoneCrust, stoneCup, strobilus, thallusRibbon, vineLeaf,
+  wortParasol,
 } from '../parts/ancient.js'
 
 // ============================================================================
-// 1. HORNFERNS — clasping shields on dead snags or floating stones, pouring forked antlers
+// 1. HORNFERNS — shingled ribbed clasping shields round a trunk or floating stone,
+//    pouring multi-forked felted edge-lit antlers out below and around them.
 // ============================================================================
 defineFamily({
   id: 'hornfern', poster: 401, name: 'Hornferns', habitat: 'sky', echo: 'staghorn ferns',
-  about: 'Layered shields clasp a weathered snag or a drifting stone, holding a nest of damp roots while felted, edge-lit antlers pour off the front.',
+  about: 'Broad, veined, ribbed shield fronds overlapping like shingles round a weathered snag or floating stone, while felted, edge-lit forked antlers pour out below and around them.',
   height: [0.9, 5.2], skins: { plain: 3, mottled: 3, marbled: 2, banded: 1 }, nouns: ['horn', 'antler', 'shield', 'plume', 'crest'],
   genes: {
     arms: [5, 11, 8, 'Antlers', 'shape'], shields: [5, 9, 7, 'Shields', 'shape'], tiers: [2, 3],
@@ -31,50 +33,83 @@ defineFamily({
     const { rng, g, pal, height: H } = ctx
     const kind = ctx.once('kind', r => r.pick(['snag', 'pillar', 'float', 'arch']))
     const S = hornHost(H, rng, kind), o = rng.range(0, 60)
-    renderHost(ctx, m, S, { cell: H / (ctx.detail > 0.6 ? 44 : 22), o, wood: S.wood, cut: S.cut, strata: S.wood ? 0 : 0.45 })
-    const lobes = ctx.once('lobes', r => r.int(4, 7)), nShields = Math.round(g.shields)
+    renderHost(ctx, m, S, { cell: H / (ctx.detail > 0.6 ? 52 : 24), o, wood: S.wood, cut: S.cut, strata: S.wood ? 0 : 0.5 })
+    const lobes = ctx.once('lobes', r => r.int(4, 6)), nShields = Math.max(5, Math.round(g.shields))
+
     S.seats.forEach((seat, si) => {
-      // Frame facing outward along seat.d (+z out of host, +y upward).
-      const rawZ = sub(seat.d, [0, seat.d[1] * 0.4, 0]), zOut = len(rawZ) > 1e-4 ? norm(rawZ) : [1, 0, 0]
-      const yUp = norm(sub([0, 1, 0], mul(zOut, zOut[1]))), xSide = norm(cross(yUp, zOut))
-      // Layered clasping shields: older woody-dark shields behind, younger glowing-veined shields in front.
-      for (let i = 0; i < nShields; i++) {
-        const age = 1 - i / Math.max(1, nShields - 1), fan = ((i % 2 ? 1 : -1) * (0.28 + age * 0.55) + rng.range(-0.15, 0.15))
-        const shZ = norm(add(mul(zOut, Math.cos(fan)), mul(xSide, Math.sin(fan)))), shX = norm(cross(yUp, shZ))
-        const off = add(mad(seat.p, shZ, (1 - age) * seat.r * 0.16), mul(yUp, (age - 0.3) * seat.r * 0.22))
-        shieldFrond(ctx, m, { o: off, x: shX, y: yUp, z: shZ }, seat.r * mix(0.82, 1.24, age) * rng.range(0.9, 1.12), {
-          age, lobes, cup: mix(0.36, 0.68, age), phase: (si * 0.31 + i / nShields) % 1,
+      const yUp = seat.axis ?? [0, 1, 0]
+      const rawZ = sub(seat.front ?? seat.d, mul(yUp, dot(seat.front ?? seat.d, yUp)))
+      const zOut = len(rawZ) > 1e-4 ? norm(rawZ) : [1, 0, 0]
+      const xSide = norm(cross(yUp, zOut))
+      const hostR = seat.hostR ?? S.R * 0.85
+
+      // Broad, veined, ribbed clasping shields shingled cleanly from oldest back-flanks to freshest front collar!
+      const layerCount = si === 0 ? nShields : Math.max(4, Math.round(nShields * 0.72))
+      for (let i = 0; i < layerCount; i++) {
+        const age = 1 - i / Math.max(1, layerCount - 1)
+        const sideSign = i % 2 === 0 ? 1 : -1
+        const yawOff = i === layerCount - 1
+          ? rng.range(-0.16, 0.16)
+          : sideSign * mix(0.28, 1.92, age ** 0.95) + rng.range(-0.1, 0.1)
+        const shZ = norm(add(mul(zOut, Math.cos(yawOff)), mul(xSide, Math.sin(yawOff))))
+        const shX = norm(cross(yUp, shZ))
+        // Step outward cleanly per shingle layer so every distinct frond margin overlaps without tangling.
+        const wrapR = hostR + (1 - age) * seat.r * 0.18
+        const yOff = (0.34 - age * 0.42) * seat.r * 0.22
+        const off = add(mad(seat.center, shZ, wrapR), mul(yUp, yOff))
+        const shSize = seat.r * mix(0.86, 1.16, age * 0.6 + (1 - age) * 0.4) * rng.range(0.92, 1.08)
+        shieldFrond(ctx, m, { o: off, x: shX, y: yUp, z: shZ }, shSize, {
+          age, lobes, wrapR, phase: (si * 0.31 + i / layerCount) % 1, heroVeins: i >= layerCount - 3,
         })
       }
-      // Velvety growing bud mound tucked at the shield heart.
-      const bud = mad(seat.p, zOut, seat.r * 0.18)
-      m.at().bind(0.06, si * 0.3)
-      turned(m, bud, zOut, seat.r * 0.16, PROFILES.bead, {
-        sides: ctx.sides(9), paint: v => m.flex(0).skin(0.75, 0.3).ink(pal.stemAt(0.2 + v * 0.45), 0.5 + 0.5 * v).glow(pal.glow, v * 0.45 * ctx.lit),
+
+      // Velvety mossy growing-heart cushion tucked under the lower front shingle cleft where antlers emerge.
+      const bud = add(mad(seat.center, zOut, hostR + seat.r * 0.2), mul(yUp, -seat.r * 0.22))
+      m.at().bind(0.05, si * 0.3)
+      turned(m, bud, norm(add(zOut, [0, -0.35, 0])), seat.r * 0.13, PROFILES.bead, {
+        sides: ctx.sides(8),
+        paint: v => m.flex(0).skin(0.75, 0.22).ink(pal.stemAt(0.18 + v * 0.45), 0.48 + 0.52 * v).glow(pal.glow, v * 0.38 * ctx.lit),
       })
-      // Pouring forked antler fronds emerging in a spray from the central bud.
-      const nAnt = Math.max(3, Math.round(g.arms * (si === 0 ? 1 : 0.6)))
+
+      // Multi-forked felted antler fronds pouring out BELOW and AROUND the shingled shield basket!
+      const nAnt = Math.max(5, Math.round(g.arms * (si === 0 ? 1.15 : 0.68)))
       for (let i = 0; i < nAnt; i++) {
-        const q = nAnt > 1 ? i / (nAnt - 1) * 2 - 1 : 0
-        const az = q * mix(0.55, 1.25, g.spread) + rng.range(-0.16, 0.16)
-        const pitch = mix(0.45, -0.35, Math.abs(q)) + rng.range(-0.18, 0.28)
-        const d = norm(add(add(mul(zOut, Math.cos(az)), mul(xSide, Math.sin(az))), mul(yUp, pitch)))
-        const antL = Math.min(bud[1] * 1.15, H * mix(0.36, 0.64, 1 - Math.abs(q) * 0.35) * (si === 0 ? 1 : 0.72) * rng.range(0.82, 1.18))
-        const antW = seat.r * rng.range(0.14, 0.22)
-        antlerFrond(ctx, m, bud, d, xSide, antL, antW, {
-          depth: g.tiers >= 3 && i % 2 === 0 ? 3 : 2, droop: g.droop, spread: g.spread, curl: g.curl, felt: g.felt,
+        const q = nAnt > 1 ? i / (nAnt - 1) * 2 - 1 : 0, aq = Math.abs(q)
+        const az = q * mix(0.86, 1.38, g.spread) + rng.range(-0.1, 0.1)
+        const radDir = norm(add(mul(zOut, Math.cos(az)), mul(xSide, Math.sin(az))))
+        const tangDir = norm(cross(yUp, radDir))
+        // Anchor antlers along a lower-and-flanking horseshoe tucked under the inner shield rim.
+        const antRoot = add(
+          mad(seat.center, radDir, hostR + seat.r * mix(0.2, 0.12, aq)),
+          mul(yUp, -seat.r * mix(0.28, 0.12, aq) + rng.range(-0.04, 0.04) * seat.r),
+        )
+        const pitch = aq < 0.52
+          ? mix(-0.36, -0.04, aq * 2) + rng.range(-0.12, 0.12)
+          : mix(-0.16, 0.26, rng.next())
+        const d = norm(add(radDir, mul(yUp, pitch)))
+        const antL = Math.min(
+          Math.max(H * 0.26, antRoot[1] * 1.18),
+          H * mix(0.68, 0.44, aq * 0.65) * (si === 0 ? 1 : 0.72) * rng.range(0.86, 1.16),
+        )
+        const antW = seat.r * rng.range(0.16, 0.24)
+        const antDepth = ctx.detail > 0.3 ? (g.tiers >= 3 || aq < 0.55 || i % 2 === 0 ? 3 : 2) : 2
+        antlerFrond(ctx, m, antRoot, d, tangDir, antL, antW, {
+          depth: antDepth, droop: g.droop, spread: g.spread, curl: g.curl, felt: g.felt,
           phase: (i / nAnt + si * 0.25) % 1,
         })
       }
-      // Trailing mist-roots hanging from the underside of the nest (lush beneath a floating stone).
-      const roots = Math.round(g.tendrils * (S.floating ? (si === 0 ? 1 : 0.5) : 0.45))
+
+      // Trailing mist-roots hanging beneath the nest (lush under floating stone or arch).
+      const roots = Math.round(g.tendrils * (S.floating ? (si === 0 ? 1 : 0.45) : 0.45))
       for (let i = 0; i < roots; i++) {
         const a = i / Math.max(1, roots) * TAU + rng.range(-0.2, 0.2)
-        const base = S.floating ? S.pull([Math.cos(a) * S.R * 0.7, S.center[1] - S.R * 0.85, Math.sin(a) * S.R * 0.7]).p : add(mad(seat.p, zOut, seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.35), mul(yUp, -seat.r * 0.35)))
+        const base = S.floating
+          ? S.pull([Math.cos(a) * S.R * 0.6, S.center[1] - S.R * 1.15, Math.sin(a) * S.R * 0.6]).p
+          : add(mad(seat.center, zOut, hostR + seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.36), mul(yUp, -seat.r * 0.42)))
         const maxDrop = Math.max(H * 0.08, base[1] - H * 0.04)
-        const rLen = Math.min(maxDrop, H * 0.45 * g.tendrilLength * rng.range(0.45, 1.05))
+        const rLen = Math.min(maxDrop, H * 0.44 * g.tendrilLength * rng.range(0.45, 1.05))
         m.at().bind(0.05, i / Math.max(1, roots))
-        arm(ctx, m, base, norm([Math.cos(a) * 0.28, -1, Math.sin(a) * 0.28]), rLen, H * 0.0045, {
+        arm(ctx, m, base, norm([Math.cos(a) * 0.26, -1, Math.sin(a) * 0.26]), rLen, H * 0.0045, {
           kind: i % 3 === 0 ? 'bead' : 'thread', phase: a / TAU, pull: 2.6, wob: 0.22, sway: 0.24,
         })
       }
@@ -477,63 +512,142 @@ defineFamily({
 })
 
 // ============================================================================
-// 6. GLOWCARPETS — ~1 m overlapping multi-flora ground cover (< 4k tris at detail 0.2!)
+// 6. GLOWCARPETS — miniature multi-flora alien world breaking into scattered clumps
+//    at the edges, lit dots everywhere at night (strictly < 4k tris at detail 0.2!)
 // ============================================================================
 defineFamily({
   id: 'glowcarpet', poster: 406, name: 'Glowcarpets', habitat: 'meadow', echo: 'mosses and lichens',
-  about: 'The living skin of an alien floor: a metre-wide ruffled patch of moss pillows, foliose crusts, pixie cups, star rosettes and winking spore threads that tiles by overlapping.',
+  about: 'A whole tiny world: a multi-coloured velvet patch of stalked cups, star rosettes, little trumpets, bead clusters, ruffled crusts and winking spore threads breaking into scattered clumps at the edges.',
   height: [0.85, 1.35], skins: { mottled: 4, plain: 2, spotted: 3 }, nouns: ['carpet', 'moss', 'turf', 'felt', 'sward'],
   genes: {
     cups: [12, 24, 18, 'Pixie cups', 'tips'], stars: [55, 95, 75, 'Star tufts', 'cover'],
     threads: [36, 70, 52, 'Spore threads', 'tips'], mound: [0.06, 0.15, 0.1, 'Pillow depth', 'shape'],
-    spark: [0.5, 1], dots: [0.3, 0.8], ring: [0.2, 0.6], signal: [0.15, 0.45], breath: [0.1, 0.35], restless: [0.1, 0.4], veins: [0.3, 0.8],
+    spark: [0.6, 1], dots: [0.4, 0.9], ring: [0.2, 0.6], signal: [0.18, 0.5], breath: [0.1, 0.35], restless: [0.1, 0.4], veins: [0.3, 0.8],
   },
   build(ctx, m) {
     const { rng, g, height: H } = ctx, lo = ctx.detail <= 0.3
     const kind = ctx.once('kind', r => r.pick(['velvet', 'goblet', 'fairyring', 'terraced']))
-    const R = H * 0.5, moundH = H * g.mound, seed = rng.range(0, 80)
+    const R = H * 0.48, moundH = H * g.mound, seed = rng.range(0, 80)
+
+    // 1. Irregular multi-hued velvety moss cushion base (180 tris in lo).
     const { heightAt, edgeR } = carpetBase(ctx, m, R, moundH, kind, seed)
-    // Overlapping ruffled foliose lichen crust plates hugging the moss pillows.
-    const nCrusts = lo ? 4 : (kind === 'terraced' || kind === 'goblet' ? 7 : 5)
-    for (let i = 0; i < nCrusts; i++) {
-      const a = i * GOLDEN + seed, q = kind === 'fairyring' ? rng.range(0.42, 0.68) : Math.sqrt((i + 0.3) / nCrusts) * 0.64
-      const r = q * R, cx = Math.cos(a) * r, cz = Math.sin(a) * r
-      carpetCrust(ctx, m, cx, cz, R * rng.range(0.18, 0.32), heightAt, rng.int(5, 8), seed + i * 3.1, lo)
+
+    // 2. Scattered satellite clumps breaking up the outer perimeter (6 * 28 = 168 tris in lo).
+    const nClumps = lo ? 6 : rng.int(10, 14), clumps = []
+    for (let i = 0; i < nClumps; i++) {
+      const a = i / nClumps * TAU + seed * 0.3 + rng.range(-0.26, 0.26)
+      const distR = edgeR(a) * rng.range(0.94, 1.34)
+      const cr = R * rng.range(0.11, 0.21), ch = moundH * rng.range(0.52, 0.95)
+      clumps.push(carpetClump(ctx, m, Math.cos(a) * distR, Math.sin(a) * distR, cr, ch, seed + i * 4.3, lo))
     }
+
     const spotOn = (q, a) => {
       const er = edgeR(a), r = q * er * 0.88, x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z)
       return { p: [x, y, z], up: norm([rng.range(-0.18, 0.18), 1, rng.range(-0.18, 0.18)]), q, a }
     }
-    // Star-moss rosettes crowding the pillows so zero soil peeks through.
-    const nStars = lo ? 32 : Math.round(g.stars * (kind === 'velvet' ? 1.15 : 0.95))
-    spiral(nStars, (i, q, a) => {
-      if (kind === 'fairyring' && q < 0.34) return
-      const s = spotOn(q, a + rng.range(-0.15, 0.15))
-      starTuft(ctx, m, s.p, s.up, H * rng.range(0.032, 0.058) * (1.12 - q * 0.35), i / nStars, lo)
-    })
-    // Pixie-cup lichen goblets clustered in small patches.
-    const nCups = lo ? 7 : Math.round(g.cups * (kind === 'goblet' ? 1.3 : 0.9))
-    const clusters = Array.from({ length: 3 }, (_, i) => { const a = i * 2.1 + seed, r = R * rng.range(0.18, 0.56); return [Math.cos(a) * r, Math.sin(a) * r] })
-    for (let i = 0; i < nCups; i++) {
-      const cl = clusters[i % clusters.length], ang = rng.range(0, TAU), d = rng.range(0, R * 0.24)
-      const x = cl[0] + Math.cos(ang) * d, z = cl[1] + Math.sin(ang) * d
-      if (Math.hypot(x, z) > R * 0.84) continue
-      const y = heightAt(x, z), cupR = H * rng.range(0.018, 0.036), cupH = cupR * rng.range(1.6, 2.6)
-      pixieCup(ctx, m, [x, y, z], norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]), cupR, cupH, i / nCups, lo)
+    const spotOnClump = (cl, radFrac = 0.55) => {
+      const a = rng.range(0, TAU), r = cl.r * rng.range(0.08, radFrac)
+      const x = cl.cx + Math.cos(a) * r, z = cl.cz + Math.sin(a) * r
+      return { p: [x, cl.heightAt(x, z), z], up: norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]) }
     }
-    // Glowing nodding spore-threads rising delicately over the carpet.
-    const nThreads = lo ? 22 : Math.round(g.threads * (kind === 'velvet' ? 1.2 : 0.9))
-    spiral(nThreads, (i, q, a) => {
-      const qq = kind === 'fairyring' ? mix(0.4, 0.86, q) : q * 0.92
-      const s = spotOn(qq, a + rng.range(-0.2, 0.2))
-      sporeThread(ctx, m, s.p, s.up, H * rng.range(0.09, 0.22) * (1.15 - qq * 0.38), i / nThreads, lo)
+
+    // 3. Ruffled foliose lichen crusts with glowing apothecium dots (5 * 52 = 260 tris in lo).
+    const nCrusts = lo ? 5 : (kind === 'terraced' || kind === 'goblet' ? 10 : 8)
+    for (let i = 0; i < nCrusts; i++) {
+      const a = i * GOLDEN + seed, q = kind === 'fairyring' ? rng.range(0.4, 0.7) : Math.sqrt((i + 0.25) / nCrusts) * 0.68
+      const er = edgeR(a), cx = Math.cos(a) * q * er * 0.86, cz = Math.sin(a) * q * er * 0.86
+      carpetCrust(ctx, m, cx, cz, R * rng.range(0.16, 0.28), heightAt, rng.int(5, 8), seed + i * 3.1, lo)
+    }
+
+    // 4. Dense overlapping multi-hued star-moss rosettes hiding the soil + populating edge clumps (42 * 10 = 420 tris in lo).
+    const nStarsMain = lo ? 30 : Math.round(g.stars * (kind === 'velvet' ? 1.25 : 1.05))
+    spiral(nStarsMain, (i, q, a) => {
+      if (kind === 'fairyring' && q < 0.26) return
+      const s = spotOn(q, a + rng.range(-0.16, 0.16))
+      starTuft(ctx, m, s.p, s.up, H * rng.range(0.036, 0.064) * (1.14 - q * 0.34), (i / nStarsMain) % 1, lo, i % 3 === 0 ? 1 : 0)
     })
-    // Miniature branching reindeer-lichen tufts for micro-ecosystem silhouette variety.
-    const nTufts = lo ? 7 : (kind === 'fairyring' ? 18 : 13)
+    const starsPerClump = lo ? 2 : 3
+    for (let ci = 0; ci < clumps.length; ci++) {
+      for (let k = 0; k < starsPerClump; k++) {
+        const s = spotOnClump(clumps[ci], 0.68)
+        starTuft(ctx, m, s.p, s.up, H * rng.range(0.028, 0.05), (ci * 0.17 + k * 0.29) % 1, lo, (ci + k) % 2)
+      }
+    }
+
+    // 5. Stalked pixie-cup goblets in lively clusters + edge clumps (9 * 52 = 468 tris in lo).
+    const nCups = lo ? 9 : Math.round(g.cups * (kind === 'goblet' ? 1.35 : 0.95))
+    const cupClusters = Array.from({ length: 3 }, (_, i) => {
+      const a = i * 2.1 + seed, r = edgeR(a) * rng.range(0.22, 0.58)
+      return [Math.cos(a) * r, Math.sin(a) * r]
+    })
+    for (let i = 0; i < nCups; i++) {
+      let p, up
+      if (i >= nCups - (lo ? 2 : 4)) {
+        const s = spotOnClump(clumps[i % clumps.length], 0.5)
+        p = s.p; up = s.up
+      } else {
+        const cl = cupClusters[i % cupClusters.length], ang = rng.range(0, TAU), d = rng.range(0, R * 0.22)
+        const x = cl[0] + Math.cos(ang) * d, z = cl[1] + Math.sin(ang) * d
+        if (Math.hypot(x, z) > edgeR(Math.atan2(z, x)) * 0.86) continue
+        p = [x, heightAt(x, z), z]; up = norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)])
+      }
+      const cupR = H * rng.range(0.02, 0.038), cupH = cupR * rng.range(1.9, 2.8)
+      pixieCup(ctx, m, p, up, cupR, cupH, (i / nCups) % 1, lo)
+    }
+
+    // 6. Curved little alien trumpets grouped across pillows & outer clumps (9 * 48 = 432 tris in lo).
+    const nTrumpets = lo ? 9 : Math.round(g.cups * 1.05)
+    const trClusters = Array.from({ length: 3 }, (_, i) => {
+      const a = i * 2.1 + seed + 1.05, r = edgeR(a) * rng.range(0.24, 0.62)
+      return [Math.cos(a) * r, Math.sin(a) * r]
+    })
+    for (let i = 0; i < nTrumpets; i++) {
+      let p, up
+      if (i >= nTrumpets - (lo ? 2 : 4)) {
+        const s = spotOnClump(clumps[(i + 2) % clumps.length], 0.52)
+        p = s.p; up = s.up
+      } else {
+        const cl = trClusters[i % trClusters.length], ang = rng.range(0, TAU), d = rng.range(0, R * 0.2)
+        const x = cl[0] + Math.cos(ang) * d, z = cl[1] + Math.sin(ang) * d
+        if (Math.hypot(x, z) > edgeR(Math.atan2(z, x)) * 0.86) continue
+        p = [x, heightAt(x, z), z]; up = norm([rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2)])
+      }
+      const trR = H * rng.range(0.02, 0.036), trH = trR * rng.range(2.2, 3.4)
+      carpetTrumpet(ctx, m, p, up, trR, trH, (i / nTrumpets + 0.37) % 1, lo)
+    }
+
+    // 7. Glossy glowing alien bead clusters nestled in hollows & outer clumps (9 * 60 = 540 tris in lo).
+    const nBeads = lo ? 9 : Math.round(14 + g.cups * 0.35)
+    for (let i = 0; i < nBeads; i++) {
+      let s
+      if (i >= nBeads - (lo ? 3 : 5)) {
+        s = spotOnClump(clumps[(i + 1) % clumps.length], 0.48)
+      } else {
+        const a = i * GOLDEN + seed + 2.4, q = Math.sqrt((i + 0.35) / Math.max(1, nBeads - 3)) * 0.82
+        s = spotOn(q, a)
+      }
+      carpetBeadCluster(ctx, m, s.p, s.up, H * rng.range(0.024, 0.044), (i / nBeads + 0.53) % 1, lo)
+    }
+
+    // 8. Winking nodding glowing spore-threads everywhere over patch & clumps (24 * 20 = 480 tris in lo).
+    const nThreadsMain = lo ? 18 : Math.round(g.threads * (kind === 'velvet' ? 1.15 : 0.92))
+    spiral(nThreadsMain, (i, q, a) => {
+      const qq = kind === 'fairyring' ? mix(0.35, 0.88, q) : q * 0.92
+      const s = spotOn(qq, a + rng.range(-0.22, 0.22))
+      sporeThread(ctx, m, s.p, s.up, H * rng.range(0.09, 0.23) * (1.16 - qq * 0.36), (i / nThreadsMain) % 1, lo)
+    })
+    const nThreadsEdge = lo ? 6 : clumps.length * 2
+    for (let i = 0; i < nThreadsEdge; i++) {
+      const s = spotOnClump(clumps[i % clumps.length], 0.58)
+      sporeThread(ctx, m, s.p, s.up, H * rng.range(0.075, 0.16), (i / nThreadsEdge + 0.41) % 1, lo)
+    }
+
+    // 9. Miniature branching reindeer-lichen coral tufts for silhouette variety (7 * 36 = 252 tris in lo).
+    const nTufts = lo ? 7 : (kind === 'fairyring' ? 18 : 14)
     for (let i = 0; i < nTufts; i++) {
-      const a = i * GOLDEN + 1.1, q = kind === 'fairyring' ? rng.range(0.45, 0.78) : Math.sqrt((i + 0.5) / nTufts) * 0.78
+      const a = i * GOLDEN + 1.1, q = kind === 'fairyring' ? rng.range(0.42, 0.82) : Math.sqrt((i + 0.4) / nTufts) * 0.8
       const s = spotOn(q, a)
-      miniCoralTuft(ctx, m, s.p, s.up, H * rng.range(0.045, 0.095), i / nTufts, lo)
+      miniCoralTuft(ctx, m, s.p, s.up, H * rng.range(0.045, 0.095), (i / nTufts) % 1, lo)
     }
     m.at()
   },
