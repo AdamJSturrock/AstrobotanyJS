@@ -10,6 +10,9 @@ import { moss } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
 import { orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
+import { murmurColours, murmurOpts } from '../parts/rot-murmur.js'
+import { curve } from '../core/math.js'
+import { tube as tubeAlong } from '../core/shapes.js'
 import { surface } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 
@@ -201,3 +204,25 @@ function leaves(ctx, m, p, n, L) {
   }
   m.flex(0)
 }
+
+defineFamily({
+  id: 'murmur', name: 'Murmurs', habitat: 'rot', echo: 'nothing: fields of listening organs',
+  about: 'Horns, ears and dishes on sinewy stalks, every one turned to the same bearing, sized in a harmonic series like pipes, with skins stretched across their throats.',
+  height: [0.6, 2], form: { chorus: 3, pipes: 2.5, candelabra: 2 }, stem: { sinew: 1 }, tip: { horn: 3, ear: 2.5, dish: 2 }, cover: { bare: 1 }, growth: { none: 1 },
+  genes: { girth: [0.012, 0.025], arms: [2, 7], spread: [0.2, 0.9], wander: [0.1, 0.5], flare: [0.2, 0.8], lean: [0, 0.3], tipSize: [0.85, 1.2] },
+  palettes: ['Bruised plum', 'Salt rose', 'Copper dusk', 'Dust lily', 'Pearl moth', 'Coral noon', 'Royal rot', 'Ember reef', 'Night orchid', 'Jade smoke', 'Verdigris', 'Mango shade', 'Blood moon', 'Hot spring'],
+  nouns: ['murmur', 'ear', 'horn', 'choir', 'echo', 'hush'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('murmur').rng, o = murmurOpts(ctx), C = murmurColours(ctx), H = ctx.height
+    stock.stem(ctx, m, sk)
+    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 4)
+    const feet = sk.limbs.filter(l => !l.depth).map(l => l.nodes[0])
+    if (sk.row && feet.length > 1) { // the rhizome the row stands on
+      const pts = curve(feet.map(n => [n.p[0], n.r * 0.6, n.p[2]]), ctx.k(30, 10)), r0 = feet[0].r
+      m.at().bind(0, 0).flex(0).skin(0.35, 0.5); tubeAlong(m, pts, { sides: ctx.sides(10), cap: 'round', radius: t => r0 * mix(1.1, 0.6, t) * (1 + 0.2 * Math.sin(t * 40)), paint: (t, a, p) => m.ink(C.stalk(0.15 + 0.2 * t), ctx.ground(p) * 0.8).glow() })
+    } else cords(ctx.fork('cords'), m, feet.map(n => ({ p: n.p })), { reach: 0.22, per: [3, 5], width: 0.004, glow: 0.15, color: C.stalk })
+    for (const n of feet) leaves(ctx.fork('leaf' + feet.indexOf(n)), m, n.p, rng.int(2, 4), H * rng.range(0.06, 0.12))
+    const other = { horn: 'ear', ear: 'dish', dish: 'horn' }[ctx.genome.tip] ?? 'horn'
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[o.second && i % 3 === 2 ? other : ctx.genome.tip](ctx.fork('ear' + i), m, frame(t.p, t.dir), t.cap * size, t) })
+  },
+})
