@@ -1,1 +1,146 @@
 // Families of team bloom. See docs/CONTRACTS.md.
+// Flowers in air, 0.2 to 5 m. Each family has its own build; their heads are organs too, so crossed species keep them.
+import { defineFamily } from './registry.js'
+import { stock } from '../grow.js'
+import { add, clamp, cross, frame, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
+import { tube } from '../core/shapes.js'
+import { ORGANS } from '../parts/organs.js'
+import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, stemLeaf, UP } from '../parts/bloom.js'
+import { starBud, starOptions } from '../parts/bloom-star.js'
+import { faceFrame, maskBud, maskHead, maskOptions } from '../parts/bloom-mask.js'
+import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
+
+// Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
+const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
+
+/** Leaves at the foot: straps, spoons or lances, one shape per plant. */
+function basal(ctx, m, { n = [5, 11], len = [0.12, 0.28], tilt = [0.9, 1.3], kinds = { strap: 2, lance: 2, spoon: 1 }, quilt = 0 } = {}) {
+  const c = ctx.fork('basal'), r = c.rng, kind = r.weighted(kinds)
+  const shape = petalShape(r, { tip: kind === 'spoon' ? 'round' : r.pick(['point', 'acute']), width: kind === 'strap' ? r.range(0.05, 0.09) : kind === 'spoon' ? r.range(0.18, 0.28) : r.range(0.1, 0.17), at: kind === 'spoon' ? 0.72 : r.range(0.3, 0.5), claw: 0.04, clawLen: kind === 'spoon' ? 0.3 : 0.02, cup: r.range(0.2, 0.7), swirl: 0, curl: 0, ruffle: r.chance(0.35) ? r.range(0.05, 0.2) : 0, waves: r.range(3, 6), venation: kind === 'strap' ? 'fan' : 'pinnate', veins: kind === 'strap' ? 3 : r.int(5, 9), keel: 0.9, reflex: r.range(0.2, 0.6), twist: 0, quilt: kind === 'strap' ? 0 : quilt * r.range(0.5, 1) })
+  rosette(c, m, r.int(...n), ctx.height * r.range(...len), shape, leafInk(ctx, m, { lift: -0.05 }), { tilt: r.range(...tilt), r: ctx.height * ctx.g.girth * 0.8 })
+}
+
+/** Heads on the tips of a skeleton: the biggest and highest open, some of the rest stay buds. */
+function heads(ctx, m, sk, { size, faceOut = 0.4, buds = 0.25, bud }) {
+  const tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1))), R = ctx.height * size * (ctx.g.tipSize ?? 1) / n ** 0.42, r = ctx.fork('heads').rng
+  ctx.headRes = n > 8 ? 0.7 : n > 4 ? 0.85 : 1
+  tips.slice(0, n).forEach((t, i) => {
+    const f = frame(t.p, nod(t.dir, faceOut * r.range(0.6, 1.2) * (n === 1 ? 0.4 : 1))), c = ctx.fork('head' + i)
+    m.bind(t.flex, t.phase).flex(0).glow()
+    if (i > 0 && bud && r.chance(buds)) bud(c, m, f, R * r.range(0.6, 0.9), r.range(0, 0.6))
+    else ORGANS[ctx.genome.tip](c, m, f, R * r.range(0.8, 1.1), t)
+  })
+}
+
+defineFamily({
+  id: 'starbloom', name: 'Starblooms', habitat: 'bloom', echo: 'daisies, lilies and passion flowers',
+  about: 'Radial flowers in layers, ringed with banded threads, and in the middle a strange organ: a disc of florets, a column of anthers, a glowing orb, or another flower rising out of the first.',
+  height: [0.3, 2], form: { bouquet: 4, cyme: 2, single: 2 }, stem: { stalk: 1 }, cover: { leafy: 1 }, tip: { starbloom: 1 }, skins: SKINS,
+  genes: { girth: [0.007, 0.014], arms: [1, 7], tiers: [1, 2], spread: [0.25, 0.9], droop: [-0.3, 0.3], wander: [0.1, 0.5], flare: [0, 0.4], lean: [0, 0.6], tipSize: [0.8, 1.25], coverDensity: [0.5, 1.4], coverLength: [0.6, 1.3], petals: [0, 1, 0.5, 'Petals', 'tips'], layers: [0, 1, 0.5, 'Petal layers', 'tips'] },
+  headSize: 0.24, nouns: ['star', 'bloom', 'daisy', 'lily', 'wheel'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx)
+    stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); basal(ctx, m)
+    heads(ctx, m, sk, { size: 0.27, faceOut: 0.45, bud: (c, m2, f, R, open) => starBud(c, m2, f, R, c.once('starbloom', rng => starOptions(rng, c, c.family.star)), open) })
+  },
+})
+
+/** Glossy leaves in two ranks at the foot, each arching out over the last. */
+function ranked(ctx, m, n, L, { width = [0.22, 0.32], tilt = 1.15, reflex = [0.3, 0.7] } = {}) {
+  const r = ctx.rng, a0 = r.range(0, TAU), shape = petalShape(r, { tip: r.pick(['round', 'point']), width: r.range(...width), at: r.range(0.45, 0.6), claw: 0.08, clawLen: 0.02, cup: r.range(0.06, 0.2), swirl: 0, curl: 0, twist: 0, ruffle: r.chance(0.3) ? 0.06 : 0, venation: 'pinnate', veins: r.int(6, 10), keel: 0.6, reflex: 0 })
+  const pal = ctx.pal, ink = (s, y, v) => m.ink(lerp3(shade(pal.leafAt(0.08 + y * 0.5), 0.7 + 0.3 * Math.abs(s)), pal.top, v * 0.25), 0.5 + 0.5 * y).skin(0.35, 0.75, 0.1).glow()
+  m.bind(0, 0)
+  for (let i = 0; i < n; i++) { const a = a0 + (i % 2) * Math.PI + r.range(-0.35, 0.35), k = 1 - 0.1 * i; petal(ctx, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, tilt * r.range(0.8, 1.1) - i * 0.06, ctx.height * 0.01, ctx.height * 0.005 * i), L * k * r.range(0.85, 1.1), { ...shape, reflex: r.range(...reflex) }, { paint: ink, phase: i * 0.21, sway: 0.05, nu: 10, nv: 14 }) }
+}
+/** Aerial roots crawling out over the ground, silver with green tips. */
+function roots(ctx, m, n) {
+  const r = ctx.rng, H = ctx.height, pal = ctx.pal, silver = lerp3(pal.stemAt(0.25), [0.55, 0.6, 0.58], 0.55)
+  m.at().bind(0, 0).flex(0).glow()
+  for (let i = 0; i < n; i++) {
+    const a = r.range(0, TAU), L = H * r.range(0.18, 0.35), w = H * r.range(0.007, 0.01), pts = []; let p = [Math.cos(a) * H * 0.02, H * 0.03, Math.sin(a) * H * 0.02], d = norm([Math.cos(a), -0.4, Math.sin(a)]), turn = r.range(-1, 1) * 2
+    for (let j = 0; j <= 14; j++) { pts.push([p[0], Math.max(w * 0.9, p[1]) + w * 1.5 * Math.sin(j * 0.9 + a) ** 2 * (j / 14), p[2]]); p = mad(p, d, L / 14); const b = Math.atan2(d[2], d[0]) + turn * 0.18 + r.range(-0.3, 0.3); d = [Math.cos(b), d[1] * 0.5, Math.sin(b)] }
+    tube(m, pts, { sides: ctx.sides(7), radius: t => w * (1 - 0.3 * t), cap: 'round', paint: t => m.skin(0.3, 0.55).ink(lerp3(silver, pal.leafAt(0.7), smooth01(t, 0.85, 1)), ctx.ground([0, w, 0]) * (0.8 + 0.2 * t)) })
+  }
+}
+const smooth01 = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+
+/** Orchid sprays: flowers alternate along each arch, buds at the end, on short twisted stalks. */
+function orchid(ctx, m, o) {
+  const sk = stock.skeleton(ctx), r = ctx.fork('spray').rng, H = ctx.height, pal = ctx.pal
+  stock.stem(ctx, m, sk)
+  ranked(ctx.fork('leaves'), m, r.int(3, 6), H * r.range(0.3, 0.42))
+  roots(ctx.fork('roots'), m, r.int(0, 4))
+  const k = Math.round(mix(4, 10, ctx.g.flowers ?? 0.5)), nb = r.int(1, 3), secund = r.chance(0.6), twin = r.chance(0.2)
+  sk.limbs.forEach((l, li) => {
+    const tip = l.nodes[l.nodes.length - 1].p, base = l.nodes[0].p, outv = norm([tip[0] - base[0] + 1e-4, 0, tip[2] - base[2]]), side = norm(cross(UP, outv)), t0 = r.range(0.3, 0.5), total = k + nb
+    // Flowers as wide as the gap between them, a little more where they alternate sides.
+    const gap = l.nodes[l.nodes.length - 1].len * (0.985 - t0) / (total - 1), R0 = Math.min(H * 0.17, gap * (secund ? 0.95 : 1.25)) * (ctx.g.tipSize ?? 1)
+    for (let j = 0; j < total; j++) {
+      const t = mix(t0, 0.985, j / (total - 1)), q = along(l, t), isBud = j >= k, Rj = R0 * (1 - 0.22 * j / total) * (isBud ? mix(0.45, 0.25, (j - k) / nb) : 1)
+      for (const s of twin && !isBud ? [1, -1] : [secund ? 1 : j % 2 ? 1 : -1]) {
+        const D = norm(add(add(mul(side, s * 0.85), mul(outv, 0.3)), [0, -0.15, 0])), b = add(q.p, mul(norm(add(mul(D, 0.75), [0, -0.4, 0])), Rj * (isBud ? 0.5 : 0.75))), mid = add(lerp3(q.p, b, 0.5), [0, Rj * 0.12, 0])
+        m.bind(q.flex, q.phase).flex(0).glow()
+        tube(m.at(), [q.p, mid, b], { sides: ctx.sides(6), radius: t2 => q.r * mix(0.5, 0.35, t2), cap: 'none', twist: 3, section: a => 1 - 0.12 * Math.abs(Math.cos(a * 3)), paint: t2 => m.skin(0.4, 0.5).ink(lerp3(pal.stemAt(0.85), pal.leafAt(0.5), t2), 0.7 + 0.3 * t2) })
+        const c = ctx.fork(`mask${li}:${j}:${s}`)
+        if (isBud) maskBud(c, m, frame(b, norm(add(D, [0, -0.3, 0]))), Rj)
+        else maskHead(c, m, faceFrame(b, D), Rj * r.range(0.92, 1.05), o)
+      }
+    }
+  })
+}
+
+/** Irises: flat fans of sword leaves, upright scapes, each flower in a pair of green spathes. */
+function iris(ctx, m, o) {
+  const sk = stock.skeleton(ctx), r = ctx.fork('fans').rng, H = ctx.height, pal = ctx.pal
+  stock.stem(ctx, m, sk)
+  const sword = petalShape(r, { tip: 'point', width: r.range(0.045, 0.07), at: 0.55, full: 0.35, claw: 0.05, clawLen: 0.01, cup: 0.12, swirl: 0, curl: 0, twist: 0, ruffle: 0, venation: 'fan', veins: 4, keel: 1.2, reflex: 0 })
+  const ink = leafInk(ctx, m, { veinK: 0.25 }), fans = r.int(1, 3)
+  m.bind(0, 0)
+  for (let k = 0; k < fans; k++) {
+    const a = r.range(0, TAU), n = r.int(6, 10), spread = r.range(0.6, 1.1), off = k ? [Math.cos(a) * H * 0.07, 0, Math.sin(a) * H * 0.07] : [0, 0, 0]
+    for (let i = 0; i < n; i++) { const u = i / (n - 1) - 0.5, tilt = Math.abs(u) * spread, side = u < 0 ? a + Math.PI : a; petal(ctx, m, { ...around({ o: add(off, [Math.cos(side) * Math.abs(u) * H * 0.04, 0, Math.sin(side) * Math.abs(u) * H * 0.04]), x: [1, 0, 0], y: UP, z: [0, 0, 1] }, side, tilt, 0, 0, Math.PI / 2) }, H * r.range(0.5, 0.8) * (1 - Math.abs(u) * 0.5), { ...sword, reflex: r.range(0.05, 0.35) * (0.5 + Math.abs(u)), twist: r.range(-0.3, 0.3) }, { paint: ink, phase: i * 0.11 + k, sway: 0.05, nu: 5, nv: 14 }) }
+  }
+  const R = H * 0.17 * (ctx.g.tipSize ?? 1) / Math.max(1, sk.tips.length) ** 0.3
+  sk.tips.forEach((t, i) => {
+    const f = frame(t.p, steer(t.dir, UP, 0.6)), c = ctx.fork('iris' + i)
+    m.bind(t.flex, t.phase).flex(0).glow()
+    maskHead(c, m, f, R * r.range(0.9, 1.1), o)
+    const spathe = { ...sword, width: 0.16, cup: 0.9, reflex: 0.15, keel: 0.6 }
+    for (const s of [0, Math.PI]) petal(c, m, around(f, s + r.range(-0.3, 0.3), 0.25, R * 0.06, -R * 0.35), R * 0.75, spathe, { paint: ink, phase: t.phase, sway: 0.03, nu: 6, nv: 9 })
+    if (r.chance(0.6)) maskBud(c, m, frame(mad(t.p, sub(f.x, f.y), R * 0.2), norm(add(f.y, mul(f.x, 0.5)))), R * 0.45)
+  })
+}
+
+defineFamily({
+  id: 'maskflower', name: 'Maskflowers', habitat: 'bloom', echo: 'orchids and irises',
+  about: 'Two-sided flowers: a hood, wings that may run out into long twisted ribbons, and a patterned landing lip, flared, fringed, bearded, or blown into a slipper that glows from inside like a lantern.',
+  height: [0.35, 1.5], form: { arch: 3, bouquet: 1 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { maskflower: 1 }, skins: SKINS,
+  genes: { girth: [0.006, 0.011], arms: [1, 3], spread: [0, 0.5], droop: [-0.3, 0.2], wander: [0.05, 0.3], flare: [0, 0.2], lean: [0, 0.3], tipSize: [0.85, 1.2], flowers: [0, 1, 0.5, 'Flowers per spray', 'tips'] },
+  headSize: 0.12, nouns: ['mask', 'lip', 'slipper', 'moth', 'lantern'],
+  build(ctx, m) {
+    const plan = ctx.genome.form === 'arch' ? 'orchid' : 'iris', o = ctx.once('maskflower', rng => maskOptions(rng, ctx, { plan }))
+    plan === 'orchid' ? orchid(ctx, m, o) : iris(ctx, m, o)
+  },
+})
+
+defineFamily({
+  id: 'spiretower', name: 'Spiretowers', habitat: 'bloom', echo: 'foxgloves, lupins and delphiniums',
+  about: 'Tall spikes that open from the bottom up, buds tight at the top: bells that hang glowing clappers, pea flowers or spurred stars, on single towers, clumps, candelabras or corkscrews.',
+  height: [0.6, 3], form: { spires: 1 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { spiretower: 1 }, skins: SKINS,
+  genes: { girth: [0.008, 0.016], arms: [1, 5], tiers: [1, 2], spread: [0, 0.6], wander: [0, 0.3], flare: [0, 0.3], lean: [0, 0.3], tipSize: [0.8, 1.2] },
+  headSize: 0.1, nouns: ['spire', 'tower', 'bell', 'candle', 'steeple'],
+  build(ctx, m) {
+    const o = ctx.once('spiretower', rng => spireOptions(rng, ctx)), sk = stock.skeleton(ctx), H = ctx.height, r = ctx.fork('spikes').rng
+    if (o.helix) for (const l of sk.limbs) for (const q of l.nodes) { const k = smooth01(q.u, 0.2, 0.6) * H * o.helix.r * (l.depth ? 0.6 : 1), a = o.helix.turns * TAU * q.u; q.p = [q.p[0] + Math.cos(a) * k, q.p[1], q.p[2] + Math.sin(a) * k] }
+    stock.stem(ctx, m, sk)
+    if (o.leaf === 'palmate') {
+      const c = ctx.fork('palmate'), ink = leafInk(ctx, m), k = c.rng.int(5, 11), n = c.rng.int(6, 11)
+      m.bind(0, 0)
+      for (let i = 0; i < n; i++) { const a = i * 2.4 + c.rng.range(-0.2, 0.2), d = [Math.cos(a), 0.15, Math.sin(a)]; palmate(c, m, [Math.cos(a) * H * 0.01, H * 0.01, Math.sin(a) * H * 0.01], norm(d), H * c.rng.range(0.16, 0.26) * (1 - i * 0.03), k, ink, i * 0.1) }
+    } else basal(ctx, m, o.leaf === 'broad' ? { n: [6, 12], len: [0.16, 0.3], tilt: [1, 1.35], kinds: { spoon: 2, lance: 1 }, quilt: 1.6 } : { len: [0.15, 0.3], quilt: 0.6 })
+    const size = H * o.size * (ctx.g.tipSize ?? 1) / Math.max(1, sk.limbs.length) ** 0.2, lr = ctx.fork('stemleaves'), shape = petalShape(lr.rng, { tip: 'point', width: lr.rng.range(0.14, 0.24), at: 0.35, claw: 0.1, clawLen: 0.01, cup: 0.3, swirl: 0, curl: 0, twist: 0, ruffle: 0.05, venation: 'pinnate', veins: 6, keel: 0.8, reflex: 0.3, quilt: o.leaf === 'broad' ? 1 : 0 }), ink = leafInk(ctx, m)
+    // Leaves climb the bare stem below the flowers, smaller as they go.
+    for (const l of sk.limbs) { const t1 = l.depth ? 0.25 : o.from, k = Math.round(lr.rng.range(2, 5) * t1 / 0.4); for (let i = 0; i < k; i++) { const t = mix(l.depth ? 0.08 : 0.05, t1 - 0.04, (i + 0.5) / k), q = along(l, t), a = i * 2.4 + lr.rng.range(0, 1), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(lr, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.14 * (1 - 0.6 * i / k) * (l.depth ? 0.6 : 1), shape, ink, { up: 1, droop: 0.2 }) } }
+    sk.limbs.forEach((l, i) => raceme(ctx.fork('raceme' + i), m, l, o, size * (l.depth ? 0.8 : 1), l.depth ? 0.3 : o.from))
+  },
+})
