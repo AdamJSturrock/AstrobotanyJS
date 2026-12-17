@@ -125,7 +125,7 @@ export function sporangium(ctx, m, f, h, kind, lean) {
   m.skin(0.4, 0.6)
   tube(m, [f.o, mad(mad(f.o, f.y, h * stalk * 0.5), lean, h * 0.03), s], { sides: 4, cap: 'none', radius: t => h * 0.018 * (1.4 - t * 0.6), paint: t => m.flex(h * 0.12, t * stalk, ph).ink(C.dark(0.1 + 0.3 * t), 0.5 + 0.5 * t).glow() })
   const d = norm(sub(top, s))
-  if (kind === 'column') { tube(m, [s, mad(s, d, h * (1 - stalk) * 0.5), mad(s, d, h * (1 - stalk))], { sides: ctx.sides(7), cap: 'round', radius: t => h * 0.032 * (1 - 0.3 * t * t), section: (a, t) => 1 + 0.12 * noise(Math.cos(a) * 3, t * 9, ph * 9), paint: t => m.flex(h * 0.12, stalk + t * (1 - stalk), ph).skin(0.5, 0.2).ink(shade(C.flesh(0.15 + 0.4 * t), 0.7), 0.6 + 0.4 * t).glow(pal.glow, t > 0.85 ? 0.3 * lit : 0) }) }
+  if (kind === 'column') { tube(m, [s, mad(s, d, h * (1 - stalk) * 0.5), mad(s, d, h * (1 - stalk))], { sides: ctx.sides(7), cap: 'point', radius: t => h * 0.026 * (1 - 0.7 * t ** 2.5) * (1 + 0.3 * Math.sin(Math.PI * t)), section: (a, t) => 1 + 0.28 * noise(Math.cos(a) * 6 + ph * 9, t * 40, Math.sin(a) * 6), paint: (t, a, p) => m.flex(h * 0.12, stalk + t * (1 - stalk), ph).skin(0.55, 0.1).ink(shade(C.flesh(0.1 + 0.45 * t), 0.45 + 0.4 * smooth(0.02, 0.12, honey(p[0] / h * 60, p[1] / h * 60, p[2] / h * 60))), 0.55 + 0.45 * t).glow(pal.glow, t > 0.85 ? 0.3 * lit : 0) }) }
   else { m.flex(h * 0.12, 1, ph); turned(m, mad(s, d, -h * 0.02), d, h * (kind === 'drop' ? 0.055 : 0.07), kind === 'drop' ? PROFILES.drop : PROFILES.ball, { sides: ctx.sides(9), paint: v => m.skin(0.4, 0.85, kind === 'ball' ? 0.6 : 0).ink(kind === 'drop' ? C.skin(0.5 + 0.5 * v) : C.slime(0.3 + 0.6 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 2 * 0.3 * lit) }) }
   m.flex(0)
 }
