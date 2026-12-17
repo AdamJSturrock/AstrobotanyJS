@@ -3,8 +3,10 @@ import { defineFamily } from './registry.js'
 import { add, clamp, cross, curve, dist, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { bough } from '../parts/ride.js'
-import { along, CUP, deadLimb, strand, wood } from '../parts/gaps.js'
+import { bough, ride } from '../parts/ride.js'
+import { arm } from '../parts/arms.js'
+import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
+import { along, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
   id: 'beardmoss', poster: 3, name: 'Beardmosses', habitat: 'sky', echo: 'Spanish moss and old man’s beard', about: 'A dead bough hung with curtains of fine curling strands. They comb the air for drifting spores, and every spore they catch goes on glowing.',
@@ -55,6 +57,86 @@ defineFamily({
         strand(ctx, m, p, L, H * mix(0.0018, 0.003, rng.next()), { kind, phase: s * line.total / (H * 0.6) + rng.range(-0.025, 0.025), sway: 0.3, curl: g.curl, color: color(tone(s)), glow: 0.25, motes: rng.chance(g.motes * 0.3) ? rng.int(1, 3) : 0, fork: kind === 'lace' ? rng.int(1, 2) : 0, dir: norm([rng.range(-0.08, 0.08), -1, rng.range(-0.08, 0.08)]) })
       }
     }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'raftweed', poster: 3, name: 'Raftweeds', habitat: 'adrift', water: true, echo: 'sargassum', about: 'A raft of toothed blades held up by hundreds of gas floats. It rows itself with the arms beneath, and the floats breathe in turn so the raft never sinks.',
+  height: [0.8, 6], skins: { plain: 3, mottled: 2, spotted: 1 }, nouns: ['raft', 'mat', 'drift', 'tangle', 'floe'],
+  genes: { arms: [5, 9, 7, 'Main stems', 'shape'], spread: [0.3, 1], girth: [0.004, 0.008], coverDensity: [0.7, 1.3], tendrils: [8, 22], tendrilLength: [0.5, 1.2], hover: [0.5, 1], roam: [0.15, 0.5], roll: [0, 0], breath: [0.2, 0.7], beat: [0.25, 0.7], tempo: [0.15, 0.4], run: [0.3, 0.8], dots: [0, 0.6], restless: [0.4, 1.2], wave: [0.3, 0.8], signal: [0.15, 0.45] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ mat: 4, rope: 1, clump: 2, bouquet: 2 })), y0 = H * ({ bouquet: 0.56, clump: 0.66 }[kind] ?? 0.72), R = H * mix(0.3, 0.5, g.spread) * (kind === 'clump' ? 0.55 : 1), c = [0, y0, 0], o = rng.range(0, 99), keep = Math.max(0.12, ctx.detail)
+    const leafO = ctx.once('leaf', bladeShape), leafL = H * ctx.once('leafSize', r => r.range(0.06, 0.12)), bl = ctx.once('bladder', r => ({ clear: r.chance(0.4), r: r.range(0.008, 0.014), per: r.int(1, 4), mucro: r.chance(0.6) })), dome = ctx.once('dome', r => r.range(0.08, 0.28)), A = H * 0.14, w0 = H * g.girth
+    ctx.body = { c, r: R }
+    const matAlong = p => 0.3 * clamp(dist(p, c) / R), phaseAt = p => Math.atan2(p[2], p[0]) / TAU * 0.5 + Math.hypot(p[0], p[2]) / R * 0.3, ripple = p => noise(p[0] / R * 3 + o, p[2] / R * 3, 0.5) * H * 0.06, under = [], from = m.n; let blades = 0, floats = 0
+    const stem = (p, d, L, r, level, rise) => {
+      const N = ctx.k(9, 5), pts = [p], dirs = [d]; let q = p, e = d
+      for (let i = 1; i <= N; i++) {
+        e = norm(add(e, mul(rng.dir(), 0.16))); if (rise) e = steer(e, [0, 1, 0], 0.12); q = mad(q, e, L / N)
+        if (kind !== 'clump' && !rise) { q = [q[0], mix(q[1], y0 + (1 - clamp(Math.hypot(q[0], q[2]) / R) ** 2) * R * dome + ripple(q) - (i / N) ** 2 * L * 0.06, 0.6), q[2]]; e = norm([e[0], e[1] * 0.3, e[2]]) }
+        pts.push(q); dirs.push(e)
+      }
+      m.root(p, d, false); m.held = true; tube(m, pts, { sides: ctx.sides(6), radius: s => r * (1 - s * 0.45) * (1 + 0.25 * Math.exp(-s * 10)), paint: s => m.skin(0.4, 0.65).ink(pal.stemAt(clamp(0.35 + level * 0.15 + s * 0.3)), 0.7).glow(pal.glow, ctx.veins * 0.4 * ctx.lit) }); m.held = false
+      for (let j = 1; j <= N; j++) {
+        const p = pts[j], e = dirs[j], up = kind === 'clump' ? norm(sub(p, c)) : rise ? norm([p[0] + 1e-3, 0, p[2]]) : [0, 1, 0], side = (j + level) % 2 ? 1 : -1, s = norm(rotate(e, up, side * rng.range(0.6, 1.1)))
+        if (level === 0 && !rise && dist(p, c) < R * 0.6) under.push(p)
+        if (j === N) { // fertile tips: warty little clubs
+          if (rng.chance(0.6)) for (let k = 0; k < 3; k++) turned(m, p, norm(add(e, mul(rng.dir(), 0.7))), r * rng.range(0.9, 1.3), PROFILES.club, { sides: ctx.sides(5), section: (a, v) => 1 + 0.2 * Math.sin(a * 3 + v * 19), paint: v => m.skin(0.6, 0.6).ink(pal.nubAt(0.2 + v * 0.8)).glow(pal.glow2, v ** 2 * 0.8 * ctx.lit) })
+          continue
+        }
+        if (level < 2 && j < N - 1 && rng.chance(level ? 0.2 : 0.4)) stem(p, s, L * rng.range(0.4, 0.62) * (1 - j / N * 0.4), r * 0.72, level + 1, false)
+        else if (blades < ctx.count(640) && rng.chance(0.75 * keep * g.coverDensity)) { blades++; const y = norm(add(s, mul(up, rng.range(kind === 'clump' ? -0.1 : 0.25, 1)))), x = norm(cross(y, up)); blade(ctx, m, { o: p, y, x, z: cross(x, y) }, leafL * rng.range(0.7, 1.2) * (1 - level * 0.15), leafO, { tone: rng.range(-0.1, 0.12) }) }
+        if (floats < ctx.count(420) && rng.chance(0.32 * keep * g.coverDensity)) for (let k = 0, n = rng.int(1, bl.per); k < n; k++, floats++) bladder(ctx, m, p, norm(add(mul(up, 0.7), mul(rng.dir(), 0.85))), H * bl.r * rng.range(0.7, 1.25), { clear: bl.clear && rng.chance(0.6), mucro: bl.mucro, tone: rng.range(0.3, 0.7) })
+      }
+    }
+    m.at().bind(0, 0.2)
+    ride(m, p => [A, matAlong(p), phaseAt(p)], () => {
+      const n = Math.round(g.arms), a0 = rng.range(0, TAU)
+      for (let i = 0; i < n; i++) {
+        const a = kind === 'rope' ? (i % 2 ? 0 : Math.PI) + rng.range(-0.35, 0.35) : a0 + i / n * TAU + rng.range(-0.2, 0.2), d = kind === 'clump' ? norm(add(rng.dir(), [0, 0.3, 0])) : [Math.cos(a), 0, Math.sin(a)], L = R * (kind === 'rope' ? rng.range(1, 1.7) : kind === 'clump' ? rng.range(0.8, 1.1) : rng.range(0.75, 1.1))
+        stem(mad(c, d, w0), d, L, w0, 0, false)
+      }
+      if (kind === 'bouquet') for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = i * GOLDEN + o; stem(c, norm([Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35]), (H - y0) * rng.range(0.6, 0.95), w0 * 0.9, 1, true) }
+    })
+    // The holdfast it let go of: a claw of short roots under the middle.
+    const hold = add(c, [0, -w0, 0]), hl = H * rng.range(0.07, 0.13)
+    ride(m, p => [A, matAlong(hold) + 0.5 * clamp(dist(p, hold) / hl), phaseAt(hold)], () => { for (let i = 0, n = rng.int(6, 11); i < n; i++) { const a = i * GOLDEN + o, pts = []; let p = hold, d = norm([Math.cos(a), -0.6, Math.sin(a)]); for (let j = 0; j <= 8; j++) { pts.push(p); p = mad(p, d, hl / 8 * rng.range(0.7, 1.2)); d = norm(add(steer(d, [-Math.cos(a) * 0.6, -1, -Math.sin(a) * 0.6], 0.2), mul(rng.dir(), 0.15))) } m.root(hold, [0, -1, 0]); m.held = true; tube(m, pts, { sides: ctx.sides(6), cap: 'point', radius: t => w0 * 1.1 * (1 - t * 0.7) * (1 + 0.15 * Math.sin(t * 25)), paint: t => m.skin(0.3, 0.5).ink(pal.stemAt(0.08 + t * 0.25), 0.6).glow(pal.glow2, smooth(0.85, 1, t) * 0.7 * ctx.lit) }); m.held = false } })
+    // Riding a swell: the raft tips, and the arms beneath still hang straight down from where their stems went.
+    const tip = ctx.once('tip', r => r.range(0.12, 0.32) * r.sign()), axis = norm([Math.sin(o), 0, Math.cos(o)]); tilt(m, from, c, axis, tip); for (const [i, p] of under.entries()) under[i] = add(c, rotate(sub(p, c), axis, tip))
+    // Arms beneath: they carry on the ripple of the mat point they hang from, then trail.
+    const n = Math.round(g.tendrils), K = ctx.once('arms', r => [r.pick(['feather', 'fork', 'ribbon', 'bead']), r.pick(['thread', 'coil', 'club', 'bead'])])
+    for (let i = 0; i < n && under.length; i++) {
+      const p = add(under[Math.floor(rng.next() * under.length)], [0, -w0, 0]), big = i % 3 === 0, L = Math.min(y0 * 0.93, H * mix(0.3, 0.7, rng.next()) * g.tendrilLength * (big ? 1.2 : 0.8)), a0 = matAlong(p), ph = phaseAt(p)
+      ride(m, q => [A * 1.4, a0 + (1 - a0) * clamp(dist(q, p) / L), ph], () => arm(ctx, m, p, norm([p[0] / R * 0.4, -1, p[2] / R * 0.4]), L, H * (big ? 0.007 : 0.0045), { kind: K[big ? 0 : 1], phase: ph, goal: norm([ctx.drift[0] * 0.25, -1, ctx.drift[2] * 0.25]), pull: 1.6, wob: 0.22 }))
+    }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'planktide', poster: 3, name: 'Planktides', habitat: 'adrift', water: true, echo: 'plankton blooms', about: 'A cloud of glass seen far too close: discs, stars, chains and horns, each a living shell with a light inside. They drift apart and gather again, and wink to keep together.',
+  height: [0.8, 5], skins: { plain: 1 }, nouns: ['bloom', 'cloud', 'shoal', 'swarm', 'drift'],
+  genes: { arms: [20, 60, 36, 'Shells', 'shape'], spread: [0.4, 1], tipSize: [0.75, 1.35], hover: [0.6, 1], roam: [0.1, 0.4], roll: [0, 0], spin: [0, 0.06], beat: [0.15, 0.45], tempo: [0.1, 0.3], spark: [0.4, 1], run: [0, 0.3], ring: [0, 0.4], restless: [0.3, 1], dots: [0, 0], throb: [0, 0], breath: [0, 0], signal: [0.2, 0.6] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, c = [0, H * 0.55, 0], R = H * 0.4 * mix(0.75, 1.1, g.spread), o = rng.range(0, 99)
+    ctx.body = { c, r: R }
+    const cloud = ctx.once('cloud', r => r.weighted({ ball: 3, plume: 2, swirl: 2, drift: 2 })), dd = norm([Math.cos(o), 0.4, Math.sin(o)]), tiltK = norm([Math.cos(o + 1), 0, Math.sin(o + 1)])
+    const kinds = ctx.once('mix', r => { const out = []; for (let n = r.int(2, 4); out.length < n;) { const k = r.pick(GLASS_KINDS); if (!out.includes(k)) out.push(k) } return Object.fromEntries(out.map((k, i) => [k, i ? 1 : 2.5])) })
+    const place = () => {
+      if (cloud === 'ball') return add(c, mul(norm(rng.dir()), R * rng.next() ** 0.5))
+      if (cloud === 'plume') { const t = rng.next(), w = R * (0.3 + 0.55 * t); return [Math.sin(t * 3 + o) * R * 0.3 + rng.range(-1, 1) * w, H * (0.1 + 0.86 * t), Math.cos(t * 2 + o) * R * 0.2 + rng.range(-1, 1) * w] }
+      if (cloud === 'swirl') { const arms = 3, t = rng.next() ** 0.8, a = rng.int(0, arms - 1) / arms * TAU + t * 4.2, q = R * (0.12 + 0.95 * t); return add(c, rotate([Math.cos(a) * q + rng.range(-1, 1) * R * 0.08, rng.range(-1, 1) * R * 0.14, Math.sin(a) * q + rng.range(-1, 1) * R * 0.08], tiltK, 0.55)) }
+      const t = rng.next(); return add(add(c, mul(dd, (t - 0.5) * R * 2.3)), mul(rng.dir(), R * 0.28 * (0.3 + t)))
+    }
+    const forms = [], n = Math.round(g.arms), far = Math.round(n * mix(0.6, 1, clamp(ctx.detail * 1.4))) // far away the smallest shells are left out
+    for (let i = 0; i < n; i++) {
+      const s = H * 0.05 * g.tipSize * (i < 2 ? rng.range(2.3, 3) : i < 8 ? rng.range(1, 1.4) : rng.range(0.5, 0.9)) * Math.sqrt(36 / Math.max(20, n)); let p = null, z = s
+      for (let k = 0; k < 60 && !p; k++) { z = s * (1 - k / 90); const q = place(); q[1] = Math.max(q[1], z * 1.8); if (forms.every(f => dist(f.p, q) > (f.s + z) * 1.3)) p = q }
+      if (p) forms.push({ p, s: z, kind: rng.weighted(kinds) })
+    }
+    forms.length = Math.min(forms.length, far)
+    for (const [i, f] of forms.entries()) { const ph = rng.next(); m.at(frame(f.p, rng.dir(), rng.dir()), f.s).bind(rng.range(0.55, 1), ph); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
     m.at()
   },
 })

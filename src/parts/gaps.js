@@ -1,6 +1,6 @@
 // Parts for team gaps: fine hanging strands, dead limbs, cups and small lit things caught in them.
-import { add, clamp, cross, dist, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
-import { PROFILES, tube, turned } from '../core/shapes.js'
+import { add, clamp, cross, dist, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
 /** A cup with a rolled lip, for turned(): lichen cups, areoles, little trumpets. */
@@ -61,4 +61,35 @@ export function along(lines) {
   const seg = []; let total = 0
   for (const [k, l] of lines.entries()) for (let i = 1; i < l.length; i++) { const d = dist(l[i].p, l[i - 1].p); seg.push({ a: l[i - 1], b: l[i], at: total, d, k }); total += d }
   return { total, pick(s) { const S = clamp(s) * total; let lo = 0, hi = seg.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (seg[mid].at <= S) lo = mid; else hi = mid - 1 } const g = seg[lo], u = clamp((S - g.at) / (g.d || 1)), o = { line: g.k, dir: norm(sub(g.b.p, g.a.p)) }; for (const key in g.a) o[key] = key === 'p' ? add(g.a.p, mul(sub(g.b.p, g.a.p), u)) : typeof g.a[key] === 'number' ? mix(g.a[key], g.b[key], u) : g.a[key]; return o } }
+}
+
+/** Toothed blade options, drawn once per plant: width, teeth, how deep they cut, fold along the midrib, curl. */
+export const bladeShape = r => ({ wide: r.range(0.1, 0.26), teeth: r.int(5, 13), depth: r.range(0.12, 0.4), fold: r.range(0.06, 0.35), curl: r.range(-0.4, 0.3), veins: r.int(5, 10) })
+/** A toothed blade along +y of frame f, face +z, L long: teeth point to the tip, the midrib is lit. */
+export function blade(ctx, m, f, L, o, { tone = 0, glow = 0.5 } = {}) {
+  const { pal } = ctx; m.at(f, L)
+  surface(m, ctx.k(8, 4), ctx.k(18, 7), (u, v) => { const x = (u - 0.5) * 2, k = (v * o.teeth) % 1, w = o.wide * Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.98)) ** 0.75 * (1 - o.depth * (1 - k) * smooth(0.05, 0.25, v)) + 0.01; return [x * w, v, Math.abs(x) * w * o.fold * 2 + o.curl * v * v * 0.35 + 0.012 * Math.sin(v * o.veins * TAU + Math.abs(x) * 4)] }, {
+    thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.12, x), vein = Math.abs(Math.sin((v * o.veins - x * 0.8) * Math.PI)) ** 16 * (1 - x * 0.6); m.skin(0.75, 0.6).ink(pal.leafAt(clamp(0.25 + tone + v * 0.4 + x * 0.25)).map(c => c * (0.7 + 0.3 * v)), 0.7 + 0.3 * v).glow(pal.glow, clamp(mid * 0.6 + vein * 0.3 + smooth(0.88, 1, x) * 0.2) * glow * ctx.lit) },
+  })
+  m.at()
+}
+/** A gas float on a short stalk from p towards d, r its radius. clear: see the lit bubble inside. mucro: the little spine at its tip. */
+export function bladder(ctx, m, p, d, r, { clear = false, mucro = true, tone = 0.5, glow = 0.6 } = {}) {
+  const { pal } = ctx, c = mad(p, d, r * 2.2), f = { ...frame0(c, d) }
+  m.at(); tube(m, [p, mad(mad(p, d, r * 0.6), perp(d), r * 0.25), mad(p, d, r * 1.3)], { sides: ctx.sides(4), cap: 'none', radius: t => r * mix(0.22, 0.3, t), paint: t => m.skin(0.4, 0.5).ink(pal.stemAt(0.5 + t * 0.3)).glow() })
+  if (clear) { m.at(f, r); turned(m, [0, -0.35, 0], [0, 1, 0], 0.32, PROFILES.ball, { sides: ctx.sides(6), paint: () => m.skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }) }
+  m.at(f, r)
+  surface(m, ctx.k(10, 6), ctx.k(7, 4), (u, v) => { const a = u * TAU, b = v * Math.PI, k = 1 - 0.18 * Math.exp(-((b) ** 2) * 3); return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * (1.08 - 0.1 * v), Math.sin(a) * Math.sin(b) * k] }, { loop: true, glass: clear, paint: (u, v) => m.skin(clear ? 0.92 : 0.7, 0.95, 0.2).ink(pal.discAt(clamp(tone + v * 0.35)), 0.6 + 0.4 * v).glow(pal.glow2, (clear ? 0.1 : smooth(0.55, 1, v) * glow) * ctx.lit) })
+  if (mucro) turned(m, [0, 1, 0], [0, 1, 0], 0.12, PROFILES.spine, { sides: 4, paint: v => m.ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, v * 0.6 * ctx.lit) })
+  m.at(); return c
+}
+const frame0 = (o, y) => { y = norm(y); const x = perp(y); return { o, x, y, z: cross(x, y) } }
+
+/** Turn everything written since vertex `from` about point c and axis k: positions, normals, pivots. For a raft riding a swell. */
+export function tilt(m, from, c, k, a) {
+  const r = (v, o) => { const p = o ? [v[0] - c[0], v[1] - c[1], v[2] - c[2]] : v, q = rotate(p, k, a); return o ? [q[0] + c[0], q[1] + c[1], q[2] + c[2]] : q }
+  for (let i = from; i < m.n; i++) {
+    const P = r([m.posA[i * 3], m.posA[i * 3 + 1], m.posA[i * 3 + 2]], 1), N = r([m.norA[i * 3], m.norA[i * 3 + 1], m.norA[i * 3 + 2]], 0), j = i * 7, R = r([m.rootA[j], m.rootA[j + 1], m.rootA[j + 2]], 1), X = r([m.rootA[j + 3], m.rootA[j + 4], m.rootA[j + 5]], 0)
+    m.posA.set(P, i * 3); m.norA.set(N, i * 3); m.rootA.set(R, j); m.rootA.set(X, j + 3)
+  }
 }
