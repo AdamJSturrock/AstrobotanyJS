@@ -25,3 +25,12 @@ defineFamily({
   headSize: 0.08, nouns: ['jaw', 'snap', 'trap', 'maw', 'clasp'],
   build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'snapRosette' ? 0.14 : 0.2))),
 })
+
+defineFamily({
+  id: 'dewlash', name: 'Dewlashes', habitat: 'mire', echo: 'sundews',
+  about: 'Coiling straps and paddles furred with stalked drops of glowing glue, young leaves still rolled into fiddleheads.',
+  height: [0.4, 2], form: { dewRosette: 3, dewFountain: 3, dewForks: 2, dewTree: 2 }, stem: { creeper: 1 }, cover: { bare: 4, dew: 1 }, tip: { dewpad: 1 }, palettes: BOG, skins: SKINS,
+  genes: { girth: [0.008, 0.016], arms: [5, 10], spread: [0.2, 0.9], lean: [0, 0.4], wander: [0.1, 0.5], flare: [0.2, 0.7], tipSize: [0.85, 1.15], coverDensity: [0.6, 1.2] },
+  headSize: 0.07, nouns: ['dew', 'lash', 'glue', 'whip', 'tear'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'dewTree' ? 0.09 : 0.14))),
+})

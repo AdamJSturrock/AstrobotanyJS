@@ -1,11 +1,12 @@
 // Snapjaws and dewlashes: toothed jaws that shut on whatever lands, and lashes furred with stalked drops of glue.
-import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, perp, smooth, TAU } from '../core/math.js'
-import { surface, tube, turned } from '../core/shapes.js'
+import { add, clamp, cross, curve, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, TAU } from '../core/math.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { cells } from '../core/noise.js'
 import { lin2lab } from '../core/color.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { ORGANS } from './organs.js'
-import { flat, FLOWERS, limbOf, out, UP, walk } from './mire.js'
+import { COVERS, onStems } from './covers.js'
+import { flat, FLOWERS, KINDS, limbOf, orient, out, pad, swayOf, UP, walk } from './mire.js'
 
 // ---------------------------------------------------------------- snapjaws
 
@@ -166,3 +167,117 @@ FORMS.snapWheel = (rng, g) => {
   return G.done()
 }
 const wandAt = (l, t) => { const f = clamp(t) * (l.nodes.length - 1), i = Math.min(l.nodes.length - 2, Math.floor(f)), u = f - i, a = l.nodes[i].p, b = l.nodes[i + 1].p; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)], dir: norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]) } }
+
+// ---------------------------------------------------------------- dewlashes
+
+/** Glue for one plant: tentacle stalks that blush towards their tips, clear lit drops. */
+const glue = ctx => ctx.once('glue', rng => {
+  const { pal } = ctx, leaf = lin2lab(pal.leafAt(0.4)), far = c => { const q = lin2lab(c); return Math.hypot(q[0] - leaf[0], (q[1] - leaf[1]) * 2, (q[2] - leaf[2]) * 2) }, acc = [pal.throat, pal.tip, pal.glow2, pal.top].sort((a, b) => far(b) - far(a))[rng.chance(0.75) ? 0 : 1]
+  return { stalk: v => pal.leafAt(0.45).map((c, i) => mix(c, acc[i], smooth(0.05, 0.8, v))), drop: pal.glow.map((c, i) => mix(c, pal.thread[i], 0.45)), lit: rng.range(0.25, 0.5), long: rng.range(0.8, 1.3) }
+})
+/** One tentacle: a tapering stalk with a drop of glue at its tip. fx() sets the sway it shares with whatever it stands on. */
+function tentacle(ctx, m, p, d, L, fx) {
+  const g = glue(ctx), r = L * 0.035, k = L * 0.12
+  turned(m, p, d, r, [[1, 0], [0.7, L / r * 0.5], [0.45, L / r]], { sides: 3, paint: v => { fx(); m.skin(0.4, 0.45).ink(g.stalk(v), 0.6 + 0.4 * v).glow() } })
+  turned(m, mad(p, d, L - k * 0.4), d, k, PROFILES.ball, { sides: ctx.sides(6), paint: v => { fx(); m.skin(0.85, 1, 0.35).ink(g.drop, 0.95).glow(ctx.pal.glow, g.lit * ctx.lit) } })
+}
+
+/** A lash: a narrow strap whose upper face, the outside of its coil, is furred with tentacles, longest at the margins. limb.side is its hinge axis. */
+KINDS.lash = (ctx, m, l) => {
+  const { rng, pal } = ctx, pts = curve(l.nodes.map(n => [...n.p, n.flex ?? 0, n.phase, n.t ?? 0]), ctx.k(30, 10)), path = pts.map(p => p.slice(0, 3)), [sw, ph] = swayOf(l), W = l.width, q = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
+  const fs = orient(path, (t, i, f) => cross(l.side, f.y)), rad = t => W * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.05)) ** 0.5) * (1 - 0.45 * t)
+  tube(m, fs, { sides: ctx.sides(8), flat: 0.24, cap: 'round', radius: rad, paint: (t, a, p) => { const c = q(t); m.bind(c[3], c[4]).flex(sw, t, ph).skin(0.45, 0.55).ink(ctx.mark(pal.leafAt(0.15 + 0.6 * t).map(x => x * (0.75 + 0.25 * Math.abs(Math.cos(a)))), p, c[5]), 0.6 + 0.4 * t).glow() } })
+  const g = glue(ctx), n = ctx.count(Math.min(240, Math.round(2.8 * fs.length_ / W / g.long)))
+  for (let i = 0; i < n; i++) {
+    const t = mix(0.07, 0.995, (i + rng.next()) / n), j = Math.min(fs.length - 1, Math.round(t * (fs.length - 1))), f = fs[j], c = q(t), x = rng.range(-1, 1), w = rad(t)
+    const base = add(add(f.o, mul(f.x, x * w * 0.85)), mul(f.z, w * 0.2)), d = norm(add(add(f.z, mul(f.x, x * 1.3)), mul(f.y, 0.2))), L = W * 1.5 * g.long * mix(0.4, 1, Math.abs(x) ** 1.5) * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.2)))
+    m.bind(c[3], c[4]); tentacle(ctx, m, base, d, L, () => m.flex(sw, t, ph))
+  }
+}
+/** A dew paddle: a spoon on a stalk, tilted up, its rim fringed with long splayed tentacles, short ones in the middle. Face +z, reaching along +y. */
+ORGANS.dewpad = (ctx, m, f, R, tip) => {
+  const o = ctx.once('dewpad', rng => ({ long: rng.range(1.2, 1.9), cup: rng.range(0.15, 0.32), rim: rng.range(0.8, 1.15), lift: rng.range(0.25, 0.6) })), { rng, pal } = ctx, lock = tip?.amp ? [tip.amp / R, tip.ph] : [0.12, rng.next()], fx = () => m.flex(lock[0], 1, lock[1]), Lg = o.long
+  const c = Math.cos(o.lift), s = Math.sin(o.lift), PF = { o: [0, 0, 0], x: [1, 0, 0], y: [0, c, s], z: [0, -s, c] }, dome = (x, y) => o.cup * (x * x + ((y - Lg) / Lg) ** 2), W = (x, y, z) => [x, y * c - z * s, y * s + z * c]
+  m.at(f, R)
+  pad(m, PF, ctx.k(28, 12), ctx.k(8, 4), u => { const t = u * TAU; return [Math.sin(t) * (1 - 0.25 * Math.max(0, -Math.cos(t))), Lg - Math.cos(t) * Lg] }, { centre: [0, Lg], thick: () => 0.08, dome, paint: (u, top, x, y) => { fx(); m.skin(0.5, 0.6).ink(top ? pal.leafAt(0.3 + 0.5 * Math.hypot(x, (y - Lg) / Lg)) : pal.leafAt(0.25), top ? 0.8 : 0.6).glow() } })
+  turned(m, [0, -0.1, 0], UP, 0.12, [[0.6, 0], [0.9, 0.8], [0.5, 1.6], [0.2, 2]], { sides: 6, paint: () => { fx(); m.ink(pal.leafAt(0.3), 0.7) } })
+  const n = ctx.count(Math.round(64 * Lg)), g = glue(ctx)
+  for (let i = 0; i < n; i++) {
+    const q = Math.sqrt((i + 0.5) / n), b = i * GOLDEN, x = Math.cos(b) * q * 0.94 * (1 - 0.25 * Math.max(0, -Math.sin(b)) * q), y = Lg + Math.sin(b) * q * 0.94 * Lg, d = norm(W(Math.cos(b) * q * q * 1.8, Math.sin(b) * q * q * 1.8, 1))
+    tentacle(ctx, m, W(x, y, dome(x, y) + 0.06), d, mix(0.2, 0.9, q ** 2.5) * o.rim * g.long, fx)
+  }
+  m.at()
+}
+/** Dew on any stem: tentacles standing out from the skin. */
+COVERS.dew = (ctx, m, sk) => {
+  m.at()
+  onStems(ctx, sk, ctx.count(Math.round(160 * (ctx.g.coverDensity ?? 1))), s => { const L = ctx.height * 0.03 * (ctx.g.coverLength ?? 1) * ctx.rng.range(0.6, 1.2); m.bind(s.flex, s.phase); tentacle(ctx, m, s.p, norm(add(s.n, mul(s.dir, 0.3))), L, () => m.flex(0)) }, { from: 0.15 })
+}
+/** Sundew flowers: a scape whose tip is still rolled up in buds, opening one star at a time from the bottom. */
+FLOWERS.cyme = (ctx, m, l) => {
+  const { pal, rng, lit } = ctx, nodes = l.nodes, N = nodes.length, R = ctx.height * rng.range(0.018, 0.026), k = rng.int(4, 7)
+  for (let i = 0; i < k; i++) {
+    const t = mix(0.62, 0.97, i / (k - 1)), j = Math.round(t * (N - 1)), nd = nodes[j], nx = nodes[Math.min(N - 1, j + 1)], tang = norm([nx.p[0] - nd.p[0] + 1e-6, nx.p[1] - nd.p[1], nx.p[2] - nd.p[2]]), side = norm(cross(tang, l.side ?? [0, 0, 1])), bloom = i / (k - 1) < 0.45
+    const d = norm(add(side, [0, 0.6, 0])), q = mad(nd.p, d, R * 0.9)
+    m.at().bind(nd.flex ?? 1, nd.phase); tube(m, [nd.p, q], { sides: 4, radius: () => R * 0.08, cap: 'none', paint: () => m.flex(0).ink(pal.stemAt(0.7)).glow() })
+    m.at(frame(q, d), R).skin(0.7, 0.35).flex(0)
+    if (bloom) for (let p5 = 0; p5 < 5; p5++) { const b = p5 / 5 * TAU + i, r = [Math.cos(b), 0, Math.sin(b)], s = [-Math.sin(b), 0, Math.cos(b)]; surface(m, 5, ctx.k(6, 3), (u, v) => { const x = (u * 2 - 1) * 0.45 * Math.sin(Math.PI * (0.08 + 0.92 * v) ** 0.7); return add(add(mul(r, 0.1 + 0.95 * v), mul(s, x)), [0, 0.15 * v * v - 0.08 * x * x, 0]) }, { thin: true, paint: (u, v) => m.ink(pal.discAt(0.55 + 0.45 * v).map(c => c * (0.9 + 0.1 * Math.cos((u - 0.5) * 20))), 0.7 + 0.3 * v).glow() }) }
+    turned(m, [0, -0.1, 0], UP, bloom ? 0.14 : 0.3, PROFILES.ball, { sides: 7, paint: v => m.ink(bloom ? pal.leafAt(0.6) : pal.backAt(0.3 + 0.5 * v), 0.7).glow(pal.glow2, (bloom ? 0.4 : 0.15) * lit) })
+  }
+  m.at()
+}
+
+/** A lash's path: up from p along T, bending away from its upper face, the tip rolled into a coil. coil: radians spent in the last part. */
+function lashPath(rng, p, T, side, L, { bend = 0.6, coil = 1, steps = 26, wobble = 0.1 } = {}) {
+  const pts = [p]; let n = cross(side, T), w = rng.range(0, 6)
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, turn = bend / steps + coil * 5 * t ** 4 / steps
+    T = norm(rotate(T, side, -turn)); T = norm(rotate(T, n = cross(side, T), Math.sin(t * 5 + w) * wobble / steps * 3)); p = mad(p, T, L / steps * (1 - 0.55 * t ** 3 * Math.min(1, coil / 4))); pts.push(p)
+  }
+  return pts
+}
+const lashOf = (G, rng, from, T, side, L, W, o) => limbOf(G, lashPath(rng, from.p ?? from, T, side, L, o), W * 0.5, W * 0.4, { from: from.p ? from : undefined, depth: from.p ? 1 : 0, kind: 'lash', side, width: W })
+const sideOf = a => [-Math.sin(a), 0, Math.cos(a)]
+const coiledScape = (G, rng, H, n) => { for (let i = 0; i < n; i++) { const a = rng.range(0, TAU), L = H * rng.range(1.05, 1.4), side = sideOf(a), pts = lashPath(rng, [0, 0, 0], out(a, rng.range(0.05, 0.2)), side, L, { bend: 0.15, coil: rng.range(1.6, 2.6), wobble: 0.05 }); limbOf(G, pts, H * 0.007, H * 0.004, { kind: 'scape', flower: 'cyme', side }) } }
+
+/** Paddles on stalks in a flat spiral, the youngest still lifted and small in the middle. */
+FORMS.dewRosette = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = Math.max(7, Math.round(g.arms * 1.8)), a0 = rng.range(0, TAU)
+  for (let i = 0; i < n; i++) {
+    const q = (i + 0.5) / n, a = a0 + i * GOLDEN, L = H * mix(0.3, 0.75, q) * rng.range(0.85, 1.1), pts = walk([0, 0.01 * H, 0], out(a, mix(0.45, 1.15, q)), L, 10, (d, t) => add(d, [0, -0.1 * t * q + 0.04 * (1 - q), 0])), d = norm([pts[10][0] - pts[9][0], pts[10][1] - pts[9][1], pts[10][2] - pts[9][2]])
+    limbOf(G, pts, H * 0.01, H * 0.007, { kind: 'stalk', tip: d, size: L * mix(0.08, 0.12, q), hint: hintOf(d) })
+  }
+  coiledScape(G, rng, H * 0.8, rng.chance(0.6) ? rng.int(1, 2) : 0)
+  return G.done()
+}
+/** Long lashes thrown up from the foot and arching out, young ones still rolled into fiddleheads. */
+FORMS.dewFountain = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = Math.max(6, Math.round(g.arms * 1.5)), a0 = rng.range(0, TAU)
+  for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, a = a0 + i * GOLDEN, L = H * mix(0.55, 1.05, 1 - q) * rng.range(0.85, 1.1); lashOf(G, rng, [0, 0, 0], out(a, mix(0.08, 0.5, 1 - q) * (0.5 + g.spread)), sideOf(a), L, L * rng.range(0.022, 0.035), { bend: mix(0.5, 1.4, (1 - q) * g.spread + 0.2), coil: q > 0.7 ? rng.range(9, 14) : rng.range(1, 4) }) }
+  coiledScape(G, rng, H, rng.chance(0.5) ? rng.int(1, 2) : 0)
+  return G.done()
+}
+/** Straps that fork and fork again in their own plane, like antlers wet with glue. */
+FORMS.dewForks = (rng, g) => {
+  const G = new Grower(rng), H = g.height, n = Math.max(3, Math.round(g.arms * 0.5)), a0 = rng.range(0, TAU), levels = n > 4 ? 2 : 3
+  const grow = (from, T, side, L, W, lv) => {
+    const last = lv >= levels, l = lashOf(G, rng, from, T, side, L, W, { bend: rng.range(-0.15, 0.25), coil: last ? rng.range(1.2, 3) : 0, steps: last ? 20 : 12, wobble: 0.05 })
+    if (last) return
+    const e = l.nodes.at(-1), T2 = l.dir, nn = norm(cross(side, T2)), sp = rng.range(0.35, 0.6)
+    for (const s of [-1, 1]) { const Tn = norm(rotate(T2, nn, s * sp)); grow(e, Tn, norm(cross(Tn, nn)), L * rng.range(0.72, 0.88), W * 0.8, lv + 1) }
+  }
+  for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), T = out(a, rng.range(0.1, 0.35) + g.spread * 0.25), side = sideOf(a); grow([0, 0, 0], T, side, H * rng.range(0.3, 0.4) * (levels > 2 ? 0.85 : 1), H * 0.022, 0) }
+  coiledScape(G, rng, H * 0.9, rng.chance(0.4) ? 1 : 0)
+  return G.done()
+}
+/** A slim trunk with lashes spiralling out all the way up, curling at their ends: a tree of dew. */
+FORMS.dewTree = (rng, g) => {
+  const G = new Grower(rng), H = g.height, a0 = rng.range(0, TAU), r = H * g.girth, side0 = sideOf(a0)
+  const stem = G.limb([0, 0, 0], out(a0, g.lean * 0.25), H * 0.75, { r0: r, r1: r * 0.55, steps: 16, wander: g.wander * 0.4, bend: [side0, rng.range(-0.25, 0.25)], flare: g.flare, tip: false }); stem.kind = 'vine'
+  const n = Math.max(8, Math.round(g.arms * 2.4))
+  for (let i = 0; i < n; i++) {
+    const t = mix(0.3, 1, (i + 0.5) / n), f = G.at(stem, t), a = a0 + i * GOLDEN, L = H * mix(0.42, 0.28, t) * rng.range(0.85, 1.15), side = sideOf(a)
+    lashOf(G, rng, f, out(a, mix(1.25, 0.5, t)), side, L, L * rng.range(0.025, 0.035), { bend: mix(1.6, 0.8, t), coil: t > 0.85 ? rng.range(8, 12) : rng.range(1.5, 4.5), steps: 22 })
+  }
+  return G.done()
+}
