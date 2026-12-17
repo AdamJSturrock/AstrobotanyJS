@@ -1,0 +1,67 @@
+// genome -> mesh data. No three.js here: runs in node, in workers and in the browser.
+import { Rng } from './core/rng.js'
+import { clamp, dist, frame, mix, smooth } from './core/math.js'
+import { blend } from './core/color.js'
+import { cells, fbm } from './core/noise.js'
+import { paint, PALETTES } from './core/palette.js'
+import { PlantMesh } from './core/mesh.js'
+import { FORMS } from './core/skeleton.js'
+import { FAMILIES } from './families/registry.js'
+import { STEMS } from './parts/stems.js'
+import { COVERS } from './parts/covers.js'
+import { GROWTHS } from './parts/growths.js'
+import { ORGANS } from './parts/organs.js'
+import { resolve } from './genome.js'
+
+/** Vertex-level markings. c linear colour, p world point, t along the plant. */
+const MARKS = {
+  plain: () => c => c,
+  mottled: (o, pal, H) => (c, p) => { const n = fbm(p[0] * 9 / H + o, p[1] * 9 / H, p[2] * 9 / H, 3); return blendIn(c, pal.rim, clamp(n * 1.1) * 0.45, clamp(-n) * 0.45) },
+  banded: (o, pal, H) => (c, p, t) => { const b = Math.sin(t * 46 + fbm(p[0] * 5 / H + o, p[1] * 5 / H, p[2] * 5 / H, 2) * 5); return blendIn(c, pal.rim, smooth(0.35, 0.9, b) * 0.5, smooth(0.5, 1, -b) * 0.3) },
+  spotted: (o, pal, H) => (c, p) => { const [a] = cells(p[0] * 26 / H + o, p[1] * 26 / H, p[2] * 26 / H); return blendIn(c, pal.tip, smooth(0.34, 0.2, a) * 0.75, 0) },
+  marbled: (o, pal, H) => (c, p) => { const v = Math.abs(fbm(p[0] * 6 / H + o, p[1] * 4 / H, p[2] * 6 / H, 4)); return blendIn(c, pal.disc, smooth(0.09, 0, v) * 0.6, smooth(0.2, 0.45, v) * 0.25) },
+}
+const blendIn = (c, to, k, dark) => [0, 1, 2].map(i => (c[i] + (to[i] - c[i]) * k) * (1 - dark))
+
+/** Everything a part needs to know about the plant it is on. */
+function context(genome, family, detail, mesh) {
+  const base = new Rng(`grow:${genome.family}:${genome.seed}`), pal = paint(typeof genome.palette === 'string' ? PALETTES[genome.palette] : genome.palette, genome.hue), memo = new Map(), H = genome.height, skin = base.fork('skin')
+  const ctx = {
+    genome, family, mesh, g: genome.genes, pal, detail, height: H, water: !!family.water, rng: base.fork('body'),
+    /** Where the current pushes, world space. Rest poses lean this way a little. */
+    drift: [Math.cos(0.4), 0.12, Math.sin(0.4)],
+    /** Strength of bioluminescence for this species, 0.35..1. */
+    lit: base.fork('lit').range(0.35, 1), veins: base.fork('veins').chance(0.4) ? 0.6 : 0,
+    fine: Math.max(0.45, Math.sqrt(detail)),
+    /** Scale a segment count by detail. */ k: (n, min = 3) => Math.max(min, Math.round(n * Math.max(0.4, Math.sqrt(detail)))),
+    /** Scale the sides of a tube by detail. */ sides: n => Math.max(3, Math.round(n * Math.max(0.5, Math.sqrt(detail)))),
+    /** Scale how many small parts are made. */ count: n => Math.max(1, Math.round(n * Math.max(0.12, detail))),
+    /** Draw options once per plant and share them between its organs. */ once(key, make) { if (!memo.has(key)) memo.set(key, make(base.fork('once:' + key))); return memo.get(key) },
+    /** Occlusion where the plant meets the ground. */ ground: p => 0.5 + 0.5 * smooth(0, H * 0.06, p[1]),
+    mark: MARKS[genome.skin](skin.range(0, 99), pal, H),
+    fork: label => ({ ...ctx, rng: base.fork(label) }),
+  }
+  return ctx
+}
+
+/** The stock build, also usable from a family's own build(). */
+export const stock = {
+  skeleton: ctx => FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height }),
+  stem: (ctx, m, sk) => STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk),
+  cover: (ctx, m, sk) => { m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk) },
+  growth: (ctx, m, sk) => { m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk) },
+  heads(ctx, m, sk) {
+    const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1))), R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng
+    // Heads that would sit inside a neighbour are left off, largest stems first.
+    const kept = []; for (const t of tips.slice(0, n)) if (!kept.some(q => dist(q.p, t.p) < R * (ctx.family.headGap ?? 0.95))) kept.push(t)
+    kept.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, t.dir), R * r.range(0.75, 1.15), t) })
+  },
+}
+
+/** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. */
+export function grow(partial, { detail = 1 } = {}) {
+  const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
+  if (family.build) family.build(ctx, m)
+  else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.heads(ctx, m, sk) }
+  return Object.assign(m.finish(), { genome, water: !!family.water })
+}

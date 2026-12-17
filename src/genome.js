@@ -1,0 +1,55 @@
+// A genome is small JSON: { family, seed, height, form, stem, cover, tip, growth, skin, palette, hue, genes }.
+// resolve() fills in whatever is missing from the seed, so { seed: 7 } is a whole species.
+import { Rng } from './core/rng.js'
+import { clamp, mix } from './core/math.js'
+import { inventPalette, PALETTES } from './core/palette.js'
+import { FAMILIES, GENES } from './families/registry.js'
+import { nameSpecies } from './names.js'
+
+export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
+export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth'] }
+const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth' }
+
+/** The genes a family uses: { name: { min, max, default, label, group } }. */
+export function genesOf(family) {
+  const out = {}
+  for (const [k, g] of Object.entries(GENES)) { const n = family.genes[k]; out[k] = { min: n?.[0] ?? g[0], max: n?.[1] ?? g[1], low: g[0], high: g[1], default: n ? (n[0] + n[1]) / 2 : g[2], set: !!n, label: g[3], group: g[4] } }
+  for (const [k, g] of Object.entries(family.genes)) if (!GENES[k]) out[k] = { min: g[0], max: g[1], low: g[4 + 1] ?? g[0], high: g[6] ?? g[1], default: g[2] ?? (g[0] + g[1]) / 2, set: true, label: g[3] ?? k, group: g[4] ?? 'shape' }
+  return out
+}
+const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders'])
+
+export function resolve(partial = {}) {
+  const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), ids = [...FAMILIES.keys()]
+  const family = FAMILIES.get(partial.family ?? rng.fork('family').pick(ids)); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${ids.join(', ')}`)
+  const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
+  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : d); g[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3) }
+  const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
+  const out = {
+    family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
+    form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), skin: pick('skin', family.skins ?? SKINS),
+    palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? Math.round(r.fork('hue').range(-14, 14)), genes: g,
+  }
+  out.name = partial.name ?? nameSpecies(out); return out
+}
+/** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth']. */
+export function evolve(genome, seed, keep = []) {
+  const p = { seed, family: genome.family, genes: {} }, G = genesOf(FAMILIES.get(genome.family))
+  for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
+  for (const k in G) if (keep.includes(GROUP[G[k].group])) p.genes[k] = genome.genes[k]
+  return resolve(p)
+}
+/** Nudge the numbers of a species. amount 0..1. */
+export function vary(genome, seed, amount = 0.35) {
+  const r = new Rng('vary:' + seed), G = genesOf(FAMILIES.get(genome.family)), genes = {}
+  for (const k in G) genes[k] = G[k].set ? clamp(genome.genes[k] + r.gauss() * (G[k].max - G[k].min) * amount, G[k].low, G[k].high) : genome.genes[k]
+  return resolve({ ...genome, name: undefined, seed, genes, hue: genome.hue + r.gauss() * 40 * amount })
+}
+/** Cross two species: each part comes from one parent, numbers blend. */
+export function cross(a, b, seed) {
+  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {} }
+  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'skin']) p[k] = r.chance(0.5) ? a[k] : b[k]
+  const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
+  for (const k in a.genes) if (k in b.genes) p.genes[k] = mix(a.genes[k], b.genes[k], r.next())
+  return resolve(p)
+}
