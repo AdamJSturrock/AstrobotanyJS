@@ -34,7 +34,7 @@ FORMS.lily = (rng, g) => {
     for (let i = 0; i < n; i++) { const a = i * 2.39996 + rng.range(-0.4, 0.4), dd = i ? H * rng.range(0.05, 0.14) : 0, s = i ? rng.range(0.4, 0.85) : 1; stalk([Math.cos(a) * dd, 0, Math.sin(a) * dd], H * 0.66 * s, r0 * mix(0.7, 1, s), H * 0.085 * mix(0.65, 1, s), { d: out(a, i ? rng.range(0.15, 0.45) : 0.05), wob: 0.4 }) }
   } else if (plan === 'crook') {
     const n = rng.int(1, 2)
-    for (let i = 0; i < n; i++) { const a = rng.range(0, TAU); stalk([Math.cos(a) * H * 0.03 * i, 0, Math.sin(a) * H * 0.03 * i], H * rng.range(0.9, 1.1) * (i ? 0.75 : 1), r0, H * 0.085, { goal: norm(add(mul(DRIFT, 1), [0, -0.9, 0])), pull: 2.6, ease: -0.45, d: out(a + Math.PI, 0.15) }) }
+    for (let i = 0; i < n; i++) { const a = rng.range(0, TAU); stalk([Math.cos(a) * H * 0.03 * i, 0, Math.sin(a) * H * 0.03 * i], H * rng.range(0.9, 1.1) * (i ? 0.75 : 1), r0, H * 0.085, { goal: norm(add(mul(DRIFT, 1), [0, -0.9, 0])), pull: 6, ease: -0.35, d: out(a + Math.PI, 0.15) }) }
   } else if (plan === 'star') stalk([0, 0, 0], H * rng.range(0.1, 0.18), r0 * 1.6, H * 0.13, { wob: 0 })
   else if (plan === 'spiral') stalk([0, 0, 0], H * 0.7, r0, H * 0.095, { helix: H * rng.range(0.03, 0.06), wob: 0.05 })
   else stalk([0, 0, 0], H * rng.range(0.55, 0.72), r0, H * rng.range(0.09, 0.12), { wob: 0.22, pull: 1.6 })
