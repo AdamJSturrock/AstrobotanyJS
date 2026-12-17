@@ -9,16 +9,20 @@ export const GENES = {
   tipSize: [0.4, 2, 1, 'Head size', 'tips'], tipCount: [0.2, 1, 1, 'Heads', 'tips'], tendrils: [0, 40, 14, 'Tendrils per head', 'tips'], tendrilLength: [0.2, 3, 1.4, 'Tendril length', 'tips'], curl: [0, 1.5, 0.6, 'Curl', 'tips'],
   coverDensity: [0, 2, 1, 'Cover density', 'cover'], coverLength: [0.3, 2.5, 1, 'Cover length', 'cover'], hang: [-1, 1, 0, 'Hang', 'cover'],
   reach: [0.4, 2, 1, 'Reach', 'growth'], sweep: [0, 1, 0.6, 'Sweep', 'growth'], leaders: [3, 18, 9, 'Leaders', 'growth'],
+  breath: [0, 1, 0, 'Breathing', 'life'], beat: [0, 1, 0, 'Heartbeat', 'life'], tempo: [0.05, 1.5, 0.3, 'Tempo', 'life'], restless: [0, 2, 0.2, 'Restless', 'life'], shy: [-1, 1, 0.5, 'Shyness', 'life'], wave: [0, 1, 0, 'Rim wave', 'life'],
+  run: [0, 1, 0.6, 'Running pulses', 'light'], ring: [0, 1, 0, 'Round the rim', 'light'], spark: [0, 1, 0, 'Winking', 'light'], signal: [0.05, 1.5, 0.3, 'Pulse speed', 'light'], veins: [0, 1, 0.2, 'Lit veins', 'light'],
+  rootReach: [0.2, 2.5, 1, 'Root reach', 'roots'], rootCount: [2, 12, 6, 'Roots', 'roots'],
 }
 /**
  * defineFamily({
  *   id, name, habitat, echo: 'what it answers to on Earth', about,
  *   water: true when it lives in a current, height: [min, max] metres,
- *   form / stem / cover / tip / growth: { option: weight } choices,   skins: { ... } optional,   palettes: [names] optional,
+ *   form / stem / cover / tip / growth / roots: { option: weight } choices,   skins: { ... } optional,   palettes: [names] optional,
  *   genes: { name: [min, max] }, extra genes: { name: [min, max, default, label, group] },
  *   headSize: radius of a head as a fraction of plant height, headGap: least distance between heads in head radii (0.95),
  *   crown: pinned crown options,
+ *   Temperament is genes too: breath, beat, tempo, restless, shy, wave, and how light travels: run, ring, spark, signal, veins (see src/motion.js). Left out, it is drawn at random, mostly calm.
  *   build(ctx, mesh): optional. Replaces the stock build (skeleton, stem, cover, heads, second growth).
  * })
  */
-export function defineFamily(f) { FAMILIES.set(f.id, { form: { vase: 1 }, stem: { smooth: 1 }, cover: { bare: 1 }, tip: { crown: 1 }, growth: { none: 1 }, genes: {}, headSize: 0.12, height: [2, 6], ...f }); return f }
+export function defineFamily(f) { FAMILIES.set(f.id, { form: { vase: 1 }, stem: { smooth: 1 }, cover: { bare: 1 }, tip: { crown: 1 }, growth: { none: 1 }, roots: { none: 1 }, genes: {}, headSize: 0.12, height: [2, 6], ...f }); return f }

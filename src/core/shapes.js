@@ -56,8 +56,9 @@ export function frames(path) {
  * radius(t) -> metres. section(a, t) -> radius multiplier round the angle (ribs, flutes, scales). flat: 1 round .. 0.1 strap.
  * paint(t, a, p, n) sets brush state. cap: 'round' | 'point' | 'none'.
  */
-export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false } = {}) {
+export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, keepRoot = false } = {}) {
   let fs = path[0].o ? path : frames(path)
+  if (!m.held && !keepRoot) m.root(fs[0].o, fs[0].y) // a loose tube grows out of its own first point
   const R = fs.map(f => radius(f.t)), rows = fs.map((f, i) => ({ f, r: R[i], t: f.t }))
   if (cap === 'round') { // two extra rings close the end in a dome
     const e = fs[fs.length - 1], r = R[R.length - 1]
@@ -76,6 +77,7 @@ export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat =
  */
 export function turned(m, p, dir, size, profile, { sides = 6, paint, bend = null, section } = {}) {
   const f = frame(p, dir), n = profile.length, base = m.n
+  if (!m.held) m.root(p, f.y)
   for (let j = 0; j < n; j++) {
     const [r, h] = profile[j], a = profile[Math.max(0, j - 1)], b = profile[Math.min(n - 1, j + 1)]
     const dr = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(dr, dh) || 1, nr = dh / l, nh = -dr / l, v = j / (n - 1)

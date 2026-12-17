@@ -7,11 +7,11 @@ import { fbm, noise } from '../core/noise.js'
 /** Tube along a limb with sway, radius and colour carried from its nodes. opts as tube(), plus swell(u, t) radius multiplier. */
 export function limbTube(ctx, m, limb, { sides = 10, dense = 2, swell, color, glow, ...opts } = {}) {
   const pts = curve(limb.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(4, Math.round((limb.nodes.length - 1) * dense * ctx.fine))), at = (t, k) => { const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return mix(pts[i][k], pts[i + 1][k], f - i) }
-  m.at()
+  m.at(); const up = limb.dir ?? [0, 1, 0]
   tube(m, pts.map(p => p.slice(0, 3)), {
-    sides: ctx.sides(sides), cap: 'round', ...opts,
+    sides: ctx.sides(sides), cap: 'round', keepRoot: true, ...opts,
     radius: t => at(t, 3) * (swell ? swell(t, at(t, 6)) : 1),
-    paint: (t, a, p, n) => { const T = at(t, 6); m.bind(at(t, 4), at(t, 5)).flex(0); const g = glow?.(t, T, a, p); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(ctx.mark(color ? color(t, T, a, p) : ctx.pal.stemAt(T), p, T), ctx.ground(p)); },
+    paint: (t, a, p, n) => { const T = at(t, 6); m.root([at(t, 0), at(t, 1), at(t, 2)], up, false).bind(at(t, 4), at(t, 5)).flex(0); const g = glow?.(t, T, a, p); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(ctx.mark(color ? color(t, T, a, p) : ctx.pal.stemAt(T), p, T), ctx.ground(p)); },
   })
 }
 
@@ -40,7 +40,7 @@ export const STEMS = {
       for (let i = 0; i < n; i++) {
         const path = fs.map((f, j) => { const a = i / n * TAU + tw * f.t * 2, splay = 1 + 0.9 * Math.exp(-f.t * 7), r = raw[j][3] * 0.86 * splay; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) })
         const w = TAU / n * 0.62
-        tube(m, path, { sides: ctx.sides(8), flat: 0.62, radius: t => raw[Math.round(t * (raw.length - 1))][3] * w * (1 + 0.5 * Math.exp(-t * 8)) * mix(1, 0.75, t), cap: 'round', paint: (t, a, p) => { const q = raw[Math.round(t * (raw.length - 1))]; m.bind(q[4], q[5]).glow().ink(ctx.mark(ctx.pal.stemAt(q[6]), p, q[6]), ctx.ground(p) * (0.72 + 0.28 * clamp(Math.sin(a) + 0.5))) } })
+        tube(m, path, { keepRoot: true, sides: ctx.sides(8), flat: 0.62, radius: t => raw[Math.round(t * (raw.length - 1))][3] * w * (1 + 0.5 * Math.exp(-t * 8)) * mix(1, 0.75, t), cap: 'round', paint: (t, a, p) => { const q = raw[Math.round(t * (raw.length - 1))]; m.root(q, [0, 1, 0], false).bind(q[4], q[5]).glow().ink(ctx.mark(ctx.pal.stemAt(q[6]), p, q[6]), ctx.ground(p) * (0.72 + 0.28 * clamp(Math.sin(a) + 0.5))) } })
       }
     }
   },
@@ -73,7 +73,7 @@ export const STEMS = {
       },
       write(x, y, z, nx, ny, nz) {
         const w = field.where(x, y, z), p = [x, y, z], deep = smooth(0.02, 0.55, -w.d / w.r), c = ctx.pal.stemAt(w.t)
-        m.skin(0.3, 0.45).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c.map((v, i) => mix(v, ctx.pal.base[i], deep * 0.7)), p, w.t), ctx.ground(p) * (1 - deep * 0.45))
+        m.skin(0.3, 0.45).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c.map((v, i) => mix(v, ctx.pal.base[i], deep * 0.7)), p, w.t), ctx.ground(p) * (1 - deep * 0.45))
         ctx.veins ? m.glow(ctx.pal.glow, deep * ctx.veins) : m.glow()
       },
     })
@@ -82,7 +82,18 @@ export const STEMS = {
   /** One continuous fleshy body, forks melted together, lightly folded. */
   flesh(ctx, m, sk) {
     const thick = sk.limbs.reduce((a, l) => Math.max(a, l.nodes[0].r), 0), o = ctx.rng.range(0, 90), fold = ctx.rng.range(0.05, 0.16) * thick, field = limbField(sk, { blend: 1.1, shape: (d, x, y, z) => d + fold * fbm(x / thick * 1.6 + o, y / thick * 0.45, z / thick * 1.6, 2) })
-    implicit(m.at(), { min: field.min, max: field.max, cell: thick / (ctx.detail > 0.75 ? 8 : 5), near: field.near, write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z]; m.skin(0.4, 0.55).bind(w.flex, w.phase).flex(0).glow().ink(ctx.mark(ctx.pal.stemAt(w.t), p, w.t), ctx.ground(p)) } })
+    implicit(m.at(), { min: field.min, max: field.max, cell: thick / (ctx.detail > 0.75 ? 8 : 5), near: field.near, write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z]; m.skin(0.4, 0.55).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).glow().ink(ctx.mark(ctx.pal.stemAt(w.t), p, w.t), ctx.ground(p)) } })
+  },
+
+  /** Clear tubes. Lit vessels wind up the inside, and you watch the pulses climb. */
+  glass(ctx, m, sk) {
+    const n = ctx.rng.int(2, 4), tw = ctx.rng.range(1, 4) * ctx.rng.sign()
+    for (const l of sk.limbs) {
+      const raw = curve(l.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), Math.round(30 * ctx.fine)), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], k = l.depth ? 1 : n
+      for (let i = 0; i < k; i++) tube(m, fs.map((f, j) => { const a = i / k * TAU + tw * f.t * 2, r = k > 1 ? raw[j][3] * 0.46 : 0; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }), { keepRoot: true, sides: ctx.sides(6), radius: t => row(t)[3] * (k > 1 ? 0.15 : 0.3) * (1 + 0.35 * Math.sin(t * 60 + i)), paint: (t, a, p) => { const q = row(t); m.skin(0.5, 0.7).root(q, [0, 1, 0], false).bind(q[4], q[5]).flex(0).ink(ctx.pal.discAt(0.3 + 0.6 * q[6])).glow(i % 2 ? ctx.pal.glow2 : ctx.pal.glow, 0.85 * ctx.lit) } })
+      const sides = ctx.sides(l.depth ? 10 : 20)
+      surface(m.at(), sides, raw.length - 1, (u, v) => { const j = Math.round(v * (raw.length - 1)), f = fs[j], a = u * TAU, r = raw[j][3] * (1 + 0.04 * Math.sin(a * 5 + v * 9)); return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }, { loop: true, glass: true, paint: (u, v, p) => { const q = raw[Math.round(v * (raw.length - 1))]; m.skin(0.85, 0.95, 0.15).root(q, [0, 1, 0], false).bind(q[4], q[5]).flex(0).glow().ink(ctx.pal.stemAt(0.3 + 0.7 * q[6]), ctx.ground(p)) } })
+    }
   },
 
   /** Overlapping plates. */

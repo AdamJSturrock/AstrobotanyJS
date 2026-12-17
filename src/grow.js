@@ -10,6 +10,7 @@ import { FAMILIES } from './families/registry.js'
 import { STEMS } from './parts/stems.js'
 import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
+import { ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
 
@@ -50,6 +51,7 @@ export const stock = {
   stem: (ctx, m, sk) => STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk),
   cover: (ctx, m, sk) => { m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk) },
   growth: (ctx, m, sk) => { m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk) },
+  roots: (ctx, m, sk) => { m.at().flex(0).glow(); ROOTS[ctx.genome.roots](ctx.fork('roots'), m, sk) },
   heads(ctx, m, sk) {
     const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1))), R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng
     // Heads that would sit inside a neighbour are left off, largest stems first.
@@ -58,10 +60,17 @@ export const stock = {
   },
 }
 
+/** Where the plant's own light comes from, as one lamp: { p, color, power, spread }. Hang a point light there at night. */
+function lamp(d) {
+  const p = [0, 0, 0], c = [0, 0, 0]; let w = 0
+  for (let i = 0; i < d.count; i += 3) { const a = d.glow[i * 4 + 3] / 255; if (!a) continue; w += a; for (let k = 0; k < 3; k++) { p[k] += a * d.position[i * 3 + k]; c[k] += a * (d.glow[i * 4 + k] / 255) ** 2 } }
+  return w ? { p: p.map(x => x / w), color: c.map(x => x / w), power: Math.min(1, w * 3 / d.count * 4), spread: d.height } : null
+}
+
 /** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. */
 export function grow(partial, { detail = 1 } = {}) {
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (family.build) family.build(ctx, m)
-  else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.heads(ctx, m, sk) }
-  return Object.assign(m.finish(), { genome, water: !!family.water })
+  else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
+  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow })
 }

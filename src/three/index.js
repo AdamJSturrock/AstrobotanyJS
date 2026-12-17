@@ -1,3 +1,3 @@
-export { createPlant, createField, toGeometry } from './plant.js'
-export { plantMaterial, plantMaterials, world } from './material.js'
+export { createPlant, createField, setAge, toGeometry } from './plant.js'
+export { plantMaterial, plantMaterials, setSeason, world } from './material.js'
 export * from '../index.js'

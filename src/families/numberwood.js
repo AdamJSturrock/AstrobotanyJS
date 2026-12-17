@@ -33,7 +33,7 @@ STEMS.whip = (ctx, m, sk) => { const n = ctx.rng.range(30, 70); m.skin(0.55, 0.6
 defineFamily({
   id: 'tallycoral', name: 'Tallycorals', habitat: 'reef', echo: 'whip corals and sea whips', water: true,
   about: 'Every branch is the history of one number: halve it, or treble it and add one, until it reaches 1. Shared histories share a stem.',
-  height: [0.6, 4], form: { tally: 1 }, stem: { smooth: 2, whip: 3 }, cover: { bare: 3, cilia: 1, beads: 2 }, tip: { beads: 3, crown: 2 }, growth: { none: 1 },
+  height: [0.6, 4], form: { tally: 1 }, stem: { smooth: 2, whip: 3 }, cover: { bare: 3, cilia: 1, beads: 2 }, tip: { beads: 3, crown: 2 }, growth: { none: 1 }, roots: { none: 1, web: 1 },
   genes: { girth: [0.03, 0.06], arms: [3, 12], spread: [0.1, 1], tipSize: [0.5, 1.1], tendrils: [0, 5], tendrilLength: [0.5, 1.4], coverDensity: [0.4, 1.1], coverLength: [0.3, 0.8] },
   headSize: 0.13, headGap: 0.8, crown: { ribs: 14, inner: 0, rimSize: 0.07, centre: 'dome' }, nouns: ['whip', 'coral', 'reckoning', 'ledger', 'weed'],
 })

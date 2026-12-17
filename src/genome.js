@@ -7,8 +7,8 @@ import { FAMILIES, GENES } from './families/registry.js'
 import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
-export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth'] }
-const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth' }
+export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth', 'roots'], temper: [] }
+const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper' }
 
 /** The genes a family uses: { name: { min, max, default, label, group } }. */
 export function genesOf(family) {
@@ -17,22 +17,25 @@ export function genesOf(family) {
   for (const [k, g] of Object.entries(family.genes)) if (!GENES[k]) out[k] = { min: g[0], max: g[1], low: g[4 + 1] ?? g[0], high: g[6] ?? g[1], default: g[2] ?? (g[0] + g[1]) / 2, set: true, label: g[3] ?? k, group: g[4] ?? 'shape' }
   return out
 }
-const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders'])
+// Temperament a family does not pin: most plants are still, some breathe, a few are worrying.
+const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, beat: r => r.chance(0.35) ? r.range(0.25, 0.9) : 0, tempo: r => r.range(0.12, 0.55), restless: r => r.chance(0.6) ? r.range(0.1, 0.9) : 0, shy: r => r.range(-0.6, 1), wave: r => r.chance(0.4) ? r.range(0.3, 1) : 0,
+  run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, signal: r => r.range(0.12, 0.7), veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
+const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'])
 
 export function resolve(partial = {}) {
   const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), ids = [...FAMILIES.keys()]
   const family = FAMILIES.get(partial.family ?? rng.fork('family').pick(ids)); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${ids.join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
-  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : d); g[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3) }
+  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3) }
   const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
   const out = {
     family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
-    form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), skin: pick('skin', family.skins ?? SKINS),
+    form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
     palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? Math.round(r.fork('hue').range(-14, 14)), genes: g,
   }
   out.name = partial.name ?? nameSpecies(out); return out
 }
-/** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth']. */
+/** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth', 'temper']. */
 export function evolve(genome, seed, keep = []) {
   const p = { seed, family: genome.family, genes: {} }, G = genesOf(FAMILIES.get(genome.family))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
@@ -48,7 +51,7 @@ export function vary(genome, seed, amount = 0.35) {
 /** Cross two species: each part comes from one parent, numbers blend. */
 export function cross(a, b, seed) {
   const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {} }
-  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'skin']) p[k] = r.chance(0.5) ? a[k] : b[k]
+  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) p[k] = r.chance(0.5) ? a[k] : b[k]
   const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
   for (const k in a.genes) if (k in b.genes) p.genes[k] = mix(a.genes[k], b.genes[k], r.next())
   return resolve(p)
