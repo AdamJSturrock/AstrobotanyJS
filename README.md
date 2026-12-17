@@ -12,7 +12,7 @@
 <p align="center"><a href="https://adamjsturrock.github.io/astrobotanyjs/"><img src="docs/media/hero-night.jpg" alt="A row of glowing alien plants at night: a netted coral tree, a lung tree with clear sacs, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></p>
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **96 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **103 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,19 +35,19 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 96 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 103 families, one picture each"></p>
 
 | Kind | Some of its families |
 | --- | --- |
 | Canopy | Netwoods (hollow netted trunks with anemone crowns), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Bottlewoods, Cordwoods, Clubtowers |
-| Reef | Tallycorals, Anemones, Kelps, Redveils, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds |
+| Reef | Tallycorals, Staghorns, Anemones, Kelps, Redveils, Ribbon beds, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds |
 | Bloom | Starblooms, Maskflowers, Spiretowers, Chandeliers, Lotuses, Sporeglobes, Crownfires |
-| Meadow and thicket | Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs |
-| Mire and dryland | Pitchers, Snapjaws, Dewlashes, Ribcolumns, Rosettes, Living stones, Stoneblooms |
-| Mushrooms | More than twenty kinds, from Glassdomes and Toothfalls to Brackets, Tuftglows, Ringwalks, Sailcaps and Sporemothers |
+| Meadow and thicket | Coilferns, Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs |
+| Mire and dryland | Pitchers, Snapjaws, Dewlashes, Ribcolumns, Rosettes, Living stones, Beadweeds, Stoneblooms |
+| Mushrooms | More than twenty kinds, from Glassdomes and Toothfalls to Brackets, Sporelamps, Tuftglows, Ringwalks, Sailcaps and Sporemothers |
 | Adrift | Tumblers that roll, Skybells that swim through the air, Skerries (floating islands), Kites, Chainlings, Paraseeds, Whirligigs, Planktides, Raftweeds |
-| Half alive | Heartbulbs that pump light into their roots, Ribvaults that breathe, Backbones, Moults that step out of their skins, Eggbeds, Gutvines, Saclings, Tonguebeds, Orbstacks |
-| Climbers | Wallvines and Ruinvines, each growing over a ruin, stone or dead trunk of its own |
+| Half alive | Heartbulbs that pump light into their roots, Ribvaults that breathe, Backbones, Moults that step out of their skins, Pockbacks that raise a seedling in every pit, Eggbeds, Gutvines, Saclings, Tonguebeds, Orbstacks |
+| Climbers | Wallvines and Ruinvines, each growing over a ruin, stone or dead trunk of its own, and Skyvines that climb nothing at all |
 
 Every family answers to something on Earth and then does something nothing on Earth does. [Earth's plants, answered](docs/EARTH.md) maps all 64 orders of flowering plants, the conifers, ferns, mosses, fungi and corals to their alien families.
 
