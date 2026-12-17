@@ -12,6 +12,8 @@ import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
 import { globeHead, globeOptions } from '../parts/bloom-globe.js'
 import { lotusBud, lotusHead, lotusOptions, pad, pod } from '../parts/bloom-lotus.js'
 import { Grower } from '../core/skeleton.js'
+import { fireHead, fireOptions } from '../parts/bloom-fire.js'
+import { surface } from '../core/shapes.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
@@ -215,5 +217,44 @@ defineFamily({
       else if (h.kind === 'bud') lotusBud(c, m, frame(t.p, steer(d, UP, 0.5)), Rf * 0.7, o)
       else pod(c, m, t.p, norm(add(d, [0, -1.2, 0])), Rf * 0.32, o, false)
     })
+  },
+})
+
+defineFamily({
+  id: 'crownfire', name: 'Crownfires', habitat: 'bloom', echo: 'proteas, artichokes and bromeliads',
+  about: 'Armoured cones of glossy bracts laid by the golden angle, opening on a furnace of filaments that glow at the tips and throw embers into the air: woody shrubs, silver thistle globes, and tanks of banded leaves holding a lit pool.',
+  height: [0.4, 2], form: { thicket: 2, single: 2, clump: 2 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { crownfire: 1 }, skins: SKINS,
+  genes: { girth: [0.018, 0.035], arms: [1, 3], tiers: [1, 1], spread: [0.3, 0.7], droop: [-0.3, 0.1], wander: [0.1, 0.4], flare: [0.1, 0.5], lean: [0, 0.3], tipSize: [0.85, 1.2], bracts: [0, 1, 0.5, 'Bracts', 'tips'] },
+  headSize: 0.15, nouns: ['fire', 'crown', 'torch', 'brazier', 'cone'],
+  build(ctx, m) {
+    const form = ctx.genome.form, plan = form === 'thicket' ? 'protea' : form === 'single' ? 'artichoke' : 'bromeliad', o = ctx.once('crownfire', rng => fireOptions(rng, ctx, { plan, nest: plan === 'bromeliad' && rng.chance(0.4) })), r = ctx.fork('fire').rng, H = ctx.height, pal = ctx.pal
+    let sk
+    if (plan === 'bromeliad') { const G = new Grower(r); G.limb([0, 0, 0], [r.range(-0.1, 0.1), 1, r.range(-0.1, 0.1)], H * (o.nest ? r.range(0.12, 0.2) : r.range(0.5, 0.7)), { r0: H * 0.022, r1: H * 0.016, steps: 10, wander: 0.1 }); sk = G.done() }
+    else sk = stock.skeleton(plan === 'artichoke' ? { ...ctx, g: { ...ctx.g, girth: ctx.g.girth * 1.4, lean: ctx.g.lean * 0.5 }, genome: ctx.genome, height: H * 0.72 } : ctx)
+    stock.stem(ctx, m, sk)
+    if (plan === 'protea') {
+      const c = ctx.fork('leather'), sh = petalShape(c.rng, { tip: c.rng.pick(['round', 'point']), width: c.rng.range(0.16, 0.24), at: 0.55, claw: 0.06, clawLen: 0.03, cup: 0.35, swirl: 0, curl: 0, twist: 0, ruffle: 0, venation: 'pinnate', veins: 5, keel: 0.7, reflex: -0.05 }), edge = c.rng.chance(0.5)
+      const ink = (s2, y, v) => m.ink(lerp3(lerp3(shade(pal.leafAt(0.1 + y * 0.3), 0.8), pal.top, v * 0.3), pal.rim, edge ? smooth01(Math.abs(s2), 0.8, 1) * 0.5 : 0), 0.55 + 0.45 * y).skin(0.25, 0.7).glow()
+      for (const l of sk.limbs) { const k = Math.round(c.rng.range(5, 10) * (l.depth ? 0.8 : 0.5)); for (let i = 0; i < k; i++) { const q = along(l, mix(0.25, 0.92, i / k)), a = i * GOLDEN + c.rng.range(0, 0.5), x = norm(cross(q.dir, [Math.cos(a), 0.01, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * c.rng.range(0.1, 0.15), sh, ink, { up: 1.6, droop: 0.05 }) } }
+    } else if (plan === 'artichoke') {
+      const c = ctx.fork('thistle'), sh = petalShape(c.rng, { tip: 'acute', width: c.rng.range(0.2, 0.28), at: 0.45, claw: 0.06, clawLen: 0.05, cup: 0.3, swirl: 0, curl: 0, twist: 0, ruffle: 0.15, waves: 5, venation: 'pinnate', veins: 7, keel: 1, reflex: 0.3, lobes: c.rng.int(4, 6), lobeDepth: c.rng.range(0.4, 0.65) }), silver = [0.72, 0.78, 0.78]
+      const ink = (s2, y, v) => m.ink(lerp3(lerp3(pal.leafAt(0.1 + y * 0.3), silver, 0.35), [0.9, 0.92, 0.9], v * 0.5), 0.55 + 0.45 * y).skin(0.35, 0.35, 0.15).glow()
+      rosette(c, m, c.rng.int(7, 11), H * c.rng.range(0.45, 0.6), sh, ink, { tilt: c.rng.range(0.6, 0.9), droop: 0.55 })
+      for (const l of sk.limbs) for (let i = 0; i < 3; i++) { const q = along(l, 0.12 + i * 0.17), a = i * 2.4 + 0.5, x = norm(cross(q.dir, [Math.cos(a), 0.01, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * (0.3 - i * 0.06), sh, ink, { up: 0.7, droop: 0.4 }) }
+    } else {
+      // A tank of stiff banded leaves round a lit pool.
+      const c = ctx.fork('tank'), sh = petalShape(c.rng, { tip: 'acute', width: c.rng.range(0.08, 0.13), at: 0.3, full: 0.4, claw: 0.1, clawLen: 0.01, cup: 0.5, swirl: 0, curl: 0, twist: 0, ruffle: 0, venation: 'fan', veins: 3, keel: 0.8, reflex: 0 }), bands = c.rng.range(8, 22), blush = c.rng.range(0.3, 0.9), n = c.rng.int(12, 22)
+      m.bind(0, 0)
+      for (let i = 0; i < n; i++) {
+        const k = i / n, a = i * GOLDEN, inner = 1 - k, ink = (s2, y, v) => { const b = 0.5 + 0.5 * Math.sin(y * bands * Math.PI + s2 * 0.5); m.ink(lerp3(shade(lerp3(pal.leafAt(0.1 + y * 0.3), pal.discAt(0.4), blush * (1 - k) * smooth01(y, 0.4, 0) ), 0.75 + 0.25 * b), pal.rim, b * 0.12), 0.5 + 0.5 * y).skin(0.35, 0.6).glow() }
+        petal(c, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, mix(1.2, 0.35, inner) + c.rng.range(-0.08, 0.08), H * 0.03, H * 0.005), H * mix(0.5, 0.32, inner) * c.rng.range(0.9, 1.1), { ...sh, reflex: mix(0.7, 0.15, inner) }, { paint: ink, phase: i * 0.13, sway: 0.04, nu: 5, nv: 12 })
+      }
+      m.at().skin(0.05, 1, 0.4).flex(0)
+      surface(m, 16, 2, (u, v) => { const a = u * TAU, rr = H * 0.045 * v; return [Math.cos(a) * rr, H * 0.035, Math.sin(a) * rr] }, { loop: true, paint: () => m.ink(shade(pal.throat, 0.6), 0.5).glow(pal.glow, 0.5 * ctx.lit) })
+    }
+    // The highest few tips carry heads; the rest stay leafy shoots.
+    const tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]).slice(0, 6); ctx.headRes = tips.length > 4 ? 0.7 : tips.length > 2 ? 0.85 : 1
+    const R = H * (plan === 'artichoke' ? 0.25 : plan === 'bromeliad' ? (o.nest ? 0.24 : 0.16) : 0.22) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.4
+    tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); fireHead(ctx.fork('fire' + i), m, frame(t.p, steer(t.dir, UP, 0.6)), R * r.range(0.85, 1.1), o) })
   },
 })
