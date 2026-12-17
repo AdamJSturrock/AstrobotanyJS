@@ -1,4 +1,4 @@
-import { evolve, FAMILIES, PALETTES, resolve, vary } from '../src/index.js'
+import { evolve, FAMILIES, PALETTES, PLANETS, randomPlanet, resolve, speciesOf, vary, worldOf } from '../src/index.js'
 import { createPlant, setAge } from '../src/three/plant.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
@@ -11,7 +11,7 @@ import { review } from './review.js'
 
 const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
+let G = null, W = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
 
 // ---- growing the plant on show
 async function plant(genome, { frame = true, record = true, draft = false } = {}) {
@@ -22,7 +22,8 @@ async function plant(genome, { frame = true, record = true, draft = false } = {}
   label(); if (!last) { panel(); guide.mark(); history.replaceState(null, '', '#g=' + encode(G)) }
 }
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
-const newSpecies = () => plant(pinned(evolve(G, seed(), [...keep]))), anything = () => plant({ seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
+const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
+const newSpecies = () => plant(pinned(W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep]))), anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
 const step = (from, to) => { const g = from.pop(); if (!g) return say(from === past ? 'Nothing to undo' : 'Nothing to redo'); to.push(G); plant(g, { record: false, frame: false }) }
 
 // ---- words on the page
@@ -49,7 +50,7 @@ function tools() {
   const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(grow ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
   const more = el('details', { className: 'pop', open: tools.more }, el('summary', { textContent: 'Conditions' }), el('div', {}, ...sliders.map(a => slide(...a)))); more.ontoggle = () => tools.more = more.open
   $('tools').replaceChildren(...[
-    el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
+    el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...(W ? [button('World', () => { scene = 'World'; stage.planet(W); tools() }, { 'aria-pressed': String(scene === 'World'), title: `${W.title}'s own sky` })] : []), ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
     pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }), grow && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
     grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more,
     button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }), paused && button('Step', () => { stage.clock.t += 0.1 }),
@@ -57,7 +58,13 @@ function tools() {
   ].filter(Boolean))
 }
 const slide = (label, min, max, get, set) => { const i = el('input', { type: 'range', min, max, step: 0.01, value: get(), 'aria-label': label, oninput: () => set(+i.value) }); return el('label', { className: 'mini' }, label, i) }
-const setScene = s => { scene = s; stage.look(s); tools() }
+const setScene = s => { scene = s; stage.look(s); if (s === 'World' || (W && s === scene && false)) stage.planet(W); tools() }
+/** Choose a planet: a name from PLANETS, { random: seed }, or null for any world. */
+function setWorld(v) {
+  if (!v) { W = null; if (scene === 'World') scene = 'Studio'; stage.look(scene) } else { scene = 'World'; const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random), w = worldOf(p); w.name = typeof v === 'string' ? v : 'random:' + v.random; w.title = typeof v === 'string' ? v : `Planet ${v.random}`; W = w; stage.planet(w) }
+  guide?.draw(); if (mode === 'review') wall.show('world'); else if (W) plant(inWorld(seed())) ; tools()
+  const h = new URLSearchParams(location.hash.slice(1)); W ? h.set('world', W.name) : h.delete('world')
+}
 
 // ---- bars
 function bar() {
@@ -83,14 +90,15 @@ addEventListener('keydown', e => {
 })
 
 try {
-  stage = await createStage($('view')); stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }) })
-  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), pick: id => mode === 'review' ? wall.show('family', id).then(guide.mark()) : plant({ family: id, seed: seed() }), current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => guide.draw(), 300) })
+  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W })
+  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => mode === 'review' ? wall.show('family', id).then(guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }), current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => guide.draw(), 300) })
   stage.onFrame(() => {
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
   })
   addEventListener('resize', () => stage.resize())
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene'))
+  const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) } else await plant(start)
   window.studio = { stage, plant, setMode, get genome() { return G } }
 } catch (e) { console.error(e); $('latin').textContent = 'This browser cannot draw the plant'; $('common').textContent = 'Try a current version of Chrome, Edge or Safari.' }

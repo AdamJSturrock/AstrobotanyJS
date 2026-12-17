@@ -1,13 +1,15 @@
 // The Review wall: shelves of live plants, same size, same light, to compare and judge.
-import { cross, FAMILIES, HABITATS, resolve, vary } from '../src/index.js'
+import { cross, FAMILIES, HABITATS, resolve, speciesOf, vary } from '../src/index.js'
 import { createPlant } from '../src/three/plant.js'
 import { $, button, el, metres, say, seed } from './dom.js'
 import { forget, growLater } from './growers.js'
 import { bare, judge, judged, verdictOf, VERDICTS } from './store.js'
 
-export function review({ stage, open, current }) {
+export function review({ stage, open, current, world }) {
+  const here = g => { const w = world(); return w ? speciesOf(w, g.seed, g.family ? { family: g.family } : {}) : g }
   const SETS = {
-    all: ['Every family', () => [...FAMILIES.keys()].map(family => ({ family, seed: seed() }))],
+    world: ['This world', n => Array.from({ length: n }, () => ({ seed: seed() }))],
+    all: ['Every family', () => [...FAMILIES.keys()].filter(f => !world() || world().families.has(f)).map(family => ({ family, seed: seed() }))],
     family: ['One family', n => Array.from({ length: n }, () => ({ family: pick.family, seed: seed() }))],
     vary: ['Variations of this plant', n => [bare(current()), ...Array.from({ length: n - 1 }, (_, i) => vary(current(), seed(), 0.15 + 0.5 * i / n))]],
     mix: ['Anything at all', n => Array.from({ length: n }, () => ({ seed: seed() }))],
@@ -18,7 +20,7 @@ export function review({ stage, open, current }) {
   const box = $('wall'), bar = $('reviewbar')
 
   async function fill() {
-    const mine = ++run; forget(); const list = SETS[pick.set][1](pick.n).map(g => resolve(g)); at = 0
+    const mine = ++run; forget(); const list = SETS[pick.set][1](pick.n).map(g => ['weak', 'good', 'vary', 'cross'].includes(pick.set) ? resolve(g) : resolve(here(g))); at = 0
     cells = list.map((g, i) => ({ g, i, dom: cell(g, i) })); box.replaceChildren(...cells.map(c => c.dom)); box.classList.toggle('empty', !list.length)
     stage.openWall(list.length, spots => spots.forEach((s, i) => { const d = cells[i]?.dom; if (!d) return; const off = s.y < -20 || s.y - s.h > innerHeight + 40; d.hidden = off; if (!off) d.style.cssText = `transform:translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h * 0.86).toFixed(1)}px);width:${s.w.toFixed(1)}px;height:${(s.h * 0.98).toFixed(1)}px` }))
     draw(); focus(0, false); if (!list.length) return say('Nothing marked yet')
