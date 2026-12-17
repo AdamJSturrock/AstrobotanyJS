@@ -44,7 +44,7 @@ function guide() {
   const root = $('guide'); root.replaceChildren(el('h1', { textContent: 'AstrobotanyJS' }))
   for (const [h, title] of Object.entries(HABITATS)) {
     const list = [...FAMILIES.values()].filter(f => f.habitat === h); if (!list.length) continue
-    root.append(el('h2', { textContent: title }), el('div', { className: 'families' }, ...list.map(f => { const b = el('button', { type: 'button', title: `${f.name}. Answers to ${f.echo} on Earth.`, onclick: () => plant({ family: f.id, seed: seed() }) }, el('img', { src: `studio/thumbs/family-${f.id}.webp`, alt: '', loading: 'lazy', width: 72, height: 84 }), el('span', { textContent: f.name })); b.dataset.family = f.id; return b })))
+    root.append(el('h2', { textContent: title }), el('div', { className: 'families' }, ...list.map(f => { const b = el('button', { type: 'button', title: f.echo.startsWith('nothing') ? `${f.name}. No cousin on Earth.` : `${f.name}. On Earth: ${f.echo}.`, onclick: () => plant({ family: f.id, seed: seed() }) }, el('img', { src: `studio/thumbs/family-${f.id}.webp`, alt: '', loading: 'lazy', width: 72, height: 84 }), el('span', { textContent: f.name })); b.dataset.family = f.id; return b })))
   }
 }
 const guideMark = () => document.querySelectorAll('[data-family]').forEach(b => b.setAttribute('aria-pressed', b.dataset.family === G.family))

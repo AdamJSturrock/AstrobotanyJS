@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { grow } from '../grow.js'
-import { TEMPERAMENT } from '../motion.js'
+import { rootless, TEMPERAMENT } from '../motion.js'
 import { plantMaterials } from './material.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */
@@ -20,6 +20,7 @@ const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water:
 export function createPlant(genome, options) {
   const d = genome.position ? genome : grow(genome, options), m = new THREE.Mesh(toGeometry(d), plantMaterials())
   m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.name = d.genome.name.common
+  if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   return m
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
