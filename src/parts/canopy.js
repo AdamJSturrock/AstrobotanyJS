@@ -70,28 +70,32 @@ export function rope(ctx, m, pts, cords, { pitch, flat = 1, paint, sides = 7, ca
 }
 
 /**
- * Roots that leave the foot and sprawl over the ground, forking once or twice. n roots, r0 trunk radius at the foot, reach in metres.
+ * Roots that leave the foot and sprawl over the ground, arching up in places and forking. n roots, r0 trunk radius at the foot, reach in metres.
  * paint(t, p) sets ink; roots are rooted (no sway).
  */
-export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 1, fork = 0.5, thick = 0.5, a0 = 0, sides = 9, paint, lumpy = 0.15 }) {
-  const rng = ctx.rng, grow = (p, d, L, w, depth) => {
-    const N = ctx.k(14, 6), pts = [], ws = []; let dir = d
-    for (let j = 0; j <= N; j++) {
-      const t = j / N; pts.push(p); ws.push(w * (1 - t * 0.82))
-      const turn = rng.range(-0.35, 0.35); dir = norm(rotate(dir, UP, turn * 0.5))
-      p = mad(p, dir, L / N)
-      // Sit half buried: the root's centre rides just above the ground, sinking as it thins.
-      p = [p[0], Math.max(-w * 0.15, mix(p[1], w * (1 - t) * 0.35, 0.5)), p[2]]
+export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 0.7, fork = 0.55, thick = 0.5, a0 = 0, sides = 9, paint, lumpy = 0.12, hump = 1 }) {
+  const rng = ctx.rng
+  const lay = (P, W, depth) => {
+    const fs = frames(P), at = t => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
+    tube(m, fs, { sides: ctx.sides(sides), radius: t => W[at(t)] * (1 + lumpy * Math.sin(t * 23 + depth * 2)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(clamp(t * (depth ? 0.7 : 1) + depth * 0.3), q) } })
+  }
+  const walk = (p, d, L, w, depth, P = [], W = []) => {
+    const N = ctx.k(18, 7), hp = rng.range(0, 6), hk = rng.range(0.5, 1.5) * hump; let dir = d
+    for (let j = 1; j <= N; j++) {
+      const t = j / N, turn = rng.range(-0.3, 0.3); dir = norm(rotate(dir, UP, turn * 0.6)); p = mad(p, dir, L / N)
+      const wt = w * (1 - t) ** 0.8 + w * 0.06, arch = Math.max(0, Math.sin(t * 7 + hp)) ** 3 * wt * 1.6 * hk * (1 - t)
+      // The centre rides about half a radius up: half buried, lifting clear where it arches.
+      p = [p[0], wt * 0.35 + arch, p[2]]; P.push(p); W.push(wt)
     }
-    tube(m, pts, { sides: ctx.sides(sides), radius: t => ws[Math.min(N, Math.round(t * N))] * (1 + lumpy * Math.sin(t * 23 + depth)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(t * (depth ? 0.6 : 1) + depth * 0.3, q) } })
-    if (depth < 2 && rng.chance(fork)) { const k = Math.floor(N * rng.range(0.35, 0.6)), q = pts[k]; grow(q, norm(rotate(dir, UP, rng.sign() * rng.range(0.5, 1.1))), L * rng.range(0.4, 0.6), ws[k] * 0.7, depth + 1) }
+    lay(P, W, depth)
+    if (depth < 2) for (let f = 0; f < 2; f++) if (rng.chance(fork * (f ? 0.4 : 1))) { const k = Math.floor(P.length * rng.range(0.3, 0.65)), q = P[k], qd = norm(sub(P[Math.min(P.length - 1, k + 1)], q)); walk(q, norm(rotate([qd[0], 0, qd[2]], UP, rng.sign() * rng.range(0.45, 1))), L * rng.range(0.35, 0.6), W[k] * 0.72, depth + 1, [q], [W[k] * 0.72]) }
   }
   for (let i = 0; i < n; i++) {
     const a = a0 + (i + rng.range(-0.3, 0.3)) / n * TAU, d = [Math.cos(a), 0, Math.sin(a)], w = r0 * thick * rng.range(0.7, 1.15)
-    // A shoulder from the trunk wall down to the ground, then away over it.
-    const top = add(centre, [d[0] * r0 * 0.55, r0 * rise * rng.range(0.9, 1.6), d[2] * r0 * 0.55]), knee = add(centre, [d[0] * r0 * 1.25, w * 0.5, d[2] * r0 * 1.25])
-    tube(m, curve([top, lerp(top, knee, 0.5).map((x, k) => k === 1 ? x + w * 0.2 : x), knee], 6), { sides: ctx.sides(sides), radius: t => w * mix(1.5, 1, t), cap: 'none', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(0, q) } })
-    grow(knee, norm(add(d, [0, 0, 0])), reach * rng.range(0.6, 1.1), w, 0)
+    // From inside the trunk wall, down a shoulder to the ground, then away over it.
+    const top = add(centre, [d[0] * r0 * 0.45, r0 * rise * rng.range(0.8, 1.3), d[2] * r0 * 0.45]), knee = add(centre, [d[0] * (r0 + w * 1.2), w * 0.45, d[2] * (r0 + w * 1.2)])
+    const P = curve([top, add(lerp(top, knee, 0.55), [0, w * 0.25, 0]), knee], 5), W = P.map((_, j) => w * mix(1.5, 1, j / 5))
+    walk(knee, d, reach * rng.range(0.6, 1.15), w, 0, P, W)
   }
 }
 
