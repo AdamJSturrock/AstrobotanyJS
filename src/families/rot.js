@@ -1,12 +1,13 @@
 // Families of team rot: the Underglow, the dark floor of the forest. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { clamp, frame, mix, smooth, steer, TAU } from '../core/math.js'
+import { add, clamp, frame, mad, mix, mul, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { annulus, capOptions, cords, fungusColours, limbAt, share, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
 import { moss } from '../parts/rot-bracket.js'
+import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { FORMS } from '../core/skeleton.js'
 
 /** Every head on its tip; caps turn back towards the sky unless they hang. */
@@ -103,3 +104,40 @@ defineFamily({
     sk.tips.forEach((t, i) => { m.bind(0, 0).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shelf' + i), m, frame(t.p, UP, t.dir), t.cap * size, t) })
   },
 })
+
+defineFamily({
+  id: 'sporelamp', name: 'Sporelamps', habitat: 'rot', echo: "puffballs, earthstars, slime moulds and bird's nest fungi",
+  about: 'Globes that split into stars and stand on the points, lamps on shaggy stalks, cups of lit eggs, and slimes that spread glossy veins and raise forests of sporangia hung with drops.',
+  height: [0.3, 1.2], form: { starfield: 3, lampstalk: 3, slimeweb: 2.5, nestcups: 2 }, stem: { shaggy: 1 }, tip: { earthstar: 3, puffball: 2, nestcup: 1.5 }, cover: { bare: 1 }, growth: { none: 1 },
+  genes: { girth: [0.012, 0.025], arms: [2, 7], spread: [0.2, 0.9], wander: [0.1, 0.6], flare: [0.2, 0.8], lean: [0, 0.4], tipSize: [0.85, 1.15], coverDensity: [0.5, 1.5] },
+  palettes: ['Sulphur vent', 'Toxic lime', 'Mango shade', 'Pearl moth', 'Dust lily', 'Royal rot', 'Kelp forge', 'Copper dusk', 'Night orchid', 'Jade smoke', 'Ultraviolet', 'Blood moon', 'Verdigris', 'Hot spring'],
+  nouns: ['lamp', 'star', 'puff', 'nest', 'spore', 'globe'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1
+    if (sk.slime) return slime(ctx, m)
+    const form = ctx.genome.form, tip = form === 'nestcups' ? 'nestcup' : form === 'starfield' && ctx.genome.tip === 'nestcup' ? 'earthstar' : ctx.genome.tip
+    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 3)
+    if (form !== 'starfield') stock.stem(ctx, m, sk)
+    cords(ctx.fork('cords'), m, sk.limbs.map(l => ({ p: l.nodes[0].p })), { reach: 0.16, per: [3, 5], glow: 0.3, color: lampColours(ctx).skin })
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[tip](ctx.fork('lamp' + i), m, frame(t.p, t.sunk ? UP : steer(t.dir, UP, 0.5)), t.cap * size, t) })
+  },
+})
+
+/** A slime: veins over the ground, tufts of sporangia standing on them, strands slung between their heads, dripping. */
+function slime(ctx, m) {
+  const H = ctx.height, rng = ctx.fork('slime').rng, pts = plasmodium(ctx.fork('veins'), m, [0, 0, 0], H * 0.6, H * 0.055)
+  const kinds = [rng.pick(['ball', 'column', 'drop'])]; if (rng.chance(0.4)) kinds.push(rng.pick(['ball', 'column', 'drop']))
+  const tufts = rng.int(5, 9), heads = [], near = pts.filter(q => q.depth <= 2)
+  for (let c = 0; c < tufts; c++) {
+    const at = near[rng.int(0, near.length - 1)], k = Math.round(rng.int(6, 15) * (ctx.g.coverDensity ?? 1)), kind = kinds[c % kinds.length], tall = rng.range(0.4, 1)
+    for (let i = 0; i < k; i++) {
+      const a = rng.range(0, TAU), d = Math.sqrt(rng.next()) * H * 0.11, p = [at.p[0] + Math.cos(a) * d, 0, at.p[2] + Math.sin(a) * d], h = H * tall * rng.range(0.55, 1), lean = mul([Math.cos(a), 0, Math.sin(a)], rng.range(0, 0.6))
+      m.bind(0, 0); sporangium(ctx.fork('sp' + c + '_' + i), m, frame(p, UP), h, kind, lean); heads.push(add(mad(p, UP, h * (kind === 'column' ? 0.4 : 0.72)), mul(lean, h * 0.12)))
+    }
+  }
+  // Strands between near heads, a few drops on each.
+  for (let i = 0, n = Math.round(heads.length * 0.4); i < n; i++) {
+    const a = heads[rng.int(0, heads.length - 1)], b = heads.filter(q => q !== a).sort((x, y) => Math.hypot(...sub(x, a)) - Math.hypot(...sub(y, a)))[rng.int(1, 4)]
+    if (b && Math.hypot(...sub(a, b)) < H * 0.4) { m.bind(0.5, rng.next()); strand(ctx.fork('st' + i), m, a, b, H * 0.004, rng.int(0, 3)) }
+  }
+}
