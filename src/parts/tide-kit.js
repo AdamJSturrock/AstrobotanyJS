@@ -1,9 +1,11 @@
 // Shared kit for the tide families: paths that settle in a current, ribbons with frills, and a head placer.
-import { add, clamp, cross, dist, dot, frame, len, mad, mix, mul, norm, perp, rotate, steer } from '../core/math.js'
+import { add, clamp, cross, dist, dot, frame, len, mad, mix, mul, norm, perp, rotate, steer, sub } from '../core/math.js'
 import { frames, surface } from '../core/shapes.js'
 import { ORGANS } from './organs.js'
 
 export const UP = [0, 1, 0]
+/** The current's push, as grow() sets it, for forms that run without a context. */
+export const DRIFT = [Math.cos(0.4), 0.12, Math.sin(0.4)]
 export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
 export const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 export const bump = (t, at, w) => Math.exp(-(((t - at) / w) ** 2))
@@ -20,7 +22,7 @@ export function streamPath(p, d, L, { steps = 16, goal, pull = 2, ease = 0.4, wo
   d = norm(d)
   for (let j = 1; j <= steps; j++) {
     const t = j / steps
-    if (goal) d = steer(d, goal, Math.min(1, pull / steps * (ease + t)))
+    if (goal) d = steer(d, goal, clamp(pull / steps * (ease + t)))
     if (wob) { const s = norm(cross(d, w)); if (len(s) > 0.1) d = norm(mad(d, s, Math.sin(t * freq + q) * wob * (0.35 + t) * 6 / steps)) }
     if (curl && t > from) d = rotate(d, curlAxis, curl / steps / (1 - from) * 1.6 * ((t - from) / (1 - from)) ** 0.6)
     p = mad(p, d, L / steps); pts.push(p)
@@ -53,6 +55,16 @@ export function heads(ctx, m, sk, { tip = ctx.genome.tip, gap = ctx.family.headG
   kept.forEach(({ t, R }, i) => { m.bind(t.flex, t.phase).flex(0).glow(); organ(ctx.fork('head' + i), m, frame(t.p, t.dir), R, t) })
   m.at()
   return kept.length
+}
+
+/** Add a limb that follows a given path to a Grower. radius(u) by fraction of length. */
+export function pathLimb(G, pts, radius, { depth = 0, from, tip = true } = {}) {
+  const ph = from?.phase ?? G.rng.next(), base = from?.len ?? 0, nodes = []; let L = 0
+  for (let i = 0; i < pts.length; i++) { if (i) L += dist(pts[i], pts[i - 1]); nodes.push({ p: pts[i], r: 0, len: base + L, phase: ph, u: 0 }) }
+  for (const n of nodes) { n.u = L ? (n.len - base) / L : 0; n.r = radius(n.u) }
+  const limb = { nodes, depth, dir: norm(sub(pts[pts.length - 1], pts[pts.length - 2])) }, e = nodes[nodes.length - 1]
+  G.limbs.push(limb); if (tip) G.tips.push({ limb, node: e, p: e.p, dir: limb.dir, r: e.r, depth })
+  return limb
 }
 
 /** Shade a colour by how buried it is: dark at the root of a part, open at its end. */
