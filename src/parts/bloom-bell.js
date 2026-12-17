@@ -1,10 +1,10 @@
 // Chandeliers: flowers that hang. A tube, sepals flung back, skirts of petals stacked one under another,
 // hems hung with drops of light, and stamens trailing far below. Or long trumpets with curling points.
-import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'
-import { around, facing, filament, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
+import { around, facing, filament, lerp3, petal, petalInk, petalShape } from './bloom.js'
 
 export function bellOptions(rng, ctx, pin = {}) {
   const pal = ctx.pal, kind = pin.kind ?? rng.weighted({ fuchsia: 3, chandelier: 3, trumpet: 2 })

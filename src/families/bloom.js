@@ -2,8 +2,9 @@
 // Flowers in air, 0.2 to 5 m. Each family has its own build; their heads are organs too, so crossed species keep them.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
-import { tube } from '../core/shapes.js'
+import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, rotate, steer, sub, TAU } from '../core/math.js'
+import { surface, tube } from '../core/shapes.js'
+import { Grower } from '../core/skeleton.js'
 import { ORGANS } from '../parts/organs.js'
 import { along, around, leafInk, lerp3, nod, petal, petalShape, rosette, shade, stemLeaf, UP } from '../parts/bloom.js'
 import { starBud, starOptions } from '../parts/bloom-star.js'
@@ -11,11 +12,8 @@ import { faceFrame, maskBud, maskHead, maskOptions } from '../parts/bloom-mask.j
 import { palmate, raceme, spireOptions } from '../parts/bloom-spire.js'
 import { globeHead, globeOptions } from '../parts/bloom-globe.js'
 import { lotusBud, lotusHead, lotusOptions, pad, pod } from '../parts/bloom-lotus.js'
-import { Grower } from '../core/skeleton.js'
 import { fireHead, fireOptions } from '../parts/bloom-fire.js'
-import { surface } from '../core/shapes.js'
 import { bellOptions, hangFrom } from '../parts/bloom-bell.js'
-import { rotate } from '../core/math.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
@@ -159,7 +157,7 @@ defineFamily({
   genes: { girth: [0.006, 0.013], arms: [1, 6], tiers: [1, 2], spread: [0.1, 0.7], droop: [-0.2, 0.15], wander: [0.05, 0.35], flare: [0, 0.3], lean: [0, 0.4], tipSize: [0.8, 1.2], florets: [0, 1, 0.5, 'Florets', 'tips'] },
   headSize: 0.15, nouns: ['globe', 'orb', 'clock', 'moon', 'puff'],
   build(ctx, m) {
-    const form = ctx.genome.form, pick = { single: { allium: 3, cage: 3, clock: 1 }, bouquet: { clock: 3, allium: 1, cage: 1 }, cyme: { holly: 3, allium: 1 } }[form] ?? { allium: 1 }
+    const form = ctx.genome.form, pick = { single: { allium: 3, cage: 3, clock: 1 }, bouquet: { clock: 3, allium: 1 }, cyme: { holly: 3, allium: 1 } }[form] ?? { allium: 1 }
     const o = ctx.once('sporeglobe', rng => globeOptions(rng, ctx, { kind: rng.weighted(pick) })), sk = stock.skeleton(ctx), H = ctx.height, r = ctx.fork('globes').rng
     stock.stem(ctx, m, sk)
     if (o.kind === 'clock') {
@@ -170,7 +168,7 @@ defineFamily({
       basal(ctx, m, { n: [4, 8], len: [0.14, 0.22], kinds: { spoon: 1 } })
       for (const l of sk.limbs) if (l.depth < 2) for (let i = 0, k = r.int(1, 2); i < k; i++) { const q = along(l, 0.15 + i * 0.3 + r.range(0, 0.1)), a = r.range(0, TAU), x = norm(cross(q.dir, [Math.cos(a), 0, Math.sin(a)])), n = norm(cross(x, q.dir)); stemLeaf(c, m, { ...q, n, p: mad(q.p, n, q.r * 0.6), a }, H * 0.12 * (l.depth ? 0.6 : 1), sh, ink, { up: 0.6, droop: 0.3 }) }
     } else basal(ctx, m, { n: [5, 10], len: [0.3, 0.5], tilt: [0.45, 0.9], kinds: { strap: 3, lance: 1 } })
-    const tips = sk.tips; ctx.headRes = tips.length > 2 ? 0.7 : tips.length > 1 ? 0.85 : 1
+    const tips = sk.tips
     const R = H * (tips.length > 1 ? 0.15 : 0.18) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.42
     tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); globeHead(ctx.fork('globe' + i), m, frame(t.p, steer(t.dir, UP, 0.5)), R * r.range(0.8, 1.1) * (i ? 0.9 : 1) * (o.kind === 'holly' ? 1.6 : o.kind === 'clock' ? 1.2 : 1), o) })
   },
