@@ -1,13 +1,19 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import * as THREE from 'three/webgpu'
-import { attribute, If, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, time, uniform, varying, vec3, vec4 } from 'three/tsl'
+import { attribute, If, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, vec3, vec4 } from 'three/tsl'
 import { detailTexture } from './detail.js'
 import { season } from '../motion.js'
 
+/** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
+export const clock = { t: 0, rate: 1, last: 0 }
+const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; return clock.t })
+/** Ways of looking at a plant. */
+export const VIEWS = { Full: 0, Clay: 1, Light: 2, Outline: 3 }
 /** Shared knobs. Set .value on any of them at any time. */
 export const world = {
-  /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), speed: uniform(1),
-  /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), time,
+  /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), 
+  /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), time: clockNode,
+  /** One of VIEWS. */ view: uniform(0), /** 0 keeps wandering plants on the spot. */ free: uniform(1),
   /** Something near: a hand, a player. xyz in world space, w its strength 0..1. */ touch: uniform(new THREE.Vector4(0, -999, 0, 0)), /** How far a touch is felt, metres. */ feel: uniform(1),
   /** Age of everything, 0 sprout to 1 grown; multiplies each plant's own. */ age: uniform(1),
   /** The season, set by setSeason(0..4). */ open: uniform(1), vigour: uniform(1), light: uniform(1),
@@ -23,7 +29,7 @@ const instanced = posed => positionLocal.add(posed.sub(positionGeometry))
 
 /** The motion law of src/motion.js in TSL. Keep the two the same. */
 const swayNode = Fn(([p, bind, along, height, reach, water, restless]) => {
-  const dx = cos(world.direction), dz = sin(world.direction), w = water, air = float(1).sub(w), T = world.time.mul(world.speed), travel = p.x.mul(dx).add(p.z.mul(dz)).mul(0.35)
+  const dx = cos(world.direction), dz = sin(world.direction), w = water, air = float(1).sub(w), T = world.time, travel = p.x.mul(dx).add(p.z.mul(dz)).mul(0.35)
   const surge = (t, ph) => w.mul(sin(t.mul(1.15).sub(travel).add(ph)).mul(0.75).add(sin(t.mul(0.47).sub(travel.mul(0.6)).add(ph.mul(2))).mul(0.35))).add(air.mul(sin(t.mul(1.5).sub(travel.mul(2)).add(ph)).mul(0.34).add(0.42).add(sin(t.mul(3.7).sub(travel.mul(3)).add(ph.mul(3))).mul(0.16))))
   const stem = bind.x.mul(bind.x).mul(height).mul(w.mul(0.055).add(air.mul(0.022))).mul(world.strength), s0 = surge(T, bind.y.mul(2)).mul(stem), side0 = sin(T.mul(0.9).add(bind.y.mul(6.283))).mul(stem).mul(0.35)
   const a = bind.z.mul(reach).mul(pow(along.max(1e-4), 1.35)).mul(world.strength).mul(w.add(air.mul(0.5))), ph = bind.w.mul(6.283), rate = w.mul(1.5).add(air.mul(2.6))
@@ -53,7 +59,7 @@ const carryNode = (p, along, hover, roam, roll, spin, c, r, s) => {
   const o = rolls.select(vec3(Q.mul(sin(f).sub(sin(s))), r.mul(0.16).mul(sin(d.div(r).mul(0.9)).abs()), Q.mul(cos(f).sub(cos(s)))), vec3(roam.mul(r).mul(S(0.19).mul(0.9).add(S(0.43, 2).mul(0.4))), hover.mul(r).mul(S(0.55).mul(0.2).add(S(1.3, 2).mul(0.07))), roam.mul(r).mul(S(0.16, 1.3).mul(0.9).add(S(0.37).mul(0.35)))))
   const axis = rolls.select(vec3(sin(f).negate(), 0, cos(f).negate()), vec3(cos(a), 0, sin(a))).toVar(), angle = rolls.select(d.div(r), hover.mul(0.2).mul(S(0.47))).toVar(), yaw = spin.mul(2.4).mul(t.sub(along.mul(0.35))).toVar(), both = v => turnNode(turnNode(v, vec3(0, 1, 0), yaw), axis, angle)
   normalLocal.assign(both(normalLocal))
-  return c.add(both(p.sub(c))).add(o)
+  return c.add(both(p.sub(c))).add(o.mul(vec3(world.free, 1, world.free)))
 }
 const crestNode = (phase, rate) => pow(sin(phase.sub(world.time.mul(rate).mul(0.8)).mul(6.283)).mul(0.5).add(0.5), 4)
 /** signal() of src/motion.js. */
@@ -101,11 +107,14 @@ export function plantMaterial(kind = 'solid', growing = false) {
   m.aoNode = ink.w; m.roughnessNode = mix(0.82, 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1); m.metalnessNode = pearl.mul(0.55)
   m.normalNode = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), normalView)
   m.thicknessColorNode = body.mul(soft).mul(1.25); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = soft.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
+  const is = v => world.view.equal(v)
+  m.colorNode = vec4(is(1).select(vec3(0.42), is(2).or(is(3)).select(vec3(0), m.colorNode.xyz)), 1)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.
   const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo }), along = bind.x.add(skin.w.mul(0.45))
   const vein = pow(d.z, 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(world.time.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
   const lit = glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, beat, world.pulse)).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(felt.mul(2.5).add(1)).toVar()
-  m.emissiveNode = lit
+  m.emissiveNode = is(1).or(is(3)).select(vec3(0), lit)
+  m.thicknessColorNode = is(0).select(m.thicknessColorNode, vec3(0))
   // Glass is clearest face on and closes up at its edges and where it glows.
   if (glass) m.opacityNode = mix(0.75, 0.1, soft).add(pow(rim, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
   return m

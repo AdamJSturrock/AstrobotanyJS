@@ -5,6 +5,7 @@ import { PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { crown, crownOptions } from './crown.js'
 
 export const ORGANS = {
+  none() {},
   /** Shared options per plant, so every head on one tree is the same species of head. */
   crown(ctx, m, f, R) { crown(ctx, m, f, R, ctx.once('crown', rng => crownOptions(rng, ctx.g, ctx.family.crown))) },
   /** A clear bladder with something lit and alive inside it. */
