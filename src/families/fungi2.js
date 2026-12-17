@@ -12,7 +12,7 @@ import {
 } from '../parts/fungi2.js'
 
 defineFamily({
-  id: 'honeymorel', poster: 103, name: 'Honeymorels', habitat: 'rot', echo: 'morels',
+  id: 'honeymorel', poster: 701, name: 'Honeymorels', habitat: 'rot', echo: 'morels',
   about: 'Tall caps hollowed into a deep wandering honeycomb of thin crests. Something lit rests at the bottom of every pit above a hollow pleated stem.',
   height: [0.35, 2.4], skins: { plain: 3, mottled: 3, marbled: 1 }, roots: { web: 3, sprawl: 1, none: 1 },
   nouns: ['morel', 'comb', 'hive', 'lantern', 'sponge'],
@@ -65,7 +65,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'porecap', poster: 105, name: 'Porecaps', habitat: 'rot', echo: 'boletes',
+  id: 'porecap', poster: 702, name: 'Porecaps', habitat: 'rot', echo: 'boletes',
   about: 'Heavy velvet domes on swollen netted stems. Thousands of fine tubes shine downwards beneath the cracked skin, and wherever the flesh is bruised it glows.',
   height: [0.3, 2.2], skins: { mottled: 3, plain: 3, marbled: 2 }, roots: { sprawl: 3, web: 2, none: 1 },
   nouns: ['bolete', 'cushion', 'velvet', 'bruise', 'pore'],
@@ -103,7 +103,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'earfold', poster: 204, name: 'Earfolds', habitat: 'rot', echo: 'wood ears and jelly ears',
+  id: 'earfold', poster: 701, name: 'Earfolds', habitat: 'rot', echo: 'wood ears and jelly ears',
   about: 'Thin veined gelatinous folds and cups crowding a dead branch. Clear at the margins and constantly trembling, with one great listening ear wider than the rest.',
   height: [0.6, 3.2], skins: { plain: 4, mottled: 2, marbled: 2 }, roots: { none: 1 },
   nouns: ['ear', 'fold', 'conch', 'jelly', 'listener'],
@@ -139,7 +139,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'brainjelly', poster: 104, name: 'Brainjellies', habitat: 'rot', echo: 'witch’s butter',
+  id: 'brainjelly', poster: 703, name: 'Brainjellies', habitat: 'rot', echo: 'witch’s butter',
   about: 'Wet, translucent, deeply folded lobes swelling out of cracked bark. Light pulses from deep inside the folds as the whole mass slowly breathes.',
   height: [0.3, 1.8], skins: { plain: 4, marbled: 2, mottled: 1 }, roots: { none: 1 },
   nouns: ['butter', 'jelly', 'lobe', 'fold', 'marrow'],
@@ -190,7 +190,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'weeptooth', poster: 202, name: 'Weepteeth', habitat: 'rot', echo: 'bleeding tooth fungus',
+  id: 'weeptooth', poster: 702, name: 'Weepteeth', habitat: 'rot', echo: 'bleeding tooth fungus',
   about: 'Pale velvet cushions pitted with pores that sweat large lit drops. Short spines crowd underneath while every drop swells and shivers.',
   height: [0.22, 1.4], skins: { plain: 4, mottled: 2, spotted: 1 }, roots: { web: 2, sprawl: 1, none: 2 },
   nouns: ['weeper', 'tooth', 'bleeder', 'sweat', 'tear'],
@@ -231,7 +231,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'deeptrumpet', poster: 103, name: 'Deeptrumpets', habitat: 'rot', echo: 'chanterelles and black trumpets',
+  id: 'deeptrumpet', poster: 704, name: 'Deeptrumpets', habitat: 'rot', echo: 'chanterelles and black trumpets',
   about: 'Crowded families of funnels that flow into their stems without a break. Forking ridges climb their flanks up to torn, rolled rims over glowing throats.',
   height: [0.3, 2], skins: { plain: 3, mottled: 2, banded: 1, marbled: 2 }, roots: { web: 2, sprawl: 1, none: 1 },
   nouns: ['trumpet', 'horn', 'chalice', 'flute', 'funnel'],
@@ -263,7 +263,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'tuftglow', poster: 203, name: 'Tuftglows', habitat: 'rot', echo: 'honey fungus and fairy inkcaps',
+  id: 'tuftglow', poster: 702, name: 'Tuftglows', habitat: 'rot', echo: 'honey fungus and fairy inkcaps',
   about: 'A dense leaning tuft of caps of every age springing from a single knotted root, their stems curving for the light while a bright wave rolls across the crowd.',
   height: [0.35, 2.2], skins: { plain: 4, mottled: 2, banded: 1 }, roots: { web: 3, sprawl: 2 },
   nouns: ['tuft', 'crowd', 'flock', 'troop', 'cluster'],
@@ -303,7 +303,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'rootlode', poster: 105, name: 'Rootlodes', habitat: 'rot', echo: 'truffles',
+  id: 'rootlode', poster: 703, name: 'Rootlodes', habitat: 'rot', echo: 'truffles',
   about: 'Mostly hidden underground: warted globes slung in a lit web of deep threads, one split open to show its glowing marbling, with tiny antennae tasting the air above.',
   height: [0.45, 2.4], skins: { marbled: 3, mottled: 2, plain: 2 }, roots: { web: 3, none: 1 },
   nouns: ['truffle', 'lode', 'tuber', 'geode', 'clod'],
@@ -373,7 +373,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'fingerdark', poster: 103, name: 'Fingerdarks', habitat: 'rot', echo: 'dead man’s fingers and earth tongues',
+  id: 'fingerdark', poster: 701, name: 'Fingerdarks', habitat: 'rot', echo: 'dead man’s fingers and earth tongues',
   about: 'Knuckled clubs and forked digits pushing up in leaning groups, charcoal velvet below and dusted with pale lit tips.',
   height: [0.28, 1.8], skins: { plain: 4, mottled: 3, banded: 1 }, roots: { sprawl: 2, web: 2, none: 1 },
   nouns: ['finger', 'knuckle', 'tongue', 'club', 'hand'],
@@ -412,7 +412,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'ringwalk', poster: 205, name: 'Ringwalks', habitat: 'rot', echo: 'fairy rings',
+  id: 'ringwalk', poster: 704, name: 'Ringwalks', habitat: 'rot', echo: 'fairy rings',
   about: 'A walking ring or spiral of mushrooms of one kind, largest on the advancing edge. Braided glowing threads join every stalk beneath the ground while light orbits the ring.',
   height: [0.4, 2.2], skins: { plain: 3, mottled: 2, banded: 2 }, roots: { none: 1 },
   nouns: ['ring', 'circle', 'march', 'dance', 'round'],
@@ -502,7 +502,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'sailcap', poster: 104, name: 'Sailcaps', habitat: 'rot', echo: 'parasol mushrooms',
+  id: 'sailcap', poster: 703, name: 'Sailcaps', habitat: 'rot', echo: 'parasol mushrooms',
   about: 'Impossibly tall thin stems carrying loose rings and wide scaled parasols that tilt and turn together like sails, draped beneath in delicate skirts of lace.',
   height: [0.9, 4.2], skins: { plain: 3, mottled: 2, banded: 3 }, roots: { web: 2, sprawl: 1, none: 2 },
   nouns: ['parasol', 'sail', 'canopy', 'lace', 'shade'],
@@ -550,7 +550,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'starfall', poster: 204, name: 'Starfalls', habitat: 'rot', echo: 'devil’s fingers and earthstars',
+  id: 'starfall', poster: 703, name: 'Starfalls', habitat: 'rot', echo: 'devil’s fingers and earthstars',
   about: 'Swollen eggs that split along a lit seam and fling out long arched arms studded with glowing beads. Several stages grow together while one egg still waits to break.',
   height: [0.35, 2], skins: { plain: 3, mottled: 3, spotted: 2 }, roots: { web: 3, sprawl: 2, none: 1 },
   nouns: ['star', 'claw', 'egg', 'cage', 'burst'],
