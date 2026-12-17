@@ -4,7 +4,8 @@ import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { ride } from '../parts/ride.js'
+import { bough, ride } from '../parts/ride.js'
+import { arm } from '../parts/arms.js'
 import { ball, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
@@ -252,3 +253,54 @@ function young(ctx, m, o, d, r, st, ph, shape, flower) {
   })
 }
 const turtleHook = (o, d, x, h) => { const pts = []; let p = o, e = d; for (let i = 0; i <= 12; i++) { pts.push(p); p = mad(p, e, h * 0.95 / 12); if (i > 4) e = norm(rotate(e, x, 0.5)) } return pts }
+
+defineFamily({
+  id: 'chrysalis', poster: 24, name: 'Cradlehangs', habitat: 'between', echo: 'bagworms and the silk purses of moths', about: 'A dead bough hung with silk purses on threads. Each turns on its thread with something curled and lit inside; one has already opened and trails what came out of it, still wet.',
+  height: [1.2, 5], skins: { plain: 3, mottled: 2, marbled: 1 }, nouns: ['cradle', 'purse', 'mobile', 'gallows', 'hammock', 'swing'],
+  genes: { arms: [4, 11, 7, 'Cocoons', 'shape'], hatched: [1, 2.3, 1.4, 'Hatched', 'shape'], coverLength: [0.6, 1.4], tipSize: [0.8, 1.3], beat: [0.15, 0.4], tempo: [0.2, 0.5], restless: [0.3, 0.9], spark: [0.3, 0.8], run: [0, 0.4], breath: [0, 0], throb: [0, 0], wave: [0, 0], ring: [0, 0], veins: [0, 0.4] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['bough', 'crook', 'fork', 'arch', 'bough'])), look = ctx.once('pod', r => ({ shape: r.pick(['spindle', 'pod', 'lantern', 'twist']), wind: r.int(5, 10), tw: r.range(4, 10), long: r.range(1.5, 2.4) })), a0 = rng.range(0, TAU), ca = Math.cos(a0), sa = Math.sin(a0), hangs = []
+    const rot = p => [p[0] * ca - p[2] * sa, p[1], p[0] * sa + p[2] * ca]
+    // Dead wood: grooved, pale where it is worn. Things can hang wherever it runs level enough.
+    const wood = (pts, r0, r1, f0, f1, root = false) => { m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(12), cap: 'round', radius: t => mix(r0, r1, t) * (1 + 0.1 * Math.sin(t * 37)) * (root ? 1 + 0.8 * Math.exp(-t * 18) : 1), section: (a, t) => 1 + 0.12 * Math.sin(a * 5 + t * 14), paint: (t, a, p) => m.root(at(pts, t * (pts.length - 1)), UP, false).bind(mix(f0, f1, t), 0.1).flex(0).skin(0.12, 0.3).ink(ctx.mark(pal.stemAt(0.08 + t * 0.45).map((c, i) => mix(c, 0.3, 0.2)), p, t), 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(a))).glow() }); for (let i = 1; i < 60; i++) { const t = i / 60, p = at(pts, t * (pts.length - 1)), d = norm(sub(at(pts, t * (pts.length - 1) + 0.5), at(pts, t * (pts.length - 1) - 0.5))); if (Math.abs(d[1]) < 0.75 && p[1] > H * 0.3) hangs.push({ p: add(p, [0, -mix(r0, r1, t) * 0.85, 0]), f: mix(f0, f1, t) }) } }
+    if (kind === 'bough') { const b = bough(ctx, m, { span: rng.range(0.42, 0.58), girth: rng.range(0.028, 0.04) }); for (let i = 22; i < 59; i++) { const t = i / 60, p = b.at(t); hangs.push({ p: add(p, [0, -H * 0.03 * (1.3 - t * 1.15), 0]), f: t * 0.35 }) } }
+    else if (kind === 'crook') { const pts = []; let p = [0, 0, 0], d = norm([0.08, 1, 0]); const L = H * 1.2, N = 60, K = rng.range(7.5, 9.5); for (let i = 0; i <= N; i++) { pts.push(rot(p)); const s = i / N; if (s > 0.52) d = norm(rotate(d, [0, 0, 1], -K / N * (0.6 + (s - 0.52) * 1.5))); p = mad(p, d, L / N) } wood(pts, H * 0.04, H * 0.014, 0, 0.5, true) }
+    else if (kind === 'fork') { const top = rot([H * 0.04, H * 0.52, 0]); wood(curve([[0, 0, 0], rot([H * 0.01, H * 0.26, 0]), top], 16), H * 0.05, H * 0.034, 0, 0.12, true); for (let i = 0, n = rng.int(2, 3); i < n; i++) { const b = a0 + i / n * TAU + rng.range(-0.4, 0.4), o = [Math.cos(b), 0, Math.sin(b)], l = H * rng.range(0.42, 0.6); wood(curve([top, add(top, add(mul(o, l * 0.45), [0, H * rng.range(0.1, 0.22), 0])), add(top, add(mul(o, l), [0, H * rng.range(0.02, 0.18), 0]))], 22), H * 0.03, H * 0.008, 0.12, 0.5) } }
+    else { const s = H * rng.range(0.42, 0.55), k = rng.range(-0.15, 0.15) * H; wood(curve([[-s, 0, 0], [-s * 0.86, H * 0.52, k], [0, H * 0.9, 0], [s * 0.8, H * 0.56, -k], [s, 0, 0]].map(rot), 50), H * 0.028, H * 0.028, 0, 0, true) }
+    if (!hangs.length) return
+    // Broken twigs: short dead stubs, each with a knot where it leaves the wood.
+    for (let i = 0, k = rng.int(3, 7); i < k; i++) { const h = rng.pick(hangs), d = norm(add(rng.dir(), [0, 0.6, 0])), l = H * rng.range(0.04, 0.11); m.at().bind(h.f, 0.1); tube(m, [add(h.p, [0, H * 0.02, 0]), add(h.p, add([0, H * 0.02, 0], mul(d, l * 0.5))), add(h.p, add([0, H * 0.02, 0], add(mul(d, l), [0, l * 0.15, 0])))], { sides: ctx.sides(6), cap: 'point', radius: t => H * 0.009 * (1.3 - t) * (1 + 0.6 * Math.exp(-t * 10)), paint: (t, a, p) => m.flex(0).skin(0.1, 0.3).ink(ctx.mark(pal.stemAt(0.3 + t * 0.3).map(c => mix(c, 0.3, 0.2)), p, t), 0.7).glow() }) }
+    // Silk drapes between the branches, beaded with lit dew.
+    for (let i = 0, nd = rng.int(0, 2); i < nd; i++) { const A = rng.pick(hangs), B = rng.pick(hangs), d = dist(A.p, B.p); if (d < H * 0.12 || d > H * 0.5) continue; const pts = Array.from({ length: 14 }, (_, j) => { const t = j / 13; return add(lerp(A.p, B.p, t), [0, -d * 0.18 * Math.sin(Math.PI * t), 0]) }); m.at(); tube(m, pts, { keepRoot: true, sides: 3, cap: 'none', radius: () => H * 0.0018, paint: (t, a, p) => m.root(p, UP, false).bind(mix(A.f, B.f, t), 0.1).flex(0).skin(0.7, 0.6).ink(pal.thread).glow(pal.glow, 0.15 * ctx.lit) }); for (let j = 2; j < 12; j += 3) { m.bind(mix(A.f, B.f, j / 13), 0.1); turned(m, add(pts[j], [0, -H * 0.005, 0]), [0, -1, 0], H * 0.0045, PROFILES.ball, { sides: 5, paint: () => m.skin(0.9, 1).ink(pal.tip).glow(pal.glow2, 0.8 * ctx.lit) }) } }
+    // Cocoons, spaced so that none hangs through another, the longest threads where there is room.
+    const n = Math.round(g.arms), done = [], pool = [...hangs].sort(() => rng.next() - 0.5)
+    for (const h of pool) {
+      if (done.length >= n) break
+      const Rc = H * 0.054 * g.tipSize * rng.range(0.75, 1.2), Lc = Rc * look.long * 2, room = h.p[1] - H * 0.06 - Lc, Lt = Math.min(room, H * rng.range(0.04, 0.26) * g.coverLength)
+      if (Lt < H * 0.015) continue
+      const top = add(h.p, [0, -Lt, 0]); if (done.some(o => Math.hypot(o.top[0] - top[0], o.top[2] - top[2]) < (o.Rc + Rc) * 1.25 && top[1] - Lc < o.top[1] && o.top[1] - o.Lc < top[1])) continue
+      done.push({ h, top, Rc, Lc, Lt })
+    }
+    const nh = Math.min(done.length, Math.floor(g.hatched)), opened = new Set([...done].sort((a, b) => b.top[1] - a.top[1]).slice(0, nh))
+    done.forEach((o, i) => { const ph = i / done.length + rng.range(0, 0.1), free = o.top[1] - o.Lc - H * 0.03, reach = o.Lt + o.Lc + (opened.has(o) ? free : 0); m.at().bind(o.h.f, 0.1); ride(m, p => { const d = clamp((o.h.p[1] - p[1]) / reach); return [reach * 0.32 * d + H * 0.01, d, ph, o.h.p] }, () => cocoon(ctx.fork('c' + i), m, o, look, opened.has(o) ? free : 0, ph)) })
+    m.at()
+  },
+})
+/** A silk purse on its thread with something curled and lit inside, or, if `free` is set, one that has opened and trails wet ribbons that far. */
+function cocoon(ctx, m, { h, top, Rc, Lc }, look, free, ph) {
+  const { pal, rng } = ctx, lean = mul(rng.dir(), 0.08), Y = norm(add([0, -1, 0], [lean[0], 0, lean[2]])), X = norm(cross(Y, [0, 0, 1])), Z = cross(X, Y), seed = rng.range(0, 99), vh = free ? rng.range(0.55, 0.7) : 1
+  const R = (a, v) => { const b = look.shape === 'pod' ? Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.92)) ** 0.55 : Math.sin(Math.PI * (0.03 + 0.94 * v)) ** 0.85 * (1.05 - 0.15 * v), rib = look.shape === 'lantern' ? 1 + 0.12 * Math.abs(Math.cos(a * look.wind / 2)) : look.shape === 'twist' ? 1 + 0.1 * Math.abs(Math.cos(a * 3 + v * 9)) : 1; return Rc * b * rib }
+  const wind = (a, v) => { const n = noise(Math.cos(a) * 2 + seed, v * 4, Math.sin(a) * 2) * 2.2; return Math.max(Math.abs(Math.sin(a * look.wind / 2 + v * look.tw + n)), Math.abs(Math.sin(a * look.wind / 2 - v * look.tw * 0.8 - n))) ** 10 }
+  const P = (a, v, k = 1) => add(top, add(mul(Y, v * Lc), mul(add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))), R(a, v) * k * (1 + 0.05 * wind(a, v)))))
+  // The silk pad and the thread.
+  m.at(); turned(m, add(h.p, [0, ctx.height * 0.004, 0]), [0, -1, 0], Rc * 0.28, [[1, 0], [1.1, 0.4], [0.6, 1], [0.2, 1.6], [0.1, 3]], { sides: ctx.sides(7), paint: v => m.skin(0.5, 0.3).ink(pal.thread, 0.8).glow() })
+  tube(m, curve([h.p, add(lerp(h.p, top, 0.5), mul(lean, Rc * 0.5)), add(top, mul(Y, Lc * 0.04))], 8), { keepRoot: true, sides: 4, cap: 'none', radius: () => Rc * 0.05, paint: () => m.skin(0.7, 0.5).ink(pal.thread).glow(pal.glow, 0.1 * ctx.lit) })
+  if (!free) { embryo(ctx, m, P(0, 0.52, 0), Rc * 1.05, rng.range(0.4, 1), seed); m.at() }
+  surface(m, ctx.k(34, 14), ctx.k(26, 10), (u, v) => P(u * TAU, v * vh), { loop: true, glass: true, paint: (u, v) => { const w = wind(u * TAU, v * vh); m.skin(0.98 - w * 0.45, 0.9, 0.3).ink(pal.backAt(clamp(0.35 + 0.35 * w + v * 0.15)).map(q => q * (0.22 + 0.45 * w))).glow(pal.glow, (free ? 0.08 : w * 0.1 + 0.04) * ctx.lit) } })
+  if (!free) { for (let k = 0; k < 2; k++) { const pts = Array.from({ length: 30 }, (_, j) => { const v = 0.08 + j / 29 * 0.84; return P(j * (0.6 + k * 0.35) + k * 3 + seed, v, 1.06 + 0.06 * Math.sin(j * 0.7 + k)) }); tube(m, pts, { keepRoot: true, sides: 3, cap: 'none', radius: () => Rc * 0.02, paint: () => m.skin(0.6, 0.4).ink(pal.thread).glow() }) } return }
+  // Opened: the bottom peels back into flaps, and wet ribbons pour out.
+  const nf = rng.int(4, 6), Lf = (1 - vh) * Lc * 1.15, K = rng.range(1.6, 2.6), r0 = R(0, vh)
+  for (let f = 0; f < nf; f++) { const ac = f / nf * TAU + seed, hw = TAU / nf * 0.42; surface(m, ctx.k(8, 4), ctx.k(10, 5), (u, s) => { const a = ac + (u - 0.5) * 2 * hw * (1 - 0.55 * s), r = r0 + Lf * (1 - Math.cos(K * s)) / K, y = vh * Lc + Lf * Math.sin(K * s) / K; return add(top, add(mul(Y, y), mul(add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))), r))) }, { thin: true, paint: (u, s) => m.skin(0.85, 0.85, 0.3).ink(pal.backAt(clamp(0.4 + s * 0.4))).glow(pal.glow, smooth(0.7, 1, s) * 0.3 * ctx.lit) }) }
+  const mouth = add(top, mul(Y, vh * Lc)), kinds = ['ribbon', 'thread', 'ribbon', 'bead', 'ribbon']
+  for (let i = 0, k = rng.int(3, 5); i < k; i++) { const a = i / k * TAU + seed, o = add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))); arm(ctx, m, mad(mouth, o, r0 * 0.5), norm(add([0, -1, 0], mul(o, 0.3))), free * rng.range(0.55, 0.95), Rc * 0.06, { kind: kinds[i], phase: ph + i * 0.1, goal: [0, -1, 0], pull: 2.2, wob: 0.22 }) }
+}
