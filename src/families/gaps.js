@@ -9,7 +9,7 @@ import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
 import { veil, veilShape } from '../parts/gaps-veil.js'
 import { beadString, brush, drape, gradient, nightBud, nightFlower, pad, PERCHES, rope } from '../parts/gaps-dry.js'
 import { implicit } from '../core/implicit.js'
-import { mop, reed, strap } from '../parts/gaps-tall.js'
+import { eyeLeaf, flatStalk, heart, mop, paddle, palmLeaf, reed, strap } from '../parts/gaps-tall.js'
 import { along, bark, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
@@ -271,6 +271,45 @@ defineFamily({
       // At the foot: a sheath, and for the leafy kinds a fan of straps.
       m.at().bind(0, 0); m.root(f.p, [0, 1, 0]); m.held = true; turned(m, f.p, f.d, H * g.girth * 2.2, [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], { sides: ctx.sides(8), paint: v => m.flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
       if (leafy) for (let k = 0, nl = Math.round(rng.range(1, 3) * g.coverDensity); k < nl; k++) { const a = rng.range(0, TAU); strap(ctx, m, f.p, [Math.cos(a), 0, Math.sin(a)], H * rng.range(0.25, 0.55), H * rng.range(0.008, 0.014), { ph: ph + k * 0.1, arch: rng.range(0.3, 1) }) }
+    }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'inkpalm', poster: 3, name: 'Fanmasts', habitat: 'canopy', echo: 'traveller’s palm and fan palms', about: 'A bare mast holding one gigantic fan of split leaves, all in one plane like a peacock’s tail. Where each leaf meets its stalk a heart of light beats, and the whole fan opens and closes with it.',
+  height: [3, 14], skins: { plain: 3, mottled: 2 }, nouns: ['mast', 'fan', 'tail', 'peacock', 'palm'],
+  genes: { arms: [9, 22, 14, 'Leaves', 'shape'], spread: [0.7, 1.5], girth: [0.02, 0.04], lean: [0, 0.35], tipSize: [0.85, 1.2], coverDensity: [0, 1], beat: [0.1, 0.35], tempo: [0.05, 0.15], run: [0.5, 1], signal: [0.15, 0.4], wave: [0.2, 0.6], ring: [0, 0.5], spark: [0, 0.3], restless: [0.1, 0.4], breath: [0, 0.3] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('leaf', r => r.weighted({ paddle: 3, palmate: 3, eye: 1.6 })), plan = ctx.once('plan', r => r.weighted({ single: 4, cluster: 2 })), o = rng.range(0, 99), face = 0.5 + rng.range(-0.6, 0.6)
+    const masts = plan === 'single' ? [{ b: [0, 0, 0], k: 1, f: face }] : Array.from({ length: rng.int(2, 3) }, (_, i) => ({ b: i ? [Math.cos(o + i * 2.4) * H * 0.12, 0, Math.sin(o + i * 2.4) * H * 0.12] : [0, 0, 0], k: [1, 0.72, 0.55][i], f: face + (i ? rng.range(-0.5, 0.5) : 0) }))
+    for (const [mi, M] of masts.entries()) {
+      const h = H * M.k * rng.range(0.42, 0.6), r0 = H * g.girth * Math.sqrt(M.k), lean = g.lean * (mi ? 1.5 : 1), la = o + mi * 2, ph0 = mi * 0.31, rings = Math.round(h / (r0 * 0.8))
+      const trunk = curve([M.b, add(M.b, [Math.cos(la) * lean * h * 0.08, h * 0.35, Math.sin(la) * lean * h * 0.08]), add(M.b, [Math.cos(la) * lean * h * 0.25, h * 0.7, Math.sin(la) * lean * h * 0.25]), add(M.b, [Math.cos(la) * lean * h * 0.3, h, Math.sin(la) * lean * h * 0.3])], ctx.k(36, 12)), T = trunk[trunk.length - 1], top = h / H * 0.4
+      m.at(); m.root(M.b, [0, 1, 0], false); m.held = true
+      tube(m, trunk, { sides: ctx.sides(14), cap: 'round', radius: t => r0 * (1 - t * 0.25) * (1 + 1.1 * Math.exp(-t * 16)) * (1 + 0.07 * smooth(-0.3, 1, Math.sin(t * rings * TAU))) * (1 + 0.25 * smooth(0.85, 1, t)), paint: (t, a, p) => { const ring = smooth(0.4, 1, Math.sin(t * rings * TAU)); m.bind(t * top, ph0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(clamp(0.1 + t * 0.6)).map(x => x * (0.65 + 0.35 * ring)), p, t), 0.5 + 0.5 * smooth(0, 0.1, t)).glow(pal.glow, (1 - ring) * smooth(0.6, 1, t) * 0.12 * ctx.lit) } })
+      for (let i = 0, nr = rng.int(6, 10); i < nr; i++) { const a = i / nr * TAU + o + rng.range(-0.2, 0.2), d = norm([Math.cos(a), -0.55, Math.sin(a)]), b = add(M.b, [Math.cos(a) * r0 * 1.1, r0 * rng.range(0.5, 1.1), Math.sin(a) * r0 * 1.1]); tube(m, [b, mad(b, d, r0 * 0.9), mad(mad(b, d, r0 * 1.6), [0, -1, 0], r0 * 0.6)], { sides: ctx.sides(6), cap: 'point', radius: t => r0 * 0.3 * (1 - t * 0.5), paint: t => m.bind(0, 0).flex(0).skin(0.15, 0.3).ink(pal.stemAt(0.08), 0.5).glow() }) }
+      m.held = false
+      // The fan: every leaf in one plane, the oldest lowest and furthest out.
+      const n = [Math.sin(M.f), 0, Math.cos(M.f)], side = norm(cross([0, 1, 0], n)), P = Math.round(g.arms * (kind === 'eye' ? 1.6 : 1) * (mi ? 0.75 : 1)), reach = (H * M.k - h) * 0.95, Th = g.spread, A = reach * 0.18
+      m.bind(top, ph0)
+      for (let i = 0; i < P; i++) {
+        const th = P > 1 ? (i / (P - 1) * 2 - 1) * Th : 0, old = Math.abs(th) / Math.max(0.1, Th), ph = ph0 + i / P, e0 = norm(add(mul([0, 1, 0], Math.cos(th)), mul(side, Math.sin(th)))), Lp = reach * { paddle: 0.5, palmate: 0.6, eye: 0.8 }[kind] * mix(1, 0.86, old) * rng.range(0.94, 1.04), base = add(T, [0, -old * r0 * 1.5, 0])
+        const pts = [], wob = rng.range(-1, 1) * 0.012; let q = base, e = e0; for (let j = 0; j <= 10; j++) { pts.push(q); q = mad(q, e, Lp / 10); e = norm(add(steer(e, [0, -1, 0], 0.025 * Math.abs(Math.sin(th)) * (1 + old)), mul(side, wob))) }
+        const end = pts[10], ed = norm(sub(pts[10], pts[9])), fx = v => m.flex(A, v, ph)
+        m.root(base, e0); m.held = true
+        flatStalk(ctx, m, pts, n, v => r0 * (0.95 * (1 - smooth(0, 0.28, v)) + 0.18) * (kind === 'eye' ? 0.6 : 1), v => r0 * 0.2 * (1.2 - v * 0.6), (v, a, p) => { fx(v * 0.5); const ridge = Math.abs(Math.sin(a)); m.skin(0.3, 0.45).ink(pal.stemAt(clamp(0.45 + v * 0.45)).map(x => x * (0.75 + 0.25 * ridge)), 0.6 + 0.4 * v).glow(pal.glow, smooth(0.8, 1, v) * 0.3 * ctx.lit) })
+        heart(ctx, m, end, ed, r0 * (kind === 'eye' ? 0.32 : 0.45), () => fx(0.5))
+        const fl = v => fx(v), L = reach * g.tipSize
+        if (kind === 'paddle') paddle(ctx, m, end, ed, n, L * 0.5 * rng.range(0.9, 1.05), L * 0.15, { strips: ctx.k(16, 7), torn: 0.25 + old * 0.4, flex: fl, tone: rng.range(-0.05, 0.05) - old * 0.08 })
+        else if (kind === 'palmate') palmLeaf(ctx, m, end, ed, n, L * 0.4, { segs: Math.round(ctx.k(30, 12)), spread: rng.range(1.2, 1.5), flex: fl, tone: -old * 0.08 })
+        else eyeLeaf(ctx, m, end, ed, n, L * 0.2, L * 0.06, { flex: fl })
+        m.held = false
+      }
+      m.root(T, [0, 1, 0]); m.held = true; heart(ctx, m, add(T, [0, r0 * 0.2, 0]), [0, 1, 0], r0 * 0.85, () => m.flex(0)); m.held = false
+      // A skirt of dead leaves under the crown, and strings of lit fruit hanging among the stalks.
+      if (g.coverDensity > 0.4) for (let i = 0, k = ctx.count(Math.round(50 * g.coverDensity)) + 6; i < k; i++) { const a = i * GOLDEN + o, p = add(T, [Math.cos(a) * r0 * 1.2, -r0 * rng.range(0.5, 2), Math.sin(a) * r0 * 1.2]); m.at().bind(top, ph0); strand(ctx, m, p, H * M.k * rng.range(0.05, 0.14) * g.coverDensity, H * 0.004, { kind: 'plain', curl: 0.5, sway: 0.15, phase: ph0 + a / TAU * 0.2, dir: norm([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), glow: 0, color: t => { const c = pal.leafAt(0.25), l = (c[0] + c[1] + c[2]) / 3; return [l * 1.15, l, l * 0.75].map(x => x * (0.55 + 0.35 * t)) } }) }
+      for (let i = 0, k = rng.int(0, 3); i < k; i++) { const a = rng.range(0, TAU), d = norm([Math.cos(a) * n[0] * 0 + side[0] * rng.range(-0.6, 0.6), -0.5, side[2] * rng.range(-0.6, 0.6)]), pts = []; let q = add(T, [0, -r0, 0]), e = norm(add(d, n.map(x => x * rng.range(-0.4, 0.4)))); for (let j = 0; j <= 8; j++) { pts.push(q); q = mad(q, e, H * M.k * 0.02); e = steer(e, [0, -1, 0], 0.15) } m.at().bind(top, ph0); m.root(pts[0], e); m.held = true; tube(m, pts, { sides: ctx.sides(5), radius: t => r0 * 0.12 * (1 - t * 0.5), paint: t => m.flex(H * 0.02, t, a / TAU).skin(0.3, 0.4).ink(pal.stemAt(0.5)).glow() }); for (let j = 2; j <= 8; j++) for (let b = 0; b < 3; b++) turned(m, mad(pts[j], rng.dir(), r0 * 0.25), rng.dir(), r0 * 0.16, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.flex(H * 0.02, j / 8, a / TAU).skin(0.7, 0.9).ink(pal.nubAt(0.6)).glow(pal.glow2, 0.75 * ctx.lit) }); m.held = false }
     }
     m.at()
   },

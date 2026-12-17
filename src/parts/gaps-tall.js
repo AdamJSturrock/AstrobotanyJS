@@ -58,3 +58,38 @@ export function strap(ctx, m, base, out, L, W, { ph = 0, arch = 0.6, twist = 1 }
   surface(m, 3, N, (u, v) => { const i = Math.round(v * N), q = pts[i], d = norm(sub(pts[Math.min(N, i + 1)], pts[Math.max(0, i - 1)])), s = rotate(norm(sub(x0, mul(d, x0[0] * d[0] + x0[1] * d[1] + x0[2] * d[2]))), d, tw * v), x = (u - 0.5) * 2, w = W * (1 - v ** 3 * 0.9); return add(add(q, mul(s, x * w)), mul(cross(s, d), x * x * w * 0.35)) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; m.flex(L * 0.3, v, ph).skin(0.6, 0.45).ink(pal.leafAt(clamp(0.15 + v * 0.6 + x * 0.1)), 0.5 + 0.5 * v).glow(pal.glow, (1 - smooth(0, 0.2, x)) * 0.12 * ctx.lit) } })
   m.held = false
 }
+
+/** A flattened stalk along pts that keeps its broad side in the plane whose normal is n: w(t) across, h(t) thick. */
+export function flatStalk(ctx, m, pts, n, w, h, paint) {
+  const N = pts.length - 1
+  surface(m, ctx.sides(8), N, (u, v) => { const i = Math.round(v * N), e = norm(sub(pts[Math.min(N, i + 1)], pts[Math.max(0, i - 1)])), s = norm(cross(n, e)), a = u * TAU; return add(add(pts[i], mul(s, Math.cos(a) * w(v))), mul(n, Math.sin(a) * h(v))) }, { loop: true, paint: (u, v, p) => paint(v, u * TAU, p) })
+}
+/** A heart of light: a two-lobed glowing bulb where a leaf meets its stalk. */
+export function heart(ctx, m, p, d, k, flex) {
+  const { pal } = ctx
+  turned(m, mad(p, d, -k * 0.6), d, k, [[0, 0], [0.3, 0.08], [0.56, 0.25], [0.8, 0.5], [0.95, 0.8], [1, 1.05], [0.92, 1.32], [0.7, 1.56], [0.4, 1.72], [0, 1.66]], { sides: ctx.sides(18), section: (a, v) => 1 + 0.32 * Math.abs(Math.cos(a)) ** 3 * smooth(0.4, 1, v), paint: v => { flex(); m.skin(0.85, 0.9, 0.3).ink(pal.tip.map((c, i) => mix(c, pal.glow2[i], 0.55 + 0.3 * v))).glow(pal.glow2, (0.5 + 0.45 * v) * ctx.lit) } })
+}
+/** A paddle blade along e in the plane with normal n, torn into strips between its veins; the midrib carries light. */
+export function paddle(ctx, m, p, e, n, L, W, { strips = 16, torn = 0.3, flex, tone = 0 } = {}) {
+  const { pal, rng } = ctx, N = 14, mid = []; let q = p, d = e
+  for (let i = 0; i <= N; i++) { mid.push(q); q = mad(q, d, L / N); d = steer(d, [0, -1, 0], 0.012) }
+  const at = v => { const f = v * N, i = Math.min(N - 1, Math.floor(f)); return add(mid[i], mul(sub(mid[i + 1], mid[i]), f - i)) }, width = v => W * Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.98)) ** 0.55
+  flatStalk(ctx, m, mid, n, v => W * 0.035 * (1 - v * 0.7), v => W * 0.03 * (1 - v * 0.7), (v, a, pp) => { flex(v); m.skin(0.4, 0.5).ink(pal.leafAt(clamp(0.55 + v * 0.3))).glow(pal.glow, 0.5 * ctx.lit) })
+  for (const side of [1, -1]) for (let k = 0; k < strips; k++) {
+    const v0 = (k + 0.08) / strips, v1 = (k + 0.92) / strips, reach = rng.chance(torn) ? rng.range(0.55, 0.9) : 1, ang = 0.35
+    surface(m, 1, ctx.k(5, 3), (u, t) => { const v = mix(v0, v1, u) + t * ang * (W / L) * 0.6, b = at(Math.min(1, v)), s = norm(cross(n, norm(sub(at(Math.min(1, v + 0.02)), at(Math.max(0, v - 0.02)))))); return add(add(b, mul(s, side * t * width(v) * reach)), mul(n, t * t * W * 0.12 * Math.sin(k * 1.7 + side))) }, { thin: true, paint: (u, t) => { const v = mix(v0, v1, u); flex(0.5 + v * 0.5); const vein = Math.abs(u - 0.5) * 2; m.skin(0.75, 0.45).ink(pal.leafAt(clamp(0.3 + tone + v * 0.35 + t * 0.2)).map(c => c * (0.75 + 0.25 * t)), 0.6 + 0.4 * t).glow(pal.glow, (smooth(0.85, 1, t) * 0.35 + (1 - smooth(0, 0.15, t)) * 0.3) * ctx.lit) } })
+  }
+}
+/** A palmate leaf at p: segments fan out in the plane with normal n round the stalk's line e, pleated, their tips split and drooping. */
+export function palmLeaf(ctx, m, p, e, n, R, { segs = 30, spread = 1.4, flex, tone = 0 } = {}) {
+  const { pal, rng } = ctx, s0 = norm(cross(n, e))
+  for (let k = 0; k < segs; k++) {
+    const th = (k / (segs - 1) - 0.5) * 2 * spread, dir = norm(add(mul(e, Math.cos(th)), mul(s0, Math.sin(th)))), side = norm(cross(n, dir)), L = R * (0.75 + 0.25 * Math.cos(th * 0.8)) * rng.range(0.9, 1.05), W = R * Math.PI * spread / segs * 0.62, fold = (k % 2 ? 1 : -1) * W * 0.5, droop = smooth(0.5, 1.6, Math.abs(th)) * 0.5 + 0.15
+    surface(m, 2, ctx.k(9, 4), (u, v) => { const x = (u - 0.5) * 2, split = v > 0.8 ? Math.sign(x || 1) * (v - 0.8) * W * 1.4 : 0, w = W * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.9)) ** 0.5; return add(add(add(p, mul(dir, v * L)), mul(side, x * w * 0.5 + split)), add(mul(n, (1 - Math.abs(x)) * fold * (1 - v * 0.5)), [0, -v * v * L * droop, 0])) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; flex(0.55 + v * 0.45); m.skin(0.7, 0.5).ink(pal.leafAt(clamp(0.3 + tone + v * 0.45)).map(c => c * (0.7 + 0.3 * x)), 0.6 + 0.4 * v).glow(pal.glow, ((1 - x) * 0.25 * (1 - v) + smooth(0.92, 1, v) * 0.3) * ctx.lit) } })
+  }
+}
+/** An eye leaf: an oval in the plane with normal n, ringed in colour round a lit middle, like the eye of a tail feather. */
+export function eyeLeaf(ctx, m, p, e, n, L, W, { flex } = {}) {
+  const { pal } = ctx, s = norm(cross(n, e))
+  surface(m, ctx.k(12, 6), ctx.k(12, 6), (u, v) => { const x = (u - 0.5) * 2, w = W * Math.sin(Math.PI * Math.min(1, 0.03 + v * 0.97)) ** 0.7; return add(add(add(p, mul(e, v * L)), mul(s, x * w)), mul(n, x * x * w * 0.25)) }, { thin: true, paint: (u, v) => { const x = (u - 0.5) * 2, r = Math.hypot(x * 0.9, (v - 0.62) * 2.2), ring = Math.cos(r * 9) * 0.5 + 0.5; flex(0.55 + v * 0.45); m.skin(0.7, 0.6, 0.35).ink(r < 0.3 ? pal.throat : ring > 0.5 ? pal.discAt(clamp(0.5 + r * 0.5)) : pal.leafAt(clamp(0.4 + v * 0.4)), 0.7 + 0.3 * v).glow(r < 0.3 ? pal.glow2 : pal.glow, (r < 0.3 ? 0.85 : smooth(0.85, 1, ring) * 0.3) * ctx.lit) } })
+}
