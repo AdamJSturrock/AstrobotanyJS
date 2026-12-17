@@ -5,6 +5,7 @@ import { meadowBuild } from '../parts/meadow.js'
 import { grassBlades } from '../parts/meadow-grass.js'
 import { reedJoints } from '../parts/meadow-reed.js'
 import { fernFronds } from '../parts/meadow-fern.js'
+import { mossBody } from '../parts/meadow-moss.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -37,4 +38,13 @@ defineFamily({
     pairs: [9, 16, 12, 'Pinna pairs', 'shape'], pinnaLength: [0.2, 0.32, 0.26, 'Pinna length', 'shape'], curlKeep: [0.12, 0.24, 0.17, 'Kept curl', 'shape'], fertility: [0.2, 0.8, 0.5, 'Fertile fronds', 'cover'],
   },
   headSize: 0.06, build: meadowBuild(fernFronds), nouns: ['fern', 'coil', 'frond', 'crozier', 'brake'],
+})
+
+defineFamily({
+  id: 'cushionmoss', name: 'Cushion mosses', habitat: 'meadow', echo: 'mosses, liverworts and lichens',
+  about: 'Living mounds cobbled with tiny shoots and lit specks, carpets of forking liverwort straps, lichen towers and shrublets, lifting a forest of nodding urns, pixie cups, star umbrellas and glowing knobs.',
+  height: [0.12, 0.45], form: { cushion: 4, carpet: 3, tower: 2, shrublet: 2 }, stem: { seta: 1 }, cover: { bare: 1 }, tip: { urncapsule: 3, pixiecup: 2, starumbrella: 2, knobcapsule: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 2, spotted: 1 },
+  genes: { girth: [0.004, 0.007], arms: [3, 8], spread: [0.2, 0.9], droop: [-0.3, 0.4], wander: [0.1, 0.6], tipSize: [0.8, 1.3], tipCount: [0.6, 1], dome: [0.4, 1, 0.7, 'Dome', 'shape'] },
+  headSize: 0.1, build: meadowBuild(mossBody, { gap: 0.8 }), nouns: ['moss', 'cushion', 'lichen', 'wort', 'cup'],
 })
