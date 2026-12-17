@@ -4,9 +4,10 @@ import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { implicit } from '../core/implicit.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
-import { ball, embryo } from '../parts/swell.js'
+import { ball, blob, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
@@ -303,4 +304,49 @@ function cocoon(ctx, m, { h, top, Rc, Lc }, look, free, ph) {
   for (let f = 0; f < nf; f++) { const ac = f / nf * TAU + seed, hw = TAU / nf * 0.42; surface(m, ctx.k(8, 4), ctx.k(10, 5), (u, s) => { const a = ac + (u - 0.5) * 2 * hw * (1 - 0.55 * s), r = r0 + Lf * (1 - Math.cos(K * s)) / K, y = vh * Lc + Lf * Math.sin(K * s) / K; return add(top, add(mul(Y, y), mul(add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))), r))) }, { thin: true, paint: (u, s) => m.skin(0.85, 0.85, 0.3).ink(pal.backAt(clamp(0.4 + s * 0.4))).glow(pal.glow, smooth(0.7, 1, s) * 0.3 * ctx.lit) }) }
   const mouth = add(top, mul(Y, vh * Lc)), kinds = ['ribbon', 'thread', 'ribbon', 'bead', 'ribbon']
   for (let i = 0, k = rng.int(3, 5); i < k; i++) { const a = i / k * TAU + seed, o = add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))); arm(ctx, m, mad(mouth, o, r0 * 0.5), norm(add([0, -1, 0], mul(o, 0.3))), free * rng.range(0.55, 0.95), Rc * 0.06, { kind: kinds[i], phase: ph + i * 0.1, goal: [0, -1, 0], pull: 2.2, wob: 0.22 }) }
+}
+
+defineFamily({
+  id: 'beckoner', poster: 12, name: 'Beckoners', habitat: 'between', echo: 'sundews and the arms of a brittle star', about: 'Jointed digits rise from a knuckled mound, each tipped with a lit pad. A wave goes round the rim and they curl in after it one by one, as if calling you closer.',
+  height: [0.6, 2.6], skins: { plain: 4, mottled: 2, spotted: 1 }, roots: { loops: 2, web: 2, sprawl: 1 }, nouns: ['beckoner', 'caller', 'fist', 'knuckle', 'summoner', 'lure'],
+  genes: { arms: [5, 14, 9, 'Digits', 'shape'], girth: [0.022, 0.038, 0.03, 'Digit width', 'shape'], tiers: [3, 5, 4, 'Joints', 'shape'], curl: [0.5, 1.3], spread: [0.3, 1], wave: [0.7, 1], ring: [0.5, 1], signal: [0.15, 0.4], restless: [0.2, 0.6], beat: [0, 0], throb: [0, 0], breath: [0.1, 0.3], run: [0, 0.4], spark: [0, 0], dots: [0, 0.5], rootCount: [5, 9] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['ring', 'fan', 'spiral', 'tiers', 'ring'])), n = Math.round(g.arms), Rm = H * 0.2, a0 = rng.range(0, TAU), seed = rng.range(0, 99), r0 = H * g.girth
+    const digits = [] // { a, q, len, tilt }
+    for (let i = 0; i < n; i++) {
+      if (kind === 'ring') digits.push({ a: a0 + i / n * TAU + rng.range(-0.15, 0.15), q: 0.78, len: rng.range(0.8, 1.1), tilt: mix(0.3, 0.6, g.spread) })
+      else if (kind === 'fan') { const f = n > 1 ? i / (n - 1) - 0.5 : 0; digits.push({ a: a0 + f * 2.6, q: 0.8, len: (1 - Math.abs(f) * 0.6) * rng.range(0.9, 1.1), tilt: mix(0.15, 0.45, g.spread) }) }
+      else if (kind === 'spiral') { const q = Math.sqrt((i + 0.5) / n); digits.push({ a: a0 + i * 2.39996, q: q * 0.9, len: (0.5 + 0.55 * q) * rng.range(0.9, 1.1), tilt: 0.1 + 0.6 * q * g.spread }) }
+      else { const outer = i < Math.ceil(n * 0.6), k = outer ? i : i - Math.ceil(n * 0.6), m2 = outer ? Math.ceil(n * 0.6) : n - Math.ceil(n * 0.6); digits.push({ a: a0 + (k + (outer ? 0 : 0.5)) / m2 * TAU, q: outer ? 0.82 : 0.35, len: outer ? rng.range(0.9, 1.1) : rng.range(0.5, 0.65), tilt: outer ? mix(0.35, 0.65, g.spread) : 0.12 }) }
+    }
+    const sx = kind === 'fan' ? 1.35 : 1, top = q => Rm * (0.95 - 0.35 * q * q)
+    for (const d of digits) { const out = [Math.cos(d.a), 0, Math.sin(d.a)]; d.out = out; d.base = [out[0] * Rm * d.q * sx, top(d.q), out[2] * Rm * d.q]; d.r = r0 * (0.75 + 0.35 * d.len) }
+    stock.roots(ctx, m, foot([0, 0, 0], Rm * 0.8))
+    // The mound: a melted knot of knuckles, one under every digit.
+    const balls = [{ p: [0, Rm * 0.45, 0], r: Rm, s: [sx, 0.7, 1] }, ...digits.map(d => ({ p: add(d.base, [0, -d.r * 0.9, 0]), r: d.r * 1.75 }))]
+    for (let i = 0; i < 5; i++) { const b = rng.range(0, TAU), q = rng.range(0.6, 1); balls.push({ p: [Math.cos(b) * Rm * q * sx, Rm * 0.25, Math.sin(b) * Rm * q], r: Rm * rng.range(0.28, 0.45) }) }
+    const body = blob(balls, 0.6, (d, x, y, z) => d + Rm * 0.04 * fbm(x / Rm * 3 + seed, y / Rm * 3, z / Rm * 3, 3))
+    implicit(m.at(), { ...body, cell: Rm / (ctx.detail > 0.6 ? 16 : 9), write(x, y, z, nx, ny) { const k = fbm(x / Rm * 3 + seed, y / Rm * 3, z / Rm * 3, 3), t = clamp(y / (Rm * 1.6)); m.root([0, Rm * 0.4, 0], UP, false).bind(0, 0).flex(0).skin(0.35, 0.5).ink(ctx.mark(pal.stemAt(clamp(0.08 + t * 0.45 + k * 0.4)), [x, y, z], t), (0.5 + 0.5 * smooth(-0.6, 0.6, ny)) * ctx.ground([x, y, z])).glow(pal.glow, smooth(0.1, 0.3, -k) * 0.3 * ctx.lit) } })
+    digits.forEach((d, i) => digit(ctx.fork('d' + i), m, d, H, g, kind))
+    m.at()
+  },
+})
+/** One jointed digit: bones with swollen knuckles, a fat tip with a lit pad on its inner face, suckers between. */
+function digit(ctx, m, d, H, g, kind) {
+  const { pal, rng } = ctx, J = Math.round(g.tiers), side = norm(cross(d.out, UP)), L = H * 0.82 * d.len, w = Array.from({ length: J }, (_, j) => 0.75 ** j), ws = w.reduce((a, b) => a + b, 0), ph = ((d.a % TAU) + TAU) % TAU / TAU
+  const joints = [d.base]; let p = d.base, dir = norm(add(mul(UP, Math.cos(d.tilt)), mul(d.out, Math.sin(d.tilt)))), bend = rng.range(0.42, 0.66) * g.curl
+  for (let j = 0; j < J; j++) { p = mad(p, dir, L * w[j] / ws); joints.push(p); dir = norm(rotate(dir, side, bend * (0.45 + 1.1 * (j + 1) / J))) }
+  const N = ctx.k(12 * J, 5 * J), pts = curve(joints, N), cum = [0]; for (let i = 1; i < joints.length; i++) cum.push(cum[i - 1] + dist(joints[i], joints[i - 1])); const tj = cum.slice(1, -1).map(c => c / cum[J])
+  const knob = t => tj.reduce((s, x) => s + Math.exp(-(((t - x) / 0.028) ** 2)), 0), crease = t => tj.reduce((s, x) => s + Math.exp(-(((Math.abs(t - x) - 0.045) / 0.012) ** 2)), 0), inward = norm(add(mul(d.out, -1), [0, -0.35, 0])), r = d.r
+  m.at().root(d.base, inward, true); m.held = true; m.bind(0.1, ph)
+  const set = t => m.flex(L * 0.4, t, ph)
+  tube(m, sided(pts, side), { keepRoot: true, sides: ctx.sides(12), flat: 0.82, cap: 'none', radius: t => r * (1 - 0.6 * t) * (1 + 0.26 * knob(t) + 0.35 * Math.exp(-t * 25)), paint: (t, a, q) => { const k = knob(t), c = crease(t); set(t); m.skin(0.4, 0.55).ink(ctx.mark(pal.stemAt(clamp(0.3 + 0.6 * t)).map((x, i) => mix(x, pal.rim[i], k * 0.4) * (1 - c * 0.35)), q, t), 0.65 + 0.35 * t).glow(pal.glow, clamp(c * 0.8) * ctx.lit) } })
+  // Fine hairs ring every knuckle.
+  for (const x of tj) { const q = at(pts, x * N), td = norm(sub(at(pts, x * N + 0.5), at(pts, x * N - 0.5))), rr = r * (1 - 0.45 * x) * 1.2; for (let k = 0; k < 6; k++) { const b = k / 6 * TAU, o = norm(add(mul(side, Math.cos(b)), mul(cross(td, side), Math.sin(b)))); set(x); turned(m, mad(q, o, rr), norm(add(o, mul(td, 0.7))), r * 0.06, [[1, 0], [0.5, 6], [0, 12]], { sides: 3, paint: v => m.skin(0.5, 0.4).ink(pal.threadAt(v)).glow(pal.glow2, v * 0.4 * ctx.lit) }) } }
+  // Suckers down the inner face, lit.
+  for (let j = 0; j < J; j++) { const x = mix(j ? tj[j - 1] : 0.06, j < J - 1 ? tj[j] : 0.93, 0.5), q = at(pts, x * N), td = norm(sub(at(pts, x * N + 0.5), at(pts, x * N - 0.5))), palm = norm(cross(side, td)), rr = r * (1 - 0.45 * x) * 0.8; for (const s of [-0.35, 0.35]) { set(x); turned(m, mad(mad(q, palm, rr), side, s * rr), palm, r * 0.16, PROFILES.bead, { sides: ctx.sides(6), paint: v => m.skin(0.7, 0.9).ink(pal.nubAt(0.5 + v * 0.5)).glow(pal.glow2, v * 0.8 * ctx.lit) }) } }
+  // The tip: a fat pad, lit in ridges on its inner face.
+  const e = pts[N], ed = norm(sub(pts[N], pts[N - 1])), palm = norm(cross(side, ed)), rt = r * 0.72, c = add(mad(e, ed, rt * 0.5), mul(palm, rt * 0.15))
+  surface(m, ctx.k(20, 9), ctx.k(14, 7), (u, v) => { const a = u * TAU, b = v * Math.PI, s = Math.sin(b); return add(c, add(mul(ed, -Math.cos(b) * rt * 1.35), add(mul(side, Math.cos(a) * s * rt * 1.4), mul(palm, Math.sin(a) * s * rt * (Math.sin(a) > 0 ? 0.95 : 0.6))))) }, { loop: true, paint: (u, v, q) => { const f = smooth(0.1, 0.7, Math.sin(u * TAU)) * Math.sin(Math.PI * v), ridge = (0.5 + 0.5 * Math.sin(dot(sub(q, c), ed) / rt * 9 + Math.sin(u * TAU * 2) * 0.6)) ** 6; set(1); m.skin(0.75, 0.85, 0.2).ink(pal.discAt(clamp(0.2 + f * 0.6 + ridge * 0.2))).glow(pal.glow2, clamp(f * (0.35 + 0.65 * ridge)) * ctx.lit) } })
+  m.held = false
 }
