@@ -31,7 +31,7 @@ FORMS.tally = (rng, g) => {
 // Soft flattened whips ringed with pale joints, lit along the growing half.
 STEMS.whip = (ctx, m, sk) => { const n = ctx.rng.range(30, 70); m.skin(0.55, 0.6); for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 9, flat: 0.6, dense: 2, swell: (t, T) => 1 + 0.14 * Math.sin(T * n * 6.283), color: (t, T) => { const c = ctx.pal.leafAt(T * 1.05), r = ctx.pal.rim, k = smooth(0.5, 1, Math.sin(T * n * 6.283)) * 0.6; return c.map((x, i) => mix(x, r[i], k)) }, glow: (t, T) => [ctx.pal.glow, smooth(0.55, 1, T) * smooth(0.5, 1, Math.sin(T * n * 6.283)) * 0.7 * ctx.lit] }) }
 defineFamily({
-  id: 'tallycoral', name: 'Tallycorals', habitat: 'reef', echo: 'whip corals and sea whips', water: true,
+  id: 'tallycoral', poster: 15, name: 'Tallycorals', habitat: 'reef', echo: 'whip corals and sea whips', water: true,
   about: 'Every branch is the history of one number: halve it, or treble it and add one, until it reaches 1. Shared histories share a stem.',
   height: [0.6, 4], form: { tally: 1 }, stem: { smooth: 2, whip: 3 }, cover: { bare: 3, cilia: 1, beads: 2 }, tip: { beads: 3, crown: 2 }, growth: { none: 1 }, roots: { none: 1, web: 1 },
   genes: { girth: [0.03, 0.06], arms: [3, 12], spread: [0.1, 1], tipSize: [0.5, 1.1], tendrils: [0, 5], tendrilLength: [0.5, 1.4], coverDensity: [0.4, 1.1], coverLength: [0.3, 0.8] },

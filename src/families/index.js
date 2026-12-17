@@ -1,6 +1,7 @@
 export * from './registry.js'
 import './netwood.js'
 import './numberwood.js'
+import './swell.js'
 import './canopy.js'
 import './reef.js'
 import './tide.js'

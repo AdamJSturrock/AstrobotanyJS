@@ -9,15 +9,15 @@ import { CALM, signal } from '../src/motion.js'
 
 const C = h => new THREE.Color(h)
 export const SCENES = {
-  Studio: { sky: '#77736a', low: '#4a443c', ground: '#5d554b', sun: ['#fff1dc', 3.6], rim: ['#bcd4ff', 1.6], env: 0.55, glow: 0.9, bloom: 0.35, dust: 0, caustic: 0, exposure: 1, medium: -1 },
-  Night: { sky: '#0b1026', low: '#05070f', ground: '#0c1018', sun: ['#8fa8ff', 0.55], rim: ['#5f7dff', 0.9], env: 0.1, glow: 2.6, bloom: 0.75, dust: 1, caustic: 0, exposure: 1.15, medium: -1 },
-  Reef: { sky: '#0e6f8f', low: '#063348', ground: '#3d6a66', sun: ['#c9fff6', 3], rim: ['#4fd0ff', 1.4], env: 0.45, glow: 1.4, bloom: 0.5, dust: 0.7, caustic: 1, exposure: 1, medium: 1 },
-  Dusk: { sky: '#c06a5a', low: '#3b2046', ground: '#4d3346', sun: ['#ffb27a', 3.4], rim: ['#8f6bff', 2.2], env: 0.4, glow: 1.5, bloom: 0.5, dust: 0.5, caustic: 0, exposure: 1, medium: -1 },
+  Studio: { lamp: 0.1, sky: '#77736a', low: '#4a443c', ground: '#5d554b', sun: ['#fff1dc', 3.6], rim: ['#bcd4ff', 1.6], env: 0.55, glow: 0.9, bloom: 0.35, dust: 0, caustic: 0, exposure: 1, medium: -1 },
+  Night: { lamp: 0.22, sky: '#0b1026', low: '#05070f', ground: '#0c1018', sun: ['#8fa8ff', 0.55], rim: ['#5f7dff', 0.9], env: 0.1, glow: 2.6, bloom: 0.75, dust: 1, caustic: 0, exposure: 1.15, medium: -1 },
+  Reef: { lamp: 0.25, sky: '#0e6f8f', low: '#063348', ground: '#3d6a66', sun: ['#c9fff6', 3], rim: ['#4fd0ff', 1.4], env: 0.45, glow: 1.4, bloom: 0.5, dust: 0.7, caustic: 1, exposure: 1, medium: 1 },
+  Dusk: { lamp: 0.25, sky: '#c06a5a', low: '#3b2046', ground: '#4d3346', sun: ['#ffb27a', 3.4], rim: ['#8f6bff', 2.2], env: 0.4, glow: 1.5, bloom: 0.5, dust: 0.5, caustic: 0, exposure: 1, medium: -1 },
 }
 
 export async function createStage(canvas) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); await renderer.init()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 400), controls = new OrbitControls(camera, canvas)
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.495, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
   canvas.addEventListener('pointerdown', () => controls.autoRotate = false)
@@ -69,7 +69,7 @@ export async function createStage(canvas) {
   }
   let last = performance.now(), fps = 60
   renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; controls.update(); world.touch.value.w += (reach - world.touch.value.w) * 0.06; reach *= 0.995
-    if (plant) { const q = plant.userData.plant, l = q.lamp; if (l) { lamp.position.fromArray(l.p); lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * 1.1 * signal(0.5, 0.5, 0.2, now / 1000, { ...CALM, ...q }) } else lamp.intensity = 0 }
+    if (plant) { const q = plant.userData.plant, l = q.lamp; if (l) { lamp.position.fromArray(l.p); lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, now / 1000, { ...CALM, ...q }) } else lamp.intensity = 0 }
     tick?.(fps); pipeline.render() })
   addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
 }
