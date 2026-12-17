@@ -5,11 +5,13 @@ import { build, moss } from '../parts/mire.js'
 import '../parts/mire-bog.js'
 import { gravel } from '../parts/mire-dry.js'
 import '../parts/mire-stone.js'
+import '../parts/mire-sky.js'
 
 // Stripes round a stem read as candy, so these families leave banding out.
 const SKINS = { plain: 3, mottled: 3, spotted: 2, marbled: 2 }
 const DRY = ['Jade smoke', 'Verdigris', 'Copper dusk', 'Dust lily', 'Salt rose', 'Sea glass', 'Glacier vein', 'Pearl moth', 'Kelp forge', 'Hot spring', 'Sulphur vent', 'Mango shade', 'Royal rot', 'Coral noon']
 const STONE = ['Dust lily', 'Salt rose', 'Pearl moth', 'Copper dusk', 'Jade smoke', 'Sea glass', 'Royal rot', 'Kelp forge', 'Coral noon', 'Bruised plum', 'Mango shade', 'Verdigris']
+const SKY = ['Deep lagoon', 'Night orchid', 'Coral noon', 'Glacier vein', 'Pearl moth', 'Ultraviolet', 'Cobalt fire', 'Sea glass', 'Hot spring', 'Void bloom', 'Salt rose', 'Jade smoke', 'Verdigris', 'Ember reef']
 const BOG = ['Verdigris', 'Blood moon', 'Toxic lime', 'Kelp forge', 'Jade smoke', 'Royal rot', 'Bruised plum', 'Night orchid', 'Copper dusk', 'Mango shade', 'Sulphur vent', 'Ember reef']
 
 defineFamily({
@@ -64,4 +66,13 @@ defineFamily({
   genes: { arms: [3, 12], spread: [0.2, 0.9], tipSize: [0.85, 1.2] },
   headSize: 0.12, nouns: ['stone', 'pebble', 'split', 'egg', 'tooth'],
   build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.55, 50)),
+})
+
+defineFamily({
+  id: 'skyvine', name: 'Skyvines', habitat: 'sky', echo: 'vines and lianas',
+  about: 'Vines that climb nothing: self-supporting corkscrews, loops and plaits, or a living rope wound round a dead mast, hung with heart leaves, coiled tendrils and lanterns lit from inside.',
+  height: [1.2, 4], form: { vineHelix: 3, vineLoops: 2, vineMast: 3, vineBraid: 2 }, stem: { creeper: 1 }, cover: { vinery: 1 }, tip: { lantern: 1 }, palettes: SKY, skins: SKINS,
+  genes: { girth: [0.008, 0.014], arms: [3, 9], spread: [0.2, 0.9], lean: [0, 0.3], wander: [0.2, 0.6], flare: [0.2, 0.6], tipSize: [0.85, 1.2] },
+  headSize: 0.03, nouns: ['vine', 'rope', 'coil', 'lantern', 'spiral'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => moss(c.fork('moss'), mm, ctx.height * 0.1, { tone: 0.1 })),
 })
