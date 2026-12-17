@@ -39,7 +39,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 | Kind | Some of its families |
 | --- | --- |
-| Canopy | Netwoods (hollow netted trunks with anemone crowns), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Cordwoods, Clubtowers |
+| Canopy | Netwoods (hollow netted trunks with anemone crowns), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Bottlewoods, Cordwoods, Clubtowers |
 | Reef | Tallycorals, Anemones, Kelps, Redveils, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds |
 | Bloom | Starblooms, Maskflowers, Spiretowers, Chandeliers, Lotuses, Sporeglobes, Crownfires |
 | Meadow and thicket | Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs |
