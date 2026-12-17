@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AstrobotanyJS</title>
+<meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
+<link rel="stylesheet" href="studio/studio.css">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.webgpu.js", "three/webgpu": "./node_modules/three/build/three.webgpu.js", "three/tsl": "./node_modules/three/build/three.tsl.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="The plant. Drag to turn it, scroll to come closer."></canvas>
+<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p></header>
+<nav id="guide" aria-label="Field guide"></nav>
+<aside id="edit" aria-label="Edit the plant"></aside>
+<section id="bar" aria-label="Grow"></section>
+<section id="shelf" aria-label="Kept plants"></section>
+<p id="note" role="status"></p>
+<script type="module" src="studio/main.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
-// The mesh every part writes into. One vertex buffer, two index lists: solid, and thin (petals, veils: drawn from both sides).
+// The mesh every part writes into. One vertex buffer, three index lists: solid, thin (petals, veils: drawn from both sides)
+// and glass (jelly and clear skins: you see what is inside; skin's soft sets how clear it is).
 //
 // Brush state is sticky: set ink / glow / skin / bind / flex, then write vertices.
 //   at(frame, scale)          local space of the part being written (organs grow along +y)
@@ -16,7 +17,7 @@ export class PlantMesh {
   constructor() {
     this.n = 0; this.cap = 4096
     for (const k in STRIDE) this[k + 'A'] = new Float32Array(this.cap * STRIDE[k])
-    this.solid = []; this.veil = []; this.list = this.solid
+    this.solid = []; this.veil = []; this.clear = []; this.list = this.solid
     this.f = ID; this.k = 1
     this.c = [1, 1, 1, 1]; this.g = [0, 0, 0, 0]; this.s = [0.3, 0.4, 0, 0]; this.b = [0, 0, 0, 0]
   }
@@ -27,6 +28,7 @@ export class PlantMesh {
   bind(flex, phase) { this.b[0] = flex; this.b[1] = phase - Math.floor(phase); return this }
   flex(amount = 0, along = 0, phase = 0) { this.b[2] = amount * this.k; this.s[3] = along; this.b[3] = phase - Math.floor(phase); return this }
   thin(on = true) { this.list = on ? this.veil : this.solid; return this }
+  glass(on = true) { this.list = on ? this.clear : this.solid; return this }
   grow() { this.cap *= 2; for (const k in STRIDE) { const a = new Float32Array(this.cap * STRIDE[k]); a.set(this[k + 'A']); this[k + 'A'] = a } }
   /** Write a vertex in local space; returns its index. */
   v(x, y, z, nx, ny, nz) {
@@ -42,7 +44,7 @@ export class PlantMesh {
   quad(a, b, c, d) { this.list.push(a, b, c, a, c, d); return this }
   world(p) { return toWorld(this.f, [p[0] * this.k, p[1] * this.k, p[2] * this.k]) }
   worldDir(v) { return dirToWorld(this.f, v) }
-  get triangles() { return (this.solid.length + this.veil.length) / 3 }
+  get triangles() { return (this.solid.length + this.veil.length + this.clear.length) / 3 }
   /** Plain typed arrays, ready for a worker, three.js or the offline renderer. */
   finish() {
     const n = this.n, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
@@ -57,7 +59,7 @@ export class PlantMesh {
       glow[i] = a < 3 ? Math.sqrt(Math.max(0, this.glowA[i])) : this.glowA[i]
       bind[i] = Math.max(0, Math.min(65535, (a === 2 ? b / reach : b) * 65535))
     }
-    const index = new Uint32Array(this.solid.length + this.veil.length); index.set(this.solid); index.set(this.veil, this.solid.length)
-    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, index, solidCount: this.solid.length, min: lo, max: hi, height, reach, triangles: index.length / 3 }
+    const a = this.solid.length, b = this.veil.length, index = new Uint32Array(a + b + this.clear.length); index.set(this.solid); index.set(this.veil, a); index.set(this.clear, a + b)
+    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3 }
   }
 }

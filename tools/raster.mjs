@@ -23,7 +23,7 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   const sp = (x, y, z) => { x -= mid[0]; y -= mid[1]; z -= mid[2]; return [(x * lx[0] + y * lx[1] + z * lx[2]) / SR * SM / 2 + SM / 2, (x * ly[0] + y * ly[1] + z * ly[2]) / SR * SM / 2 + SM / 2, x * L[0] + y * L[1] + z * L[2]] }
   const I = mesh.index, shadow = new Float32Array(n * 3), view = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; shadow.set(sp(x, y, z), i * 3); const d = [x - eye[0], y - eye[1], z - eye[2]], w = dot(d, fwd); view[i * 3] = W / 2 + dot(d, right) / w * F; view[i * 3 + 1] = H / 2 - dot(d, up) / w * F; view[i * 3 + 2] = w }
-  const fill = (V, w, h, put) => { for (let t = 0; t < I.length; t += 3) {
+  const clear0 = mesh.solidCount + (mesh.thinCount ?? I.length - mesh.solidCount), fill = (V, w, h, put, from = 0, to = clear0) => { for (let t = from; t < to; t += 3) {
     const a = I[t], b = I[t + 1], e = I[t + 2], ax = V[a * 3], ay = V[a * 3 + 1], bx = V[b * 3], by = V[b * 3 + 1], cx = V[e * 3], cy = V[e * 3 + 1], area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(area) < 1e-9) continue
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) + 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(ay, by, cy) + 0.5)), k = 1 / area
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((bx - x) * (cy - y) - (by - y) * (cx - x)) * k, v = ((cx - x) * (ay - y) - (cy - y) * (ax - x)) * k, q = 1 - u - v; if (u >= -1e-4 && v >= -1e-4 && q >= -1e-4) put(x, y, t, a, b, e, u, v, q) }
@@ -48,6 +48,12 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
     }
     img.set(col, k * 3)
   }
+  // Glass: blended over, no sorting, edges denser than faces.
+  if (clear0 < I.length) fill(view, W, H, (x, y, t, a, b, e, u, v, q) => {
+    const z = 1 / (u / view[a * 3 + 2] + v / view[b * 3 + 2] + q / view[e * 3 + 2]), k = y * W + x; if (z >= Z[k] || z <= 0) return
+    const m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d, N = norm([0, 1, 2].map(j => m(mesh.normal, 3, j, 1))), ray = norm([0, 1, 2].map(i => fwd[i] * F + right[i] * (x - W / 2) - up[i] * (y - H / 2))), nv = Math.abs(dot(N, ray)), r = 1 - nv, ga = m(mesh.glow, 4, 3), o = Math.min(1, 0.75 - 0.65 * m(mesh.skin, 4, 0) + r ** 2.2 * 0.7 + ga * 0.5), sp = Math.pow(Math.max(0, dot(N, norm(L.map((w, i) => w - ray[i])))), 90) * 1.6
+    for (let i = 0; i < 3; i++) { const c = m(mesh.ink, 4, i) ** 2, g = m(mesh.glow, 4, i) ** 2 * ga * S.glow; img[k * 3 + i] = img[k * 3 + i] * (1 - o) + o * (c * (S.sun[i] * 0.22 + S.sky[i]) + S.sky[i] * r ** 3) + g + S.sun[i] * sp * 0.3; hot[k * 3 + i] += g }
+  }, clear0, I.length)
   // Glow bleeds: three box blurs at a quarter size.
   const qw = W >> 2, qh = H >> 2; let B = new Float32Array(qw * qh * 3); for (let y = 0; y < qh * 4; y++) for (let x = 0; x < qw * 4; x++) for (let i = 0; i < 3; i++) B[((y >> 2) * qw + (x >> 2)) * 3 + i] += hot[(y * W + x) * 3 + i] / 16
   for (let pass = 0; pass < 3; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(B.length), r = 3 + pass * 3; for (let y = 0; y < qh; y++) for (let x = 0; x < qw; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = -r; j <= r; j++) { const X = Math.min(qw - 1, Math.max(0, x + dx * j)), Y = Math.min(qh - 1, Math.max(0, y + dy * j)); s += B[(Y * qw + X) * 3 + i] } o[(y * qw + x) * 3 + i] = s / (2 * r + 1) } B = o }

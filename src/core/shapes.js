@@ -3,10 +3,10 @@ import { add, clamp, cross, dot, frame, len, mad, mix, mul, norm, perp, rotate, 
 
 /**
  * A grid surface. pos(u, v) -> [x, y, z] in the mesh's local space, u and v 0..1.
- * opts: loop (u wraps), paint(u, v, p, n) sets brush state per vertex, thin, flip.
+ * opts: loop (u wraps), paint(u, v, p, n) sets brush state per vertex, thin (two-sided), glass (see-through), flip.
  * Normals come from the grid itself, so folds, ribs and ruffles in `pos` shade properly.
  */
-export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, flip = false } = {}) {
+export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, glass = false, flip = false } = {}) {
   const cols = loop ? nu : nu + 1, P = new Array(cols * (nv + 1)), N = new Array(P.length)
   for (let j = 0; j <= nv; j++) for (let i = 0; i < cols; i++) P[j * cols + i] = pos(i / nu, j / nv)
   const at = (i, j) => P[j * cols + (loop ? (i + cols) % cols : clamp(i, 0, cols - 1))]
@@ -21,7 +21,7 @@ export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, fli
     const mean = len(s) > 1e-6 ? norm(s) : [0, 1, 0]
     for (let i = 0; i < cols; i++) N[j * cols + i] ??= mean
   }
-  m.thin(thin)
+  glass ? m.glass() : m.thin(thin)
   const base = m.n
   for (let j = 0; j <= nv; j++) for (let i = 0; i < cols; i++) {
     const k = j * cols + i, p = P[k], n = N[k] ?? [0, 1, 0]
