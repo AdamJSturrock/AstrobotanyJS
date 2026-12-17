@@ -45,3 +45,12 @@ defineFamily({
   headSize: 0.06, nouns: ['rib', 'column', 'spine', 'candle', 'barrel'],
   build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.4)),
 })
+
+defineFamily({
+  id: 'rosette', name: 'Rosettes', habitat: 'dryland', echo: 'agaves, aloes, echeverias and haworthias',
+  about: 'Perfect spirals of fat leaves, toothed, marbled, waxed or windowed, as single giants with masts, packed mounds, trees of rosettes or stacked towers.',
+  height: [0.4, 1.8], form: { rosetteSingle: 3, rosetteClump: 3, rosetteTree: 2, rosetteTower: 2 }, stem: { creeper: 1 }, cover: { bare: 1 }, tip: { rosette: 1 }, palettes: DRY, skins: { plain: 4, mottled: 2, marbled: 2, spotted: 1 },
+  genes: { girth: [0.03, 0.06], arms: [4, 10], spread: [0.3, 0.9], lean: [0, 0.3], wander: [0.2, 0.6], tipSize: [0.85, 1.15] },
+  headSize: 0.14, nouns: ['rosette', 'star', 'whorl', 'crown', 'urn'],
+  build: (ctx, m) => build(ctx, m, (c, mm) => gravel(c.fork('grit'), mm, ctx.height * 0.6, 60)),
+})
