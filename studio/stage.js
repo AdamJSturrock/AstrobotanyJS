@@ -62,7 +62,7 @@ export async function createStage(canvas) {
       Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: R * 0.2, far: R * 12 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = R * 0.004
       if (frame) { const tall = Math.max(1, 1.15 / camera.aspect), d = R / Math.tan(camera.fov * Math.PI / 360) * 1.12 * tall, dir = controls.target.distanceTo(camera.position) > 0.01 ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.15; controls.maxDistance = d * 3 }
     },
-    resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; const side = w > 900 ? 300 : 0; side ? camera.setViewOffset(w, h, -10, h > 620 ? 18 : 0, w, h) : camera.clearViewOffset(); camera.updateProjectionMatrix() },
+    resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; const side = w > 760 ? 300 : 0; side ? camera.setViewOffset(w, h, -10, h > 620 ? 18 : 0, w, h) : camera.clearViewOffset(); camera.updateProjectionMatrix() },
     onFrame(f) { tick = f },
     /** Small picture of what is on screen. */
     async snapshot(size = 160) { pipeline.render(); const o = document.createElement('canvas'); o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
