@@ -13,6 +13,7 @@ import '../parts/canopy-weeper.js'
 import '../parts/canopy-spirewood.js'
 import '../parts/canopy-plumepalm.js'
 import '../parts/canopy-bottlewood.js'
+import '../parts/canopy-helixwood.js'
 
 defineFamily({
   id: 'cordwood', name: 'Cordwoods', habitat: 'canopy', echo: 'banyans and strangler figs',
@@ -76,4 +77,12 @@ defineFamily({
   height: [4, 16], form: { bottle: 1 }, stem: { bottle: 1 }, cover: { bare: 1 }, tip: { tuft: 1 }, growth: { none: 1 }, skins: { plain: 3, mottled: 3, marbled: 2 },
   genes: { girth: [0.11, 0.2], arms: [3, 7], tiers: [2, 4], wander: [0.6, 1], lean: [0, 0.3], holes: [0.3, 1], tipSize: [0.8, 1.3], tipCount: [0.5, 1] },
   headSize: 0.05, nouns: ['bottle', 'flask', 'urn', 'gourd', 'jar'],
+})
+
+defineFamily({
+  id: 'helixwood', name: 'Helixwoods', habitat: 'canopy', echo: 'nothing on Earth; strangler vines at most',
+  about: 'Trunks of twisted fibre that twine as double and triple helices, plait in threes, rise as arches whose legs twist together, or throw themselves round in loops. Rungs of veined membrane, beaded rods or thread join the strands, drumskins fill the loops, and every end is a corkscrew round a lit bead.',
+  height: [5, 18], form: { helix: 1 }, stem: { twine: 1 }, cover: { rungs: 1 }, tip: { corkscrew: 1 }, growth: { none: 1 },
+  genes: { girth: [0.01, 0.02], arms: [3, 8], lean: [0, 0.6], tipSize: [0.8, 1.3] },
+  headSize: 0.06, nouns: ['helix', 'twine', 'ladder', 'braid', 'coil'],
 })
