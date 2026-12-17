@@ -11,7 +11,7 @@ import { ball, blob, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
-import { clamwort } from '../parts/between-sea.js'
+import { clamwort, frillback } from '../parts/between-sea.js'
 
 const foot = (p, r) => ({ limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const UP = [0, 1, 0]
@@ -357,4 +357,11 @@ defineFamily({
   height: [0.5, 2.2], skins: { banded: 2, plain: 2, mottled: 1 }, nouns: ['clam', 'valve', 'locket', 'pearler', 'purse', 'shell'],
   genes: { beat: [0.6, 1], tempo: [0.05, 0.12], breath: [0, 0], throb: [0, 0], wave: [0.3, 0.7], ring: [0.2, 0.6], spark: [0, 0.4], run: [0, 0.3], restless: [0, 0.3], signal: [0.2, 0.5] },
   build: clamwort,
+})
+
+defineFamily({
+  id: 'frillback', poster: 21, name: 'Frillbacks', habitat: 'between', water: true, echo: 'sea slugs that keep the chloroplasts of the weed they eat', about: 'A slug that learned to photosynthesise. It creeps over the floor under a rippling skirt, its back a garden of lit clubs and a rosette of feathers at the rear.',
+  height: [0.25, 1.2], skins: { spotted: 3, plain: 2, mottled: 2, banded: 1 }, nouns: ['slug', 'frill', 'grazer', 'skirt', 'velvet', 'wanderer'],
+  genes: { arms: [24, 70, 44, 'Clubs', 'shape'], long: [0.8, 1.3, 1, 'Length', 'shape'], hover: [0, 0], roam: [0.15, 0.45], roll: [0, 0], spin: [0, 0], wave: [0.6, 1], ring: [0.2, 0.6], signal: [0.3, 0.6], restless: [0.2, 0.6], breath: [0.1, 0.4], beat: [0, 0.2], throb: [0, 0], dots: [0.2, 0.8], spark: [0, 0.5], run: [0, 0.3], veins: [0.4, 1] },
+  build: frillback,
 })

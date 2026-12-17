@@ -3,6 +3,7 @@ import { add, clamp, cross, curve, dot, frame, lerp, mad, mix, mul, norm, rotate
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { crown, crownOptions } from './crown.js'
+import { arm } from './arms.js'
 import { hold, knuckle } from './between.js'
 
 const UP = [0, 1, 0]
@@ -53,4 +54,36 @@ function clam(ctx, m, O, Y, Z, Hm, W, look, bind, fan) {
     tube(m, curve([mad(O, Y, Hm * 0.2), add(mad(O, Y, h * 0.6), mul(Z, Hm * 0.04)), top], 10), { keepRoot: true, sides: ctx.sides(12), cap: 'none', radius: t => r * (1.35 - 0.45 * t + 0.08 * Math.sin(t * 26) + 0.35 * smooth(0.75, 1, t)), paint: t => m.flex(Hm * 0.05, t, 0.3).skin(0.6, 0.8).ink(pal.backAt(0.3 + t * 0.6)).glow(pal.glow, smooth(0.6, 1, t) * 0.4 * ctx.lit) })
     crown({ ...ctx, rng: rng.fork('mouth') }, m, frame(top, Y), r * 1.9, look.mouth); m.at()
   })
+}
+
+const CLUB = [[0.4, 0], [0.32, 2], [0.42, 4], [0.85, 6], [1, 7.4], [0.82, 8.5], [0.35, 9.2], [0, 9.5]]
+const HORN = [[0.55, 0], [0.45, 1], [0.62, 1.5], [0.45, 2], [0.62, 2.5], [0.45, 3], [0.55, 3.5], [0.3, 4.3], [0, 4.8]]
+/** Frillbacks: a slug that keeps the light it eats. A rippling skirt, rows of lit clubs, a rosette of feathers. It creeps about. */
+export function frillback(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['elysia', 'aeolid', 'dorid', 'shaggy'])), K = { elysia: { skirt: 1.5, curl: 1.45, cer: 0.12, ros: 0.5, lift: 0.55, hump: 1 }, aeolid: { skirt: 0.35, curl: 0.5, cer: 1, ros: 0, lift: 0.3, hump: 1 }, dorid: { skirt: 1.2, curl: 0.35, cer: 0, ros: 1, lift: -0.15, hump: 1.6 }, shaggy: { skirt: 0.8, curl: 1.1, cer: 0.75, ros: 0.45, lift: 0.4, hump: 1.1 } }[kind]
+  const L = H * 2 * g.long, W = L * rng.range(0.075, 0.1), hb = W * rng.range(0.75, 1) * K.hump, a0 = rng.range(0, TAU), ca = Math.cos(a0), sa = Math.sin(a0), bend = rng.range(-1, 1), wig = rng.range(0, 6), seed = rng.range(0, 99), lift = H * 0.004
+  const rot = p => [p[0] * ca - p[2] * sa, p[1], p[0] * sa + p[2] * ca], spine = s => rot([(s - 0.5) * L, 0, bend * L * 0.07 * Math.sin(s * Math.PI * 1.5 + wig)])
+  const T = s => norm(sub(spine(s + 0.005), spine(s - 0.005))), S = s => norm(cross(UP, T(s))), w = s => W * Math.sin(Math.PI * clamp(s)) ** 0.45 * (1.1 - 0.5 * s), h = s => hb * Math.sin(Math.PI * clamp(s)) ** 0.5 * (1.05 - 0.4 * s)
+  const top = (s, lat) => { const ww = w(s), a = Math.acos(clamp(lat / Math.max(ww, 1e-6), -1, 1)); return add(add(spine(s), mul(S(s), lat)), [0, h(s) * Math.sin(a) ** 0.75 + h(s) * 0.06 + lift, 0]) }
+  ctx.body = { c: add(spine(0.5), [0, hb * 0.5, 0]), r: L * 0.5 }
+  m.at().bind(0, 0)
+  // The body: a soft low hull on a flat foot, a lit seam down the back.
+  surface(m, ctx.k(40, 14), ctx.k(64, 22), (u, v) => { const a = u * TAU, ww = w(v), hh = h(v), y = a < Math.PI ? hh * Math.sin(a) ** 0.75 + hh * 0.06 : hh * 0.06 * (1 + Math.sin(a)); return add(add(spine(v), mul(S(v), Math.cos(a) * ww * (a < Math.PI ? 1 : 1.03))), [0, y + lift, 0]) }, { loop: true, flip: true, paint: (u, v, p) => { const a = u * TAU, back = a < Math.PI ? Math.sin(a) : 0, seam = Math.exp(-(((a - Math.PI / 2) / 0.13) ** 2)), [c1] = cells(v * 14 + seed, a * 2.2, 0.5), spot = smooth(0.3, 0.12, c1) * back; m.root(spine(v), UP, false).flex(0, 0.04, 0).skin(0.6, 0.85, 0.1).ink(ctx.mark(pal.stemAt(clamp(0.25 + back * 0.5)).map((c, i) => mix(mix(c, pal.disc[i], (1 - back) * 0.4), pal.tip[i], spot * 0.7)), p, v), 0.45 + 0.55 * back).glow(pal.glow, clamp(seam * 0.45 + spot * 0.4) * ctx.lit) } })
+  // The skirt: one ruffled flap down each flank, rippling as the wave runs along it.
+  const s0 = 0.12, s1 = 0.92, waves = rng.int(4, 8), veinN = rng.range(10, 18)
+  for (const sg of [-1, 1]) {
+    const att = s => top(s, sg * w(s) * 0.6), Ws = s => W * K.skirt * Math.sin(Math.PI * clamp((s - s0) / (s1 - s0))) ** 0.6 + W * 0.05, th0 = K.lift, Kc = Math.max(0.05, K.curl)
+    const P = (s, r) => { const ws = Ws(s), th = th0 + Kc * r, lat = ws * (Math.sin(th) - Math.sin(th0)) / Kc, up = ws * (Math.cos(th0) - Math.cos(th)) / Kc, ruff = ws * 0.16 * r ** 2 * (Math.sin(s * waves * TAU + sg + seed) + 0.35 * Math.sin(s * waves * 2.3 * TAU + seed)), q = add(att(s), add(mul(S(s), sg * (lat - Math.sin(th) * ruff)), [0, up + Math.cos(th) * ruff, 0])); return [q[0], Math.max(lift, q[1]), q[2]] }
+    surface(m, ctx.k(120, 36), ctx.k(10, 5), (v, r) => P(mix(s0, s1, v), r), { thin: true, paint: (v, r, p) => { const s = mix(s0, s1, v), vein = Math.abs(Math.sin((s * veinN + r * 0.8 + fbm(s * 6 + seed, r * 3, sg, 2) * 0.6) * Math.PI)) ** 18 * (1 - r * 0.4), edge = smooth(0.82, 1, r); const [c1] = cells(s * 22 + seed, r * 3, sg), dot = kind === 'elysia' || kind === 'shaggy' ? smooth(0.22, 0.08, c1) : 0; m.root(att(s), UP, true).flex(Ws(s) * 0.6, r, s * 2.5 + (sg > 0 ? 0 : 0.25)).skin(0.85, 0.6, 0.2).ink(ctx.mark(pal.leafAt(clamp(0.4 + r * 0.45)).map((c, i) => mix(mix(c * (1 - vein * 0.3), pal.rim[i], edge * 0.6 + vein * 0.25), pal.tip[i], dot * 0.8)), p, s), 0.55 + 0.45 * r).glow(dot > 0.3 ? pal.glow2 : pal.glow, clamp(vein * 0.45 + edge * 0.5 + dot * 0.6) * ctx.lit) } })
+  }
+  // Clubs down the back: clear stalks, coloured cores, lit tips.
+  const n = ctx.count(Math.round(K.cer * g.arms)) + (K.cer ? 2 : 0), rows = kind === 'elysia' ? 1 : rng.int(2, 3)
+  for (let i = 0; i < n; i++) { const s = mix(0.2, 0.84, (i + rng.next()) / n), sg = i % 2 ? 1 : -1, j = Math.floor(rng.next() * rows), lat = sg * w(s) * (0.2 + 0.25 * j), b = top(s, lat), d = norm(add(UP, add(mul(S(s), sg * (0.35 + j * 0.25)), mul(T(s), 0.35)))), Lc = H * (kind === 'elysia' ? 0.16 : 0.42) * rng.range(0.7, 1.1) * (1.15 - 0.6 * s) * (kind === 'shaggy' ? 1.3 : 1), ph = s * 2.5 + j * 0.1; turned(m, b, d, Lc / 9.5, CLUB, { sides: ctx.sides(7), paint: v => m.bind(0, 0).flex(Lc * 0.45, v, ph).skin(0.85, 0.85, 0.15).ink(v < 0.3 ? pal.threadAt(0.2 + v) : v > 0.88 ? pal.tip : pal.discAt(clamp(0.15 + v * 0.7))).glow(v > 0.85 ? pal.glow2 : pal.glow, (v > 0.85 ? 0.9 : smooth(0.4, 0.8, v) * 0.35) * ctx.lit) }) }
+  // Dorids are warty: soft tubercles over the back, lit at their tips.
+  if (kind === 'dorid') for (let i = 0, k = ctx.count(90); i < k; i++) { const s = rng.range(0.08, 0.95), lat = rng.range(-1, 1) * w(s) * 0.85, b = top(s, lat), d = norm(add(UP, mul(S(s), lat / Math.max(w(s), 1e-6) * 0.8))), z = W * rng.range(0.05, 0.11); turned(m, b, d, z, PROFILES.nub, { sides: 5, paint: v => m.bind(0, 0).flex(0, 0.05, 0).skin(0.6, 0.7).ink(pal.nubAt(v * 0.9)).glow(pal.glow2, v ** 3 * 0.45 * ctx.lit) }) }
+  // A rosette of feathery gills near the rear.
+  if (K.ros) { const sr = 0.78, base = add(spine(sr), [0, h(sr) * 1.02 + lift, 0]), nf = rng.int(6, 11), kindF = rng.pick(['feather', 'feather', 'fork']); for (let i = 0; i < nf; i++) { const b = i / nf * TAU, o = add(mul(S(sr), Math.cos(b)), mul(T(sr), Math.sin(b))), d = norm(add(UP, mul(o, 0.7))); m.bind(0, 0); arm(ctx, m, mad(base, o, W * 0.15), d, H * 0.34 * K.ros * rng.range(0.8, 1.15), H * 0.011, { kind: kindF, phase: b / TAU, goal: norm(add(d, add(mul(o, 0.8), [0, -0.2, 0]))), pull: 1.4, wob: 0.12, sway: 0.25 }) } }
+  // Two ribbed horns to taste the water, low at the front.
+  for (const sg of [-1, 1]) { const s = 0.09, b = top(s, sg * w(s) * 0.35), d = norm(add(UP, add(mul(T(s), -0.45), mul(S(s), sg * 0.35)))); turned(m, b, d, H * 0.034 * g.long, HORN, { sides: ctx.sides(7), paint: v => m.bind(0, 0).flex(H * 0.03, v, sg * 0.1).skin(0.6, 0.7).ink(pal.nubAt(0.2 + v * 0.7)).glow(pal.glow2, v ** 4 * 0.7 * ctx.lit) }) }
+  m.at()
 }
