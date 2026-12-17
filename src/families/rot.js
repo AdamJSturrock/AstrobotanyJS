@@ -6,6 +6,7 @@ import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { annulus, capOptions, cords, fungusColours, limbAt, share, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
+import { moss } from '../parts/rot-bracket.js'
 import { FORMS } from '../core/skeleton.js'
 
 /** Every head on its tip; caps turn back towards the sky unless they hang. */
@@ -83,5 +84,22 @@ defineFamily({
       m.bind(t.flex, t.phase).flex(0).glow()
       ORGANS[tip](ctx.fork('head' + i), m, frame(t.p, y), R, t)
     })
+  },
+})
+
+defineFamily({
+  id: 'brackets', name: 'Brackets', habitat: 'rot', echo: 'shelf fungi',
+  about: 'Shelves stacked on dead wood: a hollow log, a broken stump or a standing snag, eaten from inside. Their growth rings and growing edges are lit at night.',
+  height: [0.7, 3.2], form: { log: 3, stump: 3, snag: 2 }, stem: { deadwood: 1 }, tip: { bracket: 1 }, cover: { bare: 1 }, growth: { none: 1 },
+  genes: { arms: [3, 7], spread: [0.2, 0.9], wander: [0.1, 0.6], lean: [0, 0.6], tipSize: [0.85, 1.2] },
+  palettes: ['Copper dusk', 'Sulphur vent', 'Mango shade', 'Ember reef', 'Kelp forge', 'Blood moon', 'Royal rot', 'Jade smoke', 'Dust lily', 'Verdigris', 'Bruised plum', 'Hot spring', 'Toxic lime', 'Cobalt fire'],
+  nouns: ['shelf', 'hoof', 'tier', 'stair', 'fan', 'ledge'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1
+    stock.stem(ctx, m, sk)
+    const trunk = sk.limbs[0], rs = trunk.nodes.map(n => n.r)
+    moss(ctx.fork('moss'), m, trunk.nodes.map(n => n.p), t => rs[Math.round(t * (rs.length - 1))], { amount: ctx.genome.form === 'log' ? 1.4 : 0.6 })
+    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 5)
+    sk.tips.forEach((t, i) => { m.bind(0, 0).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shelf' + i), m, frame(t.p, UP, t.dir), t.cap * size, t) })
   },
 })
