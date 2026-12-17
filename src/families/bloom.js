@@ -14,6 +14,8 @@ import { lotusBud, lotusHead, lotusOptions, pad, pod } from '../parts/bloom-lotu
 import { Grower } from '../core/skeleton.js'
 import { fireHead, fireOptions } from '../parts/bloom-fire.js'
 import { surface } from '../core/shapes.js'
+import { bellOptions, hangFrom } from '../parts/bloom-bell.js'
+import { rotate } from '../core/math.js'
 
 // Stripes and bands look painted on a soft stalk; flowers keep to quiet skins.
 const SKINS = { plain: 5, mottled: 2, spotted: 1, marbled: 1 }
@@ -256,5 +258,35 @@ defineFamily({
     const tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]).slice(0, 6); ctx.headRes = tips.length > 4 ? 0.7 : tips.length > 2 ? 0.85 : 1
     const R = H * (plan === 'artichoke' ? 0.25 : plan === 'bromeliad' ? (o.nest ? 0.24 : 0.16) : 0.22) * (ctx.g.tipSize ?? 1) / Math.max(1, tips.length) ** 0.4
     tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); fireHead(ctx.fork('fire' + i), m, frame(t.p, steer(t.dir, UP, 0.6)), R * r.range(0.85, 1.1), o) })
+  },
+})
+
+defineFamily({
+  id: 'bellvine', name: 'Chandeliers', habitat: 'bloom', echo: 'fuchsias and angel trumpets',
+  about: 'Flowers that hang from arching canes and weeping boughs: sepals flung back over skirts stacked two, three and four deep, hems hung with drops of light, stamens trailing far below; or long trumpets whose points curl back.',
+  height: [0.6, 3], form: { arch: 3, weeping: 2 }, stem: { stalk: 1 }, cover: { bare: 1 }, tip: { bellvine: 1 }, skins: SKINS,
+  genes: { girth: [0.008, 0.018], arms: [3, 7], spread: [0.1, 0.6], droop: [-0.6, -0.1], wander: [0.1, 0.4], flare: [0.1, 0.5], lean: [0, 0.3], tipSize: [0.85, 1.2] },
+  headSize: 0.1, nouns: ['chandelier', 'bell', 'lantern', 'drop', 'skirt'],
+  build(ctx, m) {
+    const form = ctx.genome.form, o = ctx.once('bellvine', rng => bellOptions(rng, ctx, { kind: form === 'weeping' ? rng.weighted({ trumpet: 3, chandelier: 2, fuchsia: 1 }) : rng.weighted({ fuchsia: 1, chandelier: 1 }) }))
+    const H = ctx.height, sk = stock.skeleton(form === 'weeping' ? { ...ctx, g: { ...ctx.g, spread: 0.45 + ctx.g.spread * 0.5, droop: 0.3 - ctx.g.droop * 0.5 } } : ctx), r = ctx.fork('canes').rng, pal = ctx.pal
+    stock.stem(ctx, m, sk)
+    const leaf = petalShape(r, { tip: 'acute', width: r.range(0.2, 0.3), at: 0.38, claw: 0.05, clawLen: 0.03, cup: 0.25, swirl: 0, curl: 0, twist: 0, ruffle: 0.06, venation: 'pinnate', veins: 6, keel: 0.8, reflex: 0.35, lobes: r.int(7, 11), lobeDepth: 0.08 }), ink = leafInk(ctx, m, { veinK: 0.45 })
+    const L = H * (o.kind === 'trumpet' ? 0.17 : 0.15) * (ctx.g.tipSize ?? 1) / Math.max(1, sk.limbs.length) ** 0.15
+    const t0 = form === 'weeping' ? 0.4 : 0.35, gap = L * (o.kind === 'trumpet' ? 1.5 : 1), count = l => Math.max(2, Math.round((l.nodes.at(-1).len - l.nodes[0].len) * (0.98 - t0) / gap)), canes = sk.limbs.filter(l => !(form === 'weeping' && l.depth === 0))
+    // Plants that carry many flowers draw each a little coarser.
+    ctx.headRes = clamp(16 / canes.reduce((a, l) => a + count(l) * (o.kind === 'trumpet' ? 0.6 : 1.5), 0), 0.5, 1)
+    canes.forEach((l, li) => {
+      const n = count(l)
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1), q = along(l, mix(t0, 0.98, u)), x0 = norm(cross(q.dir, UP)), side = rotate(Math.hypot(...x0) > 0.1 ? x0 : [1, 0, 0], q.dir, i * Math.PI / 2)
+        for (const s2 of [1, -1]) { const nn = mul(side, s2); stemLeaf(ctx, m, { ...q, n: nn, p: mad(q.p, nn, q.r * 0.6), a: i }, H * 0.09 * (1 - 0.3 * u), leaf, ink, { up: 0.3, droop: 0.4, nu: 8, nv: 12 }) }
+        const open = 1 - smooth01(u, 0.7, 1), per = o.kind === 'trumpet' ? 1 : r.chance(0.35) ? 2 : 1, Lh = L * mix(0.4, 1, open)
+        // Nothing trails into the ground: stamens shorten to fit, and the lowest flowers are left off.
+        const room = q.p[1] / Lh - 1.1, oh = room < o.stamenLen * o.style ? { ...o, stamenLen: room / o.style } : o
+        if (room < 0.5) continue
+        for (let k = 0; k < per; k++) hangFrom(ctx.fork(`bell${li}:${i}:${k}`), m, q, mul(side, k ? -1 : 1), Lh * r.range(0.9, 1.08), oh, open, r.next(), o.kind === 'trumpet' ? 0.35 : 0.6)
+      }
+    })
   },
 })

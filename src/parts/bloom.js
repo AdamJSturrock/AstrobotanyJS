@@ -194,10 +194,10 @@ export function leafInk(ctx, m, { light = 0, veinK = 0.35, lift = 0 } = {}) {
   return (s, y, v, p) => { const c = pal.leafAt(clamp(lift + 0.05 + y * 0.38 + light)), d = 0.62 + 0.38 * smooth(0, 0.3, y); m.ink(lerp3(shade(c, d * (0.85 + 0.15 * Math.abs(s))), vein, v * veinK), 0.55 + 0.45 * y).skin(0.5, 0.45, 0).glow() }
 }
 /** One leaf on a stem point: petiole, sheath and blade. s from onStems(). */
-export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5 } = {}) {
+export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5, nu = 12, nv = 16 } = {}) {
   const y = norm(add(add(mul(s.n, 1), mul(s.dir, up)), [0, 0.15, 0]))
   m.bind(s.flex, s.phase)
-  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08 })
+  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv })
 }
 
 /** A ring of leaves at the foot, arching out. */
