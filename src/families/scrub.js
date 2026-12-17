@@ -235,20 +235,20 @@ defineFamily({
 
 defineFamily({
   id: 'pelt', poster: 112, name: 'Pelts', habitat: 'meadow', echo: 'turf; nothing: an animal’s coat, rooted',
-  about: 'A patch of ground dressed like a beast’s hide: dense short blades lying in whorls and partings, striped or rosetted, rippling as if an invisible hand were stroking it.',
+  about: 'A sculpted hummock dressed like a beast’s hide: dense velvet underfur and longer silky guard hairs arranged in crisp partings, whorls and a crown, two-tone striped or rosetted along the whorls, rippling with sweeping waves of stroking light.',
   height: [0.15, 0.75], skins: { plain: 4, mottled: 1 }, roots: { none: 1 },
   nouns: ['pelt', 'coat', 'hide', 'turf', 'fleece'],
   genes: {
-    blades: [2200, 4400, 3200, 'Fur density', 'cover'], spread: [0.25, 1],
-    mound: [0.2, 0.9, 0.5, 'Hummock', 'shape'], scale: [0.7, 1.6, 1.1, 'Pattern scale', 'cover'],
-    swirl: [0.4, 1.3, 0.8, 'Whorl swirl', 'shape'],
-    wave: [0.65, 1], ring: [0.65, 1], signal: [0.25, 0.75], run: [0.1, 0.4], restless: [0.05, 0.25], shy: [0.3, 0.8],
+    blades: [2800, 4800, 3800, 'Fur density', 'cover'], spread: [0.25, 1],
+    mound: [0.35, 0.95, 0.65, 'Hummock', 'shape'], scale: [0.75, 1.55, 1.1, 'Pattern scale', 'cover'],
+    swirl: [0.55, 1.4, 0.95, 'Whorl swirl', 'shape'],
+    wave: [0.82, 1], ring: [0.88, 1], signal: [0.42, 0.78], run: [0, 0.08], restless: [0.05, 0.22], shy: [0.35, 0.85],
   },
   build(ctx, m) {
     const { g, height: H } = ctx
     const kind = ctx.once('kind', r => r.pick(['whorls', 'parting', 'drift', 'tufted']))
     const coat = ctx.once('coat', r => r.pick(['stripes', 'rosettes', 'dapple', 'chevron']))
-    const patchR = H * mix(1.3, 2.25, g.spread), patchH = H * mix(0.32, 0.58, g.mound)
+    const patchR = H * mix(0.88, 1.48, g.spread), patchH = H * mix(0.56, 0.94, g.mound)
     peltCoat(ctx, m, patchR, patchH, { kind, coat, blades: Math.round(g.blades), coatScale: g.scale, swirl: g.swirl })
     m.at()
   },
@@ -378,55 +378,60 @@ defineFamily({
 
 defineFamily({
   id: 'antlerbush', poster: 206, name: 'Antlershrubs', habitat: 'thicket', echo: 'staghorn sumac',
-  about: 'Forked racks of soft velvet antlers, cloaked in fur-short lit nap and swelling into bright growing tips.',
+  about: 'A rounded, open shrub of velvet antlers springing from one knotted base, each forking three or four times under a visible backlit nap into plump, swollen lit tips.',
   height: [0.5, 3.8], skins: { plain: 3, mottled: 3, marbled: 1 }, roots: { sprawl: 3, none: 2 },
   nouns: ['antler', 'stag', 'velvet', 'rack', 'horn'],
   genes: {
-    girth: [0.036, 0.064, 0.048, 'Antler thickness', 'shape'], arms: [2, 4, 3, 'Racks', 'shape'],
-    tiers: [2, 3, 2, 'Forks', 'shape'], spread: [0.35, 0.95], droop: [-0.35, 0.2], wander: [0.15, 0.55], lean: [0, 0.35],
-    nap: [0.7, 1.35, 1, 'Velvet nap', 'cover'], rootCount: [3, 5], rootReach: [0.5, 0.9],
-    breath: [0.35, 0.8], run: [0.5, 1], veins: [0.3, 0.8], signal: [0.18, 0.5], tempo: [0.12, 0.3], shy: [0.2, 0.6],
+    girth: [0.022, 0.04, 0.03, 'Antler thickness', 'shape'], arms: [10, 30, 18, 'Racks', 'shape'],
+    tiers: [3, 4, 3, 'Forks', 'shape'], spread: [0.45, 0.95], droop: [-0.35, 0.2], wander: [0.15, 0.5], lean: [0, 0.3],
+    nap: [0.85, 1.45, 1.15, 'Velvet nap', 'cover'], rootCount: [3, 6], rootReach: [0.5, 0.9],
+    breath: [0.35, 0.8], run: [0.55, 1], veins: [0.35, 0.85], signal: [0.18, 0.5], tempo: [0.12, 0.3], shy: [0.2, 0.6],
   },
   build(ctx, m) {
     const { g, height: H } = ctx
     const kind = ctx.once('kind', r => r.pick(['stag', 'candelabra', 'palmate', 'thicket']))
     const sk = antlerSkeleton(ctx.fork('form').rng, g, H, kind)
     velvetAntlers(ctx, m, sk, kind)
-    stock.roots(ctx, m, sk)
+    stock.roots(ctx, m, foot(sk.burlR ?? H * g.girth * 2.2))
     m.at()
   },
 })
 
 defineFamily({
   id: 'ribbonbush', poster: 208, name: 'Ribbonbushes', habitat: 'thicket', echo: 'tapeworm plant and winged spindle',
-  about: 'Flat winged stems that twist and fork like silk ribbons, notched along every edge with tiny flowers and glowing beads seated in the notches.',
+  about: 'Truly flat, thin ribbons that twist slowly and fork cleanly in plane, notched at regular steps along every lit margin with glossy beads and small flowers seated in the notches.',
   height: [0.4, 3.4], skins: { plain: 3, banded: 2, marbled: 2 }, roots: { none: 3, sprawl: 2 },
   nouns: ['ribbon', 'tape', 'wing', 'strap', 'notch'],
   genes: {
-    arms: [3, 6, 4, 'Ribbons', 'shape'], girth: [0.028, 0.062, 0.045, 'Wing width', 'shape'],
-    twist: [1.6, 5.2, 3.2, 'Ribbon twist', 'shape'], notches: [4, 9, 6, 'Notches', 'shape'],
-    spread: [0.35, 0.95], droop: [-0.2, 0.55], rootCount: [3, 5], rootReach: [0.5, 0.9],
+    arms: [4, 8, 6, 'Ribbons', 'shape'], girth: [0.036, 0.068, 0.05, 'Wing width', 'shape'],
+    twist: [0.65, 2.2, 1.35, 'Ribbon twist', 'shape'], notches: [5, 10, 7, 'Notches', 'shape'],
+    spread: [0.38, 0.95], droop: [-0.2, 0.55], rootCount: [3, 5], rootReach: [0.5, 0.9],
     run: [0.5, 1], dots: [0.3, 0.8], spark: [0.25, 0.65], signal: [0.25, 0.7], train: [2, 5], restless: [0.1, 0.35], veins: [0.2, 0.6],
   },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx
     const kind = ctx.once('kind', r => r.pick(['fountain', 'candelabra', 'tangle', 'tiered']))
     const floretKind = ctx.once('floret', r => r.pick(['star', 'bell']))
-    const coreR0 = H * 0.011, wingW0 = H * g.girth, a0 = rng.range(0, TAU)
-    mound(ctx, m, coreR0 * 4.5, coreR0 * 4.5, coreR0 * 2.2, rng.range(0, 60), { topTone: 0.16 })
-    stock.roots(ctx, m, foot(coreR0 * 3.5))
+    const altNotch = ctx.once('altNotch', r => r.chance(0.72))
+    const coreR0 = H * 0.0046, wingW0 = H * g.girth, a0 = rng.range(0, TAU)
+    mound(ctx, m, H * 0.048, H * 0.048, H * 0.024, rng.range(0, 60), { topTone: 0.14 })
+    stock.roots(ctx, m, foot(H * 0.042))
 
-    const maxRibbons = lod(ctx, Math.round(g.arms * 3.4), 7, 0.45)
+    const maxRibbons = lod(ctx, Math.round(g.arms * 5.2), 12, 0.42)
     const queue = [], ribbons = []
-    const rootCount = kind === 'tiered' ? 1 : Math.round(g.arms)
+    const rootCount = kind === 'tiered' ? rng.int(2, 3) : Math.round(g.arms)
     for (let i = 0; i < rootCount; i++) {
-      const a = a0 + (i / rootCount) * TAU + rng.range(-0.25, 0.25)
-      const tilt = rootCount > 1 ? mix(0.18, 0.72, g.spread) * rng.range(0.75, 1.15) : 0.1
+      const a = a0 + (i / rootCount) * TAU + rng.range(-0.22, 0.22)
+      const tilt = kind === 'tiered' ? rng.range(0.08, 0.22) : mix(0.16, 0.66, g.spread) * rng.range(0.78, 1.14)
       const d = norm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)])
+      const initX = [-Math.sin(a), 0, Math.cos(a)]
+      const baseL = kind === 'tiered' ? rng.range(0.78, 0.98) : kind === 'candelabra' ? rng.range(0.38, 0.5) : rng.range(0.46, 0.62)
       queue.push({
-        p: [Math.cos(a) * coreR0 * 1.4, 0, Math.sin(a) * coreR0 * 1.4],
-        d, L: H * (kind === 'tiered' ? 0.92 : rng.range(0.42, 0.62)),
-        coreR: coreR0, wingW: wingW0, depth: 0, flex0: 0, ph: i / Math.max(1, rootCount),
+        p: [Math.cos(a) * H * 0.026, 0, Math.sin(a) * H * 0.026],
+        d, initX, L: H * baseL,
+        coreR: coreR0, wingW: wingW0 * rng.range(0.88, 1.12),
+        depth: 0, flex0: 0, ph: i / Math.max(1, rootCount),
+        twistSign: i % 2 ? 1 : -1, startTaper: 0.3,
       })
     }
 
@@ -434,74 +439,98 @@ defineFamily({
     while (head < queue.length && ribbons.length < maxRibbons) {
       const r = queue[head++]
       const maxDepth = kind === 'tiered' ? 1 : 2
+      const remainingSlots = maxRibbons - (ribbons.length + 1) - (queue.length - head)
+      const willApicalFork = kind !== 'tiered' && r.depth < maxDepth && remainingSlots >= 2
       const segPts = []; let p = r.p, d = r.d
-      const ax = safeNorm(cross([0, 1, 0], d), perp(d)), N = 7
+      const ax = safeNorm(cross([0, 1, 0], d), perp(d)), N = 8
+      const arch = kind === 'fountain' ? (0.48 + g.droop * 0.85) : kind === 'candelabra' ? (-0.18 + g.droop * 0.28) : kind === 'tangle' ? (0.28 + g.droop * 0.45) : 0.12
       for (let i = 0; i <= N; i++) {
         const t = i / N
         segPts.push(p)
         p = mad(p, d, r.L / N)
-        if (p[1] < 0.04 * H && i > 0) { p = [p[0], 0.04 * H, p[2]]; d = safeNorm([d[0], 0.22, d[2]], [0, 1, 0]) }
-        const arch = kind === 'fountain' ? (0.45 + g.droop * 0.9) : kind === 'tangle' ? 0.55 : kind === 'candelabra' ? -0.25 : 0.15
-        d = rotate(d, ax, arch * t / N)
-        if (kind === 'tangle') d = rotate(d, [0, 1, 0], 1.1 * (r.depth % 2 ? 1 : -1) / N)
-        d = safeNorm(add(d, mul(rng.dir(), (kind === 'tangle' ? 0.45 : 0.16) / N)), [0, 1, 0])
+        if (p[1] < 0.05 * H && i > 0) { p = [p[0], 0.05 * H, p[2]]; d = safeNorm([d[0], 0.24, d[2]], [0, 1, 0]) }
+        d = rotate(d, ax, arch * (0.4 + 0.9 * t) / N)
+        if (kind === 'tangle') d = rotate(d, [0, 1, 0], 0.48 * r.twistSign / N)
+        d = safeNorm(add(d, mul(rng.dir(), 0.09 / N)), [0, 1, 0])
       }
-      const flex1 = clamp(r.flex0 + (1 - r.flex0) * (r.depth >= maxDepth ? 1 : 0.46))
-      const notchCount = Math.max(3, Math.round(g.notches * (r.depth ? 0.65 : 1)))
+      const flex1 = clamp(r.flex0 + (1 - r.flex0) * (r.depth >= maxDepth ? 1 : 0.48))
+      const notchCount = Math.max(3, Math.round(g.notches * (r.depth === 0 ? 1 : r.depth === 1 ? 0.72 : 0.52)))
+      const twAmt = g.twist * (kind === 'tangle' ? 1.15 : 1) * (r.depth === 0 ? 1 : 0.72) * r.twistSign
       const notches = ribbonStem(ctx, m, segPts, r.flex0, flex1, r.ph, {
-        coreR: r.coreR, wingW: r.wingW,
-        twist: g.twist * (kind === 'tangle' ? 1.45 : 1) * (r.depth % 2 ? -1 : 1),
-        notchCount, tipCap: true,
+        coreR: r.coreR, wingW: r.wingW, twist: twAmt, notchCount,
+        tipCap: !willApicalFork, initX: r.initX, altNotch, startTaper: r.startTaper, forkEnd: willApicalFork, midStart: r.midStart ?? null,
       })
-      ribbons.push({ ...r, notches, segPts, flex1 })
+      const usedNotches = new Set()
 
-      // Fork new flat ribbons right out of the ribbon's notches or upper body.
-      if (r.depth < maxDepth && ribbons.length + (queue.length - head) < maxRibbons) {
-        const forks = kind === 'tiered' ? Math.min(6, Math.max(3, Math.round(g.arms))) : rng.int(2, 3)
-        for (let k = 0; k < forks; k++) {
-          if (ribbons.length + (queue.length - head) >= maxRibbons) break
-          const pickN = notches.length ? notches[Math.min(notches.length - 1, Math.floor(((k + 0.5) / forks) * notches.length))] : null
-          const origin = pickN ? pickN.p : segPts[N - 1]
-          const baseDir = pickN ? safeNorm(add(mul(pickN.out, mix(0.5, 1.0, g.spread)), mul(pickN.up, 0.75))) : safeNorm(add(d, mul(rng.dir(), 0.7)))
-          const childFlex = pickN ? pickN.flex : flex1
+      if (willApicalFork && notches.end) {
+        // Clean coplanar dichotomous Y-fork splitting straight out of the ribbon's own plane.
+        const end = notches.end
+        for (const s of [-1, 1]) {
+          const ang = mix(0.32, 0.54, g.spread) * rng.range(0.88, 1.12)
+          let cd = safeNorm(add(add(mul(end.dir, Math.cos(ang)), mul(end.rx, s * Math.sin(ang))), mul(end.rz, s * 0.06)))
+          if (cd[1] < 0.1 && end.p[1] < 0.42 * H) cd = safeNorm([cd[0], 0.28, cd[2]], [0, 1, 0])
+          const childStart = mad(mad(end.p, end.rx, s * end.w * 0.34), end.dir, -end.w * 0.06)
           queue.push({
-            p: origin, d: baseDir, L: r.L * rng.range(0.55, 0.8),
-            coreR: r.coreR * 0.74, wingW: r.wingW * 0.76, depth: r.depth + 1, flex0: childFlex, ph: r.ph,
+            p: childStart, d: cd, initX: end.rx, midStart: end.p,
+            L: r.L * rng.range(0.68, 0.85), coreR: r.coreR * 0.78, wingW: r.wingW * 0.76,
+            depth: r.depth + 1, flex0: end.flex, ph: r.ph, twistSign: s, startTaper: 0.9,
+          })
+        }
+      } else if (kind === 'tiered' && r.depth < maxDepth && notches.length && remainingSlots > 0) {
+        // Clean in-plane lateral ribbons budding cleanly out of alternating marginal notches.
+        const forks = Math.min(remainingSlots, Math.max(3, Math.round(g.arms * 0.9)))
+        for (let k = 0; k < forks; k++) {
+          const ni = Math.min(notches.length - 1, Math.floor(((k + 0.5) / forks) * notches.length))
+          if (usedNotches.has(ni)) continue
+          usedNotches.add(ni)
+          const pickN = notches[ni]
+          const cd = safeNorm(add(mul(pickN.out, mix(0.58, 0.84, g.spread)), mul(pickN.up, 0.58)))
+          queue.push({
+            p: mad(pickN.p, pickN.out, -pickN.w * 0.08), d: cd, initX: pickN.up,
+            L: r.L * rng.range(0.36, 0.54), coreR: r.coreR * 0.74, wingW: r.wingW * 0.74,
+            depth: r.depth + 1, flex0: pickN.flex, ph: r.ph, twistSign: k % 2 ? 1 : -1, startTaper: 0.22,
           })
         }
       }
+      ribbons.push({ ...r, notches, usedNotches })
     }
 
-    // Seat tiny glowing flowers and bead clusters into the scalloped notches.
+    // Seat small glowing flowers and glossy bead clusters neatly inside the crisp marginal notches.
     const skip = ctx.detail < 0.35 ? 2 : 1
     let idx = 0
     for (const r of ribbons) {
-      for (const nt of r.notches) {
+      for (let ni = 0; ni < r.notches.length; ni++) {
+        if (r.usedNotches.has(ni)) continue
         if ((idx++) % skip) continue
-        const sz = H * rng.range(0.024, 0.042) * (r.depth ? 0.82 : 1) * mix(1.3, 1, ctx.detail)
-        const dir = safeNorm(add(mul(nt.out, 0.85), [0, 0.45, 0]))
-        const seat = mad(nt.p, nt.out, -sz * 0.14)
-        if (idx % 3 !== 0) {
-          cupFloret(ctx, m, seat, dir, sz * 1.15, floretKind, nt.flex, nt.stemPh, nt.ownPh)
+        const nt = r.notches[ni]
+        const sz = clamp(nt.w * rng.range(0.3, 0.44), H * 0.011, H * 0.024) * mix(1.25, 1, ctx.detail)
+        const dir = safeNorm(add(add(mul(nt.out, 0.86), mul(nt.up, 0.32)), mul(nt.face, idx % 2 ? 0.16 : -0.16)))
+        const seat = mad(nt.p, nt.out, -sz * 0.12)
+        if (idx % 2 === 0) {
+          cupFloret(ctx, m, seat, dir, sz * 1.05, floretKind, nt.flex, nt.stemPh, nt.ownPh)
           m.at().root(seat, dir, true); m.held = true
-          turned(m, seat, dir, sz * 0.28, PROFILES.ball, {
+          turned(m, seat, dir, sz * 0.22, PROFILES.ball, {
             sides: ctx.sides(6),
-            paint: v => m.bind(nt.flex, nt.stemPh).flex(sz * 0.2, v, nt.ownPh).skin(0.75, 0.9, 0.2).ink(pal.tip).glow(pal.glow2, 0.92 * ctx.lit),
+            paint: v => m.bind(nt.flex, nt.stemPh).flex(sz * 0.18, v, nt.ownPh).skin(0.78, 0.94, 0.25).ink(pal.tip).glow(pal.glow2, 0.94 * ctx.lit),
           })
           m.held = false
         } else {
-          // Pair of glossy glowing beads nestled inside the notch.
-          const side = safeNorm(cross(dir, nt.up), perp(dir))
+          // Glossy glowing central jewel bead flanked by two tiny companion beads nestled in the notch.
+          m.at().root(seat, dir, true); m.held = true
+          turned(m, seat, dir, sz * 0.36, PROFILES.bead, {
+            sides: ctx.sides(7),
+            paint: v => m.bind(nt.flex, nt.stemPh).flex(sz * 0.2, v, nt.ownPh).skin(0.75, 0.96, 0.32).ink(pal.nubAt(0.35 + v * 0.65)).glow(pal.glow2, (0.55 + 0.42 * v) * ctx.lit),
+          })
           for (const s of [-1, 1]) {
-            const bp = add(seat, mul(side, s * sz * 0.28))
-            const bd = safeNorm(add(dir, mul(side, s * 0.35)))
-            m.at().root(bp, bd, true); m.held = true
-            turned(m, bp, bd, sz * 0.34, PROFILES.bead, {
-              sides: ctx.sides(6),
-              paint: v => m.bind(nt.flex, nt.stemPh).flex(sz * 0.25, v, nt.ownPh + s * 0.08).skin(0.78, 0.92, 0.25).ink(pal.nubAt(0.3 + v * 0.7)).glow(s > 0 ? pal.glow2 : pal.glow, (0.45 + 0.45 * v) * ctx.lit),
+            const bp = mad(seat, nt.up, s * sz * 0.34)
+            const bd = safeNorm(add(dir, mul(nt.up, s * 0.42)))
+            m.root(bp, bd, true)
+            turned(m, bp, bd, sz * 0.21, PROFILES.ball, {
+              sides: ctx.sides(5),
+              paint: v => m.bind(nt.flex, nt.stemPh).flex(sz * 0.18, v, nt.ownPh + s * 0.08).skin(0.78, 0.95, 0.28).ink(pal.nubAt(0.45 + v * 0.55)).glow(pal.glow, (0.42 + 0.45 * v) * ctx.lit),
             })
-            m.held = false
           }
+          m.held = false
         }
       }
     }
