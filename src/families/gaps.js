@@ -13,7 +13,7 @@ import { eyeLeaf, flatStalk, heart, mop, paddle, palmLeaf, reed, strap } from '.
 import { along, bark, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
-  id: 'beardmoss', poster: 3, name: 'Beardmosses', habitat: 'sky', echo: 'Spanish moss and old man’s beard', about: 'A dead bough hung with curtains of fine curling strands. They comb the air for drifting spores, and every spore they catch goes on glowing.',
+  id: 'beardmoss', poster: 22, name: 'Beardmosses', habitat: 'sky', echo: 'Spanish moss and old man’s beard', about: 'A dead bough hung with curtains of fine curling strands. They comb the air for drifting spores, and every spore they catch goes on glowing.',
   height: [2.2, 7], skins: { mottled: 3, plain: 2 }, nouns: ['beard', 'curtain', 'shroud', 'fleece', 'veil'],
   genes: { spread: [0.36, 0.6], girth: [0.024, 0.042], arms: [0, 5, 2, 'Dead limbs', 'shape'], coverDensity: [0.7, 1.4], tendrilLength: [0.35, 0.9], curl: [0.3, 1.4], motes: [0.2, 1, 0.6, 'Caught spores', 'cover'], restless: [0.3, 1], wave: [0.2, 0.6], dots: [0.4, 1], run: [0.2, 0.6], signal: [0.12, 0.35], train: [2, 5], sharp: [0.5, 1], spark: [0, 0.4], breath: [0, 0], beat: [0, 0] },
   build(ctx, m) {
@@ -66,7 +66,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'raftweed', poster: 3, name: 'Raftweeds', habitat: 'adrift', water: true, echo: 'sargassum', about: 'A raft of toothed blades held up by hundreds of gas floats. It rows itself with the arms beneath, and the floats breathe in turn so the raft never sinks.',
+  id: 'raftweed', poster: 25, name: 'Raftweeds', habitat: 'adrift', water: true, echo: 'sargassum', about: 'A raft of toothed blades held up by hundreds of gas floats. It rows itself with the arms beneath, and the floats breathe in turn so the raft never sinks.',
   height: [0.8, 6], skins: { plain: 3, mottled: 2, spotted: 1 }, nouns: ['raft', 'mat', 'drift', 'tangle', 'floe'],
   genes: { arms: [5, 9, 7, 'Main stems', 'shape'], spread: [0.3, 1], girth: [0.004, 0.008], coverDensity: [0.7, 1.3], tendrils: [8, 22], tendrilLength: [0.5, 1.2], hover: [0.5, 1], roam: [0.15, 0.5], roll: [0, 0], breath: [0.2, 0.7], beat: [0.25, 0.7], tempo: [0.15, 0.4], run: [0.3, 0.8], dots: [0, 0.6], restless: [0.4, 1.2], wave: [0.3, 0.8], signal: [0.15, 0.45] },
   build(ctx, m) {
@@ -119,7 +119,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'planktide', poster: 3, name: 'Planktides', habitat: 'adrift', water: true, echo: 'plankton blooms', about: 'A cloud of glass seen far too close: discs, stars, chains and horns, each a living shell with a light inside. They drift apart and gather again, and wink to keep together.',
+  id: 'planktide', poster: 11, name: 'Planktides', habitat: 'adrift', water: true, echo: 'plankton blooms', about: 'A cloud of glass seen far too close: discs, stars, chains and horns, each a living shell with a light inside. They drift apart and gather again, and wink to keep together.',
   height: [0.8, 5], skins: { plain: 1 }, nouns: ['bloom', 'cloud', 'shoal', 'swarm', 'drift'],
   genes: { arms: [20, 60, 36, 'Shells', 'shape'], spread: [0.4, 1], tipSize: [0.75, 1.35], hover: [0.6, 1], roam: [0.1, 0.4], roll: [0, 0], spin: [0, 0.06], beat: [0.15, 0.45], tempo: [0.1, 0.3], spark: [0.4, 1], run: [0, 0.3], ring: [0, 0.4], restless: [0.3, 1], dots: [0, 0], throb: [0, 0], breath: [0, 0], signal: [0.2, 0.6] },
   build(ctx, m) {
@@ -146,7 +146,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'veilcorals', poster: 3, name: 'Redveils', habitat: 'reef', water: true, echo: 'red seaweeds', about: 'Sheets so thin the light comes through them, deep in the middle and lit at every edge, rising in tongues like a fire under water. Light runs up the veins and round the margins as they ripple.',
+  id: 'veilcorals', poster: 16, name: 'Redveils', habitat: 'reef', water: true, echo: 'red seaweeds', about: 'Sheets so thin the light comes through them, deep in the middle and lit at every edge, rising in tongues like a fire under water. Light runs up the veins and round the margins as they ripple.',
   height: [0.4, 2.6], skins: { plain: 3, mottled: 1 }, nouns: ['veil', 'flame', 'frond', 'ribbon', 'tongue'],
   palettes: ['Ember reef', 'Blood moon', 'Bruised plum', 'Coral noon', 'Night orchid', 'Ultraviolet', 'Mango shade', 'Royal rot', 'Salt rose', 'Cobalt fire', 'Void bloom', 'Deep lagoon', 'Kelp forge', 'Copper dusk'],
   genes: { arms: [6, 16, 10, 'Blades', 'shape'], spread: [0.3, 1], tipSize: [0.75, 1.3], coverDensity: [0.5, 1.3], restless: [0.2, 0.7], wave: [0.3, 0.9], ring: [0.3, 0.9], run: [0.2, 0.6], veins: [0.5, 1], breath: [0, 0.3], beat: [0, 0], signal: [0.15, 0.45], sharp: [0.3, 0.8] },
@@ -175,12 +175,12 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'beadweed', poster: 3, name: 'Beadweeds', habitat: 'dryland', echo: 'string-of-pearls succulents', about: 'Strings of fat beads that pour over a stone, or over a bowl woven from their own roots. Every bead has a clear window at its tip, and at dusk light drips down the strings through them.',
+  id: 'beadweed', poster: 24, name: 'Beadweeds', habitat: 'dryland', echo: 'string-of-pearls succulents', about: 'Strings of fat beads that pour over a stone, or over a bowl woven from their own roots. Every bead has a clear window at its tip, and at dusk light drips down the strings through them.',
   height: [0.5, 2.2], skins: { plain: 3, mottled: 2, spotted: 1 }, nouns: ['pearl', 'rosary', 'string', 'cascade', 'necklace'],
   genes: { arms: [22, 60, 36, 'Strings', 'shape'], tipSize: [0.75, 1.3], tendrilLength: [0.6, 1.4], curl: [0.3, 1.2], blooms: [0, 6, 2, 'Flowers', 'tips'], run: [0.5, 1], dots: [0.3, 0.9], signal: [0.2, 0.5], train: [3, 7], sharp: [0.4, 0.9], breath: [0.1, 0.5], restless: [0.1, 0.4], beat: [0, 0.25], tempo: [0.15, 0.4] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, host = ctx.once('host', r => r.weighted({ stone: 3, bowl: 3, cairn: 2 })), o = rng.range(0, 99), S = PERCHES[host](H, rng, o), bead = ctx.once('bead', r => ({ kind: r.weighted({ pearl: 4, tear: 2, banana: 2, coin: 1 }), r: r.range(0.017, 0.026), window: r.range(0.74, 0.88) })), dull = ctx.once('dull', r => r.range(0.15, 0.4))
-    implicit(m.at(), { min: S.min, max: S.max, cell: H / (ctx.detail > 0.6 ? 72 : 40), near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y) : null, write(x, y, z, nx, ny) {
+    implicit(m.at(), { min: S.min, max: S.max, cell: H / (ctx.detail > 0.6 ? 66 : 36), near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y) : null, write(x, y, z, nx, ny) {
       const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p).bind(0, 0).flex(0)
       if (S.woven) { const groove = smooth(-H * 0.004, H * 0.006, S.skin(x, y, z) - S.f(x, y, z)), c = bark(ctx, pal.stemAt(clamp(0.1 + y / H * 0.35 + n * 0.25)), [x, y, z], 0, 0, groove); m.skin(0.2, 0.25).ink(c.map(k => k * (0.6 + 0.5 * (n + 0.5))), (0.5 + 0.5 * smooth(-0.6, 0.6, ny)) * (1 - groove * 0.3)).glow(pal.glow, smooth(0.15, 0.4, -n) * 0.25 * ctx.lit) }
       else { const k = 0.11 + 0.12 * (n + 0.5) + 0.05 * ny, lichen = smooth(0.18, 0.3, fbm(x / H * 20 + o, y / H * 20, z / H * 20, 2)) * smooth(0, 0.6, ny); m.skin(0.02, 0.15).glow().ink([k * 1.04, k, k * 0.92].map((v, i) => mix(mix(v, pal.base[i] + k * 0.3, dull), pal.rim[i] * 0.6, lichen * 0.5)), 0.5 + 0.5 * smooth(-0.8, 0.6, ny)) }
@@ -200,7 +200,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'spongecactus', poster: 3, name: 'Coilcacti', habitat: 'dryland', echo: 'night-blooming cacti', about: 'Flat jointed pads and ribbed ropes that coil over the sand like sleeping snakes. At dusk every areole lights, and once a year one enormous flower opens for a single night.',
+  id: 'spongecactus', poster: 26, name: 'Coilcacti', habitat: 'dryland', echo: 'night-blooming cacti', about: 'Flat jointed pads and ribbed ropes that coil over the sand like sleeping snakes. At dusk every areole lights, and once a year one enormous flower opens for a single night.',
   height: [0.6, 3.2], skins: { plain: 2, mottled: 2, spotted: 2 }, nouns: ['coil', 'paddle', 'nightbloom', 'queen', 'serpent'],
   genes: { arms: [5, 16, 10, 'Pads', 'shape'], spread: [0.3, 1], tendrils: [0, 5, 2, 'Ropes', 'shape'], girth: [0.016, 0.028], tipSize: [0.85, 1.3], buds: [0, 2, 1, 'Buds', 'tips'], spark: [0.4, 0.9], run: [0.1, 0.4], dots: [0, 0], breath: [0.2, 0.6], beat: [0.15, 0.4], tempo: [0.06, 0.18], restless: [0.1, 0.4], wave: [0, 0.4], shy: [0.3, 1] },
   build(ctx, m) {
@@ -246,7 +246,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'lanternreed', poster: 3, name: 'Lanternreeds', habitat: 'meadow', echo: 'cattails and papyrus', about: 'Tall reeds that sway together. Some carry a velvet club that glows like an ember from inside; others open a mop of fine rays that closes and opens again, like a jellyfish swimming in the air.',
+  id: 'lanternreed', poster: 27, name: 'Lanternreeds', habitat: 'meadow', echo: 'cattails and papyrus', about: 'Tall reeds that sway together. Some carry a velvet club that glows like an ember from inside; others open a mop of fine rays that closes and opens again, like a jellyfish swimming in the air.',
   height: [1, 4.5], skins: { plain: 3, mottled: 1 }, nouns: ['reed', 'lantern', 'torch', 'mop', 'rush'],
   genes: { arms: [5, 16, 9, 'Stems', 'shape'], spread: [0.2, 1], girth: [0.005, 0.01], tipSize: [0.8, 1.3], coverDensity: [0.4, 1.3], tendrils: [50, 140, 90, 'Rays per mop', 'tips'], beat: [0.2, 0.6], tempo: [0.12, 0.35], wave: [0.3, 0.8], restless: [0.2, 0.7], run: [0.4, 0.9], signal: [0.2, 0.6], throb: [0, 0.35], spark: [0, 0.4], sharp: [0.3, 0.8], breath: [0, 0.3] },
   build(ctx, m) {
@@ -277,7 +277,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'inkpalm', poster: 3, name: 'Fanmasts', habitat: 'canopy', echo: 'traveller’s palm and fan palms', about: 'A bare mast holding one gigantic fan of split leaves, all in one plane like a peacock’s tail. Where each leaf meets its stalk a heart of light beats, and the whole fan opens and closes with it.',
+  id: 'inkpalm', poster: 13, name: 'Fanmasts', habitat: 'canopy', echo: 'traveller’s palm and fan palms', about: 'A bare mast holding one gigantic fan of split leaves, all in one plane like a peacock’s tail. Where each leaf meets its stalk a heart of light beats, and the whole fan opens and closes with it.',
   height: [3, 14], skins: { plain: 3, mottled: 2 }, nouns: ['mast', 'fan', 'tail', 'peacock', 'palm'],
   genes: { arms: [9, 22, 14, 'Leaves', 'shape'], spread: [0.7, 1.5], girth: [0.02, 0.04], lean: [0, 0.35], tipSize: [0.85, 1.2], coverDensity: [0, 1], beat: [0.1, 0.35], tempo: [0.05, 0.15], run: [0.5, 1], signal: [0.15, 0.4], wave: [0.2, 0.6], ring: [0, 0.5], spark: [0, 0.3], restless: [0.1, 0.4], breath: [0, 0.3] },
   build(ctx, m) {
