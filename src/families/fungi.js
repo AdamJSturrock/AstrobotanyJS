@@ -8,9 +8,9 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
 import { blob } from '../parts/swell.js'
 import {
-  cathedralBell, cordycepsFruit, cupBowl, deadHusk, flameColor, flameFork, fruitingLamp,
+  cathedralBell, cordycepsFruit, cupBowl, deadHusk, flameColor, flameFoot, flameFork, fruitingLamp,
   fungalFoot, icicleTooth, inkBell, litCord, mixCol, myceliumKnot, ruffledSkirt, scaleCol,
-  storyCap, tangentDir, webBay,
+  storyCap, tangentDir, toothHost, toothShelf, webBay,
 } from '../parts/fungi.js'
 
 const ROT_SKINS = { plain: 3, mottled: 3, marbled: 2, spotted: 1, banded: 1 }
@@ -162,13 +162,13 @@ defineFamily({
 })
 
 // ---------------------------------------------------------------------------
-// 2. TOOTHFALLS — frozen waterfalls of icicle teeth from layered knuckled
-//    shelves, tips lit and dripping (lion's mane).
+// 2. TOOTHFALLS — frozen waterfalls of long fine tapering teeth hanging from
+//    irregular knuckled, lobed shelves stepping sideways off dead wood.
 // ---------------------------------------------------------------------------
 defineFamily({
-  id: 'toothfall', poster: 102, name: 'Toothfalls', habitat: 'rot', echo: 'lion’s mane and travertine waterfalls',
-  about: 'Layered, knuckled shelves stepping down a gnarled spine, pouring frozen curtains of fluted icicle teeth whose tips fill with light and drip.',
-  height: [0.4, 3.2], skins: { plain: 3, mottled: 3, marbled: 2 }, roots: { web: 2, sprawl: 2, none: 1 }, nouns: ['fall', 'cascade', 'mane', 'frost', 'teeth'],
+  id: 'toothfall', poster: 102, name: 'Toothfalls', habitat: 'rot', echo: 'lion’s mane and frozen waterfalls',
+  about: 'Irregular knuckled, lobed shelves stepping sideways down a weathered dead stump or bough, pouring dense frozen curtains of thousands of fine tapering teeth with lit, dripping tips.',
+  height: [0.4, 3.2], skins: { plain: 3, mottled: 3, marbled: 2 }, roots: { none: 1 }, nouns: ['fall', 'cascade', 'mane', 'frost', 'teeth'],
   genes: {
     shelves: [4, 9, 6, 'Shelves', 'shape'],
     spread: [0.35, 1],
@@ -179,143 +179,79 @@ defineFamily({
     breath: [0.1, 0.35], run: [0.6, 1], dots: [0.5, 1], spark: [0.2, 0.6], signal: [0.25, 0.6], train: [2.5, 5.5], sharp: [0.5, 0.9],
   },
   build(ctx, m) {
-    const { rng, g, pal, height: H } = ctx
-    const kind = ctx.once('kind', r => r.pick(['cascade', 'rosette', 'arch', 'cowl']))
-    const shelfN = Math.round(g.shelves), R = H * mix(0.24, 0.4, g.spread), yaw = rng.range(0, TAU)
-    const balls = [], shelves = []
+    const { rng, g, height: H } = ctx
+    const kind = ctx.once('kind', r => r.pick(['stump', 'branch', 'snag', 'log']))
+    const shelfN = Math.round(g.shelves)
+    const host = toothHost(ctx, m, kind, H, { shelves: shelfN, spread: g.spread, rootCount: g.rootCount })
 
-    if (kind === 'cascade') {
-      // Terraced cliff-waterfall stepping outward as it descends a leaning dorsal spine.
-      const fx = Math.cos(yaw), fz = Math.sin(yaw), sx = -fz, sz = fx
-      for (let i = 0; i < 6; i++) {
-        const t = i / 5
-        balls.push({ p: [-fx * R * (0.28 + t * 0.22), H * (0.08 + t * 0.78), -fz * R * (0.28 + t * 0.22)], r: R * mix(0.42, 0.22, t), s: [0.95, 1.35, 0.95] })
-      }
-      for (let i = 0; i < shelfN; i++) {
-        const t = i / Math.max(1, shelfN - 1), y = H * mix(0.24, 0.9, t)
-        const sR = R * mix(1.05, 0.44, t ** 0.85) * rng.range(0.88, 1.12)
-        const out = R * mix(0.42, -0.05, t), lat = (i % 2 ? 1 : -1) * R * 0.14 * rng.range(0.4, 1)
-        const c = [fx * out + sx * lat, y, fz * out + sz * lat]
-        shelves.push({ c, r: sR, a0: yaw - 1.55, a1: yaw + 1.55, t })
-        for (let k = 0; k < 5; k++) {
-          const a = mix(yaw - 1.3, yaw + 1.3, k / 4)
-          const kr = sR * mix(0.42, 0.34, Math.abs(k - 2) / 2)
-          balls.push({ p: [c[0] + Math.cos(a) * sR * 0.52, y + rng.range(-0.04, 0.04) * sR, c[2] + Math.sin(a) * sR * 0.52], r: kr, s: [1.1, 0.34, 1.1] })
-        }
-        balls.push({ p: c, r: sR * 0.55, s: [1.05, 0.36, 1.05] })
-      }
-    } else if (kind === 'rosette') {
-      // Pagoda tiers of knuckled shelves radiating 360 degrees around a gnarled central column.
-      for (let i = 0; i < 6; i++) {
-        const t = i / 5
-        balls.push({ p: [Math.sin(t * 4 + yaw) * R * 0.1, H * (0.06 + t * 0.82), Math.cos(t * 4 + yaw) * R * 0.1], r: R * mix(0.38, 0.18, t), s: [1, 1.3, 1] })
-      }
-      const tiers = Math.max(3, Math.round(shelfN * 0.6))
-      for (let j = 0; j < tiers; j++) {
-        const t = j / Math.max(1, tiers - 1), y = H * mix(0.26, 0.88, t), sR = R * mix(1.08, 0.45, t)
-        const lobes = rng.int(4, 6), a0 = yaw + j * 0.9
-        shelves.push({ c: [0, y, 0], r: sR, a0: 0, a1: TAU, t })
-        for (let k = 0; k < lobes; k++) {
-          const a = a0 + k / lobes * TAU
-          balls.push({ p: [Math.cos(a) * sR * 0.58, y + rng.range(-0.04, 0.05) * sR, Math.sin(a) * sR * 0.58], r: sR * 0.46, s: [1.05, 0.33, 1.05] })
-        }
-      }
-    } else if (kind === 'arch') {
-      // Gnarled fungal arch rising from two feet, pouring curtains of icicle teeth through the open span.
-      const span = R * 1.45, fx = Math.cos(yaw), fz = Math.sin(yaw), sx = -fz, sz = fx
-      const steps = 11
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps, u = (t - 0.5) * 2
-        const y = H * (0.06 + 0.78 * Math.max(0, Math.sin(t * Math.PI)) ** 0.78)
-        const p = [fx * u * span, y, fz * u * span + Math.sin(t * Math.PI) * R * 0.18]
-        const rad = R * (0.28 + 0.16 * Math.sin(t * Math.PI))
-        balls.push({ p, r: rad, s: [1, 0.65, 1] })
-        if (i >= 2 && i <= steps - 2 && i % 2 === 0) {
-          const side = (i % 4 === 0 ? 1 : -1) * 0.35
-          const sc = [p[0] + sx * side * R, y + rad * 0.25, p[2] + sz * side * R], sR = R * rng.range(0.55, 0.78)
-          shelves.push({ c: sc, r: sR, a0: 0, a1: TAU, t: Math.sin(t * Math.PI) })
-          for (let k = 0; k < 4; k++) {
-            const a = k * 1.57 + yaw
-            balls.push({ p: [sc[0] + Math.cos(a) * sR * 0.48, sc[1], sc[2] + Math.sin(a) * sR * 0.48], r: sR * 0.44, s: [1.1, 0.34, 1.1] })
-          }
-        }
-      }
-    } else {
-      // 'cowl': monumental terraced lion's mane cushion on a stout gnarled stump.
-      balls.push({ p: [0, H * 0.14, 0], r: R * 0.5, s: [1, 0.9, 1] })
-      const tiers = 3
-      for (let j = 0; j < tiers; j++) {
-        const t = j / (tiers - 1), y = H * mix(0.42, 0.84, t), sR = R * mix(1.18, 0.68, t)
-        shelves.push({ c: [0, y, 0], r: sR, a0: 0, a1: TAU, t })
-        const kn = 6 - j
-        for (let k = 0; k < kn; k++) {
-          const a = k / kn * TAU + j * 0.6
-          balls.push({ p: [Math.cos(a) * sR * 0.56, y + rng.range(-0.05, 0.05) * sR, Math.sin(a) * sR * 0.56], r: sR * 0.52, s: [1.05, 0.45, 1.05] })
-        }
-      }
-    }
+    const built = host.seats.map((seat, si) => ({
+      seat,
+      sh: toothShelf(ctx, m, seat, { knuckle: g.knuckle, seed: si * 4.7 + rng.range(0, 20) }),
+    }))
 
-    const o = rng.range(0, 99), kn = g.knuckle
-    const body = blob(balls, 0.52, (d, x, y, z) => {
-      const n = fbm(x / R * 3.8 + o, y / R * 4.5, z / R * 3.8, 3)
-      const terrace = Math.sin(y / H * 42 + n * 4) * R * 0.016 * kn
-      return d + n * R * 0.055 * kn + terrace
-    })
-    const maxDim = Math.max(body.max[0] - body.min[0], body.max[1] - body.min[1], body.max[2] - body.min[2])
-    const cell = maxDim / (ctx.detail > 0.6 ? 46 : ctx.detail > 0.3 ? 30 : 20)
+    // Thousands of long fine tapering teeth in dense multi-length curtains, longest in the middle of each shelf!
+    const totalTeeth = ctx.count(Math.round(2550 * g.toothDensity))
+    const totalWeight = built.reduce((s, b) => s + (b.seat.r ** 1.6), 0) || 1
 
-    stock.roots(ctx, m, fungalFoot(R * 0.42))
-    implicit(m.at(), {
-      min: body.min.map((v, i) => i === 1 ? 0 : v - R * 0.06),
-      max: body.max.map(v => v + R * 0.06),
-      cell, near: body.near,
-      write(x, y, z, nx, ny) {
-        const t = clamp(y / H), n = fbm(x / R * 4 + o, y / R * 4, z / R * 4, 3)
-        const top = smooth(-0.15, 0.65, ny), under = smooth(0.15, -0.65, ny)
-        const cTop = pal.discAt(clamp(0.42 + t * 0.42 + n * 0.25))
-        const cSide = pal.backAt(clamp(0.18 + t * 0.5 + n * 0.25))
-        const col = mixCol(cSide, cTop, top)
-        m.root([0, Math.min(y, H * 0.4), 0], [0, 1, 0], false).bind(t * 0.22, 0.12).flex(0)
-          .skin(0.5 + top * 0.2, 0.55 + under * 0.3, 0.1)
-          .ink(ctx.mark(col, [x, y, z], t), clamp((0.42 + 0.58 * smooth(-0.85, 0.6, ny)) * ctx.ground([x, y, z]), 0.2, 1))
-          .glow(pal.glow, under * smooth(-0.1, 0.35, -n) * 0.45 * ctx.lit)
-      },
-    })
+    for (let si = 0; si < built.length; si++) {
+      const { seat, sh } = built[si]
+      const nShelf = Math.max(12, Math.round(totalTeeth * (seat.r ** 1.6) / totalWeight))
+      const nMain = Math.max(8, Math.round(nShelf * 0.62))
+      const nInner = Math.max(2, Math.round(nShelf * 0.24))
+      const nRim = Math.max(2, nShelf - nMain - nInner)
+      const subScale = seat.isSub ? 0.62 : 1
 
-    // Dense waterfalls of curved fluted icicle teeth hanging from every shelf lip & underside!
-    const totalTeeth = ctx.count(Math.round(240 * g.toothDensity))
-    const perShelf = Math.max(12, Math.round(totalTeeth / Math.max(1, shelves.length)))
-    for (let si = 0; si < shelves.length; si++) {
-      const sh = shelves[si], spanA = sh.a1 - sh.a0
-      for (let i = 0; i < perShelf; i++) {
-        const ring = Math.sqrt((i + 0.5) / perShelf) // dense near outer curtain rim, sparser inside
-        const rimFrac = mix(0.42, 1.04, ring)
-        const a = sh.a0 + (spanA >= TAU - 0.01 ? i * GOLDEN : (i + rng.range(0.1, 0.9)) / perShelf * spanA)
-        const probe = [sh.c[0] + Math.cos(a) * sh.r * rimFrac, sh.c[1] - sh.r * (kind === 'cowl' ? 0.32 : 0.22), sh.c[2] + Math.sin(a) * sh.r * rimFrac]
-        const hit = body.pull(probe)
-        if (!hit || hit.n[1] > 0.22 || hit.p[1] < H * 0.075) continue
-        // Outer curtain teeth are dramatic long waterfalls; inner rows step shorter.
-        const rimBoost = smooth(0.55, 1.0, rimFrac)
-        const L = H * g.toothLen * mix(0.45, 1.25, rimBoost) * mix(1.05, 0.68, sh.t * 0.4) * rng.range(0.65, 1.25)
-        const r0 = Math.max(H * 0.005, L * rng.range(0.055, 0.092))
-        const drips = rimBoost > 0.72 && i % 5 === 0 ? rng.int(1, 2) : 0
-        icicleTooth(ctx, m, hit.p, L, r0, {
-          phase: (a / TAU + si * 0.17) % 1, bindFlex: sh.t * 0.22,
-          bendAmt: rng.range(0.03, 0.11), drips, floorY: H * 0.015,
+      // 1. Main dense waterfall curtains across outer/mid underside — longest right in the middle of the shelf!
+      for (let i = 0; i < nMain; i++) {
+        const u = (i + rng.range(0.15, 0.85)) / nMain
+        const s = u * 2 - 1
+        // Concentrate teeth more densely toward the central waterfall belly & broad lobes.
+        const ang = (s * 0.72 + s * s * s * 0.28) * 1.62 + rng.range(-0.04, 0.04)
+        const q = mix(0.42, 0.94, Math.sqrt(((i * 0.6180339887) % 1) * 0.86 + rng.range(0, 0.14)))
+        const pt = sh.underAt(ang, q)
+        if (pt[1] < H * 0.055) continue
+        const midBell = Math.max(0.16, Math.cos(clamp(Math.abs(ang) / 1.72, 0, 1) * (Math.PI * 0.5))) ** 1.15
+        const lobeBoost = 0.74 + 0.34 * smooth(0.8, 1.18, sh.outline(ang))
+        const wave = 0.74 + 0.32 * (0.5 + 0.5 * Math.sin(ang * 11 + si * 2.3 + q * 4.5))
+        const rowDepth = mix(0.68, 1.12, smooth(0.42, 0.84, q)) * (1 - 0.14 * smooth(0.88, 0.96, q))
+        const L = H * g.toothLen * 1.48 * midBell * lobeBoost * wave * rowDepth * subScale * rng.range(0.72, 1.24)
+        const r0 = clamp(L * rng.range(0.022, 0.035), H * 0.0024, H * 0.0095)
+        const hasDrop = !seat.isSub && midBell > 0.52 && q > 0.6 && i % 6 === 0
+        const drips = !seat.isSub && midBell > 0.72 && q > 0.7 && i % 28 === 0 ? 1 : 0
+        icicleTooth(ctx, m, pt, L, r0, {
+          phase: (u + si * 0.19) % 1, bindFlex: seat.t * 0.18,
+          bendAmt: rng.range(0.014, 0.042), hasDrop, drips, floorY: H * 0.016,
         })
       }
-      // Sparse glowing frost-beads tucked quietly along the upper brow rim.
-      const browN = ctx.count(10)
-      for (let i = 0; i < browN; i++) {
-        const a = sh.a0 + (i + 0.5) / browN * spanA
-        const hit = body.pull([sh.c[0] + Math.cos(a) * sh.r * 0.92, sh.c[1] + sh.r * 0.26, sh.c[2] + Math.sin(a) * sh.r * 0.92])
-        if (!hit || hit.p[1] < H * 0.08) continue
-        m.at().root(hit.p, hit.n, true); m.held = true
-        turned(m, hit.p, norm(add(hit.n, [0, 0.4, 0])), H * 0.009 * rng.range(0.7, 1.4), PROFILES.bead, {
-          sides: 5,
-          paint: v => m.bind(sh.t * 0.22, 0.12).flex(0.01, v, a / TAU).skin(0.75, 0.9).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, v * 0.65 * ctx.lit),
+
+      // 2. Shadowed inner vaulted belly curtain behind the front waterfall so undersides read richly shaggy.
+      for (let i = 0; i < nInner; i++) {
+        const a = rng.range(-1.68, 1.68)
+        const q = mix(0.1, 0.48, Math.sqrt((i + 0.5) / nInner))
+        const pt = sh.underAt(a, q)
+        if (pt[1] < H * 0.055) continue
+        const midBell = Math.max(0.2, Math.cos(clamp(Math.abs(a) / 1.75, 0, 1) * (Math.PI * 0.5)))
+        const L = H * g.toothLen * mix(0.46, 0.88, q / 0.48) * midBell * subScale * rng.range(0.7, 1.2)
+        const r0 = clamp(L * rng.range(0.024, 0.038), H * 0.0024, H * 0.009)
+        icicleTooth(ctx, m, pt, L, r0, {
+          phase: ((i / nInner) + si * 0.27) % 1, bindFlex: seat.t * 0.18,
+          bendAmt: rng.range(0.01, 0.032), hasDrop: false, drips: 0, floorY: H * 0.016,
         })
-        m.held = false
+      }
+
+      // 3. Fine short marginal bristles dressing the overhanging lip edge into the long waterfall curtain.
+      for (let i = 0; i < nRim; i++) {
+        const a = mix(-1.7, 1.7, (i + rng.range(0.1, 0.9)) / nRim)
+        const q = rng.range(0.91, 0.99)
+        const pt = sh.underAt(a, q)
+        if (pt[1] < H * 0.045) continue
+        const midBell = Math.max(0.25, Math.cos(clamp(Math.abs(a) / 1.78, 0, 1) * (Math.PI * 0.5)))
+        const L = H * g.toothLen * rng.range(0.18, 0.44) * midBell * subScale
+        const r0 = clamp(L * rng.range(0.03, 0.048), H * 0.0022, H * 0.007)
+        icicleTooth(ctx, m, pt, L, r0, {
+          phase: ((i / nRim) + si * 0.37) % 1, bindFlex: seat.t * 0.18,
+          bendAmt: rng.range(0.01, 0.03), hasDrop: false, drips: 0, floorY: H * 0.014,
+        })
       }
     }
     m.at()
@@ -323,110 +259,116 @@ defineFamily({
 })
 
 // ---------------------------------------------------------------------------
-// 3. FLAMECORALS — dense upward flames of forked, fluted fingers, sharp
-//    gradients from creamy-white foot to burning tips (coral fungi).
+// 3. FLAMECORALS — crowded flame-shaped masses of flattened, deeply fluted
+//    forking fingers rising from a buried root lump that melts into the ground.
 // ---------------------------------------------------------------------------
 defineFamily({
   id: 'flamecoral', poster: 103, name: 'Flamecorals', habitat: 'rot', echo: 'coral fungi and crown-tipped coral',
-  about: 'Dense upward flames of deeply fluted, forked fingers rising from a fused pale ivory foot and breaking sharply into blazing incandescent tips.',
-  height: [0.25, 2.2], skins: { plain: 4, mottled: 2, banded: 1 }, roots: { web: 2, none: 2 }, nouns: ['flame', 'coral', 'blaze', 'hearth', 'crest'],
+  about: 'A crowded flame-shaped mass of flattened, deeply fluted fingers forking two or three times from a buried root lump that melts into the earth, breaking sharply from pale foot to blazing tips.',
+  height: [0.25, 2.2], skins: { plain: 4, mottled: 2, banded: 1 }, roots: { none: 1 }, nouns: ['flame', 'coral', 'blaze', 'hearth', 'crest'],
   genes: {
-    fingers: [6, 15, 10, 'Main tongues', 'shape'],
-    tiers: [1, 2],
+    fingers: [12, 22, 16, 'Main tongues', 'shape'],
+    tiers: [2, 3],
     spread: [0.25, 0.9],
-    flutes: [4, 7, 5, 'Flutes', 'shape'],
+    flutes: [5, 8, 6, 'Flutes', 'shape'],
     wander: [0.15, 0.7],
     lean: [0, 0.55],
     breath: [0.35, 0.85], restless: [0.25, 0.85], wave: [0.3, 0.8], tempo: [0.2, 0.5],
     run: [0.7, 1], signal: [0.4, 0.95], train: [2.2, 5], sharp: [0.4, 0.85],
   },
   build(ctx, m) {
-    const { rng, g, pal, height: H } = ctx
-    const kind = ctx.once('kind', r => r.pick(['hearth', 'candelabra', 'ring', 'plume']))
-    const n = Math.round(g.fingers), flutes = Math.round(g.flutes), tiers = Math.min(2, Math.max(1, Math.round(g.tiers)))
+    const { rng, g, height: H } = ctx
+    const kind = ctx.once('kind', r => r.pick(['hearth', 'lick', 'candelabra', 'twin']))
+    const nBase = Math.max(10, Math.round(Math.max(12, g.fingers) * (ctx.detail > 0.35 ? 1.15 : 0.72)))
+    const flutes = Math.max(5, Math.round(g.flutes))
+    const maxTier = ctx.detail > 0.35 ? Math.max(2, Math.min(3, Math.round(g.tiers))) : 2
     const leanA = rng.range(0, TAU), leanDir = [Math.cos(leanA), 0, Math.sin(leanA)]
-    const footR = H * (kind === 'candelabra' ? 0.14 : kind === 'ring' ? 0.34 : 0.24)
-    const crowned = ctx.once('crowned', r => r.chance(0.72))
+    const sideDir = [-leanDir[2], 0, leanDir[0]]
+    const leanAmt = kind === 'lick' ? 0.52 : g.lean * 0.32
+    const footR = H * (kind === 'candelabra' ? 0.13 : kind === 'twin' ? 0.2 : 0.17)
+    const footH = H * (kind === 'candelabra' ? 0.16 : 0.115)
+    const apex = [leanDir[0] * H * leanAmt * 0.42, H * 1.05, leanDir[2] * H * leanAmt * 0.42]
+    const crowned = ctx.once('crowned', r => r.chance(0.8))
+
+    // Buried, gnarled fluted root lump melting seamlessly into the soil (zero white disc!).
+    flameFoot(ctx, m, footR, footH, {
+      flutes, leanDir, stretch: kind === 'lick' || kind === 'twin' ? 1.24 : 1.05, seed: rng.range(0, 80),
+    })
+
     const shared = {
-      flutes, fluteDepth: rng.range(0.13, 0.21), twist: rng.range(-1.4, 1.4),
-      flat: rng.range(0.72, 0.96), spread: g.spread, wander: g.wander,
-      lean: kind === 'plume' ? 0.55 : g.lean * 0.35, leanDir,
-      maxLevel: tiers, split3: kind === 'hearth' ? 0.45 : 0.28, crowned,
+      flutes, fluteDepth: rng.range(0.22, 0.32), twist: rng.range(-1.2, 1.2),
+      flat: rng.range(0.32, 0.48), spread: mix(0.28, 0.68, g.spread), wander: g.wander,
+      lean: leanAmt, leanDir, apex, gather: kind === 'candelabra' ? 0.68 : 0.56,
+      split3: kind === 'hearth' ? 0.36 : 0.26, crowned,
     }
 
-    stock.roots(ctx, m, fungalFoot(footR * 0.75))
-
-    // Fused creamy-white basal cushion or fluted foot-trunk (closed solid, counter-clockwise profile).
-    const footH = H * (kind === 'candelabra' ? 0.26 : 0.14)
-    if (kind === 'ring') {
-      // Fairy-ring crater foot: a raised pale torus mound surrounding a dark glowing ember hollow.
-      const ringR = footR * 0.82, tubeR = footR * 0.26
-      m.at()
-      surface(m, ctx.k(42, 18), ctx.k(14, 7), (u, v) => {
-        const a = u * TAU, b = mix(-0.08 * Math.PI, 1.08 * Math.PI, v)
-        const r = ringR + Math.cos(b) * tubeR * (1 + 0.1 * Math.cos(a * flutes))
-        const y = Math.sin(b) * tubeR * 0.85 + tubeR * 0.24
-        return [Math.cos(a) * r, y, Math.sin(a) * r]
-      }, {
-        loop: true,
-        paint: (u, v, p) => m.root([0, 0, 0], [0, 1, 0], false).bind(0.05, 0.1).flex(0)
-          .skin(0.55, 0.45).ink(flameColor(pal, clamp(p[1] / H * 0.9)), ctx.ground(p)).glow(),
-      })
-      // Subtle glowing spore ember-floor inside the ring.
-      surface(m, ctx.k(24, 10), ctx.k(5, 3), (u, v) => [Math.cos(u * TAU) * ringR * 0.78 * v, 0.015 * H * (1 - v * 0.4), Math.sin(u * TAU) * ringR * 0.78 * v], {
-        loop: true, thin: true,
-        paint: (u, v) => m.root([0, 0, 0], [0, 1, 0], false).bind(0, 0.1).flex(0).skin(0.8, 0.6).ink(pal.throat).glow(pal.glow, (1 - v) * 0.55 * ctx.lit),
-      })
-    } else {
-      m.at()
-      surface(m, ctx.k(38, 16), ctx.k(12, 6), (u, v) => {
-        const a = u * TAU, r = footR * (kind === 'candelabra' ? 1.15 - v * 0.52 : 1.15 * (1 - v)) * (1 + 0.12 * Math.cos(a * flutes) * Math.sin(v * Math.PI))
-        const y = footH * (v ** 0.72)
-        return [Math.cos(a) * Math.max(0, r), y, Math.sin(a) * Math.max(0, r)]
-      }, {
-        loop: true,
-        paint: (u, v, p) => m.root([0, 0, 0], [0, 1, 0], false).bind(v * 0.12, 0.1).flex(0)
-          .skin(0.55, 0.45).ink(flameColor(pal, clamp(p[1] / H * 1.1)), ctx.ground(p)).glow(),
+    const launchTongue = (base, dir, q, lvlMax, hScale, rScale, ph, bladeX, customApex) => {
+      const segNorm = lvlMax >= 3 ? 0.305 : 0.365
+      const L = H * segNorm * hScale * rng.range(0.86, 1.14)
+      const r0 = H * mix(0.036, 0.022, q) * rScale * rng.range(0.86, 1.14)
+      flameFork(ctx, m, base, dir, L, r0, 0, {
+        ...shared, apex: customApex ?? apex, maxLevel: lvlMax, t0: 0.08,
+        rootP: [base[0], 0.02 * H, base[2]], bladeX, phase: ph,
       })
     }
 
-    // Launch primary flame tongues according to body plan.
     if (kind === 'candelabra') {
-      const forks = Math.max(4, Math.round(n * 0.65))
-      const top = [0, footH * 0.92, 0]
-      for (let i = 0; i < forks; i++) {
-        const a = i / forks * TAU + rng.range(-0.18, 0.18), tilt = mix(0.25, 0.78, g.spread)
-        const d = norm([Math.cos(a) * tilt, 1, Math.sin(a) * tilt])
-        flameFork(ctx, m, top, d, H * 0.34 * rng.range(0.82, 1.15), footR * 0.34, 0, { ...shared, maxLevel: Math.min(3, tiers + 1), t0: 0.18, rootP: top, phase: a / TAU })
+      // Compact fused vertical flame-chalice: crowded deeply fluted blades bursting straight up from a narrow root knot.
+      for (let i = 0; i < nBase; i++) {
+        const q = Math.sqrt((i + 0.25) / nBase), a = i * GOLDEN
+        const rIn = q * footR * 0.54
+        const base = [Math.cos(a) * rIn, footH * mix(0.68, 0.18, q), Math.sin(a) * rIn]
+        const tilt = q * mix(0.2, 0.52, g.spread)
+        const d = norm([Math.cos(a) * tilt + leanDir[0] * leanAmt * 0.3, 1, Math.sin(a) * tilt + leanDir[2] * leanAmt * 0.3])
+        const lvl = q < 0.58 ? maxTier : 2
+        const bladeX = [-Math.sin(a), 0, Math.cos(a)]
+        launchTongue(base, d, q, lvl, mix(1.06, 0.68, q ** 1.1), mix(1.08, 0.78, q), a / TAU, bladeX)
       }
-    } else if (kind === 'ring') {
-      const ringR = footR * 0.82, count = Math.max(8, n)
-      for (let i = 0; i < count; i++) {
-        const a = i / count * TAU + rng.range(-0.1, 0.1)
-        const base = [Math.cos(a) * ringR, footH * 0.45, Math.sin(a) * ringR]
-        const tilt = rng.range(-0.22, 0.48) // some flames lick inward over the hollow, others flare out
-        const d = norm([Math.cos(a) * tilt, 1, Math.sin(a) * tilt])
-        flameFork(ctx, m, base, d, H * 0.38 * rng.range(0.72, 1.12), H * 0.036 * rng.range(0.8, 1.15), 0, { ...shared, maxLevel: Math.min(2, tiers), t0: 0.1, rootP: base, phase: a / TAU })
+    } else if (kind === 'lick') {
+      // Windswept leaning tongue of fire stepping diagonally upward into one dramatic flame crest.
+      for (let i = 0; i < nBase; i++) {
+        const q = Math.sqrt((i + 0.25) / nBase), a = i * GOLDEN
+        const along = Math.cos(a) * q * footR * 0.84, across = Math.sin(a) * q * footR * 0.58
+        const base = [leanDir[0] * along + sideDir[0] * across, footH * mix(0.58, 0.08, q), leanDir[2] * along + sideDir[2] * across]
+        const windBias = clamp(0.5 + Math.cos(a) * q * 0.5)
+        const d = norm([
+          leanDir[0] * (0.28 + windBias * 0.48) + Math.cos(a) * q * 0.32,
+          1,
+          leanDir[2] * (0.28 + windBias * 0.48) + Math.sin(a) * q * 0.32,
+        ])
+        const lvl = q < 0.55 ? maxTier : 2
+        launchTongue(base, d, q, lvl, mix(0.7, 1.08, windBias) * (1.06 - q * 0.24), mix(1.05, 0.76, q), i / nBase, sideDir)
       }
-    } else if (kind === 'plume') {
-      // Windswept diagonal flame plume stepping up a curved spine.
-      const count = Math.max(6, Math.round(n * 0.85))
-      for (let i = 0; i < count; i++) {
-        const q = i / (count - 1), a = leanA + rng.range(-0.7, 0.7)
-        const base = [leanDir[0] * (q - 0.35) * footR * 1.4 + Math.cos(a + 1.57) * rng.range(-0.3, 0.3) * footR, footH * (0.4 + q * 0.5), leanDir[2] * (q - 0.35) * footR * 1.4 + Math.sin(a + 1.57) * rng.range(-0.3, 0.3) * footR]
-        const d = norm([leanDir[0] * (0.35 + q * 0.55) + rng.range(-0.2, 0.2), 1, leanDir[2] * (0.35 + q * 0.55) + rng.range(-0.2, 0.2)])
-        flameFork(ctx, m, base, d, H * mix(0.24, 0.44, q) * rng.range(0.8, 1.15), H * mix(0.03, 0.046, q), 0, { ...shared, maxLevel: Math.min(2, tiers), t0: 0.12, rootP: base, phase: q })
+    } else if (kind === 'twin') {
+      // Two tightly fused unequal flame spires rising side-by-side from one continuous melted root lump.
+      const nMain = Math.round(nBase * 0.64), nSub = Math.max(5, nBase - nMain)
+      const cA = [leanDir[0] * footR * 0.24, 0, leanDir[2] * footR * 0.24]
+      const cB = [-leanDir[0] * footR * 0.44, 0, -leanDir[2] * footR * 0.44]
+      const apexA = [cA[0] + leanDir[0] * H * 0.08, H * 1.04, cA[2] + leanDir[2] * H * 0.08]
+      const apexB = [cB[0] - leanDir[0] * H * 0.12, H * 0.72, cB[2] - leanDir[2] * H * 0.12]
+      for (let i = 0; i < nMain; i++) {
+        const q = Math.sqrt((i + 0.25) / nMain), a = i * GOLDEN
+        const base = [cA[0] + Math.cos(a) * q * footR * 0.54, footH * mix(0.58, 0.08, q), cA[2] + Math.sin(a) * q * footR * 0.54]
+        const d = norm([Math.cos(a) * q * 0.45 + leanDir[0] * 0.12, 1, Math.sin(a) * q * 0.45 + leanDir[2] * 0.12])
+        launchTongue(base, d, q, q < 0.58 ? maxTier : 2, mix(1.06, 0.66, q), 1.0, i / nMain, [-Math.sin(a), 0, Math.cos(a)], apexA)
+      }
+      for (let i = 0; i < nSub; i++) {
+        const q = Math.sqrt((i + 0.3) / nSub), a = i * GOLDEN + 1.3
+        const base = [cB[0] + Math.cos(a) * q * footR * 0.4, footH * mix(0.46, 0.07, q), cB[2] + Math.sin(a) * q * footR * 0.4]
+        const d = norm([Math.cos(a) * q * 0.42 - leanDir[0] * 0.24, 1, Math.sin(a) * q * 0.42 - leanDir[2] * 0.24])
+        launchTongue(base, d, q, 2, mix(0.76, 0.48, q), 0.85, (i + nMain) / nBase, [-Math.sin(a), 0, Math.cos(a)], apexB)
       }
     } else {
-      // 'hearth': roaring dense bonfire tallest at the center, shorter licking flames around the rim.
-      const count = Math.max(8, n)
-      for (let i = 0; i < count; i++) {
-        const q = Math.sqrt((i + 0.3) / count), a = i * GOLDEN
-        const base = [Math.cos(a) * q * footR * 0.82, footH * (1 - q * 0.55), Math.sin(a) * q * footR * 0.82]
-        const d = norm([Math.cos(a) * q * g.spread * 0.85, 1, Math.sin(a) * q * g.spread * 0.85])
-        const L = H * mix(0.44, 0.24, q) * rng.range(0.82, 1.15)
-        const r0 = H * mix(0.048, 0.026, q) * rng.range(0.85, 1.12)
-        flameFork(ctx, m, base, d, L, r0, 0, { ...shared, maxLevel: q > 0.65 ? Math.min(2, tiers) : tiers, t0: 0.1, rootP: base, phase: a / TAU })
+      // 'hearth': roaring crowded teardrop bonfire — tallest fused inner flame core, shorter licking skirt flames curling upward!
+      for (let i = 0; i < nBase; i++) {
+        const q = Math.sqrt((i + 0.22) / nBase), a = i * GOLDEN
+        const rIn = q * footR * 0.66
+        const base = [Math.cos(a) * rIn, footH * mix(0.62, 0.08, q), Math.sin(a) * rIn]
+        const outTilt = q * mix(0.24, 0.58, g.spread)
+        const d = norm([Math.cos(a) * outTilt + leanDir[0] * leanAmt * 0.25, 1, Math.sin(a) * outTilt + leanDir[2] * leanAmt * 0.25])
+        const lvl = q < 0.58 ? maxTier : 2
+        const bladeX = [-Math.sin(a), 0, Math.cos(a)]
+        launchTongue(base, d, q, lvl, mix(1.08, 0.6, q ** 1.15), mix(1.08, 0.74, q), a / TAU, bladeX)
       }
     }
     m.at()

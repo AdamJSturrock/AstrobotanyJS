@@ -1,6 +1,6 @@
 // Shared anatomy for team fungi: cathedral domes, ruffled skirts, icicle teeth, fluted coral forks,
 // dead seed-husks, cordyceps clubs & antlers, fringed splash-cups, dissolving ink bells, pagoda caps and mycelium webs.
-import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU, toWorld } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit, smax, smin } from '../core/implicit.js'
@@ -184,120 +184,581 @@ export function litCord(ctx, m, top, bottom, { radius, grounded = true, bindTop 
 }
 
 /**
- * Toothfall: one sculpted fluted stalactite tooth hanging downward from a knuckled shelf,
- * tip intensely lit with optional detached falling teardrops below.
+ * Toothfall helper: gnarled fluted deadwood trunk, branch or root built cleanly with tubes
+ * (zero disconnected SDF pebbles or ground blobs).
  */
-export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.25, bendAmt = 0.08, drips = 0, floorY = 0.015 } = {}) {
-  const { pal, rng } = ctx
-  const maxL = Math.max(r0 * 1.6, p[1] - floorY - (drips ? r0 * 4.5 : 0))
-  const L = Math.min(length, maxL)
-  if (L < r0 * 1.4) return
-  const ratio = L / r0, ba = rng.range(0, TAU), bx = Math.cos(ba) * L * bendAmt, bz = Math.sin(ba) * L * bendAmt
-  const flutes = rng.int(4, 6), embed = [p[0], p[1] + r0 * 0.35, p[2]]
-  const prof = [[1.05, 0], [0.76, ratio * 0.14], [0.5, ratio * 0.36], [0.3, ratio * 0.62], [0.14, ratio * 0.84], [0, ratio]]
-  m.at().root(p, [0, -1, 0], true); m.held = true
-  turned(m, embed, [0, -1, 0], r0, prof, {
-    sides: ctx.sides(6),
-    section: (a, v) => 1 + 0.1 * Math.cos(a * flutes) * Math.sin(Math.PI * v),
-    bend: v => [bx * v * v, 0, bz * v * v],
-    paint: v => {
-      const tip = smooth(0.55, 1, v), hot = smooth(0.78, 1, v)
-      const baseC = mixCol(pal.discAt(clamp(0.45 + v * 0.45)), pal.tip, tip * 0.7)
-      m.bind(bindFlex, 0.12).flex(L * 0.12, v, phase)
-        .skin(0.84, 0.94, 0.28)
-        .ink(baseC, 0.6 + 0.4 * v)
-        .glow(mixCol(pal.glow, pal.glow2, hot), clamp(tip * 0.45 + hot * 0.55) * ctx.lit)
+function woodTube(ctx, m, rawPts, radiusFn, { flutes = 7, seed = 0, sides = 12 } = {}) {
+  const { pal, height: H } = ctx
+  const pts = []
+  for (const p of rawPts) {
+    if (!pts.length || dist(p, pts[pts.length - 1]) > Math.max(1e-4, H * 0.002)) pts.push(p)
+  }
+  if (pts.length < 2) return
+  const N = pts.length - 1
+  m.at()
+  tube(m, pts, {
+    keepRoot: true, sides: ctx.sides(sides), cap: 'round',
+    radius: radiusFn,
+    section: (a, t) => {
+      const grain = 0.13 * Math.sin(a * flutes + t * 3.8 + seed) + 0.065 * Math.cos(a * (flutes * 2 - 1) - t * 2.4 + seed * 1.3)
+      const knurl = 0.055 * fbm(Math.cos(a) * 1.9 + seed, t * 5.2, Math.sin(a) * 1.9, 2)
+      return Math.max(0.55, 1 + (grain + knurl) * (1 - smooth(0.92, 1, t) * 0.45))
+    },
+    paint: (t, a, p, n) => {
+      const g = fbm(p[0] / H * 11 + seed, p[1] / H * 4.2, p[2] / H * 11, 3)
+      const groove = 0.5 + 0.5 * Math.sin(a * flutes + t * 3.8 + seed)
+      const k = clamp(0.052 + 0.068 * (g + 0.5) + 0.028 * clamp(n[1]) + 0.022 * groove, 0.032, 0.24)
+      const bark = mixCol([k * 1.15, k * 0.89, k * 0.67], pal.base, 0.2)
+      const ao = clamp((0.46 + 0.54 * smooth(-0.75, 0.65, n[1])) * (0.72 + 0.28 * groove) * ctx.ground(p), 0.22, 1)
+      m.root(pts[Math.min(N, Math.round(t * N))], [0, 1, 0], false)
+        .bind(0, 0).flex(0).skin(0.03, 0.14).ink(bark, ao).glow()
     },
   })
-  // Falling glowing teardrops hanging below hero teeth.
-  let y = p[1] + r0 * 0.35 - L - r0 * 0.9
-  for (let i = 0; i < drips; i++) {
-    const s = r0 * mix(0.65, 0.38, i / Math.max(1, drips))
-    if (y - s * 4 < floorY) break
-    turned(m, [p[0] + bx, y, p[2] + bz], [0, -1, 0], s, PROFILES.drop, {
-      sides: ctx.sides(6),
-      paint: v => m.bind(bindFlex, 0.12).flex(L * 0.16, 1, phase + (i + 1) * 0.08)
-        .skin(0.9, 1.0, 0.35).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * ctx.lit),
-    })
-    y -= r0 * (3.2 + i * 1.4)
+}
+
+/**
+ * Toothfall: weathered deadwood host (stump, overhanging branch, forked snag or arched root-log)
+ * with flared woody roots into y = 0 and sideways-stepping shelf seats (never stacked like a cake).
+ * Returns { seats: [{ p, out, r, thick, woodR, t, isSub }], R }.
+ */
+export function toothHost(ctx, m, kind, H, { shelves = 6, spread = 0.65, rootCount = 6 } = {}) {
+  const { rng } = ctx, seed = rng.range(0, 80), yaw = rng.range(0, TAU), sgn = rng.sign()
+  const fx = Math.cos(yaw), fz = Math.sin(yaw), sx = -fz, sz = fx
+  const shelfR = H * mix(0.22, 0.34, spread), seats = []
+  const nRoots = Math.max(4, Math.min(10, Math.round(rootCount)))
+
+  const sampleCurve = (pts, t) => {
+    const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f))
+    return lerp(pts[i], pts[i + 1], f - i)
+  }
+
+  const addRoots = (baseP, baseR, count, reachScale = 1) => {
+    const a0 = yaw + rng.range(0, TAU)
+    for (let i = 0; i < count; i++) {
+      const a = a0 + (i + rng.range(-0.22, 0.22)) / count * TAU
+      const reach = baseR * rng.range(2.2, 3.6) * reachScale, bend = rng.range(-0.45, 0.45)
+      const p0 = [baseP[0] + Math.cos(a) * baseR * 0.28, baseR * 1.45, baseP[2] + Math.sin(a) * baseR * 0.28]
+      const p1 = [baseP[0] + Math.cos(a + bend * 0.3) * reach * 0.45, baseR * 0.68, baseP[2] + Math.sin(a + bend * 0.3) * reach * 0.45]
+      const p2 = [baseP[0] + Math.cos(a + bend) * reach * 0.82, baseR * 0.18, baseP[2] + Math.sin(a + bend) * reach * 0.82]
+      const p3 = [baseP[0] + Math.cos(a + bend * 1.15) * reach, Math.max(0.002 * H, baseR * 0.04), baseP[2] + Math.sin(a + bend * 1.15) * reach]
+      const pts = curve([p0, p1, p2, p3], ctx.k(10, 5))
+      woodTube(ctx, m, pts, t => baseR * mix(0.46, 0.06, t ** 0.85), { flutes: 5, seed: seed + i * 2.1, sides: 8 })
+    }
+  }
+
+  if (kind === 'branch') {
+    // Sweeping diagonal dead bough rising across the scene, with a forked side limb.
+    const span = H * mix(0.42, 0.56, spread), rBase = H * 0.105
+    const main = curve([
+      [-sx * sgn * span * 0.88, 0.01 * H, -sz * sgn * span * 0.88 - fx * H * 0.06],
+      [-sx * sgn * span * 0.38, H * 0.38, -sz * sgn * span * 0.38 - fx * H * 0.08],
+      [sx * sgn * span * 0.24, H * 0.66, sz * sgn * span * 0.24 - fx * H * 0.04],
+      [sx * sgn * span * 0.82, H * 0.86, sz * sgn * span * 0.82 + fx * H * 0.04],
+    ], ctx.k(24, 10))
+    const rMain = t => rBase * (1.28 - t * 0.72 + 0.55 * Math.exp(-t * 14)) * (1 - 0.5 * smooth(0.93, 1, t))
+    woodTube(ctx, m, main, rMain, { flutes: 8, seed, sides: 14 })
+    addRoots(main[0], rBase * 0.9, nRoots, 0.85)
+    // Secondary dead fork stepping forward-sideways from mid-bough.
+    const forkO = sampleCurve(main, 0.44)
+    const sideLimb = curve([
+      forkO,
+      add(forkO, [fx * H * 0.16 - sx * sgn * H * 0.12, H * 0.14, fz * H * 0.16 - sz * sgn * H * 0.12]),
+      add(forkO, [fx * H * 0.3 - sx * sgn * H * 0.28, H * 0.2, fz * H * 0.3 - sz * sgn * H * 0.28]),
+    ], ctx.k(12, 6))
+    woodTube(ctx, m, sideLimb, t => rBase * mix(0.58, 0.14, t ** 0.85), { flutes: 6, seed: seed + 7.3, sides: 10 })
+
+    // Shelves stepping sideways all along the diagonal main bough + forked limb!
+    const mainCount = Math.max(3, shelves - 1)
+    for (let i = 0; i < mainCount; i++) {
+      const u = i / Math.max(1, mainCount - 1), t = mix(0.24, 0.88, u)
+      const p = sampleCurve(main, t), wR = rMain(t)
+      const aOff = yaw + (i % 2 ? 0.38 : -0.32) + rng.range(-0.18, 0.18)
+      const out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(0.76, 1.12, Math.sin(Math.PI * (0.16 + u * 0.74))) * rng.range(0.86, 1.14)
+      seats.push({ p: mad(p, out, wR * 0.72), out, r: shelfR * sc, thick: shelfR * sc * 0.26, woodR: wR, t: u, isSub: false })
+    }
+    const fp = sampleCurve(sideLimb, 0.65), fOut = norm([fx * 0.85 - sx * sgn * 0.45, 0, fz * 0.85 - sz * sgn * 0.45])
+    seats.push({ p: mad(fp, fOut, rBase * 0.28), out: fOut, r: shelfR * 0.76, thick: shelfR * 0.21, woodR: rBase * 0.35, t: 0.55, isSub: false })
+  } else if (kind === 'snag') {
+    // Tall Y-forked weathered dead snag with asymmetric limbs; shelves cascade sideways down both arms.
+    const rBase = H * 0.115, forkP = [sx * sgn * H * 0.04, H * 0.38, sz * sgn * H * 0.04]
+    const trunk = curve([[0, 0.01 * H, 0], [sx * sgn * H * 0.02, H * 0.2, sz * sgn * H * 0.02], forkP], ctx.k(12, 6))
+    woodTube(ctx, m, trunk, t => rBase * (1.18 - t * 0.22 + 0.78 * Math.exp(-t * 14)), { flutes: 8, seed, sides: 14 })
+    addRoots([0, 0, 0], rBase, nRoots, 0.95)
+    const armA = curve([
+      forkP,
+      [sx * sgn * H * 0.18 - fx * H * 0.06, H * 0.66, sz * sgn * H * 0.18 - fz * H * 0.06],
+      [sx * sgn * H * 0.34 - fx * H * 0.04, H * 0.93, sz * sgn * H * 0.34 - fz * H * 0.04],
+    ], ctx.k(14, 6))
+    const armB = curve([
+      forkP,
+      [-sx * sgn * H * 0.2 + fx * H * 0.05, H * 0.54, -sz * sgn * H * 0.2 + fz * H * 0.05],
+      [-sx * sgn * H * 0.44 + fx * H * 0.08, H * 0.68, -sz * sgn * H * 0.44 + fz * H * 0.08],
+    ], ctx.k(14, 6))
+    const rA = t => rBase * mix(0.84, 0.18, t ** 0.85), rB = t => rBase * mix(0.76, 0.16, t ** 0.85)
+    woodTube(ctx, m, armA, rA, { flutes: 7, seed: seed + 4.1, sides: 12 })
+    woodTube(ctx, m, armB, rB, { flutes: 6, seed: seed + 9.2, sides: 11 })
+
+    const nA = Math.max(2, Math.ceil(shelves * 0.5)), nB = Math.max(2, shelves - nA)
+    for (let i = 0; i < nA; i++) {
+      const u = i / Math.max(1, nA - 1), t = mix(0.24, 0.86, u), p = sampleCurve(armA, t), wR = rA(t)
+      const aOff = yaw + sgn * mix(-0.15, 0.55, u) + rng.range(-0.16, 0.16), out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(1.06, 0.68, u) * rng.range(0.88, 1.12)
+      seats.push({ p: mad(p, out, wR * 0.72), out, r: shelfR * sc, thick: shelfR * sc * 0.27, woodR: wR, t: mix(0.5, 1, u), isSub: false })
+    }
+    for (let i = 0; i < nB; i++) {
+      const u = i / Math.max(1, nB - 1), t = mix(0.18, 0.86, u), p = sampleCurve(armB, t), wR = rB(t)
+      const aOff = yaw - sgn * mix(0.15, 0.65, u) + rng.range(-0.16, 0.16), out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(0.98, 0.66, u) * rng.range(0.88, 1.12)
+      seats.push({ p: mad(p, out, wR * 0.72), out, r: shelfR * sc, thick: shelfR * sc * 0.26, woodR: wR, t: mix(0.15, 0.6, u), isSub: false })
+    }
+  } else if (kind === 'log') {
+    // Arched fallen dead log / root-bridge spanning open space, shelves stepping sideways across the arch!
+    const span = H * mix(0.46, 0.58, spread), rBase = H * 0.115
+    const arch = curve([
+      [-sx * sgn * span, 0.01 * H, -sz * sgn * span],
+      [-sx * sgn * span * 0.52, H * 0.52, -sz * sgn * span * 0.52 - fx * H * 0.06],
+      [0, H * 0.72, -fx * H * 0.08],
+      [sx * sgn * span * 0.54, H * 0.54, sz * sgn * span * 0.54 - fx * H * 0.04],
+      [sx * sgn * span * 0.94, 0.01 * H, sz * sgn * span * 0.94],
+    ], ctx.k(28, 12))
+    const rArch = t => rBase * (0.76 + 0.34 * Math.sin(t * Math.PI) + 0.52 * Math.exp(-t * 14) + 0.42 * Math.exp(-(1 - t) * 14))
+    woodTube(ctx, m, arch, rArch, { flutes: 8, seed, sides: 14 })
+    addRoots(arch[0], rBase * 0.82, Math.max(3, Math.round(nRoots * 0.6)), 0.75)
+    addRoots(arch[arch.length - 1], rBase * 0.7, Math.max(3, Math.round(nRoots * 0.5)), 0.68)
+
+    for (let i = 0; i < shelves; i++) {
+      const u = i / Math.max(1, shelves - 1), t = mix(0.18, 0.84, u), p = sampleCurve(arch, t), wR = rArch(t)
+      const aOff = yaw + (i % 3 === 1 ? -0.42 : 0.32) + rng.range(-0.22, 0.22), out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(0.72, 1.14, Math.sin(Math.PI * (0.12 + u * 0.76))) * rng.range(0.86, 1.14)
+      seats.push({ p: mad(p, out, wR * 0.74), out, r: shelfR * sc, thick: shelfR * sc * 0.27, woodR: wR, t: Math.sin(t * Math.PI), isSub: false })
+    }
+  } else {
+    // 'stump': stout leaning weathered dead tree stump with a broken side bough & diagonal sideways waterfall!
+    const rBase = H * 0.135
+    const stump = curve([
+      [0, 0.01 * H, 0],
+      [-fx * H * 0.04 + sx * sgn * H * 0.05, H * 0.32, -fz * H * 0.04 + sz * sgn * H * 0.05],
+      [-fx * H * 0.09 + sx * sgn * H * 0.12, H * 0.64, -fz * H * 0.09 + sz * sgn * H * 0.12],
+      [-fx * H * 0.12 + sx * sgn * H * 0.16, H * 0.9, -fz * H * 0.12 + sz * sgn * H * 0.16],
+    ], ctx.k(20, 9))
+    const rStump = t => rBase * (1.08 - t * 0.42 + 0.82 * Math.exp(-t * 14)) * (1 - 0.35 * smooth(0.92, 1, t))
+    woodTube(ctx, m, stump, rStump, { flutes: 9, seed, sides: 14 })
+    addRoots([0, 0, 0], rBase, nRoots, 1.0)
+    // Broken dead branch jutting sideways from mid-stump so lower shelves step sideways off the trunk!
+    const b0 = sampleCurve(stump, 0.56)
+    const bough = curve([
+      b0,
+      add(b0, [-sx * sgn * H * 0.22 + fx * H * 0.08, H * 0.08, -sz * sgn * H * 0.22 + fz * H * 0.08]),
+      add(b0, [-sx * sgn * H * 0.46 + fx * H * 0.14, H * 0.14, -sz * sgn * H * 0.46 + fz * H * 0.14]),
+    ], ctx.k(12, 6))
+    const rBough = t => rBase * mix(0.56, 0.14, t ** 0.85)
+    woodTube(ctx, m, bough, rBough, { flutes: 6, seed: seed + 5.7, sides: 10 })
+    // Opposite short splintered stub for asymmetric silhouette.
+    const s0 = sampleCurve(stump, 0.72)
+    woodTube(ctx, m, [s0, add(s0, [sx * sgn * H * 0.18 - fx * H * 0.08, H * 0.12, sz * sgn * H * 0.18 - fz * H * 0.08])], t => rBase * mix(0.42, 0.12, t), { flutes: 5, seed: seed + 11.4, sides: 8 })
+
+    const onTrunk = Math.max(3, Math.round(shelves * 0.65)), onBough = Math.max(2, shelves - onTrunk)
+    // Diagonal spiral stepping sideways down the stump flank (never concentric stacked rings!).
+    for (let i = 0; i < onTrunk; i++) {
+      const u = i / Math.max(1, onTrunk - 1), t = mix(0.28, 0.86, u), p = sampleCurve(stump, t), wR = rStump(t)
+      const aOff = yaw + sgn * mix(-0.92, 0.98, u) + rng.range(-0.14, 0.14)
+      const out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(1.08, 0.64, u ** 0.9) * rng.range(0.88, 1.12)
+      seats.push({ p: mad(p, out, wR * 0.78), out, r: shelfR * sc, thick: shelfR * sc * 0.28, woodR: wR, t: u, isSub: false })
+    }
+    for (let i = 0; i < onBough; i++) {
+      const u = (i + 0.45) / onBough, t = mix(0.28, 0.88, u), p = sampleCurve(bough, t), wR = rBough(t)
+      const aOff = yaw - sgn * (0.28 + u * 0.42) + rng.range(-0.14, 0.14)
+      const out = norm([Math.cos(aOff), 0, Math.sin(aOff)])
+      const sc = mix(0.92, 0.62, u) * rng.range(0.88, 1.12)
+      seats.push({ p: mad(p, out, wR * 0.68), out, r: shelfR * sc, thick: shelfR * sc * 0.25, woodR: wR, t: 0.45 + u * 0.2, isSub: false })
+    }
+  }
+
+  // Add 2-3 small secondary budding knuckle-shelves tucked in side crooks (big, medium, small rhythm!).
+  const subN = Math.min(3, Math.max(2, Math.floor(seats.length * 0.45)))
+  for (let i = 0; i < subN; i++) {
+    const base = seats[Math.floor((i + 0.5) / subN * seats.length)]
+    const sideA = Math.atan2(base.out[2], base.out[0]) + (i % 2 ? 1 : -1) * rng.range(0.62, 0.95)
+    const out = norm([Math.cos(sideA), 0, Math.sin(sideA)])
+    const p = [base.p[0] + out[0] * base.woodR * 0.25 - base.out[0] * base.woodR * 0.35, clamp(base.p[1] + rng.range(-0.07, 0.08) * H, H * 0.22, H * 0.88), base.p[2] + out[2] * base.woodR * 0.25 - base.out[2] * base.woodR * 0.35]
+    seats.push({ p, out, r: base.r * rng.range(0.42, 0.56), thick: base.thick * 0.72, woodR: base.woodR, t: base.t, isSub: true })
+  }
+  return { seats, R: shelfR }
+}
+
+/**
+ * Toothfall: one irregular, asymmetrically lobed, knuckled fleshy shelf fused into dead wood.
+ * Closed watertight solid with outward normals; returns an exact underside sampler for dense tooth curtains.
+ */
+export function toothShelf(ctx, m, seat, { knuckle = 0.55, seed = 0 } = {}) {
+  const { rng, pal, height: H } = ctx
+  const R = seat.r, thick = seat.thick, embed = seat.woodR * 0.55
+  const origin = mad(seat.p, seat.out, -embed)
+  const f = frame(origin, [0, 1, 0], seat.out) // +x outward from wood, +y up, +z sideways tangent
+
+  // 3 to 5 irregular asymmetric lobes (largest projecting out near the front middle!).
+  const nLobes = rng.int(3, 5), lobes = []
+  for (let i = 0; i < nLobes; i++) {
+    const u = nLobes > 1 ? i / (nLobes - 1) * 2 - 1 : 0
+    const a = u * 1.18 + rng.range(-0.22, 0.22)
+    const midBoost = 1 - Math.abs(u) * 0.35
+    lobes.push({ a, w: rng.range(0.32, 0.56), h: rng.range(0.24, 0.46) * midBoost })
+  }
+  // 3 to 5 chunky knuckled hummocks across the upper shelf cap.
+  const nKn = rng.int(3, 5), knobs = []
+  for (let i = 0; i < nKn; i++) {
+    const a = rng.range(-1.15, 1.15), rq = rng.range(0.22, 0.74)
+    knobs.push({ x: Math.cos(a) * rq, z: Math.sin(a) * rq, w: rng.range(0.22, 0.38), h: rng.range(0.24, 0.52) * knuckle })
+  }
+  const ph1 = rng.range(0, TAU), ph2 = rng.range(0, TAU)
+
+  const outline = ang => {
+    const wa = wrapPi(ang)
+    const fan = mix(0.22, 1.0, smooth(Math.PI, 1.32, Math.abs(wa)))
+    let lb = 0
+    for (const l of lobes) lb += l.h * Math.exp(-(((wa - l.a) / l.w) ** 2))
+    const cren = 0.055 * Math.sin(wa * 9 + ph1) + 0.03 * Math.cos(wa * 15 + ph2)
+    return Math.max(0.2, fan * (0.76 + lb + cren))
+  }
+
+  const yBot = (ang, q) => {
+    const wa = wrapPi(ang), mid = Math.max(0, Math.cos(wa * 0.55))
+    const vault = (0.28 + 0.52 * (1 - q * q) * (0.82 + 0.18 * mid * smooth(0, 0.3, q))) * thick
+    const bump = 0.08 * thick * Math.sin(wa * 6 + q * 8 + ph1) * Math.sin(Math.PI * q)
+    return -vault * (1 - smooth(0.88, 1, q) * 0.72) + bump
+  }
+
+  const yTop = (ang, q) => {
+    const wa = wrapPi(ang), rOut = outline(wa), lx = Math.cos(wa) * q * rOut, lz = Math.sin(wa) * q * rOut
+    const backCollar = smooth(0.15, -0.45, lx) * thick * 0.65 * (1 - q * 0.3)
+    const dome = thick * (0.48 * Math.sqrt(Math.max(0.01, 1 - q * q * 0.88)) + 0.14 * (1 - q))
+    let kn = 0
+    for (const k of knobs) kn += k.h * Math.exp(-(((lx - k.x) ** 2 + (lz - k.z) ** 2) / (k.w * k.w)))
+    const n = fbm(lx * 3.6 + seed, 0.5, lz * 3.6 + seed, 3)
+    const terrace = (0.09 * n + 0.055 * Math.sin(q * 15 + n * 3.2 + ph2)) * thick * (0.45 + knuckle) * Math.sin(Math.PI * clamp(q))
+    return Math.max(yBot(wa, q) + thick * 0.18, dome + backCollar + kn * thick + terrace)
+  }
+
+  const nu = ctx.k(seat.isSub ? 24 : 38, 14), nv = ctx.k(seat.isSub ? 12 : 18, 8)
+  const lipR = thick * 0.16
+  m.at(f, 1).bind(seat.t * 0.18, 0.12)
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU, rEdge = R * outline(a)
+    let rad, y
+    if (v <= 0.44) {
+      const q = v / 0.44
+      rad = q * rEdge
+      y = yBot(a, q)
+    } else if (v < 0.56) {
+      const s = (v - 0.44) / 0.12, b = (s - 0.5) * Math.PI
+      rad = rEdge + Math.cos(b) * lipR
+      y = mix(yBot(a, 1), yTop(a, 1), 0.5 + 0.5 * Math.sin(b))
+    } else {
+      const q = (1 - v) / 0.44
+      rad = q * rEdge
+      y = yTop(a, q)
+    }
+    return [Math.cos(a) * rad, y, Math.sin(a) * rad]
+  }, {
+    loop: true,
+    paint: (u, v, p, n) => {
+      const isUnder = v < 0.46, isLip = v >= 0.46 && v <= 0.56
+      const q = isUnder ? v / 0.46 : isLip ? 1 : (1 - v) / 0.44
+      const wp = m.world(p), h01 = clamp(wp[1] / H)
+      const g = fbm(p[0] / R * 3.2 + seed, p[1] / R * 3.2, p[2] / R * 3.2, 3)
+      const cCap = mixCol(pal.backAt(clamp(0.16 + q * 0.55 + g * 0.25)), pal.discAt(clamp(0.42 + q * 0.48 + g * 0.22)), smooth(0.18, 0.85, q))
+      const cLip = mixCol(pal.discAt(clamp(0.7 + g * 0.2)), pal.rim, 0.42)
+      const cUnd = pal.discAt(clamp(0.32 + q * 0.52 + g * 0.18))
+      const col = isLip ? cLip : isUnder ? cUnd : cCap
+      const ao = clamp((isUnder ? 0.38 + 0.46 * q : 0.52 + 0.48 * smooth(-0.3, 0.7, n[1])) * ctx.ground(wp), 0.22, 1)
+      const underGlow = isUnder ? (1 - q * 0.4) * smooth(-0.15, 0.35, -g) * 0.24 : isLip ? 0.14 : 0
+      m.root([0, 0, 0], [0, 1, 0], false).bind(seat.t * 0.18, 0.12).flex(0)
+        .skin(isUnder ? 0.72 : 0.54, isUnder ? 0.76 : 0.52, isUnder ? 0.12 : 0.05)
+        .ink(ctx.mark(col, wp, h01), ao)
+        .glow(pal.glow, underGlow * ctx.lit)
+    },
+  })
+  m.at()
+
+  return {
+    outline, f, R, thick,
+    underAt(ang, q) {
+      const rEdge = R * outline(ang), rad = q * rEdge, y = yBot(ang, q)
+      return toWorld(f, [Math.cos(ang) * rad, y, Math.sin(ang) * rad])
+    },
+  }
+}
+
+/**
+ * Toothfall: one long, fine, tapering 3-sided icicle tooth (9-15 tris, exact outward normals)
+ * lit intensely at its tip, with an optional swollen glistening drop gathering at the point.
+ */
+export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18, bendAmt = 0.04, drips = 0, hasDrop = false, floorY = 0.015 } = {}) {
+  const { pal, rng, height: H } = ctx
+  const dropRoom = (hasDrop || drips > 0) ? r0 * 3.8 : 0
+  const maxL = p[1] - floorY - dropRoom
+  const L = Math.min(length, maxL)
+  if (L < r0 * 2.2) return
+
+  const ba = rng.range(0, TAU), bx = Math.cos(ba) * L * bendAmt, bz = Math.sin(ba) * L * bendAmt
+  const a0 = phase * TAU * 7.3 + ba * 0.5
+  const segs = ctx.detail > 0.35 ? 3 : 2
+  const rings = segs === 3 ? [[0, 1.0], [0.36, 0.6], [0.72, 0.25]] : [[0, 1.0], [0.54, 0.42]]
+  const invHyp = 1 / Math.hypot(L, r0), radK = L * invHyp, slope = r0 * invHyp
+  const startY = p[1] + r0 * 1.15
+  const c0 = Math.cos(a0), s0 = Math.sin(a0)
+  const c1 = Math.cos(a0 + TAU / 3), s1 = Math.sin(a0 + TAU / 3)
+  const c2 = Math.cos(a0 + TAU * 2 / 3), s2 = Math.sin(a0 + TAU * 2 / 3)
+  const dirs = [[c0, s0], [c1, s1], [c2, s2]]
+
+  const paintAt = v => {
+    const tip = smooth(0.56, 1, v), hot = smooth(0.78, 1, v)
+    const col = mixCol(pal.discAt(clamp(0.42 + v * 0.48)), pal.tip, tip * 0.74)
+    m.bind(bindFlex, 0.12).flex(L * 0.08, v, phase)
+      .skin(0.76 + tip * 0.14, 0.78 + tip * 0.2, 0.16 + tip * 0.24)
+      .ink(col, 0.48 + 0.52 * smooth(0, 0.62, v))
+      .glow(mixCol(pal.glow, pal.glow2, hot), clamp(tip ** 1.6 * 0.46 + hot * 0.54) * ctx.lit)
+  }
+
+  m.at().root(p, [0, -1, 0], true); m.held = true
+  m.thin(false)
+  const base = m.n
+  for (let j = 0; j < rings.length; j++) {
+    const [v, rk] = rings[j], r = r0 * rk
+    const cx = p[0] + bx * v * v, cy = startY - L * v, cz = p[2] + bz * v * v
+    paintAt(v)
+    for (let i = 0; i < 3; i++) {
+      const [ca, sa] = dirs[i]
+      m.v(cx + ca * r, cy, cz + sa * r, ca * radK, -slope, sa * radK)
+    }
+  }
+  // Sharp lit apex vertex
+  paintAt(1)
+  const tipX = p[0] + bx, tipY = startY - L, tipZ = p[2] + bz
+  const tipIdx = m.v(tipX, tipY, tipZ, 0, -1, 0)
+  for (let j = 0; j < rings.length - 1; j++) {
+    const rA = base + j * 3, rB = base + (j + 1) * 3
+    for (let i = 0; i < 3; i++) {
+      const nxt = (i + 1) % 3
+      m.quad(rA + i, rA + nxt, rB + nxt, rB + i)
+    }
+  }
+  const lastR = base + (rings.length - 1) * 3
+  for (let i = 0; i < 3; i++) m.tri(lastR + i, lastR + (i + 1) % 3, tipIdx)
+
+  // Swollen glistening teardrop gathering directly on the tooth tip.
+  if (hasDrop || drips > 0) {
+    const ds = r0 * rng.range(1.65, 2.35)
+    if (tipY - ds * 3.4 > floorY) {
+      turned(m, [tipX, tipY + r0 * 0.45, tipZ], [0, -1, 0], ds, PROFILES.drop, {
+        sides: ctx.detail > 0.35 ? 6 : 4,
+        paint: v => m.bind(bindFlex, 0.12).flex(L * 0.09, 1, phase)
+          .skin(0.88, 1.0, 0.42).ink(pal.tip).glow(pal.glow2, (0.7 + 0.3 * v) * ctx.lit),
+      })
+    }
+    // Optional detached falling droplet strictly hovering well above the ground (never ground pebbles!).
+    let dy = tipY - ds * 5.2
+    for (let k = 0; k < drips; k++) {
+      const s = ds * mix(0.72, 0.48, k / Math.max(1, drips))
+      if (dy - s * 4.2 < Math.max(floorY, H * 0.038)) break
+      turned(m, [tipX, dy, tipZ], [0, -1, 0], s, PROFILES.drop, {
+        sides: ctx.detail > 0.35 ? 6 : 4,
+        paint: v => m.bind(bindFlex, 0.12).flex(L * 0.11, 1, phase + (k + 1) * 0.08)
+          .skin(0.9, 1.0, 0.42).ink(pal.tip).glow(pal.glow2, (0.78 + 0.22 * v) * ctx.lit),
+      })
+      dy -= s * (4.6 + k * 1.4)
+    }
   }
   m.held = false
 }
 
 /**
- * Flamecoral: colour law giving a crisp creamy-white foot breaking sharply into saturated hues and burning tips.
+ * Flamecoral: sharp vivid colour law — creamy pale foot breaking crisply into saturated fluted hues and burning tips.
  */
 export function flameColor(pal, T) {
-  const foot = mixCol([0.93, 0.92, 0.9], pal.rim, 0.24)
-  const mid = mixCol(pal.stemAt(clamp(0.4 + T * 0.6)), pal.discAt(clamp(0.35 + T * 0.65)), 0.65)
-  const hot = mixCol(pal.tip, pal.glow2, 0.55)
-  const s1 = smooth(0.14, 0.44, T), s2 = smooth(0.62, 0.96, T)
+  const foot = mixCol([0.76, 0.73, 0.68], pal.rim, 0.26)
+  const mid1 = pal.stemAt(clamp(0.45 + T * 0.55))
+  const mid2 = pal.discAt(clamp(0.28 + T * 0.72))
+  const mid = mixCol(mid1, mid2, smooth(0.24, 0.74, T))
+  const hot = mixCol(pal.tip, pal.glow2, 0.58)
+  const s1 = smooth(0.1, 0.29, T), s2 = smooth(0.64, 0.89, T)
   return mixCol(mixCol(foot, mid, s1), hot, s2)
 }
 
 /**
- * Flamecoral: recursively grown forked, deeply fluted fingers with crown-tipped flame prongs.
+ * Flamecoral: buried gnarled, fluted root-lump that melts tangentially into the soil (zero white disc!).
+ * Returns { footH, rootP(x, z) } for planting crowded flame tongues deep inside the root caudex.
+ */
+export function flameFoot(ctx, m, R, footH, { flutes = 6, leanDir = [1, 0, 0], stretch = 1, seed = 0 } = {}) {
+  const { rng, pal, height: H } = ctx
+  const lobes = rng.int(5, 8), ph1 = rng.range(0, TAU), ph2 = rng.range(0, TAU)
+  const paleFoot = mixCol([0.76, 0.73, 0.68], pal.rim, 0.26)
+  const soilDark = scaleCol(pal.base, 0.52)
+  const sx = -leanDir[2], sz = leanDir[0]
+
+  const nu = ctx.k(40, 18), nv = ctx.k(14, 7)
+  m.at()
+  // v = 0 outer soil-melting skirt -> v = 1 central crown (r decreases, y increases -> outward normals!).
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU
+    const rootLobe = 1 + 0.34 * Math.sin(a * lobes + ph1) * (1 - v) ** 1.35 + 0.17 * Math.cos(a * (lobes + 2) + ph2) * (1 - v)
+    const rib = 1 + 0.11 * Math.cos(a * (flutes * 2) + v * 2.5) * Math.sin(v * Math.PI)
+    const q = (1 - v) ** 0.88
+    const rad = R * 1.26 * q * rootLobe * rib
+    const lx = Math.cos(a) * rad * stretch, lz = Math.sin(a) * rad
+    const x = leanDir[0] * lx + sx * lz, z = leanDir[2] * lx + sz * lz
+    const knurl = fbm(x / R * 3.8 + seed, v * 3.2, z / R * 3.8 + seed, 3) * footH * 0.16 * v * Math.sin(v * Math.PI)
+    // Tangential slope into y = 0 (v ** 1.65) so the buried root lump melts smoothly into the ground!
+    const y = Math.max(0.001 * H, footH * (v ** 1.65) + knurl)
+    return [x, y, z]
+  }, {
+    loop: true,
+    paint: (u, v, p, n) => {
+      const a = u * TAU, groove = Math.max(0, -Math.cos(a * (flutes * 2) + v * 2.5)) ** 3
+      const g = fbm(p[0] / R * 4.2 + seed, p[1] / R * 4.2, p[2] / R * 4.2, 3)
+      const earthBlend = smooth(0.02, 0.34, v)
+      const crownWarm = smooth(0.68, 1.0, v)
+      const col = mixCol(mixCol(soilDark, paleFoot, earthBlend), flameColor(pal, 0.24), crownWarm * 0.45)
+      const shaded = scaleCol(col, 0.8 + 0.22 * (1 - groove * 0.65) + g * 0.1)
+      const ao = clamp((0.28 + 0.72 * smooth(0, 0.42, v)) * (0.72 + 0.28 * smooth(-0.4, 0.8, n[1])), 0.22, 1)
+      m.root([0, 0, 0], [0, 1, 0], false).bind(v * 0.08, 0.1).flex(0)
+        .skin(0.32 + earthBlend * 0.28, 0.28 + earthBlend * 0.18)
+        .ink(ctx.mark(shaded, p, v * 0.12), ao).glow()
+    },
+  })
+
+  // Short gnarled creeping root-folds emerging from the melting lobes and diving straight into the soil.
+  const nVeins = Math.min(lobes, ctx.detail > 0.3 ? 7 : 4)
+  for (let i = 0; i < nVeins; i++) {
+    const a = i / nVeins * TAU + ph1 / lobes + rng.range(-0.18, 0.18)
+    const ca = Math.cos(a), sa = Math.sin(a)
+    const dx = leanDir[0] * ca * stretch + sx * sa, dz = leanDir[2] * ca * stretch + sz * sa
+    const rStart = R * 0.78, rEnd = R * rng.range(1.22, 1.56)
+    const pts = curve([
+      [dx * rStart, footH * 0.28, dz * rStart],
+      [dx * mix(rStart, rEnd, 0.48), footH * 0.16, dz * mix(rStart, rEnd, 0.48)],
+      [dx * rEnd, 0.002 * H, dz * rEnd],
+    ], ctx.k(7, 4))
+    tube(m.at(), pts, {
+      keepRoot: true, sides: ctx.sides(6), cap: 'point',
+      radius: t => R * mix(0.14, 0.025, t ** 0.85),
+      paint: t => m.root([0, 0, 0], [0, 1, 0], false).bind(0, 0.1).flex(0)
+        .skin(0.35, 0.32).ink(mixCol(paleFoot, soilDark, smooth(0.15, 0.95, t)), 0.45 + 0.4 * (1 - t)).glow(),
+    })
+  }
+  return { footH }
+}
+
+/**
+ * Flamecoral: recursively grown flattened, deeply fluted fingers forking 2-3 times in palmate fans,
+ * gathering inward into one crowded flame-shaped mass with sharp pale-to-burning gradient.
  */
 export function flameFork(ctx, m, start, dir, L, r0, level, o) {
   const { rng, pal, height: H } = ctx
-  const N = ctx.k(level === 0 ? 11 : 8, 5), pts = [], q = rng.range(0, TAU)
-  let p = start, d = norm([dir[0], Math.max(0.18, dir[1]), dir[2]])
+  const N = ctx.k(level === 0 ? 9 : level === 1 ? 7 : 5, 4), pts = [], q = rng.range(0, TAU)
+  let p = start, d = norm([dir[0], Math.max(0.2, dir[1]), dir[2]])
   for (let i = 0; i <= N; i++) {
     const t = i / N
     pts.push(p)
-    const flick = Math.sin(t * 4.5 + q) * o.wander * 0.22
-    const upPull = norm([o.leanDir[0] * o.lean + Math.cos(q) * flick, 1.0, o.leanDir[2] * o.lean + Math.sin(q) * flick])
-    d = steer(d, upPull, (0.45 + t * 0.9) / N * 1.8)
-    d = norm([d[0], Math.max(0.16, d[1]), d[2]])
+    const h01 = clamp(p[1] / H)
+    const flick = Math.sin(t * 4.8 + q) * o.wander * 0.24
+    // Gather tongues gently inward toward the rising flame apex so the whole colony reads as ONE flame!
+    const toApexX = (o.apex[0] - p[0]) / (H * 0.45 + 1e-4)
+    const toApexZ = (o.apex[2] - p[2]) / (H * 0.45 + 1e-4)
+    const gather = smooth(0.14, 0.72, h01) * o.gather
+    const upPull = norm([
+      o.leanDir[0] * o.lean + toApexX * gather + Math.cos(q) * flick,
+      1.15,
+      o.leanDir[2] * o.lean + toApexZ * gather + Math.sin(q) * flick,
+    ])
+    d = steer(d, upPull, (0.55 + t * 0.95) / N * 1.9)
+    d = norm([d[0], Math.max(0.18, d[1]), d[2]])
     p = mad(p, d, L / N)
   }
-  const t0 = o.t0, t1 = Math.min(1, t0 + (1 - t0) * (level >= o.maxLevel ? 1 : 0.46))
-  const r1 = r0 * (level >= o.maxLevel ? 0.22 : 0.68)
+
+  const isTip = level >= o.maxLevel
+  const spanT = isTip ? (1 - o.t0) : (1 - o.t0) * (level === 0 ? 0.38 : level === 1 ? 0.48 : 0.56)
+  const t0 = o.t0, t1 = Math.min(1, t0 + spanT)
+  const r1 = r0 * (isTip ? 0.16 : 0.74)
   const flutes = Math.max(4, o.flutes - Math.min(2, level))
+  const flat = clamp(o.flat * (1 - level * 0.08), 0.26, 0.54)
+  const palm = isTip ? 0 : 0.48
+
+  const fs = frames(pts)
+  // Align frame x-axis with parent blade plane when available so palmate forks stay coplanar & sculpted!
+  if (o.bladeX) {
+    const x0 = sub(o.bladeX, mul(fs[0].y, dot(o.bladeX, fs[0].y)))
+    if (len(x0) > 1e-4) {
+      const nx0 = norm(x0)
+      const angAlign = Math.atan2(-dot(nx0, fs[0].z), dot(nx0, fs[0].x))
+      for (const fr of fs) {
+        fr.x = norm(rotate(fr.x, fr.y, angAlign))
+        fr.z = cross(fr.x, fr.y)
+      }
+    }
+  }
+
   m.at()
-  tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(Math.max(8, flutes * 2 + 2)), cap: level >= o.maxLevel ? 'point' : 'round',
-    flat: o.flat, twist: o.twist,
-    radius: t => mix(r0, r1, t ** 0.85) * (1 + 0.12 * Math.exp(-t * 10)),
-    section: (a, t) => 1 + o.fluteDepth * Math.cos(a * flutes) * Math.sin(Math.PI * clamp(0.08 + t * 0.88)),
+  tube(m, fs, {
+    keepRoot: true, sides: ctx.sides(Math.max(6, flutes * 2)), cap: isTip ? 'point' : 'round',
+    flat, twist: o.twist * (isTip ? 0.65 : 1),
+    radius: t => mix(r0, r1, t ** 0.82) * (1 + 0.16 * Math.exp(-t * 10)),
+    section: (a, t) => {
+      const fl = o.fluteDepth * (0.74 * Math.cos(a * flutes) + 0.26 * Math.cos(a * flutes * 2)) * Math.sin(Math.PI * clamp(0.06 + t * 0.9))
+      const crotchFlare = palm * smooth(0.52, 1, t) ** 1.35 * (Math.cos(a) ** 2)
+      return Math.max(0.32, 1 + fl + crotchFlare)
+    },
     paint: (t, a, wp) => {
-      const T = mix(t0, t1, t), groove = Math.max(0, -Math.cos(a * flutes)) ** 4
-      const burn = smooth(0.52, 1, T), col = flameColor(pal, T)
-      const ao = clamp(ctx.ground(wp) * (0.76 + 0.24 * (1 - groove * 0.55)), 0.35, 1)
-      m.root(o.rootP, [0, 1, 0], true).bind(T * 0.72, 0.1).flex(H * 0.085, T, o.phase)
-        .skin(0.55 + burn * 0.35, 0.48 + burn * 0.35, burn * 0.2)
-        .ink(ctx.mark(col, wp, T), ao)
-        .glow(mixCol(pal.glow, pal.glow2, smooth(0.7, 1, T)), clamp(burn ** 1.8 * 0.92 + groove * smooth(0.28, 0.75, T) * 0.38) * ctx.lit)
+      const h01 = clamp((wp[1] - H * 0.04) / (H * 0.92))
+      const T = clamp(mix(mix(t0, t1, t), h01, 0.36))
+      const groove = Math.max(0, -Math.cos(a * flutes)) ** 3
+      const burn = smooth(0.56, 1, T), hot = smooth(0.76, 1, T)
+      const col = flameColor(pal, T)
+      const ao = clamp(ctx.ground(wp) * (0.7 + 0.3 * (1 - groove * 0.6)), 0.32, 1)
+      m.root(o.rootP, [0, 1, 0], true).bind(T * 0.72, 0.1).flex(H * 0.08, T, o.phase)
+        .skin(0.56 + burn * 0.34, 0.44 + burn * 0.38, burn * 0.22)
+        .ink(ctx.mark(scaleCol(col, 0.86 + 0.16 * (1 - groove * 0.5)), wp, T), ao)
+        .glow(mixCol(pal.glow, pal.glow2, hot), clamp(burn ** 1.7 * 0.94 + groove * smooth(0.3, 0.8, T) * 0.36) * ctx.lit)
     },
   })
-  const end = pts[N], endDir = norm(sub(pts[N], pts[N - 1]))
-  if (level >= o.maxLevel) {
-    // Crown-tipped coral prongs (Artomyces-style flickering flame tips).
-    if (o.crowned && ctx.detail >= 0.35 && r1 > H * 0.003) {
-      const prongs = rng.int(3, 5), px = perp(endDir), pz = cross(endDir, px), pL = L * rng.range(0.18, 0.32)
+
+  const endF = fs[N], end = endF.o, endDir = endF.y
+  if (isTip) {
+    // Flickering crown-tipped micro-flames (Artomyces-style prongs).
+    if (o.crowned && ctx.detail >= 0.32 && r1 > H * 0.0022) {
+      const prongs = rng.int(2, 4), pL = L * rng.range(0.22, 0.36)
       for (let k = 0; k < prongs; k++) {
-        const a = k / prongs * TAU + q
-        const pd = norm(add(mul(endDir, 0.85), add(mul(px, Math.cos(a) * 0.55), mul(pz, Math.sin(a) * 0.55))))
-        const tipPts = [mad(end, endDir, -r1 * 0.5), mad(end, pd, pL * 0.55), mad(mad(end, pd, pL), [0, 1, 0], pL * 0.2)]
+        const s = prongs > 1 ? (k / (prongs - 1) * 2 - 1) : 0
+        const pd = norm(add(mul(endDir, 0.9), add(mul(endF.x, s * 0.52), mul(endF.z, rng.range(-0.22, 0.22)))))
+        const tipPts = [mad(end, endDir, -r1 * 0.45), mad(end, pd, pL * 0.55), mad(mad(end, pd, pL), [0, 1, 0], pL * 0.25)]
         tube(m, tipPts, {
-          keepRoot: true, sides: ctx.sides(5), cap: 'point',
-          radius: t => r1 * 0.62 * (1 - t * 0.8),
-          paint: t => m.root(o.rootP, [0, 1, 0], true).bind(0.72 + t * 0.12, 0.1).flex(H * 0.11, 0.9 + t * 0.1, o.phase + k * 0.04)
-            .skin(0.85, 0.85, 0.2).ink(flameColor(pal, 0.88 + t * 0.12)).glow(pal.glow2, (0.75 + 0.25 * t) * ctx.lit),
+          keepRoot: true, sides: 4, flat: 0.45, cap: 'point',
+          radius: t => r1 * 0.72 * (1 - t * 0.82),
+          paint: t => m.root(o.rootP, [0, 1, 0], true).bind(0.72 + t * 0.14, 0.1).flex(H * 0.1, 0.88 + t * 0.12, o.phase + k * 0.04)
+            .skin(0.88, 0.86, 0.24).ink(flameColor(pal, 0.88 + t * 0.12)).glow(pal.glow2, (0.78 + 0.22 * t) * ctx.lit),
         })
       }
     }
     return
   }
-  const kids = rng.chance(o.split3) ? 3 : 2
-  const baseA = rng.range(0, TAU), bx = perp(endDir), bz = cross(endDir, bx)
+
+  // Fork predominantly along the wide palmate plane of the flattened blade!
+  const kids = rng.chance(o.split3 * (level === 0 ? 1.15 : 0.72)) ? 3 : 2
+  const twistNext = rng.range(-0.65, 0.65)
+  const splitPlane = norm(rotate(endF.x, endDir, twistNext * 0.35))
+  const splitNorm = cross(splitPlane, endDir)
   for (let i = 0; i < kids; i++) {
-    const a = baseA + i / kids * TAU + rng.range(-0.35, 0.35)
-    const spread = o.spread * rng.range(0.35, 0.72)
-    const cd = norm(add(mul(endDir, 1), add(mul(bx, Math.cos(a) * spread), mul(bz, Math.sin(a) * spread))))
-    const childStart = mad(end, endDir, -r1 * 0.45)
-    flameFork(ctx, m, childStart, cd, L * rng.range(0.68, 0.88), r1 * rng.range(0.82, 0.96), level + 1, {
-      ...o, t0: t1, phase: o.phase + (i + 1) * 0.06,
+    const s = kids > 1 ? (i / (kids - 1) * 2 - 1) : 0
+    const fanAng = s * mix(0.28, 0.56, o.spread) * rng.range(0.84, 1.16)
+    const zJitter = rng.range(-0.18, 0.18) * o.spread
+    const cd = norm(add(mul(endDir, Math.cos(fanAng)), add(mul(splitPlane, Math.sin(fanAng)), mul(splitNorm, zJitter))))
+    const childStart = add(mad(end, endDir, -r1 * 0.52), mul(endF.x, s * r1 * 0.46))
+    const asymL = i === 0 ? rng.range(0.76, 0.92) : rng.range(0.64, 0.84)
+    flameFork(ctx, m, childStart, cd, L * asymL, r1 * rng.range(0.76, 0.92), level + 1, {
+      ...o, t0: t1, bladeX: norm(rotate(splitPlane, cd, rng.range(-0.45, 0.45))),
+      phase: o.phase + (i + 1) * 0.055,
     })
   }
 }
