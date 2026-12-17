@@ -11,6 +11,8 @@ import '../parts/canopy-cordwood.js'
 import '../parts/canopy-parasol.js'
 import '../parts/canopy-weeper.js'
 import '../parts/canopy-spirewood.js'
+import '../parts/canopy-plumepalm.js'
+import '../parts/canopy-bottlewood.js'
 
 defineFamily({
   id: 'cordwood', name: 'Cordwoods', habitat: 'canopy', echo: 'banyans and strangler figs',
@@ -58,4 +60,20 @@ defineFamily({
     else stock.cover(ctx, m, sk)
     stock.heads(ctx, m, sk); stock.growth(ctx, m, sk)
   },
+})
+
+defineFamily({
+  id: 'plumepalm', name: 'Plumepalms', habitat: 'canopy', echo: 'palms, tree ferns and cycads',
+  about: 'A trunk of spiral plates, leaf-scar rings or old frond stubs under a burst of great arching fronds. The leaflets hang as tongues, stand as combs or spread as pleated fans, lit along their veins, and young fronds wait coiled in the heart.',
+  height: [4, 20], form: { palm: 3, palmclump: 1 }, stem: { plated: 1 }, cover: { bare: 1 }, tip: { plume: 1 }, growth: { none: 1 },
+  genes: { girth: [0.02, 0.04], lean: [0, 0.8], wander: [0, 0.3], flare: [0.2, 0.8], droop: [-0.3, 0.6], tipSize: [0.85, 1.2] },
+  headSize: 0.42, headGap: 0.5, nouns: ['palm', 'plume', 'fern', 'frond', 'crown'],
+})
+
+defineFamily({
+  id: 'bottlewood', name: 'Bottlewoods', habitat: 'canopy', echo: 'baobabs and bottle trees',
+  about: 'A swollen, fleshy body with deep folds, hollow inside, its wall opened by lipped windows onto a glowing cavity. Some grow as a fused pair or a tall flask. Above it twitches a small, nervous crown of jittery twigs tipped with lit tufts.',
+  height: [4, 16], form: { bottle: 1 }, stem: { bottle: 1 }, cover: { bare: 1 }, tip: { tuft: 1 }, growth: { none: 1 }, skins: { plain: 3, mottled: 3, marbled: 2 },
+  genes: { girth: [0.11, 0.2], arms: [3, 7], tiers: [2, 4], wander: [0.6, 1], lean: [0, 0.3], holes: [0.3, 1], tipSize: [0.8, 1.3], tipCount: [0.5, 1] },
+  headSize: 0.05, nouns: ['bottle', 'flask', 'urn', 'gourd', 'jar'],
 })
