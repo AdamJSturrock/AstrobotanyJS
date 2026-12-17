@@ -1,9 +1,9 @@
 // Families of team between: half plant, half creature. A plant's job done with an animal's body.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, dist, dot, lerp, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, lerp, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
-import { PROFILES, tube, turned } from '../core/shapes.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { ride } from '../parts/ride.js'
 import { embryo } from '../parts/swell.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
@@ -71,3 +71,137 @@ defineFamily({
     m.at()
   },
 })
+
+defineFamily({
+  id: 'backbone', poster: 25, name: 'Backbones', habitat: 'between', echo: 'tree ferns and the spine of a snake', about: 'A column of vertebrae that rises, arches over and coils its tail. Each bone is a fluted drum with three spurs and a pair of fronds for ribs; the discs between them glow, and a swallow runs down it like a wave.',
+  height: [1, 5], skins: { plain: 4, mottled: 2, marbled: 2 }, roots: { web: 3, none: 1 }, nouns: ['spine', 'column', 'serpent', 'chord', 'ladder', 'vertebra'],
+  genes: { girth: [0.035, 0.06, 0.045, 'Bone width', 'shape'], arms: [1, 1.7, 1, 'Columns', 'shape'], curl: [0.6, 1.4, 1, 'Tail coil', 'shape'], coverLength: [0.7, 1.4], spur: [0.6, 1.5, 1, 'Spurs', 'shape'], breath: [0.4, 0.9], beat: [0.2, 0.5], tempo: [0.2, 0.5], throb: [0, 0], restless: [0.4, 1.2], run: [0.5, 1], signal: [0.2, 0.6], train: [1.5, 4], wave: [0, 0], ring: [0, 0] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['arch', 'swan', 'hook', 'arch', 'lean'])), frond = ctx.once('frond', r => r.pick(['comb', 'strap', 'comb', 'fan'])), a0 = rng.range(0, TAU), X = [Math.cos(a0), 0, Math.sin(a0)]
+    stock.roots(ctx, m, foot([0, 0, 0], H * g.girth * 1.6))
+    column(ctx.fork('col0'), m, [0, 0, 0], a0, H, kind, frond)
+    if (Math.round(g.arms) > 1) { const s = rng.range(0.62, 0.8); column(ctx.fork('col1'), m, mul(X, H * rng.range(0.8, 1)), a0 + Math.PI + rng.range(-0.5, 0.5), H * s, kind === 'lean' ? 'arch' : kind, frond) }
+    m.at()
+  },
+})
+const SPINES = { arch: [[0, 0.02], [0.01, 0.3], [0.08, 0.62], [0.3, 0.9], [0.6, 0.88], [0.8, 0.62], [0.86, 0.38]], swan: [[0, 0.02], [0.1, 0.22], [0.2, 0.42], [0.1, 0.64], [-0.04, 0.82], [0.06, 1], [0.26, 1.02], [0.36, 0.86]], hook: [[0, 0.02], [0.02, 0.4], [0.1, 0.78], [0.28, 0.98], [0.48, 0.96], [0.6, 0.76], [0.62, 0.52]], lean: [[0, 0.02], [0.06, 0.25], [0.2, 0.5], [0.38, 0.7], [0.6, 0.8], [0.82, 0.78], [0.98, 0.66]] }
+/** One column of vertebrae standing at `base`, arching towards angle a. */
+function column(ctx, m, base, a, H, kind, frondKind) {
+  const { rng, g, pal } = ctx, X = [Math.cos(a), 0, Math.sin(a)], Z = [-Math.sin(a), 0, Math.cos(a)], r0 = H * g.girth, wob = rng.range(0, 9), fl = rng.int(9, 16), gapK = rng.range(1.5, 1.95)
+  const main = curve(SPINES[kind].map(([x, y], i) => i ? [x + rng.range(-0.04, 0.04), y * rng.range(0.92, 1.05)] : [x, y]), ctx.k(110, 44)).map(([x, y]) => [x * H, Math.max(r0 * 0.5, y * H)])
+  // The tail rolls up into a coil, turning faster as it thins; it rolls the other way if it would touch the ground.
+  const coil = sign => { const n = ctx.k(56, 22), Lc = H * 0.34 * g.curl, turn = mix(2.2, 4.4, rng.next()) * g.curl, out = []; let [x, y] = main[main.length - 1], [px, py] = main[main.length - 2], d = [x - px, y - py]; const l = Math.hypot(...d); d = [d[0] / l, d[1] / l]; for (let j = 1; j <= n; j++) { const f = j / n, e = turn / n * (0.3 + 1.6 * f) * sign; d = [d[0] * Math.cos(e) - d[1] * Math.sin(e), d[0] * Math.sin(e) + d[1] * Math.cos(e)]; x += d[0] * Lc / n * (1.35 - f * 0.9); y += d[1] * Lc / n * (1.35 - f * 0.9); out.push([x, y]) } return out }
+  let tail = coil(rng.sign()); if (Math.min(...tail.map(p => p[1])) < r0 * 0.6) tail = coil(-Math.sign(tail[tail.length - 1][0] - main[main.length - 1][0]) || 1); if (Math.min(...tail.map(p => p[1])) < r0 * 0.6) { const lo = Math.min(...tail.map(p => p[1])); tail = tail.map(([x, y]) => [x, y + (r0 * 0.6 - lo) * smooth(0, 0.3, (y - lo) / H + 0.01)]) }
+  const pts = [...main, ...tail].map(([x, y]) => add(base, add(mul(X, x), add([0, y, 0], mul(Z, H * 0.05 * Math.sin(x / H * 4 + wob) * smooth(0, H * 0.3, y)))))), cum = [0]
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i], pts[i - 1]))
+  const Lt = cum[cum.length - 1], R = s => r0 * (1 - 0.84 * clamp(s / Lt) ** 1.1)
+  let j = 0; const atS = s => { while (j < pts.length - 2 && cum[j + 1] < s) j++; const u = clamp((s - cum[j]) / (cum[j + 1] - cum[j] || 1)); return { p: lerp(pts[j], pts[j + 1], u), T: norm(sub(pts[Math.min(pts.length - 1, j + 2)], pts[Math.max(0, j - 1)])) } }
+  const V = []; for (let s = r0 * 0.4; s < Lt - R(s) * 0.5;) { const r = R(s), sp = r * gapK * 0.92, q = atS(s + sp * 0.5), t = (s + sp * 0.5) / Lt, S = norm(sub(Z, mul(q.T, dot(q.T, Z)))); V.push({ c: q.p, T: q.T, S, D: cross(S, q.T), r, Ld: sp * 0.64, t, f: t * 0.95, ph: t * 0.6, A: H * 0.07 * t }); s += sp }
+  const set = (v, along = v.t, extra = 0) => m.bind(v.f, v.ph).flex(v.A + extra, Math.min(1, along), v.ph)
+  m.at()
+  // Feet: knuckled toes that grip the ground round the first bone.
+  const v0 = V[0]
+  for (let i = 0, n = rng.int(4, 6); i < n; i++) { const b = i / n * TAU + rng.range(-0.3, 0.3), o = add(mul(X, Math.cos(b)), mul(Z, Math.sin(b))), l = r0 * rng.range(2.2, 3.2), q = curve([add(base, add(mul(o, r0 * 0.5), [0, r0 * 0.9, 0])), add(base, add(mul(o, l * 0.55), [0, r0 * 0.75, 0])), add(base, add(mul(o, l), [0, 0, 0]))], ctx.k(14, 7)); tube(m, q, { keepRoot: true, sides: ctx.sides(9), cap: 'point', radius: t => r0 * 0.36 * (1 - t * 0.7) * knuckleAt(t, 3), paint: (t, a2, p) => m.root(base, UP, false).bind(0, 0).flex(0).skin(0.3, 0.5).ink(ctx.mark(pal.stemAt(0.05 + t * 0.15), p, 0.05), ctx.ground(p)).glow(pal.glow, smooth(0.8, 1, t) * 0.5 * ctx.lit) }) }
+  V.forEach((v, k) => {
+    const { c, T, S, D, r, Ld, t } = v, prof = s => 0.82 + 0.2 * smooth(0, 0.16, s) * smooth(1, 0.84, s) + 0.05 * Math.sin(Math.PI * s) + 0.09 * (Math.exp(-((s - 0.13) ** 2) * 500) + Math.exp(-((s - 0.87) ** 2) * 500)), axis = s => add(c, mul(T, (s - 0.5) * Ld))
+    // The drum: fluted, lipped at both ends.
+    surface(m, ctx.k(Math.max(24, fl * 3), 10), ctx.k(9, 5), (u, s) => { const b = u * TAU, rr = r * prof(s) * (1 - 0.08 * Math.abs(Math.cos(b * fl / 2)) ** 2); return add(axis(s), add(mul(S, Math.cos(b) * rr), mul(D, Math.sin(b) * rr))) }, { loop: true, paint: (u, s, p) => { const b = u * TAU, fz = Math.abs(Math.cos(b * fl / 2)) ** 2, lip = Math.exp(-((s - 0.13) ** 2) * 500) + Math.exp(-((s - 0.87) ** 2) * 500), back = Math.max(0, Math.sin(b)); const bone = pal.stemAt(clamp(0.3 + 0.6 * t)).map((q, i) => mix(q, pal.rim[i], 0.18 + lip * 0.45 + back * 0.12)); set(v); m.root(axis(s), T, false).skin(0.3, 0.6).ink(ctx.mark(bone.map(q => q * (1 - fz * 0.3)), p, t), ctx.ground(p) * (0.72 + 0.28 * back)).glow(pal.glow, back ** 6 * (1 - fz) * 0.25 * ctx.lit) } })
+    // The disc to the next bone: a soft lit cushion.
+    const w = V[k + 1]
+    if (w) { const e1 = mad(c, T, Ld * 0.43), e2 = mad(w.c, w.T, -w.Ld * 0.43); tube(m, [e1, lerp(e1, e2, 0.5), e2], { keepRoot: true, sides: ctx.sides(14), cap: 'none', radius: s => mix(r, w.r, s) * 0.8 * (1 + 0.14 * Math.sin(Math.PI * s)), paint: (s, b, p) => { m.bind(mix(v.f, w.f, s), mix(v.ph, w.ph, s)).flex(mix(v.A, w.A, s), mix(v.t, w.t, s), mix(v.ph, w.ph, s)).root(lerp(e1, e2, s), T, false).skin(0.85, 0.8, 0.25).ink(pal.discAt(0.05 + 0.35 * Math.sin(Math.PI * s))).glow(pal.glow, (0.45 + 0.5 * Math.sin(Math.PI * s)) * ctx.lit) } }) }
+    // Three spurs: one up the back, two out to the sides, each with a lit knob.
+    const spur = (o, dir, l, w0, flat) => { const q = curve([o, mad(o, dir, l * 0.55), add(mad(o, dir, l), mul(T, l * 0.22))], ctx.k(7, 4)); tube(m, sided(q, T), { keepRoot: true, sides: ctx.sides(8), flat, cap: 'round', radius: s => w0 * (1 - s * 0.7), paint: (s, b, p) => { set(v); m.root(c, T, false).skin(0.3, 0.55).ink(ctx.mark(pal.stemAt(clamp(0.25 + 0.6 * t + s * 0.2)), p, t), 0.7 + 0.3 * s).glow() } }); const e = q[q.length - 1]; set(v); turned(m, e, norm(sub(e, q[q.length - 2])), w0 * 0.5, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.root(c, T, false).skin(0.7, 0.9).ink(pal.nubAt(0.7)).glow(pal.glow2, 0.85 * ctx.lit) }); return { e, d: norm(sub(e, q[q.length - 2])) } }
+    spur(mad(c, D, r * 0.75), norm(add(D, mul(T, 0.4))), r * 1.5 * g.spur, r * 0.34, 0.35)
+    const env = smooth(0.04, 0.16, t) * (1 - smooth(0.55, 0.75, t)), Lf = (k % 2 ? 0 : 1) * r * rng.range(4.2, 6.4) * g.coverLength * env
+    for (const sg of [-1, 1]) {
+      const sp = spur(mad(c, S, sg * r * 0.78), norm(add(mul(S, sg), add(mul(D, 0.3), mul(T, 0.15)))), r * 1.2 * g.spur, r * 0.27, 0.42)
+      if (Lf > r * 1.3) fern(ctx, m, sp.e, norm(add(mul(S, sg), add(mul(D, 0.35), mul(T, 0.12)))), T, D, Lf, r * mix(1, 1.5, rng.next()), frondKind, v, sg, set)
+    }
+  })
+  // A lit bud at the very end of the coil.
+  const e = pts[pts.length - 1], last = V[V.length - 1] ?? { f: 1, ph: 0.6, A: H * 0.07, t: 1 }; set(last, 1); turned(m, e, norm(sub(e, pts[pts.length - 2])), R(Lt) * 1.4, PROFILES.drop, { sides: ctx.sides(9), paint: () => m.root(e, UP, false).skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
+}
+const knuckleAt = (t, n) => 1 + 0.22 * Math.exp(-(((t * n) % 1 - 0.5) ** 2) * 50)
+/** A frond for a rib: a rachis that arches out and wraps towards the belly, set with paired leaflets that sweep to its tip. */
+function fern(ctx, m, p0, d0, T, D, L, W, kind, v, sg, set) {
+  const { pal, rng } = ctx, N = ctx.k(16, 7), pts = [], goal = norm(add(mul(D, -1), [0, -0.35, 0])), n = ctx.count(kind === 'fan' ? 8 : 11) + 3; let p = p0, d = d0
+  for (let i = 0; i <= N; i++) { pts.push(p); p = mad(p, d, L / N); d = steer(d, goal, 2.4 / N * (0.25 + 1.1 * i / N)) }
+  const tan = f => { const i = Math.round(clamp(f) * N); return norm(sub(pts[Math.min(N, i + 1)], pts[Math.max(0, i - 1)])) }, along = s => v.t + 0.3 * s
+  m.root(p0, d0, true); m.held = true
+  tube(m, pts, { keepRoot: true, sides: ctx.sides(5), cap: 'point', radius: s => W * 0.07 * (1.2 - s), paint: s => { set(v, along(s), L * 0.25 * s); m.skin(0.5, 0.5).ink(pal.leafAt(0.15 + s * 0.4)).glow(pal.glow, 0.3 * ctx.lit) } })
+  for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+    const f = mix(0.12, 0.97, i / (n - 1)), q = at(pts, f * N), tq = tan(f), w = norm(sub(T, mul(tq, dot(T, tq)))), nn = cross(tq, w), dir = norm(add(mul(w, side), add(mul(tq, kind === 'strap' ? 1.4 : 0.65), mul(nn, 0.12)))), y = cross(dir, nn)
+    const len = L * (kind === 'fan' ? 0.42 : kind === 'strap' ? 0.3 : 0.26) * Math.sin(Math.PI * Math.min(1, 0.18 + f * 0.9)) ** 0.7, wid = len * (kind === 'fan' ? 0.42 : 0.2)
+    surface(m, ctx.k(4, 2), ctx.k(6, 3), (u, s) => { const x = (u - 0.5) * 2, bw = wid * Math.sin(Math.PI * Math.min(1, 0.08 + s * 0.95)) ** (kind === 'fan' ? 0.4 : 0.8); return add(q, add(mul(dir, s * len), add(mul(y, x * bw * 0.5), mul(nn, -s * s * len * 0.18 + Math.abs(x) * bw * 0.12)))) }, {
+      thin: true, paint: (u, s, pp) => { const x = Math.abs(u - 0.5) * 2; set(v, along(f) + 0.06 * s, L * 0.25 * f + len * 0.3 * s); m.skin(0.78, 0.5).ink(ctx.mark(pal.leafAt(clamp(0.25 + f * 0.45 + s * 0.25)), pp, v.t), 0.6 + 0.4 * s).glow(pal.glow, clamp((1 - smooth(0, 0.18, x)) * 0.45 + smooth(0.9, 1, s) * 0.5) * ctx.lit) },
+    })
+  }
+  m.held = false
+}
+
+defineFamily({
+  id: 'moult', poster: 23, name: 'Moults', habitat: 'between', echo: 'cicadas and their empty skins', about: 'It grows by shedding. Its old skins stand about it, clear, split down the back and rolled at the edges, each bigger than the last, while the newest, soft and lit, pulls itself out of the one it has just outgrown.',
+  height: [0.5, 2.4], skins: { plain: 3, mottled: 2, spotted: 2 }, roots: { web: 2, none: 2 }, nouns: ['moult', 'slough', 'ghost', 'shell', 'cast', 'shed'],
+  genes: { arms: [2, 5, 3, 'Old skins', 'shape'], spread: [0.4, 1, 0.7, 'Spread', 'shape'], split: [0.7, 1.4, 1, 'Split', 'shape'], curl: [0.6, 1.4], breath: [0.4, 0.9], beat: [0, 0], throb: [0, 0], wave: [0, 0], ring: [0, 0], run: [0.3, 0.8], signal: [0.15, 0.4], restless: [0.2, 0.7], veins: [0.4, 1] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['trail', 'ring', 'heap', 'stalk', 'trail', 'ring', 'heap'])), n = Math.round(g.arms), rings = rng.int(4, 8), fat = rng.range(0.22, 0.3), waist = rng.range(0, 0.25)
+    const prof = v => fat * (Math.sin(Math.PI * (0.04 + 0.92 * v)) ** 0.6 * (1.15 - 0.55 * v) * (1 - waist * Math.exp(-((v - 0.35) ** 2) * 30)) + 0.04) * (1 - 0.1 * (1 - Math.abs(Math.sin(v * rings * Math.PI))) ** 5)
+    const B = H * (kind === 'stalk' ? 0.34 : 0.52), a0 = rng.range(0, TAU), opt = { prof, curl: g.curl, split: 2.3 * g.split }
+    let o = [0, 0, 0], Y = UP
+    if (kind === 'stalk') { // a dead reed the skins climb, each a little higher and a little bigger
+      const hs = H * 0.52, sr = H * 0.018, lean = rng.range(-0.1, 0.1), sp = Array.from({ length: 13 }, (_, i) => [Math.sin(i * 0.7 + a0) * H * 0.02 + lean * H * (i / 12) ** 2, hs * i / 12, Math.cos(i * 0.9 + a0) * H * 0.02])
+      tube(m.at(), sp, { sides: ctx.sides(9), cap: 'round', radius: t => sr * (1.3 - t * 0.5) * knuckleAt(t, 5), paint: (t, a, p) => m.root(p, UP, false).bind(0, 0).flex(0).skin(0.05, 0.25).ink(ctx.mark(ctx.pal.stemAt(0.3 + t * 0.3).map(q => mix(q, 0.32, 0.55)), p, 0.1), ctx.ground(p)).glow() })
+      for (let i = 0; i < n; i++) { const t = mix(0.06, 0.62, i / Math.max(1, n - 1)), s = mix(0.5, 0.85, i / Math.max(1, n - 1)), b = a0 + i * 2.4, out = [Math.cos(b), 0, Math.sin(b)], q = at(sp, t * 12), Yi = norm(add(UP, mul(out, 0.35))); husk(ctx, m, add(q, mul(out, sr + B * s * fat * 0.55)), Yi, mul(out, -1), B * s, { ...opt, seed: i, feet: 'cling' }) }
+      o = add(sp[12], [0, -B * 0.1, 0]); Y = norm(add(UP, mul([Math.cos(a0 + 1), 0, Math.sin(a0 + 1)], 0.15)))
+    } else {
+      stock.roots(ctx, m, foot([0, 0, 0], B * fat * 0.8))
+      const R0 = B * fat
+      for (let i = 0; i < n; i++) {
+        const s = mix(0.4, 0.84, n > 1 ? i / (n - 1) : 1), r = B * s * fat, rel = n - 1 - i; let p, b
+        if (kind === 'trail') { const d = R0 * 1.7 + (rel + 0.6) * R0 * 2 * mix(1.1, 1.7, g.spread) * mix(1, 0.7, rel / n); b = a0 + rel * 0.45 * rng.range(0.6, 1.2); p = [Math.cos(b) * d, 0, Math.sin(b) * d] }
+        else if (kind === 'ring') { b = a0 + i / n * TAU + rng.range(-0.2, 0.2); const d = R0 * mix(2.2, 3.2, g.spread); p = [Math.cos(b) * d, 0, Math.sin(b) * d] }
+        else { b = a0 + i * 2.1 + rng.range(-0.4, 0.4); const d = R0 * rng.range(1.6, 2.6) * g.spread; p = [Math.cos(b) * d, 0, Math.sin(b) * d] }
+        const out = [Math.cos(b), 0, Math.sin(b)], fall = kind === 'heap' ? rng.chance(0.55) : rng.chance(0.2), tilt = fall ? rng.range(1.1, 1.45) : rng.range(0, 0.3), side = [-out[2], 0, out[0]], lay = norm(add(mul(out, rng.range(-0.3, 1)), mul(side, rng.range(-1, 1))))
+        husk(ctx, m, p, norm(add(mul(UP, Math.cos(tilt)), mul(lay, Math.sin(tilt)))), norm(add(mul(out, kind === 'ring' ? 1 : rng.range(-1, 1)), mul(side, rng.range(-1, 1)))), B * s, { ...opt, seed: i * 3.7, feet: !fall })
+      }
+    }
+    // The newest: half out of the skin it has just split, leaning out through the split.
+    const toward = [Math.cos(a0 + 2.3), 0, Math.sin(a0 + 2.3)], lastY = norm(add(Y, mul(toward, -0.12)))
+    husk(ctx, m, o, lastY, toward, B * 0.86, { ...opt, split: opt.split * 1.25, seed: 9, feet: kind !== 'stalk', last: true })
+    newest(ctx, m, add(o, mul(lastY, B * 0.16)), norm(add(Y, mul(toward, rng.range(0.25, 0.5)))), B, prof)
+    m.at()
+  },
+})
+/** An empty skin: clear, split from the top down to vs, the edges rolled outward into scrolls, a ragged hole where the head came out. */
+function husk(ctx, m, o, Y, toward, B, { prof, split, curl, seed = 0, feet = true, last = false }) {
+  const { pal, rng } = ctx, Z = norm(cross(toward, Y)), X = cross(Y, Z), E = 0.9, vs = rng.range(0.12, 0.32), top = rng.range(0.84, 0.92)
+  const P = (u, v0, base) => {
+    const v = v0 * (top - 0.07 * Math.abs(noise(u * 9 + seed, seed, 0.5))), sp = split * smooth(vs, Math.min(1, vs + 0.3), v), a0 = sp / 2, a1 = TAU - sp / 2, a = mix(a0, a1, u), e = Math.min(a - a0, a1 - a), R = B * prof(v) * (1 + 0.22 * smooth(top - 0.1, top, v)), k = smooth(0, 0.35, sp)
+    let x = Math.cos(a) * R, z = Math.sin(a) * R
+    if (e < E && k > 0) { const sd = a - a0 < a1 - a ? -1 : 1, ac = sd < 0 ? a0 + E : a1 - E, L = (E - e) * R, K = k * curl * 4 / (E * R), t0 = sd < 0 ? [Math.sin(ac), -Math.cos(ac)] : [-Math.sin(ac), Math.cos(ac)], s1 = Math.sin(K * L) / K, c1 = (1 - Math.cos(K * L)) / K; x = Math.cos(ac) * R + t0[0] * s1 + Math.cos(ac) * c1; z = Math.sin(ac) * R + t0[1] * s1 + Math.sin(ac) * c1 }
+    return add(base, add(mul(Y, v * B), add(mul(X, x), mul(Z, z))))
+  }
+  // A fallen skin rests on the ground, not in it.
+  let lo = 1e9; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) lo = Math.min(lo, P(i / 10, j / 10, [o[0], 0, o[2]])[1])
+  const base = [o[0], o[1] > 0 ? o[1] : Math.max(0, -lo) + B * 0.004, o[2]]
+  m.at()
+  surface(m, ctx.k(40, 16), ctx.k(26, 10), (u, v) => P(u, v, base), { glass: true, paint: (u, v, p) => { const fold = 1 - Math.abs(Math.sin(v * top * 7 * Math.PI)), edge = Math.min(u, 1 - u) < 0.12 && v > 0.4 ? 1 : 0; const tint = pal.stemAt(clamp(0.55 + 0.4 * v)).map((q, i) => mix(q, pal.disc[i], 0.35)); m.root(p, Y, false).bind(0, 0).flex(0).skin(0.9 - fold * 0.12, 1, 0.45).ink(tint.map(q => Math.min(1, q * 1.25)), 1).glow(pal.glow, (edge * 0.12 + (last ? 0.08 : 0)) * ctx.lit) } })
+  // White threads hang inside, as in a real cast skin.
+  for (let i = 0; i < 2; i++) { const a = P(rng.range(0.3, 0.7), rng.range(0.55, 0.75), base), b = P(rng.range(0.2, 0.8), rng.range(0.1, 0.25), base), c = lerp(add(base, mul(Y, B * 0.6)), add(base, mul(Y, B * 0.2)), 0.5), pts = Array.from({ length: 8 }, (_, j) => { const t = j / 7; return lerp(lerp(a, c, t), lerp(c, b, t), t) }); tube(m, pts, { keepRoot: true, sides: 4, cap: 'none', radius: () => B * 0.0035, paint: (t, q, p) => m.root(p, Y, false).skin(0.5, 0.4).ink(pal.thread, 0.9).glow() }) }
+  if (feet) for (let i = 0, k = rng.int(4, 6); i < k; i++) { const u = mix(0.12, 0.88, (i + 0.5) / k), p0 = P(u, 0.14, base), out = norm(sub(p0, add(base, mul(Y, B * 0.14)))), l = B * (feet === 'cling' ? 0.12 : 0.22), drop = feet === 'cling' ? l * 0.6 : Math.max(0, p0[1]), pts = curve([p0, add(mad(p0, out, l * 0.5), [0, l * 0.1, 0]), add(mad(p0, out, l * 0.9), [0, -drop * 0.6, 0]), add(mad(p0, out, l), [0, -drop * 0.95, 0])], 10); tube(m, pts, { keepRoot: true, sides: 5, cap: 'point', radius: t => B * 0.012 * (1 - t * 0.75) * knuckleAt(t, 3), paint: (t, q, p) => m.root(p, Y, false).skin(0.85, 1, 0.4).ink(pal.discAt(0.6)).glow() }) }
+}
+/** The newest one: soft ringed flesh, lit in its folds, with wet crumpled leaves still unfolding at the top. */
+function newest(ctx, m, o, Y, B, prof) {
+  const { pal, rng } = ctx, X = norm(cross(Y, [0.3, 0, 1])), Z = cross(X, Y), bend = rng.range(-0.12, 0.12), seed = rng.range(0, 99), c = v => add(o, add(mul(Y, v * B), mul(X, bend * B * v * v)))
+  m.at()
+  surface(m, ctx.k(36, 14), ctx.k(30, 12), (u, v) => { const a = u * TAU, R = B * prof(v) * 1.02 * (1 + 0.03 * Math.sin(a * 5 + v * 9)); return add(c(v), add(mul(X, Math.cos(a) * R), mul(Z, Math.sin(a) * R))) }, { loop: true, paint: (u, v, p) => { const fold = (1 - Math.abs(Math.sin(v * 7 * Math.PI))) ** 8, n = fbm(p[0] * 9 / B + seed, p[1] * 9 / B, p[2] * 9 / B, 3), vein = Math.abs(Math.cos(u * TAU * 4.5 + Math.sin(v * 6 + seed) * 0.4)) ** 40 * smooth(0.05, 0.3, v); m.root(c(v), Y, false).bind(0.04 + v * 0.25, 0.2).flex(0).skin(0.8, 0.85, 0.15).ink(ctx.mark(pal.stemAt(clamp(0.55 + v * 0.45 + n * 0.25)).map((q, i) => mix(mix(q, pal.disc[i], smooth(0.3, 1, v) * 0.7), pal.glow[i], vein * 0.5)), p, v), 0.6 + 0.4 * v).glow(pal.glow, clamp(fold * 0.45 + vein * 0.55 + 0.03) * ctx.lit) } })
+  const top = c(0.97), nl = rng.int(3, 5), base0 = rng.range(0, TAU)
+  for (let k = 0; k < nl; k++) {
+    const a = base0 + k / nl * TAU + rng.range(-0.3, 0.3), rad = add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))), dir = norm(add(Y, mul(rad, rng.range(1, 1.6)))), side = norm(cross(dir, rad)), nn = cross(side, dir), L = B * rng.range(0.45, 0.68) * (k ? 1 : 1.15), W = L * rng.range(0.6, 0.85), open = rng.range(0.5, 1), ph = k / nl
+    m.root(top, Y, true); m.held = true
+    surface(m, ctx.k(14, 6), ctx.k(20, 8), (u, v) => { const x = (u - 0.5) * 2, w = W * Math.sin(Math.PI * Math.min(1, 0.06 + v * 0.9)) ** 0.7 * mix(open, 1, v) * 0.5, cr = fbm(x * 2.2 + seed + k, v * 5, k, 3) * W * 0.22 * (0.4 + v), fold = Math.abs(x) * w * (1 - open) * 1.6; return add(top, add(mul(dir, v * L), add(mul(side, x * w), mul(nn, fold + cr - v * v * L * 0.15 * open)))) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = Math.abs(Math.sin((v * 6 - x * 1.4) * Math.PI)) ** 16 * (1 - x * 0.5); m.bind(0.3, 0.2).flex(L * 0.25, v, ph).skin(0.88, 0.9, 0.3).ink(pal.discAt(clamp(0.35 + v * 0.55 + x * 0.1))).glow(pal.glow, clamp(vein * 0.55 + (1 - smooth(0, 0.1, x)) * 0.3 + smooth(0.85, 1, x) * 0.3) * ctx.lit) } })
+    m.held = false
+  }
+  // A fringe of fine lit filaments round the opening bud.
+  for (let k = 0, nf = rng.int(7, 12); k < nf; k++) { const a = k / nf * TAU, rad = add(mul(X, Math.cos(a)), mul(Z, Math.sin(a))), pts = []; let p = mad(top, rad, B * prof(0.97) * 0.8), d = norm(add(Y, mul(rad, 1.2))); for (let i = 0; i <= 10; i++) { pts.push(p); p = mad(p, d, B * 0.022); d = norm(add(d, add(mul(rad, 0.05), [0, -0.09, 0]))) } m.bind(0.3, 0.2); tube(m, pts, { sides: 4, cap: 'point', radius: t => B * 0.006 * (1.3 - t), paint: t => m.flex(B * 0.05, t, a / TAU).skin(0.7, 0.8).ink(pal.threadAt(t)).glow(pal.glow2, t ** 3 * 0.8 * ctx.lit) }); turned(m, pts[10], d, B * 0.012, PROFILES.ball, { sides: 5, paint: () => m.ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) }) }
+}
