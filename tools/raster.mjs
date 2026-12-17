@@ -11,8 +11,15 @@ const LOOKS = {
 }
 
 /** Draw one plant. opts: size [w, h], look, yaw, pitch, time, zoom, target [x, y, z] as fractions of the bounds, ss supersampling. */
+import { hex } from '../src/core/color.js'
+/** A look for a planet: its sky, ground and the colour of its star. */
+export function planetLook(w) {
+  const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
+  const sun = [1 + warm * 0.25 - cool * 0.2, 0.95 - warm * 0.25, 0.88 - warm * 0.5 + cool * 0.25].map(x => x * (3.1 - dim * 1.6)), sky = hex(w.sky), low = hex(w.low), ground = hex(w.ground)
+  return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05), bounce: ground.map(x => x * 0.35), glow: 0.9 + dim * 1.4, dir: [-0.5, 0.95, 0.65] }
+}
 export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2 } = {}) {
-  const S = LOOKS[look], W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), P = time === null && age === 1 && when === 1 ? mesh.position : pose(mesh, { time: time ?? 0, age, season: when })
+  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), P = time === null && age === 1 && when === 1 ? mesh.position : pose(mesh, { time: time ?? 0, age, season: when })
   const c = target ? [0, 1, 2].map(a => mesh.min[a] + (mesh.max[a] - mesh.min[a]) * target[a]) : [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
   const ext = [0, 1, 2].map(a => mesh.max[a] - mesh.min[a]), rad = Math.max(ext[1] / 2 * 1.12, Math.hypot(ext[0], ext[2]) / 2 * 0.98 * size[1] / size[0]) / zoom
   const fwd = norm([-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd), fov = 0.5, D = rad / Math.tan(fov / 2) * 1.04, eye = c.map((x, i) => x - fwd[i] * D), F = H / 2 / Math.tan(fov / 2)
