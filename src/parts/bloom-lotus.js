@@ -1,11 +1,11 @@
 // Lotuses: deep bowls of layered petals over great veined pads. Pads lie flat, turn their rims up,
 // cup like funnels, or pour off their edges in strands that end in glowing drops.
-import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'
-import { around, filament, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
+import { around, filament, lerp3, petal, petalInk, petalShape, shade } from './bloom.js'
 
 export function lotusOptions(rng, ctx, pin = {}) {
   const pal = ctx.pal, plan = pin.plan ?? rng.weighted({ lotus: 1, lily: 1 }), lily = plan === 'lily'

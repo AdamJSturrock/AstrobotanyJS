@@ -1,9 +1,9 @@
 // Crownfires: armoured cones of bracts laid by the golden angle, opening on a furnace of glowing filaments.
-import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, GOLDEN, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'
-import { around, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
+import { around, lerp3, petal, petalInk, petalShape, shade } from './bloom.js'
 
 export function fireOptions(rng, ctx, pin = {}) {
   const pal = ctx.pal, plan = pin.plan ?? rng.weighted({ protea: 3, artichoke: 2, bromeliad: 2 })

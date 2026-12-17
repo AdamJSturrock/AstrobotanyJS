@@ -1,5 +1,5 @@
 // Starblooms: radial flowers. Layers of petals, coronas of banded threads, and a strange organ in the middle.
-import { add, clamp, GOLDEN, mad, mix, mul, norm, smooth, TAU } from '../core/math.js'
+import { add, clamp, mad, mix, mul, smooth, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'

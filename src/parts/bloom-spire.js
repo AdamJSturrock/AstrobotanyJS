@@ -1,6 +1,6 @@
 // Spiretowers: tall spikes of flowers that open from the bottom up. Bells with clappers, pea flowers, spurred stars.
-import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
-import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { surface, tube } from '../core/shapes.js'
 import { cells } from '../core/noise.js'
 import { tune } from '../core/color.js'
 import { FORMS, Grower } from '../core/skeleton.js'

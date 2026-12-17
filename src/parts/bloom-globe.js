@@ -4,9 +4,8 @@ import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU 
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
 import { cells, fbm } from '../core/noise.js'
-import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'
-import { around, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
+import { around, lerp3, petal, petalInk, petalShape, UP } from './bloom.js'
 
 export function globeOptions(rng, ctx, pin = {}) {
   const kind = pin.kind ?? rng.weighted({ allium: 3, clock: 3, holly: 2, cage: 2 })
@@ -100,7 +99,8 @@ function holly(ctx, m, f, R, o) {
 
 /** A hollow sphere eaten into a net, a glowing core floating inside, spines at some of the knots. */
 function cage(ctx, m, c, R, o) {
-  const { pal, rng } = ctx, lit = ctx.lit, sc = o.cell / R, th = R * o.shell, w = o.web, cell = R / ((ctx.detail > 0.75 ? 21 : ctx.detail > 0.4 ? 15 : 10) * (ctx.headRes ?? 1)), sd = o.seed
+  // Struts and shell stay at least ~1.6 cells thick, or surface nets fold them inside out; at low detail they grow chunkier instead.
+  const { pal, rng } = ctx, lit = ctx.lit, sc = o.cell / R, cell = R / (ctx.detail > 0.75 ? 24 : ctx.detail > 0.3 ? 16 : 10), th = Math.max(R * o.shell, cell * 0.85), w = Math.max(o.web, cell * 0.8 / R), sd = o.seed
   const lo = c.map(x => x - R * 1.15), hi = c.map(x => x + R * 1.15)
   implicit(m.at(), {
     min: lo, max: hi, cell,
