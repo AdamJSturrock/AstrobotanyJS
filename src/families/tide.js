@@ -1,6 +1,6 @@
 // Families of team tide. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
-import { buildAnemone, buildKelp } from '../parts/tide.js'
+import { buildAnemone, buildKelp, buildLily } from '../parts/tide.js'
 
 defineFamily({
   id: 'anemone', name: 'Anemones', habitat: 'reef', echo: 'sea anemones and tube anemones', water: true,
@@ -17,4 +17,12 @@ defineFamily({
   palettes: ['Kelp forge', 'Copper dusk', 'Sulphur vent', 'Verdigris', 'Jade smoke', 'Hot spring', 'Mango shade', 'Toxic lime', 'Royal rot', 'Deep lagoon', 'Blood moon', 'Sea glass', 'Ember reef', 'Night orchid'],
   genes: { girth: [0.004, 0.008], arms: [3, 6], wander: [0.1, 0.6], coverDensity: [0.7, 1.3], coverLength: [0.8, 1.3], ruffle: [0.2, 1, 0.5, 'Ruffle', 'cover'] },
   headSize: 0.03, nouns: ['kelp', 'wrack', 'oar', 'palm', 'streamer'], build: buildKelp,
+})
+
+defineFamily({
+  id: 'sealily', name: 'Sea lilies', habitat: 'reef', echo: 'stalked crinoids and feather stars', water: true,
+  about: 'A jointed stalk of star-shaped columnals with whorls of hooked cirri, a cup of plates, and arms that fork, feather with pinnules and curl at the tips.',
+  height: [0.8, 3], form: { lily: 1 }, stem: { columnal: 1 }, cover: { bare: 1 }, tip: { crinoid: 1 }, growth: { none: 1 }, skins: { plain: 4, mottled: 1.5, marbled: 1 },
+  genes: { girth: [0.008, 0.014], wander: [0.1, 0.6], tendrilLength: [1, 1.7], curl: [0.5, 1.3] },
+  headSize: 0.07, nouns: ['lily', 'feather', 'parasol', 'stalk', 'star'], build: buildLily,
 })

@@ -6,6 +6,7 @@ import { GROWTHS } from './growths.js'
 import { heads } from './tide-kit.js'
 import { anemoneOptions } from './tide-anemone.js'
 import { holdfast, kelpOptions } from './tide-kelp.js'
+import { lilyOptions, radix } from './tide-lily.js'
 
 /** The stock order of work, with tips that carry their own head size and plan-aware head options. */
 export function buildAnemone(ctx, m) {
@@ -25,4 +26,15 @@ export function buildKelp(ctx, m) {
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
   heads(ctx, m, sk, { gap: 0 })
+}
+
+/** Sea lilies: options pin the plan for form and crowns alike; roots crawl from every stalk foot. */
+export function buildLily(ctx, m) {
+  const o = ctx.once('lily', rng => lilyOptions(rng, ctx.g)), sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, lily: o, k: ctx.k })
+  if (sk.feet) radix(ctx.fork('radix'), m, sk.feet, sk.limbs[0].nodes[0].r * 0.6)
+  o.crowns = sk.tips.length
+  STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
+  m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
+  m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
+  heads(ctx, m, sk, { gap: 0.6 })
 }
