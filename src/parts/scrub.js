@@ -1002,9 +1002,9 @@ export function domeCushion(ctx, m, balls, H, { kind = 'cloud', cracks = 0.75, r
     const [f1, f2] = cells(x * freq + seed, y * freq * 1.1, z * freq + seed)
     return 1 - smooth(0.02, 0.26, clamp((f2 - f1) * 1.9))
   }
-  const groove = R * 0.085 * cracks
+  const groove = R * 0.06 * cracks
   const body = blob(balls, 0.52, (d, x, y, z) => d + groove * crackAt(x, y, z) + R * 0.025 * fbm(x * freq * 1.8 + seed, y * freq * 1.8, z * freq * 1.8, 2))
-  const cell = Math.max(H * 0.015, R / mix(6.0, 15.5, ctx.detail))
+  const cell = Math.max(H * 0.012, R / mix(7, 19, ctx.detail))
 
   implicit(m.at(), {
     ...body, cell,
