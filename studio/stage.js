@@ -5,7 +5,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { detailTexture } from '../src/three/detail.js'
 import { world } from '../src/three/material.js'
-import { CALM, signal } from '../src/motion.js'
+import { CALM, signal, wander } from '../src/motion.js'
 
 const C = h => new THREE.Color(h)
 export const SCENES = {
@@ -19,10 +19,10 @@ export async function createStage(canvas) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 400), controls = new OrbitControls(camera, canvas)
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.495, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.62, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
   canvas.addEventListener('pointerdown', () => controls.autoRotate = false)
 
-  const u = { sky: uniform(C('#777')), low: uniform(C('#444')), ground: uniform(C('#555')), size: uniform(5), caustic: uniform(0), dust: uniform(0) }
+  const u = { sky: uniform(C('#777')), low: uniform(C('#444')), ground: uniform(C('#555')), size: uniform(5), caustic: uniform(0), dust: uniform(0), solid: uniform(1) }
   scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.42)).length(); return vec4(mix(u.sky, u.low, smoothstep(0.05, 0.95, d)), 1) })()
 
   // Light from soft boxes, baked once into an environment.
@@ -36,7 +36,7 @@ export async function createStage(canvas) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; scene.add(floor)
   const map = detailTexture(), g = positionWorld.xz.div(u.size), away = positionLocal.xz.length()
   const net = k => { const q = g.mul(k), a = texture(map, q.add(vec2(time.mul(0.021), time.mul(0.013)))).z, b = texture(map, q.mul(1.23).sub(vec2(time.mul(0.017), time.mul(-0.02)))).z; return a.min(b) }
-  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away))
+  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away))
 
   // Drifting motes: spores in air, plankton in water.
   const motes = new THREE.Sprite(new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), n = 260, r = k => hash(instanceIndex.add(k)); motes.count = n; motes.frustumCulled = false; scene.add(motes)
@@ -50,14 +50,16 @@ export async function createStage(canvas) {
   const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
   const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
 
-  let plant = null, tick = null, look = SCENES.Studio
+  const trail = [0, 0, 0], ground = uniform(new THREE.Vector2()); let plant = null, tick = null, look = SCENES.Studio
   const api = {
     renderer, scene, camera, controls, world, pipeline, get plant() { return plant },
     look(name, knobs = {}) { look = SCENES[name]; u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; world.glow.value = look.glow * (knobs.glow ?? 1); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium },
+    /** 1 solid ground, 0 clear, to see what grows beneath. */
+    ground(v) { u.solid.value = v },
     /** Put a plant on the floor. frame: move the camera to fit it. */
     show(mesh, frame = true) {
       if (plant) { scene.remove(plant); plant.geometry.dispose() }
-      plant = mesh; scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; const b = mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), z = Math.hypot(...s.toArray()) * 0.62
+      plant = mesh; scene.add(mesh); if (frame) { const t = new THREE.Vector3(...trail); for (const v of [camera.position, controls.target]) v.sub(t); trail.fill(0) } world.feel.value = mesh.userData.plant.height * 0.3; const b = mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), z = Math.hypot(...s.toArray()) * 0.62
       u.size.value = R * 2; floor.scale.setScalar(R * 9); sun.position.copy(c).add(new THREE.Vector3(-0.62, 1.15, 0.75).multiplyScalar(R * 4)); sun.target.position.copy(c); rim.position.copy(c).add(new THREE.Vector3(0.8, 0.5, -1).multiplyScalar(R * 4)); rim.target.position.copy(c)
       Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: R * 0.2, far: R * 12 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = R * 0.004
       if (frame) { const tall = Math.max(1, 1.15 / camera.aspect), d = R / Math.tan(camera.fov * Math.PI / 360) * 1.12 * tall, dir = controls.target.distanceTo(camera.position) > 0.01 ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.15; controls.maxDistance = d * 3 }
@@ -69,7 +71,10 @@ export async function createStage(canvas) {
   }
   let last = performance.now(), fps = 60
   renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; controls.update(); world.touch.value.w += (reach - world.touch.value.w) * 0.06; reach *= 0.995
-    if (plant) { const q = plant.userData.plant, l = q.lamp; if (l) { lamp.position.fromArray(l.p); lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, now / 1000, { ...CALM, ...q }) } else lamp.intensity = 0 }
+    if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(world.time.value ?? now / 1000, { ...CALM, ...q }, q.radius, q.own).o
+      // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.
+      for (let i = 0; i < 3; i++) { const d = (w[i] - trail[i]) * (i === 1 ? 0.25 : 1); trail[i] += i === 1 ? d : w[i] - trail[i]; for (const o of [camera, sun, rim]) o.position.setComponent(i, o.position.getComponent(i) + d); for (const v of [controls.target, sun.target.position, rim.target.position]) v.setComponent(i, v.getComponent(i) + d) } ground.value.set(trail[0], trail[2]); floor.position.set(trail[0], 0, trail[2]); motes.position.set(trail[0], 0, trail[2]);
+      if (l) { lamp.position.fromArray(l.p); lamp.position.x += trail[0]; lamp.position.y += trail[1]; lamp.position.z += trail[2]; lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, now / 1000, { ...CALM, ...q }) } else lamp.intensity = 0 }
     tick?.(fps); pipeline.render() })
   addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
 }

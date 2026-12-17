@@ -50,8 +50,8 @@ function guide() {
 const guideMark = () => document.querySelectorAll('[data-family]').forEach(b => b.setAttribute('aria-pressed', b.dataset.family === G.family))
 
 const PART = { form: ['Skeleton', FORMS, 'structure'], stem: ['Stem', STEMS, 'structure'], cover: ['Covering', COVERS, 'cover'], tip: ['Heads', ORGANS, 'crowns'], growth: ['Second growth', GROWTHS, 'growth'], roots: ['Roots', ROOTS, 'growth'], skin: ['Markings', SKINS, 'skin'] }
-const GROUPS = { shape: 'Shape', tips: 'Heads', cover: 'Covering', growth: 'Second growth', life: 'Life', light: 'Light', roots: 'Roots' }
-let age = 1, year = 1, growing = 0, glide = null
+const GROUPS = { shape: 'Shape', tips: 'Heads', cover: 'Covering', growth: 'Second growth', life: 'Life', light: 'Light', move: 'Movement', roots: 'Roots' }
+let age = 1, year = 1, solid = 1, growing = 0, glide = null
 const sprout = () => { growing = 1; age = 0.02; setAge(stage.plant, age) }
 const open = new Set(['Life', 'Light'])
 function edit() {
@@ -60,7 +60,7 @@ function edit() {
   const fold = (title, ...kids) => { const d = el('details', { open: open.has(title) }, el('summary', { textContent: title }), ...kids); d.ontoggle = () => d.open ? open.add(title) : open.delete(title); return d }
   const choice = key => { const [title, table] = PART[key], s = el('select', { onchange: () => plant({ ...strip(G), [key]: s.value }, { frame: false }) }, ...Object.keys(table).map(k => el('option', { value: k, textContent: pretty(k), selected: k === G[key] }))); return el('label', { className: 'pick' }, el('span', { textContent: title }), s) }
   const gene = (k, g) => slider(g.label, g.low, g.high, G.genes[k], ['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'].includes(k) ? 1 : 0.01, (v, draft) => plant({ ...strip(G), genes: { ...G.genes, [k]: v } }, { frame: false, record: !draft, draft }))
-  const used = Object.entries(genes).filter(([, g]) => stock || g.set || ['life', 'light'].includes(g.group)), custom = [...new Set(used.map(([, g]) => g.group))]
+  const used = Object.entries(genes).filter(([, g]) => stock || g.set || ['life', 'light', 'move'].includes(g.group)), custom = [...new Set(used.map(([, g]) => g.group))]
   root.replaceChildren(
     el('div', { className: 'scenes', role: 'group', 'aria-label': 'Scene' }, ...Object.keys(SCENES).map(s => el('button', { type: 'button', textContent: s, 'aria-pressed': s === scene, onclick: () => { scene = s; stage.look(s); edit() } }))),
     el('div', { className: 'picks' }, ...(stock ? ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin'] : ['skin']).map(choice)),
@@ -68,7 +68,7 @@ function edit() {
     ...custom.map(c => fold(GROUPS[c] ?? pretty(c), ...used.filter(([, g]) => g.group === c).map(([k, g]) => gene(k, g)))),
     fold('Colour', el('div', { className: 'palettes' }, ...Object.entries(PALETTES).map(([name, p]) => el('button', { type: 'button', title: name, 'aria-label': name, 'aria-pressed': name === G.palette, onclick: () => plant({ ...strip(G), palette: name, hue: 0 }, { frame: false }) }, ...['base', 'stem', 'disc', 'rim', 'glow'].map(k => { const i = el('i'); i.style.background = p[k]; return i })))), slider('Hue', -180, 180, G.hue, 1, (v, draft) => plant({ ...strip(G), hue: v }, { frame: false, record: !draft, draft }))),
     fold('Age and season', slider('Age', 0.02, 1, age, 0.01, v => { age = v; growing = 0; setAge(stage.plant, v) }), slider('Season', 0, 4, year, 0.01, v => { year = v; setSeason(v) }), el('div', { className: 'takes' }, el('button', { type: 'button', textContent: 'Watch it grow', onclick: sprout }), ...SEASONS.map((s, i) => el('button', { type: 'button', textContent: s, onclick: () => { glide = i } })))),
-    fold('The whole scene', slider('Current', 0, 2.5, stage.world.strength.value, 0.01, v => stage.world.strength.value = v), slider('Speed', 0, 2.5, stage.world.speed.value, 0.01, v => stage.world.speed.value = v), slider('Glow', 0, 6, stage.world.glow.value, 0.01, v => stage.world.glow.value = v), slider('Travelling light', 0, 1, stage.world.pulse.value, 0.01, v => stage.world.pulse.value = v)),
+    fold('The whole scene', slider('Ground', 0, 1, solid, 0.01, v => { solid = v; stage.ground(v) }), slider('Current', 0, 2.5, stage.world.strength.value, 0.01, v => stage.world.strength.value = v), slider('Speed', 0, 2.5, stage.world.speed.value, 0.01, v => stage.world.speed.value = v), slider('Glow', 0, 6, stage.world.glow.value, 0.01, v => stage.world.glow.value = v), slider('Travelling light', 0, 1, stage.world.pulse.value, 0.01, v => stage.world.pulse.value = v)),
     el('div', { className: 'takes' }, el('button', { type: 'button', textContent: 'Download GLB', onclick: download }), el('button', { type: 'button', textContent: 'Copy link', onclick: () => navigator.clipboard.writeText(location.href).then(() => say('Link copied')) }), el('button', { type: 'button', textContent: 'Copy code', onclick: () => navigator.clipboard.writeText(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(strip(G))}))`).then(() => say('Code copied')) })),
     el('p', { className: 'stats', textContent: `${(stats.triangles / 1000).toFixed(0)}k triangles, ${stats.height?.toFixed(1)} m tall` }))
   root.scrollTop = top

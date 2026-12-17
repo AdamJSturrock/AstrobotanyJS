@@ -10,7 +10,7 @@ import { FAMILIES } from './families/registry.js'
 import { STEMS } from './parts/stems.js'
 import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
-import { ROOTS } from './parts/roots.js'
+import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
 
@@ -51,7 +51,7 @@ export const stock = {
   stem: (ctx, m, sk) => STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk),
   cover: (ctx, m, sk) => { m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk) },
   growth: (ctx, m, sk) => { m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk) },
-  roots: (ctx, m, sk) => { m.at().flex(0).glow(); ROOTS[ctx.genome.roots](ctx.fork('roots'), m, sk) },
+  roots: (ctx, m, sk) => { m.at().flex(0).glow(); ROOTS[ctx.genome.roots](ctx.fork('roots'), m, sk); if (ctx.g.deep) deepRoots(ctx.fork('deep'), m.at().flex(0).glow(), sk) },
   heads(ctx, m, sk) {
     const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1))), R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng
     // Heads that would sit inside a neighbour are left off, largest stems first.
@@ -59,6 +59,9 @@ export const stock = {
     kept.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, t.dir), R * r.range(0.75, 1.15), t) })
   },
 }
+
+/** Middle, radius and private number (0..6.28) of the whole plant, for anything that moves it about. */
+const body = (d, ctx) => ({ c: [(d.min[0] + d.max[0]) / 2, (d.min[1] + d.max[1]) / 2, (d.min[2] + d.max[2]) / 2], r: Math.max(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]) / 2, ...ctx.body, s: new Rng('body:' + ctx.genome.seed).range(0, 6.28) })
 
 /** Where the plant's own light comes from, as one lamp: { p, color, power, spread }. Hang a point light there at night. */
 function lamp(d) {
@@ -72,5 +75,5 @@ export function grow(partial, { detail = 1 } = {}) {
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
-  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow })
+  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx) })
 }

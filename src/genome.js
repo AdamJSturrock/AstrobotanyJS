@@ -8,7 +8,7 @@ import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
 export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth', 'roots'], temper: [] }
-const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper' }
+const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper', move: 'temper' }
 
 /** The genes a family uses: { name: { min, max, default, label, group } }. */
 export function genesOf(family) {
@@ -19,7 +19,7 @@ export function genesOf(family) {
 }
 // Temperament a family does not pin: most plants are still, some breathe, a few are worrying.
 const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, beat: r => r.chance(0.35) ? r.range(0.25, 0.9) : 0, tempo: r => r.range(0.12, 0.55), restless: r => r.chance(0.6) ? r.range(0.1, 0.9) : 0, shy: r => r.range(-0.6, 1), wave: r => r.chance(0.4) ? r.range(0.3, 1) : 0,
-  run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, signal: r => r.range(0.12, 0.7), veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
+  run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, dots: r => r.chance(0.3) ? r.range(0.4, 1) : 0, signal: r => r.range(0.12, 0.7) * (r.chance(0.2) ? -1 : 1), train: r => r.range(1, 5), sharp: r => r.range(0, 1), throb: r => r.chance(0.2) ? r.range(0.3, 0.9) : 0, veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
 const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'])
 
 export function resolve(partial = {}) {

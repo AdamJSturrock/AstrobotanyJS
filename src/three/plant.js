@@ -14,7 +14,7 @@ export function toGeometry(d) {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c), r * 1.15); g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.min), new THREE.Vector3(...d.max))
   return g
 }
-const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water: d.water ? 1 : 0, triangles: d.triangles, box: d.box, age: 1, vein: d.vein, lamp: d.lamp, ...Object.fromEntries([...TEMPERAMENT, 'veins'].map(k => [k, d.genome.genes[k]])) })
+const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water: d.water ? 1 : 0, triangles: d.triangles, box: d.box, age: 1, vein: d.vein, lamp: d.lamp, centre: d.body.c, radius: d.body.r, own: d.body.s, ...Object.fromEntries([...TEMPERAMENT, 'veins'].map(k => [k, d.genome.genes[k]])) })
 
 /** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update. */
 export function createPlant(genome, options) {

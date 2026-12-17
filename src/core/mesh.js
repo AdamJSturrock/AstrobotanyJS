@@ -32,6 +32,8 @@ export class PlantMesh {
   flex(amount = 0, along = 0, phase = 0) { this.b[2] = amount * this.k; this.s[3] = along; this.b[3] = phase - Math.floor(phase); return this }
   thin(on = true) { this.list = on ? this.veil : this.solid; return this }
   glass(on = true) { this.list = on ? this.clear : this.solid; return this }
+  /** Pivot given in world space, for a part drawn in its own frame but hung from somewhere else. */
+  anchor(p, axis) { const r = this.r; r[0] = p[0]; r[1] = p[1]; r[2] = p[2]; r[3] = axis[0]; r[4] = axis[1]; r[5] = axis[2]; this.part = 1; return this }
   grow() { this.cap *= 2; for (const k in STRIDE) { const a = new Float32Array(this.cap * STRIDE[k]); a.set(this[k + 'A']); this[k + 'A'] = a } }
   /** Write a vertex in local space; returns its index. */
   v(x, y, z, nx, ny, nz) {

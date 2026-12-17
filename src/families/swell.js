@@ -81,7 +81,7 @@ defineFamily({
       for (let k = 0; k < n; k++) { const a = k * GOLDEN, b = k ? 0.35 + 1.15 * Math.sqrt(k / n) : 0, r = R * mix(1, 0.5, k / n) * rng.range(0.8, 1.2), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a))))), p = mad(t.p, d, R * 0.55 + r * 0.8); list.push({ p, r, d }) }
       list.forEach((s, k) => { const ph = i / sk.tips.length + k * 0.03; m.at().bind(t.flex, ph); tube(m, [t.p, mad(t.p, s.d, R * 0.35), mad(s.p, s.d, s.r * 0.15)], { sides: ctx.sides(6), radius: u => R * mix(0.13, 0.05, u), paint: u => m.flex(0, 0, 0).skin(0.5, 0.6).ink(pal.discAt(0.3 + u * 0.5)).glow(pal.glow, (0.4 + 0.5 * u) * ctx.lit) })
         for (let q = 0; q < ctx.count(4); q++) { const a = q * 1.57 + k, e = norm(add(s.d, add(mul(perp(s.d), Math.cos(a)), mul(cross(s.d, perp(s.d)), Math.sin(a))))); turned(m, mad(s.p, s.d, s.r * 0.1), e, s.r * 0.035, [[1, 0], [0.7, 8], [1.6, 11], [0, 13]], { sides: 5, paint: v => m.ink(pal.nubAt(v)).glow(pal.glow2, v * 0.9 * ctx.lit) }) }
-        ball(ctx, m, s.p, s.r, s.d, { clear: true, tone: 0.55, glow: 0.5, seed: k + i, dent: -0.12 }) }) })
+        ball(ctx, m, s.p, s.r, s.d, { clear: true, tone: 0.55, glow: 0.5, seed: k + i, dent: -0.12, from: t.p }) }) })
   },
 })
 

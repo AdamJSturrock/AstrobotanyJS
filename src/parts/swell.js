@@ -26,10 +26,10 @@ export function pile(rng, { count, spine, big, small, tight = 0.82, floor = 0 })
   return out
 }
 
-/** One wet, pearly ball with a dimpled pole. `clear` shows what is inside. */
-export function ball(ctx, m, p, r, dir, { tone = 0.5, clear = false, dent = 0.12, glow = 0, seed = 0, rim = 0.3 } = {}) {
+/** One wet, pearly ball with a dimpled pole. `clear` shows what is inside; `from` is where it hangs from, so it opens and shrinks from there. */
+export function ball(ctx, m, p, r, dir, { tone = 0.5, clear = false, dent = 0.12, glow = 0, seed = 0, rim = 0.3, from } = {}) {
   const f = frame(p, dir), pal = ctx.pal, nu = ctx.k(r / ctx.height > 0.07 ? 34 : r / ctx.height > 0.03 ? 18 : 11, 7), nv = ctx.k(r / ctx.height > 0.07 ? 20 : r / ctx.height > 0.03 ? 11 : 7, 5)
-  m.at(f, r)
+  m.at(f, r); if (from) m.anchor(from, f.y)
   surface(m, nu, nv, (u, v) => { const a = u * TAU, b = v * Math.PI, k = 1 - dent * Math.exp(-((Math.PI - b) ** 2) * 9) + 0.02 * Math.sin(a * 5 + seed) * Math.sin(b); return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * k, Math.sin(a) * Math.sin(b) * k] }, {
     loop: true, glass: clear, paint: (u, v, q) => {
       const n = fbm(q[0] * 1.7 + seed, q[1] * 1.7, q[2] * 1.7, 3), pole = smooth(0.8, 1, v), mer = Math.abs(Math.cos(u * TAU * 4 + n * 3)) ** 10 * Math.sin(Math.PI * v)
