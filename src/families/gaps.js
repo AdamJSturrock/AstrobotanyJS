@@ -7,7 +7,9 @@ import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
 import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
 import { veil, veilShape } from '../parts/gaps-veil.js'
-import { along, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
+import { beadString, brush, drape, gradient, PERCHES } from '../parts/gaps-dry.js'
+import { implicit } from '../core/implicit.js'
+import { along, bark, blade, bladder, bladeShape, CUP, deadLimb, strand, tilt, wood } from '../parts/gaps.js'
 
 defineFamily({
   id: 'beardmoss', poster: 3, name: 'Beardmosses', habitat: 'sky', echo: 'Spanish moss and old man’s beard', about: 'A dead bough hung with curtains of fine curling strands. They comb the air for drifting spores, and every spore they catch goes on glowing.',
@@ -167,6 +169,31 @@ defineFamily({
       holdfast([0, 0, 0], H * 0.03); const A = H * 0.4, s = stipe([0, H * 0.01, 0], [0, 1, 0], H * 0.06, H * 0.008, A, 0.1); let tips = [{ ...s, L: H * 0.38 }], tier = 0
       while (tips.length && tier < 3) { const next = [], t0 = 0.12 + tier * 0.29; for (const [i, t] of tips.entries()) { const n = tier ? 2 : rng.int(2, 3); for (let j = 0; j < n; j++) { const a = (j / n + i * 0.37 + tier * 0.21) * TAU, ph = a / TAU, d = norm(add(t.d, mul([Math.cos(a), 0.15, Math.sin(a)], 0.55))), pts = blade(t.p, d, t.L * rng.range(0.85, 1.05), A, ph, i + j + tier, t0, 0.29); if (pts && tier < 2) next.push({ p: pts[pts.length - 1], d: norm(sub(pts[pts.length - 1], pts[pts.length - 2])), L: t.L * 0.72 }) } } tips = next.slice(0, 4); tier++ }
     }
+    m.at()
+  },
+})
+
+defineFamily({
+  id: 'beadweed', poster: 3, name: 'Beadweeds', habitat: 'dryland', echo: 'string-of-pearls succulents', about: 'Strings of fat beads that pour over a stone, or over a bowl woven from their own roots. Every bead has a clear window at its tip, and at dusk light drips down the strings through them.',
+  height: [0.5, 2.2], skins: { plain: 3, mottled: 2, spotted: 1 }, nouns: ['pearl', 'rosary', 'string', 'cascade', 'necklace'],
+  genes: { arms: [22, 60, 36, 'Strings', 'shape'], tipSize: [0.75, 1.3], tendrilLength: [0.6, 1.4], curl: [0.3, 1.2], blooms: [0, 6, 2, 'Flowers', 'tips'], run: [0.5, 1], dots: [0.3, 0.9], signal: [0.2, 0.5], train: [3, 7], sharp: [0.4, 0.9], breath: [0.1, 0.5], restless: [0.1, 0.4], beat: [0, 0.25], tempo: [0.15, 0.4] },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, host = ctx.once('host', r => r.weighted({ stone: 3, bowl: 3, cairn: 2 })), o = rng.range(0, 99), S = PERCHES[host](H, rng, o), bead = ctx.once('bead', r => ({ kind: r.weighted({ pearl: 4, tear: 2, banana: 2, coin: 1 }), r: r.range(0.017, 0.026), window: r.range(0.74, 0.88) })), dull = ctx.once('dull', r => r.range(0.15, 0.4))
+    implicit(m.at(), { min: S.min, max: S.max, cell: H / (ctx.detail > 0.6 ? 72 : 40), near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y) : null, write(x, y, z, nx, ny) {
+      const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p).bind(0, 0).flex(0)
+      if (S.woven) { const groove = smooth(-H * 0.004, H * 0.006, S.skin(x, y, z) - S.f(x, y, z)), c = bark(ctx, pal.stemAt(clamp(0.1 + y / H * 0.35 + n * 0.25)), [x, y, z], 0, 0, groove); m.skin(0.2, 0.25).ink(c.map(k => k * (0.6 + 0.5 * (n + 0.5))), (0.5 + 0.5 * smooth(-0.6, 0.6, ny)) * (1 - groove * 0.3)).glow(pal.glow, smooth(0.15, 0.4, -n) * 0.25 * ctx.lit) }
+      else { const k = 0.11 + 0.12 * (n + 0.5) + 0.05 * ny, lichen = smooth(0.18, 0.3, fbm(x / H * 20 + o, y / H * 20, z / H * 20, 2)) * smooth(0, 0.6, ny); m.skin(0.02, 0.15).glow().ink([k * 1.04, k, k * 0.92].map((v, i) => mix(mix(v, pal.base[i] + k * 0.3, dull), pal.rim[i] * 0.6, lichen * 0.5)), 0.5 + 0.5 * smooth(-0.8, 0.6, ny)) }
+    } })
+    const r = H * bead.r * g.tipSize, step = r * 2.05, gap = r * 1.05, c = S.crown[0], onto = q => { for (let i = 0; i < 5; i++) { const nn = gradient(S.f, q, r * 0.3); q = mad(q, nn, gap - S.f(...q)) } return q }
+    const n = ctx.count(Math.round(g.arms * 0.7)) + Math.round(g.arms * 0.3), Rc = host === 'bowl' ? Math.hypot(S.max[0], 0) / 1.3 : H * 0.12, o2 = { ...bead, r }
+    m.at().bind(0, 0)
+    for (let i = 0; i < n; i++) {
+      const a = i * GOLDEN + rng.range(-0.2, 0.2), q = host === 'bowl' ? rng.range(0.5, 0.85) : Math.sqrt((i + 0.5) / n), start = onto([c[0] + Math.cos(a) * q * Rc, S.top + gap * 2, c[2] + Math.sin(a) * q * Rc]), L = H * rng.range(0.45, 1.35) * g.tendrilLength
+      beadString(ctx, m, drape(S.f, start, [Math.cos(a), 0, Math.sin(a)], L, step, gap, rng, { curl: g.curl }), o2, { phase: a / TAU, A: H * 0.14 })
+    }
+    // Young strings stand up in the crown before they are heavy enough to fall.
+    for (let i = 0, k = ctx.count(14) + 3; i < k; i++) { const a = i * GOLDEN * 1.7 + o, q = Math.sqrt(rng.next()) * Rc * 0.6, base = onto([c[0] + Math.cos(a) * q, S.top + gap * 2, c[2] + Math.sin(a) * q]), out = [Math.cos(a), 0, Math.sin(a)], pts = []; for (let j = 0, nb = rng.int(3, 6); j < nb; j++) { const t = j / 5, p = add(base, add(mul(out, t * step * 2.4), [0, Math.sin(t * 2.2) * step * 2.2, 0])); pts.push({ p, n: norm(add([0, 1, 0], mul(out, 0.6))), free: 0 }) } beadString(ctx, m, pts, { ...o2, r: r * 0.8 }, { phase: a / TAU, A: 0 }) }
+    for (let i = 0; i < Math.round(g.blooms); i++) { const a = i * GOLDEN * 2.3 + o, q = rng.range(0.2, 0.8) * Rc, p = onto([c[0] + Math.cos(a) * q, S.top + gap * 2, c[2] + Math.sin(a) * q]); brush(ctx, m, p, norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), H * rng.range(0.12, 0.24), H * 0.04, a / TAU) }
     m.at()
   },
 })
