@@ -76,7 +76,7 @@ kin2('Coast Redwood', {
 })
 
 kin2('Deodar Cedar', {
-  name: 'Rainveils', nouns: ['veil', 'rain', 'tier', 'cedar', 'curtain'],
+  name: 'Curtaincedars', nouns: ['veil', 'rain', 'tier', 'cedar', 'curtain'],
   about: 'A broad cone of layered, drooping tiers with a nodding tip and barrel cones standing on the boughs, as a deodar grows on Himalayan slopes. Turned alien, every tier lets down a curtain of fine threads, each with a lit drop at its end, and light drips down them in beads; the cones glow between their scales.',
   genes: { dots: [0.4, 1], signal: [-0.6, -0.2], restless: [0.1, 0.5], breath: [0, 0.3] },
   morph: r => ({ sp: { tiers: r.int(3, 8) } }),
@@ -284,7 +284,7 @@ kin2('Norfolk Island Pine', {
 })
 
 kin2('Pōhutukawa', {
-  name: 'Emberbrushes', nouns: ['brush', 'ember', 'cliff', 'beard', 'flare'],
+  name: 'Cliffbrushes', nouns: ['brush', 'ember', 'cliff', 'beard', 'flare'],
   about: 'A broad, gnarled tree that clings to sea cliffs, its crown set alight at midsummer by crimson brushes of stamens and its limbs hung with beards of rusty aerial roots, as the pōhutukawa flowers on a northern coast. Further gone, every brush streams long crimson filaments tipped with lit pollen that search the air, and the beards glow at their ends.',
   genes: { restless: [0.5, 1], spark: [0.3, 0.7], run: [0.3, 0.7], breath: [0, 0.3] },
   morph: r => ({ sp: { push: r.chance(0.5) ? r.range(0.25, 0.6) : 0, clump: r.chance(0.4) ? 'mountain' : undefined } }),
