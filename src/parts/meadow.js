@@ -1,7 +1,7 @@
 // Shared kit for the meadow families: walked curves, blades, leaves, and a build that still honours the genome's parts,
 // so a cross that hands one of these families a foreign stem or head keeps working.
 import { add, clamp, cross, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, sub, TAU } from '../core/math.js'
-import { frames, surface } from '../core/shapes.js'
+import { frames, surface, tube } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
@@ -107,6 +107,23 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (mask?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = base + j * cols + i; m.quad(a, a + cols, a + cols + 1, a + 1) }
   m.thin(false)
 }
+
+/**
+ * A far twig: a thin stem through the limb's own nodes, ending in a point. It bends where the limb bends, so leaves and fruit
+ * set on the nodes stay on it, and it swells about its axis like any stem. color(T) per ring, ao baked occlusion.
+ */
+export function spine(ctx, m, l, color, { sides = 3, ao = 0.8 } = {}) {
+  const N = l.nodes, n = N.length - 1, at = t => { const f = clamp(t) * n, i = Math.min(n - 1, Math.floor(f)); return [N[i], N[i + 1], f - i] }
+  m.at()
+  tube(m, N.map(q => q.p), {
+    sides, cap: 'point', keepRoot: true, radius: t => { const [a, b, u] = at(t); return mix(a.r, b.r, u) },
+    paint: (t, ang, p) => { const [a, b, u] = at(t); m.root(lerp(a.p, b.p, u), UP, false).bind(mix(a.flex, b.flex, u), (u < 0.5 ? a : b).phase).flex(0).glow().ink(color(mix(a.t, b.t, u)), ao * ctx.ground(p)) },
+  })
+}
+
+/** Draw several pieces (a leaf and its leaflets) as one part pivoting at world point p, heading axis, so they beat, open and
+ *  close as one. Points are then given relative to p: returns that conversion. Step out with m.at(). */
+export function hold(m, p, axis) { m.at({ o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }).root([0, 0, 0], norm(axis)); return q => sub(q, p) }
 
 /** A guard for points written in the mesh's current frame: anything that would sink below world height gy is lifted to it. */
 export function soilGuard(m, gy) {
