@@ -1,6 +1,6 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
-import { bonepine, chimespire, scaletail } from '../parts/earthtrees-conifer.js'
+import { bonepine, chimespire, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
@@ -93,4 +93,13 @@ defineFamily({
   genes: { girth: [0.07, 0.11], twist: [1.5, 4, 2.6, 'Twist', 'shape'], strip: [0.35, 0.7, 0.5, 'Living strip', 'shape'], snags: [3, 7, 5, 'Dead limbs', 'shape'], living: [1.5, 3.4, 2.4, 'Living limbs', 'tips'], foxtail: [0.1, 0.18, 0.14, 'Foxtail length', 'tips'],
     run: [0.7, 1], signal: [0.2, 0.4], train: [1, 2.5], sharp: [0.6, 1], restless: [0.1, 0.4], breath: [0.1, 0.3], beat: [0, 0], spark: [0, 0.2], ring: [0, 0] },
   build: bonepine,
+})
+
+defineFamily({
+  id: 'cypress', poster: 3, name: 'Stackcypresses', habitat: 'canopy', echo: 'Italian cypress',
+  about: 'A dark flame of a tree, made of discs threaded on a lit spindle. Every other disc turns the other way, so the column seems to wind and unwind, and light runs round each rim.',
+  height: [5, 15], skins: { plain: 3, mottled: 1 }, nouns: ['stack', 'flame', 'spindle', 'cypress', 'column'],
+  genes: { width: [0.08, 0.14, 0.11, 'Width', 'shape'], gap: [0.012, 0.022, 0.016, 'Disc spacing', 'shape'], skirt: [0.04, 0.16, 0.08, 'Bare spindle', 'shape'],
+    ring: [0.6, 1], wave: [0.5, 1], signal: [0.2, 0.5], restless: [0, 0.3], run: [0, 0.4], spark: [0, 0.2], breath: [0, 0.3], beat: [0, 0] },
+  build: stackcypress,
 })

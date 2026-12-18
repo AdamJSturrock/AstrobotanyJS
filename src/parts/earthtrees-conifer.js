@@ -177,3 +177,40 @@ export function bonepine(ctx, m) {
   }
   m.at()
 }
+
+/** One column of a Stackcypress: a lit spindle threaded with discs whose radii make a flame, alternate discs turning opposite ways. */
+function stack(ctx, m, base, d0, Hc, R, o, ph, f0) {
+  const { rng, pal, height: H } = ctx, bend = norm(add(d0, mul(ctx.drift, 0.04))), sway = rng.range(0, 9), axis = t => add(add(base, mul(bend, Hc * t)), mul(ctx.drift, Math.sin(t * 2.4 + sway) * Hc * 0.015 + t * t * Hc * 0.03))
+  const sp = wood(ctx, m, line(ctx.k(30, 12), axis), t => R * 0.12 * (1 - t * 0.6) * (1 + 1.5 * Math.exp(-t * 25)) + H * 0.002, { sides: 8, bind: t => [f0 + t * 0.7, ph], skin: [0.4, 0.6], color: t => t < 0.1 ? pal.stemAt(t * 3) : pal.discAt(0.1 + t * 0.3), glow: t => [pal.glow, smooth(0.06, 0.15, t) * (0.5 + 0.3 * t) * ctx.lit], cap: 'point' })
+  const prof = t => Math.sin(Math.PI * Math.min(1, t ** o.belly * 0.98 + 0.02)) ** 0.85 * (1 - 0.15 * t), gap = H * o.gap
+  let y = Hc * o.skirt, i = 0
+  while (y < Hc * 0.985) {
+    const t = y / Hc, q = sp.at(t), r = R * prof(t) * (1 + 0.06 * Math.sin(i * 1.7 + sway)), sg = i % 2 ? 1 : -1, rot = i * o.step, lobes = o.lobes, f = { o: q.p, y: q.dir, x: q.x, z: q.z }, tone = rng.range(-0.06, 0.06)
+    if (r > H * 0.004) {
+      const shape = (u, v) => { const a = u * TAU + rot, k = o.kind === 'stars' ? 0.62 + 0.38 * Math.abs(Math.cos(a * lobes / 2)) ** 0.6 : 1 + 0.07 * Math.cos(a * lobes), rr = (q.r * 0.8 + (r - q.r * 0.8) * v) * k, h = (o.kind === 'bowls' ? 0.28 * v * v * sg : 0) * r - o.droop * v * v * r + (o.kind === 'gills' ? 0.07 * r * Math.sin(a * o.waves) * v * v : 0); return [Math.cos(a) * rr, h, Math.sin(a) * rr] }
+      m.at(f, 1).root([0, 0, 0], [0, 1, 0]).bind(q.flex, q.phase); m.held = true
+      surface(m, ctx.k(o.kind === 'stars' ? lobes * 8 : 40, 16), ctx.k(4, 2), shape, { loop: true, thin: true, paint: (u, v) => { const a = u * TAU, rib = Math.abs(Math.cos(a * o.ribs / 2)) ** 30 * smooth(0.3, 0.7, v), rim = smooth(0.92, 1, v), c = mix(0.05, 0.6, v ** 1.5); m.flex(r * 0.22, v, sg > 0 ? u : 1 - u).skin(0.45, 0.6, 0.2).ink((v < 0.9 ? pal.stemAt(clamp(c + tone + t * 0.25)) : pal.rim).map(x => x * (0.55 + 0.45 * v)), 0.45 + 0.55 * v).glow(pal.glow2, (rib * 0.2 + rim * 0.45) * ctx.lit) } })
+      for (let b = 0, nb = i % 2 ? 0 : ctx.count(Math.round(r / (H * 0.008))) + 3; b < nb; b++) { const u = (b + 0.5) / nb, a = u * TAU + rot, p = shape(u, 1), dd = norm([Math.cos(a), 0.4 - o.droop * 0.8, Math.sin(a)]); turned(m, p, dd, H * 0.0032, PROFILES.bead, { sides: 5, paint: v => m.flex(r * 0.22, 1, sg > 0 ? u : 1 - u).skin(0.7, 0.8).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, v * 0.5 * ctx.lit) }) }
+      m.held = false; m.at()
+    }
+    y += gap * (0.75 + 0.5 * prof(t)); i++
+  }
+  return sp
+}
+
+/** Stackcypresses: narrow flames of stacked discs, alone, in pairs, or branching like a candelabra from one foot. */
+export function stackcypress(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ flame: 4, twin: 2, candelabra: 2 })), R = H * g.width, o = ctx.once('disc', r => ({ kind: r.weighted({ plates: 3, stars: 2, bowls: 2, gills: 2 }), lobes: r.int(5, 9), ribs: r.int(12, 24), waves: r.int(4, 8), step: r.range(0.2, 0.6), droop: r.range(0, 0.25), belly: r.range(0.5, 0.9), gap: 0, skirt: 0 }))
+  o.gap = g.gap; o.skirt = g.skirt
+  flares(ctx, m, [0, 0, 0], R * 0.12 + H * 0.004, rng.int(4, 6), t => pal.stemAt(0.05 + t * 0.15), { reach: [2, 4] })
+  const lean = rng.range(0, 0.05), la = rng.range(0, TAU), up = [Math.cos(la) * lean, 1, Math.sin(la) * lean]
+  if (plan === 'flame') stack(ctx, m, [0, 0, 0], norm(up), H, R, o, 0.1, 0)
+  else if (plan === 'twin') { const n = rng.int(2, 3); for (let i = 0; i < n; i++) { const a = la + i / n * TAU, b = [Math.cos(a) * R * 0.35, 0, Math.sin(a) * R * 0.35], h = H * (i ? rng.range(0.55, 0.85) : 1); stack(ctx, m, b, norm([Math.cos(a) * 0.08, 1, Math.sin(a) * 0.08]), h, R * (i ? 0.8 : 1), o, i * 0.3, 0) } }
+  else {
+    const trunk = stack(ctx, m, [0, 0, 0], norm(up), H, R * 0.9, o, 0.1, 0), n = rng.int(2, 4)
+    for (let i = 0; i < n; i++) { const t = rng.range(0.08, 0.2), q = trunk.at(t), a = la + i / n * TAU + rng.range(-0.3, 0.3), out = [Math.cos(a), 0, Math.sin(a)], reach = R * rng.range(1.2, 1.8), arm = line(ctx.k(10, 5), s => add(q.p, add(mul(out, reach * Math.sin(s * 1.4)), [0, reach * (1 - Math.cos(s * 1.4)) * 0.9, 0]))), e = arm[arm.length - 1]
+      wood(ctx, m, arm, s => H * 0.006 * (1 - s * 0.3), { sides: 7, bind: s => [q.flex + s * 0.1, i * 0.3], skin: [0.5, 0.7], color: s => pal.discAt(0.15 + s * 0.2), glow: () => [pal.glow, 0.5 * ctx.lit] })
+      stack(ctx, m, e, UP, (H - e[1]) * rng.range(0.55, 0.8), R * rng.range(0.6, 0.8), { ...o, skirt: 0.02 }, i * 0.3 + 0.2, q.flex + 0.1) }
+  }
+  m.at()
+}
