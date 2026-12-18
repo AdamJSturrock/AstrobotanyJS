@@ -140,7 +140,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
   const nextG = resolve(genome)
   // History of plants looked at (Back / Forward): a new family or seed, never a dial change.
   if (G && !travel && (nextG.family !== G.family || nextG.seed !== G.seed)) { visited.push(G); if (visited.length > 100) visited.shift(); onward.length = 0 }
-  G = nextG; syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
+  G = nextG; syncNav(); syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
   let last = draft
   try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); setAge(m, age); stage.show(m, want.frame); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
   label(); if (!last) { panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
@@ -148,7 +148,9 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
 const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
 const newSpecies = () => plant(pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep]))), anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
-const goPlant = (from, to) => { const g = from.pop(); if (!g) return say(from === visited ? 'No earlier plant' : 'No later plant'); to.push(G); plant(g, { travel: true }) }
+// Back and Forward grey out when there is no plant that way.
+const syncNav = () => { for (const b of document.querySelectorAll('.nav-back')) b.disabled = !visited.length; for (const b of document.querySelectorAll('.nav-fwd')) b.disabled = !onward.length }
+const goPlant = (from, to) => { const g = from.pop(); if (!g) return say(from === visited ? 'No earlier plant' : 'No later plant'); to.push(G); plant(g, { travel: true }); syncNav() }
 const step = (from, to) => {
   const g = from.pop(); if (!g) return say(from === past ? 'Nothing to undo' : 'Nothing to redo'); to.push(G)
   const want = isHybrid(g) ? 'hybrid' : 'grow'
@@ -341,6 +343,7 @@ function toggleMore() {
   if (moreOpen) m.querySelector('button')?.focus({ preventScroll: true })
 }
 function bar() {
+  queueMicrotask(syncNav) // fresh buttons start with the right state
   moreOpen = false
   const randomSplice = () => { const a = pickPartner(null); splicePair(a, pickPartner(a)) }
   if (mode === 'hybrid') {
@@ -374,13 +377,13 @@ function bar() {
       button('Splice', () => { closeMore(); splicePair() }, { title: 'Splice this family with another in Hybrid mode' }),
       button('Surprise', () => { closeMore(); growSurprise() }, { title: 'Grow a random grammar plant' }),
       button('Redo', () => { closeMore(); step(ahead, past) }, { title: 'Shift Z' }),
-      button('Forward', () => { closeMore(); goPlant(onward, visited) }, { title: 'The next plant again' }),
+      button('Forward', () => { closeMore(); goPlant(onward, visited) }, { className: 'nav-fwd', title: 'The next plant again' }),
       button('See 24 more', () => { closeMore(); setMode('review', 'family', G.family) }),
       button('See variations', () => { closeMore(); setMode('review', 'vary') }))
     put($('bar'),
       button('New species', newSpecies, { className: 'main', title: 'Space' }),
       button('Vary', another, { title: 'V' }),
-      button('Back', () => goPlant(visited, onward), { title: 'The plant you looked at before' }),
+      button('Back', () => goPlant(visited, onward), { className: 'nav-back', title: 'The plant you looked at before' }),
       iconButton('undo', '', () => step(past, ahead), { className: 'icon-only', 'aria-label': 'Undo', title: 'Undo (Z)' }),
       iconButton('more', '', toggleMore, { id: 'open-more', className: 'icon-only', 'aria-label': 'More grow actions', 'aria-controls': 'more-menu', 'aria-expanded': 'false', title: 'More actions' }),
       menu)
@@ -391,8 +394,8 @@ function bar() {
       button('Vary', another, { title: 'V' }),
       button('Splice', () => splicePair(), { title: 'Splice this family with another in Hybrid mode' }),
       button('Surprise', growSurprise, { title: 'Grow a random grammar plant' }),
-      button('Back', () => goPlant(visited, onward), { title: 'The plant you looked at before ([)' }),
-      button('Forward', () => goPlant(onward, visited), { title: 'The next plant again (])' }),
+      button('Back', () => goPlant(visited, onward), { className: 'nav-back', title: 'The plant you looked at before ([)' }),
+      button('Forward', () => goPlant(onward, visited), { className: 'nav-fwd', title: 'The next plant again (])' }),
       button('Undo', () => step(past, ahead), { title: 'Z' }),
       button('Redo', () => step(ahead, past), { title: 'Shift Z' }),
       button('See 24 more', () => setMode('review', 'family', G.family)),
