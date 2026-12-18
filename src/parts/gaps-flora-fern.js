@@ -3,7 +3,7 @@
 import {
   UP, DOWN, GOLDEN, TAU, add, aroundDir, aroundFrame, clamp, cross, curve, dot,
   flares, flatDir, foot, glassTurned, groundRoots, leafFrame, len, lerp, lerp3, lod, mad, mix, mound, mul,
-  noise, norm, perp, PROFILES, rightFrame, rooted, rotate, safeNorm, seal, shade, shapedPetal,
+  noise, norm, packer, perp, PROFILES, rightFrame, rooted, rotate, safeNorm, seal, shade, shapedPetal,
   simpleLeaf, smooth, steer, strapBlade, sub, surface, tube, turned, walk, wood,
 } from './gaps-flora.js'
 
@@ -11,13 +11,15 @@ import {
 // 8. WOOLTUFTS — bog cottongrasses with dark papery cups & glowing silk-filament wool puffs
 // ============================================================================
 
-/** One cottongrass wool puff: dark glossy papery bract-cup + billowing backlit silk-ribbon cloud + outer glow halo. */
+/** One cottongrass wool puff: dark papery bract-cup + billowing backlit silk-ribbon cloud + optical-fibre halo.
+ *  Built as stem surfaces (part = 0) riding the culm's bind so crowded puffs sway in wind without beating apart. */
 function cottonPuff(ctx, m, o, dir, R, { wind = [1, 0, 0], windPull = 0.25, bind = [0.65, 0], ph = 0 } = {}) {
-  const { pal, rng, lit } = ctx, f = rightFrame(o, dir), pivot = [f.o, f.y]
+  const { pal, rng, lit } = ctx, f = rightFrame(o, dir)
   const woolWhite = lerp3(pal.thread, [1, 1, 1], 0.62)
   const scaleDark = shade(lerp3(pal.base, pal.stemAt(0.2), 0.4), 0.45)
-  m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Dark papery bract receptacle cup clasping the base of the wool tuft.
+  m.at(f, R).bind(bind[0], bind[1])
+  // Dark papery bract receptacle cup clasping the base of the wool tuft (part = 0 round cup axis).
+  m.root([0, 0, 0], UP, false)
   turned(m, [0, -0.22, 0], UP, 0.26, [[0, 0], [0.65, 0.35], [1.05, 1.05], [0.95, 1.65], [0, 1.8]], {
     sides: ctx.sides(8), paint: v => m.flex(0).skin(0.18, 0.65, 0.12).ink(scaleDark, 0.55 + 0.45 * v).glow(),
   })
@@ -25,34 +27,34 @@ function cottonPuff(ctx, m, o, dir, R, { wind = [1, 0, 0], windPull = 0.25, bind
   for (let i = 0; i < 7; i++) {
     const a = i / 7 * TAU + rng.range(-0.1, 0.1)
     shapedPetal(ctx, m, aroundFrame(f, a, 0.92, R * 0.18, R * 0.14), R * 0.62, {
-      width: 0.26, at: 0.35, claw: 0.1, cup: 0.45, reflex: 0.15, point: 1, nu: 3, nv: 4, phase: ph, sway: 0.04, pivot,
-      paint: (s, v) => m.skin(0.2, 0.72, 0.15).ink(lerp3(scaleDark, pal.rim, v * 0.28), 0.55 + 0.45 * v).glow(),
+      width: 0.26, at: 0.35, claw: 0.1, cup: 0.45, reflex: 0.15, point: 1, nu: 3, nv: 4, phase: ph, sway: 0.04, stem: true,
+      paint: (s, v) => m.bind(bind[0], bind[1]).skin(0.2, 0.72, 0.15).ink(lerp3(scaleDark, pal.rim, v * 0.28), 0.55 + 0.45 * v).glow(),
     })
   }
-  // Billowing wool-silk cloud: overlapping luminous silky tapered strips radiating out & combed subtly by wind!
-  const nTufts = lod(ctx, 30, 14, 0.48)
+  // Billowing rounded wool-silk cloud: overlapping luminous silky tapered strips combed subtly by bog wind!
+  const nTufts = lod(ctx, 34, 15, 0.48)
   const wLocal = [dot(wind, f.x), dot(wind, f.y), dot(wind, f.z)]
-  m.at(f, R).anchor(f.o, f.y)
+  m.at(f, R).bind(bind[0], bind[1])
   for (let i = 0; i < nTufts; i++) {
-    const q = Math.sqrt((i + 0.3) / nTufts), a = i * GOLDEN + rng.range(-0.1, 0.1)
-    const tilt = mix(0.08, 1.28, q)
+    const q = Math.sqrt((i + 0.25) / nTufts), a = i * GOLDEN + rng.range(-0.1, 0.1)
+    const tilt = mix(0.06, 1.32, q)
     const d0 = safeNorm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], UP)
     const d = safeNorm(add(d0, mul(wLocal, windPull * (0.4 + 0.6 * q))), d0)
     const side = safeNorm(cross(d, Math.abs(d[1]) > 0.92 ? [1, 0, 0] : UP), [1, 0, 0])
     const nrm = cross(side, d)
-    const tL = mix(1.08, 0.78, q * 0.5) * rng.range(0.85, 1.18) * (1 + windPull * 0.4)
-    const tW = mix(0.18, 0.28, q) * rng.range(0.85, 1.15)
-    const curl = rng.range(0.12, 0.38) * (q + 0.2), base = [Math.cos(a) * 0.14 * q, 0.16, Math.sin(a) * 0.14 * q]
+    const tL = mix(1.14, 0.8, q * 0.45) * rng.range(0.86, 1.16) * (1 + windPull * 0.38)
+    const tW = mix(0.2, 0.29, q) * rng.range(0.86, 1.14)
+    const curl = rng.range(0.14, 0.4) * (q + 0.22), base = [Math.cos(a) * 0.13 * q, 0.16, Math.sin(a) * 0.13 * q]
     surface(m, 2, ctx.k(5, 3), (u, v) => {
-      const s = (u - 0.5) * 2, w = tW * Math.sin(Math.PI * clamp(0.12 + v * 0.88)) ** 0.65 * (1 - v * 0.4)
-      const bow = add(mul(wLocal, windPull * 0.48 * v * v), mul(nrm, curl * v * v))
+      const s = (u - 0.5) * 2, w = tW * Math.sin(Math.PI * clamp(0.12 + v * 0.88)) ** 0.65 * (1 - v * 0.38)
+      const bow = add(mul(wLocal, windPull * 0.46 * v * v), mul(nrm, curl * v * v))
       return add(add(mad(base, d, tL * v), bow), mul(side, s * w))
     }, {
       thin: true,
-      paint: (u, v) => {
+      paint: (u, v, p) => {
         const ax = Math.abs((u - 0.5) * 2), tip = smooth(0.55, 1, v)
-        const c = lerp3(pal.rim, woolWhite, 0.35 + v * 0.65)
-        m.flex(0.24, v, ph + i * 0.03).skin(0.95, 0.25, 0.22).ink(c, 0.65 + 0.35 * v)
+        const c = lerp3(pal.rim, woolWhite, 0.38 + v * 0.62)
+        m.root(p, UP, false).flex(0.2, v, ph).skin(0.95, 0.25, 0.22).ink(c, 0.65 + 0.35 * v)
           .glow(tip > 0.4 ? pal.glow2 : pal.glow, clamp((0.18 + tip * 0.55 + ax * 0.15) * (0.5 + 0.5 * q)) * lit)
       },
     })
@@ -60,19 +62,20 @@ function cottonPuff(ctx, m, o, dir, R, { wind = [1, 0, 0], windPull = 0.25, bind
   // Fine optical-fibre silk filaments extending past the puff cloud with tiny glowing dew-pearls.
   const nHairs = lod(ctx, 18, 8, 0.45)
   for (let i = 0; i < nHairs; i++) {
-    const q = Math.sqrt((i + 0.5) / nHairs), a = i * GOLDEN + 1.1, tilt = mix(0.2, 1.38, q)
+    const q = Math.sqrt((i + 0.5) / nHairs), a = i * GOLDEN + 1.1, tilt = mix(0.18, 1.38, q)
     const d0 = safeNorm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], UP)
-    const hL = rng.range(1.05, 1.48) * (1 + windPull * 0.55)
+    const hL = rng.range(1.05, 1.46) * (1 + windPull * 0.52)
     const p0 = [Math.cos(a) * 0.12, 0.18, Math.sin(a) * 0.12]
     const p1 = add(mad(p0, d0, hL * 0.55), mul(wLocal, windPull * 0.25))
     const p2 = add(mad(p0, d0, hL), mul(wLocal, windPull * 0.72))
     tube(m, [p0, p1, p2], {
       keepRoot: true, sides: 3, cap: 'point', radius: t => 0.016 * (1.1 - t * 0.8),
-      paint: t => m.flex(0.32, t, ph + i * 0.05).skin(0.9, 0.4, 0.2).ink(woolWhite).glow(pal.glow, (0.2 + t * 0.55) * lit),
+      paint: (t, ang, p) => m.root(p, UP, false).flex(0.26, t, ph).skin(0.9, 0.4, 0.2).ink(woolWhite).glow(pal.glow, (0.2 + t * 0.55) * lit),
     })
     if (i % 3 === 0) {
+      m.root(p2, UP, false)
       turned(m, mad(p2, d0, -0.02), d0, 0.042, PROFILES.ball, {
-        sides: 5, paint: () => m.flex(0.32, 1, ph + i * 0.05).skin(0.85, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+        sides: 5, paint: () => m.flex(0.26, 1, ph).skin(0.85, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
       })
     }
   }
@@ -100,15 +103,16 @@ export function buildWooltuft(ctx, m) {
     })
   }
 
-  // Slender bog culms rising above the sedge tussock, topped by billowing luminous wool puffs!
-  const nStems = lod(ctx, Math.round(clamp(g.arms, 5, 16) * (plan === 'harestail' ? 1.25 : 0.9)), 4, 0.5)
+  // Slender bog culms rising above the sedge tussock, topped by cleanly spaced luminous wool puffs!
+  const placed = packer()
+  const nStems = lod(ctx, Math.round(clamp(g.arms, 5, 14) * (plan === 'harestail' ? 1.15 : 0.82)), 4, 0.5)
   const r0 = clamp(H * g.girth * 0.55, H * 0.004, H * 0.011)
   for (let i = 0; i < nStems; i++) {
     const q = Math.sqrt((i + 0.35) / nStems), a = i * GOLDEN + 0.5, ph = i / nStems
     const out = plan === 'windswept' ? safeNorm(add(flatDir(a), mul(wind, 0.9)), wind) : flatDir(a)
     const side = [-out[2], 0, out[0]], base = [Math.cos(a) * q * footR * 0.72, H * 0.015, Math.sin(a) * q * footR * 0.72]
     const L = H * mix(1.02, 0.64, q) * rng.range(0.88, 1.08)
-    const tilt = plan === 'harestail' ? q * 0.38 : mix(0.12, 0.52, q * g.spread)
+    const tilt = plan === 'harestail' ? mix(0.1, 0.46, q) : mix(0.16, 0.58, q * g.spread + 0.1)
     const arch = plan === 'windswept' ? 0.95 : plan === 'tiered' ? 1.35 : plan === 'common' ? 0.65 : 0.28
     const N = ctx.k(14, 7), pts = []
     let p = base, d = safeNorm([out[0] * Math.sin(tilt), Math.cos(tilt), out[2] * Math.sin(tilt)], UP)
@@ -121,25 +125,29 @@ export function buildWooltuft(ctx, m) {
       sides: 5, cap: 'none', bind: t => [clamp(t * 0.82), ph], skin: [0.35, 0.45],
       color: t => pal.stemAt(clamp(0.12 + t * 0.72)),
     })
-    const top = st.at(1), puffR = H * (plan === 'harestail' ? 0.115 : 0.088) * sz * rng.range(0.86, 1.15)
+    const top = st.at(1), puffR = H * (plan === 'harestail' ? 0.11 : 0.082) * sz * rng.range(0.86, 1.12)
     if (plan === 'common' || plan === 'tiered') {
-      // 2 drooping papery bract leaves right below the umbel fork + 2-3 nodding wool tassels on thin pedicels!
+      // 2 drooping papery bract leaves right below the umbel fork + 2-3 nodding wool tassels on wide pedicels!
       for (let b = 0; b < 2; b++) {
         const ba = a + (b ? 1.4 : -1.4), bd = safeNorm([Math.cos(ba) * 0.85, -0.35, Math.sin(ba) * 0.85], out)
         simpleLeaf(ctx, m, top.p, bd, UP, H * 0.14, H * 0.016, { bind: [top.flex, top.phase], phase: ph, gloss: 0.45, droop: 0.55, edgeGlow: 0.12, nu: 3, nv: 4 })
       }
       const k = plan === 'tiered' ? 3 : rng.int(2, 3)
       for (let j = 0; j < k; j++) {
-        const pa = a + (j - (k - 1) * 0.5) * 1.15, pOut = flatDir(pa), pL = H * rng.range(0.06, 0.12)
-        const pe = add(top.p, add(mul(pOut, pL * 0.85), [0, -pL * 0.45, 0]))
-        const ped = wood(ctx, m, [top.p, add(lerp(top.p, pe, 0.5), [0, pL * 0.2, 0]), pe], () => r0 * 0.48, {
-          sides: 4, cap: 'none', closeBase: false, bind: t => [clamp(top.flex + t * 0.08), top.phase], color: () => pal.stemAt(0.5),
+        const pa = a + (j - (k - 1) * 0.5) * 1.45, pOut = flatDir(pa), pL = H * rng.range(0.095, 0.15)
+        const pe = add(top.p, add(mul(pOut, pL * 0.9), [0, -pL * 0.35, 0]))
+        const pDir = safeNorm(add(pOut, [0, plan === 'tiered' ? -0.45 : 0.25, 0]), UP)
+        const rUse = puffR * rng.range(0.82, 1.05)
+        if (placed.tryAdd(mad(pe, pDir, rUse * 0.55), rUse * 0.95, 0.95) < 0) continue
+        const ped = wood(ctx, m, [top.p, add(lerp(top.p, pe, 0.5), [0, pL * 0.22, 0]), pe], () => r0 * 0.48, {
+          sides: 4, cap: 'none', bind: t => [clamp(top.flex + t * 0.08), top.phase], color: () => pal.stemAt(0.5),
         })
-        const tip = ped.at(1), pDir = safeNorm(add(pOut, [0, plan === 'tiered' ? -0.45 : 0.25, 0]), UP)
-        cottonPuff(ctx, m, tip.p, pDir, puffR * rng.range(0.82, 1.08), { wind, windPull: 0.22, bind: [tip.flex, tip.phase], ph: (ph + j * 0.19) % 1 })
+        const tip = ped.at(1)
+        cottonPuff(ctx, m, tip.p, pDir, rUse, { wind, windPull: 0.22, bind: [tip.flex, tip.phase], ph })
       }
     } else {
       const pDir = plan === 'windswept' ? safeNorm(add(top.dir, mul(wind, 0.55)), UP) : safeNorm(add(top.dir, [0, 0.65, 0]), UP)
+      placed.add(mad(top.p, pDir, puffR * 0.55), puffR * 0.9)
       cottonPuff(ctx, m, top.p, pDir, puffR, { wind, windPull: plan === 'windswept' ? 0.72 : 0.18, bind: [top.flex, top.phase], ph })
     }
   }
@@ -150,56 +158,61 @@ export function buildWooltuft(ctx, m) {
 // 9. VEILFERNS — paper-thin translucent waterfall filmy ferns & twining climbing ferns
 // ============================================================================
 
-/** One translucent gossamer filmy-fern frond: dark wiry rachis + paired lobed glass pinnae + glowing bristle-sori. */
+/** One translucent gossamer filmy-fern frond: dark wiry rachis + paired lobed lace pinnae + glowing bristle-sori. */
 function filmyFrond(ctx, m, base, dir, L, W, { bind = [0.2, 0], ph = 0, droop = 0.75, coiledTip = false } = {}) {
   const { pal, rng, lit } = ctx, f = leafFrame(base, dir, UP)
-  const N = ctx.k(14, 7), pts = []
+  const N = ctx.k(coiledTip ? 20 : 14, 8), pts = []
   let p = base, d = f.y, side = f.x
   for (let i = 0; i <= N; i++) {
-    const t = i / N; pts.push(p); p = mad(p, d, L / N)
+    const t = i / N; pts.push(p)
+    const step = coiledTip && t > 0.72 ? (L / N) * (1 - 0.55 * smooth(0.72, 1, t)) : L / N
+    p = mad(p, d, step)
     if (p[1] < 0.025 * ctx.height && i > 1) { p = [p[0], 0.025 * ctx.height, p[2]]; d = safeNorm([d[0], 0.18, d[2]], f.y) }
-    d = rotate(d, side, -(droop * (0.2 + 1.15 * t) + (coiledTip && t > 0.78 ? 6.5 * (t - 0.78) : 0)) / N)
+    const coilTurn = coiledTip && t > 0.72 ? 18.5 * smooth(0.72, 0.82, t) : 0
+    d = rotate(d, side, -(droop * (0.2 + 1.15 * t) + coilTurn) / N)
   }
-  const rachis = wood(ctx, m, pts, t => Math.max(ctx.height * 0.0022, W * 0.026 * (1.15 - t * 0.72)), {
-    sides: 5, cap: 'point', closeBase: false, skin: [0.22, 0.75],
+  const rachis = wood(ctx, m, pts, t => Math.max(ctx.height * 0.0022, W * 0.026 * (1.15 - t * 0.68)), {
+    sides: 5, cap: 'point', skin: [0.22, 0.7],
     bind: t => [clamp(bind[0] + t * 0.25), bind[1]],
-    color: t => shade(pal.stemAt(0.08 + t * 0.45), 0.55),
+    color: t => shade(pal.stemAt(0.08 + t * 0.42), 0.48),
+    glow: coiledTip ? t => [pal.glow2, smooth(0.74, 1, t) * 0.55 * lit] : null,
   })
-  // Paired gossamer translucent lobed pinnae along the rachis!
-  const nPairs = lod(ctx, coiledTip ? 7 : 10, 4, 0.48)
+  // Paired gossamer jewel-tinted translucent lobed pinnae along the rachis (thin + high soft, part = 0 -> zero beat slip!).
+  const nPairs = lod(ctx, coiledTip ? 8 : 11, 4, 0.48)
   for (let i = 0; i < nPairs; i++) {
-    const t = mix(0.12, coiledTip ? 0.76 : 0.94, i / Math.max(1, nPairs - 1)), q = rachis.at(t)
-    const lf = leafFrame(q.p, q.dir, UP), env = Math.sin(Math.PI * clamp(0.1 + t * 0.9)) ** 0.62
-    const pL = W * env * rng.range(0.88, 1.12), pW = pL * 0.36
+    const t = mix(0.1, coiledTip ? 0.68 : 0.94, i / Math.max(1, nPairs - 1)), q = rachis.at(t)
+    const lf = leafFrame(q.p, q.dir, UP), env = Math.sin(Math.PI * clamp(0.1 + t * 0.9)) ** 0.58
+    const pL = W * env * rng.range(0.88, 1.12), pW = pL * 0.4
     for (const sg of [-1, 1]) {
       const pDir = safeNorm(add(add(mul(lf.x, sg * 0.88), mul(lf.y, 0.48)), mul(lf.z, -0.08)), lf.x)
       const pf = leafFrame(q.p, pDir, lf.z)
       m.at(pf, pL).bind(q.flex, q.phase)
-      // Scalloped deeply lobed translucent glass membrane pinna with blazing forked veins!
+      // Scalloped deeply lobed backlit translucent membrane pinna with blazing forked veins!
       const pinnaPt = (u, v) => {
         const s = (u - 0.5) * 2, lobes = 4
-        const cut = 1 - 0.52 * Math.abs(Math.sin(v * Math.PI * lobes)) ** 2.4 * smooth(0.08, 0.25, v) * (1 - smooth(0.85, 1, v))
-        const w = (pW / pL) * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.65 * cut
-        const ruff = 0.08 * w * Math.sin(v * lobes * TAU + sg) * Math.abs(s)
+        const cut = 1 - 0.56 * Math.abs(Math.sin(v * Math.PI * lobes)) ** 2.2 * smooth(0.08, 0.24, v) * (1 - smooth(0.85, 1, v))
+        const w = (pW / pL) * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.62 * cut
+        const ruff = 0.09 * w * Math.sin(v * lobes * TAU + sg) * Math.abs(s)
         return [s * w, v, -0.18 * v * v + ruff]
       }
-      surface(m, ctx.k(6, 3), ctx.k(7, 4), pinnaPt, {
-        glass: true, flip: true,
-        paint: (u, v) => {
+      surface(m, ctx.k(6, 3), ctx.k(8, 4), pinnaPt, {
+        thin: true,
+        paint: (u, v, p) => {
           const ax = Math.abs((u - 0.5) * 2), mid = 1 - smooth(0, 0.16, ax)
           const fork = Math.abs(Math.sin((v * 4 - ax * 1.1) * Math.PI)) ** 16
-          const rim = smooth(0.76, 1, ax)
-          const c = pal.leafAt(clamp(0.18 + v * 0.65 + rim * 0.15))
-          m.flex(0.18, v, ph + t * 0.15).skin(0.84 - fork * 0.34 - mid * 0.28, 0.96, 0.38)
-            .ink(c, 0.72 + 0.28 * v)
-            .glow(fork > 0.3 || rim > 0.5 ? pal.glow2 : pal.glow, clamp(mid * 0.65 + fork * 0.82 + rim * 0.55) * lit)
+          const rim = smooth(0.78, 1, ax)
+          const c = shade(pal.leafAt(clamp(0.14 + v * 0.55 + rim * 0.14)), 0.76)
+          m.root(p, UP, false).flex(0.15, v, ph).skin(0.84, 0.46, 0.22)
+            .ink(c, 0.62 + 0.38 * v)
+            .glow(fork > 0.35 ? pal.glow2 : pal.glow, clamp(mid * 0.35 + fork * 0.62 + rim * 0.26) * lit)
         },
       })
       // Tiny glowing bristle-sorus chalice seated directly on the pinna lobe margin (classic filmy-fern signature!).
       if (ctx.detail > 0.3 && i % 2 === 0) {
         const cupP = pinnaPt(sg > 0 ? 0.84 : 0.16, 0.52)
-        turned(m, cupP, safeNorm([sg * 0.5, 0.8, 0.25], UP), 0.065, rooted([[0.55, 0.5], [1, 1.3], [0.8, 1.5], [0, 1.4]], 0.3), {
-          sides: 5, paint: v => m.flex(0.18, 0.52, ph + t * 0.15).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
+        m.root(cupP, UP, false)
+        turned(m, cupP, safeNorm([sg * 0.5, 0.8, 0.25], UP), 0.068, rooted([[0.55, 0.5], [1, 1.3], [0.8, 1.5], [0, 1.4]], 0.3), {
+          sides: 5, paint: v => m.flex(0.15, 0.52, ph).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
         })
       }
       m.at()
@@ -211,23 +224,24 @@ function filmyFrond(ctx, m, base, dir, L, W, { bind = [0.2, 0], ph = 0, droop = 
 export function buildVeilfern(ctx, m) {
   const { rng, g, pal, height: H, lit } = ctx
   const plan = ctx.once('plan', r => r.weighted({ waterfall: 3, twiner: 3.2, arch: 2.2, fountain: 2.2 }))
-  const a0 = rng.range(0, TAU), nFronds = lod(ctx, Math.round(clamp(g.arms, 6, 14)), 4, 0.5)
+  const a0 = rng.range(0, TAU), nFronds = lod(ctx, Math.round(clamp(g.arms, 7, 14)), 5, 0.5)
+  const snagBark = (a, t) => 1 + 0.15 * Math.sin(a * 5 + t * 9) + 0.07 * Math.cos(a * 3 - t * 6)
 
   if (plan === 'twiner') {
-    // Tall slender weathered snag gripped by 2-3 twining climbing-fern vines with lacy pinnae & fiddleheads!
+    // Tall gnarled weathered deadwood snag gripped by 2-3 twining climbing-fern vines fanning lacy fronds outward!
     const rSnag = H * 0.036, lean = rng.range(-0.08, 0.08)
     const sPts = Array.from({ length: ctx.k(20, 9) + 1 }, (_, i) => {
-      const t = i / ctx.k(20, 9)
-      return [lean * H * t * t + Math.sin(t * 4 + a0) * H * 0.025, H * 0.92 * t, Math.cos(t * 3.2 + a0) * H * 0.025]
+      const t = i / ctx.k(20, 9), w = Math.min(1, t * 3)
+      return [lean * H * t * t + Math.sin(t * 4 + a0) * H * 0.032 * w, H * 0.92 * t, Math.cos(t * 3.2 + a0) * H * 0.032 * w]
     })
-    flares(ctx, m, [0, 0, 0], rSnag * 1.15, 5, { reach: [2.0, 3.2], dark: 0.45 })
-    const snag = wood(ctx, m, sPts, t => rSnag * (1.2 - t * 0.68) * (1 + 0.7 * Math.exp(-t * 14)), {
-      sides: 10, bind: t => [t * 0.1, 0], skin: [0.06, 0.2], color: t => shade(pal.base, 0.48 + t * 0.25), cap: 'round',
+    flares(ctx, m, [0, 0, 0], rSnag * 1.15, 5, { reach: [2.0, 3.2], dark: 0.42 })
+    const snag = wood(ctx, m, sPts, t => rSnag * (1.22 - t * 0.72) * (1 + 0.7 * Math.exp(-t * 14)), {
+      sides: 10, section: snagBark, bind: t => [t * 0.1, 0], skin: [0.06, 0.18], color: t => shade(pal.base, 0.36 + t * 0.18), cap: 'point',
     })
     const nVines = rng.int(2, 3)
     for (let vi = 0; vi < nVines; vi++) {
       const turns = rng.range(1.8, 3.2) * (vi % 2 ? 1 : -1), vN = ctx.k(32, 14), vPts = []
-      const topT = rng.range(0.76, 0.96)
+      const topT = rng.range(0.76, 0.94)
       for (let i = 0; i <= vN; i++) {
         const t = i / vN, q = snag.at(t * topT), ang = a0 + vi * TAU / nVines + t * turns * TAU
         const rad = q.r * 0.92 + H * 0.004
@@ -235,45 +249,49 @@ export function buildVeilfern(ctx, m) {
         vPts.push(i === 0 ? [vp[0], 0, vp[2]] : vp)
       }
       const vine = wood(ctx, m, vPts, t => H * 0.0075 * (1.15 - t * 0.45), {
-        sides: 6, bind: t => [t * topT * 0.1, 0], skin: [0.35, 0.65],
-        color: t => pal.stemAt(0.2 + t * 0.65), glow: t => [pal.glow, 0.25 * t * lit], cap: 'point',
+        sides: 6, bind: t => [t * topT * 0.1, 0], skin: [0.35, 0.55],
+        color: t => pal.stemAt(0.18 + t * 0.55), glow: t => [pal.glow, 0.22 * t * lit], cap: 'point',
       })
-      const nF = lod(ctx, 6, 3, 0.5)
+      const nF = lod(ctx, 7, 3, 0.5)
       for (let k = 0; k < nF; k++) {
-        const t = mix(0.18, 0.94, k / Math.max(1, nF - 1)), q = vine.at(t)
-        const out = safeNorm([q.p[0], 0.25, q.p[2]], [1, 0.25, 0])
-        filmyFrond(ctx, m, q.p, safeNorm(add(out, [0, 0.35, 0]), out), H * rng.range(0.18, 0.32) * (1.12 - t * 0.35), H * rng.range(0.085, 0.14), {
-          bind: [q.flex, q.phase], ph: (vi * 0.3 + k * 0.13) % 1, droop: rng.range(0.45, 0.95), coiledTip: k >= nF - 2,
+        const t = mix(0.16, 0.92, k / Math.max(1, nF - 1)), q = vine.at(t)
+        const out = safeNorm([q.p[0], 0.1, q.p[2]], flatDir(a0 + k * GOLDEN))
+        // Fan gracefully outward & arching downward like real Lygodium climbing fern!
+        filmyFrond(ctx, m, q.p, safeNorm(add(mul(out, 0.94), [0, 0.34, 0]), out), H * rng.range(0.24, 0.38) * (1.12 - t * 0.28), H * rng.range(0.11, 0.165), {
+          bind: [q.flex, q.phase], ph: (vi * 0.3 + k * 0.13) % 1, droop: rng.range(1.1, 1.7), coiledTip: k >= nF - 2,
         })
       }
     }
   } else if (plan === 'waterfall' || plan === 'arch') {
-    // Mossy wet ledge or weeping stone/wood arch draped with drooping translucent gossamer filmy fronds!
-    const arch = plan === 'arch', span = H * (arch ? 0.34 : 0.22)
+    // Gnarled fluted mossy deadwood overhang or stone/wood arch draped in lush cascading curtains of filmy fronds!
+    const arch = plan === 'arch', span = H * (arch ? 0.36 : 0.24)
     const hPts = arch
-      ? curve([[-span, 0, 0], [-span * 0.92, H * 0.48, H * 0.04], [0, H * 0.88, 0], [span * 0.85, H * 0.65, -H * 0.04], [span, 0, 0]], ctx.k(24, 10))
-      : curve([[-span * 0.3, 0, 0], [-span * 0.15, H * 0.45, 0], [span * 0.35, H * 0.78, 0], [span * 0.95, H * 0.82, 0]], ctx.k(18, 8))
-    const host = wood(ctx, m, hPts, t => H * (arch ? 0.055 : 0.068) * (1 - 0.35 * Math.abs(t - 0.5)) * (1 + 0.5 * Math.exp(-t * 14)), {
-      sides: 10, bind: () => [0, 0], skin: [0.15, 0.32], color: t => shade(pal.stemAt(0.08 + t * 0.2), 0.55), cap: 'round',
+      ? curve([[-span, 0, 0], [-span * 0.92, H * 0.5, H * 0.04], [0, H * 0.88, 0], [span * 0.85, H * 0.65, -H * 0.04], [span, 0, 0]], ctx.k(24, 10))
+      : curve([[-span * 0.35, 0, 0], [-span * 0.2, H * 0.46, 0], [span * 0.25, H * 0.8, 0], [span * 0.92, H * 0.86, 0]], ctx.k(20, 8))
+    flares(ctx, m, hPts[0], H * 0.058, 5, { reach: [2.0, 3.2], dark: 0.42 })
+    if (arch) flares(ctx, m, hPts[hPts.length - 1], H * 0.052, 4, { reach: [1.8, 2.8], dark: 0.42 })
+    const host = wood(ctx, m, hPts, t => H * (arch ? 0.05 : 0.062) * (arch ? 1 - 0.32 * Math.abs(t - 0.5) : 1.18 - t * 0.72) * (1 + 0.55 * Math.exp(-t * 14)), {
+      sides: 10, section: snagBark, bind: () => [0, 0], skin: [0.1, 0.2], color: t => shade(pal.base, 0.34 + t * 0.16), cap: arch ? 'round' : 'point',
     })
-    for (let i = 0; i < nFronds; i++) {
-      const t = mix(arch ? 0.22 : 0.42, arch ? 0.78 : 0.96, i / Math.max(1, nFronds - 1)), q = host.at(t)
-      const side = flatDir(a0 + i * GOLDEN), out = safeNorm(add(side, [0, 0.25, 0]), side)
-      const maxDrop = Math.max(H * 0.2, q.p[1] * 0.92)
-      filmyFrond(ctx, m, q.p, out, Math.min(maxDrop, H * rng.range(0.38, 0.62)), H * rng.range(0.11, 0.18), {
-        bind: [0, i / nFronds], ph: i / nFronds, droop: rng.range(1.4, 2.2), coiledTip: i % 4 === 0,
+    const nDrop = Math.max(10, nFronds + 3)
+    for (let i = 0; i < nDrop; i++) {
+      const t = mix(arch ? 0.2 : 0.35, arch ? 0.82 : 0.96, i / Math.max(1, nDrop - 1)), q = host.at(t)
+      const side = flatDir(a0 + i * GOLDEN), out = safeNorm(add(side, [0, 0.2, 0]), side)
+      const maxDrop = Math.max(H * 0.24, q.p[1] * 0.92)
+      filmyFrond(ctx, m, q.p, out, Math.min(maxDrop, H * rng.range(0.42, 0.68)), H * rng.range(0.13, 0.2), {
+        bind: [0, i / nDrop], ph: i / nDrop, droop: rng.range(1.5, 2.25), coiledTip: i % 4 === 0,
       })
     }
   } else {
-    // Free-standing damp-earth filmy-fern shuttlecock rosette with 3 coiled central fiddleheads!
-    mound(ctx, m, H * 0.18, H * 0.18, H * 0.06, rng.range(0, 50), { tone: 0.14, glow: 0.22 })
+    // Free-standing damp-earth filmy-fern shuttlecock rosette with 3 coiled glowing central fiddleheads!
+    mound(ctx, m, H * 0.18, H * 0.18, H * 0.055, rng.range(0, 50), { tone: 0.1, skin: [0.3, 0.18, 0], glow: 0.12 })
     groundRoots(ctx, m, foot(H * 0.08))
     for (let i = 0; i < nFronds; i++) {
       const q = Math.sqrt((i + 0.35) / nFronds), a = a0 + i * GOLDEN, out = flatDir(a)
       const tilt = mix(0.24, 0.82, q * g.spread + 0.1)
       const d = safeNorm([out[0] * Math.sin(tilt), Math.cos(tilt), out[2] * Math.sin(tilt)], UP)
-      filmyFrond(ctx, m, [out[0] * H * 0.04, H * 0.035, out[2] * H * 0.04], d, H * mix(0.95, 0.58, q), H * mix(0.2, 0.13, q), {
-        bind: [0, i / nFronds], ph: i / nFronds, droop: mix(0.55, 1.35, q), coiledTip: i < 3,
+      filmyFrond(ctx, m, [out[0] * H * 0.04, H * 0.032, out[2] * H * 0.04], d, H * mix(0.95, 0.58, q), H * mix(0.22, 0.14, q), {
+        bind: [0, i / nFronds], ph: i / nFronds, droop: mix(0.65, 1.45, q), coiledTip: i < 3,
       })
     }
   }
@@ -315,12 +333,13 @@ export function buildForkwhisk(ctx, m) {
     const weep = plan === 'weeping', r0 = clamp(H * g.girth, H * 0.008, H * 0.02)
     let anchor = [0, H * 0.025, 0], anchorBind = [0, 0]
     if (weep) {
-      // Weathered mossy snag holding a cascading curtain of flattened whisk forks.
-      const sPts = curve([[-H * 0.14, 0, 0], [-H * 0.08, H * 0.45, 0], [H * 0.1, H * 0.84, 0]], ctx.k(14, 6))
-      const snag = wood(ctx, m, sPts, t => H * 0.042 * (1.2 - t * 0.6), {
-        sides: 9, bind: () => [0, 0], skin: [0.1, 0.24], color: () => shade(pal.base, 0.5), cap: 'round',
+      // Gnarled mossy weathered snag-overhang holding a lush cascading curtain of flattened whisk forks.
+      const sPts = curve([[-H * 0.18, 0, 0], [-H * 0.1, H * 0.48, H * 0.02], [H * 0.14, H * 0.86, 0]], ctx.k(16, 7))
+      flares(ctx, m, sPts[0], H * 0.052, 5, { reach: [2.0, 3.2], dark: 0.42 })
+      const snag = wood(ctx, m, sPts, t => H * 0.052 * (1.2 - t * 0.65) * (1 + 0.45 * Math.exp(-t * 14)), {
+        sides: 10, section: (a, t) => 1 + 0.14 * Math.cos(a * 5 + t * 8), bind: () => [0, 0], skin: [0.08, 0.2], color: t => shade(pal.base, 0.36 + t * 0.16), cap: 'point',
       })
-      anchor = snag.at(0.92).p
+      anchor = snag.at(0.9).p
     }
     const growFork = (p, d, L, rad, lv, maxLv, fl0, ph0, plane) => {
       const N = ctx.k(7, 4), drift = rng.range(-0.06, 0.06)
@@ -357,13 +376,13 @@ export function buildForkwhisk(ctx, m) {
         growFork(end.p, cd, L * rng.range(0.72, 0.88), rad * 0.78, lv + 1, maxLv, end.flex, end.phase, ax)
       }
     }
-    const nBase = weep ? 4 : Math.max(3, Math.round(clamp(g.arms, 3, 6)))
+    const nBase = weep ? 6 : Math.max(3, Math.round(clamp(g.arms, 3, 6)))
     const maxLv = ctx.detail < 0.35 ? 2 : 3
     for (let i = 0; i < nBase; i++) {
       const a = a0 + i / nBase * TAU + rng.range(-0.2, 0.2), out = flatDir(a)
       const start = weep ? anchor : [out[0] * H * 0.055, H * 0.02, out[2] * H * 0.055]
-      const d0 = weep ? safeNorm(add(mul(out, 0.55), [0, -0.75, 0]), DOWN) : safeNorm(add(mul(out, 0.24 + g.spread * 0.25), UP), UP)
-      growFork(start, d0, H * (weep ? 0.19 : 0.28) * rng.range(0.85, 1.15), r0, 0, maxLv, anchorBind[0], i / nBase, perp(d0))
+      const d0 = weep ? safeNorm(add(mul(out, 0.65), [0, -0.68, 0]), DOWN) : safeNorm(add(mul(out, 0.24 + g.spread * 0.25), UP), UP)
+      growFork(start, d0, H * (weep ? 0.22 : 0.28) * rng.range(0.85, 1.15), r0 * (weep ? 1.1 : 1), 0, maxLv, anchorBind[0], i / nBase, perp(d0))
     }
   } else {
     // Adder's-tongue (single fleshy clasping leaf + double-ranked glowing spore spike) OR Moonwort (crescent pinnae + grape panicle)!
@@ -446,47 +465,48 @@ export function buildForkwhisk(ctx, m) {
 // 11. STARPEATS — spongy star-tipped Sphagnum bog mosses with water-lens beads & spore capsules
 // ============================================================================
 
-/** One upright Sphagnum moss shoot topped by a crisp 5-6 rayed starry capitulum & glistening water-lens droplet. */
+/** One upright Sphagnum moss shoot topped by a crisp 5-6 rayed starry capitulum & glistening water-lens droplet.
+ *  Built as stem surfaces (part = 0) so densely overlapping starry carpets never slip on beat. */
 function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead = true } = {}) {
-  const { pal, rng, lit } = ctx, f = rightFrame(base, up)
+  const { pal, lit } = ctx, f = rightFrame(base, up)
   const top = mad(base, f.y, shootH)
-  // Spongy stem rooted inside the bog cushion with a rounded apex cradling the star rays & water lens.
-  const st = wood(ctx, m, [mad(base, f.y, -shootH * 0.12), lerp(base, top, 0.5), top], t => starR * mix(0.22, 0.16, t), {
-    sides: 5, cap: 'round', closeBase: false, bind: t => [clamp(t * 0.15), ph], skin: [0.65, 0.45],
-    color: t => pal.leafAt(0.14 + t * 0.42),
+  // Spongy stem rooted deeply inside the bog cushion with a rounded apex cradling the star rays & water lens.
+  const st = wood(ctx, m, [mad(base, f.y, -shootH * 0.22), lerp(base, top, 0.5), top], t => starR * mix(0.22, 0.16, t), {
+    sides: 5, cap: 'round', bind: t => [clamp(t * 0.12), ph], skin: [0.65, 0.35],
+    color: t => shade(pal.leafAt(0.12 + t * 0.38), 0.72),
   })
-  const e = st.at(1), pivot = [e.p, f.y]
-  // Lower pendant branch-fascicle skirt tucked under the star crown.
-  const fq = st.at(0.55)
+  const e = st.at(1)
+  // Lower pendant branch-fascicle skirt tucked under the star crown, carpeting the bog cushion in spongy texture.
+  const fq = st.at(0.52)
   for (let i = 0; i < rays; i++) {
     const a = (i + 0.5) / rays * TAU + ph * 6
-    const lf = aroundFrame({ ...f, o: fq.p }, a, 2.25, starR * 0.12, 0)
-    shapedPetal(ctx, m, lf, starR * 0.72, {
-      width: 0.24, at: 0.35, claw: 0.1, cup: 0.35, reflex: 0.2, point: 1, nu: 3, nv: 3, phase: ph, sway: 0.04, pivot: [fq.p, f.y],
-      paint: (s, v) => m.bind(fq.flex, fq.phase).skin(0.65, 0.45).ink(pal.leafAt(0.16 + v * 0.35), 0.55 + 0.45 * v).glow(),
+    const lf = aroundFrame({ ...f, o: fq.p }, a, 2.08, starR * 0.12, 0)
+    shapedPetal(ctx, m, lf, starR * 0.85, {
+      width: 0.28, at: 0.38, claw: 0.1, cup: 0.35, reflex: 0.22, point: 1, nu: 2, nv: 3, phase: ph, sway: 0.03, stem: true,
+      paint: (s, v) => m.bind(fq.flex, fq.phase).skin(0.65, 0.35).ink(shade(pal.leafAt(0.14 + v * 0.35), 0.68), 0.5 + 0.5 * v).glow(),
     })
   }
   // Signature crisp 5-6 pointed Sphagnum starry capitulum crown (outer ray whorl + bright tight inner star)!
   m.at().bind(e.flex, e.phase)
   for (let tier = 0; tier < 2; tier++) {
-    const n = rays, tilt = tier === 0 ? 1.28 : 0.62, rLen = starR * (tier === 0 ? 1.05 : 0.62)
+    const n = rays, tilt = tier === 0 ? 1.32 : 0.64, rLen = starR * (tier === 0 ? 1.12 : 0.66)
     for (let i = 0; i < n; i++) {
       const a = (i + tier * 0.5) / n * TAU + ph * 6
       shapedPetal(ctx, m, aroundFrame({ ...f, o: e.p }, a, tilt, starR * (tier === 0 ? 0.1 : 0.04), starR * tier * 0.03), rLen, {
-        width: tier === 0 ? 0.32 : 0.38, at: 0.4, claw: 0.12, cup: 0.45, reflex: tier === 0 ? 0.28 : -0.1, point: 1,
-        nu: 3, nv: 4, phase: ph + i * 0.08, sway: 0.05, pivot,
+        width: tier === 0 ? 0.36 : 0.42, at: 0.42, claw: 0.12, cup: 0.45, reflex: tier === 0 ? 0.28 : -0.1, point: 1,
+        nu: 2, nv: 4, phase: ph, sway: 0.04, stem: true,
         paint: (s, v) => {
           const edge = smooth(0.7, 1, Math.max(Math.abs(s), v))
-          const c = lerp3(pal.leafAt(clamp(0.28 + v * 0.58)), pal.discAt(0.72), tier * 0.45 + edge * 0.35)
-          m.skin(0.78, 0.65, 0.18).ink(c, 0.58 + 0.42 * v)
-            .glow(tier ? pal.glow2 : pal.glow, clamp((tier * 0.55 + edge * 0.48) * (0.4 + 0.6 * v)) * lit)
+          const c = lerp3(pal.leafAt(clamp(0.24 + v * 0.58)), pal.discAt(0.72), tier * 0.45 + edge * 0.35)
+          m.bind(e.flex, e.phase).skin(0.78, 0.55, 0.16).ink(c, 0.58 + 0.42 * v)
+            .glow(tier ? pal.glow2 : pal.glow, clamp((tier * 0.52 + edge * 0.45) * (0.4 + 0.6 * v)) * lit)
         },
       })
     }
   }
   // Translucent water-storage lens droplet sparkling in the starry capitulum heart!
   if (bead) {
-    m.at({ ...f, o: e.p }, starR).anchor(e.p, f.y)
+    m.at({ ...f, o: e.p }, starR).bind(e.flex, e.phase).root([0, 0, 0], UP, false)
     glassTurned(m, [0, -0.02, 0], UP, 0.26, PROFILES.ball, {
       sides: 6, paint: v => m.flex(0).skin(0.92, 1.0, 0.45).ink(pal.rim).glow(pal.glow2, (0.35 + 0.5 * v) * lit),
     })
@@ -498,21 +518,22 @@ function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead
 export function buildStarpeat(ctx, m) {
   const { rng, g, pal, height: H, lit } = ctx
   const plan = ctx.once('plan', r => r.weighted({ hummock: 3.5, terraced: 2.5, tuft: 2.5, atoll: 2 }))
-  const R = H * mix(0.45, 0.74, g.spread), mH = H * (plan === 'tuft' ? 0.42 : 0.28), seed = rng.range(0, 60)
+  const R = H * mix(0.45, 0.72, g.spread), mH = H * (plan === 'tuft' ? 0.4 : 0.26), seed = rng.range(0, 60)
   const rays = rng.pick([5, 5, 6])
 
-  // Build unified sculpted spongy bog cushion grounded solidly on y = 0 for all four body plans.
-  const nu = ctx.k(32, 14), nv = ctx.k(12, 6), a0 = rng.range(0, TAU)
+  // Unified dark matte bumpy peat cushion grounded solidly on y = 0 so stars read as a velvety bog carpet.
+  const nu = ctx.k(34, 16), nv = ctx.k(14, 6), a0 = rng.range(0, TAU)
   const yAt = (x, z) => {
     const a = Math.atan2(z, x), wob = 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
     const q = clamp(Math.hypot(x, z) / (R * wob))
     if (q >= 1) return 0
-    if (plan === 'atoll') return Math.max(0, mH * Math.sin(q * Math.PI) ** 0.78 * (1 + 0.2 * noise(x / R * 4 + seed, 1, z / R * 4)))
+    const bump = 1 + 0.24 * noise(x / R * 5 + seed, 1, z / R * 5) + 0.1 * noise(x / R * 12, 3, z / R * 12)
+    if (plan === 'atoll') return Math.max(0, mH * Math.sin(q * Math.PI) ** 0.78 * bump)
     if (plan === 'terraced') {
       const step = Math.cos(q * Math.PI * 0.5) ** 0.95 + 0.24 * Math.sin(q * 9 + x / R * 2.5) * (1 - q)
-      return Math.max(0, mH * clamp(step, 0, 1.35))
+      return Math.max(0, mH * clamp(step, 0, 1.35) * (0.9 + 0.15 * bump))
     }
-    return Math.max(0, mH * Math.cos(q * Math.PI * 0.5) ** 0.95 * (1 + 0.22 * noise(x / R * 4 + seed, 1, z / R * 4)))
+    return Math.max(0, mH * Math.cos(q * Math.PI * 0.5) ** 0.95 * bump)
   }
   const tri0 = m.solid.length
   m.at().bind(0, 0).flex(0)
@@ -523,35 +544,37 @@ export function buildStarpeat(ctx, m) {
   }, {
     loop: true,
     paint: (u, v, p) => {
-      const n = 0.5 + 0.5 * noise(p[0] / R * 6 + seed, p[1] * 6, p[2] / R * 6)
-      const c = lerp3(pal.leafAt(0.14 + v * 0.42), pal.discAt(0.32), n * 0.32)
-      m.root([p[0], 0, p[2]], UP, false).skin(0.65, 0.42, 0.1).ink(ctx.mark(c, p, v), 0.52 + 0.48 * v).glow(pal.glow, n * 0.22 * v * lit)
+      const n = 0.5 + 0.5 * noise(p[0] / R * 7 + seed, p[1] * 6, p[2] / R * 7)
+      const c = shade(lerp3(pal.leafAt(0.08 + v * 0.24), pal.stemAt(0.14), n * 0.45), 0.42 + 0.2 * v)
+      m.root([p[0], 0, p[2]], UP, false).skin(0.32, 0.14, 0).ink(ctx.mark(c, p, v), 0.45 + 0.55 * v).glow(pal.glow, n * 0.1 * v * lit)
     },
   })
   seal(m, tri0)
-  // Glowing translucent peat-water pool nestled in the hollow center of an atoll cushion!
+  // Glowing translucent peat-water pool nestled in the hollow center of an atoll cushion (closed underside)!
   if (plan === 'atoll') {
     m.at().bind(0, 0).flex(0)
-    surface(m, ctx.k(20, 10), 3, (u, v) => {
-      const a = u * TAU, rr = R * 0.30 * (1 - v)
-      return [Math.cos(a) * rr, mH * 0.48, Math.sin(a) * rr]
+    surface(m, ctx.k(20, 10), 4, (u, v) => {
+      const a = u * TAU
+      const rr = v === 0 || v === 1 ? 0 : R * 0.30 * (v < 0.5 ? 1 : 1 - (v - 0.5) * 2)
+      const y = v < 0.25 ? mH * 0.26 : v < 0.5 ? mH * 0.34 : mH * 0.48
+      return [Math.cos(a) * rr, y, Math.sin(a) * rr]
     }, {
       loop: true, glass: true,
-      paint: (u, v, p) => m.root(p, UP, false).skin(0.85, 1.0, 0.45).ink(pal.discAt(0.65)).glow(pal.glow, (0.45 + v * 0.45) * lit),
+      paint: (u, v, p) => m.root(p, UP, false).skin(0.85, 1.0, 0.45).ink(pal.discAt(0.65)).glow(pal.glow, (0.45 + smooth(0.4, 1, v) * 0.45) * lit),
     })
   }
-  // Dense carpet of upright star-tipped Sphagnum capitula covering the cushion!
-  const nShoots = lod(ctx, Math.round(clamp(g.stars ?? 48, 22, 68)), 16, 0.52)
-  const shootScale = plan === 'tuft' ? 1.35 : 1.0
+  // Dense lush interlocking carpet of upright star-tipped Sphagnum capitula covering the bog cushion!
+  const nShoots = lod(ctx, Math.round(clamp(g.stars ?? 86, 56, 118)), 24, 0.55)
+  const shootScale = plan === 'tuft' ? 1.32 : 1.04
   for (let i = 0; i < nShoots; i++) {
-    const q = Math.sqrt((i + 0.35) / nShoots), a = a0 + i * GOLDEN
-    if (plan === 'atoll' && q < 0.36) continue
+    const q = Math.sqrt((i + 0.3) / nShoots), a = a0 + i * GOLDEN
+    if (plan === 'atoll' && q < 0.34) continue
     const wob = 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
-    const rr = q * R * wob * 0.88, x = Math.cos(a) * rr, z = Math.sin(a) * rr
+    const rr = q * R * wob * 0.92, x = Math.cos(a) * rr, z = Math.sin(a) * rr
     const y = Math.max(H * 0.008, yAt(x, z) - H * 0.008)
-    const sH = H * mix(0.24, 0.09, q) * shootScale * rng.range(0.82, 1.18)
-    const starR = H * mix(0.085, 0.055, q) * shootScale * rng.range(0.85, 1.15)
-    const up = safeNorm([Math.cos(a) * q * 0.48, 1, Math.sin(a) * q * 0.48], UP)
+    const sH = H * mix(0.22, 0.075, q) * shootScale * rng.range(0.82, 1.18)
+    const starR = H * mix(0.115, 0.072, q) * shootScale * rng.range(0.85, 1.15)
+    const up = safeNorm([Math.cos(a) * q * 0.52, 1, Math.sin(a) * q * 0.52], UP)
     sphagnumShoot(ctx, m, [x, y, z], up, sH, starR, { rays, ph: i / nShoots, bead: i % 2 === 0 })
   }
   // Slender pale glassy stalks hoisting glossy dark-and-gold glowing spherical spore capsules above the stars!
@@ -587,14 +610,22 @@ export function buildStarpeat(ctx, m) {
 // 12. SPORESPIKES — flat dark-green ruffled hornwort rosettes bristling with split glowing spore horns
 // ============================================================================
 
-/** One hornwort spore horn: basal fleshy involucre collar + slender horn splitting into twin curling valves round a blazing columella! */
-function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0 } = {}) {
+/** One hornwort spore horn: basal fleshy involucre collar anchored cleanly to y = 0 + slender horn splitting into twin curling valves round a blazing columella! */
+function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 1.05, ph = 0 } = {}) {
   const { pal, rng, lit } = ctx, N = ctx.k(14, 7), sw = L * 0.2
   const side = safeNorm(cross(dir, UP), perp(dir)), ax = cross(dir, side)
-  // Basal tubular involucre sheath hugging the horn foot (grounded in thallus).
+  const footP = [base[0], 0, base[2]], sink = base[1] / Math.max(r0, 1e-4)
+  const alOf = y => clamp((y - base[1]) / Math.max(L, 1e-4))
+  // Basal tubular involucre sheath anchored through the thallus (part = 0 so it never slips against the thallus on beat!).
   m.at(rightFrame(base, dir), r0).bind(0, ph)
-  turned(m, [0, -0.5, 0], UP, 1.35, [[0, 0], [1.15, 0.6], [1.05, 1.8], [0.82, 3.0], [0, 3.1]], {
-    sides: ctx.sides(7), paint: v => m.flex(0).skin(0.55, 0.48).ink(pal.leafAt(0.14 + v * 0.38), 0.6 + 0.4 * v).glow(pal.glow, v * 0.2 * lit),
+  const invTop = 3.05 + sink * 0.74
+  turned(m, [0, -sink, 0], UP, 1.35, [[0, 0], [1.15, 0.5 + sink * 0.74], [1.05, 1.7 + sink * 0.74], [0.82, 2.9 + sink * 0.74], [0, invTop]], {
+    sides: ctx.sides(7),
+    paint: v => {
+      const ly = -sink + v * invTop * 1.35
+      m.root([0, ly, 0], UP, false).flex(sw / r0, clamp((ly * r0) / Math.max(L, 1e-4)), ph)
+        .skin(0.55, 0.48).ink(pal.leafAt(0.14 + v * 0.38), 0.6 + 0.4 * v).glow(pal.glow, v * 0.2 * lit)
+    },
   })
   m.at()
 
@@ -606,30 +637,27 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0
     d = safeNorm(add(d, mul(ax, bow * (0.3 + t) / N)), d)
   }
   const splitIdx = split > 0.08 ? Math.max(2, Math.floor((1 - split) * N)) : N
-  const unsplit = [mad(base, dir, -r0 * 0.5), ...pts.slice(0, splitIdx + 1).map(q => q.p)]
-  // Lower intact horn tube (part = 1 anchored at base, flexing smoothly by t, sealed watertight at foot).
-  const tri0 = m.solid.length
-  m.at().root(base, dir, true).bind(0, ph); m.held = true
+  const unsplit = [footP, ...pts.slice(0, splitIdx + 1).map(q => q.p)]
+  // Lower intact horn tube anchored down to y = 0 through the thallus (part = 0 round local spine!).
+  m.at().bind(0, ph); m.held = true
   tube(m, unsplit, {
     keepRoot: true, sides: ctx.sides(7), cap: split > 0.08 ? 'round' : 'point',
     radius: t => r0 * mix(1.05, split > 0.08 ? 0.68 : 0.14, t),
-    paint: t => {
-      const al = t * (splitIdx / N)
-      m.flex(sw, al, ph).skin(0.52, 0.55).ink(pal.leafAt(clamp(0.18 + al * 0.62)), 0.55 + 0.45 * al)
+    paint: (t, ang, pt) => {
+      const al = alOf(pt[1])
+      m.root(pt, UP, false).flex(sw, al, ph).skin(0.52, 0.55).ink(pal.leafAt(clamp(0.18 + al * 0.62)), 0.55 + 0.45 * al)
         .glow(pal.glow, smooth(0.5, 1, al) * 0.45 * lit)
     },
   })
-  seal(m, tri0)
   // If mature (split > 0.08): horn bifurcates cleanly from splitIdx into TWO curling ribbon valves + blazing central columella!
   if (split > 0.08) {
-    const spLen = N - splitIdx, splitP = pts[splitIdx].p, rJoin = r0 * 0.68
+    const spLen = N - splitIdx, rJoin = r0 * 0.68
     // Blazing central columella needle rising straight through the split!
     const colPts = pts.slice(splitIdx).map(q => q.p)
     tube(m, colPts, {
       keepRoot: true, sides: 5, cap: 'point', radius: t => rJoin * mix(0.45, 0.12, t),
-      paint: t => {
-        const al = mix(splitIdx / N, 1, t)
-        m.flex(sw, al, ph).skin(0.85, 0.92, 0.3).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * t) * lit)
+      paint: (t, ang, pt) => {
+        m.root(pt, UP, false).flex(sw, alOf(pt[1]), ph).skin(0.85, 0.92, 0.3).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * t) * lit)
       },
     })
     // Twin diverging curling ribbon-valves peeling back from the columella!
@@ -637,17 +665,17 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0
       const nv = Math.max(4, spLen)
       surface(m, 3, nv, (u, v) => {
         const s = (u - 0.5) * 2, idx = Math.min(N, splitIdx + Math.round(v * spLen))
-        const q = pts[idx], w = rJoin * 1.15 * (1 - v * 0.55)
-        const splay = sg * (rJoin * 0.4 + L * split * 0.28 * v ** 1.45 * curl)
-        const tw = v * 2.1 * sg * curl, cs = Math.cos(tw), sn = Math.sin(tw)
+        const q = pts[idx], w = rJoin * 1.28 * (1 - v * 0.52)
+        const splay = sg * (rJoin * 0.35 + L * split * 0.32 * v ** 1.45 * curl)
+        const tw = v * 2.4 * sg * curl, cs = Math.cos(tw), sn = Math.sin(tw)
         const vSide = add(mul(side, cs), mul(ax, sn)), vNrm = add(mul(side, -sn), mul(ax, cs))
         return add(add(q.p, mul(side, splay)), add(mul(vSide, s * w), mul(vNrm, Math.abs(s) * w * 0.3)))
       }, {
         thin: true,
-        paint: (u, v) => {
-          const al = mix(splitIdx / N, 1, v), edge = smooth(0.55, 1, Math.abs((u - 0.5) * 2))
+        paint: (u, v, pt) => {
+          const edge = smooth(0.55, 1, Math.abs((u - 0.5) * 2))
           const c = lerp3(pal.leafAt(0.45 + v * 0.4), pal.tip, edge * 0.6 + v * 0.35)
-          m.flex(sw, al, ph).skin(0.62, 0.65, 0.18).ink(c, 0.6 + 0.4 * v)
+          m.root(pt, UP, false).flex(sw, alOf(pt[1]), ph).skin(0.62, 0.65, 0.18).ink(c, 0.6 + 0.4 * v)
             .glow(edge > 0.35 ? pal.glow2 : pal.glow, clamp(0.25 + edge * 0.68 + v * 0.35) * lit)
         },
       })
@@ -656,14 +684,14 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0
   m.held = false; m.at()
 }
 
-/** One ground-hugging ruffled hornwort thallus rosette with glowing internal symbiotic pockets. */
+/** One ground-hugging ruffled velvet hornwort thallus rosette with glowing internal symbiotic pockets. */
 function hornThallus(ctx, m, cx, cz, R, thick, seed) {
-  const { pal, lit } = ctx, nu = ctx.k(42, 18), nv = ctx.k(10, 5), lobes = 7
-  const edgeR = a => R * (0.86 + 0.18 * Math.sin(a * lobes + seed) + 0.1 * Math.cos(a * (lobes + 3) - seed * 1.3))
+  const { pal, lit } = ctx, nu = ctx.k(48, 28), nv = ctx.k(10, 5), lobes = 7
+  const edgeR = a => R * (0.88 + 0.14 * Math.sin(a * lobes + seed) + 0.08 * Math.cos(a * (lobes + 2) - seed * 1.3))
   const topY = (x, z) => {
     const a = Math.atan2(z - cz, x - cx), er = edgeR(a), q = clamp(Math.hypot(x - cx, z - cz) / er)
-    const ruff = Math.sin(a * (lobes * 2) + seed) * thick * 0.65 * smooth(0.45, 1, q)
-    return Math.max(thick * 0.15, thick * (1.15 - q * 0.45) + ruff)
+    const ruff = Math.sin(a * lobes + seed) * thick * 0.48 * smooth(0.42, 1, q)
+    return Math.max(thick * 0.25, thick * (1.12 - q * 0.4) + ruff)
   }
   const tri0 = m.solid.length
   m.at().bind(0, 0).flex(0)
@@ -678,10 +706,10 @@ function hornThallus(ctx, m, cx, cz, R, thick, seed) {
     paint: (u, v, p) => {
       const q = v < 0.15 ? 1 : (1 - v) / 0.85, rim = smooth(0.76, 1, q)
       // Glowing cyanobacteria symbiotic pockets embedded inside the dark velvet rosette!
-      const pocket = smooth(0.45, 0.88, noise(p[0] / R * 9 + seed, 2.1, p[2] / R * 9)) * (1 - rim)
-      const c = lerp3(shade(pal.leafAt(0.08 + q * 0.32), 0.58), pal.rim, rim * 0.42 + pocket * 0.35)
-      m.root([p[0], 0, p[2]], UP, false).skin(0.68, 0.52, 0.1).ink(ctx.mark(c, p, q), 0.52 + 0.48 * q)
-        .glow(pocket > 0.35 ? pal.glow2 : pal.glow, clamp(pocket * 0.85 + rim * 0.32) * lit)
+      const pocket = smooth(0.42, 0.86, noise(p[0] / R * 9 + seed, 2.1, p[2] / R * 9)) * (1 - rim)
+      const c = lerp3(shade(pal.leafAt(0.08 + q * 0.28), 0.46), pal.rim, rim * 0.36 + pocket * 0.35)
+      m.root([p[0], 0, p[2]], UP, false).skin(0.55, 0.32, 0.06).ink(ctx.mark(c, p, q), 0.48 + 0.52 * q)
+        .glow(pocket > 0.35 ? pal.glow2 : pal.glow, clamp(pocket * 0.88 + rim * 0.28) * lit)
     },
   })
   seal(m, tri0)
@@ -692,36 +720,39 @@ function hornThallus(ctx, m, cx, cz, R, thick, seed) {
 export function buildSporespike(ctx, m) {
   const { rng, g, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ rosette: 3.5, colony: 2.8, crown: 2.2, drift: 2 }))
-  const R = H * mix(0.42, 0.68, g.spread), thick = H * 0.048, seed = rng.range(0, 80)
+  const R = H * mix(0.42, 0.68, g.spread), thick = H * 0.05, seed = rng.range(0, 80)
   const windA = rng.range(0, TAU), wind = flatDir(windA)
   const pads = []
   if (plan === 'colony') {
     const nP = rng.int(3, 5)
     for (let i = 0; i < nP; i++) {
-      const a = i / nP * TAU + seed, d = i ? R * rng.range(0.55, 0.88) : 0, rP = R * (i ? rng.range(0.48, 0.68) : 0.72)
+      // Keep every satellite pad overlapping generously with the central pad so the whole colony is ONE connected mat!
+      const a = i / nP * TAU + seed, d = i ? R * rng.range(0.36, 0.52) : 0, rP = R * (i ? rng.range(0.56, 0.7) : 0.78)
       const cx = Math.cos(a) * d, cz = Math.sin(a) * d
-      pads.push({ cx, cz, r: rP, ...hornThallus(ctx, m, cx, cz, rP, thick * (i ? 0.82 : 1), seed + i * 5) })
+      pads.push({ cx, cz, r: rP, ...hornThallus(ctx, m, cx, cz, rP, thick * (i ? 0.85 : 1), seed + i * 5) })
     }
   } else {
     pads.push({ cx: 0, cz: 0, r: R, ...hornThallus(ctx, m, 0, 0, R, thick * (plan === 'crown' ? 1.3 : 1), seed) })
+    // Second smaller ruffled inner rosette tier for lush layered Anthoceros velvet!
+    hornThallus(ctx, m, 0, 0, R * 0.62, thick * 1.45, seed + 3.7)
   }
   // Forest of slender upright & split-tipped spore horns bristling out of the thallus rosettes!
   const nHorns = lod(ctx, Math.round(clamp(g.horns ?? 24, 10, 38)), 10, 0.5)
   const rBase = clamp(H * g.girth, H * 0.009, H * 0.022)
   for (let i = 0; i < nHorns; i++) {
     const pad = pads[i % pads.length], q = Math.sqrt(((i / pads.length) + 0.35) / Math.max(1, nHorns / pads.length))
-    const a = i * GOLDEN + seed, er = pad.edgeR(a), rr = clamp(q, 0.05, 0.84) * er
+    const a = i * GOLDEN + seed, er = pad.edgeR(a), rr = clamp(q, 0.05, 0.8) * er
     const x = pad.cx + Math.cos(a) * rr, z = pad.cz + Math.sin(a) * rr
-    const y = Math.max(H * 0.008, pad.topY(x, z) - H * 0.008)
-    const lean = plan === 'drift' ? 0.52 : mix(0.08, 0.42, q)
+    const y = Math.max(H * 0.008, pad.topY(x, z) - H * 0.006)
+    const lean = plan === 'drift' ? 0.52 : mix(0.08, 0.4, q)
     const d0 = plan === 'drift'
       ? safeNorm(add(mul(wind, 0.58), [Math.cos(a) * 0.14, 1, Math.sin(a) * 0.14]), UP)
       : safeNorm([Math.cos(a) * lean, 1, Math.sin(a) * lean], UP)
     const hL = H * mix(0.98, 0.42, q * 0.85) * rng.range(0.84, 1.12)
     // Mature tall central horns split deep into twin curling ribbon valves; young outer horns stay needle-like!
-    const split = q < 0.68 ? rng.range(0.32, plan === 'crown' ? 0.68 : 0.54) : (rng.chance(0.35) ? 0.24 : 0)
+    const split = q < 0.7 ? rng.range(0.34, plan === 'crown' ? 0.68 : 0.56) : (rng.chance(0.35) ? 0.24 : 0)
     sporeHorn(ctx, m, [x, y, z], d0, hL, rBase * mix(1.15, 0.72, q), {
-      split, curl: plan === 'crown' ? 1.25 : 0.85, ph: i / nHorns,
+      split, curl: plan === 'crown' ? 1.35 : 1.05, ph: i / nHorns,
     })
   }
   m.at()

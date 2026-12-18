@@ -2,7 +2,7 @@
 import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU, toWorld } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
-import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { frames, PROFILES, surface, tube as rawTube, turned as rawTurned } from '../core/shapes.js'
 
 export const UP = [0, 1, 0]
 export const DOWN = [0, -1, 0]
@@ -64,7 +64,49 @@ export function groundRoots(ctx, m, sk) {
     m.rootA.set([m.posA[i * 3], y < 0 ? y : 0, m.posA[i * 3 + 2], 0, 1, 0, 0], i * 7)
     m.bindA[i * 4] = 0
     m.bindA[i * 4 + 2] = 0
+    // Keep ground roots a subtle accent so blossoms and organs own the night light.
+    m.glowA[i * 4 + 3] *= 0.42
   }
+}
+
+/** Simple 3D sphere packer so beating heads, fruits and pads stay clear of each other. */
+export function packer() {
+  const items = []
+  return {
+    items,
+    fits(p, r, pad = 1.0, skip = -1) {
+      for (let i = 0; i < items.length; i++) {
+        if (i === skip) continue
+        const q = items[i], m = (r + q.r) * pad
+        const dx = p[0] - q.p[0], dy = p[1] - q.p[1], dz = p[2] - q.p[2]
+        if (dx * dx + dy * dy + dz * dz < m * m) return false
+      }
+      return true
+    },
+    add(p, r) { items.push({ p, r }); return items.length - 1 },
+    tryAdd(p, r, pad = 1.0, skip = -1) { if (!this.fits(p, r, pad, skip)) return -1; return this.add(p, r) },
+  }
+}
+
+/** Close any open profile rings (r > 0) at either end so turned solids are always watertight. */
+function closedProfile(profile) {
+  let out = profile
+  if (out.length && out[0][0] > 1e-4) out = [[0, out[0][1] - 0.12], ...out]
+  if (out.length && out[out.length - 1][0] > 1e-4) out = [...out, [0, out[out.length - 1][1] + 0.08]]
+  return out
+}
+
+/** Watertight turned solid: automatically closes open profile ends so no solid edges stay open. */
+export function turned(m, p, dir, size, profile, opts) {
+  return rawTurned(m, p, dir, size, closedProfile(profile), opts)
+}
+
+/** Watertight solid tube: seals open start/end rings automatically. */
+export function tube(m, path, opts = {}) {
+  const t0 = m.solid.length
+  const res = rawTube(m, path, opts)
+  if (!opts.thin) seal(m, t0)
+  return res
 }
 
 /** Resample a path to n + 1 evenly spaced points without zero-length segments. */
@@ -132,7 +174,7 @@ export function wood(ctx, m, rawPts, R, {
   }
   const tri0 = m.solid.length
   m.at(); m.skin(skin[0], skin[1], skin[2] ?? 0); m.held = false
-  tube(m, fs, {
+  rawTube(m, fs, {
     keepRoot: true, sides: ctx.sides(sides), cap, twist, flat, section,
     radius: t => Math.max(1e-4, R(t)),
     paint: (t, a, p, n) => {
@@ -144,7 +186,7 @@ export function wood(ctx, m, rawPts, R, {
       m.ink(ctx.mark(c, p, t), ctx.ground(p) * (typeof ao === 'function' ? ao(t, a, p, n) : ao))
     },
   })
-  if (closeBase) seal(m, tri0)
+  seal(m, tri0)
   const at = t => { const f = row(t), [fl, ph] = bind(t); return { p: f.o, dir: f.y, x: f.x, z: f.z, r: R(t), flex: fl, phase: ph, t } }
   return {
     fs, pts, at,
@@ -174,7 +216,7 @@ export function flares(ctx, m, p0, r0, n, { reach = [2.2, 4.2], skin = [0.22, 0.
 
 /** Grounded organic mossy/soil hummock (part = 0 pinned on ground). Returns { yAt(x, z), edgeR(a) }. */
 export function mound(ctx, m, rx, rz, h, seed = 0, {
-  tone = 0.14, skin = [0.35, 0.28, 0], glow = 0, wavy = 0.18, flatTop = 0, lobes = 5,
+  tone = 0.14, dark = 1, skin = [0.35, 0.28, 0], glow = 0, wavy = 0.18, flatTop = 0, lobes = 5,
 } = {}) {
   const { pal } = ctx, nu = ctx.k(28, 12), nv = ctx.k(10, 5)
   const edgeR = a => 1 + wavy * (0.65 * Math.sin(a * lobes + seed) + 0.35 * Math.cos(a * (lobes - 2) - seed * 1.4))
@@ -194,7 +236,7 @@ export function mound(ctx, m, rx, rz, h, seed = 0, {
   }, {
     loop: true, paint: (u, v, p) => {
       const n = 0.5 + 0.5 * fbm(p[0] / Math.max(rx, 0.02) * 4 + seed, p[1] * 6, p[2] / Math.max(rz, 0.02) * 4, 2)
-      const c = lerp3(pal.stemAt(clamp(tone + v * 0.28 + n * 0.14)), pal.leafAt(0.18 + v * 0.2), 0.35)
+      const c = shade(lerp3(pal.stemAt(clamp(tone + v * 0.28 + n * 0.14)), pal.leafAt(0.18 + v * 0.2), 0.35), dark)
       m.root([p[0], 0, p[2]], UP, false).bind(0, 0).flex(0).skin(skin[0], skin[1], skin[2] ?? 0)
         .ink(ctx.mark(c, p, v * 0.3), 0.52 + 0.48 * v)
         .glow(pal.glow, glow * smooth(0.4, 1, n) * v * ctx.lit)
@@ -207,24 +249,31 @@ export function mound(ctx, m, rx, rz, h, seed = 0, {
 
 /** A turned solid drawn in the glass pass (see-through arils, nectar spurs, dew bladders). */
 export function glassTurned(m, p, d, size, profile, opts) {
-  m.glass(true); turned(m, p, d, size, profile, opts); m.glass(false)
+  m.glass(true); rawTurned(m, p, d, size, closedProfile(profile), opts); m.glass(false)
 }
 
-/** A tube drawn in the glass pass (shapes.tube resets m.list via surface(), so splice into m.clear). */
-export function glassTube(m, path, opts) {
-  const t0 = m.solid.length
-  tube(m, path, opts)
+/** A tube drawn in the glass pass, pinched closed at t = 0 and spliced into m.clear. */
+export function glassTube(m, path, opts = {}) {
+  const t0 = m.solid.length, baseR = opts.radius ?? (() => 0.05)
+  rawTube(m, path, { ...opts, radius: t => baseR(t) * Math.sqrt(smooth(0, 0.06, t)) })
   const moved = m.solid.splice(t0)
   for (let i = 0; i < moved.length; i++) m.clear.push(moved[i])
+}
+
+/** Unified spatial flex/along for every piece of a beating head so touching organs always move as one. */
+export const headFlex = (m, pivot, R, ph, amp = 0.07, span = 1.4) => p => {
+  const w = m.world(p)
+  const d = Math.hypot(w[0] - pivot[0], w[1] - pivot[1], w[2] - pivot[2])
+  m.flex((amp * R) / m.k, clamp(d / (R * span)), ph)
 }
 
 /** Sculpted petal/blade surface along +y of frame f, inner face toward +z. Supports cup, reflex, curl, roll, ruffle, notch. */
 export function shapedPetal(ctx, m, f, L, {
   width = 0.36, at = 0.55, claw = 0.08, cup = 0.4, reflex = 0.2, curl = 0,
   ruffle = 0, waves = 4, pleats = 0, notch = 0, point = 0, twist = 0, swirl = 0,
-  nu = 10, nv = 12, phase = 0, sway = 0.08, pivot = null, stem = false, paint,
+  nu = 10, nv = 12, phase = 0, sway = 0.08, pivot = null, stem = false, flex = null, paint,
 } = {}) {
-  const NU = ctx.k(nu, 4), NV = ctx.k(nv, 5)
+  const NU = ctx.k(nu, Math.min(nu, 4)), NV = ctx.k(nv, Math.min(nv, 5))
   const K = 20, alpha = v => reflex * v ** 1.35 + curl * smooth(0.5, 1, v) ** 2.2
   const sp = [[0, 0, alpha(0)]]
   for (let i = 1; i <= K; i++) {
@@ -259,8 +308,9 @@ export function shapedPetal(ctx, m, f, L, {
     thin: true,
     paint: (u, v, p) => {
       const s = (u - 0.5) * 2
-      if (stem) m.root(local(0, v), UP, false)
-      m.flex(sway, v, phase)
+      if (stem) m.root(p, UP, false)
+      if (flex) flex(p)
+      else m.flex(sway, v, phase)
       paint(s, v, p)
     },
   })
@@ -276,19 +326,22 @@ export function leafFrame(o, dir, face = UP) {
   return { o, x, y, z: cross(x, y) }
 }
 
-/** Glossy or velvety simple leaf on a stem point, embedded into the stem and swinging gently. */
+/** Glossy or velvety simple leaf on a stem point, embedded as a stem surface (part = 0) so overlapping foliage never slips on beat. */
 export function simpleLeaf(ctx, m, o, dir, upHint, L, W, {
   bind = [0.2, 0], phase = 0, gloss = 0.75, soft = 0.5, pearl = 0.05, cup = 0.22,
-  droop = 0.35, teeth = 0, edgeGlow = 0.25, veinGlow = 0.2, heart = 0, tone = 0, nu = 6, nv = 8,
+  droop = 0.35, teeth = 0, edgeGlow = 0.25, veinGlow = 0.2, heart = 0, rounded = 0, dark = 1, tone = 0, nu = 6, nv = 8,
 } = {}) {
   const { pal, lit } = ctx
   const f = leafFrame(o, dir, upHint ?? UP)
   m.at(f, L).bind(bind[0], bind[1])
   surface(m, ctx.k(nu, 3), ctx.k(nv, 4), (u, v) => {
     const s = (u - 0.5) * 2, ax = Math.abs(s)
-    const baseBulge = heart ? Math.sin(Math.PI * clamp(v * 1.15)) ** 0.55 * (1 + heart * 0.45 * Math.exp(-(((v - 0.18) / 0.16) ** 2))) : Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.7
+    const baseBulge = heart
+      ? Math.sin(Math.PI * clamp(v * 1.08)) ** (rounded ? 0.45 : 0.55) * (1 + heart * 0.45 * Math.exp(-(((v - 0.2) / 0.18) ** 2)))
+      : Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** (rounded ? 0.52 : 0.7)
     const ser = teeth ? 1 + 0.08 * Math.sin(v * teeth * TAU) * smooth(0.1, 0.9, v) : 1
-    const w = (W / L) * baseBulge * (1 - v ** 2.6 * 0.85) * ser
+    const tipFade = rounded ? Math.sqrt(Math.max(0, 1 - v ** 4)) : (1 - v ** 2.6 * 0.85)
+    const w = (W / L) * baseBulge * tipFade * ser
     const y = v - (heart ? heart * 0.14 * (1 - v) ** 2 * ax : 0)
     const arch = -droop * v * v + (cup * ax * ax * w - 0.04 * w * Math.exp(-ax * ax * 20)) * smooth(0, 0.15, v)
     return [s * w, y, arch]
@@ -298,8 +351,8 @@ export function simpleLeaf(ctx, m, o, dir, upHint, L, W, {
       const ax = Math.abs((u - 0.5) * 2), mid = 1 - smooth(0, 0.15, ax)
       const rib = Math.abs(Math.sin((v * 7 - ax * 1.1) * Math.PI)) ** 16 * (1 - ax * 0.4)
       const edge = smooth(0.8, 1, ax)
-      const c = pal.leafAt(clamp(0.14 + tone + v * 0.52 + ax * 0.18))
-      m.flex(0.1, v, phase).skin(soft, gloss, pearl)
+      const c = shade(pal.leafAt(clamp(0.14 + tone + v * 0.52 + ax * 0.18)), dark)
+      m.root(p, UP, false).flex(0.08, v, phase).skin(soft, gloss, pearl)
         .ink(ctx.mark(c, m.world(p), v), 0.55 + 0.45 * v)
         .glow(pal.glow, clamp(mid * veinGlow + rib * veinGlow * 0.7 + edge * edgeGlow) * lit)
     },
@@ -342,4 +395,4 @@ export function strapBlade(ctx, m, base, az, L, W, {
   m.at()
 }
 
-export { GOLDEN, TAU, add, clamp, cross, curve, dist, dot, fbm, frames, len, lerp, mad, mix, mul, noise, norm, perp, PROFILES, rotate, smooth, steer, sub, surface, toWorld, tube, turned }
+export { GOLDEN, TAU, add, clamp, cross, curve, dist, dot, fbm, frames, len, lerp, mad, mix, mul, noise, norm, perp, PROFILES, rotate, smooth, steer, sub, surface, toWorld }

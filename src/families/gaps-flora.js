@@ -28,7 +28,7 @@ defineFamily({
   id: 'briarrose', name: 'Briarroses', habitat: 'thicket', earth: ['rose-bushes'],
   echo: 'wild rose bushes, sweetbriars and ramblers',
   about: 'Prickly arching bramble canes armed with hooked glass-tipped thorns that bristle when disturbed, flowering in cupped layered blooms alongside translucent glowing rosehips.',
-  height: [1.2, 3.6], skins: { plain: 3, mottled: 2, spotted: 1 }, roots: { sprawl: 2, web: 1, none: 1 },
+  height: [1.2, 3.6], skins: { plain: 3, mottled: 2, spotted: 1 }, roots: { sprawl: 3, web: 1, none: 2 },
   palettes: ['Salt rose', 'Blood moon', 'Ember reef', 'Coral noon', 'Bruised plum', 'Verdigris'],
   nouns: ['briar', 'ramble', 'hip', 'thorn', 'bramble', 'eglantine'],
   genes: {
@@ -67,7 +67,7 @@ defineFamily({
   genes: {
     girth: [0.011, 0.021], spread: [0.25, 0.78], tipSize: [0.85, 1.25],
     petals: [28, 58, 44, 'Spiral petals', 'tips'],
-    breath: [0.15, 0.45], beat: [0.12, 0.4], ring: [0.45, 0.9], run: [0.3, 0.75], shut: [0.35, 0.85], shy: [0.2, 0.9],
+    breath: [0.15, 0.45], beat: [0.12, 0.4], ring: [0.45, 0.9], run: [0.3, 0.75], shut: [0.35, 0.78], shy: [0.2, 0.9],
   },
   build: buildSpiralrose,
 })
@@ -92,7 +92,7 @@ defineFamily({
   id: 'columnbloom', name: 'Columnblooms', habitat: 'bloom', earth: ['hibiscus-mallows'],
   echo: 'hibiscus, hollyhocks and rose mallows',
   about: 'Wide pleated crepe-silk five-petal funnels ringed by a dark glowing eye and pierced by a long translucent staminal column bristling with pollen pearls.',
-  height: [0.9, 2.8], skins: { plain: 3, banded: 2, marbled: 2 }, roots: { web: 2, sprawl: 1, none: 1 },
+  height: [0.9, 2.8], skins: { plain: 3, banded: 2, marbled: 2 }, roots: { sprawl: 2, web: 1, none: 2 },
   palettes: ['Ember reef', 'Mango shade', 'Coral noon', 'Ultraviolet', 'Blood moon', 'Hot spring', 'Salt rose'],
   nouns: ['hibiscus', 'mallow', 'column', 'funnel', 'spire', 'silkbella'],
   genes: {
@@ -144,7 +144,7 @@ defineFamily({
   nouns: ['veil', 'filmy', 'lace', 'frond', 'fiddle', 'curtain'],
   genes: {
     arms: [6, 12], spread: [0.35, 0.85],
-    breath: [0.15, 0.45], wave: [0.35, 0.85], run: [0.3, 0.8], veins: [0.55, 0.95], shy: [0.25, 0.9], coil: [0.35, 0.85],
+    breath: [0.15, 0.45], wave: [0.35, 0.85], run: [0.3, 0.8], veins: [0.55, 0.95], shy: [0.25, 0.9], coil: [0.3, 0.78],
   },
   build: buildVeilfern,
 })
@@ -174,7 +174,7 @@ defineFamily({
   nouns: ['peat', 'star', 'cushion', 'bog', 'lens', 'hummock'],
   genes: {
     spread: [0.35, 0.88],
-    stars: [28, 58, 44, 'Star heads', 'cover'],
+    stars: [68, 108, 86, 'Star heads', 'cover'],
     breath: [0.25, 0.65], beat: [0.15, 0.45], spark: [0.35, 0.85], ring: [0.25, 0.7], throb: [0.25, 0.7],
   },
   build: buildStarpeat,
@@ -238,7 +238,7 @@ defineFamily({
   nouns: ['butterwort', 'grease', 'dew', 'spur', 'tongue', 'slick'],
   genes: {
     girth: [0.01, 0.018], arms: [3, 7], spread: [0.3, 0.85], tipSize: [0.82, 1.28],
-    breath: [0.2, 0.55], throb: [0.25, 0.7], spark: [0.4, 0.9], veins: [0.35, 0.8], shy: [0.35, 1.1], coil: [0.4, 0.85], shut: [0.3, 0.75],
+    breath: [0.2, 0.55], throb: [0.25, 0.7], spark: [0.4, 0.9], veins: [0.35, 0.8], shy: [0.35, 1.1], coil: [0.35, 0.78], shut: [0.28, 0.72],
   },
   build: buildGreaseleaf,
 })
@@ -255,7 +255,7 @@ defineFamily({
     arms: [5, 8], spread: [0.3, 0.82], tipSize: [0.82, 1.25],
     hover: [0.24, 0.52], roam: [0.03, 0.14], roll: [0, 0], spin: [0, 0.04],
     breath: [0.25, 0.6], beat: [0.2, 0.55], run: [0.45, 0.95], dots: [0.35, 0.85], signal: [-0.95, -0.35],
-    shy: [0.4, 1.2], coil: [0.55, 1], shrink: [0.35, 0.8],
+    shy: [0.4, 1.2], coil: [0.45, 0.78], shrink: [0.35, 0.8],
   },
   build: buildTrapspiral,
 })
