@@ -196,7 +196,7 @@ export const SHOTS = [
         reset(ctx.renderer, { time: 120 + lt })
         const grown = outCubic(span(lt, 0, 1.1)) * 0.98 + 0.02, i = Math.min(stages.length - 1, Math.floor(span(lt, 1.5, 3.4) * stages.length))
         meshes.forEach((m, j) => { m.visible = j === i }); setAge(meshes[i], i ? 1 : Math.max(0.001, grown))
-        aim(r.camera, { p: [0.4, 1.5, 6.4], at: [0, 1.45, 0] }, { p: [0.2, 1.4, 5.6], at: [0, 1.4, 0] }, smooth(lt / 4))
+        aim(r.camera, { p: [0.4, 1.1, 4.4], at: [0, 1.0, 0] }, { p: [0.2, 1.0, 3.7], at: [0, 0.95, 0] }, smooth(lt / 4))
       } }
     },
   },
@@ -345,8 +345,8 @@ export const SHOTS = [
       const dust = motes(400, [24, 8, 24], [0, 0, -3], '#bffff4', 0.015); r.scene.add(dust)
       const f = finish(r.scene, r.camera, { bloom: 0.6, dof: [5, 4, 1.2] })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { medium: 1, strength: 1.4, glow: 1.6, time: 170 + lt }); T.value = 170 + lt; dust.update(170 + lt)
-        aim(r.camera, { p: [-8, 2.4, 10], at: [-1, 1.1, -2] }, { p: [3, 2.8, 5], at: [5, 0.9, -5] }, smooth(lt / 5)); f.u.focus.value = 7
+        reset(ctx.renderer, { medium: 1, strength: 1.4, glow: 1.8, time: 170 + lt, exposure: 0.85 }); T.value = 170 + lt; dust.update(170 + lt)
+        aim(r.camera, { p: [-8, 3.4, 10], at: [-1, 0.8, -2] }, { p: [3, 3.2, 5.5], at: [5, 0.6, -5] }, smooth(lt / 5)); f.u.focus.value = 7
       } }
     },
   },

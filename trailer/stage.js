@@ -60,7 +60,7 @@ export const LOOKS = {
   night: { sky: '#0b1026', low: '#020308', ground: '#0c1018', sun: ['#8fa8ff', 0.5], rim: ['#5f7dff', 0.9], env: 0.08, glow: 2.6, bloom: 0.8, exposure: 1.1 },
   void: { sky: '#05060c', low: '#000000', ground: '#06070b', sun: ['#9fb4ff', 0.25], rim: ['#8a6bff', 0.7], env: 0.03, glow: 2.4, bloom: 0.9, exposure: 1.15 },
   dusk: { sky: '#c06a5a', low: '#3b2046', ground: '#4d3346', sun: ['#ffb27a', 3.2], rim: ['#8f6bff', 2.2], env: 0.4, glow: 1.5, bloom: 0.5 },
-  reef: { sky: '#0e6f8f', low: '#03202e', ground: '#3d6a66', sun: ['#c9fff6', 2.6], rim: ['#4fd0ff', 1.4], env: 0.45, glow: 1.5, bloom: 0.55, medium: 1 },
+  reef: { sky: '#0b5a78', low: '#021824', fog: '#06324a', ground: '#2f5552', sun: ['#c9fff6', 2.4], rim: ['#4fd0ff', 1.2], env: 0.25, glow: 1.5, bloom: 0.55, medium: 1 },
 }
 /** A planet's own look, from worldOf: its sky, low haze and ground, its star's colour. */
 export function lookOf(name, over = {}) {
@@ -85,7 +85,7 @@ export function room(ctx, look, { fov = 32, near = 0.05, far = 800, floor = 12, 
   // material with copies' colours is already at WebGPU's limit of sixteen.
   scene.userData.haze = fog ? { near: fog[0], far: fog[1], color: C(look.fog ?? look.low) } : null
   if (floor) {
-    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true }), away = positionLocal.xy.length()
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true }), away = positionLocal.xy.length().div(floor)
     const grain = mx_fractal_noise_float(positionWorld.mul(vec3(1.3, 0, 1.3)), 3, 2, 0.5).mul(0.25).add(0.9)
     m.colorNode = vec4(u.ground.mul(grain), smoothstep(1, 0.6, away)); if (ground?.emissive) m.emissiveNode = ground.emissive
     const f = new THREE.Mesh(new THREE.CircleGeometry(floor, 128), m); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; f.renderOrder = -1; scene.add(f)
@@ -159,7 +159,7 @@ export function motes(n, box, at = [0, 0, 0], tint = '#9fffe8', size = 0.02, pow
 /** Light moving on the floor under water, for room({ ground: { emissive } }). */
 export const caustics = (k = 0.6) => { const q = positionWorld.xz.mul(0.8), a = abs(mx_noise_float(vec3(q, T.mul(0.35)))), b = abs(mx_noise_float(vec3(q.mul(1.7).add(3.1), T.mul(-0.27)))); return vec3(0.35, 0.85, 0.8).mul(float(1).sub(a.min(b)).pow(9)).mul(k) }
 /** Molten seams in the ground. */
-export const seams = () => { const n = abs(mx_noise_float(positionWorld.xz.mul(0.22))), fine = abs(mx_noise_float(positionWorld.xz.mul(0.9).add(7))); return vec3(1, 0.28, 0.04).mul(float(1).sub(n).pow(40).mul(1.6).add(float(1).sub(fine).pow(60).mul(0.6))).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.3), T.mul(0.4))).mul(0.4).add(0.8)) }
+export const seams = () => { const n = abs(mx_noise_float(positionWorld.xz.mul(0.22))), fine = abs(mx_noise_float(positionWorld.xz.mul(0.9).add(7))); return vec3(1, 0.28, 0.04).mul(float(1).sub(n).pow(60).mul(0.7).add(float(1).sub(fine).pow(80).mul(0.25))).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.3), T.mul(0.4))).mul(0.4).add(0.8)) }
 /** A starfield behind everything. */
 export const stars = (sky = '#02030a') => { const cell = screenUV.mul(vec2(1600, 900)).floor(), h = hash(cell.x.add(cell.y.mul(1931))), s = smoothstep(0.9975, 1, h).mul(hash(cell.x.mul(7).add(cell.y)).mul(1.5).add(0.3)); return vec4(color(sky).add(vec3(s)), 1) }
 
