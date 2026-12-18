@@ -50,7 +50,7 @@ export function acaiCrown(ctx, m, K) {
   const { A, T, H } = K
   T.leaders.forEach((l, i) => {
     sheath(ctx, m, l, 0.86, 0.97, K, mix(0.2, 0.7, A), blend(K.C.leaf, ctx.pal.discAt(0.5), A))
-    for (let j = 0, n = 2 + Math.round(A * 2); j < n; j++) { const at = limbAt(l, 0.84), a = j * 2.3 + i, d = norm([Math.cos(a), -0.2, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.8)), flex: at.flex, phase: at.phase }, d, H * mix(0.06, 0.1, A), K, at.phase + j * 0.2, { berry: blend([0.12, 0.03, 0.1], ctx.pal.disc, 0.2 * A), n: 9 }) }
+    for (let j = 0, n = 2 + Math.round(A * 2); j < n; j++) { const at = limbAt(l, 0.84), a = j * 2.3 + i, d = norm([Math.cos(a), -0.2, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.8)), flex: at.flex, phase: at.phase }, d, H * mix(0.06, 0.1, A), K, at.phase, { berry: blend([0.12, 0.03, 0.1], ctx.pal.disc, 0.2 * A), n: 9 }) }
   })
 }
 
@@ -61,7 +61,7 @@ export function sunShield(ctx, m, b, K, i) {
   m.at(f, 1); m.anchor(b.at.p, b.dir); const sway = v => m.flex(R * 0.1, v, ph)
   tube(m, [[0, 0, 0], [0, R * 0.5, R * 0.02], [0, R * 0.85, z(0) + R * 0.02]], { sides: 3, radius: v => R * 0.04 * root0(v), cap: 'round', paint: v => sway(v * 0.2).skin(0.4, 0.5).ink(C.twig).glow() })
   surface(m, ctx.k(30, 14), ctx.k(5, 3), (u, v) => { const a = u * TAU, rr = mix(0.18, 1, v) * R * (1 + 0.03 * Math.sin(a * ribs)), rib = Math.abs(Math.cos(a * ribs / 2)) ** 6; return [Math.sin(a) * rr, R + Math.cos(a) * rr, z(rr) + rib * R * 0.03 * v] },
-    { loop: true, thin: true, paint: (u, v) => { const band = Math.abs(Math.sin(v * Math.PI * 3)) ** 4, rib = Math.abs(Math.cos(u * TAU * ribs / 2)) ** 10; sway(0.2 + v * 0.8).skin(0.6, 0.6, 0.3 * k).ink(blend(blend(C.own('#7a9a9c', pal.discAt(0.4)), pal.rim, band * 0.5), pal.discAt(0.9), smooth(0.8, 1, v) * k), 0.6 + 0.4 * v).glow(pal.glow, (rib * 0.4 + band * 0.2) * k * ctx.lit) } })
+    { loop: true, thin: true, paint: (u, v) => { const band = Math.abs(Math.sin(v * Math.PI * 3)) ** 4, rib = Math.abs(Math.cos(u * TAU * ribs / 2)) ** 10; sway(0.2 + v * 0.8).skin(0.6, 0.6, 0.3 * k).ink(blend(blend(C.own('#7a9a9c', pal.discAt(0.4)), pal.rim, band * 0.5), pal.discAt(0.9), smooth(0.8, 1, v) * k), 0.6 + 0.4 * v).glow(pal.glow, rib * smooth(0.25, 0.9, v) * 0.3 * k * ctx.lit) } })
   for (let j = 0, n = ctx.count(Math.round(mix(14, 34, k))) + 6; j < n; j++) { const a = j / n * TAU, p = [Math.sin(a) * R * 0.98, R + Math.cos(a) * R * 0.98, z(R) + R * 0.01]; turned(m, p, norm([Math.sin(a), Math.cos(a), 0.6]), R * 0.035 * mix(0.8, 1.3, k), P0.bead, { sides: 3, paint: v => sway(1).skin(0.6, 0.7).ink(blend(pal.nubAt(v), pal.tip, v)).glow(pal.glow2, v * 0.8 * k * ctx.lit) }) }
   surface(m, ctx.k(12, 7), ctx.k(7, 4), (u, v) => { const a = u * TAU, t = v * Math.PI, rr = R * 0.17; return [Math.cos(a) * Math.sin(t) * rr, R + Math.sin(a) * Math.sin(t) * rr, z(0) + (1 - Math.cos(t)) * rr * 0.9] }, { loop: true, paint: (u, v) => sway(0.2).skin(0.1, 1, 1).ink(blend(pal.discAt(0.7), pal.rim, v * 0.5)).glow(pal.glow2, smooth(0.6, 1, v) * 0.25 * k * ctx.lit) })
   m.at(); return true
@@ -115,7 +115,7 @@ export function combFrond(ctx, m, b, K, i) {
 /** Chilean wine palm: bunches of its little nuts hang under the crown, lit as the change goes on. */
 export function coquitos(ctx, m, K) {
   const { A, T, H } = K, tr = T.trunk, at = limbAt(tr, 0.95)
-  for (let j = 0, n = 2 + Math.round(A * 3); j < n; j++) { const a = j * 2.4, d = norm([Math.cos(a), -0.1, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.85)), flex: at.flex, phase: at.phase }, d, H * mix(0.05, 0.09, A), K, at.phase + j * 0.17, { berry: blend([0.45, 0.32, 0.12], ctx.pal.tip, 0.3 * A), n: 8 }) }
+  for (let j = 0, n = 2 + Math.round(A * 3); j < n; j++) { const a = j * 2.4, d = norm([Math.cos(a), -0.1, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.85)), flex: at.flex, phase: at.phase }, d, H * mix(0.05, 0.09, A), K, at.phase, { berry: blend([0.45, 0.32, 0.12], ctx.pal.tip, 0.3 * A), n: 8 }) }
 }
 
 /** Cuban royal palm: its green crownshaft swells into a clear lamp with lit seeds inside, and chandeliers of lit drops hang below it. */
@@ -124,7 +124,7 @@ export function lampshaft(ctx, m, K) {
   sheath(ctx, m, tr, 0.74, 0.985, K, mix(0.12, 1.1, A), blend(K.C.leaf, ctx.pal.discAt(0.4), A * 0.7))
   if (A < 0.2) return
   const at = limbAt(tr, 0.72)
-  for (let j = 0, n = 3 + Math.round(A * 3); j < n; j++) { const a = j * 2.4 + 0.7, d = norm([Math.cos(a), -0.35, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.8)), flex: at.flex, phase: at.phase }, d, H * mix(0.07, 0.19, A), K, at.phase + j * 0.2, { drops: true, n: 12 }) }
+  for (let j = 0, n = 3 + Math.round(A * 3); j < n; j++) { const a = j * 2.4 + 0.7, d = norm([Math.cos(a), 0.15, Math.sin(a)]); panicle(ctx, m, { p: add(at.p, mul(d, at.r * 0.8)), flex: at.flex, phase: at.phase }, d, H * mix(0.07, 0.19, A), K, at.phase, { drops: true, n: 12 }) }
 }
 /** Cuban royal palm: its leaflets go clear, their veins lit. */
 export function clearLeaflet(ctx, m, b, K, i) { if (K.A < 0.25) return false; bladeLeaf(ctx, m, b, K, i, { alien: 'translucent', amount: smooth(0.25, 0.9, K.A) }); return true }

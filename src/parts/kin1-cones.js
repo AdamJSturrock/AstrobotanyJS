@@ -137,13 +137,13 @@ export function cloudPad(ctx, m, s, K, { r }) {
 export function brush(ctx, m, s, K, { r }) {
   const { A, C, H, rng } = K, pal = ctx.pal, k = turn(A), tw = twig(ctx, m, s, K), ph = s.at.phase
   if (A < 0.75) leavesOn(ctx, m, s, K, tw, K.keep(0.25), rng)
-  const L = sized(ctx, s, K, mix(0.25, 0.4, k), 0.02, 0.07), N = ctx.k(6, 4), dir = aim(s, 1.2), pts = []
+  const L = sized(ctx, s, K, mix(0.35, 0.6, k), 0.03, 0.1), N = ctx.k(6, 4), dir = aim(s, 2.2), pts = []
   let p = tw.e, d = dir; for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, d, L / N); d = norm(add(d, [0, 0.12, 0])) }
   m.bind(tw.f1, ph); m.at(WORLD); m.anchor(tw.e, dir)
-  tube(m, pts, { sides: 3, radius: v => L * 0.02 * root0(v) * (1 - 0.6 * v), cap: 'round', paint: v => m.flex(L * 0.15, v, ph).skin(0.4, 0.4).ink(C.twig).glow() })
-  for (let i = 0, n = ctx.count(Math.round(mix(14, 26, k))) + 4; i < n; i++) {
-    const v = 0.15 + 0.85 * (i + 0.5) / n, q = along(pts, v), dd = norm(sub(along(pts, Math.min(1, v + 0.05)), along(pts, v - 0.05))), x = perp(dd), z = cross(dd, x), a = i * GOLDEN * 2, out = norm(add(add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), mul(dd, 0.35))), l = L * 0.3 * Math.sin(Math.PI * v) ** 0.6 * mix(0.8, 1.2, k)
-    m.flex(L * 0.15, v, ph); turned(m, q, out, l / 9, [[0, 0], [0.5, 0.4], [0.3, 7], [0, 9]], { sides: 3, paint: t => m.skin(0.5, 0.6).ink(blend(C.ramp(0.3 + 0.4 * t), pal.threadAt(t), k * 0.6)).glow(pal.glow2, smooth(0.7, 1, t) * (0.1 + 0.8 * k) * ctx.lit) })
+  tube(m, pts, { sides: 4, radius: v => L * 0.03 * root0(v) * (1 - 0.6 * v), cap: 'round', paint: v => m.flex(L * 0.15, v, ph).skin(0.4, 0.4).ink(blend(C.twig, pal.stemAt(0.7), k)).glow() })
+  for (let i = 0, n = ctx.count(Math.round(mix(16, 30, k))) + 4; i < n; i++) {
+    const v = 0.12 + 0.88 * (i + 0.5) / n, q = along(pts, v), dd = norm(sub(along(pts, Math.min(1, v + 0.05)), along(pts, v - 0.05))), x = perp(dd), z = cross(dd, x), a = i * GOLDEN * 2, out = norm(add(add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), mul(dd, 0.6))), l = L * 0.26 * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.1)) ** 0.5 * mix(0.8, 1.2, k)
+    m.flex(L * 0.15, v, ph); turned(m, q, out, l / 9, [[0, 0], [0.5, 0.4], [0.3, 7], [0, 9]], { sides: 3, paint: t => m.skin(0.5, 0.6).ink(blend(C.ramp(0.3 + 0.4 * t), blend(pal.stemAt(0.6), pal.discAt(0.5 + 0.5 * t), t), k * 0.8)).glow(pal.glow2, smooth(0.75, 1, t) * (0.1 + 0.8 * k) * ctx.lit) })
   }
   m.at()
 }

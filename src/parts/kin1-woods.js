@@ -54,7 +54,7 @@ export function scrolls(ctx, m, K) {
       for (let j = 0; j < N; j++) { const th = 0.5 + turn * ((j + 0.5) / N) ** 1.4; path.push(add(path[j], mul(add(mul(y, Math.cos(th)), mul(nn, Math.sin(th))), len / N))) }
       m.at(); m.bind(q.flex, q.phase) // peeled bark is still bark: each row pivots on its own line, as a stem does
       surface(m, 2, N, (u, v) => { const j = Math.round(v * N), x = u - 0.5, th = 0.5 + turn * v ** 1.4; return add(add(path[j], mul(side, x * w * (1 - 0.35 * v) * (0.25 + 0.75 * smooth(0, 0.35, v)))), mul(add(mul(nn, Math.cos(th)), mul(y, -Math.sin(th))), x * x * w * 0.7 * smooth(0, 0.35, v))) },
-        { thin: true, paint: (u, v) => { const e = Math.max(Math.abs(u - 0.5) * 2, v); m.root(path[Math.round(v * N)], y, false).flex(len * 0.25, v, ph).skin(mix(0.5, 0.95, A), 0.6, A * 0.3).ink(blend(blend(C.bark, pal.rim, 0.25 + 0.35 * v), pal.discAt(0.4 + 0.6 * v), A * 0.6), 0.55 + 0.45 * v).glow(pal.glow2, smooth(0.7, 1, e) * (0.08 + 0.75 * A) * ctx.lit) } })
+        { thin: true, paint: (u, v) => { const e = Math.max(Math.abs(u - 0.5) * 2, v); m.root(path[Math.round(v * N)], y, false).flex(len * 0.25, v, ph).skin(mix(0.5, 0.95, A), 0.6, A * 0.3).ink(blend(blend(C.bark, pal.rim, 0.25 + 0.35 * v), pal.discAt(0.4 + 0.6 * v), A * 0.6), 0.55 + 0.45 * v).glow(pal.glow2, smooth(0.88, 1, e) * (0.05 + 0.5 * A) * ctx.lit) } })
     }
   }
   m.at()
@@ -106,7 +106,7 @@ export function sponge(ctx, m, K) {
     near(x, y, z, R) { const body = field.near(x, y, z, R + depth); if (!body) return null; return (X, Y, Z) => { const d = body(X, Y, Z); return d > depth * 2 || d < -depth * 3 ? d : Math.max(d + depth * pore(X, Y, Z), -Y) } },
     write(x, y, z) {
       const w = field.where(x, y, z), k = pore(x, y, z), p = [x, y, z], bare = strip > 0 ? 1 - smooth(strip * 0.85, strip * 1.15, y) : 0, c = blend(blend(C.bark, pal.discAt(0.25 + 0.5 * k), k * A * 0.8), red, bare * 0.85).map(v => v * (1 - k * 0.35))
-      m.skin(0.35, 0.25 + 0.4 * (k + bare) * A).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c, p, w.t), ctx.ground(p) * (1 - k * 0.4)).glow(pal.glow, (k ** 2 * 0.6 + bare * 0.12 * Math.abs(Math.sin(x * 40 / R0))) * A * ctx.lit)
+      m.skin(0.35, 0.25 + 0.4 * (k + bare) * A).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c, p, w.t), ctx.ground(p) * (1 - k * 0.4)).glow(pal.glow, (k ** 2 * 0.6 + bare * 0.05 * Math.abs(Math.sin(x * 40 / R0)) ** 4) * A * ctx.lit)
     },
   })
 }
@@ -153,9 +153,9 @@ export function samaras(ctx, m, s, K, { r }) {
     for (const [ang, len] of [[0, 1], [0.75, 0.45], [-0.75, 0.45]]) {
       const d = norm(add(mul(out, Math.cos(0.6) * Math.cos(ang)), add([0, -Math.sin(0.6), 0], mul(acr, Math.sin(ang))))), side = norm(cross(d, [0, 1, 0])), nn = cross(side, d)
       surface(m, 2, ctx.k(4, 3), (u, v) => { const x = (u - 0.5) * 2, w = l * len * 0.28 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) ** 0.6; return add(add(q, mul(d, v * l * len)), add(mul(side, x * w), mul(nn, x * x * w * 0.4))) },
-        { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = (1 - smooth(0, 0.2, x)) + Math.abs(Math.sin(v * 9 - x * 3)) ** 16 * 0.6; sway(v0 + v * 0.06).skin(mix(0.6, 0.95, A), 0.5).ink(tint, 0.6 + 0.4 * v).glow(pal.glow, vein * (0.03 + 0.5 * A) * ctx.lit) } })
+        { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = (1 - smooth(0, 0.08, x)) * 0.6 + Math.abs(Math.sin(v * 9 - x * 3)) ** 24 * 0.4; sway(v0 + v * 0.06).skin(mix(0.6, 0.95, A), 0.5).ink(tint, 0.6 + 0.4 * v).glow(pal.glow, vein * (0.02 + 0.3 * A) * ctx.lit) } })
     }
-    sway(v0); turned(m, q, [0, -1, 0], l * 0.12, P0.ball, { sides: 5, paint: () => m.skin(0.6, 0.7).ink(blend(C.bark, pal.tip, A)).glow(pal.glow2, (0.1 + 0.8 * A) * ctx.lit) })
+    sway(v0); turned(m, q, [0, -1, 0], l * 0.12, P0.ball, { sides: 5, paint: () => m.skin(0.6, 0.7).ink(blend(C.bark, pal.tip, A)).glow(pal.glow2, (k === n - 1 ? 0.9 : 0.15) * A * ctx.lit) })
   }
   m.at()
 }

@@ -25,7 +25,7 @@ export function bells(ctx, m, s, K, { r }) {
     tube(m, [[0, 0, 0], [0.02, lp * 0.5, 0], [0, lp, 0]], { sides: 3, radius: v => 0.035 * root0(v), cap: 'point', paint: v => sway(v * 0.3).skin(0.4, 0.4).ink(C.twig).glow() })
     const d = mix(0.12, 0.85, k), R = mix(0.55, 0.45, k), notch = 1 - k
     surface(m, ctx.k(12, 8), ctx.k(4, 3), (u, v) => { const b = u * TAU, lobe = 1 - notch * 0.55 * (1 - Math.abs(Math.cos(b * 2.5)) ** 0.6) * v * v, rr = R * v ** mix(1, 0.6, k) * lobe; return [Math.cos(b) * rr, lp + d * v ** 1.6 + k * 0.05 * Math.sin(b * 11) * v ** 4, Math.sin(b) * rr] },
-      { loop: true, thin: true, paint: (u, v) => sway(0.3 + v * 0.7).skin(mix(0.75, 0.95, k), 0.5, 0.1 * k).ink(blend(C.flower, pal.rim, v * 0.4 + k * 0.2), 0.75 + 0.25 * v).glow(pal.glow2, (smooth(0.85, 1, v) * k * 0.8 + (1 - v) * 0.15) * ctx.lit) })
+      { loop: true, thin: true, paint: (u, v) => sway(0.3 + v * 0.7).skin(mix(0.75, 0.95, k), 0.5, 0.1 * k).ink(blend(C.flower, pal.rim, v * 0.4 + k * 0.2), 0.75 + 0.25 * v).glow(pal.glow2, (smooth(0.88, 1, v) * k * 0.6 + (1 - v) ** 3 * 0.12) * ctx.lit) })
     for (let j = 0, nj = ctx.count(4) + 1; j < nj; j++) { // stamens on Earth, trailing filaments further gone
       const b = j / nj * TAU + r, len = mix(0.25, 1.4, k) * rng.range(0.7, 1.2), pts = [0, 0.35, 0.7, 1].map(v => [Math.cos(b) * mix(0.08, 0.12, k) * (1 + v), lp + 0.02 + len * v, Math.sin(b) * mix(0.08, 0.12, k) * (1 + v)])
       tube(m, pts, { sides: 3, radius: v => 0.018 * root0(v) * (1 - v * 0.4), cap: 'round', paint: v => sway(0.3 + v * 0.7).skin(0.6, 0.6).ink(pal.threadAt(v)).glow(pal.glow2, smooth(0.8, 1, v) * (0.3 + 0.6 * k) * ctx.lit) })
@@ -38,9 +38,9 @@ export function bells(ctx, m, s, K, { r }) {
 export function fireTubes(ctx, m, s, K, { r }) {
   const { A, C, H, rng } = K, pal = ctx.pal, k = turn(A), tw = twig(ctx, m, s, K), ph = s.at.phase, n = ctx.count(3 + Math.round(r * 3)) + 1
   few(ctx, m, s, K, tw, 0.7, 0.25)
-  m.bind(tw.f1, ph); m.at(level(tw.e, aim(s, 1)), bloom(ctx, s, K, mix(0.2, 0.3, k), 0.014, 0.05))
+  m.bind(tw.f1, ph); m.at(level(tw.e, aim(s, 1)), bloom(ctx, s, K, mix(0.2, 0.28, k), 0.014, 0.042))
   for (let i = 0; i < n; i++) {
-    const a = i * GOLDEN + r * 5, b = mix(0.3, 1.2, Math.sqrt((i + 0.5) / n)), len = mix(0.7, 1.5, k) * rng.range(0.8, 1.2), N = ctx.k(6, 4), curl = rng.range(-1, 1), pts = [], p2 = ph + i * 0.07, sway = v => m.flex(mix(0.15, 0.4, k), v, p2)
+    const a = i * GOLDEN + r * 5, b = mix(0.3, 1.2, Math.sqrt((i + 0.5) / n)), len = mix(0.7, 1.25, k) * rng.range(0.8, 1.2), N = ctx.k(6, 4), curl = rng.range(-1, 1), pts = [], p2 = ph + i * 0.07, sway = v => m.flex(mix(0.15, 0.4, k), v, p2)
     let p = [0, 0, 0], d = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]
     for (let j = 0; j <= N; j++) { pts.push(p); p = add(p, mul(d, len / N)); d = norm(add(d, [Math.cos(a + curl * 2) * 0.12 * k, 0.08, Math.sin(a + curl * 2) * 0.12 * k])) }
     const e = pts[N], de = norm(sub(pts[N], pts[N - 1])), [s1, s2] = axes(de), rm = mix(0.04, 0.05, k) * 1.2
@@ -159,11 +159,11 @@ export function sparks(ctx, m, s, K, { r }) {
 export function puff(ctx, m, s, K, { r }) {
   const { A, C, H, rng } = K, pal = ctx.pal, k = turn(A), tw = twig(ctx, m, s, K), ph = s.at.phase
   leavesOn(ctx, m, s, K, tw, K.keep(0.4), rng)
-  const size = bloom(ctx, s, K, mix(0.22, 0.35, k), 0.02, 0.06) * (0.8 + 0.4 * r), n = ctx.count(Math.round(mix(26, 44, k))) + 6, N = ctx.k(4, 3), white = C.own('#fff4f4', pal.rim, -0.2)
+  const size = bloom(ctx, s, K, mix(0.2, 0.3, k), 0.02, 0.045) * (0.8 + 0.4 * r), n = ctx.count(Math.round(mix(26, 44, k))) + 6, N = ctx.k(4, 3), white = C.own('#fff4f4', pal.rim, -0.2)
   m.bind(tw.f1, ph); m.at(level(tw.e, aim(s, 2)), size)
   lathe(m, [[0, 0], [0.06, 0.05], [0.09, 0.15], [0.05, 0.2], [0, 0.19]], ctx.k(8, 5), {}, v => m.flex(0.05, 0.1, ph).skin(0.4, 0.5).ink(C.ramp(0.4)).glow())
   for (let i = 0; i < n; i++) {
-    const a = i * GOLDEN + r * 4, b = 1.45 * Math.sqrt((i + 0.5) / n), out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)], l = mix(0.7, 1.3, k) * rng.range(0.8, 1.2), pts = [], p2 = ph + a / TAU * 0.3
+    const a = i * GOLDEN + r * 4, b = 1.45 * Math.sqrt((i + 0.5) / n), out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)], l = mix(0.7, 1.15, k) * rng.range(0.8, 1.2), pts = [], p2 = ph + a / TAU * 0.3
     let p = [0, 0.17, 0], d = [Math.sin(b) * out[0], Math.cos(b), Math.sin(b) * out[2]]
     for (let j = 0; j <= N; j++) { pts.push(p); p = add(p, mul(d, l / N)); d = norm(add(d, add(mul(out, 0.12 * k), [0, -0.1 * k, 0]))) }
     surface(m, 1, N, (u, v) => add(along(pts, v), mul(side, (u - 0.5) * 0.024 * (1 + 1.2 * smooth(0.85, 1, v) * k))), { thin: true, paint: (u, v) => m.flex(mix(0.15, 0.4, k), v, p2).skin(0.75, 0.5).ink(blend(white, C.flower, smooth(0.35, 0.9, v)), 0.7 + 0.3 * v).glow(pal.glow2, smooth(0.82, 1, v) * (0.15 + 0.75 * k) * ctx.lit) })

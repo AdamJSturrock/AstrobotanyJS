@@ -148,7 +148,7 @@ kin1('Scots Pine', {
   name: 'Emberbrushes', nouns: ['ember', 'brush', 'plume', 'smoulder', 'cinder'],
   about: 'A tall pine with a bare trunk, orange and flaking near the top, under a high, flat, uneven crown of paired blue-green needles. Further gone, the needles open into bottle brushes lit at every bristle, and the orange limbs smoulder with veins of light.',
   genes: { run: [0.4, 1], signal: [-0.6, -0.2], throb: [0, 0.4] },
-}, { organ: brush, hang: emberCone, bark: (ctx, K) => K.A > 0.4 ? 5 : 0 }) // 5: the engine's veins of light
+}, { organ: brush, hang: emberCone, share: 0.6, sprays: 240, bark: (ctx, K) => K.A > 0.4 ? 5 : 0 }) // 5: the engine's veins of light
 
 kin1('Paraná Pine', {
   name: 'Candelanemones', nouns: ['candelabrum', 'anemone', 'cup', 'arm', 'chalice'],
