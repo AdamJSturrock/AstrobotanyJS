@@ -59,4 +59,19 @@ export function repivot(m, from, fn) {
   for (let i = from; i < m.n; i++) { const [r, a, part = true] = fn([m.posA[i * 3], m.posA[i * 3 + 1], m.posA[i * 3 + 2]]), j = i * 7; m.rootA[j] = r[0]; m.rootA[j + 1] = r[1]; m.rootA[j + 2] = r[2]; m.rootA[j + 3] = a[0]; m.rootA[j + 4] = a[1]; m.rootA[j + 5] = a[2]; m.rootA[j + 6] = part ? 1 : 0 }
 }
 
+/**
+ * Hold what grows out of a body by that body. Vertices since `from` inside the round region about F's axis (radius r, below height top)
+ * become stem and swell with the body, about root(p) -> [point, axis]; the rest pivot on the nearest point of the region's skin, in
+ * steps fine enough that neighbours move alike but few enough to stay cheap. Feet stay put while the free part beats.
+ */
+export function hold(m, from, F, r, top, root, steps = 120) {
+  const snap = (v, s) => Math.round(v / s) * s
+  repivot(m, from, p => {
+    const d = sub(p, F.o), x = dot(d, F.x), y = dot(d, F.y), z = dot(d, F.z), e = Math.hypot(x, z)
+    if (e <= r && y <= top) return [...root(p), false]
+    const q = snap(Math.atan2(z, x), TAU / steps), k = snap(Math.min(e, r), r / 8), h = snap(Math.min(y, top), Math.max(top, r) / 8)
+    return [add(F.o, add(mul(F.y, h), add(mul(F.x, Math.cos(q) * k), mul(F.z, Math.sin(q) * k)))), F.y]
+  })
+}
+
 export { clamp, dot }
