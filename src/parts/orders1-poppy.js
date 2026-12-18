@@ -1,8 +1,8 @@
 // Silkpoppies: crumpled silk petals, spurred backs, pepper-pot capsules whose lids glow and shake out light.
-import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { mixc, scale } from './orders1.js'
+import { hold, mixc, scale } from './orders1.js'
 
 /**
  * A crumpled silk petal as a fan from its claw at c: `up` the flower's axis, `out` the petal's side of it. L long.
@@ -16,7 +16,7 @@ export function silk(ctx, m, c, up, out, L, el, bend, o, { phase = 0, amp = 0.1,
     const crum = L * o.crumple * (fbm(f * 2.6 + s1, v * 3.2, s2, 3) * 0.7 + fbm(f * 8 + s2, v * 9, s1, 2) * 0.3) * v ** 0.7 + L * 0.018 * Math.sin(phi * o.pleats) * v
     return add(c, add(add(mul(d, r * Math.cos(phi)), mul(side, r * Math.sin(phi))), mul(n, crum + L * o.cup * f * f * v)))
   }
-  m.root(c, up)
+  if (!m.held) m.root(c, up) // inside a held flower the petal beats with the rest of it
   surface(m, ctx.k(18, 8), ctx.k(12, 6), pos, { thin: true, paint: (u, v) => {
     const f = (u - 0.5) * 2, vein = Math.abs(Math.sin(f * span * o.veins)) ** 18 * smooth(0.1, 0.4, v), b = smooth(o.blotch + 0.06, o.blotch - 0.04, v), ring = Math.exp(-(((v - o.blotch - 0.04) / 0.05) ** 2)), edge = smooth(0.85, 1, v)
     const c2 = mixc(mixc(mixc(pal.discAt(clamp(0.4 + v * 0.45)), pal.rim, edge * 0.5), scale(pal.throat, 0.5), b * 0.85), pal.thread, vein * 0.25)
@@ -29,7 +29,7 @@ export function capsule(ctx, m, c, up, h, o, { phase = 0, amp = 0.05, along = 0.
   const { pal, rng } = ctx, x0 = perp(up), z0 = cross(up, x0), rc = h * o.fat, rays = o.rays, seed = rng.range(0, 30)
   const ring = (a, r, y) => add(c, add(add(mul(x0, Math.cos(a) * r), mul(z0, Math.sin(a) * r)), mul(up, y)))
   const rad = v => rc * (0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, v * 0.92 + 0.04)) ** 0.55) * (1 - 0.32 * smooth(0.82, 1, v))
-  m.root(c, up)
+  if (!m.held) m.root(c, up)
   surface(m, ctx.k(rays * 4, 16), ctx.k(12, 6), (u, v) => { const a = u * TAU; return ring(a, rad(v) * (1 + 0.07 * Math.cos(a * rays)) * (0.4 + 0.6 * smooth(0, 0.08, v)), v * h) }, { loop: true, paint: (u, v) => {
     const a = u * TAU, rib = Math.cos(a * rays) * 0.5 + 0.5, pore = Math.exp(-(((v - 0.86) / 0.045) ** 2)) * smooth(0.25, 0, Math.abs(Math.sin(a * rays / 2 + Math.PI / 2))) * ripe
     m.flex(amp, along, phase).skin(0.35, 0.65, 0.1).ink(scale(mixc(pal.leafAt(clamp(0.3 + v * 0.4 + rib * 0.15)), pal.rim, smooth(0.9, 1, v) * 0.3 + rib * 0.1), 1 - pore * 0.75), 0.6 + 0.4 * rib).glow(pal.glow2, pore * ripe * ctx.lit)
@@ -40,8 +40,12 @@ export function capsule(ctx, m, c, up, h, o, { phase = 0, amp = 0.05, along = 0.
     const k = (Math.cos(u * TAU * rays) * 0.5 + 0.5) ** 6
     m.flex(amp, along, phase).skin(0.6, 0.8, 0.2).ink(mixc(pal.nubAt(0.5 + v * 0.3), pal.tip, k), 0.7 + 0.3 * k).glow(pal.glow2, (0.25 + k * 0.75) * smooth(0.1, 0.5, v) * ripe * ctx.lit)
   } })
-  // Motes shaken out of the pores, drifting up.
-  if (ripe > 0.5) for (let i = 0, n = ctx.count(o.motes); i < n; i++) { const a = (Math.floor(rng.next() * rays) + 0.5) / rays * TAU, q = ring(a, rc * rng.range(1.1, 2.6), h * rng.range(0.9, 2.2)); turned(m, q, up, rc * rng.range(0.04, 0.08), PROFILES.ball, { sides: 5, paint: () => m.flex(amp + h * 0.6, 1, phase + i * 0.13).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }) }
+  // Motes shaken out of the pores, still held on fine lit silk that rises from the pore and sways them as it drifts.
+  if (ripe > 0.5) for (let i = 0, n = ctx.count(o.motes); i < n; i++) {
+    const a = (Math.floor(rng.next() * rays) + 0.5) / rays * TAU, q = ring(a, rc * rng.range(1.1, 2.6), h * rng.range(0.9, 2.2)), k = rc * rng.range(0.04, 0.08), pore = ring(a, rad(0.86) * 0.98, h * 0.86), lift = add(lerp(pore, q, 0.5), mul(up, h * 0.25))
+    tube(m, [pore, lerp(pore, lift, 0.6), lift, lerp(lift, q, 0.6), mad(q, up, -k * 0.8)], { sides: 3, cap: 'none', radius: t => rc * 0.012 * (1 - t * 0.4), paint: t => m.flex(amp + h * 0.6 * t, along + (1 - along) * t, phase + i * 0.13 * t).skin(0.8, 0.6).ink(mixc(pal.threadAt(0.5), pal.tip, t)).glow(pal.glow2, t * 0.5 * ctx.lit) })
+    turned(m, mad(q, up, -k), up, k, PROFILES.ball, { sides: 5, paint: () => m.flex(amp + h * 0.6, 1, phase + i * 0.13).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
+  }
 }
 
 /** A ring of stamens round the capsule's foot: fine filaments with dusty anthers. */
@@ -59,6 +63,7 @@ export function stamens(ctx, m, c, up, r, L, n, { phase = 0, amp = 0.05, along =
  */
 export function spurred(ctx, m, c, face, L, o, { phase = 0, amp = 0.1, along = 0.5 } = {}) {
   const { pal, rng } = ctx, x0 = perp(face), z0 = cross(face, x0), back = mul(face, -1)
+  hold(m, c, face) // sepals, spurs, knobs, petals and stamens beat as one flower
   for (let i = 0; i < 5; i++) { // sepals
     const a = (i + 0.5) / 5 * TAU, e = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a)))
     silk(ctx, m, mad(c, face, L * 0.05), face, e, L * 0.75, 1.15, 0.2, { span: 0.32, crumple: 0.04, pleats: 6, cup: 0.12, blotch: 0.05, veins: 7 }, { phase, amp, along })
@@ -71,4 +76,5 @@ export function spurred(ctx, m, c, face, L, o, { phase = 0, amp = 0.1, along = 0
     silk(ctx, m, mad(c, e, L * 0.1), face, e, L * 0.42, 0.35, -0.2, { span: 0.55, crumple: 0.03, pleats: 5, cup: -0.25, blotch: 0.12, veins: 6 }, { phase, amp, along })
   }
   stamens(ctx, m, mad(c, face, L * 0.05), face, L * 0.03, L * 0.55, ctx.count(16), { phase, amp, along })
+  m.at()
 }

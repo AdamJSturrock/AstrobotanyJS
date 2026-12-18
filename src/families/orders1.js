@@ -387,13 +387,15 @@ defineFamily({
       const e = pts[pts.length - 1], d = norm(sub(e, pts[pts.length - 2])); return { p: e, d }
     }
     const poppy = (p, d, L, ph, stage) => {
+      // A head beats as one body about the top of its wire: petals, capsule, stamens and the motes held on its silk.
       const up = norm(add(add(d, [0, 1.5, 0]), mul(fd(face), 0.6))), x0 = perp(up), z0 = cross(up, x0), amp = L * 0.15
-      m.at().bind(0.8, ph)
-      if (stage === 'bud') { turned(m, p, d, L * 0.18, [[0.5, 0], [1, 0.8], [1.05, 1.8], [0.7, 2.6], [0, 3]], { sides: ctx.sides(10), section: t => 1 + 0.12 * Math.abs(Math.cos(t)), paint: v => m.flex(amp, 0.5, ph).skin(0.4, 0.5).ink(mixc(pal.leafAt(0.3 + v * 0.3), pal.disc, smooth(0.6, 1, v) * 0.4), 0.6 + 0.4 * v).glow() }); return }
+      hold(m, p, stage === 'bud' ? d : up).bind(0.8, ph)
+      if (stage === 'bud') { turned(m, p, d, L * 0.18, [[0.5, 0], [1, 0.8], [1.05, 1.8], [0.7, 2.6], [0, 3]], { sides: ctx.sides(10), section: t => 1 + 0.12 * Math.abs(Math.cos(t)), paint: v => m.flex(amp, 0.5, ph).skin(0.4, 0.5).ink(mixc(pal.leafAt(0.3 + v * 0.3), pal.disc, smooth(0.6, 1, v) * 0.4), 0.6 + 0.4 * v).glow() }); m.at(); return }
       if (stage === 'open') for (let i = 0; i < po.n; i++) { const a = i / po.n * TAU + rng.range(-0.15, 0.15), e = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))); silk(ctx, m, mad(p, e, L * 0.04), up, e, L * (i % 2 ? 0.92 : 1), po.el + (i % 2 ? -0.12 : 0), po.bend, po, { phase: ph + i * 0.05, amp, along: 0.4 }) }
       const h = L * (stage === 'open' ? 0.36 : 0.5)
       capsule(ctx, m, p, up, h, co, { phase: ph, amp, along: 0.4, ripe: stage === 'open' ? 0.4 : 1 })
       if (stage === 'open') stamens(ctx, m, mad(p, up, h * 0.1), up, h * co.fat * 0.7, h * 0.75, ctx.count(80), { phase: ph, amp, along: 0.4 })
+      m.at()
     }
     if (plan === 'columbine') {
       for (let i = 0, n = Math.max(2, Math.round(g.stems * 0.6)); i < n; i++) {
