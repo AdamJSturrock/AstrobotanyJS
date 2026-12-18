@@ -202,11 +202,11 @@ const accretionPlasma = Fn(([rNorm, az, sideBeta, baseTemp, spin, discOut, tint,
   const localHeat = safeDiv(float(1), safePow(rSafe, float(0.85)))
   const vOrb = safeSqrt(safeDiv(float(0.46), rSafe.mul(B_CRIT).sub(1.0).max(0.45)))
   const beta = clamp(sideBeta.mul(vOrb), float(-0.62), float(0.62))
-  const beam = safePow(float(1).add(beta), float(2.85))
+  const beam = safePow(float(1).add(beta), float(2.4))
   const col = discSpectrum(localHeat, baseTemp, beta, tint)
-  const glow = localHeat.mul(localHeat).mul(beam).mul(bands).mul(turb.mul(turb).mul(2.3).add(0.26)).mul(1.85)
-  const alpha = edge.mul(turb.mul(0.52).add(0.38)).mul(localHeat.mul(0.85).add(0.28)).clamp(0, 0.94)
-  return vec4(col.mul(glow).mul(edge), alpha)
+  const glow = localHeat.mul(localHeat).mul(beam).mul(bands).mul(turb.mul(turb).mul(2.3).add(0.32)).mul(2.25)
+  const alpha = edge.mul(turb.mul(0.52).add(0.4)).mul(localHeat.mul(0.85).add(0.3)).clamp(0, 0.94)
+  return vec4(col.mul(glow), alpha)
 })
 
 // Deterministic orthonormal tangent perpendicular to a unit disc normal.
@@ -238,7 +238,7 @@ export function createLensMaterial() {
     const toC = vCenter.sub(cameraPosition)
     const closest = toC.negate().add(rayDir.mul(dot(toC, rayDir)))
     const bNorm = safeDiv(length(closest), vRadius)
-    const horizon = smoothstep(0.975, 1.02, bNorm)
+    const horizon = smoothstep(0.982, 1.014, bNorm)
 
     // Exact relative UV offset from the hole's projected center, independent of aspect or view offset.
     const cView = cameraViewMatrix.mul(vec4(vCenter, 1))
@@ -249,11 +249,11 @@ export function createLensMaterial() {
     const dUV = vec2(ndcP.x.sub(ndcC.x).mul(0.5), ndcC.y.sub(ndcP.y).mul(0.5)).clamp(vec2(-0.45), vec2(0.45))
 
     // Einstein thin-lens profile (adapted from Asteria's nucleusBend), tapering cleanly to 0 at the edge.
-    const taper = float(1).sub(smoothstep(1.35, 2.52, bNorm))
-    const pull = safeDiv(float(1.48), bNorm.mul(bNorm).add(0.28)).mul(taper)
+    const taper = float(1).sub(smoothstep(1.5, 2.98, bNorm))
+    const pull = safeDiv(float(1.52), bNorm.mul(bNorm).add(0.26)).mul(taper)
     const sampleUV = viewportUV.sub(dUV.mul(pull)).clamp(vec2(0.002), vec2(0.998))
     const bg = viewportSharedTexture(sampleUV).rgb
-    const einsteinBoost = float(1).add(exp(abs(bNorm.sub(1.04)).negate().mul(13.0)).mul(0.55))
+    const einsteinBoost = float(1).add(exp(abs(bNorm.sub(1.04)).negate().mul(13.0)).mul(0.6))
     const lensed = bg.mul(einsteinBoost).mul(horizon)
 
     const isClay = world.view.equal(1), isOut = world.view.equal(3)
@@ -264,7 +264,7 @@ export function createLensMaterial() {
   m.opacityNode = Fn(() => {
     const r = length(vLocal)
     const isOut = world.view.equal(3)
-    const softEdge = float(1).sub(smoothstep(2.38, 2.62, r))
+    const softEdge = float(1).sub(smoothstep(2.85, 3.15, r))
     const outMask = float(1).sub(smoothstep(0.98, 1.04, r))
     return isOut.select(outMask, softEdge).mul(vRadius.greaterThan(1e-5).select(float(1), float(0)))
   })()
@@ -312,9 +312,11 @@ export function createArcMaterial() {
       const dotVN = dot(V, N)
       const hemi = dotVN.greaterThanEqual(0).select(float(1), float(-1))
       const Nhemi = N.mul(hemi)
-      const s = clamp(abs(dotVN), float(0.03), float(0.996))
+      const absVN = abs(dotVN)
+      const s = clamp(absVN, float(0.03), float(0.996))
       const c = safeSqrt(float(1).sub(s.mul(s)))
-      const U = safeNorm(Nhemi.sub(V.mul(s)), T)
+      // Use unclamped absVN so viewing straight down the disc pole safely falls back to T.
+      const U = safeNorm(Nhemi.sub(V.mul(absVN)), T)
       const R = safeNorm(cross(U, V), B)
 
       const rayDir = safeNorm(positionWorld.sub(cameraPosition), V.negate())
@@ -329,24 +331,25 @@ export function createArcMaterial() {
       const spinSign = spin.lessThan(0).select(float(-1), float(1))
       const sideBeta = hemi.negate().mul(spinSign).mul(dirX).mul(c)
 
-      // Photon ring tightly hugging the black shadow, Doppler-brightened on the approaching limb.
-      const ringDist = abs(bNorm.sub(1.015))
-      const dopplerRing = clamp(float(0.84).add(sideBeta.mul(0.55)), float(0.35), float(1.6))
-      const ringCore = exp(ringDist.negate().mul(34.0)).mul(1.75)
-      const ringHalo = exp(ringDist.negate().mul(9.0)).mul(0.32).mul(smoothstep(0.96, 1.04, bNorm))
-      const ringCol = discSpectrum(float(0.94), heat, sideBeta.mul(0.45), tint)
+      // Photon ring tightly hugging the pitch-black shadow, Doppler-brightened on the approaching limb.
+      const ringDist = abs(bNorm.sub(1.012))
+      const outsideShadow = smoothstep(0.978, 1.006, bNorm)
+      const dopplerRing = clamp(float(0.86).add(sideBeta.mul(0.58)), float(0.38), float(1.65))
+      const ringCore = exp(ringDist.negate().mul(44.0)).mul(2.35).mul(outsideShadow)
+      const ringHalo = exp(ringDist.negate().mul(10.0)).mul(0.36).mul(smoothstep(0.985, 1.04, bNorm))
+      const ringCol = discSpectrum(float(0.95), heat, sideBeta.mul(0.45), tint)
       const photon = ringCol.mul(dopplerRing).mul(ringCore.add(ringHalo))
 
       // Verlet null geodesic u'' + u = 1.5 u^2 for the lensed far-side upper & lower arcs.
       const lensedArc = vec3(0).toVar()
-      If(bRs.greaterThan(2.5).and(bRs.lessThan(6.6)), () => {
+      If(bRs.greaterThan(2.52).and(bRs.lessThan(8.1)), () => {
         const crossing = safeAtan(s, c.negate().mul(dirY))
-        const stepH = float(0.19), h2 = float(0.19 * 0.19)
-        const prev = float(-Math.sin(0.19)).div(bRs.max(0.1)).toVar()
+        const stepH = float(0.14), h2 = float(0.14 * 0.14)
+        const prev = float(-Math.sin(0.14)).div(bRs.max(0.1)).toVar()
         const u = float(0).toVar(), ang = float(0).toVar()
         const hit1 = float(0).toVar(), hit2 = float(0).toVar()
         const c2 = crossing.add(PI)
-        Loop(34, () => {
+        Loop(48, () => {
           const nextU = u.mul(2).sub(prev).add(h2.mul(u).mul(u.mul(1.5).sub(1)))
           If(crossing.greaterThanEqual(ang).and(crossing.lessThan(ang.add(stepH))), () => {
             hit1.assign(mix(u, nextU, crossing.sub(ang).div(stepH)))
@@ -363,25 +366,25 @@ export function createArcMaterial() {
         const az1 = safeAtan(dot(q1, B), dot(q1, T))
         const minU = safeDiv(float(1), discOut.mul(B_CRIT))
 
-        // Upper far-side arch over the top of the black hole (hands off to the 3D outer disc cleanly).
+        // Upper far-side arch curving over the top of the black hole (hands off smoothly to Layer 4).
         If(hit1.greaterThan(minU).and(hit1.lessThan(0.39)), () => {
           const r1 = safeDiv(float(1), hit1.mul(B_CRIT))
           const p1 = accretionPlasma(r1, az1, sideBeta, heat, spin, discOut, tint, seed)
-          const upperMask = smoothstep(-0.1, 0.2, dirY).mul(float(1).sub(smoothstep(1.65, 2.38, bNorm)))
-          lensedArc.addAssign(p1.rgb.mul(upperMask))
+          const upperMask = smoothstep(-0.1, 0.2, dirY).mul(float(1).sub(smoothstep(2.15, 3.0, bNorm)))
+          lensedArc.addAssign(p1.rgb.mul(p1.a).mul(upperMask))
         })
         // Lower mirror arch curving under the bottom of the black hole and tight Einstein halo.
         If(hit2.greaterThan(minU).and(hit2.lessThan(0.39)), () => {
           const r2 = safeDiv(float(1), hit2.mul(B_CRIT))
           const p2 = accretionPlasma(r2, az1.add(PI), sideBeta, heat, spin, discOut, tint, seed)
-          const lowerMask = float(0.86).mul(float(1).sub(smoothstep(1.72, 2.42, bNorm)))
-          lensedArc.addAssign(p2.rgb.mul(lowerMask))
+          const lowerMask = float(0.92).mul(float(1).sub(smoothstep(2.15, 2.95, bNorm)))
+          lensedArc.addAssign(p2.rgb.mul(p2.a).mul(lowerMask))
         })
       })
 
       const gain = mix(float(1), world.glow, float(0.55)).mul(world.light.max(0.25))
-      const edgeFade = float(1).sub(smoothstep(2.35, 2.6, bNorm))
-      out.assign(photon.add(lensedArc).mul(edgeFade).mul(gain))
+      const edgeFade = float(1).sub(smoothstep(2.85, 3.15, bNorm))
+      out.assign(photon.add(lensedArc.mul(smoothstep(0.985, 1.015, bNorm))).mul(edgeFade).mul(gain))
     })
     return out
   })()
@@ -442,32 +445,22 @@ export function createDiscMaterial() {
     const az = safeAtan(vPlane.y, vPlane.x)
     const plasma = accretionPlasma(vPlane.z, az, sideBeta, vParams.x, vParams.y, vParams.z, vTint, vParams.w)
     // Hand off the far side inside the strong-lensing zone smoothly to Layer 2's bent geodesic arc.
+    // Under NormalBlending (emissive * alpha), scaling alpha by farHandOff conserves total brightness 1:1 with Layer 2.
     const Vc = safeNorm(cameraPosition.sub(vCenter), vec3(0, 0, 1))
     const zRel = dot(positionWorld.sub(vCenter), Vc).div(vRadius.max(1e-4))
     const toC = vCenter.sub(cameraPosition)
     const rayDir = safeNorm(positionWorld.sub(cameraPosition), Vc.negate())
     const bNorm = safeDiv(length(toC.negate().add(rayDir.mul(dot(toC, rayDir)))), vRadius)
-    const farHandOff = mix(smoothstep(1.65, 2.38, bNorm), float(1), smoothstep(-0.22, 0.16, zRel))
+    const farHandOff = mix(smoothstep(2.15, 3.0, bNorm), float(1), smoothstep(-0.22, 0.16, zRel))
     const gain = mix(float(1), world.glow, float(0.55)).mul(world.light.max(0.25))
-    return vec4(plasma.rgb.mul(farHandOff).mul(gain), plasma.a.mul(farHandOff))
+    return vec4(plasma.rgb.mul(gain), plasma.a.mul(farHandOff))
   })
 
-  m.emissiveNode = Fn(() => {
-    const hide = world.view.equal(1).or(world.view.equal(3)).or(vRadius.lessThanEqual(1e-5))
-    const out = vec3(0).toVar()
-    If(hide.not(), () => { out.assign(evalDisc().rgb) })
-    return out
-  })()
-
-  m.opacityNode = Fn(() => {
-    const hide = world.view.equal(3).or(vRadius.lessThanEqual(1e-5))
-    const out = float(0).toVar()
-    If(hide.not(), () => {
-      const a = evalDisc().a
-      out.assign(world.view.equal(1).select(a.mul(0.35), a))
-    })
-    return out
-  })()
+  const d = evalDisc()
+  const showColor = world.view.notEqual(1).and(world.view.notEqual(3)).and(vRadius.greaterThan(1e-5))
+  const hideAlpha = world.view.equal(3).or(vRadius.lessThanEqual(1e-5))
+  m.emissiveNode = showColor.select(d.rgb, vec3(0))
+  m.opacityNode = hideAlpha.select(float(0), world.view.equal(1).select(d.a.mul(0.35), d.a))
 
   return m
 }
@@ -476,18 +469,20 @@ export function createDiscMaterial() {
 let shared
 function resources() {
   if (shared) return shared
-  // 20-gon billboard disc of radius 2.65 avoids square corner overdraw at only 20 triangles.
-  const seg = 20, bPos = [0, 0, 0], bIdx = []
-  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; bPos.push(Math.cos(a) * 2.65, Math.sin(a) * 2.65, 0) }
+  // 20-gon billboard disc of radius 3.2 avoids square corner overdraw while giving room for wide lensed arches.
+  const seg = 20, bPos = [0, 0, 0], bNor = [0, 0, 1], bIdx = []
+  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; bPos.push(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 0); bNor.push(0, 0, 1) }
   for (let i = 1; i <= seg; i++) bIdx.push(0, i, i + 1)
   const bill = new THREE.BufferGeometry()
-  bill.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3)); bill.setIndex(bIdx)
+  bill.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3))
+  bill.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3))
+  bill.setIndex(bIdx)
 
   // Unit annulus storing (cos a, sin a, radialT 0..1) so any outer radius uses one geometry.
-  const aSeg = 48, aRings = 8, dPos = [], dIdx = []
+  const aSeg = 48, aRings = 8, dPos = [], dNor = [], dIdx = []
   for (let j = 0; j <= aRings; j++) {
     const t = j / aRings
-    for (let i = 0; i <= aSeg; i++) { const a = i / aSeg * TAU; dPos.push(Math.cos(a), Math.sin(a), t) }
+    for (let i = 0; i <= aSeg; i++) { const a = i / aSeg * TAU; dPos.push(Math.cos(a), Math.sin(a), t); dNor.push(0, 1, 0) }
   }
   const stride = aSeg + 1
   for (let j = 0; j < aRings; j++) for (let i = 0; i < aSeg; i++) {
@@ -495,9 +490,11 @@ function resources() {
     dIdx.push(a, b, c, a, c, d)
   }
   const disc = new THREE.BufferGeometry()
-  disc.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3)); disc.setIndex(dIdx)
+  disc.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3))
+  disc.setAttribute('normal', new THREE.Float32BufferAttribute(dNor, 3))
+  disc.setIndex(dIdx)
 
-  const occluder = new THREE.SphereGeometry(0.98, 20, 14)
+  const occluder = new THREE.SphereGeometry(0.96, 20, 14)
   shared = {
     bill, disc, occluder,
     lensMat: createLensMaterial(),
@@ -551,6 +548,7 @@ export function attachLenses(parent, lenses, matrices = null) {
     const g = new THREE.InstancedBufferGeometry()
     g.index = base.index
     g.setAttribute('position', base.attributes.position)
+    if (base.attributes.normal) g.setAttribute('normal', base.attributes.normal)
     g.setAttribute('aHole', new THREE.InterleavedBufferAttribute(holeBuf, 4, 0, false))
     g.setAttribute('aAxis', new THREE.InterleavedBufferAttribute(holeBuf, 4, 4, false))
     g.setAttribute('aLook', new THREE.InterleavedBufferAttribute(holeBuf, 4, 8, false))
