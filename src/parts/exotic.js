@@ -554,15 +554,28 @@ export function clasp(ctx, m, p, tan, r, bind = [0.3, 0.2]) {
   })
 }
 
+/** World points over a torus of radii R, r in frame f (axis f.y), for keeping tori clear of each other. */
+export function torusCloud(f, R, r, n = 24) {
+  const out = [], L = r * 2.3 + R * 0.4
+  for (let i = 0; i < n; i++) for (let j = 0; j < 10; j++) { const a = i / n * TAU, b = j / 10 * TAU, q = R + r * 1.12 * Math.cos(b); out.push(toWorld(f, [Math.cos(a) * q, r * 1.12 * Math.sin(b), Math.sin(a) * q])) }
+  // The spore plumes streaming out of the hole on both sides.
+  for (const sd of [1, -1]) for (let i = 0; i < 10; i++) for (let j = 1; j <= 5; j++) { const t = j / 5, a = i / 10 * TAU, q = (R - r) * (1 - 0.45 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.5)) + R * 0.85 * t * t; out.push(toWorld(f, [Math.cos(a) * q, sd * (r * 0.5 + t * L), Math.sin(a) * q])) }
+  return out
+}
+
 /**
- * Fat everting torus with helical eversion ribs, glowing central gullet, seamless minor-circle
- * wave (along = v matches train = 2.22), embracing stalk saddle, and spores drawn through the hole.
+ * Fat everting torus with helical ribs, a glowing gullet, shoulder beads and beaded spore threads rooted in the throat that
+ * stream out through the hole on both sides. along runs 0 on the outer equator to 1 in the throat and back, so light is drawn in
+ * through the hole and the minor circle has no seam. pivot: [point, axis], where its stalk holds it, so it beats about that point.
+ * stem: held at more than one place, it swells about its own tube instead of beating. saddles: angles round the ring where a
+ * stalk joins it, each dressed with a ribbed collar.
  */
-export function evTorus(ctx, m, f, R, r, { ribs = 14, twist = 3, spores = 44, streams = 14, phase = 0, bind = [0.25, 0.2] } = {}) {
-  const { rng, pal, lit, height: H } = ctx, seed = rng.range(0, 99)
-  const nu = ctx.k(72, 28), nv = ctx.k(38, 16)
-  m.at(f, 1).bind(bind[0], bind[1])
-  surface(m, nu, nv, (u, v) => {
+export function evTorus(ctx, m, f, R, r, { ribs = 14, twist = 3, spores = 44, streams = 14, phase = 0, pivot = null, stem = false, saddles = [] } = {}) {
+  const { rng, pal, lit } = ctx, seed = rng.range(0, 99), nu = ctx.k(72, 28), nv = ctx.k(38, 16)
+  const alB = b => 1 - Math.abs((((b / TAU) % 1) + 1) % 1 * 2 - 1), amp = R * 0.04
+  const centre = a => [Math.cos(a) * R, 0, Math.sin(a) * R], hold = a => stem && m.root(centre(a), UP, false)
+  m.at(f, 1); if (pivot) m.anchor(pivot[0], pivot[1])
+  const tri = m.solid.length, base = surface(m, nu, nv, (u, v) => {
     const a = u * TAU, b = v * TAU
     const pleat = 0.065 * Math.cos(a * ribs + b * twist) * (0.55 + 0.45 * Math.cos(b))
     const roll = 0.055 * Math.sin(b * 6 - a * 2 + seed)
@@ -576,50 +589,61 @@ export function evTorus(ctx, m, f, R, r, { ribs = 14, twist = 3, spores = 44, st
       const n = fbm(p[0] / R * 2.5 + seed, p[1] / R * 2.5, p[2] / R * 2.5, 2)
       const base = pal.backAt(clamp(0.2 + lip * 0.45 + n * 0.35))
       const col = base.map((x, i) => mix(x, pal.throat[i], throat * 0.85))
-      // along = v wraps seamlessly round the minor circle when train is 2.222 (0.45 * 2.222 = 1).
-      m.flex(R * 0.04, v, phase).skin(0.55 + throat * 0.3, 0.72 + throat * 0.2, 0.12).ink(ctx.mark(col, m.world(p), v), 0.5 + 0.5 * smooth(-1, 0.4, cb)).glow(throat > 0.45 ? pal.glow : pal.glow2, clamp(throat * 0.92 + rib * lip * 0.38) * lit)
+      hold(a); m.flex(amp, alB(b), phase).skin(0.55 + throat * 0.3, 0.72 + throat * 0.2, 0.12).ink(ctx.mark(col, m.world(p), v), 0.5 + 0.5 * smooth(-1, 0.4, cb)).glow(throat > 0.45 ? pal.glow : pal.glow2, clamp(throat * 0.92 + rib * lip * 0.38) * lit)
     },
   })
+  // The last minor ring lies on the first: weld them so the skin has no seam.
+  for (let i = tri, last = base + nv * nu; i < m.solid.length; i++) if (m.solid[i] >= last) m.solid[i] -= nv * nu
+  // Ribbed collars embracing the ring where a stalk joins it.
+  for (const aC of saddles) {
+    surface(m, ctx.k(16, 8), ctx.k(14, 6), (u, v) => {
+      const a = aC + (u - 0.5) * 0.95, b = (v - 0.5) * 1.6
+      const rr = r * 1.08 + r * 0.14 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI), q = R + rr * Math.cos(b)
+      return [Math.cos(a) * q, rr * Math.sin(b), Math.sin(a) * q]
+    }, {
+      thin: true, paint: (u, v, p) => {
+        const edge = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2
+        hold(aC + (u - 0.5) * 0.95); m.flex(amp, alB((v - 0.5) * 1.6), phase).skin(0.4, 0.65).ink(ctx.mark(pal.stemAt(clamp(0.3 + edge * 0.4)), m.world(p), 0.4), 0.65 + 0.35 * (1 - edge)).glow(pal.glow, smooth(0.75, 1, edge) * 0.4 * lit)
+      },
+    })
+  }
 
   // Sparse fleshy shoulder beads around the outer crest for medium-small scale contrast.
   const nb = ctx.count(24)
   for (let i = 0; i < nb; i++) {
     const a = i / nb * TAU + rng.range(-0.08, 0.08), b = rng.pick([-0.85, 0.85]) + rng.range(-0.2, 0.2)
+    if (saddles.some(aC => Math.abs(Math.atan2(Math.sin(a - aC), Math.cos(a - aC))) < 0.6)) continue
     const p = [(R + r * Math.cos(b)) * Math.cos(a), r * Math.sin(b), (R + r * Math.cos(b)) * Math.sin(a)]
     const d = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]
-    turned(m, p, d, r * rng.range(0.08, 0.14), PROFILES.bead, {
-      sides: 6, paint: s => m.flex(R * 0.04, (b / TAU + 1) % 1, phase).skin(0.6, 0.8).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
+    hold(a); turned(m, p, d, r * rng.range(0.08, 0.14), rooted(PROFILES.bead, 0.5), {
+      sides: 6, paint: s => m.flex(amp, alB(b), phase).skin(0.6, 0.8).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
     })
   }
 
-  // Dipole streamlines & glowing spores drawn right through the central hole along f.y.
-  const hole = Math.max(R * 0.18, R - r), nStr = ctx.count(streams) + 4
-  const streamAt = (a, t, radK) => {
-    const s = (t - 0.5) * 2, waist = hole * radK * (0.28 + 1.55 * s * s), twistA = a + s * 1.15
-    return [Math.cos(twistA) * waist, s * (r * 2.15 + R * 0.45), Math.sin(twistA) * waist]
-  }
+  // Spore threads rooted in the throat stream out through the hole on both sides, beaded with glowing spores that grow
+  // smaller towards the tip, the last one a drop. Each swings more the further out it reaches.
+  const nStr = ctx.count(streams) + 4, nSp = Math.max(2, Math.round((spores + 8) / nStr))
   for (let i = 0; i < nStr; i++) {
-    const a = i / nStr * TAU + seed, radK = rng.range(0.32, 0.78), N = ctx.k(16, 8)
-    const pts = []
-    for (let j = 0; j <= N; j++) {
-      const p = streamAt(a, j / N, radK)
-      if (toWorld(f, p)[1] >= H * 0.03) pts.push(p)
+    const a = i / nStr * TAU + seed, side = i % 2 ? 1 : -1, b0 = Math.PI - side * rng.range(0.3, 0.6), q0 = R + r * Math.cos(b0)
+    const L = r * rng.range(1.4, 2.2) + R * 0.4, flare = R * rng.range(0.35, 0.8), spin = rng.range(0.6, 1.4) * side, N = ctx.k(16, 8)
+    const path = Array.from({ length: N + 1 }, (_, j) => {
+      const t = j / N, aa = a + spin * t, q = q0 * (1 - 0.45 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.5)) + flare * t * t
+      return [Math.cos(aa) * q, r * Math.sin(b0) * 0.92 + side * t * L, Math.sin(aa) * q]
+    })
+    if (toWorld(f, path.at(-1))[1] < ctx.height * 0.04) continue
+    const al0 = alB(b0), from = m.n, sw = t => m.flex(amp + t * R * 0.14, al0 + (1 - al0) * t, phase)
+    hold(a); tube(m, path, {
+      keepRoot: true, sides: 4, cap: 'round', radius: t => R * 0.011 * (1.1 - t * 0.5) * Math.sqrt(smooth(0, 0.06, t)),
+      paint: t => sw(t).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.25 + 0.6 * t) * lit),
+    })
+    for (let k = 0; k < nSp; k++) {
+      const t = mix(0.45, 1, (k + 1) / nSp), j = Math.round(t * N), p = path[j], d = norm(sub(path[Math.min(N, j + 1)], path[Math.max(0, j - 1)]))
+      const last = k === nSp - 1, sz = R * mix(0.032, 0.02, t) * (last ? 1.3 : rng.range(0.8, 1.15))
+      turned(m, mad(p, d, -sz * (last ? 0.2 : 1)), d, sz, last ? PROFILES.drop : PROFILES.ball, {
+        sides: ctx.sides(7), paint: () => sw(t).skin(0.8, 0.95, 0.25).ink(pal.tip).glow(k % 2 ? pal.glow2 : pal.glow, 0.85 * lit),
+      })
     }
-    if (pts.length < 4) continue
-    tube(m, pts, {
-      keepRoot: true, sides: 4, cap: 'point', radius: t => R * 0.009 * (0.5 + 0.9 * Math.sin(t * Math.PI)),
-      paint: t => m.flex(R * 0.08, t, a / TAU).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.25 + 0.7 * Math.sin(t * Math.PI) ** 2) * lit),
-    })
-  }
-  const nSp = ctx.count(spores) + 8
-  for (let i = 0; i < nSp; i++) {
-    const t = rng.range(0.06, 0.94), a = i * GOLDEN + seed, radK = rng.range(0.14, 0.78)
-    const p = streamAt(a, t, radK), p2 = streamAt(a, Math.min(1, t + 0.04), radK)
-    if (toWorld(f, p)[1] < H * 0.04) continue
-    const sz = R * mix(0.038, 0.022, Math.abs(t - 0.5) * 2) * rng.range(0.75, 1.3)
-    turned(m, p, norm(sub(p2, p)), sz, PROFILES[i % 3 ? 'drop' : 'ball'], {
-      sides: ctx.sides(7), paint: v => m.flex(R * 0.12, t, a / TAU).skin(0.8, 0.95, 0.25).ink(pal.tip).glow(i % 3 ? pal.glow2 : pal.glow, (0.55 + 0.45 * v) * lit),
-    })
+    if (stem) stemmed(m, from, path.map(p => toWorld(f, p)))
   }
   m.at()
 }

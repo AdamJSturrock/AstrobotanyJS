@@ -7,7 +7,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { arm } from '../parts/arms.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { bough, ride } from '../parts/ride.js'
-import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusKnotPts } from '../parts/exotic.js'
+import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusCloud, torusKnotPts } from '../parts/exotic.js'
 
 const UP = [0, 1, 0]
 
@@ -466,56 +466,61 @@ defineFamily({
       const z = norm(cross(UP, y)), x = cross(y, z)
       return { o: c, x, y, z }
     }
-    const saddle = (f, R, r, ph, bindF, aCenter = Math.PI) => {
-      // Embracing ribbed collar wrapping the torus where the stalk joins it.
-      m.at(f, 1).bind(bindF, ph)
-      surface(m, ctx.k(16, 8), ctx.k(14, 6), (u, v) => {
-        const a = aCenter + (u - 0.5) * 0.95, b = (v - 0.5) * 1.6
-        const rr = r * 1.08 + r * 0.14 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI), q = R + rr * Math.cos(b)
-        return [Math.cos(a) * q, rr * Math.sin(b), Math.sin(a) * q]
-      }, {
-        thin: true, paint: (u, v, p) => {
-          const edge = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2
-          m.flex(0).skin(0.4, 0.65).ink(ctx.mark(pal.stemAt(clamp(0.3 + edge * 0.4)), m.world(p), 0.4), 0.65 + 0.35 * (1 - edge)).glow(pal.glow, smooth(0.75, 1, edge) * 0.4 * lit)
-        },
-      })
-      m.at()
-    }
+    // A torus on one stalk is one body that beats about the stalk's end, inside the bottom of its ring, stretching up through it.
+    const onStalk = (f, R, r, id, ph, o = {}) => evTorus(ctx.fork(id), m, f, R, r, { ...to, ...o, phase: ph, pivot: [mad(f.o, f.x, -(R + r)), f.x], saddles: [Math.PI] })
+    const bottom = (f, R, r) => mad(f.o, f.x, -(R + r * 0.45))
+    // The stalk's last stretch runs straight up the ring's axis, so it meets the skin only where it enters.
+    const approach = (f, R, r) => { const bot = bottom(f, R, r); return [mad(bot, f.x, -(r * 0.55 + R * 0.45)), mad(bot, f.x, -(r * 0.55 + R * 0.15)), bot] }
+    // A beating ring draws its skin in towards its axis, so the stalk narrows to a slim neck where it enters.
+    const neck = Math.min(r0 * 0.5, H * 0.026)
 
     if (plan === 'arch') {
-      const R = H * 0.27, r = R * fat, c = [0, Math.max(R + r + H * 0.18, H * 0.56), 0], f = tFrame(c, a0, rng.range(0.08, 0.24))
+      // Held by two legs, the ring swells about its own tube instead of beating, so neither leg slides on it.
+      const R = H * 0.27, r = R * fat, c = [0, Math.max(R + r + H * 0.18, H * 0.56), 0], f = tFrame(c, a0, rng.range(0.08, 0.24)), saddles = []
       for (const s of [-1, 1]) {
         const footP = [f.z[0] * s * R * 1.15, 0, f.z[2] * s * R * 1.15]
         const join = add(c, add(mul(f.z, s * (R + r * 0.4)), mul(f.x, -R * 0.35)))
-        stalk(ctx, m, curve([footP, add(lerp(footP, join, 0.5), mul(f.z, s * R * 0.2)), join], ctx.k(18, 8)), r0 * 1.1, r0 * 0.72, { f0: 0, f1: 0.22, ph: s > 0 ? 0.2 : 0.7 })
-        saddle(f, R, r, s > 0 ? 0.2 : 0.7, 0.22, Math.atan2(s * (R + r * 0.4), -R * 0.35))
+        stalk(ctx, m, curve([footP, add(lerp(footP, join, 0.5), mul(f.z, s * R * 0.2)), join], ctx.k(18, 8)), r0 * 1.1, r0 * 0.72, { f0: 0, f1: 0.22, ph: 0.2 })
+        saddles.push(Math.atan2(s * (R + r * 0.4), -R * 0.35))
       }
-      evTorus(ctx.fork('t0'), m, f, R, r, { ...to, phase: 0.2, bind: [0.22, 0.2] })
+      m.bind(0.22, 0.2); evTorus(ctx.fork('t0'), m, f, R, r, { ...to, phase: 0.2, stem: true, saddles })
     } else if (plan === 'double') {
-      const R1 = H * 0.21, r1 = R1 * fat, R2 = H * 0.14, r2 = R2 * fat
-      const c1 = [Math.cos(a0) * H * 0.24, Math.max(R1 + r1 + H * 0.15, H * 0.48), Math.sin(a0) * H * 0.24]
-      const c2 = [-Math.cos(a0) * H * 0.24, Math.max(R2 + r2 + H * 0.42, H * 0.8), -Math.sin(a0) * H * 0.24]
-      const f1 = tFrame(c1, a0 + 0.35, rng.range(0.22, 0.52)), f2 = tFrame(c2, a0 - 0.35, rng.range(0.2, 0.55))
-      const forkP = [0, H * 0.2, 0]
+      // Two rings on branches of one stalk. The upper one swings further round and out until each ring is clear of the other
+      // and of the other's branch.
+      const R1 = H * 0.21, r1 = R1 * fat, R2 = H * 0.14, r2 = R2 * fat, forkP = [0, H * 0.2, 0], el1 = rng.range(0.22, 0.52), el2 = rng.range(0.2, 0.55), far = (A, B, d) => A.every(p => B.every(q => dist(p, q) > d))
+      const branch = (f, R, r) => { const bot = bottom(f, R, r); return curve([forkP, lerp(forkP, bot, 0.5), ...approach(f, R, r)], ctx.k(16, 7)) }
+      const own = (cl, f, R, r) => { const j = mad(f.o, f.x, -(R + r)); return cl.filter(p => dist(p, j) > r * 1.6) }, trunk = even([[0, 0, 0], forkP], 12)
+      let f1, f2, b1, b2
+      for (let n = 0; n < 14; n++) {
+        const d1 = H * 0.24 * (1 + n * 0.06), c1 = [Math.cos(a0) * d1, Math.max(R1 + r1 + H * 0.15, H * 0.48) + n * H * 0.012, Math.sin(a0) * d1]
+        const a = a0 + Math.PI + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.3, d = H * 0.24 * (1 + n * 0.08), c2 = [Math.cos(a) * d, Math.max(R2 + r2 + H * 0.42, H * 0.8) + n * H * 0.01, Math.sin(a) * d]
+        f1 = tFrame(c1, a0 + 0.35, el1); f2 = tFrame(c2, a - 0.35 - Math.PI, el2); b1 = branch(f1, R1, r1); b2 = branch(f2, R2, r2)
+        // Each ring must keep clear of everything that is not its own joint: the other ring, the trunk and both branches.
+        const cl1 = torusCloud(f1, R1, r1), cl2 = torusCloud(f2, R2, r2), canes = [...even(b1, 30), ...even(b2, 30), ...trunk]
+        if (far(cl1, cl2, H * 0.03) && far(own(cl1, f1, R1, r1), canes, H * 0.03 + r0) && far(own(cl2, f2, R2, r2), canes, H * 0.03 + r0)) break
+      }
       stalk(ctx, m, curve([[0, 0, 0], [0, H * 0.1, 0], forkP], ctx.k(10, 5)), r0 * 1.35, r0 * 1.05, { f0: 0, f1: 0.1, ph: 0.1 })
-      for (const [ci, fi, Ri, ri, ph, bf] of [[c1, f1, R1, r1, 0.2, 0.26], [c2, f2, R2, r2, 0.7, 0.36]]) {
-        const bot = mad(ci, fi.x, -(Ri + ri * 0.4))
-        stalk(ctx, m, curve([forkP, lerp(forkP, bot, 0.5), bot], ctx.k(16, 7)), r0 * 0.85, r0 * 0.65, { f0: 0.1, f1: bf, ph, flare: 0.1 })
-        saddle(fi, Ri, ri, ph, bf)
-        evTorus(ctx.fork('td' + Math.round(ph * 10)), m, fi, Ri, ri, { ...to, spores: 28, streams: 10, phase: ph, bind: [bf, ph] })
+      for (const [fi, Ri, ri, ph, bf, b] of [[f1, R1, r1, 0.2, 0.26, b1], [f2, R2, r2, 0.7, 0.36, b2]]) {
+        stalk(ctx, m, b, r0 * 0.85, neck, { f0: 0.1, f1: bf, ph, flare: 0.1, inside: r0 * 1.2 })
+        m.bind(bf, ph); onStalk(fi, Ri, ri, 'td' + Math.round(ph * 10), ph, { spores: 28, streams: 10 })
       }
     } else {
-      const k = plan === 'tilted' ? 1 : clamp(Math.round(g.arms), 2, 4)
+      const k = plan === 'tilted' ? 1 : clamp(Math.round(g.arms), 2, 4), rings = [], canes = [], far = (A, B, d) => A.every(p => B.every(q => dist(p, q) > d))
       for (let i = 0; i < k; i++) {
-        const q = k > 1 ? i / (k - 1) : 0, a = a0 + i * GOLDEN
-        const R = H * mix(0.24, 0.14, q) * (k === 1 ? 1.12 : 0.95), r = R * fat
-        const off = k === 1 ? 0 : H * mix(0.18, 0.36, q), el = rng.range(0.18, 0.56)
-        const c = [Math.cos(a) * off, Math.max(R + r + H * 0.15, H * mix(0.64, 0.38, q)), Math.sin(a) * off]
-        const f = tFrame(c, a + 0.4, el), bot = mad(c, f.x, -(R + r * 0.45)), base = [Math.cos(a) * off * 0.4, 0, Math.sin(a) * off * 0.4]
-        const mid = add(lerp(base, bot, 0.52), mul(f.z, H * 0.05 * (i % 2 ? 1 : -1)))
-        stalk(ctx, m, curve([base, mid, bot], ctx.k(20, 8)), r0 * mix(1.2, 0.75, q), r0 * mix(0.85, 0.55, q), { f0: 0, f1: 0.28, ph: a / TAU })
-        saddle(f, R, r, a / TAU, 0.28)
-        evTorus(ctx.fork('t' + i), m, f, R, r, { ...to, spores: k > 1 ? 26 : 46, streams: k > 1 ? 9 : 15, phase: a / TAU, bind: [0.28, a / TAU] })
+        const q = k > 1 ? i / (k - 1) : 0, R0 = H * mix(0.24, 0.14, q) * (k === 1 ? 1.12 : 0.95), el = rng.range(0.18, 0.56)
+        let put = null
+        // In a cluster each ring turns further round and reaches further out until it is clear of the rings before it.
+        for (let n = 0; n < 10 && !put; n++) {
+          const a = a0 + i * GOLDEN + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.5, R = R0 * 0.94 ** n, r = R * fat
+          const off = k === 1 ? 0 : H * mix(0.18, 0.36, q) * (1 + n * 0.1), c = [Math.cos(a) * off, Math.max(R + r + H * 0.15, H * mix(0.64, 0.38, q)), Math.sin(a) * off]
+          const f = tFrame(c, a + 0.4, el), cl = torusCloud(f, R, r), bot = bottom(f, R, r), base = [Math.cos(a) * off * 0.4, 0, Math.sin(a) * off * 0.4]
+          const pts = curve([base, add(lerp(base, bot, 0.52), mul(f.z, H * 0.05 * (i % 2 ? 1 : -1))), ...approach(f, R, r)], ctx.k(20, 8)), cane = even(pts, 40)
+          if (rings.every(o => far(o, cl, H * 0.03) && far(o, cane, H * 0.03 + r0)) && canes.every(c2 => far(c2, cl, H * 0.03 + r0))) put = { a, R, r, f, cl, pts, cane }
+        }
+        if (!put) continue
+        const { a, R, r, f, cl, pts, cane } = put; rings.push(cl); canes.push(cane)
+        stalk(ctx, m, pts, r0 * mix(1.2, 0.75, q), neck * mix(1, 0.85, q), { f0: 0, f1: 0.28, ph: a / TAU })
+        m.bind(0.28, a / TAU); onStalk(f, R, r, 't' + i, a / TAU, { spores: k > 1 ? 26 : 46, streams: k > 1 ? 9 : 15 })
       }
     }
     m.at()
