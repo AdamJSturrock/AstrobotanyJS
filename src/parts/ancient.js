@@ -501,9 +501,9 @@ export function stigmariaRoots(ctx, m, baseR, H) {
 // ============================================================================
 
 /** Thick pillowed ground-hugging liverwort ribbon with midrib groove, air-pore quilting and wavy translucent edges. */
-export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 1 } = {}) {
+export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 1, floor } = {}) {
   const { pal } = ctx, fs = frames(pts), nv = fs.length - 1, nu = ctx.k(16, 8)
-  m.at().root(pts[0], [0, 1, 0], true); m.held = true
+  m.at()
   surface(m, nu, nv, (u, v) => {
     const j = Math.round(v * nv), f = fs[j], a = u * TAU, cx = Math.cos(a), sy = Math.sin(a)
     const notch = 1 - 0.16 * smooth(0.82, 1, v) * Math.exp(-cx * cx * 12)
@@ -513,9 +513,10 @@ export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 
     const up = [0, 1, 0], side = cross(f.y, up)
     const s = len(side) > 1e-4 ? norm(side) : f.x
     const groove = sy > 0 ? -0.32 * thick * Math.exp(-cx * cx * 14) : 0
-    const waveEdge = Math.abs(cx) ** 2.2 * Math.sin(v * 20 + phase * 11) * T * 0.45
-    const xPos = cx * w, yPos = Math.max(0.002, f.o[1] + (sy * 0.5 + 0.5) * thick + groove + waveEdge)
-    return [f.o[0] + s[0] * xPos, yPos, f.o[2] + s[2] * xPos]
+    const waveEdge = Math.abs(cx) ** 2.2 * Math.sin(v * 20 + phase * 11) * T * 0.45 * endCap
+    const xPos = cx * w, x = f.o[0] + s[0] * xPos, z = f.o[2] + s[2] * xPos, top = f.o[1] + (sy * 0.5 + 0.5) * thick + groove + waveEdge
+    // Its underside follows the ground (floor) it lies on, so a lobe raised over another still rests on the earth.
+    return [x, Math.max(0.002, floor && sy < 0 ? mix(top, Math.min(top, floor(x, z)), -sy) : top), z]
   }, {
     loop: true,
     paint: (u, v, p) => {
@@ -527,10 +528,11 @@ export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 
       const base = pal.leafAt(clamp(0.16 + al * 0.58 + ax * 0.24))
       const c = base.map((x, i) => mix(x * (top ? 1 - rimCell * 0.35 : 0.48), pal.rim[i], edge * 0.55 + pore * 0.45))
       const lit = (mid * 0.42 + edge * 0.55 + pore * 0.6) * (top ? 1 : 0.1)
-      m.bind(0.04, phase).flex(T * 0.5, al, phase).skin(0.68, 0.52).ink(ctx.mark(c, p, al), top ? 0.65 + 0.35 * ax : 0.35).glow(pore > 0.35 ? pal.glow2 : pal.glow, clamp(lit) * ctx.lit)
+      // Lying on the ground it is grown as a stem pinned where it lies: it never beats across the earth or off what stands on it.
+      m.root(p, [0, 1, 0], false).bind(0.04, phase).flex(T * 0.5, al, phase).skin(0.68, 0.52).ink(ctx.mark(c, p, al), top ? 0.65 + 0.35 * ax : 0.35).glow(pore > 0.35 ? pal.glow2 : pal.glow, clamp(lit) * ctx.lit)
     },
   })
-  m.held = false; m.at()
+  m.at()
 }
 
 /** Liverwort palm-tree parasol: fluted stalk topped by either arched finger-rays with hanging spore curtains or a scalloped dish. */
@@ -544,21 +546,23 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
   }
   const top = pts[N], up = norm(sub(top, pts[N - 1]))
   m.at().root(baseP, [0, 1, 0], true); m.held = true
-  // Fluted stalk with fuzzy basal sheath (stem pivot on axis so parasol stays locked across seasons).
+  // Fluted stalk with fuzzy basal sheath (stem pivot on axis so parasol stays locked across seasons). Its top moves with the head it carries.
   tube(m, pts, {
     keepRoot: true, sides: ctx.sides(12), cap: 'round',
     radius: t => rStalk * (1.1 - t * 0.28 + 0.7 * Math.exp(-t * 14) + 0.35 * smooth(0.86, 1, t)),
     section: a => 1 + 0.14 * Math.cos(a * 6),
-    paint: (t, a, wp) => { const c = pts[Math.min(N, Math.round(t * N))]; m.root(c, up, false).bind(0.12, phase).flex(stalkH * 0.14, t, phase).skin(0.55, 0.42).ink(ctx.mark(pal.stemAt(0.2 + t * 0.72), wp, t), 0.55 + 0.45 * t).glow(pal.glow, (Math.max(0, Math.cos(a * 6)) ** 6 * 0.35 + smooth(0.82, 1, t) * 0.3) * ctx.lit) },
+    paint: (t, a, wp) => { const c = pts[Math.min(N, Math.round(t * N))]; m.root(c, up, false).bind(0.12, phase).flex(stalkH * 0.14, Math.min(1, t / 0.85), phase).skin(0.55, 0.42).ink(ctx.mark(pal.stemAt(0.2 + t * 0.72), wp, t), 0.55 + 0.45 * t).glow(pal.glow, (Math.max(0, Math.cos(a * 6)) ** 6 * 0.35 + smooth(0.82, 1, t) * 0.3) * ctx.lit) },
   })
   const f = frame(top, up); m.at(f, headR).bind(0.12, phase)
+  // The head swings as the stalk's top does at its middle, and each ray takes up its own swing towards its tip.
+  const swing = (t, ph = phase, more = 0) => m.flex(stalkH * (0.14 + 0.04 * smooth(0, 1, t) + more) / headR, 1, mix(phase, ph, smooth(0, 0.6, t)))
   // Central sculpted hub dome.
   surface(m, ctx.k(20, 10), ctx.k(8, 4), (u, v) => {
     const a = u * TAU, b = v * Math.PI * 0.5, r = Math.max(0, Math.cos(b)) * (0.38 + 0.06 * Math.cos(a * rays))
     return [Math.cos(a) * r, -0.05 + Math.sin(b) * 0.28, Math.sin(a) * r]
   }, {
     loop: true,
-    paint: (u, v) => m.flex(stalkH * 0.14 / headR, 1, phase).skin(0.65, 0.55).ink(pal.discAt(0.25 + v * 0.65), 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.45 * ctx.lit),
+    paint: (u, v) => swing(0).skin(0.65, 0.55).ink(pal.discAt(0.25 + v * 0.65), 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.45 * ctx.lit),
   })
   if (style === 'palm') {
     for (let i = 0; i < rays; i++) {
@@ -571,7 +575,7 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
       tube(m, rPts, {
         keepRoot: true, sides: ctx.sides(7), flat: 0.55, cap: 'point',
         radius: t => mix(0.14, 0.045, t ** 0.75) * (1 + 0.14 * Math.sin(t * 22)),
-        paint: t => m.flex(stalkH * 0.16 / headR, 0.82 + t * 0.18, ph).skin(0.72, 0.55).ink(pal.discAt(clamp(0.28 + t * 0.72)), 0.6 + 0.4 * t).glow(pal.glow, smooth(0.45, 1, t) * 0.75 * ctx.lit),
+        paint: t => swing(t, ph).skin(0.72, 0.55).ink(pal.discAt(clamp(0.28 + t * 0.72)), 0.6 + 0.4 * t).glow(pal.glow, smooth(0.45, 1, t) * 0.75 * ctx.lit),
       })
       // Translucent spore-curtain & glowing drops hanging under each palm finger.
       const sx = -sa, sz = ca
@@ -580,11 +584,11 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
         return [q[0] + sx * (uu - 0.5) * 0.04, q[1] - drop, q[2] + sz * (uu - 0.5) * 0.04]
       }, {
         thin: true,
-        paint: (uu, vv) => m.flex(stalkH * 0.2 / headR, 0.85 + vv * 0.15, ph).skin(0.92, 0.7).ink(pal.threadAt(uu)).glow(pal.glow2, (0.35 + uu * 0.6) * ctx.lit),
+        paint: (uu, vv) => swing(vv, ph, uu * 0.04 * smooth(0, 0.4, vv)).skin(0.92, 0.7).ink(pal.threadAt(uu)).glow(pal.glow2, (0.35 + uu * 0.6) * ctx.lit),
       })
       if (ctx.detail > 0.35) {
         const q = rPts[Math.round(nSeg * 0.65)]
-        turned(m, [q[0], q[1] - 0.16, q[2]], [0, -1, 0], 0.055, PROFILES.drop, { sides: 5, paint: v => m.flex(stalkH * 0.2 / headR, 1, ph).skin(0.85, 0.9).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+        turned(m, [q[0], q[1] - 0.16, q[2]], [0, -1, 0], 0.055, PROFILES.drop, { sides: 5, paint: v => swing(0.65, ph, 0.04).skin(0.85, 0.9).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
       }
     }
   } else {
@@ -599,51 +603,59 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
       loop: true, thin: true,
       paint: (u, v) => {
         const a = u * TAU, rib = Math.abs(Math.cos(a * rays / 2)) ** 12, rim = smooth(0.82, 1, v)
-        m.flex(stalkH * 0.16 / headR, 0.8 + v * 0.2, u).skin(0.76, 0.58).ink(pal.discAt(clamp(0.2 + v * 0.78)), 0.65 + 0.35 * v).glow(pal.glow, clamp(rib * 0.55 + rim * 0.8) * ctx.lit)
+        swing(v).skin(0.76, 0.58).ink(pal.discAt(clamp(0.2 + v * 0.78)), 0.65 + 0.35 * v).glow(pal.glow, clamp(rib * 0.55 + rim * 0.8) * ctx.lit)
       },
     })
     // Glowing spore beads on the disc lobes.
     for (let i = 0; i < rays; i++) {
       const a = i / rays * TAU
-      turned(m, [Math.cos(a) * 0.72, 0.16, Math.sin(a) * 0.72], [0, 1, 0], 0.065, PROFILES.bead, { sides: 6, paint: v => m.flex(stalkH * 0.16 / headR, 1, a / TAU).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+      turned(m, [Math.cos(a) * 0.72, 0.16, Math.sin(a) * 0.72], [0, 1, 0], 0.065, PROFILES.bead, { sides: 6, paint: v => swing(0.72).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
     }
   }
   m.held = false; m.at()
 }
 
-/** Toothed splash-cup goblet brimming with tilted glowing lens-shaped gemmae discs. */
+/** Toothed splash-cup goblet brimming with a lit pool, glowing lens-shaped gemmae half sunk in it. A stiff cup among lobes that crowd it: it is
+ *  grown as a stem pinned where it stands, so it sways but never pulses against the lobes it leans on. */
 export function gemCup(ctx, m, p, up, R, { teeth = 14, discs = 10, phase = 0 } = {}) {
-  const { pal, rng } = ctx, f = frame(p, up)
+  const { pal, rng } = ctx, f = frame(p, up), wall = v => 0.12 + 0.9 * v ** 0.75 + 0.16 * smooth(0.75, 1, v) // a narrow foot, so the beat barely moves it where it stands
   m.at(f, R).bind(0.05, phase)
   // Sculpted flared goblet with toothed translucent rim.
   const nu = ctx.k(Math.max(24, teeth * 2), 14), nv = ctx.k(10, 5)
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, r = 0.34 + 0.68 * v ** 0.75 + 0.16 * smooth(0.75, 1, v)
+    const a = u * TAU, r = wall(v)
     const tooth = Math.max(0, Math.cos(a * teeth)) ** 2 * 0.26 * smooth(0.68, 1, v)
     const h = v * 0.82 + tooth
     return [Math.cos(a) * r, h, Math.sin(a) * r]
   }, {
     loop: true, thin: true,
-    paint: (u, v) => {
+    paint: (u, v, q) => {
       const rim = smooth(0.74, 1, v), rib = Math.abs(Math.cos(u * TAU * teeth / 2)) ** 8
-      m.flex(0.08, v, u).skin(0.82, 0.55).ink(pal.discAt(clamp(0.18 + v * 0.82)), 0.5 + 0.5 * v).glow(pal.glow, clamp(rim * 0.7 + rib * 0.25 + (1 - v) * 0.3) * ctx.lit)
+      m.root(q, [0, 1, 0], false).flex(0.08, v, phase).skin(0.82, 0.55).ink(pal.discAt(clamp(0.18 + v * 0.82)), 0.5 + 0.5 * v).glow(pal.glow, clamp(rim * 0.7 + rib * 0.25 + (1 - v) * 0.3) * ctx.lit)
     },
   })
-  // Heaped glowing lens-shaped gemmae discs nested inside the cup.
-  const k = ctx.count(discs) + 3
+  // The pool fills it half way and closes the bottom of the cup; its sides lie just inside the wall.
+  const vp = 0.5, py = vp * 0.82, rows = [{ r: 0, y: -0.03 }, { r: 0.11, y: -0.015 }]
+  for (let i = 1; i <= 4; i++) rows.push({ r: wall(vp * i / 4) - 0.012, y: py * i / 4 })
+  rows.push({ r: (wall(vp) - 0.012) * 0.6, y: py + 0.025 }, { r: 0, y: py + 0.035 })
+  surface(m, ctx.k(Math.max(20, teeth * 2), 10), rows.length - 1, (u, v) => { const q = rows[Math.round(v * (rows.length - 1))], a = u * TAU; return [Math.cos(a) * q.r, q.y, Math.sin(a) * q.r] }, {
+    loop: true, paint: (u, v, q) => m.root(q, [0, 1, 0], false).flex(0.08, clamp(q[1] / 0.82, 0, vp), phase).skin(0.85, 0.9, 0.3).ink(pal.discAt(0.85), 0.6).glow(pal.glow, 0.3 * ctx.lit),
+  })
+  // Heaped glowing lens-shaped gemmae, each sunk in the pool by part of its depth.
+  const k = ctx.count(discs) + 3, top = wall(vp) - 0.012
   spiral(k, (i, q, a) => {
-    const r = q * 0.58, y = 0.22 + (1 - q * 0.4) * 0.24 + rng.range(0, 0.16)
-    const dTilt = norm([Math.cos(a) * rng.range(0.2, 0.9), rng.range(0.5, 1), Math.sin(a) * rng.range(0.2, 0.9)])
+    const dr = R * rng.range(0.15, 0.22), s = dr / R, r = q * Math.max(0, top - s * 0.95)
+    const dTilt = norm([Math.cos(a) * rng.range(0.2, 0.9), rng.range(0.5, 1), Math.sin(a) * rng.range(0.2, 0.9)]), c = dTilt[1], deep = s * Math.sqrt((1 - c * c) + (0.34 * c) ** 2)
+    const y = py + 0.02 + deep * rng.range(0.15, 0.45)
     const gf = frame(add(p, add(mul(f.x, Math.cos(a) * r * R), add(mul(f.y, y * R), mul(f.z, Math.sin(a) * r * R)))), dTilt)
-    const dr = R * rng.range(0.15, 0.22)
-    m.at(gf, dr).bind(0.05, phase + i * 0.13)
+    m.at(gf, dr)
     surface(m, ctx.sides(10), 4, (uu, vv) => {
       const ang = uu * TAU, b = vv * Math.PI, notch = 1 - 0.16 * Math.exp(-(Math.cos(ang) ** 2) * 14)
       const rad = Math.sin(b) * notch
       return [Math.cos(ang) * rad, -Math.cos(b) * 0.34, Math.sin(ang) * rad]
     }, {
       loop: true,
-      paint: (uu, vv) => m.flex(0.06, 1, phase + i * 0.19).skin(0.8, 0.9, 0.35).ink(pal.tip, 0.75 + 0.25 * vv).glow(i % 3 ? pal.glow2 : pal.glow, (0.65 + 0.3 * Math.sin(vv * Math.PI)) * ctx.lit),
+      paint: (uu, vv, q) => m.root(q, [0, 1, 0], false).flex(0.08 / s, clamp(y / 0.82, 0, vp), phase).skin(0.8, 0.9, 0.35).ink(pal.tip, 0.75 + 0.25 * vv).glow(i % 3 ? pal.glow2 : pal.glow, (0.65 + 0.3 * Math.sin(vv * Math.PI)) * ctx.lit),
     })
   })
   m.at()
