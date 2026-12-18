@@ -85,7 +85,7 @@ export function growTree(rng, g, trunks, {
   return G.done()
 }
 
-/** Render every limb of a Grower skeleton as bark tubes (part=0) with sealed trunk bases. */
+/** Render every limb of a Grower skeleton as bark tubes (part=0) with all bases sealed watertight. */
 export function woodLimbs(ctx, m, sk, { sides0 = 9, sides1 = 6, ribs = 0, ribDepth = 0.08, gloss = 0.38, soft = 0.22, dark = 1 } = {}) {
   m.at().skin(soft, gloss)
   for (const limb of sk.limbs) {
@@ -93,7 +93,7 @@ export function woodLimbs(ctx, m, sk, { sides0 = 9, sides1 = 6, ribs = 0, ribDep
     const sec = limb.depth === 0 && ribs ? a => 1 - ribDepth * Math.abs(Math.cos(a * ribs * 0.5)) ** 2 : undefined
     const col = dark === 1 ? undefined : (t, T) => tint(ctx.pal.stemAt(T), dark)
     limbTube(ctx, m, limb, { sides: limb.depth === 0 ? sides0 : sides1, section: sec, color: col })
-    if (limb.depth === 0) seal(m, tri)
+    seal(m, tri)
   }
   m.at()
 }
@@ -142,13 +142,14 @@ export const foot = (r, p = [0, 0, 0]) => ({
   tips: [],
 })
 
-/** Stock roots re-pivoted onto the ground as stems (part=0), so they breathe with the plant without tearing apart. */
+/** Stock roots re-pivoted onto the ground as stems (part=0), sealed watertight so no open ends remain. */
 export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
-  const from = m.n, c = ctx.fork(label), kind = ctx.genome.roots
+  const from = m.n, tri = m.solid.length, c = ctx.fork(label), kind = ctx.genome.roots
   if (!ROOTS[kind]) return
   m.at().flex(0).glow()
   ROOTS[kind]({ ...c, g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * share)) } }, m, sk)
   if (ctx.g.deep) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), sk)
+  seal(m, tri)
   const R = m.rootA, P = m.posA, still = kind === 'stilts'
   for (let i = from; i < m.n; i++) {
     const j = i * 7
@@ -220,14 +221,72 @@ export function seal(m, t0) {
   }
 }
 
+/** Solid tube sealed watertight at any open end. */
+export function solidTube(m, path, opts = {}) {
+  const tri = m.solid.length
+  const out = tube(m, path, opts)
+  seal(m, tri)
+  return out
+}
+
+/** Solid turned part guaranteed closed at both ends (zero open boundary rings), preserving original v=0..1 on real rings. */
+export function solidTurned(m, p, dir, size, profile, opts = {}) {
+  const prof = profile.slice(), origN = profile.length
+  const pad0 = prof[0][0] > 1e-6 ? 1 : 0
+  const pad1 = prof[prof.length - 1][0] > 1e-6 ? 1 : 0
+  if (pad0) prof.unshift([0, prof[0][1] - 0.04])
+  if (pad1) prof.push([0, prof[prof.length - 1][1] + 0.04])
+  if (!pad0 && !pad1) return turned(m, p, dir, size, prof, opts)
+  const n = prof.length, remap = v => clamp((v * (n - 1) - pad0) / Math.max(1, origN - 1))
+  const mapped = { ...opts }
+  if (opts.paint) mapped.paint = v => opts.paint(remap(v))
+  if (opts.bend) mapped.bend = v => opts.bend(remap(v))
+  if (opts.section) mapped.section = (t, v) => opts.section(t, remap(v))
+  return turned(m, p, dir, size, prof, mapped)
+}
+
+/** Seamless closed loop tube around a cycle of points (no start/end seam, zero open edges). */
+export function closedRingTube(m, pts, { radius = () => 0.03, sides = 6, flat = 1, paint } = {}) {
+  const N = pts.length; if (N < 4) return
+  const T = Array.from({ length: N }, (_, i) => {
+    const d = sub(pts[(i + 1) % N], pts[(i - 1 + N) % N])
+    return len(d) > 1e-8 ? norm(d) : UP
+  })
+  let x = perp(T[0]), prev = T[0], total = 0
+  const fs = [{ o: pts[0], x, y: T[0], z: cross(x, T[0]), t: 0 }], cum = [0]
+  for (let i = 1; i <= N; i++) {
+    const p = pts[i % N], y = T[i % N]
+    cum.push(total += dist(p, pts[(i - 1) % N]))
+    const ax = cross(prev, y), s = len(ax)
+    if (s > 1e-6) x = rotate(x, mul(ax, 1 / s), Math.atan2(s, clamp(dot(prev, y), -1, 1)))
+    x = norm(sub(x, mul(y, dot(x, y))))
+    fs.push({ o: p, x, y, z: cross(x, y), t: 0 }); prev = y
+  }
+  for (let i = 0; i <= N; i++) fs[i].t = total > 1e-9 ? cum[i] / total : i / N
+  const err = Math.atan2(dot(fs[N].x, fs[0].z), dot(fs[N].x, fs[0].x))
+  for (let i = 0; i <= N; i++) {
+    const nx = rotate(fs[i].x, fs[i].y, err * fs[i].t)
+    fs[i].x = nx; fs[i].z = cross(nx, fs[i].y)
+  }
+  const from = m.solid.length
+  const base = surface(m, sides, N, (u, v) => {
+    const j = Math.round(v * N), f = fs[j], a = u * TAU, r = radius(f.t)
+    const c = Math.cos(a) * r, s = Math.sin(a) * r * flat
+    return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
+  }, { loop: true, paint: paint && ((u, v, p, n) => paint(fs[Math.round(v * N)].t, u * TAU, p, n)) })
+  const last = base + N * sides
+  for (let i = from; i < m.solid.length; i++) if (m.solid[i] >= last) m.solid[i] -= N * sides
+  return base
+}
+
 /**
  * Curved organic stem (part=0): every ring pivots on its own centre so the stem swells and bends with the plant
- * without stretching away from organs mounted on it. Returns { fs, pts, at(t), top, dir }.
+ * without stretching away from organs mounted on it. Always seals its base watertight. Returns { fs, pts, at(t), top, dir }.
  */
 export function stalk(ctx, m, pts, r0, r1, {
   f0 = 0, f1 = 0.45, ph = 0, amp = 0, sides = 10, ribs = 0, ribDepth = 0.1,
   flare = 0.5, dark = 1, soft = 0.3, gloss = 0.5, pearl = 0, glow = 0, glowColor = null,
-  color = null, cap = 'round', sealBase = true, swell = null, twist = 0,
+  color = null, cap = 'round', swell = null, twist = 0,
 } = {}) {
   const { pal, lit } = ctx, P = even(pts, Math.max(6, pts.length - 1)), fs = frames(P), N = P.length - 1, tri = m.solid.length
   m.at()
@@ -243,16 +302,20 @@ export function stalk(ctx, m, pts, r0, r1, {
         .glow(glowColor ?? pal.glow, (typeof glow === 'function' ? glow(t, a, p) : smooth(0.6, 1, t) * glow) * lit)
     },
   })
-  if (sealBase) seal(m, tri)
+  seal(m, tri)
   const at = t => { const i = Math.min(N, Math.round(clamp(t) * N)); return { ...fs[i], flex: mix(f0, f1, i / N), r: mix(r0, r1, (i / N) ** 0.85) } }
   return { fs, pts: P, at, top: P[N], dir: fs[N].y, flex: f1, phase: ph }
 }
 
-/** Translucent glass tube along a path (solid tube() writes opaque/thin). */
+/** Translucent glass tube closed watertight at both ends. */
 export function glassTube(m, path, { radius = () => 0.04, sides = 8, section = null, flat = 1, twist = 0, paint, cap = 'round', keepRoot = false } = {}) {
   const fs = path[0]?.o ? path : frames(cleanPath(path))
   if (!m.held && !keepRoot) m.root(fs[0].o, fs[0].y)
   const R = fs.map(f => radius(f.t)), rows = fs.map((f, i) => ({ f, r: R[i], t: f.t }))
+  if (cap === 'round' && R[0] > 1e-5) {
+    const s0 = fs[0], r0 = R[0]
+    for (const [d, k] of [[-0.55, 0.83], [-0.9, 0.44], [-1, 0]]) rows.unshift({ f: { ...s0, o: mad(s0.o, s0.y, r0 * d) }, r: r0 * k, t: 0 })
+  }
   if (cap === 'round') {
     const e = fs[fs.length - 1], r = R[R.length - 1]
     if (r > 1e-5) for (const [d, k] of [[0.55, 0.83], [0.9, 0.44], [1, 0]]) rows.push({ f: { ...e, o: mad(e.o, e.y, r * d) }, r: r * k, t: 1 })
@@ -283,33 +346,37 @@ export function growCurve(rng, base, dir, L, { goal = UP, pull = 1.2, wander = 0
 }
 
 /**
- * A closed reef boulder or intertidal holdfast stone seated firmly in the ground (y <= 0).
- * Always rigid (part=0), so algae, corals or cascades anchored on it never slip.
+ * A single watertight reef boulder or intertidal holdfast stone seated firmly in the ground (y <= 0).
+ * Always rigid (part=0), so algae, corals or cascades anchored on it never slip and zero open edges exist.
  */
 export function rockMound(ctx, m, center, rx, ry, rz, { seed = 0, dark = 0.45, tintCol = null, glow = 0 } = {}) {
   const { pal } = ctx, nu = ctx.k(24, 10), nv = ctx.k(12, 6), baseCol = tintCol ?? mixc([0.11, 0.1, 0.095], pal.base, 0.45)
-  const sink = Math.min(ry * 0.025, 0.004)
-  const pt = (u, v) => {
-    const a = u * TAU, b = v * Math.PI * 0.5 // dome from base edge (b=0) to crest (b=PI/2)
+  const sink = Math.min(ry * 0.025, 0.004), rows = nv + 2
+  const domePt = (u, vd) => {
+    const a = u * TAU, b = vd * Math.PI * 0.5
     const n = 1 + 0.18 * fbm(Math.cos(a) * 2.1 + seed, Math.sin(b) * 2.1, Math.sin(a) * 2.1, 3) + 0.07 * Math.sin(a * 5 + seed)
-    const r = Math.cos(b) * n, y = Math.sin(b) * ry * (0.9 + 0.15 * n) - sink * (1 - v)
+    const r = Math.cos(b) * n, y = Math.sin(b) * ry * (0.9 + 0.15 * n) - sink * (1 - vd)
     return [center[0] + Math.cos(a) * rx * r, center[1] + y, center[2] + Math.sin(a) * rz * r]
   }
+  const bot = [center[0], center[1] - sink, center[2]]
   m.at().bind(0, 0).flex(0)
   rigid(m, () => {
-    // Dome surface: v goes base -> crest, y increases with v, so flip:false faces outward.
-    surface(m, nu, nv, pt, {
+    // One continuous closed manifold: j=0 bottom pole -> j=1 underside ring -> j=2..rows dome to crest pole.
+    surface(m, nu, rows, (u, v) => {
+      const j = Math.round(v * rows)
+      if (j === 0) return bot
+      if (j === 1) return lerp(bot, domePt(u, 0), 0.92)
+      return domePt(u, (j - 2) / nv)
+    }, {
       loop: true,
       paint: (u, v, p) => {
+        const j = Math.round(v * rows)
+        if (j < 2) { m.skin(0.05, 0.1).ink(tint(baseCol, 0.4), 0.4).glow(); return }
+        const vd = (j - 2) / nv
         const n = fbm(p[0] / Math.max(0.05, rx) * 3 + seed, p[1] / Math.max(0.05, ry) * 3, p[2] / Math.max(0.05, rz) * 3, 2)
-        const c = mixc(tint(baseCol, dark + 0.45 * v + 0.25 * n), pal.stemAt(0.25), 0.25 * v)
-        m.skin(0.08, 0.22).ink(c, 0.55 + 0.45 * v).glow(pal.glow, glow * smooth(0.3, 0.9, n + 0.4) * ctx.lit)
+        const c = mixc(tint(baseCol, dark + 0.45 * vd + 0.25 * n), pal.stemAt(0.25), 0.25 * vd)
+        m.skin(0.08, 0.22).ink(c, 0.55 + 0.45 * vd).glow(pal.glow, glow * smooth(0.3, 0.9, n + 0.4) * ctx.lit)
       },
-    })
-    // Closed underside so it is watertight.
-    surface(m, nu, 2, (u, v) => lerp(pt(u, 0), [center[0], center[1] - sink, center[2]], v), {
-      loop: true, flip: true,
-      paint: () => m.skin(0.05, 0.1).ink(tint(baseCol, 0.4), 0.4).glow(),
     })
   })
   m.at()
@@ -327,13 +394,13 @@ export function rockMound(ctx, m, center, rx, ry, rz, { seed = 0, dark = 0.45, t
 
 /**
  * Reusable organic leaf blade grown along +y of frame f, face +z.
- * Supports smooth ovate, serrated, lobed, quilted, cupped, ruffled or pointed lance forms.
+ * stem: true pivots every row on its own midrib point (part=0) so leaves wave cleanly without beating through stems or neighbours.
  */
 export function leafBlade(ctx, m, f, L, W, {
   serr = 0, teeth = 9, cup = 0.18, curl = 0.22, ruffle = 0, waves = 5,
   quilt = 0, gloss = 0.65, soft = 0.6, tone = 0, veinGlow = 0.25,
-  edgeGlow = 0, flex = 0.16, phase = 0, nu = 8, nv = 12,
-  shape = 'ovate', colorAt = null, keepPivot = false,
+  edgeGlow = 0, flex = 0.14, phase = 0, nu = 8, nv = 12,
+  shape = 'ovate', colorAt = null, keepPivot = false, stem = false,
 } = {}) {
   const { pal, lit } = ctx, cnu = ctx.k(nu, 3), cnv = ctx.k(nv, 4)
   const wAt = v => {
@@ -341,6 +408,11 @@ export function leafBlade(ctx, m, f, L, W, {
     if (shape === 'heart') return Math.sin(Math.PI * clamp(v ** 0.62)) ** 0.65 * (1.18 - 0.3 * v)
     if (shape === 'spoon') return Math.sin(Math.PI * clamp(v ** 1.3)) ** 0.55 * (0.45 + 0.72 * v)
     return Math.sin(Math.PI * clamp(0.04 + v * 0.96)) ** 0.7 * (1.06 - 0.22 * v)
+  }
+  const midLoc = v => {
+    const arch = -curl * L * v * v * 0.38
+    const dip = shape === 'heart' ? -L * 0.08 * smooth(0.2, 0, v) : 0
+    return [0, v * L + dip, arch]
   }
   const prevHeld = m.held
   if (keepPivot) { m.f = f; m.k = 1 } else m.at(f, 1)
@@ -362,7 +434,9 @@ export function leafBlade(ctx, m, f, L, W, {
       const edge = smooth(0.82, 1, ax)
       const baseC = colorAt ? colorAt(u, v, ax) : pal.leafAt(clamp(0.16 + tone + v * 0.48 + ax * 0.14))
       const c = mixc(baseC, pal.rim, clamp(mid * 0.28 + rib * 0.18 + edge * 0.12))
+      if (stem) m.root(midLoc(v), UP, false)
       if (flex > 0) m.flex(L * flex, v, phase)
+      else m.flex(0, 0, phase)
       m.skin(soft, gloss).ink(ctx.mark(c, m.world(p), v), 0.62 + 0.38 * v)
         .glow(edgeGlow > veinGlow ? pal.glow2 : pal.glow, clamp(mid * veinGlow + rib * veinGlow * 0.65 + edge * edgeGlow) * lit)
     },
@@ -370,22 +444,22 @@ export function leafBlade(ctx, m, f, L, W, {
   if (keepPivot) { m.at(); m.held = prevHeld } else m.at()
 }
 
-/** A curved tapering calyx of pointed sepals hugging the base of a fruit, pod or flower. */
+/** A curved tapering calyx of pointed sepals rooted cleanly on the stem axis at r = 0 (never floats or slips). */
 export function calyxCup(ctx, m, f, R, { n = 5, L = 1.2, width = 0.32, flare = 0.7, dark = 0.78, glow = 0.12, phase = 0, keepPivot = false } = {}) {
   const { pal, lit } = ctx, prevHeld = m.held
   if (keepPivot) { m.f = f; m.k = R } else m.at(f, R)
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a)
     surface(m, ctx.k(4, 2), ctx.k(7, 4), (u, v) => {
-      const s = (u - 0.5) * 2, w = width * Math.sin(Math.PI * clamp(0.1 + v * 0.9)) ** 0.7 * (1 - v * 0.3)
-      const r = 0.18 + v * L * flare + v * v * L * 0.22
+      const s = (u - 0.5) * 2, w = width * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.7 * (1 - v * 0.3)
+      const r = v * L * flare + v * v * L * 0.22
       const y = v * L * (0.95 - flare * 0.45) - v * v * L * 0.25 + s * s * w * 0.2
       return [ca * r - sa * s * w, y, sa * r + ca * s * w]
     }, {
       thin: true,
       paint: (u, v) => {
         const edge = Math.abs(u - 0.5) * 2
-        m.skin(0.45, 0.5).ink(tint(pal.stemAt(clamp(0.18 + v * 0.55)), dark), 0.55 + 0.45 * v)
+        m.flex(0, 0, phase).skin(0.45, 0.5).ink(tint(pal.stemAt(clamp(0.18 + v * 0.55)), dark), 0.55 + 0.45 * v)
           .glow(pal.glow, smooth(0.75, 1, edge) * glow * lit)
       },
     })
@@ -393,41 +467,40 @@ export function calyxCup(ctx, m, f, R, { n = 5, L = 1.2, width = 0.32, flare = 0
   if (keepPivot) { m.at(); m.held = prevHeld } else m.at()
 }
 
-/** Five- or six-petal starry wildflower (strawberry, potato, pepper, coffee, cotton) built inside current pivot. */
+/** Five- or six-petal starry wildflower built cleanly closed and slip-free inside current pivot. */
 export function starFlower(ctx, m, f, R, {
   petals = 5, cup = 0.32, wide = 0.44, glowCore = 0.9, pale = 0.78,
-  petalCol = null, coreCol = null, keepPivot = true, phase = 0,
+  petalCol = null, coreCol = null, keepPivot = true, phase = 0, flex = 0.06,
 } = {}) {
   const { pal, lit } = ctx, prevHeld = m.held
   const pCol = petalCol ?? mixc(pal.rim, [1, 1, 1], pale * 0.65)
   const cCol = coreCol ?? mixc(pal.glow2, pal.tip, 0.5)
   if (keepPivot) { m.f = f; m.k = R } else m.at(f, R)
-  // Small green receptacle cup at the back of the flower.
-  turned(m, [0, -0.18, 0], UP, 0.16, [[0, -0.2], [0.5, 0], [1, 0.65], [0.7, 1.2], [0, 1.3]], {
+  solidTurned(m, [0, -0.18, 0], UP, 0.16, [[0, -0.2], [0.5, 0], [1, 0.65], [0.7, 1.2], [0, 1.3]], {
     sides: ctx.sides(6),
-    paint: v => m.skin(0.4, 0.45).ink(pal.stemAt(0.35 + v * 0.35), 0.6 + 0.4 * v).glow(),
+    paint: v => m.flex(0, 0, phase).skin(0.4, 0.45).ink(pal.stemAt(0.35 + v * 0.35), 0.6 + 0.4 * v).glow(),
   })
-  // Radiating petals.
   for (let i = 0; i < petals; i++) {
     const a = i / petals * TAU, ca = Math.cos(a), sa = Math.sin(a)
     surface(m, ctx.k(5, 3), ctx.k(7, 4), (u, v) => {
       const s = (u - 0.5) * 2, w = wide * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.65 * (0.9 + 0.2 * v)
-      const r = 0.14 + v * 0.92, y = 0.04 + v * cup - v * v * 0.12 + s * s * w * 0.25
+      const r = 0.06 + v * 0.98, y = 0.04 + v * cup - v * v * 0.12 + s * s * w * 0.25
       return [ca * r - sa * s * w * 0.5, y, sa * r + ca * s * w * 0.5]
     }, {
       thin: true,
       paint: (u, v) => {
         const s = Math.abs(u - 0.5) * 2, throat = smooth(0.35, 0, v)
         const c = mixc(mixc(pCol, pal.discAt(0.65), 0.25 * v), pal.throat, throat * 0.45)
+        if (flex > 0) m.flex(flex, v, phase)
+        else m.flex(0, 0, phase)
         m.skin(0.82, 0.45, 0.08).ink(c, 0.72 + 0.28 * v)
           .glow(throat > 0.3 ? pal.glow2 : pal.glow, (throat * 0.45 + smooth(0.82, 1, s) * 0.15) * lit)
       },
     })
   }
-  // Glowing golden stamen/pistil boss in the middle.
-  turned(m, [0, 0.05, 0], UP, 0.2, [[0, 0], [0.8, 0.18], [1, 0.55], [0.75, 0.95], [0, 1.15]], {
+  solidTurned(m, [0, 0.05, 0], UP, 0.2, [[0, 0], [0.8, 0.18], [1, 0.55], [0.75, 0.95], [0, 1.15]], {
     sides: ctx.sides(7),
-    paint: v => m.skin(0.65, 0.85).ink(cCol, 0.75 + 0.25 * v).glow(pal.glow2, (0.55 + 0.45 * v) * glowCore * lit),
+    paint: v => m.flex(0, 0, phase).skin(0.65, 0.85).ink(cCol, 0.75 + 0.25 * v).glow(pal.glow2, (0.55 + 0.45 * v) * glowCore * lit),
   })
   if (keepPivot) { m.at(); m.held = prevHeld } else m.at()
 }

@@ -320,7 +320,7 @@ defineFamily({
   earth: ['coffee-tea-crops'], echo: 'coffee and tea',
   about: 'Tiered evergreen understorey shrubs with opposite wavy glossy leaves, starry snowy blossoms and tight axillary garlands of high-gloss ruby coffee cherries—half clear enough to reveal the glowing twin beans inside—or luminous pale young tea flushes.',
   height: [1.2, 3.4], skins: { plain: 3, mottled: 2 }, palettes: RICH,
-  roots: { sprawl: 3, buttress: 1, web: 1 },
+  roots: { sprawl: 3, web: 2 },
   nouns: ['coffee', 'cherry', 'tea', 'flush', 'shrub', 'bough'],
   genes: {
     girth: [0.024, 0.05], spread: [0.55, 1], tipSize: [0.82, 1.28],
