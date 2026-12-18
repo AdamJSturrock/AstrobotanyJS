@@ -395,9 +395,11 @@ const ALL = [
       const centre = tiles.findIndex(t => t.x === 0 && t.y === 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color()
       const f = finish(r.scene, r.camera, { bloom: 0.7 })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { glow: 2.2, time: 200 + lt, exposure: 1.1 })
-        // The pull back: from one tile filling the screen to the whole wall, even in the log of the distance.
-        const k = smoother(span(lt, 0.5, 11.2)), dist = 2.1 * Math.pow(100 / 2.1, k), hh = dist * Math.tan(15 * Math.PI / 180), hw = hh * 16 / 9
+        // The pull back: from one tile filling the screen to the whole wall, even in the log of the distance. Thousands of
+        // glowing specks would bloom into one haze, so the glow and the bloom fall as the wall grows.
+        const k = smoother(span(lt, 0.5, 11.2))
+        reset(ctx.renderer, { glow: lerp(2.2, 0.7, smooth(span(k, 0.3, 0.75))), time: 200 + lt, exposure: 1.1 }); f.u.bloom.value = lerp(0.7, 0.12, smooth(span(k, 0.3, 0.75)))
+        const dist = 2.1 * Math.pow(100 / 2.1, k), hh = dist * Math.tan(15 * Math.PI / 180), hw = hh * 16 / 9
         r.camera.position.set(0.04 * dist, 0.05 + 0.02 * dist, dist); r.camera.lookAt(0, 0, 0); r.camera.near = dist * 0.02; r.camera.far = dist * 3; r.camera.updateProjectionMatrix()
         const px = 1080 / (2 * hh), set = px > 70 ? near : far, other = set === near ? far : near
         for (const b of other) b.m.count = 0
@@ -409,7 +411,7 @@ const ALL = [
           if (i !== centre || lt > HOLD) { const u = (lt + t.ph) / t.per, n = Math.floor(u); sp = Math.floor(rng(t.seed + n * 7919)() * P); since = (u - n) * t.per }
           if (i === centre && lt > HOLD) since = Math.min(since, lt - HOLD)
           const glow = Math.exp(-since * 3.5)
-          col.copy(tint[sp]).multiplyScalar(0.16 + 0.55 * glow); cards.setColorAt(i, col)
+          col.copy(tint[sp]).multiplyScalar(0.12 + 0.45 * glow); cards.setColorAt(i, col)
           M.makeScale(0.95, 0.95, 1).setPosition(t.x, t.y, 0); cards.setMatrixAt(i, M)
           if (!vis || (i === centre && lt < HOLD)) continue
           const b = set[sp]; if (b.n >= cap) continue
