@@ -6,6 +6,9 @@ import { ride } from '../parts/ride.js'
 import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
+import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
+import { surface } from '../core/shapes.js'
+import { fbm } from '../core/noise.js'
 
 /** The side of a plant the default camera sees, so a hero part can face it. */
 const FACE = 1.07
@@ -45,11 +48,11 @@ defineFamily({
     } else if (plan === 'lantern') {
       const n = rng.int(3, 5), spread = rng.range(2.2, 3.6)
       for (let i = 0; i < n; i++) { const a = face + (i / Math.max(1, n - 1) - 0.5) * spread + rng.range(-0.2, 0.2), S = H * rng.range(0.24, 0.36) * g.hoodSize, h = H * rng.range(0.15, 0.62); one([Math.cos(a) * corm * 0.4, corm * 0.5, Math.sin(a) * corm * 0.4], add(mul(fd(a), H * rng.range(0.05, 0.22)), [0, h, 0]), fd(a + rng.range(-0.3, 0.3)), S, i / n, 0.5, Math.max(0.3, (h - H * 0.1) / S)) }
-      ring(g.leaves, 0.25, 0.5, TAU * 0.8, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.6, corm * 0.3, Math.sin(a) * corm * 0.6], fd(a), { stalk: H * s, len: H * rng.range(0.2, 0.32), tilt: rng.range(-0.25, 0.3), lean: rng.range(0.3, 0.7), o: lo, phase: 0.3 + i * 0.17, pattern: mottled }))
+      ring(Math.round(g.leaves), 0.25, 0.5, TAU * 0.8, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.6, corm * 0.3, Math.sin(a) * corm * 0.6], fd(a), { stalk: H * s, len: H * rng.range(0.2, 0.32), tilt: rng.range(-0.25, 0.3), lean: rng.range(0.3, 0.7), o: lo, phase: 0.3 + i * 0.17, pattern: mottled }))
       if (rng.chance(0.5)) { const a = face + rng.range(1.8, 2.6) * rng.sign(), h = H * rng.range(0.25, 0.45), top = add(mul(fd(a), H * 0.12), [0, h, 0]), pts = curve([[0, corm * 0.4, 0], add(mul(fd(a), H * 0.03), [0, h * 0.5, 0]), top], ctx.k(10, 5)); stalk(ctx, m, pts, t => H * 0.012 * (1.2 - 0.4 * t), { to: 0.4, phase: 0.8, color: (t, a2, p) => skin(t, p, H * 0.012) }); m.bind(0.4, 0.8); berries(ctx, m, frame(top, norm(sub(top, pts[pts.length - 2]))), H * rng.range(0.1, 0.16), { phase: 0.8 }) }
     } else {
       const S = H * 0.88 * g.hoodSize
-      ring(Math.max(2, Math.round(g.leaves * 0.6)), 0.03, 0.1, 3, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.7, corm * 0.25, Math.sin(a) * corm * 0.7], fd(a), { stalk: H * s, len: H * rng.range(0.3, 0.52), tilt: rng.range(0.9, 1.3), lean: 0.4, o: lo, phase: i * 0.13, r: H * 0.026, pattern: mottled }))
+      ring(Math.max(2, Math.round(Math.round(g.leaves) * 0.6)), 0.03, 0.1, 3, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.7, corm * 0.25, Math.sin(a) * corm * 0.7], fd(a), { stalk: H * s, len: H * rng.range(0.3, 0.52), tilt: rng.range(0.9, 1.3), lean: 0.4, o: lo, phase: i * 0.13, r: H * 0.026, pattern: mottled }))
       one([0, corm * 0.1, 0], [Math.cos(face) * corm * 0.3, corm * 0.1 + S * 0.03, Math.sin(face) * corm * 0.3], fd(face), S, 0, 0.08, 0.4)
     }
   },
@@ -88,32 +91,32 @@ defineFamily({
   genes: { leaves: [5, 14, 9, 'Leaves', 'shape'], tears: [0, 9, 4, 'Tears', 'shape'], boats: [3, 9, 6, 'Boats', 'tips'], rootReach: [0.3, 0.6], tempo: [0.2, 0.5], beat: [0.1, 0.4], spark: [0.3, 0.8], signal: [0.3, 0.8], run: [0.3, 0.8], restless: [0, 0.3], shy: [0, 0.6], wave: [0.2, 0.6], sharp: [0.4, 0.9], train: [1.5, 3.5] },
   build(ctx, m) {
     const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ fan: 2, clump: 3, bird: 2 })), face = FACE + rng.range(-0.5, 0.5), up = [0, 1, 0], ax = [-Math.sin(face), 0, Math.cos(face)], fn = fd(face)
-    const lo = ctx.once('leaf', r => ({ droop: r.range(0.3, 0.8), tears: g.tears * (plan === 'bird' ? 0.3 : 1), open: r.range(0.02, 0.06), slant: r.range(0.04, 0.12), fold: r.range(0, 0.5), veins: r.int(24, 50), edge: r.chance(0.4) ? r.range(0.3, 0.7) : 0, rib: r.chance(0.35) ? 1 : 0, tone: r.range(-0.1, 0.1) }))
+    const lo = ctx.once('leaf', r => ({ droop: r.range(0.3, 0.8), tears: Math.round(g.tears) * (plan === 'bird' ? 0.3 : 1), open: r.range(0.02, 0.06), slant: r.range(0.04, 0.12), fold: r.range(0, 0.5), veins: r.int(24, 50), edge: r.chance(0.4) ? r.range(0.3, 0.7) : 0, rib: r.chance(0.35) ? 1 : 0, tone: r.range(-0.1, 0.1) }))
     const bo = ctx.once('boat', r => ({ width: r.range(0.13, 0.2), depth: r.range(0.6, 1.1), beak: r.range(0.4, 1.1), flames: r.int(2, 5), flameLen: r.range(0.5, 1), tongue: r.chance(0.6), band: r.chance(0.5) ? 1 : 0 }))
     stock.roots(ctx, m, foot(H * 0.04))
     if (plan === 'fan') {
       // A woody trunk and one flat fan of leaves square to it, turned to face you.
-      const top = ringed(ctx, m, [0, 0, 0], H * (rng.chance(0.25) ? 0.06 : rng.range(0.3, 0.48)), H * 0.035, H * 0.028, { lean: mul(fn, rng.range(-0.05, 0.05)) }), n = g.leaves + 2, spread = rng.range(1.2, 1.45)
+      const top = ringed(ctx, m, [0, 0, 0], H * (rng.chance(0.25) ? 0.06 : rng.range(0.3, 0.48)), H * 0.035, H * 0.028, { lean: mul(fn, rng.range(-0.05, 0.05)) }), n = Math.round(g.leaves) + 2, spread = rng.range(1.2, 1.45)
       const order = Array.from({ length: n }, (_, i) => (i / (n - 1) - 0.5) * 2 * spread).sort((a, b) => Math.abs(b) - Math.abs(a))
       order.forEach((th, i) => { const L = H * rng.range(0.26, 0.38) * (1 - Math.abs(th) * 0.12); paddle(ctx, m, add(top, [0, H * 0.025 * (1 - Math.abs(th) / spread), 0]), norm(add(mul(up, Math.cos(th)), mul(ax, Math.sin(th)))), fn, H * rng.range(0.2, 0.3), L, L * rng.range(0.16, 0.22), { ...lo, sheath: 0.35 }, { phase: i * 0.618, bf: 0.35 }) })
-      for (let i = 0, k = rng.int(2, 4); i < k; i++) { const s = i % 2 ? 1 : -1, d = norm(add(add(mul(up, 0.45), mul(ax, s * rng.range(0.2, 0.7))), mul(fn, 0.8))); zigzag(ctx, m, add(top, add(mul(ax, s * H * 0.02), mul(fn, H * 0.03))), d, norm(cross(d, fn)), g.boats, H * rng.range(0.09, 0.12), bo, { phase: 0.3 + i * 0.2, bf: 0.35 }) }
+      for (let i = 0, k = rng.int(2, 4); i < k; i++) { const s = i % 2 ? 1 : -1, d = norm(add(add(mul(up, 0.45), mul(ax, s * rng.range(0.2, 0.7))), mul(fn, 0.8))); zigzag(ctx, m, add(top, add(mul(ax, s * H * 0.02), mul(fn, H * 0.03))), d, norm(cross(d, fn)), Math.round(g.boats), H * rng.range(0.09, 0.12), bo, { phase: 0.3 + i * 0.2, bf: 0.35 }) }
     } else if (plan === 'clump') {
       // Stems of wrapped sheaths, each with a spiral of arching paddles and a stack of boats, upright or hanging.
       const k = rng.int(1, 4), hang = rng.chance(0.55)
       for (let j = 0; j < k; j++) {
         const a = j * GOLDEN + face, off = j ? H * rng.range(0.08, 0.18) : 0, h = H * (j ? rng.range(0.32, 0.5) : rng.range(0.45, 0.6)), base = mul(fd(a), off), top = sheaths(ctx, m, base, h, H * 0.045, H * 0.03, rng.int(5, 8), { phase: j * 0.3, lean: mul(fd(a), off ? 0.06 : 0) })
-        const n = Math.max(4, Math.round(g.leaves * (j ? 0.45 : 0.7))), lc = { ...lo, droop: lo.droop * 1.4 + 0.2 }
+        const n = Math.max(4, Math.round(Math.round(g.leaves) * (j ? 0.45 : 0.7))), lc = { ...lo, droop: lo.droop * 1.4 + 0.2 }
         for (let i = 0; i < n; i++) { const b = a + i * GOLDEN * 1.3, el = rng.range(0.95, 1.4), dir = norm(add(mul(up, Math.cos(el)), mul(fd(b), Math.sin(el)))), L = H * rng.range(0.3, 0.44); paddle(ctx, m, add(top, [0, -H * 0.01 * i, 0]), dir, norm(add(up, mul(fd(b), -0.8))), H * rng.range(0.1, 0.18), L, L * rng.range(0.18, 0.24), lc, { phase: j * 0.3 + i * 0.13, bf: 0.5 }) }
         if (!j || rng.chance(0.5)) {
           // A stalk carries the stack clear of the leaves first.
           const b = face + rng.range(-1, 1), out = add(top, add(mul(fd(b), H * 0.12), [0, hang ? H * 0.02 : H * 0.1, 0])), pts = curve([top, add(top, add(mul(fd(b), H * 0.05), [0, H * 0.06, 0])), out], ctx.k(10, 5))
           stalk(ctx, m, pts, t => H * 0.012 * (1 - 0.3 * t), { from: 0.5, to: 0.6, phase: j * 0.3 + 0.5, color: t => ctx.pal.stemAt(0.6 + t * 0.3) })
-          const d = hang ? norm(add(mul(fd(b), 0.3), [0, -1, 0])) : norm(add(up, mul(fd(b), 0.25))); zigzag(ctx, m, out, d, norm(cross(d, fd(b + Math.PI / 2))), g.boats + (hang ? 3 : 0), H * rng.range(0.07, 0.1), bo, { phase: j * 0.3 + 0.5, bf: 0.6, hang })
+          const d = hang ? norm(add(mul(fd(b), 0.3), [0, -1, 0])) : norm(add(up, mul(fd(b), 0.25))); zigzag(ctx, m, out, d, norm(cross(d, fd(b + Math.PI / 2))), Math.round(g.boats) + (hang ? 3 : 0), H * rng.range(0.07, 0.1), bo, { phase: j * 0.3 + 0.5, bf: 0.6, hang })
         }
       }
     } else {
       // No stem: a fan of paddles from the ground, and tall stalks each ending in a level boat, some with a second above it.
-      const n = g.leaves
+      const n = Math.round(g.leaves)
       for (let i = 0; i < n; i++) { const th = (i / Math.max(1, n - 1) - 0.5) * 1.9 + rng.range(-0.1, 0.1), L = H * rng.range(0.24, 0.34); paddle(ctx, m, [0, 0, 0], norm(add(mul(up, Math.cos(th)), mul(ax, Math.sin(th)))), fn, H * rng.range(0.32, 0.48), L, L * rng.range(0.14, 0.2), lo, { phase: i * 0.618 }) }
       for (let i = 0, k = rng.int(2, 5); i < k; i++) {
         const b = face + rng.range(-1.3, 1.3), h = H * rng.range(0.5, 0.92), top = add(mul(fd(b), H * 0.08), [0, h, 0]), pts = curve([[0, 0, 0], add(mul(fd(b), H * 0.02), [0, h * 0.5, 0]), top, add(top, mul(fd(b), H * 0.04))], ctx.k(14, 6))
@@ -132,7 +135,7 @@ defineFamily({
   genes: { props: [6, 18, 11, 'Props', 'shape'], legs: [3, 6, 4, 'Legs', 'shape'], swords: [16, 40, 26, 'Leaves per tuft', 'cover'], fruit: [0, 1, 0.6, 'Fruit', 'tips'], dots: [0.4, 1], run: [0.2, 0.7], signal: [-0.6, -0.2], train: [1, 3], sharp: [0.5, 1], breath: [0.1, 0.5], tempo: [0.1, 0.3], restless: [0.1, 0.5], shy: [0, 0.5] },
   build(ctx, m) {
     const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ screw: 3, mangrove: 2, walker: 2 }))
-    const to = ctx.once('tuft', r => ({ n: g.swords, W: r.range(0.04, 0.07), droop: r.range(0.4, 1), fold: r.range(0.2, 0.6), teeth: r.chance(0.6), edge: r.chance(0.5) ? 1 : 0, twist: r.range(-0.12, 0.12) }))
+    const to = ctx.once('tuft', r => ({ n: Math.round(g.swords), W: r.range(0.04, 0.07), droop: r.range(0.4, 1), fold: r.range(0.2, 0.6), teeth: r.chance(0.6), edge: r.chance(0.5) ? 1 : 0, twist: r.range(-0.12, 0.12) }))
     const fo = ctx.once('fruit', r => ({ keys: r.int(40, 110), cushion: r.range(0.04, 0.12), knob: r.range(0.05, 0.16), ripe: r.range(0.05, 0.3), seams: r.range(0.3, 1) }))
     const lo = ctx.once('leaf', r => ({ shape: 'ellipse', droop: r.range(0.1, 0.4), cup: r.range(0, 0.25), fold: r.range(0, 0.2), wave: r.range(0, 0.6), veins: r.int(4, 7), tone: r.range(0, 0.2), seed: r.range(0, 30) }))
     const hp = H * { screw: rng.range(0.14, 0.32), mangrove: rng.range(0.2, 0.3), walker: rng.range(0.42, 0.56) }[plan], R0 = H * { screw: 0.036, mangrove: 0.028, walker: 0.04 }[plan], lean = mul(fd(rng.range(0, TAU)), rng.range(0, plan === 'screw' ? 0.22 : 0.08) * H), wide = rng.range(0.8, 1.5)
@@ -140,8 +143,8 @@ defineFamily({
     const top = add([0, H * { screw: rng.range(0.5, 0.7), mangrove: rng.range(0.32, 0.42), walker: rng.range(0.62, 0.75) }[plan], 0], lean), trunk = curve([[0, hp * 0.62, 0], [0, hp, 0], add(lerp([0, hp, 0], top, 0.5), mul(lean, 0.3)), top], ctx.k(26, 10))
     limb(ctx, m, trunk, R0 * 0.75, R0 * 0.85, { b0: 0.03, b1: 0.3, t0: 0, t1: 0.6, flare: 0.8 })
     const at = y => { for (let i = 1; i < trunk.length; i++) if (trunk[i][1] >= y) return lerp(trunk[i - 1], trunk[i], (y - trunk[i - 1][1]) / Math.max(1e-6, trunk[i][1] - trunk[i - 1][1])); return trunk[trunk.length - 1] }
-    if (plan === 'walker') for (let i = 0, n = g.legs, a0 = rng.range(0, TAU); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.25, 0.25), R = H * rng.range(0.22, 0.36); prop(ctx, m, add(at(hp * 1.02), mul(fd(a), R0 * 0.4)), [Math.cos(a) * R, 0, Math.sin(a) * R], R0 * 0.42, { bf: 0.03, phase: i / n, toes: rng.int(2, 4), knee: rng.range(0.6, 1), glow: 0.7 }) }
-    else for (let i = 0, n = g.props; i < n; i++) {
+    if (plan === 'walker') for (let i = 0, n = Math.round(g.legs), a0 = rng.range(0, TAU); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.25, 0.25), R = H * rng.range(0.22, 0.36); prop(ctx, m, add(at(hp * 1.02), mul(fd(a), R0 * 0.4)), [Math.cos(a) * R, 0, Math.sin(a) * R], R0 * 0.42, { bf: 0.03, phase: i / n, toes: rng.int(2, 4), knee: rng.range(0.6, 1), glow: 0.7 }) }
+    else for (let i = 0, n = Math.round(g.props); i < n; i++) {
       const y = hp * rng.range(0.66, plan === 'mangrove' ? 1.6 : 1.35), a = i * GOLDEN + rng.range(-0.2, 0.2), R = hp * rng.range(0.6, plan === 'mangrove' ? 1.5 : 1.15) * wide * (y / hp) ** 0.5, q = at(y)
       prop(ctx, m, add(q, mul(fd(a), R0 * 0.35)), [Math.cos(a) * R + q[0], 0, Math.sin(a) * R + q[2]], R0 * rng.range(0.2, 0.3), { bf: 0.03 * y / hp, phase: i * 0.13, toes: plan === 'mangrove' && rng.chance(0.4) ? 2 : 0, knee: plan === 'mangrove' ? rng.range(0.4, 0.9) : rng.range(0, 0.3) })
     }
@@ -168,5 +171,36 @@ defineFamily({
         if (rng.chance(g.fruit)) globe(ctx, m, add(t.p, mul(fd(i * 2.1), L * 0.12)), H * rng.range(0.025, 0.045), fo, { phase: t.ph, bf: t.b })
       }
     })
+  },
+})
+
+defineFamily({
+  id: 'tankstar', poster: 6, name: 'Tankstars', habitat: 'sky', echo: 'bromeliads and air plants',
+  about: 'Rosettes that never touch the ground. Their leaf bases overlap into a tank that holds a lit pool, and they drift on the air, perched on a dead branch or trailing their roots like a jellyfish, a neon spike rising out of the water.',
+  height: [0.8, 3.5], skins: { plain: 3, banded: 2, spotted: 1, mottled: 1 }, roots: { none: 1 }, nouns: ['tank', 'star', 'cup', 'well', 'drifter'],
+  genes: { leaves: [14, 34, 22, 'Leaves', 'shape'], tank: [0.08, 0.14, 0.11, 'Pool', 'shape'], hover: [0.4, 0.9], roam: [0.05, 0.3], spin: [0, 0.12], breath: [0.2, 0.6], tempo: [0.1, 0.3], restless: [0.3, 1], ring: [0.3, 0.8], run: [0.2, 0.6], signal: [0.2, 0.5], spark: [0, 0.5], shy: [0, 0.8], wave: [0.2, 0.6] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ perch: 3, air: 3, cluster: 2 })), kind = ctx.once('spike', r => r.weighted({ torch: 3, sword: 3, panicle: 2 }))
+    const ro = ctx.once('rosette', r => ({ leaves: Math.round(g.leaves), splay: r.range(0.9, 1.5), droop: r.range(0.2, 1.1), cup: r.range(0.25, 0.6), base: r.range(0.09, 0.14), tank: g.tank, bands: r.chance(0.5) ? r.int(5, 14) : 0, blush: r.range(0.3, 1), spots: r.chance(0.25), curly: plan === 'air' ? r.range(0.3, 1) : r.chance(0.3) ? r.range(0.1, 0.4) : 0, spines: r.chance(0.35) }))
+    const tilt = s => norm([rng.range(-1, 1) * s, 1, rng.range(-1, 1) * s])
+    if (plan === 'perch') {
+      const c = [0, H * 0.38, 0], S = H * rng.range(0.38, 0.5), r = H * 0.032, wood = driftwood(ctx, m, c, S, r); ctx.body = { c, r: S }
+      for (let i = 0, k = rng.int(1, 3); i < k; i++) {
+        const q = wood[Math.round(mix(0.25, 0.75, k > 1 ? i / (k - 1) : 0.5) * (wood.length - 1))], up = tilt(0.3), base = mad(q, up, r * 0.7), R = H * (i ? rng.range(0.2, 0.3) : rng.range(0.3, 0.4))
+        clasp(ctx, m, base, wood, r); const pool = rosette(ctx, m, base, up, R, ro, { phase: i * 0.3 })
+        if (!i || rng.chance(0.4)) spike(ctx, m, pool.p, up, H * rng.range(0.32, 0.5) * (i ? 0.7 : 1), kind, { phase: i * 0.3 })
+      }
+      strands(ctx, m, Array.from({ length: rng.int(10, 24) }, () => ({ p: add(wood[Math.round(rng.range(0.05, 0.95) * (wood.length - 1))], [0, -r * 0.6, 0]), d: [rng.range(-0.2, 0.2), -1, rng.range(-0.2, 0.2)] })), H * rng.range(0.18, 0.32), H * 0.0035, { beads: rng.chance(0.5) })
+    } else if (plan === 'air') {
+      const c = [0, H * 0.46, 0], up = tilt(0.15), R = H * rng.range(0.3, 0.4); ctx.body = { c, r: R }
+      const pool = rosette(ctx, m, c, up, R, ro)
+      spike(ctx, m, pool.p, up, H * rng.range(0.33, 0.48), kind)
+      strands(ctx, m, Array.from({ length: rng.int(8, 18) }, (_, i) => { const a = i * GOLDEN, d = [Math.cos(a) * 0.5, -1, Math.sin(a) * 0.5]; return { p: add(c, [Math.cos(a) * R * 0.06, -R * 0.02, Math.sin(a) * R * 0.06]), d } }), H * rng.range(0.3, 0.42), H * 0.005, { wave: 1.4, beads: rng.chance(0.4) })
+    } else {
+      const c = [0, H * 0.5, 0], kr = H * 0.05, k = rng.int(3, 6); ctx.body = { c, r: H * 0.35 }
+      knot(ctx, m, c, kr)
+      for (let i = 0; i < k; i++) { const y = 1 - (i + 0.5) / k * 1.1, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLDEN, up = norm([Math.cos(a) * rr, y + 0.35, Math.sin(a) * rr]), base = mad(c, up, kr * 0.8), pool = rosette(ctx, m, base, up, H * rng.range(0.18, 0.26), ro, { phase: i * 0.21 }); if (up[1] > 0.6 && rng.chance(0.7)) spike(ctx, m, pool.p, up, H * rng.range(0.2, 0.32), kind, { phase: i * 0.21 }) }
+      strands(ctx, m, Array.from({ length: rng.int(6, 14) }, (_, i) => ({ p: add(c, [rng.range(-1, 1) * kr * 0.5, -kr * 0.8, rng.range(-1, 1) * kr * 0.5]), d: [rng.range(-0.4, 0.4), -1, rng.range(-0.4, 0.4)] })), H * rng.range(0.25, 0.4), H * 0.004, { wave: 1.2 })
+    }
   },
 })
