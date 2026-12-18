@@ -3,7 +3,9 @@ import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, rotate, smooth, 
 import { noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
-import { around, foot, glassTurned, line, walk, wood } from './earthtrees.js'
+import { around, flares, foot, glassTurned, line, on, walk, wood } from './earthtrees.js'
+import { Grower } from '../core/skeleton.js'
+import { limbTube } from './stems.js'
 
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 
@@ -62,6 +64,49 @@ export function banyan(ctx, m) {
   for (let i = 0; i < np; i++) {
     const { w } = twigs[i % twigs.length], s = rng.range(0.35, 1), q = w.at(s), r = H * g.padSize * rng.range(0.65, 1.2), p = add(q.p, add(mul(around(UP, rng.range(0, TAU)), r * rng.range(0.3, 1.3)), [0, q.r + r * rng.range(0.15, 0.6), 0]))
     pad(ctx, m, q, p, r, q.phase + s * 0.3 + i * 0.01, padO)
+  }
+  m.at()
+}
+
+/** One jelly bell hanging from q on a pedicel: a clear scalloped dome with lit canals, a velum, a mouth stalk and trailing threads. */
+function jellybell(ctx, m, q, p, R, ph, o) {
+  const { pal, rng } = ctx, tot = R * 4, A = tot * 0.32, sl = Math.hypot(...sub(p, q.p)), a0 = sl / (sl + R * (1 + o.trail))
+  m.at().bind(q.flex, q.phase); tube(m, [q.p, add(mad(q.p, sub(p, q.p), 0.5), [0, R * 0.25, 0]), p], { sides: 3, cap: 'none', radius: t => R * 0.07, paint: t => m.flex(A, t * a0, ph).skin(0.4, 0.5).ink(pal.stemAt(0.8)).glow() })
+  const f = frame(p, norm(add(DOWN, mul(rng.dir(), 0.25)))), k = (1 - a0) / (1 + o.trail), along = y => a0 + clamp(y) * k
+  m.at(f, R).root([0, 0, 0], [0, 1, 0]); m.held = true
+  const shape = v => [Math.sin(Math.min(1, v) * 1.65) ** 0.8 * (1 + 0.1 * smooth(0.85, 1, v)), (1 - Math.cos(v * 1.45)) * o.deep]
+  surface(m, ctx.k(o.lobes * 3, 10), ctx.k(5, 3), (u, v) => { const a = u * TAU, [r, y] = shape(v), sc = 1 + 0.12 * Math.sin(a * o.lobes) * smooth(0.7, 1, v); return [Math.cos(a) * r * sc, y - 0.08 * smooth(0.85, 1, v) * Math.abs(Math.sin(a * o.lobes)), Math.sin(a) * r * sc] }, { loop: true, glass: true, paint: (u, v, pp) => { const canal = Math.abs(Math.cos(u * TAU * o.canals / 2)) ** 30, rim = smooth(0.85, 1, v); m.flex(A / R, along(pp[1]), ph).skin(0.8 - canal * 0.3, 1, 0.4).ink(pal.backAt(0.35 + v * 0.55)).glow(rim > 0.5 ? pal.glow2 : pal.glow, (canal * 0.55 * Math.sin(Math.PI * v) + rim * 0.75) * ctx.lit) } })
+  turned(m, [0, 0.05, 0], [0, 1, 0], 0.16, PROFILES.drop, { sides: 5, paint: v => m.flex(A / R, along(0.05 + v * 0.6), ph).skin(0.7, 0.8).ink(pal.throat).glow(pal.glow, (0.3 + v * 0.5) * ctx.lit) })
+  const [rr, ry] = shape(1)
+  for (let i = 0; i < o.threads; i++) { const a = (i + 0.5) / o.threads * TAU + rng.range(-0.2, 0.2), s = [Math.cos(a) * rr * 0.92, ry, Math.sin(a) * rr * 0.92], L = o.trail * rng.range(0.6, 1.2); tube(m, [s, [s[0] * 1.05, ry + L * 0.5, s[2] * 1.05], [s[0] * 0.95, ry + L, s[2] * 0.95]], { sides: 3, cap: 'point', radius: t => 0.06 * (1 - t * 0.7), paint: t => m.flex(A / R, along(ry + t * L), ph).skin(0.7, 0.6).ink(pal.threadAt(t)).glow(pal.glow2, t * 0.6 * ctx.lit) }) }
+  m.held = false; m.at()
+}
+
+/** Jellyblossoms: glossy black wood in zigzags, and blossom that is all small clear bells, beating. */
+export function jellyblossom(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ vase: 3, spreading: 3, weeping: 2, old: 1 })), G = new Grower(rng), r0 = H * g.girth, o = rng.range(0, 99)
+  const bo = ctx.once('bell', r => ({ lobes: r.int(6, 10), canals: r.pick([4, 4, 6, 8]), threads: r.int(3, 6), trail: r.range(1, 2.6), deep: r.range(0.55, 1) }))
+  const lean = plan === 'old' ? rng.range(0.25, 0.4) : rng.range(0, 0.08), la = rng.range(0, TAU), bole = H * (plan === 'old' ? 0.22 : rng.range(0.24, 0.36))
+  const trunk = G.limb([0, 0, 0], [Math.cos(la) * Math.sin(lean), Math.cos(lean), Math.sin(la) * Math.sin(lean)], bole, { r0, r1: r0 * 0.75, steps: 7, wander: 0.4, flare: 0.8, tip: false })
+  const e = trunk.nodes[trunk.nodes.length - 1], n = rng.int(3, 5), a0 = rng.range(0, TAU), tilt0 = { vase: 0.45, spreading: 0.85, weeping: 0.7, old: 0.9 }[plan], rise = plan === 'weeping' ? -0.9 : plan === 'spreading' ? 0.05 : 0.3
+  // Zigzag: every fork kinks the line, as cherry wood does.
+  const fork = (from, d, L, r, level) => {
+    const last = level >= 4, b = G.limb(from.p, d, L, { r0: r, r1: r * (last ? 0.3 : 0.65), steps: last ? 4 : 6, wander: 0.35, rise: level > 1 ? rise : 0.2, depth: level, from, tip: last })
+    if (last) return
+    const end = b.nodes[b.nodes.length - 1], k = level >= 2 ? rng.int(2, 3) : 2
+    for (let i = 0; i < k; i++) { const s = around(b.dir, rng.range(0, TAU) + i * Math.PI), dd = norm(add(mul(b.dir, 0.9), mul(s, 0.8))); fork(end, dd, L * rng.range(0.6, 0.8), r * 0.66, level + 1) }
+  }
+  for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), t = tilt0 * rng.range(0.8, 1.2); fork(e, [Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)], H * g.reach * rng.range(0.85, 1.15), r0 * 0.6, 1) }
+  const sk = G.done(), black = pal.base.map((x, i) => mix(0.025, x * 0.6, 0.6))
+  flares(ctx, m, [0, 0, 0], r0, rng.int(4, 6), t => black)
+  m.skin(0.15, 0.85)
+  const band = (T, a, p) => smooth(0.86, 0.97, Math.sin(p[1] / r0 * 7 + noise(a * 2 + o, p[1] / r0, 0) * 1.5)) * (1 - T * 0.7)
+  for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 14, color: (t, T, a, p) => { const b = band(T, a, p), c = pal.stemAt(0.3 + T * 0.5); return black.map((x, i) => mix(mix(x, c[i] * 0.5, smooth(0.6, 1, T) * 0.6), pal.rim[i] * 0.55, b * 0.6)) } })
+  // Bells in clusters from short spurs, all over the finest wood.
+  const fine = sk.limbs.filter(l => l.depth >= 3), want = ctx.count(Math.round(g.bells)), per = Math.max(1, Math.round(want / fine.length / 4)), Rb = H * g.bellSize
+  for (const l of fine) for (let c = 0; c < per; c++) {
+    const q = on(l, rng.range(0.25, 1)), k = rng.int(3, 5), ph = q.phase + rng.next() * 0.3
+    for (let i = 0; i < k; i++) { const R = Rb * rng.range(0.7, 1.25), d = norm(add(around(q.dir, rng.range(0, TAU)), [0, -0.4, 0])), p = add(mad(q.p, d, R * rng.range(1, 2.2)), [0, -R * 0.4, 0]); if (p[1] < R * 4) continue; jellybell(ctx, m, q, p, R, ph + i * 0.08, bo) }
   }
   m.at()
 }

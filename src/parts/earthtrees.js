@@ -37,3 +37,8 @@ export function on(limb, s) {
 export const ring = (n, fn, a0 = 0) => { for (let i = 0; i < n; i++) fn(i, a0 + i / n * TAU) }
 /** n + 1 points of fn(t), t 0..1. */
 export const line = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n))
+/** Short root flares round a foot, sinking into the ground, painted by color(t) from the trunk outwards. */
+export function flares(ctx, m, p0, r0, n, color, { reach = [3, 6], skin = [0.25, 0.4] } = {}) {
+  const { rng } = ctx, a0 = rng.range(0, TAU)
+  for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), d = [Math.cos(a), 0, Math.sin(a)], l = r0 * rng.range(...reach); wood(ctx, m, line(ctx.k(8, 5), t => [p0[0] + d[0] * (r0 * 0.5 + l * t), r0 * 1.6 * (1 - t) ** 2, p0[2] + d[2] * (r0 * 0.5 + l * t)]), t => r0 * 0.45 * (1 - t * 0.8), { sides: 7, cap: 'point', bind: () => [0, 0], skin, color }) }
+}

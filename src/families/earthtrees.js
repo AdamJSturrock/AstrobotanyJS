@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { chimespire } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
-import { banyan } from '../parts/earthtrees-broad2.js'
+import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
 
 defineFamily({
   id: 'spruce', poster: 3, name: 'Chimespires', habitat: 'canopy', echo: 'spruce and fir',
@@ -38,4 +38,13 @@ defineFamily({
   genes: { girth: [0.05, 0.08], limbHeight: [0.5, 0.68, 0.6, 'Limb height', 'shape'], limbs: [3, 6, 4, 'Limbs', 'shape'], spread: [0.5, 0.85, 0.68, 'Reach', 'shape'], dome: [0.2, 0.38, 0.28, 'Crown depth', 'shape'], roots: [36, 70, 50, 'Hanging roots', 'cover'], landed: [0.15, 0.4, 0.25, 'Roots landed', 'cover'], pads: [170, 280, 220, 'Pads', 'tips'], padSize: [0.06, 0.1, 0.08, 'Pad size', 'tips'],
     restless: [0.6, 1.4], run: [0.5, 1], signal: [0.2, 0.5], train: [1.5, 3], sharp: [0.4, 0.9], dots: [0, 0.5], breath: [0, 0.3], beat: [0, 0], spark: [0, 0.3], rootCount: [5, 9] },
   build: banyan,
+})
+
+defineFamily({
+  id: 'cherry', poster: 3, name: 'Jellyblossoms', habitat: 'canopy', echo: 'cherry',
+  about: 'Glossy black wood in zigzags, banded like cherry bark, and a cloud of blossom that is all small clear bells. Every bell beats, slowly, like a jellyfish going nowhere.',
+  height: [3.5, 9], skins: { plain: 1 }, nouns: ['blossom', 'bell', 'jelly', 'sakura', 'pulse'],
+  genes: { girth: [0.035, 0.055], reach: [0.24, 0.36, 0.3, 'Limb length', 'shape'], bells: [420, 600, 500, 'Bells', 'tips'], bellSize: [0.02, 0.03, 0.025, 'Bell size', 'tips'],
+    beat: [0.55, 1], tempo: [0.3, 0.65], ring: [0.2, 0.7], signal: [0.2, 0.5], spark: [0, 0.3], run: [0, 0.3], restless: [0.1, 0.5], breath: [0, 0.2] },
+  build: jellyblossom,
 })
