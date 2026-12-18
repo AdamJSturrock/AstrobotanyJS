@@ -3,6 +3,7 @@
 import { kin1 } from '../parts/kin1.js'
 import { acorns, aerialRoot, beadPod, cistern, coins, figs, fins, hand, kapokHang, kapokShoot, plums, polyp, rain, ribbons, rosette, samaras, scrolls, sinew, sponge, strangler, tassels, windfall } from '../parts/kin1-woods.js'
 import { bells, fireTubes, flames, lampCup, puff, scabbard, seedCone, sparks, truss } from '../parts/kin1-blooms.js'
+import { anemoneCup, brush, cloudPad, clubTop, curtain, emberCone, jelly, larvaCone, parasol, rime, urchins } from '../parts/kin1-cones.js'
 
 kin1('Japanese Maple', {
   name: 'Handmaples', nouns: ['hand', 'palm', 'grasp', 'tier', 'ember'],
@@ -111,3 +112,45 @@ kin1('Persian Silk Tree', {
   about: 'A low, flat-topped tree of fern-fine leaves that fold at night, crowned in summer with pink powder puffs. Further gone, the puffs lengthen into heads of arching filaments lit at the tips, which sway like an anemone\'s arms and flinch from a touch.',
   genes: { restless: [0.6, 1.4], shy: [0.6, 1.6], wave: [0.2, 0.8] },
 }, { organ: puff, base: 0.35, sprays: 220 })
+
+kin1('Black Spruce', {
+  name: 'Clubspires', nouns: ['club', 'spire', 'mace', 'rime', 'knob'],
+  about: 'A narrow, ragged spire of the northern bogs, with drooping lower limbs and a dense club of branches at the very top. Further gone, the club swells into a melted knob that bristles with lit spines, and beads of rime that never melt string the drooping shoots.',
+  genes: { spark: [0.3, 0.9], ring: [0, 0.6], signal: [0.2, 0.6] },
+}, { organ: rime, extra: clubTop, share: 0.8 })
+
+kin1('Norway Spruce', {
+  name: 'Curtainspires', nouns: ['curtain', 'spire', 'larva', 'veil', 'cone'],
+  about: 'A tall cone of a tree whose upturned limbs hang curtains of branchlets, long cones dangling from the top. Further gone, the curtains become threads with sparks running down them, and the cones become segmented bodies that wriggle where they hang, lit between their rings.',
+  genes: { dots: [0.4, 1], restless: [0.3, 0.9], signal: [0.2, 0.7] },
+}, { organ: curtain, hang: larvaCone, sprays: 240 })
+
+kin1('European Larch', {
+  name: 'Urchinlarches', nouns: ['urchin', 'larch', 'tuft', 'rose', 'gold'],
+  about: 'A light, conical tree of the mountains that turns gold and drops its needles, which grow in soft tufts on short spurs among small upright cones. Further gone, every tuft becomes an urchin of lit spines and the cones open like roses with lit hearts.',
+  genes: { spark: [0.4, 1], breath: [0.1, 0.4], signal: [0.2, 0.6] },
+}, { organ: urchins, base: 0.5, swap: [0.1, 0.65], sprays: 200 })
+
+kin1('Italian Stone Pine', {
+  name: 'Bellpines', nouns: ['bell', 'parasol', 'jelly', 'canopy', 'dome'],
+  about: 'A tall, bare trunk carrying a flat umbrella of a crown, as the pines stand along an old road by the sea. Further gone, the umbrella becomes one living bell ribbed with light that beats over the tree, its rim streaming tentacles, and little jellies hang among the needles.',
+  genes: { beat: [0.4, 0.9], tempo: [0.15, 0.4], ring: [0.3, 0.9], wave: [0.2, 0.7] },
+}, { organ: jelly, extra: parasol, share: 0.3 })
+
+kin1('Japanese Black Pine', {
+  name: 'Candlepads', nouns: ['candle', 'pad', 'cloud', 'cushion', 'taper'],
+  about: 'A dark, twisted pine of the coast, leaning from the wind, its needles held in flat clouds and white candles of new growth standing up in spring. Further gone, the clouds become cushions of nubs and the candles stand lit out of them.',
+  genes: { breath: [0.2, 0.6], spark: [0.2, 0.7], sharp: [0.4, 1] },
+}, { organ: cloudPad, share: 0.85, swap: [0.1, 0.7], sprays: 220 })
+
+kin1('Scots Pine', {
+  name: 'Emberbrushes', nouns: ['ember', 'brush', 'plume', 'smoulder', 'cinder'],
+  about: 'A tall pine with a bare trunk, orange and flaking near the top, under a high, flat, uneven crown of paired blue-green needles. Further gone, the needles open into bottle brushes lit at every bristle, and the orange limbs smoulder with veins of light.',
+  genes: { run: [0.4, 1], signal: [-0.6, -0.2], throb: [0, 0.4] },
+}, { organ: brush, hang: emberCone, bark: (ctx, K) => K.A > 0.4 ? 5 : 0 }) // 5: the engine's veins of light
+
+kin1('Paraná Pine', {
+  name: 'Candelanemones', nouns: ['candelabrum', 'anemone', 'cup', 'arm', 'chalice'],
+  about: 'A long, bare column with its limbs bent up into a shallow bowl, tufts of hard leaves at their ends like the candles of a candelabrum. Further gone, every tuft opens into a cup ringed with arms that reach for the sky and rise as a ring of light passes.',
+  genes: { wave: [0.4, 1], ring: [0.4, 1], restless: [0.3, 0.9] },
+}, { organ: anemoneCup, share: 0.75, sprays: 200 })
