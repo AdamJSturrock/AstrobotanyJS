@@ -33,7 +33,7 @@ function orchidOptions(rng, ctx) {
 /** One moth orchid of radius R on faceFrame f (looking out along +y, dorsal brow toward +z). */
 export function orchidMaskHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } = {}) {
   const { rng, pal, lit, height: H } = ctx
-  const nu = Math.max(5, Math.round(9 * res)), nv = Math.max(7, Math.round(12 * res))
+  const nu = Math.max(6, Math.round(11 * res)), nv = Math.max(8, Math.round(14 * res))
   holdPivot(m, f.o, f.y, () => {
     // Ovary swelling behind the flower clasping the pedicel cleanly at f.o.
     m.at(f, R * 0.08)
@@ -56,69 +56,77 @@ export function orchidMaskHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 }
     }
 
     // 1. Dorsal hood-sepal curving forward like a crowned brow.
-    const hoodSh = { width: 0.34, at: 0.52, tip: 'point', cup: 0.55, reflex: 0.15, curl: -0.55, keel: 0.5, ruffle: o.wingRuffle * 0.6, waves: 4 }
+    const hoodSh = { width: 0.34, at: 0.52, tip: 'point', cup: 0.55, reflex: 0.15, curl: -0.55, keel: 0.5, ruffle: o.wingRuffle * 0.55, waves: 4 }
     sculptPetal(ctx, m, aroundFrame(f, Math.PI * 0.5, 1.22, R * 0.04, R * 0.02), R * 0.88, hoodSh, {
       phase, sway: 0.08, nu, nv,
       paint: (s, y) => {
         const vn = fanVein(s, y, 5), mid = 1 - smooth(0, 0.18, Math.abs(s))
-        const c = mixc(pal.discAt(clamp(0.18 + y * 0.72)), pal.rim, vn * 0.35 + mid * 0.2)
-        m.skin(0.78, 0.45, 0.2).ink(c, 0.55 + 0.45 * y).glow(pal.glow, clamp((1 - y) ** 2 * 0.35 + mid * 0.22) * lit)
+        const c = mixc(pal.discAt(clamp(0.16 + y * 0.72)), pal.rim, vn * 0.35 + mid * 0.22)
+        m.skin(0.78, 0.45, 0.2).ink(c, 0.55 + 0.45 * y).glow(pal.glow, clamp((1 - y) ** 2 * 0.38 + mid * 0.24) * lit)
       },
     })
 
-    // 2. Paired wide moth forewings with luminous ocellus eyespots.
-    const foreSh = { width: 0.58, at: 0.62, tip: 'round', cup: 0.16, reflex: 0.18, swirl: 0.28, ruffle: o.wingRuffle, waves: 4, keel: 0.2 }
+    // 2. Paired wide moth forewings with high-resolution silky margins & luminous ocellus eyespots.
+    const foreSh = { width: 0.58, at: 0.62, tip: 'round', cup: 0.16, reflex: 0.18, swirl: 0.28, ruffle: o.wingRuffle * 0.85, waves: 4, keel: 0.2 }
     for (const sg of [1, -1]) {
       const a = sg > 0 ? 0.14 : Math.PI - 0.14
       sculptPetal(ctx, m, aroundFrame(f, a, 1.48, R * 0.05, R * 0.03), R * o.wingSpan, foreSh, {
-        phase: (phase + 0.15 * sg + 1) % 1, sway: 0.11, mirror: sg, nu: Math.max(6, Math.round(10 * res)), nv,
+        phase: (phase + 0.15 * sg + 1) % 1, sway: 0.11, mirror: sg, nu: Math.max(8, Math.round(14 * res)), nv: Math.max(10, Math.round(16 * res)),
         paint: (s, y) => {
           const vn = fanVein(s, y, 6), edge = smooth(0.84, 1, Math.max(Math.abs(s), y))
           const dSpot = Math.hypot((s - sg * 0.08) * 1.15, (y - 0.56) * 1.45)
-          const eyeRing = o.eyespot ? smooth(0.32, 0.22, dSpot) * smooth(0.08, 0.18, dSpot) : 0
-          const eyeCore = o.eyespot ? 1 - smooth(0.09, 0.16, dSpot) : 0
-          let c = mixc(pal.discAt(clamp(0.15 + y * 0.78)), pal.rim, vn * 0.3 + edge * 0.35)
-          c = mixc(c, o.spotColor, eyeRing * 0.85)
-          c = mixc(c, pal.tip, eyeCore * 0.9)
-          const g = clamp(eyeCore * 0.88 + edge * 0.32 + (1 - smooth(0, 0.32, y)) * 0.35) * lit
+          const eyeRing = o.eyespot ? smooth(0.32, 0.21, dSpot) * smooth(0.08, 0.17, dSpot) : 0
+          const eyeCore = o.eyespot ? 1 - smooth(0.08, 0.15, dSpot) : 0
+          let c = mixc(pal.discAt(clamp(0.14 + y * 0.78)), pal.rim, vn * 0.32 + edge * 0.36)
+          c = mixc(c, o.spotColor, eyeRing * 0.9)
+          c = mixc(c, pal.tip, eyeCore * 0.94)
+          const g = clamp(eyeCore * 0.92 + edge * 0.34 + (1 - smooth(0, 0.32, y)) * 0.38) * lit
           m.skin(0.82, 0.48, 0.28).ink(c, 0.55 + 0.45 * y).glow(eyeCore > 0.3 ? pal.glow2 : pal.glow, g)
         },
       })
     }
 
-    // 3. Paired swallowtail hindwings tapering into graceful forward-sweeping tails (never curling back into the stalk or foliage).
+    // 3. Paired swallowtail hindwings tapering into graceful forward-sweeping tails.
     const hindSh = { width: 0.26, at: 0.36, tip: 'acute', cup: 0.25, reflex: 0.12, curl: -0.45, swirl: -0.15, twist: 0.35, keel: 0.45 }
-    const tailL = Math.min(R * o.tailLen * 0.82, Math.max(R * 0.45, (f.o[1] - H * 0.18) * 0.85))
+    const tailL = Math.min(R * o.tailLen * 0.86, Math.max(R * 0.48, (f.o[1] - H * 0.16) * 0.85))
     for (const sg of [1, -1]) {
       const a = -Math.PI * 0.5 + sg * 0.62
       sculptPetal(ctx, m, aroundFrame(f, a, 1.42, R * 0.04, -R * 0.02), tailL, hindSh, {
-        phase: (phase + 0.3 * sg + 1) % 1, sway: 0.14, mirror: sg, nu: Math.max(4, Math.round(6 * res)), nv,
+        phase: (phase + 0.3 * sg + 1) % 1, sway: 0.14, mirror: sg, nu: Math.max(5, Math.round(7 * res)), nv,
         paint: (s, y) => {
-          const vn = fanVein(s, y, 3), tipG = smooth(0.68, 1, y)
-          const c = mixc(pal.backAt(clamp(0.2 + y * 0.75)), pal.rim, vn * 0.3 + tipG * 0.45)
-          m.skin(0.76, 0.5, 0.25).ink(c, 0.55 + 0.45 * y).glow(pal.glow, clamp(tipG * 0.55 + (1 - y) ** 3 * 0.25) * lit)
+          const vn = fanVein(s, y, 3), tipG = smooth(0.66, 1, y)
+          const c = mixc(pal.backAt(clamp(0.2 + y * 0.75)), pal.rim, vn * 0.3 + tipG * 0.48)
+          m.skin(0.76, 0.5, 0.25).ink(c, 0.55 + 0.45 * y).glow(pal.glow, clamp(tipG * 0.6 + (1 - y) ** 3 * 0.25) * lit)
         },
       })
     }
 
-    // 4. Blazing sculpted labellum lip (ceremonial mask face) with dark veined landing pad, lit throat & curling moth-antennae.
-    const lipSh = { width: 0.52, at: 0.6, tip: 'notch', notch: 0.18, cup: 0.66, cupEnd: -0.08, reflex: 0.42, curl: 0.38, ruffle: o.lipFringe ? 0.22 : 0.12, waves: 5, keel: 0.18 }
-    const lipAt = sculptPetal(ctx, m, aroundFrame(f, -Math.PI * 0.5, 1.08, R * 0.05, -R * 0.01), R * 1.04, lipSh, {
-      phase: (phase + 0.5) % 1, sway: 0.09, nu: Math.max(6, Math.round(10 * res)), nv: Math.max(8, Math.round(12 * res)),
+    // 4. Blazing sculpted labellum lip (ceremonial mask face) with dark veined landing pad, lit throat, 3D callus bosses & moth-antennae.
+    const lipSh = { width: 0.54, at: 0.6, tip: 'notch', notch: 0.18, cup: 0.66, cupEnd: -0.08, reflex: 0.42, curl: 0.38, ruffle: o.lipFringe ? 0.2 : 0.11, waves: 5, keel: 0.18 }
+    const lipAt = sculptPetal(ctx, m, aroundFrame(f, -Math.PI * 0.5, 1.08, R * 0.05, -R * 0.01), R * 1.06, lipSh, {
+      phase: (phase + 0.5) % 1, sway: 0.09, nu: Math.max(8, Math.round(12 * res)), nv: Math.max(10, Math.round(14 * res)),
       paint: (s, y) => {
         const q = Math.abs(s), guide = Math.exp(-(((q - 0.22) / 0.065) ** 2)) * (1 - y * 0.42) + Math.exp(-((q / 0.055) ** 2)) * (1 - y * 0.2)
-        const throat = 1 - smooth(0, 0.44, y), edge = smooth(0.82, 1, Math.max(q, y))
+        const throat = 1 - smooth(0, 0.46, y), edge = smooth(0.82, 1, Math.max(q, y))
         const maskPatch = smooth(0.18, 0.45, y) * (1 - smooth(0.76, 0.94, y)) * smooth(0.14, 0.55, q)
         let c = mixc(pal.throat, pal.discAt(clamp(0.18 + y * 0.62)), smooth(0.14, 0.82, y))
-        c = mixc(c, o.spotColor, maskPatch * 0.72)
-        c = mixc(c, pal.tip, clamp(guide * 0.58 + throat * 0.42))
-        m.skin(0.82, 0.62, 0.28).ink(c, 0.52 + 0.48 * y).glow(o.lipColor, clamp(throat * 0.92 + guide * 0.64 + edge * 0.36) * lit)
+        c = mixc(c, o.spotColor, maskPatch * 0.78)
+        c = mixc(c, pal.tip, clamp(guide * 0.62 + throat * 0.45))
+        m.skin(0.82, 0.62, 0.28).ink(c, 0.5 + 0.5 * y).glow(o.lipColor, clamp(throat * 0.95 + guide * 0.68 + edge * 0.4) * lit)
       },
     })
+    // Sculpted 3D twin glowing mask-callus bosses nested inside the lip throat.
+    for (const sg of [1, -1]) {
+      const cp = lipAt(0.5 + sg * 0.1, 0.24)
+      m.at()
+      turned(m, cp, norm(add(f.y, mul(f.z, 0.4))), R * 0.048, rooted(PROFILES.bead), {
+        sides: 6, paint: v => m.flex(R * 1.06 * 0.09, 0.24, (phase + 0.5) % 1).skin(0.7, 0.95, 0.3).ink(mixc(pal.tip, pal.glow2, v * 0.5)).glow(pal.glow2, (0.75 + 0.25 * v) * lit),
+      })
+    }
     // Twin gracefully curling moth-antennae cirri sweeping from the lip jaw, sharing its sway at the base.
     for (const sg of [1, -1]) {
       const p0 = lipAt(0.5 + sg * 0.14, 0.62), outA = norm(add(mul(f.x, sg * 0.78), add(mul(f.y, 0.42), mul(f.z, -0.45))))
-      const Lc = R * 0.54, pts = []
+      const Lc = R * 0.56, pts = []
       let p = p0, d = outA
       for (let j = 0; j <= 8; j++) {
         const t = j / 8; pts.push(p); p = mad(p, d, Lc / 8)
@@ -126,12 +134,12 @@ export function orchidMaskHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 }
       }
       m.at()
       solidTube(m, cleanPath(pts), {
-        keepRoot: true, sides: 4, cap: 'round', radius: t => R * 0.014 * (1.2 - 0.65 * t),
-        paint: t => m.flex(R * 1.04 * 0.09, mix(0.62, 1, t), (phase + 0.5) % 1).skin(0.7, 0.85).ink(pal.threadAt(t)).glow(pal.glow2, (0.35 + 0.6 * t) * lit),
+        keepRoot: true, sides: 4, cap: 'round', radius: t => R * 0.015 * (1.2 - 0.65 * t),
+        paint: t => m.flex(R * 1.06 * 0.09, mix(0.62, 1, t), (phase + 0.5) % 1).skin(0.7, 0.85).ink(pal.threadAt(t)).glow(pal.glow2, (0.38 + 0.6 * t) * lit),
       })
       const tip = pts[8], td = norm(sub(tip, pts[7]))
-      turned(m, mad(tip, td, -R * 0.012), td, R * 0.022, rooted(PROFILES.club), {
-        sides: 5, paint: () => m.flex(R * 1.04 * 0.09, 1, (phase + 0.5) % 1).skin(0.7, 0.95).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
+      turned(m, mad(tip, td, -R * 0.012), td, R * 0.024, rooted(PROFILES.club), {
+        sides: 5, paint: () => m.flex(R * 1.06 * 0.09, 1, (phase + 0.5) % 1).skin(0.7, 0.95).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
       })
     }
 
@@ -141,46 +149,46 @@ export function orchidMaskHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 }
     for (let j = 0; j <= 6; j++) { cPts.push(cp); cp = mad(cp, cd, R * 0.34 / 6); cd = norm(add(cd, mul(f.z, -0.18))) }
     m.at()
     solidTube(m, cleanPath(cPts), {
-      keepRoot: true, sides: ctx.sides(8), cap: 'round', radius: t => R * mix(0.085, 0.058, t) * (1 + 0.38 * smooth(0.65, 1, t)),
-      paint: t => m.flex(0).skin(0.55, 0.72, 0.2).ink(mixc(pal.throat, pal.rim, t), 0.65 + 0.35 * t).glow(pal.glow, (0.25 + 0.5 * t) * lit),
+      keepRoot: true, sides: ctx.sides(8), cap: 'round', radius: t => R * mix(0.088, 0.06, t) * (1 + 0.4 * smooth(0.65, 1, t)),
+      paint: t => m.flex(0).skin(0.55, 0.72, 0.2).ink(mixc(pal.throat, pal.rim, t), 0.65 + 0.35 * t).glow(pal.glow, (0.28 + 0.54 * t) * lit),
     })
     for (const sg of [-1, 1]) {
       const ep = add(cPts[5], add(mul(f.x, sg * R * 0.065), mul(f.z, R * 0.03)))
-      turned(m, ep, f.y, R * 0.032, PROFILES.ball, {
-        sides: 6, paint: () => m.flex(0).skin(0.35, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+      turned(m, ep, f.y, R * 0.034, PROFILES.ball, {
+        sides: 6, paint: () => m.flex(0).skin(0.35, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, 0.94 * lit),
       })
     }
 
-    // 6. Graceful curved nectar spurs sweeping down and curling forward like crescents, staying well above basal leaves and clear of stalks.
-    const room = Math.max(0, f.o[1] - H * 0.22)
-    const spurL = Math.min(R * o.spurLen * 0.76, room * 0.72)
+    // 6. Long unmistakable trailing nectar spurs sweeping down and curving gracefully forward like glowing comet tails.
+    const room = Math.max(0, f.o[1] - H * 0.16)
+    const spurL = Math.min(R * o.spurLen * 1.02, room * 0.86)
     if (spurL > R * 0.32) {
       const countS = o.twinSpurs ? 2 : 1
       for (let k = 0; k < countS; k++) {
         const sg = countS === 1 ? 0 : k === 0 ? 1 : -1
-        const sPts = [], steps = ctx.k(12, 6)
-        let sp = add(mad(f.o, f.z, -R * 0.04), mul(f.x, sg * R * 0.035))
-        let sd = norm(add(mul(f.y, 0.1), add(mul(f.z, -0.88), mul(f.x, sg * 0.46))))
+        const sPts = [], steps = ctx.k(14, 7)
+        let sp = add(mad(f.o, f.z, -R * 0.04), mul(f.x, sg * R * 0.04))
+        let sd = norm(add(mul(f.y, 0.12), add(mul(f.z, -0.88), mul(f.x, sg * 0.44))))
         for (let j = 0; j <= steps; j++) {
           const t = j / steps
           sPts.push(sp)
           sp = mad(sp, sd, spurL / steps)
-          // Graceful J-hook curl sweeping down then gently forward & outward so spurs never drop like stiff stilts into the stem/leaves.
-          const goalD = norm(add([0, -1, 0], add(mul(f.y, 0.68 * smooth(0.35, 1, t)), mul(f.x, sg * 0.42))))
+          // Graceful J-hook curl sweeping downward then forward into clear open air.
+          const goalD = norm(add([0, -1, 0], add(mul(f.y, 0.74 * smooth(0.32, 1, t)), mul(f.x, sg * 0.42))))
           sd = steer(sd, goalD, 0.34 * (0.4 + t))
-          if (sp[1] < H * 0.22) sp = [sp[0], H * 0.22, sp[2]]
+          if (sp[1] < H * 0.16) sp = [sp[0], H * 0.16, sp[2]]
         }
         const cleanSp = cleanPath(sPts)
         m.at()
         solidTube(m, cleanSp, {
           keepRoot: true, sides: ctx.sides(6), cap: 'round',
-          radius: t => R * mix(0.052, 0.013, t ** 0.72) * (1 + 0.52 * smooth(0.84, 1, t)),
-          paint: t => m.flex(spurL * 0.14, t, phase).skin(0.75, 0.7, 0.2).ink(mixc(pal.backAt(0.4), pal.tip, smooth(0.65, 1, t)), 0.65 + 0.35 * t)
-            .glow(pal.glow2, smooth(0.55, 1, t) ** 1.6 * 0.95 * lit),
+          radius: t => R * mix(0.06, 0.017, t ** 0.72) * (1 + 0.56 * smooth(0.84, 1, t)),
+          paint: t => m.flex(spurL * 0.14, t, phase).skin(0.75, 0.74, 0.24).ink(mixc(pal.backAt(0.35), pal.tip, smooth(0.55, 1, t)), 0.65 + 0.35 * t)
+            .glow(pal.glow2, (0.12 + smooth(0.45, 1, t) ** 1.4 * 0.88) * lit),
         })
         const spEnd = cleanSp.at(-1), spDir = norm(sub(spEnd, cleanSp[Math.max(0, cleanSp.length - 2)]))
-        turned(m, mad(spEnd, spDir, -R * 0.014), spDir, R * 0.026, rooted(PROFILES.drop), {
-          sides: 6, paint: v => m.flex(spurL * 0.14, 1, phase).skin(0.65, 1, 0.45).ink(pal.tip).glow(pal.glow2, (0.7 + 0.3 * v) * lit),
+        turned(m, mad(spEnd, spDir, -R * 0.014), spDir, R * 0.032, rooted(PROFILES.drop), {
+          sides: 6, paint: v => m.flex(spurL * 0.14, 1, phase).skin(0.65, 1, 0.45).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * lit),
         })
       }
     }
@@ -227,26 +235,26 @@ export function buildOrchidmask(ctx, m) {
   const placed = [], stalks = []
   const spikePtsOf = (az, hFrac, reachFrac) => {
     const X = [Math.cos(az), 0, Math.sin(az)], h = H * hFrac, reach = H * reachFrac
-    return curve([[0, 0, 0], add(mul(X, reach * 0.14), [0, h * 0.52, 0]), add(mul(X, reach * 0.6), [0, h, 0]), add(mul(X, reach * 1.12), [0, h * 0.86, 0]), add(mul(X, reach * 1.45), [0, h * 0.56, 0])], ctx.k(28, 12))
+    return curve([[0, 0, 0], add(mul(X, reach * 0.12), [0, h * 0.54, 0]), add(mul(X, reach * 0.56), [0, h, 0]), add(mul(X, reach * 1.05), [0, h * 0.88, 0]), add(mul(X, reach * 1.32), [0, h * 0.68, 0])], ctx.k(28, 12))
   }
   const addSpike = (az, st, nBlooms, Rbase, res) => {
     const X = [Math.cos(az), 0, Math.sin(az)], Z = [-X[2], 0, X[0]]
     const total = nBlooms + 1
     for (let i = 0; i < total; i++) {
-      const u = total > 1 ? i / (total - 1) : 0.5, t = mix(0.42, 0.98, u), s = atPath(st.pts, t)
+      const u = total > 1 ? i / (total - 1) : 0.5, t = mix(0.46, 1.0, u), s = atPath(st.pts, t)
       const isBud = i >= nBlooms, sg = i % 2 ? 1 : -1
-      const R = Rbase * mix(1.04, 0.74, u) * (isBud ? 0.58 : 1)
-      // Pedicels reach cleanly outward from the arching spray so wide moth wings & tails stay completely clear of stalks and neighbors.
-      const faceD = norm(add(mul(Z, sg * 0.88), add(mul(X, 0.45), [0, 0.08, 0])))
-      const pedEnd = add(s.p, mul(faceD, R * (isBud ? 0.5 : 0.95)))
-      const boundR = isBud ? R * 0.65 : R * 1.36
-      const lowZone = [pedEnd[0], Math.max(H * 0.22, pedEnd[1] - R * 0.7), pedEnd[2]]
-      if (pedEnd[1] < H * 0.32 || !clearOf(placed, pedEnd, boundR, H * 0.025)) continue
-      if (stalks.some(sp => dist(sp, pedEnd) < R * (isBud ? 0.35 : 0.82) || (!isBud && dist(sp, lowZone) < R * 0.55))) continue
+      const R = Rbase * mix(1.06, 0.78, u) * (isBud ? 0.62 : 1)
+      // Pedicels step cleanly off alternating sides of the arch so 4-5 moths fan out without hitting stalks or neighbors.
+      const faceD = isBud ? norm(add(s.d, [0, 0.15, 0])) : norm(add(mul(Z, sg * 0.86), add(mul(X, 0.48), [0, 0.12, 0])))
+      const pedEnd = isBud ? s.p : add(s.p, mul(faceD, R * 0.86))
+      const boundR = isBud ? R * 0.52 : R * 1.12
+      const lowZone = [pedEnd[0], Math.max(H * 0.18, pedEnd[1] - R * 0.6), pedEnd[2]]
+      if (isBud ? !clearOf(placed, pedEnd, boundR, H * 0.01) : (pedEnd[1] < H * 0.28 || !clearOf(placed, pedEnd, boundR, H * 0.02))) continue
+      if (!isBud && stalks.some(sp => dist(sp, pedEnd) < R * 0.72 || dist(sp, lowZone) < R * 0.46)) continue
       placed.push({ p: pedEnd, r: boundR })
-      sculptStalk(ctx, m, [s.p, lerp(s.p, pedEnd, 0.5), pedEnd], r0 * 0.44, r0 * 0.34, { f0: t * 0.48, f1: t * 0.48 + 0.03, ph: az / TAU, flare: 0, sides: 5, inside: r0 * 0.6 })
-      m.bind(t * 0.48 + 0.03, az / TAU)
-      orchidMaskHead(ctx.fork(`om${Math.round(az * 9)}_${i}`), m, faceFrame(pedEnd, faceD), R, o, { open: isBud ? 0.2 : 1, phase: (az / TAU + i * 0.13) % 1, res })
+      if (!isBud) sculptStalk(ctx, m, [s.p, lerp(s.p, pedEnd, 0.5), pedEnd], r0 * 0.44, r0 * 0.34, { f0: t * 0.48, f1: t * 0.48 + 0.03, ph: az / TAU, flare: 0, sides: 5, inside: r0 * 0.6 })
+      m.bind(t * 0.48 + (isBud ? 0 : 0.03), az / TAU)
+      orchidMaskHead(ctx.fork(`om${Math.round(az * 9)}_${i}`), m, faceFrame(pedEnd, faceD), R, o, { open: isBud ? 0.22 : 1, phase: (az / TAU + i * 0.13) % 1, res })
     }
   }
 
@@ -410,35 +418,35 @@ function populateLilyTower(ctx, m, st, r0, Rbase, o, { tiers = o.tiers, perTier 
       stemLeaf(ctx, m, { p: s.p, dir: s.d, r: r0 * mix(1.1, 0.65, t), flex: fl, phase: st.bind[1] }, out, H * mix(0.16, 0.11, w), { width: 0.16, up: 0.35, reflex: 0.62, gloss: 0.65 })
     }
   }
-  // Stacked vertical whorls of upward-opening trumpet lilies with generous outward pedicels and full clearance!
-  for (let j = 0; j < tiers; j++) {
-    const u = tiers > 1 ? j / (tiers - 1) : 0.5, t = mix(startT, 0.92, u), s = atPath(st.pts, t), fl = mix(fMin, fMax, t)
-    const count = Math.max(2, Math.round(mix(perTier, Math.max(2, perTier - 1), u * 0.75)))
-    const R = Rbase * mix(1.04, 0.64, u)
-    const isTop = j === tiers - 1 && tiers >= 4
-    for (let i = 0; i < count; i++) {
-      const a = a0 + j * (Math.PI / count) + i / count * TAU + rng.range(-0.06, 0.06), out = [Math.cos(a), 0, Math.sin(a)]
-      const pedL = R * mix(0.96, 0.78, u)
-      const pedMid = add(s.p, add(mul(out, pedL * 0.6), [0, pedL * 0.18, 0]))
-      const pedEnd = add(s.p, add(mul(out, pedL), [0, pedL * 0.46, 0]))
-      const dir = norm(add(mul(out, mix(1.05, 0.8, u)), [0, mix(0.72, 0.98, u), 0]))
-      const center = mad(pedEnd, dir, R * 0.52), boundR = R * (isTop ? 0.48 : 0.78)
-      if (!clearOf(placed, center, boundR, H * 0.02)) continue
-      if (stalks.some(sp => dist(sp, center) < R * (isTop ? 0.4 : 0.76) + r0)) continue
-      placed.push({ p: center, r: boundR })
-      sculptStalk(ctx, m, [s.p, pedMid, pedEnd], r0 * 0.42, r0 * 0.3, { f0: fl, f1: fl + 0.03, ph: st.bind[1], flare: 0, sides: 5, inside: r0 * 0.6 })
-      m.bind(fl + 0.03, st.bind[1])
-      trumpetLilyHead(ctx.fork(`lt${j}_${i}`), m, safeFrame(pedEnd, dir, UP), R * rng.range(0.94, 1.05), o, { open: isTop ? 0.28 : mix(1, 0.78, u), phase: a / TAU, res })
+    // Stacked vertical whorls of upward-opening trumpet lilies with generous outward pedicels and full pagoda tiers!
+    for (let j = 0; j < tiers; j++) {
+      const u = tiers > 1 ? j / (tiers - 1) : 0.5, t = mix(startT, 0.92, u), s = atPath(st.pts, t), fl = mix(fMin, fMax, t)
+      const count = Math.max(2, Math.round(mix(perTier, Math.max(2, perTier - 1), u * 0.7)))
+      const R = Rbase * mix(1.08, 0.68, u)
+      const isTop = j === tiers - 1 && tiers >= 4
+      for (let i = 0; i < count; i++) {
+        const a = a0 + j * (Math.PI / count) + i / count * TAU + rng.range(-0.05, 0.05), out = [Math.cos(a), 0, Math.sin(a)]
+        const pedL = R * mix(0.94, 0.74, u)
+        const pedMid = add(s.p, add(mul(out, pedL * 0.58), [0, pedL * 0.18, 0]))
+        const pedEnd = add(s.p, add(mul(out, pedL), [0, pedL * 0.46, 0]))
+        const dir = norm(add(mul(out, mix(0.76, 0.56, u)), [0, mix(0.95, 1.16, u), 0]))
+        const center = mad(pedEnd, dir, R * 0.5), boundR = R * (isTop ? 0.44 : 0.7)
+        if (!clearOf(placed, center, boundR, H * 0.016)) continue
+        if (stalks.some(sp => dist(sp, center) < R * (isTop ? 0.36 : 0.66) + r0)) continue
+        placed.push({ p: center, r: boundR })
+        sculptStalk(ctx, m, [s.p, pedMid, pedEnd], r0 * 0.44, r0 * 0.32, { f0: fl, f1: fl + 0.03, ph: st.bind[1], flare: 0, sides: 5, inside: r0 * 0.6 })
+        m.bind(fl + 0.03, st.bind[1])
+        trumpetLilyHead(ctx.fork(`lt${j}_${i}`), m, safeFrame(pedEnd, dir, UP), R * rng.range(0.95, 1.06), o, { open: isTop ? 0.35 : mix(1, 0.82, u), phase: a / TAU, res })
+      }
+    }
+    // Crown apical bud right on the gracefully tapered tower tip so no bare stem ends show.
+    const apexCenter = mad(st.top, st.dir, Rbase * 0.24)
+    if (clearOf(placed, apexCenter, Rbase * 0.26, H * 0.01)) {
+      placed.push({ p: apexCenter, r: Rbase * 0.26 })
+      m.bind(fMax, st.bind[1])
+      trumpetLilyHead(ctx.fork('apex'), m, safeFrame(st.top, st.dir), Rbase * 0.52, o, { open: 0.24, phase: 0, res: 0.65 })
     }
   }
-  // Crown apical bud right on the gracefully tapered tower tip.
-  const apexCenter = mad(st.top, st.dir, Rbase * 0.28)
-  if (clearOf(placed, apexCenter, Rbase * 0.34, H * 0.012)) {
-    placed.push({ p: apexCenter, r: Rbase * 0.34 })
-    m.bind(fMax, st.bind[1])
-    trumpetLilyHead(ctx.fork('apex'), m, safeFrame(st.top, st.dir), Rbase * 0.48, o, { open: 0.18, phase: 0, res: 0.6 })
-  }
-}
 
 export function buildLilytower(ctx, m) {
   const { rng, g, height: H } = ctx
@@ -452,7 +460,7 @@ export function buildLilytower(ctx, m) {
   if (plan === 'pagoda') {
     const lean = [Math.cos(a0) * H * 0.09, 0, Math.sin(a0) * H * 0.09]
     const st = sculptStalk(ctx, m, curve([[0, 0, 0], [lean[0] * 0.6, H * 0.34, lean[2] * 0.6], [-lean[0] * 0.25, H * 0.68, -lean[2] * 0.25], [lean[0] * 0.7, H * 0.94, lean[2] * 0.7]], ctx.k(26, 12)), r0 * 1.35, r0 * 0.32, { f0: 0, f1: 0.42, ph: 0.1, ribs: 8, dark: 0.78 })
-    populateLilyTower(ctx, m, st, r0, H * 0.145 * sz, o, { tiers: clamp(o.tiers, 4, 5), perTier: clamp(o.perTier, 3, 4), startT: 0.34, res: 0.78, placed, stalks: st.pts })
+    populateLilyTower(ctx, m, st, r0, H * 0.168 * sz, o, { tiers: clamp(o.tiers, 4, 5), perTier: clamp(o.perTier, 3, 4), startT: 0.34, res: 0.78, placed, stalks: st.pts })
   } else if (plan === 'candelabra') {
     const main = sculptStalk(ctx, m, curve([[0, 0, 0], [Math.cos(a0) * H * 0.03, H * 0.48, Math.sin(a0) * H * 0.03], [Math.cos(a0 + 0.4) * H * 0.05, H * 0.95, Math.sin(a0 + 0.4) * H * 0.05]], ctx.k(24, 10)), r0 * 1.45, r0 * 0.3, { f0: 0, f1: 0.42, ph: 0.1, ribs: 8, dark: 0.76 })
     const branches = rng.int(2, 3), subStalks = [], allPts = [...main.pts]
@@ -462,8 +470,8 @@ export function buildLilytower(ctx, m) {
       const bSt = sculptStalk(ctx, m, curve([q.p, add(q.p, add(mul(out, reach * 0.76), [0, H * 0.1, 0])), add(q.p, add(mul(out, reach * 0.98), [0, H * 0.28, 0])), top], ctx.k(16, 7)), r0 * 0.85, r0 * 0.28, { f0: bt * 0.42, f1: 0.44, ph: 0.1, flare: 0.1, inside: r0 * 1.1 })
       subStalks.push(bSt); allPts.push(...bSt.pts)
     }
-    populateLilyTower(ctx.fork('main'), m, main, r0, H * 0.135 * sz, o, { tiers: 3, perTier: 3, startT: 0.48, res: 0.7, placed, stalks: allPts })
-    subStalks.forEach((bSt, i) => populateLilyTower(ctx.fork('br' + i), m, bSt, r0 * 0.75, H * 0.105 * sz, o, { tiers: 2, perTier: 3, startT: 0.52, res: 0.62, placed, stalks: allPts }))
+    populateLilyTower(ctx.fork('main'), m, main, r0, H * 0.152 * sz, o, { tiers: 3, perTier: 3, startT: 0.48, res: 0.7, placed, stalks: allPts })
+    subStalks.forEach((bSt, i) => populateLilyTower(ctx.fork('br' + i), m, bSt, r0 * 0.75, H * 0.122 * sz, o, { tiers: 2, perTier: 3, startT: 0.52, res: 0.62, placed, stalks: allPts }))
   } else if (plan === 'grove') {
     const k = rng.int(3, 4), built = [], allPts = []
     for (let i = 0; i < k; i++) {
@@ -473,7 +481,7 @@ export function buildLilytower(ctx, m) {
       built.push({ st, i }); allPts.push(...st.pts)
     }
     for (const { st, i } of built) {
-      populateLilyTower(ctx.fork('gr' + i), m, st, r0 * 0.85, H * (i === 0 ? 0.125 : 0.102) * sz, o, { tiers: i === 0 ? 4 : 3, perTier: 3, startT: 0.38, res: 0.64, placed, stalks: allPts })
+      populateLilyTower(ctx.fork('gr' + i), m, st, r0 * 0.85, H * (i === 0 ? 0.145 : 0.118) * sz, o, { tiers: i === 0 ? 4 : 3, perTier: 3, startT: 0.38, res: 0.64, placed, stalks: allPts })
     }
   } else {
     // Spiral column: continuous golden-angle staircase of upward trumpet lilies climbing one curved column with clean spacing.
@@ -481,17 +489,19 @@ export function buildLilytower(ctx, m) {
     const n = clamp(Math.round(o.tiers * 3.0), 10, 15)
     for (let i = 0; i < n; i++) {
       const u = i / Math.max(1, n - 1), t = mix(0.28, 0.95, u), s = atPath(st.pts, t), a = a0 + i * GOLDEN
-      const out = [Math.cos(a), 0, Math.sin(a)], R = H * mix(0.16, 0.095, u) * sz, pedL = R * 0.92
+      const out = [Math.cos(a), 0, Math.sin(a)], R = H * mix(0.18, 0.105, u) * sz, pedL = R * 0.9
       const pedEnd = add(s.p, add(mul(out, pedL), [0, pedL * 0.48, 0]))
-      const dir = norm(add(mul(out, mix(0.98, 0.72, u)), [0, mix(0.75, 1.02, u), 0]))
-      const center = mad(pedEnd, dir, R * 0.52), boundR = R * (u > 0.85 ? 0.48 : 0.76)
-      if (!clearOf(placed, center, boundR, H * 0.018)) continue
-      if (st.pts.some(sp => dist(sp, center) < R * 0.76 + r0)) continue
+      const dir = norm(add(mul(out, mix(0.76, 0.56, u)), [0, mix(0.95, 1.15, u), 0]))
+      const center = mad(pedEnd, dir, R * 0.5), boundR = R * (u > 0.85 ? 0.44 : 0.7)
+      if (!clearOf(placed, center, boundR, H * 0.015)) continue
+      if (st.pts.some(sp => dist(sp, center) < R * 0.66 + r0)) continue
       placed.push({ p: center, r: boundR })
-      sculptStalk(ctx, m, [s.p, lerp(s.p, pedEnd, 0.5), pedEnd], r0 * 0.42, r0 * 0.3, { f0: t * 0.44, f1: t * 0.44 + 0.03, ph: 0.15, flare: 0, sides: 5, inside: r0 * 0.6 })
+      sculptStalk(ctx, m, [s.p, lerp(s.p, pedEnd, 0.5), pedEnd], r0 * 0.44, r0 * 0.32, { f0: t * 0.44, f1: t * 0.44 + 0.03, ph: 0.15, flare: 0, sides: 5, inside: r0 * 0.6 })
       m.bind(t * 0.44 + 0.03, 0.15)
-      trumpetLilyHead(ctx.fork('sc' + i), m, safeFrame(pedEnd, dir, UP), R, o, { open: u > 0.85 ? 0.25 : mix(1, 0.75, u), phase: a / TAU, res: 0.72 })
+      trumpetLilyHead(ctx.fork('sc' + i), m, safeFrame(pedEnd, dir, UP), R, o, { open: u > 0.85 ? 0.32 : mix(1, 0.78, u), phase: a / TAU, res: 0.72 })
     }
+    m.bind(0.44, 0.15)
+    trumpetLilyHead(ctx.fork('sc_apex'), m, safeFrame(st.top, st.dir), H * 0.085 * sz, o, { open: 0.25, phase: 0, res: 0.62 })
   }
   m.at()
 }
@@ -520,22 +530,25 @@ function poppyOptions(rng, ctx) {
 /** One crumpled-silk veilpoppy of radius R on frame f (grows along +y). */
 export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } = {}) {
   const { rng, pal, lit } = ctx, rainbow = iridColor(ctx, 'poppy-film', 120)
-  const rCap = R * 0.19, nu = Math.max(8, Math.round(13 * res)), nv = Math.max(8, Math.round(13 * res))
+  const rCap = R * 0.19, nu = Math.max(10, Math.round(16 * res)), nv = Math.max(10, Math.round(16 * res))
   holdPivot(m, f.o, f.y, () => {
     if (open < 0.35) {
-      // Heavy bristled nodding unopened poppy calyx bud with silk peeking through a seam!
+      // Ribbed nodding unopened poppy calyx bud with a luminous silk seam splitting the two-valved sepal shell.
       m.at(f, R * 0.36)
-      surface(m, ctx.sides(14), ctx.k(10, 6), (u, v) => {
-        const a = u * TAU, b = v * Math.PI, seam = Math.abs(Math.sin(a)) < 0.16 ? 0.9 : 1
-        const r = Math.sin(b) * (0.85 + 0.15 * Math.sin(b * 2)) * seam
-        return [Math.cos(a) * r, (1 - Math.cos(b)) * 1.15 - 0.1, Math.sin(a) * r]
+      surface(m, ctx.sides(16), ctx.k(12, 6), (u, v) => {
+        const a = u * TAU, b = v * Math.PI, seam = Math.abs(Math.sin(a)) < 0.14 ? 0.88 : 1
+        const rib = 1 + 0.05 * Math.cos(a * 10) * Math.sin(b)
+        const r = Math.sin(b) * (0.84 + 0.16 * Math.sin(b * 2)) * seam * rib
+        return [Math.cos(a) * r, (1 - Math.cos(b)) * 1.18 - 0.1, Math.sin(a) * r]
       }, {
         loop: true,
         paint: (u, v) => {
-          const seam = smooth(0.18, 0.04, Math.abs(Math.sin(u * TAU))) * smooth(0.25, 0.85, v)
-          m.flex(0.08, v, phase).skin(0.35 + seam * 0.55, 0.4 + seam * 0.5, seam * 0.7)
-            .ink(mixc(tint(pal.leafAt(0.2 + v * 0.35), 0.72), pal.discAt(0.75), seam), 0.55 + 0.45 * v)
-            .glow(pal.glow, seam * 0.6 * lit)
+          const a = u * TAU, seam = smooth(0.16, 0.03, Math.abs(Math.sin(a))) * smooth(0.22, 0.88, v)
+          const groove = Math.abs(Math.cos(a * 5)) ** 2
+          const bark = tint(pal.leafAt(0.16 + v * 0.32), 0.58 * (1 - groove * 0.18))
+          m.flex(0.08, v, phase).skin(0.28 + seam * 0.65, 0.3 + seam * 0.55, seam * 0.7)
+            .ink(mixc(bark, pal.discAt(0.78), seam), 0.52 + 0.48 * v)
+            .glow(pal.glow, seam * 0.72 * lit)
         },
       })
       m.at()
@@ -543,7 +556,7 @@ export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } 
     }
 
     // Dark receptacle cup cradling the open silk goblet and dense dark stamen crown.
-    dressCalyx(ctx, m, f, rCap * 1.12, { sepals: 0, dark: 0.62, phase })
+    dressCalyx(ctx, m, f, rCap * 1.12, { sepals: 0, dark: 0.58, phase })
 
     // 2 open overlapping whorls of wide, softly billowing crumpled-silk thin-film petals.
     for (let layer = 0; layer < o.layers; layer++) {
@@ -555,8 +568,8 @@ export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } 
         const sh = {
           width: mix(0.76, 0.68, frac), at: 0.64, tip: rng.pick(['round', 'square', 'notch']), notch: 0.07,
           claw: 0.08, clawLen: 0.04, cup: mix(0.42, 0.58, frac), cupEnd: mix(-0.06, 0.12, frac),
-          reflex: mix(0.24, 0.02, frac), curl: rng.range(-0.12, 0.24),
-          ruffle: o.ruffle, waves: rng.range(3.0, 4.5), crinkle: o.crinkle, crinkleFreq: rng.range(2.6, 3.8),
+          reflex: mix(0.24, 0.02, frac), curl: rng.range(-0.12, 0.22),
+          ruffle: o.ruffle * 0.85, waves: rng.range(2.8, 4.0), crinkle: o.crinkle * 0.88, crinkleFreq: rng.range(2.4, 3.5),
           keel: 0.06, seed: o.seed + i * 2.7 + layer * 7.1,
         }
         sculptPetal(ctx, m, aroundFrame(f, a, tilt, rCap * (0.72 - frac * 0.14), rCap * (0.18 + frac * 0.12)), L * rng.range(0.95, 1.05), sh, {
@@ -567,10 +580,10 @@ export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } 
             const blotch = o.blotch ? (1 - smooth(0.08, 0.36, y + q * 0.16)) : 0
             const film = rainbow(y * 0.75 + s * 0.4 + crease * 0.28 + layer * 0.3)
             let c = mixc(pal.discAt(clamp(0.26 + y * 0.68)), film, 0.34)
-            c = mixc(c, o.darkInk, blotch * 0.92)
-            c = mixc(c, pal.tip, edge * 0.34)
-            const g = clamp((edge * 0.52 + crease * 0.16 * smooth(0.28, 1, y)) * (1 - blotch * 0.92)) * lit
-            m.skin(0.96 - blotch * 0.58, 0.55 + crease * 0.32, o.pearl * (1 - blotch * 0.72))
+            c = mixc(c, o.darkInk, blotch * 0.94)
+            c = mixc(c, pal.tip, edge * 0.36)
+            const g = clamp((edge * 0.54 + crease * 0.18 * smooth(0.28, 1, y)) * (1 - blotch * 0.92)) * lit
+            m.skin(0.96 - blotch * 0.62, 0.55 + crease * 0.34, o.pearl * (1 - blotch * 0.72))
               .ink(c, 0.54 + 0.46 * smooth(0, 0.35, y))
               .glow(edge > 0.48 ? pal.glow2 : pal.glow, g)
           },
@@ -585,9 +598,9 @@ export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } 
       sides: ctx.sides(16), section: (t, v) => 1 + (v > 0.7 ? 0.14 : 0.07) * Math.cos(t * 10),
       paint: v => {
         const starTop = smooth(0.84, 1, v)
-        m.flex(0).skin(0.16 + starTop * 0.4, 0.45 + starTop * 0.42, 0.15)
-          .ink(mixc(o.darkInk, pal.throat, starTop * 0.58), 0.42 + 0.58 * v)
-          .glow(pal.glow, starTop * 0.8 * lit)
+        m.flex(0).skin(0.14 + starTop * 0.4, 0.45 + starTop * 0.42, 0.15)
+          .ink(mixc(tint(o.darkInk, 0.7), pal.throat, starTop * 0.58), 0.38 + 0.62 * v)
+          .glow(pal.glow, starTop * 0.85 * lit)
       },
     })
     m.at()
@@ -596,14 +609,14 @@ export function veilPoppyHead(ctx, m, f, R, o, { open = 1, phase = 0, res = 1 } 
     const ns = Math.max(18, ctx.count(Math.round(o.stamens * res)))
     for (let i = 0; i < ns; i++) {
       const ring = i / ns, a = i * GOLDEN + o.seed
-      const tilt = mix(0.26, 0.86, ring ** 0.7), rad = rCap * mix(0.68, 0.98, ring)
+      const tilt = mix(0.26, 0.88, ring ** 0.7), rad = rCap * mix(0.68, 0.98, ring)
       const q = aroundFrame(f, a, tilt, rad, rCap * 0.44)
-      const L = R * mix(0.36, 0.5, ring) * rng.range(0.9, 1.12)
+      const L = R * mix(0.4, 0.55, ring) * rng.range(0.9, 1.12)
       stamen(ctx, m, q.o, q.y, L, {
-        r: R * 0.0095, steps: 5, droop: 0.08, curl: -0.45, axis: q.x,
-        antherScale: 2.4, antherKind: 'bead', phase: (phase + a / TAU) % 1, sway: 0.12,
-        filInk: () => o.darkInk, antherInk: v => mixc(o.darkInk, pal.tip, smooth(0.38, 1, v)),
-        filGlow: 0, antherGlow: 0.88,
+        r: R * 0.01, steps: 5, droop: 0.08, curl: -0.45, axis: q.x,
+        antherScale: 2.5, antherKind: 'bead', phase: (phase + a / TAU) % 1, sway: 0.12,
+        filInk: () => tint(o.darkInk, 0.65), antherInk: v => mixc(o.darkInk, pal.tip, smooth(0.32, 1, v)),
+        filGlow: 0, antherGlow: 0.92,
       })
     }
   })
@@ -722,14 +735,14 @@ function crownSeedPod(ctx, m, f, r, o, { young = true, phase = 0 } = {}) {
     },
   })
   // Golden-angle array of blazing lantern-seeds perched proudly in dark rimmed jewel sockets across the crown floor!
-  const floorY = rr => rr < 0.55 ? mix(0.92, 0.94, rr / 0.55) : mix(0.94, 1.02, clamp((rr - 0.55) / 0.33))
+  const floorY = rr => rr < 0.55 ? mix(0.94, 0.98, rr / 0.55) : mix(0.98, 1.04, clamp((rr - 0.55) / 0.33))
   spiral(ctx.count(o.seeds), (i, q, a) => {
     const rr = q * 0.74, px = Math.cos(a) * rr, pz = Math.sin(a) * rr, fy = floorY(rr)
-    turned(m, [px, fy - 0.03, pz], UP, 0.15, rooted([[1, 0], [1.14, 0.36], [0.82, 0.62], [0, 0.56]], 0.08), {
-      sides: 6, paint: () => m.flex(0).skin(0.3, 0.7).ink(tint(pal.base, 0.45), 0.45).glow(pal.glow, 0.35 * lit),
+    turned(m, [px, fy - 0.03, pz], UP, 0.17, rooted([[1, 0], [1.14, 0.38], [0.84, 0.66], [0, 0.58]], 0.08), {
+      sides: 6, paint: () => m.flex(0).skin(0.26, 0.75).ink(tint(pal.base, 0.32), 0.45).glow(pal.glow, 0.38 * lit),
     })
-    turned(m, [px, fy + 0.02, pz], UP, 0.125, PROFILES.ball, {
-      sides: 6, paint: v => m.flex(0).skin(0.65, 1, 0.45).ink(mixc(pal.tip, pal.glow2, 0.5 + 0.3 * v), 1).glow(i % 2 ? pal.glow2 : pal.glow, (0.85 + 0.15 * v) * lit),
+    turned(m, [px, fy + 0.04, pz], UP, 0.16, PROFILES.ball, {
+      sides: 7, paint: v => m.flex(0).skin(0.7, 1, 0.45).ink(mixc(pal.tip, pal.glow2, 0.45 + 0.4 * v), 1).glow(i % 2 ? pal.glow2 : pal.glow, (0.9 + 0.1 * v) * lit),
     })
   })
   m.at()
@@ -772,9 +785,9 @@ export function crownLotusHead(ctx, m, f, R, o, { open = 1, podOnly = false, pha
         paint: (s, y) => {
           const vn = fanVein(s, y, 5), q = Math.abs(s)
           const rim = smooth(0.84, 1, Math.max(q, y)) ** 1.6, throat = (1 - smooth(0, 0.3, y)) ** 2.2
-          const c = mixc(tint(pal.discAt(clamp(0.18 + y * 0.62 + k * 0.1)), 0.74), pal.rim, rim * 0.5 + vn * 0.25)
-          m.skin(clamp(0.93 - vn * 0.2 - rim * 0.16, 0.55, 0.96), 1, o.pearl)
-            .ink(c, 1).glow(rim > 0.4 ? pal.glow2 : pal.glow, clamp(rim * 0.42 + vn * 0.22 + throat * 0.32) * lit)
+          const c = mixc(tint(pal.discAt(clamp(0.14 + y * 0.58 + k * 0.1)), 0.6), pal.rim, rim * 0.52 + vn * 0.28)
+          m.skin(clamp(0.95 - vn * 0.2 - rim * 0.18, 0.55, 0.97), 1, o.pearl)
+            .ink(c, 1).glow(rim > 0.38 ? pal.glow2 : pal.glow, clamp(rim * 0.44 + vn * 0.24 + throat * 0.35) * lit)
         },
       })
     }
@@ -853,7 +866,9 @@ export function buildCrownlotus(ctx, m) {
   for (const [i, hd] of heads.entries()) {
     const base = i === 0 ? [0, 0, 0] : [hd.top[0] * 0.35, 0, hd.top[2] * 0.35]
     addRhizome(base, hd.a / TAU)
-    const dir = norm([Math.cos(hd.a) * (i === 0 ? 0.34 : 0.28), 0.95, Math.sin(hd.a) * (i === 0 ? 0.34 : 0.28)])
+    // Tilt lotus bowls and seed-crowns gently outward so the viewer gazes right into the glowing seed-lantern crown!
+    const tiltOut = hd.podOnly ? 0.64 : i === 0 ? 0.54 : 0.48
+    const dir = norm([Math.cos(hd.a) * tiltOut, 0.88, Math.sin(hd.a) * tiltOut])
     sculptStalk(ctx, m, curve([base, add(lerp(base, hd.top, 0.52), [Math.cos(hd.a) * H * 0.04, 0, Math.sin(hd.a) * H * 0.04]), mad(hd.top, dir, -hd.R * 0.16), hd.top], ctx.k(18, 8)), r0 * (i === 0 ? 1.35 : 0.95), r0 * 0.72, { f0: 0, f1: 0.34, ph: hd.a / TAU, ribs: 7, dark: 0.82 })
     m.bind(0.34, hd.a / TAU)
     crownLotusHead(ctx.fork('cl' + i), m, safeFrame(hd.top, dir), hd.R, o, { open: hd.isBud ? 0.28 : 1, podOnly: hd.podOnly, phase: hd.a / TAU, res: i === 0 ? 1 : 0.74 })
@@ -943,9 +958,9 @@ export function sunwheelHead(ctx, m, f, R, o, { scaleCount = 1, phase = 0, res =
           paint: (s, y) => {
             const vn = fanVein(s, y, 4), edge = smooth(0.84, 1, Math.abs(s))
             const baseHot = (1 - smooth(0, 0.34, y)) ** 1.8
-            const c = mixc(pal.discAt(clamp(0.2 + y * 0.72)), o.veinColor, vn * 0.28)
-            m.skin(0.82, 0.42, 0.12).ink(mixc(c, pal.rim, edge * 0.3 + baseHot * 0.25), 0.55 + 0.45 * y)
-              .glow(baseHot > 0.35 ? pal.glow : pal.glow2, clamp(baseHot * 0.65 + edge * 0.24) * lit)
+            const c = mixc(pal.discAt(clamp(0.18 + y * 0.74)), o.veinColor, vn * 0.32)
+            m.skin(0.82, 0.42, 0.12).ink(mixc(c, pal.rim, edge * 0.3 + baseHot * 0.25), 0.52 + 0.48 * y)
+              .glow(baseHot > 0.35 ? pal.glow : pal.glow2, clamp(baseHot * 0.68 + vn * 0.22 * (1 - y * 0.4) + edge * 0.26) * lit)
           },
         })
       }
@@ -967,12 +982,13 @@ export function sunwheelHead(ctx, m, f, R, o, { scaleCount = 1, phase = 0, res =
       turned(m, [px, h, pz], d, fSize, prof, {
         sides, section: openFloret ? t => 0.76 + 0.3 * Math.cos(t * 5) : null,
         paint: v => {
-          const innerDark = q < 0.42 ? tint(pal.base, 0.28) : tint(pal.base, 0.45)
-          const coreCol = mixc(innerDark, pal.throat, activeRing * 0.72)
-          const tipCol = openFloret ? mixc(pal.tip, pal.glow2, 0.55) : q < 0.42 ? mixc(tint(pal.base, 0.45), pal.discAt(0.35), v * 0.65) : mixc(tint(pal.discAt(0.35), 0.72), pal.rim, v * 0.45)
-          const g = (activeRing * (0.52 + 0.48 * v) + (q > 0.8 ? 0.22 * v : 0.06 * (1 - q))) * lit
-          m.flex(0).skin(0.4 + activeRing * 0.35, 0.55 + (1 - activeRing) * 0.28, 0.12)
-            .ink(mixc(coreCol, tipCol, v), 0.42 + 0.58 * v).glow(activeRing > 0.35 ? pal.glow2 : pal.glow, clamp(g))
+          const innerDark = q < 0.44 ? tint(pal.base, 0.16) : tint(pal.base, 0.34)
+          const spiralWave = 0.5 + 0.5 * Math.sin(i * 0.48 + o.seed)
+          const coreCol = mixc(innerDark, pal.throat, activeRing * 0.76)
+          const tipCol = openFloret ? mixc(pal.tip, pal.glow2, 0.55) : q < 0.44 ? mixc(tint(pal.base, 0.28), pal.discAt(0.24), v * 0.52) : mixc(tint(pal.discAt(0.32), 0.64), pal.rim, v * 0.42)
+          const g = (activeRing * (0.58 + 0.42 * v) + spiralWave ** 3 * 0.35 * v + (q > 0.8 ? 0.26 * v : 0.04)) * lit
+          m.flex(0).skin(0.36 + activeRing * 0.38, 0.55 + (1 - activeRing) * 0.28, 0.12)
+            .ink(mixc(coreCol, tipCol, v), 0.36 + 0.64 * v).glow(activeRing > 0.35 ? pal.glow2 : pal.glow, clamp(g))
         },
       })
     })
@@ -991,13 +1007,13 @@ export function buildSunwheel(ctx, m) {
   const sunTurn = () => norm(add(sunDir, mul(rng.dir(), 0.1)))
   groundRoots(ctx, m, foot(r0 * 0.9))
 
-  // Keep stem leaves strictly below the head zone so big beating sunwheels never brush foliage.
+  // Keep generous heart-shaped stem leaves strictly below the head zone so big sunwheels never brush foliage.
   const climbLeaves = (st, n, scaleL = 1, maxT = 0.54, maxY = H * 0.42) => {
     const a0 = rng.range(0, TAU)
     for (let i = 0; i < n; i++) {
       const t = mix(0.1, maxT, i / Math.max(1, n - 1)), s = atPath(st.pts, t), a = a0 + i * GOLDEN
       if (s.p[1] > maxY) continue
-      stemLeaf(ctx, m, { p: s.p, dir: s.d, r: r0 * mix(1.1, 0.65, t), flex: t * st.bind[0], phase: st.bind[1] }, [Math.cos(a), 0, Math.sin(a)], H * mix(0.22, 0.13, i / n) * scaleL, { width: 0.28, heart: true, up: 0.28, reflex: 0.58 })
+      stemLeaf(ctx, m, { p: s.p, dir: s.d, r: r0 * mix(1.1, 0.65, t), flex: t * st.bind[0], phase: st.bind[1] }, [Math.cos(a), 0, Math.sin(a)], H * mix(0.28, 0.18, i / n) * scaleL, { width: 0.32, heart: true, up: 0.28, reflex: 0.58 })
     }
   }
   const approachPts = (base, top, face, R, midLift = 0.44) => {

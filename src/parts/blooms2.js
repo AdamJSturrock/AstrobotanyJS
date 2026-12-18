@@ -182,12 +182,12 @@ export function sculptStalk(ctx, m, pts, r0, r1, {
     },
   })
   if (facets >= 3) {
-    // Faceted tubes split corner indices for flat shading; cap the open bottom ring explicitly when not buried.
+    // Faceted tubes double corner indices for flat shading; fan ALL bottom edges (including zero-width bridges) so every index edge is closed.
     if (!inside) {
       const k = Math.round(facets), per = Math.max(1, Math.round(ctx.sides(sides) / k)), cols = k * (per + 1)
       const s0 = base, c = P[0], n = mul(fs[0].y, -1), ci = m.v(c[0], c[1], c[2], n[0], n[1], n[2])
       for (const [A, w] of [['inkA', 4], ['glowA', 4], ['skinA', 4], ['bindA', 4], ['rootA', 7]]) m[A].set(m[A].slice(s0 * w, s0 * w + w), ci * w)
-      for (let i = 0; i < cols; i++) if (i % (per + 1) !== per) m.solid.push(ci, base + i, base + (i + 1) % cols)
+      for (let i = 0; i < cols; i++) m.solid.push(ci, base + i, base + (i + 1) % cols)
     }
   } else sealCap(m, tri)
   return { pts: P, fs, top: P[N], dir: fs[N].y, bind: [f1, ph], f0 }
@@ -509,9 +509,12 @@ export function crystalPetal(ctx, m, f, L, W, T, {
   }
   const apex = [0, L, bendZ(L)], baseApex = [0, -T * 0.35, 0]
   const facetTone = [1.05, 0.74, 1.12, 0.66, 0.94, 0.8]
+  // One watertight closed grid (18 cols = 6 faces x 3 verts across; doubled crease rows at y = 0 and y = hs) so every
+  // bevel and crown crease shades razor-flat with zero open edges by both vertex index and 3D position.
+  const cols = 18, nvTotal = nv + 5
   m.at(f, 1)
-  const paintFacet = (fi, u, y, isTip) => {
-    const t = clamp(y / L), edge = smooth(0.34, 0.5, Math.abs(u - 0.5)) ** 1.6
+  const paintFacet = (fi, uLocal, y, isTip) => {
+    const t = clamp(y / L), edge = smooth(0.34, 0.5, Math.abs(uLocal - 0.5)) ** 1.6
     // Each cut crystal facet refracts a distinct spectral band so light splits sharply across bevel edges.
     const prism = spec(fi / 6 * 0.88 + t * 0.34 + seed * 0.29)
     const base = tint(pal.discAt(clamp(0.18 + t * 0.48)), glass ? 0.65 : 0.72)
@@ -522,21 +525,31 @@ export function crystalPetal(ctx, m, f, L, W, T, {
     m.flex(L * sway, t, phase).skin(glass ? clamp(soft - edge * 0.14, 0.68, 0.92) : soft, 1, pearl)
       .ink(col, 0.76 + 0.24 * t).glow(gCol, clamp(g))
   }
-  for (let i = 0; i < 6; i++) {
-    // Corner i -> i+1 goes CCW in (x, z), so cross(dv, du) points strictly outward; nu = 2 matches shaft without T-junctions.
-    surface(m, 2, 1, (u, v) => {
-      const a = ptAt(i, 0), b = ptAt(i + 1, 0), e = lerp(a, b, u)
-      return lerp(baseApex, e, v)
-    }, { glass, paint: (u, v) => paintFacet(i, u, 0, false) })
-    surface(m, 2, nv, (u, v) => {
-      const y = v * hs, a = ptAt(i, y), b = ptAt(i + 1, y)
-      return lerp(a, b, u)
-    }, { glass, paint: (u, v) => paintFacet(i, u, v * hs, false) })
-    surface(m, 2, 2, (u, v) => {
-      const a = ptAt(i, hs), b = ptAt(i + 1, hs), e = lerp(a, b, u)
-      return lerp(e, apex, v)
-    }, { glass, paint: (u, v) => paintFacet(i, mix(u, 0.5, v), mix(hs, L, v), true) })
-  }
+  surface(m, cols, nvTotal, (u, v) => {
+    const cIdx = Math.round(u * cols) % cols, fi = Math.floor(cIdx / 3), s = (cIdx % 3) * 0.5
+    const j = Math.round(v * nvTotal)
+    if (j === 0) return baseApex
+    if (j === 1) return lerp(ptAt(fi, 0), ptAt(fi + 1, 0), s)
+    if (j <= nv + 2) {
+      const y = (j - 2) / nv * hs
+      return lerp(ptAt(fi, y), ptAt(fi + 1, y), s)
+    }
+    if (j === nvTotal) return apex
+    const vt = (j - (nv + 3)) / 2
+    return lerp(lerp(ptAt(fi, hs), ptAt(fi + 1, hs), s), apex, vt)
+  }, {
+    loop: true, glass,
+    paint: (u, v) => {
+      const cIdx = Math.round(u * cols) % cols, fi = Math.floor(cIdx / 3), s = (cIdx % 3) * 0.5
+      const j = Math.round(v * nvTotal)
+      if (j <= 1) paintFacet(fi, s, 0, false)
+      else if (j <= nv + 2) paintFacet(fi, s, (j - 2) / nv * hs, false)
+      else {
+        const vt = (j - (nv + 3)) / 2
+        paintFacet(fi, mix(s, 0.5, vt), mix(hs, L, vt), true)
+      }
+    },
+  })
   m.at()
 }
 

@@ -152,7 +152,7 @@ defineFamily({
   genes: {
     girth: [0.011, 0.021], arms: [3, 5], spread: [0.3, 0.95], tipSize: [0.85, 1.25],
     filaments: [40, 68, 54, 'Corona filaments', 'tips'],
-    ring: [0.5, 1], run: [0.45, 0.9], wave: [0.35, 0.85], restless: [0.25, 0.7], shy: [0.35, 0.95], shut: [0.35, 0.75],
+    ring: [0.5, 1], run: [0.45, 0.9], wave: [0.3, 0.75], restless: [0.2, 0.55], beat: [0, 0.16], breath: [0, 0.18], shy: [0.35, 0.95], shut: [0.35, 0.75],
   },
   build: buildPassiontrap,
 })
@@ -167,7 +167,7 @@ defineFamily({
   genes: {
     girth: [0.008, 0.015], arms: [3, 5], spread: [0.3, 0.95], tipSize: [0.85, 1.25],
     petals: [9, 15, 12, 'Petals', 'tips'], fringes: [4, 7, 6, 'Fringes per petal', 'tips'],
-    restless: [0.5, 1.1], wave: [0.5, 0.95], run: [0.4, 0.85], dots: [0.3, 0.8], beat: [0.15, 0.4],
+    restless: [0.45, 0.95], wave: [0.45, 0.9], run: [0.4, 0.85], dots: [0.3, 0.8], beat: [0.04, 0.18], breath: [0, 0.15],
   },
   build: buildFringebloom,
 })
