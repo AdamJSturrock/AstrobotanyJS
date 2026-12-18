@@ -1,6 +1,7 @@
 // More broadleaf trees answered: lowering banyans, jelly blossom and fire maples.
 import { add, clamp, cross, frame, GOLDEN, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
+import { ramp } from '../core/color.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
 import { around, flares, foot, glassTurned, line, on, walk, wood } from './earthtrees.js'
@@ -108,5 +109,45 @@ export function jellyblossom(ctx, m) {
     const q = on(l, rng.range(0.25, 1)), k = rng.int(3, 5), ph = q.phase + rng.next() * 0.3
     for (let i = 0; i < k; i++) { const R = Rb * rng.range(0.7, 1.25), d = norm(add(around(q.dir, rng.range(0, TAU)), [0, -0.4, 0])), p = add(mad(q.p, d, R * rng.range(1, 2.2)), [0, -R * 0.4, 0]); if (p[1] < R * 4) continue; jellybell(ctx, m, q, p, R, ph + i * 0.08, bo) }
   }
+  m.at()
+}
+
+/** A hand-shaped leaf whose lobes are flames: pointed tongues that lick upwards and twist, white-hot at the tips. f grows along +y, faces +z. */
+function flameleaf(ctx, m, f, L, o, ph, burn, fire) {
+  const { rng } = ctx, spread = o.spread, lob = o.lobes, wob = rng.range(0, 9), lick = o.lick * rng.range(0.7, 1.3)
+  m.at(f, L).root([0, 0, 0], [0, 1, 0]); m.held = true
+  surface(m, ctx.k(lob * 4, 10), ctx.k(6, 4), (u, v) => { const a = (u - 0.5) * 2 * spread, k = Math.abs(Math.cos(a / spread * Math.PI / 2 * lob)), tip = 0.3 + 0.7 * k ** o.sharp * (1 - 0.55 * Math.abs(a / spread)), r = v * tip, x = Math.sin(a) * r, y = Math.cos(a) * r * 1.05, tw = Math.sin(v * 5 + wob + a * 3) * 0.06 * v * v; return [x + tw, y + 0.06, lick * v * v * k + 0.04 * Math.sin(a * lob)] }, { thin: true, paint: (u, v) => { const a = (u - 0.5) * 2, k = Math.abs(Math.cos(a * Math.PI / 2 * lob)), heat = clamp(v ** 2 * (0.3 + 0.65 * k ** 2) * burn); m.flex(0.18, v, ph + u * 0.2).skin(0.5, 0.3).ink(fire(0.04 + heat * 0.58), 1).glow(fire(clamp(0.3 + heat * 0.55)), clamp(heat * 0.75 - 0.05) * ctx.lit) } })
+  m.held = false; m.at()
+}
+
+/** Fireleaf maples: a round crown of flame leaves on dark wood with embers in its cracks; a few leaves on their way down, and the fallen ones still glowing. */
+export function fireleaf(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ round: 4, tall: 2, spreading: 2, young: 1 })), G = new Grower(rng), r0 = H * g.girth, o = ctx.once('leaf', r => ({ lobes: r.pick([3, 5, 5, 7]), spread: r.range(0.6, 0.95), sharp: r.range(2.5, 5), lick: r.range(0.2, 0.45) }))
+  const fire = ramp([pal.base.map((c, i) => mix(c, [0.16, 0.005, 0.005][i], 0.8)), pal.glow.map((c, i) => mix(c, [0.9, 0.09, 0.01][i], 0.72)), pal.glow2.map((c, i) => mix(c, [1, 0.5, 0.05][i], 0.65)), [1, 0.92, 0.65]])
+  const bole = H * (plan === 'tall' ? 0.3 : plan === 'young' ? 0.4 : 0.26), lean = rng.range(0, 0.08), la = rng.range(0, TAU)
+  const trunk = G.limb([0, 0, 0], [Math.cos(la) * Math.sin(lean), Math.cos(lean), Math.sin(la) * Math.sin(lean)], bole, { r0, r1: r0 * 0.75, steps: 8, wander: 0.3, flare: 0.8, tip: false }), e = trunk.nodes[trunk.nodes.length - 1]
+  const tilt0 = { round: 0.75, tall: 0.45, spreading: 1.05, young: 0.55 }[plan], levels = plan === 'young' ? 3 : 4
+  const fork = (from, d, L, r, level) => {
+    const last = level >= levels, b = G.limb(from.p, d, L, { r0: r, r1: r * (last ? 0.35 : 0.65), steps: last ? 4 : 6, wander: 0.4, rise: 0.25, depth: level, from, tip: last })
+    if (last) return
+    const end = b.nodes[b.nodes.length - 1]
+    for (let i = 0, k = rng.int(2, 3); i < k; i++) { const s = around(b.dir, rng.range(0, TAU)), q = i === 0 ? G.at(b, rng.range(0.4, 0.7)) : end; fork(q, norm(add(mul(b.dir, 0.8), mul(s, 0.75))), L * rng.range(0.6, 0.78), (i === 0 ? q.r : r * 0.66) * 0.85, level + 1) }
+  }
+  for (let i = 0, n = rng.int(3, 5); i < n; i++) { const a = la + i / n * TAU + rng.range(-0.3, 0.3), t = tilt0 * rng.range(0.8, 1.2); fork(e, [Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)], H * g.reach * rng.range(0.85, 1.15), r0 * 0.6, 1) }
+  const sk = G.done(), char = pal.base.map(c => c * 0.45)
+  flares(ctx, m, [0, 0, 0], r0, rng.int(4, 6), () => char)
+  m.skin(0.15, 0.3)
+  for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 14, color: (t, T, a, p) => { const k = Math.abs(noise(a * 2.5, p[1] / r0 * 1.5, 1)); return char.map((c, i) => mix(c, pal.stemAt(0.3 + T * 0.5)[i] * 0.5, smooth(0.1, 0.4, k))) }, glow: (t, T, a, p) => [fire(0.75), smooth(0.07, 0, Math.abs(noise(a * 2.5, p[1] / r0 * 1.5, 1))) * (1 - T) * 0.8 * ctx.lit] })
+  // Leaves in opposite pairs along the outer twigs and in a spray at each end.
+  const fine = sk.limbs.filter(l => l.depth >= levels - 2), want = ctx.count(Math.round(g.leaves)), per = Math.max(2, Math.round(want / fine.length)), Ls = H * g.leafSize
+  for (const l of fine) for (let i = 0; i < per; i++) {
+    const s = mix(0.3, 1, (i + rng.next()) / per), q = on(l, s), side = around(q.dir, rng.range(0, TAU)), d = norm(add(add(side, mul(q.dir, 0.5)), [0, 0.6, 0])), L = Ls * rng.range(0.7, 1.25), p = mad(q.p, d, L * 0.25), ph = q.phase + i * 0.07
+    m.at().bind(q.flex, q.phase); tube(m, [q.p, p], { sides: 3, cap: 'none', radius: () => L * 0.02, paint: t => m.flex(L * 0.18, t * 0.2, ph).skin(0.3, 0.3).ink(fire(0.1)).glow() })
+    const out = norm([p[0] + rng.range(-1, 1) * H * 0.05, 0, p[2] + rng.range(-1, 1) * H * 0.05]), fr = frame(p, norm(add(add(UP, mul(d, 0.35)), mul(rng.dir(), 0.2))), cross(UP, out)); m.bind(q.flex, q.phase); flameleaf(ctx, m, { ...fr, z: norm(cross(fr.x, fr.y)) }, L, o, ph, rng.range(0.8, 1.15), fire)
+  }
+  // On the way down, and down.
+  const crownR = H * g.reach * 1.6
+  for (let i = 0, n = ctx.count(Math.round(g.falling)); i < n; i++) { const a = rng.range(0, TAU), r = crownR * Math.sqrt(rng.next()), p = [Math.cos(a) * r, H * rng.range(0.05, 0.5), Math.sin(a) * r], fr = frame(p, norm(rng.dir()), rng.dir()); m.bind(0.6, rng.next()); flameleaf(ctx, m, fr, Ls * rng.range(0.7, 1.1), o, rng.next(), rng.range(0.8, 1.1), fire) }
+  for (let i = 0, n = ctx.count(Math.round(g.falling * 1.2)); i < n; i++) { const a = rng.range(0, TAU), r = crownR * 1.1 * Math.sqrt(rng.next()), p = [Math.cos(a) * r, H * 0.004, Math.sin(a) * r], b = rng.range(0, TAU), y = norm([Math.cos(b), 0.08, Math.sin(b)]), fr = { o: p, y, z: UP, x: norm(cross(y, UP)) }; m.bind(0, 0); flameleaf(ctx, m, fr, Ls * rng.range(0.6, 1), { ...o, lick: 0.05 }, rng.next(), rng.range(0.05, 0.5), fire) }
   m.at()
 }

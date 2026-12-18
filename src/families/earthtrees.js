@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { bonepine, chimespire, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
-import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
+import { banyan, fireleaf, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
 
 defineFamily({
@@ -102,4 +102,13 @@ defineFamily({
   genes: { width: [0.08, 0.14, 0.11, 'Width', 'shape'], gap: [0.012, 0.022, 0.016, 'Disc spacing', 'shape'], skirt: [0.04, 0.16, 0.08, 'Bare spindle', 'shape'],
     ring: [0.6, 1], wave: [0.5, 1], signal: [0.2, 0.5], restless: [0, 0.3], run: [0, 0.4], spark: [0, 0.2], breath: [0, 0.3], beat: [0, 0] },
   build: stackcypress,
+})
+
+defineFamily({
+  id: 'maple', poster: 3, name: 'Fireleaf maples', habitat: 'canopy', echo: 'maple',
+  about: 'A round crown of hand-shaped leaves, and every leaf is a flame: pointed tongues that lick upwards, white at the tips. They gutter and catch again, a few are always falling, and the litter underneath never quite goes out.',
+  height: [4, 11], skins: { plain: 3, mottled: 1 }, nouns: ['maple', 'pyre', 'blaze', 'ember', 'torch'],
+  genes: { girth: [0.04, 0.06], reach: [0.22, 0.32, 0.27, 'Limb length', 'shape'], leaves: [420, 580, 500, 'Leaves', 'tips'], leafSize: [0.05, 0.075, 0.06, 'Leaf size', 'tips'], falling: [4, 14, 8, 'Falling leaves', 'tips'],
+    restless: [0.8, 1.6], spark: [0.5, 1], tempo: [0.4, 0.9], signal: [0.4, 0.9], run: [0, 0.3], breath: [0, 0.2], beat: [0, 0.2], wave: [0, 0.4] },
+  build: fireleaf,
 })
