@@ -11,12 +11,17 @@ export const veilShape = r => ({ ruffle: r.range(0.06, 0.3), waves: r.range(1.2,
  * Motion: A metres at the far end, `t0`..`t0 + span` of the swing it carries on, `ph` its rhythm (angle / TAU in a ring).
  * normal fixes the plane (pinnae lie flat in their feather). kids: how many smaller veils may sprout from its margin.
  */
-export function veil(ctx, m, base, d, L, W, o, { kind = 'flame', A = L * 0.4, t0 = 0, span = 1, ph = 0, normal, kids = 0, tone = 0 } = {}) {
+/** flutter: how far the rhythm shifts from midrib to margin. A veil that sprouts from another takes, whole, the rhythm of
+ *  the margin it grows from, or the two would part where they meet. */
+export function veil(ctx, m, base, d, L, W, o, { kind = 'flame', A = L * 0.4, t0 = 0, span = 1, ph = 0, ph0 = ph, normal, kids = 0, tone = 0, flutter = 0.06 } = {}) {
   const { rng, pal } = ctx, goal = norm(add([0, 1, 0], mul(ctx.drift, 0.55))), q = rng.range(0, TAU)
+  // ph0: the rhythm of what it grows from. The veil starts in that rhythm and finds its own a little way out, so siblings that
+  // share a root do not tear apart there.
+  const phAt = (v, x) => { const k = smooth(0, 0.3, v); return mix(ph0, ph, k) + x * flutter * k }
   m.root(base, d); m.held = true
   const paint = (x, v, edge, vein, p) => {
     const s = t0 + v * span, sori = o.sori > 0.3 ? smooth(0.32, 0.12, cells(p[0] / L * 9 + q, p[1] / L * 9, p[2] / L * 9)[0]) * smooth(0.5, 0.9, v) * (1 - edge) : 0, c = pal.backAt(clamp(0.04 + v * 0.42 + x * 0.22 + tone)).map(k => k * (0.28 + 0.32 * x + 0.16 * v))
-    m.flex(A, s, ph + x * 0.06).skin(0.92, 0.5, 0.1).ink(c.map((k, i) => mix(mix(k, pal.rim[i], vein * 0.5), pal.rim[i], edge * 0.8)), 0.6 + 0.4 * v).glow(sori > 0.3 ? pal.glow2 : pal.glow, clamp(edge * 0.62 + vein * 0.18 + sori * 0.8) * ctx.lit)
+    m.flex(A, s, phAt(v, x)).skin(0.92, 0.5, 0.1).ink(c.map((k, i) => mix(mix(k, pal.rim[i], vein * 0.5), pal.rim[i], edge * 0.8)), 0.6 + 0.4 * v).glow(sori > 0.3 ? pal.glow2 : pal.glow, clamp(edge * 0.62 + vein * 0.18 + sori * 0.8) * ctx.lit)
   }
   if (kind === 'fan') { // a polar sheet, cut into lobes, ruffled at the rim, veins running out and forking
     const y = d, side = normal ? norm(cross(d, normal)) : perp(d), n = cross(side, y), fan = o.fan, nu = ctx.k(30, 12), nv = ctx.k(16, 6)
@@ -37,11 +42,12 @@ export function veil(ctx, m, base, d, L, W, o, { kind = 'flame', A = L * 0.4, t0
   m.held = false
   if (kind === 'feather') for (let i = 0, n = o.pinnae; i < n; i++) { // pinnae lie flat in the feather, longest in the middle
     const v = mix(0.08, 0.96, i / n), { f, s, nn } = plane(v), side = i % 2 ? 1 : -1, l = L * 0.24 * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.05)) ** 0.6, dir = norm(add(mul(s, side), mul(f.y, 0.75)))
-    veil(ctx, m, add(f.o, mul(s, side * width(v))), dir, l, l * 0.3, o, { kind: 'flame', A, t0: t0 + v * span, span: span * 0.25, ph, normal: nn, tone: tone + 0.05 })
+    veil(ctx, m, add(f.o, mul(s, side * width(v))), dir, l, l * 0.3, o, { kind: 'flame', A, t0: t0 + v * span, span: span * 0.25, ph: phAt(v, 1), flutter: 0, normal: nn, tone: tone + 0.05 })
   }
   for (let i = 0; i < kids; i++) { // proliferations: small veils from the margin, overlapping their parent like flames
     const v = rng.range(0.35, 0.92), side = rng.sign(), { f, s } = plane(v), dir = norm(add(add(mul(f.y, 0.8), mul(s, side * 0.7)), mul(goal, 0.3)))
-    veil(ctx, m, add(f.o, mul(s, side * width(v) * 0.85)), dir, L * rng.range(0.3, 0.5), W * rng.range(0.35, 0.55), o, { kind: kind === 'ribbon' ? 'ribbon' : 'flame', A, t0: t0 + v * span, span: span * (1 - v) * 0.8, ph: ph + rng.range(-0.04, 0.04), tone: tone + 0.08 })
+    const Lk = L * rng.range(0.3, 0.5), Wk = W * rng.range(0.35, 0.55); rng.next()
+    veil(ctx, m, add(f.o, mul(s, side * width(v) * 0.85)), dir, Lk, Wk, o, { kind: kind === 'ribbon' ? 'ribbon' : 'flame', A, t0: t0 + v * span, span: span * (1 - v) * 0.8, ph: phAt(v, 0.85), flutter: 0, tone: tone + 0.08 })
   }
   return pts
 }
