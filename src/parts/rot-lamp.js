@@ -217,7 +217,7 @@ FORMS.lampstalk = (rng, g) => {
 /** A slime spreading over the ground and rising into a forest of sporangia. The build draws it; the tips mark where sporangia stand. */
 FORMS.slimeweb = (rng, g) => {
   const G = new Grower(rng), H = g.height
-  G.limb([0, 0, 0], [0, 1, 0], H * 0.02, { r0: H * 0.02, r1: H * 0.02, steps: 1, tip: false })
+  for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = i * GOLDEN, q = H * rng.range(0.1, 0.4); G.limb([Math.cos(a) * q, 0, Math.sin(a) * q], out(a, rng.range(0, 0.3)), H * rng.range(0.25, 0.6), { r0: H * 0.012, r1: H * 0.008, steps: 6, wander: 0.2 }); Object.assign(G.tips[G.tips.length - 1], { cap: H * 0.12 }) }
   return Object.assign(G.done(), { slime: true })
 }
 
@@ -226,7 +226,7 @@ FORMS.nestcups = (rng, g) => {
   const G = new Grower(rng), H = g.height, n = clamp(Math.round(g.arms * 1.5), 4, 11), r = H * 0.035
   for (let i = 0; i < n; i++) {
     const q = Math.sqrt((i + 0.5) / n), a = i * GOLDEN + rng.range(-0.2, 0.2), s = rng.range(0.55, 1) * (1.15 - q * 0.4), h = H * s * rng.range(0.04, 0.35) * (1 - q * 0.5)
-    G.limb([Math.cos(a) * q * H * 0.4, 0, Math.sin(a) * q * H * 0.4], out(a, q * 0.6), Math.max(H * 0.02, h), { r0: r * s, r1: r * s * 0.8, steps: 6, wander: g.wander * 0.3, rise: 0.4 })
+    G.limb([Math.cos(a) * q * H * 0.4, 0, Math.sin(a) * q * H * 0.4], out(a, q * 0.4), Math.max(H * 0.48 * s * 0.42, h), { r0: r * s, r1: r * s * 0.8, steps: 6, wander: g.wander * 0.3, rise: 0.4 })
     Object.assign(G.tips[G.tips.length - 1], { age: rng.range(0, 1), cap: H * 0.48 * s })
   }
   return G.done()

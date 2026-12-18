@@ -54,7 +54,7 @@ export function path(p, d, L, n, steerFn) {
 /** Detail scaled by how big a part is on the plant, so small things stay cheap. */
 export const res = (ctx, R, n, min = 4) => ctx.k(n * clamp(R / (ctx.height * 0.16), 0.3, 1) * Math.sqrt(ctx.load ?? 1), min)
 /** How much of the triangle budget each of a plant's many heads may spend: set ctx.load before growing them. */
-export const share = (ctx, sizes, full = 3.2) => clamp(full / sizes.reduce((a, R) => a + clamp(R / (ctx.height * 0.16), 0.3, 1), 0.01), 0.25, 1)
+export const share = (ctx, sizes, full = 3.2) => clamp(full / sizes.reduce((a, R) => a + (R > 0 ? clamp(R / (ctx.height * 0.16), 0.3, 1) : 0.5), 0.01), 0.25, 1)
 
 /** Mycelial cords spread over the ground from feet [{ p, r }]: pale, faintly lit, forking. Returns points along them for pins. */
 export function cords(ctx, m, feet, { reach = 0.3, per = [5, 9], width = 0.005, color, glow = 0.3 } = {}) {
@@ -180,7 +180,7 @@ export function cap(ctx, m, f, R, o, { age = 0.72, rs = 0.14, hang = false, knob
   for (let i = n; i >= 0; i--) rows.push({ ...P[i], z: 2 })
   const pores = o.under === 'pores' && age > 0.3, zones = o.top === 'zones', K = o.pore
   m.at(f, R).flex(0)
-  lathe(m, small ? 16 : res(ctx, R, pores ? 128 : 72, 16), rows, {
+  lathe(m, small ? 16 : res(ctx, R, pores ? 128 : 72, ctx.detail < 0.4 ? 10 : 16), rows, {
     warp: (a, q) => {
       let [r, y] = warp(a, q.s, q.r, q.y)
       if (q.z === 2 && o.striate) y -= 0.012 * Math.abs(Math.sin(a * o.striate / 2)) ** 3 * smooth(0.55, 1, q.s)
@@ -252,7 +252,7 @@ function teeth(ctx, m, R, o, und, n, c, warp) {
 
 /** Warts (torn veil) or scales lying on the cap top. */
 function topDress(ctx, m, R, o, P, n, warp, age, C) {
-  const { rng } = ctx, warts = o.top === 'warts', N = ctx.count(Math.round((warts ? 150 : 320) * clamp(R / (ctx.height * 0.12), 0.4, 1.3) * (ctx.load ?? 1)))
+  const { rng } = ctx, warts = o.top === 'warts', N = ctx.count(Math.round((warts ? 150 : 320) * clamp(R / (ctx.height * 0.12), 0.4, 1.3) * (ctx.load ?? 1) * (ctx.detail < 0.4 ? 0.5 : 1)))
   m.skin(0.4, 0.3).glow()
   for (let i = 0; i < N; i++) {
     const q = Math.sqrt((i + 0.5) / N) * 0.9, a = i * GOLDEN + rng.range(-0.2, 0.2), k = q * n, j = Math.min(n - 1, Math.floor(k)), A = P[j], B = P[j + 1], f = k - j
@@ -264,7 +264,7 @@ function topDress(ctx, m, R, o, P, n, warp, age, C) {
 
 /** A dense band of hairs or nubs on the margin, thickest at the lip: the fine rhythm against the plain cap. */
 function rimDress(ctx, m, R, o, P, n, warp, age) {
-  const { rng, pal, lit } = ctx, N = ctx.count(Math.round(o.rimCount * clamp(R / (ctx.height * 0.14), 0.35, 1.2) * (ctx.load ?? 1))), hairs = o.rim === 'hairs', seed = rng.range(0, 50)
+  const { rng, pal, lit } = ctx, N = ctx.count(Math.round(o.rimCount * clamp(R / (ctx.height * 0.14), 0.35, 1.2) * (ctx.load ?? 1) * (ctx.detail < 0.4 ? 0.45 : 1))), hairs = o.rim === 'hairs', seed = rng.range(0, 50)
   m.skin(0.6, 0.45)
   for (let i = 0; i < N; i++) {
     const q = 1 - o.rimBand * rng.next() ** 1.6, a = i * GOLDEN + rng.range(-0.05, 0.05), k = q * n, j = Math.min(n - 1, Math.floor(k)), A = P[j], B = P[j + 1], f = k - j

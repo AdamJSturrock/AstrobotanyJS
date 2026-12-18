@@ -141,7 +141,7 @@ export const facing = (ctx, rng) => { const o = murmurOpts(ctx), a = o.listen + 
 
 /** Each organ is handed the stalk's frame (+y along the stalk). It turns to the plant's bearing on a short knuckle. */
 const turnTo = (ctx, m, f, R, behind) => {
-  const dir = facing(ctx, ctx.rng), knuckle = mad(f.o, f.y, R * 0.08), back = mad(knuckle, dir, R * (0.2 + behind))
+  const dir = facing(ctx, ctx.rng), knuckle = mad(f.o, f.y, Math.max(R * 0.08, (R * 1.15 - f.o[1]) / Math.max(0.3, f.y[1]))), back = mad(knuckle, dir, R * (0.2 + behind))
   const C = murmurColours(ctx); m.skin(0.4, 0.4).flex(0)
   tube(m, [f.o, knuckle, mad(knuckle, dir, R * 0.24)], { sides: ctx.sides(8), cap: 'round', radius: t => R * mix(0.08, 0.11, Math.sin(t * Math.PI)), paint: t => m.ink(mixc(C.stalk(0.9), C.skin(0.2), t), 0.8).glow() })
   return frame(back, dir, f.y)

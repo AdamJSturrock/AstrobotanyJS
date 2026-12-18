@@ -85,7 +85,7 @@ const skel = limbs => ({ limbs: limbs.map((pts, i) => ({ depth: 1, nodes: pts.ma
  * Gleba lies on the inner faces. Grows from the frame origin, height about 2 local units.
  */
 export function cageArms(ctx, m, f, R, o) {
-  const { rng, pal } = ctx, C = cageColours(ctx), n = o.arms, lit = ctx.lit, wr = rng.range(0, 40), lines = [], w = o.armWidth
+  const { rng, pal } = ctx, C = cageColours(ctx), n = o.arms, lit = ctx.lit, wr = rng.range(0, 40), lines = [], w = o.armWidth, ground = f.y[1] > 0.7 ? -f.o[1] / R : -1e9 // never below the soil
   const a0 = rng.range(0, TAU), n2 = o.style === 'column' ? Math.max(4, n) : n
   for (let i = 0; i < n2; i++) {
     const a = a0 + i / n2 * TAU + rng.range(-0.12, 0.12), c = Math.cos(a), s = Math.sin(a), k = rng.range(0.9, 1.1)
@@ -99,7 +99,7 @@ export function cageArms(ctx, m, f, R, o) {
   }
   if (o.style === 'star') lines.push(o.lift ? [[0, -o.lift, 0, 0.3], [0, -o.lift * 0.5, 0, 0.24], [0, -0.15, 0, 0.3], [0, 0.12, 0, 0.42]] : [[0, -0.15, 0, 0.32], [0, 0.12, 0, 0.42]])
   if (o.style === 'clasp') lines.push([[0, -0.35, 0, 0.17], [0, -0.1, 0, 0.2], [0, 0.12, 0, 0.27]])
-  const sk = skel(lines.map(l => curve(l, ctx.k(14, 6)))), field = limbField(sk, { blend: 0.7, cut: false, shape: (d, x, y, z) => d > w * 0.5 || d < -w * 0.6 ? d : d + w * 0.22 * smooth(0.04, 0.3, honey(x * 7 + wr, y * 7, z * 7)) - w * 0.12 })
+  const sk = skel(lines.map(l => curve(l, ctx.k(14, 6)))), field = limbField(sk, { blend: 0.7, cut: false, shape: (d, x, y, z) => Math.max(d > w * 0.5 || d < -w * 0.6 ? d : d + w * 0.22 * smooth(0.04, 0.3, honey(x * 7 + wr, y * 7, z * 7)) - w * 0.12, ground - y) })
   m.at(f, R).flex(0)
   implicit(m, {
     min: field.min.map(v => v - w), max: field.max.map(v => v + w), cell: w / (ctx.detail > 0.75 ? 3.4 : ctx.detail > 0.4 ? 2.4 : 1.5) / Math.sqrt(ctx.load ?? 1), near: field.near,

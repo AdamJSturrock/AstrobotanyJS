@@ -107,8 +107,8 @@ defineFamily({
     stock.stem(ctx, m, sk)
     const trunk = sk.limbs[0], rs = trunk.nodes.map(n => n.r)
     moss(ctx.fork('moss'), m, trunk.nodes.map(n => n.p), t => rs[Math.round(t * (rs.length - 1))], { amount: ctx.genome.form === 'log' ? 1.4 : 0.6 })
-    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 5)
-    sk.tips.forEach((t, i) => { m.bind(0, 0).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shelf' + i), m, frame(t.p, UP, t.dir), t.cap * size, t) })
+    ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 5)
+    sk.tips.forEach((t, i) => { m.bind(0, 0).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shelf' + i), m, frame(t.p, UP, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })
 
@@ -123,10 +123,10 @@ defineFamily({
     const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1
     if (sk.slime) return slime(ctx, m)
     const form = ctx.genome.form, tip = form === 'nestcups' ? 'nestcup' : form === 'starfield' && ctx.genome.tip === 'nestcup' ? 'earthstar' : ctx.genome.tip
-    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 3)
+    ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 3)
     if (form !== 'starfield') stock.stem(ctx, m, sk)
     cords(ctx.fork('cords'), m, sk.limbs.map(l => ({ p: l.nodes[0].p })), { reach: 0.16, per: [3, 5], glow: 0.3, color: lampColours(ctx).skin })
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[tip](ctx.fork('lamp' + i), m, frame(t.p, t.sunk ? UP : steer(t.dir, UP, 0.5)), t.cap * size, t) })
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[tip](ctx.fork('lamp' + i), m, frame(t.p, t.sunk ? UP : steer(t.dir, UP, 0.5)), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })
 
@@ -163,7 +163,7 @@ defineFamily({
     // Loose shards half sunk in the dry ground round the foot.
     const o = ctx.once('shard', r => shardOptions(r, ctx.g))
     for (let c = 0, k = rng.int(0, 2); c < k; c++) { const a0 = rng.range(0, TAU), d = ctx.height * rng.range(0.3, 0.55); for (let i = 0, n = rng.int(2, 4); i < n; i++) { const a = a0 + rng.range(-0.08, 0.08), q = d + rng.range(-0.04, 0.04) * ctx.height, r = ctx.height * rng.range(0.008, 0.018), p = [Math.cos(a) * q, -r * 0.6, Math.sin(a) * q]; m.bind(0, 0); crystal(ctx.fork('loose' + c + '_' + i), m, frame(p, norm([Math.cos(a + i) * 0.7, rng.range(0.4, 1), Math.sin(a + i) * 0.7])), r, o, rng.range(2.5, 4.5)) } }
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shard' + i), m, frame(t.p, t.dir), t.cap * size, t) })
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shard' + i), m, frame(t.p, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })
 
@@ -177,7 +177,7 @@ defineFamily({
   build(ctx, m) {
     const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('orb').rng, o = ctx.once('orb', r => orbOptions(r, ctx.g)), H = ctx.height
     stock.stem(ctx, m, sk)
-    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 2.5)
+    ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 2.5)
     for (const l of sk.limbs) if (l.nodes[0].p[1] < 0.01) leaves(ctx.fork('leaf' + sk.limbs.indexOf(l)), m, l.nodes[0].p, rng.int(3, 6), H * rng.range(0.1, 0.18))
     if (sk.web) {
       // Anchor the web on each stem, spin it, and hang a head at the hub.
@@ -190,7 +190,7 @@ defineFamily({
       sk.tips.forEach(t => { m.at().bind(t.flex, t.phase).flex(0); seed(ctx.fork('bud'), m, mad(t.p, t.dir, t.cap * 0.4), t.cap * 0.4, o) })
       return
     }
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('orb' + i), m, frame(t.p, t.hang ? [0, -1, 0] : steer(t.dir, UP, 0.5)), t.cap * size, t) })
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('orb' + i), m, frame(t.p, t.hang ? [0, -1, 0] : steer(t.dir, UP, 0.5)), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })
 
@@ -216,7 +216,7 @@ defineFamily({
   build(ctx, m) {
     const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('murmur').rng, o = murmurOpts(ctx), C = murmurColours(ctx), H = ctx.height
     stock.stem(ctx, m, sk)
-    ctx.load = share(ctx, sk.tips.map(t => t.cap * size), 4)
+    ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 4)
     const feet = sk.limbs.filter(l => !l.depth).map(l => l.nodes[0])
     if (sk.row && feet.length > 1) { // the rhizome the row stands on
       const pts = curve(feet.map(n => [n.p[0], n.r * 0.6, n.p[2]]), ctx.k(30, 10)), r0 = feet[0].r
@@ -224,7 +224,7 @@ defineFamily({
     } else cords(ctx.fork('cords'), m, feet.map(n => ({ p: n.p })), { reach: 0.22, per: [3, 5], width: 0.004, glow: 0.15, color: C.stalk })
     for (const n of feet) leaves(ctx.fork('leaf' + feet.indexOf(n)), m, n.p, rng.int(2, 4), H * rng.range(0.06, 0.12))
     const other = { horn: 'ear', ear: 'dish', dish: 'horn' }[ctx.genome.tip] ?? 'horn'
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[o.second && i % 3 === 2 ? other : ctx.genome.tip](ctx.fork('ear' + i), m, frame(t.p, t.dir), t.cap * size, t) })
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[o.second && i % 3 === 2 ? other : ctx.genome.tip](ctx.fork('ear' + i), m, frame(t.p, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })
 

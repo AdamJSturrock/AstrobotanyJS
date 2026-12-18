@@ -83,9 +83,9 @@ const opts = ctx => ctx.once('shard', rng => shardOptions(rng, ctx.g))
 
 /** A crystal in its sheaths, roots climbing it. tip.len: length in metres. */
 ORGANS.shard = (ctx, m, f, R, tip) => {
-  const o = opts(ctx), r = R * 0.46, L = Math.min((tip?.len ?? R * 2.4) / r, o.slender * 3.4), c = crystal(ctx, m, { ...f, o: mad(f.o, f.y, -r * 0.35) }, r, o, L)
-  sheaths(ctx, m, { ...f, o: mad(f.o, f.y, -r * 0.5) }, r, o, Math.min(c.hs * 0.6, 3.2))
-  if (o.climbers) climbers(ctx, m, { ...f, o: mad(f.o, f.y, -r * 0.35) }, r, o, c.hs, c.rad)
+  const o = opts(ctx), r = R * 0.46, L = Math.min((tip?.len ?? R * 2.4) / r, o.slender * 3.4), lift = Math.max(0, r * 0.6 - f.o[1]), F = { ...f, o: mad(f.o, UP, lift) }, c = crystal(ctx, m, { ...F, o: mad(F.o, f.y, -r * 0.35) }, r, o, L)
+  sheaths(ctx, m, { ...F, o: mad(F.o, f.y, -r * 0.5) }, r, o, Math.min(c.hs * 0.6, 3.2))
+  if (o.climbers) climbers(ctx, m, { ...F, o: mad(F.o, f.y, -r * 0.35) }, r, o, c.hs, c.rad)
 }
 
 /** Living roots: a few cords twisted round each limb, bristling with root hairs, flaring where they meet the ground. */

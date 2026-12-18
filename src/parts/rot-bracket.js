@@ -46,7 +46,7 @@ export function hollow(ctx, m, pts, radius, { ends = 'open', wall = 0.22, jag = 
   // A broken end bulges a little past the line of its tear.
   const where = (a, q) => {
     const s = q.z === 1 ? sB(a) : q.z === 3 ? sA(a) : mix(sA(a), sB(a), q.s), f = at(s), r = radius(f.t), b = bark(o, a, s, r), ri = r * (1 - wall) * (1 + 0.05 * noise(Math.cos(a) * 3 + o, Math.sin(a) * 3, s / r))
-    const rr = q.z === 0 ? b.r : q.z === 2 ? ri : q.z === 1 ? mix(b.r, ri, q.k) : mix(ri, b.r, q.k), bulge = q.z === 1 ? 1 : q.z === 3 ? -1 : 0
+    const rr = q.z === 0 ? b.r : q.z === 2 ? ri : q.z === 1 ? mix(b.r, ri, q.k) : mix(ri, b.r, q.k), bulge = q.z === 1 && ends !== 'closed' ? 1 : q.z === 3 && ends === 'open' ? -1 : 0
     const p = mad(f.o, add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), rr)
     return { p: bulge ? mad(p, bulge > 0 ? fs[fs.length - 1].y : fs[0].y, bulge * Math.sin(q.k * Math.PI) * r * 0.06) : p, b, s, f }
   }
@@ -200,8 +200,8 @@ FORMS.log = (rng, g) => {
 /** A broken hollow stump, buttress roots running into the ground. */
 FORMS.stump = (rng, g) => {
   const G = new Grower(rng), H = g.height, r = H * 0.27, h = H * mix(0.55, 0.9, rng.next())
-  const trunk = G.limb([0, -r * 0.03, 0], [0, 1, 0], h, { r0: r * 1.05, r1: r * 0.92, steps: 8, wander: g.wander * 0.1, flare: 0.25, tip: false })
-  for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), p = [Math.cos(a) * r * 0.7, r * 0.5, Math.sin(a) * r * 0.7]; const root = G.limb(p, norm([Math.cos(a), -0.32, Math.sin(a)]), r * rng.range(1.3, 2), { r0: r * 0.42, r1: r * 0.22, steps: 6, wander: 0.15, rise: -0.6, depth: 1, tip: false }); root.root = true; for (const q of root.nodes) q.p = [q.p[0], Math.max(q.p[1], q.r * 0.85 - H * 0.012), q.p[2]] }
+  const trunk = G.limb([0, -r * 0.01, 0], [0, 1, 0], h, { r0: r * 1.05, r1: r * 0.92, steps: 8, wander: g.wander * 0.1, flare: 0.25, tip: false })
+  for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), p = [Math.cos(a) * r * 0.7, r * 0.5, Math.sin(a) * r * 0.7]; const root = G.limb(p, norm([Math.cos(a), -0.32, Math.sin(a)]), r * rng.range(1.3, 2), { r0: r * 0.42, r1: r * 0.22, steps: 6, wander: 0.15, rise: -0.6, depth: 1, tip: false }); root.root = true; for (const q of root.nodes) q.p = [q.p[0], Math.max(q.p[1], q.r * 1.02 - H * 0.008), q.p[2]] }
   const a0 = rng.range(0, TAU), turn = rng.range(0.6, 1.4) * rng.sign()
   clusters(G, rng, trunk, clamp(Math.round(g.arms * 1.3), 4, 9), (u, e, side) => { const v = mix(0.25, 0.85, u), f = G.at(trunk, v), y = f.p[1] + e; if (y > h * 0.9 - r * 0.4) return null; const a = a0 + v * turn * TAU + side * 0.5, out = [Math.cos(a), 0, Math.sin(a)]; return { p: [f.p[0] + out[0] * f.r * 0.95, y, f.p[2] + out[2] * f.r * 0.95], out } }, { size: 1.1 })
   return still(G.done())
