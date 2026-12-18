@@ -313,21 +313,22 @@ export const SHOTS = [
     async build(ctx) {
       const make = (name, o) => {
         const look = lookOf(name, o.look), r = room(ctx, look, { floor: o.floor ?? 120, size: 22, fov: 34, far: 4000, fog: o.fog ?? [25, 110], ground: o.ground ? { emissive: o.ground } : null, background: o.background })
-        r.scene.add(plantWorld(name, 44, { seed: o.seed ?? 4, detail: 0.25 * ctx.detail, species: 9, tint: 0 }))
+        r.scene.add(plantWorld(name, { x: 0, z: -14, width: 60, depth: 36 }, { seed: o.seed ?? 4, detail: 0.25 * ctx.detail, species: 9, tint: 0 }))
+        r.scene.add(plant(ctx, speciesOf(look.w, o.hero), { detail: 0.6, height: 2.6, turn: 0.6 }))
         if (o.extra) r.scene.add(o.extra(r))
         return { r, f: finish(r.scene, r.camera, { bloom: o.bloom ?? 0.5, dof: [16, 14, 1] }), name, o }
       }
       const giant = () => { const g = gasGiant(); g.scale.setScalar(500); g.position.set(-700, 380, -2200); return g }
       const cuts = [
-        make('Lava world', { ground: seams(), glow: 1.6, bloom: 0.8, look: { sky: '#3a1410', low: '#120606', ground: '#1c1412' }, from: [7, 1.6, 10], to: [4.5, 1.3, 6.5] }),
-        make('Ice moon', { glow: 1.2, look: { env: 0.6 }, from: [-7, 2.2, 10], to: [-4.5, 1.8, 6.5] }),
-        make('Carbon world', { glow: 1.8, bloom: 0.7, look: { sky: '#2a2c33', low: '#0b0b0e', ground: '#111114' }, from: [6.5, 1.5, 9.5], to: [4, 1.2, 6] }),
-        make('Gas giant skies', { floor: 0, glow: 1.6, fog: [60, 5000], extra: giant, from: [-8, 1.6, 12], to: [-5, 2.2, 7.5] }),
+        make('Lava world', { hero: 21, ground: seams(), glow: 1.6, bloom: 0.8, look: { sky: '#3a1410', low: '#120606', ground: '#1c1412' }, from: [7, 1.6, 10], to: [4.5, 1.3, 6.5] }),
+        make('Ice moon', { hero: 5, glow: 1.2, exposure: 0.8, look: { env: 0.5, ground: '#9fb3c4' }, from: [-7, 2.2, 10], to: [-4.5, 1.8, 6.5] }),
+        make('Carbon world', { hero: 9, glow: 1.8, bloom: 0.7, look: { sky: '#2a2c33', low: '#0b0b0e', ground: '#111114' }, from: [6.5, 1.5, 9.5], to: [4, 1.2, 6] }),
+        make('Gas giant skies', { hero: 3, floor: 0, glow: 1.6, fog: [60, 5000], extra: giant, from: [-8, 1.6, 12], to: [-5, 2.2, 7.5] }),
       ]
       return { view: cuts[0].f.view, camera: cuts[0].r.camera, update(lt) {
         const i = Math.min(3, Math.floor(lt / 1.75)), c = cuts[i], k = (lt - i * 1.75) / 1.75
-        reset(ctx.renderer, { glow: c.o.glow, time: 160 + lt, exposure: 1 }); T.value = 160 + lt
-        aim(c.r.camera, { p: c.o.from, at: [0, 1, 0] }, { p: c.o.to, at: [0, 1.1, 0] }, smooth(k)); c.f.u.focus.value = c.r.camera.position.length()
+        reset(ctx.renderer, { glow: c.o.glow, free: 0, time: 160 + lt, exposure: c.o.exposure ?? 1 }); T.value = 160 + lt
+        aim(c.r.camera, { p: c.o.from.map(v => v * 0.75), at: [0, 1.3, 0] }, { p: c.o.to.map(v => v * 0.8), at: [0, 1.4, 0] }, smooth(k)); c.f.u.focus.value = c.r.camera.position.length()
         return { view: c.f.view, camera: c.r.camera, words: [[0, 1.75, c.name, 'place']].map(([a, b, t, cl]) => [i * 1.75 + 0.15 + a, i * 1.75 + b - 0.1, t, cl]) }
       } }
     },
@@ -345,7 +346,7 @@ export const SHOTS = [
       const dust = motes(400, [24, 8, 24], [0, 0, -3], '#bffff4', 0.015); r.scene.add(dust)
       const f = finish(r.scene, r.camera, { bloom: 0.6, dof: [5, 4, 1.2] })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { medium: 1, strength: 1.4, glow: 1.8, time: 170 + lt, exposure: 0.85 }); T.value = 170 + lt; dust.update(170 + lt)
+        reset(ctx.renderer, { medium: 1, strength: 1.4, glow: 1.8, time: 170 + lt, exposure: 0.72 }); T.value = 170 + lt; dust.update(170 + lt)
         aim(r.camera, { p: [-8, 3.4, 10], at: [-1, 0.8, -2] }, { p: [3, 3.2, 5.5], at: [5, 0.6, -5] }, smooth(lt / 5)); f.u.focus.value = 7
       } }
     },
