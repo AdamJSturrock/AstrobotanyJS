@@ -232,7 +232,13 @@ defineFamily({
     } else {
       const c = [0, H * 0.5, 0], kr = H * 0.05, k = rng.int(3, 6); ctx.body = { c, r: H * 0.35 }
       knot(ctx, m, c, kr)
-      for (let i = 0; i < k; i++) { const y = 1 - (i + 0.5) / k * 1.1, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLDEN, up = norm([Math.cos(a) * rr, y + 0.35, Math.sin(a) * rr]), base = mad(c, up, kr * 0.8), pool = rosette(ctx, m, base, up, H * rng.range(0.18, 0.26), ro, { phase: i * 0.21 }); if (up[1] > 0.6 && rng.chance(0.7)) spike(ctx, m, pool.p, up, H * rng.range(0.2, 0.32), kind, { phase: i * 0.21 }) }
+      // Where every pup sits is known before any is drawn, so a spike can be cut short of its neighbours' leaves.
+      const pups = Array.from({ length: k }, (_, i) => { const y = 1 - (i + 0.5) / k * 1.1, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLDEN, up = norm([Math.cos(a) * rr, y + 0.35, Math.sin(a) * rr]); return { up, base: mad(c, up, kr * 0.8), R: H * 0.26 } })
+      const bowl = ({ up, base, R }) => { const x = perp(up), z = cross(up, x), r = []; for (let j = 0; j < 12; j++) { const a = j / 12 * TAU, d = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); r.push(add(base, add(mul(up, R * 0.35), mul(d, R * 0.75))), add(base, add(mul(up, R * 0.45), mul(d, R * 0.4)))) } return cloud(r) }
+      pups.forEach((q, i) => {
+        q.R = H * rng.range(0.18, 0.26); const pool = rosette(ctx, m, q.base, q.up, q.R, ro, { phase: i * 0.21 })
+        if (q.up[1] > 0.6 && rng.chance(0.7)) { const Hs = H * rng.range(0.2, 0.32), others = pups.filter(o => o !== q).map(bowl), k2 = [1, 0.8, 0.62, 0.48].find(k2 => { const axis = cloud([0.3, 0.55, 0.8, 1].map(t => mad(pool.p, q.up, Hs * k2 * t))); return others.every(o => gap(axis, o, Hs * 0.1) > Hs * 0.1) }) ?? 0.48; spike(ctx, m, pool.p, q.up, Hs * k2, kind, { phase: i * 0.21 }) }
+      })
       strands(ctx, m, Array.from({ length: rng.int(6, 14) }, (_, i) => ({ p: add(c, [rng.range(-1, 1) * kr * 0.5, -kr * 0.8, rng.range(-1, 1) * kr * 0.5]), d: [rng.range(-0.4, 0.4), -1, rng.range(-0.4, 0.4)] })), H * rng.range(0.25, 0.4), H * 0.004, { wave: 1.2 })
     }
   },
