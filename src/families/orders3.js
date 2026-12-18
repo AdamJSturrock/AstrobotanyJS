@@ -2,6 +2,7 @@
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
 import { pinwheel } from '../parts/orders3-bloom.js'
+import { carrionstar } from '../parts/orders3-dry.js'
 
 defineFamily({
   id: 'lanternhusk', poster: 3, name: 'Lanternhusks', habitat: 'thicket', echo: 'lantern fruit and nightshades',
@@ -19,4 +20,13 @@ defineFamily({
   genes: { girth: [0.008, 0.014], arms: [3, 8], bloom: [0.1, 0.15, 0.12, 'Flower size', 'tips'], leafSize: [0.09, 0.15, 0.12, 'Leaf size', 'cover'], coverDensity: [0.5, 1.1],
     ring: [0.5, 1], signal: [0.3, 0.9], sharp: [0.3, 0.8], wave: [0, 0.4], beat: [0, 0.3], tempo: [0.15, 0.4], restless: [0, 0.15], breath: [0, 0], throb: [0, 0], run: [0, 0.3], shy: [0.2, 0.9] },
   build: pinwheel,
+})
+
+defineFamily({
+  id: 'carrionstar', poster: 4, name: 'Carrionstars', habitat: 'dryland', echo: 'carrion flowers',
+  about: 'Fat toothed stems keep the water. The flowers are laid out on the ground beside them: wrinkled, ringed and hairy stars as wide as the plant is tall, which breathe and beat like something lying in the sun.',
+  height: [0.3, 1.1], skins: { plain: 3, mottled: 2, marbled: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['star', 'carrion', 'starfish', 'hide', 'lure'],
+  genes: { girth: [0.06, 0.1], arms: [4, 9], star: [0.42, 0.65, 0.52, 'Star size', 'tips'], stars: [1, 4, 2, 'Stars', 'tips'],
+    throb: [0.3, 0.8], tempo: [0.1, 0.3], breath: [0.2, 0.6], spark: [0.3, 0.8], wave: [0.3, 0.8], ring: [0, 0.5], restless: [0.2, 0.6], shy: [-0.5, 0.3], beat: [0, 0.2], run: [0, 0.3], veins: [0, 0.3] },
+  build: carrionstar,
 })
