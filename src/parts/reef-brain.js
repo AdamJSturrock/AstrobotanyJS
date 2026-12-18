@@ -3,14 +3,14 @@
 // on any body without unwrapping it. Valleys glow. Some are lanterns: a hollow shell cut through along its valleys.
 import { add, clamp, mad, mix, mul, norm, smooth, TAU } from '../core/math.js'
 import { turned } from '../core/shapes.js'
-import { implicit } from '../core/implicit.js'
+import { PointGrid } from '../core/implicit.js'
 import { cells, noise } from '../core/noise.js'
 import { blend } from '../core/color.js'
 import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { segField, skeletonSegs } from './reef-kit.js'
+import { fieldAt, melt, onSurface, segField, skeletonSegs } from './reef-kit.js'
 import { dist } from '../core/math.js'
 
 /** Skin of capsules, ends included, above the sand. */
@@ -82,14 +82,19 @@ STEMS.meander = (ctx, m, sk) => {
     let s = 0; for (const v of o.W) s += Math.cos((v[0] * x + v[1] * y + v[2] * z) * k + v[3] + n)
     s = s / 2.1 + o.bias; return s / (Math.abs(s) + o.sharp)
   }
+  // A lantern's slits are bridged here and there, or valleys that run all the way round would cut the shell into loose rings
+  // and islands; cords tie each lobe's core to the first, so no core hangs loose inside its shell.
+  const cords = lantern ? sk.limbs.slice(1).map(l => [l.nodes[0].p, sk.limbs[0].nodes[0].p]) : [], cord = (x, y, z) => cords.reduce((d, [a, b]) => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u = clamp(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / ((e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) || 1e-12)); return Math.min(d, Math.hypot(x - a[0] - e[0] * u, y - a[1] - e[1] * u, z - a[2] - e[2] * u) - shell) }, 1e9)
+  const bridge = (x, y, z) => smooth(0.25, 0.5, noise(x / lam * 0.55 + o.o + 17, y / lam * 0.55, z / lam * 0.55)) * 0.9
   const carve = body => (x, y, z) => {
     const d0 = body(x, y, z); if (d0 > A * 2.5 + cell * 2 || d0 < -A * 2.5 - cell * 2 - (lantern ? shell * 3 : 0)) return lantern && d0 < 0 ? d0 + shell * 2.6 : d0
     const r = ridge(x, y, z); let d = d0 - A * r
-    if (lantern) { d = Math.max(d, -(d0 + shell)); d = Math.max(d, -(r + 0.62) * lam * 0.6); d = Math.min(d, d0 + shell * 2.6) } // shell, slits, core
+    if (lantern) { d = Math.max(d, -(d0 + shell)); d = Math.max(d, -(r + 0.62 + bridge(x, y, z)) * lam * 0.6); d = Math.min(d, d0 + shell * 2.6, cord(x, y, z)) } // shell, bridged slits, core and cords
     return y < 0 ? Math.max(d, -y) : d
   }
   const tufts = []
-  implicit(m.at(), {
+  sk.surface = { gather: base.gather, body: l => carve(base.body(l)), cell, minR: cell * 1.25 } // the crowns find the carved skin with it
+  melt(m.at(), {
     min: base.min.map(v => v - A * 2), max: base.max.map(v => v + A * 2), cell, near: (x, y, z, R) => { const f = base.near(x, y, z, R + A * 3); return f ? carve(f) : null },
     write(x, y, z, nx, ny, nz) {
       // Rigid: sway and age follow height alone, so no nearest-limb search per vertex.
@@ -101,11 +106,18 @@ STEMS.meander = (ctx, m, sk) => {
       if (o.tent && valley > 0.85 && y > H * 0.03 && rng.chance(0.045 * ctx.detail)) tufts.push([p, [nx, ny, nz], flex, phase])
     },
   })
-  // Feeding tentacles out of the valley floors, short and soft, lit at the tips.
-  const L = lam * 0.5
+  // Feeding tentacles out of the valley floors, short and soft, lit at the tips. A tuft is one animal: one pivot and one rhythm,
+  // so its three arms move together. Tufts keep clear of each other, and an arm that would rest on the maze is left off.
+  const crowns = sk.tips.map(t => [mad(t.p, t.dir, -t.r), t.r * 1.45 + H * 0.008]) // where the pillar crowns will sit
+  const L = lam * 0.5, M = H * 0.008, taken = new PointGrid(L * 0.5), skin = (x, y, z) => { const f = base.near(x, y, z, lam); return f ? carve(f)(x, y, z) : lam }
   for (const [p, n, flex, phase] of tufts.slice(0, ctx.count(900))) {
-    m.bind(flex, phase)
-    for (let i = 0; i < 3; i++) { const d = norm(add(n, mul(rng.dir(), 0.55))), q = rng.next(); turned(m, mad(p, n, -L * 0.1), d, L * 0.07, [[1, 0], [0.75, 6], [0.9, 12], [0, 14]], { sides: ctx.sides(4), paint: v => m.flex(L * 0.6, v, q).ink(pal.threadAt(v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.8 ? 0.7 * ctx.lit : 0) }) }
+    const q = rng.next(), clear = c => !taken.near(c[0], c[1], c[2], L * 0.15 + M).length && crowns.every(([o, r]) => dist(c, o) > r)
+    const arms = [0, 1, 2].map(() => norm(add(n, mul(rng.dir(), 0.45)))).filter(d => [0.5, 1].every(k => { const c = mad(p, d, L * k); return skin(...c) > L * 0.08 + M && clear(c) }))
+    if (!arms.length) continue
+    for (const d of arms) for (const k of [0.5, 1]) taken.add(mad(p, d, L * k), 0)
+    m.bind(flex, phase).at().root(p, n, true); m.held = true
+    for (const d of arms) turned(m, mad(p, n, -L * 0.1), d, L * 0.07, [[1, 0], [0.75, 6], [0.9, 12], [0, 14]], { sides: ctx.sides(4), paint: v => m.flex(L * 0.6, v, q).ink(pal.threadAt(v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.8 ? 0.7 * ctx.lit : 0) })
+    m.at()
   }
   m.at()
 }
@@ -116,7 +128,11 @@ ORGANS.pillarCrown = (ctx, m, f, R, tip) => {
   m.skin(0.65, 0.5)
   for (let i = 0; i < n; i++) {
     const a = i * 2.39996, b = Math.acos(1 - (i + 0.5) / n * 0.9), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a))))), k = r * 0.09 * rng.range(0.8, 1.2), ph = rng.next()
-    const at = mad(mad(f.o, f.y, -r), d, r * 0.98); if (at[1] + d[1] * k * 3.3 < k) continue // not into the sand
+    let at = mad(mad(f.o, f.y, -r), d, r * 0.98); if (at[1] + d[1] * k * 3.3 < k) continue // not into the sand
+    if (tip?.surface) { // on the carved skin, and not lying on a ridge it would slide on
+      const hit = onSurface(tip.surface, at, k * 4); if (!hit) continue; at = mad(hit.p, hit.n, -k * 0.4)
+      if (fieldAt(tip.surface, mad(at, d, k * 3.3), k * 4) < k * 0.6 + ctx.height * 0.008) continue
+    }
     turned(m, at, d, k, [[0.7, 0], [0.8, 1.2], [1, 2.2], [0.6, 3], [0, 3.3]], { sides: ctx.sides(5), paint: v => m.flex(k * 2, v, ph).ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.7 ? 0.55 * ctx.lit : 0) })
   }
   m.flex(0)
