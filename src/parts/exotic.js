@@ -14,6 +14,21 @@ export const foot = (r, p = [0, 0, 0]) => ({
   tips: [],
 })
 
+/** The same path through n + 1 evenly spaced points, so a stem's rings can find their pivots by count. */
+export function even(pts, n = pts.length - 1) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i], pts[i - 1]))
+  const out = []
+  for (let i = 0, j = 0; i <= n; i++) {
+    const d = L.at(-1) * i / n; while (j < pts.length - 2 && L[j + 1] < d) j++
+    out.push(lerp(pts[j], pts[j + 1], clamp((d - L[j]) / (L[j + 1] - L[j] || 1))))
+  }
+  return out
+}
+/** A world point in the local units of frame f drawn at scale k. */
+export const toLocal = (f, w, k = 1) => { const d = sub(w, f.o); return [dot(d, f.x) / k, dot(d, f.y) / k, dot(d, f.z) / k] }
+/** Profile with its foot closed in a short cone, for a part that grows out of a surface rather than standing on it. */
+export const rooted = (p, d = 0.25) => [[0, -d], ...p]
+
 /**
  * Seamless closed tube round a loop of points (no seam, holonomy-corrected frames).
  * pts: N distinct loop points (without repeating pts[0]). twist: integer full turns so sections still meet.
@@ -43,12 +58,16 @@ export function closedTube(m, pts, { radius = () => 0.04, sides = 10, section, f
     fs[i].x = nx; fs[i].z = cross(nx, fs[i].y)
   }
   if (!m.held && !keepRoot) m.root(pts[0], fs[0].y)
-  const R = fs.map(f => Math.max(1e-5, radius(f.t)))
-  return surface(m, sides, N, (u, v) => {
+  const R = fs.map(f => Math.max(1e-5, radius(f.t))), list = glass ? m.clear : thin ? m.veil : m.solid, from = list.length
+  const base = surface(m, sides, N, (u, v) => {
     const j = Math.round(v * N), f = fs[j], a = u * TAU, k = R[j] * (section ? section(a, f.t) : 1)
     const c = Math.cos(a) * k, s = Math.sin(a) * k * flat
     return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
   }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => paint(fs[Math.round(v * N)].t, u * TAU, p, n)) })
+  // The last ring lies on the first: weld them so the loop has no seam.
+  const last = base + N * sides
+  for (let i = from; i < list.length; i++) if (list[i] >= last) list[i] -= N * sides
+  return base
 }
 
 /** A curved sepal calyx dressing the joint where a stalk meets a bloom, pod or horizon. */
@@ -71,55 +90,70 @@ export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0
   m.at()
 }
 
-/** Perfect matte black sphere reflecting nothing (event horizon). */
-export function blackSphere(ctx, m, c, r, axis = UP) {
-  m.at(frame(c, axis), r).flex(0)
-  surface(m, ctx.k(38, 16), ctx.k(22, 10), (u, v) => {
-    const a = u * TAU, b = v * Math.PI
-    return [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]
-  }, { loop: true, paint: () => m.ink([0, 0, 0], 0).skin(0, 0, 0).glow() })
-  m.at()
-}
-
 /**
- * Holebloom organ: black horizon sphere, blazing photon ring, gravitationally lensed halo,
- * flat spiral accretion disc & petals (along runs outward so negative signal streams light inward),
- * orbiting debris shards, comet-seed satellites, and optional polar jets.
+ * Holebloom organ: black horizon sphere, blazing photon ring, gravitationally lensed halo, flat spiral accretion disc and
+ * petals, clots carried in the disc, seed-moons slung out of it on lit threads, optional jets from the pole.
+ * f.o is the middle of the horizon; the stalk enters it from below along -f.y. o.neck: the stalk's radius there.
+ * o.toward: a world point the disc streams towards (a companion bloom), ending short of it.
  */
 export function holeHead(ctx, m, f, R, o) {
-  const { rng, pal, lit } = ctx, rh = o.horizon, rp = rh * 1.15, ph0 = o.phase ?? rng.next(), seed = rng.range(0, 99)
-  // Dark calyx cupped below the disc, leaving a clear dark gap round the horizon.
-  if (o.calyx !== false) calyx(ctx, m, { ...f, o: mad(f.o, f.y, -R * rh * 1.32) }, R * 0.48, { n: o.sepals ?? 6, len: 1.05, width: 0.25, flare: 0.95, dark: 0.32, glow: 0.22, phase: ph0 })
-  blackSphere(ctx, m, f.o, R * rh, f.y)
+  const { rng, pal, lit } = ctx, rh = o.horizon, rp = rh * 1.15, ph0 = o.phase ?? rng.next(), seed = rng.range(0, 99), swirl = o.swirl, arms = o.arms
+  // One body that pivots where the stalk enters the horizon. Each piece takes its place in the beat and the swing from how far
+  // it lies from that point, so wherever two pieces touch they move as one.
+  const B = mad(f.o, f.y, -R * rh), amp = 0.1, al = p => clamp(Math.hypot(p[0], p[1] + rh, p[2]) / 1.25)
+  const fx = (p, ph = ph0) => m.flex(amp, al(p), ph), hold = () => m.at(f, R).anchor(B, f.y)
 
-  m.at(f, R)
+  // A dark cup of sepals sheathes the top of the stalk and opens under the disc, clear of the horizon, so the disc rests on it.
+  const nS = o.sepals ?? 6, neck = clamp((o.neck ?? R * 0.03) / R, 0.01, 0.08), y0 = -rh - neck * 2.5
+  hold()
+  for (let i = 0; i < nS; i++) {
+    const a0 = i / nS * TAU + seed, reach = rng.range(0.5, 0.6)
+    surface(m, ctx.k(6, 4), ctx.k(12, 6), (u, v) => {
+      const s = (u - 0.5) * 2, r = mix(neck * 1.2, reach, v ** 0.65), y = mix(y0, -0.014, v ** 1.7) + s * s * 0.02 * v
+      const a = a0 + s * (TAU / nS) * (0.62 - 0.2 * v) * Math.sin(Math.PI * mix(0.5, 1, v)) ** 0.55
+      return [Math.cos(a) * r, y, Math.sin(a) * r]
+    }, {
+      thin: true, paint: (u, v, p) => {
+        const edge = Math.abs(u - 0.5) * 2, c = pal.stemAt(clamp(0.1 + v * 0.55)).map(x => x * 0.32)
+        fx(p).skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.8, 1, edge) * 0.22 * lit)
+      },
+    })
+  }
+  // Perfect matte black sphere that reflects nothing.
+  surface(m, ctx.k(38, 16), ctx.k(22, 10), (u, v) => {
+    const a = u * TAU, b = v * Math.PI
+    return [Math.cos(a) * Math.sin(b) * rh, -Math.cos(b) * rh, Math.sin(a) * Math.sin(b) * rh]
+  }, { loop: true, paint: (u, v, p) => fx(p).ink([0, 0, 0], 0).skin(0, 0, 0).glow() })
+
   // Blazing equatorial photon ring.
   const nRing = ctx.k(72, 28), ringPts = Array.from({ length: nRing }, (_, i) => { const a = i / nRing * TAU; return [Math.cos(a) * rp, 0, Math.sin(a) * rp] })
   closedTube(m, ringPts, {
     sides: ctx.sides(8), keepRoot: true, radius: () => rh * 0.052,
-    paint: (t, a) => m.flex(0, 0, t).skin(0.65, 0.95, 0.2).ink(pal.tip, 1).glow(pal.glow2, (0.9 + 0.1 * Math.sin(t * TAU * 3)) * lit),
+    paint: (t, a, p) => fx(p).skin(0.65, 0.95, 0.2).ink(pal.tip, 1).glow(pal.glow2, (0.9 + 0.1 * Math.sin(t * TAU * 3)) * lit),
   })
-  // Lensed Einstein halo arching vertically over and under the black sphere.
+  // Lensed Einstein halo arching over and under the sphere, through the disc.
   const rp2 = rh * 1.23, haloPts = Array.from({ length: nRing }, (_, i) => { const a = i / nRing * TAU; return [Math.cos(a) * rp2, Math.sin(a) * rp2, 0] })
   closedTube(m, haloPts, {
     sides: ctx.sides(6), keepRoot: true, radius: t => rh * (0.022 + 0.018 * Math.abs(Math.sin(t * TAU))),
-    paint: t => m.flex(0, 0.04, t).skin(0.8, 0.9, 0.3).ink(pal.rim, 1).glow(pal.glow, (0.55 + 0.4 * Math.abs(Math.sin(t * TAU))) * lit),
+    paint: (t, a, p) => fx(p).skin(0.8, 0.9, 0.3).ink(pal.rim, 1).glow(pal.glow, (0.55 + 0.4 * Math.abs(Math.sin(t * TAU))) * lit),
   })
 
-  // Inner swirling accretion plasma veil: along runs 0 (photon ring) -> 1 (outer edge).
-  const swirl = o.swirl, arms = o.arms
-  surface(m, ctx.k(64, 24), ctx.k(14, 6), (u, v) => {
-    const a = u * TAU, r = mix(rh * 1.19, 0.64, v), wave = Math.sin(a * 3 - Math.log(r / rh) * swirl * 0.8 + seed) * 0.016 * v
+  // Swirling accretion veil. It starts inside the horizon, so the disc is joined to it, and stays black out to the photon
+  // ring: the shadow of the hole.
+  const rIn = rh * 0.94, rOut = 0.64
+  surface(m, ctx.k(64, 24), ctx.k(16, 7), (u, v) => {
+    const a = u * TAU, r = mix(rIn, rOut, v), wave = Math.sin(a * 3 - Math.log(r / rh) * swirl * 0.8 + seed) * 0.016 * smooth(rp, rOut, r)
     return [Math.cos(a) * r, wave, Math.sin(a) * r]
   }, {
-    loop: true, glass: true, paint: (u, v) => {
-      const a = u * TAU, r = mix(rh * 1.19, 0.64, v), lane = Math.abs(Math.sin(a * arms * 0.5 - Math.log(r / rh) * swirl)) ** 6
-      const hot = (1 - v) ** 1.35, c = pal.discAt(clamp(0.15 + hot * 0.7 + lane * 0.2))
-      m.flex(0.05, v, u).skin(0.92 - lane * 0.35 - hot * 0.25, 0.9, 0.2).ink(c, 1).glow(v < 0.24 ? pal.glow2 : pal.glow, clamp(hot * 0.8 + lane * 0.5 * (1 - v * 0.5)) * lit)
+    loop: true, glass: true, paint: (u, v, p) => {
+      const a = u * TAU, r = mix(rIn, rOut, v), q = smooth(rp * 0.98, rOut, r), dark = 1 - smooth(rp * 0.92, rp * 1.04, r)
+      const lane = Math.abs(Math.sin(a * arms * 0.5 - Math.log(r / rh) * swirl)) ** 6, hot = (1 - q) ** 1.35
+      const c = pal.discAt(clamp(0.15 + hot * 0.7 + lane * 0.2)).map(x => x * (1 - dark))
+      fx(p).skin(mix(0.92 - lane * 0.35 - hot * 0.25, 0.05, dark), 0.9, 0.2).ink(c, 1).glow(q < 0.24 ? pal.glow2 : pal.glow, clamp(hot * 0.8 + lane * 0.5 * (1 - q * 0.5)) * (1 - dark) * lit)
     },
   })
 
-  // Logarithmic spiral accretion petals in two interleaved whorls.
+  // Logarithmic spiral accretion petals in two interleaved whorls, lying on the veil. Their tips swing on their own rhythm.
   const nP = Math.max(6, Math.round(o.petals)), nuP = ctx.k(6, 4), nvP = ctx.k(18, 8)
   for (let i = 0; i < nP; i++) {
     const inner = i % 2 === 1, a0 = i / nP * TAU + (inner ? 0.14 : 0), r0 = rh * (inner ? 1.24 : 1.28), r1 = (inner ? 0.72 : 1.06) * rng.range(0.88, 1.12)
@@ -129,68 +163,78 @@ export function holeHead(ctx, m, f, R, o) {
       const w = maxW * Math.sin(Math.PI * Math.min(1, 0.06 + v * 0.94)) ** 0.65 * (0.65 + 0.55 * v)
       const rad = [Math.cos(a), 0, Math.sin(a)], tan = [-Math.sin(a), 0, Math.cos(a)]
       const dir = norm(add(mul(rad, 1), mul(tan, swirl * 0.65))), side = [-dir[2], 0, dir[0]]
-      const y = lift * v + curl * v * v + Math.abs(s) ** 1.5 * w * 0.18 + Math.sin(v * 9 + i) * 0.012 * v
+      const y = (lift * v + curl * v * v + Math.sin(v * 9 + i) * 0.012 * v) * smooth(0.05, 0.4, v) + Math.abs(s) ** 1.5 * w * 0.18
       return [rad[0] * r + side[0] * s * w * 0.5, y, rad[2] * r + side[2] * s * w * 0.5]
     }, {
       thin: true, paint: (u, v, p) => {
         const s = Math.abs(u - 0.5) * 2, vein = (1 - smooth(0, 0.16, s)) * 0.8 + Math.abs(Math.cos(s * 6 * Math.PI)) ** 18 * 0.35
         const hot = smooth(0.38, 0, v), edge = smooth(0.76, 1, s) * (1 - v * 0.45)
         const c = pal.discAt(clamp(0.18 + (1 - v) * 0.65 + edge * 0.2))
-        m.flex(0.18, v, a0 / TAU).skin(0.82, 0.7, 0.15).ink(ctx.mark(c.map(k => k * (0.45 + 0.55 * (1 - v * 0.5))), m.world(p), v), 0.7 + 0.3 * (1 - v)).glow(hot > 0.35 ? pal.glow2 : pal.glow, clamp(hot * 0.9 + vein * (0.45 + 0.4 * (1 - v)) + edge * 0.5) * lit)
+        fx(p, ph0 + smooth(0.45, 1, v) * 0.3 * (i / nP)).skin(0.82, 0.7, 0.15).ink(ctx.mark(c.map(k => k * (0.45 + 0.55 * (1 - v * 0.5))), m.world(p), v), 0.7 + 0.3 * (1 - v)).glow(hot > 0.35 ? pal.glow2 : pal.glow, clamp(hot * 0.9 + vein * (0.45 + 0.4 * (1 - v)) + edge * 0.5) * lit)
       },
     })
   }
 
-  // Debris clots spiralling inward across the disc plane.
+  // Clots carried round in the veil, growing out of it along the spiral lanes.
   const nDeb = ctx.count(o.debris ?? 36)
   for (let i = 0; i < nDeb; i++) {
-    const t = Math.sqrt((i + 0.5) / nDeb), r = mix(rh * 1.45, 1.18, t), a = i * GOLDEN + swirl * Math.log(r / rh) * 0.55
-    const y = rng.range(-0.07, 0.07) * (0.4 + t), p = [Math.cos(a) * r, y, Math.sin(a) * r]
-    if (toWorld(f, mul(p, R))[1] < ctx.height * 0.04) continue
-    const dir = norm([-Math.sin(a) * 0.9 - Math.cos(a) * 0.4, rng.range(-0.15, 0.15), Math.cos(a) * 0.9 - Math.sin(a) * 0.4])
-    const sz = mix(0.022, 0.011, t) * rng.range(0.7, 1.4)
-    turned(m, p, dir, sz, PROFILES[i % 3 ? 'crystal' : 'drop'], {
-      sides: 5, paint: v => m.flex(0.12, t, a / TAU).skin(0.6, 0.9, 0.35).ink(pal.nubAt(0.3 + v * 0.7)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.35 + (1 - t) * 0.6) * lit),
+    const t = Math.sqrt((i + 0.5) / nDeb), r = mix(rh * 1.35, rOut * 0.94, t), a = i * GOLDEN + swirl * Math.log(r / rh) * 0.55
+    const p = [Math.cos(a) * r, 0, Math.sin(a) * r], dir = norm([-Math.sin(a) * 0.8 - Math.cos(a) * 0.35, rng.range(0.3, 0.6) * (i % 4 ? 1 : -1), Math.cos(a) * 0.8 - Math.sin(a) * 0.35])
+    const sz = mix(0.024, 0.012, t) * rng.range(0.7, 1.4)
+    turned(m, p, dir, sz, rooted(PROFILES[i % 3 ? 'crystal' : 'drop']), {
+      sides: 5, paint: () => fx(p).skin(0.6, 0.9, 0.35).ink(pal.nubAt(0.3 + t * 0.5)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.35 + (1 - t) * 0.6) * lit),
     })
   }
 
-  // Orbiting moonlets / seed-comets on inclined orbits with curved luminous wakes.
+  // Seed-moons slung out of the disc on inclined spirals: each is still held by the lit thread it rose along.
   const nOrb = Math.max(3, Math.round(o.moons ?? 6))
   for (let i = 0; i < nOrb; i++) {
-    const a = i / nOrb * TAU + rng.range(-0.3, 0.3), inc = rng.range(0.28, 1.15) * (i % 2 ? 1 : -1), r = rng.range(0.74, 1.24)
-    const node = rng.range(0, TAU), orb = q => {
-      const x0 = Math.cos(q) * r, z0 = Math.sin(q) * r, y1 = z0 * Math.sin(inc), z1 = z0 * Math.cos(inc)
+    const a = i / nOrb * TAU + rng.range(-0.3, 0.3), inc = rng.range(0.28, 1.0) * (i % 2 ? 1 : -1), r = rng.range(0.78, 1.2), node = rng.range(0, TAU), sweep = rng.range(1.1, 1.9)
+    const orb = (q, rr, ii) => {
+      const x0 = Math.cos(q) * rr, z0 = Math.sin(q) * rr, y1 = z0 * Math.sin(ii), z1 = z0 * Math.cos(ii)
       return [x0 * Math.cos(node) - z1 * Math.sin(node), y1, x0 * Math.sin(node) + z1 * Math.cos(node)]
     }
-    const p0 = orb(a); if (toWorld(f, mul(p0, R))[1] < ctx.height * 0.07) continue
-    const tail = Array.from({ length: 8 }, (_, j) => orb(a - j * 0.075))
-    const fwd = norm(sub(p0, tail[1])), sz = rng.range(0.022, 0.042)
-    turned(m, p0, fwd, sz, PROFILES[i % 2 ? 'ball' : 'crystal'], {
-      sides: ctx.sides(8), paint: v => m.flex(0.2, 0.95, a / TAU).skin(0.7, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * v) * lit),
+    const nT = ctx.k(16, 8), path = Array.from({ length: nT + 1 }, (_, j) => { const t = j / nT; return orb(a - (1 - t) * sweep, mix(rOut * 0.8, r, t ** 0.8), inc * smooth(0, 0.85, t)) })
+    const p0 = path.at(-1); if (toWorld(f, mul(p0, R))[1] < ctx.height * 0.07) continue
+    const sz = rng.range(0.024, 0.042), fwd = norm(sub(p0, path.at(-2)))
+    tube(m, path, {
+      keepRoot: true, sides: 4, cap: 'round', radius: t => mix(0.011, sz * 0.32, t) * Math.sqrt(smooth(0, 0.08, t)),
+      paint: (t, ang, p) => fx(p).skin(0.85, 0.7).ink(pal.threadAt(1 - t)).glow(pal.glow, (0.3 + 0.55 * t ** 1.5) * lit),
     })
-    tube(m, tail, {
-      keepRoot: true, sides: 5, cap: 'point', radius: t => sz * 0.55 * (1 - t) ** 0.8,
-      paint: t => m.flex(0.2, 0.95 - t * 0.15, a / TAU).skin(0.85, 0.7).ink(pal.threadAt(1 - t)).glow(pal.glow, (1 - t) ** 1.4 * 0.85 * lit),
+    turned(m, mad(p0, fwd, -sz * 0.3), fwd, sz, rooted(PROFILES[i % 2 ? 'ball' : 'crystal']), {
+      sides: ctx.sides(8), paint: () => fx(p0).skin(0.7, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, 0.85 * lit),
     })
   }
 
-  // Optional relativistic polar jets streaming from north & south poles.
+  // Jets streaming from the top of the horizon; the stalk takes the place of the lower one.
   if (o.jets) {
-    for (const sgn of [1, -1]) {
-      const tipW = toWorld(f, mul([0, sgn * rh * 2.5, 0], R))
-      if (tipW[1] < ctx.height * 0.05) continue
-      const nf = ctx.count(7) + 3
-      for (let i = 0; i < nf; i++) {
-        const a0 = i / nf * TAU + rng.range(-0.2, 0.2), L = rh * rng.range(1.1, 1.9)
-        const pts = Array.from({ length: 12 }, (_, j) => {
-          const t = j / 11, q = rh * (0.16 + 0.42 * t * t), a = a0 + t * 3.2 * sgn
-          return [Math.cos(a) * q, sgn * (rh * 1.12 + t * L), Math.sin(a) * q]
-        })
-        tube(m, pts, {
-          keepRoot: true, sides: 4, cap: 'point', radius: t => rh * 0.032 * (1.15 - t * 0.85),
-          paint: t => m.flex(0.18, t, a0 / TAU).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.95 - t * 0.5) * lit),
-        })
-      }
+    const nf = ctx.count(7) + 3
+    for (let i = 0; i < nf; i++) {
+      const a0 = i / nf * TAU + rng.range(-0.2, 0.2), L = rh * rng.range(1.1, 1.9)
+      const pts = Array.from({ length: 12 }, (_, j) => {
+        const t = j / 11, q = rh * (0.12 + 0.46 * t * t), a = a0 + t * 3.2
+        return [Math.cos(a) * q, rh * 0.86 + t * (L + rh * 0.26), Math.sin(a) * q]
+      })
+      tube(m, pts, {
+        keepRoot: true, sides: 4, cap: 'point', radius: t => rh * 0.032 * (1.15 - t * 0.85) * Math.sqrt(smooth(0, 0.12, t)),
+        paint: (t, ang, p) => fx(p).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.95 - t * 0.5) * lit),
+      })
+    }
+  }
+
+  // A stream torn from the disc towards a companion, thinning to nothing before it arrives: it reaches, it is not a bridge.
+  if (o.toward) {
+    const T = toLocal(f, o.toward, R), d = norm([T[0], 0, T[2]]), side = [-d[2], 0, d[0]], span = Math.hypot(T[0], T[2])
+    for (let k = 0; k < 3; k++) {
+      const s0 = (k - 1) * 0.12, start = add(mul(d, rOut * 0.55), mul(side, s0)), reach = span * rng.range(0.5, 0.62), lift = T[1] * 0.55 + rng.range(-0.08, 0.08)
+      const nT = ctx.k(18, 8), pts = Array.from({ length: nT + 1 }, (_, j) => {
+        const t = j / nT, bow = Math.sin(t * Math.PI) * (0.1 + k * 0.05) * (k % 2 ? 1 : -1)
+        return add(add(start, mul(d, t * reach)), add(mul(side, bow + s0 * (1 - t)), [0, lift * t * t + 0.02 * Math.sin(t * Math.PI), 0]))
+      })
+      tube(m, pts, {
+        keepRoot: true, sides: 5, cap: 'point', radius: t => (0.026 * (1 - t) ** 0.9 + 0.003) * Math.sqrt(smooth(0, 0.06, t)),
+        paint: (t, ang, p) => fx(p).skin(0.85, 0.8).ink(pal.threadAt(t)).glow(t < 0.3 ? pal.glow2 : pal.glow, (0.45 + 0.55 * (1 - t)) * lit),
+      })
     }
   }
   m.at()
