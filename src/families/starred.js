@@ -50,7 +50,7 @@ defineFamily({
   nouns: ['strut', 'cradle', 'mast', 'tower', 'loom', 'frame'],
   genes: {
     bays: [3, 5, 4, 'Tiers', 'shape'],
-    girth: [0.012, 0.022], spread: [0.25, 0.95],
+    girth: [0.009, 0.016], spread: [0.35, 0.95], rootReach: [0.32, 0.68],
     breath: [0.4, 0.85], throb: [0.15, 0.5], tempo: [0.14, 0.35], beat: [0, 0],
     run: [0.65, 1], dots: [0.45, 0.9], signal: [0.25, 0.7], train: [2, 5], sharp: [0.45, 0.85],
     spark: [0.2, 0.55], ring: [0, 0.2], restless: [0.15, 0.5], veins: [0, 0],
@@ -66,9 +66,9 @@ defineFamily({
   height: [1.6, 6.5], skins: { plain: 4, banded: 2, mottled: 1 }, roots: { web: 2, sprawl: 1, none: 1 },
   nouns: ['arch', 'pendulum', 'chime', 'wave', 'plummet', 'bough'],
   genes: {
-    bobs: [9, 18, 14, 'Hanging bobs', 'tips'],
-    girth: [0.016, 0.032], spread: [0.3, 0.95], tipSize: [0.8, 1.25],
-    waveSwing: [0.14, 0.34, 0.24, 'Wave swing', 'tips'],
+    bobs: [9, 16, 13, 'Hanging bobs', 'tips'],
+    girth: [0.016, 0.03], spread: [0.35, 0.95], tipSize: [0.85, 1.25], rootReach: [0.35, 0.75],
+    waveSwing: [0.18, 0.36, 0.26, 'Wave swing', 'tips'],
     wave: [0.65, 1], ring: [0.55, 1], restless: [0.45, 1.15], signal: [0.22, 0.58],
     run: [0.35, 0.8], dots: [0.2, 0.6], spark: [0.15, 0.5], train: [1.5, 4],
     breath: [0, 0.15], beat: [0, 0], throb: [0, 0], veins: [0, 0.2],

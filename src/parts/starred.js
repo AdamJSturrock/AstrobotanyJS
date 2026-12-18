@@ -1,6 +1,6 @@
 // Shared geometry helpers for the starred families.
 import { add, clamp, cross, dist, dot, len, lerp, mad, mix, mul, norm, perp, rotate, sub, TAU } from '../core/math.js'
-import { PROFILES, surface } from '../core/shapes.js'
+import { PROFILES, surface, tube } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
 import { stock } from '../grow.js'
 
@@ -78,6 +78,14 @@ export function seal(m, t0) {
     m.posA.set(c, j * 3); m.norA.set(n, j * 3)
     for (let i = 0; i < loop.length; i++) L.push(j, loop[(i + 1) % loop.length], loop[i])
   }
+}
+
+/** Draw a solid tube and immediately close any open end rings so no open edges remain in m.solid. */
+export function sealedTube(m, path, opts) {
+  const t0 = m.solid.length
+  const out = tube(m, path, opts)
+  if (!opts?.thin && !opts?.glass) seal(m, t0)
+  return out
 }
 
 /** Stock roots pinned to the ground as stems so they swell with the earth and never slip. */

@@ -1,9 +1,8 @@
 // Volvoxes: hollow glass spheres that roll slowly, laced with somatic cells and beating cilia, holding
 // tethered hollow glass daughter spheres inside, and luminous granddaughter spheres inside those.
-import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
-import { fbm } from '../core/noise.js'
+import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { mixc, shade, SUNK, UP } from './starred.js'
+import { mixc, seal, sealedTube, UP } from './starred.js'
 
 /** Evenly spaced unit directions over a sphere via golden spiral. */
 function fibSphere(n, a0 = 0) {
@@ -37,16 +36,14 @@ function packInside(rng, c, outerR, count, rMin, rMax, { bulgeDir = null, minWal
       let ok = true, minGap = 1e9
       for (const o of out) {
         const gap = dist(p, o.c) - (o.r + r)
-        if (gap < outerR * 0.045) { ok = false; break }
+        if (gap < outerR * 0.048) { ok = false; break }
         minGap = Math.min(minGap, gap)
       }
       if (!ok) continue
-      // Prefer spreading nicely around the middle shell so daughters read clearly from all angles.
       const score = Math.min(minGap, outerR * 0.35) + dist(p, c) * 0.25
       if (score > bestScore) { bestScore = score; best = { c: p, r } }
     }
     if (!best && r > rMin * 0.72) {
-      // Retry smaller once if crowded.
       r *= 0.75
       for (let tries = 0; tries < 24; tries++) {
         const p = mad(c, rng.dir(), rng.range(0.2, 0.85) * Math.max(0.01, outerR * (1 - minWall) - r))
@@ -59,7 +56,7 @@ function packInside(rng, c, outerR, count, rMin, rMax, { bulgeDir = null, minWal
   return out.slice(existing.length)
 }
 
-/** Slender gelatinous cytoplasmic tether linking point A to point B with flared attachment pads. */
+/** Slender gelatinous cytoplasmic tether linking A to B with flared attachment pads (sealed at both ends). */
 function tether(ctx, m, A, B, r, pivot, ph, glowAmt = 0.35) {
   const { pal, lit } = ctx
   const d = sub(B, A), L = len(d)
@@ -70,7 +67,7 @@ function tether(ctx, m, A, B, r, pivot, ph, glowAmt = 0.35) {
     return mad(lerp(A, B, t), side, Math.sin(t * Math.PI) * bow)
   })
   m.at().root(pivot, UP, false).bind(0, 0.2)
-  tube(m, pts, {
+  sealedTube(m, pts, {
     keepRoot: true, sides: 4, cap: 'none',
     radius: t => r * (0.75 + 0.9 * (Math.exp(-t * 10) + Math.exp(-(1 - t) * 10))),
     paint: t => m.flex(0, 0, ph).skin(0.82, 0.9, 0.25).ink(pal.threadAt(0.25 + 0.5 * Math.sin(t * Math.PI))).glow(pal.glow, glowAmt * (0.5 + 0.5 * Math.sin(t * Math.PI)) * lit),
@@ -88,14 +85,14 @@ function orbPoint(f, R, aspect, seed, breach, u, v) {
   if (breach && v > 0.72) {
     const s = smooth(0.72, 1, v)
     const petal = 0.55 + 0.45 * Math.cos(a * flaps + seed)
-    r += s * s * R * (0.28 + 0.22 * petal)
+    r += s * s * R * (0.26 + 0.22 * petal)
     y -= s * s * R * (0.14 * petal)
   }
   return add(f.o, add(mul(f.x, Math.cos(a) * r), add(mul(f.y, y), mul(f.z, Math.sin(a) * r))))
 }
 
-/** Draw one hollow glass sphere (or ruptured cup with curling flaps if breach is set). */
-function glassOrb(ctx, m, c, R, pivot, { nu = 36, nv = 22, soft = 0.95, tone = 0.45, glow = 0.25, glowCol, seed = 0, aspect = 1, axis = UP, breach = null, bulge = null } = {}) {
+/** Draw one hollow glass sphere (or ruptured cup with curling translucent petals if breach is set). */
+function glassOrb(ctx, m, c, R, pivot, { nu = 36, nv = 22, soft = 0.98, tone = 0.45, rich = 0, glow = 0.22, faceGlow = 0.15, glowCol, seed = 0, aspect = 1, axis = UP, breach = null, bulge = null } = {}) {
   const { pal, lit } = ctx
   const f = frame(c, axis), gCol = glowCol ?? pal.glow
 
@@ -121,20 +118,20 @@ function glassOrb(ctx, m, c, R, pivot, { nu = 36, nv = 22, soft = 0.95, tone = 0
       const a = u * TAU
       const rim = breach ? smooth(0.84, 1, v) : 0
       const net = Math.abs(Math.sin(a * 8 + v * 12 + seed) * Math.sin(a * 8 - v * 12 + seed)) ** 10
-      const c0 = pal.discAt(clamp(tone + v * 0.28 + net * 0.14))
-      m.flex(0, 0, (u + seed) % 1).skin(clamp(soft - net * 0.18 - rim * 0.25, 0.45, 0.98), 1, 0.36).ink(ctx.mark(c0, p, v), 1).glow(gCol, clamp(glow * (0.3 + 0.7 * net) + rim * 0.75) * lit)
+      const baseC = pal.discAt(clamp(tone + v * 0.26 + net * 0.12))
+      const c0 = rich > 0 ? mixc(baseC, pal.backAt(clamp(tone + 0.1)), rich) : baseC
+      m.flex(0, 0, (u + seed) % 1).skin(clamp(soft - net * 0.14 - rim * 0.16, 0.55, 0.99), 1, 0.36).ink(ctx.mark(c0, p, v), 1).glow(gCol, clamp(glow * (faceGlow + (1 - faceGlow) * net) + rim * 0.44) * lit)
     },
   })
 }
 
-/** Somatic cell beads + geodesic cytoplasmic bridge network hugging a sphere surface. */
+/** Somatic cell beads, sweeping cilia, and sealed geodesic cytoplasmic bridges hugging a sphere wall. */
 function cellNet(ctx, m, c, R, nCells, pivot, { seed = 0, aspect = 1, axis = UP, breach = null, cilia = 0, glowAmt = 0.45, tone = 0.5, bulge = null, beadScale = 0.032, outer = false } = {}) {
   const { pal, lit, rng } = ctx, f = frame(c, axis)
   const dirs = fibSphere(nCells, seed), pts = [], keptDirs = []
   const cutCos = breach ? -Math.cos(breach.cut * Math.PI) : 2
 
   for (const d of dirs) {
-    // Skip cells inside the torn-open breach aperture.
     if (breach && d[1] > cutCos - 0.12) continue
     let p = add(f.o, add(mul(f.x, d[0] * R), add(mul(f.y, d[1] * R * aspect), mul(f.z, d[2] * R))))
     if (bulge) {
@@ -143,29 +140,30 @@ function cellNet(ctx, m, c, R, nCells, pivot, { seed = 0, aspect = 1, axis = UP,
         if (dd < b.r * 1.35) p = mad(p, norm(sub(p, c)), smooth(b.r * 1.35, b.r * 0.9, dd) * R * 0.06)
       }
     }
-    const out = norm(sub(p, c))
-    pts.push(p); keptDirs.push(out)
+    pts.push(p); keptDirs.push(norm(sub(p, c)))
   }
 
-  // Draw somatic cell beads (flattened glossy emerald/tinted lenses embedded in the glass wall).
+  // Draw somatic cell beads + beating cilia, then seal every cilium base ring in one clean pass.
   const beadR = R * beadScale
   const lens = [[0, -0.35], [0.75, -0.25], [1, 0], [0.85, 0.4], [0.4, 0.65], [0, 0.75]]
+  const tCilia = m.solid.length
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i], out = keptDirs[i], ph = ((Math.atan2(out[2], out[0]) / TAU + 1) % 1)
-    const bright = (i % 5 === 0)
+    const eyespot = (i % 5 === 0) || (aspect > 1.05 && dot(out, axis) > 0.65 && i % 2 === 0)
     m.at().root(pivot, UP, false).bind(0, 0.2); m.held = true
-    turned(m, p, out, beadR * (bright ? 1.25 : 0.92), lens, {
+    turned(m, p, out, beadR * (eyespot ? 1.28 : 0.95), lens, {
       sides: ctx.sides(6),
       paint: v => {
-        const base = outer ? mixc(pal.stemAt(0.45), pal.discAt(clamp(tone + v * 0.3)), 0.55) : pal.discAt(clamp(tone + v * 0.35))
-        m.flex(0, 0, ph).skin(0.65, 0.92, 0.3).ink(bright ? pal.tip : base).glow(bright ? pal.glow2 : pal.glow, (bright ? 0.85 : glowAmt) * lit)
+        const base = outer
+          ? mixc(pal.stemAt(0.38), pal.discAt(clamp(tone + v * 0.3)), 0.62)
+          : mixc(pal.backAt(clamp(tone)), pal.discAt(clamp(tone + v * 0.35)), 0.65)
+        m.flex(0, 0, ph).skin(0.62, 0.94, 0.32).ink(eyespot ? pal.tip : base).glow(eyespot ? pal.glow2 : pal.glow, (eyespot ? 0.88 : glowAmt) * lit)
       },
     })
-    // Twin beating flagella/cilia sweeping tangentially from each outer somatic cell!
     if (cilia > 0) {
       const cr = cross(UP, out), tan = len(cr) > 0.05 ? norm(cr) : perp(out), upTan = norm(cross(out, tan))
       const polarBoost = aspect > 1.05 ? mix(1.45, 0.55, smooth(-0.6, 0.7, dot(out, axis))) : 1
-      const cLen = cilia * polarBoost * rng.range(0.8, 1.22)
+      const cLen = cilia * polarBoost * rng.range(0.82, 1.22)
       const pairs = ctx.detail > 0.45 ? 2 : 1
       for (let s = 0; s < pairs; s++) {
         const sgn = s === 0 ? 1 : -1
@@ -176,19 +174,19 @@ function cellNet(ctx, m, c, R, nCells, pivot, { seed = 0, aspect = 1, axis = UP,
         })
         tube(m, cPts, {
           keepRoot: true, sides: 3, cap: 'point',
-          radius: t => beadR * 0.24 * (1.1 - 0.85 * t),
-          // Root at along=0 matches mother wall (zero slip); tip trails and waves smoothly!
-          paint: t => m.flex(cLen * 0.55, t, ph).skin(0.85, 0.8, 0.2).ink(pal.threadAt(0.3 + t * 0.65)).glow(pal.glow, t * 0.45 * lit),
+          radius: t => beadR * 0.22 * (1.1 - 0.85 * t),
+          paint: t => m.flex(cLen * 0.55, t, ph).skin(0.85, 0.8, 0.2).ink(pal.threadAt(0.3 + t * 0.65)).glow(pal.glow, t * 0.46 * lit),
         })
       }
     }
     m.held = false
   }
+  seal(m, tCilia)
 
-  // Geodesic hexagonal cytoplasmic bridges linking neighboring somatic cells across the glass skin.
+  // Delicate geodesic cytoplasmic bridges linking neighboring somatic cells (sealed in one batch pass).
   const maxChord = R * Math.sqrt(4 * Math.PI / Math.max(6, nCells)) * 1.28 * Math.max(1, aspect)
-  const wBridge = Math.max(beadR * 0.19, R * 0.0042)
-  const drawn = new Set()
+  const wBridge = Math.max(beadR * 0.14, R * 0.0031)
+  const drawn = new Set(), tNet = m.solid.length
   m.at().root(pivot, UP, false).bind(0, 0.2); m.held = true
   for (let i = 0; i < pts.length; i++) {
     let links = 0
@@ -203,89 +201,82 @@ function cellNet(ctx, m, c, R, nCells, pivot, { seed = 0, aspect = 1, axis = UP,
       const ph = ((i * 0.07 + j * 0.03) % 1)
       tube(m, [pts[i], bowed, pts[j]], {
         keepRoot: true, sides: 3, cap: 'none',
-        radius: t => wBridge * (1.2 - 0.35 * Math.sin(t * Math.PI)),
-        paint: t => m.flex(0, 0, ph).skin(0.75, 0.85, 0.15).ink(pal.threadAt(0.2 + 0.6 * Math.sin(t * Math.PI))).glow(pal.glow, glowAmt * 0.55 * lit),
+        radius: t => wBridge * (1.15 - 0.35 * Math.sin(t * Math.PI)),
+        paint: t => {
+          const strand = mixc(pal.stemAt(0.5), pal.threadAt(0.25 + 0.5 * Math.sin(t * Math.PI)), 0.5)
+          m.flex(0, 0, ph).skin(0.75, 0.85, 0.18).ink(strand).glow(pal.glow, glowAmt * 0.48 * lit)
+        },
       })
       if (links >= 6) break
     }
   }
+  seal(m, tNet)
   m.held = false; m.at()
   return pts
 }
 
-/** Build one complete mother sphere with nested daughters and granddaughters (drawn inside-out for glass!). */
+/** Build one complete mother sphere with nested daughters and granddaughters (drawn inside-out for glass). */
 function buildColony(ctx, m, c, R, pivot, { nDaughters, aspect = 1, axis = UP, breach = null, escaping = null, seed = 0, avoid = null, bulgeDir = null } = {}) {
   const { rng, pal, lit } = ctx
   const f = frame(c, axis)
   const bDir = bulgeDir ?? (aspect > 1.05 ? mul(axis, -1) : null)
-  const daughters = packInside(rng, c, R * 0.92, nDaughters, R * 0.18, R * 0.33, { bulgeDir: bDir, minWall: 0.1, avoid })
+  const daughters = packInside(rng, c, R * 0.91, nDaughters, R * 0.2, R * 0.34, { bulgeDir: bDir, minWall: 0.1, avoid })
   if (escaping) daughters.push(escaping)
 
-  // Pack granddaughters inside EVERY daughter first!
-  const allGrands = daughters.map((d, di) => {
-    const ng = clamp(Math.round(mix(2, 5, (d.r / (R * 0.33)))), 2, 5)
-    return packInside(rng, d.c, d.r * 0.88, ng, d.r * 0.21, d.r * 0.33, { minWall: 0.12 })
+  const allGrands = daughters.map(d => {
+    const ng = clamp(Math.round(mix(2, 5, d.r / (R * 0.34))), 2, 5)
+    return packInside(rng, d.c, d.r * 0.88, ng, d.r * 0.22, d.r * 0.34, { minWall: 0.12 })
   })
 
-  // Pre-compute mother cell positions (for anchoring daughter tethers cleanly to mother cells).
-  const nMotherCells = ctx.count(Math.round(mix(56, 94, clamp(R / (ctx.height * 0.5), 0.5, 1)))) + 16
+  const nMotherCells = ctx.count(Math.round(mix(56, 92, clamp(R / (ctx.height * 0.5), 0.5, 1)))) + 16
 
-  // === PASS 1: GRANDDAUGHTERS (inner glowing core + fine tethers + inner glass shell FIRST in m.clear) ===
+  // === PASS 1: GRANDDAUGHTERS (vivid glowing cores + tethers + inner glass shells FIRST in m.clear) ===
   daughters.forEach((d, di) => {
-    const grands = allGrands[di]
-    grands.forEach((gd, gi) => {
+    allGrands[di].forEach((gd, gi) => {
       const ph = ((di * 0.23 + gi * 0.17) % 1)
-      // Glowing miniature embryonic cluster inside each granddaughter!
       m.at().root(pivot, UP, false).bind(0, 0.2); m.held = true
-      const coreR = gd.r * 0.42
+      const coreR = gd.r * 0.48
       turned(m, mad(gd.c, UP, -coreR), UP, coreR, PROFILES.ball, {
         sides: ctx.sides(8),
-        paint: v => m.flex(0, 0, ph).skin(0.82, 0.98, 0.45).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * lit),
+        paint: v => m.flex(0, 0, ph).skin(0.8, 0.98, 0.45).ink(mixc(pal.rim, pal.tip, 0.5 + 0.5 * v)).glow(pal.glow2, (0.78 + 0.22 * v) * lit),
       })
-      // Tiny satellite gonidia beads hugging the granddaughter's surface.
       const nSub = ctx.detail > 0.35 ? 6 : 3
       for (const sd of fibSphere(nSub, seed + di * 11 + gi * 5)) {
-        const sp = mad(gd.c, sd, gd.r * 0.95)
-        turned(m, sp, sd, gd.r * 0.14, PROFILES.ball, {
+        const sp = mad(gd.c, sd, gd.r * 0.94)
+        turned(m, sp, sd, gd.r * 0.15, PROFILES.ball, {
           sides: 5,
-          paint: () => m.flex(0, 0, ph).skin(0.75, 0.95, 0.3).ink(pal.rim).glow(pal.glow2, 0.72 * lit),
+          paint: () => m.flex(0, 0, ph).skin(0.72, 0.95, 0.3).ink(pal.backAt(0.55)).glow(pal.glow2, 0.72 * lit),
         })
       }
       m.held = false
-      // Umbilical cytoplasmic tether running straight from the glowing core through the granddaughter wall to the daughter wall!
       const toWall = dist(gd.c, d.c) > 1e-4 ? norm(sub(gd.c, d.c)) : fibSphere(6, seed + di + gi)[0]
-      const wallA = mad(d.c, toWall, d.r * 0.96)
-      tether(ctx, m, gd.c, wallA, Math.max(gd.r * 0.045, R * 0.0028), pivot, ph, 0.55)
-      // Second bracing tether to opposite side of daughter so granddaughter hangs cleanly.
-      if (dist(gd.c, d.c) > gd.r * 0.3) {
-        const w2 = mad(d.c, mul(toWall, -1), d.r * 0.95)
-        if (gi === 0) tether(ctx, m, gd.c, w2, Math.max(gd.r * 0.036, R * 0.0024), pivot, ph + 0.2, 0.35)
+      tether(ctx, m, gd.c, mad(d.c, toWall, d.r * 0.96), Math.max(gd.r * 0.045, R * 0.0028), pivot, ph, 0.55)
+      if (gi === 0 && dist(gd.c, d.c) > gd.r * 0.3) {
+        tether(ctx, m, gd.c, mad(d.c, mul(toWall, -1), d.r * 0.95), Math.max(gd.r * 0.036, R * 0.0024), pivot, ph + 0.2, 0.35)
       }
-      // Granddaughter hollow glass shell (written FIRST into m.clear!).
       glassOrb(ctx, m, gd.c, gd.r, pivot, {
-        nu: ctx.k(16, 8), nv: ctx.k(10, 6), soft: 0.88, tone: 0.72, glow: 0.45, glowCol: pal.glow2, seed: seed + di * 7 + gi,
+        nu: ctx.k(16, 8), nv: ctx.k(10, 6), soft: 0.86, tone: 0.7, rich: 0.28, glow: 0.46, faceGlow: 0.35, glowCol: pal.glow2, seed: seed + di * 7 + gi,
       })
     })
   })
 
-  // === PASS 2: DAUGHTERS (somatic cell webs + tethers to mother wall + daughter glass shells SECOND in m.clear) ===
+  // === PASS 2: DAUGHTERS (richer jewel-tinted cell webs + tethers + daughter glass shells SECOND in m.clear) ===
   daughters.forEach((d, di) => {
     const ph = (di / Math.max(1, daughters.length)) % 1
-    const nDCells = ctx.count(Math.round(mix(14, 24, d.r / (R * 0.33)))) + 8
+    const nDCells = ctx.count(Math.round(mix(14, 24, d.r / (R * 0.34)))) + 8
     cellNet(ctx, m, d.c, d.r, nDCells, pivot, {
-      seed: seed + di * 13.7, glowAmt: 0.55, tone: 0.58, beadScale: 0.055,
+      seed: seed + di * 13.7, glowAmt: 0.58, tone: 0.45, beadScale: 0.06,
     })
-    // Anchor every daughter with 3 graceful cytoplasmic mucilage tethers to the mother's wall!
     const isEscaping = escaping && d === escaping
-    for (let k = 0; k < 3; k++) {
+    const nTethers = isEscaping ? 4 : 3
+    for (let k = 0; k < nTethers; k++) {
       let motherWall
       if (isEscaping && breach) {
-        // Emerging daughter trails taut stretched mucilage threads straight to the exact peeled glass rim!
-        const uRim = (k / 3 + seed * 0.13) % 1
-        motherWall = orbPoint(f, R, aspect, seed, breach, uRim, 0.86)
+        const uRim = (k / nTethers + seed * 0.13) % 1
+        motherWall = orbPoint(f, R, aspect, seed, breach, uRim, 0.9)
       } else {
         const baseD = dist(d.c, c) > R * 0.08 ? norm(sub(d.c, c)) : fibSphere(3, seed + di)[k]
-        const side = perp(baseD), side2 = cross(baseD, side), a = k / 3 * TAU + di
+        const side = perp(baseD), side2 = cross(baseD, side), a = k / nTethers * TAU + di
         let anchorDir = norm(add(mul(baseD, 0.8), add(mul(side, Math.cos(a) * 0.72), mul(side2, Math.sin(a) * 0.72))))
         if (breach && dot(anchorDir, axis) > -Math.cos(breach.cut * Math.PI) - 0.15) {
           anchorDir = norm(add(anchorDir, mul(axis, -1.2)))
@@ -293,22 +284,20 @@ function buildColony(ctx, m, c, R, pivot, { nDaughters, aspect = 1, axis = UP, b
         motherWall = add(f.o, add(mul(f.x, dot(anchorDir, f.x) * R * 0.98), add(mul(f.y, dot(anchorDir, f.y) * R * aspect * 0.98), mul(f.z, dot(anchorDir, f.z) * R * 0.98))))
       }
       const toMother = norm(sub(motherWall, d.c))
-      const daughterWall = mad(d.c, toMother, d.r * 0.95)
-      tether(ctx, m, daughterWall, motherWall, Math.max(R * 0.0048, d.r * 0.02), pivot, ph + k * 0.11, isEscaping ? 0.6 : 0.35)
+      tether(ctx, m, mad(d.c, toMother, d.r * 0.95), motherWall, Math.max(R * 0.0046, d.r * 0.02), pivot, ph + k * 0.11, isEscaping ? 0.65 : 0.36)
     }
-    // Daughter hollow glass sphere (written SECOND into m.clear!).
     glassOrb(ctx, m, d.c, d.r, pivot, {
-      nu: ctx.k(24, 12), nv: ctx.k(14, 8), soft: 0.93, tone: 0.58, glow: 0.3, glowCol: pal.glow, seed: seed + di * 5.1,
+      nu: ctx.k(24, 12), nv: ctx.k(14, 8), soft: 0.9, tone: 0.42, rich: 0.36, glow: 0.28, faceGlow: 0.22, glowCol: pal.glow, seed: seed + di * 5.1,
     })
   })
 
-  // === PASS 3: MOTHER SPHERE (somatic cell net + cilia corona + outer hollow glass sphere LAST in m.clear) ===
+  // === PASS 3: MOTHER SPHERE (crisp ultra-clear outer glass shell LAST in m.clear so daughters shine through) ===
   const bulge = aspect > 1.05 ? daughters.filter(d => d !== escaping) : null
   cellNet(ctx, m, c, R, nMotherCells, pivot, {
-    seed, aspect, axis, breach, cilia: R * mix(0.11, 0.18, ctx.g.cilia ?? 0.5), glowAmt: 0.38, tone: 0.28, bulge, beadScale: 0.026, outer: true,
+    seed, aspect, axis, breach, cilia: R * mix(0.11, 0.18, ctx.g.cilia ?? 0.5), glowAmt: 0.42, tone: 0.25, bulge, beadScale: 0.028, outer: true,
   })
   glassOrb(ctx, m, c, R, pivot, {
-    nu: ctx.k(42, 18), nv: ctx.k(24, 12), soft: 0.97, tone: 0.3, glow: 0.18, glowCol: pal.glow, seed, aspect, axis, breach, bulge,
+    nu: ctx.k(42, 18), nv: ctx.k(24, 12), soft: 0.99, tone: 0.26, rich: 0.12, glow: 0.16, faceGlow: 0.08, glowCol: pal.glow, seed, aspect, axis, breach, bulge,
   })
 }
 
@@ -319,14 +308,12 @@ export function volvox(ctx, m) {
   const seed = rng.range(0, 90), a0 = rng.range(0, TAU)
 
   if (plan === 'twin') {
-    // Two cleaving sister mother spheres joined by a webbed cytoplasmic waist, each carrying daughters & granddaughters!
     const R1 = H * 0.33, R2 = R1 * rng.range(0.76, 0.9), sep = (R1 + R2) * 0.94
     const dir = norm([Math.cos(a0), rng.range(-0.18, 0.22), Math.sin(a0)])
     const midY = Math.max(R1, R2) * 1.18 + Math.abs(dir[1]) * sep * 0.5
     const C = [0, midY, 0]
     const c1 = mad(C, dir, -sep * 0.48), c2 = mad(C, dir, sep * 0.52)
     ctx.body = { c: C, r: R1 * 1.15 }
-    // Cytoplasmic bridge collar fusing the pinched cleavage waist between the two mother orbs.
     const fW = frame(lerp(c1, c2, 0.5), dir), waistR = Math.min(R1, R2) * 0.36
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * TAU + seed
@@ -336,28 +323,26 @@ export function volvox(ctx, m) {
     buildColony(ctx.fork('m1'), m, c1, R1, C, { nDaughters: Math.max(3, Math.ceil(nDaughters * 0.6)), seed, avoid: { c: c2, r: R2 * 1.02 }, bulgeDir: mul(dir, -1) })
     buildColony(ctx.fork('m2'), m, c2, R2, C, { nDaughters: Math.max(2, Math.floor(nDaughters * 0.55)), seed: seed + 31, avoid: { c: c1, r: R1 * 1.02 }, bulgeDir: dir })
   } else if (plan === 'splitting') {
-    // Rupturing mother sphere peeled open into translucent petals as a mature daughter rolls free on stretched tethers!
-    const R = H * 0.42, C = [0, R * 1.16, 0]
-    ctx.body = { c: C, r: R }
-    // Aim the breach diagonally upward and toward the side/front so the curled flaps and escaping daughter read clearly!
-    const axis = norm([Math.cos(a0) * 0.75, rng.range(0.35, 0.65), Math.sin(a0) * 0.75])
-    const escR = R * rng.range(0.28, 0.36)
-    const escC = mad(C, axis, R * 0.92 + escR * 0.35)
+    // Rupturing mother sphere peeled open into glassy petals as a mature daughter rolls visibly free on stretched tethers.
+    const R = H * 0.41, C = [0, R * 1.16, 0]
+    ctx.body = { c: C, r: R * 1.12 }
+    const az = rng.range(-0.55, 1.05) + (rng.chance(0.5) ? 0 : Math.PI * 0.55)
+    const axis = norm([Math.cos(az) * 0.82, rng.range(0.35, 0.58), Math.sin(az) * 0.82])
+    const escR = R * rng.range(0.28, 0.35)
+    const escC = mad(C, axis, R * 0.94 + escR * 0.62)
     buildColony(ctx.fork('m0'), m, C, R, C, {
       nDaughters: Math.max(3, nDaughters - 1),
       axis,
-      breach: { cut: rng.range(0.68, 0.78), flaps: rng.int(5, 7) },
+      breach: { cut: rng.range(0.68, 0.76), flaps: rng.int(5, 7) },
       escaping: { c: escC, r: escR },
       seed,
     })
   } else if (plan === 'polar') {
-    // Polarized ovoid colony: anterior ciliary swimming pole + posterior reproductive hemisphere bulging over giant daughters!
     const R = H * 0.41, aspect = rng.range(1.12, 1.24), C = [0, R * aspect * 1.15, 0]
     ctx.body = { c: C, r: R * aspect }
     const axis = norm([Math.cos(a0) * 0.45, 0.85, Math.sin(a0) * 0.45])
     buildColony(ctx.fork('m0'), m, C, R, C, { nDaughters, aspect, axis, seed })
   } else {
-    // Classic intact rolling glass sphere teeming with nested daughters and granddaughters!
     const R = H * 0.44, C = [0, R * 1.16, 0]
     ctx.body = { c: C, r: R }
     buildColony(ctx.fork('m0'), m, C, R, C, { nDaughters, seed })
