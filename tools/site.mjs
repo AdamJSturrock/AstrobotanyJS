@@ -28,6 +28,7 @@ const tries = +(sessionStorage.getItem('astrobotany.tries') ?? 0)
 import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 1) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 1500) } else { sessionStorage.removeItem('astrobotany.tries'); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 1rem;text-align:center;color:#eee">The Studio did not load. Please reload the page in a minute.</p>') } })
 </script>`)
 await writeFile(join(out, 'index.html'), html); await writeFile(join(out, '.nojekyll'), '')
+await cp(join(root, 'trailer'), join(out, 'trailer'), { recursive: true, filter: f => !f.endsWith('.js') }); await build({ ...common, entryPoints: { director: join(root, 'trailer/director.js') }, outdir: join(out, 'trailer') }) // the trailer (docs/TRAILER.md), bundled like the Studio
 
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const kb = m => Object.values(m.metafile.outputs).reduce((s, o) => s + o.bytes, 0) / 1024
