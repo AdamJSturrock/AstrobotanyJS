@@ -140,7 +140,20 @@ defineFamily({
       if (p) forms.push({ p, s: z, kind: rng.weighted(kinds) })
     }
     forms.length = Math.min(forms.length, far)
-    for (const [i, f] of forms.entries()) { const ph = rng.next(); m.at(frame(f.p, rng.dir(), rng.dir()), f.s).bind(rng.range(0.55, 1), ph); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
+    // One colony: every shell keeps its own reach in the swell but all keep one rhythm, so the cloud stretches and gathers
+    // without tearing the threads that tie it together.
+    const beat = ctx.once('colony', r => r.next())
+    for (const [i, f] of forms.entries()) { const ph = rng.next(), fr = frame(f.p, rng.dir(), rng.dir()); f.flex = rng.range(0.55, 1); m.at(fr, f.s).bind(f.flex, beat); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
+    // Threads of living glass from heart to heart, the shortest that join them all, each a stem that eases from one shell's swell to the next.
+    const inTree = forms.map((_, i) => i === 0), W = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, pal = ctx.pal
+    for (let e = 1; e < forms.length; e++) {
+      let best = 1e9, a = 0, b = 0
+      for (let i = 0; i < forms.length; i++) if (inTree[i]) for (let j = 0; j < forms.length; j++) if (!inTree[j]) { const d = dist(forms[i].p, forms[j].p); if (d < best) { best = d; a = i; b = j } }
+      inTree[b] = true
+      const A = forms[a], B = forms[b], w = Math.min(A.s, B.s) * 0.06, bow = mul(norm(cross(sub(B.p, A.p), [0.3, 1, 0.2])), best * 0.08 * (e % 2 ? 1 : -1)), path = Array.from({ length: 11 }, (_, j) => { const t = j / 10; return add(add(A.p, mul(sub(B.p, A.p), t)), mul(bow, Math.sin(Math.PI * t))) })
+      m.at(W).flex(0)
+      tube(m, path, { sides: ctx.sides(4), cap: 'none', keepRoot: true, radius: t => w * (1 + 0.6 * Math.sin(Math.PI * t) ** 4), paint: t => m.root(path[Math.round(t * 10)], [0, 1, 0], false).bind(mix(A.flex, B.flex, t), beat).skin(0.8, 0.7, 0.3).ink(pal.threadAt(0.3 + 0.5 * Math.sin(Math.PI * t))).glow(pal.glow2, (0.15 + 0.35 * Math.sin(Math.PI * t) ** 8) * ctx.lit) })
+    }
     m.at()
   },
 })
