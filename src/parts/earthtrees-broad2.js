@@ -104,10 +104,10 @@ export function jellyblossom(ctx, m) {
   const band = (T, a, p) => smooth(0.86, 0.97, Math.sin(p[1] / r0 * 7 + noise(a * 2 + o, p[1] / r0, 0) * 1.5)) * (1 - T * 0.7)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 14, color: (t, T, a, p) => { const b = band(T, a, p), c = pal.stemAt(0.3 + T * 0.5); return black.map((x, i) => mix(mix(x, c[i] * 0.5, smooth(0.6, 1, T) * 0.6), pal.rim[i] * 0.55, b * 0.6)) } })
   // Bells in clusters from short spurs, all over the finest wood.
-  const fine = sk.limbs.filter(l => l.depth >= 3), want = Math.round(g.bells * Math.max(0.08, ctx.detail * 0.9 + 0.1 * ctx.detail ** 2)), per = Math.max(1, Math.round(want / fine.length / 4)), Rb = H * g.bellSize
-  for (const l of fine) for (let c = 0; c < per; c++) {
-    const q = on(l, rng.range(0.25, 1)), k = rng.int(3, 5), ph = q.phase + rng.next() * 0.3
-    for (let i = 0; i < k; i++) { const R = Rb * rng.range(0.7, 1.25), d = norm(add(around(q.dir, rng.range(0, TAU)), [0, -0.4, 0])), p = add(mad(q.p, d, R * rng.range(1, 2.2)), [0, -R * 0.4, 0]); if (p[1] < R * 4) continue; jellybell(ctx, m, q, p, R, ph + i * 0.08, bo) }
+  const fine = sk.limbs.filter(l => l.depth >= 3), want = Math.round(g.bells * Math.max(0.08, ctx.detail * 0.9 + 0.1 * ctx.detail ** 2)), clusters = Math.max(fine.length * 0.3, want / 4), Rb = H * g.bellSize
+  for (let c = 0; c < clusters; c++) {
+    const l = fine[Math.floor((c + rng.next()) / clusters * fine.length) % fine.length], q = on(l, rng.range(0.25, 1)), k = rng.int(3, 5), ph = q.phase + rng.next() * 0.3
+    for (let i = 0; i < k; i++) { const R = Rb * rng.range(0.7, 1.25), d = norm(add(around(q.dir, rng.range(0, TAU)), [0, -0.4, 0])), p = add(mad(q.p, d, R * rng.range(1, 2.2)), [0, -R * 0.4, 0]); if (p[1] < R * 4) continue; jellybell(ctx, m, q, p, R * (ctx.detail < 0.4 ? 1.25 : 1), ph + i * 0.08, bo) }
   }
   m.at()
 }
