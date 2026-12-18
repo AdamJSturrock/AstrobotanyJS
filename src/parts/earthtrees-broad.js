@@ -1,5 +1,6 @@
 // Broadleaf trees answered: peeling birches, brood oaks, lowering banyans, jelly blossom, fire maples, ribbon gums, silk puffs.
-import { add, clamp, cross, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { ramp, tune } from '../core/color.js'
 import { implicit, limbField } from '../core/implicit.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
@@ -138,5 +139,56 @@ export function broodoak(ctx, m) {
       eggsac(ctx, m, frame(mad(c, d, r * 0.0), d), r, { A: A / r, a0: sl / tot, ph, long, inside: rng.chance(g.alive) ? kind : 'yolk' })
     }
   })
+  m.at()
+}
+
+/** A strip of shed bark hanging in a loose spiral from q: weathered outside, fresh and lit inside, edges glowing. Some reach the ground and coil there. */
+function shed(ctx, m, q, L, W, ph, { old, fresh }) {
+  const { rng, pal } = ctx, turns = rng.range(1.5, 4.5) * rng.sign(), rad = W * rng.range(0.8, 1.8), N = ctx.k(30, 12), a0 = rng.range(0, TAU), top = q.n ? mad(q.p, q.n, rad * 1.3) : mad(q.p, DOWN, q.r * 0.7), floor = rng.chance(0.35)
+  const pts = line(N, t => { const a = a0 + t * turns * TAU, r = rad * smooth(0, 0.15, t) * (1 + 0.5 * t); let y = top[1] - L * t; if (floor && y < W) y = W * 0.5 + Math.max(0, y) * 0.1; return [top[0] + Math.cos(a) * r + ctx.drift[0] * L * 0.08 * t, y, top[2] + Math.sin(a) * r + ctx.drift[2] * L * 0.08 * t] })
+  const side = t => { const a = a0 + t * turns * TAU; return [Math.cos(a), 0, Math.sin(a)] }
+  m.at().bind(q.flex, q.phase).root(q.p, DOWN); m.held = true
+  strip(ctx, m, pts, side(0), t => W * (1 - t * 0.5) * (0.6 + 0.4 * smooth(0, 0.08, t)), { twist: turns * TAU, flat: 0.1, paint: (t, a) => { const out = Math.sin(a) > 0, edge = Math.abs(Math.cos(a)) ** 10; m.flex(floor ? L * 0.08 * (1 - t) : L * 0.3, floor ? t * 0.5 : t, ph).skin(out ? 0.3 : 0.7, out ? 0.4 : 0.8, out ? 0 : 0.3).ink(out ? old(t) : fresh(t), 0.6 + 0.4 * (1 - t)).glow(pal.glow, (edge * 0.6 + (out ? 0 : 0.25)) * ctx.lit) } })
+  m.held = false
+}
+
+/** A clump of sickle leaves hanging edge-on from a twig end, glossy, with a lit midrib. */
+function sickles(ctx, m, q, n, L, ph) {
+  const { rng, pal } = ctx
+  m.at().bind(q.flex, q.phase)
+  for (let i = 0; i < n; i++) {
+    const a = i * GOLDEN + ph * 7, out = [Math.cos(a), 0, Math.sin(a)], d = norm(add(mul(out, 0.45), [0, -1, 0])), l = L * rng.range(0.7, 1.2), side = norm(cross(d, out)), curve = rng.range(0.15, 0.35) * rng.sign(), w = l * rng.range(0.08, 0.13), p0 = mad(q.p, out, l * 0.05), tone = rng.range(-0.1, 0.1)
+    m.root(q.p, d, true)
+    surface(m, 2, ctx.k(7, 4), (u, v) => { const x = (u - 0.5) * 2, c = curve * Math.sin(v * Math.PI * 0.8) * l, wd = w * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.95)) ** 0.8; return add(add(mad(p0, d, l * v), mul(out, c + Math.abs(x) * wd * 0.15)), mul(side, x * wd)) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.2, x); m.flex(l * 0.25 + L * 0.1, v * 0.8 + 0.2, ph + i * 0.03).skin(0.55, 0.85, 0.15).ink(pal.leafAt(clamp(0.2 + tone + v * 0.45)), 0.65 + 0.35 * v).glow(pal.glow, mid * 0.35 * ctx.lit) } })
+  }
+}
+
+/** Ribbongums: crooked stems from one knobbed foot, streaked in spiralling colours, shedding long glowing strips; sickle leaves in clumps. */
+export function ribbongum(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, n = Math.round(g.stems), r0 = H * g.girth, o = rng.range(0, 99), tw = g.twist * rng.sign()
+  const band = ramp([pal.stem, tune(pal.disc, -0.05, 1.3), pal.top, tune(pal.glow, -0.1, 0.9), tune(pal.throat, 0.05, 1.2), pal.rim, pal.stem]), streak = (a, p, t) => band(((a / TAU * 3 + t * tw + noise(p[0] / r0 * 0.6 + o, p[1] / r0 * 0.35, p[2] / r0 * 0.6) * 0.8) % 1 + 1) % 1)
+  const knob = rng.range(1.6, 2.4) * r0
+  // The lignotuber: a knobbed swelling the stems rise from.
+  wood(ctx, m, line(ctx.k(10, 6), t => [Math.sin(t * 3 + o) * r0 * 0.2, t * knob * 0.9, 0]), t => knob * (1 - t * 0.55) * (1 + 0.12 * Math.sin(t * 9 + o)), { sides: 18, section: (a, t) => 1 + 0.18 * Math.max(0, Math.sin(a * 5 + o)) * Math.sin(Math.PI * t), bind: () => [0, 0], skin: [0.25, 0.35], color: (t, a, p) => pal.stemAt(0.05 + t * 0.2) })
+  const twigs = []
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU + rng.range(-0.4, 0.4), out = [Math.cos(a), 0, Math.sin(a)], tilt = n > 1 ? rng.range(0.2, 0.55) : rng.range(0.05, 0.2), L = H * (k ? rng.range(0.65, 0.92) : 0.95), b0 = [out[0] * knob * 0.4, knob * 0.6, out[2] * knob * 0.4], kinks = rng.int(3, 5)
+    // Crooked: straight runs with kinks between them.
+    const P = [b0]; let p = b0, d = norm(add(mul(out, Math.sin(tilt)), [0, Math.cos(tilt), 0]))
+    for (let s = 0; s < kinks; s++) { p = mad(p, d, L / kinks); P.push(p); d = norm(add(add(d, mul(around(d, rng.range(0, TAU)), rng.range(0.35, 0.7))), [0, 0.22, 0])) }
+    const pts = curve(P, ctx.k(36, 14)), R = t => r0 * (k ? 0.75 : 1) * (1 - t * 0.7) * (1 + 0.6 * Math.exp(-t * 10))
+    const stem = wood(ctx, m, pts, R, { sides: 14, bind: t => [t * 0.85, k * 0.23], skin: [0.25, 0.75, 0.25], color: (t, a, p) => streak(a, p, t), glow: (t, a, p) => [pal.glow, smooth(0.035, 0, Math.abs(((a / TAU * 2 + t * tw) % 0.5 + 0.5) % 0.5 - 0.25) - 0.22) * 0.3 * ctx.lit] })
+    // Boughs from the top half, each forking once into twigs that carry the leaf clumps.
+    for (let b = 0, nb = rng.int(4, 7); b < nb; b++) {
+      const t = mix(0.4, 0.95, (b + rng.next()) / nb), q = stem.at(t), d2 = norm(add(add(mul(q.dir, 0.5), mul(around(q.dir, rng.range(0, TAU)), 0.85)), [0, 0.1, 0])), l = H * g.reach * (1.2 - t * 0.5) * rng.range(0.8, 1.2), ph = q.phase + b * 0.11
+      const bw = wood(ctx, m, walk(q.p, d2, l, ctx.k(10, 5), (e, s) => add(steer(e, UP, 0.08), mul(rng.dir(), 0.12))), s => q.r * 0.55 * (1 - s * 0.7), { sides: 8, bind: s => [q.flex + s * 0.3, ph], skin: [0.25, 0.75, 0.25], color: (s, a, p) => streak(a, p, t + s * 0.3) })
+      for (let f = 0, nf = rng.int(4, 7); f < nf; f++) { const s = mix(0.3, 1, f / Math.max(1, nf - 1)), w = bw.at(s), td = norm(add(around(w.dir, rng.range(0, TAU)), mul(w.dir, 0.6))), tl = l * rng.range(0.2, 0.35), tp = mad(mad(w.p, td, tl), UP, tl * 0.2); wood(ctx, m, [w.p, mad(w.p, td, tl * 0.5), tp], s2 => w.r * 0.5 * (1 - s2 * 0.6), { sides: 5, bind: s2 => [w.flex + s2 * 0.15, ph], skin: [0.25, 0.6], color: () => pal.stemAt(0.7) }); twigs.push({ q: { ...w, p: tp, flex: w.flex + 0.15 }, ph: ph + f * 0.05 }) }
+      if (rng.chance(g.shed)) { const s = rng.range(0.05, 0.4), w = bw.at(s); shed(ctx, m, w, Math.min(w.p[1] * 0.98, H * g.ribbon * rng.range(0.6, 1.3)), w.r * 2.2, ph + 0.4, { old: s2 => pal.stemAt(0.3 + s2 * 0.3).map(c => c * 0.8), fresh: s2 => band((s2 * 0.8 + b * 0.27) % 1) }) }
+    }
+    // Strips hanging off the stem itself.
+    for (let i = 0, ns = Math.round(g.shed * 5); i < ns; i++) { const t = rng.range(0.25, 0.85), w = stem.out(t, rng.range(0, TAU), 0.9); shed(ctx, m, w, Math.min(w.p[1] * 0.98, H * g.ribbon * rng.range(0.5, 1.1)), R(t) * 1.6, k * 0.23 + i * 0.13, { old: s2 => pal.stemAt(0.3 + s2 * 0.3).map(c => c * 0.8), fresh: s2 => band((s2 + i * 0.31) % 1) }) }
+  }
+  const per = Math.max(Math.min(9, ctx.count(9)), Math.round(ctx.count(Math.round(g.leaves)) / twigs.length)), Ls = H * g.leafSize
+  for (const { q, ph } of twigs) sickles(ctx, m, q, per, Ls, ph)
   m.at()
 }

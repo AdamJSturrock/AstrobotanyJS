@@ -1,7 +1,7 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
 import { bonepine, chimespire, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
-import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
+import { broodoak, peelbirch, ribbongum } from '../parts/earthtrees-broad.js'
 import { banyan, fireleaf, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
 
@@ -111,4 +111,13 @@ defineFamily({
   genes: { girth: [0.04, 0.06], reach: [0.22, 0.32, 0.27, 'Limb length', 'shape'], leaves: [420, 580, 500, 'Leaves', 'tips'], leafSize: [0.05, 0.075, 0.06, 'Leaf size', 'tips'], falling: [4, 14, 8, 'Falling leaves', 'tips'],
     restless: [0.8, 1.6], spark: [0.5, 1], tempo: [0.4, 0.9], signal: [0.4, 0.9], run: [0, 0.3], breath: [0, 0.2], beat: [0, 0.2], wave: [0, 0.4] },
   build: fireleaf,
+})
+
+defineFamily({
+  id: 'snowgum', poster: 3, name: 'Ribbongums', habitat: 'canopy', echo: 'snow gum',
+  about: 'Crooked stems from one knobbed foot, the bark streaked in spiralling bands of colour. It sheds in long strips that hang in loose spirals, fresh side out and lit along the edges, and the leaves hang edge-on in sickles.',
+  height: [4, 11], skins: { plain: 1 }, nouns: ['gum', 'ribbon', 'scribble', 'streamer', 'mallee'],
+  genes: { stems: [1, 4.4, 2.6, 'Stems', 'shape'], girth: [0.028, 0.045], twist: [0.6, 2, 1.2, 'Streak twist', 'shape'], reach: [0.18, 0.3, 0.24, 'Bough length', 'shape'], shed: [0.4, 1, 0.7, 'Shedding', 'cover'], ribbon: [0.25, 0.5, 0.36, 'Strip length', 'cover'], leaves: [500, 800, 640, 'Leaves', 'tips'], leafSize: [0.06, 0.09, 0.075, 'Leaf length', 'tips'],
+    restless: [0.3, 0.8], run: [0.3, 0.8], signal: [0.15, 0.4], dots: [0.2, 0.7], train: [2, 5], breath: [0, 0.2], beat: [0, 0], spark: [0, 0.2] },
+  build: ribbongum,
 })
