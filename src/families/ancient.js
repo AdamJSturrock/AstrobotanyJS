@@ -558,7 +558,8 @@ defineFamily({
     const R = H * 0.48, moundH = H * g.mound, seed = rng.range(0, 80)
 
     // 1. Irregular multi-hued velvety moss cushion base (180 tris in lo).
-    const { heightAt, edgeR } = carpetBase(ctx, m, R, moundH, kind, seed)
+    // Everything stands just under the carpet as it is drawn, not on the smooth field it samples.
+    const { edgeR, meshAt } = carpetBase(ctx, m, R, moundH, kind, seed), heightAt = (x, z) => meshAt(x, z) - H * 0.0025
 
     // 2. Scattered satellite clumps breaking up the outer perimeter (6 * 28 = 168 tris in lo).
     const nClumps = lo ? 6 : rng.int(10, 14), clumps = []
@@ -576,7 +577,7 @@ defineFamily({
     const spotOnClump = (cl, radFrac = 0.55) => {
       const a = rng.range(0, TAU), r = cl.r * rng.range(0.08, radFrac)
       const x = cl.cx + Math.cos(a) * r, z = cl.cz + Math.sin(a) * r
-      return { p: [x, cl.heightAt(x, z), z], up: norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]) }
+      return { p: [x, cl.heightAt(x, z) - H * 0.0025, z], up: norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]) }
     }
 
     // 3. Ruffled foliose lichen crusts with glowing apothecium dots (5 * 52 = 260 tris in lo).

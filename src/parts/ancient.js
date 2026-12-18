@@ -791,10 +791,27 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
 // (strictly < 4,000 triangles at detail 0.2!)
 // ============================================================================
 
+/** Height of a round ground surface as it is drawn (nu x nv grid, u round, v from its rim to its middle, outline rim(a), height h),
+ *  not as the smooth field it samples: what stands on it stands on the triangles you see. */
+export const asDrawn = (cx, cz, nu, nv, rim, h) => (x, z) => {
+  const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx), q = Math.hypot(dx, dz) / (rim(a) || 1)
+  if (q >= 1) return h(x, z)
+  const I0 = Math.floor((a < 0 ? a + TAU : a) / TAU * nu), J0 = Math.min(nv - 1, Math.floor((1 - q) * nv))
+  const at = (I, J) => { const b = (((I % nu) + nu) % nu) / nu * TAU, r = (1 - J / nv) * rim(b), X = cx + Math.cos(b) * r, Z = cz + Math.sin(b) * r; return [X, h(X, Z), Z] }
+  // The triangle that really holds (x, z), searched in the cell the outline suggests and its neighbours, as the surface splits each cell.
+  const inside = (A, B, C) => { const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-16) return null; const l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d, l3 = 1 - l1 - l2; return l1 > -1e-6 && l2 > -1e-6 && l3 > -1e-6 ? l1 * A[1] + l2 * B[1] + l3 * C[1] : null }
+  for (const dj of [0, -1, 1]) for (const di of [0, -1, 1]) {
+    const I = I0 + di, J = J0 + dj; if (J < 0 || J >= nv) continue
+    const A = at(I, J), B = at(I + 1, J), C = at(I + 1, J + 1), D = at(I, J + 1), y = inside(A, D, C) ?? inside(A, C, B)
+    if (y !== null) return y
+  }
+  return h(x, z)
+}
+
 /** Deeply lobed, multi-hued velvet moss cushion base (180 tris at detail <= 0.3). */
 export function carpetBase(ctx, m, R, moundH, kind, seed) {
   const { pal } = ctx, lo = ctx.detail <= 0.3
-  const nu = lo ? 18 : ctx.k(44, 22), nv = lo ? 5 : ctx.k(14, 8)
+  const nu = lo ? 40 : ctx.k(48, 40), nv = lo ? 9 : ctx.k(14, 9) // fine enough that what stands on it never floats over a long facet
   // Deep irregular peninsulas & coves so the patch never reads as a round coaster!
   const edgeR = a => R * (0.86 + 0.19 * Math.sin(a * 3 + seed) + 0.11 * Math.cos(a * 5 - seed * 1.6) + 0.06 * Math.sin(a * 8 + seed * 2.1))
   const heightAt = (x, z) => {
@@ -831,8 +848,10 @@ export function carpetBase(ctx, m, R, moundH, kind, seed) {
         .glow(n2 > 0.05 ? pal.glow2 : pal.glow, clamp(dotGlow * 0.72 + seam * 0.16) * ctx.lit)
     },
   })
+  // A flat underside, so the patch is closed seen from below.
+  surface(m, nu, 1, (u, v) => { const a = u * TAU, r = (1 - v) * edgeR(a); return [Math.cos(a) * r, 0.002, Math.sin(a) * r] }, { loop: true, flip: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], [0, 1, 0], false).ink(pal.base, 0.3).glow() })
   m.held = false; m.at()
-  return { heightAt, edgeR }
+  return { heightAt, edgeR, meshAt: asDrawn(0, 0, nu, nv, edgeR, heightAt) }
 }
 
 /** Detached pillowed satellite clump breaking up the edges of a glowcarpet (28 tris at detail <= 0.3). */
@@ -855,13 +874,14 @@ export function carpetClump(ctx, m, cx, cz, r, h, seed, lo) {
       const q = 1 - v
       const base = morph ? cMix(pal.base, pal.top, 0.35 + (1 - q) * 0.55) : cMix(pal.stem, pal.throat, 0.32 + (1 - q) * 0.35)
       const col = cMix(base, pal.disc, smooth(0.45, 0, q) * 0.35)
-      m.bind(0, seed * 0.13).flex(0).skin(0.56, 0.24)
+      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, seed * 0.13).flex(0).skin(0.56, 0.24) // swells up from the soil like the carpet
         .ink(ctx.mark(col, p, 1 - q), 0.42 + 0.58 * (1 - q))
         .glow(morph ? pal.glow : pal.glow2, smooth(0.28, 0, q) * 0.45 * ctx.lit)
     },
   })
+  surface(m, nu, 1, (u, v) => { const a = u * TAU, q = (1 - v) * r * lobe(a); return [cx + Math.cos(a) * q, 0.002, cz + Math.sin(a) * q] }, { loop: true, flip: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], [0, 1, 0], false).ink(pal.base, 0.3).glow() })
   m.held = false; m.at()
-  return { heightAt, cx, cz, r }
+  return { heightAt: asDrawn(cx, cz, nu, nv, a => r * lobe(a), heightAt), cx, cz, r }
 }
 
 /** Overlapping ruffled foliose lichen crust plate with contrasting glowing apothecium dot(s) (52 tris at detail <= 0.3). */
@@ -880,7 +900,7 @@ export function carpetCrust(ctx, m, cx, cz, R, heightAt, lobes, seed, lo) {
       const q = 1 - v, rim = smooth(0.72, 1, q)
       const body = cMix(pal.top, pal.disc, 0.3 + q * 0.65)
       const c = cMix(body, pal.rim, rim * 0.55)
-      m.bind(0, seed * 0.1).flex(R * 0.06, q, u).skin(0.62, 0.42)
+      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, seed * 0.1).flex(R * 0.06, q, seed * 0.1).skin(0.62, 0.42) // swells with the moss it lies on; its rim lifts
         .ink(ctx.mark(c, p, q), 0.56 + 0.44 * q).glow(pal.glow, rim * 0.62 * ctx.lit)
     },
   })
@@ -920,7 +940,8 @@ export function pixieCup(ctx, m, p, up, r, h, phase, lo) {
     },
   })
   if (lo) {
-    turned(m, [0, h * 0.72, 0], [0, 1, 0], r * 0.46, [[0.4, 0], [0.95, 0.55], [0, 1.1]], {
+    // Wide enough to rest against the bowl where its widest girth meets it.
+    turned(m, [0, h * 0.72 - r * 0.4, 0], [0, 1, 0], r * 0.72, [[0.4, 0], [0.95, 0.55], [0, 1.1]], {
       sides: 4, paint: () => m.flex(h * 0.12, 1, phase).skin(0.82, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
     })
   } else {
@@ -992,7 +1013,7 @@ export function carpetBeadCluster(ctx, m, p, up, r, phase, lo) {
 
 /** Crisp multi-hued star-moss rosette (5 pointed leaves in lo = 10 tris; 7 arched leaves + center gem in full detail). */
 export function starTuft(ctx, m, p, up, r, phase, lo, morph = 0) {
-  const { pal } = ctx, f = frame(p, up), petals = lo ? 5 : 7, nv = lo ? 1 : 2
+  const { pal } = ctx, f = frame(mad(p, up, -r * 0.12), up), petals = lo ? 5 : 7, nv = lo ? 1 : 2 // petals start a little above the foot
   const cRoot = morph ? cMix(pal.stem, pal.throat, 0.55) : pal.stem
   const cMid = morph ? pal.disc : pal.top
   const cTip = morph ? pal.rim : pal.disc
