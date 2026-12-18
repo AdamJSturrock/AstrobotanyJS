@@ -33,10 +33,11 @@ export function stalk(ctx, m, p, d, goal, L, w, { turn = 2.6, color, sway = 0, p
 }
 
 /** Fine hairs along a path (world points), standing off it, swaying with along. */
-export function hairs(ctx, m, pts, n, L, w, { from = 0, to = 1, along = t => t, sway = 0.3, phase = 0, color, lean = 0.3, glow = 0 } = {}) {
+export function hairs(ctx, m, pts, n, L, w, { from = 0, to = 1, along = t => t, sway = 0.3, phase = 0, color, lean = 0.3, glow = 0, bind } = {}) {
   const N = pts.length - 1, rng = ctx.rng
   for (let i = 0; i < n; i++) {
     const t = mix(from, to, (i + rng.next()) / n), j = Math.min(N - 1, Math.floor(t * N)), d = norm(sub(pts[j + 1], pts[j])), s = around(d, i * 2.39996 + rng.range(-0.4, 0.4)), l = L * rng.range(0.6, 1.2)
+    if (bind) m.bind(...bind(t)) // on a stem, each hair takes the stem's sway where it stands
     turned(m, pts[j], norm(add(s, mul(d, lean))), w, [[1, 0], [0.6, l / w * 0.5], [0, l / w]], { sides: 3, paint: v => m.flex(sway * l, along(t), phase).ink(color ? color(v) : ctx.pal.threadAt(0.2 + v * 0.8), 0.6 + 0.4 * v).glow(ctx.pal.glow, v * glow * ctx.lit) })
   }
 }

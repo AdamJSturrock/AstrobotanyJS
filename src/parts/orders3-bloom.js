@@ -1,12 +1,12 @@
 // Flowers of the asterid orders: twisted trumpets, scorpion coils and four-lobed clouds.
-import { add, clamp, cross, curve, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, hairs, leafFrame, nodeAt, out, stalk, twoFaced, UP } from './orders3.js'
+import { along, around, droop, hairs, leafCloud, leafFrame, nodeAt, out, room, roots, stalk, stalked, twoFaced, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
@@ -66,7 +66,7 @@ export function pinwheel(ctx, m) {
   else if (plan === 'shrub') { const grow = (p, d, L, r, lv, from) => { const l = G.limb(p, d, L * rng.range(0.8, 1.15), { r0: r, r1: r * 0.75, steps: 6, wander: 0.35, rise: 0.15, depth: lv, from }); if (lv < 2) for (let k = 0; k < 2; k++) { const q = nodeAtRaw(l, rng.range(0.55, 0.9)); grow(q.p, norm(add(q.dir, mul(around(q.dir, rng.range(0, TAU)), rng.range(0.7, 1.2)))), L * 0.7, q.r * 0.8, lv + 1, q) } }; for (let i = 0; i < 3; i++) grow([0, 0, 0], out(a0 + i * 2.1, rng.range(0.4, 0.8)), H * 0.5, r0 * 1.2, 0) }
   else { G.limb([0, 0, 0], out(a0, rng.range(0, 0.12)), H * rng.range(0.55, 0.75), { r0: r0 * 1.8, r1: r0 * 1.2, steps: 14, wander: 0.1, depth: 1 }) }
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 9, color: (t, T) => ctx.pal.stemAt(0.15 + T * 0.7) })
   // Opposite leaves, each pair turned a quarter from the last.
   for (const l of sk.limbs) along(l, plan === 'cushion' ? 0.05 : 0.1, plan === 'torch' ? 0.82 : 0.9, H * (plan === 'cushion' ? 0.1 : 0.09) / Math.max(0.3, g.coverDensity), (q, i, k) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s + q.phase * 7), f = leafFrame(mad(q.p, side, q.r * 0.8), add(side, mul(q.dir, plan === 'cushion' ? 0.2 : 0.9))); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * rng.range(0.85, 1.1), shape, { phase: q.phase + s * 0.05, tone: -0.05 })) } })
@@ -108,26 +108,37 @@ export function coilFlower(ctx, m, f, R, o, stage, phase, ink) {
   m.at()
 }
 
-/** A scorpion coil: straight where it has flowered, wound tight where it has not. side is the axis it winds about. */
-export function coil(ctx, m, base, dir, side, L, w, o, phase) {
-  const { pal, rng } = ctx, N = ctx.k(56, 24), s0 = o.open, T = o.turns * TAU, pts = [], tan = []
-  const theta = s => 0.25 * s + T * smooth(s0 - 0.05, 1, s) ** o.power, stepAt = s => 1 - 0.45 * smooth(s0, 1, s)
+/** The path of a scorpion coil of N steps: straight where it has flowered, wound tight where it has not, about the axis side. */
+export function coilPath(base, dir, side, L, o, N) {
+  const s0 = o.open, T = o.turns * TAU, pts = [], tan = [], theta = s => 0.25 * s + T * smooth(s0 - 0.05, 1, s) ** o.power, stepAt = s => 1 - 0.45 * smooth(s0, 1, s)
   let p = base, total = 0; for (let i = 0; i <= N; i++) total += stepAt(i / N)
   for (let i = 0; i <= N; i++) { const s = i / N, t = norm(rotate(dir, side, -theta(s))); pts.push(p); tan.push(t); p = mad(p, t, L * stepAt(s) / total) }
+  return { pts, tan }
+}
+/** Room a coil takes up with its flowers and hairs, past its first stretch: coils that share a foot meet there. */
+const coilCloud = (base, dir, side, L, w, o) => coilPath(base, dir, side, L, o, 40).pts.filter((_, i) => i > 10 && i % 2 === 0).map(p => ({ p, r: w * 1.3 + L * 0.06 * o.size * 1.3, far: true }))
+
+/** A scorpion coil: straight where it has flowered, wound tight where it has not. side is the axis it winds about. */
+export function coil(ctx, m, base, dir, side, L, w, o, phase, axis = dir) {
+  const { pal } = ctx, N = ctx.k(56, 24), s0 = o.open, { pts, tan } = coilPath(base, dir, side, L, o, N)
+  // The whole coil, hairs, stalks and flowers, is one body on one pivot, and everything on it swings by how far along the coil it
+  // sits by length, as the tube does: the steps shorten into the curl, so a count of points would put the flowers out of step.
+  const arc = [0]; for (let i = 1; i <= N; i++) arc.push(arc[i - 1] + dist(pts[i], pts[i - 1])); for (let i = 0; i <= N; i++) arc[i] /= arc[N] || 1
+  const arcAt = s => { const f = clamp(s) * N, i = Math.min(N - 1, Math.floor(f)); return mix(arc[i], arc[i + 1], f - i) }, from = m.n, ax = norm(axis)
   m.at(); m.root(base, dir); m.held = true
   const sway = L * 0.22
   tube(m, pts, { sides: ctx.sides(6), keepRoot: true, cap: 'round', radius: t => w * (1.1 - t * 0.6), paint: t => m.flex(sway, t, phase).skin(0.4, 0.4).ink(pal.stemAt(0.55 + t * 0.4), 0.7 + 0.3 * t).glow(pal.glow, t * 0.12 * ctx.lit) })
-  hairs(ctx, m, pts, ctx.count(Math.round(L / w * 1.6)), w * 2.2, w * 0.12, { along: t => t, sway, phase, lean: 0.4 })
+  hairs(ctx, m, pts, ctx.count(Math.round(L / w * 1.6)), w * 2.2, w * 0.12, { along: arcAt, sway, phase, lean: 0.4 })
   m.held = false
   // Flowers on the outer side, two rows: buds in the curl, open ones where it unrolls, seeds behind.
   const Ro = L * 0.06 * o.size, n = Math.min(26, Math.max(7, Math.round(L / (Ro * o.gap * 0.85)))), bud = t => lerp(pal.backAt(0.45 + t * 0.4), pal.top, 0.25), open = t => pal.discAt(t)
   for (let i = 0; i < n; i++) {
     const s = mix(0.08, 0.97, i / (n - 1)), j = Math.round(s * N), t = tan[j], outw = norm(add(cross(side, t), mul(side, (i % 2 ? 1 : -1) * 0.45))), stage = s > s0 + 0.05 ? 0 : s > s0 - 0.12 ? 1 : 2
     const R = Ro * (stage === 0 ? mix(0.7, 0.3, smooth(s0, 1, s)) : stage === 1 ? 1 : 0.6), at = mad(pts[j], outw, w * 0.8)
-    m.at(); m.root(base, dir); m.held = true; tube(m, [pts[j], at], { sides: 3, keepRoot: true, cap: 'none', radius: () => w * 0.35, paint: () => m.flex(sway, s, phase).ink(pal.stemAt(0.8)).glow() }); m.held = false
-    m.flex(sway, s, phase)
-    ride(m, () => [sway, s, phase, base], () => coilFlower(ctx, m, frame(at, norm(add(outw, mul(t, stage === 2 ? -0.3 : 0.2)))), R, o, stage, phase + s * 0.2, stage === 0 ? bud : open))
+    m.at(); m.root(base, dir); m.held = true; tube(m, [pts[j], at], { sides: 3, keepRoot: true, cap: 'none', radius: () => w * 0.35, paint: () => m.flex(sway, arc[j], phase).ink(pal.stemAt(0.8)).glow() }); m.held = false
+    ride(m, () => [sway, arc[j], phase], () => coilFlower(ctx, m, frame(at, norm(add(outw, mul(t, stage === 2 ? -0.3 : 0.2)))), R, o, stage, phase + s * 0.2, stage === 0 ? bud : open))
   }
+  for (let i = from; i < m.n; i++) { m.rootA.set(base, i * 7); m.rootA.set(ax, i * 7 + 3); m.rootA[i * 7 + 6] = 1 }
 }
 
 /** Coilsprays: a hairy bush of paired coils, a tower of short coils, a few giant tails, or a fountain. */
@@ -136,21 +147,34 @@ export function coilspray(ctx, m) {
   const G = new Grower(rng.fork('form')), r0 = H * g.girth, a0 = rng.range(0, TAU), coils = []
   if (plan === 'bush') { const grow = (p, d, L, r, lv, from) => { const l = G.limb(p, d, L * rng.range(0.8, 1.15), { r0: r, r1: r * 0.75, steps: 6, wander: 0.3, rise: 0.2, depth: lv, from, tip: false }); if (lv < 1) for (let k = 0; k < 2; k++) { const e = l.nodes.at(-1); grow(e.p, norm(add(l.dir, mul(around(l.dir, rng.range(0, TAU)), 0.8))), L * 0.75, r * 0.8, lv + 1, e) } else coils.push({ limb: l, pair: true, L: H * g.coil }) }; for (let i = 0, n = rng.int(3, 5); i < n; i++) grow([0, 0, 0], out(a0 + i / n * TAU, rng.range(0.25, 0.6)), H * 0.42, r0, 0) }
   else if (plan === 'tower') { const s = G.limb([0, 0, 0], out(a0, 0.05), H * 0.95, { r0: r0 * 2.2, r1: r0 * 0.8, steps: 18, wander: 0.08, flare: 0.5 }); coils.push({ limb: s, tower: true }) }
-  else if (plan === 'tail') for (let i = 0, n = rng.int(1, 3); i < n; i++) coils.push({ ground: [Math.cos(a0 + i * 2.1) * r0 * 3 * i, 0, Math.sin(a0 + i * 2.1) * r0 * 3 * i], a: a0 + i * 2.1, L: H * rng.range(1.1, 1.5) * (i ? 0.75 : 1) })
+  else if (plan === 'tail') for (let i = 0, n = rng.int(1, 3); i < n; i++) coils.push({ ground: [Math.cos(a0 + i * 2.1) * r0 * 8 * i, 0, Math.sin(a0 + i * 2.1) * r0 * 8 * i], a: a0 + i * 2.1, lean: i ? rng.range(0.25, 0.4) : 0.12, L: H * rng.range(1.1, 1.5) * (i ? 0.75 : 1) })
   else for (let i = 0, n = rng.int(4, 7); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3); coils.push({ limb: G.limb([Math.cos(a) * r0, 0, Math.sin(a) * r0], out(a, rng.range(0.15, 0.4)), H * rng.range(0.8, 1.1), { r0, r1: r0 * 0.6, steps: 14, wander: 0.1, curl: rng.range(1.6, 2.4), curlAxis: droop(a), depth: 1 }), L: H * g.coil * 0.8 }) }
   if (!G.limbs.length) G.limb([0, 0, 0], [0, 1, 0], H * 0.03, { r0: r0, r1: r0, steps: 2, tip: false })
   const sk = G.done()
-  stock.roots(ctx, m, sk)
-  for (const l of sk.limbs) { limbTube(ctx, m, l, { sides: 9, color: (t, T) => ctx.pal.stemAt(0.2 + T * 0.7) }); if (l.nodes.at(-1).len - l.nodes[0].len > H * 0.1) { m.at(); hairs(ctx, m, l.nodes.map(n => n.p), ctx.count(Math.round((l.nodes.at(-1).len - l.nodes[0].len) / l.nodes[0].r * 2)), l.nodes[0].r * 1.6, l.nodes[0].r * 0.08, { sway: 0, phase: l.nodes[0].phase }) } }
+  roots(ctx, m, sk)
+  for (const l of sk.limbs) { limbTube(ctx, m, l, { sides: 9, dense: 4, color: (t, T) => ctx.pal.stemAt(0.2 + T * 0.7) }); if (l.nodes.at(-1).len - l.nodes[0].len > H * 0.1) { m.at(); hairs(ctx, m, l.nodes.map(n => n.p), ctx.count(Math.round((l.nodes.at(-1).len - l.nodes[0].len) / l.nodes[0].r * 2)), l.nodes[0].r * 1.6, l.nodes[0].r * 0.08, { sway: 0, phase: l.nodes[0].phase, bind: t => { const q = nodeAt(l, t); return [q.flex, q.phase] } }) } }
   // Rough leaves: a rosette at the foot, and alternate up the stems.
-  for (let i = 0, n = plan === 'bush' ? 5 : 9; i < n; i++) { const a = a0 + i * GOLDEN * 2, f = leafFrame([Math.cos(a) * r0 * 2, H * 0.01, Math.sin(a) * r0 * 2], [Math.cos(a), 0.35, Math.sin(a)]); m.at().bind(0, 0); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * 1.3 * rng.range(0.8, 1.15), shape, { phase: i / n, tone: -0.15 })) }
-  for (const l of sk.limbs) along(l, 0.15, 0.85, H * 0.13, (q, i) => { if (plan === 'tower' && i % 2) return; const side = around(q.dir, i * 2.4), f = leafFrame(mad(q.p, side, q.r), add(side, mul(q.dir, 0.6))); m.at().bind(q.flex, q.phase); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * 0.8, shape, { phase: q.phase + i * 0.1, tone: -0.1 })) })
+  // Coils first: each beats and swings as one body, so it is turned in its plane or shortened until it is clear of the other coils and
+  // the stems, or left out. Then the leaves fit round them.
+  const space = room(H * 0.012).stems(sk.limbs), plans = []
+  const place = (tries, make) => { for (const sc of [1, 0.8, 0.65]) for (const turn of tries) { const c = make(turn, sc), cloud = coilCloud(c.base, c.dir, c.side, c.L, c.w, c.o); if (space.fits(cloud, c.limb)) { space.add(cloud); plans.push(c); return } } }
   for (const c of coils) {
-    if (c.ground) { const d = out(c.a, 0.12), side = norm(cross(d, [Math.cos(c.a), 0, Math.sin(c.a)])); m.at().bind(0, c.a / TAU); coil(ctx, m, c.ground, d, mul(norm([-Math.sin(c.a), 0, Math.cos(c.a)]), -1), c.L, H * g.girth * 1.6, { ...o, open: o.open * 0.85 }, c.a / TAU); continue }
-    if (c.tower) { const n = ctx.count(Math.round(12 * g.coverDensity + 8)); for (let i = 0; i < n; i++) { const t = mix(0.3, 0.98, i / n), q = nodeAt(c.limb, t), a = a0 + i * GOLDEN, outw = norm([Math.cos(a), 0.35, Math.sin(a)]), side = norm(cross(outw, [0, 1, 0])); m.at().bind(q.flex, q.phase); coil(ctx, m, mad(q.p, outw, q.r * 0.8), outw, side, H * 0.3 * (1.15 - t * 0.7) * rng.range(0.8, 1.1), r0 * 0.5, o, q.phase + i * 0.05) } continue }
+    if (c.ground) { const L = c.L, w = H * g.girth * 1.6; place([0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, Math.PI], (turn, sc) => { const d = out(c.a, c.lean); return { base: c.ground, dir: d, side: rotate(mul(norm([-Math.sin(c.a), 0, Math.cos(c.a)]), -1), d, turn), L: L * sc, w, o: { ...o, open: o.open * 0.85 }, phase: c.a / TAU, bind: [0, c.a / TAU] } }); continue }
+    if (c.tower) { const n = ctx.count(Math.round(12 * g.coverDensity + 8)); for (let i = 0; i < n; i++) { const t = mix(0.3, 0.98, i / n), q = nodeAt(c.limb, t), L = H * 0.3 * (1.15 - t * 0.7) * rng.range(0.8, 1.1); place([0, 0.4, -0.4, 0.8, -0.8], (turn, sc) => { const a = a0 + i * GOLDEN + turn, outw = norm([Math.cos(a), 0.35, Math.sin(a)]); return { base: mad(q.p, outw, q.r * 0.8), dir: outw, side: norm(cross(outw, [0, 1, 0])), L: L * sc, w: r0 * 0.5, o, phase: q.phase + i * 0.05, bind: [q.flex, q.phase], limb: c.limb } }) } continue }
     const q = nodeAt(c.limb, 1)
-    for (const s of c.pair ? [-1, 1] : [0]) { const side0 = perp(q.dir), d = norm(add(q.dir, mul(side0, s * 0.6))), side = norm(cross(d, cross(side0, d))); m.at().bind(q.flex, q.phase); coil(ctx, m, q.p, d, mul(side, s || 1), c.L * rng.range(0.8, 1.1), q.r * 0.7, o, q.phase + s * 0.1) }
+    for (const s of c.pair ? [-1, 1] : [0]) { const L = c.L * rng.range(0.8, 1.1); place([0, 0.6, -0.6, 1.2, -1.2, Math.PI], (turn, sc) => { const side0 = rotate(perp(q.dir), q.dir, turn), d = norm(add(q.dir, mul(side0, s * 0.6))), side = norm(cross(d, cross(side0, d))); return { base: q.p, dir: d, side: mul(side, s || 1), L: L * sc, w: q.r * 0.7, o, phase: q.phase + s * 0.1, bind: [q.flex, q.phase], limb: c.limb, axis: q.dir } }) }
   }
+  // Leaves keep off the foot of every coil too; coils that share a foot (a pair beats about one axis) are let meet there.
+  for (const c of plans) space.add(coilPath(c.base, c.dir, c.side, c.L, c.o, 40).pts.slice(1, 12).map(p => ({ p, r: c.w * 1.6, far: true })))
+  // The rosette's leaves lie over one another, so it moves as one body about the crown.
+  const Lr = H * g.leafSize * 1.3, rosette = []
+  ride(m, p => [Lr * 0.06, Math.hypot(p[0], p[2]) / (Lr * 1.3), a0 / TAU, [0, H * 0.01, 0]], () => { for (let i = 0, n = plan === 'bush' ? 5 : 9; i < n; i++) { const size = Lr * rng.range(0.8, 1.15); for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.3]) { const a = a0 + i * GOLDEN * 2 + turn, f = leafFrame([Math.cos(a) * r0 * 2, H * 0.01, Math.sin(a) * r0 * 2], [Math.cos(a), 0.35, Math.sin(a)]); const cloud = leafCloud(f, size, shape); if (!space.fits(cloud)) continue; rosette.push(...cloud); m.at().bind(0, 0); quiet(m, 0.3, () => stalked(ctx, m, f, size, shape, { phase: i / n, tone: -0.15 })); break } } })
+  space.add(rosette) // one body: its leaves may lie on each other, but nothing else on them
+  for (const l of sk.limbs) along(l, 0.15, 0.85, H * 0.13, (q, i) => {
+    if (plan === 'tower' && i % 2) return
+    for (const sc of [1, 0.75]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.6]) { const side = around(q.dir, i * 2.4 + turn), f = leafFrame(mad(q.p, side, q.r), add(side, mul(q.dir, 0.6))), size = H * g.leafSize * 0.8 * sc, cloud = leafCloud(f, size, shape); if (!space.fits(cloud, l)) continue; space.add(cloud); m.at().bind(q.flex, q.phase); quiet(m, 0.3, () => stalked(ctx, m, f, size, shape, { phase: q.phase + i * 0.1, tone: -0.1 })); return }
+  })
+  for (const c of plans) { m.at().bind(...c.bind); coil(ctx, m, c.base, c.dir, c.side, c.L, c.w, c.o, c.phase, c.axis) }
 }
 
 /** One plant's kind of cloud head. */
@@ -208,7 +232,7 @@ export function cloudhead(ctx, m) {
   else if (plan === 'arching') for (let i = 0, n = g.arms + 1; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3); G.limb([Math.cos(a) * r0 * 2, 0, Math.sin(a) * r0 * 2], out(a, rng.range(0.15, 0.45)), H * rng.range(0.9, 1.15), { r0, r1: r0 * 0.55, steps: 14, wander: 0.15, curl: rng.range(0.8, 1.5), curlAxis: droop(a), depth: 1 }) }
   else for (let i = 0, n = rng.int(2, 5); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.4, 0.4); G.limb([Math.cos(a) * r0 * 2, 0, Math.sin(a) * r0 * 2], out(a, rng.range(0.05, 0.3)), H * rng.range(0.7, 1), { r0: r0 * 0.7, r1: r0 * 0.45, steps: 14, wander: 0.2, curl: rng.range(0, 0.7), curlAxis: droop(a), depth: 1 }) }
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 8 : 11, color: (t, T) => ctx.pal.stemAt(0.15 + T * 0.6) })
   for (const l of sk.limbs) if (l.depth) along(l, 0.25, 0.85, H * 0.11 / g.coverDensity, (q, i) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s), f = leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.4)), [0, -0.05, 0])); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * rng.range(0.8, 1.15), shape, { phase: q.phase + s * 0.05, tone: -0.1, stalk: 0.25 })) } })
   const tips = sk.tips.slice(0, 9), Rh = H * g.head / Math.max(1, Math.sqrt(tips.length) * 0.5)
