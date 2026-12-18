@@ -699,72 +699,91 @@ export function roulettePts(p, q, k, epi, R, cup, weave, N) {
   return out
 }
 
+/** World points round a spirograph head in frame f at scale R (its disc and cup), for keeping heads clear of each other. */
+export function spiroCloud(f, R, cup = 0.25) {
+  const out = []
+  for (const r of [0, 0.2, 0.5, 0.8, 1.16]) for (const lift of [-0.04, 0.14, 0.34 * (1 - r)]) for (let i = 0; i < (r ? 24 : 1); i++) { const a = i / 24 * TAU; out.push(toWorld(f, mul([Math.cos(a) * r, cup * 1.2 * r ** 1.6 + lift, Math.sin(a) * r], R))) }
+  return out
+}
+
 /**
- * Spirograph flower head: exact multi-looped star roulette of thin lit line, optional nested
- * counter-roulette, gossamer veil, star-tip dew beads, golden-angle stamen heart, and calyx.
+ * Spirograph flower head: exact multi-looped star roulette of thin lit line, optional nested counter-roulette, gossamer
+ * veil, star-tip dew beads, a receptacle with a golden-angle stamen heart, lit spokes from it to the inner cusps of every
+ * roulette, and a calyx. f.o is where the stalk enters the receptacle: the whole head is one body that pivots there, and
+ * every piece sways by where it lies in the head, so crossing strands move as one. o.hold: the stalk's radius there.
  */
 export function spiroHead(ctx, m, f, R, o) {
   const { rng, pal, lit } = ctx, ph = o.phase ?? rng.next(), p = o.p, q = o.q
-  calyx(ctx, m, { ...f, o: mad(f.o, f.y, -R * 0.04) }, R * 0.42, { n: Math.min(9, Math.max(5, p)), len: 0.9, width: 0.2, flare: 0.85, dark: 0.65, glow: 0.25, phase: ph })
+  const fx = (pt, k = 1) => m.flex(0.16 * k, clamp(Math.hypot(pt[0], pt[2])), ph + Math.atan2(pt[2], pt[0]) / TAU * 0.5)
+  calyx(ctx, m, { ...f, o: mad(f.o, f.y, -R * 0.04) }, R * 0.42, { n: Math.min(9, Math.max(5, p)), len: 0.9, width: 0.2, flare: 0.85, dark: 0.65, glow: 0.25, pivot: [f.o, f.y], fit: pw => { const l = toLocal(f, pw, R); return [0.16 * R, clamp(Math.hypot(l[0], l[2])), ph + Math.atan2(l[2], l[0]) / TAU * 0.5] } })
   m.at(f, R)
+  // The receptacle: a low lit dome the stalk enters from below and the stamens stand on.
+  const rc = Math.max(0.17, (o.hold ?? 0) / R * 1.6), dome = r => 0.07 * Math.max(0, 1 - (r / rc) ** 2) ** 0.6 + 0.012
+  turned(m, [0, -0.03, 0], UP, rc, rooted([[0.55, 0], [0.92, 0.1], [1, 0.22], [0.82, 0.36], [0.45, 0.48], [0, 0.52]], 0.2), {
+    sides: ctx.sides(14), paint: v => fx([rc * (1 - v), 0, 0]).skin(0.6, 0.7, 0.2).ink(pal.discAt(0.2 + v * 0.3)).glow(pal.glow, (0.3 + 0.4 * v) * lit),
+  })
   const N = ctx.k(Math.min(340, p * 26), Math.min(130, p * 12)), w0 = o.line ?? 0.022
   const pts = roulettePts(p, q, o.k, o.epi, 1, o.cup, 0.042, N)
   closedTube(m, pts, {
     sides: ctx.sides(6), keepRoot: true,
     radius: t => { const r = Math.hypot(pts[Math.floor(t * N) % N][0], pts[Math.floor(t * N) % N][2]); return w0 * (0.65 + 0.65 * r) },
     paint: (t, a, pt) => {
-      const r = clamp(Math.hypot(pt[0], pt[2])), ang = Math.atan2(pt[2], pt[0]) / TAU
-      m.flex(0.18, r, ang).skin(0.75, 0.9, 0.3).ink(pal.discAt(clamp(0.15 + r * 0.85)), 0.7 + 0.3 * r).glow(r > 0.8 ? pal.glow2 : pal.glow, (0.45 + 0.55 * r) * lit)
+      const r = clamp(Math.hypot(pt[0], pt[2]))
+      fx(pt).skin(0.75, 0.9, 0.3).ink(pal.discAt(clamp(0.15 + r * 0.85)), 0.7 + 0.3 * r).glow(r > 0.8 ? pal.glow2 : pal.glow, (0.45 + 0.55 * r) * lit)
     },
   })
+  const loops = [pts]
   // Nested second counter-roulette in the accent hue.
   if (o.double) {
     const q2 = o.q2 ?? Math.max(1, q - 1), N2 = ctx.k(Math.min(260, p * 20), Math.min(100, p * 10))
     const pts2 = roulettePts(p, q2, o.k2 ?? 0.68, !o.epi, 0.68, o.cup * 1.2 + 0.06, 0.03, N2).map(v => [v[0], v[1] + 0.08, v[2]])
     closedTube(m, pts2, {
       sides: ctx.sides(5), keepRoot: true, radius: () => w0 * 0.72,
-      paint: (t, a, pt) => {
-        const r = clamp(Math.hypot(pt[0], pt[2]) / 0.68), ang = Math.atan2(pt[2], pt[0]) / TAU
-        m.flex(0.14, r, ang + 0.5).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * r) * lit)
-      },
+      paint: (t, a, pt) => fx(pt).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * clamp(Math.hypot(pt[0], pt[2]) / 0.68)) * lit),
     })
+    loops.push(pts2)
   }
-  // Optional gossamer translucent scalloped petal web connecting heart to outer star cusps.
+  // Lit spokes from the rim of the receptacle to the innermost point of each lobe of every roulette, so the lines are held.
+  for (const L of loops) {
+    for (let i = 0; i < p; i++) {
+      let best = null, br = Infinity
+      for (const v of L) { const ang = (Math.atan2(v[2], v[0]) + TAU) % TAU, r = Math.hypot(v[0], v[2]); if (ang >= i / p * TAU && ang < (i + 1) / p * TAU && r < br) { br = r; best = v } }
+      if (!best || br < rc * 0.9) continue
+      const a = Math.atan2(best[2], best[0]), s0 = [Math.cos(a) * rc * 0.7, dome(rc * 0.7), Math.sin(a) * rc * 0.7], path = [s0, add(lerp(s0, best, 0.5), [0, 0.02, 0]), best]
+      tube(m, path, { keepRoot: true, sides: 4, cap: 'none', radius: t => w0 * 0.42 * Math.sqrt(smooth(0, 0.1, t) * smooth(1, 0.9, t)), paint: (t, ang, pt) => fx(pt).skin(0.75, 0.8).ink(pal.threadAt(0.4 + t * 0.5)).glow(pal.glow, (0.35 + 0.3 * t) * lit) })
+    }
+  }
+  // Optional gossamer translucent scalloped petal web from the receptacle to the outer star cusps.
   if (o.veil) {
     surface(m, ctx.k(p * 10, p * 4), ctx.k(8, 4), (u, v) => {
-      const a = u * TAU, lobe = 0.62 + 0.34 * Math.abs(Math.cos(a * p * 0.5)) ** 1.4, r = 0.08 + v * lobe * 0.92
-      return [Math.cos(a) * r, o.cup * r ** 1.6 - 0.015 + 0.025 * Math.sin(a * p) * v, Math.sin(a) * r]
+      const a = u * TAU, lobe = 0.62 + 0.34 * Math.abs(Math.cos(a * p * 0.5)) ** 1.4, r = rc * 0.8 + v * (lobe - rc * 0.8)
+      return [Math.cos(a) * r, mix(dome(rc * 0.8) - 0.01, o.cup * r ** 1.6 - 0.015 + 0.025 * Math.sin(a * p) * v, smooth(0, 0.3, v)), Math.sin(a) * r]
     }, {
-      loop: true, glass: true, paint: (u, v) => {
+      loop: true, glass: true, paint: (u, v, pt) => {
         const a = u * TAU, rib = Math.abs(Math.cos(a * p * 0.5)) ** 14
-        m.flex(0.14, v, u).skin(0.95 - rib * 0.35, 0.9, 0.3).ink(pal.discAt(0.25 + v * 0.65)).glow(pal.glow, clamp(rib * 0.35 + smooth(0.88, 1, v) * 0.55) * lit)
+        fx(pt).skin(0.95 - rib * 0.35, 0.9, 0.3).ink(pal.discAt(0.25 + v * 0.65)).glow(pal.glow, clamp(rib * 0.35 + smooth(0.88, 1, v) * 0.55) * lit)
       },
     })
   }
   // Luminous dew beads perched on the outer star loops.
   for (let i = 0; i < p; i++) {
     let best = null, br = -1
-    const aMin = i / p * TAU, aMax = (i + 1) / p * TAU
-    for (let j = 0; j < N; j++) {
-      const ang = (Math.atan2(pts[j][2], pts[j][0]) + TAU) % TAU
-      if (ang >= aMin && ang < aMax) { const r = Math.hypot(pts[j][0], pts[j][2]); if (r > br) { br = r; best = pts[j] } }
-    }
+    for (const v of pts) { const ang = (Math.atan2(v[2], v[0]) + TAU) % TAU; if (ang >= i / p * TAU && ang < (i + 1) / p * TAU) { const r = Math.hypot(v[0], v[2]); if (r > br) { br = r; best = v } } }
     if (!best) continue
-    const d = norm([best[0], 0.55, best[2]])
-    turned(m, best, d, w0 * 1.9, PROFILES.drop, {
-      sides: 6, paint: v => m.flex(0.18, 1, i / p).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.6 + 0.4 * v) * lit),
+    turned(m, best, norm([best[0], 0.55, best[2]]), w0 * 1.9, rooted(PROFILES.drop, 0.3), {
+      sides: 6, paint: () => fx(best).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, 0.8 * lit),
     })
   }
-  // Stamen heart: golden-angle cluster of slender glowing anthers.
+  // Stamen heart: golden-angle cluster of slender glowing anthers standing on the receptacle.
   const ns = ctx.count(16) + 5
   spiral(ns, (i, q2, a) => {
-    const r0 = q2 * 0.16, h = mix(0.28, 0.14, q2), e = [Math.cos(a) * (r0 + h * 0.55), h, Math.sin(a) * (r0 + h * 0.55)]
-    tube(m, [[Math.cos(a) * r0, 0, Math.sin(a) * r0], [Math.cos(a) * (r0 + h * 0.2), h * 0.6, Math.sin(a) * (r0 + h * 0.2)], e], {
-      keepRoot: true, sides: 4, cap: 'none', radius: () => 0.012,
-      paint: s => m.flex(0.08, s, a / TAU).skin(0.7, 0.7).ink(pal.threadAt(s)).glow(pal.glow, s * 0.5 * lit),
+    const r0 = q2 * rc * 0.85, h = mix(0.28, 0.14, q2), b0 = [Math.cos(a) * r0, dome(r0) - 0.01, Math.sin(a) * r0], e = [Math.cos(a) * (r0 + h * 0.55), b0[1] + h, Math.sin(a) * (r0 + h * 0.55)]
+    tube(m, [b0, [Math.cos(a) * (r0 + h * 0.2), b0[1] + h * 0.6, Math.sin(a) * (r0 + h * 0.2)], e], {
+      keepRoot: true, sides: 4, cap: 'round', radius: s => 0.012 * Math.sqrt(smooth(0, 0.12, s)),
+      paint: (s, ang, pt) => fx(pt, 0.5).skin(0.7, 0.7).ink(pal.threadAt(s)).glow(pal.glow, s * 0.5 * lit),
     })
-    turned(m, e, norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), 0.03, PROFILES.ball, {
-      sides: 6, paint: () => m.flex(0.08, 1, a / TAU).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+    turned(m, mad(e, norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), -0.03), norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), 0.03, PROFILES.ball, {
+      sides: 6, paint: () => fx(e, 0.5).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
   })
   m.at()

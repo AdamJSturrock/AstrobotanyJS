@@ -7,7 +7,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { arm } from '../parts/arms.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { bough, ride } from '../parts/ride.js'
-import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusCloud, torusKnotPts } from '../parts/exotic.js'
+import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroCloud, spiroHead, stemmed, torusCloud, torusKnotPts } from '../parts/exotic.js'
 
 const UP = [0, 1, 0]
 
@@ -664,46 +664,64 @@ defineFamily({
     roots(ctx, m, foot(r0 * 2.2))
     straps(ctx, m, [0, 0, 0], rng.int(5, 9), H * rng.range(0.22, 0.34), H * 0.016, 0.1)
 
+    // A head is placed only where its disc keeps clear of every head and stalk so far.
+    const heads = [], canes = [], gap = H * 0.025, far = (A, B, d) => A.every(p => B.every(q => dist(p, q) > d))
+    const clear = (cl, own) => heads.every(h => far(cl, h, gap)) && canes.every(c => far(cl.filter(p => !own || dist(p, own) > H * 0.06), c.pts, gap + c.r))
     if (plan === 'solitary') {
       const R = H * 0.39 * sz, c = [Math.cos(a0) * H * 0.06, Math.max(R * 1.15, H * 0.64), Math.sin(a0) * H * 0.06]
-      const face = norm([Math.sin(a0) * 0.72, 0.68, Math.cos(a0) * 0.72])
-      const back = mad(c, face, -R * 0.08)
-      const pts = curve([[0, 0, 0], [back[0] * 0.3, back[1] * 0.36, back[2] * 0.3], [back[0] * 0.85 - face[0] * H * 0.1, back[1] * 0.76, back[2] * 0.85 - face[2] * H * 0.1], back], ctx.k(24, 10))
+      const face = norm([Math.sin(a0) * 0.72, 0.68, Math.cos(a0) * 0.72]), back = mad(c, face, -R * 0.3)
+      const pts = curve([[0, 0, 0], [back[0] * 0.3, back[1] * 0.36, back[2] * 0.3], [back[0] * 0.85 - face[0] * H * 0.1, back[1] * 0.76, back[2] * 0.85 - face[2] * H * 0.1], back, c], ctx.k(24, 10))
       stalk(ctx, m, pts, r0 * 1.25, r0 * 0.65, { f0: 0, f1: 0.42, ph: 0.15, dark: 0.78, glow: 0.3 })
-      m.bind(0.42, 0.15); spiroHead(ctx.fork('sp0'), m, frame(c, face), R, so)
+      m.bind(0.42, 0.15); spiroHead(ctx.fork('sp0'), m, frame(c, face), R, { ...so, hold: r0 * 0.65 })
     } else if (plan === 'tier') {
+      // Heads stacked up one stalk, which runs on through the receptacle of each.
       const levels = rng.int(2, 3), topY = H * 0.88, lean = [Math.sin(a0) * 0.28, 1, Math.cos(a0) * 0.28], up = norm(lean)
-      const pts = curve([[0, 0, 0], mul(up, topY * 0.5), mul(up, topY)], ctx.k(20, 8))
+      const pts = curve([[0, 0, 0], mul(up, topY * 0.5), mul(up, topY)], ctx.k(20, 8)), P = even(pts, pts.length - 1)
       stalk(ctx, m, pts, r0 * 1.2, r0 * 0.5, { f0: 0, f1: 0.45, ph: 0.2, dark: 0.78, glow: 0.35 })
       for (let j = 0; j < levels; j++) {
-        const t = mix(0.42, 0.98, levels > 1 ? j / (levels - 1) : 1), p = pts[Math.round(t * (pts.length - 1))]
+        const t = mix(0.42, 0.98, levels > 1 ? j / (levels - 1) : 1), p = P[Math.round(t * (P.length - 1))]
         const R = H * mix(0.32, 0.18, j / Math.max(1, levels - 1)) * sz
         m.bind(t * 0.45, j / levels)
-        spiroHead(ctx.fork('st' + j), m, frame(p, up), R, { ...so, double: j === 0 && so.double, phase: j / levels })
+        spiroHead(ctx.fork('st' + j), m, frame(p, up), R, { ...so, double: j === 0 && so.double, phase: j / levels, hold: mix(r0 * 1.2, r0 * 0.5, t ** 0.85) })
       }
     } else if (plan === 'spray') {
       const k = clamp(Math.round(g.arms) + 1, 4, 6), span = H * mix(0.32, 0.52, g.spread), X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]]
-      const pts = curve([[0, 0, 0], add(mul(X, span * 0.15), [0, H * 0.42, 0]), add(mul(X, span * 0.55), [0, H * 0.84, 0]), add(mul(X, span), [0, H * 0.92, 0]), add(mul(X, span * 1.24), [0, H * 0.72, 0])], ctx.k(30, 12))
+      const pts = curve([[0, 0, 0], add(mul(X, span * 0.15), [0, H * 0.42, 0]), add(mul(X, span * 0.55), [0, H * 0.84, 0]), add(mul(X, span), [0, H * 0.92, 0]), add(mul(X, span * 1.24), [0, H * 0.72, 0])], ctx.k(30, 12)), P = even(pts, pts.length - 1)
       stalk(ctx, m, pts, r0 * 1.15, r0 * 0.35, { f0: 0, f1: 0.55, ph: 0.15, dark: 0.8, glow: 0.3 })
+      canes.push({ pts: even(pts, 60), r: r0 * 1.15 })
       for (let i = 0; i < k; i++) {
-        const t = mix(0.38, 0.95, i / (k - 1)), p = pts[Math.round(t * (pts.length - 1))], s = i % 2 ? 1 : -1
-        const side = norm(add(mul(Z, s * 0.85), add(mul(X, 0.3), [0, 0.45, 0]))), R = H * mix(0.21, 0.11, i / (k - 1)) * sz
-        const headP = mad(p, side, R * 0.55)
-        m.at().bind(t * 0.55, i / k); tube(m, [p, lerp(p, headP, 0.5), headP], { sides: 5, cap: 'none', radius: () => r0 * 0.42, paint: u => m.flex(0).skin(0.4, 0.6).ink(pal.stemAt(0.4 + u * 0.4)).glow(pal.glow, 0.25 * lit) })
-        spiroHead(ctx.fork('sy' + i), m, frame(headP, side), R, { ...so, double: i < 2 && so.double, phase: i / k })
+        let put = null
+        // Each try reaches further out on its pedicel, turns further round and shrinks a little.
+        for (let n = 0; n < 10 && !put; n++) {
+          const t = mix(0.38, 0.95, i / (k - 1)), p = P[Math.round(t * (P.length - 1))], s2 = i % 2 ? 1 : -1, tw = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.3
+          const side = norm(add(mul(Z, s2 * 0.85 * Math.cos(tw)), add(mul(X, 0.3 + s2 * Math.sin(tw) * 0.6), [0, 0.45 + n * 0.04, 0]))), R = H * mix(0.21, 0.11, i / (k - 1)) * sz * 0.94 ** n
+          const headP = mad(p, side, R * (0.55 + n * 0.12)), f = frame(headP, side), cl = spiroCloud(f, R, so.cup)
+          if (clear(cl, p)) put = { t, p, side, R, headP, f, cl }
+        }
+        if (!put) continue
+        const { t, p, side, R, headP, f, cl } = put; heads.push(cl)
+        // The pedicel is a stem that grows out of the main stalk.
+        stalk(ctx, m, [p, lerp(p, headP, 0.5), headP], r0 * 0.42, r0 * 0.36, { f0: t * 0.55, f1: t * 0.55 + 0.05, ph: 0.15, dark: 0.85, glow: 0.25, flare: 0, ribs: 0, sides: 6, inside: r0 * 0.5 })
+        m.bind(t * 0.55, i / k); spiroHead(ctx.fork('sy' + i), m, f, R, { ...so, double: i < 2 && so.double, phase: i / k, hold: r0 * 0.36 })
       }
     } else {
       // Bouquet of staggered arching stalks each bearing a tilted spirograph star.
       const k = clamp(Math.round(g.arms), 2, 5)
       for (let i = 0; i < k; i++) {
-        const q = k > 1 ? i / (k - 1) : 0, a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
-        const h = H * mix(0.84, 0.48, q) * rng.range(0.92, 1.06), sp = H * g.spread * mix(0.08, 0.34, q)
-        const R = H * mix(0.26, 0.16, q) * sz / Math.max(1, k ** 0.22), top = [out[0] * sp, h, out[2] * sp]
-        const face = norm(add(UP, mul(out, rng.range(0.65, 1.05))))
-        const pts = curve([[out[0] * r0, 0, out[2] * r0], [out[0] * sp * 0.35, h * 0.45, out[2] * sp * 0.35], [out[0] * sp * 0.82, h * 0.84, out[2] * sp * 0.82], top], ctx.k(18, 8))
+        const q = k > 1 ? i / (k - 1) : 0, R0 = H * mix(0.26, 0.16, q) * sz / Math.max(1, k ** 0.22), h0 = H * mix(0.84, 0.48, q) * rng.range(0.92, 1.06), tilt0 = rng.range(0.65, 1.05)
+        let put = null
+        for (let n = 0; n < 12 && !put; n++) {
+          const a = a0 + i * GOLDEN + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.45, out = [Math.cos(a), 0, Math.sin(a)], R = R0 * 0.94 ** n
+          const h = h0 * (1 + (n % 3 - 1) * 0.07), sp = H * g.spread * mix(0.08, 0.34, q) + H * 0.035 * n, top = [out[0] * sp, h, out[2] * sp], face = norm(add(UP, mul(out, tilt0 + n * 0.05)))
+          const pts = curve([[out[0] * r0, 0, out[2] * r0], [out[0] * sp * 0.35, h * 0.45, out[2] * sp * 0.35], [out[0] * sp * 0.82, h * 0.84, out[2] * sp * 0.82], mad(top, face, -R * 0.2), top], ctx.k(18, 8))
+          const f = frame(top, face), cl = spiroCloud(f, R, so.cup), cane = { pts: even(pts, 30).slice(3), r: r0 }
+          if (clear(cl, top) && heads.every(hd => far(cane.pts, hd, gap + r0))) put = { a, R, pts, f, cl, cane }
+        }
+        if (!put) continue
+        const { a, R, pts, f, cl, cane } = put; heads.push(cl); canes.push(cane)
         stalk(ctx, m, pts, r0 * mix(1.1, 0.72, q), r0 * 0.45, { f0: 0, f1: 0.45, ph: a / TAU, dark: 0.8 })
         m.bind(0.45, a / TAU)
-        spiroHead(ctx.fork('sb' + i), m, frame(top, face), R, { ...so, double: i < 2 && so.double, phase: a / TAU })
+        spiroHead(ctx.fork('sb' + i), m, f, R, { ...so, double: i < 2 && so.double, phase: a / TAU, hold: r0 * 0.45 })
       }
     }
     m.at()
