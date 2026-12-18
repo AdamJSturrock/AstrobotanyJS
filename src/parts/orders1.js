@@ -7,6 +7,10 @@ import { ride } from './ride.js'
 
 export const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 export const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
+const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+/** Draw in world space with one pivot for everything until m.at(): tubes and turned parts written meanwhile keep it, so a
+ *  head and all that is on it beat and swing as one body instead of each bit about a point of its own. */
+export const hold = (m, p, axis = [0, 1, 0]) => m.at(WORLD).anchor(p, norm(axis))
 /** A skeleton that is only a foot, so the stock roots know where to start. */
 export const foot = r => ({ limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0 }, { p: [0, r, 0], r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 
@@ -33,13 +37,24 @@ export function slab(ctx, m, mid, { nx = 12, nv = 20, lip = 3, thick = () => 0.0
   for (let q = 1; q < L; q++) cols.push([A, 2, q / L * Math.PI, 1])
   for (let i = A; i >= 0; i--) cols.push([i, 1])
   for (let q = 1; q < L; q++) cols.push([0, 2, q / L * Math.PI, -1])
-  const nc = cols.length
-  return surface(m, nc, V, (u, v) => {
+  const nc = cols.length, pos = (u, v) => {
     const [i, zone, b, s] = cols[Math.round(u * nc) % nc], j = Math.round(v * V), p = G[j][i], n = N[j][i] ?? [0, 0, 1], t = thick(-1 + 2 * i / A, v) * 0.5
     if (zone < 2) return mad(p, n, zone ? t : -t)
     const e = mul(T[j][i] ?? [1, 0, 0], s), c = Math.cos(b) * t * (s > 0 ? -1 : 1)
     return add(p, add(mul(n, c), mul(e, Math.sin(b) * t)))
-  }, { loop: true, flip: true, glass, paint: paint && ((u, v, p, n) => { const [i, zone] = cols[Math.round(u * nc) % nc]; paint(zone, -1 + 2 * i / A, v, p, n) }) })
+  }
+  const base = surface(m, nc, V, pos, { loop: true, flip: true, glass, paint: paint && ((u, v, p, n) => { const [i, zone] = cols[Math.round(u * nc) % nc]; paint(zone, -1 + 2 * i / A, v, p, n) }) })
+  // Both ends are rings with the slab's thickness: close them, or the blade shows a hole at its foot and its point.
+  const ring = j => Array.from({ length: nc }, (_, i) => pos(i / nc, j / V)), mean = r => mul(r.reduce(add, [0, 0, 0]), 1 / r.length)
+  if (glass) m.glass()
+  for (const [j, k] of [[0, 1], [V, V - 1]]) {
+    const r = ring(j), c = mean(r), out = norm(sub(c, mean(ring(k)))); let w = [0, 0, 0]
+    for (let i = 0; i < nc; i++) w = add(w, cross(r[i], r[(i + 1) % nc]))
+    paint?.(2, 0, j / V, c, out); const o = m.v(c[0], c[1], c[2], out[0], out[1], out[2]), at = i => base + j * nc + i % nc, fwd = w[0] * out[0] + w[1] * out[1] + w[2] * out[2] > 0
+    for (let i = 0; i < nc; i++) fwd ? m.tri(o, at(i), at(i + 1)) : m.tri(o, at(i + 1), at(i))
+  }
+  m.thin(false)
+  return base
 }
 
 const bend = (s, k) => Math.abs(k) < 1e-6 ? [s, 0] : [Math.sin(k * s) / k, (1 - Math.cos(k * s)) / k]

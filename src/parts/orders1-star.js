@@ -4,6 +4,8 @@ import { fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { mixc, scale, slab } from './orders1.js'
 
+const SEED = [[0, 0], ...PROFILES.drop] // a drop closed at its foot
+
 /**
  * A star of k woody pods round c in the plane square to `up`. R: pod length. gape: how far the pods have split (0 shut .. 1 wide).
  * o: { k, width, depth, beak, gape, wrinkle }. Seeds shine and light up as the pods open.
@@ -28,10 +30,10 @@ export function starpod(ctx, m, c, up, R, o, { phase = 0, amp = 0.05, along = 0.
     })
     // The seed sits in the split, polished and lit; shut pods keep theirs dark.
     const sp = add(add(c, mul(e, L * 0.48)), mul(up, -W * o.depth * 0.25 + lift(0.45)))
-    turned(m, sp, norm(add(e, mul(up, 0.3))), W * 0.42, PROFILES.drop, { sides: ctx.sides(9), section: t => 0.78 + 0.22 * Math.abs(Math.cos(t)), paint: v => m.flex(amp, along + 0.07, phase).skin(0.3, 1, 0.45).ink(mixc(scale(mixc(pal.stemAt(0.4), [0.3, 0.17, 0.08], 0.5), 0.6), pal.tip, v * v * 0.5), 0.6 + 0.4 * v).glow(pal.glow2, gape * (0.4 + 0.6 * v) * ctx.lit) })
+    turned(m, sp, norm(add(e, mul(up, 0.3))), W * 0.42, SEED, { sides: ctx.sides(9), section: t => 0.78 + 0.22 * Math.abs(Math.cos(t)), paint: v => m.flex(amp, along + 0.07, phase).skin(0.3, 1, 0.45).ink(mixc(scale(mixc(pal.stemAt(0.4), [0.3, 0.17, 0.08], 0.5), 0.6), pal.tip, v * v * 0.5), 0.6 + 0.4 * v).glow(pal.glow2, gape * (0.4 + 0.6 * v) * ctx.lit) })
   }
-  // The boss the pods grow from.
-  turned(m, mad(c, up, -R * 0.08), up, R * 0.09, [[0.6, 0], [1, 0.5], [0.95, 1.2], [0.5, 1.7], [0, 1.85]], { sides: ctx.sides(9), paint: v => m.flex(amp, along, phase).skin(0.1, 0.3).ink(scale(pal.stemAt(0.35), 0.7 + 0.3 * v)).glow() })
+  // The boss the pods grow from, closed underneath round the stem that may pass through it.
+  turned(m, mad(c, up, -R * 0.08), up, R * 0.09, [[0, -0.05], [0.6, 0], [1, 0.5], [0.95, 1.2], [0.5, 1.7], [0, 1.85]], { sides: ctx.sides(9), paint: v => m.flex(amp, along, phase).skin(0.1, 0.3).ink(scale(pal.stemAt(0.35), 0.7 + 0.3 * v)).glow() })
 }
 
 /** A flower of many narrow tepals in a spiral, a boss of stamens in the middle. */
