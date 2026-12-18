@@ -4,14 +4,15 @@ import { tube } from '../core/shapes.js'
 
 /**
  * Draw parts with fn(), then give every vertex they wrote one shared motion, decided by where it is:
- * rule([x, y, z]) -> [amount, along, phase] (metres the far end may drift, 0..1 along the swing, rhythm) and optionally a pivot [x, y, z].
- * So a cocoon, its thread and what is inside it swing as one thing, and nothing comes loose.
+ * rule([x, y, z]) -> [amount, along, phase] (metres the far end may drift, 0..1 along the swing, rhythm) and optionally a pivot [x, y, z],
+ * then the stem's flex and rhythm under it (bind). So a cocoon, its thread and what is inside it swing as one thing, and nothing comes loose.
  */
 export function ride(m, rule, fn) {
   const from = m.n; fn()
   for (let i = from; i < m.n; i++) {
     const r = rule([m.posA[i * 3], m.posA[i * 3 + 1], m.posA[i * 3 + 2]]); m.bindA[i * 4 + 2] = r[0]; m.skinA[i * 4 + 3] = clamp(r[1]); m.bindA[i * 4 + 3] = r[2] - Math.floor(r[2])
     if (r[3]) { const j = i * 7; m.rootA[j] = r[3][0]; m.rootA[j + 1] = r[3][1]; m.rootA[j + 2] = r[3][2]; m.rootA[j + 3] = 0; m.rootA[j + 4] = 1; m.rootA[j + 5] = 0; m.rootA[j + 6] = 1 }
+    if (r[4] !== undefined) { m.bindA[i * 4] = r[4]; m.bindA[i * 4 + 1] = (r[5] ?? 0) - Math.floor(r[5] ?? 0) }
   }
 }
 /** A dead or living bough to hang things from: rises, arches over, ends in the air. Returns its points and at(t). */

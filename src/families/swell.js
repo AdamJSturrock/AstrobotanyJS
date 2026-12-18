@@ -10,8 +10,9 @@ import { limbTube } from '../parts/stems.js'
 import { ORGANS } from '../parts/organs.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { ball, blob, embryo, pile, sphere, vessels } from '../parts/swell.js'
+import { ride } from '../parts/ride.js'
 
-const foot = r => ({ limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0 }, { p: [0, r, 0], r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
+const foot = (r, x = 0, z = 0) => ({ limbs: [{ nodes: [{ p: [x, 0, z], r, t: 0, flex: 0, phase: 0 }, { p: [x, r, z], r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const LIVE = { breath: [0.3, 1], tempo: [0.12, 0.4] }
 
 defineFamily({
@@ -22,13 +23,15 @@ defineFamily({
     const { rng, g, height: H, pal } = ctx, kind = ctx.once('kind', r => r.pick(['tower', 'mound', 'arch', 'twin'])), a = rng.range(0, TAU), dx = Math.cos(a), dz = Math.sin(a), big = H * g.girth
     const spines = { tower: t => [dx * H * 0.22 * Math.sin(t * 3) * g.lean, big * 0.5 + t * H * 0.86, dz * H * 0.22 * Math.sin(t * 3) * g.lean], mound: t => { const q = t * 9.4; return [Math.cos(q) * t * H * 0.42, big * (0.7 + (1 - t) * 1.4), Math.sin(q) * t * H * 0.42] }, arch: t => [dx * (t - 0.5) * H * 1.1, Math.sin(t * Math.PI) * H * 0.75 + big * 0.5, dz * (t - 0.5) * H * 1.1], twin: t => { const s = t < 0.5 ? -1 : 1, q = (t * 2) % 1; return [dx * s * H * 0.16 * (0.4 + q), big * 0.5 + q * H * (s < 0 ? 0.86 : 0.55), dz * s * H * 0.16 * (0.4 + q)] } }
     const balls = pile(rng, { count: ctx.genome.genes.arms, spine: spines[kind], big, small: big * mix(0.16, 0.34, rng.next()), tight: rng.range(0.78, 0.92) })
-    stock.roots(ctx, m, foot(big * 0.8))
-    balls.forEach((b, i) => {
-      const up = b.from >= 0 ? norm(sub(b.p, balls[b.from].p)) : [0, 1, 0], clear = b.r > big * 0.42 && rng.chance(g.clear), t = clamp(b.p[1] / H)
+    stock.roots(ctx, m, foot(big * 0.8, balls[0].p[0], balls[0].p[2])) // under the first ball, where the stack stands
+    // The stack moves as one body: every point beats and closes about the ground half way in to the middle, and swings by its
+    // height, so balls pressed together stay together however hard they pulse, and a beat runs up the stack.
+    ride(m, p => { const t = clamp(p[1] / H); return [big * 0.06, t, 0.3, [p[0] * 0.5, 0, p[2] * 0.5], t, 0.2] }, () => balls.forEach((b, i) => {
+      const up = b.from >= 0 ? norm(sub(b.p, balls[b.from].p)) : [0, 1, 0], clear = b.r > big * 0.42 && rng.chance(g.clear), t = clamp(b.p[1] / H), dir = norm(add(up, [0, 0.4, 0]))
       m.at().bind(t, 0.2)
-      if (clear) embryo(ctx, m, b.p, b.r * 0.72, rng.next(), rng.next())
-      ball(ctx, m, b.p, b.r, norm(add(up, [0, 0.4, 0])), { tone: mix(0.2, 0.75, t) + rng.range(-0.12, 0.12), clear, glow: rng.chance(0.3) ? 0.9 : 0.15, seed: i * 0.37, dent: rng.range(0.05, 0.25) })
-    })
+      if (clear) embryo(ctx, m, b.p, b.r * 0.72, rng.next(), rng.next(), { hold: mad(b.p, dir, -b.r), axis: dir }) // tied to the side it grew from
+      ball(ctx, m, b.p, b.r, dir, { tone: mix(0.2, 0.75, t) + rng.range(-0.12, 0.12), clear, glow: rng.chance(0.3) ? 0.9 : 0.15, seed: i * 0.37, dent: rng.range(0.05, 0.25) })
+    }))
     const top = [...balls].sort((x, y) => y.p[1] - x.p[1]).slice(0, Math.max(2, Math.round(balls.length * 0.3)))
     top.forEach((b, i) => { const n = Math.round(g.tendrils / 3); for (let k = 0; k < n; k++) { const d = norm(add(sub(b.p, spines[kind](t01(b.p[1] / H))), add(mul(rng.dir(), b.r), [0, b.r, 0]))), L = H * rng.range(0.1, 0.24); whisker(ctx, m, mad(b.p, d, b.r * 0.95), d, L, L * 0.02, (i + k / n) / top.length) } })
   },
@@ -126,7 +129,7 @@ defineFamily({
     implicit(m.at(), { ...bed, cell: r0 / (ctx.detail > 0.6 ? 7 : 4), write(x, y, z, nx, ny) { const k = fbm(x / r0 * 2 + o, y / r0 * 2, z / r0 * 2, 3); m.root([x * 0.8, 0, z * 0.8], [0, 1, 0], false).bind(0.02, 0.2).flex(0).skin(0.55, 0.85).ink(ctx.mark(pal.stemAt(clamp(0.35 + y / H * 0.8 + k * 0.5)), [x, y, z], 0.3), 0.45 + 0.55 * smooth(-0.6, 0.8, ny)).glow(pal.glow, smooth(0.1, 0.45, k) * 0.25 * ctx.lit) } })
     eggs.forEach((e, i) => { const out = norm(add(sub(e.p, [0, -H * 0.3, 0]), mul(rng.dir(), H * 0.1))), ph = i * 0.31; m.at().bind(0.05, ph); if (rng.chance(g.hatched)) { // an open cup and what came out of it
       m.at(frame(e.p, out), e.r); const lobes = rng.int(4, 6); surface(m, ctx.k(30, 12), ctx.k(12, 6), (u, v) => { const a = u * TAU, b = v * Math.PI * (0.56 + 0.16 * Math.cos(a * lobes)), k = 1 + 0.35 * v ** 4; return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b), Math.sin(a) * Math.sin(b) * k] }, { loop: true, thin: true, paint: (u, v) => m.flex(0.06, v, ph).skin(0.85, 0.9, 0.2).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow, v ** 6 * 0.6 * ctx.lit) })
-      m.bind(0.1, ph); crown({ ...ctx, rng }, m, frame(mad(e.p, out, -e.r * 0.2), out), e.r * 0.62, crownOptions(rng, { ...g, tendrils: 9, tendrilLength: 2.4 }, { depth: 1.3, stalk: 0.1, rimSize: 0.07, rimCover: 0.5, ribs: 20, inner: 0, clear: false, centre: rng.pick(['dome', 'pistil', 'pearl']) })) } else { embryo(ctx, m, e.p, e.r * 0.8, rng.next(), ph); ball(ctx, m, e.p, e.r, out, { clear: true, tone: 0.6, glow: 0.25, seed: ph, dent: rng.range(-0.06, 0.1) }) } })
+      m.bind(0.1, ph); crown({ ...ctx, rng }, m, frame(mad(e.p, out, -e.r * 0.2), out), e.r * 0.62, crownOptions(rng, { ...g, tendrils: 9, tendrilLength: 2.4 }, { depth: 1.3, stalk: 0.1, rimSize: 0.07, rimCover: 0.5, ribs: 20, inner: 0, clear: false, centre: rng.pick(['dome', 'pistil', 'pearl']) })) } else { embryo(ctx, m, e.p, e.r * 0.8, rng.next(), ph, { hold: mad(e.p, out, -e.r), axis: out }); ball(ctx, m, e.p, e.r, out, { clear: true, tone: 0.6, glow: 0.25, seed: ph, dent: rng.range(-0.06, 0.1) }) } })
   },
 })
 
