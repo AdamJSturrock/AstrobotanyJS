@@ -33,32 +33,37 @@ export function tears(m, states = STATES) {
   const h = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
   for (let i = 0; i < n; i++) { const k = h(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); (grid.get(k) ?? grid.set(k, []).get(k)).push(i) }
   // Pairs: a part vertex and the nearest vertex of another piece that touches it at rest; a stem vertex and the nearest
-  // vertex of another stem surface that touches it.
-  const pairs = { parts: [], stems: [] }, step = Math.max(1, Math.floor(n / 30000))
+  // vertex of another stem surface that touches it. Roots are the stem pairs where one side is the first ring of its piece,
+  // where it grows out of another (a branch on its trunk): what riding holds. The rest are crossings too (a twig resting on
+  // a wall it does not grow from), which riding cannot hold.
+  const first = new Map(); for (let i = 0; i < n; i++) if (!first.has(piece[i])) first.set(piece[i], i)
+  const ring = i => key(i) === key(first.get(piece[i])), pairs = { parts: [], stems: [], roots: [] }, step = Math.max(1, Math.floor(n / 30000))
   for (let i = 0; i < n; i += step) {
     const part = R[i * 4 + 3] > 0, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell), me = key(i); let best = r, j = -1
     const ok = part ? s => key(s) !== me : s => R[s * 4 + 3] < 0 && piece[s] !== piece[i] && key(s) !== me
     for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) for (const s of grid.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) { const d = Math.hypot(P[s * 3] - x, P[s * 3 + 1] - y, P[s * 3 + 2] - z); if (d < best && ok(s)) { best = d; j = s } }
-    if (j >= 0) pairs[part ? 'parts' : 'stems'].push(i, j)
+    if (j < 0) continue; pairs[part ? 'parts' : 'stems'].push(i, j); if (!part && (ring(i) || ring(j))) pairs.roots.push(i, j)
   }
-  const out = { parts: { worst: 0, at: null, by: {}, pair: {} }, stems: { worst: 0, at: null, by: {}, pair: {} } }
+  const out = Object.fromEntries(Object.keys(pairs).map(k => [k, { worst: 0, at: null, by: {}, pair: {} }]))
   for (const st of states) {
     if (st.only && !st.only(m)) continue
     for (const o of Object.values(out)) o.by[st.name] = 0
-    const g = { ...m.genome.genes, ...st.genes, wave: 0, restless: 0 }, still = { ...m, genome: { ...m.genome, genes: g } }
+    // A growing plant cuts away what is not born yet (see the material's mask), so pairs not both born do not count.
+    const g = { ...m.genome.genes, ...st.genes, wave: 0, restless: 0 }, still = { ...m, genome: { ...m.genome, genes: g } }, age = st.state?.age ?? 1, born = i => m.bind[i * 4] / 65535 * 0.82 < age - 0.004
     for (const t of st.times) {
       const Q = pose(still, { time: t, follow: false, env: { water: m.water ? 1 : 0, strength: st.wind ?? 0, dir: 0.4, speed: 1 }, ...st.state })
       for (const [kind, list] of Object.entries(pairs)) {
         const o = out[kind]
         for (let k = 0; k < list.length; k += 2) {
-          const i = list[k], j = list[k + 1], d = Math.hypot(Q[i * 3] - P[i * 3] - Q[j * 3] + P[j * 3], Q[i * 3 + 1] - P[i * 3 + 1] - Q[j * 3 + 1] + P[j * 3 + 1], Q[i * 3 + 2] - P[i * 3 + 2] - Q[j * 3 + 2] + P[j * 3 + 2]) / H
+          const i = list[k], j = list[k + 1]; if (age < 1 && !(born(i) && born(j))) continue
+          const d = Math.hypot(Q[i * 3] - P[i * 3] - Q[j * 3] + P[j * 3], Q[i * 3 + 1] - P[i * 3 + 1] - Q[j * 3 + 1] + P[j * 3 + 1], Q[i * 3 + 2] - P[i * 3 + 2] - Q[j * 3 + 2] + P[j * 3 + 2]) / H
           if (!(d <= o.by[st.name])) { o.by[st.name] = d; o.pair[st.name] = [i, j, t] }
           if (!(d <= o.worst)) { o.worst = d; o.at = { state: st.name, t, y: P[i * 3 + 1] / H } }
         }
       }
     }
   }
-  return { worst: Math.max(out.parts.worst, out.stems.worst), ...out.parts, stems: out.stems, pairs: pairs.parts.length / 2, joints: pairs.stems.length / 2 }
+  return { worst: Math.max(out.parts.worst, out.stems.worst), ...out.parts, stems: out.stems, roots: out.roots, pairs: pairs.parts.length / 2, joints: pairs.stems.length / 2 }
 }
 if (process.argv[1]?.endsWith('tears.mjs')) {
   if (a.hyper) await import('../src/families/hyper.js')

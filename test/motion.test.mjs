@@ -58,8 +58,18 @@ test('head() on the brush decides outright', () => {
 
 test('the families the brief names no longer come apart', () => {
   const by = (family, seed, loose = false) => { const m = grow({ family, seed }, { detail: 0.3 }); if (loose) m.ride = null; return tears(m) }
-  // Every resting contact counts, crossings too (a twig of a second bottle brushing the first), so compare with no riding.
-  for (const seed of [300, 317]) { const a = by('bottlewood', seed), b = by('bottlewood', seed, true); for (const k of ['breathing', 'growing']) assert.ok(a.stems.by[k] < 0.1 && a.stems.by[k] < b.stems.by[k] * 0.6, `bottlewood ${seed} ${k}: ${(a.stems.by[k] * 100).toFixed(1)}% riding, ${(b.stems.by[k] * 100).toFixed(1)}% without`) }
+  // Riding holds the roots, where a branch grows out of its bottle or twig, and does at least 40% better than no riding
+  // wherever they slip without it. Now that each bottle breathes about its own axis, some seeds hold without riding, and the
+  // contacts left are crossings riding cannot hold (a twin's crown resting on its neighbour's wall): kept under 10%.
+  const pc = v => (v * 100).toFixed(2) + '%'
+  for (const seed of [300, 317]) {
+    const a = by('bottlewood', seed), b = by('bottlewood', seed, true)
+    for (const k of ['breathing', 'growing']) {
+      const r = a.roots.by[k], o = b.roots.by[k], what = `bottlewood ${seed} ${k}: roots ${pc(r)} riding, ${pc(o)} without`
+      assert.ok(a.stems.by[k] < 0.1, `${what}; every contact ${pc(a.stems.by[k])}`)
+      assert.ok(r < 0.01 && r <= o + 1e-4 && (o < 0.01 || r < o * 0.6), what)
+    }
+  }
   for (const [family, seed] of [['murmur', 317], ['snapjaw', 300]]) { const r = by(family, seed); assert.ok(r.by.beating < 0.02, `${family} beating ${(r.by.beating * 100).toFixed(1)}%`) }
   const kelp = by('kelp', 300); assert.ok(kelp.stems.by.breathing < 0.012 && kelp.stems.by.growing < 0.012, `kelp fronds on the stipe: ${JSON.stringify(kelp.stems.by)}`)
 })

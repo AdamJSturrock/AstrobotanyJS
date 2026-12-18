@@ -137,14 +137,15 @@ export class PlantMesh {
     const small = height * 0.006; let fine = null
     const fineGrid = () => fine ??= hash(stemList, small)
     // Nearest vertex in a grid within reach that passes ok(), searching shells of cells outwards and stopping once nothing closer can remain.
-    const nearest = ({ start, order, mask, size }, x, y, z, ok, reach = tol) => {
-      const cx = Math.floor(x / size), cy = Math.floor(y / size), cz = Math.floor(z / size), shells = Math.ceil(reach / size); let best = reach * reach, at = -1
+    // One that passes prefer() too wins anywhere within reach.
+    const nearest = ({ start, order, mask, size }, x, y, z, ok, reach = tol, prefer = null) => {
+      const cx = Math.floor(x / size), cy = Math.floor(y / size), cz = Math.floor(z / size), shells = Math.ceil(reach / size), R2 = reach * reach; let best = R2, at = -1
       for (let k = 0; k <= shells; k++) {
         for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) for (let dz = -k; dz <= k; dz += Math.abs(dx) === k || Math.abs(dy) === k ? 1 : 2 * k || 1) {
           const h = key3(cx + dx, cy + dy, cz + dz) & mask
-          for (let j = start[h], e = start[h + 1]; j < e; j++) { const s = order[j], d = (P[s * 3] - x) ** 2 + (P[s * 3 + 1] - y) ** 2 + (P[s * 3 + 2] - z) ** 2; if (d < best && ok(s)) { best = d; at = s } }
+          for (let j = start[h], e = start[h + 1]; j < e; j++) { const s = order[j]; let d = (P[s * 3] - x) ** 2 + (P[s * 3 + 1] - y) ** 2 + (P[s * 3 + 2] - z) ** 2; if (prefer && best > 0 && d < R2 && prefer(s)) d = 0; if (d < best && ok(s)) { best = d; at = s } }
         }
-        if (at >= 0 && Math.sqrt(best) <= k * size) break
+        if (at >= 0 && (prefer ? best === 0 : Math.sqrt(best) <= k * size)) break
       }
       return at
     }
@@ -213,7 +214,9 @@ export class PlantMesh {
         // A piece with its own centre leaves its parent at the parent's centre line, so the parent's skin is a few of its own
         // radii away.
         const c0 = base[0] * 7, r0 = Math.hypot(R[c0] - P[base[0] * 3], R[c0 + 1] - P[base[0] * 3 + 1], R[c0 + 2] - P[base[0] * 3 + 2]), own = r0 <= height * 0.05
-        if (own) { const x = R[c0], y = R[c0 + 1], z = R[c0 + 2], reach = Math.min(tol, Math.max(r0 * 4, cell)), pick = (grid, ok) => { const a = nearest(grid, x, y, z, ok, reach); if (a >= 0) { at = a; from = base[0]; best = 0 } return a >= 0 }; pick(stems, below) || pick(stems, other) || pick(parts, any) }
+        // A limb written in several pieces starts each one on the last ring of the one before, round the same centre: that is its
+        // body, even where another limb crossing close by has its skin nearer to the centre than this limb's own radius.
+        if (own) { const x = R[c0], y = R[c0 + 1], z = R[c0 + 2], reach = Math.min(tol, Math.max(r0 * 4, cell)), pick = (grid, ok, prefer) => { const a = nearest(grid, x, y, z, ok, reach, prefer); if (a >= 0) { at = a; from = base[0]; best = 0 } return a >= 0 }, same = v => Math.abs(R[v * 7] - x) + Math.abs(R[v * 7 + 1] - y) + Math.abs(R[v * 7 + 2] - z) < floor * 0.05; pick(stems, below, same) || pick(stems, other) || pick(parts, any) }
         else look(fineGrid(), below, base, small * 2) || look(parts, any, base, cell) || look(stems, below, one, tol) || look(stems, other, one, tol) || look(parts, any, one, tol)
         if (at >= 0) {
           // A piece hung whole from one far point (a blade or frond drawn without a centre of its own) would swell about that
@@ -221,7 +224,16 @@ export class PlantMesh {
           // with the body there.
           const t = at * 7, c = from * 7, j = s.first * 7
           if (R[t + 6]) solve(groupOf[at], busy); else solveStem(pieces[pieceOf[at]], busy) // the body first: it may take a centre of its own
-          if (best <= cell * cell && Math.hypot(R[c] - P[from * 3], R[c + 1] - P[from * 3 + 1], R[c + 2] - P[from * 3 + 2]) > height * 0.05 && s.verts.every(i => R[i * 7] === R[j] && R[i * 7 + 1] === R[j + 1] && R[i * 7 + 2] === R[j + 2])) {
+          // A piece smaller than the stem it sits on is far from its centre, whose pivot is already that stem's (a crystal or a drop
+          // copying the pivot of the spot it grows from), keeps it and breathes with the stem, unless the stem is held still: held
+          // still itself, it would leave the skin of a thick body breathing past it. Near the stem's own centres (a ring's, or the
+          // middle of one swelling about a point inside it) a pivot close by counts as the same. A body hung from a point outside
+          // it counts only if it is as small and the piece also touches a solid stem swelling about that point: the next crystal
+          // of a cluster on a trunk, not the next thread of a web hung from its hub.
+          const at3 = [P[at * 3], P[at * 3 + 1], P[at * 3 + 2]], thick = Math.hypot(at3[0] - R[t], at3[1] - R[t + 1], at3[2] - R[t + 2]), body = !R[t + 6] && pieces[pieceOf[at]], dp = Math.hypot(R[j] - R[t], R[j + 1] - R[t + 1], R[j + 2] - R[t + 2])
+          const small = verts => verts.every(i => Math.hypot(P[i * 3] - at3[0], P[i * 3 + 1] - at3[1], P[i * 3 + 2] - at3[2]) <= thick)
+          const keep = body && !body.moved && (dp < thick * 0.25 || dp < floor * 0.05) && small(s.verts) && (dp < thick * 0.25 && (body.thick ??= solid(body.verts)) || dp < floor * 0.05 && small(body.verts) && nearest(stems, P[from * 3], P[from * 3 + 1], P[from * 3 + 2], v => spot(v) === spot(s.first) && (pieces[pieceOf[v]].thick ??= solid(pieces[pieceOf[v]].verts)), cell) >= 0)
+          if (best <= cell * cell && !keep && Math.hypot(R[c] - P[from * 3], R[c + 1] - P[from * 3 + 1], R[c + 2] - P[from * 3 + 2]) > height * 0.05 && s.verts.every(i => R[i * 7] === R[j] && R[i * 7 + 1] === R[j + 1] && R[i * 7 + 2] === R[j + 2])) {
             // On a part, the point of its axis level with the join: that is where its girth is centred.
             const a = R[t + 6] ? [R[t + 3], R[t + 4], R[t + 5]] : [0, 0, 0], l = Math.hypot(...a) || 1, h = ((P[from * 3] - R[t]) * a[0] + (P[from * 3 + 1] - R[t + 1]) * a[1] + (P[from * 3 + 2] - R[t + 2]) * a[2]) / (l * l)
             for (const i of s.verts) { for (let k = 0; k < 3; k++) R[i * 7 + k] = R[t + k] + a[k] * h; for (let k = 3; k < 6; k++) R[i * 7 + k] = R[t + k] }
@@ -242,6 +254,16 @@ export class PlantMesh {
       }
       busy.delete(s); return s.done
     }
+    // Whether a stem piece swells about centres inside it: its own centre line, or one point it closes round, so its skin
+    // faces away from that point nearly everywhere (a thread wound round a hub faces it half the time).
+    const solid = verts => {
+      const v0 = verts[0] * 7, N = this.norA; let out = 0
+      if (verts.some(i => R[i * 7] !== R[v0] || R[i * 7 + 1] !== R[v0 + 1] || R[i * 7 + 2] !== R[v0 + 2])) return true
+      for (const i of verts) if (N[i * 3] * (P[i * 3] - R[v0]) + N[i * 3 + 1] * (P[i * 3 + 1] - R[v0 + 1]) + N[i * 3 + 2] * (P[i * 3 + 2] - R[v0 + 2]) > 0) out++
+      return out >= verts.length * 0.9
+    }
+    // A vertex's pivot as one number, packed as the pivots are.
+    const spot = i => ((q(R[i * 7]) + 32768) * 65536 + q(R[i * 7 + 1]) + 32768) * 65536 + q(R[i * 7 + 2]) + 32768
     const put = (verts, r, still = false) => {
       const a = r ? [...r.side.map(q), Math.round(16 + clamp(r.flex) * 32000) * (r.stem ? 1 : -1)] : null, b = r ? [...r.tall.map(q), Math.round(r.beat * 8191) * 4 + (r.quiet ? 2 : 0) + (still || r.grows ? 1 : 0)] : null
       for (const i of verts) if (a) { ride.set(a, i * 4); rise.set(b, i * 4) } else if (still) rise[i * 4 + 3] = 1
