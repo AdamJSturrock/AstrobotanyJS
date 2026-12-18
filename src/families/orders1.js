@@ -439,7 +439,7 @@ defineFamily({
     } else {
       for (let i = 0, n = Math.round(g.stems) + 3; i < n; i++) {
         const top = add(mul(fd(face + rng.range(-1.8, 1.8)), H * rng.range(0.05, 0.25)), [0, H * rng.range(0.38, 0.68), 0]), d = stem([0, 0, 0], top, i * 0.17, H * 0.006)
-        for (let k = 0, kn = rng.int(2, 5); k < kn; k++) { const e = norm(add(add(d, mul(fd(k * 2.4 + i), 0.7)), mul(fd(face), 0.4))), q = mad(top, e, H * 0.025); m.at().bind(0.6, i * 0.17); tube(m, [top, q], { sides: 4, radius: () => H * 0.003, paint: () => m.flex(H * 0.01, 0.4, i * 0.17).ink(pal.stemAt(0.7)).glow() }); beadstar(ctx, m, q, e, H * rng.range(0.05, 0.08), co, { phase: i * 0.17, amp: H * 0.01, along: 0.4 }) }
+        for (let k = 0, kn = rng.int(2, 5); k < kn; k++) { const e = norm(add(add(d, mul(fd(k * 2.4 + i), 0.7)), mul(fd(face), 0.4))), L = H * rng.range(0.05, 0.08), q = mad(top, e, H * 0.025); m.at().bind(0.6, i * 0.17); cord(m, [top, lerp(top, q, 0.5), q], () => H * 0.003, { sides: 4, cap: 'round', paint: k => m.flex(H * 0.01, 0.4 * k, i * 0.17).ink(pal.stemAt(0.7)).glow() }); hold(m, q, e).bind(0.6, i * 0.17); beadstar(ctx, m, q, e, L, co, { phase: i * 0.17, amp: H * 0.01, along: 0.4 }); m.at() }
         for (let k = 0, kn = rng.int(1, 4); k < kn; k++) { const e = norm(add(fd(k * 1.9 + i), [0, -0.8, 0])); m.at().bind(0.6, i * 0.17); turned(m, top, e, H * 0.012, PROFILES.drop, { sides: 6, paint: v => m.flex(H * 0.01, 0.4, i * 0.17).skin(0.5, 0.5).ink(mixc(pal.leafAt(0.4), pal.disc, v * 0.5)).glow() }) }
       }
     }

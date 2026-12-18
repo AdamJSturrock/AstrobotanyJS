@@ -1,7 +1,7 @@
 // Clawblooms: furry curved tubes that split into claws, held up in hands and fans; flat fans of strap leaves; bead-haired stars.
 import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { mixc, scale } from './orders1.js'
+import { cord, hold, mixc, scale } from './orders1.js'
 import { silk } from './orders1-poppy.js'
 
 const HAIR = [[1, 0], [0.55, 5], [0, 11]]
@@ -14,9 +14,9 @@ export function straps(ctx, m, base, face, n, L, W, o, { phase = 0 } = {}) {
     const f = (i / Math.max(1, n - 1) - 0.5) * 2, a = o.round ? i * GOLDEN : 0, out = o.round ? [Math.cos(a), 0, Math.sin(a)] : mul(side, Math.sign(f) || 1), el = o.round ? rng.range(0.15, 0.7) : Math.abs(f) * o.spread + rng.range(-0.05, 0.05)
     const l = L * rng.range(0.7, 1.1) * (1 - Math.abs(f) * 0.3), N = ctx.k(14, 6), pts = [], fn = o.round ? norm(cross(out, [0, 1, 0])) : face; let p = add(base, mul(side, f * W * 1.5)), d = norm(add(mul([0, 1, 0], Math.cos(el)), mul(out, Math.sin(el))))
     for (let k = 0; k <= N; k++) { pts.push(p); p = mad(p, d, l / N); d = steer(d, [0, -1, 0], o.arch * (0.3 + k / N) * 1.6 / N) }
-    m.root(base, [0, 1, 0])
+    // A strap is a stem: each row swells about its own spot on the midrib, so a beat never stretches the leaf into its neighbours.
     surface(m, ctx.k(4, 2), N, (u, v) => { const k = Math.round(v * N), q = pts[k], t = norm(sub(pts[Math.min(N, k + 1)], pts[Math.max(0, k - 1)])), s = norm(cross(t, fn)), nn = cross(s, t), x = (u - 0.5) * 2, w = W * (1 - v ** 1.6) * (0.6 + 0.4 * smooth(0, 0.15, v)); return add(q, add(mul(s, x * w), mul(nn, Math.abs(x) * w * o.keel))) }, {
-      thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; m.flex(l * 0.1, v, phase + i * 0.07).skin(0.5, 0.5).ink(mixc(pal.leafAt(clamp(0.1 + v * 0.65)), pal.rim, (1 - smooth(0, 0.2, x)) * 0.15 + smooth(0.85, 1, x) * 0.2), 0.5 + 0.5 * v).glow(pal.glow, (1 - smooth(0, 0.2, x)) * v * 0.2 * ctx.lit) },
+      thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; m.root(pts[Math.round(v * N)], [0, 1, 0], false).flex(l * 0.1, v, phase + i * 0.07).skin(0.5, 0.5).ink(mixc(pal.leafAt(clamp(0.1 + v * 0.65)), pal.rim, (1 - smooth(0, 0.2, x)) * 0.15 + smooth(0.85, 1, x) * 0.2), 0.5 + 0.5 * v).glow(pal.glow, (1 - smooth(0, 0.2, x)) * v * 0.2 * ctx.lit) },
     })
   }
   m.at()
@@ -48,14 +48,16 @@ export function hand(ctx, m, p, d, L, n, o, { phase = 0, bf = 0.6 } = {}) {
   const { pal, rng } = ctx, N = ctx.k(10, 5), pts = []; let q = p, e = norm(d)
   const up0 = norm(sub([0, 1, 0], mul(e, e[1])))
   for (let k = 0; k <= N; k++) { pts.push(q); q = mad(q, e, L / N); e = steer(e, mul(up0, -0.3), o.droop * 0.5 / N) }
+  // The branch is a stem; every claw on it, with its hairs, lobes and tuft, beats as one body about its own foot.
   const amp = L * 0.25
   m.at().bind(bf, phase)
-  tube(m, pts, { sides: ctx.sides(7), radius: t => L * 0.03 * (1.2 - 0.6 * t), paint: t => m.flex(amp, t * 0.5, phase).skin(0.7, 0.3).ink(mixc(pal.stemAt(0.6), pal.disc, t * 0.5), 0.7).glow() })
+  cord(m, pts, t => L * 0.03 * (1.2 - 0.6 * t), { sides: ctx.sides(7), cap: 'round', paint: t => m.flex(amp, t * 0.5, phase).skin(0.7, 0.3).ink(mixc(pal.stemAt(0.6), pal.disc, t * 0.5), 0.7).glow() })
   for (let i = 0; i < n; i++) {
     const t = mix(0.1, 0.98, i / Math.max(1, n - 1)), k = Math.round(t * N), tt = norm(sub(pts[Math.min(N, k + 1)], pts[Math.max(0, k - 1)])), up = norm(sub([0, 1, 0], mul(tt, tt[1]))), side = norm(cross(tt, up)), s = (i % 2 ? 1 : -1) * rng.range(0, 0.35)
     const dir = norm(add(add(mul(up, 1), mul(tt, 0.35)), mul(side, s))), open = smooth(0.95, 0.45, t) * rng.range(0.8, 1)
-    claw(ctx, m, pts[k], dir, tt, L * o.size * (1 - t * 0.3), open, o, { phase: phase + i * 0.04, amp, along: t * 0.5 })
+    hold(m, pts[k], dir); claw(ctx, m, pts[k], dir, tt, L * o.size * (1 - t * 0.3), open, o, { phase: phase + i * 0.04, amp, along: t * 0.5 })
   }
+  m.at()
 }
 
 /** A three-petalled star with bead-chain hairs on its stamens, the beads lit. */
