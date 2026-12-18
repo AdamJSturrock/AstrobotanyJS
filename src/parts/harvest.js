@@ -19,20 +19,22 @@ export function hang(m, base, dir, rule, fn) { m.at().root(base, dir); m.held = 
 /** The rule for a part at the top of a stalk: it moves with the tip and its far end drifts further. */
 export const onTip = (base, L, A, ph, more = 0.5) => p => [A * (1 + more * clamp(dist(p, base) / L)), 1, ph]
 /** The rule for a part halfway up: it starts where the stalk is and lags behind it, tip last. */
-export const onSide = (base, L, A, t0, ph) => p => [A, t0 + (1 - t0) * 0.7 * clamp(dist(p, base) / L), ph]
+export const onSide = (base, L, A, t0, ph, k = 0.7) => p => [A, t0 + (1 - t0) * k * clamp(dist(p, base) / L), ph]
+/** Paint for things people made (posts, wires, pots): the pivot is the point itself, so they never sway, grow or wilt. */
+export const made = (m, p) => m.root(p, [0, 1, 0], false).bind(0, 0).flex(0)
 
 /**
  * A stalk or cane along pts. Its own swing is amp at the top, so the whole stalk bends rather than only leaning.
  * joints: swollen pale rings at fractions of its length, which carry light. Returns { fs, at(t), L }.
  */
-export function cane(ctx, m, pts, { r0, r1, joints = [], k = 1, phase = 0, amp = 0, sides = 7, tone = [0.06, 1], lit = 0.35, flute = 0, gloss = 0.55 } = {}) {
+export function cane(ctx, m, pts, { r0, r1, joints = [], k = 1, f0 = 0, phase = 0, amp = 0, sides = 7, tone = [0.06, 1], lit = 0.35, flute = 0, gloss = 0.55 } = {}) {
   const fs = frames(pts), n = fs.length - 1, pal = ctx.pal, L = fs.length_, at = t => fs[Math.round(clamp(t) * n)], jw = Math.max(r0 * 2.2 / L, 1.3 / n)
   const J = t => { let s = 0; for (const j of joints) { const x = (t - j) / jw; s = Math.max(s, Math.exp(-x * x)) } return s }
   m.at()
   tube(m, fs, {
     sides: ctx.sides(sides), keepRoot: true, cap: 'round', section: flute ? a => 1 - flute * Math.abs(Math.cos(a * 3)) ** 2 : undefined,
     radius: t => mix(r0, r1, t) * (1 + 0.3 * J(t)) * (1 + 0.6 * Math.exp(-t * L / (r0 * 2.5))),
-    paint: (t, a, p) => { const f = at(t), j = J(t), c = pal.stemAt(mix(tone[0], tone[1], t)); m.root(f.o, [0, 1, 0], false).bind(t * k, phase).flex(amp, t, phase).skin(0.3, gloss).ink(ctx.mark(c.map((x, i) => mix(x, pal.rim[i], j * 0.55)), p, t), ctx.ground(p)).glow(pal.glow, j * lit * ctx.lit) },
+    paint: (t, a, p) => { const f = at(t), j = J(t), c = pal.stemAt(mix(tone[0], tone[1], t)); m.root(f.o, [0, 1, 0], false).bind(f0 + t * k, phase).flex(amp, t, phase).skin(0.3, gloss).ink(ctx.mark(c.map((x, i) => mix(x, pal.rim[i], j * 0.55)), p, t), ctx.ground(p)).glow(pal.glow, j * lit * ctx.lit) },
   })
   return { fs, at, L }
 }

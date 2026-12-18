@@ -2,6 +2,7 @@
 import { defineFamily } from './registry.js'
 import { grainfield } from '../parts/harvest-grain.js'
 import { orchardball } from '../parts/harvest-orchard.js'
+import { vinerow } from '../parts/harvest-vine.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -21,4 +22,12 @@ defineFamily({
   height: [1.6, 5], skins: { plain: 3, mottled: 2, banded: 1 }, palettes: RICH, nouns: ['orchard', 'pippin', 'grove', 'bough', 'windfall', 'fruit'],
   genes: { girth: [0.035, 0.06], arms: [3, 6], spread: [0.2, 1], lean: [0, 1], coverDensity: [0.4, 1.2], tipSize: [0.8, 1.3], fruit: [8, 28, 16, 'Fruit', 'tips'], spark: [0.3, 0.8], run: [0, 0.4], signal: [0.1, 0.3], restless: [0, 0.15], breath: [0, 0.25], beat: [0, 0], throb: [0, 0], ring: [0, 0], dots: [0, 0], wave: [0, 0], shy: [0, 0.5], veins: [0.1, 0.4] },
   build: orchardball,
+})
+
+defineFamily({
+  id: 'vinerow', poster: 18, name: 'Vinerows', habitat: 'thicket', echo: 'grapes, kiwi and hops',
+  about: 'Old vines trained on posts and wires, arches, hop poles or a roof of beams. The cordons wind along the wires, the tendrils feel for the next one, and the bunches hang below lit like lamps.',
+  height: [1.6, 3.2], skins: { plain: 3, mottled: 2, banded: 1 }, palettes: RICH, nouns: ['vine', 'trellis', 'arbour', 'bine', 'pergola', 'row'],
+  genes: { girth: [0.018, 0.03, 0.024, 'Trunk width', 'shape'], spread: [0.3, 1], fruit: [8, 22, 14, 'Bunches', 'tips'], tipSize: [0.8, 1.25], restless: [0.5, 1.3], shy: [0.3, 1], run: [0.3, 0.8], signal: [0.15, 0.4], train: [1.5, 3.5], dots: [0, 0.5], spark: [0, 0.5], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0], veins: [0.3, 0.7] },
+  build: vinerow,
 })
