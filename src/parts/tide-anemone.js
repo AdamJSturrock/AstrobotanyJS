@@ -48,8 +48,15 @@ STEMS.column = (ctx, m, sk) => {
   if (sk.plan === 'tube') return sheath(ctx, m, sk)
   const ribs = rng.int(18, 40), deep = rng.range(0.035, 0.09), rings = rng.range(26, 60), stripes = rng.chance(0.55) ? rng.int(3, 6) : 0, lobes = rng.int(7, 13), o = rng.range(0, 50)
   m.skin(0.45, 0.55)
-  for (const l of sk.limbs) {
-    const thin = l.nodes[0].r < ctx.height * 0.02, many = Math.min(1, Math.sqrt(6 / sk.limbs.length)), k = thin ? 8 : Math.max(8, Math.round((l.depth ? ribs >> 1 : ribs) * many)), grounded = l.nodes[0].p[1] < 0.02 * ctx.height, L = l.nodes[l.nodes.length - 1].len - l.nodes[0].len, r0 = l.nodes[0].r
+  // Rings crowd on the flared foot, half as far apart where it is twice as wide as the waist, so neighbouring rings never swell
+  // far apart as a breath climbs from the ground. Above the waist they keep their spacing.
+  const graded = l => {
+    const s = curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), (l.nodes.length - 1) * 3), w = s.reduce((b, q, j) => q[3] < s[b][3] ? j : b, 0), out = [s[0]]
+    for (let j = 1, acc = 0; j < s.length; j++) if ((acc += j < w ? s[j][3] / s[w][3] : 1) >= 3 - 1e-6 || j === s.length - 1) { out.push(s[j]); acc -= 3 }
+    return { ...l, nodes: out.map(q => ({ p: q.slice(0, 3), r: q[3], flex: q[4], phase: q[5], t: q[6] })) }
+  }
+  for (const l0 of sk.limbs) {
+    const thin = l0.nodes[0].r < ctx.height * 0.02, l = thin ? l0 : graded(l0), many = Math.min(1, Math.sqrt(6 / sk.limbs.length)), k = thin ? 8 : Math.max(8, Math.round((l.depth ? ribs >> 1 : ribs) * many)), grounded = l.nodes[0].p[1] < 0.02 * ctx.height, L = l0.nodes[l0.nodes.length - 1].len - l0.nodes[0].len, r0 = l.nodes[0].r
     const footT = grounded ? Math.min(0.25, r0 * 0.6 / L) : 0, dense = thin ? 2 : 3, section = (a, t) => (1 - deep * Math.abs(Math.sin(a * k / 2)) ** 0.8) * (footT ? 1 + 0.14 * Math.sin(a * lobes + o) * smooth(footT, 0, t) : 1)
     limbTube(ctx, m, l, {
       sides: k * 3, dense,
@@ -60,10 +67,11 @@ STEMS.column = (ctx, m, sk) => {
         return shade(mixc(pal.stemAt(T), pal.rim, s * 0.35 * smooth(0.2, 0.8, T)), 1 - g * 0.32)
       },
     })
-    // The pedal disc: the foot is closed underneath, lobes and ribs and all, in the same frame the column was drawn in.
+    // The pedal disc: the foot is closed underneath, lobes and ribs and all, in the same frame the column was drawn in. It moves as
+    // the foot ring does (same pivot, axis and bind), or it would sway and breathe like the crown and slide out from under it.
     if (grounded) {
-      const f = frames(curve(l.nodes.map(n => n.p), Math.max(4, Math.round((l.nodes.length - 1) * dense * ctx.fine))))[0], R0 = r0 * (1 + 0.022 * Math.sin(Math.sin(0) * 2))
-      surface(m, ctx.sides(k * 3), 1, (u, v) => { const a = u * TAU, q = R0 * section(a, 0) * (1 - v); return add(f.o, add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q))) }, { loop: true, flip: true, paint: () => m.root(f.o, UP, false).ink(shade(pal.stemAt(0), 0.6), 0.4) })
+      const f = frames(curve(l.nodes.map(n => n.p), Math.max(4, Math.round((l.nodes.length - 1) * dense * ctx.fine))))[0], R0 = r0 * (1 + 0.022 * Math.sin(Math.sin(0) * 2)), n0 = l.nodes[0]
+      surface(m, ctx.sides(k * 3), 1, (u, v) => { const a = u * TAU, q = R0 * section(a, 0) * (1 - v); return add(f.o, add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q))) }, { loop: true, flip: true, paint: () => m.root(f.o, l.dir ?? UP, false).bind(n0.flex, n0.phase).flex(0).ink(shade(pal.stemAt(0), 0.6), 0.4) })
     }
   }
 }
@@ -229,8 +237,9 @@ function arm(ctx, m, o, s, base, { up, drift, lit, floor }) {
   if (style === 'plume') { // feathered: two ranks of fine pinnules
     const fs = frames(pts), k = ctx.count(8)
     for (let i = 0; i < k; i++) {
+      // Each sways as the arm does where it sits: the tube's rings go by length along the arm (f.t), not by point count.
       const t = mix(0.2, 0.92, i / k), f = fs[Math.round(t * (fs.length - 1))], r = radius(t)
-      for (const sd of [-1, 1]) { const d = norm(add(mul(f.x, sd), mul(f.y, 0.55))); m.flex(amp, t, ph); turned(m, mad(f.o, d, r * 0.5), d, r * 0.55, [[1, 0], [0.6, 3], [0, 6]], { sides: 3, paint: v => m.ink(mixc(col(t), pal.thread, v), 0.6 + 0.4 * v).glow(pal.glow2, v * 0.3 * lit) }) }
+      for (const sd of [-1, 1]) { const d = norm(add(mul(f.x, sd), mul(f.y, 0.55))); m.flex(amp, f.t, ph); turned(m, mad(f.o, d, r * 0.5), d, r * 0.55, [[1, 0], [0.6, 3], [0, 6]], { sides: 3, paint: v => m.ink(mixc(col(f.t), pal.thread, v), 0.6 + 0.4 * v).glow(pal.glow2, v * 0.3 * lit) }) }
     }
   }
 }

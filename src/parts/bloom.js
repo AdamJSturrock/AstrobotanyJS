@@ -65,9 +65,11 @@ export function veinAt(o, s, y) {
  * mirror -1 draws the mirror image, for two-sided flowers. sway: how far the tip drifts, in petal lengths.
  * pivot: [point, axis] in world space when the petal belongs to a head that beats as one piece about its stalk.
  * stem: a leaf, built as a stem round its midrib, so it bends and breathes but never beats like a head or slides through its neighbours.
+ * climb: for a stem leaf, how much flex it gains per metre out along its midrib, as a branch does, so a leaf reaching up under a
+ * head sways, breathes and flinches like the stalk beside it instead of like the point it grows from.
  */
-export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16, pivot, stem = false } = {}) {
-  const K = 28, W = Math.max(0.05, o.width), ph = phase * TAU
+export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16, pivot, stem = false, climb = 0 } = {}) {
+  const K = 28, [f0, p0] = m.b, W = Math.max(0.05, o.width), ph = phase * TAU
   const alpha = y => o.lift * smooth(o.clawLen * 0.5, o.clawLen + 0.15, y) + o.reflex * y ** 1.4 + o.curl * smooth(0.5, 1, y) ** 2
   const cl = [[0, 0, alpha(0)]]
   for (let k = 1; k <= K; k++) { const a = alpha((k - 0.5) / K), q = cl[k - 1]; cl.push([q[0] + Math.cos(a) / K, q[1] - Math.sin(a) / K, alpha(k / K)]) }
@@ -84,8 +86,8 @@ export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror
   }
   const NU = ctx.k(nu, 4), NV = ctx.k(nv, 5)
   m.at(f, size); if (pivot) m.anchor(...pivot)
-  surface(m, NU, NV, (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); if (stem) m.root(local(0, y), [0, 1, 0], false); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
-  m.at()
+  surface(m, NU, NV, (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); if (stem) m.root(local(0, y), [0, 1, 0], false); if (climb) m.bind(clamp(f0 + climb * y * size), p0); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
+  m.at(); if (climb) m.bind(f0, p0)
   // Where things sit on this petal later: (u 0..1 across, v 0..1 along) -> world point on the petal as drawn, between its grid
   // points, so a bead on the margin touches it however coarse the petal is.
   const g = (i, j) => toWorld(f, mul(local(...sy(i / NU, j / NV)), size))
@@ -176,10 +178,10 @@ export function streamer(ctx, m, p, out, L, { w = 0.01, rise = 0.75, lean = 0.5,
   if (head) { m.flex(L * sway, 1, phase); turned(m, pts[steps], norm(sub(pts[steps], pts[steps - 1])), w * 1.6, PROFILES[head], { sides: ctx.sides(6), paint: v => m.ink(headInk(v), 0.7 + 0.3 * v).glow(ctx.pal.glow2, glow * ctx.lit) }) }
 }
 
-/** A point along a limb: { p, dir, r, flex, phase, t }. */
+/** A point along a limb: { p, dir, r, flex, phase, t, climb }; climb is flex gained per metre up the limb there. */
 export function along(limb, t) {
   const N = limb.nodes, f = clamp(t) * (N.length - 1), i = Math.min(N.length - 2, Math.floor(f)), u = f - i, a = N[i], b = N[i + 1], k = key => mix(a[key], b[key], u)
-  return { p: lerp3(a.p, b.p, u), dir: norm(sub(b.p, a.p)), r: k('r'), flex: k('flex'), phase: k('phase'), t: k('t') }
+  return { p: lerp3(a.p, b.p, u), dir: norm(sub(b.p, a.p)), r: k('r'), flex: k('flex'), phase: k('phase'), t: k('t'), climb: (b.flex - a.flex) / (Math.hypot(...sub(b.p, a.p)) || 1) }
 }
 
 /** Florets packed by the golden angle on a dome: daisy discs, thistle heads. Outer ones open first. */
@@ -210,7 +212,7 @@ export function leafInk(ctx, m, { light = 0, veinK = 0.35, lift = 0 } = {}) {
 export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5, nu = 12, nv = 16 } = {}) {
   const y = norm(add(add(mul(s.n, 1), mul(s.dir, up)), [0, 0.15, 0]))
   m.bind(s.flex, s.phase)
-  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv, stem: true })
+  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv, stem: true, climb: s.climb ?? 0 })
 }
 
 /** A ring of leaves at the foot, arching out. */
