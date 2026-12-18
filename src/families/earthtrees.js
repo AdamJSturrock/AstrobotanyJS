@@ -108,7 +108,7 @@ defineFamily({
   id: 'maple', poster: 3, name: 'Fireleaf maples', habitat: 'canopy', echo: 'maple',
   about: 'A round crown of hand-shaped leaves, and every leaf is a flame: pointed tongues that lick upwards, white at the tips. They gutter and catch again, and the litter underneath never quite goes out.',
   height: [4, 11], skins: { plain: 3, mottled: 1 }, nouns: ['maple', 'pyre', 'blaze', 'ember', 'torch'],
-  genes: { girth: [0.04, 0.06], reach: [0.22, 0.32, 0.27, 'Limb length', 'shape'], leaves: [420, 580, 500, 'Leaves', 'tips'], leafSize: [0.05, 0.075, 0.06, 'Leaf size', 'tips'], falling: [4, 14, 8, 'Fallen leaves', 'tips'],
+  genes: { girth: [0.04, 0.06], reach: [0.22, 0.32, 0.27, 'Limb length', 'shape'], leaves: [420, 580, 500, 'Leaves', 'tips'], leafSize: [0.05, 0.075, 0.06, 'Leaf size', 'tips'], falling: [4, 14, 8, 'Fallen leaves', 'tips'], fall: [0.55, 0.95],
     restless: [0.8, 1.6], spark: [0.5, 1], tempo: [0.4, 0.9], signal: [0.4, 0.9], run: [0, 0.3], breath: [0, 0.2], beat: [0, 0.2], wave: [0, 0.4] },
   build: fireleaf,
 })

@@ -15,8 +15,10 @@ import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
+import { lifestage } from './parts/lifestage.js'
 import { matter } from './parts/matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
+import { ROLE } from './motion.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -61,7 +63,9 @@ export const stock = {
     const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1))), R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng
     // Heads that would sit inside a neighbour are left off, largest stems first.
     const kept = []; for (const t of tips.slice(0, n)) if (!kept.some(q => dist(q.p, t.p) < R * (ctx.family.headGap ?? 0.95))) kept.push(t)
+    const from = m.n
     kept.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, t.dir), R * r.range(0.75, 1.15), t) })
+    if (m.n > from) m.markRole(from, ctx.genome.tip === 'beads' ? ROLE.SPORE : ROLE.FLOWER)
   },
 }
 
@@ -96,9 +100,13 @@ export function grow(partial, { detail = 1 } = {}) {
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
   armour(ctx, m)
-  fruits(ctx, m)
+  const st = ctx.g.stage ?? 0.4, fruitBoost = st > 0.5 && st < 0.72 && !(ctx.g.fruit > 0) ? smooth(0.5, 0.58, st) * (1 - smooth(0.65, 0.72, st)) * 0.55 : 0
+  const fruitFrom = m.n
+  fruits(fruitBoost > 0 ? { ...ctx, g: { ...ctx.g, fruit: fruitBoost } } : ctx, m)
+  if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
+  lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
   const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses) })
 }

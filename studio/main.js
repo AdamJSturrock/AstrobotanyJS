@@ -54,7 +54,7 @@ function verdict() {
 }
 const openMarks = () => showMarks({ open: openPlant, review: () => setMode('review', 'weak') })
 const panel = () => { if (mode === 'grow') drawEditor(editorApi) }
-const editorApi = { genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i } }
+const editorApi = { genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i }, stage: () => G?.genes.stage ?? 0.4, fallen: () => G?.genes.fallen ?? 0, setStage(v, draft = false, fallen) { const prev = G?.genes.fallen ?? 0, genes = { ...G.genes, stage: v }; if (fallen !== undefined) genes.fallen = fallen; plant({ ...bare(G), genes }, { frame: fallen !== undefined && fallen !== prev, record: !draft, draft }) } }
 
 // ---- actions dock (fixed bottom-right on desktop, single row on portrait tablets, action sheet on phones)
 const copy = (text, ok) => navigator.clipboard?.writeText(text).then(() => say(ok), () => say('Could not copy'))
