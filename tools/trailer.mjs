@@ -37,7 +37,7 @@ const browser = await puppeteer.launch({
 let failed = false
 try {
   const page = await browser.newPage()
-  page.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 800)}`) } })
+  page.on('console', m => { if (m.type() === 'info') console.log(`  ${m.text()}`); if (['error', 'warn', 'warning'].includes(m.type())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 800)}`) } })
   page.on('pageerror', e => { failed = true; console.log(`[pageerror] ${String(e).slice(0, 1500)}`) })
   const q = new URLSearchParams({ frame: 0, fps }); if (preview) q.set('preview', 1); if (shot) q.set('shot', shot)
   await page.goto(`http://127.0.0.1:${server.address().port}/trailer/index.html?${q}`)

@@ -31,7 +31,7 @@ async function build() {
     const t0 = performance.now(); s.built = await s.build(ctx); s.buildMs = performance.now() - t0
   }
   // Draw each shot once, so every material is compiled before the clock starts.
-  for (const s of list) { $('status').textContent = `Preparing ${s.id}…`; draw(s.start + 0.01); await renderer.backend.device?.queue.onSubmittedWorkDone() }
+  for (const s of list) { $('status').textContent = `Preparing ${s.id}…`; console.info(`preparing ${s.id}`); draw(s.start + 0.01); await renderer.backend.device?.queue.onSubmittedWorkDone() }
   $('status').textContent = ''; built = true
 }
 
