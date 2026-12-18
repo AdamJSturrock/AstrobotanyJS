@@ -362,7 +362,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
-  m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.15, grain); m.metalnessNode = pearl.mul(0.55).max(grain.mul(0.5))
+  m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain) // broad frost sparkle: mirror-sharp grains flashed on and off as plants swayed; m.metalnessNode = pearl.mul(0.55).max(grain.mul(0.5))
   // A grain tilts its mirror. The two directions across the normal are not normalised, so nothing breaks where it lines up with them.
   const bumped = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), normalView).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
   m.normalNode = bumped.add(across.mul(cos(turn)).add(cross(bumped, across).mul(sin(turn))).mul(seed.mul(7.3).fract().mul(GLINT.tilt[1]).add(GLINT.tilt[0])).mul(grain)).normalize()
@@ -375,7 +375,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const crawl = sin(d.x.mul(ca).add(q.y.mul(cb)).add(nowLit.mul(cs)).mul(6.283)).mul(0.5).add(0.5), lava = crawl.mul(LAVA.span).add(LAVA.low).mul(sin(nowLit.mul(fa).add(q.x.mul(4.1)).add(q.y.mul(6.3))).mul(sin(nowLit.mul(fb).add(q.z.mul(5.2)).sub(q.y.mul(3.7)))).mul(fk).add(1))
   const hot = glow.xyz.mul(glow.xyz).add(vec3(0, 0.3, 0.08).mul(crawl.mul(heat).mul(glow.x)))
   // Falling flame-leaves flicker in flight, gutter dim on landing, then relight as embers on the litter before fading out.
-  const fl1 = sin(now.mul(14).add(vFallSeed.mul(31))), fl2 = sin(now.mul(19).add(vFallSeed.mul(43)))
+  const fl1 = sin(now.mul(2.2).add(vFallSeed.mul(31))), fl2 = sin(now.mul(2.9).add(vFallSeed.mul(43))) // slow: under 1 flash a second (photosensitive safety)
   const fallEmber = mix(mix(fl1.mul(fl1).mul(0.55).add(0.85), float(0.25), ss(0.40, 0.47, vFallU)), fl2.mul(fl2).mul(1.35).add(0.65), ss(0.47, 0.53, vFallU)).mul(float(1).sub(ss(0.58, 0.72, vFallU)))
   const fallGlowMul = mix(float(1), fallEmber, vIsFall)
   // Night-bloomers keep their glow in Dormant; ripe fruit and puffing spores blaze in Spore; dead plants extinguish glow.
