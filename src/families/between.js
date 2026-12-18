@@ -236,7 +236,9 @@ defineFamily({
     for (const p of pits) { [p.x, p.z] = xz(p.q, p.a); p.y = lift + h0(p.q, p.a) }
     const memo = new Map(), field = (q, a) => { const k = Math.round(q * 4000) * 100000 + Math.round(((a % TAU) + TAU) % TAU * 1000); let o = memo.get(k); if (o) return o; const [x, z] = xz(q, a); let y = lift + h0(q, a), pit = 0, rim = 0; for (const p of pits) { const d = Math.hypot(x - p.x, z - p.z) / p.r; if (d < 1) { const b = 1 - d * d; y -= p.d * b; pit = Math.max(pit, b) } const e = Math.exp(-(((d - 1.05) / 0.4) ** 2)); y += p.r * 0.38 * e; rim = Math.max(rim, e) } const [c1, c2] = cells(x / Rd * 9 + seed, z / Rd * 9, 0.5), crack = smooth(0.1, 0, c2 - c1) * (1 - rim) * (1 - pit); const wart = smooth(0.32, 0.1, c1) * (1 - rim) * (1 - pit); y += Rd * (0.035 * fbm(x / Rd * 2.5 + seed, z / Rd * 2.5, 1.7, 3) + 0.022 * wart - 0.01 * crack + 0.006 * fbm(x / Rd * 16, z / Rd * 16, seed, 2)) * smooth(1, 0.8, q); o = { p: [x, y, z], pit, rim, crack, wart }; memo.set(k, o); return o }
     m.at()
-    surface(m, ctx.k(160, 48), ctx.k(60, 20), (u, v) => field(1 - v, u * TAU).p, { loop: true, paint: (u, v, p) => { const o = field(1 - v, u * TAU), n = fbm(p[0] / Rd * 3 + seed, p[2] / Rd * 3, 0, 3), skin = pal.stemAt(clamp(0.18 + 0.4 * v + n * 0.35)).map((c, i) => mix(mix(c, pal.rim[i], o.rim * 0.55), pal.tip[i], o.wart * 0.35)), deep = o.pit ** 1.5; m.root(p, UP, false).bind(0, 0).flex(0).skin(0.3, 0.45 + o.pit * 0.4).ink(ctx.mark(skin.map((c, i) => mix(c, pal.throat[i], deep * 0.8) * (1 - o.crack * 0.4)), p, 0.3), (0.55 + 0.45 * smooth(0, lift * 3, p[1])) * (1 - deep * 0.5)).glow(pal.glow, clamp(smooth(0.6, 1, o.pit) * 0.7 + o.rim * 0.08) * ctx.lit) } })
+    // The back, with a floor on the ground under it from the middle out to the rim, so from below it is closed.
+    const floor = H * 0.002, back = (u, w) => { if (w >= 0.1) return field(1 - (w - 0.1) / 0.9, u * TAU).p; const e = field(1, u * TAU).p, k = w / 0.1; return [e[0] * k, mix(floor, e[1], k ** 4), e[2] * k] }
+    surface(m, ctx.k(160, 48), ctx.k(60, 20) + 3, back, { loop: true, paint: (u, w, p) => { const v = Math.max(0, (w - 0.1) / 0.9), o = field(1 - v, u * TAU), n = fbm(p[0] / Rd * 3 + seed, p[2] / Rd * 3, 0, 3), skin = pal.stemAt(clamp(0.18 + 0.4 * v + n * 0.35)).map((c, i) => mix(mix(c, pal.rim[i], o.rim * 0.55), pal.tip[i], o.wart * 0.35)), deep = o.pit ** 1.5; m.root(p, UP, false).bind(0, 0).flex(0).skin(0.3, 0.45 + o.pit * 0.4).ink(ctx.mark(skin.map((c, i) => mix(c, pal.throat[i], deep * 0.8) * (1 - o.crack * 0.4)), p, 0.3), (0.55 + 0.45 * smooth(0, lift * 3, p[1])) * (1 - deep * 0.5)).glow(pal.glow, clamp(smooth(0.6, 1, o.pit) * 0.7 + o.rim * 0.08) * ctx.lit) } })
     // The skirt: a ruffled lip from the rim to the ground that ripples round as the wave passes.
     const sk = Rd * 0.22, waves = rng.int(7, 12)
     surface(m, ctx.k(120, 40), ctx.k(8, 4), (u, v) => { const a = u * TAU, e = field(1, a).p, out = norm([e[0], 0, e[2]]), r = sk * v; return [e[0] + out[0] * r, Math.max(H * 0.004, e[1] * (1 - v) ** 1.4 + sk * 0.4 * (0.6 + 0.4 * Math.sin(a * waves + seed)) * Math.sin(a * waves * 2 + seed) ** 2 * v ** 1.3 * (1 - v * 0.4)), e[2] + out[2] * r] }, { thin: true, paint: (u, v, p) => { const a = u * TAU, e = field(1, a).p; m.root(e, norm([e[0], sk * 2, e[2]]), true).bind(0, 0).flex(sk * 0.7, v, a / TAU).skin(0.6, 0.55).ink(ctx.mark(pal.stemAt(clamp(0.15 + v * 0.4)).map((c, i) => mix(c, pal.rim[i], smooth(0.8, 1, v) * 0.6)), p, 0.2), 0.5 + 0.5 * v).glow(pal.glow2, smooth(0.88, 1, v) * 0.5 * ctx.lit) } })
@@ -247,22 +249,24 @@ defineFamily({
     m.at()
   },
 })
-/** A seedling at stage st (0 seed .. 1 flower) standing in a pit of radius r. It bends as one thing. */
+/** A seedling at stage st (0 seed .. 1 flower) standing in a pit of radius r. It bends as one thing, its leaves growing from its stem;
+ *  the youngest is a lit seed resting at the bottom of a clear bubble. */
 function young(ctx, m, o, d, r, st, ph, shape, flower) {
   const { pal, rng } = ctx, h = r * mix(1, 8.5, st ** 1.1), x = norm(cross(d, [0.2, 0, 1])), z = cross(x, d), lean = mul(x, rng.range(-0.25, 0.25))
   m.at().bind(0.12, ph)
-  ride(m, p => { const k = clamp(dot(sub(p, o), d) / h); return [h * 0.3, k, ph] }, () => {
-    if (st < 0.2) { const c = mad(o, d, r * 0.5); embryo(ctx, m, c, r * 0.4, rng.next(), ph); m.at(); ball(ctx, m, c, r * 0.55, d, { clear: true, tone: 0.5, glow: 0.4, seed: ph * 9, dent: 0.05 }); m.at(); return }
+  // One pivot at the pit for all of it, so the bud or flower rides its own stem and not the breathing back under it.
+  hold(m, o, d, () => ride(m, p => { const k = clamp(dot(sub(p, o), d) / h); return [h * 0.3, k, ph] }, () => {
+    if (st < 0.2) { const c = mad(o, d, r * 0.5), stage = rng.next(); embryo(ctx, m, mad(c, d, -r * 0.44), r * 0.4, stage, ph); m.at(); ball(ctx, m, c, r * 0.55, d, { clear: true, tone: 0.5, glow: 0.4, seed: ph * 9, dent: 0.05 }); m.at(); return }
     const top = mad(add(o, mul(lean, h)), d, h), pts = st < 0.4 ? turtleHook(o, d, x, h) : curve([o, add(mad(o, d, h * 0.5), mul(lean, h * 0.3)), top], ctx.k(10, 5))
-    tube(m, pts, { sides: ctx.sides(7), cap: 'round', radius: t => r * mix(0.17, 0.09, t) * (1 + 0.5 * Math.exp(-t * 12)), paint: t => m.skin(0.55, 0.6).ink(pal.leafAt(0.1 + t * 0.4), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * ctx.lit) })
+    tube(m, [mad(o, d, -r * 0.3), ...pts], { sides: ctx.sides(7), cap: 'round', radius: t => r * mix(0.17, 0.09, t) * (1 + 0.5 * Math.exp(-t * 12)), paint: t => m.skin(0.55, 0.6).ink(pal.leafAt(0.1 + t * 0.4), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * ctx.lit) })
     const e = pts[pts.length - 1], ed = norm(sub(e, pts[pts.length - 2]))
     if (st < 0.4) { turned(m, mad(e, ed, -r * 0.12), ed, r * 0.3, PROFILES.drop, { sides: ctx.sides(8), paint: v => m.skin(0.6, 0.8).ink(pal.nubAt(0.4 + v * 0.5)).glow(pal.glow2, 0.8 * ctx.lit) }); return }
     const leaves = st < 0.6 ? 2 : rng.int(3, 5)
-    for (let k = 0; k < leaves; k++) { const a = k / leaves * TAU + rng.range(-0.3, 0.3), t = st < 0.6 ? 0.98 : mix(0.3, 0.8, k / leaves), q = at(pts, t * (pts.length - 1)), side = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), up = norm(add(side, mul(d, st < 0.6 ? 1.1 : 0.8))), fz = norm(sub(d, mul(up, dot(d, up)))); leaf(ctx, m, { o: q, y: up, z: fz, x: cross(up, fz) }, h * (st < 0.6 ? 0.55 : 0.62) * rng.range(0.8, 1.1), { ...shape, wide: Math.max(shape.wide, 0.62), curl: Math.min(shape.curl, 0.3) }, { phase: ph + k * 0.1, tone: st < 0.6 ? 0.15 : 0 }); m.at() }
+    for (let k = 0; k < leaves; k++) { const a = k / leaves * TAU + rng.range(-0.3, 0.3), t = st < 0.6 ? 0.98 : mix(0.3, 0.8, k / leaves), q = at(pts, t * (pts.length - 1)), side = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), up = norm(add(side, mul(d, st < 0.6 ? 1.1 : 0.8))), fz = norm(sub(d, mul(up, dot(d, up)))); leaf(ctx, m, { o: q, y: up, z: fz, x: cross(up, fz) }, h * (st < 0.6 ? 0.55 : 0.62) * rng.range(0.8, 1.1), { ...shape, wide: Math.max(shape.wide, 0.62), curl: Math.min(shape.curl, 0.3) }, { phase: ph + k * 0.1, tone: st < 0.6 ? 0.15 : 0, stalk: 0 }); m.at() }
     if (st < 0.6) return
     if (st < 0.8) { turned(m, mad(e, ed, -r * 0.05), ed, r * 0.22, PROFILES.drop, { sides: ctx.sides(9), section: (t, v) => 1 + 0.12 * Math.cos(t * 5) * v, paint: v => m.skin(0.6, 0.7).ink(pal.backAt(0.3 + v * 0.6)).glow(pal.glow2, v ** 3 * 0.8 * ctx.lit) }); return }
     crown(ctx, m, frame(e, ed), h * 0.24, flower); m.at()
-  })
+  }))
 }
 const turtleHook = (o, d, x, h) => { const pts = []; let p = o, e = d; for (let i = 0; i <= 12; i++) { pts.push(p); p = mad(p, e, h * 0.95 / 12); if (i > 4) e = norm(rotate(e, x, 0.5)) } return pts }
 
