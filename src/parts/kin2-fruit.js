@@ -2,13 +2,14 @@
 import { add, clamp, cross, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { blend } from '../core/color.js'
 import { cells } from '../core/noise.js'
-import { surface, tube, turned } from '../core/shapes.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { ride } from './ride.js'
 import { burst, hang } from './kin2.js'
 
 /** A round body at c, radius R. o: { ink(v), clear, glow, bumps (cell knobs, 0..1), seed, pits (lit pits at the knobs), stretch }. */
-export function orb(ctx, m, c, R, { ink, clear = false, glow = 0, bumps = 0, pits = 0, seed = 0, up = [0, 1, 0], stretch = 1, soft } = {}) {
-  const pal = ctx.pal, big = R / ctx.height, nu = ctx.k(big > 0.02 ? 16 : 10, 6), nv = Math.max(4, nu >> 1), x = perp(up), z = cross(up, x)
-  const knob = d => { if (!bumps && !pits) return [0, 1]; const [f1] = cells(d[0] * 2.6 + seed, d[1] * 2.6, d[2] * 2.6); return [smooth(0.62, 0.1, f1), f1] }
+export function orb(ctx, m, c, R, { ink, clear = false, glow = 0, bumps = 0, pits = 0, seed = 0, up = [0, 1, 0], stretch = 1, soft, grain = 2.6 } = {}) {
+  const pal = ctx.pal, big = R / ctx.height, nu = ctx.k(big > 0.02 || grain > 3 ? 16 : 10, 6), nv = Math.max(4, nu >> 1), x = perp(up), z = cross(up, x)
+  const knob = d => { if (!bumps && !pits) return [0, 1]; const [f1] = cells(d[0] * grain + seed, d[1] * grain, d[2] * grain); return [smooth(0.62, 0.1, f1), f1] }
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU, b = v * Math.PI, d = [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)], [k, f1] = knob(d), r = R * (1 + bumps * 0.22 * k - pits * 0.3 * smooth(0.18, 0.02, f1))
     return add(c, add(add(mul(x, d[0] * r), mul(up, d[1] * r * stretch)), mul(z, d[2] * r)))
@@ -19,8 +20,8 @@ export function orb(ctx, m, c, R, { ink, clear = false, glow = 0, bumps = 0, pit
 }
 
 /** Something curled and lit inside a clear fruit: a tapering coil, closed at both ends. */
-export function curled(ctx, m, c, r, seed = 0) {
-  const pal = ctx.pal, turns = 1.2 + (seed * 3.7 % 1) * 0.8, a0 = seed * 40, N = ctx.k(18, 9), pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, a = a0 + t * turns * TAU, q = mix(0.15, 0.7, t); return add(c, [Math.cos(a) * q * r, (t - 0.5) * 0.5 * r, Math.sin(a) * q * r]) })
+export function curled(ctx, m, c, r, seed = 0, segs = 18) {
+  const pal = ctx.pal, turns = 1.2 + (seed * 3.7 % 1) * 0.8, a0 = seed * 40, N = ctx.k(segs, Math.min(9, segs)), pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, a = a0 + t * turns * TAU, q = mix(0.15, 0.7, t); return add(c, [Math.cos(a) * q * r, (t - 0.5) * 0.5 * r, Math.sin(a) * q * r]) })
   tube(m, pts, { sides: ctx.sides(6), cap: 'point', radius: t => r * (t < 0.02 ? 0 : mix(0.3, 0.08, t)), paint: t => m.skin(0.7, 0.8).ink(pal.discAt(0.2 + t * 0.7)).glow(t < 0.25 ? pal.glow2 : pal.glow, (0.3 + 0.7 * (1 - t)) * ctx.lit) })
 }
 
@@ -75,4 +76,41 @@ export function scaleball(ctx, m, c, R, a, { phase = 0, up = [0, 1, 0], ink } = 
     const y = 1 - (i + 0.5) / n * 2, s = Math.sqrt(1 - y * y), g = i * 2.39996, d = norm(add([Math.cos(g) * s, y, Math.sin(g) * s], mul(up, 0.35 + 0.4 * a))), k = R * (0.16 + 0.12 * a)
     turned(m, mad(c, d, R * 0.6), d, k, [[0, 0], [0.55, 0.1], [0.35, 1.5], [0, 2.6 + 1.8 * a]], { sides: 4, paint: v => m.flex(R * 0.1 * a, v, phase).skin(0.35, 0.6).ink(blend(body, pal.nubAt(0.3 + 0.7 * v), 0.25 + 0.6 * a).map(x => x * (0.75 + 0.3 * v))).glow(pal.glow2, v ** 3 * a * 0.9 * ctx.lit) })
   }
+}
+
+/** A pair of winged seeds joined at the nut, along d from c, wings L long: red and dry on Earth; further gone clear, with lit veins. */
+export function samara(ctx, m, c, d, L, a, { ink, phase = 0, sway = 0 } = {}) {
+  const pal = ctx.pal, x = perp(d), z = cross(d, x), go = smooth(0.15, 0.8, a), c0 = ink ?? [0.55, 0.15, 0.08]
+  for (const s of [-1, 1]) {
+    const w = norm(add(mul(d, 0.85), mul(x, s * 0.55)))
+    surface(m, 2, ctx.k(5, 3), (u, v) => { const half = (u - 0.5) * 2, width = 0.3 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.95)) ** 0.7 * (0.5 + 0.6 * v), p = mad(mad(c, w, v * L), x, s * (half + 0.6) * width * L * 0.5); return mad(p, z, Math.sin(v * 2 + half) * 0.04 * L) },
+      { thin: true, paint: (u, v) => { const vein = Math.abs(Math.sin((u * 3 + v * 2) * Math.PI)) ** 10; m.flex(sway, 0.6 + 0.4 * v, phase).skin(mix(0.5, 0.9, go), 0.5).ink(blend(c0, pal.discAt(0.3 + 0.6 * v), go * 0.7), 0.7 + 0.3 * v).glow(pal.glow, vein * go * 0.8 * ctx.lit) } })
+  }
+  m.flex(sway, 0.6, phase); turned(m, mad(c, d, -L * 0.05), d, L * 0.09, PROFILES.ball, { sides: 5, paint: v => m.skin(0.5, 0.6).ink(blend(c0, pal.tip, go * 0.5).map(k => k * 0.8)).glow(pal.glow2, go * 0.7 * ctx.lit) })
+}
+
+/** A long hanging strand of grapes from q: green-purple and short on Earth; further gone clear, each with a lit coil inside. */
+export function grapes(ctx, m, q, L, a, { ink, phase = 0 } = {}) {
+  const pal = ctx.pal, N = ctx.k(8, 4), n = ctx.count(Math.round(9 + 9 * a)), clear = a > 0.5, pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return add(q.p, [Math.sin(t * 2 + phase * 9) * L * 0.08 * t, -L * t, Math.cos(t * 1.6 + phase * 4) * L * 0.08 * t]) })
+  m.bind(q.flex, q.phase)
+  ride(m, p => [L * 0.35, clamp((q.p[1] - p[1]) / L), q.phase + phase, q.p], () => {
+    m.at(); m.anchor(q.p, [0, -1, 0]); m.held = true
+    tube(m, pts, { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : ctx.height * 0.0016, paint: t => m.skin(0.4, 0.4).ink(pal.stemAt(0.7)).glow() })
+    for (let i = 0; i < n; i++) {
+      const t = 0.1 + 0.88 * i / n, f = t * N, j = Math.min(N - 1, Math.floor(f)), c0 = add(mul(pts[j], 1 - (f - j)), mul(pts[j + 1], f - j)), R = L * 0.055 * (1.15 - 0.55 * t) * (1 + 0.3 * a), g = i * 2.4 + phase * 5, c = add(c0, [Math.cos(g) * R * 0.9, 0, Math.sin(g) * R * 0.9])
+      if (clear) curled(ctx, m, c, R * 0.6, phase + i * 0.07, 8)
+      orb(ctx, m, c, R, { ink: v => clear ? pal.discAt(0.35 + v * 0.5) : (ink ?? pal.tip).map(x => x * (0.6 + 0.4 * v)), clear, glow: 0.1 + 0.6 * a, seed: i + phase * 9 })
+    }
+    m.held = false; m.at()
+  })
+}
+
+/** An amber drop hanging from the underside of a limb: clear, with a lit bead inside that throbs further gone. */
+export function drip(ctx, m, q, R, a, { phase = 0, ink } = {}) {
+  const pal = ctx.pal, amber = ink ?? [0.75, 0.42, 0.08]
+  hang(ctx, m, q, R * 0.6, (e, d) => {
+    turned(m, mad(e, d, R * 0.5), d, R * 0.3, PROFILES.ball, { sides: 5, paint: () => m.skin(0.6, 0.8).ink(pal.tip).glow(pal.glow2, (0.25 + 0.7 * a) * ctx.lit) })
+    m.glass(); turned(m, e, d, R, [[0, 0], [0.18, 0.3], [0.55, 1], [0.62, 1.5], [0.4, 1.95], [0, 2.1]], { sides: ctx.sides(8), paint: v => m.skin(0.92, 1, 0.2).ink(blend(amber, pal.discAt(0.5), 0.4 * a)).glow(pal.glow2, 0.08 * ctx.lit) }); m.glass(false)
+    return R * 2.2
+  }, { phase, sway: 0.2, w: R * 0.12 })
 }

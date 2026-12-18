@@ -110,3 +110,47 @@ export function knuckles(ctx, m, l, A, { every = 0.16, ink } = {}) {
     turned(m, mad(q.p, q.dir, -R * 0.7), q.dir, R, [[0, -0.15], [0.6, 0], [0.9, 0.25], [1, 0.55], [0.9, 0.85], [0.6, 1.1], [0, 1.25]], { sides: ctx.sides(n), paint: v => { const band = smooth(0.35, 0.5, v) * smooth(0.75, 0.6, v); m.root(q.p, q.dir, false).bind(q.flex, q.phase).flex(0, t, 0).skin(0.3, 0.55).ink(blend(bark, pal.nubAt(0.5), band * 0.5 * A), 0.7).glow(pal.glow2, band * smooth(0.2, 0.7, A) * 0.9 * ctx.lit) } })
   }
 }
+
+/**
+ * A strip of bark that peels off a trunk at fraction t of limb l: it lies on the bark for a third of its length, rooted there,
+ * then comes away and hangs, twisting. L its length, w its width, metres.
+ */
+export function ribbon(ctx, m, l, t, L, w, A, { ink, phase = 0, a0 = 0, twist = 2 } = {}) {
+  const pal = ctx.pal, N = ctx.k(16, 8), peel = 0.35, len = l.nodes[l.nodes.length - 1].len - l.nodes[0].len, dt = L * peel / Math.max(len, 1e-3), q0 = pt(l, Math.max(0.01, t - dt)), out0 = around(q0, a0), tan0 = cross(q0.dir, out0), P0 = mad(q0.p, out0, q0.r * 1.01), go = smooth(0.1, 0.8, A)
+  const at = v => {
+    if (v <= peel) { const q = pt(l, Math.max(0.01, t - dt * v / peel)), o = around(q, a0); return { c: mad(q.p, o, q.r * 1.02), side: cross(q.dir, o), q } }
+    const s = (v - peel) / (1 - peel), Lf = L * (1 - peel), c = add(add(mad(P0, out0, Lf * 0.3 * Math.sin(s * Math.PI / 2)), [0, -Lf * s * 0.95, 0]), mul(tan0, Math.sin(s * 3 + phase * 7) * Lf * 0.08))
+    const g = twist * s * s, side = add(mul(tan0, Math.cos(g)), mul(out0, Math.sin(g))); return { c, side, s }
+  }
+  m.at()
+  surface(m, 2, N, (u, v) => { const k = at(v), ww = w * (1 - 0.35 * smooth(peel, 1, v)); return mad(k.c, k.side, (u - 0.5) * ww) }, { thin: true, paint: (u, v) => {
+    const k = at(v), edge = smooth(0.7, 1, Math.abs(u - 0.5) * 2)
+    if (k.q) m.root(k.q.p, k.q.dir, false).bind(k.q.flex, k.q.phase).flex(0)
+    else m.anchor(P0, [0, -1, 0]).bind(q0.flex, q0.phase).flex(L * (0.1 + 0.3 * A), k.s, phase)
+    m.skin(mix(0.3, 0.85, go), 0.5).ink(blend(ink, pal.rim, edge * 0.3 * go), 0.7 + 0.3 * (1 - v)).glow(pal.glow, edge * go * 0.7 * ctx.lit)
+  } })
+}
+
+/** Scribbles: meandering, doubling-back lines raised on the bark, rooted in it, as insect larvae leave on a gum; further gone they glow. */
+export function scribble(ctx, m, l, A, { t0 = 0.1, span = 0.25, a0 = 0, ink, rng = ctx.rng } = {}) {
+  const pal = ctx.pal, N = ctx.k(40, 16), k = rng.range(4, 9), sweep = rng.range(0.6, 1.6) * rng.sign(), path = []
+  for (let i = 0; i <= N; i++) { const s = i / N, t = clamp(t0 + span * s + 0.035 * Math.sin(s * Math.PI * k), 0.02, 0.95), q = pt(l, t), a = a0 + sweep * s + 0.3 * Math.sin(s * Math.PI * k * 0.5); path.push({ p: mad(q.p, around(q, a), q.r * 1.0), q }) }
+  hug(ctx, m, path, t => t < 1e-6 ? 0 : path[Math.round(t * N)].q.r * 0.07, (t, p, s) => m.flex(0, t, a0).skin(0.3, 0.5).ink(blend(ink ?? [0.35, 0.22, 0.1], pal.discAt(0.4 + 0.5 * t), 0.6 * A), 0.8).glow(pal.glow, (0.05 + 0.85 * smooth(0.15, 0.7, A)) * ctx.lit), { sides: 4 })
+}
+
+/** Sap vessels that run down a trunk from where a limb leaves it, winding, rooted in the bark, glowing amber further gone. */
+export function sap(ctx, m, l, t1, A, { a0 = 0, ink, rng = ctx.rng } = {}) {
+  const pal = ctx.pal, N = ctx.k(24, 10), wind = rng.range(-1.2, 1.2), path = []
+  for (let i = 0; i <= N; i++) { const s = i / N, t = t1 * (1 - s) + 0.02 * s, q = pt(l, t), a = a0 + wind * s + 0.15 * Math.sin(s * 17); path.push({ p: mad(q.p, around(q, a), q.r * 0.97), q }) }
+  hug(ctx, m, path, t => t < 1e-6 ? 0 : path[Math.round(t * N)].q.r * (0.09 + 0.05 * Math.sin(t * 23)), (t, p) => m.flex(0, t, a0).skin(0.6, 0.85).ink(blend(ink ?? [0.55, 0.3, 0.06], pal.discAt(0.5), 0.4 * A), 0.85).glow(pal.glow2, (0.1 + 0.75 * smooth(0.15, 0.7, A)) * ctx.lit), { sides: 5 })
+}
+
+/** Corky wings: two thin wavy fins along a twig, rooted in it; their edges light up further gone. */
+export function corkwings(ctx, m, l, A, { a0 = 0, ink, t0 = 0.12, t1 = 0.85 } = {}) {
+  const pal = ctx.pal, nu = ctx.k(10, 5), go = smooth(0.15, 0.8, A)
+  for (const s of [0, Math.PI]) {
+    m.at()
+    surface(m, nu, 2, (u, v) => { const t = mix(t0, t1, u), q = pt(l, t), o = around(q, a0 + s), h = q.r * (0.9 + 0.8 * go) * Math.sin(Math.PI * u) ** 0.6 * (1 + 0.25 * Math.sin(u * 23)); return mad(q.p, o, q.r * 0.9 + h * v) },
+      { thin: true, paint: (u, v) => { const q = pt(l, mix(t0, t1, u)); m.root(q.p, q.dir, false).bind(q.flex, q.phase).flex(0).skin(0.25, 0.3).ink(blend(ink ?? [0.4, 0.3, 0.2], pal.discAt(0.4 + 0.4 * v), go * 0.5), 0.6 + 0.4 * v).glow(pal.glow, smooth(0.7, 1, v) * go * 0.8 * ctx.lit) } })
+  }
+}

@@ -4,7 +4,7 @@ import { blend, hex } from '../core/color.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { kinLeaf } from './kin-leaves.js'
 import { FOLIAGE } from './kin-foliage.js'
-import { burst, hang, pt } from './kin2.js'
+import { around, burst, hang, pt } from './kin2.js'
 
 /** A closed drop, point down the axis: beads at thread ends. */
 export const DROP = [[0, 0], [0.5, 0.35], [0.9, 1.1], [0.85, 1.9], [0.4, 2.9], [0, 3.9]]
@@ -115,4 +115,49 @@ export function web(ctx, m, a, b, t0, t1, A, { tone, phase = 0 } = {}) {
     const w = at(u, v), rib = Math.abs(Math.sin(u * Math.PI * 5)) ** 16, edge = smooth(0.82, 1, v)
     m.root(w.chord, [0, 1, 0], false).bind(mix(w.qa.flex, w.qb.flex, u), mix(w.qa.phase, w.qb.phase, u)).flex(0, v, phase).skin(0.92, 0.7, 0.2).ink(blend(tone ? tone(0.4 + 0.4 * v) : pal.leafAt(0.5), pal.discAt(0.3 + 0.6 * v), go * 0.7), 0.7 + 0.3 * v).glow(pal.glow, (rib * 0.6 + edge * 0.5) * go * ctx.lit)
   } })
+}
+
+/**
+ * A crozier: a furred stalk that rises from base along up and rolls into a tightening spiral towards side. Silver-brown and furred
+ * on Earth; further gone the coil is lit from inside and it lifts and uncurls a little as light rings round the crown.
+ */
+export function koru(ctx, m, base, up, side, L, a, { ink, phase = 0, turns = 2.4 } = {}) {
+  const pal = ctx.pal, R0 = L * 0.24, P1 = mad(base, up, L * 0.45), C = mad(P1, side, R0), N = ctx.k(30, 14), pts = [], fur = ink ?? [0.55, 0.5, 0.42]
+  for (let i = 0; i <= N; i++) { const s = i / N; if (s < 0.25) { pts.push(add(mul(base, 1 - s / 0.25), mul(P1, s / 0.25))); continue } const th = (s - 0.25) / 0.75 * turns * Math.PI, R = R0 * Math.exp(-0.22 * th); pts.push(add(C, add(mul(side, -Math.cos(th) * R), mul(up, Math.sin(th) * R)))) }
+  m.at(); m.anchor(base, up); m.held = true
+  tube(m, pts, { sides: ctx.sides(7), cap: 'round', radius: t => t < 1e-6 ? 0 : L * (0.055 - 0.035 * t), paint: t => m.flex(L * (0.06 + 0.12 * a), t, phase).skin(0.45, 0.5).ink(blend(fur, pal.discAt(0.3 + 0.6 * t), 0.2 + 0.6 * a).map(x => x * (0.8 + 0.2 * t)), 0.6 + 0.4 * t).glow(pal.glow2, smooth(0.5, 1, t) * (0.05 + 0.85 * a) * ctx.lit) })
+  const n = ctx.count(24)
+  for (let i = 0; i < n; i++) { const t = 0.1 + 0.8 * i / n, j = Math.round(t * N), d = norm(sub(pts[Math.min(N, j + 1)], pts[Math.max(0, j - 1)])), o = norm(add(perp(d), mul(cross(d, perp(d)), Math.sin(i * 2.4)))); m.flex(L * (0.06 + 0.12 * a), t, phase); turned(m, mad(pts[j], o, L * 0.02), norm(add(o, mul(d, -0.4))), L * 0.012, [[0, 0], [0.6, 0.2], [0.3, 1.6], [0, 2.6]], { sides: 3, paint: v => m.skin(0.5, 0.4).ink(blend(fur, pal.threadAt(v), a * 0.7)).glow(pal.glow, v * a * 0.5 * ctx.lit) }) }
+  m.held = false; m.at()
+}
+
+/** The bases of fallen fronds left on a trunk, spiralling up it, rooted in the bark. */
+export function stubs(ctx, m, l, A, { n = 40, t0 = 0.08, t1 = 0.9, ink } = {}) {
+  const pal = ctx.pal, k = ctx.count(n)
+  for (let i = 0; i < k; i++) {
+    const t = t0 + (t1 - t0) * i / k, q = pt(l, t), o = around(q, i * 2.39996), d = norm(add(o, mul(q.dir, 0.7))), R = q.r * 0.55
+    m.at(); m.root(q.p, q.dir, false).bind(q.flex, q.phase).flex(0); m.held = true
+    turned(m, mad(q.p, o, q.r * 0.6), d, R, [[0, 0], [0.9, 0.1], [0.8, 0.8], [0.45, 1.3], [0, 1.45]], { sides: 5, section: g => 1 + 0.5 * Math.abs(Math.cos(g)), paint: v => m.skin(0.2, 0.3).ink(blend(ink ?? pal.stemAt(0.3), pal.discAt(0.4), 0.3 * A * v).map(x => x * (0.7 + 0.35 * v)), 0.6 + 0.4 * v).glow(pal.glow, v ** 3 * A * 0.4 * ctx.lit) })
+    m.held = false
+  }
+  m.at()
+}
+
+/** A clear cup round the foot of a leaf stalk at q, along d, holding lit water: where a traveller's tree keeps its rain. */
+export function cup(ctx, m, q, d, R, a, { phase = 0 } = {}) {
+  const pal = ctx.pal, f = { o: q.p, ...frame(q.p, d) }, k = ctx.k(12, 8), prof = [[0.35, -0.3], [0.8, 0], [1, 0.6], [1.05, 1.3], [1.15, 1.6]], to = (x, y, z) => add(q.p, add(add(mul(f.x, x * R), mul(f.y, y * R)), mul(f.z, z * R)))
+  m.bind(q.flex, q.phase); m.at(); m.anchor(q.p, d); m.held = true
+  surface(m, k, prof.length - 1, (u, v) => { const [r, y] = prof[Math.round(v * (prof.length - 1))], g = u * TAU; return to(Math.cos(g) * r, y, Math.sin(g) * r) }, { loop: true, glass: true, paint: (u, v) => m.flex(R * 0.1, v, phase).skin(0.9, 1, 0.3).ink(pal.discAt(0.5 + 0.4 * v)).glow(pal.glow, smooth(0.8, 1, v) * 0.3 * ctx.lit) })
+  surface(m, k, 2, (u, v) => { const g = u * TAU, r = v * 1.02; return to(Math.cos(g) * r, 1.1 + 0.02 * Math.sin(g * 3), Math.sin(g) * r) }, { loop: true, thin: true, paint: (u, v) => m.flex(R * 0.1, 0.8, phase).skin(0.8, 1, 0.4).ink(pal.rim).glow(pal.glow, (0.25 + 0.6 * a) * (1 - v * 0.5) * ctx.lit) })
+  m.held = false; m.at()
+}
+
+/** A boat-shaped bract from limb point q along d, L long, holding a row of lit blue seeds. */
+export function bract(ctx, m, q, d, L, a, { seeds = 6, blue = [0.15, 0.35, 0.9], ink, phase = 0 } = {}) {
+  const pal = ctx.pal, x = perp(d), z = cross(d, x), go = smooth(0.1, 0.8, a)
+  m.bind(q.flex, q.phase); m.at(); m.anchor(q.p, d); m.held = true
+  surface(m, ctx.k(6, 4), ctx.k(6, 4), (u, v) => { const g = (u - 0.5) * Math.PI * 1.3, w = L * 0.14 * Math.sin(Math.PI * Math.min(1, 0.05 + v)) ** 0.6; return add(mad(q.p, d, v * L), add(mul(x, Math.sin(g) * w), mul(z, -Math.cos(g) * w + v * v * L * 0.15))) },
+    { thin: true, paint: (u, v) => m.flex(L * 0.12, v, phase).skin(0.5, 0.5).ink(blend(ink ?? [0.4, 0.45, 0.25], pal.discAt(0.3 + 0.5 * v), go * 0.6), 0.6 + 0.4 * v).glow(pal.glow, smooth(0.85, 1, Math.abs(u - 0.5) * 2) * go * 0.4 * ctx.lit) })
+  for (let i = 0; i < seeds; i++) { const v = 0.25 + 0.65 * i / seeds; m.flex(L * 0.12, v, phase); turned(m, add(mad(q.p, d, v * L), mul(z, -L * 0.07 + v * v * L * 0.15)), z, L * 0.045, PROFILES.ball, { sides: 6, paint: () => m.skin(0.6, 0.9, 0.3).ink(blend(blue, pal.glow, 0.3 * a)).glow(pal.glow, (0.15 + 0.75 * a) * ctx.lit) }) }
+  m.held = false; m.at()
 }

@@ -78,7 +78,7 @@ export function catkin(ctx, m, q, L, a, { ink, phase = 0, curl = 0.3 } = {}) {
     const n = ctx.count(14)
     tube(m, pts, { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : L * 0.03, paint: t => m.skin(0.4, 0.4).ink(c0).glow() })
     for (let i = 0; i < n; i++) { const t = 0.08 + 0.9 * i / n, f = t * N, j = Math.min(N - 1, Math.floor(f)), c = add(mul(pts[j], 1 - (f - j)), mul(pts[j + 1], f - j)), d = norm(sub(pts[j], pts[j + 1])), r = L * (0.065 + 0.03 * a) * Math.sin(Math.PI * (0.15 + 0.8 * t)) ** 0.5
-      turned(m, mad(c, d, -r * 0.6), d, r, [[0.4, 0], [1, 0.5], [0.9, 1.2], [0, 1.5]], { sides: 5, paint: v => m.skin(0.5 + 0.3 * a, 0.6).ink(blend(c0, pal.nubAt(0.3 + 0.7 * t), 0.3 + 0.6 * a).map(x => x * (0.75 + 0.25 * v))).glow(pal.glow2, (i % 3 === 0 ? 0.9 : 0.2) * a * ctx.lit) }) }
+      turned(m, mad(c, d, -r * 0.6), d, r, [[0, -0.1], [0.4, 0], [1, 0.5], [0.9, 1.2], [0, 1.5]], { sides: 5, paint: v => m.skin(0.5 + 0.3 * a, 0.6).ink(blend(c0, pal.nubAt(0.3 + 0.7 * t), 0.3 + 0.6 * a).map(x => x * (0.75 + 0.25 * v))).glow(pal.glow2, (i % 3 === 0 ? 0.9 : 0.2) * a * ctx.lit) }) }
     m.held = false; m.at()
   })
 }
