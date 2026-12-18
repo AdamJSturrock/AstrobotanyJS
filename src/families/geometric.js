@@ -4,6 +4,7 @@ import '../parts/angular.js'
 import { cubebloom } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
+import { polybloom } from '../parts/geometric-poly.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -39,4 +40,13 @@ defineFamily({
   genes: { arms: [3, 9, 6, 'Stalks', 'shape'], girth: [0.006, 0.012], size: [0.035, 0.06, 0.045, 'Solid size', 'shape'], spread: [0.2, 1], depth: [2, 3, 2.5, 'Mobile depth', 'shape'],
     breath: [0, 0.3], beat: [0, 0.3], tempo: [0.15, 0.45], restless: [0.3, 1], run: [0.3, 0.8], spark: [0.3, 0.8], signal: [0.2, 0.5], sharp: [0.3, 0.8], ring: [0, 0] },
   build: orbfield,
+})
+
+defineFamily({
+  id: 'polybloom', poster: 16, name: 'Polyblooms', habitat: 'bloom', echo: 'tulips, and seed boxes that split',
+  about: 'Flowers whose buds are regular solids, from tetrahedra to icosahedra. Each face swings out on its lowest edge like a petal, and a lit gem of the same solid sits in the middle.',
+  height: [0.3, 1.6], skins: { plain: 3, mottled: 1 }, roots: { none: 3, web: 1 }, nouns: ['bloom', 'star', 'cup', 'gem', 'facet'],
+  genes: { arms: [1, 5, 3, 'Flowers', 'shape'], open: [0.25, 1, 0.7, 'Open', 'tips'], tipSize: [0.8, 1.3], girth: [0.008, 0.014], leafSize: [0.08, 0.16, 0.12, 'Leaf size', 'cover'], spread: [0.2, 1],
+    beat: [0.2, 0.6], breath: [0, 0.4], shy: [0.3, 1.2], tempo: [0.15, 0.4], run: [0.3, 0.8], ring: [0.3, 0.8], wave: [0.3, 0.8], signal: [0.15, 0.4], spark: [0, 0.3] },
+  build: polybloom,
 })

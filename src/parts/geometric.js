@@ -25,7 +25,7 @@ export function lathe(m, ring, prof, { paint, glass = false, thin = false } = {}
 /** A box of half-sizes [x, y, z] with chamfered edges, in the current frame. paint(edge 0..1, face, p, n). */
 export function box(m, [x, y, z], bevel, paint, per = 1) {
   const b = Math.min(bevel, x * 0.45, y * 0.45, z * 0.45), k = 1 - b / Math.min(x, z)
-  lathe(m, square(per, x, z), b > 0 ? [[0, -y], [k, -y, 1, 1], [1, -y + b, 1, 1], [1, y - b, 1, 1], [k, y, 1, 1], [0, y]] : [[0, -y], [1, -y, 1, 1], [1, y, 1, 1], [0, y]], { paint: paint && ((q, c, p, n) => paint(Math.max(q[3] ?? 0, c[3] > 0.99 ? 1 : 0), q, p, n)) })
+  lathe(m, square(per, x, z), b > 0 ? [[0, -y], [k, -y, 1, 1], [1, -y + b, 1, 1], [1, y - b, 1, 1], [k, y, 1, 1], [0, y]] : [[0, -y], [1, -y, 1, 1], [1, y, 1, 1], [0, y]], { paint: paint && ((q, c, p, n) => paint(Math.max(q[3] ?? 0, c[3] > 0.99 && q[0] > 0.99 ? 1 : 0), q, p, n)) })
 }
 
 // The five regular solids, unit circumradius, faces wound anticlockwise seen from outside.
