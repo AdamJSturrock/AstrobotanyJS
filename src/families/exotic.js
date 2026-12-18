@@ -1,13 +1,13 @@
 // Families of team exotic: exact, impossible geometry grown as living, glowing plants.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, curve, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, smooth, sub, TAU, toWorld } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, smooth, sub, TAU, toWorld } from '../core/math.js'
 import { noise } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { arm } from '../parts/arms.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { bough, ride } from '../parts/ride.js'
-import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinPod, knotVine, mobiusStrip, penroseRhombs, penroseTile, spiroHead, torusKnotPts } from '../parts/exotic.js'
+import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusKnotPts } from '../parts/exotic.js'
 
 const UP = [0, 1, 0]
 
@@ -33,7 +33,7 @@ function stalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.45, ph = 0, dark = 1, ribs 
 /** Stock roots held as ground: each point grows up out of, and swells about, the earth under it, in order out from the foot.
  *  Built as parts they stretch from their own starts when the plant beats and tear from the buds at their forks. */
 function roots(ctx, m, sk) {
-  const from = m.n; stock.roots(ctx, m, sk)
+  const from = m.n, t0 = m.solid.length; stock.roots(ctx, m, sk); seal(m, t0)
   for (let i = from; i < m.n; i++) {
     const j = i * 7; m.rootA.set([m.posA[i * 3], 0, m.posA[i * 3 + 2], 0, 1, 0, 0], j)
     m.bindA[i * 4] = m.skinA[i * 4 + 3] * 0.25; m.bindA[i * 4 + 2] = 0
@@ -97,7 +97,7 @@ defineFamily({
     if (plan === 'cradle') {
       // Dark claws spread wide on the ground and gather under the hole into one neck.
       const R = H * 0.38 * sz, c = [0, Math.max(R * 1.15, H * 0.56), 0], f = face(c, a0, rng.range(0.68, 1.02)), B = under(f, R)
-      const claws = rng.int(3, 5), footR = R * rng.range(0.55, 0.75), neckP = mad(B, f.y, -R * 0.16)
+      const claws = rng.int(3, 5), footR = R * rng.range(0.55, 0.75), neckP = mad(B, f.y, -R * 0.3)
       for (let i = 0; i < claws; i++) {
         const a = a0 + i / claws * TAU + rng.range(-0.15, 0.15), out = [Math.cos(a), 0, Math.sin(a)], fP = [B[0] + out[0] * footR, 0, B[2] + out[2] * footR]
         const pts = curve([fP, [fP[0] + out[0] * footR * 0.3, neckP[1] * 0.45, fP[2] + out[2] * footR * 0.3], [mix(fP[0], neckP[0], 0.55), neckP[1] * 0.88, mix(fP[2], neckP[2], 0.55)], mad(neckP, out, R * 0.03), B], ctx.k(24, 10))
@@ -111,15 +111,15 @@ defineFamily({
       const f1 = face(c1, a0 + 0.3, rng.range(0.62, 0.98)), f2 = face(c2, a0 - 0.5, rng.range(0.55, 0.95))
       const forkP = [0, H * 0.24, 0], B1 = under(f1, R1), B2 = under(f2, R2)
       stalk(ctx, m, curve([[0, 0, 0], [0, H * 0.12, 0], forkP], ctx.k(12, 6)), r0 * 1.25, r0 * 0.95, { f0: 0, f1: 0.12, ph: 0.1, dark: 0.45 })
-      stalk(ctx, m, curve([forkP, lerp(forkP, B1, 0.52), mad(B1, f1.y, -R1 * 0.14), B1], ctx.k(18, 8)), r0 * 0.88, r0 * 0.42, { f0: 0.12, f1: 0.36, ph: 0.2, dark: 0.42, flare: 0.1, inside: r0 * 1.1 })
-      stalk(ctx, m, curve([forkP, add(lerp(forkP, B2, 0.5), [0, -H * 0.04, 0]), mad(B2, f2.y, -R2 * 0.14), B2], ctx.k(16, 8)), r0 * 0.72, r0 * 0.32, { f0: 0.12, f1: 0.28, ph: 0.6, dark: 0.42, flare: 0.1, inside: r0 * 1.1 })
+      stalk(ctx, m, curve([forkP, lerp(forkP, B1, 0.52), mad(B1, f1.y, -R1 * 0.4), B1], ctx.k(18, 8)), r0 * 0.88, r0 * 0.42, { f0: 0.12, f1: 0.36, ph: 0.2, dark: 0.42, flare: 0.1, inside: r0 * 1.1 })
+      stalk(ctx, m, curve([forkP, add(lerp(forkP, B2, 0.5), [0, -H * 0.04, 0]), mad(B2, f2.y, -R2 * 0.4), B2], ctx.k(16, 8)), r0 * 0.72, r0 * 0.32, { f0: 0.12, f1: 0.28, ph: 0.6, dark: 0.42, flare: 0.1, inside: r0 * 1.1 })
       m.bind(0.36, 0.2); holeHead(ctx.fork('h1'), m, f1, R1, { ...o, jets: false, neck: r0 * 0.42 })
       // The smaller companion streams light towards the primary.
       m.bind(0.28, 0.6); holeHead(ctx.fork('h2'), m, f2, R2, { ...o, petals: Math.max(8, Math.round(o.petals * 0.7)), debris: 18, moons: 3, jets: false, neck: r0 * 0.32, toward: c1 })
     } else {
       const R = H * (plan === 'spindle' ? 0.34 : 0.38) * sz, tilt = plan === 'spindle' ? rng.range(0.75, 1.08) : rng.range(0.58, 0.96)
       const c = [Math.cos(a0) * H * 0.08, Math.max(R * 1.15, H * 0.64), Math.sin(a0) * H * 0.08], f = face(c, a0 + 0.2, tilt), B = under(f, R)
-      const pts = curve([[0, 0, 0], [B[0] * 0.15, B[1] * 0.36, B[2] * 0.15], [B[0] * 0.68 - f.y[0] * H * 0.08, B[1] * 0.72, B[2] * 0.68 - f.y[2] * H * 0.08], mad(B, f.y, -R * 0.16), B], ctx.k(26, 12))
+      const pts = curve([[0, 0, 0], [B[0] * 0.15, B[1] * 0.3, B[2] * 0.15], [B[0] * 0.6 - f.y[0] * H * 0.08, B[1] * 0.62, B[2] * 0.6 - f.y[2] * H * 0.08], mad(B, f.y, -R * 0.42), B], ctx.k(26, 12))
       // A spindle's stalk is lit towards the top: it stands in for the lower jet.
       stalk(ctx, m, pts, r0 * 1.15, r0 * 0.45, { f0: 0, f1: 0.32, ph: 0.2, dark: 0.42, glow: plan === 'spindle' ? 0.75 : 0.3 })
       straps(ctx, m, [0, 0, 0], rng.int(4, 7), H * rng.range(0.18, 0.28), H * 0.025, 0.1)
@@ -151,71 +151,86 @@ defineFamily({
     roots(ctx, m, foot(H * 0.08))
 
     if (plan === 'chain') {
-      // Interlinked vertical chain of 3..5 Möbius rings threading cleanly through each other's holes.
-      const links = clamp(Math.round(n * 0.55), 3, 5), baseR = H / (1.8 + links * 0.92)
+      // A standing chain of Möbius links, each threaded through the one below and lowered onto it until the two touch, so
+      // the chain stands on itself. It moves as one body from its foot, every point by its height, so links never part.
+      const links = clamp(Math.round(n * 0.55), 3, 5), baseR = H / (1.8 + links * 0.92), bendA = rng.range(0, TAU), Wl = W * 0.85
       const rs = Array.from({ length: links }, (_, i) => baseR * mix(1.05, 0.68, i / Math.max(1, links - 1)))
-      const swayK = H * 0.08, bendA = rng.range(0, TAU)
-      // Clasping basal pedestal holding the bottom ring cleanly above ground.
-      calyx(ctx, m, frame([0, 0.01 * H, 0], UP), baseR * 0.52, { n: 5, len: 0.72, width: 0.28, flare: 0.65, dark: 0.7, glow: 0.25 })
-      ride(m, p => [swayK, clamp(p[1] / H), 0.2], () => {
-        let y = rs[0] * (1.04 + W * 0.9)
-        for (let i = 0; i < links; i++) {
-          const r = rs[i], ang = a0 + i * Math.PI * 0.5 + rng.range(-0.14, 0.14)
-          const drift = Math.sin(i * 0.9) * H * 0.04, c = [Math.cos(bendA) * drift, y, Math.sin(bendA) * drift]
-          const x = [Math.cos(ang), 0, Math.sin(ang)], f = { o: c, x, y: UP, z: cross(x, UP) }
-          m.bind(clamp(y / H) * 0.3, i / links)
-          mobiusStrip(ctx.fork('m' + i), m, f, r, W * 0.85, { ...so, wide: 0.72, tall: 1.0, pinch: 0.12, anchor: 'center', phase: i / links, sway: 0, tone: 0.22 + i * 0.12 })
-          if (i + 1 < links) y += (r + rs[i + 1]) * 0.62
-        }
+      const lo = { ...so, wide: 0.72, tall: 1.0, pinch: 0.12, anchor: 'center' }, rim = r => Math.max(0.012, Wl * 0.085) * r
+      const at = (i, y) => { const ang = a0 + i * Math.PI * 0.5 + Math.sin(i * 2.3 + a0) * 0.14, drift = Math.sin(i * 0.9) * H * 0.04, x = [Math.cos(ang), 0, Math.sin(ang)]; return { o: [Math.cos(bendA) * drift, y, Math.sin(bendA) * drift], x, y: UP, z: cross(x, UP) } }
+      const near = (A, B) => { let d = 1e9, at = null; for (const p of A) for (const q of B) { const e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (e < d) { d = e; at = lerp(p, q, 0.5) } } return [Math.sqrt(d), at] }
+      const fs = [], first = at(0, 0), low = Math.min(...mobiusCloud(first, rs[0], Wl, lo, 64).map(p => p[1])), hold = []
+      fs.push(at(0, -low - H * 0.004))
+      for (let i = 1; i < links; i++) {
+        const prev = mobiusCloud(fs[i - 1], rs[i - 1], Wl, lo, 128).filter(p => p[1] > fs[i - 1].o[1]), span = rs[i - 1] + rs[i], touch = (rim(rs[i - 1]) + rim(rs[i])) * 0.8
+        let f = at(i, fs[i - 1].o[1] + span * 0.9), c0 = mad(fs[i - 1].o, UP, rs[i - 1])
+        for (let k = 0; k <= 60; k++) { const g = at(i, fs[i - 1].o[1] + span * (0.55 + k * 0.01)), [d, c] = near(prev, mobiusCloud(g, rs[i], Wl, lo, 128).filter(p => p[1] < g.o[1])); if (d < touch) { f = g; c0 = c; break } }
+        fs.push(f); hold.push(c0)
+      }
+      // The bottom link is the chain's root: a stem standing in its calyx. The links above beat as one body about the point
+      // where the first of them rests on it, and everything swings by its height.
+      const top = fs.at(-1).o[1] + rs.at(-1), sway = p => [H * 0.08, clamp(p[1] / top), 0.2]
+      calyx(ctx, m, frame([0, 0, 0], UP), baseR * 0.52, { n: 5, len: 0.72, width: 0.28, flare: 0.65, dark: 0.7, glow: 0.25, stem: true })
+      ride(m, sway, () => { m.bind(0.03, 0.2); mobiusStrip(ctx.fork('m0'), m, fs[0], rs[0], Wl, { ...lo, phase: 0.2, sway: 0, tone: 0.22, stem: true }) })
+      ride(m, p => [...sway(p), hold[0]], () => {
+        fs.slice(1).forEach((f, i) => { m.bind(clamp(f.o[1] / H) * 0.3, 0.2); mobiusStrip(ctx.fork('m' + (i + 1)), m, f, rs[i + 1], Wl, { ...lo, phase: 0.2, sway: 0, tone: 0.34 + i * 0.12 }) })
       })
     } else if (plan === 'wreath') {
-      const top = [Math.cos(a0) * H * 0.04, H * 0.54, Math.sin(a0) * H * 0.04]
-      stalk(ctx, m, curve([[0, 0, 0], [top[0] * 0.4, top[1] * 0.5, top[2] * 0.4], top], ctx.k(16, 8)), H * 0.022, H * 0.014, { f0: 0, f1: 0.35, ph: 0.15, dark: 0.75, glow: 0.3 })
-      calyx(ctx, m, frame(top, UP), H * 0.08, { n: 5, len: 0.9, width: 0.26, flare: 0.8, dark: 0.75, glow: 0.3 })
-      const k = clamp(Math.round(n * 0.55), 3, 5), R = H * 0.3
-      ride(m, p => [H * 0.1, clamp(p[1] / H), 0.2], () => {
+      // A globe of Möbius meridians on a stalk: every band springs from the stalk top and they cross again at a lit bud above.
+      const lean = rng.range(0, 0.22), axis = norm([Math.cos(a0) * lean, 1, Math.sin(a0) * lean]), R = H * 0.24
+      const top = [Math.cos(a0) * H * 0.04, H * 0.5, Math.sin(a0) * H * 0.04], pole = mad(top, axis, R * 2)
+      stalk(ctx, m, curve([[0, 0, 0], [top[0] * 0.4, top[1] * 0.5, top[2] * 0.4], mad(top, axis, -H * 0.06), top], ctx.k(16, 8)), H * 0.022, H * 0.014, { f0: 0, f1: 0.35, ph: 0.15, dark: 0.75, glow: 0.3 })
+      const k = clamp(Math.round(n * 0.55), 3, 5)
+      ride(m, p => [H * 0.07, clamp(dist(p, top) / (R * 2.2)), 0.2, top], () => {
+        calyx(ctx, m, frame(top, axis), H * 0.07, { n: 5, len: 0.9, width: 0.26, flare: 0.8, dark: 0.75, glow: 0.3 })
         for (let i = 0; i < k; i++) {
-          const a = a0 + i / k * TAU, tilt = 0.52 + (i % 2) * 0.22
-          const y = norm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)])
-          const f = frame(add(top, mul(y, R * 0.14)), y, [Math.cos(a + 1.2), 0.2, Math.sin(a + 1.2)])
-          m.bind(0.35, i / k)
-          mobiusStrip(ctx.fork('w' + i), m, f, R * rng.range(0.86, 1.08), W * 0.82, { ...so, wide: 0.68, tall: 0.95, pinch: 0.15, anchor: 'center', phase: i / k, sway: 0, tone: 0.25 + (i / k) * 0.3 })
+          const az = a0 + i / k * Math.PI + rng.range(-0.1, 0.1), f = frame(top, axis, [Math.cos(az), 0, Math.sin(az)])
+          m.bind(0.35, 0.2); mobiusStrip(ctx.fork('w' + i), m, f, R, W * 0.82, { ...so, wide: rng.range(0.62, 0.92), tall: 1.0, pinch: 0.15, anchor: 'base', phase: 0.2, sway: 0, tone: 0.25 + (i / k) * 0.3 })
+        }
+        m.at(); turned(m, mad(pole, axis, -W * 0.82 * R * 0.9), axis, W * 0.82 * R * 0.62, PROFILES.ball, { sides: ctx.sides(10), paint: v => m.skin(0.8, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.6 + 0.4 * v) * lit) })
+      })
+      // Small leaf loops at the foot, stems that wave together by height.
+      ride(m, p => [H * 0.03, clamp(p[1] / (H * 0.35)), 0.6], () => {
+        for (let i = 0; i < 4; i++) {
+          const a = a0 + i / 4 * TAU + 0.4, y = norm([Math.cos(a) * 0.75, 1, Math.sin(a) * 0.75])
+          m.bind(0.05, i / 4); mobiusStrip(ctx.fork('b' + i), m, frame([Math.cos(a) * H * 0.02, H * 0.004, Math.sin(a) * H * 0.02], y), H * 0.16, W, { ...so, wide: 0.56, tall: 1.0, phase: 0.6, sway: 0, stem: true })
         }
       })
-      for (let i = 0; i < 4; i++) {
-        const a = a0 + i / 4 * TAU + 0.4, y = norm([Math.cos(a) * 0.75, 1, Math.sin(a) * 0.75])
-        m.bind(0.05, i / 4); mobiusStrip(ctx.fork('b' + i), m, frame([Math.cos(a) * H * 0.02, H * 0.02, Math.sin(a) * H * 0.02], y), H * 0.16, W, { ...so, wide: 0.56, tall: 1.0, phase: i / 4, sway: 0.18 })
-      }
     } else if (plan === 'spiral') {
       const top = H * 0.84, r0 = H * 0.022, Ns = ctx.k(24, 10), pts = Array.from({ length: Ns + 1 }, (_, j) => {
         const t = j / Ns, a = a0 + t * 2.4
         return [Math.cos(a) * H * 0.04 * t, t * top, Math.sin(a) * H * 0.04 * t]
       })
       stalk(ctx, m, pts, r0, r0 * 0.42, { f0: 0, f1: 0.45, ph: 0.15, dark: 0.8, glow: 0.35 })
+      // Leaves that overlap up the stalk: stems round their midlines, all swinging by height, so crossings hold.
       const k = clamp(n, 4, 8)
-      for (let i = 0; i < k; i++) {
-        const t = mix(0.12, 0.98, i / Math.max(1, k - 1)), p = pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
-        const a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)], tilt = mix(0.85, 0.15, t)
-        const dir = norm(add(UP, mul(out, tilt))), f = frame(p, dir, out), R = H * mix(0.24, 0.13, t) * rng.range(0.9, 1.1)
-        m.bind(t * 0.45, a / TAU)
-        mobiusStrip(ctx.fork('s' + i), m, f, R, W * 0.95, { ...so, wide: 0.58, tall: 1.0, phase: a / TAU, sway: 0.24, tone: 0.2 + t * 0.45 })
-      }
+      ride(m, p => [H * 0.07, clamp(p[1] / H), 0.15], () => {
+        for (let i = 0; i < k; i++) {
+          const t = mix(0.12, 0.98, i / Math.max(1, k - 1)), p = pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
+          const a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)], tilt = mix(0.85, 0.15, t)
+          const dir = norm(add(UP, mul(out, tilt))), f = frame(p, dir, out), R = H * mix(0.24, 0.13, t) * rng.range(0.9, 1.1)
+          m.bind(t * 0.45, 0.15)
+          mobiusStrip(ctx.fork('s' + i), m, f, R, W * 0.95, { ...so, wide: 0.58, tall: 1.0, phase: 0.15, sway: 0, tone: 0.2 + t * 0.45, stem: true })
+        }
+      })
     } else {
-      // Meadow rosette of tall arched Möbius leaves rising from a glowing sheath cushion.
-      calyx(ctx, m, frame([0, 0.005 * H, 0], UP), H * 0.1, { n: 6, len: 0.7, width: 0.28, flare: 0.75, dark: 0.68, glow: 0.25 })
-      for (let i = 0; i < n; i++) {
-        const q = Math.sqrt((i + 0.5) / n), a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
-        const tilt = mix(0.14, 0.82 * g.spread + 0.15, q), dir = norm(add(UP, mul(out, tilt)))
-        const R = H * mix(0.46, 0.25, q) * rng.range(0.86, 1.1), base = [out[0] * q * H * 0.05, H * 0.025, out[2] * q * H * 0.05]
-        m.bind(0.06, a / TAU)
-        mobiusStrip(ctx.fork('r' + i), m, frame(base, dir, [-out[2], 0, out[0]]), R, W, { ...so, wide: mix(0.5, 0.68, q), tall: 1.0, phase: a / TAU, sway: 0.24, tone: 0.2 + q * 0.4 })
-      }
-      // Slender lit stamen filaments rising from the rosette heart.
-      for (let i = 0; i < 4; i++) {
-        const a = a0 + i / 4 * TAU + 0.3, L = H * rng.range(0.32, 0.52)
-        m.bind(0.08, i / 4)
-        arm(ctx, m, [Math.cos(a) * H * 0.02, H * 0.02, Math.sin(a) * H * 0.02], norm([Math.cos(a) * 0.28, 1, Math.sin(a) * 0.28]), L, H * 0.005, { kind: 'thread', phase: i / 4, goal: norm([Math.cos(a) * 0.45, 0.85, Math.sin(a) * 0.45]), pull: 1.1, sway: 0.32 })
-      }
+      // Meadow rosette of tall arched Möbius leaves rising from a glowing sheath cushion. They cross one another, so they are
+      // stems round their midlines that swing together by height: they wave and swell, and crossings hold.
+      ride(m, p => [H * 0.1, clamp(p[1] / H), a0 / TAU], () => {
+        calyx(ctx, m, frame([0, 0, 0], UP), H * 0.1, { n: 6, len: 0.7, width: 0.28, flare: 0.75, dark: 0.68, glow: 0.25, stem: true })
+        for (let i = 0; i < n; i++) {
+          const q = Math.sqrt((i + 0.5) / n), a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
+          const tilt = mix(0.14, 0.82 * g.spread + 0.15, q), dir = norm(add(UP, mul(out, tilt)))
+          const R = H * mix(0.46, 0.25, q) * rng.range(0.86, 1.1), base = [out[0] * q * H * 0.05, H * 0.006, out[2] * q * H * 0.05]
+          m.bind(0.06, a / TAU)
+          mobiusStrip(ctx.fork('r' + i), m, frame(base, dir, [-out[2], 0, out[0]]), R, W, { ...so, wide: mix(0.5, 0.68, q), tall: 1.0, phase: a / TAU, sway: 0, tone: 0.2 + q * 0.4, stem: true })
+        }
+        // Slender lit stamen filaments rising from the rosette heart.
+        for (let i = 0; i < 4; i++) {
+          const a = a0 + i / 4 * TAU + 0.3, L = H * rng.range(0.32, 0.52)
+          m.bind(0.08, i / 4); const from = m.n
+          stemmed(m, from, arm(ctx, m, [Math.cos(a) * H * 0.02, H * 0.004, Math.sin(a) * H * 0.02], norm([Math.cos(a) * 0.28, 1, Math.sin(a) * 0.28]), L, H * 0.005, { kind: 'thread', phase: i / 4, goal: norm([Math.cos(a) * 0.45, 0.85, Math.sin(a) * 0.45]), pull: 1.1, sway: 0.32 }))
+        }
+      })
     }
     m.at()
   },

@@ -26,6 +26,36 @@ export function even(pts, n = pts.length - 1) {
 }
 /** A world point in the local units of frame f drawn at scale k. */
 export const toLocal = (f, w, k = 1) => { const d = sub(w, f.o); return [dot(d, f.x) / k, dot(d, f.y) / k, dot(d, f.z) / k] }
+/** Make everything written since vertex `from` a stem round the path pts: each vertex swells about the nearest point of the
+ *  path and bends with the plant, never beating. For threads and tendrils that pass through other stems. */
+export function stemmed(m, from, pts) {
+  for (let i = from; i < m.n; i++) {
+    const x = m.posA[i * 3], y = m.posA[i * 3 + 1], z = m.posA[i * 3 + 2]; let best = pts[0], bd = Infinity
+    for (const p of pts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2; if (d < bd) { bd = d; best = p } }
+    m.rootA.set([best[0], best[1], best[2], 0, 1, 0, 0], i * 7)
+  }
+}
+/** Close every open ring left in the solid triangles written since index t0 (the ends of tubes) with a fan, so no edge of a
+ *  one-sided surface is left to see through. */
+export function seal(m, t0) {
+  const L = m.solid, next = new Map(), count = new Map(), key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
+  for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const k = key(L[t + e], L[t + (e + 1) % 3]); count.set(k, (count.get(k) ?? 0) + 1) }
+  for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const a = L[t + e], b = L[t + (e + 1) % 3]; if (count.get(key(a, b)) === 1) next.set(a, b) }
+  const P = m.posA, done = new Set(), end = L.length
+  for (const start of next.keys()) {
+    if (done.has(start)) continue
+    const loop = []; let a = start; while (a !== undefined && !done.has(a)) { done.add(a); loop.push(a); a = next.get(a) }
+    if (a !== start || loop.length < 3) continue
+    const c = [0, 1, 2].map(k => loop.reduce((s, i) => s + P[i * 3 + k], 0) / loop.length); let n = [0, 0, 0]
+    for (let i = 0; i < loop.length; i++) { const p = loop[i], q = loop[(i + 1) % loop.length], u = [0, 1, 2].map(k => P[p * 3 + k] - c[k]), v = [0, 1, 2].map(k => P[q * 3 + k] - c[k]); n = add(n, cross(v, u)) }
+    if (len(n) < 1e-12) continue // a point cap or pole: its ring has no width to close
+    n = norm(n); const s0 = loop[0], j = m.v(c[0], c[1], c[2], 0, 1, 0)
+    for (const [A, w] of [['posA', 3], ['norA', 3], ['inkA', 4], ['glowA', 4], ['skinA', 4], ['bindA', 4], ['rootA', 7]]) if (A !== 'posA' && A !== 'norA') m[A].set(m[A].slice(s0 * w, s0 * w + w), j * w)
+    m.posA.set(c, j * 3); m.norA.set(n, j * 3)
+    for (let i = 0; i < loop.length; i++) L.push(j, loop[(i + 1) % loop.length], loop[i])
+  }
+  return L.length - end
+}
 /** Profile with its foot closed in a short cone, for a part that grows out of a surface rather than standing on it. */
 export const rooted = (p, d = 0.25) => [[0, -d], ...p]
 
@@ -70,19 +100,22 @@ export function closedTube(m, pts, { radius = () => 0.04, sides = 10, section, f
   return base
 }
 
-/** A curved sepal calyx dressing the joint where a stalk meets a bloom, pod or horizon. */
-export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0.75, dark = 0.7, glow = 0.15, phase = 0 } = {}) {
+/** A curved sepal calyx dressing the joint where a stalk meets a bloom, pod or horizon. stem: sepals are stems round their
+ *  midribs, for a calyx on the ground that must not beat against what lies there. */
+export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0.75, dark = 0.7, glow = 0.15, phase = 0, stem = false } = {}) {
   const { pal } = ctx; m.at(f, R)
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a)
-    surface(m, ctx.k(6, 4), ctx.k(10, 5), (u, v) => {
-      const s = (u - 0.5) * 2, w = width * Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.92)) ** 0.75 * (1 - v * 0.25)
+    const at = (s, v) => {
+      const w = width * Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.92)) ** 0.75 * (1 - v * 0.25)
       const r = 0.14 + v * L * flare + v * v * L * 0.22, y = v * L * (0.95 - flare * 0.45) - v * v * L * 0.28
       const cup = s * s * w * 0.35
       return [ca * (r - cup) - sa * s * w, y + cup * 0.4, sa * (r - cup) + ca * s * w]
-    }, {
+    }
+    surface(m, ctx.k(6, 4), ctx.k(10, 5), (u, v) => at((u - 0.5) * 2, v), {
       thin: true, paint: (u, v) => {
         const edge = Math.abs(u - 0.5) * 2, c = pal.stemAt(clamp(0.12 + v * 0.55)).map(x => x * dark)
+        if (stem) m.root(at(0, v), UP, false)
         m.flex(L * 0.12, v, phase + a / TAU).skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.82, 1, edge) * glow * ctx.lit)
       },
     })
@@ -240,12 +273,9 @@ export function holeHead(ctx, m, f, R, o) {
   m.at()
 }
 
-/**
- * One-sided Möbius leaf/ribbon with odd half-twists (1 or 3), seamless odd cross-camber,
- * chevron veins, and a single unbroken glowing rim tube tracing both apparent edges.
- */
-export function mobiusStrip(ctx, m, f, R, W, { twists = 1, wide = 0.62, tall = 1.0, wave = 0.1, pinch = 0.32, anchor = 'base', veins = 14, phase = 0, sway = 0.22, beads = 0, tone = 0.35 } = {}) {
-  const { pal, lit, rng } = ctx, tw = (Math.round(twists) | 1), nv = ctx.k(64, 24), nu = ctx.k(10, 5)
+/** Local shape of a Möbius band of half-width W (odd half-twists): pt(u across, s along), frameAt(s), rim radius. */
+function mobiusShape(W, { twists = 1, wide = 0.62, tall = 1.0, wave = 0.1, pinch = 0.32, anchor = 'base' } = {}) {
+  const tw = (Math.round(twists) | 1)
   const C = s => {
     const th = s * TAU
     return anchor === 'base'
@@ -263,34 +293,48 @@ export function mobiusStrip(ctx, m, f, R, W, { twists = 1, wide = 0.62, tall = 1
     const w = (u - 0.5) * 2, q = frameAt(s), b = hw(s), cam = b * 0.16 * Math.sin(w * Math.PI)
     return add(q.p, add(mul(q.B, w * b), mul(q.N, cam)))
   }
-  const swing = s => anchor === 'base' ? Math.sin(Math.PI * s) : 0.4 + 0.5 * Math.sin(Math.PI * s)
+  return { pt, frameAt, rimR: Math.max(0.012, W * 0.085) }
+}
+/** World points over a band drawn in frame f at scale R, for fitting bands against each other. */
+export function mobiusCloud(f, R, W, o, n = 48) {
+  const { pt } = mobiusShape(W, o), out = []
+  for (let i = 0; i < n; i++) for (const u of [0, 0.25, 0.5, 0.75, 1]) out.push(toWorld(f, mul(pt(u, i / n), R)))
+  return out
+}
+
+/**
+ * One-sided Möbius leaf/ribbon with odd half-twists (1 or 3), seamless odd cross-camber,
+ * chevron veins, and a single unbroken glowing rim tube tracing both apparent edges.
+ * swing(s): how far each point along the band may swing on its own (0 where it is held).
+ * stem: built as a stem round its own midline, so it swells and bends but never beats (for leaves that cross each other).
+ */
+export function mobiusStrip(ctx, m, f, R, W, { veins = 14, phase = 0, sway = 0.22, beads = 0, tone = 0.35, stem = false, ...o } = {}) {
+  const { pal, lit, rng } = ctx, nv = ctx.k(64, 24), nu = ctx.k(10, 5), { pt, frameAt: fa, rimR } = mobiusShape(W, o)
+  const swing = s => (o.anchor ?? 'base') === 'base' ? Math.sin(Math.PI * s) : 0.4 + 0.5 * Math.sin(Math.PI * s)
+  const frameAt = s => { const q = fa(s); if (stem) m.root(q.p, UP, false); return q }
   m.at(f, R)
   surface(m, nu, nv, pt, {
     loop: false, thin: true, paint: (u, v, p) => {
       const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.14, x), edge = smooth(0.8, 1, x)
-      const ch = Math.abs(Math.sin((v * veins - x * 1.1) * Math.PI)) ** 18 * (1 - x * 0.35)
+      const ch = Math.abs(Math.sin((v * veins - x * 1.1) * Math.PI)) ** 18 * (1 - x * 0.35); if (stem) frameAt(v)
       const c = pal.leafAt(clamp(tone + Math.sin(Math.PI * v) * 0.38 + x * 0.25))
       m.flex(sway, swing(v), phase).skin(0.84, 0.65, 0.18).ink(ctx.mark(c, m.world(p), v), 0.62 + 0.38 * Math.sin(Math.PI * v)).glow(edge > 0.4 ? pal.glow2 : pal.glow, clamp(edge * 0.85 + mid * 0.35 + ch * 0.45) * lit)
     },
   })
-  // One single unbroken glowing rim tracing w = +1 then seamlessly w = -1!
+  // One single unbroken glowing rim tracing w = +1 then seamlessly w = -1.
   const edgePts = []
   for (let lap = 0; lap < 2; lap++) for (let i = 0; i < nv; i++) edgePts.push(pt(lap ? 0 : 1, i / nv))
-  const rimR = Math.max(0.012, W * 0.085)
   closedTube(m, edgePts, {
     sides: ctx.sides(6), keepRoot: true, radius: () => rimR,
-    paint: t => {
-      const s = (t * 2) % 1
-      m.flex(sway, swing(s), phase + t * 0.5).skin(0.75, 0.9, 0.3).ink(pal.tip, 1).glow(pal.glow2, (0.7 + 0.25 * Math.sin(t * TAU * 2)) * lit)
-    },
+    paint: t => (stem && frameAt((t * 2) % 1), m.flex(sway, swing((t * 2) % 1), phase)).skin(0.75, 0.9, 0.3).ink(pal.tip, 1).glow(pal.glow2, (0.7 + 0.25 * Math.sin(t * TAU * 2)) * lit),
   })
   if (beads > 0) {
     const nb = ctx.count(beads)
     for (let i = 0; i < nb; i++) {
       const t = (i + 0.5) / nb, idx = Math.floor(t * edgePts.length) % edgePts.length, p = edgePts[idx]
       const s = (t * 2) % 1, q = frameAt(s), d = norm(add(mul(q.B, t < 0.5 ? 1 : -1), mul(q.N, rng.range(-0.3, 0.3))))
-      turned(m, p, d, rimR * rng.range(1.4, 2.2), PROFILES.drop, {
-        sides: 6, paint: v => m.flex(sway, swing(s), phase + t * 0.5).skin(0.8, 0.95).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, (0.5 + 0.5 * v) * lit),
+      turned(m, p, d, rimR * rng.range(1.4, 2.2), rooted(PROFILES.drop, 0.4), {
+        sides: 6, paint: () => (stem && frameAt(s), m.flex(sway, swing(s), phase)).skin(0.8, 0.95).ink(pal.nubAt(0.7)).glow(pal.glow2, 0.75 * lit),
       })
     }
   }
