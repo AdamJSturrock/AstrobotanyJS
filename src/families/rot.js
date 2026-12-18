@@ -1,7 +1,7 @@
 // Families of team rot: the Underglow, the dark floor of the forest. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, frame, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, frame, len, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { annulus, capBox, capOptions, capRs, cords, fungusColours, limbAt, rootAt, shade, share, spaceCaps, stemTube, UP, volva } from '../parts/rot.js'
@@ -9,7 +9,7 @@ import { cageColours, egg } from '../parts/rot-veil.js'
 import { moss, woodCentre } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
-import { orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
+import { HEAD_ROOM, orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
 import { murmurColours, murmurOpts } from '../parts/rot-murmur.js'
 import '../parts/rot-wyrm.js'
 import { curve } from '../core/math.js'
@@ -203,16 +203,22 @@ defineFamily({
     for (const l of sk.limbs) if (l.nodes[0].p[1] < 0.01) leaves(ctx.fork('leaf' + sk.limbs.indexOf(l)), m, l.nodes[0].p, rng.int(3, 6), H * rng.range(0.1, 0.18))
     if (sk.web) {
       // Anchor the web on each stem, spin it, and hang a head at the hub.
-      const anchors = sk.limbs.flatMap(l => [0.45, 0.72, 0.95].map(f => limbAt(l, limbAt(l, 0).length * f).p)), hub = [0, 0, 0]
-      for (const p of anchors) for (let i = 0; i < 3; i++) hub[i] += p[i] / anchors.length
+      const anchors = sk.limbs.flatMap(l => [0.45, 0.72, 0.95].map(f => limbAt(l, limbAt(l, 0).length * f))), hub = [0, 0, 0]
+      for (const q of anchors) for (let i = 0; i < 3; i++) hub[i] += q.p[i] / anchors.length
       hub[1] *= 1.05
-      web(ctx.fork('web'), m, hub, anchors, o)
+      const at = web(ctx.fork('web'), m, hub, anchors, o)
       const R = H * 0.22 * size, k = { lantern: 0.6 * (o.squash * 1.05), armillary: 0.62 * 1.25, orbit: 0.75 * 0.9 }[ctx.genome.tip] ?? 0.6
-      m.bind(0.6, 0.3).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('hub'), m, frame(mad(hub, UP, -R * k), UP), R, null)
+      m.bind(at.flex, at.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('hub'), m, frame(mad(hub, UP, -R * k), UP), R, { hold: { pivot: hub, rigid: true } }) // caught at the hub, it moves with the threads
       sk.tips.forEach(t => { m.at().bind(t.flex, t.phase).flex(0); seed(ctx.fork('bud'), m, mad(t.p, t.dir, t.cap * 0.4), t.cap * 0.4, o) })
       return
     }
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('orb' + i), m, frame(t.p, t.hang ? [0, -1, 0] : steer(t.dir, UP, 0.5)), (t.cap ?? ctx.height * 0.15) * size, t) })
+    // A head keeps clear of the other stalks, or its petals and rings swing through them.
+    const [room, along] = HEAD_ROOM[ctx.genome.tip] ?? [1, 0.8]
+    sk.tips.forEach((t, i) => {
+      const y = t.hang ? [0, -1, 0] : steer(t.dir, UP, 0.5); let R = (t.cap ?? ctx.height * 0.15) * size
+      for (let k = 0; k < 8; k++) { const c = mad(t.p, y, R * along), d = Math.min(...sk.limbs.filter(l => l !== t.limb && l.nodes.at(-1).p !== t.limb.nodes[0].p || l.nodes.at(-1).p === t.limb.nodes[0].p && t.hang).flatMap(l => l.nodes.map(n => len(sub(n.p, c)) - n.r)), 1e9); if (d > R * room * 1.05 || R < (t.cap ?? 0) * size * 0.5) break; R *= 0.9 }
+      m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('orb' + i), m, frame(t.p, y), R, t)
+    })
   },
 })
 
