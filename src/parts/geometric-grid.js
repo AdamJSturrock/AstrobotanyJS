@@ -79,3 +79,31 @@ export function gridwood(ctx, m) {
 }
 /** The point at arc length s along a polyline, and the one after it. */
 const atLen = (pts, s) => { let acc = 0; for (let i = 1; i < pts.length; i++) { const d = dist(pts[i - 1], pts[i]); if (acc + d >= s) return { p: lerp(pts[i - 1], pts[i], (s - acc) / (d || 1)), next: pts[i] }; acc += d } return { p: pts[pts.length - 1], next: mad(pts[pts.length - 1], norm(sub(pts[pts.length - 1], pts[pts.length - 2])), 1) } }
+
+/** Stairtrees: square plates wind up a column like a spiral stair, each plate a leaf, a ripple climbing them. */
+export function stairtree(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('plan', r => r.pick(['stair', 'double', 'whorls', 'stair', 'twist']))
+  const o = ctx.once('stair', r => ({ shape: r.pick(['cone', 'spindle', 'column', 'cone']), slab: r.chance(0.3), facets: r.chance(0.5) ? r.pick([4, 6, 8]) : 0, tilt: r.range(0.05, 0.35), veins: r.int(3, 6), wedge: r.range(0, 0.6) }))
+  const top = H * 0.96, r0 = H * g.girth, ph0 = rng.next(), n = Math.round(g.plates), turn = TAU / mix(9, 22, g.tight), spirals = kind === 'double' ? 2 : 1
+  const profile = t => ({ cone: 1.05 - t * 0.85, spindle: 0.35 + 0.8 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.05)), column: 0.8 - t * 0.25 })[o.shape]
+  stockRoots(ctx, m, r0)
+  // The column: faceted or round, ringed where each plate leaves it.
+  const axis = t => [Math.sin(t * 2.2 + ph0 * 6) * H * 0.02, t * top, Math.cos(t * 1.7 + ph0 * 6) * H * 0.02], pts = Array.from({ length: 33 }, (_, i) => axis(i / 32))
+  m.angular = o.facets ? { square: 0, facets: o.facets } : null
+  m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(12), cap: 'point', radius: t => r0 * (1.1 - t * 0.75) * (1 + 0.8 * Math.exp(-t * 18)), twist: o.facets ? 2.5 : 0, paint: (t, a, p) => m.root(axis(t), UP, false).bind(t * 0.8, ph0).flex(0).skin(0.3, 0.55).ink(ctx.mark(pal.stemAt(0.08 + t * 0.85), p, t), ctx.ground(p)).glow(pal.glow, (o.facets ? Math.abs(Math.cos(a * o.facets / 2)) ** 10 : 0.1) * (0.2 + 0.4 * t) * ctx.lit) })
+  m.angular = null
+  for (let s = 0; s < spirals; s++) for (let i = 0; i < n; i++) {
+    const t = mix(0.1, 0.93, (i + 0.5) / n), whorl = kind === 'whorls' ? Math.floor(i / 5) : 0, a = kind === 'whorls' ? (i % 5) / 5 * TAU + whorl * 0.6 : i * turn * (s ? -1 : 1) + s * Math.PI, c = axis(t), out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)]
+    if (kind === 'whorls' && (Math.floor(i / 5) % 2)) continue
+    const W = H * g.spread * profile(t) * rng.range(0.92, 1.08), w = Math.max(W * 0.2, Math.min(W * 0.42, turn * (r0 + W * 0.5) * 0.42)) * (kind === 'twist' ? 0.75 : 1), ph = frac(t * 2.4 + s * 0.5), lift = o.tilt + t * 0.15, twist = kind === 'twist' ? t * 2.2 : 0
+    const base = mad(c, out, r0 * 0.6), x = norm(add(mul(out, Math.cos(lift)), [0, Math.sin(lift), 0])), z = rotate(side, x, twist), y = cross(z, x)
+    m.at().anchor(base, x).bind(t * 0.8, ph0)
+    if (o.slab) { m.at({ o: mad(base, x, W * 0.5), x: z, y, z: mul(x, -1) }, 1).anchor(base, x).flex(W * 0.08 / 1, 0.5, ph); box(m, [w, w * 0.08, W * 0.5], w * 0.04, (edge, q, p) => m.flex(W * 0.12, clamp(0.5 - p[2] / W), ph).skin(0.25, 0.6).ink(pal.leafAt(clamp(0.25 + t * 0.6 + edge * 0.2))).glow(pal.glow, edge * 0.5 * ctx.lit)) }
+    else surface(m, ctx.k(6, 3), ctx.k(9, 4), (u, v) => { const half = w * mix(1 - o.wedge, 1, u), q = (v * 2 - 1) * half; return add(add(base, mul(x, u * W)), add(mul(z, q), mul(y, W * (0.08 * u * u + 0.05 * (q / w) ** 2)))) }, { thin: true, paint: (u, v) => { const q = Math.abs(v * 2 - 1), vein = Math.abs(Math.cos(q * o.veins * Math.PI)) ** 20 * (1 - u * 0.3), edge = Math.max(smooth(0.9, 1, u), smooth(0.88, 1, q)); m.flex(W * 0.16, u, ph).skin(0.7, 0.55, 0.1).ink(pal.leafAt(clamp(0.2 + t * 0.55 + u * 0.2)).map(k => k * (1 - vein * 0.2)), 0.6 + 0.4 * u).glow(edge > vein ? pal.glow2 : pal.glow, (vein * 0.3 + edge * 0.55) * ctx.lit) } })
+  }
+  // The finial: a bud of small plates curling shut round a light.
+  const tipP = axis(1), k = rng.int(7, 12)
+  for (let i = 0; i < k; i++) { const a = i * 2.4, out = [Math.cos(a), 0, Math.sin(a)], s = H * 0.035 * (1 - i / k * 0.5), base = mad(tipP, UP, -H * 0.03 + i * H * 0.004), x = norm(add(mul(out, 0.35), [0, 1, 0])), z = [-Math.sin(a), 0, Math.cos(a)], y = cross(z, x); m.at().anchor(tipP, UP).bind(0.85, ph0); surface(m, 3, 5, (u, v) => add(add(base, mul(x, u * s * 1.6)), add(mul(z, (v * 2 - 1) * s * 0.5 * (1 - u * 0.4)), mul(y, -u * u * s * 0.6))), { thin: true, paint: (u) => m.flex(s * 0.3, u, i / k).skin(0.7, 0.6).ink(pal.discAt(0.4 + u * 0.5)).glow(pal.glow2, u * 0.6 * ctx.lit) }) }
+  m.at().bind(0.85, ph0); turned(m, mad(tipP, UP, H * 0.01), UP, H * 0.012, PROFILES.drop, { sides: ctx.sides(8), paint: () => m.flex(0).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
+  m.at()
+}

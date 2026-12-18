@@ -5,7 +5,7 @@ import { cubebloom } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
-import { gridwood } from '../parts/geometric-grid.js'
+import { gridwood, stairtree } from '../parts/geometric-grid.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -68,4 +68,13 @@ defineFamily({
   genes: { girth: [0.022, 0.034], arms: [3, 6, 4, 'Arms', 'shape'], tiers: [2, 3, 2.4, 'Forks', 'shape'], spread: [0.3, 1], leafSize: [0.03, 0.05, 0.04, 'Leaf size', 'cover'],
     run: [0.7, 1], train: [2, 5], signal: [0.3, 0.7], sharp: [0.5, 1], restless: [0, 0.3], breath: [0, 0.3], wave: [0.2, 0.7], spark: [0, 0.3], ring: [0, 0] },
   build: gridwood,
+})
+
+defineFamily({
+  id: 'stairtree', poster: 17, name: 'Stairtrees', habitat: 'canopy', echo: 'spiral aloes and the leaf stairs of pines',
+  about: 'Square plates wind up a single column like the treads of a spiral stair, each plate a leaf, wide below and narrow above. A ripple climbs the stair, and a bud of curled plates waits at the top.',
+  height: [2, 8], skins: { plain: 3, banded: 1, mottled: 1 }, roots: { web: 2, sprawl: 1, none: 1 }, nouns: ['stair', 'spiral', 'tread', 'tower', 'flight'],
+  genes: { plates: [20, 50, 34, 'Plates', 'shape'], tight: [0, 1, 0.5, 'Tight turn', 'shape'], girth: [0.018, 0.03], spread: [0.22, 0.4],
+    wave: [0.5, 1], ring: [0.4, 1], signal: [0.15, 0.4], run: [0.3, 0.8], breath: [0.1, 0.5], restless: [0, 0.3], sharp: [0.3, 0.8], spark: [0, 0.2] },
+  build: stairtree,
 })
