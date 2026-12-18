@@ -55,7 +55,7 @@ export const SHOTS = [
       const r = room(ctx, LOOKS.void, { floor: 6, size: 3, fov: 30 }), g = resolve({ family: 'blackhole', seed: 7 }), p = plant(ctx, g, { detail: 1, height: 1.6 })
       r.scene.add(p); const f = finish(r.scene, r.camera, { bloom: 0.9, dof: [3, 1.2, 2] })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { glow: 2.4, exposure: 1.1, time: 30 + lt }); f.u.bloom.value = 1
+        reset(ctx.renderer, { glow: 1.5, pulse: 0.5, exposure: 1, time: 30 + lt }); f.u.bloom.value = 0.55
         const k = smoother(lt / 6); aim(r.camera, { p: [0.6, 0.35, 4.4], at: [0, 0.85, 0], fov: 30 }, { p: [0.15, 0.75, 2.3], at: [0, 0.95, 0], fov: 26 }, k)
         f.u.focus.value = r.camera.position.distanceTo(new THREE.Vector3(0, 0.9, 0))
       } }

@@ -23,7 +23,7 @@ const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); rend
 
 async function build() {
   await renderer.init(); size()
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   fx = post(renderer)
   const ctx = { renderer, env: environment(renderer), preview, detail: preview ? 0.45 : 1 }
   for (const s of list) {
