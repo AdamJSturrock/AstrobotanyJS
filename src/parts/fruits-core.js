@@ -1,4 +1,4 @@
-// Shared anatomy helpers for fruit pass and alien fruit families: watertight shells, safe riding mounts, leaves, drops and roots.
+// Shared anatomy helpers for fruit pass and alien fruit families: watertight shells, safe riding mounts, foliage, drops and roots.
 import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
@@ -19,8 +19,15 @@ export const CLOSED_DROP = [[0, 0], [0.34, 0.25], [0.76, 0.85], [1, 1.55], [0.84
 export const CLOSED_SEED = [[0, 0], [0.55, 0.3], [0.92, 0.9], [0.72, 1.65], [0.32, 2.2], [0, 2.5]]
 export const CLOSED_SPIKE = [[0, -0.35], [0.85, 0], [0.52, 0.95], [0.22, 1.9], [0, 2.6]]
 
-/** Drop near-duplicate consecutive points so frames() and tube() never divide by zero. */
+/** Drop near-duplicate consecutive points (or frames) so frames() and tube() never divide by zero. */
 export function cleanPath(pts, eps = 1e-5) {
+  if (!pts?.length) return [[0, 0, 0], [0, eps * 10, 0]]
+  if (pts[0]?.o) {
+    const out = []
+    for (const f of pts) if (!out.length || dist(f.o, out[out.length - 1].o) > eps) out.push(f)
+    if (out.length === 1) { const f = out[0]; out.push({ ...f, o: mad(f.o, f.y, eps * 10), t: 1 }) }
+    return out
+  }
   const out = []
   for (const p of pts) if (!out.length || dist(p, out[out.length - 1]) > eps) out.push(p)
   if (out.length === 1) out.push([out[0][0], out[0][1] + eps * 10, out[0][2]])
@@ -43,15 +50,20 @@ export function limbGap(p, limbs, skip = null) {
   return d
 }
 
-/** Create a skeleton limb from a polyline, carrying length and rhythm from parent node `from`. */
-export function limbOf(G, pts, r0, r1, depth, from, tip = false) {
+/** Create a skeleton limb from a polyline, carrying length, optional root flare and rhythm from parent node `from`. */
+export function limbOf(G, pts, r0, r1, depth, from, tip = false, flare = 0) {
   const clean = cleanPath(pts)
   let L = from?.len ?? 0
-  const ph = from?.phase ?? G.rng.next()
-  const nodes = clean.map((p, i) => { if (i) L += dist(p, clean[i - 1]); return { p, r: mix(r0, r1, i / (clean.length - 1)), len: L, phase: ph } })
-  const l = { nodes, depth, dir: norm(sub(clean[clean.length - 1], clean[clean.length - 2])) }
+  const ph = from?.phase ?? G.rng.next(), n = clean.length - 1
+  const nodes = clean.map((p, i) => {
+    if (i) L += dist(p, clean[i - 1])
+    const u = i / n
+    const r = mix(r0, r1, u) * (flare ? 1 + flare * Math.exp(-u * 11) : 1)
+    return { p, r, len: L, phase: ph }
+  })
+  const l = { nodes, depth, dir: norm(sub(clean[n], clean[n - 1])) }
   G.limbs.push(l)
-  if (tip) G.tips.push({ limb: l, node: nodes[nodes.length - 1], p: clean[clean.length - 1], dir: l.dir, r: r1, depth })
+  if (tip) G.tips.push({ limb: l, node: nodes[n], p: clean[n], dir: l.dir, r: r1, depth })
   return l
 }
 
@@ -61,20 +73,37 @@ export const foot = (r, p = [0, 0, 0]) => ({
   tips: [],
 })
 
-/** Stock roots re-pivoted on the soil as stems so they swell with the tree and never slip. */
-export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
-  const from = m.n, kind = ctx.genome.roots
+/** Stock roots re-pivoted on the soil as stems so they swell with the tree and never slip. Supports multi-footed plants. */
+export function groundRoots(ctx, m, sk, { label = 'roots', share = 1, feet = null } = {}) {
+  const kind = ctx.genome.roots
   if (!kind || kind === 'none') return
-  const c = ctx.fork(label)
-  m.at().flex(0).glow()
-  ROOTS[kind]({ ...c, g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * share)) } }, m, sk)
-  if (ctx.g.deep) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), sk)
-  const R = m.rootA, P = m.posA, still = kind === 'stilts'
-  for (let i = from; i < m.n; i++) {
-    const j = i * 7
-    R[j] = P[i * 3]; R[j + 1] = still ? P[i * 3 + 1] : 0; R[j + 2] = P[i * 3 + 2]
-    R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0
+  const list = feet?.length ? feet : [null]
+  const per = share / Math.max(1, Math.sqrt(list.length))
+  list.forEach((ft, idx) => {
+    const from = m.n, t0 = m.solid.length
+    const s = ft ? (ft.limb ? { limbs: [ft.limb], tips: [] } : foot(ft.r, ft.p)) : sk
+    const c = ctx.fork(label + (idx ? idx : ''))
+    m.at().flex(0).glow()
+    ROOTS[kind]({ ...c, g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * per)) } }, m, s)
+    if (ctx.g.deep && idx === 0) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), s)
+    seal(m, t0)
+    const R = m.rootA, P = m.posA, still = kind === 'stilts'
+    for (let i = from; i < m.n; i++) {
+      const j = i * 7
+      R[j] = P[i * 3]; R[j + 1] = still ? P[i * 3 + 1] : 0; R[j + 2] = P[i * 3 + 2]
+      R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0
+    }
+  })
+}
+
+/** Collect every grounded trunk/vine foot from a skeleton (depth 0 limbs whose first node sits on the floor). */
+export function groundFeet(sk, H) {
+  const feet = []
+  for (const l of sk.limbs) {
+    const n0 = l.nodes[0]
+    if (n0 && n0.p[1] < H * 0.03 && !feet.some(f => dist(f.p, n0.p) < Math.max(f.r, n0.r) * 1.5)) feet.push({ p: [n0.p[0], 0, n0.p[2]], r: n0.r, limb: l })
   }
+  return feet
 }
 
 /** Close any open solid rings written since index t0 so nothing ever leaves a see-through hole. */
@@ -122,19 +151,22 @@ export function ripenessOf(ctx, fallback = 0.72) {
   return s == null ? base : clamp(base * 0.45 + seasonRipeness(s) * 0.65, 0, 1)
 }
 
-/** Ripeness-driven skin colour: unripe leaf-green shifting to vivid blush/disc as ripeness rises. */
+/** Ripeness-driven skin colour: unripe leaf-green shifting to deep saturated blush/disc as ripeness rises. */
 export function ripeTone(pal, ripe, v = 0.5, side = 0.5, unripe = null, target = null) {
-  const raw = unripe ?? pal.leafAt(clamp(0.25 + v * 0.35))
-  const full = target ?? pal.discAt(clamp(0.25 + v * 0.45 + side * 0.25))
+  const raw = unripe ?? pal.leafAt(clamp(0.18 + v * 0.32))
+  const full = target ?? mixc(pal.backAt(clamp(0.22 + v * 0.36 + side * 0.16)), pal.discAt(clamp(0.28 + v * 0.34 + side * 0.16)), 0.45)
   return mixc(raw, full, smooth(0.08, 0.82, ripe + side * 0.16 - 0.08))
 }
 
-/** Build a tree skeleton's woody limbs as part = 0 stems with optional bark flutes or horizontal cherry bands. */
+/** Deep saturated jewel tint for translucent glass skins so they stay rich instead of chalky white. */
+export const glassTint = (pal, ripe, v = 0.5, side = 0.5) => tint(mixc(pal.backAt(clamp(0.22 + v * 0.32)), ripeTone(pal, ripe, v, side), 0.7), 0.72)
+
+/** Build a tree skeleton's woody limbs as watertight part = 0 stems with optional bark flutes or horizontal cherry bands. */
 export function barkLimbs(ctx, m, limbs, { ribs = 6, band = 0, dark = 1, glow = 0.15, pale = 0 } = {}) {
   const { pal, lit } = ctx
   m.skin(0.22, band ? 0.65 : 0.4)
   for (const l of limbs) {
-    const sides = l.depth === 0 ? 12 : l.depth === 1 ? 8 : 5
+    const sides = l.depth === 0 ? 12 : l.depth === 1 ? 8 : 5, t0 = m.solid.length
     limbTube(ctx, m, l, {
       sides, dense: l.depth > 1 ? 1.5 : 2,
       section: ribs ? (a, t) => 1 + 0.07 * Math.sin(a * ribs + t * 8) : undefined,
@@ -150,6 +182,7 @@ export function barkLimbs(ctx, m, limbs, { ribs = 6, band = 0, dark = 1, glow = 
         return [pal.glow, g * lit]
       } : undefined,
     })
+    seal(m, t0)
   }
 }
 
@@ -187,12 +220,12 @@ export function sitFruit(m, attachP, axis, flex, stemPh, fn) {
 /** Test that sphere (c, r) stays clear of the ground, other placed fruits, and all limbs except near attachP. */
 export function fruitFits(c, r, placed, limbs, H, { skipLimb = null, skipP = null, skipR = 0, minY = H * 0.04 } = {}) {
   if (c[1] - r < minY) return false
-  for (const q of placed) if (dist(q.c, c) < q.r + r + H * 0.012) return false
+  for (const q of placed) if (dist(q.c, c) < q.r + r + H * 0.01) return false
   for (const l of limbs) {
     for (let k = 1; k < l.nodes.length; k++) {
       const a = l.nodes[k - 1], b = l.nodes[k]
       if (l === skipLimb && skipP && (dist(a.p, skipP) < skipR || dist(b.p, skipP) < skipR)) continue
-      if (segDist(c, a.p, b.p) < r + Math.max(a.r, b.r) + H * 0.01) return false
+      if (segDist(c, a.p, b.p) < r + Math.max(a.r, b.r) + H * 0.008) return false
     }
   }
   return true
@@ -220,7 +253,7 @@ export function nectarDrop(ctx, m, o, dir, r, { glow = 0.95, glass = false } = {
 
 /** Small star of sepals/calyx teeth (thin, two-sided) at a fruit's stalk or flower end. */
 export function calyxStar(ctx, m, o, dir, r, { n = 5, spread = 0.65, len: L = 1.6, glow = 0.25, col = null } = {}) {
-  const { pal, lit } = ctx, f = safeFrame(o, dir), baseCol = col ?? pal.leafAt(0.25)
+  const { pal, lit } = ctx, f = safeFrame(o, dir), baseCol = col ?? pal.leafAt(0.22)
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU, out = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), side = cross(f.y, out)
     surface(m, 2, 4, (u, v) => {
@@ -234,12 +267,12 @@ export function calyxStar(ctx, m, o, dir, r, { n = 5, spread = 0.65, len: L = 1.
   }
 }
 
-/** Simple veined oval/lance leaf (thin, two-sided) growing along +y of frame f, face +z. */
-export function fruitLeaf(ctx, m, f, L, W, { cup = 0.2, curl = 0.25, serr = 0, tone = 0, glow = 0.16, flex = 0.12, ph = 0, stem = false, pin = null } = {}) {
+/** Simple veined oval/lance leaf (thin, two-sided) growing along +y of frame f, face +z. stem: true keeps dense canopies tear-free. */
+export function fruitLeaf(ctx, m, f, L, W, { cup = 0.2, curl = 0.28, serr = 0, tone = 0, glow = 0.1, flex = 0.12, ph = 0, stem = true, pin = null } = {}) {
   const { pal, lit } = ctx
   m.at(f, 1)
-  if (pin) m.anchor(pin[0], pin[1])
-  surface(m, ctx.k(4, 2), ctx.k(6, 3), (u, v) => {
+  if (!stem && pin) m.anchor(pin[0], pin[1])
+  surface(m, ctx.k(3, 2), ctx.k(5, 3), (u, v) => {
     const x = (u - 0.5) * 2, env = Math.sin(Math.PI * Math.min(1, 0.05 + v * 0.94)) ** 0.72
     const w = W * 0.5 * env * (serr ? 1 + serr * Math.sin(v * 34) : 1)
     return [x * w, v * L, Math.abs(x) ** 1.5 * w * cup + curl * v * v * L * 0.22]
@@ -248,27 +281,28 @@ export function fruitLeaf(ctx, m, f, L, W, { cup = 0.2, curl = 0.25, serr = 0, t
     paint: (u, v) => {
       const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.22, x)
       if (stem) m.root([0, v * L, curl * v * v * L * 0.22], UP, false)
-      m.flex(flex * L, v, ph).skin(0.62, 0.65).ink(tint(pal.leafAt(clamp(0.18 + tone + v * 0.45 + x * 0.15)), 0.84 + 0.16 * mid), 0.65 + 0.35 * v).glow(pal.glow, mid * v * glow * lit)
+      m.flex(flex * L, v, ph).skin(0.58, 0.65).ink(tint(pal.leafAt(clamp(0.14 + tone + v * 0.44 + x * 0.12)), 0.78 + 0.22 * mid), 0.62 + 0.38 * v).glow(pal.glow, mid * v * glow * lit)
     },
   })
   m.at()
 }
 
-/** Palmate lobed leaf (grape, fig, passionfruit) growing along +y of frame f, face +z. */
-export function lobedLeaf(ctx, m, f, size, { lobes = 5, depth = 0.45, cup = 0.18, tone = 0, glow = 0.22, flex = 0.12, ph = 0, pin = null } = {}) {
+/** Palmate lobed leaf (grape, fig, passionfruit, kiwi) growing along +y of frame f, face +z. */
+export function lobedLeaf(ctx, m, f, size, { lobes = 5, depth = 0.45, cup = 0.18, tone = 0, glow = 0.14, flex = 0.12, ph = 0, stem = true, pin = null } = {}) {
   const { pal, lit } = ctx, Th = Math.PI * 0.86
   const lobe = th => Math.abs(Math.cos(th / Th * Math.PI * lobes * 0.5))
   m.at(f, size)
-  if (pin) m.anchor(pin[0], pin[1])
-  surface(m, ctx.k(lobes * 5, 10), ctx.k(5, 3), (u, v) => {
+  if (!stem && pin) m.anchor(pin[0], pin[1])
+  surface(m, ctx.k(lobes * 4, 9), ctx.k(5, 3), (u, v) => {
     const th = (u - 0.5) * 2 * Th, R = (0.45 + 0.55 * Math.cos(th * 0.5)) * (1 - depth + depth * lobe(th) ** 0.55)
     const r = v * R * 0.62, x = Math.sin(th) * r, y = Math.cos(th) * r + 0.04 * smooth(0, 0.35, v)
     return [x, y, cup * r * r * 1.4 - 0.1 * y * y]
   }, {
     thin: true,
-    paint: (u, v) => {
+    paint: (u, v, p) => {
       const th = (u - 0.5) * 2 * Th, vein = lobe(th) ** 40
-      m.flex(flex, v, ph).skin(0.68, 0.55).ink(mixc(pal.leafAt(clamp(0.28 + tone + v * 0.24)), pal.rim, vein * 0.4), 0.65 + 0.35 * v).glow(pal.glow, vein * glow * lit)
+      if (stem) m.root([0, p[1], p[2]], UP, false)
+      m.flex(flex, v, ph).skin(0.64, 0.55).ink(mixc(pal.leafAt(clamp(0.2 + tone + v * 0.26)), pal.rim, vein * 0.32), 0.62 + 0.38 * v).glow(pal.glow, vein * glow * lit)
     },
   })
   m.at()
@@ -307,19 +341,44 @@ export function splitHull(m, nu, nvA, nvB, nvC, { openAngle = 0.9, thick = 0.18,
   })
 }
 
-/** A clean rosette of leaves at a twig tip (all sharing one pivot at tip.p so leaves never slip on each other). */
-export function leafRosette(ctx, m, o, dir, n, L, W, { flex = 0, ph = 0, tone = 0, curl = 0.25, cup = 0.2, serr = 0, glow = 0.14 } = {}) {
-  const f = safeFrame(o, dir)
-  m.bind(flex, ph)
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + ph * 6, d = norm(add(mul(f.y, 0.55), add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))))
-    const lf = safeFrame(o, d, cross(d, f.y))
-    fruitLeaf(ctx, m, lf, L * (0.8 + 0.35 * ((i * 0.618) % 1)), W, { cup, curl, serr, tone, glow, flex: 0.14, ph: ph + i * 0.09, pin: [o, f.y] })
+/** Natural foliage canopy along twigs: alternating lateral leaves on upper sides + soft tip cluster, leaving hanging fruit clear below. */
+export function foliageCanopy(ctx, m, limbs, L, W, { per = 4, serr = 0, cup = 0.22, curl = 0.35, glow = 0.08, tone = 0, spread = 0.7 } = {}) {
+  const count = Math.max(2, ctx.count(per))
+  for (const l of limbs) {
+    const n = l.nodes.length
+    if (n < 2) continue
+    for (let k = 0; k < count; k++) {
+      const frac = mix(0.28, 0.96, k / Math.max(1, count - 1)), idx = Math.min(n - 1, Math.max(1, Math.round(frac * (n - 1))))
+      const nd = l.nodes[idx], prev = l.nodes[idx - 1], dir = norm(sub(nd.p, prev.p))
+      const side = norm(cross(dir, UP).some(v => Math.abs(v) > 1e-4) ? cross(dir, UP) : perp(dir))
+      const sc = mix(1.12, 0.72, frac) * (0.85 + 0.3 * ((k * 0.618 + nd.phase * 5) % 1))
+      m.bind(nd.flex, nd.phase)
+      for (const sgn of [-1, 1]) {
+        const upBias = 0.42 + 0.25 * (1 - frac), ld = norm(add(mul(dir, 0.55), add(mul(side, sgn * spread), [0, upBias, 0])))
+        const hint = norm(cross(ld, UP).some(v => Math.abs(v) > 1e-4) ? cross(ld, UP) : side)
+        fruitLeaf(ctx, m, safeFrame(nd.p, ld, hint), L * sc, W * sc, { cup, curl, serr, tone: tone + (sgn > 0 ? 0.04 : 0), glow, flex: 0.14, ph: nd.phase + k * 0.11 + (sgn > 0 ? 0.05 : 0), stem: true })
+      }
+    }
+    const e = l.nodes[n - 1], ld = norm(add(l.dir, [0, 0.35, 0]))
+    m.bind(e.flex, e.phase)
+    fruitLeaf(ctx, m, safeFrame(e.p, ld, perp(ld)), L * 0.76, W * 0.76, { cup, curl: curl * 0.85, serr, tone: tone + 0.06, glow, flex: 0.15, ph: e.phase + 0.3, stem: true })
   }
 }
 
-/** Small 5-petalled starry blossom (used on strawberry, citrus, pomegranate, blueberry) sharing one pivot. */
-export function tinyBlossom(ctx, m, o, dir, r, { petals = 5, flex = 0, ph = 0, col = null, glow = 0.5 } = {}) {
+/** Lush rosette of leaves at a twig tip (stem: true so overlapping crowns stay tear-free in wind and beating). */
+export function leafRosette(ctx, m, o, dir, n, L, W, { flex = 0, ph = 0, tone = 0, curl = 0.35, cup = 0.22, serr = 0, glow = 0.08 } = {}) {
+  const f = safeFrame(o, dir)
+  m.bind(flex, ph)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + ph * 6, d = norm(add(mul(f.y, 0.45), add(mul(f.x, Math.cos(a)), add(mul(f.z, Math.sin(a)), [0, 0.25, 0]))))
+    const lf = safeFrame(o, d, cross(d, UP).some(v => Math.abs(v) > 1e-4) ? cross(d, UP) : f.x)
+    const sc = 0.78 + 0.38 * ((i * 0.618) % 1)
+    fruitLeaf(ctx, m, lf, L * sc, W * sc, { cup, curl, serr, tone, glow, flex: 0.14, ph: ph + i * 0.09, stem: true })
+  }
+}
+
+/** Small 5-petalled starry blossom (used on strawberry, citrus, pomegranate, cherry) sharing one pivot. */
+export function tinyBlossom(ctx, m, o, dir, r, { petals = 5, flex = 0, ph = 0, col = null, glow = 0.45 } = {}) {
   const { pal, lit } = ctx, f = safeFrame(o, dir), cP = col ?? pal.rim
   m.at(f, r).bind(flex, ph)
   for (let i = 0; i < petals; i++) {

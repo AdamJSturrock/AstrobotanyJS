@@ -3,7 +3,7 @@
 import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { surface, tube, turned } from '../core/shapes.js'
-import { calyxStar, CLOSED_BALL, CLOSED_DROP, CLOSED_SEED, CLOSED_SPIKE, DOWN, innerCore, mixc, nectarDrop, ripenessOf, ripeTone, safeFrame, seal, splitHull, tint, UP } from './fruits-core.js'
+import { calyxStar, CLOSED_BALL, CLOSED_DROP, CLOSED_SEED, CLOSED_SPIKE, DOWN, glassTint, innerCore, mixc, nectarDrop, ripenessOf, ripeTone, safeFrame, seal, splitHull, tint, UP } from './fruits-core.js'
 
 export const FRUIT_KINDS = ['berry', 'drupe', 'pome', 'citrus', 'pod', 'nut', 'cone', 'aggregate', 'multiple', 'gourd', 'capsule', 'trunk']
 
@@ -67,13 +67,13 @@ function gatherSites(m, H, isTrunk) {
   return stems.length ? stems : fallback
 }
 
-/** Draw a watertight closed stalk from p0 to p1 (starts at radius 0 at p0 so it has no open cap). */
-function drawStalk(ctx, m, p0, p1, r, col = null) {
-  const { pal } = ctx, mid = lerp(p0, p1, 0.5)
+/** Draw a watertight closed stalk from slightly inside host p0 to p1 so it joins cleanly without open caps. */
+function drawStalk(ctx, m, p0, p1, r, n0 = null, col = null) {
+  const { pal } = ctx, start = n0 ? mad(p0, n0, -r * 0.35) : p0, mid = lerp(p0, p1, 0.5)
   const t0 = m.solid.length
-  tube(m, [p0, lerp(p0, mid, 0.15), mid, p1], {
+  tube(m, [start, p0, mid, p1], {
     sides: Math.max(3, ctx.sides(4)), keepRoot: true, cap: 'round',
-    radius: t => t < 0.01 ? 0 : r * mix(1.05, 0.75, t) * (1 + 0.35 * smooth(0.8, 1, t)),
+    radius: t => t < 0.01 ? 0 : r * mix(1.08, 0.75, t) * (1 + 0.35 * smooth(0.8, 1, t)),
     paint: t => m.skin(0.3, 0.4).ink(col ?? pal.stemAt(0.55 + t * 0.3)).glow(),
   })
   seal(m, t0)
@@ -100,8 +100,8 @@ const BODIES = {
     }, {
       loop: true, glass: true,
       paint: (u, v) => {
-        const vein = Math.abs(Math.cos(u * TAU * 3)) ** 14
-        m.skin(0.88 - vein * 0.35, 0.95, 0.25).ink(ripeTone(pal, ripe, v, vein)).glow(pal.glow, (0.05 + vein * 0.5 * ripe + split * 0.2) * lit)
+        const vein = Math.abs(Math.cos(u * TAU * 3)) ** 18
+        m.skin(0.88 - vein * 0.3, 0.95, 0.25).ink(glassTint(pal, ripe, v, vein)).glow(pal.glow, vein * 0.48 * ripe * lit)
       },
     })
     calyxStar(ctx, m, [0, -1.04, 0], DOWN, 0.24, { n: 5, spread: 0.7, len: 1.2, glow: 0.4 * ripe })
@@ -123,7 +123,7 @@ const BODIES = {
       loop: true, glass: ripe > 0.4,
       paint: (u, v) => {
         const a = u * TAU, side = 0.5 + 0.5 * Math.cos(a + seed * 3), cleft = Math.exp(-(((a - Math.PI) * 3) ** 2))
-        m.skin(0.45 + ripe * 0.32, 0.92, 0.12).ink(ripeTone(pal, ripe, v, side)).glow(pal.glow, (cleft * split * 0.85 + ripe * 0.12) * lit)
+        m.skin(ripe > 0.4 ? 0.84 : 0.45, 0.92, 0.12).ink(ripe > 0.4 ? glassTint(pal, ripe, v, side) : ripeTone(pal, ripe, v, side)).glow(pal.glow, cleft * split * 0.85 * lit)
       },
     })
     if (split > 0.3) nectarDrop(ctx, m, [0, -1.24, 0], DOWN, 0.13 * split)
@@ -171,7 +171,7 @@ const BODIES = {
       return [d[0] * k, d[1] * k * 0.92, d[2] * k]
     }, {
       loop: true, glass: true,
-      paint: (u, v) => m.skin(0.72 + ripe * 0.16, 0.95, 0.15).ink(ripeTone(pal, ripe, v, 0.5)).glow(pal.glow, 0.08 * ripe * lit),
+      paint: (u, v) => m.skin(0.86, 0.95, 0.15).ink(glassTint(pal, ripe, v, 0.5)).glow(),
     })
     if (ripe > 0.75) nectarDrop(ctx, m, [0, -0.92, 0], DOWN, 0.12 * smooth(0.75, 1, ripe))
   },
@@ -257,7 +257,7 @@ const BODIES = {
   /** Raspberry-like aggregate cluster of glossy drupelet beads tightly packed round a glowing core. */
   aggregate(ctx, m, ripe, seed) {
     const { pal, lit } = ctx, split = smooth(0.68, 1, ripe)
-    innerCore(ctx, m, -0.75, 0.92, 0.34, 0.5 + ripe * 0.5)
+    innerCore(ctx, m, -0.95, 0.92, 0.34, 0.5 + ripe * 0.5)
     const n = ctx.count(10) + 6
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, a = i * GOLDEN + seed * 4, env = Math.sin(Math.PI * (0.12 + 0.84 * t)) ** 0.65
@@ -318,7 +318,7 @@ const BODIES = {
   capsule(ctx, m, ripe, seed) {
     const { pal, lit } = ctx, open = smooth(0.3, 0.95, ripe), valves = 4 + (Math.floor(seed * 3) % 2)
     // Blazing seed column exposed inside as the valves flare back
-    turned(m, [0, -0.75, 0], UP, 1, [[0, 0], [0.28, 0.35], [0.34, 0.95], [0.2, 1.55], [0, 1.75]], {
+    turned(m, [0, -0.84, 0], UP, 1, [[0, 0], [0.28, 0.35], [0.34, 0.95], [0.2, 1.55], [0, 1.84]], {
       sides: 5, paint: v => m.skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, (0.25 + open * 0.75) * lit),
     })
     for (let i = 0; i < valves; i++) {
@@ -460,7 +460,7 @@ export function runFruitPass(ctx, m) {
       turned(m, [0, 0, 0], UP, 0.42, [[0, 0], [1, 0.2], [0.85, 0.65], [0, 0.85]], { sides: 5, paint: () => m.skin(0.2, 0.3).ink(ctx.pal.stemAt(0.35)).glow() })
       BODIES.trunk(ctx, m, ripe, ph * 19 + tries)
     } else {
-      drawStalk(ctx, m, p0, stalkEnd, r * 0.09)
+      drawStalk(ctx, m, p0, stalkEnd, r * 0.09, n0)
       const f = safeFrame(c, norm(sub(p0, c)))
       m.at(f, r)
       BODIES[kind](ctx, m, ripe, ph * 19 + tries)
@@ -471,7 +471,7 @@ export function runFruitPass(ctx, m) {
       m.n = from; m.solid.length = lens[0]; m.veil.length = lens[1]; m.clear.length = lens[2]
       break
     }
-    bindToHost(m, v, p0, ax, span, seated ? 0 : Math.min(span * 0.24, H * 0.035), ph, from)
+    bindToHost(m, v, p0, ax, span, (seated || rootless) ? 0 : Math.min(span * 0.24, H * 0.035), ph, from)
     placed.push({ c, r: bound })
   }
   m.at().thin(false).glass(false).flex(0).glow()
