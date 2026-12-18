@@ -43,11 +43,18 @@ FORMS.softtree = (rng, g) => {
 /** Swollen translucent flesh melted at every fork, dressed with spicules lying in the skin. */
 STEMS.spicule = (ctx, m, sk) => {
   const { pal, rng } = ctx, o = ctx.once('soft', r => softOptions(r, ctx.g)), thick = sk.limbs.reduce((a, l) => Math.max(a, l.nodes[0].r), 0), seed = rng.range(0, 90), lump = thick * rng.range(0.05, 0.12)
-  const field = limbField(sk, { blend: 0.8, shape: (d, x, y, z) => d + lump * fbm(x / thick * 2 + seed, y / thick * 0.8, z / thick * 2, 2) })
+  // Twigs stay thicker than the grid that draws them, or a coarse tree breaks into islands with its blossoms in the water.
+  const cell = thick / (ctx.detail > 0.75 ? 7 : ctx.detail > 0.4 ? 5 : 3.5), fat = { ...sk, limbs: sk.limbs.map(l => ({ ...l, nodes: l.nodes.map(n => ({ ...n, r: Math.max(n.r, cell * 0.7) })) })) }
+  const field = limbField(fat, { blend: 0.8, shape: (d, x, y, z) => d + lump * fbm(x / thick * 2 + seed, y / thick * 0.8, z / thick * 2, 2) })
   const flesh = t => mixc(mixc(pal.stemAt(0.25 + t * 0.6), pal.disc, 0.3), pal.thread, 0.12 + 0.2 * t)
-  implicit(m.at(), { min: field.min, max: field.max, cell: thick / (ctx.detail > 0.75 ? 7 : ctx.detail > 0.4 ? 5 : 3.5), near: field.near,
-    write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z], vein = smooth(0.12, 0, Math.abs(fbm(x / thick * 3 + seed, y / thick * 1.2, z / thick * 3, 3))); m.skin(0.9, 0.65, 0.1).bind(w.flex, w.phase).flex(0).ink(ctx.mark(shade(flesh(w.t), 0.85 + 0.15 * vein), p, w.t), ctx.ground(p)).glow(pal.glow, vein * 0.18 * ctx.lit) },
+  implicit(m.at(), { min: field.min, max: field.max, cell, near: field.near,
+    // Each point of the flesh swells about the branch axis under it, not about the plant's foot.
+    write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z], vein = smooth(0.12, 0, Math.abs(fbm(x / thick * 3 + seed, y / thick * 1.2, z / thick * 3, 3))); m.root(w.axis, UP, false).skin(0.9, 0.65, 0.1).bind(w.flex, w.phase).flex(0).ink(ctx.mark(shade(flesh(w.t), 0.85 + 0.15 * vein), p, w.t), ctx.ground(p)).glow(pal.glow, vein * 0.18 * ctx.lit) },
   })
+  // Where the flesh really is along a normal from a point on the skeleton: the lumpy skin, not the bare limb radius.
+  // Kept on the skeleton so knobs find the skin too.
+  const sd = q => { const f = field.near(q[0], q[1], q[2], thick); return f ? f(q[0], q[1], q[2]) : thick }
+  sk.skin = (s, sink = 0.3) => { const a = mad(s.p, s.n, -s.r * 0.999 * (s.inset ?? 1)); let h = Math.max(s.r, cell * 0.7); for (let i = 0; i < 4; i++) h -= sd(mad(a, s.n, h)); return mad(a, s.n, h - cell * sink) }
   // Spicules: spindle-shaped sclerites lying along the skin, crowded on the trunk, sparse on twigs.
   const n = ctx.count(Math.round(420 * o.spicules * Math.sqrt(sk.limbs.length / 8 + 0.5) * (o.plan === 'xenia' ? 0.1 : 1)))
   m.skin(0.4, 0.8)
@@ -55,7 +62,7 @@ STEMS.spicule = (ctx, m, sk) => {
     if (s.p[1] < s.r) return
     const k = s.r * rng.range(0.06, 0.12) * o.needle, d = norm(add(s.dir, mul(cross(s.n, s.dir), rng.range(-0.8, 0.8))))
     m.bind(s.flex, s.phase).flex(0)
-    turned(m, mad(mad(s.p, s.n, s.r * 0.22 + lump), d, -k * 3), d, k, [[0, 0], [0.6, 1.2], [1, 3], [0.6, 4.8], [0, 6]], { sides: 4, paint: v => m.ink(o.pale ? mixc(pal.tip, pal.thread, v) : shade(pal.nubAt(0), 0.75 + 0.25 * Math.sin(v * Math.PI)), 0.85).glow(pal.glow2, 0.12 * ctx.lit) })
+    turned(m, mad(sk.skin(s), d, -k * 3), d, k, [[0, 0], [0.6, 1.2], [1, 3], [0.6, 4.8], [0, 6]], { sides: 4, paint: v => m.ink(o.pale ? mixc(pal.tip, pal.thread, v) : shade(pal.nubAt(0), 0.75 + 0.25 * Math.sin(v * Math.PI)), 0.85).glow(pal.glow2, 0.12 * ctx.lit) })
   }, { from: 0.02, to: 0.92, inset: 1 })
 }
 
@@ -63,7 +70,7 @@ STEMS.spicule = (ctx, m, sk) => {
 COVERS.knobs = (ctx, m, sk) => {
   const { pal, rng } = ctx
   m.at().skin(0.7, 0.6)
-  onStems(ctx, sk, ctx.count(Math.round(90 * (ctx.g.coverDensity ?? 1))), s => { if (s.p[1] < s.r) return; const k = s.r * rng.range(0.18, 0.3); m.bind(s.flex, s.phase).flex(0); turned(m, mad(s.p, s.n, s.r * 0.05), s.n, k, PROFILES.nub, { sides: ctx.sides(6), paint: v => m.ink(mixc(pal.discAt(0.35), pal.disc, v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.4 * ctx.lit) }) }, { from: 0.4, inset: 1.05 })
+  onStems(ctx, sk, ctx.count(Math.round(90 * (ctx.g.coverDensity ?? 1))), s => { if (s.p[1] < s.r) return; const k = s.r * rng.range(0.18, 0.3); m.bind(s.flex, s.phase).flex(0); turned(m, sk.skin ? sk.skin({ ...s, inset: 1.05 }, 0.5) : mad(s.p, s.n, s.r * 0.05), s.n, k, PROFILES.nub, { sides: ctx.sides(6), paint: v => m.ink(mixc(pal.discAt(0.35), pal.disc, v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.4 * ctx.lit) }) }, { from: 0.4, inset: 1.05 })
 }
 
 /** A blossom of eight-armed polyps on a soft knot: tight bunches on a carnation tree, a pom-pom of feathered hands on xenia. R is its radius. */
@@ -75,7 +82,8 @@ ORGANS.blossom = (ctx, m, f, R, tip) => {
   spiral(n, (i, q, a) => {
     const b = (1 - q) * Math.PI / 2 * 0.9, d0 = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], base = [d0[0] * dome * 0.8, 0.12 + d0[1] * dome * 0.45, d0[2] * dome * 0.8]
     const L = o.stalk * rng.range(0.75, 1.2), d = norm(add(d0, mul(up, 0.5))), ph = ph0 + i * 0.07, amp = (L + o.arm) * 0.4
-    const stalk = streamPath(base, d, L, { steps: ctx.k(5, 3), goal: norm(add(up, mul(drift, 0.4))), pull: 1.2, wob: 0.15, q: rng.range(0, 9) })
+    // Each stalk starts inside the knot, so the outer ring grows out of it instead of standing just off it.
+    const stalk = [[base[0] * 0.55, base[1] * 0.8, base[2] * 0.55], ...streamPath(base, d, L, { steps: ctx.k(5, 3), goal: norm(add(up, mul(drift, 0.4))), pull: 1.2, wob: 0.15, q: rng.range(0, 9) })]
     tube(m, stalk, { sides: ctx.sides(6), cap: 'none', radius: t => 0.075 * (1 - 0.25 * t) * (1 + 0.3 * smooth(0.7, 1, t)), paint: t => m.flex(amp, t * 0.5, ph).skin(0.85, 0.6).ink(mixc(mixc(pal.stemAt(0.9), pal.disc, 0.4), pal.discAt(0.15), t), 0.6 + 0.4 * t).glow() })
     polyp(ctx, m, o, stalk[stalk.length - 1], norm(sub(stalk[stalk.length - 1], stalk[stalk.length - 2])), { up, drift, ph, amp, lit })
   })
