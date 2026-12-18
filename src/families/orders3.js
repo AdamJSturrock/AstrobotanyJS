@@ -1,7 +1,7 @@
 // Families of team orders3: the asterid orders, parasites and oddities. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
-import { pinwheel } from '../parts/orders3-bloom.js'
+import { coilspray, pinwheel } from '../parts/orders3-bloom.js'
 import { carrionstar } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
 import { spiralhead, umbelcage } from '../parts/orders3-head.js'
@@ -58,4 +58,13 @@ defineFamily({
   genes: { girth: [0.012, 0.02], head: [0.13, 0.2, 0.16, 'Head size', 'tips'], leafSize: [0.2, 0.3, 0.25, 'Leaf size', 'cover'], coverDensity: [0.7, 1.3],
     run: [0.5, 1], ring: [0.3, 0.8], signal: [0.15, 0.5], train: [2, 6], sharp: [0.3, 0.8], spark: [0, 0.3], dots: [0, 0.3], breath: [0, 0.3], beat: [0, 0.15], tempo: [0.1, 0.3], restless: [0, 0.1], throb: [0, 0], shy: [0.3, 1.2], veins: [0, 0.2] },
   build: spiralhead,
+})
+
+defineFamily({
+  id: 'coilspray', poster: 2, name: 'Coilsprays', habitat: 'bloom', echo: 'borages and forget-me-nots',
+  about: 'Every stem ends in a scorpion tail wound tight with buds. It unrolls one flower at a time, pink buds turning blue as they open, and the tails sway and search by themselves.',
+  height: [0.4, 1.6], skins: { plain: 4, mottled: 1 }, roots: { none: 1 }, nouns: ['coil', 'tail', 'scorpion', 'fiddle', 'curl'],
+  genes: { girth: [0.008, 0.014], coil: [0.32, 0.5, 0.4, 'Coil length', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
+    restless: [0.4, 1.2], wave: [0.2, 0.7], dots: [0.3, 0.8], signal: [0.3, 0.8], tempo: [0.2, 0.5], beat: [0, 0.3], shy: [0.5, 1.5], breath: [0, 0], throb: [0, 0], run: [0, 0.4], spark: [0, 0.3], veins: [0, 0.2] },
+  build: coilspray,
 })
