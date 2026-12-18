@@ -2,13 +2,18 @@
 // Tall species make the canopy, low ones the ground cover under it; each is a field with nothing stored per plant
 // (src/three/field.js), on rolling ground that goes on to the horizon.
 import * as THREE from 'three/webgpu'
-import { cameraPosition, densityFogFactor, float, fog, Fn, mix, normalLocal, positionGeometry, positionWorld, positionWorldDirection, sin, smoothstep, texture, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl'
+import { cameraPosition, densityFogFactor, exp, float, fog, Fn, mix, normalLocal, positionGeometry, positionWorld, positionWorldDirection, sin, smoothstep, texture, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl'
 import { PLANETS, worldOf } from '../src/index.js'
 import { DETAILS, fieldSpecies, ladder } from '../src/ladder.js'
 import { plantField, stand, standCpu } from '../src/three/field.js'
 import { detailTexture } from '../src/three/detail.js'
+import { world as plantWorld } from '../src/three/material.js'
 import { growLater } from './growers.js'
 import { button, el, say } from './dom.js'
+import { causticNet, createUnderwater } from './underwater.js'
+
+/** Elevation of the ocean surface in an underwater Field (metres; comfortably clears all hills + canopy). */
+export const OCEAN_SURFACE_Y = 60
 
 /** Where each view stands: height over the ground in metres, and how far it looks down. */
 export const FIELD_VIEWS = { Walk: { up: 1.7, pitch: 3 }, '30 m': { up: 30, pitch: -14 }, '300 m': { up: 300, pitch: -24 }, '3 km': { up: 3000, pitch: -36 }, Close: { up: 1.3, pitch: -6 } }
@@ -31,11 +36,23 @@ const widthOf = list => { const w = list.flatMap(s => s.ladders.map(l => l.width
 
 export function fieldView({ stage, world }) {
   const { renderer, scene, camera, room } = stage, bar = document.getElementById('fieldbar'), eye = { x: 0, y: 2, z: 0, yaw: 24, pitch: 3 }, held = new Set()
-  let fields = [], ground = null, run = 0, name = '', view = 'Walk', ready = null, shown = null
+  let fields = [], ground = null, run = 0, name = '', view = 'Walk', ready = null, shown = null, currentWorld = null
 
   // The sky: the room's colours, paler towards the horizon, which the haze takes too.
   const horizon = mix(room.sky, room.low, 0.25).mul(1.08), sky = Fn(() => vec4(mix(horizon, room.sky, smoothstep(0, 0.55, positionWorldDirection.y.max(0).pow(0.7))), 1))()
-  const haze = uniform(1 / 3000)
+  const haze = uniform(1 / 3000), airFogFactor = densityFogFactor(haze), airFogNode = fog(horizon, airFogFactor)
+  const oceanCaustic = uniform(0), oceanSunDir = new THREE.Vector3(-0.62, 1.15, 0.75).normalize(), oceanTint = new THREE.Color(1, 1, 1)
+  const underwater = createUnderwater(scene, { mode: 'field', airBackground: sky, airFog: { color: horizon, factor: airFogFactor }, clock: plantWorld.time })
+  const isOcean = () => currentWorld?.surface === 'ocean' || stage.inWater
+  function syncOcean() {
+    const wet = isOcean()
+    underwater.setActive(wet)
+    oceanCaustic.value = wet ? 1 : 0
+    if (stage.field) {
+      scene.backgroundNode = wet ? underwater.backgroundNode : sky
+      scene.fogNode = wet ? underwater.fogNode : airFogNode
+    }
+  }
 
   /** The ground: rings round the camera that widen with distance, lying on the hills, shaded where plants stand thick. */
   function makeGround(canopy) {
@@ -52,6 +69,10 @@ export function fieldView({ stage, world }) {
     const S = canopy.spacing, [W, D] = canopy.cells, cell = uvec2(positionWorld.xz.div(S).add(vec2(W / 2 + 0.5, D / 2 + 0.5)).floor().max(0)), shade = stand(cell).mul(smoothstep(30, 400, positionWorld.sub(cameraPosition).length()).mul(0.5).add(0.35))
     const mottle = texture(map, positionWorld.xz.div(9)).x.mul(0.5).add(texture(map, positionWorld.xz.div(1.3)).x.mul(0.3)).add(0.6)
     m.colorNode = vec4(room.ground.mul(mottle).mul(float(1).sub(shade.mul(0.55))), 1)
+    // Seabed caustics on ocean worlds, reusing the Studio's moving caustic web and fading before distant mip collapse.
+    const camDist = positionWorld.sub(cameraPosition).length(), depth = float(OCEAN_SURFACE_Y).sub(positionWorld.y).max(0)
+    const cTrans = smoothstep(0, 1.5, depth).mul(smoothstep(145, 18, camDist)).mul(exp(depth.mul(-0.012)))
+    m.emissiveNode = vec3(0.28, 0.78, 0.76).mul(causticNet(positionWorld.xz, 0.065, map, plantWorld.time).max(1e-4).pow(3)).mul(float(1).sub(shade.mul(0.65))).mul(cTrans).mul(oceanCaustic).mul(0.55)
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = false; mesh.name = 'field ground'; return mesh
   }
 
@@ -121,7 +142,17 @@ export function fieldView({ stage, world }) {
     camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(THREE.MathUtils.degToRad(eye.pitch), THREE.MathUtils.degToRad(-eye.yaw), 0, 'YXZ')
     camera.near = Math.min(20, Math.max(0.05, above * 0.004)); camera.far = 90000; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
     // Past where the haze has closed (99%), nothing is drawn: the canopy reaches that far and no further.
-    haze.value = 1 / (2600 + above * 2.6); fields[0]?.set({ far: 2.15 / haze.value })
+    haze.value = 1 / (2600 + above * 2.6)
+    const wet = isOcean()
+    if (wet !== underwater.active) syncOcean()
+    if (wet) {
+      const daylight = stage.sun.intensity < 1.2 ? Math.max(0.14, stage.sun.intensity / 3) : 1
+      oceanTint.setRGB(1, 1, 1).lerp(stage.sun.color, currentWorld?.surface === 'ocean' ? 0.25 : 0)
+      oceanCaustic.value = daylight
+      underwater.update({ camera, sunDir: oceanSunDir, sunColor: stage.sun.color, starTint: oceanTint, surfaceY: OCEAN_SURFACE_Y, daylight })
+    }
+    const far = wet && underwater.immersion > 0.5 ? Math.min(2.15 / haze.value, 650) : 2.15 / haze.value
+    fields[0]?.set({ far })
     for (const f of fields) f.update(camera)
     if (++frames % 20 === 0) count(readout(fps))
   }
@@ -154,16 +185,17 @@ export function fieldView({ stage, world }) {
     /** Open the field of a world (or the chosen one). */
     open() {
       const w = world() ?? Object.assign(worldOf(PLANETS['Second Earth']), { title: 'Second Earth' }), title = w.title ?? w.name ?? 'This world'
+      currentWorld = w
       // With no world chosen the field still stands under a planet's sky, not in the room.
       if (!world()) stage.planet(w)
-      stage.openField(each, sky); scene.fogNode = fog(horizon, densityFogFactor(haze)); camera.rotation.order = 'YXZ'
+      stage.openField(each, isOcean() ? underwater.backgroundNode : sky); syncOcean(); camera.rotation.order = 'YXZ'
       if (title !== name || !fields.length) ready = build(w, title); else draw(); return ready
     },
-    close() { scene.fogNode = null; camera.rotation.order = 'XYZ'; stage.closeField(); stage.restyle?.() },
+    close() { underwater.setActive(false); oceanCaustic.value = 0; scene.fogNode = null; camera.rotation.order = 'XYZ'; stage.closeField(); stage.restyle?.() },
     /** Rebuild for another world. */
     rebuild() { name = ''; if (stage.field) return this.open() },
     get ready() { return ready },
-    look, get view() { return view }, eye,
+    look, get view() { return view }, eye, underwater,
     stats: () => fields.map(f => f.stats()),
     set: next => fields.forEach(f => f.set(next)),
     async measure(n = 60) { const out = []; for (const f of fields) out.push(await f.measure(n)); return out },

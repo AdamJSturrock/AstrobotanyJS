@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { detailTexture } from '../src/three/detail.js'
 import { clearTouches, clock, release, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
 import { CALM, senses, signal, wander } from '../src/motion.js'
+import { causticNet, createUnderwater } from './underwater.js'
 
 const C = h => new THREE.Color(h)
 export const SCENES = {
@@ -35,8 +36,7 @@ export async function createStage(canvas) {
   // Ground: a worn floor that fades into the backdrop, with moving light when under water.
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; scene.add(floor)
   const map = detailTexture(), g = positionWorld.xz.div(u.size), away = positionLocal.xz.length()
-  const net = k => { const q = g.mul(k), a = texture(map, q.add(vec2(time.mul(0.021), time.mul(0.013)))).z, b = texture(map, q.mul(1.23).sub(vec2(time.mul(0.017), time.mul(-0.02)))).z; return a.min(b) }
-  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away)).add(u.vein.mul(stepGlow(positionWorld)).mul(0.35).mul(world.glow))
+  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(causticNet(g, 1.6, map, world.time).max(1e-4).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away)).add(u.vein.mul(stepGlow(positionWorld)).mul(0.35).mul(world.glow))
 
   // Drifting motes: spores in air, plankton in water.
   const motes = new THREE.Sprite(new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), n = 260, r = k => hash(instanceIndex.add(k)); motes.count = n; motes.frustumCulled = false; scene.add(motes)
@@ -61,6 +61,27 @@ export async function createStage(canvas) {
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
   const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
+  // Under-water atmosphere for Reef and ocean planets (depth tint, absorption, shafts, Snell's window, particles).
+  const underwater = createUnderwater(scene, { mode: 'studio', airBackground: roomBackground, clock: world.time })
+  const uwSunDir = new THREE.Vector3(-0.36, 0.84, 0.41).normalize(), uwTint = new THREE.Color(1, 1, 1)
+  let inWater = false, useWaterTint = false
+  const updateUnderwater = () => {
+    if (!underwater.active) return
+    uwSunDir.copy(sun.position).sub(sun.target.position)
+    if (uwSunDir.lengthSq() > 1e-6) uwSunDir.normalize(); else uwSunDir.set(-0.36, 0.84, 0.41).normalize()
+    const b = plant?.geometry.boundingBox, plantTop = b ? b.max.y + trail[1] : u.size.value * 0.6
+    underwater.update({ camera, sunDir: uwSunDir, sunColor: sun.color, starTint: useWaterTint ? uwTint : null, size: u.size.value, plantTop, daylight: 1 })
+  }
+  const syncUnderwater = () => {
+    const on = inWater && !wall && !field && (knobs.view ?? 'Full') === 'Full'
+    underwater.setActive(on)
+    if (field) return
+    scene.backgroundNode = on ? underwater.backgroundNode : roomBackground
+    scene.fogNode = on ? underwater.fogNode : null
+    motes.visible = !wall && !on
+    controls.maxPolarAngle = on ? Math.PI * 0.70 : Math.PI * 0.62
+    if (on) updateUnderwater()
+  }
   // Lights toggle fades world.glow over half a second, in Grow and Review alike.
   let lightsOn = true, sceneGlow = look.glow, litGlow = look.glow, glowFade = null, glowHook = null
   const emitGlow = v => { world.glow.value = v; glowHook?.(v, lightsOn) }
@@ -107,14 +128,15 @@ export async function createStage(canvas) {
   }
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
-    renderer, scene, camera, controls, world, clock, pipeline, sun, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn },
-    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; api.view(knobs.view ?? 'Full') },
+    renderer, scene, camera, controls, world, clock, pipeline, sun, underwater, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn }, get inWater() { return inWater },
+    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
     /** Dress the room as a planet: its sky, its ground, the colour of its star. null goes back to the chosen scene. */
     planet(w) {
       if (!w) return api.look(Object.keys(SCENES).find(k => SCENES[k] === look))
       const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
       u.sky.value.set(w.sky); u.low.value.set(w.low); u.ground.value.set(w.ground); sun.color.setRGB(1 + warm * 0.2 - cool * 0.2, 0.95 - warm * 0.28, 0.88 - warm * 0.55 + cool * 0.25); sun.intensity = 3.4 * (1 - dim * 0.6); rim.color.set(w.sky); rim.intensity = 1.2
       scene.environmentIntensity = 0.45 * (1 - dim * 0.5); sceneLight(1.1 + dim * 1.6); halo.strength.value = 0.4 + dim * 0.35; world.medium.value = w.water ? 1 : -1; u.caustic.value = w.surface === 'ocean' ? 1 : 0; u.dust.value = 0.5
+      inWater = w.surface === 'ocean'; useWaterTint = inWater; if (inWater) uwTint.setRGB(1, 1, 1).lerp(sun.color, 0.3); syncUnderwater()
     },
     /** Fade every plant's own light off or back on, using world.glow. */
     setLights(on, fade = true) {
@@ -126,7 +148,7 @@ export async function createStage(canvas) {
     setGlow(v) { v = Math.max(0, v); glowFade = null; if (v > 0) { litGlow = v; lightsOn = true } else { if (lightsOn) litGlow = sceneGlow; lightsOn = false } emitGlow(v) },
     onGlow(f) { glowHook = f },
     /** Full, Clay, Light or Outline. */
-    view(name) { knobs.view = name; world.view.value = VIEWS[name]; const pale = name === 'Outline', dark = name === 'Light'; u.sky.value.set(pale ? '#e9e5dc' : dark ? '#05060c' : look.sky); u.low.value.set(pale ? '#cfc9bd' : dark ? '#020308' : look.low); u.ground.value.set(pale ? '#d8d2c6' : dark ? '#04050a' : look.ground) },
+    view(name) { knobs.view = name; world.view.value = VIEWS[name]; const pale = name === 'Outline', dark = name === 'Light'; u.sky.value.set(pale ? '#e9e5dc' : dark ? '#05060c' : look.sky); u.low.value.set(pale ? '#cfc9bd' : dark ? '#020308' : look.low); u.ground.value.set(pale ? '#d8d2c6' : dark ? '#04050a' : look.ground); syncUnderwater() },
     /** 1 solid ground, 0 clear, to see what grows beneath. */
     ground(v) { u.solid.value = v },
     figure(on) { figure.visible = on && !wall },
@@ -144,21 +166,22 @@ export async function createStage(canvas) {
       u.size.value = R * 2; floor.scale.setScalar(R * 9); if (!wall) shelf.group.visible = false; /* the Review wall's 40 m boards must never cut through a single plant */ sun.position.copy(c).add(new THREE.Vector3(-0.62, 1.15, 0.75).multiplyScalar(R * 4)); sun.target.position.copy(c); rim.position.copy(c).add(new THREE.Vector3(0.8, 0.5, -1).multiplyScalar(R * 4)); rim.target.position.copy(c); figure.position.set(b.min.x - R * 0.08 - 0.4, 0, R * 0.2)
       Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: R * 0.2, far: R * 12 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = R * 0.004
       if (frame) { const d = api.distance(R), dir = api.single ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); api.single = true; controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.1; controls.maxDistance = d * 3 }
+      updateUnderwater()
     },
     distance: R => { const p = clearing(); return R / Math.tan(camera.fov * Math.PI / 360) * 1.06 * innerHeight / Math.min(p.h, p.w / 1.05) },
     /** Stand somewhere useful: Front, Side, Above, Below, Close. */
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
     /** Review: show shelves of `n` empty places. place(i, mesh) fills one. onMove(cells) runs when they shift on screen. */
-    openWall(n, onMove) { wall = true; onWall = onMove; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
+    openWall(n, onMove) { wall = true; onWall = onMove; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
     place(i, mesh) { const c = shelf.cells[i]; if (!c) return free(mesh); if (c.mesh) free(c.mesh); c.mesh = mesh; mesh.frustumCulled = true; shelf.group.add(mesh); seat(c); const q = mesh.geometry.boundingSphere; q.radius *= 1.3 },
     scroll(px) { if (wall) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal - px * shelf.view / innerHeight)) },
     reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
     get columns() { return shelf.cols },
     closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
     /** Field: hand the whole view to a field. each(dt) runs every frame before the picture; sky is the backdrop node. */
-    openField(each, sky) { if (wall) api.closeWall(); field = each; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; roomBackground = scene.backgroundNode; scene.backgroundNode = sky; camera.fov = 55; api.resize() },
-    closeField() { if (!field) return; field = null; scene.backgroundNode = roomBackground; scene.fog = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); if (plant) { scene.add(plant); api.fit(true) } },
+    openField(each, sky) { if (wall) api.closeWall(); field = each; underwater.setActive(false); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
+    closeField() { if (!field) return; field = null; scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } },
     get field() { return !!field },
     resize() {
       const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
@@ -182,6 +205,7 @@ export async function createStage(canvas) {
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.
       for (let i = 0; i < 3; i++) { const d = (w[i] - trail[i]) * (i === 1 ? 0.25 : 1); trail[i] += i === 1 ? d : w[i] - trail[i]; for (const o of [camera, sun, rim]) o.position.setComponent(i, o.position.getComponent(i) + d); for (const v of [controls.target, sun.target.position, rim.target.position]) v.setComponent(i, v.getComponent(i) + d) } floor.position.set(trail[0], 0, trail[2]); motes.position.set(trail[0], 0, trail[2]);
       if (l) { lamp.position.fromArray(l.p); lamp.position.x += trail[0]; lamp.position.y += trail[1]; lamp.position.z += trail[2]; lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, clock.t, { ...CALM, ...q }) } else lamp.intensity = 0 }
+    updateUnderwater()
     tick?.(fps); pipeline.render() })
   addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
 }
