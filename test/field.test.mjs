@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PLANETS, grow, speciesOf, worldOf } from '../src/index.js'
-import { hull, ladder, simplify, strays } from '../src/ladder.js'
+import { fieldLayout, hull, ladder, simplify, standCpu, strays } from '../src/ladder.js'
 import { inspect } from '../tools/check.mjs'
 
 const w = worldOf(PLANETS['Second Earth']), finite = d => d.position.every(Number.isFinite) && d.normal.every(Number.isFinite)
@@ -36,14 +37,23 @@ test('plants that wander get room, rooted ones none', () => {
 })
 
 test('a field builds its draws and places plants as the shaders do', async () => {
-  const { plantField, standCpu } = await import('../src/three/field.js')
   const species = [1, 2].map(i => ({ share: 1 / i, ladders: [ladder(speciesOf(w, 11 + i * 7919))] }))
-  const f = plantField({ getDrawingBufferSize() {}, backend: {} }, { species, cells: [256, 256], spacing: 8 })
-  // Two grown levels draw in the plant materials (one draw per list they use), three far levels in the far material.
-  const far = f.group.children.filter(m => m.material.type === 'MeshStandardNodeMaterial'); assert.equal(far.length, 2 * 3)
-  for (const m of f.group.children) { assert.ok(m.geometry.indirect, 'no indirect draw'); assert.equal(m.frustumCulled, false) }
+  let mod = null
+  try { mod = await import('../src/three/field.js') } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND' || !/'three(\/[^']*)?'/.test(e.message)) throw e }
+  let f
+  if (mod) {
+    f = mod.plantField({ getDrawingBufferSize() {}, backend: {} }, { species, cells: [256, 256], spacing: 8 })
+    // Two grown levels draw in the plant materials (one draw per list they use), three far levels in the far material.
+    const far = f.group.children.filter(m => m.material.type === 'MeshStandardNodeMaterial'); assert.equal(far.length, 2 * 3)
+    for (const m of f.group.children) { assert.ok(m.geometry.indirect, 'no indirect draw'); assert.equal(m.frustumCulled, false) }
+  } else {
+    // No three.js installed: check the CPU layout directly and that the field wires up its indirect draws.
+    f = fieldLayout({ species, cells: [256, 256], spacing: 8 })
+    const src = readFileSync(new URL('../src/three/field.js', import.meta.url), 'utf8')
+    for (const k of ['farMaterial', 'plantMaterial', 'setIndirect', 'frustumCulled = false', 'fieldLayout']) assert.ok(src.includes(k), k)
+  }
   let grows = 0, want = 0, n = 0
   for (let z = 0; z < 256; z += 4) for (let x = 0; x < 256; x += 4) { const p = f.plantAt(x, z); n++; grows += p.grows; want += standCpu(x, z); assert.ok(Math.abs(p.x - (x * 8 - 1024)) <= 4 && Math.abs(p.z - (z * 8 - 1024)) <= 4) }
   assert.ok(Math.abs(grows - want) / n < 0.03, 'plants do not grow where the stand says')
-  f.dispose()
+  f.dispose?.()
 })

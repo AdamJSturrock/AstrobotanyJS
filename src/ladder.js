@@ -173,3 +173,55 @@ export function fieldSpecies(world, { seed = 11, tall = 5, low = 3, variants = 2
   const pack = list => list.map((genome, i) => ({ genome, share: 0.62 ** i, variants: Array.from({ length: variants }, (_, j) => j ? { ...genome, seed: genome.seed + 104729 * j } : genome) }))
   return { tall: pack(up), low: pack(down) }
 }
+
+// ------------------------------------------------ CPU field placement (no three.js)
+
+/** Plants along a block's side. */
+export const BLOCK = 16
+/** Levels in a ladder, finest first. */
+export const LEVELS = 5
+/** How far a plant strays from the middle of its cell, as a share of the cell. */
+export const STRAY = 0.96
+/** Where stands open into clearings: below the first density nothing grows, above the second the stand is full. */
+export const OPEN = [0.3, 0.38]
+/** Which ladders stand together: smooth noise over a few dozen cells, with some plants mixed in from elsewhere. */
+export const STANDS = 40
+export const LUMP_X = 73856093, LUMP_Z = 19349663
+
+/** three.js's TSL `hash`, on the CPU. */
+export const hashCpu = seed => {
+  const e = (Math.imul(seed >>> 0, 747796405) + 2891336453) >>> 0
+  const t = Math.imul(((e >>> ((e >>> 28) + 4)) ^ e) >>> 0, 277803737) >>> 0
+  return (((t >>> 22) ^ t) >>> 0) / 2 ** 32
+}
+/** Smooth noise on the whole-number grid of cells, `size` cells a side per lump, so it is exact anywhere in the field. */
+export const lumpyCpu = (cx, cz, size, seed) => {
+  const gx = Math.floor(cx / size), gz = Math.floor(cz / size), ease = f => f * f * (3 - 2 * f)
+  const sx = ease(((cx % size) + 0.5) / size), sz = ease(((cz % size) + 0.5) / size), lerp = (a, b, t) => a + (b - a) * t
+  const at = (dx, dz) => hashCpu(((Math.imul(gx + dx, LUMP_X) ^ Math.imul(gz + dz, LUMP_Z)) + seed) >>> 0)
+  return lerp(lerp(at(0, 0), at(1, 0), sx), lerp(at(0, 1), at(1, 1), sx), sz)
+}
+const smoothCpu = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+/** How thickly plants stand in a cell by default: 0 a clearing, 1 a full stand. */
+export const standCpu = (cx, cz) => smoothCpu(OPEN[0], OPEN[1], lumpyCpu(cx, cz, 64, 11) * 0.65 + lumpyCpu(cx, cz, 16, 23) * 0.35)
+const pickCpu = (cx, cz, id, seed) => lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75 + hashCpu((id ^ 0x5bd1e995) >>> 0) * 0.25
+
+/** CPU-side layout of a field, matching the shaders in src/three/field.js without importing three.js. */
+export function fieldLayout({ species, cells = [4096, 4096], spacing = 6, centre = [0, 0], coverCpu = standCpu, seed = 1 } = {}) {
+  const [W, D] = cells, ladders = species.flatMap(s => s.ladders), shareOf = species.flatMap(s => s.ladders.map(() => s.share / s.ladders.length)), total = shareOf.reduce((a, b) => a + b, 0)
+  if (W % BLOCK || D % BLOCK) throw new Error('A field is a whole number of 16 x 16 blocks.')
+  if (ladders.length * LEVELS > 255) throw new Error('Too many ladders for one field.')
+  const salt = Math.imul(seed, 2654435761) >>> 0
+  // Species stand together: thresholds on the pick value (pickCpu) that give each ladder its share, found from a sample.
+  const sample = Float64Array.from({ length: 1 << 15 }, (_, i) => { const cx = Math.floor(hashCpu(i * 2 + salt) * W), cz = Math.floor(hashCpu(i * 2 + 1 + salt) * D); return pickCpu(cx, cz, (Math.imul(cz, W) + cx + salt) >>> 0, seed) }).sort()
+  let run = 0; const upper = shareOf.map(s => { run += s / total; return run >= 0.99999 ? 2 : sample[Math.min(sample.length - 1, Math.floor(run * sample.length))] })
+  const corner = [centre[0] - W * spacing / 2, centre[1] - D * spacing / 2]
+  const plantAt = (cx, cz) => {
+    const id = (Math.imul(cz, W) + cx) >>> 0, key = (id + salt) >>> 0, r = k => hashCpu((Math.imul(key, 6) + k) >>> 0), growth = coverCpu(cx, cz)
+    const pick = lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75 + hashCpu((key ^ 0x5bd1e995) >>> 0) * 0.25; let ladder = 0; for (let i = 0; i + 1 < ladders.length; i++) if (pick > upper[i]) ladder++
+    const scale = (0.8 + 0.4 * r(3)) * (0.62 + 0.38 * growth) * (0.88 + 0.22 * lumpyCpu(cx, cz, 32, 37))
+    return { x: corner[0] + cx * spacing + (r(0) - 0.5) * spacing * STRAY, z: corner[1] + cz * spacing + (r(1) - 0.5) * spacing * STRAY, ladder, height: ladders[ladder].height * scale, grows: hashCpu((key ^ 0x9e3779b9) >>> 0) < growth }
+  }
+  const cellAt = (x, z) => [Math.floor((x - corner[0]) / spacing + 0.5), Math.floor((z - corner[1]) / spacing + 0.5)]
+  return { W, D, ladders, shareOf, total, salt, upper, corner, plantAt, cellAt }
+}

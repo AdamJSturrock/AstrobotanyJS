@@ -20,43 +20,18 @@ import {
   Fn, If, Loop, uniform, uniformArray, storage, instancedArray, instanceIndex, workgroupId, localId, atomicAdd, atomicStore, atomicLoad,
   uint, float, vec2, vec3, vec4, uvec2, ivec2, mat4, hash, select, mix, max, min, ceil, clamp, log2, cos, sin, dot, distance, smoothstep,
 } from 'three/tsl'
+import { BLOCK, LEVELS, STRAY, OPEN, STANDS, LUMP_X, LUMP_Z, hashCpu, lumpyCpu, standCpu, fieldLayout } from '../ladder.js'
 import { facts, toGeometry } from './plant.js'
 import { farMaterial, plantMaterial } from './material.js'
 
-/** Plants along a block's side. */
-export const BLOCK = 16
-/** Levels in a ladder, finest first. */
-export const LEVELS = 5
+export { BLOCK, LEVELS, hashCpu, lumpyCpu, standCpu }
 /** Projected plant height, in pixels, at which each finer level takes over. */
 export const LEVEL_PX = [480, 200, 40, 12]
-/** How far a plant strays from the middle of its cell, as a share of the cell. */
-const STRAY = 0.96
-/** Where stands open into clearings: below the first density nothing grows, above the second the stand is full. */
-const OPEN = [0.3, 0.38]
 /** Room for each level's plant numbers across all ladders, in units of 1024, before it is shared out by how common each is. */
 const ROOM = [8, 32, 160, 768, 3072]
 const WORK_ROOM = 640 * 1024
 /** Past this many places, checking every plant would hold the GPU for too long. */
 export const EVERY_PLANT_LIMIT = 1 << 25
-
-const LUMP_X = 73856093, LUMP_Z = 19349663
-
-/** three.js's TSL `hash`, on the CPU. */
-export const hashCpu = seed => {
-  const e = (Math.imul(seed >>> 0, 747796405) + 2891336453) >>> 0
-  const t = Math.imul(((e >>> ((e >>> 28) + 4)) ^ e) >>> 0, 277803737) >>> 0
-  return (((t >>> 22) ^ t) >>> 0) / 2 ** 32
-}
-/** Smooth noise on the whole-number grid of cells, `size` cells a side per lump, so it is exact anywhere in the field. */
-export const lumpyCpu = (cx, cz, size, seed) => {
-  const gx = Math.floor(cx / size), gz = Math.floor(cz / size), ease = f => f * f * (3 - 2 * f)
-  const sx = ease(((cx % size) + 0.5) / size), sz = ease(((cz % size) + 0.5) / size), lerp = (a, b, t) => a + (b - a) * t
-  const at = (dx, dz) => hashCpu(((Math.imul(gx + dx, LUMP_X) ^ Math.imul(gz + dz, LUMP_Z)) + seed) >>> 0)
-  return lerp(lerp(at(0, 0), at(1, 0), sx), lerp(at(0, 1), at(1, 1), sx), sz)
-}
-const smoothCpu = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-/** How thickly plants stand in a cell by default: 0 a clearing, 1 a full stand. */
-export const standCpu = (cx, cz) => smoothCpu(OPEN[0], OPEN[1], lumpyCpu(cx, cz, 64, 11) * 0.65 + lumpyCpu(cx, cz, 16, 23) * 0.35)
 
 /** `lumpyCpu` on the GPU. */
 const lumpy = (cell, size, seed) => {
@@ -66,10 +41,6 @@ const lumpy = (cell, size, seed) => {
 }
 /** The default stand: clearings by smooth noise on whole cells. */
 export const stand = cell => smoothstep(OPEN[0], OPEN[1], lumpy(cell, 64, 11).mul(0.65).add(lumpy(cell, 16, 23).mul(0.35)))
-
-/** Which ladders stand together: smooth noise over a few dozen cells, with some plants mixed in from elsewhere. */
-const STANDS = 40
-const pickCpu = (cx, cz, id, seed) => lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75 + hashCpu((id ^ 0x5bd1e995) >>> 0) * 0.25
 
 /**
  * plantField(renderer, options) -> field. Add field.group to the scene and call field.update(camera) once a frame, before
@@ -84,11 +55,8 @@ const pickCpu = (cx, cz, id, seed) => lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75
  *   seed      a different seed lays out a different field.
  */
 export function plantField(renderer, { species, cells = [4096, 4096], spacing = 6, centre = [0, 0], ground = null, cover = stand, coverCpu = standCpu, reach = {}, merge = true, seed = 1, levelPx = LEVEL_PX } = {}) {
-  const [W, D] = cells, ladders = species.flatMap(s => s.ladders), shareOf = species.flatMap(s => s.ladders.map(() => s.share / s.ladders.length)), total = shareOf.reduce((a, b) => a + b, 0)
-  if (W % BLOCK || D % BLOCK) throw new Error('A field is a whole number of 16 x 16 blocks.')
-  if (ladders.length * LEVELS > 255) throw new Error('Too many ladders for one field.')
+  const { W, D, ladders, shareOf, total, salt, upper, corner, plantAt, cellAt } = fieldLayout({ species, cells, spacing, centre, coverCpu, seed })
   const LISTS = ladders.length * LEVELS, COUNTERS = { inView: LISTS, work: LISTS + 1, blocks: LISTS + 2, count: LISTS + 3 }
-  const salt = Math.imul(seed, 2654435761) >>> 0
   // Sizes, for culling and for how far blocks merge: a plant grows 0.8 to 1.2 times its ladder's size.
   const tallest = Math.max(...ladders.map(l => Math.max(l.height, l.width) * 1.2)), wanders = Math.max(0, ...ladders.map(l => l.strays))
   const typical = ladders.reduce((s, l, i) => s + l.height * shareOf[i], 0) / total
@@ -99,9 +67,6 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
     focal: uniform(900), minPx: uniform(merge ? 2.6 : 0), near: uniform(reach.near ?? 0), far: uniform(reach.far ?? 1e9),
   }
 
-  // Species stand together: thresholds on the pick value (pickCpu) that give each ladder its share, found from a sample.
-  const sample = Float64Array.from({ length: 1 << 15 }, (_, i) => { const cx = Math.floor(hashCpu(i * 2 + salt) * W), cz = Math.floor(hashCpu(i * 2 + 1 + salt) * D); return pickCpu(cx, cz, (Math.imul(cz, W) + cx + salt) >>> 0, seed) }).sort()
-  let run = 0; const upper = shareOf.map(s => { run += s / total; return run >= 0.99999 ? 2 : sample[Math.min(sample.length - 1, Math.floor(run * sample.length))] })
   const ladderData = uniformArray(ladders.map((l, i) => new THREE.Vector4(l.height, Math.max(l.height, l.width) * 0.5 * 1.1, l.strays, upper[i])), 'vec4')
 
   // ------------------------------------------------------------ the formulas
@@ -264,7 +229,6 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
 
   const settings = { cull: 'blocks' }, local = new THREE.Vector3(), frustum = new THREE.Frustum(), view = new THREE.Matrix4(), size = new THREE.Vector2()
   const timing = { compute: [], frames: [] }, push = (list, v, n = 40) => { if (v > 0) { list.push(v); if (list.length > n) list.shift() } }, middle = list => list.length ? [...list].sort((a, b) => a - b)[list.length >> 1] : 0
-  const corner = [centre[0] - W * spacing / 2, centre[1] - D * spacing / 2]
   let frame = 0, last = 0, counts = null, reading = false, timingRun = 0, resolving = false
 
   /** Follow the camera: the field's origin moves a whole cell at a time, so positions stay small and exact. */
@@ -319,14 +283,9 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
       if ('cull' in next || 'merge' in next) field.clearTimes()
     },
     /** Where the plant of a cell stands, on the CPU, as the shaders place it: { x, z, ladder, height, grows } in scene metres. */
-    plantAt(cx, cz) {
-      const id = (Math.imul(cz, W) + cx) >>> 0, key = (id + salt) >>> 0, r = k => hashCpu((Math.imul(key, 6) + k) >>> 0), growth = coverCpu(cx, cz)
-      const pick = lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75 + hashCpu((key ^ 0x5bd1e995) >>> 0) * 0.25; let ladder = 0; for (let i = 0; i + 1 < ladders.length; i++) if (pick > upper[i]) ladder++
-      const scale = (0.8 + 0.4 * r(3)) * (0.62 + 0.38 * growth) * (0.88 + 0.22 * lumpyCpu(cx, cz, 32, 37))
-      return { x: corner[0] + cx * spacing + (r(0) - 0.5) * spacing * STRAY, z: corner[1] + cz * spacing + (r(1) - 0.5) * spacing * STRAY, ladder, height: ladders[ladder].height * scale, grows: hashCpu((key ^ 0x9e3779b9) >>> 0) < growth }
-    },
+    plantAt,
     /** The cell a scene point falls in. */
-    cellAt: (x, z) => [Math.floor((x - corner[0]) / spacing + 0.5), Math.floor((z - corner[1]) / spacing + 0.5)],
+    cellAt,
     spacing, cells: [W, D], ladders,
     clearTimes() { timingRun++; timing.compute.length = timing.frames.length = 0 },
     /** Wait for `n` more frames of update(). */
