@@ -81,18 +81,23 @@ function leaf(ctx, m, o, p, y, side, r, L, b, t, ph, crowd) {
     const reach = L * (0.25 + 0.75 * Math.sin(Math.PI * clamp(s) ** 0.7) ** 0.8), bend = o.rise * (0.5 + 0.7 * s) + v * v * 0.5 * s, d = norm(add(mul(side, Math.cos(bend)), mul(y, Math.sin(bend))))
     return add(add(mad(p, y, (s - 0.5) * b), mul(d, r * 0.8 + v * reach)), mul(back, (o.cup * v * v + o.sweep * v * s) * reach * 0.5 + 0.03 * reach * Math.sin(s * 14 + q) * v))
   }
-  m.skin(0.75, 0.55)
-  surface(m, ctx.k(7, 4), ctx.k(5, 3), (u, v) => at(u, v), { thin: true, paint: (u, v) => {
+  // The leaf is part of the quill: a stem that breathes about where it leaves it, its polyps with it, never a loose part.
+  const NU = ctx.k(7, 4), NV = ctx.k(5, 3), W = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
+  m.at(W).root(p, y, false).skin(0.75, 0.55)
+  surface(m, NU, NV, (u, v) => at(u, v), { thin: true, paint: (u, v) => {
     const ray = Math.abs(Math.sin(u * o.rays * Math.PI)) ** 6
     m.flex(amp, v, ph).ink(shade(mixc(pal.stemAt(0.5 + t * 0.4), pal.discAt(0.4 + v * 0.55), smooth(0, 0.6, v)), 0.8 + 0.2 * ray), 0.6 + 0.4 * v).glow(pal.glow, v ** 3 * wave * 0.38 * lit)
   } })
   // Polyps along the margin: a little cup crowned with eight points.
   const n = ctx.count(Math.min(o.plan === 'whip' ? 4 : 16, Math.max(2, Math.round(L * 1.3 / (ctx.height * o.polyp * 3) / Math.max(1, crowd * 0.6)))))
+  // Polyps stand on the margin as drawn, between its grid points, so a coarse leaf cannot leave them in the water.
+  const edge = (s, v) => { const x = clamp(s) * NU, i = Math.min(NU - 1, Math.floor(x)), j = Math.round(v * NV); return mixc(at(i / NU, j / NV), at((i + 1) / NU, j / NV), x - i) }
   for (let i = 0; i < n; i++) {
-    const s = (i + 0.5) / n, e = at(s, 1), d = norm(sub(e, at(s, 0.85))), k = ctx.height * o.polyp * rng.range(0.7, 1.1)
+    const s = (i + 0.5) / n, e = edge(s, 1), d = norm(sub(e, edge(s, 1 - 1 / NV))), k = ctx.height * o.polyp * rng.range(0.7, 1.1)
     m.flex(amp, 1, ph)
     turned(m, mad(e, d, -k * 0.5), norm(add(d, mul(back, -0.3))), k, [[0.35, 0], [0.4, 0.8], [0.7, 1.4], [1.05, 1.75], [0.7, 1.95], [0, 2]], { sides: ctx.sides(7), paint: v => m.ink(mixc(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v * (0.2 + 0.6 * wave) * lit) })
   }
+  m.at()
 }
 
 /** A bouquet: a knot at the top of a bare stalk, carrying big polyps with eight feathered arms that stream. Elsewhere, a small pointed bud. */
