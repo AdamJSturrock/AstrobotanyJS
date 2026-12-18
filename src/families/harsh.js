@@ -4,7 +4,7 @@ import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm,
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from '../parts/stems.js'
-import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, shut, slab, stalk } from '../parts/harsh.js'
+import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, sawBlade, shut, slab, stalk } from '../parts/harsh.js'
 import { stock } from '../grow.js'
 import { frames } from '../core/shapes.js'
 import { leaf, leafShape } from '../parts/leaves.js'
@@ -271,5 +271,47 @@ defineFamily({
       m.held = false
       if (rng.chance(mix(0.15, 0.85, g.leafy))) { const from = m.n, l = t.limb, q = l.nodes[Math.max(0, l.nodes.length - 3)]; m.at().bind(q.flex, q.phase); for (let i = 0; i < 4; i++) { const a = i * 1.9 + t.phase * 7, y = norm([Math.cos(a), 0.55, Math.sin(a)]), z = norm(cross(y, perp(y))); leaf(lowLeaf, m, { o: q.p, y, z, x: cross(y, z) }, H * rng.range(0.022, 0.035), shape, { phase: t.phase + i * 0.05, tone: -0.35, stalk: 0.02 }) } fix(m, from, q.p, l.dir) }
     }
+  },
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'sawgrass', poster: 1, name: 'Sawgrass', habitat: 'meadow', echo: 'sawgrass and pampas',
+  about: 'Stiff blades in sheaves, both edges a fine saw with a spark on every tooth. Over them stand plumes of clear glass seed that chime and glitter in the wind.',
+  height: [0.5, 3.2], palettes: ['Sulphur vent', 'Kelp forge', 'Verdigris', 'Jade smoke', 'Copper dusk', 'Mango shade', 'Glacier vein', 'Dust lily', 'Toxic lime', 'Sea glass', 'Blood moon'], skins: { plain: 4, mottled: 1 }, nouns: ['saw', 'sedge', 'plume', 'blade', 'sheaf'],
+  genes: {
+    sheaves: [3, 9, 5, 'Sheaves', 'shape'], blades: [5, 12, 8, 'Blades per sheaf', 'shape'], spread: [0.3, 1], droop: [0, 0.7], bladeWidth: [0.016, 0.034, 0.024, 'Blade width', 'shape'], teeth: [14, 40, 24, 'Teeth', 'cover'], toothSize: [0.25, 0.7, 0.45, 'Tooth size', 'cover'], plumes: [1, 7, 3, 'Plumes', 'tips'], plumeSize: [0.9, 1.6, 1.2, 'Plume size', 'tips'],
+    sharpness: [0.5, 1], hooks: [0, 0.25], wave: [0.3, 0.8], restless: [0, 0.3], run: [0.4, 1], spark: [0.3, 0.8], signal: [0.3, 0.9], train: [2, 5], sharp: [0.5, 1], breath: [0, 0], beat: [0, 0], throb: [0, 0], shy: [0, 1],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ tussock: 3, sheaves: 2, ring: 1, tall: 2 })), ns = Math.round(g.sheaves), nb = Math.round(g.blades), low = kind === 'tall' ? 0.45 : 1
+    /** A fan of blades from one sheath, opening in a plane. */
+    const sheaf = (p, a, tilt, size, ph) => {
+      const o = [Math.cos(a), 0, Math.sin(a)], side = [-o[2], 0, o[0]], fan = mix(0.5, 1.4, g.spread), up = norm(add([0, 1, 0], mul(o, Math.sin(tilt))))
+      stalk(ctx, m, [p, add(p, mul(up, H * 0.035 * size)), add(p, mul(up, H * 0.07 * size))], { r0: t => H * g.bladeWidth * 1.3 * (1 - t * 0.3) * size, f0: 0, f1: 0.05, phase: ph, sides: 8, color: t => pal.stemAt(0.1 + t * 0.3) })
+      for (let i = 0; i < nb; i++) {
+        const k = nb > 1 ? i / (nb - 1) - 0.5 : 0, d = norm(add(up, add(mul(side, k * fan), mul(o, rng.range(-0.15, 0.25))))), L = H * low * size * (1 - Math.abs(k) * 0.45) * rng.range(0.8, 1.05), N = ctx.k(Math.round(g.teeth * 2.6), 14), pts = []
+        let q = add(p, mul(up, H * 0.02 * size)), e = d; for (let j = 0; j <= N; j++) { const t = j / N; pts.push(q); q = mad(q, e, L / N); e = steer(e, norm(add([0, -1, 0], mul(d, 0.4))), g.droop * (0.3 + Math.abs(k)) * 1.6 / N * t * 2) }
+        m.bind(0.05, ph); sawBlade(ctx, m, pts, norm(cross(d, o)), { width: v => H * g.bladeWidth * size * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, v * 1.3 + 0.08))) * (1 - v ** 1.6) + H * 0.0008, teeth: g.teeth, tooth: g.toothSize, fold: 0.4, sway: L * 0.08, phase: ph + k * 0.1, tone: rng.range(-0.06, 0.06) })
+      }
+    }
+    /** A culm with a plume of glass seed: fine branchlets off a nodding rachis, a clear seed with a lit core at every end. */
+    const plume = (p, a, ph) => {
+      const top = H * rng.range(0.85, 1), lean = rng.range(0.05, 0.25), o = [Math.cos(a), 0, Math.sin(a)], nod = rng.range(0.1, 0.5), pts = curve([p, add(p, add(mul(o, top * lean * 0.3), [0, top * 0.5, 0])), add(p, add(mul(o, top * lean), [0, top * 0.9, 0])), add(p, add(mul(o, top * (lean + nod * 0.35)), [0, top * (1 - nod * 0.12), 0]))], ctx.k(26, 12))
+      stalk(ctx, m, pts, { r0: t => H * 0.006 * (1.2 - t * 0.7), f0: 0.05, f1: 1, phase: ph, t0: 0.2, t1: 0.9, sides: 6, color: (t, T) => pal.stemAt(T) })
+      const N = pts.length - 1, n = ctx.count(Math.round(80 * g.plumeSize)) + 8, from = 0.55, size = H * 0.05 * g.plumeSize
+      for (let i = 0; i < n; i++) {
+        const t = mix(from, 0.99, i / n), j = Math.min(N - 1, Math.round(t * N)), q = pts[j], tan = norm(sub(pts[j + 1], q)), x = perp(tan), b = i * GOLDEN * 2, out2 = norm(add(add(mul(x, Math.cos(b)), mul(cross(tan, x), Math.sin(b))), mul(tan, 1.4))), l = size * (1.3 - (t - from) / (1 - from) * 0.8) * rng.range(0.7, 1.1), e = mad(q, out2, l), fl = mix(0.05, 1, t)
+        pin(m, q, tan).bind(fl, ph).flex(l * 0.6, 0, ph + i * 0.02); turned(m, q, out2, l / 40, [[0, 0], [1, 1], [0.6, 40]], { sides: 3, paint: v => m.flex(l * 0.6, v * 0.8, ph + i * 0.02).skin(0.6, 0.5).ink(pal.threadAt(0.2 + v * 0.6)).glow() })
+        m.flex(l * 0.6, 1, ph + i * 0.02).glass(); turned(m, mad(e, out2, -l * 0.05), out2, l * 0.11, [[0, -0.05], ...PROFILES.drop], { sides: ctx.sides(6), paint: v => m.skin(0.9, 1, 0.4).ink(mix3(pal.disc, pal.rim, v)).glow(pal.glow, 0.15 * ctx.lit) })
+        m.glass(false); turned(m, e, out2, l * 0.028, PROFILES.ball, { sides: 3, paint: () => m.skin(0.6, 0.9).ink(pal.tip).glow(pal.glow2, 0.6 * ctx.lit) }); m.held = false
+      }
+    }
+    const spots = []
+    if (kind === 'ring') { const R = H * rng.range(0.25, 0.45); for (let i = 0; i < ns + 2; i++) { const a = i / (ns + 2) * TAU + rng.range(-0.15, 0.15); spots.push({ p: [Math.cos(a) * R, 0, Math.sin(a) * R], a: a + rng.range(-0.6, 0.6), tilt: rng.range(0.1, 0.4), size: rng.range(0.6, 0.9) }) } }
+    else if (kind === 'sheaves') { const a0 = rng.range(0, TAU), L = H * rng.range(0.5, 0.9), bow = rng.range(-0.4, 0.4); for (let i = 0; i < ns; i++) { const t = ns > 1 ? i / (ns - 1) - 0.5 : 0, d = [Math.cos(a0), 0, Math.sin(a0)], s2 = [-d[2], 0, d[0]]; spots.push({ p: add(mul(d, t * L), mul(s2, bow * L * (0.25 - t * t))), a: a0 + Math.PI / 2 + rng.range(-0.4, 0.4), tilt: rng.range(0, 0.3), size: rng.range(0.7, 1) * (1 - Math.abs(t) * 0.4) }) } }
+    else for (let i = 0; i < ns; i++) { const a = i / ns * TAU + rng.range(-0.3, 0.3), q = H * 0.03 * Math.sqrt(i / ns); spots.push({ p: [Math.cos(a) * q, 0, Math.sin(a) * q], a, tilt: mix(0.2, 0.7, g.spread) * rng.range(0.7, 1.2), size: rng.range(0.8, 1) }) }
+    spots.forEach((s, i) => sheaf(s.p, s.a, s.tilt, s.size, i / spots.length))
+    const np = Math.round(g.plumes * (kind === 'tall' ? 1.5 : 1)); for (let i = 0; i < np; i++) { const s = spots[i % spots.length]; plume(add(s.p, [rng.range(-1, 1) * H * 0.01, 0, rng.range(-1, 1) * H * 0.01]), i * GOLDEN + rng.range(-0.4, 0.4), 0.3 + i * 0.13) }
   },
 })

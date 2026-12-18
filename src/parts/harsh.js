@@ -129,3 +129,17 @@ export function slab(ctx, m, o, X, Y, N, w, l, th, bend, paint, { lift = 1.2, co
     return add(o, add(mul(X, x), add(mul(Y, y), mul(N, z))))
   }, { loop: true, paint: (u, v) => paint(Math.cos(v * Math.PI) * 0.5 + 0.5, Math.sin(v * Math.PI), Math.sin(u * TAU)) })
 }
+
+/**
+ * A thin, keeled grass blade whose edges are a saw: the outline itself is toothed, every tooth leaning towards the tip with a lit
+ * point. Built like a stem, row by row, so it never slides on what it grows from. o: width(v), teeth (along the whole blade),
+ * tooth (depth in widths), fold, sway, phase, tone, glow.
+ */
+export function sawBlade(ctx, m, path, X0, o) {
+  const { pal } = ctx, fs = keel(path, X0), n = fs.length - 1, fl = m.b[0], fp = m.b[1], T = o.tooth ?? 0.35, nt = o.teeth ?? 20, fold = o.fold ?? 0.35
+  const saw = v => { const q = v * nt; return (q - Math.floor(q)) ** 2.5 * smooth(0.04, 0.12, v) * (1 - smooth(0.9, 1, v)) }
+  m.at()
+  surface(m, ctx.k(4, 2), n, (u, v) => { const f = fs[Math.round(v * n)], x = (u - 0.5) * 2, w = o.width(v) * (1 + T * saw(v) * Math.abs(x) ** 3); return add(f.o, add(mul(f.x, x * w), mul(f.z, Math.abs(x) * w * fold))) }, {
+    thin: true, paint: (u, v, p) => { const f = fs[Math.round(v * n)], x = Math.abs(u - 0.5) * 2, edge = smooth(0.7, 1, x), tooth = edge * smooth(0.55, 1, saw(v)); m.root(f.o, f.y, false).bind(fl, fp).flex(o.sway ?? 0, v, o.phase ?? 0).skin(0.55, 0.6).ink(ctx.mark(mix3(pal.leafAt(clamp(0.12 + v * 0.7 + (o.tone ?? 0))), pal.rim, edge * 0.4), p, v), 0.4 + 0.6 * smooth(0, 0.35, v)).glow(tooth > 0.3 ? pal.glow2 : pal.glow, (tooth * 0.95 + (1 - smooth(0, 0.15, x)) * 0.12) * (o.glow ?? 1) * ctx.lit) },
+  })
+}
