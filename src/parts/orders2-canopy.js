@@ -109,24 +109,24 @@ export const wheelLook = r => ({ spokes: r.int(24, 44), rim: r.chance(0.6), stac
 
 /** One wheel: a domed hub ringed with carpels, spokes out to lit beads, sometimes a fine rim joining them. Each spoke's rhythm is its angle, so light chases round. */
 function wheel(ctx, m, F, R, o, flex0) {
-  const pal = ctx.pal, n = ctx.count(o.spokes) + 6, hr = R * o.hub, a0 = ctx.rng.range(0, TAU)
+  const pal = ctx.pal, n = Math.round(ctx.count(o.spokes) * (o.share ?? 1)) + 4, hr = R * o.hub, a0 = ctx.rng.range(0, TAU)
   m.at(F, R)
   surface(m, ctx.k(20, 10), ctx.k(6, 3), (u, v) => { const a = u * TAU, b = v * Math.PI / 2; return [Math.cos(a) * Math.cos(b) * o.hub, Math.sin(b) * o.hub * 0.6, Math.sin(a) * Math.cos(b) * o.hub] }, { loop: true, paint: (u, v) => m.flex(0.02, 0, u).skin(0.45, 0.6).ink(mixc(pal.throat, pal.discAt(0.5), v), 0.6 + 0.4 * v).glow(pal.glow, v * 0.4 * ctx.lit) })
-  for (let i = 0, k = 10; i < k; i++) { const a = i / k * TAU; turned(m, [Math.cos(a) * o.hub * 0.65, o.hub * 0.4, Math.sin(a) * o.hub * 0.65], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.05, PROFILES.bead, { sides: 5, paint: v => m.flex(0.03, 0.2, i / k).ink(pal.nubAt(0.3 + v * 0.5)).glow(pal.glow2, v * 0.4 * ctx.lit) }) }
+  for (let i = 0, k = Math.max(5, ctx.count(10)); i < k; i++) { const a = i / k * TAU; turned(m, [Math.cos(a) * o.hub * 0.65, o.hub * 0.4, Math.sin(a) * o.hub * 0.65], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.05, PROFILES.bead, { sides: 5, paint: v => m.flex(0.03, 0.2, i / k).ink(pal.nubAt(0.3 + v * 0.5)).glow(pal.glow2, v * 0.4 * ctx.lit) }) }
   for (let i = 0; i < n; i++) {
     const a = a0 + i / n * TAU, c = Math.cos(a), s = Math.sin(a), pts = Array.from({ length: 6 }, (_, j) => { const t = j / 5, r = mix(o.hub * 0.9, 1, t); return [c * r, o.hub * 0.25 + o.arch * Math.sin(Math.PI * t * 0.8) + (j === 5 ? 0 : 0), s * r] })
     tube(m, pts, { sides: 3, cap: 'none', radius: t => 0.012 * (1.2 - t * 0.5), paint: t => m.flex(0.12, t, a / TAU).skin(0.5, 0.5).ink(pal.threadAt(t * 0.8)).glow(pal.glow, t * 0.2 * ctx.lit) })
-    turned(m, mad(pts[5], [c, 0, s], -0.02), [c, 0.3, s], 0.035, PROFILES.drop, { sides: 5, paint: () => m.flex(0.12, 1, a / TAU).skin(0.7, 0.8).ink(pal.tip).glow(pal.glow2, 0.85 * ctx.lit) })
+    turned(m, mad(pts[5], [c, 0, s], -0.02), [c, 0.3, s], 0.035, PROFILES.drop, { sides: ctx.sides(5), paint: () => m.flex(0.12, 1, a / TAU).skin(0.7, 0.8).ink(pal.tip).glow(pal.glow2, 0.85 * ctx.lit) })
   }
-  if (o.rim) { const N = ctx.k(64, 24); tube(m, Array.from({ length: N + 1 }, (_, j) => { const a = j / N * TAU; return [Math.cos(a), o.hub * 0.25 + o.arch * Math.sin(Math.PI * 0.8), Math.sin(a)] }), { sides: 4, cap: 'none', radius: () => 0.01, paint: t => m.flex(0.12, 1, t).skin(0.7, 0.8).ink(pal.rim).glow(pal.glow2, 0.55 * ctx.lit) }) }
+  if (o.rim) { const N = ctx.k(48, 16); tube(m, Array.from({ length: N + 1 }, (_, j) => { const a = j / N * TAU; return [Math.cos(a), o.hub * 0.25 + o.arch * Math.sin(Math.PI * 0.8), Math.sin(a)] }), { sides: 4, cap: 'none', radius: () => 0.01, paint: t => m.flex(0.12, 1, t).skin(0.7, 0.8).ink(pal.rim).glow(pal.glow2, 0.55 * ctx.lit) }) }
   m.at()
 }
 
 /** A stack of wheels at the end of an arm, smaller going up, with a whorl of glossy leaves under it. */
 function stack(ctx, m, p, d, R, o, q, ph) {
-  const pal = ctx.pal, rng = ctx.rng, n = o.stack, sp = R * 0.55, top = mad(p, d, sp * (n - 0.4))
+  const pal = ctx.pal, rng = ctx.rng, n = Math.max(1, o.stack - (o.crowded ? 1 : 0)), sp = R * 0.55, top = mad(p, d, sp * (n - 0.4))
   m.at().bind(q.flex, q.phase); limbTube(ctx, m, limbOf([p, mad(p, d, sp * n * 0.5), top], { r0: R * 0.06, r1: R * 0.035, f0: q.flex, f1: q.flex + 0.04, ph: q.phase }), { sides: 7, dense: 2 })
-  for (let k = 0, kk = o.leaves; k < kk; k++) {
+  for (let k = 0, kk = Math.max(3, Math.round(o.leaves * Math.max(0.5, Math.sqrt(ctx.detail)))); k < kk; k++) {
     const a = k / kk * TAU + rng.range(-0.2, 0.2), e = norm(add(out(a, 1.25), mul(d, 0.1))), L = R * rng.range(1.1, 1.5), pts = arcPts(mad(p, d, -R * 0.1), e, L, ctx.k(9, 4), { axis: across(a), turn: -0.6 })
     m.at().root(p, e).bind(q.flex, q.phase); blade(ctx, m, pts, UP, v => L * 0.2 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) ** 0.8 * (1 + 0.06 * Math.sin(v * 40)), { cup: 0.2, veins: 8, flex: L * 0.12, phase: ph + k / kk, glow: 0.3, soft: 0.45, along: [0.2, 1] })
   }
@@ -147,12 +147,13 @@ export function wheelwood(ctx, m) {
     for (let i = 0; i < n; i++) candle(e, a0 + (flat ? i * Math.PI : i / n * TAU + rng.range(-0.3, 0.3)), H * rng.range(0.14, 0.24), H * rng.range(0.25, 0.4), e.r * 0.65, 1)
   } else if (plan === 'pagoda') {
     const trunk = G.limb([0, 0, 0], out(a0, g.lean * 0.15), H * 0.92, { r0: r, r1: r * 0.3, steps: 16, wander: 0.15, flare: 0.6 }), rows = rng.int(3, 4)
-    for (let j = 0; j < rows; j++) { const t = mix(0.32, 0.8, j / Math.max(1, rows - 1)), f = G.at(trunk, t), n = rng.int(4, 6), az = rng.range(0, TAU); for (let i = 0; i < n; i++) { const a = az + i / n * TAU; G.limb(f.p, out(a, 1.2), H * mix(0.3, 0.14, t), { r0: f.r * 0.45, r1: f.r * 0.25, steps: 6, wander: 0.15, rise: 0.9, depth: 1, from: f }) } }
+    for (let j = 0; j < rows; j++) { const t = mix(0.32, 0.8, j / Math.max(1, rows - 1)), f = G.at(trunk, t), n = rng.int(3, 5), az = rng.range(0, TAU); for (let i = 0; i < n; i++) { const a = az + i / n * TAU; G.limb(f.p, out(a, 1.2), H * mix(0.3, 0.14, t), { r0: f.r * 0.45, r1: f.r * 0.25, steps: 6, wander: 0.15, rise: 0.9, depth: 1, from: f }) } }
   } else {
     const trunk = G.limb([0, 0, 0], out(a0, g.lean * 0.2), H * 0.9, { r0: r, r1: r * 0.35, steps: 18, wander: 0.25, flare: 0.6 }), n = rng.int(7, 12)
     for (let i = 0; i < n; i++) { const t = mix(0.28, 0.9, (i + 0.5) / n), f = G.at(trunk, t), a = a0 + i * GOLDEN; G.limb(f.p, out(a, 1.0), H * mix(0.22, 0.1, t), { r0: f.r * 0.4, r1: f.r * 0.25, steps: 6, wander: 0.15, rise: 1.0, depth: 1, from: f }) }
   }
   const sk = G.done(); bark(ctx, m, sk, { ridges: 5, deep: 0.04 })
-  sk.tips.forEach((t, i) => { const k = plan === 'spiral' || plan === 'pagoda' ? mix(1, 0.6, t.p[1] / H) : 1; stack(ctx, m, t.p, norm(add(t.dir, [0, 1.5, 0])), R * k * rng.range(0.85, 1.1), o, t.node, i / sk.tips.length) })
+  o.crowded = sk.tips.length > 12; o.share = Math.min(1, Math.sqrt(20 / (sk.tips.length * o.stack)))
+  sk.tips.forEach((t, i) => { const k = t.depth === 0 ? 1.1 : plan === 'spiral' || plan === 'pagoda' ? mix(1, 0.6, t.p[1] / H) : 1; stack(ctx, m, t.p, norm(add(t.dir, [0, 1.5, 0])), R * k * rng.range(0.85, 1.1), o, t.node, i / sk.tips.length) })
   m.at()
 }
