@@ -4,7 +4,7 @@ import { add, clamp, cross, curve, dot, frame, lerp, mad, mix, mul, norm, rotate
 import { fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { onStems } from './covers.js'
-import { anchored, at, hold } from './between.js'
+import { anchored, centre, hold } from './between.js'
 
 const UP = [0, 1, 0]
 const SEED = [[0, 0], [0.55, 0.35], [0.9, 1], [1, 1.8], [0.8, 2.8], [0.45, 3.6], [0, 4]]
@@ -25,7 +25,7 @@ function flit(ctx, m, s, W, free, i) {
   const c = free ? add(s.p, [rng.range(-1, 1) * H * 0.1, H * rng.range(0.04, 0.16), rng.range(-1, 1) * H * 0.1]) : add(s.p, [0, sz * 0.55, 0]), bl = sz * 2.1, br = sz * 0.5, fl = free ? H * 0.08 : 0, base = free ? 0.5 : 0
   m.at().bind(s.f, s.ph)
   // A lifted one flies on a fine lit thread from its perch: a stem, so it does not stretch on the beat, swinging as far as the flier does.
-  if (free) { const end = add(c, [0, -br * 0.3, 0]), pts = curve([s.p, add(lerp(s.p, end, 0.5), [0, -dist3(s.p, end) * 0.08, 0]), end], 10); tube(m, pts, { keepRoot: true, sides: 3, cap: 'none', radius: () => H * 0.0012, paint: t => m.root(at(pts, t * (pts.length - 1)), UP, false).flex(fl, t * base, ph).skin(0.6, 0.5).ink(pal.threadAt(0.4 + t * 0.4)).glow(pal.glow2, 0.35 * ctx.lit) }) }
+  if (free) { const end = add(c, [0, -br * 0.3, 0]), pts = curve([s.p, add(lerp(s.p, end, 0.5), [0, -dist3(s.p, end) * 0.08, 0]), end], 10), mid = centre(pts); tube(m, pts, { keepRoot: true, sides: 3, cap: 'none', radius: () => H * 0.0012, paint: t => m.root(mid(t), UP, false).flex(fl, t * base, ph).skin(0.6, 0.5).ink(pal.threadAt(0.4 + t * 0.4)).glow(pal.glow2, 0.35 * ctx.lit) }) }
   // Body, tuft, feet and wings are one creature: one pivot, at its feet or, for a flier, its middle.
   hold(m, free ? c : s.p, UP, () => {
     turned(m, mad(c, hd, -bl * 0.5), hd, br, SEED, { sides: ctx.sides(8), section: (t, v) => 1 - 0.12 * Math.max(0, -Math.sin(t)), paint: v => m.flex(fl, base, ph).skin(0.6, 0.8).ink(pal.backAt(clamp(0.25 + v * 0.6))).glow(pal.glow2, Math.sin(Math.PI * v) ** 2 * 0.5 * ctx.lit) })
@@ -74,8 +74,8 @@ export function lurewort(ctx, m) {
     // A tip that would hang too low is raised along the rod, so its foot stays in the boss.
     const N = pts.length - 1, e = pts[N], dy = H * 0.22 - e[1]; if (dy > 0) pts.forEach((q, j) => { q[1] += dy * (j / N) ** 1.5 })
     // The rod is a stem, pivoting ring by ring: it sways and searches but does not stretch on the beat like a head would.
-    const ring = t => Math.min(N, Math.round(t * N)), tan = t => { const j = Math.min(N - 1, ring(t)); return norm(sub(pts[j + 1], pts[j])) }
-    m.at().bind(0, 0); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), cap: 'round', radius: t => H * 0.011 * (1.2 - t * 0.75) * knuck(t), paint: t => m.root(pts[ring(t)], tan(t), false).flex(L * 0.3, t, ph).skin(0.35, 0.7).ink(pal.stemAt(0.15 + t * 0.3).map(q => q * (1 - dark * 0.4))).glow(pal.glow, (0.5 + 0.5 * Math.sin(t * 9 * TAU)) ** 12 * 0.5 * ctx.lit) })
+    const mid = centre(pts), tan = t => { const j = Math.min(N - 1, Math.round(t * N)); return norm(sub(pts[j + 1], pts[j])) }
+    m.at().bind(0, 0); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), cap: 'round', radius: t => H * 0.011 * (1.2 - t * 0.75) * knuck(t), paint: t => m.root(mid(t), tan(t), false).flex(L * 0.3, t, ph).skin(0.35, 0.7).ink(pal.stemAt(0.15 + t * 0.3).map(q => q * (1 - dark * 0.4))).glow(pal.glow, (0.5 + 0.5 * Math.sin(t * 9 * TAU)) ** 12 * 0.5 * ctx.lit) })
     // The whole lamp hangs from the rod tip by one pivot, so it bobs as one thing.
     hold(m, e, [0, -1, 0], () => lure(ctx, m, e, H, lamp, L * 0.3, ph))
   }

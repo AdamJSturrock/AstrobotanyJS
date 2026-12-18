@@ -5,7 +5,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit, limbField, PointGrid } from '../core/implicit.js'
 import { crown, crownOptions } from './crown.js'
 import { arm } from './arms.js'
-import { hold, knuckle, together } from './between.js'
+import { centre, hold, knuckle, together } from './between.js'
 import { ride } from './ride.js'
 
 const UP = [0, 1, 0]
@@ -14,7 +14,7 @@ const UP = [0, 1, 0]
 export function clamwort(ctx, m) {
   const { rng, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['seated', 'stalked', 'cluster', 'fan', 'seated'])), look = ctx.once('clam', r => ({ ribs: r.int(7, 15), open: r.range(0.8, 1.35), deep: r.range(0.16, 0.26), waves: r.int(9, 16), spots: r.range(2.5, 4.5), pearls: r.int(1, 4), siphon: r.range(0.6, 1), mouth: crownOptions(r, ctx.g, { depth: 0.22, stalk: 0.82, lip: 0.24, centre: 'well', rim: 'bead', rimSize: 0.09, rimCover: 0.9, inner: 0, ruffle: 0.08, lobes: 0, ribs: 18, fill: 0, tendrils: r.int(0, 8), tendrilLength: 1.2, tendrilWidth: 0.05, glowAt: 'throat', clear: false }) })), a0 = rng.range(0, TAU)
   // A stalk comes in from behind the hinge and narrows to a neck there, so it meets the shell only where the shell barely moves as it shuts.
-  const stalk = (pts, r0, r1, f1) => { m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(12), cap: 'round', radius: t => mix(r0, r1, t) * knuckle(t, 4, 0.18) * (1 + 0.7 * Math.exp(-t * 14)) * (1 - 0.5 * smooth(0.82, 1, t)), paint: (t, a, p) => m.root(at3(pts, t), UP, false).bind(t * f1, 0.2).flex(0).skin(0.35, 0.5).ink(ctx.mark(pal.stemAt(0.05 + t * 0.55), p, t), ctx.ground(p)).glow(pal.glow, (0.5 + 0.5 * Math.sin(t * 40)) ** 8 * 0.3 * ctx.lit) }) }
+  const stalk = (pts, r0, r1, f1) => { const mid = centre(pts); m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(12), cap: 'round', radius: t => mix(r0, r1, t) * knuckle(t, 4, 0.18) * (1 + 0.7 * Math.exp(-t * 14)) * (1 - 0.5 * smooth(0.82, 1, t)), paint: (t, a, p) => m.root(mid(t), UP, false).bind(t * f1, 0.2).flex(0).skin(0.35, 0.5).ink(ctx.mark(pal.stemAt(0.05 + t * 0.55), p, t), ctx.ground(p)).glow(pal.glow, (0.5 + 0.5 * Math.sin(t * 40)) ** 8 * 0.3 * ctx.lit) }) }
   if (kind === 'seated' || kind === 'fan') {
     const Hm = H * (kind === 'fan' ? 0.78 : 0.62), O = [0, H * 0.05, 0], Z = [Math.cos(a0), 0, Math.sin(a0)], plan = Array.from({ length: rng.int(6, 10) }, () => [rng.range(0, TAU), Hm * rng.range(0.25, 0.5)])
     const tip = [-Math.sin(a0), 0, Math.cos(a0)], Y = norm(add(UP, mul(tip, rng.sign() * rng.range(0.45, 0.8)))), W = Hm * (kind === 'fan' ? 0.55 : rng.range(0.8, 1)), lk = kind === 'fan' ? { ...look, open: look.open * 0.7 } : look
@@ -33,7 +33,6 @@ export function clamwort(ctx, m) {
   }
   m.at()
 }
-const at3 = (pts, t) => { const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return lerp(pts[i], pts[i + 1], f - i) }
 /** Threads that tie a seated clam to the ground, one per [angle, length] of the plan. */
 function byssus(ctx, m, O, plan, Hm) {
   const { pal } = ctx
@@ -142,7 +141,7 @@ export function starcreep(ctx, m) {
   // The garden on the disc: a few small crowns on short stalks, the tallest in the middle. A stalk is a stem that bends in the water from
   // its foot and carries its crown: it does not stretch on the beat, and as the star walks it and its crown trail together, not apart.
   const opt = ctx.once('crown', r => crownOptions(r, g, { tendrils: r.int(5, 10), tendrilLength: 1.4, rimSize: 0.06, inner: 0, clear: false, ribs: 18 })), nc = kind === 'brittle' ? 1 : rng.int(2, 6)
-  for (let i = 0; i < nc; i++) { const q = i ? Math.sqrt(i / nc) * 0.6 : 0, b = i * 2.39996 + seed, base = [Math.cos(b) * Rd * q, hd + Rd * 0.72 * (1 - q * q * 0.6), Math.sin(b) * Rd * q], h = H * (i ? rng.range(0.12, 0.28) : rng.range(0.25, 0.45)), d = norm(add(UP, [Math.cos(b) * q * 0.8, 0, Math.sin(b) * q * 0.8])), top = add(mad(base, d, h), [rng.range(-1, 1) * h * 0.1, 0, rng.range(-1, 1) * h * 0.1]), ph = i / nc, pts = curve([add(base, [0, -Rd * 0.1, 0]), mad(base, d, h * 0.5), top], 8), N = pts.length - 1; m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(8), radius: t => H * 0.018 * (1.3 - t * 0.5) * (i ? 0.8 : 1), paint: t => m.root(pts[Math.round(t * N)], d, false).bind(t * 0.9, ph).flex(0).skin(0.5, 0.6).ink(pal.stemAt(0.5 + t * 0.4)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.bind(0.9, ph).flex(0); crown({ ...ctx, rng: rng.fork('g' + i) }, m, frame(top, norm(sub(top, base))), H * (i ? 0.07 : 0.11) * g.tipSize, opt); m.at() }
+  for (let i = 0; i < nc; i++) { const q = i ? Math.sqrt(i / nc) * 0.6 : 0, b = i * 2.39996 + seed, base = [Math.cos(b) * Rd * q, hd + Rd * 0.72 * (1 - q * q * 0.6), Math.sin(b) * Rd * q], h = H * (i ? rng.range(0.12, 0.28) : rng.range(0.25, 0.45)), d = norm(add(UP, [Math.cos(b) * q * 0.8, 0, Math.sin(b) * q * 0.8])), top = add(mad(base, d, h), [rng.range(-1, 1) * h * 0.1, 0, rng.range(-1, 1) * h * 0.1]), ph = i / nc, pts = curve([add(base, [0, -Rd * 0.1, 0]), mad(base, d, h * 0.5), top], 8), mid = centre(pts); m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(8), radius: t => H * 0.018 * (1.3 - t * 0.5) * (i ? 0.8 : 1), paint: t => m.root(mid(t), d, false).bind(t * 0.9, ph).flex(0).skin(0.5, 0.6).ink(pal.stemAt(0.5 + t * 0.4)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.bind(0.9, ph).flex(0); crown({ ...ctx, rng: rng.fork('g' + i) }, m, frame(top, norm(sub(top, base))), H * (i ? 0.07 : 0.11) * g.tipSize, opt); m.at() }
   m.at()
 }
 
