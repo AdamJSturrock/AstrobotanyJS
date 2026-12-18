@@ -107,6 +107,23 @@ export function rigid(m, fn) {
   for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = P[i * 3]; R[j + 1] = P[i * 3 + 1]; R[j + 2] = P[i * 3 + 2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0 }
 }
 
+/**
+ * Noise can carve tiny islands off an implicit body. Drop every piece of the triangles written since `tri` that has fewer
+ * than `least` vertices, and park its vertices on the body so nothing is left loose.
+ */
+export function dropSpecks(m, from, tri, least = 40) {
+  const up = new Int32Array(m.n - from).map((_, i) => i), find = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i] } return i }
+  const L = m.solid
+  for (let t = tri; t < L.length; t += 3) { const a = find(L[t] - from), b = find(L[t + 1] - from), c = find(L[t + 2] - from); up[a] = c; up[b] = c }
+  const size = new Map(); for (let i = 0; i < up.length; i++) { const r = find(i); size.set(r, (size.get(r) ?? 0) + 1) }
+  let big = -1, most = 0; for (const [r, k] of size) if (k > most) { most = k; big = r }
+  if (big < 0) return
+  const keep = []; for (let t = tri; t < L.length; t += 3) if (size.get(find(L[t] - from)) >= least) keep.push(L[t], L[t + 1], L[t + 2])
+  L.length = tri; for (const v of keep) L.push(v)
+  const home = up.findIndex((_, i) => find(i) === big) + from
+  for (let i = 0; i < up.length; i++) if (size.get(find(i)) < least) for (let k = 0; k < 3; k++) m.posA[(from + i) * 3 + k] = m.posA[home * 3 + k]
+}
+
 /** Cyclic iridescent OKLab ramp derived from the plant's palette, cheap to query per vertex. */
 export function iridRamp(ctx, key = 'irid', spread = 120) {
   return ctx.once(key, r => {

@@ -8,7 +8,7 @@ import { limbTube } from './stems.js'
 import { arm } from './arms.js'
 import { ride } from './ride.js'
 import { blob } from './swell.js'
-import { atPath, bubble, cleanPath, collar, foot, freeDrop, glassTube, groundRoots, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, collar, dropSpecks, foot, freeDrop, glassTube, groundRoots, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 1. FROTHCORALS — coral heads of clustered translucent bubbles, light inside
@@ -59,14 +59,14 @@ function packBubbles(rng, anchors, field, { count, big, small, drift, H, sink })
 }
 
 /** Reef points between the bubbles where a sweeper can leave the rock and stream up without brushing any of them. */
-function sweeperPaths(rng, field, bubbles, { count, H, drift }) {
+function sweeperPaths(rng, field, bubbles, { count, H, drift, rock }) {
   const out = [], clear = (p, extra) => bubbles.every(b => dist(p, b.p) > b.reach + extra)
   for (let tries = 0; tries < count * 12 && out.length < count; tries++) {
     const s = field[Math.floor(rng.next() * field.length)]
     if (!s) break
     const d = norm(add(add(s.n, [0, 0.9, 0]), mul(drift, 0.3))), L = H * rng.range(0.12, 0.24)
     let ok = true
-    for (let t = 0.05; t <= 1.001 && ok; t += 0.1) ok = clear(mad(s.p, d, L * t), H * 0.035 + L * 0.08 * t)
+    for (let t = 0.05; t <= 1.001 && ok; t += 0.1) ok = clear(mad(s.p, d, L * t), H * 0.035 + L * 0.08 * t) && (t < 0.2 || rock.f(...mad(s.p, d, L * t)) > H * 0.025 + L * 0.1 * t)
     if (ok && out.every(o => dist(o.p, s.p) > H * 0.03)) out.push({ p: s.p, n: s.n, d, L })
   }
   return out
@@ -144,6 +144,7 @@ export function buildFrothcoral(ctx, m) {
   // Limestone barely breathes: each point swells a little away from the middle of its own lobe.
   const lobeOf = (x, y, z) => { let best = parts[0], d = 1e9; for (const b of parts) { const e = (b.p[0] - x) ** 2 + (b.p[1] - y) ** 2 + (b.p[2] - z) ** 2; if (e < d) { d = e; best = b } } return best.p }
   const deep = Math.min(cell * 1.2, H * 0.04), rock = []
+  const fromV = m.n, fromT = m.solid.length
   implicit(m.at(), {
     ...body, cell, min: [body.min[0], -deep * 2, body.min[2]],
     // Carried a little way under the sand, so the rock stands in it at any detail.
@@ -159,6 +160,7 @@ export function buildFrothcoral(ctx, m) {
         .glow(pal.glow, pit * smooth(0.18, 0.65, t) * 0.24 * ctx.lit)
     },
   })
+  dropSpecks(m, fromV, fromT)
 
   // Seats on the upper and outer faces of the rock, taken from the surface as it was built.
   for (let i = 0; i < 120 && rock.length; i++) anchors.push(rock[Math.floor(rng.next() * rock.length)])
@@ -187,7 +189,7 @@ export function buildFrothcoral(ctx, m) {
 
   // Fine sweepers stream from the rock in the crevices between the bubbles, sunk into it where they leave it.
   const tKind = ctx.once('sweep', r => r.pick(['thread', 'bead'])), w = H * 0.0045
-  const paths = sweeperPaths(rng, rock, bubbles, { count: ctx.count(Math.round(g.tendrils ?? 10)), H, drift: ctx.drift })
+  const paths = sweeperPaths(rng, rock, bubbles, { count: ctx.count(Math.round(g.tendrils ?? 10)), H, drift: ctx.drift, rock: body })
   paths.forEach((s, i) => {
     m.at().bind(clamp(s.p[1] / H * 0.18), 0.2)
     arm(ctx, m, mad(s.p, s.n, -w * 3), s.d, s.L * (g.tendrilLength ?? 0.9), w, {
@@ -348,7 +350,7 @@ export function buildSpawnwillow(ctx, m) {
       glow: (t, T, a) => [pal.glow, Math.max(0, -Math.sin(a * 6 + t * 10)) ** 6 * smooth(0.25, 0.85, T) * 0.14 * ctx.lit],
     })
   }
-  groundRoots(ctx, m, sk)
+  const rootPts = groundRoots(ctx, m, sk)
 
   // Mire cypress knees rising around the wet base.
   if (kind === 'cypress' || rng.chance(0.45)) {
@@ -393,15 +395,21 @@ export function buildSpawnwillow(ctx, m) {
   // Curtain of frogspawn strands hanging strictly clear of the ground.
   const want = ctx.count(clamp(Math.round(g.strands ?? 36), 14, 48))
   const eggR = H * 0.0135 * clamp(g.eggSize ?? 1, 0.65, 1.45), doubleStrand = ctx.once('double', r => r.chance(0.45))
-  // Each strand hangs clear of every bough below the spot it hangs from, so it never swings or stretches through the bark.
+  // Each strand hangs clear of every bough below the spot it hangs from, so it never swings or stretches through the bark,
+  // and clear of the strands already hung, since each swings to its own rhythm.
+  const hung = []
   for (let i = 0; i < want && spots.length; i++) {
     for (let tries = 0; tries < 3; tries++) {
       const s = spots[Math.floor((i + rng.next() * 0.85 + tries * 0.37) / want * spots.length) % spots.length]
       const room = s.p[1] - H * 0.08, er = eggR * rng.range(0.82, 1.2)
       if (room < H * 0.14) continue
       const pad = y => er * 1.5 + H * 0.014 + y * 0.1
-      const L = freeDrop(sk.limbs, s.p, Math.min(room, H * rng.range(0.28, 0.72) * (0.65 + 0.5 * s.t)), s.r * 2.6 + pad(0) * 1.3, pad)
+      let L = freeDrop(sk.limbs, s.p, Math.min(room, H * rng.range(0.28, 0.72) * (0.65 + 0.5 * s.t)), s.r * 2.6 + pad(0) * 1.3, pad)
+      // and ends above any root that rises beneath it.
+      for (const q of rootPts) if (Math.hypot(q[0] - s.p[0], q[2] - s.p[2]) < er * 2.5 + H * 0.02) L = Math.min(L, s.p[1] - q[1] - er * 2 - H * 0.02)
       if (L < H * 0.12) continue
+      if (hung.some(o => Math.hypot(o.p[0] - s.p[0], o.p[2] - s.p[2]) < (o.er + er) * 2.2 + H * 0.012 + Math.min(o.L, L) * 0.12 && Math.min(o.p[1], s.p[1]) > Math.max(o.p[1] - o.L, s.p[1] - L))) continue
+      hung.push({ p: s.p, L, er })
       const ph = Math.atan2(s.p[2], s.p[0]) / TAU + rng.range(-0.08, 0.08)
       spawnStrand(ctx, m, s.p, s.flex, s.phase, L, er, ph, doubleStrand)
       break
@@ -423,7 +431,8 @@ function ventNozzle(ctx, m, p, dir, r, len0, flex, phase) {
     [0.85, 0, 0], [0.95, 0.35, 0], [1.18, 0.72, 0], [1.34, 0.94, 1],
     [1.22, 1.04, 1], [0.96, 1.0, 1], [0.76, 0.82, 2], [0.58, 0.38, 2], [0.18, 0.12, 2], [0, 0.1, 2],
   ]
-  m.at(f, 1).bind(flex, phase)
+  // Woody like the stem it caps, so it swells with that stem instead of beating on its own.
+  m.at(f, 1).bind(flex, phase); m.part = 0
   surface(m, ctx.sides(12), prof.length - 1, (u, v) => {
     const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU
     const k = q[0] * r * (1 + 0.09 * Math.cos(a * 7) * (q[2] < 2 ? 1 : 0.4))
@@ -521,10 +530,11 @@ export function buildFoambush(ctx, m) {
 
   // Porous glassy pumice foam. It is blown from the vents, so it breathes away from them: each point swells from halfway
   // to the nearest stem and sways with that stem, so the nozzles never shift inside it.
-  const Rmax = Math.max(H * 0.1, ...lobes.map(b => b.r)), cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 10 : ctx.detail > 0.35 ? 7.5 : 5)), far = Rmax * 0.25 + cell * 2
-  // Far from the skin the pits cannot change which side a point is on, so the noise is only paid for near it.
+  const Rmax = Math.max(H * 0.1, ...lobes.map(b => b.r)), cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 9 : ctx.detail > 0.35 ? 7 : 5))
+  // Far from the skin the pits cannot change which side a point is on, so the noise is only paid for near it: pits cut
+  // in by at most a fifth of a lobe, the web and bumps stand out by a tenth.
   const foamBody = blob(lobes, 0.62, (d, x, y, z) => {
-    if (Math.abs(d) > far) return d
+    if (d > Rmax * 0.1 + cell * 2 || d < -Rmax * 0.2 - cell * 2) return d
     const sc = Rmax * 0.48, [c1, c2] = cells(x / sc + o, y / sc, z / sc)
     const pit = smooth(0.45, 0.14, c1) * Rmax * 0.14
     const web = smooth(0.15, 0, c2 - c1) * Rmax * 0.045
@@ -532,17 +542,17 @@ export function buildFoambush(ctx, m) {
   })
   // Nearest point of the vent skeleton, and the stems' sway rhythm blended by nearness.
   const segs = sk.limbs.flatMap(l => l.nodes.slice(1).map((n, k) => { const a = l.nodes[k].p, d = sub(n.p, a); return { a, d, l2: Math.max(1e-12, dot(d, d)), flex: (l.nodes[k].flex + n.flex) / 2, phase: (l.nodes[k].phase + n.phase) / 2 } }))
+  // Blended smoothly between nearby stems, so neighbouring points of the foam never move in different directions.
   const skel = ([x, y, z]) => {
-    let d = 1e9, bx = 0, by = 0, bz = 0, wf = 0, wp = 0, ws = 0
+    let bx = 0, by = 0, bz = 0, wf = 0, wp = 0, ws = 0
     for (const g of segs) {
       const t = clamp(((x - g.a[0]) * g.d[0] + (y - g.a[1]) * g.d[1] + (z - g.a[2]) * g.d[2]) / g.l2), px = g.a[0] + g.d[0] * t, py = g.a[1] + g.d[1] * t, pz = g.a[2] + g.d[2] * t
-      const e = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2, w = 1 / (1e-8 + e)
-      if (e < d) { d = e; bx = px; by = py; bz = pz }
-      wf += w * g.flex; wp += w * g.phase; ws += w
+      const e = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2, w = 1 / (1e-10 + e * e)
+      bx += w * px; by += w * py; bz += w * pz; wf += w * g.flex; wp += w * g.phase; ws += w
     }
-    return { p: [bx, by, bz], flex: wf / ws, phase: wp / ws }
+    return { p: [bx / ws, by / ws, bz / ws], flex: wf / ws, phase: wp / ws }
   }
-  const skin = []
+  const skin = [], fromV = m.n, fromT = m.solid.length
   implicit(m.at(), {
     ...foamBody, cell,
     write(x, y, z, nx, ny, nz) {
@@ -550,7 +560,7 @@ export function buildFoambush(ctx, m) {
       const pit = smooth(0.42, 0.12, c1), wall = smooth(0.18, 0, c2 - c1)
       const n = fbm(x / Rmax * 3 + o, y / Rmax * 3, z / Rmax * 3, 2)
       const foamCol = mixc(mixc(pal.discAt(clamp(0.45 + t * 0.4 + n * 0.25)), pal.rim, 0.45 + wall * 0.4), pal.throat, pit * 0.55)
-      const piv = lerp([x, y, z], k.p, 0.5)
+      const piv = lerp([x, y, z], k.p, 0.4)
       skin.push({ p: [x, y, z], n: [nx, ny, nz], piv, flex: k.flex, phase: k.phase })
       m.root(piv, UP, false).bind(k.flex, k.phase).flex(0)
         .skin(0.18 + wall * 0.16, 0.72 + wall * 0.2, 0.28)
@@ -558,23 +568,26 @@ export function buildFoambush(ctx, m) {
         .glow(pal.glow, pit * pit * smooth(0.12, 0.55, t) * 0.55 * ctx.lit)
     },
   })
+  dropSpecks(m, fromV, fromT)
 
   // Frosted glass blisters sitting on the foam, crowding towards the vents. Each rides the foam where it sits and beats
   // about that spot, so it is kept clear of the other blisters and of the stems.
   const nb = ctx.count(clamp(Math.round(g.blisters ?? 34), 14, 54)), spec = iridRamp(ctx, 'foam-irid', 75), gap = H * 0.012
-  const tops = skin.filter(q => q.n[1] > -0.2 && q.p[1] > H * 0.04), placed = [], mouth = q => Math.min(...vents.map(v => dist(v.p, q)))
+  const tops = skin.filter(q => q.n[1] > 0.25 && q.p[1] > H * 0.04), placed = [], mouth = q => Math.min(...vents.map(v => dist(v.p, q)))
   for (let i = 0; i < nb && tops.length; i++) {
     let best = null, score = -1e9
     for (let tries = 0; tries < 16; tries++) {
       const s0 = tops[Math.floor(rng.next() * tops.length)], near = mouth(s0.p)
       const r = clamp(W * mix(0.16, 0.05, Math.min(1, near / (W * 0.8))) * rng.range(0.7, 1.25) * foamK, H * 0.012, H * 0.09)
       const dent = rng.range(0.08, 0.16), stretch = rng.range(0.92, 1.12), foot = r * (1 - dent) * stretch, reach = r * Math.max(1, stretch)
-      const dir = norm(add(s0.n, [ctx.drift[0] * 0.3, 0.4, ctx.drift[2] * 0.3])), seat = mad(s0.p, s0.n, -Math.min(cell * 0.25, H * 0.008)), c = mad(seat, dir, foot)
-      if (foamBody.f(...c) < foot * 0.92 || limbGap(c, sk.limbs) < reach + gap || vents.some(v => dist(mad(v.p, v.dir, v.r * 0.8), c) < reach + v.r * 1.7 + gap)) continue
-      // It touches the foam only at its seat: the foam stays clear of its waist all round.
+      const dir = norm(add(s0.n, [ctx.drift[0] * 0.3, 0.4, ctx.drift[2] * 0.3])), seat = mad(s0.p, s0.n, -Math.min(cell * 0.1, H * 0.004)), c = mad(seat, dir, foot)
+      // Cheap tests first: the foam field is costly to sample.
+      if (placed.some(b => dist(b.c, c) < b.reach + reach + gap) || vents.some(v => dist(mad(v.p, v.dir, v.r * 0.8), c) < reach + v.r * 1.7 + gap) || limbGap(c, sk.limbs) < reach + gap) continue
+      if (foamBody.f(...c) < foot * 0.8) continue
       const fx = perp(dir), fz = cross(dir, fx)
-      if ([0, 1, 2, 3, 4, 5].some(k => foamBody.f(...add(c, add(mul(fx, Math.cos(k * 1.047) * reach), mul(fz, Math.sin(k * 1.047) * reach)))) < gap)) continue
-      if (placed.some(b => dist(b.c, c) < b.reach + reach + gap)) continue
+      // As it beats it narrows about its axis, so only skin far from the axis can slide over the foam: those points of its
+      // lower half must keep clear of it.
+      if ([0, 1, 2, 3, 4, 5].some(k => { const w = add(mul(fx, Math.cos(k * 1.047)), mul(fz, Math.sin(k * 1.047))); return [0.55, 0.9, 1.25, 1.57].some(b => { const wob = 1 - dent * Math.exp(-b * b * 7), side = Math.sin(b) * wob * r; return side > H * 0.035 && foamBody.f(...add(c, add(mul(w, side), mul(dir, -Math.cos(b) * wob * stretch * r)))) < H * 0.009 }) })) continue
       const sc = -near / W + rng.next() * 0.6
       if (sc > score) { score = sc; best = { c, r, dir, seat, dent, stretch, reach } }
     }

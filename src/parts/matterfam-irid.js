@@ -11,12 +11,9 @@ import { atPath, bubble, cleanPath, foot, groundRoots, holdPivot, iridRamp, limb
 // 4. SOAPBLOOMS — flowers of soap film stretched on wire-thin 3D frames
 // ---------------------------------------------------------------------------
 
-/** One wire-framed soap-film petal grown along local +y of frame f, length L. */
-function soapPetal(ctx, m, f, L, W, {
-  shape = 'heart', curl = 0.6, twist = 0.35, billow = 0.7, wireR = 0.016,
-  phase = 0, seed = 0, rainbow, filmOnly = false,
-}) {
-  const { pal } = ctx, nu = ctx.k(10, 5), nv = ctx.k(14, 7)
+/** Where a soap-film petal lies in its own frame, u across 0..1 and v along 0..1. At its edges the bulge vanishes, so it
+ *  seals cleanly to the wire. */
+function petalShape(L, W, shape, curl, twist, billow, seed) {
   const widthAt = s => {
     const k = clamp(s)
     if (shape === 'heart') return Math.sin(Math.PI * k) ** 0.62 * (0.68 + 0.52 * k) * (1 - 0.14 * smooth(0.84, 1, k))
@@ -24,8 +21,7 @@ function soapPetal(ctx, m, f, L, W, {
     if (shape === 'wing') return Math.sin(Math.PI * k) ** 0.56 * (0.94 + 0.24 * Math.sin(k * 5.2))
     return Math.sin(Math.PI * k) ** 0.52
   }
-  // Exact 3D point on the stretched soap film; at u=0, u=1, v=0, v=1 the bulge vanishes so it seals cleanly to the wire.
-  const point = (u, v) => {
+  return (u, v) => {
     const x = (u - 0.5) * 2, s = clamp(v), w = widthAt(s) * W * 0.5
     const arch = L * curl * (0.28 * s * s - 0.12 * Math.sin(Math.PI * s))
     const tw = x * w * twist * 0.65 * Math.sin(Math.PI * s)
@@ -34,6 +30,14 @@ function soapPetal(ctx, m, f, L, W, {
     const notch = shape === 'heart' ? -L * 0.07 * smooth(0.82, 1, s) * (1 - x * x) : 0
     return [x * w, s * L + notch, arch + tw + puff]
   }
+}
+
+/** One wire-framed soap-film petal grown along local +y of frame f, length L. */
+function soapPetal(ctx, m, f, L, W, {
+  shape = 'heart', curl = 0.6, twist = 0.35, billow = 0.7, wireR = 0.016,
+  phase = 0, seed = 0, rainbow, filmOnly = false,
+}) {
+  const { pal } = ctx, nu = ctx.k(10, 5), nv = ctx.k(14, 7), point = petalShape(L, W, shape, curl, twist, billow, seed)
   const amp = L * 0.28
   m.at(f, 1)
   // Wire frame: one continuous closed 3D loop tracing right rail up, tip, and left rail back down.
@@ -220,11 +224,16 @@ export function buildSoapbloom(ctx, m) {
   // flowers and of every stem, and a flower with no room stays a bud.
   const petalPts = (h, R) => {
     if (h.fork) return [0.4, 0.7, 1].map(t => mad(h.p, h.f.y, h.L * t))
+    // The petals where soapFlower will put them, at their largest, curled and twisted either way.
     const f = safeFrame(h.p, h.dir), out = []
-    for (let i = 0; i < opt.petals; i++) {
-      const a = i / opt.petals * TAU, rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
-      const d = norm(add(mul(f.y, Math.cos(opt.open)), mul(rad, Math.sin(opt.open)))), side = norm(cross(d, f.y))
-      for (const t of [0.45, 0.8, 1.15]) for (const x of [-0.4, 0, 0.4]) out.push(add(mad(h.p, d, R * t), mul(side, x * R * opt.wide * Math.sin(Math.PI * Math.min(1, t)))))
+    for (let w = 0; w < opt.whorls; w++) {
+      const k = w === 0 ? opt.petals : Math.max(3, opt.petals - 1), tilt = mix(opt.open, opt.open * 0.58, w), L = R * mix(1.05, 0.72, w) * 1.08, W = L * opt.wide * mix(1, 0.82, w) * 1.08
+      for (let i = 0; i < k; i++) {
+        const a = (i + w * 0.5) / k * TAU, rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
+        const pf = safeFrame(mad(f.o, rad, R * 0.07), norm(add(mul(f.y, Math.cos(tilt)), mul(rad, Math.sin(tilt)))), f.y)
+        const shape = petalShape(L, W, opt.shape, opt.curl * (w ? -0.5 : 1), opt.twist * (i % 2 ? 1 : -1), opt.billow + 0.24, 0)
+        for (const v of [0.35, 0.65, 0.9, 1]) for (const u of [0, 0.5, 1]) { const q = shape(u, v); out.push(add(pf.o, add(mul(pf.x, q[0]), add(mul(pf.y, q[1]), mul(pf.z, q[2]))))) }
+      }
     }
     if (h.hang) out.push([h.p[0], h.p[1] - R * 1.2, h.p[2]])
     return out
@@ -235,8 +244,9 @@ export function buildSoapbloom(ctx, m) {
     for (let k = 0; k < 10; k++, R *= 0.88) {
       pts = petalPts(h, R)
       // Films billow and curl off the line through their wires, so the margin grows with the flower.
-      const stems = sk.limbs.filter(l => l !== h.limb), mine = [{ nodes: h.limb.nodes.slice(0, -2) }], pad = gap + R * (h.fork ? 0.15 : 0.3)
-      if (pts.every(q => limbGap(q, stems) > pad && limbGap(q, mine) > pad && taken.every(([o, r]) => len(sub(o, q)) > pad + r * 0.3)) && (!h.hang || h.p[1] - R * 1.3 > H * 0.04)) break
+      const stems = sk.limbs.filter(l => l !== h.limb), mine = [{ nodes: h.limb.nodes.slice(0, -2) }], pad = gap + R * (h.fork ? 0.15 : 0.12)
+      const tips = heads.filter(o => o !== h && !o.fork).map(o => o.p), bud = H * 0.045 // any other tip may end in a bud
+      if (pts.every(q => limbGap(q, stems) > pad && limbGap(q, mine) > pad && taken.every(([o, r]) => len(sub(o, q)) > pad + r * 0.12) && tips.every(o => len(sub(o, q)) > pad + bud)) && (!h.hang || h.p[1] - R * 1.3 > H * 0.04)) break
       pts = null
     }
     h.bud = !pts || R < h.R * (h.fork ? 0.9 : 0.45)
@@ -256,16 +266,23 @@ export function buildSoapbloom(ctx, m) {
   }
 
   // Basal collar of small wire-framed film leaves at the foot.
+  // A small glossy corm at the foot: the stems rise out of it and the basal leaves leave it.
+  const rc = Math.max(r0 * 3, H * 0.022)
+  m.at().bind(0.02, 0)
+  turned(m, [0, -rc * 0.3, 0], UP, rc, [[0, 0], [0.75, 0.2], [1, 0.75], [0.9, 1.35], [0.45, 1.85], [0, 2]], {
+    sides: ctx.sides(10), section: t => 1 + 0.08 * Math.cos(t * 6),
+    paint: v => m.root([0, 0, 0], UP, false).flex(0).skin(0.2, 0.9, 0.5).ink(pal.stemAt(0.08 + v * 0.3), 0.6 + 0.4 * v).glow(pal.glow, v ** 3 * 0.2 * ctx.lit),
+  })
   // They overlap at the foot, so they share one pivot there and close and open together, above the root net.
-  const nb = rng.int(4, 7)
+  const nb = rng.int(4, 7), lh = rc * 1.15
   m.bind(0.08, 0)
-  holdPivot(m, [0, H * 0.045, 0], UP, () => {
+  holdPivot(m, [0, lh, 0], UP, () => {
     for (let i = 0; i < nb; i++) {
       // Turned to a gap between the stems, or left off if there is none.
       const L = H * rng.range(0.12, 0.22), W = H * rng.range(0.055, 0.09)
       for (let tries = 0; tries < 8; tries++) {
-        const a = a0 + (i + rng.range(-0.3, 0.3)) / nb * TAU + tries * 0.9, dir = outDir(a, rng.range(0.65, 1.15)), base = [Math.cos(a) * r0 * 1.4, H * 0.045, Math.sin(a) * r0 * 1.4]
-        const side = norm(cross(dir, UP)), clear = [0.35, 0.6, 0.85, 1.05].every(t => [-0.5, 0, 0.5].every(x => limbGap(add(mad(base, dir, L * t), mul(side, x * W)), sk.limbs) > H * 0.02))
+        const a = a0 + (i + rng.range(-0.3, 0.3)) / nb * TAU + tries * 0.9, dir = outDir(a, rng.range(0.65, 1.15)), base = [Math.cos(a) * rc * 0.5, lh, Math.sin(a) * rc * 0.5]
+        const side = norm(cross(dir, UP)), clear = [0.15, 0.35, 0.6, 0.85, 1.05].every(t => [-0.5, 0, 0.5].every(x => limbGap(add(mad(base, dir, L * t), mul(side, x * W)), sk.limbs) > H * 0.02))
           && [0.2, 0.45, 0.7, 1].every(t => rootPts.every(q => len(sub(q, mad(base, dir, L * t))) > W * 0.6 + H * 0.02))
         if (!clear) continue
         soapPetal(ctx, m, safeFrame(base, dir, UP), L, W, {
@@ -417,7 +434,8 @@ export function buildOpalfern(ctx, m) {
       section: (a, t) => 1 + 0.14 * Math.abs(Math.sin(a * 4 + t * 18)),
       color: (t, T) => tint(pal.stemAt(0.08 + T * 0.4), 0.75),
     })
-    crownBase = sk.tips[0].p; flex0 = 0.25
+    // The crown sits on the dome that caps the trunk, so where it leaves the trunk is right at its pivot.
+    crownBase = mad(sk.tips[0].p, sk.tips[0].dir, sk.tips[0].r * 0.85); flex0 = 0.25
     groundRoots(ctx, m, sk)
   } else groundRoots(ctx, m, foot(H * 0.065)) // out of the rhizome dome, not beside it
 
