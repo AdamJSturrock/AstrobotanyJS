@@ -1,6 +1,6 @@
 // Hedgewalls: clipped hedges and topiary in shapes no gardener on Earth would try. The clipped body is one implicit field,
 // lumpy where it was cut; tiny packed leaves are grown onto its skin, and lit buds sit in the clipped faces in patterns.
-import { add, clamp, cross, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit, limbField, smax, smin } from '../core/implicit.js'
@@ -69,6 +69,13 @@ export function hedgewall(ctx, m) {
   let S, field = null
   if (o.shape === 'knot') { const k = knot(H, rng); field = limbField(k, { blend: 0.4, cut: false }); S = { lo: field.min.map(v => v - k.w), hi: field.max.map(v => v + k.w), trunk: [[[0, 0, 0], k.w * 0.4], [k.foot.p, k.w * 0.3]], f: null } }
   else S = SHAPES[o.shape](H, rng, g)
+  // The clipped growth thickens into a collar where the old wood goes into it, so the trunk is not a stick pushed into a ball.
+  if (S.trunk) {
+    const [[a, ra], [b, rb]] = S.trunk, ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2, rw = Math.min(ra, rb) * 0.6, k = H * 0.02
+    const wood = (x, y, z) => { const t = clamp(((x - a[0]) * ab[0] + (y - a[1]) * ab[1] + (z - a[2]) * ab[2]) / l2); return Math.hypot(x - a[0] - ab[0] * t, y - a[1] - ab[1] * t, z - a[2] - ab[2] * t) - rw }
+    if (S.f) { const f0 = S.f; S.f = (x, y, z) => smin(f0(x, y, z), wood(x, y, z), k) }
+    else { const n0 = field.near; field = { ...field, near: (x, y, z, R) => { const fl = n0(x, y, z, R); return fl ? (X, Y, Z) => smin(fl(X, Y, Z), wood(X, Y, Z), k) : Math.abs(wood(x, y, z)) < R + k ? (X, Y, Z) => wood(X, Y, Z) : null } } }
+  }
   const urn = o.urn && o.shape !== 'wall' && o.shape !== 'arch', y0 = urn ? H * 0.16 : 0, A = H * 0.012 * o.lump, cut = S.stems ? H * 0.06 : 0
   // Clipped growth: big soft lumps plus a fine leafy roughness, floored where it meets the ground or the planter.
   const lumps = (x, y, z) => A * (0.6 * noise(x / H * 9 + seed, y / H * 9, z / H * 9) + 0.4 * noise(x / H * 34, y / H * 34 + seed, z / H * 34))
@@ -105,7 +112,7 @@ export function hedgewall(ctx, m) {
     turned(m, mad(p, n, -bs * 0.6), norm(add(n, mul(rng.dir(), 0.2))), bs * rng.range(0.7, 1.3), PROFILES.bead, { sides: ctx.sides(7), paint: v => m.skin(0.7, 0.9, 0.2).ink(pal.nubAt(0.4 + v * 0.6)).glow(placed % 3 ? pal.glow2 : pal.glow, (0.4 + v * 0.6) * ctx.lit) })
   }
   // Old wood: a trunk under topiary, or many crooked stems under a hedge.
-  const bark = (pts, r0, r1, ph) => { m.at(); tube(m, pts, { sides: ctx.sides(9), cap: 'round', radius: t => mix(r0, r1, t) * (1 + 0.15 * Math.sin(t * 23 + ph * 9)) * (1 + 0.6 * Math.exp(-t * 14)), paint: (t, a, p) => m.root(p, up, false).bind(0, 0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(0.05 + t * 0.35).map(c => c * (0.8 + 0.2 * Math.sin(a * 5 + t * 30))), p, t), ctx.ground(p)).glow(pal.glow, smooth(0.85, 1, Math.sin(a * 5 + t * 30)) * 0.2 * ctx.lit) }) }
+  const bark = (pts, r0, r1, ph) => { m.at(); tube(m, curve(pts, ctx.k(14, 6)), { sides: ctx.sides(9), cap: 'round', radius: t => mix(r0, r1, t) * (1 + 0.15 * Math.sin(t * 23 + ph * 9)) * (1 + 0.6 * Math.exp(-t * 14)), paint: (t, a, p) => m.root(p, up, false).bind(0, 0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(0.05 + t * 0.35).map(c => c * (0.8 + 0.2 * Math.sin(a * 5 + t * 30))), p, t), ctx.ground(p)).glow(pal.glow, smooth(0.85, 1, Math.sin(a * 5 + t * 30)) * 0.2 * ctx.lit) }) }
   if (S.trunk) { const [[a, ra], [b, rb]] = S.trunk, top = add(b, [0, y0, 0]), foot = [0, y0 * 0.85, 0]; bark([foot, add(lerp(foot, top, 0.5), [rng.range(-1, 1) * H * 0.015, 0, rng.range(-1, 1) * H * 0.015]), top], ra, rb, 0.3) }
   if (S.stems) for (let i = 0, n = Math.round((S.hi[0] - S.lo[0]) / H * 5) + 2; i < n; i++) { const x = mix(S.lo[0] * 0.85, S.hi[0] * 0.85, (i + rng.next()) / n), z = rng.range(-1, 1) * (S.hi[2] * 0.3); if (S.f(x, cut + H * 0.03, z) > 0) continue; bark([[x, 0, z], [x + rng.range(-1, 1) * H * 0.02, cut * 0.6, z + rng.range(-1, 1) * H * 0.02], [x + rng.range(-1, 1) * H * 0.03, cut + H * 0.05, z]], H * 0.014, H * 0.009, i) }
   // A stone urn for the topiary to stand in.
