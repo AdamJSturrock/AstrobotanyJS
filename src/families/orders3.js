@@ -64,7 +64,7 @@ defineFamily({
   id: 'coilspray', poster: 2, name: 'Coilsprays', habitat: 'bloom', echo: 'borages and forget-me-nots',
   about: 'Every stem ends in a scorpion tail wound tight with buds. It unrolls one flower at a time, pink buds turning blue as they open, and the tails sway and search by themselves.',
   height: [0.4, 1.6], skins: { plain: 4, mottled: 1 }, roots: { none: 1 }, nouns: ['coil', 'tail', 'scorpion', 'fiddle', 'curl'],
-  genes: { girth: [0.008, 0.014], coil: [0.32, 0.5, 0.4, 'Coil length', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
+  genes: { girth: [0.008, 0.014], coilLength: [0.32, 0.5, 0.4, 'Coil length', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
     restless: [0.4, 1.2], wave: [0.2, 0.7], dots: [0.3, 0.8], signal: [0.3, 0.8], tempo: [0.2, 0.5], beat: [0, 0.3], shy: [0.5, 1.5], breath: [0, 0], throb: [0, 0], run: [0, 0.4], spark: [0, 0.3], veins: [0, 0.2] },
   build: coilspray,
 })
