@@ -1,10 +1,11 @@
 // Dryland asterids: carrion stars on the ground beside their angular stems.
 import { add, clamp, cross, curve, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
+import { implicit, smax } from '../core/implicit.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { stock } from '../grow.js'
-import { along, around, droop, nodeAt, out, quiet, twoFaced, UP } from './orders3.js'
+import { along, around, droop, nodeAt, orb, out, quiet, twoFaced, UP } from './orders3.js'
 import { leaf, leafShape } from './leaves.js'
 import { limbTube } from './stems.js'
 
@@ -152,4 +153,56 @@ export function combhead(ctx, m) {
   // Cups at the nodes of the main stems; plain leaf pairs where there is no cup.
   for (const l of sk.limbs) if (!l.depth) along(l, 0.15, 0.62, H * 0.17, (q, i) => { if (o.cups) cup(ctx, m, q, q.r * 3.8, shape); else { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, s + i * 1.57); quiet(m, 0.12, () => leaf(ctx, m, leafFrameAt(mad(q.p, side, q.r), norm(add(side, mul(q.dir, 0.7)))), H * 0.18, shape, { phase: q.phase, tone: -0.1 })); m.at() } } })
   heads.forEach((hd, i) => { const q = nodeAt(hd.limb, 1), R = H * g.comb * hd.size; m.at().bind(q.flex, q.phase); comb(ctx, m, frame(mad(q.p, q.dir, -R * 0.1), q.dir), R, o, clamp(rng.range(0.15, 0.85)), q.phase + i * 0.1) })
+}
+
+/** One plant's kind of strapling. */
+export const strapKind = r => ({ plan: r.weighted({ old: 3, young: 1.5, streamer: 2.5, ringlet: 2 }), twist: r.range(1, 4), cup: r.range(0.1, 0.5), wander: r.range(0.6, 1.6), cones: r.int(2, 5), scales: r.int(36, 60), crack: r.range(0.5, 1), seed: r.range(0, 90) })
+
+/** A cone of light: overlapping scales by the golden angle round a lit core. */
+function lampCone(ctx, m, p, d, s, o, phase, sway) {
+  const { pal } = ctx, lit = ctx.lit
+  m.at(frame(p, d), s)
+  orb(ctx, m, [0, 1, 0], 0.5, (u, v) => m.flex(sway / s, 1, phase).skin(0.6, 0.6).ink(pal.throat, 0.5).glow(pal.glow2, 0.8 * lit), { s: [1, 2, 1], nu: 10, nv: 7 })
+  const N = ctx.count(o.scales)
+  for (let i = 0; i < N; i++) { const v = (i + 0.5) / N, a = i * GOLDEN, y = 0.05 + v * 1.9, r = 0.5 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.92)) ** 0.7, outw = [Math.cos(a), 0, Math.sin(a)]; turned(m, [outw[0] * r * 0.8, y, outw[2] * r * 0.8], norm(add(outw, [0, 1.1, 0])), 0.13, [[0.3, 0], [1, 0.35], [1.1, 0.9], [0.5, 1.4], [0, 1.5]], { sides: 4, section: t => 0.35 + 0.65 * Math.abs(Math.cos(t)), paint: q => m.flex(sway / s, 1, phase).skin(0.4, 0.55).ink(lerp(pal.discAt(0.35 + v * 0.4), pal.rim, q * 0.5), 0.55 + 0.45 * q).glow(pal.glow2, (1 - q) * 0.4 * lit) }) }
+  m.at()
+}
+
+/** Straplings: a cracked woody saucer, two leaves torn into ribbons, cones of light on forked stalks. */
+export function strapling(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, o = ctx.once('strap', strapKind), plan = o.plan, a0 = rng.range(0, TAU), D = [Math.cos(a0), 0, Math.sin(a0)], long = [-Math.sin(a0), 0, Math.cos(a0)]
+  const Rs = H * g.saucer * (plan === 'young' ? 0.6 : 1), Hs = Rs * 0.55, lit = ctx.lit
+  // The saucer: wider along its long edges, dished on top, cracked into plates.
+  const field = (x, y, z) => { const al = x * long[0] + z * long[2], ac = x * D[0] + z * D[2], rho = Math.hypot(al / 1.25, ac / 0.85), top = Hs - o.cup * Hs * (1 - Math.min(1, (rho / Rs) ** 2)), [f1, f2] = cells(x / Rs * 4 + o.seed, y / Rs * 4, z / Rs * 4), crack = smooth(0.12, 0, f2 - f1) * Rs * 0.05 * o.crack; return smax(smax(rho - Rs, y - top, Rs * 0.25), -y - Hs * 0.04, Rs * 0.1) + crack + fbm(x / Rs * 3 + o.seed, y / Rs * 3, z / Rs * 3, 3) * Rs * 0.04 }
+  implicit(m.at(), { min: [-Rs * 1.4, -Hs * 0.1, -Rs * 1.4], max: [Rs * 1.4, Hs * 1.3, Rs * 1.4], cell: Rs / (ctx.detail > 0.6 ? 18 : 10), near: (x, y, z, Q) => { const al = x * long[0] + z * long[2], ac = x * D[0] + z * D[2], qd = Math.max(Math.hypot(al / 1.25, ac / 0.85) - Rs, y - Hs, -y - Hs * 0.04); return qd > Q + Rs * 0.15 ? null : qd < -(Q + Rs * 0.35) ? () => -Rs : field }, write: (x, y, z, nx, ny) => { const [f1, f2] = cells(x / Rs * 4 + o.seed, y / Rs * 4, z / Rs * 4), cr = smooth(0.1, 0, f2 - f1); m.root([0, 0, 0], [0, 1, 0], false).bind(0, 0).flex(0).skin(0.15, 0.25).ink(lerp(lerp([0.16, 0.12, 0.09], pal.base, 0.35), pal.stemAt(0.3), smooth(0.4, 1, ny) * 0.4).map(c => c * (1 - cr * 0.6)), ctx.ground([x, y, z]) * (1 - cr * 0.4)).glow(pal.glow, cr * smooth(0.5, 1, ny) * 0.25 * lit) } })
+  // Two leaves, torn lengthwise into ribbons that wander, twist and curl at their dry ends.
+  const n = plan === 'young' ? rng.int(1, 3) : Math.round(g.ribbons), L = H * g.reach * (plan === 'young' ? 0.6 : 1), W = Rs * 1.9
+  for (const s of [-1, 1]) {
+    const dir = mul(D, s), base = add(mul(dir, Rs * 0.82), [0, Hs * 0.35, 0])
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n - 0.5, w0 = W / n * 0.98, Lr = L * rng.range(0.6, 1.1) * (1 - Math.abs(k) * 0.4), N = ctx.k(60, 22), pts = [], q = rng.range(0, 99), spread = rng.range(0.4, 1) * k * 1.6, ph = (s + 1) / 4 + i / n * 0.4
+      const lift = plan === 'streamer' && rng.chance(0.8) ? rng.range(0.15, 0.4) : 2, ring = plan === 'ringlet' ? rng.range(0.4, 0.7) : plan === 'old' && rng.chance(0.4) ? rng.range(0.65, 0.85) : 2
+      let p = add(base, mul(long, k * W)), yaw = 0, curl = 0
+      for (let j = 0; j <= N; j++) {
+        const t = j / N; pts.push(p)
+        yaw += (spread * 1.2 + (noise(q + t * 3, i, s) * o.wander)) / N * 2.2
+        if (t > ring) curl += (9 + rng.range(0, 5)) / N
+        const flat = norm(add(mul(dir, Math.cos(yaw)), mul(long, Math.sin(yaw)))), up = t > lift ? smooth(lift, lift + 0.2, t) * (2.2 - 1.6 * smooth(lift + 0.2, 1, t)) * (1 + 0.3 * Math.sin(t * 7 + q)) : t < 0.12 ? -0.35 : 0, hd = t > ring ? norm(add(mul(flat, Math.cos(curl)), [0, Math.sin(curl), 0])) : norm(add(add(flat, [0, up, 0]), mul(ctx.drift, t > lift ? 1.6 * smooth(lift, 1, t) : 0)))
+        p = mad(p, hd, Lr / N); p = [p[0], Math.max(p[1], H * 0.004), p[2]]
+        if (t <= Math.min(lift, ring) && t > 0.1) p = [p[0], H * 0.006 + Math.abs(Math.sin(t * 6 + q)) * w0 * (plan === 'old' ? 0.7 : 0.25), p[2]]
+      }
+      const tw = (t) => (t > lift ? (t - lift) * o.twist * 2 : 0) + (t > ring ? 1.5708 * smooth(ring, ring + 0.05, t) : 0) + Math.sin(t * 5 + q) * 0.15
+      m.at(); m.root(base, dir); m.held = true
+      surface(m, 4, N, (u, v) => { const j = Math.round(v * N), a = pts[Math.max(0, j - 1)], b = pts[Math.min(N, j + 1)], tg = norm(sub(b, a)), side0 = norm(cross([0, 1, 0], tg)), side = rotate(side0, tg, tw(v)), nrm = cross(tg, side), x = (u - 0.5) * 2, w = w0 * (1 - 0.55 * v) * (1 - 0.6 * smooth(0.88, 1, v)) * 0.5; return add(add(pts[j], mul(side, x * w)), mul(nrm, x * x * w * 0.35)) }, {
+        thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = Math.abs(Math.sin(x * 9)) ** 6, dry = smooth(0.45, 0.95, v); m.flex(Lr * (v > lift ? 0.22 : 0.04), v, ph).skin(0.5, 0.45).ink(lerp(lerp(pal.leafAt(0.2 + v * 0.4), pal.backAt(0.25 + v * 0.3), dry * 0.85), pal.top, vein * 0.25).map(c => c * (0.82 + 0.18 * (1 - x))), 0.55 + 0.45 * smooth(0, 0.2, v)).glow(pal.glow, (1 - x) ** 6 * (1 - dry) * 0.3 * lit) },
+      })
+      m.held = false
+    }
+  }
+  // Cones of light on forked stalks from the rim.
+  for (let c = 0; c < o.cones; c++) {
+    const a = a0 + Math.PI / 2 + (c % 2 ? Math.PI : 0) + rng.range(-0.6, 0.6), b = [Math.cos(a) * Rs * 0.8, Hs * 0.9, Math.sin(a) * Rs * 0.8], ph = c / o.cones, sway = H * 0.04
+    const fork = (p, d, l, r, lv) => { const e = mad(p, d, l), mid = add(mad(p, d, l * 0.5), mul(rng.dir(), l * 0.08)); m.at(); m.root(b, UP); m.held = true; tube(m, [p, mid, e], { sides: ctx.sides(5), keepRoot: true, cap: 'round', radius: t => r * (1 - t * 0.3), paint: t => m.bind(0, 0).flex(sway, (lv + t) / 3, ph).skin(0.4, 0.5).ink(pal.stemAt(0.5 + lv * 0.15)).glow() }); m.held = false; if (lv >= 2 || (lv === 1 && rng.chance(0.4))) { lampCone(ctx, m, e, d, H * g.cone * rng.range(0.7, 1.1), o, ph, sway); return } for (const s of [-1, 1]) fork(e, norm(add(d, mul(around(d, rng.range(0, TAU)), 0.7 * s))), l * 0.75, r * 0.75, lv + 1) }
+    fork(b, norm(add([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], mul(rng.dir(), 0.2))), H * rng.range(0.16, 0.26), H * 0.01, 0)
+  }
 }

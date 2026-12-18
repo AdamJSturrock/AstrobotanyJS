@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
 import { cloudhead, coilspray, pinwheel } from '../parts/orders3-bloom.js'
-import { carrionstar, combhead } from '../parts/orders3-dry.js'
+import { carrionstar, combhead, strapling } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
 import { spiralhead, umbelcage } from '../parts/orders3-head.js'
 
@@ -85,4 +85,13 @@ defineFamily({
   genes: { girth: [0.008, 0.013], comb: [0.055, 0.08, 0.065, 'Comb size', 'tips'],
     run: [0.6, 1], signal: [0.2, 0.6], train: [1, 3], sharp: [0.5, 1], ring: [0, 0.4], restless: [0, 0.25], breath: [0, 0], throb: [0, 0], beat: [0, 0.1], spark: [0, 0.2], dots: [0, 0.2], tempo: [0.1, 0.3], shy: [0, 0.5], veins: [0, 0.2] },
   build: combhead,
+})
+
+defineFamily({
+  id: 'strapling', poster: 3, name: 'Straplings', habitat: 'dryland', echo: 'welwitschia',
+  about: 'A cracked woody saucer that has only ever made two leaves. They never stop growing, and tear lengthwise into ribbons metres long that curl, twist and sometimes rise and stream as if they were under water. Cones of light stand on forked stalks at the rim.',
+  height: [0.5, 1.4], skins: { plain: 1 }, roots: { none: 1 }, nouns: ['strap', 'ribbon', 'saucer', 'tangle', 'elder'],
+  genes: { saucer: [0.35, 0.5, 0.42, 'Saucer size', 'shape'], ribbons: [6, 14, 10, 'Ribbons per leaf', 'cover'], reach: [1.4, 2.4, 1.9, 'Leaf length', 'cover'], cone: [0.07, 0.1, 0.085, 'Cone size', 'tips'],
+    restless: [0.3, 1], wave: [0.2, 0.6], tempo: [0.1, 0.25], run: [0.3, 0.8], signal: [0.15, 0.4], spark: [0.3, 0.8], breath: [0, 0], throb: [0, 0], beat: [0, 0], shy: [0, 0.5], veins: [0, 0.3] },
+  build: strapling,
 })
