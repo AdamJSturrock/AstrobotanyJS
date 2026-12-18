@@ -5,6 +5,7 @@ import { orchardball } from '../parts/harvest-orchard.js'
 import { vinerow } from '../parts/harvest-vine.js'
 import { gourdfield } from '../parts/harvest-gourd.js'
 import { rootcrop } from '../parts/harvest-root.js'
+import { hedgewall } from '../parts/harvest-hedge.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -48,4 +49,12 @@ defineFamily({
   height: [0.35, 0.9], skins: { plain: 4, mottled: 1, spotted: 1 }, palettes: RICH, nouns: ['root', 'bed', 'tuber', 'bulb', 'taproot', 'crop'],
   genes: { arms: [5, 14, 9, 'Plants', 'shape'], spread: [0.4, 1], deep: [0.6, 1.2], breath: [0.3, 0.8], tempo: [0.1, 0.3], run: [0.4, 0.9], signal: [-0.4, -0.15], train: [1, 2.5], sharp: [0.3, 0.8], restless: [0, 0.3], shy: [0.8, 2], veins: [0.4, 0.9], spark: [0, 0.3], beat: [0, 0], throb: [0, 0], ring: [0, 0], dots: [0, 0.3], wave: [0, 0] },
   build: rootcrop,
+})
+
+defineFamily({
+  id: 'hedgewall', poster: 18, name: 'Hedgewalls', habitat: 'thicket', echo: 'box, yew and privet',
+  about: 'Dense clipped growth kept in shapes: waved and crenellated walls with windows, gateways, spirals, stacked balls, rings that turn inside rings, knots. Tiny packed leaves, lit buds in the cut faces, and the whole hedge breathing, very slowly.',
+  height: [1.2, 3.2], skins: { plain: 1 }, palettes: RICH, nouns: ['hedge', 'topiary', 'wall', 'box', 'yew', 'knot'],
+  genes: { spread: [0.3, 1], coverDensity: [0.7, 1.3], buds: [70, 200, 130, 'Lit buds', 'tips'], breath: [0.2, 0.6], tempo: [0.06, 0.18], spark: [0.4, 1], signal: [0.1, 0.3], run: [0, 0.3], shy: [0.3, 1], restless: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], dots: [0, 0], wave: [0, 0], veins: [0, 0.2] },
+  build: hedgewall,
 })
