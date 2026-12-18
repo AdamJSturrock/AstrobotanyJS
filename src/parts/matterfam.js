@@ -61,6 +61,22 @@ export function limbGap(p, limbs, skip = []) {
   return d
 }
 
+/**
+ * How far something can hang straight down from p before it would brush a limb. The first `skip` metres are not tested,
+ * and neither is any limb stretch that passes within `own` of p (the one it hangs from).
+ */
+export function freeDrop(limbs, p, L, skip, pad, own = 0) {
+  const n = 28, segs = []
+  for (const l of limbs) for (let k = 1; k < l.nodes.length; k++) { const a = l.nodes[k - 1], b = l.nodes[k]; if (segDist(p, a.p, b.p) >= own) segs.push([a.p, b.p, Math.max(a.r, b.r) * 1.15]) }
+  for (let i = 1; i <= n; i++) {
+    const y = L * i / n
+    if (y < skip) continue
+    const q = [p[0], p[1] - y, p[2]], need = pad(y)
+    for (const [a, b, r] of segs) if (segDist(q, a, b) - r < need) return Math.max(0, y - need * 1.5)
+  }
+  return L
+}
+
 /** Sample point and unit tangent along a polyline at t in 0..1. */
 export function atPath(pts, t) {
   const n = pts.length - 1

@@ -8,7 +8,7 @@ import { limbTube } from './stems.js'
 import { arm } from './arms.js'
 import { ride } from './ride.js'
 import { blob } from './swell.js'
-import { atPath, bubble, cleanPath, collar, foot, glassTube, groundRoots, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, collar, foot, freeDrop, glassTube, groundRoots, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 1. FROTHCORALS — coral heads of clustered translucent bubbles, light inside
@@ -410,20 +410,6 @@ export function buildSpawnwillow(ctx, m) {
   m.at()
 }
 
-/** How far something can hang straight down from p before it would brush a limb, ignoring the first `skip` metres where it hangs. */
-function freeDrop(limbs, p, L, skip, pad) {
-  const n = 28
-  for (let i = 1; i <= n; i++) {
-    const y = L * i / n
-    if (y < skip) continue
-    const q = [p[0], p[1] - y, p[2]], need = pad(y)
-    for (const l of limbs) for (let k = 1; k < l.nodes.length; k++) {
-      const a = l.nodes[k - 1], b = l.nodes[k]
-      if (segDist(q, a.p, b.p) - Math.max(a.r, b.r) * 1.15 < need) return Math.max(0, y - need * 1.5)
-    }
-  }
-  return L
-}
 
 // ---------------------------------------------------------------------------
 // 3. FOAMBUSHES — cushion of dry glassy foam blown from vents in the stems

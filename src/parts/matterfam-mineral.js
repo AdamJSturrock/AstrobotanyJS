@@ -1,12 +1,11 @@
 // Mineral, fire and frost families: Emberspines (lavaspine), Rimewoods, Geodepods.
-import { add, clamp, cross, curve, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
-import { stock } from '../grow.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { cleanPath, crystalPrism, foot, glassTube, holdPivot, mixc, outDir, safeFrame, UP } from './matterfam.js'
+import { cleanPath, crystalPrism, foot, freeDrop, glassTube, groundRoots, holdPivot, limbGap, mixc, outDir, safeFrame, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 7. EMBERSPINES (lavaspine) — black cracked basalt columns, molten core, drips
@@ -27,7 +26,8 @@ function magmaPalette(ctx) {
 
 /** One ribbed, Voronoi-cracked volcanic column built along a skeleton limb, closed cleanly at its crown. */
 function magmaColumn(ctx, m, limb, { ribs, cracks, seed, magma, H }) {
-  const raw = curve(limb.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), Math.max(10, Math.round((limb.nodes.length - 1) * 3 * ctx.fine)))
+  // Fine enough that the fissures are lines, not smudges between vertices.
+  const raw = curve(limb.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), Math.max(16, Math.round((limb.nodes.length - 1) * 6 * ctx.fine)))
   const pts = raw.map(p => p.slice(0, 3)), fs = frames(cleanPath(pts))
   // Add dome closure rings at the tip so the solid column is watertight and cratered.
   const rows = fs.map((f, i) => {
@@ -38,10 +38,10 @@ function magmaColumn(ctx, m, limb, { ribs, cracks, seed, magma, H }) {
   for (const [d, k, c] of [[0.45, 0.84, 0.4], [0.82, 0.48, 0.75], [0.95, 0, 1]]) {
     rows.push({ ...last, f: { ...last.f, o: mad(last.f.o, last.f.y, last.r * d) }, r: last.r * k, cap: c })
   }
-  const nu = ctx.sides(Math.max(14, ribs * 2)), nv = rows.length - 1, sc = Math.max(H * 0.06, last.r * 2.1), twist = (seed % 2 - 1) * 1.4
+  const nu = ctx.sides(Math.max(28, ribs * 4)), nv = rows.length - 1, sc = Math.max(H * 0.07, rows[0].r * 1.6), twist = (seed % 2 - 1) * 1.4
   const crackAt = (wp, T, cap) => {
     const [c1, c2] = cells(wp[0] / sc + seed, wp[1] / sc, wp[2] / sc)
-    const width = mix(0.08, 0.23, cracks) * (0.55 + 0.65 * T) + cap * 0.16
+    const width = mix(0.03, 0.1, cracks) * (0.6 + 0.6 * T) + cap * 0.12
     return smooth(width, 0.015, c2 - c1)
   }
   const at = (u, v) => {
@@ -68,40 +68,59 @@ function magmaColumn(ctx, m, limb, { ribs, cracks, seed, magma, H }) {
         .glow(hot > 0.72 ? magma.hot : magma.red, smooth(0.28, 0.95, hot) * 0.96 * ctx.lit)
     },
   })
+  return rows
 }
 
-/** A viscous hanging lava drip with stretched glowing neck and 1-2 falling molten teardrops. */
+/**
+ * Lava welling over a crater rim and running down the column like wax down a candle, ending in a fat glowing bead.
+ * It lies on the column's skin and every ring takes the pivot and rhythm of the column ring beside it, so it swells and
+ * sways with the column and never peels away from it.
+ */
+function lavaTongue(ctx, m, rows, a, len, w, phase, magma) {
+  const n0 = rows.findIndex(r => r.cap > 0), top = n0 < 0 ? rows.length - 1 : n0, pts = [], cen = [], bind = []
+  let run = 0
+  for (let k = top; k >= 0 && run < len; k--) {
+    const r = rows[k], wob = a + 0.25 * Math.sin(k * 0.7 + phase * 9), dir = add(mul(r.f.x, Math.cos(wob)), mul(r.f.z, Math.sin(wob)))
+    const p = mad(r.f.o, dir, r.r * (r.cap ? 0.9 : 1.02))
+    if (pts.length) run += len3(sub(p, pts[pts.length - 1]))
+    pts.push(p); cen.push(r.f.o); bind.push([r.flex, r.phase])
+  }
+  if (pts.length < 3) return
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + len3(sub(pts[i], pts[i - 1])))
+  const at = t => { const d = t * L[L.length - 1]; let i = 0; while (i < L.length - 2 && L[i + 1] < d) i++; return i }
+  m.at()
+  tube(m, pts, {
+    keepRoot: true, sides: ctx.sides(7), cap: 'round',
+    radius: t => w * (1 - 0.35 * t + 0.9 * Math.exp(-((t - 0.94) ** 2) * 90)),
+    paint: t => {
+      const i = at(t), bead = Math.exp(-((t - 0.94) ** 2) * 90), hot = clamp(1 - 0.55 * smooth(0.25, 0.85, t) + bead * 0.6)
+      m.root(cen[i], UP, false).bind(bind[i][0], bind[i][1]).flex(0)
+        .skin(0.25 + 0.6 * hot, 0.92, 0.08).ink(mixc(magma.red, magma.hot, smooth(0.4, 1, hot)), 0.85 + 0.15 * hot)
+        .glow(hot > 0.7 ? magma.hot : magma.red, (0.35 + 0.65 * hot) * ctx.lit)
+    },
+  })
+}
+const len3 = v => Math.hypot(v[0], v[1], v[2])
+
+/** A viscous drip hanging from an overhang: a stretched glowing neck, a fat bead, and a smaller bead below it on a thread. */
 function lavaDrip(ctx, m, attachP, flex, stemPh, L, r, phase, magma) {
-  const { rng } = ctx, threadL = L * rng.range(0.55, 0.72), N = ctx.k(10, 5)
-  const pts = Array.from({ length: N + 1 }, (_, i) => [attachP[0], attachP[1] - threadL * i / N, attachP[2]])
+  const N = ctx.k(18, 9), two = L > r * 10
+  const pts = Array.from({ length: N + 1 }, (_, i) => [attachP[0], attachP[1] - L * i / N, attachP[2]])
+  const bead = t => two ? 1.05 * Math.exp(-((t - 0.68) ** 2) * 120) + 0.7 * Math.exp(-((t - 0.95) ** 2) * 260) : 1.1 * Math.exp(-((t - 0.9) ** 2) * 90)
   m.at().bind(flex, stemPh)
   ride(m, p => {
     const d = clamp((attachP[1] - p[1]) / Math.max(1e-4, L))
     return [L * 0.08 * d, d, phase, attachP]
   }, () => {
-    tube(m, cleanPath(pts), {
+    tube(m, pts, {
       keepRoot: true, sides: ctx.sides(7), cap: 'round',
-      radius: t => r * (1.25 * (1 - t) ** 2.2 + 0.24 + 0.88 * Math.exp(-((t - 0.92) ** 2) * 55)),
+      radius: t => r * (1.25 * (1 - t) ** 2.2 + 0.2 + bead(t)),
       paint: t => {
-        const hot = smooth(0.08, 0.88, t)
-        const col = mixc(magma.crust, mixc(magma.red, magma.hot, hot), smooth(0.05, 0.7, t))
-        m.skin(0.2 + 0.65 * hot, 0.9, 0.08).ink(col, 0.8 + 0.2 * hot)
+        const hot = smooth(0.08, 0.7, t)
+        m.skin(0.2 + 0.65 * hot, 0.9, 0.08).ink(mixc(magma.crust, mixc(magma.red, magma.hot, hot), smooth(0.05, 0.6, t)), 0.8 + 0.2 * hot)
           .glow(hot > 0.65 ? magma.hot : magma.red, (0.25 + 0.75 * hot) * ctx.lit)
       },
     })
-    // Detached molten teardrops suspended directly below the stretching tip (fat bulb bottom, stretched point up).
-    const drops = L > r * 12 ? 2 : 1
-    for (let k = 0; k < drops; k++) {
-      const y = attachP[1] - L * (drops === 1 ? 1.0 : k === 0 ? 0.86 : 1.0)
-      const dr = Math.min(r * (k === 0 ? 0.72 : 0.48), L * 0.068)
-      turned(m, [attachP[0], y, attachP[2]], UP, dr, PROFILES.drop, {
-        sides: ctx.sides(7),
-        paint: v => {
-          const hot = 1 - v * 0.35
-          m.skin(0.8, 0.95, 0.08).ink(mixc(magma.red, magma.hot, hot)).glow(hot > 0.75 ? magma.hot : magma.red, 0.96 * ctx.lit)
-        },
-      })
-    }
   })
 }
 
@@ -110,7 +129,7 @@ export function buildLavaspine(ctx, m) {
   const kind = ctx.once('kind', r => r.pick(['candelabra', 'organ', 'spire', 'arch']))
   const magma = magmaPalette(ctx), ribs = ctx.once('ribs', r => r.int(7, 13))
   const r0 = clamp(H * g.girth, H * 0.04, H * 0.12), a0 = rng.range(0, TAU), cracks = clamp(g.cracks ?? 0.65, 0.2, 1)
-  const G = new Grower(rng), dripNodes = [], dripSpots = []
+  const G = new Grower(rng), dripNodes = []
 
   if (kind === 'candelabra') {
     const trunk = G.limb([0, 0, 0], outDir(a0, 0.08), H * 0.94, { r0: r0 * 1.12, r1: r0 * 0.62, steps: 14, wander: 0.18, flare: 0.75 })
@@ -141,8 +160,11 @@ export function buildLavaspine(ctx, m) {
     const na = clamp(Math.round(g.arms ?? 3), 2, 4)
     for (let i = 0; i < na; i++) {
       const a = a0 + i / na * TAU + rng.range(-0.25, 0.25), side = [-Math.sin(a), 0, Math.cos(a)]
-      const L = H * rng.range(0.82, 1.12)
-      const l = G.limb([Math.cos(a) * r0 * 0.9, 0, Math.sin(a) * r0 * 0.9], outDir(a, 0.24), L, { r0: r0 * 0.95, r1: r0 * 0.42, steps: 14, wander: 0.2, bend: [mul(side, -1), -1.35], flare: 0.8 })
+      // A lava-tube arch: up, over in a pointed crown, and back down into the ground.
+      const span = H * rng.range(0.55, 0.95), h = H * rng.range(0.78, 1), out = [Math.cos(a), 0, Math.sin(a)], o0 = [Math.cos(a) * r0 * 0.9, 0, Math.sin(a) * r0 * 0.9]
+      const l = G.limb(o0, UP, span + h, { r0: r0 * 1.1, r1: r0 * 0.7, steps: 22, wander: 0, flare: 0.8, tip: false })
+      l.nodes.forEach((q, j) => { const t = j / (l.nodes.length - 1), w = Math.sin(t * TAU * 1.5 + a) * span * 0.06; q.p = add(add(o0, mul(out, span * t)), add(mul(side, w), [0, h * Math.sin(Math.PI * t) ** 0.62 - r0 * 1.6 * t ** 10, 0])) })
+      l.dir = norm(sub(l.nodes[l.nodes.length - 1].p, l.nodes[l.nodes.length - 2].p))
       for (const frac of [0.58, 0.78]) {
         const q = l.nodes[Math.min(l.nodes.length - 1, Math.round(frac * (l.nodes.length - 1)))]
         dripNodes.push({ node: q, scale: 0.34 })
@@ -151,25 +173,24 @@ export function buildLavaspine(ctx, m) {
   }
 
   const sk = G.done()
-  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p = [q.p[0], H * 0.08, q.p[2]]
-  for (const { node: q, scale } of dripNodes) {
-    if (q.p[1] > H * 0.22) dripSpots.push({ p: [q.p[0], q.p[1] - q.r * 0.88, q.p[2]], r: q.r * scale, flex: q.flex, ph: q.phase })
-  }
-  stock.roots(ctx, m, sk)
+  if (kind !== 'arch') for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p = [q.p[0], H * 0.08, q.p[2]]
+  const rootPts = groundRoots(ctx, m, sk)
 
   // Build every cracked basalt column over its glowing molten core.
-  sk.limbs.forEach((l, li) => magmaColumn(ctx, m, l, { ribs, cracks, seed: li * 7.3 + a0, magma, H }))
+  const cols = sk.limbs.map((l, li) => magmaColumn(ctx, m, l, { ribs, cracks, seed: li * 7.3 + a0, magma, H }))
 
-  // Jagged black-obsidian spines clustered along the column ridges, tipped with heat.
+  // Jagged black-obsidian spines along the column ridges, tipped with heat, rooted well inside the crust and clear of
+  // every other column, since each beats about its own root.
   const nSpines = ctx.count(clamp(Math.round((g.spines ?? 26) * 3.2), 28, 125))
-  const spineProf = [[0.72, 0], [0.56, 1.3], [0.34, 2.7], [0.14, 3.8], [0, 4.5]]
+  const spineProf = [[0, -0.6], [0.72, 0], [0.56, 1.3], [0.34, 2.7], [0.14, 3.8], [0, 4.5]]
   for (let i = 0; i < nSpines; i++) {
     const l = sk.limbs[i % sk.limbs.length], t = mix(0.14, 0.96, rng.next()), q = G.at(l, t)
     const qFlex = clamp(q.len / Math.max(1e-4, sk.length))
     const a = Math.round(rng.range(0, ribs)) / ribs * TAU + rng.range(-0.12, 0.12)
     const x = perp(q.dir), out = add(mul(x, Math.cos(a)), mul(cross(q.dir, x), Math.sin(a)))
-    const p = mad(q.p, out, q.r * 0.92), dir = norm(add(mul(out, 0.92), add(mul(q.dir, 0.38), [0, 0.2, 0])))
-    const sz = q.r * rng.range(0.14, 0.28) * (1.2 - t * 0.35)
+    const p = mad(q.p, out, q.r * 0.72), dir = norm(add(mul(out, 0.92), add(mul(q.dir, 0.38), [0, 0.2, 0])))
+    const sz = q.r * rng.range(0.16, 0.3) * (1.2 - t * 0.35)
+    if (limbGap(mad(p, dir, sz * 4.6), sk.limbs.filter(o => o !== l)) < H * 0.015 || rootPts.some(o => len(sub(o, p)) < q.r + sz * 4.6 + H * 0.02) || dripNodes.some(d => len(sub(d.node.p, p)) < d.node.r * 2.5 + sz * 4.6)) continue
     m.at().bind(qFlex, q.phase)
     turned(m, p, dir, sz, spineProf, {
       sides: 4,
@@ -183,23 +204,20 @@ export function buildLavaspine(ctx, m) {
     })
   }
 
-  // Hanging lava drips from every column tip crown and overhanging elbow/arch.
-  for (const t of sk.tips) {
-    const nd = rng.int(2, 4)
-    for (let k = 0; k < nd; k++) {
-      const a = k / nd * TAU + rng.range(-0.3, 0.3), x = perp(t.dir)
-      const rad = add(mul(x, Math.cos(a)), mul(cross(t.dir, x), Math.sin(a)))
-      const p = mad(mad(t.p, t.dir, -t.r * 0.25), rad, t.r * 0.88)
-      dripSpots.push({ p, r: t.r * rng.range(0.18, 0.3), flex: t.flex, ph: a / TAU })
-    }
-  }
+  // Lava wells over the rim of every column crown and runs down its side.
   const dripScale = clamp(g.drips ?? 0.85, 0.35, 1.5)
-  for (let i = 0; i < dripSpots.length; i++) {
-    const d = dripSpots[i], room = d.p[1] - H * 0.055
-    if (room < H * 0.07) continue
-    const L = Math.min(room, H * rng.range(0.1, 0.26) * dripScale)
-    lavaDrip(ctx, m, d.p, d.flex, d.ph, L, clamp(d.r, H * 0.006, H * 0.025), i / Math.max(1, dripSpots.length), magma)
+  for (const t of sk.tips) {
+    const rows = cols[sk.limbs.indexOf(t.limb)], nd = rng.int(2, 4), a1 = rng.range(0, TAU)
+    for (let k = 0; k < nd; k++) lavaTongue(ctx, m, rows, a1 + k / nd * TAU + rng.range(-0.3, 0.3), H * rng.range(0.1, 0.26) * dripScale, t.r * rng.range(0.15, 0.24), k / nd, magma)
   }
+  // Under elbows and arches drops hang free, as far as they can without touching a column below.
+  dripNodes.forEach(({ node: q, scale }, i) => {
+    const at = [q.p[0], q.p[1] - q.r * 0.75, q.p[2]], room = at[1] - H * 0.055, r = clamp(q.r * scale, H * 0.006, H * 0.025)
+    if (room < H * 0.07) return
+    const pad = y => r * 1.4 + H * 0.014 + y * 0.03
+    const L = freeDrop(sk.limbs, at, Math.min(room, H * rng.range(0.1, 0.26) * dripScale), q.r * 0.4, pad, q.r * 1.3)
+    if (L > H * 0.06) lavaDrip(ctx, m, at, q.flex, q.phase, L, r, i / Math.max(1, dripNodes.length), magma)
+  })
   m.at()
 }
 
@@ -332,7 +350,7 @@ export function buildRimewood(ctx, m) {
 
   const sk = G.done()
   for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
-  stock.roots(ctx, m, sk)
+  groundRoots(ctx, m, sk)
 
   // Translucent faceted ice limbs with frozen veins of light locked inside.
   for (const l of sk.limbs) {
@@ -548,7 +566,7 @@ export function buildGeodepod(ctx, m) {
   if (kind === 'egg') {
     const R = Math.max(R0 * 1.35, H * 0.38), cy = R * 1.0
     const face = norm([Math.cos(a0) * 0.82, 0.58, Math.sin(a0) * 0.82])
-    stock.roots(ctx, m, foot(R * 0.62))
+    groundRoots(ctx, m, foot(R * 0.62))
     geodePod(ctx, m, [0, cy, 0], face, R, { openAngle: mix(0.68, 1.25, split), thick: 0.24, nCrystals: Math.round(nCrys * 1.2), seed: a0, flex: 0.04, phase: 0.1 })
     // 1-2 smaller stone pups half-buried at the foot.
     for (let i = 0, np = rng.int(1, 2); i < np; i++) {
@@ -559,7 +577,7 @@ export function buildGeodepod(ctx, m) {
     }
   } else if (kind === 'clutch') {
     const np = clamp(Math.round(g.arms ?? 4) + 1, 3, 6), W = H * mix(0.24, 0.48, g.spread)
-    stock.roots(ctx, m, foot(W * 0.65))
+    groundRoots(ctx, m, foot(W * 0.65))
     for (let i = 0; i < np; i++) {
       const q = i === 0 ? 0 : Math.sqrt(i / np), a = a0 + i * GOLDEN
       const r = H * (i === 0 ? 0.3 : mix(0.22, 0.12, q)) * rng.range(0.88, 1.12)
@@ -578,7 +596,7 @@ export function buildGeodepod(ctx, m) {
       G.limb([Math.cos(a) * sr * 0.8, 0, Math.sin(a) * sr * 0.8], outDir(a, tilt), L, { r0: sr * (i === 0 ? 1.15 : 0.85), r1: sr * 0.62, steps: 9, wander: 0.35, flare: 0.8 })
     }
     const sk = G.done()
-    stock.roots(ctx, m, sk)
+    groundRoots(ctx, m, sk)
     m.skin(0.06, 0.18, 0)
     for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 10, dense: 2, section: (a, t) => 1 + 0.1 * Math.sin(a * 5 + t * 9), color: (t, T) => mixc([0.14, 0.13, 0.12], pal.stemAt(T), 0.38) })
     sk.tips.forEach((t, i) => {
@@ -591,7 +609,7 @@ export function buildGeodepod(ctx, m) {
   } else {
     // Splitpair: two book-matched stone halves leaning apart on gnarled roots, glowing hollows facing each other.
     const R = Math.max(R0 * 1.25, H * 0.35), sep = R * mix(0.68, 1.05, split), X = [Math.cos(a0), 0, Math.sin(a0)]
-    stock.roots(ctx, m, foot(R * 0.72))
+    groundRoots(ctx, m, foot(R * 0.72))
     const halves = []
     for (const sg of [-1, 1]) {
       const c = [X[0] * sg * sep, R * 0.98, X[2] * sg * sep]
