@@ -54,7 +54,7 @@ defineFamily({
   id: 'monkeypuzzle', poster: 3, name: 'Scaletails', habitat: 'canopy', echo: 'monkey puzzle',
   about: 'A ringed column with its arms in whorls. Each arm is shingled from root to tip with overlapping scales, runs out level, and rolls up at its end into a spiral, like a tail, and it never quite holds still.',
   height: [5, 14], skins: { plain: 3, mottled: 2 }, roots: { sprawl: 3, none: 1 }, nouns: ['tail', 'puzzle', 'scale', 'coil', 'saurian'],
-  genes: { girth: [0.022, 0.034], rings: [5, 8, 6, 'Whorls', 'shape'], whorl: [5, 7, 6, 'Arms per whorl', 'shape'], spread: [0.45, 0.68, 0.56, 'Arm length', 'shape'], curl: [0.55, 1.25, 0.9, 'Curl', 'shape'], bristle: [0.1, 0.5, 0.3, 'Scales lifted', 'cover'],
+  genes: { girth: [0.022, 0.034], rings: [5, 8, 6, 'Whorls', 'shape'], whorl: [5, 7, 6, 'Arms per whorl', 'shape'], spread: [0.45, 0.68, 0.56, 'Arm length', 'shape'], curl: [0.55, 1.25, 0.9, 'Curl', 'shape'], scaleLift: [0.1, 0.5, 0.3, 'Scales lifted', 'cover'],
     restless: [0.5, 1.2], wave: [0.3, 0.8], ring: [0.3, 0.8], breath: [0.2, 0.6], tempo: [0.15, 0.35], signal: [0.15, 0.4], run: [0.2, 0.6], beat: [0, 0], spark: [0, 0.2], rootCount: [4, 8] },
   build: scaletail,
 })
@@ -63,7 +63,7 @@ defineFamily({
   id: 'dragonblood', poster: 3, name: 'Bleedcrowns', habitat: 'dryland', echo: 'dragon’s blood tree',
   about: 'One thick bole, then fork after even fork until the tips make a flat umbrella of stiff sword rosettes. Red light runs down the veins in the bark, and resin beads hang under the forks.',
   height: [3, 10], skins: { plain: 3, banded: 1 }, roots: { sprawl: 3, none: 1 }, nouns: ['bleeder', 'crown', 'umbrella', 'dragon', 'gore'],
-  genes: { girth: [0.05, 0.08], bole: [0.24, 0.38, 0.3, 'Bole', 'shape'], forks: [5, 6.4, 5.6, 'Forkings', 'shape'], splay: [0.32, 0.5, 0.4, 'Fork angle', 'shape'], shrink: [0.72, 0.84, 0.78, 'Fork shortening', 'shape'], reach: [0.12, 0.19, 0.15, 'First limb', 'shape'], leaf: [0.07, 0.12, 0.09, 'Leaf length', 'tips'], rosette: [14, 26, 20, 'Leaves per tip', 'tips'], berries: [0, 0.45, 0.2, 'Berries', 'tips'],
+  genes: { girth: [0.05, 0.08], bole: [0.24, 0.38, 0.3, 'Bole', 'shape'], forks: [5, 6.4, 5.6, 'Forkings', 'shape'], splay: [0.32, 0.5, 0.4, 'Fork angle', 'shape'], forkShrink: [0.72, 0.84, 0.78, 'Fork shortening', 'shape'], reach: [0.12, 0.19, 0.15, 'First limb', 'shape'], leaf: [0.07, 0.12, 0.09, 'Leaf length', 'tips'], rosette: [14, 26, 20, 'Leaves per tip', 'tips'], berries: [0, 0.45, 0.2, 'Berries', 'tips'],
     run: [0.6, 1], signal: [-0.5, -0.2], train: [1.5, 3.5], sharp: [0.5, 1], veins: [0.6, 1], breath: [0.2, 0.6], throb: [0, 0.4], tempo: [0.15, 0.4], restless: [0, 0.2], beat: [0, 0], rootCount: [5, 9] },
   build: bleedcrown,
 })
@@ -72,7 +72,7 @@ defineFamily({
   id: 'quiver', poster: 3, name: 'Quivertrees', habitat: 'dryland', echo: 'quiver tree',
   about: 'A stout trunk and a few even forks of fat, smooth tubes, each ending in a rosette of thick recurved leaves. The skin has dried and cracked into plates, and light comes out of every crack.',
   height: [2.5, 8], skins: { plain: 1 }, nouns: ['quiver', 'plate', 'kokerboom', 'lamp', 'quill'],
-  genes: { girth: [0.06, 0.085], bole: [0.22, 0.34, 0.28, 'Bole', 'shape'], forks: [3.6, 5, 4.3, 'Forkings', 'shape'], splay: [0.45, 0.65, 0.55, 'Fork angle', 'shape'], shrink: [0.82, 0.92, 0.87, 'Fork shortening', 'shape'], reach: [0.14, 0.19, 0.16, 'First limb', 'shape'], plates: [1.2, 2.2, 1.6, 'Plate size', 'shape'], leaf: [0.06, 0.09, 0.075, 'Leaf length', 'tips'], rosette: [14, 24, 18, 'Leaves per tip', 'tips'], candles: [0, 0.5, 0.25, 'Flower candles', 'tips'],
+  genes: { girth: [0.06, 0.085], bole: [0.22, 0.34, 0.28, 'Bole', 'shape'], forks: [3.6, 5, 4.3, 'Forkings', 'shape'], splay: [0.45, 0.65, 0.55, 'Fork angle', 'shape'], forkShrink: [0.82, 0.92, 0.87, 'Fork shortening', 'shape'], reach: [0.14, 0.19, 0.16, 'First limb', 'shape'], plates: [1.2, 2.2, 1.6, 'Plate size', 'shape'], leaf: [0.06, 0.09, 0.075, 'Leaf length', 'tips'], rosette: [14, 24, 18, 'Leaves per tip', 'tips'], candles: [0, 0.5, 0.25, 'Flower candles', 'tips'],
     throb: [0.2, 0.6], tempo: [0.2, 0.45], run: [0.3, 0.7], signal: [0.15, 0.4], spark: [0.2, 0.5], breath: [0.2, 0.5], restless: [0, 0.15], beat: [0, 0] },
   build: quivertree,
 })

@@ -38,7 +38,7 @@ export function bleedcrown(ctx, m) {
     if (last) return
     const end = b.nodes[b.nodes.length - 1], ax = norm(rotate(plane, b.dir, Math.PI / 2)), sp = g.splay * (plan === 'bowl' ? 0.75 : 1) * rng.range(0.85, 1.15)
     const radial = norm([end.p[0], 0, end.p[2]]), lift = plan === 'bowl' ? 0.12 : 0.02
-    for (const sgn of [-1, 1]) { let dd = norm(add(add(rotate(b.dir, ax, sgn * sp), mul(radial, 0.12)), [0, lift, 0])); if (dd[1] < 0.35) dd = norm(add(dd, [0, 0.35 - dd[1], 0])); fork(end, dd, L * g.shrink * rng.range(0.9, 1.1), r * 0.74, level + 1, ax) }
+    for (const sgn of [-1, 1]) { let dd = norm(add(add(rotate(b.dir, ax, sgn * sp), mul(radial, 0.12)), [0, lift, 0])); if (dd[1] < 0.35) dd = norm(add(dd, [0, 0.35 - dd[1], 0])); fork(end, dd, L * g.forkShrink * rng.range(0.9, 1.1), r * 0.74, level + 1, ax) }
   }
   const stems = plan === 'twin' ? 2 : 1
   for (let k = 0; k < stems; k++) {
@@ -90,7 +90,7 @@ export function quivertree(ctx, m) {
     const last = level >= levels, b = G.limb(from.p, d, L, { r0: r, r1: r * 0.88, steps: 5, wander: 0.2, rise: 0, depth: level, from, tip: last })
     if (last) return
     const end = b.nodes[b.nodes.length - 1], ax = norm(rotate(plane, b.dir, Math.PI / 2 + rng.range(-0.4, 0.4))), sp = g.splay * rng.range(0.85, 1.15)
-    for (const sgn of [-1, 1]) { let dd = rotate(b.dir, ax, sgn * sp); dd = norm(add(dd, mul(norm([end.p[0] + 1e-6, 0, end.p[2]]), 0.25))); if (dd[1] < 0.3) dd = norm(add(dd, [0, 0.3 - dd[1], 0])); fork(end, dd, L * g.shrink * rng.range(0.85, 1.12), r * 0.78, level + 1, ax) }
+    for (const sgn of [-1, 1]) { let dd = rotate(b.dir, ax, sgn * sp); dd = norm(add(dd, mul(norm([end.p[0] + 1e-6, 0, end.p[2]]), 0.25))); if (dd[1] < 0.3) dd = norm(add(dd, [0, 0.3 - dd[1], 0])); fork(end, dd, L * g.forkShrink * rng.range(0.85, 1.12), r * 0.78, level + 1, ax) }
   }
   const lean = rng.range(0, 0.1), la = rng.range(0, TAU), trunk = G.limb([0, 0, 0], [Math.cos(la) * Math.sin(lean), Math.cos(lean), Math.sin(la) * Math.sin(lean)], bole, { r0, r1: r0 * 0.62, steps: 12, wander: 0.1, flare: 0.35, swell: plan === 'giant' ? 0.25 : 0.06, tip: false })
   const e = trunk.nodes[trunk.nodes.length - 1], d = trunk.dir, ax = norm(cross(d, [1, 0, 0.3]))

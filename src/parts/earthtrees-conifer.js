@@ -118,7 +118,7 @@ export function scaletail(ctx, m) {
   const coil = (p0, out, l, rb, rise, turns, roll, droop, ph, f0, top) => {
     const N = ctx.k(40, 16), U = norm(rotate(UP, out, roll)), side = norm(cross(out, U)), pts = [p0]; let p = p0
     for (let s = 1; s <= N; s++) { const t = s / N, th = -droop + rise * smooth(0.2, 0.65, t) + turns * TAU * smooth(0.55, 1, t) ** 1.6, step = l / N * (1.15 - 0.55 * smooth(0.5, 1, t)); p = add(p, add(mul(out, Math.cos(th) * step), mul(U, Math.sin(th) * step))); p = add(p, mul(side, Math.sin(t * 5 + ph * 9) * step * 0.12)); pts.push(p) }
-    const w = tail(ctx, m, pts, t => rb * (1 - t * 0.82) * (1 + 0.5 * Math.exp(-t * 12)), { bind: t => [f0 + t * 0.3, ph], sw: t => [l * 0.12, t, ph], tone: top * 0.2, lift: g.bristle, gap })
+    const w = tail(ctx, m, pts, t => rb * (1 - t * 0.82) * (1 + 0.5 * Math.exp(-t * 12)), { bind: t => [f0 + t * 0.3, ph], sw: t => [l * 0.12, t, ph], tone: top * 0.2, lift: g.scaleLift, gap })
     const e = pts[N], d = norm(sub(e, pts[N - 1]))
     m.at().bind(f0 + 0.3, ph).flex(l * 0.12, 1, ph); turned(m, mad(e, d, -rb * 0.1), d, rb * 0.22, PROFILES.spine, { sides: 5, paint: v => m.skin(0.6, 0.9, 0.4).ink(pal.tip).glow(pal.glow2, (0.4 + v * 0.55) * ctx.lit) })
     return w
