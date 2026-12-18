@@ -6,3 +6,4 @@ export { carry, life, pose, wander, sway, season, AIR, CALM, SEASONS, WATER } fr
 export { PLANETS, PIGMENTS, pigmentsOf, randomPlanet, speciesOf, worldOf } from './planet.js'
 export { DETAILS, fieldSpecies, hull, ladder, simplify, strays } from './ladder.js'
 export * from './engines/index.js'
+export * from './earth/index.js'
