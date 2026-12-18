@@ -114,9 +114,9 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
  */
 export function spine(ctx, m, l, color, { sides = 3, ao = 0.8 } = {}) {
   const N = l.nodes, n = N.length - 1, at = t => { const f = clamp(t) * n, i = Math.min(n - 1, Math.floor(f)); return [N[i], N[i + 1], f - i] }
-  m.at()
-  tube(m, N.map(q => q.p), {
-    sides, cap: 'point', keepRoot: true, radius: t => { const [a, b, u] = at(t); return mix(a.r, b.r, u) },
+  m.at() // closed at its foot too: it starts as a point inside the limb it grows from
+  tube(m, [N[0].p, lerp(N[0].p, N[1].p, 0.15), ...N.slice(1).map(q => q.p)], {
+    sides, cap: 'point', keepRoot: true, radius: t => { const [a, b, u] = at(t); return mix(a.r, b.r, u) * Math.min(1, t * n / 0.15) },
     paint: (t, ang, p) => { const [a, b, u] = at(t); m.root(lerp(a.p, b.p, u), UP, false).bind(mix(a.flex, b.flex, u), (u < 0.5 ? a : b).phase).flex(0).glow().ink(color(mix(a.t, b.t, u)), ao * ctx.ground(p)) },
   })
 }
