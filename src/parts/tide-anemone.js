@@ -1,5 +1,5 @@
 // Anemones: a muscular ribbed column on a gripping foot, an oral disc, and whorls of arms that live in the current.
-import { add, clamp, cross, dirToLocal, GOLDEN, mad, mix, mul, norm, rotate, smooth, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dirToLocal, GOLDEN, mad, mix, mul, norm, rotate, smooth, TAU } from '../core/math.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { fbm, noise } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
@@ -50,16 +50,21 @@ STEMS.column = (ctx, m, sk) => {
   m.skin(0.45, 0.55)
   for (const l of sk.limbs) {
     const thin = l.nodes[0].r < ctx.height * 0.02, many = Math.min(1, Math.sqrt(6 / sk.limbs.length)), k = thin ? 8 : Math.max(8, Math.round((l.depth ? ribs >> 1 : ribs) * many)), grounded = l.nodes[0].p[1] < 0.02 * ctx.height, L = l.nodes[l.nodes.length - 1].len - l.nodes[0].len, r0 = l.nodes[0].r
-    const footT = grounded ? Math.min(0.25, r0 * 0.6 / L) : 0
+    const footT = grounded ? Math.min(0.25, r0 * 0.6 / L) : 0, dense = thin ? 2 : 3, section = (a, t) => (1 - deep * Math.abs(Math.sin(a * k / 2)) ** 0.8) * (footT ? 1 + 0.14 * Math.sin(a * lobes + o) * smooth(footT, 0, t) : 1)
     limbTube(ctx, m, l, {
-      sides: k * 3, dense: thin ? 2 : 3,
-      section: (a, t) => (1 - deep * Math.abs(Math.sin(a * k / 2)) ** 0.8) * (footT ? 1 + 0.14 * Math.sin(a * lobes + o) * smooth(footT, 0, t) : 1),
+      sides: k * 3, dense,
+      section,
       swell: (t, T) => 1 + 0.022 * Math.sin(T * rings + Math.sin(T * 7) * 2) * smooth(0.05, 0.3, t),
       color: (t, T, a) => {
         const g = Math.abs(Math.sin(a * k / 2)) ** 0.8, s = stripes ? smooth(0.55, 0.95, Math.cos(a * stripes + o)) : 0
         return shade(mixc(pal.stemAt(T), pal.rim, s * 0.35 * smooth(0.2, 0.8, T)), 1 - g * 0.32)
       },
     })
+    // The pedal disc: the foot is closed underneath, lobes and ribs and all, in the same frame the column was drawn in.
+    if (grounded) {
+      const f = frames(curve(l.nodes.map(n => n.p), Math.max(4, Math.round((l.nodes.length - 1) * dense * ctx.fine))))[0], R0 = r0 * (1 + 0.022 * Math.sin(Math.sin(0) * 2))
+      surface(m, ctx.sides(k * 3), 1, (u, v) => { const a = u * TAU, q = R0 * section(a, 0) * (1 - v); return add(f.o, add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q))) }, { loop: true, flip: true, paint: () => m.root(f.o, UP, false).ink(shade(pal.stemAt(0), 0.6), 0.4) })
+    }
   }
 }
 
