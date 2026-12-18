@@ -43,7 +43,9 @@ STEMS.stones = (ctx, m, sk) => {
     near(x, y, z, R) { const list = bodies.filter(b => cap(b, x, y, z) < R + cell * 3); return list.length ? field(list) : null },
     write(x, y, z, nx, ny, nz) {
       let best = null, bb = null
-      for (const b of bodies) { if (cap(b, x, y, z) > cell * 3) continue; const s = bodyAt(b, o, x, y, z); if (!best || s.d < best.d) { best = s; bb = b } }
+      // A body runs on below its foot until the ground cuts it, so a point is only its own if it is not below it.
+      let score = 1e9
+      for (const b of bodies) { if (cap(b, x, y, z) > cell * 3) continue; const s = bodyAt(b, o, x, y, z), k = s.d + Math.max(0, -s.ly); if (k < score) { score = k; best = s; bb = b } }
       bb ??= bodies[0]; best ??= bodyAt(bb, o, x, y, z)
       const up = nx * bb.Y[0] + ny * bb.Y[1] + nz * bb.Y[2], win = smooth(0.05, 0.55, up) * smooth(0.5, 0.85, best.ly / bb.h), inCleft = smooth(bb.r1 * 0.04, 0, best.slot + bb.r1 * 0.01)
       const u = best.lx / bb.r1, v = best.lz / bb.r1, [f1, f2, id] = cells(u * P[0] + o.seed + bb.i * 7.3, v * P[1], bb.i * 3.1)
@@ -56,7 +58,8 @@ STEMS.stones = (ctx, m, sk) => {
       if (win > 0) { const w = mark > 0 ? pale.map((q, k) => mix(glass[k], q, mark * 0.85)) : glass.map((q, k) => mix(q, dark[k], -mark * 0.8)); c = side.map((q, k) => mix(q, w[k], win)) }
       c = c.map((q, k) => mix(q, mix(pal.top[k], pal.throat[k], 0.4) * 1.1, inCleft * 0.7))
       const clear = win * (1 - Math.max(0, mark))
-      m.bind(bb.flex, bb.phase).flex(0).skin(0.2 + clear * 0.7, 0.12 + clear * 0.5, 0.05).ink(c, ctx.ground([x, y, z]) * (0.65 + 0.35 * up) * (1 - inCleft * 0.45)).glow(pal.glow, clear * smooth(0.2, 0.6, up) * 0.15 * lit)
+      // Each point swells about the axis of its own body, not the plant's foot.
+      m.root(mad(bb.o, bb.Y, clamp(best.ly, 0, bb.h)), bb.Y, false).bind(bb.flex, bb.phase).flex(0).skin(0.2 + clear * 0.7, 0.12 + clear * 0.5, 0.05).ink(c, ctx.ground([x, y, z]) * (0.65 + 0.35 * up) * (1 - inCleft * 0.45)).glow(pal.glow, clear * smooth(0.2, 0.6, up) * 0.15 * lit)
     },
   })
   // Papery husks of last season's leaves, torn round the foot of some bodies.
@@ -64,7 +67,7 @@ STEMS.stones = (ctx, m, sk) => {
     if (ctx.rng.next() > o.husk) continue
     const hh = b.h * ctx.rng.range(0.25, 0.55), s0 = ctx.rng.range(0, 99), c = pal.base.map((x, k) => mix(x, [0.42, 0.34, 0.24][k], 0.6))
     m.at().bind(b.flex, b.phase).flex(0).glow().skin(0.35, 0.05)
-    surface(m, ctx.k(28, 10), 3, (u2, v2) => { const a = u2 * TAU, tear = 0.55 + 0.45 * noise(Math.cos(a) * 3 + s0, Math.sin(a) * 3, 0), h = hh * v2 * tear, r = mix(b.r0, b.r1, h / b.h) * (1.06 + 0.06 * v2); const q = add(add(b.o, mul(b.Y, h - b.r1 * 0.04)), add(mul(b.X, Math.cos(a) * r), mul(b.Z, Math.sin(a) * r))); q[1] = Math.max(q[1], h * 0.3); return q }, { loop: true, thin: true, paint: (u2, v2) => m.ink(c.map(x => x * (0.7 + 0.5 * v2)), 0.5 + 0.5 * v2) })
+    surface(m, ctx.k(28, 10), 3, (u2, v2) => { const a = u2 * TAU, tear = 0.55 + 0.45 * noise(Math.cos(a) * 3 + s0, Math.sin(a) * 3, 0), h = hh * v2 * tear, r = mix(b.r0, b.r1, h / b.h) * (1.06 + 0.06 * v2); const q = add(add(b.o, mul(b.Y, h - b.r1 * 0.04)), add(mul(b.X, Math.cos(a) * r), mul(b.Z, Math.sin(a) * r))); q[1] = Math.max(q[1], h * 0.3); return q }, { loop: true, thin: true, paint: (u2, v2, p) => m.root(mad(b.o, b.Y, clamp(dot(sub(p, b.o), b.Y), 0, b.h)), b.Y, false).ink(c.map(x => x * (0.7 + 0.5 * v2)), 0.5 + 0.5 * v2) })
   }
 }
 
@@ -72,7 +75,8 @@ STEMS.stones = (ctx, m, sk) => {
 ORGANS.stoneflower = (ctx, m, f, R) => {
   const o = ctx.once('stoneflower', rng => ({ petals: rng.int(20, 34), long: rng.range(0.85, 1.15), cup: rng.range(0.15, 0.5), thin: rng.range(0.08, 0.13), stalk: rng.range(0.04, 0.16) })), { rng, pal, lit } = ctx, ph = rng.next(), k = ctx.k(6, 3), S = o.stalk
   m.at(f, R).skin(0.7, 0.4)
-  turned(m, [0, -0.3, 0], UP, 0.1, [[1, 0], [0.9, (S + 0.3) / 0.1], [1.6, (S + 0.36) / 0.1]], { sides: 6, paint: v => m.flex(0.05, v * 0.5, ph).ink(pal.discAt(0.15), 0.6 + 0.4 * v).glow() })
+  // The stalk swells into the domed boss the stamens stand on, closed on top.
+  turned(m, [0, -0.3, 0], UP, 0.1, [[1, 0], [0.9, (S + 0.3) / 0.1], [1.6, (S + 0.36) / 0.1], [1.3, (S + 0.384) / 0.1], [0.8, (S + 0.4125) / 0.1], [0, (S + 0.43) / 0.1]], { sides: 6, paint: v => m.flex(0.05, v * 0.5, ph).ink(pal.discAt(0.15), 0.6 + 0.4 * v).glow() })
   for (let row = 0; row < 2; row++) {
     const n = Math.round(o.petals / 2)
     for (let i = 0; i < n; i++) {
