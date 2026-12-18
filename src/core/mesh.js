@@ -557,7 +557,15 @@ export class PlantMesh {
       for (const i of g.verts) birth[i] = b
       g.birthDone = true; vis.delete(g)
     }
-    for (const s of pieces) computeStemBirth(s, new Set())
+    // Parents before children: a deep chain of stem pieces (nests, structures) would otherwise recurse past the stack.
+    const depthOf = new Map(), parentPiece = s => { const v = s.parentAt; return v >= 0 && v < n && !R[v * 7 + 6] ? pieces[pieceOf[v]] : null }
+    for (const s of pieces) {
+      const chain = []; let c = s
+      while (c && !depthOf.has(c) && !chain.includes(c) && chain.length < 100000) { chain.push(c); c = parentPiece(c) }
+      let d = c && depthOf.has(c) ? depthOf.get(c) + 1 : 0
+      for (let i = chain.length - 1; i >= 0; i--) depthOf.set(chain[i], d++)
+    }
+    for (const s of [...pieces].sort((a, b) => depthOf.get(a) - depthOf.get(b))) computeStemBirth(s, new Set())
     for (const g of groups) computePartBirth(g, new Set())
     // Pack ride & rise Int16 channels: zero new vertex buffers.
     const packRise = (still, quiet, rl, b, extra) => {

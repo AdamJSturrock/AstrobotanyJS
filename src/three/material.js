@@ -236,7 +236,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const R = world.feel.mul(pow(float(9), sense.sub(0.5))).div(modelScale.x.abs().max(1e-6)).max(1e-6), zone = R.add(ripple.mul(height).mul(2)), wave = ripple.mul(1.6), snapT = pow(float(0.02), C('snap')).mul(3)
   const flinchNode = (tau, held) => ss(0, snapT, tau).mul(float(1).sub(ss(0, recover.max(0.05), tau.sub(held.max(snapT)))))
   const rb = pivot.sub(ride.xyz.add(rise.xyz).mul(box))
-  const lit = varyingProperty('float', 'vTouch'), vFallU = varyingProperty('float', 'vFallU'), vLeafFade = varyingProperty('float', 'vLeafFade'), safe = v => v.div(v.length().max(1e-6))
+  const lit = varyingProperty('float', 'vTouch'), vFallFade = varyingProperty('vec2', 'vFallFade'), vFallU = vFallFade.x, vLeafFade = vFallFade.y, safe = v => v.div(v.length().max(1e-6))
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
   m.positionNode = Fn((_, builder) => {
@@ -252,7 +252,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
     const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
     const p = positionLocal.toVar()
     if (touchy) lit.assign(0)
-    vFallU.assign(0); vLeafFade.assign(1)
+    vFallFade.assign(vec2(0, 1)) // fall progress and leaf fade share one output (WebGPU allows 16)
     // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
     If(isFall.greaterThan(0.5), () => {
       const launch = pivot, land = rise.xyz.mul(box), loc = positionGeometry.sub(land)
@@ -315,10 +315,12 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   })()
 
   // While a plant grows, what is not born yet is cut away using birth (independent of sway flex). Only then, because cutting costs early depth.
-  if (growing) m.maskNode = varying(effAge.sub(birth.mul(0.82))).greaterThan(0.004)
+  // WebGPU allows 16 vertex outputs, so the leaf-fall flag, its seed and the growth cut share one.
+  const vPack = varying(vec3(isFall, bind.w, growing ? effAge.sub(birth.mul(0.82)) : float(0)))
+  if (growing) m.maskNode = vPack.z.greaterThan(0.004)
 
   // Organ role weights carried to fragment stage for per-plant seasonal colour turn, spots, fruit ripening, frost/ash and leaf fade.
-  const vRole = varying(vec4(isLeaf, isFlower, isFruit, isSpore)), vIsFall = varying(isFall), vFallSeed = varying(bind.w)
+  const vRole = varying(vec4(isLeaf, isFlower, isFruit, isSpore)), vIsFall = vPack.x, vFallSeed = vPack.y
   const vIsLeaf = vRole.x.add(vIsFall).min(1), vIsFlower = vRole.y, vIsFruit = vRole.z, vIsSpore = vRole.w
 
   // Fine detail, laid on in the plant's own space so it does not swim when the plant moves.
