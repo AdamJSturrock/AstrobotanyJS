@@ -12,7 +12,7 @@
 <p align="center"><a href="https://adamjsturrock.github.io/astrobotanyjs/"><img src="docs/media/hero-night.jpg" alt="A row of glowing alien plants at night: a netted coral tree, a lung tree with clear sacs, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></p>
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **373 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **421 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,7 +35,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 373 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 421 families, one picture each"></p>
 
 | Kind | Some of its families |
 | --- | --- |
