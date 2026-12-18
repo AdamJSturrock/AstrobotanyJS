@@ -106,3 +106,43 @@ export function quivertree(ctx, m) {
   sk.tips.forEach((t, i) => succulent(ctx, m, { p: t.p, dir: t.dir, flex: t.flex, phase: t.phase }, nl, L * rng.range(0.85, 1.15), so, i * 0.17, rng.chance(g.candles)))
   m.at()
 }
+
+const BULB = [[0.25, 0], [0.7, 0.3], [1, 0.9], [0.92, 1.5], [0.55, 1.95], [0.2, 2.1], [0, 2.3]]
+/** Shag: dead spikes hanging all along a limb, longest low down, like a coat. */
+function shag(ctx, m, l, H, dens, len, straw) {
+  const { rng, pal } = ctx, L = l.nodes.reduce((s, n, i) => i ? s + Math.hypot(...sub(n.p, l.nodes[i - 1].p)) : 0, 0), n = ctx.count(Math.round(L / (H * dens)))
+  for (let i = 0; i < n; i++) {
+    const s = rng.range(0.04, 0.92), q = on(l, s), out = around(q.dir, rng.range(0, TAU)), d = norm(add(add(mul(out, 0.55), mul(q.dir, -0.35)), [0, -0.75, 0])), k = (q.r * 1.6 + H * len) * rng.range(0.6, 1.2) * (1.2 - s * 0.5), tone = rng.range(0, 0.5)
+    m.bind(q.flex, q.phase); turned(m, mad(q.p, out, q.r * 0.8), d, k * 0.06, [[1, 0], [0.8, 6], [0.4, 13], [0, 17]], { sides: 3, paint: v => m.flex(k * 0.25, v, q.phase + s).skin(0.15, 0.2).ink(straw.map((c, j) => mix(c, pal.stemAt(0.5)[j], tone) * (0.55 + 0.45 * v)), 0.4 + 0.6 * v).glow() })
+  }
+}
+/** A lit cluster over a rosette: a short thick stalk and a crowd of waxy bulbs, the outer ones lower. */
+function bulbs(ctx, m, q, R, ph) {
+  const { pal, rng } = ctx, up = norm(add(q.dir, [0, 0.8, 0])), top = mad(q.p, up, R * 1.2), n = ctx.count(rng.int(28, 44)) + 6, A = R * 0.6
+  m.at().bind(q.flex, q.phase).root(q.p, up); m.held = true
+  tube(m, [q.p, mad(q.p, up, R * 0.8), top], { sides: 6, radius: t => R * 0.16 * (1 - t * 0.4), paint: t => m.flex(A, t * 0.6, ph).skin(0.4, 0.5).ink(pal.stemAt(0.7 + t * 0.2)).glow(pal.glow, t * 0.3 * ctx.lit) })
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = i * GOLDEN, w = Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.95)) ** 0.7, d = norm(add(mul(around(up, a), 1), mul(up, 0.6 - u))), p = add(mad(top, up, R * (u * 1.3 - 0.25)), mul(around(up, a), R * 0.3 * w)), k = R * 0.13 * rng.range(0.8, 1.2) * (0.6 + 0.4 * w); turned(m, p, d, k, BULB, { sides: ctx.sides(6), paint: v => m.flex(A, 0.6 + u * 0.4, ph).skin(0.75, 0.8).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.35 + v * 0.6) * ctx.lit) }) }
+  m.held = false
+}
+
+/** Shaggyarms: arms that grow, stop, and fork off at odd angles, every one hung with a shag of dead spikes, a dagger rosette and a lit cluster at each end. */
+export function shaggyarm(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ candelabra: 4, sprawler: 2, young: 1 })), G = new Grower(rng), r0 = H * g.girth, levels = plan === 'young' ? rng.int(1, 2) : Math.round(g.forks)
+  const straw = pal.rim.map((c, i) => mix(c, [0.62, 0.52, 0.36][i], 0.6)), so = ctx.once('dagger', r => ({ open: r.range(1.35, 1.8), wide: r.range(0.035, 0.06), arch: r.range(-0.05, 0.12) }))
+  const seg = (from, d, L, r, level) => {
+    const last = level >= levels, b = G.limb(from.p, d, L, { r0: r, r1: r * 0.85, steps: 6, wander: 0.35, rise: plan === 'sprawler' ? 0.15 : 0.35, depth: level, from, tip: last })
+    if (last) return
+    const end = b.nodes[b.nodes.length - 1], k = rng.chance(0.35) ? 3 : 2, a0 = rng.range(0, TAU)
+    for (let i = 0; i < k; i++) { const off = rng.range(0.6, 1.4) * (plan === 'sprawler' ? 1.15 : 1), s = around(b.dir, a0 + i / k * TAU + rng.range(-0.4, 0.4)); let dd = norm(add(mul(b.dir, Math.cos(off)), mul(s, Math.sin(off)))); if (dd[1] < -0.15) dd = norm(add(dd, [0, -0.15 - dd[1], 0])); seg(end, dd, L * rng.range(0.6, 0.9), r * 0.78, level + 1) }
+  }
+  const lean = rng.range(0, plan === 'young' ? 0.1 : 0.2), la = rng.range(0, TAU)
+  seg({ p: [0, 0, 0] }, [Math.cos(la) * Math.sin(lean), Math.cos(lean), Math.sin(la) * Math.sin(lean)], H * (plan === 'young' ? 0.6 : g.bole), r0, 0)
+  const sk = G.done()
+  flares(ctx, m, [0, 0, 0], r0 * 1.1, rng.int(4, 6), t => pal.base.map(c => c * 0.6), { reach: [1.5, 2.6] })
+  m.skin(0.15, 0.25)
+  for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 9 : 14, color: (t, T, a, p) => { const c = ctx.mark(pal.stemAt(0.1 + T * 0.5), p, T), k = noise(a * 3, p[1] / r0 * 4, 0); return c.map(x => x * (0.55 + 0.3 * smooth(-0.3, 0.5, k))) } })
+  for (const l of sk.limbs) shag(ctx, m, l, H, g.shag, g.shagLength, straw)
+  const L = H * g.leaf
+  sk.tips.forEach((t, i) => { const q = { p: t.p, dir: t.dir, flex: t.flex, phase: t.phase, r: t.r }; swords(ctx, m, q, Math.max(10, ctx.count(Math.round(g.rosette))), L * rng.range(0.85, 1.15), so, i * 0.11, pal.glow); if (rng.chance(g.bloom)) bulbs(ctx, m, q, L * 0.7, i * 0.11) })
+  m.at()
+}
