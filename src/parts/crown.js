@@ -12,7 +12,7 @@ export const crownOptions = (rng, g = {}, pin = {}) => ({
   stalk: rng.range(0.06, 0.14), depth: rng.range(0.25, 1.1), bell: rng.range(1, 2.3), fill: rng.range(0, 0.6), lip: rng.range(0.05, 0.14),
   ruffle: rng.chance(0.5) ? rng.range(0.02, 0.22) : 0, waves: rng.int(3, 8), lobes: rng.chance(0.35) ? rng.int(3, 8) : 0, lobeDepth: rng.range(0.08, 0.35), ribs: rng.int(22, 46), ribDepth: rng.range(0.01, 0.03),
   centre: rng.pick(CENTRES), rim: rng.weighted({ nub: 4, bead: 3, spine: 2, club: 2, drop: 2, crystal: 1, bare: 1 }), rimSize: rng.range(0.022, 0.045) * (g.tipSize ?? 1), rimCover: (g.coverDensity ?? 1) * rng.range(0.6, 1.1), rimSpan: rng.range(0.5, 1), patch: rng.range(0, 0.9),
-  inner: rng.chance(0.4) ? rng.int(14, 34) : 0, innerLength: rng.range(0.2, 0.5), tendrils: Math.round((g.tendrils ?? 14) * rng.range(0.7, 1.3)), tendrilLength: (g.tendrilLength ?? 1.4) * rng.range(0.8, 1.2), tendrilWidth: rng.range(0.012, 0.028), curl: g.curl ?? 0.6, glowAt: rng.pick(['throat', 'rim', 'ribs', 'throat']), ...pin,
+  inner: rng.chance(0.4) ? rng.int(14, 34) : 0, innerLength: rng.range(0.2, 0.5), tendrils: Math.round((g.tendrils ?? 14) * rng.range(0.7, 1.3)), tendrilLength: (g.tendrilLength ?? 1.4) * rng.range(0.8, 1.2), tendrilWidth: rng.range(0.012, 0.028), curl: g.curl ?? 0.6, clear: rng.chance(0.18), glowAt: rng.pick(['throat', 'rim', 'ribs', 'throat']), ...pin,
 })
 
 /** Draw a crown of radius R on frame f (grows along +y). */
@@ -33,12 +33,12 @@ export function crown(ctx, m, f, R, o) {
     const [r, h] = warp(q.r, q.h + (q.zone === 0 ? -1 : q.zone === 2 ? 1 : 0) * o.ribDepth * rib * mid, q.s, a)
     return [Math.cos(a) * r, h, Math.sin(a) * r]
   }, {
-    loop: true, paint: (u, v, p) => {
+    loop: true, glass: o.clear, paint: (u, v, p) => {
       const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU, rib = Math.abs(Math.cos(a * o.ribs / 2)), cloud = fbm(p[0] * 2.2 + seed, p[1] * 2, p[2] * 2.2, 3)
       let c, ao = 1
       if (q.zone === 0) { c = pal.backAt(q.s + cloud * 0.25); ao = 0.72 + 0.28 * q.s; c = c.map(x => x * (0.72 + 0.4 * rib)) } else if (q.zone === 1) c = pal.discAt(0.85 + cloud * 0.5)
       else { c = pal.discAt(q.z * 0.95 + cloud * 0.22); c = c.map(x => x * (0.62 + 0.5 * rib * (0.4 + 0.6 * q.z) + 0.2 * (1 - q.z))); ao = 0.5 + 0.5 * smooth(0, 0.7, q.z + o.fill * 0.4) }
-      m.ink(ctx.mark(c, m.world(p), 0.8), ao).skin(q.zone === 1 ? 0.55 : 0.8, 0.5)
+      m.ink(ctx.mark(c, m.world(p), 0.8), ao).skin(o.clear ? (q.zone === 1 ? 0.5 : 0.95 - rib ** 6 * 0.5) : q.zone === 1 ? 0.55 : 0.8, o.clear ? 0.95 : 0.5, o.clear ? 0.2 : 0)
       const g = o.glowAt === 'throat' ? (q.zone === 2 ? (1 - q.z) ** 2 : 0) : o.glowAt === 'rim' ? (q.zone === 1 ? 0.8 : 0) : q.zone !== 1 ? rib ** 8 * 0.7 : 0
       m.glow(pal.glow, g * lit)
     },
@@ -59,7 +59,8 @@ export function crown(ctx, m, f, R, o) {
   }
 
   // Centre.
-  const floor = inside(0), c0 = [0, floor, 0]
+  // A wide centre in a narrow throat sits as deep as it fits.
+  const wide = { dome: 0.26, pearl: 0.25, mouth: 0.2 }[o.centre] ?? 0, fit = wide > o.stalk ? clamp((wide * 1.15 - o.stalk) / (1 - o.stalk)) ** (1 / o.bell) : 0, floor = Math.max(inside(0), wide ? shape(fit)[1] + wall : -9)
   m.skin(0.4, 0.6).flex(0)
   if (o.centre === 'dome') {
     const r = 0.2 + o.fill * 0.1; m.glow()

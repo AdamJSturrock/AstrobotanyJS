@@ -1,7 +1,155 @@
-# AstrobotanyJS
+<h1 align="center">AstrobotanyJS</h1>
+<p align="center">Alien plants for <strong>three.js</strong>, grown from a seed</p>
 
-Alien plants for **three.js**, grown from a seed. Early days.
+<p align="center">
+  <a href="https://adamjsturrock.github.io/astrobotanyjs/"><strong>Open the Studio</strong></a> &nbsp;·&nbsp;
+  <a href="#use-it">Use it</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="docs/EARTH.md">Earth's plants, answered</a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT</a>
+</p>
 
-- [How it is put together](docs/CONTRACTS.md)
+<p align="center"><a href="https://adamjsturrock.github.io/astrobotanyjs/"><img src="docs/media/hero-night.jpg" alt="A row of glowing alien plants at night: a netted coral tree, a lung tree with clear sacs, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></p>
+<p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-[MIT](LICENSE)
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **120 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+
+The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
+
+> **Early version.** The API will change before 0.1, and some families are rougher than others.
+
+## Why
+
+Games, films and toys set on other worlds usually fill them with recoloured Earth plants, or with a handful of alien plants modelled one at a time. Neither feels like a real ecosystem. AstrobotanyJS grows plants that answer to every group of Earth's plants, from palms and orchids to mosses and kelp, plus corals and fungi, with an alien answer to each. Give it a planet and it grows that planet's flora: one coherent look, decided by the planet's star, ground and gravity.
+
+## The Studio
+
+<p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world, each with Good, Weak and Broken buttons"></p>
+
+**[Open the Studio](https://adamjsturrock.github.io/astrobotanyjs/)** in a current Chrome, Edge or Safari.
+
+- **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
+- **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, or a whole planet's flora. Mark each one Good, Weak or Broken.
+- **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
+- **Take it with you:** download a GLB, save a picture, or copy a link or the code that grows the plant on screen.
+
+## What it can grow
+
+<p align="center"><img src="docs/media/families.jpg" alt="All 120 families, one picture each"></p>
+
+| Kind | Some of its families |
+| --- | --- |
+| Canopy | Netwoods (hollow netted trunks with anemone crowns), Fanmasts that hold one flat fan of lit paddles, Wyrmroots (colossal looping roots with no tree), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Bottlewoods, Helixwoods that braid and loop through themselves, Cordwoods, Clubtowers |
+| Reef | Tallycorals, Driftcorals, Sea fans, Staghorns, Anemones, Kelps, Redveils, Ribbon beds, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds |
+| Bloom | Starblooms, Maskflowers, Spiretowers, Chandeliers, Lotuses, Sporeglobes, Crownfires |
+| Meadow and thicket | Coilferns, Emberbushes, Cushion mosses, Lanternreeds, Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs |
+| Mire and dryland | Pitchers, Snapjaws, Dewlashes, Ribcolumns, Rosettes, Living stones, Beadweeds, Coilcacti, Shardplants, Stoneblooms |
+| Mushrooms | More than twenty kinds, from Glassdomes and Toothfalls to Brackets, Sporelamps, Tuftglows, Ringwalks, Sailcaps and Sporemothers |
+| Adrift | Tumblers that roll, Skybells that swim through the air, Skerries (floating islands), Kites, Chainlings, Paraseeds, Whirligigs, Driftbladders, Planktides, Raftweeds |
+| Half alive | Heartbulbs that pump light into their roots, Frillbacks (sea slugs that photosynthesise), Clamworts that snap shut, Murmurs (fields of listening organs), Orbweavers that hold a light in a web, Ribvaults that breathe, Backbones, Moults that step out of their skins, Pockbacks that raise a seedling in every pit, Beckoners, Cradlehangs, Eggbeds, Gutvines, Saclings, Tonguebeds, Orbstacks |
+| Climbers | Wallvines and Ruinvines, each growing over a ruin, stone or dead trunk of its own, and Skyvines that climb nothing at all |
+
+Every family answers to something on Earth and then does something nothing on Earth does. [Earth's plants, answered](docs/EARTH.md) maps all 64 orders of flowering plants, the conifers, ferns, mosses, fungi and corals to their alien families.
+
+## Alive
+
+<p align="center"><img src="docs/media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
+
+Each plant carries a temperament as part of its genome:
+
+| | |
+| --- | --- |
+| **Breathing, heartbeat, throb** | Stems swell as a wave climbs them, heads squeeze like a jellyfish, whole bodies knock twice and rest |
+| **Restless, rim wave** | Arms search by themselves; a wave runs round every rim like a crowd in a stadium |
+| **Shyness** | Parts flinch from a touch and flare, lean towards it, or pull the whole plant down into the ground |
+| **Light** | Pulses run outwards along every stem, root and arm, as soft waves or darting sparks, in either direction; rims light in turn; lamps wink; veins glow under the skin |
+| **Float, wander, tumble, spin** | Plants without roots drift, bob and tilt, roll across the ground, or turn like rotors, with their arms trailing |
+| **Age and season** | A plant grows from a sprout in front of you, and opens, blooms, spores and closes through four seasons |
+| **Water or air** | In water everything surges together and arms follow late; in air the push is one-sided and quicker |
+
+Ground plants also remember where something walked: footsteps light up and fade behind you.
+
+<p align="center"><img src="docs/media/live-glass.jpg" width="49%" alt="A glass-stemmed tree at night with light climbing its vessels and racing out through a web of roots"> <img src="docs/media/live-adrift.jpg" width="49%" alt="Live views: a floating island at dusk, a sky jelly under water, a creature of arms in every direction and a lung tree standing on stilts with its roots shown below ground"></p>
+
+## Worlds
+
+<p align="center"><img src="docs/media/worlds.jpg" alt="Six planets, six random species each: a second Earth under a blue sky, a red dwarf jungle under a red sky, a blue star meadow, a copper desert, a frosted ice moon and a lava world with embers at the feet of every plant"></p>
+
+A planet is a few numbers: its type (earth, jungle, ocean, desert, ice, lava, rock, gas, cloud), temperature, gravity, the temperature of its star, the elements of its ground and its air. From those the planet decides:
+
+- **Colour.** Plants show the colours their star does not feed them, from near black and plum under a red dwarf to silver and violet under a blue star. The ground adds pigments: copper greens, cobalt blues, chromium emeralds, manganese roses, iron rusts, sulphur yellows, carbon blacks. Six palettes per world keep everything on it related.
+- **Who lives there.** Gas giants hold only floaters, oceans are mostly reef, deserts favour succulents and tumblers, lava worlds favour fungi and stranger things.
+- **Shape and pace.** Low gravity grows tall and spindly, high gravity squat and drooping; cold worlds move slowly; dim worlds glow more.
+- **Weather.** Frost on every upward face on ice worlds, dust on deserts, soot and embers on lava worlds, salt crusts, wet or mineral shine.
+
+Planets can come from a game or a simulation. The format matches the planets of [Asteria](https://github.com/AdamJSturrock/asteria), which builds worlds from the periodic table.
+
+## Use it
+
+```js
+import { createPlant, speciesOf, worldOf, PLANETS } from 'astrobotanyjs/three/index'
+
+// One species from a seed
+const plant = createPlant({ family: 'netwood', seed: 25 })
+scene.add(plant)
+
+// Or a species that belongs to a planet
+const world = worldOf(PLANETS['Ice moon'])
+scene.add(createPlant(speciesOf(world, 7)))
+```
+
+Plants move by themselves; there is nothing to update each frame. Use it with three.js's `WebGPURenderer`. Until it is on npm, clone the repository and import `src/three/index.js`; [index.html](index.html) shows the import map.
+
+Everything else is plain data and works without three.js, in node and in workers:
+
+```js
+import { grow, resolve, evolve, cross, vary } from 'astrobotanyjs'
+
+const genome = resolve({ seed: 7 })         // small JSON: family, parts, palette, every dial
+const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals, colour, glow, motion
+```
+
+A few more things worth knowing:
+
+- `detail` scales every part: 1 for close-ups, 0.5 in a game, 0.2 for fields, 0.06 in the distance. Most families stay under 15,000 triangles at 0.2.
+- `world` holds the shared dials for every plant on screen: wind or current, glow, how much light travels, footsteps (`step(x, z)`), touch, age and season (`setSeason`), and a clock you can pause or speed up.
+- `evolve` grows a new species that keeps the parts you choose, `vary` nudges the dials, `cross` breeds two species.
+- `createField(genome, matrices)` plants many of one species in one draw call.
+
+## How it works
+
+```
+seed ──► genome ──► skeleton ──► stem ──► covering ──► heads ──► roots ──► mesh
+           │                                                            │
+        planet                                               motion, light and life
+     (colour, who, shape)                                     in the vertex shader
+```
+
+1. **Genome.** A small JSON object. Anything you leave out is drawn from the seed, so `{ seed: 7 }` is a whole species and the same seed always gives the same plant.
+2. **Body.** A skeleton of limbs (vase, spire, tiers, weeping, umbrella, fan, thicket and family-specific forms) is clothed by a stem builder: tubes, ribs, cords, joints, scales, clear glass with lit vessels inside, or one melted, netted, porous body made from a distance field. Coverings, heads and roots follow, each from its own library. A family can replace any step with its own anatomy, and most do.
+3. **Paint.** Colour comes from palettes mixed in OKLab, so ramps stay vivid. Markings, fine detail from one small tiling texture, a soft light that passes through thin tissue, pearl and gloss.
+4. **Life.** Every vertex knows its pivot, its axis, how far it may sway, where it sits along its arm and its rhythm. One small set of functions turns those, plus time, into breathing, beating, swaying, travelling light, growth, seasons and wandering. The same functions run in node, for still pictures and exports, and on the GPU.
+
+There are no textures to load and no models or animation clips. Most plants grow in 10 to 300 ms.
+
+## Look at plants without a browser
+
+```sh
+git clone https://github.com/AdamJSturrock/astrobotanyjs.git
+cd astrobotanyjs && npm install
+node tools/sheet.mjs --family netwood --seeds 1-8 --out out/netwood.png      # eight species
+node tools/sheet.mjs --family skybell --seed 3 --look night --times 0,1,2,3 --out out/move.png
+node tools/check.mjs                                                         # every family: geometry, weight, speed
+npm test
+npm run dev                                                                  # the Studio on http://localhost:5190
+```
+
+`tools/sheet.mjs` draws plants on the CPU, with shadows, light through tissue and glow, so you can judge them anywhere.
+
+## Add a family
+
+A family is a way of life: which parts it may use, the range of each dial, its habitat and its temperament, and optionally its own anatomy. [docs/CONTRACTS.md](docs/CONTRACTS.md) describes the parts, the mesh brush and the rules that keep random results good.
+
+## Licence
+
+[MIT](LICENSE).
