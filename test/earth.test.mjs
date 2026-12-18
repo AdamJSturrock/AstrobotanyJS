@@ -79,7 +79,7 @@ test('lookups, world filtering and thumbnails behave cleanly', () => {
   assert.ok(familiesFor('conifers').includes('kinbluespruce'))
   assert.ok(familiesFor('black-holes').includes('blackhole'))
   assert.ok(familiesFor('corals').includes('staghorn'))
-  assert.equal(familiesFor('oyster-mushrooms').length, 0)
+  assert.ok(familiesFor('oyster-mushrooms').length > 0, 'gaps-fungi filled the oyster mushroom gap')
 
   const reef = worldOf(PLANETS['Tide-locked reef'])
   const reefCorals = familiesFor('corals', reef.families)
@@ -138,9 +138,7 @@ test('coverage report and docs/EARTH-COVERAGE.md match and list every uncovered 
 
   const bucketTotal = report.gaps['gaps-fungi'].length + report.gaps['gaps-flora'].length + report.gaps['gaps-other'].length
   assert.equal(bucketTotal, report.uncoveredEarthSubtypes)
-  assert.ok(report.gaps['gaps-fungi'].length > 0)
-  assert.ok(report.gaps['gaps-flora'].length > 0)
-  assert.ok(report.gaps['gaps-other'].length > 0)
+  // The three gaps teams build these lists down; an empty list means that bucket is fully covered.
 
   for (const [bucket, items] of Object.entries(report.gaps)) {
     for (const item of items) {
