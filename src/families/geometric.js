@@ -5,7 +5,7 @@ import { cubebloom, prismreed } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
-import { gridwood, stairtree } from '../parts/geometric-grid.js'
+import { combtree, gridwood, stairtree } from '../parts/geometric-grid.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -86,4 +86,13 @@ defineFamily({
   genes: { cluster: [1.5, 3.4, 2.4, 'Rings of columns', 'shape'], girth: [0.035, 0.06],
     beat: [0.3, 0.8], tempo: [0.15, 0.45], breath: [0, 0.3], run: [0.4, 0.9], signal: [0.2, 0.5], sharp: [0.4, 0.9], spark: [0.2, 0.6], restless: [0.2, 0.8], ring: [0, 0] },
   build: prismreed,
+})
+
+defineFamily({
+  id: 'combtree', poster: 14, name: 'Combtrees', habitat: 'canopy', echo: 'beehives and lotus seed heads',
+  about: 'A trunk that opens into a parasol, a cup or a hanging nest of hexagonal wax cells. Each open cell holds a drop of light; some are sealed; lit drips hang from beneath.',
+  height: [1.5, 7], skins: { plain: 3, banded: 1, mottled: 1 }, roots: { web: 2, sprawl: 1, none: 1 }, nouns: ['comb', 'hive', 'cell', 'nest', 'parasol'],
+  genes: { girth: [0.028, 0.045], cell: [0.06, 0.1, 0.08, 'Cell size', 'shape'],
+    breath: [0.2, 0.6], beat: [0, 0.3], tempo: [0.2, 0.5], spark: [0.4, 1], run: [0.3, 0.7], signal: [0.2, 0.5], ring: [0.2, 0.7], restless: [0.2, 0.6], sharp: [0.3, 0.7] },
+  build: combtree,
 })

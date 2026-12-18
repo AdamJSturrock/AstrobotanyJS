@@ -107,3 +107,53 @@ export function stairtree(ctx, m) {
   m.at().bind(0.85, ph0); turned(m, mad(tipP, UP, H * 0.01), UP, H * 0.012, PROFILES.drop, { sides: ctx.sides(8), paint: () => m.flex(0).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
   m.at()
 }
+
+/** One wax cell: an open hexagonal cup on frame f (y out of the comb), radius rw, depth d, a drop of light in it or a lid on it. */
+function cell(ctx, m, f, rw, d, { capped, root, ph, tone }) {
+  const { pal } = ctx, w = 0.86
+  m.at(f, rw).anchor(root.p, root.n)
+  lathe(m, poly(6, 1), ctx.detail < 0.5 ? (capped ? [[0, -d], [1, -d, 1, 0], [1, 0, 1, 1], [0, 0.14, 0, 2]] : [[0, -d], [1, -d, 1, 0], [1, 0, 1, 1], [0, -d * 0.7, 0, 3]]) : capped ? [[0, -d], [1, -d, 1, 0], [1, 0, 1, 1], [w, 0.02, 1, 1], [w * 0.6, 0.12, 0, 2], [0, 0.16, 0, 2]] : [[0, -d], [1, -d, 1, 0], [1, 0, 1, 1], [w, 0, 1, 1], [w, -d * 0.8, 1, 3], [0, -d * 0.8, 0, 3]], {
+    paint: (q) => { const z = q[3]; m.flex(0, 0, ph).skin(z === 2 ? 0.5 : 0.35, 0.75, 0.2).ink(z === 2 ? pal.discAt(0.35 + tone * 0.4) : z === 1 ? pal.rim : pal.backAt(clamp(0.3 + tone * 0.5 - (z === 3 ? 0.25 : 0))), z === 3 ? 0.55 : 1).glow(z === 1 ? pal.glow : pal.glow2, (z === 1 ? 0.3 : z === 3 ? 0.25 : z === 2 ? 0.08 : 0) * ctx.lit) },
+  })
+  if (!capped) { m.flex(0, 0.5, ph); turned(m, [0, -d * 0.8, 0], [0, 1, 0], 0.42, ctx.detail < 0.5 ? [[0, 0], [1, 0.9], [0, 1.8]] : PROFILES.ball, { sides: ctx.sides(9), paint: v => m.skin(0.8, 1, 0.3).ink(pal.tip).glow(pal.glow2, (0.55 + 0.4 * v) * ctx.lit) }) }
+  m.at()
+}
+
+/** Combtrees: a trunk that opens into hexagonal wax cells, each holding a drop of light. */
+export function combtree(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('plan', r => r.pick(['parasol', 'cup', 'pendant', 'branches', 'parasol', 'branches']))
+  const o = ctx.once('comb', r => ({ capped: r.range(0, 0.45), depth: r.range(0.7, 1.4), drips: r.int(6, 18), facets: r.chance(0.5) ? 6 : 0 })), r0 = H * g.girth, ph0 = rng.next()
+  stockRoots(ctx, m, r0)
+  // Tile a cap of a sphere with hexagons: a flat hex grid laid on it from the middle out, as an azimuthal map.
+  const comb = (F, Rs, ring, concave, flex) => {
+    const rc = Rs * g.cell, step = rc * Math.sqrt(3) * 1.04, rho = Rs * ring, N = Math.ceil(rho / step) + 1, centre = mad(F.o, F.y, concave ? Rs : -Rs)
+    const shell = (th, ph, k = 1) => add(centre, mul(add(mul(F.y, concave ? -Math.cos(th) : Math.cos(th)), mul(add(mul(F.x, Math.cos(ph)), mul(F.z, Math.sin(ph))), Math.sin(th))), Rs * k))
+    // The flesh under the cells.
+    const prof = Array.from({ length: 13 }, (_, i) => i / 12 * ring)
+    m.at(); surface(m, ctx.k(48, 18), 12, (u, v) => shell(prof[Math.round(v * 12)], u * TAU, 0.985), { loop: true, flip: concave, paint: (u, v, p) => m.root(F.o, F.y, false).bind(flex, ph0).flex(0).skin(0.4, 0.5).ink(pal.stemAt(0.7 + v * 0.25), 0.5).glow() })
+    surface(m, ctx.k(48, 18), 8, (u, v) => { const th = ring * (1 - v * 0.7); return shell(th, u * TAU, 0.985 - 0.06 * Math.sin(Math.PI * v) - (concave ? -0.05 : 0.05) * v) }, { loop: true, flip: !concave, paint: (u, v, p) => m.root(F.o, F.y, false).bind(flex, ph0).flex(0).skin(0.4, 0.5).ink(pal.stemAt(0.55 + v * 0.2), 0.6).glow(pal.glow, smooth(0.7, 1, Math.abs(Math.cos(u * TAU * 12))) * 0.15 * ctx.lit) })
+    const at = []
+    for (let q = -N; q <= N; q++) for (let r = -N; r <= N; r++) { const x = step * (q + r * 0.5), z = step * r * Math.sqrt(3) / 2, s = Math.hypot(x, z); if (s > rho - rc * 0.6) continue; at.push([s, Math.atan2(z, x)]) }
+    at.forEach(([s, a], i) => {
+      const th = s / Rs, p = shell(th, a), n = concave ? norm(sub(centre, p)) : norm(sub(p, centre)), edge = s / rho, rw = rc * (1 - 0.35 * edge ** 3) * 0.98, hint = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a)))
+      cell(ctx, m, frame(mad(p, n, rw * 0.6), n, rotate(F.x, F.y, 0)), rw, 0.9 * o.depth, { capped: rng.chance(o.capped * (1 - edge * 0.5)), root: { p: F.o, n: F.y }, ph: frac(edge * 2 + ph0), tone: edge })
+    })
+    // Drips of light from the underside.
+    for (let i = 0, nd = ctx.count(o.drips); i < nd && !concave; i++) { const a = i / nd * TAU + rng.range(-0.2, 0.2), th = ring * rng.range(0.6, 0.98), p = shell(th, a, 0.9), L = Rs * rng.range(0.25, 0.7); m.at().anchor(F.o, F.y).bind(flex, ph0); m.held = true; tube(m, [p, mad(p, UP, -L * 0.5), mad(p, UP, -L)], { sides: 4, cap: 'none', radius: t => Rs * 0.008 * (1.2 - t * 0.5), paint: t => m.flex(L * 0.35, t, i / nd).skin(0.6, 0.7).ink(pal.threadAt(t)).glow(pal.glow, t * 0.4 * ctx.lit) }); m.flex(L * 0.35, 1, i / nd); turned(m, mad(p, UP, -L - Rs * 0.04), [0, -1, 0], Rs * 0.022, PROFILES.drop, { sides: ctx.sides(7), paint: () => m.skin(0.8, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }); m.held = false }
+  }
+  const trunk = (pts, w, t0, t1) => { m.angular = o.facets ? { square: 0, facets: 6 } : null; m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(12), cap: 'none', radius: t => w * (1 - t * 0.3) * (1 + 0.8 * Math.exp(-t * 16) * (t0 ? 0 : 1) + 1.2 * smooth(0.85, 1, t)), twist: 1.5, paint: (t, a, p) => m.root(pts[Math.round(t * (pts.length - 1))], UP, false).bind(mix(t0, t1, t), ph0).flex(0).skin(0.3, 0.55).ink(ctx.mark(pal.stemAt(0.1 + mix(t0, t1, t) * 0.75), p, t), ctx.ground(p)).glow(pal.glow, (o.facets ? Math.abs(Math.cos(a * 3)) ** 12 : 0) * 0.3 * ctx.lit) }); m.angular = null }
+  if (kind === 'branches') {
+    const n = rng.int(3, 5), base = curve([[0, 0, 0], [0, H * 0.35, 0]], 8); trunk(base, r0, 0, 0.4)
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), out = [Math.cos(a), 0, Math.sin(a)], h = H * rng.range(0.6, 0.85), pts = curve([[0, H * 0.33, 0], add(mul(out, H * 0.15), [0, H * 0.5, 0]), add(mul(out, H * 0.22), [0, h, 0])], 12), d = norm(sub(pts[12], pts[10])), Rs = H * rng.range(0.2, 0.28); trunk(pts, r0 * 0.6, 0.4, 0.85); comb(frame(pts[12], norm(add(d, [0, 0.8, 0]))), Rs, rng.range(0.7, 0.95), false, 0.85) }
+  } else if (kind === 'pendant') { // a nest hung from a bent trunk, cells all over it
+    const top = H * 0.9, out = [Math.cos(ph0 * TAU), 0, Math.sin(ph0 * TAU)], pts = curve([[0, 0, 0], [0, top * 0.6, 0], add(mul(out, H * 0.15), [0, top, 0]), add(mul(out, H * 0.32), [0, top * 0.93, 0])], 16), tip = pts[16], R = H * 0.16, c = mad(tip, UP, -R * 1.05)
+    trunk(pts, r0, 0, 0.8)
+    const n = ctx.count(Math.round(4 * Math.PI / (g.cell * g.cell * 3.6))) + 20
+    for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, rr = Math.sqrt(1 - y * y), a = i * GOLDEN, d = norm([Math.cos(a) * rr, y * 1.25, Math.sin(a) * rr]), stretch = y > 0 ? 1 : 1.25 + (-y) * 0.4, p = add(c, [d[0] * R, d[1] * R * stretch, d[2] * R]); if (y > 0.9) continue; cell(ctx, m, frame(p, d), R * g.cell * 0.98, 0.9 * o.depth, { capped: rng.chance(o.capped), root: { p: tip, n: UP }, ph: frac(i / n + ph0), tone: (1 - y) / 2 }) }
+    m.at().anchor(tip, UP).bind(0.8, ph0); turned(m, c, UP, R * 0.92, [[0, -1.3], [0.6, -1.1], [0.95, -0.4], [1, 0.3], [0.7, 0.9], [0.2, 1.08], [0, 1.1]], { sides: ctx.sides(16), paint: v => m.flex(0).skin(0.4, 0.5).ink(pal.stemAt(0.6 + v * 0.3), 0.5).glow() })
+  } else { // one crown: a parasol or a cup of comb on a single trunk
+    const top = H * (kind === 'cup' ? 0.66 : 0.68), pts = curve([[0, 0, 0], [rng.range(-1, 1) * H * 0.04, top * 0.5, rng.range(-1, 1) * H * 0.04], [0, top, 0]], 14), Rs = H * (kind === 'cup' ? rng.range(0.3, 0.38) : rng.range(0.4, 0.55))
+    trunk(pts, r0, 0, 0.8); comb(frame(pts[14], UP), Rs, kind === 'cup' ? rng.range(0.8, 1.1) : rng.range(0.7, 0.95), kind === 'cup', 0.8)
+  }
+  m.at()
+}
