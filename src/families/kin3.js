@@ -76,7 +76,7 @@ kin3('Eastern White Pine', {
   live: { run: [0.4, 1], sharp: [0.4, 0.9], spark: [0.1, 0.5] },
   once: r => ({ curve: r.range(0.1, 0.4) }),
   leaf: { fn: starTuft, size: 1.1, up: 0.5, swap: [0.15, 0.85, 0.8] }, thin: 0.35,
-  marks: [{ fn: longCone, at: 'end', n: [3, 12], size: [0.03, 0.055], span: 2.4, dir: 'down' }, { fn: longCone, at: 'shoot', share: A => 0.05 + 0.16 * A, size: 0.014, grow: 1.2, span: 2.4, dir: 'down' }],
+  marks: [{ fn: longCone, at: 'end', n: [3, 12], size: [0.03, 0.055], span: 2.4, dir: 'down' }, { fn: longCone, at: 'shoot', share: A => 0.06 + 0.2 * A, size: 0.018, grow: 1.8, span: 2.4, dir: 'down' }],
 })
 kin3('Italian Cypress', {
   name: 'Flamecolumns', nouns: ['flame', 'column', 'spire', 'candle', 'torch'],
@@ -91,14 +91,14 @@ kin3('Jack Pine', {
   name: 'Embercones', nouns: ['ember', 'cone', 'char', 'cinder', 'jack'],
   about: 'A scraggly northern pine with crooked cones that hug its twigs, shut tight until a fire opens them. Further gone the fire lives in the cones: their cracks glow like coals, they half open, and they knock together like a slow heart.',
   live: { throb: [0.3, 0.8], tempo: [0.15, 0.4], spark: [0.3, 0.8] },
-  marks: [{ fn: emberCones, at: 'shoot', share: A => 0.12 + 0.22 * A, size: 0.013, grow: 1.6, span: 1.5, dir: 'out', lift: 0.2 }, { fn: emberCones, at: 'end', n: [2, 10], size: [0.02, 0.04], span: 1.5, dir: 'out' }],
+  marks: [{ fn: emberCones, at: 'shoot', share: A => 0.12 + 0.24 * A, size: 0.016, grow: 2.2, span: 1.5, dir: 'out', lift: 0.2 }, { fn: emberCones, at: 'end', n: [2, 10], size: [0.02, 0.04], span: 1.5, dir: 'out' }],
 })
 kin3('Kauri', {
   name: 'Ambercolumns', nouns: ['kauri', 'amber', 'column', 'resin', 'giant'],
   about: 'A vast clean column of a trunk with a crown of thick limbs high above, its bark weeping resin and its cones round globes. Turned alien, the resin swells into amber blisters, each with a lit seed caught in it, and the globes set clear as resin round a curled light.',
   live: { throb: [0.1, 0.4], tempo: [0.08, 0.2], veins: [0.3, 0.8] },
   bark: amberBlisters,
-  marks: [{ fn: amberOrb, at: 'shoot', share: A => 0.06 + 0.2 * A, size: 0.014, grow: 1.5, dir: 'up' }, { fn: amberOrb, at: 'end', n: [2, 10], size: [0.02, 0.04], span: 1.3 }],
+  marks: [{ fn: amberOrb, at: 'shoot', share: A => 0.06 + 0.22 * A, size: 0.018, grow: 2, dir: 'up' }, { fn: amberOrb, at: 'end', n: [2, 10], size: [0.02, 0.04], span: 1.3 }],
 })
 kin3('Mexican Weeping Pine', {
   name: 'Manepines', nouns: ['mane', 'pine', 'tress', 'weeper', 'hair'],
@@ -120,14 +120,14 @@ kin3('Swiss Stone Pine', {
   name: 'Eggpines', nouns: ['egg', 'pine', 'stone', 'nut', 'shell'],
   about: 'A dense alpine pine with upright violet cones that never open, falling whole. Turned alien, each cone is an egg of rhomb scales that peels back at the top in valves round a cluster of lit nuts, and the eggs beat slowly.',
   live: { beat: [0.3, 0.8], tempo: [0.1, 0.3], ring: [0.2, 0.6] },
-  marks: [{ fn: stoneEgg, at: 'end', n: [3, 14], size: [0.025, 0.05], span: 2.2 }, { fn: stoneEgg, at: 'shoot', share: A => 0.06 + 0.2 * A, size: 0.013, grow: 1.5, span: 2.2, dir: 'up' }],
+  marks: [{ fn: stoneEgg, at: 'end', n: [3, 14], size: [0.025, 0.05], span: 2.2 }, { fn: stoneEgg, at: 'shoot', share: A => 0.06 + 0.22 * A, size: 0.016, grow: 2.1, span: 2.2, dir: 'up' }],
 })
 kin3('Tamarack', {
   name: 'Roselarches', nouns: ['rose', 'larch', 'tuft', 'urchin', 'bog'],
   about: 'A slender larch with its needles in tufts on short shoots and small upright cones like closed roses. Further gone the tufts become urchins of lit spines and the cones open into roses that turn to follow the light.',
   live: { ring: [0.3, 0.9], wave: [0.3, 0.8], tempo: [0.2, 0.5] },
   leaf: { fn: pomBrush, size: 0.9, up: 0.6 },
-  marks: [{ fn: larchRose, at: 'shoot', share: A => 0.1 + 0.2 * A, size: 0.011, grow: 2, dir: 'up' }, { fn: larchRose, at: 'end', n: [3, 14], size: [0.02, 0.045], span: 1.5 }],
+  marks: [{ fn: larchRose, at: 'shoot', share: A => 0.1 + 0.22 * A, size: 0.014, grow: 2.5, dir: 'up' }, { fn: larchRose, at: 'end', n: [3, 14], size: [0.02, 0.045], span: 1.5 }],
 })
 
 // Broadleaves.

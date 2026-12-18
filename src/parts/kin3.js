@@ -45,11 +45,13 @@ export function grow3(ctx, m, sp, S) {
   const rhythm = q => clamp(0.5 + (q[0] * 0.21 + q[2] * 0.17 + q[1] * 0.12) / H, 0.02, 0.98)
   for (const l of T.limbs) for (const n of l.nodes) n.phase = rhythm(n.p)
   for (const s of [...T.sprays, ...T.blades, ...T.hangs]) s.at.phase = rhythm(s.at.p)
-  if (S.wood) S.wood(K); else barkTree(ctx, m, T, { sp, alien: A, bark: pick(BARKS.length, g.kinBark) })
-  m.at().flex(0).glow(); S.bark?.(K)
-  // Every stretch of wood, twigs too, as a segment filed by its middle: where organs may not go.
+  // Every stretch of wood as a segment filed by its middle: where big organs may not go, and where a stem's pivot belongs.
   K.grid = new PointGrid(H * 0.06); const seg = (a, b, r, l) => K.grid.add(mul(add(a, b), 0.5), { a, b, r, l })
   for (const l of T.limbs) for (let i = 1; i < l.nodes.length; i++) seg(l.nodes[i - 1].p, l.nodes[i].p, Math.max(l.nodes[i - 1].r, l.nodes[i].r), l)
+  const n0 = m.n
+  if (S.wood) S.wood(K); else barkTree(ctx, m, T, { sp, alien: A, bark: pick(BARKS.length, g.kinBark) })
+  homeStems(K, n0)
+  m.at().flex(0).glow(); S.bark?.(K)
   // Organs on the limb ends are placed first, so the shoots round them can make room.
   K.ends = (S.marks ?? []).filter(k => k.at === 'end').flatMap(mk => ends(K, mk))
   m.at().flex(0).glow(); leaves(K)
@@ -57,6 +59,21 @@ export function grow3(ctx, m, sp, S) {
   for (const q of K.ends) { m.at().flex(0).glow(); call(K, q.mk.fn, frame(q.e.p, q.d), q.size, { flex: q.e.flex, phase: q.e.phase }, q.r) }
   m.at().flex(0).glow(); S.extra?.(K)
   m.at().flex(0).glow()
+}
+
+/**
+ * The engine's glass and lattice limbs look up each ring's pivot by how far along their winding vessels it is, which on a flared trunk can
+ * land metres away; a stem vertex whose pivot strays is put back on the nearest limb axis, so what rides the bark does not slide on it.
+ */
+function homeStems(K, n0) {
+  const { m, H } = K, P = m.posA, R = m.rootA
+  for (let v = n0; v < m.n; v++) {
+    const j = v * 3, k = v * 7; if (R[k + 6]) continue
+    const p = [P[j], P[j + 1], P[j + 2]], d = Math.hypot(p[0] - R[k], p[1] - R[k + 1], p[2] - R[k + 2]); if (d < H * 0.012) continue
+    let best = d * 0.7, at = null, ax = null
+    for (const e of K.grid.near(p[0], p[1], p[2], Math.min(d, H * 0.08))) { const n = e.data, ab = sub(n.b, n.a), t = clamp(((p[0] - n.a[0]) * ab[0] + (p[1] - n.a[1]) * ab[1] + (p[2] - n.a[2]) * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1)), q = mad(n.a, ab, t), e2 = dist(q, p); if (e2 < best) { best = e2; at = q; ax = norm(ab) } }
+    if (at) { R[k] = at[0]; R[k + 1] = at[1]; R[k + 2] = at[2]; R[k + 3] = ax[0]; R[k + 4] = ax[1]; R[k + 5] = ax[2] }
+  }
 }
 
 // Vertices of each leaf type at full detail, to keep the leaf count inside the budget.
