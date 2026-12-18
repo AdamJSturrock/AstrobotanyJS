@@ -193,12 +193,15 @@ defineFamily({
   genes: { arms: [22, 60, 36, 'Strings', 'shape'], tipSize: [0.75, 1.3], tendrilLength: [0.6, 1.4], curl: [0.3, 1.2], blooms: [0, 6, 2, 'Flowers', 'tips'], run: [0.5, 1], dots: [0.3, 0.9], signal: [0.2, 0.5], train: [3, 7], sharp: [0.4, 0.9], breath: [0.1, 0.5], restless: [0.1, 0.4], beat: [0, 0.25], tempo: [0.15, 0.4] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, host = ctx.once('host', r => r.weighted({ stone: 3, bowl: 3, cairn: 2 })), o = rng.range(0, 99), S = PERCHES[host](H, rng, o), bead = ctx.once('bead', r => ({ kind: r.weighted({ pearl: 4, tear: 2, banana: 2, coin: 1 }), r: r.range(0.017, 0.026), window: r.range(0.74, 0.88) })), dull = ctx.once('dull', r => r.range(0.15, 0.4))
-    implicit(m.at(), { min: S.min, max: S.max, cell: H / (ctx.detail > 0.6 ? 66 : 36), near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y) : null, write(x, y, z, nx, ny) {
-      const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p).bind(0, 0).flex(0)
+    // The host is cut a little below the ground, so its flat foot sits in the soil however coarse the grid that draws it.
+    const cell = H / (ctx.detail > 0.6 ? 66 : 36)
+    implicit(m.at(), { min: [S.min[0], -cell * 1.5, S.min[2]], max: S.max, cell, near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y - cell * 0.6) : null, write(x, y, z, nx, ny) {
+      const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p, [0, 1, 0], false).bind(0, 0).flex(0) // the host never moves
       if (S.woven) { const groove = smooth(-H * 0.004, H * 0.006, S.skin(x, y, z) - S.f(x, y, z)), c = bark(ctx, pal.stemAt(clamp(0.1 + y / H * 0.35 + n * 0.25)), [x, y, z], 0, 0, groove); m.skin(0.2, 0.25).ink(c.map(k => k * (0.6 + 0.5 * (n + 0.5))), (0.5 + 0.5 * smooth(-0.6, 0.6, ny)) * (1 - groove * 0.3)).glow(pal.glow, smooth(0.15, 0.4, -n) * 0.25 * ctx.lit) }
       else { const k = 0.11 + 0.12 * (n + 0.5) + 0.05 * ny, lichen = smooth(0.18, 0.3, fbm(x / H * 20 + o, y / H * 20, z / H * 20, 2)) * smooth(0, 0.6, ny); m.skin(0.02, 0.15).glow().ink([k * 1.04, k, k * 0.92].map((v, i) => mix(mix(v, pal.base[i] + k * 0.3, dull), pal.rim[i] * 0.6, lichen * 0.5)), 0.5 + 0.5 * smooth(-0.8, 0.6, ny)) }
     } })
-    const r = H * bead.r * g.tipSize, step = r * 2.05, gap = r * 1.05, c = S.crown[0], onto = q => { for (let i = 0; i < 5; i++) { const nn = gradient(S.f, q, r * 0.3); q = mad(q, nn, gap - S.f(...q)) } return q }
+    // Strings lie on their host, beads resting on its skin, not hovering a bead's width above it.
+    const r = H * bead.r * g.tipSize, step = r * 2.05, gap = r * 0.6, c = S.crown[0], onto = q => { for (let i = 0; i < 5; i++) { const nn = gradient(S.f, q, r * 0.3); q = mad(q, nn, gap - S.f(...q)) } return q }
     const n = ctx.count(Math.round(g.arms * 0.7)) + Math.round(g.arms * 0.3), Rc = host === 'bowl' ? Math.hypot(S.max[0], 0) / 1.3 : H * 0.12, o2 = { ...bead, r }
     m.at().bind(0, 0)
     for (let i = 0; i < n; i++) {
