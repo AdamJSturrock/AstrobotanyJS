@@ -1,10 +1,11 @@
 // Families of team orders1: the older flowering plants and the monocots, grown alien. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mix, mul, norm, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
 import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
+import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 
 /** The side of a plant the default camera sees, so a hero part can face it. */
 const FACE = 1.07
@@ -121,5 +122,51 @@ defineFamily({
         for (let s = 0; s < stack; s++) { const ys = norm(add(y, [0, s * 0.25, 0])), zs = norm(sub(up, mul(ys, ys[1]))); m.bind(0.55, i * 0.21); boat(ctx, m, { o: add(pts[pts.length - 1], mul(z, L * 0.18 * s)), y: ys, z: zs, x: cross(ys, zs) }, L * (1 - s * 0.25), { ...bo, flameLen: bo.flameLen * 1.2, flames: bo.flames + 1 }, { phase: i * 0.21 + s * 0.1, amp: 0.06, along: 0.6 }) }
       }
     }
+  },
+})
+
+defineFamily({
+  id: 'stiltcrown', poster: 5, name: 'Stiltcrowns', habitat: 'canopy', echo: 'screw pines and mangroves',
+  about: 'A trunk that will not touch the ground. It stands on a cage of props, or walks on a few long legs, and light runs down them into the mud. Up top, sword leaves twist out in three ranks round knobbed globes of fruit.',
+  height: [2.5, 10], skins: { plain: 3, banded: 2, mottled: 1 }, roots: { none: 1 }, nouns: ['stilt', 'crown', 'walker', 'screw', 'cage'],
+  genes: { props: [6, 18, 11, 'Props', 'shape'], legs: [3, 6, 4, 'Legs', 'shape'], swords: [16, 40, 26, 'Leaves per tuft', 'cover'], fruit: [0, 1, 0.6, 'Fruit', 'tips'], dots: [0.4, 1], run: [0.2, 0.7], signal: [-0.6, -0.2], train: [1, 3], sharp: [0.5, 1], breath: [0.1, 0.5], tempo: [0.1, 0.3], restless: [0.1, 0.5], shy: [0, 0.5] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ screw: 3, mangrove: 2, walker: 2 }))
+    const to = ctx.once('tuft', r => ({ n: g.swords, W: r.range(0.04, 0.07), droop: r.range(0.4, 1), fold: r.range(0.2, 0.6), teeth: r.chance(0.6), edge: r.chance(0.5) ? 1 : 0, twist: r.range(-0.12, 0.12) }))
+    const fo = ctx.once('fruit', r => ({ keys: r.int(40, 110), cushion: r.range(0.04, 0.12), knob: r.range(0.05, 0.16), ripe: r.range(0.05, 0.3), seams: r.range(0.3, 1) }))
+    const lo = ctx.once('leaf', r => ({ shape: 'ellipse', droop: r.range(0.1, 0.4), cup: r.range(0, 0.25), fold: r.range(0, 0.2), wave: r.range(0, 0.6), veins: r.int(4, 7), tone: r.range(0, 0.2), seed: r.range(0, 30) }))
+    const hp = H * { screw: rng.range(0.14, 0.32), mangrove: rng.range(0.2, 0.3), walker: rng.range(0.42, 0.56) }[plan], R0 = H * { screw: 0.036, mangrove: 0.028, walker: 0.04 }[plan], lean = mul(fd(rng.range(0, TAU)), rng.range(0, plan === 'screw' ? 0.22 : 0.08) * H), wide = rng.range(0.8, 1.5)
+    // The trunk starts in the air, a blunt point above the props.
+    const top = add([0, H * { screw: rng.range(0.5, 0.7), mangrove: rng.range(0.32, 0.42), walker: rng.range(0.62, 0.75) }[plan], 0], lean), trunk = curve([[0, hp * 0.62, 0], [0, hp, 0], add(lerp([0, hp, 0], top, 0.5), mul(lean, 0.3)), top], ctx.k(26, 10))
+    limb(ctx, m, trunk, R0 * 0.75, R0 * 0.85, { b0: 0.03, b1: 0.3, t0: 0, t1: 0.6, flare: 0.8 })
+    const at = y => { for (let i = 1; i < trunk.length; i++) if (trunk[i][1] >= y) return lerp(trunk[i - 1], trunk[i], (y - trunk[i - 1][1]) / Math.max(1e-6, trunk[i][1] - trunk[i - 1][1])); return trunk[trunk.length - 1] }
+    if (plan === 'walker') for (let i = 0, n = g.legs, a0 = rng.range(0, TAU); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.25, 0.25), R = H * rng.range(0.22, 0.36); prop(ctx, m, add(at(hp * 1.02), mul(fd(a), R0 * 0.4)), [Math.cos(a) * R, 0, Math.sin(a) * R], R0 * 0.42, { bf: 0.03, phase: i / n, toes: rng.int(2, 4), knee: rng.range(0.6, 1), glow: 0.7 }) }
+    else for (let i = 0, n = g.props; i < n; i++) {
+      const y = hp * rng.range(0.66, plan === 'mangrove' ? 1.6 : 1.35), a = i * GOLDEN + rng.range(-0.2, 0.2), R = hp * rng.range(0.6, plan === 'mangrove' ? 1.5 : 1.15) * wide * (y / hp) ** 0.5, q = at(y)
+      prop(ctx, m, add(q, mul(fd(a), R0 * 0.35)), [Math.cos(a) * R + q[0], 0, Math.sin(a) * R + q[2]], R0 * rng.range(0.2, 0.3), { bf: 0.03 * y / hp, phase: i * 0.13, toes: plan === 'mangrove' && rng.chance(0.4) ? 2 : 0, knee: plan === 'mangrove' ? rng.range(0.4, 0.9) : rng.range(0, 0.3) })
+    }
+    // Forks to tufts.
+    const levels = { screw: rng.int(1, 3), mangrove: rng.int(2, 3), walker: rng.int(0, 1) }[plan], tips = [], spread = plan === 'mangrove' ? rng.range(0.7, 1.1) : rng.range(0.4, 0.9)
+    const fork = (p, d, len, r, level, b, ph) => {
+      if (level >= levels) return tips.push({ p, d, b, ph })
+      for (let i = 0, k = rng.chance(0.25) ? 3 : 2, a0 = rng.range(0, TAU); i < k; i++) {
+        const a = a0 + i / k * TAU, e = norm(add(mul(d, Math.cos(spread)), mul(fd(a), Math.sin(spread)))), l = len * rng.range(0.8, 1.1), pts = []; let q = p, f = e
+        for (let j = 0; j <= 8; j++) { pts.push(q); q = mad(q, f, l / 8); f = steer(f, [0, 1, 0], plan === 'mangrove' ? 0.02 : 0.06) }
+        limb(ctx, m, pts, r, r * 0.72, { b0: b, b1: b + 0.25, phase: ph + i * 0.2, t0: 0.6, t1: 1 })
+        if (plan === 'mangrove' && level === 0 && rng.chance(0.6)) { const s = pts[5]; prop(ctx, m, s, [s[0] + rng.range(-1, 1) * H * 0.04, 0, s[2] + rng.range(-1, 1) * H * 0.04], r * 0.35, { bf: b + 0.15, phase: ph, knee: 0, glow: 0.8 }) }
+        fork(pts[8], f, len * 0.75, r * 0.7, level + 1, b + 0.25, ph + i * 0.2)
+      }
+    }
+    fork(top, norm(sub(top, trunk[trunk.length - 2])), H * (plan === 'mangrove' ? 0.24 : 0.18), R0 * 0.75, 0, 0.3, 0)
+    const L = plan === 'mangrove' ? H * 0.1 / Math.max(1, Math.sqrt(tips.length) * 0.4) : H * rng.range(0.3, 0.42) / Math.max(1, Math.sqrt(tips.length) * 0.55)
+    tips.forEach((t, i) => {
+      if (plan === 'mangrove') {
+        for (let k = 0, n = rng.int(8, 14); k < n; k++) blade(ctx, m, bladeFrame(t.p, norm(add(fd(k * GOLDEN + i), [0, rng.range(0.1, 0.6), 0]))), L * rng.range(0.8, 1.2), lo, { phase: t.ph, amp: 0.1, along: [0.6, 1] })
+        if (rng.chance(g.fruit)) for (let k = 0, n = rng.int(1, 4); k < n; k++) spindle(ctx, m, add(t.p, [rng.range(-1, 1) * L * 0.3, -L * 0.1, rng.range(-1, 1) * L * 0.3]), H * rng.range(0.06, 0.12), { phase: t.ph + k * 0.1, bf: t.b })
+      } else {
+        tuft(ctx, m, t.p, t.d, L, to, { phase: t.ph, bf: t.b })
+        if (rng.chance(g.fruit)) globe(ctx, m, add(t.p, mul(fd(i * 2.1), L * 0.12)), H * rng.range(0.025, 0.045), fo, { phase: t.ph, bf: t.b })
+      }
+    })
   },
 })
