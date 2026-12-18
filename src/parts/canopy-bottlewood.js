@@ -36,7 +36,9 @@ FORMS.bottle = (rng, g) => {
       const e = l.nodes[l.nodes.length - 1]
       for (let i = 0, k = rng.chance(0.4) ? 3 : 2; i < k; i++) grow(e.p, norm(add(l.dir, mul(rng.dir(), 0.9))), L * rng.range(0.6, 0.8), r * 0.6, level + 1, e)
     }
-    for (let i = 0; i < n; i++) grow(top.p, out(i / n * TAU + rng.range(-0.4, 0.4), rng.range(0.3, 0.8)), H * rng.range(0.1, 0.17), b.neck * 0.32, 1, top)
+    // A twin's crown leans away from the bigger body beside it, into open air, rather than rubbing along its wall.
+    const away = b === bottles[0] ? [0, 0, 0] : mul(norm([b.c[0] - bottles[0].c[0], 0, b.c[2] - bottles[0].c[2]]), 0.9)
+    for (let i = 0; i < n; i++) grow(top.p, norm(add(out(i / n * TAU + rng.range(-0.4, 0.4), rng.range(0.3, 0.8)), away)), H * rng.range(0.1, 0.17), b.neck * 0.32, 1, top)
   }
   // Every twig ends in a tuft here, but heads from other families are heavier: keep at most 18 tipped ends.
   capTips(G, rng)
@@ -96,8 +98,15 @@ STEMS.bottle = (ctx, m, sk) => {
       return close ? field : null
     },
     write(x, y, z, nx, ny, nz) {
-      let best = bottles[0], q = one(best, x, y, z)
-      for (const b of bottles.slice(1)) { const r = one(b, x, y, z); if (r.d < q.d) { q = r; best = b } }
+      let best = bottles[0], q = one(best, x, y, z), ws = 0; const piv = [0, y, 0]
+      for (const b of bottles) {
+        const r = b === best ? q : one(b, x, y, z); if (r.d < q.d) { q = r; best = b }
+        // The body breathes about its own axis like a chest: it swells outwards and its top, where the crown grows, never rises.
+        // Fused bottles share the pivot by nearness, so the seam does not crease.
+        const w = Math.exp(-Math.max(0, r.d) / (b.Rb * 0.15)); piv[0] += b.c[0] * w; piv[2] += b.c[2] * w; ws += w
+      }
+      // At the foot the pivot moves onto the surface itself, so buttresses never slide over the ground.
+      const k = smooth(0, Rb * 0.5, y); m.root([mix(x, piv[0] / ws, k), y, mix(z, piv[2] / ws, k)], UP, false)
       const inner = smooth(best.wt * 0.4, 0, Math.abs(q.cav)) * smooth(0, best.Rb * 0.08, y), rim = smooth(best.Rb * 0.06, 0, q.hole) * (1 - inner), fd = fold(best, q.a, q.u), p = [x, y, z]
       const vein = Math.abs(fbm(x / Rb * 3 + seed, y / Rb * 3, z / Rb * 3, 3)), c = pal.stemAt(clamp(q.u * 0.75 + 0.1))
       let ink = c.map((v, i) => mix(v * (0.55 + 0.6 * (1 - fd)), pal.top[i], (1 - fd) * 0.25)); ink = ink.map((v, i) => mix(v, pal.rim[i], rim * 0.75))
