@@ -341,10 +341,11 @@ defineFamily({
       const target = i === 0 ? soilHub : globes[i > 2 && rng.chance(0.5) ? i - 1 : 0].p
       const mid = add(mul(add(gb.p, target), 0.5), [rng.range(-0.08, 0.08) * H, rng.range(-0.06, 0.04) * H, rng.range(-0.08, 0.08) * H])
       const pts = safePath(curve([target, mid, gb.p], ctx.k(12, 6)))
-      tube(m, pts, { sides: ctx.sides(6), cap: 'none', radius: t => H * 0.011 * (1.2 - 0.35 * Math.sin(Math.PI * t)), paint: t => m.bind(0, 0).flex(0, t, i / nG).skin(0.6, 0.7).ink(pal.threadAt(0.2 + t * 0.7)).glow(pal.glow, (0.52 + 0.38 * t) * ctx.lit) })
+      // Cords are grown as stems round their own line: they swell, but never stretch through the soil or the truffles they join.
+      tube(m, pts, { sides: ctx.sides(6), cap: 'none', keepRoot: true, radius: t => H * 0.011 * (1.2 - 0.35 * Math.sin(Math.PI * t)), paint: t => m.root(pts[Math.round(t * (pts.length - 1))], [0, 1, 0], false).bind(0, 0).flex(0, t, i / nG).skin(0.6, 0.7).ink(pal.threadAt(0.2 + t * 0.7)).glow(pal.glow, (0.52 + 0.38 * t) * ctx.lit) })
       if (i > 0) {
         const upPts = safePath(curve([gb.p, [gb.p[0] * 0.65, gb.p[1] * 0.5, gb.p[2] * 0.65], [gb.p[0] * 0.45, H * 0.01, gb.p[2] * 0.45]], ctx.k(10, 5)))
-        tube(m, upPts, { sides: 5, cap: 'point', radius: t => H * 0.0065 * (1.1 - t * 0.5), paint: t => m.bind(0, 0).flex(0, t, (i + 0.5) / nG).skin(0.6, 0.6).ink(pal.threadAt(t)).glow(pal.glow, (0.35 + 0.45 * t) * ctx.lit) })
+        tube(m, upPts, { sides: 5, cap: 'point', keepRoot: true, radius: t => H * 0.0065 * (1.1 - t * 0.5), paint: t => m.root(upPts[Math.round(t * (upPts.length - 1))], [0, 1, 0], false).bind(0, 0).flex(0, t, (i + 0.5) / nG).skin(0.6, 0.6).ink(pal.threadAt(t)).glow(pal.glow, (0.35 + 0.45 * t) * ctx.lit) })
       }
       truffleGlobe(ctx, m, gb.p, gb.r, { warts: g.warts, split: gb.split, splitDir: [0.46 + rng.range(-0.1, 0.1), 0.24, 0.85], seed: i + rng.range(1, 30), phase: i / nG })
     })
@@ -360,13 +361,15 @@ defineFamily({
       const base = [Math.cos(a) * r0, H * 0.015, Math.sin(a) * r0]
       const L = H * mix(0.46, 0.22, q) * rng.range(0.8, 1.18), w = H * 0.0075
       const sp = growCurve(rng, base, safeDir([Math.cos(a) * (0.2 + q * 0.55), 1, Math.sin(a) * (0.2 + q * 0.55)]), L, { goal: [Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35], pull: 1.1, wander: 0.32, steps: ctx.k(12, 6), floor: H * 0.01 })
-      tube(m, sp.pts, { sides: 5, cap: 'point', radius: t => w * (1.25 - t * 0.85), paint: t => m.bind(0.1, i / nAnt).flex(L * 0.35, t, i / nAnt).skin(0.65, 0.7).ink(pal.threadAt(0.2 + t * 0.8)).glow(pal.glow, (0.25 + t * 0.55) * ctx.lit) })
+      m.root(base, sp.fs[0].y, true); m.held = true // the antenna, its drop and its side shoots move as one
+      tube(m, sp.pts, { sides: 5, cap: 'point', keepRoot: true, radius: t => w * (1.25 - t * 0.85), paint: t => m.bind(0.1, i / nAnt).flex(L * 0.35, t, i / nAnt).skin(0.65, 0.7).ink(pal.threadAt(0.2 + t * 0.8)).glow(pal.glow, (0.25 + t * 0.55) * ctx.lit) })
       m.bind(0.1, i / nAnt)
       turned(m, sp.top, sp.dir, w * 2.2, PROFILES.drop, { sides: ctx.sides(7), paint: v => m.flex(L * 0.35, 1, i / nAnt).skin(0.85, 0.95).ink(pal.tip).glow(pal.glow2, (0.5 + 0.5 * v) * ctx.lit) })
       if (i % 2 === 0) for (const s of [-1, 1]) {
         const fMid = sp.fs[Math.round(sp.fs.length * 0.68)], sideD = safeDir(add(mul(fMid.y, 0.7), mul(fMid.x, s * 0.72)))
-        turned(m, fMid.o, sideD, w * 1.15, [[0.8, 0], [0.45, 4], [1.1, 6.2], [0, 7.2]], { sides: 5, paint: v => m.flex(L * 0.38, 0.7 + v * 0.3, i / nAnt).skin(0.8, 0.9).ink(pal.nubAt(v)).glow(pal.glow2, v * 0.85 * ctx.lit) })
+        turned(m, fMid.o, sideD, w * 1.15, [[0.8, 0], [0.45, 4], [1.1, 6.2], [0, 7.2]], { sides: 5, paint: v => m.flex(L * 0.35, 0.68, i / nAnt).skin(0.8, 0.9).ink(pal.nubAt(v)).glow(pal.glow2, v * 0.85 * ctx.lit) })
       }
+      m.held = false
     }
     m.at()
   },
@@ -465,7 +468,15 @@ defineFamily({
       }
     }
     // Mushrooms of one coherent species marching around the ring/spiral.
-    for (const q of nodes) ringMushroom(ctx, m, q.p, q.out, q.scale, spec, { ringPhase: ((q.phase % 1) + 1) % 1 })
+    // A mushroom whose cap would grow into a neighbour's is made smaller until it stands clear beneath it, or is not grown.
+    const grown = [], capOf = q => { const L = q.scale * spec.stemRatio, r = q.scale * spec.capR; return { c: add(q.p, [q.out[0] * spec.lean * L * 0.5, L, q.out[2] * spec.lean * L * 0.5]), r, h: r * spec.capH } }
+    for (const q of nodes) {
+      const clash = () => { const a = capOf(q); return grown.some(b => Math.hypot(a.c[0] - b.c[0], a.c[2] - b.c[2]) < (a.r + b.r) * 1.05 && Math.abs(a.c[1] - b.c[1]) < (a.h + b.h) * 0.9 + (a.r + b.r) * 0.15) }
+      while (clash() && q.scale > H * 0.22) q.scale *= 0.85
+      if (clash()) continue
+      grown.push(capOf(q))
+      ringMushroom(ctx, m, q.p, q.out, q.scale, spec, { ringPhase: ((q.phase % 1) + 1) % 1 })
+    }
     // Braided underground glowing ring threads joining every mushroom foot below y = 0.
     const N = ctx.k(64, 24), closed = kind === 'ring' || kind === 'double'
     const ringPts = (rScale, yOff, wob) => Array.from({ length: N + 1 }, (_, i) => {
@@ -478,23 +489,26 @@ defineFamily({
     const braids = kind === 'double' ? [[0.6, 0.72, 0.7], [0.92, 0.85, 2.1], [1.03, 1.05, 4.2]] : [[0.84, 0.62, 0], [0.96, 0.88, 2.1], [1.04, 1.08, 4.2]]
     for (let s = 0; s < braids.length; s++) {
       const [rs, yd, wb] = braids[s], pts = safePath(ringPts(rs, depthY * yd, wb))
+      // Threads under the soil are stems round their own line: they swell, but never stretch round the ring.
       tube(m, pts, {
-        sides: ctx.sides(6), cap: closed ? 'none' : 'point',
+        sides: ctx.sides(6), cap: closed ? 'none' : 'point', keepRoot: true,
         radius: t => H * (s === 1 ? 0.014 : 0.0085) * (1 + 0.18 * Math.sin(t * 42 + s)),
-        paint: t => m.bind(0, 0).flex(0, t, ((t % 1) + 1) % 1).skin(0.65, 0.75).ink(pal.threadAt(0.25 + 0.6 * (s / 2))).glow(s === 1 ? pal.glow2 : pal.glow, (s === 1 ? 0.9 : 0.65) * ctx.lit),
+        paint: t => m.root(pts[Math.round(t * (pts.length - 1))], [0, 1, 0], false).bind(0, 0).flex(0, t, 0).skin(0.65, 0.75).ink(pal.threadAt(0.25 + 0.6 * (s / 2))).glow(s === 1 ? pal.glow2 : pal.glow, (s === 1 ? 0.9 : 0.65) * ctx.lit),
       })
     }
     // Feeder roots rising from the glowing underground ring straight into each mushroom base, plus advancing outward hyphae.
     for (const q of nodes) {
       const ph = ((q.phase % 1) + 1) % 1, under = [q.p[0] * 0.96, depthY * 0.85, q.p[2] * 0.96]
       const feed = safePath(curve([under, [q.p[0] * 0.98, depthY * 0.4, q.p[2] * 0.98], [q.p[0], H * 0.015, q.p[2]]], 6))
-      tube(m, feed, { sides: 5, cap: 'none', radius: t => H * 0.009 * (1.2 - t * 0.3), paint: t => m.bind(0, 0).flex(0, t, ph).skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.55 + 0.35 * t) * ctx.lit) })
+      tube(m, feed, { sides: 5, cap: 'none', keepRoot: true, radius: t => H * 0.009 * (1.2 - t * 0.3), paint: t => m.root(feed[Math.round(t * (feed.length - 1))], [0, 1, 0], false).bind(0, 0).flex(0, t, ph).skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.55 + 0.35 * t) * ctx.lit) })
       if (q.scale > H * 0.65) {
         const outTip = add(under, [q.out[0] * ringR * rng.range(0.24, 0.45), rng.range(-0.04, 0.03) * H, q.out[2] * ringR * rng.range(0.24, 0.45)])
         const mid = mad(mul(add(under, outTip), 0.5), [-q.out[2], 0.15, q.out[0]], H * rng.range(-0.05, 0.05))
         const hPts = safePath(curve([under, mid, outTip], 7))
-        tube(m, hPts, { sides: 4, cap: 'point', radius: t => H * 0.0065 * (1.1 - t * 0.85), paint: t => m.bind(0, 0).flex(0, t, ph).skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.4 + 0.45 * t) * ctx.lit) })
+        tube(m, hPts, { sides: 4, cap: 'point', keepRoot: true, radius: t => H * 0.0065 * (1.1 - t * 0.85), paint: t => m.root(hPts[Math.round(t * (hPts.length - 1))], [0, 1, 0], false).bind(0, 0).flex(0, t, ph).skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.4 + 0.45 * t) * ctx.lit) })
+        m.root(outTip, [0, 1, 0], false); m.held = true
         turned(m, outTip, safeDir(sub(outTip, mid)), H * 0.016, PROFILES.ball, { sides: 6, paint: v => m.bind(0, 0).flex(0, 1, ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.92 * ctx.lit) })
+        m.held = false
       }
     }
     m.at()
