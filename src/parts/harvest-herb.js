@@ -58,7 +58,7 @@ function pot(ctx, m, c, R, Hp, kind, o) {
       else { const k = 0.85 + 0.15 * n; m.skin(0.05, 0.15).glow().ink([0.52 * k, 0.27 * k, 0.16 * k].map((x, i) => x * 0.85 + pal.base[i] * 0.15), 0.55 + 0.45 * smooth(0, 0.3, y) - (r > 0.9 && y > 0.74 && y < 0.78 ? 0.25 : 0)) }
     },
   })
-  return { soil: c[1] + soil * Hp, r: R * pts[pts.length - 2][0] * 0.92, sx }
+  return { soil: c[1] + soil * Hp, rim: c[1] + Math.max(...pts.map(q => q[1])) * Hp, r: R * pts[pts.length - 2][0] * 0.92, sx }
 }
 
 const plan = ctx => ctx.once('herb', r => ({ herb: r.weighted({ mint: 2.5, basil: 2.5, lavender: 2.5, rosemary: 2, starwort: 1.5 }), pot: r.weighted({ terracotta: 3, bowl: 2, jar: 1.5, trough: 1.5 }), group: r.chance(0.35) ? r.int(2, 3) : 1, long: r.range(1.8, 2.6), floret: r.range(0.85, 1.25), seed: r.range(0, 50) }))
@@ -86,7 +86,9 @@ export function herbpot(ctx, m) {
         const t = (j + 0.6) / nodes * leafy * 0.95, f = fs[Math.round(t * N)], x = perp(f.y), z = cross(f.y, x)
         for (let k = 0; k < h.per; k++) {
           const b = j * (h.per === 2 ? Math.PI / 2 : 0.6) + k * TAU / h.per + si, rad = add(mul(x, Math.cos(b)), mul(z, Math.sin(b))), ld = norm(add(add(rad, mul(f.y, h.leaf === 'linear' ? 0.9 : 0.35)), [0, -0.1, 0])), size = H * h.leafLen * P.s * (1.05 - t * 0.5) * rng.range(0.8, 1.15)
-          m.bind(0, ph); hang(m, f.o, ld, onSide(f.o, size, A, t, ph), () => herbLeaf(ctx, m, frame(mad(f.o, rad, sw * 0.8), ld, cross(ld, up)), size, h, rng.range(-0.08, 0.1)))
+          // Below the rim a leaf that would reach through the pot's wall is left off.
+          const tip = mad(f.o, ld, size), tone = rng.range(-0.08, 0.1); if (tip[1] < S.rim + size * 0.1 && Math.hypot((tip[0] - P.c[0]) / S.sx, tip[2] - P.c[2]) > S.r * 0.92) continue
+          m.bind(0, ph); hang(m, f.o, ld, onSide(f.o, size, A, t, ph), () => herbLeaf(ctx, m, frame(mad(f.o, rad, sw * 0.8), ld, cross(ld, up)), size, h, tone))
         }
       }
       if (rng.chance(h.bloom)) { const e = fs[N], Ls = H * 0.2 * P.s * (h.spike === 'dense' ? 1.2 : 1) * rng.range(0.8, 1.15); m.bind(0, ph); hang(m, e.o, e.y, onTip(e.o, Ls, A, ph, 0.5), () => spike(ctx, m, e.o, e.y, Ls, h, o, cap)) }
