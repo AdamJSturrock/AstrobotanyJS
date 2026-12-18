@@ -79,8 +79,8 @@ export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 
 function inside(m, f) {
   const pf = m.f, pk = m.k, held = m.held, r = [...m.r], part = m.part
   m.at({ o: m.world(f.o), x: m.worldDir(f.x), y: m.worldDir(f.y), z: m.worldDir(f.z) }, pk)
-  if (held) { m.r = r; m.part = part }
-  return () => { m.at(pf, pk); if (held) { m.r = r; m.part = part } }
+  if (held) { m.r = [...r]; m.part = part } // a copy: at() writes the pivot in place
+  return () => { m.at(pf, pk); if (held) { m.r = [...r]; m.part = part } }
 }
 
 /**
@@ -113,6 +113,7 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
  * unevenly the limb's nodes are spaced (a coiled frond, a cane bent into a hoop). limbTube finds a ring's pivot by node count
  * rather than by length, so on such limbs the pivot sits off the ring and the stem lurches when it breathes, dragging
  * everything riding it. Options as limbTube: sides, dense, swell(t, T), color(t, T, a, p), glow(t, T, a, p) and tube's.
+ * Returns the ring centres, so parts can be seated on a ring.
  */
 export function stemTube(ctx, m, l, { sides = 10, dense = 2, swell, color, glow, ...opts } = {}) {
   const pts = curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(4, Math.round((l.nodes.length - 1) * dense * ctx.fine)))
@@ -124,7 +125,10 @@ export function stemTube(ctx, m, l, { sides = 10, dense = 2, swell, color, glow,
     radius: t => look(t, 3) * (swell ? swell(t, look(t, 6)) : 1),
     paint: (t, a, p) => { const i = at(t), T = look(t, 6); m.root(fs[i].o, fs[i].y, false).bind(pts[i][4], pts[i][5]).flex(0); const g = glow?.(t, T, a, p); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(ctx.mark(color ? color(t, T, a, p) : ctx.pal.stemAt(T), p, T), ctx.ground(p)) },
   })
+  return fs.map(f => f.o)
 }
+/** The ring centre nearest p, so a part set there rides that ring (stems remember their rings in limb.rings). */
+export const seat = (l, p) => { if (!l.rings) return p; let best = Infinity, at = p; for (const o of l.rings) { const d = dist(o, p); if (d < best) { best = d; at = o } } return at }
 
 /**
  * A far twig: a thin stem through the limb's own nodes, ending in a point. It bends where the limb bends, so leaves and fruit
