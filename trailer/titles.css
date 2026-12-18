@@ -27,3 +27,8 @@ canvas { display: block; width: 100%; height: 100% }
 .word.huge { bottom: auto; top: 50%; margin-top: -3.4vw; font-size: 5.4vw; font-weight: 400; letter-spacing: 0.16em;
   text-shadow: 0 0 2.4vw rgba(0, 0, 0, 0.9), 0 0 0.6vw rgba(0, 0, 0, 0.8) }
 .word.under { bottom: auto; top: 50%; margin-top: 3.6vw; font-size: 1.7vw; font-weight: 400; text-shadow: 0 0 1.6vw rgba(0, 0, 0, 0.95), 0 0 0.4vw rgba(0, 0, 0, 0.9) }
+
+/* A soft dark box behind every title: darkest at its middle, fading to nothing at its edges, so a line reads on any shot. */
+.word { padding: 1.1vw 3.2vw; border-radius: 3vw; background: radial-gradient(closest-side, rgba(4, 6, 14, 0.62), rgba(4, 6, 14, 0.38) 55%, rgba(4, 6, 14, 0)); }
+.word.huge { padding: 1.6vw 4.5vw; background: radial-gradient(closest-side, rgba(4, 6, 14, 0.66), rgba(4, 6, 14, 0.4) 55%, rgba(4, 6, 14, 0)); }
+.word.logo, .logo { background: none; padding: 0 }
