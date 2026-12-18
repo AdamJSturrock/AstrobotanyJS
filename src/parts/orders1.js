@@ -131,7 +131,8 @@ export function blade(ctx, m, f, L, o, { phase = 0, amp = 0.12, along = [0.5, 1]
     thin: true, paint: (u, v, p) => {
       const a = ang(u), rays = Math.abs(Math.cos(a * o.veins)) ** 24 * smooth(0.08, 0.35, v), rib = Math.exp(-((a / 0.12) ** 2)), edge = smooth(0.86, 1, v)
       const c = ctx.mark(pal.leafAt(clamp(o.tone + v * 0.45 + edge * 0.2 + rays * 0.12)), m.world(p), 0.5)
-      m.flex(amp, mix(along[0], along[1], v * ray(a)), phase).skin(0.62, 0.55) // swings by its distance from the stalk, so lobes by the stalk stay with it.ink(mixc(c, pal.rim, rib * 0.25), 0.55 + 0.45 * v).glow(pal.glow, clamp(rib * 0.6 + rays * 0.5 + edge * 0.3) * glow * ctx.lit)
+      // It swings by its distance from the stalk, so lobes beside the stalk stay with it.
+      m.flex(amp, mix(along[0], along[1], v * ray(a)), phase).skin(0.62, 0.55).ink(mixc(c, pal.rim, rib * 0.25), 0.55 + 0.45 * v).glow(pal.glow, clamp(rib * 0.6 + rays * 0.5 + edge * 0.3) * glow * ctx.lit)
     },
   })
 }

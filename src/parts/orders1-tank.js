@@ -2,7 +2,7 @@
 import { add, clamp, cross, curve, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { arcIndex, cord, hold, mixc, pathAt, pointAt, scale } from './orders1.js'
+import { cord, hold, mixc, pathAt, scale } from './orders1.js'
 
 /**
  * A rosette of channelled leaves round axis `up` from c. R: longest leaf. o: { leaves, splay, droop, cup, base, tank, bands, blush, spots, curly, spines }.
