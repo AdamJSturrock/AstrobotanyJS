@@ -1,0 +1,97 @@
+name: Plant idea
+description: Propose a new alien plant family — no code needed!
+title: "[Plant idea]: "
+labels: ["plant-idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea for a strange alien plant? Share it here — no code required.
+        Please keep ideas original (inspired by real nature, maths or your own imagination, rather than designs from films, games or other artists).
+
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: A working name for the plant or family (plural names work well, like Netwoods or Skybells).
+      placeholder: e.g. Glasslanterns
+    validations:
+      required: true
+
+  - type: dropdown
+    id: habitat
+    attributes:
+      label: Where does it grow?
+      description: Pick the habitat that fits best (Underglow covers fungi and rot-dwellers; Adrift covers floaters and rollers; Half alive covers plant-animal hybrids).
+      options:
+        - Canopy
+        - Thicket
+        - Meadow
+        - Bloom
+        - Dryland
+        - Reef
+        - Mire
+        - Sky
+        - Underglow
+        - Adrift
+        - Half alive
+        - Not sure yet
+    validations:
+      required: true
+
+  - type: input
+    id: earth-cousin
+    attributes:
+      label: Its Earth cousin (if any)
+      description: What real Earth plant, fungus, coral or organism does it answer to? Leave blank if none.
+      placeholder: e.g. strangler figs, pitcher plants, sea lilies, stinkhorns
+    validations:
+      required: false
+
+  - type: textarea
+    id: what-makes-it-alien
+    attributes:
+      label: What makes it alien?
+      description: Describe its silhouette, strange organs or materials, and how different seeds could vary in body plan (not only colour).
+      placeholder: What does it do that nothing on Earth does?
+    validations:
+      required: true
+
+  - type: textarea
+    id: movement
+    attributes:
+      label: How does it move?
+      description: Does it sway in wind or water, breathe, pulse, snap shut, flinch when touched, float or roll?
+      placeholder: e.g. Slow underwater surge; tendrils recoil and curl inward when touched
+    validations:
+      required: false
+
+  - type: textarea
+    id: glow
+    attributes:
+      label: How does it glow?
+      description: If it is bioluminescent, which organs or veins carry the light, and does it pulse, run up the stem or wink?
+      placeholder: e.g. Dim veins along the trunk with bright sparks racing to the tips at night
+    validations:
+      required: false
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: Sketch or reference picture
+      description: Drag and drop a rough drawing, diagram or nature photo here (optional).
+      placeholder: Paste or drop images here...
+    validations:
+      required: false
+
+  - type: dropdown
+    id: build-it
+    attributes:
+      label: Would you like to build it?
+      description: Either way is completely fine — great ideas are welcome with or without a pull request.
+      options:
+        - Just sharing the idea — anyone is welcome to build it
+        - I would like to build it myself and open a PR
+        - I would like to try building it with some guidance
+    validations:
+      required: true

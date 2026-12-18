@@ -1,0 +1,45 @@
+name: Bug report
+description: Report broken geometry, rendering glitches, Studio issues or crashes.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! If the problem shows up on a specific plant, grabbing its link from the Studio makes it much faster to fix.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what went wrong, what you expected to see, and any steps to reproduce it.
+      placeholder: e.g. Plant renders completely black in Night scene, or petals detach from the stem when swaying...
+    validations:
+      required: true
+
+  - type: input
+    id: species-link
+    attributes:
+      label: Species link from the Studio
+      description: "In the Studio, click **Copy link** in the right-hand Editor panel and paste the URL here (or share the family name and seed, e.g. `netwood`, seed `25`)."
+      placeholder: "https://adamjsturrock.github.io/astrobotanyjs/#g=..."
+    validations:
+      required: false
+
+  - type: input
+    id: browser-device
+    attributes:
+      label: Browser and device
+      description: Include your browser and version, operating system, and device/GPU (or Node.js version if running CLI tools).
+      placeholder: e.g. Chrome 134 on macOS 15 (Apple M3) / Safari 18 on iPhone / Node 22 on Ubuntu
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Screenshots or console errors (optional)
+      description: Drag and drop a screenshot or paste any browser/terminal error output here.
+      placeholder: Paste screenshots or error messages here...
+    validations:
+      required: false
