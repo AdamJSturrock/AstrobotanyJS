@@ -174,7 +174,7 @@ defineFamily({
     const hp = H * { screw: rng.range(0.14, 0.32), mangrove: rng.range(0.2, 0.3), walker: rng.range(0.42, 0.56) }[plan], R0 = H * { screw: 0.036, mangrove: 0.028, walker: 0.04 }[plan], lean = mul(fd(rng.range(0, TAU)), rng.range(0, plan === 'screw' ? 0.22 : 0.08) * H), wide = rng.range(0.8, 1.5)
     // The trunk starts in the air, a blunt point above the props.
     const top = add([0, H * { screw: rng.range(0.5, 0.7), mangrove: rng.range(0.32, 0.42), walker: rng.range(0.62, 0.75) }[plan], 0], lean), trunk = curve([[0, hp * 0.62, 0], [0, hp, 0], add(lerp([0, hp, 0], top, 0.5), mul(lean, 0.3)), top], ctx.k(26, 10))
-    limb(ctx, m, trunk, R0 * 0.75, R0 * 0.85, { b0: 0.03, b1: 0.3, t0: 0, t1: 0.6, flare: 0.8 })
+    limb(ctx, m, trunk, R0 * 0.75, R0 * 0.85, { b0: 0.03, b1: 0.3, t0: 0, t1: 0.6, flare: 0.8, foot: true })
     const at = y => { for (let i = 1; i < trunk.length; i++) if (trunk[i][1] >= y) return lerp(trunk[i - 1], trunk[i], (y - trunk[i - 1][1]) / Math.max(1e-6, trunk[i][1] - trunk[i - 1][1])); return trunk[trunk.length - 1] }
     if (plan === 'walker') for (let i = 0, n = Math.round(g.legs), a0 = rng.range(0, TAU); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.25, 0.25), R = H * rng.range(0.22, 0.36); prop(ctx, m, add(at(hp * 1.02), mul(fd(a), R0 * 0.4)), [Math.cos(a) * R, 0, Math.sin(a) * R], R0 * 0.42, { bf: 0.03, phase: i / n, toes: rng.int(2, 4), knee: rng.range(0.6, 1), glow: 0.7 }) }
     else for (let i = 0, n = Math.round(g.props); i < n; i++) {
@@ -197,11 +197,12 @@ defineFamily({
     const L = plan === 'mangrove' ? H * 0.1 / Math.max(1, Math.sqrt(tips.length) * 0.4) : H * rng.range(0.3, 0.42) / Math.max(1, Math.sqrt(tips.length) * 0.55)
     tips.forEach((t, i) => {
       if (plan === 'mangrove') {
-        for (let k = 0, n = rng.int(8, 14); k < n; k++) blade(ctx, m, bladeFrame(t.p, norm(add(fd(k * GOLDEN + i), [0, rng.range(0.1, 0.6), 0]))), L * rng.range(0.8, 1.2), lo, { phase: t.ph, amp: 0.1, along: [0.6, 1] })
-        if (rng.chance(g.fruit)) for (let k = 0, n = rng.int(1, 4); k < n; k++) spindle(ctx, m, add(t.p, [rng.range(-1, 1) * L * 0.3, -L * 0.1, rng.range(-1, 1) * L * 0.3]), H * rng.range(0.06, 0.12), { phase: t.ph + k * 0.1, bf: t.b })
+        // The leaves of a tip share its pivot, so their crowded bases beat together; seedlings hang from the tip on stalks.
+        for (let k = 0, n = rng.int(8, 14); k < n; k++) blade(ctx, m, bladeFrame(t.p, norm(add(fd(k * GOLDEN + i), [0, rng.range(0.1, 0.6), 0]))), L * rng.range(0.8, 1.2), lo, { phase: t.ph, amp: 0.1, along: [0.6, 1], pivot: [t.p, t.d] })
+        if (rng.chance(g.fruit)) for (let k = 0, n = rng.int(1, 4); k < n; k++) spindle(ctx, m, add(t.p, [rng.range(-1, 1) * L * 0.3, -L * 0.1, rng.range(-1, 1) * L * 0.3]), H * rng.range(0.06, 0.12), { phase: t.ph + k * 0.1, bf: t.b, tip: t.p })
       } else {
         tuft(ctx, m, t.p, t.d, L, to, { phase: t.ph, bf: t.b })
-        if (rng.chance(g.fruit)) globe(ctx, m, add(t.p, mul(fd(i * 2.1), L * 0.12)), H * rng.range(0.025, 0.045), fo, { phase: t.ph, bf: t.b })
+        if (rng.chance(g.fruit)) globe(ctx, m, t.p, H * rng.range(0.025, 0.045), fo, { phase: t.ph, bf: t.b, off: mul(fd(i * 2.1), L * 0.12) })
       }
     })
   },
