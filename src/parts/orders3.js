@@ -137,3 +137,6 @@ export function roots(ctx, m, sk) {
   for (let i = from; i < m.n; i += n) { const c = centre(i), d = Array.from({ length: n }, (_, k) => Math.hypot(P[(i + k) * 3] - c[0], P[(i + k) * 3 + 1] - c[1], P[(i + k) * 3 + 2] - c[2])); if (Math.max(...d) > Math.min(...d) * 1.6 + 1e-6) return; rings.push(c) }
   rings.forEach((c, r) => { const a = norm(sub(rings[Math.min(rings.length - 1, r + 1)], rings[Math.max(0, r - 1)])); for (let k = 0; k < n; k++) { const j = (from + r * n + k) * 7; R[j] = c[0]; R[j + 1] = c[1]; R[j + 2] = c[2]; R[j + 3] = a[0] || 0; R[j + 4] = a[1] || 1; R[j + 5] = a[2] || 0; R[j + 6] = 0 } })
 }
+
+/** Whether another limb of the skeleton grows out of limb l: it starts on l's centre line, above l's own foot. */
+export const hasChild = (limbs, l) => limbs.some(c => { if (c === l) return false; const p = c.nodes[0].p; if (p[1] <= l.nodes[0].p[1] + l.nodes[0].r) return false; for (let i = 1; i < l.nodes.length; i++) { const a = l.nodes[i - 1], b = l.nodes[i], ab = sub(b.p, a.p), t = clamp(dot(sub(p, a.p), ab) / (dot(ab, ab) || 1)); if (dist(p, mad(a.p, ab, t)) < mix(a.r, b.r, t) * 0.6 + 1e-6) return true } return false })

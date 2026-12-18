@@ -6,7 +6,7 @@ import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalked, UP } from './orders3.js'
+import { along, around, droop, hasChild, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalked, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
@@ -126,7 +126,7 @@ export function umbelcage(ctx, m) {
   // The main umbel, then the tallest, keep their size: a later cane that runs through an umbel already out is left out, and a later
   // umbel shrinks a little to clear the others, or its cane is left out too.
   const order = [heads[0], ...heads.slice(1).sort((p, q) => nodeAt(q.limb, 1).p[1] - nodeAt(p.limb, 1).p[1])], kept = [], gap = H * 0.012
-  const parent = h => sk.limbs.some(l => l.from && h.limb.nodes.includes(l.from)), drop = h => { sk.limbs.splice(sk.limbs.indexOf(h.limb), 1); heads.splice(heads.indexOf(h), 1) }
+  const parent = h => hasChild(sk.limbs, h.limb), drop = h => { sk.limbs.splice(sk.limbs.indexOf(h.limb), 1); heads.splice(heads.indexOf(h), 1) }
   for (const h of order) {
     if (kept.length && !parent(h) && kept.some(e => !room(gap).stems([h.limb]).fits(cloudOf(e)))) { drop(h); continue }
     const others = room(gap).stems(kept.map(e => e.limb)); for (const e of kept) others.add(cloudOf(e))

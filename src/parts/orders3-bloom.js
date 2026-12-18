@@ -6,7 +6,7 @@ import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, hairs, leafCloud, leafFrame, nodeAt, out, room, roots, stalk, stalked, twoFaced, UP } from './orders3.js'
+import { along, around, droop, hairs, hasChild, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalk, stalked, twoFaced, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
@@ -192,35 +192,58 @@ function floret(ctx, m, p, d, s, o, tone, phase, sway, along, beads = 1) {
   m.at()
 }
 
-/** A beaded heart: tight lit beads packed on a dome or a ball. */
+/** A beaded heart: tight lit beads packed on a solid ball, or on a dome closed underneath round the neck that carries it. */
 function heart(ctx, m, c, U, r, n, full, phase, sway) {
-  const { pal } = ctx, x = perp(U), z = cross(U, x), lit = ctx.lit
+  const { pal } = ctx, x = perp(U), z = cross(U, x), lit = ctx.lit, top = Math.acos(0.25), R = r * 0.9
+  const paint = () => m.flex(sway, 0.7, phase).skin(0.5, 0.6).ink(pal.nubAt(0.2), 0.5).glow(pal.glow2, 0.15 * lit)
+  if (full) orb(ctx, m, c, R, paint, { nu: 12, nv: 8 })
+  else surface(m, ctx.k(14, 8), ctx.k(8, 5), (u, v) => { const a = u * TAU, e = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); if (v <= 0.8) { const t = v / 0.8 * top; return mad(mad(c, e, R * Math.sin(t)), U, R * Math.cos(t)) } return mad(mad(c, e, R * Math.sin(top) * (1 - v) / 0.2), U, R * 0.25) }, { loop: true, flip: true, paint })
   for (let i = 0; i < n; i++) { const y = full ? 1 - (i + 0.5) / n * 2 : 1 - (i + 0.5) / n * 0.75, k = Math.sqrt(1 - y * y), a = i * GOLDEN, d = norm(add(add(mul(x, Math.cos(a) * k), mul(z, Math.sin(a) * k)), mul(U, y))); turned(m, mad(c, d, r * 0.92), d, r * 1.7 / Math.sqrt(n), PROFILES.ball, { sides: 6, paint: v => m.flex(sway, 0.7, phase).skin(0.6, 0.85, 0.2).ink(pal.nubAt(0.35 + v * 0.65), 0.55 + 0.45 * v).glow(pal.glow2, v * v * 0.8 * lit) }) }
 }
 
-/** One head at A opening along U, Rh its reach. */
-export function cloudHead(ctx, m, A, U, Rh, o, kind, phase) {
+/**
+ * One head at A opening along U, Rh its reach, on a stem of radius r0 there. The head is one body pivoting on the stem's tip: a neck runs
+ * from inside the tip into a solid heart, and everything on the heart beats and swings with it.
+ */
+export function cloudHead(ctx, m, A, U, Rh, o, kind, phase, r0 = Rh * 0.05) {
   const { rng, pal } = ctx, x = perp(U), z = cross(U, x), sway = Rh * 0.25, noiseAt = p => smooth(-0.25, 0.25, fbm(p[0] / Rh * 1.4 + o.seed, p[1] / Rh * 1.4, p[2] / Rh * 1.4, 2))
   const dirOn = (y, a) => { const k = Math.sqrt(Math.max(0, 1 - y * y)); return norm(add(add(mul(x, Math.cos(a) * k), mul(z, Math.sin(a) * k)), mul(U, y))) }
+  const from = m.n, neck = (to, hs) => tube(m, [mad(A, U, -r0), mad(A, U, dist(A, to) * 0.5), to], { sides: ctx.sides(7), cap: 'none', keepRoot: true, radius: t => r0 * (1 + t * 0.4), paint: t => m.flex(hs, t * 0.7, phase).skin(0.3, 0.45).ink(pal.stemAt(0.7 + t * 0.2), 0.7).glow() })
   m.root(A, U)
   if (kind === 'mop' || kind === 'cone') {
-    const n = ctx.count(kind === 'mop' ? 90 : 80), c = mad(A, U, Rh * (kind === 'mop' ? 0.75 : 0.4)), s = Rh * (kind === 'mop' ? 2.7 : 2.9) / Math.sqrt(n)
+    const n = ctx.count(kind === 'mop' ? 90 : 80), c = mad(A, U, Rh * (kind === 'mop' ? 0.75 : 0.4)), s = Rh * (kind === 'mop' ? 2.7 : 2.9) / Math.sqrt(kind === 'mop' ? 90 : 80) // sized by the full count, so the head keeps its reach at any detail
+    neck(c, sway * 0.7)
     heart(ctx, m, c, U, Rh * 0.4, ctx.count(36), true, phase, sway * 0.7)
     for (let i = 0; i < n; i++) {
       const y = 1 - (i + 0.5) / n * (kind === 'mop' ? 1.6 : 1.85), a = i * GOLDEN + o.seed, d = dirOn(y, a), stretch = kind === 'cone' ? [1, 2.1 * (0.5 + 0.5 * y) + 0.5, 1] : [1, 1, 1], p = add(c, mul(add(mul(sub(d, mul(U, y)), Rh * 0.85 * (kind === 'cone' ? 1.1 - (0.5 + 0.5 * y) * 0.7 : 1)), mul(U, y * Rh * 0.85 * stretch[1])), 1))
       m.root(A, U); m.held = true; tube(m, [c, p], { sides: 3, cap: 'none', keepRoot: true, radius: () => Rh * 0.012, paint: () => m.flex(sway, 0.6, phase).ink(pal.leafAt(0.4)).glow() }); m.held = false
-      floret(ctx, m, p, norm(add(d, mul(U, 0.25))), s * rng.range(0.85, 1.15), o, noiseAt(p), phase + i * 0.01, sway, 0.75, 1)
+      floret(ctx, m, p, norm(add(d, mul(U, 0.25))), s * rng.range(0.85, 1.15), o, noiseAt(p), phase + 0.05 * Math.sin(a), sway, 0.75, 1) // packed tight, so their rhythm drifts smoothly round the head
     }
   } else if (kind === 'lace') {
-    heart(ctx, m, mad(A, U, Rh * -0.45), U, Rh * 0.75, ctx.count(110), false, phase, sway * 0.7)
+    const c = mad(A, U, Rh * -0.45)
+    neck(mad(c, U, Rh * 0.75 * 0.9 * 0.25 + Rh * 0.02), sway * 0.7)
+    heart(ctx, m, c, U, Rh * 0.75, ctx.count(110), false, phase, sway * 0.7)
     const n = rng.int(7, 13)
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.15, 0.15), d = dirOn(rng.range(-0.05, 0.25), a), p = mad(mad(A, U, Rh * 0.1), d, Rh * rng.range(0.85, 1.05)); m.root(A, U); m.held = true; tube(m, [mad(A, U, Rh * 0.1), mad(mad(A, U, Rh * 0.22), d, Rh * 0.5), p], { sides: 3, cap: 'none', keepRoot: true, radius: () => Rh * 0.012, paint: t => m.flex(sway, t * 0.75, phase + a / TAU).ink(pal.stemAt(0.7)).glow() }); m.held = false; floret(ctx, m, p, norm(add(U, mul(d, 0.6))), Rh * rng.range(0.3, 0.42), o, noiseAt(p), phase + a / TAU, sway, 0.75, 4) }
   } else {
     // A loose cloud: florets hang round the heart on stalks as fine as hair, and drift on their own.
     const c = mad(A, U, Rh * 0.5), n = ctx.count(rng.int(26, 44))
+    neck(c, sway * 0.4)
     heart(ctx, m, c, U, Rh * 0.32, ctx.count(60), true, phase, sway * 0.4)
     for (let i = 0; i < n; i++) { const d = dirOn(1 - (i + 0.5) / n * 1.7, i * GOLDEN + o.seed), L = Rh * rng.range(0.6, 1.15), p = mad(c, d, L), mid = add(mad(c, d, L * 0.5), mul(U, L * 0.12)), ph = phase + i / n; m.root(c, U); m.held = true; tube(m, curve([mad(c, d, Rh * 0.28), mid, p], 5), { sides: 3, cap: 'none', keepRoot: true, radius: t => Rh * 0.006 * (1.2 - t * 0.5), paint: t => m.flex(sway * 1.8, t * 0.8, ph).ink(pal.threadAt(t)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.held = false; floret(ctx, m, p, norm(add(d, mul(U, 0.3))), Rh * rng.range(0.16, 0.24), o, noiseAt(p), ph, sway * 1.8, 0.85, 4) }
   }
+  for (let i = from; i < m.n; i++) { m.rootA.set(A, i * 7); m.rootA.set(U, i * 7 + 3); m.rootA[i * 7 + 6] = 1 }
+}
+
+/** Room a cloud head at A along U takes up: its heart and where its florets stand. */
+function cloudCloud(A, U, Rh, o, kind) {
+  const x = perp(U), z = cross(U, x), dirOn = (y, a) => { const k = Math.sqrt(Math.max(0, 1 - y * y)); return norm(add(add(mul(x, Math.cos(a) * k), mul(z, Math.sin(a) * k)), mul(U, y))) }, out = [], P = (p, r) => out.push({ p, r, far: true })
+  if (kind === 'mop' || kind === 'cone') {
+    const c = mad(A, U, Rh * (kind === 'mop' ? 0.75 : 0.4)), s = Rh * (kind === 'mop' ? 2.7 : 2.9) / Math.sqrt(kind === 'mop' ? 90 : 80); P(c, Rh * 0.45)
+    for (let i = 0, n = 30; i < n; i++) { const y = 1 - (i + 0.5) / n * (kind === 'mop' ? 1.6 : 1.85), d = dirOn(y, i * GOLDEN + o.seed), st = kind === 'cone' ? 2.1 * (0.5 + 0.5 * y) + 0.5 : 1; P(add(c, add(mul(sub(d, mul(U, y)), Rh * 0.85 * (kind === 'cone' ? 1.1 - (0.5 + 0.5 * y) * 0.7 : 1)), mul(U, y * Rh * 0.85 * st))), s * 1.3) }
+  } else if (kind === 'lace') { P(mad(A, U, Rh * -0.2), Rh * 0.8); for (let i = 0; i < 14; i++) P(mad(mad(A, U, Rh * 0.15), dirOn(0.1, i / 14 * TAU), Rh * 0.95), Rh * 0.48) }
+  else { const c = mad(A, U, Rh * 0.5); P(c, Rh * 0.4); for (let i = 0, n = 30; i < n; i++) P(mad(c, dirOn(1 - (i + 0.5) / n * 1.7, i * GOLDEN + o.seed), Rh * 0.88), Rh * 0.5) }
+  return out
 }
 
 /** Cloudheads: a mound, a standard tree, arching canes of cones, or slim stems each holding a loose cloud. */
@@ -232,9 +255,29 @@ export function cloudhead(ctx, m) {
   else if (plan === 'arching') for (let i = 0, n = g.arms + 1; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3); G.limb([Math.cos(a) * r0 * 2, 0, Math.sin(a) * r0 * 2], out(a, rng.range(0.15, 0.45)), H * rng.range(0.9, 1.15), { r0, r1: r0 * 0.55, steps: 14, wander: 0.15, curl: rng.range(0.8, 1.5), curlAxis: droop(a), depth: 1 }) }
   else for (let i = 0, n = rng.int(2, 5); i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.4, 0.4); G.limb([Math.cos(a) * r0 * 2, 0, Math.sin(a) * r0 * 2], out(a, rng.range(0.05, 0.3)), H * rng.range(0.7, 1), { r0: r0 * 0.7, r1: r0 * 0.45, steps: 14, wander: 0.2, curl: rng.range(0, 0.7), curlAxis: droop(a), depth: 1 }) }
   const sk = G.done()
+  // Every head is one body that beats and drifts by itself. Heads in a canopy brush one another and the branches beside them, as separate
+  // heads do (their florets drift through each other by design), but one that would sink deep into a head already out, or into another
+  // stem, shrinks a little. A stem that ends without a head is left out.
+  const tips = sk.tips.slice(0, 9), Rh = H * g.head / Math.max(1, Math.sqrt(tips.length) * 0.5), gap = H * 0.012, kept = []
+  const heads = tips.map(t => ({ t, R: Rh * rng.range(0.8, 1.15), kind: o.head === 'lace' && rng.chance(0.25) ? 'mop' : o.head })), cloudOf = h => cloudCloud(h.t.p, h.t.dir, h.R, o, h.kind)
+  const bare = l => !hasChild(sk.limbs, l), cut = l => sk.limbs.splice(sk.limbs.indexOf(l), 1)
+  for (const l of [...sk.limbs]) if (bare(l) && !heads.some(h => h.t.limb === l)) cut(l)
+  for (const h of heads) {
+    const core = c => c.map(q => ({ ...q, r: q.r * 0.4 })), others = room(gap).stems(sk.limbs.filter(l => l !== h.t.limb)); for (const e of kept) others.add(core(cloudOf(e)))
+    for (let k = 0; k < 4 && !others.fits(core(cloudOf(h))); k++) h.R *= 0.88
+    kept.push(h)
+  }
+  const space = room(gap).stems(sk.limbs); for (const h of kept) space.add(cloudOf(h))
   roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 8 : 11, color: (t, T) => ctx.pal.stemAt(0.15 + T * 0.6) })
-  for (const l of sk.limbs) if (l.depth) along(l, 0.25, 0.85, H * 0.11 / g.coverDensity, (q, i) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s), f = leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.4)), [0, -0.05, 0])); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * rng.range(0.8, 1.15), shape, { phase: q.phase + s * 0.05, tone: -0.1, stalk: 0.25 })) } })
-  const tips = sk.tips.slice(0, 9), Rh = H * g.head / Math.max(1, Math.sqrt(tips.length) * 0.5)
-  tips.forEach((t, i) => { m.at().bind(t.flex, t.phase); cloudHead(ctx, m, t.p, t.dir, Rh * rng.range(0.8, 1.15), o, o.head === 'lace' && rng.chance(0.25) ? 'mop' : o.head, t.phase + i * 0.1) })
+  // Leaf pairs turn round the stem, or shrink, until they are clear of the heads, the other stems and the pairs already out.
+  for (const l of sk.limbs) if (l.depth) along(l, 0.25, 0.85, H * 0.11 / g.coverDensity, (q, i) => {
+    const size = H * g.leafSize * rng.range(0.8, 1.15)
+    for (const sc of [1, 0.75]) for (const turn of [0, 0.5, -0.5, 1, -1]) {
+      const pair = [0, Math.PI].map(s => { const side = around(q.dir, i * 1.5708 + s + turn); return leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.4)), [0, -0.05, 0])) }), cloud = pair.flatMap(f => leafCloud(f, size * sc, shape, 0.25))
+      if (!space.fits(cloud, l)) continue
+      space.add(cloud); m.at().bind(q.flex, q.phase); pair.forEach((f, j) => quiet(m, 0.3, () => stalked(ctx, m, f, size * sc, shape, { phase: q.phase + j * Math.PI * 0.05, tone: -0.1, stalk: 0.25 }))); return
+    }
+  })
+  kept.forEach((h, i) => { const t = h.t; m.at().bind(t.flex, t.phase); cloudHead(ctx, m, t.p, t.dir, h.R, o, h.kind, t.phase + i * 0.1, t.r) })
 }
