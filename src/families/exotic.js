@@ -487,12 +487,13 @@ defineFamily({
     } else if (plan === 'double') {
       // Two rings on branches of one stalk. The upper one swings further round and out until each ring is clear of the other
       // and of the other's branch.
-      const R1 = H * 0.21, r1 = R1 * fat, R2 = H * 0.14, r2 = R2 * fat, forkP = [0, H * 0.2, 0], el1 = rng.range(0.22, 0.52), el2 = rng.range(0.2, 0.55), far = (A, B, d) => A.every(p => B.every(q => dist(p, q) > d))
+      const R1 = H * 0.21, r1 = R1 * fat, R2 = H * 0.14, r2 = R2 * fat, forkP = [0, H * 0.12, 0], el1 = rng.range(0.22, 0.52), el2 = rng.range(0.2, 0.55), far = (A, B, d) => A.every(p => B.every(q => dist(p, q) > d))
       const branch = (f, R, r) => { const bot = bottom(f, R, r); return curve([forkP, lerp(forkP, bot, 0.5), ...approach(f, R, r)], ctx.k(16, 7)) }
-      const own = (cl, f, R, r) => { const j = mad(f.o, f.x, -(R + r)); return cl.filter(p => dist(p, j) > r * 1.6) }, trunk = even([[0, 0, 0], forkP], 12)
+      const own = (cl, f, R, r) => { const j = mad(f.o, f.x, -(R + r)); return cl.filter(p => dist(p, j) > r * 0.8) }, trunk = even([[0, 0, 0], forkP], 12)
       let f1, f2, b1, b2
       for (let n = 0; n < 14; n++) {
-        const d1 = H * 0.24 * (1 + n * 0.06), c1 = [Math.cos(a0) * d1, Math.max(R1 + r1 + H * 0.15, H * 0.48) + n * H * 0.012, Math.sin(a0) * d1]
+        // The lower ring stands well above the fork, so its branch rises into it instead of dipping along its skin.
+        const d1 = H * 0.24 * (1 + n * 0.06), c1 = [Math.cos(a0) * d1, Math.max(R1 + r1 + forkP[1] + H * 0.1, H * 0.48) + n * H * 0.012, Math.sin(a0) * d1]
         const a = a0 + Math.PI + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.3, d = H * 0.24 * (1 + n * 0.08), c2 = [Math.cos(a) * d, Math.max(R2 + r2 + H * 0.42, H * 0.8) + n * H * 0.01, Math.sin(a) * d]
         f1 = tFrame(c1, a0 + 0.35, el1); f2 = tFrame(c2, a - 0.35 - Math.PI, el2); b1 = branch(f1, R1, r1); b2 = branch(f2, R2, r2)
         // Each ring must keep clear of everything that is not its own joint: the other ring, the trunk and both branches.
