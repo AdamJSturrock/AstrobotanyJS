@@ -5,6 +5,7 @@ import { cubebloom } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
+import { gridwood } from '../parts/geometric-grid.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -58,4 +59,13 @@ defineFamily({
   genes: { levels: [3, 4.4, 3.6, 'Generations', 'shape'],
     run: [0.5, 1], signal: [0.2, 0.6], train: [1.5, 4], sharp: [0.4, 0.9], spark: [0.2, 0.6], breath: [0, 0.3], beat: [0, 0.3], tempo: [0.15, 0.4], restless: [0, 0], ring: [0, 0] },
   build: tetrabush,
+})
+
+defineFamily({
+  id: 'gridwood', poster: 15, name: 'Gridwoods', habitat: 'canopy', echo: 'espaliered pears and the branching of cacti',
+  about: 'A tree whose square limbs turn only at right angles: out, up, out again. Its leaves are square panels veined in a lit grid, all held flat to the light, and pulses run the grid.',
+  height: [2.5, 9], skins: { plain: 3, banded: 1, mottled: 1 }, roots: { web: 2, sprawl: 1, none: 1 }, nouns: ['grid', 'frame', 'lattice', 'wood', 'trellis'],
+  genes: { girth: [0.022, 0.034], arms: [3, 6, 4, 'Arms', 'shape'], tiers: [2, 3, 2.4, 'Forks', 'shape'], spread: [0.3, 1], leafSize: [0.03, 0.05, 0.04, 'Leaf size', 'cover'],
+    run: [0.7, 1], train: [2, 5], signal: [0.3, 0.7], sharp: [0.5, 1], restless: [0, 0.3], breath: [0, 0.3], wave: [0.2, 0.7], spark: [0, 0.3], ring: [0, 0] },
+  build: gridwood,
 })
