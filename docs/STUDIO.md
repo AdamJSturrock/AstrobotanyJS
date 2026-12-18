@@ -1,6 +1,6 @@
 # The Studio
 
-The Studio grows plants in the browser: pick a family, press Space for a new species, turn every dial, and judge dozens of plants side by side. Open it at [adamjsturrock.github.io/astrobotanyjs](https://adamjsturrock.github.io/astrobotanyjs/) in a current Chrome, Edge or Safari, or run your own copy with `npm install` and `npm run dev` (then open `http://localhost:5190`).
+The Studio grows plants in the browser: pick a family, press Space for a new species, turn every dial, and judge dozens of plants side by side. Open it at [adamjsturrock.github.io/AstrobotanyJS](https://adamjsturrock.github.io/AstrobotanyJS/) in a current Chrome, Edge or Safari, or run your own copy with `npm install` and `npm run dev` (then open `http://localhost:5190`).
 
 It has three modes: **Grow**, one plant at a time, **Review**, shelves of plants to compare, and **Field**, a world's plants as a forest that goes on to the horizon.
 

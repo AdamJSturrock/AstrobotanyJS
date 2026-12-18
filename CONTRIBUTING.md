@@ -8,7 +8,7 @@ Everyone participating in this repository agrees to follow our [Code of Conduct]
 
 You do not need to write any code to contribute a plant.
 
-If you have an idea for a weird, beautiful alien plant family, **[open a Plant idea issue](https://github.com/AdamJSturrock/astrobotanyjs/issues/new?template=plant-idea.yml)**. Tell us what you would call it, where it grows, its Earth cousin (if any), what makes it alien, how it moves or glows, and drop in a rough sketch or reference image if you have one.
+If you have an idea for a weird, beautiful alien plant family, **[open a Plant idea issue](https://github.com/AdamJSturrock/AstrobotanyJS/issues/new?template=plant-idea.yml)**. Tell us what you would call it, where it grows, its Earth cousin (if any), what makes it alien, how it moves or glows, and drop in a rough sketch or reference image if you have one.
 
 Ideas should be original — inspired by real biology, mathematics, geology or your own imagination, rather than plants or creatures from films, games or other artists.
 
@@ -20,8 +20,8 @@ Before writing code, read **[docs/CONTRACTS.md](docs/CONTRACTS.md)** — it is s
 
 1. **Set up locally.**
    ```sh
-   git clone https://github.com/AdamJSturrock/astrobotanyjs.git
-   cd astrobotanyjs
+   git clone https://github.com/AdamJSturrock/AstrobotanyJS.git
+   cd AstrobotanyJS
    npm install
    npm run dev
    ```
@@ -119,7 +119,7 @@ Open every sheet you render and look closely at it before opening your PR, then 
 
 Found broken geometry, a plant that disappears in WebGPU, a crash, or something off in the Studio?
 
-**[Open a Bug report](https://github.com/AdamJSturrock/astrobotanyjs/issues/new?template=bug.yml)** and include:
+**[Open a Bug report](https://github.com/AdamJSturrock/AstrobotanyJS/issues/new?template=bug.yml)** and include:
 
 - **What happened** (and what you expected instead).
 - **The species link from the Studio:** click **Copy link** in the right-hand Editor panel and paste the URL (or tell us the `family` and `seed` if you hit it from Node or code).

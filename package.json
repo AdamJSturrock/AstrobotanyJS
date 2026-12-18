@@ -46,7 +46,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AdamJSturrock/astrobotanyjs.git"
+    "url": "git+https://github.com/AdamJSturrock/AstrobotanyJS.git"
   },
-  "homepage": "https://adamjsturrock.github.io/astrobotanyjs/"
+  "homepage": "https://adamjsturrock.github.io/AstrobotanyJS/"
 }

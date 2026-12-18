@@ -22,7 +22,7 @@ body:
     attributes:
       label: Species link from the Studio
       description: "In the Studio, click **Copy link** in the right-hand Editor panel and paste the URL here (or share the family name and seed, e.g. `netwood`, seed `25`)."
-      placeholder: "https://adamjsturrock.github.io/astrobotanyjs/#g=..."
+      placeholder: "https://adamjsturrock.github.io/AstrobotanyJS/#g=..."
     validations:
       required: false
 

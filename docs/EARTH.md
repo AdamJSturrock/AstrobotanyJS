@@ -33,7 +33,7 @@ The map lives in code:
 
 ## The 6 alien-only groups
 
-Families that grow from physics, pure mathematics, crystal, animal organs, rootless drift or active predation sit under six alien-only headings — and the 26 families with no Earth botanical cousin at all live exclusively here:
+Families that grow from physics, pure mathematics, crystal, animal organs, rootless drift or active predation sit under six alien-only headings — and the 36 families with no Earth botanical cousin at all live exclusively here:
 
 | Group | Subtypes | Examples in the library |
 | --- | --- | --- |
@@ -58,4 +58,4 @@ searchEarth('alien rose')       // finds the Roses subtype plus any close text m
 
 ## Coverage and gaps
 
-Run `node tools/coverage.mjs` after adding or retagging families to refresh [docs/EARTH-COVERAGE.md](EARTH-COVERAGE.md). Today 137 of 180 Earth subtypes have at least one alien twin and 43 remain open across `gaps-fungi` (6), `gaps-flora` (17) and `gaps-other` (20).
+Run `node tools/coverage.mjs` after adding or retagging families to refresh [docs/EARTH-COVERAGE.md](EARTH-COVERAGE.md). Today 178 of 180 Earth subtypes have at least one alien twin. The gaps teams closed every fungi and flora gap; two remain in `gaps-other`: mushroom corals and zoanthids, and cotton bolls.
