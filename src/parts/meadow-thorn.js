@@ -143,10 +143,11 @@ Object.assign(ORGANS, {
   /** A hanging lantern: a nodding bell lit from within, a clapper of stamens below its mouth. */
   thornlantern(ctx, m, f, R) {
     const { rng, pal, lit } = ctx, o = ctx.once('thornlantern', r => ({ len: r.range(1.1, 1.7), flare: r.range(0.2, 0.6), lobes: r.int(4, 6) })), ph = rng.next()
-    const gv = [dot(f.x, [0, -1, 0]), dot(f.y, [0, -1, 0]), dot(f.z, [0, -1, 0])], arc = walk([0, 0, 0], UP, 0.9, ctx.k(5, 3), (t, d) => add(d, mul(gv, 0.6))), e = arc[arc.length - 1], d = norm(sub(e, arc[arc.length - 2]))
+    // a lantern low in the tangle hangs shorter, so it never reaches the soil
+    const room = clamp((f.o[1] / R - 0.3) / (0.9 + o.len * 1.1), 0.3, 1), gv = [dot(f.x, [0, -1, 0]), dot(f.y, [0, -1, 0]), dot(f.z, [0, -1, 0])], arc = walk([0, 0, 0], UP, 0.9 * room, ctx.k(5, 3), (t, d) => add(d, mul(gv, 0.6 * room))), e = arc[arc.length - 1], d = norm(sub(e, arc[arc.length - 2]))
     m.at(f, R).skin(0.4, 0.5)
     tube(m, arc, { sides: ctx.sides(4), radius: () => 0.04, cap: 'none', paint: t => m.flex(0.6, t * 0.5, ph).ink(pal.stemAt(0.8)).glow() })
-    const L = o.len, prof = [[0.08, 0], [0.32, 0.12], [0.42, 0.45], [0.44, 0.8], [0.44 + o.flare * 0.5, 1]].map(([r, h]) => [r, h * L])
+    const L = o.len * room, prof = [[0.08, 0], [0.32, 0.12], [0.42, 0.45], [0.44, 0.8], [0.44 + o.flare * 0.5, 1]].map(([r, h]) => [r, h * L])
     m.skin(0.85, 0.5, 0.1)
     turned(m, e, d, 1, prof, { sides: ctx.sides(10), section: (a, v) => 1 + 0.12 * Math.cos(a * o.lobes) * v, paint: v => m.flex(0.6, 0.5 + v * 0.2, ph).ink(lerp(pal.backAt(v), pal.disc, 0.4), 0.6 + 0.4 * v).glow(pal.glow, (0.35 + 0.5 * v) * lit) })
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, s = mad(mad(e, d, L * 0.6), around(d, a), 0.08); turned(m, s, norm(add(d, mul(around(d, a), 0.15))), 0.025, [[1, 0], [0.6, 22], [2.4, 24], [0, 26]], { sides: 3, paint: v => m.flex(0.6, 0.75, ph).ink(v > 0.85 ? pal.tip : pal.threadAt(v)).glow(pal.glow2, smooth(0.8, 1, v) * 0.9 * lit) }) }
