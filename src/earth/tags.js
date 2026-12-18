@@ -535,6 +535,18 @@ export const FAMILY_TAGS = {
   cherrybush: ['coffee-tea-crops', 'chamomile-tea-herbs'],
   sweetcane: ['sugarcane', 'grains-cereals'],
 
+  // Families merged after the taxonomy was written, tagged from their Earth-cousin text by the best-matching subtypes.
+  russianforest: ['bamboos', 'polyhedra-solids'],
+  hosttower: ['banyans-figs', 'hanging-mosses'],
+  flockweed: ['plankton-blooms', 'floating-water-ferns'],
+  chainlord: ['stalked-jellies-siphonophores', 'sea-pens-sea-lilies'],
+  spanbridge: ['ginkgos-ancient-trees', 'mangroves'],
+  pathmold: ['slime-moulds'],
+  volvox: ['stalked-jellies-siphonophores', 'pompoms'],
+  floatstrut: ['polyhedra-solids'],
+  phasearch: ['bell-flowers', 'lianas-jungle-vines'],
+  gyroidsponge: ['sponges', 'ice-glass-iridescence'],
+
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
