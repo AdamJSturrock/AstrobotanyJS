@@ -5,8 +5,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { stock } from '../grow.js'
-import { around, nodeAt, orb, out, UP } from './orders3.js'
+import { around, nodeAt, orb, out, roots, UP } from './orders3.js'
 
 const WOOD = [0.13, 0.12, 0.11]
 /** Dead wood: furrowed, grey, lichened, every end snapped off. */
@@ -102,7 +101,7 @@ export function parasite(ctx, m) {
   }
   const sk = G.done()
   for (const l of sk.limbs) for (const nd of l.nodes) nd.flex *= 0.3 // dead wood hardly moves
-  stock.roots(ctx, m, sk)
+  roots(ctx, m, sk)
   deadwood(ctx, m, sk, seed, plan === 'log')
   // Balls: the first is the biggest, each takes a branch where there is room.
   const placed = [], n = g.balls

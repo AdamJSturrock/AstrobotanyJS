@@ -4,8 +4,7 @@ import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
-import { leaf, leafShape } from './leaves.js'
-import { stock } from '../grow.js'
+import { leafShape } from './leaves.js'
 import { along, around, droop, hasChild, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalked, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
@@ -218,7 +217,7 @@ export function spiralhead(ctx, m) {
   const cloudOf = hd => { const q = nodeAt(hd.limb, 1); return headCloud(frame(mad(q.p, q.dir, hd.R * o.cup * 0.9), q.dir), hd.R, o, o.shape) }
   const clash = (a, b) => rim(a).some(p => inside(p, b, H * 0.012)) || rim(b).some(p => inside(p, a, H * 0.012))
   for (let i = 1; i < heads.length; i++) { let k = 0; for (; k < 6 && heads.slice(0, i).some(h => clash(slabOf(heads[i]), slabOf(h))); k++) heads[i].R *= 0.82; if (k === 6 && heads[i].limb.depth) { sk.limbs.splice(sk.limbs.indexOf(heads[i].limb), 1); heads.splice(i--, 1) } } // a branch that ends inside another head is left out
-  stock.roots(ctx, m, sk)
+  roots(ctx, m, sk)
   for (const l of sk.limbs) { limbTube(ctx, m, l, { sides: 12, color: (t, T) => ctx.pal.stemAt(0.2 + T * 0.7) }); if (!heads.find(h => h.ground && h.limb === l)) { const pts = l.nodes.map(n => n.p); m.at().bind(0.5, l.nodes[0].phase); hairsOn(ctx, m, l) } }
   // Leaves: big alternate hearts up the stems, or a flat spiny rosette.
   // A rosette lies on the ground in layers, so it moves as one body about its crown: no leaf slides through the one under it.
