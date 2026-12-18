@@ -8,6 +8,7 @@ import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.j
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
 import { batflower } from '../parts/orders1-bat.js'
+import { pipe, snag, vine } from '../parts/orders1-pipe.js'
 import { surface, tube } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
@@ -228,6 +229,47 @@ defineFamily({
     } else {
       const top = add(mul(fd(face), H * 0.05), [0, H * rng.range(0.55, 0.65), 0]); scape(top, 0, H * 0.013)
       batflower(ctx, m, top, fd(face), H * rng.range(0.3, 0.36), o, { phase: 0, bf: 0.6, four: true })
+    }
+  },
+})
+
+defineFamily({
+  id: 'pipelure', poster: 8, name: 'Pipelures', habitat: 'mire', echo: 'pipevines and Dutchman’s pipes',
+  about: 'Vines hung with bent pipes. Each pipe swells into a netted chamber with a lit window at the bend, then opens into a flared, patterned mouth; what crawls in follows the light down and is let go only when it is dusted.',
+  height: [1.2, 5], skins: { plain: 3, mottled: 2, spotted: 1 }, roots: { none: 2, web: 1 }, nouns: ['pipe', 'lure', 'horn', 'flute', 'trumpet'],
+  genes: { vines: [2, 4, 3, 'Vines', 'shape'], flowers: [3, 9, 6, 'Flowers', 'tips'], pipeSize: [0.8, 1.25, 1, 'Pipe size', 'tips'], rootReach: [0.3, 0.6], restless: [0.4, 1.2], breath: [0.1, 0.4], beat: [0.1, 0.4], tempo: [0.12, 0.3], dots: [0.3, 0.9], run: [0.3, 0.7], signal: [0.2, 0.5], spark: [0, 0.4], veins: [0.2, 0.6], shy: [0, 0.8] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ arbor: 3, arch: 2, ground: 2 })), face = FACE + rng.range(-0.5, 0.5)
+    const po = ctx.once('pipe', r => ({ utricle: r.range(0.15, 0.23), neck: r.range(0.04, 0.06), bend: r.range(0.8, 1.15), limb: r.range(0.22, 0.4), mouth: r.weighted({ heart: 3, round: 2, tail: 2 }), cup: r.range(-0.15, 0.45), ruffle: r.range(0, 0.06), net: r.range(7, 13), waves: r.int(3, 7), fringe: r.chance(0.5), window: r.range(0.6, 1), pale: r.chance(0.5) }))
+    if (po.mouth === 'tail') po.tail = po.tail ?? ctx.once('tail', r => r.range(0.8, 2.2))
+    const lo = ctx.once('leaf', r => ({ shape: 'heart', droop: r.range(0.2, 0.6), cup: r.range(0, 0.2), fold: r.range(0, 0.12), wave: r.range(0, 0.4), veins: r.int(3, 6), tone: r.range(0, 0.15), seed: r.range(0, 30) }))
+    const flower = (p, out, L, ph, b, hang = H * 0.03) => { if (p[1] - hang - L * 0.58 < H * 0.01) return; const e = add(p, add(mul(out, hang * 0.6), [0, -hang, 0])); m.at().bind(b, ph); tube(m, [p, add(mad(p, out, hang * 0.5), [0, -hang * 0.2, 0]), e], { sides: 5, radius: t => L * 0.025 * (1 - t * 0.3), paint: t => m.flex(L * 0.15, t * 0.3, ph).ink(ctx.pal.stemAt(0.5)).glow() }); m.bind(b, ph); pipe(ctx, m, { o: e, x: out, y: [0, 1, 0], z: cross(out, [0, 1, 0]) }, L, po, { phase: ph, amp: 0.15, along: 0.3 }) }
+    const flat = d => norm([d[0], 0, d[2]]), L0 = H * rng.range(0.17, 0.24) * g.pipeSize
+    if (plan === 'arbor') {
+      const h = H * rng.range(0.66, 0.85), sn = snag(ctx, m, h, H * rng.range(0.03, 0.045)), tops = []
+      for (let k = 0, n = Math.round(g.vines); k < n; k++) {
+        const a0 = rng.range(0, TAU), turns = rng.range(1.5, 3.2) * rng.sign(), N = 40, path = []
+        for (let i = 0; i <= N; i++) { const t = i / N, y = t * (h + H * 0.12), q = sn.pts[Math.min(sn.pts.length - 1, Math.round(Math.min(1, y / h) * (sn.pts.length - 1)))], a = a0 + t * turns * TAU, rr = sn.r * (1.25 - 0.3 * Math.min(1, y / h)) + H * 0.012 + (y > h ? (y - h) * 0.6 : 0); path.push([q[0] + Math.cos(a) * rr, Math.max(0, y), q[2] + Math.sin(a) * rr]) }
+        tops.push(...vine(ctx, m, path, H * 0.006, { phase: k * 0.3, b0: 0, b1: 0.35, leaf: H * rng.range(0.06, 0.09), lo, every: 0.07 }))
+      }
+      tops.filter(() => rng.chance(Math.round(g.flowers) / Math.max(1, tops.length))).forEach((s, i) => { const r = flat(s.d), q = rng.sign() * rng.range(0.8, 1.3), c = Math.cos(q), sn = Math.sin(q); flower(s.p, norm([r[0] * c - r[2] * sn, 0, r[0] * sn + r[2] * c]), L0 * rng.range(0.8, 1.15), i * 0.17, s.b) })
+    } else if (plan === 'arch') {
+      const sites = []
+      for (let k = 0, n = Math.max(2, Math.round(g.vines) - 1); k < n; k++) {
+        const a = face + Math.PI / 2 + (k - (n - 1) / 2) * 0.7 + rng.range(-0.2, 0.2), s = H * rng.range(0.28, 0.45), h = H * rng.range(0.6, 0.92), A = mul(fd(a), s), B = mul(fd(a + Math.PI + rng.range(-0.3, 0.3)), s * rng.range(0.7, 1.1)), N = 36, path = []
+        for (let i = 0; i <= N; i++) { const t = i / N, q = lerp(A, B, t); path.push([q[0] + Math.sin(t * 9 + k) * H * 0.01, Math.sin(Math.PI * t) ** 0.85 * h + H * 0.004, q[2] + Math.cos(t * 7 + k) * H * 0.01]) }
+        sites.push(...vine(ctx, m, path, H * 0.007, { phase: k * 0.3, b0: 0, b1: 0.3, leaf: H * rng.range(0.06, 0.09), lo, every: 0.06 }).filter(s => s.t > 0.15 && s.t < 0.85).map(s => ({ ...s, b: 0.3 * Math.sin(Math.PI * s.t) })))
+      }
+      sites.filter(() => rng.chance(Math.round(g.flowers) / Math.max(1, sites.length))).forEach((s, i) => flower(s.p, fd(face + rng.sign() * rng.range(0.9, 1.7)), L0 * rng.range(0.85, 1.2), i * 0.17, s.b, H * rng.range(0.03, 0.08)))
+    } else {
+      // Pipes as tall as a child rise from the mud on crooked stalks, mouths turned every way.
+      const n = Math.max(3, Math.round(g.flowers * 0.4))
+      for (let i = 0; i < n; i++) {
+        const a = face + (i / Math.max(1, n - 1) - 0.5) * 3.6 + rng.range(-0.2, 0.2), L = H * rng.range(0.45, 0.65) * g.pipeSize * (i ? rng.range(0.6, 0.9) : 1), base = mul(fd(a), H * rng.range(0.05, 0.25)), top = add(base, [0, L * 0.56, 0]), out = fd(face + rng.sign() * rng.range(0.7, 1.6))
+        const pts = curve([add(base, mul(out, -L * 0.15)), add(base, add(mul(out, -L * 0.2), [0, L * 0.4, 0])), add(top, mul(out, -L * 0.06))], ctx.k(10, 5)); stalk(ctx, m, pts, t => L * 0.03 * (1.2 - 0.3 * t), { to: 0.4, phase: i * 0.2, color: t => ctx.pal.stemAt(0.2 + t * 0.5) })
+        m.bind(0.4, i * 0.2); pipe(ctx, m, { o: add(top, mul(out, -L * 0.06)), x: out, y: [0, 1, 0], z: cross(out, [0, 1, 0]) }, L, po, { phase: i * 0.2, amp: 0.1, along: 0.3 })
+      }
+      for (let i = 0, k = rng.int(3, 6); i < k; i++) { const a = rng.range(0, TAU); groundLeaf(ctx, m, mul(fd(a), H * 0.04), fd(a), { stalk: H * rng.range(0.08, 0.16), len: H * rng.range(0.14, 0.22), tilt: rng.range(-0.2, 0.3), lean: 0.7, o: lo, phase: i * 0.3, r: H * 0.006, pattern: false }) }
     }
   },
 })
