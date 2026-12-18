@@ -4,7 +4,7 @@ import { curve } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { limbTube } from './stems.js'
-import { arcPts, limbOf, mixc, shade } from './orders2.js'
+import { arcPts, even, limbOf, mixc, shade } from './orders2.js'
 
 const UP = [0, 1, 0]
 /** Gourd builds, stem end (s 0) to blossom end (s 1): length in sizes, radius stops, how far the neck swings off the body. */
@@ -92,30 +92,62 @@ function trumpet(ctx, m, F, R, ph) {
 
 export function gourdling(ctx, m) {
   const { rng, g, pal, height: H } = ctx, o = ctx.once('gourd', gourdLook), plan = ctx.once('plan', r => r.weighted({ sprawl: 3, mound: 2, arbor: 3, loops: 2 })), a0 = rng.range(0, TAU), vr = H * g.girth, seed = rng.range(0, 99)
-  const vine = (pts, f0, f1, ph, r0 = vr, r1 = vr * 0.45) => { m.skin(0.3, 0.55); const l = limbOf(pts, { r0, r1, f0, f1, ph }); limbTube(ctx, m, l, { sides: 8, dense: 1, section: a => 1 + 0.08 * Math.cos(a * 5), glow: (t, T) => ctx.veins ? [pal.glow, 0.25 * ctx.veins] : null }); return l }
-  let gourds = 0; const most = Math.round(g.gourds)
-  const dress = (l, { hang = false, lie = true, every = 1 } = {}) => {
-    const N = l.nodes, step = Math.max(1, Math.round(N.length / (7 * g.leafy)))
+  const vine = (pts, f0, f1, ph, r0 = vr, r1 = vr * 0.45) => { m.skin(0.3, 0.55); const l = limbOf(even(pts), { r0, r1, f0, f1, ph }); limbTube(ctx, m, l, { sides: 8, dense: 1 / ctx.fine, section: a => 1 + 0.08 * Math.cos(a * 5), glow: (t, T) => ctx.veins ? [pal.glow, 0.25 * ctx.veins] : null }); take(l.nodes.map(q => [q.p, q.r * 1.2 + H * 0.005]), 'v', l); return l }
+  // Stalks are stems: they sway with the vine where they leave it and never beat, so what hangs on their end stays on it.
+  const stalk = (pts, r, q, c) => limbTube(ctx, m, limbOf(pts, { r0: r, r1: r, f0: q.flex, f1: q.flex, ph: q.phase }), { sides: 5, dense: 1, color: () => c })
+  // Fruit comes first: every vine's gourds are placed before anything else is drawn, each clear of the others and of other vines. Leaves
+  // then keep out of the fruit and other vines, and tendrils and flowers out of all of it, so nothing hangs through anything else; each is
+  // judged as a few balls. Leaves may lie over leaves, as foliage does.
+  // Vines are obstacles too, all but the one a thing grows from (own) near the spot it grows from (within keep of near).
+  const taken = [], hits = (balls, kinds, own, near, keep = 1e9) => balls.some(([c, r]) => taken.some(([q, k, w, id]) => kinds.includes(w) && !(id === own && Math.hypot(...sub(q, near ?? q)) < keep) && Math.hypot(...sub(c, q)) < r + k)), take = (balls, w, id) => { for (const b of balls) taken.push([...b, w, id]); return true }
+  let gourds = 0; const most = Math.round(g.gourds), vines = []
+  const dress = (l, opts = {}) => vines.push([l, opts])
+  // What grows at each node of a vine, decided before anything is drawn.
+  const plan1 = (l, { hang = false } = {}) => {
+    const N = l.nodes, step = Math.max(1, Math.round(N.length / (7 * g.leafy))), out = []
     for (let i = 2; i < N.length - 1; i += step) {
-      const q = N[i], d = norm(sub(N[i + 1].p, N[i - 1].p)), side = norm(cross(d, UP)), s = (i / step) % 2 ? 1 : -1, ph = q.phase + i * 0.03
-      m.bind(q.flex, q.phase)
-      // Leaf on a petiole standing up off the vine.
+      const q = N[i], d = norm(sub(N[i + 1].p, N[i - 1].p)), side = norm(cross(d, UP)), s = (i / step) % 2 ? 1 : -1, ph = q.phase + i * 0.03, at = { q, ph, l }
+      out.push(at)
+      // Leaf on a petiole standing up off the vine, judged as six balls over its fan and a string down its petiole.
       const pd = norm(add(add(mul(side, s * 0.45), UP), mul(d, 0.2))), pl = H * rng.range(0.07, 0.13) * (hang ? 0.7 : 1), pe = arcPts(q.p, pd, pl, 6, { goal: norm(add(mul(side, s), [0, 0.3, 0])), pull: 0.6 })
-      m.at(); limbTube(ctx, m, limbOf(pe, { r0: vr * 0.32, r1: vr * 0.22, f0: q.flex, f1: q.flex + 0.06, ph }), { sides: 5, dense: 1 })
-      const fwd = norm(add(mul(side, s), mul(d, 0.3))), lf = frame(pe[6], [0, 0, 0]), z = norm(add(UP, mul(fwd, -0.35))), y = norm(sub(fwd, mul(z, fwd[0] * z[0] + fwd[1] * z[1] + fwd[2] * z[2])))
-      m.bind(q.flex + 0.06, q.phase); palm(ctx, m, { o: pe[6], y, z, x: cross(y, z) }, H * g.leafSize * rng.range(0.75, 1.2), o, ph)
-      m.bind(q.flex, q.phase)
-      if (i % (step * 2) === 0) tendril(ctx, m, q.p, norm(add(mul(side, -s), [0, 0.5, 0])), H * 0.13 * o.tendril, ph + 0.3)
+      const fwd = norm(add(mul(side, s), mul(d, 0.3))), z = norm(add(UP, mul(fwd, -0.35))), y = norm(sub(fwd, mul(z, fwd[0] * z[0] + fwd[1] * z[1] + fwd[2] * z[2]))), x = cross(y, z), L = H * g.leafSize * rng.range(0.75, 1.2)
+      const fan = L => [[pe[6], L * 0.35], [mad(pe[6], y, L * 0.55), L * 0.45], [add(pe[6], add(mul(x, L * 0.55), mul(y, L * 0.25))), L * 0.4], [add(pe[6], add(mul(x, -L * 0.55), mul(y, L * 0.25))), L * 0.4], [add(pe[6], add(mul(x, L * 0.45), mul(y, -L * 0.4))), L * 0.35], [add(pe[6], add(mul(x, -L * 0.45), mul(y, -L * 0.4))), L * 0.35], ...pe.slice(1).map(p => [p, vr * 0.6])]
+      at.leaf = { pe, F: { o: pe[6], y, z, x }, L, fan }
+      if (i % (step * 2) === 0) { const td = norm(add(mul(side, -s), [0, 0.5, 0])), tl = H * 0.13 * o.tendril; at.coil = { td, tl, balls: [[mad(q.p, norm(add(td, UP)), tl * 0.5), tl * 0.45]] } }
       if (gourds < most && rng.chance(g.fruit) && i > 3) {
         const kind = o.kinds[rng.chance(0.65) ? 0 : 1], sz = H * rng.range(0.17, 0.32) * (BUILDS[kind].len > 1.3 ? 0.8 : 1), split = rng.chance(g.split), b = BUILDS[kind], wide = Math.max(...b.r.map(r => r[1])) * sz
-        let F
         const hangs = hang || q.p[1] > vr * 5, room = q.p[1] - b.len * sz * 1.1 - H * 0.03
         if (hangs && room < H * 0.02) continue
-        if (hangs) { const p = mad(q.p, UP, -vr * 2), dn = norm([rng.range(-0.15, 0.15), -1, rng.range(-0.15, 0.15)]); m.at(); tube(m, [q.p, mad(q.p, dn, H * 0.03), p], { sides: 5, radius: () => vr * 0.35, paint: () => m.flex(0).ink(pal.stemAt(0.7)).glow() }); F = frame(p, dn, side) }
-        else if (kind === 'round' || kind === 'turban') { const p = add(mad(q.p, side, s * wide * 1.1), [0, b.len * sz * 0.98, 0]); m.at(); tube(m, [q.p, add(mad(q.p, side, s * wide * 0.6), [0, b.len * sz * 1.1, 0]), p], { sides: 5, radius: () => vr * 0.4, paint: () => m.flex(0).ink(pal.stemAt(0.6)).glow() }); F = frame(p, [0, -1, 0], side) }
-        else { const out = norm(add(mul(side, s), mul(d, rng.range(-0.6, 0.6)))), lift = b.bend ? spine(b, 20).pts[17][0] * sz : 0, p = add(mad(q.p, side, s * vr * 2), [0, wide * 0.95 + lift, 0]); m.at(); tube(m, [q.p, add(mad(q.p, side, s * vr), [0, p[1] * 0.7, 0]), p], { sides: 5, radius: () => vr * 0.4, paint: () => m.flex(0).ink(pal.stemAt(0.6)).glow() }); F = frame(p, out, [0, -1, 0]) }
-        m.bind(q.flex, q.phase); gourd(ctx, m, F, sz, kind, o, { split, ph, tone: rng.range(-0.2, 0.3) }); gourds++
-      } else if (rng.chance(o.flower)) { const up = norm(add(UP, mul(side, -s * 0.5))), e = mad(q.p, up, H * 0.06); m.at(); tube(m, [q.p, e], { sides: 5, radius: () => vr * 0.25, paint: () => m.flex(0).ink(pal.stemAt(0.8)).glow() }); trumpet(ctx, m, frame(e, up), H * 0.045, ph) }
+        const j0 = [rng.range(-0.15, 0.15), rng.range(-0.15, 0.15)], m0 = rng.range(-0.6, 0.6), tone = rng.range(-0.2, 0.3)
+        // Where it would hang, stand or lie; the first of a few tries that is clear of other fruit and other vines wins.
+        const place = (k, e) => {
+          if (hangs) { const p = mad(q.p, UP, -vr * 2), dn = norm([j0[0] + e * 0.3, -1, j0[1] - e * 0.3]); return { st: [[q.p, mad(q.p, dn, H * 0.03), p], vr * 0.35, 0.7], F: frame(p, dn, side) } }
+          if (kind === 'round' || kind === 'turban') { const p = add(mad(q.p, side, k * wide * 1.1), mad([0, b.len * sz * 0.98, 0], d, e * wide)); return { st: [[q.p, add(mad(q.p, side, k * wide * 0.6), [0, b.len * sz * 1.1, 0]), p], vr * 0.4, 0.6], F: frame(p, [0, -1, 0], side) } }
+          const out = norm(add(mul(side, k), mul(d, m0 + e))), lift = b.bend ? spine(b, 20).pts[17][0] * sz : 0, p = add(mad(q.p, side, k * (vr * 2.5 + wide)), [0, wide * 0.95 + lift, 0]) // lying beside its vine, not on it
+          return { st: [[q.p, add(mad(q.p, side, k * (vr + wide * 0.5)), [0, p[1] * 0.7, 0]), p], vr * 0.4, 0.6], F: frame(p, out, [0, -1, 0]) }
+        }
+        for (const [k, e] of [[s, 0], [-s, 0], [s, 0.7], [-s, -0.7], [s, -0.7], [-s, 0.7]]) {
+          // Balls down its own bent spine, wings and all; peeled petals splay wide of the waist. Its stalk joins the vines in the way of others.
+          const { st, F } = place(k, e), sp = spine(b, 10), fin = o.wings ? 0.11 * b.len * sz : 0
+          const body = [0, 1, 3, 5, 7, 9].map(i => [add(F.o, add(mul(F.x, sp.pts[i][0] * sz), mul(F.y, sp.pts[i][1] * sz))), Math.max(table(b.r, i / 10), 0.08) * sz * 1.15 + fin]).concat(split ? [[mad(F.o, F.y, b.len * sz * 0.55), Math.max(wide, b.len * sz * 0.5) * 1.1]] : [])
+          if (!hits(body, ['g', 'v'], l, q.p, wide + vr * 4) && take(body, 'g') && take(even(st[0], 6).map(p => [p, vr]), 'v', l)) { at.gourd = { st, F, sz, kind, split, tone }; gourds++; break }
+        }
+      } else if (rng.chance(o.flower)) { const up = norm(add(UP, mul(side, -s * 0.5))), e = mad(q.p, up, H * 0.06); at.flower = { up, e, balls: [[mad(e, up, H * 0.03), H * 0.06]] } }
+    }
+    return out
+  }
+  const draw = nodes => {
+    for (const { q, ph, l, leaf, coil, gourd: gd, flower } of nodes) {
+      // A leaf crowded by fruit or a vine grows smaller, and only gives up when even a small one would not fit.
+      const L = [1, 0.8, 0.62].map(k => leaf.L * k).find(L => !hits(leaf.fan(L), ['g', 'v', 't', 'f'], l))
+      if (L && take(leaf.fan(L), 'l')) {
+        m.at(); limbTube(ctx, m, limbOf(leaf.pe, { r0: vr * 0.32, r1: vr * 0.22, f0: q.flex, f1: q.flex + 0.06, ph }), { sides: 5, dense: 1 })
+        m.bind(q.flex + 0.06, q.phase); palm(ctx, m, leaf.F, L, o, ph)
+      }
+      m.bind(q.flex, q.phase)
+      if (coil && !hits(coil.balls, ['g', 'l', 't', 'f', 'v'], l) && take(coil.balls, 't')) tendril(ctx, m, q.p, coil.td, coil.tl, ph + 0.3)
+      if (gd) { stalk(gd.st[0], gd.st[1], q, pal.stemAt(gd.st[2])); m.bind(q.flex, q.phase); gourd(ctx, m, gd.F, gd.sz, gd.kind, o, { split: gd.split, ph, tone: gd.tone }) }
+      if (flower && !hits(flower.balls, ['g', 'l', 't', 'f']) && take(flower.balls, 'f')) { stalk([q.p, flower.e], vr * 0.25, q, pal.stemAt(0.8)); m.bind(q.flex, q.phase); trumpet(ctx, m, frame(flower.e, flower.up), H * 0.045, ph) }
     }
   }
   // A path that crawls over the ground, turning as the soil tells it to.
@@ -128,12 +160,17 @@ export function gourdling(ctx, m) {
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), out = [Math.cos(a), 0, Math.sin(a)], pts = arcPts(top, norm(add(out, [0, 0.9, 0])), H * rng.range(0.7, 1.05), ctx.k(24, 12), { axis: norm(cross(out, UP)), turn: -rng.range(2.2, 3), wob: 0.05, q: i }); dress(vine(pts.filter(p => p[1] > H * 0.06), 0.35, 1, i / n), { hang: true }) }
   } else if (plan === 'mound') {
     const big = H * rng.range(0.42, 0.55), kind = rng.pick(['round', 'turban', 'egg'])
-    m.bind(0, 0); gourd(ctx, m, frame([0, BUILDS[kind].len * big * 0.97, 0], [0, -1, 0]), big, kind, o, { split: rng.chance(0.6), ph: 0, tone: 0.1 })
+    const F = frame([0, BUILDS[kind].len * big * 0.97, 0], [0, -1, 0]), wide = Math.max(...BUILDS[kind].r.map(x => x[1])) * big
+    m.bind(0, 0); gourd(ctx, m, F, big, kind, o, { split: rng.chance(0.6), ph: 0, tone: 0.1 }); take([0.2, 0.5, 0.8].map(t => [mad(F.o, F.y, BUILDS[kind].len * big * t), wide]), 'g')
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, r = Math.max(...BUILDS[kind].r.map(x => x[1])) * big * 0.9; dress(vine(crawl([Math.cos(a) * r, 0, Math.sin(a) * r], a + 0.6, H * rng.range(0.6, 0.9), ctx.k(26, 12)), 0, 0.2, i / n)) }
   } else {
     const hoop = plan === 'loops' ? H * rng.range(0.25, 0.45) : 0
-    turned(m.at().bind(0, 0), [0, 0, 0], UP, vr * 3, [[1, 0], [1.3, 0.5], [0.9, 1.2], [0.4, 1.8], [0, 2]], { sides: ctx.sides(10), paint: v => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.1 + v * 0.3), 0.6).glow() })
+    // The knob the vines leave from is their own root: stem, so it swells with them and never beats.
+    m.at().root([0, 0, 0], UP, false).bind(0, 0); m.held = true
+    turned(m, [0, 0, 0], UP, vr * 3, [[1, 0], [1.3, 0.5], [0.9, 1.2], [0.4, 1.8], [0, 2]], { sides: ctx.sides(10), paint: v => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.1 + v * 0.3), 0.6).glow() }); m.held = false
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3); dress(vine(crawl([0, 0, 0], a, H * rng.range(0.6, 0.95), ctx.k(30, 14), hoop, hoop ? 0 : H * rng.range(0.25, 0.5)), 0, hoop ? 0.45 : 0.3, i / n), { hang: false }) }
   }
+  const nodes = vines.map(([l, opts]) => plan1(l, opts))
+  nodes.forEach(draw)
   m.at()
 }

@@ -14,6 +14,15 @@ export const limbOf = (pts, { r0, r1, f0 = 0, f1 = 1, ph = 0, taper = 1, flare =
   dir: norm(sub(pts[pts.length - 1], pts[pts.length - 2])), depth,
 })
 
+/** The same path with its points spaced evenly along it. Stems take each ring's centre by its share of the points, so uneven points would
+ *  set rings swelling about a centre further along the stem than the ring itself. */
+export function even(pts, n = pts.length - 1) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(...sub(pts[i], pts[i - 1])))
+  const out = []; let j = 0
+  for (let i = 0; i <= n; i++) { const s = L[L.length - 1] * i / n; while (j < L.length - 2 && L[j + 1] < s) j++; const t = (s - L[j]) / (L[j + 1] - L[j] || 1); out.push(add(pts[j], mul(sub(pts[j + 1], pts[j]), clamp(t)))) }
+  return out
+}
+
 /** Leave p along d and bend round axis by `turn` radians over length L. Optional pull towards goal and a slow wobble. */
 export function arcPts(p, d, L, n, { axis, turn = 0, goal, pull = 0, wob = 0, q = 0 } = {}) {
   const pts = []; d = norm(d)
