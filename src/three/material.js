@@ -96,7 +96,7 @@ const instanceMatrixOf = builder => {
   return mat4(...[0, 4, 8, 12].map(o => f(new THREE.InterleavedBufferAttribute(M, 4, o))))
 }
 /** A point in a copy's own frame: the inverse of an affine matrix, from its columns. */
-const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(a.dot(r0)) }
+const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz), det = a.dot(r0); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(det.abs().max(1e-12).mul(det.lessThan(0).select(-1, 1))) }
 
 /** The motion law of src/motion.js in TSL. Keep the two the same. W: this copy's own time (see VARY). Gusts keep the world's
  *  time, so they still travel through a field; a copy's own flutter and search run on its own. */
