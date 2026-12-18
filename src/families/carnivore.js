@@ -40,7 +40,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'maw', name: 'Groundmaws', habitat: 'dryland', echo: 'trapdoor spiders and antlion pits',
+  id: 'groundmaw', name: 'Groundmaws', habitat: 'dryland', echo: 'trapdoor spiders and antlion pits',
   about: 'A ring of hooked teeth flush with the dust round a lit pit, whiskers laid out over the ground and a lure held up on a wavering stalk. Step near and the ring puckers shut and the lure drops into the hole.',
   height: [0.4, 1.8], palettes: ['Dust lily', 'Sulphur vent', 'Copper dusk', 'Mango shade', 'Salt rose', 'Blood moon', 'Kelp forge', 'Hot spring', 'Ember reef', 'Royal rot', 'Pearl moth', 'Coral noon'], skins: { plain: 4, mottled: 3, marbled: 1 }, nouns: ['maw', 'pit', 'trapdoor', 'gape', 'well'],
   genes: { tipSize: [0.85, 1.2], ...TRAP, sink: [0.25, 0.4], whole: [0.2, 0.4], shrink: [0, 0.1], recover: [6, 14], sense: [0.75, 0.95], spark: [0.3, 0.8], throb: [0.2, 0.5], tempo: [0.3, 0.7], restless: [0.2, 0.5], breath: [0, 0], beat: [0, 0], wave: [0, 0], run: [0, 0.3], ring: [0.2, 0.7] },
