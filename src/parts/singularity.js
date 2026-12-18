@@ -852,29 +852,38 @@ ORGANS.singularity = (ctx, m, f, R) => {
 
 function pickSpots(m, H) {
   const lists = [m.solid, m.veil], T = (m.solid.length + m.veil.length) / 3
-  const tri = new Uint32Array(T * 3), kind = new Uint8Array(T), cdf = new Float64Array(T)
-  const P = m.posA, long = (H * 0.22) ** 2; let t = 0, sum = 0
+  const tri = new Uint32Array(T * 3), area = new Float64Array(T), tier = new Uint8Array(T), cdf = new Float64Array(T)
+  const P = m.posA, R = m.rootA, long = (H * 0.22) ** 2, sums = [0, 0, 0]
+  let t = 0
   lists.forEach((L, k) => {
     for (let a = 0; a < L.length; a += 3, t++) {
-      const A = L[a] * 3, B = L[a + 1] * 3, C = L[a + 2] * 3
+      const i0 = L[a], i1 = L[a + 1], i2 = L[a + 2]
+      const A = i0 * 3, B = i1 * 3, C = i2 * 3
       const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2]
       const vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2]
       const sliver = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2) > long
       const midY = (P[A + 1] + P[B + 1] + P[C + 1]) / 3
-      // Prefer solid upper stems/branches above 22% height.
-      const weight = (sliver || midY < H * 0.22) ? 0 : (k === 0 ? 1 : 0.2) * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5
-      tri[t * 3] = L[a]; tri[t * 3 + 1] = L[a + 1]; tri[t * 3 + 2] = L[a + 2]; kind[t] = k; cdf[t] = sum += weight
+      tri[t * 3] = i0; tri[t * 3 + 1] = i1; tri[t * 3 + 2] = i2
+      if (sliver || midY < H * 0.22) continue
+      const w = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5
+      // Prefer sturdy upper stems (part === 0, pivot above ground) over loose parts and thin veils/leaves.
+      const stem = k === 0 && !R[i0 * 7 + 6] && !R[i1 * 7 + 6] && !R[i2 * 7 + 6]
+        && R[i0 * 7 + 1] > H * 0.02 && R[i1 * 7 + 1] > H * 0.02 && R[i2 * 7 + 1] > H * 0.02
+      const tr = stem ? 0 : k === 0 ? 1 : 2
+      area[t] = w; tier[t] = tr; sums[tr] += w
     }
   })
-  return { T, tri, kind, cdf, sum }
+  const maxTier = sums[0] > 0 && sums[0] >= sums[1] * 0.08 ? 0 : (sums[0] + sums[1]) > 0 ? 1 : 2
+  let sum = 0
+  for (let i = 0; i < T; i++) cdf[i] = sum += (tier[i] <= maxTier ? area[i] : 0)
+  return { T, tri, cdf, sum }
 }
 
-function stickTo(m, hostV, hostAlong, from) {
+function stickTo(m, hostV, hostAlong, from, root7 = null, bind4 = null) {
   const R = m.rootA, B = m.bindA, S = m.skinA
   for (let i = from; i < m.n; i++) {
-    for (let k = 0; k < 7; k++) R[i * 7 + k] = R[hostV * 7 + k]
-    B[i * 4] = B[hostV * 4]; B[i * 4 + 1] = B[hostV * 4 + 1]
-    B[i * 4 + 2] = B[hostV * 4 + 2]; B[i * 4 + 3] = B[hostV * 4 + 3]
+    for (let k = 0; k < 7; k++) R[i * 7 + k] = root7 ? root7[k] : R[hostV * 7 + k]
+    for (let k = 0; k < 4; k++) B[i * 4 + k] = bind4 ? bind4[k] : B[hostV * 4 + k]
     S[i * 4 + 3] = hostAlong
   }
 }
@@ -892,13 +901,13 @@ export function sproutSingularities(ctx, m) {
 
   const sizeScale = clamp(ctx.g.holeSize ?? 1, 0.4, 2)
   const baseR = clamp(H * 0.048 * sizeScale / Math.max(1, Math.sqrt(count) * 0.48), H * 0.022, H * 0.11)
-  const placed = [], P = m.posA, N = m.norA, R0 = m.rootA, S = m.skinA, initN = m.n
+  const placed = [], P = m.posA, N = m.norA, R0 = m.rootA, B0 = m.bindA, S = m.skinA, initN = m.n
   const step = Math.max(1, Math.floor(initN / 900)), tries = count * 22
   const samePivot = (i, j) => { for (let k = 0; k < 7; k++) if (R0[i * 7 + k] !== R0[j * 7 + k]) return false; return true }
 
   for (let attempt = 0; attempt < tries && placed.length < count && m.triangles < 110000; attempt++) {
     const u = rng.next() * sf.sum; let lo = 0, hi = sf.T - 1
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (sf.cdf[mid] < u) lo = mid + 1; else hi = mid }
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (sf.cdf[mid] <= u) lo = mid + 1; else hi = mid }
     const a = sf.tri[lo * 3], b = sf.tri[lo * 3 + 1], c = sf.tri[lo * 3 + 2]
     const r1 = Math.sqrt(rng.next()), r2 = rng.next(), w = [1 - r1, r1 * (1 - r2), r1 * r2]
     const p = [0, 1, 2].map(k => P[a * 3 + k] * w[0] + P[b * 3 + k] * w[1] + P[c * 3 + k] * w[2])
@@ -911,7 +920,10 @@ export function sproutSingularities(ctx, m) {
     if (estC[1] < r * 2.2) continue
     if (placed.some(q => dist(q.c, estC) < (q.r + r) * 2.8)) continue
 
-    const hostV = w[0] > w[1] ? (w[0] > w[2] ? a : c) : (w[1] > w[2] ? b : c)
+    // Pick the closest triangle corner as hostV so stretched tube segments stay anchored to the right ring.
+    const d2 = i => (P[i * 3] - p[0]) ** 2 + (P[i * 3 + 1] - p[1]) ** 2 + (P[i * 3 + 2] - p[2]) ** 2
+    const da = d2(a), db = d2(b), dc = d2(c)
+    const hostV = da <= db ? (da <= dc ? a : c) : (db <= dc ? b : c)
     // Ensure the pod's outer reach does not collide with another pivot's tissue (prevents tearing).
     let blocked = false
     const clearSq = (r * 2.55) ** 2
@@ -922,7 +934,28 @@ export function sproutSingularities(ctx, m) {
     }
     if (blocked) continue
 
-    const hostAlong = S[hostV * 4 + 3]
+    // On a continuous stem triangle, interpolate the stem axis and flex at p so the pod swells purely radially with it.
+    let root7 = null, bind4 = null, hostAlong = S[hostV * 4 + 3]
+    const sameStem = !R0[a * 7 + 6] && !R0[b * 7 + 6] && !R0[c * 7 + 6]
+      && !B0[a * 4 + 2] && !B0[b * 4 + 2] && !B0[c * 4 + 2]
+      && Math.abs(B0[a * 4 + 1] - B0[b * 4 + 1]) < 0.01 && Math.abs(B0[a * 4 + 1] - B0[c * 4 + 1]) < 0.01
+      && Math.hypot(R0[a * 7] - R0[b * 7], R0[a * 7 + 1] - R0[b * 7 + 1], R0[a * 7 + 2] - R0[b * 7 + 2]) < H * 0.14
+      && Math.hypot(R0[a * 7] - R0[c * 7], R0[a * 7 + 1] - R0[c * 7 + 1], R0[a * 7 + 2] - R0[c * 7 + 2]) < H * 0.14
+    if (sameStem) {
+      root7 = [
+        R0[a * 7] * w[0] + R0[b * 7] * w[1] + R0[c * 7] * w[2],
+        R0[a * 7 + 1] * w[0] + R0[b * 7 + 1] * w[1] + R0[c * 7 + 1] * w[2],
+        R0[a * 7 + 2] * w[0] + R0[b * 7 + 2] * w[1] + R0[c * 7 + 2] * w[2],
+        0, 1, 0, 0,
+      ]
+      bind4 = [
+        B0[a * 4] * w[0] + B0[b * 4] * w[1] + B0[c * 4] * w[2],
+        B0[hostV * 4 + 1],
+        0,
+        0,
+      ]
+      hostAlong = S[a * 4 + 3] * w[0] + S[b * 4 + 3] * w[1] + S[c * 4 + 3] * w[2]
+    }
     const from = m.n
     const multiHue = count >= 4 && rng.chance(0.55)
     const tint = multiHue ? rng.pick(HOLE_TINTS) : [1, 1, 1]
@@ -933,7 +966,7 @@ export function sproutSingularities(ctx, m) {
       tilt: clamp((ctx.g.discTilt ?? 0.35) + rng.range(-0.45, 0.45), -1.2, 1.2),
       tint, discOut: rng.range(2.5, 3.2),
     })
-    stickTo(m, hostV, hostAlong, from)
+    stickTo(m, hostV, hostAlong, from, root7, bind4)
     // Point the recorded lens at the re-stuck host vertex so its motion matches the host surface identically.
     const last = ctx.lenses[ctx.lenses.length - 1]
     last.host = from

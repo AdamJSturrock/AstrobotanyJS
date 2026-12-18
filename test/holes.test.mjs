@@ -259,6 +259,7 @@ test('createField copies each follow their own instance matrix, wind phase and l
 test('all singularity families, stock singularity tips and sprouted pods stay anchored over a beat', () => {
   const cases = [
     { label: 'holefruit', g: { family: 'holefruit', seed: 11, genes: { beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
+    { label: 'holefruit hanging', g: { family: 'holefruit', seed: 402, genes: { holeSize: 0.75, holeCount: 10, beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
     { label: 'singularityvine', g: { family: 'singularityvine', seed: 12, genes: { beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
     { label: 'tidalcage', g: { family: 'tidalcage', seed: 13, genes: { beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
     { label: 'stock smooth tip', g: { family: 'netwood', seed: 14, stem: 'smooth', tip: 'singularity', genes: { girth: 0.025, beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
