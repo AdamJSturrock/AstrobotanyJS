@@ -186,7 +186,7 @@ export class PlantMesh {
     const far = r => Math.hypot(...r.side) + Math.hypot(...r.tall)
     // Whether a stem piece has more than one pivot (a centre-line tube or skin-rooted surface, not one body swelling about a single point).
     const multiPivot = s => s.line ??= s.verts.some(i => R[i * 7] !== R[s.first * 7] || R[i * 7 + 1] !== R[s.first * 7 + 1] || R[i * 7 + 2] !== R[s.first * 7 + 2])
-    const onto = (at, o, busy) => {
+    const onto = (at, o, busy, whole = false) => {
       if (!R[at * 7 + 6]) {
         const body = pieces[pieceOf[at]], deep = solveStem(body, busy), sway = [B[at * 4], B[at * 4 + 1]], t = at * 7
         // A stem vertex rooted on its own skin (P === R) does not swell about its pivot; on a centre-line stem (one pivot per ring),
@@ -194,7 +194,7 @@ export class PlantMesh {
         const ux = P[at * 3] - R[t], uy = P[at * 3 + 1] - R[t + 1], uz = P[at * 3 + 2] - R[t + 2], thick = Math.hypot(ux, uy, uz), ol = Math.hypot(...o)
         let d = o
         if (thick < floor * 0.05) d = [0, 0, 0]
-        else if (ol > 0 && multiPivot(body)) { const proj = o[0] * ux + o[1] * uy + o[2] * uz; if (Math.abs(proj) < ol * thick * 0.7 || ol > thick * 1.15) { const k = Math.max(-1.5, Math.min(1.5, proj / (thick * thick))); d = [ux * k, uy * k, uz * k] } }
+        else if (ol > 0 && multiPivot(body) && !whole) { const proj = o[0] * ux + o[1] * uy + o[2] * uz; if (Math.abs(proj) < ol * thick * 0.7 || ol > thick * 1.15) { const k = Math.max(-1.5, Math.min(1.5, proj / (thick * thick))); d = [ux * k, uy * k, uz * k] } }
         return deep && (deep.stem || far(deep) > Math.hypot(...d))
           ? { side: d.map((v, c) => v + deep.side[c]), tall: deep.tall, stem: deep.stem, flex: deep.flex, beat: deep.beat, quiet: deep.quiet, sway, bodyAt: deep.bodyAt }
           : { side: d, tall: [0, 0, 0], stem: true, flex: sway[0], beat: 0, quiet: false, sway, bodyAt: at }
@@ -264,7 +264,8 @@ export class PlantMesh {
           }
           if (!s.moved && !R[t + 6] && s.verts.every(i => Math.abs(R[i * 7] - R[t]) + Math.abs(R[i * 7 + 1] - R[t + 1]) + Math.abs(R[i * 7 + 2] - R[t + 2]) < floor * 0.05)) s.keepHost = true
           {
-            const r = onto(at, [R[c] - R[t], R[c + 1] - R[t + 1], R[c + 2] - R[t + 2]], busy), f0 = B[from * 4], df = r.sway[0] - f0, dph = r.sway[1] - B[from * 4 + 1]; if (!r.stem) r.grows = true
+            const whole = !s.moved && !keep && Math.hypot(R[c] - R[t], R[c + 1] - R[t + 1], R[c + 2] - R[t + 2]) > thick * 1.15 && s.verts.every(i => R[i * 7] === R[j] && R[i * 7 + 1] === R[j + 1] && R[i * 7 + 2] === R[j + 2])
+            const r = onto(at, [R[c] - R[t], R[c + 1] - R[t + 1], R[c + 2] - R[t + 2]], busy, whole), f0 = B[from * 4], df = r.sway[0] - f0, dph = r.sway[1] - B[from * 4 + 1]; if (!r.stem) r.grows = true
             if (Math.abs(dph) > 0.01 && Math.abs(dph) < 0.2 && s.verts.every(i => B[i * 4 + 1] + dph >= 0 && B[i * 4 + 1] + dph < 1)) for (const i of s.verts) B[i * 4 + 1] += dph
             if (Math.abs(df) > 0.02 && Math.abs(df) < 0.15) for (const i of s.verts) B[i * 4] = f0 < 1 ? clamp(r.sway[0] + (B[i * 4] - f0) * (1 - r.sway[0]) / (1 - f0)) : r.sway[0]
             if (Math.hypot(...r.side) + Math.hypot(...r.tall) > height * 0.005) s.done = r
