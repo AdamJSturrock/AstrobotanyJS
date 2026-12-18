@@ -313,7 +313,7 @@ export const SHOTS = [
     async build(ctx) {
       const make = (name, o) => {
         const look = lookOf(name, o.look), r = room(ctx, look, { floor: o.floor ?? 120, size: 22, fov: 34, far: 4000, fog: o.fog ?? [25, 110], ground: o.ground ? { emissive: o.ground } : null, background: o.background })
-        r.scene.add(plantWorld(name, 44, { seed: o.seed ?? 4, detail: 0.25 * ctx.detail, species: 9 }))
+        r.scene.add(plantWorld(name, 44, { seed: o.seed ?? 4, detail: 0.25 * ctx.detail, species: 9, tint: 0 }))
         if (o.extra) r.scene.add(o.extra(r))
         return { r, f: finish(r.scene, r.camera, { bloom: o.bloom ?? 0.5, dof: [16, 14, 1] }), name, o }
       }
@@ -355,7 +355,7 @@ export const SHOTS = [
     async build(ctx) {
       const look = { ...LOOKS.night, sky: '#141a3a', low: '#03040c' }, r = room(ctx, look, { floor: 90, size: 30, fov: 36, far: 600, fog: [30, 120], background: stars('#04061a') })
       const hero = plant(ctx, resolve({ family: 'netwood', seed: 25 }), { detail: 0.8, height: 13 }); r.scene.add(hero)
-      const forest = plantWorld('Red dwarf jungle', { x: 0, z: -14, width: 90, depth: 50 }, { seed: 3, detail: 0.22 * ctx.detail, species: 9 }); r.scene.add(forest)
+      const forest = plantWorld('Red dwarf jungle', { x: 0, z: -14, width: 90, depth: 50 }, { seed: 3, detail: 0.22 * ctx.detail, species: 9, tint: 0 }); r.scene.add(forest)
             const dust = motes(300, [40, 14, 40], [0, 0, 0], '#7ff7ff', 0.03); r.scene.add(dust)
       const f = finish(r.scene, r.camera, { bloom: 0.9 })
       return { ...f, camera: r.camera, update(lt) {

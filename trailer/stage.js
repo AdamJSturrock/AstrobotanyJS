@@ -78,7 +78,7 @@ export function room(ctx, look, { fov = 32, near = 0.05, far = 800, floor = 12, 
   scene.backgroundNode = background ?? vec4(mix(u.sky, u.low, smoothstep(0.05, 0.95, screenUV.sub(vec2(0.5, 0.35)).length().mul(1.2))), 1)
   scene.environment = ctx.env; scene.environmentIntensity = look.env ?? 0.5
   const sun = new THREE.DirectionalLight(look.sun[0], look.sun[1]); sun.position.set(...sunAt).normalize().multiplyScalar(size * 3)
-  sun.castShadow = size < 60; Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: size * 8 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02
+  sun.castShadow = size < 20; Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: size * 8 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02
   const rim = new THREE.DirectionalLight(look.rim[0], look.rim[1]); rim.position.set(5, 3, -8)
   scene.add(sun, rim)
   // Haze by depth, drawn by post() rather than three's fog: fog costs every plant material a varying, and the thin plant
