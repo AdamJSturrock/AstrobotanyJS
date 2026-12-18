@@ -47,7 +47,7 @@ defineFamily({
   nouns: ['eye', 'watcher', 'gaze', 'ocellus', 'blink'],
   genes: {
     girth: [0.013, 0.024], arms: [3, 6], spread: [0.3, 0.9], tipSize: [0.85, 1.25],
-    petals: [10, 16, 12, 'Outer petals', 'tips'], squint: [0.15, 0.48, 0.28, 'Lid closure', 'tips'],
+    petals: [10, 16, 12, 'Outer petals', 'tips'], squint: [0.12, 0.36, 0.22, 'Lid closure', 'tips'],
     beat: [0.18, 0.42], tempo: [0.14, 0.34], shy: [0.75, 0.98], whole: [0, 0.1], shrink: [0, 0.15], duck: [0, 0.15], sink: [0, 0], shut: [0.75, 1], snap: [0.75, 0.98], recover: [1.5, 4], flash: [0.45, 0.95], spark: [0.25, 0.75], ring: [0.2, 0.65],
   },
   build: buildEyebloom,
@@ -106,7 +106,7 @@ defineFamily({
   nouns: ['poppy', 'veil', 'silk', 'goblet', 'film'],
   genes: {
     girth: [0.007, 0.013], arms: [3, 6], spread: [0.3, 0.95], tipSize: [0.85, 1.25],
-    crinkle: [0.6, 1.4, 1.0, 'Silk crumple', 'tips'], stamens: [36, 72, 54, 'Dark stamens', 'tips'],
+    crinkle: [0.5, 1.15, 0.85, 'Silk crumple', 'tips'], stamens: [36, 72, 54, 'Dark stamens', 'tips'],
     wave: [0.45, 0.95], restless: [0.35, 0.9], ring: [0.3, 0.75], spark: [0.25, 0.65], beat: [0.05, 0.25],
   },
   build: buildVeilpoppy,
@@ -198,6 +198,7 @@ defineFamily({
     girth: [0.02, 0.042], arms: [4, 6], spread: [0.3, 0.95], tipSize: [0.85, 1.28],
     petals: [9, 15, 12, 'Moon petals', 'tips'], stamens: [48, 86, 68, 'Stamens', 'tips'],
     throb: [0.18, 0.48], breath: [0.08, 0.28], tempo: [0.08, 0.2], ring: [0.3, 0.75], run: [0.25, 0.65], beat: [0, 0.12],
+    shy: [0.55, 0.9], whole: [0, 0.1], shrink: [0.05, 0.2], duck: [0, 0.15], shut: [0.78, 1], snap: [0.35, 0.7], recover: [3, 8],
   },
   build: buildNightbloom,
 })
@@ -211,7 +212,7 @@ defineFamily({
   nouns: ['prism', 'crystal', 'shard', 'gem', 'facet'],
   genes: {
     girth: [0.011, 0.022], arms: [3, 5], spread: [0.3, 0.9], tipSize: [0.85, 1.25],
-    petals: [6, 9, 7, 'Crystal petals', 'tips'], dispersion: [0.5, 0.95, 0.75, 'Light split', 'tips'],
+    petals: [6, 9, 7, 'Crystal petals', 'tips'], dispersion: [0.68, 1.0, 0.86, 'Light split', 'tips'],
     beat: [0, 0.05], breath: [0, 0.05], restless: [0, 0.08], spark: [0.65, 1], ring: [0.45, 0.95], sharp: [0.6, 1], signal: [0.2, 0.55],
   },
   build: buildPrismbloom,

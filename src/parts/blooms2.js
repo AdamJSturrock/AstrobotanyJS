@@ -114,6 +114,14 @@ export function rigid(m, fn) {
   }
 }
 
+/** Ensure a turned() profile closes cleanly to r = 0 at both bottom and top so no open solid edges remain. */
+export function rooted(profile, d = 0.12) {
+  const out = profile.slice()
+  if (out[0][0] > 1e-5) out.unshift([0, out[0][1] - d])
+  if (out[out.length - 1][0] > 1e-5) out.push([0, out[out.length - 1][1] + 0.04])
+  return out
+}
+
 /** Close any open solid rings written since index t0 (such as the underside of a stalk foot). */
 export function sealCap(m, t0) {
   const L = m.solid, next = new Map(), count = new Map(), key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
@@ -161,7 +169,7 @@ export function sculptStalk(ctx, m, pts, r0, r1, {
   const { pal, lit } = ctx, P = evenPath(pts, Math.max(8, pts.length - 1)), fs = frames(P), N = P.length - 1
   const t0 = inside / (fs.length_ || 1), tri = m.solid.length
   m.at()
-  tube(m, fs, {
+  const base = tube(m, fs, {
     keepRoot: true, sides: ctx.sides(sides), cap: 'round', facets,
     radius: t => Math.max(ctx.height * 0.0018, mix(r0, r1, t ** 0.85) * (1 + flare * Math.exp(-t * 14))) * (inside ? Math.sqrt(smooth(0, t0, t)) : 1),
     section: !facets && ribs ? a => 1 - ribDepth * Math.abs(Math.cos(a * ribs * 0.5)) ** 1.8 : undefined,
@@ -173,8 +181,24 @@ export function sculptStalk(ctx, m, pts, r0, r1, {
         .skin(soft, gloss, pearl).ink(ctx.mark(c, p, t), ctx.ground(p)).glow(pal.glow, smooth(0.65, 1, t) * glow * lit)
     },
   })
-  sealCap(m, tri)
+  if (facets >= 3) {
+    // Faceted tubes split corner indices for flat shading; cap the open bottom ring explicitly when not buried.
+    if (!inside) {
+      const k = Math.round(facets), per = Math.max(1, Math.round(ctx.sides(sides) / k)), cols = k * (per + 1)
+      const s0 = base, c = P[0], n = mul(fs[0].y, -1), ci = m.v(c[0], c[1], c[2], n[0], n[1], n[2])
+      for (const [A, w] of [['inkA', 4], ['glowA', 4], ['skinA', 4], ['bindA', 4], ['rootA', 7]]) m[A].set(m[A].slice(s0 * w, s0 * w + w), ci * w)
+      for (let i = 0; i < cols; i++) if (i % (per + 1) !== per) m.solid.push(ci, base + i, base + (i + 1) % cols)
+    }
+  } else sealCap(m, tri)
   return { pts: P, fs, top: P[N], dir: fs[N].y, bind: [f1, ph], f0 }
+}
+
+/** Closed solid tube along a path: caps both ends cleanly so no solid open edges remain. */
+export function solidTube(m, path, opts = {}) {
+  const t0 = m.solid.length
+  const res = tube(m, path, { cap: 'round', ...opts })
+  sealCap(m, t0)
+  return res
 }
 
 /** Translucent glass tube along a path, useful for glass veins, spurs and medusa filaments. */
@@ -211,11 +235,11 @@ export function iridColor(ctx, key = 'irid2', spread = 140) {
   })
 }
 
-/** Full spectral rainbow ramp anchored to the plant's palette hue for true crystal prism dispersion. */
+/** Full saturated spectral rainbow ramp for vivid crystal prism light-splitting. */
 export function prismSpectrum(ctx, key = 'prism-rainbow') {
   return ctx.once(key, r => {
     const h0 = r.range(0, 360), dir = r.sign()
-    const stops = Array.from({ length: 7 }, (_, i) => oklch(0.84, 0.21, h0 + i * 60 * dir))
+    const stops = Array.from({ length: 7 }, (_, i) => oklch(0.6, 0.25, h0 + i * 60 * dir))
     const fn = ramp(stops)
     return x => fn(((x % 1) + 1) % 1)
   })
@@ -278,9 +302,12 @@ export function sculptPetal(ctx, m, f, L, shape = {}, {
     if (o.pleats) z += w * 0.1 * Math.cos(s * Math.PI * o.pleats) * smooth(0.1, 0.85, y)
     if (o.ruffle) z += o.ruffle * w * (q ** 2 + 0.55 * y ** 5) * smooth(0.15, 0.65, y) * (Math.sin((y + q * w) * o.waves * TAU + ph + side) + 0.38 * Math.sin((y * 2.2 + q) * o.waves * TAU + ph * 2))
     if (o.crinkle) {
-      const f1 = o.crinkleFreq, c1 = Math.sin(s * f1 * 2.1 + y * f1 * 1.4 + o.seed) * Math.cos(y * f1 * 2.3 - s * f1 * 0.9 + o.seed * 1.7)
-      const c2 = Math.sin(s * f1 * 4.3 - y * f1 * 3.1 + o.seed * 2.3) * 0.45
-      z += o.crinkle * W * 0.16 * (c1 + c2) * smooth(0.08, 0.35, y) * (0.45 + 0.55 * q)
+      // Smooth billowing silk folds kept well inside grid Nyquist so thin-film petals drape softly without spikes.
+      const f1 = clamp(o.crinkleFreq, 2.2, 4.2)
+      const pleat = Math.sin(s * Math.PI * 2.5 + o.seed) * 0.55
+      const billow = Math.sin(s * f1 + y * f1 * 0.9 + o.seed) * Math.cos(y * f1 * 1.05 - s * f1 * 0.65 + o.seed * 1.4)
+      const softCrease = Math.sin(s * f1 * 1.7 - y * f1 * 1.25 + o.seed * 2.1) * 0.28
+      z += o.crinkle * W * 0.088 * (pleat + billow + softCrease) * smooth(0.08, 0.4, y) * (0.42 + 0.58 * q)
     }
     const t = o.twist * y, ct = Math.cos(t), st = Math.sin(t), X = x * ct - z * st, Z = x * st + z * ct
     const [Y0, Z0, a] = spine(y)
@@ -363,19 +390,19 @@ export function stamen(ctx, m, base, dir, L, {
   }
   const e = pts[steps], ed = norm(sub(e, pts[steps - 1]))
   m.at()
-  tube(m, cleanPath(pts), {
-    keepRoot: true, sides: ctx.sides(5), radius: t => r * (1.15 - 0.5 * t), cap: 'none',
+  solidTube(m, cleanPath(pts), {
+    keepRoot: true, sides: ctx.sides(5), radius: t => r * (1.15 - 0.5 * t), cap: 'round',
     paint: t => m.flex(L * sway, t, phase).skin(0.6, 0.55).ink(filInk ? filInk(t) : pal.threadAt(0.2 + t * 0.7), 0.55 + 0.45 * t).glow(pal.glow, t * t * filGlow * lit),
   })
   m.flex(L * sway, 1, phase)
   if (antherKind === 'anther') {
     const sDir = norm(add(cross(ed, ax), mul(ed, 0.25)))
-    turned(m, mad(e, sDir, -r * antherScale * 0.9), sDir, r * antherScale * 0.55, PROFILES.drop, {
+    turned(m, mad(e, sDir, -r * antherScale * 0.9), sDir, r * antherScale * 0.55, rooted(PROFILES.drop), {
       sides: ctx.sides(6),
       paint: v => m.skin(0.55, 0.75, 0.2).ink(antherInk ? antherInk(v) : mixc(pal.tip, pal.glow2, v * 0.5), 0.7 + 0.3 * v).glow(pal.glow2, antherGlow * lit),
     })
   } else {
-    const prof = PROFILES[antherKind] ?? PROFILES.ball
+    const prof = rooted(PROFILES[antherKind] ?? PROFILES.ball)
     turned(m, mad(e, ed, -r * antherScale * 0.45), ed, r * antherScale * 0.55, prof, {
       sides: ctx.sides(6),
       paint: v => m.skin(0.6, 0.85, 0.25).ink(antherInk ? antherInk(v) : mixc(pal.tip, pal.glow2, v * 0.4), 0.7 + 0.3 * v).glow(pal.glow2, antherGlow * lit),
@@ -417,13 +444,12 @@ export function basalFoliage(ctx, m, base, {
   const a0 = rng.range(0, TAU), footP = [base[0], Math.max(0, base[1]), base[2]]
   const f = { o: footP, x: [1, 0, 0], y: UP, z: [0, 0, 1] }
   // Grounded fleshy crown sheath uniting all basal leaves and the stem foot into the soil.
-  const crownR = Math.max(r0 * 1.15, L * 0.045), tri0 = m.solid.length
+  const crownR = Math.max(r0 * 1.15, L * 0.045)
   m.at().bind(0, phase).flex(0).glow()
-  turned(m, footP, UP, crownR, [[1.05, 0], [0.95, 0.35], [0.65, 0.68], [0, 0.8]], {
+  turned(m, footP, UP, crownR, rooted([[1.05, 0], [0.95, 0.35], [0.65, 0.68], [0, 0.8]], 0.05), {
     sides: ctx.sides(10), section: a => 1 + 0.06 * Math.cos(a * 5),
     paint: v => m.root(footP, UP, false).skin(0.35, gloss * 0.8, pearl).ink(tint(pal.stemAt(0.08 + v * 0.25), dark * 0.85), 0.55 + 0.45 * v).glow(),
   })
-  sealCap(m, tri0)
   m.at().bind(0, phase)
   for (let i = 0; i < n; i++) {
     const q = i / Math.max(1, n - 1), a = a0 + i * GOLDEN + rng.range(-0.18, 0.18)
@@ -482,19 +508,23 @@ export function crystalPetal(ctx, m, f, L, W, T, {
     return [sx * hw, y, sz * ht + bendZ(y)]
   }
   const apex = [0, L, bendZ(L)], baseApex = [0, -T * 0.35, 0]
+  const facetTone = [1.05, 0.74, 1.12, 0.66, 0.94, 0.8]
   m.at(f, 1)
   const paintFacet = (fi, u, y, isTip) => {
-    const t = clamp(y / L), edge = smooth(0.28, 0.5, Math.abs(u - 0.5))
-    const prism = spec(fi / 6 + t * 0.42 + seed * 0.23)
-    const base = mixc(pal.discAt(clamp(0.32 + t * 0.62)), pal.rim, 0.38 + 0.28 * t)
-    const col = mixc(base, prism, dispersion * (0.58 + 0.42 * edge))
-    const gCol = mixc(fi % 2 ? pal.glow2 : pal.glow, prism, dispersion * 0.72)
-    const g = (edge * glowEdge + (1 - t) ** 2 * 0.38 + (isTip ? t * 0.48 : 0)) * lit
-    m.flex(L * sway, t, phase).skin(soft - edge * 0.14, 1, pearl).ink(col, 0.8 + 0.2 * t).glow(gCol, clamp(g))
+    const t = clamp(y / L), edge = smooth(0.34, 0.5, Math.abs(u - 0.5)) ** 1.6
+    // Each cut crystal facet refracts a distinct spectral band so light splits sharply across bevel edges.
+    const prism = spec(fi / 6 * 0.88 + t * 0.34 + seed * 0.29)
+    const base = tint(pal.discAt(clamp(0.18 + t * 0.48)), glass ? 0.65 : 0.72)
+    const col = tint(mixc(base, prism, clamp(dispersion * (0.72 + 0.28 * edge))), facetTone[fi % 6] * (0.82 + 0.26 * t))
+    const gCol = mixc(prism, fi % 2 ? pal.glow2 : pal.glow, 0.28)
+    // Keep glow strictly on razor bevel edges and gem tips so glass facets stay jewel-saturated instead of blowing out white.
+    const g = (edge * glowEdge * (glass ? 0.48 : 0.72) + (1 - t) ** 3 * (glass ? 0.14 : 0.26) + (isTip ? t * t * (glass ? 0.24 : 0.42) : 0)) * lit
+    m.flex(L * sway, t, phase).skin(glass ? clamp(soft - edge * 0.14, 0.68, 0.92) : soft, 1, pearl)
+      .ink(col, 0.76 + 0.24 * t).glow(gCol, clamp(g))
   }
   for (let i = 0; i < 6; i++) {
-    // Corner i -> i+1 goes CCW in (x, z), so cross(dv, du) points strictly outward.
-    surface(m, 1, 1, (u, v) => {
+    // Corner i -> i+1 goes CCW in (x, z), so cross(dv, du) points strictly outward; nu = 2 matches shaft without T-junctions.
+    surface(m, 2, 1, (u, v) => {
       const a = ptAt(i, 0), b = ptAt(i + 1, 0), e = lerp(a, b, u)
       return lerp(baseApex, e, v)
     }, { glass, paint: (u, v) => paintFacet(i, u, 0, false) })
