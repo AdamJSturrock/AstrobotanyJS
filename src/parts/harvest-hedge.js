@@ -71,16 +71,16 @@ export function hedgewall(ctx, m) {
   else S = SHAPES[o.shape](H, rng, g)
   const urn = o.urn && o.shape !== 'wall' && o.shape !== 'arch', y0 = urn ? H * 0.16 : 0, A = H * 0.012 * o.lump, cut = S.stems ? H * 0.06 : 0
   // Clipped growth: big soft lumps plus a fine leafy roughness, floored where it meets the ground or the planter.
-  const lumps = (x, y, z) => A * (fbm(x / H * 9 + seed, y / H * 9, z / H * 9, 2) + 0.35 * noise(x / H * 40, y / H * 40 + seed, z / H * 40))
+  const lumps = (x, y, z) => A * (0.6 * noise(x / H * 9 + seed, y / H * 9, z / H * 9) + 0.4 * noise(x / H * 34, y / H * 34 + seed, z / H * 34))
 
   const near = (x, y, z, R) => {
     const fl = field ? field.near(x, y - y0, z, R + A * 2) : null
     if (field && !fl) return null
     const d0 = field ? fl(x, y - y0, z) : S.f(x, y - y0, z)
-    if (!field && Math.abs(d0) > R + A * 3 + H * 0.05) return null
+    if (!field && Math.abs(d0) > R + A * 2 + H * 0.015) return null
     return (X, Y, Z) => Math.max((field ? fl(X, Y - y0, Z) : S.f(X, Y - y0, Z)) + lumps(X, Y, Z), y0 + cut - Y)
   }
-  const from = m.n, cell = H / (ctx.detail > 0.6 ? 64 : ctx.detail > 0.3 ? 42 : 28)
+  const from = m.n, cell = H / (ctx.detail > 0.6 ? 56 : ctx.detail > 0.3 ? 40 : 28)
   const res = implicit(m.at(), { min: [S.lo[0], S.lo[1] + y0, S.lo[2]], max: [S.hi[0], S.hi[1] + y0, S.hi[2]], cell, near, write(x, y, z, nx, ny, nz) {
     const k = fbm(x / H * 14 + seed, y / H * 14, z / H * 14, 3), [f1] = cells(x / H * 38 + seed, y / H * 38, z / H * 38), leafy = smooth(0.15, 0.55, f1)
     m.root([x - nx * H * 0.1, y - ny * H * 0.1, z - nz * H * 0.1], up, false).bind(clamp(y / H) * 0.12, x / H * 0.3).flex(0).skin(0.35, 0.35).ink(pal.leafAt(clamp(0.14 + k * 0.18 + (1 - leafy) * 0.1 + ny * 0.05)), 0.45 + 0.4 * (1 - leafy) + 0.15 * smooth(-0.5, 0.8, ny)).glow()
@@ -88,7 +88,7 @@ export function hedgewall(ctx, m) {
   const nv = res.vertices, P = i => [m.posA[(from + i) * 3], m.posA[(from + i) * 3 + 1], m.posA[(from + i) * 3 + 2]], N = i => [m.norA[(from + i) * 3], m.norA[(from + i) * 3 + 1], m.norA[(from + i) * 3 + 2]]
   if (!nv) return
   // Tiny packed leaves grown onto the clipped skin, each on its own pivot so it flutters and closes in the dry season.
-  const nl = Math.round(Math.min(5000, nv * 0.45 * g.coverDensity) * Math.min(1, ctx.detail * 1.5)), ls = H * 0.02 * o.leaf
+  const nl = Math.round(Math.min(3500, nv * 0.5 * g.coverDensity) * Math.min(1, ctx.detail * 1.5)), ls = H * 0.02 * o.leaf
   for (let i = 0; i < nl; i++) {
     const j = Math.floor(rng.next() * nv), p = P(j), n = N(j); if (p[1] < y0 + cut + H * 0.01) continue
     const tg = norm(add(perp(n), mul(cross(n, perp(n)), rng.range(-1, 1)))), d = norm(add(add(mul(n, rng.range(0.25, 0.8)), mul(tg, 0.8)), [0, 0.25, 0])), s = ls * rng.range(0.7, 1.3), f = frame(mad(p, n, -s * 0.15), d, cross(d, n)), ph = rng.next()
