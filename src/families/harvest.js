@@ -4,6 +4,7 @@ import { grainfield } from '../parts/harvest-grain.js'
 import { orchardball } from '../parts/harvest-orchard.js'
 import { vinerow } from '../parts/harvest-vine.js'
 import { gourdfield } from '../parts/harvest-gourd.js'
+import { rootcrop } from '../parts/harvest-root.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -39,4 +40,12 @@ defineFamily({
   height: [0.5, 1.3], skins: { plain: 3, mottled: 2, spotted: 1 }, palettes: RICH, nouns: ['gourd', 'patch', 'pumpkin', 'squash', 'melon', 'calabash'],
   genes: { arms: [3, 6, 4, 'Runners', 'shape'], spread: [0.3, 1], wander: [0.2, 0.8], girth: [0.016, 0.026, 0.02, 'Runner width', 'shape'], fruit: [3, 8, 5, 'Fruit', 'tips'], cracked: [0, 0.4, 0.2, 'Split fruit', 'tips'], leafSize: [0.8, 1.2, 1, 'Leaf size', 'cover'], tipSize: [0.8, 1.25], breath: [0.2, 0.6], run: [0.5, 1], signal: [0.1, 0.35], train: [1, 2.5], sharp: [0.3, 0.8], restless: [0, 0.3], shy: [0.4, 1.4], veins: [0.4, 0.9], throb: [0, 0.3], beat: [0, 0], ring: [0, 0], spark: [0, 0], dots: [0, 0.4], wave: [0, 0] },
   build: gourdfield,
+})
+
+defineFamily({
+  id: 'rootcrop', poster: 13, name: 'Rootcrops', habitat: 'meadow', echo: 'carrots, beets, radishes and onions',
+  about: 'A bed of leafy tops whose real body is underground: ringed, banded or corkscrewed, swollen and lit from inside. A few have been pulled and lie beside the glowing holes they left, root hairs curled under them like legs.',
+  height: [0.35, 0.9], skins: { plain: 4, mottled: 1, spotted: 1 }, palettes: RICH, nouns: ['root', 'bed', 'tuber', 'bulb', 'taproot', 'crop'],
+  genes: { arms: [5, 14, 9, 'Plants', 'shape'], spread: [0.4, 1], deep: [0.6, 1.2], breath: [0.3, 0.8], tempo: [0.1, 0.3], run: [0.4, 0.9], signal: [-0.4, -0.15], train: [1, 2.5], sharp: [0.3, 0.8], restless: [0, 0.3], shy: [0.8, 2], veins: [0.4, 0.9], spark: [0, 0.3], beat: [0, 0], throb: [0, 0], ring: [0, 0], dots: [0, 0.3], wave: [0, 0] },
+  build: rootcrop,
 })
