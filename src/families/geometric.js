@@ -3,6 +3,7 @@ import { defineFamily } from './registry.js'
 import '../parts/angular.js'
 import { cubebloom } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
+import { orbfield } from '../parts/geometric-solid.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -29,4 +30,13 @@ defineFamily({
   genes: { turns: [3, 7, 4.5, 'Turns', 'shape'], girth: [0.035, 0.06], thick: [0.008, 0.014, 0.011, 'Strand width', 'shape'], beads: [8, 30, 16, 'Beads', 'shape'], arms: [6, 14, 9, 'Springs', 'tips'], reach: [0.8, 1.25],
     dots: [0.6, 1], run: [0.2, 0.6], train: [2, 5], signal: [0.3, 0.8], sharp: [0.5, 1], breath: [0.2, 0.7], restless: [0.2, 0.8], beat: [0, 0.2], spark: [0, 0.3], ring: [0, 0] },
   build: coilspire,
+})
+
+defineFamily({
+  id: 'orbfield', poster: 27, name: 'Primals', habitat: 'meadow', echo: 'beads, stones and seed heads',
+  about: 'The first shapes, grown as a plant: perfect spheres, cubes, cones and cylinders threaded on stalks, balanced in cairns on their points and corners, hung in slow mobiles, held up in umbels. The light runs along their seams.',
+  height: [0.3, 1.8], skins: { plain: 3, banded: 1 }, roots: { none: 3, web: 1 }, nouns: ['orb', 'bead', 'cairn', 'mobile', 'abacus'],
+  genes: { arms: [3, 9, 6, 'Stalks', 'shape'], girth: [0.006, 0.012], size: [0.035, 0.06, 0.045, 'Solid size', 'shape'], spread: [0.2, 1], depth: [2, 3, 2.5, 'Mobile depth', 'shape'],
+    breath: [0, 0.3], beat: [0, 0.3], tempo: [0.15, 0.45], restless: [0.3, 1], run: [0.3, 0.8], spark: [0.3, 0.8], signal: [0.2, 0.5], sharp: [0.3, 0.8], ring: [0, 0] },
+  build: orbfield,
 })
