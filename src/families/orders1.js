@@ -11,6 +11,8 @@ import { batflower } from '../parts/orders1-bat.js'
 import { pipe, snag, vine } from '../parts/orders1-pipe.js'
 import { bark, conebloom } from '../parts/orders1-cone.js'
 import { capsule, silk, spurred, stamens } from '../parts/orders1-poppy.js'
+import { beadstar, hand, straps } from '../parts/orders1-claw.js'
+import { PROFILES } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 import { surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
@@ -340,6 +342,42 @@ defineFamily({
       for (let i = 0; i < n; i++) {
         const stage = i === 0 ? 'open' : rng.weighted({ bud: 2, open: 3, seed: 2 }), top = add(mul(fd(face + rng.range(-1.6, 1.6)), H * rng.range(0.03, 0.22)), [0, H * (i ? rng.range(0.45, 0.78) : rng.range(0.7, 0.8)) - (stage === 'open' ? L0 * 0.4 : 0), 0])
         const s = wire(top, i * 0.21, stage === 'bud'); poppy(s.p, stage === 'bud' ? [0, -1, 0] : s.d, L0 * rng.range(0.85, 1.1), i * 0.21, stage)
+      }
+    }
+  },
+})
+
+defineFamily({
+  id: 'clawbloom', poster: 11, name: 'Clawblooms', habitat: 'bloom', echo: 'kangaroo paws and spiderworts',
+  about: 'Velvet tubes held up in hands and fans. Each tube splits at its end into claws that curl back to show a lit tuft, and the claws close again when something brushes past.',
+  height: [0.5, 2.4], skins: { plain: 4, mottled: 1 }, roots: { none: 2, web: 1 }, nouns: ['claw', 'paw', 'hand', 'velvet', 'talon'],
+  genes: { stems: [1, 5, 3, 'Stems', 'shape'], claws: [3, 8, 5, 'Claws per hand', 'tips'], rootReach: [0.2, 0.5], beat: [0.2, 0.6], tempo: [0.15, 0.4], wave: [0.3, 0.8], restless: [0.2, 0.6], shy: [0.6, 1.6], ring: [0.2, 0.6], spark: [0.1, 0.5], run: [0.2, 0.6], signal: [0.2, 0.5] },
+  build(ctx, m) {
+    const { rng, g, height: H, pal } = ctx, plan = ctx.once('plan', r => r.weighted({ paw: 3, fan: 2, spider: 2 })), face = FACE + rng.range(-0.4, 0.4), side = norm(cross([0, 1, 0], fd(face))), up = [0, 1, 0]
+    const co = ctx.once('claw', r => ({ lobes: r.int(5, 7), curl: r.range(0.3, 0.9), hair: r.int(24, 40), swell: r.range(0.05, 0.085), claw: r.range(0.7, 1.2), size: r.range(0.5, 0.7), droop: r.range(0.2, 0.8), chains: r.int(2, 4) }))
+    const so = ctx.once('straps', r => ({ spread: r.range(0.25, 0.6), arch: r.range(0.2, 0.8), keel: r.range(0.2, 0.6), round: plan === 'spider' }))
+    stock.roots(ctx, m, foot(H * 0.02))
+    straps(ctx, m, [0, 0, 0], fd(face), plan === 'spider' ? rng.int(14, 24) : rng.int(8, 16), H * (plan === 'spider' ? rng.range(0.4, 0.6) : rng.range(0.32, 0.5)), H * (plan === 'spider' ? rng.range(0.012, 0.02) : rng.range(0.018, 0.03)), so)
+    const stem = (base, top, ph, r = H * 0.008) => { const pts = curve([base, add(lerp(base, top, 0.5), [rng.range(-1, 1) * H * 0.03, 0, rng.range(-1, 1) * H * 0.03]), top], ctx.k(14, 6)); stalk(ctx, m, pts, t => r * (1.25 - 0.4 * t), { to: 0.6, phase: ph, skin: [0.7, 0.3], color: t => mixc(pal.stemAt(0.3 + t * 0.5), pal.disc, t * 0.3) }); return norm(sub(top, pts[pts.length - 2])) }
+    if (plan === 'paw') {
+      for (let i = 0, n = Math.round(g.stems); i < n; i++) {
+        const top = add(mul(side, (i - (n - 1) / 2) * H * 0.07 + rng.range(-1, 1) * H * 0.02), [0, H * (i ? rng.range(0.55, 0.85) : rng.range(0.8, 0.92)), 0]); stem(mul(side, (i - (n - 1) / 2) * H * 0.01), top, i * 0.2)
+        for (let k = 0, kn = rng.int(2, 4); k < kn; k++) { const s = (k / Math.max(1, kn - 1) - 0.5) * 2, d = norm(add(add(mul(side, s * 0.9 + rng.range(-0.2, 0.2)), mul(up, 0.75)), mul(fd(face), rng.range(-0.2, 0.3)))); hand(ctx, m, top, d, H * rng.range(0.11, 0.17), Math.round(g.claws), co, { phase: i * 0.2 + k * 0.07, bf: 0.6 }) }
+      }
+    } else if (plan === 'fan') {
+      // One stem, then branches spread like an open fan, each ending in a hand.
+      const top = [0, H * rng.range(0.28, 0.4), 0]; stem([0, 0, 0], top, 0, H * 0.012)
+      for (let k = 0, kn = rng.int(4, 8); k < kn; k++) {
+        const th = (k / (kn - 1) - 0.5) * 2 * rng.range(0.9, 1.25), l = H * rng.range(0.25, 0.4) * (1 - Math.abs(th) * 0.2), d0 = norm(add(mul(up, Math.cos(th)), mul(side, Math.sin(th)))), pts = []; let q = top, d = d0
+        for (let j = 0; j <= 8; j++) { pts.push(q); q = add(q, mul(d, l / 8)); d = steer(d, up, 0.05) }
+        stalk(ctx, m, pts, t => H * 0.008 * (1.1 - 0.4 * t), { from: 0.3, to: 0.6, phase: k * 0.1, skin: [0.7, 0.3], color: t => mixc(pal.stemAt(0.5 + t * 0.4), pal.disc, t * 0.3) })
+        hand(ctx, m, pts[8], norm(add(d, mul(fd(face), 0.15))), H * rng.range(0.1, 0.15), Math.round(g.claws), co, { phase: k * 0.1, bf: 0.6 })
+      }
+    } else {
+      for (let i = 0, n = Math.round(g.stems) + 3; i < n; i++) {
+        const top = add(mul(fd(face + rng.range(-1.8, 1.8)), H * rng.range(0.05, 0.25)), [0, H * rng.range(0.38, 0.68), 0]), d = stem([0, 0, 0], top, i * 0.17, H * 0.006)
+        for (let k = 0, kn = rng.int(2, 5); k < kn; k++) { const e = norm(add(add(d, mul(fd(k * 2.4 + i), 0.7)), mul(fd(face), 0.4))), q = mad(top, e, H * 0.025); m.at().bind(0.6, i * 0.17); tube(m, [top, q], { sides: 4, radius: () => H * 0.003, paint: () => m.flex(H * 0.01, 0.4, i * 0.17).ink(pal.stemAt(0.7)).glow() }); beadstar(ctx, m, q, e, H * rng.range(0.05, 0.08), co, { phase: i * 0.17, amp: H * 0.01, along: 0.4 }) }
+        for (let k = 0, kn = rng.int(1, 4); k < kn; k++) { const e = norm(add(fd(k * 1.9 + i), [0, -0.8, 0])); m.at().bind(0.6, i * 0.17); turned(m, top, e, H * 0.012, PROFILES.drop, { sides: 6, paint: v => m.flex(H * 0.01, 0.4, i * 0.17).skin(0.5, 0.5).ink(mixc(pal.leafAt(0.4), pal.disc, v * 0.5)).glow() }) }
       }
     }
   },
