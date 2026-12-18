@@ -23,9 +23,9 @@ export function buildBasaltpipe(ctx, m) {
   const plan = ctx.once('plan', r => r.weighted({ organ: 3, amphitheatre: 2.8, wave: 2.5, twin: 2.2 }))
   const pal = lithicPal(ctx, 'basalt'), a0 = rng.range(0, TAU)
   const wantCols = clamp(Math.round(g.columns ?? 16), 9, 26)
-  const step = clamp(H * g.girth, H * 0.052, H * 0.125), colR = step * 0.62
+  const step = clamp(H * g.girth * 0.72, H * 0.042, H * 0.095), colR = step * 0.88
   const activeShare = clamp(g.vents ?? 0.45, 0.25, 0.8), gasScale = clamp(g.plume ?? 1, 0.5, 1.55)
-  const cols = []
+  const cols = [], hexTurn = a0 + Math.PI / 6
 
   if (plan === 'amphitheatre') {
     // Horseshoe caldera wall of stepped hexagonal columns tallest at the back, stepping down around a glowing central vent.
@@ -33,35 +33,36 @@ export function buildBasaltpipe(ctx, m) {
     const ring3 = [[2, 0], [2, -1], [2, -2], [1, -2], [0, -2], [-1, -1], [-2, 0], [-2, 1], [-2, 2], [-1, 2], [0, 2], [1, 1]]
     const all = [...ring1, ...ring2, ...ring3].slice(0, Math.min(19, wantCols))
     for (const [idx, [q, r]] of all.entries()) {
-      const p = hexPos(q, r, step * 1.06, a0), d = Math.hypot(p[0], p[2]), ang = Math.atan2(p[2], p[0])
+      const p = hexPos(q, r, step * 1.04, a0), d = Math.hypot(p[0], p[2]), ang = Math.atan2(p[2], p[0])
       const back = 0.5 + 0.5 * Math.cos(ang - a0)
       if (idx > 6 && back < 0.18) continue // leave front horseshoe opening
       const h = idx === 0
         ? H * rng.range(0.18, 0.28)
         : H * mix(0.2, 0.96, back ** 1.15) * (d > step * 1.4 ? rng.range(0.65, 1.0) : rng.range(0.42, 0.72))
       const out = d > 1e-4 ? [p[0] / d, 0, p[2] / d] : [Math.cos(a0), 0, Math.sin(a0)]
-      const tilt = d > step * 0.5 ? (0.04 + 0.14 * (h / H) * g.spread) : 0.02
+      const tilt = d > step * 0.5 ? (0.04 + 0.13 * (h / H) * g.spread) : 0.02
       cols.push({
-        p, r: colR * rng.range(0.92, 1.08), h: Math.max(H * 0.08, h),
+        p, r: colR * rng.range(0.94, 1.04), h: Math.max(H * 0.08, h),
         axis: norm(add(UP, mul(out, tilt))), active: idx === 0 || (h > H * 0.52 && rng.chance(activeShare + 0.2)),
-        sides: idx % 5 === 0 ? 5 : 6,
+        sides: idx % 5 === 0 ? 5 : 6, turn: hexTurn + rng.range(-0.04, 0.04),
       })
     }
   } else if (plan === 'wave') {
     // Sweeping curved volcanic colonnade cresting to one side with leaning wind-bent gas vents.
-    const count = clamp(wantCols, 11, 22), span = step * (count * 0.42)
+    const count = clamp(wantCols, 11, 22), span = colR * 1.62 * (count * 0.44)
     const X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]]
     for (let i = 0; i < count; i++) {
       const u = i / Math.max(1, count - 1), row = (i % 3) - 1
-      const along = (u - 0.5) * span, across = row * step * 0.95 + Math.sin(u * Math.PI) * step * 0.65
+      const along = (u - 0.5) * span, across = row * colR * 1.56 + Math.sin(u * Math.PI) * colR * 0.9
       const p = [X[0] * along + Z[0] * across, 0, X[2] * along + Z[2] * across]
       const arch = Math.sin(Math.PI * (0.12 + u * 0.82)) ** 1.2 * (1 - Math.abs(row) * 0.28)
       const h = H * clamp(0.14 + arch * 0.84 * rng.range(0.84, 1.08), 0.1, 0.98)
-      const lean = mix(0.03, 0.24, u) * mix(0.5, 1.2, g.spread)
+      const lean = mix(0.03, 0.22, u) * mix(0.5, 1.2, g.spread)
       const axis = norm(add(UP, add(mul(X, lean), mul(Z, row * 0.08))))
       cols.push({
-        p, r: colR * mix(0.84, 1.12, arch), h, axis,
+        p, r: colR * mix(0.86, 1.08, arch), h, axis,
         active: h > H * 0.5 && rng.chance(activeShare + 0.15), sides: i % 6 === 0 ? 5 : 6,
+        turn: hexTurn + rng.range(-0.05, 0.05),
       })
     }
   } else if (plan === 'twin') {
@@ -74,35 +75,37 @@ export function buildBasaltpipe(ctx, m) {
     const cells2 = [[0, 0], [1, 0], [0, -1], [-1, 0], [-1, 1], [0, 1], [1, -1]]
     for (const [ci, C] of centers.entries()) {
       for (let i = 0; i < cells2.length; i++) {
-        const [q, r] = cells2[i], off = hexPos(q, r, step * 0.98, a0 + ci * 0.3)
+        const [q, r] = cells2[i], off = hexPos(q, r, step * 1.02, a0 + ci * 0.3)
         const p = add(C.o, off), h = H * C.scale * (i === 0 ? 0.96 : mix(0.72, 0.24, (i - 1) / 6) * rng.range(0.85, 1.12))
         const d = len(off), out = d > 1e-4 ? mul(off, 1 / d) : UP
         cols.push({
-          p, r: colR * (i === 0 ? 1.1 : rng.range(0.86, 1.02)), h: Math.max(H * 0.1, h),
-          axis: norm(add(UP, mul(out, i ? 0.08 * g.spread : 0.03))),
+          p, r: colR * (i === 0 ? 1.04 : rng.range(0.88, 1.0)), h: Math.max(H * 0.1, h),
+          axis: norm(add(UP, mul(out, i ? 0.07 * g.spread : 0.03))),
           active: i === 0 || (i < 3 && rng.chance(activeShare)), sides: 6,
+          turn: a0 + ci * 0.3 + Math.PI / 6 + rng.range(-0.03, 0.03),
         })
       }
     }
     // Low interlocking causeway stepping-stones linking the two turrets cleanly on the ground.
     for (let k = 1; k <= 3; k++) {
       const p = lerp(centers[0].o, centers[1].o, k / 4)
-      cols.push({ p, r: colR * 0.95, h: H * rng.range(0.08, 0.18), axis: UP, active: false, sides: 6 })
+      cols.push({ p, r: colR * 0.95, h: H * rng.range(0.08, 0.18), axis: UP, active: false, sides: 6, turn: hexTurn })
     }
   } else {
     // Organ: dense tight-packed hexagonal organ-pipe cathedral stepping down from tall off-center spires.
     const spiralHex = [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1], [2, 0], [1, 1], [0, 2], [-1, 2], [-2, 2], [-2, 1], [-2, 0], [-1, -1], [0, -2], [1, -2], [2, -2], [2, -1], [3, -1], [2, 1], [-1, 3], [-3, 1], [1, -3]]
     const peak = hexPos(0.35, -0.25, step, a0), n = Math.min(spiralHex.length, wantCols)
     for (let i = 0; i < n; i++) {
-      const [q, r] = spiralHex[i], p = hexPos(q, r, step * 0.96, a0), d = dist(p, peak)
-      const falloff = Math.exp(-(d / (step * 2.2)) ** 1.45)
+      const [q, r] = spiralHex[i], p = hexPos(q, r, step * 1.01, a0), d = dist(p, peak)
+      const falloff = Math.exp(-((d / (step * 2.4)) ** 1.45))
       const h = H * clamp((0.12 + 0.86 * falloff) * rng.range(0.76, 1.12), 0.09, 0.98)
       const out = Math.hypot(p[0], p[2]) > 1e-4 ? norm([p[0], 0, p[2]]) : [0, 0, 0]
-      const tilt = clamp(Math.hypot(p[0], p[2]) / (step * 4.5), 0, 1) * 0.14 * g.spread
+      const tilt = clamp(Math.hypot(p[0], p[2]) / (step * 4.8), 0, 1) * 0.12 * g.spread
       cols.push({
-        p, r: colR * rng.range(0.92, 1.08), h,
+        p, r: colR * rng.range(0.94, 1.03), h,
         axis: norm(add(UP, mul(out, tilt))),
         active: i === 0 || (h > H * 0.44 && rng.chance(activeShare)), sides: i % 7 === 0 ? 5 : 6,
+        turn: hexTurn + rng.range(-0.03, 0.03),
       })
     }
   }
@@ -111,16 +114,16 @@ export function buildBasaltpipe(ctx, m) {
   const sorted = [...cols].sort((a, b) => b.h - a.h)
   for (let i = 0; i < Math.min(2, sorted.length); i++) sorted[i].active = true
 
-  groundRoots(ctx, m, foot(step * 1.9), { stone: true })
+  groundRoots(ctx, m, foot(step * 2.1), { stone: true })
   const sink = Math.min(H * 0.018, colR * 0.25)
   cols.forEach((c, i) => {
     const joints = Math.max(2, Math.round(c.h / Math.max(0.08, c.r * 2.1)))
     const top = hexColumn(ctx, m, c.p, c.axis, c.r, c.h, {
-      sides: c.sides, joints, active: c.active, seed: i * 3.7 + a0, pal, sink, tiltRim: rng.range(0.03, 0.14),
+      sides: c.sides, joints, active: c.active, seed: i * 3.7 + a0, pal, sink, tiltRim: rng.range(0.03, 0.14), turn: c.turn,
     })
     if (c.active) {
       const plumeH = clamp(c.r * rng.range(2.6, 4.4) * gasScale, H * 0.1, H * 0.46) + top.depth
-      gasPlume(ctx.fork('gp' + i), m, top.throat, top.axis, c.r * 0.85, plumeH, {
+      gasPlume(ctx.fork('gp' + i), m, mad(top.throat, top.axis, -top.depth * 0.06), top.axis, c.r * 0.85, plumeH, {
         pal, colorA: pal.gas, colorB: pal.hot, phase: i / cols.length, seed: i * 5.1 + a0,
         ribbons: c.h > H * 0.6 ? 4 : 3, sway: 0.28, bend: 0.42,
       })
@@ -211,8 +214,8 @@ function pumiceSphere(ctx, m, center, R, { pal, holes = 14, seed = 0, flex = 0, 
   implicit(m, {
     min: lo, max: hi, cell,
     near(x, y, z, Q) {
-      const d = Math.hypot(x - center[0], (y - center[1]) / sy, z - center[2])
-      return d - R * 1.15 < Q && d + Q > R * (innerK - 0.12) ? sdf : null
+      const d = Math.hypot(x - center[0], (y - center[1]) / sy, z - center[2]), q = Q / sy
+      return d - R * 1.18 < q && d + q > R * (innerK - 0.16) ? sdf : null
     },
     write(x, y, z, nx, ny, nz) {
       const dx = x - center[0], dy = (y - center[1]) / sy, dz = z - center[2]
@@ -392,10 +395,9 @@ export function buildPumiceball(ctx, m) {
  * sculpted along its body and a deep glowing inner throat from which pulsing steam surges.
  */
 function geyserHorn(ctx, m, pts, r0, rMouth, { pal, tiers = 8, shelf = 0.28, seed = 0, steamScale = 1, phase = 0 } = {}) {
-  const { height: H, lit } = ctx
-  const P = even(pts, ctx.k(28, 12)), fs = frames(P), N = P.length - 1
-  const mouthF = fs[N], throatDepth = Math.min(fs.length_ * 0.36, rMouth * 1.9)
-  const rimW = rMouth * 0.18, rIn = rMouth * 0.72
+  const { rng, height: H, lit } = ctx
+  const P = even(pts, ctx.k(Math.max(52, tiers * 6), 18)), fs = frames(P), N = P.length - 1
+  const mouthF = fs[N], rimW = rMouth * 0.18, rIn = rMouth * 0.72
   // Build closed surface rows: bottom pole -> outer terraced horn wall -> rolled mineral lip -> deep inner throat -> floor pole.
   const rows = []
   rows.push({ f: { ...fs[0], o: [fs[0].o[0], Math.min(-H * 0.012, fs[0].o[1]), fs[0].o[2]] }, r: 0, zone: 0, s: 0, step: 0 })
@@ -478,6 +480,7 @@ function geyserHorn(ctx, m, pts, r0, rMouth, { pal, tiers = 8, shelf = 0.28, see
       const idx = Math.round(s * N), fr = fs[idx]
       const rHorn = mix(r0, rMouth, s ** 1.15) * (1 + 0.45 * Math.exp(-s * 10))
       const shelfR = rHorn * mix(1.48, 1.18, s) * (1 + shelf * 0.55), thick = Math.max(H * 0.014, rHorn * 0.24)
+      const cy = Math.max(H * 0.015 + thick, fr.o[1])
       // Strictly horizontal world-space shelf closed at both poles so water-level mineral terraces read cleanly.
       const shelfProf = [
         [0, -thick * 0.85], [0.82, -thick * 0.72], [1.0, -thick * 0.15],
@@ -488,7 +491,7 @@ function geyserHorn(ctx, m, pts, r0, rMouth, { pal, tiers = 8, shelf = 0.28, see
         const a = u * TAU, q = shelfProf[Math.round(v * nvS)]
         const lob = 1 + 0.16 * Math.sin(a * (5 + k % 3) + seed + k * 1.9) + 0.08 * Math.cos(a * 11 - seed)
         const rad = q[0] * shelfR * (q[0] > 0.6 ? lob : 1)
-        return [fr.o[0] + Math.cos(a) * rad, Math.max(H * 0.02, fr.o[1] + q[1]), fr.o[2] + Math.sin(a) * rad]
+        return [fr.o[0] + Math.cos(a) * rad, cy + q[1], fr.o[2] + Math.sin(a) * rad]
       }, {
         loop: true,
         paint: (u, v, p) => {
@@ -503,8 +506,8 @@ function geyserHorn(ctx, m, pts, r0, rMouth, { pal, tiers = 8, shelf = 0.28, see
     }
   }, 0, 0)
 
-  // Pulsing steam light plume anchored directly on the throat floor pole so it never floats.
-  const throatIdx = Math.max(2, Math.round(N * (1 - 0.34))), throatP = fs[throatIdx].o
+  // Pulsing steam light plume anchored slightly inside the throat floor pole so it never floats.
+  const throatIdx = Math.max(2, Math.round(N * (1 - 0.34))), throatP = mad(fs[throatIdx].o, mouthF.y, -rMouth * 0.08)
   const plumeL = clamp(rMouth * rng.range(2.6, 4.4) * steamScale, H * 0.18, H * 0.56) + dist(throatP, mouthF.o)
   gasPlume(ctx.fork('gs' + Math.round(seed * 10)), m, throatP, mouthF.y, rMouth * 0.92, plumeL, {
     pal, colorA: pal.steam, colorB: pal.hot, phase, seed: seed + 7.1, ribbons: 4, sway: 0.26, bend: 0.32,
@@ -562,14 +565,14 @@ export function buildGeyserhorn(ctx, m) {
     geyserHorn(ctx, m, p2, r0 * 0.82, r0 * 0.92, { pal, tiers: Math.max(5, tiers - 2), shelf, seed: a0 + 4.3, steamScale: steamScale * 0.8, phase: 0.55 })
   } else if (plan === 'spiral') {
     // Bold ram's-horn stone arch sweeping through a tight dramatic arc with deep travertine steps.
-    const X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]], R = H * 0.34
+    const X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]], R = H * 0.38, sr = Math.min(r0, H * 0.13)
     const pts = Array.from({ length: 22 }, (_, i) => {
-      const t = i / 21, ang = mix(-0.15, 2.35, t)
-      const rx = (1 - Math.cos(ang)) * R * 0.78, ry = Math.sin(ang) * R * 1.18 + t * H * 0.26
-      const rz = Math.sin(t * Math.PI) * R * 0.34
+      const t = i / 21, ang = mix(-0.12, 2.25, t)
+      const rx = (1 - Math.cos(ang)) * R * 0.8, ry = Math.sin(ang) * R * 1.15 + t * H * 0.28
+      const rz = Math.sin(t * Math.PI) * R * 0.36
       return [X[0] * rx + Z[0] * rz, i === 0 ? -H * 0.015 : Math.max(H * 0.02, ry), X[2] * rx + Z[2] * rz]
     })
-    geyserHorn(ctx, m, pts, r0 * 1.25, r0 * 1.05, { pal, tiers: tiers + 2, shelf: shelf * 1.1, seed: a0, steamScale, phase: 0.2 })
+    geyserHorn(ctx, m, pts, sr * 1.15, sr * 1.0, { pal, tiers: tiers + 2, shelf: shelf * 1.05, seed: a0, steamScale, phase: 0.2 })
   } else if (plan === 'cluster') {
     // Steaming hot-spring field: 3–4 graduated curving stone horns leaning outward from the sinter dome.
     const k = clamp(Math.round(g.arms ?? 3), 3, 4)

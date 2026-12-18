@@ -255,11 +255,11 @@ export function lithicPal(ctx, kind = 'magma') {
  * beveled top rim and recessed glowing fumarole vent throat. Bottom extends slightly below y = 0.
  */
 export function hexColumn(ctx, m, base, axis, R, H, {
-  sides = 6, joints = 4, active = true, seed = 0, pal, sink = 0.015, tiltRim = 0.08,
+  sides = 6, joints = 4, active = true, seed = 0, pal, sink = 0.015, tiltRim = 0.08, turn = null,
 } = {}) {
   const f = safeFrame(base, axis), ring = outline(sides * 2, 0, sides)
-  const nvSide = ctx.k(Math.max(12, joints * 4), 7), throatDepth = active ? Math.min(H * 0.24, R * 1.35) : R * 0.25
-  const rInner = active ? 0.58 : 0.62
+  const nvSide = ctx.k(Math.max(12, joints * 4), 7), throatDepth = active ? Math.min(H * 0.24, R * 1.35) : R * 0.16
+  const rInner = active ? 0.58 : 0.66
   // Build vertical profile: closed bottom pole -> lower foot -> jointed shaft -> beveled rim -> vent throat -> closed floor.
   const rows = [{ y: -sink, r: 0, zone: 0, s: 0, joint: 0 }]
   rows.push({ y: -sink, r: 1.08, zone: 0, s: 0, joint: 0 })
@@ -267,9 +267,9 @@ export function hexColumn(ctx, m, base, axis, R, H, {
     const s = j / nvSide, y = s * H
     const jPhase = (s * joints + seed * 0.17) % 1
     const notch = Math.exp(-((jPhase - 0.5) ** 2) * 140) * smooth(0.08, 0.18, s) * smooth(0.96, 0.88, s)
-    const flare = 1 + 0.12 * Math.exp(-s * 11) - 0.05 * s
-    const step = 1 + 0.03 * Math.sin(Math.floor(s * joints + seed * 0.17) * 3.1 + seed)
-    rows.push({ y, r: flare * step * (1 - 0.085 * notch), zone: 1, s, joint: notch })
+    const flare = 1 + 0.1 * Math.exp(-s * 11) - 0.04 * s
+    const step = 1 + 0.025 * Math.sin(Math.floor(s * joints + seed * 0.17) * 3.1 + seed)
+    rows.push({ y, r: flare * step * (1 - 0.095 * notch), zone: 1, s, joint: notch })
   }
   // Beveled top rim rolling into the vent throat.
   rows.push({ y: H + R * 0.12, r: 0.91, zone: 2, s: 0.35, joint: 0 })
@@ -279,13 +279,15 @@ export function hexColumn(ctx, m, base, axis, R, H, {
   rows.push({ y: H - throatDepth, r: rInner * 0.45, zone: 3, s: 0.9, joint: 0 })
   rows.push({ y: H - throatDepth, r: 0, zone: 3, s: 1, joint: 0 })
 
-  const nv = rows.length - 1, turn = seed * 1.3
+  const nv = rows.length - 1, rot = turn ?? seed * 1.3
   const ptAt = (u, v) => {
     const row = rows[Math.round(v * nv)], ci = Math.round(u * ring.cols) % ring.cols
-    const [rx, rz, ang] = ring.at(ci, turn), poleFade = smooth(0, 0.25, row.r)
-    const bevel = Math.cos(ang + seed) * tiltRim * R * smooth(0.5, 1, row.s) * (row.zone >= 1 ? 1 : 0) * poleFade
-    const chip = (row.zone === 2 ? Math.sin(ang * 3 + seed * 4) * R * 0.05 : 0) * poleFade
-    const rad = row.r * R * (1 + 0.025 * fbm(rx * 2 + seed, row.y / Math.max(0.1, H) * 3, rz * 2, 2))
+    const [rx, rz, ang] = ring.at(ci, rot), poleFade = smooth(0, 0.25, row.r)
+    // Keep bevel height continuous from shaft top across the rim lip, then fade flat down into the throat floor.
+    const bevelW = row.zone === 1 ? smooth(0.5, 1, row.s) : row.zone === 2 ? 1 : row.zone === 3 ? 1 - row.s : 0
+    const bevel = Math.cos(ang + seed) * tiltRim * R * bevelW * poleFade
+    const chip = (row.zone === 2 ? Math.sin(ang * 3 + seed * 4) * R * 0.045 : 0) * poleFade
+    const rad = row.r * R * (1 + 0.022 * fbm(rx * 2 + seed, row.y / Math.max(0.1, H) * 3, rz * 2, 2))
     return { p: [rx * rad, row.y + bevel + chip, rz * rad], row, ang }
   }
   m.at(f, 1).bind(0, 0)
@@ -437,7 +439,7 @@ export function sparkBurst(ctx, m, p, dir, size, { pal, amp = 0, along = 1, phas
       bend: v => mul(droop, v * v),
       paint: v => {
         const hot = 1 - v * 0.55
-        m.flex(amp, along, phase + i * 0.04).skin(0.65, 0.9, 0.1)
+        m.flex(amp, along, phase).skin(0.65, 0.9, 0.1)
           .ink(mixc(pal.ember, pal.spark, hot), 1)
           .glow(hot > 0.6 ? pal.spark : pal.ember, (0.55 + 0.45 * hot) * ctx.lit)
       },
@@ -539,10 +541,13 @@ export function craterShell(ctx, m, center, openDir, R, {
   const phiRim = a => clamp(Math.PI - openAngle + 0.16 * fbm(Math.cos(a) * 2.5 + seed, Math.sin(a) * 2.5, seed, 3) + 0.07 * Math.sin(a * 5 + seed * 2), 0.72, Math.PI - 0.32)
   const seat = (dx, dy, dz) => {
     const wy = f.x[1] * dx + f.y[1] * dy + f.z[1] * dz
-    return 1 - 0.14 * smooth(-0.4, -1, wy)
+    return 1 - 0.16 * smooth(-0.35, -0.98, wy)
   }
   const ptAt = (u, v) => {
     const a = u * TAU, row = rows[Math.round(v * nv)], pr = phiRim(a)
+    const rimX = Math.cos(a) * Math.sin(pr), rimY = -Math.cos(pr), rimZ = Math.sin(a) * Math.sin(pr)
+    const crRim = craterAt(rimX, rimY, rimZ)
+    const roRim = (1 + 0.08 * fbm(rimX * 2.8 + seed, rimY * 2.8, rimZ * 2.8, 3) + crRim.disp) * seat(rimX, rimY, rimZ)
     let phi, r, cr = { disp: 0, rimHit: 0, pitHit: 0 }
     if (row.zone === 0) {
       phi = row.s * pr
@@ -551,16 +556,15 @@ export function craterShell(ctx, m, center, openDir, R, {
       const rock = 0.08 * fbm(dx * 2.8 + seed, dy * 2.8, dz * 2.8, 3) + cr.disp
       r = (1 + rock) * seat(dx, dy, dz)
     } else if (row.zone === 1) {
-      const dx = Math.cos(a) * Math.sin(pr), dy = -Math.cos(pr), dz = Math.sin(a) * Math.sin(pr)
-      cr = craterAt(dx, dy, dz)
-      const ro = (1 + 0.08 * fbm(dx * 2.8 + seed, dy * 2.8, dz * 2.8, 3) + cr.disp) * seat(dx, dy, dz)
+      cr = crRim
       phi = pr + 0.025 * Math.sin(row.s * Math.PI)
-      r = mix(ro, ro * (1 - thick), row.s)
+      r = mix(roRim, roRim * (1 - thick), row.s)
     } else {
       phi = (1 - row.s) * pr
       const dx = Math.cos(a) * Math.sin(phi), dy = -Math.cos(phi), dz = Math.sin(a) * Math.sin(phi)
       const rough = 0.06 * fbm(dx * 4.5 + seed, dy * 4.5, dz * 4.5, 2)
-      r = (1 - thick) * (1 + rough) * seat(dx, dy, dz)
+      const rFloor = (1 - thick) * (1 + rough) * seat(dx, dy, dz)
+      r = mix(roRim * (1 - thick), rFloor, smooth(0, 0.35, row.s))
     }
     return {
       p: [Math.cos(a) * Math.sin(phi) * r * stretch[0], -Math.cos(phi) * r * stretch[1], Math.sin(a) * Math.sin(phi) * r * stretch[2]],

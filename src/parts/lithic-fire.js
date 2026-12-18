@@ -11,7 +11,7 @@ import { atPath, cleanPath, craterShell, DOWN, even, foot, groundRoots, holdPivo
 // ---------------------------------------------------------------------------
 
 /** Fluted volcanic basalt stalk with glowing magma seams running up the grooves. */
-function magmaStalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.2, ph = 0, pal, inside = 0, ribs = 6, sides = 10 } = {}) {
+function magmaStalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.2, ph = 0, ph0 = ph, ph1 = ph, pal, inside = 0, ribs = 6, sides = 10 } = {}) {
   const P = even(pts, Math.max(8, pts.length - 1)), fs = frames(P), N = P.length - 1
   const t0 = inside / (fs.length_ || 1), tri = m.solid.length
   m.at()
@@ -22,7 +22,7 @@ function magmaStalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.2, ph = 0, pal, inside
     paint: (t, a, p) => {
       const groove = Math.max(0, -Math.cos(a * ribs)) ** 7, hot = groove * smooth(0.25, 0.95, t)
       const col = mixc(pal.stem, pal.lava, hot * 0.85)
-      m.root(P[Math.min(N, Math.round(t * N))], UP, false).bind(mix(f0, f1, t), ph).flex(0)
+      m.root(P[Math.min(N, Math.round(t * N))], UP, false).bind(mix(f0, f1, t), mix(ph0, ph1, t)).flex(0)
         .skin(0.06 + hot * 0.5, 0.45 + (1 - groove) * 0.35, 0.08)
         .ink(ctx.mark(col, p, t), ctx.ground(p) * (0.65 + 0.35 * (1 - groove)))
         .glow(pal.lava, hot * 0.82 * ctx.lit)
@@ -159,7 +159,7 @@ function magmaHead(ctx, m, f, R, opt, pal, flex, stemPh, limbs = []) {
           const seam = smooth(crackW, 0.012, c2 - c1) * smooth(0.06, 0.2, v) * smooth(0.98, 0.86, v)
           const tipCrack = smooth(0.76, 0.98, v) * (1 - smooth(0, 0.35, Math.abs(ca)))
           const cr = Math.max(seam, tipCrack * 0.85)
-          const indent = -cr * th * 0.42 * (sa >= 0 ? 1 : -1)
+          const indent = -cr * th * 0.42 * sa
           return { p: mad(raw, upP, indent), cr, ca, sa }
         }
         surface(m, nu, nv, (u, v) => ptAt(u, v).p, {
@@ -181,7 +181,7 @@ function magmaHead(ctx, m, f, R, opt, pal, flex, stemPh, limbs = []) {
         })
         // Record outer-whorl petal tips (and select inner nodding tips) for hanging lava drips.
         if (w === 0 || (opt.nod && i % 2 === 0)) {
-          const tipLocal = spine(0.95), tipW = toWorld(f, mul(tipLocal, R))
+          const tipLocal = spine(0.88), tipW = toWorld(f, mul(tipLocal, R))
           dripAnchors.push({ p: tipW, ph: pPh, r: R * rng.range(0.028, 0.044) })
         }
       }
@@ -200,9 +200,9 @@ function magmaHead(ctx, m, f, R, opt, pal, flex, stemPh, limbs = []) {
         if (limbGap(q, limbs) < d.r * 1.8 + H * 0.015) { L = Math.max(0, want * (s - 1) / 12 - d.r * 2); break }
       }
       if (L < H * 0.045) continue
-      // Start slightly inside the recurved tip and match amp, along = 0.65 and phase so neck never separates.
-      lavaDrip(ctx, m, [d.p[0], d.p[1] + d.r * 0.45, d.p[2]], L, d.r, {
-        pal, amp, along0: 0.65, along1: 1.0, phase: d.ph, sides: 7,
+      // Start squarely on the solid petal spine at s = 0.88 and match exact along = 0.88 * 0.65 and phase so neck never separates.
+      lavaDrip(ctx, m, d.p, L, d.r, {
+        pal, amp, along0: 0.88 * 0.65, along1: 1.0, phase: d.ph, sides: 7,
       })
     }
   }, 1)
@@ -233,15 +233,15 @@ export function buildMagmalily(ctx, m) {
     petals: clamp(Math.round(g.petals ?? 6), 4, 8),
     whorls: r.chance(0.55) ? 2 : 1,
     wide: r.range(0.36, 0.56),
-    open: r.range(0.75, 1.25),
-    recurve: r.range(0.55, 1.25),
+    open: r.range(0.78, 1.25),
+    recurve: r.range(0.85, 1.5),
     cracks: clamp(g.cracks ?? 0.65, 0.3, 1),
     dripLen: clamp(g.drips ?? 1, 0.45, 1.55),
     seed: r.range(0, 60),
     nod: plan === 'nodding',
   }))
   const r0 = clamp(H * g.girth, H * 0.014, H * 0.042), a0 = rng.range(0, TAU), sz = clamp(g.tipSize ?? 1, 0.75, 1.35)
-  groundRoots(ctx, m, foot(r0 * 2.2), { stone: true })
+  groundRoots(ctx, m, foot(r0 * 1.4), { stone: true })
   obsidianBlades(ctx, m, rng.int(5, 8), H * rng.range(0.22, 0.36), H * rng.range(0.038, 0.062), a0 + 0.4, pal)
 
   const heads = [], limbs = []
@@ -261,9 +261,10 @@ export function buildMagmalily(ctx, m) {
       const t = 0.34 + i * 0.18, s0 = atPath(pts, t), a = a0 + (i ? 2.1 : -2.1)
       const bd = norm([Math.cos(a) * 0.72, 0.7, Math.sin(a) * 0.72]), bp = mad(s0.p, bd, H * rng.range(0.18, 0.28))
       const bpts = curve([s0.p, add(lerp(s0.p, bp, 0.5), [0, H * 0.03, 0]), bp], ctx.k(10, 5))
-      magmaStalk(ctx, m, bpts, r0 * 0.6, r0 * 0.38, { f0: t * 0.22, f1: t * 0.22 + 0.08, ph: 0.4 + i * 0.25, pal, inside: r0 * 0.8, sides: 7 })
+      const bPh = 0.15 + (i ? 0.08 : -0.08)
+      magmaStalk(ctx, m, bpts, r0 * 0.6, r0 * 0.38, { f0: t * 0.22, f1: t * 0.22 + 0.08, ph0: 0.15, ph1: bPh, pal, inside: r0 * 0.8, sides: 7 })
       addLimb(bpts)
-      magmaBud(ctx, m, safeFrame(bp, norm(add(bd, [0, 0.6, 0]))), r0 * 1.5, pal, t * 0.22 + 0.08, 0.4 + i * 0.25, i * 0.3)
+      magmaBud(ctx, m, safeFrame(bp, norm(add(bd, [0, 0.6, 0]))), r0 * 1.5, pal, t * 0.22 + 0.08, bPh, i * 0.3)
     }
   } else if (plan === 'nodding') {
     const k = clamp(Math.round((g.arms ?? 3) * 0.75), 2, 3)
@@ -289,15 +290,16 @@ export function buildMagmalily(ctx, m) {
       const R = H * mix(0.21, 0.17, i / k) * sz, sp = H * mix(0.24, 0.38, g.spread), h = H * rng.range(0.62, 0.84)
       const top = [out[0] * sp, Math.max(R * 1.35, h), out[2] * sp], dir = norm([out[0] * 0.52, 0.86, out[2] * 0.52])
       const pts = curve([forkP, [out[0] * sp * 0.58, trunkH + (h - trunkH) * 0.36, out[2] * sp * 0.58], mad(top, dir, -R * 0.2), top], ctx.k(16, 7))
-      magmaStalk(ctx, m, pts, r0 * 0.82, r0 * 0.48, { f0: 0.1, f1: 0.24, ph: i / k, pal, inside: r0 * 1.1 })
+      const bPh = 0.1 + (i / k - 0.5) * 0.16
+      magmaStalk(ctx, m, pts, r0 * 0.82, r0 * 0.48, { f0: 0.1, f1: 0.24, ph0: 0.1, ph1: bPh, pal, inside: r0 * 1.1 })
       addLimb(pts)
-      heads.push({ f: safeFrame(top, dir), R, flex: 0.24, ph: i / k })
+      heads.push({ f: safeFrame(top, dir), R, flex: 0.24, ph: bPh })
     }
     // Tall central spear bud rising from the candelabra fork.
     const ctop = [0, H * 0.9, 0], cpts = curve([forkP, [0, H * 0.62, 0], ctop], ctx.k(12, 6))
-    magmaStalk(ctx, m, cpts, r0 * 0.75, r0 * 0.42, { f0: 0.1, f1: 0.22, ph: 0.5, pal, inside: r0 * 1.0 })
+    magmaStalk(ctx, m, cpts, r0 * 0.75, r0 * 0.42, { f0: 0.1, f1: 0.22, ph0: 0.1, ph1: 0.14, pal, inside: r0 * 1.0 })
     addLimb(cpts)
-    magmaBud(ctx, m, safeFrame(ctop, UP), r0 * 1.75, pal, 0.22, 0.5, 0.5)
+    magmaBud(ctx, m, safeFrame(ctop, UP), r0 * 1.75, pal, 0.22, 0.14, 0.5)
   } else {
     // Cluster: 3–5 staggered arched stalks opening at well-separated positions.
     const k = clamp(Math.round(g.arms ?? 4), 3, 5), placed = []
@@ -330,12 +332,23 @@ export function buildMagmalily(ctx, m) {
 //    crawling trails of glossy molten beads hugging the ridges
 // ---------------------------------------------------------------------------
 
+/** Pin a turned surface written since vertex `from` onto a vine centerline ring as part=0 so it never slips. */
+function pinStem(m, from, o, flex, ph) {
+  const R = m.rootA, B = m.bindA, p0 = ph - Math.floor(ph)
+  for (let i = from; i < m.n; i++) {
+    const j = i * 7
+    R[j] = o[0]; R[j + 1] = o[1]; R[j + 2] = o[2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0
+    B[i * 4] = flex; B[i * 4 + 1] = p0
+  }
+}
+
 /** One chunky fused-clinker slag vine with welded slag lumps and crawling trails of molten beads. */
 function slagVineStrand(ctx, m, pts, r0, r1, {
-  f0 = 0, f1 = 0.35, ph = 0, pal, seed = 0, inside = false, beads = 14, tendrils = 2,
+  f0 = 0, f1 = 0.35, ph = 0, flexAt = null, phAt = null, pal, seed = 0, inside = false, beads = 14, tendrils = 2,
 } = {}) {
   const { rng, height: H } = ctx, P = even(pts, ctx.k(Math.max(14, pts.length), 8)), fs = frames(P), N = P.length - 1
   const tri = m.solid.length, k1 = rng.range(16, 26), k2 = rng.range(34, 52), tw = rng.range(2.2, 4.5) * rng.sign()
+  const flOf = flexAt ?? (t => mix(f0, f1, t)), phOf = phAt ?? (() => ph)
   const radAt = t => {
     const base = mix(r0, r1, t ** 0.78)
     const clink = 1 + 0.24 * Math.sin(t * k1 + seed) + 0.16 * Math.sin(t * k2 + seed * 1.7) ** 3
@@ -349,14 +362,14 @@ function slagVineStrand(ctx, m, pts, r0, r1, {
     keepRoot: true, sides: ctx.sides(10), cap: 'round',
     radius: radAt, section: secAt,
     paint: (t, a, p) => {
-      const idx = Math.min(N, Math.round(t * N)), o = P[idx]
+      const idx = Math.min(N, Math.round(t * N)), o = P[idx], p0 = phOf(t)
       const pinch = Math.max(0, -Math.sin(t * k1 + seed)) ** 4
       const ridge = smooth(0.45, 0.95, Math.cos(a * 4 + t * tw))
       const n = fbm(p[0] / H * 18 + seed, p[1] / H * 18, p[2] / H * 18, 2)
       const heat = pinch * smooth(0.1, 0.85, 0.5 + 0.5 * n)
       const bodyC = mixc(mixc(pal.char, pal.clinker, clamp(0.4 + n * 0.7)), pal.glass, ridge * 0.55)
       const col = mixc(bodyC, pal.bead, heat * 0.8)
-      m.root(o, UP, false).bind(mix(f0, f1, t), ph).flex(0, t, ph)
+      m.root(o, UP, false).bind(flOf(t), p0).flex(0, t, p0)
         .skin(0.05 + heat * 0.5, 0.16 + ridge * 0.65, ridge * 0.24)
         .ink(ctx.mark(col, p, t), ctx.ground(p) * (0.58 + 0.42 * ridge))
         .glow(pal.bead, heat * 0.78 * ctx.lit)
@@ -364,14 +377,14 @@ function slagVineStrand(ctx, m, pts, r0, r1, {
   })
   seal(m, tri)
 
-  // Welded angular clinker lumps fused onto the vine knuckles (share centerline root so they breathe with the vine).
+  // Welded angular clinker lumps fused onto the vine knuckles (pinned to centerline ring as part=0 so they never slip).
   const nLumps = ctx.count(Math.max(4, Math.round(beads * 0.45)))
   const lumpProf = [[0, -0.5], [0.85, 0], [1.1, 0.55], [0.9, 1.15], [0.45, 1.5], [0, 1.65]]
   for (let i = 0; i < nLumps; i++) {
     const t = mix(0.1, 0.9, (i + rng.next() * 0.7) / nLumps), idx = Math.min(N, Math.round(t * N)), fr = fs[idx]
     const a = i * GOLDEN * 2 + seed, rv = radAt(t), out = add(mul(fr.x, Math.cos(a)), mul(fr.z, Math.sin(a)))
-    const p = mad(fr.o, out, rv * 0.62), sz = rv * rng.range(0.55, 0.95)
-    m.at().root(fr.o, UP, false).bind(mix(f0, f1, t), ph).flex(0)
+    const p = mad(fr.o, out, rv * 0.62), sz = rv * rng.range(0.55, 0.95), fl = flOf(t), p0 = phOf(t), from = m.n
+    m.at().bind(fl, p0).flex(0)
     turned(m, p, norm(add(out, mul(fr.y, rng.range(-0.35, 0.35)))), sz, lumpProf, {
       sides: 5,
       section: ang => 1 + 0.22 * Math.sin(ang * 3 + i * 2.1),
@@ -380,6 +393,7 @@ function slagVineStrand(ctx, m, pts, r0, r1, {
         m.skin(0.04, 0.25 + edge * 0.5, 0.14).ink(mixc(pal.char, pal.clinker, 0.35 + 0.55 * v), 0.6 + 0.4 * v).glow()
       },
     })
+    pinStem(m, from, fr.o, fl, p0)
   }
 
   // Crawling trails of glossy molten beads marching along a spiral ridge on the vine.
@@ -392,22 +406,23 @@ function slagVineStrand(ctx, m, pts, r0, r1, {
       const q = i / Math.max(1, count - 1), t = mix(startT, endT, q)
       const idx = Math.min(N, Math.round(t * N)), fr = fs[idx], rv = radAt(t)
       const a = aBase + t * tw * 0.85, out = add(mul(fr.x, Math.cos(a)), mul(fr.z, Math.sin(a)))
-      const p = mad(fr.o, out, rv * 0.85)
+      const p = mad(fr.o, out, rv * 0.85), fl = flOf(t), p0 = phOf(t), from = m.n
       // Lead bead in each little pulse group is largest and hottest, trailing beads smaller like crawling droplets.
       const pulse = (i % 3 === 0) ? 1.25 : (i % 3 === 1) ? 0.88 : 0.62
       const sz = clamp(rv * 0.42 * pulse, H * 0.005, H * 0.028)
       const dir = norm(add(mul(out, 0.55), mul(fr.y, 0.85)))
-      m.at().root(fr.o, UP, false).bind(mix(f0, f1, t), ph)
+      m.at().bind(fl, p0)
       turned(m, p, dir, sz, crawlProf, {
         sides: ctx.sides(7),
         paint: v => {
           const hot = smooth(0.12, 0.85, v)
-          m.flex(0, t, (tr * 0.37 + ph) % 1)
+          m.flex(0, t, (tr * 0.37 + p0) % 1)
             .skin(0.35 + 0.5 * hot, 0.96, 0.1)
             .ink(mixc(pal.char, mixc(pal.bead, pal.hot, hot * pulse * 0.7), smooth(0.05, 0.6, v)), 0.85 + 0.15 * v)
             .glow(hot > 0.62 && i % 3 === 0 ? pal.hot : pal.bead, (0.35 + 0.65 * hot) * ctx.lit)
         },
       })
+      pinStem(m, from, fr.o, fl, p0)
     }
   }
 
@@ -425,14 +440,14 @@ function slagVineStrand(ctx, m, pts, r0, r1, {
       d = norm(rotate(d, ax, (0.4 + s * 2.8) / nt))
       if (p[1] < H * 0.03) p = [p[0], H * 0.03, p[2]]
     }
-    const fl = mix(f0, f1, t)
-    m.at().root(fr.o, UP, false).bind(fl, ph)
+    const fl = flOf(t), p0 = phOf(t)
+    m.at().root(fr.o, UP, false).bind(fl, p0)
     tube(m, cleanPath(tpts), {
       keepRoot: true, sides: 5, cap: 'point',
       radius: s => Math.max(H * 0.0018, r1 * 0.45 * (1.1 - s * 0.72)) * Math.sqrt(smooth(0, 0.08, s)),
       paint: s => {
         const tip = smooth(0.62, 1, s)
-        m.flex(L * 0.14, s, ph + i * 0.19).skin(0.08 + tip * 0.6, 0.82, 0.15)
+        m.flex(L * 0.14, s, p0 + i * 0.19).skin(0.08 + tip * 0.6, 0.82, 0.15)
           .ink(mixc(pal.char, mixc(pal.bead, pal.hot, tip), tip), 0.7 + 0.3 * s)
           .glow(tip > 0.75 ? pal.hot : pal.bead, tip * 0.9 * ctx.lit)
       },
@@ -476,14 +491,15 @@ export function buildSlagvine(ctx, m) {
       const ctrl = rootedEnd
         ? [[out[0] * r0 * 1.2, -H * 0.01, out[2] * r0 * 1.2], add(mul(out, span * 0.22), [0, h * 0.75, 0]), add(add(mul(out, span * 0.56), mul(side, H * 0.08 * (i % 2 ? 1 : -1))), [0, h, 0]), add(mul(out, span * 0.88), [0, h * 0.48, 0]), [out[0] * span, -H * 0.01, out[2] * span]]
         : [[out[0] * r0 * 1.2, -H * 0.01, out[2] * r0 * 1.2], add(mul(out, span * 0.25), [0, h * 0.65, 0]), add(mul(out, span * 0.62), [0, h, 0]), add(add(mul(out, span * 0.92), mul(side, H * 0.09)), [0, h * 0.62, 0])]
+      const archFlex = rootedEnd ? (t => Math.sin(Math.PI * t) * 0.18) : (t => t * 0.35)
       const P = slagVineStrand(ctx.fork('sa' + i), m, curve(ctrl, 20), r0 * 1.05, r0 * (rootedEnd ? 0.7 : 0.35), {
-        f0: 0, f1: rootedEnd ? 0.14 : 0.35, ph: i / k, pal, seed: i * 6.1 + a0, beads: beadCount, tendrils: 3,
+        flexAt: archFlex, ph: i / k, pal, seed: i * 6.1 + a0, beads: beadCount, tendrils: 3,
       })
-      // Throw one arching secondary clinker loop from the crest of each main arch.
-      const mid = atPath(P, rng.range(0.35, 0.58)), sa = a + (i % 2 ? 1.15 : -1.15), sd = [Math.cos(sa), 0, Math.sin(sa)]
+      // Throw one arching secondary clinker loop from the crest of each main arch, matching exact flex at the join.
+      const tMid = rng.range(0.35, 0.58), mid = atPath(P, tMid), sa = a + (i % 2 ? 1.15 : -1.15), sd = [Math.cos(sa), 0, Math.sin(sa)]
       const endP = add(mid.p, [sd[0] * H * 0.28, -mid.p[1] * 0.35 + H * 0.12, sd[2] * H * 0.28])
       slagVineStrand(ctx.fork('sb' + i), m, curve([mid.p, add(lerp(mid.p, endP, 0.5), [0, H * 0.18, 0]), endP], 12), r0 * 0.6, r0 * 0.26, {
-        f0: 0.14, f1: 0.34, ph: i / k, pal, seed: i * 9.3 + a0, inside: true, beads: Math.round(beadCount * 0.6), tendrils: 1,
+        f0: archFlex(tMid), f1: archFlex(tMid) + 0.16, ph: i / k, pal, seed: i * 9.3 + a0, inside: true, beads: Math.round(beadCount * 0.6), tendrils: 1,
       })
     }
   } else if (plan === 'trellis') {
@@ -516,12 +532,12 @@ export function buildSlagvine(ctx, m) {
   } else {
     // Tangle: gnarled forked thicket shrub of angular clinker limbs with crawling molten beads.
     const G = new Grower(rng)
-    const roots = clamp(Math.round((g.arms ?? 4) * 0.65), 2, 4)
+    const roots = clamp(Math.round((g.arms ?? 4) * 0.6), 2, 3)
     const grow = (p, d, L, rad, level, from) => {
       const last = level >= 2
       const b = G.limb(p, d, L * rng.range(0.78, 1.15), { r0: rad, r1: rad * (last ? 0.42 : 0.72), steps: 6, wander: 0.78, rise: 0.22, depth: level, from, tip: last })
       if (last) return
-      const e = b.nodes[b.nodes.length - 1], n = rng.int(2, 3)
+      const e = b.nodes[b.nodes.length - 1], n = level === 0 ? rng.int(2, 3) : (rng.chance(0.45) ? 3 : 2)
       for (let i = 0; i < n; i++) {
         const a = rng.range(0, TAU), x = perp(b.dir), s = add(mul(x, Math.cos(a)), mul(cross(b.dir, x), Math.sin(a)))
         grow(e.p, norm(add(b.dir, mul(s, mix(0.55, 1.15, g.spread)))), L * 0.74, rad * 0.7, level + 1, e)
@@ -532,12 +548,12 @@ export function buildSlagvine(ctx, m) {
       grow([Math.cos(a) * r0, -H * 0.008, Math.sin(a) * r0], outDir(a, mix(0.28, 0.72, g.spread)), H * 0.36, r0 * 1.1, 0)
     }
     const sk = G.done()
-    for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p = [q.p[0], H * 0.08, q.p[2]]
+    for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p[1] = H * 0.08
     sk.limbs.forEach((l, li) => {
       const pts = l.nodes.map(q => q.p), n0 = l.nodes[0], n1 = l.nodes[l.nodes.length - 1]
       slagVineStrand(ctx.fork('st' + li), m, pts, n0.r, n1.r, {
-        f0: n0.flex * 0.32, f1: n1.flex * 0.32, ph: n0.phase, pal, seed: li * 4.7 + a0,
-        inside: l.depth > 0, beads: Math.max(4, Math.round(beadCount * (l.depth === 0 ? 0.65 : 0.45))), tendrils: l.depth >= 2 ? 1 : 0,
+        f0: n0.flex * 0.32, f1: n1.flex * 0.32, phAt: t => mix(n0.phase, n1.phase, t), pal, seed: li * 4.7 + a0,
+        inside: l.depth > 0, beads: Math.max(4, Math.round(beadCount * (l.depth === 0 ? 0.65 : 0.42))), tendrils: l.depth >= 2 ? 1 : 0,
       })
     })
   }
@@ -582,7 +598,7 @@ function ironFrond(ctx, m, base, dir, L, W, {
       const metal = mixc(pal.steel, pal.iron, 0.3 + 0.6 * t)
       const rusted = mixc(metal, mixc(pal.rust, pal.ochre, smooth(0.5, 1, rn)), smooth(0.28, 0.78, rn))
       const col = mixc(rusted, pal.ember, tipHot * 0.7)
-      m.flex(amp, t, phase).skin(0.04 + tipHot * 0.45, mix(0.84, 0.16, smooth(0.3, 0.8, rn)), 0.12 * (1 - rn))
+      m.flex(amp, t * 0.82, phase).skin(0.04 + tipHot * 0.45, mix(0.84, 0.16, smooth(0.3, 0.8, rn)), 0.12 * (1 - rn))
         .ink(ctx.mark(col, wp, t), 0.65 + 0.35 * t)
         .glow(tipHot > 0.7 ? pal.spark : pal.ember, tipHot * 0.82 * ctx.lit)
     },
@@ -615,7 +631,7 @@ function ironFrond(ctx, m, base, dir, L, W, {
       surface(m, nu, nv, ptAt, {
         thin: true,
         paint: (u, v, pp) => {
-          const ax = Math.abs(u - 0.5) * 2, along = clamp(f * 0.78 + v * 0.22)
+          const ax = Math.abs(u - 0.5) * 2, along = clamp(f * 0.82 + v * 0.18)
           const rn = clamp(rust + 0.5 * fbm(pp[0] / H * 22 + seed, pp[1] / H * 22, pp[2] / H * 22, 2) + ax * 0.2 - v * 0.15)
           const tipGlow = smooth(0.76, 1, v) * smooth(0.45, 0.95, f)
           const metal = mixc(pal.steel, pal.iron, 0.35 + 0.45 * (1 - ax))
@@ -631,7 +647,7 @@ function ironFrond(ctx, m, base, dir, L, W, {
       if (sparks && i > np * 0.55 && i % 2 === 0 && pinL > H * 0.045) {
         const tipP = ptAt(0.5, 1)
         sparkBurst(ctx, m, tipP, pDir, H * rng.range(0.018, 0.032), {
-          pal, amp, along: clamp(f * 0.78 + 0.22), phase, count: 4, seed: seed + i * 3.1 + sg,
+          pal, amp, along: clamp(f * 0.82 + 0.18), phase, count: 4, seed: seed + i * 3.1 + sg,
         })
       }
     }
@@ -641,7 +657,7 @@ function ironFrond(ctx, m, base, dir, L, W, {
   if (sparks) {
     const end = clean[clean.length - 1], endDir = norm(sub(end, clean[clean.length - 2]))
     sparkBurst(ctx, m, end, endDir, H * rng.range(0.038, 0.068), {
-      pal, amp, along: 1, phase, count: rng.int(6, 9), seed: seed + 13.7,
+      pal, amp, along: 0.82, phase, count: rng.int(6, 9), seed: seed + 13.7,
     })
   }
 }
@@ -653,7 +669,7 @@ export function buildIronfern(ctx, m) {
   const nFronds = clamp(Math.round(g.arms ?? 10), 6, 15), pairs = clamp(Math.round(g.pairs ?? 12), 7, 16)
   const rust = clamp(g.rust ?? 0.55, 0.2, 0.95), arch = clamp(g.arch ?? 0.85, 0.4, 1.35)
 
-  let crownBase = [0, H * 0.035, 0], flex0 = 0.03
+  let crownBase = [0, H * 0.025, 0], flex0 = 0
   if (plan === 'pedestal') {
     const th = H * rng.range(0.32, 0.46), tr = H * rng.range(0.048, 0.072)
     const G = new Grower(rng)
@@ -672,22 +688,35 @@ export function buildIronfern(ctx, m) {
       },
     })
     seal(m, tri)
-    crownBase = mad(sk.tips[0].p, sk.tips[0].dir, sk.tips[0].r * 0.72); flex0 = 0.12
+    crownBase = mad(sk.tips[0].p, sk.tips[0].dir, sk.tips[0].r * 0.2); flex0 = 0.12
     groundRoots(ctx, m, sk, { stone: true })
   } else {
     groundRoots(ctx, m, foot(H * 0.08), { stone: true })
+    // Rigid forged slag-iron rhizome dome anchoring the ground crown solidly in the soil.
+    const hr = H * 0.085
+    m.at(safeFrame([0, hr * 0.35, 0], UP), hr).bind(0, 0)
+    rigid(m, () => {
+      surface(m, ctx.k(16, 8), ctx.k(10, 5), (u, v) => {
+        const a = u * TAU, b = v * Math.PI, k = 1 + 0.14 * Math.sin(a * 6 + v * 7) * Math.sin(b)
+        return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * 0.65, Math.sin(a) * Math.sin(b) * k]
+      }, {
+        loop: true,
+        paint: (u, v) => m.flex(0).skin(0.05, 0.55, 0.12).ink(mixc(pal.steel, pal.rust, 0.35 + 0.3 * v), 0.6 + 0.4 * v).glow(),
+      })
+    }, 0, 0)
+    m.at()
   }
 
   // Whole frond crown pivots as one unit on crownBase so fronds never slip against one another.
   m.at().bind(flex0, 0)
   holdPivot(m, crownBase, UP, () => {
-    if (plan !== 'pedestal') {
-      // Dark forged slag-iron rhizome dome anchoring the ground crown.
-      const hr = H * 0.08
-      m.at(safeFrame([0, hr * 0.35, 0], UP), hr)
-      surface(m, ctx.k(16, 8), ctx.k(10, 5), (u, v) => {
-        const a = u * TAU, b = v * Math.PI, k = 1 + 0.14 * Math.sin(a * 6 + v * 7) * Math.sin(b)
-        return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * 0.65, Math.sin(a) * Math.sin(b) * k]
+    if (plan === 'pedestal') {
+      // Forged iron socket boss cradling the fronds at the top of the pedestal trunk.
+      const hr = H * 0.058
+      m.at(safeFrame(crownBase, UP), hr)
+      surface(m, ctx.k(14, 8), ctx.k(8, 4), (u, v) => {
+        const a = u * TAU, b = v * Math.PI, k = 1 + 0.12 * Math.sin(a * 6 + v * 5) * Math.sin(b)
+        return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * 0.7, Math.sin(a) * Math.sin(b) * k]
       }, {
         loop: true,
         paint: (u, v) => m.flex(0).skin(0.05, 0.55, 0.12).ink(mixc(pal.steel, pal.rust, 0.35 + 0.3 * v), 0.6 + 0.4 * v).glow(),
@@ -737,15 +766,15 @@ function makeCraters(rng, count, seed) {
  * Starts narrow inside the crack floor so it never slips against the iron jaws, then
  * fans out into layered licking flame petals, glowing veils and dancing ember stamens.
  */
-function fireFlower(ctx, m, base, axis, R, { pal, petals = 8, seed = 0, phase = 0, stemH = 0 } = {}) {
+function fireFlower(ctx, m, base, axis, R, { pal, petals = 8, seed = 0, phase = 0, depth = 0.22 } = {}) {
   const { rng, lit } = ctx, f = safeFrame(base, axis)
 
-  // Glowing molten magma hearth welding the crack floor up to the fire flower's pivot.
+  // Glowing molten magma hearth welding the crack floor up to the fire flower's pivot without overshooting below ground.
   m.at(f, R).bind(0, 0)
   rigid(m, () => {
     surface(m, ctx.k(20, 10), ctx.k(10, 5), (u, v) => {
       const a = u * TAU, b = v * Math.PI, r = 0.22 * (1 + 0.08 * Math.sin(a * 5 + seed))
-      const y = -Math.cos(b) * (0.14 + stemH * 0.5) - stemH * 0.5
+      const y = mix(-depth, 0.12, 0.5 - 0.5 * Math.cos(b))
       return [Math.cos(a) * Math.sin(b) * r, y, Math.sin(a) * Math.sin(b) * r]
     }, {
       loop: true,
@@ -772,8 +801,8 @@ function fireFlower(ctx, m, base, axis, R, { pal, petals = 8, seed = 0, phase = 
         const pL = L * rng.range(0.88, 1.15), pW = W * rng.range(0.88, 1.12), lick = rng.range(2.2, 3.8)
         surface(m, nu, nv, (u, v) => {
           const x = (u - 0.5) * 2, ax = Math.abs(x)
-          const flare = smooth(0.06, 0.52, v)
-          const env = Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.04)) ** 0.62 * (1 - 0.32 * v)
+          const flare = v === 0 ? 0 : 0.1 + 0.9 * smooth(0, 0.45, v)
+          const env = v === 0 || v === 1 ? 0 : Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.04)) ** 0.62 * (1 - 0.32 * v)
           const tongue = 1 + 0.22 * Math.sin(v * lick * Math.PI + i) * smooth(0.25, 0.9, v) * ax
           const bw = pW * 0.5 * env * flare * tongue
           const twist = Math.sin(v * Math.PI * 1.4 + i * 1.3 + seed) * 0.16 * v
@@ -886,21 +915,22 @@ export function buildMeteorbloom(ctx, m) {
   const bloomSz = clamp(g.tipSize ?? 1, 0.75, 1.35)
   const craters = ctx.once('craters', r => makeCraters(r, clamp(Math.round(g.craters ?? 18), 10, 26), a0))
 
+  const sit = 0.88
   if (plan === 'cloven') {
     // Two massive cratered iron meteorite halves cracked apart on an impact slag rim, one grand fire flower erupting from the cleft.
-    const R = H * rng.range(0.3, 0.38), sep = R * mix(0.52, 0.72, split), X = [Math.cos(a0), 0, Math.sin(a0)]
+    const R = H * rng.range(0.3, 0.37), sep = R * mix(0.52, 0.72, split), X = [Math.cos(a0), 0, Math.sin(a0)]
     impactApron(ctx, m, [0, 0, 0], R * 1.28, pal, a0)
     groundRoots(ctx, m, foot(R * 1.1), { stone: true })
     for (const sg of [-1, 1]) {
-      const c = [X[0] * sg * sep, R * 0.8, X[2] * sg * sep]
+      const r = R * (sg > 0 ? 1 : 0.93), c = [X[0] * sg * sep, r * sit, X[2] * sg * sep]
       const openDir = norm([-X[0] * sg * 0.64, 0.77, -X[2] * sg * 0.64])
-      craterShell(ctx, m, c, openDir, R * (sg > 0 ? 1 : 0.93), {
-        openAngle: 1.44, thick: 0.28, craters, seed: a0 + (sg > 0 ? 1.2 : 4.8), pal, stretch: [0.96, 1.08, 0.92],
+      craterShell(ctx, m, c, openDir, r, {
+        openAngle: 1.44, thick: 0.28, craters, seed: a0 + (sg > 0 ? 1.2 : 4.8), pal, stretch: [0.96, 1.03, 0.92],
       })
     }
     const fR = H * 0.56 * bloomSz
     fireFlower(ctx.fork('mf0'), m, [0, R * 0.44, 0], UP, fR, {
-      pal, petals, seed: a0, phase: 0.15, stemH: R * 0.5 / fR,
+      pal, petals, seed: a0, phase: 0.15, depth: R * 0.34 / fR,
     })
   } else if (plan === 'shattered') {
     // 3–4 splayed cratered iron shell lobes bursting outward like volcanic calyx jaws around a central fiery caldera.
@@ -909,43 +939,43 @@ export function buildMeteorbloom(ctx, m) {
     groundRoots(ctx, m, foot(R * 1.15), { stone: true })
     for (let i = 0; i < nLobes; i++) {
       const a = a0 + i / nLobes * TAU + rng.range(-0.18, 0.18), out = [Math.cos(a), 0, Math.sin(a)]
-      const r = R * rng.range(0.84, 1.06), c = [out[0] * sep, r * 0.76, out[2] * sep]
+      const r = R * rng.range(0.84, 1.06), c = [out[0] * sep, r * sit, out[2] * sep]
       const openDir = norm([-out[0] * 0.58, 0.82, -out[2] * 0.58])
       craterShell(ctx, m, c, openDir, r, {
-        openAngle: 1.5, thick: 0.25, craters, seed: a0 + i * 3.1, pal, stretch: [0.92, 1.12, 0.92],
+        openAngle: 1.5, thick: 0.25, craters, seed: a0 + i * 3.1, pal, stretch: [0.94, 1.04, 0.94],
       })
     }
     const fR = H * 0.6 * bloomSz
     fireFlower(ctx.fork('mf0'), m, [0, R * 0.42, 0], UP, fR, {
-      pal, petals: petals + 1, seed: a0, phase: 0.2, stemH: R * 0.48 / fR,
+      pal, petals: petals + 1, seed: a0, phase: 0.2, depth: R * 0.32 / fR,
     })
   } else if (plan === 'impact') {
     // One massive tilted cratered iron meteorite embedded at impact angle, with a glowing side-cleft bursting out a sweeping fire plume-flower.
-    const R = H * rng.range(0.36, 0.44), out = [Math.cos(a0), 0, Math.sin(a0)]
-    const c = [-out[0] * R * 0.1, R * 0.82, -out[2] * R * 0.1]
+    const R = H * rng.range(0.35, 0.42), out = [Math.cos(a0), 0, Math.sin(a0)]
+    const c = [-out[0] * R * 0.1, R * sit, -out[2] * R * 0.1]
     const openDir = norm([out[0] * 0.48, 0.88, out[2] * 0.48])
     impactApron(ctx, m, [c[0], 0, c[2]], R * 1.25, pal, a0)
     groundRoots(ctx, m, foot(R * 1.15, [c[0], 0, c[2]]), { stone: true })
     craterShell(ctx, m, c, openDir, R, {
-      openAngle: mix(1.15, 1.42, split), thick: 0.26, craters, seed: a0 + 2.5, pal, stretch: [1.04, 1.08, 0.92],
+      openAngle: mix(1.15, 1.42, split), thick: 0.26, craters, seed: a0 + 2.5, pal, stretch: [1.02, 1.03, 0.94],
     })
     const fR = H * 0.54 * bloomSz
     fireFlower(ctx.fork('mf0'), m, mad(c, openDir, R * 0.06), openDir, fR, {
-      pal, petals, seed: a0 + 1, phase: 0.1, stemH: R * 0.9 / fR,
+      pal, petals, seed: a0 + 1, phase: 0.1, depth: R * 0.84 / fR,
     })
   } else {
     // Twin: one primary cracked meteorite + one smaller fused companion fragment beside it, each blooming with fire.
     const R1 = H * 0.3, R2 = R1 * rng.range(0.58, 0.72), X = [Math.cos(a0), 0, Math.sin(a0)]
-    const c1 = [-X[0] * R1 * 0.5, R1 * 0.8, -X[2] * R1 * 0.5], c2 = [X[0] * (R1 + R2) * 0.84, R2 * 0.8, X[2] * (R1 + R2) * 0.84]
+    const c1 = [-X[0] * R1 * 0.5, R1 * sit, -X[2] * R1 * 0.5], c2 = [X[0] * (R1 + R2) * 0.84, R2 * sit, X[2] * (R1 + R2) * 0.84]
     impactApron(ctx, m, [c1[0], 0, c1[2]], R1 * 1.18, pal, a0)
     impactApron(ctx, m, [c2[0], 0, c2[2]], R2 * 1.18, pal, a0 + 3)
     groundRoots(ctx, m, foot(R1 * 1.1, [c1[0], 0, c1[2]]), { stone: true })
     const d1 = norm([-X[0] * 0.32, 0.95, -X[2] * 0.32]), d2 = norm([X[0] * 0.45, 0.89, X[2] * 0.45])
-    craterShell(ctx, m, c1, d1, R1, { openAngle: 1.32, thick: 0.26, craters, seed: a0, pal })
-    craterShell(ctx, m, c2, d2, R2, { openAngle: 1.24, thick: 0.26, craters, seed: a0 + 7.1, pal })
+    craterShell(ctx, m, c1, d1, R1, { openAngle: 1.32, thick: 0.26, craters, seed: a0, pal, stretch: [1, 1.03, 0.94] })
+    craterShell(ctx, m, c2, d2, R2, { openAngle: 1.24, thick: 0.26, craters, seed: a0 + 7.1, pal, stretch: [1, 1.03, 0.94] })
     const fR1 = H * 0.52 * bloomSz, fR2 = H * 0.32 * bloomSz
-    fireFlower(ctx.fork('mf0'), m, mad(c1, d1, R1 * 0.05), d1, fR1, { pal, petals, seed: a0, phase: 0.1, stemH: R1 * 0.88 / fR1 })
-    fireFlower(ctx.fork('mf1'), m, mad(c2, d2, R2 * 0.05), d2, fR2, { pal, petals: Math.max(5, petals - 2), seed: a0 + 4, phase: 0.55, stemH: R2 * 0.88 / fR2 })
+    fireFlower(ctx.fork('mf0'), m, mad(c1, d1, R1 * 0.05), d1, fR1, { pal, petals, seed: a0, phase: 0.1, depth: R1 * 0.83 / fR1 })
+    fireFlower(ctx.fork('mf1'), m, mad(c2, d2, R2 * 0.05), d2, fR2, { pal, petals: Math.max(5, petals - 2), seed: a0 + 4, phase: 0.55, depth: R2 * 0.83 / fR2 })
   }
   m.at()
 }
