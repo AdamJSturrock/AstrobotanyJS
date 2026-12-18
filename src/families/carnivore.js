@@ -8,6 +8,7 @@ import { lasher } from '../parts/carnivore-lash.js'
 import { groundmaw } from '../parts/carnivore-maw.js'
 import { swarmmouth } from '../parts/carnivore-swarm.js'
 import { jawtree } from '../parts/carnivore-jaw.js'
+import { gulpbladder } from '../parts/carnivore-gulp.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -59,4 +60,12 @@ defineFamily({
   height: [2, 8], form: { vase: 3, weeping: 2, umbrella: 2, tiers: 1, spire: 1 }, palettes: ['Blood moon', 'Night orchid', 'Royal rot', 'Ember reef', 'Bruised plum', 'Copper dusk', 'Cobalt fire', 'Toxic lime', 'Void bloom', 'Ultraviolet', 'Deep lagoon', 'Kelp forge'], skins: { plain: 3, mottled: 2, marbled: 2 }, nouns: ['jawtree', 'gaper', 'brood', 'beak', 'hunger'],
   genes: { girth: [0.04, 0.07], arms: [3, 6], tiers: [1, 2], spread: [0.4, 0.9], droop: [-0.2, 0.5], wander: [0.2, 0.6], flare: [0.4, 1], lean: [0, 0.4], tipSize: [0.8, 1.2], rootCount: [5, 9], ...STRIKE, whole: [0.75, 1], sense: [0.8, 1], restless: [0.2, 0.5], breath: [0, 0.3], run: [0.3, 0.8], dots: [0, 0.6], signal: [0.2, 0.6], throb: [0, 0.2], beat: [0, 0], spark: [0.2, 0.6], wave: [0, 0] },
   build: jawtree,
+})
+
+defineFamily({
+  id: 'vacuole', name: 'Gulpbladders', habitat: 'reef', water: true, echo: 'bladderworts',
+  about: 'Feathery stolons stream in the current, hung with clear bladders, each with a trapdoor mouth, branched trigger antennae and a lit core. They gulp on a slow heartbeat, and anything that brushes them sets them firing, flashing as they go.',
+  height: [0.5, 2.5], palettes: ['Deep lagoon', 'Sea glass', 'Hot spring', 'Glacier vein', 'Coral noon', 'Night orchid', 'Jade smoke', 'Verdigris', 'Ultraviolet', 'Void bloom', 'Salt rose', 'Cobalt fire'], skins: { plain: 5, mottled: 1 }, nouns: ['bladder', 'gulp', 'sac', 'bubble', 'gullet'],
+  genes: { arms: [3, 6, 4, 'Stems', 'shape'], girth: [0.012, 0.02, 0.016, 'Stem width', 'shape'], spread: [0.3, 1], tipSize: [0.85, 1.2], ...TRAP, shut: [0.5, 0.8], shrink: [0.5, 0.7], snap: [0.95, 1], recover: [1.5, 3], ripple: [0.4, 0.7], flash: [1, 1], beat: [0.5, 0.9], tempo: [0.3, 0.7], spark: [0.5, 1], ring: [0, 0.3], run: [0.2, 0.6], signal: [0.2, 0.6], breath: [0, 0.3], restless: [0.2, 0.6], throb: [0, 0], wave: [0, 0] },
+  build: gulpbladder,
 })
