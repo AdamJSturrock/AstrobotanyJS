@@ -11,6 +11,7 @@ import { clamp, mix, smooth } from './core/math.js'
 import { oklch, toHex } from './core/color.js'
 import { FAMILIES } from './families/registry.js'
 import { resolve } from './genome.js'
+import { MATTER } from './parts/matter.js'
 
 const SUN = 5772
 // Bulk Earth by mass, to tell what a planet has more of than we do.
@@ -105,13 +106,34 @@ export function worldOf(planet) {
   if (!water) delete lives.reef
   const g = clamp(p.gravity, 0.05, 4), weights = new Map()
   for (const f of FAMILIES.values()) { let w = lives[f.habitat] ?? 0; if (f.water && !water) w *= f.habitat === 'adrift' ? 0 : 0.05; if (surface === 'gas' || surface === 'neptune' || surface === 'cloud') w *= (f.habitat === 'adrift' && !f.water && !(f.genes.roll?.[0] > 0)) ? 1 : f.habitat === 'sky' ? 0.5 : surface === 'cloud' ? 0.3 : 0; if (w > 0) weights.set(f.id, w) }
-  const groundL = carbon ? 0.18 : molten > 0.5 ? 0.16 : cold > 0.5 ? 0.86 : 0.42 + hot * 0.15
+  const mt = matterOf(p, surface, water, pig, carbon), groundL = carbon ? 0.18 : molten > 0.5 ? 0.16 : cold > 0.5 ? 0.86 : 0.42 + hot * 0.15
   return {
     planet: p, surface, water, palettes, pigments: pig.map(q => q.name), families: weights,
     sky: asteria ?? o(sky.L, sky.C, sky.h), low: o(sky.L * 0.45, sky.C * 0.8, sky.h + 10), ground: o(groundL, 0.02 + (pig[0]?.c ?? 0.05) * 0.35, pig[0]?.hue ?? 60),
     height: clamp(g ** -0.55, 0.45, 2.4), girth: clamp(g ** 0.35, 0.6, 1.8), droop: clamp((g - 1) * 0.25, -0.4, 0.5), speed: mix(1, 0.6, cold) * (1 + hot * 0.15), lit: 1 + dim * 0.6 + cold * 0.15,
+    /** What its plants are made of: how far each matter dial goes, 0..1, and the colours it takes. */ matter: mt.level, stuff: mt.look,
     /** Weather on the skin, 0..1 each. */ finish: { frost: cold * 0.8, dust: surface === 'desert' ? 0.55 : hot * 0.25, soot: molten > 0.4 ? 0.6 : 0, ember: clamp(molten), gloss: water || surface === 'jungle' ? 0.25 : carbon ? 0.4 : 0, pearl: carbon * 0.5 + (pig.some(q => q.el === 'Ti' || q.el === 'Cr') ? 0.2 : 0), salt: pig.some(q => q.el === 'Na') ? 0.4 : 0 },
   }
+}
+
+/** What a world's plants are made of. level: how far each matter dial of src/parts/matter.js goes there; look: the colours of its
+ *  lava and crystal, the crystal's habit and the kind of foam. Heat melts, cold freezes, carbon, sulphur and salt crystallise. */
+function matterOf(p, surface, water, pig, carbon) {
+  const T = p.temperature, r = new Rng('matter:' + (p.seed ?? 0)), has = el => pig.some(q => q.el === el), rich = el => pig.find(q => q.el === el)?.rich ?? 0, gas = surface === 'gas' || surface === 'neptune' || surface === 'cloud', lava = surface === 'lava'
+  const molten = clamp(smooth(400, 750, T) * 0.8 + (lava ? 0.4 : 0)), sulphur = Math.min(0.55, rich('S') * 0.1 * (lava ? 1.5 : 0.6)) * (1 - molten * 0.8), salt = Math.min(0.5, rich('Na') * 0.12), coal = carbon * 0.85, cold = smooth(268, 195, T)
+  const level = {
+    molten, frost: clamp(cold * (gas ? 0.35 : 1) + (surface === 'ice' ? 0.15 : 0)),
+    crystal: clamp(coal + sulphur + salt + (surface === 'desert' || surface === 'rock' ? 0.12 : surface === 'ice' ? 0.15 : 0)),
+    iridescence: clamp(carbon * 0.65 + (has('Ti') || has('Cr') ? 0.26 : 0) + (gas ? 0.35 : 0) + (surface === 'ocean' ? 0.15 : 0)),
+    bubbly: clamp((surface === 'ocean' ? 0.6 : 0) + (gas ? 0.6 : 0) + (surface === 'jungle' ? 0.12 : 0) + (lava && has('S') ? 0.3 : 0) + (p.layers?.water ?? 0) * 0.3),
+    wet: clamp(((water ? 0.55 : 0) + (surface === 'jungle' ? 0.65 : surface === 'earth' ? 0.2 : surface === 'cloud' ? 0.35 : 0)) * smooth(250, 275, T) * smooth(345, 310, T)),
+  }
+  // Crystal takes the colour of whatever grows it: black diamond, salt cubes, sulphur needles, ice blades, else the ground's pigment.
+  const top = Math.max(coal, sulphur, salt), pg = pig[0]
+  const gem = coal > 0.3 && coal >= top ? ['#2c2f40', 'prism'] : salt && salt >= top ? ['#ffd8de', 'cube'] : sulphur && sulphur >= top ? ['#f2cf30', 'needle'] : cold > 0.5 ? ['#d6f2ff', 'blade'] : [toHex(oklch(0.72, Math.max(pg.c, 0.08) * 1.15, pg.hue)), r.pick(['prism', 'prism', 'blade'])]
+  // Lava glows hotter as the world does; sulphur burns blue.
+  const lavaHex = pg.el === 'S' && T < 500 ? '#3d7dff' : T > 750 ? '#ffc24a' : '#ff5a14'
+  return { level, look: { gem: gem[0], habit: gem[1], lava: lavaHex, foam: gas ? 'soap' : surface === 'ocean' ? r.pick(['spawn', 'foam']) : r.pick(['foam', 'spawn', 'soap']) } }
 }
 
 /** One species of this world, from a seed. Returns a genome (give it to grow or createPlant). */
@@ -125,5 +147,8 @@ export function speciesOf(planet, seed, partial = {}) {
   if ('tempo' in genes) genes.tempo = genes.tempo * w.speed
   if (w.lit > 1.2) { genes.veins = Math.max(genes.veins ?? 0, 0.3 * (w.lit - 1)); genes.run = Math.max(genes.run ?? 0, 0.4) }
   if (w.surface === 'gas' || w.surface === 'neptune') { genes.hover = Math.max(genes.hover ?? 0, 0.6); genes.roam = Math.max(genes.roam ?? 0, 0.4) }
-  return resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed }, ...partial })
+  // Each species takes about its world's share of every matter, some more, some less, and a few none at all.
+  const mr = new Rng(`matter:${w.planet.seed}:${seed}`)
+  for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
+  return resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
 }
