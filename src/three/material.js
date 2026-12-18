@@ -241,7 +241,8 @@ export function farMaterial(copy = null) {
   const raw = ink.xyz.mul(ink.xyz), ash = raw.dot(vec3(0.3, 0.55, 0.15)).mul(0.8), base = mix(vec3(1.1, 1, 0.84).mul(ash), raw, world.vigour), is = v => world.view.equal(v)
   m.colorNode = vec4(is(1).select(vec3(0.42), is(2).or(is(3)).select(vec3(0), base)), 1)
   m.aoNode = ink.w; m.roughnessNode = mix(0.82, 0.16, skin.y); m.metalnessNode = skin.z.mul(0.55)
-  m.emissiveNode = is(1).or(is(3)).select(vec3(0), glow.xyz.mul(glow.xyz).mul(glow.w).mul(world.glow).mul(world.light))
+  // Light from far off fades with the haze rather than blooming into points of light on the horizon.
+  m.emissiveNode = is(1).or(is(3)).select(vec3(0), glow.xyz.mul(glow.xyz).mul(glow.w).mul(world.glow).mul(world.light).div(positionView.length().mul(0.0004).add(1)))
   return m
 }
 const sets = []

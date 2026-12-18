@@ -312,8 +312,12 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
       const frameMs = middle(timing.frames)
       return { places: W * D, plants: plants(), blocks: blockCount, ...counts, fps: frameMs ? 1000 / frameMs : 0, frameMs, computeMs: middle(timing.compute), cull: settings.cull }
     },
-    /** { cull: 'blocks' or 'every', merge: true or false }. */
-    set(next) { Object.assign(settings, next); if (settings.cull === 'every' && W * D > EVERY_PLANT_LIMIT) settings.cull = 'blocks'; if ('merge' in next) u.minPx.value = next.merge ? 2.6 : 0; field.clearTimes() },
+    /** { cull: 'blocks' or 'every', merge: true or false, near, far }: near and far change the reach, in metres from the eye. */
+    set(next) {
+      Object.assign(settings, next); if (settings.cull === 'every' && W * D > EVERY_PLANT_LIMIT) settings.cull = 'blocks'
+      if ('merge' in next) u.minPx.value = next.merge ? 2.6 : 0; if ('near' in next) u.near.value = next.near; if ('far' in next) u.far.value = next.far
+      if ('cull' in next || 'merge' in next) field.clearTimes()
+    },
     /** Where the plant of a cell stands, on the CPU, as the shaders place it: { x, z, ladder, height, grows } in scene metres. */
     plantAt(cx, cz) {
       const id = (Math.imul(cz, W) + cx) >>> 0, key = (id + salt) >>> 0, r = k => hashCpu((Math.imul(key, 6) + k) >>> 0), growth = coverCpu(cx, cz)

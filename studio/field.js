@@ -59,10 +59,11 @@ export function fieldView({ stage, world }) {
     const mine = ++run; clear(); name = title; draw(`Growing ${title}'s plants`)
     const { tall, low } = await speciesFor(w, (a, b) => { if (mine === run) count(`Growing ${title}'s plants: ${a} of ${b}`) })
     if (mine !== run) return
-    // The canopy reaches the horizon; the ground cover only as far as it can be seen, and it never merges into the distance.
+    // The canopy reaches the horizon; the ground cover only as far as it can be told apart.
     const canopy = plantField(renderer, { species: tall, cells: [4096, 4096], spacing: Math.min(14, Math.max(4, widthOf(tall) * 0.8)), ground: groundAt, cover: stand, coverCpu: standCpu, seed: 1 })
     fields = [canopy]
-    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 220 }, seed: 2 }))
+    // Low plants are small on screen soon, so they keep their grown levels further and are left out before they would merge.
+    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 90 }, merge: false, levelPx: [480, 150, 60, 26], seed: 2 }))
     for (const f of fields) scene.add(f.group)
     ground = makeGround(canopy); scene.add(ground)
     shown = { tall: tall.map(s => s.genome.name.common), low: low.map(s => s.genome.name.common) }
@@ -91,8 +92,9 @@ export function fieldView({ stage, world }) {
       counts.set(`${cx},${cz}`, n); if (n >= 9) { best = p; break }
     }
     best ??= f.plantAt(...f.cellAt(x0, z0))
-    const H = Math.max(0.4, best.height), back = H * 2.4 + 1.5, yaw = 24, a = THREE.MathUtils.degToRad(-yaw - 90)
-    return { x: best.x - Math.cos(a) * back, z: best.z - Math.sin(a) * back, up: Math.max(0.8, H * 0.7) }
+    // Back off along the way the view faces (yaw 24), so the plant stands in the middle of the picture.
+    const H = Math.max(0.4, best.height), back = H * 2.4 + 1.5, yaw = THREE.MathUtils.degToRad(24)
+    return { x: best.x - Math.sin(yaw) * back, z: best.z + Math.cos(yaw) * back, up: Math.max(0.8, H * 0.7) }
   }
   function look(name) {
     view = name; const v = FIELD_VIEWS[name] ?? FIELD_VIEWS.Walk; Object.assign(eye, { x: 37, z: 51, yaw: 24, pitch: v.pitch })
@@ -117,7 +119,8 @@ export function fieldView({ stage, world }) {
     const above = eye.y - groundCpu(eye.x, eye.z)
     camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(THREE.MathUtils.degToRad(eye.pitch), THREE.MathUtils.degToRad(-eye.yaw), 0, 'YXZ')
     camera.near = Math.min(20, Math.max(0.05, above * 0.004)); camera.far = 90000; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
-    haze.value = 1 / (2600 + above * 2.6)
+    // Past where the haze has closed (99%), nothing is drawn: the canopy reaches that far and no further.
+    haze.value = 1 / (2600 + above * 2.6); fields[0]?.set({ far: 2.15 / haze.value })
     for (const f of fields) f.update(camera)
     if (++frames % 20 === 0) count(readout(fps))
   }

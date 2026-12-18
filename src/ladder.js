@@ -12,8 +12,9 @@ import { grow } from './grow.js'
 import { CALM, rootless } from './motion.js'
 import { speciesOf } from './planet.js'
 
-/** Detail of the two grown levels. grow() stops simplifying near 0.12, which is why the far levels are cut by hand. */
-export const DETAILS = [0.3, 0.12]
+/** Detail of the two grown levels. Below about 0.3 grow() thins leaves and small parts, which leaves a forest bare, and it stops
+ *  simplifying near 0.12, so the far levels are cut by hand instead. */
+export const DETAILS = [0.6, 0.3]
 
 const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x
 const unit = (x, y, z) => { const l = Math.hypot(x, y, z); return l > 1e-9 ? [x / l, y / l, z / l] : [0, 1, 0] }
@@ -76,23 +77,31 @@ export function simplify(d, cells = 20) {
 }
 
 /**
- * hull(d, { slices, sides }) -> mesh data: the plant as rings stacked up its height, each ring as wide in each direction as the
- * plant is there. The outline survives (a crown on a bare trunk stays a crown on a stick, a fan stays flat), and each point
- * takes the mean colour and the mean light of the parts in its slice and sector, so a plant that glows still glows far away.
+ * hull(d, { slices, sides, foot }) -> mesh data: the plant as rings stacked up its height, each ring as wide in each direction
+ * as the plant is there. The outline survives (a crown on a bare trunk stays a crown on a stick, a fan stays flat), and each
+ * point takes the colour and the light of the parts in its slice and sector, weighed by how much surface they have, so a
+ * plant that glows still glows far away and a few bright beads do not light a whole crown. foot: false leaves the underside
+ * open, for hulls only ever seen from above.
  */
-export function hull(d, { slices = 4, sides = 6 } = {}) {
+export function hull(d, { slices = 4, sides = 6, foot: closed = true } = {}) {
   const H = d.height, P = d.position, n = d.count, yLo0 = Math.max(d.min[1], 0)
   let y0 = Infinity; for (let i = 0; i < n; i++) if (P[i * 3 + 1] >= yLo0 - 1e-6) y0 = Math.min(y0, P[i * 3 + 1])
   const y1 = Math.max(d.max[1], y0 + H * 0.05), cx = (d.min[0] + d.max[0]) / 2, cz = (d.min[2] + d.max[2]) / 2, span = y1 - y0
-  const cells = Array.from({ length: slices * sides }, () => ({ r: [], ink: [0, 0, 0, 0], skin: [0, 0, 0], glow: [0, 0, 0], light: 0, n: 0 }))
+  const cells = Array.from({ length: slices * sides }, () => ({ r: [], ink: [0, 0, 0, 0], skin: [0, 0, 0], glow: [0, 0, 0], light: 0, n: 0, area: 0 }))
+  // How much surface each point stands for: a third of the triangles round it.
+  const area = new Float64Array(n), I = d.index
+  for (let t = 0; t < I.length; t += 3) {
+    const [A, B, C] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(e => P[B + e] - P[A + e]), v = [0, 1, 2].map(e => P[C + e] - P[A + e])
+    const s = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 6; area[I[t]] += s; area[I[t + 1]] += s; area[I[t + 2]] += s
+  }
   for (let i = 0; i < n; i++) {
     const y = P[i * 3 + 1]; if (y < y0) continue
     const x = P[i * 3] - cx, z = P[i * 3 + 2] - cz, j = Math.min(slices - 1, Math.floor((y - y0) / span * slices)), a = Math.atan2(z, x) / (Math.PI * 2) + 1
     const k = Math.floor(a * sides + 0.5) % sides, c = cells[j * sides + k], q = i * 4
-    c.r.push(Math.hypot(x, z)); c.n++
-    for (let e = 0; e < 3; e++) { const v = d.ink[q + e] / 255; c.ink[e] += v * v; c.skin[e] += d.skin[q + e] / 255 }
-    c.ink[3] += d.ink[q + 3] / 255
-    const w = d.glow[q + 3] / 255; c.light += w; for (let e = 0; e < 3; e++) { const v = d.glow[q + e] / 255; c.glow[e] += v * v * w }
+    const s = area[i]; c.r.push(Math.hypot(x, z)); c.n++; c.area += s
+    for (let e = 0; e < 3; e++) { const v = d.ink[q + e] / 255; c.ink[e] += v * v * s; c.skin[e] += d.skin[q + e] / 255 * s }
+    c.ink[3] += d.ink[q + 3] / 255 * s
+    const w = d.glow[q + 3] / 255; c.light += w * s; for (let e = 0; e < 3; e++) { const v = d.glow[q + e] / 255; c.glow[e] += v * v * w * s }
   }
   // How wide each slice reaches in each direction: most of the way out, not to the single furthest twig.
   const widest = Math.max(H * 0.02, ...cells.map(c => c.r.length ? Math.max(...c.r) : 0))
@@ -103,14 +112,14 @@ export function hull(d, { slices = 4, sides = 6 } = {}) {
     const near = [reach[j * sides + (k + 1) % sides], reach[j * sides + (k + sides - 1) % sides]].filter(v => v > 0)
     reach[i] = near.length ? Math.min(...near) * 0.5 : 0
   }
-  const floor = Math.max(H * 0.012, widest * 0.03), mean = (c, e) => c.n ? c.ink[e] / c.n : 0
+  const floor = Math.max(H * 0.012, widest * 0.03), mean = (c, e) => c.area > 0 ? c.ink[e] / c.area : 0
   // Slices with nothing in them borrow colour from the nearest slice that has.
-  const colourOf = (j, k) => { for (let s = 0; s < slices; s++) for (const jj of [j - s, j + s]) { const c = cells[jj * sides + k]; if (jj >= 0 && jj < slices && c?.n) return c } return cells.find(c => c.n) ?? cells[0] }
+  const colourOf = (j, k) => { for (let s = 0; s < slices; s++) for (const jj of [j - s, j + s]) { const c = cells[jj * sides + k]; if (jj >= 0 && jj < slices && c?.area > 0) return c } return cells.find(c => c.area > 0) ?? cells[0] }
   const Pp = [], ink = [], glow = [], skin = [], bind = [], put = (x, y, z, c) => {
     Pp.push(x, y, z)
-    const inkOf = e => Math.sqrt(mean(c, e)); ink.push(inkOf(0), inkOf(1), inkOf(2), c.n ? c.ink[3] / c.n : 1)
-    const w = c.n ? c.light / c.n : 0, g = e => w > 1e-4 ? Math.sqrt(c.glow[e] / c.n / w) : 0; glow.push(g(0), g(1), g(2), Math.min(1, w * 1.6))
-    skin.push(c.n ? c.skin[0] / c.n : 0.3, c.n ? c.skin[1] / c.n : 0.4, c.n ? c.skin[2] / c.n : 0, 0)
+    const A = c.area > 0 ? c.area : 0, inkOf = e => Math.sqrt(mean(c, e)); ink.push(inkOf(0), inkOf(1), inkOf(2), A ? c.ink[3] / A : 1)
+    const w = A ? c.light / A : 0, g = e => w > 1e-4 ? Math.sqrt(c.glow[e] / A / w) : 0; glow.push(g(0), g(1), g(2), Math.min(1, w))
+    skin.push(A ? c.skin[0] / A : 0.3, A ? c.skin[1] / A : 0.4, A ? c.skin[2] / A : 0, 0)
     // It sways as a whole, more towards the top.
     bind.push(clamp01((y - y0) / span), 0, 0, 0)
   }
@@ -123,7 +132,7 @@ export function hull(d, { slices = 4, sides = 6 } = {}) {
   const index = []
   for (let j = 0; j + 1 < slices; j++) for (let k = 0; k < sides; k++) { const a = j * sides + k, b = j * sides + (k + 1) % sides, c = a + sides, e = b + sides; index.push(a, c, b, b, c, e) }
   for (let k = 0; k < sides; k++) { const a = (slices - 1) * sides + k, b = (slices - 1) * sides + (k + 1) % sides; index.push(a, top, b) }
-  for (let k = 0; k < sides; k++) { const a = k, b = (k + 1) % sides; index.push(a, b, foot) }
+  if (closed) for (let k = 0; k < sides; k++) { const a = k, b = (k + 1) % sides; index.push(a, b, foot) }
   // Normals from the faces round each point, so the hull is lit as a solid.
   const N = faceNormals(Pp, index), Nn = []; for (let i = 0; i < N.length; i += 3) Nn.push(...unit(N[i], N[i + 1], N[i + 2]))
   return meshOf(d, Pp, Nn, ink, glow, skin, bind, index)
@@ -143,7 +152,7 @@ export function strays(d) {
  */
 export function ladder(genome, { details = DETAILS, grown = null } = {}) {
   const [near, mid] = grown ?? details.map(detail => grow(genome, { detail }))
-  const levels = [near, mid, simplify(mid, 20), hull(mid, { slices: 4, sides: 6 }), hull(mid, { slices: 3, sides: 4 })]
+  const levels = [near, mid, simplify(mid, 20), hull(mid, { slices: 4, sides: 6 }), hull(mid, { slices: 2, sides: 4, foot: strays(near) > 0 })]
   const width = Math.max(near.max[0] - near.min[0], near.max[2] - near.min[2])
   return { levels, height: near.height, width, strays: strays(near), genome: near.genome }
 }
