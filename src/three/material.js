@@ -1,6 +1,6 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import * as THREE from 'three/webgpu'
-import { attribute, If, Loop, positionWorld, uniformArray, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelWorldMatrix, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, vec3, vec4 } from 'three/tsl'
 import { detailTexture } from './detail.js'
 import { season } from '../motion.js'
 
@@ -57,6 +57,13 @@ const lifeNode = ({ p, r, a, part, flex, phase0, along, breath, beat, tempo, age
   const side = girth.mul(gulp.add(1).sub(b.mul(0.26))), tall = mix(girth.mul(gulp.add(1)), girth.mul(b.mul(0.16).add(1).add(gulp)), part)
   return r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
 }
+/** under() of src/motion.js: how much the body a part sits on has grown, across (x) and along (y). */
+const underNode = ({ stem, flex, beat, breath, pulse, tempo, age, open, throb, rate, train }) => {
+  const t = world.time, born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
+  const g = born.mul(age.mul(0.65).add(0.35)).mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked)).add(1)).sub(1)
+  const x = t.mul(tempo).add(beat).fract(), b = pulse.mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))), girth = born.mul(open), gulp = throb.mul(0.09).mul(knocked).add(1)
+  return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).sub(1), girth.mul(gulp.add(b.mul(0.16))).sub(1)), vec2(g, g), stem)
+}
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
 /** wander() and carry() of src/motion.js: returns the moved point, and turns the normal with it. */
 const carryNode = (p, along, hover, roam, roll, spin, c, r, s) => {
@@ -93,6 +100,9 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const foot = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, hide = smoothstep(1, 2, shy).mul(smoothstep(world.feel.mul(1.6), world.feel.mul(0.4), world.touch.xyz.sub(foot).length())).mul(world.touch.w).toVar()
   m.positionNode = Fn(() => {
     const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: positionGeometry, r: pivot, a: axis, part, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open, throb, rate, train })).toVar()
+    const ride = attribute('ride', 'vec4'), rise = attribute('rise', 'vec4'), sits = ride.w.abs().greaterThan(0).select(1, 0).mul(part), box = plant('box', 1)
+    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: rise.w, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open, throb, rate, train })
+    p.addAssign(ride.xyz.mul(g.x).add(rise.xyz.mul(g.y)).mul(box).mul(sits))
     p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(grown), water, restless.add(felt.mul(shy.abs()).mul(0.8))))
     p.addAssign(axis.mul(bind.z.mul(reach).mul(grown)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(crestNode(bind.w, rate)).mul(0.6))
     p.addAssign(near.normalize().mul(bind.z.mul(reach)).mul(skin.w).mul(felt).mul(shy.negate()).mul(0.7))
