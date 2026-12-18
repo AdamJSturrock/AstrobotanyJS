@@ -19,6 +19,31 @@ export function rail(path) {
   return { fs, at, length: fs.length_ }
 }
 
+/**
+ * Everything drawn until letGo() is one piece pivoting at p about axis (world space): a frond and its leaflets, a stalk and
+ * its buds. It beats as one, and it rides the body under p as one, so nothing on it slips. part false: it lives as a stem.
+ */
+export const hold = (m, p, axis, part = true) => { m.at().root(p, axis, part); m.held = true; return m }
+export const letGo = m => { m.held = false; return m.at() }
+
+/** Index of the frame nearest t along a list of frames. */
+const near = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
+
+/**
+ * A tube that lives as a stem: every ring swells about its own centre, so a trunk or a stalk never stretches like a head
+ * when the plant beats, and whatever sits on it rides its surface. Drawn in world space (the brush at m.at()).
+ */
+export function stalk(m, path, opts = {}) {
+  const fs = path[0].o ? path : frames(path), paint = opts.paint, sides = opts.sides ?? 10
+  const base = tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = fs[near(fs, t)]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
+  // Close the first ring: seen from below, a trunk is not a hollow pipe.
+  const o = fs[0].o, d = fs[0].y; like(m, base).root(o, d, false); const c = m.v(o[0], o[1], o[2], -d[0], -d[1], -d[2])
+  for (let i = 0; i < sides; i++) m.tri(c, base + i, base + (i + 1) % sides)
+  return base
+}
+/** Set the brush to what vertex i was written with (colour, light, skin, sway), to add a vertex that matches it. */
+export const like = (m, i) => { for (let k = 0; k < 4; k++) { m.c[k] = m.inkA[i * 4 + k]; m.g[k] = m.glowA[i * 4 + k]; m.s[k] = m.skinA[i * 4 + k]; m.b[k] = m.bindA[i * 4 + k] } return m }
+
 /** A limb resampled smoothly, with radius, sway and t carried: [{ p, r, flex, phase, t }]. */
 export function limbPoints(ctx, limb, dense = 2) {
   const pts = curve(limb.nodes.map(n => [...n.p, n.r, n.flex ?? 0, n.phase ?? 0, n.t ?? 0]), Math.max(4, Math.round((limb.nodes.length - 1) * dense * ctx.fine)))

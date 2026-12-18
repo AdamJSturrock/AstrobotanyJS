@@ -6,7 +6,7 @@ import { fbm } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { arc, DOWN, limbPoints, lod, out, rail, shade, strap, UP } from './canopy.js'
+import { arc, DOWN, hold, letGo, limbPoints, lod, out, rail, shade, stalk, strap, UP } from './canopy.js'
 
 /** One trunk: tall and curving like a beach palm, or short and stout like a cycad. */
 FORMS.palm = (rng, g) => {
@@ -31,7 +31,7 @@ STEMS.plated = (ctx, m, sk) => {
     const ring = t => { const v = t * o.rings * len / (thick * 30) % 1; return smooth(0.0, 0.25, v) * smooth(1, 0.55, v) }
     const sides = o.kind === 'diamond' ? Math.max(24, ctx.sides(o.k * 9)) : ctx.sides(20)
     m.skin(0.2, o.kind === 'rings' ? 0.5 : 0.3)
-    tube(m, pts.map(q => q.p), {
+    stalk(m.at(), pts.map(q => q.p), {
       sides, cap: 'round', radius: t => rr(t).r,
       section: (a, t) => o.kind === 'diamond' ? 1 + o.bulge * plate(a, t) ** 0.6 : o.kind === 'rings' ? 1 + o.bulge * 0.6 * ring(t) : 1 + 0.06 * fbm(Math.cos(a) * 3, t * len / thick * 2, Math.sin(a) * 3, 2),
       paint: (t, a, p) => {
@@ -69,9 +69,11 @@ ORGANS.plume = (ctx, m, f, R) => {
   // What this crown costs at full detail, from its own options, so many crowns on one plant share a budget.
   const per = o.kind === 'fans' ? o.segments * 40 : 2 * o.leaflets * (o.kind === 'combs' ? 18 + (o.beads ? 20 : 0) : ctx.k(6, 3) * 4 + (o.beads ? 40 : 0))
   const q = lod({ ...ctx, organ: 'plume' }, R, o.fronds * (per + 400) + o.croziers * 1500), small = q ** 0.75, n = Math.max(5, Math.round((ctx.count(o.fronds) + (ctx.detail < 0.3 ? 2 : 0)) * q ** 0.25)) // small crowns on other families carry less
-  m.at()
-  // A knob where the fronds leave the trunk.
+  // A knob where the fronds leave the trunk: the trunk's own top, so it swells with it.
+  hold(m, F.o, F.y, false)
   turned(m, mad(F.o, F.y, -R * 0.06), F.y, R * 0.07, [[0.8, 0], [1, 0.5], [0.9, 1.1], [0.4, 1.5], [0, 1.6]], { sides: ctx.sides(12), paint: v => m.flex(0).skin(0.3, 0.4).glow().ink(pal.stemAt(0.95 + v * 0.05), 0.7) })
+  // The crown is one piece: it closes and opens like an umbrella when the plant beats, and fronds that cross never slide apart.
+  hold(m, F.o, F.y)
   for (let i = 0; i < n; i++) {
     const age = (i + 0.5) / n, a = i * GOLDEN + rng.range(-0.15, 0.15), d = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a))), tilt = mix(0.6, 1.5, age ** 0.8) - o.lift * 0.25
     const dir = norm(add(mul(F.y, Math.cos(tilt)), mul(d, Math.sin(tilt)))), ax = norm(cross(F.y, d)), L = R * rng.range(0.8, 1.1) * mix(0.85, 1.05, age)
@@ -94,9 +96,11 @@ ORGANS.plume = (ctx, m, f, R) => {
   for (let i = 0; i < Math.round(o.fruit * small); i++) {
     const a = rng.range(0, TAU), d = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a))), Lf = R * rng.range(0.25, 0.4), stalk = arc(mad(F.o, d, R * 0.05), norm(add(d, mul(F.y, -0.2))), norm(cross(d, F.y)), Lf, 1.2, 8), ph = rng.next()
     tube(m, stalk, { sides: ctx.sides(5), radius: t => R * mix(0.014, 0.008, t), paint: t => m.flex(Lf * 0.25, t, ph).skin(0.3, 0.5).glow().ink(pal.stemAt(0.9), 0.7) })
-    for (let j = 0, k = ctx.count(rng.int(14, 26)); j < k; j++) { const t = rng.range(0.35, 1), q = stalk[Math.round(t * 8)], dd = norm(add(rng.dir(), [0, -0.8, 0])), p2 = mad(q, dd, R * 0.03); turned(m, p2, dd, R * 0.022 * rng.range(0.8, 1.2), PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(Lf * 0.25, t, ph).skin(0.7, 0.8).ink(pal.nubAt(0.4 + v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, (0.25 + 0.4 * v) * lit) }) }
+    for (let j = 0, k = ctx.count(rng.int(14, 26)); j < k; j++) { const t = rng.range(0.35, 1), q = stalk[Math.round(t * 8)], dd = norm(add(rng.dir(), [0, -0.8, 0])), p2 = mad(q, dd, R * 0.03)
+      tube(m, [q, mad(q, dd, R * 0.018), p2], { sides: 3, radius: () => R * 0.004, cap: 'none', paint: () => m.flex(Lf * 0.25, t, ph).skin(0.3, 0.5).glow().ink(pal.stemAt(0.9), 0.7) }) // a pedicel: no fruit floats
+      turned(m, p2, dd, R * 0.022 * rng.range(0.8, 1.2), PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(Lf * 0.25, t, ph).skin(0.7, 0.8).ink(pal.nubAt(0.4 + v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, (0.25 + 0.4 * v) * lit) }) }
   }
-  m.at()
+  letGo(m)
 }
 
 /** One frond: a rachis with tongues or combs down both sides, or a pleated fan split at its edge. */
