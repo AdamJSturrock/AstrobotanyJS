@@ -448,9 +448,15 @@ const _touchLocal = new THREE.Vector3()
 // Preserve onBeforeRender and no-op raycast across plant.clone() / PlantLOD.clone().
 class LensMesh extends THREE.Mesh {
   raycast() {}
+  updateMatrixWorld(force) {
+    super.updateMatrixWorld(force)
+    if (this._lensDetach && this.parent && this.parent !== this._lensOwner) this._lensDetach(this.parent)
+  }
   copy(source, recursive) {
     super.copy(source, recursive)
     this.onBeforeRender = source.onBeforeRender
+    this._lensOwner = source._lensOwner
+    this._lensDetach = source._lensDetach
     return this
   }
 }
@@ -580,15 +586,14 @@ export function attachLenses(parent, lenses, matrices = null) {
   const occ = make(R.occluder, R.occMat, 3, 'singularity-horizon')
   const disc = make(R.disc, R.discMat, 4, 'singularity-disc')
 
-  const bindSync = (owner, arr, buf) => function () {
-    const p = this.parent
-    if (!p) return
-    if (p !== owner) {
+  const bindLens = (mesh, owner, arr, buf) => {
+    const detach = p => {
       // A cloned plant (e.g. PlantLOD.clone) needs its own dynamic buffer so WebGPU writes never collide.
       const nextArr = new Float32Array(arr)
       const nextBuf = new THREE.InstancedInterleavedBuffer(nextArr, 8, 1).setUsage(THREE.DynamicDrawUsage)
       const aHole = new THREE.InterleavedBufferAttribute(nextBuf, 4, 0, false)
       const aAxis = new THREE.InterleavedBufferAttribute(nextBuf, 4, 4, false)
+      let first = null
       for (const ch of p.children) {
         if (!(ch instanceof LensMesh)) continue
         const ng = new THREE.InstancedBufferGeometry()
@@ -600,16 +605,27 @@ export function attachLenses(parent, lenses, matrices = null) {
         ng.setAttribute('aLook', lookBuf)
         ng.instanceCount = total
         ch.geometry = ng
+        if (ch.name === 'singularity-lens') first = ch
       }
-      this.onBeforeRender = bindSync(p, nextArr, nextBuf)
-      syncLenses(p, prepared, nextArr, nextBuf, matrices)
-      return
+      if (first) bindLens(first, p, nextArr, nextBuf)
+      return { nextArr, nextBuf }
     }
-    syncLenses(p, prepared, arr, buf, matrices)
+    mesh._lensOwner = owner
+    mesh._lensDetach = detach
+    mesh.onBeforeRender = function () {
+      const p = this.parent
+      if (!p) return
+      if (p !== owner) {
+        const { nextArr, nextBuf } = detach(p)
+        syncLenses(p, prepared, nextArr, nextBuf, matrices)
+        return
+      }
+      syncLenses(p, prepared, arr, buf, matrices)
+    }
   }
 
   // Layer 1 renders after the opaque / renderOrder-0 plant mesh (so clock.t is current) and before Layers 2-4.
-  lens.onBeforeRender = bindSync(parent, poseArr, poseBuf)
+  bindLens(lens, parent, poseArr, poseBuf)
 
   return [lens, arc, occ, disc]
 }

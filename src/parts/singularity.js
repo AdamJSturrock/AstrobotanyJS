@@ -852,7 +852,7 @@ ORGANS.singularity = (ctx, m, f, R) => {
 
 function pickSpots(m, H) {
   const lists = [m.solid, m.veil], T = (m.solid.length + m.veil.length) / 3
-  const tri = new Uint32Array(T * 3), area = new Float64Array(T), tier = new Uint8Array(T), cdf = new Float64Array(T)
+  const tri = new Uint32Array(T * 3), area = new Float64Array(T), tier = new Uint8Array(T), isVeil = new Uint8Array(T), cdf = new Float64Array(T)
   const P = m.posA, R = m.rootA, long = (H * 0.22) ** 2, sums = [0, 0, 0]
   let t = 0
   lists.forEach((L, k) => {
@@ -863,7 +863,7 @@ function pickSpots(m, H) {
       const vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2]
       const sliver = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2) > long
       const midY = (P[A + 1] + P[B + 1] + P[C + 1]) / 3
-      tri[t * 3] = i0; tri[t * 3 + 1] = i1; tri[t * 3 + 2] = i2
+      tri[t * 3] = i0; tri[t * 3 + 1] = i1; tri[t * 3 + 2] = i2; isVeil[t] = k
       if (sliver || midY < H * 0.22) continue
       const w = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5
       // Prefer sturdy upper stems (part === 0, pivot above ground) over loose parts and thin veils/leaves.
@@ -876,7 +876,7 @@ function pickSpots(m, H) {
   const maxTier = sums[0] > 0 && sums[0] >= sums[1] * 0.08 ? 0 : (sums[0] + sums[1]) > 0 ? 1 : 2
   let sum = 0
   for (let i = 0; i < T; i++) cdf[i] = sum += (tier[i] <= maxTier ? area[i] : 0)
-  return { T, tri, cdf, sum }
+  return { T, tri, isVeil, cdf, sum }
 }
 
 function stickTo(m, hostV, hostAlong, from, root7 = null, bind4 = null) {
@@ -902,7 +902,7 @@ export function sproutSingularities(ctx, m) {
   const sizeScale = clamp(ctx.g.holeSize ?? 1, 0.4, 2)
   const baseR = clamp(H * 0.048 * sizeScale / Math.max(1, Math.sqrt(count) * 0.48), H * 0.022, H * 0.11)
   const placed = [], P = m.posA, N = m.norA, R0 = m.rootA, B0 = m.bindA, S = m.skinA, initN = m.n
-  const step = Math.max(1, Math.floor(initN / 900)), tries = count * 22
+  const step = Math.max(1, Math.floor(initN / 900)), tries = count * 36
   const samePivot = (i, j) => { for (let k = 0; k < 7; k++) if (R0[i * 7 + k] !== R0[j * 7 + k]) return false; return true }
 
   for (let attempt = 0; attempt < tries && placed.length < count && m.triangles < 110000; attempt++) {
@@ -913,24 +913,49 @@ export function sproutSingularities(ctx, m) {
     const p = [0, 1, 2].map(k => P[a * 3 + k] * w[0] + P[b * 3 + k] * w[1] + P[c * 3 + k] * w[2])
     const rawN = [0, 1, 2].map(k => N[a * 3 + k] * w[0] + N[b * 3 + k] * w[1] + N[c * 3 + k] * w[2])
     let n = len(rawN) > 1e-6 ? norm(rawN) : UP
-    if (dot(n, [p[0], 0.35, p[2]]) < 0) n = mul(n, -1)
-    const dir = norm(add(mul(n, 0.8), [0, 0.45, 0]))
-    const r = baseR * rng.range(0.76, 1.24)
-    const estC = mad(p, dir, r * 2.08)
-    if (estC[1] < r * 2.2) continue
-    if (placed.some(q => dist(q.c, estC) < (q.r + r) * 2.8)) continue
+    if (sf.isVeil[lo] && dot(n, [p[0], 0.35, p[2]]) < 0) n = mul(n, -1)
 
     // Pick the closest triangle corner as hostV so stretched tube segments stay anchored to the right ring.
     const d2 = i => (P[i * 3] - p[0]) ** 2 + (P[i * 3 + 1] - p[1]) ** 2 + (P[i * 3 + 2] - p[2]) ** 2
     const da = d2(a), db = d2(b), dc = d2(c)
     const hostV = da <= db ? (da <= dc ? a : c) : (db <= dc ? b : c)
-    // Ensure the pod's outer reach does not collide with another pivot's tissue (prevents tearing).
+    const hostPart = R0[hostV * 7 + 6] !== 0
+
+    // On hollow solid stems (e.g. lattice trunks), only sprout from the outer wall, never into the cavity.
+    if (!sf.isVeil[lo] && !hostPart) {
+      const rx = p[0] - R0[hostV * 7], ry = p[1] - R0[hostV * 7 + 1], rz = p[2] - R0[hostV * 7 + 2]
+      const rLen = Math.hypot(rx, ry, rz)
+      if (rLen > H * 0.004 && (rx * n[0] + ry * n[1] + rz * n[2]) < rLen * 0.05) continue
+    }
+
+    const dir = norm(add(mul(n, 0.88), [0, 0.32, 0]))
+    const fit = attempt < tries * 0.5 ? 1 : attempt < tries * 0.8 ? 0.78 : 0.62
+    const r = Math.max(H * 0.018, baseR * fit * rng.range(0.76, 1.24))
+    const estC = mad(p, dir, r * 2.08)
+    if (estC[1] < r * 2.2) continue
+    if (placed.some(q => dist(q.c, estC) < (q.r + r) * 2.8)) continue
+
+    // Keep the hole sphere clear of all tissue, and the chalice clear of other pivots or branches ahead of p.
     let blocked = false
-    const clearSq = (r * 2.55) ** 2
+    const cradleC = mad(p, dir, r * 0.56)
+    const holeClearSq = (r * 1.45) ** 2
+    const partClearSq = (r * 1.65) ** 2
+    const stemAheadSq = (r * 1.25) ** 2
+    const aheadCut = r * 0.35
     for (let i = 0; i < initN; i += step) {
       if (samePivot(i, hostV)) continue
-      const dx = P[i * 3] - estC[0], dy = P[i * 3 + 1] - estC[1], dz = P[i * 3 + 2] - estC[2]
-      if (dx * dx + dy * dy + dz * dz < clearSq) { blocked = true; break }
+      const qx = P[i * 3], qy = P[i * 3 + 1], qz = P[i * 3 + 2]
+      const dx = qx - estC[0], dy = qy - estC[1], dz = qz - estC[2]
+      if (dx * dx + dy * dy + dz * dz < holeClearSq) { blocked = true; break }
+      const cx = qx - cradleC[0], cy = qy - cradleC[1], cz = qz - cradleC[2]
+      const c2 = cx * cx + cy * cy + cz * cz
+      const qPart = R0[i * 7 + 6] !== 0
+      if (hostPart || qPart) {
+        if (c2 < partClearSq) { blocked = true; break }
+      } else if (c2 < stemAheadSq) {
+        const ahead = (qx - p[0]) * dir[0] + (qy - p[1]) * dir[1] + (qz - p[2]) * dir[2]
+        if (ahead > aheadCut) { blocked = true; break }
+      }
     }
     if (blocked) continue
 

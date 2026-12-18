@@ -265,6 +265,7 @@ test('all singularity families, stock singularity tips and sprouted pods stay an
     { label: 'stock smooth tip', g: { family: 'netwood', seed: 14, stem: 'smooth', tip: 'singularity', genes: { girth: 0.025, beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } } },
     { label: 'stock lattice tip', g: { family: 'netwood', seed: 14, tip: 'singularity', genes: { beat: 0.6, breath: 0.3, throb: 0.3, tempo: 0.5 } }, byVertex: true },
     { label: 'sprouted pods', g: { family: 'netwood', seed: 15, genes: { holeCount: 3, beat: 0.5, breath: 0.3, throb: 0.3, tempo: 0.5 } }, sprouted: true },
+    { label: 'sprouted smooth pods', g: { family: 'netwood', seed: 16, stem: 'smooth', genes: { holeCount: 3, beat: 0.5, breath: 0.3, throb: 0.3, tempo: 0.5 } }, sprouted: true },
   ]
   for (const { label, g, sprouted, byVertex } of cases) {
     const m = grow(g, { detail: 0.25 })
