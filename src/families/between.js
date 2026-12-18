@@ -10,12 +10,14 @@ import { arm } from '../parts/arms.js'
 import { ball, blob, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
-import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
+import { anchored, at, centre, dots, hold, sac, sided, together, veil } from '../parts/between.js'
 import { clamwort, frillback, starcreep } from '../parts/between-sea.js'
 import { flocktree, lurewort } from '../parts/between-air.js'
 
 const foot = (p, r) => ({ limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const UP = [0, 1, 0]
+// Small turned parts with a closed foot sunk into what they stand on, so no open ring shows where the surface curves away.
+const SUNK = Object.fromEntries(Object.entries(PROFILES).map(([k, p]) => [k, [[0, -0.45], [p[0][0], -0.35], ...p]]))
 
 defineFamily({
   id: 'ribvault', poster: 11, name: 'Ribvaults', habitat: 'between', echo: 'whale falls and the ribs of a boat', about: 'A rib cage grown from a seed. It lies on its keel, breathes through every rib at once, and keeps something alive in a clear sac hung from its roof.',
@@ -29,12 +31,14 @@ defineFamily({
     const keel = x => rot([x * K, ky + arch * K * 0.22 * Math.max(0, 1 - x * x) + Math.max(0, x - 1) ** 1.6 * K * 0.8 - Math.max(0, -1 - x) * kr * 5, bend * K * (x * x - 0.33)])
     const mid = keel(0), T = norm(rot([1, 0, 0])), span = 0.76, dx = span * 2 / Math.max(1, n - 1), wR = Math.min(H * g.girth, dx * K * 0.55), NA = ctx.k(32, 12), NC = ctx.k(12, 5)
     const tt = (kind === 'interlace' ? 0.6 : mix(0.38, 0.48, g.meet)) * Math.PI
-    stock.roots(ctx, m, foot([mid[0], 0, mid[2]], K * 0.45))
-    hold(m, mid, T, () => {
+    anchored(m, () => stock.roots(ctx, m, foot([mid[0], 0, mid[2]], K * 0.45)), H * 0.003)
+    // It breathes through every rib at once, but its frame stays where it lies: keel and ribs swell ring by ring, the swell climbing each
+    // rib, the skin between two ribs billows out between them, and the sac swells about its middle. Nothing slides over the ground.
+    {
       m.at()
       // The keel: a knuckled spine on the ground, one end diving into the soil, the other flicked up.
-      const NK = ctx.k(70, 26), kp = Array.from({ length: NK + 1 }, (_, j) => keel(mix(-1.16, 1.3, j / NK))), knob = x => (0.5 + 0.5 * Math.cos((x + span) / dx * TAU)) ** 6
-      tube(m, kp, { keepRoot: true, sides: ctx.sides(14), flat: 0.8, cap: 'point', radius: t => { const x = mix(-1.16, 1.3, t); return kr * (x < -1 ? 1 - (-1 - x) / 0.16 * 0.8 : x > 1 ? 1 - (x - 1) / 0.3 * 0.75 : 1) * (1 + 0.3 * knob(x)) }, paint: (t, a, p) => { const x = mix(-1.16, 1.3, t), k = knob(x); m.bind(0, 0.3).flex(0).skin(0.3, 0.55).ink(ctx.mark(pal.stemAt(0.06 + 0.22 * k + 0.1 * t), p, t), ctx.ground(p)).glow(pal.glow, (1 - smooth(0, 0.25, k)) * smooth(-0.95, -0.7, x) * (1 - smooth(0.7, 0.95, x)) * 0.55 * ctx.lit) } })
+      const NK = ctx.k(70, 26), kp = Array.from({ length: NK + 1 }, (_, j) => keel(mix(-1.16, 1.3, j / NK))), kc = centre(kp), knob = x => (0.5 + 0.5 * Math.cos((x + span) / dx * TAU)) ** 6
+      tube(m, kp, { keepRoot: true, sides: ctx.sides(14), flat: 0.8, cap: 'point', radius: t => { const x = mix(-1.16, 1.3, t); return kr * (x < -1 ? 1 - (-1 - x) / 0.16 * 0.8 : x > 1 ? 1 - (x - 1) / 0.3 * 0.75 : 1) * (1 + 0.3 * knob(x)) }, paint: (t, a, p) => { const x = mix(-1.16, 1.3, t), k = knob(x); m.root(kc(t), T, false).bind(0, 0.3).flex(0).skin(0.3, 0.55).ink(ctx.mark(pal.stemAt(0.06 + 0.22 * k + 0.1 * t), p, t), ctx.ground(p)).glow(pal.glow, (1 - smooth(0, 0.25, k)) * smooth(-0.95, -0.7, x) * (1 - smooth(0.7, 0.95, x)) * 0.55 * ctx.lit) } })
       const ribs = []
       for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
         const x = -span + i * dx + (kind === 'interlace' && s > 0 ? dx * 0.5 : 0), q = x / span, o = keel(x), Tx = norm(sub(keel(x + 0.01), keel(x - 0.01))), S = mul(norm(cross(Tx, UP)), s), U = norm(add(UP, mul(Tx, q * P.lean)))
@@ -44,15 +48,16 @@ defineFamily({
         let [px, py] = p2[NA], d = [p2[NA][0] - p2[NA - 1][0], p2[NA][1] - p2[NA - 1][1]], turn = rng.range(1.8, 3.4); const l = Math.hypot(...d); d = [d[0] / l, d[1] / l]
         for (let j = 1; j <= NC; j++) { const f = j / NC, a = turn / NC * (0.4 + 1.2 * f), e = [d[0] * Math.cos(a) - d[1] * Math.sin(a), d[0] * Math.sin(a) + d[1] * Math.cos(a)]; d = e; px += d[0] * Lc / NC * (1.25 - f * 0.6); py += d[1] * Lc / NC * (1.25 - f * 0.6); p2.push([px, py]) }
         const pts = p2.map(([u, v]) => add(o, add(mul(S, u), mul(U, v)))), inw = p2.map((_, j) => { const a = p2[Math.max(0, j - 1)], b = p2[Math.min(p2.length - 1, j + 1)], tx = b[0] - a[0], ty = b[1] - a[1], k = Math.hypot(tx, ty) || 1; return norm(add(mul(S, -ty / k), mul(U, tx / k))) })
-        const rib = { pts, inw, s, i, x, U }; ribs.push(rib)
+        const rib = { pts, inw, s, i, x, U }, mid = centre(pts); ribs.push(rib)
         const N = pts.length - 1
-        tube(m, sided(pts, Tx), { keepRoot: true, sides: ctx.sides(12), flat: 0.42, cap: 'round', section: a => 1 + 0.4 * Math.abs(Math.sin(a)) ** 14, radius: t => wR * (1.15 - 0.72 * t) * (1 + 0.9 * Math.exp(-t * 14) + 0.25 * Math.exp(-((t - 0.07) ** 2) * 2500)) * (1 + 0.05 * Math.sin(t * 55 + i)), paint: (t, a, p, nn) => { const inner = dot(nn, inw[Math.round(t * N)]); m.bind(0, 0.3).flex(H * 0.02, t, 0.3).skin(0.3, 0.6).ink(ctx.mark(pal.stemAt(0.14 + t * 0.84), p, t), ctx.ground(p) * (0.75 + 0.25 * inner)).glow(pal.glow, smooth(0.35, 0.85, inner) * dots(t, 7, 6) * smooth(0.05, 0.2, t) * 0.9 * ctx.lit) } })
+        // The rib starts closed inside the keel and flares out of it.
+        tube(m, sided(pts, Tx), { keepRoot: true, sides: ctx.sides(12), flat: 0.42, cap: 'round', section: a => 1 + 0.4 * Math.abs(Math.sin(a)) ** 14, radius: t => wR * (1.15 - 0.72 * t) * (1 + 0.9 * Math.exp(-t * 14) + 0.25 * Math.exp(-((t - 0.07) ** 2) * 2500)) * (1 + 0.05 * Math.sin(t * 55 + i)) * smooth(0, 0.04, t) ** 0.4, paint: (t, a, p, nn) => { const inner = dot(nn, inw[Math.round(t * N)]); m.root(mid(t), U, false).bind(t * 0.3, 0.3).flex(H * 0.02, t, 0.3).skin(0.3, 0.6).ink(ctx.mark(pal.stemAt(0.14 + t * 0.84), p, t), ctx.ground(p) * (0.75 + 0.25 * inner)).glow(pal.glow, smooth(0.35, 0.85, inner) * dots(t, 7, 6) * smooth(0.05, 0.2, t) * 0.9 * ctx.lit) } })
         const e = pts[N], ed = norm(sub(e, pts[N - 1]))
         m.flex(H * 0.02, 1, 0.3); turned(m, mad(e, ed, -wR * 0.3), ed, wR * 0.42, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.skin(0.7, 0.9).ink(pal.nubAt(0.5 + v * 0.5)).glow(pal.glow2, 0.9 * ctx.lit) })
         // Studs along the back of each rib, thinning out towards the tip.
-        for (let j = 3; j < NA; j += 3) { if (!rng.chance(0.75 - j / NA * 0.5)) continue; const out = mul(inw[j], -1), k = wR * rng.range(0.28, 0.45) * (1.1 - j / NA * 0.5); m.flex(H * 0.02, j / N, 0.3); turned(m, mad(pts[j], out, wR * 0.3), norm(add(out, mul(U, 0.3))), k, PROFILES.nub, { sides: 5, paint: v => m.skin(0.4, 0.6).ink(pal.nubAt(v * 0.8), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.3 * ctx.lit) }) }
+        for (let j = 3; j < NA; j += 3) { if (!rng.chance(0.75 - j / NA * 0.5)) continue; const out = mul(inw[j], -1), k = wR * rng.range(0.28, 0.45) * (1.1 - j / NA * 0.5); m.flex(H * 0.02, j / N, 0.3); turned(m, mad(pts[j], out, wR * 0.12), norm(add(out, mul(U, 0.3))), k, SUNK.nub, { sides: 5, paint: v => m.skin(0.4, 0.6).ink(pal.nubAt(v * 0.8), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.3 * ctx.lit) }) }
         // A spine on the keel at each rib root.
-        if (s > 0 || kind === 'interlace') { m.flex(0); turned(m, add(o, [0, kr * 0.9, 0]), norm(add(UP, mul(Tx, -0.35))), kr * 0.42, [[0.9, 0], [0.7, 0.8], [0.45, 1.8], [0.25, 2.6], [0, 3.2]], { sides: 6, paint: v => m.skin(0.3, 0.5).ink(pal.stemAt(0.2 + v * 0.5), 0.7 + 0.3 * v).glow() }) }
+        if (s > 0 || kind === 'interlace') { m.flex(0); turned(m, add(o, [0, kr * 0.6, 0]), norm(add(UP, mul(Tx, -0.35))), kr * 0.42, [[0, -0.5], [0.9, -0.4], [0.9, 0.3], [0.7, 1.1], [0.45, 2.1], [0.25, 2.9], [0, 3.5]], { sides: 6, paint: v => m.skin(0.3, 0.5).ink(pal.stemAt(0.2 + v * 0.5), 0.7 + 0.3 * v).glow() }) }
       }
       // Skin stretched part of the way up between neighbouring ribs.
       for (const s of [-1, 1]) {
@@ -60,7 +65,7 @@ defineFamily({
         for (let i = 0; i + 1 < side.length; i++) {
           if (!rng.chance(0.3 + g.veil * 0.65)) continue
           const A = side[i], B = side[i + 1], to = Math.min(NA - 1, NA * mix(0.3, 0.92, g.veil) * rng.range(0.75, 1.15)), vs = rng.range(2.5, 4.5), sd = seed + i * 3 + s
-          veil(m, A.pts, B.pts, { glass: clearVeil, from: 1.2, to, sag: NA * 0.12, nu: ctx.k(9, 5), nv: ctx.k(16, 7), seed: sd, bulge: (u, v, f) => mul(lerp(at(A.inw, f), at(B.inw, f), u), H * 0.014 * Math.sin(Math.PI * u)), paint: (u, v, f, p) => { const vein = Math.abs(Math.sin((u * vs + 0.3 * fbm(u * 3 + sd, v * 4, 0, 2)) * Math.PI)) ** 26, edge = smooth(0.82, 1, v), c = pal.discAt(clamp(0.25 + v * 0.55 + vein * 0.2)); m.bind(0, 0.3).flex(H * 0.02, f / (NA + NC), 0.3).skin(0.93 - vein * 0.4, 0.55, 0.15).ink(ctx.mark(c, p, 0.5), 0.6 + 0.4 * v).glow(pal.glow, clamp(vein * 0.4 + edge * 0.55) * ctx.lit) } })
+          veil(m, A.pts, B.pts, { glass: clearVeil, from: 1.2, to, sag: NA * 0.12, nu: ctx.k(9, 5), nv: ctx.k(16, 7), seed: sd, bulge: (u, v, f) => mul(lerp(at(A.inw, f), at(B.inw, f), u), H * 0.014 * Math.sin(Math.PI * u)), paint: (u, v, f, p) => { const vein = Math.abs(Math.sin((u * vs + 0.3 * fbm(u * 3 + sd, v * 4, 0, 2)) * Math.PI)) ** 26, edge = smooth(0.82, 1, v), c = pal.discAt(clamp(0.25 + v * 0.55 + vein * 0.2)); m.root(add(p, mul(lerp(at(A.inw, f), at(B.inw, f), u), H * 0.07 * Math.sin(Math.PI * u))), UP, false).bind(f / (NA + NC) * 0.3, 0.3).flex(H * 0.02, f / (NA + NC), 0.3).skin(0.93 - vein * 0.4, 0.55, 0.15).ink(ctx.mark(c, p, 0.5), 0.6 + 0.4 * v).glow(pal.glow, clamp(vein * 0.4 + edge * 0.55) * ctx.lit) } })
         }
       }
       // The sac: hung on cords from the middle of the roof, swinging as one thing with what lives inside.
@@ -68,12 +73,13 @@ defineFamily({
       if (!att.length) return
       const R = att.reduce((s, p) => add(s, mul(p, 1 / att.length)), [0, 0, 0]), roof = R[1] - ky, rs = Math.min(H * P.wide * wide * 0.5, roof * 0.22) * rng.range(0.85, 1.1), cy = ky + kr * 1.2 + rs * 1.4 + Math.max(0, roof - kr * 1.2 - rs * 3) * rng.range(0.15, 0.45), C = [R[0], cy, R[2]]
       ride(m, p => { const d = clamp((R[1] - p[1]) / Math.max(1e-6, R[1] - cy + rs)); return [H * 0.035 * d, d, 0.55] }, () => {
-        embryo(ctx, m, C, rs * 0.78, rng.range(0.35, 1), rng.next()); m.at()
-        const neck = sac(ctx, m, C, rs, norm(add(UP, mul(rng.dir(), 0.12))), { seed, tall: rng.range(1.05, 1.4) })
-        for (const A of att) { const B = add(neck, mul(norm(sub(A, neck)), rs * 0.08)), sagD = dist(A, B) * 0.08; tube(m, Array.from({ length: 10 }, (_, j) => add(lerp(A, B, j / 9), [0, -sagD * Math.sin(Math.PI * j / 9), 0])), { keepRoot: true, sides: ctx.sides(5), cap: 'none', radius: t => Math.max(H * 0.0025, kr * 0.09) * (1 + 0.6 * smooth(0.8, 1, t)), paint: t => m.skin(0.6, 0.6).ink(pal.threadAt(0.2 + t * 0.6)).glow(pal.glow, 0.25 * ctx.lit) }) }
-        for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + seed, p0 = add(C, [Math.cos(a) * rs * 0.3, -rs * 0.94, Math.sin(a) * rs * 0.3]), L = Math.min(cy - rs - H * 0.02, rs * rng.range(0.6, 1.2)); if (L < rs * 0.2) continue; const pts = Array.from({ length: 8 }, (_, j) => add(p0, [Math.cos(a) * L * 0.15 * j / 7, -L * j / 7, Math.sin(a) * L * 0.15 * j / 7])); tube(m, pts, { keepRoot: true, sides: 5, radius: t => rs * 0.025 * (1.2 - t * 0.6), paint: t => m.skin(0.7, 0.6).ink(pal.threadAt(t)).glow(pal.glow, t * 0.3 * ctx.lit) }); turned(m, pts[7], [0, -1, 0], rs * 0.06, PROFILES.drop, { sides: 7, paint: () => m.skin(0.8, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }) }
+        let neck
+        hold(m, C, UP, () => { embryo(ctx, m, C, rs * 0.78, rng.range(0.35, 1), rng.next()); m.at(); neck = sac(ctx, m, C, rs, norm(add(UP, mul(rng.dir(), 0.12))), { seed, tall: rng.range(1.05, 1.4) }) }, 0)
+        // Each cord stretches from a point on its rib to the swelling sac.
+        att.forEach(A => { const B = add(neck, mul(norm(sub(A, neck)), rs * 0.08)), sagD = dist(A, B) * 0.08; tube(m, Array.from({ length: 10 }, (_, j) => add(lerp(A, B, j / 9), [0, -sagD * Math.sin(Math.PI * j / 9), 0])), { keepRoot: true, sides: ctx.sides(5), cap: 'none', radius: t => Math.max(H * 0.0025, kr * 0.09) * (1 + 0.6 * smooth(0.8, 1, t)), paint: t => m.root(lerp(A, C, t), UP, false).bind(0, 0.3).skin(0.6, 0.6).ink(pal.threadAt(0.2 + t * 0.6)).glow(pal.glow, 0.25 * ctx.lit) }) })
+        hold(m, C, UP, () => { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + seed, p0 = add(C, [Math.cos(a) * rs * 0.3, -rs * 0.94, Math.sin(a) * rs * 0.3]), L = Math.min(cy - rs - H * 0.02, rs * rng.range(0.6, 1.2)); if (L < rs * 0.2) continue; const pts = Array.from({ length: 8 }, (_, j) => add(p0, [Math.cos(a) * L * 0.15 * j / 7, -L * j / 7, Math.sin(a) * L * 0.15 * j / 7])); tube(m, pts, { keepRoot: true, sides: 5, radius: t => rs * 0.025 * (1.2 - t * 0.6), paint: t => m.skin(0.7, 0.6).ink(pal.threadAt(t)).glow(pal.glow, t * 0.3 * ctx.lit) }); turned(m, pts[7], [0, -1, 0], rs * 0.06, PROFILES.drop, { sides: 7, paint: () => m.skin(0.8, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }) } }, 0)
       })
-    }, 0)
+    }
     m.at()
   },
 })

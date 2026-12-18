@@ -33,6 +33,12 @@ export const sided = (pts, side) => frames(pts).map((f, i) => { const s = typeof
 /** A swelling at each of n joints along t: 1 between them, 1 + k on them. */
 export const knuckle = (t, n, k = 0.25, w = 60) => { const f = t * n % 1; return 1 + k * Math.exp(-((f - 0.5) ** 2) * w) }
 
+/** The middle of a tube's ring at t, which runs by length along its path: what a stem built ring by ring pivots on. */
+export function centre(pts) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
+  return t => { const s = clamp(t) * L[L.length - 1]; let i = 1; while (i < L.length - 1 && L[i] < s) i++; return lerp(pts[i - 1], pts[i], clamp((s - L[i - 1]) / ((L[i] - L[i - 1]) || 1))) }
+}
+
 /** Point at fractional index f of a list of points. */
 export const at = (pts, f) => { const k = clamp(f, 0, pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k)); return lerp(pts[i], pts[i + 1], k - i) }
 
