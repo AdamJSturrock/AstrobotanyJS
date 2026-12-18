@@ -80,8 +80,8 @@ export function grayScott(F, k, N = 48, steps = 440, rng = new Rng('turing:1')) 
 
 /** Bilinear periodic lookup on an N x N field at coordinates (u, v) in tile units. */
 function sample2D(data, N, u, v) {
-  let x = (u * N) % N; if (x < 0) x += N
-  let y = (v * N) % N; if (y < 0) y += N
+  let x = (u * N) % N; if (x < 0) x += N; if (x >= N) x = 0
+  let y = (v * N) % N; if (y < 0) y += N; if (y >= N) y = 0
   const x0 = x | 0, y0 = y | 0, x1 = (x0 + 1) % N, y1 = (y0 + 1) % N, fx = x - x0, fy = y - y0
   const a = data[y0 * N + x0], b = data[y0 * N + x1], c = data[y1 * N + x0], d = data[y1 * N + x1]
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy

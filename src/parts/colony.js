@@ -159,6 +159,11 @@ function drawSwarmMember(ctx, m, member, baseSize, kind, pal) {
   })
 
   if (kind === 'bell') {
+    // Short internal stalk joining the seed-body directly into the medusa bell apex.
+    tube(m, [[0, 0.24, 0], [0, 0.56, 0]], {
+      keepRoot: true, sides: 4, cap: 'none', radius: () => 0.06,
+      paint: t => m.skin(0.68, 0.82).ink(pal.discAt(clamp(0.2 + tone * 0.4 + t * 0.2))).glow(pal.glow, 0.35 * lit),
+    })
     // Sleek sculpted 10-sided fluted medusa-bell with flared scalloped rim + 2 trailing filaments.
     surface(m, 10, 5, (u, v) => {
       const a = u * TAU

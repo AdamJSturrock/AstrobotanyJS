@@ -101,6 +101,7 @@ export function addParts(ctx, m, d, s) {
   const T0 = m.triangles, share = clamp((ctx.detail - 0.15) / 0.75) ** 1.3, budget = Math.max(0, Math.min(T0 * 0.13 * share, 318000 - T0)); if (budget < 30) return
   const water = ctx.water, want = { frost: d.frost, molten: d.molten * 0.6, crystal: d.crystal * 0.8, bubbly: d.bubbly, wet: water ? 0 : d.wet * 0.6 }, total = Math.max(1, Object.values(want).reduce((a, b) => a + b, 0))
   const H = ctx.height, sf = surfaceOf(m, H), P = m.posA, R = m.rootA, S = m.skinA, B = m.bindA, rng = ctx.fork('matter:parts').rng, lo = Math.max(3, ctx.sides(5)), o = s.o
+  if (!(sf.sum > 0)) return
   const tipOf = v => R[v * 7 + 6] ? S[v * 4 + 3] : B[v * 4] * B[v * 4]
   // Size of the body at a vertex: a stem's own radius, else a share of the plant. Parts never outgrow what they sit on by much.
   const girth = v => R[v * 7 + 6] ? H * 0.012 : clamp(Math.hypot(P[v * 3] - R[v * 7], P[v * 3 + 1] - R[v * 7 + 1], P[v * 3 + 2] - R[v * 7 + 2]), H * 0.003, H * 0.05)
@@ -166,6 +167,7 @@ export function addParts(ctx, m, d, s) {
     const kind3 = s.foam, rs = { foam: [0.005, 0.011], spawn: [0.008, 0.016], soap: [0.014, 0.035] }[kind3].map(x => x * H * (0.7 + d.bubbly * 0.5)), sides = ctx.detail > 0.6 ? 7 : 5, prof = ctx.detail > 0.6 ? BALL6 : BALL
     const bubble = (q, from, r0, film, egg) => {
       if (!q.skin && !R[q.v * 7 + 6]) r0 = Math.min(r0, Math.max(girth(q.v) * 1.5, H * 0.008))
+      if (egg) r0 = Math.min(r0, H * 0.014)
       const r = r0 * fit(q, r0 * 1.9); if (!r) return
       const c = mad(q.p, q.n, r * (q.kind === 1 ? 0.8 : 0.45)) // half sunk in flesh, only just touching a petal so it does not show through
       turned(m, c, q.n, r, prof, { sides, paint: () => m.ink(film, 1).skin(kind3 === 'soap' ? 0.95 : 0.88, 1, kind3 === 'soap' ? 0.9 : 0.35).glow() })

@@ -24,7 +24,7 @@ export function armour(ctx, m) {
   const c = ctx.fork('armour'), n0 = m.n
   if (S >= 0.01 || K >= 0.01) { const mark = new Uint8Array(n0); points(c, m, S, K, mark); sheets(c, m, S, K, mark); renormal(m, mark) }
   // New triangles stay under a seventh of the plant at full detail and fall to almost nothing far away.
-  const budget = m.triangles * 0.14 * Math.min(1, ctx.detail) ** 1.6, w = P * 1.2 + T + B * 0.25
+  const budget = Math.max(0, Math.min(m.triangles * 0.14 * Math.min(1, ctx.detail) ** 1.6, 318000 - m.triangles)), w = P * 1.2 + T + B * 0.25
   const sites = P >= 0.01 || T >= 0.01 ? stemSites(m, ctx.height) : null
   if (B >= 0.01) barbs(c, m, B, K, budget * B * 0.25 / w)
   if (sites && P >= 0.01) plates(c, m, sites, P, budget * P * 1.2 / w)
@@ -94,7 +94,9 @@ function points(c, m, S, K, mark) {
     let bend = sub([0, -1, 0], mul(axis, -axis[1]))
     if (len(bend) < 0.3) { const o = [pole[0], 0, pole[2]]; bend = sub(o, mul(axis, dot(o, axis))); if (len(bend) < 1e-6) bend = perp(axis) }
     bend = norm(bend)
-    const tp = mad(pole, axis, ext), hD = dot(sub(tp, top.c), axis), move = w => add(mul(bend, hD * K * 0.65 * w * w), mul(axis, -hD * K * 0.3 * w ** 3))
+    const tp = mad(pole, axis, ext), hD = dot(sub(tp, top.c), axis)
+    if (!(hD > 1e-9)) return
+    const move = w => add(mul(bend, hD * K * 0.65 * w * w), mul(axis, -hD * K * 0.3 * w ** 3))
     for (let d = 0; d < D; d++) {
       const r = rings[d], hd = dot(sub(tp, r.c), axis), k = mix(r.r, top.r * hd / hD, S) / r.r, off = move(1 - hd / hD)
       for (let j = 0; j < s; j++) { const i = r.st + j, rel = sub(at(m, i), r.c), ax = mul(axis, dot(rel, axis)); put(m, i, add(add(r.c, ax), add(mul(sub(rel, ax), k), off))); mark[i] = 1 }

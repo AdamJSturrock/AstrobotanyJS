@@ -8,6 +8,8 @@ import { HOOKS, PARTS, resolve } from '../genome.js'
 import { blendPalette, buildChimera, listRecipes, ORGAN_SCALE, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS, splice } from './chimera.js'
 import { buildGrammar, crossTrees, expandGrammar, formatTree, GRAMMAR, grammarPlant, mutateTree } from './grammar.js'
 import { describeName, formulaName, hybridName, MORPHEMES, parseName, PREFIXES, speciesFromName, SUFFIXES } from './names.js'
+import { createArchive, DEFAULT_GRID, distance, getArchive, measure, mutateGenome, nicheOf, NoveltyArchive, novelSpecies, quality, sanitizeGenome, setArchive } from './novelty.js'
+import { evolvePlanet, fitnessOf, genomeDistance, pressuresOf, worldFlora } from './evolve.js'
 
 const VIRTUAL = {
   chimera: {
@@ -97,4 +99,6 @@ export {
   splice, recipeOf, listRecipes, blendPalette, SLOTS, SLOT_FIELD, SLOT_LABEL, SAFE_PARTS, ORGAN_SCALE, buildChimera,
   grammarPlant, expandGrammar, formatTree, crossTrees, mutateTree, GRAMMAR, buildGrammar,
   speciesFromName, parseName, describeName, hybridName, PREFIXES, SUFFIXES, MORPHEMES,
+  createArchive, DEFAULT_GRID, distance, getArchive, measure, mutateGenome, nicheOf, NoveltyArchive, novelSpecies, quality, sanitizeGenome, setArchive,
+  evolvePlanet, fitnessOf, genomeDistance, pressuresOf, worldFlora,
 }

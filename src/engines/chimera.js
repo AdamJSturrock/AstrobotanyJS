@@ -250,7 +250,7 @@ export function splice(a, b, seed = 1, opts = {}) {
   for (const k of Object.keys(GENES)) {
     const aV = gA.genes[k] ?? GENES[k][2], bV = gB.genes[k] ?? GENES[k][2]
     const sigA = rA.dials[k] ?? 0, sigB = rB.dials[k] ?? 0
-    const v = Math.max(mix(aV, bV, t), mix(sigA, sigB, t))
+    const v = (sigA || sigB) ? Math.max(mix(aV, bV, t), mix(sigA, sigB, t)) : mix(aV, bV, t)
     genes[k] = (WHOLE.has(k) ? Math.round(v) : +clamp(v, GENES[k][0], GENES[k][1]).toFixed(3)) || 0
   }
 

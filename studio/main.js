@@ -592,5 +592,5 @@ try {
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; guide.mode(); bar(); tools(); drawDock(); await plant(start) }
   else await plant(start)
-  window.studio = { stage, plant, setMode, drawDock, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
+  window.studio = { stage, wall, plant, setMode, drawDock, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
 } catch (e) { console.error(e); $('latin').textContent = 'This browser cannot draw the plant'; $('common').textContent = 'Try a current version of Chrome, Edge or Safari.' }

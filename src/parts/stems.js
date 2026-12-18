@@ -105,7 +105,8 @@ export const STEMS = {
       const fs = frames(l.nodes.map(n => n.p)), L = fs.length_; let s = L * 0.01, row = 0
       while (s < L * 0.96) {
         const f = s / L * (fs.length - 1), i = Math.min(fs.length - 2, Math.floor(f)), q = l.nodes[i], r = mix(q.r, l.nodes[i + 1].r, f - i), n = Math.max(5, Math.round(ctx.k(11))), w = r * Math.PI / n * 1.25, o = add(fs[i].o, mul(sub(fs[i + 1].o, fs[i].o), f - i))
-        for (let j = 0; j < n; j++) { const a = (j + row % 2 * 0.5) / n * TAU, side = add(mul(fs[i].x, Math.cos(a)), mul(fs[i].z, Math.sin(a))), p = mad(o, side, r * 0.84); m.bind(q.flex, q.phase); turned(m, p, norm(add(fs[i].y, mul(side, 0.38))), w, [[0.95, 0], [1, 0.9], [0.6, 2], [0, 2.7]], { sides: 4, section: t => (Math.abs(Math.cos(t)) * 0.75 + 0.35), paint: v => m.glow().ink(ctx.mark(ctx.pal.stemAt(clamp(q.t + v * 0.25)), p, q.t), 0.55 + v * 0.45) }) }
+        const sr = ctx.g?.facets > 0 ? 0.66 : ctx.g?.square > 0 ? 0.76 : 0.84
+        for (let j = 0; j < n; j++) { const a = (j + row % 2 * 0.5) / n * TAU, side = add(mul(fs[i].x, Math.cos(a)), mul(fs[i].z, Math.sin(a))), p = mad(o, side, r * sr); m.bind(q.flex, q.phase); turned(m, p, norm(add(fs[i].y, mul(side, 0.38))), w, [[0.95, 0], [1, 0.9], [0.6, 2], [0, 2.7]], { sides: 4, section: t => (Math.abs(Math.cos(t)) * 0.75 + 0.35), paint: v => m.glow().ink(ctx.mark(ctx.pal.stemAt(clamp(q.t + v * 0.25)), p, q.t), 0.55 + v * 0.45) }) }
         s += w * 1.35; row++
       }
     }

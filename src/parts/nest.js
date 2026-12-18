@@ -30,10 +30,10 @@ const SKIP_FAMILIES = new Set(['russianforest', 'hosttower', 'flockweed', 'chain
 
 // Single-centre, fast-building families suited for mounting as epiphytes on branch forks without scattered bases.
 const EPIPHYTE_POOLS = {
-  water: ['flutedanemone', 'hyperleaf', 'frothcoral', 'netwood'],
+  water: ['flutedanemone', 'hyperleaf', 'frothcoral'],
   frost: ['rimewood', 'opalfern', 'geodepod', 'mobius'],
   arid: ['lavaspine', 'foambush', 'geodepod', 'beetleleaf'],
-  lush: ['opalfern', 'soapbloom', 'beetleleaf', 'mobius', 'klein', 'netwood', 'hyperleaf', 'bottlewood', 'plumepalm'],
+  lush: ['opalfern', 'soapbloom', 'beetleleaf', 'mobius', 'klein', 'hyperleaf', 'bottlewood', 'plumepalm'],
 }
 
 // =================================================================================================
@@ -114,6 +114,52 @@ export function buildSubPlant(parentCtx, familyId, seed, subDetail, { pal = null
   }
   const hSpan = Math.max(hi[1] - lo[1], 1e-4)
   const wSpan = Math.max(hi[0] - lo[0], hi[2] - lo[2], 1e-4)
+  // Reject sub-plants with floating fragments so mounting them onto a host never introduces detached pieces.
+  const up = new Int32Array(sub.n), used = new Uint8Array(sub.n)
+  for (let i = 0; i < sub.n; i++) up[i] = i
+  const find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) up[rb] = ra }
+  for (const L of [sub.solid, sub.veil, sub.clear]) {
+    for (let t = 0; t < L.length; t += 3) {
+      const a = L[t], b = L[t + 1], c = L[t + 2]
+      used[a] = used[b] = used[c] = 1
+      join(a, b); join(a, c)
+    }
+  }
+  const eps = Math.max(hSpan, wSpan) * 0.03, eps2 = eps * eps
+  const cells = new Map()
+  const keyOf = (ix, iy, iz) => `${ix},${iy},${iz}`
+  for (let i = 0; i < sub.n; i++) {
+    if (!used[i]) continue
+    const k = keyOf(Math.floor(P[i * 3] / eps), Math.floor(P[i * 3 + 1] / eps), Math.floor(P[i * 3 + 2] / eps))
+    let bucket = cells.get(k)
+    if (!bucket) cells.set(k, bucket = [])
+    if (bucket.length < 64) bucket.push(i)
+  }
+  for (let i = 0; i < sub.n; i++) {
+    if (!used[i]) continue
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
+    const ix = Math.floor(x / eps), iy = Math.floor(y / eps), iz = Math.floor(z / eps)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const bucket = cells.get(keyOf(ix + dx, iy + dy, iz + dz))
+      if (!bucket) continue
+      for (let q = 0; q < bucket.length; q++) {
+        const j = bucket[q]
+        if (find(i) === find(j)) continue
+        const ux = P[j * 3] - x, uy = P[j * 3 + 1] - y, uz = P[j * 3 + 2] - z
+        if (ux * ux + uy * uy + uz * uz <= eps2) join(i, j)
+      }
+    }
+  }
+  const compMinY = new Map()
+  for (let i = 0; i < sub.n; i++) {
+    if (!used[i]) continue
+    const r = find(i), y = P[i * 3 + 1]
+    const prev = compMinY.get(r)
+    if (prev === undefined || y < prev) compMinY.set(r, y)
+  }
+  const baseLimit = lo[1] + hSpan * 0.14
+  for (const minY of compMinY.values()) if (minY > baseLimit) return null
   const cx = (lo[0] + hi[0]) * 0.5, cz = (lo[2] + hi[2]) * 0.5
   let baseR = 0
   for (let i = 0; i < sub.n; i++) {
@@ -477,8 +523,8 @@ function buildBespokeEpiphyte(ctx, m, f, size, pal, kind) {
     })
     seal(m, t0)
     for (let k = 0; k < 5; k++) {
-      const a = a0 + k * GOLDEN, y = mix(0.48, 0.96, k / 4)
-      turned(m, [Math.cos(a) * 0.03, y, Math.sin(a) * 0.03], norm([Math.cos(a), 0.5, Math.sin(a)]), 0.088, [[0, 0], ...PROFILES.drop], {
+      const a = a0 + k * GOLDEN, p = lerp(spPts[1], spPts[2], k / 4)
+      turned(m, p, norm([Math.cos(a), 0.5, Math.sin(a)]), 0.088, [[0, 0], ...PROFILES.drop], {
         sides: 6, paint: v => m.skin(0.75, 0.88).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.45 + 0.55 * v) * lit),
       })
     }
@@ -680,7 +726,7 @@ function findHostForks(m, H, rng, want) {
   if (n < 12) return []
   const cands = [], step = Math.max(1, Math.floor(n / 2200))
   for (let i = 0; i < n; i += step) {
-    if (R[i * 7 + 6] !== 0) continue
+    if (R[i * 7 + 6] !== 0 || B[i * 4 + 2] > 1e-4) continue
     const y = P[i * 3 + 1]
     if (y < H * 0.2 || y > H * 0.86) continue
     const ny = N[i * 3 + 1]
@@ -708,7 +754,7 @@ function findUpperTips(m, H, rng, want) {
   if (n < 12) return []
   const cands = [], step = Math.max(1, Math.floor(n / 1800))
   for (let i = 0; i < n; i += step) {
-    if (R[i * 7 + 6] !== 0) continue
+    if (R[i * 7 + 6] !== 0 || B[i * 4 + 2] > 1e-4) continue
     const y = P[i * 3 + 1]
     if (y < H * 0.42) continue
     const ny = N[i * 3 + 1]

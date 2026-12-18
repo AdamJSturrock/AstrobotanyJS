@@ -497,7 +497,7 @@ function reangleCover(ctx, m, sk, from, t0) {
           const p0New = rotAround(item.p0, item.origin, f.y, rot)
           const sn = stemGrid.nearest(p0New, H * 0.025)
           if (!sn) return null // landed over a lattice hole: leave organ on its strut so nothing floats
-          if (sn.d > Math.max(item.dOrig * 1.4, H * 0.008)) {
+          if (sn.d > Math.max(item.dOrig, H * 0.005)) {
             if (Math.abs(B[sn.idx * 4] - B[item.u.first * 4]) >= 0.08) return null
             // Keep snapped organ tucked at its original burial depth so open bases stay buried inside the stem.
             const rSn = dist(sn.p, item.origin), rOrig = dist(item.p0, item.origin)
@@ -694,8 +694,8 @@ function reangleOrgan(ctx, m, f, R, from, t0) {
           const newBase = rotAround(baseP, f.o, f.y, rot)
           const sn = shellGrid.nearest(newBase, R * 0.35)
           if (!sn) continue
-          if (sn.d > Math.max(dOrig * 1.5, R * 0.045)) shift = sub(sn.p, newBase)
-        }
+          if (sn.d > Math.max(dOrig * 1.15, Math.min(R * 0.03, (ctx.height || 1) * 0.006))) shift = sub(sn.p, newBase)
+        } else if (s.dOrigin > R * 0.12) continue
       }
       // Keep shared head pivot anchored at f.o (moveRoot = false) so snapped sub-organs never slip against their cup.
       transformVerts(m, s.verts, f.o, f.y, rot, shift, delta / TAU, false)
@@ -795,6 +795,11 @@ function reangleRoots(ctx, m, sk, from, t0, name = '') {
 }
 
 const WRAPPED = new WeakSet()
+const SKIP_ORGANS = new Set([
+  'none', 'singularity', 'nested',
+  'specialist_float', 'specialist_swimmer', 'specialist_feeder', 'specialist_lamp', 'specialist_stinger',
+  'armillary', 'orbit', 'pitcher', 'maskflower', 'sac',
+])
 
 /** Wrap any newly registered FORMS, COVERS, ORGANS, GROWTHS and ROOTS so every family honours genes.phyllo. */
 export function hookPhyllo() {
@@ -815,7 +820,7 @@ export function hookPhyllo() {
     WRAPPED.add(w); COVERS[name] = w
   }
   for (const [name, fn] of Object.entries(ORGANS)) {
-    if (WRAPPED.has(fn) || name === 'none') continue
+    if (WRAPPED.has(fn) || SKIP_ORGANS.has(name)) continue
     const w = (ctx, m, f, R, tip, ...rest) => {
       if (!isCustomPhyllo(ctx?.g)) return fn(ctx, m, f, R, tip, ...rest)
       const from = m.n, t0 = [m.solid.length, m.veil.length, m.clear.length]
