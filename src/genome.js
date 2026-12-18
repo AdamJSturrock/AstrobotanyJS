@@ -1,4 +1,5 @@
-// A genome is small JSON: { family, seed, height, form, stem, cover, tip, growth, skin, palette, hue, genes }.
+// A genome is small JSON: { family, seed, height, form, stem, cover, tip, growth, skin, palette, hue, genes, world? }.
+// world, when a planet grew it: { finish, lit, seed } (see src/planet.js).
 // resolve() fills in whatever is missing from the seed, so { seed: 7 } is a whole species.
 import { Rng } from './core/rng.js'
 import { clamp, mix } from './core/math.js'
@@ -31,13 +32,13 @@ export function resolve(partial = {}) {
   const out = {
     family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
     form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
-    palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? Math.round(r.fork('hue').range(-14, 14)), genes: g,
+    palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? (Math.round(r.fork('hue').range(-14, 14)) || 0), genes: g, ...(partial.world ? { world: partial.world } : {}),
   }
   out.name = partial.name ?? nameSpecies(out); return out
 }
 /** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth', 'temper']. */
 export function evolve(genome, seed, keep = []) {
-  const p = { seed, family: genome.family, genes: {} }, G = genesOf(FAMILIES.get(genome.family))
+  const p = { seed, family: genome.family, genes: {}, world: genome.world }, G = genesOf(FAMILIES.get(genome.family))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
   for (const k in G) if (keep.includes(GROUP[G[k].group])) p.genes[k] = genome.genes[k]
   return resolve(p)
@@ -50,9 +51,13 @@ export function vary(genome, seed, amount = 0.35) {
 }
 /** Cross two species: each part comes from one parent, numbers blend. */
 export function cross(a, b, seed) {
-  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {} }
-  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) p[k] = r.chance(0.5) ? a[k] : b[k]
+  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: a.world ?? b.world }
+  // A family with its own anatomy reads its parts its own way: it only takes a part it lists itself.
+  const child = FAMILIES.get(p.family), fits = (k, v) => !child.build || k === 'skin' || Object.keys(child[k] ?? {}).includes(v)
+  for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) { const v = r.chance(0.5) ? a[k] : b[k]; if (v !== undefined && fits(k, v)) p[k] = v }
   const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
-  for (const k in a.genes) if (k in b.genes) p.genes[k] = mix(a.genes[k], b.genes[k], r.next())
+  // Numbers blend, then stay inside what the child's family can grow: the same dial can mean a different thing to another family.
+  const G = genesOf(FAMILIES.get(p.family))
+  for (const k in a.genes) if (k in b.genes && k in G) p.genes[k] = G[k].set ? clamp(mix(a.genes[k], b.genes[k], r.next()), G[k].min, G[k].max) : mix(a.genes[k], b.genes[k], r.next())
   return resolve(p)
 }

@@ -12,7 +12,7 @@ export const WATER = { water: 1, strength: 1, dir: 0.4, speed: 1 }
 /**
  * Temperament, part of the genome (genes of the group "life"):
  * breath 0..1 a swelling that climbs the stem, beat 0..1 how hard heads contract, tempo beats per second,
- * restless 0..2 how much arms search by themselves, shy -1..1 flinch from a touch (1) or reach for it (-1).
+ * restless 0..2 how much arms search by themselves, shy -1..2 flinch from a touch (1), reach for it (-1), or pull down into the ground (2).
  * throb 0..1 the whole body beats, two knocks and a rest, and its light flashes with it.
  * Light is a signal: run 0..1 waves that travel along every stem, root and arm, and the body swells where they pass (breath);
  * dots 0..1 separate sparks darting along each arm at its own speed; ring 0..1 a wave that goes round each rim; spark 0..1 each part
@@ -44,14 +44,25 @@ const squeeze = x => { const f = x - Math.floor(x); return ss(0, 0.18, f) * (1 -
 export const knock = x => { const f = x - Math.floor(x), k = (a, w) => ss(a, a + w * 0.3, f) * (1 - ss(a + w * 0.3, a + w, f)); return max(k(0, 0.28), k(0.24, 0.42) * 0.7) }
 
 /** p rest position, r pivot, a pivot axis, part 0 stem or 1 part, flex/phase0 from bind(), along 0..1. Returns the living position. */
-export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1 } = {}) {
+export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1 } = {}, ride = null) {
   const q = [p[0] - r[0], p[1] - r[1], p[2] - r[2]], h = q[0] * a[0] + q[1] * a[1] + q[2] * a[2]
   const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), girth = part ? born * open : born * (0.35 + 0.65 * age)
   const gulp = (part ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : 0.15) * knock(t * who.tempo - flex * 0.12)
   const b = part ? who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15) : 0
   const side = girth * (1 + gulp - b * 0.26), tall = (part ? girth : 1) * (1 + b * 0.16 + (part ? gulp : 0))
   if (!part) return [r[0] + q[0] * side, r[1] + q[1] * side, r[2] + q[2] * side]
-  return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall)
+  if (!ride) return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall)
+  const [gs, gt] = under(ride, t, who, age, open)
+  return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall + ride.side[i] * gs + ride.tall[i] * gt)
+}
+
+/** How much the body a part sits on has grown about its own pivot, across and along (0 at rest): the part's pivot moves by
+ *  ride.side and ride.tall times these. */
+export function under({ stem, flex, beat }, t, who = CALM, age = 1, open = 1) {
+  const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), knocked = knock(t * who.tempo - flex * 0.12)
+  if (stem) { const g = born * (0.35 + 0.65 * age) * (1 + who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4) + who.throb * 0.15 * knocked) - 1; return [g, g] }
+  const girth = born * open, gulp = who.throb * 0.09 * knocked, b = who.beat * squeeze(t * who.tempo + beat)
+  return [girth * (1 + gulp - b * 0.26) - 1, girth * (1 + gulp + b * 0.16) - 1]
 }
 
 /** p position, flex/phase0 from bind(), amp/along/phase from flex(), height of the plant. Returns the offset. */
@@ -104,12 +115,17 @@ export function pivot(m, i) {
   if (y < 0) { x = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); z = (1 - Math.abs(u)) * (v < 0 ? -1 : 1) }
   const l = Math.hypot(x, y, z) || 1; return { r: [m.root[j] * k, m.root[j + 1] * k, m.root[j + 2] * k], a: [x / l, y / l, z / l], part: m.root[j + 3] > 0 ? 1 : 0 }
 }
+/** Read what vertex i's part sits on: { side, tall, stem, flex, beat }, or null. */
+export function rideOf(m, i) {
+  const w = m.ride?.[i * 4 + 3]; if (!w) return null
+  const k = m.box / 32767, j = i * 4; return { side: [m.ride[j] * k, m.ride[j + 1] * k, m.ride[j + 2] * k], tall: [m.rise[j] * k, m.rise[j + 1] * k, m.rise[j + 2] * k], stem: w > 0, flex: (Math.abs(w) - 16) / 32000, beat: m.rise[j + 3] / 32767 }
+}
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow }: follow keeps a wandering plant in the middle. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true } = {}) {
   const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, { open } = season(s), still = age === 1 && open === 1 && !who.breath && !who.beat && !who.wave && !who.throb, free = rootless(who), B = m.body
   for (let i = 0; i < m.count; i++) {
     let p = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]]; const f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255; let axis
-    if (!still) { const { r, a, part } = pivot(m, i); axis = a; p = life(p, r, a, part, f, h0, al, time, who, { age, open }) }
+    if (!still) { const { r, a, part } = pivot(m, i); axis = a; p = life(p, r, a, part, f, h0, al, time, who, { age, open }, rideOf(m, i)) }
     const d = sway(p, f, h0, b[i * 4 + 2] * q * m.reach * age, al, b[i * 4 + 3] * q, time, m.height, env, who, axis); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; if (free) p = carry(p, al, time, who, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
   return P

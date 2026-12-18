@@ -32,7 +32,7 @@ function context(genome, family, detail, mesh) {
     /** Where the current pushes, world space. Rest poses lean this way a little. */
     drift: [Math.cos(0.4), 0.12, Math.sin(0.4)],
     /** Strength of bioluminescence for this species, 0.35..1. */
-    lit: base.fork('lit').range(0.35, 1), veins: base.fork('veins').chance(0.4) ? 0.6 : 0,
+    lit: base.fork('lit').range(0.35, 1) * (genome.world?.lit ?? 1), veins: base.fork('veins').chance(0.4) ? 0.6 : 0,
     fine: Math.max(0.45, Math.sqrt(detail)),
     /** Scale a segment count by detail. */ k: (n, min = 3) => Math.max(min, Math.round(n * Math.max(0.4, Math.sqrt(detail)))),
     /** Scale the sides of a tube by detail. */ sides: n => Math.max(3, Math.round(n * Math.max(0.5, Math.sqrt(detail)))),
@@ -60,6 +60,21 @@ export const stock = {
   },
 }
 
+/** The world's weather on a finished plant: frost on what faces up, dust and soot from the ground, embers in the shadows, a wet or mineral shine. */
+function weather(m, w, H) {
+  const P = m.posA, N = m.norA, I = m.inkA, S = m.skinA, G = m.glowA, ice = [0.86, 0.93, 1], dust = [0.42, 0.33, 0.25], ember = [1, 0.42, 0.08]
+  for (let i = 0; i < m.n; i++) {
+    const up = N[i * 3 + 1], low = 1 - smooth(0, H * 0.35, P[i * 3 + 1]), j = i * 4
+    const frost = w.frost * smooth(0.25, 0.85, up) * (0.6 + 0.4 * Math.sin(P[i * 3] * 41 + P[i * 3 + 2] * 37) ** 2), dirt = w.dust * (low * 0.7 + smooth(0.4, 1, up) * 0.3), soot = w.soot * low
+    for (let k = 0; k < 3; k++) I[j + k] = (I[j + k] * (1 - frost) + ice[k] * frost) * (1 - dirt * 0.5) + dust[k] * dirt * 0.5 * (1 - frost)
+    for (let k = 0; k < 3; k++) I[j + k] *= 1 - soot * 0.75
+    if (w.salt) { const s = w.salt * smooth(0.6, 1, Math.sin(P[i * 3] * 90) * Math.sin(P[i * 3 + 2] * 83)) * low; for (let k = 0; k < 3; k++) I[j + k] = I[j + k] * (1 - s) + 0.92 * s }
+    // Embers burn where it is dark and low, so the plant looks as if it grew out of the heat.
+    const burn = w.ember * low * smooth(0.25, 0, I[j] + I[j + 1] + I[j + 2]); if (burn > G[j + 3] * 0.5) { G[j] = ember[0]; G[j + 1] = ember[1]; G[j + 2] = ember[2]; G[j + 3] = Math.max(G[j + 3], burn) }
+    S[j + 1] = clamp(S[j + 1] + w.gloss + frost * 0.35 - dirt * 0.5); S[j + 2] = clamp(S[j + 2] + w.pearl); S[j] = clamp(S[j] - dirt * 0.3)
+  }
+}
+
 /** Middle, radius and private number (0..6.28) of the whole plant, for anything that moves it about. */
 const body = (d, ctx) => ({ c: [(d.min[0] + d.max[0]) / 2, (d.min[1] + d.max[1]) / 2, (d.min[2] + d.max[2]) / 2], r: Math.max(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]) / 2, ...ctx.body, s: new Rng('body:' + ctx.genome.seed).range(0, 6.28) })
 
@@ -75,5 +90,6 @@ export function grow(partial, { detail = 1 } = {}) {
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
+  if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx) })
 }
