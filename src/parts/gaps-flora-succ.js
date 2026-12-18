@@ -23,7 +23,7 @@ function tunaFruit(ctx, m, o, dir, R, { bind = [0.2, 0], ph = 0 } = {}) {
     paint: v => {
       const crater = smooth(0.75, 1, v)
       const c = lerp3(pal.discAt(clamp(0.28 + v * 0.6)), pal.tip, crater * 0.72)
-      m.flex(0.04, v, ph).skin(0.55, 0.9, 0.2).ink(c, 0.58 + 0.42 * v)
+      m.flex(0.04, smooth(0.1, 1, v), ph).skin(0.55, 0.9, 0.2).ink(c, 0.58 + 0.42 * v)
         .glow(crater > 0.35 ? pal.glow2 : pal.glow, (0.2 + crater * 0.75) * lit)
     },
   })
@@ -47,7 +47,7 @@ function cactusFlower(ctx, m, o, dir, R, { bind = [0.3, 0], ph = 0 } = {}) {
     const n = tier === 0 ? 7 : 6, tilt = tier === 0 ? 1.02 : 0.62, pL = R * (tier === 0 ? 1.08 : 0.88)
     for (let i = 0; i < n; i++) {
       const a = (i + tier * 0.5) / n * TAU + ph * 3 + rng.range(-0.08, 0.08)
-      shapedPetal(ctx, m, aroundFrame(f, a, tilt, R * 0.16, R * (0.28 + tier * 0.08)), pL, {
+      shapedPetal(ctx, m, aroundFrame(f, a, tilt, R * 0.16, R * (0.22 + tier * 0.05)), pL, {
         width: 0.46, at: 0.68, claw: 0.12, cup: 0.42, reflex: tier === 0 ? 0.28 : 0.06, pleats: 5,
         nu: 6, nv: 7, phase: ph + i * 0.08, sway: 0.07, pivot,
         paint: (s, v) => {
@@ -64,17 +64,17 @@ function cactusFlower(ctx, m, o, dir, R, { bind = [0.3, 0], ph = 0 } = {}) {
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
   for (let i = 0; i < nSt; i++) {
     const q = Math.sqrt((i + 0.4) / nSt), a = i * GOLDEN, rB = mix(0.08, 0.32, q), hS = mix(0.68, 0.48, q)
-    const p0 = [Math.cos(a) * rB * 0.6, 0.32, Math.sin(a) * rB * 0.6]
-    const p1 = [Math.cos(a) * rB * 1.15, 0.32 + hS, Math.sin(a) * rB * 1.15]
+    const p0 = [Math.cos(a) * rB * 0.6, 0.26, Math.sin(a) * rB * 0.6]
+    const p1 = [Math.cos(a) * rB * 1.15, 0.26 + hS, Math.sin(a) * rB * 1.15]
     tube(m, [p0, p1], {
       keepRoot: true, sides: 3, cap: 'none', radius: () => 0.022,
       paint: t => m.flex(0.12, t, ph + i * 0.04).skin(0.7, 0.8).ink(pal.thread).glow(pal.glow, t * 0.5 * lit),
     })
-    turned(m, p1, UP, 0.045, PROFILES.ball, {
+    turned(m, mad(p1, UP, -0.015), UP, 0.045, PROFILES.ball, {
       sides: 5, paint: () => m.flex(0.12, 1, ph + i * 0.04).skin(0.8, 0.95, 0.25).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
   }
-  turned(m, [0, 0.32, 0], UP, 0.14, [[0.4, 0], [0.55, 2.2], [1.1, 3.1], [0.85, 3.6], [0, 3.7]], {
+  turned(m, [0, 0.25, 0], UP, 0.14, [[0.4, 0], [0.55, 2.2], [1.1, 3.1], [0.85, 3.6], [0, 3.7]], {
     sides: 6, paint: v => m.flex(0.04, v, ph).skin(0.65, 0.85).ink(pal.leafAt(0.75)).glow(pal.glow, v * 0.65 * lit),
   })
   m.at()
@@ -85,7 +85,7 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
   fl0 = 0, fl1 = 0.25, ph0 = 0, drift = 0.04, woody = false, spineScale = 1, bunny = false,
 } = {}) {
   const { pal, rng, lit } = ctx, f = leafFrame(base, dir, faceHint)
-  const nu = ctx.k(16, 8), nv = ctx.k(12, 6)
+  const nu = ctx.k(14, 8), nv = ctx.k(10, 6)
   // Teardrop-oval flat pad profile: narrower at base join, broad paddle above midpoint, smoothly closed at both ends.
   const padRad = h => {
     const b = clamp(h) * Math.PI
@@ -124,11 +124,11 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
 
   // Diamond-grid fuzzy areoles studded with stiff glass-tipped bristling spines on BOTH faces (part = 1, flex(0) -> bristles!).
   if (!woody && ctx.detail > 0.22) {
-    const rows = bunny ? 5 : 4, cols = bunny ? 3 : 3
+    const rows = bunny ? 4 : 3, cols = 3
     const spLen = Math.max(L * 0.09, W * 0.14) * spineScale * (bunny ? 0.55 : 1.0)
     const fuzzR = spLen * (bunny ? 0.52 : 0.24)
     for (let r = 0; r < rows; r++) {
-      const h = mix(0.22, 0.84, r / Math.max(1, rows - 1)), [rw, rt] = padRad(h)
+      const h = mix(0.24, 0.84, r / Math.max(1, rows - 1)), [rw, rt] = padRad(h)
       const nC = r % 2 === 0 ? cols : cols - 1
       for (let c = 0; c < nC; c++) {
         const sx = nC === 1 ? 0 : mix(-0.62, 0.62, c / (nC - 1))
@@ -142,10 +142,10 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
           m.at(rightFrame(wp, nrm), fuzzR).bind(fl, ph)
           // Fuzzy glowing cushion pad at every areole.
           turned(m, [0, -0.18, 0], UP, 1, [[0, 0], [0.85, 0.25], [1, 0.62], [0.55, 0.9], [0, 0.95]], {
-            sides: 5, paint: v => m.flex(0).skin(0.9, 0.28).ink(bunny ? pal.tip : pal.thread).glow(bunny ? pal.glow2 : pal.glow, (bunny ? 0.55 : 0.25) * v * lit),
+            sides: 4, paint: v => m.flex(0).skin(0.9, 0.28).ink(bunny ? pal.tip : pal.thread).glow(bunny ? pal.glow2 : pal.glow, (bunny ? 0.55 : 0.25) * v * lit),
           })
-          // 3-5 stiff glass-tipped spines radiating from the areole cushion (part = 1, flex = 0 -> bristles on touch!).
-          const nSp = bunny ? 4 : (ctx.detail > 0.55 ? 4 : 3)
+          // 3 stiff glass-tipped spines radiating from the areole cushion (part = 1, flex = 0 -> bristles on touch!).
+          const nSp = 3
           const spA0 = rng.range(0, TAU)
           for (let k = 0; k < nSp; k++) {
             const sa = spA0 + k / nSp * TAU + rng.range(-0.25, 0.25)
@@ -184,13 +184,15 @@ export function buildPadcactus(ctx, m) {
   groundRoots(ctx, m, foot(H * 0.075))
 
   const crownPads = []
+  let padBudget = 26
   const growChain = (base, dir, face, L, W, lv, maxLv, fl0, ph0) => {
+    if (padBudget-- <= 0) return
     const fl1 = clamp(fl0 + (1 - fl0) * (lv >= maxLv ? 0.55 : 0.26)), drift = rng.range(-0.04, 0.04)
     const thick = W * (lv === 0 && plan === 'tree' ? 0.52 : 0.22)
     const pad = cladodePad(ctx, m, base, dir, face, L, W, thick, {
       fl0, fl1, ph0, drift, woody: lv === 0 && plan === 'tree', spineScale: spScale, bunny,
     })
-    if (lv >= maxLv) { crownPads.push(pad); return }
+    if (lv >= maxLv || padBudget <= 0) { crownPads.push(pad); return }
     const nChild = plan === 'totem' ? (lv === 0 ? 1 : rng.chance(0.45) ? 2 : 1)
       : lv === 0 ? (plan === 'tree' ? 2 : rng.int(2, 3))
       : rng.int(1, 2)
@@ -258,7 +260,7 @@ function coinLeaf(ctx, m, o, dir, faceHint, L, W, thick, { bind = [0.3, 0], ph =
       const a = u * TAU, h = (1 - Math.cos(v * Math.PI)) * 0.5
       const edge = smooth(0.62, 1, Math.max(Math.abs(Math.cos(a)), h))
       const c = lerp3(pal.leafAt(clamp(0.16 + tone + h * 0.52)), pal.tip, edge * 0.62)
-      m.flex(L * 0.06, h, ph).skin(0.56, 0.94, 0.18).ink(c, 0.58 + 0.42 * h)
+      m.flex(L * 0.06, smooth(0.08, 1, h), ph).skin(0.56, 0.94, 0.18).ink(c, 0.58 + 0.42 * h)
         .glow(edge > 0.45 ? pal.glow2 : pal.glow, clamp(edge * 0.82 + 0.08) * lit)
     },
   })
@@ -269,18 +271,18 @@ function coinLeaf(ctx, m, o, dir, faceHint, L, W, thick, { bind = [0.3, 0], ph =
 function adeniumFlower(ctx, m, o, dir, R, { bind = [0.3, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, f = rightFrame(o, dir), pivot = [f.o, f.y]
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Funnel trumpet throat tube.
-  turned(m, [0, -0.1, 0], UP, 1, [[0, 0], [0.16, 0.18], [0.24, 0.52], [0.36, 0.82], [0, 0.72]], {
+  // Funnel trumpet throat tube extending cleanly through the petal base ring.
+  turned(m, [0, -0.12, 0], UP, 1, [[0, 0], [0.16, 0.18], [0.25, 0.55], [0.36, 0.94], [0, 0.84]], {
     sides: ctx.sides(10),
     paint: v => {
       const c = lerp3(pal.discAt(0.12), pal.tip, smooth(0.35, 1, v) * 0.72)
-      m.flex(0.05, v * 0.5, ph).skin(0.75, 0.72, 0.2).ink(c, 0.6 + 0.4 * v).glow(pal.glow2, (0.25 + 0.65 * v) * lit)
+      m.flex(0).skin(0.75, 0.72, 0.2).ink(c, 0.6 + 0.4 * v).glow(pal.glow2, (0.25 + 0.65 * v) * lit)
     },
   })
-  // 5 broad pinwheel-overlapping flared desert-rose petals with vivid contrasting glowing rims!
+  // 5 broad pinwheel-overlapping flared desert-rose petals fused seamlessly to the trumpet rim!
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU + ph * 4
-    shapedPetal(ctx, m, aroundFrame(f, a, 1.18, R * 0.24, R * 0.76, 0.22), R * 0.98, {
+    shapedPetal(ctx, m, aroundFrame(f, a, 1.18, R * 0.26, R * 0.70, 0.22), R * 0.98, {
       width: 0.54, at: 0.64, claw: 0.16, cup: 0.22, reflex: 0.34, swirl: 0.24, nu: 6, nv: 7, phase: ph + i * 0.12, sway: 0.07, pivot,
       paint: (s, v) => {
         const edge = smooth(0.58, 1, Math.max(Math.abs(s), v)), throat = 1 - smooth(0, 0.35, v)
@@ -484,22 +486,25 @@ function butterwortFlower(ctx, m, o, face, R, { bind = [0.6, 0], ph = 0 } = {}) 
       paint: (s, v) => m.skin(0.4, 0.65).ink(pal.leafAt(0.16 + v * 0.28), 0.55 + 0.45 * v).glow(),
     })
   }
-  // Signature long slender rear translucent glass nectar spur pointing straight back behind the bloom!
+  // Signature long slender rear translucent glass nectar spur with an internal capillary and glowing nectar drop!
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  const spurD = safeNorm([0, -0.94, 0.34], [0, -1, 0])
-  glassTurned(m, [0, 0.06, 0], spurD, 1, [
-    [0, 0], [0.24, 0.06], [0.19, 0.35], [0.11, 0.85], [0.06, 1.32], [0.025, 1.56], [0, 1.64],
+  const spurO = [0, 0.06, 0], spurD = safeNorm([0, -0.94, 0.34], [0, -1, 0])
+  tube(m, [spurO, mad(spurO, spurD, 0.65), mad(spurO, spurD, 1.32)], {
+    keepRoot: true, sides: 4, cap: 'round', radius: () => 0.014,
+    paint: t => m.flex(0.06, t * 0.25, ph).skin(0.85, 0.95).ink(pal.threadAt(t)).glow(pal.glow2, (0.4 + 0.55 * t) * lit),
+  })
+  turned(m, mad(spurO, spurD, 1.24), spurD, 0.04, PROFILES.ball, {
+    sides: 5, paint: () => m.flex(0.06, 0.25, ph).skin(0.9, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
+  })
+  glassTurned(m, spurO, spurD, 1, [
+    [0, 0], [0.24, 0.06], [0.19, 0.35], [0.11, 0.85], [0.068, 1.32], [0.032, 1.56], [0, 1.64],
   ], {
     sides: ctx.sides(8),
     paint: v => m.flex(0.06, v * 0.3, ph).skin(0.88, 1.0, 0.42).ink(lerp3(pal.discAt(0.2), pal.rim, v)).glow(pal.glow, (0.28 + 0.55 * v) * lit),
   })
-  // Glowing nectar drop sealed inside the glass spur tip.
-  turned(m, mul(spurD, 1.38), spurD, 0.042, PROFILES.ball, {
-    sides: 5, paint: () => m.flex(0.06, 0.26, ph).skin(0.9, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
-  })
   // Luminous cupped throat tube connecting spur to the 5 open corolla lobes.
   turned(m, [0, -0.05, 0], UP, 1, [[0, 0], [0.22, 0.08], [0.28, 0.36], [0, 0.32]], {
-    sides: 8, paint: v => m.flex(0.04, v * 0.2, ph).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, (0.45 + 0.5 * v) * lit),
+    sides: 8, paint: v => m.flex(0).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, (0.45 + 0.5 * v) * lit),
   })
   // Bilateral 2-up + 3-down butterwort corolla lobes!
   const lobes = [
@@ -575,7 +580,8 @@ function greaseRosette(ctx, m, center, up, R, { nLeaves = 11, thick = 0.08, mexi
         const dp = localLeaf(ang, Math.acos(1 - 2 * dh) / Math.PI)
         const wp = toWorld(lf, dp)
         if (wp[1] < 0.006) continue
-        glassTurned(m, wp, lf.z, lW * rng.range(0.045, 0.075), PROFILES.ball, {
+        const dewR = lW * rng.range(0.045, 0.075)
+        glassTurned(m, mad(wp, lf.z, -dewR * 0.25), lf.z, dewR, PROFILES.ball, {
           sides: 5, paint: () => m.flex(lL * 0.08, dh, ph).skin(0.95, 1.0, 0.48).ink(pal.tip).glow(pal.glow2, 0.85 * lit),
         })
       }
@@ -584,8 +590,8 @@ function greaseRosette(ctx, m, center, up, R, { nLeaves = 11, thick = 0.08, mexi
     if (drips && q > 0.45 && i % 2 === 0) {
       const tipW = toWorld(lf, localLeaf(Math.PI * 0.5, 0.94))
       if (tipW[1] > R * 0.22) {
-        glassTurned(m, tipW, DOWN, R * 0.07, PROFILES.drop, {
-          sides: 6, paint: v => m.flex(lL * 0.08, 0.94, ph).skin(0.96, 1.0, 0.48).ink(pal.rim).glow(pal.glow2, (0.45 + 0.5 * v) * lit),
+        glassTurned(m, mad(tipW, DOWN, -R * 0.03), DOWN, R * 0.07, PROFILES.drop, {
+          sides: 6, paint: v => m.flex(lL * 0.08, 0.991, ph).skin(0.96, 1.0, 0.48).ink(pal.rim).glow(pal.glow2, (0.45 + 0.5 * v) * lit),
         })
       }
     }
@@ -632,7 +638,7 @@ export function buildGreaseleaf(ctx, m) {
 
   // Graceful hair-thin upright arching flower scapes topped with glowing spurred butterwort blooms!
   const nScapes = Math.max(2, Math.round(clamp(g.arms, 3, 8) * (plan === 'colony' ? 1.2 : mexican ? 0.65 : 0.9)))
-  const rScape = clamp(H * g.girth, H * 0.0045, H * 0.011)
+  const rScape = clamp(H * g.girth * 0.55, H * 0.0045, H * 0.011)
   for (let i = 0; i < nScapes; i++) {
     const c = centres[i % centres.length], a = a0 + i * GOLDEN + 0.4, out = flatDir(a), ph = i / nScapes
     const sH = H * mix(0.98, 0.62, i / Math.max(1, nScapes)) * rng.range(0.88, 1.08)
@@ -672,27 +678,33 @@ function corkscrewTrap(ctx, m, hubP, dropL, R, { turns = 3.2, ph = 0, utricleSca
   const utBotAl = clamp((hubP[1] - utBotY) / L, 0.2, 0.4)
   const forkAl = clamp((hubP[1] - forkY) / L, utBotAl + 0.04, 0.52)
 
-  // 1. Upper translucent stalk embedding inside hub underside and into utricle top.
+  // 1. Continuous central glowing digestion axis from hub underside through utricle core down to the Y-fork (zero floating!).
+  const utMidY = (utTopY + utBotY) * 0.5
+  const coreR = Math.min(uR * 0.46, utLen * 0.28)
+  const spPts = Array.from({ length: 13 }, (_, j) => [hubP[0], mix(hubP[1] + R * 0.55, forkY, j / 12), hubP[2]])
   m.at().root(hubP, DOWN, true).bind(0, ph); m.held = true
-  tube(m, [add(hubP, [0, R * 0.55, 0]), [hubP[0], utTopY - utLen * 0.15, hubP[2]]], {
-    keepRoot: true, sides: 6, cap: 'round', radius: () => R * 0.38,
-    paint: t => m.flex(sway, t * 0.18, ph).skin(0.75, 0.9, 0.25).ink(pal.rim).glow(pal.glow, (0.22 + 0.35 * t) * lit),
+  tube(m, spPts, {
+    keepRoot: true, sides: 6, cap: 'round',
+    radius: t => {
+      const y = mix(hubP[1] + R * 0.55, forkY, t)
+      const inCore = Math.exp(-(((y - utMidY) / Math.max(utLen * 0.26, 1e-4)) ** 2))
+      return R * 0.36 + (coreR - R * 0.36) * inCore
+    },
+    paint: (t, a, p) => {
+      const al = clamp((hubP[1] - p[1]) / L, 0, forkAl)
+      const inCore = Math.exp(-(((p[1] - utMidY) / Math.max(utLen * 0.3, 1e-4)) ** 2))
+      m.flex(sway, al, ph).skin(0.78 + inCore * 0.1, 0.92, 0.28)
+        .ink(lerp3(pal.rim, pal.tip, inCore))
+        .glow(inCore > 0.35 ? pal.glow2 : pal.glow, (0.28 + inCore * 0.68) * lit)
+    },
   })
-  // 2. Swollen translucent glass digestion utricle with blazing glowing core sealed inside!
+  // 2. Swollen translucent glass digestion utricle sheathing the blazing inner digestion core!
   const hK = utLen / Math.max(uR, 1e-4)
   glassTurned(m, [hubP[0], utTopY, hubP[2]], DOWN, uR, [
     [0, 0], [0.35, 0.08 * hK], [0.9, 0.3 * hK], [1.0, 0.52 * hK], [0.78, 0.76 * hK], [0.32, 0.94 * hK], [0, hK],
   ], {
     sides: ctx.sides(10),
     paint: v => m.flex(sway, mix(0.15, utBotAl, v), ph).skin(0.88, 1.0, 0.46).ink(lerp3(pal.rim, pal.discAt(0.75), 0.45)).glow(pal.glow, (0.35 + 0.45 * Math.sin(v * Math.PI)) * lit),
-  })
-  turned(m, [hubP[0], utTopY - utLen * 0.3, hubP[2]], DOWN, Math.min(uR * 0.42, utLen * 0.26), PROFILES.ball, {
-    sides: 6, paint: v => m.flex(sway, mix(0.15, utBotAl, 0.5), ph).skin(0.85, 0.95, 0.28).ink(pal.tip).glow(pal.glow2, (0.72 + 0.28 * v) * lit),
-  })
-  // 3. Tubular neck overlapping utricle bottom cleanly down to the Y-bifurcation fork.
-  tube(m, [[hubP[0], utBotY + utLen * 0.16, hubP[2]], pFork], {
-    keepRoot: true, sides: 6, cap: 'round', radius: () => R * 0.42,
-    paint: t => m.flex(sway, mix(utBotAl, forkAl, t), ph).skin(0.78, 0.92, 0.3).ink(pal.rim).glow(pal.glow, (0.35 + 0.3 * t) * lit),
   })
   // 4. Signature Y-bifurcation into TWO counter-twisting helical corkscrew trap ribbons emerging directly from pFork!
   const nv = ctx.k(28, 12), nu = 4
@@ -724,12 +736,12 @@ function corkscrewTrap(ctx, m, hubP, dropL, R, { turns = 3.2, ph = 0, utricleSca
 /** One suspended emerald Genlisea rosette hub (solid cushion + spoon leaves + upright spurred blooms). */
 function spiralRosette(ctx, m, hubP, R, scapeH, { nLeaves = 10, nScapes = 2, ph0 = 0, sz = 1 } = {}) {
   const { pal, rng, lit } = ctx, a0 = rng.range(0, TAU)
-  // Compact buoyant mossy rhizome hub binding rosette leaves above and corkscrew traps below into ONE contiguous solid!
-  m.at(rightFrame(hubP, UP), R * 0.32).bind(0, ph0)
-  turned(m, [0, -0.5, 0], UP, 1, [[0, 0], [0.85, 0.25], [1.05, 0.65], [0.82, 1.05], [0, 1.18]], {
+  // Compact buoyant mossy rhizome hub (stem part = 0 matching stolons & scapes so leaves and traps ride cleanly!).
+  m.at().root(hubP, UP, false).bind(0, ph0); m.held = true
+  turned(m, mad(hubP, UP, -R * 0.16), UP, R * 0.32, [[0, 0], [0.85, 0.25], [1.05, 0.65], [0.82, 1.05], [0, 1.18]], {
     sides: ctx.sides(8), paint: v => m.flex(0).skin(0.55, 0.62).ink(pal.stemAt(0.18 + v * 0.35), 0.6 + 0.4 * v).glow(pal.glow, 0.2 * lit),
   })
-  m.at()
+  m.held = false; m.at()
   // Emerald rosette of spoon-shaped leaves radiating out from the floating hub.
   for (let i = 0; i < nLeaves; i++) {
     const q = i / Math.max(1, nLeaves - 1), a = a0 + i * GOLDEN, out = flatDir(a)
@@ -853,7 +865,7 @@ function monsteraLeaf(ctx, m, petEnd, dir, faceHint, L, W, {
     const tiltOf = q => 0.045 * clamp((q - 0.2) / 0.8)
     for (let k = 0; k < lobes; k++) {
       const yA = clamp(0.15 + k * step + stag, 0.15, 0.82)
-      const yB = clamp(yA + step * 0.58, yA + 0.05, 0.85)
+      const yB = clamp(yA + step * 0.52, yA + 0.05, 0.85)
       // Lateral finger ribbon curving smoothly forward toward the outer margin!
       surface(m, 5, 3, (u, v) => {
         const q = mix(0.2, 1, u), sy = clamp(mix(yA, yB, v) + tiltOf(q), 0.06, 0.96)
@@ -872,7 +884,7 @@ function monsteraLeaf(ctx, m, petEnd, dir, faceHint, L, W, {
       const bridge = k + 1 < lobes && (k < holes - 1 || (holes >= 2 && k === (sg < 0 ? 1 : 2)))
       if (bridge && nextYA > yB + 0.02) {
         surface(m, 3, 3, (u, v) => {
-          const inner = 0.72 + 0.07 * Math.sin(v * Math.PI) // softly rounded oval inner window wall!
+          const inner = 0.70 + 0.08 * Math.sin(v * Math.PI) // softly rounded oval inner window wall!
           const q = mix(inner, 1.0, u), sy = clamp(mix(yB - 0.008, nextYA + 0.008, v) + tiltOf(q), 0.08, 0.96)
           return blade(sg * q, sy)
         }, {
@@ -891,8 +903,12 @@ function monsteraLeaf(ctx, m, petEnd, dir, faceHint, L, W, {
 /** Hooded glowing Monstera spathe-and-spadix inflorescence seated on a climbing vine node. */
 function monsteraSpathe(ctx, m, o, dir, L, { bind = [0.25, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, f = rightFrame(o, dir), pivot = [f.o, f.y]
-  // Boat-hooded creamy translucent spathe wrapping around the central cob.
+  // Solid peduncle collar anchoring both spathe hood and spadix cob seamlessly into the vine node.
   m.at(f, L).bind(bind[0], bind[1]).anchor(f.o, f.y)
+  turned(m, [0, -0.18, 0], UP, 0.16, [[0, 0], [0.85, 0.35], [1.05, 1.05], [0.95, 1.55], [0, 1.65]], {
+    sides: 7, paint: v => m.flex(0).skin(0.4, 0.65).ink(pal.leafAt(0.2 + v * 0.35)).glow(),
+  })
+  // Boat-hooded creamy translucent spathe wrapping around the central cob.
   shapedPetal(ctx, m, f, L, {
     width: 0.52, at: 0.52, claw: 0.12, cup: 1.55, reflex: -0.18, point: 1, nu: 8, nv: 9, phase: ph, sway: 0.06, pivot,
     paint: (s, v) => {
@@ -901,9 +917,9 @@ function monsteraSpathe(ctx, m, o, dir, L, { bind = [0.25, 0], ph = 0 } = {}) {
       m.skin(0.82, 0.78, 0.25).ink(c, 0.58 + 0.42 * v).glow(pal.glow, (0.25 + edge * 0.45 + v * 0.22) * lit)
     },
   })
-  // Textured glowing corn-cob spadix standing inside the hooded spathe!
+  // Textured glowing corn-cob spadix rooted inside the peduncle collar and hooded spathe!
   m.at(f, L).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  turned(m, [0, 0.08, 0.06], UP, 0.16, [[0, 0], [0.82, 0.4], [1.0, 2.2], [0.92, 3.8], [0.55, 4.4], [0, 4.6]], {
+  turned(m, [0, -0.04, 0.04], UP, 0.16, [[0, 0], [0.82, 0.4], [1.0, 2.2], [0.92, 3.8], [0.55, 4.4], [0, 4.6]], {
     sides: ctx.sides(10),
     section: (a, v) => 1 + 0.07 * Math.sin(a * 8) * Math.sin(v * 22),
     paint: v => m.flex(0.05, v, ph).skin(0.78, 0.85, 0.25).ink(lerp3(pal.tip, pal.discAt(0.72), 0.35)).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
@@ -986,22 +1002,23 @@ export function buildSplitvine(ctx, m) {
         const t = i / ctx.k(18, 8)
         return [isPillar ? 0 : Math.sin(t * 2.5 + a0) * H * 0.045, H * 0.92 * t, isPillar ? 0 : Math.cos(t * 2 + a0) * H * 0.04]
       })
+  const hostBind = ht => isArch ? [Math.sin(ht * Math.PI) * 0.06, 0] : [ht * 0.12, 0]
   if (!isArch) flares(ctx, m, [0, 0, 0], rHost * 1.15, 5, { reach: [2.0, 3.2], dark: 0.45 })
   const host = wood(ctx, m, hPts, t => rHost * (isPillar ? 1.05 - t * 0.12 : 1.18 - t * 0.52) * (1 + (isArch ? 0 : 0.45 * Math.exp(-t * 14))), {
-    sides: 10, bind: () => [0, 0], skin: [isPillar ? 0.42 : 0.1, isPillar ? 0.35 : 0.22],
+    sides: 10, bind: hostBind, skin: [isPillar ? 0.42 : 0.1, isPillar ? 0.35 : 0.22],
     color: t => shade(isPillar ? pal.leafAt(0.12 + t * 0.18) : pal.base, isPillar ? 0.65 : 0.52 + t * 0.22), cap: 'round',
   })
 
-  // Climbing jointed Monstera vine rising cleanly from y = 0 and gripping tightly around the host!
-  const vN = ctx.k(32, 14), vPts = [], turns = isArch ? 1.1 : rng.range(1.3, 2.2)
+  // Climbing jointed Monstera vine rising cleanly from y = 0 and locked tightly to the host's sway!
+  const vN = ctx.k(32, 14), vPts = [], turns = isArch ? 1.1 : rng.range(1.3, 2.2), maxHt = isArch ? 0.92 : 0.94
   for (let i = 0; i <= vN; i++) {
-    const t = i / vN, ht = isArch ? mix(0.0, 0.92, t) : mix(0.0, 0.94, t), q = host.at(ht)
+    const t = i / vN, ht = mix(0.0, maxHt, t), q = host.at(ht)
     const ang = a0 + t * turns * TAU, rad = q.r * 0.92 + rVine * 0.45
     const vp = add(q.p, add(mul(q.x, Math.cos(ang) * rad), mul(q.z, Math.sin(ang) * rad)))
     vPts.push(i === 0 ? [vp[0], 0, vp[2]] : vp)
   }
   const vine = wood(ctx, m, vPts, t => rVine * (1.12 - t * 0.25) * (1 + 0.1 * Math.sin(t * 36)), {
-    sides: 7, cap: 'round', bind: t => [clamp(t * 0.16), 0], skin: [0.4, 0.68],
+    sides: 7, cap: 'round', bind: t => hostBind(t * maxHt), skin: [0.4, 0.68],
     color: t => pal.leafAt(0.16 + t * 0.48), glow: t => [pal.glow, Math.max(0, Math.sin(t * 36)) ** 8 * 0.45 * lit],
   })
 

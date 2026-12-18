@@ -71,7 +71,7 @@ function cottonPuff(ctx, m, o, dir, R, { wind = [1, 0, 0], windPull = 0.25, bind
       paint: t => m.flex(0.32, t, ph + i * 0.05).skin(0.9, 0.4, 0.2).ink(woolWhite).glow(pal.glow, (0.2 + t * 0.55) * lit),
     })
     if (i % 3 === 0) {
-      turned(m, p2, d0, 0.042, PROFILES.ball, {
+      turned(m, mad(p2, d0, -0.02), d0, 0.042, PROFILES.ball, {
         sides: 5, paint: () => m.flex(0.32, 1, ph + i * 0.05).skin(0.85, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
       })
     }
@@ -102,7 +102,7 @@ export function buildWooltuft(ctx, m) {
 
   // Slender bog culms rising above the sedge tussock, topped by billowing luminous wool puffs!
   const nStems = lod(ctx, Math.round(clamp(g.arms, 5, 16) * (plan === 'harestail' ? 1.25 : 0.9)), 4, 0.5)
-  const r0 = clamp(H * g.girth, H * 0.004, H * 0.011)
+  const r0 = clamp(H * g.girth * 0.55, H * 0.004, H * 0.011)
   for (let i = 0; i < nStems; i++) {
     const q = Math.sqrt((i + 0.35) / nStems), a = i * GOLDEN + 0.5, ph = i / nStems
     const out = plan === 'windswept' ? safeNorm(add(flatDir(a), mul(wind, 0.9)), wind) : flatDir(a)
@@ -176,28 +176,29 @@ function filmyFrond(ctx, m, base, dir, L, W, { bind = [0.2, 0], ph = 0, droop = 
       const pf = leafFrame(q.p, pDir, lf.z)
       m.at(pf, pL).bind(q.flex, q.phase)
       // Scalloped deeply lobed translucent glass membrane pinna with blazing forked veins!
-      surface(m, ctx.k(6, 3), ctx.k(7, 4), (u, v) => {
+      const pinnaPt = (u, v) => {
         const s = (u - 0.5) * 2, lobes = 4
         const cut = 1 - 0.52 * Math.abs(Math.sin(v * Math.PI * lobes)) ** 2.4 * smooth(0.08, 0.25, v) * (1 - smooth(0.85, 1, v))
         const w = (pW / pL) * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.65 * cut
         const ruff = 0.08 * w * Math.sin(v * lobes * TAU + sg) * Math.abs(s)
         return [s * w, v, -0.18 * v * v + ruff]
-      }, {
+      }
+      surface(m, ctx.k(6, 3), ctx.k(7, 4), pinnaPt, {
         glass: true, flip: true,
         paint: (u, v) => {
           const ax = Math.abs((u - 0.5) * 2), mid = 1 - smooth(0, 0.16, ax)
           const fork = Math.abs(Math.sin((v * 4 - ax * 1.1) * Math.PI)) ** 16
           const rim = smooth(0.76, 1, ax)
           const c = pal.leafAt(clamp(0.18 + v * 0.65 + rim * 0.15))
-          m.flex(0.18, v, ph + t * 0.15).skin(0.92 - fork * 0.38 - mid * 0.3, 0.96, 0.38)
+          m.flex(0.18, v, ph + t * 0.15).skin(0.84 - fork * 0.34 - mid * 0.28, 0.96, 0.38)
             .ink(c, 0.72 + 0.28 * v)
             .glow(fork > 0.3 || rim > 0.5 ? pal.glow2 : pal.glow, clamp(mid * 0.65 + fork * 0.82 + rim * 0.55) * lit)
         },
       })
-      // Tiny glowing bristle-sorus chalice seated on an upper lobe margin (classic filmy-fern signature!).
+      // Tiny glowing bristle-sorus chalice seated directly on the pinna lobe margin (classic filmy-fern signature!).
       if (ctx.detail > 0.3 && i % 2 === 0) {
-        const cupP = [sg * (pW / pL) * 0.72, 0.52, -0.048]
-        turned(m, cupP, safeNorm([sg * 0.5, 0.8, 0.25], UP), 0.065, [[0, 0], [0.55, 0.5], [1, 1.3], [0.8, 1.5], [0, 1.4]], {
+        const cupP = pinnaPt(sg > 0 ? 0.84 : 0.16, 0.52)
+        turned(m, cupP, safeNorm([sg * 0.5, 0.8, 0.25], UP), 0.065, rooted([[0.55, 0.5], [1, 1.3], [0.8, 1.5], [0, 1.4]], 0.3), {
           sides: 5, paint: v => m.flex(0.18, 0.52, ph + t * 0.15).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
         })
       }
@@ -221,20 +222,20 @@ export function buildVeilfern(ctx, m) {
     })
     flares(ctx, m, [0, 0, 0], rSnag * 1.15, 5, { reach: [2.0, 3.2], dark: 0.45 })
     const snag = wood(ctx, m, sPts, t => rSnag * (1.2 - t * 0.68) * (1 + 0.7 * Math.exp(-t * 14)), {
-      sides: 10, bind: () => [0, 0], skin: [0.06, 0.2], color: t => shade(pal.base, 0.48 + t * 0.25), cap: 'round',
+      sides: 10, bind: t => [t * 0.1, 0], skin: [0.06, 0.2], color: t => shade(pal.base, 0.48 + t * 0.25), cap: 'round',
     })
     const nVines = rng.int(2, 3)
     for (let vi = 0; vi < nVines; vi++) {
       const turns = rng.range(1.8, 3.2) * (vi % 2 ? 1 : -1), vN = ctx.k(32, 14), vPts = []
       const topT = rng.range(0.76, 0.96)
       for (let i = 0; i <= vN; i++) {
-        const t = i / vN, q = snag.at(t * topT), ang = a0 + vi * TAU / nV + t * turns * TAU
+        const t = i / vN, q = snag.at(t * topT), ang = a0 + vi * TAU / nVines + t * turns * TAU
         const rad = q.r * 0.92 + H * 0.004
         const vp = add(q.p, add(mul(q.x, Math.cos(ang) * rad), mul(q.z, Math.sin(ang) * rad)))
         vPts.push(i === 0 ? [vp[0], 0, vp[2]] : vp)
       }
       const vine = wood(ctx, m, vPts, t => H * 0.0075 * (1.15 - t * 0.45), {
-        sides: 6, bind: t => [t * 0.12, vi / nV], skin: [0.35, 0.65],
+        sides: 6, bind: t => [t * topT * 0.1, 0], skin: [0.35, 0.65],
         color: t => pal.stemAt(0.2 + t * 0.65), glow: t => [pal.glow, 0.25 * t * lit], cap: 'point',
       })
       const nF = lod(ctx, 6, 3, 0.5)
@@ -283,15 +284,19 @@ export function buildVeilfern(ctx, m) {
 // 10. FORKWHISKS — leafless 3-winged forked whisk ferns (synangia) & adder's-tongue/moonwort spikes
 // ============================================================================
 
-/** Glowing 3-lobed Psilotum spore synangium seated on a whisk-fern fork ridge. */
+/** Glowing 3-lobed Psilotum spore synangium anchored onto a whisk-fern fork ridge. */
 function synangium(ctx, m, p, out, R, bind, ph) {
   const { pal, lit } = ctx, f = rightFrame(p, out)
   m.at(f, R).bind(bind[0], bind[1])
+  // Short stubby receptacle plug rooting deeply into the whisk stem so all 3 lobes anchor solidly.
+  turned(m, [0, -0.5, 0], UP, 0.42, [[0, 0], [0.95, 0.4], [1.05, 1.3], [0.8, 1.9], [0, 2.05]], {
+    sides: 5, paint: v => m.flex(0).skin(0.45, 0.6).ink(pal.leafAt(0.28 + v * 0.35)).glow(),
+  })
   for (let i = 0; i < 3; i++) {
-    const a = i / 3 * TAU, lp = [Math.cos(a) * 0.42, 0.45, Math.sin(a) * 0.42]
+    const a = i / 3 * TAU, lp = [Math.cos(a) * 0.34, 0.05, Math.sin(a) * 0.34]
     turned(m, lp, safeNorm([Math.cos(a) * 0.4, 0.9, Math.sin(a) * 0.4], UP), 0.56, PROFILES.ball, {
       sides: ctx.sides(6),
-      paint: v => m.flex(0.08, v, ph).skin(0.65, 0.92, 0.25).ink(lerp3(pal.tip, pal.discAt(0.8), 0.35)).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
+      paint: v => m.flex(0).skin(0.65, 0.92, 0.25).ink(lerp3(pal.tip, pal.discAt(0.8), 0.35)).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
     })
   }
   m.at()
@@ -319,7 +324,10 @@ export function buildForkwhisk(ctx, m) {
     }
     const growFork = (p, d, L, rad, lv, maxLv, fl0, ph0, plane) => {
       const N = ctx.k(7, 4), drift = rng.range(-0.06, 0.06)
-      const pts = walk(p, d, L, N, (dir, t) => add(dir, [0, (weep ? -0.95 : 0.22) * t / N, 0]))
+      const pts = walk(p, d, L, N, (dir, t, pt) => {
+        if (pt[1] < H * 0.06) return safeNorm([dir[0], Math.max(0.18, dir[1] + 0.45), dir[2]], UP)
+        return add(dir, [0, (weep ? -0.95 : 0.22) * t / N, 0])
+      })
       const fl1 = clamp(fl0 + (1 - fl0) * (lv >= maxLv ? 0.85 : 0.35))
       const br = wood(ctx, m, pts, t => rad * (1 - t * 0.28), {
         sides: 9, flat: weep ? 0.38 : 1, twist: weep ? 0.6 : 1.2,
@@ -355,7 +363,7 @@ export function buildForkwhisk(ctx, m) {
       const a = a0 + i / nBase * TAU + rng.range(-0.2, 0.2), out = flatDir(a)
       const start = weep ? anchor : [out[0] * H * 0.055, H * 0.02, out[2] * H * 0.055]
       const d0 = weep ? safeNorm(add(mul(out, 0.55), [0, -0.75, 0]), DOWN) : safeNorm(add(mul(out, 0.24 + g.spread * 0.25), UP), UP)
-      growFork(start, d0, H * (weep ? 0.24 : 0.28) * rng.range(0.85, 1.15), r0, 0, maxLv, anchorBind[0], i / nBase, perp(d0))
+      growFork(start, d0, H * (weep ? 0.19 : 0.28) * rng.range(0.85, 1.15), r0, 0, maxLv, anchorBind[0], i / nBase, perp(d0))
     }
   } else {
     // Adder's-tongue (single fleshy clasping leaf + double-ranked glowing spore spike) OR Moonwort (crescent pinnae + grape panicle)!
@@ -389,10 +397,11 @@ export function buildForkwhisk(ctx, m) {
           const env = Math.sin(Math.PI * ((k + 0.5) / pairs)) ** 0.55
           for (const sg of [-1, 1]) {
             const bd = safeNorm(add(mul(side, sg), [0, 0.18, 0]), side)
-            m.at().root(bq.p, bd, true).bind(bq.flex, bq.phase)
-            turned(m, mad(bq.p, side, sg * bq.r * 0.75), bd, r0 * 0.82 * env, PROFILES.ball, {
-              sides: 6, paint: v => m.flex(0.06, v, ph).skin(0.75, 0.92, 0.25).ink(pal.tip).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
+            m.at().root(bq.p, bd, true).bind(bq.flex, bq.phase); m.held = true
+            turned(m, mad(bq.p, side, sg * bq.r * 0.65), bd, r0 * 0.82 * env, PROFILES.ball, {
+              sides: 6, paint: v => m.flex(0).skin(0.75, 0.92, 0.25).ink(pal.tip).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
             })
+            m.held = false
           }
         }
       } else {
@@ -420,10 +429,11 @@ export function buildForkwhisk(ctx, m) {
           const subB = wood(ctx, m, [pq.p, tipP], () => r0 * 0.26, { sides: 4, cap: 'none', closeBase: false, bind: s => [clamp(pq.flex + s * 0.06), pq.phase], color: () => pal.stemAt(0.7) })
           for (let b = 0; b < 3; b++) {
             const bq = subB.at(mix(0.4, 1, b / 2))
-            m.at().root(bq.p, UP, true).bind(bq.flex, bq.phase)
-            turned(m, bq.p, UP, r0 * 0.72, PROFILES.ball, {
-              sides: 5, paint: v => m.flex(0.05, v, ph).skin(0.75, 0.92).ink(pal.tip).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
+            m.at().root(bq.p, UP, true).bind(bq.flex, bq.phase); m.held = true
+            turned(m, mad(bq.p, UP, -r0 * 0.25), UP, r0 * 0.72, PROFILES.ball, {
+              sides: 5, paint: v => m.flex(0).skin(0.75, 0.92).ink(pal.tip).glow(pal.glow2, (0.55 + 0.42 * v) * lit),
             })
+            m.held = false
           }
         }
       }
@@ -440,9 +450,9 @@ export function buildForkwhisk(ctx, m) {
 function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead = true } = {}) {
   const { pal, rng, lit } = ctx, f = rightFrame(base, up)
   const top = mad(base, f.y, shootH)
-  // Spongy stem rooted inside the bog cushion.
+  // Spongy stem rooted inside the bog cushion with a rounded apex cradling the star rays & water lens.
   const st = wood(ctx, m, [mad(base, f.y, -shootH * 0.12), lerp(base, top, 0.5), top], t => starR * mix(0.22, 0.16, t), {
-    sides: 5, cap: 'none', closeBase: false, bind: t => [clamp(t * 0.15), ph], skin: [0.65, 0.45],
+    sides: 5, cap: 'round', closeBase: false, bind: t => [clamp(t * 0.15), ph], skin: [0.65, 0.45],
     color: t => pal.leafAt(0.14 + t * 0.42),
   })
   const e = st.at(1), pivot = [e.p, f.y]
@@ -462,7 +472,7 @@ function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead
     const n = rays, tilt = tier === 0 ? 1.28 : 0.62, rLen = starR * (tier === 0 ? 1.05 : 0.62)
     for (let i = 0; i < n; i++) {
       const a = (i + tier * 0.5) / n * TAU + ph * 6
-      shapedPetal(ctx, m, aroundFrame({ ...f, o: e.p }, a, tilt, starR * (tier === 0 ? 0.1 : 0.04), starR * tier * 0.08), rLen, {
+      shapedPetal(ctx, m, aroundFrame({ ...f, o: e.p }, a, tilt, starR * (tier === 0 ? 0.1 : 0.04), starR * tier * 0.03), rLen, {
         width: tier === 0 ? 0.32 : 0.38, at: 0.4, claw: 0.12, cup: 0.45, reflex: tier === 0 ? 0.28 : -0.1, point: 1,
         nu: 3, nv: 4, phase: ph + i * 0.08, sway: 0.05, pivot,
         paint: (s, v) => {
@@ -477,7 +487,7 @@ function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead
   // Translucent water-storage lens droplet sparkling in the starry capitulum heart!
   if (bead) {
     m.at({ ...f, o: e.p }, starR).anchor(e.p, f.y)
-    glassTurned(m, [0, 0.04, 0], UP, 0.26, PROFILES.ball, {
+    glassTurned(m, [0, -0.02, 0], UP, 0.26, PROFILES.ball, {
       sides: 6, paint: v => m.flex(0).skin(0.92, 1.0, 0.45).ink(pal.rim).glow(pal.glow2, (0.35 + 0.5 * v) * lit),
     })
   }
@@ -553,14 +563,14 @@ export function buildStarpeat(ctx, m) {
     const cH = H * rng.range(0.36, 0.64) * (1.1 - q * 0.35), ph = i / nCaps
     const top = [x + Math.cos(a) * H * 0.03, y0 + cH, z + Math.sin(a) * H * 0.03]
     const stalk = wood(ctx, m, [[x, y0, z], [x + Math.cos(a) * H * 0.012, y0 + cH * 0.55, z + Math.sin(a) * H * 0.012], top], t => H * 0.0045 * (1.1 - t * 0.3), {
-      sides: 5, cap: 'none', bind: t => [clamp(t * 0.45), ph], skin: [0.8, 0.9, 0.25],
+      sides: 5, cap: 'round', bind: t => [clamp(t * 0.45), ph], skin: [0.8, 0.9, 0.25],
       color: t => pal.rim, glow: t => [pal.glow, t * 0.45 * lit],
     })
     const e = stalk.at(1), capR = H * rng.range(0.022, 0.034)
     m.at(rightFrame(e.p, e.dir), capR).bind(e.flex, e.phase)
     surface(m, ctx.k(10, 6), ctx.k(8, 4), (u, v) => {
       const ang = u * TAU, b = v * Math.PI, r = Math.sin(b) * (1 + 0.08 * Math.exp(-(((v - 0.72) / 0.08) ** 2)))
-      return [Math.cos(ang) * r, (1 - Math.cos(b)) * 0.95, Math.sin(ang) * r]
+      return [Math.cos(ang) * r, -0.15 + (1 - Math.cos(b)) * 0.95, Math.sin(ang) * r]
     }, {
       loop: true,
       paint: (u, v) => {
@@ -596,8 +606,9 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0
     d = safeNorm(add(d, mul(ax, bow * (0.3 + t) / N)), d)
   }
   const splitIdx = split > 0.08 ? Math.max(2, Math.floor((1 - split) * N)) : N
-  const unsplit = pts.slice(0, splitIdx + 1).map(q => q.p)
-  // Lower intact horn tube (part = 1 anchored at base, flexing smoothly by t).
+  const unsplit = [mad(base, dir, -r0 * 0.5), ...pts.slice(0, splitIdx + 1).map(q => q.p)]
+  // Lower intact horn tube (part = 1 anchored at base, flexing smoothly by t, sealed watertight at foot).
+  const tri0 = m.solid.length
   m.at().root(base, dir, true).bind(0, ph); m.held = true
   tube(m, unsplit, {
     keepRoot: true, sides: ctx.sides(7), cap: split > 0.08 ? 'round' : 'point',
@@ -608,6 +619,7 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 0.85, ph = 0
         .glow(pal.glow, smooth(0.5, 1, al) * 0.45 * lit)
     },
   })
+  seal(m, tri0)
   // If mature (split > 0.08): horn bifurcates cleanly from splitIdx into TWO curling ribbon valves + blazing central columella!
   if (split > 0.08) {
     const spLen = N - splitIdx, splitP = pts[splitIdx].p, rJoin = r0 * 0.68

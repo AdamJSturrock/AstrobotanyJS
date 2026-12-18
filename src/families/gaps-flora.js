@@ -50,7 +50,7 @@ defineFamily({
   nouns: ['camellia', 'wax', 'porcelain', 'scroll', 'lacquer', 'chalice'],
   genes: {
     girth: [0.022, 0.044], spread: [0.35, 0.82], droop: [-0.15, 0.35], wander: [0.15, 0.55], lean: [0, 0.35], tipSize: [0.82, 1.25],
-    tiers: [3, 5],
+    layers: [3, 5, 4, 'Petal tiers', 'tips'],
     breath: [0.1, 0.35], beat: [0.08, 0.3], ring: [0.35, 0.85], veins: [0.2, 0.6],
   },
   build: buildWaxbloom,
@@ -81,7 +81,7 @@ defineFamily({
   palettes: ['Night orchid', 'Ultraviolet', 'Bruised plum', 'Cobalt fire', 'Void bloom', 'Sulphur vent', 'Pearl moth'],
   nouns: ['pansy', 'violet', 'mask', 'whisker', 'spur', 'visage'],
   genes: {
-    girth: [0.008, 0.015], arms: [3, 8], spread: [0.3, 0.85], tipSize: [0.82, 1.25],
+    girth: [0.01, 0.019], arms: [3, 8], spread: [0.3, 0.85], tipSize: [0.82, 1.25],
     wave: [0.2, 0.65], breath: [0.15, 0.45], spark: [0.3, 0.8], veins: [0.45, 0.9], shy: [0.3, 1], duck: [0.4, 1],
   },
   build: buildVelvetface,
@@ -127,7 +127,7 @@ defineFamily({
   palettes: ['Pearl moth', 'Glacier vein', 'Sea glass', 'Jade smoke', 'Ink and milk', 'Verdigris', 'Deep lagoon'],
   nouns: ['tuft', 'cotton', 'sedge', 'plume', 'bob', 'fleece'],
   genes: {
-    girth: [0.005, 0.01], arms: [6, 14], spread: [0.3, 0.85], tipSize: [0.82, 1.25],
+    girth: [0.01, 0.018], arms: [6, 14], spread: [0.3, 0.85], tipSize: [0.82, 1.25],
     blades: [22, 48, 36, 'Sedge blades', 'cover'],
     restless: [0.35, 1.1], wave: [0.3, 0.8], spark: [0.25, 0.75], run: [0.25, 0.65], shy: [0.15, 0.7],
   },
@@ -208,6 +208,7 @@ defineFamily({
     girth: [0.068, 0.11], spread: [0.3, 0.85], tipSize: [0.82, 1.25],
     spines: [0.65, 1.4, 1, 'Areole spines', 'cover'],
     bristle: [0.65, 1], shy: [0.4, 1.2], snap: [0.55, 0.95], flash: [0.35, 0.9], veins: [0.35, 0.8], spark: [0.25, 0.7],
+    breath: [0, 0.08], throb: [0, 0.06],
   },
   build: buildPadcactus,
 })
@@ -236,7 +237,7 @@ defineFamily({
   palettes: ['Night orchid', 'Toxic lime', 'Bruised plum', 'Sea glass', 'Ultraviolet', 'Jade smoke'],
   nouns: ['butterwort', 'grease', 'dew', 'spur', 'tongue', 'slick'],
   genes: {
-    girth: [0.005, 0.01], arms: [3, 7], spread: [0.3, 0.85], tipSize: [0.82, 1.28],
+    girth: [0.01, 0.018], arms: [3, 7], spread: [0.3, 0.85], tipSize: [0.82, 1.28],
     breath: [0.2, 0.55], throb: [0.25, 0.7], spark: [0.4, 0.9], veins: [0.35, 0.8], shy: [0.35, 1.1], coil: [0.4, 0.85], shut: [0.3, 0.75],
   },
   build: buildGreaseleaf,

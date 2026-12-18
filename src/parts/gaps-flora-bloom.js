@@ -2,7 +2,7 @@
 // columnbloom (hibiscus & mallows), trumpetcrown (daffodils & snowdrops).
 import {
   UP, DOWN, GOLDEN, TAU, add, aroundDir, aroundFrame, clamp, cross, curve, dot, faceFrame,
-  flatDir, foot, glassTurned, groundRoots, leafFrame, len, lerp, lerp3, lod, mad, mix, mound, mul,
+  flatDir, foot, glassTube, glassTurned, groundRoots, leafFrame, len, lerp, lerp3, lod, mad, mix, mound, mul,
   noise, norm, perp, PROFILES, rightFrame, rooted, rotate, safeNorm, shade, shapedPetal,
   simpleLeaf, smooth, steer, strapBlade, sub, surface, tube, turned, walk, wood,
 } from './gaps-flora.js'
@@ -18,8 +18,8 @@ function spiralRoseHead(ctx, m, f, R, { kind = 'rose', nPetals = 44, bind = [0.4
   const { pal, rng, lit } = ctx, pivot = [f.o, f.y]
   const peony = kind === 'peony', ranunc = kind === 'ranunculus'
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Plump urn receptacle cup closing seamlessly over the stem tip.
-  turned(m, [0, -0.26, 0], UP, 0.24, [[0, 0], [0.6, 0.3], [0.98, 0.85], [0.9, 1.45], [0, 1.6]], {
+  // Plump urn receptacle dome extending up into the floral core so every petal and filament embeds solidly.
+  turned(m, [0, -0.26, 0], UP, 0.24, [[0, 0], [0.6, 0.3], [1.0, 0.85], [0.92, 1.55], [0.62, 1.95], [0, 2.08]], {
     sides: ctx.sides(10),
     paint: v => m.flex(0).skin(0.32, 0.5).ink(pal.stemAt(0.25 + v * 0.45), 0.55 + 0.45 * v).glow(),
   })
@@ -37,8 +37,8 @@ function spiralRoseHead(ctx, m, f, R, { kind = 'rose', nPetals = 44, bind = [0.4
   for (let i = 0; i < count; i++) {
     const q = i / Math.max(1, count - 1) // 0 tight inner heart .. 1 broad outer guard petals
     const a = a0 + i * GOLDEN
-    const rad = R * mix(0.035, 0.22, q ** 1.15)
-    const hOff = R * mix(0.18, 0.04, q)
+    const rad = R * mix(0.035, 0.2, q ** 1.15)
+    const hOff = R * mix(0.14, 0.03, q)
     const tilt = ranunc ? mix(0.06, 1.12, q ** 1.05) : peony ? mix(0.12, 1.28, q ** 0.92) : mix(0.08, 1.38, q ** 1.08)
     const pLen = R * mix(ranunc ? 0.56 : 0.48, 1.04, q ** 0.62) * rng.range(0.95, 1.05)
     const cupAmt = mix(1.55, peony ? 0.65 : 0.52, q)
@@ -65,12 +65,12 @@ function spiralRoseHead(ctx, m, f, R, { kind = 'rose', nPetals = 44, bind = [0.4
   m.at(f, R).anchor(f.o, f.y)
   const nf = lod(ctx, 9, 4, 0.45)
   for (let i = 0; i < nf; i++) {
-    const a = i / nf * TAU + a0, r = 0.06, top = [Math.cos(a) * 0.13, 0.55 + rng.range(0, 0.18), Math.sin(a) * 0.13]
-    tube(m, [[Math.cos(a) * r, 0.14, Math.sin(a) * r], [Math.cos(a) * 0.09, 0.35, Math.sin(a) * 0.09], top], {
+    const a = i / nf * TAU + a0, r = 0.055, top = [Math.cos(a) * 0.13, 0.55 + rng.range(0, 0.18), Math.sin(a) * 0.13]
+    tube(m, [[Math.cos(a) * r, 0.08, Math.sin(a) * r], [Math.cos(a) * 0.09, 0.32, Math.sin(a) * 0.09], top], {
       keepRoot: true, sides: 3, cap: 'none', radius: () => 0.012,
       paint: t => m.flex(0.1, t, ph + a / TAU).skin(0.7, 0.8).ink(pal.threadAt(t)).glow(pal.glow2, (0.3 + 0.65 * t) * lit),
     })
-    turned(m, top, UP, 0.032, PROFILES.drop, {
+    turned(m, mad(top, UP, -0.012), UP, 0.032, PROFILES.drop, {
       sides: 5,
       paint: () => m.flex(0.1, 1, ph + a / TAU).skin(0.85, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
     })
@@ -203,25 +203,30 @@ function pansyHead(ctx, m, f, R, { violet = false, bind = [0.5, 0], ph = 0 } = {
   const { pal, lit } = ctx, pivot = [f.o, f.y]
   const darkMask = shade(lerp3(pal.base, pal.throat, 0.55), 0.28)
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Glossy calyx collar & 5 pointed rear sepals.
-  turned(m, [0, -0.18, 0], UP, 0.18, [[0, 0], [0.85, 0.45], [0.95, 1.05], [0, 1.3]], {
+  // Glossy calyx collar & raised floral core so all five staggered petals and throat tufts embed solidly.
+  turned(m, [0, -0.18, 0], UP, 0.18, [[0, 0], [0.85, 0.45], [0.98, 1.05], [0.82, 1.5], [0, 1.68]], {
     sides: 7, paint: v => m.flex(0).skin(0.35, 0.5).ink(pal.leafAt(0.18 + v * 0.35)).glow(),
   })
-  // Translucent glass nectar spur sweeping gracefully behind the flower (-f.y) glowing with nectar!
+  // Translucent glass nectar spur sweeping gracefully behind the flower (-f.y) with a lit capillary and nectar drop inside.
   const spL = violet ? 1.15 : 0.92, spPts = Array.from({ length: 8 }, (_, j) => {
     const t = j / 7
     return [0, -0.06 - t * spL, 0.06 + t * t * spL * 0.34]
   })
-  m.glass(true)
-  tube(m, spPts, {
-    keepRoot: true, sides: ctx.sides(7), cap: 'round',
-    radius: t => mix(0.14, 0.045, t ** 0.85) * (1 + 0.45 * Math.exp(-((t - 0.92) ** 2) * 80)),
-    paint: t => m.flex(0.12, t, ph).skin(0.88, 0.98, 0.32).ink(pal.discAt(0.35 + t * 0.55)).glow(pal.glow2, (0.35 + 0.6 * t ** 1.4) * lit),
+  const capPts = Array.from({ length: 7 }, (_, j) => {
+    const t = j / 6 * 0.86
+    return [0, -0.04 - t * spL, 0.06 + t * t * spL * 0.34]
   })
-  m.glass(false)
-  // Glowing nectar drop visible inside the spur tip.
-  turned(m, [0, -0.06 - spL * 0.84, 0.06 + 0.84 * 0.84 * spL * 0.34], DOWN, 0.055, PROFILES.ball, {
+  tube(m, capPts, {
+    keepRoot: true, sides: 4, cap: 'round', radius: () => 0.018,
+    paint: t => m.flex(0.12, t * 0.86, ph).skin(0.8, 0.9).ink(pal.threadAt(t)).glow(pal.glow2, (0.4 + 0.55 * t) * lit),
+  })
+  turned(m, [0, -0.06 - spL * 0.82, 0.06 + 0.82 * 0.82 * spL * 0.34], DOWN, 0.052, PROFILES.ball, {
     sides: 6, paint: () => m.flex(0.12, 0.84, ph).skin(0.8, 1).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
+  })
+  glassTube(m, spPts, {
+    keepRoot: true, sides: ctx.sides(7), cap: 'round',
+    radius: t => mix(0.14, 0.055, t ** 0.85) * (1 + 0.42 * Math.exp(-((t - 0.9) ** 2) * 70)),
+    paint: t => m.flex(0.12, t, ph).skin(0.88, 0.98, 0.32).ink(pal.discAt(0.35 + t * 0.55)).glow(pal.glow2, (0.3 + 0.55 * t ** 1.4) * lit),
   })
 
   // 5 sepals radiating behind the petals.
@@ -252,7 +257,7 @@ function pansyHead(ctx, m, f, R, { violet = false, bind = [0.5, 0], ph = 0 } = {
   // 2) Two lateral "cheek" petals (middle layer, 3:30 & 8:30 o'clock) with velvety face blotch & neon guides!
   for (const sg of [-1, 1]) {
     const a = sg > 0 ? 0.24 : Math.PI - 0.24
-    shapedPetal(ctx, m, aroundFrame(f, a, 1.5, R * 0.07, R * 0.045), R * (violet ? 0.92 : 0.96), {
+    shapedPetal(ctx, m, aroundFrame(f, a, 1.5, R * 0.07, R * 0.03), R * (violet ? 0.92 : 0.96), {
       width: violet ? 0.46 : 0.64, at: 0.58, claw: 0.11, cup: 0.14, reflex: 0.08, ruffle: violet ? 0.04 : 0.12, waves: 3,
       swirl: sg * 0.14, nu: 7, nv: 8, phase: ph + 0.2 * sg, sway: 0.08, pivot,
       paint: (s, v) => {
@@ -268,7 +273,7 @@ function pansyHead(ctx, m, f, R, { violet = false, bind = [0.5, 0], ph = 0 } = {
     })
   }
   // 3) One wide notched lower "apron" petal (front layer, 6 o'clock: a = +PI/2) with dramatic glowing whiskers!
-  shapedPetal(ctx, m, aroundFrame(f, Math.PI * 0.5, 1.54, R * 0.08, R * 0.088), R * (violet ? 1.06 : 1.12), {
+  shapedPetal(ctx, m, aroundFrame(f, Math.PI * 0.5, 1.54, R * 0.075, R * 0.058), R * (violet ? 1.06 : 1.12), {
     width: violet ? 0.56 : 0.74, at: 0.64, claw: 0.13, cup: 0.12, reflex: 0.16, ruffle: violet ? 0.05 : 0.14, waves: 4,
     notch: 0.12, nu: 8, nv: 9, phase: ph, sway: 0.09, pivot,
     paint: (s, v) => {
@@ -283,14 +288,14 @@ function pansyHead(ctx, m, f, R, { violet = false, bind = [0.5, 0], ph = 0 } = {
         .glow(eye > 0.3 || rays > 0.35 ? pal.glow2 : pal.glow, clamp(eye * 0.95 + rays * 0.92 + rim * 0.32) * lit)
     },
   })
-  // Central glowing jewel beak + lateral beard whisker tufts at the throat.
+  // Central glowing jewel beak + lateral beard whisker tufts embedded in the throat core.
   m.at(f, R).anchor(f.o, f.y)
-  turned(m, [0, 0.08, 0.02], UP, 0.09, PROFILES.bead, {
+  turned(m, [0, 0.05, 0.01], UP, 0.09, PROFILES.bead, {
     sides: 7, paint: v => m.flex(0).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, (0.7 + 0.3 * v) * lit),
   })
   for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) {
     const dir = safeNorm([sg * 0.72, 0.48, 0.18 + k * 0.16], UP)
-    turned(m, [sg * 0.08, 0.08, 0.04], dir, 0.026, PROFILES.club, {
+    turned(m, [sg * 0.05, 0.06, 0.03], dir, 0.028, rooted(PROFILES.club, 0.4), {
       sides: 4, paint: v => m.flex(0.08, v, ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, v * 0.9 * lit),
     })
   }
@@ -302,7 +307,7 @@ export function buildVelvetface(ctx, m) {
   const { rng, g, pal, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ pansy: 3.5, violet: 2.8, cascade: 2.2, royal: 2 }))
   const violet = plan === 'violet'
-  const r0 = clamp(H * g.girth, H * 0.006, H * 0.018), a0 = rng.range(0, TAU)
+  const r0 = clamp(H * g.girth * 0.78, H * 0.006, H * 0.018), a0 = rng.range(0, TAU)
   const sz = clamp(g.tipSize, 0.75, 1.3)
   mound(ctx, m, H * 0.16, H * 0.16, H * 0.045, rng.range(0, 60), { tone: 0.14 })
   groundRoots(ctx, m, foot(H * 0.07))
@@ -404,12 +409,10 @@ function hibiscusHead(ctx, m, f, R, { pendant = false, bind = [0.45, 0], ph = 0 
     keepRoot: true, sides: ctx.sides(6), cap: 'round', radius: t => mix(0.058, 0.028, t),
     paint: t => m.flex(sw, t, ph).skin(0.75, 0.85, 0.2).ink(lerp3(pal.throat, pal.tip, t)).glow(pal.glow, (0.35 + 0.55 * t) * lit),
   })
-  m.glass(true)
-  tube(m, colPts, {
+  glassTube(m, colPts, {
     keepRoot: true, sides: ctx.sides(8), cap: 'round', radius: t => mix(0.09, 0.048, t),
     paint: t => m.flex(sw, t, ph).skin(0.88, 0.98, 0.35).ink(pal.discAt(0.35 + t * 0.6)).glow(pal.glow, (0.15 + 0.35 * t) * lit),
   })
-  m.glass(false)
   // Bottle-brush spiral of glowing pollen-dusted anthers along upper 45% of the column!
   const nPol = lod(ctx, 28, 12, 0.45)
   for (let i = 0; i < nPol; i++) {
@@ -421,7 +424,7 @@ function hibiscusHead(ctx, m, f, R, { pendant = false, bind = [0.45, 0], ph = 0 
       keepRoot: true, sides: 3, cap: 'none', radius: () => 0.011,
       paint: s => m.flex(sw, t, ph).skin(0.65, 0.6).ink(pal.threadAt(s)).glow(pal.glow, 0.3 * lit),
     })
-    turned(m, end, d, 0.042, PROFILES.ball, {
+    turned(m, mad(end, d, -0.016), d, 0.042, PROFILES.ball, {
       sides: 5, paint: () => m.flex(sw, t, ph).skin(0.7, 0.9, 0.2).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
   }
@@ -479,6 +482,17 @@ export function buildColumnbloom(ctx, m) {
         const pe = ped.at(1), R = H * mix(0.145, 0.088, u) * sz
         hibiscusHead(ctx, m, faceFrame(pe.p, safeNorm(add(out, [0, 0.18, 0]), out), UP), R, { bind: [pe.flex, pe.phase], ph: (ph + i * 0.13) % 1 })
       }
+      // Unopened fluted spiral hibiscus buds crowning the hollyhock spire apex.
+      for (let b = 0; b < 3; b++) {
+        const bt = mix(0.92, 0.99, b / 2), bq = st.at(bt), ba = a + (b + 1) * GOLDEN
+        const bd = safeNorm(add(flatDir(ba), [0, 1.35 + b * 0.5, 0]), UP), bR = H * mix(0.055, 0.032, b / 2) * sz
+        m.at(rightFrame(bq.p, bd), bR).bind(bq.flex, bq.phase)
+        turned(m, [0, -0.15, 0], UP, 1, [[0, 0], [0.45, 0.25], [0.58, 0.8], [0.42, 1.45], [0.18, 2.05], [0, 2.35]], {
+          sides: ctx.sides(7), section: (ang, v) => 1 + 0.1 * Math.cos(ang * 5 + v * 3.5),
+          paint: v => m.flex(0.08, smooth(0.1, 1, v), ph + b * 0.15).skin(0.65, 0.55).ink(v < 0.32 ? pal.leafAt(0.2 + v) : pal.discAt(0.2 + v * 0.7), 0.58 + 0.42 * v).glow(pal.glow, smooth(0.45, 1, v) * 0.55 * ctx.lit),
+        })
+        m.at()
+      }
     }
   } else {
     // Tropical branching bush, swamp mallow clump, or pendant lantern-hibiscus canes.
@@ -528,9 +542,9 @@ export function buildColumnbloom(ctx, m) {
 function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis = false, bind = [0.55, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, pivot = [f.o, f.y]
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Green swollen ovary behind the flower + papery translucent spathe collar.
-  turned(m, [0, -0.34, 0], UP, 0.18, [[0, 0], [0.65, 0.35], [1, 1.0], [0.75, 1.65], [0, 1.9]], {
-    sides: 8, paint: v => m.flex(0).skin(0.35, 0.55).ink(pal.leafAt(0.2 + v * 0.35)).glow(),
+  // Swollen ovary continuing forward into a perianth tube so tepals, corona and stamens all anchor solidly.
+  turned(m, [0, -0.34, 0], UP, 0.18, [[0, 0], [0.65, 0.35], [1, 1.0], [0.78, 1.75], [0.96, 2.22], [0.92, 2.5], [0, 2.42]], {
+    sides: 8, paint: v => m.flex(0).skin(0.35, 0.55).ink(v < 0.65 ? pal.leafAt(0.2 + v * 0.45) : pal.discAt(0.25 + v * 0.35)).glow(),
   })
   // Papery translucent spathe hood clinging at the elbow behind the ovary.
   shapedPetal(ctx, m, aroundFrame(f, -Math.PI * 0.5, 2.55, R * 0.08, -R * 0.28), R * 0.65, {
@@ -542,7 +556,7 @@ function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis =
   for (let w = 0; w < 2; w++) {
     for (let i = 0; i < 3; i++) {
       const a = (i + w * 0.5) / 3 * TAU
-      shapedPetal(ctx, m, aroundFrame(f, a, tilt - w * 0.08, R * 0.1, R * (0.04 + w * 0.04)), R * (amaryllis ? 1.15 : 1.0), {
+      shapedPetal(ctx, m, aroundFrame(f, a, tilt - w * 0.08, R * 0.11, R * (0.02 + w * 0.03)), R * (amaryllis ? 1.15 : 1.0), {
         width: amaryllis ? 0.36 : 0.38, at: 0.48, claw: 0.11, cup: amaryllis ? 0.38 : 0.24, reflex: amaryllis ? 0.38 : 0.12,
         point: 1, ruffle: 0.06, waves: 3, nu: 6, nv: 7, phase: ph + a / TAU, sway: 0.08, pivot,
         paint: (s, v) => {
@@ -561,8 +575,8 @@ function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis =
     const a = u * TAU
     const fl = 1 + 0.09 * Math.cos(a * waves) * smooth(0.18, 1, v)
     const frill = smooth(0.68, 1, v) ** 1.4
-    const flare = mix(0.16, cupWide * (1 + 0.55 * frill), v ** 0.78) * fl
-    const h = 0.04 + v * cH + frill * 0.09 * Math.sin(a * waves)
+    const flare = mix(0.14, cupWide * (1 + 0.55 * frill), v ** 0.78) * fl
+    const h = 0.03 + v * cH + frill * 0.09 * Math.sin(a * waves)
     return [Math.cos(a) * flare, h, Math.sin(a) * flare]
   }, {
     loop: true, thin: true,
@@ -578,11 +592,11 @@ function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis =
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * TAU, out = [Math.cos(a), 0, Math.sin(a)]
     const end = [out[0] * (amaryllis ? 0.38 : 0.14), 0.08 + stL, out[2] * (amaryllis ? 0.38 : 0.14)]
-    tube(m, [[out[0] * 0.05, 0.06, out[2] * 0.05], [out[0] * (amaryllis ? 0.22 : 0.09), 0.08 + stL * 0.55, out[2] * (amaryllis ? 0.22 : 0.09)], end], {
+    tube(m, [[out[0] * 0.04, 0.04, out[2] * 0.04], [out[0] * (amaryllis ? 0.22 : 0.09), 0.08 + stL * 0.55, out[2] * (amaryllis ? 0.22 : 0.09)], end], {
       keepRoot: true, sides: 3, cap: 'none', radius: () => 0.014,
       paint: t => m.flex(0.1, t, ph).skin(0.7, 0.7).ink(pal.threadAt(t)).glow(pal.glow, t * 0.45 * lit),
     })
-    turned(m, end, UP, 0.044, PROFILES.drop, {
+    turned(m, mad(end, UP, -0.015), UP, 0.044, PROFILES.drop, {
       sides: 5, paint: () => m.flex(0.1, 1, ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
   }
@@ -593,13 +607,13 @@ function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis =
 function snowdropHead(ctx, m, f, R, { bind = [0.55, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, pivot = [f.o, f.y]
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  turned(m, [0, -0.26, 0], UP, 0.19, [[0, 0], [0.75, 0.4], [1, 1.0], [0.7, 1.55], [0, 1.7]], {
+  turned(m, [0, -0.26, 0], UP, 0.19, [[0, 0], [0.75, 0.4], [1, 1.0], [0.82, 1.65], [0.68, 1.88], [0, 1.96]], {
     sides: 8, paint: v => m.flex(0).skin(0.4, 0.6).ink(pal.leafAt(0.28 + v * 0.4)).glow(),
   })
   // 3 long, sweeping pearlescent white/lit outer teardrop wing-tepals.
   for (let i = 0; i < 3; i++) {
     const a = i / 3 * TAU
-    shapedPetal(ctx, m, aroundFrame(f, a, 0.62, R * 0.1, R * 0.04), R * 1.15, {
+    shapedPetal(ctx, m, aroundFrame(f, a, 0.62, R * 0.09, R * 0.02), R * 1.15, {
       width: 0.36, at: 0.62, claw: 0.07, cup: 0.68, reflex: -0.05, nu: 6, nv: 8, phase: ph + i * 0.33, sway: 0.1, pivot,
       paint: (s, v) => {
         const edge = smooth(0.78, 1, Math.max(Math.abs(s), v))
@@ -611,7 +625,7 @@ function snowdropHead(ctx, m, f, R, { bind = [0.55, 0], ph = 0 } = {}) {
   // 3 shorter notched inner lantern petals marked with vivid glowing heart-chevrons!
   for (let i = 0; i < 3; i++) {
     const a = (i + 0.5) / 3 * TAU
-    shapedPetal(ctx, m, aroundFrame(f, a, 0.24, R * 0.06, R * 0.06), R * 0.64, {
+    shapedPetal(ctx, m, aroundFrame(f, a, 0.24, R * 0.05, R * 0.045), R * 0.64, {
       width: 0.34, at: 0.68, claw: 0.1, cup: 1.05, reflex: -0.18, notch: 0.14, nu: 6, nv: 7, phase: ph + i * 0.33, sway: 0.06, pivot,
       paint: (s, v) => {
         const ax = Math.abs(s)

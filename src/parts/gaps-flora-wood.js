@@ -10,7 +10,7 @@ const HOOK = [[0, -0.35], [0.55, 0], [0.42, 0.7], [0.26, 1.8], [0.1, 3.1], [0, 4
 const NEEDLE_BLADE = (ctx, m, o, d, side, L, W, bind, ph, sway, tone, juniper) => {
   const { pal, lit } = ctx, up = safeNorm(cross(side, d), UP)
   m.at().root(o, d, true).bind(bind[0], bind[1])
-  surface(m, 2, ctx.k(3, 2), (u, v) => {
+  surface(m, 2, 2, (u, v) => {
     const s = (u - 0.5) * 2, w = W * (1 - v ** 1.7) * (0.45 + 0.55 * smooth(0, 0.18, v))
     const droop = -L * (juniper ? 0.08 : 0.14) * v * v, keel = (1 - Math.abs(s)) * W * 0.35
     return add(mad(o, d, L * v), add(mul(side, s * w), mul(up, droop + keel)))
@@ -29,16 +29,16 @@ const NEEDLE_BLADE = (ctx, m, o, d, side, L, W, bind, ph, sway, tone, juniper) =
 /** Open translucent fleshy berry-aril chalice cradling a dark glossy inner seed with a glowing meridian ring. */
 function arilCup(ctx, m, attachP, dir, R, bind, ph, juniper = false) {
   const { pal, lit } = ctx, f = rightFrame(attachP, dir)
-  const sw = 0.55
+  const sw = 0.16, al = y => clamp(y / 1.45)
   m.at(f, R).bind(bind[0], bind[1])
-  // Short stalk + basal scale collar anchoring into the twig.
-  turned(m, [0, -0.35, 0], UP, 0.24, [[0, 0], [0.85, 0.5], [1.15, 1.3], [0.95, 1.85], [0, 2.0]], {
-    sides: ctx.sides(6),
-    paint: v => m.flex(sw, clamp(v * 0.18), ph).skin(0.25, 0.45).ink(pal.stemAt(0.25 + v * 0.45), 0.65).glow(),
+  // Short stalk + basal scale collar anchoring deeply into both twig and inner seed.
+  turned(m, [0, -0.35, 0], UP, 0.26, [[0, 0], [0.85, 0.5], [1.15, 1.4], [0.95, 2.0], [0, 2.3]], {
+    sides: ctx.sides(5),
+    paint: v => m.flex(sw, al(-0.35 + v * 0.6), ph).skin(0.25, 0.45).ink(pal.stemAt(0.25 + v * 0.45), 0.65).glow(),
   })
   // Inner dark glossy seed with a blazing meridian ring visible through the glass berry cup.
   const seedY = juniper ? 0.54 : 0.62
-  surface(m, ctx.k(10, 6), ctx.k(7, 4), (u, v) => {
+  surface(m, ctx.k(8, 5), ctx.k(6, 4), (u, v) => {
     const a = u * TAU, b = v * Math.PI, r = Math.sin(b) * (juniper ? 0.46 : 0.44)
     return [Math.cos(a) * r, seedY - Math.cos(b) * 0.5, Math.sin(a) * r]
   }, {
@@ -46,12 +46,12 @@ function arilCup(ctx, m, attachP, dir, R, bind, ph, juniper = false) {
     paint: (u, v, p) => {
       const ring = Math.exp(-(((v - 0.56) / 0.1) ** 2)), topEye = smooth(0.75, 1, v)
       const c = lerp3(shade(pal.base, 0.35), pal.throat, 0.35 + 0.4 * topEye)
-      m.flex(sw, clamp(p[1] / 1.55), ph).skin(0.2, 0.96, 0.35).ink(c, 0.75 + 0.25 * v)
+      m.flex(sw, al(p[1]), ph).skin(0.2, 0.96, 0.35).ink(c, 0.75 + 0.25 * v)
         .glow(ring > 0.4 ? pal.glow2 : pal.glow, clamp(ring * 0.95 + topEye * 0.45) * lit)
     },
   })
   // Translucent fleshy open-cup yew aril (or frosty glowing juniper berry-cone with scale-seam lobes).
-  const nu = ctx.k(12, 6), nv = ctx.k(8, 4)
+  const nu = ctx.k(12, 6), nv = ctx.k(9, 5)
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU
     if (juniper) {
@@ -59,15 +59,15 @@ function arilCup(ctx, m, attachP, dir, R, bind, ph, juniper = false) {
       const r = Math.sin(b) * 0.86 * lobe
       return [Math.cos(a) * r, 0.12 + (1 - Math.cos(b)) * 0.78, Math.sin(a) * r]
     }
-    const r = v < 0.72 ? mix(0.22, 0.94, Math.sin(v / 0.72 * Math.PI * 0.5) ** 0.75) : mix(0.94, 0.56, smooth(0.72, 1, v))
-    const y = v < 0.85 ? 0.12 + v * 1.48 : 0.12 + 0.85 * 1.48 - (v - 0.85) * 0.95
+    const r = v < 0.72 ? mix(0.22, 0.96, Math.sin(v / 0.72 * Math.PI * 0.5) ** 0.75) : mix(0.96, 0.54, smooth(0.72, 1, v))
+    const y = v < 0.85 ? 0.12 + v * 1.48 : 0.12 + 0.85 * 1.48 - (v - 0.85) * 1.05
     return [Math.cos(a) * r * (1 + 0.04 * Math.cos(a * 5)), y, Math.sin(a) * r * (1 + 0.04 * Math.cos(a * 5))]
   }, {
     loop: true, glass: true,
     paint: (u, v, p) => {
       const a = u * TAU, rim = smooth(0.68, 0.95, v), vein = Math.abs(Math.cos(a * (juniper ? 3 : 5) * 0.5)) ** 12
       const c = juniper ? lerp3(pal.discAt(0.55 + v * 0.35), pal.rim, 0.35 + rim * 0.4) : pal.discAt(clamp(0.18 + v * 0.72))
-      m.flex(sw, clamp(p[1] / 1.55), ph).skin(0.86 - rim * 0.18, 0.98, juniper ? 0.45 : 0.25)
+      m.flex(sw, al(p[1]), ph).skin(0.84 - rim * 0.2, 0.98, juniper ? 0.45 : 0.25)
         .ink(c, 0.82 + 0.18 * v)
         .glow(rim > 0.35 ? pal.glow2 : pal.glow, clamp(rim * 0.75 + vein * 0.45 + 0.15) * lit)
     },
@@ -79,12 +79,13 @@ function arilCup(ctx, m, attachP, dir, R, bind, ph, juniper = false) {
 function yewSpray(ctx, m, base, dir, L, { bind, ph, juniper = false, arilChance = 0.65, droop = 0.25 } = {}) {
   const { rng, pal, height: H } = ctx
   const f = leafFrame(base, dir, UP)
-  const N = ctx.k(6, 3), pts = []
+  const N = ctx.k(7, 4), pts = []
   let p = base, d = f.y
   for (let i = 0; i <= N; i++) {
     const t = i / N
     pts.push(p)
     p = mad(p, d, L / N)
+    if (p[1] < H * 0.06 && i > 0) { p = [p[0], H * 0.06, p[2]]; d = safeNorm([d[0], 0.12, d[2]], f.x) }
     d = safeNorm(add(d, [0, -droop * (0.4 + t) / N, 0]), d)
   }
   const r0 = Math.max(H * 0.0022, L * 0.018), drift = rng.range(-0.04, 0.04)
@@ -111,8 +112,10 @@ function yewSpray(ctx, m, base, dir, L, { bind, ph, juniper = false, arilChance 
   }
   if (rng.chance(arilChance)) {
     const sq = twig.at(rng.range(0.35, 0.82))
-    const aDir = juniper ? safeNorm(add(UP, mul(rng.dir(), 0.45)), UP) : safeNorm(add(DOWN, mul(f.x, rng.range(-0.35, 0.35))), DOWN)
-    arilCup(ctx, m, sq.p, aDir, clamp(L * rng.range(0.11, 0.16), H * 0.012, H * 0.032), [sq.flex, sq.phase], ph + 0.1, juniper)
+    const aR = clamp(L * rng.range(0.13, 0.19), H * 0.015, H * 0.038)
+    const upOnly = juniper || sq.p[1] < aR * 2.2
+    const aDir = upOnly ? safeNorm(add(UP, mul(rng.dir(), 0.45)), UP) : safeNorm(add(DOWN, mul(f.x, rng.range(-0.35, 0.35))), DOWN)
+    arilCup(ctx, m, sq.p, aDir, aR, [sq.flex, sq.phase], ph + 0.1, juniper)
   }
   m.at()
 }
@@ -162,20 +165,21 @@ export function buildArilwood(ctx, m) {
     trunks.push({ tr, hT, a0: a + o })
   }
 
-  const boughPerTrunk = Math.max(4, Math.round(clamp(g.arms, 4, 12) * (nTrunks > 1 ? 0.55 : 1.15)))
-  const sprayCount = clamp(g.sprays ?? 1, 0.6, 1.5)
+  const boughPerTrunk = Math.max(4, Math.round(clamp(g.arms, 4, 10) * (nTrunks > 1 ? 0.42 : 1.0)))
+  const sprayCount = clamp(g.sprays ?? 1, 0.6, 1.3)
   for (let ti = 0; ti < trunks.length; ti++) {
     const { tr, hT, a0 } = trunks[ti]
     for (let i = 0; i < boughPerTrunk; i++) {
       const frac = i / Math.max(1, boughPerTrunk - 1)
-      const tJoin = mix(rimu ? 0.24 : 0.34, 0.94, frac)
+      const tJoin = mix(rimu ? 0.32 : 0.34, 0.94, frac)
       const q = tr.at(tJoin)
       const az = a0 + i * GOLDEN + rng.range(-0.22, 0.22)
       const out = juniper ? safeNorm(add(flatDir(az), mul(wind, 0.65)), wind) : flatDir(az)
       const bLen = H * mix(rimu ? 0.36 : 0.44, 0.14, frac ** 1.1) * mix(0.75, 1.2, g.spread) * rng.range(0.84, 1.14)
-      const lift = rimu ? mix(0.05, 0.3, frac) : juniper ? rng.range(0.12, 0.42) : mix(0.08, 0.42, frac)
-      const bPts = walk(q.p, safeNorm(add(out, [0, lift, 0]), out), bLen, ctx.k(10, 5), (d, s) => {
-        const sag = rimu ? -0.58 * s : juniper ? 0.14 * Math.sin(s * 5 + i) : -0.16 * s + 0.12 * smooth(0.6, 1, s)
+      const lift = rimu ? mix(0.12, 0.32, frac) : juniper ? rng.range(0.12, 0.42) : mix(0.08, 0.42, frac)
+      const bPts = walk(q.p, safeNorm(add(out, [0, lift, 0]), out), bLen, ctx.k(10, 5), (d, s, p) => {
+        if (p[1] < H * 0.16) return add([d[0], Math.max(0.18, d[1] + 0.3), d[2]], mul(rng.dir(), 0.04))
+        const sag = rimu ? -0.52 * s : juniper ? 0.14 * Math.sin(s * 5 + i) : -0.16 * s + 0.12 * smooth(0.6, 1, s)
         return add(d, add([0, sag / 4, 0], mul(rng.dir(), 0.06)))
       })
       const drift = rng.range(-0.08, 0.08)
@@ -240,9 +244,9 @@ function roseLeaf(ctx, m, o, dir, L, bind, ph) {
 function wildRose(ctx, m, f, R, { layers = 2, ph = 0, bind = [0.4, 0] } = {}) {
   const { pal, rng, lit } = ctx, pivot = [f.o, f.y]
   m.at().bind(bind[0], bind[1])
-  // Plump urn hypanthium cup under the flower.
+  // Plump urn hypanthium cup extending slightly into the floral core so every petal layer embeds solidly.
   m.at(f, R).anchor(f.o, f.y)
-  turned(m, [0, -0.22, 0], UP, 0.2, [[0, 0], [0.65, 0.3], [0.95, 0.9], [0.85, 1.55], [0, 1.75]], {
+  turned(m, [0, -0.22, 0], UP, 0.2, [[0, 0], [0.65, 0.3], [0.98, 0.9], [0.92, 1.55], [0.65, 1.9], [0, 2.0]], {
     sides: ctx.sides(8),
     paint: v => m.flex(0).skin(0.35, 0.55).ink(pal.stemAt(0.3 + v * 0.45), 0.6 + 0.4 * v).glow(),
   })
@@ -262,7 +266,7 @@ function wildRose(ctx, m, f, R, { layers = 2, ph = 0, bind = [0.4, 0] } = {}) {
       const a = (i + off) / n * TAU + rng.range(-0.06, 0.06)
       shapedPetal(ctx, m, aroundFrame(f, a, tilt, R * (0.14 - j * 0.03), R * (0.08 + j * 0.05)), R * k * rng.range(0.94, 1.06), {
         width: 0.56 - j * 0.06, at: 0.64, claw: 0.08, cup: 0.55 + j * 0.25, reflex: 0.12 - j * 0.18,
-        ruffle: 0.12, waves: 3, notch: 0.12, swirl: 0.14, nu: 6, nv: 7, phase: ph + a / TAU, sway: 0.12, pivot,
+        ruffle: 0.12, waves: 3, notch: 0.12, swirl: 0.14, nu: 5, nv: 6, phase: ph + a / TAU, sway: 0.12, pivot,
         paint: (s, v) => {
           const ax = Math.abs(s), rim = smooth(0.78, 1, Math.max(ax, v)), core = (1 - smooth(0, 0.38, v)) ** 1.5
           const c = lerp3(pal.discAt(clamp(0.15 + v * 0.78)), pal.throat, core * 0.55)
@@ -278,7 +282,7 @@ function wildRose(ctx, m, f, R, { layers = 2, ph = 0, bind = [0.4, 0] } = {}) {
     sides: ctx.sides(8),
     paint: v => m.flex(0).skin(0.75, 0.85, 0.2).ink(pal.tip).glow(pal.glow2, (0.55 + 0.4 * v) * lit),
   })
-  const nSt = lod(ctx, 14, 7, 0.45)
+  const nSt = lod(ctx, 10, 6, 0.45)
   for (let i = 0; i < nSt; i++) {
     const a = i / nSt * TAU, tilt = rng.range(0.32, 0.62), h = rng.range(0.28, 0.42)
     const dir = safeNorm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], UP)
@@ -287,7 +291,7 @@ function wildRose(ctx, m, f, R, { layers = 2, ph = 0, bind = [0.4, 0] } = {}) {
       keepRoot: true, sides: 3, cap: 'none', radius: () => 0.014,
       paint: t => m.flex(0.12, t, ph + a / TAU).skin(0.6, 0.7).ink(pal.threadAt(t)).glow(pal.glow, t * 0.5 * lit),
     })
-    turned(m, end, dir, 0.036, PROFILES.ball, {
+    turned(m, mad(end, dir, -0.015), dir, 0.036, PROFILES.ball, {
       sides: 5,
       paint: () => m.flex(0.12, 1, ph + a / TAU).skin(0.7, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
@@ -297,14 +301,22 @@ function wildRose(ctx, m, f, R, { layers = 2, ph = 0, bind = [0.4, 0] } = {}) {
 
 /** Glossy translucent glowing urn-shaped rosehip showing illuminated seeds inside + 5 crown sepals. */
 function roseHip(ctx, m, o, dir, R, bind, ph) {
-  const { pal, lit } = ctx, f = rightFrame(o, dir), pivot = [f.o, f.y]
+  const { pal, lit } = ctx, f = rightFrame(o, dir), pivot = [f.o, f.y], al = y => clamp(y / 1.55)
   m.at(f, R).bind(bind[0], bind[1])
-  // Illuminated seeds visible inside the translucent urn hip.
+  // Solid calyx collar + slender glowing central seed-column so every inner seed is solidly attached.
+  turned(m, [0, -0.18, 0], UP, 0.22, [[0, 0], [0.75, 0.35], [1.05, 1.0], [0.85, 1.45], [0, 1.6]], {
+    sides: ctx.sides(7), paint: v => m.flex(0.14, al(-0.18 + v * 0.352), ph).skin(0.35, 0.55).ink(pal.stemAt(0.3 + v * 0.45)).glow(),
+  })
+  tube(m, [[0, 0.0, 0], [0, 0.62, 0], [0, 1.18, 0]], {
+    keepRoot: true, sides: 5, cap: 'round', radius: t => mix(0.12, 0.065, t),
+    paint: t => m.flex(0.14, al(t * 1.18), ph).skin(0.7, 0.85).ink(pal.throat).glow(pal.glow, (0.3 + 0.45 * t) * lit),
+  })
+  // Illuminated seeds rooted directly into the central column inside the translucent urn hip.
   for (let i = 0; i < 4; i++) {
-    const a = i * GOLDEN, r = 0.24, y = 0.52 + (i - 1.5) * 0.18
-    turned(m, [Math.cos(a) * r, y, Math.sin(a) * r], UP, 0.16, PROFILES.drop, {
+    const a = i * GOLDEN, r = 0.045, y = 0.32 + i * 0.2
+    turned(m, [Math.cos(a) * r, y, Math.sin(a) * r], safeNorm([Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35], UP), 0.14, rooted(PROFILES.drop, 0.45), {
       sides: 5,
-      paint: v => m.flex(0.18, clamp((y + v * 0.4) / 1.6), ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+      paint: v => m.flex(0.14, al(y + v * 0.32), ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
     })
   }
   // Translucent glossy urn body.
@@ -316,16 +328,20 @@ function roseHip(ctx, m, o, dir, R, bind, ph) {
     loop: true, glass: true,
     paint: (u, v) => {
       const belly = Math.sin(v * Math.PI)
-      m.flex(0.18, clamp(v * 0.95), ph).skin(0.72, 0.98, 0.2).ink(pal.discAt(clamp(0.12 + v * 0.65)), 0.75 + 0.25 * v)
+      m.flex(0.14, al(v * 1.55), ph).skin(0.72, 0.98, 0.2).ink(pal.discAt(clamp(0.12 + v * 0.65)), 0.75 + 0.25 * v)
         .glow(pal.glow, (0.22 + belly * 0.52) * lit)
     },
   })
-  // 5 crown sepals flaring off the hip's top rim, sharing the rim's swing.
+  // Solid apex collar closing the urn neck so all 5 crown sepals anchor solidly into the hip.
+  turned(m, [0, 1.44, 0], UP, 0.3, [[0, 0], [0.95, 0.12], [1.08, 0.38], [0.85, 0.56], [0, 0.52]], {
+    sides: ctx.sides(8), paint: v => m.flex(0.14, al(1.44 + v * 0.16), ph).skin(0.35, 0.55).ink(pal.stemAt(0.45 + v * 0.3), 0.65 + 0.35 * v).glow(),
+  })
+  // 5 crown sepals flaring directly off the solid apex collar, sharing the rim's swing.
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU
-    shapedPetal(ctx, m, aroundFrame(f, a, 0.95, R * 0.22, R * 1.5), R * 0.72, {
-      width: 0.12, at: 0.25, claw: 0.05, cup: 0.18, reflex: 0.45, point: 1, nu: 3, nv: 4, phase: ph, sway: 0.18, pivot,
-      paint: (s, v) => m.flex(0.18 / 0.72, clamp(0.92 + v * 0.08), ph).skin(0.35, 0.4).ink(pal.leafAt(0.15 + v * 0.4), 0.6 + 0.4 * v).glow(),
+    shapedPetal(ctx, m, aroundFrame(f, a, 0.95, R * 0.24, R * 1.52), R * 0.72, {
+      width: 0.12, at: 0.25, claw: 0.05, cup: 0.18, reflex: 0.45, point: 1, nu: 3, nv: 4, phase: ph, sway: 0.14, pivot,
+      paint: (s, v) => m.flex(0.14 / 0.72, clamp(0.95 + v * 0.05), ph).skin(0.35, 0.4).ink(pal.leafAt(0.15 + v * 0.4), 0.6 + 0.4 * v).glow(),
     })
   }
   m.at()
@@ -389,7 +405,7 @@ export function buildBriarrose(ctx, m) {
       roseLeaf(ctx, m, cq.p, lDir, H * rng.range(0.085, 0.135), [cq.flex, cq.phase], (ph + k * 0.11) % 1)
     }
     // Short lateral flowering shoots holding cupped wild roses & glowing hips.
-    const nShoots = lod(ctx, plan === 'hedge' ? 4 : 3, 2, 0.5)
+    const nShoots = lod(ctx, Math.max(2, Math.round((plan === 'hedge' ? 28 : 24) / Math.max(4, nCanes))), 2, 0.5)
     for (let k = 0; k < nShoots; k++) {
       const t = mix(0.42, 0.96, (k + 0.5) / nShoots), cq = cane.at(t)
       const sg = (k + i) % 2 ? 1 : -1, lfSide = safeNorm(cross(cq.dir, UP), perp(cq.dir))
@@ -397,7 +413,7 @@ export function buildBriarrose(ctx, m) {
       const sL = H * rng.range(0.07, 0.15)
       const shoot = wood(ctx, m, [cq.p, mad(cq.p, sDir, sL * 0.55), mad(cq.p, sDir, sL)], s => cq.r * mix(0.65, 0.42, s), {
         sides: 5, bind: s => [clamp(cq.flex + s * 0.1), cq.phase], skin: [0.3, 0.5],
-        color: s => pal.stemAt(0.45 + s * 0.35), cap: 'none',
+        color: s => pal.stemAt(0.45 + s * 0.35), cap: 'round',
       })
       const tip = shoot.at(1), isHip = rng.chance(clamp(g.hips ?? 0.42, 0.15, 0.78))
       if (isHip) {
@@ -422,8 +438,8 @@ export function buildBriarrose(ctx, m) {
 function waxFlower(ctx, m, f, R, { gardenia = false, tiers = 4, ph = 0, bind = [0.35, 0] } = {}) {
   const { pal, lit } = ctx, pivot = [f.o, f.y]
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Glossy dark imbricated calyx cup under the porcelain tiers.
-  turned(m, [0, -0.18, 0], UP, 0.24, [[0, 0], [0.75, 0.25], [1.1, 0.75], [0.95, 1.2], [0, 1.35]], {
+  // Glossy dark imbricated calyx cup extending up into the floral core so every petal tier anchors solidly.
+  turned(m, [0, -0.18, 0], UP, 0.24, [[0, 0], [0.75, 0.25], [1.12, 0.85], [1.02, 1.45], [0.55, 1.85], [0, 1.95]], {
     sides: ctx.sides(8),
     paint: v => m.flex(0).skin(0.22, 0.85).ink(pal.leafAt(0.08 + v * 0.25), 0.55 + 0.45 * v).glow(),
   })
@@ -473,7 +489,7 @@ function waxBud(ctx, m, o, dir, R, bind, ph) {
   m.at(f, R).bind(bind[0], bind[1])
   turned(m, [0, -0.1, 0], UP, 0.45, [[0, 0], [0.9, 0.4], [1, 1.05], [0.55, 1.75], [0, 2.2]], {
     sides: ctx.sides(8),
-    paint: v => m.flex(0.06, v, ph).skin(0.55, 0.96, 0.32)
+    paint: v => m.flex(0.06, smooth(0.12, 1, v), ph).skin(0.55, 0.96, 0.32)
       .ink(v < 0.35 ? pal.leafAt(0.15 + v) : pal.discAt(0.3 + v * 0.6), 0.6 + 0.4 * v)
       .glow(pal.glow, smooth(0.4, 1, v) * 0.65 * lit),
   })
@@ -486,8 +502,8 @@ export function buildWaxbloom(ctx, m) {
   const plan = ctx.once('plan', r => r.weighted({ woodland: 3, espali: 2.5, bush: 2.5, specimen: 2 }))
   const gardenia = plan === 'bush' || rng.chance(0.32)
   const r0 = clamp(H * g.girth, H * 0.016, H * 0.048), a0 = rng.range(0, TAU)
-  const tiers = Math.round(clamp(g.tiers ?? 4, 3, 5))
-  groundRoots(ctx, m, foot(r0 * 1.5))
+  const tiers = Math.round(clamp(g.layers ?? g.tiers ?? 4, 3, 5))
+  groundRoots(ctx, m, foot(r0 * 0.85))
   flares(ctx, m, [0, 0, 0], r0 * 1.1, rng.int(4, 6), { reach: [2.0, 3.4], dark: 0.75 })
 
   const tips = [], branches = []

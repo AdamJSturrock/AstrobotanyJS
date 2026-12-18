@@ -210,6 +210,14 @@ export function glassTurned(m, p, d, size, profile, opts) {
   m.glass(true); turned(m, p, d, size, profile, opts); m.glass(false)
 }
 
+/** A tube drawn in the glass pass (shapes.tube resets m.list via surface(), so splice into m.clear). */
+export function glassTube(m, path, opts) {
+  const t0 = m.solid.length
+  tube(m, path, opts)
+  const moved = m.solid.splice(t0)
+  for (let i = 0; i < moved.length; i++) m.clear.push(moved[i])
+}
+
 /** Sculpted petal/blade surface along +y of frame f, inner face toward +z. Supports cup, reflex, curl, roll, ruffle, notch. */
 export function shapedPetal(ctx, m, f, L, {
   width = 0.36, at = 0.55, claw = 0.08, cup = 0.4, reflex = 0.2, curl = 0,
@@ -278,11 +286,11 @@ export function simpleLeaf(ctx, m, o, dir, upHint, L, W, {
   m.at(f, L).bind(bind[0], bind[1])
   surface(m, ctx.k(nu, 3), ctx.k(nv, 4), (u, v) => {
     const s = (u - 0.5) * 2, ax = Math.abs(s)
-    const baseBulge = heart ? Math.sin(Math.PI * clamp(v * 1.15)) ** 0.55 * (1 + heart * 0.45 * Math.exp(-((v - 0.18) / 0.16) ** 2)) : Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.7
+    const baseBulge = heart ? Math.sin(Math.PI * clamp(v * 1.15)) ** 0.55 * (1 + heart * 0.45 * Math.exp(-(((v - 0.18) / 0.16) ** 2))) : Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.7
     const ser = teeth ? 1 + 0.08 * Math.sin(v * teeth * TAU) * smooth(0.1, 0.9, v) : 1
     const w = (W / L) * baseBulge * (1 - v ** 2.6 * 0.85) * ser
     const y = v - (heart ? heart * 0.14 * (1 - v) ** 2 * ax : 0)
-    const arch = -droop * v * v + cup * ax * ax * w - 0.04 * w * Math.exp(-ax * ax * 20)
+    const arch = -droop * v * v + (cup * ax * ax * w - 0.04 * w * Math.exp(-ax * ax * 20)) * smooth(0, 0.15, v)
     return [s * w, y, arch]
   }, {
     thin: true,
