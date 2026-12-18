@@ -89,11 +89,11 @@ STEMS.meander = (ctx, m, sk) => {
   const carve = body => (x, y, z) => {
     const d0 = body(x, y, z); if (d0 > A * 2.5 + cell * 2 || d0 < -A * 2.5 - cell * 2 - (lantern ? shell * 3 : 0)) return lantern && d0 < 0 ? d0 + shell * 2.6 : d0
     const r = ridge(x, y, z); let d = d0 - A * r
-    if (lantern) { d = Math.max(d, -(d0 + shell)); d = Math.max(d, -(r + 0.62 + bridge(x, y, z)) * lam * 0.6); d = Math.min(d, d0 + shell * 2.6, cord(x, y, z)) } // shell, bridged slits, core and cords
+    if (lantern) { d = Math.max(d, -(d0 + shell)); if (r < -0.62) d = Math.max(d, -(r + 0.62 + bridge(x, y, z)) * lam * 0.6); d = Math.min(d, d0 + shell * 2.6, cord(x, y, z)) } // a slit only opens on a valley floor // shell, bridged slits, core and cords
     return y < 0 ? Math.max(d, -y) : d
   }
   const tufts = []
-  sk.surface = { gather: base.gather, body: l => carve(base.body(l)), cell, minR: cell * 1.25 } // the crowns find the carved skin with it
+  sk.surface = { gather: (x, y, z, R) => base.gather(x, y, z, R + A * 1.2), body: l => carve(base.body(l)), cell, minR: cell * 1.25 } // ridges stand out A past the capsules // the crowns find the carved skin with it
   melt(m.at(), {
     min: base.min.map(v => v - A * 2), max: base.max.map(v => v + A * 2), cell, near: (x, y, z, R) => { const f = base.near(x, y, z, R + A * 3); return f ? carve(f) : null },
     write(x, y, z, nx, ny, nz) {
@@ -109,12 +109,12 @@ STEMS.meander = (ctx, m, sk) => {
   // Feeding tentacles out of the valley floors, short and soft, lit at the tips. A tuft is one animal: one pivot and one rhythm,
   // so its three arms move together. Tufts keep clear of each other, and an arm that would rest on the maze is left off.
   const crowns = sk.tips.map(t => [mad(t.p, t.dir, -t.r), t.r * 1.45 + H * 0.008]) // where the pillar crowns will sit
-  const L = lam * 0.5, M = H * 0.008, taken = new PointGrid(L * 0.5), skin = (x, y, z) => { const f = base.near(x, y, z, lam); return f ? carve(f)(x, y, z) : lam }
+  const L = lam * 0.5, M = H * 0.008, taken = new PointGrid(L * 0.5), skin = (x, y, z) => { const l = base.gather(x, y, z, L * 0.3 + A * 1.2); return l.length ? carve(base.body(l))(x, y, z) : L * 0.3 }
   for (const [p, n, flex, phase] of tufts.slice(0, ctx.count(900))) {
     const q = rng.next(), clear = c => !taken.near(c[0], c[1], c[2], L * 0.15 + M).length && crowns.every(([o, r]) => dist(c, o) > r)
-    const arms = [0, 1, 2].map(() => norm(add(n, mul(rng.dir(), 0.45)))).filter(d => [0.5, 1].every(k => { const c = mad(p, d, L * k); return skin(...c) > L * 0.08 + M && clear(c) }))
+    const arms = [0, 1, 2].map(() => norm(add(n, mul(rng.dir(), 0.45)))).filter(d => [0.25, 0.5, 0.75, 1].every(k => { const c = mad(p, d, L * k); return (k < 0.5 || skin(...c) > L * 0.08 + M) && clear(c) }))
     if (!arms.length) continue
-    for (const d of arms) for (const k of [0.5, 1]) taken.add(mad(p, d, L * k), 0)
+    for (const d of arms) for (const k of [0.25, 0.5, 0.75, 1]) taken.add(mad(p, d, L * k), 0)
     m.bind(flex, phase).at().root(p, n, true); m.held = true
     for (const d of arms) turned(m, mad(p, n, -L * 0.1), d, L * 0.07, [[1, 0], [0.75, 6], [0.9, 12], [0, 14]], { sides: ctx.sides(4), paint: v => m.flex(L * 0.6, v, q).ink(pal.threadAt(v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.8 ? 0.7 * ctx.lit : 0) })
     m.at()
@@ -130,8 +130,8 @@ ORGANS.pillarCrown = (ctx, m, f, R, tip) => {
     const a = i * 2.39996, b = Math.acos(1 - (i + 0.5) / n * 0.9), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a))))), k = r * 0.09 * rng.range(0.8, 1.2), ph = rng.next()
     let at = mad(mad(f.o, f.y, -r), d, r * 0.98); if (at[1] + d[1] * k * 3.3 < k) continue // not into the sand
     if (tip?.surface) { // on the carved skin, and not lying on a ridge it would slide on
-      const hit = onSurface(tip.surface, at, k * 4); if (!hit) continue; at = mad(hit.p, hit.n, -k * 0.4)
-      if (fieldAt(tip.surface, mad(at, d, k * 3.3), k * 4) < k * 0.6 + ctx.height * 0.008) continue
+      const hit = onSurface(tip.surface, at, k * 2); if (!hit) continue; at = mad(hit.p, hit.n, -k * 0.4)
+      if (fieldAt(tip.surface, mad(at, d, k * 3.3), k + ctx.height * 0.01) < k * 0.6 + ctx.height * 0.008) continue
     }
     turned(m, at, d, k, [[0.7, 0], [0.8, 1.2], [1, 2.2], [0.6, 3], [0, 3.3]], { sides: ctx.sides(5), paint: v => m.flex(k * 2, v, ph).ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.7 ? 0.55 * ctx.lit : 0) })
   }
