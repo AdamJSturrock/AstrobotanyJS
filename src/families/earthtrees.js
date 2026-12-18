@@ -1,7 +1,7 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
 import { chimespire } from '../parts/earthtrees-conifer.js'
-import { peelbirch } from '../parts/earthtrees-broad.js'
+import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 
 defineFamily({
   id: 'spruce', poster: 3, name: 'Chimespires', habitat: 'canopy', echo: 'spruce and fir',
@@ -19,4 +19,13 @@ defineFamily({
   genes: { girth: [0.012, 0.022], boughs: [5, 10, 7, 'Boughs', 'shape'], clear: [0.3, 0.55, 0.42, 'Bare trunk', 'shape'], reach: [0.2, 0.36, 0.28, 'Bough length', 'shape'], weep: [0.2, 1, 0.6, 'Weeping', 'shape'], peel: [14, 34, 22, 'Peeling ribbons', 'cover'], peelLength: [0.14, 0.28, 0.2, 'Ribbon length', 'cover'], twigs: [3, 6, 4, 'Twigs', 'tips'], twigLength: [0.8, 1.3, 1, 'Twig length', 'tips'],
     restless: [0.8, 1.6], wave: [0.2, 0.6], spark: [0.2, 0.6], run: [0, 0.4], beat: [0, 0.25], breath: [0, 0.2], tempo: [0.2, 0.5], signal: [0.15, 0.4], rootCount: [4, 8] },
   build: peelbirch,
+})
+
+defineFamily({
+  id: 'oak', poster: 3, name: 'Broodoaks', habitat: 'canopy', echo: 'oak',
+  about: 'A gnarled, spreading oak whose dome is not leaves but clear egg sacs, bunched at every twig. Most hold a lit yolk; in some, something curled is turning over.',
+  height: [5, 13], skins: { plain: 2, mottled: 3, marbled: 1 }, roots: { sprawl: 4, none: 1 }, nouns: ['oak', 'brood', 'clutch', 'nursery', 'hatchery'],
+  genes: { girth: [0.045, 0.07], bole: [0.26, 0.4, 0.32, 'Bole', 'shape'], limbs: [3, 5, 4, 'Limbs', 'shape'], gnarl: [0.4, 1, 0.7, 'Gnarl', 'shape'], brood: [250, 390, 320, 'Sacs', 'tips'], sacSize: [0.03, 0.05, 0.04, 'Sac size', 'tips'], alive: [0.15, 0.6, 0.35, 'Occupied', 'tips'],
+    beat: [0.25, 0.7], tempo: [0.15, 0.4], restless: [0.2, 0.7], breath: [0, 0.25], spark: [0.1, 0.5], run: [0, 0.4], ring: [0, 0], rootCount: [5, 9], rootReach: [0.8, 1.4] },
+  build: broodoak,
 })

@@ -1,5 +1,8 @@
 // Broadleaf trees answered: peeling birches, brood oaks, lowering banyans, jelly blossom, fire maples, ribbon gums, silk puffs.
-import { add, clamp, cross, dot, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { implicit, limbField } from '../core/implicit.js'
+import { Grower } from '../core/skeleton.js'
+import { limbTube } from './stems.js'
 import { fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
@@ -79,5 +82,61 @@ export function peelbirch(ctx, m) {
   // Catkins last, shared out under one budget so a big clump costs no more than a lone tree.
   const want = twiggy.reduce((a, q) => a + q.want, 0), share = Math.min(1, ctx.count(310) / want)
   for (const { b, want: w0, ph } of twiggy) { const nt = Math.max(1, Math.round(w0 * share)); for (let j = 0; j < nt; j++) { const s = mix(0.25, 1, (j + rng.next()) / nt), w = b.at(s), side = norm(cross(w.dir, UP)), d = norm(add(add(w.dir, mul(side, rng.range(-1, 1))), [0, -0.1, 0])); catkin(ctx, m, w, d, H * rng.range(0.06, 0.12) * g.twigLength, ph + j * 0.09, cat) } }
+  m.at()
+}
+
+/** One egg sac on frame f, radius r: clear skin with faint veins, a calyx gripping it at the stalk, a grub or a clutch of seeds inside. A and a0 carry on the stalk's swing. */
+function eggsac(ctx, m, f, r, { A, a0, ph, inside, long }) {
+  const { pal, rng } = ctx, k = (1 - a0) / (2 + long), ribs = rng.int(5, 8), lobes = rng.int(4, 6), tw = rng.range(-1, 1)
+  m.at(f, r).root([0, -1, 0], [0, 1, 0]); m.held = true
+  const along = y => a0 + (y + 1) * k * 0.98
+  if (inside === 'grub') { // curled, segmented, lit at the head
+    const turn = rng.range(1.2, 2), pts = Array.from({ length: 16 }, (_, i) => { const t = i / 15, a = t * turn * Math.PI + tw; return [Math.cos(a) * 0.38, (t - 0.5) * 0.5 * long + 0.15, Math.sin(a) * 0.38] })
+    tube(m, pts, { sides: ctx.sides(7), radius: t => (0.2 - t * 0.1) * (0.82 + 0.18 * Math.abs(Math.sin(t * 24))), paint: (t, a, p) => m.flex(A + 0.15, along(p[1]), ph + 0.3).skin(0.75, 0.8).ink(pal.nubAt(0.15 + t * 0.7)).glow(t < 0.15 ? pal.glow2 : pal.glow, (t < 0.15 ? 0.95 : 0.25 + 0.3 * Math.abs(Math.sin(t * 24))) * ctx.lit) })
+  } else if (inside === 'seeds') for (let i = 0; i < 5; i++) { const a = i * GOLDEN, q = [Math.cos(a) * 0.32 * Math.sqrt(i / 5), -0.35 + i * 0.22 * long, Math.sin(a) * 0.32 * Math.sqrt(i / 5)]; turned(m, q, [0, 1, 0], 0.17, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(A, along(q[1]), ph).skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, (0.5 + v * 0.45) * ctx.lit) }) }
+  else turned(m, [0, -0.3, 0], [0, 1, 0], 0.36, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(A, along(-0.3 + v * 0.7), ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, (0.55 + v * 0.4) * ctx.lit) })
+  const rad = v => Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.96)) ** 0.75 * (0.92 + 0.12 * v), Y = v => -1 + v * (2 + long)
+  surface(m, ctx.k(16, 9), ctx.k(10, 6), (u, v) => { const a = u * TAU, q = rad(v) * (1 + 0.03 * Math.sin(a * ribs + v * 4)); return [Math.cos(a) * q, Y(v), Math.sin(a) * q] }, { loop: true, glass: true, paint: (u, v, p) => { const vein = Math.abs(Math.cos(u * TAU * ribs / 2 + Math.sin(v * 5 + tw) * 0.6)) ** 24 * Math.sin(Math.PI * v); m.flex(A, along(p[1]), ph).skin(0.8 - vein * 0.4, 1, 0.3).ink(pal.backAt(0.3 + v * 0.45)).glow(pal.glow, (vein * 0.45 + smooth(0.9, 1, v) * 0.5) * ctx.lit) } })
+  // The calyx: leathery lobes that cup the bottom of the sac.
+  surface(m, ctx.k(lobes * 6, 12), 4, (u, v) => { const a = u * TAU, lob = Math.abs(Math.cos(a * lobes / 2)) ** 0.7, h = v * 0.75 * (0.35 + 0.65 * lob), q = rad(h / (2 + long) + 0.001) * 1.06 + 0.02; return [Math.cos(a) * q, Y(0) + h * (2 + long) * 0.42, Math.sin(a) * q] }, { loop: true, paint: (u, v, p) => m.flex(A, along(p[1]), ph).skin(0.3, 0.5).ink(pal.stemAt(0.55 + v * 0.35), 0.6 + 0.4 * v).glow() })
+  m.held = false; m.at()
+}
+
+/** Broodoaks: a short, gnarled, melted trunk, limbs thrown wide, and a dome of egg sacs where the leaves should be. */
+export function broodoak(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ spreading: 3, round: 2, ancient: 2, leaning: 1.2 })), G = new Grower(rng), r0 = H * g.girth, o = rng.range(0, 99), lean = plan === 'leaning' ? rng.range(0.12, 0.22) : rng.range(0, 0.08), la = rng.range(0, TAU)
+  const trunk = G.limb([0, 0, 0], [Math.cos(la) * Math.sin(lean), Math.cos(lean), Math.sin(la) * Math.sin(lean)], H * g.bole, { r0, r1: r0 * 0.8, steps: 8, wander: 0.5, flare: 1.2, tip: false })
+  const e = trunk.nodes[trunk.nodes.length - 1], n = Math.round(g.limbs), a0 = rng.range(0, TAU), wide = { spreading: 1.25, round: 0.85, ancient: 1.05, leaning: 1 }[plan]
+  const fork = (from, d, L, r, level) => {
+    const last = level >= 4, b = G.limb(from.p, d, L, { r0: r, r1: r * (last ? 0.35 : 0.62), steps: last ? 4 : level > 1 ? 6 : 9, wander: g.gnarl * (level > 2 ? 0.7 : 1.2), rise: level === 1 ? 0.05 : 0.4 + level * 0.1, depth: level, from, tip: last })
+    if (last) return
+    const end = b.nodes[b.nodes.length - 1], k = level === 3 ? 2 : rng.int(2, 3)
+    for (let i = 0; i < k; i++) { const s = around(b.dir, rng.range(0, TAU)), side = i === 0 && level < 3, q = side ? G.at(b, rng.range(0.4, 0.7)) : end, dd = norm(add(add(mul(b.dir, 0.85), mul(s, 0.7)), [0, 0.35 + level * 0.1, 0])); fork(q, dd, L * rng.range(0.55, 0.72), (side ? q.r : r * 0.62) * 0.85, level + 1) }
+  }
+  for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + rng.range(-0.3, 0.3), tilt = rng.range(0.95, 1.3) * (plan === 'round' ? 0.7 : 1), d = [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]; fork(e, d, H * 0.36 * wide * rng.range(0.8, 1.15), r0 * 0.52, 1) }
+  const sk = G.done(), heavy = { limbs: sk.limbs.filter(l => l.depth <= 1), tips: [] }, fine = sk.limbs.filter(l => l.depth > 1)
+  // The heavy wood is one melted body: burrs, folds and deep furrows.
+  const field = limbField(heavy, { blend: 1, shape: (d, x, y, z) => d - r0 * 0.12 * smooth(0.25, 0.7, noise(x / r0 * 1.2 + o, y / r0 * 1.2, z / r0 * 1.2)) + r0 * 0.05 * fbm(x / r0 * 3 + o, y / r0 * 0.8, z / r0 * 3, 2) })
+  stock.roots(ctx, m, sk)
+  implicit(m.at(), { min: field.min, max: field.max, cell: r0 / (ctx.detail > 0.75 ? 6.5 : ctx.detail > 0.3 ? 4.5 : 3), near: field.near, write(x, y, z, nx, ny, nz) {
+    const w = field.where(x, y, z), p = [x, y, z], fur = Math.abs(fbm(x / r0 * 3.5 + o, y / r0 * 0.9, z / r0 * 3.5, 3)), deep = smooth(0.08, 0, fur), c = ctx.mark(pal.stemAt(w.t * 0.9), p, w.t)
+    m.skin(0.2, 0.3).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(c.map((v, i) => mix(v * (0.8 + 0.4 * smooth(0.1, 0.3, fur)), pal.base[i] * 0.5, deep * 0.8)), ctx.ground(p) * (1 - deep * 0.4)).glow(pal.glow, deep * (ctx.veins ? 0.5 : 0.2) * ctx.lit)
+  } })
+  m.skin(0.2, 0.3); for (const l of fine) limbTube(ctx, m, l, { sides: 7, color: (t, T, a, p) => pal.stemAt(T * 0.9) })
+  // The brood: a bunch of sacs at every twig end, packed so they never pass through each other.
+  const placed = [], tips = sk.tips, want = ctx.count(Math.round(g.brood)), per = Math.max(2, Math.ceil(want / tips.length)) + 2, Rs = H * g.sacSize, kind = ctx.once('inside', r => r.pick(['grub', 'seeds', 'yolk']))
+  tips.forEach((tp, ti) => {
+    if (plan === 'ancient' && rng.chance(0.25)) return
+    const ph = tp.phase + ti * 0.07
+    for (let i = 0; i < per && placed.length < want * (ti + 1) / tips.length + 2; i++) {
+      let best = null
+      for (let tries = 0; tries < 14 && !best; tries++) { const d = norm(add(add(mul(tp.dir, 0.4), rng.dir()), [0, 0.15, 0])), r = Rs * rng.range(0.6, 1.15) * (1 - tries * 0.03), sl = Rs * rng.range(0.3, 1.4), c = mad(tp.p, d, sl + r); if (c[1] > r && placed.every(q => Math.hypot(q.c[0] - c[0], q.c[1] - c[1], q.c[2] - c[2]) > (q.r + r) * 0.95)) best = { c, r, d, sl } }
+      if (!best) continue
+      placed.push(best)
+      const { c, r, d, sl } = best, long = rng.range(0.15, 0.6), tot = sl + r * (2 + long), A = tot * 0.3, base = mad(c, d, -r), mid = add(mad(tp.p, d, sl * 0.5), [0, -sl * 0.15, 0])
+      m.at().bind(tp.flex, tp.phase); tube(m, [tp.p, mid, base], { sides: 4, radius: t => r * 0.11 * (1.2 - t * 0.5), paint: t => m.flex(A, t * sl / tot, ph).skin(0.3, 0.5).ink(pal.stemAt(0.75 + t * 0.2)).glow() })
+      eggsac(ctx, m, frame(mad(c, d, r * 0.0), d), r, { A: A / r, a0: sl / tot, ph, long, inside: rng.chance(g.alive) ? kind : 'yolk' })
+    }
+  })
   m.at()
 }
