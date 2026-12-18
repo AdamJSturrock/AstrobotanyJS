@@ -33,7 +33,7 @@ export const seed = () => Math.floor(Math.random() * 1e6)
 
 // Pictures drawn by tools/thumbs.mjs, listed in studio/thumbs/index.json. Only listed ones are asked for, so a part added
 // since the last drawing shows its lettered tile at once instead of a broken image. No list: try each, and keep the tile if it fails.
-const drawn = typeof document === 'undefined' ? Promise.resolve(null) : fetch('studio/thumbs/index.json').then(r => r.ok ? r.json() : null).then(a => Array.isArray(a) ? new Set(a) : null, () => null)
+const drawn = typeof document === 'undefined' ? Promise.resolve(null) : fetch('studio/thumbs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(a => Array.isArray(a) ? new Set(a) : null, () => null)
 /** Two letters for a name: "Sea fan" SF, "Netwoods" Ne. */
 export const letters = s => { const w = pretty(s).split(' ').filter(Boolean); return !w.length ? '?' : w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0][0].toUpperCase() + (w[0][1] ?? '') }
 const hue = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
