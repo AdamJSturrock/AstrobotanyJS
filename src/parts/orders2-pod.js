@@ -4,7 +4,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { arcPts, blade, faceFrames, limbOf, mixc, shade } from './orders2.js'
+import { arcPts, blade, faceFrames, limbOf, mixc, room, shade, stemTube } from './orders2.js'
 
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 export const podLook = r => ({
@@ -24,9 +24,9 @@ function podPath(ctx, p, d, L, kind, o, hand, w) {
 }
 
 /** One pod from p along d, length L, width w. open: sprung into two twisting valves. Swings as one body with its seeds. */
-export function pod(ctx, m, p, d, L, w, o, { kind = o.kind, open = false, ph = 0, tone = 0 } = {}) {
+export function pod(ctx, m, p, d, L, w, o, { kind = o.kind, open = false, ph = 0, tone = 0, axis = d } = {}) {
   const pal = ctx.pal, rng = ctx.rng, hand = rng.sign(), bead = kind === 'beads' ? 0.5 : kind === 'twist' ? o.bead * 0.4 : o.bead, glassy = pal.discAt(0.35 + tone * 0.3), seam = pal.backAt(0.15)
-  m.at().root(p, d); const held = m.held; m.held = true
+  m.at().root(p, axis); const held = m.held; m.held = true
   ride(m, q => [L * 0.32, clamp(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / L), ph], () => {
     if (!open) {
       const pts = podPath(ctx, p, d, L, kind, o, hand, w), N = pts.length - 1, fr = faceFrames(pts, perp(d)), tw = kind === 'twist' ? o.twist * TAU : 0.4
@@ -50,18 +50,19 @@ export function pod(ctx, m, p, d, L, w, o, { kind = o.kind, open = false, ph = 0
   m.held = held; m.at()
 }
 
-/** A trifoliate or pinnate leaf from p along d, face up. */
+/** A trifoliate or pinnate leaf from p along d, face up. Its petiole or rachis is stem, so the leaflets on it stay where they grow. */
 function leaf(ctx, m, p, d, L, o, ph, f0) {
   const pal = ctx.pal, rng = ctx.rng, side = norm(cross(d, UP)), up = norm(cross(side, d))
   const one = (q, e, l, W) => { const pts = arcPts(q, e, l, ctx.k(8, 4), { axis: norm(cross(e, UP)), turn: -0.5 }); m.root(q, e); blade(ctx, m, pts, up, v => W * Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.04)) ** 0.75 * (1 - 0.2 * v), { ruffle: 0.05, cup: 0.15, veins: 6, flex: l * 0.25, phase: ph, glow: 0.5, along: [0.4, 1] }) }
   m.at().bind(f0, ph)
   if (o.leaf === 'three') {
     const pe = arcPts(p, d, L * 0.45, 5, { axis: side, turn: -0.4 }), e = pe[5], dir = norm(sub(pe[5], pe[4]))
-    tube(m, pe, { sides: ctx.sides(5), radius: t => L * 0.025 * (1 - t * 0.4), paint: t => m.flex(L * 0.08, t * 0.4, ph).ink(pal.stemAt(0.7)).glow() })
-    for (const a of [-1.05, 0, 1.05]) one(e, rotate(dir, up, a), L * (a ? 0.48 : 0.6), L * (a ? 0.16 : 0.2))
+    stemTube(m, pe, { sides: ctx.sides(5), radius: t => L * 0.025 * (1 - t * 0.4), paint: t => m.flex(L * 0.08, t * 0.4, ph).ink(pal.stemAt(0.7)).glow() })
+    // The three leaflets cross at the petiole's end, so they share its pivot and fold together when they beat.
+    for (const a of [-1.05, 0, 1.05]) { const from = m.n; one(e, rotate(dir, up, a), L * (a ? 0.48 : 0.6), L * (a ? 0.16 : 0.2)); for (let i = from; i < m.n; i++) m.rootA.set([...e, ...dir, 1], i * 7) }
   } else {
     const ra = arcPts(p, d, L, 2 * o.pairs + 2, { axis: side, turn: -0.6 })
-    tube(m, ra, { sides: ctx.sides(5), cap: 'point', radius: t => L * 0.018 * (1 - t * 0.6), paint: t => m.flex(L * 0.15, t * 0.5, ph).ink(pal.stemAt(0.7)).glow() })
+    stemTube(m, ra, { sides: ctx.sides(5), cap: 'point', radius: t => L * 0.018 * (1 - t * 0.6), paint: t => m.flex(L * 0.15, t * 0.5, ph).ink(pal.stemAt(0.7)).glow() })
     for (let i = 1; i <= o.pairs; i++) for (const s of [-1, 1]) { const q = ra[i * 2], e = norm(sub(ra[i * 2 + 1], ra[i * 2 - 1])); one(q, norm(add(mul(norm(cross(e, up)), s), mul(e, 0.5))), L * 0.22 * (1 - i / o.pairs * 0.3), L * 0.07) }
   }
 }
@@ -69,14 +70,14 @@ function leaf(ctx, m, p, d, L, o, ph, f0) {
 export function podrattle(ctx, m) {
   const { rng, g, pal, height: H } = ctx, o = ctx.once('pod', podLook), plan = ctx.once('plan', r => r.weighted({ twine: 3, bush: 2, tree: 3, fountain: 2 })), a0 = rng.range(0, TAU)
   const PL = H * g.podLength, PW = PL * g.podWidth, sites = [], leafs = []
-  const bark = (l, sides = 9) => { m.skin(0.25, 0.45); limbTube(ctx, m, l, { sides, dense: 2, section: a => 1 + 0.06 * Math.cos(a * 6) }) }
+  const limbs = [], bark = (l, sides = 9) => { limbs.push(l); m.skin(0.25, 0.45); limbTube(ctx, m, l, { sides, dense: 2, section: a => 1 + 0.06 * Math.cos(a * 6) }) }
   if (plan === 'twine') {
     // Two to four stems twine into a rope that rises and hooks over.
     const dx = [Math.cos(a0), 0, Math.sin(a0)], c = curve([[0, 0, 0], [0, H * 0.35, 0], mad([0, H * 0.66, 0], dx, H * 0.05), mad([0, H * 0.9, 0], dx, H * 0.2), mad([0, H * 0.88, 0], dx, H * 0.42), mad([0, H * 0.66, 0], dx, H * 0.55)], ctx.k(40, 16)), fr = faceFrames(c, norm(cross(dx, UP))), k = rng.int(2, 4), tw = rng.range(5, 9)
     for (let j = 0; j < k; j++) {
       const pts = fr.map((f, i) => { const t = i / (fr.length - 1), a = j / k * TAU + t * tw * TAU, r = H * 0.016 * (1 - t * 0.6); return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }), l = limbOf(pts, { r0: H * 0.009, r1: H * 0.004, f0: 0, f1: 1, ph: j * 0.1 })
-      bark(l, 7)
-      l.nodes.forEach((q, i) => { if (i % 2 !== j % 2 || i < 5) return; (i % 4 < 2 ? leafs : sites).push({ p: q.p, d: norm(add(mul(fr[i].z, 1), [0, 0.3, 0])), t: q.t, flex: q.flex, ph: q.phase + i * 0.02 }) })
+      l.rope = fr; bark(l, 7)
+      l.nodes.forEach((q, i) => { if (i % 2 !== j % 2 || i < 5) return; (i % 4 < 2 ? leafs : sites).push({ p: q.p, d: norm(add(mul(fr[i].z, 1), [0, 0.3, 0])), t: q.t, flex: q.flex, ph: q.phase + i * 0.02, l }) })
     }
   } else {
     const G = new Grower(rng.fork('form')), r = H * g.girth
@@ -91,20 +92,43 @@ export function podrattle(ctx, m) {
     const sk = G.done()
     for (const l of sk.limbs) {
       bark(l, l.depth ? 8 : 14)
-      l.nodes.forEach((q, i) => { if (i < 2 || (l.depth === 0 && plan !== 'bush')) return; const dir = norm(sub(q.p, l.nodes[i - 1].p)), side = norm(cross(dir, rng.dir())); if (l.spray) { if (i === l.nodes.length - 1) for (let k = 0; k < 6; k++) sites.push({ p: q.p, d: norm(add(dir, mul(rng.dir(), 0.7))), t: q.t, flex: q.flex, ph: q.phase + k * 0.1, up: true }); else if (i % 3 === 0) leafs.push({ p: q.p, d: norm(add(side, [0, 0.4, 0])), t: q.t, flex: q.flex, ph: q.phase }); return } (i % 2 ? leafs : sites).push({ p: q.p, d: norm(add(side, [0, 0.35, 0])), t: q.t, flex: q.flex, ph: q.phase + i * 0.03 }) })
+      l.nodes.forEach((q, i) => { if (i < 2 || (l.depth === 0 && plan !== 'bush')) return; const dir = norm(sub(q.p, l.nodes[i - 1].p)), side = norm(cross(dir, rng.dir())); if (l.spray) { if (i === l.nodes.length - 1) for (let k = 0; k < 6; k++) sites.push({ p: q.p, d: norm(add(dir, mul(rng.dir(), 0.7))), t: q.t, flex: q.flex, ph: q.phase + k * 0.1, up: true, spray: q, l }); else if (i % 3 === 0) leafs.push({ p: q.p, d: norm(add(side, [0, 0.4, 0])), t: q.t, flex: q.flex, ph: q.phase, l }); return } (i % 2 ? leafs : sites).push({ p: q.p, d: norm(add(side, [0, 0.35, 0])), t: q.t, flex: q.flex, ph: q.phase + i * 0.03, l }) })
     }
   }
-  const wantLeaves = ctx.count(Math.round(70 * g.leafy)), wantPods = ctx.count(Math.round(g.pods))
-  leafs.forEach((s, i) => { if (i % Math.max(1, Math.round(leafs.length / wantLeaves))) return; leaf(ctx, m, s.p, s.d, H * g.leafSize * rng.range(0.8, 1.2), o, s.ph, s.flex) })
-  const step = Math.max(1, sites.length / wantPods)
+  const wantLeaves = ctx.count(Math.round(70 * g.leafy)), wantPods = ctx.count(Math.round(g.pods)), step = Math.max(1, sites.length / wantPods)
+  // Pods come first and hang clear of other clusters and other limbs (a crowded site gives way to the next one along); the leaves then
+  // keep clear of the pods, growing smaller before giving up. Pods of one cluster or one spray cross freely: one pivot, one rhythm.
+  // Where a leaf lies, judged along the same arcs leaf() draws: its rachis, or its petiole and three leaflets.
+  const leafBalls = (p, d, L) => {
+    const side = norm(cross(d, UP)), up = norm(cross(side, d))
+    if (o.leaf !== 'three') return arcPts(p, d, L, 4, { axis: side, turn: -0.6 }).slice(1).map(q => [q, L * 0.24])
+    const pe = arcPts(p, d, L * 0.45, 5, { axis: side, turn: -0.4 }), e = pe[5], dir = norm(sub(pe[5], pe[4]))
+    return [[pe[2], L * 0.08], ...[-1.05, 0, 1.05].map(a => [mad(e, rotate(dir, up, a), L * (a ? 0.26 : 0.32)), L * (a ? 0.22 : 0.26)])]
+  }
+  const space = room(), held = room(), pods = []
+  for (const l of limbs) space.take(l.nodes.map(q => [q.p, q.r * 1.3 + H * 0.004]), l.rope ?? l) // a twined rope's strands are one
   for (let f = rng.range(0, step); f < sites.length; f += step) {
-    const s = sites[Math.floor(f)], n = s.up ? 1 : rng.int(1, o.cluster)
-    for (let k = 0; k < n; k++) {
-      const hang = s.up ? s.d : norm(add(DOWN, add(mul(rng.dir(), 0.35), mul(s.d, 0.25)))), stalk = H * 0.025, p0 = mad(s.p, s.up ? s.d : norm(add(s.d, DOWN)), stalk), L = PL * rng.range(0.75, 1.2) * (s.up ? 0.9 : 1)
-      if (!s.up && p0[1] < L * 0.5) continue
-      m.at().bind(s.flex, s.ph); tube(m, [s.p, p0], { sides: ctx.sides(5), radius: t => PW * 0.18 * (1 - t * 0.3), paint: () => m.flex(0).skin(0.3, 0.5).ink(pal.stemAt(0.75)).glow() })
-      pod(ctx, m, p0, hang, L, PW * rng.range(0.85, 1.15), o, { open: rng.chance(g.sprung), ph: s.ph + k * 0.17, tone: rng.range(-0.2, 0.2) })
+    for (let j = 0; j < 3 && Math.floor(f) + j < sites.length; j++) {
+      const s = sites[Math.floor(f) + j], n = s.up ? 1 : rng.int(1, o.cluster), cl = []
+      for (let k = 0; k < n; k++) {
+        const hang = s.up ? s.d : norm(add(DOWN, add(mul(rng.dir(), 0.35), mul(s.d, 0.25)))), stalk = H * 0.025, p0 = mad(s.p, s.up ? s.d : norm(add(s.d, DOWN)), stalk), L = PL * rng.range(0.75, 1.2) * (s.up ? 0.9 : 1)
+        if (!s.up && p0[1] < L * 0.5) continue
+        cl.push({ s, p0, hang, L, w: PW * rng.range(0.85, 1.15), open: rng.chance(g.sprung), ph: s.spray ? s.spray.phase : s.ph + (n > 1 ? 0 : k * 0.17), tone: rng.range(-0.2, 0.2), axis: s.up ? UP : n > 1 ? DOWN : hang })
+      }
+      // Each pod judged as balls down the line it hangs on, wide enough for a coil or a sprung pair.
+      const balls = cl.flatMap(c => [0.25, 0.55, 0.85].map(t => [mad(c.p0, c.hang, c.L * t), Math.max(c.w * 1.3, c.L * 0.22)]))
+      if (!cl.length || space.hits(balls, s.l.rope ?? s.l, s.spray)) continue
+      space.take(balls, s.spray ?? {}); held.take(balls); pods.push(...cl); break
     }
+  }
+  leafs.forEach((s, i) => {
+    if (i % Math.max(1, Math.round(leafs.length / wantLeaves))) return
+    const L0 = H * g.leafSize * rng.range(0.8, 1.2), L = [1, 0.8, 0.62].map(k => L0 * k).find(L => !held.hits(leafBalls(s.p, s.d, L)))
+    if (L) leaf(ctx, m, s.p, s.d, L, o, s.ph, s.flex)
+  })
+  for (const { s, p0, hang, L, w, open, ph, tone, axis } of pods) {
+    m.at().bind(s.flex, s.ph); stemTube(m, [s.p, p0], { sides: ctx.sides(5), radius: t => PW * 0.18 * (1 - t * 0.3), paint: () => m.flex(0).skin(0.3, 0.5).ink(pal.stemAt(0.75)).glow() })
+    pod(ctx, m, p0, hang, L, w, o, { open, ph, tone, axis })
   }
   m.at()
 }

@@ -89,4 +89,11 @@ export function stemTube(m, path, opts = {}) {
   m.at(); return tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = at.get(t) ?? fs[fs.length - 1]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
 }
 
+/** Room on a plant for things that move each on their own: hits(balls, ...own) asks whether any ball [centre, radius] touches one
+ *  taken by something other than its owners, take(balls, owner) claims them. */
+export function room() {
+  const all = []
+  return { hits: (balls, ...own) => balls.some(([c, r]) => all.some(([q, k, id]) => !own.includes(id) && Math.hypot(c[0] - q[0], c[1] - q[1], c[2] - q[2]) < r + k)), take: (balls, id) => { for (const b of balls) all.push([...b, id]); return true } }
+}
+
 export { clamp, dot }
