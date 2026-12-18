@@ -5,6 +5,8 @@ import { kin3 } from '../parts/kin3.js'
 import { apple, orange } from '../parts/kin3-fruit.js'
 import { gumRibbons, gumUmbel, trumpets, tulipCup } from '../parts/kin3-flower.js'
 import { amberOrb, cedarBarrel, emberCones, forkCone, larchRose, longCone, plateBall, stoneEgg } from '../parts/kin3-cone.js'
+import { acornCap, beechHusk, bellPanicle, birchScrolls, catkin, coilPod, earPod, frillCups, keyBunch, nutPod, thornPair } from '../parts/kin3-broad.js'
+import { aloeCandles, combNest, dateStrands, flossFlower, flossPod, palmKnobs, suckers, trunkThorns } from '../parts/kin3-palm.js'
 import { amberBlisters, flameTongue, hairTuft, helix, kneePolyps, mossVeil, polypPad, pomBrush, shelfPad, starTuft } from '../parts/kin3-needle.js'
 
 kin3('Apple Tree', {
@@ -33,7 +35,7 @@ kin3('Golden Trumpet Tree', {
   about: 'A small crooked tree that drops its leaves and covers itself in knots of yellow trumpets. Further gone the trumpets lengthen, their throats light up, and their stamens stream out of every mouth as long feelers that wander on their own.',
   live: { wave: [0.4, 1], restless: [0.4, 1.2], dots: [0.3, 0.9] },
   once: r => ({ trumpets: r.int(3, 6) }),
-  marks: [{ fn: trumpets, at: 'shoot', share: A => 0.4 + 0.25 * A, most: 64, size: 0.014, grow: 0.3, span: 4.4, dir: 'up' }, { fn: trumpets, at: 'end', n: [3, 14], size: [0.04, 0.065], span: 4.4 }],
+  marks: [{ fn: trumpets, at: 'shoot', share: A => 0.4 + 0.25 * A, most: 64, size: 0.014, grow: 0.3, span: 4.4, dir: 'up' }, { fn: trumpets, at: 'end', n: [3, 14], size: [0.035, 0.055], span: 4.4 }],
 })
 kin3('River Red Gum', {
   name: 'Burstgums', nouns: ['gum', 'burst', 'flare', 'river', 'plume'],
@@ -126,4 +128,99 @@ kin3('Tamarack', {
   live: { ring: [0.3, 0.9], wave: [0.3, 0.8], tempo: [0.2, 0.5] },
   leaf: { fn: pomBrush, size: 0.9, up: 0.6 },
   marks: [{ fn: larchRose, at: 'shoot', share: A => 0.1 + 0.2 * A, size: 0.011, grow: 2, dir: 'up' }, { fn: larchRose, at: 'end', n: [3, 14], size: [0.02, 0.045], span: 1.5 }],
+})
+
+// Broadleaves.
+kin3('Brazil Nut Tree', {
+  name: 'Wheelnuts', nouns: ['nut', 'wheel', 'pod', 'giant', 'drum'],
+  about: 'An emergent giant: a long bare column and an umbrella crown high above, hung with woody pods as heavy as cannonballs. Turned alien, the pods clear over wheels of lit nuts packed like segments, and feelers reach out of their openings to taste the air.',
+  live: { beat: [0.2, 0.6], tempo: [0.1, 0.3], restless: [0.3, 1], run: [0.3, 0.7] },
+  marks: [{ fn: nutPod, at: 'end', n: [3, 14], size: [0.025, 0.05], span: 2.6, dir: 'down' }, { fn: nutPod, at: 'shoot', share: A => 0.05 + 0.12 * A, size: 0.012, grow: 1.4, span: 2.4, dir: 'down' }, { fn: nutPod, at: 'hang', share: A => 0.3 + 0.5 * A, size: 0.028, drop: 0.02 }],
+})
+kin3('European Beech', {
+  name: 'Husklights', nouns: ['beech', 'husk', 'hall', 'mast', 'lantern'],
+  about: 'A smooth grey giant with a dense dome of oval leaves and bristly husks that split in four round three-sided nuts. Further gone the husks spread like flowers, their bristles grow into lit filaments, and the nuts glow like coals in a cupped hand.',
+  live: { breath: [0.2, 0.6], ring: [0.3, 0.8], spark: [0, 0.4] },
+  marks: [{ fn: beechHusk, at: 'shoot', share: A => 0.06 + 0.2 * A, size: 0.012, grow: 1.6, span: 2, dir: 'out', lift: 0.6 }, { fn: beechHusk, at: 'end', n: [3, 14], size: [0.025, 0.05], span: 2 }],
+})
+kin3('Flat-top Acacia', {
+  name: 'Coilthorns', nouns: ['thorn', 'coil', 'parasol', 'spring', 'acacia'],
+  about: 'A thorny parasol on the savanna, its crown pressed flat, fine leaves on zigzag twigs and pods twisted into coils. Further gone the thorns grow long and tipped with light, and the pods wind into lit springs that hang and sway under the flat crown.',
+  live: { sharp: [0.5, 1], run: [0.4, 1], restless: [0.2, 0.6] },
+  leaf: { fn: thornPair, size: 0.8, up: 0.8, swap: [0.15, 0.85, 0.6] },
+  marks: [{ fn: coilPod, at: 'shoot', share: A => 0.1 + 0.18 * A, size: 0.014, grow: 1.6, span: 2.4, dir: 'down', swap: false }, { fn: coilPod, at: 'hang', share: A => 0.2 + 0.6 * A, size: 0.035, drop: 0.015 }],
+})
+kin3('Golden Ash', {
+  name: 'Wingkeys', nouns: ['key', 'wing', 'ash', 'flutter', 'vane'],
+  about: 'A tall, open ash of compound leaves that turn gold, hung with bunches of winged keys. Turned alien, the wings go clear and lit along their veins like the wings of insects about to fly, and the bunches flutter on their own.',
+  live: { restless: [0.5, 1.2], spark: [0.3, 0.8], tempo: [0.3, 0.7] },
+  once: r => ({ keys: r.int(5, 9) }),
+  marks: [{ fn: keyBunch, at: 'shoot', share: A => 0.1 + 0.2 * A, size: 0.013, grow: 1.6, span: 2.2, dir: 'down', swap: false }, { fn: keyBunch, at: 'end', n: [2, 12], size: [0.025, 0.05], span: 2.2, dir: 'down' }],
+})
+kin3('Guanacaste', {
+  name: 'Earcoils', nouns: ['ear', 'coil', 'shell', 'shade', 'whorl'],
+  about: 'A vast, spreading shade tree on a short trunk, its fine leaves in a wide dome and its pods coiled flat like ears. Further gone each pod winds into a shell-like spiral with a lit window at every seed, hanging in hundreds under the dome.',
+  live: { ring: [0.3, 0.8], dots: [0.3, 0.8], breath: [0.1, 0.4] },
+  marks: [{ fn: earPod, at: 'shoot', share: A => 0.08 + 0.18 * A, size: 0.013, grow: 1.6, span: 2, dir: 'down', swap: false }, { fn: earPod, at: 'hang', share: A => 0.3 + 0.5 * A, size: 0.03, drop: 0.015 }],
+})
+kin3('Himalayan Birch', {
+  name: 'Scrollbirches', nouns: ['birch', 'scroll', 'gill', 'paper', 'tail'],
+  about: 'A clump of white, papery trunks peeling in curls, small oval leaves and hanging catkins. Turned alien, the peeling bark lifts off in broad clear membranes like gills, lit at their edges, and the catkins grow into long beaded tails that glow bead by bead.',
+  live: { run: [0.3, 0.8], dots: [0.4, 1], breath: [0.1, 0.5] },
+  bark: birchScrolls,
+  marks: [{ fn: catkin, at: 'shoot', share: A => 0.1 + 0.15 * A, size: 0.014, grow: 1.2, span: 2.2, dir: 'down', swap: false }],
+})
+kin3('Jacaranda', {
+  name: 'Belljellies', nouns: ['bell', 'jelly', 'violet', 'haze', 'chime'],
+  about: 'A spreading tropical tree of fern-like leaves that drowns itself in violet bells. Further gone the bells hang from their sprays like small jellies, frilled at the mouth and trailing lit threads, and the whole crown pulses violet.',
+  live: { beat: [0.3, 0.8], tempo: [0.2, 0.5], wave: [0.2, 0.6] },
+  once: r => ({ bells: r.int(5, 9) }),
+  marks: [{ fn: bellPanicle, at: 'shoot', share: A => 0.3 + 0.25 * A, most: 44, size: 0.016, grow: 0.8, span: 2.4, dir: 'out', lift: 0.6 }, { fn: bellPanicle, at: 'end', n: [2, 10], size: [0.03, 0.05], span: 2.4, dir: 'out' }],
+})
+kin3('Lenga Beech', {
+  name: 'Frillbeeches', nouns: ['frill', 'beech', 'cup', 'ember', 'krummholz'],
+  about: 'A low, wind-twisted mountain beech of small crinkled round leaves that turn red. Further gone the leaves cup open into clusters of ruffled cups lit in the throat, and the whole crooked tree reads like a coral in a high wind.',
+  live: { ring: [0.3, 0.9], breath: [0.2, 0.5], spark: [0, 0.4] },
+  leaf: { fn: frillCups, size: 1.1, up: 0.8, swap: [0.12, 0.8, 0.85] },
+  marks: [{ fn: frillCups, at: 'end', n: [3, 14], size: [0.025, 0.05], span: 1.6 }],
+})
+kin3('Northern Red Oak', {
+  name: 'Capoaks', nouns: ['oak', 'cap', 'acorn', 'crown', 'ember'],
+  about: 'A broad red oak with pointed lobes that turn scarlet and acorns in shallow scaly caps. Turned alien, the caps grow rims of nubs, the nuts clear round a lit seed, and each acorn opens at its tip into a tuft of feelers.',
+  live: { beat: [0.2, 0.6], tempo: [0.2, 0.5], run: [0.3, 0.8] },
+  marks: [{ fn: acornCap, at: 'shoot', share: A => 0.1 + 0.18 * A, size: 0.012, grow: 1.6, span: 2, dir: 'down', swap: false }, { fn: acornCap, at: 'end', n: [2, 12], size: [0.025, 0.05], span: 2, dir: 'down' }],
+})
+kin3('Silk Floss Tree', {
+  name: 'Silkbottles', nouns: ['silk', 'bottle', 'floss', 'thorn', 'cloud'],
+  about: 'A green bottle-swollen trunk studded with thorns, pink flowers with long stamens and pods that burst into white floss. Further gone the thorns crowd into a lit carpet, the flowers clear along their veins, and the pods let out streams of silk that drift on their own.',
+  live: { restless: [0.6, 1.4], dots: [0.3, 0.9], breath: [0.2, 0.6] },
+  bark: trunkThorns,
+  marks: [{ fn: flossFlower, at: 'shoot', share: A => 0.15 + 0.1 * A, size: 0.014, grow: 1, span: 2.2, dir: 'up' }, { fn: flossPod, at: 'shoot', share: A => 0.05 + 0.15 * A, size: 0.014, grow: 1.4, span: 2.6, dir: 'out', lift: 0.4 }, { fn: flossPod, at: 'end', n: [2, 10], size: [0.025, 0.045], span: 2.6 }],
+})
+kin3('Tualang', {
+  name: 'Hivewoods', nouns: ['hive', 'comb', 'tower', 'buttress', 'amber'],
+  about: 'A pale, smooth emergent standing on plank buttresses, the tallest in its forest, with wild bee combs hanging under its high limbs. Turned alien, the combs become slabs of hexagonal cells full of amber light that throbs like a hive, hanging by the dozen.',
+  live: { throb: [0.3, 0.8], tempo: [0.2, 0.5], spark: [0.2, 0.6] },
+  marks: [{ fn: combNest, at: 'hang', share: A => 0.35 + 0.55 * A, size: 0.035, drop: 0.006 }, { fn: combNest, at: 'end', n: [2, 10], size: [0.025, 0.05], span: 2.2, dir: 'down' }],
+})
+
+// Palms and the quiver tree.
+kin3('Canary Island Date Palm', {
+  name: 'Knobpalms', nouns: ['palm', 'knob', 'tassel', 'crown', 'pineapple'],
+  about: 'A massive trunk patterned with diamond leaf scars under a huge round crown of arching fronds, orange date strands hanging among them. Further gone the scars swell into studs lit at their tips, and the strands become cascades of glowing beads.',
+  live: { run: [0.4, 1], signal: [-0.6, -0.2], dots: [0.2, 0.6] },
+  genes: { kinBark: [4, 5.99] }, // flesh or veins: the knobs ride the trunk, and a lattice or glass trunk sets its pivots astray
+  bark: palmKnobs, extra: dateStrands,
+})
+kin3('Date Palm', {
+  name: 'Dropdates', nouns: ['date', 'drop', 'oasis', 'sucker', 'frond'],
+  about: 'A slender desert palm of grey-green fronds with heavy bunches of dates under the crown and young suckers at its foot. Turned alien, the dates turn to glass drops each with a lit pip, and the suckers lean and search like young animals round their mother.',
+  live: { restless: [0.3, 1], spark: [0.2, 0.6], breath: [0.1, 0.4] },
+  extra: K => { dateStrands(K, { bunch: true }); suckers(K) },
+})
+kin3('Quiver Tree', {
+  name: 'Candlequivers', nouns: ['quiver', 'candle', 'fork', 'rosette', 'aloe'],
+  about: 'A desert aloe that forks and forks again in alternate planes, a rosette of fat blades at every end and yellow flower candles rising from them. Further gone the candles rise as tall candelabra of lit beads over the rosettes.',
+  live: { run: [0.3, 0.8], ring: [0.3, 0.8], sharp: [0.3, 0.8] },
+  extra: aloeCandles,
 })

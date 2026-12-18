@@ -64,7 +64,20 @@ const COST = { simple: 27, lobed: 33, toothed: 33, palmate: 52, compound: 81, pi
 const DIRS = { up: [0, 1, 0], down: [0, -1, 0] }
 /** The direction an organ grows in, from the shoot's own direction. */
 const aim = (dir, how, lift = 0.5) => how === 'out' || !how ? norm(add(dir, [0, lift, 0])) : norm(add(mul(dir, 0.35), DIRS[how]))
-const call = (K, fn, f, size, at, r, extra = {}) => { K.m.bind(at.flex, at.phase); fn(K.ctx, K.m, f, size, { pivot: f.o, axis: f.y, sway: size * 0.15, phase: at.phase + r, tone: r, A: K.A, K, ...extra }); K.m.at() }
+const call = (K, fn, f, size, at, r, extra = {}) => { const m = K.m, mark = [m.n, m.solid.length, m.veil.length, m.clear.length]; m.bind(at.flex, at.phase); fn(K.ctx, m, f, size, { pivot: f.o, axis: f.y, sway: size * 0.15, phase: at.phase + r, tone: r, A: K.A, K, ...extra }); m.at(); feet(m, mark, f.o) }
+/**
+ * Every separate piece an organ wrote (a petal, a feeler, a nub) swings and opens from its own foot, the point of it nearest the organ's
+ * root, instead of from the organ's root: so a big organ beats and closes piece by piece and nothing it touches slides through it.
+ */
+export function feet(m, [n0, s0, v0, c0], root) {
+  const n = m.n - n0; if (n <= 0) return
+  const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i] } return i }, join = (a, b) => { a = find(a - n0); b = find(b - n0); if (a !== b) up[a] = b }
+  for (const [list, from] of [[m.solid, s0], [m.veil, v0], [m.clear, c0]]) for (let t = from; t < list.length; t += 3) { join(list[t], list[t + 1]); join(list[t], list[t + 2]) }
+  const P = m.posA, R = m.rootA, best = new Map()
+  for (let i = 0; i < n; i++) { const g = find(i), j = (n0 + i) * 3, d = (P[j] - root[0]) ** 2 + (P[j + 1] - root[1]) ** 2 + (P[j + 2] - root[2]) ** 2; let b = best.get(g); if (!b) best.set(g, b = { d: 1e18, at: 0, c: [0, 0, 0], k: 0 }); if (d < b.d) { b.d = d; b.at = n0 + i } b.c[0] += P[j]; b.c[1] += P[j + 1]; b.c[2] += P[j + 2]; b.k++ }
+  for (const b of best.values()) { const j = b.at * 3; b.p = [P[j], P[j + 1], P[j + 2]]; b.ax = norm(sub(mul(b.c, 1 / b.k), b.p)) }
+  for (let i = 0; i < n; i++) { const b = best.get(find(i)), j = (n0 + i) * 7; if (R[j + 6] === 0) continue; R[j] = b.p[0]; R[j + 1] = b.p[1]; R[j + 2] = b.p[2]; R[j + 3] = b.ax[0]; R[j + 4] = b.ax[1]; R[j + 5] = b.ax[2] }
+}
 
 /** Room for an organ of radius R round c: no other limb passes through it (its own limb may, near its foot). Keeps big organs off the wood they would slide through. */
 function roomy(K, c, R, own, foot) {
@@ -91,16 +104,17 @@ function leaves(K) {
   const placed = K.placed = K.ends.map(q => ({ p: q.c, s: q.reach * 0.5, clear: true })), plans = []
   for (const s of T.sprays) {
     const o = s.at.p, L = s.len, dir = norm(s.step), r = rng.next(), thin = rng.next(), sw0 = rng.next(), unit = Math.min(Math.max(L, H * 0.02), H * 0.05) * tipSize
-    if (thin < (S.thin ?? 0.6) * smooth(0.3, 1, A)) continue // further gone, the crown opens: fewer leaves, the organs carry it
     let left = r, plan = null
     for (const k of shootMarks) {
       if (left < k.p) {
         const sz = k.k * tipSize * (0.85 + 0.3 * r), d = aim(dir, k.dir, k.lift), R = sz * (k.span ?? 1.5) * 0.5, c = mad(o, d, R), clear = k.swap !== false
-        if (k.left > 0 && !placed.some(q => dist(q.p, c) < (q.s + R) * (k.gap ?? 0.9)) && (R < H * 0.045 || roomy(K, c, R, s.at.limb, o))) { k.left--; placed.push({ p: c, s: R, clear }); plan = { s, k, f: frame(o, d, dir), sz, r, keep: !clear } }
+        const big = R >= H * 0.06 // small organs may crowd; big ones need clear air
+        if (k.left > 0 && !placed.some(q => dist(q.p, c) < (q.s + R) * (k.gap ?? (big ? 0.9 : 0.55))) && (!big || roomy(K, c, R, s.at.limb, o))) { k.left--; placed.push({ p: c, s: R, clear }); plan = { s, k, f: frame(o, d, dir), sz, r, keep: !clear } }
         break
       }
       left -= k.p
     }
+    if (!plan && thin < (S.thin ?? 0.6) * smooth(0.3, 1, A)) continue // further gone, the crown opens: fewer leaves, the organs carry it
     plans.push(plan ?? (S.leaf && sw0 < swap ? { s, swap: true, f: frame(o, aim(dir, S.leaf.dir, S.leaf.up ?? 0.5), dir), sz: Math.min(unit * (S.leaf.size ?? 0.6), H * (S.leaf.most ?? 0.032)), r } : { s }))
   }
   for (const q of plans) {
@@ -147,8 +161,9 @@ function hangs(K, mk) {
     m.bind(s.at.flex, s.at.phase); m.at(); m.anchor(o, down)
     const pts = Array.from({ length: 5 }, (_, i) => add(o, [Math.sin(i * 1.7 + r * 9) * drop * 0.04 * Math.sin(i / 4 * Math.PI), -drop * i / 4, 0]))
     tube(m, pts, { sides: 3, radius: t => w * (1 - t * 0.4), cap: 'point', keepRoot: true, paint: t => m.flex(drop + size * 0.3, t * 0.6, ph).skin(0.4, 0.4).ink(ctx.pal.threadAt(t * 0.5)).glow(ctx.pal.glow, 0.15 * A * t * ctx.lit) })
+    const mark = [m.n, m.solid.length, m.veil.length, m.clear.length]
     mk.fn(ctx, m, frame(pts[4], down, [Math.cos(r * TAU), 0, Math.sin(r * TAU)]), size, { pivot: o, axis: down, sway: drop + size * 0.3, along0: 0.6, phase: ph, tone: r, A, K })
-    m.at()
+    m.at(); feet(m, mark, o)
   }
 }
 
