@@ -8,6 +8,7 @@ import { Grower } from '../core/skeleton.js'
 import { arm, ARMS } from '../parts/arms.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { ball, blob, embryo, sphere } from '../parts/swell.js'
+import { ride } from '../parts/ride.js'
 
 const FLOAT = { hover: [0.5, 1], roam: [0.15, 0.6], roll: [0, 0] }
 const tangent = (d, rng) => { const r = rng.dir(); return norm(sub(r, mul(d, dot(r, d)))) }
@@ -143,11 +144,20 @@ defineFamily({
   genes: { arms: [9, 34, 20, 'Seeds', 'shape'], spread: [0.3, 1], hairs: [14, 40, 26, 'Hairs', 'shape'], girth: [0.05, 0.12, 0.08, 'Seed size', 'shape'], ...FLOAT, roam: [0.3, 1], restless: [1, 2], spark: [0.5, 1], run: [0, 0.3] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, n = Math.round(g.arms), kind = ctx.once('kind', r => ({ top: r.pick(['hair', 'plume', 'sail']), cup: r.range(-0.2, 0.5), seed: r.pick(['drop', 'crystal', 'ball', 'club']) })), path = ctx.once('path', r => ({ a: r.range(0, 6), k: r.range(0.6, 1.8) })); ctx.body = { c: [0, H * 0.55, 0], r: H * 0.35 }
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = path.a + t * 5 * path.k, W = H * mix(0.1, 0.42, g.spread) * (0.35 + t), p = [Math.cos(a) * W * 0.5 + rng.range(-1, 1) * W * 0.5, H * mix(0.12, 0.96, t), Math.sin(a) * W * 0.5 + rng.range(-1, 1) * W * 0.5], r = H * g.girth * mix(0.7, 1.15, rng.next()), up = norm(add([0, 1, 0], mul(rng.dir(), 0.3))), ph = rng.next(), f = frame(p, up), amp = H * 0.12 / r
-      m.at(f, r).bind(0, ph); const set = () => m.flex(amp, 1, ph), stalk = 1.5
-      set(); tube(m, [[0, -stalk, 0], [0.03, -stalk * 0.5, 0.02], [0, 0, 0]], { sides: 5, cap: 'none', radius: () => 0.018, paint: s => { set(); m.skin(0.6, 0.5).ink(pal.threadAt(s)).glow(pal.glow, 0.25 * ctx.lit) } }); turned(m, [0, -stalk + 0.02, 0], [0, -1, 0], 0.14, PROFILES[kind.seed], { sides: ctx.sides(9), paint: v => { set(); m.skin(0.6, 0.8).ink(pal.nubAt(0.2 + v * 0.8)).glow(pal.glow2, 0.95 * ctx.lit) } })
-      const h = ctx.count(g.hairs) + 6; if (kind.top === 'sail') surface(m, ctx.k(36, 16), ctx.k(9, 5), (u, v) => { const b = u * TAU, q = v * (1 + 0.1 * Math.cos(b * 8)); return [Math.cos(b) * q, kind.cup * q * q + 0.06 * Math.sin(b * 8) * v, Math.sin(b) * q] }, { loop: true, thin: true, paint: (u, v) => { set(); m.skin(1, 0.6).ink(pal.discAt(v)).glow(pal.glow, (Math.abs(Math.cos(u * TAU * 8)) ** 14 * 0.4 + smooth(0.9, 1, v) * 0.7) * ctx.lit) } })
-      else for (let j = 0; j < h; j++) { const b = j / h * TAU * (kind.top === 'plume' ? 3 : 1), tier = kind.top === 'plume' ? (j % 3) * 0.22 : 0, d = norm([Math.cos(b), kind.cup + tier, Math.sin(b)]); turned(m, [0, tier * 0.5, 0], d, 0.012, [[1, 0], [0.7, 45], [0.4, 78], [0, 84]], { sides: 3, paint: v => { set(); m.skin(0.8, 0.4).ink(pal.threadAt(0.3 + v * 0.7)).glow(pal.glow, v * 0.5 * ctx.lit) } }); if (j % 2) for (const s of [-0.5, 0.5]) turned(m, mul(d, 0.8), norm(add(d, [Math.cos(b + 1.57) * s, 0.2, Math.sin(b + 1.57) * s])), 0.009, [[1, 0], [0, 26]], { sides: 3, paint: v => { set(); m.ink(pal.tip).glow(pal.glow2, v * 0.6 * ctx.lit) } }) } }
+    // The whole generation holds together: each seed's tip is tied to the next by a fine lit thread with a drop of dew at its
+    // lowest point, and the swarm takes one motion from where each point is, so the threads never tear while it pulses and searches.
+    const c = ctx.body.c, tips = [], rhythm = p => clamp(0.5 + 0.42 * ((p[1] - c[1]) * 1.3 + (p[0] + p[2]) * 0.45) / H, 0.03, 0.97)
+    ride(m, p => [H * 0.12, 1, rhythm(p), c, 0, rhythm(p)], () => {
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = path.a + t * 5 * path.k, W = H * mix(0.1, 0.42, g.spread) * (0.35 + t), p = [Math.cos(a) * W * 0.5 + rng.range(-1, 1) * W * 0.5, H * mix(0.12, 0.96, t), Math.sin(a) * W * 0.5 + rng.range(-1, 1) * W * 0.5], r = H * g.girth * mix(0.7, 1.15, rng.next()), up = norm(add([0, 1, 0], mul(rng.dir(), 0.3))), ph = rng.next(), f = frame(p, up), amp = H * 0.12 / r
+        m.at(f, r).bind(0, ph); const set = () => m.flex(amp, 1, ph), stalk = 1.5; tips.push(mad(p, f.y, -r * (stalk + 0.08)))
+        set(); tube(m, [[0, -stalk, 0], [0.03, -stalk * 0.5, 0.02], [0, 0, 0]], { sides: 5, cap: 'none', radius: () => 0.018, paint: s => { set(); m.skin(0.6, 0.5).ink(pal.threadAt(s)).glow(pal.glow, 0.25 * ctx.lit) } }); turned(m, [0, -stalk + 0.02, 0], [0, -1, 0], 0.14, PROFILES[kind.seed], { sides: ctx.sides(9), paint: v => { set(); m.skin(0.6, 0.8).ink(pal.nubAt(0.2 + v * 0.8)).glow(pal.glow2, 0.95 * ctx.lit) } })
+        const h = ctx.count(g.hairs) + 6; if (kind.top === 'sail') surface(m, ctx.k(36, 16), ctx.k(9, 5), (u, v) => { const b = u * TAU, q = v * (1 + 0.1 * Math.cos(b * 8)); return [Math.cos(b) * q, kind.cup * q * q + 0.06 * Math.sin(b * 8) * v, Math.sin(b) * q] }, { loop: true, thin: true, paint: (u, v) => { set(); m.skin(1, 0.6).ink(pal.discAt(v)).glow(pal.glow, (Math.abs(Math.cos(u * TAU * 8)) ** 14 * 0.4 + smooth(0.9, 1, v) * 0.7) * ctx.lit) } })
+        else for (let j = 0; j < h; j++) { const b = j / h * TAU * (kind.top === 'plume' ? 3 : 1), tier = kind.top === 'plume' ? (j % 3) * 0.22 : 0, d = norm([Math.cos(b), kind.cup + tier, Math.sin(b)]); turned(m, [0, tier * 0.5, 0], d, 0.012, [[1, 0], [0.7, 45], [0.4, 78], [0, 84]], { sides: 3, paint: v => { set(); m.skin(0.8, 0.4).ink(pal.threadAt(0.3 + v * 0.7)).glow(pal.glow, v * 0.5 * ctx.lit) } }); if (j % 2) for (const s of [-0.5, 0.5]) turned(m, add([0, tier * 0.5, 0], mul(d, 0.8)), norm(add(d, [Math.cos(b + 1.57) * s, 0.2, Math.sin(b + 1.57) * s])), 0.009, [[1, 0], [0, 26]], { sides: 3, paint: v => { set(); m.ink(pal.tip).glow(pal.glow2, v * 0.6 * ctx.lit) } }) } }
+      m.at()
+      for (let i = 0; i + 1 < tips.length; i++) { const A = tips[i], B = tips[i + 1], sag = dist(A, B) * 0.18, w = H * 0.0016, at = s => add(add(A, mul(sub(B, A), s)), [0, -sag * 4 * s * (1 - s), 0])
+        tube(m, Array.from({ length: 9 }, (_, j) => at(j / 8)), { sides: 4, cap: 'none', radius: () => w, paint: s => m.skin(0.6, 0.5).ink(pal.threadAt(0.4 + s * 0.3)).glow(pal.glow, 0.3 * ctx.lit) })
+        turned(m, at(0.5), [0, -1, 0], w * 2.6, PROFILES.drop, { sides: 5, paint: () => m.skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) }) }
+    })
     m.at()
   },
 })
