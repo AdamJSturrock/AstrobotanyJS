@@ -7,6 +7,7 @@ import { geodome, orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
 import { combtree, gridwood, stairtree } from '../parts/geometric-grid.js'
 import { spongecube } from '../parts/geometric-sponge.js'
+import { foldfern } from '../parts/geometric-fold.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -113,4 +114,13 @@ defineFamily({
   height: [0.6, 3.5], skins: { plain: 3, mottled: 1 }, roots: { web: 3, none: 1 }, nouns: ['dome', 'shell', 'cage', 'pod', 'bubble'],
   genes: { breath: [0.1, 0.5], beat: [0.1, 0.4], tempo: [0.15, 0.4], run: [0.4, 0.9], dots: [0, 0.5], signal: [0.2, 0.5], spark: [0.2, 0.6], restless: [0.3, 1], sharp: [0.4, 0.9], ring: [0, 0.4] },
   build: geodome,
+})
+
+defineFamily({
+  id: 'foldfern', poster: 21, name: 'Foldferns', habitat: 'meadow', echo: 'fan palms, hornbeam buds and the ferns that unroll',
+  about: 'Fronds of crisp pleats on square stalks: fans, accordion fronds still rolled at the tip, pleated stars on the ground. With each slow beat they fold shut and open again like paper, and light lies in the valleys of the folds.',
+  height: [0.3, 1.6], skins: { plain: 3, banded: 1 }, roots: { none: 3, web: 1 }, nouns: ['fold', 'pleat', 'fan', 'fern', 'paper'],
+  genes: { arms: [3, 9, 6, 'Fronds', 'shape'], spread: [0.4, 1],
+    beat: [0.6, 1], tempo: [0.08, 0.2], breath: [0, 0.3], run: [0.3, 0.7], signal: [0.15, 0.4], restless: [0.2, 0.6], wave: [0.2, 0.6], ring: [0, 0.4], sharp: [0.3, 0.7], spark: [0, 0.2] },
+  build: foldfern,
 })
