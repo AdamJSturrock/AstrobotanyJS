@@ -102,8 +102,8 @@ export function closedTube(m, pts, { radius = () => 0.04, sides = 10, section, f
 
 /** A curved sepal calyx dressing the joint where a stalk meets a bloom, pod or horizon. stem: sepals are stems round their
  *  midribs, for a calyx on the ground that must not beat against what lies there. */
-export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0.75, dark = 0.7, glow = 0.15, phase = 0, stem = false } = {}) {
-  const { pal } = ctx; m.at(f, R)
+export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0.75, dark = 0.7, glow = 0.15, phase = 0, stem = false, pivot, fit } = {}) {
+  const { pal } = ctx; m.at(f, R); if (pivot) m.anchor(pivot[0], pivot[1])
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a)
     const at = (s, v) => {
@@ -116,7 +116,8 @@ export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0
       thin: true, paint: (u, v) => {
         const edge = Math.abs(u - 0.5) * 2, c = pal.stemAt(clamp(0.12 + v * 0.55)).map(x => x * dark)
         if (stem) m.root(at(0, v), UP, false)
-        m.flex(L * 0.12, v, phase + a / TAU).skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.82, 1, edge) * glow * ctx.lit)
+        if (fit) { const [amp, al, ph] = fit(m.world(at((u - 0.5) * 2, v))); m.flex(amp / R, al, ph) } else m.flex(L * 0.12, v, phase + a / TAU)
+        m.skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.82, 1, edge) * glow * ctx.lit)
       },
     })
   }
@@ -348,13 +349,10 @@ function cr2(pts, u) {
   return [0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))
 }
 
-/**
- * Exact classic translucent Klein bottle seed pod: smooth rounded bottom lip joining outer belly
- * to inner funnel, graceful swan neck piercing cleanly back through the belly wall, glowing entry
- * collar, and a lit seed-chandelier suspended inside.
- */
-export function kleinPod(ctx, m, f, R, o) {
-  const { rng, pal, lit } = ctx, tall = o.tall ?? 1.2, belly = o.belly ?? 0.56, neck = o.neck ?? 0.13, mouth = o.mouth ?? 0.25, reach = o.reach ?? 0.96, ribs = o.ribs ?? 8, ph = o.phase ?? rng.next(), seed = rng.range(0, 99)
+/** Profile of a Klein bottle pod in its own plane: sample(v) -> { cx, cy, nx, ny, r, zone, s } for v 0..1 from the outer lip, up
+ *  the belly, over the swan neck, back through the belly wall and down the inner funnel to the lip again. */
+function kleinShape(o) {
+  const tall = o.tall ?? 1.2, belly = o.belly ?? 0.56, neck = o.neck ?? 0.13, mouth = o.mouth ?? 0.25, reach = o.reach ?? 0.96
   const ctrl = [
     [0.14 * reach, 0.64 * tall], [0, tall], [0.14 * reach, 1.36 * tall],
     [0.60 * reach, 1.48 * tall], [0.98 * reach, 1.12 * tall], [0.84 * reach, 0.64 * tall],
@@ -374,23 +372,64 @@ export function kleinPod(ctx, m, f, R, o) {
     const s = (v - 0.78) / 0.22
     return { cx: 0, cy: tall * 0.34 * (1 - Math.sin(s * Math.PI * 0.5)), nx: -1, ny: 0, r: neck + (mouth - neck) * (1 - Math.cos(s * Math.PI * 0.5)), zone: 2, s }
   }
+  return { sample, tall, belly, neck, mouth }
+}
+/** Where a pod's drop hangs, in the pod's local units: from the lowest point of the lip, straight down. Null if no room. */
+export function dropPath(f, o) {
+  if (!o.drop) return null
+  const mouth = o.mouth ?? 0.25, down = toLocal({ ...f, o: [0, 0, 0] }, [0, -1, 0]), side = norm([down[0], 0, down[2]]), lipP = len(side) > 1e-3 ? mul(side, mouth * 0.98) : [mouth * 0.98, 0, 0]
+  const L = Math.min(o.drop * 0.9, 0.38)
+  return L > 0.1 ? { lipP, down, end: mad(lipP, down, L) } : null
+}
+/** World points over a pod's shell in frame f at scale R, for keeping pods clear of each other. */
+export function kleinCloud(f, R, o, nu = 16, nv = 40) {
+  const { sample } = kleinShape(o), out = []
+  for (let j = 0; j <= nv; j++) { const q = sample(j / nv); for (let i = 0; i < nu; i++) { const a = i / nu * TAU, c = Math.cos(a) * q.r; out.push(toWorld(f, mul([q.cx + c * q.nx, q.cy + c * q.ny, Math.sin(a) * q.r], R))) } }
+  const dp = dropPath(f, o); if (dp) for (let t = 0; t <= 1.0001; t += 0.125) out.push(toWorld(f, mul(mad(lerp(dp.lipP, dp.end, t), dp.down, t * 0.1), R)))
+  return out
+}
 
+/**
+ * Translucent Klein bottle seed pod: rounded bottom lip joining the outer belly to the inner funnel, a swan neck piercing back
+ * through the belly wall, a glowing collar where it does, and lit seeds standing inside on threads from the inner funnel.
+ * The whole pod is one body that pivots at its lip, f.o, where its stalk holds it; each piece takes its beat from its height.
+ * o.hold: radius of the stalk (or cord) that enters the lip along -f.y. o.drop: room below the lip (in R) for a hanging drop.
+ */
+export function kleinPod(ctx, m, f, R, o) {
+  const { rng, pal, lit } = ctx, { sample, tall, belly, neck, mouth } = kleinShape(o), ribs = o.ribs ?? 8, ph = o.phase ?? rng.next(), seed = rng.range(0, 99)
+  const al = p => clamp(Math.abs(p[1]) / (tall * 1.5)), fx = p => m.flex(0.06, al(p), ph)
   m.at(f, R)
-  // Lit interior first so it shines cleanly through the glass shell.
-  const nSeeds = ctx.count(12) + 4, coreY = tall * 0.58
-  for (let i = 0; i < nSeeds; i++) {
-    const t = (i + 0.5) / nSeeds, a = i * GOLDEN + seed, rad = belly * mix(0.28, 0.54, Math.sin(t * Math.PI))
-    const p = [Math.cos(a) * rad, mix(tall * 0.28, tall * 0.86, t), Math.sin(a) * rad]
-    const anchor = [Math.cos(a) * neck * 0.7, Math.min(tall * 0.4, p[1] - 0.14), Math.sin(a) * neck * 0.7]
-    tube(m, [anchor, lerp(anchor, p, 0.5), p], {
-      keepRoot: true, sides: 4, cap: 'none', radius: () => 0.012,
-      paint: s => m.flex(0.04, s, ph).skin(0.7, 0.8).ink(pal.threadAt(s)).glow(pal.glow, (0.4 + 0.4 * s) * lit),
-    })
-    turned(m, p, norm(sub(p, [0, coreY, 0])), mix(0.065, 0.038, Math.abs(t - 0.5) * 2), PROFILES.ball, {
-      sides: ctx.sides(8), paint: v => m.flex(0.05, 1, ph + t * 0.2).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(i % 2 ? pal.glow2 : pal.glow, (0.75 + 0.25 * v) * lit),
+  // A cup of sepals sheathes the stalk, closes under the lip and clasps the foot of the belly, so pod and stalk are one.
+  const nS = 6, nk = clamp((o.hold ?? R * 0.03) / R, 0.01, 0.12), cupTo = rng.range(0.16, 0.26)
+  for (let i = 0; i < nS; i++) {
+    const a0 = i / nS * TAU + seed
+    surface(m, ctx.k(6, 4), ctx.k(14, 7), (u, v) => {
+      const sx = (u - 0.5) * 2, q = sample(0.36 * cupTo * clamp((v - 0.3) / 0.7)), t = clamp(v / 0.3)
+      const r = v < 0.3 ? mix(nk * 1.2, mouth * 1.04 + 0.012, t ** 1.6) : q.r * 1.04 + 0.012, y = v < 0.3 ? mix(-0.16, 0, t ** 0.8) : q.cy
+      const a = a0 + sx * (TAU / nS) * (0.58 - 0.18 * v) * Math.sin(Math.PI * mix(0.5, 1, v)) ** 0.6
+      return [Math.cos(a) * r, y, Math.sin(a) * r]
+    }, {
+      thin: true, paint: (u, v, p) => {
+        const edge = Math.abs(u - 0.5) * 2, c = pal.stemAt(clamp(0.12 + v * 0.55)).map(x => x * 0.72)
+        fx(p).skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.82, 1, edge) * 0.3 * lit)
+      },
     })
   }
-  // Glowing healing gasket collar right where the swan neck pierces the belly wall.
+  // Lit seeds stand on threads that rise from the wall of the inner funnel.
+  const nSeeds = ctx.count(12) + 4, coreY = tall * 0.58, funnel = y => { const s = Math.asin(clamp(1 - y / (tall * 0.34))) / (Math.PI * 0.5); return neck + (mouth - neck) * (1 - Math.cos(s * Math.PI * 0.5)) }
+  for (let i = 0; i < nSeeds; i++) {
+    const t = (i + 0.5) / nSeeds, a = i * GOLDEN + seed, rad = belly * mix(0.28, 0.54, Math.sin(t * Math.PI))
+    const p = [Math.cos(a) * rad, mix(tall * 0.28, tall * 0.86, t), Math.sin(a) * rad], y0 = Math.min(tall * 0.3, p[1] - 0.14) * rng.range(0.6, 1)
+    const anchor = [Math.cos(a) * funnel(y0) * 0.97, y0, Math.sin(a) * funnel(y0) * 0.97], sz = mix(0.065, 0.038, Math.abs(t - 0.5) * 2)
+    tube(m, [anchor, add(lerp(anchor, p, 0.5), [0, 0.04, 0]), p], {
+      keepRoot: true, sides: 4, cap: 'round', radius: s => 0.012 * Math.sqrt(smooth(0, 0.1, s)),
+      paint: (s, ang, q) => fx(q).skin(0.7, 0.8).ink(pal.threadAt(s)).glow(pal.glow, (0.4 + 0.4 * s) * lit),
+    })
+    turned(m, mad(p, norm(sub(p, [0, coreY, 0])), -sz * 0.6), norm(sub(p, [0, coreY, 0])), sz, PROFILES.ball, {
+      sides: ctx.sides(8), paint: () => fx(p).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(i % 2 ? pal.glow2 : pal.glow, 0.9 * lit),
+    })
+  }
+  // Glowing collar right where the swan neck pierces the belly wall.
   const bellyAtY = y => {
     const s = Math.acos(clamp(1 - y / tall, 0, 1)) / (Math.PI * 0.5)
     const g = Math.sin(s * Math.PI) * (0.65 + 0.35 * Math.cos(s * Math.PI))
@@ -401,14 +440,14 @@ export function kleinPod(ctx, m, f, R, o) {
     const q = sample(mix(0.62, 0.77, i / 40))
     if (q.cx <= bellyAtY(q.cy)) { pierce = q; break }
   }
-  const ptang = [-pierce.ny, pierce.nx, 0], pf = frame([pierce.cx, pierce.cy, 0], ptang)
+  const pf = frame([pierce.cx, pierce.cy, 0], [-pierce.ny, pierce.nx, 0])
   const nCol = ctx.k(24, 12), colPts = Array.from({ length: nCol }, (_, i) => {
     const a = i / nCol * TAU, r = pierce.r * 1.12
     return add(pf.o, add(mul(pf.x, Math.cos(a) * r), mul(pf.z, Math.sin(a) * r)))
   })
   closedTube(m, colPts, {
     sides: ctx.sides(6), keepRoot: true, radius: () => neck * 0.24,
-    paint: t => m.flex(0.03, 0.5, ph).skin(0.7, 0.9, 0.3).ink(pal.rim).glow(pal.glow2, (0.75 + 0.2 * Math.sin(t * TAU * 4)) * lit),
+    paint: (t, a, q) => fx(q).skin(0.7, 0.9, 0.3).ink(pal.rim).glow(pal.glow2, (0.75 + 0.2 * Math.sin(t * TAU * 4)) * lit),
   })
 
   // Translucent Klein bottle shell.
@@ -425,9 +464,22 @@ export function kleinPod(ctx, m, f, R, o) {
       const lip = q.zone === 2 ? smooth(0.65, 1, q.s) : q.zone === 0 ? smooth(0.14, 0, q.s) : 0
       const inner = q.zone === 2 ? 0.75 : q.zone === 1 && q.s > 0.72 ? 0.65 : 0
       const c = pal.discAt(clamp(0.22 + v * 0.55 + vein * 0.25))
-      m.flex(0.06, Math.min(1, p[1] / (tall * 1.5)), ph).skin(0.94 - vein * 0.42 - lip * 0.2, 0.98, 0.35).ink(ctx.mark(c, m.world(p), v), 1).glow(inner > 0.4 ? pal.glow2 : pal.glow, clamp(vein * 0.55 + lip * 0.7 + inner * 0.45) * lit)
+      fx(p).skin(0.94 - vein * 0.42 - lip * 0.2, 0.98, 0.35).ink(ctx.mark(c, m.world(p), v), 1).glow(inner > 0.4 ? pal.glow2 : pal.glow, clamp(vein * 0.55 + lip * 0.7 + inner * 0.45) * lit)
     },
   })
+
+  // A drop hanging by a thread from the lowest point of the lip; it swings from there, still part of the pod.
+  const dp = dropPath(f, o)
+  if (dp) {
+    const { lipP, down, end } = dp, L = dist(lipP, end), sz = 0.05, amp = 0.2
+    {
+      tube(m, [lipP, mad(lipP, down, L * 0.5), end], {
+        keepRoot: true, sides: 4, cap: 'none', radius: s => mix(0.018, 0.012, s) * Math.sqrt(smooth(0, 0.15, s)),
+        paint: s => m.flex(amp, s, ph).skin(0.8, 0.9).ink(pal.threadAt(s)).glow(pal.glow, (0.35 + 0.5 * s) * lit),
+      })
+      turned(m, mad(end, down, -sz * 0.3), down, sz, PROFILES.drop, { sides: 7, paint: () => m.flex(amp, 1, ph).skin(0.85, 1).ink(pal.tip).glow(pal.glow2, 0.95 * lit) })
+    }
+  }
   m.at()
 }
 

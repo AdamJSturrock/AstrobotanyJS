@@ -7,7 +7,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { arm } from '../parts/arms.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { bough, ride } from '../parts/ride.js'
-import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusKnotPts } from '../parts/exotic.js'
+import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroHead, stemmed, torusKnotPts } from '../parts/exotic.js'
 
 const UP = [0, 1, 0]
 
@@ -258,63 +258,80 @@ defineFamily({
     const r0 = clamp(H * g.girth, H * 0.008, H * 0.032), a0 = rng.range(0, TAU), sz = clamp(g.tipSize, 0.7, 1.3), lo = ctx.once('leaf', leafShape)
     roots(ctx, m, foot(r0 * 2))
 
-    const addPod = (c, dir, R, ph, fBind, id, hang = false) => {
-      const f = frame(c, dir, [Math.cos(a0 + ph * TAU), 0, Math.sin(a0 + ph * TAU)])
-      m.bind(fBind, ph)
-      calyx(ctx, m, { ...f, o: mad(c, f.y, -R * 0.04) }, R * 0.52, { n: 6, len: 0.78, width: 0.24, flare: 0.72, dark: 0.72, glow: 0.3, phase: ph })
-      kleinPod(ctx.fork('kp' + id), m, f, R, { ...po, phase: ph })
-      // Dripping luminous spore-drop from the bottom lip (or top if hanging).
-      const dropY = toWorld(f, [0, -R * 0.28, 0])[1]
-      if (!hang && dropY > H * 0.04) {
-        const dp = mad(c, f.y, -R * 0.06), end = add(dp, [0, -Math.min(dp[1] - H * 0.03, R * 0.38), 0])
-        m.at().bind(fBind, ph)
-        tube(m, [dp, lerp(dp, end, 0.5), end], { sides: 4, cap: 'none', radius: () => R * 0.015, paint: s => m.flex(R * 0.12, s, ph).skin(0.8, 0.9).ink(pal.threadAt(s)).glow(pal.glow, (0.35 + 0.5 * s) * lit) })
-        turned(m, end, [0, -1, 0], R * 0.045, PROFILES.drop, { sides: 7, paint: () => m.flex(R * 0.12, 1, ph).skin(0.85, 1).ink(pal.tip).glow(pal.glow2, 0.95 * lit) })
-      }
-    }
+    // A standing pod lets a drop hang from its lip.
+    const addPod = (f, R, ph, id, hold, hang = false) => kleinPod(ctx.fork('kp' + id), m, f, R, { ...po, phase: ph, hold, drop: hang ? 0 : (f.o[1] - H * 0.05) / R })
+    // Glass must not run through glass: a pod is placed only where it, and its stalk, keep clear of every pod and stalk so far.
+    // Stalks and leaves are kept as dense lines with their radius.
+    const pods = [], canes = [], gap = H * 0.03, line = (pts, r) => ({ pts: even(pts, Math.max(4, Math.ceil(pts.reduce((l, p, i) => l + (i ? dist(p, pts[i - 1]) : 0), 0) / (H * 0.01)))), r })
+    const far = (A, B, d) => A.every(p => B.every(q => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 > d * d))
+    const clear = (cloud, cane) => pods.every(P => far(cloud, P, gap) && (!cane || far(cane.pts, P, gap + cane.r))) && canes.every(C => far(cloud, C.pts, gap + C.r))
+    const hint = ph => [Math.cos(a0 + ph * TAU), 0, Math.sin(a0 + ph * TAU)]
 
     if (plan === 'lantern') {
-      const B = bough(ctx, m, { span: mix(0.36, 0.52, g.spread), girth: clamp(g.girth * 1.4, 0.016, 0.032) })
+      const w = H * clamp(g.girth * 1.4, 0.016, 0.032), B = bough(ctx, m, { span: mix(0.36, 0.52, g.spread), girth: w / H })
       const k = clamp(Math.round(g.arms), 2, 4)
+      canes.push(line(B.pts, w))
       straps(ctx, m, B.at(0), 5, H * 0.22, H * 0.026, 0.1)
       for (let i = 0; i < k; i++) {
         const t = mix(0.38, 0.92, k > 1 ? i / (k - 1) : 0.65), hook = B.at(t)
-        const R = Math.min(H * mix(0.21, 0.14, i / k) * sz, Math.max(H * 0.08, (hook[1] - H * 0.14) / (po.tall * 1.68)))
-        const cord = Math.min(hook[1] - R * po.tall * 1.65 - H * 0.05, H * rng.range(0.08, 0.18))
-        if (cord < H * 0.025) continue
-        const podTop = [hook[0], hook[1] - cord, hook[2]], ph = i / k
+        let R = Math.min(H * mix(0.21, 0.14, i / k) * sz, Math.max(H * 0.08, (hook[1] - H * 0.14) / (po.tall * 1.68)))
+        const cord = Math.min(hook[1] - R * po.tall * 1.65 - H * 0.05, H * rng.range(0.1, 0.2))
+        if (cord < gap + w * 1.3) continue
+        const podTop = [hook[0], hook[1] - cord, hook[2]], ph = i / k, dir = norm([rng.range(-0.18, 0.18), -1, rng.range(-0.18, 0.18)])
+        let f = frame(podTop, dir, hint(ph)), cloud = kleinCloud(f, R, po)
+        for (let n = 0; n < 4 && !clear(cloud); n++) { R *= 0.85; cloud = kleinCloud(f, R, po) }
+        if (!clear(cloud)) continue
+        pods.push(cloud)
+        // Cord and pod hang from the hook as one thing, every point swinging by how far below it lies.
         ride(m, p => [H * 0.08, clamp((hook[1] - p[1]) / (cord + R * po.tall * 1.5)), ph, hook], () => {
           m.at().bind(t * 0.35, ph)
-          tube(m, [hook, lerp(hook, podTop, 0.5), podTop], { keepRoot: true, sides: 5, cap: 'none', radius: () => r0 * 0.25, paint: s => m.skin(0.6, 0.7).ink(pal.threadAt(s)).glow(pal.glow, 0.4 * lit) })
-          addPod(podTop, norm([rng.range(-0.18, 0.18), -1, rng.range(-0.18, 0.18)]), R, ph, t * 0.35, i, true)
+          tube(m, [hook, lerp(hook, podTop, 0.5), podTop], { keepRoot: true, sides: 5, cap: 'round', radius: () => r0 * 0.25, paint: s => m.skin(0.6, 0.7).ink(pal.threadAt(s)).glow(pal.glow, 0.4 * lit) })
+          addPod(f, R, ph, i, r0 * 0.25, true)
         })
       }
     } else if (plan === 'twin') {
       const base = [0, H * 0.24, 0], R = H * 0.31 * sz
       stalk(ctx, m, curve([[0, 0, 0], [0, H * 0.12, 0], base], ctx.k(14, 6)), r0 * 1.6, r0 * 1.2, { f0: 0, f1: 0.14, ph: 0.1, dark: 0.85 })
       straps(ctx, m, [0, 0, 0], 7, H * 0.26, H * 0.032, 0.2)
-      for (const s of [-1, 1]) {
-        const out = [Math.cos(a0) * s, 0, Math.sin(a0) * s], top = add(base, add(mul(out, R * 0.56), [0, H * 0.14, 0]))
-        stalk(ctx, m, curve([base, add(lerp(base, top, 0.5), [0, H * 0.04, 0]), top], ctx.k(12, 6)), r0 * 0.9, r0 * 0.55, { f0: 0.14, f1: 0.28, ph: s > 0 ? 0.2 : 0.7, flare: 0.1 })
-        const f = frame(top, norm(add(UP, mul(out, 0.22))), mul(out, 1))
-        m.bind(0.28, s > 0 ? 0.2 : 0.7)
-        calyx(ctx, m, f, R * 0.5, { n: 6, len: 0.75, width: 0.24, flare: 0.75, dark: 0.72, glow: 0.3 })
-        kleinPod(ctx.fork('tw' + s), m, f, R * (s > 0 ? 1 : 0.84), { ...po, phase: s > 0 ? 0.2 : 0.7 })
+      // Two pods leaning apart, pushed further out until their glass is clear of each other.
+      let spread = 0.56, F
+      for (let n = 0; n < 8; n++) {
+        F = [-1, 1].map(sgn => { const out = [Math.cos(a0) * sgn, 0, Math.sin(a0) * sgn], top = add(base, add(mul(out, R * spread), [0, H * 0.14, 0])); return { sgn, out, top, f: frame(top, norm(add(UP, mul(out, 0.22 + n * 0.04))), out), R: R * (sgn > 0 ? 1 : 0.84) } })
+        if (pods.length = 0, pods.push(kleinCloud(F[0].f, F[0].R, { ...po, drop: (F[0].top[1] - H * 0.05) / F[0].R })), clear(kleinCloud(F[1].f, F[1].R, { ...po, drop: (F[1].top[1] - H * 0.05) / F[1].R }))) break
+        spread += 0.12
+      }
+      for (const { sgn, out, top, f, R: Rp } of F) {
+        stalk(ctx, m, curve([base, add(lerp(base, top, 0.5), [0, H * 0.04, 0]), mad(top, f.y, -Rp * 0.12), top], ctx.k(12, 6)), r0 * 0.9, r0 * 0.55, { f0: 0.14, f1: 0.28, ph: sgn > 0 ? 0.2 : 0.7, flare: 0.1, inside: r0 * 1.3 })
+        m.bind(0.28, sgn > 0 ? 0.2 : 0.7); addPod(f, Rp, sgn > 0 ? 0.2 : 0.7, 'tw' + sgn, r0 * 0.55)
       }
     } else {
       const k = plan === 'nodding' ? clamp(Math.round(g.arms * 0.6), 1, 3) : clamp(Math.round(g.arms), 3, 5)
       straps(ctx, m, [0, 0, 0], rng.int(5, 8), H * rng.range(0.2, 0.32), H * 0.028, 0.1)
       for (let i = 0; i < k; i++) {
-        const q = k > 1 ? i / (k - 1) : 0, a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
-        const h = H * mix(0.56, 0.32, q) * rng.range(0.9, 1.06), R = H * mix(0.29, 0.16, q) * sz / Math.max(1, k ** 0.22)
-        const sp = H * g.spread * mix(0.08, 0.34, q), top = [out[0] * sp, h, out[2] * sp]
-        const pts = curve([[out[0] * r0, 0, out[2] * r0], [out[0] * sp * 0.35, h * 0.45, out[2] * sp * 0.35], [out[0] * sp * 0.8, h * 0.84, out[2] * sp * 0.8], top], ctx.k(18, 8))
+        const q = k > 1 ? i / (k - 1) : 0, R0 = H * mix(0.29, 0.16, q) * sz / Math.max(1, k ** 0.22), h0 = H * mix(0.56, 0.32, q) * rng.range(0.9, 1.06), j0 = rng.range(0.2, 0.45)
+        let put = null
+        for (let n = 0; n < 12 && !put; n++) {
+          // Each try turns further round, reaches further out and shrinks a little.
+          const a = a0 + i * GOLDEN + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.55, out = [Math.cos(a), 0, Math.sin(a)], R = R0 * 0.93 ** n, h = h0 * (1 + (n % 3 - 1) * 0.08)
+          const sp = H * g.spread * mix(0.08, 0.34, q) + H * 0.04 * n, top = [out[0] * sp, h, out[2] * sp], dir = norm(add(UP, mul(out, j0 + n * 0.03)))
+          const pts = curve([[out[0] * r0, 0, out[2] * r0], [out[0] * sp * 0.35, h * 0.45, out[2] * sp * 0.35], [out[0] * sp * 0.8, h * 0.84, out[2] * sp * 0.8], mad(top, dir, -R * 0.12), top], ctx.k(18, 8))
+          const f = frame(top, dir, hint(a / TAU)), cloud = kleinCloud(f, R, { ...po, drop: (top[1] - H * 0.05) / R })
+          if (clear(cloud, line(pts.slice(2), r0))) put = { a, out, R, h, pts, f, cloud }
+        }
+        if (!put) continue
+        const { a, out, R, pts, f, cloud } = put; pods.push(cloud); canes.push(line(pts.slice(2), r0))
         stalk(ctx, m, pts, r0 * mix(1.15, 0.75, q), r0 * 0.48, { f0: 0, f1: 0.42, ph: a / TAU, dark: 0.82 })
         if (plan === 'bouquet') {
-          const mid = pts[Math.floor(pts.length * 0.55)], y = norm(add(out, [0, 0.6, 0])), z = norm(cross(y, [-out[2], 0, out[0]]))
-          m.bind(0.22, a / TAU); leaf(ctx, m, { o: mid, y, z, x: cross(y, z) }, H * 0.13, lo, { phase: a / TAU })
+          // A leaf grows from the stalk where it stays clear of every pod; if there is no such place it is left off.
+          const L = H * 0.13, side = [-out[2], 0, out[0]]
+          for (const [t, s2] of [[0.55, 1], [0.42, 1], [0.42, -1], [0.3, 1], [0.3, -1], [0.66, -1]]) {
+            const mid = pts[Math.floor(pts.length * t)], y = norm(add(mul(add(out, mul(side, (1 - s2) * 0.9)), 1), [0, 0.6, 0])), z = norm(cross(y, side)), x = cross(y, z)
+            const blade = []; for (let v = 0.2; v <= 1.15; v += 0.1) for (const w of [-0.3, 0, 0.3]) blade.push(add(mid, add(mul(y, v * L), mul(x, w * L))))
+            if (!pods.every(P => far(blade, P, gap))) continue
+            m.bind(0.22, a / TAU); leaf(ctx, m, { o: mid, y, z, x }, L, lo, { phase: a / TAU, stalk: 0.02 }); canes.push({ pts: blade, r: 0 }); break
+          }
         }
-        addPod(top, norm(add(UP, mul(out, rng.range(0.2, 0.45)))), R, a / TAU, 0.42, i)
+        m.bind(0.42, a / TAU); addPod(f, R, a / TAU, i, r0 * 0.48)
       }
     }
     m.at()
