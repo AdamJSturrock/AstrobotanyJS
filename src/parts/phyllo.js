@@ -104,8 +104,9 @@ export function reangleSkeleton(sk, g, name) {
     if (roots.length >= 2) {
       const a0 = roots[0].cur
       for (let k = 0; k < roots.length; k++) {
-        const delta = wrapPi(a0 + k * step - roots[k].cur)
-        rotateSubtree(limbs, children, roots[k].idx, [0, 0, 0], UP, delta)
+        // Right-handed rotate around +Y moves +X toward -Z, so increasing atan2(z, x) requires a negated angle.
+        const rot = -wrapPi(a0 + k * step - roots[k].cur)
+        rotateSubtree(limbs, children, roots[k].idx, [0, 0, 0], UP, rot)
       }
     }
   }
@@ -138,18 +139,18 @@ export function reangleSkeleton(sk, g, name) {
       for (let k = 0; k < items.length; k++) {
         const it = items[k]
         let target = a0 + k * step
-        // If two branches share nearly the exact same fork point and land on the same rank (e.g. vase at 180°), stagger tilt slightly so they fan instead of overlapping.
+        // If two branches share nearly the exact same fork point and land on the same rank (e.g. vase at 120°/180°), stagger azimuth and tilt cleanly so they fan instead of colliding.
         let overlap = 0
         for (const prev of placed) {
-          if (dist(prev.p, it.hit.p) < H * 0.03 && Math.abs(wrapPi(target - prev.a)) < 0.22) overlap++
+          if (dist(prev.p, it.hit.p) < H * 0.04 && Math.abs(wrapPi(target - prev.a)) < 0.28) overlap++
         }
-        if (overlap > 0) target += (overlap % 2 ? 1 : -1) * Math.ceil(overlap / 2) * 0.1
-        const delta = wrapPi(target - it.cur)
-        rotateSubtree(limbs, children, it.idx, it.hit.p, it.f.y, delta)
+        if (overlap > 0) target += (overlap % 2 ? 1 : -1) * Math.ceil(overlap / 2) * 0.16
+        const rot = -wrapPi(target - it.cur)
+        rotateSubtree(limbs, children, it.idx, it.hit.p, it.f.y, rot)
         if (overlap > 0) {
           const outDir = norm(add(mul(it.f.x, Math.cos(target)), mul(it.f.z, Math.sin(target))))
           const tiltAx = norm(cross(it.f.y, outDir))
-          if (len(tiltAx) > 0.5) rotateSubtree(limbs, children, it.idx, it.hit.p, tiltAx, (overlap % 2 ? 1 : -1) * Math.min(0.24, Math.ceil(overlap / 2) * 0.11))
+          if (len(tiltAx) > 0.5) rotateSubtree(limbs, children, it.idx, it.hit.p, tiltAx, (overlap % 2 ? 1 : -1) * Math.min(0.36, Math.ceil(overlap / 2) * 0.16))
         }
         placed.push({ p: it.hit.p, a: target })
       }
@@ -176,13 +177,15 @@ function makeGrid(P, indices, cell) {
     const l = map.get(k); l ? l.push(i) : map.set(k, [i])
   }
   return {
-    nearest(p, maxDist) {
+    nearest(p, maxDist, ok = null) {
       const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell), cz = Math.floor(p[2] / cell), R = Math.min(3, Math.ceil(maxDist / cell))
       let best = maxDist * maxDist, at = -1
       for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) for (let dz = -R; dz <= R; dz++) {
         const list = map.get(key(cx + dx, cy + dy, cz + dz)); if (!list) continue
         for (let q = 0; q < list.length; q++) {
-          const i = list[q], ex = P[i * 3] - p[0], ey = P[i * 3 + 1] - p[1], ez = P[i * 3 + 2] - p[2], e = ex * ex + ey * ey + ez * ez
+          const i = list[q]
+          if (ok && !ok(i)) continue
+          const ex = P[i * 3] - p[0], ey = P[i * 3 + 1] - p[1], ez = P[i * 3 + 2] - p[2], e = ex * ex + ey * ey + ez * ez
           if (e < best) { best = e; at = i }
         }
       }
@@ -221,7 +224,7 @@ function addedComponents(m, from, t0) {
 }
 
 /** Apply rigid rotation around (origin, axis) by angle plus optional translation shift to vertex positions, normals and pivots. */
-function transformVerts(m, verts, origin, axis, angle, shift = null, phaseDelta = 0) {
+function transformVerts(m, verts, origin, axis, angle, shift = null, phaseDelta = 0, moveRoot = true) {
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA
   const sx = shift ? shift[0] : 0, sy = shift ? shift[1] : 0, sz = shift ? shift[2] : 0
   for (let k = 0; k < verts.length; k++) {
@@ -231,46 +234,76 @@ function transformVerts(m, verts, origin, axis, angle, shift = null, phaseDelta 
     const n = rotate([N[p3], N[p3 + 1], N[p3 + 2]], axis, angle)
     N[p3] = n[0]; N[p3 + 1] = n[1]; N[p3 + 2] = n[2]
     const rp = rotAround([R[r7], R[r7 + 1], R[r7 + 2]], origin, axis, angle)
-    R[r7] = rp[0] + sx; R[r7 + 1] = rp[1] + sy; R[r7 + 2] = rp[2] + sz
+    // Preserve shared organ pivots anchored at origin so snapping a rim nub never splits it from its head.
+    if (shift && moveRoot && dist(rp, origin) > 1e-4) { R[r7] = rp[0] + sx; R[r7 + 1] = rp[1] + sy; R[r7 + 2] = rp[2] + sz }
+    else { R[r7] = rp[0]; R[r7 + 1] = rp[1]; R[r7 + 2] = rp[2] }
     const ra = rotate([R[r7 + 3], R[r7 + 4], R[r7 + 5]], axis, angle)
     R[r7 + 3] = ra[0]; R[r7 + 4] = ra[1]; R[r7 + 5] = ra[2]
     if (phaseDelta) { const ph = B[i * 4 + 3] + phaseDelta; B[i * 4 + 3] = ph - Math.floor(ph) }
   }
 }
 
-/** Re-angle discrete cover organs along stems to the phyllotaxis angle, snapping safely onto non-circular stems. */
+/** Re-angle discrete cover organs along stems to the phyllotaxis angle, keeping multi-part organs intact and anchored on non-circular stems. */
 function reangleCover(ctx, m, sk, from, t0) {
   if (!isCustomPhyllo(ctx.g) || m.n <= from || !sk?.limbs?.length) return
   const raw = addedComponents(m, from, t0); if (raw.length < 2) return
   const P = m.posA, R = m.rootA, B = m.bindA, H = Math.max(ctx.height || 1, 0.01), step = phylloRad(ctx.g)
 
-  // Merge multi-primitive organs that share one cover spot (bead chains, baubles, tendrils, spine bursts), while keeping whorl blades separate.
-  const groups = new Map(), units = []
-  for (const c of raw) {
-    const i = c.verts[0], r7 = i * 7, b4 = i * 4
-    let near = null, limbIdx = -1
-    for (let li = 0; li < sk.limbs.length; li++) {
-      if (sk.limbs[li].nodes.length < 2) continue
-      const hit = closestOnLimb(sk.limbs[li], [R[r7], R[r7 + 1], R[r7 + 2]])
-      if (hit && (!near || hit.d < near.d)) { near = hit; limbIdx = li }
-    }
-    const offAxis = near ? near.d > near.r * 0.35 : false
-    const key = offAxis
-      ? `r:${Math.round(R[r7] * 500)},${Math.round(R[r7 + 1] * 500)},${Math.round(R[r7 + 2] * 500)}`
-      : B[b4 + 2] > 1e-5
-        ? `b:${Math.round(B[b4] * 1e4)},${Math.round(B[b4 + 1] * 1e4)},${Math.round(B[b4 + 3] * 1e4)}`
-        : null
-    if (key) {
-      let g = groups.get(key)
-      if (!g) { g = { verts: [], first: c.first }; groups.set(key, g); units.push(g) }
-      for (let k = 0; k < c.verts.length; k++) g.verts.push(c.verts[k])
-    } else units.push({ verts: c.verts, first: c.first })
-  }
-  if (units.length < 2) return
-
-  // Build spatial grid of stem vertices written before cover so rotated organs can stay welded on lattice/flesh/ribbed stems.
+  // Spatial grid of stem vertices written before cover so rotated organs stay welded on lattice/flesh/ribbed stems.
   const stemIdx = []; for (let i = 0; i < from; i++) if (!R[i * 7 + 6]) stemIdx.push(i)
   const stemGrid = stemIdx.length ? makeGrid(P, stemIdx, Math.max(H * 0.03, 0.01)) : null
+
+  // Merge multi-primitive organs (bead chains, bauble stalk+globe, tendril cord+tip, spine bursts) with 3-stage union-find.
+  const up = raw.map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[b] = a }
+  const rootMap = new Map(), bindMap = new Map()
+  const owner = new Int32Array(m.n).fill(-1), coverVerts = [], dStem = new Float32Array(raw.length).fill(H)
+  for (let idx = 0; idx < raw.length; idx++) {
+    const c = raw[idx], i = c.verts[0], r7 = i * 7, b4 = i * 4
+    // Stage 1: identical root pivot (e.g. spine bursts sharing s.p).
+    const rk = `${Math.round(R[r7] * 500)},${Math.round(R[r7 + 1] * 500)},${Math.round(R[r7 + 2] * 500)}`
+    const prevR = rootMap.get(rk); if (prevR !== undefined) join(prevR, idx); else rootMap.set(rk, idx)
+    // Stage 2: identical non-zero flex signature (bead chains, baubles stalk+globe, tendrils cord+ball).
+    if (B[b4 + 2] > 1e-5) {
+      const bk = `${Math.round(B[b4] * 1e4)},${Math.round(B[b4 + 1] * 1e4)},${Math.round(B[b4 + 2] * 1e4)},${Math.round(B[b4 + 3] * 1e4)}`
+      const prevB = bindMap.get(bk); if (prevB !== undefined) join(prevB, idx); else bindMap.set(bk, idx)
+    }
+    for (const v of c.verts) { owner[v] = idx; coverVerts.push(v) }
+    if (stemGrid) {
+      const stride = Math.max(1, Math.floor(c.verts.length / 24))
+      let best = H
+      for (let q = 0; q < c.verts.length; q += stride) {
+        const v = c.verts[q], hit = stemGrid.nearest([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], H * 0.03)
+        if (hit && hit.d < best) best = hit.d
+      }
+      dStem[idx] = best
+    }
+  }
+  // Stage 3: geometric safety net — any cover component that does not touch the stem merges into its touching parent component.
+  if (stemGrid && coverVerts.length) {
+    const coverGrid = makeGrid(P, coverVerts, Math.max(H * 0.025, 0.008))
+    const order = raw.map((_, i) => i).sort((a, b) => dStem[b] - dStem[a])
+    for (const idx of order) {
+      if (dStem[idx] <= H * 0.015) continue
+      const c = raw[idx], stride = Math.max(1, Math.floor(c.verts.length / 24))
+      let bestD = H * 0.03, bestComp = -1
+      for (let q = 0; q < c.verts.length; q += stride) {
+        const v = c.verts[q], hit = coverGrid.nearest([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], bestD, u => owner[u] >= 0 && find(owner[u]) !== find(idx))
+        if (hit) { bestD = hit.d; bestComp = owner[hit.idx] }
+      }
+      if (bestComp >= 0) join(bestComp, idx)
+    }
+  }
+  const unitMap = new Map()
+  for (let idx = 0; idx < raw.length; idx++) {
+    const r = find(idx), c = raw[idx]
+    let g = unitMap.get(r)
+    if (!g) unitMap.set(r, g = { verts: [], first: c.first })
+    for (let k = 0; k < c.verts.length; k++) g.verts.push(c.verts[k])
+    if (c.first < g.first) g.first = c.first
+  }
+  const units = [...unitMap.values()]
+  if (units.length < 2) return
 
   const byLimb = new Map()
   for (const u of units) {
@@ -280,7 +313,7 @@ function reangleCover(ctx, m, sk, from, t0) {
     const n = u.verts.length, centroid = [cx / n, cy / n, cz / n]
     // Find vertex of this organ closest to any limb (its attachment foot on the stem).
     let bestHit = null, limbIdx = -1, p0 = centroid
-    const stride = Math.max(1, Math.floor(n / 24))
+    const stride = n <= 128 ? 1 : Math.floor(n / 96)
     for (let k = 0; k < n; k += stride) {
       const i = u.verts[k], vp = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]
       for (let li = 0; li < sk.limbs.length; li++) {
@@ -301,7 +334,7 @@ function reangleCover(ctx, m, sk, from, t0) {
       }
     }
     if (bridge) continue
-    const dOrig = stemGrid ? (stemGrid.nearest(p0, bestHit.r * 2 + H * 0.04)?.d ?? H) : 0
+    const dOrig = stemGrid ? (stemGrid.nearest(p0, bestHit.r * 1.5 + H * 0.03)?.d ?? H) : 0
     ;(byLimb.get(limbIdx) ?? byLimb.set(limbIdx, []).get(limbIdx)).push({ u, hit: bestHit, p0, centroid, dOrig })
   }
 
@@ -318,24 +351,27 @@ function reangleCover(ctx, m, sk, from, t0) {
       if (Math.hypot(rx, rz) < 1e-5) continue
       const cur = Math.atan2(rz, rx)
       if (a0 === null) a0 = cur
-      const target = a0 + k * step, delta = wrapPi(target - cur)
-      const p0New = rotAround(item.p0, item.hit.p, f.y, delta)
-      const cNew = rotAround(item.centroid, item.hit.p, f.y, delta)
-      // Avoid rotating an organ straight into another branch.
+      const target = a0 + k * step, rot = -wrapPi(target - cur)
+      const p0New = rotAround(item.p0, item.hit.p, f.y, rot)
+      const cNew = rotAround(item.centroid, item.hit.p, f.y, rot)
+      // Avoid rotating an organ into another branch.
       let hitsOther = false
       for (let oj = 0; oj < sk.limbs.length; oj++) {
         if (oj === li || sk.limbs[oj].nodes.length < 2) continue
-        const oh = closestOnLimb(sk.limbs[oj], cNew)
-        if (oh && oh.d < oh.r * 1.4 + H * 0.015) { hitsOther = true; break }
+        const oh = closestOnLimb(sk.limbs[oj], cNew), ph = closestOnLimb(sk.limbs[oj], p0New)
+        if ((oh && oh.d < oh.r * 1.6 + H * 0.025) || (ph && ph.d < ph.r * 1.2 + H * 0.015)) { hitsOther = true; break }
       }
       if (hitsOther) continue
       let shift = null
-      if (stemGrid && item.dOrig < item.hit.r * 1.5 + H * 0.03) {
-        const sn = stemGrid.nearest(p0New, item.hit.r * 1.6 + H * 0.03)
-        if (!sn) continue // landed over a lattice hole: leave organ in place so nothing floats
-        if (sn.d > Math.max(item.dOrig * 1.5, H * 0.008)) shift = sub(sn.p, p0New)
+      if (stemGrid && item.dOrig < H * 0.025) {
+        const sn = stemGrid.nearest(p0New, H * 0.025)
+        if (!sn) continue // landed over a lattice hole: leave organ on its strut so nothing floats
+        if (sn.d > Math.max(item.dOrig * 1.4, H * 0.008)) {
+          if (Math.abs(B[sn.idx * 4] - B[item.u.first * 4]) >= 0.08) continue
+          shift = sub(sn.p, p0New)
+        }
       }
-      transformVerts(m, item.u.verts, item.hit.p, f.y, delta, shift)
+      transformVerts(m, item.u.verts, item.hit.p, f.y, rot, shift, 0, true)
     }
   }
 }
@@ -349,12 +385,13 @@ function reangleOrgan(ctx, m, f, R, from, t0) {
   // Separate axis-wrapping main shells (cups, domes, bladders, stalks) from radial sub-organs.
   const shells = [], subs = []
   for (const c of raw) {
-    let cx = 0, cy = 0, cz = 0, octMask = 0, minR = 1e9, maxR = 0
+    let cx = 0, cy = 0, cz = 0, octMask = 0, dOrigin = 1e9
     for (const i of c.verts) {
       const vp = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]
       cx += vp[0]; cy += vp[1]; cz += vp[2]
-      const rel = sub(vp, f.o), rx = dot(rel, f.x), rz = dot(rel, f.z), rr = Math.hypot(rx, rz)
-      if (rr < minR) minR = rr; if (rr > maxR) maxR = rr
+      const rel = sub(vp, f.o), d0 = len(rel)
+      if (d0 < dOrigin) dOrigin = d0
+      const rx = dot(rel, f.x), rz = dot(rel, f.z), rr = Math.hypot(rx, rz)
       if (rr > R * 0.03) octMask |= 1 << (Math.floor(((Math.atan2(rz, rx) + TAU) % TAU) / TAU * 8) & 7)
     }
     const n = c.verts.length, centroid = [cx / n, cy / n, cz / n]
@@ -362,32 +399,56 @@ function reangleOrgan(ctx, m, f, R, from, t0) {
     let octs = 0; for (let b = 0; b < 8; b++) if (octMask & (1 << b)) octs++
     const isShell = octs >= 6 || radC < R * 0.025
     if (isShell) shells.push(c)
-    else subs.push({ ...c, centroid, radC, hC: dot(relC, f.y), cur: Math.atan2(dot(relC, f.z), dot(relC, f.x)) })
+    else subs.push({ ...c, centroid, radC, hC: dot(relC, f.y), dOrigin, cur: Math.atan2(dot(relC, f.z), dot(relC, f.x)) })
   }
   if (subs.length < 2) return
 
   const shellVerts = shells.flatMap(s => s.verts)
   const shellGrid = shellVerts.length ? makeGrid(P, shellVerts, Math.max(R * 0.08, 0.005)) : null
 
-  // Merge compact tip balls sitting right on the far tip of an elongated arm/filament (e.g. lantern arms, pistil filaments).
-  const merged = [], used = new Uint8Array(subs.length)
+  // Merge child sub-organs that sit on another sub-organ rather than on a shell or f.o (e.g. lantern tip balls, pistil anthers).
+  const up = subs.map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  const owner = new Int32Array(m.n).fill(-1), subVerts = []
+  const dAnchor = new Float32Array(subs.length)
   for (let i = 0; i < subs.length; i++) {
-    if (used[i]) continue
-    const a = subs[i], verts = a.verts.slice()
-    let farP = a.centroid, farD = 0, nearD = 1e9
-    for (const v of a.verts) { const vp = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], d = dist(vp, f.o); if (d > farD) { farD = d; farP = vp } if (d < nearD) nearD = d }
-    if (farD - nearD > R * 0.25) {
-      for (let j = i + 1; j < subs.length; j++) {
-        if (used[j]) continue
-        const b = subs[j]
-        if (dist(b.centroid, farP) < R * 0.14 && (!shellGrid || !shellGrid.nearest(b.centroid, R * 0.06))) {
-          used[j] = 1
-          for (let k = 0; k < b.verts.length; k++) verts.push(b.verts[k])
-        }
+    const s = subs[i]
+    for (const v of s.verts) { owner[v] = i; subVerts.push(v) }
+    let ds = 1e9
+    if (shellGrid) {
+      const stride = Math.max(1, Math.floor(s.verts.length / 24))
+      for (let q = 0; q < s.verts.length; q += stride) {
+        const v = s.verts[q], hit = shellGrid.nearest([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], R * 0.12)
+        if (hit && hit.d < ds) ds = hit.d
       }
     }
-    merged.push({ ...a, verts })
+    dAnchor[i] = Math.min(ds, s.dOrigin)
   }
+  if (shellGrid && subVerts.length) {
+    const subGrid = makeGrid(P, subVerts, Math.max(R * 0.06, 0.004))
+    const order = subs.map((_, i) => i).sort((a, b) => dAnchor[b] - dAnchor[a])
+    for (const i of order) {
+      if (dAnchor[i] < R * 0.05) continue
+      const s = subs[i], stride = Math.max(1, Math.floor(s.verts.length / 24))
+      let bestD = R * 0.14, bestComp = -1
+      for (let q = 0; q < s.verts.length; q += stride) {
+        const v = s.verts[q], hit = subGrid.nearest([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], bestD, u => owner[u] >= 0 && find(owner[u]) !== find(i) && dAnchor[owner[u]] < dAnchor[i])
+        if (hit) { bestD = hit.d; bestComp = owner[hit.idx] }
+      }
+      if (bestComp >= 0) up[find(i)] = find(bestComp)
+    }
+  }
+  const mergedMap = new Map()
+  for (let i = 0; i < subs.length; i++) {
+    const r = find(i), s = subs[i]
+    let g = mergedMap.get(r)
+    if (!g) mergedMap.set(r, g = { ...s, verts: s.verts.slice() })
+    else {
+      for (let k = 0; k < s.verts.length; k++) g.verts.push(s.verts[k])
+      if (dAnchor[i] < dAnchor[r]) { g.centroid = s.centroid; g.radC = s.radC; g.cur = s.cur }
+      if (s.first < g.first) g.first = s.first
+    }
+  }
+  const merged = [...mergedMap.values()]
   if (merged.length < 2) return
 
   // Group sub-organs into anatomical classes (dome beads vs rim nubs vs tendrils vs petals).
@@ -416,25 +477,26 @@ function reangleOrgan(ctx, m, f, R, from, t0) {
         const h = binHits[bin]++
         if (h > 0) target += (h % 2 ? 1 : -1) * Math.min(0.26, Math.ceil(h / 2) * 0.032)
       }
-      const delta = wrapPi(target - s.cur)
+      const delta = wrapPi(target - s.cur), rot = -delta
       let shift = null
       if (shellGrid) {
         // Find base vertex closest to the main shell before rotation.
         let baseP = s.centroid, dOrig = 1e9
-        const stride = Math.max(1, Math.floor(s.verts.length / 16))
+        const stride = s.verts.length <= 64 ? 1 : Math.floor(s.verts.length / 48)
         for (let q = 0; q < s.verts.length; q += stride) {
           const v = s.verts[q], vp = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]
           const hit = shellGrid.nearest(vp, R * 0.12)
           if (hit && hit.d < dOrig) { dOrig = hit.d; baseP = vp }
         }
-        if (dOrig < R * 0.09) {
-          const newBase = rotAround(baseP, f.o, f.y, delta)
-          const sn = shellGrid.nearest(newBase, R * 0.42)
+        if (dOrig < R * 0.08) {
+          const newBase = rotAround(baseP, f.o, f.y, rot)
+          const sn = shellGrid.nearest(newBase, R * 0.35)
           if (!sn) continue
-          if (sn.d > Math.max(dOrig * 1.5, R * 0.015)) shift = sub(sn.p, newBase)
+          if (sn.d > Math.max(dOrig * 1.3, R * 0.012)) shift = sub(sn.p, newBase)
         }
       }
-      transformVerts(m, s.verts, f.o, f.y, delta, shift, delta / TAU)
+      // Keep shared head pivot anchored at f.o (moveRoot = false) so snapped sub-organs never slip against their cup.
+      transformVerts(m, s.verts, f.o, f.y, rot, shift, delta / TAU, false)
     }
   }
 }
@@ -462,17 +524,17 @@ function reangleGrowth(ctx, m, sk, from, t0) {
     if (Math.hypot(cx, cz) < 1e-5) continue
     const cur = Math.atan2(cz, cx)
     if (a0 === null) a0 = cur
-    transformVerts(m, u.verts, anchor, UP, wrapPi(a0 + k * step - cur))
+    transformVerts(m, u.verts, anchor, UP, -wrapPi(a0 + k * step - cur))
   }
 }
 
 /** Re-angle root branches around the trunk foot (keeping y = 0 untouched). */
-function reangleRoots(ctx, m, sk, from, t0) {
+function reangleRoots(ctx, m, sk, from, t0, name = '') {
   if (!isCustomPhyllo(ctx.g) || m.n <= from || !sk?.limbs?.length) return
   const raw = addedComponents(m, from, t0); if (raw.length < 2) return
   const P = m.posA, H = Math.max(ctx.height || 1, 0.01), step = phylloRad(ctx.g)
   const foot = sk.limbs[0].nodes[0], anchor = [foot.p[0], 0, foot.p[2]]
-  // Group forking root segments and fork buds into whole root trees by attaching each component whose start sits away from the trunk onto its parent root.
+  // Group forking root segments and fork buds into whole root trees by attaching each outer component onto its parent root.
   const footR = Math.max(foot.r * 1.4, H * 0.035)
   const info = raw.map((c, idx) => {
     let nearP = [P[c.verts[0] * 3], P[c.verts[0] * 3 + 1], P[c.verts[0] * 3 + 2]], nearD = 1e9
@@ -483,23 +545,12 @@ function reangleRoots(ctx, m, sk, from, t0) {
   const owner = new Int32Array(m.n).fill(-1), allVerts = []
   info.forEach((o, idx) => { for (const v of o.c.verts) { owner[v] = idx; allVerts.push(v) } })
   const grid = makeGrid(P, allVerts, Math.max(H * 0.03, 0.01))
-  // Attach child fork segments and buds (whose closest point to the trunk lies outside footR) to the nearest earlier component.
-  for (let i = 0; i < info.length; i++) {
-    const o = info[i]; if (o.nearD <= footR && o.c.verts.length > 64) continue
-    let best = (H * 0.05) ** 2, bestComp = -1
-    const hit = grid.nearest(o.nearP, H * 0.06)
-    if (hit && owner[hit.idx] >= 0 && find(owner[hit.idx]) !== find(i)) bestComp = owner[hit.idx]
-    if (bestComp < 0) {
-      // Search vertices of earlier components directly when the nearest vertex belonged to self.
-      for (let j = 0; j < info.length; j++) {
-        if (find(j) === find(i) || info[j].nearD >= o.nearD) continue
-        for (const v of info[j].c.verts) {
-          const e = (P[v * 3] - o.nearP[0]) ** 2 + (P[v * 3 + 1] - o.nearP[1]) ** 2 + (P[v * 3 + 2] - o.nearP[2]) ** 2
-          if (e < best) { best = e; bestComp = j }
-        }
-      }
-    }
-    if (bestComp >= 0) up[find(i)] = find(bestComp)
+  // Process in ascending nearD so level-1 attaches to level-0, level-2 to level-1, and fork buds to their exact fork.
+  const order = info.map((_, i) => i).sort((a, b) => info[a].nearD - info[b].nearD)
+  for (const i of order) {
+    const o = info[i]; if (o.nearD <= footR || name === 'stilts' || o.nearP[1] > H * 0.08) continue
+    const hit = grid.nearest(o.nearP, H * 0.06, u => owner[u] >= 0 && find(owner[u]) !== find(i) && info[owner[u]].nearD < o.nearD)
+    if (hit) up[find(i)] = find(owner[hit.idx])
   }
   const merged = new Map()
   for (let i = 0; i < info.length; i++) {
@@ -517,14 +568,17 @@ function reangleRoots(ctx, m, sk, from, t0) {
     let cx = 0, cz = 0, maxY = 0
     for (const i of u.verts) { cx += P[i * 3] - anchor[0]; cz += P[i * 3 + 2] - anchor[2]; if (P[i * 3 + 1] > maxY) maxY = P[i * 3 + 1] }
     if (Math.hypot(cx, cz) < 1e-5) continue
-    // If a stilt root attaches high on a strongly leaning trunk, skip it so it stays welded to the trunk.
-    if (maxY > H * 0.14) {
+    // For stilt roots that attach high on a leaning trunk, rotate around their own trunk attachment column so both ends stay anchored.
+    let pivot = anchor
+    if (name === 'stilts' && maxY > H * 0.1) {
       const topNode = sk.limbs[0].nodes.reduce((b, q) => Math.abs(q.p[1] - maxY) < Math.abs(b.p[1] - maxY) ? q : b, foot)
-      if (Math.hypot(topNode.p[0] - foot.p[0], topNode.p[2] - foot.p[2]) > Math.max(foot.r * 0.8, H * 0.03)) continue
+      pivot = [topNode.p[0], 0, topNode.p[2]]
+      cx = 0; cz = 0; for (const i of u.verts) { cx += P[i * 3] - pivot[0]; cz += P[i * 3 + 2] - pivot[2] }
+      if (Math.hypot(cx, cz) < 1e-5) continue
     }
     const cur = Math.atan2(cz, cx)
     if (a0 === null) a0 = cur
-    transformVerts(m, u.verts, anchor, UP, wrapPi(a0 + k * step - cur))
+    transformVerts(m, u.verts, pivot, UP, -wrapPi(a0 + k * step - cur))
   }
 }
 
@@ -576,7 +630,7 @@ export function hookPhyllo() {
       if (!isCustomPhyllo(ctx?.g)) return fn(ctx, m, sk, ...rest)
       const from = m.n, t0 = [m.solid.length, m.veil.length, m.clear.length]
       const out = fn(ctx, m, sk, ...rest)
-      reangleRoots(ctx, m, sk, from, t0)
+      reangleRoots(ctx, m, sk, from, t0, name)
       return out
     }
     WRAPPED.add(w); ROOTS[name] = w

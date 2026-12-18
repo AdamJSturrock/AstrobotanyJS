@@ -12,14 +12,14 @@ Object.assign(GENES, {
   turingScale: [0, 1, 0.5, 'Turing scale', 'skin'],
 })
 
-// Five anchor stops along the live Gray-Scott ridge (Du = 0.8, Dv = 0.4, 9-point isotropic stencil):
+// Five anchor stops along the live Gray-Scott ridge (Du = 0.44, Dv = 0.20, 9-point isotropic stencil):
 // spots -> worms/rosettes -> labyrinth maze -> fingerprints/stripes -> reticulated holes.
 const STOPS = [
-  [0.0, 0.035, 0.0628],
-  [0.25, 0.038, 0.0612],
-  [0.5, 0.042, 0.0602],
-  [0.75, 0.054, 0.0618],
-  [1.0, 0.062, 0.061],
+  [0.0, 0.030, 0.0610],
+  [0.25, 0.036, 0.0608],
+  [0.5, 0.044, 0.0608],
+  [0.75, 0.052, 0.0616],
+  [1.0, 0.060, 0.0622],
 ]
 
 /** Map two 0..1 dials (form, scale) to Gray-Scott (F, k) on the active pattern ridge, plus spatial tiling frequency and stretch. */
@@ -28,28 +28,28 @@ export function turingParams(form = 0.5, scale = 0.5) {
   let i = 1
   while (i < STOPS.length - 1 && STOPS[i][0] < f) i++
   const a = STOPS[i - 1], b = STOPS[i], u = (f - a[0]) / Math.max(1e-6, b[0] - a[0])
-  const F = mix(a[1], b[1], u), k = mix(a[2], b[2], u) + (s - 0.5) * 0.0012
+  const F = mix(a[1], b[1], u), k = mix(a[2], b[2], u) + (s - 0.5) * 0.0006
   const freq = mix(3.0, 0.95, s)
   const stretch = mix(0.75, 1.35, s)
   return { F, k, freq, stretch }
 }
 
 /** Run Gray-Scott reaction-diffusion on a periodic N x N grid. Returns normalized Float32Array in [0, 1]. */
-export function grayScott(F, k, N = 48, steps = 380, rng = new Rng('turing:1')) {
-  const len = N * N, Du = 0.8, Dv = 0.4, FK = F + k
+export function grayScott(F, k, N = 48, steps = 440, rng = new Rng('turing:1')) {
+  const len = N * N, Du = 0.44, Dv = 0.20, FK = F + k
   let u = new Float32Array(len).fill(1), v = new Float32Array(len)
   let u2 = new Float32Array(len), v2 = new Float32Array(len)
-  // Seed a jittered 6x6 lattice of finite-amplitude nuclei so patterns nucleate evenly across the torus.
-  const G = Math.max(4, Math.round(N / 8)), step = N / G
+  // Seed a jittered lattice of 5x5 supercritical nuclei so patterns ignite reliably without starving one another.
+  const G = Math.max(3, Math.round(N / 12)), step = N / G
   for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
-    const cx = Math.floor((gx + rng.range(0.18, 0.82)) * step) % N
-    const cy = Math.floor((gy + rng.range(0.18, 0.82)) * step) % N
-    for (let dy = -1; dy <= 1; dy++) {
+    const cx = Math.floor((gx + rng.range(0.22, 0.78)) * step) % N
+    const cy = Math.floor((gy + rng.range(0.22, 0.78)) * step) % N
+    for (let dy = -2; dy <= 2; dy++) {
       const y = (cy + dy + N) % N
-      for (let dx = -1; dx <= 1; dx++) {
+      for (let dx = -2; dx <= 2; dx++) {
         const idx = y * N + (cx + dx + N) % N
-        u[idx] = 0.48 + rng.range(-0.04, 0.04)
-        v[idx] = 0.36 + rng.range(-0.04, 0.04)
+        u[idx] = 0.50 + rng.range(-0.04, 0.04)
+        v[idx] = 0.50 + rng.range(-0.04, 0.04)
       }
     }
   }
@@ -107,7 +107,7 @@ function paintTuring(ctx, m, amount) {
   const g = ctx.g, H = Math.max(ctx.height, 0.01), pal = ctx.pal, rng = ctx.fork('turing').rng
   const { F, k, freq, stretch } = turingParams(g.turingForm ?? 0.5, g.turingScale ?? 0.5)
   const lowDetail = (ctx.detail ?? 1) < 0.3
-  const field = grayScott(F, k, lowDetail ? 32 : 48, lowDetail ? 260 : 380, rng)
+  const field = grayScott(F, k, lowDetail ? 32 : 48, lowDetail ? 300 : 440, rng)
   if (field.span <= 1e-4) return
   const fx = freq / H, fy = freq * stretch / H
   const ox = rng.range(0, 1), oy = rng.range(0, 1), oz = rng.range(0, 1)
