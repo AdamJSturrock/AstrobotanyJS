@@ -117,7 +117,8 @@ const turn = (v, k, a) => { const c = cos(a), s = sin(a), d = (k[0] * v[0] + k[1
  * Where a rootless plant has got to at time t: { o offset of its middle, axis, angle }. r is its radius, s its own number 0..6.28.
  * No state: ask for any moment. Games can use it to find the plant, the camera to follow it.
  */
-export function wander(t, who, r, s) {
+export function wander(t, who, r0, s) {
+  const r = max(r0, 1e-6)
   if (who.roll > 0) { // round a wide loop in gusts, turning as far as it travels
     const Q = r * (3 + who.roam * 6), d = who.roll * r * 0.9 * (t + 0.6 * sin(t * 0.8 + s)), f = d / Q + s
     return { o: [Q * (sin(f) - sin(s)), r * 0.16 * Math.abs(sin(d / r * 0.9)), Q * (cos(f) - cos(s))], axis: [-sin(f), 0, -cos(f)], angle: d / r }
@@ -142,7 +143,7 @@ const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-9 ? [v
 export const snapTime = snap => 3 * 0.02 ** snap
 /** One flinch, tau seconds after it reached a spot, from a touch held `held` seconds: it snaps in, stays while the hand stays,
  *  always finishing its snap, then comes back over who.recover seconds. 0..1. */
-export function flinch(tau, held, who) { const s = snapTime(who.snap); return ss(0, s, tau) * (1 - ss(0, who.recover, tau - max(held, s))) }
+export function flinch(tau, held, who) { const s = snapTime(who.snap); return ss(0, s, tau) * (1 - ss(0, max(who.recover, 0.05), tau - max(held, s))) }
 /** How many touches a plant still remembers at time t. q: mesh.userData.plant, or anything that keeps { touches, touchedAt }. */
 export const recall = (q, t) => q?.touches ? q.touches * Math.exp(-max(0, t - q.touchedAt) / FORGET) : 0
 /** Count one more touch on a plant at time t (a new contact, not every move). */
@@ -157,7 +158,7 @@ export const senses = who => 9 ** (who.sense - 0.5)
  * Returns levels 0..1, habit included: near(p, flex) at a point of the plant, body(flex) for the whole plant at that height.
  */
 export function touching(m, who, touch, t) {
-  const H = m.height, R = (touch.feel ?? H * 0.3) * senses(who), zone = R + who.ripple * 2 * H, wave = who.ripple * WAVE, lo = m.min ?? [0, 0, 0], hi = m.max ?? [0, H, 0]
+  const H = m.height, R = max(1e-6, (touch.feel ?? H * 0.3) * senses(who)), zone = R + who.ripple * 2 * H, wave = who.ripple * WAVE, lo = m.min ?? [0, 0, 0], hi = m.max ?? [0, H, 0]
   const habit = 1 / (1 + who.memory * (touch.touches ?? 0) * 0.8), gain = ss(0.5, 0.75, who.sense)
   // Each hand: where it is, how far it is from the plant's box, and the height it touched at.
   const hands = [touch, ...(touch.echoes ?? [])].filter(h => h.at && (h.w ?? 1) > 0).map(({ at: T, w = 1, began = -1e4, ended = Infinity }) => ({ T, w, began, held: ended - began, box: Math.hypot(...[0, 1, 2].map(k => max(0, lo[k] - T[k], T[k] - hi[k]))), up: min(H, max(0, T[1])) / H }))

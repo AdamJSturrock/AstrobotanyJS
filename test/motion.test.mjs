@@ -127,3 +127,19 @@ test('only the four-dimensional families carry the hyper gene', () => {
   for (let s = 0; s < 40; s++) { const g = resolve({ seed: s }); if (!HYPER.includes(g.family)) assert.equal(g.genes.hyper, undefined) }
   for (const family of HYPER) { const g = resolve({ family, seed: 5 }).genes.hyper; assert.ok(g >= 0.25 && g <= 0.9, `${family} turns at ${g}`) }
 })
+
+// ---- What the graphics card cannot do: a power, root or division that meets zero gives no number there, and a plant that
+// moves by it vanishes. The offline pose runs the same guards.
+test('a touch with no reach, no recovery or a body of no size leaves every point a number', () => {
+  const m = grow({ family: 'netwood', seed: 300 }, { detail: 0.2 }), num = Q => Q.every(Number.isFinite)
+  const touch = { at: [0, m.height * 0.5, 0], began: 0, feel: 0, steps: [[0, 0, 0.1, 1]] }
+  assert.ok(num(pose({ ...m, genome: { ...m.genome, genes: { ...m.genome.genes, shy: 1, sense: 0.8 } } }, { time: 0.5, touch })), 'no reach')
+  assert.ok(num(pose({ ...m, genome: { ...m.genome, genes: { ...m.genome.genes, shy: 1, recover: 0 } } }, { time: 2, touch: { ...touch, feel: undefined, ended: 1 } })), 'no recovery')
+  assert.ok(num(pose({ ...m, body: { ...m.body, r: 0 }, genome: { ...m.genome, genes: { ...m.genome.genes, roll: 0.5, roam: 0.5 } } }, { time: 1.3 })), 'a rootless body of no size')
+})
+
+test('the shader keeps its powers, roots and divisions off zero', () => {
+  const src = readFileSync(new URL('../src/three/material.js', import.meta.url), 'utf8')
+  for (const bare of ['pow(rim', 'pow(d.z,', 'det.abs().mul(n)', 'div(modelScale.x)', 'ss(0, recover,']) assert.ok(!src.includes(bare), `unguarded: ${bare}`)
+  for (const kept of ['.max(0).sqrt()', 'add(0.5).max(1e-4), 4)', 'E = eye.max(1e-4)', 'r = r0.max(1e-6)', 'det.abs().add(1e-12)', 'world.sun.length().max(1e-6)']) assert.ok(src.includes(kept), `guard: ${kept}`)
+})
