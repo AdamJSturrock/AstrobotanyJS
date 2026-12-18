@@ -102,7 +102,7 @@ export function frillback(ctx, m) {
   m.at()
 }
 
-const FOOT = [[0.5, 0], [0.34, 3], [0.34, 6], [0.95, 7], [0.85, 8], [0, 8.4]]
+const FOOT = [[0, -0.3], [0.5, 0], [0.34, 3], [0.34, 6], [0.95, 7], [0.85, 8], [0, 8.4]]
 /** Starcreeps: thick arms over the ground, studded above, fringed with lit tube feet, tips lifting as the wave goes round; a garden on the disc. */
 export function starcreep(ctx, m) {
   const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['star', 'brittle', 'sunflower', 'basket', 'star'])), K = { star: { n: [5, 7], r0: 0.13, L: 1, Rd: 0.22, curl: 0.6 }, brittle: { n: [5, 6], r0: 0.05, L: 1.5, Rd: 0.17, curl: 1.4 }, sunflower: { n: [9, 11], r0: 0.075, L: 0.85, Rd: 0.3, curl: 0.5 }, basket: { n: [5, 5], r0: 0.07, L: 1.1, Rd: 0.2, curl: 1.1 } }[kind]
@@ -126,18 +126,18 @@ export function starcreep(ctx, m) {
   // curls, so on an upturned tip a stud still stands out of the skin rather than along the arm inside it. Each stands at least half a grid
   // cell under the skin, since a coarse grid draws a thin arm a little inside its true surface, and is that much longer. Each vertex sways
   // with the flesh beside it, a foot reaches and draws back along itself on the beat, and none reaches into a neighbouring arm.
-  const stud = ctx.once('stud', r => r.pick(['nub', 'spine', 'bead', 'crystal']))
+  const stud = ctx.once('stud', r => r.pick(['nub', 'spine', 'bead', 'crystal'])), STUD = [[0, -0.3], ...PROFILES[stud]]
   ride(m, flesh, () => { for (const a of arms) {
     const N = a.nodes.length - 1
     for (let i = 2; i <= N; i++) { const q = a.nodes[i], t = q.t, along = clamp((t - 0.22) / 0.78), pd = norm(sub(a.nodes[Math.min(N, i + 1)].p, a.nodes[i - 1].p)), top = norm(cross(a.side, pd)), sd = norm(cross(top, pd))
-      for (const f of [0, -0.75, 0.75]) { if (f && (i % 2 || ctx.detail < 0.5 || a.depth)) continue; if (!rng.chance(a.depth ? 0.4 : 0.85) || (ctx.detail < 0.5 && i % 2)) continue; const d = norm(add(mul(top, Math.cos(f)), mul(sd, Math.sin(f)))), sink = q.r * 0.92 - Math.min(q.r * 0.92, q.r - cell * 0.5), b = mad(q.p, d, q.r * 0.92 - sink), z = q.r * (f ? 0.16 : 0.24) + sink / PROFILES[stud].at(-1)[1]; if (where(...mad(b, d, z * PROFILES[stud].at(-1)[1])).phase !== a.ph) continue; hold(m, b, UP, () => turned(m, b, d, z, PROFILES[stud], { sides: 5, paint: v => { m.bind(0, 0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) } })) }
+      for (const f of [0, -0.75, 0.75]) { if (f && (i % 2 || ctx.detail < 0.5 || a.depth)) continue; if (!rng.chance(a.depth ? 0.4 : 0.85) || (ctx.detail < 0.5 && i % 2)) continue; const d = norm(add(mul(top, Math.cos(f)), mul(sd, Math.sin(f)))), sink = q.r * 0.92 - Math.min(q.r * 0.92, q.r - cell * 0.5), b = mad(q.p, d, q.r * 0.92 - sink), z = q.r * (f ? 0.16 : 0.24) + sink / PROFILES[stud].at(-1)[1]; if (where(...mad(b, d, z * PROFILES[stud].at(-1)[1])).phase !== a.ph) continue; hold(m, b, UP, () => turned(m, b, d, z, STUD, { sides: 5, paint: v => { m.bind(0, 0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) } })) }
       if (t < 0.12 || a.depth > 1 || (a.depth && i % 2) || (ctx.detail < 0.5 && i % 2)) continue
       const nf = ctx.count(3)
       for (const s of [-1, 1]) for (let k = 0; k < nf; k++) { const off = (k + rng.next()) / nf, qq = lerp(q.p, a.nodes[i - 1].p, off), rr = mix(q.r, a.nodes[i - 1].r, off), d = norm(add(mul(sd, s), mul(top, -0.25 + rng.range(-0.2, 0.3)))), sink = rr * 0.8 - Math.min(rr * 0.8, rr - cell * 0.5), b = mad(mad(qq, sd, s * (rr * 0.8 - sink)), top, -rr * 0.05), z = rr * rng.range(0.07, 0.11) + sink / 8.4; if (where(...mad(b, d, z * 8.4)).phase !== a.ph) continue; hold(m, b, d, () => turned(m, b, d, z, FOOT, { sides: 5, paint: v => { m.bind(0, 0).skin(0.75, 0.8).ink(v > 0.8 ? pal.tip : pal.threadAt(0.2 + v * 0.6)).glow(pal.glow2, (v > 0.8 ? 0.85 : 0.08) * ctx.lit) } })) }
     }
   } })
   // Studs in rings over the disc, standing as deep in it as the arms' studs do in them.
-  for (let i = 0, k = ctx.count(36); i < k; i++) { const q = Math.sqrt((i + 0.5) / k), b = i * 2.39996, d = norm([Math.cos(b) * q, 1 - q * 0.55, Math.sin(b) * q]), c = add([0, hd * 0.55, 0], mul(d, Rd * 0.98 - cell * 0.6)); if (q < 0.3) continue; hold(m, c, UP, () => turned(m, c, d, Rd * 0.06 + cell * 0.6 / PROFILES[stud].at(-1)[1], PROFILES[stud], { sides: 5, paint: v => m.bind(0, 0).flex(0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) })) }
+  for (let i = 0, k = ctx.count(36); i < k; i++) { const q = Math.sqrt((i + 0.5) / k), b = i * 2.39996, d = norm([Math.cos(b) * q, 1 - q * 0.55, Math.sin(b) * q]), c = add([0, hd * 0.55, 0], mul(d, Rd * 0.98 - cell * 0.6)); if (q < 0.3) continue; hold(m, c, UP, () => turned(m, c, d, Rd * 0.06 + cell * 0.6 / PROFILES[stud].at(-1)[1], STUD, { sides: 5, paint: v => m.bind(0, 0).flex(0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) })) }
   // The garden on the disc: a few small crowns on short stalks, the tallest in the middle. A stalk is a stem that bends in the water from
   // its foot and carries its crown: it does not stretch on the beat, and as the star walks it and its crown trail together, not apart.
   const opt = ctx.once('crown', r => crownOptions(r, g, { tendrils: r.int(5, 10), tendrilLength: 1.4, rimSize: 0.06, inner: 0, clear: false, ribs: 18 })), nc = kind === 'brittle' ? 1 : rng.int(2, 6)
