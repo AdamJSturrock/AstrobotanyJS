@@ -2,7 +2,10 @@
 // Any family can carry mini black holes via ORGANS.singularity or the singularity genes.
 import { GENES } from '../families/registry.js'
 import { ORGANS } from './organs.js'
-import { pivot, rideOf } from '../motion.js'
+import {
+  AIR, bristle, CALM, carry, cower, flinch, flick, life, lift, pivot,
+  recoil, rideOf, rootless, season, senses, sway, touching, wander, WATER,
+} from '../motion.js'
 import {
   add, clamp, cross, curve, dist, dot, frame, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU,
 } from '../core/math.js'
@@ -216,31 +219,332 @@ export function recordLens(ctx, entry) {
   ctx.lenses.push(entry)
 }
 
-/** Pack ctx.lenses into plain serializable records carrying each host vertex's final sway, pivot and ride vectors. */
+/** Pack ctx.lenses into plain serializable records carrying each host vertex's final sway, pivot, ride and rim data. */
 export function packLenses(d, raw) {
-  if (!raw?.length) return []
+  if (!raw?.length || !d.count) return []
   const q = 1 / 65535
   return raw.map(h => {
     const i = clamp(h.host ?? 0, 0, Math.max(0, d.count - 1))
     const j = i * 4, pv = pivot(d, i), rd = rideOf(d, i)
     const ax = norm(h.axis ?? UP)
+    const r = Math.max(1e-4, h.r)
     const along = clamp(h.along ?? (d.skin[j + 3] / 255), 0, 1)
+    const u = perp(pv.a)
+    const rim = [h.p[0] + u[0] * r, h.p[1] + u[1] * r, h.p[2] + u[2] * r]
+    const anc = h.anchor ?? pv.r
+    const ancAlong = clamp(h.anchorAlong ?? 0, 0, 1)
     return {
       p: [+h.p[0].toFixed(4), +h.p[1].toFixed(4), +h.p[2].toFixed(4)],
-      r: +Math.max(1e-4, h.r).toFixed(4),
+      r: +r.toFixed(4),
+      rim: [+rim[0].toFixed(4), +rim[1].toFixed(4), +rim[2].toFixed(4)],
+      anchor: [+anc[0].toFixed(4), +anc[1].toFixed(4), +anc[2].toFixed(4)],
+      anchorAlong: +ancAlong.toFixed(5),
       axis: [+ax[0].toFixed(4), +ax[1].toFixed(4), +ax[2].toFixed(4)],
       heat: +clamp(h.heat ?? 0.55).toFixed(3),
       spin: +(Math.abs(h.spin ?? 1) < 0.08 ? ((h.spin ?? 1) < 0 ? -0.15 : 0.15) : (h.spin ?? 1)).toFixed(3),
       tint: (h.tint ?? [1, 1, 1]).map(v => +clamp(v).toFixed(3)),
       discOut: +clamp(h.discOut ?? 3.4, 1.8, 5.2).toFixed(3),
       seed: +((h.seed ?? 0) % 99).toFixed(2),
-      bind: [+(d.bind[j] * q).toFixed(4), +(d.bind[j + 1] * q).toFixed(4), +(d.bind[j + 2] * q).toFixed(4), +(d.bind[j + 3] * q).toFixed(4)],
-      along: +along.toFixed(4),
+      host: i,
+      part: pv.part,
+      bind: [+(d.bind[j] * q).toFixed(5), +(d.bind[j + 1] * q).toFixed(5), +(d.bind[j + 2] * q).toFixed(5), +(d.bind[j + 3] * q).toFixed(5)],
+      along: +along.toFixed(5),
       pivot: [+pv.r[0].toFixed(4), +pv.r[1].toFixed(4), +pv.r[2].toFixed(4), pv.part ? 1 : -1],
       pivAxis: [+pv.a[0].toFixed(4), +pv.a[1].toFixed(4), +pv.a[2].toFixed(4)],
-      ride: rd ? [+rd.side[0].toFixed(4), +rd.side[1].toFixed(4), +rd.side[2].toFixed(4), +((rd.stem ? 1 : -1) * (clamp(rd.flex) + 0.01)).toFixed(4)] : [0, 0, 0, 0],
-      rise: rd ? [+rd.tall[0].toFixed(4), +rd.tall[1].toFixed(4), +rd.tall[2].toFixed(4), +rd.beat.toFixed(4)] : [0, 0, 0, 0],
+      ride: rd ? [+rd.side[0].toFixed(4), +rd.side[1].toFixed(4), +rd.side[2].toFixed(4), +((rd.stem ? 1 : -1) * (clamp(rd.flex) + 0.01)).toFixed(5)] : [0, 0, 0, 0],
+      rise: rd ? [+rd.tall[0].toFixed(4), +rd.tall[1].toFixed(4), +rd.tall[2].toFixed(4), +rd.beat.toFixed(5)] : [0, 0, 0, 0],
     }
+  })
+}
+
+const ss = (a, b, x) => {
+  const d = b - a
+  if (d === 0) return x >= b ? 1 : 0
+  const t = clamp((x - a) / d, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+const liveAt = (d, delay, w, zone, began, ended, time, who, habit) => {
+  if (!(zone > 1e-9)) return 0
+  const s = ss(zone, zone * 0.25, d)
+  return s > 0 ? w * s * flinch(time - began - delay, ended - began, who) * habit : 0
+}
+
+/** Unpack a serialized lens record once so per-frame CPU posing allocates nothing. */
+export function prepareLens(h) {
+  const pv = h.pivot ?? [h.p[0], h.p[1], h.p[2], 1]
+  const pa = norm(h.pivAxis ?? UP)
+  const part = h.part ?? (pv[3] >= 0 ? 1 : 0)
+  const bd = h.bind ?? [0, 0, 0, 0]
+  const rw = h.ride?.[3] ?? 0
+  const ride = Math.abs(rw) > 0 ? {
+    side: [h.ride[0], h.ride[1], h.ride[2]],
+    tall: [h.rise?.[0] ?? 0, h.rise?.[1] ?? 0, h.rise?.[2] ?? 0],
+    stem: rw > 0,
+    flex: clamp(Math.abs(rw) - 0.01, 0, 1),
+    beat: h.rise?.[3] ?? 0,
+  } : null
+  const rb = ride ? [
+    pv[0] - ride.side[0] - ride.tall[0],
+    pv[1] - ride.side[1] - ride.tall[1],
+    pv[2] - ride.side[2] - ride.tall[2],
+  ] : null
+  const r = Math.max(1e-4, h.r)
+  const u = perp(pa)
+  const rim = h.rim ? [h.rim[0], h.rim[1], h.rim[2]] : [h.p[0] + u[0] * r, h.p[1] + u[1] * r, h.p[2] + u[2] * r]
+  const anchor = h.anchor ? [h.anchor[0], h.anchor[1], h.anchor[2]] : [pv[0], pv[1], pv[2]]
+  return {
+    p: [h.p[0], h.p[1], h.p[2]],
+    r,
+    rim,
+    rimDist: Math.max(1e-5, dist(rim, h.p)),
+    anchor,
+    anchorAlong: clamp(h.anchorAlong ?? 0, 0, 1),
+    axis: norm(h.axis ?? UP),
+    heat: h.heat ?? 0.55,
+    spin: h.spin ?? 1,
+    tint: h.tint ?? [1, 1, 1],
+    discOut: h.discOut ?? 3.4,
+    seed: h.seed ?? 0,
+    flex: bd[0],
+    phase0: bd[1],
+    amp: bd[2],
+    armPhase: bd[3],
+    along: clamp(h.along ?? 0, 0, 1),
+    piv: [pv[0], pv[1], pv[2]],
+    pivAxis: pa,
+    part,
+    ride,
+    rb,
+    rideNoTall: !!(ride && ride.tall[0] === 0 && ride.tall[1] === 0 && ride.tall[2] === 0),
+  }
+}
+
+// Module-level scratch state reused by poseLens so per-frame updates do not allocate wrappers.
+const _lifeOpt = { age: 1, open: 1, side: 1, tall: 1, body: null }
+const _pSway = [0, 0, 0], _pCow = [0, 0, 0], _pCarry = [0, 0, 0], _rp = [0, 0, 0], _q = [0, 0, 0]
+const _T = [0, 0, 0], _cPlant = [0, 0, 0], _rimPlant = [0, 0, 0], _ancPlant = [0, 0, 0], _ax = [0, 1, 0]
+const _tc = { active: false, own: 0, k: 0, kb: 0, rec: null, bodyRec: null, fl0: 0, fl1: 0, fl2: 0, T: _T, bStr: 0 }
+const _ZERO3 = [0, 0, 0], _DEF_HI = [0, 1, 0]
+
+// Pose one rest point with the exact src/motion.js + src/three/material.js motion chain.
+// cacheMode: 0 independent, 1 write shared touch terms (hole centre), 2 reuse shared touch terms (head rim).
+function posePoint(rest, prep, al, H, reach, lo, hi, centre, radius, ownSeed, who, state, sx, sy, sz, cacheMode, outPlant, outFinal) {
+  const { time, age, open, env, felt, touch } = state
+  const f = prep.flex
+  const live = !felt && touch?.active && touch.w > 0 ? touch : null
+  const hasTouch = !!(felt || live)
+  let own = 0, kb = 0, rec = null, bodyRec = null, T = _T, bStr = 0
+
+  if (hasTouch) {
+    if (cacheMode === 2 && _tc.active) {
+      own = _tc.own; kb = _tc.kb; rec = _tc.rec; bodyRec = _tc.bodyRec; T = _tc.T; bStr = _tc.bStr
+    } else {
+      const shy = clamp(who.shy, 0, 1)
+      let k = 0
+      if (felt) {
+        own = felt.near(rest, f)
+        k = felt.near(prep.piv, f)
+        kb = felt.body(f)
+        T = felt.T
+        rec = recoil(k * shy, who, open)
+        bodyRec = prep.ride ? recoil(felt.near(prep.rb, f) * shy, who, open) : null
+      } else {
+        const tx = live.tx - sx, ty = live.ty - sy, tz = live.tz - sz
+        _T[0] = tx; _T[1] = ty; _T[2] = tz; T = _T
+        const R = live.feel * senses(who)
+        const zone = R + who.ripple * 2 * H
+        const wave = who.ripple * 1.6
+        const habit = 1 / (1 + who.memory * (live.touches ?? 0) * 0.8)
+        const dr = Math.hypot(rest[0] - tx, rest[1] - ty, rest[2] - tz)
+        own = liveAt(dr, wave * dr / H, live.w, zone, live.began, live.ended, time, who, habit)
+        const dp = Math.hypot(prep.piv[0] - tx, prep.piv[1] - ty, prep.piv[2] - tz)
+        k = liveAt(dp, wave * dp / H, live.w, zone, live.began, live.ended, time, who, habit)
+        const ox = Math.max(0, lo[0] - tx, tx - hi[0])
+        const oy = Math.max(0, lo[1] - ty, ty - hi[1])
+        const oz = Math.max(0, lo[2] - tz, tz - hi[2])
+        const outD = Math.hypot(ox, oy, oz)
+        const up = clamp(ty, 0, H) / H
+        kb = liveAt(outD, wave * Math.abs(f - up), live.w, zone, live.began, live.ended, time, who, habit)
+        rec = recoil(k * shy, who, open)
+        if (prep.ride) {
+          const db = Math.hypot(prep.rb[0] - tx, prep.rb[1] - ty, prep.rb[2] - tz)
+          bodyRec = recoil(liveAt(db, wave * db / H, live.w, zone, live.began, live.ended, time, who, habit) * shy, who, open)
+        }
+      }
+      bStr = prep.part && who.bristle && k * shy > 0 && prep.amp < 0.02 && prep.ride?.stem && prep.rideNoTall
+        ? k * shy * (1 - ss(0, 0.02, prep.amp))
+        : 0
+      if (cacheMode === 1) {
+        _tc.active = true; _tc.own = own; _tc.k = k; _tc.kb = kb; _tc.rec = rec; _tc.bodyRec = bodyRec; _tc.T = T; _tc.bStr = bStr
+      }
+    }
+  } else if (cacheMode === 1) {
+    _tc.active = false; _tc.bStr = 0
+  }
+
+  let px = rest[0], py = rest[1], pz = rest[2]
+  const still = !hasTouch && age === 1 && open === 1 && !who.breath && !who.beat && !who.throb
+  if (!still) {
+    if (hasTouch) {
+      _lifeOpt.age = age; _lifeOpt.open = rec.open; _lifeOpt.side = rec.side; _lifeOpt.tall = rec.tall; _lifeOpt.body = bodyRec
+    } else {
+      _lifeOpt.age = age; _lifeOpt.open = open; _lifeOpt.side = 1; _lifeOpt.tall = 1; _lifeOpt.body = null
+    }
+    const lp = life(rest, prep.piv, prep.pivAxis, prep.part, f, prep.phase0, al, time, who, _lifeOpt, prep.ride)
+    px = lp[0]; py = lp[1]; pz = lp[2]
+    if (hasTouch && bStr > 0) {
+      const lft = lift(prep.ride, time, who, age, open, bodyRec)
+      _rp[0] = prep.piv[0] + lft[0]; _rp[1] = prep.piv[1] + lft[1]; _rp[2] = prep.piv[2] + lft[2]
+      _q[0] = px - _rp[0]; _q[1] = py - _rp[1]; _q[2] = pz - _rp[2]
+      const bq = bristle(_q, prep.pivAxis, prep.ride.side, bStr, who, H)
+      px = _rp[0] + bq[0]; py = _rp[1] + bq[1]; pz = _rp[2] + bq[2]
+    }
+  }
+
+  _pSway[0] = px + sx; _pSway[1] = py + sy; _pSway[2] = pz + sz
+  const d = sway(_pSway, f, prep.phase0, prep.amp * reach * age, al, prep.armPhase, time, H, env, who, prep.pivAxis, hasTouch ? own * Math.abs(who.shy) * 0.8 : 0)
+  px += d[0]; py += d[1]; pz += d[2]
+
+  if (hasTouch) {
+    if (cacheMode === 2) {
+      px += _tc.fl0; py += _tc.fl1; pz += _tc.fl2
+    } else {
+      const fl = flick(rest, T, prep.amp * reach * own, al, who, H)
+      if (cacheMode === 1) { _tc.fl0 = fl[0]; _tc.fl1 = fl[1]; _tc.fl2 = fl[2] }
+      px += fl[0]; py += fl[1]; pz += fl[2]
+    }
+    _pCow[0] = px; _pCow[1] = py; _pCow[2] = pz
+    const cw = cower(_pCow, f, kb, T, who, H)
+    px = cw[0]; py = cw[1]; pz = cw[2]
+  }
+
+  outPlant[0] = px; outPlant[1] = py; outPlant[2] = pz
+  if (!outFinal) return
+
+  px += sx; py += sy; pz += sz
+  if (rootless(who)) {
+    _pCarry[0] = px; _pCarry[1] = py; _pCarry[2] = pz
+    const rBody = Math.max(1e-5, radius)
+    if (state.free == null) {
+      const cp = carry(_pCarry, al, time, who, centre, rBody, ownSeed, !!state.follow)
+      px = cp[0]; py = cp[1]; pz = cp[2]
+    } else {
+      const cp = carry(_pCarry, al, time, who, centre, rBody, ownSeed, false)
+      px = cp[0]; py = cp[1]; pz = cp[2]
+      if (state.free !== 1) {
+        const late = time - al * (who.roll > 0 ? 0.16 : 1.1)
+        const w = wander(late, who, rBody, ownSeed)
+        px -= w.o[0] * (1 - state.free)
+        pz -= w.o[2] * (1 - state.free)
+      }
+    }
+  }
+  outFinal[0] = px; outFinal[1] = py; outFinal[2] = pz
+}
+
+/**
+ * Pose one prepared hole on the CPU (centre, head-rim scale, disc axis, and optional anchor).
+ * Writes into `out` ({ p, axis, r, scale, anchor? }) so callers stay allocation-free per frame.
+ * `mat` (column-major 4x4 array at `mo`) applies per-instance createField placement matching material.js.
+ */
+export function poseLens(prep, plant, who, state, mat, mo, out) {
+  const H = plant.height ?? 1
+  const reach = plant.reach ?? H * 0.5
+  const lo = plant.lo ?? plant.min ?? _ZERO3
+  _DEF_HI[1] = H
+  const hi = plant.hi ?? plant.max ?? _DEF_HI
+  const centre = plant.centre ?? plant.body?.c ?? _ZERO3
+  const radius = plant.radius ?? plant.body?.r ?? 1
+  const ownSeed = plant.own ?? plant.body?.s ?? 0
+
+  let sx = 0, sy = 0, sz = 0, instScale = 1
+  if (mat) {
+    const cx = prep.p[0], cy = prep.p[1], cz = prep.p[2]
+    sx = mat[mo] * cx + mat[mo + 4] * cy + mat[mo + 8] * cz + mat[mo + 12] - cx
+    sy = mat[mo + 1] * cx + mat[mo + 5] * cy + mat[mo + 9] * cz + mat[mo + 13] - cy
+    sz = mat[mo + 2] * cx + mat[mo + 6] * cy + mat[mo + 10] * cz + mat[mo + 14] - cz
+    instScale = Math.hypot(mat[mo], mat[mo + 1], mat[mo + 2])
+  }
+
+  // Pose the hole centre and a second point on the head's rim; their separation gives the live head scale.
+  posePoint(prep.p, prep, prep.along, H, reach, lo, hi, centre, radius, ownSeed, who, state, sx, sy, sz, 1, _cPlant, out.p)
+  posePoint(prep.rim, prep, prep.along, H, reach, lo, hi, centre, radius, ownSeed, who, state, sx, sy, sz, 2, _rimPlant, null)
+
+  const headScale = (state.age < 1 && state.age - prep.flex * 0.82 <= 0.004)
+    ? 0
+    : Math.hypot(_rimPlant[0] - _cPlant[0], _rimPlant[1] - _cPlant[1], _rimPlant[2] - _cPlant[2]) / prep.rimDist
+  out.scale = headScale
+  out.r = prep.r * headScale * instScale
+
+  // Rotate the accretion disc normal with bristle, instance rotation, and rootless wandering.
+  let ax = prep.axis[0], ay = prep.axis[1], az = prep.axis[2]
+  if (_tc.active && _tc.bStr > 0) {
+    _ax[0] = ax; _ax[1] = ay; _ax[2] = az
+    const ba = bristle(_ax, prep.pivAxis, prep.ride.side, _tc.bStr, who, H)
+    ax = ba[0]; ay = ba[1]; az = ba[2]
+  }
+  if (mat) {
+    const tx = mat[mo] * ax + mat[mo + 4] * ay + mat[mo + 8] * az
+    const ty = mat[mo + 1] * ax + mat[mo + 5] * ay + mat[mo + 9] * az
+    const tz = mat[mo + 2] * ax + mat[mo + 6] * ay + mat[mo + 10] * az
+    ax = tx; ay = ty; az = tz
+  }
+  if (rootless(who)) {
+    const late = state.time - prep.along * (who.roll > 0 ? 0.16 : 1.1)
+    const w = wander(late, who, Math.max(1e-5, radius), ownSeed)
+    if (who.spin) {
+      const yaw = who.spin * 2.4 * (state.time - prep.along * 0.35)
+      const cy = Math.cos(yaw), sy = Math.sin(yaw)
+      const rx = ax * cy + az * sy, rz = az * cy - ax * sy
+      ax = rx; az = rz
+    }
+    const ca = Math.cos(w.angle), sa = Math.sin(w.angle)
+    const kx = w.axis[0], ky = w.axis[1], kz = w.axis[2]
+    const kd = (kx * ax + ky * ay + kz * az) * (1 - ca)
+    const rx = ax * ca + (ky * az - kz * ay) * sa + kx * kd
+    const ry = ay * ca + (kz * ax - kx * az) * sa + ky * kd
+    const rz = az * ca + (kx * ay - ky * ax) * sa + kz * kd
+    ax = rx; ay = ry; az = rz
+  }
+  const alen = Math.hypot(ax, ay, az)
+  if (alen > 1e-6) {
+    out.axis[0] = ax / alen; out.axis[1] = ay / alen; out.axis[2] = az / alen
+  } else {
+    out.axis[0] = 0; out.axis[1] = 1; out.axis[2] = 0
+  }
+
+  if (out.anchor) {
+    let asx = 0, asy = 0, asz = 0
+    if (mat) {
+      const bx = prep.anchor[0], by = prep.anchor[1], bz = prep.anchor[2]
+      asx = mat[mo] * bx + mat[mo + 4] * by + mat[mo + 8] * bz + mat[mo + 12] - bx
+      asy = mat[mo + 1] * bx + mat[mo + 5] * by + mat[mo + 9] * bz + mat[mo + 13] - by
+      asz = mat[mo + 2] * bx + mat[mo + 6] * by + mat[mo + 10] * bz + mat[mo + 14] - bz
+    }
+    posePoint(prep.anchor, prep, prep.anchorAlong, H, reach, lo, hi, centre, radius, ownSeed, who, state, asx, asy, asz, 0, _ancPlant, out.anchor)
+  }
+  return out
+}
+
+/**
+ * Pose every hole on a grown plant mesh using the exact same state options as pose() in src/motion.js.
+ * Returns [{ p, anchor, axis, r, scale }] in the plant's own space.
+ */
+export function poseLenses(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
+  if (!m.lenses?.length) return []
+  const who = { ...CALM, ...m.genome.genes }
+  const { open } = season(s)
+  const felt = touch ? touching(m, who, touch, time) : null
+  const plant = {
+    height: m.height, reach: m.reach, lo: m.min, hi: m.max,
+    centre: m.body.c, radius: m.body.r, own: m.body.s,
+  }
+  const state = { time, age, open, env, free: null, follow, felt, touch: null }
+  return m.lenses.map(h => {
+    const prep = prepareLens(h)
+    const out = { p: [0, 0, 0], anchor: [0, 0, 0], axis: [0, 1, 0], r: prep.r, scale: 1 }
+    poseLens(prep, plant, who, state, null, 0, out)
+    return out
   })
 }
 
@@ -548,29 +852,38 @@ ORGANS.singularity = (ctx, m, f, R) => {
 
 function pickSpots(m, H) {
   const lists = [m.solid, m.veil], T = (m.solid.length + m.veil.length) / 3
-  const tri = new Uint32Array(T * 3), kind = new Uint8Array(T), cdf = new Float64Array(T)
-  const P = m.posA, long = (H * 0.22) ** 2; let t = 0, sum = 0
+  const tri = new Uint32Array(T * 3), area = new Float64Array(T), tier = new Uint8Array(T), isVeil = new Uint8Array(T), cdf = new Float64Array(T)
+  const P = m.posA, R = m.rootA, long = (H * 0.22) ** 2, sums = [0, 0, 0]
+  let t = 0
   lists.forEach((L, k) => {
     for (let a = 0; a < L.length; a += 3, t++) {
-      const A = L[a] * 3, B = L[a + 1] * 3, C = L[a + 2] * 3
+      const i0 = L[a], i1 = L[a + 1], i2 = L[a + 2]
+      const A = i0 * 3, B = i1 * 3, C = i2 * 3
       const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2]
       const vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2]
       const sliver = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2) > long
       const midY = (P[A + 1] + P[B + 1] + P[C + 1]) / 3
-      // Prefer solid upper stems/branches above 22% height.
-      const weight = (sliver || midY < H * 0.22) ? 0 : (k === 0 ? 1 : 0.2) * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5
-      tri[t * 3] = L[a]; tri[t * 3 + 1] = L[a + 1]; tri[t * 3 + 2] = L[a + 2]; kind[t] = k; cdf[t] = sum += weight
+      tri[t * 3] = i0; tri[t * 3 + 1] = i1; tri[t * 3 + 2] = i2; isVeil[t] = k
+      if (sliver || midY < H * 0.22) continue
+      const w = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5
+      // Prefer sturdy upper stems (part === 0, pivot above ground) over loose parts and thin veils/leaves.
+      const stem = k === 0 && !R[i0 * 7 + 6] && !R[i1 * 7 + 6] && !R[i2 * 7 + 6]
+        && R[i0 * 7 + 1] > H * 0.02 && R[i1 * 7 + 1] > H * 0.02 && R[i2 * 7 + 1] > H * 0.02
+      const tr = stem ? 0 : k === 0 ? 1 : 2
+      area[t] = w; tier[t] = tr; sums[tr] += w
     }
   })
-  return { T, tri, kind, cdf, sum }
+  const maxTier = sums[0] > 0 && sums[0] >= sums[1] * 0.08 ? 0 : (sums[0] + sums[1]) > 0 ? 1 : 2
+  let sum = 0
+  for (let i = 0; i < T; i++) cdf[i] = sum += (tier[i] <= maxTier ? area[i] : 0)
+  return { T, tri, isVeil, cdf, sum }
 }
 
-function stickTo(m, hostV, hostAlong, from) {
+function stickTo(m, hostV, hostAlong, from, root7 = null, bind4 = null) {
   const R = m.rootA, B = m.bindA, S = m.skinA
   for (let i = from; i < m.n; i++) {
-    for (let k = 0; k < 7; k++) R[i * 7 + k] = R[hostV * 7 + k]
-    B[i * 4] = B[hostV * 4]; B[i * 4 + 1] = B[hostV * 4 + 1]
-    B[i * 4 + 2] = B[hostV * 4 + 2]; B[i * 4 + 3] = B[hostV * 4 + 3]
+    for (let k = 0; k < 7; k++) R[i * 7 + k] = root7 ? root7[k] : R[hostV * 7 + k]
+    for (let k = 0; k < 4; k++) B[i * 4 + k] = bind4 ? bind4[k] : B[hostV * 4 + k]
     S[i * 4 + 3] = hostAlong
   }
 }
@@ -588,37 +901,86 @@ export function sproutSingularities(ctx, m) {
 
   const sizeScale = clamp(ctx.g.holeSize ?? 1, 0.4, 2)
   const baseR = clamp(H * 0.048 * sizeScale / Math.max(1, Math.sqrt(count) * 0.48), H * 0.022, H * 0.11)
-  const placed = [], P = m.posA, N = m.norA, R0 = m.rootA, S = m.skinA, initN = m.n
-  const step = Math.max(1, Math.floor(initN / 900)), tries = count * 22
+  const placed = [], P = m.posA, N = m.norA, R0 = m.rootA, B0 = m.bindA, S = m.skinA, initN = m.n
+  const step = Math.max(1, Math.floor(initN / 900)), tries = count * 36
   const samePivot = (i, j) => { for (let k = 0; k < 7; k++) if (R0[i * 7 + k] !== R0[j * 7 + k]) return false; return true }
 
   for (let attempt = 0; attempt < tries && placed.length < count && m.triangles < 110000; attempt++) {
     const u = rng.next() * sf.sum; let lo = 0, hi = sf.T - 1
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (sf.cdf[mid] < u) lo = mid + 1; else hi = mid }
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (sf.cdf[mid] <= u) lo = mid + 1; else hi = mid }
     const a = sf.tri[lo * 3], b = sf.tri[lo * 3 + 1], c = sf.tri[lo * 3 + 2]
     const r1 = Math.sqrt(rng.next()), r2 = rng.next(), w = [1 - r1, r1 * (1 - r2), r1 * r2]
     const p = [0, 1, 2].map(k => P[a * 3 + k] * w[0] + P[b * 3 + k] * w[1] + P[c * 3 + k] * w[2])
     const rawN = [0, 1, 2].map(k => N[a * 3 + k] * w[0] + N[b * 3 + k] * w[1] + N[c * 3 + k] * w[2])
     let n = len(rawN) > 1e-6 ? norm(rawN) : UP
-    if (dot(n, [p[0], 0.35, p[2]]) < 0) n = mul(n, -1)
-    const dir = norm(add(mul(n, 0.8), [0, 0.45, 0]))
-    const r = baseR * rng.range(0.76, 1.24)
+    if (sf.isVeil[lo] && dot(n, [p[0], 0.35, p[2]]) < 0) n = mul(n, -1)
+
+    // Pick the closest triangle corner as hostV so stretched tube segments stay anchored to the right ring.
+    const d2 = i => (P[i * 3] - p[0]) ** 2 + (P[i * 3 + 1] - p[1]) ** 2 + (P[i * 3 + 2] - p[2]) ** 2
+    const da = d2(a), db = d2(b), dc = d2(c)
+    const hostV = da <= db ? (da <= dc ? a : c) : (db <= dc ? b : c)
+    const hostPart = R0[hostV * 7 + 6] !== 0
+
+    // On hollow solid stems (e.g. lattice trunks), only sprout from the outer wall, never into the cavity.
+    if (!sf.isVeil[lo] && !hostPart) {
+      const rx = p[0] - R0[hostV * 7], ry = p[1] - R0[hostV * 7 + 1], rz = p[2] - R0[hostV * 7 + 2]
+      const rLen = Math.hypot(rx, ry, rz)
+      if (rLen > H * 0.004 && (rx * n[0] + ry * n[1] + rz * n[2]) < rLen * 0.05) continue
+    }
+
+    const dir = norm(add(mul(n, 0.88), [0, 0.32, 0]))
+    const fit = attempt < tries * 0.5 ? 1 : attempt < tries * 0.8 ? 0.78 : 0.62
+    const r = Math.max(H * 0.018, baseR * fit * rng.range(0.76, 1.24))
     const estC = mad(p, dir, r * 2.08)
     if (estC[1] < r * 2.2) continue
     if (placed.some(q => dist(q.c, estC) < (q.r + r) * 2.8)) continue
 
-    const hostV = w[0] > w[1] ? (w[0] > w[2] ? a : c) : (w[1] > w[2] ? b : c)
-    // Ensure the pod's outer reach does not collide with another pivot's tissue (prevents tearing).
+    // Keep the hole sphere clear of all tissue, and the chalice clear of other pivots or branches ahead of p.
     let blocked = false
-    const clearSq = (r * 2.55) ** 2
+    const cradleC = mad(p, dir, r * 0.56)
+    const holeClearSq = (r * 1.45) ** 2
+    const partClearSq = (r * 1.65) ** 2
+    const stemAheadSq = (r * 1.25) ** 2
+    const aheadCut = r * 0.35
     for (let i = 0; i < initN; i += step) {
       if (samePivot(i, hostV)) continue
-      const dx = P[i * 3] - estC[0], dy = P[i * 3 + 1] - estC[1], dz = P[i * 3 + 2] - estC[2]
-      if (dx * dx + dy * dy + dz * dz < clearSq) { blocked = true; break }
+      const qx = P[i * 3], qy = P[i * 3 + 1], qz = P[i * 3 + 2]
+      const dx = qx - estC[0], dy = qy - estC[1], dz = qz - estC[2]
+      if (dx * dx + dy * dy + dz * dz < holeClearSq) { blocked = true; break }
+      const cx = qx - cradleC[0], cy = qy - cradleC[1], cz = qz - cradleC[2]
+      const c2 = cx * cx + cy * cy + cz * cz
+      const qPart = R0[i * 7 + 6] !== 0
+      if (hostPart || qPart) {
+        if (c2 < partClearSq) { blocked = true; break }
+      } else if (c2 < stemAheadSq) {
+        const ahead = (qx - p[0]) * dir[0] + (qy - p[1]) * dir[1] + (qz - p[2]) * dir[2]
+        if (ahead > aheadCut) { blocked = true; break }
+      }
     }
     if (blocked) continue
 
-    const hostAlong = S[hostV * 4 + 3]
+    // On a continuous stem triangle, interpolate the stem axis and flex at p so the pod swells purely radially with it.
+    let root7 = null, bind4 = null, hostAlong = S[hostV * 4 + 3]
+    const sameStem = !R0[a * 7 + 6] && !R0[b * 7 + 6] && !R0[c * 7 + 6]
+      && !B0[a * 4 + 2] && !B0[b * 4 + 2] && !B0[c * 4 + 2]
+      && Math.abs(B0[a * 4 + 1] - B0[b * 4 + 1]) < 0.01 && Math.abs(B0[a * 4 + 1] - B0[c * 4 + 1]) < 0.01
+      && Math.hypot(R0[a * 7] - R0[b * 7], R0[a * 7 + 1] - R0[b * 7 + 1], R0[a * 7 + 2] - R0[b * 7 + 2]) < H * 0.14
+      && Math.hypot(R0[a * 7] - R0[c * 7], R0[a * 7 + 1] - R0[c * 7 + 1], R0[a * 7 + 2] - R0[c * 7 + 2]) < H * 0.14
+    if (sameStem) {
+      root7 = [
+        R0[a * 7] * w[0] + R0[b * 7] * w[1] + R0[c * 7] * w[2],
+        R0[a * 7 + 1] * w[0] + R0[b * 7 + 1] * w[1] + R0[c * 7 + 1] * w[2],
+        R0[a * 7 + 2] * w[0] + R0[b * 7 + 2] * w[1] + R0[c * 7 + 2] * w[2],
+        0, 1, 0, 0,
+      ]
+      bind4 = [
+        B0[a * 4] * w[0] + B0[b * 4] * w[1] + B0[c * 4] * w[2],
+        B0[hostV * 4 + 1],
+        0,
+        0,
+      ]
+      hostAlong = S[a * 4 + 3] * w[0] + S[b * 4 + 3] * w[1] + S[c * 4 + 3] * w[2]
+    }
     const from = m.n
     const multiHue = count >= 4 && rng.chance(0.55)
     const tint = multiHue ? rng.pick(HOLE_TINTS) : [1, 1, 1]
@@ -629,11 +991,13 @@ export function sproutSingularities(ctx, m) {
       tilt: clamp((ctx.g.discTilt ?? 0.35) + rng.range(-0.45, 0.45), -1.2, 1.2),
       tint, discOut: rng.range(2.5, 3.2),
     })
-    stickTo(m, hostV, hostAlong, from)
+    stickTo(m, hostV, hostAlong, from, root7, bind4)
     // Point the recorded lens at the re-stuck host vertex so its motion matches the host surface identically.
     const last = ctx.lenses[ctx.lenses.length - 1]
     last.host = from
     last.along = hostAlong
+    last.anchor = p
+    last.anchorAlong = hostAlong
     placed.push({ c: out.center, r })
   }
 }
