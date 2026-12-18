@@ -23,26 +23,39 @@ defineFamily({
     const { rng, g, height: H, pal } = ctx, kind = ctx.once('kind', r => r.pick(['tower', 'mound', 'arch', 'twin'])), a = rng.range(0, TAU), dx = Math.cos(a), dz = Math.sin(a), big = H * g.girth
     const spines = { tower: t => [dx * H * 0.22 * Math.sin(t * 3) * g.lean, big * 0.5 + t * H * 0.86, dz * H * 0.22 * Math.sin(t * 3) * g.lean], mound: t => { const q = t * 9.4; return [Math.cos(q) * t * H * 0.42, big * (0.7 + (1 - t) * 1.4), Math.sin(q) * t * H * 0.42] }, arch: t => [dx * (t - 0.5) * H * 1.1, Math.sin(t * Math.PI) * H * 0.75 + big * 0.5, dz * (t - 0.5) * H * 1.1], twin: t => { const s = t < 0.5 ? -1 : 1, q = (t * 2) % 1; return [dx * s * H * 0.16 * (0.4 + q), big * 0.5 + q * H * (s < 0 ? 0.86 : 0.55), dz * s * H * 0.16 * (0.4 + q)] } }
     const balls = pile(rng, { count: ctx.genome.genes.arms, spine: spines[kind], big, small: big * mix(0.16, 0.34, rng.next()), tight: rng.range(0.78, 0.92) })
-    stock.roots(ctx, m, foot(big * 0.8, balls[0].p[0], balls[0].p[2])) // under the first ball, where the stack stands
     // The stack moves as one body: every point beats and closes about the ground half way in to the middle, and swings by its
-    // height, so balls pressed together stay together however hard they pulse, and a beat runs up the stack.
-    ride(m, p => { const t = clamp(p[1] / H); return [big * 0.06, t, 0.3, [p[0] * 0.5, 0, p[2] * 0.5], t, 0.2] }, () => balls.forEach((b, i) => {
-      const up = b.from >= 0 ? norm(sub(b.p, balls[b.from].p)) : [0, 1, 0], clear = b.r > big * 0.42 && rng.chance(g.clear), t = clamp(b.p[1] / H), dir = norm(add(up, [0, 0.4, 0]))
-      m.at().bind(t, 0.2)
-      if (clear) embryo(ctx, m, b.p, b.r * 0.72, rng.next(), rng.next(), { hold: mad(b.p, dir, -b.r), axis: dir }) // tied to the side it grew from
-      ball(ctx, m, b.p, b.r, dir, { tone: mix(0.2, 0.75, t) + rng.range(-0.12, 0.12), clear, glow: rng.chance(0.3) ? 0.9 : 0.15, seed: i * 0.37, dent: rng.range(0.05, 0.25) })
-    }))
+    // height, so balls pressed together stay together however hard they pulse, and a beat runs up the stack. The roots grow under
+    // the first ball, where the stack stands, and move with it: up to their tops the stack only rises and falls with the beat,
+    // never sideways, and above them it eases into the full beat, so roots and the ball they hold stay pressed together. A root keeps
+    // its own light running outwards, but beats when the stack beside it does.
+    let roots = 0, soil = 0
+    ride(m, (p, i) => { const t = clamp(p[1] / H), w = smooth(soil, soil + big, p[1]), at = [p[0] * (1 - 0.5 * w), 0, p[2] * (1 - 0.5 * w)]; return i < roots ? [m.bindA[i * 4 + 2], m.skinA[i * 4 + 3], m.bindA[i * 4 + 3], at, m.bindA[i * 4], 0.2 - t * 0.37 + m.skinA[i * 4 + 3] * 0.22 + m.bindA[i * 4] * 0.15] : [big * 0.06, t, 0.3, at, t, 0.2] }, () => {
+      const r0 = m.n; stock.roots(ctx, m, foot(big * 0.8, balls[0].p[0], balls[0].p[2])); roots = m.n
+      for (let i = r0; i < roots; i++) soil = Math.max(soil, m.posA[i * 3 + 1])
+      balls.forEach((b, i) => {
+        const up = b.from >= 0 ? norm(sub(b.p, balls[b.from].p)) : [0, 1, 0], clear = b.r > big * 0.42 && rng.chance(g.clear), t = clamp(b.p[1] / H), dir = norm(add(up, [0, 0.4, 0]))
+        m.at().bind(t, 0.2)
+        if (clear) embryo(ctx, m, b.p, b.r * 0.72, rng.next(), rng.next(), { hold: mad(b.p, dir, -b.r), axis: dir }) // tied to the side it grew from
+        ball(ctx, m, b.p, b.r, dir, { tone: mix(0.2, 0.75, t) + rng.range(-0.12, 0.12), clear, glow: rng.chance(0.3) ? 0.9 : 0.15, seed: i * 0.37, dent: rng.range(0.05, 0.25) })
+      })
+    })
+    // A hair beats and sways about its own foot, so it may not lie against another hair or any ball but the one it grows from, nor fall back
+    // onto that one. One that would tries again, more upright each time.
+    const hairs = [], clear = (own, w) => pts => { const ok = pts.every((p, j) => balls.every(c => dist(p, c.p) > c.r + w + H * 0.01 || (c === own && j < 3)) && hairs.every(([q, v]) => dist(p, q) > w + v + H * 0.005)); if (ok) for (const p of pts) hairs.push([p, w]); return ok }
     const top = [...balls].sort((x, y) => y.p[1] - x.p[1]).slice(0, Math.max(2, Math.round(balls.length * 0.3)))
-    top.forEach((b, i) => { const n = Math.round(g.tendrils / 3); for (let k = 0; k < n; k++) { const d = norm(add(sub(b.p, spines[kind](t01(b.p[1] / H))), add(mul(rng.dir(), b.r), [0, b.r, 0]))), L = H * rng.range(0.1, 0.24); whisker(ctx, m, mad(b.p, d, b.r * 0.95), d, L, L * 0.02, (i + k / n) / top.length) } })
+    top.forEach((b, i) => { const n = Math.round(g.tendrils / 3); for (let k = 0; k < n; k++) for (let tries = 0; tries < 8; tries++) { const d = norm(add(sub(b.p, spines[kind](t01(b.p[1] / H))), add(mul(rng.dir(), b.r), [0, b.r * (1 + tries * 0.5), 0]))), L = H * rng.range(0.1, 0.24); if (whisker(ctx, m, mad(b.p, d, b.r * 0.95), d, L, L * 0.02, (i + k / n) / top.length, 2.6, clear(b, L * 0.02 * 2.6))) break } })
   },
 })
 const t01 = t => clamp(t)
-/** A hair with a lit drop at its end. */
-function whisker(ctx, m, p, d, L, w, phase, drop = 2.6) {
-  const N = ctx.k(12, 6), pts = [], q = ctx.rng.range(0, 6); m.at().bind(clamp(p[1] / ctx.height), 0.2)
+/** A hair with a lit drop at its end. ok(points) may turn down its path before it is drawn. */
+function whisker(ctx, m, p, d, L, w, phase, drop = 2.6, ok = () => true) {
+  const N = ctx.k(12, 6), pts = [], q = ctx.rng.range(0, 6), p0 = p
   for (let i = 0; i <= N; i++) { pts.push(p); p = mad(p, d, L / N); d = norm(add(d, [Math.cos(q + i * 0.5) * 0.12 + ctx.drift[0] * 0.05, 0.07, Math.sin(q + i * 0.5) * 0.12])) }
+  if (!ok(pts)) return false
+  m.at().bind(clamp(p0[1] / ctx.height), 0.2)
   tube(m, pts, { sides: ctx.sides(5), radius: t => w * (1.4 - t), paint: t => m.skin(0.6, 0.6).flex(L * 0.3, t, phase).ink(ctx.pal.threadAt(t)).glow(ctx.pal.glow, t * 0.3 * ctx.lit) })
   m.held = true; turned(m, pts[N], d, w * drop, PROFILES.ball, { sides: ctx.sides(8), paint: () => m.flex(L * 0.3, 1, phase).skin(0.8, 1).ink(ctx.pal.tip).glow(ctx.pal.glow2, 0.95 * ctx.lit) }); m.held = false // the drop shares the hair's pivot
+  return true
 }
 
 defineFamily({

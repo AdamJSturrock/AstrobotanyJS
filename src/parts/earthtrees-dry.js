@@ -119,9 +119,11 @@ function shag(ctx, m, l, H, dens, len, straw) {
 /** A lit cluster over a rosette: a short thick stalk and a crowd of waxy bulbs, the outer ones lower. */
 function bulbs(ctx, m, q, R, ph) {
   const { pal, rng } = ctx, up = norm(add(q.dir, [0, 0.8, 0])), top = mad(q.p, up, R * 1.2), n = ctx.count(rng.int(28, 44)) + 6, A = R * 0.6
+  // The stalk runs on up through the cluster as a cob, swelling to where the bulbs stand, so every bulb grows from it.
+  const W = u => Math.sin(Math.PI * Math.min(1, 0.1 + clamp(u) * 0.95)) ** 0.7, h0 = R * 0.95, h1 = R * 2.25, uAt = h => (h - h0) / (R * 1.3)
   m.at().bind(q.flex, q.phase).root(q.p, up); m.held = true
-  tube(m, [q.p, mad(q.p, up, R * 0.8), top], { sides: 6, radius: t => R * 0.16 * (1 - t * 0.4), paint: t => m.flex(A, t * 0.6, ph).skin(0.4, 0.5).ink(pal.stemAt(0.7 + t * 0.2)).glow(pal.glow, t * 0.3 * ctx.lit) })
-  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = i * GOLDEN, w = Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.95)) ** 0.7, d = norm(add(mul(around(up, a), 1), mul(up, 0.6 - u))), p = add(mad(top, up, R * (u * 1.3 - 0.25)), mul(around(up, a), R * 0.3 * w)), k = R * 0.13 * rng.range(0.8, 1.2) * (0.6 + 0.4 * w); turned(m, p, d, k, BULB, { sides: ctx.sides(6), paint: v => m.flex(A, 0.6 + u * 0.4, ph).skin(0.75, 0.8).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.35 + v * 0.6) * ctx.lit) }) }
+  tube(m, [0, 0.2, 0.42, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map(t => mad(q.p, up, h1 * t)), { sides: 6, radius: t => { const h = t * h1; return Math.max(R * 0.16 * (1 - Math.min(1, h / (R * 1.2)) * 0.4), h > h0 ? R * 0.3 * W(uAt(h)) * 0.9 : 0) }, paint: t => { const h = t * h1; m.flex(A, h < h0 ? h / h0 * 0.6 : 0.6 + uAt(h) * 0.4, ph).skin(0.4, 0.5).ink(pal.stemAt(0.7 + Math.min(1, h / h0) * 0.2)).glow(pal.glow, Math.min(1, h / h0) * 0.3 * ctx.lit) } })
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = i * GOLDEN, w = W(u), d = norm(add(mul(around(up, a), 1), mul(up, 0.6 - u))), p = add(mad(top, up, R * (u * 1.3 - 0.25)), mul(around(up, a), R * 0.3 * w)), k = R * 0.13 * rng.range(0.8, 1.2) * (0.6 + 0.4 * w); turned(m, p, d, k, BULB, { sides: ctx.sides(6), paint: v => m.flex(A, 0.6 + u * 0.4, ph).skin(0.75, 0.8).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.35 + v * 0.6) * ctx.lit) }) }
   m.held = false
 }
 
