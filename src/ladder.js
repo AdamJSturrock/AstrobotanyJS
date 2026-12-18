@@ -1,0 +1,147 @@
+// Ladders: one plant at every distance. A field draws thousands to millions of copies of a few plants, so each plant is grown
+// once at two levels of detail and then cut down twice more: a coarse far copy, then a hull that keeps its outline, colour and
+// light. No three.js here: ladders bake in node, in workers and in the browser, and every level is plain mesh data like grow()'s.
+//
+//   level 0  grow() at near detail                 every part, the full plant material
+//   level 1  grow() at middle detail               every part, the full plant material
+//   level 2  level 1 with its points merged        a few hundred triangles, one plain opaque material
+//   level 3  a hull round the plant                its outline in slices and sectors, coloured and lit like the parts inside
+//   level 4  a smaller hull                        stretched to stand for 4, 16, 64 or 256 plants far away
+import { grow } from './grow.js'
+import { CALM, rootless } from './motion.js'
+
+/** Detail of the two grown levels. grow() stops simplifying near 0.12, which is why the far levels are cut by hand. */
+export const DETAILS = [0.3, 0.12]
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x
+const unit = (x, y, z) => { const l = Math.hypot(x, y, z); return l > 1e-9 ? [x / l, y / l, z / l] : [0, 1, 0] }
+
+/** Mesh data from flat lists, in the layout grow() returns. `thin` triangles (after the solid ones) are drawn from both sides. */
+function meshOf(src, P, N, ink, glow, skin, bind, index, thin = 0) {
+  const n = P.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
+  for (let i = 0; i < n * 3; i++) { const a = i % 3; lo[a] = Math.min(lo[a], P[i]); hi[a] = Math.max(hi[a], P[i]) }
+  const u8 = a => Uint8Array.from(a, x => Math.round(clamp01(x) * 255))
+  return {
+    count: n, position: Float32Array.from(P), normal: Float32Array.from(N), ink: u8(ink), glow: u8(glow), skin: u8(skin), bind: Uint16Array.from(bind, x => Math.round(clamp01(x) * 65535)),
+    // Far levels do not grow, beat or flinch, so every point is its own stem pivot at the foot.
+    root: Int16Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? -1 : 0), ride: new Int16Array(n * 4), rise: new Int16Array(n * 4), box: src.box,
+    index: Uint32Array.from(index), solidCount: index.length - thin, thinCount: thin, glassCount: 0, min: lo, max: hi, height: src.height, reach: src.reach, triangles: index.length / 3,
+    genome: src.genome, water: src.water, lamp: src.lamp, vein: src.vein, body: src.body,
+  }
+}
+
+/** Normals from the faces round each point (weighted by area), so they agree with the way the triangles face. */
+function faceNormals(P, index, from = 0, to = index.length, N = new Float32Array(P.length)) {
+  for (let t = from; t < to; t += 3) {
+    const [A, B, C] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3], u = [0, 1, 2].map(e => P[B + e] - P[A + e]), v = [0, 1, 2].map(e => P[C + e] - P[A + e])
+    const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const V of [A, B, C]) for (let e = 0; e < 3; e++) N[V + e] += f[e]
+  }
+  return N
+}
+
+/**
+ * simplify(d, cells) -> mesh data with nearby points merged into one, on a grid `cells` points across the plant's size.
+ * Each merged point takes the average place of the points it stands for and the colour of the first; triangles that collapse
+ * are dropped, and so is whatever lies underground. Thin stems vanish first, which is what the eye loses first at a distance.
+ * Merging folds closed shapes, so every triangle is drawn from both sides.
+ */
+export function simplify(d, cells = 20) {
+  const c = Math.max(d.height, d.max[0] - d.min[0], d.max[2] - d.min[2]) / cells, map = new Map(), of = new Int32Array(d.count), sum = []
+  for (let i = 0; i < d.count; i++) {
+    const x = d.position[i * 3], y = d.position[i * 3 + 1], z = d.position[i * 3 + 2], k = `${Math.floor(x / c)},${Math.floor(y / c)},${Math.floor(z / c)}`
+    let j = map.get(k); if (j === undefined) { j = map.size; map.set(k, j); sum.push({ first: i, n: 0, p: [0, 0, 0], q: [0, 0, 0], g: [0, 0, 0, 0] }) }
+    const s = sum[j]; s.n++; for (let a = 0; a < 3; a++) { s.p[a] += d.position[i * 3 + a]; s.q[a] += d.normal[i * 3 + a] }
+    // Light is kept as the brightest point's, so a lamp does not dim into its stem.
+    const w = d.glow[i * 4 + 3]; if (w > s.g[3]) s.g = [d.glow[i * 4], d.glow[i * 4 + 1], d.glow[i * 4 + 2], w]
+    of[i] = j
+  }
+  const P = sum.flatMap(s => s.p.map(v => v / s.n)), under = -d.height * 0.01, seen = new Set(), I = d.index, lists = [[], []]
+  for (let t = 0; t < I.length; t += 3) {
+    const a = of[I[t]], b = of[I[t + 1]], e = of[I[t + 2]]
+    if (a === b || b === e || a === e || Math.max(P[a * 3 + 1], P[b * 3 + 1], P[e * 3 + 1]) < under) continue
+    const key = [a, b, e].sort((x, y) => x - y).join(); if (seen.has(key)) continue; seen.add(key); lists[t < d.solidCount ? 0 : 1].push(a, b, e)
+  }
+  const tris = [...lists[0], ...lists[1]], n = sum.length, N0 = faceNormals(P, tris, 0, lists[0].length), N = [], ink = [], glow = [], skin = [], bind = []
+  for (let i = 0; i < n; i++) {
+    const s = sum[i], f = Math.hypot(N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]) > 1e-12 ? [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]] : s.q
+    N.push(...unit(...f))
+    for (let a = 0; a < 4; a++) { ink.push(d.ink[s.first * 4 + a] / 255); skin.push(d.skin[s.first * 4 + a] / 255); bind.push(d.bind[s.first * 4 + a] / 65535); glow.push(s.g[a] / 255) }
+  }
+  // Points no triangle uses any more are left out.
+  const used = new Int32Array(n).fill(-1); let m = 0; for (const v of tris) if (used[v] < 0) used[v] = m++
+  const keep = (list, k) => { const o = new Array(m * k); for (let i = 0; i < n; i++) if (used[i] >= 0) for (let a = 0; a < k; a++) o[used[i] * k + a] = list[i * k + a]; return o }
+  return meshOf(d, keep(P, 3), keep(N, 3), keep(ink, 4), keep(glow, 4), keep(skin, 4), keep(bind, 4), tris.map(v => used[v]), tris.length)
+}
+
+/**
+ * hull(d, { slices, sides }) -> mesh data: the plant as rings stacked up its height, each ring as wide in each direction as the
+ * plant is there. The outline survives (a crown on a bare trunk stays a crown on a stick, a fan stays flat), and each point
+ * takes the mean colour and the mean light of the parts in its slice and sector, so a plant that glows still glows far away.
+ */
+export function hull(d, { slices = 4, sides = 6 } = {}) {
+  const H = d.height, P = d.position, n = d.count, yLo0 = Math.max(d.min[1], 0)
+  let y0 = Infinity; for (let i = 0; i < n; i++) if (P[i * 3 + 1] >= yLo0 - 1e-6) y0 = Math.min(y0, P[i * 3 + 1])
+  const y1 = Math.max(d.max[1], y0 + H * 0.05), cx = (d.min[0] + d.max[0]) / 2, cz = (d.min[2] + d.max[2]) / 2, span = y1 - y0
+  const cells = Array.from({ length: slices * sides }, () => ({ r: [], ink: [0, 0, 0, 0], skin: [0, 0, 0], glow: [0, 0, 0], light: 0, n: 0 }))
+  for (let i = 0; i < n; i++) {
+    const y = P[i * 3 + 1]; if (y < y0) continue
+    const x = P[i * 3] - cx, z = P[i * 3 + 2] - cz, j = Math.min(slices - 1, Math.floor((y - y0) / span * slices)), a = Math.atan2(z, x) / (Math.PI * 2) + 1
+    const k = Math.floor(a * sides + 0.5) % sides, c = cells[j * sides + k], q = i * 4
+    c.r.push(Math.hypot(x, z)); c.n++
+    for (let e = 0; e < 3; e++) { const v = d.ink[q + e] / 255; c.ink[e] += v * v; c.skin[e] += d.skin[q + e] / 255 }
+    c.ink[3] += d.ink[q + 3] / 255
+    const w = d.glow[q + 3] / 255; c.light += w; for (let e = 0; e < 3; e++) { const v = d.glow[q + e] / 255; c.glow[e] += v * v * w }
+  }
+  // How wide each slice reaches in each direction: most of the way out, not to the single furthest twig.
+  const widest = Math.max(H * 0.02, ...cells.map(c => c.r.length ? Math.max(...c.r) : 0))
+  const reach = cells.map(c => { if (!c.r.length) return 0; const r = c.r.sort((u, v) => u - v); return r[Math.min(r.length - 1, Math.floor(r.length * 0.88))] })
+  for (let j = 0; j < slices; j++) for (let k = 0; k < sides; k++) {
+    const i = j * sides + k; if (cells[i].n) continue
+    // An empty sector takes a little of its neighbours, so the ring stays closed.
+    const near = [reach[j * sides + (k + 1) % sides], reach[j * sides + (k + sides - 1) % sides]].filter(v => v > 0)
+    reach[i] = near.length ? Math.min(...near) * 0.5 : 0
+  }
+  const floor = Math.max(H * 0.012, widest * 0.03), mean = (c, e) => c.n ? c.ink[e] / c.n : 0
+  // Slices with nothing in them borrow colour from the nearest slice that has.
+  const colourOf = (j, k) => { for (let s = 0; s < slices; s++) for (const jj of [j - s, j + s]) { const c = cells[jj * sides + k]; if (jj >= 0 && jj < slices && c?.n) return c } return cells.find(c => c.n) ?? cells[0] }
+  const Pp = [], ink = [], glow = [], skin = [], bind = [], put = (x, y, z, c) => {
+    Pp.push(x, y, z)
+    const inkOf = e => Math.sqrt(mean(c, e)); ink.push(inkOf(0), inkOf(1), inkOf(2), c.n ? c.ink[3] / c.n : 1)
+    const w = c.n ? c.light / c.n : 0, g = e => w > 1e-4 ? Math.sqrt(c.glow[e] / c.n / w) : 0; glow.push(g(0), g(1), g(2), Math.min(1, w * 1.6))
+    skin.push(c.n ? c.skin[0] / c.n : 0.3, c.n ? c.skin[1] / c.n : 0.4, c.n ? c.skin[2] / c.n : 0, 0)
+    // It sways as a whole, more towards the top.
+    bind.push(clamp01((y - y0) / span), 0, 0, 0)
+  }
+  for (let j = 0; j < slices; j++) {
+    const y = y0 + span * (j + 0.5) / slices
+    for (let k = 0; k < sides; k++) { const a = k / sides * Math.PI * 2, r = Math.max(floor, reach[j * sides + k]); put(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, colourOf(j, k)) }
+  }
+  const foot = Pp.length / 3; put(cx, y0, cz, colourOf(0, 0)); const top = Pp.length / 3; put(cx, y1, cz, colourOf(slices - 1, 0))
+  // Facing out: round each ring, then a fan up to the top and down to the foot.
+  const index = []
+  for (let j = 0; j + 1 < slices; j++) for (let k = 0; k < sides; k++) { const a = j * sides + k, b = j * sides + (k + 1) % sides, c = a + sides, e = b + sides; index.push(a, c, b, b, c, e) }
+  for (let k = 0; k < sides; k++) { const a = (slices - 1) * sides + k, b = (slices - 1) * sides + (k + 1) % sides; index.push(a, top, b) }
+  for (let k = 0; k < sides; k++) { const a = k, b = (k + 1) % sides; index.push(a, b, foot) }
+  // Normals from the faces round each point, so the hull is lit as a solid.
+  const N = faceNormals(Pp, index), Nn = []; for (let i = 0; i < N.length; i += 3) Nn.push(...unit(N[i], N[i + 1], N[i + 2]))
+  return meshOf(d, Pp, Nn, ink, glow, skin, bind, index)
+}
+
+/** How far a rootless plant can get from where it started, in metres (see wander() in motion.js). 0 for plants with roots. */
+export function strays(d) {
+  const who = { ...CALM, ...d.genome.genes }; if (!rootless(who)) return 0
+  const r = d.body.r, Q = r * (3 + who.roam * 6)
+  return who.roll > 0 ? 2 * Q + r : r * (who.roam * 1.4 + who.hover * 0.3) + r * 0.2
+}
+
+/**
+ * ladder(genome, { details, grown }) -> { levels: [mesh data x 5], height, width, strays, genome }.
+ * details: the two grown levels' detail (DETAILS). grown: finished mesh data for those two levels, if you grew them elsewhere
+ * (a worker), in the same order.
+ */
+export function ladder(genome, { details = DETAILS, grown = null } = {}) {
+  const [near, mid] = grown ?? details.map(detail => grow(genome, { detail }))
+  const levels = [near, mid, simplify(mid, 20), hull(mid, { slices: 4, sides: 6 }), hull(mid, { slices: 3, sides: 4 })]
+  const width = Math.max(near.max[0] - near.min[0], near.max[2] - near.min[2])
+  return { levels, height: near.height, width, strays: strays(near), genome: near.genome }
+}

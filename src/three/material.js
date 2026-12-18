@@ -1,6 +1,6 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import * as THREE from 'three/webgpu'
-import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, texture, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, buffer, If, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, Loop, mat4, positionWorld, uniformArray, normalLocal, atan, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionView, positionViewDirection, pow, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture } from './detail.js'
 import { CALM, recall, remember, season } from '../motion.js'
 
@@ -56,17 +56,29 @@ export function release() { if (holding) { holding = false; world.touchTime.valu
 /** Forget every touch at once, as when a new plant takes the stage. */
 export function clearTouches() { holding = false; world.touch.value.w = 0; world.touchTime.value.set(-1e4, 1e9); for (const v of echoes.array) v.w = 0; busy.fill(-1) }
 
-/** Instancing has already moved positionLocal, so run the pose in the plant's own space and lay the instance's turn and size over it. */
-const instanced = posed => positionLocal.add(posed.sub(positionGeometry))
+/**
+ * The matrix of the copy being drawn, when an InstancedMesh draws it; null for a lone plant. Decided per object as the shader is
+ * built, the way three.js reads instance matrices, so a plant is posed in its own frame and only then turned, sized and placed.
+ */
+const instanceMatrixOf = builder => {
+  const o = builder.object, M = o?.isInstancedMesh && o.instanceMatrix?.isInstancedBufferAttribute ? o.instanceMatrix : null; if (!M) return null
+  builder.objectSpecific = true; const n = Math.max(M.count, 1)
+  if (n * 64 <= builder.getUniformBufferLimit()) return buffer(M.array, 'mat4', n).element(instanceIndex)
+  // Columns that view the same buffer three.js binds for the instances, so the copy takes no extra vertex buffer.
+  const f = M.usage === THREE.DynamicDrawUsage ? instancedDynamicBufferAttribute : instancedBufferAttribute
+  return mat4(...[0, 4, 8, 12].map(o => f(new THREE.InterleavedBufferAttribute(M, 4, o))))
+}
+/** A point in a copy's own frame: the inverse of an affine matrix, from its columns. */
+const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(a.dot(r0)) }
 
 /** The motion law of src/motion.js in TSL. Keep the two the same. */
-const swayNode = Fn(([p, bind, along, height, reach, water, restless]) => {
-  const dx = cos(world.direction), dz = sin(world.direction), w = water, air = float(1).sub(w), T = world.time, travel = p.x.mul(dx).add(p.z.mul(dz)).mul(0.35)
+const swayNode = Fn(([p, bind, along, height, reach, water, restless, T]) => {
+  const dx = cos(world.direction), dz = sin(world.direction), w = water, air = float(1).sub(w), travel = p.x.mul(dx).add(p.z.mul(dz)).mul(0.35)
   const surge = (t, ph) => w.mul(sin(t.mul(1.15).sub(travel).add(ph)).mul(0.75).add(sin(t.mul(0.47).sub(travel.mul(0.6)).add(ph.mul(2))).mul(0.35))).add(air.mul(sin(t.mul(1.5).sub(travel.mul(2)).add(ph)).mul(0.34).add(0.42).add(sin(t.mul(3.7).sub(travel.mul(3)).add(ph.mul(3))).mul(0.16))))
   const stem = bind.x.mul(bind.x).mul(height).mul(w.mul(0.055).add(air.mul(0.022))).mul(world.strength), s0 = surge(T, bind.y.mul(2)).mul(stem), side0 = sin(T.mul(0.9).add(bind.y.mul(6.283))).mul(stem).mul(0.35)
   const a = bind.z.mul(reach).mul(pow(along.max(1e-4), 1.35)).mul(world.strength).mul(w.add(air.mul(0.5))), ph = bind.w.mul(6.283), rate = w.mul(1.5).add(air.mul(2.6))
   const s1 = surge(T.sub(along.mul(w.mul(0.9).add(0.25))), bind.w.mul(1.2)).mul(0.6), whip = sin(T.mul(rate).sub(along.mul(4.6)).add(ph)).mul(0.34), lift = cos(T.mul(rate).mul(0.73).sub(along.mul(3.8)).add(ph.mul(1.7))).mul(0.26)
-  const c = bind.z.mul(reach).mul(pow(along.max(1e-4), 1.2)).mul(restless).mul(0.55), R = world.time, su = R.mul(0.83).add(ph.mul(3)), sv = along.mul(3.1)
+  const c = bind.z.mul(reach).mul(pow(along.max(1e-4), 1.2)).mul(restless).mul(0.55), R = T, su = R.mul(0.83).add(ph.mul(3)), sv = along.mul(3.1)
   const search = vec3(sin(su.sub(sv)).mul(cos(R.mul(0.31).add(ph))), sin(su.mul(0.77).sub(sv.mul(1.3)).add(ph.mul(2))).mul(0.7), cos(su.mul(1.13).sub(sv)).mul(cos(R.mul(0.27).add(ph.mul(1.6))))).mul(c)
   return search.add(vec3(dx.mul(s0).sub(dz.mul(side0)).add(a.mul(dx.mul(s1).sub(dz.mul(whip)))), a.mul(lift), dz.mul(s0).add(dx.mul(side0)).add(a.mul(dz.mul(s1).add(dx.mul(whip))))))
 })
@@ -76,37 +88,37 @@ const peak = (x, k) => pow(sin(x.mul(6.283)).mul(0.5).add(0.5).max(1e-4), k)
 /** knock() of src/motion.js. */
 const knockNode = x => { const f = x.fract(), k = (a, w) => ss(a, a + w * 0.3, f).mul(float(1).sub(ss(a + w * 0.3, a + w, f))); return k(0, 0.28).max(k(0.24, 0.42).mul(0.7)) }
 /** life() of src/motion.js. */
-const lifeNode = ({ p, r, a, part, flex, phase0, along, breath, beat, tempo, age, open, side: across, tall: up, throb, rate, train }) => {
-  const t = world.time, q = p.sub(r).toVar(), h = q.dot(a).toVar(), born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), girth = born.mul(mix(age.mul(0.65).add(0.35), open, part)).toVar()
+const lifeNode = ({ p, r, a, part, flex, phase0, along, breath, beat, tempo, age, open, side: across, tall: up, throb, rate, train, t }) => {
+  const q = p.sub(r).toVar(), h = q.dot(a).toVar(), born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), girth = born.mul(mix(age.mul(0.65).add(0.35), open, part)).toVar()
   const gulp = float(1).sub(part).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(0.15, 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))).toVar()
   const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = part.mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
   const side = girth.mul(gulp.add(1).sub(b.mul(0.26))).mul(mix(1, across, part)), tall = mix(girth.mul(gulp.add(1)), girth.mul(up).mul(b.mul(0.16).add(1).add(gulp)), part)
   return r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
 }
 /** under() of src/motion.js: how much the body a part sits on has grown, across (x) and along (y). */
-const underNode = ({ stem, flex, beat, breath, pulse, tempo, age, open, side, tall, throb, rate, train }) => {
-  const t = world.time, born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
+const underNode = ({ stem, flex, beat, breath, pulse, tempo, age, open, side, tall, throb, rate, train, t }) => {
+  const born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
   const g = born.mul(age.mul(0.65).add(0.35)).mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked)).add(1)).sub(1)
   const x = t.mul(tempo).add(beat).fract(), b = pulse.mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))), girth = born.mul(open), gulp = throb.mul(0.09).mul(knocked).add(1)
   return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).mul(side).sub(1), girth.mul(gulp.add(b.mul(0.16))).mul(tall).sub(1)), vec2(g, g), stem)
 }
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
 /** wander() and carry() of src/motion.js: returns the moved point, and turns the normal with it. */
-const carryNode = (p, along, hover, roam, roll, spin, c, r, s) => {
-  const t = world.time, rolls = roll.greaterThan(0), late = t.sub(along.mul(rolls.select(0.16, 1.1))).toVar()
+const carryNode = (p, along, hover, roam, roll, spin, c, r, s, t) => {
+  const rolls = roll.greaterThan(0), late = t.sub(along.mul(rolls.select(0.16, 1.1))).toVar()
   const Q = r.mul(roam.mul(6).add(3)), d = roll.mul(r).mul(0.9).mul(late.add(sin(late.mul(0.8).add(s)).mul(0.6))), f = d.div(Q).add(s), a = late.mul(0.11).add(s), S = (k, j = 1) => sin(late.mul(k).add(s.mul(j)))
   const o = rolls.select(vec3(Q.mul(sin(f).sub(sin(s))), r.mul(0.16).mul(sin(d.div(r).mul(0.9)).abs()), Q.mul(cos(f).sub(cos(s)))), vec3(roam.mul(r).mul(S(0.19).mul(0.9).add(S(0.43, 2).mul(0.4))), hover.mul(r).mul(S(0.55).mul(0.2).add(S(1.3, 2).mul(0.07))), roam.mul(r).mul(S(0.16, 1.3).mul(0.9).add(S(0.37).mul(0.35)))))
   const axis = rolls.select(vec3(sin(f).negate(), 0, cos(f).negate()), vec3(cos(a), 0, sin(a))).toVar(), angle = rolls.select(d.div(r), hover.mul(0.2).mul(S(0.47))).toVar(), yaw = spin.mul(2.4).mul(t.sub(along.mul(0.35))).toVar(), both = v => turnNode(turnNode(v, vec3(0, 1, 0), yaw), axis, angle)
   normalLocal.assign(both(normalLocal))
   return c.add(both(p.sub(c))).add(o.mul(vec3(world.free, 1, world.free)))
 }
-const crestNode = (phase, rate) => pow(sin(phase.sub(world.time.mul(rate).mul(0.8)).mul(6.283)).mul(0.5).add(0.5), 4)
+const crestNode = (phase, rate, t) => pow(sin(phase.sub(t.mul(rate).mul(0.8)).mul(6.283)).mul(0.5).add(0.5), 4)
 /** signal() of src/motion.js. */
-const signalNode = ({ flex, along, phase, run, dots, ring, spark, rate, train, sharp, throb, tempo }) => {
-  const t = world.time, sum = run.add(ring).add(spark).add(dots).max(1), a = run.div(sum), b = ring.div(sum), c = spark.div(sum), d = dots.div(sum), path = flex.add(along.mul(0.45)).mul(train).toVar()
+const signalNode = ({ flex, along, phase, run, dots, ring, spark, rate, train, sharp, throb, tempo, t }) => {
+  const sum = run.add(ring).add(spark).add(dots).max(1), a = run.div(sum), b = ring.div(sum), c = spark.div(sum), d = dots.div(sum), path = flex.add(along.mul(0.45)).mul(train).toVar()
   const flow = peak(path.sub(t.mul(rate)), sharp.mul(sharp).mul(40).add(2)).mul(sharp.mul(1.6).add(1.6)), dart = peak(path.mul(1.7).sub(t.mul(rate).mul(phase.mul(7.3).fract().mul(0.9).add(0.7))).add(phase.mul(5)), 60).mul(4)
   const wink = peak(t.mul(rate).mul(phase.mul(2).add(0.6)).add(phase.mul(17)), 14).mul(3).add(0.1)
-  return float(1).sub(a).sub(b).sub(c).sub(d).add(a.mul(flow.add(0.12))).add(d.mul(dart.add(0.08))).add(b.mul(crestNode(phase, rate).mul(2.2).add(0.12))).add(c.mul(wink)).mul(float(1).sub(throb.mul(0.6)).add(throb.mul(1.6).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))))
+  return float(1).sub(a).sub(b).sub(c).sub(d).add(a.mul(flow.add(0.12))).add(d.mul(dart.add(0.08))).add(b.mul(crestNode(phase, rate, t).mul(2.2).add(0.12))).add(c.mul(wink)).mul(float(1).sub(throb.mul(0.6)).add(throb.mul(1.6).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))))
 }
 /** The packed pivot axis. */
 const unfold = Fn(([w]) => { const code = w.abs().mul(32767).add(0.5).floor(), hi = code.div(256).floor(), u = hi.div(127).mul(2).sub(1), v = code.sub(hi.mul(256)).div(255).mul(2).sub(1), y = float(1).sub(u.abs()).sub(v.abs()), low = y.lessThan(0); return vec3(low.select(float(1).sub(v.abs()).mul(u.lessThan(0).select(-1, 1)), u), y, low.select(float(1).sub(u.abs()).mul(v.lessThan(0).select(-1, 1)), v)).normalize() })
@@ -114,56 +126,71 @@ const unfold = Fn(([w]) => { const code = w.abs().mul(32767).add(0.5).floor(), h
 /** Bend the shading normal by a height, from screen derivatives. */
 const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(positionView), r1 = cross(py, n), r2 = cross(n, px), det = dot(px, r1), g = det.sign().mul(dFdx(height).mul(r1).add(dFdy(height).mul(r2))); return det.abs().mul(n).sub(g).normalize() })
 
-export function plantMaterial(kind = 'solid', growing = false) {
+/**
+ * plantMaterial(kind, growing, copy) -> node material for one of a plant's three lists (solid, thin, glass).
+ * copy: for plants drawn as copies by something else (a field): { matrix, phase, age, touch } as nodes. matrix turns, sizes and
+ * places the posed plant; phase (seconds) and age (0..1, times the plant's own) differ per copy, so neighbours do not move in
+ * step; touch false leaves out the hand and the footsteps. Without it, a lone Mesh is posed as it stands and an InstancedMesh's
+ * copies are posed in the plant's own frame, then turned, sized and placed by their matrices.
+ */
+export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4')
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
-  const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), box = plant('box', 1), pivot = root.xyz.mul(box), restless = plant('restless', 0), grown = world.age.mul(plant('age', 1)), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
+  const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), box = plant('box', 1), pivot = root.xyz.mul(box), restless = plant('restless', 0), grown = world.age.mul(plant('age', 1)).mul(copy?.age ?? 1), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
   const ride = attribute('ride', 'vec4'), rise = attribute('rise', 'vec4'), sits = ride.w.abs().greaterThan(0).select(1, 0).mul(part)
+  // Each copy keeps its own time, offset from the world's: in the vertex stage directly, in the pixel stage handed down.
+  const now = copy ? world.time.add(copy.phase) : world.time, nowLit = copy ? world.time.add(varying(copy.phase)) : world.time, touchy = !copy || copy.touch === true
 
-  // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space; shift is where
-  // instancing has put this copy, so each plant of a field feels the hand where it stands.
+  // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space: the hand is taken
+  // into each copy's frame, so each plant of a field feels it where it stands.
   const C = k => plant(k, CALM[k]), shy = C('shy'), shyC = shy.clamp(0, 1), whole = C('whole'), shrink = C('shrink'), coil = C('coil'), shut = C('shut'), duck = C('duck'), sink = C('sink'), bristle = C('bristle'), flash = C('flash'), recover = C('recover'), ripple = C('ripple'), sense = C('sense'), memory = C('memory')
-  const touches = uniform(0).onObjectUpdate(({ object }) => recall(object.userData.plant, clock.t)), lo = plantVector('lo'), hi = plantVector('hi'), shift = positionLocal.sub(positionGeometry)
-  const local = v => modelWorldMatrixInverse.mul(vec4(v, 1)).xyz.sub(shift), R = world.feel.mul(pow(float(9), sense.sub(0.5))).div(modelScale.x), zone = R.add(ripple.mul(height).mul(2)), wave = ripple.mul(1.6), snapT = pow(float(0.02), C('snap')).mul(3)
+  const touches = uniform(0).onObjectUpdate(({ object }) => recall(object.userData.plant, clock.t)), lo = plantVector('lo'), hi = plantVector('hi')
+  const R = world.feel.mul(pow(float(9), sense.sub(0.5))).div(modelScale.x), zone = R.add(ripple.mul(height).mul(2)), wave = ripple.mul(1.6), snapT = pow(float(0.02), C('snap')).mul(3)
   const flinchNode = (tau, held) => ss(0, snapT, tau).mul(float(1).sub(ss(0, recover, tau.sub(held.max(snapT)))))
-  const rb = pivot.sub(ride.xyz.add(rise.xyz).mul(box)), T = local(world.touch.xyz)
-  // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
-  const hand = (Tw, w, began, ended) => {
-    const h = local(Tw), at = (d, delay) => ss(zone, zone.mul(0.25), d).mul(flinchNode(world.time.sub(began).sub(delay), ended.sub(began))), far = q => h.sub(q).length()
-    const dr = far(positionGeometry), dp = far(pivot), db = far(rb), out = lo.sub(h).max(h.sub(hi)).max(0).length(), up = h.y.clamp(0, height).div(height)
-    return vec4(at(dr, dr.mul(wave).div(height)), at(dp, dp.mul(wave).div(height)), at(db, db.mul(wave).div(height)), at(out, wave.mul(bind.x.sub(up).abs()))).mul(w)
-  }
-  // Footsteps are felt through the foot, by plants that sense far.
-  const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
-  const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
+  const rb = pivot.sub(ride.xyz.add(rise.xyz).mul(box))
   const lit = varyingProperty('float', 'vTouch'), safe = v => v.div(v.length().max(1e-6))
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
-  m.positionNode = Fn(() => {
-    const felt = feltNode().toVar(), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); lit.assign(felt.x)
-    const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: positionGeometry, r: pivot, a: axis, part, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open: me.open, side: me.side, tall: me.tall, throb, rate, train })).toVar()
-    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: rise.w, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open: body.open, side: body.side, tall: body.tall, throb, rate, train })
+  m.positionNode = Fn((_, builder) => {
+    const M = copy?.matrix ?? instanceMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
+    // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
+    const hand = (Tw, w, began, ended) => {
+      const h = local(Tw), at = (d, delay) => ss(zone, zone.mul(0.25), d).mul(flinchNode(world.time.sub(began).sub(delay), ended.sub(began))), far = q => h.sub(q).length()
+      const dr = far(positionGeometry), dp = far(pivot), db = far(rb), out = lo.sub(h).max(h.sub(hi)).max(0).length(), up = h.y.clamp(0, height).div(height)
+      return vec4(at(dr, dr.mul(wave).div(height)), at(dp, dp.mul(wave).div(height)), at(db, db.mul(wave).div(height)), at(out, wave.mul(bind.x.sub(up).abs()))).mul(w)
+    }
+    // Footsteps are felt through the foot, by plants that sense far.
+    const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
+    const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
+    const felt = touchy ? feltNode().toVar() : vec4(0), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); if (touchy) lit.assign(felt.x)
+    const axis = unfold(root.w).toVar(), p = lifeNode({ p: positionGeometry, r: pivot, a: axis, part, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open: me.open, side: me.side, tall: me.tall, throb, rate, train, t: now }).toVar()
+    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: rise.w, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open: body.open, side: body.side, tall: body.tall, throb, rate, train, t: now })
     // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
     const l = rise.xyz.length(), on = ride.w.greaterThan(0).select(1, 0).mul(ss(0.2, 0.6, l.div(l.add(ride.xyz.length()).add(1e-9))))
     const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).toVar()
     p.addAssign(lift)
     // Spines: stiff parts set straight on a stem turn out from it.
-    If(bristle.mul(shyC).greaterThan(0), () => {
-      const rp = pivot.add(shift).add(lift), o = safe(ride.xyz), c = cross(axis, o), cl = c.length(), d = axis.dot(o), r = ride.xyz.mul(box).length(), spine = part.mul(ride.w.greaterThan(0).select(1, 0)).mul(l.lessThan(1e-6).select(1, 0)).mul(float(1).sub(ss(0, 0.02, bind.z)))
+    if (touchy) If(bristle.mul(shyC).greaterThan(0), () => {
+      const rp = pivot.add(lift), o = safe(ride.xyz), c = cross(axis, o), cl = c.length(), d = axis.dot(o), r = ride.xyz.mul(box).length(), spine = part.mul(ride.w.greaterThan(0).select(1, 0)).mul(l.lessThan(1e-6).select(1, 0)).mul(float(1).sub(ss(0, 0.02, bind.z)))
       p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
     })
-    p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(grown), water, restless.add(felt.x.mul(shy.abs()).mul(0.8))))
-    p.addAssign(axis.mul(bind.z.mul(reach).mul(grown)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(crestNode(bind.w, rate)).mul(0.6))
-    // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
-    const rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)
-    p.addAssign(safe(rest.sub(T)).mul(swing.mul(skin.w).mul(shy).mul(duck).mul(0.7)).add(safe(vec3(rest.x.negate(), high, rest.z.negate())).mul(swing.mul(pow(al, 1.5)).mul(shyC).mul(coil).mul(2.5))).add(safe(vec3(rest.x, high, rest.z)).mul(swing.mul(pow(al, 1.2)).mul(shyC).mul(bristle).mul(1.5))))
-    // The whole plant: ducks away, shrinks, folds its crown in, stands up, sinks into the ground. Smooth in where a point is.
-    const b = felt.w, kb = b.mul(whole), away = safe(vec3(T.x.negate(), 0, T.z.negate())), d = kb.mul(duck).mul(shy.clamp(-1, 1)).mul(bind.x.mul(bind.x)).mul(height).mul(0.35), sb = float(1).sub(kb.mul(shyC).mul(shrink).mul(0.3)), fb = float(1).sub(kb.mul(shyC).mul(coil).mul(bind.x).mul(0.45))
-    const q = p.sub(shift).toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
-    p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))).add(shift))
-    If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0))) })
-    return p
+    p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(grown), water, restless.add(felt.x.mul(shy.abs()).mul(0.8)), now))
+    p.addAssign(axis.mul(bind.z.mul(reach).mul(grown)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(crestNode(bind.w, rate, now)).mul(0.6))
+    if (touchy) {
+      // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
+      const T = local(world.touch.xyz), rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)
+      p.addAssign(safe(rest.sub(T)).mul(swing.mul(skin.w).mul(shy).mul(duck).mul(0.7)).add(safe(vec3(rest.x.negate(), high, rest.z.negate())).mul(swing.mul(pow(al, 1.5)).mul(shyC).mul(coil).mul(2.5))).add(safe(vec3(rest.x, high, rest.z)).mul(swing.mul(pow(al, 1.2)).mul(shyC).mul(bristle).mul(1.5))))
+      // The whole plant: ducks away, shrinks, folds its crown in, stands up, sinks into the ground. Smooth in where a point is.
+      const b = felt.w, kb = b.mul(whole), away = safe(vec3(T.x.negate(), 0, T.z.negate())), d = kb.mul(duck).mul(shy.clamp(-1, 1)).mul(bind.x.mul(bind.x)).mul(height).mul(0.35), sb = float(1).sub(kb.mul(shyC).mul(shrink).mul(0.3)), fb = float(1).sub(kb.mul(shyC).mul(coil).mul(bind.x).mul(0.45))
+      const q = p.toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
+      p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
+    }
+    If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0), now)) })
+    if (!M) return p
+    // Only now the copy's turn, size and place. An InstancedMesh's normals three.js has already turned; a field's are turned here.
+    if (copy) normalLocal.assign(transformNormal(normalLocal, M))
+    return M.mul(vec4(p, 1)).xyz
   })()
 
   // While a plant grows, what is not born yet is cut away. Only then, because cutting costs early depth.
@@ -184,16 +211,37 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const is = v => world.view.equal(v)
   m.colorNode = vec4(is(1).select(vec3(0.42), is(2).or(is(3)).select(vec3(0), m.colorNode.xyz)), 1)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.
-  const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo }), along = bind.x.add(skin.w.mul(0.45))
-  const vein = pow(d.z, 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(world.time.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
+  const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo, t: nowLit }), along = bind.x.add(skin.w.mul(0.45))
+  const vein = pow(d.z, 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
   // Footsteps light what grows low, for a while.
-  const trail = stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y))
+  const trail = touchy ? stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y)) : float(0)
   // A touch brightens the light a little; flash makes it flare, or go dark below 0.
-  const light = plantVector('vein').mul(trail).mul(1.1).add(glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, beat, world.pulse))).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0)).toVar()
+  const light = plantVector('vein').mul(trail).mul(1.1).add(glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, beat, world.pulse))).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
   m.emissiveNode = is(1).or(is(3)).select(vec3(0), light)
   m.thicknessColorNode = is(0).select(m.thicknessColorNode, vec3(0))
   // Glass is clearest face on and closes up at its edges and where it glows.
   if (glass) m.opacityNode = mix(0.75, 0.1, soft).add(pow(rim, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
+  return m
+}
+/**
+ * farMaterial(copy) -> one plain opaque material for plants far away: their colour, their own light and the wind, nothing else.
+ * No glass, touch, footsteps, fine detail or growing cut-out, and both sides drawn, so a ladder's far levels take one draw each.
+ * copy as for plantMaterial.
+ */
+export function farMaterial(copy = null) {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4')
+  const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0)), grown = world.age.mul(plant('age', 1)).mul(copy?.age ?? 1)
+  const now = copy ? world.time.add(copy.phase) : world.time
+  m.positionNode = Fn((_, builder) => {
+    const M = copy?.matrix ?? instanceMatrixOf(builder), p = positionGeometry.add(swayNode(positionGeometry, bind, skin.w, height, reach.mul(grown), water, float(0), now))
+    if (!M) return p
+    if (copy) normalLocal.assign(transformNormal(normalLocal, M))
+    return M.mul(vec4(p, 1)).xyz
+  })()
+  const raw = ink.xyz.mul(ink.xyz), ash = raw.dot(vec3(0.3, 0.55, 0.15)).mul(0.8), base = mix(vec3(1.1, 1, 0.84).mul(ash), raw, world.vigour), is = v => world.view.equal(v)
+  m.colorNode = vec4(is(1).select(vec3(0.42), is(2).or(is(3)).select(vec3(0), base)), 1)
+  m.aoNode = ink.w; m.roughnessNode = mix(0.82, 0.16, skin.y); m.metalnessNode = skin.z.mul(0.55)
+  m.emissiveNode = is(1).or(is(3)).select(vec3(0), glow.xyz.mul(glow.xyz).mul(glow.w).mul(world.glow).mul(world.light))
   return m
 }
 const sets = []
