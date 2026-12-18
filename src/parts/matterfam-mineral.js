@@ -1,7 +1,7 @@
 // Mineral, fire and frost families: Emberspines (lavaspine), Rimewoods, Geodepods.
 import { add, clamp, cross, curve, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
-import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { frames, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'

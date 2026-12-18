@@ -1,5 +1,5 @@
 // Shared helpers and organs for team matterfam: bubbles, iridescent skins, prisms, foam, lava and rime.
-import { add, clamp, frame, GOLDEN, len, lerp, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
+import { clamp, frame, len, lerp, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { ramp, tune } from '../core/color.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
