@@ -6,9 +6,15 @@ import { blend } from '../core/color.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
+import { bandPhases, roomOf } from './reef-kit.js'
 
 const UP = [0, 1, 0]
-const rigid = (sk, k) => { for (const l of sk.limbs) for (const q of l.nodes) q.flex *= k; for (const t of sk.tips) t.flex *= k; return sk }
+/** Stiffen a colony, and give each tip clear(p): room to the rest of the colony (all but the end of its own pipe). */
+const rigid = (sk, k) => {
+  for (const l of sk.limbs) { for (const q of l.nodes) q.flex *= k; for (let j = l.nodes.length - 1, d = 0; j >= 0; j--) { if (j < l.nodes.length - 1) d += Math.hypot(...sub(l.nodes[j + 1].p, l.nodes[j].p)); l.nodes[j].tip = d } }
+  for (const t of sk.tips) t.flex *= k
+  bandPhases(sk.limbs, sk.tips); return roomOf(sk)
+}
 
 /** A packed block: parallel tubes on a loose hex grid inside a lobed footprint, under a domed top, tied by platforms. */
 FORMS.pipeBlock = (rng, g) => {
@@ -58,7 +64,7 @@ const habit = ctx => ctx.once('pipes', q => ({
 STEMS.pipes = (ctx, m, sk) => {
   const { pal, rng } = ctx, o = habit(ctx), H = ctx.height
   o.share = clamp(16 / Math.max(1, sk.tips.length), 0.3, 1) // many crowns on one colony each carry fewer feathers
-  m.skin(0.45, 0.5)
+  m.at().skin(0.45, 0.5)
   for (const l of sk.limbs) {
     const pts = curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(6, Math.round((l.nodes.length - 1) * 2 * ctx.fine))), fs = frames(pts.map(p => p.slice(0, 3))), N = fs.length - 1, L = fs.length_
     const at = (t, k) => { const f = clamp(t) * N, i = Math.min(N - 1, Math.floor(f)); return mix(pts[i][k], pts[i + 1][k], f - i) }, F = t => { const f = clamp(t) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i, a = fs[i], b = fs[i + 1], x = norm(lerp(a.x, b.x, u)), y = norm(lerp(a.y, b.y, u)); return { o: lerp(a.o, b.o, u), x, y, z: cross(x, y) } }
@@ -77,8 +83,8 @@ STEMS.pipes = (ctx, m, sk) => {
       return [f.o[0] + f.x[0] * c + f.z[0] * s + f.y[0] * lift, f.o[1] + f.x[1] * c + f.z[1] * s + f.y[1] * lift, f.o[2] + f.x[2] * c + f.z[2] * s + f.y[2] * lift]
     }, {
       loop: true, paint: (u, v, p) => {
-        const q = rows[Math.round(v * (rows.length - 1))], T = at(q.t, 6), rg = q.inner ? 0 : ring(q.t)
-        m.bind(at(q.t, 4), at(q.t, 5)).flex(0)
+        const q = rows[Math.round(v * (rows.length - 1))], T = at(q.t, 6), rg = q.inner ? 0 : ring(q.t), fq = F(q.t)
+        m.root(fq.o, fq.y, false).bind(at(q.t, 4), at(q.t, 5)).flex(0) // the wall swells round its own pipe's axis
         if (q.z >= 2) { m.ink(pal.discAt(0.1 + (q.z - 2) * 0.2), 0.4).glow(pal.glow, (q.z - 2) * 0.7 * ctx.lit).skin(0.7, 0.4); return }
         const c = blend(pal.stemAt(clamp(T * 0.75 + 0.15)), pal.rim, rg * 0.1 + (q.z === 1 ? 0.6 : 0) + smooth(0.85, 1, q.t) * 0.25)
         m.ink(ctx.mark(c, p, T), ctx.ground(p) * (0.75 + 0.25 * rg)).glow(pal.glow2, q.z === 1 ? 0.4 * ctx.lit : 0).skin(0.45, 0.5)
@@ -91,7 +97,8 @@ STEMS.pipes = (ctx, m, sk) => {
     const c = cs.reduce((s, p) => add(s, mul(p, 1 / cs.length)), [0, 0, 0]), hull = a => { const d = [Math.cos(a), 0, Math.sin(a)]; let e = 0; for (const p of cs) e = Math.max(e, dot(sub(p, c), d)); return e + pl.r * 1.8 }
     const nu = ctx.k(48, 16), th = pl.r * 0.32, wob = rng.range(0, 6), P = (a, v, y) => { const e = hull(a) * (1 + 0.1 * Math.sin(a * 3 + wob) + 0.06 * Math.sin(a * 7 + wob * 2)) * v; return [c[0] + Math.cos(a) * e, pl.y + y, c[2] + Math.sin(a) * e] }
     m.at().bind(0.02, 0).flex(0)
-    const paint = (u, v, p) => m.ink(blend(pal.stemAt(clamp(pl.y / ctx.height * 0.75 + 0.15)), pal.rim, smooth(0.9, 1, v) * 0.35), 0.5 + 0.3 * v).glow(pal.glow2, smooth(0.95, 1, v) * 0.4 * ctx.lit).skin(0.4, 0.4)
+    // A ledge holds still while the pipes through it swell.
+    const paint = (u, v, p) => m.root(p, UP, false).ink(blend(pal.stemAt(clamp(pl.y / ctx.height * 0.75 + 0.15)), pal.rim, smooth(0.9, 1, v) * 0.35), 0.5 + 0.3 * v).glow(pal.glow2, smooth(0.95, 1, v) * 0.4 * ctx.lit).skin(0.4, 0.4)
     surface(m, nu, 4, (u, v) => P(u * TAU, v, th - th * 0.3 * v * v), { loop: true, paint })
     surface(m, nu, 4, (u, v) => P(u * TAU, v, -th + th * 0.3 * v * v), { loop: true, flip: true, paint })
     surface(m, nu, 3, (u, v) => { const b = -Math.PI / 2 + v * Math.PI, e = 1 + Math.cos(b) * th * 0.7 / hull(u * TAU); return P(u * TAU, e, Math.sin(b) * th * 0.7) }, { loop: true, paint: (u, v, p) => paint(u, 1, p) })
@@ -118,22 +125,43 @@ function feather(ctx, m, pts, side, w, { amp, phase, bands, tip = true }) {
  * Each pipe draws its own open state round the colony's, from fully spread to drawn back with only the tips showing.
  */
 ORGANS.featherCrown = (ctx, m, f, R, tip) => {
-  const { rng } = ctx, o = habit(ctx), r = tip?.r ?? R * 0.3, open = clamp(o.open + rng.range(-0.35, 0.25)), s = smooth(0.08, 0.9, open), sink = Math.min((1 - s) * r * 2.4, Math.max(0, f.o[1] - r * 1.5)), base = mad(f.o, f.y, r * 0.15 - sink), ph = rng.next()
+  const { rng, pal } = ctx, o = habit(ctx), r = tip?.r ?? R * 0.3, open = clamp(o.open + rng.range(-0.35, 0.25)), s = smooth(0.08, 0.9, open), ph = rng.next()
+  const jit = Array.from({ length: 64 }, () => [rng.range(-0.06, 0.06), rng.range(0.85, 1.1)]), plan = layout(ctx, f, r, o, s, ph, jit)
+  // The worm: a soft column from the pipe's floor up to its crown, so the feathers grow from something. The column is flesh of
+  // the pipe, swelling round the same axis and never beating; the crown pivots where it leaves the column and beats as one,
+  // like a jellyfish. A feather that would run inside another pipe is left off.
+  const Lp = tip?.limb ? tip.limb.nodes.reduce((a, q, i, l) => i ? a + Math.hypot(...sub(q.p, l[i - 1].p)) : 0, 0) : r * 4, foot = mad(f.o, f.y, -Math.min(0.9 * Lp, r * 3) + r * 0.05)
+  m.at()
+  tube(m, [foot, lerp(foot, plan.base, 0.5), plan.base], { sides: ctx.sides(8), keepRoot: true, radius: t => r * (0.66 - 0.06 * t), cap: 'round', paint: t => m.root(lerp(foot, plan.base, t), f.y, false).flex(0).ink(blend(pal.stemAt(0.9), pal.disc, t), 0.4 + 0.5 * t).skin(0.7, 0.5).glow() })
+  m.root(plan.base, f.y, true); m.held = true
+  for (const st of plan.stalks) tube(m, st.pts, { sides: ctx.sides(6), radius: st.radius, cap: 'round', paint: t => m.flex(0).ink(blend(pal.stemAt(0.85), pal.disc, t), 0.5 + 0.4 * t).skin(0.7, 0.5).glow() })
+  for (const q of plan.feathers) if (!tip?.clear || q.samples.every(([p, w]) => tip.clear(p) > w * 0.5)) feather(ctx, m, q.pts, q.side, q.w, q.opts)
+  m.at()
+}
+
+/** Where a crown's feathers go at openness s: { base, stalks, feathers: [{ pts, side, w, opts, samples: [[point, half-width]] }] }. */
+function layout(ctx, f, r, o, s, ph, jit) {
+  const sink = Math.min((1 - s) * r * 2.4, Math.max(0, f.o[1] - r * 1.5)), base = mad(f.o, f.y, r * 0.4 - sink), stalks = [], feathers = [] // the worm's collar shows above the lip, so spread feathers clear it
+  const add1 = (pts, side, w, opts) => feathers.push({ pts, side, w, opts, samples: pts.map((p, i) => [p, w(i / (pts.length - 1)) + w(0.5) * 0.2]) })
   if (o.crown === 'spiral') {
     for (const sideSign of [-1, 1]) {
       const c0 = add(base, mul(f.x, sideSign * r * 0.5)), h = r * mix(1.5, 7, s), turns = 3.5, n = Math.max(8, Math.round(ctx.k(30, 8) * mix(0.5, 1, s) * (ctx.detail < 0.4 ? 0.6 : 1) * (o.share ?? 1)))
+      // The stalk each cone winds up, as thick as the turn of feathers round it.
+      stalks.push({ pts: [mad(c0, f.y, -r * 0.3), mad(c0, f.y, h * 0.5), mad(c0, f.y, h)], radius: t => r * mix(0.55, 0.06, Math.max(0, t)) * mix(0.4, 1, s) + r * 0.04 })
       for (let i = 0; i < n; i++) {
         const q = i / n, a = q * turns * TAU * sideSign + ph * 6, rr = r * mix(2, 0.2, q) * mix(0.4, 1, s), dir = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p0 = add(mad(c0, f.y, q * h), mul(dir, rr * 0.25)), L = rr * 1.3 + r * 0.25
         const pts = [p0, add(p0, add(mul(dir, L * 0.55), mul(f.y, L * 0.05))), add(p0, add(mul(dir, L), mul(f.y, -L * 0.15 * o.curl)))]
-        feather(ctx, m, curve(pts, 5), norm(cross(dir, f.y)), t => L * 0.11 * (1 - t * 0.5), { amp: L * 0.25, phase: ph + q, bands: o.bands, tip: i % 3 === 0 })
+        add1(curve(pts, 5), norm(cross(dir, f.y)), t => L * 0.11 * (1 - t * 0.5), { amp: L * 0.25, phase: ph + q, bands: o.bands, tip: i % 3 === 0 })
       }
     }
-    return
+    return { base, stalks, feathers }
   }
   const star = o.crown === 'star', n = star ? 8 : Math.max(8, Math.round(o.feathers * mix(0.6, 1, s) * (ctx.detail < 0.4 ? 0.55 : 1) * (o.share ?? 1))), Lf = r * (star ? 4.6 : mix(6, 12, o.spread / 1.2)) * mix(0.35, 1, s), open2 = mix(0.08, star ? 1.35 : 0.75, s) * o.spread
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + rng.range(-0.06, 0.06) + ph, dir = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p0 = add(base, mul(dir, r * 0.55)), L = Lf * rng.range(0.85, 1.1)
+    const [da, dl] = jit[i % jit.length], a = i / n * TAU + da + ph, dir = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p0 = add(base, mul(dir, r * 0.55)), L = Lf * dl
     const out = norm(add(mul(f.y, Math.cos(open2)), mul(dir, Math.sin(open2)))), mid = mad(p0, out, L * 0.55), end = add(mad(mid, out, L * 0.45), mul(dir, L * o.curl * 0.25 * s))
-    feather(ctx, m, curve([p0, mid, end], ctx.k(10, 4)), norm(cross(out, dir)), t => L * (star ? 0.2 : 0.13) * (1 - t * 0.5) * smooth(0, 0.12, t), { amp: L * 0.35, phase: ph + i * 0.03, bands: o.bands })
+    // The vane starts past a bare quill, so its swept-back edge clears the lip.
+    add1(curve([p0, mid, end], ctx.k(10, 4)), norm(cross(out, dir)), t => L * (star ? 0.2 : 0.13) * (1 - t * 0.5) * smooth(0.05, 0.3, t), { amp: L * 0.35, phase: ph + i * 0.03, bands: o.bands })
   }
+  return { base, stalks, feathers }
 }
