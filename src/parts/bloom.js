@@ -279,11 +279,11 @@ FORMS.cyme = (rng, g) => {
 }
 
 /** A closed bud: n petals folded round the axis of f, twisted shut. open 0..1 lets them part. */
-export function bud(ctx, m, f, L, n, ink, { open = 0, twist = 0.5, phase = 0 } = {}) {
+export function bud(ctx, m, f, L, n, ink, { open = 0, twist = 0.5, phase = 0, pivot = [f.o, f.y] } = {}) {
   const sh = { tip: 'point', claw: 0.12, clawLen: 0.01, width: 0.42, at: 0.42, full: 0.7, swirl: 0.2, cup: 1.4, cupEnd: 0.9, lift: 0, reflex: -0.35 + open * 0.5, curl: 0, twist, ruffle: 0, waves: 3, keel: 0.3, pleats: 0, veins: 4, venation: 'fan', notch: 0.1, teeth: 3 }
-  m.at().flex(0)
-  turned(m, f.o, f.y, L * 0.1, [[0.5, -0.5], [0.9, 0], [1, 0.5], [0, 0.8]], { sides: ctx.sides(8), paint: v => ink(0, v * 0.1, 0, [0, 0, 0]) })
-  for (let i = 0; i < n; i++) petal(ctx, m, around(f, i / n * TAU + phase, 0.28 + open * 0.5, L * 0.07, 0), L * ctx.rng.range(0.92, 1.05), sh, { paint: ink, phase: phase + i / n, sway: 0.04, nu: 6, nv: 8 })
+  hold(m, ...pivot).flex(0)
+  turned(m, f.o, f.y, L * 0.1, [[0, -0.75], [0.5, -0.5], [0.9, 0], [1, 0.5], [0, 0.8]], { sides: ctx.sides(8), paint: v => ink(0, v * 0.1, 0, [0, 0, 0]) })
+  for (let i = 0; i < n; i++) petal(ctx, m, around(f, i / n * TAU + phase, 0.28 + open * 0.5, L * 0.07, 0), L * ctx.rng.range(0.92, 1.05), sh, { paint: ink, phase: phase + i / n, sway: 0.04, nu: 6, nv: 8, pivot })
 }
 
 /** Steer a direction towards the horizontal by k: flowers on tall stalks turn to face out. */

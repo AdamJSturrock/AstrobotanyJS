@@ -5,7 +5,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { cells } from '../core/noise.js'
 import { tune } from '../core/color.js'
 import { ORGANS } from './organs.js'
-import { around, bud, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
+import { around, bud, hold, lerp3, petal, petalInk, petalShape, shade, UP } from './bloom.js'
 
 /** A frame looking along D with its back as near the sky as it can be. */
 export function faceFrame(o, D, dorsal = UP) {
@@ -38,61 +38,63 @@ export function maskOptions(rng, ctx, pin = {}) {
   }
 }
 
-/** One maskflower of size R on frame f (looking along +y, back towards +z). */
-export function maskHead(ctx, m, f, R, o) {
-  if (o.plan === 'iris') return irisHead(ctx, m, f, R, o)
+/** One maskflower of size R on frame f (looking along +y, back towards +z). The whole flower is one piece pivoting where it
+ *  meets its stalk, so hood, wings, lip and column beat together. */
+export function maskHead(ctx, m, f, R, o, pivot = [f.o, f.y]) {
+  if (o.plan === 'iris') return irisHead(ctx, m, f, R, o, pivot)
   const { pal, rng } = ctx, L = R, lit = ctx.lit, ph = rng.next()
   const ink = petalInk(ctx, m, { ...o.petalLook, ramp: y => pal.discAt(clamp(o.ramp0 + 0.15 + y * 0.8)), vein: tune(pal.disc, -0.22, 1.3) })
   const lipRamp = y => lerp3(pal.discAt(clamp(0.05 + y * 0.6)), lerp3(pal.throat, pal.rim, smooth(0.2, 1, y)), o.lipHue)
   const lipInk = petalInk(ctx, m, { ...o.lipLook, ramp: lipRamp, vein: shade(pal.throat, 0.7) })
   // Back of the flower: the knot where everything meets.
-  m.at().skin(0.4, 0.5).flex(0).glow()
+  hold(m, ...pivot).skin(0.4, 0.5).flex(0).glow()
   turned(m, mad(f.o, f.y, -L * 0.12), f.y, L * 0.06, [[0.6, 0], [1, 0.8], [1.1, 1.6], [0.6, 2.2], [0, 2.4]], { sides: ctx.sides(8), paint: v => m.ink(lerp3(pal.stemAt(0.9), pal.backAt(0.4), v), 0.6 + 0.4 * v) })
   // Hood, lateral sepals, wings.
-  petal(ctx, m, around(f, Math.PI / 2, o.hoodTilt, L * 0.03, 0), L * 0.95, o.hood, { paint: ink, phase: ph, sway: 0.08, nu: 10, nv: 13 })
+  petal(ctx, m, around(f, Math.PI / 2, o.hoodTilt, L * 0.03, 0), L * 0.95, o.hood, { paint: ink, phase: ph, sway: 0.08, nu: 10, nv: 13, pivot })
   for (const s of [1, -1]) {
-    petal(ctx, m, around(f, -Math.PI / 2 + s * o.sepalSpread, 1.5, L * 0.03, -L * 0.01), L * 0.85, o.sepal, { paint: ink, phase: ph + 0.3 * s, sway: 0.08, mirror: s, nu: 8, nv: 12 })
+    petal(ctx, m, around(f, -Math.PI / 2 + s * o.sepalSpread, 1.5, L * 0.03, -L * 0.01), L * 0.85, o.sepal, { paint: ink, phase: ph + 0.3 * s, sway: 0.08, mirror: s, nu: 8, nv: 12, pivot })
     const a = s > 0 ? -o.wingDrop : Math.PI + o.wingDrop
-    if (o.wing === 'ribbon') ribbon(ctx, m, around(f, a, o.wingTilt, L * 0.04, L * 0.02), L * o.ribbon, L * 0.07, o, ph + s * 0.2)
-    else petal(ctx, m, around(f, a, o.wingTilt, L * 0.04, L * 0.02), L * o.wingLen, o.wings, { paint: ink, phase: ph + 0.15 * s, sway: 0.1, mirror: s, nu: o.wing === 'broad' ? 12 : 6, nv: 15 })
+    if (o.wing === 'ribbon') ribbon(ctx, m, around(f, a, o.wingTilt, L * 0.04, L * 0.02), L * o.ribbon, L * 0.07, o, ph + s * 0.2, pivot)
+    else petal(ctx, m, around(f, a, o.wingTilt, L * 0.04, L * 0.02), L * o.wingLen, o.wings, { paint: ink, phase: ph + 0.15 * s, sway: 0.1, mirror: s, nu: o.wing === 'broad' ? 12 : 6, nv: 15, pivot })
   }
   // The lip, the landing place.
   const lipAt = -Math.PI / 2
-  if (o.lip === 'pouch') pouch(ctx, m, f, L, o)
+  if (o.lip === 'pouch') pouch(ctx, m, f, L, o, pivot)
   else {
-    const at = petal(ctx, m, around(f, lipAt, o.lipTilt, L * 0.06, -L * 0.02), L * o.lipLen, o.lipShape, { paint: lipInk, phase: ph + 0.5, sway: 0.1, nu: 14, nv: 17 })
+    const at = petal(ctx, m, around(f, lipAt, o.lipTilt, L * 0.06, -L * 0.02), L * o.lipLen, o.lipShape, { paint: lipInk, phase: ph + 0.5, sway: 0.1, nu: 14, nv: 17, pivot })
     // Raised crests running into the throat.
-    m.skin(0.4, 0.8, 0.2)
+    hold(m, ...pivot).skin(0.4, 0.8, 0.2)
     for (let c = 0; c < o.calli; c++) { const u = 0.5 + (c - (o.calli - 1) / 2) * 0.07; for (let i = 0; i < 7; i++) { const v = 0.06 + i * 0.05, p = at(u, v), d = norm(sub(at(u, v + 0.02), p)), up = norm(sub(p, at(u, Math.max(0, v - 0.04)))); turned(m, p, norm(add(cross(d, sub(at(u + 0.05, v), at(u - 0.05, v))), mul(up, 0.2))), L * 0.022 * (1 - i * 0.08), PROFILES.bead, { sides: 5, paint: w => m.flex(0.1 * L * o.lipLen, v, ph + 0.5).ink(lerp3(pal.tip, pal.glow2, w), 0.7 + 0.3 * w).glow(pal.glow2, w * 0.6 * lit) }) } }
   }
   // Column: arches over the lip and ends in a pale cap.
   const c0 = mad(f.o, f.z, L * 0.04), pts = []; let p = c0, d = norm(add(mul(f.y, 0.85), mul(f.z, 0.4)))
   for (let i = 0; i <= 8; i++) { pts.push(p); p = mad(p, d, L * o.column / 8); d = norm(add(d, mul(f.z, -0.16))) }
-  tube(m.at(), pts, { sides: ctx.sides(8), radius: t => L * mix(0.085, 0.06, t) * (1 + 0.35 * smooth(0.7, 1, t)), cap: 'none', paint: t => m.flex(0).skin(0.5, 0.6).ink(lerp3(pal.discAt(0.2), pal.rim, t), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * lit) })
+  tube(hold(m, ...pivot), pts, { sides: ctx.sides(8), radius: t => L * mix(0.085, 0.06, t) * (1 + 0.35 * smooth(0.7, 1, t)), cap: 'none', paint: t => m.flex(0).skin(0.5, 0.6).ink(lerp3(pal.discAt(0.2), pal.rim, t), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * lit) })
   turned(m, pts[8], norm(sub(pts[8], pts[7])), L * 0.055, PROFILES.ball, { sides: ctx.sides(9), paint: v => m.ink(lerp3(pal.rim, pal.tip, v), 0.8).skin(0.3, 0.8, 0.4).glow(pal.glow2, 0.5 * lit) })
   if (o.spur) {
     const sp = [], q0 = mad(f.o, f.z, -L * 0.1); let q = q0, e = norm(add(mul(f.y, -0.6), mul(f.z, -0.8)))
     for (let i = 0; i <= 10; i++) { sp.push(q); q = mad(q, e, L * o.spur / 10); e = steer(e, [0, -1, 0], 0.07) }
-    tube(m.at(), sp, { sides: ctx.sides(7), radius: t => L * mix(0.06, 0.018, t ** 0.7), cap: 'round', paint: t => m.flex(L * o.spur * 0.15, t, ph).skin(0.7, 0.5).ink(lerp3(lipRamp(0.1), pal.backAt(0.8), t), 0.6 + 0.4 * t).glow(pal.glow, t ** 4 * 0.6 * lit) })
+    tube(hold(m, ...pivot), sp, { sides: ctx.sides(7), radius: t => L * mix(0.06, 0.018, t ** 0.7), cap: 'round', paint: t => m.flex(L * o.spur * 0.15, t, ph).skin(0.7, 0.5).ink(lerp3(lipRamp(0.1), pal.backAt(0.8), t), 0.6 + 0.4 * t).glow(pal.glow, t ** 4 * 0.6 * lit) })
   }
+  m.at()
 }
 
 /** Wings drawn out into long twisted ribbons that fall and stream. */
-function ribbon(ctx, m, f, L, w, o, ph) {
+function ribbon(ctx, m, f, L, w, o, ph, pivot) {
   const { pal } = ctx, pts = [], n = ctx.k(20, 8); let p = f.o, d = f.y
   const goal = norm(add([0, -1, 0], mul(ctx.drift, 0.5)))
   for (let i = 0; i <= n; i++) { const t = i / n; pts.push(p); p = mad(p, d, L / n); d = norm(add(steer(d, goal, 0.16 * (0.3 + t)), mul(f.z, Math.sin(t * 6 + ph * 9) * 0.05))) }
-  m.at()
+  pivot ? hold(m, ...pivot) : m.at()
   tube(m, pts, { sides: ctx.sides(8), flat: 0.14, twist: o.ribbonTwist, radius: t => w * (smooth(0, 0.08, t) * 0.7 + 0.3) * (1 - 0.6 * t), cap: 'round', paint: (t, a) => { const band = 0.5 + 0.5 * Math.sin(t * 34 + ph * 9); m.flex(L * 0.4, t, ph).skin(0.7, 0.4).ink(lerp3(pal.discAt(0.25 + 0.6 * t), o.petalLook.mark, band * 0.45 * smooth(0.1, 0.3, t)), 0.6 + 0.4 * t).glow(pal.glow, t > 0.9 ? 0.5 * ctx.lit : 0) } })
 }
 
 /** An inflated slipper under the column, rim rolled in, glowing from inside like a lantern. */
-function pouch(ctx, m, f, L, o) {
+function pouch(ctx, m, f, L, o, pivot = [f.o, f.y]) {
   const { pal, rng } = ctx, P = o.pouch, lit = ctx.lit, th0 = P.open, ph = rng.next() * 9, c = add(mad(f.o, f.z, -L * (P.ry + 0.05)), mul(f.y, L * (P.rz * 0.8)))
   // Rows: rolled rim inside, rim, then down the outside to the toe.
   const rows = [[th0 + 0.3, 0.8, -0.04], [th0 + 0.08, 0.92, 0.02], [th0 - 0.04, 1, 0.03]]; for (let i = 1, n = ctx.k(12, 6); i <= n; i++) rows.push([mix(th0, Math.PI, i / n), 1, 0])
   const tilt = -0.45, ct = Math.cos(tilt), st = Math.sin(tilt)
-  m.at()
+  hold(m, ...pivot)
   surface(m, ctx.k(26, 12), rows.length - 1, (u, v) => {
     const [th, k, dy] = rows[Math.round(v * (rows.length - 1))], a = u * TAU, x = Math.sin(th) * Math.cos(a) * P.rx * k, y0 = Math.cos(th) * P.ry * k + dy, z0 = Math.sin(th) * Math.sin(a) * P.rz * k + P.toe * smooth(1.6, Math.PI, th)
     const y = y0 * ct - z0 * st, z = y0 * st + z0 * ct, bump = 1 + 0.03 * Math.sin(a * 7 + th * 5 + ph)
@@ -107,23 +109,24 @@ function pouch(ctx, m, f, L, o) {
 }
 
 /** Irises: three falls with beards, three standards folding into a dome, three crested style arms. Looks up along +y. */
-function irisHead(ctx, m, f, R, o) {
+function irisHead(ctx, m, f, R, o, pivot = [f.o, f.y]) {
   const { pal, rng } = ctx, L = R, lit = ctx.lit, a0 = rng.range(0, TAU), ph = rng.next()
   const ink = petalInk(ctx, m, { ...o.petalLook, ramp: y => pal.discAt(clamp(0.2 + y * 0.8)), vein: tune(pal.disc, -0.22, 1.3) })
   const fallInk = petalInk(ctx, m, { ...o.lipLook, ramp: y => lerp3(pal.discAt(clamp(0.1 + y * 0.75)), pal.throat, (1 - smooth(0, 0.5, y)) * 0.6 * o.lipHue), vein: shade(pal.throat, 0.7) })
-  m.at().skin(0.4, 0.5).flex(0).glow()
+  hold(m, ...pivot).skin(0.4, 0.5).flex(0).glow()
   turned(m, mad(f.o, f.y, -L * 0.2), f.y, L * 0.07, [[0.6, 0], [1, 0.8], [1.15, 1.8], [0.7, 2.8], [0, 3]], { sides: ctx.sides(9), paint: v => m.ink(lerp3(pal.stemAt(0.9), pal.leafAt(0.5), v), 0.6 + 0.4 * v) })
   for (let i = 0; i < 3; i++) {
-    const a = a0 + i / 3 * TAU, fr = around(f, a, 1.25, L * 0.05, L * 0.02), at = petal(ctx, m, fr, L * 1.05, o.lipShape, { paint: fallInk, phase: ph + i / 3, sway: 0.1, nu: 13, nv: 16 })
+    const a = a0 + i / 3 * TAU, fr = around(f, a, 1.25, L * 0.05, L * 0.02), at = petal(ctx, m, fr, L * 1.05, o.lipShape, { paint: fallInk, phase: ph + i / 3, sway: 0.1, nu: 13, nv: 16, pivot })
     // The beard: a fuzzy strip down the haft of each fall.
-    m.skin(0.6, 0.3)
+    hold(m, ...pivot).skin(0.6, 0.3)
     for (let k = 0, n = ctx.count(34); k < n; k++) { const v = 0.04 + 0.42 * k / n, u = 0.5 + rng.range(-0.06, 0.06), p = at(u, v), side = sub(at(u + 0.1, v), at(u - 0.1, v)), d = norm(add(cross(sub(at(u, v + 0.03), p), side), mul(rng.dir(), 0.4))); turned(m, p, d, L * 0.012, [[0.6, 0], [0.4, 2], [0, 3.6]], { sides: 3, paint: w => m.flex(0.1 * L, v, ph + i / 3).ink(lerp3(pal.tip, pal.glow2, w), 0.7 + 0.3 * w).glow(pal.glow2, w * 0.5 * lit) }) }
-    petal(ctx, m, around(f, a + Math.PI / 3, rng.range(0.3, 0.5), L * 0.04, L * 0.05), L * 0.9, o.standard, { paint: ink, phase: ph + i / 3 + 0.5, sway: 0.08, nu: 11, nv: 14 })
-    petal(ctx, m, around(f, a, 0.95, L * 0.03, L * 0.08), L * 0.5, { ...o.standard, tip: 'fork', notch: 0.18, width: 0.16, at: 0.6, cup: 0.8, curl: 0.5, reflex: 0.1, ruffle: 0.1, clawLen: 0.02 }, { paint: petalInk(ctx, m, { ramp: y => lerp3(pal.rim, pal.discAt(0.6), y * 0.5), vein: pal.disc, veinK: 0.4, glowAt: 'edge', glowK: 0.3 }), phase: ph + i / 3, sway: 0.06, nu: 7, nv: 9 })
+    petal(ctx, m, around(f, a + Math.PI / 3, rng.range(0.3, 0.5), L * 0.04, L * 0.05), L * 0.9, o.standard, { paint: ink, phase: ph + i / 3 + 0.5, sway: 0.08, nu: 11, nv: 14, pivot })
+    petal(ctx, m, around(f, a, 0.95, L * 0.03, L * 0.08), L * 0.5, { ...o.standard, tip: 'fork', notch: 0.18, width: 0.16, at: 0.6, cup: 0.8, curl: 0.5, reflex: 0.1, ruffle: 0.1, clawLen: 0.02 }, { paint: petalInk(ctx, m, { ramp: y => lerp3(pal.rim, pal.discAt(0.6), y * 0.5), vein: pal.disc, veinK: 0.4, glowAt: 'edge', glowK: 0.3 }), phase: ph + i / 3, sway: 0.06, nu: 7, nv: 9, pivot })
   }
+  m.at()
 }
 
-export const maskBud = (ctx, m, f, L) => bud(ctx, m, f, L, 3, petalInk(ctx, m, { ramp: y => lerp3(ctx.pal.leafAt(0.4), ctx.pal.backAt(0.5), smooth(0.2, 0.9, y)), vein: ctx.pal.disc, veinK: 0.3 }), { twist: 0.3 })
+export const maskBud = (ctx, m, f, L, pivot) => bud(ctx, m, f, L, 3, petalInk(ctx, m, { ramp: y => lerp3(ctx.pal.leafAt(0.4), ctx.pal.backAt(0.5), smooth(0.2, 0.9, y)), vein: ctx.pal.disc, veinK: 0.3 }), { twist: 0.3, pivot })
 
 /** As an organ on any stem tip: the flower looks along the stem, back to the sky. */
 ORGANS.maskflower = (ctx, m, f, R) => { const o = ctx.once('maskflower', rng => maskOptions(rng, ctx, ctx.family.mask)); maskHead(ctx, m, o.plan === 'iris' ? f : faceFrame(f.o, f.y), R, o) }

@@ -64,7 +64,7 @@ function roots(ctx, m, n) {
   for (let i = 0; i < n; i++) {
     const a = r.range(0, TAU), L = H * r.range(0.18, 0.35), w = H * r.range(0.007, 0.01), pts = []; let p = [Math.cos(a) * H * 0.02, H * 0.03, Math.sin(a) * H * 0.02], d = norm([Math.cos(a), -0.4, Math.sin(a)]), turn = r.range(-1, 1) * 2
     for (let j = 0; j <= 14; j++) { pts.push([p[0], Math.max(w * 0.9, p[1]) + w * 1.5 * Math.sin(j * 0.9 + a) ** 2 * (j / 14), p[2]]); p = mad(p, d, L / 14); const b = Math.atan2(d[2], d[0]) + turn * 0.18 + r.range(-0.3, 0.3); d = [Math.cos(b), d[1] * 0.5, Math.sin(b)] }
-    tube(m, pts, { sides: ctx.sides(7), radius: t => w * (1 - 0.3 * t), cap: 'round', paint: t => m.skin(0.3, 0.55).ink(lerp3(silver, pal.leafAt(0.7), smooth01(t, 0.85, 1)), ctx.ground([0, w, 0]) * (0.8 + 0.2 * t)) })
+    tube(m, pts, { sides: ctx.sides(7), radius: t => w * (1 - 0.3 * t), cap: 'round', keepRoot: true, paint: t => m.root(pts[Math.round(t * 14)], UP, false).skin(0.3, 0.55).ink(lerp3(silver, pal.leafAt(0.7), smooth01(t, 0.85, 1)), ctx.ground([0, w, 0]) * (0.8 + 0.2 * t)) })
   }
 }
 const smooth01 = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -85,7 +85,8 @@ function orchid(ctx, m, o) {
       for (const s of twin && !isBud ? [1, -1] : [secund ? 1 : j % 2 ? 1 : -1]) {
         const D = norm(add(add(mul(side, s * 0.85), mul(outv, 0.3)), [0, -0.15, 0])), b = add(q.p, mul(norm(add(mul(D, 0.75), [0, -0.4, 0])), Rj * (isBud ? 0.5 : 0.75))), mid = add(lerp3(q.p, b, 0.5), [0, Rj * 0.12, 0])
         m.bind(q.flex, q.phase).flex(0).glow()
-        tube(m.at(), [q.p, mid, b], { sides: ctx.sides(6), radius: t2 => q.r * mix(0.5, 0.35, t2), cap: 'none', twist: 3, section: a => 1 - 0.12 * Math.abs(Math.cos(a * 3)), paint: t2 => m.skin(0.4, 0.5).ink(lerp3(pal.stemAt(0.85), pal.leafAt(0.5), t2), 0.7 + 0.3 * t2) })
+        // The flower stalk is a little stem; the flower pivots where it hangs from it.
+        tube(m.at(), [q.p, mid, b], { sides: ctx.sides(6), radius: t2 => q.r * mix(0.5, 0.35, t2), cap: 'none', twist: 3, keepRoot: true, section: a => 1 - 0.12 * Math.abs(Math.cos(a * 3)), paint: t2 => m.root(t2 < 0.5 ? lerp3(q.p, mid, t2 * 2) : lerp3(mid, b, t2 * 2 - 1), D, false).skin(0.4, 0.5).ink(lerp3(pal.stemAt(0.85), pal.leafAt(0.5), t2), 0.7 + 0.3 * t2) })
         const c = ctx.fork(`mask${li}:${j}:${s}`)
         if (isBud) maskBud(c, m, frame(b, norm(add(D, [0, -0.3, 0]))), Rj)
         else maskHead(c, m, faceFrame(b, D), Rj * r.range(0.92, 1.05), o)
@@ -103,7 +104,7 @@ function iris(ctx, m, o) {
   m.bind(0, 0)
   for (let k = 0; k < fans; k++) {
     const a = r.range(0, TAU), n = r.int(6, 10), spread = r.range(0.6, 1.1), off = k ? [Math.cos(a) * H * 0.07, 0, Math.sin(a) * H * 0.07] : [0, 0, 0]
-    for (let i = 0; i < n; i++) { const u = i / (n - 1) - 0.5, tilt = Math.abs(u) * spread, side = u < 0 ? a + Math.PI : a; petal(ctx, m, { ...around({ o: add(off, [Math.cos(side) * Math.abs(u) * H * 0.04, 0, Math.sin(side) * Math.abs(u) * H * 0.04]), x: [1, 0, 0], y: UP, z: [0, 0, 1] }, side, tilt, 0, 0, Math.PI / 2) }, H * r.range(0.5, 0.8) * (1 - Math.abs(u) * 0.5), { ...sword, reflex: r.range(0.05, 0.35) * (0.5 + Math.abs(u)), twist: r.range(-0.3, 0.3) }, { paint: ink, phase: i * 0.11 + k, sway: 0.05, nu: 5, nv: 14 }) }
+    for (let i = 0; i < n; i++) { const u = i / (n - 1) - 0.5, tilt = Math.abs(u) * spread, side = u < 0 ? a + Math.PI : a; petal(ctx, m, { ...around({ o: add(off, [Math.cos(side) * Math.abs(u) * H * 0.04, 0, Math.sin(side) * Math.abs(u) * H * 0.04]), x: [1, 0, 0], y: UP, z: [0, 0, 1] }, side, tilt, 0, 0, Math.PI / 2) }, H * r.range(0.5, 0.8) * (1 - Math.abs(u) * 0.5), { ...sword, reflex: r.range(0.05, 0.35) * (0.5 + Math.abs(u)), twist: r.range(-0.3, 0.3) }, { paint: ink, phase: i * 0.11 + k, sway: 0.05, nu: 5, nv: 14, stem: true }) }
   }
   const R = H * 0.17 * (ctx.g.tipSize ?? 1) / Math.max(1, sk.tips.length) ** 0.3
   sk.tips.forEach((t, i) => {
@@ -111,8 +112,8 @@ function iris(ctx, m, o) {
     m.bind(t.flex, t.phase).flex(0).glow()
     maskHead(c, m, f, R * r.range(0.9, 1.1), o)
     const spathe = { ...sword, width: 0.16, cup: 0.9, reflex: 0.15, keel: 0.6 }
-    for (const s of [0, Math.PI]) petal(c, m, around(f, s + r.range(-0.3, 0.3), 0.25, R * 0.06, -R * 0.35), R * 0.75, spathe, { paint: ink, phase: t.phase, sway: 0.03, nu: 6, nv: 9 })
-    if (r.chance(0.6)) maskBud(c, m, frame(mad(t.p, sub(f.x, f.y), R * 0.2), norm(add(f.y, mul(f.x, 0.5)))), R * 0.45)
+    for (const s of [0, Math.PI]) petal(c, m, around(f, s + r.range(-0.3, 0.3), 0.25, R * 0.06, -R * 0.35), R * 0.75, spathe, { paint: ink, phase: t.phase, sway: 0.03, nu: 6, nv: 9, pivot: [f.o, f.y] })
+    if (r.chance(0.6)) maskBud(c, m, frame(mad(t.p, sub(f.x, f.y), R * 0.2), norm(add(f.y, mul(f.x, 0.5)))), R * 0.45, [f.o, f.y])
   })
 }
 
