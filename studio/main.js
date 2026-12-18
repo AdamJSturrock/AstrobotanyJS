@@ -12,7 +12,7 @@ import { review } from './review.js'
 import { showMarks } from './marks.js'
 import { fieldView } from './field.js'
 
-const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
+const past = [], ahead = [], visited = [], onward = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let G = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
@@ -135,9 +135,12 @@ function markParents() {
 }
 
 // ---- growing the plant on show
-async function plant(genome, { frame = true, record = true, draft = false } = {}) {
+async function plant(genome, { frame = true, record = true, draft = false, travel = false } = {}) {
   if (record && G) { past.push(G); if (past.length > 100) past.shift(); ahead.length = 0 }
-  G = resolve(genome); syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
+  const nextG = resolve(genome)
+  // History of plants looked at (Back / Forward): a new family or seed, never a dial change.
+  if (G && !travel && (nextG.family !== G.family || nextG.seed !== G.seed)) { visited.push(G); if (visited.length > 100) visited.shift(); onward.length = 0 }
+  G = nextG; syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
   let last = draft
   try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); setAge(m, age); stage.show(m, want.frame); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
   label(); if (!last) { panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
@@ -145,6 +148,7 @@ async function plant(genome, { frame = true, record = true, draft = false } = {}
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
 const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
 const newSpecies = () => plant(pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep]))), anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
+const goPlant = (from, to) => { const g = from.pop(); if (!g) return say(from === visited ? 'No earlier plant' : 'No later plant'); to.push(G); plant(g, { travel: true }) }
 const step = (from, to) => {
   const g = from.pop(); if (!g) return say(from === past ? 'Nothing to undo' : 'Nothing to redo'); to.push(G)
   const want = isHybrid(g) ? 'hybrid' : 'grow'
@@ -370,11 +374,13 @@ function bar() {
       button('Splice', () => { closeMore(); splicePair() }, { title: 'Splice this family with another in Hybrid mode' }),
       button('Surprise', () => { closeMore(); growSurprise() }, { title: 'Grow a random grammar plant' }),
       button('Redo', () => { closeMore(); step(ahead, past) }, { title: 'Shift Z' }),
+      button('Forward', () => { closeMore(); goPlant(onward, visited) }, { title: 'The next plant again' }),
       button('See 24 more', () => { closeMore(); setMode('review', 'family', G.family) }),
       button('See variations', () => { closeMore(); setMode('review', 'vary') }))
     put($('bar'),
       button('New species', newSpecies, { className: 'main', title: 'Space' }),
       button('Vary', another, { title: 'V' }),
+      button('Back', () => goPlant(visited, onward), { title: 'The plant you looked at before' }),
       iconButton('undo', '', () => step(past, ahead), { className: 'icon-only', 'aria-label': 'Undo', title: 'Undo (Z)' }),
       iconButton('more', '', toggleMore, { id: 'open-more', className: 'icon-only', 'aria-label': 'More grow actions', 'aria-controls': 'more-menu', 'aria-expanded': 'false', title: 'More actions' }),
       menu)
@@ -385,6 +391,8 @@ function bar() {
       button('Vary', another, { title: 'V' }),
       button('Splice', () => splicePair(), { title: 'Splice this family with another in Hybrid mode' }),
       button('Surprise', growSurprise, { title: 'Grow a random grammar plant' }),
+      button('Back', () => goPlant(visited, onward), { title: 'The plant you looked at before ([)' }),
+      button('Forward', () => goPlant(onward, visited), { title: 'The next plant again (])' }),
       button('Undo', () => step(past, ahead), { title: 'Z' }),
       button('Redo', () => step(ahead, past), { title: 'Shift Z' }),
       button('See 24 more', () => setMode('review', 'family', G.family)),
@@ -523,7 +531,7 @@ addEventListener('keydown', e => {
   if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'l') { if (!e.repeat) setLights(!lights); return } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
   if (mode === 'field') { if (k === 'escape') setMode('grow'); return }
-  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict(); drawDock() }, w: () => { judge(G, 'weak'); verdict(); drawDock() }, b: () => { judge(G, 'broken'); verdict(); drawDock() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
+  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), '[': () => goPlant(visited, onward), ']': () => goPlant(onward, visited), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict(); drawDock() }, w: () => { judge(G, 'weak'); verdict(); drawDock() }, b: () => { judge(G, 'broken'); verdict(); drawDock() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {
