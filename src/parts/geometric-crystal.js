@@ -1,8 +1,8 @@
 // Crystal bodies: hopper cubes that grow on cubes.
-import { add, clamp, dist, dot, frame, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, dist, dot, frame, GOLDEN, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
-import { frames } from '../core/shapes.js'
-import { box, chain, lathe, square } from './geometric.js'
+import { frames, tube } from '../core/shapes.js'
+import { box, chain, lathe, poly, square } from './geometric.js'
 import { ROOTS } from './roots.js'
 
 const UP = [0, 1, 0], frac = x => x - Math.floor(x)
@@ -114,4 +114,41 @@ export function cubebloom(ctx, m) {
 export function stockRoots(ctx, m, r) {
   const sk = { limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0 }, { p: [0, r, 0], r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] }
   m.at().flex(0).glow(); ROOTS[ctx.genome.roots]?.(ctx.fork('roots'), m, sk)
+}
+
+/** Prismreeds: hexagonal columns of many heights, packed like basalt, each a telescope of segments that slide, its top lit. */
+export function prismreed(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('plan', r => r.pick(['causeway', 'horsetail', 'organ', 'causeway', 'horsetail']))
+  const o = ctx.once('prism', r => ({ k: r.weighted({ 6: 6, 5: 1, 7: 1 }), seg: r.range(0.06, 0.11), whorl: r.int(8, 14), slope: r.range(-0.6, 0.9), cone: r.chance(0.6) }))
+  const k = +o.k, R = H * g.girth * (kind === 'horsetail' ? 0.55 : 1), step = R * Math.sqrt(3) * (kind === 'causeway' ? 1.02 : kind === 'organ' ? 1.25 : rng.range(2.4, 3.4)), cols = []
+  // Columns on a hex grid, rings out from the middle; heights fall away from it, with a lean to one side.
+  const rings = Math.max(1, Math.round(g.cluster)), lean = rng.range(0, TAU)
+  for (let q = -rings; q <= rings; q++) for (let r = -rings; r <= rings; r++) {
+    const s = -q - r; if (Math.max(Math.abs(q), Math.abs(r), Math.abs(s)) > rings) continue
+    if (kind !== 'causeway' && rng.chance(0.35)) continue
+    const x = step * (q + r * 0.5), z = step * r * Math.sqrt(3) / 2, d = Math.hypot(x, z) / (step * rings + 1e-6), side = (x * Math.cos(lean) + z * Math.sin(lean)) / (step * rings + 1e-6)
+    const h = H * clamp(1 - d * 0.55 + side * o.slope * 0.25 + rng.range(-0.18, 0.12), 0.15, 1) * (kind === 'organ' ? mix(1, 0.45, Math.abs(Math.sin(Math.atan2(z, x) * 1.5))) : 1)
+    const j = kind === 'horsetail' ? [rng.range(-0.3, 0.3) * step, rng.range(-0.3, 0.3) * step] : [0, 0]
+    cols.push({ c: [x + j[0], 0, z + j[1]], h, r: R * rng.range(0.85, 1.12) * (kind === 'organ' ? 1 : 1 - d * 0.2), turn: kind === 'causeway' ? 0 : rng.range(0, TAU), tilt: kind === 'horsetail' ? rng.range(0, 0.12) : rng.range(0, 0.03), ta: rng.range(0, TAU) })
+  }
+  stockRoots(ctx, m, step * rings * 0.7)
+  cols.forEach((col, ci) => {
+    const n = Math.max(2, Math.round(col.h / (H * o.seg * (kind === 'horsetail' ? 1 : 2.2)))), ax = norm([Math.cos(col.ta) * col.tilt, 1, Math.sin(col.ta) * col.tilt]), ph = frac(ci * 0.37), ring = poly(k, 1, col.turn)
+    let y = 0, r = col.r
+    for (let i = 0; i < n; i++) {
+      // A segment rides inside the one below it, a little narrower, with a sheath where it leaves.
+      const L = col.h / n * (i === 0 ? 1.15 : rng.range(0.85, 1.1)), base = mad(col.c, ax, y), t = (y + L) / H, last = i === n - 1, r1 = r * (kind === 'horsetail' ? 0.97 : 0.985), lip = r * 0.06
+      m.at(frame(base, ax, [1, 0, 0]), 1).bind(clamp(y / H) * 0.6, ph).flex(0)
+      const top = last ? (kind === 'organ' ? [[r1 * 0.78, L - lip * 0.2, 1, 3], [r1 * 0.72, L - r1 * 1.4, 1, 4], [0, L - r1 * 1.5, 0, 4]] : [[r1 * 0.8, L + lip * 0.4, 1, 3], [r1 * 0.55, L - lip * 1.5, 1, 3], [0, L - lip * 1.2, 0, 3]]) : [[r1 * 0.94, L, 1, 1]]
+      lathe(m, ring, [...(ctx.detail < 0.5 ? [[0, 0, 0, 0], [r, 0, 1, 1]] : [[0, 0, 0, 0], [r, 0, 1, 1], [r * 1.015, lip, 1, 1], [r1, lip * 2, 1, 0], [r1, L - lip, 1, 0]]), [r1 * (last ? 1 : 0.97), L, 1, 2], ...top], {
+        paint: (q, at, p) => { const z = q[3], c = pal.stemAt(clamp(0.08 + t * 0.85)), edge = 0; m.skin(0.2, 0.7, 0.15).ink(z >= 3 ? pal.discAt(z === 4 ? 0.1 : 0.6) : ctx.mark(c.map((x, i) => mix(x, pal.rim[i], z === 1 ? 0.35 : 0)), m.world(p), t), ctx.ground(m.world(p)) * (z === 4 ? 0.5 : 1)).glow(z >= 3 ? pal.glow2 : pal.glow, (z === 3 ? 1 : z === 4 ? 0.8 : z === 1 ? 0.3 : 0) * ctx.lit) },
+      })
+      // Horsetail whorls: fine needles round each joint.
+      if (kind === 'horsetail' && i > 0 && i < n - 1) for (let w = 0, nw = ctx.count(o.whorl); w < nw; w++) { const a = w / nw * TAU + i * 0.3, d = norm(add(add(mul(frame(base, ax).x, Math.cos(a)), mul(frame(base, ax).z, Math.sin(a))), mul(ax, 0.5))), Ln = H * rng.range(0.06, 0.12) * (1.2 - t * 0.6), p0 = mad(base, d, r * 0.9); m.at().root(base, ax).bind(clamp(y / H) * 0.6, ph); m.held = true; tube(m, [p0, mad(mad(p0, d, Ln * 0.6), ax, -Ln * 0.05), mad(mad(p0, d, Ln), ax, -Ln * 0.25)], { sides: 3, cap: 'point', radius: s => R * 0.07 * (1 - s * 0.6), paint: s => m.flex(Ln * 0.3, s, ph + w / nw).skin(0.5, 0.5).ink(pal.leafAt(0.3 + s * 0.6)).glow(pal.glow, s ** 3 * 0.4 * ctx.lit) }); m.held = false }
+      y += L * 0.97; r = r1
+    }
+    // A horsetail's fertile cone: hexagonal scales round a lit core.
+    if (kind === 'horsetail' && o.cone && rng.chance(0.6)) { const tip = mad(col.c, ax, y), rr = r * 1.5, nz = ctx.count(30), F = frame(tip, ax); m.at().bind(clamp(y / H) * 0.6, ph); for (let z = 0; z < nz; z++) { const a = z * GOLDEN, v = (z + 0.5) / nz, rad = rr * Math.sin(Math.PI * (0.15 + v * 0.8)), p = add(mad(tip, ax, rr * 3 * v), add(mul(F.x, Math.cos(a) * rad), mul(F.z, Math.sin(a) * rad))), d = norm(sub(p, mad(tip, ax, rr * 3 * v))); m.at(frame(p, d, ax), rr * 0.32).anchor(tip, ax).flex(0); lathe(m, poly(6, 1), [[0, -0.3], [1, -0.3, 1, 1], [0.8, 0.25, 1, 1], [0, 0.35]], { paint: (q) => m.skin(0.3, 0.7, 0.2).ink(pal.nubAt(0.3 + v * 0.6)).glow(pal.glow2, (q[3] ? 0.5 : 0.15) * ctx.lit) }) } }
+  })
+  m.at()
 }

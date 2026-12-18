@@ -1,7 +1,7 @@
 // Families of team geometric: plants built from exact shapes. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import '../parts/angular.js'
-import { cubebloom } from '../parts/geometric-crystal.js'
+import { cubebloom, prismreed } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
@@ -77,4 +77,13 @@ defineFamily({
   genes: { plates: [20, 50, 34, 'Plates', 'shape'], tight: [0, 1, 0.5, 'Tight turn', 'shape'], girth: [0.018, 0.03], spread: [0.22, 0.4],
     wave: [0.5, 1], ring: [0.4, 1], signal: [0.15, 0.4], run: [0.3, 0.8], breath: [0.1, 0.5], restless: [0, 0.3], sharp: [0.3, 0.8], spark: [0, 0.2] },
   build: stairtree,
+})
+
+defineFamily({
+  id: 'prismreed', poster: 17, name: 'Prismreeds', habitat: 'meadow', echo: 'basalt columns and horsetails',
+  about: 'Hexagonal columns of many heights, packed tight as basalt or standing apart like horsetails. Each is a telescope of segments that slide on one another, and every top is lit.',
+  height: [0.3, 2.4], skins: { plain: 3, banded: 2, mottled: 1 }, roots: { web: 2, none: 2 }, nouns: ['prism', 'reed', 'column', 'pipe', 'horsetail'],
+  genes: { cluster: [1.5, 3.4, 2.4, 'Rings of columns', 'shape'], girth: [0.035, 0.06],
+    beat: [0.3, 0.8], tempo: [0.15, 0.45], breath: [0, 0.3], run: [0.4, 0.9], signal: [0.2, 0.5], sharp: [0.4, 0.9], spark: [0.2, 0.6], restless: [0.2, 0.8], ring: [0, 0] },
+  build: prismreed,
 })
