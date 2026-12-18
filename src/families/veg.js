@@ -8,11 +8,11 @@ import { vegaubergine, vegchilli, vegpeapod, vegpumpkin, vegtomato } from '../pa
 
 const SKINS = { plain: 4, mottled: 2, spotted: 1, banded: 1 }
 const EARTHY = ['Copper dusk', 'Sulphur vent', 'Mango shade', 'Kelp forge', 'Dust lily', 'Ember reef', 'Royal rot', 'Verdigris', 'Coral noon', 'Hot spring', 'Night orchid', 'Salt rose']
-const CRYSTAL = ['Mango shade', 'Ember reef', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Coral noon', 'Cobalt fire', 'Glacier vein', 'Ultraviolet', 'Salt rose', 'Blood moon', 'Deep lagoon']
-const CRIMSON = ['Blood moon', 'Bruised plum', 'Ember reef', 'Night orchid', 'Ultraviolet', 'Royal rot', 'Salt rose', 'Mango shade', 'Coral noon', 'Copper dusk', 'Void bloom', 'Verdigris']
+const CRYSTAL = ['Mango shade', 'Ember reef', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Coral noon', 'Cobalt fire', 'Glacier vein', 'Ultraviolet', 'Blood moon', 'Deep lagoon']
+const CRIMSON = ['Blood moon', 'Bruised plum', 'Ember reef', 'Night orchid', 'Ultraviolet', 'Royal rot', 'Mango shade', 'Coral noon', 'Copper dusk', 'Void bloom', 'Verdigris']
 const GLASSY = ['Pearl moth', 'Sea glass', 'Salt rose', 'Glacier vein', 'Jade smoke', 'Coral noon', 'Hot spring', 'Night orchid', 'Copper dusk', 'Dust lily', 'Deep lagoon', 'Bruised plum']
 const GREENY = ['Verdigris', 'Toxic lime', 'Kelp forge', 'Jade smoke', 'Sea glass', 'Deep lagoon', 'Hot spring', 'Royal rot', 'Night orchid', 'Copper dusk', 'Sulphur vent', 'Coral noon']
-const FIERY = ['Blood moon', 'Ember reef', 'Mango shade', 'Sulphur vent', 'Cobalt fire', 'Copper dusk', 'Hot spring', 'Ultraviolet', 'Coral noon', 'Bruised plum']
+const FIERY = ['Blood moon', 'Ember reef', 'Mango shade', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Coral noon', 'Cobalt fire']
 const VELVET = ['Bruised plum', 'Night orchid', 'Void bloom', 'Ultraviolet', 'Royal rot', 'Blood moon', 'Deep lagoon', 'Cobalt fire', 'Ember reef', 'Verdigris']
 
 // ---- Roots & Tubers (edible body swells below y < 0; some seeds show 1-2 pulled up on the soil) ----

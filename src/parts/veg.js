@@ -8,6 +8,7 @@ export const ROOTED_BALL = [[0, -0.25], ...PROFILES.ball]
 export const ROOTED_DROP = [[0, -0.25], ...PROFILES.drop]
 export const ROOTED_BEAD = [[0, -0.25], ...PROFILES.bead]
 export const ROOTED_CRYSTAL = [[0, -0.25], ...PROFILES.crystal]
+export const ROOTED_CLUB = [[0, -0.3], ...PROFILES.club]
 
 /** Deterministic hash of two integers to 0..1. */
 export const hash2 = (a, b) => {
@@ -73,10 +74,18 @@ export function seal(m, t0) {
   }
 }
 
+/** Closed tube wrapper: always caps the tip and seals the start ring so no solid open edge remains. */
+export function sealedTube(m, path, opts = {}) {
+  const tri = m.solid.length
+  const cap = opts.cap && opts.cap !== 'none' ? opts.cap : 'round'
+  const out = tube(m, path, { keepRoot: true, ...opts, cap })
+  if (!opts.thin) seal(m, tri)
+  return out
+}
+
 /**
- * Draw an attached organ as one coherent part (part = 1) pivoting at `base` along `dir`.
- * Every vertex written inside fn() receives the parent's `bind` [flex, phase] and the smooth
- * motion `rule(worldPos, i) -> [amp, along, phase]`, so nested sub-pieces never slip apart.
+ * Draw a solitary isolated head as one coherent beating/shutting part (part = 1) pivoting at `base` along `dir`.
+ * Only use when the head is strictly clear of other parts and meets its stalk at a slim neck (`<= 0.02 * H`).
  */
 export function hang(m, base, dir, bind, rule, fn) {
   const from = m.n, d = len(dir) > 1e-6 ? norm(dir) : UP
@@ -106,6 +115,45 @@ export function hang(m, base, dir, bind, rule, fn) {
 /** Standard swing rule for an organ hung from `base` of approximate length `L`: zero swing right at the socket. */
 export const swingFrom = (base, L, amp, ph, dead = 0) => p => [amp, clamp((dist(p, base) - dead) / Math.max(1e-4, L)), ph]
 
+/**
+ * Apply one spatially continuous stem-motion field to vertices [from .. m.n).
+ * Because every vertex's sway and flex depend continuously on its world height and share a phase,
+ * touching leaves, fronds, florets and branches move identically with zero beating/swaying slip.
+ * Local pivots stay within `maxGirth` of each vertex so breath/throb swells smoothly without tearing joints.
+ */
+export function unifyMotion(m, from, H, {
+  maxFlex = 0.42, maxAmp = 0.075, ph = 0.2, maxGirth = 0.010 * H,
+  rootY = 0, still = false, keepAlongBelow = true,
+} = {}) {
+  const bp = ph - Math.floor(ph)
+  const hDiv = Math.max(1e-4, H)
+  for (let i = from; i < m.n; i++) {
+    const px = m.posA[i * 3], py = m.posA[i * 3 + 1], pz = m.posA[i * 3 + 2]
+    const j = i * 7
+    const rx = m.rootA[j], ry = m.rootA[j + 1], rz = m.rootA[j + 2]
+    const dx = px - rx, dy = py - ry, dz = pz - rz, d = Math.hypot(dx, dy, dz)
+    if (d > maxGirth) {
+      const s = 1 - maxGirth / d
+      m.rootA[j] = rx + dx * s; m.rootA[j + 1] = ry + dy * s; m.rootA[j + 2] = rz + dz * s
+    }
+    m.rootA[j + 3] = 0; m.rootA[j + 4] = 1; m.rootA[j + 5] = 0; m.rootA[j + 6] = 0
+    if (still || py <= rootY) {
+      m.bindA[i * 4] = 0
+      m.bindA[i * 4 + 1] = bp
+      m.bindA[i * 4 + 2] = 0
+      m.bindA[i * 4 + 3] = bp
+      if (!keepAlongBelow) m.skinA[i * 4 + 3] = 0
+    } else {
+      const h = clamp((py - rootY) / hDiv)
+      m.bindA[i * 4] = h * maxFlex
+      m.bindA[i * 4 + 1] = bp
+      m.bindA[i * 4 + 2] = H * maxAmp
+      m.skinA[i * 4 + 3] = h
+      m.bindA[i * 4 + 3] = bp
+    }
+  }
+}
+
 /** Shift vertices written since `from` vertically so their lowest point sits on the ground at y = sink. */
 export function seatOnGround(m, from, sink = -0.002) {
   if (m.n <= from) return 0
@@ -119,14 +167,14 @@ export function seatOnGround(m, from, sink = -0.002) {
   return dy
 }
 
-/** Lock every vertex since `from` as a stationary grounded body (zero sway, zero breath shift), keeping its along for light waves. */
+/** Lock every vertex since `from` as a stationary grounded body (zero sway, zero breath shift), keeping along for light waves. */
 export function pinStill(m, from, ph = 0) {
   const bp = ph - Math.floor(ph)
   for (let i = from; i < m.n; i++) {
     const j = i * 7
     m.rootA[j] = m.posA[i * 3]; m.rootA[j + 1] = m.posA[i * 3 + 1]; m.rootA[j + 2] = m.posA[i * 3 + 2]
     m.rootA[j + 3] = 0; m.rootA[j + 4] = 1; m.rootA[j + 5] = 0; m.rootA[j + 6] = 0
-    m.bindA[i * 4] = 0; m.bindA[i * 4 + 1] = bp; m.bindA[i * 4 + 2] = 0
+    m.bindA[i * 4] = 0; m.bindA[i * 4 + 1] = bp; m.bindA[i * 4 + 2] = 0; m.bindA[i * 4 + 3] = bp
   }
 }
 
@@ -168,30 +216,32 @@ export function stalk(ctx, m, pts, r0, r1, {
 }
 
 /**
- * Glowing soil crater left behind when a root or tuber is pulled up.
- * Rests cleanly on y = 0, two-sided thin mesh so it reads from above and through the see-through ground.
+ * Compact glowing soil hollow left behind when a root or tuber is pulled up.
+ * Sits flush with y = 0 with a low crumbled soil rim and glowing pit so it never looks like a floating saucer.
  */
 export function glowHole(ctx, m, p, R, seed = 0) {
   const { pal, lit } = ctx
+  const rad = R * 0.82
   m.at().bind(0, 0).flex(0)
-  surface(m, ctx.k(24, 10), ctx.k(7, 4), (u, v) => {
-    const a = u * TAU, r = R * (0.25 + v * 1.45)
-    const rim = Math.sin(Math.PI * Math.min(1, v * 1.35)) * R * 0.26 * (1 + 0.3 * noise(Math.cos(a) * 3 + seed, Math.sin(a) * 3, seed))
-    const dip = v < 0.32 ? -(0.32 - v) * R * 0.75 : 0
-    return [p[0] + Math.cos(a) * r, Math.max(-R * 0.24, rim + dip), p[2] + Math.sin(a) * r]
+  surface(m, ctx.k(20, 10), ctx.k(6, 4), (u, v) => {
+    const a = u * TAU, r = rad * (0.04 + v * 0.96)
+    const rim = Math.exp(-((v - 0.58) ** 2) * 26) * rad * 0.14 * (1 + 0.32 * noise(Math.cos(a) * 3 + seed, Math.sin(a) * 3, seed))
+    const pit = -smooth(0.45, 0, v) * rad * 0.28
+    const fade = smooth(1, 0.82, v)
+    return [p[0] + Math.cos(a) * r, (rim + pit) * fade, p[2] + Math.sin(a) * r]
   }, {
     loop: true, thin: true, paint: (u, v, q) => {
-      const k = 0.07 + 0.045 * fbm(q[0] * 28 + seed, 0, q[2] * 28, 2)
+      const k = 0.055 + 0.035 * fbm(q[0] * 32 + seed, 0, q[2] * 32, 2)
       m.root(q, UP, false).skin(0.08, 0.12)
-        .ink([k * 1.25 + pal.base[0] * 0.32, k + pal.base[1] * 0.32, k * 0.8 + pal.base[2] * 0.32], 0.45 + 0.55 * v)
-        .glow(pal.glow, smooth(0.32, 0, v) * 0.92 * lit)
+        .ink([k * 1.15 + pal.base[0] * 0.28, k + pal.base[1] * 0.28, k * 0.8 + pal.base[2] * 0.28], 0.38 + 0.62 * v)
+        .glow(pal.glow, smooth(0.42, 0, v) * 0.92 * lit)
     },
   })
 }
 
 /**
  * Versatile thin veined leaf blade in local frame f (+y along blade length, +z upper face).
- * Call inside hang() so it shares the stalk/plant pivot and sway.
+ * Supports true cordate heart lobes (curving back around the petiole sinus), serrated/lobed edges, cupping and veining.
  */
 export function veinedLeaf(ctx, m, f, L, W, {
   shape = 'ovate', serr = 0.06, lobes = 0, lobeDepth = 0.4, cup = 0.16, curl = 0.18,
@@ -202,13 +252,17 @@ export function veinedLeaf(ctx, m, f, L, W, {
   const { pal, lit } = ctx
   const widthOf = v => {
     const t = clamp(v)
-    if (shape === 'lance') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.72 * (1 - t * 0.38)
-    if (shape === 'heart') return Math.sin(Math.PI * Math.min(1, t ** 0.55 * 0.96 + 0.04)) * (1.28 - 0.55 * t)
-    if (shape === 'spoon') return Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)) ** 0.65 * (0.42 + 0.88 * smooth(0.18, 0.85, t))
-    if (shape === 'lyre') return Math.sin(Math.PI * Math.min(1, 0.04 + t * 0.96)) ** 0.6 * (0.35 + 0.65 * smooth(0.3, 0.8, t)) * (1 - 0.48 * Math.abs(Math.sin(t * Math.PI * 4.5)) ** 2 * (1 - t * 0.65))
-    if (shape === 'paddle') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.5 * (0.55 + 0.55 * smooth(0.2, 0.7, t))
-    if (shape === 'diamond') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.85 * (1 + 0.25 * Math.sin(t * Math.PI * 3))
-    return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.72 * (1 - 0.16 * t)
+    if (shape === 'lance') return Math.sin(Math.PI * Math.min(1, 0.04 + t * 0.96)) ** 0.72 * (1 - t * 0.34)
+    if (shape === 'heart') {
+      // Plump rounded cordate shoulders swelling immediately past the petiole, tapering softly to a curved tip.
+      const baseSw = Math.sin(Math.PI * Math.min(1, t ** 0.48 * 0.98 + 0.02)) ** 0.85
+      return baseSw * (1.16 - 0.32 * t ** 1.3)
+    }
+    if (shape === 'spoon') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.52 * (0.45 + 0.85 * smooth(0.16, 0.8, t))
+    if (shape === 'lyre') return Math.sin(Math.PI * Math.min(1, 0.04 + t * 0.96)) ** 0.58 * (0.36 + 0.68 * smooth(0.28, 0.78, t)) * (1 - 0.46 * Math.abs(Math.sin(t * Math.PI * 4.5)) ** 2 * (1 - t * 0.65))
+    if (shape === 'paddle') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.48 * (0.55 + 0.58 * smooth(0.18, 0.72, t))
+    if (shape === 'diamond') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.78 * (1 + 0.26 * Math.sin(t * Math.PI * 3))
+    return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.65 * (1 - 0.14 * t)
   }
   m.at(f, 1)
   surface(m, ctx.k(nu, 4), ctx.k(nv, 5), (u, v) => {
@@ -216,9 +270,11 @@ export function veinedLeaf(ctx, m, f, L, W, {
     const lb = lobes ? 1 - lobeDepth * Math.abs(Math.sin(v * Math.PI * lobes)) ** 2.2 * smooth(0.08, 0.25, v) * smooth(1, 0.85, v) : 1
     const sr = serr ? 1 + serr * Math.sin(v * Math.PI * 14) * smooth(0.12, 0.3, v) * (1 - v * 0.2) : 1
     const w = W * 0.5 * widthOf(v) * lb * sr
-    const y = (stalkLen + v * (1 - stalkLen)) * L
+    // True cordate heart sinus: outer basal lobes sweep gently behind the petiole attachment.
+    const heartDip = shape === 'heart' ? -L * 0.22 * ax * (1.45 - 0.85 * ax) * (1 - smooth(0.02, 0.42, v)) : 0
+    const y = (stalkLen + v * (1 - stalkLen)) * L + heartDip
     const rfl = ruffle ? Math.sin(v * 22 + seed + x * 3) * ax ** 1.6 * ruffle * W * 0.24 : 0
-    const bl = blister ? Math.sin(x * 11 + v * 26 + seed) * Math.sin(v * 19 + seed) * (1 - ax * 0.4) * blister * W * 0.06 : 0
+    const bl = blister ? Math.sin(x * 11 + v * 26 + seed) * Math.sin(v * 19 + seed) * (1 - ax * 0.4) * blister * W * 0.065 : 0
     const z = ax ** 1.5 * w * cup * 1.4 - v * v * L * droop + v ** 3 * L * curl * 0.35 + rfl + bl
     return [x * w, y, z]
   }, {
@@ -230,9 +286,9 @@ export function veinedLeaf(ctx, m, f, L, W, {
       const vStr = Math.max(mid, rib)
       const base = baseCol ? baseCol(u, v) : pal.leafAt(clamp(0.18 + tone + v * 0.48 + ax * 0.16))
       const vc = veinCol ?? pal.rim
-      const col = mixc(base, vc, vStr * 0.48)
-      m.skin(soft, gloss, pearl)
-        .ink(ctx.mark(col, m.world(p), v), 0.6 + 0.4 * v)
+      const col = mixc(base, vc, vStr * 0.5)
+      m.root(p, UP, false).skin(soft, gloss, pearl)
+        .ink(ctx.mark(col, m.world(p), v), 0.58 + 0.42 * v)
         .glow(edge > 0.4 && glowEdge > glowVein ? pal.glow2 : pal.glow, clamp(vStr * glowVein + edge * glowEdge) * lit)
     },
   })
@@ -258,7 +314,7 @@ export function calyxCup(ctx, m, f, R, {
       thin: true, paint: (u, v, p) => {
         const edge = Math.abs(u - 0.5) * 2
         const c = tint(pal.stemAt(clamp(0.18 + v * 0.55)), dark)
-        m.skin(0.45, 0.55).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.7, 1, edge) * glow * lit)
+        m.root(p, UP, false).skin(0.45, 0.55).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.7, 1, edge) * glow * lit)
       },
     })
   }
@@ -275,27 +331,27 @@ export function starFlower(ctx, m, f, R, {
     const a = i / petals * TAU + seed, ca = Math.cos(a), sa = Math.sin(a)
     surface(m, ctx.k(5, 3), ctx.k(7, 4), (u, v) => {
       const s = (u - 0.5) * 2
-      const w = 0.38 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.92)) ** 0.75
+      const w = 0.42 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.92)) ** 0.72
       const r = v * 1.0
       const y = v * cup - v * v * reflex + s * s * w * 0.3
       return [ca * r - sa * s * w, y, sa * r + ca * s * w]
     }, {
-      thin: true, paint: (u, v) => {
+      thin: true, paint: (u, v, p) => {
         const ax = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.2, ax)
-        m.skin(0.85, 0.6, 0.15).ink(pal.discAt(clamp(0.15 + v * 0.75)), 0.65 + 0.35 * v)
+        m.root(p, UP, false).skin(0.85, 0.6, 0.15).ink(pal.discAt(clamp(0.15 + v * 0.75)), 0.65 + 0.35 * v)
           .glow(v < 0.35 ? pal.glow2 : pal.glow, clamp((1 - v) * 0.5 + mid * 0.35 + smooth(0.75, 1, v) * 0.4) * glow * lit)
       },
     })
   }
   if (cone) {
-    turned(m, [0, 0, 0], UP, 0.14, [[0, -0.25], [0.55, 0], [0.72, 1.2], [0.45, 2.6], [0, 3.3]], {
+    turned(m, [0, 0, 0], UP, 0.15, [[0, -0.25], [0.55, 0], [0.74, 1.2], [0.46, 2.6], [0, 3.3]], {
       sides: ctx.sides(6), paint: v => m.skin(0.7, 0.85, 0.2).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
     })
   }
   m.at()
 }
 
-/** Springy corkscrew tendril for climbing/sprawling vegetables (pea, pumpkin, yam). Call inside hang(). */
+/** Springy corkscrew tendril for climbing/sprawling vegetables (pea, pumpkin, yam). */
 export function tendril(ctx, m, base, dir, L, r, { turns = 4.5, seed = 0 } = {}) {
   const { pal, lit } = ctx, N = ctx.k(26, 10), raw = []
   let q = base, e = norm(dir)
@@ -308,8 +364,8 @@ export function tendril(ctx, m, base, dir, L, r, { turns = 4.5, seed = 0 } = {})
     const t = i / N, a = t * turns * TAU + seed, rad = L * 0.085 * smooth(0.25, 0.62, t) * (1.1 - t * 0.35)
     return add(fr.o, add(mul(fr.x, Math.cos(a) * rad), mul(fr.z, Math.sin(a) * rad)))
   })
-  tube(m, pts, {
-    keepRoot: true, sides: 4, cap: 'point',
+  sealedTube(m, pts, {
+    sides: 4, cap: 'point',
     radius: t => r * (1.05 - t * 0.65),
     paint: t => m.skin(0.55, 0.6).ink(pal.leafAt(clamp(0.35 + t * 0.55))).glow(pal.glow2, smooth(0.55, 1, t) * 0.8 * lit),
   })
@@ -318,7 +374,7 @@ export function tendril(ctx, m, base, dir, L, r, { turns = 4.5, seed = 0 } = {})
 /**
  * Closed root/tuber body of revolution in frame F scaled by L, running v = 0 (bottom tip) UP to v = 1 (crown)
  * so y increases with v and all solid normals strictly face outward.
- * prof(v) -> [r, y], bend(v) -> [bx, bz], mod(a, v, r) -> final radius, paint(u, v, p, spineWorld).
+ * prof(v) -> [r, y], bend(v) -> [bx, bz], mod(a, v, r) -> final radius, paint(u, v, p, spineLocal).
  */
 export function rootSolid(ctx, m, F, L, {
   nu = 24, nv = 26, prof, bend = () => [0, 0], mod = (a, v, r) => r,
@@ -359,30 +415,35 @@ export function rootHairs(ctx, m, F, L, hairs, { ph = 0, pulled = false, thick =
   m.at()
 }
 
-/** Pinnately compound leaf (potato, tomato, celery): rachis plus paired leaflets and a terminal leaflet. Call inside hang(). */
+/** Pinnately compound leaf (potato, tomato, celery): rachis plus broad tilted paired leaflets and terminal leaflet. */
 export function compoundLeaf(ctx, m, base, dir, L, {
-  pairs = 3, leafW = 0.24, shape = 'ovate', serr = 0.12, tone = 0, glowVein = 0.3,
-  droop = 0.45, seed = 0, r0 = L * 0.024,
+  pairs = 3, leafW = 0.28, shape = 'ovate', serr = 0.12, tone = 0, glowVein = 0.3,
+  droop = 0.45, tiltDown = 0.45, seed = 0, r0 = L * 0.024,
 } = {}) {
   const { pal } = ctx, N = ctx.k(10, 5), pts = []
   let q = base, e = norm(dir)
-  for (let i = 0; i <= N; i++) { pts.push(q); q = mad(q, e, L / N); e = norm(add(e, [0, -droop * 1.4 / N * (i / N), 0])) }
+  for (let i = 0; i <= N; i++) { pts.push(q); q = mad(q, e, L / N); e = norm(add(e, [0, -droop * 1.45 / N * (i / N), 0])) }
   const fs = frames(cleanPath(pts))
-  tube(m, fs, {
-    keepRoot: true, sides: 4, cap: 'point',
+  sealedTube(m, fs, {
+    sides: 4, cap: 'point',
     radius: t => r0 * (1 - t * 0.65),
     paint: t => m.skin(0.45, 0.5).ink(pal.stemAt(clamp(0.35 + t * 0.45)), 0.65 + 0.35 * t).glow(),
   })
-  const upRef = UP
   for (let i = 0; i < pairs; i++) {
-    const t = mix(0.28, 0.84, pairs > 1 ? i / (pairs - 1) : 0.6)
-    const fr = fs[Math.round(t * N)], side = len(cross(fr.y, upRef)) > 1e-4 ? norm(cross(fr.y, upRef)) : fr.x
-    const lSize = L * mix(0.26, 0.34, Math.sin(Math.PI * t)) * (0.9 + 0.2 * hash2(i, seed * 13))
+    const t = mix(0.26, 0.84, pairs > 1 ? i / (pairs - 1) : 0.6)
+    const fr = fs[Math.round(t * N)], side = len(cross(fr.y, UP)) > 1e-4 ? norm(cross(fr.y, UP)) : fr.x
+    const lSize = L * mix(0.34, 0.44, Math.sin(Math.PI * t)) * (0.9 + 0.2 * hash2(i, seed * 13))
     for (const s of [-1, 1]) {
-      const ld = norm(add(mul(side, s * 0.85), add(mul(fr.y, 0.45), [0, 0.12, 0])))
-      veinedLeaf(ctx, m, leafFrame(fr.o, ld, side), lSize, lSize * leafW * 2.2, { shape, serr, tone, glowVein, droop: 0.2, cup: 0.16, nu: 6, nv: 7, seed: seed + i * 3 + s })
+      // Tilt leaflets slightly downward so broad veined faces read richly from side angles instead of edge-on.
+      const ld = norm(add(mul(side, s * 0.82), add(mul(fr.y, 0.42), [0, -tiltDown, 0])))
+      veinedLeaf(ctx, m, leafFrame(fr.o, ld, side), lSize, lSize * leafW * 2.55, {
+        shape, serr, tone, glowVein, droop: 0.32, cup: 0.22, nu: 6, nv: 7, seed: seed + i * 3 + s,
+      })
     }
   }
   const end = fs[N]
-  veinedLeaf(ctx, m, leafFrame(end.o, end.y, end.x), L * 0.34, L * 0.34 * leafW * 2.4, { shape, serr, tone: tone + 0.06, glowVein, droop: 0.22, cup: 0.18, nu: 6, nv: 7, seed: seed + 9 })
+  const endD = norm(add(end.y, [0, -tiltDown * 0.85, 0]))
+  veinedLeaf(ctx, m, leafFrame(end.o, endD, end.x), L * 0.44, L * 0.44 * leafW * 2.65, {
+    shape, serr, tone: tone + 0.06, glowVein, droop: 0.34, cup: 0.22, nu: 6, nv: 7, seed: seed + 9,
+  })
 }
