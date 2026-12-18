@@ -1348,7 +1348,8 @@ export function domeCushion(ctx, m, balls, H, { kind = 'cloud', cracks = 0.75, r
     if (dir[1] < -0.22) dir[1] = -dir[1]
     const probe = [b.p[0] + dir[0] * b.r * s[0] * 1.15, b.p[1] + dir[1] * b.r * s[1] * 1.15, b.p[2] + dir[2] * b.r * s[2] * 1.15]
     const q = body.pull(probe)
-    if (!q || q.p[1] < 0.03 * H || q.n[1] < 0.06 || crackAt(q.p[0], q.p[1], q.p[2]) > 0.34) continue
+    // Only where the pull really reached the skin: in a fold it can stop short and leave a rosette in the air.
+    if (!q || q.p[1] < 0.03 * H || q.n[1] < 0.06 || crackAt(q.p[0], q.p[1], q.p[2]) > 0.34 || Math.abs(body.f(...q.p)) > baseSize * 0.3) continue
     const sz = baseSize * rng.range(0.7, 1.25) * mix(0.75, 1.15, clamp(b.r / R))
     const ph = (i * 0.13) % 1
     starRosette(ctx, m, mad(q.p, q.n, -sz * 0.08), q.n, sz, ph, { petals, double: true })
