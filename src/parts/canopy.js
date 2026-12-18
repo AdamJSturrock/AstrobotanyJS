@@ -39,10 +39,11 @@ export function stalk(m, path, opts = {}) {
   closeRing(m, base, sides, fs[0].o, fs[0].y) // seen from below, a trunk is not a hollow pipe
   return base
 }
-/** Close the open first ring of a tube just drawn (base: its first vertex, o its centre, d the way the tube runs) with a fan. */
-export function closeRing(m, base, sides, o, d) {
-  like(m, base).root(o, d, false); const c = m.v(o[0], o[1], o[2], -d[0], -d[1], -d[2])
-  for (let i = 0; i < sides; i++) m.tri(c, base + i, base + (i + 1) % sides)
+/** Close an open ring of a tube just drawn (base: the ring's first vertex, o its centre, d the way the tube runs) with a fan.
+ *  end: the ring is the tube's last, so the fan faces on along d; tip: put the fan's centre there (a shallow cone). */
+export function closeRing(m, base, sides, o, d, { end = false, tip = o } = {}) {
+  like(m, base).root(o, d, false); const k = end ? 1 : -1, c = m.v(tip[0], tip[1], tip[2], d[0] * k, d[1] * k, d[2] * k)
+  for (let i = 0; i < sides; i++) end ? m.tri(c, base + (i + 1) % sides, base + i) : m.tri(c, base + i, base + (i + 1) % sides)
 }
 /** Set the brush to what vertex i was written with (colour, light, skin, sway), to add a vertex that matches it. */
 export const like = (m, i) => { for (let k = 0; k < 4; k++) { m.c[k] = m.inkA[i * 4 + k]; m.g[k] = m.glowA[i * 4 + k]; m.s[k] = m.skinA[i * 4 + k]; m.b[k] = m.bindA[i * 4 + k] } return m }
@@ -99,13 +100,13 @@ export function rope(ctx, m, pts, cords, { pitch, flat = 1, paint, sides = 7, ca
 
 /**
  * Roots that leave the foot and sprawl over the ground, arching up in places and forking. n roots, r0 trunk radius at the foot, reach in metres.
- * paint(t, p) sets ink; roots are rooted (no sway).
+ * paint(t, p) sets ink; roots are rooted (no sway) and live as stems, so they thicken in place and never slide over the ground.
  */
 export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 0.7, fork = 0.55, thick = 0.5, a0 = 0, sides = 9, paint, lumpy = 0.12, hump = 1 }) {
   const rng = ctx.rng
   const lay = (P, W, depth) => {
     const fs = frames(P), at = t => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
-    tube(m, fs, { sides: ctx.sides(sides), radius: t => W[at(t)] * (1 + lumpy * Math.sin(t * 23 + depth * 2)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(clamp(t * (depth ? 0.7 : 1) + depth * 0.3), q) } })
+    stalk(m.at(), fs, { sides: ctx.sides(sides), radius: t => W[at(t)] * (1 + lumpy * Math.sin(t * 23 + depth * 2)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(clamp(t * (depth ? 0.7 : 1) + depth * 0.3), q) } })
   }
   const walk = (p, d, L, w, depth, P = [], W = []) => {
     const N = ctx.k(18, 7), hp = rng.range(0, 6), hk = rng.range(0.5, 1.5) * hump; let dir = d

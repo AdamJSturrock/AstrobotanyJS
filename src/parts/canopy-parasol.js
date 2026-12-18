@@ -9,7 +9,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { limbPoints, lod, out, rail, roots, shade, UP } from './canopy.js'
+import { closeRing, limbPoints, lod, out, rail, roots, shade, stalk, UP } from './canopy.js'
 
 /** A neck that leans and bends over, waisted, flaring into the foot and into the disc. More discs ride lower on the same neck. */
 FORMS.parasol = (rng, g) => {
@@ -33,20 +33,27 @@ const rootRamp = pal => ramp([shade(pal.base, 0.8), pal.top, tune(pal.disc, -0.0
 STEMS.fluted = (ctx, m, sk) => {
   const rng = ctx.rng, pal = ctx.pal, o = ctx.once('neck', r => ({ kind: r.weighted({ flutes: 3, fins: 3 }), k: r.int(16, 36), twist: r.range(-1.6, 1.6), depth: r.range(0.1, 0.22), roots: r.int(3, 6), reach: r.range(0.3, 0.6), thick: r.range(0.32, 0.5) }))
   const thick = sk.limbs[0].nodes[0].r, rr = rootRamp(pal)
+  // The neck's open top, under the disc, closed by a shallow cone: the disc always has the neck's own centre to sit on.
+  const shut = (base, sides, pts) => { const e = pts[pts.length - 1], d = norm(sub(e.p, pts[pts.length - 2].p)); closeRing(m, base + (pts.length - 1) * sides, sides, e.p, d, { end: true, tip: mad(e.p, d, -e.r * 0.5) }) }
   for (const l of sk.limbs) {
-    const pts = limbPoints(ctx, l, 2.5), rl = rail(pts.map(q => q.p)), k = l.depth ? Math.max(6, Math.round(o.k / 2)) : o.k
+    const pts = limbPoints(ctx, l, 2.5), k = l.depth ? Math.max(6, Math.round(o.k / 2)) : o.k
+    // A neck that ends level with a dish's top would show its rim through it: it stops a little short, inside the disc.
+    if (sk.parasol && !l.depth) { const e = pts[pts.length - 1], cut = ctx.height * 0.012, d = norm(sub(e.p, pts[pts.length - 2].p)); while (pts.length > 3 && Math.hypot(...sub(pts[pts.length - 1].p, e.p)) < cut * 1.5) pts.pop(); pts.push({ ...e, p: mad(e.p, d, -cut) }) }
+    const rl = rail(pts.map(q => q.p))
     const col = (q, ridge, p) => { const c = pal.stemAt(q.t * 0.75 + 0.22); return ctx.mark(c.map((x, i) => mix(x * 0.62, mix(x, pal.top[i], 0.4), ridge)), p, q.t) }
     if (o.kind === 'flutes' || pts[0].r < thick * 0.25) {
       const sides = Math.max(16, ctx.sides(Math.round(k * 4 * clamp(pts[0].r / thick * 1.5, 0.3, 1)))), kk = Math.round(sides / 4) // thin limbs carry fewer flutes
       m.skin(0.25, 0.5)
-      tube(m, pts.map(q => q.p), {
+      const base = stalk(m.at(), pts.map(q => q.p), {
         sides, twist: o.twist, cap: sk.parasol ? 'none' : 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r, section: a => 1 - o.depth * (1 - Math.abs(Math.cos(a * kk / 2))) ** 0.6,
         paint: (t, a, p) => { const q = pts[Math.round(t * (pts.length - 1))], ridge = Math.abs(Math.cos((a - o.twist * t) * kk / 2)) ** 2; m.bind(q.flex, q.phase).flex(0).glow(); m.ink(col(q, ridge, p), ctx.ground(p) * (0.6 + 0.4 * ridge)) },
       })
+      if (sk.parasol) shut(base, sides, pts)
     } else {
       // Fins: radial blades standing out from a thin dark core, twisting up the neck.
       m.skin(0.3, 0.45)
-      tube(m, pts.map(q => q.p), { sides: ctx.sides(10), cap: sk.parasol ? 'none' : 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r * 0.42, paint: (t, a, p) => { const q = pts[Math.round(t * (pts.length - 1))]; m.bind(q.flex, q.phase).flex(0).glow().ink(shade(pal.stemAt(q.t), 0.4), ctx.ground(p) * 0.6) } })
+      const base = stalk(m.at(), pts.map(q => q.p), { sides: ctx.sides(10), cap: sk.parasol ? 'none' : 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r * 0.42, paint: (t, a, p) => { const q = pts[Math.round(t * (pts.length - 1))]; m.bind(q.flex, q.phase).flex(0).glow().ink(shade(pal.stemAt(q.t), 0.4), ctx.ground(p) * 0.6) } })
+      if (sk.parasol) shut(base, ctx.sides(10), pts)
       const nv = Math.max(12, pts.length - 1)
       for (let i = 0; i < k; i++) {
         const a0 = i / k * TAU, wob = rng.range(-0.04, 0.04)
@@ -54,7 +61,7 @@ STEMS.fluted = (ctx, m, sk) => {
           const f = rl.at(v), q = pts[Math.round(v * (pts.length - 1))], a = a0 + o.twist * v + wob * Math.sin(v * 9), d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), sideV = add(mul(f.x, -Math.sin(a)), mul(f.z, Math.cos(a)))
           const rad = mix(q.r * 0.38, q.r * (1 + 0.06 * Math.sin(v * 13 + i)), u), bow = Math.sin(Math.PI * u) * q.r * 0.06
           return add(add(f.o, mul(d, rad)), mul(sideV, bow))
-        }, { thin: true, paint: (u, v, p) => { const q = pts[Math.round(v * (pts.length - 1))]; m.bind(q.flex, q.phase).flex(0).glow().ink(col(q, 0.25 + 0.75 * u, p), ctx.ground(p) * (0.55 + 0.45 * u)) } })
+        }, { thin: true, paint: (u, v, p) => { const q = pts[Math.round(v * (pts.length - 1))], f = rl.at(v); m.root(f.o, f.y, false).bind(q.flex, q.phase).flex(0).glow().ink(col(q, 0.25 + 0.75 * u, p), ctx.ground(p) * (0.55 + 0.45 * u)) } })
       }
     }
     if (l.depth === 0 && pts[0].p[1] < thick) {
@@ -102,11 +109,22 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
   const N = (a, s) => { const d = 0.004, p = P(a, s), ds = sub(P(a, s + d), P(a, s - d)), da = sub(P(a + d, s), P(a - d, s)); return { p, n: norm(cross(da, ds)) } }
   const up = dirToLocal(f, UP), lip = pal.nubAt(0.05)
   m.at(f, R).flex(0)
+  // Where the disc meets the neck it must move with the neck, not squeeze through it when it beats. Near the neck each vertex
+  // pivots on itself and so rides the neck's surface; within a short band the pivot slides back to the disc's centre and the
+  // disc's own beat fades in. hug: the surface touches the neck there (the underside, and the top of a disc the neck runs through).
+  const neck = tip?.limb?.nodes, gap = p => { // distance from the neck's surface in units of its radius there, by its nearest stretch
+    if (!neck) return Math.hypot(p[0], p[2]) / rn
+    const w = m.world(p); let best = 1e9
+    for (let i = 1; i < neck.length; i++) { const a = neck[i - 1], b = neck[i], ab = sub(b.p, a.p), t = clamp(((w[0] - a.p[0]) * ab[0] + (w[1] - a.p[1]) * ab[1] + (w[2] - a.p[2]) * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1)), q = mad(a.p, ab, t), r = mix(a.r, b.r, t); best = Math.min(best, Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) / r) }
+    return best
+  }
+  const pin = (p, hug) => { const w = hug ? smooth(1.8, 1.02, gap(p)) : 0; return m.root([p[0] * w, p[1] * w, p[2] * w], [0, 1, 0]) }, unpin = () => m.root([0, 0, 0], [0, 1, 0])
   const nu = ctx.k(Math.round(144 * fine), 24), nv = prof.length - 1
   // The profile runs from the centre outwards, so the grid's own normals point in: flip it.
   surface(m, nu, nv, (u, v) => P(u * TAU, prof[Math.round(v * nv)].s), {
     loop: true, flip: true, paint: (u, v, p) => {
       const q = prof[Math.round(v * nv)], a = u * TAU, rb = rib(a), cloud = fbm(p[0] * 3 + seed, p[1] * 3, p[2] * 3, 3)
+      pin(p, q.zone === 2 || (through && q.zone === 0))
       let c, ao = 1, g = 0, soft = 0.6
       if (q.zone === 0) {
         const w = q.r / rc, band = Math.sin(Math.PI * clamp((w - o.bandAt) * o.bands * 3)) ** 2 * smooth(o.bandAt - 0.05, o.bandAt, w); c = pal.discAt(clamp(w * 0.9 + cloud * 0.2))
@@ -125,7 +143,7 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
   const per = (prof2.length - 1) * sides * 2 * (o.crystal === 'druse' ? 2 : 1), pool = ctx.once('crystals', () => ({ left: ctx.count(150000) }))
   const nn0 = Math.max(0, Math.min(n, ctx.count(Math.round(140000 / per * share)), Math.floor(pool.left / per))); pool.left -= nn0 * per
   const s0 = rollS[0], s1 = rollS[0] + (rollS[1] - rollS[0]) * 0.72, topSpan = o.span, alt = mix3(pal.top, pal.tip, 0.35)
-  m.skin(0.55, 0.6).flex(0)
+  unpin(); m.skin(0.55, 0.6).flex(0)
   for (let i = 0; i < nn0; i++) {
     const a = i * GOLDEN + rng.range(-0.002, 0.002), x = rng.next(), onTop = x < topSpan / (topSpan + (s1 - s0))
     let s; if (onTop) { const r = rc - (rng.next() ** 1.6) * topSpan; let lo = 0; while (lo < prof.length - 1 && !(prof[lo].zone === 0 && prof[lo].r <= r && prof[lo + 1].r >= r)) lo++; s = prof[Math.min(lo, prof.length - 1)].s } else s = mix(s0, s1, rng.next())
@@ -135,7 +153,7 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
     const many = o.crystal === 'druse' ? rng.int(1, 3) : 1
     for (let j = 0; j < many; j++) {
       const d = norm(add(nn, mul(rng.dir(), 0.3 + j * 0.25))), kk = k * (j ? 0.7 : 1)
-      turned(m, mad(p, nn, -kk * 0.25), d, kk, prof2, { sides, paint: v => m.ink(mix3(pal.nubAt(0.1 + v * 0.9 * (0.6 + w * 0.4)), mix3(shade(pal.top, 0.9), mix3(alt, pal.tip, 0.5), v), tone), 0.45 + 0.55 * v).glow(pal.glow2, v ** 2 * (o.glowAt === 'rim' ? 0.15 + 0.75 * glowK : 0.25 * glowK) * lit) })
+      pin(p, true); turned(m, mad(p, nn, -kk * 0.25), d, kk, prof2, { sides, paint: v => m.ink(mix3(pal.nubAt(0.1 + v * 0.9 * (0.6 + w * 0.4)), mix3(shade(pal.top, 0.9), mix3(alt, pal.tip, 0.5), v), tone), 0.45 + 0.55 * v).glow(pal.glow2, v ** 2 * (o.glowAt === 'rim' ? 0.15 + 0.75 * glowK : 0.25 * glowK) * lit) })
     }
   }
   // Underneath: gills, or struts that spring from the neck like an umbrella's stretchers.
@@ -145,16 +163,17 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
     const g = ctx.count(Math.round(o.gills * fine)), depth = o.mode === 'dome' ? rng.range(0.1, 0.2) : rng.range(0.05, 0.11)
     for (let i = 0; i < g; i++) {
       const a = i / g * TAU, short = i % 2 ? rng.range(0.3, 0.6) : 0, ra = mix(rn, rc, short), wv = rng.range(0, 6)
-      surface(m, 1, ctx.k(12, 5), (u, v) => { const r = mix(ra, rc - L * 0.3, v), d = depth * Math.sin(Math.PI * clamp((r - rn) / (rc - rn))) ** 0.6 * (1 - short * 0.3), b = a + 0.012 * Math.sin(v * 9 + wv) * u; return [Math.cos(b) * r, under(r) - d * u, Math.sin(b) * r] }, { thin: true, paint: (u, v) => m.ink(pal.backAt(0.25 + v * 0.6).map(x => x * (0.6 + 0.4 * u)), 0.5 + 0.3 * u).glow(pal.glow, o.glowAt === 'gills' ? u ** 4 * 0.7 * lit : 0) })
+      surface(m, 1, ctx.k(12, 5), (u, v) => { const r = mix(ra, rc - L * 0.3, v), d = depth * Math.sin(Math.PI * clamp((r - rn) / (rc - rn))) ** 0.6 * (1 - short * 0.3), b = a + 0.012 * Math.sin(v * 9 + wv) * u; return [Math.cos(b) * r, under(r) - d * u, Math.sin(b) * r] }, { thin: true, paint: (u, v, p) => pin(p, true).ink(pal.backAt(0.25 + v * 0.6).map(x => x * (0.6 + 0.4 * u)), 0.5 + 0.3 * u).glow(pal.glow, o.glowAt === 'gills' ? u ** 4 * 0.7 * lit : 0) })
     }
   } else {
     const g = Math.round(o.gills / 4)
     for (let i = 0; i < g; i++) {
       const a = (i + 0.5) / g * TAU, reach = rng.range(0.55, 0.85), pts = []
       for (let j = 0; j <= 10; j++) { const v = j / 10, r = mix(rn * 0.9, reach, v); pts.push([Math.cos(a) * r, under(r) - 0.12 * reach * Math.sin(Math.PI * v) ** 0.8 * (1 - v * 0.3) + (j === 0 ? -0.02 : 0), Math.sin(a) * r]) }
-      tube(m, pts, { sides: ctx.sides(6), radius: t => mix(0.022, 0.009, t), cap: 'round', paint: t => m.skin(0.35, 0.5).ink(pal.stemAt(0.8 + t * 0.2), 0.6 + 0.4 * t).glow(pal.glow, o.glowAt === 'gills' ? t ** 2 * 0.5 * lit : 0) })
+      tube(m, pts, { sides: ctx.sides(6), radius: t => mix(0.022, 0.009, t), cap: 'round', paint: (t, a, p) => pin(p, true).skin(0.35, 0.5).ink(pal.stemAt(0.8 + t * 0.2), 0.6 + 0.4 * t).glow(pal.glow, o.glowAt === 'gills' ? t ** 2 * 0.5 * lit : 0) })
     }
   }
+  unpin()
   // The centre.
   const c0 = top(0)
   if (through) { /* the neck carries on up through a collar */ }
@@ -189,20 +208,28 @@ const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2
 /** A lacy net skirt hung from high on the stem: two families of helical threads beaded where they cross. */
 COVERS.veil = (ctx, m, sk) => {
   const rng = ctx.rng, pal = ctx.pal, trunk = sk.limbs[0], pts = limbPoints(ctx, trunk, 2), rl = rail(pts.map(q => q.p)), H = ctx.height
-  const t0 = rng.range(0.82, 0.94), t1 = t0 - rng.range(0.25, 0.42) * (ctx.g.coverLength ?? 1), k = ctx.count(Math.round(rng.range(14, 26) * (ctx.g.coverDensity ?? 1))), turns = rng.range(0.25, 0.5), flare = rng.range(1.8, 3.4)
+  let t0 = rng.range(0.82, 0.94); const len = rng.range(0.25, 0.42) * (ctx.g.coverLength ?? 1), k = ctx.count(Math.round(rng.range(14, 26) * (ctx.g.coverDensity ?? 1))), turns = rng.range(0.25, 0.5), flare = rng.range(1.8, 3.4)
+  // A net never runs through a disc: the skirt ends above the highest disc lower on the neck, or, with no room under the
+  // crown, hangs under the lowest disc instead.
+  const discs = sk.tips.filter(t => t.through && t.node.u < t0).map(t => t.node.u)
+  let t1 = Math.max(t0 - len, ...discs.map(u => u + 0.07))
+  if (t0 - t1 < 0.1 && discs.length) { t0 = Math.min(...discs) - 0.04; t1 = Math.max(0.1, t0 - len) }
+  if (t0 - t1 < 0.05) return
   const at = (a, v) => { const f = rl.at(mix(t0, t1, v)), q = pts[Math.round(mix(t0, t1, v) * (pts.length - 1))], r = q.r * (1.05 + flare * v ** 1.3) + H * 0.002, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); return { p: mad(f.o, d, r), q } }
   m.at().skin(0.6, 0.5)
   for (const dir of [1, -1]) for (let i = 0; i < k; i++) {
-    const a0 = i / k * TAU, path = [], Q = [], M = ctx.k(16, 6)
-    for (let j = 0; j <= M; j++) { const v = j / M, { p, q } = at(a0 + dir * turns * TAU * v, v); path.push(p); Q.push(q) }
-    tube(m, path, { sides: 4, radius: t => H * 0.0016 * (1.2 - t * 0.5), cap: 'none', paint: t => { const q = Q[Math.round(t * M)]; m.bind(q.flex, q.phase).flex(H * 0.03, t, i / k).ink(pal.threadAt(0.2 + t * 0.6), 0.7 + 0.3 * t).glow(pal.glow, t ** 2 * 0.3 * ctx.lit) } })
+    const a0 = i / k * TAU, path = [], Q = [], C = [], A = [], M = ctx.k(16, 6)
+    for (let j = 0; j <= M; j++) { const v = j / M, a = a0 + dir * turns * TAU * v, { p, q } = at(a, v); path.push(p); Q.push(q); C.push(rl.at(mix(t0, t1, v))); A.push(a / TAU) }
+    // A thread is a stem pivoting on the neck's axis: the skirt flares with the neck's breath and its beads ride it. Its sway
+    // follows its angle round the neck, so two threads crossing at a bead move as one.
+    tube(m, path, { sides: 4, radius: t => H * 0.0016 * (1.2 - t * 0.5), cap: 'none', keepRoot: true, paint: t => { const j = Math.round(t * M), q = Q[j]; m.root(C[j].o, C[j].y, false).bind(q.flex, q.phase).flex(H * 0.03, t, A[j]).ink(pal.threadAt(0.2 + t * 0.6), 0.7 + 0.3 * t).glow(pal.glow, t ** 2 * 0.3 * ctx.lit) } })
   }
   // A bead where threads cross (every other row), and a hem of drops.
   const rows = Math.floor(2 * turns * k)
   for (let c = 2; c <= rows; c += 2) for (let i = 0; i < k; i++) {
     const v = c / (2 * turns * k), { p, q } = at(i / k * TAU + turns * TAU * v, v)
-    m.bind(q.flex, q.phase).flex(H * 0.03, v, i / k)
+    m.bind(q.flex, q.phase).flex(H * 0.03, v, (i / k * TAU + turns * TAU * v) / TAU)
     turned(m, p, norm(sub(p, rl.at(mix(t0, t1, v)).o)), H * 0.0026, PROFILES.ball, { sides: 5, paint: w => m.ink(pal.nubAt(0.4 + w * 0.6), 0.7 + 0.3 * w).glow(pal.glow2, 0.2 * ctx.lit) })
   }
-  for (let i = 0; i < k; i++) { const { p, q } = at(i / k * TAU + turns * TAU, 1); m.bind(q.flex, q.phase).flex(H * 0.03, 1, i / k); turned(m, p, [0, -1, 0], H * 0.004, PROFILES.drop, { sides: 5, paint: w => m.ink(pal.nubAt(0.5 + w * 0.5), 0.7 + 0.3 * w).glow(pal.glow2, 0.6 * ctx.lit) }) }
+  for (let i = 0; i < k; i++) { const { p, q } = at(i / k * TAU + turns * TAU, 1); m.bind(q.flex, q.phase).flex(H * 0.03, 1, i / k + turns); turned(m, p, [0, -1, 0], H * 0.004, PROFILES.drop, { sides: 5, paint: w => m.ink(pal.nubAt(0.5 + w * 0.5), 0.7 + 0.3 * w).glow(pal.glow2, 0.6 * ctx.lit) }) }
 }
