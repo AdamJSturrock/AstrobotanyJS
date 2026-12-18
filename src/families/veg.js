@@ -7,12 +7,13 @@ import { vegasparagus, vegcelery, vegcorn, vegleek } from '../parts/veg-stalks.j
 import { vegaubergine, vegchilli, vegpeapod, vegpumpkin, vegtomato } from '../parts/veg-fruits.js'
 
 const SKINS = { plain: 4, mottled: 2, spotted: 1, banded: 1 }
-const EARTHY = ['Copper dusk', 'Sulphur vent', 'Mango shade', 'Kelp forge', 'Dust lily', 'Ember reef', 'Royal rot', 'Verdigris', 'Coral noon', 'Hot spring', 'Night orchid', 'Salt rose']
+const EARTHY = ['Copper dusk', 'Sulphur vent', 'Mango shade', 'Kelp forge', 'Ember reef', 'Royal rot', 'Verdigris', 'Hot spring', 'Night orchid', 'Salt rose']
 const CRYSTAL = ['Mango shade', 'Ember reef', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Coral noon', 'Cobalt fire', 'Glacier vein', 'Ultraviolet', 'Blood moon', 'Deep lagoon']
-const CRIMSON = ['Blood moon', 'Bruised plum', 'Ember reef', 'Night orchid', 'Ultraviolet', 'Royal rot', 'Mango shade', 'Coral noon', 'Copper dusk', 'Void bloom', 'Verdigris']
-const GLASSY = ['Pearl moth', 'Sea glass', 'Salt rose', 'Glacier vein', 'Jade smoke', 'Coral noon', 'Hot spring', 'Night orchid', 'Copper dusk', 'Dust lily', 'Deep lagoon', 'Bruised plum']
+const CRIMSON = ['Blood moon', 'Bruised plum', 'Ember reef', 'Night orchid', 'Ultraviolet', 'Royal rot', 'Mango shade', 'Copper dusk', 'Void bloom']
+const TURNIP = ['Bruised plum', 'Night orchid', 'Royal rot', 'Salt rose', 'Ultraviolet', 'Deep lagoon', 'Sea glass', 'Verdigris', 'Cobalt fire', 'Jade smoke']
+const GLASSY = ['Pearl moth', 'Sea glass', 'Salt rose', 'Glacier vein', 'Jade smoke', 'Coral noon', 'Hot spring', 'Night orchid', 'Copper dusk', 'Deep lagoon', 'Bruised plum']
 const GREENY = ['Verdigris', 'Toxic lime', 'Kelp forge', 'Jade smoke', 'Sea glass', 'Deep lagoon', 'Hot spring', 'Royal rot', 'Night orchid', 'Copper dusk', 'Sulphur vent', 'Coral noon']
-const FIERY = ['Blood moon', 'Ember reef', 'Mango shade', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Coral noon', 'Cobalt fire']
+const FIERY = ['Blood moon', 'Ember reef', 'Mango shade', 'Sulphur vent', 'Copper dusk', 'Hot spring', 'Cobalt fire']
 const VELVET = ['Bruised plum', 'Night orchid', 'Void bloom', 'Ultraviolet', 'Royal rot', 'Blood moon', 'Deep lagoon', 'Cobalt fire', 'Ember reef', 'Verdigris']
 
 // ---- Roots & Tubers (edible body swells below y < 0; some seeds show 1-2 pulled up on the soil) ----
@@ -137,7 +138,7 @@ defineFamily({
 defineFamily({
   id: 'vegturnip', name: 'Moonturnips', habitat: 'meadow', echo: 'turnip',
   about: 'Two-tone bulbs with iridescent upper domes, a blazing glowing halo right at the soil line, and milky-luminous lower spheres tapering into crisp taproots beneath ruffled rosettes.',
-  height: [0.35, 0.85], skins: SKINS, palettes: GLASSY, nouns: ['turnip', 'moon', 'halo', 'crown', 'bulb'],
+  height: [0.35, 0.85], skins: SKINS, palettes: TURNIP, nouns: ['turnip', 'moon', 'halo', 'crown', 'bulb'],
   genes: {
     spread: [0.3, 0.95], tipSize: [0.85, 1.28], deep: [0.6, 1.15],
     breath: [0.2, 0.55], beat: [0, 0], throb: [0.1, 0.35], tempo: [0.1, 0.28],

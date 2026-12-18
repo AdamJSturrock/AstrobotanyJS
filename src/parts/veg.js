@@ -254,9 +254,9 @@ export function veinedLeaf(ctx, m, f, L, W, {
     const t = clamp(v)
     if (shape === 'lance') return Math.sin(Math.PI * Math.min(1, 0.04 + t * 0.96)) ** 0.72 * (1 - t * 0.34)
     if (shape === 'heart') {
-      // Plump rounded cordate shoulders swelling immediately past the petiole, tapering softly to a curved tip.
-      const baseSw = Math.sin(Math.PI * Math.min(1, t ** 0.48 * 0.98 + 0.02)) ** 0.85
-      return baseSw * (1.16 - 0.32 * t ** 1.3)
+      // Smooth lushly rounded cordate heart shoulders swelling immediately past the petiole, curving cleanly to a pointed tip.
+      const baseSw = Math.sin(Math.PI * Math.min(1, t ** 0.56 * 0.96 + 0.04)) ** 0.72
+      return baseSw * (1.14 - 0.3 * t ** 1.35)
     }
     if (shape === 'spoon') return Math.sin(Math.PI * Math.min(1, 0.05 + t * 0.95)) ** 0.52 * (0.45 + 0.85 * smooth(0.16, 0.8, t))
     if (shape === 'lyre') return Math.sin(Math.PI * Math.min(1, 0.04 + t * 0.96)) ** 0.58 * (0.36 + 0.68 * smooth(0.28, 0.78, t)) * (1 - 0.46 * Math.abs(Math.sin(t * Math.PI * 4.5)) ** 2 * (1 - t * 0.65))
@@ -270,8 +270,8 @@ export function veinedLeaf(ctx, m, f, L, W, {
     const lb = lobes ? 1 - lobeDepth * Math.abs(Math.sin(v * Math.PI * lobes)) ** 2.2 * smooth(0.08, 0.25, v) * smooth(1, 0.85, v) : 1
     const sr = serr ? 1 + serr * Math.sin(v * Math.PI * 14) * smooth(0.12, 0.3, v) * (1 - v * 0.2) : 1
     const w = W * 0.5 * widthOf(v) * lb * sr
-    // True cordate heart sinus: outer basal lobes sweep gently behind the petiole attachment.
-    const heartDip = shape === 'heart' ? -L * 0.22 * ax * (1.45 - 0.85 * ax) * (1 - smooth(0.02, 0.42, v)) : 0
+    // True cordate heart sinus: outer basal lobes sweep smoothly behind the petiole attachment without sharp side corners.
+    const heartDip = shape === 'heart' ? -L * 0.2 * Math.sin(ax * Math.PI * 0.72) * (1 - smooth(0.04, 0.46, v)) : 0
     const y = (stalkLen + v * (1 - stalkLen)) * L + heartDip
     const rfl = ruffle ? Math.sin(v * 22 + seed + x * 3) * ax ** 1.6 * ruffle * W * 0.24 : 0
     const bl = blister ? Math.sin(x * 11 + v * 26 + seed) * Math.sin(v * 19 + seed) * (1 - ax * 0.4) * blister * W * 0.065 : 0

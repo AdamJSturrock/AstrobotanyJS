@@ -19,15 +19,16 @@ function potatoTuber(ctx, m, c, axis, rx, ry, rz, { seed = 0, ph = 0, tone = 0, 
   }
   const posAt = (a, b) => {
     const sb = Math.sin(b), d = [Math.cos(a) * sb, -Math.cos(b), Math.sin(a) * sb]
-    // Keep angular ripple scaled by sb so north/south poles collapse cleanly to single points.
-    const lump = 1 + 0.14 * fbm(d[0] * 1.9 + seed, d[1] * 1.7 + seed * 0.7, d[2] * 1.9, 2) + 0.06 * Math.sin(a * 2 + b * 3 + seed) * sb
+    // Keep angular ripple & kidney bow scaled by sb so north/south poles collapse cleanly to single points.
+    const lump = 1 + 0.16 * fbm(d[0] * 1.9 + seed, d[1] * 1.7 + seed * 0.7, d[2] * 1.9, 2) + 0.08 * Math.sin(a * 2 + b * 3 + seed) * sb
     let dimple = 0
     for (const e of eyes) {
       const k = d[0] * e.dir[0] + d[1] * e.dir[1] + d[2] * e.dir[2]
-      dimple = Math.max(dimple, smooth(0.84, 0.992, k))
+      dimple = Math.max(dimple, smooth(0.85, 0.992, k))
     }
-    const sc = lump * (1 - dimple * 0.25)
-    return { p: [d[0] * rx * sc, d[1] * ry * sc, d[2] * rz * sc], dimple }
+    const sc = lump * (1 - dimple * 0.28)
+    const bow = Math.sin(b) * Math.cos(b) * 0.14 * Math.sin(seed * 2.3)
+    return { p: [(d[0] * sc + bow) * rx, d[1] * ry * sc, d[2] * rz * sc], dimple }
   }
   m.at(f, 1)
   if (clear) {
@@ -54,13 +55,13 @@ function potatoTuber(ctx, m, c, axis, rx, ry, rz, { seed = 0, ph = 0, tone = 0, 
     paint: (u, v, p) => {
       const { dimple } = posAt(u * TAU, v * Math.PI)
       const wp = m.world(p), n = fbm(p[0] / rx * 3 + seed, p[1] / ry * 3, p[2] / rz * 3, 2)
-      const vein = smooth(0.11, 0.015, Math.abs(noise(p[0] / rx * 3.8 + seed * 2, p[1] / ry * 3.8, p[2] / rz * 3.8)))
-      const skinC = tint(pal.backAt(clamp(0.24 + tone + n * 0.24 + v * 0.18)), 0.88)
-      const col = mixc(mixc(skinC, pal.rim, vein * 0.45), pal.tip, dimple * 0.78)
+      const vein = smooth(0.1, 0.015, Math.abs(noise(p[0] / rx * 3.8 + seed * 2, p[1] / ry * 3.8, p[2] / rz * 3.8)))
+      const skinC = tint(pal.backAt(clamp(0.18 + tone + n * 0.22 + v * 0.16)), 0.72)
+      const col = mixc(mixc(skinC, pal.rim, vein * 0.42), pal.tip, dimple * 0.82)
       m.root([0, 0, 0], UP, false).bind(0, ph).flex(0, v, ph)
-        .skin(clear ? 0.72 - dimple * 0.25 : 0.45 + dimple * 0.38, clear ? 0.9 : 0.55, clear ? 0.22 : 0.05)
-        .ink(ctx.mark(col, wp, v), 0.6 + 0.4 * smooth(-ry, ry * 0.4, p[1]) - dimple * 0.16)
-        .glow(dimple > 0.25 ? pal.glow2 : pal.glow, clamp(dimple * 1.0 + vein * 0.48) * lit)
+        .skin(clear ? 0.68 - dimple * 0.22 : 0.42 + dimple * 0.42, clear ? 0.9 : 0.52, clear ? 0.22 : 0.05)
+        .ink(ctx.mark(col, wp, v), 0.56 + 0.44 * smooth(-ry, ry * 0.4, p[1]) - dimple * 0.18)
+        .glow(dimple > 0.25 ? pal.glow2 : pal.glow, clamp(dimple * 1.0 + vein * 0.44) * lit)
     },
   })
   // Glowing gem-sprouts nestled inside the eyes.
@@ -151,7 +152,7 @@ export function vegpotato(ctx, m) {
     const c = [Math.cos(a) * distP, H * 0.12, Math.sin(a) * distP]
     const sz = H * rng.range(0.088, 0.118) * (g.tipSize ?? 1)
     const from = m.n
-    potatoTuber(ctx, m, c, norm([Math.cos(a + 1.2), 0.12, Math.sin(a + 1.2)]), sz * 0.85, sz * 1.25, sz * 0.76, {
+    potatoTuber(ctx, m, c, norm([Math.cos(a + 1.55), 0.1, Math.sin(a + 1.55)]), sz * 0.84, sz * 1.32, sz * 0.74, {
       seed: 40 + i * 4.3, ph: 0.4 + i * 0.2, tone: 0.08, clear, pulled: true,
     })
     pinStill(m, from, 0.4 + i * 0.2)
@@ -268,29 +269,34 @@ export function vegginger(ctx, m) {
       rhizR * 0.16, rhizR * 0.03, { f0: 0, f1: 0, ph0: 0, sides: 4, cap: 'point', flare: 0, glow: t => [pal.glow, 0.4 * t] })
   }
 
-  // Gracefully arching tropical reed-like ginger canes with lush two-ranked drooping lance leaves.
+  // Gracefully arching tropical reed-like ginger canes with lush two-ranked drooping lance leaves & terminal leaf caps.
   const nCanes = plan === 'grove' ? rng.int(5, 7) : plan === 'torch' ? rng.int(3, 4) : rng.int(3, 5)
   for (let i = 0; i < nCanes; i++) {
     const src = buds[i % buds.length], base = [src.p[0], src.p[1], src.p[2]]
-    const ca = a0 + i * GOLDEN + rng.range(-0.2, 0.2), lean = mix(0.18, 0.38, g.spread)
-    const ch = H * rng.range(0.75, 1.04), cw = H * 0.015
+    const ca = a0 + i * GOLDEN + rng.range(-0.2, 0.2), lean = mix(0.26, 0.52, g.spread)
+    const ch = H * rng.range(0.74, 1.02), cw = H * 0.015
     const pts = curve([
-      base, [base[0], 0.03 * H, base[2]],
-      [base[0] + Math.cos(ca) * ch * lean * 0.42, ch * 0.55, base[2] + Math.sin(ca) * ch * lean * 0.42],
-      [base[0] + Math.cos(ca) * ch * lean, ch * 0.96, base[2] + Math.sin(ca) * ch * lean],
+      base, [base[0] + Math.cos(ca) * ch * 0.03, 0.04 * H, base[2] + Math.sin(ca) * ch * 0.03],
+      [base[0] + Math.cos(ca) * ch * lean * 0.38, ch * 0.56, base[2] + Math.sin(ca) * ch * lean * 0.38],
+      [base[0] + Math.cos(ca) * ch * lean * 0.84, ch * 0.88, base[2] + Math.sin(ca) * ch * lean * 0.84],
+      [base[0] + Math.cos(ca) * ch * lean * 1.18, ch * 0.98, base[2] + Math.sin(ca) * ch * lean * 1.18],
     ], ctx.k(16, 7))
-    const st = stalk(ctx, m, pts, cw * 1.25, cw * 0.45, { f0: 0, f1: 0.45, ph0: 0.15, sides: 7, flare: 0.25 })
+    const st = stalk(ctx, m, pts, cw * 1.25, cw * 0.34, { f0: 0, f1: 0.45, ph0: 0.15, sides: 7, flare: 0.25 })
     const rankA = ca + Math.PI * 0.5, nL = rng.int(6, 9)
     for (let j = 0; j < nL; j++) {
-      const t = mix(0.24, 0.96, j / (nL - 1)), nd = st.at(t), s = j % 2 ? 1 : -1
+      const t = mix(0.24, 0.94, j / (nL - 1)), nd = st.at(t), s = j % 2 ? 1 : -1
       const la = rankA + (s > 0 ? 0 : Math.PI) + rng.range(-0.18, 0.18)
-      // Angle the broad lance blades slightly downward so their lush veined faces read cleanly from side views.
-      const ld = norm([Math.cos(la) * 0.88, 0.2 - t * 0.14, Math.sin(la) * 0.88])
-      const Ll = H * mix(0.3, 0.22, Math.abs(t - 0.55)) * rng.range(0.88, 1.14)
-      veinedLeaf(ctx, m, leafFrame(nd.p, ld), Ll, Ll * 0.34, {
-        shape: 'lance', serr: 0, cup: 0.24, droop: 0.52, veins: 9, glowVein: 0.36, glowEdge: 0.18, gloss: 0.72, tone: t * 0.15, seed: i * 11 + j,
+      const ld = norm([Math.cos(la) * 0.9, 0.18 - t * 0.16, Math.sin(la) * 0.9])
+      const Ll = H * mix(0.32, 0.22, Math.abs(t - 0.52)) * rng.range(0.88, 1.15)
+      veinedLeaf(ctx, m, leafFrame(nd.p, ld), Ll, Ll * 0.38, {
+        shape: 'lance', serr: 0, cup: 0.22, droop: 0.54, veins: 9, glowVein: 0.36, glowEdge: 0.18, gloss: 0.72, tone: t * 0.15, seed: i * 11 + j,
       })
     }
+    // Cap every arching cane apex with an emerging terminal lance blade so no blunt bare stick pokes out!
+    const tipD = norm(add(st.dir, [Math.cos(ca) * 0.65, -0.1, Math.sin(ca) * 0.65]))
+    veinedLeaf(ctx, m, leafFrame(st.tip, tipD), H * 0.22, H * 0.075, {
+      shape: 'lance', serr: 0, cup: 0.24, droop: 0.48, veins: 8, glowVein: 0.42, glowEdge: 0.24, gloss: 0.76, tone: 0.18, seed: i * 23,
+    })
   }
 
   // Separate short leafless flower scapes bearing glowing pinecone ginger torches.
@@ -306,12 +312,12 @@ export function vegginger(ctx, m) {
   }
   unifyMotion(m, 0, H, { maxFlex: 0.4, maxAmp: 0.07, ph: 0.18 })
 
-  // Optional snapped glowing ginger knuckle resting cleanly on top of the soil.
-  if (plan === 'sprawl' || rng.chance(0.48)) {
-    const pa = a0 + 1.9, dp = H * rng.range(0.42, 0.56)
+  // Optional snapped glowing ginger knuckle resting cleanly broadside on top of the soil.
+  if (plan === 'sprawl' || rng.chance(0.5)) {
+    const pa = a0 + 1.9, dp = H * rng.range(0.34, 0.45)
     glowHole(ctx, m, [Math.cos(pa) * dp * 0.72, 0, Math.sin(pa) * dp * 0.72], rhizR * 1.8, 17)
     const from = m.n
-    gingerHand(ctx, m, [Math.cos(pa) * dp, rhizR * 1.2, Math.sin(pa) * dp], pa + 0.8, rhizL * 0.48, rhizR * 0.85, { ph: 0.5, seed: 33, pulled: true })
+    gingerHand(ctx, m, [Math.cos(pa) * dp, rhizR * 1.2, Math.sin(pa) * dp], pa + 1.5, rhizL * 0.56, rhizR * 0.9, { ph: 0.5, seed: 33, pulled: true })
     pinStill(m, from, 0.5)
     seatOnGround(m, from, -0.002 * H)
   }
@@ -416,11 +422,11 @@ export function vegyam(ctx, m) {
   }
   unifyMotion(m, 0, H, { maxFlex: 0.42, maxAmp: 0.075, ph: 0.16 })
 
-  // Optional pulled yam resting cleanly on the soil.
+  // Optional pulled yam resting cleanly broadside on the soil so its fissured club-tuber silhouette always reads clearly.
   if (rng.chance(0.55)) {
-    const pa = a0 + 1.4, dp = H * rng.range(0.36, 0.5), Ly = depth * 0.72, Ry = Ly * 0.26
+    const pa = a0 + 1.4, dp = H * rng.range(0.34, 0.48), Ly = depth * 0.76, Ry = Ly * 0.27
     glowHole(ctx, m, [Math.cos(pa) * dp * 0.7, 0, Math.sin(pa) * dp * 0.7], Ry * 1.05, 21)
-    const from = m.n, F = frame([Math.cos(pa) * dp, Ry * 1.1, Math.sin(pa) * dp], norm([Math.cos(pa + 1.4), 0.1, Math.sin(pa + 1.4)]), UP)
+    const from = m.n, F = frame([Math.cos(pa) * dp, Ry * 1.1, Math.sin(pa) * dp], norm([Math.cos(pa + 1.55), 0.08, Math.sin(pa + 1.55)]), UP)
     yamBody(ctx, m, F, Ly, Ry, { ph: 0.4, seed: 51, pulled: true })
     pinStill(m, from, 0.4)
     seatOnGround(m, from, -0.002 * H)
@@ -528,10 +534,10 @@ export function vegcassava(ctx, m) {
   }
   const nMain = plan === 'clump' ? rng.int(3, 4) : 1
   for (let i = 0; i < nMain; i++) {
-    const a = a0 + i / nMain * TAU, tilt = nMain > 1 ? 0.22 : (plan === 'harvest' ? 0.25 : 0.08)
+    const a = a0 + i / nMain * TAU, tilt = nMain > 1 ? rng.range(0.26, 0.42) : (plan === 'harvest' ? 0.24 : 0.08)
     const dir = norm([Math.cos(a) * tilt, 1, Math.sin(a) * tilt])
-    const baseL = H * (plan === 'tree' ? 0.48 : plan === 'clump' ? 0.56 : 0.52) * rng.range(0.88, 1.08)
-    growCane([0, -depth * 0.1, 0], dir, baseL, r0 * (nMain > 1 ? 0.78 : 1.05), 0, i / nMain * 0.25, 0)
+    const baseL = H * (plan === 'tree' ? 0.48 : plan === 'clump' ? rng.range(0.46, 0.62) : 0.52) * rng.range(0.88, 1.08)
+    growCane([0, -depth * 0.1, 0], dir, baseL, r0 * (nMain > 1 ? 0.76 : 1.05), 0, i / nMain * 0.25, 0)
   }
   unifyMotion(m, 0, H, { maxFlex: 0.42, maxAmp: 0.068, ph: 0.16 })
 
@@ -564,10 +570,10 @@ function turnipBulb(ctx, m, F, L, R, { ph = 0, seed = 0, tone = 0, pulled = fals
     paint: (u, v, p, sp) => {
       const upper = smooth(0.62, 0.77, v), halo = Math.exp(-((v - 0.68) ** 2) * 140)
       const lowerGlow = smooth(0.66, 0.35, v) * smooth(0.08, 0.32, v)
-      const pale = mixc(pal.rim, pal.tip, 0.5)
-      // Deeper saturated upper crown for crisp classic purple-top / pale-bottom turnip contrast even in daylight.
-      const dome = mixc(tint(pal.backAt(clamp(0.14 + tone + (v - 0.65) * 0.6)), 0.72), pal.discAt(clamp(0.24 + tone + (v - 0.65) * 0.7)), 0.58)
-      const col = mixc(mixc(pale, dome, upper), pal.tip, halo * 0.58)
+      const pale = mixc(pal.rim, pal.tip, 0.55)
+      // Rich saturated upper crown for crisp classic purple/plum/indigo-top vs milky-bottom turnip contrast in daylight.
+      const dome = mixc(tint(pal.backAt(clamp(0.08 + tone + (v - 0.65) * 0.55)), 0.52), tint(pal.discAt(clamp(0.2 + tone + (v - 0.65) * 0.6)), 0.72), 0.55)
+      const col = mixc(mixc(pale, dome, upper), pal.tip, halo * 0.6)
       m.root(sp, UP, false).bind(0, ph).flex(0, 1 - v, ph)
         .skin(0.62 + lowerGlow * 0.25, 0.76 + upper * 0.22, upper * 0.55 + halo * 0.25)
         .ink(ctx.mark(col, m.world(p), v), 0.62 + 0.38 * smooth(0.15, 0.85, v))
@@ -649,12 +655,13 @@ export function vegturnip(ctx, m) {
     const dirA = Math.atan2(sp.p[2], sp.p[0]) || (a0 + i * 1.9)
     const holeP = sp.p
     glowHole(ctx, m, holeP, sp.R * 0.95, 90 + i)
-    const sideA = dirA + 0.3, push = Math.max(sp.R * 2.7, sp.L * 0.65, H * 0.3)
+    const sideA = dirA + 0.35, push = Math.max(sp.R * 2.9, sp.L * 0.68, H * 0.32)
     let pos = add(holeP, [Math.cos(sideA) * push, sp.R * 1.15, Math.sin(sideA) * push])
-    if (upright.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.75)) {
-      pos = add(holeP, [Math.cos(dirA) * push * 1.3, sp.R * 1.15, Math.sin(dirA) * push * 1.3])
+    if (upright.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.85)) {
+      pos = add(holeP, [Math.cos(dirA) * push * 1.35, sp.R * 1.15, Math.sin(dirA) * push * 1.35])
     }
-    const dir = norm([Math.cos(dirA + 0.55), 0.14, Math.sin(dirA + 0.55)])
+    // Orient pulled turnip broadside to the radial vector so its two-tone halo profile always reads cleanly.
+    const dir = norm([Math.cos(dirA + 1.55), 0.12, Math.sin(dirA + 1.55)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = turnipBulb(ctx, m, F, sp.L * 0.9, sp.R * 0.92, { ph: 0.4 + i * 0.15, seed: 70 + i * 3, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)

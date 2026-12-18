@@ -12,19 +12,19 @@ function chilliPod(ctx, m, joinP, dir, L, R, { kind = 'cayenne', seed = 0 } = {}
   const { pal, lit } = ctx, reaper = kind === 'reaper', N = ctx.k(20, 9)
   const pts = []; let p = joinP, e = norm(dir)
   const sideA = seed * 3.7, side = norm(add(mul(perp(e), Math.cos(sideA)), mul(cross(e, perp(e)), Math.sin(sideA))))
-  const bend = kind === 'candle' ? 0.28 : kind === 'weeping' ? 1.55 : reaper ? 1.25 : 1.05
+  const bend = kind === 'candle' ? 0.26 : kind === 'weeping' ? 1.55 : reaper ? 1.05 : 1.05
   for (let i = 0; i <= N; i++) {
     const t = i / N
     pts.push(p); p = mad(p, e, L / N)
-    const turn = Math.sin(t * Math.PI * (kind === 'weeping' ? 1.75 : 1.08)) * bend / N * 2.2
-    const curlTip = reaper && t > 0.62 ? (t - 0.62) * 5.2 / N : 0
+    const turn = Math.sin(t * Math.PI * (kind === 'weeping' ? 1.75 : 1.08)) * bend / N * 2.1
+    const curlTip = reaper && t > 0.54 ? (t - 0.54) * 4.6 / N : 0
     e = norm(add(e, mul(side, turn + curlTip)))
   }
   const fs = frames(cleanPath(pts))
-  calyxCup(ctx, m, frame(joinP, fs[0].y), R * 1.15, { sepals: 5, len: 1.05, width: 0.34, curl: 0.2, flare: 0.85, dark: 0.72, glow: 0.25, seed })
+  calyxCup(ctx, m, frame(joinP, fs[0].y), R * 1.15, { sepals: 5, len: 1.05, width: 0.34, curl: 0.2, flare: 0.85, dark: 0.65, glow: 0.25, seed })
   const radAt = t => {
     if (t <= 0 || t >= 1) return 0
-    if (reaper) return R * table([[0, 0], [0.08, 0.85], [0.28, 1.16], [0.5, 0.88], [0.64, 0.28], [0.84, 0.14], [1, 0]], t)
+    if (reaper) return R * table([[0, 0], [0.08, 0.84], [0.26, 1.12], [0.46, 0.82], [0.58, 0.24], [0.8, 0.13], [1, 0]], t)
     return R * table([[0, 0], [0.06, 0.68], [0.2, 1.0], [0.5, 0.82], [0.76, 0.42], [0.92, 0.14], [1, 0]], t)
   }
   const nu = ctx.sides(reaper ? 14 : 11)
@@ -39,14 +39,14 @@ function chilliPod(ctx, m, joinP, dir, L, R, { kind = 'cayenne', seed = 0 } = {}
       const a = u * TAU
       const ember = smooth(0.3, 0.94, v)
       const crack = smooth(0.14, 0.02, Math.abs(noise(Math.cos(a) * 2.8 + seed, v * 5.5, Math.sin(a) * 2.8))) * smooth(0.12, 0.55, v)
-      // Dramatic charred obsidian shoulder grading through vivid fiery middle to blazing incandescent tip.
-      const darkBase = tint(pal.base, 0.65)
-      const midCol = pal.discAt(clamp(0.35 + v * 0.55))
-      const hotCol = mixc(midCol, pal.tip, ember ** 1.4 * 0.72)
-      const col = mixc(darkBase, hotCol, clamp(smooth(0.08, 0.62, v) * 0.92 + crack * 0.88))
+      // Dramatic charred obsidian shoulder grading through vivid smouldering ember belly to white-hot incandescent tip.
+      const darkBase = tint(pal.base, 0.44)
+      const midCol = mixc(pal.discAt(clamp(0.32 + v * 0.55)), pal.glow, 0.38)
+      const hotCol = mixc(midCol, mixc(pal.tip, pal.glow2, 0.45), ember ** 1.3 * 0.82)
+      const col = mixc(darkBase, hotCol, clamp(smooth(0.12, 0.64, v) * 0.94 + crack * 0.9))
       m.skin(0.28 + ember * 0.62, 0.98, 0.14)
-        .ink(ctx.mark(col, wp, v), 0.56 + 0.44 * (1 - v * 0.18))
-        .glow(ember > 0.55 || crack > 0.45 ? pal.glow2 : pal.glow, clamp(ember ** 1.3 * 1.0 + crack * 0.88) * lit)
+        .ink(ctx.mark(col, wp, v), 0.54 + 0.46 * (1 - v * 0.18))
+        .glow(ember > 0.52 || crack > 0.42 ? pal.glow2 : pal.glow, clamp(ember ** 1.25 * 1.0 + crack * 0.9) * lit)
     },
   })
 }
@@ -85,7 +85,7 @@ export function vegchilli(ctx, m) {
         const t = mix(0.24, 0.95, i / Math.max(1, nL - 1)), nd = st.at(t), la = a0 + i * GOLDEN + ph * 11
         // Angle glossy pepper leaves outward and slightly downward so foliage reads lushly around the glowing pods.
         const ld = norm([Math.cos(la) * 0.92, 0.12, Math.sin(la) * 0.92]), Ll = H * rng.range(0.14, 0.22)
-        veinedLeaf(ctx, m, leafFrame(nd.p, ld), Ll, Ll * 0.52, { shape: 'ovate', serr: 0, cup: 0.2, droop: 0.42, veins: 6, glowVein: 0.24, gloss: 0.78, tone: -0.08, nu: 6, nv: 7, seed: i * 3 + ph * 20 })
+        veinedLeaf(ctx, m, leafFrame(nd.p, ld), Ll, Ll * 0.52, { shape: 'ovate', serr: 0, cup: 0.2, droop: 0.42, veins: 6, glowVein: 0.22, gloss: 0.78, tone: -0.16, nu: 6, nv: 7, seed: i * 3 + ph * 20 })
       }
     }
     if (level === 2) {
@@ -95,8 +95,8 @@ export function vegchilli(ctx, m) {
         const upPod = plan === 'ornamental', pa = a0 + i * 2.4 + ph * 15
         const pedD = upPod ? norm([Math.cos(pa) * 0.28, 1, Math.sin(pa) * 0.28]) : norm([Math.cos(pa) * 0.32, -0.92, Math.sin(pa) * 0.32])
         const pedL = H * rng.range(0.035, 0.06), pEnd = mad(nd.p, pedD, pedL)
-        const pL = H * (podKind === 'weeping' ? rng.range(0.2, 0.28) : podKind === 'reaper' ? rng.range(0.13, 0.17) : podKind === 'candle' ? rng.range(0.1, 0.14) : rng.range(0.14, 0.2)) * (g.tipSize ?? 1)
-        const pR = pL * (podKind === 'reaper' ? 0.34 : podKind === 'weeping' ? 0.12 : 0.19)
+        const pL = H * (podKind === 'weeping' ? rng.range(0.2, 0.28) : podKind === 'reaper' ? rng.range(0.16, 0.22) : podKind === 'candle' ? rng.range(0.13, 0.18) : rng.range(0.15, 0.22)) * (g.tipSize ?? 1)
+        const pR = pL * (podKind === 'reaper' ? 0.28 : podKind === 'weeping' ? 0.12 : podKind === 'candle' ? 0.17 : 0.19)
         sealedTube(m, [nd.p, pEnd], { sides: 4, radius: () => H * 0.0045, paint: () => m.skin(0.4, 0.5).ink(pal.stemAt(0.65)).glow() })
         chilliPod(ctx, m, pEnd, pedD, pL, pR, { kind: podKind, seed: i * 4.1 + ph * 30 })
       }
@@ -118,7 +118,7 @@ function tomatoFruit(ctx, m, topP, R, { heirloom = false, plum = false, ripe = 1
   const { pal, lit } = ctx
   const squash = heirloom ? 0.76 : plum ? 1.24 : 0.94, ribs = heirloom ? 9 : 0
   const center = [topP[0], topP[1] - R * squash * 0.92, topP[2]]
-  calyxCup(ctx, m, frame([topP[0], topP[1] + R * 0.04, topP[2]], [0, -1, 0]), R * 0.62, { sepals: 5, len: 1.15, width: 0.28, curl: -0.35, flare: 0.95, dark: 0.65, glow: 0.24, seed })
+  calyxCup(ctx, m, frame([topP[0], topP[1] + R * 0.04, topP[2]], [0, -1, 0]), R * 0.72, { sepals: 5, len: 1.2, width: 0.3, curl: -0.35, flare: 0.96, dark: 0.52, glow: 0.24, seed })
   const f = frame(center, UP)
   m.at(f, 1)
   // Glowing internal seed-chamber (locule) core joined up to calyx/pedicel by a sealed placental column.
@@ -148,12 +148,12 @@ function tomatoFruit(ctx, m, topP, R, { heirloom = false, plum = false, ripe = 1
     loop: true, glass: true,
     paint: (u, v, p) => {
       const crease = heirloom ? Math.abs(Math.cos(u * TAU * ribs * 0.5 + seed)) ** 6 * Math.sin(v * Math.PI) : 0
-      const ripeSkin = mixc(pal.backAt(clamp(0.24 + v * 0.28)), pal.discAt(clamp(0.32 + v * 0.4)), 0.62)
-      const skinC = mixc(pal.leafAt(0.42), ripeSkin, ripe)
-      const col = mixc(skinC, pal.rim, crease * 0.45)
-      m.skin(0.72 - crease * 0.22, 1, 0.24)
-        .ink(ctx.mark(col, m.world(p), v), 0.72 + 0.28 * v)
-        .glow(pal.glow, clamp(0.2 + crease * 0.55) * ripe * lit)
+      const ripeSkin = mixc(tint(pal.backAt(clamp(0.16 + v * 0.28)), 0.8), mixc(pal.discAt(clamp(0.28 + v * 0.4)), pal.glow, 0.38), 0.68)
+      const skinC = mixc(pal.leafAt(0.36), ripeSkin, ripe)
+      const col = mixc(skinC, pal.rim, crease * 0.42)
+      m.skin(0.52 - crease * 0.18, 1, 0.18)
+        .ink(ctx.mark(col, m.world(p), v), 0.68 + 0.32 * v)
+        .glow(pal.glow, clamp(0.18 + crease * 0.52) * ripe * lit)
     },
   })
   m.at()
@@ -194,7 +194,7 @@ export function vegtomato(ctx, m) {
       const t = mix(0.18, 0.92, j / Math.max(1, nL - 1)), nd = st.at(t)
       const la = a + (j % 2 ? 1.1 : -1.1) + rng.range(-0.25, 0.25), ld = norm([Math.cos(la) * 0.9, 0.3, Math.sin(la) * 0.9])
       const Ll = H * rng.range(0.24, 0.36) * (1.1 - t * 0.26)
-      compoundLeaf(ctx, m, nd.p, ld, Ll, { pairs: 3, leafW: 0.28, shape: 'ovate', serr: 0.24, droop: 0.48, tiltDown: 0.55, tone: rng.range(-0.08, 0.08), glowVein: 0.26, seed: i * 11 + j })
+      compoundLeaf(ctx, m, nd.p, ld, Ll, { pairs: 3, leafW: 0.28, shape: 'ovate', serr: 0.24, droop: 0.48, tiltDown: 0.55, tone: rng.range(-0.16, -0.02), glowVein: 0.22, seed: i * 11 + j })
     }
     const nTr = plan === 'cherry' || plan === 'arch' ? rng.int(2, 3) : 2
     for (let k = 0; k < nTr; k++) {
@@ -245,13 +245,13 @@ function aubergineFruit(ctx, m, joinP, dir, L, R, { slender = false, ribbed = fa
     loop: true,
     paint: (u, v, wp) => {
       const a = u * TAU
-      const neb = smooth(0.11, 0.015, Math.abs(noise(Math.cos(a) * 2.4 + seed, v * 4.5, Math.sin(a) * 2.4))) * smooth(0.15, 0.85, v)
+      const neb = smooth(0.095, 0.012, Math.abs(noise(Math.cos(a) * 2.8 + seed, v * 5.2, Math.sin(a) * 2.8))) * smooth(0.15, 0.85, v)
       const stripe = ribbed ? Math.abs(Math.cos(a * 4 + seed)) ** 8 * Math.sin(v * Math.PI) : 0
-      const baseC = tint(pal.backAt(clamp(0.06 + v * 0.3)), 0.78)
-      const col = mixc(baseC, pal.discAt(0.75), clamp(neb * 0.75 + stripe * 0.82))
-      m.skin(0.35 + neb * 0.35, 1, 0.52)
-        .ink(ctx.mark(col, wp, v), 0.58 + 0.42 * (1 - Math.abs(v - 0.65)))
-        .glow(neb > 0.4 ? pal.glow2 : pal.glow, clamp(neb * 0.9 + stripe * 0.8 + smooth(0.88, 1, v) * 0.35) * lit)
+      const baseC = tint(pal.backAt(clamp(0.05 + v * 0.28)), 0.72)
+      const col = mixc(baseC, pal.discAt(0.8), clamp(neb * 0.84 + stripe * 0.82))
+      m.skin(0.32 + neb * 0.4, 1, 0.56)
+        .ink(ctx.mark(col, wp, v), 0.56 + 0.44 * (1 - Math.abs(v - 0.65)))
+        .glow(neb > 0.35 ? pal.glow2 : pal.glow, clamp(neb * 1.0 + stripe * 0.82 + smooth(0.88, 1, v) * 0.4) * lit)
     },
   })
 }
@@ -273,13 +273,13 @@ export function vegaubergine(ctx, m) {
     const armL = H * rng.range(0.45, 0.66), sp = armL * mix(0.55, 0.95, g.spread)
     const pts = curve([nd.p, add(nd.p, [out[0] * sp * 0.52, armL * 0.58, out[2] * sp * 0.52]), add(nd.p, [out[0] * sp, armL * (plan === 'standard' ? 0.72 : 0.9), out[2] * sp])], ctx.k(14, 6))
     const br = stalk(ctx, m, pts, nd.r * 0.72, nd.r * 0.34, { f0: nd.flex, f1: nd.flex + 0.24, ph0: 0.15, sides: 7, flare: 0 })
-    // Lush velvety wavy-lobed aubergine leaves tilted gracefully around the heavy fruit.
-    const nL = rng.int(4, 6)
+    // Lush velvety wavy-lobed aubergine leaves clothing the arching arms generously around the heavy fruit.
+    const nL = rng.int(5, 7)
     for (let j = 0; j < nL; j++) {
-      const t = mix(0.24, 0.96, j / (nL - 1)), lnd = br.at(t), la = a + (j % 2 ? 1 : -1) * 1.05
-      const ld = norm([Math.cos(la) * 0.9, 0.18, Math.sin(la) * 0.9]), Ll = H * rng.range(0.24, 0.34) * (1.12 - t * 0.24)
-      veinedLeaf(ctx, m, leafFrame(lnd.p, ld), Ll, Ll * 0.68, {
-        shape: 'ovate', lobes: 3, lobeDepth: 0.22, cup: 0.22, droop: 0.48, veins: 6, glowVein: 0.36, gloss: 0.32, soft: 0.78, tone: -0.08, nu: 8, nv: 10, seed: i * 7 + j,
+      const t = mix(0.2, 0.98, j / (nL - 1)), lnd = br.at(t), la = a + (j % 2 ? 1 : -1) * 1.05
+      const ld = norm([Math.cos(la) * 0.9, 0.16, Math.sin(la) * 0.9]), Ll = H * rng.range(0.26, 0.36) * (1.12 - t * 0.22)
+      veinedLeaf(ctx, m, leafFrame(lnd.p, ld), Ll, Ll * 0.72, {
+        shape: 'ovate', lobes: 3, lobeDepth: 0.22, cup: 0.22, droop: 0.48, veins: 6, glowVein: 0.36, gloss: 0.32, soft: 0.78, tone: -0.1, nu: 8, nv: 10, seed: i * 7 + j,
       })
     }
     const nFr = slender ? rng.int(2, 3) : rng.int(1, 2)
@@ -341,7 +341,7 @@ function pearlPod(ctx, m, joinP, dir, L, R, { nPeas = 5, split = false, seed = 0
       const a = u * TAU, b = v * Math.PI, sb = Math.sin(b)
       return [Math.cos(a) * sb * pr, -Math.cos(b) * pr, Math.sin(a) * sb * pr]
     }, {
-      loop: true, paint: (u, v) => m.skin(0.84, 0.98, 0.35).ink(pal.tip).glow(i % 2 ? pal.glow2 : pal.glow, (0.76 + 0.24 * Math.sin(v * Math.PI)) * lit),
+      loop: true, paint: (u, v) => m.skin(0.84, 0.98, 0.38).ink(mixc(pal.tip, pal.glow2, 0.32)).glow(i % 2 ? pal.glow2 : pal.glow, (0.82 + 0.18 * Math.sin(v * Math.PI)) * lit),
     })
     m.at()
   }
@@ -359,7 +359,7 @@ function pearlPod(ctx, m, joinP, dir, L, R, { nPeas = 5, split = false, seed = 0
       }, {
         thin: true, paint: (u, v, wp) => {
           const edge = smooth(0.75, 1, u), seam = 1 - smooth(0, 0.18, u)
-          const c = mixc(tint(pal.leafAt(clamp(0.22 + v * 0.42)), 0.88), pal.rim, Math.max(edge, seam) * 0.55)
+          const c = mixc(tint(pal.leafAt(clamp(0.18 + v * 0.38)), 0.74), pal.rim, Math.max(edge, seam) * 0.55)
           m.root(wp, UP, false).skin(0.72, 0.78, 0.15).ink(ctx.mark(c, wp, v), 0.58 + 0.42 * u).glow(edge > 0.4 ? pal.glow2 : pal.glow, clamp(edge * 0.75 + seam * 0.45) * lit)
         },
       })
@@ -467,9 +467,9 @@ function pumpkinBody(ctx, m, f, R, { ribs = 11, squash = 0.72, turban = false, c
   const crackAt = (a, b) => {
     if (!crack) return 0
     const v = b / Math.PI, da = Math.abs(((a - cu + Math.PI) % TAU + TAU) % TAU - Math.PI)
-    // Smooth sculptural molten cleft (low-frequency curve avoids zig-zag mesh aliasing!).
-    const w = 0.24 * Math.sin(Math.PI * clamp((v - cv[0]) / (cv[1] - cv[0]))) ** 0.85 * (1 + 0.14 * Math.sin(v * 10 + seed))
-    return smooth(w, w * 0.35, da)
+    // Broad smooth sculpted molten cleft bevel avoids jagged triangle stair-stepping at night.
+    const w = 0.25 * Math.sin(Math.PI * clamp((v - cv[0]) / (cv[1] - cv[0]))) ** 0.85 * (1 + 0.1 * Math.sin(v * 9 + seed))
+    return smooth(w * 1.18, w * 0.16, da)
   }
   const posOf = (a, b) => {
     const sb = Math.sin(b), cb = -Math.cos(b)
@@ -621,12 +621,13 @@ export function vegpumpkin(ctx, m) {
     if (placed.some(o => o.nd === nd) || inFruit(nd.p) < rr * 2.8) continue
     if (rng.chance(0.28)) continue
     const sg = i % 2 ? 1 : -1, side = norm(cross(nd.dir, [0, sg, 0]))
-    const Lp = H * rng.range(0.42, 0.78) * (plan === 'mound' ? 1.2 : 1)
-    const top = add(nd.p, [side[0] * Lp * 0.38, Lp, side[2] * Lp * 0.38])
-    const mid = add(nd.p, [side[0] * Lp * 0.1, Lp * 0.62, side[2] * Lp * 0.1])
+    const Lp = H * rng.range(0.26, 0.62) * (plan === 'mound' ? 1.15 : 1)
+    const leanOut = rng.range(0.45, 0.78)
+    const top = add(nd.p, [side[0] * Lp * leanOut, Lp * rng.range(0.82, 1.0), side[2] * Lp * leanOut])
+    const mid = add(nd.p, [side[0] * Lp * leanOut * 0.38, Lp * 0.66, side[2] * Lp * leanOut * 0.38])
     if (inFruit(top) < rr * 3 || inFruit(mid) < rr * 2) continue
-    const leafSz = H * rng.range(0.36, 0.54)
-    const lfDir = norm([side[0] + rng.range(-0.25, 0.25), 0.35, side[2] + rng.range(-0.25, 0.25)])
+    const leafSz = H * rng.range(0.36, 0.56)
+    const lfDir = norm([side[0] + rng.range(-0.3, 0.3), rng.range(0.15, 0.45), side[2] + rng.range(-0.3, 0.3)])
     sealedTube(m, curve([nd.p, mid, top], ctx.k(9, 4)), {
       sides: 6, cap: 'round', radius: t => rr * mix(0.62, 0.32, t),
       paint: t => m.skin(0.45, 0.4).ink(pal.leafAt(clamp(0.18 + t * 0.35)), 0.6 + 0.4 * t).glow(),

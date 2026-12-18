@@ -20,8 +20,8 @@ function spearScale(ctx, m, o, dir, out, w, L, { tipGlow = 0.65, lift = 0.24, to
     thin: true, paint: (u, v, p) => {
       const ax = Math.abs(u - 0.5) * 2
       const under = (1 - v) * 0.78, rim = smooth(0.55, 1, Math.max(ax, v))
-      const col = mixc(tint(pal.stemAt(clamp(0.22 + tone + v * 0.4)), 0.82), pal.discAt(0.75), rim * 0.65)
-      m.root(p, UP, false).skin(0.62, 0.8, 0.24).ink(col, 0.48 + 0.52 * v).glow(v > 0.62 ? pal.glow2 : pal.glow, clamp(under * 0.58 + rim * tipGlow) * lit)
+      const col = mixc(tint(pal.stemAt(clamp(0.16 + tone + v * 0.36)), 0.72), pal.discAt(0.78), rim * 0.68)
+      m.root(p, UP, false).skin(0.62, 0.82, 0.24).ink(col, 0.44 + 0.56 * v).glow(v > 0.62 ? pal.glow2 : pal.glow, clamp(under * 0.62 + rim * tipGlow) * lit)
     },
   })
 }
@@ -108,12 +108,12 @@ export function vegasparagus(ctx, m) {
       color: t => mixc(pal.stemAt(clamp(0.15 + t * 0.65)), pal.leafAt(0.45), smooth(0.15, 0.75, t) * 0.65),
       glow: t => [pal.glow, smooth(0.55, 1, t) * 0.45],
     })
-    const nSc = Math.max(3, Math.round(sh / (sr * 7.0)))
+    const nSc = Math.max(3, Math.round(sh / (sr * 6.4)))
     for (let j = 1; j <= nSc; j++) {
       const t = mix(0.16, isFern ? 0.45 : 0.88, j / (nSc + 0.5)), nd = st.at(t)
       const sa = a + j * GOLDEN, out = norm(add(mul(nd.x, Math.cos(sa)), mul(nd.z, Math.sin(sa))))
-      const scBase = mad(nd.p, out, nd.r * 0.72), sL = nd.r * 2.8
-      spearScale(ctx, m, scBase, nd.d, out, nd.r * 0.92, sL, { tipGlow: 0.6, lift: 0.2, tone: t * 0.15 })
+      const scBase = mad(nd.p, out, nd.r * 0.72), sL = nd.r * 3.4
+      spearScale(ctx, m, scBase, nd.d, out, nd.r * 1.05, sL, { tipGlow: 0.64, lift: 0.26, tone: t * 0.15 })
     }
     if (isFern) {
       const nPl = rng.int(5, 8)
@@ -124,8 +124,8 @@ export function vegasparagus(ctx, m) {
         fernPlume(ctx, m, nd.p, pd, pL, i * 7 + j * 3)
       }
     } else {
-      const hL = Math.max(sr * 5.2, sh * 0.2) * (g.tipSize ?? 1)
-      spearHead(ctx, m, mad(st.tip, st.dir, -sr * 0.4), st.dir, hL, st.r1 * 1.15, a0 + i * 2.1)
+      const hL = Math.max(sr * 5.8, sh * 0.22) * (g.tipSize ?? 1)
+      spearHead(ctx, m, mad(st.tip, st.dir, -sr * 0.45), st.dir, hL, st.r1 * 1.28, a0 + i * 2.1)
     }
   }
   unifyMotion(m, 0, H, { maxFlex: 0.38, maxAmp: 0.068, ph: 0.16 })
@@ -152,14 +152,14 @@ function oneLeek(ctx, m, base, axis, H, R, fanAngle, { bloom = false, seed = 0 }
   for (let p = 0; p < pairs; p++) {
     const q = p / Math.max(1, pairs - 1), tJoin = mix(0.68, 0.99, q), nd = st.at(tJoin)
     for (const s of [-1, 1]) {
-      const spread = mix(0.72, 0.16, q) * s
-      const d = norm(add(mul(axis, 1), mul(fanX, spread * 1.15)))
-      const Ll = H * mix(0.52, 0.64, 1 - q * 0.35) * rng.range(0.9, 1.08), W = R * mix(2.2, 1.45, q)
-      const N = ctx.k(14, 6), pts = []; let pt = nd.p, e = d
-      const droop = mix(1.45, 0.55, q)
+      const spread = mix(0.76, 0.16, q) * s
+      const d = norm(add(mul(axis, 1), mul(fanX, spread * 1.18)))
+      const Ll = H * mix(0.56, 0.68, 1 - q * 0.34) * rng.range(0.9, 1.08), W = R * mix(2.4, 1.55, q)
+      const N = ctx.k(15, 6), pts = []; let pt = nd.p, e = d
+      const droop = mix(2.35, 0.78, q)
       for (let j = 0; j <= N; j++) {
         pts.push(pt); pt = mad(pt, e, Ll / N)
-        e = norm(add(e, add(mul(fanX, s * droop * 0.4 / N), [0, -droop * 1.65 / N * (j / N), 0])))
+        e = norm(add(e, add(mul(fanX, s * droop * 0.32 / N), [0, -droop * 1.85 / N * (j / N), 0])))
       }
       const fs = frames(cleanPath(pts))
       surface(m, 6, N, (u, v) => {
@@ -255,22 +255,22 @@ function celeryHeart(ctx, m, center, H, spread, { nStalks = 12, ph0 = 0, seed = 
   stalk(ctx, m, [center, add(center, [0, H * 0.05, 0]), add(center, [0, H * 0.09, 0])], H * 0.095, H * 0.075, { f0: 0, f1: 0, ph0, sides: 10, flare: 0.3, color: () => mixc(pal.tip, pal.leafAt(0.15), 0.35) })
   for (let i = 0; i < nStalks; i++) {
     const q = Math.sqrt((i + 0.5) / nStalks), a = i * GOLDEN + seed, out = [Math.cos(a), 0, Math.sin(a)]
-    const rBase = H * 0.075 * q, h = H * mix(0.52, 0.9, q ** 0.7) * rng.range(0.88, 1.08)
-    const flare = mix(0.06, 0.36 * mix(0.65, 1.32, spread), q ** 1.15)
-    const waist = rBase * 0.7 + H * flare * 0.16, topR = rBase + H * flare
+    const rBase = H * 0.072 * q, h = H * mix(0.44, 0.92, q ** 0.72) * rng.range(0.88, 1.08)
+    const flare = mix(0.05, 0.3 * mix(0.65, 1.32, spread), q ** 1.2)
+    const waist = rBase * 0.65 + H * flare * 0.12, topR = rBase + H * flare
     const pts = curve([
       add(center, mul(out, rBase)),
-      add(center, [out[0] * waist, h * 0.36, out[2] * waist]),
-      add(center, [out[0] * mix(waist, topR, 0.55), h * 0.72, out[2] * mix(waist, topR, 0.55)]),
+      add(center, [out[0] * waist, h * 0.38, out[2] * waist]),
+      add(center, [out[0] * mix(waist, topR, 0.5), h * 0.74, out[2] * mix(waist, topR, 0.5)]),
       add(center, [out[0] * topR, h, out[2] * topR]),
     ], ctx.k(16, 7))
-    const W = H * mix(0.036, 0.062, q), th = W * 0.32
+    const W = H * mix(0.036, 0.064, q), th = W * 0.32
     const st = celeryStalk(ctx, m, pts, W, th, out, { f0: 0, f1: 0.28 * q + 0.06, ph: ph0, ribs: 7 })
-    // Lush toothed diamond-lobed celery leaf spray bursting from every rib tip!
-    const Ll = H * mix(0.24, 0.34, q) * rng.range(0.88, 1.15)
-    const ld = norm(add(st.dir, mul(out, 0.68)))
+    // Lush toothed diamond-lobed celery leaf spray bursting airily from every rib tip!
+    const Ll = H * mix(0.22, 0.34, q) * rng.range(0.86, 1.15)
+    const ld = norm(add(st.dir, mul(out, mix(0.42, 0.78, q))))
     compoundLeaf(ctx, m, st.tip, ld, Ll, {
-      pairs: 3, leafW: 0.38, shape: 'diamond', serr: 0.24, glowVein: 0.44, droop: 0.42, tiltDown: 0.56, seed: seed + i * 5, r0: W * 0.18,
+      pairs: 3, leafW: 0.4, shape: 'diamond', serr: 0.24, glowVein: 0.44, droop: mix(0.32, 0.48, q), tiltDown: mix(0.38, 0.62, q), seed: seed + i * 5, r0: W * 0.18,
     })
   }
   if (bolted) {
@@ -332,8 +332,8 @@ function prismCob(ctx, m, base, dir, L, R, { rows = 14, husks = 5, twist = 0.2, 
     },
   })
   for (let i = 0; i < husks; i++) {
-    const a0 = i / husks * TAU + seed, span = TAU / husks * 0.78
-    const Lh = L * rng.range(0.72, 1.05), peel = R * rng.range(1.4, 2.5)
+    const a0 = i / husks * TAU + seed, span = TAU / husks * 0.74
+    const Lh = L * rng.range(0.7, 1.02), peel = R * rng.range(1.65, 2.75)
     surface(m, ctx.k(6, 3), ctx.k(14, 6), (u, v) => {
       const a = a0 + (u - 0.5) * span * (1 - v * 0.62)
       const open = peel * smooth(0.24, 1, v) ** 1.45
@@ -427,7 +427,7 @@ export function vegcorn(ctx, m) {
     for (let j = 1; j < joints.length; j++) {
       const nd = st.at(joints[j]), s = j % 2 ? 1 : -1, la = rankA + (s > 0 ? 0 : Math.PI) + rng.range(-0.18, 0.18)
       const out = [Math.cos(la), 0, Math.sin(la)], ld = norm(add(nd.d, mul(out, 0.95)))
-      const Ll = H * mix(0.38, 0.24, j / joints.length) * sc, W = sr * 3.4
+      const Ll = H * mix(0.44, 0.28, j / joints.length) * sc, W = sr * 4.2
       const N = ctx.k(12, 5), lPts = []; let pt = nd.p, e = ld
       for (let q = 0; q <= N; q++) { lPts.push(pt); pt = mad(pt, e, Ll / N); e = norm(add(e, add(mul(out, 0.35 / N), [0, -1.6 / N * (q / N), 0]))) }
       const lfs = frames(cleanPath(lPts)), side0 = norm(cross(UP, out))
@@ -447,7 +447,7 @@ export function vegcorn(ctx, m) {
     for (let c = 0; c < nCobs; c++) {
       const jIdx = c === 0 ? 3 : 4, nd = st.at(joints[jIdx])
       const ca = rankA + (c % 2 ? 0.4 : Math.PI + 0.4), out = [Math.cos(ca), 0, Math.sin(ca)]
-      const cd = norm(add(nd.d, mul(out, 0.62))), cobL = H * (plan === 'hero' ? 0.24 : 0.19) * sc * (g.tipSize ?? 1), cobR = cobL * 0.2
+      const cd = norm(add(nd.d, mul(out, 0.66))), cobL = H * (plan === 'hero' ? 0.27 : 0.22) * sc * (g.tipSize ?? 1), cobR = cobL * 0.24
       const join = mad(nd.p, cd, sr * 1.4)
       sealedTube(m, [nd.p, lerp(nd.p, join, 0.5), join], { sides: 6, radius: () => sr * 0.62, paint: () => m.skin(0.4, 0.5).ink(pal.stemAt(0.55)).glow() })
       prismCob(ctx, m, join, cd, cobL, cobR, { rows, husks: 5, twist: plan === 'pagoda' ? 0.65 : 0.15, seed: a0 + i * 7 + c * 3 })

@@ -19,17 +19,17 @@ function crystalCarrot(ctx, m, F, L, R, { sides = 6, ph = 0, seed = 0, tone = 0,
   // Inner blazing crystal core reaching from crystal tip to crown so it joins both shell and frond collar.
   rootSolid(ctx, m, F, L, {
     nu: n, nv: 14,
-    prof: v => { const [r] = prof(v); return [r * 0.48, mix(-0.91, 0.085, v)] },
+    prof: v => { const [r] = prof(v); return [r * 0.36, mix(-0.91, 0.085, v)] },
     bend,
     paint: (u, v, p, sp) => {
-      const band = Math.abs(Math.sin(v * 14 * Math.PI)) ** 8
+      const band = Math.abs(Math.sin(v * 14 * Math.PI)) ** 10
       m.root(sp, UP, false).bind(0, ph).flex(0, 1 - v, ph)
-        .skin(0.75, 0.95, 0.35)
-        .ink(mixc(pal.discAt(clamp(0.32 + tone + v * 0.45)), pal.tip, band * 0.55))
-        .glow(v < 0.35 || band > 0.5 ? pal.glow2 : pal.glow, clamp(0.62 + band * 0.38 + smooth(0.35, 0, v) * 0.4) * lit)
+        .skin(0.72, 0.95, 0.35)
+        .ink(mixc(pal.discAt(clamp(0.28 + tone + v * 0.42)), pal.tip, band * 0.5))
+        .glow(v < 0.35 || band > 0.5 ? pal.glow2 : pal.glow, clamp(0.28 + band * 0.52 + smooth(0.35, 0, v) * 0.65) * lit)
     },
   })
-  // Crisp flat-shaded jewel crystal prism facets with deep rich gemstone saturation and bright bevel edges.
+  // Crisp flat-shaded jewel crystal prism facets with deep rich gemstone saturation and razor-bright bevel edges.
   const ang = Array.from({ length: n }, (_, i) => i / n * TAU + seed)
   const radScale = Array.from({ length: n }, (_, i) => 0.9 + 0.2 * hash2(i + 3, Math.round(seed * 17)))
   const nv = ctx.k(22, 10)
@@ -45,15 +45,15 @@ function crystalCarrot(ctx, m, F, L, R, { sides = 6, ph = 0, seed = 0, tone = 0,
       glass: true,
       paint: (u, v, p) => {
         const [, y] = prof(v), [bx, bz] = bend(v)
-        const edge = smooth(0.3, 0.5, Math.abs(u - 0.5))
-        const ring = Math.abs(Math.sin(v * 11 * Math.PI)) ** 10 * smooth(0.1, 0.85, v)
-        const sh = 0.72 + 0.28 * Math.sin(i * 2.3 + seed)
-        const gem = mixc(pal.backAt(clamp(0.28 + tone + v * 0.35)), pal.discAt(clamp(0.35 + tone + v * 0.45)), 0.65)
-        const c = tint(mixc(gem, pal.tip, edge * 0.42 + ring * 0.32), sh)
+        const edge = smooth(0.34, 0.5, Math.abs(u - 0.5)) ** 2
+        const ring = Math.abs(Math.sin(v * 11 * Math.PI)) ** 14 * smooth(0.1, 0.85, v)
+        const sh = 0.62 + 0.38 * Math.sin(i * 2.3 + seed)
+        const gem = mixc(tint(pal.backAt(clamp(0.22 + tone + v * 0.32)), 0.78), pal.discAt(clamp(0.32 + tone + v * 0.42)), 0.58)
+        const c = tint(mixc(gem, pal.tip, edge * 0.55 + ring * 0.38), sh)
         m.root([bx, y, bz], UP, false).bind(0, ph).flex(0, 1 - v, ph)
-          .skin(0.62 - edge * 0.22 - ring * 0.16, 1, 0.58)
-          .ink(c, 0.72 + 0.28 * v)
-          .glow(v < 0.25 ? pal.glow2 : pal.glow, clamp(edge * 0.52 + ring * 0.55 + smooth(0.25, 0, v) * 0.75) * lit)
+          .skin(0.56 - edge * 0.24 - ring * 0.16, 1, 0.62)
+          .ink(c, 0.68 + 0.32 * v)
+          .glow(v < 0.22 ? pal.glow2 : pal.glow, clamp(edge * 0.78 + ring * 0.62 + smooth(0.22, 0, v) * 0.82) * lit)
       },
     })
   }
@@ -145,9 +145,9 @@ export function vegcarrot(ctx, m) {
     } else {
       let p = null
       for (let k = 0; k < 16; k++) {
-        const a = a0 + i * GOLDEN + k * 0.45, r = gap * Math.sqrt(i + 0.5) * (0.72 + k * 0.08)
+        const a = a0 + i * GOLDEN + k * 0.45, r = gap * Math.sqrt(i + 0.5) * (0.78 + k * 0.08)
         const q = [Math.cos(a) * r, 0, Math.sin(a) * r]
-        if (spots.every(o => dist(q, o.p) > (o.R + R) * 1.45 + H * 0.05)) { p = q; break }
+        if (spots.every(o => dist(q, o.p) > (o.R + R) * 1.9 + H * 0.07)) { p = q; break }
       }
       if (p) spots.push({ p, sc, L, R })
     }
@@ -177,11 +177,11 @@ export function vegcarrot(ctx, m) {
     glowHole(ctx, m, holeP, sp.R * 1.25, 14)
     const sideA = dirA + 0.32, push = Math.max(sp.L * 0.72, H * 0.38)
     const pos = add(holeP, [Math.cos(sideA) * push, sp.R * 1.15, Math.sin(sideA) * push])
-    const dir = norm([Math.cos(dirA + 0.55), 0.12, Math.sin(dirA + 0.55)])
+    const dir = norm([Math.cos(dirA + 1.5), 0.12, Math.sin(dirA + 1.5)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = crystalCarrot(ctx, m, F, sp.L * 0.92, sp.R * 0.95, { sides: facets, ph: 0.5, seed: 35, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)
-    carrotFronds(ctx, m, [crown[0], crown[1] + dy, crown[2]], F.y, H * sp.sc * 0.6, { n: 5, seed: 42, pulled: true })
+    carrotFronds(ctx, m, [crown[0], crown[1] + dy, crown[2]], F.y, H * sp.sc * 0.68, { n: 7, seed: 42, pulled: true })
     pinStill(m, from, 0.5)
   }
 }
@@ -197,23 +197,26 @@ function beetBody(ctx, m, F, L, R, { ph = 0, seed = 0, tone = 0, pulled = false 
   }
   const bend = v => [Math.sin(v * 2.5 + seed) * 0.05 * (1 - v), Math.cos(v * 2.1 + seed) * 0.05 * (1 - v)]
   const veinField = (a, v) => {
-    const w1 = Math.abs(Math.sin(a * 4.5 + Math.sin(v * 7 + seed) * 0.7)) ** 14
-    const w2 = Math.abs(Math.sin(a * 9 - v * 9 + seed * 1.7)) ** 18 * 0.72
-    const ring = Math.abs(Math.sin(v * 16 + Math.cos(a * 3) * 0.45)) ** 14 * smooth(0.42, 0.88, v) * 0.62
-    return clamp(Math.max(w1, w2, ring))
+    // Crisp branching electric light-veins etched across dark beet skin (fine sharp capillaries, not wide bands).
+    const warp = Math.sin(v * 8.5 + seed) * 0.55 + Math.sin(a * 3 - v * 5) * 0.25
+    const w1 = Math.abs(Math.sin(a * 5 + warp)) ** 24
+    const w2 = Math.abs(Math.sin(a * 10 - v * 11 + seed * 1.7)) ** 28 * 0.82
+    const w3 = Math.abs(Math.sin(a * 7 + v * 13 + seed * 0.9)) ** 30 * 0.65
+    const ring = Math.abs(Math.sin(v * 18 + Math.cos(a * 4) * 0.4)) ** 24 * smooth(0.45, 0.88, v) * 0.58
+    return clamp(Math.max(w1, w2, w3, ring))
   }
   rootSolid(ctx, m, F, L, {
-    nu: 28, nv: 26, prof, bend,
-    mod: (a, v, r) => r * (1 + 0.05 * veinField(a, v) + 0.028 * noise(Math.cos(a) * 3 + seed, v * 8, Math.sin(a) * 3)),
+    nu: 32, nv: 28, prof, bend,
+    mod: (a, v, r) => r * (1 + 0.042 * veinField(a, v) + 0.024 * noise(Math.cos(a) * 3 + seed, v * 8, Math.sin(a) * 3)),
     paint: (u, v, p, sp) => {
       const a = u * TAU, vn = veinField(a, v), tipG = smooth(0.24, 0, v)
-      // Deep saturated skin so the raised glowing veins pop vividly in both daylight and night.
-      const skin = tint(pal.backAt(clamp(0.06 + tone + v * 0.24)), 0.58)
-      const col = mixc(skin, pal.rim, vn * 0.88)
+      // Deep velvet crimson/obsidian beet skin so fine electric veins blaze unmistakably day & night.
+      const skin = tint(pal.backAt(clamp(0.05 + tone + v * 0.2)), 0.42)
+      const col = mixc(skin, pal.rim, vn * 0.92)
       m.root(sp, UP, false).bind(0, ph).flex(0, 1 - v, ph)
-        .skin(0.38 + vn * 0.48, 0.65 + vn * 0.3, vn * 0.18)
-        .ink(ctx.mark(col, m.world(p), v), 0.52 + 0.48 * smooth(0.15, 0.85, v))
-        .glow(vn > 0.5 ? pal.glow2 : pal.glow, clamp(vn * 1.0 + tipG * 0.68) * lit)
+        .skin(0.32 + vn * 0.55, 0.62 + vn * 0.34, vn * 0.22)
+        .ink(ctx.mark(col, m.world(p), v), 0.5 + 0.5 * smooth(0.15, 0.85, v))
+        .glow(vn > 0.45 ? pal.glow2 : pal.glow, clamp(vn * 1.0 + tipG * 0.65) * lit)
     },
   })
   const hairs = []
@@ -231,18 +234,18 @@ function beetGreens(ctx, m, crownP, axis, H, { n = 7, seed = 0, pulled = false }
   for (let i = 0; i < n; i++) {
     const a = pulled ? (i / Math.max(1, n - 1) - 0.5) * 1.5 : i * GOLDEN + seed
     const q = pulled ? 0.8 : Math.sqrt((i + 0.5) / n)
-    const spread = pulled ? 0.45 : mix(0.32, 1.0, q)
-    const localD = pulled ? norm([Math.sin(a) * 0.5, 1, 0.22]) : norm([Math.cos(a) * spread, 1.05, Math.sin(a) * spread])
-    const d = norm(dirToWorld(f0, localD)), Ll = H * rng.range(0.64, 1.0) * (1.1 - q * 0.22) * (pulled ? 0.72 : 1)
-    const pet = Ll * 0.38, endP = mad(crownP, d, pet), mid = add(lerp(crownP, endP, 0.5), [0, pet * 0.14, 0])
+    const spread = pulled ? 0.45 : mix(0.24, 0.78, q)
+    const localD = pulled ? norm([Math.sin(a) * 0.5, 1, 0.22]) : norm([Math.cos(a) * spread, 1.48, Math.sin(a) * spread])
+    const d = norm(dirToWorld(f0, localD)), Ll = H * rng.range(0.68, 1.04) * (1.12 - q * 0.22) * (pulled ? 0.72 : 1)
+    const pet = Ll * 0.42, endP = mad(crownP, d, pet), mid = add(lerp(crownP, endP, 0.5), [0, pet * 0.16, 0])
     const from = m.n
     sealedTube(m, [crownP, mid, endP], {
       sides: 6, radius: t => H * 0.018 * (1.2 - t * 0.45),
       paint: t => m.skin(0.65, 0.8).ink(pal.discAt(clamp(0.32 + t * 0.5))).glow(pal.glow, (0.48 + 0.36 * (1 - t)) * lit),
     })
-    // Arch the glossy broad heart blade gracefully outward and downward like real chard/beetroot foliage.
-    veinedLeaf(ctx, m, leafFrame(endP, norm(add(d, [0, -0.52, 0]))), Ll * 0.76, Ll * 0.64, {
-      shape: 'heart', serr: 0, cup: 0.24, blister: 0.52, droop: pulled ? 0.18 : 0.56, veins: 7,
+    // Proud upright-cupping glossy chard/beetroot blades rising gracefully from glowing petioles.
+    veinedLeaf(ctx, m, leafFrame(endP, norm(add(d, [0, -0.18, 0]))), Ll * 0.72, Ll * 0.54, {
+      shape: 'heart', serr: 0, cup: 0.28, blister: 0.52, droop: pulled ? 0.16 : 0.38, veins: 7,
       glowVein: 0.76, glowEdge: 0.24, gloss: 0.84, veinCol: pal.glow, tone: rng.range(-0.1, 0.08), nu: 10, nv: 12, seed: seed + i * 3,
     })
     if (pulled) for (let k = from; k < m.n; k++) if (m.posA[k * 3 + 1] < 0.004 * H) m.posA[k * 3 + 1] = 0.004 * H
@@ -302,7 +305,8 @@ export function vegbeetroot(ctx, m) {
     if (spots.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.75)) {
       pos = add(holeP, [Math.cos(dirA) * push * 1.3, sp.R * 1.15, Math.sin(dirA) * push * 1.3])
     }
-    const dir = norm([Math.cos(dirA + 0.55), 0.15, Math.sin(dirA + 0.55)])
+    // Orient pulled beetroot/radish broadside so its iconic silhouette and tail always read cleanly.
+    const dir = norm([Math.cos(dirA + 1.55), 0.14, Math.sin(dirA + 1.55)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = beetBody(ctx, m, F, sp.L * 0.92, sp.R * 0.94, { ph: 0.45, seed: 62, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)
@@ -332,7 +336,7 @@ function radishBulb(ctx, m, F, L, R, { icicle = false, ph = 0, seed = 0, tone = 
       const cut = icicle ? smooth(0.45, 0.74, v) : smooth(0.46, 0.66, v)
       const hot = 1 - cut
       const swirl = icicle ? Math.abs(Math.sin(a * 3 + v * 14 + seed)) ** 10 * 0.5 : 0
-      const topCol = mixc(tint(pal.backAt(clamp(0.18 + tone + v * 0.3)), 0.78), pal.discAt(clamp(0.32 + tone + v * 0.35)), 0.65)
+      const topCol = mixc(tint(pal.backAt(clamp(0.12 + tone + v * 0.26)), 0.58), tint(pal.discAt(clamp(0.28 + tone + v * 0.34)), 0.84), 0.62)
       const col = mixc(pal.tip, topCol, cut)
       m.root(sp, UP, false).bind(0, ph).flex(0, 1 - v, ph)
         .skin(0.55 + hot * 0.35, 0.88, 0.16)
@@ -361,8 +365,8 @@ function radishTops(ctx, m, crownP, axis, H, { n = 6, seed = 0, pulled = false }
     const pet = Ll * 0.22, endP = mad(crownP, d, pet)
     const from = m.n
     sealedTube(m, [crownP, endP], { sides: 4, radius: t => H * 0.015 * (1 - t * 0.4), paint: () => m.skin(0.5, 0.55).ink(pal.leafAt(0.28)).glow() })
-    veinedLeaf(ctx, m, leafFrame(endP, d), Ll * 0.84, Ll * 0.42, {
-      shape: 'lyre', serr: 0.14, cup: 0.18, droop: pulled ? 0.12 : 0.42, veins: 6, glowVein: 0.3, glowEdge: 0.44, gloss: 0.45, tone: rng.range(-0.08, 0.1), nu: 7, nv: 10, seed: seed + i * 3,
+    veinedLeaf(ctx, m, leafFrame(endP, d), Ll * 0.88, Ll * 0.48, {
+      shape: 'lyre', serr: 0.15, cup: 0.2, droop: pulled ? 0.12 : 0.44, veins: 6, glowVein: 0.3, glowEdge: 0.44, gloss: 0.45, tone: rng.range(-0.08, 0.1), nu: 7, nv: 10, seed: seed + i * 3,
     })
     if (pulled) for (let k = from; k < m.n; k++) if (m.posA[k * 3 + 1] < 0.004 * H) m.posA[k * 3 + 1] = 0.004 * H
   }
@@ -409,7 +413,7 @@ export function vegradish(ctx, m) {
   spots.forEach((sp, i) => {
     const F = frame(sp.p, norm([rng.range(-0.07, 0.07), 1, rng.range(-0.07, 0.07)]))
     const crown = radishBulb(ctx, m, F, sp.L, sp.R, { icicle, ph: i * 0.13, seed: a0 + i * 2.1, tone: rng.range(-0.08, 0.08) })
-    radishTops(ctx, m, crown, F.y, H * sp.sc * 0.68, { n: rng.int(5, 7), seed: a0 + i * 3 })
+    radishTops(ctx, m, crown, F.y, H * sp.sc * 0.72, { n: rng.int(6, 8), seed: a0 + i * 3 })
   })
   unifyMotion(m, 0, H, { maxFlex: 0.34, maxAmp: 0.065, ph: 0.16 })
 
@@ -421,7 +425,8 @@ export function vegradish(ctx, m) {
     if (spots.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.75)) {
       pos = add(sp.p, [Math.cos(dirA) * push * 1.3, sp.R * 1.1, Math.sin(dirA) * push * 1.3])
     }
-    const dir = norm([Math.cos(dirA + 0.55), 0.15, Math.sin(dirA + 0.55)])
+    // Orient pulled beetroot/radish broadside so its iconic silhouette and tail always read cleanly.
+    const dir = norm([Math.cos(dirA + 1.55), 0.14, Math.sin(dirA + 1.55)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = radishBulb(ctx, m, F, sp.L * 0.92, sp.R * 0.94, { icicle, ph: 0.4 + i * 0.15, seed: 50 + i * 4, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)
@@ -490,15 +495,20 @@ function onionShoots(ctx, m, crownP, axis, H, { n = 6, bloom = false, ph = 0, se
   for (let i = 0; i < n; i++) {
     const a = pulled ? (i / Math.max(1, n - 1) - 0.5) * 1.2 : i * GOLDEN + seed
     const q = pulled ? 0.8 : Math.sqrt((i + 0.5) / n)
-    const spread = pulled ? 0.35 : mix(0.12, 0.52, q)
+    const spread = pulled ? 0.38 : mix(0.14, 0.56, q)
     const localD = pulled ? norm([Math.sin(a) * 0.35, 1, 0.18]) : norm([Math.cos(a) * spread, 1, Math.sin(a) * spread])
-    const d = norm(dirToWorld(f0, localD)), L = H * rng.range(0.55, 0.92) * (1.05 - q * 0.25) * (pulled ? 0.72 : 1)
-    const N = ctx.k(12, 5), pts = []; let p = crownP, e = d
-    for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, e, L / N); e = norm(add(e, [0, -(pulled ? 0.45 : 0.82) / N * (j / N), 0])) }
+    const d = norm(dirToWorld(f0, localD)), L = H * rng.range(0.56, 0.94) * (1.06 - q * 0.24) * (pulled ? 0.78 : 1)
+    const outRad = norm([d[0], 0, d[2]])
+    const N = ctx.k(14, 5), pts = []; let p = crownP, e = d
+    for (let j = 0; j <= N; j++) {
+      const f = j / N
+      pts.push(p); p = mad(p, e, L / N)
+      e = norm(add(e, [outRad[0] * (pulled ? 0.1 : 0.42 * q) / N, -(pulled ? 0.48 : 1.18 + q * 0.55) / N * f, outRad[2] * (pulled ? 0.1 : 0.42 * q) / N]))
+    }
     const from = m.n
     sealedTube(m, pts, {
       sides: ctx.sides(7), cap: 'point',
-      radius: t => H * 0.017 * (1.05 - t * 0.78),
+      radius: t => H * 0.019 * (1.1 - t * 0.8),
       paint: t => {
         const ring = Math.abs(Math.sin(t * 28 + seed)) ** 26
         m.skin(0.68, 0.85, 0.12).ink(pal.leafAt(clamp(0.22 + t * 0.62)), 0.6 + 0.4 * t).glow(pal.glow, (ring * 0.55 + t ** 3 * 0.35) * lit)
@@ -566,12 +576,12 @@ export function vegonion(ctx, m) {
     if (spots.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.75)) {
       pos = add(sp.p, [Math.cos(dirA) * push * 1.3, sp.R * 1.1, Math.sin(dirA) * push * 1.3])
     }
-    // Orient pulled glass onion sideways-outward so its glowing concentric layers face the viewer cleanly without crossing shoots.
-    const dir = norm([Math.cos(dirA + 0.8), 0.18, Math.sin(dirA + 0.8)])
+    // Orient pulled glass onion broadside so its glowing concentric layers and shoots face the viewer cleanly.
+    const dir = norm([Math.cos(dirA + 1.55), 0.15, Math.sin(dirA + 1.55)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = glassOnion(ctx, m, F, sp.L * 0.9, sp.R * 0.92, { ph: 0.45 + i * 0.15, seed: 70 + i * 3, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)
-    onionShoots(ctx, m, [crown[0], crown[1] + dy, crown[2]], F.y, H * sp.sc * 0.52, { n: 4, bloom: false, ph: 0.45 + i * 0.15, seed: 75 + i * 2, pulled: true })
+    onionShoots(ctx, m, [crown[0], crown[1] + dy, crown[2]], F.y, H * sp.sc * 0.62, { n: 5, bloom: false, ph: 0.45 + i * 0.15, seed: 75 + i * 2, pulled: true })
     pinStill(m, from, 0.45 + i * 0.15)
   })
 }
@@ -614,12 +624,12 @@ function garlicBulb(ctx, m, F, L, R, { cloves = 8, open = false, ph = 0, seed = 
     }, {
       loop: true,
       paint: (u, v) => {
-        const y = -0.44 + v * 0.86, ridge = Math.max(0, Math.cos(u * TAU)) ** 3
-        const col = mixc(pal.nubAt(clamp(0.18 + v * 0.55)), pal.tip, ridge * 0.4)
+        const y = -0.44 + v * 0.86, ridge = Math.max(0, Math.cos(u * TAU)) ** 2.5
+        const col = mixc(tint(pal.backAt(clamp(0.16 + v * 0.45)), 0.72), pal.tip, ridge * 0.52)
         m.root([0, y, 0], UP, false).bind(0, cPh).flex(0, v, cPh)
           .skin(0.72, 0.88, 0.35)
-          .ink(col, 0.65 + 0.35 * ridge)
-          .glow(i % 2 ? pal.glow2 : pal.glow, clamp(0.32 + ridge * 0.45 + smooth(0.65, 1, v) * 0.4) * lit)
+          .ink(col, 0.52 + 0.48 * ridge)
+          .glow(i % 2 ? pal.glow2 : pal.glow, clamp(0.24 + ridge * 0.52 + smooth(0.65, 1, v) * 0.42) * lit)
       },
     })
   }
@@ -656,10 +666,11 @@ function garlicTop(ctx, m, crownP, axis, H, { scape = true, ph = 0, seed = 0, pu
   for (let i = 0; i < nL; i++) {
     const t = mix(0.25, 0.98, i / Math.max(1, nL - 1)), nd = neckS.at(t), s = i % 2 ? 1 : -1
     const la = rankA + (s > 0 ? 0 : Math.PI) + rng.range(-0.14, 0.14)
-    const localD = pulled ? norm([Math.cos(la) * 0.42, 0.9, Math.sin(la) * 0.42]) : norm([Math.cos(la) * mix(0.82, 0.38, t), 0.65 + t * 0.35, Math.sin(la) * mix(0.82, 0.38, t)])
-    const d = norm(dirToWorld(f0, localD)), Ll = H * mix(0.48, 0.72, 1 - t * 0.36) * (pulled ? 0.65 : 1), W = H * 0.048
-    const N = ctx.k(14, 6), pts = []; let p = nd.p, e = d
-    for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, e, Ll / N); e = norm(add(e, [0, -(pulled ? 0.45 : 1.55) / N * (j / N), 0])) }
+    const localD = pulled ? norm([Math.cos(la) * 0.42, 0.9, Math.sin(la) * 0.42]) : norm([Math.cos(la) * mix(0.88, 0.34, t), 0.72 + t * 0.35, Math.sin(la) * mix(0.88, 0.34, t)])
+    const d = norm(dirToWorld(f0, localD)), Ll = H * mix(0.54, 0.74, 1 - t * 0.36) * (pulled ? 0.68 : 1), W = H * 0.052
+    const N = ctx.k(15, 6), pts = []; let p = nd.p, e = d
+    const archPull = pulled ? 0.45 : mix(2.35, 1.35, t)
+    for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, e, Ll / N); e = norm(add(e, [0, -archPull / N * (j / N), 0])) }
     const fs = frames(cleanPath(pts)), from = m.n
     surface(m, 4, N, (u, v) => {
       const fr = fs[Math.round(v * N)], x = (u - 0.5) * 2
@@ -741,7 +752,7 @@ export function veggarlic(ctx, m) {
     if (spots.some(o => Math.hypot(pos[0] - o.p[0], pos[2] - o.p[2]) < (o.R + sp.R) * 1.75)) {
       pos = add(sp.p, [Math.cos(dirA) * push * 1.3, sp.R * 1.1, Math.sin(dirA) * push * 1.3])
     }
-    const dir = norm([Math.cos(dirA + 0.65), 0.16, Math.sin(dirA + 0.65)])
+    const dir = norm([Math.cos(dirA + 1.5), 0.14, Math.sin(dirA + 1.5)])
     const F = frame(pos, dir, UP), from = m.n
     const crown = garlicBulb(ctx, m, F, sp.L * 0.92, sp.R * 0.94, { cloves, open: true, ph: 0.5, seed: 84, pulled: true })
     const dy = seatOnGround(m, from, -0.002 * H)
