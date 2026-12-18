@@ -137,6 +137,7 @@ COVERS.fanPolyps = (ctx, m, sk) => {
   m.at().skin(0.75, 0.4)
   onSkin(ctx, sk, n, s => {
     const q = size * rng.range(0.75, 1.25), ph = rng.next(), k = clamp(open * rng.range(0.6, 1.15)), tone = rng.next()
+    if (s.p[1] + s.n[1] * q * 2.2 < q) return
     m.bind(s.at('flex'), s.at('phase'))
     turned(m, s.p, norm(add(s.n, mul(rng.dir(), 0.3))), q, crown(k), {
       sides, section: (t, v) => v > 0.4 && sides > 4 ? 0.35 + 0.65 * Math.abs(Math.cos(t * lobes / 2)) : 1,

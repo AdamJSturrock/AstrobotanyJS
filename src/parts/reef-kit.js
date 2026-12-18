@@ -144,6 +144,9 @@ export function treeSkeleton(rng, nodes, { rTip, exp = 2.4, rMax = Infinity, sti
   return { limbs, tips, height: top, length: L }
 }
 
+/** Keep the highest few tips as heads anyone may crown; every tip stays in buds for small organs made by the hundred. */
+export function budTips(sk, keep = 24) { sk.buds = sk.tips; sk.tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]).slice(0, keep); return sk }
+
 /** Every tip gets a head sized by its own stem, so a colony of a hundred branches carries a hundred heads. */
 export function everyTip(ctx, m, sk, organ, { size = 1, from = 0, max = 400 } = {}) {
   const tips = sk.tips.filter(t => (t.t ?? 1) >= from).slice(0, max)

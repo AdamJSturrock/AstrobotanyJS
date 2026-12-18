@@ -9,7 +9,7 @@ import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { onSkin, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
+import { budTips, onSkin, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
 
 const CURRENT = 0.4 // the library's current runs this way (radians round y)
 
@@ -76,7 +76,7 @@ function driftForm(rng, g, kind) {
     bound: p => p[1] < H * 1.3 + step * 8 && Math.hypot(p[0], p[2]) < R * 1.4 + step * 6, room: p => { const r = Math.hypot(p[0], p[2]), a = Math.atan2(p[2], p[0]), w = 1 + 0.18 * Math.sin(a * lob + ph) + 0.1 * Math.sin(a * 2 * lob + ph * 2), y = p[1] / (H * (0.82 + 0.18 * Math.sin(a * 3 + ph))); return y < 1 && shelf(p) && (kind === 'mound' ? (r / (R * w)) ** 2 + y * y < 1 : r < R * w * (kind === 'antler' ? 0.3 + 0.7 * Math.sqrt(y) : 1)) },
   })
   const sk = treeSkeleton(rng, nodes, { rTip: step * P.r * mix(0.8, 1.2, g.bulk ?? 0.5), exp: 3, rMax: step * P.r * 2.4, stiff: 0.08, flare: 0.3 }); sk.blend = P.blend
-  return sk
+  return budTips(sk)
 }
 FORMS.driftAntler = (rng, g) => driftForm(rng, g, 'antler')
 FORMS.driftBracket = (rng, g) => driftForm(rng, g, 'bracket')
@@ -91,7 +91,9 @@ STEMS.pitted = (ctx, m, sk) => {
   const { pal, rng } = ctx, H = ctx.height, segs = skeletonSegs(sk, ['tip']), o = rng.range(0, 99)
   let rmin = 1e9; for (const s of segs) rmin = Math.min(rmin, s.rb)
   const cell = Math.max(rmin / (ctx.detail > 0.75 ? 1.6 : ctx.detail > 0.4 ? 1.1 : 0.75), Math.sqrt(skinArea(sk) * 1.1 / (50000 * ctx.detail ** 1.3)), H / 320)
-  const pit = cell * 2.7, depth = cell * 0.5, pits = (x, y, z) => cells(x / pit + o, y / pit, z / pit)[0]
+  for (const q of segs) { q.ra = Math.max(q.ra, cell * 1.25); q.rb = Math.max(q.rb, cell * 1.25) } // no twig thinner than the grid carries
+  // Shallow pits on twigs barely wider than the grid.
+  const pit = cell * 2.7, depth = cell * 0.5 * clamp(rmin / (cell * 1.6), 0.25, 1), pits = (x, y, z) => cells(x / pit + o, y / pit, z / pit)[0]
   const field = segField(segs, { blend: sk.blend ?? 1.1, shape: (d, x, y, z) => { if (d > depth * 3 || d < -depth * 3) return d; const f = pits(x, y, z); return d + depth * (smooth(0.42, 0.12, f) - 0.45 * smooth(0.3, 0.45, f) * smooth(0.62, 0.45, f)) } })
   implicit(m.at(), {
     min: field.min, max: field.max, cell, near: field.near, write(x, y, z) {
@@ -104,7 +106,7 @@ STEMS.pitted = (ctx, m, sk) => {
 
 /** Long-stalked flower polyps out of the craters, each a stalk and a round of arms; the colony leans them into the current. */
 COVERS.flowerPolyps = (ctx, m, sk) => {
-  const { pal, rng } = ctx, H = ctx.height, rmin = sk.tips.reduce((a, t) => Math.min(a, t.r), 1e9) || H * 0.02
+  const { pal, rng } = ctx, H = ctx.height, rmin = Math.min(H * 0.05, (sk.buds ?? sk.tips).reduce((a, t) => Math.min(a, t.r), Infinity))
   const o = ctx.once('flowers', q => ({ long: q.range(1.2, 3.2), arms: q.pick([10, 12]), open: q.range(0.5, 1), hue: q.next() }))
   const size = Math.max(rmin * 0.55, H * 0.011) * (ctx.g.coverLength ?? 1), n = ctx.count(Math.min(520, skinArea(sk) / (size * size * 10) * (ctx.g.coverDensity ?? 1))), sides = ctx.detail > 0.4 ? o.arms : 4
   const prof = [[0.32, 0], [0.24, o.long * 0.5], [0.3, o.long * 0.9], [0.5, o.long + 0.25], [0.7 + o.open * 0.6, o.long + 0.75 + o.open * 0.25], [0.8 + o.open * 0.75, o.long + 1.1 + o.open * 0.3], [0.62 + o.open * 0.6, o.long + 1.15 + o.open * 0.3], [0.3, o.long + 0.6], [0, o.long + 0.5]]
@@ -114,7 +116,7 @@ COVERS.flowerPolyps = (ctx, m, sk) => {
     if (s.p[1] + d[1] * q * (o.long + 1.5) < q * 0.5) return // nothing grows into the sand
     m.bind(s.at('flex'), s.at('phase'))
     turned(m, s.p, d, q, prof, {
-      sides, bend: v => mul(sway, v * v), section: (t, v) => v > 0.5 && sides > 4 ? 0.55 + 0.45 * Math.abs(Math.cos(t * sides / 4)) ** 0.6 : 1,
+      sides, bend: v => mul(sway, smooth(0, 0.5, v)), // the stalk bends; the crown rides on it rigidly so its flat rings do not shear section: (t, v) => v > 0.5 && sides > 4 ? 0.55 + 0.45 * Math.abs(Math.cos(t * sides / 4)) ** 0.6 : 1,
       paint: v => m.flex(q * o.long * 0.9, v, ph).ink(v < 0.45 ? blend(pal.stemAt(0.85), pal.disc, v) : blend(pal.discAt(0.5 + o.hue * 0.5), pal.tip, (v - 0.45) * 1.6), 0.55 + 0.45 * v).glow(pal.glow2, v > 0.85 ? 0.5 * ctx.lit : 0),
     })
   }, { from: 0.15, inset: 0.88, weight: (a, b) => 0.15 + Math.exp(-((a.tip ?? 0) + (b.tip ?? 0)) / (H * 0.3)) })

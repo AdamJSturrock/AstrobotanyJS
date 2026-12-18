@@ -18,7 +18,7 @@ function column(rng, g, H, lean = 0.15) {
 }
 /** The column ends in a small funnel, not a bare post. */
 const crown = (G, trunk, plates, rng, H) => { const e = trunk.nodes[trunk.nodes.length - 1]; plates.push({ o: mad(e.p, [0, 1, 0], -e.r * 0.5), n: UP, x: [1, 0, 0], a0: 0, a1: TAU, rIn: e.r * 0.8, R: H * rng.range(0.07, 0.12), cup: rng.range(0.5, 1), droop: 0, funnel: true, phase: e.phase }) }
-const finish = (G, plates) => { const sk = G.done(); sk.plates = plates; for (const p of plates) sk.tips.push({ p: p.o, dir: p.out ?? p.n, r: p.R * 0.1, t: 0.6, flex: 0.05, phase: p.phase ?? 0, plate: p }); sk.flex = 0.1; for (const l of sk.limbs) for (const q of l.nodes) q.flex *= 0.12; return sk }
+const finish = (G, plates) => { const sk = G.done(); sk.plates = plates; for (const p of plates) sk.tips.push({ p: p.o, dir: norm(add(p.x, [0, 0.8, 0])), r: p.R * 0.1, t: 0.6, flex: 0.05, phase: p.phase ?? 0, plate: p }); sk.flex = 0.1; for (const l of sk.limbs) for (const q of l.nodes) q.flex *= 0.12; return sk }
 
 /** A pagoda: tiers up a column, each a whorl of one to three plates, broad below and small above. */
 FORMS.shelfPagoda = (rng, g) => {
@@ -45,10 +45,13 @@ FORMS.shelfSpiral = (rng, g) => {
 /** Lettuce: a rosette of upright blades from one foot, curled and fused at their bases, ruffled along the top. */
 FORMS.shelfLettuce = (rng, g) => {
   const H = g.height, G = new Grower(rng), n = clamp(Math.round(g.arms * 1.4), 4, 13), plates = [], a0 = rng.range(0, TAU), base = H * 0.08
-  G.limb([0, 0, 0], UP, base, { r0: H * 0.12, r1: H * 0.1, steps: 3, tip: false })
+  G.limb([0, 0, 0], UP, base, { r0: H * 0.07, r1: H * 0.06, steps: 3, tip: false })
   for (let i = 0; i < n; i++) {
     const a = a0 + i * GOLDEN * 1.0 + rng.range(-0.2, 0.2), q = Math.sqrt((i + 0.5) / n), o = [Math.cos(a) * q * H * 0.18, base * 0.5, Math.sin(a) * q * H * 0.18], out = norm([Math.cos(a) * mix(0.15, 0.6, g.spread) * q, 1, Math.sin(a) * mix(0.15, 0.6, g.spread) * q]), side = norm(cross(out, [Math.cos(a), 0, Math.sin(a)]))
-    plates.push({ o, n: norm(cross(side, out)), x: out, a0: -rng.range(0.5, 0.9), a1: rng.range(0.5, 0.9), rIn: 0, R: H * rng.range(0.6, 1) * (1.05 - q * 0.3), cup: rng.range(0.15, 0.45), droop: 0, upright: true, phase: rng.next() })
+    const R = H * rng.range(0.6, 1) * (1.05 - q * 0.3), n2 = norm(cross(side, out))
+    plates.push({ o, n: n2, x: out, a0: -rng.range(0.5, 0.9), a1: rng.range(0.5, 0.9), rIn: 0, R, cup: rng.range(0.15, 0.45), droop: 0, upright: true, phase: rng.next() })
+    // A midrib up each blade: the stalk draws it as a thin rib, and other families' covers find a stem there.
+    G.limb(o, out, R * 0.75, { r0: H * 0.012, r1: H * 0.005, steps: 6, depth: 1, tip: false })
   }
   return finish(G, plates)
 }
@@ -113,7 +116,7 @@ export function plate(ctx, m, spec) {
 
 /** A column ribbed with fine septa and buttressed at the foot. */
 STEMS.shelfStalk = (ctx, m, sk) => {
-  const { pal } = ctx, n = ctx.rng.int(14, 26)
+  const { pal } = ctx, n = sk.limbs.length > 12 ? 4 : ctx.rng.int(14, 26) // ribs only where few stems carry them
   m.skin(0.3, 0.35)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: n * 2, section: (a, t) => 1 - 0.07 * Math.abs(Math.cos(a * n / 2)) ** 2 + 0.25 * Math.exp(-t * 12) * Math.abs(Math.sin(a * 2.5)), color: (t, T, a) => blend(pal.stemAt(0.25 + T * 0.75), pal.base, Math.abs(Math.cos(a * n / 2)) ** 3 * 0.35) })
 }

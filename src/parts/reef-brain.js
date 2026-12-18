@@ -74,7 +74,7 @@ STEMS.meander = (ctx, m, sk) => {
   let base = segField(segs, { blend: sk.blend ?? 0.8 })
   // Skin to budget for: the smaller of the capsules and their box, more for ridges, more again for a lantern's inner walls.
   const wx = base.max[0] - base.min[0], wz = base.max[2] - base.min[2], wy = base.max[1], box = (wx * wz * 0.8 + (wx + wz) * wy * 1.6) * 0.8, area = Math.min(capsArea(sk) * 0.8, box) * (lantern ? 2.6 : 1.5)
-  const cell = Math.max(Math.sqrt(area / (38000 * ctx.detail ** 1.2)), H / 400), lam = cell * (ctx.detail > 0.4 ? 5.8 : 5), k = TAU / lam, A = lam * 0.2, shell = lam * 0.45
+  const cell = Math.max(Math.sqrt(area / (38000 * ctx.detail ** 1.2)), H / 300), lam = cell * (ctx.detail > 0.4 ? 5.8 : 5), k = TAU / lam, A = lam * 0.2, shell = lam * 0.45
   base = segField(segs, { blend: sk.blend ?? 0.8, deep: A * 2.5 + cell * 3 + (lantern ? shell * 3 : 0) })
   const ridge = (x, y, z) => {
     const n = noise(x / lam * 0.3 + o.o, y / lam * 0.3, z / lam * 0.3) * o.warp * 6 // one slow warp of phase bends the meanders
@@ -116,7 +116,8 @@ ORGANS.pillarCrown = (ctx, m, f, R, tip) => {
   m.skin(0.65, 0.5)
   for (let i = 0; i < n; i++) {
     const a = i * 2.39996, b = Math.acos(1 - (i + 0.5) / n * 0.9), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a))))), k = r * 0.09 * rng.range(0.8, 1.2), ph = rng.next()
-    turned(m, mad(mad(f.o, f.y, -r), d, r * 0.98), d, k, [[0.7, 0], [0.8, 1.2], [1, 2.2], [0.6, 3], [0, 3.3]], { sides: ctx.sides(5), paint: v => m.flex(k * 2, v, ph).ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.7 ? 0.55 * ctx.lit : 0) })
+    const at = mad(mad(f.o, f.y, -r), d, r * 0.98); if (at[1] + d[1] * k * 3.3 < k) continue // not into the sand
+    turned(m, at, d, k, [[0.7, 0], [0.8, 1.2], [1, 2.2], [0.6, 3], [0, 3.3]], { sides: ctx.sides(5), paint: v => m.flex(k * 2, v, ph).ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.7 ? 0.55 * ctx.lit : 0) })
   }
   m.flex(0)
 }

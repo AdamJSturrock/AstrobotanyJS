@@ -8,7 +8,7 @@ import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { branchTree, onSkin, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
+import { branchTree, budTips, onSkin, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
 
 const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
 const horiz = p => Math.hypot(p[0], p[2])
@@ -21,7 +21,7 @@ FORMS.antlerBush = (rng, g) => {
     starts, step, forkAt: [H * mix(0.2, 0.11, g.tiers / 4), H * mix(0.32, 0.19, g.tiers / 4)], angle: mix(0.5, 0.95, g.spread), rise: 0.35 - g.droop * 0.6, wander: g.wander, kill: H * g.girth * 2.4,
     maxNodes: 700, keep: p => p[1] < H * (0.9 + 0.1 * Math.sin(p[0] * 7 / H + p[2] * 5 / H)) && p[1] > H * 0.02 && horiz(p) < H * wide,
   })
-  return treeSkeleton(rng, nodes, { rTip: H * g.girth * 0.8, exp: 2.8, stiff: 0.14, flare: 0.5, taper: 0.3, taperLen: H * 0.3 })
+  return budTips(treeSkeleton(rng, nodes, { rTip: H * g.girth * 0.8, exp: 2.8, stiff: 0.14, flare: 0.5, taper: 0.3, taperLen: H * 0.3 }))
 }
 
 /** A short trunk that opens into a flat table of fused branches, carpeted with upturned fingers. */
@@ -42,7 +42,7 @@ FORMS.tableTop = (rng, g) => {
   })
   for (const q of nodes) q.rMax = q.kind === 'stalk' ? r * 2.8 : q.kind === 'finger' ? r * 1.2 : r * 2.2
   const sk = treeSkeleton(rng, nodes, { rTip: r, exp: 2.3, stiff: 0.1, flare: 0.9, taper: 0.2, taperLen: H * 0.2 }); sk.blend = 1.25
-  return sk
+  return budTips(sk)
 }
 
 /** A few leaders bristling all round with short blunt side twigs. */
@@ -60,31 +60,32 @@ FORMS.bottlebrush = (rng, g) => {
     },
   })
   for (const q of nodes) { q.rMax = q.kind === 'twig' ? r * 0.8 : r * 1.6; if (q.kind === 'twig') q.rTip = r * 0.7 }
-  return treeSkeleton(rng, nodes, { rTip: r, exp: 2.6, stiff: 0.12, flare: 0.5, taper: 0.2, taperLen: H * 0.4 })
+  return budTips(treeSkeleton(rng, nodes, { rTip: r, exp: 2.6, stiff: 0.12, flare: 0.5, taper: 0.2, taperLen: H * 0.4 }))
 }
 const add2 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 
 /** A low crust that throws up a crowd of thick stubby fingers. */
 FORMS.fingerMound = (rng, g) => {
   const H = g.height, R = H * mix(0.6, 1.2, g.spread), step = H / 16, n = rng.int(4, 7), a0 = rng.range(0, TAU), r = H * g.girth * 1.4
-  const starts = Array.from({ length: n }, (_, i) => ({ p: [0, H * 0.04, 0], d: norm([Math.cos(a0 + i / n * TAU), 0.12, Math.sin(a0 + i / n * TAU)]), first: 9, tag: { kind: 'crust' } }))
+  const starts = Array.from({ length: n }, (_, i) => ({ p: [0, r * 2.4, 0], d: norm([Math.cos(a0 + i / n * TAU), 0.12, Math.sin(a0 + i / n * TAU)]), first: 9, tag: { kind: 'crust' } }))
   const nodes = branchTree(rng, {
     starts, step, forkAt: [H * 0.25, H * 0.45], angle: 0.9, wander: 0.4, kill: r * 1.7, maxLen: R, maxNodes: 900,
-    plane: (d, p, t) => t.kind === 'up' ? steer(d, [0, 1, 0], 0.25) : norm([d[0], 0.05 - (p[1] - H * 0.05) * 2 / H, d[2]]), keep: (p, t) => t.kind === 'up' ? p[1] < H * (0.6 + 0.4 * (1 - horiz(p) / R)) : horiz(p) < R,
+    plane: (d, p, t) => t.kind === 'up' ? steer(d, [0, 1, 0], 0.25) : norm([d[0], 0.05 - (p[1] - r * 2.4) * 2 / H, d[2]]), keep: (p, t) => t.kind === 'up' ? p[1] < H * (0.6 + 0.4 * (1 - horiz(p) / R)) : horiz(p) < R,
     side: (q, t, add) => { if (t.kind !== 'up' && rng.chance(0.7)) add({ d: norm([rng.range(-0.3, 0.3), 1, rng.range(-0.3, 0.3)]), max: q.len + H * rng.range(0.3, 0.95) * (1 - horiz(q.p) / R * 0.5), tag: { kind: 'up' } }) },
   })
   for (const q of nodes) { q.rMax = r * (q.kind === 'up' ? 1.5 : 2.2); if (q.kind === 'crust') q.rTip = r * 1.3 }
   const sk = treeSkeleton(rng, nodes, { rTip: r, exp: 2.2, stiff: 0.08, flare: 0.4, taper: 0.25, taperLen: H * 0.25 }); sk.blend = 1
-  return sk
+  return budTips(sk)
 }
 
 /** Lime laid down as one melted body. The growing ends go pale and glow; older lime darkens towards the foot. */
 STEMS.limestone = (ctx, m, sk) => {
   const { pal, rng } = ctx, H = ctx.height, segs = skeletonSegs(sk, ['tip']), o = rng.range(0, 99)
   let rmin = 1e9, rmax = 0; for (const s of segs) { rmin = Math.min(rmin, s.rb); rmax = Math.max(rmax, s.ra) }
-  const pore = rmin * 0.12, field = segField(segs, { blend: sk.blend ?? 0.75, shape: (d, x, y, z) => d < pore * 4 ? d + pore * noise(x / rmin * 3 + o, y / rmin * 3, z / rmin * 3) : d })
   // Fine enough to round the thinnest twig, coarse enough that the body stays near 60k quads at full detail.
-  const cell = Math.max(rmin / (ctx.detail > 0.75 ? 1.7 : ctx.detail > 0.4 ? 1.2 : 0.8), Math.sqrt(skinArea(sk) * 1.15 / (45000 * ctx.detail ** 1.3)), H / 300), young = H * 0.07, tipC = blend(pal.rim, pal.tip, 0.5)
+  const cell = Math.max(rmin / (ctx.detail > 0.75 ? 1.7 : ctx.detail > 0.4 ? 1.2 : 0.8), Math.sqrt(skinArea(sk) * 1.15 / (45000 * ctx.detail ** 1.3)), H / 300)
+  for (const q of segs) { q.ra = Math.max(q.ra, cell * 1.25); q.rb = Math.max(q.rb, cell * 1.25) } // no twig thinner than the grid carries
+  const young = H * 0.07, tipC = blend(pal.rim, pal.tip, 0.5), pore = rmin * 0.12, field = segField(segs, { blend: sk.blend ?? 0.75, shape: (d, x, y, z) => d < pore * 4 ? d + pore * noise(x / rmin * 3 + o, y / rmin * 3, z / rmin * 3) : d })
   implicit(m.at(), {
     min: field.min, max: field.max, cell, near: field.near, write(x, y, z) {
       const w = field.where(x, y, z), [t, flex, phase, age] = w.at, p = [x, y, z], k = Math.exp(-age / young), band = 0.5 + 0.5 * Math.sin(age / young * 9 + fbm(x * 9 / H + o, y * 9 / H, z * 9 / H, 2) * 3)
@@ -99,7 +100,7 @@ STEMS.limestone = (ctx, m, sk) => {
 /** Little lipped cups set slantwise along the branches, pointing to the growing end. Young lime is crowded with them, old lime nearly smooth. */
 const CUP = [[0.6, 0], [0.72, 0.9], [0.62, 1.42], [0.36, 1.25], [0, 0.85]]
 COVERS.corallites = (ctx, m, sk) => {
-  const { pal, rng } = ctx, H = ctx.height, rmin = sk.tips.reduce((a, t) => Math.min(a, t.r), 1e9) || H * 0.02, size = clamp(rmin * 0.42, H * 0.004, H * 0.02) * (ctx.g.coverLength ?? 1) ** 0.5
+  const { pal, rng } = ctx, H = ctx.height, rmin = Math.min(H * 0.05, (sk.buds ?? sk.tips).reduce((a, t) => Math.min(a, t.r), Infinity)), size = clamp(rmin * 0.42, H * 0.004, H * 0.02) * (ctx.g.coverLength ?? 1) ** 0.5
   const young = H * 0.12, youth = q => Math.exp(-(q.tip ?? 0) / young), weight = (a, b) => 0.06 + (youth(a) + youth(b)) / 2
   let area = 0; for (const l of sk.limbs) for (let i = 1; i < l.nodes.length; i++) area += skinArea({ limbs: [{ nodes: [l.nodes[i - 1], l.nodes[i]] }] }) * weight(l.nodes[i - 1], l.nodes[i])
   const n = ctx.count(Math.min(2400, area / (size * size * 5) * (ctx.g.coverDensity ?? 1))), sides = ctx.sides(5)

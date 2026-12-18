@@ -4,10 +4,14 @@ import { stock } from '../grow.js'
 import { ORGANS } from '../parts/organs.js'
 import { everyTip } from '../parts/reef.js'
 
-/** Stock skeleton, body and cover, then a head on every tip sized to its own branch. */
+/** Small reef heads may sit on every bud, larger reef heads on the prominent tips; heads from other families are placed the stock way. */
+const SMALL = new Set(['axial', 'fanBud', 'driftKnob']), OURS = new Set(['osculum', 'pillarCrown', 'featherCrown', 'plate'])
+/** Stock skeleton, body, cover and growth, then heads sized to their own branches. */
 const colony = (size = 1) => (ctx, m) => {
-  const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk)
-  everyTip(ctx, m, sk, ORGANS[ctx.genome.tip], { size })
+  const sk = stock.skeleton(ctx), tip = ctx.genome.tip; stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk)
+  if (SMALL.has(tip)) everyTip(ctx, m, { ...sk, tips: sk.buds ?? sk.tips }, ORGANS[tip], { size })
+  else if (OURS.has(tip)) everyTip(ctx, m, { ...sk, tips: sk.tips.slice(0, sk.buds ? 16 : 60) }, ORGANS[tip], { size })
+  else stock.heads({ ...ctx, family: { ...ctx.family, headSize: Math.max(0.18, ctx.family.headSize) } }, m, sk)
 }
 
 defineFamily({
