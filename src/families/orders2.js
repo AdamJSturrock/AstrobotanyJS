@@ -2,6 +2,7 @@
 import { defineFamily } from './registry.js'
 import { fractalhead } from '../parts/orders2-head.js'
 import { gourdling } from '../parts/orders2-vine.js'
+import { podrattle } from '../parts/orders2-pod.js'
 
 defineFamily({
   id: 'fractalhead', name: 'Fractalheads', habitat: 'meadow', echo: 'romanesco and cauliflower',
@@ -18,4 +19,13 @@ defineFamily({
   genes: { girth: [0.008, 0.015], vines: [3, 7, 5, 'Vines', 'shape'], gourds: [4, 14, 8, 'Gourds', 'tips'], fruit: [0.3, 0.55, 0.4, 'Fruiting', 'tips'], split: [0.1, 0.45, 0.25, 'Split open', 'tips'], leafy: [0.7, 1.3, 1, 'Leafiness', 'cover'], leafSize: [0.09, 0.15, 0.12, 'Leaf size', 'cover'],
     throb: [0.2, 0.6], tempo: [0.3, 0.8], restless: [0.4, 1.2], run: [0.3, 0.8], train: [2, 5], signal: [0.2, 0.6], breath: [0, 0.3], beat: [0, 0], spark: [0, 0.4], veins: [0.2, 0.6], shy: [0, 1], wave: [0, 0.2] },
   build: gourdling,
+})
+
+defineFamily({
+  id: 'podrattle', name: 'Podrattles', habitat: 'thicket', echo: 'beans, locusts and screwbeans',
+  about: 'The pods are the animal: clear, curled and twisted, the seeds lit inside them. They shake when anything passes, and the ripest have sprung open into a pair of helices.',
+  height: [0.8, 3], skins: { plain: 5, mottled: 1, banded: 1 }, nouns: ['pod', 'rattle', 'bean', 'locust', 'coil', 'screw'],
+  genes: { girth: [0.02, 0.04], pods: [10, 28, 18, 'Pods', 'tips'], podLength: [0.14, 0.3, 0.2, 'Pod length', 'tips'], podWidth: [0.09, 0.16, 0.12, 'Pod width', 'tips'], sprung: [0.1, 0.4, 0.2, 'Sprung', 'tips'], leafy: [0.6, 1.2, 0.9, 'Leafiness', 'cover'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'],
+    restless: [0.6, 1.4], dots: [0.4, 1], spark: [0.2, 0.6], signal: [0.4, 1], train: [2, 5], sharp: [0.5, 1], run: [0, 0.3], beat: [0, 0.25], tempo: [0.4, 1], breath: [0, 0.2], shy: [0.6, 1.6], veins: [0.1, 0.4], wave: [0, 0.3] },
+  build: podrattle,
 })
