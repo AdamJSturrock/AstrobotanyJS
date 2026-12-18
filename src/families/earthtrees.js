@@ -1,6 +1,6 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
-import { chimespire } from '../parts/earthtrees-conifer.js'
+import { chimespire, scaletail } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
 
@@ -47,4 +47,13 @@ defineFamily({
   genes: { girth: [0.035, 0.055], reach: [0.24, 0.36, 0.3, 'Limb length', 'shape'], bells: [420, 600, 500, 'Bells', 'tips'], bellSize: [0.02, 0.03, 0.025, 'Bell size', 'tips'],
     beat: [0.55, 1], tempo: [0.3, 0.65], ring: [0.2, 0.7], signal: [0.2, 0.5], spark: [0, 0.3], run: [0, 0.3], restless: [0.1, 0.5], breath: [0, 0.2] },
   build: jellyblossom,
+})
+
+defineFamily({
+  id: 'monkeypuzzle', poster: 3, name: 'Scaletails', habitat: 'canopy', echo: 'monkey puzzle',
+  about: 'A ringed column with its arms in whorls. Each arm is shingled from root to tip with overlapping scales, runs out level, and rolls up at its end into a spiral, like a tail, and it never quite holds still.',
+  height: [5, 14], skins: { plain: 3, mottled: 2 }, roots: { sprawl: 3, none: 1 }, nouns: ['tail', 'puzzle', 'scale', 'coil', 'saurian'],
+  genes: { girth: [0.022, 0.034], rings: [5, 8, 6, 'Whorls', 'shape'], whorl: [5, 7, 6, 'Arms per whorl', 'shape'], spread: [0.45, 0.68, 0.56, 'Arm length', 'shape'], curl: [0.55, 1.25, 0.9, 'Curl', 'shape'], bristle: [0.1, 0.5, 0.3, 'Scales lifted', 'cover'],
+    restless: [0.5, 1.2], wave: [0.3, 0.8], ring: [0.3, 0.8], breath: [0.2, 0.6], tempo: [0.15, 0.35], signal: [0.15, 0.4], run: [0.2, 0.6], beat: [0, 0], spark: [0, 0.2], rootCount: [4, 8] },
+  build: scaletail,
 })

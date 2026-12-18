@@ -1,5 +1,6 @@
 // Conifers answered: tiers of glass, stacked discs, scaled tails, bone wood and pillars.
-import { add, clamp, cross, mad, mix, mul, norm, smooth, TAU } from '../core/math.js'
+import { add, clamp, cross, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
+import { noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
 import { foot, glassTurned, line, wood } from './earthtrees.js'
@@ -84,4 +85,54 @@ export function chimespire(ctx, m) {
   glassTurned(m, mad(tip, UP, -s * 2.5), UP, s, SPIRE, { sides: 6, paint: v => m.flex(s * 2, v, 0.1).skin(0.92, 1, 0.5).ink(pal.discAt(0.4 + v * 0.6)).glow(pal.glow, (0.15 + v ** 2 * 0.5) * ctx.lit) })
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + o, d = norm([Math.cos(a), 0.8, Math.sin(a)]); glassTurned(m, mad(tip, UP, s * 0.5), d, s * 0.28, NEEDLE, { sides: 4, paint: v => m.flex(s, v, i / 6).skin(0.9, 1, 0.4).ink(pal.discAt(0.6 + v * 0.4)).glow(pal.glow2, v ** 3 * 0.9 * ctx.lit) }) }
   m.held = false; m.at()
+}
+
+/** A tail: a limb shingled with overlapping scales from root to tip, and the scales move with it. sw(t) is its own swing. */
+function tail(ctx, m, pts, R, { bind, sw, tone = 0, lift = 0.25, glowSeam = 0.5, gap = 1 }) {
+  const { pal, rng } = ctx
+  const w = wood(ctx, m, pts, R, { sides: 10, bind, swing: sw, skin: [0.3, 0.6], color: t => pal.stemAt(0.25 + t * 0.4).map(x => x * 0.6), glow: t => [pal.glow, glowSeam * (0.4 + 0.6 * t) * ctx.lit] })
+  const L = w.fs.length_; let s = 0, row = 0
+  m.skin(0.35, 0.8, 0.45)
+  while (s < L * 0.985) {
+    const t = s / L, q = w.at(t), r = q.r, k = Math.max(4, Math.round(ctx.k(r / (ctx.height * 0.008) + 3, 4))), len = r * 1.7 + ctx.height * 0.005, W = TAU * r / k * 0.85, [fl, ph] = bind(t), swing = sw(t)
+    for (let j = 0; j < k; j++) {
+      const a = (j + (row % 2) * 0.5) / k * TAU, nrm = norm(add(mul(q.x, Math.cos(a)), mul(q.z, Math.sin(a)))), tan = cross(q.dir, nrm), base = add(q.p, mul(nrm, r * 0.88)), up = mul(q.dir, 1), lf = lift * (0.6 + 0.4 * rng.next())
+      m.root(base, nrm, true).bind(fl, ph).flex(swing[0], swing[1], swing[2])
+      surface(m, 3, 3, (u, v) => { const x = (u - 0.5) * 2, wd = W * Math.sin(Math.PI * (0.18 + v * 0.82)) ** 0.55 * (1 - v * 0.55), h = len * v; return add(add(base, mul(up, h)), add(mul(tan, x * wd * 0.5), mul(nrm, r * 0.1 + lf * len * v * v - Math.abs(x) ** 2 * wd * 0.18))) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, edge = smooth(0.6, 1, Math.max(x, v)); m.ink(pal.backAt(clamp(tone + 0.15 + v * 0.45 + t * 0.25)).map(c => c * (0.7 + 0.3 * v)), 0.55 + 0.45 * v).glow(pal.glow2, edge * v * 0.35 * ctx.lit) } })
+    }
+    s += len * 0.72 * gap; row++
+  }
+  return w
+}
+
+/** Scaletails: a ringed column, whorls of scaled arms that run out level and curl up into tight spirals, like tails. */
+export function scaletail(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ young: 3, old: 3, candelabra: 2 })), r0 = H * g.girth, o = rng.range(0, 99), lean = rng.range(-1, 1) * 0.03
+  const lo = { young: 0.18, old: 0.62, candelabra: 0.4 }[plan], n = Math.round(g.rings * (plan === 'old' ? 0.6 : 1)), ys = Array.from({ length: n }, (_, j) => H * mix(lo, 0.93, n > 1 ? (j / (n - 1)) ** 0.85 : 1))
+  const axis = t => [lean * H * t * t + Math.sin(t * 4 + o) * r0 * 0.3, t * H, Math.cos(t * 3 + o) * r0 * 0.3]
+  stock.roots(ctx, m, foot(r0 * 1.2))
+  const trunk = wood(ctx, m, line(ctx.k(44, 16), axis), t => r0 * (1 - t * 0.8) * (1 + 0.7 * Math.exp(-t * 18)), { sides: 16, bind: t => [t * 0.7, 0.1], skin: [0.25, 0.35], color: (t, a, p) => { const ringy = smooth(0.7, 1, Math.sin(p[1] / r0 * 3.1 + noise(a + o, p[1] / r0, 0) * 1.2)); return ctx.mark(pal.stemAt(0.05 + t * 0.6), p, t).map((x, i) => mix(x, pal.base[i] * 0.4, ringy * 0.7)) } })
+  const curl = g.curl, gap = Math.max(1, n * g.whorl * g.spread * 0.8 / 16)
+  // One scaled arm: a little down, then up and over into a spiral in a plane rolled by roll about its heading; steps shorten as it tightens.
+  const coil = (p0, out, l, rb, rise, turns, roll, droop, ph, f0, top) => {
+    const N = ctx.k(40, 16), U = norm(rotate(UP, out, roll)), side = norm(cross(out, U)), pts = [p0]; let p = p0
+    for (let s = 1; s <= N; s++) { const t = s / N, th = -droop + rise * smooth(0.2, 0.65, t) + turns * TAU * smooth(0.55, 1, t) ** 1.6, step = l / N * (1.15 - 0.55 * smooth(0.5, 1, t)); p = add(p, add(mul(out, Math.cos(th) * step), mul(U, Math.sin(th) * step))); p = add(p, mul(side, Math.sin(t * 5 + ph * 9) * step * 0.12)); pts.push(p) }
+    const w = tail(ctx, m, pts, t => rb * (1 - t * 0.82) * (1 + 0.5 * Math.exp(-t * 12)), { bind: t => [f0 + t * 0.3, ph], sw: t => [l * 0.12, t, ph], tone: top * 0.2, lift: g.bristle, gap })
+    const e = pts[N], d = norm(sub(e, pts[N - 1]))
+    m.at().bind(f0 + 0.3, ph).flex(l * 0.12, 1, ph); turned(m, mad(e, d, -rb * 0.1), d, rb * 0.22, PROFILES.spine, { sides: 5, paint: v => m.skin(0.6, 0.9, 0.4).ink(pal.tip).glow(pal.glow2, (0.4 + v * 0.55) * ctx.lit) })
+    return w
+  }
+  ys.forEach((y, j) => {
+    const base = trunk.at(y / H), k = Math.round(g.whorl), a0 = j * 0.6 + o, top = y / H, L = H * g.spread * (plan === 'young' ? mix(0.75, 0.25, (j / Math.max(1, n - 1))) : plan === 'old' ? mix(0.7, 0.45, j / Math.max(1, n - 1)) : 0.55)
+    for (let i = 0; i < k; i++) {
+      const a = a0 + i / k * TAU + rng.range(-0.15, 0.15), out = [Math.cos(a), 0, Math.sin(a)], l = L * rng.range(0.8, 1.15), ph = i / k + j * 0.19, rb = Math.max(base.r * 0.55, H * 0.0085)
+      const arm = coil(mad(base.p, out, base.r * 0.5), out, l, rb, plan === 'candelabra' ? 1.5 : 1.15, curl * rng.range(0.8, 1.2) * (plan === 'candelabra' ? 0.55 : 1), rng.range(-0.8, 0.8), rng.range(0.05, 0.2), ph, base.flex, top)
+      // Side tails off the upper flank of each arm, smaller and curled their own way.
+      for (let b = 0, nb = rng.int(1, 2); b < nb; b++) { const t = rng.range(0.22, 0.55), q = arm.at(t), side = norm(add(cross(q.dir, UP), [0, 0, 0])), sg = rng.sign(), d = norm(add(add(mul(q.dir, 0.6), mul(side, sg * 0.75)), [0, 0.25, 0])); coil(q.p, d, l * rng.range(0.32, 0.48), q.r * 0.7, 0.9, curl * rng.range(0.7, 1.3), rng.range(-1.2, 1.2), 0.1, ph + 0.3, q.flex, top) }
+    }
+  })
+  // The leader ends in a tight cone of scales of its own.
+  const tp = axis(1), cn = line(ctx.k(12, 6), t => add(tp, [0, t * H * 0.06, 0]))
+  tail(ctx, m, [axis(0.96), ...cn], t => r0 * 0.25 * (1 - t * 0.9), { bind: t => [0.7 + t * 0.1, 0.1], sw: t => [H * 0.01, t, 0.1], tone: 0.3, lift: 0.4 })
+  m.at()
 }

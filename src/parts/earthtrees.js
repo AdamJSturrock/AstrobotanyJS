@@ -10,14 +10,15 @@ export function walk(p, d, L, n, turn) { const pts = [p]; for (let i = 1; i <= n
 
 /**
  * A trunk or limb along pts. R(t) radius, bind(t) -> [flex, phase] so it sways with what it grows from, color(t, a, p, n), glow(t, a, p, n) -> [rgb, amount].
+ * swing(t) -> [amount, along, phase] lets the limb itself move like an arm (restless, wave).
  * Returns { fs, at(t) -> { p, dir, x, z, r, flex, phase, t }, out(t, a) -> point on the skin at angle a }.
  */
-export function wood(ctx, m, pts, R, { bind = t => [t, 0], color, glow, section, twist = 0, sides = 12, skin = [0.2, 0.4], cap = 'round', ao = 1 } = {}) {
+export function wood(ctx, m, pts, R, { bind = t => [t, 0], color, glow, section, twist = 0, sides = 12, skin = [0.2, 0.4], cap = 'round', ao = 1, swing } = {}) {
   const fs = frames(pts), N = fs.length - 1, row = t => { const f = clamp(t) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i, a = fs[i], b = fs[i + 1]; return { o: lerp(a.o, b.o, u), y: norm(lerp(a.y, b.y, u)), x: a.x, z: a.z, t: mix(a.t, b.t, u) } }
   m.at(); m.skin(...skin); m.held = false
   tube(m, fs, {
     keepRoot: true, sides: ctx.sides(sides), cap, twist, section, radius: R,
-    paint: (t, a, p, n) => { const f = row(t), [fl, ph] = bind(t); m.root(f.o, [0, 1, 0], false).bind(fl, ph).flex(0); const g = glow?.(t, a, p, n); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(color ? color(t, a, p, n) : ctx.pal.stemAt(t), ctx.ground(p) * (typeof ao === 'function' ? ao(t, a, p, n) : ao)) },
+    paint: (t, a, p, n) => { const f = row(t), [fl, ph] = bind(t), sw = swing?.(t); m.root(f.o, [0, 1, 0], false).bind(fl, ph); sw ? m.flex(...sw) : m.flex(0); const g = glow?.(t, a, p, n); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(color ? color(t, a, p, n) : ctx.pal.stemAt(t), ctx.ground(p) * (typeof ao === 'function' ? ao(t, a, p, n) : ao)) },
   })
   const at = t => { const f = row(t), [fl, ph] = bind(t); return { p: f.o, dir: f.y, x: f.x, z: f.z, r: R(t), flex: fl, phase: ph, t } }
   return { fs, at, out: (t, a, k = 1) => { const q = at(t); return { ...q, p: add(q.p, add(mul(q.x, Math.cos(a) * q.r * k), mul(q.z, Math.sin(a) * q.r * k))), n: norm(add(mul(q.x, Math.cos(a)), mul(q.z, Math.sin(a)))) } } }
