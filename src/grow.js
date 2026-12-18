@@ -14,6 +14,7 @@ import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
 import { armour } from './parts/armour.js'
+import { fruits } from './parts/fruits.js'
 import { matter } from './parts/matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
 
@@ -95,6 +96,7 @@ export function grow(partial, { detail = 1 } = {}) {
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
   armour(ctx, m)
+  fruits(ctx, m)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
