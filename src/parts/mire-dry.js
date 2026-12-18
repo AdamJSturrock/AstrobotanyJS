@@ -23,8 +23,11 @@ export function gravel(ctx, m, r, n = 40) {
 
 const NEEDLE = [[1, 0], [0.55, 10], [0, 25]]
 export const spineSet = ctx => ctx.once('spines', rng => ({ n: rng.int(4, 8), central: rng.int(1, 3), long: rng.range(0.7, 1.5), col: rng.weighted({ pale: 3, gold: 2, dark: 2 }), wool: rng.range(0.6, 1.3), glow: rng.range(0.15, 0.4), curve: rng.range(-0.3, 0.5) }))
-/** A spine star on a rib: a woolly cushion, radial spines lying flat, a few centrals standing out. n out of the skin, up along the rib. */
-export function areole(ctx, m, p, n, up, S, size) {
+const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
+/** A spine star on a rib: a woolly cushion, radial spines lying flat, a few centrals standing out. n out of the skin, up along the rib.
+ *  axis: the point of the column's axis beside it; the star is then part of the column's skin and swells with it. */
+export function areole(ctx, m, p, n, up, S, size, axis) {
+  if (axis) m.at(WORLD).root(axis, UP, false)
   const { pal, rng, lit } = ctx, side = norm(cross(n, up)), along = cross(side, n), root = S.col === 'pale' ? pal.thread : S.col === 'gold' ? pal.rim : pal.base, end = S.col === 'dark' ? pal.tip : S.col === 'gold' ? pal.disc : pal.tip
   turned(m, mad(p, n, -size * 0.4), n, size, [[1, 0], [1.15, 0.35], [0.8, 0.65], [0, 0.8]], { sides: 5, paint: v => m.skin(0.55, 0.05).ink(pal.thread.map(c => c * (0.75 + 0.25 * v)), 0.7 + 0.3 * v).glow(pal.glow2, v * S.glow * lit) })
   for (let i = 0; i < S.n; i++) { const b = i / S.n * TAU + rng.range(-0.25, 0.25), d = norm(add(mul(n, 0.3), add(mul(side, Math.cos(b)), mul(along, Math.sin(b))))), L = size * 5 * S.long * rng.range(0.6, 1.1); turned(m, p, d, L / 25, NEEDLE, { sides: 3, bend: v => mul(n, -L * S.curve * 0.3 * v * v), paint: v => m.skin(0.2, 0.3).ink(root.map((c, j) => mix(c, end[j], v)), 0.75 + 0.25 * v).glow() }) }
@@ -48,11 +51,15 @@ STEMS.columnar = (ctx, m, sk) => {
     const R = t => { const s = t * L, d = dome ? clamp((s - (L - dome)) / dome) : 0; return Math.max(end * 0.03, q(t)[3] * bead(t) * Math.sqrt(1 - d * d) * (1 + 0.25 * Math.exp(-s / (l.nodes[0].r * 0.8)) * (l.depth ? 0 : 1))) }
     const tw = o.twist * L / (l.nodes[0].r * 12), rib = a => Math.abs(Math.cos(a * n / 2)) ** o.sharp, fan = l.crest ?? (dome && !l.beads && rng.chance(l.depth ? 0.18 : 0.5) ? o.crest : 0), cr = t => fan * smooth(0.45, 0.95, t), wave = (a, t) => 1 + cr(t) * (2.6 * Math.abs(Math.cos(a)) ** 1.2 - 0.6) * (1 + 0.18 * Math.sin(a * 6 + t * 11))
     const valley = pal[o.valley]
+    // A column is a stem, each ring about the point of the axis it belongs to: a part this tall would stretch on every beat.
+    const axis = t => { let i = 0; while (i < fs.length - 1 && fs[i + 1].t <= t + 1e-9) i++; return fs[i].o }
     m.at()
     tube(m, fs, {
-      sides: ctx.sides(Math.min(84, n * 4)), twist: tw, cap: 'point', radius: R, section: (a, t) => (1 - o.depth + o.depth * rib(a)) * wave(a, t),
-      paint: (t, a, p) => { const c = q(t), k = rib(a), base = pal.stemAt(mix(0.25, 0.85, c[6])), crest = base.map((x, i) => mix(x, pal.top[i], 0.35)); m.bind(c[4], c[5]).flex(0).skin(0.12, 0.18 + o.wax * 0.3, o.wax).glow(); m.ink(ctx.mark(base.map((x, i) => mix(mix(valley[i] * 0.8, x, smooth(0.15, 0.7, k)), crest[i], k ** 6 * 0.6)), p, c[6]), ctx.ground(p) * (0.6 + 0.4 * k)) },
+      sides: ctx.sides(Math.min(84, n * 4)), twist: tw, cap: 'point', keepRoot: true, radius: R, section: (a, t) => (1 - o.depth + o.depth * rib(a)) * wave(a, t),
+      paint: (t, a, p) => { m.root(axis(t), UP, false); const c = q(t), k = rib(a), base = pal.stemAt(mix(0.25, 0.85, c[6])), crest = base.map((x, i) => mix(x, pal.top[i], 0.35)); m.bind(c[4], c[5]).flex(0).skin(0.12, 0.18 + o.wax * 0.3, o.wax).glow(); m.ink(ctx.mark(base.map((x, i) => mix(mix(valley[i] * 0.8, x, smooth(0.15, 0.7, k)), crest[i], k ** 6 * 0.6)), p, c[6]), ctx.ground(p) * (0.6 + 0.4 * k)) },
     })
+    // Closed underneath where it stands on the ground, ribs and all.
+    if (!l.depth) { const f0 = fs[0]; surface(m, ctx.sides(Math.min(84, n * 4)), 1, (u, v) => { const a = u * TAU, k = R(0) * (1 - o.depth + o.depth * rib(a)) * wave(a, 0) * v; return add(f0.o, add(mul(f0.x, Math.cos(a) * k), mul(f0.z, Math.sin(a) * k))) }, { loop: true, paint: () => m.root(f0.o, UP, false).ink(pal.stemAt(0.1), 0.4) }) }
     // Spine stars ride the rib crests, staggered rib to rib, all the way over the dome.
     const step = l.nodes[0].r * o.gap * spread
     for (let j = 0; j < n; j++) {
@@ -60,21 +67,24 @@ STEMS.columnar = (ctx, m, sk) => {
         const t = s / L, i = Math.min(fs.length - 2, Math.round(t * (fs.length - 1))), f = fs[i], a = j / n * TAU + tw * t, rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), r = R(t) * wave(j / n * TAU, t), dr = (R(Math.min(1, t + 0.01)) - R(Math.max(0, t - 0.01))) / (0.02 * L)
         if (r < end * 0.08) continue
         const nn = norm(add(rad, mul(f.y, -dr))), c = q(t); m.bind(c[4], c[5]).flex(0)
-        areole(ctx, m, add(f.o, mul(rad, r)), nn, f.y, S, Math.min(R(t) * 0.09, step * 0.26) * S.wool)
+        areole(ctx, m, add(f.o, mul(rad, r)), nn, f.y, S, Math.min(R(t) * 0.09, step * 0.26) * S.wool, f.o)
       }
     }
     // A woolly crown where the column is still growing.
-    if (dome) { const e = fs.at(-1), c = q(1); m.bind(c[4], c[5]).flex(0); turned(m, mad(e.o, e.y, -end * 0.12), e.y, end * 0.3, [[1, 0], [1.1, 0.3], [0.7, 0.55], [0, 0.6]], { sides: 8, paint: v => m.skin(0.6, 0.05).ink(pal.thread, 0.8).glow(pal.glow2, v * S.glow * ctx.lit) }) }
+    if (dome) { const e = fs.at(-1), c = q(1); m.at(WORLD).root(e.o, UP, false).bind(c[4], c[5]).flex(0); turned(m, mad(e.o, e.y, -end * 0.12), e.y, end * 0.3, [[1, 0], [1.1, 0.3], [0.7, 0.55], [0, 0.6]], { sides: 8, paint: v => m.skin(0.6, 0.05).ink(pal.thread, 0.8).glow(pal.glow2, v * S.glow * ctx.lit) }) }
   })
+  m.at()
 }
 
 /** Flowers from the crown of a column: funnels of glossy petals on scaly tubes, ringed round the shoulder of the dome. */
-ORGANS.cactusbloom = (ctx, m, f, R) => {
+ORGANS.cactusbloom = (ctx, m, f, R, tip) => {
   const o = ctx.once('cbloom', rng => ({ n: rng.int(1, 5), petals: rng.int(14, 24), long: rng.range(0.9, 1.6), tube: rng.range(0.3, 1.3), open: rng.range(0.4, 1), size: rng.range(0.45, 0.75) })), { rng, pal, lit } = ctx
-  const centre = mad(f.o, f.y, -R), big = R > ctx.height * 0.12, n = Math.max(1, Math.round((o.n + (big ? 4 : 0)) * clamp(ctx.detail * 1.6, 0.35, 1)))
+  // Flowers stand on the dome itself (radius tip.r round its centre), sunk to the bottom of the rib valleys, never above them.
+  const dome = tip?.r || R, sink = 1 - ctx.once('column', columnOptions).depth * 0.9
+  const centre = mad(f.o, f.y, -dome), big = R > ctx.height * 0.12, n = Math.max(1, Math.round((o.n + (big ? 4 : 0)) * clamp(ctx.detail * 1.6, 0.35, 1)))
   for (let k = 0; k < n; k++) {
     const al = (k + rng.range(-0.2, 0.2)) / n * TAU, th = n > 1 ? rng.range(0.45, 0.75) * (big ? 0.7 : 1) : rng.range(0, 0.2), dir = norm(add(mul(f.y, Math.cos(th)), mul(add(mul(f.x, Math.cos(al)), mul(f.z, Math.sin(al))), Math.sin(th))))
-    bloom(ctx, m, frame(mad(centre, dir, R * 0.95), norm(add(dir, mul(f.y, 0.6)))), R * o.size * (big ? 0.42 : 1) * rng.range(0.8, 1.15), o)
+    bloom(ctx, m, frame(mad(centre, dir, dome * sink), norm(add(dir, mul(f.y, 0.6)))), R * o.size * (big ? 0.42 : 1) * rng.range(0.8, 1.15), o)
   }
   m.at()
 }
