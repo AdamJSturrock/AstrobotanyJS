@@ -1,6 +1,6 @@
 // Parts for team groundcover: plants that live low, spread, or stand alone. Threads that fuse, mats, rosettes, soft arms,
-// caps, frills, fleshy lobes, turned cups and great leaves. Drawn in world space with the brush held at a pivot, so a whole
-// organ (stalk, blade, arms) can share one pivot and one continuous swing and never comes apart when it moves.
+// caps, frills, fleshy lobes, turned cups and great leaves. Solid parts close their ends so no open rings show, and soft
+// parts can share their host's root and motion so nothing slips when the plant breathes, beats or sways.
 import { clamp, cross, dist, dot, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU, toWorld } from '../core/math.js'
 import { cells } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
@@ -14,6 +14,14 @@ export function faceFrame(o, y, face = UP) {
   const cr = cross(y, face)
   const x = Math.hypot(cr[0], cr[1], cr[2]) > 1e-4 ? norm(cr) : perp(y)
   return { o, x, y, z: cross(x, y) }
+}
+
+/** Close both ends of a turned profile (r = 0 at foot and tip) so solid parts never leave open rings. */
+export function rooted(p, d = 0.25) {
+  const out = p[0][0] > 0 ? [[0, p[0][1] - d], ...p] : p.slice()
+  const last = out.at(-1)
+  if (last[0] > 0) out.push([0, last[1]])
+  return out
 }
 
 /** Close every open ring left in the solid triangles written since t0 with a fan, so no tube end can be seen into. */
@@ -36,6 +44,15 @@ export function seal(m, t0) {
   }
 }
 
+/** Exact barycentric point on a looped (nu x nv) grid matching surface()'s a-c diagonal split, so mounted parts never float over curved chords. */
+export function sampleGrid(G, nu, nv, u, v) {
+  const U = ((u % 1) + 1) % 1 * nu, V = clamp(v) * nv
+  const i = Math.floor(U) % nu, j = Math.min(nv - 1, Math.floor(V)), fu = U - Math.floor(U), fv = V - j
+  const i1 = (i + 1) % nu, a = G[j * nu + i], b = G[j * nu + i1], c = G[(j + 1) * nu + i1], d = G[(j + 1) * nu + i]
+  if (fu >= fv) return [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * fu + (c[k] - b[k]) * fv)
+  return [0, 1, 2].map(k => a[k] + (d[k] - a[k]) * fv + (c[k] - d[k]) * fu)
+}
+
 /** The same path through n + 1 evenly spaced points. */
 export function even(pts, n = pts.length - 1) {
   const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i], pts[i - 1]))
@@ -53,7 +70,7 @@ export const pathLength = pts => pts.reduce((s, p, i) => s + (i ? dist(p, pts[i 
  * r0 may be a function of t. run(t) is where the light's travelling waves stand (0..1), so pulses can run out from a heart.
  */
 export function stalk(ctx, m, pts, r0, r1, o = {}) {
-  const { f0 = 0, f1 = 0.3, ph = 0, dark = 1, ribs = 0, deep = 0.12, stripe = 0, glow = 0.15, base = 0, ridge = 0, flare = 0.5, sides = 10, cap = 'round', tone = [0.06, 0.7], flat = 1, run, ground = true, soft = 0.35, gloss = 0.5, ink, dots = 0, close = true } = o
+  const { f0 = 0, f1 = 0.3, ph = 0, dark = 1, ribs = 0, deep = 0.12, stripe = 0, glow = 0.15, base = 0, ridge = 0, flare = 0.5, sides = 10, cap = 'round', tone = [0.06, 0.7], flat = 1, run, ground = true, soft = 0.35, gloss = 0.5, ink, dots = 0, close = true, rootAt } = o
   const { pal, lit } = ctx, P = even(pts, Math.max(6, pts.length - 1)), fs = frames(P), N = P.length - 1, t0 = m.solid.length, least = ctx.height * 0.001
   const R = typeof r0 === 'function' ? r0 : t => mix(r0, r1, t ** 0.85), sd = 27 / ctx.height
   m.at()
@@ -67,44 +84,59 @@ export function stalk(ctx, m, pts, r0, r1, o = {}) {
       if (ridge) gl += ridge * Math.max(0, n[1]) ** 4
       if (stripe && ribs) gl += stripe * Math.abs(Math.sin(a * ribs * 0.5)) ** 10 * smooth(0.05, 0.4, t)
       if (dots) gl += dots * smooth(0.3, 0.1, cells(p[0] * sd, p[1] * sd, p[2] * sd)[0])
-      m.root(P[Math.min(N, Math.round(t * N))], UP, false).bind(mix(f0, f1, t), ph).flex(0, run ? clamp(run(t)) : t, ph).skin(soft, gloss).ink(ctx.mark(c, p, t), ground ? ctx.ground(p) : 0.9).glow(pal.glow, clamp(gl) * lit)
+      const rp = rootAt ? rootAt(t, p) : P[Math.min(N, Math.round(t * N))]
+      m.root(rp, UP, false).bind(mix(f0, f1, t), ph).flex(0, run ? clamp(run(t)) : t, ph).skin(soft, gloss).ink(ctx.mark(c, p, t), ground ? ctx.ground(p) : 0.9).glow(pal.glow, clamp(gl) * lit)
     },
   })
   if (close) seal(m, t0)
   return P
 }
 
-/** A low swelling where threads meet or a stalk stands. It is ground, so it only breathes, and it hides the joints under it. */
-export function knot(ctx, m, p, r, h = 0.8, { tone = 0.25, glow = 0, up = UP, sides = 10, bind = [0, 0], sink = 0.12, dark = 1, run = 0, ribs = 0 } = {}) {
-  const { pal } = ctx
+/** A closed fleshy cushion or holdfast where threads meet or a stalk stands. It is ground-stem tissue, so it never beats. */
+export function knot(ctx, m, p, r, h = 0.8, { tone = 0.25, glow = 0, up = UP, sides = 10, bind = [0, 0], sink = 0.05, dark = 1, run = 0, ribs = 0, ribDepth = 0.14, rootAt } = {}) {
+  const { pal } = ctx, base = mad(p, up, -r * sink)
   m.at().root(p, up, false); m.held = true
-  turned(m, mad(p, up, -r * sink), up, r, [[1, 0], [0.96, h * 0.32 + sink * 0.5], [0.78, h * 0.64 + sink * 0.5], [0.45, h * 0.9 + sink * 0.5], [0, h + sink]], {
+  turned(m, base, up, r, [[0, 0], [1, 0], [0.96, h * 0.3 + sink * 0.5], [0.76, h * 0.64 + sink * 0.5], [0.42, h * 0.9 + sink * 0.5], [0, h + sink]], {
     sides: ctx.sides(sides),
-    section: ribs ? (a, v) => 1 + 0.14 * (1 - v) * Math.cos(a * ribs) : undefined,
-    paint: v => m.bind(bind[0], bind[1]).flex(0, run, bind[1]).skin(0.45, 0.6).ink(pal.stemAt(clamp(tone + v * 0.35)).map(x => x * dark), 0.55 + 0.45 * v).glow(pal.glow, glow * v * ctx.lit),
+    section: ribs ? (a, v) => 1 + ribDepth * (1 - v * 0.85) * Math.cos(a * ribs) : undefined,
+    paint: v => {
+      if (rootAt) rootAt(v)
+      m.bind(bind[0], bind[1]).flex(0, run, bind[1]).skin(0.42, 0.55).ink(pal.stemAt(clamp(tone + v * 0.35)).map(x => x * dark), 0.55 + 0.45 * v).glow(pal.glow, glow * v * ctx.lit)
+    },
   })
   m.held = false
 }
 
-/** A small rosette as one star-shaped cup of n leaf tips round a lit eye; a second, smaller layer stands inside it. */
-export function rosette(ctx, m, f, R, { n = 6, layers = 2, rise = 0.5, tone = 0, phase = 0, sway = 0.12, eye = 0.5, sharp = 0.6, hold = false } = {}) {
+/** A small rosette as a layered star-shaped cup of n leaf tips round a lit eye; optional closed root peg anchors it into a mat. */
+export function rosette(ctx, m, f, R, { n = 6, layers = 2, rise = 0.5, tone = 0, phase = 0, sway = 0.12, eye = 0.5, sharp = 0.6, hold = false, peg = false, rootAt } = {}) {
   const { pal } = ctx, A = R * sway
   if (!hold) m.at().root(f.o, f.y)
   const held = m.held; m.held = true
-  const nu = n * (layers > 1 ? 3 : 2), nv = layers > 1 ? 3 : 2
+  if (peg) {
+    // A tiny closed root-cone anchors the rosette into the mat triangle beneath it.
+    turned(m, mad(f.o, f.y, -R * 0.22), f.y, R * 0.18, [[0, 0], [0.7, 0.9], [0, 1.5]], {
+      sides: 4, paint: () => { if (rootAt) rootAt(f.o, 0); m.flex(0, 0, phase).skin(0.5, 0.4).ink(pal.stemAt(0.25), 0.5).glow() },
+    })
+  }
+  const nu = n * (layers > 1 ? 3 : 2), nv = layers > 2 ? 4 : layers > 1 ? 3 : 2
   for (let l = 0; l < layers; l++) {
-    const s = 1 - l * 0.4, turn = l * Math.PI / n, h = R * rise * (0.5 + l * 0.6)
+    const s = 1 - l * (layers > 2 ? 0.28 : 0.4), turn = l * Math.PI / n, h = R * rise * (0.48 + l * 0.5)
     surface(m, nu, nv, (u, v) => {
       const a = u * TAU + turn, lobe = Math.abs(Math.cos(a * n / 2)) ** 0.7, r = R * s * v * (1 - sharp * 0.5 + sharp * 0.5 * lobe)
-      return W(f, [Math.cos(a) * r, h * v ** 1.5 * (0.55 + 0.45 * lobe) + R * 0.05 * l, Math.sin(a) * r])
-    }, { loop: true, thin: true, flip: true, paint: (u, v) => m.flex(A, v, phase).skin(0.7, 0.6).ink(pal.leafAt(clamp(0.12 + tone + v * 0.5 + l * 0.18)), 0.5 + 0.5 * v).glow(pal.glow2, clamp((1 - smooth(0, 0.32, v)) * eye + smooth(0.82, 1, v) * eye * 0.25) * ctx.lit) })
+      return W(f, [Math.cos(a) * r, h * v ** 1.45 * (0.55 + 0.45 * lobe) + R * 0.04 * l, Math.sin(a) * r])
+    }, {
+      loop: true, thin: true, flip: true, paint: (u, v, p) => {
+        if (rootAt) rootAt(p, v)
+        m.flex(A, v, phase).skin(0.7, 0.6).ink(pal.leafAt(clamp(0.12 + tone + v * 0.48 + l * 0.14)), 0.5 + 0.5 * v).glow(pal.glow2, clamp((1 - smooth(0, 0.34, v)) * eye + smooth(0.8, 1, v) * eye * 0.3) * ctx.lit)
+      },
+    })
   }
   m.held = held
 }
 
 /**
- * A soft tapering arm from p along d that curls about `bend` and ends in a lit knob. hold: keep the pivot already set (an arm
- * on a disc or petal that swings with it), then amp and al carry on the swing of what it grows from.
+ * A soft tapering arm from p along d that curls about `bend` and ends in a lit knob. Sealed so no open rings show.
+ * hold: keep the pivot/stem-flag already set on the mesh, then amp and al carry on the swing of what it grows from.
  */
 export function tentacle(ctx, m, p, d, L, w, o = {}) {
   const { phase = 0, curl = 0.6, bend, goal, pull = 0, sway = 0.3, amp, al = [0, 1], knob = 1.6, tone = 0, glow = 0.6, sides = 6, seg = 12, hold = false, ink, taper = 0.25, wob = 0 } = o
@@ -113,8 +145,9 @@ export function tentacle(ctx, m, p, d, L, w, o = {}) {
   let e = norm(d), q = p
   for (let i = 1; i <= N; i++) { const t = i / N; e = rotate(e, ax, curl * 2.4 / N * (0.3 + t * 1.4)); if (wob) e = rotate(e, perp(e), Math.sin(t * 9 + phase * 20) * wob / N); if (goal) e = norm(lerp(e, goal, pull / N)); q = mad(q, e, L / N); pts.push(q) }
   if (!hold) m.at().root(p, d)
-  const held = m.held, at = t => mix(al[0], al[1], t); m.held = true
+  const held = m.held, at = t => mix(al[0], al[1], t), t0 = m.solid.length; m.held = true
   tube(m, pts, { sides: ctx.sides(sides), cap: knob ? 'none' : 'round', radius: t => w * (taper + (1 - taper) * (1 - t) ** 0.8), paint: t => m.flex(A, at(t), phase).skin(0.7, 0.6).ink(col(clamp(tone + t * 0.8)), 0.55 + 0.45 * t).glow(pal.glow, smooth(0.55, 1, t) * glow * 0.45 * ctx.lit) })
+  seal(m, t0)
   if (knob) turned(m, mad(pts[N], e, -w * taper), e, w * taper * knob, PROFILES.ball, { sides: ctx.sides(sides), paint: () => m.flex(A, al[1], phase).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, glow * ctx.lit) })
   m.held = held
   return pts
@@ -140,55 +173,61 @@ function half(k, v, o) {
 export const halfWidth = half
 
 /**
- * A great leaf along +y of frame f, face towards +z, length L. o: { shape, wide, cup, curl (edges roll up, or under if
- * negative), arch (tip falls back), tip (tip curls towards the face), ruffle, frills, wave, wrap (bends it round a cylinder),
- * veins, slant, lit, tone, soft, depth, lobes, pleat, backScale }. Returns pos(x, v) in world space, x -1..1 across, v 0..1 along.
+ * A great leaf along +y of frame f, face towards +z, length L. o: { shape, wide, cup, curl, arch, tip, ruffle, frills, wave,
+ * wrap, veins, slant, lit, tone, soft, depth, lobes, pleat, backScale }. Returns pos(x, v) in world space, x -1..1, v 0..1.
  */
-export function blade(ctx, m, f, L, o, { phase = 0, sway = 0.1, amp, al = [0, 1], nu = 22, nv = 30, hold = false } = {}) {
+export function blade(ctx, m, f, L, o, { phase = 0, sway = 0.1, amp, al = [0, 1], nu = 22, nv = 30, hold = false, rootAt } = {}) {
   const { pal } = ctx, k = o.shape, back = (BACK[k] ?? 0) * (o.backScale ?? 1), wide = o.wide ?? 1, A = amp ?? L * sway, curl = o.curl ?? 0
   const nvx = o.veins ?? 7, sl = o.slant ?? 0.8, vl = o.lit ?? 0.7, pleat = o.pleat ?? 0.008
+  const nuA = ctx.k(nu, 4), nvA = ctx.k(nv, 6), fr = o.frills ?? 5
+  // Fade high-frequency edge ruffles smoothly when mesh rows are sparse so margins never alias into jagged teeth.
+  const rf = (o.ruffle ?? 0) * smooth(4, 9, nvA / Math.max(1, fr))
   const pos = (x, v) => {
     const ax = Math.abs(x), hw = half(k, v, o) * wide, edge = smooth(0.5, 1, ax) ** 2
     let X = x * hw * (1 - 0.3 * Math.abs(curl) * edge), Y = v - back * ax ** 1.3 * (1 - v) ** 3
     if (k === 'fan') Y = v * (1 - 0.1 * x * x + 0.05 * Math.sin(ax * (o.lobes ?? 4) * Math.PI) * v ** 4)
     const veinRelief = pleat ? pleat * Math.sin((v * nvx - ax * sl) * TAU) * (1 - 0.55 * ax) * smooth(0.04, 0.22, v) * smooth(1, 0.82, ax) : 0
     let Z = (o.cup ?? 0) * ax * ax * hw + curl * edge * hw * 0.7 - (o.arch ?? 0) * v * v * 0.5 + (o.tip ?? 0) * smooth(0.7, 1, v) ** 2 * 0.3
-      + (o.ruffle ?? 0) * ax ** 3 * Math.sin(v * (o.frills ?? 7) * TAU + (x > 0 ? 0 : 1.9)) * hw * 0.35 + (o.wave ?? 0) * Math.sin(v * TAU) * 0.05 + veinRelief
+      + rf * ax ** 3 * Math.sin(v * fr * TAU + (x > 0 ? 0 : 1.9)) * hw * 0.35 + (o.wave ?? 0) * Math.sin(v * TAU) * 0.05 + veinRelief
     if (o.wrap) { const a = clamp(X * o.wrap, -2.75, 2.75); Z += (1 - Math.cos(a)) / o.wrap; X = Math.sin(a) / o.wrap }
     return W(f, [X * L, Y * L, Z * L])
   }
   if (!hold) m.at().root(f.o, f.y)
   const held = m.held; m.held = true
-  surface(m, ctx.k(nu, 4), ctx.k(nv, 6), (u, v) => pos((u - 0.5) * 2, v), {
+  surface(m, nuA, nvA, (u, v) => pos((u - 0.5) * 2, v), {
     thin: true, paint: (u, v, p) => {
       const ax = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.05, ax), rib = Math.abs(Math.sin((v * nvx - ax * sl) * Math.PI)) ** 22 * (1 - 0.7 * ax) * smooth(0.02, 0.12, v), edge = smooth(0.9, 1, ax)
-      m.flex(A * (1 + 0.3 * ax * v), mix(al[0], al[1], v), phase).skin(o.soft ?? 0.7, 0.55, o.pearl ?? 0).ink(ctx.mark(pal.leafAt(clamp(0.12 + (o.tone ?? 0) + v * 0.45 + ax * 0.22)), p, v), 0.55 + 0.45 * Math.min(1, v * 3)).glow(pal.glow, clamp(mid * 0.8 + rib * 0.65 + edge * 0.3) * vl * ctx.lit)
+      if (rootAt) rootAt(p, u, v)
+      m.flex(A * (1 + 0.25 * ax * v), mix(al[0], al[1], v), phase).skin(o.soft ?? 0.7, 0.55, o.pearl ?? 0).ink(ctx.mark(pal.leafAt(clamp(0.12 + (o.tone ?? 0) + v * 0.45 + ax * 0.22)), p, v), 0.55 + 0.45 * Math.min(1, v * 3)).glow(pal.glow, clamp(mid * 0.8 + rib * 0.65 + edge * 0.32) * vl * ctx.lit)
     },
   })
   m.held = held
   return pos
 }
 
-/** A raised, lit midrib along a blade from blade(), riding with it (same pivot, same swing). */
-export function midrib(ctx, m, pos, w, { amp = 0, al = [0, 1], phase = 0, glow = 0.7, n = 16, to = 0.9 } = {}) {
+/** A raised, lit midrib along a blade from blade(), sealed at its base and riding with the blade. */
+export function midrib(ctx, m, pos, w, { amp = 0, al = [0, 1], phase = 0, glow = 0.7, n = 16, to = 0.9, rootAt } = {}) {
   const pts = []; for (let i = 0; i <= n; i++) pts.push(pos(0, to * i / n))
-  const held = m.held; m.held = true
-  tube(m, pts, { sides: ctx.sides(6), cap: 'point', radius: t => w * (1 - t * 0.8), paint: t => m.flex(amp, mix(al[0], al[1], to * t), phase).skin(0.6, 0.6).ink(ctx.pal.leafAt(0.25 + t * 0.4)).glow(ctx.pal.glow, glow * (0.5 + 0.5 * t) * ctx.lit) })
+  const held = m.held, t0 = m.solid.length; m.held = true
+  tube(m, pts, { sides: ctx.sides(6), cap: 'point', radius: t => w * (1 - t * 0.8), paint: (t, a, p) => { if (rootAt) rootAt(p, 0.5, to * t); m.flex(amp, mix(al[0], al[1], to * t), phase).skin(0.6, 0.6).ink(ctx.pal.leafAt(0.25 + t * 0.4)).glow(ctx.pal.glow, glow * (0.5 + 0.5 * t) * ctx.lit) } })
+  seal(m, t0)
   m.held = held
 }
 
 /**
- * A leaf on its own stalk: the stalk follows pts, the blade grows on from its end with its face towards `face`. Stalk and blade
- * share one pivot and one swing that runs on from the stalk into the blade, so the joint never opens.
+ * A leaf on its own sealed petiole: the stalk follows pts, the blade starts slightly embedded on its end with face towards `face`.
+ * hold: preserve the caller's root/part/bind (for crowns or plantlets moving as one body).
  */
-export function leafUnit(ctx, m, pts, L, o, { face = UP, phase = 0, sway = 0.12, w, nu = 18, nv = 24, rib = false, turn = null } = {}) {
+export function leafUnit(ctx, m, pts, L, o, { face = UP, phase = 0, sway = 0.12, w, nu = 18, nv = 24, rib = false, turn = null, hold = false, rootAt } = {}) {
   const { pal } = ctx, Lp = pathLength(pts), T = Lp + L, A = T * sway, n = pts.length - 1, r = w ?? L * 0.025
-  m.at().root(pts[0], norm(sub(pts[Math.min(1, n)], pts[0]))); m.held = true
-  tube(m, pts, { sides: ctx.sides(6), cap: 'round', radius: t => r * (1.25 - 0.45 * t) * (1 + 0.5 * Math.exp(-t * 12)), paint: t => m.flex(A, t * Lp / T, phase).skin(0.5, 0.5).ink(pal.stemAt(clamp(0.3 + t * 0.45))).glow(pal.glow, smooth(0.7, 1, t) * 0.25 * ctx.lit) })
-  const y = norm(turn ?? sub(pts[n], pts[n - 1])), f = faceFrame(pts[n], y, face)
-  const pos = blade(ctx, m, f, L, o, { phase, amp: A, al: [Lp / T, 1], hold: true, nu, nv })
-  if (rib) midrib(ctx, m, pos, r * 0.9, { amp: A, al: [Lp / T, 1], phase })
-  m.held = false
+  if (!hold) m.at().root(pts[0], norm(sub(pts[Math.min(1, n)], pts[0])))
+  const held = m.held, t0 = m.solid.length; m.held = true
+  tube(m, pts, { sides: ctx.sides(6), cap: 'round', radius: t => r * (1.25 - 0.45 * t) * (1 + 0.5 * Math.exp(-t * 12)), paint: (t, a, p) => { if (rootAt) rootAt(p, 0.5, t * Lp / T); m.flex(A, t * Lp / T, phase).skin(0.5, 0.5).ink(pal.stemAt(clamp(0.3 + t * 0.45))).glow(pal.glow, smooth(0.7, 1, t) * 0.25 * ctx.lit) } })
+  seal(m, t0)
+  const y = norm(turn ?? sub(pts[n], pts[n - 1])), f = faceFrame(mad(pts[n], y, -r * 0.7), y, face)
+  const pos = blade(ctx, m, f, L, o, { phase, amp: A, al: [Lp / T, 1], hold: true, nu, nv, rootAt })
+  if (rib) midrib(ctx, m, pos, r * 0.9, { amp: A, al: [Lp / T, 1], phase, rootAt })
+  m.held = held
   return pos
 }
 
@@ -213,22 +252,27 @@ export function shield(ctx, m, f, R, o, { phase = 0, sway = 0.08, amp, al = [0, 
 }
 
 /**
- * A cap on a stalk: frame f at the stalk's end (y up the stalk), radius R. Top and gills are one closed skin with a hole the
- * stalk's end fits into. o: { tall, dip, umbo, lip (negative turns the rim up), thick, wave, waves, gills, stem, tone, glow, rim, dark }.
- * al: the share of the swing it takes, so threads hung from its rim can carry on from it.
+ * A closed cap on a stalk: frame f at the stalk's end (y up the stalk), radius R. Top and gills form one watertight skin
+ * closing cleanly to the stalk axis underneath, so no open ring shows and the cap never floats.
  */
 export function cap(ctx, m, f, R, o = {}, { phase = 0, sway = 0.05, al = [0, 1], hold = false } = {}) {
   const { pal } = ctx, tall = o.tall ?? 0.45, thick = o.thick ?? 0.16, st = o.stem ?? 0.14, ng = o.gills ?? 28, A = R * sway, dark = o.dark ?? 1
   const top = s => tall * (1 - s ** 2.2) + (o.umbo ?? 0) * 0.35 * Math.exp(-s * s * 26) - (o.dip ?? 0) * 0.5 * Math.sin(Math.PI * Math.min(1, s * 1.15)) - (o.lip ?? 0) * 0.5 * smooth(0.65, 1, s) ** 2
-  const low = s => top(s) - thick * smooth(1, 0.72, s), y0 = low(st), S = v => v <= 0.5 ? Math.max(0, v * 2) : 1 - (v - 0.5) * 2 * (1 - st)
-  const pos = (a, v) => { const s = S(v), w = (o.wave ?? 0) * 0.14 * Math.sin(a * (o.waves ?? 5) + (o.twist ?? 0)) * s * s; return W(f, [Math.cos(a) * s * R, ((v <= 0.5 ? top(s) : low(s)) + w - y0) * R, Math.sin(a) * s * R]) }
+  const low = s => top(s) - thick * smooth(1, 0.72, s), y0 = low(st), S = v => v <= 0.5 ? Math.max(0, v * 2) : Math.max(0, 1 - (v - 0.5) * 2)
+  const flute = o.flute ?? 0, flutes = o.flutes ?? 10
+  const pos = (a, v) => {
+    const s = S(v), w = (o.wave ?? 0) * 0.14 * Math.sin(a * (o.waves ?? 5) + (o.twist ?? 0)) * s * s
+    const fl = flute ? 1 + flute * s * s * Math.cos(a * flutes) : 1
+    return W(f, [Math.cos(a) * s * R * fl, ((v <= 0.5 ? top(s) : low(s)) + w - y0) * R, Math.sin(a) * s * R * fl])
+  }
   if (!hold) m.at().root(f.o, f.y)
   const held = m.held; m.held = true
-  surface(m, ctx.k(o.sides ?? 28, 12), ctx.k(6, 3) * 2, (u, v) => pos(u * TAU, v), {
+  surface(m, ctx.k(o.sides ?? 32, 14), ctx.k(7, 3) * 2, (u, v) => pos(u * TAU, v), {
     loop: true, flip: true, paint: (u, v, p) => {
-      const s = S(v), a = u * TAU, under = v > 0.5, gill = under ? Math.abs(Math.cos(a * ng / 2)) ** 6 * smooth(st, st + 0.2, s) : 0, rim = smooth(0.82, 1, s) * (o.rim ?? 0.3)
-      const c = under ? pal.discAt(clamp(0.05 + s * 0.4)) : pal.backAt(clamp(0.25 + (o.tone ?? 0) + s * 0.6))
-      m.flex(A, mix(al[0], al[1], smooth(st, 1, s)), phase).skin(o.soft ?? 0.55, 0.65, 0.1).ink(ctx.mark(c.map(x => x * dark), p, 0.8), under ? 0.55 + 0.4 * s : 0.8 + 0.2 * s).glow(under ? pal.glow2 : pal.glow, clamp(gill * 0.8 + rim + (under ? 0.08 : 0)) * (o.glow ?? 0.6) * ctx.lit)
+      const s = S(v), a = u * TAU, under = v > 0.5, gill = under ? Math.abs(Math.cos(a * ng / 2)) ** 6 * smooth(st, st + 0.2, s) : 0, rim = smooth(0.8, 1, s) * (o.rim ?? 0.35)
+      const pleat = !under && flute ? Math.abs(Math.cos(a * flutes * 0.5)) ** 10 * smooth(0.25, 0.95, s) * 0.35 : 0
+      const c = under ? pal.discAt(clamp(0.05 + s * 0.45)) : pal.backAt(clamp(0.22 + (o.tone ?? 0) + s * 0.62))
+      m.flex(A, mix(al[0], al[1], smooth(st, 1, s)), phase).skin(o.soft ?? 0.55, 0.65, 0.12).ink(ctx.mark(c.map(x => x * dark), p, 0.8), under ? 0.55 + 0.4 * s : 0.8 + 0.2 * s).glow(under ? pal.glow2 : pal.glow, clamp(gill * 0.85 + rim + pleat + (under ? 0.1 : 0)) * (o.glow ?? 0.65) * ctx.lit)
     },
   })
   m.held = held
@@ -236,42 +280,47 @@ export function cap(ctx, m, f, R, o = {}, { phase = 0, sway = 0.05, al = [0, 1],
 }
 
 /**
- * A ruffled collar round a column: frame f on the column's axis, inner edge r0 inside the column, outer r1. It is part of the
- * column (a stem rooted on its axis, bound like it there), so it bends with the column and only its edge flutters.
+ * A silky ruffled collar round a column: frame f on the column's axis, inner edge r0 inside the column, outer r1.
+ * Stem tissue rooted on the column axis so it bends with the column and only its edge flutters.
  */
 export function frill(ctx, m, f, r0, r1, { k = 9, amp = 0.25, droop = 0.2, rise = 0, tone = 0.4, phase = 0, sway = 0.15, glow = 0.5, bind = [0, 0], twist = 0, run = 0 } = {}) {
-  const { pal } = ctx, w = r1 - r0
+  const { pal } = ctx, w = r1 - r0, nu = ctx.k(Math.max(40, k * 12), 20), nv = ctx.k(8, 4)
+  const ampA = amp * smooth(4, 9, nu / Math.max(1, k))
   m.at()
-  surface(m, ctx.k(Math.max(24, k * 7), 16), ctx.k(6, 3), (u, v) => {
-    const a = u * TAU, r = mix(r0, r1, v), y = (rise - droop * v) * w * v + amp * w * v ** 1.5 * Math.sin(a * k + twist * v)
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU, r = mix(r0, r1, v), y = (rise - droop * v) * w * v + ampA * w * v ** 1.5 * Math.sin(a * k + twist * v)
     return W(f, [Math.cos(a) * r, y, Math.sin(a) * r])
   }, {
     loop: true, thin: true, paint: (u, v) => {
-      const a = u * TAU, rib = Math.abs(Math.cos(a * k)) ** 16 * smooth(0.15, 0.9, v)
-      m.root(f.o, f.y, false).bind(bind[0], bind[1]).flex(w * sway, v, phase).skin(0.75, 0.6, 0.15).ink(pal.discAt(clamp(tone + v * 0.5 + rib * 0.12)), 0.55 + 0.45 * v).glow(pal.glow, clamp(smooth(0.84, 1, v) * glow + rib * glow * 0.42 + run) * ctx.lit)
+      const a = u * TAU, rib = Math.abs(Math.cos(a * k)) ** 14 * smooth(0.15, 0.9, v)
+      m.root(f.o, f.y, false).bind(bind[0], bind[1]).flex(w * sway, v, phase).skin(0.75, 0.6, 0.15).ink(pal.discAt(clamp(tone + v * 0.5 + rib * 0.12)), 0.55 + 0.45 * v).glow(pal.glow, clamp(smooth(0.82, 1, v) * glow + rib * glow * 0.45 + run) * ctx.lit)
     },
   })
 }
 
 /**
- * A fleshy lobe, flat and closed, from p along d with its face towards n: width w, length L, a waved margin and lit gills
- * underneath. Tapers to a point at its base so it fits neatly into thin stalks with no open ring. Grows out of its own root unless hold.
+ * A smooth fleshy bracket lobe, flat and closed, from p along d with its face towards n: width w, length L, silky waved margin
+ * and lit gills underneath. Tapers to a point at both ends so it is watertight with no open rings.
  */
 export function lobe(ctx, m, p, d, n, L, w, o = {}) {
-  const { thick = 0.18, waves = 3, amp = 0.25, up = 0.25, droop = 0.25, phase = 0, sway = 0.06, tone = 0, glow = 0.5, gills = 12, hold = false, nu = 14, nv = 10 } = o
+  const { thick = 0.18, waves = 3, amp = 0.22, up = 0.25, droop = 0.25, phase = 0, sway = 0.05, tone = 0, glow = 0.55, gills = 14, hold = false, nu = 26, nv = 16, rootAt, bind } = o
   const { pal } = ctx, y = norm(d), zn = sub(n, mul(y, dot(n, y))), z = Math.hypot(zn[0], zn[1], zn[2]) > 1e-4 ? norm(zn) : perp(y), x = cross(y, z), A = L * sway
+  const nuA = ctx.k(nu, 10), nvA = ctx.k(nv, 6), ampA = amp * smooth(4, 10, nuA / Math.max(1, waves * 2))
   const pos = (a, v) => {
     const hw = w * Math.sin(Math.PI * clamp(v)) ** 0.58 * (0.28 + 0.72 * v), c = Math.cos(a), s = Math.sin(a)
-    const lift = (up * v - droop * v * v) * L + amp * w * Math.sin((c * 0.5 + v) * waves * Math.PI) * v * v, th = s * hw * thick * (1 - 0.55 * v)
+    // Smooth low-frequency margin undulation along the bracket rim, never aliasing at the thin edge.
+    const lift = (up * v - droop * v * v) * L + ampA * w * Math.sin(c * waves * 1.55 + v * 2.2) * v * v, th = s * hw * thick * (1 - 0.55 * v)
     return [p[0] + y[0] * v * L + x[0] * c * hw + z[0] * (lift + th), p[1] + y[1] * v * L + x[1] * c * hw + z[1] * (lift + th), p[2] + y[2] * v * L + x[2] * c * hw + z[2] * (lift + th)]
   }
   if (!hold) m.at().root(p, y)
   const held = m.held; m.held = true
-  surface(m, ctx.k(nu, 8), ctx.k(nv, 5), (u, v) => pos(u * TAU, v), {
+  surface(m, nuA, nvA, (u, v) => pos(u * TAU, v), {
     loop: true, paint: (u, v, q) => {
-      const a = u * TAU, s = Math.sin(a), under = smooth(0.1, -0.4, s), g = Math.abs(Math.sin(Math.cos(a) * gills * Math.PI * 0.5)) ** 10 * under * smooth(0.15, 0.4, v)
-      const band = (1 - under) * 0.07 * Math.sin(v * 20)
-      m.flex(A, v, phase).skin(0.55, 0.5, 0.05).ink(ctx.mark(under > 0.5 ? pal.discAt(clamp(0.1 + v * 0.5)) : pal.backAt(clamp(0.2 + tone + v * 0.65 + band)), q, 0.7), 0.6 + 0.4 * v).glow(pal.glow2, clamp(g + smooth(0.88, 1, v) * 0.38) * glow * ctx.lit)
+      const a = u * TAU, s = Math.sin(a), under = smooth(0.12, -0.35, s), g = Math.abs(Math.sin(Math.cos(a) * gills * Math.PI * 0.5)) ** 10 * under * smooth(0.12, 0.38, v)
+      const band = (1 - under) * (0.1 * Math.sin(v * 22) + 0.06 * Math.cos(v * 11))
+      if (rootAt) rootAt(q, v)
+      if (bind) m.bind(bind[0], bind[1])
+      m.flex(A, smooth(0.2, 1, v), phase).skin(0.55, 0.48, 0.08).ink(ctx.mark(under > 0.5 ? pal.discAt(clamp(0.12 + v * 0.5)) : pal.backAt(clamp(0.2 + tone + v * 0.65 + band)), q, 0.7), 0.6 + 0.4 * v).glow(pal.glow2, clamp(g + smooth(0.86, 1, v) * 0.45) * glow * ctx.lit)
     },
   })
   m.held = held
@@ -292,7 +341,7 @@ export function revolve(m, f, prof, nu, { shape, paint, glass = false, thin = fa
  * inside(x, z) -> bool, origins [[x, z]]. Returns nodes [{ p: [x, z], up, kids, o, d }] (d: distance from its origin) and
  * joins [[tip, node]] where a growing tip has run into another thread.
  */
-export function colonise(rng, { inside, box, origins, food = 230, extraFood = [], step, reach, kill, rounds = 120, most = 900, join }) {
+export function colonise(rng, { inside, box, origins, food = 250, extraFood = [], step, reach, kill, rounds = 125, most = 920, join }) {
   const F = extraFood.slice()
   for (let n = 0; F.length < food + extraFood.length && n < food * 40; n++) { const x = rng.range(box[0], box[2]), z = rng.range(box[1], box[3]); if (inside(x, z)) F.push([x, z]) }
   const N = origins.map((p, i) => ({ p, up: -1, kids: [], o: i, d: 0 }))
