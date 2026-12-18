@@ -61,9 +61,10 @@ export function build(ctx, m, extra) {
 }
 
 /** A strap leaf along a limb: lanceolate, keeled, facing up. limb.width is its widest half-width. */
-/** stem: built as a stem round its midrib, so it bends and breathes but never beats like a head. A leaf that carries a tendril
- *  (l.carry) also has no swing of its own, so the two bend as one; leaves packed into a knot (l.firm) cannot slide through each other. */
-export function blade(ctx, m, l, { width = l.width ?? l.nodes[0].r * 3, shape = t => Math.sin(Math.PI * clamp(t) ** 0.75) ** 0.8, thick = 0.16, color, glow, stem = l.carry || l.firm } = {}) {
+/** Built as a stem round its midrib, so it bends and breathes but never beats like a head or slides through its neighbours:
+ *  as one part rooted at its foot, a leaf as long as the plant stretched on every beat. A leaf that carries a tendril
+ *  (l.carry) also has no swing of its own, so the two bend as one. */
+export function blade(ctx, m, l, { width = l.width ?? l.nodes[0].r * 3, shape = t => Math.sin(Math.PI * clamp(t) ** 0.75) ** 0.8, thick = 0.16, color, glow, stem = true } = {}) {
   const pts = curve(l.nodes.map(n => [...n.p, n.flex ?? 0, n.phase, n.t ?? 0]), ctx.k(16, 6)), path = pts.map(p => p.slice(0, 3)), [sw, pr] = swayOf(l)
   const fs = orient(path, (t, i, f) => { const side = cross(f.y, UP); return len(side) < 1e-3 ? f.z : norm(cross(side, f.y)) })
   const q = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
@@ -241,7 +242,7 @@ FORMS.pitcherLiana = (rng, g) => {
     stem.kind = 'vine'
     const n = Math.max(3, Math.round(g.arms * (k ? 0.75 : 1.05)))
     for (let i = 0; i < n; i++) {
-      const t = mix(0.12, 0.96, (i + 0.5) / n), f = G.at(stem, t), a = az + i * 2.4 + rng.range(-0.3, 0.3), L = H * mix(0.3, 0.17, t) * rng.range(0.85, 1.15), leaf = leafOff(G, f, a, L, L * 0.2, 0.3 - t * 0.2); leaf.firm = true
+      const t = mix(0.12, 0.96, (i + 0.5) / n), f = G.at(stem, t), a = az + i * 2.4 + rng.range(-0.3, 0.3), L = H * mix(0.3, 0.17, t) * rng.range(0.85, 1.15), leaf = leafOff(G, f, a, L, L * 0.2, 0.3 - t * 0.2)
       const e0 = leaf.nodes.at(-1), low = e0.p[1] < H * 0.28, dir = flat(a), reach = H * mix(0.17, 0.11, t) * rng.range(0.8, 1.15)
       // An upper pitcher hangs at least its own height below the leaf, so its collar stays clear of the leaf and tendril.
       const e = low ? [e0.p[0] + dir[0] * L * 0.6, 0.002 * H, e0.p[2] + dir[2] * L * 0.6] : mad(mad(e0.p, dir, L * rng.range(0.3, 0.6)), UP, -Math.max(H * rng.range(0.08, 0.18), reach * 1.3)); e[1] = Math.max(e[1], 0.002 * H)
@@ -276,7 +277,7 @@ FORMS.pitcherUrns = (rng, g) => {
     const p = [Math.cos(a) * ring * q, 0, Math.sin(a) * ring * q], reach = H * rng.range(0.26, 0.38) * (row ? 0.7 : 1), d = out(a, rng.range(0.15, 0.4) * (row ? 0.6 : 1))
     limbOf(G, [mad(p, d, -0.01 * H), p], H * 0.01, H * 0.01, { kind: 'socket', tip: d, size: reach / 2, reach, hint: flat(a) })
   }
-  for (let i = 0, k = rng.int(6, 9); i < k; i++) { const a = a0 + (i + 0.5) / k * TAU, L = H * rng.range(0.28, 0.42); limbOf(G, walk([0, 0.01 * H, 0], out(a, 0.85), L, 7, (d, t) => add(d, [0, -0.35 * t, 0])), H * 0.02, H * 0.01, { kind: 'blade', width: L * 0.26, firm: true }) }
+  for (let i = 0, k = rng.int(6, 9); i < k; i++) { const a = a0 + (i + 0.5) / k * TAU, L = H * rng.range(0.28, 0.42); limbOf(G, walk([0, 0.01 * H, 0], out(a, 0.85), L, 7, (d, t) => add(d, [0, -0.35 * t, 0])), H * 0.02, H * 0.01, { kind: 'blade', width: L * 0.26 }) }
   return G.done()
 }
 
