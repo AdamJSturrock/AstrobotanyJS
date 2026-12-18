@@ -16,6 +16,7 @@ import { resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { matter } from './parts/matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
+import { growStructures } from './parts/nest.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -98,5 +99,6 @@ export function grow(partial, { detail = 1 } = {}) {
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
+  growStructures(ctx, m)
   const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses) })
 }
