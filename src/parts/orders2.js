@@ -50,4 +50,13 @@ export function blade(ctx, m, pts, face, width, { ruffle = 0, waves = 5, cup = 0
   })
 }
 
+/**
+ * Give every vertex written since `from` its own pivot: fn([x, y, z]) -> [point, axis, part], world space; part false makes it stem.
+ * A part that flares out of something it stands in pivots on the edge of the region it grows from, so its foot stays put in that body
+ * while the rest of it beats; flesh that should swell with what it sits on, but not beat, becomes stem about that body's own root.
+ */
+export function repivot(m, from, fn) {
+  for (let i = from; i < m.n; i++) { const [r, a, part = true] = fn([m.posA[i * 3], m.posA[i * 3 + 1], m.posA[i * 3 + 2]]), j = i * 7; m.rootA[j] = r[0]; m.rootA[j + 1] = r[1]; m.rootA[j + 2] = r[2]; m.rootA[j + 3] = a[0]; m.rootA[j + 4] = a[1]; m.rootA[j + 5] = a[2]; m.rootA[j + 6] = part ? 1 : 0 }
+}
+
 export { clamp, dot }
