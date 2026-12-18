@@ -6,7 +6,7 @@ import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
 import { annulus, capBox, capOptions, capRs, cords, fungusColours, limbAt, shade, share, spaceCaps, stemTube, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
-import { moss } from '../parts/rot-bracket.js'
+import { moss, woodCentre } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
 import { orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
@@ -126,8 +126,9 @@ defineFamily({
   build(ctx, m) {
     const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1
     stock.stem(ctx, m, sk)
+    const wood = woodCentre(sk); for (const t of sk.tips) t.wood = wood // the shelves are built into the wood they grow on
     const trunk = sk.limbs[0], rs = trunk.nodes.map(n => n.r)
-    moss(ctx.fork('moss'), m, trunk.nodes.map(n => n.p), t => rs[Math.round(t * (rs.length - 1))], { amount: ctx.genome.form === 'log' ? 1.4 : 0.6 })
+    moss(ctx.fork('moss'), m, trunk.nodes.map(n => n.p), t => rs[Math.round(t * (rs.length - 1))], { amount: ctx.genome.form === 'log' ? 1.4 : 0.6, avoid: sk.tips.map(t => ({ p: t.p, r: (t.cap ?? ctx.height * 0.15) * size * 2.2 })) })
     ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 5)
     sk.tips.forEach((t, i) => { m.bind(0, 0).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shelf' + i), m, frame(t.p, UP, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
