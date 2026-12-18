@@ -78,15 +78,19 @@ export function onSurface(field, p, R) {
   for (let k = 0; k < 8; k++) {
     const l = field.gather(q[0], q[1], q[2], R); if (!l.length) return null
     const f = field.body(l), e = R * 0.01, d = f(q[0], q[1], q[2])
-    const g = [f(q[0] + e, q[1], q[2]) - f(q[0] - e, q[1], q[2]), f(q[0], q[1] + e, q[2]) - f(q[0], q[1] - e, q[2]), f(q[0], q[1], q[2] + e) - f(q[0], q[1], q[2] - e)].map(v => v / (2 * e)), gg = dot(g, g) || 1
+    const g = [f(q[0] + e, q[1], q[2]) - d, f(q[0], q[1] + e, q[2]) - d, f(q[0], q[1], q[2] + e) - d].map(v => v / e), gg = dot(g, g) || 1
     if (Math.abs(d) < R * 0.02) return { p: q, n: norm(g) }
     q = mad(q, g, -d / Math.max(gg, 0.25)) // Newton: pores make the field steeper or shallower than a true distance
   }
   return null
 }
 
-/** Value of a melted body's field at p: negative inside, about the distance to its skin. */
-export const fieldAt = (field, p, R) => { const l = field.gather(p[0], p[1], p[2], R); return l.length ? field.body(l)(p[0], p[1], p[2]) : R }
+/** Value of a melted body's field at p: negative inside, about the distance to its skin, exact up to R (past it, just R or
+ *  more): ask with R the size of the test, since only capsules that near are gathered. */
+export const fieldAt = (field, p, R) => { const l = field.gather(p[0], p[1], p[2], R); return l.length ? Math.min(R * 2, field.body(l)(p[0], p[1], p[2])) : R }
+
+/** Skin at p, normal n, that faces into a sealed pocket or a crevice: solid again within a few r along its normal. */
+export const sealed = (field, p, n, r) => [1.2, 2.5, 4].some(k => fieldAt(field, mad(p, n, r * k), r * 0.3) < 0)
 
 /** How far along d from p the melted body's skin is (0 if p is already outside), up to max. */
 export function skinAlong(field, p, d, R, max) {
@@ -222,7 +226,7 @@ export function bandPhases(limbs, tips = []) {
 export function budTips(sk, keep = 24) { roomOf(sk); sk.buds = sk.tips; sk.tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]).slice(0, keep); return sk }
 
 /** For each growing end: tip.clear(p), the clear distance from p to the skin of the rest of the colony (all but the last
- *  stretch of its own limb, which it wears), up to far, and tip.room = clear(tip.p) on the skeleton. What a tip wears can
+ *  stretch of its own limb, which it wears), up to far (or a smaller need), and tip.room = clear(tip.p) on the skeleton. What a tip wears can
  *  then be kept off its neighbours: two crowns that touch at rest pull apart as soon as either moves. */
 export function roomOf(sk, far = sk.height * 0.12) {
   const segs = [], grid = new Map(), G = far; let pad = 0
@@ -231,11 +235,11 @@ export function roomOf(sk, far = sk.height * 0.12) {
     pad = Math.max(pad, len(d) / 2 + Math.max(a.r, b.r)); const c = mad(a.p, d, 0.5), h = hashKey(Math.floor(c[0] / G), Math.floor(c[1] / G), Math.floor(c[2] / G)); (grid.get(h) ?? grid.set(h, []).get(h)).push(s); segs.push(s)
   }
   for (const t of sk.tips) {
-    t.clear = p => {
+    t.clear = (p, need = far) => {
       // Once the body is melted, its real skin (fused forks bulge past the capsules), less the stretch this tip sits on, which
-      // reaches as far as the grid has rounded the twig up.
-      const skip = Math.max(t.r, sk.surface?.minR ?? 0) * 4
-      if (sk.surface) { const l = sk.surface.gather(p[0], p[1], p[2], far).filter(s => s.limb !== t.limb || Math.min(dist(s.a, t.p), dist(s.b, t.p)) > skip); return clamp(l.length ? sk.surface.body(l)(p[0], p[1], p[2]) : far, 0, far) }
+      // reaches as far as the grid has rounded the twig up. Exact up to need, which bounds the search.
+      const skip = Math.max(t.r, sk.surface?.minR ?? 0) * 4, reach = Math.min(far, need)
+      if (sk.surface) { const l = sk.surface.gather(p[0], p[1], p[2], reach).filter(s => s.limb !== t.limb || Math.min(dist(s.a, t.p), dist(s.b, t.p)) > skip); return clamp(l.length ? sk.surface.body(l)(p[0], p[1], p[2]) : reach, 0, far) }
       let best = far; const R = far + pad
       for (let i = Math.floor((p[0] - R) / G); i <= Math.floor((p[0] + R) / G); i++) for (let j = Math.floor((p[1] - R) / G); j <= Math.floor((p[1] + R) / G); j++) for (let k = Math.floor((p[2] - R) / G); k <= Math.floor((p[2] + R) / G); k++) for (const s of grid.get(hashKey(i, j, k)) ?? []) {
         if (s.l === t.limb && s.near < skip) continue

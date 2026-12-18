@@ -8,7 +8,7 @@ import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { branchTree, budTips, coreRoot, fieldAt, melt, onSkin, onSurface, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
+import { branchTree, budTips, coreRoot, melt, onSkin, onSurface, sealed, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
 
 const segDist = (p, a, b) => { const d = sub(b, a), u = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / ((d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1e-12)); return Math.hypot(...sub(p, mad(a, d, u))) }
 const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
@@ -87,7 +87,8 @@ STEMS.limestone = (ctx, m, sk) => {
   const cell = Math.max(rmin / (ctx.detail > 0.75 ? 1.7 : ctx.detail > 0.4 ? 1.2 : 0.8), Math.sqrt(skinArea(sk) * 1.15 / (45000 * ctx.detail ** 1.3)), H / 300)
   for (const q of segs) { q.ra = Math.max(q.ra, cell * 1.25); q.rb = Math.max(q.rb, cell * 1.25) } // no twig thinner than the grid carries
   const young = H * 0.07, tipC = blend(pal.rim, pal.tip, 0.5), pore = rmin * 0.12, field = segField(segs, { blend: sk.blend ?? 0.75, shape: (d, x, y, z) => Math.abs(d) < pore * 4 ? d + pore * noise(x / rmin * 3 + o, y / rmin * 3, z / rmin * 3) : d }) // pores only in the skin: deeper, noise opens bubbles inside
-  sk.surface = field; field.cell = cell; field.minR = cell * 1.25 // cups and crowns find the real skin with it
+  // Cups and crowns find the skin with this: the same body without its pores, which are shallower than any foot sinks.
+  sk.surface = Object.assign(segField(segs.map(s => ({ ...s })), { blend: sk.blend ?? 0.75 }), { cell, minR: cell * 1.25 })
   melt(m.at(), {
     min: field.min, max: field.max, cell, near: field.near, write(x, y, z, nx, ny, nz) {
       const w = field.where(x, y, z), [t, flex, phase, age] = w.at, p = [x, y, z], k = Math.exp(-age / young), band = 0.5 + 0.5 * Math.sin(age / young * 9 + fbm(x * 9 / H + o, y * 9 / H, z * 9 / H, 2) * 3)
@@ -109,8 +110,8 @@ COVERS.corallites = (ctx, m, sk) => {
   m.at().skin(0.4, 0.35)
   onSkin(ctx, sk, n, s => {
     // On a melted body the cup sits on the real skin, not on the skeleton capsule inside it.
-    const hit = sk.surface ? onSurface(sk.surface, s.p, s.r * 2.5) : { p: s.p, n: s.n }; if (!hit || hit.p[1] < size) return
-    if (sk.surface && fieldAt(sk.surface, mad(hit.p, hit.n, s.r * 1.2), s.r * 2.5) < 0) return // skin facing into a sealed crevice: nobody sees it
+    const hit = sk.surface ? onSurface(sk.surface, s.p, s.r) : { p: s.p, n: s.n }; if (!hit || hit.p[1] < size) return
+    if (sk.surface && sealed(sk.surface, hit.p, hit.n, s.r)) return // skin facing into a sealed pocket or crevice: nobody sees it
     const k = Math.exp(-s.at('tip') / young), d = norm(add(hit.n, mul(s.dir, mix(0.7, 1.4, rng.next())))), q = size * mix(0.75, 1.15, k) * rng.range(0.8, 1.2) * clamp((s.r / rmin) ** 0.45, 1, 2.2)
     m.bind(s.at('flex'), s.at('phase')).flex(0)
     turned(m, mad(hit.p, hit.n, -q * 0.25), d, q, CUP, { sides, paint: v => { const c = blend(pal.stemAt(clamp(s.at('t') * 0.85 + 0.1)), pal.tip, clamp(k * 0.8 + 0.25 * v)); m.ink(v > 0.7 ? c.map(x => x * 0.5) : c, 0.6 + 0.4 * Math.min(1, v * 1.6)).glow(pal.glow, v > 0.7 ? k * 0.4 * ctx.lit : 0) } })
@@ -134,8 +135,8 @@ const axial = (ctx, m, f, r, tip, base) => {
   m.skin(0.55, 0.5).flex(0)
   if (o.habit === 'lantern') { // a translucent club, brightest at its crown, seeded with pale grains
     // Slimmer and shorter where a neighbour is close: two clubs that touch at rest part as soon as either beats.
-    const H = ctx.height, clubs = ctx.once('clubs', () => []), away = p => clubs.reduce((d, c) => Math.min(d, segDist(p, c.a, c.b) - c.r), tip?.clear ? tip.clear(p) : 1e9)
-    const fits = (L, w) => [[0.25, 1.1], [0.5, 1.22], [0.75, 1.15], [1, 0.6]].every(([k, g]) => away(mad(base, f.y, L * k)) > r * g * w + H * 0.006)
+    const H = ctx.height, clubs = ctx.once('clubs', () => []), away = (p, need) => clubs.reduce((d, c) => Math.min(d, segDist(p, c.a, c.b) - c.r), tip?.clear ? tip.clear(p, need) : 1e9)
+    const fits = (L, w) => [[0.25, 1.1], [0.5, 1.22], [0.75, 1.15], [1, 0.6]].every(([k, g]) => away(mad(base, f.y, L * k), r * 1.4 + H * 0.01) > r * g * w + H * 0.006)
     let L = r * rng.range(3, 4.4), w = 1; while (!fits(L, w)) { if (w > 0.64) w -= 0.06; else if (L > r * 1.4) L *= 0.88; else return } // no room: the tip stays bare, lit by its own lime
     clubs.push({ a: base, b: mad(base, f.y, L), r: r * 1.3 * w })
     turned(m, mad(f.o, f.y, r * 0.2), f.y, r * w, [[0.95 / w, 0], [0.98, 0.5], [1.18, 1.3], [1.24, 2.0], [1.05, 2.6], [0.6, 3.0], [0, 3.15]].map(([a, b]) => [a, b * L / r / w / 3]), {
@@ -153,7 +154,7 @@ const axial = (ctx, m, f, r, tip, base) => {
       const a = (i + rng.range(-0.3, 0.3)) / o.threads * TAU, side = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), L = H * o.long * rng.range(0.6, 1.3), N = ctx.k(14, 6), pts = [], q = rng.range(0, 6)
       let p = mad(top, side, r * 0.5), d = norm(add(f.y, mul(side, 0.5)))
       // A thread ends before it would lie on another branch or another thread: resting on it, the two would slide apart in the surge.
-      const blocked = p => (tip?.clear && tip.clear(p) < r * 0.3 + H * 0.012) || laid.near(p[0], p[1], p[2], Math.max(gap, L / N)).length > 0
+      const blocked = p => (tip?.clear && tip.clear(p, r * 0.4 + H * 0.012) < r * 0.3 + H * 0.012) || laid.near(p[0], p[1], p[2], Math.max(gap, L / N)).length > 0
       for (let j = 0; j <= N; j++) { if (j > 1 && blocked(p)) break; pts.push(p); p = mad(p, d, L / N); d = norm(add(steer(d, norm(add(drift, [0, 0.35, 0])), 2.2 / N), mul([Math.cos(q + j), 0.3, Math.sin(q + j * 1.3)], 0.08))) }
       if (pts.length < 4) continue
       for (const p of pts.slice(2)) laid.add(p, 0)
