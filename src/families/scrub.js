@@ -5,7 +5,7 @@ import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, rotate, steer, su
 import { PROFILES, tube, turned } from '../core/shapes.js'
 import {
   antlerSkeleton, archBlade, combFlag, cupFloret, domeCushion, foot, fountainCane, glassBubble,
-  lod, mound, peltCoat, pencilTree, quillHide, ribbonStem, sheath, silkyPlume, springStem, swordFan, velvetAntlers,
+  lod, mound, peltCoat, pencilTree, quillHide, ribbonStem, sheath, silkyPlume, springStem, stemTube, swordFan, velvetAntlers,
 } from '../parts/scrub.js'
 
 const safeNorm = (v, fb = [0, 1, 0]) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-6 ? [v[0] / l, v[1] / l, v[2] / l] : fb }
@@ -152,9 +152,8 @@ defineFamily({
       }
       const r0 = Math.max(H * 0.0028, L * 0.005), ph = i / nStems
       sheath(ctx, m, base, [0, 1, 0], r0 * 1.6, L * 0.1, ph)
-      m.at().root(base, [0, 1, 0], false); m.held = true
-      tube(m, pts, {
-        keepRoot: true, sides: ctx.sides(5), cap: 'point', radius: t => r0 * (1.2 - 0.75 * t ** 0.8),
+      stemTube(m, pts, {
+        sides: ctx.sides(5), cap: 'point', radius: t => r0 * (1.2 - 0.75 * t ** 0.8),
         paint: (t, ang, pt) => m.bind(t * 0.92, ph).flex(0).skin(0.45, 0.55).ink(pal.stemAt(clamp(0.15 + t * 0.85)), ctx.ground(pt)).glow(pal.glow, t * 0.2 * ctx.lit),
       })
       m.held = false
@@ -165,9 +164,8 @@ defineFamily({
         const t = rng.range(0.45, 0.82), idx = Math.min(N, Math.round(t * N)), p0 = pts[idx]
         const ta = a + rng.sign() * rng.range(0.6, 1.6), td = norm([Math.cos(ta) * 0.85, rng.range(0.2, 0.6), Math.sin(ta) * 0.85])
         const tL = L * rng.range(0.16, 0.28), pMid = mad(p0, td, tL * 0.55), pEnd = [pMid[0] + td[0] * tL * 0.45, Math.max(0.32 * H, pMid[1] - tL * 0.1), pMid[2] + td[2] * tL * 0.45]
-        m.at().root(p0, td, false); m.held = true
-        tube(m, [p0, pMid, pEnd], {
-          keepRoot: true, sides: 4, cap: 'point', radius: u => r0 * 0.55 * (1 - u * 0.5),
+        stemTube(m, [p0, pMid, pEnd], {
+          sides: 4, cap: 'point', radius: u => r0 * 0.55 * (1 - u * 0.5),
           paint: u => m.bind(clamp(t * 0.92 + u * 0.08), ph).flex(0).skin(0.5, 0.5).ink(pal.threadAt(0.2 + u * 0.6)).glow(pal.glow, 0.2 * ctx.lit),
         })
         m.held = false
@@ -297,9 +295,8 @@ defineFamily({
       }
       const r0 = Math.max(H * 0.004, L * 0.0085), ph = i / nStems
       sheath(ctx, m, base, [0, 1, 0], r0 * 1.5, L * 0.12, ph)
-      m.at().root(base, [0, 1, 0], false); m.held = true
-      tube(m, pts, {
-        keepRoot: true, sides: ctx.sides(5), cap: 'point',
+      stemTube(m, pts, {
+        sides: ctx.sides(5), cap: 'point',
         radius: t => r0 * (1.15 - 0.72 * t ** 0.8) * (1 + 0.2 * Math.exp(-(((t * 3) % 1 - 0.5) ** 2) * 80)),
         paint: (t, ang, pt) => m.bind(t * 0.9, ph).flex(0).skin(0.4, 0.55).ink(ctx.mark(pal.stemAt(clamp(0.12 + t * 0.85)), pt, t), ctx.ground(pt)).glow(pal.glow, t * 0.22 * ctx.lit),
       })

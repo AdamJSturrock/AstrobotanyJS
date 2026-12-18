@@ -7,11 +7,11 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { limbPoints, rail, shade, UP } from './canopy.js'
+import { capTips, limbPoints, rail, shade, stalk, UP } from './canopy.js'
 
 /** A limb from explicit points: radius from r(v), one phase so twined strands sway together. */
 function explicit(G, pts, r, { depth = 0, tip = true, phase = 0, base = 0 } = {}) {
-  if (!depth && pts[0][1] < 0.01) pts = [add(pts[0], [0, -r(0) * 1.5, 0]), ...pts]
+  if (!depth && pts[0][1] < 0.01) pts = [add(pts[0], [0, -r(0) * 0.6, 0]), ...pts]
   const nodes = []; let len = base
   pts.forEach((p, i) => { if (i) len += dist(p, pts[i - 1]); nodes.push({ p, r: r(i / (pts.length - 1)), len, phase, u: i / (pts.length - 1) }) })
   const limb = { nodes, depth }; G.limbs.push(limb); limb.dir = norm(sub(pts[pts.length - 1], pts[pts.length - 2]))
@@ -19,9 +19,9 @@ function explicit(G, pts, r, { depth = 0, tip = true, phase = 0, base = 0 } = {}
   return limb
 }
 
-/** Four ways to twine: a double or triple helix, an arch whose legs twist together, a trunk thrown in loops, a three-strand braid. */
+/** Four ways to twine: a double or triple helix, an arch whose legs twist together, a trunk thrown in loops, a three-strand braid. Strands fatter than 3% of the height cannot twine. */
 FORMS.helix = (rng, g) => {
-  const G = new Grower(rng), H = g.height, r0 = H * g.girth, a0 = rng.range(0, TAU), plan = rng.weighted({ helix: 3, arch: 3, loop: 2, braid: 2 }), ph = rng.next(), N = 90
+  const G = new Grower(rng), H = g.height, r0 = H * Math.min(g.girth, 0.03), a0 = rng.range(0, TAU), plan = rng.weighted({ helix: 3, arch: 3, loop: 2, braid: 2 }), ph = rng.next(), N = 90
   const lean = [Math.cos(a0) * g.lean * 0.25, 0, Math.sin(a0) * g.lean * 0.25], rungs = [], drums = []
   const rad = (v, L) => r0 * (1 + 0.45 * Math.exp(-v * L / (r0 * 4))) * mix(1, 0.5, v)
   // The free ends splay outwards and curl up into the crown.
@@ -85,6 +85,7 @@ FORMS.helix = (rng, g) => {
       const q = crown([q0.p, mad(q0.p, dd, H * 0.015)], norm([dd[0] + 1e-4, 0, dd[2]]), H * rng.range(0.05, 0.1)); explicit(G, q, v => q0.r * mix(0.55, 0.25, v), { depth: 1, phase: ph, base: q0.len })
     }
   }
+  capTips(G, rng)
   const sk = G.done(); sk.helix = plan; sk.rungs = rungs; sk.drums = drums
   return sk
 }
@@ -95,7 +96,7 @@ STEMS.twine = (ctx, m, sk) => {
   m.skin(0.25, 0.55)
   for (const l of sk.limbs) {
     const pts = limbPoints(ctx, l, 1.2), len = rail(pts.map(q => q.p)).length, turns = tw * len / (ctx.height * 0.6)
-    tube(m, pts.map(q => q.p), {
+    stalk(m.at(), pts.map(q => q.p), {
       sides: ctx.sides(l.depth ? 10 : 18), cap: 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r,
       section: (a, t) => 1 + 0.07 * Math.cos(k * (a - turns * TAU * t)),
       paint: (t, a, p) => { const q = pts[Math.round(t * (pts.length - 1))], f = 0.5 + 0.5 * Math.cos(k * (a - turns * TAU * t)), c = pal.stemAt(q.t); m.bind(q.flex, q.phase).flex(0).glow(); m.ink(ctx.mark(c.map((x, i) => mix(x * 0.62, mix(x, pal.top[i], 0.3), f)), p, q.t), ctx.ground(p) * (0.65 + 0.35 * f)) },
@@ -125,7 +126,8 @@ COVERS.rungs = (ctx, m, sk) => {
   for (const [qa, qb] of pairs) {
     const span = sub(qb.p, qa.p), L = Math.hypot(...span); if (L < 1e-3 || L > H * 0.4) continue
     const x = mul(span, 1 / L), up0 = norm(sub(UP, mul(x, x[1]))), nrm = norm(cross(x, up0)), w = Math.min(L * o.width, H * 0.08), ph = qa.phase
-    const bindAt = u => m.bind(mix(qa.flex, qb.flex, u), mix(qa.phase, qb.phase, u))
+    // A rung lives as a stem whose pivot runs from one strand's centre to the other's: each end swells with its own strand.
+    const bindAt = u => m.bind(mix(qa.flex, qb.flex, u), mix(qa.phase, qb.phase, u)).root(lerp(qa.p, qb.p, u), x, false)
     const pa = mad(qa.p, x, qa.r * 0.6), pb = mad(qb.p, x, -qb.r * 0.6)
     if (o.kind === 'membrane') {
       const seed = rng.range(0, 99)
@@ -134,10 +136,10 @@ COVERS.rungs = (ctx, m, sk) => {
         return add(add(lerp(pa, pb, u), mul(up0, s * half)), mul(nrm, o.billow * L * Math.sin(Math.PI * u) * (1 - s * s * 0.5)))
       }, { thin: true, paint: (u, v, p) => { const s = (v - 0.5) * 2, vein = Math.abs(Math.cos((s * 0.5 + u * 0.15) * o.veins * Math.PI)) ** 16, edge = smooth(0.7, 1, Math.abs(s)), cl = fbm(p[0] / H * 30 + seed, p[1] / H * 30, p[2] / H * 30, 2); bindAt(u); m.flex(0).skin(0.92, 0.45).ink(pal.discAt(0.45 + 0.35 * cl + edge * 0.3).map((c, i) => mix(c, pal.rim[i], vein * 0.5)), 0.7 + 0.3 * edge).glow(pal.glow, (vein * 0.3 + edge * 0.08) * lit) } })
     } else if (o.kind === 'rods') {
-      tube(m, [pa, lerp(pa, pb, 0.5), pb], { sides: ctx.sides(6), radius: () => Math.min(qa.r, qb.r) * 0.32, cap: 'none', paint: (t) => { bindAt(t); m.flex(0).skin(0.4, 0.6).glow().ink(pal.stemAt(0.85), 0.8) } })
+      tube(m, [pa, lerp(pa, pb, 0.5), pb], { sides: ctx.sides(6), radius: () => Math.min(qa.r, qb.r) * 0.32, cap: 'none', keepRoot: true, paint: (t) => { bindAt(t); m.flex(0).skin(0.4, 0.6).glow().ink(pal.stemAt(0.85), 0.8) } })
       for (let k = 1, nb = Math.max(1, Math.round(L / (H * 0.03))); k <= nb; k++) { const u = k / (nb + 1); bindAt(u); m.flex(0); turned(m, add(lerp(pa, pb, u), mul(up0, -Math.min(qa.r, qb.r) * 0.3)), up0, Math.min(qa.r, qb.r) * 0.55, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.skin(0.7, 0.8).ink(pal.nubAt(0.4 + v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, (k % 2 ? 0.55 : 0.15) * lit) }) }
     } else {
-      for (let k = 0, nt = rng.int(3, 6); k < nt; k++) { const off = (k / (nt - 1) - 0.5) * w, a = mad(pa, up0, off * 0.3), b = mad(pb, up0, off), mid = add(lerp(a, b, 0.5), mul(up0, -L * 0.06)); tube(m, [a, mid, b], { sides: 3, radius: () => H * 0.0012, cap: 'none', paint: t => { bindAt(t); m.flex(L * 0.03, Math.sin(Math.PI * t), ph).skin(0.5, 0.5).ink(pal.threadAt(0.3 + t * 0.5), 0.8).glow(pal.glow2, 0.15 * lit) } }) }
+      for (let k = 0, nt = rng.int(3, 6); k < nt; k++) { const off = (k / (nt - 1) - 0.5) * w, a = mad(pa, up0, off * 0.3), b = mad(pb, up0, off), mid = add(lerp(a, b, 0.5), mul(up0, -L * 0.06)); tube(m, [a, mid, b], { sides: 3, radius: () => H * 0.0012, cap: 'none', keepRoot: true, paint: t => { bindAt(t); m.flex(L * 0.03, Math.sin(Math.PI * t), ph).skin(0.5, 0.5).ink(pal.threadAt(0.3 + t * 0.5), 0.8).glow(pal.glow2, 0.15 * lit) } }) }
     }
   }
   // Drumskins across the loops, veined from the centre.
@@ -146,7 +148,7 @@ COVERS.rungs = (ctx, m, sk) => {
     const c = ring0.reduce((s, q) => add(s, mul(q.p, 1 / ring0.length)), [0, 0, 0]), seed = rng.range(0, 99)
     // The loop drifts sideways to pass itself; the skin is stretched flat across its mean plane so it closes.
     const ring = ring0.map(q => ({ ...q, p: mad(q.p, d.side, -dot(sub(q.p, c), d.side)) }))
-    surface(m, ctx.k(48, 16), ctx.k(8, 4), (u, v) => { const q = ring[Math.round(u * (ring.length - 1)) % (ring.length - 1)]; return lerp(c, mad(q.p, norm(sub(c, q.p)), q.r * 0.5), v) }, { thin: true, loop: true, paint: (u, v, p) => { const q = ring[Math.round(u * (ring.length - 1)) % (ring.length - 1)], vein = Math.abs(Math.cos(u * TAU * o.veins)) ** 14 * smooth(0.1, 0.5, v), cl = fbm(p[0] / H * 25 + seed, p[1] / H * 25, p[2] / H * 25, 2); m.bind(q.flex * v, q.phase).flex(0).skin(0.92, 0.5).ink(pal.discAt(0.3 + 0.5 * v + cl * 0.3).map((x, i) => mix(mix(pal.throat[i], x, smooth(0, 0.45, v)), pal.rim[i], vein * 0.6)), 0.75 + 0.25 * v).glow(pal.glow, (vein * 0.45 + smooth(0.25, 0, v) * 0.6) * lit) } })
+    surface(m, ctx.k(48, 16), ctx.k(8, 4), (u, v) => { const q = ring[Math.round(u * (ring.length - 1)) % (ring.length - 1)]; return lerp(c, mad(q.p, norm(sub(c, q.p)), q.r * 0.5), v) }, { thin: true, loop: true, paint: (u, v, p) => { const q = ring[Math.round(u * (ring.length - 1)) % (ring.length - 1)], vein = Math.abs(Math.cos(u * TAU * o.veins)) ** 14 * smooth(0.1, 0.5, v), cl = fbm(p[0] / H * 25 + seed, p[1] / H * 25, p[2] / H * 25, 2); m.bind(q.flex * v, q.phase).root(lerp(c, q.p, v), d.side, false).flex(0).skin(0.92, 0.5).ink(pal.discAt(0.3 + 0.5 * v + cl * 0.3).map((x, i) => mix(mix(pal.throat[i], x, smooth(0, 0.45, v)), pal.rim[i], vein * 0.6)), 0.75 + 0.25 * v).glow(pal.glow, (vein * 0.45 + smooth(0.25, 0, v) * 0.6) * lit) } })
   }
 }
 
@@ -159,6 +161,8 @@ ORGANS.corkscrew = (ctx, m, f, R) => {
     for (let i = 0; i <= 30; i++) { const v = i / 30, a = s / o.n * TAU + v * o.turns * TAU, r = o.open * Math.sin(Math.PI * Math.min(1, v * 1.15)) * (1 - v * 0.4); pts.push([Math.cos(a) * r, v * o.long, Math.sin(a) * r]) }
     tube(m, pts, { sides: ctx.sides(5), radius: t => 0.09 * (1 - t * 0.6), cap: 'round', paint: t => m.flex(o.long * 0.3, t, ph).skin(0.55, 0.55).ink(pal.leafAt(0.3 + t * 0.6), 0.6 + 0.4 * t).glow(pal.glow, t ** 3 * 0.4 * ctx.lit) })
   }
+  // The bead stands on a fine stalk from the tip, so it never floats inside the spiral.
+  tube(m, [[0, 0, 0], [0, o.long * 0.21, 0], [0, o.long * 0.43, 0]], { sides: ctx.sides(5), radius: t => mix(0.06, 0.035, t), cap: 'none', paint: t => m.flex(o.long * 0.3, t * 0.55, ph).skin(0.5, 0.5).ink(pal.leafAt(0.3 + t * 0.3), 0.7).glow() })
   m.flex(o.long * 0.3, 0.55, ph); turned(m, [0, o.long * 0.42, 0], [0, 1, 0], 0.22, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.skin(0.8, 0.8).ink(pal.tip, 0.85).glow(pal.glow2, 0.9 * ctx.lit) })
   m.at()
 }

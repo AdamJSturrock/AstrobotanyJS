@@ -31,7 +31,7 @@ Object.assign(FORMS, {
   /** A low hedgehog of rolled needles with tall straight culms. */
   urchin(rng, g) {
     const G = new Grower(rng), H = g.height, n = Math.max(3, Math.round(g.arms * 1.4))
-    for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * GOLDEN; culm(G, rng, g, [Math.cos(a) * q * H * 0.05, H * 0.02, Math.sin(a) * q * H * 0.05], out(a, q * mix(0.05, 0.4, g.spread)), H * rng.range(0.82, 1), { wander: g.wander * 0.15, rise: 0.6 }) }
+    for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * GOLDEN; culm(G, rng, g, [Math.cos(a) * q * H * 0.05, 0, Math.sin(a) * q * H * 0.05], out(a, q * mix(0.05, 0.4, g.spread)), H * rng.range(0.82, 1), { wander: g.wander * 0.15, rise: 0.6 }) }
     return done(G, { kind: 'urchin' })
   },
   /** Long blades pour over a mound to the ground; short culms. */
@@ -93,7 +93,7 @@ export function grassBlades(ctx, m, sk) {
     const width = t => w * (0.55 + 0.45 * smooth(0, 0.1, t)) * (1 - t ** 2.2) ** 0.7
     m.at().bind(0, ph).skin(0.7, 0.75, 0.35)
     const rows = blade(m, b.pts, {
-      width, side: b.side, fold: b.fold, twist: b.twist, cols,
+      width, side: b.side, fold: b.fold, twist: b.twist, cols, stem: true,
       paint: (e, t, p) => {
         let c = pal.leafAt(clamp(0.08 + t * 0.85 + tone)); c = shade(c, 0.78 + 0.3 * e)
         if (o.band) c = lerp(c, pal.rim, smooth(0.6, 0.95, Math.sin(t * o.band + i)) * 0.45)
@@ -110,15 +110,17 @@ export function grassBlades(ctx, m, sk) {
     const k = Math.max(3, ctx.count(o.beads)), x = rng.sign()
     for (let j = 0; j < k; j++) {
       const t = mix(0.42, 0.94, j / (k - 1)), e = rows.edge(t, x * 0.92), r = rows[Math.round(t * (rows.length - 1))], s = Math.max(r.W, H * 0.002) * mix(0.55, 0.95, j / (k - 1))
-      turned(m, e.p, add(mul(e.w, x), mul(e.n, 0.5)), s * 0.6, PROFILES.bead, { sides: ctx.sides(6), paint: v => m.flex(L * 0.4, t, ph).ink(pal.nubAt(0.55 + v * 0.45), 0.7 + 0.3 * v).glow(pal.glow2, (0.35 + 0.55 * v) * lit) })
+      turned(m, e.p, add(mul(e.w, x), mul(e.n, 0.5)), s * 0.6, PROFILES.bead, { sides: ctx.sides(6), paint: v => m.flex(L * 0.4, r.t, ph).ink(pal.nubAt(0.55 + v * 0.45), 0.7 + 0.3 * v).glow(pal.glow2, (0.35 + 0.55 * v) * lit) })
     }
   }
 }
 
 // Seed heads. Each grows along +y of its frame in units of R, nods with its own weight and sways from its base.
 const gravity = f => dirToLocal(f, DOWN)
+/** A turned profile with a flat lid on any open end, for parts whose ends can be seen. */
+const shut = prof => { const a = prof[0], b = prof[prof.length - 1]; return [...(a[0] > 0 ? [[0, a[1]]] : []), ...prof, ...(b[0] > 0 ? [[0, b[1]]] : [])] }
 // The swollen joint where a culm hands over to its head, so the colour change sits on a node and not on a bare seam.
-const joint = (ctx, m) => turned(m, [0, -0.45, 0], UP, 1, [[0.05, 0], [0.07, 0.25], [0.12, 0.42], [0.11, 0.52], [0.06, 0.6]], { sides: ctx.sides(6), paint: v => m.flex(0).skin(0.4, 0.6).ink(ctx.pal.threadAt(v * 0.3), 0.75).glow() })
+const joint = (ctx, m) => turned(m, [0, -0.45, 0], UP, 1, shut([[0.05, 0], [0.07, 0.25], [0.12, 0.42], [0.11, 0.52], [0.06, 0.6]]), { sides: ctx.sides(6), paint: v => m.flex(0).skin(0.4, 0.6).ink(ctx.pal.threadAt(v * 0.3), 0.75).glow() })
 Object.assign(ORGANS, {
   /** A nodding plume of fine barbs, longest at its middle, lit at the ends. */
   plumehead(ctx, m, f, R) {
@@ -127,7 +129,7 @@ Object.assign(ORGANS, {
     const pts = walk([0, 0, 0], UP, L, N, (t, d) => steer(d, add(gv, mul(side, 0.3)), o.nod / N * (0.2 + t * 1.6)))
     m.at(f, R); joint(ctx, m); m.skin(0.55, 0.5)
     tube(m, pts, { sides: ctx.sides(5), radius: t => mix(0.07, 0.025, t), cap: 'point', paint: t => m.flex(L * 0.3, t * 0.85, ph).ink(pal.threadAt(t * 0.5), 0.6 + 0.4 * t).glow() })
-    const n = few(ctx, 150, 0.3), prof = [[1, 0], [0.5, 7], [0, 14]]
+    const n = few(ctx, 150, 0.3), prof = shut([[1, 0], [0.5, 7], [0, 14]])
     m.skin(0.7, 0.4)
     for (let j = 0; j < n; j++) {
       const t = mix(0.1, 1, (j + rng.next()) / n), { p, d } = along(pts, t), len = o.fluff * (0.3 + 0.9 * Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.8) * rng.range(0.7, 1.15)
@@ -172,18 +174,19 @@ Object.assign(ORGANS, {
     const { rng, pal, lit } = ctx, o = ctx.once('cagehead', r => ({ ribs: r.int(5, 9), h: r.range(1.8, 2.8), w: r.range(0.55, 0.95), twist: r.range(-1.3, 1.3), seed: r.pick(['drop', 'ball', 'crystal']), hang: r.chance(0.5) }))
     const N = ctx.k(12, 6), ph = rng.next(), h = o.h * rng.range(0.9, 1.1), w = o.w * rng.range(0.9, 1.1)
     m.at(f, R).skin(0.45, 0.65)
-    tube(m, [[0, -0.15, 0], [0, 0.05, 0], [0, 0.12, 0]], { sides: ctx.sides(6), radius: t => mix(0.12, 0.16, t), cap: 'round', paint: () => m.flex(0).ink(pal.threadAt(0), 0.7).glow() })
+    // the collar narrows round the culm that enters it, so there is no open ring to see up into
+    turned(m, [0, -0.22, 0], UP, 1, [[0, 0], [0.06, 0.03], [0.12, 0.09], [0.15, 0.22], [0.16, 0.3], [0.11, 0.42], [0, 0.48]], { sides: ctx.sides(6), paint: () => m.flex(0).ink(pal.threadAt(0), 0.7).glow() })
     for (let k = 0; k < o.ribs; k++) {
       const a0 = k / o.ribs * TAU, pts = []
       for (let j = 0; j <= N; j++) { const s = j / N, r = w * Math.sin(Math.PI * s) ** 0.8, a = a0 + o.twist * s; pts.push([Math.cos(a) * r, 0.08 + h * s, Math.sin(a) * r]) }
-      tube(m, pts, { sides: ctx.sides(5), radius: t => 0.045 * (1 - 0.35 * Math.sin(Math.PI * t)), cap: 'none', paint: t => m.flex(h * 0.3, t * 0.8, ph).ink(pal.threadAt(0.2 + 0.6 * Math.sin(Math.PI * t)), 0.65 + 0.35 * t).glow(pal.glow, Math.sin(Math.PI * t) ** 6 * 0.35 * lit) })
+      tube(m, pts, { sides: ctx.sides(5), radius: t => 0.045 * (1 - 0.35 * Math.sin(Math.PI * t)) * Math.min(1, t * 12), cap: 'round', paint: t => m.flex(h * 0.3, t * 0.8, ph).ink(pal.threadAt(0.2 + 0.6 * Math.sin(Math.PI * t)), 0.65 + 0.35 * t).glow(pal.glow, Math.sin(Math.PI * t) ** 6 * 0.35 * lit) })
     }
-    m.flex(h * 0.3, 0.8, ph); turned(m, [0, 0.08 + h, 0], UP, 0.09, PROFILES.nub, { sides: ctx.sides(6), paint: v => m.ink(pal.nubAt(0.3 + 0.7 * v)).glow(pal.glow2, v * 0.6 * lit) })
+    m.flex(h * 0.3, 0.8, ph); turned(m, [0, 0.08 + h, 0], UP, 0.09, shut(PROFILES.nub), { sides: ctx.sides(6), paint: v => m.ink(pal.nubAt(0.3 + 0.7 * v)).glow(pal.glow2, v * 0.6 * lit) })
     // The seed: hanging from the roof on a thread, or standing on the floor.
     const y = o.hang ? h * 0.45 : 0.15, sz = w * 0.22
-    if (o.hang) tube(m, [[0, 0.08 + h, 0], [0, (h + y) * 0.55, 0], [0, y + sz * 3.6, 0]], { sides: 3, radius: () => 0.015, cap: 'none', paint: t => m.flex(h * 0.3, 0.8 - t * 0.2, ph).ink(pal.threadAt(0.6)).glow() })
+    if (o.hang) tube(m, [[0, 0.14 + h, 0], [0, (h + y) * 0.55, 0], [0, y + sz * 3.6, 0]], { sides: 3, radius: () => 0.015, cap: 'none', paint: t => m.flex(h * 0.3, 0.8 - t * 0.2, ph).ink(pal.threadAt(0.6)).glow() })
     m.skin(0.8, 0.8, 0.3)
-    turned(m, [0, o.hang ? y + sz * 3.7 : y, 0], o.hang ? DOWN : UP, sz, PROFILES[o.seed], { sides: ctx.sides(8), paint: v => m.flex(h * 0.3, o.hang ? 0.6 : 0.3, ph).ink(pal.nubAt(0.5 + 0.5 * v), 0.8).glow(pal.glow2, (0.55 + 0.35 * v) * lit) })
+    turned(m, [0, o.hang ? y + sz * 3.7 : y, 0], o.hang ? DOWN : UP, sz, shut(PROFILES[o.seed]), { sides: ctx.sides(8), paint: v => m.flex(h * 0.3, o.hang ? 0.6 : 0.3, ph).ink(pal.nubAt(0.5 + 0.5 * v), 0.8).glow(pal.glow2, (0.55 + 0.35 * v) * lit) })
     m.at()
   },
 })

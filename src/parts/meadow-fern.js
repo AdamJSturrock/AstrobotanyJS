@@ -5,7 +5,7 @@ import { PROFILES, tube, turned } from '../core/shapes.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { across, blade, few, lamina, out, palm, shade, UP } from './meadow.js'
+import { across, blade, few, hold, lamina, out, palm, shade, stemTube, UP } from './meadow.js'
 
 /**
  * A coiling curve in its own plane (x forward, y up), finely stepped: [{ x, y, th, s }].
@@ -93,13 +93,13 @@ STEMS.frondstalk = (ctx, m, sk) => {
   for (const l of sk.limbs) {
     if (l.trunk) { // knobbed by a spiral of old leaf bases
       const k = rng.int(5, 8), pitch = rng.range(14, 24); m.skin(0.2, 0.3)
-      limbTube(ctx, m, l, { sides: 18, dense: 4, section: (a, t) => 1 + 0.14 * Math.max(0, Math.sin(a * k + t * pitch)) ** 3, color: (t, T, a) => shade(lerp(pal.base, pal.stemAt(T), 0.5), 0.6 + 0.5 * Math.max(0, Math.sin(a * k + t * pitch)) ** 3) })
+      stemTube(ctx, m, l, { sides: 18, dense: 4, section: (a, t) => 1 + 0.14 * Math.max(0, Math.sin(a * k + t * pitch)) ** 3, color: (t, T, a) => shade(lerp(pal.base, pal.stemAt(T), 0.5), 0.6 + 0.5 * Math.max(0, Math.sin(a * k + t * pitch)) ** 3) })
       continue
     }
     // the rolled end of a frond is where its light gathers: find where it starts, by node, as limbTube runs by node
     const f = l.frond, i0 = f ? l.nodes.findIndex(q => q.s > f.s0) : -1, t0 = i0 > 0 ? i0 / (l.nodes.length - 1) : 2
     m.skin(0.3, 0.6)
-    limbTube(ctx, m, l, { sides: l.frond ? 6 : 7, dense: l.frond ? 1 : 2, cap: 'point', color: (t, T) => pal.stemAt(clamp(0.15 + T * 0.85)), glow: t => t > t0 ? [pal.glow, smooth(t0, Math.min(1, t0 + 0.15), t) * 0.7 * ctx.lit] : null })
+    stemTube(ctx, m, l, { sides: l.frond ? 6 : 7, dense: 2, cap: 'point', color: (t, T) => pal.stemAt(clamp(0.15 + T * 0.85)), glow: t => t > t0 ? [pal.glow, smooth(t0, Math.min(1, t0 + 0.15), t) * 0.7 * ctx.lit] : null })
   }
   // Scales and hairs where fronds leave the ground, and over every crozier.
   if (ctx.detail < 0.35) return
@@ -142,8 +142,8 @@ export function fernFronds(ctx, m, sk) {
     if (ctx.detail < 0.3) { // far away: the whole frond is one serrated blade along its rachis, its curl intact
       const pts = l.nodes.map(q => q.p), P0 = f.P ?? norm(cross(l.dir, UP)), kb = f.bare
       m.at().bind(0, 0).skin(0.6, 0.45)
-      blade(m, pts, {
-        side: P0, cols: 2, fold: o.vee * 0.8,
+      blade(m, pts, { // it lies along the rachis, so it swells and bends with it as a stem
+        side: P0, cols: 2, fold: o.vee * 0.8, stem: true,
         width: t => { const s = t * L, k = (t - kb) / (0.985 - kb); if (k <= 0 || k >= 1) return 0; const young = s > f.s0 ? mix(0.75, 0.2, clamp((s - f.s0) / Math.max(1e-9, L - f.s0))) : 1; return Lp * env(k) * young * Math.cos(o.sweep * 0.6) * (0.72 + 0.28 * Math.abs(Math.sin(k * Math.PI * np))) },
         paint: (e, t, p) => { const i = Math.min(l.nodes.length - 1, Math.round(t * (l.nodes.length - 1))), q = l.nodes[i]; m.bind(q.flex, q.phase).flex(Lp * 0.3 * e, e, ph).ink(ctx.mark(shade(pal.leafAt(clamp(0.1 + t * 0.55 + e * 0.2 + o.tone)), 0.82 + 0.25 * e), p, t), (0.55 + 0.45 * t) * ctx.ground(p)).glow(pal.glow, t * L > f.s0 ? 0.5 * lit : 0) },
       })
@@ -166,15 +166,17 @@ export function fernFronds(ctx, m, sk) {
         blade(m, pts, { width: t => w * (1 - 0.75 * t) * (0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * lobes))), side: frame(0).s2, cols: 2, paint: (e, t, p) => m.flex(amp, t * 0.9, ph).ink(ctx.mark(leafColor(t, e), p, base), (0.55 + 0.45 * t) * ctx.ground(p)).glow() })
         continue
       }
+      // one pinna is one part: its pinnules and sori grow on it, so they beat and close with it
+      const loc = hold(m, pts[0], sub(pts[1], pts[0]))
       m.skin(0.4, 0.5)
       const tc = c.s0 / c.L, curlGlow = t => (t > tc ? smooth(tc, Math.min(1, tc + 0.1), t) : 0) * 0.6 * lit
-      tube(m, pts, { sides: 3, radius: t => mix(q.a.r, q.b.r, q.u) * 0.45 * (1 - t * 0.7), cap: 'none', paint: t => m.flex(amp, t * 0.9, ph).ink(pal.stemAt(clamp(0.5 + base * 0.5)), 0.7).glow(pal.glow, curlGlow(t)) })
+      tube(m, pts.map(loc), { sides: 3, radius: t => mix(q.a.r, q.b.r, q.u) * 0.45 * (1 - t * 0.7), cap: 'none', paint: t => m.flex(amp, t * 0.9, ph).ink(pal.stemAt(clamp(0.5 + base * 0.5)), 0.7).glow(pal.glow, curlGlow(t)) })
       // pinnules along the pinna, small towards its tip and inside a coil
       const n2 = Math.max(2, Math.round(per * mix(0.5, 1, Math.sqrt(lp / Lp))))
       m.skin(0.65, 0.45, 0.05)
       for (let j = 0; j < n2 * 2; j++) {
         const s2 = (Math.floor(j / 2) + 0.5) / n2, side = j % 2 ? 1 : -1, ci = Math.min(c.length - 1, Math.round(s2 * (c.length - 1))), fr = frame(ci), ls = lp * o.leafLen * big * (1 - 0.55 * s2) * (c[ci].s > c.s0 ? 0.6 : 1), along = s2 * 0.9
-        const y = norm(add(add(mul(fr.s2, side * Math.cos(o.sweep * 0.8)), mul(fr.t2, Math.sin(o.sweep * 0.8))), mul(fr.n2, 0.1))), x = norm(cross(y, fr.n2)), lf = { o: pts[ci], x, y, z: cross(x, y) }
+        const y = norm(add(add(mul(fr.s2, side * Math.cos(o.sweep * 0.8)), mul(fr.t2, Math.sin(o.sweep * 0.8))), mul(fr.n2, 0.1))), x = norm(cross(y, fr.n2)), lf = { o: loc(pts[ci]), x, y, z: cross(x, y) }
         const lg = curlGlow(c[ci].s / c.L) * 0.35, paint = (e, v, p) => m.flex(amp, along + v * 0.08, ph).ink(ctx.mark(leafColor(s2 * 0.6 + v * 0.4, e), m.world(p), base), (0.55 + 0.45 * v) * ctx.ground(m.world(p))).glow(pal.glow, lg)
         if (o.leaf === 'scale') lamina(m, lf, ls, ls * 0.42, { outline: v => Math.sin(Math.PI * Math.min(1, v * 0.88 + 0.1)) ** 0.7, nu: 2, nv: 3, cup: 0.4, bend: 0.5, paint: (xx, v, p) => paint(Math.abs(xx), v, p) })
         else if (o.leaf === 'hand') palm(m, lf, ls * 0.9, { spread: 0.95, edge: e => 0.35 + 0.65 * Math.abs(Math.cos(e * o.fingers * Math.PI / 2)) ** 1.5, nu: ctx.detail > 0.75 ? o.fingers * 4 : o.fingers * 2 + 2, nv: 2, cup: 0.25, paint: (e, r, p) => paint(r, r, p) })
@@ -185,7 +187,7 @@ export function fernFronds(ctx, m, sk) {
         const k = Math.max(1, ctx.count(Math.round(6 * o.sori))); m.skin(0.5, 0.7, 0.3)
         for (let j = 0; j < k * 2; j++) {
           const s2 = mix(0.1, 0.8, (Math.floor(j / 2) + 0.5) / k), ci = Math.round(s2 * (c.length - 1)), fr = frame(ci), side = j % 2 ? 1 : -1
-          turned(m, add(pts[ci], add(mul(fr.n2, -lp * 0.012), mul(fr.s2, side * lp * o.leafLen * 0.3))), mul(fr.n2, -1), lp * 0.03, [[0.8, 0], [1, 0.5], [0, 1]], { sides: 4, paint: v => m.flex(amp, s2 * 0.9, ph).ink(pal.nubAt(0.4 + 0.6 * v), 0.8).glow(pal.glow2, (0.7 + 0.3 * v) * lit) })
+          turned(m, loc(add(pts[ci], add(mul(fr.n2, -lp * 0.012), mul(fr.s2, side * lp * o.leafLen * 0.3)))), mul(fr.n2, -1), lp * 0.03, [[0.8, 0], [1, 0.5], [0, 1]], { sides: 4, paint: v => m.flex(amp, s2 * 0.9, ph).ink(pal.nubAt(0.4 + 0.6 * v), 0.8).glow(pal.glow2, (0.7 + 0.3 * v) * lit) })
         }
       }
     }

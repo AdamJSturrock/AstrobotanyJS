@@ -180,7 +180,7 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
     return [cx + nxC * lift, yLocal, czWrap + nzC * lift]
   }
 
-  m.at(f, 1).bind(0.05, phase)
+  m.at(f, 1).bind(0, 0) // it sits on a rooted host: whatever grows from it beats and sways with the host
   surface(m, ctx.k(48, 22), ctx.k(20, 9), pointAt, {
     thin: true,
     paint: (u, v, p) => {
@@ -199,7 +199,8 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
       const col = cMix(cMul(base, valley), pal.rim, clamp(rim * 0.58 + vein1 * 0.52 + vein2 * 0.34 + retic * 0.22))
       const lit = (vein1 * 0.58 + vein2 * 0.42 + retic * 0.28 + rim * topMask * 0.55) * (1 - age * 0.52)
       const ao = clamp((0.46 + 0.54 * smooth(0, 0.55, v)) * (0.74 + 0.26 * valley), 0.28, 1)
-      m.flex(R * 0.035, v, phase).skin(age > 0.58 ? 0.32 : 0.74, 0.24, age > 0.58 ? 0 : 0.04)
+      // Pressed to its host, a shield is pinned where it lies (a stem rooted at each point): only its rim flutters, it never beats off the bark.
+      m.root(p, [0, 1, 0], false).flex(R * 0.035, v, phase).skin(age > 0.58 ? 0.32 : 0.74, 0.24, age > 0.58 ? 0 : 0.04)
         .ink(ctx.mark(col, m.world(p), v), ao).glow(pal.glow, clamp(lit) * ctx.lit)
     },
   })
@@ -221,7 +222,7 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
       tube(m, pts, {
         keepRoot: true, sides: 4, cap: 'point',
         radius: t => R * mix(0.015, 0.003, t ** 0.85),
-        paint: t => m.flex(R * 0.035, mix(0.08, 0.88, t), phase).skin(0.68, 0.32)
+        paint: (t, a, p) => m.root(p, [0, 1, 0], false).flex(R * 0.035, mix(0.08, 0.88, t), phase).skin(0.68, 0.32)
           .ink(pal.rim, 0.75 + 0.25 * t).glow(pal.glow, (0.42 + 0.45 * t) * (1 - age * 0.45) * ctx.lit),
       })
       // Fork two slender secondary veinlets off mid-rib out toward adjacent sub-lobes.
@@ -410,7 +411,7 @@ export function strobilus(ctx, m, f, R, { hang = true, length = 3.2, phase = 0 }
     const sc = (0.3 + 0.24 * Math.sin(Math.PI * t)) * (1 - t * 0.25)
     const p = [Math.cos(a) * rCore, t * length, Math.sin(a) * rCore]
     const out = norm([Math.cos(a) * 0.78, 0.62 - t * 0.15, Math.sin(a) * 0.78])
-    turned(m, p, out, sc, [[0.65, 0], [0.95, 0.55], [0.75, 1.15], [0.28, 1.75], [0, 2.2]], {
+    turned(m, p, out, sc, [[0, -0.25], [0.65, 0], [0.95, 0.55], [0.75, 1.15], [0.28, 1.75], [0, 2.2]], { // closed underneath, where it leaves the core
       sides: 4, section: ang => 0.45 + 0.75 * Math.abs(Math.cos(ang)),
       paint: v => {
         const c = pal.backAt(clamp(0.18 + t * 0.45 + v * 0.42))
@@ -500,9 +501,9 @@ export function stigmariaRoots(ctx, m, baseR, H) {
 // ============================================================================
 
 /** Thick pillowed ground-hugging liverwort ribbon with midrib groove, air-pore quilting and wavy translucent edges. */
-export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 1 } = {}) {
+export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 1, floor } = {}) {
   const { pal } = ctx, fs = frames(pts), nv = fs.length - 1, nu = ctx.k(16, 8)
-  m.at().root(pts[0], [0, 1, 0], true); m.held = true
+  m.at()
   surface(m, nu, nv, (u, v) => {
     const j = Math.round(v * nv), f = fs[j], a = u * TAU, cx = Math.cos(a), sy = Math.sin(a)
     const notch = 1 - 0.16 * smooth(0.82, 1, v) * Math.exp(-cx * cx * 12)
@@ -512,9 +513,10 @@ export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 
     const up = [0, 1, 0], side = cross(f.y, up)
     const s = len(side) > 1e-4 ? norm(side) : f.x
     const groove = sy > 0 ? -0.32 * thick * Math.exp(-cx * cx * 14) : 0
-    const waveEdge = Math.abs(cx) ** 2.2 * Math.sin(v * 20 + phase * 11) * T * 0.45
-    const xPos = cx * w, yPos = Math.max(0.002, f.o[1] + (sy * 0.5 + 0.5) * thick + groove + waveEdge)
-    return [f.o[0] + s[0] * xPos, yPos, f.o[2] + s[2] * xPos]
+    const waveEdge = Math.abs(cx) ** 2.2 * Math.sin(v * 20 + phase * 11) * T * 0.45 * endCap
+    const xPos = cx * w, x = f.o[0] + s[0] * xPos, z = f.o[2] + s[2] * xPos, top = f.o[1] + (sy * 0.5 + 0.5) * thick + groove + waveEdge
+    // Its underside follows the ground (floor) it lies on, so a lobe raised over another still rests on the earth.
+    return [x, Math.max(0.002, floor && sy < 0 ? mix(top, Math.min(top, floor(x, z)), -sy) : top), z]
   }, {
     loop: true,
     paint: (u, v, p) => {
@@ -526,10 +528,11 @@ export function thallusRibbon(ctx, m, pts, W0, W1, T, { phase = 0, s0 = 0, s1 = 
       const base = pal.leafAt(clamp(0.16 + al * 0.58 + ax * 0.24))
       const c = base.map((x, i) => mix(x * (top ? 1 - rimCell * 0.35 : 0.48), pal.rim[i], edge * 0.55 + pore * 0.45))
       const lit = (mid * 0.42 + edge * 0.55 + pore * 0.6) * (top ? 1 : 0.1)
-      m.bind(0.04, phase).flex(T * 0.5, al, phase).skin(0.68, 0.52).ink(ctx.mark(c, p, al), top ? 0.65 + 0.35 * ax : 0.35).glow(pore > 0.35 ? pal.glow2 : pal.glow, clamp(lit) * ctx.lit)
+      // Lying on the ground it is grown as a stem pinned where it lies: it never beats across the earth or off what stands on it.
+      m.root(p, [0, 1, 0], false).bind(0.04, phase).flex(T * 0.5, al, phase).skin(0.68, 0.52).ink(ctx.mark(c, p, al), top ? 0.65 + 0.35 * ax : 0.35).glow(pore > 0.35 ? pal.glow2 : pal.glow, clamp(lit) * ctx.lit)
     },
   })
-  m.held = false; m.at()
+  m.at()
 }
 
 /** Liverwort palm-tree parasol: fluted stalk topped by either arched finger-rays with hanging spore curtains or a scalloped dish. */
@@ -543,21 +546,23 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
   }
   const top = pts[N], up = norm(sub(top, pts[N - 1]))
   m.at().root(baseP, [0, 1, 0], true); m.held = true
-  // Fluted stalk with fuzzy basal sheath (stem pivot on axis so parasol stays locked across seasons).
+  // Fluted stalk with fuzzy basal sheath (stem pivot on axis so parasol stays locked across seasons). Its top moves with the head it carries.
   tube(m, pts, {
     keepRoot: true, sides: ctx.sides(12), cap: 'round',
     radius: t => rStalk * (1.1 - t * 0.28 + 0.7 * Math.exp(-t * 14) + 0.35 * smooth(0.86, 1, t)),
     section: a => 1 + 0.14 * Math.cos(a * 6),
-    paint: (t, a, wp) => { const c = pts[Math.min(N, Math.round(t * N))]; m.root(c, up, false).bind(0.12, phase).flex(stalkH * 0.14, t, phase).skin(0.55, 0.42).ink(ctx.mark(pal.stemAt(0.2 + t * 0.72), wp, t), 0.55 + 0.45 * t).glow(pal.glow, (Math.max(0, Math.cos(a * 6)) ** 6 * 0.35 + smooth(0.82, 1, t) * 0.3) * ctx.lit) },
+    paint: (t, a, wp) => { const c = pts[Math.min(N, Math.round(t * N))]; m.root(c, up, false).bind(0.12, phase).flex(stalkH * 0.14, Math.min(1, t / 0.85), phase).skin(0.55, 0.42).ink(ctx.mark(pal.stemAt(0.2 + t * 0.72), wp, t), 0.55 + 0.45 * t).glow(pal.glow, (Math.max(0, Math.cos(a * 6)) ** 6 * 0.35 + smooth(0.82, 1, t) * 0.3) * ctx.lit) },
   })
   const f = frame(top, up); m.at(f, headR).bind(0.12, phase)
+  // The head swings as the stalk's top does at its middle, and each ray takes up its own swing towards its tip.
+  const swing = (t, ph = phase, more = 0) => m.flex(stalkH * (0.14 + 0.04 * smooth(0, 1, t) + more) / headR, 1, mix(phase, ph, smooth(0, 0.6, t)))
   // Central sculpted hub dome.
   surface(m, ctx.k(20, 10), ctx.k(8, 4), (u, v) => {
     const a = u * TAU, b = v * Math.PI * 0.5, r = Math.max(0, Math.cos(b)) * (0.38 + 0.06 * Math.cos(a * rays))
     return [Math.cos(a) * r, -0.05 + Math.sin(b) * 0.28, Math.sin(a) * r]
   }, {
     loop: true,
-    paint: (u, v) => m.flex(stalkH * 0.14 / headR, 1, phase).skin(0.65, 0.55).ink(pal.discAt(0.25 + v * 0.65), 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.45 * ctx.lit),
+    paint: (u, v) => swing(0).skin(0.65, 0.55).ink(pal.discAt(0.25 + v * 0.65), 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.45 * ctx.lit),
   })
   if (style === 'palm') {
     for (let i = 0; i < rays; i++) {
@@ -570,7 +575,7 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
       tube(m, rPts, {
         keepRoot: true, sides: ctx.sides(7), flat: 0.55, cap: 'point',
         radius: t => mix(0.14, 0.045, t ** 0.75) * (1 + 0.14 * Math.sin(t * 22)),
-        paint: t => m.flex(stalkH * 0.16 / headR, 0.82 + t * 0.18, ph).skin(0.72, 0.55).ink(pal.discAt(clamp(0.28 + t * 0.72)), 0.6 + 0.4 * t).glow(pal.glow, smooth(0.45, 1, t) * 0.75 * ctx.lit),
+        paint: t => swing(t, ph).skin(0.72, 0.55).ink(pal.discAt(clamp(0.28 + t * 0.72)), 0.6 + 0.4 * t).glow(pal.glow, smooth(0.45, 1, t) * 0.75 * ctx.lit),
       })
       // Translucent spore-curtain & glowing drops hanging under each palm finger.
       const sx = -sa, sz = ca
@@ -579,11 +584,11 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
         return [q[0] + sx * (uu - 0.5) * 0.04, q[1] - drop, q[2] + sz * (uu - 0.5) * 0.04]
       }, {
         thin: true,
-        paint: (uu, vv) => m.flex(stalkH * 0.2 / headR, 0.85 + vv * 0.15, ph).skin(0.92, 0.7).ink(pal.threadAt(uu)).glow(pal.glow2, (0.35 + uu * 0.6) * ctx.lit),
+        paint: (uu, vv) => swing(vv, ph, uu * 0.04 * smooth(0, 0.4, vv)).skin(0.92, 0.7).ink(pal.threadAt(uu)).glow(pal.glow2, (0.35 + uu * 0.6) * ctx.lit),
       })
       if (ctx.detail > 0.35) {
         const q = rPts[Math.round(nSeg * 0.65)]
-        turned(m, [q[0], q[1] - 0.16, q[2]], [0, -1, 0], 0.055, PROFILES.drop, { sides: 5, paint: v => m.flex(stalkH * 0.2 / headR, 1, ph).skin(0.85, 0.9).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+        turned(m, [q[0], q[1] - 0.16, q[2]], [0, -1, 0], 0.055, PROFILES.drop, { sides: 5, paint: v => swing(0.65, ph, 0.04).skin(0.85, 0.9).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
       }
     }
   } else {
@@ -598,51 +603,59 @@ export function wortParasol(ctx, m, baseP, tiltDir, stalkH, headR, { style = 'pa
       loop: true, thin: true,
       paint: (u, v) => {
         const a = u * TAU, rib = Math.abs(Math.cos(a * rays / 2)) ** 12, rim = smooth(0.82, 1, v)
-        m.flex(stalkH * 0.16 / headR, 0.8 + v * 0.2, u).skin(0.76, 0.58).ink(pal.discAt(clamp(0.2 + v * 0.78)), 0.65 + 0.35 * v).glow(pal.glow, clamp(rib * 0.55 + rim * 0.8) * ctx.lit)
+        swing(v).skin(0.76, 0.58).ink(pal.discAt(clamp(0.2 + v * 0.78)), 0.65 + 0.35 * v).glow(pal.glow, clamp(rib * 0.55 + rim * 0.8) * ctx.lit)
       },
     })
     // Glowing spore beads on the disc lobes.
     for (let i = 0; i < rays; i++) {
       const a = i / rays * TAU
-      turned(m, [Math.cos(a) * 0.72, 0.16, Math.sin(a) * 0.72], [0, 1, 0], 0.065, PROFILES.bead, { sides: 6, paint: v => m.flex(stalkH * 0.16 / headR, 1, a / TAU).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+      turned(m, [Math.cos(a) * 0.72, 0.16, Math.sin(a) * 0.72], [0, 1, 0], 0.065, PROFILES.bead, { sides: 6, paint: v => swing(0.72).skin(0.8, 0.85).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
     }
   }
   m.held = false; m.at()
 }
 
-/** Toothed splash-cup goblet brimming with tilted glowing lens-shaped gemmae discs. */
+/** Toothed splash-cup goblet brimming with a lit pool, glowing lens-shaped gemmae half sunk in it. A stiff cup among lobes that crowd it: it is
+ *  grown as a stem pinned where it stands, so it sways but never pulses against the lobes it leans on. */
 export function gemCup(ctx, m, p, up, R, { teeth = 14, discs = 10, phase = 0 } = {}) {
-  const { pal, rng } = ctx, f = frame(p, up)
+  const { pal, rng } = ctx, f = frame(p, up), wall = v => 0.12 + 0.9 * v ** 0.75 + 0.16 * smooth(0.75, 1, v) // a narrow foot, so the beat barely moves it where it stands
   m.at(f, R).bind(0.05, phase)
   // Sculpted flared goblet with toothed translucent rim.
   const nu = ctx.k(Math.max(24, teeth * 2), 14), nv = ctx.k(10, 5)
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, r = 0.34 + 0.68 * v ** 0.75 + 0.16 * smooth(0.75, 1, v)
+    const a = u * TAU, r = wall(v)
     const tooth = Math.max(0, Math.cos(a * teeth)) ** 2 * 0.26 * smooth(0.68, 1, v)
     const h = v * 0.82 + tooth
     return [Math.cos(a) * r, h, Math.sin(a) * r]
   }, {
     loop: true, thin: true,
-    paint: (u, v) => {
+    paint: (u, v, q) => {
       const rim = smooth(0.74, 1, v), rib = Math.abs(Math.cos(u * TAU * teeth / 2)) ** 8
-      m.flex(0.08, v, u).skin(0.82, 0.55).ink(pal.discAt(clamp(0.18 + v * 0.82)), 0.5 + 0.5 * v).glow(pal.glow, clamp(rim * 0.7 + rib * 0.25 + (1 - v) * 0.3) * ctx.lit)
+      m.root(q, [0, 1, 0], false).flex(0.08, v, phase).skin(0.82, 0.55).ink(pal.discAt(clamp(0.18 + v * 0.82)), 0.5 + 0.5 * v).glow(pal.glow, clamp(rim * 0.7 + rib * 0.25 + (1 - v) * 0.3) * ctx.lit)
     },
   })
-  // Heaped glowing lens-shaped gemmae discs nested inside the cup.
-  const k = ctx.count(discs) + 3
+  // The pool fills it half way and closes the bottom of the cup; its sides lie just inside the wall.
+  const vp = 0.5, py = vp * 0.82, rows = [{ r: 0, y: -0.03 }, { r: 0.11, y: -0.015 }]
+  for (let i = 1; i <= 4; i++) rows.push({ r: wall(vp * i / 4) - 0.012, y: py * i / 4 })
+  rows.push({ r: (wall(vp) - 0.012) * 0.6, y: py + 0.025 }, { r: 0, y: py + 0.035 })
+  surface(m, ctx.k(Math.max(20, teeth * 2), 10), rows.length - 1, (u, v) => { const q = rows[Math.round(v * (rows.length - 1))], a = u * TAU; return [Math.cos(a) * q.r, q.y, Math.sin(a) * q.r] }, {
+    loop: true, paint: (u, v, q) => m.root(q, [0, 1, 0], false).flex(0.08, clamp(q[1] / 0.82, 0, vp), phase).skin(0.85, 0.9, 0.3).ink(pal.discAt(0.85), 0.6).glow(pal.glow, 0.3 * ctx.lit),
+  })
+  // Heaped glowing lens-shaped gemmae, each sunk in the pool by part of its depth.
+  const k = ctx.count(discs) + 3, top = wall(vp) - 0.012
   spiral(k, (i, q, a) => {
-    const r = q * 0.58, y = 0.22 + (1 - q * 0.4) * 0.24 + rng.range(0, 0.16)
-    const dTilt = norm([Math.cos(a) * rng.range(0.2, 0.9), rng.range(0.5, 1), Math.sin(a) * rng.range(0.2, 0.9)])
+    const dr = R * rng.range(0.15, 0.22), s = dr / R, r = q * Math.max(0, top - s * 0.95)
+    const dTilt = norm([Math.cos(a) * rng.range(0.2, 0.9), rng.range(0.5, 1), Math.sin(a) * rng.range(0.2, 0.9)]), c = dTilt[1], deep = s * Math.sqrt((1 - c * c) + (0.34 * c) ** 2)
+    const y = py + 0.02 + deep * rng.range(0.15, 0.45)
     const gf = frame(add(p, add(mul(f.x, Math.cos(a) * r * R), add(mul(f.y, y * R), mul(f.z, Math.sin(a) * r * R)))), dTilt)
-    const dr = R * rng.range(0.15, 0.22)
-    m.at(gf, dr).bind(0.05, phase + i * 0.13)
+    m.at(gf, dr)
     surface(m, ctx.sides(10), 4, (uu, vv) => {
       const ang = uu * TAU, b = vv * Math.PI, notch = 1 - 0.16 * Math.exp(-(Math.cos(ang) ** 2) * 14)
       const rad = Math.sin(b) * notch
       return [Math.cos(ang) * rad, -Math.cos(b) * 0.34, Math.sin(ang) * rad]
     }, {
       loop: true,
-      paint: (uu, vv) => m.flex(0.06, 1, phase + i * 0.19).skin(0.8, 0.9, 0.35).ink(pal.tip, 0.75 + 0.25 * vv).glow(i % 3 ? pal.glow2 : pal.glow, (0.65 + 0.3 * Math.sin(vv * Math.PI)) * ctx.lit),
+      paint: (uu, vv, q) => m.root(q, [0, 1, 0], false).flex(0.08 / s, clamp(y / 0.82, 0, vp), phase).skin(0.8, 0.9, 0.35).ink(pal.tip, 0.75 + 0.25 * vv).glow(i % 3 ? pal.glow2 : pal.glow, (0.65 + 0.3 * Math.sin(vv * Math.PI)) * ctx.lit),
     })
   })
   m.at()
@@ -677,7 +690,8 @@ export function raftPad(ctx, m, center, dir, Rx, Rz, thick, { quilts = 6, cup = 
       const rim = Math.exp(-((v - 0.52) ** 2) * 36)
       const base = top ? pal.leafAt(clamp(0.22 + r * 0.45 + qVal * 0.35)) : pal.stemAt(clamp(0.12 + r * 0.45))
       const c = base.map((k, i) => mix(k, pal.rim[i], rim * 0.6 + qVal * 0.22))
-      m.flex(0, 0, phase).skin(top ? 0.58 : 0.45, top ? 0.42 : 0.65, top ? 0.45 : 0.1).ink(ctx.mark(c, m.world(p), r), top ? 0.68 + 0.32 * qVal : 0.45 + 0.35 * r).glow(pal.glow, (rim * 0.55 + qVal * 0.28) * ctx.lit)
+      // A floating leaf pinned where it lies: it never beats across its neighbours or out from under what grows on it.
+      m.root(p, [0, 1, 0], false).flex(0, 0, phase).skin(top ? 0.58 : 0.45, top ? 0.42 : 0.65, top ? 0.45 : 0.1).ink(ctx.mark(c, m.world(p), r), top ? 0.68 + 0.32 * qVal : 0.45 + 0.35 * r).glow(pal.glow, (rim * 0.55 + qVal * 0.28) * ctx.lit)
     },
   })
   // Collect upper-surface blister crests for egg-beater hairs.
@@ -695,8 +709,9 @@ export function raftPad(ctx, m, center, dir, Rx, Rz, thick, { quilts = 6, cup = 
 }
 
 /** Salvinia egg-beater trichome: 4 slender arching ribs rejoining at a luminous hydrophobic crown bead. */
-export function eggBeater(ctx, m, p, up, h, phase) {
-  const { pal } = ctx, f = frame(p, up), w = h * 0.34, ribW = h * 0.045
+export function eggBeater(ctx, m, p, up, h0, phase) {
+  // The foot is sunk into the pad, so it stands in it however coarsely the pad is drawn.
+  const sink = h0 * 0.25, h = h0 + sink, { pal } = ctx, f = frame(mad(p, up, -sink), up), w = h * 0.34, ribW = h * 0.045
   m.at(f, 1).bind(0, phase)
   const ribs = ctx.detail > 0.35 ? 4 : 3, nv = ctx.detail > 0.35 ? 5 : 3
   for (let i = 0; i < ribs; i++) {
@@ -727,7 +742,8 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
   m.at().bind(flex, phase)
   const tine = (p0, d0, segL, wStart, wEnd, al0, al1, ph, bright) => {
     const nv = ctx.detail > 0.35 ? 3 : 2, side = perp(d0)
-    m.root(p0, d0, true); m.held = true
+    // Every tine of a whorl grows from the node itself, so forks never ride a neighbouring stem: the whorl moves as one.
+    m.anchor(f.o, f.y); m.held = true
     surface(m, 1, nv, (u, v) => {
       const s = (u - 0.5) * 2, w = mix(wStart, wEnd, v)
       const q = mad(p0, d0, v * segL), bend = mul(drift, v * v * segL * 0.14)
@@ -763,9 +779,11 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
   }
   if (pearl) {
     const a = rng.range(0, TAU), out = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
+    m.anchor(f.o, f.y); m.held = true
     turned(m, mad(f.o, out, rStem * 1.1), norm(add(out, f.y)), L * 0.085, PROFILES.ball, {
       sides: ctx.sides(7), paint: v => m.flex(L * 0.18, 0.25, phase).skin(0.9, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, (0.45 + 0.5 * v) * ctx.lit),
     })
+    m.held = false
   }
   m.at()
 }
@@ -776,10 +794,37 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
 // (strictly < 4,000 triangles at detail 0.2!)
 // ============================================================================
 
+/** Make what was just written (from vertex `from` on) a stem round the line pts: each vertex swells about the nearest point of
+ *  its own line, so a hanging cord sways and swells but never stretches along itself when the plant beats. */
+export function asStem(m, from, pts) {
+  for (let i = from; i < m.n; i++) {
+    const x = m.posA[i * 3], y = m.posA[i * 3 + 1], z = m.posA[i * 3 + 2]; let b = pts[0], d = Infinity
+    for (const q of pts) { const e = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (e < d) { d = e; b = q } }
+    m.rootA.set([b[0], b[1], b[2], 0, 1, 0, 0], i * 7)
+  }
+}
+
+/** Height of a round ground surface as it is drawn (nu x nv grid, u round, v from its rim to its middle, outline rim(a), height h),
+ *  not as the smooth field it samples: what stands on it stands on the triangles you see. */
+export const asDrawn = (cx, cz, nu, nv, rim, h) => (x, z) => {
+  const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx), q = Math.hypot(dx, dz) / (rim(a) || 1)
+  if (q >= 1) return h(x, z)
+  const I0 = Math.floor((a < 0 ? a + TAU : a) / TAU * nu), J0 = Math.min(nv - 1, Math.floor((1 - q) * nv))
+  const at = (I, J) => { const b = (((I % nu) + nu) % nu) / nu * TAU, r = (1 - J / nv) * rim(b), X = cx + Math.cos(b) * r, Z = cz + Math.sin(b) * r; return [X, h(X, Z), Z] }
+  // The triangle that really holds (x, z), searched in the cell the outline suggests and its neighbours, as the surface splits each cell.
+  const inside = (A, B, C) => { const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-16) return null; const l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d, l3 = 1 - l1 - l2; return l1 > -1e-6 && l2 > -1e-6 && l3 > -1e-6 ? l1 * A[1] + l2 * B[1] + l3 * C[1] : null }
+  for (const dj of [0, -1, 1]) for (const di of [0, -1, 1]) {
+    const I = I0 + di, J = J0 + dj; if (J < 0 || J >= nv) continue
+    const A = at(I, J), B = at(I + 1, J), C = at(I + 1, J + 1), D = at(I, J + 1), y = inside(A, D, C) ?? inside(A, C, B)
+    if (y !== null) return y
+  }
+  return h(x, z)
+}
+
 /** Deeply lobed, multi-hued velvet moss cushion base (180 tris at detail <= 0.3). */
 export function carpetBase(ctx, m, R, moundH, kind, seed) {
   const { pal } = ctx, lo = ctx.detail <= 0.3
-  const nu = lo ? 18 : ctx.k(44, 22), nv = lo ? 5 : ctx.k(14, 8)
+  const nu = lo ? 40 : ctx.k(48, 40), nv = lo ? 9 : ctx.k(14, 9) // fine enough that what stands on it never floats over a long facet
   // Deep irregular peninsulas & coves so the patch never reads as a round coaster!
   const edgeR = a => R * (0.86 + 0.19 * Math.sin(a * 3 + seed) + 0.11 * Math.cos(a * 5 - seed * 1.6) + 0.06 * Math.sin(a * 8 + seed * 2.1))
   const heightAt = (x, z) => {
@@ -816,8 +861,10 @@ export function carpetBase(ctx, m, R, moundH, kind, seed) {
         .glow(n2 > 0.05 ? pal.glow2 : pal.glow, clamp(dotGlow * 0.72 + seam * 0.16) * ctx.lit)
     },
   })
+  // A flat underside, so the patch is closed seen from below.
+  surface(m, nu, 1, (u, v) => { const a = u * TAU, r = (1 - v) * edgeR(a); return [Math.cos(a) * r, 0.002, Math.sin(a) * r] }, { loop: true, flip: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], [0, 1, 0], false).ink(pal.base, 0.3).glow() })
   m.held = false; m.at()
-  return { heightAt, edgeR }
+  return { heightAt, edgeR, meshAt: asDrawn(0, 0, nu, nv, edgeR, heightAt) }
 }
 
 /** Detached pillowed satellite clump breaking up the edges of a glowcarpet (28 tris at detail <= 0.3). */
@@ -840,13 +887,14 @@ export function carpetClump(ctx, m, cx, cz, r, h, seed, lo) {
       const q = 1 - v
       const base = morph ? cMix(pal.base, pal.top, 0.35 + (1 - q) * 0.55) : cMix(pal.stem, pal.throat, 0.32 + (1 - q) * 0.35)
       const col = cMix(base, pal.disc, smooth(0.45, 0, q) * 0.35)
-      m.bind(0, seed * 0.13).flex(0).skin(0.56, 0.24)
+      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, seed * 0.13).flex(0).skin(0.56, 0.24) // swells up from the soil like the carpet
         .ink(ctx.mark(col, p, 1 - q), 0.42 + 0.58 * (1 - q))
         .glow(morph ? pal.glow : pal.glow2, smooth(0.28, 0, q) * 0.45 * ctx.lit)
     },
   })
+  surface(m, nu, 1, (u, v) => { const a = u * TAU, q = (1 - v) * r * lobe(a); return [cx + Math.cos(a) * q, 0.002, cz + Math.sin(a) * q] }, { loop: true, flip: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], [0, 1, 0], false).ink(pal.base, 0.3).glow() })
   m.held = false; m.at()
-  return { heightAt, cx, cz, r }
+  return { heightAt: asDrawn(cx, cz, nu, nv, a => r * lobe(a), heightAt), cx, cz, r }
 }
 
 /** Overlapping ruffled foliose lichen crust plate with contrasting glowing apothecium dot(s) (52 tris at detail <= 0.3). */
@@ -865,7 +913,7 @@ export function carpetCrust(ctx, m, cx, cz, R, heightAt, lobes, seed, lo) {
       const q = 1 - v, rim = smooth(0.72, 1, q)
       const body = cMix(pal.top, pal.disc, 0.3 + q * 0.65)
       const c = cMix(body, pal.rim, rim * 0.55)
-      m.bind(0, seed * 0.1).flex(R * 0.06, q, u).skin(0.62, 0.42)
+      m.root([p[0], 0, p[2]], [0, 1, 0], false).bind(0, seed * 0.1).flex(R * 0.06, q, seed * 0.1).skin(0.62, 0.42) // swells with the moss it lies on; its rim lifts
         .ink(ctx.mark(c, p, q), 0.56 + 0.44 * q).glow(pal.glow, rim * 0.62 * ctx.lit)
     },
   })
@@ -905,7 +953,8 @@ export function pixieCup(ctx, m, p, up, r, h, phase, lo) {
     },
   })
   if (lo) {
-    turned(m, [0, h * 0.72, 0], [0, 1, 0], r * 0.46, [[0.4, 0], [0.95, 0.55], [0, 1.1]], {
+    // Wide enough to rest against the bowl where its widest girth meets it.
+    turned(m, [0, h * 0.72 - r * 0.4, 0], [0, 1, 0], r * 0.72, [[0.4, 0], [0.95, 0.55], [0, 1.1]], {
       sides: 4, paint: () => m.flex(h * 0.12, 1, phase).skin(0.82, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
     })
   } else {
@@ -977,7 +1026,7 @@ export function carpetBeadCluster(ctx, m, p, up, r, phase, lo) {
 
 /** Crisp multi-hued star-moss rosette (5 pointed leaves in lo = 10 tris; 7 arched leaves + center gem in full detail). */
 export function starTuft(ctx, m, p, up, r, phase, lo, morph = 0) {
-  const { pal } = ctx, f = frame(p, up), petals = lo ? 5 : 7, nv = lo ? 1 : 2
+  const { pal } = ctx, f = frame(mad(p, up, -r * 0.12), up), petals = lo ? 5 : 7, nv = lo ? 1 : 2 // petals start a little above the foot
   const cRoot = morph ? cMix(pal.stem, pal.throat, 0.55) : pal.stem
   const cMid = morph ? pal.disc : pal.top
   const cTip = morph ? pal.rim : pal.disc
@@ -1229,7 +1278,7 @@ export function resurrectRosette(ctx, m, p, n, R, open, { fronds = 28, phase = 0
   const nu = ctx.detail > 0.35 ? 6 : 4, nv = ctx.detail > 0.35 ? 11 : 6
   m.at(f, R).bind(0, phase)
   // Glowing dormant/awakened heart-eye at the rosette center.
-  turned(m, [0, 0.02, 0], [0, 1, 0], 0.16 * (0.6 + 0.5 * open), PROFILES.bead, {
+  turned(m, [0, -0.04, 0], [0, 1, 0], 0.16 * (0.6 + 0.5 * open), PROFILES.bead, {
     sides: ctx.sides(8), paint: v => m.flex(0.03, v, phase).skin(0.7, 0.8).ink(pal.throat).glow(pal.glow2, (0.35 + 0.6 * open) * ctx.lit),
   })
   for (let i = 0; i < k; i++) {
@@ -1283,7 +1332,8 @@ export function stoneCrust(ctx, m, p0, n0, R, pull, { lobes = 7, phase = 0 } = {
       const q = 1 - v, rim = smooth(0.76, 1, q), [f1, f2] = cells(wp[0] / R * 5 + seed, wp[1] / R * 5, wp[2] / R * 5)
       const crack = smooth(0.14, 0.02, f2 - f1)
       const c = pal.discAt(clamp(0.16 + q * 0.76)).map((x, i) => mix(x * (1 - crack * 0.35), pal.rim[i], rim * 0.65))
-      m.flex(R * 0.03, q, u).skin(0.45, 0.35).ink(ctx.mark(c, wp, q), 0.65 + 0.35 * q).glow(pal.glow, clamp(rim * 0.72 + crack * 0.25) * ctx.lit)
+      // Draped over the stone, it is pinned where it lies: it never beats across the rock or into its neighbours. Its rim lifts as one.
+      m.root(wp, [0, 1, 0], false).flex(R * 0.03, q, phase).skin(0.45, 0.35).ink(ctx.mark(c, wp, q), 0.65 + 0.35 * q).glow(pal.glow, clamp(rim * 0.72 + crack * 0.25) * ctx.lit)
     },
   })
   // Tiny contrasting saucer-shaped apothecia fruiting discs studded across the crust.

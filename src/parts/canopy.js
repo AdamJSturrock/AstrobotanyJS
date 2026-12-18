@@ -19,6 +19,35 @@ export function rail(path) {
   return { fs, at, length: fs.length_ }
 }
 
+/**
+ * Everything drawn until letGo() is one piece pivoting at p about axis (world space): a frond and its leaflets, a stalk and
+ * its buds. It beats as one, and it rides the body under p as one, so nothing on it slips. part false: it lives as a stem.
+ */
+export const hold = (m, p, axis, part = true) => { m.at().root(p, axis, part); m.held = true; return m }
+export const letGo = m => { m.held = false; return m.at() }
+
+/** Index of the frame nearest t along a list of frames. */
+const near = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
+
+/**
+ * A tube that lives as a stem: every ring swells about its own centre, so a trunk or a stalk never stretches like a head
+ * when the plant beats, and whatever sits on it rides its surface. Drawn in world space (the brush at m.at()).
+ */
+export function stalk(m, path, opts = {}) {
+  const fs = path[0].o ? path : frames(path), paint = opts.paint, sides = opts.sides ?? 10
+  const base = tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = fs[near(fs, t)]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
+  closeRing(m, base, sides, fs[0].o, fs[0].y) // seen from below, a trunk is not a hollow pipe
+  return base
+}
+/** Close an open ring of a tube just drawn (base: the ring's first vertex, o its centre, d the way the tube runs) with a fan.
+ *  end: the ring is the tube's last, so the fan faces on along d; tip: put the fan's centre there (a shallow cone). */
+export function closeRing(m, base, sides, o, d, { end = false, tip = o } = {}) {
+  like(m, base).root(o, d, false); const k = end ? 1 : -1, c = m.v(tip[0], tip[1], tip[2], d[0] * k, d[1] * k, d[2] * k)
+  for (let i = 0; i < sides; i++) end ? m.tri(c, base + (i + 1) % sides, base + i) : m.tri(c, base + i, base + (i + 1) % sides)
+}
+/** Set the brush to what vertex i was written with (colour, light, skin, sway), to add a vertex that matches it. */
+export const like = (m, i) => { for (let k = 0; k < 4; k++) { m.c[k] = m.inkA[i * 4 + k]; m.g[k] = m.glowA[i * 4 + k]; m.s[k] = m.skinA[i * 4 + k]; m.b[k] = m.bindA[i * 4 + k] } return m }
+
 /** A limb resampled smoothly, with radius, sway and t carried: [{ p, r, flex, phase, t }]. */
 export function limbPoints(ctx, limb, dense = 2) {
   const pts = curve(limb.nodes.map(n => [...n.p, n.r, n.flex ?? 0, n.phase ?? 0, n.t ?? 0]), Math.max(4, Math.round((limb.nodes.length - 1) * dense * ctx.fine)))
@@ -71,13 +100,13 @@ export function rope(ctx, m, pts, cords, { pitch, flat = 1, paint, sides = 7, ca
 
 /**
  * Roots that leave the foot and sprawl over the ground, arching up in places and forking. n roots, r0 trunk radius at the foot, reach in metres.
- * paint(t, p) sets ink; roots are rooted (no sway).
+ * paint(t, p) sets ink; roots are rooted (no sway) and live as stems, so they thicken in place and never slide over the ground.
  */
 export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 0.7, fork = 0.55, thick = 0.5, a0 = 0, sides = 9, paint, lumpy = 0.12, hump = 1 }) {
   const rng = ctx.rng
   const lay = (P, W, depth) => {
     const fs = frames(P), at = t => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
-    tube(m, fs, { sides: ctx.sides(sides), radius: t => W[at(t)] * (1 + lumpy * Math.sin(t * 23 + depth * 2)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(clamp(t * (depth ? 0.7 : 1) + depth * 0.3), q) } })
+    stalk(m.at(), fs, { sides: ctx.sides(sides), radius: t => W[at(t)] * (1 + lumpy * Math.sin(t * 23 + depth * 2)), cap: 'point', paint: (t, a, q) => { m.bind(0, 0).flex(0).glow(); paint(clamp(t * (depth ? 0.7 : 1) + depth * 0.3), q) } })
   }
   const walk = (p, d, L, w, depth, P = [], W = []) => {
     const N = ctx.k(18, 7), hp = rng.range(0, 6), hk = rng.range(0.5, 1.5) * hump; let dir = d
@@ -98,6 +127,15 @@ export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 0.7, fo
     walk(knee, d, reach * rng.range(0.6, 1.15), w, 0, P, W)
   }
 }
+
+/**
+ * Detail for a head organ costing about `cost` triangles at full detail, so all the heads of a plant share one budget.
+ * The head count is read back from how stock heads sizes them: R = height * headSize * tipSize / max(1, sqrt(n) * 0.42).
+ * On its home family and skeleton (ctx.organ names it) a head keeps full detail: that family is budgeted as a whole.
+ */
+export const lod = (ctx, R, cost, budget = 80000) => { if (ctx.family.tip?.[ctx.organ] && ctx.family.form?.[ctx.genome.form]) return 1; const k = (ctx.family.headSize ?? 0.12) * ctx.height * (ctx.g.tipSize ?? 1) / R, n = k < 1.4 ? 3 : (k / 0.42) ** 2; return clamp(budget / (n * cost), 0.05, 1) }
+/** Keep at most n tipped ends on a grower, dropping at random: heads from other families can be heavy. */
+export const capTips = (G, rng, n = 18) => { while (G.tips.length > n) G.tips.splice(rng.int(0, G.tips.length - 1), 1) }
 
 /** Value along a sorted list of [x, y] stops, linear. */
 export const lerpStops = (s, x) => { if (x <= s[0][0]) return s[0][1]; for (let i = 1; i < s.length; i++) if (x <= s[i][0]) return mix(s[i - 1][1], s[i][1], (x - s[i - 1][0]) / (s[i][0] - s[i - 1][0])); return s[s.length - 1][1] }

@@ -1,13 +1,14 @@
 // Sea fans: a horny net grown by space colonisation in one sheet, where every branch end that comes near another branch fuses with it.
-import { add, clamp, cross, dist, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, dist, dot, len, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube, turned } from '../core/shapes.js'
+import { PointGrid } from '../core/implicit.js'
 import { blend } from '../core/color.js'
 import { FORMS } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
 import { GROWTHS } from './growths.js'
-import { onSkin, treeSkeleton } from './reef-kit.js'
+import { evenLimb, onSkin, segField, skeletonSegs, treeSkeleton } from './reef-kit.js'
 
 /** A flat hash grid for 2D points. */
 class Grid2 {
@@ -121,25 +122,31 @@ STEMS.gorgonin = (ctx, m, sk) => {
   m.skin(0.45, 0.55)
   for (const l of sk.limbs) {
     const thin = l.nodes.reduce((a, q) => Math.max(a, q.r), 0) < r0 * 0.3
-    limbTube(ctx, m, l, { sides: l.depth === 0 ? 10 : thin ? 5 : 7, dense: l.link ? 1.5 : 1.4, cap: l.link ? 'none' : 'round', color: (t, T) => { const k = clamp(1 - (l.nodes[0].r / r0) * 1.4); return blend(pal.stemAt(clamp(T * 0.7 + 0.15)), pal.top, k * 0.5) } })
+    limbTube(ctx, m, evenLimb(l), { sides: l.depth === 0 ? 10 : thin ? 5 : 7, dense: l.link ? 1.5 : 1.4, cap: l.link ? 'none' : 'round', color: (t, T) => { const k = clamp(1 - (l.nodes[0].r / r0) * 1.4); return blend(pal.stemAt(clamp(T * 0.7 + 0.15)), pal.top, k * 0.5) } })
   }
-  // Holdfast: a low lobed crust that grips the rock.
-  const f = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
-  m.bind(0, 0).flex(0).glow().skin(0.3, 0.3)
+  // Holdfast: a low lobed crust that grips the rock, closed underneath. Flesh of the trunk, so it swells with it rather than
+  // beating like a head.
+  m.at().root([0, 0, 0], [0, 1, 0], false).bind(0, 0).flex(0).glow().skin(0.3, 0.3); m.held = true
   const lob = ctx.rng.int(4, 7), ph = ctx.rng.range(0, 6)
-  turned(m, [0, -r0 * 0.2, 0], [0, 1, 0], r0, [[1.9, 0], [1.75, 0.25], [1.35, 0.55], [1.1, 1], [1.0, 1.6]], { sides: ctx.sides(16), section: (t, v) => 1 + 0.35 * (1 - v) * Math.sin(t * lob + ph), paint: v => m.ink(pal.stemAt(0.02 + v * 0.12), 0.45 + 0.55 * v) })
+  turned(m, [0, -r0 * 0.2, 0], [0, 1, 0], r0, [[0, 0], [1.9, 0], [1.75, 0.25], [1.35, 0.55], [1.1, 1], [1.0, 1.6]], { sides: ctx.sides(16), section: (t, v) => 1 + 0.35 * (1 - v) * Math.sin(t * lob + ph), paint: v => m.ink(pal.stemAt(0.02 + v * 0.12), 0.45 + 0.55 * v) })
+  m.at()
 }
 
 /** Polyps all over the net: a short calyx and a cupped star of arms that opens or closes per colony and sways on its own. */
 COVERS.fanPolyps = (ctx, m, sk) => {
   const { pal, rng } = ctx, H = ctx.height, size = H * 0.005 * (ctx.g.coverLength ?? 1), n = ctx.count(Math.round(1450 * (ctx.g.coverDensity ?? 1))), sides = ctx.detail > 0.4 ? 10 : 4, lobes = sides / 2
-  const open = ctx.once('polyps', q => q.range(0.35, 1)), crown = k => [[0.42, 0], [0.46, 0.9], [0.56, 1.3], [mix(0.6, 1.15, k), mix(1.5, 1.95, k)], [mix(0.62, 1.3, k), mix(1.6, 2.2, k)], [mix(0.4, 0.85, k), mix(1.55, 2.05, k)], [0, 1.6]]
+  const open = ctx.once('polyps', q => q.range(0.35, 1)), crown = k => [[0, -0.3], [0.42, 0], [0.46, 0.9], [0.56, 1.3], [mix(0.6, 1.15, k), mix(1.5, 1.95, k)], [mix(0.62, 1.3, k), mix(1.6, 2.2, k)], [mix(0.4, 0.85, k), mix(1.55, 2.05, k)], [0, 1.6]]
+  const net = segField(skeletonSegs(sk), { floor: false })
   m.at().skin(0.75, 0.4)
   onSkin(ctx, sk, n, s => {
     const q = size * rng.range(0.75, 1.25), ph = rng.next(), k = clamp(open * rng.range(0.6, 1.15)), tone = rng.next()
+    if (s.p[1] + s.n[1] * q * 2.2 < q) return
+    // Arms that would rest on a strand passing by (not one joined here at the base) would slide on it as the two sway.
+    const w = net.where(...mad(s.p, s.n, q * 2)), g = w.seg, v = sub(s.p, g.a), u = clamp(dot(v, g.d) / g.l2)
+    if (g.limb !== s.limb && w.d < q * 1.8 && len(mad(v, g.d, -u)) - mix(g.ra, g.rb, u) > q * 0.3) return
     m.bind(s.at('flex'), s.at('phase'))
     turned(m, s.p, norm(add(s.n, mul(rng.dir(), 0.3))), q, crown(k), {
-      sides, section: (t, v) => v > 0.4 && sides > 4 ? 0.35 + 0.65 * Math.abs(Math.cos(t * lobes / 2)) : 1,
+      sides, section: (t, v) => v > 0.45 && sides > 4 ? 0.35 + 0.65 * Math.abs(Math.cos(t * lobes / 2)) : 1,
       paint: v => m.flex(q * 1.4, v, ph).ink(v > 0.45 ? blend(pal.discAt(0.55 + tone * 0.4), pal.tip, (v - 0.45) * 1.3) : blend(pal.stemAt(0.8), pal.rim, 0.3), 0.5 + 0.5 * v).glow(pal.glow2, v > 0.6 ? 0.35 * ctx.lit : 0),
     })
   }, { from: 0.1, inset: 0.85 })
@@ -156,14 +163,28 @@ ORGANS.fanBud = (ctx, m, f, R, tip) => {
 /** Threads let out along the top rim, all rising and then streaming the same way, like hair in a current. */
 GROWTHS.rimThreads = (ctx, m, sk) => {
   const { pal, rng } = ctx, H = ctx.height, pool = []
-  for (const l of sk.limbs) if (!l.link) for (const q of l.nodes) if (q.p[1] > sk.height * 0.72) pool.push(q)
+  // The rim: high nodes with no net above them, so a thread rises straight out into open water.
+  const all = sk.limbs.flatMap(l => l.nodes), gap = H * mix(0.042, 0.023, ctx.g.holes ?? 0.5) * 1.6
+  for (const l of sk.limbs) if (!l.link) for (const q of l.nodes) if (q.p[1] > sk.height * 0.6 && !all.some(o => o.p[1] > q.p[1] + gap * 0.3 && Math.hypot(o.p[0] - q.p[0], o.p[2] - q.p[2]) < gap)) pool.push(q)
   const n = Math.min(pool.length, ctx.count(Math.round(rng.range(28, 56)))), L0 = H * rng.range(0.35, 0.7), lean = rng.range(0.4, 0.9), w0 = H * rng.range(0.003, 0.005)
+  // A thread ends before it would lie across the net or its polyps, and combs past the threads before it: resting on each
+  // other, two would slide apart as they stream. The hair keeps one rhythm; each thread leaves from its own rim node.
+  const net = segField(skeletonSegs(sk), { floor: false }), keep = H * 0.03, comb = H * 0.03, beat = rng.next(), free = [...pool], laid = new PointGrid(comb)
   m.at()
-  for (let i = 0; i < n; i++) {
-    const t = pool[Math.floor(rng.next() * pool.length)], L = L0 * rng.range(0.6, 1.25), N = ctx.k(18, 7), pts = [], q = rng.range(0, 6)
+  for (let i = 0; i < n && free.length; i++) {
+    const t = free.splice(Math.floor(rng.next() * free.length), 1)[0], L = L0 * rng.range(0.6, 1.25), N = ctx.k(18, 7), pts = [], q = rng.range(0, 6)
     let p = t.p, d = norm([rng.range(-0.3, 0.3), 1, rng.range(-0.3, 0.3)])
-    for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, d, L / N); d = norm(add(steer(d, norm(add(mul(ctx.drift, lean), [0, 0.3, 0])), 2.6 / N * (0.3 + j / N)), mul([Math.cos(q + j * 0.7), 0.3 * Math.sin(q + j), Math.sin(q + j * 0.9)], 0.05))) }
+    const blocked = p => p[1] < keep || (dist(p, t.p) > keep * 1.5 && net.where(...p).d < keep) || laid.near(p[0], p[1], p[2], H * 0.014).length > 0
+    for (let j = 0; j <= N; j++) {
+      if (j > 1 && blocked(p)) break; pts.push(p)
+      const push = laid.near(p[0], p[1], p[2], comb).reduce((v, e) => { const o = sub(p, e.p), l = len(o) || 1e-9; return mad(v, o, 1 / (l * l)) }, [0, 0, 0])
+      p = mad(p, d, L / N); d = norm(add(steer(d, norm(add(mul(ctx.drift, lean), [0, 0.3, 0])), 2.6 / N * (0.3 + j / N)), mul([Math.cos(q + j * 0.7), 0.3 * Math.sin(q + j), Math.sin(q + j * 0.9)], 0.05)))
+      if (len(push) > 1e-9) d = steer(d, norm(push), 0.35)
+    }
+    if (pts.length < 5) continue
+    for (const p of pts.slice(1)) laid.add(p, i)
+    const Lr = L * (pts.length - 1) / N
     m.bind(t.flex, t.phase)
-    tube(m, pts, { sides: ctx.sides(5), radius: s => w0 * (1.3 - 0.85 * s + 0.6 * Math.exp(-((s - 0.96) ** 2) * 500)), cap: 'point', paint: s => m.flex(L * 0.45, s, q / 6).skin(0.7, 0.5).ink(pal.threadAt(s), 0.6 + 0.4 * s).glow(pal.glow2, s > 0.9 ? 0.9 * ctx.lit : s * 0.12 * ctx.lit) })
+    tube(m, pts, { sides: ctx.sides(5), radius: s => w0 * (1.3 - 0.85 * s + 0.6 * Math.exp(-((s - 0.96) ** 2) * 500)), cap: 'point', paint: s => m.flex(Lr * 0.45, s, beat).skin(0.7, 0.5).ink(pal.threadAt(s), 0.6 + 0.4 * s).glow(pal.glow2, s > 0.9 ? 0.9 * ctx.lit : s * 0.12 * ctx.lit) })
   }
 }

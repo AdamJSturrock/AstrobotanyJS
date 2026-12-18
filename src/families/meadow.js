@@ -7,6 +7,9 @@ import { reedJoints } from '../parts/meadow-reed.js'
 import { fernFronds } from '../parts/meadow-fern.js'
 import { mossBody } from '../parts/meadow-moss.js'
 import { emberLeaves } from '../parts/meadow-ember.js'
+import { puffLeaves } from '../parts/meadow-puff.js'
+import { thornArmour } from '../parts/meadow-thorn.js'
+import { fanCrown } from '../parts/meadow-fan.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -17,7 +20,7 @@ defineFamily({
     girth: [0.004, 0.008], arms: [2, 11], spread: [0.15, 0.75], droop: [-0.2, 0.5], wander: [0.1, 0.5], lean: [0, 0.4], tipSize: [0.8, 1.3], tipCount: [0.6, 1],
     blades: [26, 80, 50, 'Blades', 'shape'], bladeWidth: [0.012, 0.032, 0.022, 'Blade width', 'shape'], arch: [0.35, 1.1, 0.7, 'Arch', 'shape'],
   },
-  headSize: 0.075, build: meadowBuild(grassBlades, { gap: 0.5 }), nouns: ['grass', 'sedge', 'rush', 'tuft', 'quill'],
+  headSize: 0.075, build: meadowBuild(grassBlades, { gap: 1 }), nouns: ['grass', 'sedge', 'rush', 'tuft', 'quill'],
 })
 
 defineFamily({
@@ -56,5 +59,32 @@ defineFamily({
   height: [0.7, 1.8], form: { emberdome: 4, emberbroom: 2, embermat: 2, embergnarl: 2 }, stem: { bark: 1 }, cover: { bare: 1 }, tip: { emberberries: 3, splitpod: 2 }, growth: { none: 1 },
   skins: { plain: 4, mottled: 2, spotted: 1 },
   genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.3, 0.8], lean: [0, 0.5], tipSize: [0.8, 1.3], tipCount: [0.08, 0.18] },
-  headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
+  headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true, most: d => 10 + 40 * d }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
+})
+
+defineFamily({
+  id: 'puffbush', name: 'Puffbushes', habitat: 'thicket', echo: 'mimosa, smoke bush and bottlebrush',
+  about: 'Feathery-leaved shrubs and flat-topped little trees clouded with pompoms of lit filaments, bottlebrushes that grow on as leafy tips, and hazes of furred threads.',
+  height: [1, 2.4], form: { puffcanopy: 3, puffdome: 3, puffweep: 2, puffvase: 2 }, stem: { wand: 1 }, cover: { bare: 1 }, tip: { pompom: 3, bottlebrush: 2, smokecloud: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, banded: 1 },
+  genes: { girth: [0.01, 0.018], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.2, 0.7], lean: [0, 0.5], tipSize: [0.9, 1.4], tipCount: [0.55, 0.9] },
+  headSize: 0.13, build: meadowBuild(puffLeaves, { gap: 0.7, mix: true, most: d => 10 + 64 * d }), nouns: ['puff', 'bush', 'brush', 'smoke', 'plume'],
+})
+
+defineFamily({
+  id: 'thornknot', name: 'Thornknots', habitat: 'thicket', echo: 'brambles and crown of thorns',
+  about: 'Canes that arch and root at their tips, weave into hollow cages or twist into ropes, armed with grand thorns; the flowers grow inside on short shoots and glow out between the canes.',
+  height: [0.9, 2.2], form: { bramble: 3, thorncage: 3, thornrope: 2, thornmat: 2 }, stem: { cane: 1 }, cover: { bare: 1 }, tip: { thornrose: 3, thornlantern: 2, thorncorona: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, banded: 1, spotted: 1 },
+  genes: { girth: [0.016, 0.026], arms: [5, 10], spread: [0.3, 0.9], droop: [-0.3, 0.6], wander: [0.2, 0.7], tipSize: [0.85, 1.3], tipCount: [0.7, 1] },
+  headSize: 0.085, build: meadowBuild(thornArmour, { gap: 1 }), nouns: ['thorn', 'knot', 'briar', 'cage', 'bramble'],
+})
+
+defineFamily({
+  id: 'fanleaf', name: 'Fanleaves', habitat: 'thicket', echo: 'gunnera, hostas and caladiums',
+  about: 'A few enormous leaves on stout grooved stalks: palmate, heart, arrow or shield blades, ribbed and quilted, some cut through with real holes, some glazed with lit windows between their veins.',
+  height: [0.8, 2.4], form: { fanrosette: 3, fangiant: 2, fanpeltate: 2, fanclump: 2 }, stem: { petiole: 1 }, cover: { bare: 1 }, tip: { heartleaf: 3, palmleaf: 3, arrowleaf: 2, shieldleaf: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, spotted: 1 },
+  genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.2, 0.5], wander: [0.1, 0.5], tipSize: [0.85, 1.2], tipCount: [1, 1] },
+  headSize: 0.5, build: meadowBuild(fanCrown, { gap: 0.25 }), nouns: ['leaf', 'fan', 'shield', 'ear', 'frond'],
 })

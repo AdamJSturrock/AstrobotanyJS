@@ -1,5 +1,5 @@
 // Bodies: sacs, eggs, chambers, gulping tubes. Organs that learned to photosynthesise.
-import { add, clamp, cross, curve, dist, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { implicit, smax, smin } from '../core/implicit.js'
@@ -37,22 +37,29 @@ export function ball(ctx, m, p, r, dir, { tone = 0.5, clear = false, dent = 0.12
     },
   })
 }
-/** A lit seed, or a curled embryo, for the inside of a clear ball. */
-export function embryo(ctx, m, p, r, stage, seed) {
-  const pal = ctx.pal, f = frame(p, [Math.sin(seed * 9), 0.8, Math.cos(seed * 9)]); m.at(f, r)
-  if (stage < 0.33) return turned(m, [0, -0.3, 0], [0, 1, 0], 0.3, PROFILES.ball, { sides: ctx.sides(10), paint: v => m.skin(0.7, 0.8).flex(0.05, 1, seed).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
+/** A lit seed, or a curled embryo, for the inside of a clear ball. hold: a point on the ball's wall it is tied to by a cord, so
+ *  it never floats; axis: the ball's own axis, so ball, cord and embryo grow and beat as one. */
+export function embryo(ctx, m, p, r, stage, seed, { hold, axis } = {}) {
+  const pal = ctx.pal, f = frame(p, [Math.sin(seed * 9), 0.8, Math.cos(seed * 9)]); m.at(f, r); if (axis) m.anchor(p, axis)
+  // The cord runs from the embryo to the wall with a little sag, flares and ends in a pad; its swing fades to the wall's.
+  const cord = (from, al) => { if (!hold) return; const d = sub(hold, p), e = [dot(d, f.x) / r, dot(d, f.y) / r, dot(d, f.z) / r], k = norm(sub(e, from)), sag = mul(perp(k), 0.08)
+    tube(m, [0, 0.35, 0.7, 1].map(t => add(add(from, mul(sub(e, from), t)), mul(sag, Math.sin(t * Math.PI)))), { sides: ctx.sides(5), cap: 'none', radius: t => mix(0.035, 0.06, t ** 3), paint: t => m.flex(0.05, al * (1 - t), seed).skin(0.6, 0.6).ink(pal.threadAt(0.3 + t * 0.5)).glow(pal.glow, (0.25 + 0.4 * (1 - t)) * ctx.lit) })
+    turned(m, mad(e, k, 0.02), mul(k, -1), 0.06, [[1.3, 0], [1.2, 0.3], [0.6, 0.7], [0, 0.8]], { sides: ctx.sides(6), paint: () => m.flex(0).ink(pal.threadAt(0.9)).glow(pal.glow, 0.25 * ctx.lit) }) }
+  if (stage < 0.33) { turned(m, [0, -0.3, 0], [0, 1, 0], 0.3, PROFILES.ball, { sides: ctx.sides(10), paint: v => m.skin(0.7, 0.8).flex(0.05, 1, seed).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) }); return cord([0, -0.3, 0], 1) } // from the seed's lower pole
   const turns = mix(1.9, 0.9, stage), pts = Array.from({ length: 22 }, (_, i) => { const t = i / 21, a = t * turns * TAU, q = mix(0.12, 0.55, t); return [Math.cos(a) * q, (t - 0.5) * 0.35, Math.sin(a) * q] })
   tube(m, pts, { sides: ctx.sides(8), radius: t => mix(0.15, 0.03, t) * (1 + 0.15 * Math.sin(t * 40)), paint: t => m.skin(0.7, 0.8).flex(0.12, t, seed).ink(pal.discAt(0.2 + t * 0.7)).glow(t < 0.2 ? pal.glow2 : pal.glow, (0.35 + 0.65 * (1 - t)) * ctx.lit) })
+  cord(pts[3], 0) // from inside the body, so it leaves through its skin
   for (let i = 0; i < 9; i++) { const q = pts[4 + i * 2 > 21 ? 21 : 4 + i * 2]; for (const s of [-1, 1]) turned(m, q, norm([q[0] * 0.6, s * 0.9, q[2] * 0.6]), 0.035, PROFILES.drop, { sides: 5, paint: v => m.flex(0.12, i / 9, seed).ink(pal.threadAt(v)).glow(pal.glow, v * 0.5 * ctx.lit) }) }
 }
 
-/** Thick vessels that fork over a body. onto(p) -> { p, n } pulls a point to the skin. */
-export function vessels(ctx, m, starts, onto, { length, radius, levels = 3, wander = 0.5, along0 = 0, span = 1, glow = 0.8 }) {
+/** Thick vessels that fork over a body. onto(p) -> { p, n } pulls a point to the skin. pivot(p) gives each point the pivot of the body
+ *  under it, and beat that body's rhythm: the light still runs along the vessels, but they beat in step with the skin they lie on. */
+export function vessels(ctx, m, starts, onto, { length, radius, levels = 3, wander = 0.5, along0 = 0, span = 1, glow = 0.8, pivot, beat = 0 }) {
   const rng = ctx.rng, pal = ctx.pal
   const go = (p, d, L, r, level, s0, ph) => {
     const N = ctx.k(9, 5), pts = []; let q = onto(p)
     for (let i = 0; i <= N; i++) { pts.push(mad(q.p, q.n, r * 0.35)); d = norm(add(d, mul(rng.dir(), wander * 0.5))); d = norm(sub(d, mul(q.n, d[0] * q.n[0] + d[1] * q.n[1] + d[2] * q.n[2]))); q = onto(mad(q.p, d, L / N)) }
-    const s1 = Math.min(1, s0 + span / (levels + 1)); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), radius: t => r * mix(1, level === levels ? 0.15 : 0.66, t), cap: 'point', paint: t => { const s = mix(s0, s1, t); m.flex(0, along0 + s * (1 - along0), ph).skin(0.5, 0.8).ink(pal.stemAt(0.3 + s * 0.7)).glow(pal.glow, glow * (1 - 0.5 * s) * ctx.lit) } })
+    const s1 = Math.min(1, s0 + span / (levels + 1)); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), radius: t => r * mix(1, level === levels ? 0.15 : 0.66, t), cap: 'point', paint: (t, a, p) => { const s = mix(s0, s1, t), al = along0 + s * (1 - along0); if (pivot) m.root(pivot(p), [0, 1, 0], true).bind(m.b[0], beat + al * 0.22); m.flex(0, al, ph).skin(0.5, 0.8).ink(pal.stemAt(0.3 + s * 0.7)).glow(pal.glow, glow * (1 - 0.5 * s) * ctx.lit) } })
     if (level < levels) for (let i = 0, k = rng.int(2, 3); i < k; i++) go(q.p, norm(rotate(d, q.n, (i - (k - 1) / 2) * rng.range(0.7, 1.2))), L * rng.range(0.6, 0.85), r * 0.66, level + 1, s1, ph + i * 0.05)
   }
   starts.forEach(({ p, d }, i) => go(p, d, length * rng.range(0.8, 1.2), radius, 0, 0, i / starts.length))
