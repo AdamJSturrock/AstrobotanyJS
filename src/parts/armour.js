@@ -58,8 +58,8 @@ function points(c, m, S, K, mark) {
       const st = b - d * s; if (st < 0 || R[st * 7 + 6] !== part) break
       let q = [0, 0, 0]; for (let k = 0; k < s; k++) q = add(q, at(m, st + k)); q = mul(q, 1 / s)
       let r = 0, lo = 1e9, hi = 0; for (let k = 0; k < s; k++) { const e = dist(at(m, st + k), q); r += e; lo = Math.min(lo, e); hi = Math.max(hi, e) } r /= s
-      const h = dist(q, pole)
-      if (!(r > 1e-7) || lo < r * 0.4 || hi > r * 1.8 || (rings.length ? h <= rings[rings.length - 1].h : h > r * 10)) break
+      const h = dist(q, pole), last = rings[rings.length - 1]
+      if (!(r > 1e-7) || lo < r * 0.4 || hi > r * 1.8 || (last ? h <= last.h || h > last.h + 4 * Math.max(r, last.r) : h > r * 10)) break
       rings.push({ st, c: q, r, h })
     }
     if (rings.length < 2) return
@@ -81,11 +81,17 @@ function points(c, m, S, K, mark) {
     }
     const e = add(tp, move(1)); for (let j = 0; j < s; j++) { put(m, b + j, e); mark[b + j] = 1 }
   }
+  // Runs of one point repeated: closed ends. Only those a triangle joins to the ring just before them are tips of what came before.
+  const runs = [], run = new Int32Array(n)
   for (let i = 0; i < n - 2;) {
     let j = i + 1; while (j < n && P[j * 3] === P[i * 3] && P[j * 3 + 1] === P[i * 3 + 1] && P[j * 3 + 2] === P[i * 3 + 2]) j++
-    if (j - i >= 3) tip(i, j - i)
+    if (j - i >= 3 && i - (j - i) >= 0) { runs.push(i, j - i); for (let k = i; k < j; k++) run[k] = runs.length / 2 }
     i = j
   }
+  if (!runs.length) return
+  const joined = new Uint8Array(runs.length / 2 + 1)
+  for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const x = L[t + e], k = run[x]; if (!k || joined[k]) continue; const b = runs[k * 2 - 2], s = runs[k * 2 - 1]; for (let f = 1; f < 3; f++) { const y = L[t + (e + f) % 3]; if (y >= b - s && y < b) joined[k] = 1 } }
+  for (let k = 1; k <= runs.length / 2; k++) if (joined[k]) tip(runs[k * 2 - 2], runs[k * 2 - 1])
 }
 
 /** Leaves, petals and fins: the far end of every long sheet is drawn to a point and curled down. */
@@ -97,7 +103,8 @@ function sheets(c, m, S, K, mark) {
   const groups = new Map(); for (const i of up.keys()) { const r = find(i); (groups.get(r) ?? groups.set(r, []).get(r)).push(i) }
   for (const list of groups.values()) {
     if (list.length < 8 || list.length > 6000) continue
-    const j = list[0] * 7, piv = [m.rootA[j], m.rootA[j + 1], m.rootA[j + 2]]; let far = piv, E = 0
+    const j = list[0] * 7, root = [m.rootA[j], m.rootA[j + 1], m.rootA[j + 2]]; let piv = root, best = 1e9, far = root, E = 0
+    for (const i of list) { const d = dist(at(m, i), root); if (d < best) { best = d; piv = at(m, i) } } // the sheet's own foot, wherever its pivot sits
     for (const i of list) { const d = dist(at(m, i), piv); if (d > E) { E = d; far = at(m, i) } }
     if (E < H * 0.004 || E > H * 0.45) continue
     const axis = norm(sub(far, piv)); let W = 0

@@ -19,7 +19,7 @@ export function keel(path, X0) {
 export function stalk(ctx, m, pts, { r0, r1 = r0, f0 = 0, f1 = 1, phase = 0, t0 = 0, t1 = 1, ...opts }) {
   const n = pts.length - 1, r = typeof r0 === 'function' ? r0 : t => mix(r0, r1, t)
   const limb = { nodes: pts.map((p, i) => ({ p, r: r(i / n), flex: typeof f0 === 'function' ? f0(i / n) : mix(f0, f1, i / n), phase, t: mix(t0, t1, i / n) })), depth: 0, dir: norm(sub(pts[n], pts[Math.max(0, n - 1)])) }
-  limbTube(ctx, m, shut(ctx, limb), { sides: 10, dense: 1, ...opts })
+  limbTube(ctx, m, shut(ctx, limb), { sides: 10, dense: 1.6, ...opts })
   return limb
 }
 /** A limb that starts off the ground gets its foot rounded over, so no open ring shows where it leaves its parent. */
@@ -142,4 +142,20 @@ export function sawBlade(ctx, m, path, X0, o) {
   surface(m, ctx.k(4, 2), n, (u, v) => { const f = fs[Math.round(v * n)], x = (u - 0.5) * 2, w = o.width(v) * (1 + T * saw(v) * Math.abs(x) ** 3); return add(f.o, add(mul(f.x, x * w), mul(f.z, Math.abs(x) * w * fold))) }, {
     thin: true, paint: (u, v, p) => { const f = fs[Math.round(v * n)], x = Math.abs(u - 0.5) * 2, edge = smooth(0.7, 1, x), tooth = edge * smooth(0.55, 1, saw(v)); m.root(f.o, f.y, false).bind(fl, fp).flex(o.sway ?? 0, v, o.phase ?? 0).skin(0.55, 0.6).ink(ctx.mark(mix3(pal.leafAt(clamp(0.12 + v * 0.7 + (o.tone ?? 0))), pal.rim, edge * 0.4), p, v), 0.4 + 0.6 * smooth(0, 0.35, v)).glow(tooth > 0.3 ? pal.glow2 : pal.glow, (tooth * 0.95 + (1 - smooth(0, 0.15, x)) * 0.12) * (o.glow ?? 1) * ctx.lit) },
   })
+}
+
+/**
+ * A caltrop burr: a ridged woody core with four spikes along the corners of a tetrahedron, so whichever way it lands one points
+ * up, and every point is lit. c centre, s core radius, up the spike that points skywards, spin round it. Fixed to `axis`.
+ */
+export function burr(ctx, m, c, s, up, spin, axis, { fl = 0, ph = 0, long = 1.7, extra = 3 } = {}) {
+  const { pal } = ctx, x0 = perp(up), z0 = cross(up, x0), dirs = [up]
+  for (let i = 0; i < 3; i++) { const a = spin + i / 3 * TAU; dirs.push(norm(add(mul(up, -1 / 3), mul(add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))), Math.sqrt(8) / 3)))) }
+  pin(m, axis).bind(fl, ph).flex(0)
+  surface(m, ctx.k(14, 7), ctx.k(9, 5), (u, v) => { const a = u * TAU, b = v * Math.PI, d = add(add(mul(x0, Math.cos(a) * Math.sin(b)), mul(z0, Math.sin(a) * Math.sin(b))), mul(up, -Math.cos(b))), lump = dirs.reduce((q, e) => Math.max(q, dot(d, e)), -1), k = s * (0.82 + 0.28 * lump ** 3 + 0.05 * Math.sin(a * 7 + b * 5) * Math.sin(b)); return add(c, mul(d, k)) }, { loop: true, paint: (u, v) => m.skin(0.25, 0.5).glow().ink(mix3(pal.stemAt(0.12), pal.stemAt(0.5), 0.5 + 0.5 * Math.sin(u * TAU * 7) * Math.sin(v * Math.PI * 4)), 0.7) })
+  const spikes = dirs.map(d => ({ d, l: s * long, w: s * 0.36 }))
+  for (let i = 0; i < extra; i++) { const d = norm(add(dirs[(i + 1) % 4], mul(dirs[(i + 2) % 4], 0.8))); spikes.push({ d, l: s * 0.7, w: s * 0.18 }) }
+  for (const k of spikes) { const q = k.l / k.w; turned(m, mad(c, k.d, s * 0.5), k.d, k.w, [[0, -0.6], [1, 0], [0.7, q * 0.3], [0.32, q * 0.7], [0, q]], { sides: ctx.sides(6), bend: v => mul(up, k.l * 0.06 * v * v), paint: v => m.skin(0.2, 0.8).ink(mix3(pal.stemAt(0.2), pal.tip, smooth(0.45, 1, v) ** 1.5)).glow(pal.glow2, smooth(0.86, 1, v) * 0.75 * ctx.lit) }) }
+  m.held = false
+  return dirs
 }

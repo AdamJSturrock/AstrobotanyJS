@@ -4,7 +4,7 @@ import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm,
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from '../parts/stems.js'
-import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, sawBlade, shut, slab, stalk } from '../parts/harsh.js'
+import { blade, blossom, boots, burr, dry, fix, glassThorn, lattice, mix3, out, pin, sawBlade, shut, slab, stalk } from '../parts/harsh.js'
 import { stock } from '../grow.js'
 import { frames } from '../core/shapes.js'
 import { leaf, leafShape } from '../parts/leaves.js'
@@ -61,7 +61,7 @@ defineFamily({
         // a saw down both sides of the petiole
         if (!dead) for (const s of [-1, 1]) for (let i = 1, n = ctx.count(14) + 3; i < n; i++) { const t = i / n, k = Math.round(t * (pp.length - 1)), f = pet.nodes[k], dd = norm(sub(pp[Math.min(pp.length - 1, k + 1)], pp[Math.max(0, k - 1)])), side = norm(cross(dd, [0, 1, 0])), r = mix(Rt * 0.32, Rt * 0.18, t); pin(m, f.p, dd).bind(f.flex, ph).flex(0); turned(m, mad(f.p, side, s * r * 0.85), norm(add(mul(side, s), mul(dd, 0.5))), r * 0.22, [[0, -0.5], [0.55, 0], [0.4, 1], [0.18, 2.4], [0, 3.8]], { sides: ctx.sides(4), paint: v => m.skin(0.2, 0.8).ink(mix3(pal.base, pal.tip, v * v)).glow(pal.glow2, smooth(0.6, 1, v) * 0.8 * ctx.lit) }) }
         const X = norm(cross(dp, [0, 1, 0])), up = norm(add(dp, [0, dead ? -0.2 : 0.7, 0])), N = norm(cross(X, up)), nf = Math.max(7, Math.round(nb * 0.55)), span = dead ? 0.7 : mix(1.8, 4.2, g.spread), L = H * mix(0.28, 0.42, g.spread) * (Ht < H * 0.2 ? 1.25 : 1), W = L * g.bladeWidth * 0.5
-        pin(m, e, up).bind(dead ? 0.2 : 0.55, ph).flex(0); turned(m, mad(e, dp, -Rt * 0.1), up, Rt * 0.32, [[0, -0.3], [1, 0], [1.3, 0.6], [0.8, 1.2], [0, 1.4]], { sides: ctx.sides(8), paint: v => m.skin(0.3, 0.5).ink(dead ? dry(pal.stemAt(0.8)) : pal.stemAt(0.8 + v * 0.2)) })
+        pin(m, e, up).bind(dead ? 0.2 : 0.55, ph).flex(0); turned(m, mad(e, dp, -Rt * 0.1), up, Rt * 0.32, [[0, -0.3], [1, 0], [1.3, 0.6], [0.8, 1.2], [0, 1.4]], { sides: ctx.sides(8), paint: v => m.skin(0.3, 0.5).glow().ink(dead ? dry(pal.stemAt(0.8)) : pal.stemAt(0.8 + v * 0.2)) })
         for (let j = 0; j < nf; j++) {
           const ang = (j / (nf - 1) - 0.5) * span, bd = norm(add(mul(up, Math.cos(ang)), mul(X, Math.sin(ang)))), l = L * (1 - 0.25 * Math.abs(ang) / span) * rng.range(0.85, 1.05)
           const pts = path(mad(e, bd, Rt * 0.2), bd, l, ctx.k(22, 8), dead ? 2.5 : 0.5 + g.droop * 0.8), Xb = norm(cross(N, bd))
@@ -249,7 +249,7 @@ defineFamily({
           const a = (j + (row % 2) * 0.5 + rng.range(-0.08, 0.08)) / k * TAU, N = norm(add(mul(q.f.x, Math.cos(a)), mul(q.f.z, Math.sin(a)))), Y = mul(q.f.y, -1), X = cross(Y, N), o = mad(q.o, N, r * 1.02), rust = rng.next()
           pin(m, q.o, q.f.y).bind(q.flex, q.phase).flex(0).skin(0.12, 0.55)
           slab(ctx, m, o, X, Y, N, w, pl, th, r, (top, rim, y) => { const c = top > 0.5 ? mix3(pal.stemAt(0.3 + rust * 0.35), pal.rim, smooth(0.85, 1, rim) * 0.25) : pal.base; m.ink(ctx.mark(c, o, q.flex), top > 0.5 ? 0.55 + 0.45 * smooth(-1, 0.6, y) : 0.4).glow(pal.glow, top < 0.5 ? smooth(0.2, 1, y) * 0.5 * ctx.lit : 0) }, { lift: 1 + rng.range(0, 0.6) })
-          if (rng.chance(g.rivets)) for (const sx of [-1, 1]) { const rp = add(o, add(mul(X, sx * w * 0.3), add(mul(Y, -pl * 0.3), mul(N, th * 0.45)))); turned(m, mad(rp, N, -th * 0.2), N, th * 0.55, [[0, -0.4], [1, 0], [0.92, 0.35], [0.6, 0.7], [0, 0.85]], { sides: ctx.sides(6), paint: v => m.skin(0.05, 0.9).ink(mix3(pal.stemAt(0.6), pal.tip, v * 0.5)) }) }
+          if (rng.chance(g.rivets)) for (const sx of [-1, 1]) { const rp = add(o, add(mul(X, sx * w * 0.3), add(mul(Y, -pl * 0.3), mul(N, th * 0.45)))); turned(m, mad(rp, N, -th * 0.2), N, th * 0.55, [[0, -0.4], [1, 0], [0.92, 0.35], [0.6, 0.7], [0, 0.85]], { sides: ctx.sides(6), paint: v => m.skin(0.05, 0.9).glow().ink(mix3(pal.stemAt(0.6), pal.tip, v * 0.5)) }) }
           m.held = false
         }
         s += pl * 0.6; row++; l.tEnd = Math.min(1, s / L)
@@ -340,7 +340,7 @@ defineFamily({
         const v = j / rows + (k % 2) * 0.5 / rows; if (v < 0.08 || v > 0.84) continue
         const u = (k / nr) - tw * v * 0.5, p = pos(u, v), du = sub(pos(u + eps, v), pos(u - eps, v)), dv = sub(pos(u, v + eps), pos(u, v - eps)), N = norm(cross(dv, du)), T1 = norm(dv), T2 = cross(N, T1), wl = step * 0.13
         m.at().bind(fl * v, ph).flex(0)
-        if (g.wool > 0.1) turned(m, mad(p, N, -wl * 0.4), N, wl * mix(0.6, 1.2, g.wool), [[0, -0.2], [0.35, 0], [0.86, 0.35], [1, 0.95], [0.72, 1.55], [0, 1.85]], { sides: ctx.sides(6), paint: q => m.skin(0.7, 0.2).ink(mix3(pal.rim, pal.tip, q)) })
+        if (g.wool > 0.1) turned(m, mad(p, N, -wl * 0.4), N, wl * mix(0.6, 1.2, g.wool), [[0, -0.2], [0.35, 0], [0.86, 0.35], [1, 0.95], [0.72, 1.55], [0, 1.85]], { sides: ctx.sides(6), paint: q => m.skin(0.7, 0.2).glow().ink(mix3(pal.rim, pal.tip, q)) })
         // Radials: a short flat star fixed to the body, never reaching the next cluster. Central: one long spine lying down the body,
         // pivoting on the skin about its normal, so each beat draws it upright. All centrals lie the same way, so they never cross.
         const w = step * 0.05, Lr = step * 0.4 * Math.min(1.1, g.spineLength), Lc = step * 1.5 * g.spineLength * long, down = norm(sub(mul(T1, -1), mul(N, 0))), axisP = [b[0], b[1] + v * h, b[2]]
@@ -366,5 +366,45 @@ defineFamily({
       stalk(ctx, m, curve([[0, 0, 0], [R * 0.05, neck * 0.5, 0], [0, neck * 1.4, 0]], 6), { r0: t => R * (0.35 - t * 0.12), f0: 0, f1: 0.05, sides: 12, color: t => pal.stemAt(0.1 + t * 0.2) })
       body([0, neck, 0], R, H - neck, 'puffer', 0.1, 0.2, 1.7)
     } else body([0, 0, 0], kind === 'gourd' ? R0 * 1.1 : R0 * rng.range(0.75, 1), H, kind, 0.08, 0.2)
+  },
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'caltrop', poster: 1, name: 'Caltrops', habitat: 'dryland', echo: 'puncture vine',
+  about: 'A flat star of runners pressed to the ground, fine paired leaves, small flowers, and burrs with four points: however a burr falls, one point stands up, lit. The ground round an old one glitters with them.',
+  height: [0.12, 0.5], palettes: [...HOT, 'Toxic lime', 'Verdigris', 'Ultraviolet', 'Night orchid', 'Dust lily'], skins: { plain: 3, mottled: 2 }, nouns: ['caltrop', 'burr', 'star', 'goathead', 'spur'],
+  genes: {
+    runners: [4, 10, 6, 'Runners', 'shape'], reach: [2, 4.5, 3, 'Reach', 'shape'], girth: [0.025, 0.05, 0.035, 'Runner width', 'shape'], burrs: [0.2, 1, 0.6, 'Burrs', 'tips'], burrSize: [0.7, 1.4, 1, 'Burr size', 'tips'], fallen: [0, 24, 10, 'Fallen burrs', 'tips'], leafy: [0.2, 1, 0.6, 'Leaves', 'cover'], blooms: [0, 1, 0.4, 'Flowers', 'tips'],
+    sharpness: [0.5, 1], hooks: [0, 0.3], barbs: [0, 0.3], spark: [0.5, 1], run: [0.3, 0.8], signal: [0.2, 0.6], dots: [0, 0.6], train: [1.5, 4], breath: [0, 0], beat: [0, 0], throb: [0, 0.3], restless: [0, 0], wave: [0, 0], ring: [0, 0], shy: [0, 1],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ mat: 3, star: 2, spiral: 2, mound: 2 })), shape = ctx.once('leaf', r => ({ ...leafShape(r), lobes: 0, wide: r.range(0.5, 0.8), cup: 0.1 })), lowLeaf = { ...ctx, k: (n, min) => ctx.k(n * 0.3, 3), lit: ctx.lit * 0.1 }
+    const S = H * 0.21 * g.burrSize, r0 = H * g.girth, R = H * g.reach, n = Math.round(g.runners), turn = kind === 'spiral' ? rng.sign() * rng.range(0.9, 1.6) : kind === 'star' ? 0 : rng.range(-0.4, 0.4)
+    /** A runner along the ground: it forks, carries paired leaves at its nodes, and burrs or flowers at some of them. */
+    const runner = (p, a, L, r, level, ph, f0) => {
+      const N = ctx.k(16, 8), pts = [], wob = rng.range(0, 9); let b = a
+      for (let i = 0; i <= N; i++) { const t = i / N; pts.push([p[0] + 0, Math.max(r * 0.8, p[1] * (1 - t * 3)) + r * 0.25 * Math.max(0, Math.sin(t * 9 + wob)), p[2]]); b += (turn / N) * (kind === 'star' ? 0 : 1) + rng.range(-0.08, 0.08); p = [p[0] + Math.cos(b) * L / N, 0, p[2] + Math.sin(b) * L / N] }
+      const fl = t => Math.min(0.3, f0 + t * 0.12)
+      stalk(ctx, m, pts, { r0: t => r * (1 - t * 0.7), f0: fl, phase: ph, t0: 0.15 + level * 0.2, t1: 0.8, sides: 7, cap: 'point', dense: 3, color: (t, T) => mix3(pal.stemAt(T), pal.top, 0.3) })
+      for (let i = 2; i < N; i += 2) {
+        if (!rng.chance(0.8)) continue
+        const q = pts[i], tan = norm(sub(pts[i + 1], q)), side = norm(cross(tan, [0, 1, 0])), t = i / N, from = m.n
+        if (rng.chance(mix(0.3, 1, g.leafy))) { m.at().bind(fl(t), ph); for (const sg of [-1, 1]) { const d0 = norm(add(add(mul(side, sg), mul(tan, 0.5)), [0, 0.35, 0])), Lr = H * rng.range(0.35, 0.6) * (1 - t * 0.4), k = ctx.count(4) + 2; m.at().bind(fl(t), ph); const rach = u => mad(mad(q, d0, Lr * u), [0, -1, 0], Lr * 0.12 * u * u); tube(m, Array.from({ length: k + 2 }, (_, j) => rach(j / (k + 1))), { sides: 3, cap: 'point', radius: u => r * 0.25 * Math.min(1, u * 9) ** 0.5 * (1 - u * 0.8), paint: () => m.flex(Lr * 0.1, 0.5, ph).skin(0.3, 0.4).glow().ink(pal.stemAt(0.6)) }); for (let j = 0; j < k; j++) { const u = (j + 1) / (k + 1), c = rach(u), x2 = norm(cross(d0, [0, 1, 0])); for (const s2 of [-1, 1]) { const y = norm(add(mul(x2, s2), mul(d0, 0.45))), z = norm(add(cross(y, [0, 1, 0]).map(v => v * -s2), [0, 0.8, 0])); leaf(lowLeaf, m, { o: c, y, z, x: cross(y, z) }, Lr * 0.22 * (1.1 - u * 0.4), shape, { phase: ph + u * 0.2, tone: -0.35, stalk: 0.02 }) } } } fix(m, from, q, tan) }
+        if (rng.chance(g.burrs * 0.35)) { const up = norm(add([0, 1, 0], mul(rng.dir(), 0.5))), c = add(q, [0, S * 0.9, 0]); burr(ctx, m, c, S * rng.range(0.75, 1.05), up, rng.range(0, TAU), q, { fl: fl(t), ph }) }
+        else if (rng.chance(g.blooms * 0.5)) { m.at().bind(fl(t), ph); stalk(ctx, m, [q, add(q, [0, S * 0.8, 0]), add(q, [side[0] * S * 0.2, S * 1.4, side[2] * S * 0.2])], { r0: r * 0.25, f0: fl(t), f1: fl(t), phase: ph, sides: 4, color: () => pal.stemAt(0.7) }); m.at().bind(fl(t), ph); blossom(ctx, m, add(q, [side[0] * S * 0.2, S * 1.4, side[2] * S * 0.2]), [0, 1, 0], S * 0.9, ph) }
+      }
+      if (level < 1) for (let k = 0, nf = rng.int(1, 2); k < nf; k++) { const i = Math.round(N * rng.range(0.3, 0.7)), q = pts[i], d = norm(sub(pts[i + 1], q)), a2 = Math.atan2(d[2], d[0]) + rng.sign() * rng.range(0.5, 0.9); runner(q, a2, L * rng.range(0.45, 0.65), r * 0.75, level + 1, ph + 0.1 * (k + 1), fl(i / N)) }
+      return pts
+    }
+    // the crown the runners leave from
+    const crownR = r0 * 2.6
+    if (kind === 'mound') { // a low cushion heaped with burrs
+      const D = H * rng.range(0.25, 0.4), Rm = R * 0.32; m.at(); surface(m, ctx.k(40, 16), ctx.k(14, 7), (u, v) => { const a = u * TAU, q = Math.sin(v * Math.PI / 2), k = 1 + 0.08 * Math.sin(a * 5 + v * 4); return [Math.cos(a) * Rm * Math.cos(v * Math.PI / 2) * k, D * q * (0.9 + 0.1 * Math.sin(a * 3) * Math.cos(v * Math.PI / 2)) - D * 0.05, Math.sin(a) * Rm * Math.cos(v * Math.PI / 2) * k] }, { loop: true, paint: (u, v, p) => m.root([0, p[1], 0], [0, 1, 0], false).bind(0.02, 0.1).flex(0).skin(0.3, 0.4).ink(ctx.mark(pal.stemAt(0.1 + v * 0.5), p, v), ctx.ground(p)).glow() })
+      for (let i = 0, k = ctx.count(14) + 4; i < k; i++) { const a = i * GOLDEN, q = Math.sqrt((i + 0.5) / k) * 0.95, h = Math.cos(q * Math.PI / 2), base = [Math.cos(a) * Rm * q, D * h, Math.sin(a) * Rm * q], nrm = norm([Math.cos(a) * q * D / Rm, 1, Math.sin(a) * q * D / Rm]); burr(ctx, m, mad(base, nrm, S * 0.7), S * rng.range(0.8, 1.1), norm(add(nrm, mul(rng.dir(), 0.3))), rng.range(0, TAU), [0, base[1], 0], { fl: 0.02, ph: 0.1 }) }
+    } else { m.at(); stalk(ctx, m, [[0, -crownR * 0.3, 0], [0, crownR * 0.5, 0], [0, crownR * 0.9, 0]], { r0: t => crownR * (1 - t * 0.6), f0: 0, f1: 0.02, sides: 12, color: () => pal.stemAt(0.1) }) }
+    for (let i = 0; i < n; i++) runner([0, r0 * 0.9, 0], i / n * TAU + rng.range(-0.25, 0.25), R * rng.range(0.75, 1.1) * (kind === 'mound' ? 0.8 : 1), r0, kind === 'star' ? 2 : 0, i / n, 0)
+    // burrs that have fallen and lie where they landed, one point up
+    for (let i = 0, k = ctx.count(Math.round(g.fallen)); i < k; i++) { const a = rng.range(0, TAU), q = R * Math.sqrt(rng.range(0.05, 1.2)), s2 = S * rng.range(0.7, 1), c = [Math.cos(a) * q, s2 * 0.6, Math.sin(a) * q]; burr(ctx, m, c, s2, [0, 1, 0], rng.range(0, TAU), c, { fl: 0, ph: 0 }) }
   },
 })
