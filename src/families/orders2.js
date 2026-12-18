@@ -4,6 +4,7 @@ import { fractalhead } from '../parts/orders2-head.js'
 import { gourdling } from '../parts/orders2-vine.js'
 import { podrattle } from '../parts/orders2-pod.js'
 import { maw } from '../parts/orders2-maw.js'
+import { catkinwood, trunkfruit } from '../parts/orders2-tree.js'
 
 defineFamily({
   id: 'fractalhead', name: 'Fractalheads', habitat: 'meadow', echo: 'romanesco and cauliflower',
@@ -37,4 +38,22 @@ defineFamily({
   height: [0.7, 2.2], skins: { plain: 4, mottled: 3, spotted: 1 }, nouns: ['maw', 'bowl', 'gape', 'corpse', 'hood', 'pit'],
   genes: { beat: [0.2, 0.5], tempo: [0.06, 0.18], wave: [0.4, 1], ring: [0.3, 0.8], signal: [0.08, 0.25], throb: [0, 0.35], breath: [0.2, 0.6], restless: [0, 0.2], shy: [1, 2], run: [0, 0.3], spark: [0, 0.3], veins: [0.2, 0.5], sharp: [0.2, 0.6], train: [1, 2] },
   build: maw,
+})
+
+defineFamily({
+  id: 'trunkfruit', name: 'Trunkfruits', habitat: 'canopy', echo: 'cacao, jackfruit and cannonball trees',
+  about: 'A swollen cask of a trunk that flowers and fruits straight off its bark: ridged pods, studded jacks, cannonballs on cords. The fruit beat like hearts hung on the tree.',
+  height: [3, 8], skins: { plain: 4, mottled: 2, spotted: 1 }, nouns: ['cask', 'trunk', 'pod', 'jack', 'fruit', 'drum'],
+  genes: { girth: [0.05, 0.085], lean: [0, 0.5], fruits: [5, 14, 9, 'Fruit', 'tips'], fruitSize: [0.14, 0.22, 0.17, 'Fruit size', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'],
+    throb: [0.25, 0.6], tempo: [0.25, 0.6], breath: [0.2, 0.6], run: [0.2, 0.6], spark: [0, 0.3], veins: [0.2, 0.5], restless: [0, 0.2], signal: [0.2, 0.5], train: [1.5, 3], shy: [0, 0.8], beat: [0, 0.2], wave: [0, 0.2] },
+  build: trunkfruit,
+})
+
+defineFamily({
+  id: 'catkinwood', name: 'Catkinwoods', habitat: 'canopy', echo: 'birches and hazels',
+  about: 'Pale banded trunks that weep, fan or corkscrew, and pour from every fine twig a curtain of swinging tassels. Each tassel lets fall a thin stream of lit dust.',
+  height: [3, 9], skins: { plain: 6, mottled: 1 }, nouns: ['catkin', 'tassel', 'birch', 'hazel', 'veil', 'dustwood'],
+  genes: { girth: [0.012, 0.024], lean: [0, 0.6], tassels: [0.7, 1.3, 1, 'Tassels', 'cover'],
+    restless: [0.15, 0.5], run: [0.4, 0.9], dots: [0.3, 0.8], spark: [0.3, 0.8], signal: [0.3, 0.7], train: [3, 7], sharp: [0.5, 1], veins: [0.1, 0.4], breath: [0, 0.2], wave: [0, 0.3], shy: [0, 0.6], beat: [0, 0.15], tempo: [0.2, 0.5] },
+  build: catkinwood,
 })
