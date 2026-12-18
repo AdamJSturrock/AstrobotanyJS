@@ -1,5 +1,5 @@
 // Shared kit for the asterid families: stalks, hairs, little orbs and walking along a finished skeleton.
-import { add, clamp, cross, lerp, mad, mix, mul, norm, perp, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, len, lerp, mad, mix, mul, norm, perp, steer, sub, TAU } from '../core/math.js'
 import { surface, tube, turned } from '../core/shapes.js'
 
 export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
@@ -51,4 +51,11 @@ export const leafFrame = (o, y) => { y = norm(y); let z = sub(UP, mul(y, y[1]));
 export function along(limb, a, b, gap, fn) {
   const L = limb.nodes.at(-1).len - limb.nodes[0].len || 1, n = Math.max(1, Math.floor(L * (b - a) / gap))
   for (let i = 0; i < n; i++) fn(nodeAt(limb, a + (b - a) * (i + 0.5) / n), i, n)
+}
+
+/** A sheet with a colour on each face, th apart: the outside faces along the grid's normal, the inside is flipped. */
+export function twoFaced(m, nu, nv, pos, th, outPaint, inPaint, { loop = true } = {}) {
+  const e = 1e-3, nrm = (u, v) => { const n = cross(sub(pos(u, Math.min(1, v + e)), pos(u, Math.max(0, v - e))), sub(pos(u + e, v), pos(u - e, v))), l = len(n); return l > 1e-12 ? mul(n, 1 / l) : [0, 0, 0] }
+  surface(m, nu, nv, (u, v) => mad(pos(u, v), nrm(u, v), th * 0.5), { loop, paint: outPaint })
+  surface(m, nu, nv, (u, v) => mad(pos(u, v), nrm(u, v), -th * 0.5), { loop, flip: true, paint: inPaint })
 }

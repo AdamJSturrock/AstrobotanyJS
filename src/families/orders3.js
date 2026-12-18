@@ -1,6 +1,7 @@
 // Families of team orders3: the asterid orders, parasites and oddities. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
+import { pinwheel } from '../parts/orders3-bloom.js'
 
 defineFamily({
   id: 'lanternhusk', poster: 3, name: 'Lanternhusks', habitat: 'thicket', echo: 'lantern fruit and nightshades',
@@ -9,4 +10,13 @@ defineFamily({
   genes: { girth: [0.008, 0.015], arms: [3, 7], tiers: [2, 3], husk: [0.05, 0.085, 0.065, 'Lantern size', 'tips'], ripe: [0.3, 1, 0.6, 'Ripeness', 'tips'], rot: [0.1, 0.8, 0.4, 'Rotted to lace', 'tips'], leafSize: [0.1, 0.17, 0.13, 'Leaf size', 'cover'], coverDensity: [0.3, 1],
     beat: [0.15, 0.45], tempo: [0.12, 0.3], spark: [0.2, 0.8], run: [0, 0.3], restless: [0, 0.2], shy: [0.3, 1], breath: [0, 0], throb: [0, 0], veins: [0, 0.3] },
   build: lanternhusk,
+})
+
+defineFamily({
+  id: 'pinwheel', poster: 5, name: 'Pinwheels', habitat: 'bloom', echo: 'gentians and periwinkles',
+  about: 'Buds wound tight as drills open into twisted trumpets, each lobe overlapping the next like the vanes of a pinwheel. A ring of lit hairs stands in every throat, and light chases round the lobes.',
+  height: [0.4, 1.4], skins: { plain: 4, mottled: 1, spotted: 1 }, nouns: ['pinwheel', 'trumpet', 'gentian', 'whorl', 'vane'],
+  genes: { girth: [0.008, 0.014], arms: [3, 8], bloom: [0.1, 0.15, 0.12, 'Flower size', 'tips'], leafSize: [0.09, 0.15, 0.12, 'Leaf size', 'cover'], coverDensity: [0.5, 1.1],
+    ring: [0.5, 1], signal: [0.3, 0.9], sharp: [0.3, 0.8], wave: [0, 0.4], beat: [0, 0.3], tempo: [0.15, 0.4], restless: [0, 0.15], breath: [0, 0], throb: [0, 0], run: [0, 0.3], shy: [0.2, 0.9] },
+  build: pinwheel,
 })
