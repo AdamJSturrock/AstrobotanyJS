@@ -6,6 +6,7 @@ import { vinerow } from '../parts/harvest-vine.js'
 import { gourdfield } from '../parts/harvest-gourd.js'
 import { rootcrop } from '../parts/harvest-root.js'
 import { hedgewall } from '../parts/harvest-hedge.js'
+import { bamboogrove } from '../parts/harvest-bamboo.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -57,4 +58,12 @@ defineFamily({
   height: [1.2, 3.2], skins: { plain: 1 }, palettes: RICH, nouns: ['hedge', 'topiary', 'wall', 'box', 'yew', 'knot'],
   genes: { spread: [0.3, 1], coverDensity: [0.7, 1.3], buds: [70, 200, 130, 'Lit buds', 'tips'], breath: [0.2, 0.6], tempo: [0.06, 0.18], spark: [0.4, 1], signal: [0.1, 0.3], run: [0, 0.3], shy: [0.3, 1], restless: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], dots: [0, 0], wave: [0, 0], veins: [0, 0.2] },
   build: hedgewall,
+})
+
+defineFamily({
+  id: 'bamboogrove', poster: 10, name: 'Bamboogroves', habitat: 'canopy', echo: 'bamboo',
+  about: 'Tall jointed culms, round or square, swollen or zigzag, some clear enough to show the lit pith inside. Papery sheaths wrap the young joints, sprays of narrow leaves hang from the old ones, light climbs from ring to ring, and new shoots push up at the foot like spears.',
+  height: [3, 9], skins: { plain: 4, banded: 1, mottled: 1 }, palettes: RICH, nouns: ['bamboo', 'grove', 'culm', 'cane', 'stand', 'reed'],
+  genes: { arms: [8, 26, 16, 'Culms', 'shape'], girth: [0.006, 0.012, 0.009, 'Culm width', 'shape'], spread: [0.3, 1], lean: [0, 0.8], run: [0.6, 1], signal: [0.3, 0.7], train: [2, 5], sharp: [0.5, 1], dots: [0, 0.4], spark: [0, 0], restless: [0, 0.2], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0], shy: [0, 0.5], veins: [0.2, 0.5] },
+  build: bamboogrove,
 })
