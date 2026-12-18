@@ -1,7 +1,7 @@
 // Families of team swell: bodies that learned to photosynthesise.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, curve, dist, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { implicit, smax, smin } from '../core/implicit.js'
@@ -162,12 +162,33 @@ defineFamily({
   genes: { girth: [0.016, 0.03], arms: [3, 7], tiers: [1, 2], spread: [0.4, 0.9], droop: [0.1, 0.7], wander: [0.2, 0.6], coverLength: [0.3, 0.7], tipSize: [0.9, 1.5], breath: [0.3, 0.8], beat: [0.3, 0.9], tempo: [0.12, 0.35], veins: [0.5, 1] },
   headSize: 0.17, headGap: 1.1,
 })
-/** A taut hanging skin with vessels, nipples and a drop at each. */
-ORGANS.sac = (ctx, m, f, R) => {
-  const { pal, rng } = ctx, o = ctx.once('sac', r => ({ long: r.range(1.2, 2.2), lobes: r.int(1, 4), nozzles: r.int(1, 6), clear: r.chance(0.35), ribs: r.int(5, 9), pinch: r.range(0.12, 0.3) })), hang = frame(f.o, norm(add([0, -1, 0], mul(f.y, 0.25))), f.x), ph = rng.next(); m.at(hang, R)
-  const shape = v => (o.pinch * (1 - v) ** 3 + Math.sin(Math.PI * Math.min(1, v ** 0.8 * 0.97 + 0.02)) ** 0.7 * (0.45 + 0.55 * v)) * 0.85, vein = (a, v) => Math.abs(Math.cos(a * o.ribs / 2 + Math.sin(v * 7 + a) * 0.5)) ** 22
-  if (o.clear) for (let i = 0; i < 12; i++) { const a = i * GOLDEN, q = 0.4 * Math.sqrt(i / 12); turned(m, [Math.cos(a) * q, o.long * rng.range(0.6, 0.85), Math.sin(a) * q], rng.dir(), 0.09, PROFILES.ball, { sides: ctx.sides(8), paint: () => m.flex(0.04, 1, ph).skin(0.7, 0.8).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) }) }
-  surface(m, ctx.k(48, 18), ctx.k(26, 10), (u, v) => { const a = u * TAU, r = shape(v) * (1 + 0.13 * Math.cos(a * o.lobes + 1) * v * (o.lobes > 1 ? 1 : 0) + 0.035 * vein(a, v) * Math.sin(Math.PI * v)); return [Math.cos(a) * r, v * o.long, Math.sin(a) * r] }, { loop: true, glass: o.clear, paint: (u, v, p) => { const k = vein(u * TAU, v) * Math.sin(Math.PI * v) ** 0.5, c = pal.backAt(clamp(0.2 + v * 0.75)); m.flex(0.12, v, ph).skin(o.clear ? 0.85 - k * 0.4 : 0.9, 0.85).ink(ctx.mark(c.map((x, i) => mix(x, pal.throat[i], k * 0.6)), m.world(p), 0.7), 0.6 + 0.4 * v).glow(pal.glow, clamp(k * 0.75 + smooth(0.5, 1, v) * 0.18) * ctx.lit) } })
-  for (let i = 0; i < o.nozzles; i++) { const a = i / o.nozzles * TAU, r = o.nozzles > 1 ? 0.34 : 0, y = o.long * (o.nozzles > 1 ? 0.95 : 1), L = 0.28; tube(m, [[Math.cos(a) * r, y - 0.08, Math.sin(a) * r], [Math.cos(a) * r * 1.15, y + L * 0.5, Math.sin(a) * r * 1.15], [Math.cos(a) * r * 1.2, y + L, Math.sin(a) * r * 1.2]], { sides: ctx.sides(9), radius: t => mix(0.13, 0.055, t ** 0.6) * (1 + 0.3 * smooth(0.8, 1, t)), paint: t => m.flex(0.12, 1, ph).skin(0.7, 0.8).ink(pal.backAt(0.5 + t * 0.5)).glow(pal.glow, t * 0.5 * ctx.lit) }); let y2 = y + L + 0.05; for (let k = 0; k < 3; k++) { const s = 0.06 * (1 - k * 0.22); turned(m, [Math.cos(a) * r * 1.2, y2, Math.sin(a) * r * 1.2], [0, 1, 0], s, PROFILES.drop, { sides: ctx.sides(8), paint: () => m.flex(0.2, 1, ph + k * 0.05).skin(0.9, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }); y2 += 0.2 + k * 0.1 } }
+/** A taut hanging skin with vessels, nipples and a string of drops at each. It hangs from a stalk out of the cane's end,
+ *  which curls over like a crook when the cane points up, so the cane never runs through the sac. */
+ORGANS.sac = (ctx, m, f, R, tip) => {
+  const { pal, rng } = ctx, o = ctx.once('sac', r => ({ long: r.range(1.2, 2.2), lobes: r.int(1, 4), nozzles: r.int(1, 6), clear: r.chance(0.35), ribs: r.int(5, 9), pinch: r.range(0.12, 0.3), drops: r.int(2, 4) })), ph = rng.next()
+  const s0 = v => (o.pinch * (1 - v) ** 3 + Math.sin(Math.PI * Math.min(1, v ** 0.8 * 0.98 + 0.02)) ** 0.7 * (0.45 + 0.55 * v)) * 0.85, vein = (a, v) => Math.abs(Math.cos(a * o.ribs / 2 + Math.sin(v * 7 + a) * 0.5)) ** 22
+  // The stalk: out of the cane's end, turning over until it points down, far enough round that no part of the cane is inside the sac.
+  const b0 = m.b[0], b1 = m.b[1], d = f.y, down = [0, -1, 0], c = -d[1], rc = Math.min(tip?.r ?? R * 0.06, R * 0.12), rk = rc * 1.15, wide = 0.85 * 1.2
+  const out = norm([f.o[0] + d[0] * 0.1, 0, f.o[2] + d[2] * 0.1]), side = sub(out, mul(d, dot(out, d))), n0 = add(sub(down, mul(d, c)), mul(side, 0.35 * (1 - Math.hypot(d[0], d[2])))), n = len(n0) > 1e-3 ? norm(n0) : f.x, turn = Math.acos(clamp(c, -1, 1))
+  const hangAt = q => norm(add(down, mul(n, 0.12 + 0.1 * (1 - c)))), arc = (q, a) => add(f.o, add(mul(d, q * Math.sin(a)), mul(n, q * (1 - Math.cos(a)))))
+  const top = q => mad(arc(q, turn), hangAt(q), R * 0.12), inside = (q, P) => { const E = top(q), h = hangAt(q), w = sub(P, E), v = dot(w, h) / (o.long * R); return v > -0.05 && v < 1.05 && len(sub(w, mul(h, v * o.long * R))) < (wide * Math.sin(Math.PI * clamp(v * 0.9 + 0.1)) ** 0.5 + 0.08) * R + rc }
+  let q = R * 0.12; while (q < R * 1.4 && [0.3, 0.6, 1, 1.5, 2, 2.6].some(s => inside(q, mad(f.o, d, -s * R)))) q += R * 0.06
+  const hang = hangAt(q), E = top(q), N = Math.max(3, Math.round(turn * 4)), path = [mad(f.o, d, -rc * 0.6), ...Array.from({ length: N + 1 }, (_, i) => arc(q, turn * i / N)), mad(E, hang, -R * 0.04), mad(E, hang, R * 0.06)]
+  const T = tip?.node?.t ?? 1; m.skin(0.3, 0.5)
+  limbTube(ctx, m, { nodes: path.map((p, i) => ({ p, r: mix(rc * 0.92, rk, smooth(0, 1, i / (path.length - 1))), flex: b0, phase: b1, t: T })), dir: d }, { sides: 8, dense: 3, color: t => pal.stemAt(T).map((x, i) => mix(x, pal.backAt(0.2)[i], smooth(0.6, 1, t))) })
+  m.bind(b0, b1).at(frame(E, hang, f.x), R)
+  // The top domes in round the stalk, the bottom closes to a point; more rows go to the dome.
+  const V1 = 0.08, cap = s0(V1), rn = rk * 0.85 / R, shape = v => v < V1 ? rn + (cap - rn) * Math.sqrt(1 - (1 - v / V1) ** 2) : s0(v), vOf = w => w < 0.2 ? w / 0.2 * V1 : V1 + (w - 0.2) / 0.8 * (1 - V1)
+  // Clear sacs show their seeds, each hanging on a thread from the end of the stalk.
+  if (o.clear) for (let i = 0; i < 12; i++) { const a = i * GOLDEN, r = 0.4 * Math.sqrt(i / 12), y = o.long * rng.range(0.6, 0.85), e = [Math.cos(a) * r, y, Math.sin(a) * r], at = y => [0, 1, 2].map(k => mix([0, 0.05, 0][k], e[k], (y - 0.05) / (e[1] - 0.05))); rng.dir()
+    tube(m, [0, 0.33, 0.66, 1].map(t => { const p = at(mix(0.05, e[1], t)); return [p[0] * (1 + 0.15 * Math.sin(t * Math.PI)), p[1], p[2] * (1 + 0.15 * Math.sin(t * Math.PI))] }), { sides: 3, cap: 'none', radius: () => 0.012, paint: t => m.flex(0.12, mix(0.05, e[1], t) / o.long * 0.85, ph).skin(0.7, 0.6).ink(pal.threadAt(0.4 + t * 0.6)).glow(pal.glow, t * 0.4 * ctx.lit) })
+    turned(m, e, [0, 1, 0], 0.09, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(0.12, (e[1] + v * 0.18) / o.long * 0.85, ph).skin(0.7, 0.8).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) }) }
+  surface(m, ctx.k(48, 18), ctx.k(26, 10), (u, w) => { const v = vOf(w), a = u * TAU, r = shape(v) * (1 + 0.13 * Math.cos(a * o.lobes + 1) * v * (o.lobes > 1 ? 1 : 0) + 0.035 * vein(a, v) * Math.sin(Math.PI * v)); return [Math.cos(a) * r, v * o.long, Math.sin(a) * r] }, { loop: true, glass: o.clear, paint: (u, w, p) => { const v = vOf(w), k = vein(u * TAU, v) * Math.sin(Math.PI * v) ** 0.5, c = pal.backAt(clamp(0.2 + v * 0.75)); m.flex(0.12, v * 0.85, ph).skin(o.clear ? 0.85 - k * 0.4 : 0.9, 0.85).ink(ctx.mark(c.map((x, i) => mix(x, pal.throat[i], k * 0.6)), m.world(p), 0.7), 0.6 + 0.4 * v).glow(pal.glow, clamp(k * 0.75 + smooth(0.5, 1, v) * 0.18) * ctx.lit) } })
+  // Nipples, and from each a string of drops, every one hanging by its neck from the point of the one above.
+  for (let i = 0; i < o.nozzles; i++) {
+    const a = i / o.nozzles * TAU, r = o.nozzles > 1 ? 0.34 : 0, y = o.long * (o.nozzles > 1 ? 0.95 : 1), L = 0.28, x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r * 1.2
+    tube(m, [[Math.cos(a) * r, y - 0.08, Math.sin(a) * r], [Math.cos(a) * r * 1.15, y + L * 0.5, Math.sin(a) * r * 1.15], [x, y + L, z]], { sides: ctx.sides(9), radius: t => mix(0.13, 0.055, t ** 0.6) * (1 + 0.3 * smooth(0.8, 1, t)), paint: t => m.flex(0.12, mix(0.85, 0.94, t), ph).skin(0.7, 0.8).ink(pal.backAt(0.5 + t * 0.5)).glow(pal.glow, t * 0.5 * ctx.lit) })
+    let y2 = y + L + 0.04; for (let k = 0; k < o.drops; k++) { const s = 0.06 * (1 - k * 0.22), al = mix(0.94, 1, (k + 1) / o.drops); turned(m, [x, y2, z], [0, 1, 0], s, PROFILES.drop, { sides: ctx.sides(8), paint: () => m.flex(0.12, al, ph).skin(0.9, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }); y2 += s * 3.4 }
+  }
   m.at()
 }
