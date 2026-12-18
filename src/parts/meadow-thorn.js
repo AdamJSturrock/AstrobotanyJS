@@ -87,7 +87,7 @@ STEMS.cane = (ctx, m, sk) => {
 export function thornArmour(ctx, m, sk) {
   const { rng, pal, lit, height: H } = ctx
   const o = ctx.once('thornknot', r => ({ kind: r.weighted({ hook: 3, spike: 2, crown: 2 }), size: r.range(0.8, 1.3), gap: r.range(5, 9), leaves: r.chance(0.7), leaf: r.range(0.8, 1.2), tipGlow: r.chance(0.5) }))
-  const canes = sk.limbs.filter(l => l.cane), far = ctx.detail < 0.4, thin = mix(2.8, 1, clamp(ctx.detail * 1.3))
+  const canes = sk.limbs.filter(l => l.cane), far = ctx.detail < 0.4, thin = mix(3.3, 1, clamp(ctx.detail * 1.3))
   for (const l of canes) {
     const N = l.nodes; let s = 0, acc = 0, i = 1, k = 0
     const L = N[N.length - 1].len - N[0].len, step = N[0].r * o.gap * (o.kind === 'crown' ? 0.45 : 1) * thin, prof = o.kind === 'spike' ? [[1, 0], [0.45, 2], [0.15, 5], [0, 7]] : o.kind === 'crown' ? [[1, 0], [0.5, 1.2], [0, 2.4]] : [[1, 0], [0.55, 0.8], [0.25, 1.8], [0, 3]]

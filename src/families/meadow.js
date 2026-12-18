@@ -59,7 +59,7 @@ defineFamily({
   height: [0.7, 1.8], form: { emberdome: 4, emberbroom: 2, embermat: 2, embergnarl: 2 }, stem: { bark: 1 }, cover: { bare: 1 }, tip: { emberberries: 3, splitpod: 2 }, growth: { none: 1 },
   skins: { plain: 4, mottled: 2, spotted: 1 },
   genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.3, 0.8], lean: [0, 0.5], tipSize: [0.8, 1.3], tipCount: [0.08, 0.18] },
-  headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
+  headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true, most: d => 10 + 40 * d }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
 })
 
 defineFamily({
@@ -68,7 +68,7 @@ defineFamily({
   height: [1, 2.4], form: { puffcanopy: 3, puffdome: 3, puffweep: 2, puffvase: 2 }, stem: { wand: 1 }, cover: { bare: 1 }, tip: { pompom: 3, bottlebrush: 2, smokecloud: 2 }, growth: { none: 1 },
   skins: { plain: 4, mottled: 1, banded: 1 },
   genes: { girth: [0.01, 0.018], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.2, 0.7], lean: [0, 0.5], tipSize: [0.9, 1.4], tipCount: [0.55, 0.9] },
-  headSize: 0.13, build: meadowBuild(puffLeaves, { gap: 0.7, mix: true, most: d => 12 + 64 * d }), nouns: ['puff', 'bush', 'brush', 'smoke', 'plume'],
+  headSize: 0.13, build: meadowBuild(puffLeaves, { gap: 0.7, mix: true, most: d => 10 + 64 * d }), nouns: ['puff', 'bush', 'brush', 'smoke', 'plume'],
 })
 
 defineFamily({
