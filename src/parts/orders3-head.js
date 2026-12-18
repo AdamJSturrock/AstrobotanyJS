@@ -1,12 +1,13 @@
 // Heads of the asterid orders: umbels of umbels on ribbed canes.
-import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, leafFrame, nodeAt, orb, out, UP } from './orders3.js'
+import { along, around, droop, leafCloud, leafFrame, nodeAt, orb, out, room, stalked, UP } from './orders3.js'
+import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
 /** A ribbed hollow cane with purple-spotted skin and a swollen sheath at every node. */
@@ -106,9 +107,10 @@ export function sunHead(ctx, m, f, R, o, shape, phase) {
   const h = (x, z) => { const r2 = x * x + z * z; return shape === 'dome' ? d * (1 - r2) : shape === 'sunk' ? -d * (1 - r2) + d * 0.3 * r2 * r2 : shape === 'saddle' ? d * 1.4 * (x * x - z * z) * sad : shape === 'cone' ? d * 2.2 * (1 - Math.sqrt(r2)) : 0.03 * (1 - r2) }
   const nrm = (x, z) => { const e = 0.01; return norm([-(h(x + e, z) - h(x - e, z)) / (2 * e), 1, -(h(x, z + e) - h(x, z - e)) / (2 * e)]) }
   const rim = a => h(Math.cos(a), Math.sin(a))
-  m.at(f, R)
-  // The back: a cup from the stalk to the rim, scaled with bracts.
-  surface(m, ctx.k(36, 16), ctx.k(8, 4), (u, v) => { const a = u * TAU, r = mix(0.16, 1.02, Math.sin(v * Math.PI / 2)), y = mix(-o.cup, rim(a) - 0.02, v ** 1.6); return [Math.cos(a) * r, y, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.flex(0.06, v * 0.5, phase).skin(0.3, 0.4).ink(pal.stemAt(0.55 + v * 0.3), 0.55 + 0.45 * v).glow() })
+  // The head pivots where it sits on its stalk (0.9 of the cup below its middle), so it beats away from the stalk, not along it.
+  m.at(f, R).root([0, -o.cup * 0.9, 0])
+  // The back: a closed bowl from under the stalk's tip to the rim, scaled with bracts; the stalk runs into it.
+  surface(m, ctx.k(36, 16), ctx.k(9, 5), (u, v) => { const a = u * TAU, r = 1.02 * Math.sin(v * Math.PI / 2), y = mix(-o.cup, rim(a) - 0.02, v ** 1.6); return [Math.cos(a) * r, y, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.flex(0.06, v * 0.5, phase).skin(0.3, 0.4).ink(pal.stemAt(0.55 + v * 0.3), 0.55 + 0.45 * v).glow() })
   surface(m, ctx.k(36, 16), ctx.k(8, 4), (u, v) => { const a = u * TAU, r = v * 1.01; return [Math.cos(a) * r, h(Math.cos(a) * r, Math.sin(a) * r) - 0.012, Math.sin(a) * r] }, { loop: true, flip: true, paint: () => m.flex(0.06, 0.5, phase).skin(0.3, 0.4).ink(pal.base, 0.4).glow() })
   const bn = ctx.count(o.bracts)
   for (let i = 0; i < bn; i++) {
@@ -133,6 +135,22 @@ export function sunHead(ctx, m, f, R, o, shape, phase) {
   m.at()
 }
 
+/** Points over a head that sunHead draws on frame f (R its radius): back, face, rays and outer bracts, so other parts keep clear of it. */
+export function headCloud(f, R, o, shape) {
+  const d = o.depth, out = [], P = (x, y, z, r) => out.push({ p: add(add(add(f.o, mul(f.x, x * R)), mul(f.y, y * R)), mul(f.z, z * R)), r: r * R, far: true })
+  const hs = (x, z) => { const r2 = x * x + z * z; return shape === 'dome' ? [d * (1 - r2)] : shape === 'sunk' ? [-d * (1 - r2) + d * 0.3 * r2 * r2] : shape === 'saddle' ? [d * 1.4 * (x * x - z * z), -d * 1.4 * (x * x - z * z)] : shape === 'cone' ? [d * 2.2 * (1 - Math.sqrt(r2))] : shape === 'double' ? [d * (1 - r2), -d * (1 - r2)] : [0.03 * (1 - r2)] }
+  for (let i = 0; i < 32; i++) {
+    const a = i / 32 * TAU, c = Math.cos(a), s = Math.sin(a)
+    for (const rim of hs(c, s)) {
+      for (const v of [0.3, 0.55, 0.8, 1]) { const r = 1.02 * Math.sin(v * Math.PI / 2); P(c * r, mix(-o.cup, rim - 0.02, v ** 1.6), s * r, 0.1) }
+      for (const k of [0.35, 0.7]) for (const y of hs(c * k, s * k)) P(c * k, y + 0.06, s * k, 0.1)
+      if (o.rays) for (const row of [0, 1]) for (const v of [0.5, 1]) { const L = o.ray * (row ? 0.85 : 1) * 1.1, r = 0.95 + v * L; P(c * r, rim - row * 0.03 - (o.rayDroop + row * 0.15) * v * v * L, s * r, 0.13) }
+      const L = (0.2 + o.spiny * 0.16) * (1 + o.spiny * 0.6), e = norm([c, 0.25 - o.spiny * 0.4, s]); for (const t of [0.5, 1]) P(c + e[0] * L * t, rim - 0.04 + e[1] * L * t, s + e[2] * L * t, 0.08)
+    }
+  }
+  return out
+}
+
 /** Spiralheads: one great nodding head, a branching plant of many, a stemless head in a rosette, or a twin head. */
 export function spiralhead(ctx, m) {
   const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ tall: 3, branched: 2, ground: 1.5, twin: 1.5 })), o = ctx.once('head', headKind), shape = ctx.once('leaf', r => ({ ...leafShape(r), wide: r.range(0.9, 1.4), lobes: plan === 'ground' ? r.int(3, 6) : 0, cup: r.range(0, 0.3) }))
@@ -142,11 +160,35 @@ export function spiralhead(ctx, m) {
   else if (plan === 'branched') { const s = G.limb([0, 0, 0], out(a0, 0.05), H * 0.8, { r0: r0 * 1.2, r1: r0 * 0.7, steps: 14, wander: 0.15, flare: 0.4 }); heads.push({ limb: s, R: H * g.head * 0.8 }); for (let i = 0, n = rng.int(3, 6); i < n; i++) { const q = G.at(s, mix(0.35, 0.8, i / n)), a = a0 + i * GOLDEN; heads.push({ limb: G.limb(q.p, out(a, rng.range(0.5, 0.9)), H * rng.range(0.2, 0.4), { r0: q.r * 0.55, r1: q.r * 0.4, steps: 8, wander: 0.2, curl: rng.range(0, 1), curlAxis: droop(a), depth: 1, from: q }), R: H * g.head * rng.range(0.35, 0.6) }) } }
   else heads.push({ limb: G.limb([0, 0, 0], out(a0, rng.range(0.3, 0.6)), H * 0.1, { r0: r0 * 2, r1: r0 * 2, steps: 3, wander: 0 }), R: H * g.head * 1.2, ground: true })
   const sk = G.done()
+  // Heads as slabs round their axis: a side head that would run into one already out grows smaller, so no two rub when they beat.
+  const slabOf = hd => { const q = nodeAt(hd.limb, 1), R = hd.R; return { c: mad(q.p, q.dir, R * o.cup * 0.9), n: q.dir, rho: (o.rays ? 0.95 + o.ray * 1.1 : 1.25) * R, lo: -(o.cup + 0.12 + (o.rays ? Math.max(0, o.rayDroop + 0.15) * o.ray : 0)) * R, hi: ((o.shape === 'cone' ? 2.2 : 1.4) * o.depth + 0.3) * R } }
+  const inside = (p, b, gap) => { const d = sub(p, b.c), h = dot(d, b.n); return h > b.lo - gap && h < b.hi + gap && Math.hypot(...sub(d, mul(b.n, h))) < b.rho + gap }
+  const rim = b => { const x = perp(b.n), z = cross(b.n, x), out = [b.c]; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, e = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))); for (const k of [0.2, 0.4, 0.6, 0.8, 1]) for (const h of [b.lo, 0, b.hi]) out.push(mad(mad(b.c, e, b.rho * k), b.n, h)) } return out }
+  const cloudOf = hd => { const q = nodeAt(hd.limb, 1); return headCloud(frame(mad(q.p, q.dir, hd.R * o.cup * 0.9), q.dir), hd.R, o, o.shape) }
+  const clash = (a, b) => rim(a).some(p => inside(p, b, H * 0.012)) || rim(b).some(p => inside(p, a, H * 0.012))
+  for (let i = 1; i < heads.length; i++) { let k = 0; for (; k < 6 && heads.slice(0, i).some(h => clash(slabOf(heads[i]), slabOf(h))); k++) heads[i].R *= 0.82; if (k === 6 && heads[i].limb.depth) { sk.limbs.splice(sk.limbs.indexOf(heads[i].limb), 1); heads.splice(i--, 1) } } // a branch that ends inside another head is left out
   stock.roots(ctx, m, sk)
   for (const l of sk.limbs) { limbTube(ctx, m, l, { sides: 12, color: (t, T) => ctx.pal.stemAt(0.2 + T * 0.7) }); if (!heads.find(h => h.ground && h.limb === l)) { const pts = l.nodes.map(n => n.p); m.at().bind(0.5, l.nodes[0].phase); hairsOn(ctx, m, l) } }
   // Leaves: big alternate hearts up the stems, or a flat spiny rosette.
-  if (plan === 'ground') for (let i = 0, n = rng.int(9, 14); i < n; i++) { const a = a0 + i * GOLDEN, f = leafFrame([Math.cos(a) * r0, H * 0.01 + i * 0.002 * H, Math.sin(a) * r0], [Math.cos(a), 0.15 - i * 0.01, Math.sin(a)]); m.at().bind(0, 0); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * 1.2 * rng.range(0.8, 1.1), { ...shape, wide: 0.55 }, { phase: i / n, tone: -0.3 })) }
-  else for (const l of sk.limbs) along(l, 0.08, 0.8, H * 0.1 / g.coverDensity, (q, i, k) => { const side = around(q.dir, i * 2.4), f = leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.35)), [0, -0.1, 0])); m.at().bind(q.flex, q.phase); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * (l.depth ? 0.6 : 1), shape, { phase: q.phase + i * 0.1, tone: -0.08, stalk: 0.3 })) })
+  // A rosette lies on the ground in layers, so it moves as one body about its crown: no leaf slides through the one under it.
+  // Under the low side of the head the leaves turn aside or stay short, so the head beats clear of them.
+  if (plan === 'ground') {
+    const L = H * g.leafSize * 1.2, space = room(H * 0.012).add(cloudOf(heads[0])), sh = { ...shape, wide: 0.55 }
+    const put = (i, n, size) => { for (const s of [1, 0.75, 0.55, 0.4]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) { const a = a0 + i * GOLDEN + turn, f = leafFrame([Math.cos(a) * r0, H * 0.01 + i * 0.002 * H, Math.sin(a) * r0], [Math.cos(a), 0.15 - i * 0.01, Math.sin(a)]); if (!space.fits(leafCloud(f, size * s, sh))) continue; m.at().bind(0, 0); quiet(m, 0.3, () => stalked(ctx, m, f, size * s, sh, { phase: i / n, tone: -0.3 })); return } }
+    ride(m, p => [L * 0.04, Math.hypot(p[0], p[2]) / (L * 1.2), a0 / TAU, [0, H * 0.01, 0]], () => { for (let i = 0, n = rng.int(9, 14); i < n; i++) put(i, n, L * rng.range(0.8, 1.1)) })
+  }
+  else {
+    // Each leaf turns round its stem, or shrinks, until it is clear of the heads, the other stems and the leaves already out.
+    const space = room(H * 0.012).stems(sk.limbs)
+    for (const hd of heads) space.add(cloudOf(hd))
+    for (const l of sk.limbs) along(l, 0.08, 0.8, H * 0.1 / g.coverDensity, (q, i, k) => {
+      for (const s of [1, 0.75, 0.55]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+        const side = around(q.dir, i * 2.4 + turn), f = leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.35)), [0, -0.1, 0])), size = H * g.leafSize * mix(1.2, 0.6, i / k) * (l.depth ? 0.6 : 1) * s, cloud = leafCloud(f, size, shape, 0.3)
+        if (!space.fits(cloud)) continue
+        space.add(cloud); m.at().bind(q.flex, q.phase); quiet(m, 0.3, () => stalked(ctx, m, f, size, shape, { phase: q.phase + i * 0.1, tone: -0.08, stalk: 0.3 })); return
+      }
+    })
+  }
   heads.forEach((hd, i) => {
     const q = nodeAt(hd.limb, 1), ph = q.phase + i * 0.13, sh = o.shape === 'double' && !hd.twin ? (rng.chance(0.5) ? 'dome' : 'sunk') : o.shape
     m.at().bind(q.flex, q.phase)

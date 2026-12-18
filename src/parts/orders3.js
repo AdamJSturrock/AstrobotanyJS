@@ -1,6 +1,7 @@
 // Shared kit for the asterid families: stalks, hairs, little orbs and walking along a finished skeleton.
-import { add, clamp, cross, len, lerp, mad, mix, mul, norm, perp, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, dist, dot, len, lerp, mad, mix, mul, norm, perp, steer, sub, TAU } from '../core/math.js'
 import { surface, tube, turned } from '../core/shapes.js'
+import { leaf } from './leaves.js'
 
 export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
 /** Bend axis that makes a limb heading out at azimuth a arch outwards and down (positive angle). */
@@ -62,3 +63,49 @@ export function twoFaced(m, nu, nv, pos, th, outPaint, inPaint, { loop = true } 
 
 /** Run fn, then turn down the glow of everything it drew (leaves light up less than the organs that should). */
 export function quiet(m, k, fn) { const from = m.n; fn(); for (let i = from; i < m.n; i++) m.glowA[i * 4 + 3] *= k }
+
+/**
+ * A leaf on its stalk. leaf() starts the blade `stalk` along its frame, so on its own it hangs in the air off the stem: the petiole
+ * runs from just inside the stem to the blade, on the leaf's own pivot, so stalk and blade bend, beat and sway as one.
+ */
+export function stalked(ctx, m, f, size, shape, opts = {}) {
+  const st = opts.stalk ?? 0.15, phase = opts.phase ?? 0
+  leaf(ctx, m, f, size, shape, opts)
+  if (st > 0) tube(m, [[0, -0.05, 0], [0, st * 0.5, 0.004], [0, st + 0.06, 0.01]], { sides: ctx.sides(5), cap: 'none', radius: t => 0.02 * (1.3 - t * 0.5), paint: t => m.flex(0.14, 0, phase).ink(ctx.pal.leafAt(0.15 + t * 0.1), 0.7).glow() })
+  m.at()
+}
+
+const wid = (w, v) => { const f = clamp(v) * (w.length + 1), i = Math.floor(f), a = i === 0 ? 0 : w[i - 1] ?? 0, b = w[i] ?? 0, t = f - i; return mix(a, b, t * t * (3 - 2 * t)) }
+/** Points over a leaf blade drawn by leaf() on frame f, each with the room it takes up. */
+export function leafCloud(f, size, o, stalk = 0.15) {
+  const out = []
+  for (let j = 1; j <= 6; j++) for (const x of [-1, -0.5, 0, 0.5, 1]) {
+    const v = j / 6, w = wid(x < 0 ? o.left : o.right, v) * o.wide * 0.5 + 0.012, k = x * w * size, y = (stalk + v) * size, z = (Math.abs(x) ** 1.6 * w * o.cup * 2 + o.curl * v * v * 0.4) * size
+    out.push({ p: add(add(add(f.o, mul(f.x, k)), mul(f.y, y)), mul(f.z, z)), r: size * 0.07, far: v > 0.3 })
+  }
+  return out
+}
+/**
+ * Room on a plant, so parts that move by themselves are placed where they touch nothing else: a leaf that lies through
+ * another leaf or a head slides through it as soon as either beats or sways. Parts are clouds of points, stems capsules,
+ * heads slabs round their axis. fits(cloud) is true when the cloud keeps `gap` clear of all of them.
+ */
+export function room(gap) {
+  const groups = [], caps = [], slabs = []
+  const capsule = (p, [a, b, ra, rb]) => { const ab = sub(b, a), t = clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1)); return dist(p, mad(a, ab, t)) - mix(ra, rb, t) }
+  const ball = cloud => { let c = [0, 0, 0]; for (const q of cloud) c = add(c, q.p); c = mul(c, 1 / (cloud.length || 1)); let r = 0; for (const q of cloud) r = Math.max(r, dist(q.p, c) + q.r); return { c, r } }
+  return {
+    stems(limbs) { for (const l of limbs) for (let i = 1; i < l.nodes.length; i++) caps.push([l.nodes[i - 1].p, l.nodes[i].p, l.nodes[i - 1].r, l.nodes[i].r]); return this },
+    slab(c, n, rho, lo, hi) { slabs.push({ c, n, rho, lo, hi }); return this },
+    fits(cloud) {
+      const b = ball(cloud), near = groups.filter(g => dist(g.c, b.c) < g.r + b.r + gap)
+      for (const { p, r, far } of cloud) {
+        for (const g of near) for (const q of g.pts) if (dist(p, q.p) < r + q.r + gap) return false
+        for (const s of slabs) { const d = sub(p, s.c), h = dot(d, s.n); if (h > s.lo - gap - r && h < s.hi + gap + r && len(sub(d, mul(s.n, h))) < s.rho + gap + r) return false }
+        if (far) for (const c of caps) if (capsule(p, c) < r + gap) return false
+      }
+      return true
+    },
+    add(cloud) { if (cloud.length) groups.push({ ...ball(cloud), pts: cloud }); return this },
+  }
+}
