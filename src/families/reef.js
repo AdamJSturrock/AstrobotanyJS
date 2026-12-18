@@ -49,3 +49,11 @@ defineFamily({
   genes: { spread: [0.1, 0.9], arms: [3, 9], girth: [0, 1] },
   headSize: 0.05, build: colony(1), skins: { plain: 5, mottled: 1 }, nouns: ['dome', 'brain', 'boulder', 'cairn', 'maze'],
 })
+
+defineFamily({
+  id: 'shelfreef', name: 'Shelf reefs', habitat: 'reef', echo: 'plate and lettuce corals', water: true,
+  about: 'Thin plates whose edges outgrow their middles and buckle into ruffles, in whorled tiers, spiral stairs, upright rosettes and funnels. The growing edge glows and lets out a fringe.',
+  height: [0.4, 2.4], form: { shelfPagoda: 3, shelfSpiral: 2, shelfLettuce: 3, shelfFunnel: 2 }, stem: { shelfStalk: 1 }, cover: { bare: 1 }, tip: { plate: 1 }, growth: { none: 1 },
+  genes: { tiers: [1, 4], arms: [3, 9], spread: [0.2, 0.9], droop: [-0.4, 0.6], wander: [0.1, 0.5], ruffle: [0, 1, 0.5, 'Ruffle', 'shape'], bulk: [0, 1, 0.5, 'Column', 'shape'] },
+  headSize: 0.1, build: colony(1), skins: { plain: 4, mottled: 2, banded: 1 }, nouns: ['shelf', 'plate', 'lettuce', 'stair', 'tier'],
+})
