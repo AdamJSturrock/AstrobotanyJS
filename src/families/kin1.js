@@ -4,6 +4,7 @@ import { kin1 } from '../parts/kin1.js'
 import { acorns, aerialRoot, beadPod, cistern, coins, figs, fins, hand, kapokHang, kapokShoot, plums, polyp, rain, ribbons, rosette, samaras, scrolls, sinew, sponge, strangler, tassels, windfall } from '../parts/kin1-woods.js'
 import { bells, fireTubes, flames, lampCup, puff, scabbard, seedCone, sparks, truss } from '../parts/kin1-blooms.js'
 import { anemoneCup, brush, cloudPad, clubTop, curtain, emberCone, jelly, larvaCone, parasol, rime, urchins } from '../parts/kin1-cones.js'
+import { acaiCrown, beadWhip, bootScales, clearLeaflet, combFrond, coquitos, fingerFan, lampshaft, pelt, sunShield, threadFan } from '../parts/kin1-palms.js'
 
 kin1('Japanese Maple', {
   name: 'Handmaples', nouns: ['hand', 'palm', 'grasp', 'tier', 'ember'],
@@ -154,3 +155,39 @@ kin1('Paraná Pine', {
   about: 'A long, bare column with its limbs bent up into a shallow bowl, tufts of hard leaves at their ends like the candles of a candelabrum. Further gone, every tuft opens into a cup ringed with arms that reach for the sky and rise as a ring of light passes.',
   genes: { wave: [0.4, 1], ring: [0.4, 1], restless: [0.3, 0.9] },
 }, { organ: anemoneCup, share: 0.75, sprays: 200 })
+
+kin1('Açaí Palm', {
+  name: 'Rosarywhips', nouns: ['rosary', 'whip', 'bead', 'string', 'plume'],
+  about: 'Slender, clustered stems, each ending in a smooth crownshaft under drooping feather fronds, with bunches of dark berries below. Further gone, the leaflets become strings of glossy beads that stream like water weed, the crownshafts swell clear with seeds alight, and the berries turn to lit beads.',
+  genes: { restless: [0.3, 0.9], run: [0.4, 1], signal: [0.2, 0.6] },
+}, { blade: beadWhip, extra: acaiCrown, blades: 900 })
+
+kin1('Bismarck Palm', {
+  name: 'Sunshields', nouns: ['shield', 'disc', 'sun', 'halo', 'wheel'],
+  about: 'A massive palm of the Madagascan savanna with a stout trunk and a round crown of huge, stiff, silver-blue fans. Further gone, every fan becomes a sun shield, a ribbed disc round a pearl with a rim crowded with lit nubs, and the leaf bases on the trunk lie as scales lit in their seams.',
+  genes: { ring: [0.4, 1], wave: [0.3, 0.8], signal: [0.2, 0.6] },
+}, { blade: sunShield, extra: bootScales })
+
+kin1('California Fan Palm', {
+  name: 'Threadskirts', nouns: ['skirt', 'thread', 'petticoat', 'tress', 'fan'],
+  about: 'A tall desert palm under a dense head of fans fringed with white threads, wearing a petticoat of its own dead fans. Further gone, every segment of every fan runs on as a long thread that streams like hair in water, a lit drop at its end, and the petticoat hangs as veils lit along their hems.',
+  genes: { restless: [0.4, 1.1], dots: [0.3, 0.9], signal: [0.3, 0.8] },
+}, { blade: threadFan })
+
+kin1('Chilean Wine Palm', {
+  name: 'Combjars', nouns: ['comb', 'jar', 'cask', 'spine', 'urn'],
+  about: 'The stoutest of palms: a smooth grey trunk like a great jar under a dense crown of feather fronds, small nuts hanging in bunches. Further gone, the trunk becomes a net of crossing strands round a lit core, and the leaflets stiffen into combs of spines that shimmer as a light runs down them.',
+  genes: { run: [0.6, 1], dots: [0.3, 0.8], signal: [0.3, 0.8], sharp: [0.4, 1] },
+}, { blade: combFrond, extra: coquitos, blades: 1000, bark: (ctx, K) => K.A > 0.45 ? 1 : 0 }) // 1: the engine's lattice bark
+
+kin1('Cuban Royal Palm', {
+  name: 'Lampshafts', nouns: ['lamp', 'shaft', 'column', 'chandelier', 'crown'],
+  about: 'A tall, smooth column swelling a little in the middle, topped by a bright green crownshaft and arching fronds. Further gone, the crownshaft swells into a clear lamp with lit seeds inside, the leaflets go clear with lit veins, and chandeliers of lit drops hang below.',
+  genes: { throb: [0.3, 0.8], tempo: [0.15, 0.4], breath: [0.2, 0.6] },
+}, { blade: clearLeaflet, extra: lampshaft })
+
+kin1('Windmill Palm', {
+  name: 'Peltpalms', nouns: ['pelt', 'hand', 'fur', 'grasp', 'mane'],
+  about: 'A small, hardy fan palm whose thin trunk is wrapped in coarse brown fibre, dead fans hanging below a neat head of pleated fans. Further gone, the fibre grows into a pelt of long soft hairs lit at their ends, and the fans part into hands of long fingers that curl at the tips and feel the air.',
+  genes: { restless: [0.8, 1.6], shy: [0.5, 1.5], breath: [0.2, 0.6] },
+}, { blade: fingerFan, extra: pelt })
