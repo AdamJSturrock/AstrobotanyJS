@@ -6,6 +6,7 @@ import { podrattle } from '../parts/orders2-pod.js'
 import { maw } from '../parts/orders2-maw.js'
 import { catkinwood, trunkfruit } from '../parts/orders2-tree.js'
 import { fanwood, wheelwood, wingseed } from '../parts/orders2-canopy.js'
+import { cranebill } from '../parts/orders2-beak.js'
 
 defineFamily({
   id: 'fractalhead', name: 'Fractalheads', habitat: 'meadow', echo: 'romanesco and cauliflower',
@@ -84,4 +85,13 @@ defineFamily({
   genes: { girth: [0.03, 0.05], lean: [0, 0.3], wheel: [0.07, 0.11, 0.09, 'Wheel size', 'tips'],
     ring: [0.6, 1], wave: [0.4, 1], signal: [0.3, 0.8], train: [1, 2], sharp: [0.4, 0.9], spark: [0, 0.2], restless: [0, 0.2], breath: [0, 0.3], run: [0, 0.3], veins: [0.2, 0.5], shy: [0, 1], beat: [0, 0.2], tempo: [0.2, 0.5] },
   build: wheelwood,
+})
+
+defineFamily({
+  id: 'cranebill', name: 'Cranebills', habitat: 'meadow', echo: 'cranesbills and storksbills',
+  about: 'Wiry stems fork in pairs over a rosette of cut leaves, and every fork ends in a flower or a long beak. Ripe beaks split, their five awns roll into springs, and the springs fling their lit seeds: a few are always in the air.',
+  height: [0.4, 1.4], skins: { plain: 5, mottled: 1, banded: 1 }, nouns: ['beak', 'bill', 'spring', 'crane', 'stork', 'sling'],
+  genes: { leaves: [5, 10, 7, 'Leaves', 'cover'], leafSize: [0.1, 0.16, 0.13, 'Leaf size', 'cover'], beak: [0.2, 0.34, 0.26, 'Beak length', 'tips'], flung: [0, 4, 2, 'In the air', 'tips'],
+    restless: [0.3, 0.8], dots: [0.4, 1], spark: [0.3, 0.8], signal: [0.4, 1], train: [2, 5], sharp: [0.6, 1], wave: [0, 0.4], beat: [0, 0.3], tempo: [0.3, 0.8], run: [0, 0.3], shy: [0.2, 1.2], veins: [0.2, 0.5], breath: [0, 0.2] },
+  build: cranebill,
 })
