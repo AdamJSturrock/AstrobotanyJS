@@ -91,16 +91,16 @@ export function chimespire(ctx, m) {
 function tail(ctx, m, pts, R, { bind, sw, tone = 0, lift = 0.25, glowSeam = 0.5, gap = 1 }) {
   const { pal, rng } = ctx
   const w = wood(ctx, m, pts, R, { sides: 10, bind, swing: sw, skin: [0.3, 0.6], color: t => pal.stemAt(0.25 + t * 0.4).map(x => x * 0.6), glow: t => [pal.glow, glowSeam * (0.4 + 0.6 * t) * ctx.lit] })
-  const L = w.fs.length_; let s = 0, row = 0
+  const L = w.fs.length_, lod = 1 / Math.max(0.4, Math.sqrt(ctx.detail)), grid = ctx.detail < 0.5 ? 2 : 3; let s = 0, row = 0
   m.skin(0.35, 0.8, 0.45)
   while (s < L * 0.985) {
     const t = s / L, q = w.at(t), r = q.r, k = Math.max(4, Math.round(ctx.k(r / (ctx.height * 0.008) + 3, 4))), len = r * 1.7 + ctx.height * 0.005, W = TAU * r / k * 0.85, [fl, ph] = bind(t), swing = sw(t)
     for (let j = 0; j < k; j++) {
       const a = (j + (row % 2) * 0.5) / k * TAU, nrm = norm(add(mul(q.x, Math.cos(a)), mul(q.z, Math.sin(a)))), tan = cross(q.dir, nrm), base = add(q.p, mul(nrm, r * 0.88)), up = mul(q.dir, 1), lf = lift * (0.6 + 0.4 * rng.next())
       m.root(base, nrm, true).bind(fl, ph).flex(swing[0], swing[1], swing[2])
-      surface(m, 3, 3, (u, v) => { const x = (u - 0.5) * 2, wd = W * Math.sin(Math.PI * (0.18 + v * 0.82)) ** 0.55 * (1 - v * 0.55), h = len * v; return add(add(base, mul(up, h)), add(mul(tan, x * wd * 0.5), mul(nrm, r * 0.1 + lf * len * v * v - Math.abs(x) ** 2 * wd * 0.18))) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, edge = smooth(0.6, 1, Math.max(x, v)); m.ink(pal.backAt(clamp(tone + 0.15 + v * 0.45 + t * 0.25)).map(c => c * (0.7 + 0.3 * v)), 0.55 + 0.45 * v).glow(pal.glow2, edge * v * 0.35 * ctx.lit) } })
+      surface(m, grid, grid, (u, v) => { const x = (u - 0.5) * 2, wd = W * Math.sin(Math.PI * (0.18 + v * 0.82)) ** 0.55 * (1 - v * 0.55), h = len * v; return add(add(base, mul(up, h)), add(mul(tan, x * wd * 0.5), mul(nrm, r * 0.1 + lf * len * v * v - Math.abs(x) ** 2 * wd * 0.18))) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, edge = smooth(0.6, 1, Math.max(x, v)); m.ink(pal.backAt(clamp(tone + 0.15 + v * 0.45 + t * 0.25)).map(c => c * (0.7 + 0.3 * v)), 0.55 + 0.45 * v).glow(pal.glow2, edge * v * 0.35 * ctx.lit) } })
     }
-    s += len * 0.72 * gap; row++
+    s += len * 0.72 * gap * lod; row++
   }
   return w
 }

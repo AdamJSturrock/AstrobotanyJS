@@ -78,7 +78,7 @@ function jellybell(ctx, m, q, p, R, ph, o) {
   surface(m, ctx.k(o.lobes * 3, 10), ctx.k(5, 3), (u, v) => { const a = u * TAU, [r, y] = shape(v), sc = 1 + 0.12 * Math.sin(a * o.lobes) * smooth(0.7, 1, v); return [Math.cos(a) * r * sc, y - 0.08 * smooth(0.85, 1, v) * Math.abs(Math.sin(a * o.lobes)), Math.sin(a) * r * sc] }, { loop: true, glass: true, paint: (u, v, pp) => { const canal = Math.abs(Math.cos(u * TAU * o.canals / 2)) ** 30, rim = smooth(0.85, 1, v); m.flex(A / R, along(pp[1]), ph).skin(0.8 - canal * 0.3, 1, 0.4).ink(pal.backAt(0.35 + v * 0.55)).glow(rim > 0.5 ? pal.glow2 : pal.glow, (canal * 0.55 * Math.sin(Math.PI * v) + rim * 0.75) * ctx.lit) } })
   turned(m, [0, 0.05, 0], [0, 1, 0], 0.16, PROFILES.drop, { sides: 5, paint: v => m.flex(A / R, along(0.05 + v * 0.6), ph).skin(0.7, 0.8).ink(pal.throat).glow(pal.glow, (0.3 + v * 0.5) * ctx.lit) })
   const [rr, ry] = shape(1)
-  for (let i = 0; i < o.threads; i++) { const a = (i + 0.5) / o.threads * TAU + rng.range(-0.2, 0.2), s = [Math.cos(a) * rr * 0.92, ry, Math.sin(a) * rr * 0.92], L = o.trail * rng.range(0.6, 1.2); tube(m, [s, [s[0] * 1.05, ry + L * 0.5, s[2] * 1.05], [s[0] * 0.95, ry + L, s[2] * 0.95]], { sides: 3, cap: 'point', radius: t => 0.06 * (1 - t * 0.7), paint: t => m.flex(A / R, along(ry + t * L), ph).skin(0.7, 0.6).ink(pal.threadAt(t)).glow(pal.glow2, t * 0.6 * ctx.lit) }) }
+  for (let i = 0, nt = Math.min(o.threads, ctx.count(o.threads) + 1); i < nt; i++) { const a = (i + 0.5) / nt * TAU + rng.range(-0.2, 0.2), s = [Math.cos(a) * rr * 0.92, ry, Math.sin(a) * rr * 0.92], L = o.trail * rng.range(0.6, 1.2); tube(m, [s, [s[0] * 1.05, ry + L * 0.5, s[2] * 1.05], [s[0] * 0.95, ry + L, s[2] * 0.95]], { sides: 3, cap: 'point', radius: t => 0.06 * (1 - t * 0.7), paint: t => m.flex(A / R, along(ry + t * L), ph).skin(0.7, 0.6).ink(pal.threadAt(t)).glow(pal.glow2, t * 0.6 * ctx.lit) }) }
   m.held = false; m.at()
 }
 
@@ -103,7 +103,7 @@ export function jellyblossom(ctx, m) {
   const band = (T, a, p) => smooth(0.86, 0.97, Math.sin(p[1] / r0 * 7 + noise(a * 2 + o, p[1] / r0, 0) * 1.5)) * (1 - T * 0.7)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 14, color: (t, T, a, p) => { const b = band(T, a, p), c = pal.stemAt(0.3 + T * 0.5); return black.map((x, i) => mix(mix(x, c[i] * 0.5, smooth(0.6, 1, T) * 0.6), pal.rim[i] * 0.55, b * 0.6)) } })
   // Bells in clusters from short spurs, all over the finest wood.
-  const fine = sk.limbs.filter(l => l.depth >= 3), want = ctx.count(Math.round(g.bells)), per = Math.max(1, Math.round(want / fine.length / 4)), Rb = H * g.bellSize
+  const fine = sk.limbs.filter(l => l.depth >= 3), want = Math.round(g.bells * Math.max(0.08, ctx.detail * 0.9 + 0.1 * ctx.detail ** 2)), per = Math.max(1, Math.round(want / fine.length / 4)), Rb = H * g.bellSize
   for (const l of fine) for (let c = 0; c < per; c++) {
     const q = on(l, rng.range(0.25, 1)), k = rng.int(3, 5), ph = q.phase + rng.next() * 0.3
     for (let i = 0; i < k; i++) { const R = Rb * rng.range(0.7, 1.25), d = norm(add(around(q.dir, rng.range(0, TAU)), [0, -0.4, 0])), p = add(mad(q.p, d, R * rng.range(1, 2.2)), [0, -R * 0.4, 0]); if (p[1] < R * 4) continue; jellybell(ctx, m, q, p, R, ph + i * 0.08, bo) }
