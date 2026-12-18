@@ -24,6 +24,6 @@ canvas { display: block; width: 100%; height: 100% }
 #hud .count { position: absolute; right: 3.4vw; bottom: 3vw; font-size: 1.1vw; color: #eef3ff; letter-spacing: 0.3em; text-transform: uppercase }
 .label { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font: 400 1.25vw/1.4 "SF Mono", Menlo, monospace; letter-spacing: 0.1em; color: #e8eef0; text-shadow: 0 0 0.5vw rgba(0, 0, 0, 0.8) }
 .label b { color: var(--teal); font-weight: 600 }
-.word.huge { bottom: auto; top: 50%; margin-top: -3.4vw; font-size: 5.4vw; font-weight: 300; letter-spacing: 0.16em;
+.word.huge { bottom: auto; top: 50%; margin-top: -3.4vw; font-size: 5.4vw; font-weight: 400; letter-spacing: 0.16em;
   text-shadow: 0 0 2.4vw rgba(0, 0, 0, 0.9), 0 0 0.6vw rgba(0, 0, 0, 0.8) }
 .word.under { bottom: auto; top: 50%; margin-top: 3.6vw; font-size: 1.7vw; font-weight: 400; text-shadow: 0 0 1.6vw rgba(0, 0, 0, 0.95), 0 0 0.4vw rgba(0, 0, 0, 0.9) }
