@@ -6,7 +6,7 @@ import { ramp, tune } from '../core/color.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { limbTube, STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { lathe, out, res, shade, UP } from './rot.js'
+import { hold, holder, lathe, out, res, shade, UP } from './rot.js'
 
 export const murmurColours = ctx => ctx.once('murmur-colours', rng => {
   const p = ctx.pal
@@ -37,8 +37,9 @@ function hairs(ctx, m, at, n, k) {
 
 // ---------------------------------------------------------------- horn
 
-/** A horn: neck rising from the frame origin along +y, bending over to face +x, flaring to a pleated bell with a membrane in its throat. Units of the bell radius. */
-export function horn(ctx, m, f, R, o) {
+/** A horn: neck rising from the frame origin along +y, bending over to face +x, flaring to a pleated bell with a membrane in its throat. Units of the bell radius.
+ *  Held round the stalk it rises from (rs, local), it beats from there out, membrane and all. */
+export function horn(ctx, m, f, R, o, rs = 0) {
   const { rng, pal } = ctx, C = murmurColours(ctx), lit = ctx.lit, L = o.hornLength, bend = o.bend, n = res(ctx, R, 22, 9), wall = 0.05, ph = rng.range(0, TAU)
   const axis = []; let p = [0, 0, 0]
   for (let i = 0; i <= n; i++) { const t = i / n, th = bend * smooth(0.05, 0.75, t); axis.push(p); p = add(p, mul([Math.sin(th + bend / n * 0.5), Math.cos(th + bend / n * 0.5), 0], L / n)) }
@@ -47,6 +48,7 @@ export function horn(ctx, m, f, R, o) {
   for (let k = 1; k < 4; k++) rows.push({ z: 1, i: n, s: 1, k: k / 4 })
   for (let i = n; i >= 2; i--) rows.push({ z: 2, i, s: i / n })
   const rad = (a, s) => 1 + o.pleat * Math.abs(Math.sin(a * o.pleats / 2)) * s ** 2 + o.ruffle * smooth(0.8, 1, s) * Math.sin(a * o.waves + ph)
+  const held = holder({ rs })
   m.at(f, R).flex(0)
   surface(m, res(ctx, R, 48, 14), rows.length - 1, (u, v) => {
     const q = rows[Math.round(v * (rows.length - 1))], a = u * TAU, F = fs[q.i], rr = r(q.s) * rad(a, q.s), d = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a)))
@@ -54,17 +56,20 @@ export function horn(ctx, m, f, R, o) {
     return mad(F.o, d, rr * (q.z === 0 ? 1 + wall : 1 - wall))
   }, {
     loop: true, paint: (u, v, P) => {
+      hold(m, held, P)
       const q = rows[Math.round(v * (rows.length - 1))], a = u * TAU, pleat = Math.abs(Math.sin(a * o.pleats / 2))
       if (q.z === 2) m.ink(shade(C.inner(0.1 + 0.85 * q.s ** 1.5), 0.7 + 0.3 * pleat), 0.35 + 0.65 * q.s).skin(0.6, 0.6).glow(pal.glow, (1 - q.s) ** 3 * 0.8 * lit)
       else { const band = 0.5 + 0.5 * Math.sin(q.s * o.bands * Math.PI * 2 + 0.6 * noise(Math.cos(a) * 2, q.s * 3, ph)), vein = Math.abs(Math.sin(a * o.pleats / 2 + q.s * 2)) ** 14; m.ink(ctx.mark(shade(C.skin(0.15 + 0.7 * q.s + 0.15 * band), 0.7 + 0.25 * pleat + 0.2 * vein), m.world(P), q.s), 0.6 + 0.4 * q.s).skin(0.45, 0.5).glow(q.z === 1 ? pal.glow2 : null, q.z === 1 ? 0.35 * lit : 0) }
     },
   })
+  m.root([0, 0, 0], UP, true)
   const E = fs[n], beads = ctx.count(Math.round(o.beads * (ctx.load ?? 1)))
-  for (let i = 0; i < beads; i++) { const a = (i + 0.5) / beads * TAU, d = add(mul(E.x, Math.cos(a)), mul(E.z, Math.sin(a))), p = mad(E.o, d, r(1) * rad(a, 1) * (1 + wall * 1.6)); turned(m, p, norm(add(d, mul(E.y, 0.6))), 0.035, PROFILES.nub, { sides: 4, paint: v => m.ink(C.membrane(0.4 + 0.6 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.45 * lit) }) }
+  for (let i = 0; i < beads; i++) { const a = (i + 0.5) / beads * TAU, d = add(mul(E.x, Math.cos(a)), mul(E.z, Math.sin(a))), p = mad(E.o, d, r(1) * rad(a, 1) * (1 + wall * 1.1)); turned(m, p, norm(add(d, mul(E.y, 0.6))), 0.035, PROFILES.nub, { sides: 4, paint: v => m.ink(C.membrane(0.4 + 0.6 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.45 * lit) }) }
   // The membrane across the throat, and hairs between it and the bell.
   const sm = o.membrane, im = Math.round(sm * n), F = fs[im], mf = { o: F.o, x: F.x, y: F.y, z: F.z }
   const at0 = m.f, k0 = m.k
-  m.at({ o: m.world(F.o), x: m.worldDir(F.x), y: m.worldDir(F.y), z: m.worldDir(F.z) }, R)
+  const pivot = m.world([0, 0, 0]), up = m.worldDir([0, 1, 0])
+  m.at({ o: m.world(F.o), x: m.worldDir(F.x), y: m.worldDir(F.y), z: m.worldDir(F.z) }, R).anchor(pivot, up) // the membrane beats with the horn
   membrane(ctx, m, r(sm) * (1 - wall * 1.5), 0, r(sm) * 0.25, o.pleat, o.pleats)
   m.at(at0, k0)
   hairs(ctx, m, (t, a) => { const s = mix(sm + 0.05, 0.85, t), i = Math.round(s * n), G = fs[i], d = add(mul(G.x, Math.cos(a)), mul(G.z, Math.sin(a))); return { p: mad(G.o, d, r(s) * (1 - wall)), n: mul(d, -1), fwd: G.y } }, ctx.count(Math.round(o.hairs * (ctx.load ?? 1))), 0.012)
@@ -74,7 +79,7 @@ export function horn(ctx, m, f, R, o) {
 // ---------------------------------------------------------------- ear
 
 /** An ear: a deep asymmetric scoop facing +y, tall and rolled on one side, a ridge folded inside, a lit canal at the bottom. Sits on the frame origin. */
-export function ear(ctx, m, f, R, o) {
+export function ear(ctx, m, f, R, o, pivot) {
   const { rng, pal } = ctx, C = murmurColours(ctx), lit = ctx.lit, n = res(ctx, R, 14, 7), aT = o.tallSide, wall = 0.05, rows = []
   const depth = 1.05, H = a => 0.35 + 1.1 * Math.max(0, Math.cos(a - aT)) ** 1.3 + 0.12 * Math.cos(2 * (a - aT) + 1), E = a => 1 + 0.38 * Math.cos(a - aT) ** 2 - 0.12 * Math.sin(a - aT) ** 2
   // Outer wall from the back up to the rim, the rolled rim, the inner wall down into the canal.
@@ -84,6 +89,7 @@ export function ear(ctx, m, f, R, o) {
   rows.push({ z: 3, t: 0, r: 0, y: -depth * 0.85 })
   const roll = a => 0.06 + 0.1 * Math.max(0, Math.cos(a - aT))
   m.at(f, R).flex(0)
+  if (pivot) m.anchor(pivot.o, pivot.y)
   lathe(m, res(ctx, R, 56, 16), rows, {
     warp: (a, q) => {
       const h = H(a), ridge = q.z === 2 ? 0.07 * Math.exp(-(((q.t - 0.62) / 0.08) ** 2)) * Math.max(0, Math.cos(a - aT + 0.4)) : 0
@@ -96,20 +102,23 @@ export function ear(ctx, m, f, R, o) {
     },
   })
   m.at(f, R)
+  if (pivot) m.anchor(pivot.o, pivot.y)
   membrane(ctx, m, 0.16, -depth * 0.72, 0.03)
-  hairs(ctx, m, (t, a) => { const s = mix(0.15, 0.55, t), r = 0.06 + 0.88 * Math.sin(s * Math.PI / 2) ** 0.85, h = H(a), y = (-depth * (1 - s) ** 1.3 + wall) * (0.6 + 0.4 * h) + (h - 1) * 0.3 * s * s, d = [Math.cos(a), 0, Math.sin(a)]; return { p: [d[0] * r * (1 - wall), y, d[2] * r * (1 - wall)], n: mul(d, -1), fwd: UP } }, ctx.count(Math.round(o.hairs * (ctx.load ?? 1))), 0.01)
+  // Hairs root on the inner wall itself, found by the same shape as the wall, a little sunk into it.
+  hairs(ctx, m, (t, a) => { const s = mix(0.15, 0.55, t), r = (0.06 + 0.88 * Math.sin(s * Math.PI / 2) ** 0.85) * E(a) * (1 - wall) + 0.01, h = H(a), ridge = 0.07 * Math.exp(-(((s - 0.62) / 0.08) ** 2)) * Math.max(0, Math.cos(a - aT + 0.4)), y = (-depth * (1 - s) ** 1.3 + wall) * (0.6 + 0.4 * h) + (h - 1) * 0.45 * s * s + ridge, d = [Math.cos(a), 0, Math.sin(a)]; return { p: [d[0] * r, y, d[2] * r], n: mul(d, -1), fwd: UP } }, ctx.count(Math.round(o.hairs * (ctx.load ?? 1))), 0.01)
   m.at()
 }
 
 // ---------------------------------------------------------------- dish
 
 /** A shallow dish facing +y, a beaded rim, and a feed spike held at its focus by three struts, its tip lit. */
-export function dish(ctx, m, f, R, o) {
+export function dish(ctx, m, f, R, o, pivot) {
   const { rng, pal } = ctx, C = murmurColours(ctx), lit = ctx.lit, n = res(ctx, R, 12, 6), d = o.dishDepth, wall = 0.035, rows = []
   for (let i = 0; i <= n; i++) { const t = i / n; rows.push({ z: 0, t, r: 0.12 + 0.88 * t, y: d * t * t - wall }) }
   for (let k = 1; k < 4; k++) { const b = k / 4 * Math.PI; rows.push({ z: 1, t: 1, r: 1 + Math.sin(b) * wall, y: d - wall * Math.cos(b) }) }
   for (let i = n; i >= 0; i--) { const t = i / n; rows.push({ z: 2, t, r: t, y: d * t * t + wall * 0.2 }) }
   m.at(f, R).flex(0)
+  if (pivot) m.anchor(pivot.o, pivot.y)
   lathe(m, res(ctx, R, 56, 16), rows, {
     warp: (a, q) => [q.r * (1 + 0.025 * Math.sin(a * o.waves) * q.t ** 2), q.y + (q.z === 2 ? 0.006 * Math.sin(q.t * 40) : 0)],
     paint: (a, q, p) => {
@@ -136,6 +145,17 @@ export const murmurOptions = (rng, g = {}) => ({
 })
 export const murmurOpts = ctx => ctx.once('murmur', rng => murmurOptions(rng, ctx.g))
 
+/**
+ * Roughly where a head sits and how far it reaches, as a ball { c, r } (world), from the top of its stalk p, the stalk's way y
+ * and its size R: enough for a family to keep neighbouring heads from growing into each other.
+ */
+export const headBall = (ctx, kind, p, y, R) => {
+  const o = murmurOpts(ctx), a = o.listen, e = o.lift, face = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]
+  if (kind === 'horn') { const b = R * 0.42; return { c: mad(mad(p, y, b * o.hornLength * 0.55), face, b * o.hornLength * 0.35), r: b * 1.15 } }
+  const b = R * 0.5, knuckle = mad(p, y, Math.max(R * 0.08, (R * 1.15 - p[1]) / Math.max(0.3, y[1])))
+  return kind === 'ear' ? { c: mad(knuckle, face, b * 0.9), r: b * 1.6 } : { c: mad(knuckle, face, b * 0.3), r: b * 1.08 }
+}
+
 /** Where a funnel faces: the plant's listening bearing, lifted a little, with a small error of its own. */
 export const facing = (ctx, rng) => { const o = murmurOpts(ctx), a = o.listen + rng.range(-0.18, 0.18), e = o.lift + rng.range(-0.1, 0.1); return norm([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]) }
 
@@ -146,9 +166,10 @@ const turnTo = (ctx, m, f, R, behind) => {
   tube(m, [f.o, knuckle, mad(knuckle, dir, R * 0.24)], { sides: ctx.sides(8), cap: 'round', radius: t => R * mix(0.08, 0.11, Math.sin(t * Math.PI)), paint: t => m.ink(mixc(C.stalk(0.9), C.skin(0.2), t), 0.8).glow() })
   return frame(back, dir, f.y)
 }
-ORGANS.horn = (ctx, m, f, R) => { const o = murmurOpts(ctx), dir = facing(ctx, ctx.rng), side = norm(sub(dir, mul(f.y, dot(dir, f.y)))); horn(ctx, m, { o: f.o, y: f.y, x: len(side) > 0.1 ? side : perp(f.y), z: cross(len(side) > 0.1 ? side : perp(f.y), f.y) }, R * 0.42, o) }
-ORGANS.ear = (ctx, m, f, R) => ear(ctx, m, turnTo(ctx, m, f, R * 0.5, 1.02), R * 0.5, murmurOpts(ctx))
-ORGANS.dish = (ctx, m, f, R) => dish(ctx, m, turnTo(ctx, m, f, R * 0.5, 0.04), R * 0.5, murmurOpts(ctx))
+// Each beats about the top of its stalk, where its knuckle or neck starts.
+ORGANS.horn = (ctx, m, f, R, tip) => { const o = murmurOpts(ctx), dir = facing(ctx, ctx.rng), side = norm(sub(dir, mul(f.y, dot(dir, f.y)))); horn(ctx, m, { o: f.o, y: f.y, x: len(side) > 0.1 ? side : perp(f.y), z: cross(len(side) > 0.1 ? side : perp(f.y), f.y) }, R * 0.42, o, (tip?.r ?? 0) * 1.35 / (R * 0.42)) }
+ORGANS.ear = (ctx, m, f, R) => ear(ctx, m, turnTo(ctx, m, f, R * 0.5, 1.02), R * 0.5, murmurOpts(ctx), { o: f.o, y: f.y })
+ORGANS.dish = (ctx, m, f, R) => dish(ctx, m, turnTo(ctx, m, f, R * 0.5, 0.04), R * 0.5, murmurOpts(ctx), { o: f.o, y: f.y })
 
 /** Sinew stalks: tendons running their length, a gloss on them, swelling to a knuckle at the top. */
 STEMS.sinew = (ctx, m, sk) => {
@@ -173,8 +194,11 @@ FORMS.chorus = (rng, g) => {
 /** A row: a rhizome creeping in an arc, stalks rising from it, graded from one end to the other like pipes. */
 FORMS.pipes = (rng, g) => {
   const G = new Grower(rng), H = g.height, r = H * g.girth, n = clamp(Math.round(g.arms * 1.5), 4, 10), ratio = mix(0.82, 0.92, rng.next()), a0 = rng.range(0, TAU), R0 = H * mix(1.1, 1.7, g.spread), arc = rng.range(0.8, 1.5)
+  // Neighbours stand far enough apart for their heads (g.room of each head's size across), the arc opening out to fit them.
+  const cap = i => H * 0.3 * ratio ** i * (g.tipSize ?? 1) * (g.room ?? 0), at = [0]
+  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.max(arc / (n - 1), (cap(i - 1) + cap(i)) * 1.08 / R0))
   for (let i = 0; i < n; i++) {
-    const s = ratio ** i, a = a0 + (i / (n - 1) - 0.5) * arc, p = [Math.cos(a) * R0 - Math.cos(a0) * R0, 0, Math.sin(a) * R0 - Math.sin(a0) * R0]
+    const s = ratio ** i, a = a0 + at[i] - at[n - 1] / 2, p = [Math.cos(a) * R0 - Math.cos(a0) * R0, 0, Math.sin(a) * R0 - Math.sin(a0) * R0]
     G.limb(p, out(a, 0.08), H * mix(0.3, 1, s), { r0: r * mix(0.5, 1, s), r1: r * mix(0.5, 1, s) * 0.7, steps: 12, wander: g.wander * 0.2, rise: 0.5, flare: g.flare })
     Object.assign(G.tips[G.tips.length - 1], { cap: H * 0.3 * s, order: i })
   }

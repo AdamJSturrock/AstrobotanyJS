@@ -10,7 +10,7 @@ import { moss, woodCentre } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
 import { HEAD_ROOM, orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
-import { murmurColours, murmurOpts } from '../parts/rot-murmur.js'
+import { headBall, murmurColours, murmurOpts } from '../parts/rot-murmur.js'
 import '../parts/rot-wyrm.js'
 import { curve } from '../core/math.js'
 import { tube as tubeAlong } from '../core/shapes.js'
@@ -222,16 +222,16 @@ defineFamily({
   },
 })
 
-/** Lance leaves round a foot, arching out and down, veined. */
+/** Lance leaves round a foot, arching out and down, veined. Rooted on the foot, so they swell with it. */
 function leaves(ctx, m, p, n, L) {
   const { rng, pal } = ctx, C = orbColours(ctx)
-  m.at().bind(0, 0).skin(0.6, 0.4).glow()
+  m.at().bind(0, 0).skin(0.6, 0.4).glow().root([p[0], 0, p[2]], UP, false)
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + rng.range(-0.3, 0.3), d = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)], l = L * rng.range(0.7, 1.2), w = l * rng.range(0.12, 0.2), ph = rng.next()
     surface(m, ctx.k(4, 2), ctx.k(10, 5), (u, v) => { const s = u * 2 - 1, wv = w * Math.sin(Math.PI * Math.min(1, v * 1.1)) ** 0.7, arch = Math.sin(v * Math.PI * 0.8) * l * 0.35 - v * v * l * 0.25; return [p[0] + d[0] * v * l + side[0] * s * wv, Math.max(0.002, arch + Math.abs(s) * wv * 0.3), p[2] + d[2] * v * l + side[2] * s * wv] },
       { thin: true, paint: (u, v) => { const mid = smooth(0.15, 0, Math.abs(u - 0.5)); m.flex(l * 0.08, v, ph).ink(shade(pal.leafAt(0.15 + 0.7 * v), 0.8 + 0.3 * mid), 0.5 + 0.5 * v) } })
   }
-  m.flex(0)
+  m.flex(0).at()
 }
 
 defineFamily({
@@ -242,17 +242,31 @@ defineFamily({
   palettes: ['Bruised plum', 'Salt rose', 'Copper dusk', 'Dust lily', 'Pearl moth', 'Coral noon', 'Royal rot', 'Ember reef', 'Night orchid', 'Jade smoke', 'Verdigris', 'Mango shade', 'Blood moon', 'Hot spring'],
   nouns: ['murmur', 'ear', 'horn', 'choir', 'echo', 'hush'],
   build(ctx, m) {
-    const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('murmur').rng, o = murmurOpts(ctx), C = murmurColours(ctx), H = ctx.height
+    // The forms are told how much room each head needs across, so a row of pipes spaces its stalks to fit them.
+    const room = { horn: 0.5, ear: 0.85, dish: 0.58 }[ctx.genome.tip] ?? 0.6
+    const sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height, room }), size = ctx.g.tipSize ?? 1, rng = ctx.fork('murmur').rng, o = murmurOpts(ctx), C = murmurColours(ctx), H = ctx.height
     stock.stem(ctx, m, sk)
     ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), 4)
     const feet = sk.limbs.filter(l => !l.depth).map(l => l.nodes[0])
     if (sk.row && feet.length > 1) { // the rhizome the row stands on
       const pts = curve(feet.map(n => [n.p[0], n.r * 0.6, n.p[2]]), ctx.k(30, 10)), r0 = feet[0].r
-      m.at().bind(0, 0).flex(0).skin(0.35, 0.5); tubeAlong(m, pts, { sides: ctx.sides(10), cap: 'round', radius: t => r0 * mix(1.1, 0.6, t) * (1 + 0.2 * Math.sin(t * 40)), paint: (t, a, p) => m.ink(C.stalk(0.15 + 0.2 * t), ctx.ground(p) * 0.8).glow() })
+      m.at().bind(0, 0).flex(0).skin(0.35, 0.5); stemTube(m, pts, { sides: ctx.sides(10), cap: 'round', radius: t => r0 * mix(1.1, 0.6, t) * (1 + 0.2 * Math.sin(t * 40)), paint: (t, a, p) => m.ink(C.stalk(0.15 + 0.2 * t), ctx.ground(p) * 0.8).glow() })
     } else cords(ctx.fork('cords'), m, feet.map(n => ({ p: n.p })), { reach: 0.22, per: [3, 5], width: 0.004, glow: 0.15, color: C.stalk })
     for (const n of feet) leaves(ctx.fork('leaf' + feet.indexOf(n)), m, n.p, rng.int(2, 4), H * rng.range(0.06, 0.12))
     const other = { horn: 'ear', ear: 'dish', dish: 'horn' }[ctx.genome.tip] ?? 'horn'
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[o.second && i % 3 === 2 ? other : ctx.genome.tip](ctx.fork('ear' + i), m, frame(t.p, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
+    // Neighbouring heads keep out of each other: the smaller of two that would meet gives way a little, so the series still reads.
+    const kinds = sk.tips.map((t, i) => o.second && i % 3 === 2 ? other : ctx.genome.tip), Rs = sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size), R0 = [...Rs]
+    for (let pass = 0; pass < 10; pass++) {
+      let moved = false
+      for (let i = 0; i < Rs.length; i++) for (let j = i + 1; j < Rs.length; j++) {
+        const A = headBall(ctx, kinds[i], sk.tips[i].p, sk.tips[i].dir, Rs[i]), B = headBall(ctx, kinds[j], sk.tips[j].p, sk.tips[j].dir, Rs[j])
+        if (len(sub(A.c, B.c)) > A.r + B.r + H * 0.015) continue
+        const [a, b] = Rs[i] < Rs[j] ? [i, j] : [j, i]
+        if (Rs[a] > R0[a] * 0.6) { Rs[a] *= 0.92; moved = true } else if (Rs[b] > R0[b] * 0.8) { Rs[b] *= 0.92; moved = true }
+      }
+      if (!moved) break
+    }
+    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[kinds[i]](ctx.fork('ear' + i), m, frame(t.p, t.dir), Rs[i], t) })
   },
 })
 
