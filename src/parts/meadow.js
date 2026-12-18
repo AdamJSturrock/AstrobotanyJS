@@ -1,6 +1,6 @@
 // Shared kit for the meadow families: walked curves, blades, leaves, and a build that still honours the genome's parts,
 // so a cross that hands one of these families a foreign stem or head keeps working.
-import { add, clamp, cross, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, lerp, mad, mix, mul, norm, rotate, sub, TAU } from '../core/math.js'
 import { frames, surface, tube } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
@@ -106,6 +106,24 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
   for (let k = 0; k < P.length; k++) { const p = P[k], n = N[k]; paint?.((k % cols) / nu, Math.floor(k / cols) / nv, p, n); m.v(p[0], p[1], p[2], n[0], n[1], n[2]) }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (mask?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = base + j * cols + i; m.quad(a, a + cols, a + cols + 1, a + 1) }
   m.thin(false)
+}
+
+/**
+ * A limb's stem drawn exactly as limbTube draws it, but every ring pivots on its own centre and sways with its own spot, however
+ * unevenly the limb's nodes are spaced (a coiled frond, a cane bent into a hoop). limbTube finds a ring's pivot by node count
+ * rather than by length, so on such limbs the pivot sits off the ring and the stem lurches when it breathes, dragging
+ * everything riding it. Options as limbTube: sides, dense, swell(t, T), color(t, T, a, p), glow(t, T, a, p) and tube's.
+ */
+export function stemTube(ctx, m, l, { sides = 10, dense = 2, swell, color, glow, ...opts } = {}) {
+  const pts = curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(4, Math.round((l.nodes.length - 1) * dense * ctx.fine)))
+  const look = (t, k) => { const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return mix(pts[i][k], pts[i + 1][k], f - i) } // limbTube's own mapping
+  const fs = frames(pts.map(p => p.slice(0, 3))), row = new Map(fs.map((f, i) => [f.t, i])), at = t => row.get(t) ?? fs.length - 1
+  m.at()
+  tube(m, fs, {
+    sides: ctx.sides(sides), cap: 'round', keepRoot: true, ...opts,
+    radius: t => look(t, 3) * (swell ? swell(t, look(t, 6)) : 1),
+    paint: (t, a, p) => { const i = at(t), T = look(t, 6); m.root(fs[i].o, fs[i].y, false).bind(pts[i][4], pts[i][5]).flex(0); const g = glow?.(t, T, a, p); g ? m.glow(g[0], g[1]) : m.glow(); m.ink(ctx.mark(color ? color(t, T, a, p) : ctx.pal.stemAt(T), p, T), ctx.ground(p)) },
+  })
 }
 
 /**
