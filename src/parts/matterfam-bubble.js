@@ -4,7 +4,6 @@ import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
 import { Grower } from '../core/skeleton.js'
-import { stock } from '../grow.js'
 import { limbTube } from './stems.js'
 import { arm } from './arms.js'
 import { ride } from './ride.js'
@@ -212,16 +211,16 @@ function spawnStrand(ctx, m, attachP, flex, stemPh, L, eggR, phase, doubleStrand
       attachP[2] + ctx.drift[2] * L * driftK * t * t + Math.sin(q) * w,
     ]
   })
-  const ne = Math.max(3, Math.min(13, Math.round(L / Math.max(1e-4, eggR * 3.1))))
+  const ne = Math.max(3, Math.min(13, Math.round(L / Math.max(1e-4, eggR * (doubleStrand ? 2.6 : 3.1)))))
   const eggs = []
   for (let i = 0; i < ne; i++) {
     const t = mix(0.07, 0.96, (i + 0.5) / ne), s = atPath(pts, t)
     const size = eggR * mix(0.68, 1.18, Math.sin(Math.PI * clamp(t * 0.92 + 0.06)) ** 0.55) * rng.range(0.86, 1.14)
-    eggs.push({ p: s.p, r: size, t, side: [0, 0, 0] })
-    if (doubleStrand && i > 0 && i < ne - 1 && rng.chance(0.45)) {
-      const a = i * GOLDEN + q, sr = size * rng.range(0.68, 0.92)
-      eggs.push({ p: [s.p[0] + Math.cos(a) * (size + sr) * 0.52, s.p[1] - size * 0.25, s.p[2] + Math.sin(a) * (size + sr) * 0.52], r: sr, t, side: [Math.cos(a), 0, Math.sin(a)] })
-    }
+    if (!doubleStrand || i === 0) { eggs.push({ p: s.p, r: size, t }); continue }
+    // Twin strands: two lines of eggs wound round the mucus core in a double helix, each egg still pressed on the core.
+    const a = q + i * 1.05, sr = size * rng.range(0.78, 0.94), k = (size + sr) * 0.3
+    eggs.push({ p: [s.p[0] + Math.cos(a) * k, s.p[1], s.p[2] + Math.sin(a) * k], r: size, t })
+    eggs.push({ p: [s.p[0] - Math.cos(a) * k, s.p[1] - size * 0.5, s.p[2] - Math.sin(a) * k], r: sr, t })
   }
 
   m.at().bind(flex, stemPh)
@@ -292,11 +291,11 @@ export function buildSpawnwillow(ctx, m) {
     for (let i = 0; i < arms; i++) {
       const f = G.at(trunk, mix(0.68, 1, (i + 0.4) / arms)), a = a0 + i * GOLDEN + rng.range(-0.2, 0.2)
       const side = [-Math.sin(a), 0, Math.cos(a)], L = H * mix(0.52, 0.85, g.spread) * rng.range(0.78, 1.12)
-      const b = G.limb(f.p, outDir(a, 0.48), L, { r0: f.r * 0.58, r1: H * 0.0045, steps: 15, wander: 0.28, bend: [mul(side, -1), -(1.45 + clamp(g.droop, 0.1, 1) * 0.65)], depth: 1, from: f })
+      const b = G.limb(f.p, outDir(a, 0.48), L, { r0: f.r * 0.58, r1: H * 0.0045, steps: 15, wander: 0.28, bend: [side, -(1.45 + clamp(g.droop, 0.1, 1) * 0.65)], depth: 1, from: f })
       boughs.push(b)
       if (rng.chance(0.55)) {
         const q = G.at(b, rng.range(0.32, 0.62)), a2 = a + rng.sign() * rng.range(0.45, 0.9), s2 = [-Math.sin(a2), 0, Math.cos(a2)]
-        boughs.push(G.limb(q.p, outDir(a2, 0.72), L * 0.52, { r0: q.r * 0.65, r1: H * 0.0035, steps: 10, wander: 0.3, bend: [mul(s2, -1), -1.3], depth: 2, from: q }))
+        boughs.push(G.limb(q.p, outDir(a2, 0.72), L * 0.52, { r0: q.r * 0.65, r1: H * 0.0035, steps: 10, wander: 0.3, bend: [s2, -1.3], depth: 2, from: q }))
       }
     }
   } else if (kind === 'cypress') {
@@ -307,17 +306,17 @@ export function buildSpawnwillow(ctx, m) {
       for (let i = 0; i < k; i++) {
         const a = a0 + t * 1.1 + i / k * TAU + rng.range(-0.22, 0.22), side = [-Math.sin(a), 0, Math.cos(a)]
         const L = H * mix(0.54, 0.26, t / tiers) * mix(0.75, 1.15, g.spread)
-        boughs.push(G.limb(f.p, outDir(a, 1.05), L, { r0: f.r * 0.56, r1: H * 0.004, steps: 12, wander: 0.25, bend: [mul(side, -1), -(0.85 + clamp(g.droop, 0.1, 1) * 0.55)], depth: 1, from: f }))
+        boughs.push(G.limb(f.p, outDir(a, 1.05), L, { r0: f.r * 0.56, r1: H * 0.004, steps: 12, wander: 0.25, bend: [side, -(0.85 + clamp(g.droop, 0.1, 1) * 0.55)], depth: 1, from: f }))
       }
     }
   } else if (kind === 'arch') {
     const side = [-Math.sin(a0), 0, Math.cos(a0)]
-    const trunk = G.limb([0, 0, 0], outDir(a0, 0.25), H * 1.25, { r0: r0 * 1.1, r1: r0 * 0.18, steps: 20, wander: 0.2, flare: 1.1, bend: [mul(side, -1), -1.55] })
+    const trunk = G.limb([0, 0, 0], outDir(a0, 0.25), H * 1.25, { r0: r0 * 1.1, r1: r0 * 0.18, steps: 20, wander: 0.2, flare: 1.1, bend: [side, -1.55] })
     boughs.push(trunk)
     for (let i = 0; i < arms; i++) {
       const f = G.at(trunk, mix(0.42, 0.94, (i + 0.5) / arms)), sg = i % 2 ? 1 : -1, a = a0 + sg * rng.range(0.65, 1.45), s2 = [-Math.sin(a), 0, Math.cos(a)]
       const L = H * mix(0.32, 0.55, g.spread) * rng.range(0.75, 1.1)
-      boughs.push(G.limb(f.p, outDir(a, 0.72), L, { r0: f.r * 0.58, r1: H * 0.004, steps: 12, wander: 0.3, bend: [mul(s2, -1), -1.35], depth: 1, from: f }))
+      boughs.push(G.limb(f.p, outDir(a, 0.72), L, { r0: f.r * 0.58, r1: H * 0.004, steps: 12, wander: 0.3, bend: [s2, -1.35], depth: 1, from: f }))
     }
   } else {
     const trunks = rng.int(3, 4)
@@ -326,7 +325,7 @@ export function buildSpawnwillow(ctx, m) {
       const t = G.limb([Math.cos(a) * r0 * 1.2, 0, Math.sin(a) * r0 * 1.2], outDir(a, 0.32), H * rng.range(0.55, 0.72), { r0: r0 * 0.75, r1: r0 * 0.34, steps: 12, wander: 0.35, flare: 0.7, tip: false })
       for (let j = 0, m2 = Math.max(2, Math.round(arms / trunks)); j < m2; j++) {
         const f = G.at(t, mix(0.65, 1, (j + 0.5) / m2)), a2 = a + (j - (m2 - 1) / 2) * 0.85 + rng.range(-0.2, 0.2), s2 = [-Math.sin(a2), 0, Math.cos(a2)]
-        boughs.push(G.limb(f.p, outDir(a2, 0.55), H * mix(0.42, 0.72, g.spread) * rng.range(0.8, 1.1), { r0: f.r * 0.62, r1: H * 0.004, steps: 12, wander: 0.28, bend: [mul(s2, -1), -(1.3 + clamp(g.droop, 0.1, 1) * 0.6)], depth: 1, from: f }))
+        boughs.push(G.limb(f.p, outDir(a2, 0.55), H * mix(0.42, 0.72, g.spread) * rng.range(0.8, 1.1), { r0: f.r * 0.62, r1: H * 0.004, steps: 12, wander: 0.28, bend: [s2, -(1.3 + clamp(g.droop, 0.1, 1) * 0.6)], depth: 1, from: f }))
       }
     }
   }
@@ -348,7 +347,7 @@ export function buildSpawnwillow(ctx, m) {
       glow: (t, T, a) => [pal.glow, Math.max(0, -Math.sin(a * 6 + t * 10)) ** 6 * smooth(0.25, 0.85, T) * 0.14 * ctx.lit],
     })
   }
-  stock.roots(ctx, m, sk)
+  groundRoots(ctx, m, sk)
 
   // Mire cypress knees rising around the wet base.
   if (kind === 'cypress' || rng.chance(0.45)) {
@@ -376,24 +375,56 @@ export function buildSpawnwillow(ctx, m) {
 
   // Sparse drooping marsh-willow leaves on the upper boughs for botanical framing.
   const nLeaves = ctx.count(Math.min(70, spots.length * 2))
+  // They hang down and out from their bough, and are left off where they would lie along another limb.
   for (let i = 0; i < nLeaves && spots.length; i++) {
-    const s = spots[Math.floor(rng.next() * spots.length)], a = i * GOLDEN
-    const d = norm(add(add(s.dir, [Math.cos(a) * 0.65, -0.15, Math.sin(a) * 0.65]), [0, 0.1, 0]))
-    willowLeaf(ctx, m, add(s.p, [0, s.r * 1.1, 0]), d, H * rng.range(0.06, 0.12), s.flex, s.phase, a / TAU)
+    const s = spots[Math.floor(rng.next() * spots.length)], a = i * GOLDEN, x = perp(s.dir), z = cross(s.dir, x)
+    const d = norm(add(add(add(mul(x, Math.cos(a) * 0.7), mul(z, Math.sin(a) * 0.7)), [0, -0.6, 0]), mul(s.dir, 0.3)))
+    const p = add(s.p, [0, s.r * 1.1, 0]), L = H * rng.range(0.05, 0.095), far = H * 0.014 + L * 0.1
+    let ok = true
+    for (let t = 0.2; t <= 1.001 && ok; t += 0.2) {
+      const q = mad(p, d, L * t)
+      if (L * t < s.r * 2.2) continue
+      for (const l of sk.limbs) { for (let k = 1; k < l.nodes.length && ok; k++) ok = segDist(q, l.nodes[k - 1].p, l.nodes[k].p) - Math.max(l.nodes[k - 1].r, l.nodes[k].r) > far; if (!ok) break }
+    }
+    if (ok) willowLeaf(ctx, m, p, d, L, s.flex, s.phase, a / TAU)
   }
 
   // Curtain of frogspawn strands hanging strictly clear of the ground.
   const want = ctx.count(clamp(Math.round(g.strands ?? 36), 14, 48))
   const eggR = H * 0.0135 * clamp(g.eggSize ?? 1, 0.65, 1.45), doubleStrand = ctx.once('double', r => r.chance(0.45))
+  // Each strand hangs clear of every bough below the spot it hangs from, so it never swings or stretches through the bark.
   for (let i = 0; i < want && spots.length; i++) {
-    const s = spots[Math.floor((i + rng.next() * 0.85) / want * spots.length) % spots.length]
-    const room = s.p[1] - H * 0.08
-    if (room < H * 0.14) continue
-    const L = Math.min(room, H * rng.range(0.28, 0.72) * (0.65 + 0.5 * s.t))
-    const ph = Math.atan2(s.p[2], s.p[0]) / TAU + rng.range(-0.08, 0.08)
-    spawnStrand(ctx, m, s.p, s.flex, s.phase, L, eggR * rng.range(0.82, 1.2), ph, doubleStrand)
+    for (let tries = 0; tries < 3; tries++) {
+      const s = spots[Math.floor((i + rng.next() * 0.85 + tries * 0.37) / want * spots.length) % spots.length]
+      const room = s.p[1] - H * 0.08, er = eggR * rng.range(0.82, 1.2)
+      if (room < H * 0.14) continue
+      const pad = y => er * 1.5 + H * 0.014 + y * 0.1
+      const L = freeDrop(sk.limbs, s.p, Math.min(room, H * rng.range(0.28, 0.72) * (0.65 + 0.5 * s.t)), s.r * 2.6 + pad(0) * 1.3, pad)
+      if (L < H * 0.12) continue
+      const ph = Math.atan2(s.p[2], s.p[0]) / TAU + rng.range(-0.08, 0.08)
+      spawnStrand(ctx, m, s.p, s.flex, s.phase, L, er, ph, doubleStrand)
+      break
+    }
   }
   m.at()
+}
+
+/** Distance from point p to the segment a-b. */
+const segDist = (p, a, b) => { const ab = sub(b, a), t = clamp((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2], 0, Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2])) / Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]); return dist(p, mad(a, ab, t)) }
+
+/** How far something can hang straight down from p before it would brush a limb, ignoring the first `skip` metres where it hangs. */
+function freeDrop(limbs, p, L, skip, pad) {
+  const n = 28
+  for (let i = 1; i <= n; i++) {
+    const y = L * i / n
+    if (y < skip) continue
+    const q = [p[0], p[1] - y, p[2]], need = pad(y)
+    for (const l of limbs) for (let k = 1; k < l.nodes.length; k++) {
+      const a = l.nodes[k - 1], b = l.nodes[k]
+      if (segDist(q, a.p, b.p) - Math.max(a.r, b.r) * 1.15 < need) return Math.max(0, y - need * 1.5)
+    }
+  }
+  return L
 }
 
 // ---------------------------------------------------------------------------
@@ -487,7 +518,7 @@ export function buildFoambush(ctx, m) {
   }
 
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  groundRoots(ctx, m, sk)
   // Dry gnarled woody vent stems.
   m.skin(0.08, 0.16, 0)
   for (const l of sk.limbs) {
