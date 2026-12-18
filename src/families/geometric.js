@@ -2,6 +2,7 @@
 import { defineFamily } from './registry.js'
 import '../parts/angular.js'
 import { cubebloom } from '../parts/geometric-crystal.js'
+import { toruswort } from '../parts/geometric-ring.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -10,4 +11,13 @@ defineFamily({
   genes: { cubes: [0, 1, 0.6, 'Cubes', 'shape'], pits: [0.7, 1.2, 1, 'Pit depth', 'shape'], twin: [0, 0.8, 0.3, 'Twinned cubes', 'shape'], burrs: [0, 1.5, 0.7, 'Burrs on the edges', 'shape'], crowns: [1.5, 4.5, 3, 'Arm crowns', 'tips'], tendrils: [4, 9], tendrilLength: [0.6, 1.4], curl: [0.4, 1.3],
     breath: [0, 0.3], beat: [0, 0.3], tempo: [0.15, 0.4], restless: [0.3, 1.2], run: [0.5, 1], signal: [0.2, 0.6], spark: [0.2, 0.7], sharp: [0.4, 0.9], ring: [0, 0], dots: [0, 0.4], veins: [0, 0] },
   build: cubebloom,
+})
+
+defineFamily({
+  id: 'toruswort', poster: 21, name: 'Toruses', habitat: 'bloom', echo: 'smoke rings and the mouths of sea anemones',
+  about: 'Ringed stalks out of a rosette of crescent leaves, each crowned by a ring that rolls its light round itself, from the outside over into the lit hole, as a smoke ring turns.',
+  height: [0.5, 2.6], skins: { plain: 3, banded: 1, mottled: 1 }, roots: { none: 3, web: 1 }, nouns: ['ring', 'halo', 'hoop', 'torus', 'wheel'],
+  genes: { arms: [1, 5, 3, 'Stalks', 'shape'], leaves: [3, 8, 5, 'Crescent leaves', 'shape'], girth: [0.008, 0.016], spread: [0.2, 1], tipSize: [0.8, 1.3],
+    beat: [0.3, 0.8], tempo: [0.12, 0.3], breath: [0.1, 0.5], run: [0.6, 1], train: [2.2, 2.25], signal: [0.12, 0.35], sharp: [0.3, 0.8], restless: [0.4, 1.2], ring: [0, 0.4], spark: [0, 0], dots: [0, 0] },
+  build: toruswort,
 })
