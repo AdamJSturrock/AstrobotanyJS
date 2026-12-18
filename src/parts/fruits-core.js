@@ -12,6 +12,11 @@ export const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1])
 export const tint = (c, k) => [clamp(c[0] * k), clamp(c[1] * k), clamp(c[2] * k)]
 export const outDir = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
 export const safeFrame = (o, y = UP, hint = null) => frame(o, len(y) > 1e-6 ? norm(y) : UP, hint)
+/** Safe horizontal outward unit vector from c (never collapses near the Y axis). */
+export const horizOut = (c, fallback = 0) => {
+  const l = Math.hypot(c[0], c[2])
+  return l > 1e-3 ? [c[0] / l, 0, c[2] / l] : [Math.cos(fallback), 0, Math.sin(fallback)]
+}
 
 // Watertight turned profiles: start and end at radius 0 so solid meshes never leave open rings.
 export const CLOSED_BALL = [[0, 0], [0.58, 0.14], [0.94, 0.56], [1, 1], [0.84, 1.54], [0.46, 1.88], [0, 2]]
@@ -159,7 +164,7 @@ export function ripeTone(pal, ripe, v = 0.5, side = 0.5, unripe = null, target =
 }
 
 /** Deep saturated jewel tint for translucent glass skins so they stay rich instead of chalky white. */
-export const glassTint = (pal, ripe, v = 0.5, side = 0.5) => tint(mixc(pal.backAt(clamp(0.22 + v * 0.32)), ripeTone(pal, ripe, v, side), 0.7), 0.72)
+export const glassTint = (pal, ripe, v = 0.5, side = 0.5) => tint(mixc(pal.backAt(clamp(0.18 + v * 0.3)), ripeTone(pal, ripe, v, side), 0.78), 0.64)
 
 /** Build a tree skeleton's woody limbs as watertight part = 0 stems with optional bark flutes or horizontal cherry bands. */
 export function barkLimbs(ctx, m, limbs, { ribs = 6, band = 0, dark = 1, glow = 0.15, pale = 0 } = {}) {
@@ -192,11 +197,105 @@ export function hangFruit(m, attachP, axis, flex, stemPh, span, swing, ph, fn) {
   m.at().bind(flex, stemPh).root(attachP, ax, true)
   m.held = true
   ride(m, p => {
-    const d = clamp(dist(p, attachP) / Math.max(1e-4, span))
+    // Only vertices forward of attachP along ax swing; the buried stalk collar stays locked to the bark.
+    const d = clamp(dot(sub(p, attachP), ax) / Math.max(1e-4, span))
     return [swing, d, ph, attachP, flex, stemPh]
   }, fn)
   m.held = false
   m.at()
+}
+
+/** Spatial vertex grid over a PlantMesh: snaps mounts onto exact bark vertices and prevents any part brushing another piece. */
+export class MeshGrid {
+  constructor(m, H) {
+    this.m = m
+    this.cell = Math.max(H * 0.018, 1e-4)
+    this.map = new Map()
+    this.indexed = 0
+    this.sync()
+  }
+  key(i, j, k) { return ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) | 0 }
+  sync() {
+    const P = this.m.posA, c = this.cell, map = this.map
+    for (let i = this.indexed; i < this.m.n; i++) {
+      const h = this.key(Math.floor(P[i * 3] / c), Math.floor(P[i * 3 + 1] / c), Math.floor(P[i * 3 + 2] / c))
+      const l = map.get(h); l ? l.push(i) : map.set(h, [i])
+    }
+    this.indexed = this.m.n
+  }
+  /** True when no vertex below ignoreFrom lies within rad of p, except inside skipR of skipP. */
+  clear(p, rad, skipP = null, skipR = 0, ignoreFrom = 1e9) {
+    const P = this.m.posA, c = this.cell, K = Math.ceil(rad / c)
+    const cx = Math.floor(p[0] / c), cy = Math.floor(p[1] / c), cz = Math.floor(p[2] / c)
+    const r2 = rad * rad, s2 = skipR * skipR
+    for (let dx = -K; dx <= K; dx++) for (let dy = -K; dy <= K; dy++) for (let dz = -K; dz <= K; dz++) {
+      const list = this.map.get(this.key(cx + dx, cy + dy, cz + dz)); if (!list) continue
+      for (let q = 0; q < list.length; q++) {
+        const i = list[q]
+        if (i >= ignoreFrom) continue
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
+        const d2 = (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2
+        if (d2 >= r2) continue
+        if (skipP && (x - skipP[0]) ** 2 + (y - skipP[1]) ** 2 + (z - skipP[2]) ** 2 < s2) continue
+        return false
+      }
+    }
+    return true
+  }
+  /** Snap target onto the exact nearest stiff stem vertex in [minIdx, maxIdx) within maxR. */
+  snapStem(target, maxR, minIdx = 0, maxIdx = this.m.n) {
+    const P = this.m.posA, R = this.m.rootA, B = this.m.bindA, c = this.cell
+    const K = Math.ceil(maxR / c), cx = Math.floor(target[0] / c), cy = Math.floor(target[1] / c), cz = Math.floor(target[2] / c)
+    let best = maxR * maxR, hit = -1
+    for (let k = 0; k <= K; k++) {
+      for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) for (let dz = -k; dz <= k; dz++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== k) continue
+        const list = this.map.get(this.key(cx + dx, cy + dy, cz + dz)); if (!list) continue
+        for (let q = 0; q < list.length; q++) {
+          const i = list[q]
+          if (i < minIdx || i >= maxIdx || R[i * 7 + 6] !== 0 || B[i * 4 + 2] > 1e-5) continue
+          const d2 = (P[i * 3] - target[0]) ** 2 + (P[i * 3 + 1] - target[1]) ** 2 + (P[i * 3 + 2] - target[2]) ** 2
+          if (d2 < best) { best = d2; hit = i }
+        }
+      }
+      if (hit >= 0 && Math.sqrt(best) <= k * c) break
+    }
+    if (hit < 0) return null
+    const p = [P[hit * 3], P[hit * 3 + 1], P[hit * 3 + 2]]
+    const center = [R[hit * 7], R[hit * 7 + 1], R[hit * 7 + 2]]
+    return { i: hit, p, center, flex: B[hit * 4], phase: B[hit * 4 + 1] }
+  }
+  /** True when every vertex written since `from` keeps `gap` clear of earlier vertices outside `skipR` of `skipP`. */
+  fitAdded(from, gap, skipP, skipR, minY = -1e9) {
+    const P = this.m.posA, s2 = skipR * skipR
+    for (let i = from; i < this.m.n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
+      if (y < minY) return false
+      if (skipP && (x - skipP[0]) ** 2 + (y - skipP[1]) ** 2 + (z - skipP[2]) ** 2 < s2) continue
+      if (!this.clear([x, y, z], gap, skipP, skipR, from)) return false
+    }
+    return true
+  }
+}
+
+/** Buried stalk entry slightly inside a snapped bark surface vertex, staying within the safe joint collar. */
+export function stalkStart(snap, H) {
+  const d = dist(snap.p, snap.center)
+  if (d < 1e-5) return snap.p
+  return lerp(snap.p, snap.center, Math.min(0.42, (H * 0.007) / d))
+}
+
+/** Build a part via fn(), rolling back cleanly if any vertex brushes earlier geometry outside the joint collar. */
+export function placePart(m, grid, attachP, skipR, gap, fn, minY = -1e9) {
+  const from = m.n, lens = [m.solid.length, m.veil.length, m.clear.length]
+  fn()
+  if (!grid.fitAdded(from, gap, attachP, skipR, minY)) {
+    m.n = from; m.solid.length = lens[0]; m.veil.length = lens[1]; m.clear.length = lens[2]
+    m.at().thin(false).glass(false).flex(0).glow()
+    return false
+  }
+  grid.sync()
+  return true
 }
 
 /** Wrap a seated fruit (on trunk, bough or crown top) into one rigid-sway part riding its attach point. */
@@ -278,9 +377,10 @@ export function fruitLeaf(ctx, m, f, L, W, { cup = 0.2, curl = 0.28, serr = 0, t
     return [x * w, v * L, Math.abs(x) ** 1.5 * w * cup + curl * v * v * L * 0.22]
   }, {
     thin: true,
-    paint: (u, v) => {
+    paint: (u, v, p) => {
       const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.22, x)
-      if (stem) m.root([0, v * L, curl * v * v * L * 0.22], UP, false)
+      // Root on the blade itself so leaves flutter in wind without ballooning sideways or perturbing nearby mounts.
+      if (stem) m.root(p, UP, false)
       m.flex(flex * L, v, ph).skin(0.58, 0.65).ink(tint(pal.leafAt(clamp(0.14 + tone + v * 0.44 + x * 0.12)), 0.78 + 0.22 * mid), 0.62 + 0.38 * v).glow(pal.glow, mid * v * glow * lit)
     },
   })
@@ -301,7 +401,7 @@ export function lobedLeaf(ctx, m, f, size, { lobes = 5, depth = 0.45, cup = 0.18
     thin: true,
     paint: (u, v, p) => {
       const th = (u - 0.5) * 2 * Th, vein = lobe(th) ** 40
-      if (stem) m.root([0, p[1], p[2]], UP, false)
+      if (stem) m.root(p, UP, false)
       m.flex(flex, v, ph).skin(0.64, 0.55).ink(mixc(pal.leafAt(clamp(0.2 + tone + v * 0.26)), pal.rim, vein * 0.32), 0.62 + 0.38 * v).glow(pal.glow, vein * glow * lit)
     },
   })
@@ -341,27 +441,33 @@ export function splitHull(m, nu, nvA, nvB, nvC, { openAngle = 0.9, thick = 0.18,
   })
 }
 
-/** Natural foliage canopy along twigs: alternating lateral leaves on upper sides + soft tip cluster, leaving hanging fruit clear below. */
-export function foliageCanopy(ctx, m, limbs, L, W, { per = 4, serr = 0, cup = 0.22, curl = 0.35, glow = 0.08, tone = 0, spread = 0.7 } = {}) {
+/** Natural foliage canopy along twigs: organic alternating sprays on upper sides + soft tip rosette, leaving hanging fruit clear below. */
+export function foliageCanopy(ctx, m, limbs, L, W, { per = 4, serr = 0, cup = 0.22, curl = 0.35, glow = 0.08, tone = 0, spread = 0.75 } = {}) {
   const count = Math.max(2, ctx.count(per))
   for (const l of limbs) {
     const n = l.nodes.length
     if (n < 2) continue
     for (let k = 0; k < count; k++) {
-      const frac = mix(0.28, 0.96, k / Math.max(1, count - 1)), idx = Math.min(n - 1, Math.max(1, Math.round(frac * (n - 1))))
+      const frac = mix(0.22, 0.94, k / Math.max(1, count - 1)), idx = Math.min(n - 1, Math.max(1, Math.round(frac * (n - 1))))
       const nd = l.nodes[idx], prev = l.nodes[idx - 1], dir = norm(sub(nd.p, prev.p))
       const side = norm(cross(dir, UP).some(v => Math.abs(v) > 1e-4) ? cross(dir, UP) : perp(dir))
-      const sc = mix(1.12, 0.72, frac) * (0.85 + 0.3 * ((k * 0.618 + nd.phase * 5) % 1))
+      const h = (k * 0.618 + nd.phase * 5) % 1
+      const sc = mix(1.18, 0.76, frac) * (0.86 + 0.3 * h)
       m.bind(nd.flex, nd.phase)
       for (const sgn of [-1, 1]) {
-        const upBias = 0.42 + 0.25 * (1 - frac), ld = norm(add(mul(dir, 0.55), add(mul(side, sgn * spread), [0, upBias, 0])))
+        const upBias = 0.48 + 0.34 * ((h + (sgn > 0 ? 0.37 : 0)) % 1), lat = spread * (0.78 + 0.42 * ((h * 2.1 + (sgn > 0 ? 0.5 : 0)) % 1))
+        const ld = norm(add(mul(dir, 0.48 + 0.22 * (1 - frac)), add(mul(side, sgn * lat), [0, upBias, 0])))
         const hint = norm(cross(ld, UP).some(v => Math.abs(v) > 1e-4) ? cross(ld, UP) : side)
-        fruitLeaf(ctx, m, safeFrame(nd.p, ld, hint), L * sc, W * sc, { cup, curl, serr, tone: tone + (sgn > 0 ? 0.04 : 0), glow, flex: 0.14, ph: nd.phase + k * 0.11 + (sgn > 0 ? 0.05 : 0), stem: true })
+        fruitLeaf(ctx, m, safeFrame(mad(nd.p, UP, nd.r * 0.4), ld, hint), L * sc, W * sc, { cup, curl: curl * (0.8 + 0.4 * h), serr, tone: tone + (sgn > 0 ? 0.05 : -0.02), glow, flex: 0.14, ph: nd.phase + k * 0.11 + (sgn > 0 ? 0.05 : 0), stem: true })
       }
     }
-    const e = l.nodes[n - 1], ld = norm(add(l.dir, [0, 0.35, 0]))
+    const e = l.nodes[n - 1], side = norm(cross(l.dir, UP).some(v => Math.abs(v) > 1e-4) ? cross(l.dir, UP) : perp(l.dir))
     m.bind(e.flex, e.phase)
-    fruitLeaf(ctx, m, safeFrame(e.p, ld, perp(ld)), L * 0.76, W * 0.76, { cup, curl: curl * 0.85, serr, tone: tone + 0.06, glow, flex: 0.15, ph: e.phase + 0.3, stem: true })
+    for (let i = 0; i < 3; i++) {
+      const off = (i - 1) * 0.68, ld = norm(add(mul(l.dir, 0.72), add(mul(side, off), [0, 0.42 + (i === 1 ? 0.18 : 0), 0])))
+      const hint = norm(cross(ld, UP).some(v => Math.abs(v) > 1e-4) ? cross(ld, UP) : side)
+      fruitLeaf(ctx, m, safeFrame(e.p, ld, hint), L * (i === 1 ? 0.88 : 0.76), W * (i === 1 ? 0.88 : 0.76), { cup, curl: curl * 0.85, serr, tone: tone + i * 0.03, glow, flex: 0.15, ph: e.phase + 0.2 + i * 0.09, stem: true })
+    }
   }
 }
 

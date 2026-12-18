@@ -3,36 +3,9 @@
 import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { surface, tube, turned } from '../core/shapes.js'
-import { calyxStar, CLOSED_BALL, CLOSED_DROP, CLOSED_SEED, CLOSED_SPIKE, DOWN, glassTint, innerCore, mixc, nectarDrop, ripenessOf, ripeTone, safeFrame, seal, splitHull, tint, UP } from './fruits-core.js'
+import { calyxStar, CLOSED_BALL, CLOSED_DROP, CLOSED_SEED, CLOSED_SPIKE, DOWN, glassTint, innerCore, MeshGrid, mixc, nectarDrop, ripenessOf, ripeTone, safeFrame, seal, splitHull, tint, UP } from './fruits-core.js'
 
 export const FRUIT_KINDS = ['berry', 'drupe', 'pome', 'citrus', 'pod', 'nut', 'cone', 'aggregate', 'multiple', 'gourd', 'capsule', 'trunk']
-
-/** Spatial vertex grid so placed fruits never brush a neighbour limb or part (which would slip in tears.mjs). */
-function makeGrid(m, H) {
-  const cell = Math.max(H * 0.035, 1e-4), map = new Map(), P = m.posA
-  const key = (i, j, k) => ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) | 0
-  for (let i = 0; i < m.n; i++) {
-    const h = key(Math.floor(P[i * 3] / cell), Math.floor(P[i * 3 + 1] / cell), Math.floor(P[i * 3 + 2] / cell))
-    const l = map.get(h); l ? l.push(i) : map.set(h, [i])
-  }
-  return {
-    clear(c, rad, skipP, skipR) {
-      const K = Math.ceil(rad / cell), cx = Math.floor(c[0] / cell), cy = Math.floor(c[1] / cell), cz = Math.floor(c[2] / cell)
-      const r2 = rad * rad, s2 = skipR * skipR
-      for (let dx = -K; dx <= K; dx++) for (let dy = -K; dy <= K; dy++) for (let dz = -K; dz <= K; dz++) {
-        const list = map.get(key(cx + dx, cy + dy, cz + dz)); if (!list) continue
-        for (let q = 0; q < list.length; q++) {
-          const i = list[q], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
-          const d2 = (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2
-          if (d2 >= r2) continue
-          if (skipP && (x - skipP[0]) ** 2 + (y - skipP[1]) ** 2 + (z - skipP[2]) ** 2 < s2) continue
-          return false
-        }
-      }
-      return true
-    },
-  }
-}
 
 /** Collect candidate attachment vertices on the built plant (stems preferred, trunk-biased for cauliflory). */
 function gatherSites(m, H, isTrunk) {
@@ -369,7 +342,7 @@ function bindToHost(m, v, p0, axis, span, swing, ph, from) {
       R[j + 3] = ax[0]; R[j + 4] = ax[1]; R[j + 5] = ax[2]; R[j + 6] = 1
       B[i * 4] = B[v * 4]; B[i * 4 + 1] = B[v * 4 + 1]
       if (swing > 0) {
-        const d = Math.hypot(P[i * 3] - p0[0], P[i * 3 + 1] - p0[1], P[i * 3 + 2] - p0[2])
+        const d = (P[i * 3] - p0[0]) * ax[0] + (P[i * 3 + 1] - p0[1]) * ax[1] + (P[i * 3 + 2] - p0[2]) * ax[2]
         B[i * 4 + 2] = swing; S[i * 4 + 3] = clamp(d / Math.max(1e-4, span)); B[i * 4 + 3] = ph
       } else {
         B[i * 4 + 2] = 0; S[i * 4 + 3] = 0; B[i * 4 + 3] = ph
@@ -411,7 +384,7 @@ export function runFruitPass(ctx, m) {
   const sites = gatherSites(m, H, isTrunk)
   if (!sites.length) return
 
-  const grid = makeGrid(m, H), P = m.posA, N = m.norA, limit = T0 + budget
+  const grid = new MeshGrid(m, H), P = m.posA, N = m.norA, limit = T0 + budget
   const want = Math.max(2, Math.round(amount * 26 * Math.max(0.25, ctx.detail)))
   const placed = [], gap = H * 0.014, rootless = (ctx.g.hover || 0) + (ctx.g.roam || 0) + (ctx.g.roll || 0) + (ctx.g.spin || 0) > 0
   const hangRatio = { berry: 0.9, drupe: 0.75, pome: 0.7, citrus: 0.55, pod: 0.85, nut: 0.15, cone: 0.5, aggregate: 0.75, multiple: 0.55, gourd: 0.9, capsule: 0.85, trunk: 0.08 }[kind] ?? 0.7
@@ -471,7 +444,13 @@ export function runFruitPass(ctx, m) {
       m.n = from; m.solid.length = lens[0]; m.veil.length = lens[1]; m.clear.length = lens[2]
       break
     }
+    const collar = Math.min(Math.max(r * (seated ? 0.85 : 0.55), H * 0.022), H * 0.028)
+    if (!grid.fitAdded(from, H * 0.0095, p0, collar, rootless ? -1e9 : H * 0.02)) {
+      m.n = from; m.solid.length = lens[0]; m.veil.length = lens[1]; m.clear.length = lens[2]
+      continue
+    }
     bindToHost(m, v, p0, ax, span, (seated || rootless) ? 0 : Math.min(span * 0.24, H * 0.035), ph, from)
+    grid.sync()
     placed.push({ c, r: bound })
   }
   m.at().thin(false).glass(false).flex(0).glow()
