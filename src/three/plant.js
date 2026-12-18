@@ -5,8 +5,14 @@ import { plantMaterials } from './material.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */
 export function toGeometry(d) {
-  const g = new THREE.BufferGeometry(), a = (name, array, size, n) => g.setAttribute(name, new THREE.BufferAttribute(array, size, n))
-  a('position', d.position, 3); a('normal', d.normal, 3); a('ink', d.ink, 4, true); a('glow', d.glow, 4, true); a('skin', d.skin, 4, true); a('bind', d.bind, 4, true); a('root', d.root, 4, true); g.setIndex(new THREE.BufferAttribute(d.index, 1))
+  // WebGPU gives a mesh eight vertex buffers and an instanced field takes one, so fields of one type share a buffer:
+  // colour, glow and skin in one; pivot, ride and rise in another.
+  const g = new THREE.BufferGeometry(), n = d.count, a = (name, array, size, norm) => g.setAttribute(name, new THREE.BufferAttribute(array, size, norm))
+  const pack = (Type, names, lists) => { const o = new Type(n * 4 * lists.length), w = lists.length * 4; for (let i = 0; i < n; i++) for (let k = 0; k < lists.length; k++) for (let c = 0; c < 4; c++) o[i * w + k * 4 + c] = lists[k][i * 4 + c]; const b = new THREE.InterleavedBuffer(o, w); names.forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(b, 4, k * 4, true))) }
+  a('position', d.position, 3); a('normal', d.normal, 3); a('bind', d.bind, 4, true)
+  pack(Uint8Array, ['ink', 'glow', 'skin'], [d.ink, d.glow, d.skin])
+  pack(Int16Array, ['root', 'ride', 'rise'], [d.root, d.ride ?? new Int16Array(n * 4), d.rise ?? new Int16Array(n * 4)])
+  g.setIndex(new THREE.BufferAttribute(d.index, 1))
   if (d.solidCount) g.addGroup(0, d.solidCount, 0)
   if (d.thinCount) g.addGroup(d.solidCount, d.thinCount, 1)
   if (d.glassCount) g.addGroup(d.solidCount + d.thinCount, d.glassCount, 2)
