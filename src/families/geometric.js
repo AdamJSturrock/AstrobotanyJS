@@ -6,6 +6,7 @@ import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
 import { combtree, gridwood, stairtree } from '../parts/geometric-grid.js'
+import { spongecube } from '../parts/geometric-sponge.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -95,4 +96,13 @@ defineFamily({
   genes: { girth: [0.028, 0.045], cell: [0.06, 0.1, 0.08, 'Cell size', 'shape'],
     breath: [0.2, 0.6], beat: [0, 0.3], tempo: [0.2, 0.5], spark: [0.4, 1], run: [0.3, 0.7], signal: [0.2, 0.5], ring: [0.2, 0.7], restless: [0.2, 0.6], sharp: [0.3, 0.7] },
   build: combtree,
+})
+
+defineFamily({
+  id: 'spongecube', poster: 17, name: 'Spongecubes', habitat: 'reef', echo: 'glass sponges and the reef that lives in them', water: true,
+  about: 'Cubes carved into a fractal of square holes, stacked, clustered or balanced on an edge. The tunnels glow from within, an anemone lives in every great hole, and lit tufts in the small ones.',
+  height: [0.5, 3], skins: { plain: 1 }, roots: { none: 3, web: 1 }, nouns: ['sponge', 'block', 'reef', 'warren', 'cube'],
+  genes: { tendrils: [8, 16], tendrilLength: [1.6, 2.8], curl: [0.3, 1], tipSize: [0.8, 1.2],
+    breath: [0.1, 0.5], wave: [0.3, 0.9], restless: [0.4, 1.2], ring: [0.2, 0.7], run: [0.3, 0.7], signal: [0.15, 0.4], spark: [0, 0.4], sharp: [0.3, 0.7] },
+  build: spongecube,
 })
