@@ -122,7 +122,8 @@ STEMS.gorgonin = (ctx, m, sk) => {
   m.skin(0.45, 0.55)
   for (const l of sk.limbs) {
     const thin = l.nodes.reduce((a, q) => Math.max(a, q.r), 0) < r0 * 0.3
-    limbTube(ctx, m, evenLimb(l), { sides: l.depth === 0 ? 10 : thin ? 5 : 7, dense: l.link ? 1.5 : 1.4, cap: l.link ? 'none' : 'round', color: (t, T) => { const k = clamp(1 - (l.nodes[0].r / r0) * 1.4); return blend(pal.stemAt(clamp(T * 0.7 + 0.15)), pal.top, k * 0.5) } })
+    const fine = thin || l.link ? { square: 0, facets: 0 } : {}
+    limbTube(ctx, m, evenLimb(l), { sides: l.depth === 0 ? 10 : thin ? 5 : 7, dense: l.link ? 1.5 : 1.4, cap: l.link ? 'none' : 'round', ...fine, color: (t, T) => { const k = clamp(1 - (l.nodes[0].r / r0) * 1.4); return blend(pal.stemAt(clamp(T * 0.7 + 0.15)), pal.top, k * 0.5) } })
   }
   // Holdfast: a low lobed crust that grips the rock, closed underneath. Flesh of the trunk, so it swells with it rather than
   // beating like a head.

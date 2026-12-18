@@ -63,6 +63,7 @@ COVERS.whorls = (ctx, m, sk) => {
   const t0 = ctx.whorlFrom ?? rng.range(0.18, 0.35), n = Math.max(4, Math.round(o.n * (ctx.g.coverDensity ?? 1) * (ctx.whorlFrom ? 0.6 : 1))), Lmax = H * rng.range(0.22, 0.38) * (ctx.g.coverLength ?? 1) * (ctx.whorlFrom ? 0.75 : 1), heads = []
   // A blade that would run into an arm gives way to it: a whorl closing on the beat would saw along the arm.
   const arms = sk.limbs.filter(l => l.depth).flatMap(l => limbPoints(ctx, l, 2)), clear = arms.length ? (path, W) => !path.some((p, j) => j && arms.some(q => Math.hypot(p[0] - q.p[0], p[1] - q.p[1], p[2] - q.p[2]) < q.r * 1.6 + W + H * 0.035)) : null // the arm, its armour of scale-blades and the blade's own width
+  const inW = ctx.g?.facets > 0 ? 0.68 : ctx.g?.square > 0 ? 0.76 : 0.8
   m.at()
   for (let k = 0; k < n; k++) {
     const t = mix(t0, 0.97, (1 - o.q ** k) / (1 - o.q ** n)), f = rl.at(t), q = pts[Math.round(t * (pts.length - 1))], L = Lmax * (1 - (t - t0) / (1 - t0) * 0.85) ** o.shape + H * 0.02, per = Math.max(3, Math.round(o.per * (1.1 - t * 0.3)))
@@ -70,13 +71,14 @@ COVERS.whorls = (ctx, m, sk) => {
     for (let i = 0; i < per; i++) {
       const a = k * o.turn + i / per * TAU, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), dir = norm(add(d, mul(f.y, 0.25 - o.droop * 0.15)))
       m.bind(q.flex, q.phase)
-      blade(ctx, m, mad(f.o, d, q.r * 0.8), dir, norm(sub(f.y, mul(dir, dir[1]))), L * rng.range(0.85, 1.1), L * o.width * 2, { droop: o.droop * (0.6 + 0.4 * (1 - t)), curl: o.curl, keel: o.keel, teeth: o.teeth, twist: o.twist, phase: q.phase + a / TAU * 0.2, flex: 0.18, clear })
+      blade(ctx, m, mad(f.o, d, q.r * inW), dir, norm(sub(f.y, mul(dir, dir[1]))), L * rng.range(0.85, 1.1), L * o.width * 2, { droop: o.droop * (0.6 + 0.4 * (1 - t)), curl: o.curl, keel: o.keel, teeth: o.teeth, twist: o.twist, phase: q.phase + a / TAU * 0.2, flex: 0.18, clear })
     }
     letGo(m)
     if (t > 0.5) heads.push({ f, q, t })
   }
   // Upright cones on the mast just above the upper whorls.
-  heads.sort(() => rng.next() - 0.5).slice(0, ctx.count(o.cones)).forEach((h, i) => { const a = rng.range(0, TAU), d = add(mul(h.f.x, Math.cos(a)), mul(h.f.z, Math.sin(a))), p = mad(mad(h.f.o, h.f.y, H * 0.01), d, h.q.r * 0.9); m.bind(h.q.flex, h.q.phase).flex(0); ORGANS.cone(ctx.fork('wcone' + i), m, frame(p, norm(add(h.f.y, mul(d, 0.5)))), H * 0.018 * rng.range(0.8, 1.2)) })
+  const inC = ctx.g?.facets > 0 ? 0.68 : ctx.g?.square > 0 ? 0.78 : 0.9
+  heads.sort(() => rng.next() - 0.5).slice(0, ctx.count(o.cones)).forEach((h, i) => { const a = rng.range(0, TAU), d = add(mul(h.f.x, Math.cos(a)), mul(h.f.z, Math.sin(a))), p = mad(mad(h.f.o, h.f.y, H * 0.01), d, h.q.r * inC); m.bind(h.q.flex, h.q.phase).flex(0); ORGANS.cone(ctx.fork('wcone' + i), m, frame(p, norm(add(h.f.y, mul(d, 0.5)))), H * 0.018 * rng.range(0.8, 1.2)) })
 }
 
 const frillOptions = (rng, g) => ({ strands: rng.chance(0.35) ? 2 : 1, turns: rng.range(4, 11), q: rng.range(0.6, 0.85), droop: rng.range(-0.2, 0.9), ruffle: rng.range(0.04, 0.16), waves: rng.range(9, 26), veins: rng.int(4, 9), width: rng.range(0.2, 0.36), cones: rng.int(3, 9), beads: rng.chance(0.6) ? rng.int(30, 70) : 0 })
@@ -87,11 +89,12 @@ COVERS.frill = (ctx, m, sk) => {
   const t0 = rng.range(0.15, 0.3), W0 = H * o.width * (ctx.g.coverLength ?? 1), nv = ctx.k(Math.round(o.turns * 46), 60), lit = ctx.lit, heads = []
   // Arms that pierce the frill would saw through it if it swung by itself: there it moves only with the mast.
   const swing = sk.limbs.some(l => l.depth) ? 0 : 0.35 // and a narrow frill flaps less than a wide one
+  const inF = ctx.g?.facets > 0 ? 0.68 : ctx.g?.square > 0 ? 0.78 : 0.85
   for (let s = 0; s < o.strands; s++) {
-    const a0 = s * Math.PI + rng.range(0, TAU), at = v => { const t = mix(t0, 0.97, v), f = rl.at(t), q = pts[Math.round(t * (pts.length - 1))], a = a0 + v * o.turns * TAU, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), w = W0 * o.q ** (v * o.turns) * smooth(0, 0.04, v) * (1 - smooth(0.9, 1, v) * 0.8) + q.r * 0.3; return { f, q, d, w, a } }
+    const a0 = s * Math.PI + rng.range(0, TAU), at = v => { const t = mix(t0, 0.97, v), f = rl.at(t), q = pts[Math.round(t * (pts.length - 1))], a = a0 + v * o.turns * TAU, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), w = W0 * o.q ** (v * o.turns) * smooth(0, 0.04, v) * (1 - smooth(0.9, 1, v) * 0.8) + q.r * 0.3; return { f, q, d, w, a, v, s } }
     m.at().skin(0.85, 0.5)
     surface(m, ctx.k(7, 4), nv, (u, v) => {
-      const { f, q, d, w, a } = at(v), r = q.r * 0.85 + w * u, wave = o.ruffle * W0 * u ** 2.2 * Math.sin(v * o.waves * o.turns + s * 2) * o.q ** (v * o.turns)
+      const { f, q, d, w, a } = at(v), r = q.r * inF + w * u, wave = o.ruffle * W0 * u ** 2.2 * Math.sin(v * o.waves * o.turns + s * 2) * o.q ** (v * o.turns)
       return add(mad(f.o, d, r), mul(f.y, -o.droop * w * u * 0.55 + wave))
     }, {
       thin: true, paint: (u, v, p) => {
@@ -102,23 +105,23 @@ COVERS.frill = (ctx, m, sk) => {
     })
     // A hem of beads along the free edge.
     const nb = ctx.count(Math.round(o.turns * o.beads))
-    for (let i = 0; i < nb; i++) { const v = (i + 0.5) / nb, { f, q, d, w } = at(v), wave = o.ruffle * W0 * Math.sin(v * o.waves * o.turns + s * 2) * o.q ** (v * o.turns), p = add(mad(f.o, d, q.r * 0.85 + w), mul(f.y, -o.droop * w * 0.55 + wave)); m.bind(q.flex, q.phase).flex(swing * w, 1, q.phase + v * 0.6); turned(m, p, norm(add(d, mul(f.y, 0.3))), H * 0.0045 * (0.5 + w / W0), [[0.5, 0], [0.9, 0.6], [0.8, 1.4], [0, 1.9]], { sides: 5, paint: k => m.ink(pal.nubAt(0.4 + k * 0.6), 0.6 + 0.4 * k).glow(pal.glow2, k * 0.5 * lit) }) }
+    for (let i = 0; i < nb; i++) { const v = (i + 0.5) / nb, { f, q, d, w } = at(v), wave = o.ruffle * W0 * Math.sin(v * o.waves * o.turns + s * 2) * o.q ** (v * o.turns), p = add(mad(f.o, d, q.r * inF + w), mul(f.y, -o.droop * w * 0.55 + wave)); m.bind(q.flex, q.phase).flex(swing * w, 1, q.phase + v * 0.6); turned(m, p, norm(add(d, mul(f.y, 0.3))), H * 0.0045 * (0.5 + w / W0), [[0.5, 0], [0.9, 0.6], [0.8, 1.4], [0, 1.9]], { sides: 5, paint: k => m.ink(pal.nubAt(0.4 + k * 0.6), 0.6 + 0.4 * k).glow(pal.glow2, k * 0.5 * lit) }) }
     for (let i = 0; i < o.cones; i++) heads.push(at(mix(0.35, 0.95, rng.next())))
   }
-  // Cones perch on the frill's upper face.
-  heads.slice(0, ctx.count(o.cones * o.strands)).forEach((h, i) => { const u = rng.range(0.3, 0.6), p = add(mad(h.f.o, h.d, h.q.r * 0.85 + h.w * u), mul(h.f.y, -o.droop * h.w * u * 0.55 + H * 0.004)); m.bind(h.q.flex, h.q.phase).flex(0); ORGANS.cone(ctx.fork('fcone' + i), m, frame(p, norm(add(h.f.y, mul(h.d, 0.25)))), H * 0.016 * rng.range(0.8, 1.2)) })
+  // Cones perch on the frill's upper face (including the ruffle wave so they stay seated in troughs).
+  heads.slice(0, ctx.count(o.cones * o.strands)).forEach((h, i) => { const u = rng.range(0.3, 0.6), wave = o.ruffle * W0 * u ** 2.2 * Math.sin(h.v * o.waves * o.turns + h.s * 2) * o.q ** (h.v * o.turns), p = add(mad(h.f.o, h.d, h.q.r * inF + h.w * u), mul(h.f.y, -o.droop * h.w * u * 0.55 + wave + H * 0.002)); m.bind(h.q.flex, h.q.phase).flex(0); ORGANS.cone(ctx.fork('fcone' + i), m, frame(p, norm(add(h.f.y, mul(h.d, 0.25)))), H * 0.016 * rng.range(0.8, 1.2)) })
 }
 
 /** Every limb clad in stiff overlapping blades by the golden angle: ropes of green armour. */
 COVERS.scaleblades = (ctx, m, sk) => {
-  const rng = ctx.rng, pal = ctx.pal, H = ctx.height, k = H * 0.007 * rng.range(0.8, 1.3) * (ctx.g.coverLength ?? 1), up = rng.range(0.25, 0.8)
+  const rng = ctx.rng, pal = ctx.pal, H = ctx.height, k = H * 0.007 * rng.range(0.8, 1.3) * (ctx.g.coverLength ?? 1), up = rng.range(0.25, 0.8), inS = ctx.g?.facets > 0 ? 0.68 : ctx.g?.square > 0 ? 0.78 : 0.85
   m.at().skin(0.45, 0.55)
   for (const l of sk.limbs) {
     const pts = limbPoints(ctx, l, 3), rl = rail(pts.map(q => q.p)), L = rl.length, n = ctx.count(Math.round(L / (k * 0.55) * 2.2 * (ctx.g.coverDensity ?? 1)))
     for (let i = 0; i < n; i++) {
       const t = mix(l.depth ? 0.05 : 0.2, l.depth ? 0.98 : ctx.armourTo ?? 0.98, (i + 0.5) / n), f = rl.at(t), q = pts[Math.round(t * (pts.length - 1))], a = i * GOLDEN, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), size = k * (l.depth ? 0.8 : 1.2) * (1.1 - t * 0.4) * Math.max(0.6, q.r / (H * 0.01)) ** 0.25
       m.bind(q.flex, q.phase).flex(0)
-      turned(m, mad(f.o, d, q.r * 0.85), norm(add(d, mul(f.y, up))), size, [[0.35, 0], [0.75, 0.6], [0.85, 1.6], [0.5, 3], [0, 4]], { sides: 5, section: a2 => 0.22 + 0.78 * Math.abs(Math.cos(a2)), paint: v => m.ink(pal.leafAt(0.2 + v * 0.7).map(x => x * (0.75 + 0.35 * v)), 0.45 + 0.55 * v).glow(pal.glow, v ** 6 * 0.25 * ctx.lit) })
+      turned(m, mad(f.o, d, q.r * inS), norm(add(d, mul(f.y, up))), size, [[0.35, 0], [0.75, 0.6], [0.85, 1.6], [0.5, 3], [0, 4]], { sides: 5, section: a2 => 0.22 + 0.78 * Math.abs(Math.cos(a2)), paint: v => m.ink(pal.leafAt(0.2 + v * 0.7).map(x => x * (0.75 + 0.35 * v)), 0.45 + 0.55 * v).glow(pal.glow, v ** 6 * 0.25 * ctx.lit) })
     }
   }
 }

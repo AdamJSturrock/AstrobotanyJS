@@ -108,7 +108,7 @@ const instanceMatrixOf = builder => {
   return mat4(...[0, 4, 8, 12].map(o => f(new THREE.InterleavedBufferAttribute(M, 4, o))))
 }
 /** A point in a copy's own frame: the inverse of an affine matrix, from its columns. */
-const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(a.dot(r0)) }
+const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz), det = a.dot(r0); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(det.abs().max(1e-12).mul(det.lessThan(0).select(-1, 1))) }
 
 /** The motion law of src/motion.js in TSL. Keep the two the same. W: this copy's own time (see VARY). Gusts keep the world's
  *  time, so they still travel through a field; a copy's own flutter and search run on its own. */
@@ -389,6 +389,45 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   m.emissiveNode = light.add(glint).mul(float(1).sub(clay).sub(outline))
   // Glass is clearest face on and closes up at its edges and where it glows.
   if (glass) m.opacityNode = mix(0.75, 0.1, soft).add(pow(edge, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
+  // X-ray skin: 0 opaque -> wax -> smoked glass -> 1 ghost skin with glowing veins and inner organs showing.
+  // Every pow base and divisor is clamped above zero so WebGPU never produces a NaN fragment.
+  const xray = uniform(0).onObjectUpdate(({ object }) => {
+    const p = object.userData.plant, v = p?.xray ?? p?.genome?.genes?.xray ?? 0
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0
+  })
+  const xWax = smoothstep(0.0, 0.38, xray), xSmoke = smoothstep(0.32, 0.72, xray), xGhost = smoothstep(0.62, 1.0, xray)
+  const xRim = rim.clamp(0, 1).max(1e-4), xFace = facing.clamp(0, 1).max(1e-4), xVeinCol = plantVector('vein')
+  const xDZ = d.z.clamp(0, 1).max(1e-4), xDY = d.y.clamp(0, 1).max(1e-4), xDW = d.w.clamp(0, 1).max(1e-4)
+  const xFineZ = tri(13).z.clamp(0, 1).max(1e-4)
+  const xNet = pow(xDZ, 4.0).add(pow(xFineZ, 6.0).mul(0.65))
+  const xBeat = smoothstep(0.2, 1.0, sin(along.mul(train).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.3).add(0.35).mul(knockNode(nowLit.mul(tempo).sub(bind.x.mul(0.12))).mul(0.5).add(0.85))
+  const xCore = pow(xFace, 2.2).mul(mix(pow(xDY, 1.5).mul(0.55).add(0.45), pow(xDW, 1.8).mul(0.75).add(float(1).sub(smoothstep(0.0, 0.7, skin.w)).mul(0.45)), part))
+  const xFresnel = pow(xRim, mix(3.0, 1.85, xGhost))
+  const xOrgan = glass ? float(0) : smoothstep(0.25, 0.55, glow.w)
+  const xShell = float(1).sub(xOrgan)
+  const xSoft = mix(soft, soft.max(0.78), xWax.mul(xShell))
+  const xWaxCol = mix(body, body.mul(0.92).add(xVeinCol.mul(0.08)), xWax.mul(0.5))
+  const xSmokeCol = mix(xWaxCol, body.mul(0.32).add(xVeinCol.mul(0.22)), xSmoke.mul(xShell))
+  const xGhostCol = mix(xSmokeCol, xVeinCol.mul(0.45).add(body.mul(0.25)).mul(xFresnel.mul(1.25).add(0.2)), xGhost.mul(xShell))
+  const xCol = mix(m.colorNode.xyz, xGhostCol.add(xVeinCol.mul(xFresnel).mul(xSmoke.mul(0.35).add(xGhost.mul(0.55))).mul(xShell)), xray)
+  m.colorNode = vec4(mix(m.colorNode.xyz, xCol, is(0)), 1)
+  m.roughnessNode = mix(m.roughnessNode, mix(0.38, 0.09, xSmoke), xWax.mul(xShell)).clamp(0.06, 1)
+  const xThick = body.mul(xSoft).mul(mix(1.25, 2.4, xWax)).add(xVeinCol.mul(xSmoke.mul(0.65).add(xGhost.mul(0.45))).mul(xShell))
+  m.thicknessColorNode = mix(m.thicknessColorNode, xThick, xray).mul(is(0))
+  m.thicknessAmbientNode = mix(m.thicknessAmbientNode, xSoft.mul(0.32), xWax)
+  m.thicknessScaleNode = mix(m.thicknessScaleNode, float(2.5), xWax)
+  const xGlowVein = xVeinCol.mul(xNet).mul(xBeat).mul(xWax.mul(0.16).add(xSmoke.mul(0.65)).add(xGhost.mul(1.25))).mul(xShell)
+  const xGlowRim = xVeinCol.mul(xFresnel).mul(xSmoke.mul(0.18).add(xGhost.mul(0.85))).mul(xShell)
+  const xGlowCore = xVeinCol.mul(xCore).mul(xBeat).mul(xSmoke.mul(0.14).add(xGhost.mul(0.55))).mul(xShell)
+  const xGlowOrgan = glow.xyz.mul(glow.xyz).mul(glow.w).mul(xOrgan).mul(xSmoke.mul(0.45).add(xGhost.mul(0.55)))
+  const xLight = xGlowVein.add(xGlowRim).add(xGlowCore).add(xGlowOrgan).mul(world.glow).mul(world.light)
+  m.emissiveNode = light.add(glint).add(xLight).mul(float(1).sub(clay).sub(outline))
+  if (glass) {
+    const xOrigAlpha = mix(0.75, 0.1, soft).add(pow(xRim, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
+    const xBaseAlpha = mix(0.72, 0.44, xSmoke)
+    const xAlpha = mix(xBaseAlpha, 0.08, xGhost).add(pow(xRim, mix(2.2, 1.7, xGhost)).mul(mix(0.68, 0.88, xGhost))).add(xNet.mul(xSmoke.mul(0.35).add(xGhost.mul(0.45)))).add(glow.w.mul(0.6)).saturate()
+    m.opacityNode = mix(xOrigAlpha, xAlpha, xray).saturate()
+  }
   return m
 }
 /**

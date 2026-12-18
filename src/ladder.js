@@ -64,7 +64,10 @@ export function simplify(d, cells = 20) {
     if (a === b || b === e || a === e || Math.max(P[a * 3 + 1], P[b * 3 + 1], P[e * 3 + 1]) < under) continue
     const key = [a, b, e].sort((x, y) => x - y).join(); if (seen.has(key)) continue; seen.add(key); lists[t < d.solidCount ? 0 : 1].push(a, b, e)
   }
-  const tris = [...lists[0], ...lists[1]], n = sum.length, N0 = faceNormals(P, tris, 0, lists[0].length), N = [], ink = [], glow = [], skin = [], bind = []
+  const tris = [...lists[0], ...lists[1]], n = sum.length
+  // Clamp any surviving merged vertex from ground-crossing triangles so far levels never reach underground.
+  for (let i = 0; i < n; i++) if (P[i * 3 + 1] < under) P[i * 3 + 1] = under
+  const N0 = faceNormals(P, tris, 0, lists[0].length), N = [], ink = [], glow = [], skin = [], bind = []
   for (let i = 0; i < n; i++) {
     const s = sum[i], f = Math.hypot(N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]) > 1e-12 ? [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]] : s.q
     N.push(...unit(...f))

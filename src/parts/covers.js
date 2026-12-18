@@ -7,11 +7,12 @@ export function onStems(ctx, sk, n, fn, { from = 0.12, to = 1, minDepth = 0, ins
   const limbs = sk.limbs.filter(l => l.depth >= minDepth), seg = []; let L = 0
   for (const l of limbs) for (let i = 1; i < l.nodes.length; i++) { const a = l.nodes[i - 1], b = l.nodes[i]; if (b.t < from || a.t > to) continue; const d = sub(b.p, a.p), k = Math.hypot(...d); seg.push({ a, b, d, k, at: L }); L += k }
   if (!seg.length) return
+  const effInset = ctx.g?.facets > 0 ? Math.min(inset, 0.72) : ctx.g?.square > 0 ? Math.min(inset, 0.84) : inset
   let j = 0
   for (let i = 0; i < n; i++) {
     const s = (i + ctx.rng.next()) / n * L; while (j < seg.length - 1 && seg[j].at + seg[j].k < s) j++
     const { a, b, d, k, at } = seg[j], u = clamp((s - at) / (k || 1)), dir = mul(d, 1 / (k || 1)), ang = i * GOLDEN + ctx.rng.range(-0.5, 0.5), x = perp(dir), nn = add(mul(x, Math.cos(ang)), mul(cross(dir, x), Math.sin(ang))), q = key => mix(a[key], b[key], u), r = q('r')
-    fn({ p: mad(add(a.p, mul(d, u)), nn, r * inset), n: nn, dir, t: q('t'), r, flex: q('flex'), phase: q('phase'), a: ang, i })
+    fn({ p: mad(add(a.p, mul(d, u)), nn, r * effInset), n: nn, dir, t: q('t'), r, flex: q('flex'), phase: q('phase'), a: ang, i })
   }
 }
 const amount = (ctx, sk, per) => ctx.count(per * (ctx.g.coverDensity ?? 1) * Math.sqrt(sk.limbs.length + 2) * 2)

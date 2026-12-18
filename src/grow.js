@@ -19,6 +19,9 @@ import { lifestage } from './parts/lifestage.js'
 import { matter } from './parts/matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
 import { ROLE } from './motion.js'
+import { turing } from './parts/turing.js'
+import { hookPhyllo } from './parts/phyllo.js'
+import { growStructures } from './parts/nest.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -96,6 +99,7 @@ function lamp(d) {
 
 /** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. */
 export function grow(partial, { detail = 1 } = {}) {
+  hookPhyllo()
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
@@ -107,6 +111,8 @@ export function grow(partial, { detail = 1 } = {}) {
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
+  growStructures(ctx, m)
+  turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
   const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses) })
 }

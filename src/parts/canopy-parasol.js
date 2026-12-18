@@ -9,7 +9,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { closeRing, limbPoints, lod, out, rail, roots, shade, stalk, UP } from './canopy.js'
+import { closeRing, limbPoints, lod, out, rail, ringCols, roots, shade, stalk, UP } from './canopy.js'
 
 /** A neck that leans and bends over, waisted, flaring into the foot and into the disc. More discs ride lower on the same neck. */
 FORMS.parasol = (rng, g) => {
@@ -34,14 +34,15 @@ STEMS.fluted = (ctx, m, sk) => {
   const rng = ctx.rng, pal = ctx.pal, o = ctx.once('neck', r => ({ kind: r.weighted({ flutes: 3, fins: 3 }), k: r.int(16, 36), twist: r.range(-1.6, 1.6), depth: r.range(0.1, 0.22), roots: r.int(3, 6), reach: r.range(0.3, 0.6), thick: r.range(0.32, 0.5) }))
   const thick = sk.limbs[0].nodes[0].r, rr = rootRamp(pal)
   // The neck's open top, under the disc, closed by a shallow cone: the disc always has the neck's own centre to sit on.
-  const shut = (base, sides, pts) => { const e = pts[pts.length - 1], d = norm(sub(e.p, pts[pts.length - 2].p)); closeRing(m, base + (pts.length - 1) * sides, sides, e.p, d, { end: true, tip: mad(e.p, d, -e.r * 0.5) }) }
+  const shut = (base, sides, pts) => { const cols = ringCols(m, sides), e = pts[pts.length - 1], d = norm(sub(e.p, pts[pts.length - 2].p)); closeRing(m, base + (pts.length - 1) * cols, cols, e.p, d, { end: true, tip: mad(e.p, d, -e.r * 0.5) }) }
+  const needsSolidBody = ctx.genome?.cover && ctx.genome.cover !== 'bare' && ctx.genome.cover !== 'veil'
   for (const l of sk.limbs) {
     const pts = limbPoints(ctx, l, 2.5), k = l.depth ? Math.max(6, Math.round(o.k / 2)) : o.k
     // A neck that ends level with a dish's top would show its rim through it: it stops a little short, inside the disc.
     if (sk.parasol && !l.depth) { const e = pts[pts.length - 1], cut = ctx.height * 0.012, d = norm(sub(e.p, pts[pts.length - 2].p)); while (pts.length > 3 && Math.hypot(...sub(pts[pts.length - 1].p, e.p)) < cut * 1.5) pts.pop(); pts.push({ ...e, p: mad(e.p, d, -cut) }) }
     const rl = rail(pts.map(q => q.p))
     const col = (q, ridge, p) => { const c = pal.stemAt(q.t * 0.75 + 0.22); return ctx.mark(c.map((x, i) => mix(x * 0.62, mix(x, pal.top[i], 0.4), ridge)), p, q.t) }
-    if (o.kind === 'flutes' || pts[0].r < thick * 0.25) {
+    if (o.kind === 'flutes' || needsSolidBody || pts[0].r < thick * 0.25) {
       const sides = Math.max(16, ctx.sides(Math.round(k * 4 * clamp(pts[0].r / thick * 1.5, 0.3, 1)))), kk = Math.round(sides / 4) // thin limbs carry fewer flutes
       m.skin(0.25, 0.5)
       const base = stalk(m.at(), pts.map(q => q.p), {
@@ -215,7 +216,8 @@ COVERS.veil = (ctx, m, sk) => {
   let t1 = Math.max(t0 - len, ...discs.map(u => u + 0.07))
   if (t0 - t1 < 0.1 && discs.length) { t0 = Math.min(...discs) - 0.04; t1 = Math.max(0.1, t0 - len) }
   if (t0 - t1 < 0.05) return
-  const at = (a, v) => { const f = rl.at(mix(t0, t1, v)), q = pts[Math.round(mix(t0, t1, v) * (pts.length - 1))], r = q.r * (1.05 + flare * v ** 1.3) + H * 0.002, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); return { p: mad(f.o, d, r), q } }
+  const inset = ctx.g?.facets > 0 ? 0.72 : ctx.g?.square > 0 ? 0.84 : 1.05
+  const at = (a, v) => { const f = rl.at(mix(t0, t1, v)), q = pts[Math.round(mix(t0, t1, v) * (pts.length - 1))], r = q.r * (inset + flare * v ** 1.3) + (inset < 1 ? 0 : H * 0.002), d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); return { p: mad(f.o, d, r), q } }
   m.at().skin(0.6, 0.5)
   for (const dir of [1, -1]) for (let i = 0; i < k; i++) {
     const a0 = i / k * TAU, path = [], Q = [], C = [], A = [], M = ctx.k(16, 6)

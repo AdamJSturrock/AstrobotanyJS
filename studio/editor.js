@@ -1,5 +1,5 @@
 // The editor panel: what the plant is made of, and every dial.
-import { evolve, FAMILIES, genesOf, PALETTES } from '../src/index.js'
+import { evolve, FAMILIES, genesOf, PALETTES, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS } from '../src/index.js'
 import { SEASONS } from '../src/motion.js'
 import { $, button, el, metres, pretty, put, seed, tile } from './dom.js'
 import { bare } from './store.js'
@@ -13,9 +13,67 @@ export const pins = new Set()
 export const keep = new Set()
 const HOLD = { shape: ['structure'], tips: ['crowns'], cover: ['cover'], growth: ['growth'], roots: ['growth'], colour: ['pigment', 'skin'] }, held = g => HOLD[g] ?? ['temper']
 
-/** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i) } */
+function drawHybridWorkbench(api, G) {
+  const h = api.hybrid(), fA = FAMILIES.get(h.a), fB = FAMILIES.get(h.b), rA = recipeOf(h.a), rB = recipeOf(h.b)
+  const kind = G.hybrid ? `Hybrid · ${fA?.name ?? h.a} × ${fB?.name ?? h.b}` : G.formula ? 'Named species' : G.grammar ? 'Grammar plant' : 'Hybrid workbench'
+
+  const parentCard = (side, fam) => {
+    const label = side.toUpperCase(), active = h.active === side
+    const b = button('', () => api.pickSide(side), { className: `pcard side-${side}`, 'aria-pressed': String(active), title: `Pick Parent ${label} from the guide` })
+    b.append(
+      el('i', { className: 'ptag', textContent: label }),
+      el('img', { src: `studio/thumbs/family-${fam?.id ?? ''}.webp`, alt: '', loading: 'lazy', width: 52, height: 60, onerror: e => e.target.classList.add('missing') }),
+      el('span', { textContent: fam?.name ?? side }),
+    )
+    return b
+  }
+
+  // Name algebra box: typing e.g. Frostlamp grows the species it describes.
+  const nameIn = el('input', { type: 'text', value: G.formula?.input ?? '', placeholder: 'Name a species (e.g. Frostlamp)', 'aria-label': 'Species name' })
+  const runName = () => { const q = nameIn.value.trim(); if (q) api.fromName(q) }
+  nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runName() } }
+
+  // Six slot toggles choosing Parent A or Parent B for each slot.
+  const topPart = (rec, s) => Object.entries(rec.slots[s] ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'none'
+  const slotRow = s => {
+    const owner = h.slots[s] ?? 'a', aPart = topPart(rA, s), bPart = topPart(rB, s)
+    const partName = G.hybrid ? (G[SLOT_FIELD[s]] ?? (owner === 'a' ? aPart : bPart)) : (owner === 'a' ? aPart : bPart)
+    return el('div', { className: 'slot-row' },
+      el('span', { className: 'slot-lbl', textContent: SLOT_LABEL[s] }),
+      el('em', { className: 'slot-val', textContent: pretty(partName) }),
+      el('div', { className: 'seg slot-seg', role: 'group', 'aria-label': SLOT_LABEL[s] },
+        button('A', () => api.setSlot(s, 'a'), { 'aria-pressed': String(owner === 'a'), title: `${fA?.name ?? 'A'}: ${pretty(aPart)}` }),
+        button('B', () => api.setSlot(s, 'b'), { 'aria-pressed': String(owner === 'b'), title: `${fB?.name ?? 'B'}: ${pretty(bPart)}` }),
+      ),
+    )
+  }
+
+  // Shared dial blend slider: 0 (all A) to 1 (all B).
+  const blendVal = el('em', { className: 'blend-val', textContent: `${Math.round((1 - h.blend) * 100)}/${Math.round(h.blend * 100)}` })
+  const blendRange = el('input', { type: 'range', min: 0, max: 1, step: 0.02, value: h.blend, 'aria-label': 'Blend shared dials between Parent A and Parent B' })
+  blendRange.oninput = () => { const v = +blendRange.value; blendVal.textContent = `${Math.round((1 - v) * 100)}/${Math.round(v * 100)}`; api.setBlend(v, true) }
+  blendRange.onchange = () => api.setBlend(+blendRange.value, false)
+
+  return el('section', { className: 'hybrid-box' },
+    el('div', { className: 'hybrid-head' }, el('span', { className: 'badge', textContent: kind }), button('Surprise', api.surprise, { className: 'dice', title: 'Grow a random body-plan grammar plant' })),
+    el('div', { className: 'name-box' }, nameIn, button('Grow', runName, { className: 'dice', title: 'Grow the species described by this name' })),
+    el('div', { className: 'parents' }, parentCard('a', fA), parentCard('b', fB)),
+    el('p', { className: 'hint', textContent: `Click a family in the guide to set Parent ${h.active.toUpperCase()}.` }),
+    el('div', { className: 'row hybrid-acts' },
+      button('Mix', api.mixSlots, { className: 'main', title: 'Randomly choose A or B for each slot' }),
+      button('Swap', api.swapParents, { title: 'Swap Parent A and Parent B' }),
+      button('Random pair', api.randomPair, { title: 'Pick two random parents' }),
+      !G.hybrid ? button('Splice A × B', api.resplice, { title: 'Return to splicing Parent A and Parent B' }) : null,
+    ),
+    el('div', { className: 'slots' }, ...SLOTS.map(slotRow)),
+    el('div', { className: 'blend-row' }, el('span', { textContent: 'A' }), blendRange, el('span', { textContent: 'B' }), blendVal),
+  )
+}
+
+/** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i), mode?(), hybrid?(), ... } */
 export function drawEditor(api) {
-  const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f), stock = !f.build
+  const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f)
+  const isEngine = f.id === 'chimera' || f.id === 'grammar', stock = !f.build || isEngine
   const change = (part, opts) => api.plant({ ...bare(G), ...part }, { frame: false, ...opts })
   const pin = (k, label) => { const b = button('', () => { pins.has(k) ? pins.delete(k) : pins.add(k); b.setAttribute('aria-pressed', String(pins.has(k))) }, { className: 'pin', title: `Hold ${label.toLowerCase()} when growing new species`, 'aria-label': `Hold ${label}`, 'aria-pressed': String(pins.has(k)) }); return b }
   const hold = (group, title) => { const on = () => held(group).every(k => keep.has(k)), b = button('', e => { e.preventDefault(); const was = on(); held(group).forEach(k => was ? keep.delete(k) : keep.add(k)); root.querySelectorAll('summary .pin').forEach(p => p.sync()) }, { className: 'pin', title: `Hold all of ${title.toLowerCase()} when growing new species`, 'aria-label': `Hold ${title}`, 'aria-pressed': String(on()) }); b.sync = () => b.setAttribute('aria-pressed', String(on())); return b }
@@ -27,12 +85,14 @@ export function drawEditor(api) {
   const fold = (title, group, ...kids) => { const s = el('summary', {}, group ? hold(group, title) : null, el('span', { textContent: title })); if (group) s.append(button('Re-roll', e => { e.preventDefault(); reroll(group) }, { className: 'dice', title: `New ${title.toLowerCase()} only` })); const d = el('details', { open: open.has(title) }, s, ...kids); d.ontoggle = () => d.open ? open.add(title) : open.delete(title); return d }
   const reroll = group => { const e = evolve(G, seed(), []), part = { genes: { ...G.genes } }; for (const k in genes) if (genes[k].group === group && !pins.has(k)) part.genes[k] = e.genes[k]; for (const k in PART) if (PART[k][2] === group && !pins.has(k) && usable(k)) part[k] = e[k]; if (group === 'colour') { part.palette = e.palette; part.hue = e.hue; part.skin = e.skin } change(part) }
   const usable = k => k === 'skin' || stock || (k === 'roots' && Object.keys(f.roots).some(r => r !== 'none'))
-  const choice = k => { const [title, table] = PART[k]; return el('div', { className: 'choice' }, el('p', {}, pin(k, title), el('span', { textContent: title }), el('em', { textContent: pretty(G[k]) })), el('div', { className: 'parts', role: 'group', 'aria-label': title }, ...Object.keys(table).map(o => { const b = button('', () => change({ [k]: o }), { title: pretty(o), 'aria-label': pretty(o), 'aria-pressed': String(o === G[k]) }); b.append(tile(partPic(k, o), o, { width: 48, height: 52 }), el('span', { className: 'cap', textContent: pretty(o) })); return b }))) }
-  const gene = (k, g) => slider(g.label, g.low, g.high, G.genes[k], WHOLE.includes(k) ? 1 : 0.01, (v, draft) => change({ genes: { ...api.genome().genes, [k]: v } }, { record: !draft, draft }), { key: k, reset: g.default })
+  const keysFor = (k, table) => isEngine && SAFE_PARTS[k] ? SAFE_PARTS[k].filter(o => o in table) : Object.keys(table)
+  const choice = k => { const [title, table] = PART[k]; return el('div', { className: 'choice' }, el('p', {}, pin(k, title), el('span', { textContent: title }), el('em', { textContent: pretty(G[k]) })), el('div', { className: 'parts', role: 'group', 'aria-label': title }, ...keysFor(k, table).map(o => { const b = button('', () => change({ [k]: o }), { title: pretty(o), 'aria-label': pretty(o), 'aria-pressed': String(o === G[k]) }); b.append(tile(partPic(k, o), o, { width: 48, height: 52 }), el('span', { className: 'cap', textContent: pretty(o) })); return b }))) }
+  const gene = (k, g) => slider(g.label, g.low, g.high, G.genes[k] ?? g.default, WHOLE.includes(k) ? 1 : 0.01, (v, draft) => change({ genes: { ...api.genome().genes, [k]: v } }, { record: !draft, draft }), { key: k, reset: g.default })
   // A family with its own build shows only the shape genes it sets; temperament, touch and any new group show for every plant.
   const ids = [...new Set([...Object.keys(GROUPS), ...Object.values(genes).map(g => g.group)])], groups = ids.map(id => [id, GROUPS[id] ?? pretty(id)]).map(([id, title]) => { const list = Object.entries(genes).filter(([, g]) => g.group === id && (stock || g.set || !BUILT.includes(id))), parts = Object.keys(PART).filter(k => PART[k][2] === id && usable(k)); return list.length || parts.length ? fold(title, id, ...parts.map(choice), ...(id === 'shape' ? [slider('Height', 0.2, 40, G.height, 0.1, (v, draft) => change({ height: v }, { frame: true, record: !draft, draft }), { key: 'height' })] : []), ...list.map(([k, g]) => gene(k, g))) : null })
-  const now = api.stats()
+  const now = api.stats(), hybridUi = api.mode?.() === 'hybrid' && api.hybrid ? drawHybridWorkbench(api, G) : null
   put(root,
+    hybridUi,
     el('p', { className: 'stats', textContent: `${(now.triangles / 1000).toFixed(0)}k triangles, ${metres(now.height)} tall, seed ${G.seed}` }), ...groups.filter(Boolean),
     fold('Colour', 'colour', el('div', { className: 'palettes' }, ...Object.entries(PALETTES).map(([name, p]) => button('', () => change({ palette: name, hue: 0 }), { title: name, 'aria-label': name, 'aria-pressed': String(name === G.palette) })).map((b, i) => { const p = Object.values(PALETTES)[i]; b.append(...['base', 'stem', 'disc', 'rim', 'glow'].map(k => { const s = el('i'); s.style.background = p[k]; return s })); return b })), slider('Hue', -180, 180, G.hue, 1, (v, draft) => change({ hue: v }, { record: !draft, draft }), { key: 'palette', reset: 0 }), choice('skin')),
     fold('Age and season', null,
