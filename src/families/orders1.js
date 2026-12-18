@@ -3,11 +3,11 @@ import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
-import { berries, blade, bladeFrame, foot, groundLeaf, hold, cloud, gap, hood, hoodOptions, hoodPoints, leafPoints, mixc, scale, snake, stalk, tuber } from '../parts/orders1.js'
+import { berries, blade, bladeFrame, foot, groundLeaf, hold, cloud, cord, gap, hood, hoodOptions, hoodPoints, leafPoints, mixc, scale, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
-import { batflower } from '../parts/orders1-bat.js'
+import { batflower, bellPoints, wingPoints } from '../parts/orders1-bat.js'
 import { pipe, snag, vine } from '../parts/orders1-pipe.js'
 import { bark, conebloom } from '../parts/orders1-cone.js'
 import { capsule, silk, spurred, stamens } from '../parts/orders1-poppy.js'
@@ -19,6 +19,8 @@ import { FORMS } from '../core/skeleton.js'
 import { surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
+/** The first of several tries that scores above 0 (score(t, exact) is a clearance), else the one that comes closest. */
+const best = (tries, score) => { for (const t of tries) if (score(t, false) > 0) return t; let pick = tries[0], s0 = -1e9; for (const t of tries) { const s = score(t, true); if (s > s0) { s0 = s; pick = t } } return pick }
 /** The side of a plant the default camera sees, so a hero part can face it. */
 const FACE = 1.07
 const fd = a => [Math.cos(a), 0, Math.sin(a)]
@@ -43,7 +45,6 @@ defineFamily({
     const one = (base, top, faceDir, S, ph, sway, tailMax, nod = 0) => draw(shape(base, top, faceDir, S, nod, rng.range(-0.08, 0.08)), ph, sway, tailMax)
     // How close a set of points comes to the hoods, less the reach r each point needs.
     const hoods = [], room = (pts, r, exact) => { const A = pts.pts ? pts : cloud(pts); return Math.min(1e9, ...hoods.map(sh => gap(A, sh.hp, exact ? -1 : r))) - r }
-    const best = (tries, score) => { for (const t of tries) if (score(t, false) > 0) return t; let pick = tries[0], s0 = -1e9; for (const t of tries) { const s = score(t, true); if (s > s0) { s0 = s; pick = t } } return pick }
     // A stalked leaf from the corm that tries turning and leaning out until its blade is clear of the hoods.
     const leaf = (base, a, sl, len, tilt, lean, opts) => {
       const at = ([da, dt, dl, dr]) => { const out = fd(a + da), b0 = add(base, mul(out, dr)), b = dr > corm * 0.4 ? [b0[0], 0, b0[2]] : b0, t = { out, b, lean: lean + dl, tilt: tilt + dt }; return { ...t, pts: leafPoints(ctx, b, out, { stalk: sl, len, o: opts.o, ...t }) } }
@@ -248,14 +249,27 @@ defineFamily({
     const lo = ctx.once('leaf', r => ({ shape: 'ellipse', droop: r.range(0.1, 0.4), cup: r.range(0, 0.2), fold: r.range(0, 0.1), wave: r.range(0, 0.5), veins: r.int(4, 7), tone: r.range(-0.05, 0.1), seed: r.range(0, 30), pleat: r.range(0.6, 1.4) }))
     stock.roots(ctx, m, foot(H * 0.03))
     for (let i = 0, n = Math.round(g.leaves); i < n; i++) { const a = face + Math.PI + (i / Math.max(1, n - 1) - 0.5) * 4.2 + rng.range(-0.2, 0.2); groundLeaf(ctx, m, [Math.cos(a) * H * 0.02, 0, Math.sin(a) * H * 0.02], fd(a), { stalk: H * rng.range(0.1, 0.22), len: H * rng.range(0.25, 0.38), tilt: rng.range(0, 0.45), lean: rng.range(0.4, 0.8), o: lo, phase: i * 0.17, r: H * 0.008, pattern: false }) }
-    const scape = (top, ph, r = H * 0.01) => { const pts = curve([[0, 0, 0], add(mul(top, 0.5), [rng.range(-1, 1) * H * 0.03, 0, rng.range(-1, 1) * H * 0.03]), top], ctx.k(14, 6)); stalk(ctx, m, pts, t => r * (1.3 - 0.5 * t), { to: 0.6, phase: ph, color: t => scale(ctx.pal.stemAt(0.2 + t * 0.5), 0.8) }) }
+    const scape = (top, ph, r = H * 0.01, w = [rng.range(-1, 1), rng.range(-1, 1)]) => { const pts = curve([[0, 0, 0], add(mul(top, 0.5), [w[0] * H * 0.03, 0, w[1] * H * 0.03]), top], ctx.k(14, 6)); stalk(ctx, m, pts, t => r * (1.3 - 0.5 * t), { to: 0.6, phase: ph, color: t => scale(ctx.pal.stemAt(0.2 + t * 0.5), 0.8) }) }
     if (plan === 'moth') {
-      for (let i = 0, n = Math.round(g.flowers); i < n; i++) { const a = face + (i - (n - 1) / 2) * 0.9 + rng.range(-0.2, 0.2), top = add(mul(fd(a), H * rng.range(0.03, 0.14)), [0, H * (i ? rng.range(0.42, 0.56) : rng.range(0.56, 0.66)), 0]); scape(top, i * 0.3); batflower(ctx, m, top, fd(face + rng.range(-0.3, 0.3)), H * (i ? rng.range(0.22, 0.28) : rng.range(0.28, 0.36)), o, { phase: i * 0.3, bf: 0.6 }) }
+      // Each flower after the first reaches out until its wings are clear of the others' wings and bells, and its bells of their wings.
+      const placed = []
+      for (let i = 0, n = Math.round(g.flowers); i < n; i++) {
+        const a = face + (i - (n - 1) / 2) * 0.9 + rng.range(-0.2, 0.2), off = H * rng.range(0.03, 0.14), h = H * (i ? rng.range(0.42, 0.56) : rng.range(0.56, 0.66)), w = [rng.range(-1, 1), rng.range(-1, 1)], fc = fd(face + rng.range(-0.3, 0.3)), S = H * (i ? rng.range(0.22, 0.28) : rng.range(0.28, 0.36))
+        const tries = [[1, 1], [1.6, 1], [1, 0.8], [2.3, 1], [1.6, 0.8], [2.3, 0.8], [1.6, 0.65], [2.3, 0.65], [3, 0.65]].map(([k, z]) => { const top = add(mul(fd(a), off * k + H * 0.04 * (k - 1)), [0, h, 0]); return { top, S: S * z, wings: cloud(wingPoints(top, fc, S * z, o)), bells: cloud(bellPoints(top, S * z)) } })
+        const t = best(tries, (t, x) => Math.min(1e9, ...placed.map(p => Math.min(gap(t.wings, p.wings, x ? -1 : S * 0.1), gap(t.wings, p.bells, x ? -1 : S * 0.1), gap(t.bells, p.wings, x ? -1 : S * 0.1)))) - S * 0.1)
+        placed.push(t); scape(t.top, i * 0.3, H * 0.01, w); batflower(ctx, m, t.top, fc, t.S, o, { phase: i * 0.3, bf: 0.6 })
+      }
     } else if (plan === 'roost') {
       // One stem rises and arches over; the flowers hang from it upside down, roosting.
       const a = face + Math.PI / 2 * rng.sign() + rng.range(-0.3, 0.3), s = H * rng.range(0.25, 0.4), pts = curve([[0, 0, 0], add(mul(fd(a), -s * 0.2), [0, H * 0.5, 0]), add(mul(fd(a), s * 0.4), [0, H * 0.95, 0]), add(mul(fd(a), s * 1.1), [0, H * 0.78, 0])], ctx.k(24, 10))
       stalk(ctx, m, pts, t => H * 0.014 * (1.3 - 0.7 * t), { to: 0.7, phase: 0, color: t => scale(ctx.pal.stemAt(0.2 + t * 0.5), 0.8) })
-      for (let i = 0, n = Math.round(g.flowers) + 1; i < n; i++) { const t = mix(0.45, 0.97, (i + 0.5) / n), q = pts[Math.round(t * (pts.length - 1))], S = H * rng.range(0.2, 0.27), c = add(q, [0, -S * 0.25, 0]); m.at().bind(t * 0.7, t); tube(m, [q, c], { sides: 5, radius: () => H * 0.004, paint: () => m.flex(S * 0.2, 0.15, t).ink(ctx.pal.stemAt(0.5)).glow() }); batflower(ctx, m, c, fd(face + rng.range(-0.5, 0.5)), S, o, { phase: t, bf: t * 0.7, hang: true }) }
+      // Flowers hang in a row; their wings shrink to fit the room between them so neighbours never interlock.
+      const n = Math.round(g.flowers) + 1, ts = Array.from({ length: n }, (_, i) => mix(0.45, 0.97, (i + 0.5) / n)), qs = ts.map(t => pts[Math.round(t * (pts.length - 1))]), room = i => Math.min(1e9, ...qs.filter((_, j) => Math.abs(j - i) === 1).map(q => dist(q, qs[i])))
+      for (let i = 0; i < n; i++) {
+        const t = ts[i], q = qs[i], S0 = Math.min(H * rng.range(0.2, 0.27), room(i) * 0.55), fc = fd(face + rng.range(-0.5, 0.5)), wood = cloud(pts.filter(p => dist(p, q) > S0 * 0.2))
+        // and smaller still where the arch falls away under a wing.
+        const S = [1, 0.85, 0.72, 0.6, 0.5].map(k => S0 * k).find(S => gap(cloud(wingPoints(add(q, [0, -S * 0.25, 0]), fc, S, o, { hang: true })), wood, H * 0.015) > H * 0.015) ?? S0 * 0.5, c = add(q, [0, -S * 0.25, 0]); m.at().bind(t * 0.7, t); cord(m, [q, lerp(q, c, 0.5), c], () => H * 0.004, { cap: 'round', paint: k => m.flex(S * 0.22, k * 0.25, t).ink(ctx.pal.stemAt(0.5)).glow() }); batflower(ctx, m, c, fc, S, o, { phase: t, bf: t * 0.7, hang: true })
+      }
     } else {
       const top = add(mul(fd(face), H * 0.05), [0, H * rng.range(0.55, 0.65), 0]); scape(top, 0, H * 0.013)
       batflower(ctx, m, top, fd(face), H * rng.range(0.3, 0.36), o, { phase: 0, bf: 0.6, four: true })

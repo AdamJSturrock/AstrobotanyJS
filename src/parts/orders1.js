@@ -10,7 +10,19 @@ export const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
 const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
 /** Draw in world space with one pivot for everything until m.at(): tubes and turned parts written meanwhile keep it, so a
  *  head and all that is on it beat and swing as one body instead of each bit about a point of its own. */
-export const hold = (m, p, axis = [0, 1, 0]) => m.at(WORLD).anchor(p, norm(axis))
+export const hold = (m, p, axis = [0, 1, 0], part = true) => part ? m.at(WORLD).anchor(p, norm(axis)) : m.at(WORLD).root(p, norm(axis), false)
+/** The point at arc-length share t along a path: where a tube's ring at t is centred, however unevenly the path is sampled. */
+export const pathAt = pts => {
+  const L = [0], memo = new Map(); for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
+  const T = L[L.length - 1] || 1
+  return t => { let p = memo.get(t); if (p) return p; const s = clamp(t) * T; let i = 1; while (i < L.length - 1 && L[i] < s) i++; p = lerp(pts[i - 1], pts[i], clamp((s - L[i - 1]) / Math.max(1e-12, L[i] - L[i - 1]))); memo.set(t, p); return p }
+}
+/** A thread, whisker or hanging stalk drawn as a stem: each ring swells about its own middle and a beat never stretches it,
+ *  while paint still gives it its own swing. Heads hung on it ride its end. */
+export function cord(m, pts, radius, { sides = 5, cap = 'point', paint } = {}) {
+  m.at(); const at = pathAt(pts)
+  tube(m, pts, { keepRoot: true, sides, cap, radius, paint: (t, a, p, nn) => { m.root(at(t), [0, 1, 0], false); paint?.(t, a, p, nn) } })
+}
 /** A skeleton that is only a foot, so the stock roots know where to start. */
 export const foot = r => ({ limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0 }, { p: [0, r, 0], r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 
@@ -67,8 +79,8 @@ export function curl2(s, s1, k1, k2) {
 
 /** A soft stalk that sways as a stem: bind runs from `from` at its foot to `to` at its end. */
 export function stalk(ctx, m, pts, radius, { from = 0, to = 0.5, phase = 0, color, sides = 9, skin = [0.3, 0.5], glow, section } = {}) {
-  m.at(); const n = pts.length - 1
-  tube(m, pts, { keepRoot: true, sides: ctx.sides(sides), radius, section, paint: (t, a, p) => { const q = pts[Math.round(t * n)], g = glow?.(t, a, p); m.root(q, [0, 1, 0], false).bind(mix(from, to, t), phase).flex(0).skin(...skin).ink(color(t, a, p), ctx.ground(p)); g ? m.glow(g[0], g[1]) : m.glow() } })
+  m.at(); const at = pathAt(pts)
+  tube(m, pts, { keepRoot: true, sides: ctx.sides(sides), radius, section, paint: (t, a, p) => { const q = at(t), g = glow?.(t, a, p); m.root(q, [0, 1, 0], false).bind(mix(from, to, t), phase).flex(0).skin(...skin).ink(color(t, a, p), ctx.ground(p)); g ? m.glow(g[0], g[1]) : m.glow() } })
 }
 
 /** Snakeskin: dark blotches with pale seams, the way arum stalks hide in leaf litter. k is blotches per metre. */
@@ -197,7 +209,7 @@ const d2 = (p, q) => { const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; 
 export const cloud = pts => { const c = mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length); let r = 0; for (const p of pts) r = Math.max(r, d2(p, c)); return { pts, c, r: Math.sqrt(r) } }
 /** Nearest distance between two clouds, cut short once it falls below `stop`: callers mostly need to know whether they meet. */
 export function gap(A, B, stop = -1) {
-  const d0 = Math.sqrt(d2(A.c, B.c)) - A.r - B.r; if (d0 > stop) return d0
+  const d0 = Math.sqrt(d2(A.c, B.c)) - A.r - B.r; if (d0 > Math.max(stop, 0)) return d0 // apart by more than is asked: no need to look closer
   let lo = 1e18; const s2 = stop > 0 ? stop * stop : -1
   for (const p of A.pts) {
     const e = Math.sqrt(d2(p, B.c)) - B.r; if (e > 0 && e * e > lo) continue
