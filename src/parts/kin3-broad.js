@@ -89,7 +89,7 @@ export function catkin(ctx, m, f, size, o) {
 
 /** Jacaranda panicle: a spray of violet bells. Further gone the bells hang like small jellies, frilled at the mouth and trailing lit threads. */
 export function bellPanicle(ctx, m, f, size, o) {
-  const pal = ctx.pal, A = o.A ?? 0, K = o.K, n = K.o.bells ?? 7, violet = toward(K.C.tip, pal.disc, A, 0.05, 0.8), down = downIn(f)
+  const pal = ctx.pal, A = o.A ?? 0, K = o.K, n = K.o.bells ?? 7, violet = toward(K.C.tip, pal.disc, A, 0.05, 0.45), down = downIn(f)
   begin(m, f, size, o)
   const spine = arc([0, 0, 0], [0, 1, 0], 0.55, { n: 4, wob: 0.3, seed: o.tone * 5 }); rod(ctx, m, spine, t => 0.025 * (1 - 0.5 * t), t => { sw(m, o, size, 0.5 * t); m.skin(0.3, 0.4).ink(pal.stemAt(0.7)).glow() }, { sides: 3 })
   for (let i = 0; i < n; i++) {

@@ -143,9 +143,12 @@ function leaves(K) {
     m.bind(b.at.flex, b.at.phase)
     if (markEvery && i % markEvery === 1 && !b.dry) return call(K, bladeMark.fn, frame(b.at.p, norm(add(b.dir, [0, bladeMark.lift ?? 0.3, 0])), b.side), b.size * (bladeMark.size ?? 0.4), b.at, (i * 0.618) % 1)
     if (every && i % every === 0 && !b.dry && S.leaf) return call(K, S.leaf.fn, frame(b.at.p, norm(add(b.dir, [0, S.leaf.up ?? 0.3, 0])), b.side), b.size * (S.leaf.size ?? 0.6) * 0.6, b.at, (i * 0.618) % 1)
+    const n0 = m.n
     kinLeaf(ctx, m, frame(b.at.p, b.dir, b.side), b.size * (b.kind === 'fan' || b.kind === 'paddle' ? 1 : leafScale), {
       ...opts(b.at.phase + (i * 0.37) % 1, { pivot: b.at.p, axis: b.dir, sway: b.size * 0.22, tone: (b.u ?? 0.5) * 0.15 - 0.05 }), type: btype, width: (b.width ?? 1) * (btype === 'blade' ? width : 1), dry: b.dry,
     })
+    // A blade held stiff on its midrib, like a stem: it sways but does not squeeze, so blades that cross in a rosette or frond stay crossed.
+    for (let v = n0, P = m.posA, R = m.rootA; v < m.n; v++) { const j = v * 3, k = v * 7, h = (P[j] - b.at.p[0]) * b.dir[0] + (P[j + 1] - b.at.p[1]) * b.dir[1] + (P[j + 2] - b.at.p[2]) * b.dir[2]; for (let c = 0; c < 3; c++) { R[k + c] = b.at.p[c] + b.dir[c] * h; R[k + 3 + c] = b.dir[c] } R[k + 6] = 0 }
   })
 }
 
@@ -206,13 +209,16 @@ export function arc(p, d, len, { n = 8, curl = 0, side, droop = 0, wob = 0, seed
   for (let i = 1; i <= n; i++) { const t = i / n; e = norm(add(rotate(e, ax, curl * TAU / n * (0.3 + 1.4 * t)), [Math.sin(seed + t * 6.1) * wob / n, (lift - droop) / n, Math.cos(seed * 1.7 + t * 4.3) * wob / n])); q = mad(q, e, len / n); pts.push(q) }
   return pts
 }
-/** A tapering arm along local points, closed at its end, with a lit bead there unless bead is 0. */
-export function arm3(ctx, m, o, size, pts, w, { a0 = 0, a1 = 1, ink, glow = 1, bead = 1.9, sides = 5, skin = [0.65, 0.6], tipInk } = {}) {
-  const pal = ctx.pal
+/** A tapering arm along local points, closed at its root, swelling into a lit bead at its end unless bead is 0. One piece, so the bead never slides off. */
+export function arm3(ctx, m, o, size, pts, w, { a0 = 0, a1 = 1, ink, glow = 1, bead = 1.9, sides = 5, skin = [0.65, 0.6], tipInk, beads = 0 } = {}) {
+  const pal = ctx.pal, tip = bead ? 0.9 : 2, k = bead ? Math.max(0.04, w * bead / Math.max(1e-6, pathLength(pts))) : 0
   pts = [mad(pts[0], norm(sub(pts[1], pts[0])), -w * 0.5), ...pts] // closed at its root
-  tube(m, pts, { sides: ctx.sides(sides), cap: 'point', radius: t => t ? w * (1.15 - t * 0.8) : 0, paint: t => { sw(m, o, size, mix(a0, a1, t)); m.skin(skin[0], skin[1]).ink(ink ? ink(t) : pal.threadAt(t)).glow(pal.glow, (0.04 + 0.4 * t ** 3) * glow * ctx.lit) } })
-  if (bead) { const e = pts[pts.length - 1], d = norm(sub(e, pts[pts.length - 2])); turned(m, e, d, w * bead, PROFILES.ball, { sides: ctx.sides(6), paint: () => { sw(m, o, size, a1); m.skin(0.8, 0.9).ink(tipInk ?? pal.tip).glow(pal.glow2, 0.9 * glow * ctx.lit) } }) }
+  tube(m, pts, { sides: ctx.sides(sides), cap: 'round', radius: t => t ? w * (1.15 - t * 0.8) + (bead ? w * bead * Math.exp(-(((t - 1 + k) / k) ** 2)) : 0) + (beads ? w * 1.4 * Math.max(0, Math.sin(t * beads * Math.PI)) ** 8 * smooth(0.15, 0.3, t) : 0) : 0, paint: t => {
+    sw(m, o, size, mix(a0, a1, t)); const end = bead ? smooth(1 - 2.2 * k, 1 - k, t) : 0, b = beads ? Math.max(0, Math.sin(t * beads * Math.PI)) ** 8 : 0
+    m.skin(mix(skin[0], 0.8, end), mix(skin[1], 0.9, end)).ink(end > 0.5 ? tipInk ?? pal.tip : ink ? ink(t) : pal.threadAt(t)).glow(end > 0.5 || b > 0.5 ? pal.glow2 : pal.glow, Math.max(end * 0.9, b * 0.7, 0.04 + 0.4 * t ** 3) * glow * ctx.lit)
+  } })
 }
+const pathLength = pts => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); return s }
 /** A petal from the axis of sub-frame f at angle a: half-width w(v), radius out r(v), height y(v); cup bends it across, ruffle waves its edge. */
 export function petal(ctx, m, f, a, { r, y, w, cup = 0, ruffle = 0, waves = 4, nu = 3, nv = 6, tilt = 0 }, paint) {
   const c = Math.cos(a), s = Math.sin(a)

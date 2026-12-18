@@ -1,7 +1,7 @@
 // Kin3 needles and wood: what replaces the conifers' needles as they turn alien, and what grows on their wood and roots.
 import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { arc, arm3, AXIS, begin, blend, hex, lathe, petal, rod, SHUT, studs, sw, toward } from './kin3.js'
+import { arc, arm3, AXIS, begin, blend, feet, hex, lathe, petal, rod, SHUT, studs, sw, toward } from './kin3.js'
 
 /** Five-needle star: a white pine's bundle of five, grown into a little starfish whose arms curl up and feel about. */
 export function starTuft(ctx, m, f, size, o) {
@@ -25,8 +25,7 @@ export function hairTuft(ctx, m, f, size, o) {
   begin(m, f, size, o); lathe(ctx, m, AXIS, 5, 3, v => [0.06 * Math.sin(Math.PI * v), 0.1 * v], () => { sw(m, o, size, 0.05); m.skin(0.4, 0.5).ink(pal.stemAt(0.7)).glow() })
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + o.tone * 5, d = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), L = (1 + 1.6 * A) * (0.8 + 0.3 * i / n) * (K.o.reach ?? 1), pts = arc([Math.cos(a) * 0.03, 0.06, Math.sin(a) * 0.03], d, L, { n: A > 0.3 ? 10 : 5, lift: 1.2, wob: 0.6, seed: i * 2 + o.tone * 9 })
-    arm3(ctx, m, o, size, pts, 0.03, { a0: 0.05, a1: 1, ink: t => blend(K.C.leaf(0.25 + 0.6 * t), pal.threadAt(t), A * t), bead: A > 0.3 ? 1.8 : 0, sides: 3 })
-    if (A > 0.3) for (let k = 3; k < pts.length - 1; k += 3) turned(m, pts[k], norm(sub(pts[k + 1], pts[k])), 0.035 + 0.02 * A, PROFILES.ball, { sides: 4, paint: () => { sw(m, o, size, k / (pts.length - 1)); m.skin(0.75, 0.9).ink(pal.nubAt(0.5 + 0.4 * k / pts.length)).glow(pal.glow2, 0.6 * A * ctx.lit) } })
+    arm3(ctx, m, o, size, pts, 0.03, { a0: 0.05, a1: 1, ink: t => blend(K.C.leaf(0.25 + 0.6 * t), pal.threadAt(t), A * t), bead: A > 0.3 ? 1.8 : 0, beads: A > 0.3 ? Math.round(3 + 4 * A) : 0, sides: A > 0.3 ? 4 : 3 })
   }
 }
 
@@ -65,11 +64,12 @@ export function kneePolyps(K) {
   const knees = T.roots.filter(l => l.kind === 'root' && !l.from && l.nodes[l.nodes.length - 1].p[1] > l.nodes[0].p[1])
   knees.forEach((l, i) => {
     const e = l.nodes[l.nodes.length - 1], size = H * (0.012 + 0.02 * A) * (0.8 + 0.4 * ((i * 0.618) % 1)), n = Math.round(ctx.count(7) + 3 * A)
+    const mark = [m.n, m.solid.length, m.veil.length, m.clear.length]
     m.at().bind(0, i / knees.length); begin(m, { o: e.p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, size, {})
     const o = { sway: size * 0.4, phase: i * 0.37 }
     lathe(ctx, m, AXIS, 9, 4, v => [0.2 * Math.sin(Math.PI * Math.min(1, v * 1.2)) ** 0.6 * (1 - 0.6 * v), -0.1 + 0.35 * v], v => { sw(m, o, size, 0.1 + 0.2 * v); m.skin(0.5, 0.6).ink(blend(pal.stemAt(0.3), pal.discAt(0.4 + 0.4 * v), A)).glow(pal.glow2, v * v * A * 0.8 * ctx.lit) })
     for (let k = 0; k < n; k++) { const a = k / n * TAU + i, d = norm([Math.cos(a), 1.2, Math.sin(a)]); arm3(ctx, m, o, size, arc([Math.cos(a) * 0.12, 0.18, Math.sin(a) * 0.12], d, 0.6 + 1.1 * A, { n: 7, curl: -0.15, side: [-Math.sin(a), 0, Math.cos(a)], wob: 0.6, seed: k + i }), 0.035, { a0: 0.3, a1: 1 }) }
-    m.at()
+    m.at(); feet(m, mark, e.p)
   })
 }
 

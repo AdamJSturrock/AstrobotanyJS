@@ -28,7 +28,7 @@ kin3('American Tulip Tree', {
   about: 'A tall, straight column of a tree with square-cut leaves and upright cups banded orange at the base. Further gone the cups deepen into goblets ringed with nubs, and their carpels become feelers that arch over the rim and fish the air.',
   live: { ring: [0.4, 1], wave: [0.3, 0.8], restless: [0.2, 0.7] },
   once: r => ({ deep: r.range(0.6, 1.4), flare: r.range(0.5, 1.5), reach: r.range(0.7, 1.4) }),
-  marks: [{ fn: tulipCup, at: 'end', n: [3, 16], size: [0.035, 0.075], span: 3 }, { fn: tulipCup, at: 'shoot', share: A => 0.04 + 0.14 * A, most: 50, size: 0.016, grow: 0.5, span: 3, dir: 'up' }],
+  marks: [{ fn: tulipCup, at: 'end', n: [3, 16], size: [0.035, 0.075], span: 3 }, { fn: tulipCup, at: 'shoot', share: A => 0.04 + 0.14 * A, most: 34, size: 0.016, grow: 0.5, span: 3, dir: 'up' }],
 })
 kin3('Golden Trumpet Tree', {
   name: 'Heraldhorns', nouns: ['horn', 'herald', 'trumpet', 'bugle', 'blare'],
@@ -175,7 +175,7 @@ kin3('Jacaranda', {
   about: 'A spreading tropical tree of fern-like leaves that drowns itself in violet bells. Further gone the bells hang from their sprays like small jellies, frilled at the mouth and trailing lit threads, and the whole crown pulses violet.',
   live: { beat: [0.3, 0.8], tempo: [0.2, 0.5], wave: [0.2, 0.6] },
   once: r => ({ bells: r.int(5, 9) }),
-  marks: [{ fn: bellPanicle, at: 'shoot', share: A => 0.3 + 0.25 * A, most: 44, size: 0.016, grow: 0.8, span: 2.4, dir: 'out', lift: 0.6 }, { fn: bellPanicle, at: 'end', n: [2, 10], size: [0.03, 0.05], span: 2.4, dir: 'out' }],
+  marks: [{ fn: bellPanicle, at: 'shoot', share: A => 0.3 + 0.25 * A, most: 40, size: 0.019, grow: 1.2, span: 2.4, dir: 'out', lift: 0.6 }, { fn: bellPanicle, at: 'end', n: [2, 10], size: [0.03, 0.05], span: 2.4, dir: 'out' }],
 })
 kin3('Lenga Beech', {
   name: 'Frillbeeches', nouns: ['frill', 'beech', 'cup', 'ember', 'krummholz'],
@@ -201,7 +201,7 @@ kin3('Tualang', {
   name: 'Hivewoods', nouns: ['hive', 'comb', 'tower', 'buttress', 'amber'],
   about: 'A pale, smooth emergent standing on plank buttresses, the tallest in its forest, with wild bee combs hanging under its high limbs. Turned alien, the combs become slabs of hexagonal cells full of amber light that throbs like a hive, hanging by the dozen.',
   live: { throb: [0.3, 0.8], tempo: [0.2, 0.5], spark: [0.2, 0.6] },
-  marks: [{ fn: combNest, at: 'hang', share: A => 0.35 + 0.55 * A, size: 0.035, drop: 0.006 }, { fn: combNest, at: 'end', n: [2, 10], size: [0.025, 0.05], span: 2.2, dir: 'down' }],
+  marks: [{ fn: combNest, at: 'hang', share: A => 0.4 + 0.55 * A, size: 0.05, drop: 0.006 }, { fn: combNest, at: 'end', n: [2, 12], size: [0.035, 0.07], span: 2.2, dir: 'down' }],
 })
 
 // Palms and the quiver tree.

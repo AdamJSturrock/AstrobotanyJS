@@ -32,7 +32,7 @@ export function cedarBarrel(ctx, m, f, size, o) {
   const n = ctx.count(size > ctx.height * 0.03 ? 90 : 46)
   scales(ctx, m, { n, prof, open: v => 0.12 + A * (0.6 + 0.6 * Math.sin(v * 14)) * (K.o.gill ?? 1), len: v => 0.16 + 0.06 * A, wide: () => 0.11, cup: 0.5 }, (v, u, w) => { sw(m, o, size, 0.2 + 0.7 * v); m.skin(0.35 + 0.4 * A, 0.5).ink(blend(wood, pal.rim, w * w * A * 0.8), 0.6 + 0.4 * w).glow(pal.glow, smooth(0.6, 1, w) * A * 0.5 * ctx.lit) })
   // the flat crown of the barrel, dimpled; further gone a ring of short feelers round it
-  lathe(ctx, m, AXIS, 10, 3, v => [0.27 * (1 - v), 1.12 - 0.05 * Math.sin(Math.PI * v)], () => { sw(m, o, size, 0.95); m.skin(0.4, 0.5).ink(blend(wood, pal.discAt(0.6), A)).glow(pal.glow2, A * 0.4 * ctx.lit) })
+  lathe(ctx, m, AXIS, 10, 3, v => [0.27 * (1 - v), 1.12 - 0.05 * Math.sin(Math.PI * v)], () => { sw(m, o, size, 0.95); m.skin(0.4, 0.5).ink(blend(wood, pal.discAt(0.6), A)).glow(pal.glow2, A * 0.4 * ctx.lit) }, { thin: true })
   if (A > 0.4) { const k = Math.round(ctx.count(9) * A); for (let i = 0; i < k; i++) { const a = i / k * TAU; arm3(ctx, m, o, size, arc([Math.cos(a) * 0.22, 1.12, Math.sin(a) * 0.22], [Math.cos(a), 1.4, Math.sin(a)], 0.25 + 0.5 * A, { n: 6, curl: -0.2, side: [-Math.sin(a), 0, Math.cos(a)], seed: i }), 0.025, { a0: 0.9, a1: 1 }) } }
 }
 
