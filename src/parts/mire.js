@@ -52,7 +52,7 @@ const SWINGS = new Set(['tendril', 'blade', 'petiole', 'lash', 'stalk'])
 export function heads(ctx, m, sk) {
   if (!sk.tips.length || sk.tips.some(t => !t.size)) return stock.heads(ctx, m, sk)
   const organ = ORGANS[ctx.genome.tip], k = ctx.g.tipSize ?? 1
-  sk.tips.forEach((t, i) => { const [amp, ph] = SWINGS.has(t.limb?.kind) ? swayOf(t.limb) : []; m.bind(t.flex, t.phase).flex(0).glow(); organ(ctx.fork('head' + i), m, frame(t.p, t.dir, t.hint), t.size * k, { ...t, reach: t.reach && t.reach * k, amp, ph }) })
+  sk.tips.forEach((t, i) => { const [amp, ph] = SWINGS.has(t.limb?.kind) ? swayOf(t.limb) : []; m.bind(t.flex, t.phase).flex(0).glow(); organ(ctx.fork('head' + i), m, frame(t.p, t.dir, t.hint), t.size * k, { ...t, reach: t.reach && t.reach * k, amp, ph, top: t.flex + (t.reach ?? 0) * k / sk.length }) })
 }
 /** The common build of the team: skeleton from the form, stem, cover, heads by the form, then any extra organs. */
 export function build(ctx, m, extra) {
@@ -61,23 +61,37 @@ export function build(ctx, m, extra) {
 }
 
 /** A strap leaf along a limb: lanceolate, keeled, facing up. limb.width is its widest half-width. */
-export function blade(ctx, m, l, { width = l.width ?? l.nodes[0].r * 3, shape = t => Math.sin(Math.PI * clamp(t) ** 0.75) ** 0.8, thick = 0.16, color, glow } = {}) {
+/** stem: built as a stem round its midrib, so it bends and breathes but never beats like a head. A leaf that carries a tendril
+ *  (l.carry) also has no swing of its own, so the two bend as one; leaves packed into a knot (l.firm) cannot slide through each other. */
+export function blade(ctx, m, l, { width = l.width ?? l.nodes[0].r * 3, shape = t => Math.sin(Math.PI * clamp(t) ** 0.75) ** 0.8, thick = 0.16, color, glow, stem = l.carry || l.firm } = {}) {
   const pts = curve(l.nodes.map(n => [...n.p, n.flex ?? 0, n.phase, n.t ?? 0]), ctx.k(16, 6)), path = pts.map(p => p.slice(0, 3)), [sw, pr] = swayOf(l)
   const fs = orient(path, (t, i, f) => { const side = cross(f.y, UP); return len(side) < 1e-3 ? f.z : norm(cross(side, f.y)) })
   const q = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
   tube(m.at(), fs, {
-    sides: ctx.sides(12), flat: thick, cap: 'point', radius: t => width * Math.max(0.04, shape(t)), section: a => 1 + 1.4 * Math.max(0, Math.sin(a)) ** 16 + 0.8 * Math.max(0, -Math.sin(a)) ** 12,
-    paint: (t, a, p) => { const c = q(t), vein = Math.abs(Math.cos(a)) ** 30; m.bind(c[3], c[4]).flex(sw, t, pr).skin(0.45, 0.5); m.ink(ctx.mark(color ? color(t, a, p) : ctx.pal.leafAt(0.15 + t * 0.7).map(x => x * (0.8 + 0.25 * vein)), p, c[5]), 0.6 + 0.4 * t); const g = glow?.(t, a, p); g ? m.glow(g[0], g[1]) : m.glow() },
+    sides: ctx.sides(12), flat: thick, cap: 'point', keepRoot: stem, radius: t => width * Math.max(0.04, shape(t)), section: a => 1 + 1.4 * Math.max(0, Math.sin(a)) ** 16 + 0.8 * Math.max(0, -Math.sin(a)) ** 12,
+    paint: (t, a, p) => { const c = q(t), vein = Math.abs(Math.cos(a)) ** 30; if (stem) m.root(c, UP, false); m.bind(c[3], c[4]).flex(l.carry ? 0 : sw, t, pr); m.skin(0.45, 0.5); m.ink(ctx.mark(color ? color(t, a, p) : ctx.pal.leafAt(0.15 + t * 0.7).map(x => x * (0.8 + 0.25 * vein)), p, c[5]), 0.6 + 0.4 * t); const g = glow?.(t, a, p); g ? m.glow(g[0], g[1]) : m.glow() },
   })
 }
 
 /** A cushion of moss at the foot, so stems stand in something. */
-export function moss(ctx, m, r, { tone = 0.18 } = {}) {
+/** clear: [[x, z, radius]] spots where something stands, kept free of tufts. */
+export function moss(ctx, m, r, { tone = 0.18, clear = [] } = {}) {
   const { rng, pal } = ctx, o = rng.range(0, 99), lump = (x, z) => fbm(x / r * 2.5 + o, 0, z / r * 2.5, 3)
   m.at().bind(0, 0).flex(0).glow().skin(0.3, 0.15)
-  surface(m, ctx.k(40, 12), ctx.k(10, 4), (u, v) => { const a = u * TAU, q = 1 - v, w = 1 + 0.22 * noise(Math.cos(a) * 2 + o, Math.sin(a) * 2, 0), x = Math.cos(a) * q * r * w, z = Math.sin(a) * q * r * w; return [x, Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z)) - 0.004 * r), z] }, { loop: true, paint: (u, v, p) => m.ink(pal.stemAt(tone + 0.15 * lump(p[0], p[2])).map((c, i) => mix(c, pal.base[i], 0.45) * 0.8), 0.45 + 0.4 * v) })
-  const n = ctx.count(Math.round(160 * r / 0.25))
-  for (let i = 0; i < n; i++) { const a = rng.range(0, TAU), q = Math.sqrt(rng.next()) * 0.92, x = Math.cos(a) * q * r, z = Math.sin(a) * q * r, y = Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z))), k = r * rng.range(0.01, 0.02); turned(m, [x, y - k * 0.5, z], norm(add(UP, mul(rng.dir(), 0.35))), k, PROFILES.nub, { sides: 5, paint: v => m.ink(pal.stemAt(tone + 0.25 + v * 0.3), 0.45 + 0.4 * v) }) }
+  const nu = ctx.k(40, 12), nv = ctx.k(10, 4), at = (u, v) => { const a = u * TAU, q = 1 - v, w = 1 + 0.22 * noise(Math.cos(a) * 2 + o, Math.sin(a) * 2, 0), x = Math.cos(a) * q * r * w, z = Math.sin(a) * q * r * w; return [x, Math.max(0, r * 0.22 * (1 - q * q) * (1 + 0.6 * lump(x, z)) - 0.004 * r), z] }
+  // Each point of the cushion breathes about the ground under it, so it swells up, not out from under what stands on it.
+  surface(m, nu, nv, at, { loop: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], UP, false).ink(pal.stemAt(tone + 0.15 * lump(p[0], p[2])).map((c, i) => mix(c, pal.base[i], 0.45) * 0.8), 0.45 + 0.4 * v) })
+  surface(m, nu, 1, (u, v) => { const p = at(u, 0); return [p[0] * (1 - v), 0, p[2] * (1 - v)] }, { loop: true, flip: true, paint: (u, v, p) => m.root(p, UP, false).ink(pal.base.map(c => c * 0.5), 0.4) }) // its underside, seen from below
+  // Tufts stand on the cushion as drawn, between its grid points, so a coarse cushion cannot leave them in the air.
+  const on = (u, v) => { const i = Math.floor(u * nu), j = Math.min(nv - 1, Math.floor(v * nv)), s = u * nu - i, t = v * nv - j, c = [at(i / nu, j / nv), at((i + 1) / nu, j / nv), at(i / nu, (j + 1) / nv), at((i + 1) / nu, (j + 1) / nv)]; return [0, 1, 2].map(k => mix(mix(c[0][k], c[1][k], s), mix(c[2][k], c[3][k], s), t)) }
+  // Tufts are stems of the cushion: each grows from the ground under it, so it rises and swells with the moss round it.
+  const n = ctx.count(Math.round(160 * r / 0.25)); m.at({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] })
+  for (let i = 0; i < n; i++) {
+    const p = on(rng.next(), 1 - Math.sqrt(rng.next()) * 0.92), k = r * rng.range(0.01, 0.02), d = norm(add(UP, mul(rng.dir(), 0.35)))
+    if (clear.some(([x, z, R]) => Math.hypot(p[0] - x, p[2] - z) < R + k * 3)) continue
+    m.root([p[0], 0, p[2]], UP, false); turned(m, [p[0], p[1] - k * 0.6, p[2]], d, k, PROFILES.nub, { sides: 5, paint: v => m.ink(pal.stemAt(tone + 0.25 + v * 0.3), 0.45 + 0.4 * v) })
+  }
+  m.at()
 }
 
 // ---------------------------------------------------------------- pitchers
@@ -105,7 +119,11 @@ ORGANS.pitcher = (ctx, m, f, R, tip) => {
   // Climbers grow two kinds: fat winged urns low down, slim wingless funnels up in the air.
   const o = tip?.upper && base.dimorph && base.shape !== 'goblet' ? { ...base, shape: 'goblet', tall: base.tall * 1.05, wings: false, fangs: base.fangs === 'ring' ? 'pair' : base.fangs } : base, S = VESSELS[o.shape]
   if (tip?.reach) R = tip.reach / o.tall
-  const lock = tip?.amp ? [tip.amp / R, tip.ph] : null, fx = (along, k = 1) => lock ? m.flex(lock[0], 1, lock[1]) : m.flex(amp * k, along, ph)
+  // A trumpet standing in the bog is a stalk as much as a head: each ring pivots on its own axis and bends with the stem law,
+  // so it breathes and sways instead of stretching like a beating head. Pitchers that hang or squat stay heads.
+  const stalk = tip?.limb?.kind === 'socket' && o.shape === 'trumpet', f0 = tip?.flex ?? 0, f1 = tip?.top ?? f0
+  const pin = s => stalk && m.root([0, clamp(s) * H, 0], UP, false).bind(mix(f0, f1, clamp(s)), tip.phase)
+  const lock = tip?.amp ? [tip.amp / R, tip.ph] : null, fx = (along, k = 1) => (pin(along), lock ? m.flex(lock[0], 1, lock[1]) : m.flex(amp * k, along, ph))
   const H = o.tall * rng.range(0.9, 1.1), rad = s => table(S, s), sp = o.pool, ph = rng.next(), amp = 0.05 * H, fine = clamp(R / (ctx.height * 0.03), 0.45, 1)
   const cb = a => -Math.cos(a), back = a => Math.max(0, -Math.cos(a)) ** 2, spout = (a, s) => 1 + 0.12 * Math.max(0, Math.cos(a)) ** 2 * smooth(0.72, 1, s), tilt = (a, s) => o.tilt * cb(a) * smooth(0.45, 1, s)
   const lum = c => 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2], body = lum(pal.leafAt(0.6)), pick = [pal.throat, pal.stem, pal.top].sort((x, y) => lum(x) - lum(y))[o.vein]
@@ -178,11 +196,27 @@ ORGANS.pitcher = (ctx, m, f, R, tip) => {
 
 // Body plans. Tips carry size (mouth radius) and reach (height) so the organ fits the plan.
 const leafOff = (G, from, a, L, w, rise = 0.25, droop = 0.6) => limbOf(G, walk(from.p, out(a, Math.PI / 2 - rise), L, 7, (d, t) => add(d, [0, -droop * 0.28 * t, 0])), w * 0.25, w * 0.1, { from, depth: 1, kind: 'blade', width: w })
-/** A tendril from p that sags, makes one loop, and rises into the bottom of a hanging pitcher at e. */
-function tendrilTo(G, from, p, e, d, { r = 0.004, coil = 1, size, reach, upper } = {}) {
-  const drop = Math.max(0.05, dist(p, e) * 0.5), low = mad(lerp3(p, e, 0.7), UP, -drop); low[1] = Math.max(low[1], e[1] * 0.5 + 0.02); const base = curve([p, mad(p, d, drop * 0.5), low, mad(e, UP, -Math.min(drop * 0.35, e[1] * 0.6 + 0.004)), e], 26)
-  const fs = frames(base), rc = drop * 0.12 * coil, pts = fs.map((f, i) => { const t = i / (fs.length - 1), w = Math.sin(Math.PI * clamp((t - 0.35) / 0.3)) ** 2, a = t * TAU * 3.2; return add(f.o, add(mul(f.x, Math.cos(a) * rc * w), mul(f.z, Math.sin(a) * rc * w))) })
-  const l = limbOf(G, pts, r, r * 0.7, { from, depth: 2, kind: 'tendril', tip: UP, size, reach, hint: flat(Math.atan2(e[2], e[0])) }); G.tips.at(-1).upper = upper; return l
+/** The same path through n + 1 evenly spaced points. A stem's rings find their pivots by count along the limb, so they must be even. */
+export function even(pts, n) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i], pts[i - 1]))
+  const out = []; for (let i = 0, j = 0; i <= n; i++) { const d = L.at(-1) * i / n; while (j < pts.length - 2 && L[j + 1] < d) j++; out.push(lerp3(pts[j], pts[j + 1], clamp((d - L[j]) / (L[j + 1] - L[j] || 1)))) }
+  return out
+}
+/** A tendril that hangs a pitcher at e: it runs on a little into the pitcher's foot, swelling as it goes in, and the pitcher
+ *  stands on its end, so the two read as one and cannot part. sprout: it grows out of a leaf, starting from a point inside it. */
+function hang(G, pts, from, e, r0, { reach, r1 = reach * 0.03, depth = 1, hint, sprout = false, upper } = {}) {
+  const l = limbOf(G, even([...pts, mad(e, UP, reach * 0.035)], pts.length), r0, r1, { from, depth, kind: 'tendril', tip: UP, size: reach / 3, reach, hint, foot: true, sprout })
+  Object.assign(G.tips.at(-1), { p: e, upper }); return l
+}
+/** A tendril from the end of a leaf that sags, makes one loop, and rises into the bottom of a hanging pitcher at e. */
+function tendrilTo(G, leaf, e, d, { r = 0.004, coil = 1, reach, upper, side = 1 } = {}) {
+  const from = nodeAt(leaf, 0.82), p = leaf.nodes.at(-1).p, drop = Math.max(0.05, dist(p, e) * 0.5)
+  // Down past one side of the pitcher, clear of its collar and lid, then a hook up into its foot, or along the ground into it.
+  const s = mul([-d[2], 0, d[0]], side), c = reach * 0.9, by = (k, h, o = 0) => mad(mad(mad(e, s, c * k), UP, reach * h), d, c * o), hook = upper ? [-0.3, -0.22] : [0.04, 0.03]
+  const base = curve([from.p, p, by(1, Math.min(1.15, (p[1] - e[1]) / reach * 0.75), -0.6), by(1.05, 0.3), by(0.6, hook[0]), by(0.14, hook[1]), e], 30)
+  const fs = frames(base), rc = drop * 0.12 * coil, pts = fs.map((f, i) => { const t = i / (fs.length - 1), w = Math.sin(Math.PI * clamp((t - 0.42) / 0.26)) ** 2, a = t * TAU * 3.2; return add(f.o, add(mul(f.x, Math.cos(a) * rc * w), mul(f.z, Math.sin(a) * rc * w))) })
+  leaf.carry = true
+  return hang(G, pts, from, e, r, { reach, depth: 2, hint: flat(Math.atan2(e[2], e[0])), sprout: true, upper })
 }
 const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
@@ -207,10 +241,11 @@ FORMS.pitcherLiana = (rng, g) => {
     stem.kind = 'vine'
     const n = Math.max(3, Math.round(g.arms * (k ? 0.75 : 1.05)))
     for (let i = 0; i < n; i++) {
-      const t = mix(0.12, 0.96, (i + 0.5) / n), f = G.at(stem, t), a = az + i * 2.4 + rng.range(-0.3, 0.3), L = H * mix(0.3, 0.17, t) * rng.range(0.85, 1.15), leaf = leafOff(G, f, a, L, L * 0.2, 0.3 - t * 0.2)
+      const t = mix(0.12, 0.96, (i + 0.5) / n), f = G.at(stem, t), a = az + i * 2.4 + rng.range(-0.3, 0.3), L = H * mix(0.3, 0.17, t) * rng.range(0.85, 1.15), leaf = leafOff(G, f, a, L, L * 0.2, 0.3 - t * 0.2); leaf.firm = true
       const e0 = leaf.nodes.at(-1), low = e0.p[1] < H * 0.28, dir = flat(a), reach = H * mix(0.17, 0.11, t) * rng.range(0.8, 1.15)
-      const e = low ? [e0.p[0] + dir[0] * L * 0.6, 0.002 * H, e0.p[2] + dir[2] * L * 0.6] : mad(mad(e0.p, dir, L * rng.range(0.3, 0.6)), UP, -H * rng.range(0.08, 0.18))
-      if (e[1] > 0 && (low || rng.chance(0.8))) tendrilTo(G, e0, e0.p, e, dir, { r: r * 0.16, size: reach / 3, reach, coil: low ? 0.4 : 1, upper: !low })
+      // An upper pitcher hangs at least its own height below the leaf, so its collar stays clear of the leaf and tendril.
+      const e = low ? [e0.p[0] + dir[0] * L * 0.6, 0.002 * H, e0.p[2] + dir[2] * L * 0.6] : mad(mad(e0.p, dir, L * rng.range(0.3, 0.6)), UP, -Math.max(H * rng.range(0.08, 0.18), reach * 1.3)); e[1] = Math.max(e[1], 0.002 * H)
+      if (e[1] > 0 && (low || rng.chance(0.8))) tendrilTo(G, leaf, e, dir, { r: Math.max(r * 0.28, reach * 0.035), reach, coil: low ? 0.4 : 1, upper: !low && e[1] > reach * 0.4, side: i % 2 ? 1 : -1 })
     }
   }
   return G.done()
@@ -225,8 +260,10 @@ FORMS.pitcherChandelier = (rng, g) => {
     const f = tier ? G.at(stem, rng.range(0.55, 0.7)) : top, n = Math.max(4, Math.round(g.arms * (tier ? 0.8 : 1.3))), L = H * mix(0.42, 0.62, g.spread) * (tier ? 0.75 : 1)
     for (let i = 0; i < n; i++) {
       const a = a0 + (i + tier * 0.5) / n * TAU + rng.range(-0.15, 0.15), d = flat(a), L2 = L * rng.range(0.8, 1.15), reach = H * rng.range(0.15, 0.21)
-      const e = mad(mad(f.p, d, L2), UP, -L2 * rng.range(0.45, 0.8)), p1 = mad(mad(f.p, d, L2 * 0.45), UP, L2 * rng.range(0.15, 0.32)), low = mad(mad(e, d, L2 * 0.06), UP, -L2 * 0.16)
-      limbOf(G, curve([f.p, mad(mad(f.p, d, L2 * 0.12), UP, L2 * 0.12), p1, mad(mad(f.p, d, L2 * 0.92), UP, -L2 * 0.1), low, e], 30), r * 0.22, r * 0.07, { from: f, depth: 1, kind: 'tendril', tip: UP, size: reach / 3, reach, hint: d })
+      const e = mad(mad(f.p, d, L2), UP, -L2 * rng.range(0.45, 0.8)), p1 = mad(mad(f.p, d, L2 * 0.45), UP, L2 * rng.range(0.15, 0.32))
+      // Down past one side of the pitcher, clear of its collar, then a hook up into its foot: never through the vessel.
+      const s = mul([-d[2], 0, d[0]], i % 2 ? 1 : -1), c = reach * 0.9, by = (k, h, o = 0) => mad(mad(mad(e, s, c * k), UP, reach * h), d, c * o)
+      hang(G, curve([f.p, mad(mad(f.p, d, L2 * 0.12), UP, L2 * 0.12), p1, by(1, 1.4, -0.3), by(1.05, 0.35), by(0.6, -0.3), by(0.14, -0.22), e], 34), f, e, Math.max(r * 0.25, reach * 0.025), { reach, r1: reach * 0.02, hint: d })
     }
   }
   return G.done()
@@ -239,7 +276,7 @@ FORMS.pitcherUrns = (rng, g) => {
     const p = [Math.cos(a) * ring * q, 0, Math.sin(a) * ring * q], reach = H * rng.range(0.26, 0.38) * (row ? 0.7 : 1), d = out(a, rng.range(0.15, 0.4) * (row ? 0.6 : 1))
     limbOf(G, [mad(p, d, -0.01 * H), p], H * 0.01, H * 0.01, { kind: 'socket', tip: d, size: reach / 2, reach, hint: flat(a) })
   }
-  for (let i = 0, k = rng.int(6, 9); i < k; i++) { const a = a0 + (i + 0.5) / k * TAU, L = H * rng.range(0.28, 0.42); limbOf(G, walk([0, 0.01 * H, 0], out(a, 0.85), L, 7, (d, t) => add(d, [0, -0.35 * t, 0])), H * 0.02, H * 0.01, { kind: 'blade', width: L * 0.26 }) }
+  for (let i = 0, k = rng.int(6, 9); i < k; i++) { const a = a0 + (i + 0.5) / k * TAU, L = H * rng.range(0.28, 0.42); limbOf(G, walk([0, 0.01 * H, 0], out(a, 0.85), L, 7, (d, t) => add(d, [0, -0.35 * t, 0])), H * 0.02, H * 0.01, { kind: 'blade', width: L * 0.26, firm: true }) }
   return G.done()
 }
 
@@ -252,7 +289,11 @@ STEMS.creeper = (ctx, m, sk) => {
     if (l.kind === 'socket') continue
     if (KINDS[l.kind]) { m.at().glow(); KINDS[l.kind](ctx, m, l); continue }
     if (l.kind === 'blade' || l.kind === 'petiole') { blade(ctx, m, l, l.kind === 'petiole' ? { shape: t => 0.16 + 0.84 * Math.sin(Math.PI * clamp(t) ** 1.5) ** 0.6, thick: 0.12 } : {}); continue }
-    if (l.kind === 'tendril' || l.kind === 'stalk') { const [sw, ph] = swayOf(l); m.skin(0.35, 0.5); limbTube(ctx, m, l, { sides: l.kind === 'stalk' ? 8 : 6, dense: 3, cap: 'none', color: (t, T) => (m.flex(sw, t, ph), pal.stemAt(0.3 + 0.35 * t)) }); continue }
+    if (l.kind === 'tendril' || l.kind === 'stalk') {
+      // A pitcher's tendril grows out of its leaf from a point and swells into the pitcher's foot.
+      const [sw, ph] = swayOf(l), swell = l.foot ? t => (l.sprout ? smooth(0, 0.05, t) : 1) * (1 + 0.6 * smooth(0.9, 1, t)) : undefined
+      m.skin(0.35, 0.5); limbTube(ctx, m, l, { sides: l.kind === 'stalk' ? 8 : 6, dense: 3, cap: l.foot ? 'round' : 'none', swell, color: (t, T) => (m.flex(sw, t, ph), pal.stemAt(0.3 + 0.35 * t)) }); continue
+    }
     if (l.kind === 'scape') { m.skin(0.3, 0.4); limbTube(ctx, m, l, { sides: 7, dense: 3 }); FLOWERS[l.flower ?? 'nodding'](ctx, m, l); continue }
     const step = ctx.rng.range(0.05, 0.09) * ctx.height
     m.skin(0.3, 0.45); limbTube(ctx, m, l, { sides: l.depth ? 8 : 14, dense: 3, swell: (t, T) => 1 + 0.12 * Math.exp(-((T * ctx.height / step % 1 - 0.5) ** 2) * 160), color: (t, T, a, p) => { const c = pal.stemAt(T * 0.85), b = Math.exp(-((T * ctx.height / step % 1 - 0.5) ** 2) * 220); return c.map((x, i) => mix(x * (0.85 + 0.15 * Math.cos(a * 5)), pal.top[i], b * 0.3)) } })
