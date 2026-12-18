@@ -1,7 +1,7 @@
 // Families of team orders3: the asterid orders, parasites and oddities. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
-import { coilspray, pinwheel } from '../parts/orders3-bloom.js'
+import { cloudhead, coilspray, pinwheel } from '../parts/orders3-bloom.js'
 import { carrionstar } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
 import { spiralhead, umbelcage } from '../parts/orders3-head.js'
@@ -67,4 +67,13 @@ defineFamily({
   genes: { girth: [0.008, 0.014], coil: [0.32, 0.5, 0.4, 'Coil length', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
     restless: [0.4, 1.2], wave: [0.2, 0.7], dots: [0.3, 0.8], signal: [0.3, 0.8], tempo: [0.2, 0.5], beat: [0, 0.3], shy: [0.5, 1.5], breath: [0, 0], throb: [0, 0], run: [0, 0.4], spark: [0, 0.3], veins: [0, 0.2] },
   build: coilspray,
+})
+
+defineFamily({
+  id: 'cloudhead', poster: 3, name: 'Cloudheads', habitat: 'thicket', echo: 'hydrangeas',
+  about: 'Clouds of four-lobed florets gather round small, tight hearts of lit beads. In some the florets hang loose on stalks as fine as hair and drift around the heart by themselves; across one head the colour wanders between two hues.',
+  height: [0.8, 2.6], skins: { plain: 4, mottled: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['cloud', 'mop', 'puff', 'bouquet', 'swarm'],
+  genes: { girth: [0.01, 0.018], arms: [3, 7], head: [0.2, 0.3, 0.25, 'Head size', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
+    restless: [0.4, 1], breath: [0.2, 0.5], beat: [0, 0.3], spark: [0.3, 0.9], tempo: [0.15, 0.4], run: [0, 0.4], ring: [0, 0], throb: [0, 0], wave: [0, 0.3], shy: [0.3, 1], veins: [0, 0.2] },
+  build: cloudhead,
 })
