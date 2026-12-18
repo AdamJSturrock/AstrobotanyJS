@@ -8,7 +8,7 @@ import { implicit, limbField } from '../core/implicit.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
-import { honey, lathe, out, path, shade, UP } from './rot.js'
+import { crumbs, glue, hold, holder, honey, lathe, out, path, planter, shade, UP, volva } from './rot.js'
 
 /** Colours shared by every part of one veilcage. */
 export const cageColours = ctx => ctx.once('cage-colours', rng => {
@@ -36,9 +36,9 @@ function wall(seeds, dx, dy, dz) {
 
 /**
  * A hollow ball of round, spongy ribs (radius 1 local, sitting on the frame origin). The gleba lines the inside; slime hangs from the roof and is lit at the tips.
- * o: cells, rib, squash, drips
+ * o: cells, rib, squash, drips. held(p): holder() for the stalk it sits on; plant: planter() when it sits on the soil.
  */
-export function netBall(ctx, m, f, R, o) {
+export function netBall(ctx, m, f, R, o, held = () => 1, plant) {
   const { rng, pal } = ctx, C = cageColours(ctx), seeds = cellSeeds(rng, o.cells, 0.55), spacing = Math.sqrt(4 * Math.PI / o.cells), sq = o.squash, cy = sq * 0.96, rib = o.rib, wr = rng.range(0, 50), lit = ctx.lit
   const cell = rib / (ctx.detail > 0.75 ? 1.95 : ctx.detail > 0.4 ? 1.5 : 1.05) / Math.sqrt(ctx.load ?? 1)
   const ribAt = dy => rib * (1.3 - 0.45 * (dy * 0.5 + 0.5))
@@ -52,6 +52,7 @@ export function netBall(ctx, m, f, R, o) {
       return list.length > 1 ? (X, Y, Z) => field(X, Y, Z, list) : null
     },
     write(x, y, z, nx, ny, nz) {
+      plant ? plant(m, m.world([x, y, z])) : hold(m, held, [x, y, z])
       const qy = (y - cy) / sq, rho = Math.hypot(x, qy, z) || 1, inner = -(nx * x + ny * qy + nz * z) / rho, g = smooth(-0.1, 0.5, inner), w = fbm(x * 5 + wr, y * 5, z * 5, 2)
       const c = C.net(0.12 + 0.3 * (qy / rho * 0.5 + 0.5) + 0.45 * smooth(0.1, 0.95, -inner) + w * 0.18)
       const pit = smooth(0.12, 0.3, honey(x * 30 + wr, y * 30, z * 30)) * (1 - g)
@@ -64,12 +65,15 @@ export function netBall(ctx, m, f, R, o) {
     return Math.abs(d) > rib * 0.9 ? d : d + rib * 0.4 * fbm(x * 6 + wr, y * 6, z * 6, 2)
   }
   // Slime let down from the roof on the inside, lit where it gathers into a drop.
+  glue(m, false)
   const n = ctx.count(o.drips)
   for (let i = 0, k = 0; i < n && k < n * 8; k++) {
     const d = norm([rng.range(-1, 1), rng.range(0.25, 1), rng.range(-1, 1)]); if (wall(seeds, d[0], d[1], d[2]) > ribAt(d[1]) * 0.6) continue
     i++
-    const top = [d[0] * (1 - rib), cy + d[1] * (1 - rib) * sq, d[2] * (1 - rib)], L = (top[1] - 0.15) * rng.range(0.2, 0.6), ph = rng.next(), sw = mul(rng.dir(), L * 0.08)
-    tube(m, [top, add(mad(top, [0, -1, 0], L * 0.45), sw), mad(top, [0, -1, 0], L)], { sides: ctx.sides(5), radius: t => rib * (0.3 * (1 - t) ** 2 + 0.06) + rib * 0.42 * Math.exp(-((t - 0.95) ** 2) * 300), cap: 'round', paint: t => m.flex(L * 0.25, t, ph).ink(C.gleba(0.4 + 0.4 * t), 0.5 + 0.5 * t).skin(0.6, 0.9).glow(pal.glow, smooth(0.8, 1, t) * 0.9 * lit) })
+    const top = [d[0] * (1 - rib * 0.3), cy + d[1] * (1 - rib * 0.3) * sq, d[2] * (1 - rib * 0.3)], ph = rng.next() // starts inside the rib it hangs from
+    let L = (top[1] - 0.15) * rng.range(0.2, 0.6); while (L > 0.05 && held(mad(top, [0, -1, 0], L + rib)) < 1) L *= 0.8 // drips stay clear of the held bottom
+    const sw = mul(rng.dir(), L * 0.08)
+    tube(m, [top, add(mad(top, [0, -1, 0], L * 0.45), sw), mad(top, [0, -1, 0], L)], { sides: ctx.sides(5), radius: t => rib * (0.3 * (1 - t) ** 2 + 0.06) + rib * 0.42 * Math.exp(-((t - 0.95) ** 2) * 300), cap: 'round', paint: (t, a, p) => (plant ? plant(m, m.world(p)) : m).flex(L * 0.25, t, ph).ink(C.gleba(0.4 + 0.4 * t), 0.5 + 0.5 * t).skin(0.6, 0.9).glow(pal.glow, smooth(0.8, 1, t) * 0.9 * lit) })
   }
   m.flex(0).at()
 }
@@ -82,9 +86,10 @@ const skel = limbs => ({ limbs: limbs.map((pts, i) => ({ depth: 1, nodes: pts.ma
 
 /**
  * Spongy arms: 'column' rise and meet overhead, 'star' splay out and fork, 'clasp' curl in like fingers that do not quite close.
- * Gleba lies on the inner faces. Grows from the frame origin, height about 2 local units.
+ * Gleba lies on the inner faces. Grows from the frame origin, height about 2 local units. Held round the stalk it stands on
+ * (rs, local) and wherever it rests on the soil; plant: planter() when it stands on the soil itself.
  */
-export function cageArms(ctx, m, f, R, o) {
+export function cageArms(ctx, m, f, R, o, { rs = 0, plant } = {}) {
   const { rng, pal } = ctx, C = cageColours(ctx), n = o.arms, lit = ctx.lit, wr = rng.range(0, 40), lines = [], w = o.armWidth, ground = f.y[1] > 0.7 ? -f.o[1] / R : -1e9 // never below the soil
   const a0 = rng.range(0, TAU), n2 = o.style === 'column' ? Math.max(4, n) : n
   for (let i = 0; i < n2; i++) {
@@ -100,21 +105,27 @@ export function cageArms(ctx, m, f, R, o) {
   if (o.style === 'star') lines.push(o.lift ? [[0, -o.lift, 0, 0.3], [0, -o.lift * 0.5, 0, 0.24], [0, -0.15, 0, 0.3], [0, 0.12, 0, 0.42]] : [[0, -0.15, 0, 0.32], [0, 0.12, 0, 0.42]])
   if (o.style === 'clasp') lines.push([[0, -0.35, 0, 0.17], [0, -0.1, 0, 0.2], [0, 0.12, 0, 0.27]])
   const sk = skel(lines.map(l => curve(l, ctx.k(14, 6)))), field = limbField(sk, { blend: 0.7, cut: false, shape: (d, x, y, z) => Math.max(d > w * 0.5 || d < -w * 0.6 ? d : d + w * 0.22 * smooth(0.04, 0.3, honey(x * 7 + wr, y * 7, z * 7)) - w * 0.12, ground - y) })
+  const held = holder({ rs, ground: ground > -1e8 ? ground + w * 0.5 : undefined, band: 0.6 })
+  // The field's box stops at local y = 0 as if that were the soil; a lifted star's column and drooping tips reach below it.
+  const lo = field.min.map((v, i) => i === 1 ? Math.max(ground, Math.min(v, ...lines.flat().map(q => q[1] - q[3]))) : v), v0 = m.n, t0 = m.solid.length
   m.at(f, R).flex(0)
   implicit(m, {
-    min: field.min.map(v => v - w), max: field.max.map(v => v + w), cell: w / (ctx.detail > 0.75 ? 3.4 : ctx.detail > 0.4 ? 2.4 : 1.5) / Math.sqrt(ctx.load ?? 1), near: field.near,
+    min: lo.map(v => v - w), max: field.max.map(v => v + w), cell: w / (ctx.detail > 0.75 ? 3.4 : ctx.detail > 0.4 ? 2.4 : 1.5) / Math.sqrt(ctx.load ?? 1), near: field.near,
     write(x, y, z, nx, ny, nz) {
+      plant ? plant(m, m.world([x, y, z])) : hold(m, held, [x, y, z])
       const ax = o.style === 'star' ? [0, 1, 0] : [-x, 0, -z], al = len(ax) || 1, inner = (nx * ax[0] + ny * ax[1] + nz * ax[2]) / al, g = smooth(0.15, 0.7, inner) * (o.style === 'star' ? smooth(0.1, 0.5, Math.hypot(x, z)) : 1), t = clamp(y / 2.1), v = fbm(x * 4 + wr, y * 4, z * 4, 2)
       m.ink(mixc(C.net(0.3 + 0.55 * (o.style === 'star' ? Math.hypot(x, z) / 1.7 : t) + v * 0.2), C.gleba(0.35 + v * 0.4), g * 0.9), 0.6 + 0.4 * (1 - g)).skin(mix(0.4, 0.2, g), mix(0.3, 0.85, g)).glow(pal.glow, g * 0.22 * lit)
     },
   })
+  crumbs(m, v0, t0)
   m.at()
 }
 
 // ---------------------------------------------------------------- the veiled head and its lace
 
-/** A bell-shaped head with a netted, slime-filled surface and a pale ring round the pore at its tip. Sits on the frame origin. */
-export function veilHead(ctx, m, f, R, o) {
+/** A bell-shaped head with a netted, slime-filled surface and a pale ring round the pore at its tip. Sits on the frame origin,
+ *  held round the stalk that enters it (held: holder()). */
+export function veilHead(ctx, m, f, R, o, held = () => 1) {
   const { rng, pal } = ctx, C = cageColours(ctx), h = o.headHeight, rb = 0.62, seed = rng.range(0, 60), K = o.reticle, rows = [], n = ctx.k(20, 8), lit = ctx.lit
   rows.push({ r: 0.2, y: -0.08, z: 0, v: 0 })
   for (let i = 0; i <= n; i++) { const v = i / n; rows.push({ r: mix(0.13, rb, (1 - v ** 1.5) ** 0.8) + 0.04 * Math.sin(v * Math.PI), y: h * Math.sin(v * Math.PI / 2) ** 1.1, z: 1, v }) }
@@ -124,6 +135,7 @@ export function veilHead(ctx, m, f, R, o) {
   lathe(m, ctx.k(64, 20), rows, {
     warp: (a, q) => { if (q.z !== 1) return [q.r, q.y]; const p = [Math.cos(a) * q.r, q.y, Math.sin(a) * q.r], pit = ridge(p) * smooth(0.02, 0.15, q.v) * smooth(1, 0.88, q.v); return [q.r - 0.05 * pit, q.y] },
     paint: (a, q, p) => {
+      hold(m, held, p)
       if (q.z === 2) return m.ink(C.lace(0.8), 0.8).skin(0.4, 0.4).glow()
       const pit = q.z === 1 ? ridge(p) * smooth(0.02, 0.15, q.v) * smooth(1, 0.88, q.v) : 1
       m.ink(mixc(C.net(0.55 + 0.3 * q.v), C.gleba(0.25 + 0.3 * fbm(p[0] * 9 + seed, p[1] * 9, p[2] * 9, 2)), pit), 0.55 + 0.45 * (1 - pit)).skin(0.3, mix(0.3, 0.95, pit)).glow(pal.glow, (1 - pit) * o.ridgeGlow * lit)
@@ -145,7 +157,7 @@ export function lace(ctx, m, f, R, { y0 = 0, r0 = 0.5, r1 = 1.6, length = 2.5, c
   const seg = (A, B) => {
     let da = B.a - A.a; da -= TAU * Math.round(da / TAU)
     const pts = [], k = K; for (let s = 0; s <= k; s++) { const t = s / k; pts.push(S(A.a + da * t, mix(A.v, B.v, t) + Math.sin(t * Math.PI) * 0.01)) }
-    tube(m, pts, { sides: ctx.sides(4), cap: 'none', radius: t => strand * (1.35 - 0.6 * mix(A.v, B.v, t)), paint: t => { const v = mix(A.v, B.v, t); m.flex(length * 0.12, v, ph + A.a / TAU * 0.3).ink(C.lace(0.25 + 0.7 * v), 0.55 + 0.45 * v).glow(pal.glow2, 0.06 * lit) } })
+    tube(m, pts, { sides: ctx.sides(4), cap: knots ? 'none' : 'round', radius: t => strand * (1.35 - 0.6 * mix(A.v, B.v, t)), paint: t => { const v = mix(A.v, B.v, t); m.flex(length * 0.12, v, ph + A.a / TAU * 0.3).ink(C.lace(0.25 + 0.7 * v), 0.55 + 0.45 * v).glow(pal.glow2, 0.06 * lit) } })
   }
   for (let j = 0; j <= J; j++) for (let i = 0; i < I; i++) {
     const A = node[j][i]
@@ -162,10 +174,11 @@ export function lace(ctx, m, f, R, { y0 = 0, r0 = 0.5, r1 = 1.6, length = 2.5, c
 export function egg(ctx, m, p, r, { crack = 0 } = {}) {
   const { rng, pal } = ctx, C = cageColours(ctx), seeds = cellSeeds(rng, rng.int(10, 22)), rows = [], n = ctx.k(12, 6), o = rng.range(0, 40), sq = rng.range(0.78, 0.95)
   for (let i = 0; i <= n; i++) { const v = i / n, b = -Math.PI / 2 + v * Math.PI; rows.push({ r: Math.cos(b) * (1 + 0.08 * (0.5 - v)), y: (Math.sin(b) * sq + sq) * 0.98 - 0.04, v }) }
+  const rest = planter(p, r * 0.9) // it lies on the soil: the bottom stays, the top swells and beats
   m.at(frame(p, UP), r).skin(0.55, 0.35).flex(0)
   lathe(m, ctx.k(28, 10), rows, {
     warp: (a, q) => { const d = [Math.cos(a) * q.r, q.y / sq - 0.98, Math.sin(a) * q.r], l = len(d) || 1, e = wall(seeds, d[0] / l, d[1] / l, d[2] / l); return [q.r * (1 + 0.04 * smooth(0.12, 0, e) * crack + 0.03 * fbm(Math.cos(a) * 3 + o, q.v * 3, Math.sin(a) * 3, 2)), q.y] },
-    paint: (a, q) => { const d = [Math.cos(a) * q.r, q.y / sq - 0.98, Math.sin(a) * q.r], l = len(d) || 1, e = wall(seeds, d[0] / l, d[1] / l, d[2] / l), net = smooth(0.12, 0, e) * (0.55 + 0.45 * crack); m.ink(mixc(C.egg(0.25 + 0.7 * q.v), C.net(0.5), net), 0.5 + 0.5 * q.v).glow(pal.glow, net * crack * 0.25 * ctx.lit) },
+    paint: (a, q, p) => { rest(m, m.world(p)); const d = [Math.cos(a) * q.r, q.y / sq - 0.98, Math.sin(a) * q.r], l = len(d) || 1, e = wall(seeds, d[0] / l, d[1] / l, d[2] / l), net = smooth(0.12, 0, e) * (0.55 + 0.45 * crack); m.ink(mixc(C.egg(0.25 + 0.7 * q.v), C.net(0.5), net), 0.5 + 0.5 * q.v).glow(pal.glow, net * crack * 0.25 * ctx.lit) },
   })
   m.at()
 }
@@ -181,18 +194,25 @@ export const cageOptions = (rng, g = {}) => ({
 const opts = ctx => ctx.once('cage', rng => cageOptions(rng, ctx.g))
 
 /** Organs: a netted ball, spongy arms, a veiled head. Each grows from the frame origin along +y. */
+// Each is held where it sits: round the stalk that enters it, so it beats from there out instead of sliding over it. One that
+// sits on the soil in the egg it hatched from (tip.cup) carries the egg as part of itself, planted on the ground.
+const hatched = (ctx, m, tip, plant) => { if (tip?.cup) { const c = tip.cup; m.bind(tip.flex ?? 0, tip.phase ?? 0); volva(ctx.fork('cup'), m, c.p, UP, c.r, { h: c.h, lobes: c.lobes, color: c.color, plant }) } m.at() }
 ORGANS.latticeball = (ctx, m, f, R, tip) => {
-  const o = opts(ctx), C = cageColours(ctx), rs = (tip?.r ?? 0) / R
-  netBall(ctx, m, f, R, o)
-  if (rs > 0.02 && !tip?.sunk) { m.at(f, R).skin(0.4, 0.4).flex(0).glow(); lathe(m, ctx.k(24, 8), [[0.9, -0.5], [0.95, -0.2], [1.25, 0.02], [1.9, 0.14], [1.7, 0.2], [0.8, 0.12]].map(([r, y], i) => ({ r: r * rs, y: y * 0.55 + 0.02, i })), { paint: (a, q) => m.ink(C.net(0.15 + q.i * 0.08), 0.6 + q.i * 0.06) }); m.at() }
+  const o = opts(ctx), C = cageColours(ctx), rs = (tip?.r ?? 0) / R, held = holder({ rs: tip?.sunk ? 0 : rs }), plant = tip?.sunk ? planter([f.o[0], 0, f.o[2]], R * 0.6) : null
+  netBall(ctx, m, f, R, o, held, plant)
+  if (plant) hatched(ctx, m, tip, plant)
+  if (rs > 0.02 && !tip?.sunk) { m.at(f, R).skin(0.4, 0.4).flex(0).glow(); lathe(m, ctx.k(24, 8), [[0.9, -0.5], [0.95, -0.2], [1.25, 0.02], [1.9, 0.14], [1.7, 0.2], [0.8, 0.12]].map(([r, y], i) => ({ r: r * rs, y: y * 0.55 + 0.02, i })), { paint: (a, q, p) => hold(m, held, p).ink(C.net(0.15 + q.i * 0.08), 0.6 + q.i * 0.06) }); glue(m, false); m.at() }
 }
 ORGANS.cagearms = (ctx, m, f, R, tip) => {
   const o = opts(ctx), k = R * (tip?.sunk ? 0.8 : !tip?.r ? 0.55 : 0.85), lift = o.style === 'star' && tip?.sunk ? 1.3 : 0
-  cageArms(ctx, m, lift ? { ...f, o: mad(f.o, f.y, lift * k) } : f, k, { ...o, lift })
+  const plant = tip?.sunk ? planter([f.o[0], 0, f.o[2]], k * 0.6) : null
+  cageArms(ctx, m, lift ? { ...f, o: mad(f.o, f.y, lift * k) } : f, k, { ...o, lift }, { rs: tip?.sunk ? 0 : (tip?.r ?? 0) / k, plant })
+  if (plant) hatched(ctx, m, tip, plant)
 }
 ORGANS.veilhead = (ctx, m, f, R, tip) => {
   const o = opts(ctx), k = R * 0.75, below = f.o[1] / k
-  veilHead(ctx, m, f, k, o)
+  veilHead(ctx, m, f, k, o, holder({ rs: (tip?.r ?? 0) / k }))
+  glue(m, false)
   const L = Math.min(below * o.laceLength, 7)
   if (L > 0.5) lace(ctx, m, f, k, { y0: 0.05, r0: 0.55, r1: 0.6 + L * o.laceWidth * 0.2, length: L, cols: Math.round(o.laceCols * clamp(R / (ctx.height * 0.1), 0.6, 1)), rows: Math.max(4, Math.round(o.laceRows * clamp(L / 4, 0.5, 1.2))), strand: 0.026, flare: o.laceFlare })
 }
@@ -218,7 +238,7 @@ function spongy(ctx, m, sk) {
   const field = limbField(sk, { blend: 0.8, shape: (d, x, y, z) => d > thick * 0.3 || d < -thick * 0.4 ? d : d + thick * 0.09 * pit(x, y, z) })
   implicit(m.at(), {
     min: field.min, max: field.max, cell: thick / (ctx.detail > 0.75 ? 6 : ctx.detail > 0.4 ? 4.2 : 3) / Math.sqrt(ctx.load ?? 1), near: field.near,
-    write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z], q = pit(x, y, z); m.skin(0.45, 0.3).bind(w.flex, w.phase).flex(0).glow().ink(ctx.mark(shade(C.stalk(0.08 + 0.92 * smooth(0, 0.16, w.t) ** 0.7), 1 - 0.22 * q), p, w.t), ctx.ground(p) * (1 - 0.3 * q)) },
+    write(x, y, z) { const w = field.where(x, y, z), p = [x, y, z], q = pit(x, y, z); m.root(w.axis, UP, false).skin(0.45, 0.3).bind(w.flex, w.phase).flex(0).glow().ink(ctx.mark(shade(C.stalk(0.08 + 0.92 * smooth(0, 0.16, w.t) ** 0.7), 1 - 0.22 * q), p, w.t), ctx.ground(p) * (1 - 0.3 * q)) },
   })
 }
 
@@ -230,14 +250,20 @@ FORMS.hatch = (rng, g) => {
   const placed = []
   for (let i = 0; i < n; i++) {
     const q = i ? Math.sqrt((i + rng.range(-0.2, 0.2)) / n) : 0, a = i * GOLDEN + rng.range(-0.3, 0.3), age = i === 0 ? rng.range(0.75, 1) : rng.range(0.05, 1), s = mix(0.35, 1, smooth(0, 0.8, age)) * (i ? rng.range(0.5, 0.85) : 1)
-    // Push each newcomer out until it clears the ones already standing.
-    let d = q * wide, R = H * 0.42 * s * mix(0.45, 1, smooth(0.22, 0.6, age)), p = [Math.cos(a) * d, 0, Math.sin(a) * d]
-    for (let k = 0; k < 40 && placed.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < (o.R + R) * 1.04); k++) { d += H * 0.05; p = [Math.cos(a) * d, 0, Math.sin(a) * d] }
+    // Push each newcomer out until it clears the ones already standing: what is drawn there (a ball in its torn cup, a star of
+    // arms) reaches about half as far again as the head, and further on a plant with big heads.
+    let d = q * wide, R = H * 0.42 * s * mix(0.45, 1, smooth(0.22, 0.6, age)) * 1.45 * (g.tipSize ?? 1), p = [Math.cos(a) * d, 0, Math.sin(a) * d]
+    for (let k = 0; k < 60 && placed.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < o.R + R + H * 0.03); k++) { d += H * 0.05; p = [Math.cos(a) * d, 0, Math.sin(a) * d] }
     placed.push({ p, R })
     G.limb(p, out(a, rng.range(0, 0.15)), H * 0.03 * s, { r0: H * 0.06 * s, r1: H * 0.05 * s, steps: 3, wander: 0 })
     Object.assign(G.tips[G.tips.length - 1], { age, cap: H * 0.42 * s, sunk: true })
   }
-  return G.done()
+  // These stubs sit on the ground: measure their sway against the plant, not the longest stub, or a head in its egg swings
+  // like a treetop and slides out of the cup it hatched from.
+  const sk = G.done()
+  for (const l of sk.limbs) for (const n of l.nodes) n.flex = n.len / H
+  for (const t of sk.tips) t.flex = t.node.flex
+  return sk
 }
 
 /** Tall spindle stalks, swollen in the middle, a head on each. */

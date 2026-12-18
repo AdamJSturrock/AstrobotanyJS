@@ -43,12 +43,12 @@ defineFamily({
     ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size))
     const feet = []
     for (const t of sk.tips) {
-      const l = t.limb, base = footOf(sk, l); if (!t.mid) feet.push({ p: base.p, r: base.r })
+      const l = t.limb, base = footOf(sk, l); if (!t.mid) feet.push({ p: base.p, r: base.r, phase: base.phase })
       const R = (t.cap ?? ctx.height * 0.15) * size, L = limbAt(l, 0).length
       // A ring hangs clear of the cap's underside, or the gills beat across it.
       const under = dress.ring && !t.hang && !t.mid ? R * Math.max(mix(0.25, 0.4, rng.next()), -capBox(o, t.age, capRs(t, R)).low + 0.08) : 0
       if (under && t.age > 0.45 && L > under + R * 0.4) { const q = limbAt(l, -under); m.bind(q.flex, q.phase); annulus(ctx.fork('ring' + feet.length), m, frame(q.p, q.dir), q.r * 1.05, { drop: dress.drop, flare: dress.flare }) }
-      if (dress.volva && !t.mid && ctx.genome.form !== 'gillcluster') { m.bind(0, 0); volva(ctx.fork('volva' + feet.length), m, base.p, UP, base.r * 1.05, { h: clamp(R / base.r * 0.35, 1.2, 3) }) }
+      if (dress.volva && !t.mid && ctx.genome.form !== 'gillcluster') { m.bind(0, base.phase ?? 0); volva(ctx.fork('volva' + feet.length), m, base.p, UP, base.r * 1.05, { h: clamp(R / base.r * 0.35, 1.2, 3) }) }
     }
     // Pins keep clear of the stipes, or they ride a trunk they only touch.
     const spots = cords(ctx.fork('cords'), m, feet, { reach: 0.32, glow: 0.35 }).filter(s => sk.limbs.every(l => Math.hypot(s.p[0] - l.nodes[0].p[0], s.p[2] - l.nodes[0].p[2]) > l.nodes[0].r * 1.9 + ctx.height * 0.04))
@@ -86,23 +86,32 @@ defineFamily({
     const sk = (FORMS[form] ?? FORMS[ctx.genome.form])(ctx.fork('form').rng, { ...ctx.g, height: ctx.height, girth: ctx.g.girth * (tip === 'latticeball' ? 1 : 0.62) })
     const live = sk.tips.filter(t => (t.age ?? 1) >= 0.22), eggs = sk.tips.filter(t => (t.age ?? 1) < 0.22)
     ctx.load = share(ctx, live.map(t => (t.cap ?? ctx.height * 0.15) * size), 2.4)
-    stock.stem(ctx, m, { ...sk, limbs: sk.limbs.filter(l => live.some(t => t.limb === l)) })
+    // A hatched head sits on the soil in its egg: the stub under it is hidden in the cup, so it is left out and the head stands alone.
+    stock.stem(ctx, m, { ...sk, limbs: form === 'hatch' ? [] : sk.limbs.filter(l => live.some(t => t.limb === l)) })
     const feet = []
     for (const t of sk.tips) {
-      const base = t.limb.nodes[0], R = (t.cap ?? ctx.height * 0.15) * size, young = smooth(0.22, 0.6, t.age ?? 1)
-      feet.push({ p: base.p })
-      if ((t.age ?? 1) < 0.22) { egg(ctx.fork('egg' + feet.length), m, base.p, R * 0.42, { crack: (t.age ?? 0) / 0.22 }); continue }
-      m.bind(0, 0); const cup = form !== 'hatch' ? [base.r * 1.15, 1.8] : tip === 'latticeball' ? [R * mix(0.45, 0.72, young), mix(1.6, 0.8, young)] : [R * 0.33, 1.15]
-      volva(ctx.fork('volva' + feet.length), m, base.p, UP, cup[0], { h: cup[1], lobes: rng.int(3, 6), color: C.egg })
+      const base = t.limb.nodes[0], R = (t.cap ?? ctx.height * 0.15) * size, young = smooth(0.22, 0.6, t.age ?? 1), foot = { p: base.p, phase: base.phase }
+      feet.push(foot)
+      if ((t.age ?? 1) < 0.22) { foot.start = R * 0.42 * 1.3; egg(ctx.fork('egg' + feet.length), m, base.p, R * 0.42, { crack: (t.age ?? 0) / 0.22 }); continue }
+      m.bind(0, base.phase ?? 0); const cup = form !== 'hatch' ? [base.r * 1.15, 1.8] : tip === 'latticeball' ? [R * mix(0.45, 0.72, young), mix(1.6, 0.8, young)] : [R * 0.33, 1.15], lobes = rng.int(3, 6)
+      // A hatched head carries its egg as part of itself, and its cords leave from outside the cup.
+      if (form === 'hatch') { t.cup = { p: base.p, r: cup[0], h: cup[1], lobes, color: C.egg }; foot.start = cup[0] * 1.35; continue }
+      volva(ctx.fork('volva' + feet.length), m, base.p, UP, cup[0], { h: cup[1], lobes, color: C.egg })
     }
     // Eggs still waiting round the foot of tall ones.
-    if (form === 'stinkhorn') for (let i = 0, n = rng.int(1, 3); i < n; i++) { const a = rng.range(0, TAU), d = ctx.height * rng.range(0.12, 0.3), p = [Math.cos(a) * d, 0, Math.sin(a) * d]; feet.push({ p }); egg(ctx.fork('wait' + i), m, p, ctx.height * rng.range(0.03, 0.06), { crack: rng.next() }) }
+    // Each steps out until it clears the stalks and the eggs already laid.
+    if (form === 'stinkhorn') for (let i = 0, n = rng.int(1, 3), laid = []; i < n; i++) {
+      const a = rng.range(0, TAU), r = ctx.height * rng.range(0.03, 0.06), clear = q => laid.every(e => Math.hypot(e.p[0] - q[0], e.p[2] - q[2]) > (e.r + r) * 1.25) && sk.limbs.every(l => Math.hypot(l.nodes[0].p[0] - q[0], l.nodes[0].p[2] - q[2]) > l.nodes[0].r * 2.2 + r * 1.2)
+      let d = ctx.height * rng.range(0.12, 0.3), p = [Math.cos(a) * d, 0, Math.sin(a) * d]
+      for (let k = 0; k < 30 && !clear(p); k++) { d += r * 0.5; p = [Math.cos(a) * d, 0, Math.sin(a) * d] }
+      laid.push({ p, r }); feet.push({ p, start: r * 1.3 }); egg(ctx.fork('wait' + i), m, p, r, { crack: rng.next() })
+    }
     cords(ctx.fork('cords'), m, feet, { reach: 0.25, glow: 0.2, color: C.egg })
     sk.tips.forEach((t, i) => {
       if ((t.age ?? 1) < 0.22) return
       const R = (t.cap ?? ctx.height * 0.15) * size * mix(0.45, 1, smooth(0.22, 0.6, t.age ?? 1)), y = form === 'hatch' ? UP : steer(t.dir, UP, 0.4)
       m.bind(t.flex, t.phase).flex(0).glow()
-      ORGANS[tip](ctx.fork('head' + i), m, frame(t.p, y), R, t)
+      ORGANS[tip](ctx.fork('head' + i), m, frame(form === 'hatch' ? [t.p[0], 0, t.p[2]] : t.p, y), R, t)
     })
   },
 })
