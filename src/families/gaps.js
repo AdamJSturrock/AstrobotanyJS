@@ -287,7 +287,9 @@ defineFamily({
       m.at(); const R = reed(ctx, m, f.p, f.d, L, H * g.girth * (isMop && kind === 'papyrus' ? 1.3 : 1), { ph, club, tri: kind === 'papyrus' || (isMop && rng.chance(0.6)), bend: rng.range(0.2, 0.6), sway: mix(0.6, 1, L / H), burst: kind === 'bursting' && club && rng.chance(0.7) })
       if (isMop) { m.bind(...R.bindAt(1)); mop(ctx, m, R.top, R.dir, H * 0.095 * g.tipSize * rng.range(0.75, 1.2), { kind: mopKind, n: g.tendrils, ph, w: H * 0.0022, bracts: kind === 'papyrus' ? rng.int(3, 6) : 0 }) }
       // At the foot: a sheath, and for the leafy kinds a fan of straps.
-      m.at().bind(0, 0); m.root(f.p, [0, 1, 0]); m.held = true; turned(m, f.p, f.d, H * g.girth * 2.2, [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], { sides: ctx.sides(8), paint: v => m.flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
+      // The sheath is a stem round the reed's foot, each ring about its own height on it: as a part it stretched on every beat.
+      const SH = [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], sk = H * g.girth * 2.2
+      m.at().bind(0, 0); m.root(f.p, [0, 1, 0], false); m.held = true; turned(m, f.p, f.d, sk, SH, { sides: ctx.sides(8), paint: v => m.root(mad(f.p, f.d, SH[Math.round(v * 4)][1] * sk), [0, 1, 0], false).flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
       if (leafy) for (let k = 0, nl = Math.round(rng.range(1, 3) * g.coverDensity); k < nl; k++) { const a = rng.range(0, TAU); strap(ctx, m, f.p, [Math.cos(a), 0, Math.sin(a)], H * rng.range(0.25, 0.55), H * rng.range(0.008, 0.014), { ph: ph + k * 0.1, arch: rng.range(0.3, 1) }) }
     }
     m.at()
