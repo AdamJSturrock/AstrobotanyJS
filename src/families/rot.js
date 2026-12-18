@@ -4,7 +4,7 @@ import { stock } from '../grow.js'
 import { add, clamp, frame, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
-import { annulus, capOptions, cords, fungusColours, limbAt, shade, share, UP, volva } from '../parts/rot.js'
+import { annulus, capBox, capOptions, capRs, cords, fungusColours, limbAt, shade, share, spaceCaps, stemTube, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
 import { moss } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
@@ -17,10 +17,12 @@ import { tube as tubeAlong } from '../core/shapes.js'
 import { surface } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 
-/** Every head on its tip; caps turn back towards the sky unless they hang. */
+/** Caps turn back towards the sky unless they hang or are threaded on a stalk. */
+const capAxis = t => t.hang ? UP : t.mid ? t.dir : steer(t.dir, UP, 0.6)
+/** Every head on its tip. */
 function heads(ctx, m, sk, size) {
   sk.tips.forEach((t, i) => {
-    const R = (t.cap ?? ctx.height * 0.15) * size, y = t.hang ? UP : t.mid ? t.dir : steer(t.dir, UP, 0.6)
+    const R = (t.cap ?? ctx.height * 0.15) * size, y = capAxis(t)
     m.bind(t.flex, t.phase).flex(0).glow()
     ORGANS[ctx.genome.tip](ctx.fork('head' + i), m, frame(t.p, y), R, t)
   })
@@ -36,16 +38,20 @@ defineFamily({
   build(ctx, m) {
     const sk = stock.skeleton(ctx), o = ctx.once('gillcap', rng => capOptions(rng, ctx.g, ctx.genome.form)), rng = ctx.fork('dress').rng, size = ctx.g.tipSize ?? 1
     const dress = { ring: rng.chance(0.55), volva: rng.chance(0.4), drop: rng.range(1.4, 3), flare: rng.range(0.9, 2) }
+    spaceCaps(ctx, sk, o, { size, axis: capAxis, sink: true, move: ctx.genome.form === 'gilltroop' })
     stock.stem(ctx, m, sk)
     ctx.load = share(ctx, sk.tips.map(t => (t.cap ?? ctx.height * 0.15) * size))
     const feet = []
     for (const t of sk.tips) {
-      const l = t.limb, base = l.nodes[0]; if (!t.mid) feet.push({ p: base.p, r: base.r })
+      const l = t.limb, base = footOf(sk, l); if (!t.mid) feet.push({ p: base.p, r: base.r })
       const R = (t.cap ?? ctx.height * 0.15) * size, L = limbAt(l, 0).length
-      if (dress.ring && !t.hang && !t.mid && t.age > 0.45 && L > R * 0.9) { const q = limbAt(l, -R * mix(0.25, 0.4, rng.next())); m.bind(q.flex, q.phase); annulus(ctx.fork('ring' + feet.length), m, frame(q.p, q.dir), q.r * 1.05, { drop: dress.drop, flare: dress.flare }) }
+      // A ring hangs clear of the cap's underside, or the gills beat across it.
+      const under = dress.ring && !t.hang && !t.mid ? R * Math.max(mix(0.25, 0.4, rng.next()), -capBox(o, t.age, capRs(t, R)).low + 0.08) : 0
+      if (under && t.age > 0.45 && L > under + R * 0.4) { const q = limbAt(l, -under); m.bind(q.flex, q.phase); annulus(ctx.fork('ring' + feet.length), m, frame(q.p, q.dir), q.r * 1.05, { drop: dress.drop, flare: dress.flare }) }
       if (dress.volva && !t.mid && ctx.genome.form !== 'gillcluster') { m.bind(0, 0); volva(ctx.fork('volva' + feet.length), m, base.p, UP, base.r * 1.05, { h: clamp(R / base.r * 0.35, 1.2, 3) }) }
     }
-    const spots = cords(ctx.fork('cords'), m, feet, { reach: 0.32, glow: 0.35 })
+    // Pins keep clear of the stipes, or they ride a trunk they only touch.
+    const spots = cords(ctx.fork('cords'), m, feet, { reach: 0.32, glow: 0.35 }).filter(s => sk.limbs.every(l => Math.hypot(s.p[0] - l.nodes[0].p[0], s.p[2] - l.nodes[0].p[2]) > l.nodes[0].r * 1.9 + ctx.height * 0.04))
     // Pins and buttons along the cords: the next troop on its way.
     const pr = ctx.fork('pins').rng, n = Math.round(pr.range(2, 7) * (ctx.g.coverDensity ?? 1))
     for (let i = 0; i < n && spots.length; i++) {
@@ -57,9 +63,15 @@ defineFamily({
   },
 })
 
+/** The node a limb stands on the ground with: a crook's hook grows from the top of its rise, so walk back down to the foot. */
+function footOf(sk, l) {
+  for (let i = 0; i < 8; i++) { const from = sk.limbs.find(k => k !== l && k.nodes.at(-1).p === l.nodes[0].p); if (!from) break; l = from }
+  return l.nodes[0]
+}
+
 function stipeStub(ctx, m, p, h, r) {
   const C = fungusColours(ctx)
-  tube(m, [[p[0], 0, p[2]], [p[0], h * 0.5, p[2]], [p[0], h, p[2]]], { sides: 7, radius: t => r * (1.3 - 0.4 * t), cap: 'none', paint: t => m.skin(0.45, 0.3).ink(C.stipe(0.2 + t * 0.7), 0.6 + 0.4 * t).glow() })
+  stemTube(m, [[p[0], 0, p[2]], [p[0], h * 0.5, p[2]], [p[0], h, p[2]]], { sides: 7, radius: t => r * (1.3 - 0.4 * t), cap: 'none', paint: t => m.skin(0.45, 0.3).ink(C.stipe(0.2 + t * 0.7), 0.6 + 0.4 * t).glow() })
 }
 
 defineFamily({
