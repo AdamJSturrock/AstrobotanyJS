@@ -254,10 +254,13 @@ export function splice(a, b, seed = 1, opts = {}) {
     genes[k] = (WHOLE.has(k) ? Math.round(v) : +clamp(v, GENES[k][0], GENES[k][1]).toFixed(3)) || 0
   }
 
-  // Preserve rootless vs rooted coherence: grounded roots never fly away, and rootless chimeras shed ground roots.
+  // Preserve rootless vs rooted coherence: grounded roots never fly away, and rootless chimeras stay a single connected piece.
   const wantRootless = parts.roots === 'none' && ((genes.hover ?? 0) > 0.15 || (genes.roam ?? 0) > 0.15 || (genes.roll ?? 0) > 0.15 || (genes.spin ?? 0) > 0.15)
   if (!wantRootless) { genes.hover = 0; genes.roam = 0; genes.roll = 0; genes.spin = 0 }
-  else { genes.roll = 0 } // rolling is only for spherical cages; floating chimeras hover/roam/spin cleanly
+  else {
+    genes.roll = 0 // rolling is only for spherical cages; floating chimeras hover/roam/spin cleanly
+    if (parts.form === 'clump' || parts.form === 'palmclump' || parts.form === 'helix') parts.form = 'vase'
+  }
 
   const hA = clamp(gA.height, 0.35, 16), hB = clamp(gB.height, 0.35, 16)
   const height = +clamp(mix(hA, hB, t), 0.4, 14).toFixed(2)
@@ -638,16 +641,21 @@ export function buildChimera(ctx, m) {
         const pCtx = deriveCtx(ctx, { family: fam, water: !!fam.water, g: safeG })
         fam.build(pCtx, m)
         if (pCtx.body) ctx.body = pCtx.body
+        if (pCtx.lenses?.length) ctx.lenses.push(...pCtx.lenses)
+        if (pCtx._epibiontDone) ctx._epibiontDone = true
+        if (pCtx._nestDone) ctx._nestDone = true
+        if (pCtx.fruited) ctx.fruited = true
         m.at().flex(0).glow()
         return
       }
     }
   }
 
-  const form = SAFE_SET.form.has(g.form) && FORMS[g.form] ? g.form : 'vase'
+  let form = SAFE_SET.form.has(g.form) && FORMS[g.form] ? g.form : 'vase'
   const stem = SAFE_SET.stem.has(g.stem) && STEMS[g.stem] ? g.stem : 'smooth'
+  const isRootless = (ctx.g.hover ?? 0) > 0.05 || (ctx.g.roam ?? 0) > 0.05 || (ctx.g.roll ?? 0) > 0.05 || (ctx.g.spin ?? 0) > 0.05
+  if (isRootless && (form === 'clump' || form === 'palmclump' || form === 'helix')) form = 'vase'
   const normG = clampGenesFor(form, stem, ctx.g, ctx.height)
-  const isRootless = (normG.hover ?? 0) > 0.05 || (normG.roam ?? 0) > 0.05 || (normG.roll ?? 0) > 0.05 || (normG.spin ?? 0) > 0.05
   const sk = sanitiseSkeleton(FORMS[form](ctx.fork('form').rng, normG), ctx.height, stem, isRootless)
   const normCtx = deriveCtx(ctx, { g: normG })
   runSafeSlots(normCtx, m, sk, { form, stem, cover: g.cover, tip: g.tip, growth: g.growth, roots: g.roots })

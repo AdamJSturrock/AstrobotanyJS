@@ -332,9 +332,11 @@ export function speciesFromName(name, seed) {
     genes.girth = Math.max(genes.girth ?? 0.065, 0.055)
     genes.holes = clamp(genes.holes ?? 0.55, 0.25, 0.65)
   }
-  // If rootless drift/spin was requested, remove ground roots; if rooted, zero hover/spin.
-  if ((genes.hover ?? 0) > 0.1 || (genes.spin ?? 0) > 0.1) parts.roots = 'none'
-  else { genes.hover = 0; genes.roam = 0; genes.roll = 0; genes.spin = 0 }
+  // If rootless drift/spin was requested, remove ground roots and keep a single connected stem; if rooted, zero hover/spin.
+  if ((genes.hover ?? 0) > 0.1 || (genes.spin ?? 0) > 0.1) {
+    parts.roots = 'none'
+    if (parts.form === 'clump' || parts.form === 'palmclump' || parts.form === 'helix') parts.form = 'vase'
+  } else { genes.hover = 0; genes.roam = 0; genes.roll = 0; genes.spin = 0 }
 
   const palName = palettes ? rng.pick(palettes) : rng.pick(Object.keys(PALETTES))
   const height = +mix(heightRange[0], heightRange[1], rng.next() ** 1.1).toFixed(2)

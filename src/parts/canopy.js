@@ -1,7 +1,7 @@
 // Shared kit for the canopy trees: rails (frames you can sample), straps, blades, ropes of cords and surface roots.
 // Each family's own organs live in canopy-*.js and register themselves from there.
 import { add, clamp, cross, curve, dot, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
-import { frames, surface, tube } from '../core/shapes.js'
+import { frames, outline, surface, tube } from '../core/shapes.js'
 
 export const UP = [0, 1, 0], DOWN = [0, -1, 0]
 export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
@@ -29,6 +29,12 @@ export const letGo = m => { m.held = false; return m.at() }
 /** Index of the frame nearest t along a list of frames. */
 const near = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
 
+/** Actual vertex columns emitted per ring by tube() given angularity options. */
+export function ringCols(m, sides, opts = {}) {
+  const sq = opts.square ?? m.angular?.square ?? 0, fa = opts.facets ?? m.angular?.facets ?? 0
+  return sq > 0 || fa >= 3 ? outline(sides, sq, fa).cols : sides
+}
+
 /**
  * A tube that lives as a stem: every ring swells about its own centre, so a trunk or a stalk never stretches like a head
  * when the plant beats, and whatever sits on it rides its surface. Drawn in world space (the brush at m.at()).
@@ -36,7 +42,7 @@ const near = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { 
 export function stalk(m, path, opts = {}) {
   const fs = path[0].o ? path : frames(path), paint = opts.paint, sides = opts.sides ?? 10
   const base = tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = fs[near(fs, t)]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
-  closeRing(m, base, sides, fs[0].o, fs[0].y) // seen from below, a trunk is not a hollow pipe
+  closeRing(m, base, ringCols(m, sides, opts), fs[0].o, fs[0].y) // seen from below, a trunk is not a hollow pipe
   return base
 }
 /** Close an open ring of a tube just drawn (base: the ring's first vertex, o its centre, d the way the tube runs) with a fan.

@@ -278,10 +278,11 @@ export function onSkin(ctx, sk, count, fn, { from = 0, inset = 0.9, minDepth = 0
     seg.push({ a, b, l, at: A, w }); A += w
   }
   if (!seg.length) return
+  const effInset = ctx.g?.facets > 0 ? Math.min(inset, 0.72) : ctx.g?.square > 0 ? Math.min(inset, 0.84) : inset
   let j = 0
   for (let i = 0; i < count; i++) {
     const s = (i + ctx.rng.next()) / count * A; while (j < seg.length - 1 && seg[j].at + seg[j].w < s) j++
     const { a, b, l } = seg[j], u = ctx.rng.next(), d = norm(sub(b.p, a.p)), x = perp(d), ang = ctx.rng.range(0, 6.283), nn = add(mul(x, Math.cos(ang)), mul(cross(d, x), Math.sin(ang))), r = mix(a.r, b.r, u)
-    fn({ p: mad(add(a.p, mul(sub(b.p, a.p), u)), nn, r * inset), n: nn, dir: d, r, at: k => mix(a[k] ?? 0, b[k] ?? 0, u), limb: l, i })
+    fn({ p: mad(add(a.p, mul(sub(b.p, a.p), u)), nn, r * effInset), n: nn, dir: d, r, at: k => mix(a[k] ?? 0, b[k] ?? 0, u), limb: l, i })
   }
 }

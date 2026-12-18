@@ -57,8 +57,9 @@ export const STEMS = {
         s += gap * tall * 0.86; row++
       }
     }
-    const web = mix(0.15, 0.085, holes)
-    implicit(m.at(), {
+    const web = mix(0.15, 0.085, holes), P = [], N = [], Q = []
+    const sink = { n: 0, v(x, y, z, nx, ny, nz) { P.push(x, y, z); N.push(nx, ny, nz); return this.n++ }, quad(a, b, c, d) { Q.push(a, b, c, d) } }
+    const { cell: usedCell } = implicit(sink, {
       min: field.min, max: field.max, cell,
       near(x, y, z, R) {
         const body = field.near(x, y, z, R); if (!body) return null
@@ -71,12 +72,26 @@ export const STEMS = {
           return Math.max(smax(shell, (f2 - f1) * 0.5 - Math.max(g * web * open, cell * 0.7), g * 0.16), -Y)
         }
       },
-      write(x, y, z, nx, ny, nz) {
-        const w = field.where(x, y, z), p = [x, y, z], deep = smooth(0.02, 0.55, -w.d / w.r), c = ctx.pal.stemAt(w.t)
-        m.skin(0.3, 0.45).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c.map((v, i) => mix(v, ctx.pal.base[i], deep * 0.7)), p, w.t), ctx.ground(p) * (1 - deep * 0.45))
-        ctx.veins ? m.glow(ctx.pal.glow, deep * ctx.veins) : m.glow()
-      },
     })
+    // Drop disconnected voxel specks cut off at thin tips so lattice stems never float pieces.
+    const vn = sink.n, up = new Int32Array(vn).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+    for (let i = 0; i < Q.length; i += 4) for (let j = 1; j < 4; j++) { const a = find(Q[i]), b = find(Q[i + j]); if (a !== b) up[a] = b }
+    const low = new Map(), cnt = new Map()
+    for (let i = 0; i < vn; i++) { const r = find(i); low.set(r, Math.min(low.get(r) ?? 1e9, P[i * 3 + 1])); cnt.set(r, (cnt.get(r) ?? 0) + 1) }
+    const floorY = Math.max(usedCell * 2.5, ctx.height * 0.015)
+    let hasGrounded = false, biggest = -1, biggestN = 0
+    for (const [r, ly] of low) { if (ly < floorY) hasGrounded = true; const c0 = cnt.get(r) ?? 0; if (c0 > biggestN) { biggestN = c0; biggest = r } }
+    const at = new Int32Array(vn).fill(-1)
+    m.at()
+    for (let i = 0; i < vn; i++) {
+      const r = find(i)
+      if (hasGrounded ? low.get(r) >= floorY : r !== biggest) continue
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], w = field.where(x, y, z), p = [x, y, z], deep = smooth(0.02, 0.55, -w.d / w.r), c = ctx.pal.stemAt(w.t)
+      m.skin(0.3, 0.45).root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase).flex(0).ink(ctx.mark(c.map((v, q) => mix(v, ctx.pal.base[q], deep * 0.7)), p, w.t), ctx.ground(p) * (1 - deep * 0.45))
+      ctx.veins ? m.glow(ctx.pal.glow, deep * ctx.veins) : m.glow()
+      at[i] = m.v(x, y, z, N[i * 3], N[i * 3 + 1], N[i * 3 + 2])
+    }
+    for (let i = 0; i < Q.length; i += 4) if (at[Q[i]] >= 0) m.quad(at[Q[i]], at[Q[i + 1]], at[Q[i + 2]], at[Q[i + 3]])
   },
 
   /** One continuous fleshy body, forks melted together, lightly folded. */

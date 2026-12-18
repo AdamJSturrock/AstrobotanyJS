@@ -102,7 +102,9 @@ test('x-ray WebGPU shader guards pow and division against zero and builds cleanl
   const src = readFileSync(new URL('../src/three/material.js', import.meta.url), 'utf8')
   const start = src.indexOf('// X-ray skin:')
   assert.ok(start > 0, 'x-ray shader block missing from src/three/material.js')
-  const block = src.slice(start)
+  const end = src.indexOf('\n  return m\n}', start)
+  assert.ok(end > start, 'end of x-ray shader block missing from src/three/material.js')
+  const block = src.slice(start, end)
   // Every pow() in the x-ray block must use a positive-clamped base (xRim, xFace, xFineZ, xDZ, xDY, xDW, or .max(1e-4)).
   for (const m of block.matchAll(/pow\(([^,]+),/g)) {
     const base = m[1].trim()

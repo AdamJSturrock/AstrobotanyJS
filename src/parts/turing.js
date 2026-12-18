@@ -187,7 +187,8 @@ function applyXray(ctx, m, X) {
     }
     for (let t = 0; t < m.solid.length; t += 3) { const c = compOf[m.solid[t]]; if (c >= 0) info[c].tris++ }
     const totalTris = m.solid.length / 3
-    const keepSolid = new Uint8Array(count)
+    const keepSolid = new Uint8Array(count), big = []
+    for (let d = 0; d < count; d++) if (info[d].tris > 20) big.push(d)
     for (let c = 0; c < count; c++) {
       const o = info[c]; if (!o.verts) continue
       const meanGlow = o.glow / o.verts, partShare = o.part / o.verts
@@ -195,7 +196,8 @@ function applyXray(ctx, m, X) {
       // Small organ sitting inside another solid shell's bounding box stays solid as an inner organ.
       if (partShare > 0.5 && o.tris < totalTris * 0.14) {
         const cx = (o.lo[0] + o.hi[0]) * 0.5, cy = (o.lo[1] + o.hi[1]) * 0.5, cz = (o.lo[2] + o.hi[2]) * 0.5
-        for (let d = 0; d < count; d++) {
+        for (let bi = 0; bi < big.length; bi++) {
+          const d = big[bi]
           if (d === c || info[d].tris <= o.tris * 2) continue
           const q = info[d]
           if (cx > q.lo[0] && cx < q.hi[0] && cy > q.lo[1] && cy < q.hi[1] && cz > q.lo[2] && cz < q.hi[2]) { keepSolid[c] = 1; break }

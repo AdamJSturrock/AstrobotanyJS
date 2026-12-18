@@ -27,28 +27,29 @@ function column(rng, g, H, lean = 0.15, thick = 1) {
   return { G, trunk, r }
 }
 /** The column ends in a small funnel, not a bare post. */
-const crown = (G, trunk, plates, rng, H) => { const e = trunk.nodes[trunk.nodes.length - 1]; plates.push({ o: mad(e.p, [0, 1, 0], -e.r * 0.5), n: UP, x: [1, 0, 0], a0: 0, a1: TAU, rIn: e.r * 0.8, R: H * rng.range(0.07, 0.12), cup: rng.range(0.5, 1), droop: 0, funnel: true, phase: e.phase, on: trunk }) }
+const insetOf = g => g?.facets > 0 ? 0.68 : g?.square > 0 ? 0.78 : 1
+const crown = (G, trunk, plates, rng, H, g) => { const e = trunk.nodes[trunk.nodes.length - 1]; plates.push({ o: mad(e.p, [0, 1, 0], -e.r * 0.5), n: UP, x: [1, 0, 0], a0: 0, a1: TAU, rIn: e.r * 0.8 * insetOf(g), R: H * rng.range(0.07, 0.12), cup: rng.range(0.5, 1), droop: 0, funnel: true, phase: e.phase, on: trunk }) }
 const finish = (G, plates) => { const sk = G.done(); sk.plates = plates; for (const p of plates) p.all = plates; for (const p of plates) sk.tips.push({ p: p.o, dir: norm(add(p.x, [0, 0.8, 0])), r: p.R * 0.1, t: 0.6, flex: 0.05, phase: p.phase ?? 0, plate: p }); sk.flex = 0.1; for (const l of sk.limbs) for (const q of l.nodes) q.flex *= 0.12; return sk }
 
 /** A pagoda: tiers up a column, each a whorl of one to three plates, broad below and small above. */
 FORMS.shelfPagoda = (rng, g) => {
-  const H = g.height, { G, trunk, r } = column(rng, g, H), tiers = clamp(Math.round(g.tiers + 2), 3, 6), plates = []
+  const H = g.height, { G, trunk, r } = column(rng, g, H), tiers = clamp(Math.round(g.tiers + 2), 3, 6), plates = [], kIn = insetOf(g)
   for (let i = 0; i < tiers; i++) {
     const s = mix(0.22, 0.95, i / (tiers - 1)), f = G.at(trunk, s), R = H * mix(0.55, 0.18, i / (tiers - 1)) * mix(0.7, 1.25, g.spread) * rng.range(0.85, 1.15), k = rng.int(1, 3), a0 = rng.range(0, TAU)
     for (let j = 0; j < k; j++) {
       const span = TAU / k * rng.range(0.7, 0.95), a = a0 + j / k * TAU, x = [Math.cos(a), 0, Math.sin(a)], n = norm(add(UP, mul(x, rng.range(-0.25, 0.2))))
-      plates.push({ o: add(f.p, [0, rng.range(-0.04, 0.04) * H, 0]), n, x: norm(sub(x, mul(n, dot(x, n)))), a0: -span / 2, a1: span / 2, rIn: f.r * 0.85, R, cup: rng.range(-0.05, 0.3), droop: g.droop * 0.3, phase: f.phase, on: trunk })
+      plates.push({ o: add(f.p, [0, rng.range(-0.04, 0.04) * H, 0]), n, x: norm(sub(x, mul(n, dot(x, n)))), a0: -span / 2, a1: span / 2, rIn: f.r * 0.85 * kIn, R, cup: rng.range(-0.05, 0.3), droop: g.droop * 0.3, phase: f.phase, on: trunk })
     }
   }
-  crown(G, trunk, plates, rng, H)
+  crown(G, trunk, plates, rng, H, g)
   return finish(G, plates)
 }
 
 /** A spiral staircase: one or two plates winding up a column, narrowing as they climb. */
 FORMS.shelfSpiral = (rng, g) => {
-  const H = g.height, { G, trunk, r } = column(rng, g, H, 0.06), n = rng.int(1, 2), turns = rng.range(1.6, 3.2), plates = []
-  for (let j = 0; j < n; j++) { const f = G.at(trunk, 0.15), a0 = rng.range(0, TAU) + j * Math.PI; plates.push({ o: f.p, n: UP, x: [Math.cos(a0), 0, Math.sin(a0)], a0: 0, a1: turns * TAU, rIn: r * 0.9, R: H * mix(0.3, 0.55, g.spread), shrink: 0.55, helix: H * 0.7 / (turns * TAU), cup: rng.range(-0.05, 0.12), droop: g.droop * 0.2, phase: f.phase, on: trunk }) }
-  crown(G, trunk, plates, rng, H)
+  const H = g.height, { G, trunk, r } = column(rng, g, H, 0.06), n = rng.int(1, 2), turns = rng.range(1.6, 3.2), plates = [], kIn = insetOf(g)
+  for (let j = 0; j < n; j++) { const f = G.at(trunk, 0.15), a0 = rng.range(0, TAU) + j * Math.PI; plates.push({ o: f.p, n: UP, x: [Math.cos(a0), 0, Math.sin(a0)], a0: 0, a1: turns * TAU, rIn: r * 0.9 * kIn, R: H * mix(0.3, 0.55, g.spread), shrink: 0.55, helix: H * 0.7 / (turns * TAU), cup: rng.range(-0.05, 0.12), droop: g.droop * 0.2, phase: f.phase, on: trunk }) }
+  crown(G, trunk, plates, rng, H, g)
   return finish(G, plates)
 }
 
@@ -68,11 +69,11 @@ FORMS.shelfLettuce = (rng, g) => {
 
 /** Funnels: a short stalk opening into one to three nested, whorled funnels, the inner ones rising from the outer. */
 FORMS.shelfFunnel = (rng, g) => {
-  const H = g.height, { G, trunk, r } = column(rng, g, H * 0.45, 0.2, 3.2), n = rng.int(2, 3), plates = [], scroll = rng.chance(0.5) // a stout foot under a wide cup
+  const H = g.height, { G, trunk, r } = column(rng, g, H * 0.45, 0.2, 3.2), n = rng.int(2, 3), plates = [], scroll = rng.chance(0.5), kIn = insetOf(g) // a stout foot under a wide cup
   for (let j = 0; j < n; j++) {
     const f = G.at(trunk, mix(0.5, 1, j / (n - 1))), R = H * mix(0.75, 0.38, j / n) * mix(0.8, 1.2, g.spread), a = rng.range(0, TAU), turns = scroll ? rng.range(1.15, 1.5) : 1
     // A scroll winds a little past one turn on a shallow helix, so the funnel overlaps itself like a rolled leaf.
-    plates.push({ o: f.p, n: norm([rng.range(-0.15, 0.15), 1, rng.range(-0.15, 0.15)]), x: [Math.cos(a), 0, Math.sin(a)], a0: 0, a1: TAU * turns, rIn: f.r * 0.8, R, cup: rng.range(0.45, 0.85), helix: scroll ? R * 0.04 : 0, droop: 0, funnel: true, phase: f.phase, on: trunk })
+    plates.push({ o: f.p, n: norm([rng.range(-0.15, 0.15), 1, rng.range(-0.15, 0.15)]), x: [Math.cos(a), 0, Math.sin(a)], a0: 0, a1: TAU * turns, rIn: f.r * 0.8 * kIn, R, cup: rng.range(0.45, 0.85), helix: scroll ? R * 0.04 : 0, droop: 0, funnel: true, phase: f.phase, on: trunk })
   }
   return finish(G, plates)
 }

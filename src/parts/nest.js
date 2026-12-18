@@ -158,7 +158,7 @@ export function buildSubPlant(parentCtx, familyId, seed, subDetail, { pal = null
     const prev = compMinY.get(r)
     if (prev === undefined || y < prev) compMinY.set(r, y)
   }
-  const baseLimit = lo[1] + hSpan * 0.14
+  const baseLimit = lo[1] + hSpan * 0.06
   for (const minY of compMinY.values()) if (minY > baseLimit) return null
   const cx = (lo[0] + hi[0]) * 0.5, cz = (lo[2] + hi[2]) * 0.5
   let baseR = 0

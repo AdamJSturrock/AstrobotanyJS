@@ -593,7 +593,7 @@ export function sproutSingularities(ctx, m) {
   const samePivot = (i, j) => { for (let k = 0; k < 7; k++) if (R0[i * 7 + k] !== R0[j * 7 + k]) return false; return true }
 
   for (let attempt = 0; attempt < tries && placed.length < count && m.triangles < 110000; attempt++) {
-    const u = rng.next() * sf.sum; let lo = 0, hi = sf.T - 1
+    const u = (rng.next() || 1e-9) * sf.sum; let lo = 0, hi = sf.T - 1
     while (lo < hi) { const mid = (lo + hi) >> 1; if (sf.cdf[mid] < u) lo = mid + 1; else hi = mid }
     const a = sf.tri[lo * 3], b = sf.tri[lo * 3 + 1], c = sf.tri[lo * 3 + 2]
     const r1 = Math.sqrt(rng.next()), r2 = rng.next(), w = [1 - r1, r1 * (1 - r2), r1 * r2]

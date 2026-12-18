@@ -1,6 +1,6 @@
 // Helixwoods: trunks that twine as double helices, braid, rise as arches that twist together, or throw loops through themselves,
 // joined by rungs of membrane. Registers FORMS.helix, STEMS.twine, COVERS.rungs, ORGANS.corkscrew.
-import { add, clamp, cross, dist, dot, GOLDEN, lerp, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, dist, dot, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
@@ -125,7 +125,7 @@ COVERS.rungs = (ctx, m, sk) => {
   m.at()
   for (const [qa, qb] of pairs) {
     const span = sub(qb.p, qa.p), L = Math.hypot(...span); if (L < 1e-3 || L > H * 0.4) continue
-    const x = mul(span, 1 / L), up0 = norm(sub(UP, mul(x, x[1]))), nrm = norm(cross(x, up0)), w = Math.min(L * o.width, H * 0.08), ph = qa.phase
+    const x = mul(span, 1 / L), up0 = Math.abs(x[1]) > 0.96 ? perp(x) : norm(sub(UP, mul(x, x[1]))), nrm = norm(cross(x, up0)), w = Math.min(L * o.width, H * 0.08), ph = qa.phase
     // A rung lives as a stem whose pivot runs from one strand's centre to the other's: each end swells with its own strand.
     const bindAt = u => m.bind(mix(qa.flex, qb.flex, u), mix(qa.phase, qb.phase, u)).root(lerp(qa.p, qb.p, u), x, false)
     const pa = mad(qa.p, x, qa.r * 0.6), pb = mad(qb.p, x, -qb.r * 0.6)
@@ -139,7 +139,8 @@ COVERS.rungs = (ctx, m, sk) => {
       tube(m, [pa, lerp(pa, pb, 0.5), pb], { sides: ctx.sides(6), radius: () => Math.min(qa.r, qb.r) * 0.32, cap: 'none', keepRoot: true, paint: (t) => { bindAt(t); m.flex(0).skin(0.4, 0.6).glow().ink(pal.stemAt(0.85), 0.8) } })
       for (let k = 1, nb = Math.max(1, Math.round(L / (H * 0.03))); k <= nb; k++) { const u = k / (nb + 1); bindAt(u); m.flex(0); turned(m, add(lerp(pa, pb, u), mul(up0, -Math.min(qa.r, qb.r) * 0.3)), up0, Math.min(qa.r, qb.r) * 0.55, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.skin(0.7, 0.8).ink(pal.nubAt(0.4 + v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, (k % 2 ? 0.55 : 0.15) * lit) }) }
     } else {
-      for (let k = 0, nt = rng.int(3, 6); k < nt; k++) { const off = (k / (nt - 1) - 0.5) * w, a = mad(pa, up0, off * 0.3), b = mad(pb, up0, off), mid = add(lerp(a, b, 0.5), mul(up0, -L * 0.06)); tube(m, [a, mid, b], { sides: 3, radius: () => H * 0.0012, cap: 'none', keepRoot: true, paint: t => { bindAt(t); m.flex(L * 0.03, Math.sin(Math.PI * t), ph).skin(0.5, 0.5).ink(pal.threadAt(0.3 + t * 0.5), 0.8).glow(pal.glow2, 0.15 * lit) } }) }
+      const wWeb = sk.rungs?.length ? w : Math.min(w, Math.min(qa.r, qb.r) * 0.9)
+      for (let k = 0, nt = rng.int(3, 6); k < nt; k++) { const off = (k / (nt - 1) - 0.5) * wWeb, a = mad(pa, up0, off * 0.3), b = mad(pb, up0, off), mid = add(lerp(a, b, 0.5), mul(up0, -L * 0.06)); tube(m, [a, mid, b], { sides: 3, radius: () => H * 0.0012, cap: 'none', keepRoot: true, paint: t => { bindAt(t); m.flex(L * 0.03, Math.sin(Math.PI * t), ph).skin(0.5, 0.5).ink(pal.threadAt(0.3 + t * 0.5), 0.8).glow(pal.glow2, 0.15 * lit) } }) }
     }
   }
   // Drumskins across the loops, veined from the centre.

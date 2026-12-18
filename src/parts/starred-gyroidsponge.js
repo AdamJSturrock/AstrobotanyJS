@@ -161,7 +161,7 @@ export function gyroidsponge(ctx, m) {
     min, max, cell, collect: false,
     near: (x, y, z, R) => {
       if (Math.hypot(x, z) > boundR + R) return null
-      if (dEnv(x, y, z) > R * 1.3 && (y - R > H * 0.2 || dFoot(x, y, z) > R * 1.3)) return null
+      if (dEnv(x, y, z) > R * 4.0 && (y - R > H * 0.25 || dFoot(x, y, z) > R * 4.0)) return null
       return field
     },
     write(x, y, z, nx, ny, nz) {

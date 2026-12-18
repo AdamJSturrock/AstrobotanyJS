@@ -81,12 +81,20 @@ function points(c, m, S, K, mark) {
   for (let k = 1; k <= runs.length / 2; k++) if (joined[k]) tip(runs[k * 2 - 2], runs[k * 2 - 1])
   if (!found.length) return
   // A tip that anything else touches (a head on a stem end, a drop hanging from a spout) is left as it is, so nothing comes loose.
-  const cell = Math.min(H * 0.08, Math.max(H * 0.01, found.reduce((q, f) => Math.max(q, f.reach), 0))), grid = new Map(), hk = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
+  const cell = Math.min(H * 0.16, Math.max(H * 0.01, found.reduce((q, f) => Math.max(q, f.reach), 0))), grid = new Map(), hk = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
   found.forEach((f, i) => { const k = hk(Math.floor(f.pole[0] / cell), Math.floor(f.pole[1] / cell), Math.floor(f.pole[2] / cell)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i) })
   const touched = new Uint8Array(found.length)
   for (let v = 0; v < n; v++) {
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const l = grid.get(hk(cx + i, cy + j, cz + k)); if (l) for (const q of l) { const f = found[q]; if (touched[q] || (v >= f.lo && v < f.b + f.s)) continue; if (Math.hypot(x - f.pole[0], y - f.pole[1], z - f.pole[2]) < f.reach) touched[q] = 1 } }
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) {
+      const l = grid.get(hk(cx + i, cy + j, cz + k))
+      if (!l) continue
+      for (const q of l) {
+        const f = found[q]; if (touched[q] || (v >= f.lo && v < f.b + f.s)) continue
+        if (Math.hypot(x - f.pole[0], y - f.pole[1], z - f.pole[2]) < f.reach) { touched[q] = 1; continue }
+        for (let d = 0; d < f.D; d++) { const r = f.rings[d]; if (Math.hypot(x - r.c[0], y - r.c[1], z - r.c[2]) < r.r * 1.45 + H * 0.012) { touched[q] = 1; break } }
+      }
+    }
   }
   found.forEach((f, q) => {
     if (touched[q]) return
@@ -107,11 +115,27 @@ function points(c, m, S, K, mark) {
 
 /** Leaves, petals and fins: the far end of every long sheet is drawn to a point and curled down. */
 function sheets(c, m, S, K, mark) {
-  const V = m.veil, H = c.height; if (!V.length) return
+  const V = m.veil, H = c.height, P = m.posA; if (!V.length) return
   const up = new Map(), find = i => { let r = i; while (up.get(r) !== r) r = up.get(r); let q = i; while (q !== r) { const nx = up.get(q); up.set(q, r); q = nx } return r }
   for (const i of V) if (!up.has(i)) up.set(i, i)
   for (let t = 0; t < V.length; t += 3) { const a = find(V[t]), b = find(V[t + 1]), e = find(V[t + 2]); up.set(b, a); up.set(find(e), a) }
   const groups = new Map(); for (const i of up.keys()) { const r = find(i); (groups.get(r) ?? groups.set(r, []).get(r)).push(i) }
+  // Index non-veil vertices (solid/glass) so sheets carrying tip beads, cones or anthers are not curled away from them.
+  const cell = Math.max(H * 0.03, 0.008), otherGrid = new Map(), hk = (i, j, k) => ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) | 0
+  for (let i = 0; i < mark.length; i++) {
+    if (up.has(i)) continue
+    const k = hk(Math.floor(P[i * 3] / cell), Math.floor(P[i * 3 + 1] / cell), Math.floor(P[i * 3 + 2] / cell))
+    const l = otherGrid.get(k); l ? l.push(i) : otherGrid.set(k, [i])
+  }
+  const nearOther = (x, y, z, r2) => {
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const l = otherGrid.get(hk(cx + dx, cy + dy, cz + dz)); if (!l) continue
+      for (let q = 0; q < l.length; q++) { const o = l[q], ex = P[o * 3] - x, ey = P[o * 3 + 1] - y, ez = P[o * 3 + 2] - z; if (ex * ex + ey * ey + ez * ez < r2) return true }
+    }
+    return false
+  }
+  const touchR2 = (H * 0.025) ** 2
   for (const list of groups.values()) {
     if (list.length < 8 || list.length > 6000) continue
     const j = list[0] * 7, root = [m.rootA[j], m.rootA[j + 1], m.rootA[j + 2]]; let piv = root, best = 1e9, far = root, E = 0
@@ -121,6 +145,12 @@ function sheets(c, m, S, K, mark) {
     const axis = norm(sub(far, piv)); let W = 0
     for (const i of list) { const rel = sub(at(m, i), piv); W = Math.max(W, len(sub(rel, mul(axis, dot(rel, axis))))) }
     if (E < W * 1.3) continue
+    let carries = false
+    for (const i of list) {
+      const p = at(m, i), h = dot(sub(p, piv), axis)
+      if (h / E >= 0.48 && nearOther(p[0], p[1], p[2], touchR2)) { carries = true; break }
+    }
+    if (carries) continue
     let bend = sub([0, -1, 0], mul(axis, -axis[1])); bend = len(bend) < 0.2 ? perp(axis) : norm(bend)
     for (const i of list) {
       const rel = sub(at(m, i), piv), h = dot(rel, axis), s = h / E; if (s < 0.55) continue
@@ -180,19 +210,21 @@ function thorns(c, m, S, T, K, budget) {
 function plates(c, m, S, P, budget) {
   const { rng, pal, height: H } = c, nu = c.k(10, 6), nv = c.k(6, 4), want = Math.floor(budget / (nu * nv * 2)), cand = [], laid = []
   if (want < 1) return
+  const maxR = H * 0.11
   for (let i = 0; i < want * 6; i++) cand.push(site(m, S, rng, H))
-  const rmax = cand.reduce((a, s) => Math.max(a, s.r), 0)
+  const rmax = cand.reduce((a, s) => Math.max(a, Math.min(s.r, maxR)), 0)
   for (const s of cand) {
     if (laid.length >= want) break
-    if (s.r < rmax * mix(0.55, 0.22, P) || s.r < H * 0.004) continue
-    const Wd = s.r * 1.3, Lg = s.r * 1.7, gap = Math.min(Wd, Lg) * mix(1.15, 0.62, P)
+    const sr = Math.min(s.r, maxR)
+    if (sr < rmax * mix(0.55, 0.22, P) || sr < H * 0.004) continue
+    const Wd = sr * 1.3, Lg = sr * 1.7, gap = Math.min(Wd, Lg) * mix(1.15, 0.62, P)
     if (laid.some(q => dist(q, s.p) < gap)) continue
     laid.push(s.p)
-    const N = s.n, Y = mul(s.tan, -1), X = cross(Y, N), th = s.r * 0.13, base = inkOf(m, s.i)
+    const N = s.n, Y = mul(s.tan, -1), X = cross(Y, N), th = sr * 0.13, base = inkOf(m, s.i)
     like(m, s.i, 0).skin(0.1, 0.35).glow()
     surface(m, nu, nv, (u, v) => {
       const a = u * TAU, b = v * Math.PI, sa = Math.sin(a), lo = Math.max(0, sa), x = Math.cos(a) * Math.sin(b) * Wd * 0.5 * (1 - 0.42 * lo * lo), y = sa * Math.sin(b) * Lg * 0.5 * (1 + 0.22 * lo ** 4), top = Math.cos(b)
-      const z = top * th * 0.5 + th * 0.8 * Math.exp(-((x / (Wd * 0.12)) ** 2)) * Math.max(0, top) - x * x / (2 * s.r * 1.05) + smooth(-0.6, 1, y / (Lg * 0.5)) * th * 1.5 - th * 0.55
+      const z = top * th * 0.5 + th * 0.8 * Math.exp(-((x / (Wd * 0.12)) ** 2)) * Math.max(0, top) - x * x / (2 * sr * 1.05) + smooth(-0.6, 1, y / (Lg * 0.5)) * th * 1.5 - th * 0.55
       return add(s.p, add(mul(X, x), add(mul(Y, y), mul(N, z))))
     }, { loop: true, paint: (u, v) => { const sa = Math.sin(u * TAU), rim = Math.sin(v * Math.PI), out = v < 0.5, lit = smooth(0.2, 1, sa); m.ink(out ? lerp3(base, pal.rim, rim ** 6 * 0.35 * lit + 0.05) : pal.base, out ? 0.55 + 0.45 * lit : 0.3) } })
   }

@@ -280,7 +280,9 @@ function compileTree(tree, rng, g, H) {
     const ft = G.tips[G.tips.length - 1]; if (ft) { ft.organ = tree.tipOrgan; ft.scale = 1.05 }
     for (let i = 0; i < runners; i++) {
       const az = a0 + i / runners * TAU + rng.range(-0.22, 0.22), L = reach * rng.range(0.75, 1.15)
+      const savedAng = G.ang; G.ang = null
       const runner = G.limb([0, rw * 0.55, 0], norm([Math.cos(az), 0.04, Math.sin(az)]), L, { r0: rw * 0.85, r1: rw * 0.32, steps: 10, wander: 0.25, rise: -0.05, tip: false, depth: 1 })
+      G.ang = savedAng
       runner.grounded = true
       for (const n of runner.nodes) n.p = [n.p[0], clamp(n.p[1], rw * 0.5, H * 0.14), n.p[2]]
       for (let j = 0; j < tree.shoots; j++) {
