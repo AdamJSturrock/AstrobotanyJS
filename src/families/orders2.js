@@ -5,6 +5,7 @@ import { gourdling } from '../parts/orders2-vine.js'
 import { podrattle } from '../parts/orders2-pod.js'
 import { maw } from '../parts/orders2-maw.js'
 import { catkinwood, trunkfruit } from '../parts/orders2-tree.js'
+import { fanwood, wheelwood, wingseed } from '../parts/orders2-canopy.js'
 
 defineFamily({
   id: 'fractalhead', name: 'Fractalheads', habitat: 'meadow', echo: 'romanesco and cauliflower',
@@ -56,4 +57,31 @@ defineFamily({
   genes: { girth: [0.012, 0.024], lean: [0, 0.6], tassels: [0.7, 1.3, 1, 'Tassels', 'cover'],
     restless: [0.15, 0.5], run: [0.4, 0.9], dots: [0.3, 0.8], spark: [0.3, 0.8], signal: [0.3, 0.7], train: [3, 7], sharp: [0.5, 1], veins: [0.1, 0.4], breath: [0, 0.2], wave: [0, 0.3], shy: [0, 0.6], beat: [0, 0.15], tempo: [0.2, 0.5] },
   build: catkinwood,
+})
+
+defineFamily({
+  id: 'wingseed', name: 'Wingseeds', habitat: 'canopy', echo: 'maples, sycamores and winged dipterocarps',
+  about: 'It never grows a leaf. Its crown is hung with bunches of glassy veined wings, in pairs and in three- to five-bladed propellers, and they turn and shiver all day.',
+  height: [3, 9], skins: { plain: 5, mottled: 1, banded: 1 }, nouns: ['wing', 'key', 'rotor', 'propeller', 'maple', 'glide'],
+  genes: { girth: [0.03, 0.05], lean: [0, 0.4], bunches: [0.7, 1.3, 1, 'Bunches', 'cover'], wingSize: [0.07, 0.11, 0.09, 'Wing size', 'cover'],
+    restless: [0.5, 1.2], veins: [0.4, 0.9], run: [0.3, 0.7], ring: [0, 0.5], spark: [0.1, 0.4], signal: [0.2, 0.6], train: [2, 4], wave: [0, 0.3], shy: [0, 0.8], breath: [0, 0.2], beat: [0, 0.15], tempo: [0.2, 0.5] },
+  build: wingseed,
+})
+
+defineFamily({
+  id: 'fanwood', name: 'Fanwoods', habitat: 'canopy', echo: 'ginkgo',
+  about: 'Old arms studded with knobbed spurs, each spur holding a few pleated fans of gold tissue. The fans fold and open slowly in time, and the oldest limbs grow stalactites of wood.',
+  height: [3, 10], skins: { plain: 5, mottled: 1 }, nouns: ['fan', 'spur', 'gold', 'ginkgo', 'pleat', 'maiden'],
+  genes: { girth: [0.025, 0.045], lean: [0, 0.4], spurs: [0.7, 1.3, 1, 'Spurs', 'cover'], fanSize: [0.05, 0.08, 0.065, 'Fan size', 'cover'],
+    beat: [0.2, 0.5], tempo: [0.1, 0.25], wave: [0.2, 0.6], ring: [0.2, 0.6], run: [0.2, 0.6], veins: [0.3, 0.7], restless: [0.1, 0.4], signal: [0.15, 0.4], spark: [0, 0.2], shy: [0, 1], breath: [0, 0.2] },
+  build: fanwood,
+})
+
+defineFamily({
+  id: 'wheelwood', name: 'Wheelwoods', habitat: 'canopy', echo: 'wheel trees',
+  about: 'Candelabra arms, pagoda whorls or a spiral of spurs, each ending in a stack of spoked wheels. Every wheel is a flower without petals, and light chases round its rim as if it were turning.',
+  height: [3, 8], skins: { plain: 5, banded: 1 }, nouns: ['wheel', 'candle', 'spoke', 'whorl', 'pagoda', 'rim'],
+  genes: { girth: [0.03, 0.05], lean: [0, 0.3], wheel: [0.07, 0.11, 0.09, 'Wheel size', 'tips'],
+    ring: [0.6, 1], wave: [0.4, 1], signal: [0.3, 0.8], train: [1, 2], sharp: [0.4, 0.9], spark: [0, 0.2], restless: [0, 0.2], breath: [0, 0.3], run: [0, 0.3], veins: [0.2, 0.5], shy: [0, 1], beat: [0, 0.2], tempo: [0.2, 0.5] },
+  build: wheelwood,
 })
