@@ -9,6 +9,7 @@ import {
 import { standCpu } from '../src/three/field.js'
 import { aim, C, caustics, clamp01, finish, fit, gasGiant, inCubic, lerp, lerp3, LOOKS, lookOf, motes, orbit, outCubic, planetGlobe, plant, reset, rng, room, seams, smooth, smoother, span, stars, T } from './stage.js'
 
+const CUT_S = 0.25   // the opening flash: a new plant every quarter second
 const fmt = n => Math.round(n).toLocaleString('en-US')
 const word = (from, to, text, cls = 'word') => [from, to, text, cls]
 const species = (planet, seed, family, extra = {}) => speciesOf(worldOf(PLANETS[planet]), seed, { family, ...extra })
@@ -47,7 +48,7 @@ function clusters(d, points) {
 
 // ------------------------------------------------------------------ the shots
 
-export const SHOTS = [
+const ALL = [
   // ============================================================== Impossible
   {
     id: 'void', dur: 6, dipIn: 1.2,
@@ -87,19 +88,19 @@ export const SHOTS = [
 
   // ============================================================== Variety
   {
-    id: 'montage', dur: 9, words: [word(0.1, 2.9, '473 families', 'word big'), word(3.1, 5.9, '11 worlds', 'word big'), word(6.1, 8.9, 'no two alike', 'word big')],
+    id: 'flash', dur: 2.5,
     async build(ctx) {
       const picks = [['jellybell', 'Ocean world'], ['crownfire', 'Lava world'], ['spiralrose', 'Blue star meadow'], ['fractalhead', 'Second Earth'], ['klein', 'Carbon world'], ['tallycoral', 'Ocean world'],
         ['rimewood', 'Ice moon'], ['eyebloom', 'Red dwarf jungle'], ['magmalily', 'Lava world'], ['kinrainboweucalyptus', 'Second Earth'], ['threadcity', 'Sulphur vents'], ['toruswort', 'Low-gravity moss moon'],
         ['skybell', 'Gas giant skies'], ['prismbloom', 'Copper desert'], ['heartbulb', 'Red dwarf jungle'], ['spirograph', 'Blue star meadow'], ['starburst', 'Copper desert'], ['geyserhorn', 'Sulphur vents']]
-      const r = room(ctx, LOOKS.studio, { floor: 24, size: 3, fov: 28 }), cuts = picks.map(([fam, planet], i) => {
-        const look = lookOf(planet), night = i % 3 === 2, p = plant(ctx, species(planet, 100 + i * 37, fam), { detail: 0.5, height: 2 })
+      const r = room(ctx, LOOKS.studio, { floor: 24, size: 3, fov: 28 }), cuts = picks.slice(0, 10).map(([fam, planet], i) => {
+        const look = lookOf(planet), night = i % 2 === 0, p = plant(ctx, species(planet, 100 + i * 37, fam), { detail: 0.5, height: 2 })
         p.visible = false; r.scene.add(p)
         return { p, night, sky: C(night ? '#070a16' : look.sky), low: C(night ? '#010205' : look.low), ground: C(night ? '#0a0d14' : look.ground), sun: C(look.sun[0]) }
       })
       const f = finish(r.scene, r.camera, { bloom: 0.6, dof: [5.4, 3, 1] })
       return { ...f, camera: r.camera, update(lt) {
-        const i = Math.min(cuts.length - 1, Math.floor(lt / 0.5)), c = cuts[i], u = (lt % 0.5) / 0.5
+        const i = Math.min(cuts.length - 1, Math.floor(lt / CUT_S)), c = cuts[i], u = (lt % CUT_S) / CUT_S
         reset(ctx.renderer, { glow: c.night ? 2.4 : 1.1, free: 0, time: 50 + lt * 1.5, exposure: c.night ? 1.15 : 1 }); f.u.bloom.value = c.night ? 0.9 : 0.4
         cuts.forEach((x, j) => { x.p.visible = j === i }); c.p.rotation.y = i * 2.1 + lt * 0.5
         r.u.sky.value.copy(c.sky); r.u.low.value.copy(c.low); r.u.ground.value.copy(c.ground); r.sun.color.copy(c.sun); r.sun.intensity = c.night ? 0.5 : 3.2
@@ -365,4 +366,74 @@ export const SHOTS = [
       } }
     },
   },
+
+  // ============================================================== The wall: one plant, then thousands
+  {
+    id: 'grid', dur: 12, words: [word(2.3, 6.3, 'Infinite alien plants', 'word huge'), word(6.7, 11.9, 'Infinite possibilities', 'word huge'), word(7.6, 11.9, `${FAMILIES.size} families · ${Object.keys(PLANETS).length} worlds`, 'word under')],
+    async build(ctx) {
+      // A wall of COLS x ROWS tiles, one plant on each. Every tile keeps regrowing a new plant from a pool, on its own beat. Close
+      // up the tiles draw from a pool grown in detail; from far off, the same species grown coarse, so thousands stay cheap.
+      const COLS = 128, ROWS = 72, N = COLS * ROWS, P = ctx.preview ? 16 : 40, HOLD = 3.4
+      const r = room(ctx, { ...LOOKS.night, sky: '#03040b', low: '#000002' }, { floor: 0, size: 40, fov: 30, near: 0.02, far: 400, sunAt: [-4, 6, 9] })
+      r.sun.intensity = 2.2; r.scene.environmentIntensity = 0.35
+      const ids = [...FAMILIES.keys()].filter(k => !k.startsWith('veg') && !k.startsWith('fruit')), planets = Object.keys(PLANETS), q = rng(4242)
+      const heroG = species('Blue star meadow', 77, 'spiralrose'), genomes = [heroG], homes = ['Blue star meadow']
+      while (genomes.length < P) { const home = planets[Math.floor(q() * planets.length)]; homes.push(home); genomes.push(species(home, 900 + genomes.length * 31, ids[Math.floor(q() * ids.length)])) }
+      const cap = Math.min(1000, Math.ceil(N / P * 2.2) + 64),   // (under 1024 copies a plant reads its matrices from a uniform buffer, which leaves vertex inputs free)
+        pool = (detail, list) => list.map(g => {
+        const d = grow(g, { detail: detail * ctx.detail }); if (d.lenses?.length) d.lenses = []
+        const m = createField(d, Array.from({ length: cap }, () => new THREE.Matrix4())), f = m.userData.plant
+        m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.count = 0; r.scene.add(m)
+        return { m, s: 0.8 / Math.max(f.height, Math.max(f.hi[0] - f.lo[0], f.hi[2] - f.lo[2]) * 0.85, 0.05), c: [(f.lo[0] + f.hi[0]) / 2, (f.lo[2] + f.hi[2]) / 2], n: 0 }
+      })
+      const near = pool(0.35, genomes), far = pool(0.05, genomes)
+      const tint = homes.map(h => C(lookOf(h).sky))
+      const hero = plant(ctx, heroG, { detail: 0.9 }), hf = hero.userData.plant, hs = 0.8 / Math.max(hf.height, Math.max(hf.hi[0] - hf.lo[0], hf.hi[2] - hf.lo[2]) * 0.85, 0.05)
+      hero.scale.setScalar(hs); hero.position.set(-(hf.lo[0] + hf.hi[0]) / 2 * hs, -0.42, 0.35 - (hf.lo[2] + hf.hi[2]) / 2 * hs); r.scene.add(hero)
+      const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicNodeMaterial(), N); cards.frustumCulled = false; r.scene.add(cards)
+      const tiles = Array.from({ length: N }, (_, i) => { const x = (i % COLS) - COLS / 2, y = Math.floor(i / COLS) - ROWS / 2, h = rng(i * 7 + 3); return { x, y, per: 1.4 + h() * 2.2, ph: h() * 9, spin: h() * 6.28, seed: Math.floor(h() * 1e6) } })
+      const centre = tiles.findIndex(t => t.x === 0 && t.y === 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color()
+      const f = finish(r.scene, r.camera, { bloom: 0.7 })
+      return { ...f, camera: r.camera, update(lt) {
+        // The pull back: from one tile filling the screen to the whole wall, even in the log of the distance. Thousands of
+        // glowing specks would bloom into one haze, so the glow and the bloom fall as the wall grows.
+        const k = smoother(span(lt, 0.5, 11.2))
+        reset(ctx.renderer, { glow: lerp(2.2, 0.7, smooth(span(k, 0.3, 0.75))), time: 200 + lt, exposure: 1.1 }); f.u.bloom.value = lerp(0.7, 0.12, smooth(span(k, 0.3, 0.75)))
+        const dist = 2.1 * Math.pow(100 / 2.1, k), hh = dist * Math.tan(15 * Math.PI / 180), hw = hh * 16 / 9
+        r.camera.position.set(0.04 * dist, 0.05 + 0.02 * dist, dist); r.camera.lookAt(0, 0, 0); r.camera.near = dist * 0.02; r.camera.far = dist * 3; r.camera.updateProjectionMatrix()
+        const px = 1080 / (2 * hh), set = px > 70 ? near : far, other = set === near ? far : near
+        for (const b of other) b.m.count = 0
+        for (const b of set) b.n = 0
+        hero.visible = lt < HOLD + 0.05
+        for (let i = 0; i < N; i++) {
+          const t = tiles[i], vis = Math.abs(t.x) < hw + 1 && Math.abs(t.y) < hh + 1
+          let sp = 0, since = 9
+          if (i !== centre || lt > HOLD) { const u = (lt + t.ph) / t.per, n = Math.floor(u); sp = Math.floor(rng(t.seed + n * 7919)() * P); since = (u - n) * t.per }
+          if (i === centre && lt > HOLD) since = Math.min(since, lt - HOLD)
+          const glow = Math.exp(-since * 3.5)
+          col.copy(tint[sp]).multiplyScalar(0.12 + 0.45 * glow); cards.setColorAt(i, col)
+          M.makeScale(0.95, 0.95, 1).setPosition(t.x, t.y, 0); cards.setMatrixAt(i, M)
+          if (!vis || (i === centre && lt < HOLD)) continue
+          const b = set[sp]; if (b.n >= cap) continue
+          const g = b.s * Math.min(1, outCubic(since / 0.5) * 1.04), a = t.spin + lt * 0.5
+          Q.setFromAxisAngle(Y, a); V.set(-b.c[0] * g, 0, -b.c[1] * g).applyQuaternion(Q).add(S.set(t.x, t.y - 0.42, 0.35)); S.set(g, g, g)
+          b.m.setMatrixAt(b.n++, M.compose(V, Q, S))
+        }
+        for (const b of set) { b.m.count = b.n; b.m.instanceMatrix.needsUpdate = true }
+        cards.instanceMatrix.needsUpdate = true; cards.instanceColor.needsUpdate = true
+        hero.rotation.y = lt * 0.5
+      } }
+    },
+  },
 ]
+
+// The cut: [id, seconds on screen, [from, to] of the shot's own time it plays (faster when wider than the seconds), more].
+// The director snaps each cut to the music's beats (trailer/beats.js) and puts the grid on the music's lift.
+const CUT = [
+  ['void', 2.5, [1.2, 5.8], { dipIn: 0.25 }], ['ignite', 3, [0.3, 5.8]], ['flash', 2.5], ['mark', 2, [0, 2.5]],
+  ['worlds', 4.5, [0, 7]], ['deep', 3, [0.8, 5]],
+  ['breathe', 2.5, [0, 3]], ['glow', 2.5, [0, 3]], ['touch', 2.5, [0, 3]], ['hunt', 2, [0, 2.5]], ['seasons', 3, [0, 4]], ['die', 3, [0, 4]],
+  ['wire', 2.5, [0, 3.5]], ['lod', 2.5, [0, 3.5]], ['genome', 3, [0, 3.5]], ['splice', 2, [0, 2.5]],
+  ['field', 6, [0, 8]], ['grid', 12, [0, 12], { lift: true }], ['hero', 5.5, [0, 6]],
+]
+export const SHOTS = CUT.map(([id, dur, take, more]) => { const s = ALL.find(x => x.id === id); if (!s) throw new Error(`no shot ${id}`); return { ...s, dur, take: take ?? [0, s.dur], ...more } })

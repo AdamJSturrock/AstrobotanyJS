@@ -1,6 +1,6 @@
 # The trailer
 
-A reveal trailer for AstrobotanyJS, about 88 seconds at 16:9, played live in the browser by [trailer/](../trailer/index.html) and recorded frame by frame by [tools/trailer.mjs](../tools/trailer.mjs). Every plant grows from a fixed seed and every camera move runs on a fixed clock, so a take repeats exactly.
+A reveal trailer for AstrobotanyJS, about 67 seconds at 16:9, played live in the browser by [trailer/](../trailer/index.html) and recorded frame by frame by [tools/trailer.mjs](../tools/trailer.mjs). Every plant grows from a fixed seed and every camera move runs on a fixed clock, so a take repeats exactly.
 
 ```bash
 npm run site                       # or let the recorder build it
@@ -10,58 +10,80 @@ node tools/trailer.mjs --preview   # 960x540 at 12 fps, plus a contact sheet per
 node tools/trailer.mjs --shot lod  # one shot
 ```
 
-In a browser: `trailer/` plays it, `?shot=<id>` plays one shot, `?t=<seconds>` starts at a time, `?frame=<n>&fps=<f>` holds one exact frame, `?preview=1` grows everything at low detail. Space pauses, the arrow keys step a second. A recorder drives `window.trailer = { duration, shots, seek(t), ready() }`.
+In a browser: `trailer/` plays it, `?shot=<id>` plays one shot, `?t=<seconds>` starts at a time, `?frame=<n>&fps=<f>` holds one exact frame, `?preview=1` grows everything at low detail. Space pauses, the arrow keys step a second. With `trailer/music.mp3` in place the page plays the music and keeps the picture on its clock (a browser that blocks sound until a click says so). A recorder drives `window.trailer = { duration, shots, seek(t), ready() }`.
+
+## Music
+
+`trailer/music.mp3` is the score, and `trailer/beats.js` holds its beats and its lift. Both are missing until the track is made, and the cut then runs on a steady 120 beats a minute.
+
+The track is made with one Suno call (sunoapi.org, model V6, 12 credits), through the same API as Songs of Stone's `tools/generate_music.js`:
+
+```bash
+SUNO_API_KEY=... node tools/trailer-music.mjs --seconds 70   # two takes -> out/music/take0.mp3, take1.mp3
+cp out/music/take1.mp3 trailer/music.mp3                    # the better take
+python3 tools/trailer-beats.py                              # beats and lift -> trailer/beats.js
+node tools/trailer.mjs                                      # records, then muxes the music: AAC 256k, 1.5 s fade at the end
+```
+
+The prompt is in `tools/trailer-music.mjs`: instrumental ethereal sci-fi space ambient, airy synth pads, shimmering arpeggios, deep sub swells, a slow build to a huge cinematic lift at the grid reveal, and a clean ending. `tools/trailer-beats.py` uses the beat tracker from Songs of Stone (`tools/camps/reel_beats.py`). It takes the lift as the beat between 35 and 60 s where the music gets loudest fastest. The director stretches the shots before the grid so the grid starts on the lift, then moves every cut to the nearest beat. Each shot plays its own time (`take`) across the seconds it gets, so a cut that moves only changes the shot's speed.
 
 ## Shape
 
-Five movements, each faster than the last, cut to an imagined score at 120 beats a minute (a beat every 0.5 s). Words come in on the beat, hold for at least a second and a half, and never say more than a viewer can read in one breath.
+The cut opens with the most spectacular material and moves fast: most shots run 2 to 3 seconds, hard cuts land on the beat, and crossfades are kept for the field dissolving into orbit and the closing fade. The cut is listed in `CUT` at the end of `trailer/shots.js`.
 
-| Time | Movement | Feeling |
+| Time | Movement | Shots |
 | --- | --- | --- |
-| 0:00 – 0:14 | Impossible | Wonder. Something that cannot exist, then a tree out of nothing |
-| 0:14 – 0:26 | Variety | Abundance. Too many plants to count, too fast to see them all |
-| 0:26 – 0:46 | Life | Intimacy. They breathe, glow, feel, hunt, turn and die |
-| 0:46 – 0:62 | Under the skin | Curiosity. How it is made, shown, not told |
-| 0:62 – 0:88 | Worlds | Scale. One plant, then millions, then planets; the name |
+| 0:00 – 0:10 | Hook | **void** (black hole flower, 2.5 s), **ignite** (seed to tree, 3 s, *Grown from a single number.*), **flash** (ten families, one every quarter second), **mark** (the wordmark) |
+| 0:10 – 0:17.5 | Worlds | **worlds** (lava, ice, carbon, gas giant, about a second each, *Every world grows its own.*), **deep** (the reef, *Even the deep.*) |
+| 0:17.5 – 0:33 | Life | **breathe**, **glow**, **touch**, **hunt**, **seasons**, **die**, 2 to 3 s each, each with its line |
+| 0:33 – 0:43 | Under the skin | **wire**, **lod**, **genome**, **splice** |
+| 0:43 – 0:49 | Scale | **field**: walking height up to orbit, *Millions of plants. One planet.* |
+| 0:49 – 1:01 | The wall (centrepiece, on the music's lift) | **grid**, below |
+| 1:01 – 1:06.5 | End | **hero**: the glowing tree, the wordmark and the address, fade to black |
 
-## Shots
+### The wall
+
+**grid** · 12 s. The shot opens on one plant, a spiral rose filling the screen on its own dark tile. The camera pulls back on an even log of distance, from 2 m to 100 m, and the plant turns out to be one tile in a wall of 128 × 72 (9,216 tiles). Every tile regrows a new plant from a new seed on its own beat (1.4 to 3.6 s), turning slowly. Its card flares in its planet's sky colour as the plant grows in, so the whole wall shimmers. The centre tile keeps its plant for 3.4 s and then joins in. Words: **Infinite alien plants** (2.3 s), then **Infinite possibilities** (6.7 s) with the family and world counts, read from the code, beneath.
+
+To stay fast, the shot grows a pool of 40 species twice: once in detail, used while a tile is more than 70 px tall, and once coarse (detail 0.05) for the far wall. Each species is one instanced mesh, kept under 1,024 copies so its matrices sit in a uniform buffer. The tiles each frame are worked out from fixed seeds, so a frame repeats exactly. Glow and bloom fall as the wall grows, so thousands of tiny lights don't bloom into a haze.
+
+### Every shot
+
+What each shot shows. The times are from the first cut: each shot now plays the stretch of its own time given in `CUT`, faster than written here.
 
 Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Night" is the dark room with the plants' own light turned up and bloom; "Studio" is soft daylight.
 
 ### Impossible
 
-1. **void** · 0.0 – 6.0 · *A black hole flower.* Darkness. A slow push in at a low angle on a black hole flower; the light of its own petals bends round the hole. Shallow depth of field, focus on the hole. No words. Cut on the beat.
-2. **ignite** · 6.0 – 12.0 · *A seed becomes a tree.* Night. A point of light on dark ground; it bursts upward into a glowing tree in four seconds while the camera cranes up with the crown, ending on the full tree breathing. Words at 8.0: **Grown from a single number.**
-3. **mark** · 12.0 – 14.5 · *The name.* Black. The wordmark fades up, holds, a slow scale from 96 % to 100 %, fades.
+- **void** · 0.0 – 6.0 · *A black hole flower.* Darkness. A slow push in at a low angle on a black hole flower; the light of its own petals bends round the hole. Shallow depth of field, focus on the hole. No words. Cut on the beat.
+- **ignite** · 6.0 – 12.0 · *A seed becomes a tree.* Night. A point of light on dark ground; it bursts upward into a glowing tree in four seconds while the camera cranes up with the crown, ending on the full tree breathing. Words at 8.0: **Grown from a single number.**
+- **mark** · 12.0 – 14.5 · *The name.* Black. The wordmark fades up, holds, a slow scale from 96 % to 100 %, fades.
 
 ### Variety
 
-4. **montage** · 14.5 – 23.5 · *Hundreds of kinds.* Hard cuts every half second (eighteen plants), each a different family in its own planet's colours against that planet's sky, turning on a slow turntable at the same size on screen. Words: **473 families** (14.5), **11 worlds** (17.5), **no two alike** (20.5).
-5. **crowd** · 23.5 – 27.0 · *Abundance.* Studio light. A lateral dolly along a staggered grid of forty-nine different plants on the studio floor, depth of field falling off behind. Words: **Every seed, a new species.**
 
 ### Life
 
-6. **breathe** · 27.0 – 30.0 · Night. A slow orbit on a heart bulb and a lung tree, heartbeats glowing. **They breathe.**
-7. **glow** · 30.0 – 33.0 · Night. A low track past a stand of glowing plants, light travelling up their stems. **They shine.**
-8. **touch** · 33.0 – 36.0 · Studio. A small glowing hand-light drifts into a shy plant; it flinches and slowly recovers. **They feel.**
-9. **hunt** · 36.0 – 38.5 · Studio, close. A trap plant snaps as the light touches it. **They hunt.**
-10. **seasons** · 38.5 – 42.5 · Dusk. One tree, orbit, through a whole year: flush, bloom, spore, dormant, flush. **They turn with the year.**
-11. **die** · 42.5 – 46.5 · Studio. A plant, locked off, ages from lush through old and dead to a relic crusted with moss. **And return to the ground.**
+- **breathe** · 27.0 – 30.0 · Night. A slow orbit on a heart bulb and a lung tree, heartbeats glowing. **They breathe.**
+- **glow** · 30.0 – 33.0 · Night. A low track past a stand of glowing plants, light travelling up their stems. **They shine.**
+- **touch** · 33.0 – 36.0 · Studio. A small glowing hand-light drifts into a shy plant; it flinches and slowly recovers. **They feel.**
+- **hunt** · 36.0 – 38.5 · Studio, close. A trap plant snaps as the light touches it. **They hunt.**
+- **seasons** · 38.5 – 42.5 · Dusk. One tree, orbit, through a whole year: flush, bloom, spore, dormant, flush. **They turn with the year.**
+- **die** · 42.5 – 46.5 · Studio. A plant, locked off, ages from lush through old and dead to a relic crusted with moss. **And return to the ground.**
 
 ### Under the skin
 
-12. **wire** · 46.5 – 50.0 · Studio, then the plant turns to clay and its triangles draw over it, edge on edge. Numbers top left, from the plant itself: triangles, vertices. **Every triangle, grown.**
-13. **clusters** · 50.0 – 52.5 · The same plant broken into clusters of triangles, each its own colour. Slow orbit. **Built to be drawn fast.**
-14. **lod** · 52.5 – 56.0 · Five copies of one plant in a row, finest to coarsest, each tinted by its level with its triangle count beneath. Track along the row. **Detail that follows the eye.**
-15. **genome** · 56.0 – 59.5 · Left third: the seed's numbers type in. Right: the plant, then a dial turning (arms, height, colour), the plant re-growing with each step. **Numbers in. Life out.**
-16. **splice** · 59.5 – 62.0 · Two parents left and right; between them, their child rises. **Splice any two.**
+- **wire** · 46.5 – 50.0 · Studio, then the plant turns to clay and its triangles draw over it, edge on edge. Numbers top left, from the plant itself: triangles, vertices. **Every triangle, grown.**
+- **lod** · 52.5 – 56.0 · Five copies of one plant in a row, finest to coarsest, each tinted by its level with its triangle count beneath. Track along the row. **Detail that follows the eye.**
+- **genome** · 56.0 – 59.5 · Left third: the seed's numbers type in. Right: the plant, then a dial turning (arms, height, colour), the plant re-growing with each step. **Numbers in. Life out.**
+- **splice** · 59.5 – 62.0 · Two parents left and right; between them, their child rises. **Splice any two.**
 
 ### Worlds
 
-17. **field** · 62.0 – 70.0 · Second Earth. Walking height among the plants; one long crane up and back to kilometres over a field of millions, the haze turning to the curve of a planet seen from orbit. Words: **Millions of plants.** (63.5), **One planet.** (67.0). The plant count, from the field itself, bottom right.
-18. **worlds** · 70.0 – 77.0 · Four cuts, each with a slow push in on one plant of that world in front of its forest: lava world (molten seams in the ground), ice moon (pale, frost), carbon world (dark ground, crystal flowers), gas giant skies (plants floating in amber air). The world's name small, bottom left. **Every world grows its own.**
-19. **deep** · 77.0 – 82.0 · Ocean world, under water. A slow glide over a reef of kelp, coral and anemones swaying in the current; light moving on the floor, drifting motes. **Even the deep.**
-20. **hero** · 82.0 – 88.0 · Night. A great glowing tree among its forest; the camera rises and settles. The wordmark fades up over it, then the address: **github.com/AdamJSturrock/AstrobotanyJS**. Fade to black.
+- **field** · 62.0 – 70.0 · Second Earth. Walking height among the plants; one long crane up and back to kilometres over a field of millions, the haze turning to the curve of a planet seen from orbit. Words: **Millions of plants.** (63.5), **One planet.** (67.0). The plant count, from the field itself, bottom right.
+- **worlds** · 70.0 – 77.0 · Four cuts, each with a slow push in on one plant of that world in front of its forest: lava world (molten seams in the ground), ice moon (pale, frost), carbon world (dark ground, crystal flowers), gas giant skies (plants floating in amber air). The world's name small, bottom left. **Every world grows its own.**
+- **deep** · 77.0 – 82.0 · Ocean world, under water. A slow glide over a reef of kelp, coral and anemones swaying in the current; light moving on the floor, drifting motes. **Even the deep.**
+- **hero** · 82.0 – 88.0 · Night. A great glowing tree among its forest; the camera rises and settles. The wordmark fades up over it, then the address: **github.com/AdamJSturrock/AstrobotanyJS**. Fade to black.
 
 ## Rules for the picture
 
@@ -71,3 +93,7 @@ Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Ni
 - The wordmark is the SVG in `docs/media/logo-dark.svg`, drawn as it is.
 - Haze is drawn by depth in the finishing pass, not with scene fog: fog adds a varying to every plant material, and the leaf material of a forest is already at WebGPU's limit of sixteen.
 - Every shot is drawn through the same two passes, so a 4K take needs one set of screen-sized targets, not one per shot.
+
+## Music
+
+`trailer/music.mp3`: an original instrumental made for this trailer with ElevenLabs Music (67 s, loudness-normalised to -14 LUFS). Soft opening, build from 0:16, peak 0:45 to 0:58 under the grid wall, fade to silence by 1:02.

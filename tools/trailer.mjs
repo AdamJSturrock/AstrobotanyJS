@@ -20,7 +20,7 @@ fs.rmSync(frames, { recursive: true, force: true }); fs.mkdirSync(frames, { recu
 
 // The built site, as GitHub Pages serves it.
 if (!has('--no-build')) execFileSync(process.execPath, [path.join(root, 'tools/site.mjs'), '--out', site], { stdio: 'inherit' })
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg' }
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = path.join(site, name.endsWith('/') ? `${name}index.html` : name)
   if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end(); return }
@@ -61,6 +61,13 @@ try {
   const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' })
   const movie = path.join(out, shot ? `trailer-${shot}.mp4` : 'trailer.mp4')
   ff('-framerate', String(fps), '-i', path.join(frames, 'f%05d.png'), '-c:v', 'libx264', '-preset', preview ? 'veryfast' : 'slow', '-crf', preview ? '23' : '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', movie)
+  // The music (trailer/music.mp3), when there is a track and this is the whole cut: AAC, faded out over the last 1.5 s.
+  const music = path.join(root, 'trailer/music.mp3')
+  if (!shot && fs.existsSync(music)) {
+    const silent = movie.replace(/\.mp4$/, '-silent.mp4'); fs.renameSync(movie, silent)
+    ff('-i', silent, '-i', music, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-af', `afade=t=out:st=${(duration - 1.5).toFixed(3)}:d=1.5`, '-t', duration.toFixed(3), '-movflags', '+faststart', movie)
+    fs.rmSync(silent)
+  }
   console.log('movie', movie)
   if (preview) {
     // A contact sheet per shot: twelve frames spread across it, in order, left to right.

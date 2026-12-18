@@ -7,9 +7,9 @@ canvas { display: block; width: 100%; height: 100% }
 #black { background: #000; opacity: 0 }
 #status { position: absolute; left: 2vw; bottom: 1.5vw; margin: 0; font-size: 0.9vw; opacity: 0.6 }
 
-.word { position: absolute; left: 50%; bottom: 11%; white-space: nowrap; font-weight: 300; font-size: 2.3vw; letter-spacing: var(--track); text-transform: uppercase;
-  text-shadow: 0 0 1.2vw rgba(0, 0, 0, 0.55), 0 0 0.2vw rgba(0, 0, 0, 0.5) }
-.word.big { bottom: auto; top: 8%; font-size: 4.6vw; font-weight: 200; letter-spacing: 0.22em }
+.word { position: absolute; left: 50%; bottom: 11%; white-space: nowrap; font-weight: 500; font-size: 2.9vw; letter-spacing: calc(var(--track) * 0.75); text-transform: uppercase;
+  text-shadow: 0 0 2.4vw rgba(0, 0, 0, 0.75), 0 0 0.8vw rgba(0, 0, 0, 0.7), 0 0.1vw 0.25vw rgba(0, 0, 0, 0.8) } /* bigger, bolder, shadowed: readable over glowing plants */
+.word.big { bottom: auto; top: 8%; font-size: 4.6vw; font-weight: 400; letter-spacing: 0.22em }
 .place { position: absolute; left: 3.2vw !important; bottom: 3vw; transform: none !important; font-size: 1vw; font-weight: 500; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.85; text-shadow: 0 0 0.6vw rgba(0, 0, 0, 0.6) }
 .logo { position: absolute; left: 50%; top: 50%; margin-top: -4.8vw }
 .logo img { display: block; width: 50vw; height: auto }
@@ -24,3 +24,11 @@ canvas { display: block; width: 100%; height: 100% }
 #hud .count { position: absolute; right: 3.4vw; bottom: 3vw; font-size: 1.1vw; color: #eef3ff; letter-spacing: 0.3em; text-transform: uppercase }
 .label { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font: 400 1.25vw/1.4 "SF Mono", Menlo, monospace; letter-spacing: 0.1em; color: #e8eef0; text-shadow: 0 0 0.5vw rgba(0, 0, 0, 0.8) }
 .label b { color: var(--teal); font-weight: 600 }
+.word.huge { bottom: auto; top: 50%; margin-top: -3.4vw; font-size: 5.4vw; font-weight: 400; letter-spacing: 0.16em;
+  text-shadow: 0 0 2.4vw rgba(0, 0, 0, 0.9), 0 0 0.6vw rgba(0, 0, 0, 0.8) }
+.word.under { bottom: auto; top: 50%; margin-top: 3.6vw; font-size: 1.7vw; font-weight: 400; text-shadow: 0 0 1.6vw rgba(0, 0, 0, 0.95), 0 0 0.4vw rgba(0, 0, 0, 0.9) }
+
+/* A soft dark box behind every title: darkest at its middle, fading to nothing at its edges, so a line reads on any shot. */
+.word { padding: 1.1vw 3.2vw; border-radius: 3vw; background: radial-gradient(closest-side, rgba(4, 6, 14, 0.62), rgba(4, 6, 14, 0.38) 55%, rgba(4, 6, 14, 0)); }
+.word.huge { padding: 1.6vw 4.5vw; background: radial-gradient(closest-side, rgba(4, 6, 14, 0.66), rgba(4, 6, 14, 0.4) 55%, rgba(4, 6, 14, 0)); }
+.word.logo, .logo { background: none; padding: 0 }
