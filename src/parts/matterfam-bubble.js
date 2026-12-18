@@ -9,72 +9,91 @@ import { limbTube } from './stems.js'
 import { arm } from './arms.js'
 import { ride } from './ride.js'
 import { blob } from './swell.js'
-import { atPath, bubble, cleanPath, collar, foot, glassTube, iridRamp, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, collar, foot, glassTube, groundRoots, iridRamp, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 1. FROTHCORALS — coral heads of clustered translucent bubbles, light inside
 // ---------------------------------------------------------------------------
 
-/** Pack bubbles onto anchor sites and onto earlier bubbles without burying them underground. */
-function packBubbles(rng, anchors, { count, big, small, tight = 0.84, floor = 0, drift = [0, 0.3, 0] }) {
-  const out = []
+/**
+ * Seat bubbles on the reef and on each other, largest first. Each one sits on one thing at its foot (a spot on the rock or
+ * the crown of a bubble already placed), may press lightly on its neighbours and never sinks into the rock.
+ */
+function packBubbles(rng, anchors, field, { count, big, small, drift, H, sink }) {
+  const out = [], up = [0, 1, 0]
   for (let i = 0; i < count; i++) {
-    const k = i / Math.max(1, count), tier = k < 0.26 ? 0 : k < 0.66 ? 1 : 2
-    const r = tier === 0 ? mix(big, big * 0.68, k / 0.26) * rng.range(0.85, 1.15)
-      : tier === 1 ? mix(big * 0.62, big * 0.34, (k - 0.26) / 0.4) * rng.range(0.8, 1.15)
-        : mix(big * 0.3, small, (k - 0.66) / 0.34) * rng.range(0.75, 1.2)
+    const k = i / Math.max(1, count)
+    const r = (k < 0.22 ? mix(big, big * 0.72, k / 0.22) : k < 0.62 ? mix(big * 0.64, big * 0.36, (k - 0.22) / 0.4) : mix(big * 0.32, small, (k - 0.62) / 0.38)) * rng.range(0.85, 1.15)
+    const dent = rng.range(0.1, 0.2), stretch = rng.range(0.96, 1.1), foot = r * (1 - dent) * stretch, reach = r * Math.max(1, stretch)
     let best = null, score = -1e9
-    for (let tries = 0; tries < 22; tries++) {
-      let p, dir, from = -1, onRock = false
-      if (tier === 0 || !out.length || tries < 6) {
+    for (let tries = 0; tries < 26; tries++) {
+      let seat, dir, on = -1
+      if (!out.length || k < 0.4 || tries % 3 === 0) {
         const a = anchors[Math.floor(rng.next() * anchors.length)]
-        const j = norm(add(a.n, mul(rng.dir(), 0.45)))
-        p = mad(a.p, j, r * 0.62)
-        dir = j; onRock = true
+        dir = norm(add(add(a.n, mul(rng.dir(), 0.3)), add(drift, mul(up, 0.25))))
+        seat = mad(a.p, a.n, -sink)
       } else {
-        from = Math.floor(rng.next() * out.length)
-        const q = out[from], aim = norm(add(add(q.dir, mul(rng.dir(), 1.15)), drift))
-        p = mad(q.p, aim, (q.r + r) * tight)
-        dir = aim
+        on = Math.floor(rng.next() * out.length)
+        const q = out[on]
+        dir = norm(add(add(q.dir, mul(rng.dir(), 1.1)), drift))
+        if (dir[1] < -0.2) continue
+        seat = mad(q.p, dir, q.reach * 0.93)
       }
-      if (p[1] < floor + r * 0.92) p = [p[0], floor + r * 0.92, p[2]]
-      let over = 0, touch = 0
-      for (const q of out) {
-        const g = dist(p, q.p) - (q.r + r) * tight
-        if (g < -1e-5) over -= g
-        if (g < r * 0.25) touch++
+      const p = mad(seat, dir, foot)
+      if (p[1] < reach + H * 0.015) continue
+      // Clear of the rock, apart from a bubble seated on it, and only pressing lightly on its neighbours.
+      if (field.f(p[0], p[1], p[2]) < (on < 0 ? foot * 0.82 : reach + H * 0.01)) continue
+      let ok = true, touch = 0
+      for (let j = 0; j < out.length && ok; j++) {
+        if (j === on) continue
+        const o = out[j], g = dist(p, o.p) - reach - o.reach
+        if (g < -0.1 * Math.min(r, o.r)) ok = false
+        else if (g < Math.min(r, o.r) * 0.5) touch++
       }
-      let rockD = 1e9
-      for (const a of anchors) { const d = dist(p, a.p); if (d < rockD) rockD = d }
-      const s = -over * 10 / Math.max(1e-4, r) + Math.min(3, touch) * 0.4 - rockD / Math.max(1e-4, big) * (tier === 0 ? 0.9 : 0.32) + (onRock ? 0.25 : 0)
-      if (s > score) { score = s; best = { p, r, dir, from, tier, onRock } }
+      if (!ok) continue
+      const s = Math.min(3, touch) * 0.5 + p[1] / H * 0.25 + (on < 0 ? 0.5 : 0) + rng.next() * 0.4
+      if (s > score) { score = s; best = { p, r, dir, seat, on, dent, stretch, reach, tier: k < 0.22 ? 0 : k < 0.62 ? 1 : 2 } }
     }
     if (best) out.push(best)
   }
   return out
 }
 
+/** Reef points between the bubbles where a sweeper can leave the rock and stream up without brushing any of them. */
+function sweeperPaths(rng, field, bubbles, { count, H, drift }) {
+  const out = [], clear = (p, extra) => bubbles.every(b => dist(p, b.p) > b.reach + extra)
+  for (let tries = 0; tries < count * 12 && out.length < count; tries++) {
+    const s = field[Math.floor(rng.next() * field.length)]
+    if (!s) break
+    const d = norm(add(add(s.n, [0, 0.9, 0]), mul(drift, 0.3))), L = H * rng.range(0.12, 0.24)
+    let ok = true
+    for (let t = 0.05; t <= 1.001 && ok; t += 0.1) ok = clear(mad(s.p, d, L * t), H * 0.035 + L * 0.08 * t)
+    if (ok && out.every(o => dist(o.p, s.p) > H * 0.03)) out.push({ p: s.p, n: s.n, d, L })
+  }
+  return out
+}
+
 export function buildFrothcoral(ctx, m) {
   const { rng, g, pal, height: H } = ctx
-  const kind = ctx.once('kind', r => r.pick(['head', 'table', 'chimney', 'arch']))
-  const a0 = rng.range(0, TAU), o = rng.range(0, 99), W = H * mix(0.28, 0.56, g.spread)
-  const big = clamp(H * g.girth, H * 0.05, H * 0.16), spec = iridRamp(ctx, 'froth-irid', 115)
+  const kind = ctx.once('kind', r => r.pick(['head', 'table', 'chimney', 'arch', 'atoll']))
+  const a0 = rng.range(0, TAU), o = rng.range(0, 99), W = H * mix(0.26, 0.5, g.spread)
+  const big = clamp(H * g.girth * 1.25, H * 0.07, H * 0.17), spec = iridRamp(ctx, 'froth-irid', 115)
   const parts = [], anchors = []
 
   // Build the calcareous reef skeleton as an organic lobed/fluted body.
   if (kind === 'head') {
-    const h = H * 0.36
-    parts.push({ p: [0, h * 0.22, 0], r: W * 0.44, s: [1, 0.75, 1] })
-    parts.push({ p: [0, h * 0.82, 0], r: W * 0.78, s: [1.05, 0.55, 0.95] })
+    const h = H * 0.34
+    parts.push({ p: [0, h * 0.22, 0], r: W * 0.42, s: [1, 0.75, 1] })
+    parts.push({ p: [0, h * 0.8, 0], r: W * 0.7, s: [1.05, 0.55, 0.95] })
     for (let i = 0; i < 6; i++) {
-      const a = a0 + i * GOLDEN, d = W * rng.range(0.32, 0.62)
-      parts.push({ p: [Math.cos(a) * d, h * rng.range(0.6, 1.05), Math.sin(a) * d], r: W * rng.range(0.28, 0.44), s: [1, 0.72, 1] })
+      const a = a0 + i * GOLDEN, d = W * rng.range(0.3, 0.58)
+      parts.push({ p: [Math.cos(a) * d, h * rng.range(0.6, 1.05), Math.sin(a) * d], r: W * rng.range(0.26, 0.4), s: [1, 0.72, 1] })
     }
   } else if (kind === 'table') {
     const tiers = rng.int(2, 3)
-    parts.push({ p: [0, H * 0.16, 0], r: W * 0.34, s: [0.9, 1.35, 0.9] })
+    parts.push({ p: [0, H * 0.16, 0], r: W * 0.3, s: [0.9, 1.35, 0.9] })
     for (let t = 0; t < tiers; t++) {
-      const u = (t + 1) / tiers, y = H * mix(0.28, 0.64, u), r = W * mix(0.95, 0.58, u * 0.7)
+      const u = (t + 1) / tiers, y = H * mix(0.26, 0.52, u), r = W * mix(0.9, 0.55, u * 0.7)
       const ox = Math.cos(a0 + t * 2.1) * W * 0.22 * t, oz = Math.sin(a0 + t * 2.1) * W * 0.22 * t
       parts.push({ p: [ox, y, oz], r, s: [1.1, 0.24, 0.92] })
       for (let k = 0; k < 4; k++) {
@@ -84,23 +103,33 @@ export function buildFrothcoral(ctx, m) {
     }
   } else if (kind === 'chimney') {
     const nc = rng.int(3, 5)
-    parts.push({ p: [0, H * 0.1, 0], r: W * 0.52, s: [1.1, 0.45, 1.05] })
+    parts.push({ p: [0, H * 0.1, 0], r: W * 0.5, s: [1.1, 0.45, 1.05] })
     for (let i = 0; i < nc; i++) {
       const a = a0 + i / nc * TAU + rng.range(-0.25, 0.25), q = i ? W * rng.range(0.3, 0.58) : 0
-      const ch = H * (i ? rng.range(0.34, 0.58) : rng.range(0.5, 0.68)), r = W * (i ? rng.range(0.18, 0.28) : 0.28)
+      const ch = H * (i ? rng.range(0.3, 0.5) : rng.range(0.44, 0.6)), r = W * (i ? rng.range(0.17, 0.26) : 0.26)
       for (let s = 0; s < 4; s++) {
         const v = (s + 0.5) / 4
         parts.push({ p: [Math.cos(a) * (q + v * W * 0.08), ch * v, Math.sin(a) * (q + v * W * 0.08)], r: r * (1.15 - v * 0.22), s: [1, 1.1, 1] })
       }
     }
-  } else {
-    const N = 9, span = W * 1.15, ca = Math.cos(a0), sa = Math.sin(a0)
+  } else if (kind === 'arch') {
+    const N = 9, span = W * 1.1, ca = Math.cos(a0), sa = Math.sin(a0)
     for (let i = 0; i <= N; i++) {
-      const t = i / N, lx = (t - 0.5) * span * 2, ly = Math.sin(t * Math.PI) * H * 0.52 + H * 0.06, lz = Math.sin(t * TAU) * W * 0.16
-      const r = W * (0.28 - 0.08 * Math.sin(t * Math.PI))
+      const t = i / N, lx = (t - 0.5) * span * 2, ly = Math.sin(t * Math.PI) * H * 0.46 + H * 0.06, lz = Math.sin(t * TAU) * W * 0.16
+      const r = W * (0.27 - 0.08 * Math.sin(t * Math.PI))
       parts.push({ p: [lx * ca - lz * sa, ly, lx * sa + lz * ca], r, s: [1, 0.85, 1] })
     }
+  } else {
+    // Atoll: a ring of rock round a hollow, tipped like a lens, the froth riding its crest.
+    const N = 14, R = W * 0.95, tilt = rng.range(0.04, 0.16), ca = Math.cos(a0), sa = Math.sin(a0)
+    for (let i = 0; i < N; i++) {
+      const t = i / N * TAU, x = Math.cos(t) * R, z = Math.sin(t) * R, y = W * 0.1 + (z + R) * Math.sin(tilt) + W * 0.04 * Math.sin(t * 3 + o)
+      parts.push({ p: [x * ca - z * sa, y, x * sa + z * ca], r: W * (0.26 + 0.06 * Math.sin(t * 2 + o)), s: [1, 0.8, 1] })
+    }
   }
+  // The rock stands in the sand: its lowest lobe always reaches below the ground.
+  const low = parts.reduce((a, b) => b.p[1] - b.r * b.s[1] < a.p[1] - a.r * a.s[1] ? b : a), sink = low.p[1] - low.r * low.s[1] + H * 0.04
+  if (sink > 0) low.p = [low.p[0], low.p[1] - sink, low.p[2]]
 
   const Rmax = Math.max(...parts.map(p => p.r)), ribs = rng.int(10, 18)
   const body = blob(parts, 0.52, (d, x, y, z) => {
@@ -109,68 +138,62 @@ export function buildFrothcoral(ctx, m) {
     return d + flute + Rmax * 0.055 * smooth(0.36, 0.1, c1) + Rmax * 0.04 * fbm(x / Rmax * 2.5 + o, y / Rmax * 2.5, z / Rmax * 2.5, 2)
   })
 
-  stock.roots(ctx, m, foot(W * 0.42))
-  const cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 11 : ctx.detail > 0.35 ? 7.5 : 5))
+  // Roots leave the rock where it meets the ground: under the head, round the ring, at both feet of an arch.
+  if (kind === 'arch') for (const [i, e] of [parts[0], parts[parts.length - 1]].entries()) groundRoots(ctx, m, foot(e.r * 0.9, [e.p[0], 0, e.p[2]]), { label: 'roots' + i, share: 0.6 })
+  else groundRoots(ctx, m, foot(kind === 'atoll' ? W * 0.95 / 0.7 : W * 0.42))
+  // Limestone barely breathes: each point swells a little away from the middle of its own lobe.
+  const lobeOf = (x, y, z) => { let best = parts[0], d = 1e9; for (const b of parts) { const e = (b.p[0] - x) ** 2 + (b.p[1] - y) ** 2 + (b.p[2] - z) ** 2; if (e < d) { d = e; best = b } } return best.p }
+  const cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 11 : ctx.detail > 0.35 ? 7.5 : 5)), deep = Math.min(cell * 1.2, H * 0.04), rock = []
   implicit(m.at(), {
-    ...body, cell,
-    write(x, y, z, nx, ny) {
+    ...body, cell, min: [body.min[0], -deep * 2, body.min[2]],
+    // Carried a little way under the sand, so the rock stands in it at any detail.
+    near: (x, y, z, Q) => body.near(x, y, z, Q) && ((X, Y, Z) => Math.max(body.f(X, Y, Z), -(Y + deep))),
+    write(x, y, z, nx, ny, nz) {
+      if (y > H * 0.1 && ny > 0.05) rock.push({ p: [x, y, z], n: [nx, ny, nz] })
       const t = clamp(y / H), [c1, c2] = cells(x / Rmax * 4.5 + o, y / Rmax * 4.5, z / Rmax * 4.5)
       const pit = smooth(0.32, 0.1, c1), ridge = smooth(0.16, 0, c2 - c1)
       const c = pal.stemAt(clamp(0.08 + t * 0.72 + ridge * 0.18))
-      const col = mixc(tint(c, 1 - pit * 0.45), pal.rim, ridge * 0.25)
-      m.root([x * 0.5, Math.max(0, y * 0.5), z * 0.5], UP, false).bind(t * 0.18, 0.2).flex(0).skin(0.14, 0.3, 0.05)
+      const col = mixc(tint(c, 1 - pit * 0.45), pal.rim, ridge * 0.25), q = lobeOf(x, y, z)
+      m.root(lerp([x, y, z], [q[0], Math.max(0, q[1]), q[2]], 0.2), UP, false).bind(t * 0.18, 0.2).flex(0).skin(0.14, 0.3, 0.05)
         .ink(ctx.mark(col, [x, y, z], t), ctx.ground([x, y, z]) * (0.55 + 0.45 * smooth(-0.7, 0.6, ny)) * (1 - pit * 0.35))
         .glow(pal.glow, pit * smooth(0.18, 0.65, t) * 0.24 * ctx.lit)
     },
   })
 
-  // Sample attachment points on the upper/outer surfaces of the calcareous base.
-  for (let i = 0; i < 42; i++) {
-    const p = parts[i % parts.length], a = i * GOLDEN + o, el = rng.range(0.2, 1.35)
-    const probe = add(p.p, [Math.cos(a) * Math.sin(el) * p.r * 1.4, Math.cos(el) * p.r * 1.4 + p.r * 0.45, Math.sin(a) * Math.sin(el) * p.r * 1.4])
-    const s = body.pull(probe)
-    if (s && len(s.n) > 0.5 && s.p[1] > H * 0.08 && s.n[1] > -0.25) anchors.push(s)
-  }
+  // Seats on the upper and outer faces of the rock, taken from the surface as it was built.
+  for (let i = 0; i < 120 && rock.length; i++) anchors.push(rock[Math.floor(rng.next() * rock.length)])
   if (!anchors.length) anchors.push({ p: [0, H * 0.35, 0], n: UP })
 
   const want = ctx.count(clamp(Math.round(g.arms), 16, 74))
-  const bubbles = packBubbles(rng, anchors, { count: want, big, small: big * 0.18, tight: rng.range(0.78, 0.88), floor: H * 0.02, drift: [ctx.drift[0] * 0.25, 0.4, ctx.drift[2] * 0.25] })
+  const drift = [ctx.drift[0] * 0.2, 0.12, ctx.drift[2] * 0.2]
+  const bubbles = packBubbles(rng, anchors, body, { count: want, big, small: big * 0.2, drift, H, sink: Math.min(cell * 0.25, H * 0.01) })
   const litRate = clamp(g.litRatio ?? 0.4, 0.1, 0.85)
 
+  // Each vesicle breathes: it swells away from its seat, the wave of it climbing the froth, and its cup and core go with it.
   bubbles.forEach((b, i) => {
-    const t = clamp(b.p[1] / H), ph = Math.atan2(b.p[2], b.p[0]) / TAU + i * 0.07
+    const t = clamp(b.seat[1] / H), ph = Math.atan2(b.p[2], b.p[0]) / TAU + i * 0.07
     const isLit = b.tier < 2 && rng.chance(litRate * (b.tier === 0 ? 1.2 : 0.75))
     const core = !isLit ? 'none' : b.tier === 0 ? rng.pick(['wisp', 'pearls']) : rng.pick(['yolk', 'pearls'])
-    m.at().bind(clamp(t * 0.35, 0.04, 0.45), ph)
-    // Seat primary bubbles in a fleshy ribbed reef calyx where they meet the limestone.
-    if (b.onRock && b.tier < 2) {
-      const baseP = mad(b.p, b.dir, -b.r * 0.92)
-      collar(ctx, m, baseP, b.dir, b.r * 0.56, b.r * 0.48, pal.stemAt(0.45 + t * 0.45), { sides: 9, gloss: 0.55, soft: 0.45, glow: isLit ? 0.25 : 0.06 })
-    }
+    m.at().bind(clamp(0.1 + t * 0.35, 0.05, 0.5), 0.2)
+    if (b.on < 0 && b.tier < 2) collar(ctx, m, b.seat, b.dir, b.r * 0.5, pal.stemAt(0.45 + t * 0.45), { sides: 9, gloss: 0.55, soft: 0.45, glow: isLit ? 0.25 : 0.06, stem: true })
     bubble(ctx, m, b.p, b.r, b.dir, {
       tone: clamp(0.32 + t * 0.45 + rng.range(-0.1, 0.1)),
       soft: b.tier === 2 ? 0.8 : rng.range(0.88, 0.95),
-      pearl: rng.range(0.65, 0.95),
-      dent: b.onRock ? rng.range(0.14, 0.24) : rng.range(0.06, 0.14),
-      stretch: rng.range(0.96, 1.12),
-      seed: i * 0.73 + o,
-      glow: isLit ? 0.28 : 0.08,
-      core, phase: ph, sway: 0.06 + t * 0.04, spec,
-      from: b.from >= 0 ? bubbles[b.from].p : mad(b.p, b.dir, -b.r * 0.7),
+      pearl: rng.range(0.65, 0.95), dent: b.dent, stretch: b.stretch,
+      seed: i * 0.73 + o, glow: isLit ? 0.28 : 0.08,
+      core, phase: ph, sway: 0.06 + t * 0.04, spec, seat: b.seat, stem: true,
     })
   })
 
-  // Delicate sweeper tentacles streaming from crevices between upper bubbles.
-  const top = [...bubbles].sort((a, b) => b.p[1] - a.p[1]).slice(0, Math.max(4, Math.round(bubbles.length * 0.35)))
-  const nt = ctx.count(Math.round(g.tendrils ?? 10)), tKind = ctx.once('sweep', r => r.pick(['thread', 'bead']))
-  for (let i = 0; i < nt; i++) {
-    const b = top[i % top.length], d = norm(add(b.dir, [ctx.drift[0] * 0.3, 0.7, ctx.drift[2] * 0.3]))
-    const L = H * rng.range(0.12, 0.26) * (g.tendrilLength ?? 0.9)
-    m.at().bind(clamp(b.p[1] / H * 0.35), i / Math.max(1, nt))
-    arm(ctx, m, mad(b.p, d, b.r * 0.85), d, L, H * 0.0045, {
-      kind: tKind, phase: i / Math.max(1, nt), goal: norm(add(ctx.drift, [0, 0.85, 0])), pull: 1.5, wob: 0.24, sway: 0.36,
+  // Fine sweepers stream from the rock in the crevices between the bubbles, sunk into it where they leave it.
+  const tKind = ctx.once('sweep', r => r.pick(['thread', 'bead'])), w = H * 0.0045
+  const paths = sweeperPaths(rng, rock, bubbles, { count: ctx.count(Math.round(g.tendrils ?? 10)), H, drift: ctx.drift })
+  paths.forEach((s, i) => {
+    m.at().bind(clamp(s.p[1] / H * 0.18), 0.2)
+    arm(ctx, m, mad(s.p, s.n, -w * 3), s.d, s.L * (g.tendrilLength ?? 0.9), w, {
+      kind: tKind, phase: i / Math.max(1, paths.length), goal: norm(add(ctx.drift, [0, 1.4, 0])), pull: 1.2, wob: 0.1, sway: 0.3,
     })
-  }
+  })
   m.at()
 }
 

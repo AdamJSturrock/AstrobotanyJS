@@ -3,8 +3,22 @@ import { add, clamp, frame, GOLDEN, len, lerp, mad, mix, mul, norm, smooth, sub,
 import { fbm } from '../core/noise.js'
 import { ramp, tune } from '../core/color.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { deepRoots, ROOTS } from './roots.js'
 
 export const UP = [0, 1, 0]
+
+/**
+ * The plant's roots, re-pivoted on the soil: the whole net puffs up from the ground as one when the plant breathes, instead
+ * of each stretch beating on its own and pulling away from the next. Stilts lean on the trunk, so they stand still.
+ * label and share let a body with several feet (an arch, a ring) root at each with its own pattern.
+ */
+export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
+  const from = m.n, c = ctx.fork(label), kind = ctx.genome.roots
+  m.at().flex(0).glow(); ROOTS[kind]({ ...c, g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * share)) } }, m, sk)
+  if (ctx.g.deep) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), sk)
+  const R = m.rootA, P = m.posA, still = kind === 'stilts'
+  for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = P[i * 3]; R[j + 1] = still ? P[i * 3 + 1] : 0; R[j + 2] = P[i * 3 + 2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0 }
+}
 
 /** Minimal skeleton foot so stock.roots() can anchor custom-built bodies. */
 export const foot = (r, p = [0, 0, 0]) => ({
@@ -68,47 +82,56 @@ export function iridRamp(ctx, key = 'irid', spread = 120) {
 }
 
 /**
- * One tension-sculpted translucent bubble with a slight contact dimple and optional lit core trapped inside.
+ * One tension-sculpted translucent bubble with a contact dimple at its foot and optional lit core resting on its floor.
  * core: 'none' | 'wisp' | 'pearls' | 'yolk'. Set m.bind() before calling.
+ * It grows from `seat` (default: its own foot), so it swells away from what it sits on. stem: true makes it a breathing
+ * body that swells and throbs but never beats; otherwise it is a part that beats and closes for winter.
+ * Everything inside shares the shell's pivot and touches its floor, so nothing floats loose in the jelly.
+ * Returns the world point of its foot and of its crown.
  */
 export function bubble(ctx, m, p, r, dir, {
   tone = 0.5, soft = 0.91, pearl = 0.75, dent = 0.14, stretch = 1.04,
-  seed = 0, glow = 0.18, core = 'none', from = null, phase = 0, sway = 0.05, spec = null,
+  seed = 0, glow = 0.18, core = 'none', seat = null, stem = false, phase = 0, sway = 0.05, spec = null,
 } = {}) {
   const { pal, rng } = ctx, f = safeFrame(p, dir), rel = r / Math.max(0.1, ctx.height)
   const nu = ctx.k(rel > 0.08 ? 30 : rel > 0.035 ? 18 : 11, 7)
   const nv = ctx.k(rel > 0.08 ? 18 : rel > 0.035 ? 11 : 7, 5)
-  const rainbow = spec ?? iridRamp(ctx, 'bubble-irid', 110)
-  m.at(f, r)
-  if (from) m.anchor(from, f.y)
-  // Draw whatever glows inside first so it sits cleanly behind the glass shell.
+  const rainbow = spec ?? iridRamp(ctx, 'bubble-irid', 110), foot = (1 - dent) * stretch
+  m.at(f, r).anchor(seat ?? mad(p, f.y, -r * foot), f.y); m.part = stem ? 0 : 1
+  const inner = (sw, along, ph) => m.flex(sw, along, ph)
+  // What glows inside is drawn first so it sits cleanly behind the glass, and it rests on the floor at the foot.
   if (core === 'yolk') {
-    const cr = rng.range(0.24, 0.36), cy = rng.range(-0.1, 0.16)
-    turned(m, [0, cy - cr, 0], UP, cr, PROFILES.ball, {
+    const cr = rng.range(0.24, 0.36)
+    turned(m, [0, -foot, 0], UP, cr, PROFILES.ball, {
       sides: ctx.sides(8),
-      paint: v => m.flex(sway, 0.5, phase).skin(0.65, 0.85, 0.2).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * ctx.lit),
+      paint: v => inner(sway, 0.04 + 0.1 * v, phase).skin(0.65, 0.85, 0.2).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * ctx.lit),
     })
   } else if (core === 'pearls') {
-    const k = ctx.count(rng.int(4, 7))
-    for (let i = 0; i < k; i++) {
-      const a = i * GOLDEN + seed, q = Math.sqrt((i + 0.5) / k) * 0.44, y = rng.range(-0.18, 0.42), pr = rng.range(0.08, 0.16)
-      turned(m, [Math.cos(a) * q, y - pr, Math.sin(a) * q], UP, pr, PROFILES.ball, {
+    // A little helix of pearls stacked from the floor, each resting on the one below.
+    let at = [0, -foot, 0], pr = rng.range(0.13, 0.18)
+    const k = Math.max(2, ctx.count(rng.int(4, 7)))
+    for (let i = 0; i < k && at[1] + pr * 2 < 0.62; i++) {
+      const a = i * 2.1 + seed, lean = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55])
+      turned(m, at, lean, pr, PROFILES.ball, {
         sides: ctx.sides(7),
-        paint: v => m.flex(sway, 0.6, phase + i * 0.09).skin(0.7, 0.9, 0.3).ink(i % 2 ? pal.tip : pal.rim).glow(i % 2 ? pal.glow2 : pal.glow, (0.7 + 0.3 * v) * ctx.lit),
+        paint: v => inner(sway, 0.05 + 0.1 * (i + v) / k, phase).skin(0.7, 0.9, 0.3).ink(i % 2 ? pal.tip : pal.rim).glow(i % 2 ? pal.glow2 : pal.glow, (0.7 + 0.3 * v) * ctx.lit),
       })
+      at = mad(at, lean, pr * 1.75); pr *= rng.range(0.78, 0.92)
     }
   } else if (core === 'wisp') {
-    const pts = Array.from({ length: ctx.k(14, 7) }, (_, i) => {
-      const t = i / (ctx.k(14, 7) - 1), a = seed * 3 + t * 8.5, q = 0.38 * Math.sin(Math.PI * t) ** 0.7
-      return [Math.cos(a) * q, mix(-0.42, 0.46, t), Math.sin(a) * q]
+    // A glowing helix sprung from the floor, fine as a hair where it leaves it.
+    const n = ctx.k(16, 8), turns = rng.range(1.6, 2.6)
+    const pts = Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, a = seed * 3 + t * turns * TAU, q = 0.34 * Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 0.8
+      return [Math.cos(a) * q, mix(-foot, 0.5, t), Math.sin(a) * q]
     })
     tube(m, cleanPath(pts), {
       keepRoot: true, sides: ctx.sides(6), cap: 'round',
-      radius: t => mix(0.05, 0.12, Math.sin(Math.PI * t)),
-      paint: t => m.flex(sway, t, phase).skin(0.7, 0.85, 0.2).ink(pal.discAt(0.35 + 0.6 * t)).glow(t > 0.55 ? pal.glow2 : pal.glow, (0.55 + 0.45 * t) * ctx.lit),
+      radius: t => mix(0.004, 0.1, smooth(0, 0.25, t)) * (0.8 + 0.4 * t),
+      paint: t => inner(sway, 0.05 + 0.15 * t, phase).skin(0.7, 0.85, 0.2).ink(pal.discAt(0.35 + 0.6 * t)).glow(t > 0.55 ? pal.glow2 : pal.glow, (0.55 + 0.45 * t) * ctx.lit),
     })
   }
-  // Outer translucent soap/vesicle wall with subtle tension ripples and contact indentation.
+  // Outer translucent soap/vesicle wall with subtle tension ripples and the contact dimple at its foot.
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU, b = v * Math.PI, sb = Math.sin(b)
     const dip = dent * Math.exp(-(b * b) * 7)
@@ -125,7 +148,9 @@ export function bubble(ctx, m, p, r, dir, {
       m.flex(sway, v, phase).skin(clamp(soft - rim * 0.06, 0.45, 0.96), 1, pearl).ink(col, 1).glow(core !== 'none' ? pal.glow : pal.glow2, clamp(glow * (0.35 + 0.65 * smooth(0.55, 1, v) + (core !== 'none' ? 0.3 : 0))) * ctx.lit)
     },
   })
+  const out = { foot: m.world([0, -foot, 0]), crown: m.world([0, stretch, 0]) }
   m.at()
+  return out
 }
 
 /**
@@ -164,16 +189,16 @@ export function crystalPrism(ctx, m, f, r, L, {
   m.at()
 }
 
-/** Soft organic collar/cup seating an organ or bubble onto rock or bark so nothing looks stuck on. */
-export function collar(ctx, m, p, dir, r, h, col, { sides = 10, gloss = 0.5, soft = 0.35, glow = 0 } = {}) {
-  const f = safeFrame(p, dir)
-  m.at(f, 1)
-  surface(m, ctx.sides(sides), 4, (u, v) => {
-    const a = u * TAU, q = r * (1.28 - 0.35 * Math.sin(v * Math.PI * 0.75) + 0.16 * v * v) * (1 + 0.08 * Math.cos(a * 5))
-    return [Math.cos(a) * q, v * h, Math.sin(a) * q]
-  }, {
-    loop: true,
-    paint: (u, v) => m.flex(0).skin(soft, gloss).ink(tint(col, 0.7 + 0.35 * v), 0.6 + 0.4 * v).glow(ctx.pal.glow, glow * v * ctx.lit),
+/**
+ * A fleshy ribbed cup that seats a bubble or organ on rock or bark, closed all round (it rolls over at the lip and has a
+ * floor), sunk a little into what it sits on. Its pivot is `seat`, shared with what it holds, so the two move as one.
+ */
+export function collar(ctx, m, seat, dir, r, col, { sides = 10, gloss = 0.5, soft = 0.35, glow = 0, stem = false, lip = 0.66 } = {}) {
+  const prof = [[0, -0.5], [0.78, -0.46], [1.06, -0.08], [1.16, lip * 0.45], [1.1, lip * 0.85], [0.95, lip], [0.8, lip * 0.85], [0.62, lip * 0.45], [0.3, 0.14], [0, 0.1]]
+  m.at(safeFrame(seat, dir), 1); m.part = stem ? 0 : 1
+  turned(m, [0, 0, 0], UP, r, prof, {
+    sides: ctx.sides(sides), section: t => 1 + 0.08 * Math.cos(t * 5),
+    paint: v => { const h = 1 - Math.abs(v - 0.55) * 1.6; m.flex(0).skin(soft, gloss).ink(tint(col, 0.7 + 0.35 * h), 0.6 + 0.4 * h).glow(ctx.pal.glow, glow * clamp(h) * ctx.lit) },
   })
   m.at()
 }
