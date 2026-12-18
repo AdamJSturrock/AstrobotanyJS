@@ -98,3 +98,14 @@ export function bilobe(ctx, m, o, gape, { set = () => m.flex(0), bait = o.lure, 
   if (bait) lure(ctx, m, P(1, 0.5, 0, 1), [0, 1, 0], 0.16 * o.wide, bait, t => m.flex(0.12, t, ph))
   return P
 }
+
+/** A lure hung on a beaded thread from p (current frame), falling towards `down`: closed at its root, its bait lit. */
+export function dangle(ctx, m, p, down, L, w, { phase = 0, beads = 6, sway = 0.3, kind = 'drop' } = {}) {
+  const { pal, rng } = ctx, lit = ctx.lit, N = ctx.k(16, 7), pts = [], q = rng.range(0, TAU); let e = norm(add(down, [Math.cos(q) * 0.15, 0, Math.sin(q) * 0.15])), at = p
+  for (let i = 0; i <= N; i++) { pts.push(at); at = mad(at, e, L / N); e = norm(add(e, mul(down, 0.5 / N * 3))) }
+  const set = t => m.flex(L * sway, t, phase)
+  tube(m, pts, { sides: ctx.sides(5), cap: 'round', radius: t => t > 0 ? w * (1.2 - 0.5 * t) : 0, paint: t => { set(t); m.skin(0.6, 0.6).ink(pal.threadAt(t), 0.7 + 0.3 * t).glow(pal.glow, (0.15 + 0.3 * t) * lit) } })
+  for (let i = 1; i <= beads; i++) { const t = i / (beads + 1), j = Math.round(t * N); set(t); turned(m, pts[j], down, w * mix(1.6, 2.4, t), PROFILES.ball, { sides: ctx.sides(7), paint: () => { set(t); m.skin(0.8, 0.95).ink(pal.nubAt(0.4 + 0.6 * t)).glow(i % 2 ? pal.glow : pal.glow2, (0.35 + 0.5 * t) * lit) } }) }
+  set(1); turned(m, pts[N], down, w * 3.2, kind === 'drop' ? DROP : PROFILES.ball, { sides: ctx.sides(9), paint: () => { set(1); m.skin(0.85, 1, 0.3).ink(pal.tip).glow(pal.glow2, 0.95 * lit) } })
+  return pts
+}

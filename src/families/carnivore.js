@@ -7,6 +7,7 @@ import { lunger } from '../parts/carnivore-lunge.js'
 import { lasher } from '../parts/carnivore-lash.js'
 import { groundmaw } from '../parts/carnivore-maw.js'
 import { swarmmouth } from '../parts/carnivore-swarm.js'
+import { jawtree } from '../parts/carnivore-jaw.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -50,4 +51,12 @@ defineFamily({
   height: [0.15, 0.7], palettes: ['Coral noon', 'Salt rose', 'Toxic lime', 'Mango shade', 'Night orchid', 'Ember reef', 'Verdigris', 'Sea glass', 'Hot spring', 'Bruised plum', 'Ultraviolet', 'Copper dusk', 'Blood moon'], skins: { plain: 6, mottled: 1 }, nouns: ['mouths', 'swarm', 'chorus', 'mob', 'lawn'],
   genes: { arms: [80, 200, 140, 'Mouths', 'shape'], spread: [0.3, 1], tipSize: [0.8, 1.25], ...TRAP, shut: [0.85, 1], snap: [0.6, 0.85], recover: [2, 5], ripple: [0.8, 1], sense: [0.85, 1], whole: [0, 0.1], shrink: [0.15, 0.35], beat: [0.55, 1], tempo: [0.25, 0.6], ring: [0.3, 0.8], run: [0, 0.4], spark: [0, 0.3], signal: [0.3, 0.7], breath: [0, 0.2], throb: [0, 0], restless: [0, 0], wave: [0, 0] },
   build: swarmmouth,
+})
+
+defineFamily({
+  id: 'jawtree', name: 'Jawtrees', habitat: 'canopy', echo: 'nothing: a tree of nestlings, all mouth',
+  about: 'Every branch ends in a pod split into toothed valves, lit inside, a lure hung beneath it on a beaded thread. Walk under one and the whole crown leans down towards you.',
+  height: [2, 8], form: { vase: 3, weeping: 2, umbrella: 2, tiers: 1, spire: 1 }, palettes: ['Blood moon', 'Night orchid', 'Royal rot', 'Ember reef', 'Bruised plum', 'Copper dusk', 'Cobalt fire', 'Toxic lime', 'Void bloom', 'Ultraviolet', 'Deep lagoon', 'Kelp forge'], skins: { plain: 3, mottled: 2, marbled: 2 }, nouns: ['jawtree', 'gaper', 'brood', 'beak', 'hunger'],
+  genes: { girth: [0.04, 0.07], arms: [3, 6], tiers: [1, 2], spread: [0.4, 0.9], droop: [-0.2, 0.5], wander: [0.2, 0.6], flare: [0.4, 1], lean: [0, 0.4], tipSize: [0.8, 1.2], rootCount: [5, 9], ...STRIKE, whole: [0.75, 1], sense: [0.8, 1], restless: [0.2, 0.5], breath: [0, 0.3], run: [0.3, 0.8], dots: [0, 0.6], signal: [0.2, 0.6], throb: [0, 0.2], beat: [0, 0], spark: [0.2, 0.6], wave: [0, 0] },
+  build: jawtree,
 })
