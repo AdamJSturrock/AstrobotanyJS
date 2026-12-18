@@ -299,7 +299,7 @@ export const SHOTS = [
         const up = smoother(span(lt, 0.9, 6)), h = 1.7 * Math.pow(900 / 1.7, up), fwd = lt * 1.2, pitch = lerp(0.05, 0.75, smooth(span(lt, 1, 5.5)))
         r.camera.position.set(0, h, 30 - fwd - up * h * 0.5); r.camera.lookAt(0, h - Math.sin(pitch) * 100, r.camera.position.z - Math.cos(pitch) * 100)
         r.camera.near = Math.max(0.1, h * 0.02); r.camera.far = Math.max(2000, h * 40); r.camera.updateProjectionMatrix()
-        r.scene.fog.near = Math.max(60, h * 1.5); r.scene.fog.far = Math.max(500, h * 14); r.u.sky.value.copy(sky0).lerp(high, up * 0.6)
+        r.scene.userData.haze.near = Math.max(60, h * 1.5); r.scene.userData.haze.far = Math.max(500, h * 14); r.u.sky.value.copy(sky0).lerp(high, up * 0.6)
         for (const x of fields) x.update(r.camera)
         const k = smooth(span(lt, 5.2, 6.4))
         const d = lerp(1.35, 3.1, smoother(span(lt, 5.2, 8))); cam2.position.set(Math.sin(0.5 + lt * 0.04) * d, 0.35 * d, Math.cos(0.5 + lt * 0.04) * d); cam2.lookAt(0, lerp(0.5, 0, smooth(span(lt, 5.2, 7.5))), 0)
@@ -322,7 +322,7 @@ export const SHOTS = [
         make('Lava world', { ground: seams(), glow: 1.6, bloom: 0.8, look: { sky: '#3a1410', low: '#120606', ground: '#1c1412' }, from: [7, 1.6, 10], to: [4.5, 1.3, 6.5] }),
         make('Ice moon', { glow: 1.2, look: { env: 0.6 }, from: [-7, 2.2, 10], to: [-4.5, 1.8, 6.5] }),
         make('Carbon world', { glow: 1.8, bloom: 0.7, look: { sky: '#2a2c33', low: '#0b0b0e', ground: '#111114' }, from: [6.5, 1.5, 9.5], to: [4, 1.2, 6] }),
-        make('Gas giant skies', { floor: 0, glow: 1.6, fog: [40, 700], extra: giant, from: [-8, 1.6, 12], to: [-5, 2.2, 7.5] }),
+        make('Gas giant skies', { floor: 0, glow: 1.6, fog: [60, 5000], extra: giant, from: [-8, 1.6, 12], to: [-5, 2.2, 7.5] }),
       ]
       return { view: cuts[0].f.view, camera: cuts[0].r.camera, update(lt) {
         const i = Math.min(3, Math.floor(lt / 1.75)), c = cuts[i], k = (lt - i * 1.75) / 1.75

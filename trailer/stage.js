@@ -81,7 +81,9 @@ export function room(ctx, look, { fov = 32, near = 0.05, far = 800, floor = 12, 
   sun.castShadow = size < 60; Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: size * 8 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02
   const rim = new THREE.DirectionalLight(look.rim[0], look.rim[1]); rim.position.set(5, 3, -8)
   scene.add(sun, rim)
-  if (fog) scene.fog = new THREE.Fog(look.fog ?? look.low, fog[0], fog[1])
+  // Haze by depth, drawn by post() rather than three's fog: fog costs every plant material a varying, and the thin plant
+  // material with copies' colours is already at WebGPU's limit of sixteen.
+  scene.userData.haze = fog ? { near: fog[0], far: fog[1], color: C(look.fog ?? look.low) } : null
   if (floor) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true }), away = positionLocal.xy.length()
     const grain = mx_fractal_noise_float(positionWorld.mul(vec3(1.3, 0, 1.3)), 3, 2, 0.5).mul(0.25).add(0.9)
@@ -110,14 +112,16 @@ export function finish(scene, camera, o = {}) {
 export function post(renderer) {
   const make = () => {
     const p = pass(new THREE.Scene(), new THREE.PerspectiveCamera(), { samples: 4 }); p.setMRT(mrt({ output, emissive }))
-    const u = { focus: uniform(5), depth: uniform(3), bokeh: uniform(1) }, col = p.getTextureNode('output'), halo = bloom(p.getTextureNode('emissive'), 0.6, 0.6, 0)
-    const blurred = dof(col, p.getViewZNode(), u.focus, u.depth, u.bokeh)
+    const u = { focus: uniform(5), depth: uniform(3), bokeh: uniform(1), near: uniform(1e8), far: uniform(2e8), haze: uniform(new THREE.Color()) }, halo = bloom(p.getTextureNode('emissive'), 0.6, 0.6, 0)
+    const viewZ = p.getViewZNode(), ground = p.getTextureNode('depth').x.lessThan(0.999999).select(float(1), float(0))
+    const col = vec4(mix(p.getTextureNode('output').rgb, u.haze, smoothstep(u.near, u.far, viewZ.negate()).mul(ground)), 1)
+    const blurred = dof(col, viewZ, u.focus, u.depth, u.bokeh)
     return { p, u, halo, plain: col.rgb.add(halo.rgb), soft: blurred.rgb.add(halo.rgb) }
   }
   const A = make(), B = make(), k = uniform(0), vig = float(1).sub(screenUV.sub(0.5).mul(vec2(1, 0.8)).length().mul(0.95).pow(2.4))
   const outs = { plain: vec4(A.plain.mul(vig), 1), soft: vec4(A.soft.mul(vig), 1), mixed: vec4(mix(A.plain, B.plain, k).mul(vig), 1) }
   const pipeline = new THREE.RenderPipeline(renderer)
-  const set = (X, v) => { X.p.scene = v.scene; X.p.camera = v.camera; X.u.focus.value = v.u.focus.value; X.u.depth.value = v.u.depth.value; X.u.bokeh.value = v.u.bokeh.value; X.halo.strength.value = v.u.bloom.value; X.halo.radius.value = v.radius }
+  const set = (X, v) => { X.p.scene = v.scene; X.p.camera = v.camera; X.u.focus.value = v.u.focus.value; X.u.depth.value = v.u.depth.value; X.u.bokeh.value = v.u.bokeh.value; X.halo.strength.value = v.u.bloom.value; X.halo.radius.value = v.radius; const h = v.scene.userData.haze; X.u.near.value = h?.near ?? 1e8; X.u.far.value = h?.far ?? 2e8; if (h) X.u.haze.value.copy(h.color) }
   return {
     render(view, second = null, mixK = 0) {
       set(A, view); let out = view.dof ? outs.soft : outs.plain
