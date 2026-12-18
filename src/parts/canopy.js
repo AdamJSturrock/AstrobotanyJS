@@ -36,10 +36,13 @@ const near = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { 
 export function stalk(m, path, opts = {}) {
   const fs = path[0].o ? path : frames(path), paint = opts.paint, sides = opts.sides ?? 10
   const base = tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = fs[near(fs, t)]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
-  // Close the first ring: seen from below, a trunk is not a hollow pipe.
-  const o = fs[0].o, d = fs[0].y; like(m, base).root(o, d, false); const c = m.v(o[0], o[1], o[2], -d[0], -d[1], -d[2])
-  for (let i = 0; i < sides; i++) m.tri(c, base + i, base + (i + 1) % sides)
+  closeRing(m, base, sides, fs[0].o, fs[0].y) // seen from below, a trunk is not a hollow pipe
   return base
+}
+/** Close the open first ring of a tube just drawn (base: its first vertex, o its centre, d the way the tube runs) with a fan. */
+export function closeRing(m, base, sides, o, d) {
+  like(m, base).root(o, d, false); const c = m.v(o[0], o[1], o[2], -d[0], -d[1], -d[2])
+  for (let i = 0; i < sides; i++) m.tri(c, base + i, base + (i + 1) % sides)
 }
 /** Set the brush to what vertex i was written with (colour, light, skin, sway), to add a vertex that matches it. */
 export const like = (m, i) => { for (let k = 0; k < 4; k++) { m.c[k] = m.inkA[i * 4 + k]; m.g[k] = m.glowA[i * 4 + k]; m.s[k] = m.skinA[i * 4 + k]; m.b[k] = m.bindA[i * 4 + k] } return m }

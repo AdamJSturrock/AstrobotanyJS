@@ -7,7 +7,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { COVERS, onStems } from './covers.js'
 import { ORGANS } from './organs.js'
-import { arc, capTips, DOWN, limbPoints, lod, out, rail, shade, UP } from './canopy.js'
+import { arc, capTips, DOWN, closeRing, hold, letGo, limbPoints, lod, out, rail, shade, stalk as stalkTube, UP } from './canopy.js'
 
 /** Trunk to a fork, a leader on to the top, arms by the golden angle that shorten upwards, fine twigs on the arms. */
 FORMS.cordspire = (rng, g) => {
@@ -36,10 +36,11 @@ FORMS.cordspire = (rng, g) => {
 
 const idx = (fs, t) => { let lo = 0, hi = fs.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return t - fs[lo].t < fs[hi].t - t ? lo : hi }
 
-/** One cord as a tube with its own radius per point. Q holds the limb sample each point belongs to (sway and colour). */
+/** One cord as a tube with its own radius per point. Q holds the limb sample each point belongs to (sway and colour).
+ *  A cord lives as a stem round its own line: it thickens in place, so a root in the skirt never slides over the ground. */
 function cord(ctx, m, P, W, Q, paint, i, cap = 'round') {
   const fs = frames(P)
-  tube(m, fs, { sides: ctx.sides(7), cap, radius: t => W[idx(fs, t)], paint: (t, a, p) => { const q = Q[idx(fs, t)]; m.bind(q.flex, q.phase).flex(0); paint(q, a, p, i) } })
+  stalkTube(m.at(), fs, { sides: ctx.sides(7), cap, radius: t => W[idx(fs, t)], paint: (t, a, p) => { const q = Q[idx(fs, t)]; m.bind(q.flex, q.phase).flex(0); paint(q, a, p, i) } })
 }
 
 /**
@@ -54,7 +55,8 @@ STEMS.cords = (ctx, m, sk) => {
   for (const l of sk.limbs) {
     const pts = limbPoints(ctx, l, 3), r0 = pts[0].r, L = rail(pts.map(q => q.p)), len = L.length, parent = l.parent && made.get(l.parent)
     // The dark core fills the gaps between cords and carries on alone where the limb is too fine for a rope.
-    limbTube(ctx, m, l, { sides: l.depth > 1 ? 6 : 10, swell: () => (r0 < thick * 0.2 ? 1 : 0.6), color: (t, T) => shade(pal.stemAt(T), r0 < thick * 0.2 ? 1 : tone * 0.6) })
+    const core = m.n; limbTube(ctx, m, l, { sides: l.depth > 1 ? 6 : 10, swell: () => (r0 < thick * 0.2 ? 1 : 0.6), color: (t, T) => shade(pal.stemAt(T), r0 < thick * 0.2 ? 1 : tone * 0.6) })
+    if (!l.depth && pts[0].p[1] < thick) closeRing(m.at(), core, ctx.sides(10), pts[0].p, norm(sub(pts[1].p, pts[0].p))) // no hole in the skirt from below
     if (r0 < thick * 0.2) { made.set(l, null); continue }
     let cords
     const pitch = len / (turns * (l.depth ? 0.6 : 1)) * sign
@@ -108,7 +110,8 @@ COVERS.buds = (ctx, m, sk) => {
   onStems(ctx, sk, n, s => {
     const k0 = H * 0.0065 * rng.range(0.7, 1.3) * (ctx.g.coverLength ?? 1), stalk = k0 * rng.range(2.5, 5), hang = rng.chance(0.45), d0 = norm(add(s.n, mul(s.dir, 0.4))), ax = norm([-d0[2], 0, d0[0]])
     const pts = arc(s.p, d0, ax, stalk, hang ? 1.5 : -0.7, 5), e = pts[pts.length - 1], d = norm(sub(e, pts[pts.length - 2])), ph = s.phase + s.a / TAU
-    m.bind(s.flex, s.phase)
+    // The stalk and its umbel are one piece, pivoting where it leaves the twig.
+    m.bind(s.flex, s.phase); hold(m, s.p, d0)
     tube(m, pts, { sides: 4, radius: t => k0 * mix(0.3, 0.22, t), cap: 'none', paint: t => m.flex(stalk * 0.3, t * 0.4, ph).glow().ink(pal.stemAt(0.85 + 0.15 * t), 0.7 + 0.3 * t) })
     // An umbel: two to five buds of different ages on short pedicels from one point.
     for (let b = 0, nb = rng.int(2, 5); b < nb; b++) {
@@ -116,6 +119,7 @@ COVERS.buds = (ctx, m, sk) => {
       if (b) tube(m, [e, lerp(e, pe, 0.5), pe], { sides: 3, radius: () => k0 * 0.16, cap: 'none', paint: t => m.flex(stalk * 0.3, 0.4 + t * 0.1, ph).ink(pal.stemAt(0.95), 0.8) })
       turned(m, mad(pe, db, -k * 0.1), db, k, prof, { sides: ctx.sides(7), section: (a, v) => 1 + 0.14 * Math.cos(a * 5 + v * 5), paint: v => m.flex(stalk * 0.3, 0.5 + v * 0.5, ph).ink(pal.backAt(0.25 + v * 0.75), 0.55 + 0.45 * v).glow(pal.glow2, smooth(0.7, 1, v) * 0.7 * ctx.lit) })
     }
+    letGo(m)
   }, { from: 0.4, minDepth: 1 })
 }
 
@@ -140,7 +144,8 @@ ORGANS.trumpet = (ctx, m, f, R, tip) => {
   // A hanging flower is never longer than the drop beneath it (other families give it bigger heads).
   if (goal[1] < 0) R = Math.min(R, f.o[1] * 0.85 / (-goal[1] * (1 + o.tubeLen + o.flareLen + o.lobeLen) + 1e-3))
   const ang = Math.acos(clamp(f.y[0] * goal[0] + f.y[1] * goal[1] + f.y[2] * goal[2], -1, 1)), sl = R * (0.45 + 0.5 * ang / Math.PI), stalk = arc(f.o, f.y, ax, sl, ang, 8), sd = norm(sub(stalk[8], stalk[7]))
-  tube(m.at(), stalk, { sides: ctx.sides(6), radius: t => R * mix(0.075, 0.05, t), cap: 'none', paint: t => m.flex(0).glow().ink(pal.stemAt(0.92 + t * 0.08), 0.8) })
+  // The stalk lives as a stem, so the flower rides its end instead of being left behind when the stalk beats.
+  stalkTube(m.at(), stalk, { sides: ctx.sides(6), radius: t => R * mix(0.075, 0.05, t), cap: 'none', paint: t => m.flex(0).glow().ink(pal.stemAt(0.92 + t * 0.08), 0.8) })
   const F = frame(stalk[8], sd, rng.dir()), up = dirToLocal(F, UP), drift = dirToLocal(F, ctx.drift)
   // Profile of the corolla by arc length: (r, h, inward normal).
   const prof = [], N = 90, mouthH = o.tubeLen + o.flareLen
