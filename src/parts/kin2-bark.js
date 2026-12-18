@@ -80,7 +80,7 @@ export function braid(ctx, m, l, A, sp, { n = 4, turns = 1.6, t1 = 0.92, ember }
   const pal = ctx.pal, N = ctx.k(30, 12), qs = Array.from({ length: N + 1 }, (_, i) => pt(l, t1 * i / N)), fs = frames(qs.map(q => q.p)), bark = blend(hex(sp.colours[2]), pal.stemAt(0.25), 0.2 + 0.6 * A), hot = ember ?? pal.glow2
   for (let k = 0; k < n; k++) {
     const path = qs.map((q, i) => { const a = k / n * TAU + turns * TAU * i / N, f = fs[i], r = q.r * 0.82; return { p: add(q.p, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))), q } })
-    hug(ctx, m, path, t => qs[Math.round(t * N)].r * (0.5 - 0.1 * t) * (1 + 0.08 * Math.sin(t * 40 + k)), (t, p, s, a) => m.skin(0.2, 0.45).ink(ctx.mark(bark.map(x => x * (0.75 + 0.3 * Math.abs(Math.cos(a)))), p, t), ctx.ground(p)).glow(hot, smooth(0.55, 0.95, Math.abs(Math.sin(a))) * (0.08 + 0.8 * smooth(0.2, 0.8, A)) * ctx.lit), { sides: 7 })
+    hug(ctx, m, path, t => t < 1e-6 ? 0 : qs[Math.round(t * N)].r * (0.5 - 0.1 * t) * (1 + 0.08 * Math.sin(t * 40 + k)), (t, p, s, a) => m.skin(0.2, 0.45).ink(ctx.mark(bark.map(x => x * (0.75 + 0.3 * Math.abs(Math.cos(a)))), p, t), ctx.ground(p)).glow(hot, smooth(0.55, 0.95, Math.abs(Math.sin(a))) * (0.08 + 0.8 * smooth(0.2, 0.8, A)) * ctx.lit), { sides: 7 })
   }
 }
 
@@ -92,4 +92,21 @@ export function thornPair(ctx, m, q, out, L, A, { ink, gall = 1, phase = 0 } = {
   m.held = false
   const R = L * 0.22 * go * gall
   if (R > q.r * 0.3) { m.at(); m.root(q.p, out, false); orb(ctx, m, mad(q.p, out, q.r * 0.7 + R * 0.7), R, { ink: v => blend(white, pal.discAt(0.3 + v * 0.4), 0.5), pits: 0.9, glow: 0.2, seed: phase * 20, stretch: 1.15, up: out }) }
+}
+
+/** A living band that winds up a limb over dead wood, rooted in it, lit pulses running up it. */
+export function strip(ctx, m, l, A, { turns = 0.8, a0 = 0, t1 = 0.95, ink, w = 0.32 } = {}) {
+  const pal = ctx.pal, N = ctx.k(28, 10), qs = Array.from({ length: N + 1 }, (_, i) => pt(l, t1 * i / N)), fs = frames(qs.map(q => q.p)), live = ink ?? [0.42, 0.2, 0.1]
+  const path = qs.map((q, i) => { const a = a0 + turns * TAU * i / N, f = fs[i], r = q.r * 0.92; return { p: add(q.p, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))), q } })
+  hug(ctx, m, path, t => t < 1e-6 ? 0 : qs[Math.round(t * N)].r * w * (1 + 0.15 * Math.sin(t * 31)), (t, p, s, a) => m.flex(0, t, 0).skin(0.35, 0.6).ink(blend(live, pal.discAt(0.3 + 0.4 * t), 0.15 + 0.6 * A), 0.8).glow(pal.glow2, (0.12 + 0.75 * smooth(0.15, 0.7, A)) * smooth(0.2, 0.8, Math.abs(Math.cos(a))) * ctx.lit), { sides: 6 })
+}
+
+/** Knuckles on a root: swollen joints rooted in it, a lit band round each further gone, so a stilt reads as a jointed leg. */
+export function knuckles(ctx, m, l, A, { every = 0.16, ink } = {}) {
+  const pal = ctx.pal, bark = ink ?? pal.stemAt(0.3)
+  for (let t = every * 0.6; t < 0.92; t += every) {
+    const q = pt(l, t), R = q.r * 1.35, n = ctx.k(10, 6)
+    m.at()
+    turned(m, mad(q.p, q.dir, -R * 0.7), q.dir, R, [[0, -0.15], [0.6, 0], [0.9, 0.25], [1, 0.55], [0.9, 0.85], [0.6, 1.1], [0, 1.25]], { sides: ctx.sides(n), paint: v => { const band = smooth(0.35, 0.5, v) * smooth(0.75, 0.6, v); m.root(q.p, q.dir, false).bind(q.flex, q.phase).flex(0, t, 0).skin(0.3, 0.55).ink(blend(bark, pal.nubAt(0.5), band * 0.5 * A), 0.7).glow(pal.glow2, band * smooth(0.2, 0.7, A) * 0.9 * ctx.lit) } })
+  }
 }

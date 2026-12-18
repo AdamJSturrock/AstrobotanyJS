@@ -4,10 +4,11 @@ import { blend, hex } from '../core/color.js'
 import { add, clamp, frame, mad, norm, TAU } from '../core/math.js'
 import { LEAF_ALIENS } from '../parts/kin-leaves.js'
 import { around, burst, kin2, leafTone, on, pt, stalk, tint } from '../parts/kin2.js'
-import { barkPoint, bigLimbs, braid, burls, claws, flakes, thornPair } from '../parts/kin2-bark.js'
-import { barrel, bunch, seedball } from '../parts/kin2-fruit.js'
-import { cord, plume, rain, sail, sapling, spur } from '../parts/kin2-form.js'
-import { cluster } from '../parts/kin2-bloom.js'
+import { barkPoint, bigLimbs, braid, burls, claws, flakes, knuckles, strip, thornPair } from '../parts/kin2-bark.js'
+import { barrel, bunch, propagule, seedball } from '../parts/kin2-fruit.js'
+import { cord, foxtail, plume, rain, sail, sapling, spur } from '../parts/kin2-form.js'
+import { catkin, cluster, flame, raceme } from '../parts/kin2-bloom.js'
+import { arm } from '../parts/arms.js'
 
 /** Every n-th shoot, at most `most` of them. */
 /** The leaf dial of a plant as kinLeaf options. */
@@ -149,5 +150,89 @@ kin2('Ginkgo', {
     const { T, A, sp, rng, H, look } = k; k.earth()
     const r = rng.fork('spurs'), list = twigs(T, 1, 2), leaf = leafTone(ctx, sp, A), dial = leafDial(ctx, A)
     for (let i = 0, n = ctx.count(50 + 60 * A); i < n; i++) { const { q } = barkPoint(r, list, 0.15, 0.95); spur(ctx, m, q, around(q, r.range(0, TAU)), H * r.range(0.018, 0.026) * (1 + 0.4 * A), { leaf, ...dial, seeds: look.female && r.next() < 0.35, a: A, phase: r.next(), fans: r.int(3, 5) }) }
+  },
+})
+
+kin2('Golden Chain Tree', {
+  name: 'Chimechains', nouns: ['chain', 'chime', 'bell', 'string', 'rain'],
+  about: 'A small, open tree hung in spring with long chains of yellow pea flowers, as the golden chain tree flowers in mountain woods. Turned alien, the chains lengthen and their flowers become clear bells with lit clappers, and a ring of light runs round them as they swing.',
+  genes: { ring: [0.5, 1], dots: [0.2, 0.7], wave: [0.2, 0.6], tempo: [0.2, 0.5], leafScale: [0.55, 0.8] },
+  morph: r => ({ g: r.chance(0.3) ? { droop: r.range(0.5, 0.85) } : undefined, sp: { racemes: false, clump: r.chance(0.25) ? 'mountain' : undefined } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H } = k; k.earth()
+    const r = rng.fork('chains'), ink = blend(hex(sp.colours[1]), ctx.pal.disc, 0.05 + 0.5 * A * A), list = [...T.hangs.filter(h => !h.aerial), ...T.sprays.filter((s, i) => i % 3 === 0)].filter(s => s.at.p[1] > H * 0.3)
+    for (const s of some(list, ctx.count(40 + 30 * A))) raceme({ ...ctx, rng: r }, m, s.at, Math.min(s.at.p[1] * 0.6, H * r.range(0.1, 0.15) * (1 + 0.5 * A)), A, { ink, n: r.int(12, 16), phase: r.next(), curl: A })
+  },
+})
+
+kin2('Golden Wattle', {
+  name: 'Pollenclouds', nouns: ['cloud', 'pollen', 'puff', 'sun', 'wattle'],
+  about: 'A bushy small tree of narrow, sickle-shaped leaves smothered in late winter by sprays of golden ball flowers, as wattles flower across dry hills. Further gone, every ball is a burst of lit filaments, the sprays swell into golden clouds, and the pollen winks on and off.',
+  genes: { spark: [0.4, 0.9], breath: [0.1, 0.4], tempo: [0.2, 0.5], restless: [0.1, 0.5] },
+  morph: r => ({ g: r.chance(0.3) ? { droop: r.range(0.6, 0.95) } : undefined, sp: { clump: r.chance(0.4) ? 'mountain' : undefined } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H } = k; k.earth()
+    const r = rng.fork('puffs'), gold = tint(ctx, sp, A, 1, ctx.pal.tip)
+    for (const s of some(T.sprays, ctx.count(30 + 26 * A))) {
+      const d = norm(s.step), e = mad(s.at.p, s.step, 0.75), n = r.int(3, 5), R = H * r.range(0.008, 0.012) * (1 + 0.6 * A), ph = r.next()
+      on(m, s.at, d, () => { stalk(ctx, m, s.at.p, e, H * 0.0012, R * 0.3, ph); for (let i = 0; i < n; i++) { const c = mad(mad(s.at.p, s.step, 0.25 + 0.5 * (i + 0.5) / n), [0, 1, 0], R * 0.4); burst({ ...ctx, rng: r }, m, c, R * (1 - i * 0.08), { n: ctx.count(9 + Math.round(12 * A)), w: R * 0.05, len: 1 + 0.6 * A, ink: t => gold.map(x => x * (0.6 + 0.4 * t)), tipInk: gold, glow: 0.2 + 0.7 * A, sway: 0.35, phase: ph, along0: 0.3 }) } })
+    }
+  },
+})
+
+kin2('Great Basin Bristlecone Pine', {
+  name: 'Agewrights', nouns: ['elder', 'wright', 'relic', 'vein', 'brush'],
+  about: 'A squat, wind-carved tree of twisted silver deadwood, kept alive by one narrow strip of living bark, with bottlebrush tufts of needles at the ends of its limbs, as the bristlecones have stood for thousands of years. Further gone, the living strip winds round the dead wood as a lit vein whose pulse climbs slowly, and the brushes glow at their tips.',
+  genes: { tempo: [0.05, 0.15], breath: [0.1, 0.3], run: [0.6, 1], signal: [0.08, 0.2], train: [1, 2] },
+  morph: r => ({ strips: r.int(1, 2), turns: r.range(0.4, 1.3), g: r.chance(0.3) ? { lean: r.range(0.3, 0.55) } : undefined, sp: { colours: ['#1f4333', '#96ac66', '#b9b1a3', '#d6cfc2'] } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H, look } = k; k.earth()
+    const r = rng.fork('veins'), mains = T.limbs.filter(l => l.depth === 1 && !l.kind && l.nodes[0].r > H * 0.01)
+    for (let i = 0; i < look.strips; i++) strip(ctx, m, T.trunk, A, { turns: look.turns, a0: i * Math.PI + r.next(), t1: 0.9 })
+    for (const l of some(mains, 2)) strip(ctx, m, l, A, { turns: look.turns * 0.7, a0: r.range(0, TAU), t1: 0.8, w: 0.36 })
+    const leaf = leafTone(ctx, sp, A)
+    for (const l of some(T.limbs.filter(l => !l.kind && l.depth === 2 && l.nodes[l.nodes.length - 1].p[1] > H * 0.2), ctx.count(24 + 16 * A))) foxtail(ctx, m, l, A, { leaf, phase: r.next(), length: H * 0.02 })
+  },
+})
+
+kin2('Indian Banyan', {
+  name: 'Curtainhalls', nouns: ['hall', 'curtain', 'pillar', 'reacher', 'fig'],
+  about: 'A vast spreading fig whose limbs let down roots through the air that thicken into new trunks, until one tree is a hall of pillars, as banyans spread over a village square. Turned alien, the hanging roots become restless feelers that search the air with lit tips, beaded or clubbed or coiled, and the pillars twist round themselves in cords.',
+  genes: { restless: [1, 2], run: [0.4, 0.9], signal: [0.2, 0.5], breath: [0, 0.3] },
+  morph: r => ({ kind: r.pick(['bead', 'club', 'coil', 'fork', 'thread']), sp: { lean: r.range(0, 0.05) } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H, look } = k; k.earth()
+    const r = rng.fork('aerial'), list = twigs(T, 1, 1), kind = A < 0.3 ? 'thread' : look.kind
+    for (let i = 0, n = ctx.count(30 + 60 * A); i < n; i++) { const { q } = barkPoint(r, list, 0.2, 0.92); if (q.p[1] < H * 0.2) continue; m.bind(q.flex, q.phase); arm({ ...ctx, rng: r }, m, q.p, norm([r.range(-0.2, 0.2), -1, r.range(-0.2, 0.2)]), q.p[1] * r.range(0.12, 0.42), H * r.range(0.002, 0.003) * (1 + 0.5 * A), { kind, phase: r.next(), goal: [0, -1, 0], pull: 3, wob: 0.1 + 0.25 * A, sway: 0.3 }) }
+    m.held = false; m.at()
+    if (A > 0.4) for (const l of T.roots.filter(l => l.kind === 'prop')) braid(ctx, m, l, A, sp, { n: 3, turns: 1.4, t1: 0.95 })
+  },
+})
+
+kin2('Lombardy', {
+  name: 'Candleflames', nouns: ['candle', 'flame', 'spire', 'column', 'wick'],
+  about: 'A tall, narrow column of upright limbs, red catkins hanging in spring, as Lombardy poplars line a road. Further gone, every upright shoot ends in a clear, twisted flame of membrane round a lit core, and the flames flicker and lean by themselves, so the whole column burns.',
+  genes: { restless: [0.6, 1.2], spark: [0.3, 0.8], tempo: [0.6, 1.2], breath: [0, 0.3] },
+  morph: r => ({ sp: { clump: r.chance(0.25) ? 'twin' : undefined, lean: r.range(0, 0.04) } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H } = k; k.earth()
+    const r = rng.fork('flames'), ups = T.limbs.filter(l => !l.kind && l.depth === 2 && l.dir[1] > 0.35 && l.nodes[l.nodes.length - 1].p[1] > H * 0.3)
+    if (A > 0.15) for (const l of some(ups, ctx.count(20 + 50 * A))) { const q = pt(l, 1); flame(ctx, m, q, norm(add(q.dir, [0, 1.5, 0])), H * r.range(0.04, 0.06) * (0.6 + 0.8 * A), A, { phase: r.next() }) }
+    const red = blend(hex('#8f2a2a'), ctx.pal.disc, A * 0.6)
+    for (const s of some(T.sprays.filter(s => s.at.p[1] > H * 0.25), ctx.count(30 * (1 - A)))) catkin(ctx, m, s.at, H * r.range(0.018, 0.028), A, { ink: red, phase: r.next() })
+  },
+})
+
+kin2('Loop-root Mangrove', {
+  name: 'Archwalkers', nouns: ['walker', 'arch', 'stilt', 'strider', 'dart'],
+  about: 'A dense crown on a trunk held up by arching stilt roots that loop down into the mud, long green seedlings hanging from its twigs ready to drop, as mangroves stand in a tidal creek. Further gone, the stilts swell at knuckles ringed with light, so the tree seems to stand on jointed legs, and the hanging darts glow at their tips and twitch.',
+  genes: { restless: [0.4, 1], run: [0.5, 1], breath: [0.1, 0.4], signal: [0.2, 0.5] },
+  morph: r => ({ sp: { stem: r.range(0.6, 0.85), loops: r.chance(0.8) } }),
+  build(ctx, m, k) {
+    const { T, A, sp, rng, H } = k; k.earth()
+    const bark = blend(hex(sp.colours[2]), ctx.pal.stemAt(0.3), 0.3 + 0.6 * A)
+    for (const l of T.roots.filter(l => l.nodes[0].p[1] > H * 0.05)) knuckles(ctx, m, l, A, { every: 0.14 + 0.06 * (l.depth - 1), ink: bark })
+    const r = rng.fork('darts'), green = blend(hex('#3a5a1f'), ctx.pal.stemAt(0.8), 0.2 + 0.5 * A)
+    for (const s of some(T.sprays.filter(s => s.at.p[1] > H * 0.3), ctx.count(16 + 30 * A))) propagule(ctx, m, s.at, H * r.range(0.05, 0.08) * (1 + 0.4 * A), A, { phase: r.next(), ink: green })
   },
 })

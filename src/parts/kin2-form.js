@@ -92,3 +92,15 @@ export function spur(ctx, m, q, out, L, { leaf, alien = 'none', amount = 0, seed
   }
   m.at()
 }
+
+/** A foxtail: a long brush of short needles all round the last stretch of a limb, from its end back along t0..1. */
+export function foxtail(ctx, m, l, a, { t0 = 0.55, leaf, phase = 0, length } = {}) {
+  const pal = ctx.pal, n = ctx.count(28), Lb = length ?? l.nodes[0].r * 3
+  for (let i = 0; i < n; i++) {
+    const t = t0 + (1 - t0) * i / n, q = pt(l, t), g = i * 2.39996 + phase * 9, x = perp(q.dir), d = norm(add(add(mul(x, Math.cos(g)), mul(cross(q.dir, x), Math.sin(g))), mul(q.dir, 0.55)))
+    m.bind(q.flex, q.phase); m.at(); m.anchor(q.p, d); m.held = true
+    turned(m, q.p, d, Lb / 12, [[0, -0.5], [0.6, 0], [0.4, 6], [0, 12]], { sides: 3, paint: v => m.flex(Lb * 0.15, v, phase).skin(0.4, 0.5).ink(leaf ? leaf(0.3 + 0.6 * v) : pal.leafAt(0.3 + 0.6 * v)).glow(pal.glow, v ** 4 * (0.1 + 0.8 * a) * ctx.lit) })
+    m.held = false
+  }
+  m.at()
+}

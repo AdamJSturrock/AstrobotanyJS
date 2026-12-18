@@ -56,3 +56,12 @@ export function barrel(ctx, m, q, L, a, { ink, phase = 0, up = [0, 1, 0] } = {})
   turned(m, mad(q.p, up, q.r * 0.6), up, L, prof, { sides: ctx.sides(9), section: (t, v) => 1 + 0.09 * Math.abs(Math.sin(v * rings * Math.PI)) + 0.04 * Math.sin(t * 6 + v * 20), paint: v => { const gap = smooth(0.85, 1, Math.cos(v * rings * Math.PI * 2)) * smooth(0.1, 0.3, v) * smooth(0.95, 0.75, v); m.flex(L * 0.03, v, phase).skin(0.3, 0.55).ink(blend(ink ?? pal.stemAt(0.6), pal.discAt(0.3 + v * 0.5), a * 0.6).map(x => x * (1 - gap * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, gap * smooth(0.2, 0.8, a) * 0.95 * ctx.lit) } })
   m.held = false; m.at()
 }
+
+/** A mangrove's propagule: a long green dart hanging from q that grows on the tree; further gone its tip and bands are lit. */
+export function propagule(ctx, m, q, L, a, { phase = 0, ink } = {}) {
+  const pal = ctx.pal, green = ink ?? [0.2, 0.35, 0.12]
+  hang(ctx, m, q, L * 0.12, (e, d) => {
+    turned(m, e, d, L / 7, [[0, 0], [0.13, 0.15], [0.1, 1], [0.13, 3], [0.16, 5], [0.1, 6.4], [0, 7]], { sides: ctx.sides(6), paint: v => { const band = smooth(0.85, 1, Math.sin(v * 40)); m.skin(0.4, 0.6).ink(blend(blend(green, [0.45, 0.15, 0.1], smooth(0.05, 0, v) + smooth(0.85, 1, v) * 0.7), pal.discAt(0.3 + 0.6 * v), 0.6 * a)).glow(pal.glow2, (smooth(0.85, 1, v) * 0.9 + band * 0.4) * a * ctx.lit) } })
+    return L
+  }, { phase, sway: 0.3 })
+}
