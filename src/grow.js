@@ -15,6 +15,8 @@ import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { matter } from './parts/matter.js'
+import { packLenses, sproutSingularities } from './parts/singularity.js'
+import './families/singularity.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -42,6 +44,7 @@ function context(genome, family, detail, mesh) {
     /** Draw options once per plant and share them between its organs. */ once(key, make) { if (!memo.has(key)) memo.set(key, make(base.fork('once:' + key))); return memo.get(key) },
     /** Occlusion where the plant meets the ground. */ ground: p => 0.5 + 0.5 * smooth(0, H * 0.06, p[1]),
     mark: MARKS[genome.skin](skin.range(0, 99), pal, H),
+    lenses: [],
     fork: label => ({ ...ctx, rng: base.fork(label) }),
   }
   return ctx
@@ -95,5 +98,6 @@ export function grow(partial, { detail = 1 } = {}) {
   armour(ctx, m)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
-  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx) })
+  sproutSingularities(ctx, m)
+  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses) })
 }
