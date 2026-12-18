@@ -95,3 +95,67 @@ export function umbelcage(ctx, m) {
     umbel(ctx, m, q.p, q.dir, h.R, o, { shape: sh, seed: sh !== 'nest' && !h.centre && rng.chance(o.seeds), phase: q.phase + i * 0.1, centre: h.centre || plan === 'meadow' })
   })
 }
+
+const FIB = [3, 5, 8, 13, 21, 34, 55, 89]
+/** One plant's kind of head. */
+export const headKind = r => ({ shape: r.weighted({ flat: 2, dome: 2, sunk: 2, saddle: 1.5, cone: 1, double: 1.3 }), depth: r.range(0.1, 0.3), rays: r.chance(0.65) ? r.int(13, 30) : 0, ray: r.range(0.35, 0.75), rayW: r.range(0.7, 1.1), rayDroop: r.range(-0.15, 0.55), bracts: r.int(34, 70), spiny: r.range(0, 1), front: r.range(0.25, 0.7), N: r.int(450, 800), cup: r.range(0.3, 0.55) })
+
+/** A head on frame f, R its disc radius: florets by the golden angle, so two families of spirals turn against each other. Buds in the middle, a lit front of open florets, ripe seeds outside it. */
+export function sunHead(ctx, m, f, R, o, shape, phase) {
+  const { rng, pal } = ctx, lit = ctx.lit, d = o.depth, seed = rng.range(0, 50), sad = rng.sign()
+  const h = (x, z) => { const r2 = x * x + z * z; return shape === 'dome' ? d * (1 - r2) : shape === 'sunk' ? -d * (1 - r2) + d * 0.3 * r2 * r2 : shape === 'saddle' ? d * 1.4 * (x * x - z * z) * sad : shape === 'cone' ? d * 2.2 * (1 - Math.sqrt(r2)) : 0.03 * (1 - r2) }
+  const nrm = (x, z) => { const e = 0.01; return norm([-(h(x + e, z) - h(x - e, z)) / (2 * e), 1, -(h(x, z + e) - h(x, z - e)) / (2 * e)]) }
+  const rim = a => h(Math.cos(a), Math.sin(a))
+  m.at(f, R)
+  // The back: a cup from the stalk to the rim, scaled with bracts.
+  surface(m, ctx.k(36, 16), ctx.k(8, 4), (u, v) => { const a = u * TAU, r = mix(0.16, 1.02, Math.sin(v * Math.PI / 2)), y = mix(-o.cup, rim(a) - 0.02, v ** 1.6); return [Math.cos(a) * r, y, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.flex(0.06, v * 0.5, phase).skin(0.3, 0.4).ink(pal.stemAt(0.55 + v * 0.3), 0.55 + 0.45 * v).glow() })
+  surface(m, ctx.k(36, 16), ctx.k(8, 4), (u, v) => { const a = u * TAU, r = v * 1.01; return [Math.cos(a) * r, h(Math.cos(a) * r, Math.sin(a) * r) - 0.012, Math.sin(a) * r] }, { loop: true, flip: true, paint: () => m.flex(0.06, 0.5, phase).skin(0.3, 0.4).ink(pal.base, 0.4).glow() })
+  const bn = ctx.count(o.bracts)
+  for (let i = 0; i < bn; i++) {
+    const k = (i + 0.5) / bn, a = i * GOLDEN + seed, r = mix(0.2, 1, k ** 0.8), y = mix(-o.cup, rim(a) - 0.04, k ** 1.6), out = norm([Math.cos(a), mix(-0.9, 0.25 - o.spiny * 0.4, k), Math.sin(a)]), L = mix(0.1, 0.2 + o.spiny * 0.16, k)
+    turned(m, [Math.cos(a) * r, y, Math.sin(a) * r], out, L / 3.4, [[0.9, 0], [1.3, 0.8], [0.9, 1.8], [0.3, 2.8], [0, 3.4 + o.spiny * 2]], { sides: 4, section: t => 0.22 + 0.78 * Math.abs(Math.cos(t)), paint: v => m.flex(0.06, 0.4 + k * 0.1, phase).skin(0.3, 0.45).ink(lerp(pal.leafAt(0.25 + k * 0.4), pal.nubAt(0.5), v * o.spiny * 0.6), 0.55 + 0.45 * v).glow() })
+  }
+  // Florets.
+  const N = Math.max(80, ctx.count(o.N)), sp = 1.77 / Math.sqrt(N), Fb = FIB.find(x => x >= Math.sqrt(N) * 1.25) ?? 89, Fa = FIB[FIB.indexOf(Fb) - 1], front = o.front
+  for (let i = 0; i < N; i++) {
+    const r = Math.sqrt((i + 0.5) / N), a = i * GOLDEN + seed, x = Math.cos(a) * r, z = Math.sin(a) * r, n = nrm(x, z), p = [x, h(x, z), z], s = sp * 0.56
+    const zone = r < front - 0.07 ? 0 : r < front + 0.07 ? 1 : 2, A = (i % Fa) % 4 === 0, B = (i % Fb) % 4 === 0, ph = phase + (i % Fa) / Fa
+    if (zone === 0) turned(m, p, n, s * mix(0.7, 1, r / front), [[0.9, 0], [1, 0.45], [0.65, 1], [0, 1.15]], { sides: 5, paint: v => m.flex(0.06, r * 0.5, ph).skin(0.5, 0.7).ink(lerp(pal.throat, pal.nubAt(0.2), r / front * 0.4 + (A ? 0.3 : 0)), 0.5 + 0.5 * v).glow(pal.glow, v * (A || B ? 0.3 : 0.05) * lit) })
+    else if (zone === 1) turned(m, p, n, s, [[0.75, 0], [0.8, 1.2], [1.05, 1.7], [0.6, 2], [0, 2.05]], { sides: 5, section: t => 0.7 + 0.3 * Math.abs(Math.cos(t * 2.5)), paint: v => m.flex(0.06, r * 0.5, ph).skin(0.6, 0.5).ink(pal.nubAt(0.45 + v * 0.55), 0.6 + 0.4 * v).glow(pal.glow2, v * v * 0.85 * lit) })
+    else turned(m, p, n, s * 1.05, [[1, 0], [1, 0.6], [0.85, 0.9], [0, 1]], { sides: 6, paint: v => m.flex(0.06, r * 0.5, ph).skin(0.25, 0.6).ink(lerp(pal.stemAt(0.15 + v * 0.3), pal.backAt(0.6), (A ? 0.55 : 0) + (B ? 0.3 : 0)), 0.55 + 0.45 * v).glow() })
+  }
+  // Rays: one or two rows of straps round the rim.
+  const nr = o.rays
+  for (let row = 0; row < (nr ? 2 : 0); row++) for (let i = 0; i < nr; i++) {
+    const a = (i + row * 0.5) / nr * TAU + seed, w = TAU / nr * 0.62 * o.rayW, L = o.ray * (row ? 0.85 : 1) * rng.range(0.85, 1.1), y0 = rim(a) - row * 0.03, dr = o.rayDroop + row * 0.15
+    surface(m, 4, ctx.k(9, 5), (u, v) => { const x = (u - 0.5) * 2, b = a + x * w * 0.5 * (1 - v * 0.2) * Math.sin(Math.PI * Math.min(1, 0.25 + v)) ** 0.5, r = 0.95 + v * L, y = y0 - dr * v * v * L - 0.05 * x * x * v; return [Math.cos(b) * r, y, Math.sin(b) * r] }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = Math.abs(Math.sin(x * 4)) ** 8; m.flex(0.12, 0.5 + v * 0.5, phase + a / TAU).skin(0.7, 0.4).ink(lerp(pal.discAt(0.35 + v * 0.6), pal.rim, smooth(0.8, 1, v) * 0.4).map(c => c * (1 - vein * 0.15)), 0.6 + 0.4 * v).glow(pal.glow, (1 - x) * smooth(0.6, 1, v) * 0.2 * lit) } })
+  }
+  m.at()
+}
+
+/** Spiralheads: one great nodding head, a branching plant of many, a stemless head in a rosette, or a twin head. */
+export function spiralhead(ctx, m) {
+  const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ tall: 3, branched: 2, ground: 1.5, twin: 1.5 })), o = ctx.once('head', headKind), shape = ctx.once('leaf', r => ({ ...leafShape(r), wide: r.range(0.9, 1.4), lobes: plan === 'ground' ? r.int(3, 6) : 0, cup: r.range(0, 0.3) }))
+  const G = new Grower(rng.fork('form')), r0 = H * g.girth, a0 = rng.range(0, TAU), heads = []
+  if (plan === 'tall') { const s = G.limb([0, 0, 0], out(a0, rng.range(0, 0.15)), H * 0.85, { r0: r0 * 1.4, r1: r0 * 0.8, steps: 16, wander: 0.15, curl: rng.range(0.6, 1.6), curlAxis: droop(a0), flare: 0.5 }); heads.push({ limb: s, R: H * g.head }) }
+  else if (plan === 'twin') { const s = G.limb([0, 0, 0], out(a0, rng.range(0, 0.1)), H * 0.62, { r0: r0 * 1.5, r1: r0 * 1.1, steps: 12, wander: 0.12, flare: 0.5, tip: false }), e = s.nodes.at(-1); for (const k of [0, Math.PI]) { const a = a0 + k + 1.2; heads.push({ limb: G.limb(e.p, out(a, rng.range(0.45, 0.7)), H * rng.range(0.22, 0.32), { r0: e.r * 0.8, r1: e.r * 0.6, steps: 8, wander: 0.1, curl: rng.range(0.6, 1.2), curlAxis: droop(a), depth: 1, from: e }), R: H * g.head * 0.8 }) } }
+  else if (plan === 'branched') { const s = G.limb([0, 0, 0], out(a0, 0.05), H * 0.8, { r0: r0 * 1.2, r1: r0 * 0.7, steps: 14, wander: 0.15, flare: 0.4 }); heads.push({ limb: s, R: H * g.head * 0.8 }); for (let i = 0, n = rng.int(3, 6); i < n; i++) { const q = G.at(s, mix(0.35, 0.8, i / n)), a = a0 + i * GOLDEN; heads.push({ limb: G.limb(q.p, out(a, rng.range(0.5, 0.9)), H * rng.range(0.2, 0.4), { r0: q.r * 0.55, r1: q.r * 0.4, steps: 8, wander: 0.2, curl: rng.range(0, 1), curlAxis: droop(a), depth: 1, from: q }), R: H * g.head * rng.range(0.35, 0.6) }) } }
+  else heads.push({ limb: G.limb([0, 0, 0], out(a0, rng.range(0.3, 0.6)), H * 0.1, { r0: r0 * 2, r1: r0 * 2, steps: 3, wander: 0 }), R: H * g.head * 1.2, ground: true })
+  const sk = G.done()
+  stock.roots(ctx, m, sk)
+  for (const l of sk.limbs) { limbTube(ctx, m, l, { sides: 12, color: (t, T) => ctx.pal.stemAt(0.2 + T * 0.7) }); if (!heads.find(h => h.ground && h.limb === l)) { const pts = l.nodes.map(n => n.p); m.at().bind(0.5, l.nodes[0].phase); hairsOn(ctx, m, l) } }
+  // Leaves: big alternate hearts up the stems, or a flat spiny rosette.
+  if (plan === 'ground') for (let i = 0, n = rng.int(9, 14); i < n; i++) { const a = a0 + i * GOLDEN, f = leafFrame([Math.cos(a) * r0, H * 0.01 + i * 0.002 * H, Math.sin(a) * r0], [Math.cos(a), 0.15 - i * 0.01, Math.sin(a)]); m.at().bind(0, 0); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * 1.2 * rng.range(0.8, 1.1), { ...shape, wide: 0.55 }, { phase: i / n, tone: -0.3 })) }
+  else for (const l of sk.limbs) along(l, 0.08, 0.8, H * 0.1 / g.coverDensity, (q, i, k) => { const side = around(q.dir, i * 2.4), f = leafFrame(mad(q.p, side, q.r), add(add(side, mul(q.dir, 0.35)), [0, -0.1, 0])); m.at().bind(q.flex, q.phase); quiet(m, 0.3, () => leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * (l.depth ? 0.6 : 1), shape, { phase: q.phase + i * 0.1, tone: -0.08, stalk: 0.3 })) })
+  heads.forEach((hd, i) => {
+    const q = nodeAt(hd.limb, 1), ph = q.phase + i * 0.13, sh = o.shape === 'double' && !hd.twin ? (rng.chance(0.5) ? 'dome' : 'sunk') : o.shape
+    m.at().bind(q.flex, q.phase)
+    if (sh === 'double') { const side = perp(q.dir); for (const s of [-1, 1]) { const dir = norm(add(q.dir, mul(side, s * 0.3))), c = mad(mad(q.p, side, s * hd.R * 0.6), q.dir, hd.R * 0.2); sunHead(ctx, m, frame(c, dir), hd.R * 0.8, o, s < 0 ? 'dome' : 'sunk', ph + s * 0.1) } }
+    else sunHead(ctx, m, frame(mad(q.p, q.dir, hd.R * o.cup * 0.9), q.dir), hd.R, o, sh, ph)
+  })
+}
+/** Stiff hairs up a stem. */
+function hairsOn(ctx, m, l) {
+  const { rng, pal } = ctx, N = l.nodes.length - 1, n = ctx.count(Math.round(l.nodes.at(-1).len / l.nodes[0].r * 4))
+  for (let i = 0; i < n; i++) { const t = rng.next(), q = nodeAt(l, t), s = around(q.dir, rng.range(0, TAU)); m.bind(q.flex, q.phase); turned(m, mad(q.p, s, q.r * 0.95), norm(add(s, mul(q.dir, 0.5))), q.r * 0.06, [[1, 0], [0.5, 3], [0, 6]], { sides: 3, paint: v => m.flex(0).ink(pal.threadAt(0.2 + v * 0.6), 0.7 + 0.3 * v).glow() }) }
+}

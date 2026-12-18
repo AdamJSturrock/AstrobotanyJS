@@ -4,7 +4,7 @@ import { lanternhusk } from '../parts/orders3-husk.js'
 import { pinwheel } from '../parts/orders3-bloom.js'
 import { carrionstar } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
-import { umbelcage } from '../parts/orders3-head.js'
+import { spiralhead, umbelcage } from '../parts/orders3-head.js'
 
 defineFamily({
   id: 'lanternhusk', poster: 3, name: 'Lanternhusks', habitat: 'thicket', echo: 'lantern fruit and nightshades',
@@ -49,4 +49,13 @@ defineFamily({
   genes: { girth: [0.009, 0.016], umbel: [0.1, 0.16, 0.13, 'Umbel size', 'tips'], coverDensity: [0.5, 1],
     dots: [0.4, 1], run: [0.3, 0.8], signal: [0.4, 1], train: [2, 5], spark: [0, 0.5], sharp: [0.4, 0.9], beat: [0, 0.3], tempo: [0.1, 0.3], restless: [0, 0.2], breath: [0, 0], throb: [0, 0], shy: [0, 0.6], veins: [0, 0.2] },
   build: umbelcage,
+})
+
+defineFamily({
+  id: 'spiralhead', poster: 2, name: 'Spiralheads', habitat: 'meadow', echo: 'sunflowers and thistles',
+  about: 'Great heads packed with florets by the golden angle, so two families of spirals turn against each other. A lit ring of open florets moves out across the disc as it ripens; heads may dome, sink, saddle or grow double.',
+  height: [0.6, 3.2], skins: { plain: 3, mottled: 1, banded: 1 }, roots: { none: 1 }, nouns: ['wheel', 'disc', 'spiral', 'sun', 'head'],
+  genes: { girth: [0.012, 0.02], head: [0.13, 0.2, 0.16, 'Head size', 'tips'], leafSize: [0.2, 0.3, 0.25, 'Leaf size', 'cover'], coverDensity: [0.7, 1.3],
+    run: [0.5, 1], ring: [0.3, 0.8], signal: [0.15, 0.5], train: [2, 6], sharp: [0.3, 0.8], spark: [0, 0.3], dots: [0, 0.3], breath: [0, 0.3], beat: [0, 0.15], tempo: [0.1, 0.3], restless: [0, 0.1], throb: [0, 0], shy: [0.3, 1.2], veins: [0, 0.2] },
+  build: spiralhead,
 })
