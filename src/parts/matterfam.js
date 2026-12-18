@@ -18,6 +18,9 @@ export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
   if (ctx.g.deep) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), sk)
   const R = m.rootA, P = m.posA, still = kind === 'stilts'
   for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = P[i * 3]; R[j + 1] = still ? P[i * 3 + 1] : 0; R[j + 2] = P[i * 3 + 2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0 }
+  // Where they lie, for anything that must keep clear of them.
+  const pts = []; for (let i = from; i < m.n; i += 3) pts.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]])
+  return pts
 }
 
 /** Minimal skeleton foot so stock.roots() can anchor custom-built bodies. */
@@ -42,6 +45,20 @@ export function cleanPath(pts, eps = 1e-5) {
   for (const p of pts) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1], p[2] - out[out.length - 1][2]) > eps) out.push(p)
   if (out.length === 1) out.push([out[0][0], out[0][1] + eps * 10, out[0][2]])
   return out
+}
+
+/** Distance from point p to the segment a-b. */
+export function segDist(p, a, b) {
+  const ab = sub(b, a), l2 = Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2])
+  const t = clamp(((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / l2)
+  return len(sub(p, mad(a, ab, t)))
+}
+
+/** Clearance from p to the surface of a skeleton's limbs, skipping any in `skip`. */
+export function limbGap(p, limbs, skip = []) {
+  let d = 1e9
+  for (const l of limbs) if (!skip.includes(l)) for (let k = 1; k < l.nodes.length; k++) d = Math.min(d, segDist(p, l.nodes[k - 1].p, l.nodes[k].p) - Math.max(l.nodes[k - 1].r, l.nodes[k].r))
+  return d
 }
 
 /** Sample point and unit tangent along a polyline at t in 0..1. */

@@ -4,9 +4,8 @@ import { cells, fbm } from '../core/noise.js'
 import { tune } from '../core/color.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
-import { stock } from '../grow.js'
 import { limbTube } from './stems.js'
-import { atPath, bubble, cleanPath, foot, holdPivot, iridRamp, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, foot, groundRoots, holdPivot, iridRamp, limbGap, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 4. SOAPBLOOMS — flowers of soap film stretched on wire-thin 3D frames
@@ -73,12 +72,18 @@ function soapPetal(ctx, m, f, L, W, {
 }
 
 /** One complete soapbloom head: layered wire-film petals, shimmering heart, filaments and optional central bubble. */
-function soapHead(ctx, m, f, R, opt, rainbow, flex, stemPh) {
-  const { rng, pal } = ctx, n = opt.petals, whorls = opt.whorls
+function soapHead(ctx, m, f, R, opt, rainbow, flex, stemPh, more) {
   m.at().bind(flex, stemPh)
-  // Sculpted dark metallic receptacle cup clasping the petal wires.
+  // The whole flower is one part on the tip of its stem: it pulses shut and open as one, nothing slides over anything.
+  holdPivot(m, f.o, f.y, () => { soapFlower(ctx, m, f, R, opt, rainbow, flex, stemPh); more?.() })
+  m.at()
+}
+
+function soapFlower(ctx, m, f, R, opt, rainbow, flex, stemPh) {
+  const { rng, pal } = ctx, n = opt.petals, whorls = opt.whorls
+  // Sculpted dark metallic receptacle cup clasping the petal wires, closed below round the stem and over its heart.
   m.at(f, R)
-  turned(m, [0, -0.14, 0], UP, 0.11, [[0.55, 0], [1.1, 0.65], [1.35, 1.3], [0.95, 1.7], [0.25, 1.85]], {
+  turned(m, [0, -0.14, 0], UP, 0.11, [[0, -0.2], [0.55, 0], [1.1, 0.65], [1.35, 1.3], [0.95, 1.7], [0.25, 1.85], [0, 1.9]], {
     sides: ctx.sides(10),
     paint: v => m.flex(0).skin(0.18, 0.9, 0.55).ink(pal.stemAt(0.15 + v * 0.55), 0.6 + 0.4 * v).glow(pal.glow, v ** 4 * 0.25 * ctx.lit),
   })
@@ -126,9 +131,21 @@ function soapHead(ctx, m, f, R, opt, rainbow, flex, stemPh) {
   if (opt.centerBubble) {
     m.at().bind(flex, stemPh)
     bubble(ctx, m, mad(f.o, f.y, R * 0.22), R * 0.22, f.y, {
-      tone: 0.65, soft: 0.93, pearl: 1, dent: 0.18, seed: opt.seed + 3.7, glow: 0.22, core: 'yolk', phase: 0.25, sway: 0.08, spec: rainbow, from: f.o,
+      tone: 0.65, soft: 0.93, pearl: 1, dent: 0.18, seed: opt.seed + 3.7, glow: 0.22, core: 'yolk', phase: 0.25, sway: 0.08, spec: rainbow,
     })
   }
+}
+
+/** A closed bud of folded film on a stem tip with no room to open. */
+function soapBud(ctx, m, f, r, rainbow, flex, ph) {
+  const { pal } = ctx
+  m.at().bind(flex, ph)
+  m.at(f, 1)
+  turned(m, [0, -r * 0.4, 0], UP, r, [[0, 0], [0.7, 0.3], [1, 1], [0.85, 1.8], [0.45, 2.5], [0, 2.9]], {
+    sides: ctx.sides(7), section: (t, v) => 1 + 0.12 * Math.cos(t * 5) * Math.sin(Math.PI * v),
+    paint: v => m.flex(r * 0.4, v, ph).skin(0.5, 1, 0.9).ink(mixc(pal.stemAt(0.5), rainbow(v * 0.8 + ph), 0.6 * v), 0.7 + 0.3 * v).glow(pal.glow2, smooth(0.6, 1, v) * 0.6 * ctx.lit),
+  })
+  m.at()
 }
 
 export function buildSoapbloom(ctx, m) {
@@ -156,13 +173,13 @@ export function buildSoapbloom(ctx, m) {
     const side = [-Math.sin(a0), 0, Math.cos(a0)]
     const l = G.limb([0, 0, 0], outDir(a0, 0.16), H * 0.84, { r0: r0 * 1.15, r1: r0 * 0.55, steps: 16, wander: 0.25, bend: [side, -0.42], flare: 0.5 })
     const e = l.nodes[l.nodes.length - 1]
-    heads.push({ p: e.p, dir: steer(l.dir, UP, 0.35), R: H * 0.3 * (g.tipSize ?? 1), flex: 0.85, ph: 0.1 })
+    heads.push({ p: e.p, dir: steer(l.dir, UP, 0.35), R: H * 0.3 * (g.tipSize ?? 1), flex: 0.85, ph: 0.1, limb: l })
     // Side bud loops partway down the wand.
     for (let i = 0; i < 2; i++) {
       const f = G.at(l, 0.45 + i * 0.22), a = a0 + (i ? 2.2 : -2.1)
       const b = G.limb(f.p, outDir(a, 0.72), H * 0.18, { r0: f.r * 0.7, r1: f.r * 0.45, steps: 7, wander: 0.2, depth: 1, from: f })
       const be = b.nodes[b.nodes.length - 1]
-      heads.push({ p: be.p, dir: steer(b.dir, UP, 0.4), R: H * (0.14 - i * 0.02) * (g.tipSize ?? 1), flex: 0.6, ph: 0.35 + i * 0.25 })
+      heads.push({ p: be.p, dir: steer(b.dir, UP, 0.4), R: H * (0.14 - i * 0.02) * (g.tipSize ?? 1), flex: 0.6, ph: 0.35 + i * 0.25, limb: b })
     }
   } else if (kind === 'bouquet') {
     const n = clamp(Math.round(g.arms ?? 4), 3, 6)
@@ -171,7 +188,7 @@ export function buildSoapbloom(ctx, m) {
       const L = H * (i === 0 ? 0.86 : rng.range(0.56, 0.82))
       const l = G.limb([Math.cos(a) * r0 * 1.4, 0, Math.sin(a) * r0 * 1.4], outDir(a, q), L, { r0, r1: r0 * 0.52, steps: 14, wander: 0.32, rise: 0.25 })
       const e = l.nodes[l.nodes.length - 1]
-      heads.push({ p: e.p, dir: steer(l.dir, UP, 0.45), R: H * mix(0.24, 0.16, i / n) * (g.tipSize ?? 1), flex: 0.8, ph: i / n })
+      heads.push({ p: e.p, dir: steer(l.dir, UP, 0.45), R: H * mix(0.24, 0.16, i / n) * (g.tipSize ?? 1), flex: 0.8, ph: i / n, limb: l })
     }
   } else if (kind === 'candelabra') {
     const trunk = G.limb([0, 0, 0], outDir(a0, 0.12), H * 0.34, { r0: r0 * 1.3, r1: r0 * 0.85, steps: 9, wander: 0.18, flare: 0.6, tip: false })
@@ -180,26 +197,53 @@ export function buildSoapbloom(ctx, m) {
       const a = a0 + i / n * TAU + rng.range(-0.2, 0.2), side = [-Math.sin(a), 0, Math.cos(a)]
       const b = G.limb(e0.p, outDir(a, 0.72 * g.spread + 0.22), H * rng.range(0.36, 0.54), { r0: e0.r * 0.75, r1: r0 * 0.45, steps: 12, wander: 0.22, bend: [side, 0.65], depth: 1, from: e0 })
       const be = b.nodes[b.nodes.length - 1]
-      heads.push({ p: be.p, dir: steer(b.dir, UP, 0.55), R: H * 0.2 * (g.tipSize ?? 1), flex: 0.82, ph: i / n })
-      forks.push({ f: safeFrame(G.at(b, 0.45).p, b.dir), L: H * 0.12, ph: i / n })
+      heads.push({ p: be.p, dir: steer(b.dir, UP, 0.55), R: H * 0.2 * (g.tipSize ?? 1), flex: 0.82, ph: i / n, limb: b })
+      const fp = G.at(b, 0.45).p, fs = norm(cross(b.dir, UP)), sg = i % 2 ? 1 : -1
+      forks.push({ f: safeFrame(fp, norm(add(mul(UP, 0.9), mul(fs, sg * 0.6))), b.dir), L: H * 0.12, ph: i / n, limb: b })
     }
     const top = G.limb(e0.p, UP, H * 0.48, { r0: e0.r * 0.8, r1: r0 * 0.5, steps: 11, wander: 0.16, depth: 1, from: e0 })
     const te = top.nodes[top.nodes.length - 1]
-    heads.push({ p: te.p, dir: UP, R: H * 0.25 * (g.tipSize ?? 1), flex: 0.85, ph: 0.5 })
+    heads.push({ p: te.p, dir: UP, R: H * 0.25 * (g.tipSize ?? 1), flex: 0.85, ph: 0.5, limb: top })
   } else {
     const n = clamp(Math.round(g.arms ?? 3), 2, 4)
     for (let i = 0; i < n; i++) {
       const a = a0 + i / n * TAU + rng.range(-0.25, 0.25), side = [-Math.sin(a), 0, Math.cos(a)]
       const L = H * rng.range(0.88, 1.15)
-      const l = G.limb([Math.cos(a) * r0 * 1.2, 0, Math.sin(a) * r0 * 1.2], outDir(a, 0.22), L, { r0, r1: r0 * 0.48, steps: 18, wander: 0.2, bend: [mul(side, -1), -2.25] })
+      const l = G.limb([Math.cos(a) * r0 * 1.2, 0, Math.sin(a) * r0 * 1.2], outDir(a, 0.22), L, { r0, r1: r0 * 0.48, steps: 18, wander: 0.2, bend: [side, -1.7] })
       const e = l.nodes[l.nodes.length - 1]
-      if (e.p[1] < H * 0.4) e.p = [e.p[0], H * 0.4, e.p[2]]
-      heads.push({ p: e.p, dir: norm([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), R: H * 0.2 * (g.tipSize ?? 1), flex: 0.9, ph: i / n, hang: true })
+      heads.push({ p: e.p, dir: steer(l.dir, [0, -1, 0], 0.5), R: H * 0.2 * (g.tipSize ?? 1), flex: 0.9, ph: i / n, hang: true, limb: l })
     }
   }
 
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  // Each flower takes only the room it has: its petals, sampled where they will open, are shrunk clear of the other
+  // flowers and of every stem, and a flower with no room stays a bud.
+  const petalPts = (h, R) => {
+    if (h.fork) return [0.4, 0.7, 1].map(t => mad(h.p, h.f.y, h.L * t))
+    const f = safeFrame(h.p, h.dir), out = []
+    for (let i = 0; i < opt.petals; i++) {
+      const a = i / opt.petals * TAU, rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
+      const d = norm(add(mul(f.y, Math.cos(opt.open)), mul(rad, Math.sin(opt.open)))), side = norm(cross(d, f.y))
+      for (const t of [0.45, 0.8, 1.15]) for (const x of [-0.4, 0, 0.4]) out.push(add(mad(h.p, d, R * t), mul(side, x * R * opt.wide * Math.sin(Math.PI * Math.min(1, t)))))
+    }
+    if (h.hang) out.push([h.p[0], h.p[1] - R * 1.2, h.p[2]])
+    return out
+  }
+  const gap = H * 0.015, taken = []
+  for (const h of [...heads, ...forks.map(f => ({ ...f, p: f.f.o, R: f.L, fork: true }))].sort((a, b) => b.R - a.R)) {
+    let R = h.R, pts = null
+    for (let k = 0; k < 10; k++, R *= 0.88) {
+      pts = petalPts(h, R)
+      // Films billow and curl off the line through their wires, so the margin grows with the flower.
+      const stems = sk.limbs.filter(l => l !== h.limb), mine = [{ nodes: h.limb.nodes.slice(0, -2) }], pad = gap + R * (h.fork ? 0.15 : 0.3)
+      if (pts.every(q => limbGap(q, stems) > pad && limbGap(q, mine) > pad && taken.every(([o, r]) => len(sub(o, q)) > pad + r * 0.3)) && (!h.hang || h.p[1] - R * 1.3 > H * 0.04)) break
+      pts = null
+    }
+    h.bud = !pts || R < h.R * (h.fork ? 0.9 : 0.45)
+    if (!h.bud) { h.R = R; taken.push(...pts.map(q => [q, R])) }
+    if (h.fork) forks.find(f => f.f === h.f).skip = h.bud
+  }
+  const rootPts = groundRoots(ctx, m, sk)
   // Springy dark-iridescent wire stems.
   m.skin(0.18, 0.92, 0.52)
   for (const l of sk.limbs) {
@@ -212,32 +256,43 @@ export function buildSoapbloom(ctx, m) {
   }
 
   // Basal collar of small wire-framed film leaves at the foot.
+  // They overlap at the foot, so they share one pivot there and close and open together, above the root net.
   const nb = rng.int(4, 7)
-  for (let i = 0; i < nb; i++) {
-    const a = a0 + i / nb * TAU + rng.range(-0.2, 0.2)
-    const dir = outDir(a, rng.range(0.65, 1.15)), pf = safeFrame([Math.cos(a) * r0 * 1.4, H * 0.02, Math.sin(a) * r0 * 1.4], dir, UP)
-    m.bind(0.08, a / TAU)
-    soapPetal(ctx, m, pf, H * rng.range(0.12, 0.22), H * rng.range(0.055, 0.09), {
-      shape: 'lance', curl: 0.45, twist: 0.15, billow: 0.35, wireR: 0.026, phase: a / TAU, seed: i * 2.3, rainbow,
-    })
-  }
+  m.bind(0.08, 0)
+  holdPivot(m, [0, H * 0.045, 0], UP, () => {
+    for (let i = 0; i < nb; i++) {
+      // Turned to a gap between the stems, or left off if there is none.
+      const L = H * rng.range(0.12, 0.22), W = H * rng.range(0.055, 0.09)
+      for (let tries = 0; tries < 8; tries++) {
+        const a = a0 + (i + rng.range(-0.3, 0.3)) / nb * TAU + tries * 0.9, dir = outDir(a, rng.range(0.65, 1.15)), base = [Math.cos(a) * r0 * 1.4, H * 0.045, Math.sin(a) * r0 * 1.4]
+        const side = norm(cross(dir, UP)), clear = [0.35, 0.6, 0.85, 1.05].every(t => [-0.5, 0, 0.5].every(x => limbGap(add(mad(base, dir, L * t), mul(side, x * W)), sk.limbs) > H * 0.02))
+          && [0.2, 0.45, 0.7, 1].every(t => rootPts.every(q => len(sub(q, mad(base, dir, L * t))) > W * 0.6 + H * 0.02))
+        if (!clear) continue
+        soapPetal(ctx, m, safeFrame(base, dir, UP), L, W, {
+          shape: 'lance', curl: 0.45, twist: 0.15, billow: 0.35, wireR: 0.026, phase: a / TAU, seed: i * 2.3, rainbow,
+        })
+        break
+      }
+    }
+  })
   for (const fk of forks) {
+    if (fk.skip) continue
     m.bind(0.45, fk.ph)
     soapPetal(ctx, m, fk.f, fk.L, fk.L * 0.65, { shape: 'loop', curl: 0.2, twist: 0.2, billow: 0.5, wireR: 0.022, phase: fk.ph, seed: fk.ph * 17, rainbow })
   }
   for (const h of heads) {
     const hf = safeFrame(h.p, h.dir)
-    soapHead(ctx, m, hf, h.R, opt, rainbow, h.flex, h.ph)
-    // On nodding bells, tether a tiny freshly-blown floating soap bubble on a fine thread just below the lip.
-    if (h.hang && h.p[1] > H * 0.26) {
-      const dropL = Math.min(h.p[1] - H * 0.12, h.R * 0.72), bp = [h.p[0], h.p[1] - dropL, h.p[2]]
-      m.at().bind(h.flex, h.ph)
-      tube(m, [h.p, lerp(h.p, bp, 0.5), bp], {
-        sides: 4, cap: 'none', radius: () => H * 0.002,
-        paint: t => m.flex(dropL * 0.35, t, h.ph).skin(0.6, 1, 0.8).ink(pal.thread).glow(pal.glow, 0.35 * ctx.lit),
+    // Under a nodding bell a freshly blown bubble hangs by its crown from a fine thread, part of the flower.
+    const drop = !h.hang || h.p[1] < H * 0.3 ? null : () => {
+      const br = h.R * 0.24, top = [h.p[0], h.p[1] - Math.min(h.p[1] - H * 0.14 - br * 2, h.R * 0.75), h.p[2]], bp = [top[0], top[1] - br * 0.9, top[2]], dropL = h.p[1] - top[1]
+      tube(m, [h.p, lerp(h.p, top, 0.5), top], {
+        keepRoot: true, sides: 4, cap: 'round', radius: () => H * 0.002,
+        paint: t => m.flex(dropL * 0.2, t * 0.5, h.ph).skin(0.6, 1, 0.8).ink(pal.thread).glow(pal.glow, 0.35 * ctx.lit),
       })
-      bubble(ctx, m, bp, h.R * 0.24, UP, { tone: 0.7, soft: 0.94, pearl: 1, dent: 0.08, seed: h.ph * 29, glow: 0.2, core: 'yolk', phase: h.ph, sway: 0.25, spec: rainbow, from: h.p })
+      bubble(ctx, m, bp, br, [0, -1, 0], { tone: 0.7, soft: 0.94, pearl: 1, dent: 0.1, seed: h.ph * 29, glow: 0.2, core: 'yolk', phase: h.ph, sway: dropL * 0.2 / br, spec: rainbow })
     }
+    if (h.bud) { soapBud(ctx, m, hf, Math.max(h.limb.nodes[h.limb.nodes.length - 1].r * 2.4, H * 0.012), rainbow, h.flex, h.ph); continue }
+    soapHead(ctx, m, hf, h.R, opt, rainbow, h.flex, h.ph, drop)
   }
   m.at()
 }
@@ -348,7 +403,7 @@ export function buildOpalfern(ctx, m) {
   const lobes = ctx.once('lobes', r => r.int(3, 6)), arch = g.arch ?? 0.8
 
   let crownBase = [0, H * 0.03, 0], flex0 = 0.04
-  stock.roots(ctx, m, foot(H * 0.12))
+  groundRoots(ctx, m, foot(H * 0.12))
 
   // Short armored fern-trunk for tree form, or dark scaly rhizome dome for ground rosettes.
   if (kind === 'tree') {
@@ -557,7 +612,7 @@ export function buildBeetleleaf(ctx, m) {
 
   const sk = G.done()
   for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p = [q.p[0], H * 0.08, q.p[2]]
-  stock.roots(ctx, m, sk)
+  groundRoots(ctx, m, sk)
 
   // Jointed chitinous branches with raised insect-leg knuckles.
   m.skin(0.1, 0.85, 0.42)
