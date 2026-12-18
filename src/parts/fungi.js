@@ -106,10 +106,10 @@ export function cathedralBell(ctx, m, { top, up = [0, 1, 0], R, D, ribs = 12, lo
 }
 
 /**
- * A translucent ruffled membrane skirt hanging from a circular attachment ring under a bell.
- * Always keeps its hem safely above `floorY`.
+ * A translucent ruffled membrane skirt hanging from a circular attachment ring under a bell, or from ring(a) -> [radius, height]
+ * round the centre (a line along the bell's inner skin, so it hangs from the bell everywhere). Always keeps its hem safely above `floorY`.
  */
-export function ruffledSkirt(ctx, m, { center, up = [0, 1, 0], rTop, rBot, drop, waves = 9, amp = 0.18, bindFlex = 0.6, phase = 0.15, tone = 0.4, floorY = 0.06 } = {}) {
+export function ruffledSkirt(ctx, m, { center, up = [0, 1, 0], ring, rTop, rBot, drop, waves = 9, amp = 0.18, bindFlex = 0.6, phase = 0.15, tone = 0.4, floorY = 0.06 } = {}) {
   const { pal, rng } = ctx, f = frame(center, up, [1, 0, 0]), ph = rng.range(0, TAU)
   const safeDrop = Math.max(0.05, Math.min(drop, center[1] - floorY))
   const wCount = Math.max(5, Math.round(waves))
@@ -118,8 +118,9 @@ export function ruffledSkirt(ctx, m, { center, up = [0, 1, 0], rTop, rBot, drop,
   surface(m, ctx.k(Math.max(60, wCount * 7), 24), ctx.k(16, 7), (u, v) => {
     const a = u * TAU
     const f1 = Math.sin(a * wCount + ph), f2 = Math.sin(a * (wCount * 2 + 1) - ph * 1.4)
-    const r = Math.max(0.01, mix(rTop, rBot, v ** 0.85) + maxAmp * v ** 1.65 * (f1 + 0.42 * f2))
-    const y = -safeDrop * v + maxAmp * 0.32 * v ** 2 * Math.cos(a * wCount + ph)
+    const [r0, y0] = ring ? ring(a) : [rTop, 0]
+    const r = Math.max(0.01, mix(r0, rBot, v ** 0.85) + maxAmp * v ** 1.65 * (f1 + 0.42 * f2))
+    const y = mix(y0, -safeDrop, v) + maxAmp * 0.32 * v ** 2 * Math.cos(a * wCount + ph)
     return [Math.cos(a) * r, y, Math.sin(a) * r]
   }, {
     loop: true, thin: true,
@@ -149,10 +150,11 @@ export function litCord(ctx, m, top, bottom, { radius, grounded = true, bindTop 
   m.at()
   const flexAt = t => grounded ? L * sway * Math.sin(t * Math.PI) : L * sway * t
   const bindAt = t => grounded ? bindTop * (1 - t) : bindTop
+  const hold = () => m.root(top, [0, -1, 0], true) // one part hung from its top, so it moves with what it hangs from
   tube(m, pts, {
     keepRoot: true, sides: ctx.sides(5), cap: grounded ? 'round' : 'point',
     radius: t => radius * (1.25 - t * 0.35 + (grounded ? 0.8 * Math.exp(-((1 - t) * 14)) : 0) + 0.18 * Math.sin(t * 28 + q)),
-    paint: t => m.root(top, [0, -1, 0], true).bind(bindAt(t), 0.15).flex(flexAt(t), t, phase)
+    paint: t => hold().bind(bindAt(t), 0.15).flex(flexAt(t), t, phase)
       .skin(0.75, 0.8, 0.2)
       .ink(pal.threadAt(clamp(0.15 + t * 0.85)), 0.7 + 0.3 * (1 - t * 0.3))
       .glow(pal.glow, (0.3 + 0.45 * Math.sin(t * Math.PI)) * ctx.lit),
@@ -164,7 +166,7 @@ export function litCord(ctx, m, top, bottom, { radius, grounded = true, bindTop 
     const idx = Math.min(N - 1, Math.round(t * N)), p = pts[idx]
     const k = radius * rng.range(2.2, 3.8) * (i === bCount - 1 && !grounded ? 1.3 : 1)
     if (p[1] < k * 4.2) continue
-    m.root(top, [0, -1, 0], true); m.held = true
+    hold(); m.held = true
     turned(m, p, [0, -1, 0], k, i % 2 ? PROFILES.drop : PROFILES.ball, {
       sides: ctx.sides(7),
       paint: v => m.bind(bindAt(t), 0.15).flex(flexAt(t), t, phase + i * 0.07)
@@ -172,12 +174,12 @@ export function litCord(ctx, m, top, bottom, { radius, grounded = true, bindTop 
     })
     m.held = false
   }
-  // Small glowing mycelial holdfast bead where a grounded cord meets the floor.
+  // Small glowing mycelial holdfast bead where a grounded cord meets the floor: the cord's own foot, so it goes where the cord goes.
   if (grounded) {
-    m.root([bottom[0], 0, bottom[2]], [0, 1, 0], false); m.held = true
+    hold(); m.held = true
     turned(m, [bottom[0], 0, bottom[2]], [0, 1, 0], radius * 3.4, [[1.4, 0], [1.1, 0.35], [0.55, 0.75], [0, 0.95]], {
       sides: ctx.sides(7),
-      paint: v => m.bind(0, 0.15).flex(0, 1, phase).skin(0.65, 0.75).ink(pal.discAt(0.4 + v * 0.5), 0.7 + 0.3 * v).glow(pal.glow2, v * 0.85 * ctx.lit),
+      paint: v => m.bind(bindAt(1), 0.15).flex(flexAt(1), 1, phase).skin(0.65, 0.75).ink(pal.discAt(0.4 + v * 0.5), 0.7 + 0.3 * v).glow(pal.glow2, v * 0.85 * ctx.lit),
     })
     m.held = false
   }
@@ -495,7 +497,7 @@ export function toothShelf(ctx, m, seat, { knuckle = 0.55, seed = 0 } = {}) {
  * Toothfall: one long, fine, tapering 3-sided icicle tooth (9-15 tris, exact outward normals)
  * lit intensely at its tip, with an optional swollen glistening drop gathering at the point.
  */
-export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18, bendAmt = 0.04, drips = 0, hasDrop = false, floorY = 0.015 } = {}) {
+export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18, bendAmt = 0.04, drips = 0, hasDrop = false, floorY = 0.015, hold } = {}) {
   const { pal, rng, height: H } = ctx
   const dropRoom = (hasDrop || drips > 0) ? r0 * 3.8 : 0
   const maxL = p[1] - floorY - dropRoom
@@ -522,7 +524,8 @@ export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18,
       .glow(mixCol(pal.glow, pal.glow2, hot), clamp(tip ** 1.6 * 0.46 + hot * 0.54) * ctx.lit)
   }
 
-  m.at().root(p, [0, -1, 0], true); m.held = true
+  // On a shelf (hold: its frame) it is grown like the shelf, a stem about the shelf's own pivot, so it swells with the shelf it hangs from.
+  hold ? m.at().root(hold.o, hold.y, false) : m.at().root(p, [0, -1, 0], true); m.held = true
   m.thin(false)
   const base = m.n
   for (let j = 0; j < rings.length; j++) {
@@ -558,8 +561,8 @@ export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18,
           .skin(0.88, 1.0, 0.42).ink(pal.tip).glow(pal.glow2, (0.7 + 0.3 * v) * ctx.lit),
       })
     }
-    // Optional detached falling droplet strictly hovering well above the ground (never ground pebbles!).
-    let dy = tipY - ds * 5.2
+    // Optional droplets strung below it, each hanging from the tail of the one above (never loose in the air).
+    let dy = tipY + r0 * 0.45 - ds * 3.55
     for (let k = 0; k < drips; k++) {
       const s = ds * mix(0.72, 0.48, k / Math.max(1, drips))
       if (dy - s * 4.2 < Math.max(floorY, H * 0.038)) break
@@ -568,7 +571,7 @@ export function icicleTooth(ctx, m, p, length, r0, { phase = 0, bindFlex = 0.18,
         paint: v => m.bind(bindFlex, 0.12).flex(L * 0.11, 1, phase + (k + 1) * 0.08)
           .skin(0.9, 1.0, 0.42).ink(pal.tip).glow(pal.glow2, (0.78 + 0.22 * v) * ctx.lit),
       })
-      dy -= s * (4.6 + k * 1.4)
+      dy -= s * 3.55
     }
   }
   m.held = false
@@ -717,7 +720,7 @@ export function flameFork(ctx, m, start, dir, L, r0, level, o) {
       const burn = smooth(0.56, 1, T), hot = smooth(0.76, 1, T)
       const col = flameColor(pal, T)
       const ao = clamp(ctx.ground(wp) * (0.7 + 0.3 * (1 - groove * 0.6)), 0.32, 1)
-      m.root(o.rootP, [0, 1, 0], true).bind(T * 0.72, 0.1).flex(H * 0.08, T, o.phase)
+      m.root(o.rootP, [0, 1, 0], true).bind(T * 0.72, 0.1).flex(H * 0.08, T, mix(o.from ?? o.phase, o.phase, smooth(0, 0.4, t))) // a fork starts swinging as its parent does
         .skin(0.56 + burn * 0.34, 0.44 + burn * 0.38, burn * 0.22)
         .ink(ctx.mark(scaleCol(col, 0.86 + 0.16 * (1 - groove * 0.5)), wp, T), ao)
         .glow(mixCol(pal.glow, pal.glow2, hot), clamp(burn ** 1.7 * 0.94 + groove * smooth(0.3, 0.8, T) * 0.36) * ctx.lit)
@@ -758,7 +761,7 @@ export function flameFork(ctx, m, start, dir, L, r0, level, o) {
     const asymL = i === 0 ? rng.range(0.76, 0.92) : rng.range(0.64, 0.84)
     flameFork(ctx, m, childStart, cd, L * asymL, r1 * rng.range(0.76, 0.92), level + 1, {
       ...o, t0: t1, bladeX: norm(rotate(splitPlane, cd, rng.range(-0.45, 0.45))),
-      phase: o.phase + (i + 1) * 0.055,
+      phase: o.phase + (i + 1) * 0.055, from: o.phase,
     })
   }
 }
@@ -1037,7 +1040,7 @@ export function cupBowl(ctx, m, f, R, { depth = 0.85, lip = 0.085, stalk = 0.18,
         c = pal.discAt(clamp(q.s * 0.92 + n * 0.18)); ao = 0.55 + 0.45 * smooth(0, 0.75, q.s)
         soft = 0.72; gloss = 0.88; g = (1 - q.s) ** 1.6 * 0.72
       }
-      m.flex(0.05, q.s, u).skin(soft, gloss, q.zone === 2 ? 0.18 : 0)
+      m.flex(0.05, 0, phase).skin(soft, gloss, q.zone === 2 ? 0.18 : 0) // beats in step with the lashes and eggs it carries, no seam
         .ink(ctx.mark(c, m.world(p), 0.6), ao).glow(pal.glow, g * ctx.lit)
     },
   })
@@ -1115,7 +1118,8 @@ export function cupBowl(ctx, m, f, R, { depth = 0.85, lip = 0.085, stalk = 0.18,
   for (let i = 0; i < arcs; i++) {
     const a = split ? splitA + rng.range(-0.65, 0.65) : i / Math.max(1, arcs) * TAU + rng.range(-0.35, 0.35)
     const reach = rng.range(1.22, 1.62), peak = depth + lip * 2 + rng.range(0.38, 0.82)
-    const p0 = [Math.cos(a) * poolR * 0.55, poolY, Math.sin(a) * poolR * 0.55]
+    // Out of the pool, or with no pool off the floor of the cup among the eggs: never out of the air inside it.
+    const wet = fill === 'pool' || fill === 'both', p0 = [Math.cos(a) * (wet ? poolR * 0.55 : 0.12), wet ? poolY : floorH - 0.01, Math.sin(a) * (wet ? poolR * 0.55 : 0.12)]
     const p1 = [Math.cos(a) * 0.96, peak, Math.sin(a) * 0.96]
     const p2 = [Math.cos(a) * reach, depth * rng.range(0.35, 0.85), Math.sin(a) * reach]
     const raw = curve([p0, p1, p2], ctx.k(12, 6))
@@ -1129,21 +1133,21 @@ export function cupBowl(ctx, m, f, R, { depth = 0.85, lip = 0.085, stalk = 0.18,
       paint: t => m.flex(0.18, t, a / TAU).skin(0.88, 1.0, 0.35)
         .ink(pal.tip).glow(mixCol(pal.glow, pal.glow2, t), (0.55 + 0.42 * t) * ctx.lit),
     })
-    // Airborne droplets or a launching peridiole egg off the splash tip.
+    // Droplets strung off the splash tip, each from the tail of the one before, or a peridiole egg held on it as it leaves.
     const end = pts[pts.length - 1], dir = norm(sub(end, pts[pts.length - 2]))
     const launchEgg = (fill === 'eggs' || fill === 'both') && i === 0
     if (launchEgg && m.world(mad(end, dir, 0.14))[1] > 0.05 * H) {
-      const ep = mad(end, dir, 0.12)
+      const ep = mad(end, dir, -0.03)
       turned(m, ep, dir, 0.095, PROFILES.ball, {
         sides: ctx.sides(8),
-        paint: v => m.flex(0.22, 1, a / TAU).skin(0.6, 1.0, 0.55).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
+        paint: v => m.flex(0.18, 1, a / TAU).skin(0.6, 1.0, 0.55).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit), // swings as the tip it sits on
       })
-    } else for (let k = 1; k <= 2; k++) {
-      const dp = mad(end, dir, k * 0.16 + 0.04)
+    } else for (let k = 1, at = 0.01; k <= 2; k++) {
+      const ds = 0.042 * (1.15 - k * 0.25), dp = mad(end, dir, at); at += ds * 3.5
       if (m.world(dp)[1] <= 0.03 * H) break
-      turned(m, dp, dir, 0.042 * (1.15 - k * 0.25), PROFILES.drop, {
+      turned(m, dp, dir, ds, PROFILES.drop, {
         sides: ctx.sides(6),
-        paint: () => m.flex(0.24, 1, a / TAU + k * 0.08).skin(0.9, 1.0, 0.35).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
+        paint: () => m.flex(0.18, 1, a / TAU).skin(0.9, 1.0, 0.35).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
       })
     }
   }
@@ -1191,7 +1195,7 @@ export function inkBell(ctx, m, top, bellH, R, { up = [0, 1, 0], ribs = 22, melt
       const veinGlow = pleat ** 12 * smooth(0.45, 0.06, edge)
       const pale = mixCol(pal.discAt(clamp(0.68 + (1 - s) * 0.28)), pal.rim, 0.45)
       const c = mixCol(scaleCol(pale, 0.78 + 0.22 * pleat), inkBlack, inked)
-      m.root([0, 0, 0], [0, 1, 0], true).bind(bindFlex, phase).flex(bellH * 0.05, v, u)
+      m.root([0, 0, 0], [0, 1, 0], true).bind(bindFlex, phase).flex(bellH * 0.05, v, phase + 0.1 * Math.sin(a)) // ripples round, with no seam
         .skin(mix(0.45, 0.15, inked), mix(0.32, 0.98, inked), inked * 0.34)
         .ink(ctx.mark(c, m.world(p), s), 0.62 + 0.38 * (1 - s * 0.4))
         .glow(rimGlow > 0.45 ? pal.glow2 : pal.glow, clamp(rimGlow * 0.92 + veinGlow * 0.65) * ctx.lit)
@@ -1260,8 +1264,13 @@ export function inkBell(ctx, m, top, bellH, R, { up = [0, 1, 0], ribs = 22, melt
 
   // Vertical black-and-glowing drip threads + detached falling drops below the rim.
   const dripN = ctx.count(Math.max(14, Math.round(rCount * 1.2)))
+  const hung = new Set()
   for (let i = 0; i < dripN; i++) {
-    const a = i / dripN * TAU + rng.range(-0.08, 0.08), mV = meltAt(a)
+    // From a point of the rim as drawn: the margin is more jagged than its columns, so between them it is not there.
+    const k = Math.round((i / dripN + rng.range(-0.08, 0.08) / TAU) * nu), col = ((k % nu) + nu) % nu
+    if (hung.has(col)) continue
+    hung.add(col)
+    const a = col / nu * TAU, mV = meltAt(a)
     const start = toW(prof(a, mV))
     if (start[1] < 0.08 * H) continue
     const maxL = start[1] - 0.03 * H
@@ -1274,15 +1283,15 @@ export function inkBell(ctx, m, top, bellH, R, { up = [0, 1, 0], ribs = 22, melt
     tube(m, pts, {
       keepRoot: true, sides: 5, cap: 'point',
       radius: t => w * (1.15 - t * 0.68) * (1 + 0.35 * Math.sin(t * 18 + i) ** 2),
-      paint: t => m.root(start, [0, -1, 0], true).bind(bindFlex * (1 - t * 0.4), phase).flex(L * 0.14, t, a / TAU)
+      paint: t => m.root(f.o, f.y, true).bind(bindFlex * (1 - t * 0.4), phase).flex(L * 0.14, t, a / TAU) // hung from the bell's own pivot: it beats with the bell
         .skin(glowy ? 0.45 : 0.12, 1.0, 0.35)
         .ink(glowy ? mixCol(inkBlack, pal.tip, t * 0.45) : inkBlack)
         .glow(i % 2 ? pal.glow2 : pal.glow, (glowy ? 0.2 + t * 0.72 : t ** 3 * 0.35) * ctx.lit),
     })
-    // Hanging viscous drop at the thread end + 1-2 detached falling drops beneath.
+    // Hanging viscous drop at the thread end, and 1-2 more strung below it, each hanging from the tail of the one above.
     let dy = pts[N][1]
     const drops = rng.int(1, 3)
-    m.root(start, [0, -1, 0], true); m.held = true
+    m.root(f.o, f.y, true); m.held = true
     for (let k = 0; k < drops; k++) {
       const ds = w * rng.range(2.2, 3.4) * (1 - k * 0.2)
       if (dy - ds * 3.8 < 0.015 * H) break
@@ -1294,7 +1303,7 @@ export function inkBell(ctx, m, top, bellH, R, { up = [0, 1, 0], ribs = 22, melt
           .ink(isLit ? pal.tip : inkBlack)
           .glow(isLit ? (i % 3 ? pal.glow2 : pal.glow) : pal.glow, (isLit ? 0.95 : 0.12 * v) * ctx.lit),
       })
-      dy -= ds * rng.range(4.2, 7.5)
+      dy -= ds * rng.range(3.45, 3.65)
     }
     m.held = false
   }
@@ -1471,7 +1480,8 @@ export function fruitingLamp(ctx, m, p, dir, size, kind, { h01 = 0.6, phase = 0 
   const f = frame(top, tipDir)
   m.at(f, size).bind(h01 * 0.78, 0.2)
   if (kind === 'orb') {
-    // Glowing inner spore heart inside a clear ribbed mini-lantern glass globe.
+    // Glowing inner spore heart inside a clear ribbed mini-lantern glass globe, held up on a filament from the stalk.
+    tube(m, [[0, -0.12, 0], [0, 0.14, 0], [0, 0.4, 0]], { sides: 4, cap: 'none', radius: t => mix(0.07, 0.04, t), paint: t => m.flex(0.14, 0.9 * t, phase).skin(0.7, 0.75).ink(pal.threadAt(0.6 + t * 0.4)).glow(pal.glow, 0.6 * ctx.lit) })
     turned(m, [0, 0.32, 0], [0, 1, 0], 0.38, PROFILES.ball, {
       sides: ctx.sides(8),
       paint: v => m.flex(0.14, 0.9, phase).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, (0.75 + 0.25 * v) * ctx.lit),
@@ -1496,7 +1506,7 @@ export function fruitingLamp(ctx, m, p, dir, size, kind, { h01 = 0.6, phase = 0 
       paint: (u, v) => m.flex(0.16, 0.6 + v * 0.4, phase).skin(0.88, 0.85, 0.25)
         .ink(pal.discAt(0.3 + v * 0.65)).glow(mixCol(pal.glow, pal.glow2, v), (0.45 + 0.52 * (1 - v * 0.3)) * ctx.lit),
     })
-    turned(m, [0, 0.38, 0], [0, 1, 0], 0.28, PROFILES.ball, {
+    turned(m, [0, -0.03, 0], [0, 1, 0], 0.28, PROFILES.ball, { // sits on the stalk's tip in the throat of the funnel
       sides: ctx.sides(7),
       paint: () => m.flex(0.14, 0.8, phase).skin(0.8, 1).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit),
     })

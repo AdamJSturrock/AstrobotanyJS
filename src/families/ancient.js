@@ -2,14 +2,14 @@
 import { defineFamily } from './registry.js'
 import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
-import { frames, PROFILES, spiral, tube, turned } from '../core/shapes.js'
+import { frames, PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { arm } from '../parts/arms.js'
 import { ride } from '../parts/ride.js'
 import { ball } from '../parts/swell.js'
 import {
   antlerFrond, carpetBase, carpetBeadCluster, carpetClump, carpetCrust, carpetTrumpet, clubTuft,
-  diamondTube, eggBeater, forkedWhorl, gemCup, holdfast, hornHost, miniCoralTuft, pixieCup,
+  asStem, diamondTube, eggBeater, forkedWhorl, gemCup, holdfast, hornHost, miniCoralTuft, pixieCup,
   raftPad, renderHost, resurrectRosette, ruinHost, shieldFrond, sporeThread, starTuft,
   stigmariaRoots, stoneBoulder, stoneCrust, stoneCup, strobilus, thallusRibbon, vineLeaf,
   wortParasol,
@@ -99,18 +99,20 @@ defineFamily({
         })
       }
 
-      // Trailing mist-roots hanging beneath the nest (lush under floating stone or arch).
+      // Trailing mist-roots hanging beneath the nest (lush under floating stone or arch). Each grows out of the host itself,
+      // and under a floating stone every other one hangs all the way down and moors it to the soil.
       const roots = Math.round(g.tendrils * (S.floating ? (si === 0 ? 1 : 0.45) : 0.45))
       for (let i = 0; i < roots; i++) {
         const a = i / Math.max(1, roots) * TAU + rng.range(-0.2, 0.2)
-        const base = S.floating
-          ? S.pull([Math.cos(a) * S.R * 0.6, S.center[1] - S.R * 1.15, Math.sin(a) * S.R * 0.6]).p
-          : add(mad(seat.center, zOut, hostR + seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.36), mul(yUp, -seat.r * 0.42)))
+        const at = S.pull(S.floating
+          ? [Math.cos(a) * S.R * 0.6, S.center[1] - S.R * 1.15, Math.sin(a) * S.R * 0.6]
+          : add(mad(seat.center, zOut, hostR + seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.36), mul(yUp, -seat.r * 0.42))))
+        const base = mad(at.p, at.n, -H * (S.floating ? 0.02 : 0.008)), moor = S.floating && si === 0 && i % 2 === 0
         const maxDrop = Math.max(H * 0.08, base[1] - H * 0.04)
-        const rLen = Math.min(maxDrop, H * 0.44 * g.tendrilLength * rng.range(0.45, 1.05))
+        const rLen = moor ? base[1] * 1.12 : Math.min(maxDrop, H * 0.44 * g.tendrilLength * rng.range(0.45, 1.05))
         m.at().bind(0.05, i / Math.max(1, roots))
         arm(ctx, m, base, norm([Math.cos(a) * 0.26, -1, Math.sin(a) * 0.26]), rLen, H * 0.0045, {
-          kind: i % 3 === 0 ? 'bead' : 'thread', phase: a / TAU, pull: 2.6, wob: 0.22, sway: 0.24,
+          kind: i % 3 === 0 ? 'bead' : 'thread', phase: a / TAU, pull: 2.6, wob: moor ? 0.12 : 0.22, sway: moor ? 0.03 : 0.24,
         })
       }
     })
@@ -245,12 +247,13 @@ defineFamily({
     const kind = ctx.once('kind', r => r.pick(['rosette', 'cascade', 'fan', 'atoll']))
     const R = H * mix(0.62, 0.95, g.spread), thick = H * 0.048, ribbonW = H * 0.125
     const spots = [], ribbons = [], o = rng.range(0, 60)
-    // Gentle organic ground-hummock height so overlapping lobes drape cleanly above y = 0.
-    const floorAt = (x, z, layer) => {
+    // Gentle organic ground-hummock height so overlapping lobes drape cleanly one above another.
+    const hill = (x, z) => {
       const q = Math.hypot(x, z) / (R || 1)
-      const hill = kind === 'cascade' ? H * 0.18 * smooth(-0.6, 0.8, x / R) : kind === 'atoll' ? H * 0.09 * Math.sin(clamp(q) * Math.PI) : H * 0.08 * (1 - clamp(q * q))
-      return Math.max(0.004 * H, hill + layer * thick * 0.42 + noise(x / R * 4 + o, 0.5, z / R * 4) * thick * 0.35)
+      return kind === 'cascade' ? H * 0.18 * smooth(-0.6, 0.8, x / R) * (1 - smooth(0.95, 1.3, q)) : kind === 'atoll' ? H * 0.09 * Math.sin(clamp(q) * Math.PI) : H * 0.08 * (1 - clamp(q * q))
     }
+    const floorAt = (x, z, layer) => Math.max(0.004 * H, hill(x, z) + layer * thick * 0.42 + noise(x / R * 4 + o, 0.5, z / R * 4) * thick * 0.35)
+    const soil = () => -H * 0.003 // each lobe's underside comes down to the earth: no lobe hangs over the hummock in the air
     const growLobe = (p0, ang, L, w, level, s0, ph) => {
       const N = ctx.k(10, 5), pts = []
       let x = p0[0], z = p0[2], a = ang
@@ -261,12 +264,13 @@ defineFamily({
         x += Math.cos(a) * L / N; z += Math.sin(a) * L / N
       }
       const s1 = Math.min(1, s0 + (level === 0 ? 0.52 : 0.48))
-      thallusRibbon(ctx, m, pts, w, w * (level ? 0.85 : 1.08), thick * (1 - level * 0.16), { phase: ph, s0, s1 })
-      ribbons.push({ pts, w, ph, level })
+      thallusRibbon(ctx, m, pts, w, w * (level ? 0.85 : 1.08), thick * (1 - level * 0.16), { phase: ph, s0, s1, floor: soil })
+      const rb = { pts, w, ph, level }; ribbons.push(rb)
       // Candidate midrib anchors for parasols and gem cups.
       for (const frac of [0.35, 0.72, 0.92]) {
-        const q = pts[Math.min(N, Math.round(frac * N))]
-        spots.push({ p: [q[0], q[1] + thick * (1 - level * 0.16) * 0.85, q[2]], dir: [Math.cos(a), 0, Math.sin(a)], level, frac, ph })
+        const k = Math.min(N - 1, Math.round(frac * N)), v = k / N, q = pts[k], d = norm(sub(pts[k + 1], pts[Math.max(0, k - 1)])) // never the lobe's very tip
+        // Just under the floor of the midrib groove, so a stalk or cup stands in the lobe.
+        spots.push({ p: [q[0], q[1] + thick * (1 - level * 0.16) * Math.sin(Math.PI * v) ** 0.28 * 0.5, q[2]], dir: [d[0], 0, d[2]], level, frac, ph, rb, w: w * mix(1, level ? 0.85 : 1.08, v) * Math.sin(Math.PI * v) ** 0.28 })
       }
       if (level < 2) {
         const end = pts[N], split = rng.range(0.36, 0.58)
@@ -281,10 +285,11 @@ defineFamily({
     }
     // Delicate translucent anchoring rhizoids peeking beneath outer ribbon rims.
     for (let i = 0; i < ribbons.length; i += 2) {
-      const rb = ribbons[i], end = rb.pts[rb.pts.length - 1], prev = rb.pts[rb.pts.length - 2]
+      // They leave from inside the lobe a little short of its tip, where it is still wide, not from the air beside it.
+      const rb = ribbons[i], n = rb.pts.length - 1, end = rb.pts[n], prev = rb.pts[n - 1], inner = [prev[0], prev[1] + thick * 0.25, prev[2]]
       const dir = norm(sub(end, prev)), side = perp(dir)
       for (const sg of [-1, 1]) {
-        const p0 = add(end, mul(side, sg * rb.w * 0.65)), p1 = [p0[0] + dir[0] * rb.w * 0.35 + side[0] * sg * rb.w * 0.25, 0.003 * H, p0[2] + dir[2] * rb.w * 0.35 + side[2] * sg * rb.w * 0.25]
+        const p0 = add(inner, mul(side, sg * rb.w * 0.4)), p1 = [p0[0] + dir[0] * rb.w * 0.35 + side[0] * sg * rb.w * 0.25, 0.003 * H, p0[2] + dir[2] * rb.w * 0.35 + side[2] * sg * rb.w * 0.25]
         m.at().bind(0.02, rb.ph)
         tube(m, [p0, [mix(p0[0], p1[0], 0.5), p0[1] * 0.5, mix(p0[2], p1[2], 0.5)], p1], {
           sides: 4, cap: 'point', radius: t => H * 0.006 * (1.2 - t),
@@ -293,26 +298,39 @@ defineFamily({
       }
     }
     // Palm-tree parasols rising from the thallus notches.
-    const used = [], nParasols = Math.round(g.parasols), rayCount = Math.round(g.rays)
+    const used = [], heads = [], nParasols = Math.round(g.parasols), rayCount = Math.round(g.rays)
     const pStyle = ctx.once('parasol', r => r.pick(['palm', 'palm', 'mixed', 'disc']))
     for (let i = 0; i < nParasols && spots.length; i++) {
       const sp = spots[Math.floor(i / nParasols * spots.length)]
       if (used.some(u => dist(u, sp.p) < H * 0.14)) continue
       used.push(sp.p)
       const q = clamp(Math.hypot(sp.p[0], sp.p[2]) / R)
-      const stalkH = H * mix(0.86, 0.44, q) * rng.range(0.82, 1.15)
+      let stalkH = H * mix(0.86, 0.44, q) * rng.range(0.82, 1.15)
       const headR = H * mix(0.22, 0.13, q) * rng.range(0.86, 1.16)
+      // Heads never grow into each other: one that would drops beneath its neighbour, clear of its stalk, or is not grown.
+      const top = h => [sp.p[0] + sp.dir[0] * h * 0.1, sp.p[1] + h, sp.p[2] + sp.dir[2] * h * 0.1]
+      const clash = o => { const c = top(stalkH), dh = Math.hypot(c[0] - o.c[0], c[2] - o.c[2]); return dh < (headR + o.r) * 1.08 && Math.abs(c[1] - o.c[1]) < (headR + o.r) * 0.5 ? dh : -1 }
+      for (const o of heads) { const dh = clash(o); if (dh < 0) continue; stalkH = dh < Math.max(headR, o.r) * 1.15 ? 0 : Math.min(stalkH, o.c[1] - (headR + o.r) * 0.5 - sp.p[1]) }
+      if (stalkH < H * 0.12 || heads.some(o => clash(o) >= 0)) continue
+      heads.push({ c: top(stalkH), r: headR })
       const style = pStyle === 'mixed' ? (i % 3 === 0 ? 'disc' : 'palm') : pStyle
       wortParasol(ctx, m, sp.p, sp.dir, stalkH, headR, { style, rays: rayCount, phase: i / nParasols })
     }
     // Toothed splash-cups brimming with tilted glowing gemmae discs along the midribs.
-    const nCups = Math.round(g.cups)
+    const nCups = Math.round(g.cups), cups = []
     for (let i = 0; i < nCups && spots.length; i++) {
-      const sp = spots[(Math.floor(i * 1.618 * spots.length / nCups) + 1) % spots.length]
-      const cupP = add(sp.p, [rng.range(-0.04, 0.04) * H, 0, rng.range(-0.04, 0.04) * H])
-      if (used.some(u => dist(u, cupP) < H * 0.09)) continue
-      used.push(cupP)
-      gemCup(ctx, m, cupP, norm([rng.range(-0.15, 0.15), 1, rng.range(-0.15, 0.15)]), H * rng.range(0.065, 0.115), {
+      const tilt = norm([rng.range(-0.15, 0.15), 1, rng.range(-0.15, 0.15)]), size = H * rng.range(0.065, 0.115), j0 = Math.floor(i * 1.618 * spots.length / nCups) + 1
+      // On the midrib itself, its rim inside the lobe's raised margin, clear of every stalk, every other cup's rim and any lobe
+      // lying across it: a crowded spot passes the cup on to the next.
+      let sp, cupP, cupR
+      for (let t = 0; t < spots.length && !sp; t++) {
+        const s = spots[(j0 + t) % spots.length], r = Math.min(size, s.w * 0.8), p = s.p
+        const over = ribbons.some(rb => rb !== s.rb && rb.pts.some(q => Math.hypot(q[0] - p[0], q[2] - p[2]) < r * 0.8 + rb.w * 0.4))
+        if (!over && !used.some(u => dist(u, p) < Math.max(H * 0.09, r * 1.3)) && !cups.some(c => dist(c.p, p) < (c.r + r) * 1.2)) { sp = s; cupP = p; cupR = r }
+      }
+      if (!sp) continue
+      used.push(cupP); cups.push({ p: cupP, r: cupR })
+      gemCup(ctx, m, cupP, tilt, cupR, {
         teeth: rng.int(11, 16), discs: rng.int(7, 13), phase: i / nCups,
       })
     }
@@ -360,11 +378,21 @@ defineFamily({
         const rx = R * rng.range(0.22, 0.31)
         pads.push({ c: [Math.cos(a) * ringR, raftY + (i % 2) * H * 0.018, Math.sin(a) * ringR], dir: [Math.cos(a), 0, Math.sin(a)], rx, rz: rx * 0.86, th: rx * 0.28, q: 0.65 })
       }
-      // Translucent floating gas-bladders glowing in the central lagoon eye (ride along at along = 0).
+      // Translucent floating gas-bladders glowing in the central lagoon eye (ride along at along = 0), each tethered to the
+      // nearest pad of the ring by a stolon, so the raft stays one piece.
+      const eye = []
       for (let i = 0; i < 5; i++) {
-        const a = i * GOLDEN, q = Math.sqrt((i + 0.3) / 5) * R * 0.32, br = R * rng.range(0.09, 0.14), ph = i * 0.2
+        const a = i * GOLDEN, q = Math.sqrt((i + 0.3) / 5) * R * 0.32, xz = [Math.cos(a) * q, Math.sin(a) * q], ph = i * 0.2
+        let br = R * rng.range(0.09, 0.14); for (const e of eye) br = Math.min(br, (Math.hypot(xz[0] - e.c[0], xz[1] - e.c[2]) - e.r) * 0.8) // never into each other
+        for (const d of pads) br = Math.min(br, (Math.hypot(xz[0] - d.c[0], xz[1] - d.c[2]) - Math.max(d.rx, d.rz) * 1.05) * 0.85) // nor into the ring
+        if (br < R * 0.04) continue
+        const c = [xz[0], raftY + br * 0.2, xz[1]]; eye.push({ c, r: br })
         m.at().bind(0, ph)
-        ride(m, () => [0, 0, ph], () => ball(ctx, m, [Math.cos(a) * q, raftY + br * 0.2, Math.sin(a) * q], br, [0, 1, 0], { clear: true, tone: 0.6, glow: 0.65, seed: i * 0.3 }))
+        ride(m, () => [0, 0, ph], () => ball(ctx, m, c, br, [0, 1, 0], { clear: true, tone: 0.6, glow: 0.65, seed: i * 0.3 }))
+        const pd = pads.reduce((b, d) => Math.hypot(d.c[0] - c[0], d.c[2] - c[2]) < Math.hypot(b.c[0] - c[0], b.c[2] - c[2]) ? d : b), e = [pd.c[0], pd.c[1] - pd.th * 0.5, pd.c[2]]
+        const link = [c, [mix(c[0], e[0], 0.5), Math.min(c[1], e[1]) - br * 0.5, mix(c[2], e[2], 0.5)], e]
+        m.at()
+        tube(m, link, { keepRoot: true, sides: 5, cap: 'none', radius: () => R * 0.02, paint: t => m.root(link[Math.min(2, Math.round(t * 2))], [0, 1, 0], false).bind(0, 0.1).flex(0, 0, 0.1).skin(0.5, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow, 0.25 * ctx.lit) })
       }
     } else {
       // 'archipelago' or 'lilypad': golden-spiral rosette of shingled buoyant air-pads.
@@ -404,7 +432,7 @@ defineFamily({
     for (let i = 0; i < nPods; i++) {
       const pd = pads[i % pads.length], rPod = pd.rx * rng.range(0.16, 0.26), ph = i / nPods
       m.at().bind(0, ph)
-      ride(m, () => [0, 0, ph], () => ball(ctx, m, [pd.c[0] + rng.range(-0.3, 0.3) * pd.rx, pd.c[1] - pd.th * 1.15 - rPod * 0.4, pd.c[2] + rng.range(-0.3, 0.3) * pd.rz], rPod, [0, -1, 0], {
+      ride(m, () => [0, 0, ph], () => ball(ctx, m, [pd.c[0] + rng.range(-0.15, 0.15) * pd.rx, pd.c[1] - pd.th * 1.15 - rPod * 0.4, pd.c[2] + rng.range(-0.15, 0.15) * pd.rz], rPod, [0, -1, 0], {
         clear: true, tone: 0.55, glow: 0.6, seed: i * 0.41, dent: 0.05,
       }))
     }
@@ -412,9 +440,9 @@ defineFamily({
     const nRoots = Math.round(g.tendrils), kinds = ctx.once('roots', r => [r.pick(['feather', 'fork', 'feather']), r.pick(['bead', 'thread', 'coil'])])
     for (let i = 0; i < nRoots; i++) {
       const pd = pads[i % pads.length]
-      const a = i * GOLDEN, ox = Math.cos(a) * pd.rx * 0.45, oz = Math.sin(a) * pd.rz * 0.45
-      const rootP = [pd.c[0] + ox, pd.c[1] - pd.th * 0.85, pd.c[2] + oz]
-      const maxLen = Math.max(H * 0.12, rootP[1] - H * 0.04)
+      const a = i * GOLDEN, ox = Math.cos(a) * pd.rx * 0.6, oz = Math.sin(a) * pd.rz * 0.6 // out from the pods under the middle
+      const rootP = [pd.c[0] + ox, pd.c[1] - pd.th * 0.72, pd.c[2] + oz] // just inside the pad's underside, so it grows out of it
+      const maxLen = Math.max(H * 0.12, rootP[1] - H * 0.1) // the raft hovers: its roots and the drops at their tips stay clear of the ground
       const taper = mix(1, 0.42, clamp(pd.q))
       const L = Math.min(maxLen, H * 0.58 * g.tendrilLength * taper * rng.range(0.7, 1.12))
       m.at().bind(0, i / nRoots)
@@ -476,7 +504,8 @@ defineFamily({
     const baseCount = kind === 'cascade' ? Math.max(3, Math.round(nStems * 0.55)) : nStems
     for (let i = 0; i < baseCount; i++) {
       const a = i * GOLDEN + rng.range(-0.2, 0.2), q = Math.sqrt((i + 0.4) / baseCount)
-      const foot = kind === 'ribbon' ? [Math.cos(a) * q * H * 0.14 - drift[0] * H * 0.25, H * 0.02, Math.sin(a) * q * H * 0.14 - drift[2] * H * 0.25] : [Math.cos(a) * q * H * 0.09, H * 0.01, Math.sin(a) * q * H * 0.09]
+      // Every stem stands in the soil, not just above it.
+      const foot = kind === 'ribbon' ? [Math.cos(a) * q * H * 0.14 - drift[0] * H * 0.25, -r0 * 0.3, Math.sin(a) * q * H * 0.14 - drift[2] * H * 0.25] : [Math.cos(a) * q * H * 0.09, -r0 * 0.3, Math.sin(a) * q * H * 0.09]
       const lean = q * mix(0.25, 0.85, g.spread)
       const d0 = norm(add([Math.cos(a) * lean, 1, Math.sin(a) * lean], mul(drift, kind === 'ribbon' ? 0.9 : 0.25)))
       growStem(foot, d0, H * mix(1.06, 0.62, q) * rng.range(0.84, 1.15), r0 * mix(1.15, 0.75, q), 0, i / baseCount, 0)
@@ -530,7 +559,8 @@ defineFamily({
     const R = H * 0.48, moundH = H * g.mound, seed = rng.range(0, 80)
 
     // 1. Irregular multi-hued velvety moss cushion base (180 tris in lo).
-    const { heightAt, edgeR } = carpetBase(ctx, m, R, moundH, kind, seed)
+    // Everything stands just under the carpet as it is drawn, not on the smooth field it samples.
+    const { edgeR, meshAt } = carpetBase(ctx, m, R, moundH, kind, seed), heightAt = (x, z) => meshAt(x, z) - H * 0.0025
 
     // 2. Scattered satellite clumps breaking up the outer perimeter (6 * 28 = 168 tris in lo).
     const nClumps = lo ? 6 : rng.int(10, 14), clumps = []
@@ -548,7 +578,7 @@ defineFamily({
     const spotOnClump = (cl, radFrac = 0.55) => {
       const a = rng.range(0, TAU), r = cl.r * rng.range(0.08, radFrac)
       const x = cl.cx + Math.cos(a) * r, z = cl.cz + Math.sin(a) * r
-      return { p: [x, cl.heightAt(x, z), z], up: norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]) }
+      return { p: [x, cl.heightAt(x, z) - H * 0.0025, z], up: norm([rng.range(-0.22, 0.22), 1, rng.range(-0.22, 0.22)]) }
     }
 
     // 3. Ruffled foliose lichen crusts with glowing apothecium dots (5 * 52 = 260 tris in lo).
@@ -710,7 +740,7 @@ defineFamily({
         }
       }
       pts.forEach((p, idx) => { if (idx % 2 === 0) laid.push({ p, ph }) })
-      cords.push({ path, along0, end, ph, level })
+      cords.push({ path, pts, along0, end, ph, level })
       if (level < 3) {
         const kids = rng.int(1, 2) + (level === 0 && rng.chance(0.45) ? 1 : 0)
         for (let k = 0; k < kids; k++) {
@@ -768,12 +798,13 @@ defineFamily({
         const sideSign = idx % 2 ? 1 : -1
         // Blade faces lightDir blended with outward stone normal so leaves shingle toward the light without clipping stone.
         const face = norm(add(mul(s.n, 0.65), mul(lightDir, 0.55)))
-        const growY = norm(sub(add(mul(latN, sideSign * 0.85), add(mul(stemD, 0.42), [0, 0.25, 0])), mul(face, dot(add(mul(latN, sideSign * 0.85), mul(stemD, 0.42)), face) * 0.7)))
+        const growY = norm(add(sub(add(mul(latN, sideSign * 0.85), add(mul(stemD, 0.42), [0, 0.25, 0])), mul(face, dot(add(mul(latN, sideSign * 0.85), mul(stemD, 0.42)), face) * 0.7)), mul(s.n, 0.22))) // standing a little off the wall, so a curved stone does not catch its tip
         const z = norm(sub(face, mul(growY, dot(face, growY)))), x = cross(growY, z)
         if (len(x) < 1e-4) continue
         const sz = H * g.leafSize * rng.range(0.68, 1.18) * (1.14 - c.level * 0.14)
         m.bind(0, c.ph)
-        vineLeaf(ctx, m, { o: mad(s.p, s.n, r0 * 0.75), x: norm(x), y: growY, z }, sz, leafStyle, { phase: c.ph + i * 0.03, tone: rng.range(-0.08, 0.14) })
+        // From the cord's own centreline: the blade begins 0.12 of its size out, so it is set back to begin inside the cord.
+        vineLeaf(ctx, m, { o: mad(c.pts[Math.min(i, c.pts.length - 1)], growY, -sz * 0.1), x: norm(x), y: growY, z }, sz, leafStyle, { phase: c.ph + i * 0.03, tone: rng.range(-0.08, 0.14) })
       }
     }
     // Delicate hanging vine curtains draping down across arch openings and broken stone edges.
@@ -785,9 +816,10 @@ defineFamily({
       const maxL = Math.max(H * 0.12, anchor.p[1] - H * 0.05)
       const cLen = Math.min(maxL, H * rng.range(0.24, 0.48))
       m.at().bind(0, i / Math.max(1, nCurt))
-      arm(ctx, m, mad(anchor.p, anchor.n, r0), norm([anchor.n[0] * 0.35, -1, anchor.n[2] * 0.35]), cLen, r0 * 0.58, {
+      const from = m.n, line = arm(ctx, m, mad(anchor.p, anchor.n, r0), norm([anchor.n[0] * 0.35, -1, anchor.n[2] * 0.35]), cLen, r0 * 0.58, {
         kind: i % 2 ? 'bead' : 'thread', phase: i / Math.max(1, nCurt), goal: [0, -1, 0], pull: 3.2, wob: 0.18, sway: 0.24,
       })
+      asStem(m, from, line) // it hangs: sways and swells, never stretches down the wall
     }
     m.at()
   },
@@ -812,16 +844,15 @@ defineFamily({
     renderHost(ctx, m, S, { cell: R / (ctx.detail > 0.6 ? 19 : 10), o: S.o, wood: false, cut: true, strata: 0.65 })
     const placed = []
     // Pick well-distributed upward- and shoulder-facing points on the boulder skin.
-    const findSpot = (ang, elev, minGap, minY = H * 0.08, minNy = 0.08) => {
-      for (let t = 0; t < 12; t++) {
-        const a = ang + t * 0.45, q = elev + t * 0.04
+    const findSpot = (ang, elev, minGap, minY = H * 0.08, minNy = 0.08, any = true) => {
+      for (let t = 0; t < 30; t++) {
+        const a = ang + t * 0.45, q = elev + (t % 12) * 0.04 + Math.floor(t / 12) * 0.13
         const guess = [Math.cos(a) * R * 1.45 * Math.sin(q), R * (0.45 + 1.35 * Math.cos(q)), Math.sin(a) * R * 1.45 * Math.sin(q)]
         const hit = S.pull(guess)
-        if (hit.p[1] < minY || hit.n[1] < minNy) continue
-        if (!placed.some(u => dist(u, hit.p) < minGap)) return hit
+        if (hit.p[1] < minY || hit.n[1] < minNy || Math.abs(S.f(...hit.p)) > R * 0.01) continue // only points truly on the stone
+        if (!placed.some(u => dist(u.p, hit.p) < minGap + u.r)) return hit // clear of what is already there and of its reach
       }
-      const fallback = S.pull([Math.cos(ang) * R * 0.4, R * 1.8, Math.sin(ang) * R * 0.4])
-      return { p: [fallback.p[0], Math.max(minY, fallback.p[1]), fallback.p[2]], n: fallback.n }
+      return any ? S.pull([Math.cos(ang) * R * 0.4, R * 1.8, Math.sin(ang) * R * 0.4]) : null // on the stone, never lifted off it; or nowhere if it must keep clear
     }
     // 1. Lobed boulder-hugging lichen crusts with contrasting glowing apothecia discs.
     const nCrusts = Math.round(g.crusts)
@@ -833,21 +864,22 @@ defineFamily({
     const nRos = Math.round(g.rosettes)
     for (let i = 0; i < nRos; i++) {
       const isHero = i === 0
-      const hit = isHero ? findSpot(rng.range(0, TAU), 0.16, R * 0.1, H * 0.22, 0.35) : findSpot(i * GOLDEN + 0.5, rng.range(0.32, 0.92), R * 0.34, H * 0.16, 0.22)
-      placed.push(hit.p)
-      const rosR = R * (isHero ? rng.range(0.38, 0.48) : rng.range(0.18, 0.3))
-      const localOpen = clamp(g.open + rng.range(-0.14, 0.14))
-      resurrectRosette(ctx, m, mad(hit.p, hit.n, R * 0.012), hit.n, rosR, localOpen, {
+      const hit = isHero ? findSpot(rng.range(0, TAU), 0.16, R * 0.1, H * 0.22, 0.35) : findSpot(i * GOLDEN + 0.5, rng.range(0.32, 0.92), R * 0.34, H * 0.16, 0.22, false)
+      const rosR = R * (isHero ? rng.range(0.38, 0.48) : rng.range(0.18, 0.3)), localOpen = clamp(g.open + rng.range(-0.14, 0.14))
+      if (!hit) continue
+      placed.push({ p: hit.p, r: rosR * 1.2 })
+      resurrectRosette(ctx, m, mad(hit.p, hit.n, -R * 0.015), hit.n, rosR, localOpen, { // its heart sunk in the stone, so it sits on it
         fronds: isHero ? 34 : 22, phase: i / nRos,
       })
     }
     // 3. Corrugated desert spore cups filled with glossy glowing spore-eggs on shoulders and ledges.
     const nCups = Math.round(g.cups)
     for (let i = 0; i < nCups; i++) {
-      const hit = findSpot(i * GOLDEN + 2.2, rng.range(0.45, 1.05), R * 0.18, H * 0.12, 0.15)
-      placed.push(hit.p)
+      const hit = findSpot(i * GOLDEN + 2.2, rng.range(0.45, 1.05), R * 0.18, H * 0.12, 0.15, false), cupR = R * rng.range(0.085, 0.145)
+      if (!hit) continue
       const up = norm(add(hit.n, [0, 0.65, 0]))
-      stoneCup(ctx, m, mad(hit.p, hit.n, -R * 0.01), up, R * rng.range(0.085, 0.145), g.open, { phase: i / nCups })
+      placed.push({ p: hit.p, r: cupR * 1.2 })
+      stoneCup(ctx, m, mad(hit.p, hit.n, -R * 0.01), up, cupR, g.open, { phase: i / nCups })
     }
     // On split boulders, a few fine glowing mineral-lichen veins trace out of the central fissure.
     if (kind === 'split') {

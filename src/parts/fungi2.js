@@ -78,6 +78,12 @@ export function morelCap(ctx, m, f, capR, capH, { pits = 48, depth = 0.34, shape
     }
     return { f1, f2, hit }
   }
+  const fieldAt = (X, Y, Z) => { // the same field the cap is drawn from
+    const d = envD(X, Y, Z), list = grid.near(X, Y, Z, gapEst * 2.4); if (!list.length) return d
+    const { f1, f2, hit } = evalPit(list, X, Y, Z); if (!hit) return d
+    const edge = (f2 - f1) * 0.5, cw = Math.max(hit.gap * 0.11, cell * 0.85)
+    return d + hit.pitD * smooth(cw * 0.55, hit.gap * 0.36, edge) - Math.min(cell * 0.65, hit.gap * 0.08) * (1 - smooth(0, cw * 1.4, edge))
+  }
   m.at(f, 1).bind(bindFlex, bindPhase)
   implicit(m, {
     min: [-maxR, -cell * 2, -maxR], max: [maxR, capH + cell * 2, maxR], cell,
@@ -112,7 +118,10 @@ export function morelCap(ctx, m, f, capR, capH, { pits = 48, depth = 0.34, shape
   for (let i = 0; i < maxLit; i++) {
     const e = cellsList[i]; if (Math.abs(e.yn) > 0.84 || e.pitD < capR * 0.08) continue
     const wOff = sub(warp(e.p[0], e.p[1], e.p[2]), e.p)
-    const floorP = mad(mad(e.p, wOff, -0.75), e.n, -e.pitD * 0.8), sz = Math.max(e.gap * 0.14, capR * 0.04), ph = (e.id * 0.37) % 1
+    // The floor of the pit, found along its normal in the field the cap is drawn from, and the organ set just into it.
+    const c0 = mad(e.p, wOff, -0.75); let depthIn = -e.pitD * 0.4
+    for (let k = 0; k <= 32; k++) { const sAt = -e.pitD * 1.6 + k / 32 * e.pitD * 2; if (fieldAt(...mad(c0, e.n, sAt)) >= 0) { depthIn = sAt; break } }
+    const sz = Math.max(e.gap * 0.14, capR * 0.04), floorP = mad(c0, e.n, depthIn - sz * 0.35), ph = (e.id * 0.37) % 1
     if (organKind === 'tuft') {
       const b = perp(e.n), c = cross(e.n, b)
       for (let k = 0; k < 3; k++) {
@@ -382,15 +391,19 @@ export function brainMass(ctx, m, { barkBalls, jellyBalls, heartPos, R, foldFreq
       m.glow(pal.glow, nearHeart * smooth(-0.1, 0.5, -k) * 0.38 * ctx.lit)
     },
   })
-  // Lit solid inner heart and glowing core nodules visible through the translucent jelly.
+  // Lit solid inner heart and glowing core nodules visible through the translucent jelly, grown like the jelly round them so they swell together.
   m.at().bind(0.08, 0.2)
   const coreN = Math.min(jellyBalls.length, 5)
   for (let i = 0; i < coreN; i++) {
     const jb = jellyBalls[i], cr = jb.r * 0.44
-    turned(m, [jb.p[0], Math.max(cr * 0.5, jb.p[1] - cr * 0.8), jb.p[2]], safeDir(sub(jb.p, heartPos)), cr, PROFILES.ball, {
+    const c = [jb.p[0], Math.max(cr * 0.5, jb.p[1] - cr * 0.8), jb.p[2]]
+    turned(m, c, safeDir(sub(jb.p, heartPos)), cr, PROFILES.ball, {
       sides: ctx.sides(10),
-      paint: v => m.root(heartPos, [0, 1, 0], true).bind(0.08, 0.2).flex(0).skin(0.75, 0.9).ink(pal.throat).glow(i % 2 ? pal.glow : pal.glow2, (0.65 + 0.35 * v) * ctx.lit),
+      paint: v => m.root([c[0] * 0.5, Math.min(c[1], R * 0.4), c[2] * 0.5], [0, 1, 0], false).bind(0.03, 0.1).flex(0).skin(0.75, 0.9).ink(pal.throat).glow(i % 2 ? pal.glow : pal.glow2, (0.65 + 0.35 * v) * ctx.lit),
     })
+    // A lit vein from each nodule down into the nearest lobe of bark, so it hangs in the jelly on something.
+    const o = mad(c, safeDir(sub(jb.p, heartPos)), cr), to = barkBalls.reduce((b, k) => dist(k.p, o) < dist(b.p, o) ? k : b).p, mid = [mix(o[0], to[0], 0.5), mix(o[1], to[1], 0.5) - cr * 0.3, mix(o[2], to[2], 0.5)]
+    tube(m, [o, mid, to], { sides: 5, cap: 'round', keepRoot: true, radius: t => cr * mix(0.2, 0.32, t), paint: (t, a, p) => m.root([p[0] * 0.5, Math.min(p[1], R * 0.4), p[2] * 0.5], [0, 1, 0], false).bind(0.03, 0.1).flex(0).skin(0.7, 0.85).ink(pal.throat).glow(pal.glow, (0.5 - t * 0.3) * ctx.lit) })
   }
   // Deeply folded wet translucent jelly outer mass (glass implicit).
   const kf = foldFreq / Math.max(R, 0.05), wf = kf * 0.38
@@ -414,7 +427,7 @@ export function brainMass(ctx, m, { barkBalls, jellyBalls, heartPos, R, foldFreq
       const crest = 1 - smooth(0.12, 0.88, absG), sulcus = smooth(0.22, 1.05, absG)
       const t = clamp((y - heartPos[1] + R) / (R * 2.2))
       const col = mixRgb(pal.discAt(clamp(0.18 + crest * 0.65 + t * 0.18)), pal.rim, crest * 0.32)
-      m.root(heartPos, [0, 1, 0], true).bind(0.12, 0.2).flex(R * 0.03, crest, 0.2)
+      m.root([x * 0.5, Math.min(y, R * 0.4), z * 0.5], [0, 1, 0], false).bind(0.03, 0.1).flex(R * 0.03, crest, 0.2) // grown like the bark it lies on: they swell together
       m.skin(mix(0.45, 0.84, sulcus), 0.98, 0.18)
       m.ink(ctx.mark(col, [x, y, z], t), 0.65 + 0.35 * smooth(-0.6, 0.8, ny))
       m.glow(sulcus > 0.45 ? pal.glow : pal.glow2, clamp(sulcus * 0.82 + 0.14) * ctx.lit)
@@ -443,13 +456,13 @@ export function weepLump(ctx, m, cushions, R, { pores = 32, toothLen = 0.055, se
       const hit = baseBody.pull(probe)
       if (!hit || hit.n[1] < 0.25 || hit.p[1] < H * 0.12) return
       const dr = c.r * mix(0.14, 0.055, q) * rng.range(0.7, 1.35)
-      if (poreList.some(e => dist(e.p, hit.p) < (e.dr + dr) * 1.15)) return
+      if (Math.abs(baseBody.f(...hit.p)) > R * 0.01 || poreList.some(e => dist(e.p, hit.p) < (e.dr + dr) * 1.15)) return // only on the body itself
       poreList.push({ p: hit.p, n: safeDir(hit.n), dr, q, ph: (i * 0.31 + a / TAU) % 1 })
     }, rng.range(0, TAU))
     // A few heavy drops swelling off the rolled velvet rim.
     for (let k = 0; k < 3; k++) {
       const a = k * 2.1 + rng.range(0, TAU), probe = [c.p[0] + Math.cos(a) * c.r * 1.45, c.p[1] + c.r * 0.05, c.p[2] + Math.sin(a) * c.r * 1.45]
-      const hit = baseBody.pull(probe); if (hit && hit.p[1] > H * 0.16) rimDrops.push({ p: hit.p, n: safeDir(add(hit.n, [0, -0.5, 0])), dr: c.r * rng.range(0.08, 0.13), ph: rng.next() })
+      const hit = baseBody.pull(probe); if (hit && hit.p[1] > H * 0.16 && Math.abs(baseBody.f(...hit.p)) < R * 0.01) rimDrops.push({ p: hit.p, n: safeDir(add(hit.n, [0, -0.5, 0])), dr: c.r * rng.range(0.08, 0.13), ph: rng.next() })
     }
   }
   const pGrid = new PointGrid(Math.max(R * 0.35, 0.05))
@@ -486,11 +499,12 @@ export function weepLump(ctx, m, cushions, R, { pores = 32, toothLen = 0.055, se
   })
   // Large lit jewel drops swelling out of every pore and quivering.
   const drawDrop = (p, n, dr, ph, droop = false) => {
-    const f = frame(mad(p, n, -dr * 0.18), droop ? safeDir(add(n, [0, -0.7, 0])) : n)
+    const f = frame(mad(p, n, -dr * 0.45), droop ? safeDir(add(n, [0, -0.7, 0])) : n) // seated in its pore
     const nu = ctx.k(14, 7), nv = ctx.k(9, 5)
     m.at(f, dr).bind(0.15, ph)
     // Bright glowing inner nectar core.
-    turned(m, [0, 0.15, 0], [0, 1, 0], 0.58, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(0.32, v, ph).skin(0.8, 1).ink(pal.throat).glow(pal.glow2, (0.72 + 0.28 * v) * ctx.lit) })
+    // Rooted through the drop's foot into the body.
+    turned(m, [0, -0.12, 0], [0, 1, 0], 0.58, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(0.32, v, ph).skin(0.8, 1).ink(pal.throat).glow(pal.glow2, (0.72 + 0.28 * v) * ctx.lit) })
     // Plump glossy translucent outer droplet skin.
     surface(m, nu, nv, (u, v) => {
       const a = u * TAU, b = v * Math.PI, stretch = droop ? 1.48 : 0.92 + 0.16 * v
@@ -513,7 +527,7 @@ export function weepLump(ctx, m, cushions, R, { pores = 32, toothLen = 0.055, se
       const rr = mix(c.r * 0.52, c.r * 1.12, q)
       const probe = [c.p[0] + Math.cos(a) * rr, c.p[1] - c.r * 0.55, c.p[2] + Math.sin(a) * rr]
       const hit = baseBody.pull(probe)
-      if (!hit || hit.n[1] > -0.14 || hit.p[1] < tSz * 4.2 + H * 0.015) return
+      if (!hit || hit.n[1] > -0.14 || hit.p[1] < tSz * 4.2 + H * 0.015 || Math.abs(baseBody.f(...hit.p)) > R * 0.01) return // only on the body itself
       const sz = tSz * mix(1.15, 0.62, q) * rng.range(0.8, 1.2)
       m.bind(clamp(hit.p[1] / H * 0.18), a / TAU)
       turned(m, mad(hit.p, hit.n, -sz * 0.25), safeDir([hit.n[0] * 0.15, -1, hit.n[2] * 0.15]), sz, toothProf, {
@@ -639,7 +653,7 @@ export function tuftCap(ctx, m, base, outDir, L, capR, age, style, { placePhase 
       const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU
       const stripe = 0.5 + 0.5 * Math.sin(a * ribs), edge = q.under ? smooth(0.55, 1, q.s) : 1 - smooth(0, 0.38, q.s)
       const c = q.under ? pal.discAt(0.35 + q.s * 0.55) : mixRgb(pal.backAt(clamp(0.2 + q.s * 0.55)), pal.rim, edge * 0.5 + stripe * 0.2)
-      m.bind(flexTop, bindPhase).flex(capR * 0.45, q.under ? q.s : 1 - q.s * 0.7, placePhase)
+      m.bind(flexTop, bindPhase).flex(mix(L * 0.08, capR * 0.45, q.under ? q.s : 1 - q.s), 1, placePhase) // swings as the stalk's top does, more towards its rim
       m.skin(q.under ? 0.82 : 0.68, 0.45).ink(c, q.under ? 0.6 + 0.4 * q.s : 0.72 + 0.28 * q.s)
       m.glow(q.under ? pal.glow : pal.glow2, clamp((q.under ? 0.62 + q.s * 0.32 : edge * 0.78 + (1 - open) * 0.38) * (0.75 + 0.25 * stripe)) * ctx.lit)
     },
@@ -694,7 +708,7 @@ export function truffleGlobe(ctx, m, c, R, { warts = 7.5, split = false, splitDi
     const halfC = mad(hingeP, safeDir(rotate(baseF.y, hingeAxis, rotA)), R * 0.82)
     centres.push({ c: halfC, n: cutN })
     const halfF = frame(halfC, cutN, hingeAxis)
-    m.at(halfF, R).bind(0.04, phase)
+    m.at(halfF, R).anchor(hingeP, baseF.y).bind(0.04, phase) // both halves pivot on the hinge: they beat together and never part there
     surface(m, nu, A + B, (u, v) => {
       const a = u * TAU, k = v * (A + B)
       if (k <= A) {
@@ -734,7 +748,7 @@ export function truffleGlobe(ctx, m, c, R, { warts = 7.5, split = false, splitDi
     const pA = add(centres[0].c, add(mul(hingeAxis, zOff), mul(baseF.y, dOff * 0.35)))
     const pB = add(centres[1].c, add(mul(hingeAxis, zOff), mul(baseF.y, dOff * 0.35)))
     const mid = mad(mul(add(pA, pB), 0.5), baseF.y, -R * rng.range(0.08, 0.24))
-    tube(m, safePath(curve([pA, mid, pB], 7)), { sides: 5, radius: t => R * 0.014 * (1.2 - 0.5 * Math.sin(Math.PI * t)), paint: t => m.bind(0.04, phase).flex(R * 0.05, Math.sin(Math.PI * t), i * 0.17).skin(0.75, 0.8).ink(pal.threadAt(t)).glow(pal.glow2, 0.85 * ctx.lit) })
+    tube(m, safePath(curve([pA, mid, pB], 7)), { sides: 5, keepRoot: true, radius: t => R * 0.014 * (1.2 - 0.5 * Math.sin(Math.PI * t)), paint: t => m.root(hingeP, baseF.y, true).bind(0.04, phase).flex(R * 0.05, Math.sin(Math.PI * t), i * 0.17).skin(0.75, 0.8).ink(pal.threadAt(t)).glow(pal.glow2, 0.85 * ctx.lit) })
   }
   m.at()
 }
@@ -821,7 +835,7 @@ export function ringMushroom(ctx, m, base, outDir, scale, spec, { ringPhase = 0 
     loop: true,
     paint: (u, v, p) => {
       const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU, gill = 0.5 + 0.5 * Math.sin(a * spec.ribs)
-      m.bind(flexTop, ringPhase).flex(capR * 0.25, q.zone === 2 ? 1 - q.s : q.s, ringPhase)
+      m.bind(flexTop, ringPhase).flex(mix(L * 0.08, capR * 0.25, q.zone === 2 ? 1 - q.s : q.s), 1, ringPhase) // swings as the stalk's top does, more towards its rim
       if (q.zone === 0) {
         m.skin(0.75, 0.45).ink(pal.discAt(0.3 + q.s * 0.65), 0.52 + 0.48 * gill)
         m.glow(pal.glow, (0.38 + 0.52 * gill * (0.4 + 0.6 * q.s)) * ctx.lit)
@@ -903,7 +917,7 @@ export function parasolCap(ctx, m, base, sailDir, stemH, stemR, capR, { ringAt =
     loop: true,
     paint: (u, v, p) => {
       const q = prof[Math.round(v * (prof.length - 1))], a = u * TAU, gill = 0.5 + 0.5 * Math.sin(a * ribs)
-      m.bind(flexTop, phase).flex(capR * 0.2, q.zone === 2 ? 1 - q.s : q.s, u)
+      m.bind(flexTop, phase).flex(capR * 0.2 * (q.zone === 2 ? 1 - q.s : q.s), 1, phase) // still where the stalk holds it, swinging towards its rim
       if (q.zone === 0) {
         m.skin(0.8, 0.35).ink(pal.discAt(0.45 + q.s * 0.45), 0.52 + 0.48 * gill)
         m.glow(pal.glow, (0.28 + 0.48 * gill * smooth(0.15, 0.9, q.s)) * ctx.lit)
@@ -1014,7 +1028,7 @@ export function starfallEgg(ctx, m, base, R, { stage = 2, nArms = 6, armLen = 3.
     const peel = Math.pow(smooth(0.35, 1, v), 1.5) * (0.45 + 0.55 * tear) * (stage === 2 ? 1.15 : 0.65)
     const r = (0.28 + 0.72 * Math.sin(Math.min(1, v * 1.15) * Math.PI * 0.55)) * (1 + peel * 0.68)
     const y = v * 1.18 * (0.72 + 0.28 * tear) - peel * 0.38
-    return [Math.cos(a) * r, Math.max(0.02, y), Math.sin(a) * r]
+    return [Math.cos(a) * r, Math.max(-0.02, y), Math.sin(a) * r] // its torn foot in the soil, not just above it
   }, {
     loop: true, thin: true,
     paint: (u, v, p) => {
@@ -1023,7 +1037,7 @@ export function starfallEgg(ctx, m, base, R, { stage = 2, nArms = 6, armLen = 3.
     },
   })
   // Glistening wet gelatinous spore heart deep inside the torn volva cup.
-  turned(m, [0, 0.14, 0], [0, 1, 0], 0.42, PROFILES.ball, { sides: ctx.sides(10), paint: v => m.bind(0.06, phase).flex(0.03, v, phase).skin(0.7, 0.98, 0.2).ink(pal.throat).glow(pal.glow, (0.35 + 0.55 * v) * ctx.lit) })
+  turned(m, [0, -0.02, 0], [0, 1, 0], 0.42, PROFILES.ball, { sides: ctx.sides(10), paint: v => m.bind(0.06, phase).flex(0.03, v, phase).skin(0.7, 0.98, 0.2).ink(pal.throat).glow(pal.glow, (0.35 + 0.55 * v) * ctx.lit) })
   m.at()
   // Long grooved arching arms studded with lit spore beads.
   const L = R * armLen, armW = R * mix(0.24, 0.16, clamp((nArms - 4) / 4)), steps = ctx.k(20, 9), a0 = rng.range(0, TAU)
@@ -1069,7 +1083,7 @@ export function starfallEgg(ctx, m, base, R, { stage = 2, nArms = 6, armLen = 3.
       const t = mix(0.14, 0.94, k / Math.max(1, nBeads - 1)), j = Math.min(N, Math.round(t * N)), f = armFs[j]
       const rA = armW * (1.15 - 0.82 * Math.pow(t, 0.78)), sgn = k % 2 ? 1 : -1
       const inDir = safeDir(add(mul(f.x, 0.84), mul(f.z, sgn * 0.46)))
-      const bp = mad(f.o, inDir, rA * 0.74), bSz = armW * mix(0.46, 0.22, t) * rng.range(0.82, 1.2)
+      const bp = mad(f.o, inDir, rA * 0.42), bSz = armW * mix(0.46, 0.22, t) * rng.range(0.82, 1.2) // inside the furrowed, flattened face, so each bead grows out of it
       turned(m, bp, inDir, bSz, PROFILES.bead, {
         sides: ctx.sides(7),
         paint: v => m.bind(0.08, phase).flex(L * 0.24, t, armPh).skin(0.82, 0.98, 0.25).ink(pal.nubAt(0.35 + v * 0.65), 0.6 + 0.4 * v).glow(k % 3 === 0 ? pal.glow : pal.glow2, (0.45 + 0.55 * v) * ctx.lit),
