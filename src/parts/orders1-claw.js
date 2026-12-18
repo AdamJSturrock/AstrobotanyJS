@@ -36,11 +36,11 @@ export function claw(ctx, m, p, d, out, L, open, o, { phase = 0, amp = 0.05, alo
   // Claws: the tube's end splits and each lobe curls back, lit inside.
   const end = pts[N], te = tan(N), x0 = perp(te), z0 = cross(te, x0), r = rad(1)
   for (let i = 0; i < o.lobes; i++) {
-    const a = i / o.lobes * TAU, s = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))), l = L * 0.36, K = 6, P = []; let b = mad(end, s, r * 0.8), f = norm(add(mul(te, 1), mul(s, 0.15 + open * 0.5)))
+    const a = i / o.lobes * TAU, s = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))), l = L * 0.36, K = ctx.k(6, 3), P = []; let b = mad(end, s, r * 0.8), f = norm(add(mul(te, 1), mul(s, 0.15 + open * 0.5)))
     for (let k = 0; k <= K; k++) { P.push(b); b = mad(b, f, l / K); f = steer(f, norm(mad(mul(te, -1), s, 1.2)), open * o.claw * 0.16) }
     tube(m, P, { sides: ctx.sides(5), cap: 'point', radius: t => r * 0.55 * (1 - t * 0.85), section: th => 0.6 + 0.4 * Math.abs(Math.cos(th)), paint: t => m.flex(amp, along + 0.1 + t * 0.05, phase).skin(0.7, 0.4).ink(mixc(pal.disc, pal.rim, t), 0.6 + 0.4 * t).glow(pal.glow, (0.15 + t * 0.25) * open * ctx.lit) })
   }
-  if (open > 0.4) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, s = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))); turned(m, mad(end, s, r * 0.3), norm(add(te, mul(s, 0.25))), L * 0.012, [[0.6, 0], [0.4, 10], [1.4, 12], [0, 14]], { sides: 4, paint: v => m.flex(amp, along + 0.12, phase).skin(0.6, 0.7).ink(v > 0.8 ? pal.tip : pal.threadAt(0.3)).glow(pal.glow2, v > 0.8 ? 0.9 * ctx.lit : 0) }) }
+  if (open > 0.4 && ctx.detail > 0.45) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, s = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))); turned(m, mad(end, s, r * 0.3), norm(add(te, mul(s, 0.25))), L * 0.012, [[0.6, 0], [0.4, 10], [1.4, 12], [0, 14]], { sides: 4, paint: v => m.flex(amp, along + 0.12, phase).skin(0.6, 0.7).ink(v > 0.8 ? pal.tip : pal.threadAt(0.3)).glow(pal.glow2, v > 0.8 ? 0.9 * ctx.lit : 0) }) }
 }
 
 /** A hand: a curved branch with claws standing along its upper side, open at the foot, buds towards the tip. */
@@ -66,6 +66,6 @@ export function beadstar(ctx, m, c, up, L, o, { phase = 0, amp = 0.05, along = 0
     const a = (i + 0.5) / 6 * TAU, e = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))), d = norm(add(mul(up, 1), mul(e, 0.6))), l = L * 0.55, top = mad(c, d, l)
     tube(m, [c, mad(c, d, l * 0.5), top], { sides: 4, radius: () => L * 0.012, paint: () => m.flex(amp, along, phase).skin(0.5, 0.5).ink(pal.threadAt(0.4)).glow() })
     turned(m, top, d, L * 0.04, PROFILES.ball, { sides: 6, paint: () => m.flex(amp, along, phase).skin(0.6, 0.8).ink(pal.tip).glow(pal.glow2, 0.5 * ctx.lit) })
-    for (let k = 0; k < o.chains; k++) { const t = rng.range(0.15, 0.8), s = norm(cross(d, rng.dir())); let b = mad(c, d, l * t); for (let j = 0; j < 5; j++) { b = mad(b, norm(add(s, mul(up, 0.3))), L * 0.025); turned(m, b, s, L * 0.011 * (1 - j * 0.1), PROFILES.ball, { sides: 4, paint: () => m.flex(amp, along, phase).skin(0.9, 0.9).ink(mixc(pal.disc, pal.thread, j / 5)).glow(pal.glow, (0.2 + j * 0.12) * ctx.lit) }) } }
+    for (let k = 0, kc = Math.min(o.chains, ctx.count(o.chains)); k < kc; k++) { const t = rng.range(0.15, 0.8), s = norm(cross(d, rng.dir())); let b = mad(c, d, l * t); for (let j = 0; j < 5; j++) { b = mad(b, norm(add(s, mul(up, 0.3))), L * 0.025); turned(m, b, s, L * 0.011 * (1 - j * 0.1), PROFILES.ball, { sides: 4, paint: () => m.flex(amp, along, phase).skin(0.9, 0.9).ink(mixc(pal.disc, pal.thread, j / 5)).glow(pal.glow, (0.2 + j * 0.12) * ctx.lit) }) } }
   }
 }
