@@ -20,7 +20,7 @@ export function hang(m, base, dir, rule, fn) { m.at().root(base, dir); m.held = 
 export const onTip = (base, L, A, ph, more = 0.5) => p => [A * (1 + more * clamp(dist(p, base) / L)), 1, ph]
 /** The rule for a part halfway up: it starts where the stalk is and lags behind it, tip last. */
 export const onSide = (base, L, A, t0, ph, k = 0.7) => p => [A, t0 + (1 - t0) * k * clamp(dist(p, base) / L), ph]
-/** Paint for things people made (posts, wires, pots): the pivot is the point itself, so they never sway, grow or wilt. */
+/** Paint for things people made (posts, wires, urns): the pivot is the point itself, so they never sway, grow or wilt. */
 export const made = (m, p) => m.root(p, [0, 1, 0], false).bind(0, 0).flex(0)
 /**
  * For a tube along frames fs: pin(t) makes the ring at t a stem that pivots on its own middle. A stalk built this way swells

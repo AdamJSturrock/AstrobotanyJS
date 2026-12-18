@@ -70,9 +70,9 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'herbpot', poster: 11, name: 'Herbpots', habitat: 'meadow', echo: 'mint, basil, lavender and rosemary',
-  about: 'Small fragrant clumps kept in a pot, a glazed bowl, a trough or a jar by the door. Square stems, leaves in pairs or stars, spikes of tiny lit flowers. Brush past and they flinch, and every flower flickers at once.',
-  height: [0.3, 0.8], skins: { plain: 4, mottled: 1 }, palettes: RICH, nouns: ['herb', 'pot', 'sprig', 'mint', 'thyme', 'posy'],
+  id: 'herbpot', poster: 11, name: 'Herbclumps', habitat: 'meadow', echo: 'mint, basil, lavender and rosemary',
+  about: 'Small fragrant clumps rooted straight in the soil, with dark earth or velvety moss at their feet. Square stems, leaves in pairs or stars, spikes of tiny lit flowers. Brush past and they flinch, and every flower flickers at once.',
+  height: [0.3, 0.8], skins: { plain: 4, mottled: 1 }, palettes: RICH, nouns: ['herb', 'clump', 'sprig', 'mint', 'thyme', 'posy'],
   genes: { spread: [0.3, 1], restless: [0.1, 0.4], spark: [0.3, 0.8], dots: [0, 0.4], run: [0.3, 0.7], signal: [0.2, 0.5], shy: [0.5, 1.5], veins: [0.2, 0.5], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0] },
   build: herbpot,
 })
