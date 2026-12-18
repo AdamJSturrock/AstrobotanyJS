@@ -9,6 +9,8 @@ import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
 export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth', 'roots'], temper: [] }
+/** Additive hooks registered by src/engines/ for chimeras, grammar plants and named species. */
+export const HOOKS = {}
 // Which part of a species each group of genes belongs to; a group not named here travels with the temperament.
 const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper', move: 'temper', touch: 'temper' }
 
@@ -33,16 +35,20 @@ export function resolve(partial = {}) {
   const family = FAMILIES.get(partial.family ?? rng.fork('family').pick(ids)); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${ids.join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
   for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3) }
+  if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3)
   const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
   const out = {
     family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
     form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
     palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? (Math.round(r.fork('hue').range(-14, 14)) || 0), genes: g, ...(partial.world ? { world: partial.world } : {}),
+    ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}),
   }
-  out.name = partial.name ?? nameSpecies(out); return out
+  HOOKS.resolve?.(out, partial)
+  out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out); return out
 }
 /** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth', 'temper']. */
 export function evolve(genome, seed, keep = []) {
+  const custom = HOOKS.evolve?.(genome, seed, keep); if (custom) return custom
   const p = { seed, family: genome.family, genes: {}, world: genome.world }, G = genesOf(FAMILIES.get(genome.family))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
   for (const k in G) if (keep.includes(GROUP[G[k].group] ?? 'temper')) p.genes[k] = genome.genes[k]
@@ -50,6 +56,7 @@ export function evolve(genome, seed, keep = []) {
 }
 /** Nudge the numbers of a species. amount 0..1. */
 export function vary(genome, seed, amount = 0.35) {
+  const custom = HOOKS.vary?.(genome, seed, amount); if (custom) return custom
   const r = new Rng('vary:' + seed), G = genesOf(FAMILIES.get(genome.family)), genes = {}
   for (const k in G) genes[k] = G[k].set ? clamp(genome.genes[k] + r.gauss() * (G[k].max - G[k].min) * amount, G[k].low, G[k].high) : genome.genes[k]
   return resolve({ ...genome, name: undefined, seed, genes, hue: genome.hue + r.gauss() * 40 * amount })
