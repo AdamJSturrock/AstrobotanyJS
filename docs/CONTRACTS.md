@@ -62,6 +62,30 @@ Touch is genes of the group `touch` (see `src/motion.js`): `shy` how strongly, `
 - A part draws in, closes and stretches about its pivot, as it feels the touch there. Tips lean, curl and stand out in their own swing, as they feel it where they rest. **A head on a soft stalk takes the stalk tip's `flex()`** (same amount and phase, `along` 1), so wind and touch carry them together.
 - Spines bristle by turning out from the stem: make them stiff (`flex(0)`) and set them straight on a stem, pointing out of it.
 
+## Age and growth order
+
+`birth` (when a vertex appears as `age` runs `0..1`) is separate from `flex` (how much it sways in wind or current). Both are packed into the existing `ride` and `rise` attributes with no new vertex buffers, and `src/motion.js` (`life`, `under`, `pose`) and `src/three/material.js` (`lifeNode`, `underNode`, `maskNode`) run the same law.
+
+- **Monotonic growth order:** `PlantMesh.finish()` builds shortest-path distance along each stem surface from its ground contact or parent join, and delays parts by organ role (`ROLE` in `src/motion.js`): stems lead, branches follow, leaves and covers follow, heads and flowers follow, spores and fruit come last, and tubers swell late (`0.32..0.96`). Nothing is born in mid-air before what it sits on.
+- **Roots grow with age:** `ROOTS` (`web`, `sprawl`, `stilts`, `buttress`, `loops`), `deepRoots`, and auto-detected root flares carry `ROLE.ROOT` with `flex = 0` (except stilts' upper trunk join). They grow outward from their foot (or trunk join for stilts) as `age` increases, thin at first, never swaying, matching the trunk girth at `along = 0` so root-trunk joins stay tight.
+- Custom parts may call `m.markRole(from, role)` or `m.markRoot(from, foot, stilt)`; otherwise `finish()` classifies stems, roots, leaves, flowers, fruit, tubers and spores automatically.
+
+## Seasons
+
+Four alien seasons (`SEASONS = ['Flush', 'Bloom', 'Spore', 'Dormant']`, `season(s)` in `src/motion.js`, `setSeason(s)` in `src/three/material.js`) act per plant and per organ role with zero per-frame CPU work (each plant's `seasonProfile` is computed once from its palette and family):
+
+- **Colour turn:** fresh and pale in Flush, full and saturated in Bloom, palette-driven hue turn with rust and procedural spots in Spore, and ashen or frosted (by palette coolness) in Dormant.
+- **Organs:** leaves and frills (`ROLE.LEAF`) thin by per-pivot hash in Spore, shrink to their pivots and fade by Dormant, and return in Flush (never floating); flowers (`ROLE.FLOWER`) open widest in Bloom and close after; fruit (`ROLE.FRUIT`, from `src/parts/fruits.js`) sets in Bloom, swells, ripens and glows in Spore, and is gone in Flush and Dormant; spores (`ROLE.SPORE`) puff and brighten in Spore.
+- **Glow:** bioluminescence dims in Dormant except for night-bloomers (`seasonProfile(genome).night`), which stay lit.
+
+## Life stage, death and leaf fall
+
+`src/parts/lifestage.js` registers three universal dials in `GENES` (group `stage`), defaulting to a healthy untouched adult (`stage: 0.4, fallen: 0, fall: 0`):
+
+- **`stage` (`0..1`):** Sprout (`0`), Young (`0.2`), Lush (`0.4`), Fruiting (`0.58`), Old (`0.72`), Dead (`0.88`), Relic (`1.0`). Dead plants extinguish glow, bleach and dry colours, crack skin, strip foliage, wither and droop heads around their pivots, and cleanly snap and seal a share of outer branches (pruning disconnected pieces so nothing floats). Relics further weather the husk and crust it with velvety moss, ruffled lichen rosettes, shelf brackets and small clustered fungi.
+- **`fallen` (`0..1`):** topples the dead plant along the ground, sprouts and exposes torn-up roots at its base, splays underside limbs along `y = 0`, and keeps the whole log grounded with zero floating pieces.
+- **`fall` (`0..1`):** harvests real canopy leaves (or synthesizes species leaves) into a GPU-animated falling-leaf pool (`ROLE.FALL`). Rest vertices lie flat in the litter (grounded, zero tear pairs); in motion, leaves detach from their canopy launch pivots, spiral, flutter and tumble down along a looping path (most active in Spore, never parked mid-air), settle into the litter and fade. Glowing flame-leaves (pinned on Fireleaf maples, `id: 'maple'`) gutter on landing and relight as embers before fading out.
+
 ## Art rules
 
 1. **Judge fresh seeds.** Draw eight seeds you have never looked at. A family is good when all eight are, not when one is.

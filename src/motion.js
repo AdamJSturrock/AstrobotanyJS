@@ -5,9 +5,13 @@
 //         heads beat like a jellyfish. Every vertex knows its pivot (root, axis) and whether it is stem or part.
 // sway(): what the air or the water does to it. In water everything leans and returns on one slow surge that travels through
 //         the colony, and tendrils follow late, tip last, the way an anemone's arms do. In air the push is one-sided, quicker, smaller.
-const { sin, cos, pow, max, min } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+import { PALETTES, paint } from './core/palette.js'
+
+const { sin, cos, pow, max, min, PI } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, fract = x => x - Math.floor(x)
 export const AIR = { water: 0, strength: 1, dir: 0.4, speed: 1 }
 export const WATER = { water: 1, strength: 1, dir: 0.4, speed: 1 }
+/** Vertex organ role packed into rise.w (3 bits): decides how age, seasons and leaf fall act on each piece. */
+export const ROLE = { STEM: 0, ROOT: 1, LEAF: 2, FLOWER: 3, FRUIT: 4, TUBER: 5, SPORE: 6, FALL: 7 }
 
 /**
  * Temperament, part of the genome (genes of the group "life"):
@@ -46,10 +50,79 @@ export function signal(flex, along, phase, t, who) {
   return ((1 - run - ring - spark - dots) + run * (0.12 + flow) + dots * (0.08 + dart) + ring * (0.12 + 2.2 * crest(phase, t, who)) + spark * (0.1 + 3 * bump(t * who.signal * (0.6 + phase * 2) + phase * 17, 14))) * (1 - who.throb * 0.6 + who.throb * 1.6 * knock(t * who.tempo - flex * 0.12))
 }
 
-/** Alien seasons, 0..4 and round again. open: how far parts are out, life: how much colour and sap is left, light: glow. */
+/** Alien seasons, 0..4 and round again. open: flower/part opening, life: colour saturation, light: glow,
+ *  flush/bloom/spore/dormant: smooth phase weights, foliage: leaf scale, fruit/ripe: fruiting cycle, puff: spore swell, fall: leaf fall rate. */
 export const SEASONS = ['Flush', 'Bloom', 'Spore', 'Dormant']
-const YEAR = { open: [0.72, 1, 0.9, 0.34], life: [1, 1, 0.72, 0.3], light: [0.7, 1, 1.5, 0.35] }
-export const season = s => { const i = Math.floor(s) % 4, t = ss(0.35, 1, s % 1), o = {}; for (const k in YEAR) o[k] = YEAR[k][i] + (YEAR[k][(i + 1) % 4] - YEAR[k][i]) * t; return o }
+const YEAR = {
+  open:    [0.68, 1.00, 0.64, 0.32],
+  life:    [0.92, 1.00, 0.76, 0.28],
+  light:   [0.72, 1.00, 1.48, 0.28],
+  flush:   [1.00, 0.00, 0.00, 0.00],
+  bloom:   [0.00, 1.00, 0.00, 0.00],
+  spore:   [0.00, 0.00, 1.00, 0.00],
+  dormant: [0.00, 0.00, 0.00, 1.00],
+  foliage: [0.82, 1.00, 0.45, 0.00],
+  fruit:   [0.00, 1.00, 1.18, 0.00],
+  ripe:    [0.00, 0.18, 1.00, 0.00],
+  puff:    [0.65, 1.00, 1.38, 0.32],
+  fall:    [0.12, 0.25, 1.00, 0.18],
+}
+export const season = s => {
+  const q = ((s % 4) + 4) % 4, i = Math.floor(q) % 4, t = ss(0.35, 1, q - i), o = { season: q }
+  for (const k in YEAR) o[k] = YEAR[k][i] + (YEAR[k][(i + 1) % 4] - YEAR[k][i]) * t
+  return o
+}
+
+const NIGHT_RE = /night|moon|dusk|dark|void|abyss|cave|lantern|shadow|ghost|star|eye|spore|glow|deep|bath|murk|lum|noct|moth|prism|bell|jelly/i
+/** Per-plant seasonal character from its genome and palette (computed once per plant, never per frame).
+ *  turn: Spore hue rotation (rad), frost: 0 ashen .. 1 frosted in Dormant, night: 1 keeps glow lit in Dormant, rust: Spore spot tint. */
+export function seasonProfile(genome) {
+  const src = typeof genome?.palette === 'string' ? PALETTES[genome.palette] ?? PALETTES['Deep lagoon'] : (genome?.palette ?? PALETTES['Deep lagoon'])
+  const pal = paint(src, genome?.hue ?? 0), d = pal.disc, st = pal.stem, rm = pal.rim
+  const lum = d[0] * 0.3 + d[1] * 0.55 + d[2] * 0.15, rLum = rm[0] * 0.3 + rm[1] * 0.55 + rm[2] * 0.15
+  let turn
+  if (d[1] >= d[0] && d[1] >= d[2]) turn = -0.95 - 0.35 * rLum // greens and teals turn warm gold and rust
+  else if (d[2] > d[0] && d[2] > d[1]) turn = 0.95 + 0.35 * lum // blues turn violet and copper
+  else turn = d[1] > d[2] ? -0.6 - 0.3 * lum : 0.65 + 0.35 * rLum // reds and pinks turn plum or burnt amber
+  const cool = (d[2] + st[2] - d[0] - st[0]) * 0.65 + lum * 0.35
+  const frost = min(1, max(0, 0.35 + cool * 0.85))
+  const night = (NIGHT_RE.test(genome?.family ?? '') || genome?.tip === 'lantern' || genome?.palette === 'Void bloom' || genome?.palette === 'Night orchid' || genome?.palette === 'Ultraviolet') ? 1 : 0
+  const rust = [min(1, max(0.08, 0.38 + st[0] * 0.45 - frost * 0.14)), min(1, max(0.05, 0.14 + st[1] * 0.25 + frost * 0.04)), min(1, max(0.04, 0.06 + st[2] * 0.35 + frost * 0.14))]
+  return { turn, frost, night, rust }
+}
+const rotHue = (rgb, a) => {
+  const c = cos(a), s = sin(a), k = 0.57735027, dotK = (rgb[0] + rgb[1] + rgb[2]) * k * (1 - c) * k
+  return [max(0, rgb[0] * c + (k * rgb[2] - k * rgb[1]) * s + dotK), max(0, rgb[1] * c + (k * rgb[0] - k * rgb[2]) * s + dotK), max(0, rgb[2] * c + (k * rgb[1] - k * rgb[0]) * s + dotK)]
+}
+/** CPU counterpart of the shader's seasonal colour shift (for tests and checks). */
+export function seasonColor(rgb, role, yr, prof, spot = 0) {
+  const isLeaf = role === ROLE.LEAF || role === ROLE.FALL ? 1 : 0, isFlower = role === ROLE.FLOWER ? 1 : 0, isFruit = role === ROLE.FRUIT ? 1 : 0
+  const lum = rgb[0] * 0.3 + rgb[1] * 0.55 + rgb[2] * 0.15
+  let c = rgb.slice()
+  // Flush: fresh and pale.
+  if (yr.flush > 0) { const w = yr.flush * (0.24 + 0.24 * (isLeaf + isFlower)), f = [0.68 * lum + 0.14, 0.86 * lum + 0.18, 0.58 * lum + 0.12]; c = [0, 1, 2].map(i => c[i] + (f[i] - c[i]) * w) }
+  // Spore: palette-driven hue turn, rusting and spots; fruit ripens vivid.
+  if (yr.spore > 0) {
+    const turned = rotHue(c, prof.turn * yr.spore * (0.45 + 0.55 * (isLeaf + isFlower)))
+    const rw = yr.spore * (0.25 + 0.35 * isLeaf), sw = spot * yr.spore * (0.45 + 0.45 * isLeaf)
+    c = [0, 1, 2].map(i => (turned[i] + (prof.rust[i] * (0.4 + 0.9 * lum) - turned[i]) * rw) * (1 - sw * 0.55) + prof.rust[i] * 0.35 * sw)
+  }
+  if (isFruit && yr.ripe < 0.5) { const un = (0.5 - yr.ripe) * 2; c = [c[0] * (1 - un * 0.35), min(1, c[1] * (1 + un * 0.18) + un * 0.06), c[2] * (1 - un * 0.28)] }
+  // Dormant: ashen or frosted per family palette.
+  if (yr.dormant > 0) {
+    const ash = [0.88 * lum * 0.72, 0.84 * lum * 0.72, 0.78 * lum * 0.72]
+    const ice = [0.8 * (0.35 + 0.55 * lum), 0.89 * (0.35 + 0.55 * lum), 0.98 * (0.35 + 0.55 * lum)]
+    const target = [0, 1, 2].map(i => ash[i] + (ice[i] - ash[i]) * prof.frost)
+    c = [0, 1, 2].map(i => c[i] + (target[i] - c[i]) * yr.dormant * 0.78)
+  }
+  return c
+}
+/** Stable 0..1 hash per pivot so every vertex of one leaf shares the same seasonal shed threshold. */
+const leafHash = r => fract(sin(r[0] * 12.9898 + r[1] * 78.233 + r[2] * 37.719 + 1.23) * 43758.5453)
+const leafSeasonScale = (yr, r) => {
+  const h = leafHash(r)
+  return yr.flush * (0.62 + 0.38 * h) + yr.bloom + yr.spore * ss(0.32, 0.72, h) * (0.45 + 0.45 * h)
+}
 
 /** One heartbeat: a quick squeeze, a slow release. x in beats. */
 const squeeze = x => { const f = x - Math.floor(x); return ss(0, 0.18, f) * (1 - ss(0.18, 0.85, f)) }
@@ -58,24 +131,40 @@ const squeeze = x => { const f = x - Math.floor(x); return ss(0, 0.18, f) * (1 -
 export const knock = x => { const f = x - Math.floor(x), k = (a, w) => ss(a, a + w * 0.3, f) * (1 - ss(a + w * 0.3, a + w, f)); return max(k(0, 0.28), k(0.24, 0.42) * 0.7) }
 
 /** p rest position, r pivot, a pivot axis, part 0 stem or 1 part, flex/phase0 from bind(), along 0..1. Returns the living position.
- *  side and tall squeeze or stretch a part about its pivot (a touch); body is { open, side, tall } of the body it rides, if not the same.
- *  still: a part that does not beat (a stalk rooted in the ground), which would only stretch it and carry what sits on it up
- *  and down; a stem that does not breathe or throb by itself (drawn whole from one point, it would only stretch). ride: what it
- *  sits on (rideOf()); stems ride too. */
-export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1, side: across = 1, tall: up = 1, body = null, still = 0 } = {}, ride = null) {
+ *  birth (0..1) separates when a vertex is born from flex (how much it sways). role (ROLE.*) selects root/tuber/leaf/flower/fruit/spore laws.
+ *  side and tall squeeze or stretch a part about its pivot (a touch); body is { open, side, tall, draw } of the body it rides.
+ *  still: a part that does not beat (a stalk rooted in the ground); a stem that does not breathe or throb by itself. ride: what it sits on (rideOf()). */
+export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1, draw = 1, side: across = 1, tall: up = 1, body = null, still = 0, birth = flex, role = 0, extra = 0, yr = null, alive = 1 } = {}, ride = null) {
   const q = [p[0] - r[0], p[1] - r[1], p[2] - r[2]], h = q[0] * a[0] + q[1] * a[1] + q[2] * a[2], moves = part && !still ? 1 : 0
-  const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), girth = part ? born * open : born * (0.35 + 0.65 * age)
-  const gulp = (part || still ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : still ? 0 : 0.15) * knock(t * who.tempo - flex * 0.12)
-  const b = moves * who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15)
+  const o = ride ? lift(ride, t, who, age, open, body, yr, alive, draw) : [0, 0, 0]
+  // Roots grow outward from their foot (or stilt join on the trunk) as the plant ages, thin at first, never swaying or breathing.
+  if (role === ROLE.ROOT) {
+    const start = birth, rb = ss(start * 0.82, start * 0.82 + 0.18, age * (1 + 1e-4))
+    const lenS = rb * (0.12 + 0.88 * ss(start, 0.95, age)), stemS = rb * (0.35 + 0.65 * age)
+    const s = stemS + (lenS - stemS) * ss(0, 0.12, along)
+    return [r[0] + q[0] * s + o[0], r[1] + q[1] * s + o[1], r[2] + q[2] * s + o[2]]
+  }
+  const born = ss(birth * 0.82, birth * 0.82 + 0.18, age * (1 + 1e-4))
+  // Seasonal scale per organ role; at Bloom (yr.bloom === 1) every role equals 1 so rest pose is exact.
+  let openRole = open
+  if (yr) {
+    if (role === ROLE.LEAF) openRole = leafSeasonScale(yr, r) * draw
+    else if (role === ROLE.FRUIT) openRole = yr.fruit * draw
+    else if (role === ROLE.SPORE) openRole = yr.puff * draw
+    else openRole = yr.open * draw
+  }
+  const stemGirth = role === ROLE.TUBER ? born * (0.22 + 0.78 * ss(0.32, 0.96, age)) : role === ROLE.LEAF ? born * openRole : born * (0.35 + 0.65 * age)
+  const girth = part ? born * openRole : stemGirth
+  const gulp = alive * ((part || still ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : still ? 0 : 0.15) * knock(t * who.tempo - flex * 0.12))
+  const b = alive * moves * who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15)
   const side = girth * (1 + gulp - b * 0.26) * (part ? across : 1), tall = (part ? girth * up : 1) * (1 + b * 0.16 + (part ? gulp : 0))
-  const o = ride ? lift(ride, t, who, age, open, body) : [0, 0, 0]
   if (!part) return [r[0] + q[0] * side + o[0], r[1] + q[1] * side + o[1], r[2] + q[2] * side + o[2]]
   return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall + o[i])
 }
 /** How far the pivot of a piece that rides another has moved with it. A part on a stalk on a stem rides the stem in the data
  *  (ride.tall is then the stalk's share); it also follows the stalk as a touch draws it in or stretches it. */
-export function lift(ride, t, who, age, open, body) {
-  const [gs, gt] = under(ride, t, who, age, body ? body.open : open, body?.side, body?.tall, body ? body.draw : 1), l = Math.hypot(...ride.tall), on = ride.stem && body ? ss(0.2, 0.6, l / (l + Math.hypot(...ride.side) + 1e-9)) : 0
+export function lift(ride, t, who, age, open, body, yr = null, alive = 1, draw = 1) {
+  const [gs, gt] = under(ride, t, who, age, body ? body.open : open, body?.side, body?.tall, body ? body.draw : draw, yr, alive), l = Math.hypot(...ride.tall), on = ride.stem && body ? ss(0.2, 0.6, l / (l + Math.hypot(...ride.side) + 1e-9)) : 0
   const cs = on && on * (body.draw * body.side - 1), ct = on && on * (body.draw * body.tall - 1)
   return [0, 1, 2].map(i => ride.side[i] * (gs + cs) + ride.tall[i] * (gt + ct))
 }
@@ -83,10 +172,11 @@ export function lift(ride, t, who, age, open, body) {
 /** How much the body a piece sits on has grown about its own pivot, across and along (0 at rest): the piece's pivot moves by
  *  ride.side and ride.tall times these. side, tall and draw: how a touch squeezes that body, as in life(). quiet: that body does
  *  not beat (see life()). grows: a stem on a part follows the part's growth, throb and touch, not its closing for the season. */
-export function under({ stem, flex, beat, quiet, grows }, t, who = CALM, age = 1, open = 1, side = 1, tall = 1, draw = 1) {
-  const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), knocked = knock(t * who.tempo - flex * 0.12)
-  if (stem) { const g = born * (0.35 + 0.65 * age) * (1 + who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4) + who.throb * 0.15 * knocked) - 1; return [g, g] }
-  const girth = born * (grows ? draw : open), gulp = who.throb * 0.09 * knocked, b = quiet ? 0 : who.beat * squeeze(t * who.tempo + beat)
+export function under({ stem, flex, beat, quiet, grows, birth = flex, sheds = 0 }, t, who = CALM, age = 1, open = 1, side = 1, tall = 1, draw = 1, yr = null, alive = 1) {
+  const born = ss(birth * 0.82, birth * 0.82 + 0.18, age * (1 + 1e-4)), knocked = knock(t * who.tempo - flex * 0.12)
+  if (stem) { const g = born * (0.35 + 0.65 * age) * (1 + alive * (who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4) + who.throb * 0.15 * knocked)) - 1; return [g, g] }
+  const pOpen = grows ? draw : (sheds && yr ? yr.foliage * draw : open)
+  const girth = born * pOpen, gulp = alive * who.throb * 0.09 * knocked, b = quiet ? 0 : alive * who.beat * squeeze(t * who.tempo + beat)
   return [girth * (1 + gulp - b * 0.26) * side - 1, girth * (1 + gulp + b * 0.16) * tall - 1]
 }
 
@@ -202,24 +292,59 @@ export function cower(p, flex, b, T, who, H) {
   const hide = b * max(ss(1, 2, shy), who.sink * c); return hide > 0 ? [p[0] * (1 - 0.7 * hide), p[1] * (1 - 0.96 * hide), p[2] * (1 - 0.7 * hide)] : p
 }
 
-/** Read the packed pivot of vertex i: { r, a, part, still }. still: a part that does not beat, a stem that does not breathe. */
+/** Unpack rise.w (signed Int16 encoding 0..61439 -> still:1, quiet:1, role:3, birth:7, extra:4). */
+export function riseFlags(raw = 0) {
+  const c = raw < 0 ? raw + 65535 : raw
+  return { still: c & 1, quiet: (c >> 1) & 1, role: (c >> 2) & 7, birth: ((c >> 5) & 127) / 127, extra: (c >> 12) & 15 }
+}
+/** Read the packed pivot of vertex i: { r, a, part, still, role, birth, extra }. */
 export function pivot(m, i) {
   const k = m.box / 32767, j = i * 4, code = Math.abs(m.root[j + 3]), u = Math.floor(code / 256) / 127 * 2 - 1, v = code % 256 / 255 * 2 - 1; let x = u, z = v; const y = 1 - Math.abs(u) - Math.abs(v)
   if (y < 0) { x = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); z = (1 - Math.abs(u)) * (v < 0 ? -1 : 1) }
-  const l = Math.hypot(x, y, z) || 1; return { r: [m.root[j] * k, m.root[j + 1] * k, m.root[j + 2] * k], a: [x / l, y / l, z / l], part: m.root[j + 3] > 0 ? 1 : 0, still: (m.rise?.[j + 3] ?? 0) & 1 }
+  const l = Math.hypot(x, y, z) || 1, f = riseFlags(m.rise?.[j + 3] ?? 0)
+  return { r: [m.root[j] * k, m.root[j + 1] * k, m.root[j + 2] * k], a: [x / l, y / l, z / l], part: m.root[j + 3] > 0 ? 1 : 0, ...f }
 }
-/** Read what vertex i sits on: { side, tall, stem, flex, beat, quiet, grows }, or null. rise.w packs the body's beat phase over
- *  two flags: 1 this part does not beat (a stem: it does not breathe, and follows only the growth of a part it sits on), 2 the body
- *  under it does not beat. */
+/** Read what vertex i sits on: { side, tall, stem, flex, beat, quiet, grows, birth, sheds }, or null. */
 export function rideOf(m, i) {
   const w = m.ride?.[i * 4 + 3]; if (!w) return null
-  const k = m.box / 32767, j = i * 4, c = m.rise[j + 3]; return { side: [m.ride[j] * k, m.ride[j + 1] * k, m.ride[j + 2] * k], tall: [m.rise[j] * k, m.rise[j + 1] * k, m.rise[j + 2] * k], stem: w > 0, flex: (Math.abs(w) - 16) / 32000, beat: (c >> 2) / 8191, quiet: (c >> 1) & 1, grows: m.root[j + 3] < 0 ? c & 1 : 0 }
+  const k = m.box / 32767, j = i * 4, f = riseFlags(m.rise?.[j + 3] ?? 0), mag = Math.abs(w) - 1, stem = w > 0
+  let flex, birth, beat = 0, sheds = 0
+  if (stem) { flex = (mag % 255) / 254; birth = Math.floor(mag / 255) / 127 }
+  else {
+    const beatLo = mag % 64; birth = (Math.floor(mag / 64) % 64) / 63; flex = Math.floor(mag / 4096) / 6
+    sheds = f.extra >= 7 ? 1 : 0; beat = (min(6, f.extra - sheds * 7) * 64 + beatLo) / 447
+  }
+  return { side: [m.ride[j] * k, m.ride[j + 1] * k, m.ride[j + 2] * k], tall: [m.rise[j] * k, m.rise[j + 1] * k, m.rise[j + 2] * k], stem, flex, beat, quiet: f.quiet, grows: m.root[j + 3] < 0 ? f.still : 0, birth, sheds }
 }
 /** Read vertex i's place in four dimensions: { o, w, mode }, or null. o: from the vertex to the four-dimensional point it hangs
  *  from (its anchor), w: that point's fourth coordinate, mode 1 seen in perspective, 2 sliced, 3 flat. hyper.w packs w over the mode. */
 export function hyperOf(m, i) {
   const c = m.hyper?.[i * 4 + 3], mode = c & 3; if (!mode) return null
   const k = m.box / 32767, j = i * 4; return { o: [m.hyper[j] * k, m.hyper[j + 1] * k, m.hyper[j + 2] * k], w: (c >> 2) * m.box / 8191, mode }
+}
+
+/** Animated falling leaf position (matches fallNode in src/three/material.js). Detaches from launch, spirals & tumbles down to
+ *  land in litter, rests and fades out before looping. Never parks still in mid-air. */
+export function fallPose(p, launch, land, phase, speed, seed, slot, t, age, birth, fall, yr, H, env = AIR) {
+  const born = ss(birth * 0.82, birth * 0.82 + 0.18, age * (1 + 1e-4))
+  const local = [p[0] - land[0], p[1] - land[1], p[2] - land[2]]
+  if (t === 0) return [land[0] + local[0] * born, land[1] + local[1] * born, land[2] + local[2] * born]
+  const seasonW = yr ? (yr.flush * 0.25 + yr.bloom * 0.55 + yr.spore * 1.0 + yr.dormant * 0.35) : 0.55
+  const active = min(1, max(0, fall * seasonW))
+  const on = slot <= active + 1e-4 ? 1 : 0
+  const rate = 0.09 + speed * 0.07, u = fract(t * rate + phase)
+  const f = min(1, max(0, (u - 0.06) / 0.38)), arc = sin(f * PI), drop = f * 0.78 + f * f * 0.22
+  const sc = ss(0, 0.06, u) * (1 - ss(0.58, 0.74, u)) * born * on
+  const dx = cos(env.dir), dz = sin(env.dir), drift = env.strength * H * 0.14 * arc
+  const swirlR = H * (0.05 + 0.045 * seed) * arc
+  const cx = launch[0] + (land[0] - launch[0]) * f + dx * drift + cos(f * 8.2 + seed * 6.283) * swirlR
+  const cy = max(land[1], launch[1] + (land[1] - launch[1]) * drop + sin(f * 14 + seed * 11) * 0.024 * H * arc)
+  const cz = launch[2] + (land[2] - launch[2]) * f + dz * drift + sin(f * 6.7 + seed * 8.1) * swirlR
+  const angY = f * (6.2 + seed * 6.5) * (seed >= 0.5 ? 1 : -1)
+  const angT = sin(f * 12.5 + seed * 9) * 1.15 * arc + (1 - f) * (1 - f) * 0.45
+  const tiltAx = [cos(seed * 6.283), 0, sin(seed * 6.283)]
+  const v = turn(turn(local, tiltAx, angT), [0, 1, 0], angY)
+  return [cx + v[0] * sc, cy + v[1] * sc, cz + v[2] * sc]
 }
 
 // ---- The fourth dimension. src/three/material.js repeats this too.
@@ -246,30 +371,41 @@ export function turn4(p, c, h, t, who, eye, own = 0) {
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
-  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, { open } = season(s), free = rootless(who), B = m.body
-  const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, still = !felt && !turns && age === 1 && open === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
+  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = season(s), { open } = yr, free = rootless(who), B = m.body
+  const stage = g?.stage ?? 0.4, dead = ss(0.72, 0.86, stage), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
+  const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
+  const still = !felt && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
+  const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who
+  const boxK = m.box / 32767
   for (let i = 0; i < m.count; i++) {
     const rest = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]], f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255, amp = b[i * 4 + 2] * q; let p = rest, axis, own = 0
+    const fl = m.rise ? riseFlags(m.rise[i * 4 + 3]) : { still: 0, quiet: 0, role: 0, birth: f, extra: 0 }
+    if (fl.role === ROLE.FALL) {
+      const j = i * 4, launch = [m.root[j] * boxK, m.root[j + 1] * boxK, m.root[j + 2] * boxK], land = [m.rise[j] * boxK, m.rise[j + 1] * boxK, m.rise[j + 2] * boxK]
+      p = fallPose(rest, launch, land, h0, amp, b[j + 3] * q, fl.extra / 14, time, effAge, fl.birth, fallAmt, yr, H, env)
+      if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
+      P.set(p, i * 3); continue
+    }
     if (!still) {
-      const { r, a, part, still: calm } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
+      const { r, a, part, still: calm, role, birth, extra } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       if (hy) { const d = turn4(rest, r, hy, time, who, m.eye, B.s); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]] }
-      if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age, open, still: calm }, ride)
+      if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age: effAge, open, draw: 1, still: calm, birth, role, extra, yr, alive }, ride)
       else {
         // A part draws in as a whole, as it feels the touch at its pivot; one that rides another follows that body as it feels it
         // at the body's own pivot. Tips feel it where they rest, so a head and the stalk tip it sits on agree.
         own = felt.near(rest, f); const k = felt.near(r, f), o = recoil(k * shy, who, open); if (ride) o.body = recoil(felt.near([0, 1, 2].map(c => r[c] - ride.side[c] - ride.tall[c]), f) * shy, who, open)
-        p = life(p, r, a, part, f, h0, al, time, who, { age, ...o, still: calm }, ride)
+        p = life(p, r, a, part, f, h0, al, time, who, { age: effAge, ...o, still: calm, birth, role, extra, yr, alive }, ride)
         // Spines: stiff parts set straight on a stem turn out from it.
         if (part && who.bristle && k * shy > 0 && amp < 0.02 && ride?.stem && !ride.tall.some(v => v)) {
-          const rp = lift(ride, time, who, age, open, o.body).map((x, c) => x + r[c]), d = bristle([p[0] - rp[0], p[1] - rp[1], p[2] - rp[2]], a, ride.side, k * shy * (1 - ss(0, 0.02, amp)), who, H)
+          const rp = lift(ride, time, who, effAge, open, o.body, yr, alive, o.draw).map((x, c) => x + r[c]), d = bristle([p[0] - rp[0], p[1] - rp[1], p[2] - rp[2]], a, ride.side, k * shy * (1 - ss(0, 0.02, amp)), who, H)
           p = [rp[0] + d[0], rp[1] + d[1], rp[2] + d[2]]
         }
       }
     }
-    const d = sway(p, f, h0, amp * m.reach * age, al, b[i * 4 + 3] * q, time, H, env, who, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
+    const d = sway(p, f, h0, amp * m.reach * effAge, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
-    if (free) p = carry(p, al, time, who, B.c, B.r, B.s, follow); P.set(p, i * 3)
+    if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
   return P
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu'
 import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
-import { CALM, recall, remember, season } from '../motion.js'
+import { CALM, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
 export const clock = { t: 0, rate: 1, last: 0 }
@@ -21,7 +21,9 @@ export const world = {
   /** When the touch began and ended, on clock.t; an end still to come (1e9) while the hand is there. The default plays no flinch: plants follow world.touch as it moves. */ touchTime: uniform(new THREE.Vector2(-1e4, 1e9)),
   /** Footsteps: how wide each glows, metres, and how long it takes to fade, seconds. */ stepSize: uniform(0.45), stepFade: uniform(4),
   /** Age of everything, 0 sprout to 1 grown; multiplies each plant's own. */ age: uniform(1),
-  /** The season, set by setSeason(0..4). */ open: uniform(1), vigour: uniform(1), light: uniform(1),
+  /** The season, set by setSeason(0..4). seasonA = (flush, bloom, spore, dormant), seasonB = (foliage, fruit, ripe, puff). */
+  season: uniform(1), open: uniform(1), vigour: uniform(1), light: uniform(1),
+  seasonA: uniform(new THREE.Vector4(0, 1, 0, 0)), seasonB: uniform(new THREE.Vector4(1, 1, 0.18, 1)), seasonFall: uniform(0.25),
   /** Where the main light comes from, world space: frost glints towards it. */ sun: uniform(new THREE.Vector3(-0.62, 1.15, 0.75).normalize()),
 }
 /** A field's copies may each carry an instanced attribute 'vary' (vec2): x 0..1 how far along its rhythms it is, times seconds,
@@ -49,10 +51,19 @@ export const shade = {
 }
 const filmNode = (facing, d) => { const c = float(1).sub(float(1).sub(facing.mul(facing)).div(FILM.n ** 2)).max(0).sqrt(), o = d.mul(c).mul(2 * FILM.n * 6.283); return vec3(...FILM.waves.map(l => o.div(l))).cos().mul(-0.5).add(0.5) }
 /** 0 Flush, 1 Bloom, 2 Spore, 3 Dormant, 4 Flush again. Fractions fall between. */
-export function setSeason(s) { const y = season(s); world.open.value = y.open; world.vigour.value = y.life; world.light.value = y.light }
+export function setSeason(s) {
+  const y = season(s)
+  world.season.value = y.season; world.open.value = y.open; world.vigour.value = y.life; world.light.value = y.light
+  world.seasonA.value.set(y.flush, y.bloom, y.spore, y.dormant)
+  world.seasonB.value.set(y.foliage, y.fruit, y.ripe, y.puff)
+  world.seasonFall.value = y.fall
+}
 const plant = (key, fallback) => uniform(fallback).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? fallback)
-/** How much of some matter a plant is made of (molten, frost): its own fact if set, else its gene, else none. */
-const matter = key => uniform(0).onObjectUpdate(({ object }) => { const q = object.userData.plant; return q?.[key] ?? q?.genome?.genes?.[key] ?? 0 })
+/** How much of some matter or stage dial a plant carries: its own fact if set, else its gene, else fallback. */
+const matter = (key, fallback = 0) => uniform(fallback).onObjectUpdate(({ object }) => { const q = object.userData.plant; return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
+const seasonFact = object => { const q = object.userData.plant; if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
+const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate(({ object }, self) => { const p = seasonFact(object); self.value.set(p.turn, p.frost, p.night, 0) })
+const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate(({ object }, self) => { self.value.fromArray(seasonFact(object).rust) })
 
 /** How much the footsteps light a point, 0..1.5. For your own ground material too. */
 export const stepGlow = Fn(([at]) => { const sum = float(0).toVar(); Loop(STEPS, ({ i }) => { const s = steps.element(i), age = world.time.sub(s.z), d = at.xz.sub(s.xy).length(); sum.addAssign(s.w.mul(smoothstep(world.stepSize, 0, d).max(1e-4).pow(1.5)).mul(smoothstep(world.stepFade, 0, age)).mul(age.greaterThanEqual(0).select(1, 0))) }); return sum.min(1.5) })
@@ -103,20 +114,34 @@ const ss = (a, b, x) => { const t = x.sub(a).div(float(b).sub(a)).saturate(); re
 const peak = (x, k) => pow(sin(x.mul(6.283)).mul(0.5).add(0.5).max(1e-4), k)
 /** knock() of src/motion.js. */
 const knockNode = x => { const f = x.fract(), k = (a, w) => ss(a, a + w * 0.3, f).mul(float(1).sub(ss(a + w * 0.3, a + w, f))); return k(0, 0.28).max(k(0.24, 0.42).mul(0.7)) }
-/** life() of src/motion.js. still: a part that does not beat, a stem that does not breathe or throb. t: the copy's own time. */
-const lifeNode = ({ p, r, a, part, still, flex, phase0, along, breath, beat, tempo, age, open, side: across, tall: up, throb, rate, train, t }) => {
-  const q = p.sub(r).toVar(), h = q.dot(a).toVar(), born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), girth = born.mul(mix(age.mul(0.65).add(0.35), open, part)).toVar()
-  const calm = float(1).sub(still), gulp = float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))).toVar()
-  const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = part.mul(calm).mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
+/** life() of src/motion.js. Separates birth from sway flex and applies per-role age and seasonal curves (root, tuber, leaf, flower, fruit, spore). */
+const leafScaleNode = r => {
+  const lh = sin(r.x.mul(12.9898).add(r.y.mul(78.233)).add(r.z.mul(37.719)).add(1.23)).mul(43758.5453).fract()
+  return world.seasonA.x.mul(lh.mul(0.38).add(0.62)).add(world.seasonA.y).add(world.seasonA.z.mul(ss(0.32, 0.72, lh)).mul(lh.mul(0.45).add(0.45)))
+}
+const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, isLeaf, isFruit, isTuber, isSpore, breath, beat, tempo, age, open, draw, side: across, tall: up, throb, rate, train, alive, t }) => {
+  const q = p.sub(r).toVar(), h = q.dot(a).toVar()
+  const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001))
+  const openRole = mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore)
+  const stemGirth = mix(mix(born.mul(age.mul(0.65).add(0.35)), born.mul(ss(0.32, 0.96, age).mul(0.78).add(0.22)), isTuber), born.mul(openRole), isLeaf)
+  const girth = mix(stemGirth, born.mul(openRole), part).toVar()
+  const calm = float(1).sub(still), gulp = alive.mul(float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12)))))).toVar()
+  const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = alive.mul(part).mul(calm).mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
   const side = girth.mul(gulp.add(1).sub(b.mul(0.26))).mul(mix(1, across, part)), tall = mix(girth.mul(gulp.add(1)), girth.mul(up).mul(b.mul(0.16).add(1).add(gulp)), part)
-  return r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
+  const normalPos = r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
+  // Roots grow outward from their foot (or trunk join for stilts) with age, never swaying or breathing.
+  const rStart = birth.min(0.88), rBorn = ss(rStart.mul(0.82), rStart.mul(0.82).add(0.18), age.mul(1.0001))
+  const rLen = rBorn.mul(ss(rStart, 0.95, age).mul(0.88).add(0.12)), rStemS = rBorn.mul(age.mul(0.65).add(0.35))
+  const rootPos = r.add(q.mul(mix(rStemS, rLen, ss(0, 0.12, along))))
+  return mix(normalPos, rootPos, isRoot)
 }
 /** under() of src/motion.js: how much the body a piece sits on has grown, across (x) and along (y). quiet: that body does not beat;
- *  grows: a stem on a part follows only its growth, throb and touch. */
-const underNode = ({ stem, quiet, grows, flex, beat, breath, pulse, tempo, age, open, draw, side, tall, throb, rate, train, t }) => {
-  const born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
-  const g = born.mul(age.mul(0.65).add(0.35)).mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked)).add(1)).sub(1)
-  const x = t.mul(tempo).add(beat).fract(), b = pulse.mul(float(1).sub(quiet)).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))), girth = born.mul(mix(open, draw, grows)), gulp = throb.mul(0.09).mul(knocked).add(1)
+ *  grows: a stem on a part follows only its growth, throb and touch; sheds: parent part sheds in Spore/Dormant. */
+const underNode = ({ stem, quiet, grows, sheds, flex, birth, beat, breath, pulse, tempo, age, open, draw, side, tall, throb, rate, train, alive, t }) => {
+  const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001)), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
+  const g = born.mul(age.mul(0.65).add(0.35)).mul(alive.mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked))).add(1)).sub(1)
+  const x = t.mul(tempo).add(beat).fract(), b = alive.mul(pulse).mul(float(1).sub(quiet)).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x)))
+  const pOpen = mix(mix(open, world.seasonB.x.mul(draw), sheds), draw, grows), girth = born.mul(pOpen), gulp = alive.mul(throb).mul(0.09).mul(knocked).add(1)
   return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).mul(side).sub(1), girth.mul(gulp.add(b.mul(0.16))).mul(tall).sub(1)), vec2(g, g), stem)
 }
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
@@ -163,9 +188,21 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
   const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), box = plant('box', 1), pivot = root.xyz.mul(box), restless = plant('restless', 0), grown = world.age.mul(plant('age', 1)), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
   const ride = attribute('ride', 'vec4'), rise = attribute('rise', 'vec4'), sits = ride.w.abs().greaterThan(0).select(1, 0)
-  // rise.w: the body's beat phase over two flags, 1 this part does not beat (a stem: does not breathe, and follows only a part's
-  // growth), 2 the body under it does not beat (see rideOf()).
-  const flags = rise.w.mul(32767).round(), phase = flags.div(4).floor(), bits = flags.sub(phase.mul(4)), quiet = bits.div(2).floor(), still = bits.sub(quiet.mul(2)), grows = still.mul(float(1).sub(part))
+  // rise.w packs still:1, quiet:1, role:3, birth:7, extra:4 (0..61439 folded into signed Int16; see riseFlags() in src/motion.js).
+  const rRaw = rise.w.mul(32767).round(), rCode = rRaw.lessThan(0).select(rRaw.add(65535), rRaw)
+  const rExtra = rCode.div(4096).floor(), rRem1 = rCode.sub(rExtra.mul(4096)), birth7 = rRem1.div(32).floor(), birth = birth7.div(127)
+  const rRem2 = rRem1.sub(birth7.mul(32)), role = rRem2.div(4).floor(), bits = rRem2.sub(role.mul(4)), quiet = bits.div(2).floor(), still = bits.sub(quiet.mul(2)), grows = still.mul(float(1).sub(part))
+  // ride.w packs stem (+) or part (-) over ridden flex & birth (and beat low bits for parts; see rideOf()).
+  const rStem = ride.w.greaterThan(0).select(1, 0), rMag = ride.w.abs().mul(32767).round().sub(1).max(0)
+  const sBirthQ = rMag.div(255).floor(), sBirth = sBirthQ.div(127), sFlex = rMag.sub(sBirthQ.mul(255)).div(254)
+  const pFlex3 = rMag.div(4096).floor(), pRem = rMag.sub(pFlex3.mul(4096)), pBirth6 = pRem.div(64).floor(), pBeatLo = pRem.sub(pBirth6.mul(64))
+  const pSheds = rExtra.greaterThanEqual(7).select(1, 0), pBeatHi = rExtra.sub(pSheds.mul(7)).min(6), pBeat = pBeatHi.mul(64).add(pBeatLo).div(447)
+  const rFlex = mix(pFlex3.div(6), sFlex, rStem), rBirth = mix(pBirth6.div(63), sBirth, rStem)
+  const isRole = k => role.sub(k).abs().lessThan(0.5).select(float(1), float(0))
+  const isRoot = isRole(ROLE.ROOT), isLeaf = isRole(ROLE.LEAF), isFlower = isRole(ROLE.FLOWER), isFruit = isRole(ROLE.FRUIT), isTuber = isRole(ROLE.TUBER), isSpore = isRole(ROLE.SPORE), isFall = isRole(ROLE.FALL)
+  const stageVal = matter('stage', 0.4), deadAmt = ss(0.72, 0.86, stageVal), aliveAmt = float(1).sub(deadAmt)
+  const effAge = grown.mul(ss(0, 0.35, stageVal).mul(0.76).add(0.24)), fallAmt = matter('fall', 0).mul(deadAmt.lessThan(0.5).select(1, 0))
+  const seasonProf = seasonProfNode(), seasonRust = seasonRustNode()
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // This copy's own time: rhythms, light and wandering run on it. Touch and footsteps keep the world's, as they happen in it.
   const now = varied(v => world.time.add(v.x.mul(VARY.seconds)), world.time)
@@ -186,45 +223,93 @@ export function plantMaterial(kind = 'solid', growing = false) {
   // Footsteps are felt through the foot, by plants that sense far.
   const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
   const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
-  const lit = varyingProperty('float', 'vTouch'), safe = v => v.div(v.length().max(1e-6))
+  const lit = varyingProperty('float', 'vTouch'), vFallU = varyingProperty('float', 'vFallU'), vLeafFade = varyingProperty('float', 'vLeafFade'), safe = v => v.div(v.length().max(1e-6))
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
   m.positionNode = Fn(() => {
-    const felt = feltNode().toVar(), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); lit.assign(felt.x)
-    // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
-    const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0)))
-    const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: turned, r: pivot, a: axis, part, still, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open: me.open, side: me.side, tall: me.tall, throb, rate, train, t: now })).toVar()
-    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), quiet, grows, flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: phase.div(8191), breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open: body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, t: now })
-    // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
-    const l = rise.xyz.length(), on = ride.w.greaterThan(0).select(1, 0).mul(ss(0.2, 0.6, l.div(l.add(ride.xyz.length()).add(1e-9))))
-    const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).toVar()
-    p.addAssign(lift)
-    // Spines: stiff parts set straight on a stem turn out from it.
-    If(bristle.mul(shyC).greaterThan(0), () => {
-      const rp = pivot.add(shift).add(lift), o = safe(ride.xyz), c = cross(axis, o), cl = c.length(), d = axis.dot(o), r = ride.xyz.mul(box).length(), spine = part.mul(ride.w.greaterThan(0).select(1, 0)).mul(l.lessThan(1e-6).select(1, 0)).mul(float(1).sub(ss(0, 0.02, bind.z)))
-      p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
+    const p = positionLocal.toVar()
+    lit.assign(0); vFallU.assign(0); vLeafFade.assign(1)
+    // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
+    If(isFall.greaterThan(0.5), () => {
+      const launch = pivot, land = rise.xyz.mul(box), loc = positionGeometry.sub(land)
+      const seasonW = world.seasonA.x.mul(0.25).add(world.seasonA.y.mul(0.55)).add(world.seasonA.z).add(world.seasonA.w.mul(0.35))
+      const active = fallAmt.mul(seasonW).saturate(), slot = rExtra.div(14), on = active.add(1e-4).greaterThanEqual(slot).select(float(1), float(0))
+      const fBorn = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), effAge.mul(1.0001))
+      const rateF = bind.z.mul(0.07).add(0.09), u = now.mul(rateF).add(bind.y).fract().toVar()
+      vFallU.assign(u)
+      const f = u.sub(0.06).div(0.38).saturate(), arc = sin(f.mul(Math.PI)), drop = f.mul(0.78).add(f.mul(f).mul(0.22))
+      const sc = ss(0, 0.06, u).mul(float(1).sub(ss(0.58, 0.74, u))).mul(fBorn).mul(on)
+      const dx = cos(world.direction), dz = sin(world.direction), drift = world.strength.mul(height).mul(0.14).mul(arc)
+      const sd = bind.w, swirlR = height.mul(sd.mul(0.045).add(0.05)).mul(arc)
+      const cx = mix(launch.x, land.x, f).add(dx.mul(drift)).add(cos(f.mul(8.2).add(sd.mul(6.283))).mul(swirlR))
+      const cy = mix(launch.y, land.y, drop).add(sin(f.mul(14).add(sd.mul(11))).mul(0.024).mul(height).mul(arc)).max(land.y)
+      const cz = mix(launch.z, land.z, f).add(dz.mul(drift)).add(sin(f.mul(6.7).add(sd.mul(8.1))).mul(swirlR))
+      const angY = f.mul(sd.mul(6.5).add(6.2)).mul(sd.greaterThanEqual(0.5).select(float(1), float(-1)))
+      const angT = sin(f.mul(12.5).add(sd.mul(9))).mul(1.15).mul(arc).add(float(1).sub(f).mul(float(1).sub(f)).mul(0.45))
+      const tiltAx = vec3(cos(sd.mul(6.283)), 0, sin(sd.mul(6.283)))
+      const rotV = turnNode(turnNode(loc, tiltAx, angT), vec3(0, 1, 0), angY)
+      normalLocal.assign(turnNode(turnNode(normalLocal, tiltAx, angT), vec3(0, 1, 0), angY))
+      p.assign(instanced(vec3(cx, cy, cz).add(rotV.mul(sc))))
     })
-    p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(grown), water, restless.add(felt.x.mul(shy.abs()).mul(0.8)), now))
-    p.addAssign(axis.mul(bind.z.mul(reach).mul(grown)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(crestNode(bind.w, rate, now)).mul(0.6))
-    // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
-    const rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)
-    p.addAssign(safe(rest.sub(T)).mul(swing.mul(skin.w).mul(shy).mul(duck).mul(0.7)).add(safe(vec3(rest.x.negate(), high, rest.z.negate())).mul(swing.mul(pow(al, 1.5)).mul(shyC).mul(coil).mul(2.5))).add(safe(vec3(rest.x, high, rest.z)).mul(swing.mul(pow(al, 1.2)).mul(shyC).mul(bristle).mul(1.5))))
-    // The whole plant: ducks away, shrinks, folds its crown in, stands up, sinks into the ground. Smooth in where a point is.
-    const b = felt.w, kb = b.mul(whole), away = safe(vec3(T.x.negate(), 0, T.z.negate())), d = kb.mul(duck).mul(shy.clamp(-1, 1)).mul(bind.x.mul(bind.x)).mul(height).mul(0.35), sb = float(1).sub(kb.mul(shyC).mul(shrink).mul(0.3)), fb = float(1).sub(kb.mul(shyC).mul(coil).mul(bind.x).mul(0.45))
-    const q = p.sub(shift).toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
-    p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))).add(shift))
+    If(isFall.lessThan(0.5), () => {
+      const felt = feltNode().toVar(), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); lit.assign(felt.x)
+      vLeafFade.assign(mix(float(1), leafScaleNode(pivot), isLeaf))
+      // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
+      const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0)))
+      const axis = unfold(root.w).toVar()
+      p.assign(instanced(lifeNode({ p: turned, r: pivot, a: axis, part, still, flex: bind.x, birth, phase0: bind.y, along: skin.w, isRoot, isLeaf, isFruit, isTuber, isSpore, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: effAge, open: me.open, draw: me.draw, side: me.side, tall: me.tall, throb, rate, train, alive: aliveAmt, t: now })))
+      const g = underNode({ stem: rStem, quiet, grows, sheds: pSheds, flex: rFlex, birth: rBirth, beat: pBeat, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: effAge, open: body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, alive: aliveAmt, t: now })
+      // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
+      const l = rise.xyz.length(), on = rStem.mul(ss(0.2, 0.6, l.div(l.add(ride.xyz.length()).add(1e-9))))
+      const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).toVar()
+      p.addAssign(lift)
+      // Spines: stiff parts set straight on a stem turn out from it.
+      If(bristle.mul(shyC).greaterThan(0), () => {
+        const rp = pivot.add(shift).add(lift), o = safe(ride.xyz), c = cross(axis, o), cl = c.length(), d = axis.dot(o), r = ride.xyz.mul(box).length(), spine = part.mul(rStem).mul(l.lessThan(1e-6).select(1, 0)).mul(float(1).sub(ss(0, 0.02, bind.z)))
+        p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
+      })
+      p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(effAge), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
+      p.addAssign(axis.mul(bind.z.mul(reach).mul(effAge)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
+      // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
+      const rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)
+      p.addAssign(safe(rest.sub(T)).mul(swing.mul(skin.w).mul(shy).mul(duck).mul(0.7)).add(safe(vec3(rest.x.negate(), high, rest.z.negate())).mul(swing.mul(pow(al, 1.5)).mul(shyC).mul(coil).mul(2.5))).add(safe(vec3(rest.x, high, rest.z)).mul(swing.mul(pow(al, 1.2)).mul(shyC).mul(bristle).mul(1.5))))
+      // The whole plant: ducks away, shrinks, folds its crown in, stands up, sinks into the ground. Smooth in where a point is.
+      const b = felt.w, kb = b.mul(whole), away = safe(vec3(T.x.negate(), 0, T.z.negate())), d = kb.mul(duck).mul(shy.clamp(-1, 1)).mul(bind.x.mul(bind.x)).mul(height).mul(0.35), sb = float(1).sub(kb.mul(shyC).mul(shrink).mul(0.3)), fb = float(1).sub(kb.mul(shyC).mul(coil).mul(bind.x).mul(0.45))
+      const q = p.sub(shift).toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
+      p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))).add(shift))
+    })
     If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0), now)) })
     return p
   })()
 
-  // While a plant grows, what is not born yet is cut away. Only then, because cutting costs early depth.
-  if (growing) m.maskNode = varying(grown.sub(bind.x.mul(0.82))).greaterThan(0.004)
+  // While a plant grows, what is not born yet is cut away using birth (independent of sway flex). Only then, because cutting costs early depth.
+  if (growing) m.maskNode = varying(effAge.sub(birth.mul(0.82))).greaterThan(0.004)
+
+  // Organ role weights carried to fragment stage for per-plant seasonal colour turn, spots, fruit ripening, frost/ash and leaf fade.
+  const vRole = varying(vec4(isLeaf, isFlower, isFruit, isSpore)), vIsFall = varying(isFall), vFallSeed = varying(bind.w)
+  const vIsLeaf = vRole.x.add(vIsFall).min(1), vIsFlower = vRole.y, vIsFruit = vRole.z, vIsSpore = vRole.w
 
   // Fine detail, laid on in the plant's own space so it does not swim when the plant moves.
   const q = positionGeometry.div(height), nrm = normalGeometry.abs().max(1e-4).pow(4), wsum = nrm.x.add(nrm.y).add(nrm.z), W = nrm.div(wsum), map = detailTexture(), tri = k => texture(map, q.zy.mul(k)).mul(W.x).add(texture(map, q.xz.mul(k)).mul(W.y)).add(texture(map, q.xy.mul(k)).mul(W.z))
   const d = tri(6).toVar(), soft = skin.x, gloss = skin.y, pearl = skin.z, inked = ink.xyz.mul(ink.xyz), k = world.detail
-  // A field's copies may turn their colour a little round the wheel (see VARY).
-  const raw = varied(v => turnNode(inked, vec3(0.57735), v.y.mul(VARY.hue)), inked), ash = raw.dot(vec3(0.3, 0.55, 0.15)).mul(0.8), base = mix(vec3(1.1, 1, 0.84).mul(ash), raw, world.vigour)
+  // A field's copies may turn their colour a little round the wheel (see VARY); seasons turn each palette its own way.
+  const raw = varied(v => turnNode(inked, vec3(0.57735), v.y.mul(VARY.hue)), inked), lum = raw.dot(vec3(0.3, 0.55, 0.15))
+  // Flush: fresh & pale. Bloom: saturated. Spore: palette-driven hue turn, rusting & spots. Dormant: ashen or frosted.
+  const flushCol = vec3(lum.mul(0.68).add(0.14), lum.mul(0.86).add(0.18), lum.mul(0.58).add(0.12))
+  const afterFlush = mix(raw, flushCol, world.seasonA.x.mul(vIsLeaf.add(vIsFlower).mul(0.24).add(0.24)))
+  const turnedCol = turnNode(afterFlush, vec3(0.57735), seasonProf.x.mul(world.seasonA.z).mul(vIsLeaf.add(vIsFlower).mul(0.55).add(0.45))).max(0)
+  const spots = ss(0.6, 0.78, d.y).mul(world.seasonA.z).mul(vIsLeaf.mul(0.45).add(0.45))
+  const rustMix = mix(turnedCol, seasonRust.mul(lum.mul(0.9).add(0.4)), world.seasonA.z.mul(vIsLeaf.mul(0.35).add(0.25)))
+  const afterSpore = mix(rustMix, seasonRust.mul(0.35), spots.mul(0.55))
+  // Unripe fruit shifts greenish in Bloom, then deepens vivid as it ripens in Spore.
+  const unripe = float(0.5).sub(world.seasonB.z).max(0).mul(2).mul(vIsFruit)
+  const afterFruit = vec3(afterSpore.x.mul(float(1).sub(unripe.mul(0.35))), afterSpore.y.mul(unripe.mul(0.18).add(1)).add(unripe.mul(0.06)).min(1), afterSpore.z.mul(float(1).sub(unripe.mul(0.28))))
+  // Leaves fade dry as they shrink toward their pivots in Spore/Dormant.
+  const fadeDry = ss(0.45, 0.05, vLeafFade).mul(vIsLeaf).mul(world.seasonA.z.add(world.seasonA.w).saturate())
+  const afterFade = mix(afterFruit, vec3(0.38, 0.28, 0.18).mul(lum.add(0.2)), fadeDry.mul(0.75))
+  const dormAsh = vec3(0.88, 0.84, 0.78).mul(lum.mul(0.72)), dormIce = vec3(0.8, 0.89, 0.98).mul(lum.mul(0.55).add(0.35))
+  const dormCol = mix(dormAsh, dormIce, seasonProf.y.mul(normalGeometry.y.saturate().mul(0.45).add(0.55)))
+  const base = mix(afterFade, dormCol, world.seasonA.w.mul(0.78).mul(aliveAmt))
   // edge: rim kept off 0 for the powers below, whose base must not reach 0 on the graphics card.
   const facing = normalView.dot(positionViewDirection).saturate(), rim = float(1).sub(facing), edge = rim.max(1e-4)
   const tone = d.x.sub(0.5).mul(0.55).add(d.y.sub(0.5).mul(0.22)).add(d.z.mul(0.14)).mul(k).add(1)
@@ -233,8 +318,9 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const shell = vec3(sin(facing.mul(9)), sin(facing.mul(9).add(2.1)), sin(facing.mul(9).add(4.2))).mul(0.3).add(0.85)
   const thick = plant('own', 0).mul(0.618).fract().mul(FILM.to - FILM.from).add(FILM.from).add(d.x.sub(0.5).mul(soft.mul(0.5).add(0.1))).add(sin(now.mul(0.25).add(d.x.mul(8))).mul(soft).mul(0.05)).add(varied(v => v.y.mul(0.06), float(0)))
   const paint = mix(base.mul(tone).mul(mix(vec3(1), shell, pearl)), filmNode(facing, thick).mul(1.1).add(0.06).mul(tone), ss(0.4, 0.95, pearl).mul(0.75))
-  // Frost (its gene): pale grains are small mirrors, each turned its own way (the speck's number), that glint as they catch the light.
-  const grain = matter('frost').mul(ss(0.55, 0.85, ink.xyz.dot(vec3(0.2, 0.3, 0.5)))).mul(ss(0.12, 0.3, d.w)).toVar(), seed = d.w.sub(SPECK).div(1 - SPECK).saturate()
+  // Frost (its gene, plus seasonal frost in Dormant for cool/pale palettes): pale grains glint as small mirrors.
+  const sFrost = world.seasonA.w.mul(seasonProf.y).mul(normalGeometry.y.saturate().mul(0.7).add(0.3)).mul(aliveAmt)
+  const grain = matter('frost').mul(ss(0.55, 0.85, ink.xyz.dot(vec3(0.2, 0.3, 0.5)))).add(sFrost.mul(0.55)).saturate().mul(ss(0.12, 0.3, d.w)).toVar(), seed = d.w.sub(SPECK).div(1 - SPECK).saturate()
   let body = mix(paint, vec3(0.92, 0.96, 1), grain.mul(0.6))
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
@@ -254,10 +340,18 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const [ca, cb, cs] = LAVA.crawl, [fa, fb, fk] = LAVA.flicker, heat = matter('molten').mul(ss(0.3, 0.7, glow.x.sub(glow.z))).mul(world.pulse).saturate()
   const crawl = sin(d.x.mul(ca).add(q.y.mul(cb)).add(now.mul(cs)).mul(6.283)).mul(0.5).add(0.5), lava = crawl.mul(LAVA.span).add(LAVA.low).mul(sin(now.mul(fa).add(q.x.mul(4.1)).add(q.y.mul(6.3))).mul(sin(now.mul(fb).add(q.z.mul(5.2)).sub(q.y.mul(3.7)))).mul(fk).add(1))
   const hot = glow.xyz.mul(glow.xyz).add(vec3(0, 0.3, 0.08).mul(crawl.mul(heat).mul(glow.x)))
+  // Falling flame-leaves flicker in flight, gutter dim on landing, then relight as embers on the litter before fading out.
+  const fl1 = sin(now.mul(14).add(vFallSeed.mul(31))), fl2 = sin(now.mul(19).add(vFallSeed.mul(43)))
+  const fallEmber = mix(mix(fl1.mul(fl1).mul(0.55).add(0.85), float(0.25), ss(0.40, 0.47, vFallU)), fl2.mul(fl2).mul(1.35).add(0.65), ss(0.47, 0.53, vFallU)).mul(float(1).sub(ss(0.58, 0.72, vFallU)))
+  const fallGlowMul = mix(float(1), fallEmber, vIsFall)
+  // Night-bloomers keep their glow in Dormant; ripe fruit and puffing spores blaze in Spore; dead plants extinguish glow.
+  const seasonLight = mix(world.light, float(0.95), seasonProf.z.mul(world.seasonA.w))
+  const fruitGlow = vIsFruit.mul(ss(0.35, 0.95, world.seasonB.z)).mul(glow.w.mul(0.4).add(0.5)).mul(inked.add(vec3(0.28, 0.14, 0.04)))
+  const sporeBoost = float(1).add(vIsSpore.mul(world.seasonA.z).mul(0.95))
   // Footsteps light what grows low, for a while.
   const trail = stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y))
   // A touch brightens the light a little; flash makes it flare, or go dark below 0.
-  const light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat))).add(plantVector('vein').mul(vein)).mul(world.glow).mul(world.light).mul(lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0)).toVar()
+  const light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0)).toVar()
   // A frost grain lined up between the main light and the eye flashes (GLINT): bright enough to bloom, as a hard highlight would.
   const sun = world.sun.div(world.sun.length().max(1e-6)), glint = pow(reflect(positionViewDirection.negate(), normalView).dot(cameraViewMatrix.mul(vec4(sun, 0)).xyz).max(1e-4), GLINT.sharp).mul(rim.mul(GLINT.slant).add(1 - GLINT.slant)).mul(grain).mul(1.2)
   m.emissiveNode = light.add(glint).mul(float(1).sub(clay).sub(outline))

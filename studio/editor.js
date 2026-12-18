@@ -6,7 +6,7 @@ import { bare } from './store.js'
 import { PART, partPic } from './parts.js'
 
 // Titles and order of the groups we know; any other group in GENES or a family's genes follows them, titled from its name.
-const GROUPS = { shape: 'Shape', tips: 'Heads', cover: 'Covering', growth: 'Second growth', roots: 'Roots', life: 'Life', touch: 'Touch', light: 'Light', move: 'Movement' }, BUILT = ['shape', 'tips', 'cover', 'growth', 'roots']
+const GROUPS = { shape: 'Shape', tips: 'Heads', cover: 'Covering', growth: 'Second growth', roots: 'Roots', stage: 'Life stage', life: 'Life', touch: 'Touch', light: 'Light', move: 'Movement' }, BUILT = ['shape', 'tips', 'cover', 'growth', 'roots']
 const WHOLE = ['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'], open = new Set(['Shape', 'Life', 'Light'])
 export const pins = new Set()
 /** Whole groups held through New species, by the names evolve() knows. */
@@ -35,6 +35,16 @@ export function drawEditor(api) {
   put(root,
     el('p', { className: 'stats', textContent: `${(now.triangles / 1000).toFixed(0)}k triangles, ${metres(now.height)} tall, seed ${G.seed}` }), ...groups.filter(Boolean),
     fold('Colour', 'colour', el('div', { className: 'palettes' }, ...Object.entries(PALETTES).map(([name, p]) => button('', () => change({ palette: name, hue: 0 }), { title: name, 'aria-label': name, 'aria-pressed': String(name === G.palette) })).map((b, i) => { const p = Object.values(PALETTES)[i]; b.append(...['base', 'stem', 'disc', 'rim', 'glow'].map(k => { const s = el('i'); s.style.background = p[k]; return s })); return b })), slider('Hue', -180, 180, G.hue, 1, (v, draft) => change({ hue: v }, { record: !draft, draft }), { key: 'palette', reset: 0 }), choice('skin')),
-    fold('Age and season', null, slider('Age', 0.02, 1, api.age(), 0.01, v => api.setAge(v), { reset: 1 }), slider('Season', 0, 4, api.season(), 0.01, v => api.setSeason(v), { reset: 1 }), el('div', { className: 'row' }, button('Watch it grow', api.sprout), ...SEASONS.map((s, i) => button(s, () => api.glide(i))))))
+    fold('Age and season', null,
+      slider('Age', 0.02, 1, api.age(), 0.01, v => api.setAge(v), { reset: 1 }),
+      slider('Season', 0, 4, api.season(), 0.01, v => api.setSeason(v), { reset: 1 }),
+      el('div', { className: 'row' }, button('Watch it grow', api.sprout), ...SEASONS.map((s, i) => button(s, () => api.glide(i)))),
+      slider('Life stage', 0, 1, api.stage(), 0.01, (v, draft) => api.setStage(v, draft), { key: 'stage', reset: 0.4 }),
+      el('div', { className: 'row' },
+        button('Alive', () => api.setStage(0.4, false, 0), { 'aria-pressed': String(api.stage() < 0.72 && api.fallen() < 0.5) }),
+        button('Dead', () => api.setStage(0.88, false), { 'aria-pressed': String(api.stage() >= 0.78 && api.stage() < 0.94) }),
+        button('Relic', () => api.setStage(1, false), { 'aria-pressed': String(api.stage() >= 0.94) }),
+        button('Fallen', () => api.setStage(Math.max(0.86, api.stage()), false, api.fallen() > 0.5 ? 0 : 1), { 'aria-pressed': String(api.fallen() > 0.5) }),
+      )))
   pane.scrollTop = top
 }
