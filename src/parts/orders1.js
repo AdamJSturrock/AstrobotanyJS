@@ -11,12 +11,18 @@ const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
 /** Draw in world space with one pivot for everything until m.at(): tubes and turned parts written meanwhile keep it, so a
  *  head and all that is on it beat and swing as one body instead of each bit about a point of its own. */
 export const hold = (m, p, axis = [0, 1, 0], part = true) => part ? m.at(WORLD).anchor(p, norm(axis)) : m.at(WORLD).root(p, norm(axis), false)
-/** The point at arc-length share t along a path: where a tube's ring at t is centred, however unevenly the path is sampled. */
-export const pathAt = pts => {
+/** The fractional point index at arc-length share t along a path: where a tube's ring at t sits, however unevenly it is sampled. */
+export const arcIndex = pts => {
   const L = [0], memo = new Map(); for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
   const T = L[L.length - 1] || 1
-  return t => { let p = memo.get(t); if (p) return p; const s = clamp(t) * T; let i = 1; while (i < L.length - 1 && L[i] < s) i++; p = lerp(pts[i - 1], pts[i], clamp((s - L[i - 1]) / Math.max(1e-12, L[i] - L[i - 1]))); memo.set(t, p); return p }
+  return t => { let k = memo.get(t); if (k !== undefined) return k; const s = clamp(t) * T; let i = 1; while (i < L.length - 1 && L[i] < s) i++; k = i - 1 + clamp((s - L[i - 1]) / Math.max(1e-12, L[i] - L[i - 1])); memo.set(t, k); return k }
 }
+/** Point k (fractional) of a list of points. */
+export const pointAt = (pts, k) => { const i = Math.min(pts.length - 2, Math.floor(k)); return lerp(pts[i], pts[i + 1], k - i) }
+/** The point at arc-length share t along a path: the centre of a tube's ring at t. */
+export const pathAt = pts => { const idx = arcIndex(pts); return t => pointAt(pts, idx(t)) }
+/** Points over a blade, so other parts can keep clear of it. */
+export const bladePoints = (f, L, o) => { const { pos } = bladeForm(o), r = []; for (let j = 1; j <= 6; j++) for (let i = 0; i <= 8; i++) r.push(toWorld(f, mul(pos(i / 8, j / 6), L))); return r }
 /** A thread, whisker or hanging stalk drawn as a stem: each ring swells about its own middle and a beat never stretches it,
  *  while paint still gives it its own swing. Heads hung on it ride its end. */
 export function cord(m, pts, radius, { sides = 5, cap = 'point', paint } = {}) {
