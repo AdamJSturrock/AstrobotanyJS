@@ -52,7 +52,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 
 ### Name (top)
 
-The plant's Latin and common names, its family, what the family is, and **Good**, **Weak** and **Broken** to judge it.
+The plant's Latin and common names, its family, what the family is, and **Good**, **Weak** and **Broken** to judge it (with **Your marks** beside them once you have marked at least one plant).
 
 ### Editor (right)
 
@@ -62,17 +62,23 @@ The plant's Latin and common names, its family, what the family is, and **Good**
 - **Colour**: palettes, Hue, and the skin's Markings.
 - **Age and season**: Age (sprout to grown), Season (Flush, Bloom, Spore, Dormant and round again), **Watch it grow**, and a button for each season.
 - Each group has a **pin** that holds the whole group when you grow a new species, and **Re-roll** to redraw that group alone. Each dial and part has its own pin too.
-- **Download GLB**: the plant at the chosen Detail, with its own movement as a looping animation that plays in Blender, Godot, Unity or any glTF viewer. Choose Game or Field detail for a lighter file. **Save picture**: the view as a PNG. **Copy link**: a link that opens this plant. **Copy code**: the JavaScript that grows it.
+
+### Actions dock (bottom right)
+
+A separate box pinned to the bottom right on desktop so actions stay in reach without scrolling the dials panel (which ends above it and scrolls on its own):
+
+- **Grow (and Hybrid)**: **Download GLB** (animated 3D model at the chosen Detail, for Blender, Godot, Unity or any glTF viewer; choose Game or Field detail for a lighter file), **Save picture** (PNG of the view), **Keep** (add to the shelf, `K`), **Copy link** (opens this exact plant), and **Copy code** (the JavaScript that grows it).
+- **Review**: **Save picture** (PNG of the review wall), **Copy link** (opens this review view), and **Your marks** (browse, edit notes or download your marks as JSON, `M`).
 
 ### Grow bar (bottom)
 
 - **New species** (Space): a new species of the same family, or of the chosen world. Pinned dials and groups stay as they are.
-- **Anything** (A), **Vary** (V), **Undo** (Z), **Redo** (Shift Z), **Keep** (K).
+- **Anything** (A), **Vary** (V), **Undo** (Z), **Redo** (Shift Z).
 - **See 24 more**: Review with 24 more of this family. **See variations**: Review with variations of this plant.
 
 ### Shelf (bottom)
 
-The plants you kept, up to 24, saved in this browser. Click one to bring it back, **Drop** to remove it.
+The plants you kept, up to 24, saved in this browser. Click one to bring it back, or press its close button to drop it.
 
 ### Review
 
@@ -93,3 +99,21 @@ The address remembers what is on screen, so a link opens the same view. After th
 | `world=Ice moon` or `world=random:42` | A planet, by name or as a random planet's seed |
 | `scene=Night` | A scene: Studio, Night, Reef or Dusk |
 | `review=all&family=netwood` | Review: `world`, `all`, `family`, `vary`, `mix`, `cross`, `weak` or `good` |
+
+## Screen sizes and layout
+
+The Studio is designed for every width from **320 px** up, with safe-area insets (`env(safe-area-inset-*)` and `viewport-fit=cover`), no text smaller than **14 px**, no horizontal scrolling, and touch targets of at least **44 × 44 px** on small screens and touch devices. The 3D camera measures the visible panels dynamically and frames the plant (or review shelves) inside the open space between them.
+
+| Viewport | Breakpoint rule | Field guide & Dials | Actions dock | Top toolbar | Grow / Review bar |
+| --- | --- | --- | --- | --- | --- |
+| **Wide desktop** | `> 1180 px` (and not short phone landscape) | Fixed rails: left guide `272 px` (`--left: 284 px`, 3-column family grid), right dials `296 px` (`--right: 308 px`, 3-column part grid) scrolling independently above the dock | Separate fixed box at the bottom right (`296 px` in Grow with Download GLB full-width above Save picture / Keep / Copy link / Copy code; single row in Review, with the Review bar stopping to its left) | Always expanded across the top of the clearing | Full row centered at the bottom |
+| **Compact desktop & landscape tablet** | `901–1180 px` (height `> 540 px`) | Narrower fixed rails: left guide `220 px` (`--left: 232 px`, 2-column family grid), right dials `256 px` (`--right: 268 px`) above the dock; family description and keyboard hint text hide to keep space open | Fixed bottom-right box (`256 px` wide in both Grow and Review; Review actions wrap cleanly to stay clear of the Review bar) | Always expanded across the top, wrapping cleanly if needed | Full bar centered at the bottom, wrapping cleanly if needed |
+| **Portrait tablet** | `701–900 px` wide and `> 540 px` tall (e.g. `744–834 px` iPads) | Full-height side drawers (`min(360 px, 50vw)`): **Families** slides in from the left, **Dials** from the right, one at a time. Swipe sideways, tap the plant, press `Close` or `Esc` to close; the plant refits into the remaining half | Single horizontal row in the bottom strip above the drawer buttons; hides and becomes `inert` while a side drawer is open so it never covers drawer controls | Folded into a **View** menu button at the top right; opens a scrollable overlay menu below it | Full Grow or wrapping Review bar centered at the bottom |
+| **Portrait phone** | `320–700 px` wide (e.g. `360–430 px` phones) | Bottom sheets (`min(62dvh, 560 px)`) rising from the foot, one at a time, opened by **Families** and **Dials** buttons. Swipe down (from the header or top of scroll), tap the plant above, press `Close` or `Esc` to close; the plant refits above the open sheet. Sliders stack into two rows so the range track spans the full sheet width | Opened by the **Actions** button beside Families and Dials as a compact bottom action sheet (`min-height: 48 px` rows), mutually exclusive with the other drawers so it never covers their controls | Folded into the **View** menu button beside the plant name; tapping outside, `Close` or `Esc` dismisses it | Single-row Grow bar (**New species**, **Vary**, **Undo**, and a **More** menu for Anything, Redo, See 24 more, See variations) with zero horizontal scrolling down to `320 px`; Review bar wraps cleanly, with 1 column under `360 px` and 2 columns at `360–430 px` |
+| **Landscape phone** | `≤ 960 px` wide and `≤ 540 px` tall in landscape (e.g. `568×320` to `932×430`) | Full-height side drawers (`min(340 px, 50vw)` left for Families, right for Dials) so the plant keeps the height of the screen; swipe sideways or tap the plant to close | Right-hand side drawer (`min(290 px, 46vw)`) opened from the **Actions** button, never overlapping Families or Dials | Folded into the **View** button on the same single top row as the truncated Latin name and verdict buttons | Compact Grow/Review bar and drawer triggers sit side-by-side on one bottom row, hiding cleanly when a drawer opens |
+
+### Touch and keyboard details
+
+- Closed drawers and folded menus are marked `inert` so keyboard focus and screen readers never enter off-screen controls; opening a drawer moves focus into it and closing restores focus to the button that opened it.
+- On narrow screens and touch pointers (`pointer: coarse`), form inputs use `16 px` text to avoid browser zoom on focus, pin toggles and kept-plant remove buttons expand to `44 × 44 px` hit areas, and Review verdict buttons stay visible without hover.
+- The **Your marks** dialog rises from the bottom edge as a full-width sheet (`max-height: 88dvh`) with safe-area bottom padding on screens `≤ 900 px`.

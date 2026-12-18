@@ -63,20 +63,33 @@ export async function createStage(canvas) {
   const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
   // The part of the window no panel covers, measured from the panels themselves so nothing sits under them at any width:
   // a column at a side narrows it, a sheet across the foot (a drawer on a phone) shortens it.
-  const rect = id => { const e = document.getElementById(id); if (!e?.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null }
+  const rect = id => {
+    const e = document.getElementById(id); if (!e || e.closest('[inert]') || !e.getClientRects().length) return null
+    const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return null
+    const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null
+  }
   const clearing = () => {
     const w = innerWidth, h = innerHeight; let l = 0, r = 0, t = 0, b = 0
-    for (const id of ['guide', 'edit']) { const q = rect(id); if (!q || q.top >= h - 2 || q.right <= 2 || q.left >= w - 2) continue; if (q.width < w * 0.6) { if (q.left + q.right < w) l = Math.max(l, q.right); else r = Math.max(r, w - q.left) } else b = Math.max(b, h - q.top) }
-    // The view toolbar counts only while it stands across the top; on a phone it may live inside the dials drawer.
-    const top = document.getElementById('tools')?.closest('#north') ? rect('tools') : null, foot = rect(wall ? 'reviewbar' : 'south'); if (top && top.top < h / 2) t = top.bottom; if (foot) b = Math.max(b, h - foot.top)
-    // The name sits beside the plant on a wide screen; on a narrow one it spans the top, so the plant goes below it.
-    const name = rect('label'); if (name && name.width > (w - l - r) * 0.6) t = Math.max(t, name.bottom)
+    for (const id of ['guide', 'edit', 'dock']) {
+      const q = rect(id); if (!q || q.top >= h - 2 || q.right <= 2 || q.left >= w - 2) continue
+      if (r > 0 && q.left >= w - r - 4) continue
+      if (q.height > h * 0.4 && q.width < w * 0.65) { if (q.left + q.right < w) l = Math.max(l, q.right); else r = Math.max(r, w - q.left) }
+      else b = Math.max(b, h - q.top)
+    }
+    // The view toolbar counts only while it stands in the top bar (not when folded into an overlay menu on small screens).
+    const toolsEl = document.getElementById('tools'), top = toolsEl && getComputedStyle(toolsEl).position !== 'fixed' ? rect('tools') : null, foot = rect('south')
+    if (top && top.top < h / 2) t = top.bottom
+    if (foot) b = Math.max(b, h - foot.top)
+    // On small screens the header and verdict sit above the plant; on wide screens they sit beside it.
+    const name = rect('label'), verd = rect('verdict')
+    if (!top) { for (const q of [rect('toprow'), rect('open-tools'), name, verd]) if (q) t = Math.max(t, q.bottom) }
+    else if (name && name.width > (w - l - r) * 0.6) { t = Math.max(t, name.bottom); if (verd) t = Math.max(t, verd.bottom) }
     l = l && l + 8; r = r && r + 8; t += 8; b += 8; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) }
   }
   const area = () => { const c = clearing(); return { x: c.l, r: c.r, w: Math.max(160, innerWidth - c.l - c.r), h: innerHeight, t: c.t, b: c.b } }
   const free = m => { m.geometry.dispose(); m.parent?.remove(m) }
   const layShelf = () => {
-    const A = area(); shelf.cols = Math.max(2, Math.min(8, Math.round(A.w / (A.w > 1400 ? 230 : 185)))); const rows = Math.max(1, Math.ceil(shelf.cells.length / shelf.cols)), per = shelf.cols * shelf.w / A.w
+    const A = area(); shelf.cols = Math.max(A.w < 360 ? 1 : 2, Math.min(8, Math.round(A.w / (A.w > 1400 ? 230 : 185)))); const rows = Math.max(1, Math.ceil(shelf.cells.length / shelf.cols)), per = shelf.cols * shelf.w / A.w
     shelf.boards.forEach(b => { shelf.group.remove(b); b.geometry.dispose() }); shelf.boards = Array.from({ length: rows }, (_, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(shelf.cols * shelf.w + 40, 0.03, 1.5), boardMat); b.position.set(0, -r * shelf.h - 0.015, 0); b.receiveShadow = true; shelf.group.add(b); return b })
     shelf.cells.forEach((c, i) => { c.x = (i % shelf.cols + 0.5 - shelf.cols / 2) * shelf.w; c.y = -Math.floor(i / shelf.cols) * shelf.h; if (c.mesh) seat(c) })
     camera.fov = 16; camera.aspect = A.w / A.h; camera.updateProjectionMatrix(); shelf.view = A.h * per; shelf.dist = shelf.view / 2 / Math.tan(camera.fov * Math.PI / 360); const px = shelf.view / A.h; shelf.top = 1.5 + Math.max(100, A.t + 44) * px - shelf.view / 2; shelf.bottom = Math.min(shelf.top, -(rows - 1) * shelf.h - 0.4 - Math.max(84, A.b + 12) * px + shelf.view / 2); shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal)); camera.near = 1; camera.far = shelf.dist * 3
