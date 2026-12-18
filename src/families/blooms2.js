@@ -48,7 +48,7 @@ defineFamily({
   genes: {
     girth: [0.013, 0.024], arms: [3, 6], spread: [0.3, 0.9], tipSize: [0.85, 1.25],
     petals: [10, 16, 12, 'Outer petals', 'tips'], squint: [0.12, 0.36, 0.22, 'Lid closure', 'tips'],
-    beat: [0.18, 0.42], tempo: [0.14, 0.34], shy: [0.75, 0.98], whole: [0, 0.1], shrink: [0, 0.15], duck: [0, 0.15], sink: [0, 0], shut: [0.75, 1], snap: [0.75, 0.98], recover: [1.5, 4], flash: [0.45, 0.95], spark: [0.25, 0.75], ring: [0.2, 0.65],
+    beat: [0.18, 0.42], tempo: [0.14, 0.34], shy: [0.75, 0.98], whole: [0, 0.1], shrink: [0, 0.15], duck: [0, 0.15], sink: [0, 0], shut: [0.65, 0.8], snap: [0.75, 0.98], recover: [1.5, 4], flash: [0.45, 0.95], spark: [0.25, 0.75], ring: [0.2, 0.65],
   },
   build: buildEyebloom,
 })
@@ -198,7 +198,7 @@ defineFamily({
     girth: [0.02, 0.042], arms: [4, 6], spread: [0.3, 0.95], tipSize: [0.85, 1.28],
     petals: [9, 15, 12, 'Moon petals', 'tips'], stamens: [48, 86, 68, 'Stamens', 'tips'],
     throb: [0.18, 0.48], breath: [0.08, 0.28], tempo: [0.08, 0.2], ring: [0.3, 0.75], run: [0.25, 0.65], beat: [0, 0.12],
-    shy: [0.55, 0.9], whole: [0, 0.1], shrink: [0.05, 0.2], duck: [0, 0.15], shut: [0.78, 1], snap: [0.35, 0.7], recover: [3, 8],
+    shy: [0.55, 0.9], whole: [0, 0.1], shrink: [0.05, 0.2], duck: [0, 0.15], shut: [0.68, 0.8], snap: [0.35, 0.7], recover: [3, 8],
   },
   build: buildNightbloom,
 })

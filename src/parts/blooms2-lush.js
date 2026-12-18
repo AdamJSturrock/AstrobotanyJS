@@ -17,7 +17,7 @@ import {
 function roseOptions(rng, ctx) {
   const g = ctx.g, pal = ctx.pal
   return {
-    petals: Math.round(mix(135, 205, g.petals ?? rng.next())),
+    petals: Math.round(mix(135, 205, clamp(g.petals ?? rng.next()))),
     unfurl: clamp(g.unfurl ?? rng.range(0.35, 0.95), 0.2, 1),
     curl: rng.range(0.5, 1.25),
     edgeGlow: rng.range(0.88, 1),

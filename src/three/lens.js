@@ -181,8 +181,8 @@ const discSpectrum = Fn(([localHeat, baseTemp, beta, tint]) => {
 
 // Shared turbulent Keplerian accretion plasma (adapted from Asteria's nucleusDisc).
 // rNorm is distance in units of shadow radius; sideBeta > 0 means gas moves toward the viewer.
-const accretionPlasma = Fn(([rNorm, az, sideBeta, baseTemp, spin, discOut, tint, seed]) => {
-  const rSafe = rNorm.max(1.02)
+const accretionPlasma = Fn(([rNorm, az, sideBeta, baseTemp, spin, discOut, tint, seed, rIn]) => {
+  const rSafe = rNorm.max(0.68)
   const radial = safeLog(rSafe)
   const spinSign = spin.lessThan(0).select(float(-1), float(1))
   const omega = safePow(rSafe, float(-1.35))
@@ -196,16 +196,16 @@ const accretionPlasma = Fn(([rNorm, az, sideBeta, baseTemp, spin, discOut, tint,
   const bands = sin(ripple.mul(22.0)).mul(0.5).add(0.5).mul(0.55)
     .add(sin(ripple.mul(54.0).add(n2.mul(2.6))).mul(0.5).add(0.5).mul(0.35))
     .add(0.28)
-  const inner = smoothstep(1.02, 1.22, rNorm)
-  const outer = float(1).sub(smoothstep(discOut.mul(0.42), discOut, rNorm))
+  const inner = smoothstep(rIn, rIn.add(0.22), rNorm)
+  const outer = float(1).sub(smoothstep(discOut.mul(0.5), discOut, rNorm))
   const edge = inner.mul(outer)
-  const localHeat = safeDiv(float(1), safePow(rSafe, float(0.85)))
+  const localHeat = safeDiv(float(1), safePow(rSafe, float(0.85))).min(1.25)
   const vOrb = safeSqrt(safeDiv(float(0.46), rSafe.mul(B_CRIT).sub(1.0).max(0.45)))
   const beta = clamp(sideBeta.mul(vOrb), float(-0.62), float(0.62))
   const beam = safePow(float(1).add(beta), float(2.4))
   const col = discSpectrum(localHeat, baseTemp, beta, tint)
-  const glow = localHeat.mul(localHeat).mul(beam).mul(bands).mul(turb.mul(turb).mul(2.3).add(0.32)).mul(2.25)
-  const alpha = edge.mul(turb.mul(0.52).add(0.4)).mul(localHeat.mul(0.85).add(0.3)).clamp(0, 0.94)
+  const glow = localHeat.mul(localHeat).mul(beam).mul(bands).mul(turb.mul(turb).mul(2.3).add(0.32)).mul(2.55)
+  const alpha = edge.mul(turb.mul(0.52).add(0.4)).mul(localHeat.mul(0.85).add(0.3)).clamp(0, 0.86)
   return vec4(col.mul(glow), alpha)
 })
 
@@ -285,6 +285,7 @@ export function createArcMaterial() {
   const vAxis = varyingProperty('vec3', 'vArcAxis')
   const vParams = varyingProperty('vec4', 'vArcParams') // (heat, spin, discOut, seed)
   const vTint = varyingProperty('vec3', 'vArcTint')
+  const vLocal = varyingProperty('vec2', 'vArcLocal')
 
   m.positionNode = Fn(() => {
     const h = poseHole()
@@ -293,6 +294,7 @@ export function createArcMaterial() {
     vAxis.assign(h.axisWorld)
     vParams.assign(vec4(h.aLook.x, h.aLook.y, h.aAxis.w, h.aLook.w))
     vTint.assign(unpackTint(h.aLook.z))
+    vLocal.assign(positionGeometry.xy)
     const off = cameraWorldMatrix.mul(vec4(positionGeometry.x.mul(h.rWorld), positionGeometry.y.mul(h.rWorld), 0, 0)).xyz
     return modelWorldMatrixInverse.mul(vec4(h.centerWorld.add(off), 1)).xyz
   })()
@@ -335,21 +337,21 @@ export function createArcMaterial() {
       const ringDist = abs(bNorm.sub(1.012))
       const outsideShadow = smoothstep(0.978, 1.006, bNorm)
       const dopplerRing = clamp(float(0.86).add(sideBeta.mul(0.58)), float(0.38), float(1.65))
-      const ringCore = exp(ringDist.negate().mul(44.0)).mul(2.35).mul(outsideShadow)
-      const ringHalo = exp(ringDist.negate().mul(10.0)).mul(0.36).mul(smoothstep(0.985, 1.04, bNorm))
+      const ringCore = exp(ringDist.negate().mul(44.0)).mul(2.05).mul(outsideShadow)
+      const ringHalo = exp(ringDist.negate().mul(10.0)).mul(0.32).mul(smoothstep(0.985, 1.04, bNorm))
       const ringCol = discSpectrum(float(0.95), heat, sideBeta.mul(0.45), tint)
       const photon = ringCol.mul(dopplerRing).mul(ringCore.add(ringHalo))
 
       // Verlet null geodesic u'' + u = 1.5 u^2 for the lensed far-side upper & lower arcs.
       const lensedArc = vec3(0).toVar()
-      If(bRs.greaterThan(2.52).and(bRs.lessThan(8.1)), () => {
+      If(bRs.greaterThan(2.5).and(bRs.lessThan(10.6)), () => {
         const crossing = safeAtan(s, c.negate().mul(dirY))
-        const stepH = float(0.14), h2 = float(0.14 * 0.14)
-        const prev = float(-Math.sin(0.14)).div(bRs.max(0.1)).toVar()
+        const stepH = float(0.1), h2 = float(0.01)
+        const prev = float(-Math.sin(0.1)).div(bRs.max(0.1)).toVar()
         const u = float(0).toVar(), ang = float(0).toVar()
         const hit1 = float(0).toVar(), hit2 = float(0).toVar()
         const c2 = crossing.add(PI)
-        Loop(48, () => {
+        Loop(68, () => {
           const nextU = u.mul(2).sub(prev).add(h2.mul(u).mul(u.mul(1.5).sub(1)))
           If(crossing.greaterThanEqual(ang).and(crossing.lessThan(ang.add(stepH))), () => {
             hit1.assign(mix(u, nextU, crossing.sub(ang).div(stepH)))
@@ -367,23 +369,25 @@ export function createArcMaterial() {
         const minU = safeDiv(float(1), discOut.mul(B_CRIT))
 
         // Upper far-side arch curving over the top of the black hole (hands off smoothly to Layer 4).
-        If(hit1.greaterThan(minU).and(hit1.lessThan(0.39)), () => {
+        If(hit1.greaterThan(minU).and(hit1.lessThan(0.62)), () => {
           const r1 = safeDiv(float(1), hit1.mul(B_CRIT))
-          const p1 = accretionPlasma(r1, az1, sideBeta, heat, spin, discOut, tint, seed)
-          const upperMask = smoothstep(-0.1, 0.2, dirY).mul(float(1).sub(smoothstep(2.15, 3.0, bNorm)))
-          lensedArc.addAssign(p1.rgb.mul(p1.a).mul(upperMask))
+          const p1 = accretionPlasma(r1, az1, sideBeta, heat, spin, discOut, tint, seed, float(0.64))
+          const upperBoost = mix(float(2.35), float(1.0), smoothstep(2.05, 2.75, bNorm))
+          const upperMask = smoothstep(-0.14, 0.16, dirY).mul(float(1).sub(smoothstep(2.65, 3.55, bNorm)))
+          lensedArc.addAssign(p1.rgb.mul(p1.a).mul(upperMask).mul(upperBoost))
         })
-        // Lower mirror arch curving under the bottom of the black hole and tight Einstein halo.
-        If(hit2.greaterThan(minU).and(hit2.lessThan(0.39)), () => {
+        // Lower mirror arch curving under the bottom of the black hole and tight secondary photon ring.
+        If(hit2.greaterThan(minU).and(hit2.lessThan(0.62)), () => {
           const r2 = safeDiv(float(1), hit2.mul(B_CRIT))
-          const p2 = accretionPlasma(r2, az1.add(PI), sideBeta, heat, spin, discOut, tint, seed)
-          const lowerMask = float(0.92).mul(float(1).sub(smoothstep(2.15, 2.95, bNorm)))
-          lensedArc.addAssign(p2.rgb.mul(p2.a).mul(lowerMask))
+          const p2 = accretionPlasma(r2, az1.add(PI), sideBeta, heat, spin, discOut, tint, seed, float(0.64))
+          const lowerBoost = mix(float(2.55), float(1.35), smoothstep(-0.18, 0.22, dirY))
+          const lowerMask = float(1).sub(smoothstep(2.65, 3.55, bNorm))
+          lensedArc.addAssign(p2.rgb.mul(p2.a).mul(lowerMask).mul(lowerBoost))
         })
       })
 
-      const gain = mix(float(1), world.glow, float(0.55)).mul(world.light.max(0.25))
-      const edgeFade = float(1).sub(smoothstep(2.85, 3.15, bNorm))
+      const gain = mix(float(1), world.glow, float(0.45)).mul(world.light.max(0.25))
+      const edgeFade = float(1).sub(smoothstep(3.55, 4.02, bNorm)).mul(float(1).sub(smoothstep(3.7, 4.1, length(vLocal))))
       out.assign(photon.add(lensedArc.mul(smoothstep(0.985, 1.015, bNorm))).mul(edgeFade).mul(gain))
     })
     return out
@@ -443,7 +447,7 @@ export function createDiscMaterial() {
     const V = safeNorm(cameraPosition.sub(positionWorld), vec3(0, 0, 1))
     const sideBeta = dot(safeNorm(vVelWorld, vec3(1, 0, 0)), V)
     const az = safeAtan(vPlane.y, vPlane.x)
-    const plasma = accretionPlasma(vPlane.z, az, sideBeta, vParams.x, vParams.y, vParams.z, vTint, vParams.w)
+    const plasma = accretionPlasma(vPlane.z, az, sideBeta, vParams.x, vParams.y, vParams.z, vTint, vParams.w, float(1.02))
     // Hand off the far side inside the strong-lensing zone smoothly to Layer 2's bent geodesic arc.
     // Under NormalBlending (emissive * alpha), scaling alpha by farHandOff conserves total brightness 1:1 with Layer 2.
     const Vc = safeNorm(cameraPosition.sub(vCenter), vec3(0, 0, 1))
@@ -451,8 +455,8 @@ export function createDiscMaterial() {
     const toC = vCenter.sub(cameraPosition)
     const rayDir = safeNorm(positionWorld.sub(cameraPosition), Vc.negate())
     const bNorm = safeDiv(length(toC.negate().add(rayDir.mul(dot(toC, rayDir)))), vRadius)
-    const farHandOff = mix(smoothstep(2.15, 3.0, bNorm), float(1), smoothstep(-0.22, 0.16, zRel))
-    const gain = mix(float(1), world.glow, float(0.55)).mul(world.light.max(0.25))
+    const farHandOff = mix(smoothstep(2.65, 3.55, bNorm), float(1), smoothstep(-0.22, 0.16, zRel))
+    const gain = mix(float(1), world.glow, float(0.45)).mul(world.light.max(0.25))
     return vec4(plasma.rgb.mul(gain), plasma.a.mul(farHandOff))
   })
 
@@ -469,14 +473,19 @@ export function createDiscMaterial() {
 let shared
 function resources() {
   if (shared) return shared
-  // 20-gon billboard disc of radius 3.2 avoids square corner overdraw while giving room for wide lensed arches.
-  const seg = 20, bPos = [0, 0, 0], bNor = [0, 0, 1], bIdx = []
-  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; bPos.push(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 0); bNor.push(0, 0, 1) }
-  for (let i = 1; i <= seg; i++) bIdx.push(0, i, i + 1)
-  const bill = new THREE.BufferGeometry()
-  bill.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3))
-  bill.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3))
-  bill.setIndex(bIdx)
+  // Circular polygon billboards avoid square corner overdraw: 3.2 for lens bend, 4.2 for wide lensed arches.
+  const makeBill = (seg, rad) => {
+    const bPos = [0, 0, 0], bNor = [0, 0, 1], bIdx = []
+    for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; bPos.push(Math.cos(a) * rad, Math.sin(a) * rad, 0); bNor.push(0, 0, 1) }
+    for (let i = 1; i <= seg; i++) bIdx.push(0, i, i + 1)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3))
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3))
+    g.setIndex(bIdx)
+    return g
+  }
+  const bill = makeBill(20, 3.2)
+  const arcBill = makeBill(24, 4.2)
 
   // Unit annulus storing (cos a, sin a, radialT 0..1) so any outer radius uses one geometry.
   const aSeg = 48, aRings = 8, dPos = [], dNor = [], dIdx = []
@@ -496,7 +505,7 @@ function resources() {
 
   const occluder = new THREE.SphereGeometry(0.96, 20, 14)
   shared = {
-    bill, disc, occluder,
+    bill, arcBill, disc, occluder,
     lensMat: createLensMaterial(),
     arcMat: createArcMaterial(),
     occMat: createOccluderMaterial(),
@@ -570,7 +579,7 @@ export function attachLenses(parent, lenses, matrices = null) {
 
   return [
     make(R.bill, R.lensMat, 1, 'singularity-lens'),
-    make(R.bill, R.arcMat, 2, 'singularity-arc'),
+    make(R.arcBill, R.arcMat, 2, 'singularity-arc'),
     make(R.occluder, R.occMat, 3, 'singularity-horizon'),
     make(R.disc, R.discMat, 4, 'singularity-disc'),
   ]

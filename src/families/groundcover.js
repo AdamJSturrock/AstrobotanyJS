@@ -176,7 +176,7 @@ defineFamily({
   id: 'mosscarpet', name: 'Glowmats', habitat: 'meadow', echo: 'cushion mosses and stonecrop mats',
   about: 'A living carpet of tiny lit rosettes that rolls over the ground in waves. Rosettes crowd and swell on the crests and shrink in the troughs, spore stalks stand up where the mat is oldest, and light runs across it like wind over grass.',
   height: [0.8, 2.2], skins: { plain: 3, mottled: 3, spotted: 1 }, nouns: ['mat', 'moss', 'carpet', 'tuft', 'cushion', 'pile'],
-  genes: { coverDensity: [0.75, 1.25], swell: [0.4, 1, 0.7, 'Wave height', 'shape'], spores: [0, 1, 0.5, 'Spore stalks', 'shape'], run: [0.6, 1], signal: [0.15, 0.45], train: [1.5, 3.5], sharp: [0.2, 0.6], spark: [0, 0.5], restless: [0, 0.3], wave: [0.2, 0.7], breath: [0, 0.25], beat: [0, 0], shy: [0.2, 1], ripple: [0.3, 0.9] },
+  genes: { coverDensity: [0.75, 1.25], swell: [0.4, 1, 0.7, 'Wave height', 'shape'], spores: [0, 1, 0.5, 'Spore stalks', 'shape'], run: [0.6, 1], signal: [0.15, 0.45], train: [1.5, 3.5], sharp: [0.2, 0.6], spark: [0, 0.5], restless: [0, 0.3], wave: [0.2, 0.7], breath: [0, 0.25], beat: [0, 0], shy: [0.2, 1], ripple: [0.3, 0.8] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, cd = clamp(g.coverDensity, 0.4, 1.35)
     const plan = ctx.once('plan', r => r.weighted({ dunes: 3, ripples: 2.5, cushions: 3, spiral: 2 }))
@@ -458,7 +458,7 @@ defineFamily({
   id: 'flutedanemone', name: 'Flutedanemones', habitat: 'reef', water: true, echo: 'plumose and tube anemones',
   about: 'A fleshy column striped with light opens into a deeply fluted disc. Rings of curling tentacles stand on the flutes, a lit throat glows at the centre, and the whole crown leans and returns with the surge.',
   height: [0.4, 1.6], skins: { plain: 3, banded: 3, spotted: 1 }, nouns: ['anemone', 'flute', 'column', 'trumpet', 'polyp'],
-  genes: { arms: [1, 6, 3, 'Columns', 'shape'], tendrils: [24, 56], tendrilLength: [0.5, 1.4], curl: [0.2, 1.1], flutes: [5, 11, 8, 'Flutes', 'shape'], ring: [0.3, 1], wave: [0.3, 0.9], signal: [-0.6, -0.15], beat: [0, 0.3], breath: [0.1, 0.5], restless: [0.2, 0.7], run: [0.2, 0.7], shy: [0.4, 1.2], shut: [0.3, 0.9], coil: [0.3, 0.8] },
+  genes: { arms: [1, 6, 3, 'Columns', 'shape'], tendrils: [24, 56], tendrilLength: [0.5, 1.4], curl: [0.2, 1.1], flutes: [5, 11, 8, 'Flutes', 'shape'], ring: [0.3, 1], wave: [0.3, 0.9], signal: [-0.6, -0.15], beat: [0, 0.3], breath: [0.1, 0.5], restless: [0.2, 0.7], run: [0.2, 0.7], shy: [0.4, 1.2], shut: [0.3, 0.8], coil: [0.3, 0.8] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx
     const plan = ctx.once('plan', r => r.weighted({ solitary: 2.5, cluster: 3, trumpet: 2, twin: 2 }))
@@ -606,7 +606,7 @@ defineFamily({
   id: 'anemoneflower', name: 'Anemoneblooms', habitat: 'bloom', echo: 'windflowers and sea anemones',
   about: 'A flower that is also an anemone. Every petal runs out into soft lit tentacles, a ring of stinging stamens rises from the mouth at its heart, and the bloom feeds on what the wind brings it.',
   height: [0.4, 1.4], skins: { plain: 3, banded: 2, spotted: 2 }, nouns: ['bloom', 'windflower', 'star', 'cup', 'anemone'],
-  genes: { arms: [1, 5, 2, 'Blooms', 'shape'], petals: [5, 11, 7, 'Petals', 'tips'], tendrilLength: [0.6, 1.5], curl: [0.3, 1.1], tipSize: [0.8, 1.3], ring: [0.3, 0.9], wave: [0.3, 0.8], restless: [0.3, 0.8], breath: [0, 0.35], beat: [0.1, 0.4], shy: [0.3, 1.2], shut: [0.3, 0.9], coil: [0.2, 0.7], run: [0.3, 0.8] },
+  genes: { arms: [1, 5, 2, 'Blooms', 'shape'], petals: [5, 11, 7, 'Petals', 'tips'], tendrilLength: [0.6, 1.5], curl: [0.3, 1.1], tipSize: [0.8, 1.3], ring: [0.3, 0.9], wave: [0.3, 0.8], restless: [0.3, 0.8], breath: [0, 0.35], beat: [0.1, 0.4], shy: [0.3, 1.2], shut: [0.3, 0.8], coil: [0.2, 0.7], run: [0.3, 0.8] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, ts = clamp(g.tipSize, 0.6, 1.4)
     const plan = ctx.once('plan', r => r.weighted({ single: 3, nodding: 2.5, umbel: 2, clump: 2.5 }))
@@ -806,7 +806,7 @@ defineFamily({
   id: 'coralbloom', name: 'Coralblooms', habitat: 'reef', water: true, echo: 'branching corals and sea pinks',
   about: 'A branching coral, pitted with lit pores, whose every branch tip opens into a flower. The blooms stay open in the current and fold when touched, so a whole thicket can go dark at once.',
   height: [0.5, 1.8], skins: { plain: 3, mottled: 2, spotted: 2 }, nouns: ['coral', 'bloom', 'fan', 'antler', 'candelabra'],
-  genes: { wander: [0.2, 0.8], tipSize: [0.8, 1.3], spread: [0.4, 1], dots: [0.25, 0.75], run: [0.3, 0.8], signal: [0.2, 0.6], spark: [0.2, 0.6], breath: [0, 0.2], beat: [0, 0], restless: [0.2, 0.6], shy: [0.4, 1.2], shut: [0.4, 1], whole: [0.2, 0.6] },
+  genes: { wander: [0.2, 0.8], tipSize: [0.8, 1.3], spread: [0.4, 1], dots: [0.25, 0.75], run: [0.3, 0.8], signal: [0.2, 0.6], spark: [0.2, 0.6], breath: [0, 0.2], beat: [0, 0], restless: [0.2, 0.6], shy: [0.4, 1.2], shut: [0.4, 0.8], whole: [0.2, 0.6] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, ts = clamp(g.tipSize, 0.6, 1.4)
     const plan = ctx.once('plan', r => r.weighted({ bush: 3, fan: 2.5, candelabra: 2, antler: 2 }))

@@ -248,9 +248,10 @@ const CUP_PROF = [[0, 0], [0.52, 0.16], [0.88, 0.45], [1.0, 0.82], [0.84, 1.12],
 const DROP_PROF = [[0, 0], [0.68, 0.35], [1.0, 1.0], [0.76, 1.65], [0, 2.0]]
 
 /**
- * Botanical singularity organ: dark calyx socket, embracing outer claws/ring that leave the horizon + photon ring
- * unobstructed for the GPU lens, thin veined accretion petals spiralling in the disc's spin direction, and
- * filament-tethered luminous debris drops. Every vertex shares one pivot at the stalk join so nothing slips or floats.
+ * Botanical singularity organ: dark calyx socket, flared lower/rear chalice struts and collar held cleanly
+ * on the calyx side so no strut crosses in front of the black hole or its lensed arcs, thin veined accretion
+ * petals spiralling in the disc's spin direction, and filament-tethered luminous debris drops. Every vertex
+ * shares one pivot at the stalk join so nothing slips or floats.
  */
 export function singularityOrgan(ctx, m, f, R, opts = {}) {
   const { rng, pal, g, lit, height: H } = ctx
@@ -282,7 +283,6 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
     const tiltDir = add(mul(side, Math.cos(az)), mul(cross(dir, side), Math.sin(az)))
     discAxis = norm(add(mul(dir, Math.cos(tilt)), mul(tiltDir, Math.sin(tilt))))
   }
-  const dF = frame(C, discAxis)
 
   const glowCol = heatColor(heat, tint)
   const darkCol = pal.stemAt(0.1).map(c => 0.02 + c * 0.22)
@@ -319,8 +319,8 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
   }
 
   // 2. Closed volcanic-glass calyx socket at cupP (watertight profile starting and ending at r = 0).
-  const cupR = Math.max(pedR * 1.45, r * (style === 'bead' ? 0.38 : 0.48))
-  const cupBase = mad(cupP, dir, -cupR * 0.3)
+  const cupR = Math.max(pedR * 1.45, r * (style === 'bead' ? 0.34 : 0.42))
+  const cupBase = mad(cupP, dir, -cupR * 0.35)
   const cupN = m.n
   m.at(frame(cupBase, dir), 1)
   m.anchor(piv, pivAxis).bind(stemFlex, stemPhase)
@@ -336,71 +336,68 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
   m.at()
   m.anchor(piv, pivAxis).bind(stemFlex, stemPhase)
 
-  // 3. Curved embracing outer claws arching from the calyx cup outside the horizon (~1.5 r)
-  // so the black sphere, razor photon ring and lensed arcs stay completely unobstructed.
+  // 3. Flared lower/rear chalice struts sweeping outward on the calyx side (-dir) of the hole so no
+  // strut or collar ever rises in front of the black sphere, photon ring, or lensed upper/lower arcs.
   const clawCount = opts.claws ?? (style === 'bead' ? 3 : style === 'fruit' ? 4 : style === 'pod' ? 3 : style === 'cage' ? 3 : rng.int(4, 6))
-  const ringR = r * (opts.ringScale ?? (style === 'bead' ? 1.44 : style === 'fruit' ? 1.48 : 1.54))
+  const dC = Math.max(r * 1.25, dot(sub(C, cupP), dir))
+  const cradleY = style === 'cage'
+    ? -Math.max(r * 1.48, dC - r * 0.1)
+    : -Math.max(r * 1.52, dC + r * 0.04)
+  const cradleCenter = mad(C, dir, cradleY)
+  const ringR = r * (opts.ringScale ?? (style === 'cage' ? 0.94 : style === 'bead' ? 1.22 : style === 'fruit' ? 1.24 : style === 'pod' ? 1.24 : 1.38))
   const collarPts = []
   const cF = frame(cupP, dir)
-  const clawBase = mad(cupP, dir, cupR * 0.38)
+  const clawBase = mad(cupP, dir, cupR * 0.15)
   const clawAz0 = rng.range(0, TAU)
   const hasRing = opts.ring ?? (style === 'head' || style === 'cage')
-  const useDiscPlane = Math.abs(dot(discAxis, dir)) >= 0.42
-  const ringF = useDiscPlane ? dF : cF
   const radAt = ang => ringR * (1 + 0.03 * Math.sin(ang * clawCount))
-  const pushOut = (pt, minR) => {
-    const d = sub(pt, C), l = len(d)
-    return l < minR ? mad(C, l > 1e-6 ? mul(d, 1 / l) : cF.x, minR) : pt
-  }
+  const dip = style === 'cage' ? r * 0.02 : r * 0.1
 
   for (let i = 0; i < clawCount; i++) {
     const a = clawAz0 + i / clawCount * TAU
-    const radial = add(mul(ringF.x, Math.cos(a)), mul(ringF.z, Math.sin(a)))
-    const tang = add(mul(ringF.x, -Math.sin(a) * spinSign), mul(ringF.z, Math.cos(a) * spinSign))
-    // Project claw azimuth onto the cup's own perpendicular plane so p0 always roots solidly inside the calyx cup.
-    let cRad = sub(radial, mul(dir, dot(radial, dir)))
-    cRad = len(cRad) > 1e-4 ? norm(cRad) : add(mul(cF.x, Math.cos(a)), mul(cF.z, Math.sin(a)))
-    const aEnd = a + 0.22 * spinSign
-    const endRad = add(mul(ringF.x, Math.cos(aEnd)), mul(ringF.z, Math.sin(aEnd)))
-    const p0 = mad(clawBase, cRad, cupR * 0.34)
-    const p1 = pushOut(add(mad(cupP, dir, r * 0.48), mul(cRad, ringR * 0.92)), ringR * 1.03)
-    const p2 = pushOut(add(mad(C, dir, -r * 0.16), add(mul(radial, ringR * 1.06), mul(tang, r * 0.16))), ringR * 1.04)
-    const p3 = pushOut(add(C, add(mul(radial, ringR * 1.01), mul(tang, r * 0.24))), ringR * 1.01)
+    const radial = add(mul(cF.x, Math.cos(a)), mul(cF.z, Math.sin(a)))
+    const tang = add(mul(cF.x, -Math.sin(a) * spinSign), mul(cF.z, Math.cos(a) * spinSign))
+    const aEnd = a + 0.24 * spinSign
+    const endRad = add(mul(cF.x, Math.cos(aEnd)), mul(cF.z, Math.sin(aEnd)))
+    const p0 = mad(clawBase, radial, cupR * 0.34)
+    const p1 = add(mad(cradleCenter, dir, -dip), mul(radial, ringR * 0.44))
+    const p2 = add(mad(cradleCenter, dir, -dip * 0.65), add(mul(radial, ringR * 0.78), mul(tang, r * 0.12)))
+    const p3 = add(cradleCenter, add(mul(radial, ringR * 0.96), mul(tang, r * 0.2)))
     const p4 = hasRing
-      ? add(C, mul(endRad, radAt(aEnd)))
-      : pushOut(add(mad(C, dir, r * (style === 'fruit' ? -0.1 : 0.22)), add(mul(endRad, ringR * 1.02), mul(tang, r * 0.26))), ringR * 1.01)
+      ? add(cradleCenter, mul(endRad, radAt(aEnd) * 0.985))
+      : add(mad(cradleCenter, dir, r * 0.07), add(mul(endRad, ringR * 1.04), mul(tang, r * 0.18)))
     const segs = ctx.k(style === 'bead' ? 8 : 12, 5)
     const pts = even(curve([p0, p1, p2, p3, p4], segs), segs)
-    // Pick an actual point along the outer claw shaft in ringF so petals and filaments root directly on the claw and stay clear of C.
+    // Pick an actual point along the outer strut shaft in cF so petals and filaments root directly on the strut.
     const gripP = pts[Math.min(pts.length - 2, Math.round(pts.length * 0.72))]
     const gripRel = sub(gripP, C)
-    const gripA = Math.atan2(dot(gripRel, ringF.z), dot(gripRel, ringF.x))
-    const gripR = Math.hypot(dot(gripRel, ringF.x), dot(gripRel, ringF.z))
-    const gripY = dot(gripRel, ringF.y)
+    const gripA = Math.atan2(dot(gripRel, cF.z), dot(gripRel, cF.x))
+    const gripR = Math.hypot(dot(gripRel, cF.x), dot(gripRel, cF.z))
+    const gripY = dot(gripRel, cF.y)
     collarPts.push({ p: gripP, a: gripA, rad: gripR, y: gripY, radial, tang })
-    const clawR = Math.max(H * 0.0022, r * (style === 'bead' ? 0.075 : style === 'fruit' ? 0.08 : 0.095))
+    const clawR = Math.max(H * 0.0022, r * (style === 'bead' ? 0.072 : style === 'fruit' ? 0.078 : 0.09))
     const t0 = m.solid.length
     tube(m, pts, {
       keepRoot: true, sides: ctx.sides(style === 'bead' ? 5 : 6), cap: 'round',
-      radius: t => clawR * Math.sqrt(smooth(0, 0.18, t)) * mix(1.05, hasRing ? 0.65 : 0.22, t ** 0.9),
+      radius: t => clawR * Math.sqrt(smooth(0, 0.18, t)) * mix(1.05, hasRing ? 0.65 : 0.24, t ** 0.9),
       paint: (t, ang, p) => {
         setAt(p)
-        const edgeGlow = smooth(0.45, 1, t) * (0.28 + 0.35 * smooth(0.6, 1, Math.cos(ang)))
+        const edgeGlow = smooth(0.42, 1, t) * (0.28 + 0.35 * smooth(0.6, 1, Math.cos(ang)))
         m.skin(0.25, 0.72, 0.3).ink(lerp(darkCol, midCol, t), 0.55 + 0.4 * t).glow(glowCol, edgeGlow * lit)
       },
     })
     seal(m, t0)
   }
 
-  // Optional slender equatorial collar ring linking the claw tips (for heads and cages).
+  // Optional slender lower chalice collar ring linking the strut tips cleanly below the hole.
   let hostVert = cupN
   if (hasRing) {
     const ringSegs = ctx.k(style === 'cage' ? 22 : 28, 14)
     const loopPts = Array.from({ length: ringSegs }, (_, i) => {
       const a = i / ringSegs * TAU, rad = radAt(a)
-      return add(C, add(mul(ringF.x, Math.cos(a) * rad), mul(ringF.z, Math.sin(a) * rad)))
+      return add(cradleCenter, add(mul(cF.x, Math.cos(a) * rad), mul(cF.z, Math.sin(a) * rad)))
     })
-    const ringThick = Math.max(H * 0.002, r * 0.068)
+    const ringThick = Math.max(H * 0.002, r * 0.064)
     const rb = closedTube(m, loopPts, {
       keepRoot: true, sides: ctx.sides(6), flat: 0.65,
       radius: t => ringThick * (0.82 + 0.28 * Math.abs(Math.sin(t * TAU * clawCount * 0.5))),
@@ -413,11 +410,11 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
     if (rb >= 0) hostVert = rb
   }
 
-  // 4. Thin veined accretion petals sweeping out along logarithmic spirals in the disc plane.
+  // 4. Thin veined accretion petals sweeping out along logarithmic spirals from the lower chalice rim.
   const petalCount = opts.petals ?? (style === 'head' ? ctx.count(10) : style === 'fruit' ? ctx.count(5) : style === 'bead' ? ctx.count(4) : style === 'cage' ? ctx.count(6) : ctx.count(4))
-  const pLen = r * (style === 'head' ? mix(1.18, 1.58, clamp(discOut / 4.5)) : style === 'fruit' ? 0.84 : style === 'bead' ? 0.62 : style === 'cage' ? 0.86 : 0.72)
-  const pWidth = r * (style === 'head' ? 0.24 : style === 'fruit' ? 0.18 : style === 'bead' ? 0.15 : 0.17)
-  const swirlTurn = (style === 'head' ? 1.4 : 1.0) * spinSign
+  const pLen = r * (style === 'head' ? mix(0.88, 1.16, clamp(discOut / 4.5)) : style === 'fruit' ? 0.68 : style === 'bead' ? 0.5 : style === 'cage' ? 0.36 : 0.56)
+  const pWidth = r * (style === 'head' ? 0.22 : style === 'fruit' ? 0.16 : style === 'bead' ? 0.14 : style === 'cage' ? 0.12 : 0.15)
+  const swirlTurn = (style === 'head' ? 1.35 : 0.95) * spinSign
   const pCols = ctx.k(5, 2), pRows = ctx.k(style === 'head' ? 11 : 7, 4)
 
   for (let i = 0; i < petalCount; i++) {
@@ -425,19 +422,24 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
     const a0 = anchor ? anchor.a : clawAz0 + (i / petalCount) * TAU + rng.range(-0.1, 0.1)
     // Seat ringed petals at 0.985 * radAt so v = 0 pierces the polygonal collar chord solidly even at low detail.
     const startR = anchor ? anchor.rad : radAt(a0) * 0.985
-    const startY = anchor ? anchor.y : 0
-    const lenScale = rng.range(0.8, 1.16), wScale = rng.range(0.82, 1.18)
-    const liftTilt = rng.range(-0.12, 0.12) * r
+    const startY = anchor ? anchor.y : cradleY
+    const lenScale = rng.range(0.82, 1.14), wScale = rng.range(0.84, 1.16)
+    const extraTurn = anchor && i >= collarPts.length ? 0.22 * spinSign : 0
+    const dropTilt = style === 'cage'
+      ? rng.range(0.02, 0.08) * r
+      : (style === 'bead' || style === 'pod')
+        ? rng.range(-0.14, -0.04) * r
+        : rng.range(-0.26, -0.1) * r
     const at = (s, v) => {
-      // Spiral outward from the collar/claw anchor in ringF (always >= ringR from C; tapered to 0 width at v = 0).
+      // Spiral outward from the lower collar/strut anchor in cF, staying cleanly beneath the hole and lower lensed arc.
       const rad = startR + v * pLen * lenScale
-      const ang = a0 + v * swirlTurn * (0.8 + 0.4 * v)
+      const ang = a0 + v * (swirlTurn + extraTurn) * (0.8 + 0.4 * v)
       const w = pWidth * wScale * Math.sin(Math.PI * Math.min(1, v * 0.95)) ** 0.75 * (1 - v * 0.22)
       const ca = Math.cos(ang), sa = Math.sin(ang)
       const rx = ca * rad - sa * s * w * 0.35
       const rz = sa * rad + ca * s * w * 0.35
-      const ry = startY * (1 - v) + liftTilt * v + s * w * 0.28 * Math.sin(v * Math.PI)
-      return add(C, add(add(mul(ringF.x, rx), mul(ringF.z, rz)), mul(ringF.y, ry)))
+      const ry = startY + dropTilt * v + s * w * 0.24 * Math.sin(v * Math.PI)
+      return add(C, add(add(mul(cF.x, rx), mul(cF.z, rz)), mul(cF.y, ry)))
     }
     surface(m, pCols, pRows, (u, v) => at((u - 0.5) * 2, v), {
       thin: true, paint: (u, v, p) => {
@@ -458,17 +460,17 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
     const anchor = hasRing ? null : collarPts[i % collarPts.length]
     const a0 = anchor ? anchor.a : clawAz0 + (i + 0.5) / Math.max(1, debrisCount) * TAU
     const startR = anchor ? anchor.rad : radAt(a0) * 0.985
-    const startY = anchor ? anchor.y : 0
-    const maxOut = style === 'head' ? Math.min(1.45, Math.max(0.75, discOut - 1.7)) : 0.78
-    const outR = startR + r * rng.range(0.42, maxOut)
-    const sweep = rng.range(0.65, 1.3) * spinSign
-    const elev = rng.range(-0.16, 0.16) * r
+    const startY = anchor ? anchor.y : cradleY
+    const maxOut = style === 'head' ? Math.min(1.08, Math.max(0.62, discOut - 2.1)) : style === 'cage' ? 0.24 : 0.56
+    const outR = startR + r * rng.range(style === 'cage' ? 0.14 : 0.34, maxOut)
+    const sweep = rng.range(0.6, 1.15) * spinSign
+    const elev = style === 'cage' ? startY + rng.range(0.02, 0.08) * r : startY + rng.range(-0.22, -0.04) * r
     const fSegs = ctx.k(7, 4)
     const fPts = Array.from({ length: fSegs + 1 }, (_, k) => {
       const t = k / fSegs
       const rad = mix(startR, outR, t ** 0.85)
       const ang = a0 + sweep * t
-      return add(C, add(add(mul(ringF.x, Math.cos(ang) * rad), mul(ringF.z, Math.sin(ang) * rad)), mul(ringF.y, mix(startY, elev, t))))
+      return add(C, add(add(mul(cF.x, Math.cos(ang) * rad), mul(cF.z, Math.sin(ang) * rad)), mul(cF.y, mix(startY, elev, t))))
     })
     const filR = Math.max(H * 0.0014, r * 0.022)
     const t0 = m.solid.length
@@ -496,15 +498,18 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
     m.anchor(piv, pivAxis).bind(stemFlex, stemPhase)
   }
 
-  // 6. Subtle outer dark sepals flaring back around the calyx cup (frames the join like a real blossom).
+  // 6. Subtle outer dark sepals flaring back beneath the chalice cup (frames the join like a real blossom).
   const sepalCount = opts.sepals ?? (style === 'bead' ? 3 : style === 'head' ? 6 : 4)
-  const sepLen = cupR * (style === 'bead' ? 1.45 : 1.9), sepW = cupR * 0.38
+  const sepLen = cupR * (style === 'cage' ? 1.15 : style === 'bead' ? 1.45 : 1.8), sepW = cupR * 0.38
   for (let i = 0; i < sepalCount; i++) {
     const a = clawAz0 + (i + 0.5) / sepalCount * TAU
     const ca = Math.cos(a), sa = Math.sin(a)
     const at = (s, v) => {
       const w = sepW * Math.sin(Math.PI * Math.min(1, v * 0.94)) ** 0.72 * (1 - v * 0.22)
-      const rad = cupR * 0.32 + v * sepLen * 0.96, yy = cupR * 0.12 + v * sepLen * 0.42 - v * v * sepLen * 0.35
+      const rad = cupR * 0.32 + v * sepLen * 0.94
+      const yy = style === 'cage'
+        ? cupR * 0.08 + v * sepLen * 0.16 - v * v * sepLen * 0.06
+        : cupR * 0.04 - v * sepLen * 0.12 - v * v * sepLen * 0.26
       const lx = ca * rad - sa * s * w, lz = sa * rad + ca * s * w
       return add(cupP, add(add(mul(cF.x, lx), mul(cF.z, lz)), mul(cF.y, yy)))
     }

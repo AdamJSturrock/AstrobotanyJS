@@ -16,7 +16,6 @@ import { resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { matter } from './parts/matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
-import './families/singularity.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
