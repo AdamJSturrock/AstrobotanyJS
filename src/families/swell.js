@@ -1,7 +1,7 @@
 // Families of team swell: bodies that learned to photosynthesise.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dirToWorld, dist, dot, frame, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU, toWorld } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
 import { implicit, smax, smin } from '../core/implicit.js'
@@ -39,7 +39,7 @@ function whisker(ctx, m, p, d, L, w, phase, drop = 2.6) {
   const N = ctx.k(12, 6), pts = [], q = ctx.rng.range(0, 6); m.at().bind(clamp(p[1] / ctx.height), 0.2)
   for (let i = 0; i <= N; i++) { pts.push(p); p = mad(p, d, L / N); d = norm(add(d, [Math.cos(q + i * 0.5) * 0.12 + ctx.drift[0] * 0.05, 0.07, Math.sin(q + i * 0.5) * 0.12])) }
   tube(m, pts, { sides: ctx.sides(5), radius: t => w * (1.4 - t), paint: t => m.skin(0.6, 0.6).flex(L * 0.3, t, phase).ink(ctx.pal.threadAt(t)).glow(ctx.pal.glow, t * 0.3 * ctx.lit) })
-  turned(m, pts[N], d, w * drop, PROFILES.ball, { sides: ctx.sides(8), paint: () => m.flex(L * 0.3, 1, phase).skin(0.8, 1).ink(ctx.pal.tip).glow(ctx.pal.glow2, 0.95 * ctx.lit) })
+  m.held = true; turned(m, pts[N], d, w * drop, PROFILES.ball, { sides: ctx.sides(8), paint: () => m.flex(L * 0.3, 1, phase).skin(0.8, 1).ink(ctx.pal.tip).glow(ctx.pal.glow2, 0.95 * ctx.lit) }); m.held = false // the drop shares the hair's pivot
 }
 
 defineFamily({
@@ -48,23 +48,33 @@ defineFamily({
   genes: { plates: [30, 110, 60, 'Plates', 'shape'], vents: [0.15, 0.7, 0.4, 'Open vents', 'shape'], squash: [0.75, 1.3, 1, 'Roundness', 'shape'], tendrils: [0, 26], tendrilLength: [0.4, 1.6], young: [1, 7, 4, 'Young', 'shape'], ...LIVE, beat: [0, 0.25], rootCount: [5, 11] },
   build(ctx, m) {
     const { g, pal, height: H } = ctx, R = H / (1.12 + g.squash) * 0.98, rng = ctx.rng, kind = ctx.once('skin', r => r.pick(['crater', 'plate', 'spike']))
+    // Each globe grows, beats and closes about the spot where it meets the ground, so it never lifts off its foot.
     const one = (c, R, n, detail, seed, grown) => {
       const seeds = []; sphere(n, (d, i) => seeds.push({ d: norm(add(d, mul(rng.dir(), 0.12))), open: rng.chance(g.vents * grown) ? rng.range(0.5, 1) : 0, i })); const gap = Math.sqrt(4 / n) * 1.9
-      const f = frame(c, norm(add([0, 1, 0], mul(rng.dir(), 0.16)))), nu = ctx.k(detail * 2, 24), nv = ctx.k(detail, 12); m.at(f, R)
+      const f = frame(c, norm(add([0, 1, 0], mul(rng.dir(), 0.16)))), nu = ctx.k(detail * 2, 24), nv = ctx.k(detail, 12); m.at(f, R).anchor([c[0], 0, c[2]], [0, 1, 0])
       const look = d => { let a = 9, b = 9, s; for (const q of seeds) { const e = Math.hypot(q.d[0] - d[0], q.d[1] - d[1], q.d[2] - d[2]); if (e < a) { b = a; a = e; s = q } else if (e < b) b = e } return { edge: clamp((b - a) / gap * 1.5), a: a / gap, s } }
-      const memo = new Map(), at = (u, v) => { const k = Math.round(u * nu) % nu + Math.round(v * nv) * (nu + 1); let o = memo.get(k); if (!o) { const a = u * TAU, b = v * Math.PI, d = [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]; o = { d, ...look(d) }; const e = o.edge, hole = o.s.open * smooth(0.3, 0.75, e); let h = kind === 'plate' ? 0.06 * smooth(0, 0.35, e) : kind === 'spike' ? 0.16 * e ** 2.2 : 0.05 * smooth(0, 0.3, e) - 0.05 * smooth(0.35, 0.9, e); h += o.s.open * 0.05 * smooth(0.05, 0.3, e) - hole * 0.2; o.h = 1 + h + 0.02 * fbm(d[0] * 3 + seed, d[1] * 3, d[2] * 3, 2); o.hole = hole; memo.set(k, o) } return o }
+      // How far out the skin is along d, in units of R before squashing: seams, spikes and vents.
+      const lift = d => { const o = { d, ...look(d) }, e = o.edge, hole = o.s.open * smooth(0.3, 0.75, e); let h = kind === 'plate' ? 0.06 * smooth(0, 0.35, e) : kind === 'spike' ? 0.16 * e ** 2.2 : 0.05 * smooth(0, 0.3, e) - 0.05 * smooth(0.35, 0.9, e); h += o.s.open * 0.05 * smooth(0.05, 0.3, e) - hole * 0.2; o.h = 1 + h + 0.02 * fbm(d[0] * 3 + seed, d[1] * 3, d[2] * 3, 2); o.hole = hole; return o }
+      const memo = new Map(), at = (u, v) => { const k = Math.round(u * nu) % nu + Math.round(v * nv) * (nu + 1); let o = memo.get(k); if (!o) { const a = u * TAU, b = v * Math.PI; o = lift([Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]); memo.set(k, o) } return o }
       m.bind(0.3, seed)
       surface(m, nu, nv, (u, v) => { const o = at(u, v); return [o.d[0] * o.h, o.d[1] * o.h * g.squash, o.d[2] * o.h] }, { loop: true, paint: (u, v, p) => { const o = at(u, v), n = fbm(p[0] * 2 + seed, p[1] * 2, p[2] * 2, 3), seam = 1 - smooth(0, 0.22, o.edge), lit = Math.max(o.hole, seam * 0.35); const base = pal.backAt(clamp(0.25 + o.edge * 0.5 + n * 0.5)), c = base.map((x, i) => mix(x, pal.throat[i], o.hole * 0.8) * (1 - seam * 0.5)); m.flex(0.02, v, o.s.i * 0.17).skin(0.55, 0.55, 0.1).ink(ctx.mark(c, m.world(p), 0.6), (0.45 + 0.55 * smooth(-1, -0.2, p[1])) * (1 - o.hole * 0.25)).glow(pal.glow, clamp(lit) * ctx.lit) } })
-      // Filaments crowd in every open vent.
-      for (const q of seeds) if (q.open) { const k = ctx.count(9 * q.open), b = perp(q.d), e = cross(q.d, b), rad = gap * 0.22; for (let i = 0; i < k; i++) { const a = i * GOLDEN, s = Math.sqrt((i + 0.5) / k) * rad, o = add(mul(b, Math.cos(a) * s), mul(e, Math.sin(a) * s)), p0 = mul(add(q.d, o), 0.86), L = 0.24 * (1.1 - s / rad * 0.5), d = norm(add(q.d, mul(o, 2.2))), y = [p0[0], p0[1] * g.squash, p0[2]]; turned(m, y, d, L * 0.07, [[0.6, 0], [0.4, 6], [0.5, 10], [1.3, 12.5], [1.2, 14], [0, 15]], { sides: ctx.sides(6), paint: v => m.flex(0.07, v, a / TAU).skin(0.6, 0.7).ink(pal.threadAt(v)).glow(v > 0.6 ? pal.glow2 : pal.glow, (0.25 + v * 0.7) * ctx.lit) }) } }
-      m.at(); return { f, seeds }
+      // Filaments crowd in every open vent, rooted just under its floor.
+      for (const q of seeds) if (q.open) { const k = ctx.count(9 * q.open), b = perp(q.d), e = cross(q.d, b), rad = gap * 0.22; for (let i = 0; i < k; i++) { const a = i * GOLDEN, s = Math.sqrt((i + 0.5) / k) * rad, o = add(mul(b, Math.cos(a) * s), mul(e, Math.sin(a) * s)), dd = norm(add(q.d, o)), p0 = mul(dd, lift(dd).h - 0.04), L = 0.24 * (1.1 - s / rad * 0.5), d = norm(add(q.d, mul(o, 2.2))), y = [p0[0], p0[1] * g.squash, p0[2]]; turned(m, y, d, L * 0.07, [[0.6, 0], [0.4, 6], [0.5, 10], [1.3, 12.5], [1.2, 14], [0, 15]], { sides: ctx.sides(6), paint: v => m.flex(0.07, v, a / TAU).skin(0.6, 0.7).ink(pal.threadAt(v)).glow(v > 0.6 ? pal.glow2 : pal.glow, (0.25 + v * 0.7) * ctx.lit) }) } }
+      // A point on the skin along d, sunk by `deep` (units of R), and the way out there, in the world.
+      m.at(); return { f, seeds, on: (d, deep) => toWorld(f, mul([d[0], d[1] * g.squash, d[2]], R * (lift(d).h - deep))), out: d => dirToWorld(f, d) }
     }
     stock.roots(ctx, m, foot(R * 0.5)); m.at()
-    const neck = R * 0.5, c = [0, neck * 0.55 + R * g.squash * 0.95, 0], fold = rng.int(9, 17)
-    surface(m, ctx.k(72, 24), ctx.k(14, 6), (u, v) => { const a = u * TAU, r = neck * (1.5 - 1.05 * Math.sin(v * Math.PI * 0.75) ** 0.8 + v * v * 0.7) * (1 + 0.1 * Math.abs(Math.cos(a * fold / 2)) * (1 - v * 0.6)); return [Math.cos(a) * r, v * (neck * 0.55 + R * g.squash * 0.3), Math.sin(a) * r] }, { loop: true, paint: (u, v, p) => m.root([0, p[1], 0], [0, 1, 0], false).bind(0.1 * v, 0.1).flex(0).skin(0.35, 0.5).ink(ctx.mark(pal.stemAt(0.1 + v * 0.6), p, v * 0.3), 0.45 + 0.4 * (1 - v)).glow() })
+    const neck = R * 0.5, c = [0, neck * 0.55 + R * g.squash * 0.95, 0], fold = rng.int(9, 17), hb = neck * 0.55 + R * g.squash * 0.3, nb = ctx.k(14, 6) + 4, e = 2 / nb
+    // The foot is closed by a sole on the ground and a dome inside the globe, so it does not vanish when seen from below. It is
+    // part of her body, sharing her pivot, sway and beat where it meets her.
+    const sole = w => w < e ? [0, w / e, 0] : w > 1 - e ? [1, Math.sqrt((1 - w) / e), (1 - (1 - w) / e) * neck * 0.3] : [(w - e) / (1 - 2 * e), 1, 0]
+    surface(m, ctx.k(72, 24), nb, (u, w) => { const [v, k, up] = sole(w), a = u * TAU, r = k * neck * (1.5 - 1.05 * Math.sin(v * Math.PI * 0.75) ** 0.8 + v * v * 0.7) * (1 + 0.1 * Math.abs(Math.cos(a * fold / 2)) * (1 - v * 0.6)); return [Math.cos(a) * r, v * hb + up, Math.sin(a) * r] }, { loop: true, paint: (u, w, p) => { const v = sole(w)[0]; m.anchor([0, 0, 0], [0, 1, 0]).bind(0.3 * v, 0.3).flex(0, 0.26 * v).skin(0.35, 0.5).ink(ctx.mark(pal.stemAt(0.1 + v * 0.6), p, v * 0.3), 0.45 + 0.4 * (1 - v)).glow() } })
     const big = one(c, R, Math.round(g.plates), 84, 0.3, 1)
-    const n = Math.round(g.tendrils); for (let i = 0; i < n; i++) { const q = big.seeds[Math.floor(rng.range(0, big.seeds.length * 0.45))], d = norm(add(q.d, [0, 0.5, 0])); whisker(ctx, m, add(c, [q.d[0] * R * 1.02, q.d[1] * R * g.squash * 1.02, q.d[2] * R]), d, R * 0.8 * g.tendrilLength * rng.range(0.5, 1.2), R * 0.011, i / n, 2.8) }
-    for (let i = 0; i < g.young; i++) { const a = i * GOLDEN + rng.range(0, 1), r = R * rng.range(0.1, 0.3), q = R * rng.range(0.95, 1.7); one([Math.cos(a) * q, r * 0.75, Math.sin(a) * q], r, 22, 26, i * 0.21, 0.6) }
+    // Whiskers grow out of closed plates on her upper half (the vents hold filaments), from just under the skin and in her own tilt.
+    const shut = big.seeds.slice(0, Math.ceil(big.seeds.length * 0.45)).filter(q => !q.open), pool = shut.length ? shut : big.seeds
+    const n = Math.round(g.tendrils); for (let i = 0; i < n; i++) { const q = pool[Math.floor(rng.range(0, pool.length * (shut.length ? 1 : 0.45)))], d = norm(add(big.out(q.d), [0, 0.5, 0])), L = R * 0.8 * g.tendrilLength * rng.range(0.5, 1.2); whisker(ctx, m, big.on(q.d, 0.05), d, L + R * 0.06, R * 0.011, i / n, 2.8) }
+    // The young sit down into the ground they bud from.
+    for (let i = 0; i < g.young; i++) { const a = i * GOLDEN + rng.range(0, 1), r = R * rng.range(0.1, 0.3), q = R * rng.range(0.95, 1.7); one([Math.cos(a) * q, r * g.squash * 0.85, Math.sin(a) * q], r, 22, 26, i * 0.21, 0.6) }
   },
 })
 
