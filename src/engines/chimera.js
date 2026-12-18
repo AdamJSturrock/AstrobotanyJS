@@ -333,14 +333,20 @@ export function sanitiseSkeleton(sk, height, stem, isRootless) {
     const limb = { nodes, depth: 0, dir: [0, 1, 0] }
     sk = { limbs: [limb], tips: [{ limb, node: nodes[2], p: nodes[2].p, dir: [0, 1, 0], r: nodes[2].r, depth: 0, flex: 1, phase: 0, t: 1 }], height, length: height }
   }
-  // Keep every node safely above ground and thick enough for implicit stems.
+  // Keep every node safely above ground and thick enough for implicit stems, and keep tip refs synced.
   const minR = stem === 'lattice' || stem === 'flesh' ? height * 0.026 : stem === 'scaled' ? height * 0.016 : height * 0.0025
   for (const l of sk.limbs) {
     for (let i = 0; i < l.nodes.length; i++) {
       const n = l.nodes[i]
-      if (!isRootless && n.p[1] < -height * 0.015) n.p = [n.p[0], 0, n.p[2]]
       if (n.r < minR) n.r = minR
+      if (!isRootless) {
+        const floorY = i === 0 ? 0 : Math.max(height * 0.01, n.r * 0.5)
+        if (n.p[1] < (i === 0 ? -height * 0.005 : floorY)) n.p = [n.p[0], floorY, n.p[2]]
+      }
     }
+  }
+  for (const t of sk.tips ?? []) {
+    if (t.node) { t.p = t.node.p; t.r = t.node.r }
   }
   // If a form dropped all tips, synthesize tips at the deepest limb ends so organs always have a stem to sit on.
   if (!sk.tips?.length) {
@@ -464,9 +470,17 @@ export function runSafeSlots(ctx, m, sk, { form, stem, cover, tip, growth, roots
       : heavyCover || safeCover === 'rungs' ? Math.min(detail, limbsN > 6 ? 0.24 : 0.44)
       : Math.min(detail, limbsN > 10 ? 0.42 : 0.72)
     const dens0 = heavyCover ? Math.min(ctx.g.coverDensity ?? 0.85, 0.6) : (ctx.g.coverDensity ?? 0.9)
+    const coverSk = (!isRootless && (safeCover === 'tendrils' || safeCover === 'beads'))
+      ? (() => { const hi = sk.limbs.filter(l => l.nodes.some(n => n.p[1] >= H * 0.24)); return hi.length ? { ...sk, limbs: hi } : sk })()
+      : sk
     const runCover = (d, dens, fresh) => {
+      const coverG = { ...ctx.g, coverDensity: dens }
+      if (!isRootless && safeCover === 'tendrils') {
+        coverG.coverLength = Math.min(coverG.coverLength ?? 1, 0.85)
+        if ((coverG.hang ?? -0.6) < -0.4) coverG.hang = -0.4
+      }
       m.at().flex(0).glow()
-      COVERS[safeCover](withDetail(d, { g: { ...ctx.g, coverDensity: dens }, freshOnce: fresh }).fork('cover'), m, sk)
+      COVERS[safeCover](withDetail(d, { g: coverG, freshOnce: fresh }).fork('cover'), m, coverSk)
     }
     runCover(cDetail0, dens0, false)
     if (m.triangles > coverCap) {
@@ -476,15 +490,21 @@ export function runSafeSlots(ctx, m, sk, { form, stem, cover, tip, growth, roots
     }
   }
 
-  // 4. Second growth
+  // 4. Second growth (launch from the tallest upright trunk so arcs never plunge through the ground)
   const safeGrowth = SAFE_SET.growth.has(growth) && GROWTHS[growth] ? growth : 'none'
-  if (safeGrowth !== 'none' && m.triangles < maxTris * 0.76) {
+  const trunks = sk.limbs.filter(l => l.depth === 0)
+  const bestTrunk = (trunks.length ? trunks : sk.limbs).reduce((a, b) => ((b.nodes.at(-1)?.p?.[1] ?? 0) > (a.nodes.at(-1)?.p?.[1] ?? 0) ? b : a), sk.limbs[0])
+  const launchY = bestTrunk?.nodes?.at(-1)?.p?.[1] ?? 0
+  if (safeGrowth !== 'none' && (isRootless || launchY >= H * 0.22) && m.triangles < maxTris * 0.76) {
+    const gSk = bestTrunk === sk.limbs[0] ? sk : { ...sk, limbs: [bestTrunk, ...sk.limbs.filter(l => l !== bestTrunk)] }
+    const safeReach = isRootless ? (ctx.g.reach ?? 1) : clamp(Math.min(ctx.g.reach ?? 1, launchY / (H * 0.5)), 0.3, 1.3)
+    const safeSweep = isRootless ? (ctx.g.sweep ?? 0.6) : Math.min(ctx.g.sweep ?? 0.6, launchY < H * 0.5 ? 0.32 : 0.58)
     const gCap = Math.min(Math.floor(maxTris * 0.80), m.triangles + Math.floor(maxTris * 0.18))
     const gSnap = snapMesh(m)
     const lead0 = Math.min(ctx.g.leaders ?? 7, detail < 0.4 ? 5 : 7)
     const runGrowth = (d, leaders) => {
       m.at().flex(0).glow()
-      GROWTHS[safeGrowth](withDetail(d, { g: { ...ctx.g, leaders } }).fork('growth'), m, sk)
+      GROWTHS[safeGrowth](withDetail(d, { g: { ...ctx.g, leaders, reach: safeReach, sweep: safeSweep } }).fork('growth'), m, gSk)
     }
     runGrowth(Math.min(detail, 0.55), lead0)
     if (m.triangles > gCap) {
@@ -520,28 +540,42 @@ export function runSafeSlots(ctx, m, sk, { form, stem, cover, tip, growth, roots
       const sc = (t.scale ?? 1) * (ORGAN_SCALE[organName] ?? 0.14) / Math.max(0.05, scaleBase)
       let R = R0 * sc * r.range(0.82, 1.12)
       let dir = t.dir ?? [0, 1, 0]
-      // Prevent large or hanging organs from sinking below the ground plane.
+      // Prevent large or hanging organs (e.g. maskflower ribbons, sacs, pitchers, lanterns, trumpets) from sinking below ground.
+      if (!isRootless && i > 0 && t.p[1] < H * 0.08) return
       const clearance = Math.max(H * 0.04, t.p[1])
-      if (organName === 'sac') R = Math.min(R, clearance * 0.34)
-      else if (organName === 'pitcher') {
-        if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.65))
-        R = Math.min(R, H * 0.08, clearance * 0.42)
-      } else if (organName === 'lantern' || organName === 'trumpet') {
-        if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.65))
-        R = Math.min(R, clearance * 0.46)
-      } else if (organName === 'plume') {
-        dir = norm(steer(dir, [0, 1, 0], 0.6))
-        R = Math.min(R, H * 0.34, clearance * 0.6)
-      } else if (organName === 'parasol') {
-        dir = norm(steer(dir, [0, 1, 0], 0.6))
-        R = Math.min(R, H * 0.34, clearance * 0.7)
-      } else if (organName === 'shard') {
-        if (dir[1] < 0.2) dir = norm(steer(dir, [0, 1, 0], 0.6))
-        R = Math.min(R, clearance * 0.45)
-      } else {
-        R = Math.min(R, clearance * 0.68)
+      if (!isRootless) {
+        if (organName === 'maskflower') {
+          if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.6))
+          R = Math.min(R, clearance * 0.25)
+        } else if (organName === 'sac') {
+          R = Math.min(R, clearance * 0.34)
+        } else if (organName === 'pitcher') {
+          if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.65))
+          R = Math.min(R, H * 0.08, clearance * 0.4)
+        } else if (organName === 'lantern') {
+          if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.65))
+          R = Math.min(R, clearance * 0.44)
+        } else if (organName === 'trumpet') {
+          if (dir[1] < 0.2) dir = norm(steer(dir, [0, 1, 0], 0.65))
+          R = Math.min(R, clearance * 0.35)
+        } else if (organName === 'plume') {
+          dir = norm(steer(dir, [0, 1, 0], 0.6))
+          R = Math.min(R, H * 0.34, clearance * 0.55)
+        } else if (organName === 'parasol') {
+          dir = norm(steer(dir, [0, 1, 0], 0.6))
+          R = Math.min(R, H * 0.34, clearance * 0.65)
+        } else if (organName === 'crown') {
+          if (dir[1] < 0.15) dir = norm(steer(dir, [0, 1, 0], 0.55))
+          R = Math.min(R, clearance * 0.5)
+        } else if (organName === 'shard') {
+          if (dir[1] < 0.2) dir = norm(steer(dir, [0, 1, 0], 0.6))
+          R = Math.min(R, clearance * 0.44)
+        } else {
+          if (dir[1] < 0) dir = norm(steer(dir, [0, 1, 0], 0.45))
+          R = Math.min(R, clearance * 0.55)
+        }
       }
-      R = clamp(R, H * 0.025, H * 0.36)
+      R = clamp(R, H * 0.015, H * 0.36)
 
       const rem = Math.max(1, kept.length - i)
       const headCap = i === 0 ? maxTris : Math.min(maxTris, m.triangles + Math.max(Math.floor(avail / rem * 1.8), 4000))

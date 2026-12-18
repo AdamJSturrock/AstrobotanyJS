@@ -139,7 +139,7 @@ test('body-plan grammar covers all productions, grows clean and survives JSON', 
     else seenCrown.add(node.op)
     walk(node.crown); walk(node.sub)
   }
-  for (let s = 1; s <= 40; s++) {
+  for (let s = 1; s <= 60; s++) {
     const g = grammarPlant(s * 17)
     assert.equal(g.family, 'grammar')
     assert.ok(g.grammar?.tree && g.grammar?.formula)

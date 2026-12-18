@@ -190,7 +190,7 @@ const editorApi = {
   mode: () => mode, hybrid: () => hyb,
   pickSide(side) { hyb.active = side; panel(); markParents() },
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
-  mixSlots() { for (const s of SLOTS) hyb.slots[s] = Math.random() < 0.5 ? 'a' : 'b'; if (SLOTS.every(s => hyb.slots[s] === hyb.slots[0])) hyb.slots[SLOTS[Math.floor(Math.random() * SLOTS.length)]] = hyb.slots[0] === 'a' ? 'b' : 'a'; spliceNow({ frame: false }) },
+  mixSlots() { for (const s of SLOTS) hyb.slots[s] = Math.random() < 0.5 ? 'a' : 'b'; const first = hyb.slots[SLOTS[0]]; if (SLOTS.every(s => hyb.slots[s] === first)) hyb.slots[SLOTS[Math.floor(Math.random() * SLOTS.length)]] = first === 'a' ? 'b' : 'a'; spliceNow({ frame: false }) },
   setBlend(v, draft) { hyb.blend = v; spliceNow({ frame: false, draft, record: !draft }) },
   swapParents() { [hyb.a, hyb.b] = [hyb.b, hyb.a]; spliceNow({ frame: false }) },
   randomPair() { const a = pickPartner(null); splicePair(a, pickPartner(a)) },

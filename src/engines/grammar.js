@@ -28,7 +28,7 @@ function expandCrown(rng, depth = 0) {
   const op = rng.weighted(weights)
   const organ = rng.pick(ORGANS_POOL)
   const nested = depth > 0
-  if (op === 'Whorl') return { op, n: nested ? rng.int(3, 5) : rng.int(4, 7), tilt: +rng.range(0.55, 1.25).toFixed(2), droop: +rng.range(-0.3, 0.55).toFixed(2) || 0, organ }
+  if (op === 'Whorl') return { op, n: nested ? rng.int(3, 5) : rng.int(4, 7), tilt: +rng.range(0.45, 1.1).toFixed(2), droop: +rng.range(-0.28, 0.4).toFixed(2) || 0, organ }
   if (op === 'Umbel') return { op, n: nested ? rng.int(4, 6) : rng.int(5, 8), dome: +rng.range(0.35, 0.9).toFixed(2), organ }
   if (op === 'Tiers') return { op, levels: nested ? 2 : rng.int(2, 3), per: nested ? rng.int(3, 4) : rng.int(3, 5), organ }
   if (op === 'Fork') return { op, ways: nested ? 2 : rng.chance(0.35) ? 3 : 2, depth: nested ? 1 : rng.int(1, 2), spread: +rng.range(0.45, 0.95).toFixed(2), organ }
@@ -48,7 +48,7 @@ export function expandGrammar(seed = 1, depth = 0) {
     return { op, runners: rng.int(4, 6), shoots: rng.int(2, 3), organ: rng.pick(ORGANS_POOL), tipOrgan: rng.pick(ORGANS_POOL) }
   }
   if (op === 'Nest') {
-    return { op, ribs: rng.int(5, 7), arch: +rng.range(0.5, 1.15).toFixed(2), rimOrgan: rng.chance(0.55) ? rng.pick(ORGANS_POOL) : 'none', inner: expandGrammar(seed * 31 + 7, depth + 1) }
+    return { op, ribs: rng.int(5, 7), arch: +rng.range(0.45, 0.95).toFixed(2), rimOrgan: rng.chance(0.55) ? rng.pick(ORGANS_POOL) : 'none', inner: expandGrammar(seed * 31 + 7, depth + 1) }
   }
   return { op: 'Axis', lean: +rng.range(0, 0.45).toFixed(2) || 0, trunkFrac: +rng.range(0.42, 0.68).toFixed(2), crown: expandCrown(rng.fork('crown'), depth) }
 }
@@ -173,7 +173,7 @@ function growCrown(G, rng, crown, axisLimb, fromNode, axisDir, L, rad, g, scale 
       const az = a0 + i / n * TAU + rng.range(-0.18, 0.18)
       const d = localOut(axisDir, az, crown.tilt * rng.range(0.85, 1.12))
       const armL = L * rng.range(0.75, 1.12)
-      G.limb(fromNode.p, d, armL, { r0: rad * 0.72, r1: rad * 0.24, steps: 8, wander: g.wander * 0.5, rise: 0.25 - crown.droop * 0.85, depth, from: fromNode })
+      G.limb(fromNode.p, d, armL, { r0: rad * 0.72, r1: rad * 0.24, steps: 8, wander: g.wander * 0.5, rise: 0.34 - crown.droop * 0.65, depth, from: fromNode })
       tag(crown.organ, 0.92)
     }
     return
@@ -197,12 +197,12 @@ function growCrown(G, rng, crown, axisLimb, fromNode, axisDir, L, rad, g, scale 
     const levels = Math.max(2, crown.levels - (scale < 0.6 ? 1 : 0))
     const per = Math.max(3, Math.round(crown.per * (scale < 0.6 ? 0.75 : 1)))
     for (let j = 0; j < levels; j++) {
-      const frac = mix(0.42, 0.95, j / Math.max(1, levels - 1))
+      const frac = mix(0.46, 0.95, j / Math.max(1, levels - 1))
       const q = G.at(axisLimb, frac), az0 = a0 + j * GOLDEN
       const tierL = L * mix(1.0, 0.48, j / Math.max(1, levels - 1))
       for (let i = 0; i < per; i++) {
         const az = az0 + i / per * TAU + rng.range(-0.15, 0.15)
-        const d = localOut(q.dir, az, 1.15)
+        const d = localOut(q.dir, az, 1.05)
         G.limb(q.p, d, tierL * rng.range(0.85, 1.12), { r0: q.r * 0.58, r1: q.r * 0.2, steps: 7, wander: g.wander * 0.35, rise: 0.32, depth, from: q })
         tag(crown.organ, mix(0.88, 0.65, j / Math.max(1, levels - 1)))
       }
@@ -267,7 +267,8 @@ function compileTree(tree, rng, g, H) {
       const foot = [Math.cos(az) * distR, 0, Math.sin(az) * distR]
       // Low connecting stolon along the soil from origin straight into each colony member's foot.
       const savedAng = G.ang; G.ang = null
-      G.limb([0, hubR * 0.45, 0], norm([Math.cos(az), 0, Math.sin(az)]), distR, { r0: hubR * 0.48, r1: hubR * 0.38, steps: 4, wander: 0, tip: false, depth: 0 })
+      const stolon = G.limb([0, hubR * 0.45, 0], norm([Math.cos(az), 0, Math.sin(az)]), distR, { r0: hubR * 0.48, r1: hubR * 0.38, steps: 4, wander: 0, tip: false, depth: 1 })
+      stolon.grounded = true
       G.ang = savedAng
       const sc = mix(0.82, 0.55, u) * rng.range(0.9, 1.08)
       growAxis(foot, H * sc, r0 * sc * 0.85, 0.25 + tree.spread * 0.25, 0.54, tree.crown, sc * 0.72, az)
@@ -279,36 +280,49 @@ function compileTree(tree, rng, g, H) {
     const ft = G.tips[G.tips.length - 1]; if (ft) { ft.organ = tree.tipOrgan; ft.scale = 1.05 }
     for (let i = 0; i < runners; i++) {
       const az = a0 + i / runners * TAU + rng.range(-0.22, 0.22), L = reach * rng.range(0.75, 1.15)
-      const runner = G.limb([0, rw * 0.55, 0], norm([Math.cos(az), 0.04, Math.sin(az)]), L, { r0: rw * 0.85, r1: rw * 0.32, steps: 10, wander: 0.25, rise: -0.05, tip: false, depth: 0 })
-      for (const n of runner.nodes) n.p = [n.p[0], clamp(n.p[1], rw * 0.4, H * 0.14), n.p[2]]
+      const runner = G.limb([0, rw * 0.55, 0], norm([Math.cos(az), 0.04, Math.sin(az)]), L, { r0: rw * 0.85, r1: rw * 0.32, steps: 10, wander: 0.25, rise: -0.05, tip: false, depth: 1 })
+      runner.grounded = true
+      for (const n of runner.nodes) n.p = [n.p[0], clamp(n.p[1], rw * 0.5, H * 0.14), n.p[2]]
       for (let j = 0; j < tree.shoots; j++) {
         const frac = mix(0.32, 0.95, (j + 0.5) / tree.shoots), q = G.at(runner, frac)
-        const shL = H * mix(0.62, 0.34, frac) * rng.range(0.82, 1.12)
-        G.limb(q.p, norm([Math.cos(az) * 0.25, 1, Math.sin(az) * 0.25]), shL, { r0: q.r * 0.78, r1: q.r * 0.34, steps: 7, wander: g.wander * 0.4, rise: 0.65, depth: 1, from: q })
+        const shL = H * mix(0.65, 0.4, frac) * rng.range(0.85, 1.12)
+        const shoot = G.limb(q.p, norm([Math.cos(az) * 0.25, 1, Math.sin(az) * 0.25]), shL, { r0: q.r * 0.78, r1: q.r * 0.34, steps: 7, wander: g.wander * 0.4, rise: 0.65, depth: 1, from: q })
+        shoot.fromGround = true
         const t = G.tips[G.tips.length - 1]; if (t) { t.organ = tree.organ; t.scale = mix(0.8, 0.55, frac) }
       }
     }
   } else if (tree.op === 'Nest') {
     const ribs = tree.ribs, ringR = H * mix(0.18, 0.32, g.spread), rw = r0 * 0.72
+    // Inner sheltered focal plant grows first so sk.limbs[0] is the upright central trunk for roots and second growth.
+    const inner = tree.inner ?? { op: 'Axis', lean: 0.1, trunkFrac: 0.54, crown: { op: 'Whorl', n: 4, tilt: 0.7, droop: 0, organ: 'lantern' } }
+    growAxis([0, 0, 0], H * 0.82, r0 * 0.92, inner.lean ?? 0.12, inner.trunkFrac ?? 0.54, inner.crown ?? { op: 'Plume', organ: 'lantern' }, 0.84, a0 + 0.5)
     // Outer cradling cage ribs: curve out then curl back inward around the sheltered inner plant.
     for (let i = 0; i < ribs; i++) {
       const az = a0 + i / ribs * TAU + rng.range(-0.14, 0.14), side = [-Math.sin(az), 0, Math.cos(az)]
       const foot = [Math.cos(az) * ringR, 0, Math.sin(az) * ringR]
       const savedAng = G.ang; G.ang = null
-      G.limb([0, rw * 0.45, 0], norm([Math.cos(az), 0, Math.sin(az)]), ringR, { r0: rw * 0.55, r1: rw * 0.5, steps: 4, wander: 0, tip: false, depth: 0 })
+      const stolon = G.limb([0, rw * 0.45, 0], norm([Math.cos(az), 0, Math.sin(az)]), ringR, { r0: rw * 0.55, r1: rw * 0.5, steps: 4, wander: 0, tip: false, depth: 1 })
+      stolon.grounded = true
       G.ang = savedAng
-      const rib = G.limb(foot, outDir(az, 0.62), H * rng.range(0.75, 0.96), { r0: rw, r1: rw * 0.25, steps: 14, wander: g.wander * 0.22, bend: [side, tree.arch * 1.45], flare: g.flare * 0.6, tip: tree.rimOrgan !== 'none', depth: 0 })
+      const rib = G.limb(foot, outDir(az, 0.58), H * rng.range(0.76, 0.96), { r0: rw, r1: rw * 0.26, steps: 14, wander: g.wander * 0.2, bend: [side, tree.arch * 1.15], rise: 0.18, flare: g.flare * 0.5, tip: tree.rimOrgan !== 'none', depth: 1 })
       if (tree.rimOrgan !== 'none') { const t = G.tips[G.tips.length - 1]; if (t) { t.organ = tree.rimOrgan; t.scale = 0.52 } }
       else G.bare(rib)
     }
-    // Inner sheltered focal plant rising from the ground at the centre of the nest.
-    const inner = tree.inner ?? { op: 'Axis', lean: 0.1, trunkFrac: 0.52, crown: { op: 'Whorl', n: 4, tilt: 0.7, droop: 0, organ: 'lantern' } }
-    growAxis([0, 0, 0], H * 0.78, r0 * 0.9, inner.lean ?? 0.12, inner.trunkFrac ?? 0.52, inner.crown ?? { op: 'Plume', organ: 'lantern' }, 0.82, a0 + 0.5)
   } else {
     growAxis([0, 0, 0], H, r0, tree.lean ?? g.lean, tree.trunkFrac ?? 0.55, tree.crown, 1, a0)
   }
 
-  return G.done()
+  const sk = G.done()
+  // Ground stolons stay pinned to the soil so wind never pulls them off colony/nest feet or carpet shoots.
+  for (const l of sk.limbs) {
+    if (l.grounded) for (const n of l.nodes) n.flex = 0
+    else if (l.fromGround && l.nodes.length) {
+      const base = l.nodes[0].len
+      for (const n of l.nodes) n.flex = clamp((n.len - base) / sk.length)
+    }
+  }
+  for (const t of sk.tips) if (t.node) t.flex = t.node.flex
+  return sk
 }
 
 /** Build a grammar plant mesh inside grow(). */
