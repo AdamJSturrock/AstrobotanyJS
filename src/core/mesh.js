@@ -73,7 +73,63 @@ export class PlantMesh {
       for (let k = 0; k < 3; k++) root[i * 4 + k] = Math.max(-32767, Math.min(32767, Math.round(R[j + k] / box * 32767)))
       const code = Math.round((u * 0.5 + 0.5) * 127) * 256 + Math.round((v * 0.5 + 0.5) * 255); root[i * 4 + 3] = R[j + 6] ? Math.max(1, code) : -Math.max(1, code)
     }
+    // What each part sits on. A part pulses about its own pivot, but that pivot sits on a body that swells, beats, grows and
+    // shrinks too. side and tall split the pivot's offset from the pivot of the body under it into the share that moves with
+    // that body's girth and the share that moves with its length, summed down the chain (a crystal on a disc on a stem rides
+    // all three). ride.w holds the deepest body's flex and whether it is a stem (+) or a part (-); rise.w its beat phase. A
+    // part also takes its stem flex and rhythm from the spot it sits on, so the wind moves the two together.
+    // The body is the nearest stem within reach of the pivot, else the nearest part built before it, else after it.
+    const ride = new Int16Array(n * 4), rise = new Int16Array(n * 4), P = this.posA, R = this.rootA, B = this.bindA, S = this.skinA, tol = height * 0.1, cell = height * 0.02, floor = height * 0.002
+    const q = v => Math.max(-32767, Math.min(32767, Math.round(v / box * 32767))), K = Math.ceil(tol / cell)
+    const cellOf = v => Math.floor(v / cell), key3 = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0
+    const stems = new Map(), parts = new Map(), keyOf = new Array(n), groups = new Map()
+    for (let i = 0; i < n; i++) {
+      const grid = R[i * 7 + 6] ? parts : stems, h = key3(cellOf(P[i * 3]), cellOf(P[i * 3 + 1]), cellOf(P[i * 3 + 2])); (grid.get(h) ?? grid.set(h, []).get(h)).push(i)
+      if (!R[i * 7 + 6]) continue
+      const key = keyOf[i] = `${root[i * 4]},${root[i * 4 + 1]},${root[i * 4 + 2]},${root[i * 4 + 3]}`; let g = groups.get(key); if (!g) groups.set(key, g = { first: i, verts: [] }); g.verts.push(i)
+    }
+    // Nearest vertex in a grid within tol that passes ok(), searching shells of cells outwards and stopping once nothing closer can remain.
+    const nearest = (grid, x, y, z, ok) => {
+      const cx = cellOf(x), cy = cellOf(y), cz = cellOf(z); let best = tol * tol, at = -1
+      for (let k = 0; k <= K; k++) {
+        for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) for (let dz = -k; dz <= k; dz++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== k) continue
+          for (const s of grid.get(key3(cx + dx, cy + dy, cz + dz)) ?? []) { const e = (P[s * 3] - x) ** 2 + (P[s * 3 + 1] - y) ** 2 + (P[s * 3 + 2] - z) ** 2; if (e < best && ok(s)) { best = e; at = s } }
+        }
+        if (at >= 0 && Math.sqrt(best) <= k * cell) break
+      }
+      return at
+    }
+    const solve = (g, busy) => {
+      if (g.done !== undefined) return g.done
+      if (busy.has(g)) return null
+      busy.add(g); g.done = null
+      const j = g.first * 7, x = R[j], y = R[j + 1], z = R[j + 2], key = keyOf[g.first]
+      if (y > floor) {
+        let at = nearest(stems, x, y, z, () => true)
+        if (at < 0) at = nearest(parts, x, y, z, s => s < g.first && keyOf[s] !== key)
+        if (at < 0) at = nearest(parts, x, y, z, s => keyOf[s] !== key)
+        if (at >= 0) {
+          const t = at * 7, o = [x - R[t], y - R[t + 1], z - R[t + 2]], deep = R[t + 6] ? solve(groups.get(keyOf[at]), busy) : null
+          let side = o, tall = [0, 0, 0]
+          if (R[t + 6]) { const ax = [R[t + 3], R[t + 4], R[t + 5]], l = Math.hypot(...ax) || 1, h = (o[0] * ax[0] + o[1] * ax[1] + o[2] * ax[2]) / l; tall = ax.map(v => v / l * h); side = o.map((v, c) => v - tall[c]) }
+          const flex = deep ? deep.sway[0] : B[at * 4], phase = deep ? deep.sway[1] : B[at * 4 + 1], beat = ((B[at * 4 + 1] - S[at * 4 + 3] * 0.22 - B[at * 4] * 0.15) % 1 + 1) % 1
+          g.done = deep ? { side: side.map((v, c) => v + deep.side[c]), tall: tall.map((v, c) => v + deep.tall[c]), stem: deep.stem, flex: deep.flex, beat: deep.beat, sway: [flex, phase] }
+            : { side, tall, stem: !R[t + 6], flex, beat, sway: [flex, phase] }
+        }
+      }
+      busy.delete(g); return g.done
+    }
+    for (const g of groups.values()) {
+      const r = solve(g, new Set()); if (!r) continue
+      for (const i of g.verts) {
+        B[i * 4] = r.sway[0]; B[i * 4 + 1] = r.sway[1]
+        for (let c = 0; c < 2; c++) bind[i * 4 + c] = Math.max(0, Math.min(65535, r.sway[c] * 65535))
+        for (let c = 0; c < 3; c++) { ride[i * 4 + c] = q(r.side[c]); rise[i * 4 + c] = q(r.tall[c]) }
+        ride[i * 4 + 3] = Math.round(16 + Math.max(0, Math.min(1, r.flex)) * 32000) * (r.stem ? 1 : -1); rise[i * 4 + 3] = Math.round(r.beat * 32767)
+      }
+    }
     const a = this.solid.length, b = this.veil.length, index = new Uint32Array(a + b + this.clear.length); index.set(this.solid); index.set(this.veil, a); index.set(this.clear, a + b)
-    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3 }
+    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, ride, rise, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3 }
   }
 }
