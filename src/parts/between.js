@@ -8,6 +8,15 @@ export function hold(m, p, a, fn, part = 1) {
   for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = p[0]; R[j + 1] = p[1]; R[j + 2] = p[2]; R[j + 3] = a[0]; R[j + 4] = a[1]; R[j + 5] = a[2]; R[j + 6] = part }
 }
 
+/**
+ * Roots lie in the soil. Whatever fn() draws becomes stem that only thickens, about a point just under its own skin, so it never
+ * beats or slides over the ground and whatever touches it stays put.
+ */
+export function anchored(m, fn, depth) {
+  const from = m.n; fn(); const R = m.rootA, P = m.posA, N = m.norA
+  for (let i = from; i < m.n; i++) { const j = i * 7, k = i * 3; for (let c = 0; c < 3; c++) R[j + c] = P[k + c] - N[k + c] * depth; R[j + 6] = 0 }
+}
+
 /** Frames along a path whose x keeps facing `side` (a vector, or (t, i) => vector): flat bones keep their broad faces where they belong. */
 export const sided = (pts, side) => frames(pts).map((f, i) => { const s = typeof side === 'function' ? side(f.t, i) : side, x = norm(sub(s, mul(f.y, dot(s, f.y)))); return { ...f, x, z: cross(x, f.y) } })
 
