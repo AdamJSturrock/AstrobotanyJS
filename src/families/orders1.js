@@ -1,9 +1,10 @@
 // Families of team orders1: the older flowering plants and the monocots, grown alien. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, curve, dist, frame, lerp, mix, mul, norm, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mix, mul, norm, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
 import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, snake, stalk, tuber } from '../parts/orders1.js'
+import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 
 /** The side of a plant the default camera sees, so a hero part can face it. */
 const FACE = 1.07
@@ -78,3 +79,47 @@ function umbrella(ctx, m, base, h, L, n, lo, skin, ph) {
   for (let i = 0; i < n; i++) blade(ctx, m, bladeFrame(top, norm(add(fd(a0 + i / n * TAU), [0, tilt, 0]))), L * rng.range(0.8, 1.1), lo, { phase: ph, amp: 0.12, along: [0.4, 1] })
   m.at()
 }
+
+defineFamily({
+  id: 'paddlefire', poster: 4, name: 'Paddlefires', habitat: 'canopy', echo: 'bananas, heliconias and birds of paradise',
+  about: 'Fans of enormous paddles that the wind tears into ribbons, and beaked boats stacked in zigzags. Each boat throws up blades of flame, and they flicker in turn.',
+  height: [2.2, 9], skins: { plain: 4, mottled: 1, banded: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['paddle', 'fan', 'torch', 'flame', 'beak'],
+  genes: { leaves: [5, 14, 9, 'Leaves', 'shape'], tears: [0, 9, 4, 'Tears', 'shape'], boats: [3, 9, 6, 'Boats', 'tips'], rootReach: [0.3, 0.6], tempo: [0.2, 0.5], beat: [0.1, 0.4], spark: [0.3, 0.8], signal: [0.3, 0.8], run: [0.3, 0.8], restless: [0, 0.3], shy: [0, 0.6], wave: [0.2, 0.6], sharp: [0.4, 0.9], train: [1.5, 3.5] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ fan: 2, clump: 3, bird: 2 })), face = FACE + rng.range(-0.5, 0.5), up = [0, 1, 0], ax = [-Math.sin(face), 0, Math.cos(face)], fn = fd(face)
+    const lo = ctx.once('leaf', r => ({ droop: r.range(0.3, 0.8), tears: g.tears * (plan === 'bird' ? 0.3 : 1), open: r.range(0.02, 0.06), slant: r.range(0.04, 0.12), fold: r.range(0, 0.5), veins: r.int(24, 50), edge: r.chance(0.4) ? r.range(0.3, 0.7) : 0, rib: r.chance(0.35) ? 1 : 0, tone: r.range(-0.1, 0.1) }))
+    const bo = ctx.once('boat', r => ({ width: r.range(0.13, 0.2), depth: r.range(0.6, 1.1), beak: r.range(0.4, 1.1), flames: r.int(2, 5), flameLen: r.range(0.5, 1), tongue: r.chance(0.6), band: r.chance(0.5) ? 1 : 0 }))
+    stock.roots(ctx, m, foot(H * 0.04))
+    if (plan === 'fan') {
+      // A woody trunk and one flat fan of leaves square to it, turned to face you.
+      const top = ringed(ctx, m, [0, 0, 0], H * (rng.chance(0.25) ? 0.06 : rng.range(0.3, 0.48)), H * 0.035, H * 0.028, { lean: mul(fn, rng.range(-0.05, 0.05)) }), n = g.leaves + 2, spread = rng.range(1.2, 1.45)
+      const order = Array.from({ length: n }, (_, i) => (i / (n - 1) - 0.5) * 2 * spread).sort((a, b) => Math.abs(b) - Math.abs(a))
+      order.forEach((th, i) => { const L = H * rng.range(0.26, 0.38) * (1 - Math.abs(th) * 0.12); paddle(ctx, m, add(top, [0, H * 0.025 * (1 - Math.abs(th) / spread), 0]), norm(add(mul(up, Math.cos(th)), mul(ax, Math.sin(th)))), fn, H * rng.range(0.2, 0.3), L, L * rng.range(0.16, 0.22), { ...lo, sheath: 0.35 }, { phase: i * 0.618, bf: 0.35 }) })
+      for (let i = 0, k = rng.int(2, 4); i < k; i++) { const s = i % 2 ? 1 : -1, d = norm(add(add(mul(up, 0.45), mul(ax, s * rng.range(0.2, 0.7))), mul(fn, 0.8))); zigzag(ctx, m, add(top, add(mul(ax, s * H * 0.02), mul(fn, H * 0.03))), d, norm(cross(d, fn)), g.boats, H * rng.range(0.09, 0.12), bo, { phase: 0.3 + i * 0.2, bf: 0.35 }) }
+    } else if (plan === 'clump') {
+      // Stems of wrapped sheaths, each with a spiral of arching paddles and a stack of boats, upright or hanging.
+      const k = rng.int(1, 4), hang = rng.chance(0.55)
+      for (let j = 0; j < k; j++) {
+        const a = j * GOLDEN + face, off = j ? H * rng.range(0.08, 0.18) : 0, h = H * (j ? rng.range(0.32, 0.5) : rng.range(0.45, 0.6)), base = mul(fd(a), off), top = sheaths(ctx, m, base, h, H * 0.045, H * 0.03, rng.int(5, 8), { phase: j * 0.3, lean: mul(fd(a), off ? 0.06 : 0) })
+        const n = Math.max(4, Math.round(g.leaves * (j ? 0.45 : 0.7))), lc = { ...lo, droop: lo.droop * 1.4 + 0.2 }
+        for (let i = 0; i < n; i++) { const b = a + i * GOLDEN * 1.3, el = rng.range(0.95, 1.4), dir = norm(add(mul(up, Math.cos(el)), mul(fd(b), Math.sin(el)))), L = H * rng.range(0.3, 0.44); paddle(ctx, m, add(top, [0, -H * 0.01 * i, 0]), dir, norm(add(up, mul(fd(b), -0.8))), H * rng.range(0.1, 0.18), L, L * rng.range(0.18, 0.24), lc, { phase: j * 0.3 + i * 0.13, bf: 0.5 }) }
+        if (!j || rng.chance(0.5)) {
+          // A stalk carries the stack clear of the leaves first.
+          const b = face + rng.range(-1, 1), out = add(top, add(mul(fd(b), H * 0.12), [0, hang ? H * 0.02 : H * 0.1, 0])), pts = curve([top, add(top, add(mul(fd(b), H * 0.05), [0, H * 0.06, 0])), out], ctx.k(10, 5))
+          stalk(ctx, m, pts, t => H * 0.012 * (1 - 0.3 * t), { from: 0.5, to: 0.6, phase: j * 0.3 + 0.5, color: t => ctx.pal.stemAt(0.6 + t * 0.3) })
+          const d = hang ? norm(add(mul(fd(b), 0.3), [0, -1, 0])) : norm(add(up, mul(fd(b), 0.25))); zigzag(ctx, m, out, d, norm(cross(d, fd(b + Math.PI / 2))), g.boats + (hang ? 3 : 0), H * rng.range(0.07, 0.1), bo, { phase: j * 0.3 + 0.5, bf: 0.6, hang })
+        }
+      }
+    } else {
+      // No stem: a fan of paddles from the ground, and tall stalks each ending in a level boat, some with a second above it.
+      const n = g.leaves
+      for (let i = 0; i < n; i++) { const th = (i / Math.max(1, n - 1) - 0.5) * 1.9 + rng.range(-0.1, 0.1), L = H * rng.range(0.24, 0.34); paddle(ctx, m, [0, 0, 0], norm(add(mul(up, Math.cos(th)), mul(ax, Math.sin(th)))), fn, H * rng.range(0.32, 0.48), L, L * rng.range(0.14, 0.2), lo, { phase: i * 0.618 }) }
+      for (let i = 0, k = rng.int(2, 5); i < k; i++) {
+        const b = face + rng.range(-1.3, 1.3), h = H * rng.range(0.5, 0.92), top = add(mul(fd(b), H * 0.08), [0, h, 0]), pts = curve([[0, 0, 0], add(mul(fd(b), H * 0.02), [0, h * 0.5, 0]), top, add(top, mul(fd(b), H * 0.04))], ctx.k(14, 6))
+        stalk(ctx, m, pts, t => H * 0.011 * (1.3 - 0.5 * t), { to: 0.55, phase: i * 0.21, color: t => ctx.pal.stemAt(0.3 + t * 0.6) })
+        const y = norm(add(fd(b), [0, 0.12, 0])), z = norm(sub(up, mul(y, y[1]))), L = H * rng.range(0.18, 0.25), stack = rng.chance(0.4) ? 2 : 1
+        for (let s = 0; s < stack; s++) { const ys = norm(add(y, [0, s * 0.25, 0])), zs = norm(sub(up, mul(ys, ys[1]))); m.bind(0.55, i * 0.21); boat(ctx, m, { o: add(pts[pts.length - 1], mul(z, L * 0.18 * s)), y: ys, z: zs, x: cross(ys, zs) }, L * (1 - s * 0.25), { ...bo, flameLen: bo.flameLen * 1.2, flames: bo.flames + 1 }, { phase: i * 0.21 + s * 0.1, amp: 0.06, along: 0.6 }) }
+      }
+    }
+  },
+})
