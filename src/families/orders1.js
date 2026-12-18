@@ -9,6 +9,8 @@ import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
 import { batflower } from '../parts/orders1-bat.js'
 import { pipe, snag, vine } from '../parts/orders1-pipe.js'
+import { bark, conebloom } from '../parts/orders1-cone.js'
+import { FORMS } from '../core/skeleton.js'
 import { surface, tube } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
@@ -271,5 +273,26 @@ defineFamily({
       }
       for (let i = 0, k = rng.int(3, 6); i < k; i++) { const a = rng.range(0, TAU); groundLeaf(ctx, m, mul(fd(a), H * 0.04), fd(a), { stalk: H * rng.range(0.08, 0.16), len: H * rng.range(0.14, 0.22), tilt: rng.range(-0.2, 0.3), lean: 0.7, o: lo, phase: i * 0.3, r: H * 0.006, pattern: false }) }
     }
+  },
+})
+
+defineFamily({
+  id: 'conebloom', poster: 9, name: 'Coneblooms', habitat: 'canopy', echo: 'magnolias and elephant apples',
+  about: 'Grey boughs that hold up heavy waxy bowls. In each bowl a spiral cone opens one scale at a time and a seed lights up under every scale; when the bowl falls the seeds drop out on silk threads and hang there glowing.',
+  height: [2, 9], skins: { plain: 4, mottled: 1 }, roots: { sprawl: 2, none: 2 }, nouns: ['cone', 'bowl', 'chalice', 'lamp', 'tulip'],
+  genes: { girth: [0.025, 0.045], arms: [3, 5], tiers: [2, 3], spread: [0.4, 0.9], droop: [-0.3, 0.1], wander: [0.3, 0.7], flare: [0.3, 0.8], lean: [0, 0.4], bloomSize: [0.8, 1.25, 1, 'Flower size', 'tips'], leafy: [0, 1, 0.5, 'Leaves', 'cover'], rootReach: [0.3, 0.6], breath: [0.1, 0.4], beat: [0.1, 0.35], tempo: [0.08, 0.2], ring: [0.3, 0.8], spark: [0.2, 0.6], signal: [0.15, 0.4], run: [0.2, 0.5], restless: [0, 0.3], wave: [0.1, 0.5] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ tree: 3, shrub: 2, giant: 2 }))
+    const form = { tree: rng.weighted({ vase: 3, spire: 1, tiers: 1, umbrella: 1, weeping: 1 }), shrub: 'vase', giant: 'vase' }[plan], shape = { tree: {}, shrub: { arms: rng.int(4, 6), girth: g.girth * 0.6, tiers: 2, spread: rng.range(0.7, 1), lean: 0 }, giant: { arms: rng.int(2, 3), tiers: 1, girth: g.girth * 1.4 } }[plan]
+    const sk = FORMS[form](ctx.fork('form').rng, { ...g, height: H * { tree: 0.9, shrub: 0.8, giant: 0.85 }[plan], ...shape })
+    bark(ctx, m, sk); stock.roots(ctx, m, sk)
+    const fo = ctx.once('flower', r => ({ tepals: { tree: r.int(3, 4), shrub: r.int(5, 8), giant: 3 }[plan], whorls: plan === 'shrub' ? r.int(2, 3) : r.int(2, 3), width: { tree: r.range(0.4, 0.55), shrub: r.range(0.16, 0.24), giant: r.range(0.45, 0.6) }[plan], cup: r.range(0.3, 0.7), flush: r.range(0.2, 0.9), inner: r.range(0.12, 0.35), outer: plan === 'shrub' ? r.range(1.1, 1.5) : r.range(0.5, 1.05), bend: r.range(0.1, 0.6), open: r.range(0.3, 0.8), star: plan === 'shrub' }))
+    const lo = ctx.once('leaf', r => ({ shape: plan === 'giant' ? 'paddle' : 'ellipse', droop: r.range(0.1, 0.35), cup: r.range(0.05, 0.3), fold: r.range(0, 0.15), wave: r.range(0, 0.4), veins: r.int(5, 8), tone: r.range(-0.05, 0.1), seed: r.range(0, 30) }))
+    const tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]), R = H * { tree: 0.085, shrub: 0.065, giant: 0.12 }[plan] * g.bloomSize / Math.max(1, Math.sqrt(tips.length) * 0.3)
+    tips.forEach((t, i) => {
+      const stage = rng.weighted({ bud: 1, open: 3, fruit: 1 }), up = norm(add(t.dir, [0, 1.2, 0]))
+      if (rng.chance(g.leafy)) for (let k = 0, n = plan === 'giant' ? rng.int(5, 8) : rng.int(3, 6); k < n; k++) { const a = k / n * TAU + i, d = norm(add(fd(a), [0, plan === 'giant' ? 0.15 : -0.1, 0])); m.at().bind(t.flex, t.phase); blade(ctx, m, bladeFrame(sub(t.p, mul(up, R * 0.1)), d), H * (plan === 'giant' ? rng.range(0.2, 0.28) : rng.range(0.06, 0.09)), lo, { phase: t.phase + k * 0.1, amp: 0.1, along: [0.6, 1] }) }
+      if (i < 20) { m.at().bind(t.flex, t.phase); conebloom(ctx, m, frame(t.p, up), R * rng.range(0.85, 1.12), fo, stage, { phase: t.phase }) }
+    })
   },
 })
