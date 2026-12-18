@@ -1,6 +1,0 @@
-export { FAMILIES, HABITATS, defineFamily } from './families/index.js'
-export { resolve, evolve, vary, cross, genesOf, SKINS, PARTS } from './genome.js'
-export { grow, stock } from './grow.js'
-export { PALETTES, inventPalette } from './core/palette.js'
-export { carry, life, pose, wander, sway, season, AIR, CALM, SEASONS, WATER } from './motion.js'
-export { PLANETS, PIGMENTS, pigmentsOf, randomPlanet, speciesOf, worldOf } from './planet.js'

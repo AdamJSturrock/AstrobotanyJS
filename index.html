@@ -5,7 +5,6 @@
 <title>AstrobotanyJS</title>
 <meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
 <link rel="stylesheet" href="studio/studio.css">
-<script type="importmap">{"imports":{"three":"./lib/three/build/three.webgpu.js","three/webgpu":"./lib/three/build/three.webgpu.js","three/tsl":"./lib/three/build/three.tsl.js","three/addons/":"./lib/three/addons/"}}</script>
 </head>
 <body data-mode="grow">
 <canvas id="view" aria-label="The plant. Drag to turn it, scroll to come closer."></canvas>
@@ -24,7 +23,7 @@
 <p id="note" role="status"></p>
 <script type="module">
 const tries = +(sessionStorage.getItem('astrobotany.tries') ?? 0)
-import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 2) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 400) } else { sessionStorage.removeItem('astrobotany.tries'); document.getElementById('latin').textContent = 'The Studio did not load'; document.getElementById('common').textContent = 'Reload the page to try again.' } })
+import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 1) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 1500) } else { sessionStorage.removeItem('astrobotany.tries'); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 1rem;text-align:center;color:#eee">The Studio did not load. Please reload the page in a minute.</p>') } })
 </script>
 </body>
 </html>
