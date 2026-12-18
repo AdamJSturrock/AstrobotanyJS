@@ -1,9 +1,9 @@
 // Conifers answered: tiers of glass, stacked discs, scaled tails, bone wood and pillars.
-import { add, clamp, cross, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
-import { foot, glassTurned, line, wood } from './earthtrees.js'
+import { around, flares, foot, glassTurned, line, walk, wood } from './earthtrees.js'
 
 const DOWN = [0, -1, 0], UP = [0, 1, 0]
 const ROD = [[0, 0], [0.8, 0.5], [1, 1.3], [1, 12.4], [0.86, 13.3], [0, 14.3]], NEEDLE = [[0.55, 0], [1, 1], [0.75, 6.5], [0, 10]], SPIRE = [[0.3, 0], [1, 1], [0.9, 6], [0.5, 12], [0, 18]]
@@ -134,5 +134,46 @@ export function scaletail(ctx, m) {
   // The leader ends in a tight cone of scales of its own.
   const tp = axis(1), cn = line(ctx.k(12, 6), t => add(tp, [0, t * H * 0.06, 0]))
   tail(ctx, m, [axis(0.96), ...cn], t => r0 * 0.25 * (1 - t * 0.9), { bind: t => [0.7 + t * 0.1, 0.1], sw: t => [H * 0.01, t, 0.1], tone: 0.3, lift: 0.4 })
+  m.at()
+}
+
+const BONE = [0.74, 0.7, 0.62]
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
+/** A foxtail: a crooked live twig packed all round with fine lit needles, densest at the end. */
+function foxtail(ctx, m, q, d, L, ph) {
+  const { rng, pal } = ctx, pts = walk(q.p, d, L, ctx.k(8, 5), (e, t) => add(steer(e, UP, 0.12), mul(rng.dir(), 0.12))), n = ctx.count(Math.round(L / (ctx.height * 0.0011))) + 8, A = L * 0.2
+  m.at().bind(q.flex, q.phase).root(q.p, d); m.held = true
+  tube(m, pts, { sides: 5, radius: t => q.r * 0.5 * (1 - t * 0.6), paint: t => m.flex(A, t, ph).skin(0.3, 0.4).ink(pal.stemAt(0.3 + t * 0.4)).glow() })
+  for (let i = 0; i < n; i++) { const t = Math.sqrt(rng.range(0.04, 1)), j = t * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(j)), p = add(pts[k], mul(sub(pts[k + 1], pts[k]), j - k)), dir = norm(sub(pts[k + 1], pts[k])), out = around(dir, rng.range(0, TAU)), nd = norm(add(add(out, mul(dir, 0.6)), [0, 0.2, 0])), len = ctx.height * rng.range(0.016, 0.03)
+    turned(m, p, nd, len / 14, [[1, 0], [0.7, 7], [0.35, 12], [0, 14]], { sides: 3, paint: v => m.flex(A, t, ph).skin(0.55, 0.5).ink(pal.leafAt(0.25 + v * 0.6)).glow(v > 0.75 ? pal.glow2 : pal.glow, v ** 3 * 0.75 * ctx.lit) }) }
+  m.held = false
+}
+
+/** Bonepines: twisted, fluted, bone-white dead wood with broken snags, and one living strip of bark winding up it to a few live limbs. */
+export function bonepine(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ krummholz: 3, spire: 3, split: 2 })), r0 = H * g.girth, o = rng.range(0, 99), tw = g.twist * rng.sign(), flutes = rng.int(6, 11), wide = g.strip, a0 = rng.range(0, TAU)
+  const bone = BONE.map((c, i) => mix(c, pal.rim[i], 0.2)), live = pal.stemAt(0.35)
+  const fl = (a, t) => 1 - 0.22 * Math.abs(Math.cos(a * flutes / 2)) ** 1.4 + 0.12 * smooth(wide, wide * 0.4, Math.abs(wrap(a - a0)))
+  const skin = (t, a, p) => { const s = smooth(wide, wide * 0.6, Math.abs(wrap(a - a0))), grain = Math.abs(Math.cos(a * flutes / 2)) ** 1.4, crack = smooth(0.06, 0, Math.abs(noise(a * 3 + o, p[1] / r0 * 1.5, 0))), c = bone.map((x, i) => x * (0.62 + 0.38 * (1 - grain)) * (1 - crack * 0.5)); return c.map((x, i) => mix(x, ctx.mark(live, p, t)[i] * (0.7 + 0.3 * noise(a * 6, p[1] / r0 * 6, 2)), s)) }
+  const lit = (t, a) => { const e = Math.abs(wrap(a - a0)); return [pal.glow, (smooth(wide * 1.05, wide * 0.8, e) * smooth(wide * 0.3, wide * 0.75, e) * 0.9 + smooth(wide * 0.5, 0, e) * 0.3) * ctx.lit] }
+  // The trunk: contorted, leaning with the wind, the strip on the lee side.
+  const lean = { krummholz: rng.range(0.5, 0.8), spire: rng.range(0.05, 0.2), split: rng.range(0.15, 0.35) }[plan], la = rng.range(0, TAU), dir = [Math.cos(la), 0, Math.sin(la)], side = [-dir[2], 0, dir[0]], tall = plan === 'krummholz' ? 0.55 : 0.95
+  const axis = t => add(add(mul(dir, Math.sin(lean) * H * t * (plan === 'krummholz' ? 1.2 : 0.8) + Math.sin(t * 4 + o) * H * 0.04), mul(side, Math.sin(t * 3.3 + o * 2) * H * 0.05)), [0, H * tall * t * (1 - (plan === 'krummholz' ? 0.35 * t : 0)), 0])
+  flares(ctx, m, [0, 0, 0], r0 * 0.8, rng.int(4, 6), t => bone.map(x => x * (0.75 + 0.25 * t)), { reach: [1.2, 2.2] })
+  const R = t => r0 * (1 - t * 0.78) * (1 + 0.9 * Math.exp(-t * 9)) * (1 + 0.12 * Math.sin(t * 13 + o))
+  const trunk = wood(ctx, m, line(ctx.k(48, 18), axis), R, { sides: flutes * 5, twist: tw, section: fl, bind: t => [t * 0.6, 0.1], skin: [0.15, 0.55], color: skin, glow: lit, cap: 'point' })
+  // A point on the strip at t: the twist turns the strip with the grain.
+  const strip = t => trunk.out(t, a0 + tw * t, 1.05)
+  const snag = (q, d, L, r, ph, broken = true) => { const wq = rng.range(0, 9), pts = walk(q.p, d, L, ctx.k(14, 7), (e, t) => add(steer(e, UP, 0.05), add(mul(rng.dir(), 0.22), mul(around(e, wq + t * 9), 0.15)))), f2 = rng.int(5, 8), t2 = rng.range(1.5, 4) * rng.sign(); return wood(ctx, m, pts, t => r * (1 - t * (broken ? 0.45 : 0.85)) * (1 + 0.15 * Math.sin(t * 17 + wq)), { sides: f2 * 3, twist: t2, section: (a, t) => (1 - 0.22 * Math.abs(Math.cos(a * f2 / 2)) ** 1.4) * (broken && t > 0.97 ? 0.75 + 0.5 * noise(a * 2 + wq, 0, 0) : 1), bind: t => [q.flex + t * 0.2, ph], skin: [0.15, 0.55], color: (t, a, p) => bone.map(x => x * (0.65 + 0.35 * (1 - Math.abs(Math.cos(a * f2 / 2)) ** 1.4)) * (broken && t > 0.95 ? 0.7 : 1)), cap: broken ? 'none' : 'point' }) }
+  // Dead limbs: thrown out, broken off, a few forking into spikes.
+  for (let i = 0, n = Math.round(g.snags); i < n; i++) { const t = rng.range(0.25, 0.92), a = a0 + Math.PI + rng.range(-1.6, 1.6), q = trunk.out(t, a + tw * t, 0.6), d = norm(add(add(q.n, mul(q.dir, 0.6)), [0, 0.3, 0])), w = snag(q, d, H * rng.range(0.15, 0.38), q.r * 0.6 * 0.45 + R(t) * 0.25, i * 0.2); if (rng.chance(0.5)) { const s = w.at(rng.range(0.4, 0.7)); snag(s, norm(add(s.dir, mul(rng.dir(), 0.8))), H * rng.range(0.08, 0.16), s.r * 0.6, i * 0.2 + 0.1) } }
+  if (plan === 'split') { const q = trunk.at(0.35), d = norm(add(mul(q.dir, 0.5), mul(side, -0.9))); snag(q, d, H * 0.55, q.r * 0.7, 0.4, false) }
+  // The living limbs leave from the strip near the top, and carry the foxtails.
+  const nl = Math.round(g.living)
+  for (let i = 0; i < nl; i++) {
+    const t = mix(0.5, 0.9, nl > 1 ? i / (nl - 1) : 0.7), q = strip(t), d = norm(add(add(q.n, mul(q.dir, 0.4)), [0, 0.35, 0])), L = H * rng.range(0.25, 0.42), ph = 0.3 + i * 0.17
+    const lb = wood(ctx, m, walk(q.p, d, L, ctx.k(10, 5), (e, s) => add(steer(e, norm(add(d, [0, 0.4, 0])), 0.1), mul(rng.dir(), 0.15))), s => R(t) * 0.35 * (1 - s * 0.6), { sides: 8, bind: s => [q.flex + s * 0.3, ph], skin: [0.3, 0.4], color: (s, a, p) => ctx.mark(live, p, s), glow: s => [pal.glow, 0.25 * ctx.lit] })
+    for (let k = 0, nf = rng.int(7, 12); k < nf; k++) { const s = mix(0.25, 1, k / Math.max(1, nf - 1)), w = lb.at(s), fd = norm(add(around(w.dir, rng.range(0, TAU)), mul(w.dir, 0.8))); foxtail(ctx, m, w, fd, H * g.foxtail * rng.range(0.7, 1.2), ph + k * 0.05) }
+  }
   m.at()
 }

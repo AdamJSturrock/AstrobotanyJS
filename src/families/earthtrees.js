@@ -1,6 +1,6 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
-import { chimespire, scaletail } from '../parts/earthtrees-conifer.js'
+import { bonepine, chimespire, scaletail } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
@@ -84,4 +84,13 @@ defineFamily({
   genes: { girth: [0.03, 0.05], bole: [0.25, 0.45, 0.35, 'Trunk', 'shape'], forks: [2, 4, 3, 'Forkings', 'shape'], shag: [0.0012, 0.0024, 0.0018, 'Shag spacing', 'cover'], shagLength: [0.015, 0.03, 0.022, 'Shag length', 'cover'], leaf: [0.08, 0.12, 0.1, 'Dagger length', 'tips'], rosette: [26, 44, 34, 'Daggers per tip', 'tips'], bloom: [0.4, 1, 0.7, 'Lit clusters', 'tips'],
     spark: [0.3, 0.8], tempo: [0.2, 0.5], run: [0, 0.3], restless: [0, 0.2], breath: [0, 0.2], beat: [0.1, 0.4], ring: [0, 0], signal: [0.2, 0.5] },
   build: shaggyarm,
+})
+
+defineFamily({
+  id: 'bristlecone', poster: 3, name: 'Bonepines', habitat: 'canopy', echo: 'bristlecone pine',
+  about: 'Twisted, fluted wood, dead and polished white by wind, with broken limbs thrown out. One strip of living bark still winds up it, lit, and feeds a few limbs of glowing foxtail brushes.',
+  height: [2.5, 7], skins: { plain: 2, mottled: 1 }, nouns: ['bone', 'pine', 'relic', 'elder', 'methuselah'],
+  genes: { girth: [0.07, 0.11], twist: [1.5, 4, 2.6, 'Twist', 'shape'], strip: [0.35, 0.7, 0.5, 'Living strip', 'shape'], snags: [3, 7, 5, 'Dead limbs', 'shape'], living: [1.5, 3.4, 2.4, 'Living limbs', 'tips'], foxtail: [0.1, 0.18, 0.14, 'Foxtail length', 'tips'],
+    run: [0.7, 1], signal: [0.2, 0.4], train: [1, 2.5], sharp: [0.6, 1], restless: [0.1, 0.4], breath: [0.1, 0.3], beat: [0, 0], spark: [0, 0.2], ring: [0, 0] },
+  build: bonepine,
 })
