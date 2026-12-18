@@ -19,8 +19,9 @@ export function genesOf(family) {
   for (const [k, g] of Object.entries(family.genes)) if (!GENES[k]) out[k] = { min: g[0], max: g[1], low: g[4 + 1] ?? g[0], high: g[6] ?? g[1], default: g[2] ?? (g[0] + g[1]) / 2, set: true, label: g[3] ?? k, group: g[4] ?? 'shape' }
   return out
 }
-// Temperament a family does not pin: most plants are still, some breathe, a few are worrying.
-const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, beat: r => r.chance(0.35) ? r.range(0.25, 0.9) : 0, tempo: r => r.range(0.12, 0.55), restless: r => r.chance(0.6) ? r.range(0.1, 0.9) : 0, shy: r => r.range(-0.6, 1), wave: r => r.chance(0.4) ? r.range(0.3, 1) : 0,
+// Temperament a family does not pin: most plants are still, some breathe, a few are worrying. Other modules add their own
+// dials' draws here (src/parts/matter.js), so random species take them up the way they take touch.
+export const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, beat: r => r.chance(0.35) ? r.range(0.25, 0.9) : 0, tempo: r => r.range(0.12, 0.55), restless: r => r.chance(0.6) ? r.range(0.1, 0.9) : 0, shy: r => r.range(-0.6, 1), wave: r => r.chance(0.4) ? r.range(0.3, 1) : 0,
   // Most plants flinch as they always did; some learn new ways, mostly gently.
   whole: r => r.chance(0.3) ? r.range(0.15, 0.7) : 0, shrink: r => r.chance(0.75) ? 1 : r.range(0.2, 0.9), coil: r => r.chance(0.3) ? r.range(0.15, 0.7) : 0, shut: r => r.chance(0.25) ? r.range(0.2, 0.8) : 0,
   duck: r => r.chance(0.8) ? 1 : r.range(0.3, 1), sink: r => r.chance(0.06) ? r.range(0.3, 1) : 0, bristle: r => r.chance(0.15) ? r.range(0.2, 0.7) : 0, flash: r => r.chance(0.7) ? 0.4 : r.range(-1, 1),

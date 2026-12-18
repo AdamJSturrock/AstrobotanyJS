@@ -14,13 +14,12 @@ Object.assign(GENES, {
   iridescence: [0, 1, 0, 'Iridescence', 'matter'], bubbly: [0, 1, 0, 'Bubbles', 'matter'], wet: [0, 1, 0, 'Wet', 'matter'],
 })
 export const MATTER = ['molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet']
-/** Random species: most are plain living tissue, a few are made of something else, nearly always mildly. */
-export const DRAWS = {
-  molten: r => r.chance(0.04) ? r.range(0.15, 1) ** 1.5 : 0, frost: r => r.chance(0.06) ? r.range(0.15, 1) ** 1.5 : 0, crystal: r => r.chance(0.06) ? r.range(0.15, 1) ** 1.5 : 0,
-  iridescence: r => r.chance(0.12) ? r.range(0.15, 1) ** 1.4 : 0, bubbly: r => r.chance(0.06) ? r.range(0.15, 1) ** 1.5 : 0, wet: r => r.chance(0.12) ? r.range(0.1, 1) ** 1.5 : 0,
-}
-// genome.js draws temperament from its own table; once it shares that table, random species draw matter the same way.
-if (genome.TEMPER) Object.assign(genome.TEMPER, DRAWS)
+/** Random species: most are plain living tissue, a few are made of something else, nearly always mildly (about one in five
+ *  takes any, and one in five of those strongly). */
+const some = chance => r => r.chance(chance) ? r.chance(0.2) ? r.range(0.4, 0.9) : r.range(0.1, 0.4) : 0
+export const DRAWS = { molten: some(0.02), frost: some(0.03), crystal: some(0.03), iridescence: some(0.06), bubbly: some(0.03), wet: some(0.06) }
+// Drawn like temperament and touch when a family does not pin them. A planet sets its own (src/planet.js).
+Object.assign(genome.TEMPER, DRAWS)
 
 /** The dials of a genome, 0..1 each, or null when it is plain. */
 export function dials(g) { const d = {}; let any = false; for (const k of MATTER) { d[k] = clamp(+g[k] || 0); any ||= d[k] > 0 } return any ? d : null }

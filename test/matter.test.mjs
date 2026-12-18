@@ -112,3 +112,13 @@ test('each planet makes its plants of its own matter', () => {
     const g = speciesOf(w, 3); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g)
   }
 })
+
+test('random species draw matter as they draw touch: a few of them, mostly mildly', () => {
+  const n = 600; let any = 0, strong = 0
+  for (let s = 0; s < n; s++) { const g = resolve({ seed: s }).genes, v = MATTER.map(k => g[k] ?? 0); if (v.some(x => x > 0)) any++; if (v.some(x => x > 0.4)) strong++ }
+  assert.ok(any > n * 0.1 && any < n * 0.35, `${any} of ${n} random species take some matter`)
+  assert.ok(strong < any * 0.35, `${strong} of the ${any} take it strongly`)
+  // A seed that draws none is the plant it always was.
+  const plainSeed = Array.from({ length: 50 }, (_, s) => s).find(s => MATTER.every(k => !resolve({ seed: s }).genes[k]))
+  assert.equal(dials(resolve({ seed: plainSeed }).genes), null)
+})
