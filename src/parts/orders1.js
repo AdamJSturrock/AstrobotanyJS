@@ -1,6 +1,6 @@
 // Parts for team orders1: the older flowering plants and the monocots, grown alien.
 // A small kit shared by its families (thick blades, stalked leaves, snakeskin, tubers), then the organs of the hoodlamps.
-import { add, clamp, cross, GOLDEN, lerp, mad, mix, mul, norm, smooth, steer, sub, table, TAU } from '../core/math.js'
+import { add, clamp, cross, GOLDEN, lerp, mad, mix, mul, norm, smooth, steer, sub, table, TAU, toWorld } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { ride } from './ride.js'
@@ -97,18 +97,23 @@ export const OUTLINES = {
  * A leaf drawn round its stalk's end, one ray per angle. f: y along the midrib, z the face. L its length.
  * o: { shape, droop, cup, fold, wave, veins, tone, seed, slits }. along: [root, tip] of its swing, amp how far the tip drifts (in L).
  */
-export function blade(ctx, m, f, L, o, { phase = 0, amp = 0.12, along = [0.5, 1], glow = 0.3 } = {}) {
-  const { pal } = ctx, sh = OUTLINES[o.shape], span = Math.PI - sh.gap, seed = o.seed ?? 0, ang = u => { const w = (u - 0.5) * 2; return Math.sign(w) * Math.abs(w) ** sh.bias * span }
+/** The shape of a blade in units of its length: pos(u, v) and the angle round the stalk's end of column u. */
+function bladeForm(o) {
+  const sh = OUTLINES[o.shape], span = Math.PI - sh.gap, seed = o.seed ?? 0, ang = u => { const w = (u - 0.5) * 2; return Math.sign(w) * Math.abs(w) ** sh.bias * span }
   const ray = a => table(sh.r, Math.abs(a)) * (o.slits ? 1 - 0.55 * smooth(0.82, 1, Math.cos(a * o.slits * 2 + seed)) * smooth(0.15, 0.4, Math.abs(a)) : 1)
-  m.at(f, L)
-  surface(m, ctx.k(22, 9), ctx.k(10, 5), (u, v) => {
+  return { ang, ray, seed, pos: (u, v) => {
     const a = ang(u), R = ray(a), X = Math.sin(a) * R * v, Y = Math.cos(a) * R * v
     return [X, Y, -o.droop * Y * Math.abs(Y) + o.cup * Math.abs(X) ** 1.5 + o.fold * Math.abs(X) + o.wave * v ** 3 * R * Math.sin(a * 11 + seed) * 0.08 + (o.pleat ? o.pleat * Math.sin(a * o.veins * 5) * R * v * smooth(0, 0.3, v) * 0.05 : 0)]
-  }, {
+  } }
+}
+export function blade(ctx, m, f, L, o, { phase = 0, amp = 0.12, along = [0.5, 1], glow = 0.3, pivot } = {}) {
+  const { pal } = ctx, { ang, ray, pos } = bladeForm(o)
+  m.at(f, L); if (pivot) m.anchor(pivot[0], norm(pivot[1])) // leaflets of one leaf share its pivot and beat as one
+  surface(m, ctx.k(22, 9), ctx.k(10, 5), pos, {
     thin: true, paint: (u, v, p) => {
       const a = ang(u), rays = Math.abs(Math.cos(a * o.veins)) ** 24 * smooth(0.08, 0.35, v), rib = Math.exp(-((a / 0.12) ** 2)), edge = smooth(0.86, 1, v)
       const c = ctx.mark(pal.leafAt(clamp(o.tone + v * 0.45 + edge * 0.2 + rays * 0.12)), m.world(p), 0.5)
-      m.flex(amp, mix(along[0], along[1], v), phase).skin(0.62, 0.55).ink(mixc(c, pal.rim, rib * 0.25), 0.55 + 0.45 * v).glow(pal.glow, clamp(rib * 0.6 + rays * 0.5 + edge * 0.3) * glow * ctx.lit)
+      m.flex(amp, mix(along[0], along[1], v * ray(a)), phase).skin(0.62, 0.55) // swings by its distance from the stalk, so lobes by the stalk stay with it.ink(mixc(c, pal.rim, rib * 0.25), 0.55 + 0.45 * v).glow(pal.glow, clamp(rib * 0.6 + rays * 0.5 + edge * 0.3) * glow * ctx.lit)
     },
   })
 }
@@ -116,14 +121,24 @@ export function blade(ctx, m, f, L, o, { phase = 0, amp = 0.12, along = [0.5, 1]
 export const bladeFrame = (o, fwd, up = [0, 1, 0]) => { const y = norm(fwd); let x = cross(y, up); if (Math.hypot(...x) < 1e-4) x = cross(y, [1, 0, 0]); x = norm(x); const z = cross(x, y); return { o, x, y, z } }
 
 /** A stalked leaf from the ground: the stalk rises and arches out, the blade leaves its end at `tilt` above level. */
-export function groundLeaf(ctx, m, base, out, { stalk: sl, len, tilt = 0, lean = 0.35, o, phase = 0, r = len * 0.035, pattern = true }) {
-  const { pal } = ctx, up = [0, 1, 0], top = add(base, add(mul(up, sl), mul(out, sl * lean))), pts = []
+const leafPlan = (ctx, base, out, { stalk: sl, tilt = 0, lean = 0.35 }) => {
+  const up = [0, 1, 0], top = add(base, add(mul(up, sl), mul(out, sl * lean))), pts = []
   for (let i = 0, n = ctx.k(10, 5); i <= n; i++) { const t = i / n; pts.push(add(base, add(mul(up, sl * Math.sin(t * Math.PI / 2) ** 0.8 * t ** 0.2), mul(out, sl * lean * t * t)))) }
-  const dir = norm(sub(pts[pts.length - 1], pts[pts.length - 2])), fwd = norm(add(mul(out, Math.cos(tilt)), mul(up, Math.sin(tilt)))), sway = len * 0.14
+  const dir = norm(sub(pts[pts.length - 1], pts[pts.length - 2])), fwd = norm(add(mul(out, Math.cos(tilt)), mul(up, Math.sin(tilt))))
+  return { top, pts, f: bladeFrame(top, steer(dir, fwd, 0.85)) }
+}
+/** Points on a ground leaf's stalk and blade, so other parts can keep clear of it before it is drawn. */
+export const leafPoints = (ctx, base, out, opts) => {
+  const { pts, f } = leafPlan(ctx, base, out, opts), { pos } = bladeForm(opts.o), res = pts.filter((_, i) => i % 3 === 2)
+  for (let j = 1; j <= 8; j++) for (let i = 0; i <= 12; i++) res.push(toWorld(f, mul(pos(i / 12, j / 8), opts.len)))
+  return res
+}
+export function groundLeaf(ctx, m, base, out, { stalk: sl, len, tilt = 0, lean = 0.35, o, phase = 0, r = len * 0.035, pattern = true }) {
+  const { pal } = ctx, { top, pts, f } = leafPlan(ctx, base, out, { stalk: sl, tilt, lean }), sway = len * 0.14
   // The stalk drifts with its blade, a little at its foot and fully at its end, so it bends rather than slides.
   const k = sl / (sl + len), y0 = base[1], y1 = Math.max(y0 + 1e-4, top[1])
   ride(m, p => [sway, clamp((p[1] - y0) / (y1 - y0)) * k, phase], () => stalk(ctx, m, pts, t => r * (1.25 - 0.5 * t) * (1 + 0.6 * smooth(0.12, 0, t)), { to: 0, phase, sides: 8, color: (t, a, p) => pattern ? snake(ctx, pal.stemAt(0.1 + t * 0.5), p, 1 / (r * 3), phase * 9) : pal.stemAt(0.1 + t * 0.5) }))
-  blade(ctx, m, bladeFrame(top, steer(dir, fwd, 0.85)), len, o, { phase, amp: 0.14, along: [k, 1] })
+  blade(ctx, m, f, len, o, { phase, amp: 0.14, along: [k, 1] })
   m.at(); return top
 }
 
@@ -145,12 +160,9 @@ export function hoodOptions(r, plan) {
   }
 }
 
-/**
- * One hood round its spike, `S` metres from foot to tip along its back. The opening faces +x of the frame.
- * The spike is a column of florets, a ring of bristles, then a lit, wrinkled lamp. Long-tailed kinds trail a searching tail from the tip.
- */
-export function hood(ctx, m, f, S, o, { phase = 0, tailMax = 2 } = {}) {
-  const { pal, rng } = ctx, lit = ctx.lit, seed = rng.range(0, 50), K = 64, C = [], N = [], T = [], amp = 0.08 + 0.3 * o.tail
+/** The shape of a hood in its own units: mid(x, v) on its middle sheet, its spine C with tangents T, and samp() along them. */
+function hoodForm(o, seed = 0) {
+  const K = 64, C = [], N = [], T = []
   // The spine of the back: it rises, then curls forward over the spike.
   let q = [0, 0, 0]
   for (let k = 0; k <= K; k++) { const v = k / K, a = o.curl * smooth(0.25, 1, v) ** 1.3; T.push([Math.sin(a), Math.cos(a), 0]); N.push([Math.cos(a), -Math.sin(a), 0]); C.push(q); q = mad(q, T[k], (o.rim ? 0.72 : 1) / K) }
@@ -178,6 +190,35 @@ export function hood(ctx, m, f, S, o, { phase = 0, tailMax = 2 } = {}) {
     const e = sub(p, c), l = Math.hypot(...e) || 1, k = o.roll * smooth(0.6, 1, v) ** 2
     return [p[0] + e[0] / l * k, p[1] - o.roll * 0.7 * smooth(0.82, 1, v) ** 2, p[2] + e[2] / l * k]
   }
+  return { mid, C, T, samp }
+}
+/** A cloud of points with its bounding sphere, for quick clearance tests. */
+const d2 = (p, q) => { const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return x * x + y * y + z * z }
+export const cloud = pts => { const c = mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length); let r = 0; for (const p of pts) r = Math.max(r, d2(p, c)); return { pts, c, r: Math.sqrt(r) } }
+/** Nearest distance between two clouds, cut short once it falls below `stop`: callers mostly need to know whether they meet. */
+export function gap(A, B, stop = -1) {
+  const d0 = Math.sqrt(d2(A.c, B.c)) - A.r - B.r; if (d0 > stop) return d0
+  let lo = 1e18; const s2 = stop > 0 ? stop * stop : -1
+  for (const p of A.pts) {
+    const e = Math.sqrt(d2(p, B.c)) - B.r; if (e > 0 && e * e > lo) continue
+    for (const q of B.pts) { const d = d2(p, q); if (d < lo) { lo = d; if (lo < s2) return Math.sqrt(lo) } }
+  }
+  return Math.sqrt(lo)
+}
+/** Points on the middle sheet of a hood drawn in frame f at size S, so other parts can keep clear of it. */
+export const hoodPoints = (o, f, S) => {
+  const { mid } = hoodForm(o), out = [], top = o.spike === 'whip' ? Math.max(o.spikeLen, o.wrap + 0.1) : o.spikeLen
+  for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) out.push(toWorld(f, mul(mid(-1 + i / 8, j / 16), S)))
+  for (let j = 1; j <= 12; j++) out.push(toWorld(f, [0, j / 12 * top * S, 0])) // and the spike
+  return out
+}
+
+/**
+ * One hood round its spike, `S` metres from foot to tip along its back. The opening faces +x of the frame.
+ * The spike is a column of florets, a ring of bristles, then a lit, wrinkled lamp. Long-tailed kinds trail a searching tail from the tip.
+ */
+export function hood(ctx, m, f, S, o, { phase = 0, tailMax = 2 } = {}) {
+  const { pal, rng } = ctx, lit = ctx.lit, seed = rng.range(0, 50), amp = 0.08 + 0.3 * o.tail, { mid, T, samp } = hoodForm(o, seed)
   const stripe = (x, v) => o.pattern === 'stripes' ? smooth(0.55, 0.92, Math.cos(x * o.stripes * Math.PI + Math.sin(v * 5 + seed) * 0.6)) * smooth(0.05, 0.3, v) : 0
   const pane = (x, v) => { if (!o.panes || o.rim) return 0; let s = 0; for (let k = 0; k < o.panes; k++) { const px = -0.88 + 1.76 * (k + 0.5) / o.panes, pv = o.wrap * (0.4 + 0.2 * (k % 2)); s = Math.max(s, smooth(1, 0.35, Math.hypot((x - px) / 0.1, (v - pv) / (o.wrap * 0.17)))) } return s }
   m.at(f, S)

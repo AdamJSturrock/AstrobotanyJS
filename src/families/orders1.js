@@ -3,7 +3,7 @@ import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
-import { berries, blade, bladeFrame, foot, groundLeaf, hold, hood, hoodOptions, mixc, scale, snake, stalk, tuber } from '../parts/orders1.js'
+import { berries, blade, bladeFrame, foot, groundLeaf, hold, cloud, gap, hood, hoodOptions, hoodPoints, leafPoints, mixc, scale, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
@@ -34,35 +34,58 @@ defineFamily({
     const lo = ctx.once('leaf', r => ({ shape: { titan: 'lance', cobra: r.pick(['ellipse', 'lance']), lantern: r.pick(['heart', 'arrow']), mire: 'paddle' }[plan], droop: plan === 'mire' ? r.range(-0.1, 0.1) : r.range(0.15, 0.55), cup: plan === 'mire' ? r.range(1, 1.5) : r.range(0.05, 0.35), fold: r.range(0, 0.14), wave: r.range(0, 1), veins: r.int(3, 7), tone: r.range(0, 0.15), seed: r.range(0, 30), slits: r.chance(0.25) ? r.int(3, 6) : 0 }))
     const skin = (t, p, r) => mottled ? snake(ctx, pal.stemAt(0.1 + t * 0.55), p, 1 / (r * 3), 3) : pal.stemAt(0.1 + t * 0.55)
     stock.roots(ctx, m, foot(corm)); tuber(ctx, m, corm, { seed: rng.range(0, 40) })
-    // A stalk from the tuber and the hood on it.
-    const one = (base, top, faceDir, S, ph, sway = 0.45, tailMax = 2, nod = 0) => {
-      const bend = mul(norm(add(faceDir, [0.3, 0, -0.2])), dist(base, top) * rng.range(-0.08, 0.08)), pts = curve([base, add(lerp(base, top, 0.5), bend), top], ctx.k(14, 6)), r1 = S * 0.036, r0 = r1 * 1.3
-      stalk(ctx, m, pts, t => mix(r0, r1, t) * (1 + 0.5 * Math.exp(-t * 18)), { to: sway, phase: ph, color: (t, a, p) => skin(t, p, r0) })
-      const up = norm(sub(top, pts[pts.length - 2])), dir = nod ? norm(add(up, mul(faceDir, nod))) : up
-      m.bind(sway, ph); hood(ctx, m, frame(top, dir, faceDir), S, o, { phase: ph, tailMax })
+    // A stalk from the tuber and the hood on it. shape() is where it will stand, so leaves and neighbours can keep clear of it.
+    const shape = (base, top, faceDir, S, nod, k) => {
+      const pts = curve([base, add(lerp(base, top, 0.5), mul(norm(add(faceDir, [0.3, 0, -0.2])), dist(base, top) * k)), top], ctx.k(14, 6)), up = norm(sub(top, pts[pts.length - 2])), f = frame(top, nod ? norm(add(up, mul(faceDir, nod))) : up, faceDir)
+      return { pts, f, S, hp: cloud(hoodPoints(o, f, S)), sp: cloud(pts.slice(3)) }
+    }
+    const draw = (sh, ph, sway = 0.45, tailMax = 2) => { const r1 = sh.S * 0.036, r0 = r1 * 1.3; stalk(ctx, m, sh.pts, t => mix(r0, r1, t) * (1 + 0.5 * Math.exp(-t * 18)), { to: sway, phase: ph, color: (t, a, p) => skin(t, p, r0) }); m.bind(sway, ph); hood(ctx, m, sh.f, sh.S, o, { phase: ph, tailMax }); return sh }
+    const one = (base, top, faceDir, S, ph, sway, tailMax, nod = 0) => draw(shape(base, top, faceDir, S, nod, rng.range(-0.08, 0.08)), ph, sway, tailMax)
+    // How close a set of points comes to the hoods, less the reach r each point needs.
+    const hoods = [], room = (pts, r, exact) => { const A = pts.pts ? pts : cloud(pts); return Math.min(1e9, ...hoods.map(sh => gap(A, sh.hp, exact ? -1 : r))) - r }
+    const best = (tries, score) => { for (const t of tries) if (score(t, false) > 0) return t; let pick = tries[0], s0 = -1e9; for (const t of tries) { const s = score(t, true); if (s > s0) { s0 = s; pick = t } } return pick }
+    // A stalked leaf from the corm that tries turning and leaning out until its blade is clear of the hoods.
+    const leaf = (base, a, sl, len, tilt, lean, opts) => {
+      const at = ([da, dt, dl, dr]) => { const out = fd(a + da), b0 = add(base, mul(out, dr)), b = dr > corm * 0.4 ? [b0[0], 0, b0[2]] : b0, t = { out, b, lean: lean + dl, tilt: tilt + dt }; return { ...t, pts: leafPoints(ctx, b, out, { stalk: sl, len, o: opts.o, ...t }) } }
+      const tries = [[0, 0, 0, 0], [0.35, 0, 0, 0], [-0.35, 0, 0, 0], [0, 0, 0.3, corm * 1.2], [0, 0, 0.5, corm * 2], [0.3, 0, 0.5, corm * 2], [-0.3, 0, 0.5, corm * 2], [0, -0.1, 0.7, corm * 3], [0, -0.2, 0.9, corm * 4], [0, -0.45, 1.2, corm * 3], [0, -0.75, 2, corm * 2.4]].map(at)
+      const t = best(tries, (t, x) => room(t.pts, len * 0.06 + Math.max(...hoods.map(sh => sh.S)) * 0.05, x)); return groundLeaf(ctx, m, t.b, t.out, { ...opts, stalk: sl, len, tilt: t.tilt, lean: t.lean })
     }
     const ring = (n, from, to, spread, make) => { const a0 = face + Math.PI + rng.range(-0.4, 0.4); for (let i = 0; i < n; i++) make(a0 + (i - (n - 1) / 2) / Math.max(1, n - 1) * spread + rng.range(-0.25, 0.25), mix(from, to, rng.next()), i) }
     if (plan === 'titan') {
       const S = H * 0.95 / (0.06 + Math.max(0.78, o.spikeLen + 0.06)) * g.hoodSize
-      one([0, corm * 0.3, 0], [0, corm * 0.3 + S * 0.08, 0], fd(face), S, 0, 0.12)
-      if (rng.chance(0.7)) parasol(ctx, m, add(mul(fd(face + Math.PI + rng.range(-1, 1)), H * rng.range(0.28, 0.42)), [0, 0, 0]), H * rng.range(0.55, 0.9), H, lo, skin)
+      hoods.push(one([0, corm * 0.3, 0], [0, corm * 0.3 + S * 0.08, 0], fd(face), S, 0, 0.12))
+      // The parasol stands outside the flared rim, its arms clear of the rim and the club.
+      if (rng.chance(0.7)) { const d = fd(face + Math.PI + rng.range(-1, 1)), r0 = H * rng.range(0.28, 0.42), h = H * rng.range(0.55, 0.9), reach = H * 0.32; parasol(ctx, m, mul(d, best([1, 1.15, 1.3, 1.5, 1.75, 2].map(k => r0 * k), (r, x) => { const top = add(mul(d, r), [0, h, 0]); return Math.min(room([0.3, 0.6, 0.9].map(t => add(mul(d, r), [0, h * t, 0])), H * 0.03, x), room(Array.from({ length: 12 }, (_, j) => add(top, add(mul(fd(j / 6 * Math.PI), reach * (j % 2 ? 0.95 : 0.55)), [0, reach * 0.25, 0]))), H * 0.06, x)) })), h, H, lo, skin) }
     } else if (plan === 'cobra') {
       // One to three hoods; some nod, hanging their hoods over the mud.
       const n = rng.weighted({ 1: 5, 2: 3, 3: 2 }) * 1, nod = rng.chance(0.3) ? rng.range(0.5, 1.1) : 0
       for (let i = 0; i < n; i++) {
         const a = i ? face + (i % 2 ? 1 : -1) * rng.range(0.6, 1.2) : face, S = H * (i ? rng.range(0.28, 0.36) : 0.44) * g.hoodSize, h = H * (i ? rng.range(0.25, 0.42) : rng.range(0.4, 0.52))
-        one([0, corm * 0.4, 0], add(mul(fd(a), H * (i ? 0.1 : 0.04)), [0, h, 0]), fd(a), S, i * 0.37, 0.55, Math.max(0.3, (h + S * (nod ? 0.1 : 0.45) - H * 0.06) / S), nod)
+        hoods.push(one([0, corm * 0.4, 0], add(mul(fd(a), H * (i ? 0.1 : 0.04)), [0, h, 0]), fd(a), S, i * 0.37, 0.55, Math.max(0.3, (h + S * (nod ? 0.1 : 0.45) - H * 0.06) / S), nod))
       }
-      for (let i = 0, n = rng.int(1, 2); i < n; i++) umbrella(ctx, m, mul(fd(face + Math.PI + rng.range(-0.8, 0.8)), H * 0.05), H * rng.range(0.82, 1), H * rng.range(0.2, 0.28), rng.int(3, 7), lo, skin, 0.2 + i * 0.3)
+      // An umbrella stands behind and above: its stalk clear of the hoods, its drooping leaflets over the top of them.
+      for (let i = 0, n = rng.int(1, 2); i < n; i++) {
+        const d = fd(face + Math.PI + rng.range(-0.8, 0.8)), h = H * rng.range(0.82, 1), L = H * rng.range(0.2, 0.28), k = rng.int(3, 7), r = best([0.05, 0.09, 0.13, 0.18, 0.24].map(k => H * k), (r, x) => room([0.2, 0.35, 0.5, 0.65, 0.8].map(t => add(mul(d, r), [0, h * t, 0])), H * 0.035, x))
+        const peak = Math.max(0, ...hoods.flatMap(sh => sh.hp.pts.filter(q => Math.hypot(q[0] - d[0] * r, q[2] - d[2] * r) < L * 1.15).map(q => q[1]))), top = Math.max(h, peak + L * (0.3 + lo.droop * 0.7))
+        umbrella(ctx, m, mul(d, r), top, L, k, lo, skin, 0.2 + i * 0.3)
+      }
     } else if (plan === 'lantern') {
+      // A cluster of hoods that keep clear of each other: each tries other heights, then reaches further out.
       const n = rng.int(3, 5), spread = rng.range(2.2, 3.6)
-      for (let i = 0; i < n; i++) { const a = face + (i / Math.max(1, n - 1) - 0.5) * spread + rng.range(-0.2, 0.2), S = H * rng.range(0.24, 0.36) * g.hoodSize, h = H * rng.range(0.15, 0.62); one([Math.cos(a) * corm * 0.4, corm * 0.5, Math.sin(a) * corm * 0.4], add(mul(fd(a), H * rng.range(0.05, 0.22)), [0, h, 0]), fd(a + rng.range(-0.3, 0.3)), S, i / n, 0.5, Math.max(0.3, (h - H * 0.1) / S)) }
-      ring(Math.round(g.leaves), 0.25, 0.5, TAU * 0.8, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.6, corm * 0.3, Math.sin(a) * corm * 0.6], fd(a), { stalk: H * s, len: H * rng.range(0.2, 0.32), tilt: rng.range(-0.25, 0.3), lean: rng.range(0.3, 0.7), o: lo, phase: 0.3 + i * 0.17, pattern: mottled }))
+      for (let i = 0; i < n; i++) {
+        const a = face + (i / Math.max(1, n - 1) - 0.5) * spread + rng.range(-0.2, 0.2), S = H * rng.range(0.24, 0.36) * g.hoodSize, h0 = H * rng.range(0.15, 0.62), out = H * rng.range(0.05, 0.22), fa = fd(a + rng.range(-0.3, 0.3)), k = rng.range(-0.08, 0.08), base = [Math.cos(a) * corm * 0.4, corm * 0.5, Math.sin(a) * corm * 0.4]
+        const tries = [[0, 0], [0.12, 0], [-0.12, 0], [0.24, 0], [-0.24, 0], [0, 0.1], [0.12, 0.1], [-0.12, 0.1], [0.06, 0.2]].map(([dh, dr]) => shape(base, add(mul(fd(a), out + H * dr), [0, clamp(h0 + H * dh, H * 0.15, H * 0.66), 0]), fa, S, 0, k))
+        const sh = best(tries, (t, x) => Math.min(room(t.hp, S * 0.15, x), room(t.sp, S * 0.06, x), ...hoods.map(o2 => gap(o2.sp, t.hp, x ? -1 : S * 0.06) - S * 0.06)))
+        hoods.push(draw(sh, i / n, 0.5, Math.max(0.3, (sh.f.o[1] - H * 0.1) / S)))
+      }
+      ring(Math.round(g.leaves), 0.25, 0.5, TAU * 0.8, (a, s, i) => { const len = H * rng.range(0.2, 0.32), tilt = rng.range(-0.25, 0.3), lean = rng.range(0.3, 0.7); leaf([Math.cos(a) * corm * 0.6, corm * 0.3, Math.sin(a) * corm * 0.6], a, H * s, len, tilt, lean, { o: lo, phase: 0.3 + i * 0.17, pattern: mottled }) })
       if (rng.chance(0.5)) { const a = face + rng.range(1.8, 2.6) * rng.sign(), h = H * rng.range(0.25, 0.45), top = add(mul(fd(a), H * 0.12), [0, h, 0]), pts = curve([[0, corm * 0.4, 0], add(mul(fd(a), H * 0.03), [0, h * 0.5, 0]), top], ctx.k(10, 5)); stalk(ctx, m, pts, t => H * 0.012 * (1.2 - 0.4 * t), { to: 0.4, phase: 0.8, color: (t, a2, p) => skin(t, p, H * 0.012) }); m.bind(0.4, 0.8); berries(ctx, m, frame(top, norm(sub(top, pts[pts.length - 2]))), H * rng.range(0.1, 0.16), { phase: 0.8 }) }
     } else {
-      const S = H * 0.88 * g.hoodSize
-      ring(Math.max(2, Math.round(Math.round(g.leaves) * 0.6)), 0.03, 0.1, 3, (a, s, i) => groundLeaf(ctx, m, [Math.cos(a) * corm * 0.7, corm * 0.25, Math.sin(a) * corm * 0.7], fd(a), { stalk: H * s, len: H * rng.range(0.3, 0.52), tilt: rng.range(0.9, 1.3), lean: 0.4, o: lo, phase: i * 0.13, r: H * 0.026, pattern: mottled }))
-      one([0, corm * 0.1, 0], [Math.cos(face) * corm * 0.3, corm * 0.1 + S * 0.03, Math.sin(face) * corm * 0.3], fd(face), S, 0, 0.08, 0.4)
+      // The mire hood squats on the mud; its paddles lean out round its back instead of pressing into it.
+      const S = H * 0.88 * g.hoodSize, base = [0, corm * 0.1, 0], top = [Math.cos(face) * corm * 0.3, corm * 0.1 + S * 0.03, Math.sin(face) * corm * 0.3]
+      hoods.push(shape(base, top, fd(face), S, 0, 0))
+      ring(Math.max(2, Math.round(Math.round(g.leaves) * 0.6)), 0.03, 0.1, 3, (a, s, i) => { const len = H * rng.range(0.3, 0.52), tilt = rng.range(0.9, 1.3); leaf([Math.cos(a) * corm * 0.7, corm * 0.25, Math.sin(a) * corm * 0.7], a, H * s, len, tilt, 0.4, { o: lo, phase: i * 0.13, r: H * 0.026, pattern: mottled }) })
+      one(base, top, fd(face), S, 0, 0.08, 0.4)
     }
   },
 })
@@ -89,7 +112,7 @@ function umbrella(ctx, m, base, h, L, n, lo, skin, ph) {
   const { rng } = ctx, H = ctx.height, top = add(base, [rng.range(-1, 1) * H * 0.04, h, rng.range(-1, 1) * H * 0.04]), pts = curve([base, add(lerp(base, top, 0.5), [rng.range(-1, 1) * H * 0.03, 0, rng.range(-1, 1) * H * 0.03]), top], ctx.k(14, 6)), r = H * 0.011, A = L * 0.12
   ride(m, p => [A, clamp((p[1] - base[1]) / h) * 0.4, ph], () => stalk(ctx, m, pts, t => r * (1.25 - 0.4 * t), { phase: ph, color: (t, a, p) => skin(t, p, r) }))
   const a0 = rng.range(0, TAU), tilt = rng.range(-0.15, 0.25)
-  for (let i = 0; i < n; i++) blade(ctx, m, bladeFrame(top, norm(add(fd(a0 + i / n * TAU), [0, tilt, 0]))), L * rng.range(0.8, 1.1), lo, { phase: ph, amp: 0.12, along: [0.4, 1] })
+  for (let i = 0; i < n; i++) blade(ctx, m, bladeFrame(top, norm(add(fd(a0 + i / n * TAU), [0, tilt, 0]))), L * rng.range(0.8, 1.1), lo, { phase: ph, amp: 0.12, along: [0.4, 1], pivot: [top, [0, 1, 0]] })
   m.at()
 }
 
