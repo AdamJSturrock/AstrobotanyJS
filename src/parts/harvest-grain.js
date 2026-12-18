@@ -71,10 +71,11 @@ export const EARS = {
   tassel(ctx, m, b, d, L, o) { EARS.plume(ctx, m, b, d, L, { ...o, plumes: 8, hairs: 7, torch: false, pspread: 0.9, fluff: 0.12 }) },
 }
 
-/** A cob on the side of the stalk: packed kernels in rows, a few lit from inside, husks peeled back, silk streaming. */
-export function cob(ctx, m, b, d, L, o, tower = false) {
+/** A cob on the side of the stalk: packed kernels in rows, a few lit from inside, husks peeled back, silk streaming. rs: radius of the stalk it sits on. */
+export function cob(ctx, m, b, d, L, o, tower = false, rs = 0) {
   const { pal, rng } = ctx, R = L * o.cfat, rows = o.rows, rings = Math.max(8, Math.round(L / (TAU * R / rows) * 0.9)), f = frame(b, d), nu = ctx.k(rows * 3, 12), nv = ctx.k(rings * 3, 14)
-  const env = v => Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.98)) ** 0.3 * (1 - 0.3 * v)
+  // The base closes round the stalk it grows on, so no open ring shows the stalk inside.
+  const env = v => mix(rs * 1.15 / R, Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.98)) ** 0.3 * (1 - 0.3 * v), smooth(0, 0.07, v))
   const cell = (u, v) => { const x = u * rows + v * o.twist * rows * 0.2, ci = Math.floor(x), cu = x - ci, y = v * rings + (((ci % 2) + 2) % 2) * 0.5 * o.stagger, ri = Math.floor(y), cv = y - ri; return { ci: ((ci % rows) + rows) % rows, ri, bump: (Math.sin(Math.PI * cu) * Math.sin(Math.PI * cv)) ** 0.5 } }
   const W = (a, r, y) => add(b, add(mul(f.x, Math.cos(a) * r), add(mul(f.y, y), mul(f.z, Math.sin(a) * r))))
   surface(m, nu, nv, (u, v) => W(u * TAU, R * env(v) * (0.88 + 0.14 * cell(u, v).bump), v * L), { loop: true, paint: (u, v) => { const c = cell(u, v), h = hash2(c.ci + 11, c.ri), lit = h > 0.78 ? 1 : 0, col = h > 0.5 ? pal.nubAt(0.3 + h * 0.6) : pal.discAt(0.15 + h); m.skin(0.6, 0.92, 0.15).ink(col.map(x => x * (0.35 + 0.65 * c.bump)), 0.6 + 0.4 * c.bump).glow(pal.glow2, lit * c.bump * 0.95 * ctx.lit) } })
@@ -138,11 +139,11 @@ export function grainfield(ctx, m) {
     for (let j = 0, nb = o.layout === 'clump' ? 0 : ctx.count(2); j < nb; j++) { const a = rng.range(0, TAU), out = [Math.cos(a), 0, Math.sin(a)], Lb = Ls * rng.range(0.12, 0.22), dl = norm(add([0, 1, 0], mul(out, 0.6))); m.bind(0, ph); hang(m, f.p, dl, q => [Lb * 0.25, clamp(q[1] / (Lb * 0.8)), ph + j * 0.1], () => blade(ctx, m, add(f.p, mul(out, r0)), dl, out, Lb, Ls * 0.02, { droop: rng.range(0.6, 1.4), glow: 0.1 })) }
     const e = s.fs[s.fs.length - 1], Le = H * o.len * g.tipSize * rng.range(0.85, 1.15)
     m.bind(k, ph)
-    if (isCob && o.tower) { const Lt = Le * 2.2; hang(m, e.o, e.y, onTip(e.o, Lt, A, ph, 0.3), () => cob(ctx, m, mad(e.o, e.y, -Lt * 0.05), e.y, Lt, o, true)) }
+    if (isCob && o.tower) { const Lt = Le * 2.2; hang(m, e.o, e.y, onTip(e.o, Lt, A, ph, 0.3), () => cob(ctx, m, mad(e.o, e.y, -Lt * 0.05), e.y, Lt, o, true, r0 * 0.7)) }
     else hang(m, e.o, e.y, onTip(e.o, Le, A, ph, o.more), () => EARS[isCob ? 'tassel' : o.ear](ctx, m, e.o, e.y, Le, o))
     if (isCob) for (let j = 0; j < (o.tower ? o.cobs - 1 : o.cobs); j++) {
       const t0 = joints[3 + j], fr = s.at(t0), sa = side0 + (j + 0.5) * Math.PI, out = [Math.cos(sa), 0, Math.sin(sa)], Lc = H * o.len * g.tipSize * 1.7 * rng.range(0.85, 1.1), cd = norm(add(fr.y, mul(out, 1.1))), b = mad(fr.o, out, r0 * 1.4)
-      m.bind(t0 * k, ph); hang(m, b, cd, onSide(b, Lc, A, t0, ph), () => { tube(m, [fr.o, mad(fr.o, cd, Lc * 0.08), mad(b, cd, Lc * 0.14)], { sides: ctx.sides(7), keepRoot: true, radius: t => r0 * mix(0.9, 0.7, t), paint: t => m.skin(0.3, 0.5).ink(ctx.pal.stemAt(0.5 + t * 0.2)).glow() }); cob(ctx, m, mad(b, cd, Lc * 0.1), cd, Lc, o) })
+      m.bind(t0 * k, ph); hang(m, b, cd, onSide(b, Lc, A, t0, ph), () => { tube(m, [fr.o, mad(fr.o, cd, Lc * 0.08), mad(b, cd, Lc * 0.14)], { sides: ctx.sides(7), keepRoot: true, radius: t => r0 * mix(0.9, 0.7, t), paint: t => m.skin(0.3, 0.5).ink(ctx.pal.stemAt(0.5 + t * 0.2)).glow() }); cob(ctx, m, mad(b, cd, Lc * 0.1), cd, Lc, o, false, r0 * 0.75) })
     }
   })
 }
