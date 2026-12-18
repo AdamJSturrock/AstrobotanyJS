@@ -42,6 +42,14 @@ export function thinStrip(m, pts, sides, widths, paint) {
   m.thin(false)
 }
 
+/** A tube that is a stem: every ring swells about its own middle, so a culm breathes in girth and never stretches from its foot,
+ *  and what rides it stays put. Same options as tube(). */
+export function stemTube(m, pts, opts) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
+  const at = t => { const d = clamp(t) * L[L.length - 1]; let i = 1; while (i < L.length - 1 && L[i] < d) i++; const k = clamp((d - L[i - 1]) / ((L[i] - L[i - 1]) || 1)); return [0, 1, 2].map(j => mix(pts[i - 1][j], pts[i][j], k)) }
+  m.at(); return tube(m, pts, { ...opts, keepRoot: true, paint: (t, a, p, n) => { m.root(at(t), [0, 1, 0], false); opts.paint?.(t, a, p, n) } })
+}
+
 /** Dark papery basal collar sheathing the foot of a culm, spring or fan. */
 export function sheath(ctx, m, base, dir, r, h, ph, flat = 1) {
   const { pal } = ctx, d = safeNorm(dir), side = perp(d)
@@ -129,9 +137,8 @@ export function silkyPlume(ctx, m, base, yaw, L, { arch = 0.7, windDir = [1, 0, 
     d = safeNorm(d, [0, 1, 0])
   }
   sheath(ctx, m, base, dirs[0], r0 * 1.4, L * 0.14, ph)
-  m.at().root(base, [0, 1, 0], false); m.held = true
-  tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(6), cap: 'point',
+  stemTube(m, pts, {
+    sides: ctx.sides(6), cap: 'point',
     radius: t => r0 * (1.15 - 0.85 * t ** 0.8) * (1 + 0.18 * Math.exp(-(((t * 3.5) % 1 - 0.5) ** 2) * 80)),
     paint: (t, a, q) => {
       const node = Math.exp(-(((t * 3.5) % 1 - 0.5) ** 2) * 90)
@@ -306,8 +313,7 @@ export function swordFan(ctx, m, base, yaw, fanTilt, H, { blades = 7, width = 0.
     const sH = H * rng.range(0.68, 0.96), r = H * 0.012
     const pts = curve([base, mad(base, fy, sH * 0.5), add(mad(base, fy, sH), mul(fx, H * rng.range(-0.08, 0.08)))], ctx.k(10, 5))
     const e = pts[pts.length - 1], d = safeNorm(sub(e, pts[pts.length - 2]), fy)
-    m.at().root(base, fy, false); m.held = true
-    tube(m, pts, { keepRoot: true, sides: ctx.sides(6), cap: 'none', radius: t => r * (1.2 - 0.4 * t), paint: t => m.bind(t * 0.4, ph).flex(0).skin(0.45, 0.6).ink(pal.stemAt(0.3 + t * 0.7)).glow(pal.glow, t * 0.25 * ctx.lit) })
+    stemTube(m, pts, { sides: ctx.sides(6), cap: 'none', radius: t => r * (1.2 - 0.4 * t), paint: t => m.bind(t * 0.4, ph).flex(0).skin(0.45, 0.6).ink(pal.stemAt(0.3 + t * 0.7)).glow(pal.glow, t * 0.25 * ctx.lit) })
     m.held = false
     m.at(frame(e, d), H * 0.045).bind(0.4, ph)
     turned(m, [0, 0, 0], [0, 1, 0], 1, [[0.35, 0], [0.85, 0.7], [0.95, 1.5], [0.55, 2.5], [0, 3.4]], {
@@ -329,15 +335,16 @@ export function glassBubble(ctx, m, stemPt, stemFlex, stemPh, hangLen, R, ph, { 
   const amp = Math.min(H * 0.28, L * 0.75 + R * 0.9)
 
   // Hair-thin pedicel swinging smoothly from 0 at the stem to 0.78 at the calyx.
-  m.at().root(stemPt, [0, -1, 0], true); m.held = true
+  m.at().root(stemPt, [0, 1, 0], true); m.held = true
   tube(m, [stemPt, mid, calyxPt], {
     keepRoot: true, sides: 4, cap: 'none', radius: t => Math.max(H * 0.0014, R * 0.055 * (1.2 - 0.3 * t)),
     paint: t => m.bind(stemFlex, stemPh).flex(amp, t * 0.78, ph).skin(0.55, 0.5).ink(pal.threadAt(0.2 + t * 0.6)).glow(pal.glow, 0.15 * ctx.lit),
   })
   m.held = false
 
-  // Calyx, internal glowing seed and clear fluted bladder ride as one unit so the seed never clips.
-  ride(m, p => [amp, clamp(0.78 + clamp((calyxPt[1] - p[1]) / (R * 2.3)) * 0.22), ph, calyxPt], () => {
+  // Calyx, internal glowing seed and clear fluted bladder ride as one unit so the seed never clips, on the pedicel's own pivot so the
+  // whole hanging bubble beats and grows from the stem.
+  ride(m, p => [amp, clamp(0.78 + clamp((calyxPt[1] - p[1]) / (R * 2.3)) * 0.22), ph, stemPt], () => {
     const f = frame(calyxPt, [0, -1, 0])
     m.at(f, R).bind(stemFlex, stemPh)
     // Dressed calyx hood (strictly increasing height so normals face outward).
@@ -400,9 +407,8 @@ export function springStem(ctx, m, base, dir, L, { r0 = 0.015, coilR = 0.07, tur
     pts.push([pt[0], Math.max(0.008 * H, pt[1]), pt[2]])
   }
   sheath(ctx, m, base, dir, r0 * 1.55, Math.min(L * 0.16, H * 0.14), ph)
-  m.at().root(base, dir, false); m.held = true
-  tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(7), cap: 'point',
+  stemTube(m, pts, {
+    sides: ctx.sides(7), cap: 'point',
     radius: t => r0 * (1.1 - 0.72 * t ** 0.85),
     section: a => 1 + 0.09 * Math.cos(a * 4),
     paint: (t, a, q) => {
@@ -446,8 +452,8 @@ export function combFlag(ctx, m, attachPt, stemDir, windDir, L, { teeth = 16, to
   }
   const r0 = Math.max(H * 0.004, L * 0.028)
   tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(5), flat: 0.58, cap: 'point',
-    radius: t => r0 * (1.15 - 0.8 * t ** 0.8),
+    keepRoot: true, sides: ctx.sides(5), flat: 0.58, cap: 'point', // closed where it swells out of the culm, which is thinner than it
+    radius: t => r0 * (1.15 - 0.8 * t ** 0.8) * Math.sqrt(smooth(0, 0.07, t)),
     paint: t => m.bind(clamp(stemFlex + t * 0.08), stemPh).flex(0).skin(0.45, 0.55).ink(pal.stemAt(0.4 + t * 0.55)).glow(pal.glow, (0.2 + 0.35 * t) * ctx.lit),
   })
 
@@ -462,8 +468,7 @@ export function combFlag(ctx, m, attachPt, stemDir, windDir, L, { teeth = 16, to
     if (tLen < H * 0.01) continue
     const tDir = safeNorm(add(mul([0, upTeeth ? 1 : -1, 0], 0.86), mul(tang, 0.48)))
     const tScale = tLen / 5.8, tPh = combPh + q * 0.85, tFlex = clamp(stemFlex + t * 0.08)
-    m.root(p0, tDir, true)
-    turned(m, p0, tDir, tScale, tProf, {
+    turned(m, p0, tDir, tScale, tProf, { // on the comb's own pivot, so the comb beats as one piece about where it is held
       sides: 3,
       bend: v => mul(wDir, v * v * tLen * 0.34),
       paint: v => {
@@ -844,9 +849,8 @@ export function fountainCane(ctx, m, base, yaw, L, { tilt = 0.32, arch = 2.15, w
     d = safeNorm(d, out)
   }
   const r0 = Math.max(H * 0.005, L * 0.01)
-  m.at().root(base, [0, 1, 0], false); m.held = true
-  tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(6), cap: 'point',
+  stemTube(m, pts, {
+    sides: ctx.sides(6), cap: 'point',
     radius: t => r0 * (1.25 - 0.9 * t ** 0.78),
     paint: (t, a, q) => m.bind(t * 0.95, ph).flex(0).skin(0.32, 0.45).ink(ctx.mark(pal.stemAt(clamp(0.08 + t * 0.85)), q, t), ctx.ground(q)).glow(pal.glow, t * 0.16 * ctx.lit),
   })
@@ -990,9 +994,8 @@ export function pencilTree(ctx, m, H, { kind = 'coral', segments = 88, spread = 
     }
     // Inner glowing sap-marrow inside translucent segments.
     if (s.depth <= 2 && ctx.detail > 0.3) {
-      m.at().root(s.pts[0], fs[0].y, false); m.held = true
-      tube(m, s.pts, {
-        keepRoot: true, sides: 4, cap: 'none', radius: t => s.r * 0.24 * (1 - t * 0.15),
+      stemTube(m, s.pts, {
+        sides: 4, cap: 'none', radius: t => s.r * 0.24 * (1 - t * 0.15),
         paint: t => m.bind(mix(s.flex0, s.flex1, t), mix(s.ph0, s.ph1, t)).flex(0).skin(0.65, 0.8).ink(pal.discAt(0.3 + t * 0.6)).glow(pal.glow, (0.45 + 0.3 * t) * ctx.lit),
       })
       m.held = false
