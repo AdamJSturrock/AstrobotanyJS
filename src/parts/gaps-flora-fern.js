@@ -32,19 +32,19 @@ function cottonPuff(ctx, m, o, dir, R, { wind = [1, 0, 0], windPull = 0.25, bind
     })
   }
   // Billowing rounded wool-silk cloud: overlapping luminous silky tapered strips combed subtly by bog wind!
-  const nTufts = lod(ctx, 34, 15, 0.48)
+  const nTufts = lod(ctx, 36, 15, 0.48)
   const wLocal = [dot(wind, f.x), dot(wind, f.y), dot(wind, f.z)]
   m.at(f, R).bind(bind[0], bind[1])
   for (let i = 0; i < nTufts; i++) {
     const q = Math.sqrt((i + 0.25) / nTufts), a = i * GOLDEN + rng.range(-0.1, 0.1)
-    const tilt = mix(0.06, 1.32, q)
+    const tilt = mix(0.08, 1.54, q ** 0.94)
     const d0 = safeNorm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], UP)
     const d = safeNorm(add(d0, mul(wLocal, windPull * (0.4 + 0.6 * q))), d0)
     const side = safeNorm(cross(d, Math.abs(d[1]) > 0.92 ? [1, 0, 0] : UP), [1, 0, 0])
     const nrm = cross(side, d)
-    const tL = mix(1.14, 0.8, q * 0.45) * rng.range(0.86, 1.16) * (1 + windPull * 0.38)
-    const tW = mix(0.2, 0.29, q) * rng.range(0.86, 1.14)
-    const curl = rng.range(0.14, 0.4) * (q + 0.22), base = [Math.cos(a) * 0.13 * q, 0.16, Math.sin(a) * 0.13 * q]
+    const tL = mix(1.08, 0.86, q * 0.42) * rng.range(0.86, 1.15) * (1 + windPull * 0.36)
+    const tW = mix(0.24, 0.34, q) * rng.range(0.86, 1.14)
+    const curl = rng.range(0.22, 0.5) * (q + 0.25), base = [Math.cos(a) * 0.14 * q, 0.16, Math.sin(a) * 0.14 * q]
     surface(m, 2, ctx.k(5, 3), (u, v) => {
       const s = (u - 0.5) * 2, w = tW * Math.sin(Math.PI * clamp(0.12 + v * 0.88)) ** 0.65 * (1 - v * 0.38)
       const bow = add(mul(wLocal, windPull * 0.46 * v * v), mul(nrm, curl * v * v))
@@ -228,15 +228,20 @@ export function buildVeilfern(ctx, m) {
   const snagBark = (a, t) => 1 + 0.15 * Math.sin(a * 5 + t * 9) + 0.07 * Math.cos(a * 3 - t * 6)
 
   if (plan === 'twiner') {
-    // Tall gnarled weathered deadwood snag gripped by 2-3 twining climbing-fern vines fanning lacy fronds outward!
-    const rSnag = H * 0.036, lean = rng.range(-0.08, 0.08)
+    // Tall gnarled weathered deadwood snag with a broken fork stub, gripped by twining climbing-fern vines cascading outward!
+    const rSnag = H * 0.036, lean = rng.range(-0.1, 0.1)
     const sPts = Array.from({ length: ctx.k(20, 9) + 1 }, (_, i) => {
       const t = i / ctx.k(20, 9), w = Math.min(1, t * 3)
-      return [lean * H * t * t + Math.sin(t * 4 + a0) * H * 0.032 * w, H * 0.92 * t, Math.cos(t * 3.2 + a0) * H * 0.032 * w]
+      return [lean * H * t * t + Math.sin(t * 4 + a0) * H * 0.038 * w, H * 0.9 * t, Math.cos(t * 3.2 + a0) * H * 0.038 * w]
     })
     flares(ctx, m, [0, 0, 0], rSnag * 1.15, 5, { reach: [2.0, 3.2], dark: 0.42 })
-    const snag = wood(ctx, m, sPts, t => rSnag * (1.22 - t * 0.72) * (1 + 0.7 * Math.exp(-t * 14)), {
-      sides: 10, section: snagBark, bind: t => [t * 0.1, 0], skin: [0.06, 0.18], color: t => shade(pal.base, 0.36 + t * 0.18), cap: 'point',
+    const snag = wood(ctx, m, sPts, t => rSnag * (1.22 - t * 0.56) * (1 + 0.7 * Math.exp(-t * 14)), {
+      sides: 10, section: snagBark, bind: t => [t * 0.1, 0], skin: [0.06, 0.18], color: t => shade(pal.base, 0.36 + t * 0.18), cap: 'round',
+    })
+    // Short weathered deadwood fork stub so the snag reads as natural broken timber, never a sharpened stake.
+    const stQ = snag.at(rng.range(0.52, 0.7)), stD = safeNorm(add(flatDir(a0 + 1.4), [0, 0.65, 0]), UP)
+    wood(ctx, m, [stQ.p, mad(stQ.p, stD, H * 0.08), mad(stQ.p, safeNorm(add(stD, [0, 0.2, 0]), UP), H * 0.16)], t => stQ.r * (0.72 - t * 0.35), {
+      sides: 7, section: snagBark, bind: () => [stQ.flex, 0], skin: [0.06, 0.18], color: t => shade(pal.base, 0.38 + t * 0.14), cap: 'round',
     })
     const nVines = rng.int(2, 3)
     for (let vi = 0; vi < nVines; vi++) {
@@ -254,11 +259,11 @@ export function buildVeilfern(ctx, m) {
       })
       const nF = lod(ctx, 7, 3, 0.5)
       for (let k = 0; k < nF; k++) {
-        const t = mix(0.16, 0.92, k / Math.max(1, nF - 1)), q = vine.at(t)
-        const out = safeNorm([q.p[0], 0.1, q.p[2]], flatDir(a0 + k * GOLDEN))
-        // Fan gracefully outward & arching downward like real Lygodium climbing fern!
-        filmyFrond(ctx, m, q.p, safeNorm(add(mul(out, 0.94), [0, 0.34, 0]), out), H * rng.range(0.24, 0.38) * (1.12 - t * 0.28), H * rng.range(0.11, 0.165), {
-          bind: [q.flex, q.phase], ph: (vi * 0.3 + k * 0.13) % 1, droop: rng.range(1.1, 1.7), coiledTip: k >= nF - 2,
+        const t = mix(0.18, 0.92, k / Math.max(1, nF - 1)), q = vine.at(t)
+        const out = safeNorm([q.p[0], 0.06, q.p[2]], flatDir(a0 + k * GOLDEN))
+        // Cascade gracefully outward & arching downward like real Lygodium climbing fern!
+        filmyFrond(ctx, m, q.p, safeNorm(add(mul(out, 0.96), [0, 0.08, 0]), out), H * rng.range(0.26, 0.4) * (1.1 - t * 0.25), H * rng.range(0.11, 0.165), {
+          bind: [q.flex, q.phase], ph: (vi * 0.3 + k * 0.13) % 1, droop: rng.range(1.45, 2.05), coiledTip: k >= nF - 2,
         })
       }
     }
@@ -270,8 +275,8 @@ export function buildVeilfern(ctx, m) {
       : curve([[-span * 0.35, 0, 0], [-span * 0.2, H * 0.46, 0], [span * 0.25, H * 0.8, 0], [span * 0.92, H * 0.86, 0]], ctx.k(20, 8))
     flares(ctx, m, hPts[0], H * 0.058, 5, { reach: [2.0, 3.2], dark: 0.42 })
     if (arch) flares(ctx, m, hPts[hPts.length - 1], H * 0.052, 4, { reach: [1.8, 2.8], dark: 0.42 })
-    const host = wood(ctx, m, hPts, t => H * (arch ? 0.05 : 0.062) * (arch ? 1 - 0.32 * Math.abs(t - 0.5) : 1.18 - t * 0.72) * (1 + 0.55 * Math.exp(-t * 14)), {
-      sides: 10, section: snagBark, bind: () => [0, 0], skin: [0.1, 0.2], color: t => shade(pal.base, 0.34 + t * 0.16), cap: arch ? 'round' : 'point',
+    const host = wood(ctx, m, hPts, t => H * (arch ? 0.05 : 0.062) * (arch ? 1 - 0.32 * Math.abs(t - 0.5) : 1.18 - t * 0.6) * (1 + 0.55 * Math.exp(-t * 14)), {
+      sides: 10, section: snagBark, bind: () => [0, 0], skin: [0.1, 0.2], color: t => shade(pal.base, 0.34 + t * 0.16), cap: 'round',
     })
     const nDrop = Math.max(10, nFronds + 3)
     for (let i = 0; i < nDrop; i++) {
@@ -283,15 +288,17 @@ export function buildVeilfern(ctx, m) {
       })
     }
   } else {
-    // Free-standing damp-earth filmy-fern shuttlecock rosette with 3 coiled glowing central fiddleheads!
-    mound(ctx, m, H * 0.18, H * 0.18, H * 0.055, rng.range(0, 50), { tone: 0.1, skin: [0.3, 0.18, 0], glow: 0.12 })
+    // Free-standing damp-earth filmy-fern shuttlecock rosette with overarching lacy fronds & 3 coiled central fiddleheads!
+    mound(ctx, m, H * 0.18, H * 0.18, H * 0.055, rng.range(0, 50), { tone: 0.1, skin: [0.22, 0.12, 0], glow: 0.1 })
     groundRoots(ctx, m, foot(H * 0.08))
-    for (let i = 0; i < nFronds; i++) {
-      const q = Math.sqrt((i + 0.35) / nFronds), a = a0 + i * GOLDEN, out = flatDir(a)
-      const tilt = mix(0.24, 0.82, q * g.spread + 0.1)
+    const nF = Math.max(9, nFronds)
+    for (let i = 0; i < nF; i++) {
+      const q = Math.sqrt((i + 0.35) / nF), a = a0 + i * GOLDEN, out = flatDir(a)
+      const isFiddle = i < 3
+      const tilt = isFiddle ? mix(0.12, 0.26, i / 2) : mix(0.32, 0.94, q * g.spread + 0.14)
       const d = safeNorm([out[0] * Math.sin(tilt), Math.cos(tilt), out[2] * Math.sin(tilt)], UP)
-      filmyFrond(ctx, m, [out[0] * H * 0.04, H * 0.032, out[2] * H * 0.04], d, H * mix(0.95, 0.58, q), H * mix(0.22, 0.14, q), {
-        bind: [0, i / nFronds], ph: i / nFronds, droop: mix(0.65, 1.45, q), coiledTip: i < 3,
+      filmyFrond(ctx, m, [out[0] * H * 0.04, H * 0.025, out[2] * H * 0.04], d, H * (isFiddle ? rng.range(0.52, 0.68) : mix(0.95, 0.6, q)), H * (isFiddle ? 0.12 : mix(0.22, 0.14, q)), {
+        bind: [0, i / nF], ph: i / nF, droop: isFiddle ? 0.55 : mix(1.05, 1.85, q), coiledTip: isFiddle,
       })
     }
   }
@@ -333,13 +340,13 @@ export function buildForkwhisk(ctx, m) {
     const weep = plan === 'weeping', r0 = clamp(H * g.girth, H * 0.008, H * 0.02)
     let anchor = [0, H * 0.025, 0], anchorBind = [0, 0]
     if (weep) {
-      // Gnarled mossy weathered snag-overhang holding a lush cascading curtain of flattened whisk forks.
-      const sPts = curve([[-H * 0.18, 0, 0], [-H * 0.1, H * 0.48, H * 0.02], [H * 0.14, H * 0.86, 0]], ctx.k(16, 7))
+      // Gnarled overarching weathered snag rooted directly through the mound holding a cascading whisk-fern curtain.
+      const sPts = curve([[-H * 0.14, 0, 0], [-H * 0.08, H * 0.52, H * 0.02], [H * 0.08, H * 0.88, 0], [H * 0.24, H * 0.9, -H * 0.02]], ctx.k(16, 7))
       flares(ctx, m, sPts[0], H * 0.052, 5, { reach: [2.0, 3.2], dark: 0.42 })
-      const snag = wood(ctx, m, sPts, t => H * 0.052 * (1.2 - t * 0.65) * (1 + 0.45 * Math.exp(-t * 14)), {
-        sides: 10, section: (a, t) => 1 + 0.14 * Math.cos(a * 5 + t * 8), bind: () => [0, 0], skin: [0.08, 0.2], color: t => shade(pal.base, 0.36 + t * 0.16), cap: 'point',
+      const snag = wood(ctx, m, sPts, t => H * 0.052 * (1.2 - t * 0.52) * (1 + 0.45 * Math.exp(-t * 14)), {
+        sides: 10, section: (a, t) => 1 + 0.14 * Math.cos(a * 5 + t * 8), bind: () => [0, 0], skin: [0.08, 0.2], color: t => shade(pal.base, 0.36 + t * 0.16), cap: 'round',
       })
-      anchor = snag.at(0.9).p
+      anchor = snag.at(0.86).p
     }
     const growFork = (p, d, L, rad, lv, maxLv, fl0, ph0, plane) => {
       const N = ctx.k(7, 4), drift = rng.range(-0.06, 0.06)
@@ -365,7 +372,7 @@ export function buildForkwhisk(ctx, m) {
         for (let k = 0; k < ns; k++) {
           const t = mix(0.28, 0.84, (k + 0.5) / ns), q = br.at(t), sa = k * 2.4 + lv
           const out = aroundDir(q.dir, sa)
-          synangium(ctx, m, mad(q.p, out, q.r * 0.72), out, clamp(rad * 1.35, H * 0.008, H * 0.022), [q.flex, q.phase], q.phase + k * 0.1)
+          synangium(ctx, m, mad(q.p, out, q.r * 0.72), out, clamp(rad * 1.65, H * 0.011, H * 0.028), [q.flex, q.phase], q.phase + k * 0.1)
         }
       }
       if (lv >= maxLv) return
@@ -390,8 +397,8 @@ export function buildForkwhisk(ctx, m) {
     for (let i = 0; i < nStalks; i++) {
       const q = nStalks > 1 ? i / (nStalks - 1) : 0, a = a0 + i * GOLDEN, out = flatDir(a), ph = i / nStalks
       const hS = H * mix(0.96, 0.62, q) * rng.range(0.9, 1.06), splitH = hS * rng.range(0.36, 0.48)
-      const base = [out[0] * H * 0.055 * q, H * 0.015, out[2] * H * 0.055 * q]
-      const splitP = [base[0] + out[0] * H * 0.04, splitH, base[2] + out[2] * H * 0.04]
+      const base = [out[0] * H * 0.095 * q, H * 0.012, out[2] * H * 0.095 * q]
+      const splitP = [base[0] + out[0] * H * 0.075, splitH, base[2] + out[2] * H * 0.075]
       const lower = wood(ctx, m, [base, lerp(base, splitP, 0.5), splitP], t => r0 * (1.2 - t * 0.25), {
         sides: 8, cap: 'round', bind: t => [clamp(t * 0.28), ph], skin: [0.45, 0.62],
         color: t => pal.leafAt(0.14 + t * 0.38),
@@ -467,17 +474,18 @@ export function buildForkwhisk(ctx, m) {
 
 /** One upright Sphagnum moss shoot topped by a crisp 5-6 rayed starry capitulum & glistening water-lens droplet.
  *  Built as stem surfaces (part = 0) so densely overlapping starry carpets never slip on beat. */
-function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead = true } = {}) {
+function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead = true, sink = 0.04 } = {}) {
   const { pal, lit } = ctx, f = rightFrame(base, up)
   const top = mad(base, f.y, shootH)
-  // Spongy stem rooted deeply inside the bog cushion with a rounded apex cradling the star rays & water lens.
-  const st = wood(ctx, m, [mad(base, f.y, -shootH * 0.22), lerp(base, top, 0.5), top], t => starR * mix(0.22, 0.16, t), {
+  const footP = [base[0], Math.max(0, base[1] - sink), base[2]]
+  // Spongy stem rooted deeply inside the bog cushion (down toward y = 0) so no shoot can ever float.
+  const st = wood(ctx, m, [footP, lerp(base, top, 0.45), top], t => starR * mix(0.24, 0.16, t), {
     sides: 5, cap: 'round', bind: t => [clamp(t * 0.12), ph], skin: [0.65, 0.35],
     color: t => shade(pal.leafAt(0.12 + t * 0.38), 0.72),
   })
   const e = st.at(1)
   // Lower pendant branch-fascicle skirt tucked under the star crown, carpeting the bog cushion in spongy texture.
-  const fq = st.at(0.52)
+  const fq = st.at(0.55)
   for (let i = 0; i < rays; i++) {
     const a = (i + 0.5) / rays * TAU + ph * 6
     const lf = aroundFrame({ ...f, o: fq.p }, a, 2.08, starR * 0.12, 0)
@@ -504,10 +512,10 @@ function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead
       })
     }
   }
-  // Translucent water-storage lens droplet sparkling in the starry capitulum heart!
+  // Translucent water-storage lens droplet nestled deeply in the starry capitulum heart!
   if (bead) {
     m.at({ ...f, o: e.p }, starR).bind(e.flex, e.phase).root([0, 0, 0], UP, false)
-    glassTurned(m, [0, -0.02, 0], UP, 0.26, PROFILES.ball, {
+    glassTurned(m, [0, -0.08, 0], UP, 0.26, PROFILES.ball, {
       sides: 6, paint: v => m.flex(0).skin(0.92, 1.0, 0.45).ink(pal.rim).glow(pal.glow2, (0.35 + 0.5 * v) * lit),
     })
   }
@@ -517,75 +525,87 @@ function sphagnumShoot(ctx, m, base, up, shootH, starR, { rays = 5, ph = 0, bead
 /** 11. STARPEATS — spongy star-tipped Sphagnum bog cushions with water lenses & glowing spore capsules. */
 export function buildStarpeat(ctx, m) {
   const { rng, g, pal, height: H, lit } = ctx
-  const plan = ctx.once('plan', r => r.weighted({ hummock: 3.5, terraced: 2.5, tuft: 2.5, atoll: 2 }))
-  const R = H * mix(0.45, 0.72, g.spread), mH = H * (plan === 'tuft' ? 0.4 : 0.26), seed = rng.range(0, 60)
-  const rays = rng.pick([5, 5, 6])
+  const plan = ctx.once('plan', r => r.weighted({ hummock: 3.2, terraced: 2.6, tuft: 2.6, atoll: 2.4 }))
+  const R = H * mix(0.45, 0.72, g.spread) * (plan === 'tuft' ? 0.74 : plan === 'atoll' ? 1.08 : 1)
+  const mH = H * (plan === 'tuft' ? 0.44 : plan === 'terraced' ? 0.34 : plan === 'atoll' ? 0.29 : 0.25)
+  const seed = rng.range(0, 60), rays = rng.pick([5, 5, 6])
+  const wobAt = a => 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
 
   // Unified dark matte bumpy peat cushion grounded solidly on y = 0 so stars read as a velvety bog carpet.
-  const nu = ctx.k(34, 16), nv = ctx.k(14, 6), a0 = rng.range(0, TAU)
+  const nu = ctx.k(34, 16), nv = ctx.k(16, 8), a0 = rng.range(0, TAU)
   const yAt = (x, z) => {
-    const a = Math.atan2(z, x), wob = 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
+    const a = Math.atan2(z, x), wob = wobAt(a)
     const q = clamp(Math.hypot(x, z) / (R * wob))
     if (q >= 1) return 0
-    const bump = 1 + 0.24 * noise(x / R * 5 + seed, 1, z / R * 5) + 0.1 * noise(x / R * 12, 3, z / R * 12)
-    if (plan === 'atoll') return Math.max(0, mH * Math.sin(q * Math.PI) ** 0.78 * bump)
-    if (plan === 'terraced') {
-      const step = Math.cos(q * Math.PI * 0.5) ** 0.95 + 0.24 * Math.sin(q * 9 + x / R * 2.5) * (1 - q)
-      return Math.max(0, mH * clamp(step, 0, 1.35) * (0.9 + 0.15 * bump))
+    const bump = 1 + 0.22 * noise(x / R * 5 + seed, 1, z / R * 5) + 0.1 * noise(x / R * 12, 3, z / R * 12)
+    if (plan === 'atoll') {
+      // Genuine sunken peat crater bowl: solid floor in center rising to a bold bog ring around q = 0.56.
+      const rim = Math.sin(q * Math.PI) ** 0.72
+      const bowl = 0.22 * (1 - q) * (1 - q) + 0.92 * rim
+      return Math.max(0, mH * bowl * bump)
     }
+    if (plan === 'terraced') {
+      // Distinct twin-stepped peat terrace with asymmetric shoulder hummock!
+      const step = Math.cos(q * Math.PI * 0.5) ** 0.88 + 0.32 * Math.sin(q * 8.5 + 0.6) * (1 - q * 0.7)
+      const subH = 0.35 * Math.exp(-(((x - R * 0.32) / (R * 0.38)) ** 2 + ((z + R * 0.18) / (R * 0.38)) ** 2))
+      return Math.max(0, mH * clamp(step + subH, 0.06, 1.38) * (1 - q ** 4) * (0.9 + 0.14 * bump))
+    }
+    if (plan === 'tuft') return Math.max(0, mH * Math.cos(q * Math.PI * 0.5) ** 0.65 * bump)
     return Math.max(0, mH * Math.cos(q * Math.PI * 0.5) ** 0.95 * bump)
   }
   const tri0 = m.solid.length
   m.at().bind(0, 0).flex(0)
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, q = 1 - v, wob = 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
+    const a = u * TAU, q = 1 - v, wob = wobAt(a)
     const x = Math.cos(a) * R * wob * q, z = Math.sin(a) * R * wob * q
     return [x, q >= 0.999 ? 0 : yAt(x, z), z]
   }, {
     loop: true,
     paint: (u, v, p) => {
       const n = 0.5 + 0.5 * noise(p[0] / R * 7 + seed, p[1] * 6, p[2] / R * 7)
-      const c = shade(lerp3(pal.leafAt(0.08 + v * 0.24), pal.stemAt(0.14), n * 0.45), 0.42 + 0.2 * v)
-      m.root([p[0], 0, p[2]], UP, false).skin(0.32, 0.14, 0).ink(ctx.mark(c, p, v), 0.45 + 0.55 * v).glow(pal.glow, n * 0.1 * v * lit)
+      const c = shade(lerp3(pal.leafAt(0.08 + v * 0.24), pal.stemAt(0.14), n * 0.45), 0.38 + 0.2 * v)
+      m.root([p[0], 0, p[2]], UP, false).skin(0.28, 0.12, 0).ink(ctx.mark(c, p, v), 0.45 + 0.55 * v).glow(pal.glow, n * 0.08 * v * lit)
     },
   })
   seal(m, tri0)
-  // Glowing translucent peat-water pool nestled in the hollow center of an atoll cushion (closed underside)!
+  // Glowing translucent peat-water pool grounded cleanly to y = 0 and extending wide into the atoll peat ring so it never floats!
   if (plan === 'atoll') {
+    const pR = R * 0.46, poolTop = mH * 0.56
     m.at().bind(0, 0).flex(0)
-    surface(m, ctx.k(20, 10), 4, (u, v) => {
+    surface(m, ctx.k(24, 12), 6, (u, v) => {
       const a = u * TAU
-      const rr = v === 0 || v === 1 ? 0 : R * 0.30 * (v < 0.5 ? 1 : 1 - (v - 0.5) * 2)
-      const y = v < 0.25 ? mH * 0.26 : v < 0.5 ? mH * 0.34 : mH * 0.48
+      const rr = v === 0 || v === 1 ? 0 : v <= 0.5 ? pR * smooth(0, 0.2, v) : pR * (1 - (v - 0.5) * 2)
+      const y = v < 0.22 ? 0 : v < 0.52 ? mix(0, poolTop * 0.94, (v - 0.22) / 0.3) : mix(poolTop * 0.94, poolTop, (v - 0.52) / 0.48)
       return [Math.cos(a) * rr, y, Math.sin(a) * rr]
     }, {
       loop: true, glass: true,
-      paint: (u, v, p) => m.root(p, UP, false).skin(0.85, 1.0, 0.45).ink(pal.discAt(0.65)).glow(pal.glow, (0.45 + smooth(0.4, 1, v) * 0.45) * lit),
+      paint: (u, v, p) => m.root([p[0], 0, p[2]], UP, false).skin(0.86, 1.0, 0.48).ink(pal.discAt(0.65)).glow(pal.glow, (0.4 + smooth(0.45, 1, v) * 0.48) * lit),
     })
   }
-  // Dense lush interlocking carpet of upright star-tipped Sphagnum capitula covering the bog cushion!
+  // Dense lush interlocking carpet of upright star-tipped Sphagnum capitula covering the cushion & dressing the outer rim!
   const nShoots = lod(ctx, Math.round(clamp(g.stars ?? 86, 56, 118)), 24, 0.55)
-  const shootScale = plan === 'tuft' ? 1.32 : 1.04
+  const shootScale = plan === 'tuft' ? 1.24 : 1.04
   for (let i = 0; i < nShoots; i++) {
     const q = Math.sqrt((i + 0.3) / nShoots), a = a0 + i * GOLDEN
-    if (plan === 'atoll' && q < 0.34) continue
-    const wob = 1 + 0.16 * Math.sin(a * 5 + seed) + 0.08 * Math.cos(a * 3 - seed)
-    const rr = q * R * wob * 0.92, x = Math.cos(a) * rr, z = Math.sin(a) * rr
-    const y = Math.max(H * 0.008, yAt(x, z) - H * 0.008)
-    const sH = H * mix(0.22, 0.075, q) * shootScale * rng.range(0.82, 1.18)
-    const starR = H * mix(0.115, 0.072, q) * shootScale * rng.range(0.85, 1.15)
-    const up = safeNorm([Math.cos(a) * q * 0.52, 1, Math.sin(a) * q * 0.52], UP)
-    sphagnumShoot(ctx, m, [x, y, z], up, sH, starR, { rays, ph: i / nShoots, bead: i % 2 === 0 })
+    if (plan === 'atoll' && q < 0.38) continue
+    const wob = wobAt(a), rr = q * R * wob * 0.91, x = Math.cos(a) * rr, z = Math.sin(a) * rr
+    const surfY = yAt(x, z), y = Math.max(0, surfY - H * 0.006)
+    const sH = H * mix(plan === 'tuft' ? 0.24 : 0.19, 0.068, q) * shootScale * rng.range(0.82, 1.18)
+    const starR = H * mix(0.11, 0.074, q) * shootScale * rng.range(0.85, 1.15)
+    const up = safeNorm([Math.cos(a) * q * (plan === 'tuft' ? 0.85 : 0.62), 1, Math.sin(a) * q * (plan === 'tuft' ? 0.85 : 0.62)], UP)
+    sphagnumShoot(ctx, m, [x, y, z], up, sH, starR, { rays, ph: i / nShoots, bead: i % 2 === 0, sink: Math.max(H * 0.04, surfY * 0.5) })
   }
-  // Slender pale glassy stalks hoisting glossy dark-and-gold glowing spherical spore capsules above the stars!
+  // Slender pale glassy arching stalks rooted deeply into the cushion, hoisting dark-and-gold glowing spore capsules!
   const nCaps = lod(ctx, rng.int(6, 12), 4, 0.45)
   for (let i = 0; i < nCaps; i++) {
-    const q = mix(plan === 'atoll' ? 0.42 : 0.1, 0.72, (i + 0.5) / nCaps), a = a0 + i * GOLDEN + 0.8
-    const x = Math.cos(a) * q * R * 0.82, z = Math.sin(a) * q * R * 0.82
-    const y0 = Math.max(H * 0.01, yAt(x, z) - H * 0.005)
-    const cH = H * rng.range(0.36, 0.64) * (1.1 - q * 0.35), ph = i / nCaps
-    const top = [x + Math.cos(a) * H * 0.03, y0 + cH, z + Math.sin(a) * H * 0.03]
-    const stalk = wood(ctx, m, [[x, y0, z], [x + Math.cos(a) * H * 0.012, y0 + cH * 0.55, z + Math.sin(a) * H * 0.012], top], t => H * 0.0045 * (1.1 - t * 0.3), {
+    const q = mix(plan === 'atoll' ? 0.46 : 0.1, 0.74, (i + 0.5) / nCaps), a = a0 + i * GOLDEN + 0.8
+    const rr = q * R * wobAt(a) * 0.82, x = Math.cos(a) * rr, z = Math.sin(a) * rr
+    const surfY = yAt(x, z), y0 = Math.max(0, surfY - H * 0.04)
+    const cH = H * rng.range(0.34, 0.62) * (1.12 - q * 0.32), ph = i / nCaps
+    const bow = H * rng.range(0.03, 0.075), bowA = a + rng.range(-0.6, 0.6)
+    const mid = [x + Math.cos(bowA) * bow * 0.45, surfY + cH * 0.56, z + Math.sin(bowA) * bow * 0.45]
+    const top = [x + Math.cos(bowA) * bow, surfY + cH, z + Math.sin(bowA) * bow]
+    const stalk = wood(ctx, m, [[x, y0, z], mid, top], t => H * 0.0046 * (1.1 - t * 0.3), {
       sides: 5, cap: 'round', bind: t => [clamp(t * 0.45), ph], skin: [0.8, 0.9, 0.25],
       color: t => pal.rim, glow: t => [pal.glow, t * 0.45 * lit],
     })
@@ -593,7 +613,7 @@ export function buildStarpeat(ctx, m) {
     m.at(rightFrame(e.p, e.dir), capR).bind(e.flex, e.phase)
     surface(m, ctx.k(10, 6), ctx.k(8, 4), (u, v) => {
       const ang = u * TAU, b = v * Math.PI, r = Math.sin(b) * (1 + 0.08 * Math.exp(-(((v - 0.72) / 0.08) ** 2)))
-      return [Math.cos(ang) * r, -0.15 + (1 - Math.cos(b)) * 0.95, Math.sin(ang) * r]
+      return [Math.cos(ang) * r, -0.18 + (1 - Math.cos(b)) * 0.95, Math.sin(ang) * r]
     }, {
       loop: true,
       paint: (u, v) => {
@@ -686,25 +706,26 @@ function sporeHorn(ctx, m, base, dir, L, r0, { split = 0.48, curl = 1.05, ph = 0
 
 /** One ground-hugging ruffled velvet hornwort thallus rosette with glowing internal symbiotic pockets. */
 function hornThallus(ctx, m, cx, cz, R, thick, seed) {
-  const { pal, lit } = ctx, nu = ctx.k(48, 28), nv = ctx.k(10, 5), lobes = 7
-  const edgeR = a => R * (0.88 + 0.14 * Math.sin(a * lobes + seed) + 0.08 * Math.cos(a * (lobes + 2) - seed * 1.3))
+  const { pal, lit } = ctx, nu = ctx.k(48, 28), nv = ctx.k(12, 6), lobes = 7
+  const edgeR = a => R * (0.86 + 0.16 * Math.sin(a * lobes + seed) + 0.09 * Math.cos(a * (lobes + 2) - seed * 1.3))
   const topY = (x, z) => {
     const a = Math.atan2(z - cz, x - cx), er = edgeR(a), q = clamp(Math.hypot(x - cx, z - cz) / er)
-    const ruff = Math.sin(a * lobes + seed) * thick * 0.48 * smooth(0.42, 1, q)
-    return Math.max(thick * 0.25, thick * (1.12 - q * 0.4) + ruff)
+    const ruff = Math.sin(a * lobes + seed) * thick * 0.56 * smooth(0.36, 1, q)
+    const curlUp = thick * 0.24 * smooth(0.68, 1, q) * (0.5 + 0.5 * Math.sin(a * lobes + seed))
+    return Math.max(thick * 0.16, thick * (1.08 - q * 0.55) + ruff + curlUp)
   }
   const tri0 = m.solid.length
   m.at().bind(0, 0).flex(0)
-  // Parameterize from bottom rim (v=0) up skirt (v=0.15) then inward to center (v=1) so all normals face outward/upward.
+  // Tapered organic skirt curling softly up to the ruffled velvet margin (v=0 grounded at y=0, v=1 at center).
   surface(m, nu, nv, (u, v) => {
-    const a = u * TAU, q = v < 0.15 ? 1 : (1 - v) / 0.85, er = edgeR(a)
+    const a = u * TAU, q = v < 0.18 ? mix(0.92, 1.0, v / 0.18) : (1 - v) / 0.82, er = edgeR(a)
     const x = cx + Math.cos(a) * er * q, z = cz + Math.sin(a) * er * q
-    const y = v < 0.15 ? mix(0, topY(x, z), v / 0.15) : topY(x, z)
+    const y = v < 0.18 ? mix(0, topY(x, z), (v / 0.18) ** 0.72) : topY(x, z)
     return [x, Math.max(0, y), z]
   }, {
     loop: true,
     paint: (u, v, p) => {
-      const q = v < 0.15 ? 1 : (1 - v) / 0.85, rim = smooth(0.76, 1, q)
+      const q = v < 0.18 ? 1 : (1 - v) / 0.82, rim = smooth(0.74, 1, q)
       // Glowing cyanobacteria symbiotic pockets embedded inside the dark velvet rosette!
       const pocket = smooth(0.42, 0.86, noise(p[0] / R * 9 + seed, 2.1, p[2] / R * 9)) * (1 - rim)
       const c = lerp3(shade(pal.leafAt(0.08 + q * 0.28), 0.46), pal.rim, rim * 0.36 + pocket * 0.35)

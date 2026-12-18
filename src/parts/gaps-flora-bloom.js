@@ -2,7 +2,7 @@
 // columnbloom (hibiscus & mallows), trumpetcrown (daffodils & snowdrops).
 import {
   UP, DOWN, GOLDEN, TAU, add, aroundDir, aroundFrame, clamp, cross, curve, dot, faceFrame,
-  flatDir, foot, glassTube, glassTurned, groundRoots, headFlex, leafFrame, len, lerp, lerp3, lod, mad, mix, mound, mul,
+  flatDir, foot, glassTube, glassTurned, groundRoots, headFlex, leafClear, leafFrame, len, lerp, lerp3, lod, mad, mix, mound, mul,
   noise, norm, packer, perp, PROFILES, rightFrame, rooted, rotate, safeNorm, shade, shapedPetal,
   simpleLeaf, smooth, steer, strapBlade, sub, surface, tube, turned, walk, wood,
 } from './gaps-flora.js'
@@ -140,7 +140,7 @@ export function buildSpiralrose(ctx, m) {
     }
   }
 
-  const placed = packer()
+  const placed = packer(), leafJobs = []
   const addStem = (base, a, hStem, tilt, arch, headR, isBud, ph) => {
     const out = flatDir(a), side = [-out[2], 0, out[0]]
     const N = ctx.k(14, 7), pts = []
@@ -153,17 +153,17 @@ export function buildSpiralrose(ctx, m) {
     const faceD = safeNorm(steer(endD, add(UP, mul(out, 0.35)), 0.45), UP)
     let rUse = headR
     const center = mad(endP, faceD, rUse * 0.4)
-    if (!placed.fits(center, rUse * (isBud ? 0.68 : 1.02), 1.04)) rUse *= 0.78
-    if (!placed.fits(mad(endP, faceD, rUse * 0.4), rUse * (isBud ? 0.68 : 1.02), 1.02)) isBud = true
-    placed.add(mad(endP, faceD, rUse * 0.4), rUse * (isBud ? 0.68 : 1.02))
+    if (!placed.fits(center, rUse * (isBud ? 0.78 : 1.24), 1.04)) rUse *= 0.8
+    if (!placed.fits(mad(endP, faceD, rUse * 0.4), rUse * (isBud ? 0.78 : 1.24), 1.02)) isBud = true
+    placed.add(mad(endP, faceD, rUse * 0.4), rUse * (isBud ? 0.78 : 1.24))
     const st = wood(ctx, m, pts, t => r0 * (1.25 - t * 0.48), {
       sides: 8, bind: t => [clamp(t * 0.75), ph], skin: [0.32, 0.55],
       color: t => pal.stemAt(clamp(0.12 + t * 0.72)), cap: 'none',
     })
-    for (const frac of [0.3, 0.58]) {
-      const q = st.at(frac), la = a + (frac > 0.45 ? 1.7 : -1.7)
-      const lDir = safeNorm([Math.cos(la) * 0.82, 0.55, Math.sin(la) * 0.82], UP)
-      roseStemLeaf(ctx, m, q, lDir, H * rng.range(0.16, 0.24) * (1.15 - frac * 0.4), ph)
+    for (const frac of [0.28, 0.54]) {
+      const q = st.at(frac), la = a + (frac > 0.4 ? 1.7 : -1.7)
+      const lDir = safeNorm([Math.cos(la) * 0.86, 0.42, Math.sin(la) * 0.86], UP)
+      leafJobs.push({ q, lDir, L: H * rng.range(0.15, 0.22) * (1.12 - frac * 0.38), ph })
     }
     const end = st.at(1)
     if (isBud) roseBud(ctx, m, rightFrame(end.p, faceD), rUse * 0.65, [end.flex, end.phase], ph)
@@ -181,7 +181,7 @@ export function buildSpiralrose(ctx, m) {
       const pts = curve([q.p, add(mad(q.p, out, L * 0.58), [0, L * 0.34, 0]), add(mad(q.p, out, L * 0.96), [0, L * 0.78, 0])], ctx.k(10, 5))
       const endP = pts[pts.length - 1], fD = safeNorm(add(UP, mul(out, 0.45)), UP)
       const isBud = i === nb - 1, bR = H * (isBud ? 0.11 : rng.range(0.115, 0.145)) * sz
-      if (placed.tryAdd(mad(endP, fD, bR * 0.4), bR * (isBud ? 0.68 : 1.02), 1.04) < 0) continue
+      if (placed.tryAdd(mad(endP, fD, bR * 0.4), bR * (isBud ? 0.78 : 1.24), 1.04) < 0) continue
       const br = wood(ctx, m, pts, t => q.r * (0.85 - t * 0.35), {
         sides: 6, bind: t => [clamp(q.flex + t * 0.25), q.phase + drift * t], skin: [0.32, 0.55],
         color: t => pal.stemAt(0.35 + t * 0.45), cap: 'none',
@@ -202,6 +202,10 @@ export function buildSpiralrose(ctx, m) {
       addStem(off, a, hS, tilt, arch, baseR * mix(1.06, 0.78, q), i === nStems - 1 && nStems >= 3 && rng.chance(0.65), i / nStems)
     }
   }
+  for (const lj of leafJobs) {
+    if (!leafClear(placed, lj.q.p, lj.lDir, UP, lj.L * 1.15, lj.L * 0.72, H * 0.015)) continue
+    roseStemLeaf(ctx, m, lj.q, lj.lDir, lj.L, lj.ph)
+  }
   m.at()
 }
 
@@ -212,20 +216,20 @@ export function buildSpiralrose(ctx, m) {
 /** Flat bilateral 5-petal pansy/violet head facing +f.y, -f.z UP, +f.z DOWN, rear glass nectar spur along -f.y. */
 function pansyHead(ctx, m, f, R, { violet = false, bind = [0.5, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, pivot = [f.o, f.y], fx = headFlex(m, f.o, R, ph, 0.07, 1.35)
-  const darkMask = shade(lerp3(pal.base, pal.throat, 0.55), 0.28)
+  const darkMask = shade(lerp3(pal.base, pal.throat, 0.5), 0.18)
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
   // Glossy calyx collar & raised floral core snug on f.o so all five staggered petals and throat tufts embed solidly.
-  turned(m, [0, -0.08, 0], UP, 0.16, [[0, 0], [0.88, 0.35], [1.0, 0.85], [0.84, 1.25], [0, 1.42]], {
-    sides: 7, paint: v => { fx([0, -0.08 + v * 0.24, 0]); m.skin(0.35, 0.5).ink(pal.leafAt(0.18 + v * 0.35)).glow() },
+  turned(m, [0, -0.06, 0], UP, 0.15, [[0, 0], [0.75, 0.3], [1.0, 0.85], [0.84, 1.25], [0, 1.42]], {
+    sides: 7, paint: v => { fx([0, -0.06 + v * 0.24, 0]); m.skin(0.35, 0.5).ink(pal.leafAt(0.18 + v * 0.35)).glow() },
   })
-  // Translucent glass nectar spur sweeping gracefully behind and downward (+f.z), sized to clear the rising pedicel!
-  const spL = violet ? 0.68 : 0.56, spPts = Array.from({ length: 8 }, (_, j) => {
+  // Translucent glass nectar spur curving downward behind the throat, staying cleanly in front of the rising scape!
+  const spL = violet ? 0.58 : 0.48, spPts = Array.from({ length: 8 }, (_, j) => {
     const t = j / 7
-    return [0, -0.04 - t * spL * 0.8, 0.05 + t * spL * 0.44 + t * t * spL * 0.28]
+    return [0, -0.03 - t * spL * 0.62, 0.05 + t * spL * 0.6 + t * t * spL * 0.24]
   })
   const capPts = Array.from({ length: 7 }, (_, j) => {
     const t = j / 6 * 0.84
-    return [0, -0.03 - t * spL * 0.8, 0.05 + t * spL * 0.44 + t * t * spL * 0.28]
+    return [0, -0.02 - t * spL * 0.62, 0.05 + t * spL * 0.6 + t * t * spL * 0.24]
   })
   tube(m, capPts, {
     keepRoot: true, sides: 4, cap: 'round', radius: () => 0.015,
@@ -323,48 +327,52 @@ export function buildVelvetface(ctx, m) {
   mound(ctx, m, H * 0.16, H * 0.16, H * 0.045, rng.range(0, 60), { tone: 0.14 })
   groundRoots(ctx, m, foot(H * 0.07))
 
-  // Lush basal tuft of rounded, dark-green heart-shaped violet leaves framing the bright faces above.
-  const nLeaves = lod(ctx, violet ? 15 : 11, 6, 0.5)
+  // Lush organic cushion of soft rounded heart-shaped violet leaves framing the bright velvet faces above.
+  const nLeaves = lod(ctx, violet ? 16 : 13, 7, 0.5)
   for (let i = 0; i < nLeaves; i++) {
-    const q = Math.sqrt((i + 0.4) / nLeaves), a = a0 + i * GOLDEN
-    const out = flatDir(a), lStalk = H * mix(0.16, 0.28, q) * rng.range(0.85, 1.15)
-    const p0 = [out[0] * H * 0.045 * q, H * 0.02, out[2] * H * 0.045 * q]
-    const p1 = [p0[0] + out[0] * lStalk * 0.84, H * mix(0.11, 0.05, q) + lStalk * 0.18, p0[2] + out[2] * lStalk * 0.84]
-    const pet = wood(ctx, m, [p0, add(lerp(p0, p1, 0.5), [0, H * 0.025, 0]), p1], t => r0 * (0.85 - t * 0.3), {
-      sides: 5, cap: 'none', bind: t => [clamp(t * 0.28), i / nLeaves], skin: [0.35, 0.5],
+    const q = Math.sqrt((i + 0.35) / nLeaves), a = a0 + i * GOLDEN + rng.range(-0.14, 0.14)
+    const out = flatDir(a), lStalk = H * mix(0.14, 0.27, q) * rng.range(0.84, 1.16)
+    const p0 = [out[0] * H * 0.04 * q, H * 0.015, out[2] * H * 0.04 * q]
+    const liftH = H * mix(0.18, 0.06, q) * rng.range(0.82, 1.18)
+    const p1 = [p0[0] + out[0] * lStalk * 0.78, liftH, p0[2] + out[2] * lStalk * 0.78]
+    const pet = wood(ctx, m, [p0, add(lerp(p0, p1, 0.5), [0, H * 0.04, 0]), p1], t => r0 * (0.85 - t * 0.3), {
+      sides: 5, cap: 'none', bind: t => [clamp(t * 0.25), i / nLeaves], skin: [0.35, 0.5],
       color: t => shade(pal.stemAt(0.14 + t * 0.35), 0.7),
     })
-    const e = pet.at(1), bL = H * mix(0.15, 0.22, 1 - q * 0.45) * rng.range(0.85, 1.12)
-    simpleLeaf(ctx, m, e.p, safeNorm(add(out, [0, 0.16, 0]), out), UP, bL, bL * 0.88, {
-      bind: [e.flex, e.phase], phase: e.phase, gloss: 0.62, soft: 0.5, cup: 0.2, droop: 0.32,
-      teeth: 0, heart: 0.9, rounded: 1, dark: 0.56, edgeGlow: 0.12, veinGlow: 0.1, nu: 7, nv: 8,
+    const e = pet.at(1), bL = H * mix(0.14, 0.21, 1 - q * 0.42) * rng.range(0.86, 1.14)
+    simpleLeaf(ctx, m, e.p, safeNorm(add(out, [0, mix(0.28, -0.08, q), 0]), out), UP, bL, bL * 0.94, {
+      bind: [e.flex, e.phase], phase: e.phase, gloss: 0.48, soft: 0.56, cup: 0.24, droop: 0.42,
+      teeth: 0, heart: 0.85, rounded: 1, dark: 0.54, edgeGlow: 0.12, veinGlow: 0.08, nu: 8, nv: 9,
     })
   }
 
-  // Slender arching flower scapes holding bold tilted velvet pansy faces cleanly spaced apart!
+  // Gracefully curved flower scapes holding bold outward-tilted velvet pansy faces cleanly spaced apart!
   const placed = packer()
   const nFl = plan === 'royal' ? rng.int(2, 3) : Math.max(3, Math.round(clamp(g.arms, 3, 7)))
-  const baseFaceR = H * (plan === 'royal' ? 0.27 : violet ? 0.165 : 0.21) * sz / Math.max(1, nFl ** 0.22)
+  const baseFaceR = H * (plan === 'royal' ? 0.26 : violet ? 0.165 : 0.205) * sz / Math.max(1, nFl ** 0.22)
   for (let i = 0; i < nFl; i++) {
     const q = nFl > 1 ? i / (nFl - 1) : 0
     const a = plan === 'royal' ? FACE + (i - (nFl - 1) * 0.5) * 1.15 : a0 + i / nFl * TAU + rng.range(-0.18, 0.18)
-    const out = flatDir(a), ph = i / nFl
-    const hS = H * (plan === 'cascade' ? mix(0.88, 0.46, q) : mix(0.92, 0.54, q)) * rng.range(0.9, 1.06)
-    const reach = H * mix(0.16, plan === 'cascade' ? 0.56 : 0.42, q * g.spread + 0.18)
+    const out = flatDir(a), side = [-out[2], 0, out[0]], ph = i / nFl
+    const hS = H * (plan === 'cascade' ? mix(0.88, 0.48, q) : mix(0.92, 0.56, q)) * rng.range(0.9, 1.06)
+    const reach = H * mix(0.18, plan === 'cascade' ? 0.54 : 0.42, q * g.spread + 0.18)
     let fR = baseFaceR * rng.range(0.9, 1.1)
-    const top = [out[0] * reach, Math.max(H * 0.34 + fR * 1.22, hS), out[2] * reach]
-    // Graceful pedicel crook arching forward past top so lower-rear glass spur stays completely in front of the rising stalk!
-    const hook = add(top, add(mul(out, fR * 0.52), [0, -fR * 0.04, 0]))
-    if (!placed.fits(hook, fR * 1.08, 1.06)) fR *= 0.8
-    if (placed.tryAdd(hook, fR * 1.08, 1.04) < 0) continue
-    const mid = [out[0] * reach * 0.42, top[1] * 0.62, out[2] * reach * 0.42]
-    const pts = curve([[out[0] * H * 0.025, 0, out[2] * H * 0.025], mid, add(top, add(mul(out, fR * 0.24), [0, fR * 0.24, 0])), hook], ctx.k(16, 7))
+    const top = [out[0] * reach, Math.max(H * 0.36 + fR * 1.24, hS), out[2] * reach]
+    // Sweeping graceful pedicel crook pushing the face well forward of the stem so the rear glass spur never meets the stalk!
+    const hook = add(top, add(mul(out, fR * 0.64), [0, -fR * 0.06, 0]))
+    if (!placed.fits(hook, fR * 1.18, 1.06)) fR *= 0.8
+    if (placed.tryAdd(hook, fR * 1.18, 1.04) < 0) continue
+    const swaySide = rng.range(-0.08, 0.08) * H
+    const p1 = [out[0] * reach * 0.22 + side[0] * swaySide, top[1] * 0.44, out[2] * reach * 0.22 + side[2] * swaySide]
+    const p2 = [out[0] * reach * 0.68 + side[0] * swaySide * 0.5, top[1] * 0.86, out[2] * reach * 0.68 + side[2] * swaySide * 0.5]
+    const p3 = add(top, add(mul(out, fR * 0.28), [0, fR * 0.24, 0]))
+    const pts = curve([[out[0] * H * 0.025, 0, out[2] * H * 0.025], p1, p2, p3, hook], ctx.k(20, 9))
     const st = wood(ctx, m, pts, t => r0 * (1.1 - t * 0.42), {
       sides: 6, cap: 'none', bind: t => [clamp(t * 0.72), ph], skin: [0.35, 0.5],
       color: t => pal.stemAt(0.18 + t * 0.65),
     })
     const e = st.at(1)
-    const fDir = safeNorm(add(out, [0, violet ? 0.08 : 0.36, 0]), out)
+    const fDir = safeNorm(add(out, [0, violet ? 0.16 : 0.44, 0]), out)
     pansyHead(ctx, m, faceFrame(e.p, fDir, UP), fR, {
       violet, bind: [e.flex, e.phase], ph,
     })
@@ -470,13 +478,14 @@ export function buildColumnbloom(ctx, m) {
 
   const placed = packer()
   if (plan === 'hollyhock') {
-    // Towering mallow/hollyhock spire lined bottom-to-top with cleanly spaced silky saucers & apical fluted buds.
+    // Towering mallow/hollyhock spire rising from a shared basal rosette, lined with silky saucers & apical fluted buds.
     const nSpires = rng.int(1, 2), spirePts = []
     const spires = []
     for (let s = 0; s < nSpires; s++) {
-      const a = a0 + s * Math.PI, off = nSpires > 1 ? [Math.cos(a) * H * 0.16, 0, Math.sin(a) * H * 0.16] : [0, 0, 0]
-      const hS = H * (s === 0 ? 1 : rng.range(0.72, 0.88)), ph = s / nSpires
-      const pts = walk(off, safeNorm([Math.cos(a) * 0.09, 1, Math.sin(a) * 0.09], UP), hS, ctx.k(18, 8), d => add(d, mul(rng.dir(), 0.03)))
+      const a = a0 + s * Math.PI, off = nSpires > 1 ? [Math.cos(a) * H * 0.085, 0, Math.sin(a) * H * 0.085] : [0, 0, 0]
+      const hS = H * (s === 0 ? 1 : rng.range(0.72, 0.86)), ph = s / nSpires
+      const leanOut = flatDir(a + (s ? 0.25 : -0.25))
+      const pts = walk(off, safeNorm([leanOut[0] * (s ? 0.16 : 0.08), 1, leanOut[2] * (s ? 0.16 : 0.08)], UP), hS, ctx.k(18, 8), (d, t) => add(d, add([leanOut[0] * 0.03 * Math.sin(t * 4), 0.04, leanOut[2] * 0.03 * Math.sin(t * 4)], mul(rng.dir(), 0.025))))
       const st = wood(ctx, m, pts, t => r0 * (1.35 - t * 0.82) * (1 + 0.5 * Math.exp(-t * 14)), {
         sides: 9, bind: t => [clamp(t * 0.78), ph], skin: [0.35, 0.45],
         color: t => pal.stemAt(clamp(0.1 + t * 0.7)), cap: 'point',
@@ -486,13 +495,6 @@ export function buildColumnbloom(ctx, m) {
     }
     const clearOfSpires = (c, rad) => spirePts.every(q => (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2 > rad * rad)
     for (const { st, a, ph, s } of spires) {
-      // Broad lobed basal & lower-stem mallow leaves cleanly below the flowers.
-      for (let i = 0; i < 6; i++) {
-        const t = mix(0.06, 0.32, i / 5), q = st.at(t), la = a + i * GOLDEN
-        simpleLeaf(ctx, m, q.p, safeNorm([Math.cos(la) * 0.88, 0.25, Math.sin(la) * 0.88], UP), UP, H * mix(0.22, 0.13, i / 5), H * mix(0.17, 0.1, i / 5), {
-          bind: [q.flex, q.phase], phase: ph, gloss: 0.48, teeth: 7, heart: 0.65, droop: 0.36, dark: 0.72, edgeGlow: 0.12, nu: 5, nv: 6,
-        })
-      }
       // Tiered hibiscus saucers climbing from mid-stalk to below the apical buds on clear outward pedicels!
       const nf = lod(ctx, s === 0 ? 7 : 5, 3, 0.5)
       for (let i = 0; i < nf; i++) {
@@ -501,20 +503,34 @@ export function buildColumnbloom(ctx, m) {
         let chosen = null
         for (let tries = 0; tries < 5 && !chosen; tries++) {
           const fa = a + i * GOLDEN + tries * 1.25, out = flatDir(fa)
-          const pL = Math.max(H * 0.095, R * 0.86)
+          const pL = Math.max(H * 0.095, R * 0.88)
           const peP = mad(q.p, safeNorm(add(out, [0, 0.22, 0]), out), pL)
           const fDir = safeNorm(add(out, [0, 0.16, 0]), out)
           const ctr = mad(peP, fDir, R * 0.45)
-          if (placed.fits(ctr, R * 1.04, 1.05) && clearOfSpires(ctr, R * 0.96)) chosen = { out, pL, peP, fDir, ctr }
+          if (placed.fits(ctr, R * 1.12, 1.05) && clearOfSpires(ctr, R * 1.02)) chosen = { out, pL, peP, fDir, ctr }
           else if (tries === 2) R *= 0.84
         }
         if (!chosen) continue
-        placed.add(chosen.ctr, R * 1.02)
+        placed.add(chosen.ctr, R * 1.12)
         const ped = wood(ctx, m, [q.p, chosen.peP], v => q.r * 0.42, {
           sides: 4, cap: 'none', bind: v => [clamp(q.flex + v * 0.05), q.phase], color: () => pal.stemAt(0.6),
         })
         const pe = ped.at(1)
         hibiscusHead(ctx, m, faceFrame(pe.p, chosen.fDir, UP), R, { bind: [pe.flex, pe.phase], ph })
+      }
+      // Broad petiolate palmately-lobed mallow leaves around the lower stalk (clear of blooms).
+      for (let i = 0; i < 6; i++) {
+        const t = mix(0.05, 0.34, i / 5), q = st.at(t), la = a + i * GOLDEN, out = flatDir(la)
+        const petL = H * mix(0.09, 0.05, i / 5), petEnd = add(q.p, [out[0] * petL, petL * 0.28, out[2] * petL])
+        const lL = H * mix(0.19, 0.12, i / 5), lDir = safeNorm([out[0] * 0.92, 0.14, out[2] * 0.92], out)
+        if (!leafClear(placed, petEnd, lDir, UP, lL, lL * 0.86, H * 0.018)) continue
+        const pet = wood(ctx, m, [q.p, petEnd], () => q.r * 0.26, {
+          sides: 4, cap: 'none', bind: v => [clamp(q.flex + v * 0.04), q.phase], color: () => pal.stemAt(0.32),
+        })
+        const pe = pet.at(1)
+        simpleLeaf(ctx, m, pe.p, lDir, UP, lL, lL * 0.86, {
+          bind: [pe.flex, pe.phase], phase: ph, gloss: 0.48, lobes: 5, teeth: 5, heart: 0.65, rounded: 0.8, droop: 0.42, dark: 0.68, edgeGlow: 0.12, nu: 7, nv: 8,
+        })
       }
       // Unopened fluted spiral hibiscus buds crowning the hollyhock spire apex.
       for (let b = 0; b < 3; b++) {
@@ -533,39 +549,50 @@ export function buildColumnbloom(ctx, m) {
     const pendant = plan === 'pendant', swamp = plan === 'swamp'
     const nBranches = Math.max(3, Math.round(clamp(g.arms, 3, 6)))
     const headR = H * (swamp ? 0.19 : 0.155) * sz / Math.max(1, nBranches ** 0.18)
+    const leafJobs = []
     for (let i = 0; i < nBranches; i++) {
       const q = nBranches > 1 ? i / (nBranches - 1) : 0, a = a0 + i / nBranches * TAU + rng.range(-0.18, 0.18)
       const out = flatDir(a), side = [-out[2], 0, out[0]], ph = i / nBranches
       const L = H * (pendant ? rng.range(0.95, 1.25) : mix(0.96, 0.62, q)) * rng.range(0.9, 1.08)
-      const tilt = mix(0.2, 0.6, q * g.spread + 0.16)
-      const arch = pendant ? 1.55 : swamp ? 0.28 : 0.52
+      const tilt = mix(0.22, 0.62, q * g.spread + 0.18)
+      const arch = pendant ? 1.55 : swamp ? 0.45 : 0.62
       const N = ctx.k(14, 7), pts = []
       let p = [out[0] * H * 0.035, 0, out[2] * H * 0.035], d = safeNorm([out[0] * Math.sin(tilt), Math.cos(tilt), out[2] * Math.sin(tilt)], UP)
       for (let j = 0; j <= N; j++) {
         const t = j / N; pts.push(p); p = mad(p, d, L / N)
         d = rotate(d, side, -(arch * (0.25 + 1.05 * t)) / N)
+        d = safeNorm(add(d, mul(rng.dir(), 0.05 / N)), d)
       }
       const st = wood(ctx, m, pts, t => r0 * (1.2 - t * 0.58) * (1 + 0.45 * Math.exp(-t * 14)), {
         sides: 8, bind: t => [clamp(t * 0.72), ph], skin: [0.3, 0.58],
         color: t => pal.stemAt(clamp(0.1 + t * 0.68)), cap: 'none',
       })
-      // Lush glossy toothed leaves along lower and mid branch (clear of terminal bloom!).
-      const nl = lod(ctx, 5, 2, 0.45)
-      for (let k = 0; k < nl; k++) {
-        const t = mix(0.22, 0.72, k / Math.max(1, nl - 1)), bq = st.at(t), sg = k % 2 ? 1 : -1
-        const lSide = safeNorm(cross(bq.dir, UP), perp(bq.dir))
-        const lDir = safeNorm(add(add(mul(lSide, sg * 0.85), mul(bq.dir, 0.35)), [0, 0.12, 0]), lSide)
-        const lL = H * rng.range(0.15, 0.23) * (1.15 - t * 0.32)
-        simpleLeaf(ctx, m, bq.p, lDir, UP, lL, lL * 0.68, {
-          bind: [bq.flex, bq.phase], phase: ph, gloss: 0.84, teeth: 8, heart: 0.45, droop: 0.42, dark: 0.7, edgeGlow: 0.16, veinGlow: 0.1, nu: 5, nv: 6,
-        })
-      }
       const end = st.at(1)
       const fDir = pendant ? safeNorm(add(DOWN, mul(out, 0.28)), DOWN) : swamp ? safeNorm(add(UP, mul(out, 0.42)), UP) : safeNorm(add(out, [0, 0.35, 0]), out)
       let R = headR * rng.range(0.88, 1.1)
-      if (!placed.fits(mad(end.p, fDir, R * 0.45), R * 1.05, 1.04)) R *= 0.8
-      placed.add(mad(end.p, fDir, R * 0.45), R * 1.05)
+      if (!placed.fits(mad(end.p, fDir, R * 0.45), R * 1.12, 1.04)) R *= 0.8
+      placed.add(mad(end.p, fDir, R * 0.45), R * 1.12)
       hibiscusHead(ctx, m, faceFrame(end.p, fDir, UP), R, { pendant, bind: [end.flex, end.phase], ph })
+      const nl = lod(ctx, 5, 3, 0.45)
+      for (let k = 0; k < nl; k++) {
+        const t = mix(0.2, 0.72, k / Math.max(1, nl - 1)), bq = st.at(t), sg = k % 2 ? 1 : -1
+        const lSide = safeNorm(cross(bq.dir, UP), perp(bq.dir))
+        const lDir = safeNorm(add(add(mul(lSide, sg * 0.88), mul(bq.dir, 0.28)), [0, 0.08, 0]), lSide)
+        const lL = H * rng.range(0.14, 0.21) * (1.15 - t * 0.32)
+        leafJobs.push({ bq, lDir, lL, ph })
+      }
+    }
+    // Lush glossy petiolate hibiscus leaves placed AFTER blooms so they stay strictly clear of beating funnels.
+    for (const { bq, lDir, lL, ph } of leafJobs) {
+      const petEnd = mad(bq.p, lDir, lL * 0.26)
+      if (!leafClear(placed, petEnd, lDir, UP, lL, lL * 0.72, H * 0.018)) continue
+      const pet = wood(ctx, m, [bq.p, petEnd], () => bq.r * 0.28, {
+        sides: 4, cap: 'none', bind: v => [clamp(bq.flex + v * 0.03), bq.phase], color: () => pal.stemAt(0.35),
+      })
+      const pe = pet.at(1)
+      simpleLeaf(ctx, m, pe.p, lDir, UP, lL, lL * 0.72, {
+        bind: [pe.flex, pe.phase], phase: ph, gloss: 0.84, teeth: 8, lobes: swamp ? 3 : 0, heart: 0.45, rounded: 0.55, droop: 0.46, dark: 0.68, edgeGlow: 0.16, veinGlow: 0.1, nu: 6, nv: 7,
+      })
     }
   }
   m.at()
@@ -620,8 +647,9 @@ function daffodilHead(ctx, m, f, R, { cupLen = 0.72, cupWide = 0.42, amaryllis =
     loop: true, thin: true,
     paint: (u, v, p) => {
       const a = u * TAU, rib = Math.abs(Math.cos(a * waves * 0.5)) ** 6, rim = smooth(0.76, 1, v)
-      const c = lerp3(lerp3(pal.throat, pal.glow2, 0.55), pal.tip, clamp(v * 0.45 + rim * 0.65))
-      fx(p); m.skin(0.85, 0.72, 0.28).ink(c, 0.5 + 0.5 * v)
+      const rich = lerp3(pal.discAt(0.08), pal.glow2, 0.62)
+      const c = lerp3(rich, pal.tip, clamp(v * 0.38 + rim * 0.58))
+      fx(p); m.skin(0.85, 0.72, 0.28).ink(c, 0.46 + 0.54 * v)
         .glow(rim > 0.3 ? pal.glow2 : pal.glow, clamp(rim * 0.95 + rib * 0.48 + (1 - v) * 0.35) * lit)
     },
   })
@@ -720,16 +748,17 @@ export function buildTrumpetcrown(ctx, m) {
     const a = nScapes === 1 ? FACE : a0 + i / nScapes * TAU + rng.range(-0.18, 0.18)
     const out = flatDir(a), ph = i / Math.max(1, nScapes)
     const hS = H * mix(0.96, 0.72, q) * rng.range(0.94, 1.04)
-    const reach = nScapes === 1 ? H * 0.04 : H * (0.18 + q * 0.16)
+    const reach = nScapes === 1 ? H * 0.08 : H * (0.18 + q * 0.16)
     const base = [out[0] * bulbR * 0.35, bulbR * 0.5, out[2] * bulbR * 0.35]
     const pts = snow
       ? curve([
           base,
-          [out[0] * reach * 0.35, hS * 0.52, out[2] * reach * 0.35],
-          [out[0] * reach * 0.82, hS * 0.94, out[2] * reach * 0.82],
-          [out[0] * (reach + H * 0.06), hS + H * 0.036, out[2] * (reach + H * 0.06)],
-          [out[0] * (reach + H * 0.125), hS - H * 0.032, out[2] * (reach + H * 0.125)],
-        ], ctx.k(20, 9))
+          [out[0] * reach * 0.3, hS * 0.48, out[2] * reach * 0.3],
+          [out[0] * reach * 0.78, hS * 0.92, out[2] * reach * 0.78],
+          [out[0] * (reach + H * 0.042), hS + H * 0.044, out[2] * (reach + H * 0.042)],
+          [out[0] * (reach + H * 0.095), hS + H * 0.022, out[2] * (reach + H * 0.095)],
+          [out[0] * (reach + H * 0.125), hS - H * 0.036, out[2] * (reach + H * 0.125)],
+        ], ctx.k(26, 12))
       : curve([
           base,
           [out[0] * reach * 0.35, hS * 0.54, out[2] * reach * 0.35],
@@ -742,27 +771,27 @@ export function buildTrumpetcrown(ctx, m) {
     })
     const e = st.at(1)
     if (snow) {
-      // Delicate upright papery spathe rising cleanly from the shepherd's-crook crest!
-      const crest = st.at(0.76)
-      shapedPetal(ctx, m, leafFrame(crest.p, safeNorm(add(UP, mul(out, -0.25)), UP), out), H * 0.085, {
-        width: 0.18, at: 0.3, claw: 0.08, cup: 0.4, point: 1, nu: 3, nv: 4, phase: ph, sway: 0.04, stem: true,
-        paint: (s, v) => m.bind(crest.flex, crest.phase).skin(0.72, 0.35).ink(pal.rim, 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.2 * lit),
+      // Soft curving papery spathe hood arching gently off the shepherd's-crook elbow!
+      const crest = st.at(0.74)
+      shapedPetal(ctx, m, leafFrame(crest.p, safeNorm(add(crest.dir, [0, 0.55, 0]), UP), out), H * 0.088, {
+        width: 0.24, at: 0.38, claw: 0.1, cup: 0.65, reflex: 0.24, point: 1, nu: 4, nv: 5, phase: ph, sway: 0.04, stem: true,
+        paint: (s, v) => m.bind(crest.flex, crest.phase).skin(0.76, 0.35).ink(pal.rim, 0.65 + 0.35 * v).glow(pal.glow, (1 - v) * 0.22 * lit),
       })
-      const fDir = safeNorm(add(DOWN, mul(out, 0.34)), DOWN)
+      const fDir = safeNorm(add(DOWN, mul(out, 0.3)), DOWN)
       let R = H * 0.14 * sz
-      if (!placed.fits(mad(e.p, fDir, R * 0.55), R * 0.85, 1.04)) R *= 0.8
-      placed.add(mad(e.p, fDir, R * 0.55), R * 0.85)
+      if (!placed.fits(mad(e.p, fDir, R * 0.55), R * 0.92, 1.04)) R *= 0.8
+      placed.add(mad(e.p, fDir, R * 0.55), R * 0.92)
       snowdropHead(ctx, m, rightFrame(e.p, fDir), R, { bind: [e.flex, e.phase], ph })
     } else if (plan === 'narcissus' || amaryllis) {
       const k = amaryllis ? rng.int(2, 3) : rng.int(3, 4)
       for (let j = 0; j < k; j++) {
-        const ba = a + j / k * TAU + rng.range(-0.1, 0.1), bOut = flatDir(ba)
-        const R = H * (amaryllis ? 0.165 : 0.105) * sz
-        const pedL = Math.max(H * 0.1, R * 0.92)
-        const pe = add(e.p, add(mul(bOut, pedL), [0, amaryllis ? 0.03 * H : 0.015 * H, 0]))
-        const fDir = safeNorm(add(bOut, [0, amaryllis ? 0.12 : -0.08, 0]), bOut)
-        if (placed.tryAdd(mad(pe, fDir, R * 0.42), R * 0.96, 1.03) < 0) continue
-        const ped = wood(ctx, m, [e.p, add(lerp(e.p, pe, 0.5), [0, pedL * 0.18, 0]), pe], () => r0 * 0.55, {
+        const ba = a + (j + 0.25) / k * TAU + rng.range(-0.1, 0.1), bOut = flatDir(ba)
+        const R = H * (amaryllis ? 0.142 : 0.105) * sz
+        const pedL = Math.max(H * 0.115, R * (amaryllis ? 1.22 : 1.02))
+        const pe = add(e.p, add(mul(bOut, pedL), [0, amaryllis ? 0.04 * H : 0.018 * H, 0]))
+        const fDir = safeNorm(add(bOut, [0, amaryllis ? 0.18 : -0.06, 0]), bOut)
+        if (placed.tryAdd(mad(pe, fDir, R * 0.45), R * 0.94, 1.02) < 0) continue
+        const ped = wood(ctx, m, [e.p, add(lerp(e.p, pe, 0.5), [0, pedL * 0.22, 0]), pe], () => r0 * 0.55, {
           sides: 5, cap: 'none', bind: t => [clamp(e.flex + t * 0.06), e.phase], color: () => pal.leafAt(0.55),
         })
         const tip = ped.at(1)

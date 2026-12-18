@@ -88,6 +88,20 @@ export function packer() {
   }
 }
 
+/** Check that a leaf blade (o along dir, length L, width W) stays strictly clear of all spheres in packer `placed`. */
+export function leafClear(placed, o, dir, upHint, L, W, margin = 0.015) {
+  if (!placed?.items.length) return true
+  const f = leafFrame(o, dir, upHint ?? UP)
+  for (const v of [0.22, 0.52, 0.82, 1.0]) {
+    const hw = W * 0.52 * Math.sin(Math.PI * clamp(0.1 + v * 0.88)) ** 0.55
+    for (const s of [-1, 0, 1]) {
+      const p = add(mad(o, f.y, L * v), mul(f.x, s * hw))
+      if (!placed.fits(p, margin, 1.0)) return false
+    }
+  }
+  return true
+}
+
 /** Close any open profile rings (r > 0) at either end so turned solids are always watertight. */
 function closedProfile(profile) {
   let out = profile
@@ -329,7 +343,7 @@ export function leafFrame(o, dir, face = UP) {
 /** Glossy or velvety simple leaf on a stem point, embedded as a stem surface (part = 0) so overlapping foliage never slips on beat. */
 export function simpleLeaf(ctx, m, o, dir, upHint, L, W, {
   bind = [0.2, 0], phase = 0, gloss = 0.75, soft = 0.5, pearl = 0.05, cup = 0.22,
-  droop = 0.35, teeth = 0, edgeGlow = 0.25, veinGlow = 0.2, heart = 0, rounded = 0, dark = 1, tone = 0, nu = 6, nv = 8,
+  droop = 0.35, teeth = 0, lobes = 0, edgeGlow = 0.25, veinGlow = 0.2, heart = 0, rounded = 0, dark = 1, tone = 0, nu = 6, nv = 8,
 } = {}) {
   const { pal, lit } = ctx
   const f = leafFrame(o, dir, upHint ?? UP)
@@ -337,12 +351,13 @@ export function simpleLeaf(ctx, m, o, dir, upHint, L, W, {
   surface(m, ctx.k(nu, 3), ctx.k(nv, 4), (u, v) => {
     const s = (u - 0.5) * 2, ax = Math.abs(s)
     const baseBulge = heart
-      ? Math.sin(Math.PI * clamp(v * 1.08)) ** (rounded ? 0.45 : 0.55) * (1 + heart * 0.45 * Math.exp(-(((v - 0.2) / 0.18) ** 2)))
-      : Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** (rounded ? 0.52 : 0.7)
-    const ser = teeth ? 1 + 0.08 * Math.sin(v * teeth * TAU) * smooth(0.1, 0.9, v) : 1
-    const tipFade = rounded ? Math.sqrt(Math.max(0, 1 - v ** 4)) : (1 - v ** 2.6 * 0.85)
-    const w = (W / L) * baseBulge * tipFade * ser
-    const y = v - (heart ? heart * 0.14 * (1 - v) ** 2 * ax : 0)
+      ? Math.sin(Math.PI * clamp(v * 0.96 + 0.04)) ** (rounded ? 0.42 : 0.54) * (1 + heart * 0.34 * Math.exp(-(((v - 0.22) / 0.2) ** 2)))
+      : Math.sin(Math.PI * clamp(0.05 + v * 0.95)) ** (rounded ? 0.46 : 0.68)
+    const ser = teeth ? 1 + 0.075 * Math.sin(v * teeth * TAU) * smooth(0.12, 0.9, v) : 1
+    const palm = lobes ? 1 + 0.22 * Math.sin(v * lobes * Math.PI) * smooth(0.12, 0.88, v) : 1
+    const tipFade = rounded ? Math.sin(Math.PI * clamp(0.04 + v * 0.96)) ** 0.36 : (1 - v ** 2.6 * 0.85)
+    const w = (W / L) * baseBulge * tipFade * ser * palm
+    const y = v - (heart ? heart * 0.14 * (1 - v) ** 2.2 * Math.sin(ax * Math.PI * 0.85) : 0)
     const arch = -droop * v * v + (cup * ax * ax * w - 0.04 * w * Math.exp(-ax * ax * 20)) * smooth(0, 0.15, v)
     return [s * w, y, arch]
   }, {

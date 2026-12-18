@@ -3,7 +3,7 @@
 // trapspiral (rootless hovering corkscrew plants), splitvine (fenestrated Swiss-cheese climbers).
 import {
   UP, DOWN, GOLDEN, TAU, add, aroundDir, aroundFrame, clamp, cross, curve, dot,
-  faceFrame, flares, flatDir, foot, glassTube, glassTurned, groundRoots, headFlex, leafFrame, len, lerp, lerp3, lod, mad,
+  faceFrame, flares, flatDir, foot, glassTube, glassTurned, groundRoots, headFlex, leafClear, leafFrame, len, lerp, lerp3, lod, mad,
   mix, mound, mul, noise, norm, packer, perp, PROFILES, rightFrame, rotate, safeNorm, seal,
   shade, shapedPetal, simpleLeaf, smooth, steer, sub, surface, toWorld, tube, turned, walk, wood,
 } from './gaps-flora.js'
@@ -86,11 +86,12 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
 } = {}) {
   const { pal, rng, lit } = ctx, f = leafFrame(base, dir, faceHint)
   const nu = ctx.k(16, 9), nv = ctx.k(13, 7)
-  // Plump rounded obovate Opuntia paddle profile: narrower at base join, broad rounded upper shoulders, smoothly closed.
+  // Plump rounded obovate Opuntia paddle profile: sturdy articulated base join, broad rounded upper shoulders, smoothly closed.
   const padRad = h => {
+    if (h <= 0 || h >= 1) return [0, 0]
     const b = clamp(h) * Math.PI
-    const rw = Math.sin(b) ** 0.82 * (0.64 + 0.46 * smooth(0.14, 0.72, h)) * (W * 0.5)
-    const rt = Math.sin(b) * (1.16 - 0.34 * h) * (thick * 0.5)
+    const rw = Math.sin(b) ** 0.56 * (0.58 + 0.54 * smooth(0.12, 0.72, h)) * (W * 0.5)
+    const rt = Math.sin(b) ** 0.72 * (1.14 - 0.32 * h) * (thick * 0.5)
     return [rw, rt]
   }
   const padLocal = (a, v) => {
@@ -125,7 +126,7 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
   // Diamond-grid fuzzy areoles studded with stiff glass-tipped bristling spines on BOTH faces (part = 1, flex(0) -> bristles!).
   if (!woody && ctx.detail > 0.22) {
     const rows = bunny ? 4 : 3, cols = 3
-    const spLen = Math.max(L * 0.09, W * 0.14) * spineScale * (bunny ? 0.55 : 1.0)
+    const spLen = Math.max(L * 0.11, W * 0.17) * spineScale * (bunny ? 0.58 : 1.08)
     const fuzzR = spLen * (bunny ? 0.52 : 0.24)
     for (let r = 0; r < rows; r++) {
       const h = mix(0.24, 0.84, r / Math.max(1, rows - 1)), [rw, rt] = padRad(h)
@@ -161,11 +162,11 @@ function cladodePad(ctx, m, base, dir, faceHint, L, W, thick, {
     }
   }
   const atRim = (rimT = 0) => {
-    // rimT in [-1..1] sweeps right along the upper oval paddle rim (0 = exact apex, +-1 = shoulders).
-    const ar = Math.abs(rimT), h = clamp(0.985 - 0.34 * ar ** 1.35, 0.62, 0.985), [rw] = padRad(h)
-    const lp = [Math.sign(rimT) * rw * 0.88, -0.06 * L + h * L * 1.06, 0]
+    // rimT in [-1..1] sweeps right along the broad rounded upper paddle rim (0 = exact apex, +-1 = shoulders).
+    const ar = Math.abs(rimT), h = clamp(0.955 - 0.31 * ar ** 1.35, 0.62, 0.955), [rw] = padRad(h)
+    const lp = [Math.sign(rimT) * rw * 0.84, -0.06 * L + h * L * 1.04, 0]
     const wp = toWorld(f, lp)
-    const ang = rimT * 1.12
+    const ang = rimT * 1.08
     const out = safeNorm(add(mul(f.y, Math.cos(ang)), mul(f.x, Math.sin(ang))), f.y)
     return { p: wp, out, face: f.z, flex: mix(fl0, fl1, h), phase: ph0 + drift * h }
   }
@@ -197,7 +198,7 @@ export function buildPadcactus(ctx, m) {
       fl0, fl1, ph0, drift, woody: lv === 0 && plan === 'tree', spineScale: spScale, bunny,
     })
     if (lv >= maxLv || padBudget <= 0) { crownPads.push({ pad, idx }); return }
-    const nChild = plan === 'totem' ? (lv === 0 ? 1 : rng.chance(0.45) ? 2 : 1)
+    const nChild = plan === 'totem' ? (lv === 0 ? 1 : lv === 1 ? 2 : rng.chance(0.55) ? 2 : 1)
       : lv === 0 ? (plan === 'tree' ? 2 : rng.int(2, 3))
       : rng.int(1, 2)
     let grew = 0
@@ -256,26 +257,27 @@ export function buildPadcactus(ctx, m) {
 // 14. CAUDEXTREES — fat-trunked jade trees, desert-rose bottle caudices & cracked tortoise caudices
 // ============================================================================
 
-/** Plump closed glossy succulent coin-leaf (part = 0 rooted to midplane so dense bonsai foliage never slips on beat). */
+/** Plump closed glossy succulent coin-leaf (part = 0 rooted to midplane; sin(b) closes both poles cleanly). */
 function coinLeaf(ctx, m, o, dir, faceHint, L, W, thick, { bind = [0.3, 0], ph = 0, tone = 0 } = {}) {
   const { pal, lit } = ctx, f = leafFrame(o, dir, faceHint)
   const nu = ctx.k(10, 6), nv = ctx.k(7, 4)
   m.at(f, 1).bind(bind[0], bind[1])
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU, b = v * Math.PI, h = (1 - Math.cos(b)) * 0.5
-    const env = Math.sin(b) * (0.72 + 0.38 * smooth(0.15, 0.72, h))
-    const rw = W * 0.5 * env, rt = thick * 0.5 * Math.sin(b) * (1.15 - 0.35 * h)
-    const cup = 0.09 * W * Math.cos(a) * Math.cos(a) * h
+    const sb = v <= 0 || v >= 1 ? 0 : Math.sin(b)
+    const env = sb * (0.72 + 0.38 * smooth(0.15, 0.72, h))
+    const rw = W * 0.5 * env, rt = thick * 0.5 * sb * (1.15 - 0.35 * h)
+    const cup = 0.09 * W * Math.cos(a) * Math.cos(a) * sb
     return [Math.cos(a) * rw, -L * 0.08 + h * L * 1.08, Math.sin(a) * rt + cup]
   }, {
     loop: true,
     paint: (u, v, p) => {
-      const a = u * TAU, h = (1 - Math.cos(v * Math.PI)) * 0.5
-      const cup = 0.09 * W * Math.cos(a) * Math.cos(a) * h
-      const edge = smooth(0.62, 1, Math.max(Math.abs(Math.cos(a)), h))
-      const c = lerp3(pal.leafAt(clamp(0.16 + tone + h * 0.52)), pal.tip, edge * 0.62)
+      const a = u * TAU, b = v * Math.PI, h = (1 - Math.cos(b)) * 0.5
+      const cup = 0.09 * W * Math.cos(a) * Math.cos(a) * Math.sin(b)
+      const edge = smooth(0.66, 1, Math.max(Math.abs(Math.cos(a)), h))
+      const c = lerp3(pal.leafAt(clamp(0.16 + tone + h * 0.52)), pal.tip, edge * 0.58)
       m.root([p[0], p[1], cup], UP, false).flex(L * 0.04, smooth(0.08, 1, h), bind[1]).skin(0.56, 0.94, 0.18).ink(c, 0.58 + 0.42 * h)
-        .glow(edge > 0.45 ? pal.glow2 : pal.glow, clamp(edge * 0.82 + 0.08) * lit)
+        .glow(edge > 0.45 ? pal.glow2 : pal.glow, clamp(edge * 0.58 + 0.05) * lit)
     },
   })
   m.at()
@@ -345,15 +347,15 @@ export function buildCaudextree(ctx, m) {
         const a = u * TAU, q = 1 - v
         const scute = Math.abs(Math.sin(a * 4.5 + seed + q * 2.5) * Math.sin(q * Math.PI * 3.5)) ** 0.65
         const crack = (1 - smooth(0.08, 0.36, scute)) * smooth(0.06, 0.25, v) * (1 - smooth(0.88, 1, v))
-        const c = lerp3(shade(pal.stemAt(0.08 + scute * 0.28), 0.72), pal.rim, crack * 0.55)
-        m.root([p[0], 0, p[2]], UP, false).skin(0.14 + crack * 0.5, 0.28 + crack * 0.6, crack * 0.2)
+        const c = lerp3(shade(pal.stemAt(0.08 + scute * 0.28), 0.7), pal.rim, crack * 0.58)
+        m.root([p[0], 0, p[2]], UP, false).skin(0.1 + crack * 0.55, 0.16 + crack * 0.76, crack * 0.22)
           .ink(ctx.mark(c, p, v), 0.42 + 0.58 * scute)
           .glow(pal.glow, crack * 0.88 * lit)
       },
     })
     seal(m, tri0)
     // Graceful twining herbaceous succulent vine rising out of the dome apex, hung with glossy heart-leaves & mini star blooms!
-    const nVines = rng.int(1, 2), apexY = Math.max(cH * 0.85, domeY(0, 0.02)), vPlaced = packer()
+    const nVines = rng.int(1, 2), apexY = Math.max(cH * 0.85, domeY(0, 0.02)), vPlaced = packer(), vLeaves = [], vines = [], vAllPts = []
     for (let vi = 0; vi < nVines; vi++) {
       const vN = ctx.k(28, 12), vPts = [], turns = rng.range(1.4, 2.4) * (vi ? -1 : 1)
       for (let i = 0; i <= vN; i++) {
@@ -365,19 +367,29 @@ export function buildCaudextree(ctx, m) {
         sides: 6, bind: t => [clamp(t * 0.75), vi * 0.5], skin: [0.42, 0.65],
         color: t => pal.leafAt(0.18 + t * 0.52), cap: 'point',
       })
-      const nLeaves = lod(ctx, 18, 9, 0.5)
-      for (let k = 0; k < nLeaves; k++) {
-        const t = mix(0.1, 0.84, k / Math.max(1, nLeaves - 1)), q = vine.at(t)
-        const out = safeNorm([q.p[0] * 1.4 + Math.cos(k * GOLDEN) * 0.1, 0.35, q.p[2] * 1.4 + Math.sin(k * GOLDEN) * 0.1], flatDir(k * GOLDEN))
-        simpleLeaf(ctx, m, q.p, out, UP, H * mix(0.12, 0.065, t), H * mix(0.11, 0.06, t), {
-          bind: [q.flex, q.phase], phase: q.phase, gloss: 0.92, soft: 0.55, pearl: 0.18,
-          heart: 0.95, cup: 0.22, droop: 0.28, edgeGlow: 0.45, veinGlow: 0.35, nu: 6, nv: 7,
-        })
-      }
+      vines.push(vine)
+      for (let j = 1; j < vine.pts.length - 2; j += 2) vAllPts.push({ p: vine.pts[j], vine })
+    }
+    for (const vine of vines) {
       const tip = vine.at(1), fd = safeNorm(add(tip.dir, [0, 0.65, 0]), UP), fR = H * 0.065 * sz
-      if (vPlaced.tryAdd(mad(tip.p, fd, fR * 0.65), fR * 1.1, 1.08) >= 0) {
+      const ctr = mad(tip.p, fd, fR * 0.65)
+      const clearV = vAllPts.every(q => q.vine === vine || (ctr[0] - q.p[0]) ** 2 + (ctr[1] - q.p[1]) ** 2 + (ctr[2] - q.p[2]) ** 2 > (fR * 1.35) ** 2)
+      if (clearV && vPlaced.tryAdd(ctr, fR * 1.35, 1.06) >= 0) {
         adeniumFlower(ctx, m, tip.p, fd, fR, { bind: [tip.flex, tip.phase], ph: tip.phase })
       }
+      const nLeaves = lod(ctx, 18, 9, 0.5)
+      for (let k = 0; k < nLeaves; k++) {
+        const t = mix(0.1, 0.82, k / Math.max(1, nLeaves - 1)), q = vine.at(t)
+        const out = safeNorm([q.p[0] * 1.4 + Math.cos(k * GOLDEN) * 0.14, rng.range(-0.08, 0.36), q.p[2] * 1.4 + Math.sin(k * GOLDEN) * 0.14], flatDir(k * GOLDEN))
+        vLeaves.push({ q, out, L: H * mix(0.115, 0.062, t), droop: rng.range(0.28, 0.52) })
+      }
+    }
+    for (const vl of vLeaves) {
+      if (!leafClear(vPlaced, vl.q.p, vl.out, UP, vl.L, vl.L * 0.92, H * 0.018)) continue
+      simpleLeaf(ctx, m, vl.q.p, vl.out, UP, vl.L, vl.L * 0.92, {
+        bind: [vl.q.flex, vl.q.phase], phase: vl.q.phase, gloss: 0.9, soft: 0.55, pearl: 0.18,
+        heart: 0.9, rounded: 0.85, cup: 0.22, droop: vl.droop, edgeGlow: 0.4, veinGlow: 0.3, nu: 6, nv: 7,
+      })
     }
     m.at(); return
   }
@@ -389,19 +401,18 @@ export function buildCaudextree(ctx, m) {
   flares(ctx, m, [0, 0, 0], rBase * 0.92, isJade ? 6 : 7, { reach: [2.0, 3.6], skin: [0.25, 0.52], dark: 0.82, glow: 0.15 })
   groundRoots(ctx, m, foot(rBase * 0.85))
 
-  const placed = packer()
+  const placed = packer(), allBranches = [], tipJobs = [], jadeLeafJobs = []
   for (let ti = 0; ti < nTrunks; ti++) {
     const ta = a0 + ti * Math.PI + rng.range(-0.3, 0.3)
-    const offset = nTrunks > 1 ? [Math.cos(ta) * rBase * 0.95, 0, Math.sin(ta) * rBase * 0.95] : [0, 0, 0]
-    const trunkH = H * (isJade ? rng.range(0.32, 0.44) : isBottle ? rng.range(0.56, 0.72) : rng.range(0.36, 0.5))
-    const lean = flatDir(ta + (isBottle ? 0.15 : 0.6)), leanK = isBottle ? 0.2 : 0.1
+    const offset = nTrunks > 1 ? [Math.cos(ta) * rBase * 1.24, 0, Math.sin(ta) * rBase * 1.24] : [0, 0, 0]
+    const trunkH = H * (isJade ? rng.range(0.32, 0.44) : isBottle ? (ti === 0 ? rng.range(0.62, 0.76) : rng.range(0.48, 0.62)) : rng.range(0.36, 0.5))
+    const lean = flatDir(ta + (isBottle ? 0.18 : 0.6)), leanK = isBottle ? (ti === 0 ? 0.18 : 0.28) : 0.1
     const tPts = Array.from({ length: ctx.k(16, 8) + 1 }, (_, i) => {
       const t = i / ctx.k(16, 8), s = Math.sin(t * Math.PI)
       return [offset[0] + lean[0] * H * leanK * t + Math.sin(t * 3 + ta) * rBase * 0.15 * s, trunkH * t, offset[2] + lean[2] * H * leanK * t]
     })
     const trunk = wood(ctx, m, tPts, t => {
       if (isJade) return rBase * (1.28 - t * 0.52) * (1 + 0.04 * Math.sin(t * 28))
-      // Bulbous bottle caudex swelling generously near lower belly then narrowing cleanly to the crown neck!
       const belly = 1 + 0.58 * Math.sin(clamp(t * 1.15) * Math.PI) ** 1.15
       return rBase * belly * (1.05 - t * 0.62)
     }, {
@@ -409,7 +420,7 @@ export function buildCaudextree(ctx, m) {
       color: t => lerp3(pal.stemAt(clamp(0.14 + t * 0.45)), pal.rim, (1 - t) * 0.12),
       glow: t => [pal.glow, (Math.sin(t * 32) > 0.85 ? 0.32 : 0.04) * lit],
     })
-    // Ringed glowing spine-warts around a bottle-caudex belly (Pachypodium vibe).
+    allBranches.push(trunk)
     if (isBottle && ctx.detail > 0.3) {
       for (let r = 0; r < 5; r++) {
         const q = trunk.at(mix(0.24, 0.82, r / 4))
@@ -422,7 +433,6 @@ export function buildCaudextree(ctx, m) {
       }
     }
     const top = trunk.at(0.95)
-    // Branching succulent boughs!
     const nArms = isBottle ? rng.int(2, 3) : Math.max(3, Math.round(clamp(g.arms, 3, 6)))
     const growLimb = (p, d, L, rad, lv, maxLv, fl0, ph0) => {
       const drift = rng.range(-0.05, 0.05), fl1 = clamp(fl0 + (1 - fl0) * (lv >= maxLv ? 0.55 : 0.3))
@@ -431,54 +441,9 @@ export function buildCaudextree(ctx, m) {
         sides: 8, bind: t => [mix(fl0, fl1, t), ph0 + drift * t], skin: [0.36, 0.58],
         color: t => pal.stemAt(clamp(0.22 + lv * 0.18 + t * 0.28)), cap: 'round',
       })
-      if (isJade && lv >= maxLv - 1) {
-        // Signature decussate (90° alternating cross-paired!) plump glossy jade coin-leaves along every branch!
-        const pairs = lv === maxLv ? 4 : 2
-        for (let k = 0; k < pairs; k++) {
-          const t = mix(0.28, 0.96, k / Math.max(1, pairs - 1)), q = br.at(t)
-          const pairA = k * Math.PI * 0.5 + ph0 * 5
-          for (const sg of [-1, 1]) {
-            const side = aroundDir(q.dir, pairA + (sg < 0 ? Math.PI : 0))
-            const lDir = safeNorm(add(mul(side, 0.82), mul(q.dir, 0.56)), side)
-            const cL = H * mix(0.095, 0.068, lv / Math.max(1, maxLv)) * rng.range(0.86, 1.14)
-            coinLeaf(ctx, m, mad(q.p, side, q.r * 0.55), lDir, UP, cL, cL * 0.78, cL * 0.3, { bind: [q.flex, q.phase], ph: q.phase + k * 0.08 })
-          }
-        }
-      }
-      if (lv >= maxLv) {
-        const end = br.at(1), collar = br.at(0.76)
-        if (!isJade) {
-          // Glossy spoon-leaf rosette seated below the tip + one cleanly raised desert-rose pinwheel flower above!
-          const nR = 6
-          for (let k = 0; k < nR; k++) {
-            const ra = k / nR * TAU + ph0 * 6, side = aroundDir(collar.dir, ra)
-            const lDir = safeNorm(add(mul(side, 0.88), mul(collar.dir, 0.2)), side)
-            const cL = H * rng.range(0.11, 0.145)
-            coinLeaf(ctx, m, collar.p, lDir, UP, cL, cL * 0.44, cL * 0.14, { bind: [collar.flex, collar.phase], ph: collar.phase, tone: 0.08 })
-          }
-          const fd = safeNorm(add(end.dir, [0, 0.48, 0]), UP)
-          const pedL = Math.max(rad * 1.25, H * 0.062), fp = mad(end.p, fd, pedL)
-          let fR = H * 0.082 * sz * rng.range(0.86, 1.12)
-          if (!placed.fits(mad(fp, fd, fR * 0.65), fR * 1.08, 1.1)) fR *= 0.8
-          if (placed.tryAdd(mad(fp, fd, fR * 0.65), fR * 1.08, 1.08) >= 0) {
-            const ped = wood(ctx, m, [end.p, fp], () => Math.max(H * 0.006, rad * 0.38), {
-              sides: 5, cap: 'none', bind: t => [clamp(end.flex + t * 0.04), end.phase], color: () => pal.stemAt(0.55),
-            })
-            const tip = ped.at(1)
-            adeniumFlower(ctx, m, tip.p, fd, fR, { bind: [tip.flex, tip.phase], ph: tip.phase })
-          }
-        } else if (rng.chance(0.38)) {
-          const fd = safeNorm(add(end.dir, [0, 0.65, 0]), UP), fR = H * 0.044 * sz, fp = mad(end.p, fd, H * 0.048)
-          if (placed.tryAdd(mad(fp, fd, fR * 0.65), fR * 1.15, 1.08) >= 0) {
-            const ped = wood(ctx, m, [end.p, fp], () => Math.max(H * 0.005, rad * 0.35), {
-              sides: 4, cap: 'none', bind: t => [clamp(end.flex + t * 0.03), end.phase], color: () => pal.stemAt(0.55),
-            })
-            const tip = ped.at(1)
-            adeniumFlower(ctx, m, tip.p, fd, fR, { bind: [tip.flex, tip.phase], ph: tip.phase })
-          }
-        }
-        return
-      }
+      allBranches.push(br)
+      if (isJade && lv >= maxLv - 1) jadeLeafJobs.push({ br, lv, maxLv, ph0 })
+      if (lv >= maxLv) { tipJobs.push({ br, rad, ph0 }); return }
       const end = br.at(0.92), nSub = isJade ? rng.int(2, 3) : 2
       for (let j = 0; j < nSub; j++) {
         const sa = j / nSub * TAU + lv * 1.4 + rng.range(-0.35, 0.35)
@@ -490,10 +455,74 @@ export function buildCaudextree(ctx, m) {
     const maxLv = isJade ? (ctx.detail < 0.35 ? 1 : 2) : isBottle ? 0 : 1
     for (let i = 0; i < nArms; i++) {
       const a = ta + i / nArms * TAU + rng.range(-0.25, 0.25), out = flatDir(a)
-      const tilt = isBottle ? rng.range(0.28, 0.55) : mix(0.42, 0.85, g.spread) * rng.range(0.82, 1.12)
+      const tilt = isBottle ? rng.range(0.32, 0.62) : mix(0.44, 0.88, g.spread) * rng.range(0.84, 1.12)
       const d = safeNorm([out[0] * Math.sin(tilt), Math.cos(tilt), out[2] * Math.sin(tilt)], UP)
       const armL = H * (isJade ? rng.range(0.2, 0.3) : isBottle ? rng.range(0.14, 0.22) : rng.range(0.24, 0.36))
       growLimb(top.p, d, armL, top.r * (isJade ? 0.68 : 0.58), 0, maxLv, top.flex, top.phase)
+    }
+  }
+
+  // Place ALL pinwheel desert-rose flowers FIRST with strict branch & neighbor clearance so nothing touches them during beat!
+  const brPts = []
+  for (const br of allBranches) for (let j = 1; j < br.pts.length; j += 2) brPts.push({ p: br.pts[j], br })
+  const clearOfBranches = (c, rad, ownBr) => brPts.every(q => q.br === ownBr || (c[0] - q.p[0]) ** 2 + (c[1] - q.p[1]) ** 2 + (c[2] - q.p[2]) ** 2 > rad * rad)
+  const floweredBr = new Set()
+  for (const { br, rad } of tipJobs) {
+    const end = br.at(1)
+    if (!isJade) {
+      const fd = safeNorm(add(end.dir, [0, 0.48, 0]), UP)
+      const pedL = Math.max(rad * 1.55, H * 0.082), fp = mad(end.p, fd, pedL)
+      let fR = H * 0.078 * sz * rng.range(0.86, 1.1)
+      if (!placed.fits(mad(fp, fd, fR * 0.65), fR * 1.34, 1.05)) fR *= 0.8
+      const ctr = mad(fp, fd, fR * 0.65)
+      if (clearOfBranches(ctr, fR * 1.38, br) && placed.tryAdd(ctr, fR * 1.34, 1.04) >= 0) {
+        const ped = wood(ctx, m, [end.p, fp], () => Math.max(H * 0.006, rad * 0.38), {
+          sides: 5, cap: 'none', bind: t => [clamp(end.flex + t * 0.04), end.phase], color: () => pal.stemAt(0.55),
+        })
+        const tip = ped.at(1)
+        adeniumFlower(ctx, m, tip.p, fd, fR, { bind: [tip.flex, tip.phase], ph: tip.phase })
+        floweredBr.add(br)
+      }
+    } else if (rng.chance(0.36)) {
+      const fd = safeNorm(add(end.dir, [0, 0.65, 0]), UP), fR = H * 0.042 * sz, fp = mad(end.p, fd, H * 0.068)
+      const ctr = mad(fp, fd, fR * 0.65)
+      if (clearOfBranches(ctr, fR * 1.4, br) && placed.tryAdd(ctr, fR * 1.36, 1.05) >= 0) {
+        const ped = wood(ctx, m, [end.p, fp], () => Math.max(H * 0.005, rad * 0.35), {
+          sides: 4, cap: 'none', bind: t => [clamp(end.flex + t * 0.03), end.phase], color: () => pal.stemAt(0.55),
+        })
+        const tip = ped.at(1)
+        adeniumFlower(ctx, m, tip.p, fd, fR, { bind: [tip.flex, tip.phase], ph: tip.phase })
+        floweredBr.add(br)
+      }
+    }
+  }
+
+  // Place ALL coin-leaves AFTER flowers, strictly checked clear of every beating flower!
+  for (const { br, lv, maxLv, ph0 } of jadeLeafJobs) {
+    const pairs = lv === maxLv ? 4 : 2, maxT = floweredBr.has(br) ? 0.8 : 0.96
+    for (let k = 0; k < pairs; k++) {
+      const t = mix(0.26, maxT, k / Math.max(1, pairs - 1)), q = br.at(t)
+      const pairA = k * Math.PI * 0.5 + ph0 * 5
+      for (const sg of [-1, 1]) {
+        const side = aroundDir(q.dir, pairA + (sg < 0 ? Math.PI : 0))
+        const lDir = safeNorm(add(mul(side, 0.84), mul(q.dir, 0.52)), side)
+        const cL = H * mix(0.092, 0.066, lv / Math.max(1, maxLv)) * rng.range(0.86, 1.12)
+        const origin = mad(q.p, side, q.r * 0.55)
+        if (!leafClear(placed, origin, lDir, UP, cL, cL * 0.78, H * 0.022)) continue
+        coinLeaf(ctx, m, origin, lDir, UP, cL, cL * 0.78, cL * 0.3, { bind: [q.flex, q.phase], ph: q.phase + k * 0.08 })
+      }
+    }
+  }
+  if (!isJade) {
+    for (const { br, ph0 } of tipJobs) {
+      const collar = br.at(0.72), nR = 6
+      for (let k = 0; k < nR; k++) {
+        const ra = k / nR * TAU + ph0 * 6, side = aroundDir(collar.dir, ra)
+        const lDir = safeNorm(add(mul(side, 0.94), mul(collar.dir, -0.06)), side)
+        const cL = H * rng.range(0.095, 0.125)
+        if (!leafClear(placed, collar.p, lDir, UP, cL, cL * 0.44, H * 0.022)) continue
+        coinLeaf(ctx, m, collar.p, lDir, UP, cL, cL * 0.44, cL * 0.14, { bind: [collar.flex, collar.phase], ph: collar.phase, tone: 0.08 })
+      }
     }
   }
   m.at()
@@ -507,23 +536,23 @@ export function buildCaudextree(ctx, m) {
 function butterwortFlower(ctx, m, o, face, R, { bind = [0.6, 0], ph = 0 } = {}) {
   const { pal, lit } = ctx, f = faceFrame(o, face, UP), pivot = [f.o, f.y], fx = headFlex(m, f.o, R, ph, 0.06, 1.35)
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  // Small 5-sepal dark calyx behind the corolla base.
+  // Small 5-sepal dark calyx tucked gently forward around the corolla base so no sepal pokes back into the scape.
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU + 0.3
-    shapedPetal(ctx, m, aroundFrame(f, a, 1.48, R * 0.12, -R * 0.04), R * 0.42, {
-      width: 0.26, at: 0.35, claw: 0.1, cup: 0.3, point: 1, nu: 3, nv: 3, phase: ph, pivot, flex: fx,
+    shapedPetal(ctx, m, aroundFrame(f, a, 1.14, R * 0.11, R * 0.02), R * 0.36, {
+      width: 0.24, at: 0.35, claw: 0.1, cup: 0.45, point: 1, nu: 3, nv: 3, phase: ph, pivot, flex: fx,
       paint: (s, v) => m.skin(0.4, 0.65).ink(pal.leafAt(0.16 + v * 0.28), 0.55 + 0.45 * v).glow(),
     })
   }
-  // Delicate slender curved rear translucent glass nectar spur (+f.z downward curve, jewel-tinted, clear of scape!).
+  // Delicate slender translucent glass nectar spur sweeping gracefully downward (+f.z) and gently back, clear of the forward-hooked scape!
   m.at(f, R).bind(bind[0], bind[1]).anchor(f.o, f.y)
-  const spL = 0.85, spPts = Array.from({ length: 8 }, (_, j) => {
+  const spL = 0.62, spPts = Array.from({ length: 8 }, (_, j) => {
     const t = j / 7
-    return [0, -0.04 - t * spL * 0.82, 0.04 + t * spL * 0.38 + t * t * spL * 0.3]
+    return [0, -0.02 - t * spL * 0.36, 0.05 + t * spL * 0.72 + t * t * spL * 0.2]
   })
   const capPts = Array.from({ length: 7 }, (_, j) => {
     const t = j / 6 * 0.85
-    return [0, -0.02 - t * spL * 0.82, 0.04 + t * spL * 0.38 + t * t * spL * 0.3]
+    return [0, -0.01 - t * spL * 0.36, 0.05 + t * spL * 0.72 + t * t * spL * 0.2]
   })
   tube(m, capPts, {
     keepRoot: true, sides: 4, cap: 'round', radius: () => 0.012,
@@ -581,11 +610,11 @@ function greaseRosette(ctx, m, center, up, R, { nLeaves = 11, thick = 0.08, mexi
     const lf = leafFrame(center, lDir, rf.y)
     m.at().bind(0, ph0); m.held = true
     const leafParts = (ang, v) => {
-      const b = v * Math.PI, h = (1 - Math.cos(b)) * 0.5
-      const env = Math.sin(b) * (0.7 + 0.44 * smooth(0.14, 0.66, h))
-      const rw = lW * 0.5 * env, rt = lT * 0.5 * Math.sin(b)
+      const b = v * Math.PI, h = (1 - Math.cos(b)) * 0.5, sb = v <= 0 || v >= 1 ? 0 : Math.sin(b)
+      const env = sb * (0.7 + 0.44 * smooth(0.14, 0.66, h))
+      const rw = lW * 0.5 * env, rt = lT * 0.5 * sb
       const cx = Math.cos(ang), sz = Math.sin(ang)
-      const marginCurl = 0.15 * lW * cx * cx * smooth(0.1, 0.7, h)
+      const marginCurl = 0.16 * lW * cx * cx * sb * smooth(0.08, 0.68, h)
       const arch = -0.14 * lL * h * h
       return { lp: [cx * rw, h * lL, sz * rt + marginCurl + arch], mid: [cx * rw, h * lL, marginCurl + arch], h }
     }
@@ -643,55 +672,64 @@ export function buildGreaseleaf(ctx, m) {
   const a0 = rng.range(0, TAU), sz = clamp(g.tipSize, 0.78, 1.32)
   const rosR = H * mix(0.28, 0.42, g.spread), mexican = plan === 'mexican', cliff = plan === 'cliff'
 
-  // Dark matte damp bog-earth cushion or seep-bank mound grounded cleanly at y = 0 so glistening pale rosettes pop!
-  const baseM = mound(ctx, m, rosR * (plan === 'colony' ? 1.48 : 1.15), rosR * (plan === 'colony' ? 1.48 : 1.15), H * (cliff ? 0.32 : 0.065), rng.range(0, 60), {
-    tone: 0.05, dark: 0.42, skin: [0.22, 0.14, 0], glow: 0.08,
+  // Dark matte rugged bog-earth cushion or seep-bank mound grounded cleanly at y = 0 so glistening pale rosettes pop!
+  const baseM = mound(ctx, m, rosR * (plan === 'colony' ? 1.32 : 0.96), rosR * (plan === 'colony' ? 1.32 : 0.96), H * (cliff ? 0.32 : 0.052), rng.range(0, 60), {
+    tone: 0.04, dark: 0.34, skin: [0.16, 0.08, 0], glow: 0.06,
   })
   const centres = []
   if (plan === 'colony') {
     const nR = rng.int(3, 4)
     for (let i = 0; i < nR; i++) {
-      const a = a0 + i / nR * TAU, d = i ? rosR * rng.range(0.55, 0.82) : 0
-      const cx = Math.cos(a) * d, cz = Math.sin(a) * d, y = Math.max(H * 0.02, baseM.yAt(cx, cz))
-      centres.push({ p: [cx, y, cz], up: UP, r: rosR * (i ? 0.65 : 0.82) })
+      const a = a0 + i / nR * TAU, d = i ? rosR * rng.range(0.52, 0.76) : 0
+      const cx = Math.cos(a) * d, cz = Math.sin(a) * d, y = Math.max(H * 0.004, baseM.yAt(cx, cz) * 0.88)
+      centres.push({ p: [cx, y, cz], up: UP, r: rosR * (i ? 0.66 : 0.84) })
     }
   } else if (cliff) {
     for (let i = 0; i < 3; i++) {
-      const a = a0 + (i - 1) * 0.9, rr = rosR * (i === 1 ? 0.32 : 0.58)
-      const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr, y = Math.max(H * 0.08, baseM.yAt(cx, cz))
+      const a = a0 + (i - 1) * 0.9, rr = rosR * (i === 1 ? 0.28 : 0.52)
+      const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr, y = Math.max(H * 0.02, baseM.yAt(cx, cz) * 0.9)
       const up = safeNorm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55], UP)
       centres.push({ p: [cx, y, cz], up, r: rosR * (i === 1 ? 0.84 : 0.62) })
     }
   } else {
-    centres.push({ p: [0, Math.max(H * 0.025, baseM.yAt(0, 0)), 0], up: UP, r: rosR })
+    centres.push({ p: [0, Math.max(H * 0.006, baseM.yAt(0, 0) * 0.88), 0], up: UP, r: rosR })
   }
 
   for (let i = 0; i < centres.length; i++) {
     const c = centres[i]
     greaseRosette(ctx, m, c.p, c.up, c.r, {
-      nLeaves: mexican ? 15 : 10, thick: mexican ? 0.11 : 0.075, mexican, drips: cliff, ph0: 0,
+      nLeaves: mexican ? 16 : 13, thick: mexican ? 0.11 : 0.078, mexican, drips: cliff, ph0: 0,
     })
   }
 
-  // Graceful hair-thin upright arching flower scapes topped with cleanly spaced spurred butterwort blooms!
-  const placed = packer()
+  // Graceful hair-thin arching flower scapes hooking cleanly forward so the rear glass nectar spur never touches the stem!
+  const placed = packer(), scapePts = []
   const nScapes = Math.max(2, Math.round(clamp(g.arms, 3, 6) * (plan === 'colony' ? 1.1 : mexican ? 0.65 : 0.85)))
   const rScape = clamp(H * g.girth * 0.55, H * 0.0045, H * 0.011)
+  const scapeClear = (pt, rad) => scapePts.every(q => (pt[0] - q[0]) ** 2 + (pt[1] - q[1]) ** 2 + (pt[2] - q[2]) ** 2 > rad * rad)
   for (let i = 0; i < nScapes; i++) {
     const c = centres[i % centres.length], a = a0 + i / nScapes * TAU + rng.range(-0.18, 0.18), out = flatDir(a), ph = i / nScapes
     const sH = H * mix(0.98, 0.62, i / Math.max(1, nScapes)) * rng.range(0.88, 1.06)
-    const reach = H * rng.range(0.14, 0.28) * (0.55 + 0.45 * g.spread)
-    const p0 = c.p, p1 = [p0[0] + out[0] * reach * 0.28, p0[1] + sH * 0.58, p0[2] + out[2] * reach * 0.28]
-    const p2 = [p0[0] + out[0] * reach * 0.85, p0[1] + sH * 0.96, p0[2] + out[2] * reach * 0.85]
-    const p3 = [p0[0] + out[0] * reach, p0[1] + sH * 0.88, p0[2] + out[2] * reach]
-    const face = safeNorm(add(out, [0, -0.18, 0]), out)
-    let bR = H * (mexican ? 0.14 : 0.105) * sz * rng.range(0.88, 1.12)
-    if (!placed.fits(mad(p3, face, bR * 0.2), bR * 1.12, 1.06)) bR *= 0.8
-    if (placed.tryAdd(mad(p3, face, bR * 0.2), bR * 1.12, 1.04) < 0) continue
-    const sc = wood(ctx, m, curve([p0, p1, p2, p3], ctx.k(14, 7)), t => rScape * (1.2 - t * 0.5), {
+    let bR = H * (mexican ? 0.135 : 0.102) * sz * rng.range(0.88, 1.1)
+    const reach = Math.max(H * rng.range(0.18, 0.3) * (0.55 + 0.45 * g.spread), bR * 1.15)
+    const hookFwd = Math.max(bR * 0.85, H * 0.075)
+    const p0 = [c.p[0], Math.max(0, c.p[1] - H * 0.012), c.p[2]]
+    const p1 = [p0[0] + out[0] * reach * 0.25, p0[1] + sH * 0.54, p0[2] + out[2] * reach * 0.25]
+    const p2 = [p0[0] + out[0] * (reach - hookFwd * 0.25), p0[1] + sH * 0.96, p0[2] + out[2] * (reach - hookFwd * 0.25)]
+    const p3 = [p0[0] + out[0] * (reach + hookFwd * 0.45), p0[1] + sH * 0.99, p0[2] + out[2] * (reach + hookFwd * 0.45)]
+    const p4 = [p0[0] + out[0] * (reach + hookFwd), p0[1] + sH * 0.91, p0[2] + out[2] * (reach + hookFwd)]
+    const face = safeNorm(add(out, [0, 0.06, 0]), out)
+    const ctr = mad(p4, face, bR * 0.22), spurCtr = add(p4, add(mul(face, -bR * 0.15), [0, -bR * 0.34, 0]))
+    const pts = curve([p0, p1, p2, p3, p4], ctx.k(18, 9))
+    if (!placed.fits(ctr, bR * 1.24, 1.04)) bR *= 0.82
+    if (!scapeClear(ctr, bR * 1.18) || !scapeClear(spurCtr, bR * 0.42)) continue
+    if (!pts.slice(1, -2).every(pt => placed.fits(pt, rScape * 3, 1.0))) continue
+    if (placed.tryAdd(ctr, bR * 1.24, 1.04) < 0) continue
+    const sc = wood(ctx, m, pts, t => rScape * (1.2 - t * 0.5), {
       sides: 6, cap: 'none', bind: t => [clamp(t * 0.82), ph], skin: [0.55, 0.82, 0.15],
       color: t => pal.stemAt(clamp(0.18 + t * 0.65)), glow: t => [pal.glow, t * 0.25 * lit],
     })
+    for (let j = 2; j < sc.pts.length - 3; j += 2) scapePts.push(sc.pts[j])
     const tip = sc.at(1)
     butterwortFlower(ctx, m, tip.p, face, bR, { bind: [tip.flex, tip.phase], ph })
   }
@@ -741,7 +779,7 @@ function corkscrewTrap(ctx, m, hubP, dropL, R, { turns = 3.2, ph = 0, utricleSca
   })
   // 2. Swollen translucent glass digestion utricle sheathing the blazing inner core (part = 0 round local axis).
   surface(m, ctx.sides(10), 7, (u, v) => {
-    const a = u * TAU, b = v * Math.PI, rr = uR * Math.sin(b) ** 0.88
+    const a = u * TAU, b = v * Math.PI, rr = v <= 0 || v >= 1 ? 0 : uR * Math.sin(b) ** 0.88
     const y = mix(utTopY, utBotY, (1 - Math.cos(b)) * 0.5), c = axisAt(y)
     return [c[0] + Math.cos(a) * rr, y, c[2] + Math.sin(a) * rr]
   }, {
@@ -753,7 +791,7 @@ function corkscrewTrap(ctx, m, hubP, dropL, R, { turns = 3.2, ph = 0, utricleSca
   })
   // 3. Signature Y-bifurcation into TWO tangentially splayed counter-twisting helical corkscrew ribbons!
   const nv = ctx.k(28, 12), nu = 4
-  const armLen = Math.max(ctx.height * 0.08, forkY - Math.max(floorY, hubP[1] - L)), armSpread = R * 2.0 * wide
+  const armLen = Math.max(ctx.height * 0.08, forkY - Math.max(floorY, hubP[1] - L)), armSpread = R * 2.65 * wide
   for (const sg of [-1, 1]) {
     surface(m, nu, nv, (u, v) => {
       const cy = Math.max(floorY, pFork[1] - armLen * v), baseC = axisAt(cy)
@@ -793,16 +831,17 @@ function spiralRosette(ctx, m, hubP, R, scapeH, { nLeaves = 10, nScapes = 2, ph0
     const lL = R * mix(0.62, 1.05, q) * rng.range(0.9, 1.1)
     coinLeaf(ctx, m, hubP, lDir, UP, lL, lL * 0.42, lL * 0.13, { bind: [0, ph0], ph: ph0 })
   }
-  // Slender upright flower scapes bearing cleanly spaced spurred Genlisea blossoms above the hovering rosette!
+  // Slender gracefully curved flower scapes bearing cleanly spaced spurred Genlisea blossoms above the hovering rosette!
   for (let i = 0; i < nScapes; i++) {
     const a = a0 + i / Math.max(1, nScapes) * TAU + 0.6, out = flatDir(a), ph = ph0
-    const hS = scapeH * rng.range(0.84, 1.12), reach = R * rng.range(0.32, 0.56)
-    const p1 = [hubP[0] + out[0] * reach * 0.35, hubP[1] + hS * 0.58, hubP[2] + out[2] * reach * 0.35]
-    const p2 = [hubP[0] + out[0] * reach * 0.85, hubP[1] + hS * 1.03, hubP[2] + out[2] * reach * 0.85]
-    const p3 = [hubP[0] + out[0] * (reach * 1.12 + ctx.height * 0.025), hubP[1] + hS * 0.94, hubP[2] + out[2] * (reach * 1.12 + ctx.height * 0.025)]
-    const bR = ctx.height * 0.072 * sz, face = safeNorm(add(out, [0, -0.06, 0]), out)
-    if (placed && placed.tryAdd(mad(p3, face, bR * 0.2), bR * 1.14, 1.06) < 0) continue
-    const sc = wood(ctx, m, curve([hubP, p1, p2, p3], ctx.k(12, 6)), t => Math.max(ctx.height * 0.004, R * 0.042 * (1.15 - t * 0.45)), {
+    const bR = ctx.height * 0.072 * sz, hS = scapeH * rng.range(0.84, 1.12), reach = Math.max(R * rng.range(0.42, 0.68), bR * 1.15)
+    const p1 = [hubP[0] + out[0] * reach * 0.28, hubP[1] + hS * 0.54, hubP[2] + out[2] * reach * 0.28]
+    const p2 = [hubP[0] + out[0] * reach * 0.78, hubP[1] + hS * 0.96, hubP[2] + out[2] * reach * 0.78]
+    const p3 = [hubP[0] + out[0] * (reach * 1.15 + bR * 0.35), hubP[1] + hS * 0.99, hubP[2] + out[2] * (reach * 1.15 + bR * 0.35)]
+    const p4 = [hubP[0] + out[0] * (reach * 1.3 + bR * 0.72), hubP[1] + hS * 0.91, hubP[2] + out[2] * (reach * 1.3 + bR * 0.72)]
+    const face = safeNorm(add(out, [0, 0.1, 0]), out)
+    if (placed && placed.tryAdd(mad(p4, face, bR * 0.22), bR * 1.24, 1.06) < 0) continue
+    const sc = wood(ctx, m, curve([hubP, p1, p2, p3, p4], ctx.k(16, 8)), t => Math.max(ctx.height * 0.004, R * 0.042 * (1.15 - t * 0.45)), {
       sides: 5, cap: 'none', bind: () => [0, ph], skin: [0.5, 0.72],
       color: t => pal.stemAt(0.25 + t * 0.6), glow: t => [pal.glow, t * 0.28 * lit],
     })
@@ -912,12 +951,16 @@ function monsteraLeaf(ctx, m, petEnd, dir, faceHint, L, W, {
     // 4. Curved lateral finger-lobes separated by REAL OPEN AIR GAPS + outer margin bridges creating TRUE OPEN HOLES!
     const ySpan = 0.70, step = ySpan / lobes, stag = sg < 0 ? 0.025 : 0
     const tiltOf = q => 0.055 * clamp((q - 0.2) / 0.8) ** 1.2
+    const hasBridge = idx => idx >= 0 && idx + 1 < lobes && (idx < holes - 1 || (holes >= 2 && idx === (sg < 0 ? 1 : 2)))
     for (let k = 0; k < lobes; k++) {
       const yA = clamp(0.15 + k * step + stag, 0.15, 0.82)
       const yB = clamp(yA + step * 0.54, yA + 0.05, 0.85)
-      // Lateral finger ribbon curving smoothly forward toward the outer margin!
+      const bridge = hasBridge(k), prevBridge = hasBridge(k - 1)
+      // Lateral finger ribbon curving smoothly forward; round free split corners while keeping bridged seams flush!
       surface(m, 5, 3, (u, v) => {
-        const q = mix(0.2, 1, u), sy = clamp(mix(yA, yB, v) + tiltOf(q), 0.06, 0.96)
+        const freeCorner = (v > 0.5 && !bridge) || (v < 0.5 && !prevBridge)
+        const edgeRound = freeCorner ? 1 - 0.08 * ((v - 0.5) * 2) ** 4 * smooth(0.68, 1, u) : 1
+        const q = mix(0.2, edgeRound, u), sy = clamp(mix(yA, yB, v) + tiltOf(q), 0.06, 0.96)
         return blade(sg * q, sy)
       }, {
         thin: true,
@@ -929,7 +972,6 @@ function monsteraLeaf(ctx, m, petEnd, dir, faceHint, L, W, {
       })
       // Outer margin bridge closing selected gaps on the outer edge [0.66..1.0] -> GENUINE OVAL FENESTRATION WINDOW!
       const nextYA = k + 1 < lobes ? clamp(0.15 + (k + 1) * step + stag, 0.15, 0.85) : 0.85
-      const bridge = k + 1 < lobes && (k < holes - 1 || (holes >= 2 && k === (sg < 0 ? 1 : 2)))
       if (bridge && nextYA > yB + 0.02) {
         surface(m, 3, 4, (u, v) => {
           const inner = 0.65 + 0.11 * Math.sin(v * Math.PI) // rounded oval inner window wall!
@@ -992,10 +1034,10 @@ export function buildSplitvine(ctx, m) {
       sides: 6, cap: 'round', closeBase: false, bind: t => [clamp(q.flex + t * 0.18), q.phase], skin: [0.42, 0.72],
       color: t => pal.leafAt(0.18 + t * 0.42),
     })
-    const pe = pet.at(1), leafL = H * rng.range(0.28, 0.42) * lScale * sz, leafW = leafL * rng.range(0.76, 0.94)
-    const lDir = safeNorm(add(mul(out, 0.92), [0, -0.18, 0]), out)
+    const pe = pet.at(1), leafL = H * rng.range(0.3, 0.44) * lScale * sz, leafW = leafL * rng.range(0.78, 0.96)
+    const lDir = safeNorm(add(mul(out, 0.84), [0, -0.44, 0]), out)
     monsteraLeaf(ctx, m, pe.p, lDir, UP, leafL, leafW, {
-      lobes, holes, bind: [pe.flex, pe.phase], ph, droop: rng.range(0.32, 0.52),
+      lobes, holes, bind: [pe.flex, pe.phase], ph, droop: rng.range(0.42, 0.6),
     })
     if (spathe) {
       const sideS = safeNorm([-out[2], 0, out[0]], [1, 0, 0])
@@ -1064,12 +1106,20 @@ export function buildSplitvine(ctx, m) {
   } else {
     flares(ctx, m, [0, 0, 0], rHost * 1.15, 5, { reach: [2.0, 3.2], dark: 0.4 })
   }
-  const host = wood(ctx, m, hPts, t => rHost * (isArch ? 1.05 - 0.25 * Math.sin(t * Math.PI) : isPillar ? 1.12 - t * 0.56 : 1.18 - t * 0.62) * (1 + (isArch ? 0 : 0.45 * Math.exp(-t * 14))), {
+  const host = wood(ctx, m, hPts, t => rHost * (isArch ? 1.05 - 0.25 * Math.sin(t * Math.PI) : isPillar ? 1.12 - t * 0.42 : 1.18 - t * 0.46) * (1 + (isArch ? 0 : 0.45 * Math.exp(-t * 14))), {
     sides: 11, section: (a, t) => 1 + 0.14 * Math.sin(a * 5 + t * 8) + 0.06 * Math.cos(a * 3 - t * 5),
     bind: hostBind, skin: [0.12, 0.2],
     color: t => shade(isPillar ? lerp3(pal.base, pal.leafAt(0.14), 0.32) : pal.base, 0.34 + t * 0.16),
-    cap: isArch ? 'round' : 'point',
+    cap: 'round',
   })
+  if (!isArch && !isPillar) {
+    // Gnarled broken side-stub branch so the deadwood totem reads as natural jungle timber instead of a stake.
+    const stQ = host.at(rng.range(0.55, 0.72)), stD = safeNorm(add(flatDir(a0 + 2.1), [0, 0.65, 0]), UP)
+    wood(ctx, m, [stQ.p, mad(stQ.p, stD, H * 0.08), mad(stQ.p, safeNorm(add(stD, [0, 0.25, 0]), UP), H * 0.16)], t => stQ.r * (0.68 - t * 0.3), {
+      sides: 7, section: (a, t) => 1 + 0.14 * Math.sin(a * 5 + t * 8), bind: () => hostBind(0.65),
+      skin: [0.12, 0.2], color: t => shade(pal.base, 0.36 + t * 0.14), cap: 'round',
+    })
+  }
 
   // Climbing jointed Monstera vine rising cleanly from y = 0 and locked tightly to the host's sway!
   const vN = ctx.k(32, 14), vPts = [], turns = isArch ? 1.1 : rng.range(1.3, 2.2), maxHt = isArch ? 0.92 : 0.92
