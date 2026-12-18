@@ -110,6 +110,7 @@ test('chimeras stay under 120k triangles at full detail, are deterministic and s
     ['netwood', 'glassbriars'], ['emberbrushes', 'lampcups'], ['skerry', 'parasol'],
     ['plumepalm', 'helixwood'], ['starbloom', 'cordwood'], ['veil', 'spirewood'],
     ['weeper', 'netwood'], ['mire', 'glassbriars'],
+    ['gourdfield', 'penrose'], ['shelfreef', 'puffbush'],
   ]
   const ids = [...FAMILIES.keys()]
   for (let i = 0; i < pairs.length; i++) {

@@ -27,10 +27,11 @@ function expandCrown(rng, depth = 0) {
   const weights = depth < 1 ? GRAMMAR.Crown : { Whorl: 3, Umbel: 2.6, Tiers: 1.6, Fork: 1.8, Plume: 1.6 }
   const op = rng.weighted(weights)
   const organ = rng.pick(ORGANS_POOL)
-  if (op === 'Whorl') return { op, n: rng.int(4, 7), tilt: +rng.range(0.55, 1.25).toFixed(2), droop: +rng.range(-0.3, 0.55).toFixed(2), organ }
-  if (op === 'Umbel') return { op, n: rng.int(5, 8), dome: +rng.range(0.35, 0.9).toFixed(2), organ }
-  if (op === 'Tiers') return { op, levels: rng.int(2, 4), per: rng.int(3, 5), organ }
-  if (op === 'Fork') return { op, ways: rng.chance(0.35) ? 3 : 2, depth: rng.int(1, 2), spread: +rng.range(0.45, 0.95).toFixed(2), organ }
+  const nested = depth > 0
+  if (op === 'Whorl') return { op, n: nested ? rng.int(3, 5) : rng.int(4, 7), tilt: +rng.range(0.55, 1.25).toFixed(2), droop: +rng.range(-0.3, 0.55).toFixed(2) || 0, organ }
+  if (op === 'Umbel') return { op, n: nested ? rng.int(4, 6) : rng.int(5, 8), dome: +rng.range(0.35, 0.9).toFixed(2), organ }
+  if (op === 'Tiers') return { op, levels: nested ? 2 : rng.int(2, 3), per: nested ? rng.int(3, 4) : rng.int(3, 5), organ }
+  if (op === 'Fork') return { op, ways: nested ? 2 : rng.chance(0.35) ? 3 : 2, depth: nested ? 1 : rng.int(1, 2), spread: +rng.range(0.45, 0.95).toFixed(2), organ }
   if (op === 'Nested') return { op, n: rng.int(3, 4), scale: +rng.range(0.34, 0.44).toFixed(2), sub: expandCrown(rng.fork('sub'), depth + 1) }
   return { op: 'Plume', organ, growth: rng.weighted({ streamers: 3, plumes: 3, tubes: 2, none: 1 }) }
 }
@@ -41,15 +42,15 @@ export function expandGrammar(seed = 1, depth = 0) {
   const weights = depth === 0 ? GRAMMAR.Plant : { Axis: 1 }
   const op = rng.weighted(weights)
   if (op === 'Colony') {
-    return { op, n: rng.int(3, 6), layout: rng.pick(['ring', 'cluster', 'arc']), spread: +rng.range(0.35, 0.9).toFixed(2), crown: expandCrown(rng.fork('crown'), depth + 1) }
+    return { op, n: rng.int(3, 5), layout: rng.pick(['ring', 'cluster', 'arc']), spread: +rng.range(0.35, 0.9).toFixed(2), crown: expandCrown(rng.fork('crown'), depth + 1) }
   }
   if (op === 'Carpet') {
-    return { op, runners: rng.int(4, 7), shoots: rng.int(2, 3), organ: rng.pick(ORGANS_POOL), tipOrgan: rng.pick(ORGANS_POOL) }
+    return { op, runners: rng.int(4, 6), shoots: rng.int(2, 3), organ: rng.pick(ORGANS_POOL), tipOrgan: rng.pick(ORGANS_POOL) }
   }
   if (op === 'Nest') {
-    return { op, ribs: rng.int(5, 8), arch: +rng.range(0.5, 1.15).toFixed(2), rimOrgan: rng.chance(0.55) ? rng.pick(ORGANS_POOL) : 'none', inner: expandGrammar(seed * 31 + 7, depth + 1) }
+    return { op, ribs: rng.int(5, 7), arch: +rng.range(0.5, 1.15).toFixed(2), rimOrgan: rng.chance(0.55) ? rng.pick(ORGANS_POOL) : 'none', inner: expandGrammar(seed * 31 + 7, depth + 1) }
   }
-  return { op: 'Axis', lean: +rng.range(0, 0.45).toFixed(2), trunkFrac: +rng.range(0.42, 0.68).toFixed(2), crown: expandCrown(rng.fork('crown'), depth) }
+  return { op: 'Axis', lean: +rng.range(0, 0.45).toFixed(2) || 0, trunkFrac: +rng.range(0.42, 0.68).toFixed(2), crown: expandCrown(rng.fork('crown'), depth) }
 }
 
 /** Compact readable formula for a parse tree, e.g. 'Nest(6) -> Axis -> Nested(3, Umbel(6, lantern))'. */
@@ -112,18 +113,18 @@ export function grammarPlant(seed = 1, opts = {}) {
   const height = +(opts.height ?? mix(heightRange[0], heightRange[1], rng.fork('height').next() ** 1.15)).toFixed(2)
   const pr = rng.fork('palette')
   const palette = opts.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(Object.keys(PALETTES)))
-  const hue = opts.hue ?? Math.round(rng.fork('hue').range(-14, 14))
+  const hue = (opts.hue ?? Math.round(rng.fork('hue').range(-14, 14))) || 0
 
   const genes = {
-    girth: stem === 'lattice' || stem === 'flesh' ? +rng.range(0.052, 0.085).toFixed(3) : +rng.range(0.024, 0.062).toFixed(3),
-    spread: +rng.range(0.35, 0.85).toFixed(3),
-    wander: +rng.range(0.15, 0.55).toFixed(3),
-    flare: +rng.range(0.35, 0.9).toFixed(3),
-    lean: +rng.range(0, 0.4).toFixed(3),
-    holes: +rng.range(0.28, 0.54).toFixed(3),
-    tipSize: +rng.range(0.85, 1.2).toFixed(3),
-    coverDensity: +rng.range(0.55, 1.05).toFixed(3),
-    coverLength: +rng.range(0.7, 1.25).toFixed(3),
+    girth: (stem === 'lattice' || stem === 'flesh' ? +rng.range(0.052, 0.085).toFixed(3) : +rng.range(0.024, 0.062).toFixed(3)) || 0.04,
+    spread: +rng.range(0.35, 0.85).toFixed(3) || 0,
+    wander: +rng.range(0.15, 0.55).toFixed(3) || 0,
+    flare: +rng.range(0.35, 0.9).toFixed(3) || 0,
+    lean: +rng.range(0, 0.4).toFixed(3) || 0,
+    holes: +rng.range(0.28, 0.52).toFixed(3) || 0,
+    tipSize: +rng.range(0.85, 1.2).toFixed(3) || 1,
+    coverDensity: +rng.range(0.55, 1.05).toFixed(3) || 0.8,
+    coverLength: +rng.range(0.7, 1.25).toFixed(3) || 1,
     hover: 0, roam: 0, roll: 0, spin: 0,
   }
   // Occasional distinctive accent dial so Surprise yields rich material, armour and angular variety.
@@ -269,7 +270,7 @@ function compileTree(tree, rng, g, H) {
       G.limb([0, hubR * 0.45, 0], norm([Math.cos(az), 0, Math.sin(az)]), distR, { r0: hubR * 0.48, r1: hubR * 0.38, steps: 4, wander: 0, tip: false, depth: 0 })
       G.ang = savedAng
       const sc = mix(0.82, 0.55, u) * rng.range(0.9, 1.08)
-      growAxis(foot, H * sc, r0 * sc * 0.85, 0.25 + tree.spread * 0.25, 0.54, tree.crown, sc * 0.78, az)
+      growAxis(foot, H * sc, r0 * sc * 0.85, 0.25 + tree.spread * 0.25, 0.54, tree.crown, sc * 0.72, az)
     }
   } else if (tree.op === 'Carpet') {
     const runners = tree.runners, reach = H * mix(0.55, 0.95, g.spread), rw = Math.max(H * 0.022, r0 * 0.65)

@@ -347,7 +347,7 @@ export function speciesFromName(name, seed) {
     height,
     ...parts,
     palette: palName,
-    hue: Math.round(rng.range(-10, 10)),
+    hue: Math.round(rng.range(-10, 10)) || 0,
     genes,
     formula: { input: label, prefixes: prefKeys, suffix: suffixKey, about },
   }

@@ -34,13 +34,13 @@ export function resolve(partial = {}) {
   const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), ids = [...FAMILIES.keys()]
   const family = FAMILIES.get(partial.family ?? rng.fork('family').pick(ids)); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${ids.join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
-  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3) }
-  if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3)
+  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0 }
+  if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3) || 0
   const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
   const out = {
     family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
     form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
-    palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: partial.hue ?? (Math.round(r.fork('hue').range(-14, 14)) || 0), genes: g, ...(partial.world ? { world: partial.world } : {}),
+    palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: (partial.hue ?? Math.round(r.fork('hue').range(-14, 14))) || 0, genes: g, ...(partial.world ? { world: partial.world } : {}),
     ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}),
   }
   HOOKS.resolve?.(out, partial)

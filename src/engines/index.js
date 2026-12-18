@@ -87,9 +87,9 @@ HOOKS.vary = (genome, seed, amount = 0.35) => {
   for (const k of NUDGE) {
     const def = GENES[k]; if (!def || !(k in genes)) continue
     const v = clamp(genes[k] + r.gauss() * (def[1] - def[0]) * amount * 0.45, def[0], def[1])
-    genes[k] = WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)
+    genes[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0
   }
-  const out = resolve({ ...genome, name: undefined, seed, genes, hue: Math.round((genome.hue ?? 0) + r.gauss() * 35 * amount) })
+  const out = resolve({ ...genome, name: undefined, seed, genes, hue: Math.round((genome.hue ?? 0) + r.gauss() * 35 * amount) || 0 })
   return out
 }
 

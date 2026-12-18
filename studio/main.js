@@ -159,7 +159,8 @@ async function growSurprise() {
 async function growFromName(text) {
   const q = String(text ?? '').trim(); if (!q) return
   if (mode !== 'hybrid') { if (mode === 'review') wall.close(); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; guide.mode(); bar(); tools() }
-  clearParents(); const g = speciesFromName(q, seed()); await plant(g, { frame: true }); say(`Grew ${g.name.common}`)
+  const same = G?.formula?.input?.toLowerCase() === q.toLowerCase()
+  clearParents(); const g = speciesFromName(q, same ? seed() : undefined); await plant(g, { frame: true }); say(`Grew ${g.name.common}`)
 }
 
 // ---- words on the page
