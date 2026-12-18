@@ -5,6 +5,7 @@
 // A piece touches another when a vertex lies within reach of one of its vertices, or inside one of its stems.
 // Plants that float on purpose (rootless ones) must still be one piece.
 //   node tools/joins.mjs [--family a,b] [--seeds 3] [--detail 0.3]
+//   node tools/joins.mjs --field "Second Earth"     every variant a field of that world grows, at both grown details
 import { FAMILIES, grow } from '../src/index.js'
 import { pivot, rootless, CALM } from '../src/motion.js'
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) a[process.argv[i].slice(2)] = process.argv[i + 1]?.startsWith('--') ? true : process.argv[i + 1] ?? true
@@ -71,7 +72,11 @@ export function joins(m) {
   return { pieces: list.length, floating: floating.length, floatShare: floating.reduce((s, c) => s + c.verts, 0) / n, lowestFloat: floating.length ? Math.min(...floating.map(c => c.lo[1])) / H : 0, open: open / H, openAt: openAt && openAt[1] / H }
 }
 
-if (process.argv[1]?.endsWith('joins.mjs')) {
+if (process.argv[1]?.endsWith('joins.mjs') && typeof a.field === 'string') {
+  const { DETAILS, fieldSpecies } = await import('../src/ladder.js'), { PLANETS, worldOf } = await import('../src/index.js'), { tall, low } = fieldSpecies(worldOf(PLANETS[a.field])); let bad = 0, n = 0
+  for (const s of [...tall, ...low]) for (const g of s.variants) for (const detail of DETAILS) { const j = joins(grow(g, { detail })); n++; if (j.floating) bad++; console.log(`${j.floating ? 'FLOATS' : 'ok    '} ${g.family.padEnd(18)} seed ${String(g.seed).padEnd(8)} detail ${detail}  ${j.floating ? `${j.floating} pieces (${(j.floatShare * 100).toFixed(1)}%)` : ''}`) }
+  console.log(`${bad} of ${n} field variants float pieces`); process.exitCode = bad ? 1 : 0
+} else if (process.argv[1]?.endsWith('joins.mjs')) {
   const ids = typeof a.family === 'string' ? a.family.split(',') : [...FAMILIES.keys()], seeds = +(a.seeds ?? 3), rows = []
   for (const family of ids) {
     const r = { family, floating: 0, seedsFloating: [], floatShare: 0, open: 0, seedsOpen: [] }

@@ -9,10 +9,11 @@ import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { showMarks } from './marks.js'
+import { fieldView } from './field.js'
 
 const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, W = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
+let G = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
 // Responsive breakpoints shared with studio.css: drawers below 900 px (or short phone landscape), single-row dock on portrait tablets.
@@ -155,7 +156,7 @@ const setScene = s => { scene = s; stage.look(s); tools() }
 /** Choose a planet: a name from PLANETS, { random: seed }, or null for any world. */
 function setWorld(v) {
   if (!v) { W = null; if (scene === 'World') scene = 'Studio'; stage.look(scene) } else { scene = 'World'; const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random), w = worldOf(p); w.name = typeof v === 'string' ? v : 'random:' + v.random; w.title = typeof v === 'string' ? v : `Planet ${v.random}`; W = w; stage.planet(w) }
-  guide?.draw(); if (mode === 'review') wall.show('world'); else if (W) plant(inWorld(seed())); tools()
+  guide?.draw(); if (mode === 'review') wall.show('world'); else if (mode === 'field') field.rebuild(); else if (W) plant(inWorld(seed())); tools()
   const h = new URLSearchParams(location.hash.slice(1)); W ? h.set('world', W.name) : h.delete('world')
 }
 
@@ -282,13 +283,15 @@ async function setMode(m, set, family) {
   const was = mode; mode = m; document.body.dataset.mode = m; guide.mode()
   if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false) }
   closeMore(); tools(); drawDock()
-  if (m === 'review') { await wall.show(set, family) } else if (was === 'review') { wall.close(); if (stage.plant && G) { stage.fit(true); label(); panel() } else await plant({ family: 'netwood', seed: seed() }) }
+  if (was === 'field' && m !== 'field') field.close()
+  if (m === 'field') { if (was === 'review') wall.close(); await field.open() } else if (m === 'review') { await wall.show(set, family) } else if (was === 'review' || was === 'field') { if (was === 'review') wall.close(); if (stage.plant && G) { stage.fit(true); label(); panel() } else await plant({ family: 'netwood', seed: seed() }) }
   guide.mark()
 }
 const openPlant = async g => {
   if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false, false) }
   closeMore()
   if (mode === 'review') { mode = 'grow'; document.body.dataset.mode = 'grow'; guide.mode(); tools(); drawDock(); wall.close() }
+  if (mode === 'field') await setMode('grow')
   await plant(bare(g))
 }
 
@@ -304,6 +307,7 @@ addEventListener('keydown', e => {
   if (k === '/') { e.preventDefault(); if (compact.matches) drawer('guide', true); return guide.search() } if (k === 'm') return openMarks()
   if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'l') { if (!e.repeat) setLights(!lights); return } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
+  if (mode === 'field') { if (k === 'escape') setMode('grow'); return }
   const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict(); drawDock() }, w: () => { judge(G, 'weak'); verdict(); drawDock() }, b: () => { judge(G, 'broken'); verdict(); drawDock() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
@@ -313,7 +317,8 @@ try {
   if (!lights) stage.setLights(false, false)
   stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene)
   wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, marks: openMarks, back: () => setMode('grow') })
-  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }) }, current: () => mode === 'review' ? wall.family : G?.family })
+  field = fieldView({ stage, world: () => W })
+  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() })) }, current: () => mode === 'review' ? wall.family : G?.family })
   put($('open-guide'), icon('families'), el('span', { textContent: 'Families' }))
   put($('open-edit'), icon('dials'), el('span', { textContent: 'Dials' }))
   put($('open-dock'), icon('actions'), el('span', { textContent: 'Actions' }))
@@ -357,6 +362,6 @@ try {
   let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (compact.matches && innerWidth !== wide) stage.refit(); wide = innerWidth })
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene'))
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
-  if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) } else await plant(start)
-  window.studio = { stage, plant, setMode, drawDock, get genome() { return G } }
+  if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) } else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) } else await plant(start)
+  window.studio = { stage, plant, setMode, drawDock, field, get genome() { return G } }
 } catch (e) { console.error(e); $('latin').textContent = 'This browser cannot draw the plant'; $('common').textContent = 'Try a current version of Chrome, Edge or Safari.' }

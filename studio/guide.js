@@ -97,7 +97,7 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
   const showWorld = () => { const w = world(); choose.value = !w ? 'any' : PLANETS[w.name] ? w.name : 'random'; about.textContent = w ? `${w.title}: ${w.pigments.join(', ')}. ${w.families.size} families grow here.` : 'Every family, any colours.' }
   root.replaceChildren(
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'Families' }), button('Close', null, { className: 'close', 'data-close': 'guide', 'aria-label': 'Close families' })),
-    el('h1', { textContent: 'AstrobotanyJS' }), el('div', { className: 'switch', role: 'tablist', 'aria-label': 'Mode' }, ...[['grow', 'Grow'], ['review', 'Review']].map(([m, t]) => button(t, () => setMode(m), { role: 'tab', 'aria-selected': String(mode() === m), 'data-mode': m }))), el('div', { className: 'worldpick' }, choose, about),
+    el('h1', { textContent: 'AstrobotanyJS' }), el('div', { className: 'switch', role: 'tablist', 'aria-label': 'Mode' }, ...[['grow', 'Grow'], ['review', 'Review'], ['field', 'Field']].map(([m, t]) => button(t, () => setMode(m), { role: 'tab', 'aria-selected': String(mode() === m), 'data-mode': m }))), el('div', { className: 'worldpick' }, choose, about),
     el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search families by name, Earth cousin, kind, habitat or behaviour' }), find, el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Sort' }), sort), filters),
     el('div', { className: 'found' }, count, el('span', { className: 'acts' }, clear, fold)), list)
   showWorld(); draw()

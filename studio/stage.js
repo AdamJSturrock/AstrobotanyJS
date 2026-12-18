@@ -16,7 +16,7 @@ export const SCENES = {
 }
 
 export async function createStage(canvas) {
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); await renderer.init()
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', trackTimestamp: /[?&#]bench\b/.test(location.href) }); await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 400), controls = new OrbitControls(camera, canvas)
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.62, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
@@ -60,7 +60,7 @@ export async function createStage(canvas) {
 
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
-  const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
+  const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
   // Lights toggle fades world.glow over half a second, in Grow and Review alike.
   let lightsOn = true, sceneGlow = look.glow, litGlow = look.glow, glowFade = null, glowHook = null
   const emitGlow = v => { world.glow.value = v; glowHook?.(v, lightsOn) }
@@ -107,7 +107,7 @@ export async function createStage(canvas) {
   }
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
-    renderer, scene, camera, controls, world, clock, pipeline, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn },
+    renderer, scene, camera, controls, world, clock, pipeline, sun, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn },
     look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; api.view(knobs.view ?? 'Full') },
     /** Dress the room as a planet: its sky, its ground, the colour of its star. null goes back to the chosen scene. */
     planet(w) {
@@ -156,8 +156,12 @@ export async function createStage(canvas) {
     reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
     get columns() { return shelf.cols },
     closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
+    /** Field: hand the whole view to a field. each(dt) runs every frame before the picture; sky is the backdrop node. */
+    openField(each, sky) { if (wall) api.closeWall(); field = each; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; roomBackground = scene.backgroundNode; scene.backgroundNode = sky; camera.fov = 55; api.resize() },
+    closeField() { if (!field) return; field = null; scene.backgroundNode = roomBackground; scene.fog = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); if (plant) { scene.add(plant); api.fit(true) } },
+    get field() { return !!field },
     resize() {
-      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
+      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
       camera.aspect = w / h; const p = clearing(); camera.setViewOffset(w, h, -(p.l - p.r) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix()
     },
     onFrame(f) { tick = f },
@@ -172,7 +176,7 @@ export async function createStage(canvas) {
     const px = innerHeight / shelf.view; onWall?.(shelf.cells.map(c => { spot.set(c.x, c.y, 0).project(camera); return { x: (spot.x + 1) / 2 * innerWidth, y: (1 - spot.y) / 2 * innerHeight, w: shelf.w * px, h: shelf.h * px, mesh: c.mesh } }))
   }
   let last = performance.now(), fps = 60
-  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
+  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
     controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
     if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.

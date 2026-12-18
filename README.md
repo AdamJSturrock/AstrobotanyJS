@@ -29,6 +29,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 **[Open the Studio](https://adamjsturrock.github.io/astrobotanyjs/)** in a current Chrome, Edge or Safari.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
+- **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
 - **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, or a whole planet's flora. Mark each one Good, Weak or Broken.
 - **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
 - **Take it with you:** download a GLB, save a picture, or copy a link or the code that grows the plant on screen.
@@ -92,6 +93,14 @@ A planet is a few numbers: its type (earth, jungle, ocean, desert, ice, lava, ro
 
 Planets can come from a game or a simulation. The format matches the planets of [Asteria](https://github.com/AdamJSturrock/asteria), which builds worlds from the periodic table.
 
+## Forests by the million
+
+<p align="center"><img src="docs/media/field.jpg" alt="A forest of one world's alien plants seen from 300 metres up, stands and clearings rolling away to a hazy horizon"></p>
+
+A world's plants can cover the ground to the horizon. In a field, a plant is just a number: the graphics card works out from it where the plant stands, which species it is, how big, which way it faces, how old it is and where it is in its own rhythm, so millions of plants cost no memory and neighbours never breathe or pulse in step. Each frame the field finds the plants in view, draws near ones whole, further ones simpler, and far away merges 4, 16, 64 or 256 of them into one, so a forest seen from kilometres up still reads as stands and clearings. Plants that wander stay apart and always move.
+
+Open the Studio's **Field** to walk through a world's forest or fly over it, or add one to your own scene with `plantField` ([docs/API.md](docs/API.md#fields)).
+
 ## Use it
 
 ```js
@@ -122,7 +131,7 @@ A few more things worth knowing:
 - `detail` scales every part: 1 for close-ups, 0.5 in a game, 0.2 for fields, 0.06 in the distance. Most families stay under 15,000 triangles at 0.2.
 - `world` holds the shared dials for every plant on screen: wind or current, glow, how much light travels, footsteps (`step(x, z)`), touch, age and season (`setSeason`), and a clock you can pause or speed up.
 - `evolve` grows a new species that keeps the parts you choose, `vary` nudges the dials, `cross` breeds two species.
-- `createField(genome, matrices)` plants many of one species in one draw call.
+- `createField(genome, matrices)` plants many of one species in one draw call; `plantField` covers whole worlds, millions of plants with nothing stored per plant.
 
 Every function and its options are in [docs/API.md](docs/API.md), with examples in [examples/](examples/); the Studio's keys and panels are in [docs/STUDIO.md](docs/STUDIO.md).
 

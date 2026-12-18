@@ -6,6 +6,7 @@
 // calm cannot hide a fault, and reports the worst drift as a share of the plant's height, for parts and for stems.
 // Neighbours on one smooth surface (a tube's rings, one melted body) are not junctions and are left out.
 //   node tools/tears.mjs [--family a,b] [--seeds 2] [--without-ride] [--explain state] [--hyper]   (--hyper adds the four-dimensional families)
+//   node tools/tears.mjs --field "Second Earth"     every variant a field of that world grows, at both grown details
 import { FAMILIES, grow, pose } from '../src/index.js'
 import { pivot, rideOf } from '../src/motion.js'
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) a[process.argv[i].slice(2)] = process.argv[i + 1]?.startsWith('--') ? true : process.argv[i + 1] ?? true
@@ -65,7 +66,15 @@ export function tears(m, states = STATES) {
   }
   return { worst: Math.max(out.parts.worst, out.stems.worst), ...out.parts, stems: out.stems, roots: out.roots, pairs: pairs.parts.length / 2, joints: pairs.stems.length / 2 }
 }
-if (process.argv[1]?.endsWith('tears.mjs')) {
+if (process.argv[1]?.endsWith('tears.mjs') && typeof a.field === 'string') {
+  if (a.hyper) await import('../src/families/hyper.js')
+  const { DETAILS, fieldSpecies } = await import('../src/ladder.js'), { PLANETS, worldOf } = await import('../src/index.js'), { tall, low } = fieldSpecies(worldOf(PLANETS[a.field])), limit = 0.012; let bad = 0, n = 0
+  for (const s of [...tall, ...low]) for (const g of s.variants) for (const detail of DETAILS) {
+    const r = tears(grow(g, { detail })); if (!Number.isFinite(r.worst)) throw new Error(`${g.family}: drift is not a number`); n++; if (r.worst > limit) bad++
+    console.log(`${r.worst > limit ? 'SLIPS' : 'ok   '} ${g.family.padEnd(18)} seed ${String(g.seed).padEnd(8)} detail ${detail} ${(r.worst * 100).toFixed(1).padStart(5)}%${r.at ? `  worst ${r.at.state}` : ''}`)
+  }
+  console.log(`${bad} of ${n} field variants slip by more than ${limit * 100}% of their height`); process.exitCode = bad ? 1 : 0
+} else if (process.argv[1]?.endsWith('tears.mjs')) {
   if (a.hyper) await import('../src/families/hyper.js')
   const ids = typeof a.family === 'string' ? a.family.split(',') : [...FAMILIES.keys()], seeds = +(a.seeds ?? 2), out = [], limit = 0.012
   for (const family of ids) {

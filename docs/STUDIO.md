@@ -2,27 +2,29 @@
 
 The Studio grows plants in the browser: pick a family, press Space for a new species, turn every dial, and judge dozens of plants side by side. Open it at [adamjsturrock.github.io/astrobotanyjs](https://adamjsturrock.github.io/astrobotanyjs/) in a current Chrome, Edge or Safari, or run your own copy with `npm install` and `npm run dev` (then open `http://localhost:5190`).
 
-It has two modes: **Grow**, one plant at a time, and **Review**, shelves of plants to compare.
+It has three modes: **Grow**, one plant at a time, **Review**, shelves of plants to compare, and **Field**, a world's plants as a forest that goes on to the horizon.
 
 ## Keyboard
 
 Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 
-| Key | Grow | Review |
-| --- | --- | --- |
-| Space | New species | |
-| A | Anything: a plant of any family | |
-| V | Vary: the same plant with its dials nudged | |
-| Z | Undo (a hundred steps) | |
-| Shift Z | Redo | |
-| K | Keep the plant on the shelf | |
-| G, W, B | Mark the plant Good, Weak or Broken (again to clear) | Mark the selected plant |
-| Arrow keys | | Move the selection |
-| Enter | | Open the selected plant in Grow |
-| R | | New seeds |
-| Esc | Go to Review | Back to Grow |
-| N | Next scene: Studio, Night, Reef, Dusk | Next scene |
-| P | Pause or play every plant | Pause or play |
+| Key | Grow | Review | Field |
+| --- | --- | --- | --- |
+| Space | New species | | |
+| A | Anything: a plant of any family | | |
+| V | Vary: the same plant with its dials nudged | | |
+| Z | Undo (a hundred steps) | | |
+| Shift Z | Redo | | |
+| K | Keep the plant on the shelf | | |
+| G, W, B | Mark the plant Good, Weak or Broken (again to clear) | Mark the selected plant | |
+| Arrow keys | | Move the selection | Move |
+| Enter | | Open the selected plant in Grow | |
+| R | | New seeds | |
+| Esc | Go to Review | Back to Grow | Back to Grow |
+| N | Next scene: Studio, Night, Reef, Dusk | Next scene | Next scene |
+| P | Pause or play every plant | Pause or play | Pause or play |
+| W, A, S, D | | | Move (Shift to go faster) |
+| Q, E | | | Down, up |
 
 ## Mouse and touch
 
@@ -30,12 +32,13 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 - **Move the pointer over the plant** and it feels you: shy plants flinch and flare, bold ones lean towards you, and the shyest pull down into the ground. Across the ground the pointer leaves **footsteps** that light the low plants and fade.
 - On a dial: drag, type an exact number in its box, or **double-click** to put it back to the family's usual value.
 - In Review: scroll or drag to move along the shelves, point at a plant to select it, click it to open it in Grow.
+- In Field: drag to look round, scroll to climb or come down.
 
 ## The panels
 
 ### Field guide (left)
 
-- **Grow / Review** switches mode.
+- **Grow / Review / Field** switches mode.
 - **World** chooses a planet: one of the named worlds or a random one. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
 - **Search** finds families by name, by what they answer to on Earth, by habitat or by their description.
 - **Families**, grouped by habitat, each with its picture. Click one to grow it. A small bar under a family shows how many of its plants you have marked good, weak and broken.
@@ -86,6 +89,14 @@ The plants you kept, up to 24, saved in this browser. Click one to bring it back
 - **How many**: 12, 24, 48 or 96 plants. **New seeds** (R) grows another set.
 - Every plant stands at the same size in the same light, with its name, height and family, and **Good**, **Weak** and **Broken**. Marking one weak or broken asks what is wrong.
 
+### Field
+
+The chosen world's plants as a forest: five of its tall species make the canopy, three low ones the ground cover beneath, two individuals of each, over rolling ground. The canopy reaches the horizon, millions of plants with nothing stored for each one; the ground cover is drawn as far as it can be seen. Every plant has its own size, turn, age and rhythm, so neighbours never breathe or pulse in step. Near plants are drawn whole, further ones simpler, and far away many merge into one, so the forest still reads from kilometres up.
+
+- **Walk**, **30 m**, **300 m**, **3 km**: stand on the ground in a gap between plants, or look down from that height. **Close**: a few low plants side by side, each in its own rhythm (try it with the Night scene).
+- The bar counts the plants in the field, those in view (a merged plant counts for all it stands for) and those drawn, and shows the frame rate.
+- With no world chosen, the field grows Second Earth's plants. Choosing another world grows that world's field.
+
 Your marks are saved in this browser. On your own copy (`npm run dev`) they are also written, one per line, to `review/verdicts.jsonl`.
 
 ## Links
@@ -99,6 +110,7 @@ The address remembers what is on screen, so a link opens the same view. After th
 | `world=Ice moon` or `world=random:42` | A planet, by name or as a random planet's seed |
 | `scene=Night` | A scene: Studio, Night, Reef or Dusk |
 | `review=all&family=netwood` | Review: `world`, `all`, `family`, `vary`, `mix`, `cross`, `weak` or `good` |
+| `field` or `field=3 km` | Field, at a view: `Walk`, `30 m`, `300 m`, `3 km` or `Close` |
 
 ## Screen sizes and layout
 
