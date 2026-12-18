@@ -25,3 +25,11 @@ defineFamily({
   genes: { girth: [0.0022, 0.0042], spread: [0.2, 0.9], holes: [0.2, 1], coverDensity: [0.7, 1.3], coverLength: [0.8, 1.3] },
   headSize: 0.02, build: colony(1.2), skins: { plain: 4, mottled: 2, spotted: 1 }, nouns: ['fan', 'net', 'lace', 'veil', 'whip'],
 })
+
+defineFamily({
+  id: 'driftcoral', name: 'Driftcorals', habitat: 'reef', echo: 'colony corals', water: true,
+  about: 'Grown by the water itself: each grain the current brings is taken by the nearest polyp, which grows a step towards it. Pitted flesh, flower polyps on long stalks.',
+  height: [0.3, 1.8], form: { driftAntler: 3, driftBracket: 2, driftColumn: 2, driftMound: 2 }, stem: { pitted: 1 }, cover: { flowerPolyps: 1 }, tip: { driftKnob: 1 }, growth: { none: 1 },
+  genes: { spread: [0.2, 0.9], wander: [0.2, 0.8], coverDensity: [0.6, 1.4], coverLength: [0.7, 1.4], drift: [0, 1, 0.5, 'Drift', 'shape'], stick: [0, 1, 0.5, 'Stickiness', 'shape'], grasp: [0, 1, 0.5, 'Reach', 'shape'], shade: [0, 1, 0.5, 'Reach for light', 'shape'], bulk: [0, 1, 0.5, 'Thickness', 'shape'] },
+  headSize: 0.02, build: colony(1), skins: { plain: 5, mottled: 1 }, nouns: ['coral', 'polyp', 'drift', 'mound', 'reef'],
+})
