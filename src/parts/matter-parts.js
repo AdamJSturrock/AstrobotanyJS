@@ -33,16 +33,19 @@ function pick(m, sf, rng, face) {
   // How far along its part the spot is: between the three corners when they otherwise move alike, so a part on a swinging arm swings
   // exactly as the skin under it does.
   const host = v[w[0] > w[1] ? (w[0] > w[2] ? 0 : 2) : (w[1] > w[2] ? 1 : 2)], R = m.rootA, B = m.bindA, S = m.skinA
-  const alike = (i, j) => { for (let k = 0; k < 7; k++) if (R[i * 7 + k] !== R[j * 7 + k]) return false; return B[i * 4] === B[j * 4] && B[i * 4 + 1] === B[j * 4 + 1] && B[i * 4 + 2] === B[j * 4 + 2] && B[i * 4 + 3] === B[j * 4 + 3] }
-  const along = alike(a, b) && alike(a, c) ? S[a * 4 + 3] * w[0] + S[b * 4 + 3] * w[1] + S[c * 4 + 3] * w[2] : S[host * 4 + 3]
-  return { p, n, v: host, along, kind: sf.kind[t] }
+  const skin = v.every(u => !R[u * 7 + 6] && (P[u * 3] - R[u * 7]) ** 2 + (P[u * 3 + 1] - R[u * 7 + 1]) ** 2 + (P[u * 3 + 2] - R[u * 7 + 2]) ** 2 < 1e-10)
+  const sameBind = (i, j) => B[i * 4] === B[j * 4] && B[i * 4 + 1] === B[j * 4 + 1] && B[i * 4 + 2] === B[j * 4 + 2] && B[i * 4 + 3] === B[j * 4 + 3]
+  const alike = (i, j) => { for (let k = 0; k < 7; k++) if (R[i * 7 + k] !== R[j * 7 + k]) return false; return sameBind(i, j) }
+  const along = ((alike(a, b) && alike(a, c)) || (skin && sameBind(a, b) && sameBind(a, c))) ? S[a * 4 + 3] * w[0] + S[b * 4 + 3] * w[1] + S[c * 4 + 3] * w[2] : S[host * 4 + 3]
+  return { p, n, v: host, along, kind: sf.kind[t], skin }
 }
 /** Give the vertices written since `from` the motion of the spot q grows from (its host vertex, at the spot's own along). swing > 0:
  *  a part hanging from a still stem also sways by itself, from 0 at the spot to its full swing at `length` away, with its own rhythm. */
 function stick(m, q, from, swing = 0, length = 1, phase = 0) {
   const R = m.rootA, B = m.bindA, S = m.skinA, P = m.posA, v = q.v, p0 = q.p, own = swing > 0 && !R[v * 7 + 6] && !B[v * 4 + 2] && q.along < 0.004
   for (let i = from; i < m.n; i++) {
-    for (let k = 0; k < 7; k++) R[i * 7 + k] = R[v * 7 + k]
+    if (q.skin) { R[i * 7] = P[i * 3]; R[i * 7 + 1] = P[i * 3 + 1]; R[i * 7 + 2] = P[i * 3 + 2]; R[i * 7 + 3] = 0; R[i * 7 + 4] = 1; R[i * 7 + 5] = 0; R[i * 7 + 6] = 0 }
+    else for (let k = 0; k < 7; k++) R[i * 7 + k] = R[v * 7 + k]
     B[i * 4] = B[v * 4]; B[i * 4 + 1] = B[v * 4 + 1]
     if (own) { B[i * 4 + 2] = swing; S[i * 4 + 3] = clamp(Math.hypot(P[i * 3] - p0[0], P[i * 3 + 1] - p0[1], P[i * 3 + 2] - p0[2]) / length); B[i * 4 + 3] = phase }
     else { B[i * 4 + 2] = B[v * 4 + 2]; S[i * 4 + 3] = q.along; B[i * 4 + 3] = B[v * 4 + 3] }
@@ -68,12 +71,15 @@ function roomOf(m, H) {
       const P = m.posA, R = m.rootA, B = m.bindA, S = m.skinA, v = q.v, part = R[v * 7 + 6], me = id[v], f0 = B[v * 4], h0 = B[v * 4 + 1], a0 = S[v * 4 + 3], close = (H * 0.015) ** 2, reach = ext + gap, K = Math.ceil(reach / cell), cx = Math.floor(q.p[0] / cell), cy = Math.floor(q.p[1] / cell), cz = Math.floor(q.p[2] / cell), x = q.p[0], y = q.p[1], z = q.p[2]
       let best = reach, k = 0
       // Kin: sways with the host, pivots close by and sits as far along, so the two beat and breathe alike.
+      const skinOf = o => (P[o * 3] - R[o * 7]) ** 2 + (P[o * 3 + 1] - R[o * 7 + 1]) ** 2 + (P[o * 3 + 2] - R[o * 7 + 2]) ** 2 < 1e-10
       const kin = o => B[o * 4] === f0 && B[o * 4 + 1] === h0 && R[o * 7 + 6] === part && Math.abs(S[o * 4 + 3] - a0) < 0.25 && (R[o * 7] - R[v * 7]) ** 2 + (R[o * 7 + 1] - R[v * 7 + 1]) ** 2 + (R[o * 7 + 2] - R[v * 7 + 2]) ** 2 < close
-      const near = list => { for (let j = 0; j < list.length; j++) { const o = list[j]; if (id[o] === me || (lean && kin(o))) continue; const e = Math.hypot(P[o * 3] - x, P[o * 3 + 1] - y, P[o * 3 + 2] - z); if (e < best) best = e } }
+      // On a stem, skip vertices of the same stem (same phase, nearby flex, same kind) but keep clear of other stems (e.g. kelp fronds on a stipe).
+      const sameStem = o => q.skin ? skinOf(o) : (!skinOf(o) && Math.abs(B[o * 4 + 2] - B[v * 4 + 2]) < 1e-4 && Math.abs(B[o * 4 + 1] - h0) < 0.01 && Math.abs(B[o * 4] - f0) < 0.12)
+      const near = (list, stemCheck = false) => { for (let j = 0; j < list.length; j++) { const o = list[j]; if (id[o] === me || (lean && kin(o)) || (stemCheck && sameStem(o))) continue; const e = Math.hypot(P[o * 3] - x, P[o * 3 + 1] - y, P[o * 3 + 2] - z); if (e < best) best = e } }
       for (const [dx, dy, dz, s] of shells(K)) {
         if (s > k) { if (best <= k * cell) break; k = s }
         const cl = grid.get(key3(cx + dx, cy + dy, cz + dz)); if (!cl || (!cl.mixed && cl.own === me)) continue
-        near(cl.part); if (part) near(cl.stem)
+        near(cl.part); near(cl.stem, !part)
       }
       const f = (best - gap) / ext; return f >= 1 ? 1 : f >= least ? f : 0
     },
@@ -159,6 +165,7 @@ export function addParts(ctx, m, d, s) {
     // parts, and froth round the foot. Each sits half sunk in what it grows on, so it touches.
     const kind3 = s.foam, rs = { foam: [0.005, 0.011], spawn: [0.008, 0.016], soap: [0.014, 0.035] }[kind3].map(x => x * H * (0.7 + d.bubbly * 0.5)), sides = ctx.detail > 0.6 ? 7 : 5, prof = ctx.detail > 0.6 ? BALL6 : BALL
     const bubble = (q, from, r0, film, egg) => {
+      if (!q.skin && !R[q.v * 7 + 6]) r0 = Math.min(r0, Math.max(girth(q.v) * 1.5, H * 0.008))
       const r = r0 * fit(q, r0 * 1.9); if (!r) return
       const c = mad(q.p, q.n, r * (q.kind === 1 ? 0.8 : 0.45)) // half sunk in flesh, only just touching a petal so it does not show through
       turned(m, c, q.n, r, prof, { sides, paint: () => m.ink(film, 1).skin(kind3 === 'soap' ? 0.95 : 0.88, 1, kind3 === 'soap' ? 0.9 : 0.35).glow() })

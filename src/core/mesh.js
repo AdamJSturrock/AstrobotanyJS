@@ -169,8 +169,19 @@ export class PlantMesh {
     // when the body has moved further with the one under it than the piece moves with the body, else the piece rides its own
     // body alone (a crystal on a beating disc, a head on a stalk).
     const far = r => Math.hypot(...r.side) + Math.hypot(...r.tall)
+    // Whether a stem piece has more than one pivot (a centre-line tube or skin-rooted surface, not one body swelling about a single point).
+    const multiPivot = s => s.line ??= s.verts.some(i => R[i * 7] !== R[s.first * 7] || R[i * 7 + 1] !== R[s.first * 7 + 1] || R[i * 7 + 2] !== R[s.first * 7 + 2])
     const onto = (at, o, busy) => {
-      if (!R[at * 7 + 6]) { const deep = solveStem(pieces[pieceOf[at]], busy), sway = [B[at * 4], B[at * 4 + 1]]; return deep && (deep.stem || far(deep) > Math.hypot(...o)) ? { side: o.map((v, c) => v + deep.side[c]), tall: deep.tall, stem: deep.stem, flex: deep.flex, beat: deep.beat, quiet: deep.quiet, sway } : { side: o, tall: [0, 0, 0], stem: true, flex: sway[0], beat: 0, quiet: false, sway } }
+      if (!R[at * 7 + 6]) {
+        const body = pieces[pieceOf[at]], deep = solveStem(body, busy), sway = [B[at * 4], B[at * 4 + 1]], t = at * 7
+        // A stem vertex rooted on its own skin (P === R) does not swell about its pivot; on a centre-line stem (one pivot per ring),
+        // an offset along the limb between rings is not swelling either, only the radial share along P - R.
+        const ux = P[at * 3] - R[t], uy = P[at * 3 + 1] - R[t + 1], uz = P[at * 3 + 2] - R[t + 2], thick = Math.hypot(ux, uy, uz), ol = Math.hypot(...o)
+        let d = o
+        if (thick < floor * 0.05) d = [0, 0, 0]
+        else if (ol > 0 && multiPivot(body)) { const proj = o[0] * ux + o[1] * uy + o[2] * uz; if (Math.abs(proj) < ol * thick * 0.7 || ol > thick * 1.15) { const k = Math.max(-1.5, Math.min(1.5, proj / (thick * thick))); d = [ux * k, uy * k, uz * k] } }
+        return deep && (deep.stem || far(deep) > Math.hypot(...d)) ? { side: d.map((v, c) => v + deep.side[c]), tall: deep.tall, stem: deep.stem, flex: deep.flex, beat: deep.beat, quiet: deep.quiet, sway } : { side: d, tall: [0, 0, 0], stem: true, flex: sway[0], beat: 0, quiet: false, sway }
+      }
       const body = groupOf[at], deep = solve(body, busy), sway = deep ? deep.sway : [B[at * 4], B[at * 4 + 1]], [side, tall] = split(o, at)
       return deep && far(deep) > Math.hypot(...o) ? { side: side.map((v, c) => v + deep.side[c]), tall: tall.map((v, c) => v + deep.tall[c]), stem: deep.stem, flex: deep.flex, beat: deep.beat, quiet: deep.quiet, sway }
         : { side, tall, stem: false, flex: sway[0], beat: beatOf(at, sway), quiet: stillOf(body), sway }
