@@ -305,7 +305,7 @@ export function buildSoapbloom(ctx, m) {
 function opalFrond(ctx, m, base, dir, L, W, {
   arch = 0.8, pairs = 12, lobes = 4, seed = 0, phase = 0, flex0 = 0.05, rainbow, palmate = false,
 }) {
-  const { rng, pal, height: H } = ctx, N = ctx.k(18, 8)
+  const { rng, pal, height: H } = ctx, N = ctx.k(18, 8), black = ctx.once('opal-body', r => r.chance(0.45))
   const hl = Math.hypot(dir[0], dir[2]), out = hl > 1e-4 ? [dir[0] / hl, 0, dir[2] / hl] : [1, 0, 0], side = [-out[2], 0, out[0]], pts = []
   let p = base, d = norm(dir)
   for (let i = 0; i <= N; i++) {
@@ -358,12 +358,13 @@ function opalFrond(ctx, m, base, dir, L, W, {
           const mid = 1 - smooth(0, 0.16, x), edge = smooth(0.8, 1, x)
           const [c1, , cid] = cells(pp[0] / H * 16 + seed, pp[1] / H * 16, pp[2] / H * 16)
           const fire = smooth(0.44, 0.14, c1)
-          const opalBase = mixc(pal.discAt(clamp(0.35 + f * 0.4 + v * 0.25)), pal.rim, 0.42)
           const flash = rainbow(cid * 1.9 + along * 1.1 + x * 0.35 + seed * 0.2)
-          const col = mixc(opalBase, flash, 0.48 + fire * 0.46)
           const vein = Math.abs(Math.sin((v * lobes - x * 0.8) * Math.PI)) ** 14 * (1 - x * 0.4)
-          const glow = clamp(mid * 0.52 + vein * 0.32 + edge * 0.35 + fire * 0.22) * ctx.lit
-          m.flex(L * 0.24, along, phase).skin(0.58, 0.98, 0.96)
+          // Milky opal shows its colour through a pale body; black opal burns its flashes out of a dark one.
+          const opalBase = black ? mixc(pal.base, [0.015, 0.015, 0.025], 0.55) : mixc(pal.discAt(clamp(0.35 + f * 0.4 + v * 0.25)), pal.rim, 0.42)
+          const col = black ? mixc(opalBase, tint(flash, 1.15), 0.18 + fire * 0.8) : mixc(opalBase, flash, 0.48 + fire * 0.46)
+          const glow = clamp(black ? fire * 0.5 + vein * 0.25 + edge * 0.18 : mid * 0.3 + vein * 0.3 + edge * 0.3 + fire * 0.2) * ctx.lit
+          m.flex(L * 0.24, along, phase).skin(black ? 0.22 : 0.58, 0.98, black ? 0.7 : 0.96)
             .ink(ctx.mark(col, pp, along), 0.72 + 0.28 * v)
             .glow(fire > 0.55 ? pal.glow2 : pal.glow, glow)
         },
@@ -403,7 +404,6 @@ export function buildOpalfern(ctx, m) {
   const lobes = ctx.once('lobes', r => r.int(3, 6)), arch = g.arch ?? 0.8
 
   let crownBase = [0, H * 0.03, 0], flex0 = 0.04
-  groundRoots(ctx, m, foot(H * 0.12))
 
   // Short armored fern-trunk for tree form, or dark scaly rhizome dome for ground rosettes.
   if (kind === 'tree') {
@@ -418,19 +418,32 @@ export function buildOpalfern(ctx, m) {
       color: (t, T) => tint(pal.stemAt(0.08 + T * 0.4), 0.75),
     })
     crownBase = sk.tips[0].p; flex0 = 0.25
-  } else {
-    const hr = H * 0.075
-    m.at(safeFrame([0, hr * 0.45, 0], UP), hr)
-    surface(m, ctx.k(18, 8), ctx.k(10, 5), (u, v) => {
-      const a = u * TAU, b = v * Math.PI, k = 1 + 0.12 * Math.sin(a * 7 + v * 8) * Math.sin(b)
-      return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * 0.65, Math.sin(a) * Math.sin(b) * k]
-    }, {
-      loop: true,
-      paint: (u, v) => m.flex(0).skin(0.2, 0.65, 0.25).ink(pal.base, 0.6 + 0.4 * v).glow(),
-    })
-    m.at()
-  }
+    groundRoots(ctx, m, sk)
+  } else groundRoots(ctx, m, foot(H * 0.065)) // out of the rhizome dome, not beside it
 
+  // Everything above the roots is one part pivoting on the crown: when it beats the whole fern draws in and rises,
+  // in winter it dies back to its heart, and no frond slides through the next.
+  m.at().bind(flex0, 0)
+  holdPivot(m, crownBase, UP, () => {
+    if (kind !== 'tree') {
+      const hr = H * 0.075
+      m.at(safeFrame([0, hr * 0.45, 0], UP), hr)
+      surface(m, ctx.k(18, 8), ctx.k(10, 5), (u, v) => {
+        const a = u * TAU, b = v * Math.PI, k = 1 + 0.12 * Math.sin(a * 7 + v * 8) * Math.sin(b)
+        return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b) * 0.65, Math.sin(a) * Math.sin(b) * k]
+      }, {
+        loop: true,
+        paint: (u, v) => m.flex(0).skin(0.2, 0.65, 0.25).ink(pal.base, 0.6 + 0.4 * v).glow(),
+      })
+      m.at()
+    }
+    opalCrown(ctx, m, { kind, crownBase, flex0, rainbow, a0, nFronds, pairs, lobes, arch })
+  })
+  m.at()
+}
+
+function opalCrown(ctx, m, { kind, crownBase, flex0, rainbow, a0, nFronds, pairs, lobes, arch }) {
+  const { rng, g, pal, height: H } = ctx
   const frondLen = H * (kind === 'tree' ? 0.68 : 0.92)
   if (kind === 'fan') {
     const nFans = clamp(Math.round(nFronds * 0.45), 3, 6)
