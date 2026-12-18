@@ -135,7 +135,7 @@ export function facing(o, dir, face = UP) {
  * A thread: stamen, corona filament, style or whisker. Starts at p heading d, L long. droop pulls it down, curl rolls its end,
  * wave makes it snake. head: a profile name from PROFILES or 'anther'. ink(t) colour along it. Returns the end and its direction.
  */
-export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, curl = 0, wave = 0, steps = 10, head = null, headSize = 2.5, ink, headInk, glow = 0, headGlow = 0, phase = 0, sway = 0.25, sides = 5, cap = 'round', axis, goal, pull = 0 } = {}) {
+export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, curl = 0, wave = 0, steps = 10, head = null, headSize = 2.5, ink, headInk, glow = 0, headGlow = 0, phase = 0, sway = 0.25, sides = 5, cap = 'round', axis, goal, pull = 0, pivot } = {}) {
   const pts = [], ax = axis ?? perp(d), q = phase * 9.7; let dir = norm(d)
   for (let i = 0; i <= steps; i++) {
     const t = i / steps; pts.push(p); p = mad(p, dir, L / steps)
@@ -145,7 +145,7 @@ export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, c
     if (wave) dir = norm(add(dir, mul(cross(dir, ax), Math.sin(t * 8 + q) * wave * 3 / steps)))
   }
   const e = pts[steps], ed = norm(sub(e, pts[steps - 1])), lit = ctx.lit
-  m.at()
+  pivot ? hold(m, ...pivot) : m.at()
   tube(m, pts, { sides: ctx.sides(sides), radius: t => r * (1 - t * taper), cap: head ? 'none' : cap, paint: t => m.flex(sway * L, t, phase).ink(ink(t), 0.55 + 0.45 * t).glow(ctx.pal.glow, t ** 3 * glow * lit) })
   if (head) {
     m.flex(sway * L, 1, phase)
