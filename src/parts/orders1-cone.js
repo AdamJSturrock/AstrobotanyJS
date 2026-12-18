@@ -3,7 +3,7 @@ import { add, clamp, cross, GOLDEN, mad, mix, mul, norm, perp, smooth, sub, TAU 
 import { fbm } from '../core/noise.js'
 import { PROFILES, tube, turned } from '../core/shapes.js'
 import { limbTube } from './stems.js'
-import { mixc, scale, slab } from './orders1.js'
+import { hold, mixc, scale, slab } from './orders1.js'
 
 /** Smooth grey bark with pale lenticels, glossy where it is young. */
 export function bark(ctx, m, sk) {
@@ -58,7 +58,8 @@ function cone(ctx, m, c, up, L, r, n, open, { phase, amp, along, ripe = 0, stame
 /** One flower at a branch tip. stage: bud, open or fruit. R: its radius. o: shared flower options. */
 export function conebloom(ctx, m, f, R, o, stage, { phase = 0 } = {}) {
   const { rng } = ctx, up = f.y, x0 = perp(up), z0 = cross(up, x0), amp = R * 0.15, a0 = rng.range(0, TAU)
-  m.at()
+  // Neck, tepals, cone, scales and the seeds on their silk are one body about the twig tip, so a beat moves them together.
+  hold(m, f.o, up)
   // A short knobbed neck lifts the flower off its twig.
   tube(m, [mad(f.o, up, -R * 0.05), mad(f.o, up, R * 0.12)], { sides: ctx.sides(8), radius: t => R * (0.07 + 0.05 * t), paint: () => m.flex(0).skin(0.3, 0.5).ink(ctx.pal.stemAt(0.8)).glow() })
   const c = mad(f.o, up, R * 0.12)
@@ -67,6 +68,6 @@ export function conebloom(ctx, m, f, R, o, stage, { phase = 0 } = {}) {
     for (let i = 0; i < k; i++) { const a = a0 + (i + w * 0.5) / k * TAU + rng.range(-0.08, 0.08), out = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))); tepal(ctx, m, mad(c, out, R * 0.06), up, out, L * rng.range(0.92, 1.06), el + rng.range(-0.06, 0.06), stage === 'bud' ? -0.1 : o.bend * outer, o, 1 - outer, { phase: phase + i * 0.03, amp, along: 0.5 }) }
   }
   m.flex(amp, 0.5, phase)
-  if (stage === 'bud') return
-  cone(ctx, m, c, up, R * (stage === 'fruit' ? 0.75 : 0.5), R * (stage === 'fruit' ? 0.2 : 0.14), ctx.count(stage === 'fruit' ? 70 : 46), stage === 'fruit' ? 1.05 : o.open, { phase, amp, along: 0.5, ripe: stage === 'fruit' ? 0.5 : 0, stamens: stage === 'fruit' ? 0 : ctx.count(50) })
+  if (stage !== 'bud') cone(ctx, m, c, up, R * (stage === 'fruit' ? 0.75 : 0.5), R * (stage === 'fruit' ? 0.2 : 0.14), ctx.count(stage === 'fruit' ? 70 : 46), stage === 'fruit' ? 1.05 : o.open, { phase, amp, along: 0.5, ripe: stage === 'fruit' ? 0.5 : 0, stamens: stage === 'fruit' ? 0 : ctx.count(50) })
+  m.at()
 }

@@ -357,7 +357,7 @@ defineFamily({
     const tips = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]), R = H * { tree: 0.085, shrub: 0.065, giant: 0.12 }[plan] * g.bloomSize / Math.max(1, Math.sqrt(tips.length) * 0.3)
     tips.forEach((t, i) => {
       const stage = rng.weighted({ bud: 1, open: 3, fruit: 1 }), up = norm(add(t.dir, [0, 1.2, 0]))
-      if (rng.chance(g.leafy)) for (let k = 0, n = plan === 'giant' ? rng.int(5, 8) : rng.int(3, 6); k < n; k++) { const a = k / n * TAU + i, d = norm(add(fd(a), [0, plan === 'giant' ? 0.15 : -0.1, 0])); m.at().bind(t.flex, t.phase); blade(ctx, m, bladeFrame(sub(t.p, mul(up, R * 0.1)), d), H * (plan === 'giant' ? rng.range(0.2, 0.28) : rng.range(0.06, 0.09)), lo, { phase: t.phase + k * 0.1, amp: 0.1, along: [0.6, 1] }) }
+      if (rng.chance(g.leafy)) for (let k = 0, n = plan === 'giant' ? rng.int(5, 8) : rng.int(3, 6); k < n; k++) { const a = k / n * TAU + i, d = norm(add(fd(a), [0, plan === 'giant' ? 0.15 : -0.1, 0])); m.at().bind(t.flex, t.phase); blade(ctx, m, bladeFrame(sub(t.p, mul(up, R * 0.1)), d), H * (plan === 'giant' ? rng.range(0.2, 0.28) : rng.range(0.06, 0.09)), lo, { phase: t.phase + k * 0.1, amp: 0.1, along: [0.6, 1], pivot: [sub(t.p, mul(up, R * 0.1)), up] }) }
       if (i < 20) { m.at().bind(t.flex, t.phase); conebloom(ctx, m, frame(t.p, up), R * rng.range(0.85, 1.12), fo, stage, { phase: t.phase }) }
     })
   },
