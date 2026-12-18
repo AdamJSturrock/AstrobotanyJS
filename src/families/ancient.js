@@ -9,7 +9,7 @@ import { ride } from '../parts/ride.js'
 import { ball } from '../parts/swell.js'
 import {
   antlerFrond, carpetBase, carpetBeadCluster, carpetClump, carpetCrust, carpetTrumpet, clubTuft,
-  diamondTube, eggBeater, forkedWhorl, gemCup, holdfast, hornHost, miniCoralTuft, pixieCup,
+  asStem, diamondTube, eggBeater, forkedWhorl, gemCup, holdfast, hornHost, miniCoralTuft, pixieCup,
   raftPad, renderHost, resurrectRosette, ruinHost, shieldFrond, sporeThread, starTuft,
   stigmariaRoots, stoneBoulder, stoneCrust, stoneCup, strobilus, thallusRibbon, vineLeaf,
   wortParasol,
@@ -739,7 +739,7 @@ defineFamily({
         }
       }
       pts.forEach((p, idx) => { if (idx % 2 === 0) laid.push({ p, ph }) })
-      cords.push({ path, along0, end, ph, level })
+      cords.push({ path, pts, along0, end, ph, level })
       if (level < 3) {
         const kids = rng.int(1, 2) + (level === 0 && rng.chance(0.45) ? 1 : 0)
         for (let k = 0; k < kids; k++) {
@@ -797,12 +797,13 @@ defineFamily({
         const sideSign = idx % 2 ? 1 : -1
         // Blade faces lightDir blended with outward stone normal so leaves shingle toward the light without clipping stone.
         const face = norm(add(mul(s.n, 0.65), mul(lightDir, 0.55)))
-        const growY = norm(sub(add(mul(latN, sideSign * 0.85), add(mul(stemD, 0.42), [0, 0.25, 0])), mul(face, dot(add(mul(latN, sideSign * 0.85), mul(stemD, 0.42)), face) * 0.7)))
+        const growY = norm(add(sub(add(mul(latN, sideSign * 0.85), add(mul(stemD, 0.42), [0, 0.25, 0])), mul(face, dot(add(mul(latN, sideSign * 0.85), mul(stemD, 0.42)), face) * 0.7)), mul(s.n, 0.22))) // standing a little off the wall, so a curved stone does not catch its tip
         const z = norm(sub(face, mul(growY, dot(face, growY)))), x = cross(growY, z)
         if (len(x) < 1e-4) continue
         const sz = H * g.leafSize * rng.range(0.68, 1.18) * (1.14 - c.level * 0.14)
         m.bind(0, c.ph)
-        vineLeaf(ctx, m, { o: mad(s.p, s.n, r0 * 0.75), x: norm(x), y: growY, z }, sz, leafStyle, { phase: c.ph + i * 0.03, tone: rng.range(-0.08, 0.14) })
+        // From the cord's own centreline: the blade begins 0.12 of its size out, so it is set back to begin inside the cord.
+        vineLeaf(ctx, m, { o: mad(c.pts[Math.min(i, c.pts.length - 1)], growY, -sz * 0.1), x: norm(x), y: growY, z }, sz, leafStyle, { phase: c.ph + i * 0.03, tone: rng.range(-0.08, 0.14) })
       }
     }
     // Delicate hanging vine curtains draping down across arch openings and broken stone edges.
@@ -814,9 +815,10 @@ defineFamily({
       const maxL = Math.max(H * 0.12, anchor.p[1] - H * 0.05)
       const cLen = Math.min(maxL, H * rng.range(0.24, 0.48))
       m.at().bind(0, i / Math.max(1, nCurt))
-      arm(ctx, m, mad(anchor.p, anchor.n, r0), norm([anchor.n[0] * 0.35, -1, anchor.n[2] * 0.35]), cLen, r0 * 0.58, {
+      const from = m.n, line = arm(ctx, m, mad(anchor.p, anchor.n, r0), norm([anchor.n[0] * 0.35, -1, anchor.n[2] * 0.35]), cLen, r0 * 0.58, {
         kind: i % 2 ? 'bead' : 'thread', phase: i / Math.max(1, nCurt), goal: [0, -1, 0], pull: 3.2, wob: 0.18, sway: 0.24,
       })
+      asStem(m, from, line) // it hangs: sways and swells, never stretches down the wall
     }
     m.at()
   },
@@ -841,16 +843,15 @@ defineFamily({
     renderHost(ctx, m, S, { cell: R / (ctx.detail > 0.6 ? 19 : 10), o: S.o, wood: false, cut: true, strata: 0.65 })
     const placed = []
     // Pick well-distributed upward- and shoulder-facing points on the boulder skin.
-    const findSpot = (ang, elev, minGap, minY = H * 0.08, minNy = 0.08) => {
-      for (let t = 0; t < 12; t++) {
-        const a = ang + t * 0.45, q = elev + t * 0.04
+    const findSpot = (ang, elev, minGap, minY = H * 0.08, minNy = 0.08, any = true) => {
+      for (let t = 0; t < 30; t++) {
+        const a = ang + t * 0.45, q = elev + (t % 12) * 0.04 + Math.floor(t / 12) * 0.13
         const guess = [Math.cos(a) * R * 1.45 * Math.sin(q), R * (0.45 + 1.35 * Math.cos(q)), Math.sin(a) * R * 1.45 * Math.sin(q)]
         const hit = S.pull(guess)
-        if (hit.p[1] < minY || hit.n[1] < minNy) continue
-        if (!placed.some(u => dist(u, hit.p) < minGap)) return hit
+        if (hit.p[1] < minY || hit.n[1] < minNy || Math.abs(S.f(...hit.p)) > R * 0.01) continue // only points truly on the stone
+        if (!placed.some(u => dist(u.p, hit.p) < minGap + u.r)) return hit // clear of what is already there and of its reach
       }
-      const fallback = S.pull([Math.cos(ang) * R * 0.4, R * 1.8, Math.sin(ang) * R * 0.4])
-      return { p: [fallback.p[0], Math.max(minY, fallback.p[1]), fallback.p[2]], n: fallback.n }
+      return any ? S.pull([Math.cos(ang) * R * 0.4, R * 1.8, Math.sin(ang) * R * 0.4]) : null // on the stone, never lifted off it; or nowhere if it must keep clear
     }
     // 1. Lobed boulder-hugging lichen crusts with contrasting glowing apothecia discs.
     const nCrusts = Math.round(g.crusts)
@@ -862,21 +863,22 @@ defineFamily({
     const nRos = Math.round(g.rosettes)
     for (let i = 0; i < nRos; i++) {
       const isHero = i === 0
-      const hit = isHero ? findSpot(rng.range(0, TAU), 0.16, R * 0.1, H * 0.22, 0.35) : findSpot(i * GOLDEN + 0.5, rng.range(0.32, 0.92), R * 0.34, H * 0.16, 0.22)
-      placed.push(hit.p)
-      const rosR = R * (isHero ? rng.range(0.38, 0.48) : rng.range(0.18, 0.3))
-      const localOpen = clamp(g.open + rng.range(-0.14, 0.14))
-      resurrectRosette(ctx, m, mad(hit.p, hit.n, R * 0.012), hit.n, rosR, localOpen, {
+      const hit = isHero ? findSpot(rng.range(0, TAU), 0.16, R * 0.1, H * 0.22, 0.35) : findSpot(i * GOLDEN + 0.5, rng.range(0.32, 0.92), R * 0.34, H * 0.16, 0.22, false)
+      const rosR = R * (isHero ? rng.range(0.38, 0.48) : rng.range(0.18, 0.3)), localOpen = clamp(g.open + rng.range(-0.14, 0.14))
+      if (!hit) continue
+      placed.push({ p: hit.p, r: rosR * 1.2 })
+      resurrectRosette(ctx, m, mad(hit.p, hit.n, -R * 0.015), hit.n, rosR, localOpen, { // its heart sunk in the stone, so it sits on it
         fronds: isHero ? 34 : 22, phase: i / nRos,
       })
     }
     // 3. Corrugated desert spore cups filled with glossy glowing spore-eggs on shoulders and ledges.
     const nCups = Math.round(g.cups)
     for (let i = 0; i < nCups; i++) {
-      const hit = findSpot(i * GOLDEN + 2.2, rng.range(0.45, 1.05), R * 0.18, H * 0.12, 0.15)
-      placed.push(hit.p)
+      const hit = findSpot(i * GOLDEN + 2.2, rng.range(0.45, 1.05), R * 0.18, H * 0.12, 0.15, false), cupR = R * rng.range(0.085, 0.145)
+      if (!hit) continue
       const up = norm(add(hit.n, [0, 0.65, 0]))
-      stoneCup(ctx, m, mad(hit.p, hit.n, -R * 0.01), up, R * rng.range(0.085, 0.145), g.open, { phase: i / nCups })
+      placed.push({ p: hit.p, r: cupR * 1.2 })
+      stoneCup(ctx, m, mad(hit.p, hit.n, -R * 0.01), up, cupR, g.open, { phase: i / nCups })
     }
     // On split boulders, a few fine glowing mineral-lichen veins trace out of the central fissure.
     if (kind === 'split') {

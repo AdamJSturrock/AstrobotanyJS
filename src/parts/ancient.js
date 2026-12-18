@@ -791,6 +791,16 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
 // (strictly < 4,000 triangles at detail 0.2!)
 // ============================================================================
 
+/** Make what was just written (from vertex `from` on) a stem round the line pts: each vertex swells about the nearest point of
+ *  its own line, so a hanging cord sways and swells but never stretches along itself when the plant beats. */
+export function asStem(m, from, pts) {
+  for (let i = from; i < m.n; i++) {
+    const x = m.posA[i * 3], y = m.posA[i * 3 + 1], z = m.posA[i * 3 + 2]; let b = pts[0], d = Infinity
+    for (const q of pts) { const e = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (e < d) { d = e; b = q } }
+    m.rootA.set([b[0], b[1], b[2], 0, 1, 0, 0], i * 7)
+  }
+}
+
 /** Height of a round ground surface as it is drawn (nu x nv grid, u round, v from its rim to its middle, outline rim(a), height h),
  *  not as the smooth field it samples: what stands on it stands on the triangles you see. */
 export const asDrawn = (cx, cz, nu, nv, rim, h) => (x, z) => {
@@ -1265,7 +1275,7 @@ export function resurrectRosette(ctx, m, p, n, R, open, { fronds = 28, phase = 0
   const nu = ctx.detail > 0.35 ? 6 : 4, nv = ctx.detail > 0.35 ? 11 : 6
   m.at(f, R).bind(0, phase)
   // Glowing dormant/awakened heart-eye at the rosette center.
-  turned(m, [0, 0.02, 0], [0, 1, 0], 0.16 * (0.6 + 0.5 * open), PROFILES.bead, {
+  turned(m, [0, -0.04, 0], [0, 1, 0], 0.16 * (0.6 + 0.5 * open), PROFILES.bead, {
     sides: ctx.sides(8), paint: v => m.flex(0.03, v, phase).skin(0.7, 0.8).ink(pal.throat).glow(pal.glow2, (0.35 + 0.6 * open) * ctx.lit),
   })
   for (let i = 0; i < k; i++) {
@@ -1319,7 +1329,8 @@ export function stoneCrust(ctx, m, p0, n0, R, pull, { lobes = 7, phase = 0 } = {
       const q = 1 - v, rim = smooth(0.76, 1, q), [f1, f2] = cells(wp[0] / R * 5 + seed, wp[1] / R * 5, wp[2] / R * 5)
       const crack = smooth(0.14, 0.02, f2 - f1)
       const c = pal.discAt(clamp(0.16 + q * 0.76)).map((x, i) => mix(x * (1 - crack * 0.35), pal.rim[i], rim * 0.65))
-      m.flex(R * 0.03, q, u).skin(0.45, 0.35).ink(ctx.mark(c, wp, q), 0.65 + 0.35 * q).glow(pal.glow, clamp(rim * 0.72 + crack * 0.25) * ctx.lit)
+      // Draped over the stone, it is pinned where it lies: it never beats across the rock or into its neighbours. Its rim lifts as one.
+      m.root(wp, [0, 1, 0], false).flex(R * 0.03, q, phase).skin(0.45, 0.35).ink(ctx.mark(c, wp, q), 0.65 + 0.35 * q).glow(pal.glow, clamp(rim * 0.72 + crack * 0.25) * ctx.lit)
     },
   })
   // Tiny contrasting saucer-shaped apothecia fruiting discs studded across the crust.
