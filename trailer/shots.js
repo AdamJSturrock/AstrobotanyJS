@@ -369,7 +369,7 @@ const ALL = [
 
   // ============================================================== The wall: one plant, then thousands
   {
-    id: 'grid', dur: 12, words: [word(2.3, 6.3, 'Infinite alien plants', 'word huge'), word(6.7, 11.9, 'Infinite possibilities', 'word huge'), word(7.6, 11.9, `${FAMILIES.size} families · ${Object.keys(PLANETS).length} worlds`)],
+    id: 'grid', dur: 12, words: [word(2.3, 6.3, 'Infinite alien plants', 'word huge'), word(6.7, 11.9, 'Infinite possibilities', 'word huge'), word(7.6, 11.9, `${FAMILIES.size} families · ${Object.keys(PLANETS).length} worlds`, 'word under')],
     async build(ctx) {
       // A wall of COLS x ROWS tiles, one plant on each. Every tile keeps regrowing a new plant from a pool, on its own beat. Close
       // up the tiles draw from a pool grown in detail; from far off, the same species grown coarse, so thousands stay cheap.
