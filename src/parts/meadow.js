@@ -103,6 +103,12 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
   m.thin(false)
 }
 
+/** A guard for points written in the mesh's current frame: anything that would sink below world height gy is lifted to it. */
+export function soilGuard(m, gy) {
+  const f = m.f, k = m.k, up = [f.x[1], f.y[1], f.z[1]], l2 = up[0] ** 2 + up[1] ** 2 + up[2] ** 2
+  return p => { const wy = f.o[1] + k * (f.x[1] * p[0] + f.y[1] * p[1] + f.z[1] * p[2]); return wy >= gy || l2 < 1e-9 ? p : add(p, mul(up, (gy - wy) / (k * l2))) }
+}
+
 /** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */
 export function heads(ctx, m, sk, { gap = 0.6, size = 1, mix: shuffle = false, most } = {}) {
   // `most` caps the count by detail; fewer heads come out larger, so a cloud of them keeps its mass far away

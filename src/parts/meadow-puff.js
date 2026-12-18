@@ -4,7 +4,7 @@ import { PROFILES, tube, turned } from '../core/shapes.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { around, blade, DOWN, few, out, shade, UP, walk } from './meadow.js'
+import { around, blade, DOWN, few, out, shade, soilGuard, UP, walk } from './meadow.js'
 import { shrub } from './meadow-ember.js'
 
 const tree = (G, levels) => Object.assign(G.done(), { levels })
@@ -61,11 +61,11 @@ export function puffLeaves(ctx, m, sk) {
     const N = l.nodes, n = per
     for (let j = 0; j < n; j++) {
       const t = mix(0.25, 0.9, (j + 0.5) / n), f = t * (N.length - 1), i = Math.min(N.length - 2, Math.floor(f)), q = N[i], p = lerp(N[i].p, N[i + 1].p, f - i), d = norm(sub(N[i + 1].p, N[i].p)), s = around(d, j * GOLDEN + rng.next()), ph = rng.next()
-      const rachis = walk(p, norm(add(s, mul(d, 0.6))), L, 4, (u, dd) => add(dd, mul(DOWN, o.droop * 0.15)))
+      const rachis = walk(p, norm(add(s, mul(d, 0.6))), L, 4, (u, dd) => add(dd, mul(DOWN, o.droop * 0.15)), H * 0.01)
       m.at().bind(q.flex, q.phase).skin(0.55, 0.45)
       for (let k = 0; k < o.pinnae * 2; k++) {
         const u = mix(0.2, 0.95, (Math.floor(k / 2) + 0.5) / o.pinnae), side = k % 2 ? 1 : -1, ri = Math.min(3, Math.floor(u * 4)), a = rachis[ri], b = rachis[ri + 1], base = lerp(a, b, u * 4 - ri), rd = norm(sub(b, a)), across = norm(cross(rd, UP)), lp = L * 0.45 * (1 - 0.4 * u)
-        const dir = norm(add(add(mul(across, side), mul(rd, 0.5)), mul(UP, o.fold * 0.6))), pts = [base, mad(base, dir, lp * 0.5), mad(base, add(dir, mul(DOWN, 0.15 * o.droop)), lp)]
+        const dir = norm(add(add(mul(across, side), mul(rd, 0.5)), mul(UP, o.fold * 0.6))), pts = [base, mad(base, dir, lp * 0.5), mad(base, add(dir, mul(DOWN, 0.15 * o.droop)), lp)].map(q => q[1] < H * 0.01 ? [q[0], H * 0.01, q[2]] : q)
         blade(m, pts, { width: v => lp * 0.18 * (1 - v * 0.6) * (0.35 + 0.65 * Math.abs(Math.sin(v * Math.PI * 5))), side: norm(cross(dir, UP)), cols, paint: (e, v, pp) => m.flex(L * 0.4, mix(0.2, 1, u) * 0.8 + v * 0.2, ph).ink(ctx.mark(shade(pal.leafAt(clamp(0.25 + u * 0.35 + v * 0.15 + o.tone)), 0.8 + 0.25 * e), pp, t), 0.6 + 0.4 * v).glow() })
       }
     }
@@ -109,8 +109,9 @@ Object.assign(ORGANS, {
   smokecloud(ctx, m, f, R) {
     const { rng, pal, lit } = ctx, o = ctx.once('smokecloud', r => ({ branches: r.int(6, 9), sub: r.int(3, 5), reach: r.range(2.2, 3.2), hairs: r.int(6, 12) })), ph = rng.next()
     m.at(f, R)
+    const soil = soilGuard(m, ctx.height * 0.01)
     const thread = (p, d, L, depth, along) => {
-      const pts = walk(p, d, L, ctx.k(5, 3), (t, dd) => add(dd, mul(rng.dir(), 0.25)))
+      const pts = walk(p, d, L, ctx.k(5, 3), (t, dd) => add(dd, mul(rng.dir(), 0.25))).map(soil)
       m.skin(0.7, 0.3); tube(m, pts, { sides: 3, radius: t => 0.025 * (1 - t * 0.6) / (depth + 1), cap: 'none', paint: t => m.flex(1, Math.min(1, along + t * 0.3), ph).ink(pal.threadAt(0.3 + t * 0.5 + depth * 0.15), 0.7).glow(pal.glow2, depth ? 0.25 * lit : 0) })
       const h = ctx.detail > 0.35 ? o.hairs : 1
       for (let i = 0; i < h; i++) { const t = (i + 0.5) / h, k = Math.min(pts.length - 1, Math.round(t * (pts.length - 1))), hd = norm(add(rng.dir(), d)); turned(m, pts[k], hd, L * 0.012, [[1, 0], [0.4, 12], [0, 24]], { sides: 3, paint: v => m.flex(1, Math.min(1, along + t * 0.3 + v * 0.1), ph).ink(pal.threadAt(0.6 + v * 0.4), 0.8).glow(pal.glow2, v * 0.6 * lit) }) }

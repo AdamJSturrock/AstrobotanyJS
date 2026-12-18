@@ -5,7 +5,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { across, around, few, lamina, out, shade, UP, walk } from './meadow.js'
+import { across, around, few, lamina, out, shade, soilGuard, UP, walk } from './meadow.js'
 
 /** A cane through given points, as a skeleton limb. */
 function cane(G, rng, pts, r0, r1, { from, depth = 0 } = {}) {
@@ -67,7 +67,7 @@ Object.assign(FORMS, {
     const G = new Grower(rng), H = g.height, n = Math.max(6, Math.round(g.arms * 1.6)), r = H * g.girth * 0.8
     for (let i = 0; i < n; i++) {
       const a = rng.range(0, TAU), q = rng.range(0, H * 0.3), L = H * rng.range(1, 1.6), l = G.limb([Math.cos(a) * q, 0, Math.sin(a) * q], out(a + rng.range(-1, 1), rng.range(0.3, 0.8)), L, { r0: r, r1: r * 0.35, steps: 14, wander: g.wander, bend: [across(a), -rng.range(2.6, 3.4)], tip: false })
-      l.cane = true; for (const q2 of l.nodes) q2.p[1] = Math.max(q2.p[1], q2.r * 1.1)
+      l.cane = true; for (const q2 of l.nodes) q2.p[1] = Math.max(q2.p[1], q2.r * 1.1, H * 0.035 * Math.min(1, q2.len / (H * 0.1)))
     }
     laterals(G, rng, g, rng.int(6, 10))
     return tangle(G, { kind: 'mat' })
@@ -127,11 +127,11 @@ Object.assign(ORGANS, {
     const { rng, pal, lit } = ctx, o = ctx.once('thornrose', r => ({ petals: r.pick([5, 5, 6, 7]), cup: r.range(0.15, 0.6), notch: r.range(0, 0.25), stamens: r.int(14, 26), ruffle: r.range(0, 0.12) })), ph = rng.next(), k = o.petals
     m.at(f, R).skin(0.4, 0.5)
     turned(m, [0, -0.25, 0], UP, 1, [[0.1, 0], [0.16, 0.12], [0.26, 0.24], [0.2, 0.3]], { sides: ctx.sides(8), paint: () => m.flex(0).ink(pal.stemAt(0.8), 0.7).glow() })
-    const nu = ctx.k(6, 3), nv = ctx.k(6, 3)
+    const nu = ctx.k(6, 3), nv = ctx.k(6, 3), soil = soilGuard(m, ctx.height * 0.005)
     for (let i = 0; i < k; i++) {
       const a0 = i / k * TAU + rng.range(-0.08, 0.08), span = TAU / k * 0.62
       m.skin(0.85, 0.45, 0.1)
-      surface(m, nu, nv, (u, v) => { const x = u * 2 - 1, w = Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15)) ** 0.6 * (1 - o.notch * Math.exp(-x * x * 20) * v ** 4), a = a0 + x * span * w, r = 0.1 + v * 0.95, y = o.cup * v * v + o.ruffle * Math.sin(x * 6 + i) * v * v; return [Math.cos(a) * r, y, Math.sin(a) * r] }, {
+      surface(m, nu, nv, (u, v) => { const x = u * 2 - 1, w = Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15)) ** 0.6 * (1 - o.notch * Math.exp(-x * x * 20) * v ** 4), a = a0 + x * span * w, r = 0.1 + v * 0.95, y = o.cup * v * v + o.ruffle * Math.sin(x * 6 + i) * v * v; return soil([Math.cos(a) * r, y, Math.sin(a) * r]) }, {
         thin: true, paint: (u, v) => { const x = u * 2 - 1, vein = Math.abs(Math.cos(x * 5)) ** 12; m.flex(0.35, v * 0.5, ph).ink(shade(pal.discAt(0.15 + v * 0.8), 0.8 + 0.3 * vein), 0.55 + 0.45 * v).glow(pal.glow, (1 - v) ** 2 * 0.4 * lit) },
       })
     }
