@@ -44,7 +44,7 @@ STEMS.petiole = (ctx, m, sk) => {
     limbTube(ctx, m, l, { sides: 10, dense: 2, section: a => 1 - 0.12 * Math.exp(-((a - Math.PI / 2) ** 2) * 6), swell: t => 1 + 0.25 * smooth(0.9, 1, t), color: (t, T, a) => { const c = pal.stemAt(clamp(0.1 + T * 0.75)); return shade(lerp(c, pal.top, 0.3 * Math.abs(Math.sin(a * 3))), mix(1, stripe, Math.exp(-((a - Math.PI / 2) ** 2) * 6))) } })
     if (!prickles) continue
     const n = ctx.count(30); m.skin(0.3, 0.5)
-    for (let i = 0; i < n; i++) { const t = rng.range(0.05, 0.85), f = t * (l.nodes.length - 1), j = Math.min(l.nodes.length - 2, Math.floor(f)), a = l.nodes[j], b = l.nodes[j + 1], p = lerp(a.p, b.p, f - j), d = norm(sub(b.p, a.p)), s = around(d, rng.range(0, TAU)), r = mix(a.r, b.r, f - j); m.bind(a.flex, a.phase).flex(0); turned(m, mad(p, s, r * 0.85), norm(add(s, mul(d, 0.5))), r * 0.25, [[1, 0], [0.5, 1.5], [0, 3.5]], { sides: 3, paint: v => m.ink(lerp(pal.stemAt(0.6), pal.rim, v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, v > 0.8 ? 0.3 * lit : 0) }) }
+    for (let i = 0; i < n; i++) { const t = rng.range(0.05, 0.85), f = t * (l.nodes.length - 1), j = Math.min(l.nodes.length - 2, Math.floor(f)), a = l.nodes[j], b = l.nodes[j + 1], p = lerp(a.p, b.p, f - j), d = norm(sub(b.p, a.p)), s = around(d, rng.range(0, TAU)), r = mix(a.r, b.r, f - j); m.bind(a.flex, a.phase).flex(0); turned(m, mad(p, s, r * 0.85), norm(add(s, mul(d, 0.5))), r * 0.25, [[0, -1], [1, 0], [0.5, 1.5], [0, 3.5]], { sides: 3, paint: v => m.ink(lerp(pal.stemAt(0.6), pal.rim, v * 0.6), 0.7 + 0.3 * v).glow(pal.glow2, v > 0.8 ? 0.3 * lit : 0) }) }
   }
 }
 
@@ -117,9 +117,10 @@ export function fanCrown(ctx, m, sk) {
   m.skin(0.6, 0.3)
   for (let i = 0; i < n; i++) {
     const l = feet[i % feet.length], q = l.nodes[0], d = norm(sub(l.nodes[2].p, q.p)), s = around(d, i * GOLDEN), y = norm(add(d, mul(s, 0.15))), x = norm(cross(y, s)), h = H * rng.range(0.04, 0.08), w = q.r * 1.5
-    m.at().bind(0, 0).flex(0)
+    // a sheath is part of the stalk it wraps: it swells with it round the same axis
+    m.at().bind(q.flex, q.phase).flex(0)
     sheet(m, ctx.detail > 0.4 ? 6 : 3, ctx.detail > 0.4 ? 4 : 2, (u, v) => { const a = (u * 2 - 1) * 1.9, r = w * (1 - 0.4 * v) * (1 + 0.25 * v * v), p = add(add(q.p, mul(y, v * h)), add(mul(s, Math.cos(a) * r), mul(x, Math.sin(a) * r))); return [p[0], Math.max(p[1], H * 0.003), p[2]] }, {
-      paint: (u, v) => m.ink(lerp(pal.base, pal.stemAt(0.3), 0.3 + 0.5 * v), 0.45 + 0.4 * v).glow(),
+      paint: (u, v, p) => m.root(mad(q.p, d, dot(sub(p, q.p), d)), d, false).ink(lerp(pal.base, pal.stemAt(0.3), 0.3 + 0.5 * v), 0.45 + 0.4 * v).glow(),
     })
   }
   m.at()

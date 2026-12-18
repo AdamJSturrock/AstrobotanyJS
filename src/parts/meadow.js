@@ -102,9 +102,12 @@ export function sheet(m, nu, nv, pos, { mask, paint }) {
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(pos(i / nu, j / nv))
   const at = (i, j) => P[clamp(j, 0, nv) * cols + clamp(i, 0, nu)]
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const n = cross(sub(at(i, j + 1), at(i, j - 1)), sub(at(i + 1, j), at(i - 1, j))), l = Math.hypot(...n); N.push(l > 1e-12 ? mul(n, 1 / l) : [0, 0, 1]) }
-  m.thin(true); const base = m.n
-  for (let k = 0; k < P.length; k++) { const p = P[k], n = N[k]; paint?.((k % cols) / nu, Math.floor(k / cols) / nv, p, n); m.v(p[0], p[1], p[2], n[0], n[1], n[2]) }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (mask?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = base + j * cols + i; m.quad(a, a + cols, a + cols + 1, a + 1) }
+  // only the corners of kept quads are written: a point left alone inside a hole would be a loose speck of the plant
+  const quads = [], used = new Int32Array(P.length).fill(-1)
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (mask?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = j * cols + i; quads.push(a); for (const k of [a, a + cols, a + cols + 1, a + 1]) used[k] = 0 }
+  m.thin(true)
+  for (let k = 0; k < P.length; k++) { if (used[k] < 0) continue; const p = P[k], n = N[k]; paint?.((k % cols) / nu, Math.floor(k / cols) / nv, p, n); used[k] = m.v(p[0], p[1], p[2], n[0], n[1], n[2]) }
+  for (const a of quads) m.quad(used[a], used[a + cols], used[a + cols + 1], used[a + 1])
   m.thin(false)
 }
 
