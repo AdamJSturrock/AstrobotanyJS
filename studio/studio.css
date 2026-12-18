@@ -8,7 +8,11 @@ button, select, input { font: inherit; color: inherit } button { cursor: pointer
 select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: #2a2522; color: var(--ink); max-width: 100% }
 
 /* Panels: the guide on the left, the scrolling dials above the fixed bottom-right actions dock on the right */
-#guide, #edit, #dock, #tools, #bar, #reviewbar { background: var(--pane); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 12px }
+#guide, #edit, #dock, #tools, #bar, #reviewbar, #fieldbar { background: var(--pane); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 12px }
+#fieldbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px; max-width: 100% }
+#fieldbar > button { padding: 7px 11px; background: var(--lift) } #fieldbar > button:hover { background: rgb(255 255 255 / .2) } #fieldbar .count { min-width: 300px }
+[data-mode=grow] #fieldbar, [data-mode=review] #fieldbar { display: none }
+[data-mode=field] :is(#edit, #dock, #dockslot, #bar, #label, #verdict, #shelf, #wall, #reviewbar, #open-edit, #open-dock) { display: none } [data-mode=field] { --right: 4px } [data-mode=field] #view { cursor: crosshair } [data-mode=field] #toprow { justify-content: flex-end }
 #guide { position: fixed; top: 12px; bottom: 12px; left: 12px; width: calc(var(--left) - 12px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 14px; z-index: 2 }
 #side { position: fixed; top: 12px; bottom: 12px; right: 12px; width: calc(var(--right) - 12px); display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 2 }
 #side > * { pointer-events: auto }
