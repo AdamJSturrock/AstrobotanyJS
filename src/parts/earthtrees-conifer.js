@@ -266,3 +266,38 @@ export function pillargiant(ctx, m) {
   for (const c of cushions) cushion(ctx, m, c.q, c.c, c.R, c.ph)
   m.at()
 }
+
+/** Tierpines: a dead-straight leader, gear collars at every tier, and perfectly level combs that turn tier against tier. */
+export function tierpine(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ pyramid: 4, stagger: 2, old: 2, column: 1 })), n = Math.round(g.rings), r0 = H * g.girth, o = rng.range(0, 99), lean = rng.range(0, 0.06), la = rng.range(0, TAU)
+  const lo = plan === 'old' ? 0.5 : g.skirt0, ys = Array.from({ length: n }, (_, j) => H * mix(lo, 0.92, j / (n - 1))), k = Math.round(g.whorl), teeth = rng.int(10, 18)
+  const axis = t => [Math.cos(la) * lean * H * t * t, t * H, Math.sin(la) * lean * H * t * t]
+  stock.roots(ctx, m, foot(r0 * 1.1))
+  const trunk = wood(ctx, m, line(ctx.k(40, 14), axis), t => r0 * (1 - t * 0.85) * (1 + 0.6 * Math.exp(-t * 20)), { sides: 14, bind: t => [t * 0.7, 0.1], skin: [0.2, 0.5], color: (t, a, p) => ctx.mark(pal.stemAt(0.05 + t * 0.7), p, t).map(x => x * (0.85 + 0.15 * Math.sin(p[1] / r0 * 4))) })
+  const comb = ctx.once('comb', r => ({ teeth: r.int(18, 28), tooth: r.range(0.24, 0.36), up: r.range(0.02, 0.12), saw: r.int(3, 6) }))
+  ys.forEach((y, j) => {
+    const q = trunk.at(y / H), sg = j % 2 ? 1 : -1, top = 1 - y / H, a0 = j * Math.PI / k + o, L = H * g.spread * (plan === 'column' ? 0.45 : 1) * (plan === 'stagger' ? (j % 2 ? 0.65 : 1) : 1) * mix(0.18, 1, top ** g.shape), cr = q.r * 2.1 + H * 0.004
+    // The collar: a ring with gear teeth, lit in the gaps.
+    m.at().bind(q.flex, q.phase).root(q.p, UP); m.held = true
+    surface(m, ctx.k(teeth * 6, 30), 6, (u, v) => { const a = u * TAU, b = v * TAU, gear = 1 + 0.25 * smooth(-0.2, 0.2, Math.cos(a * teeth + a0)), rr = cr * (1 + 0.4 * Math.cos(b) * gear), h = cr * 0.35 * Math.sin(b); return [q.p[0] + Math.cos(a) * rr, q.p[1] + h, q.p[2] + Math.sin(a) * rr] }, { loop: true, paint: (u, v) => { const gap = smooth(0.1, -0.3, Math.cos(u * TAU * teeth + a0)) * smooth(0.2, 1, Math.cos(v * TAU)); m.flex(cr * 0.2, 0.3, sg > 0 ? u : 1 - u).skin(0.2, 0.85, 0.5).ink(pal.backAt(0.15 + 0.3 * Math.cos(v * TAU)), 0.7).glow(pal.glow, gap * 0.8 * ctx.lit) } })
+    m.held = false
+    for (let i = 0; i < k; i++) {
+      const a = a0 + i / k * TAU, out = [Math.cos(a), 0, Math.sin(a)], side = [-out[2], 0, out[0]], ph = sg > 0 ? i / k : 1 - i / k, p0 = mad(q.p, out, cr * 0.9), A = L * 0.06
+      const at = t => add(mad(p0, out, L * t), [0, L * comb.up * t * t, 0])
+      m.at().bind(q.flex, q.phase).root(q.p, out); m.held = true
+      tube(m, line(ctx.k(12, 6), at), { sides: 6, radius: t => (q.r * 0.4 + H * 0.002) * (1 - t * 0.7), paint: t => m.flex(A, t, ph).skin(0.25, 0.5).ink(pal.stemAt(clamp(y / H * 0.6 + 0.2 + t * 0.2))).glow() })
+      // Teeth: flat saw-edged blades both sides, level, shorter towards the tip, lit at their points.
+      const nt = ctx.count(comb.teeth) + 3
+      for (let s = 0; s < nt; s++) for (const e of [-1, 1]) {
+        const t = mix(0.06, 0.97, (s + 0.5) / nt), base = at(t), len = L * comb.tooth * (1.1 - t * 0.65), d = norm(add(mul(side, e), mul(out, 0.5))), w = len * 0.2, tone = (s % 2) * 0.06
+        surface(m, 2, ctx.k(5, 3), (u, v) => { const x = (u - 0.5) * 2, wd = w * (1 - v) * (0.75 + 0.25 * Math.abs(Math.sin(v * comb.saw * Math.PI))), droop = -len * 0.06 * v * v; return add(add(mad(base, d, len * v), mul(cross(d, UP), x * wd)), [0, droop + Math.abs(x) * wd * 0.2, 0]) }, { thin: true, paint: (u, v) => m.flex(A, t, ph).skin(0.5, 0.55).ink(pal.leafAt(clamp(0.25 + tone + v * 0.5 + top * 0.15)), 0.6 + 0.4 * v).glow(pal.glow2, smooth(0.8, 1, v) * 0.55 * ctx.lit) })
+      }
+      turned(m, at(1), out, L * 0.012, PROFILES.bead, { sides: 6, paint: v => m.flex(A, 1, ph).skin(0.6, 0.9, 0.4).ink(pal.tip).glow(pal.glow2, (0.5 + v * 0.45) * ctx.lit) })
+      m.held = false
+    }
+  })
+  // The leader ends in a small lit bud of folded combs.
+  const tp = axis(1); m.at().bind(0.7, 0.1).root(tp, UP); m.held = true
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + o, d = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]); turned(m, tp, d, H * 0.004, [[1, 0], [1.2, 3], [0.6, 7], [0, 10]], { sides: 5, paint: v => m.flex(H * 0.01, v, i / 5).skin(0.5, 0.6).ink(pal.leafAt(0.5 + v * 0.4)).glow(pal.glow2, v * 0.8 * ctx.lit) }) }
+  m.held = false; m.at()
+}

@@ -1,6 +1,6 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
-import { bonepine, chimespire, pillargiant, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
+import { bonepine, chimespire, pillargiant, scaletail, stackcypress, tierpine } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch, ribbongum } from '../parts/earthtrees-broad.js'
 import { banyan, fireleaf, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
@@ -129,4 +129,13 @@ defineFamily({
   genes: { girth: [0.055, 0.08], bole: [0.72, 0.85, 0.78, 'Clear bole', 'shape'], hollows: [2, 4, 3, 'Rooms', 'shape'], crown: [0.22, 0.34, 0.27, 'Crown width', 'tips'],
     spark: [0.3, 0.7], tempo: [0.15, 0.35], run: [0.2, 0.5], signal: [0.1, 0.3], breath: [0.05, 0.25], throb: [0, 0.3], restless: [0, 0.3], beat: [0, 0] },
   build: pillargiant,
+})
+
+defineFamily({
+  id: 'norfolk', poster: 3, name: 'Tierpines', habitat: 'canopy', echo: 'Norfolk Island pine',
+  about: 'A dead-straight leader and perfectly level tiers of flat, saw-toothed combs, each tier set on a gear-toothed collar. Every other tier turns the other way, like a slow mechanism, and light runs round the collars.',
+  height: [6, 18], skins: { plain: 3, banded: 1 }, roots: { sprawl: 2, none: 1 }, nouns: ['tier', 'gear', 'pine', 'clockwork', 'pagoda'],
+  genes: { girth: [0.016, 0.026], rings: [6, 11, 8, 'Tiers', 'shape'], whorl: [5, 7, 6, 'Arms per tier', 'shape'], spread: [0.3, 0.48, 0.38, 'Arm length', 'shape'], skirt0: [0.15, 0.3, 0.22, 'Bare trunk', 'shape'], shape: [0.7, 1.3, 1, 'Taper', 'shape'],
+    ring: [0.6, 1], wave: [0.3, 0.8], signal: [0.15, 0.35], run: [0, 0.3], restless: [0, 0.1], breath: [0, 0.15], beat: [0, 0], spark: [0, 0.2], rootCount: [4, 7] },
+  build: tierpine,
 })
