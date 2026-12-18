@@ -12,7 +12,7 @@
 <p align="center"><a href="https://adamjsturrock.github.io/astrobotanyjs/"><img src="docs/media/hero-night.jpg" alt="A row of glowing alien plants at night: a netted coral tree, a lung tree with clear sacs, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></p>
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **112 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **292 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,19 +35,26 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 112 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 292 families, one picture each"></p>
 
 | Kind | Some of its families |
 | --- | --- |
-| Canopy | Netwoods (hollow netted trunks with anemone crowns), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Bottlewoods, Helixwoods that braid and loop through themselves, Cordwoods, Clubtowers |
-| Reef | Tallycorals, Sea fans, Staghorns, Anemones, Kelps, Redveils, Ribbon beds, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds |
-| Bloom | Starblooms, Maskflowers, Spiretowers, Chandeliers, Lotuses, Sporeglobes, Crownfires |
-| Meadow and thicket | Coilferns, Cushion mosses, Lanternreeds, Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs |
-| Mire and dryland | Pitchers, Snapjaws, Dewlashes, Ribcolumns, Rosettes, Living stones, Beadweeds, Coilcacti, Shardplants, Stoneblooms |
+| Canopy | Netwoods (hollow netted trunks with anemone crowns), Fanmasts that hold one flat fan of lit paddles, Wyrmroots (colossal looping roots with no tree), Lungtrees, Weepers, Parasols, Spirewoods, Plumepalms, Bottlewoods, Helixwoods that braid and loop through themselves, Cordwoods, Clubtowers, Paddlefires, Stiltcrowns, Coneblooms, Trunkfruits that fruit straight off the bark, Catkinwoods, Wingseeds, Fanwoods, Wheelwoods hung with stacks of spoked wheels |
+| Earth's trees, made strange | Chimespires (spruces hung with glass chimes), Peelbirches, Broodoaks whose dome is bunches of clear egg sacs, Lowering banyans, Jellyblossoms, Scaletails, Bleedcrowns, Quivertrees, Shaggyarms, Bonepines, Stackcypresses, Fireleaf maples, Ribbongums, Pillar giants with lit rooms in their sides, Tierpines, Silkpuffs |
+| Twins of Earth's trees | Seventy Earth trees, each grown in its own species' form and then turned alien: Hoarfirs from the blue spruce, Gloamoaks from the English oak, Tidefronds from the coconut palm, Unfurlers, Cisternwoods, Mournveils, Duneswords, Stiltwalkers, Handmaples, Scrollwoods, Tasselalders, Spongeoaks, Sinewbeams, Rainveils, Pillarwells, Finwalls, Brewplums, Tanglefigs, Ribbonbirches, Bellcherries, Flamewicks, Trusshearts, Lampcups, Flametops, Sparkbarks, Puffsilks, Clubspires, Curtainspires, Urchinlarches, Bellpines, Candlepads, Emberbrushes, Candelanemones, Rosarywhips, Sunshields, Threadskirts, Combjars, Lampshafts, Peltpalms, Ghostplanes, Clawgnarls, Plumewands, Circlewardens, Forgebraids, Forkfans, Heartbuds, Whistlethorns, Fanspurs, Chimechains, Pollenclouds, Agewrights, Curtainhalls, Candleflames, Archwalkers, Hollowgnarls, Scaleserpents, Tierwheels, Shiverclones, Prismbarks, Whirlmaples, Tidegrapes, Candlespires, Catkinveils, Moonkoru, Scribblegums, Syrupwoods, Lanternburrs, Watercompasses |
+| Reef | Tallycorals, Driftcorals, Sea fans, Staghorns, Anemones, Kelps, Redveils, Ribbon beds, Sea lilies, Sea pens, Soft trees, Veil bells, Raftferns, Combweeds, Tube sponges, Brain domes, Shelf reefs, Organ pipes |
+| Bloom | Starblooms, Maskflowers, Spiretowers, Chandeliers, Lotuses, Sporeglobes, Crownfires, Batveils, Clawblooms, Pinwheels, Coilsprays, Silkpoppies, Hoodlamps (a lit spike in a breathing hood), Carrionstars, Maws (one enormous warted bloom round a bowl of lit spikes) |
+| Meadow and thicket | Coilferns, Emberbushes, Cushion mosses, Lanternreeds, Featherreeds, Bladefans, Bubblegrasses, Corkrushes, Glassgrasses, Pipereeds, Pelts, Glowcarpets, Fountainbushes, Quillbushes, Pencilbushes, Domescrubs, Puffbushes, Thornknots, Fanleaves, Starpods, Gourdlings, Podrattles, Lanternhusks, Cloudheads, Fractalheads (heads of heads of heads on one golden spiral), Cranebills, Umbelcages, Spiralheads |
+| Crops and gardens | Grainfields, Orchardballs, Vinerows, Gourdfields, Rootcrops, Hedgewalls clipped into walls, spirals and knots, Bamboogroves, Herbpots |
+| Mire and dryland | Pitchers, Snapjaws, Dewlashes, Ribcolumns, Rosettes, Living stones, Beadweeds, Coilcacti, Shardplants, Stoneblooms, Pipelures, Combheads, Straplings |
+| Armoured | Razorpalms, Hookcages, Glassbriars, Ironbarks, Sawgrass, Spinegourds, Caltrops, Needlefans; any species can grow thorns, barbs, hooks and plates |
+| Hunters | Snaptraps that slam shut, Lungers that rear and strike, Lashers, Groundmaws (rings of teeth flush with the dust), Swarmmouths, Jawtrees, Gulpbladders, Netvines |
 | Mushrooms | More than twenty kinds, from Glassdomes and Toothfalls to Brackets, Sporelamps, Tuftglows, Ringwalks, Sailcaps and Sporemothers |
-| Adrift | Tumblers that roll, Skybells that swim through the air, Skerries (floating islands), Kites, Chainlings, Paraseeds, Whirligigs, Driftbladders, Planktides, Raftweeds |
-| Half alive | Heartbulbs that pump light into their roots, Ribvaults that breathe, Backbones, Moults that step out of their skins, Pockbacks that raise a seedling in every pit, Beckoners, Cradlehangs, Eggbeds, Gutvines, Saclings, Tonguebeds, Orbstacks |
-| Climbers | Wallvines and Ruinvines, each growing over a ruin, stone or dead trunk of its own, and Skyvines that climb nothing at all |
+| Adrift | Tumblers that roll, Skybells that swim through the air, Skerries (floating islands), Kites, Chainlings, Paraseeds, Whirligigs, Driftbladders, Planktides, Raftweeds, Tankstars (rosettes that hold a lit pool and never touch the ground) |
+| Half alive | Heartbulbs that pump light into their roots, Frillbacks (sea slugs that photosynthesise), Clamworts that snap shut, Murmurs (fields of listening organs), Orbweavers that hold a light in a web, Ribvaults that breathe, Backbones, Moults that step out of their skins, Pockbacks that raise a seedling in every pit, Beckoners, Cradlehangs, Eggbeds, Gutvines, Saclings, Tonguebeds, Orbstacks, Starcreeps that walk on lit tube feet, Flocktrees whose leaves beat their wings, Lureworts |
+| Climbers | Wallvines and Ruinvines, each growing over a ruin, stone or dead trunk of its own, and Skyvines that climb nothing at all; Cradles, balls of forks that grip a dying tree and drink from it |
+| Geometry | Cubeblooms, Toruses, Coilspires, Primals, Polyblooms, Tetrabushes, Gridwoods, Stairtrees, Prismreeds, Combtrees, Spongecubes, Geodomes, Foldferns; any species can take square limbs, cut faces, right angles and stair steps |
+| Strange matter | Frothcorals, Spawnwillows hung with lit frogspawn, Soapblooms, Opalferns, Shellbushes, Foambushes, Emberspines, Rimewoods of rime ice, Geodepods; any species can be made of lava, frost, crystal, sheen, bubbles or wet |
 
 Every family answers to something on Earth and then does something nothing on Earth does. [Earth's plants, answered](docs/EARTH.md) maps all 64 orders of flowering plants, the conifers, ferns, mosses, fungi and corals to their alien families.
 
@@ -61,7 +68,7 @@ Each plant carries a temperament as part of its genome:
 | --- | --- |
 | **Breathing, heartbeat, throb** | Stems swell as a wave climbs them, heads squeeze like a jellyfish, whole bodies knock twice and rest |
 | **Restless, rim wave** | Arms search by themselves; a wave runs round every rim like a crowd in a stadium |
-| **Shyness** | Parts flinch from a touch and flare, lean towards it, or pull the whole plant down into the ground |
+| **Touch** | A touched plant flinches: tips shrink, curl up, close or bristle, the trunk ducks away, or the whole plant sinks into the ground, and its light flares or goes dark. Bold ones lean in instead. Each snaps fast or wilts slowly and recovers in its own time; some pass the flinch along as a wave, feel your footsteps, or learn that you are harmless |
 | **Light** | Pulses run outwards along every stem, root and arm, as soft waves or darting sparks, in either direction; rims light in turn; lamps wink; veins glow under the skin |
 | **Float, wander, tumble, spin** | Plants without roots drift, bob and tilt, roll across the ground, or turn like rotors, with their arms trailing |
 | **Age and season** | A plant grows from a sprout in front of you, and opens, blooms, spores and closes through four seasons |

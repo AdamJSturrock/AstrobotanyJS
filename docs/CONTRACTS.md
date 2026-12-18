@@ -34,6 +34,15 @@ The mesh has a sticky brush: `at(frame, scale)`, `ink(rgb, ao)`, `glow(rgb, amou
 - Petals and membranes: `thin: true` (drawn from both sides). Jelly, bladders and clear caps with something inside: `glass: true` (see-through, clearer as `soft` rises). Everything else closed and facing outwards.
 - Colours from `ctx.pal` ramps (`stemAt`, `discAt`, `backAt`, `nubAt`, `threadAt`, `leafAt`) so any palette works.
 
+## Touch
+
+Touch is genes of the group `touch` (see `src/motion.js`): `shy` how strongly, `whole` who flinches (tips only .. the whole body), the ways it flinches, each 0..1 so they blend (`shrink`, `coil`, `shut`, `duck`, `sink`, `bristle`, and `flash` -1 dark .. 1 bright), `snap` and `recover` for timing, `ripple` for a wave through the plant, `sense` for how far it feels (above 0.5 footsteps too) and `memory` for getting used to you. Pin them like any gene: armour that bristles pins `bristle`, a trap pins `shut` and a high `snap`.
+
+- In a game, call `touch(x, y, z, strength, mesh)` from `three/material.js` as a hand or player moves near, and `release()` when it has gone; `step(x, z)` for footsteps. Or set `world.touch` and `world.feel` yourself: without times plants follow it as before.
+- Offline, `pose(m, { time, touch: { at, began, ended, feel, steps, touches } })` plays the same flinch (`tools/sheet.mjs --touch`).
+- A part draws in, closes and stretches about its pivot, as it feels the touch there. Tips lean, curl and stand out in their own swing, as they feel it where they rest. **A head on a soft stalk takes the stalk tip's `flex()`** (same amount and phase, `along` 1), so wind and touch carry them together.
+- Spines bristle by turning out from the stem: make them stiff (`flex(0)`) and set them straight on a stem, pointing out of it.
+
 ## Art rules
 
 1. **Judge fresh seeds.** Draw eight seeds you have never looked at. A family is good when all eight are, not when one is.

@@ -1,10 +1,11 @@
 // Where stems go. A skeleton is { limbs: [{ nodes: [{ p, r, t, flex, phase }], depth }], tips: [...], height }.
 // t runs 0 at the root to 1 at the furthest tip; flex is how far that point sways; phase is its rhythm, continuous across forks.
-import { add, clamp, cross, dist, dot, GOLDEN, len, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from './math.js'
+import { add, clamp, cross, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from './math.js'
 
 const UP = [0, 1, 0]
 export class Grower {
-  constructor(rng) { this.rng = rng; this.limbs = []; this.tips = [] }
+  /** g, optional: the plant's genes. Its angular dials angles and steps (0..1) square every limb up as it grows; at 0 nothing changes. */
+  constructor(rng, g) { this.rng = rng; this.limbs = []; this.tips = []; this.ang = g?.angles > 0 || g?.steps > 0 ? { snap: clamp(g.angles ?? 0), steps: clamp(g.steps ?? 0), grid: rng.fork('grid').chance(0.35) ? Math.PI / 3 : Math.PI / 2 } : null }
   /**
    * Grow one limb. opts: r0, r1, steps, wander (radians of drift), rise (pull to the sky, negative droops),
    * bend: [axis, radians] an even curve, curl (extra turn near the tip), taper (power), from: parent node, tip: false to leave it bare.
@@ -26,6 +27,7 @@ export class Grower {
       if (flat) d = norm([d[0], d[1], d[2] * (1 - flat)])
       p = mad(p, d, step)
     }
+    if (this.ang) nodes.splice(0, nodes.length, ...squared(nodes, from, this.ang, base))
     const limb = { nodes, depth }; this.limbs.push(limb)
     const e = nodes[nodes.length - 1]
     limb.dir = norm(sub(e.p, nodes[nodes.length - 2].p))
@@ -45,6 +47,44 @@ export class Grower {
   }
 }
 
+const DOWN = [0, -1, 0], AXES = [[1, 0, 0], [-1, 0, 0], UP, DOWN, [0, 0, 1], [0, 0, -1]], angle = (a, b) => Math.acos(clamp(dot(a, b), -1, 1))
+/** The grid direction nearest `want`. Right angles keep to the world's axes; 60 degrees turns off the current run, any way round it. */
+function turn(c, want, grid) {
+  if (grid > 1.2) { let best = UP, s = -2; for (const a of AXES) { if (c && Math.abs(dot(a, c)) > 0.5) continue; const k = dot(a, want); if (k > s) { s = k; best = a } } return best }
+  if (!c) return angle(want, UP) < grid * 0.5 ? UP : turn(UP, want, grid)
+  const q = clamp(Math.round(angle(c, want) / grid), 1, 2) * grid, w = sub(want, mul(c, dot(want, c))), d = norm(add(mul(c, Math.cos(q)), mul(len(w) < 1e-4 ? perp(c) : norm(w), Math.sin(q))))
+  return angle(d, UP) < 0.35 ? UP : angle(d, DOWN) < 0.35 ? DOWN : d
+}
+/** A limb rewritten as straight runs that turn only at grid angles (the angles dial), then as a flight of stairs (steps), each blended in by its dial. */
+function squared(nodes, from, { snap, steps, grid }, base) {
+  const n = nodes.length - 1, P = nodes.map(q => q.p), D = [], L = []
+  for (let i = 0; i < n; i++) { const d = sub(P[i + 1], P[i]); L.push(len(d)); D.push(len(d) > 1e-9 ? norm(d) : UP) }
+  let Q = P
+  if (snap > 0) {
+    // A branch never runs along its parent: it leaves at one grid step at least, then holds its line until the wish to turn is strong.
+    const ref = from ? norm(from.dir ?? from.d ?? UP) : null, S = [P[0]]; let c = null
+    for (let i = 0; i < n; i++) { if (!c) c = ref ? turn(ref, D[i], grid) : turn(null, D[i], grid); else if (angle(c, D[i]) > grid * 0.5 + 0.12) c = turn(c, D[i], grid); S.push(mad(S[i], c, L[i])) }
+    Q = P.map((p, i) => lerp(p, S[i], snap))
+  }
+  let pts = Q.map((p, i) => ({ p, r: nodes[i].r, phase: nodes[i].phase, u: nodes[i].u }))
+  if (steps > 0) { // about four treads and risers to a limb
+    const k = Math.max(1, Math.round(n / 4)), out = [pts[0]], half = (a, b, p) => ({ p, r: (a.r + b.r) / 2, phase: (a.phase + b.phase) / 2, u: (a.u + b.u) / 2 })
+    for (let i = 0; i < n; i += k) { const a = pts[i], b = pts[Math.min(n, i + k)], d = sub(b.p, a.p); out.push(half(a, b, lerp(lerp(a.p, b.p, 0.5), add(a.p, [d[0], 0, d[2]]), steps)), b) }
+    pts = out
+  }
+  // Even spacing, about a limb's width apart, keeps the spline through each corner tight and free of loops.
+  const seg = []; let total = 0
+  for (let i = 1; i < pts.length; i++) { const l = dist(pts[i].p, pts[i - 1].p); if (l > 1e-9) { seg.push({ a: pts[i - 1], b: pts[i], at: total, l }); total += l } }
+  if (!seg.length) return nodes
+  const r = nodes.reduce((s, q) => s + q.r, 0) / nodes.length, N = Math.max(2, Math.round(total / clamp(r * 1.6, total / 64, total / 6))), out = []
+  for (let j = 0, k = 0; j <= N; j++) {
+    const s = total * j / N; while (k < seg.length - 1 && seg[k].at + seg[k].l < s) k++
+    const { a, b, at, l } = seg[k], t = clamp((s - at) / l)
+    out.push({ p: lerp(a.p, b.p, t), r: mix(a.r, b.r, t), len: base + s, phase: mix(a.phase, b.phase, t), u: mix(a.u, b.u, t), d: norm(sub(b.p, a.p)) })
+  }
+  return out
+}
+
 const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
 
 /**
@@ -54,7 +94,7 @@ const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin
 export const FORMS = {
   /** Trunk that opens into a few rising arms, like a vase sponge or a candelabra. */
   vase(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, a0 = rng.range(0, TAU), split = rng.range(0.34, 0.5)
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, a0 = rng.range(0, TAU), split = rng.range(0.34, 0.5)
     const trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.35), H * split, { r0: r, r1: r * 0.74, steps: 16, wander: g.wander * 0.35, flare: g.flare * 1.1, tip: false })
     const fork = (from, dir, L, rad, level) => {
       const n = level === 0 ? Math.max(2, g.arms) : rng.int(1, 2) + (rng.chance(g.spread * 0.6) ? 1 : 0), a = rng.range(0, TAU)
@@ -71,7 +111,7 @@ export const FORMS = {
   },
   /** One leader, side arms by the golden angle, shorter towards the top. */
   spire(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.2), H, { r0: r, r1: r * 0.16, steps: 18, wander: g.wander * 0.25, flare: g.flare })
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.2), H, { r0: r, r1: r * 0.16, steps: 18, wander: g.wander * 0.25, flare: g.flare })
     const n = Math.round(g.arms * 2.4), a0 = rng.range(0, TAU)
     for (let i = 0; i < n; i++) {
       const t = mix(0.26, 0.93, (i + 0.5) / n), f = G.at(trunk, t), L = H * mix(0.2, 0.55, g.spread) * (1.12 - t) * 1.3 * rng.range(0.8, 1.2)
@@ -82,38 +122,38 @@ export const FORMS = {
   },
   /** Level tiers of arms with clear air between them. */
   tiers(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(0, g.lean * 0.15), H, { r0: r, r1: r * 0.2, steps: 16, wander: g.wander * 0.2, flare: g.flare })
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(0, g.lean * 0.15), H, { r0: r, r1: r * 0.2, steps: 16, wander: g.wander * 0.2, flare: g.flare })
     const rows = Math.max(2, g.tiers + 2)
     for (let j = 0; j < rows; j++) { const t = mix(0.3, 0.95, j / (rows - 1)), f = G.at(trunk, t), n = Math.max(3, Math.round(g.arms * (1.1 - t * 0.5))), a = rng.range(0, TAU); for (let i = 0; i < n; i++) G.limb(f.p, out(a + i / n * TAU, 1.35), H * mix(0.22, 0.5, g.spread) * (1.25 - t) * rng.range(0.85, 1.1), { r0: f.r * 0.6, r1: f.r * 0.15 + H * 0.002, steps: 9, wander: g.wander * 0.4, rise: 0.3 - g.droop, depth: 1, from: f }) }
     return G.done()
   },
   /** Arms arch up, then pour down. */
   weeping(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.4), H * 0.72, { r0: r, r1: r * 0.5, steps: 12, wander: g.wander * 0.4, flare: g.flare, tip: false }), n = Math.round(g.arms * 1.6)
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.4), H * 0.72, { r0: r, r1: r * 0.5, steps: 12, wander: g.wander * 0.4, flare: g.flare, tip: false }), n = Math.round(g.arms * 1.6)
     for (let i = 0; i < n; i++) { const f = G.at(trunk, mix(0.72, 1, (i + 0.5) / n)), a = i * GOLDEN + rng.range(-0.2, 0.2), L = H * mix(0.55, 0.95, g.spread) * rng.range(0.75, 1.1), side = [-Math.sin(a), 0, Math.cos(a)]; G.limb(f.p, out(a, 0.5), L, { r0: f.r * 0.6, r1: H * 0.003, steps: 16, wander: g.wander * 0.3, bend: [mul(side, -1), -(1.9 + g.droop * 0.7)], depth: 1, from: f }) }
     return G.done()
   },
   /** Bare trunk, then a flat wheel of ribs. */
   umbrella(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.5), H * 0.7, { r0: r, r1: r * 0.55, steps: 12, wander: g.wander * 0.5, flare: g.flare, tip: false }), n = Math.max(5, g.arms + 2), e = trunk.nodes[trunk.nodes.length - 1]
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), g.lean * 0.5), H * 0.7, { r0: r, r1: r * 0.55, steps: 12, wander: g.wander * 0.5, flare: g.flare, tip: false }), n = Math.max(5, g.arms + 2), e = trunk.nodes[trunk.nodes.length - 1]
     for (let i = 0; i < n; i++) { const b = G.limb(e.p, out(i / n * TAU + rng.range(-0.15, 0.15), 0.55), H * mix(0.35, 0.65, g.spread) * rng.range(0.8, 1.1), { r0: e.r * 0.62, r1: e.r * 0.16, steps: 9, wander: g.wander * 0.4, rise: -0.5 - g.droop * 0.4, depth: 1, from: e }); for (let k = 0; k < g.tiers; k++) { const q = G.at(b, rng.range(0.4, 0.85)); G.limb(q.p, norm(add(q.dir, add(mul(rng.dir(), 0.7), [0, 0.35, 0]))), H * 0.2 * rng.range(0.7, 1.2), { r0: q.r * 0.7, r1: q.r * 0.25, steps: 6, wander: g.wander * 0.5, rise: 0.2, depth: 2, from: q }) } }
     return G.done()
   },
   /** One stem. Flowers, mushrooms, parasols. */
   single(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, a = rng.range(0, TAU), side = [-Math.sin(a), 0, Math.cos(a)]
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, a = rng.range(0, TAU), side = [-Math.sin(a), 0, Math.cos(a)]
     G.limb([0, 0, 0], out(a, g.lean * 0.5), H, { r0: r, r1: r * 0.62, steps: 18, wander: g.wander * 0.35, bend: [side, -g.lean * 0.9 * rng.range(0.4, 1)], flare: g.flare * 1.3, curl: g.droop > 0 ? -g.droop * 1.6 : 0, curlAxis: side })
     return G.done()
   },
   /** Many stems from one foot. */
   clump(rng, g) {
-    const G = new Grower(rng), H = g.height, n = Math.max(2, g.arms), r = H * g.girth
+    const G = new Grower(rng, g), H = g.height, n = Math.max(2, g.arms), r = H * g.girth
     for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * GOLDEN, s = rng.range(0.6, 1.05) * (1 - q * 0.3); G.limb([Math.cos(a) * q * r * Math.sqrt(n) * 0.9, 0, Math.sin(a) * q * r * Math.sqrt(n) * 0.9], out(a, q * mix(0.15, 1, g.spread)), H * s, { r0: r * rng.range(0.75, 1.1), r1: r * rng.range(0.5, 0.8), steps: 12, wander: g.wander * 0.5, rise: 0.3 - g.droop, flare: g.flare * 0.5, depth: 0 }) }
     return G.done()
   },
   /** Everything in one plane: sea fans, espaliers. */
   fan(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth
     const grow = (p, d, L, rad, level, from) => {
       const last = level >= g.tiers + 2, b = G.limb(p, d, L * rng.range(0.8, 1.15), { r0: rad, r1: rad * 0.72, steps: 5, wander: g.wander * 0.5, flat: 0.75, depth: level, from, flare: level ? 0 : g.flare, tip: last })
       if (last) return
@@ -125,7 +165,7 @@ export const FORMS = {
   },
   /** Dense irregular forking: shrubs, staghorns, cloud trees. */
   thicket(rng, g) {
-    const G = new Grower(rng), H = g.height, r = H * g.girth, roots = Math.max(1, Math.round(g.arms * 0.6))
+    const G = new Grower(rng, g), H = g.height, r = H * g.girth, roots = Math.max(1, Math.round(g.arms * 0.6))
     const grow = (p, d, L, rad, level, from) => {
       const last = level >= g.tiers + 1, b = G.limb(p, d, L * rng.range(0.75, 1.2), { r0: rad, r1: rad * (last ? 0.45 : 0.75), steps: 6, wander: g.wander * 0.8, rise: 0.3 - g.droop * 0.8, depth: level, from, tip: last })
       if (last) return

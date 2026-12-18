@@ -1,11 +1,11 @@
 // Pipereeds: stems built joint by joint, a toothed sheath at every node and something hung there:
 // whorls of needles, umbrella discs or funnels. Spore cones of tiled shields, or umbels of rays, on top.
-import { add, clamp, cross, dirToLocal, dot, GOLDEN, lerp, mad, mix, mul, norm, rotate, smooth, steer, TAU } from '../core/math.js'
+import { add, clamp, cross, dirToLocal, dot, GOLDEN, lerp, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { around, DOWN, few, out, shade, UP, walk } from './meadow.js'
+import { around, DOWN, few, hold, out, shade, UP, walk } from './meadow.js'
 
 /** One stem as a chain of internodes: short at the foot, long in the middle, short again under the head. Joints go into J. */
 function jointed(G, rng, J, stem, p, d, L, { r0, r1, n, kink = 0, rise = 0.15, wander = 0.1, depth = 0, from, tip = true, curl = 0, side }) {
@@ -79,9 +79,10 @@ STEMS.pipe = (ctx, m, sk) => {
   for (const j of J) {
     const q = j.node, f = { o: q.p, y: j.dir, x: around(j.dir, 0), z: null }; f.z = cross(f.x, f.y)
     const r = q.r * 1.12, h = q.r * mix(1.1, 1.8, rng.next()), N = 2 * Math.max(3, Math.round(teeth * mix(0.4, 1, ctx.detail)))
+    // the sheath is part of the stem: it swells with it round the same axis, so the stem never bulges through it
     m.at().bind(q.flex, q.phase).flex(0).skin(0.5, 0.5)
     surface(m, N, ctx.detail > 0.4 ? 3 : 2, (u, v) => { const a = u * TAU, tooth = u * N % 2 < 1 ? 0 : 1, y = v < 0.5 ? mix(-0.15, 0.55, v * 2) * h : h * (0.55 + (v - 0.5) * 2 * (0.45 + 0.7 * tooth)), rr = r * (1 + 0.25 * smooth(0, h * 1.4, y)); return add(add(q.p, mul(j.dir, y)), add(mul(f.x, Math.cos(a) * rr), mul(f.z, Math.sin(a) * rr))) }, {
-      loop: true, thin: true, paint: (u, v) => m.ink(lerp(pal.stemAt(clamp(q.t ?? 0.5)), pal.base, smooth(0.5, 1, v) * 0.45), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.9 && u * N % 2 >= 1 ? 0.5 * lit : 0),
+      loop: true, thin: true, paint: (u, v, p) => m.root(mad(q.p, j.dir, dot(sub(p, q.p), j.dir)), j.dir, false).ink(lerp(pal.stemAt(clamp(q.t ?? 0.5)), pal.base, smooth(0.5, 1, v) * 0.45), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.9 && u * N % 2 >= 1 ? 0.5 * lit : 0),
     })
   }
   m.at()
@@ -107,28 +108,28 @@ export function reedJoints(ctx, m, sk) {
       const n = few(ctx, o.needles, 0.3), L = H * o.reach * s
       for (let i = 0; i < n; i++) {
         const side = around(d, a0 + i / n * TAU), start = norm(add(side, mul(d, o.lift))), l = L * rng.range(0.85, 1.1)
-        const pts = walk(mad(q.p, side, q.r * 0.9), start, l, ctx.k(6, 3), (t, dd) => steer(dd, DOWN, o.sag * 0.12 * t))
-        m.skin(0.5, 0.5); tube(m, pts, { sides: ctx.sides(4), radius: t => H * 0.0035 * (1 - t * 0.7), cap: o.tipBead ? 'none' : 'point', paint: t => m.flex(l * 0.35, t, ph).ink(pal.leafAt(0.15 + t * 0.7), 0.6 + 0.4 * t).glow(pal.glow, t ** 6 * 0.4 * lit) })
-        if (o.tipBead) { m.skin(0.6, 0.8, 0.3); turned(m, pts[pts.length - 1], norm(walkDir(pts)), H * 0.004, PROFILES.bead, { sides: ctx.sides(5), paint: v => m.flex(l * 0.35, 1, ph).ink(pal.nubAt(0.5 + 0.5 * v)).glow(pal.glow2, v * 0.8 * lit) }) }
+        const pts = walk(mad(q.p, side, q.r * 0.9), start, l, ctx.k(6, 3), (t, dd) => steer(dd, DOWN, o.sag * 0.12 * t)), loc = hold(m, pts[0], start)
+        m.skin(0.5, 0.5); tube(m, pts.map(loc), { sides: ctx.sides(4), radius: t => H * 0.0035 * (1 - t * 0.7), cap: o.tipBead ? 'none' : 'point', paint: t => m.flex(l * 0.35, t, ph).ink(pal.leafAt(0.15 + t * 0.7), 0.6 + 0.4 * t).glow(pal.glow, t ** 6 * 0.4 * lit) })
+        if (o.tipBead) { m.skin(0.6, 0.8, 0.3); turned(m, loc(pts[pts.length - 1]), norm(walkDir(pts)), H * 0.004, PROFILES.bead, { sides: ctx.sides(5), paint: v => m.flex(l * 0.35, 1, ph).ink(pal.nubAt(0.5 + 0.5 * v)).glow(pal.glow2, v * 0.8 * lit) }) }
       }
     } else if (o.kind === 'umbrella') {
       const R = H * o.reach * 0.75 * s, f = { x: around(d, a0) }; f.z = cross(f.x, d); const nu = ctx.k(Math.max(24, o.ribs * 3), 12), nv = ctx.k(5, 3)
-      m.skin(0.85, 0.55, 0.1)
+      m.root(q.p, d).skin(0.85, 0.55, 0.1) // the disc pivots on its joint
       surface(m, nu, nv, (u, v) => { const a = u * TAU, rib = Math.abs(Math.cos(a * o.ribs / 2)), r = mix(q.r * 1.3, R * (1 - o.scallop * (1 - rib ** 0.5)), v), y = -o.droop * R * v * v + R * 0.04 * rib * v + q.r * 0.6; return add(add(q.p, mul(d, y)), add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }, {
         loop: true, thin: true, paint: (u, v) => { const rib = Math.abs(Math.cos(u * TAU * o.ribs / 2)) ** 10; m.flex(R * 0.3, v, ph).ink(shade(lerp(pal.backAt(0.1 + v * 0.5), pal.discAt(0.5 + v * 0.45), v * v), 0.7 + 0.45 * rib), 0.5 + 0.5 * v).glow(pal.glow, (rib * 0.3 + smooth(0.85, 1, v) * 0.35) * lit * v) },
       })
     } else if (o.kind === 'funnel') {
       const R = H * o.reach * 0.5 * s, h = R * mix(0.6, 1.4, o.cup), f = { x: around(d, a0) }; f.z = cross(f.x, d); const nu = ctx.k(28, 12)
-      m.skin(0.7, 0.6)
+      m.root(q.p, d).skin(0.7, 0.6)
       surface(m, nu, ctx.k(5, 3), (u, v) => { const a = u * TAU, r = mix(q.r * 1.2, R, v ** 1.6) * (1 + 0.06 * Math.sin(a * o.ribs) * v), y = h * v + q.r; return add(add(q.p, mul(d, y)), add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }, {
         loop: true, thin: true, paint: (u, v) => m.flex(R * 0.2, v, ph).ink(pal.backAt(v), 0.5 + 0.5 * v).glow(pal.glow2, smooth(0.85, 1, v) * 0.55 * lit),
       })
     } else { // a corona: short clubs that leave the joint level and turn up, each lit at its knob
       const n = few(ctx, Math.round(o.needles * 0.7), 0.4), L = H * o.reach * 0.4 * s
       for (let i = 0; i < n; i++) {
-        const side = around(d, a0 + i / n * TAU), l = L * rng.range(0.8, 1.15), pts = walk(mad(q.p, side, q.r * 0.9), norm(add(side, mul(d, -0.1))), l, ctx.k(5, 3), (t, dd) => steer(dd, d, 0.35))
-        m.skin(0.5, 0.6); tube(m, pts, { sides: ctx.sides(5), radius: t => Math.max(q.r * 0.22, H * 0.003) * (1 - t * 0.3), cap: 'none', paint: t => m.flex(l * 0.25, t, ph).ink(pal.leafAt(0.25 + t * 0.6), 0.6 + 0.4 * t).glow() })
-        m.skin(0.6, 0.85, 0.4); turned(m, pts[pts.length - 1], norm(walkDir(pts)), Math.max(q.r * 0.32, H * 0.0045), ctx.detail > 0.4 ? PROFILES.ball : [[0.6, 0], [1, 0.8], [0, 1.9]], { sides: ctx.sides(6), paint: v => m.flex(l * 0.25, 1, ph).ink(pal.nubAt(0.4 + 0.6 * v)).glow(pal.glow2, v * 0.8 * lit) })
+        const side = around(d, a0 + i / n * TAU), l = L * rng.range(0.8, 1.15), pts = walk(mad(q.p, side, q.r * 0.9), norm(add(side, mul(d, -0.1))), l, ctx.k(5, 3), (t, dd) => steer(dd, d, 0.35)), loc = hold(m, pts[0], sub(pts[1], pts[0]))
+        m.skin(0.5, 0.6); tube(m, pts.map(loc), { sides: ctx.sides(5), radius: t => Math.max(q.r * 0.22, H * 0.003) * (1 - t * 0.3), cap: 'none', paint: t => m.flex(l * 0.25, t, ph).ink(pal.leafAt(0.25 + t * 0.6), 0.6 + 0.4 * t).glow() })
+        m.skin(0.6, 0.85, 0.4); turned(m, loc(pts[pts.length - 1]), norm(walkDir(pts)), Math.max(q.r * 0.32, H * 0.0045), ctx.detail > 0.4 ? PROFILES.ball : [[0.6, 0], [1, 0.8], [0, 1.9]], { sides: ctx.sides(6), paint: v => m.flex(l * 0.25, 1, ph).ink(pal.nubAt(0.4 + 0.6 * v)).glow(pal.glow2, v * 0.8 * lit) })
       }
     }
   })
@@ -142,8 +143,8 @@ Object.assign(ORGANS, {
     const { rng, pal, lit } = ctx, o = ctx.once('sporecone', r => ({ len: r.range(2, 3.4), fat: r.range(0.5, 0.75), plates: r.int(40, 80), point: r.range(0.1, 0.5), stalk: r.range(0.3, 0.9) }))
     const L = o.len, W = o.fat, y0 = o.stalk, prof = y => W * Math.sin(Math.PI * clamp(y / L)) ** mix(0.5, 0.9, o.point) * (1 - 0.25 * clamp(y / L) ** 2), ph = rng.next()
     m.at(f, R).skin(0.4, 0.6)
-    tube(m, [[0, -0.1, 0], [0, y0 * 0.5, 0], [0, y0 + 0.1, 0]], { sides: ctx.sides(7), radius: t => mix(0.16, 0.2, t), cap: 'none', paint: t => m.flex(L * 0.06, t * 0.2, ph).ink(pal.stemAt(0.9), 0.7).glow() })
-    turned(m, [0, y0 - 0.05, 0], UP, 1, [[0.18, 0], [0.32, 0.06], [0.3, 0.12], [0.2, 0.14]], { sides: ctx.sides(10), paint: v => m.ink(pal.rim, 0.8).glow() })
+    tube(m, [[0, -0.1, 0], [0, y0 * 0.5, 0], [0, y0, 0]], { sides: ctx.sides(7), radius: t => mix(0.16, 0.2, t), cap: 'none', paint: t => m.flex(L * 0.06, t * 0.2, ph).ink(pal.stemAt(0.9), 0.7).glow() })
+    turned(m, [0, y0 - 0.05, 0], UP, 1, [[0.18, 0], [0.32, 0.06], [0.3, 0.12], [0.2, 0.14], [0, 0.14]], { sides: ctx.sides(10), paint: v => m.ink(pal.rim, 0.8).glow() })
     // the dark core shows between the shields and carries the light
     surface(m, ctx.k(16, 6), ctx.k(14, 5), (u, v) => { const a = u * TAU, y = v * L, r = prof(y) * 0.86; return [Math.cos(a) * r, y0 + y, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.flex(L * 0.06, 0.2 + v * 0.1, ph).ink(pal.base, 0.4).glow(pal.glow, 0.85 * lit) })
     const n = few(ctx, o.plates, 0.25), area = TAU * W * L * 0.64, size = Math.sqrt(area / n) * 0.6, plate = ctx.detail > 0.4 ? [[0.95, 0], [1, 0.12], [0.94, 0.3], [0.62, 0.42], [0, 0.46]] : [[1, 0], [0.9, 0.32], [0, 0.46]]

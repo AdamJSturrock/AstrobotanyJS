@@ -1,36 +1,34 @@
 #!/usr/bin/env node
 // The Studio as a static site, for GitHub Pages.   node tools/site.mjs [--out out/site]
-// The library needs no build step: this copies the pages, the library and the few three.js files they use,
-// and points the import map at those copies.
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+// The library needs no build step, but served file by file the Studio makes a few hundred requests per visit, and
+// GitHub Pages throttles an address that does that. So the site gets the Studio bundled: one file for the page (three.js
+// included), one for the worker that grows plants, and a chunk for the exporter, loaded only when someone downloads.
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), at = process.argv.indexOf('--out'), out = resolve(at > 0 ? process.argv[at + 1] : join(root, 'out/site'))
 await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true })
-for (const d of ['src', 'studio']) await cp(join(root, d), join(out, d), { recursive: true })
 for (const f of ['LICENSE', 'README.md']) await cp(join(root, f), join(out, f))
 await mkdir(join(out, 'docs'), { recursive: true }); await cp(join(root, 'docs/media'), join(out, 'docs/media'), { recursive: true })
 
-// three.js: the builds, then every addon the pages import, with whatever those import in turn.
-const three = join(root, 'node_modules/three'), lib = join(out, 'lib/three')
-for (const f of ['three.webgpu.js', 'three.tsl.js', 'three.core.js', 'three.module.js']) await cp(join(three, 'build', f), join(lib, 'build', f))
-const seen = new Set(), queue = []
-const scan = async file => { const text = await readFile(file, 'utf8'); for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) queue.push([file, m[1]]) }
-for (const f of ['studio/main.js', 'studio/stage.js', 'studio/editor.js', 'studio/review.js', 'src/three/export.js']) await scan(join(root, f))
-while (queue.length) {
-  const [from, spec] = queue.shift(); let file
-  if (spec.startsWith('three/addons/')) file = join(three, 'examples/jsm', spec.slice(13))
-  else if (spec.startsWith('.') && from.startsWith(join(three, 'examples/jsm'))) file = resolve(dirname(from), spec)
-  else continue
-  if (seen.has(file)) continue; seen.add(file); await mkdir(dirname(join(lib, 'addons', relative(join(three, 'examples/jsm'), file))), { recursive: true }); await cp(file, join(lib, 'addons', relative(join(three, 'examples/jsm'), file))); await scan(file)
-}
-const map = { three: './lib/three/build/three.webgpu.js', 'three/webgpu': './lib/three/build/three.webgpu.js', 'three/tsl': './lib/three/build/three.tsl.js', 'three/addons/': './lib/three/addons/' }
+// Pictures, styles and data the Studio fetches by name; none of its scripts.
+await cp(join(root, 'studio'), join(out, 'studio'), { recursive: true, filter: f => !f.endsWith('.js') })
+
+// The page and the worker. grower.js keeps its name: the page starts it with new URL('./grower.js', import.meta.url).
+const common = { bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof', logLevel: 'warning' }
+const page = await build({ ...common, entryPoints: { main: join(root, 'studio/main.js') }, outdir: join(out, 'studio'), splitting: true, chunkNames: 'chunks/[name]-[hash]', metafile: true })
+const worker = await build({ ...common, entryPoints: { grower: join(root, 'studio/grower.js') }, outdir: join(out, 'studio'), metafile: true })
+
+// One script tag, no import map. GitHub Pages now and then fails a file: if the Studio does not start, reload once, then say so.
 let html = await readFile(join(root, 'index.html'), 'utf8')
-html = html.replace(/<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">${JSON.stringify({ imports: map })}</script>`)
-// GitHub Pages now and then fails one file of many. If the Studio does not start, reload once, then say so.
+html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '')
 html = html.replace('<script type="module" src="studio/main.js"></script>', `<script type="module">
 const tries = +(sessionStorage.getItem('astrobotany.tries') ?? 0)
-import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 2) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 400) } else { sessionStorage.removeItem('astrobotany.tries'); document.getElementById('latin').textContent = 'The Studio did not load'; document.getElementById('common').textContent = 'Reload the page to try again.' } })
+import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 1) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 1500) } else { sessionStorage.removeItem('astrobotany.tries'); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 1rem;text-align:center;color:#eee">The Studio did not load. Please reload the page in a minute.</p>') } })
 </script>`)
 await writeFile(join(out, 'index.html'), html); await writeFile(join(out, '.nojekyll'), '')
-console.log(`site in ${relative(root, out)}: ${seen.size} three.js addon files`)
+
+const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
+const kb = m => Object.values(m.metafile.outputs).reduce((s, o) => s + o.bytes, 0) / 1024
+console.log(`site in ${relative(root, out)}: ${await files(out)} script files, page ${kb(page).toFixed(0)} KB, worker ${kb(worker).toFixed(0)} KB`)

@@ -4,8 +4,8 @@ import { cameraPosition, color, emissive, float, Fn, fract, hash, instanceIndex,
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { detailTexture } from '../src/three/detail.js'
-import { clock, step, stepGlow, VIEWS, world } from '../src/three/material.js'
-import { CALM, signal, wander } from '../src/motion.js'
+import { clearTouches, clock, release, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
+import { CALM, senses, signal, wander } from '../src/motion.js'
 
 const C = h => new THREE.Color(h)
 export const SCENES = {
@@ -43,10 +43,13 @@ export async function createStage(canvas) {
   const t = time.mul(0.02); motes.material.positionNode = vec3(fract(r(1).add(t.mul(r(5).add(0.3)))).sub(0.5).mul(2.6), fract(r(2).add(t.mul(r(6)).mul(0.8))).mul(1.5), fract(r(3).add(t.mul(r(7).mul(0.5)))).sub(0.5).mul(2.6)).mul(u.size).add(vec3(sin(time.mul(0.6).add(r(8).mul(20))).mul(0.02).mul(u.size), 0, 0)); motes.material.scaleNode = r(4).pow(3).mul(0.011).add(0.003).mul(u.size)
   motes.material.colorNode = vec4(mix(vec3(0.5, 1, 0.9), vec3(1, 0.85, 0.5), r(9)).mul(2), smoothstep(0.5, 0, uv().sub(0.5).length()).mul(u.dust).mul(sin(time.mul(r(10).add(0.4)).add(r(11).mul(6.28))).mul(0.5).add(0.5)).mul(0.6))
 
-  // A touch: where the pointer passes the plant, parts flinch or lean in and flare.
-  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), foot = new THREE.Vector3(), lastFoot = new THREE.Vector3(1e9, 0, 0); let lastStep = 0
-  const ray = new THREE.Raycaster(), aim = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(); let reach = 0
-  canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) { world.touch.value.x = hit.x; world.touch.value.y = hit.y; world.touch.value.z = hit.z; reach = 1 } if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', () => reach = 0)
+  // A touch: the pointer near the plant is a hand. It begins when it comes within the plant's reach and lets go when it leaves,
+  // goes out of reach or rests a while; the plant then recovers where it was touched. Steps on the floor light it and, for
+  // plants that sense far, startle them too.
+  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), foot = new THREE.Vector3(), lastFoot = new THREE.Vector3(1e9, 0, 0); let lastStep = 0, moved = 0
+  const ray = new THREE.Raycaster(), aim = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3()
+  const feel = at => { if (!plant || wall) return release(); const q = plant.userData.plant; if (plant.geometry.boundingBox.distanceToPoint(at) < world.feel.value * senses({ ...CALM, ...q })) { touch(at.x, at.y, at.z, 1, plant); moved = performance.now() } else release() }
+  canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) feel(hit); if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', release)
 
   const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
   const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
@@ -85,10 +88,12 @@ export async function createStage(canvas) {
     /** 1 solid ground, 0 clear, to see what grows beneath. */
     ground(v) { u.solid.value = v },
     figure(on) { figure.visible = on && !wall },
+    /** Touch the plant somewhere for a moment, as a hand would, and let go. */
+    poke() { if (!plant || wall) return; const b = plant.geometry.boundingBox, p = new THREE.Vector3(Math.random(), 0.4 + Math.random() * 0.5, Math.random()).multiply(b.getSize(new THREE.Vector3())).add(b.min); touch(p.x, p.y, p.z, 1, plant); moved = performance.now() - 1200 },
     /** Put a plant on the floor. frame: move the camera to fit it. */
     show(mesh, frame = true) {
       if (plant) free(plant)
-      plant = mesh; if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; world.stepSize.value = Math.max(0.12, mesh.userData.plant.height * 0.12); u.vein.value.setRGB(...(mesh.userData.plant.vein ?? [0.5, 1, 0.9]))
+      plant = mesh; clearTouches(); if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; world.stepSize.value = Math.max(0.12, mesh.userData.plant.height * 0.12); u.vein.value.setRGB(...(mesh.userData.plant.vein ?? [0.5, 1, 0.9]))
       if (frame) { const t = new THREE.Vector3(...trail); for (const v of [camera.position, controls.target]) v.sub(t); trail.fill(0) }
       if (!wall) api.fit(frame)
     },
@@ -124,7 +129,7 @@ export async function createStage(canvas) {
   }
   let last = performance.now(), fps = 60
   renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
-    controls.update(); world.touch.value.w += (reach - world.touch.value.w) * 0.06; reach *= 0.995
+    controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
     if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.
       for (let i = 0; i < 3; i++) { const d = (w[i] - trail[i]) * (i === 1 ? 0.25 : 1); trail[i] += i === 1 ? d : w[i] - trail[i]; for (const o of [camera, sun, rim]) o.position.setComponent(i, o.position.getComponent(i) + d); for (const v of [controls.target, sun.target.position, rim.target.position]) v.setComponent(i, v.getComponent(i) + d) } floor.position.set(trail[0], 0, trail[2]); motes.position.set(trail[0], 0, trail[2]);

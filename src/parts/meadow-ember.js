@@ -6,10 +6,10 @@ import { fbm } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { around, DOWN, few, lamina, out, shade, UP, walk } from './meadow.js'
+import { around, DOWN, few, lamina, out, shade, spine, UP, walk } from './meadow.js'
 
 /** One woody limb and everything that forks from it. o: levels, shrink, spread, away (lean out of the bush), rise, side (chance of a side twig). */
-function shrub(G, rng, g, p, d, L, r, level, from, o) {
+export function shrub(G, rng, g, p, d, L, r, level, from, o) {
   const last = level >= o.levels, l = G.limb(p, d, L * rng.range(0.8, 1.2), { r0: r, r1: r * (last ? 0.45 : 0.7), steps: last ? 3 : 5, wander: o.wander, rise: o.rise + level * o.lift, depth: level, from, tip: last })
   for (const q of l.nodes) q.p[1] = Math.max(q.p[1], q.r * 1.2) // creeping stems run along the ground, not into it (in place: children share these points)
   if (last) return l
@@ -54,12 +54,11 @@ STEMS.bark = (ctx, m, sk) => {
   for (const l of sk.limbs) {
     const thick = l.depth < 2, last = l.depth >= (sk.levels ?? 3)
     if (l.depth >= (sk.levels ?? 3) - 1 && ctx.detail < 0.5) { // far away the finest twigs are tapered spines
-      const a = l.nodes[0], b = l.nodes[l.nodes.length - 1], d = sub(b.p, a.p), L = Math.hypot(...d)
-      m.at().bind((a.flex + b.flex) / 2, b.phase).flex(0).glow(); turned(m, a.p, d, a.r, [[1, 0], [0.6, L / a.r], [0, L / a.r + 1]], { sides: 3, paint: v => m.ink(shade(lerp(pal.stemAt(clamp(b.t * 0.7)), pal.base, 0.35), 0.8), 0.8) })
+      spine(ctx, m, l, T => shade(lerp(pal.stemAt(clamp(T * 0.7)), pal.base, 0.35), 0.8))
       continue
     }
     limbTube(ctx, m, l, {
-      sides: thick ? 9 : 5, dense: thick ? 2 : 1, cap: last ? 'point' : ctx.detail < 0.5 && l.depth ? 'none' : 'round',
+      sides: thick ? 9 : 5, dense: thick ? 2 : 1, cap: last || (ctx.detail < 0.5 && l.depth) ? 'point' : 'round',
       section: thick ? (a, t) => 1 + 0.09 * fbm(Math.cos(a) * 1.2 + o, Math.sin(a) * 1.2, t * k, 2) : undefined,
       color: (t, T, a) => { const c = pal.stemAt(clamp(T * 0.7)), r = thick ? fbm(Math.cos(a) * 1.2 + o, Math.sin(a) * 1.2, t * k, 2) : 0; return shade(lerp(c, pal.base, 0.15), 0.8 + r * 1.2) },
     })
@@ -78,7 +77,8 @@ export function emberLeaves(ctx, m, sk) {
     for (const l of twigs) {
       if (l.depth < (sk.levels ?? 3)) continue
       const a = l.nodes[0], b = l.nodes[l.nodes.length - 1], d = sub(b.p, a.p), Lt = Math.hypot(...d) / sz, w = o.kind === 'oval' ? 1.3 : 0.9
-      m.at().bind((a.flex + b.flex) / 2, b.phase).flex(0).glow(); turned(m, mad(a.p, d, -0.05), d, sz, [[0.3, 0], [w, Lt * 0.25], [w * 0.9, Lt * 0.75], [0, Lt * 1.05]], { sides: 3, paint: v => m.ink(pal.leafAt(clamp(0.2 + v * 0.45 + o.tone)), 0.6 + 0.4 * v) })
+      // closed round the twig at its foot, and running on past the twig's tip so the tip stays inside when it beats
+      m.at().bind((a.flex + b.flex) / 2, b.phase).flex(0).glow(); turned(m, mad(a.p, d, -0.05), d, sz, [[0, 0], [0.3, Lt * 0.04], [w, Lt * 0.25], [w * 0.9, Lt * 0.75], [0, Lt * 1.2]], { sides: 3, paint: v => m.ink(pal.leafAt(clamp(0.2 + v * 0.45 + o.tone)), 0.6 + 0.4 * v) })
     }
     m.at(); return
   }
@@ -113,7 +113,7 @@ Object.assign(ORGANS, {
     const { rng, pal, lit } = ctx, o = ctx.once('emberberries', r => ({ n: r.int(5, 12), hang: r.range(0.4, 1.2), size: r.range(0.32, 0.45), spread: r.range(0.5, 0.9) }))
     const ph = rng.next(), gv = dirToLocal(f, DOWN), L = 0.9, axis = walk([0, 0, 0], UP, L, ctx.k(5, 3), (t, d) => add(d, mul(gv, o.hang * 0.5)))
     m.at(f, R).skin(0.4, 0.5)
-    tube(m, axis, { sides: ctx.sides(4), radius: t => 0.06 * (1 - t * 0.4), cap: 'none', paint: t => m.flex(0.6, t * 0.6, ph).ink(pal.stemAt(0.8), 0.7).glow() })
+    tube(m, axis, { sides: ctx.sides(4), radius: t => 0.06 * (1 - t * 0.4), cap: 'round', paint: t => m.flex(0.6, t * 0.6, ph).ink(pal.stemAt(0.8), 0.7).glow() })
     const n = few(ctx, o.n, 0.25), ball = ctx.detail > 0.4 ? PROFILES.ball : [[0, 0], [0.9, 0.5], [0.9, 1.4], [0, 2]]
     for (let i = 0; i < n; i++) {
       const t = mix(0.35, 1, (i + 0.5) / n), k = Math.min(axis.length - 1, Math.round(t * (axis.length - 1))), s = norm(add(around(norm(sub(axis[Math.min(axis.length - 1, k + 1)], axis[Math.max(0, k - 1)])), i * GOLDEN), mul(gv, 0.4))), stalk = 0.18 + 0.2 * (1 - t), e = mad(axis[k], s, stalk), r = o.size * rng.range(0.85, 1.15) * (0.75 + 0.25 * t)
@@ -129,7 +129,8 @@ Object.assign(ORGANS, {
     const { rng, pal, lit } = ctx, o = ctx.once('splitpod', r => ({ valves: r.int(3, 5), open: r.range(0.4, 1), seeds: r.int(2, 5), len: r.range(1.1, 1.6) }))
     const ph = rng.next(), k = o.valves, open = o.open * rng.range(0.75, 1.15), L = o.len, nv = ctx.k(8, 4), nu = ctx.k(6, 3)
     m.at(f, R).skin(0.35, 0.6)
-    turned(m, [0, -0.15, 0], UP, 1, [[0.08, 0], [0.14, 0.12], [0.22, 0.2], [0.18, 0.26]], { sides: ctx.sides(8), paint: v => m.flex(0).ink(pal.stemAt(0.85 + v * 0.1), 0.7).glow() })
+    // the cup narrows round the twig and has a floor, so nothing shows through between the valves
+    turned(m, [0, -0.15, 0], UP, 1, [[0, 0], [0.08, 0.02], [0.14, 0.12], [0.22, 0.2], [0.18, 0.26], [0.1, 0.29], [0, 0.3]], { sides: ctx.sides(8), paint: v => m.flex(0).ink(pal.stemAt(0.85 + v * 0.1), 0.7).glow() })
     // each valve: a curved shell whose centre line rises, then curls outward and down as it opens
     const spine = []; let x = 0.18, y = 0.1, th = Math.PI / 2 - 0.25
     for (let j = 0; j <= nv; j++) { const v = j / nv; spine.push({ x, y, v }); th -= (0.5 + open * 2.6 * v) / nv * (v > 0.25 ? 1 : 0.3); x += Math.cos(th) * L / nv; y += Math.sin(th) * L / nv }
@@ -140,9 +141,11 @@ Object.assign(ORGANS, {
         thin: true, paint: (u, v) => m.flex(0.35, v * 0.5, ph + i * 0.1).ink(lerp(pal.backAt(0.2 + v * 0.6), pal.disc, smooth(0.6, 1, v) * 0.5), 0.6 + 0.4 * v).glow(pal.glow, smooth(0.85, 1, v) * 0.3 * lit),
       })
     }
+    // a column rises from the floor, and the seeds hang from its head on threads
     const n = Math.max(1, ctx.count(o.seeds))
+    m.skin(0.5, 0.6); turned(m, [0, 0.1, 0], UP, 1, [[0, 0], [0.05, 0.01], [0.035, 0.1], [0.03, 0.3], [0.05, 0.36], [0.04, 0.4], [0, 0.42]], { sides: ctx.sides(5), paint: v => m.flex(0.35, 0.3 * v, ph).ink(pal.threadAt(0.2 + v * 0.3), 0.7).glow() })
     m.skin(0.7, 0.9, 0.3)
-    for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), top = [0, 0.35 + 0.1 * i / n, 0], e = [Math.cos(a) * 0.14, 0.15 + rng.range(-0.05, 0.1), Math.sin(a) * 0.14]; tube(m, [top, lerp(top, e, 0.5), e], { sides: 3, radius: () => 0.018, cap: 'none', paint: () => m.flex(0.35, 0.3, ph).ink(pal.threadAt(0.4)).glow() }); turned(m, e, norm(sub(e, top)), 0.13, PROFILES.drop, { sides: ctx.sides(7), paint: v => m.flex(0.35, 0.35, ph).ink(pal.nubAt(0.6 + 0.4 * v)).glow(pal.glow2, (0.7 + 0.3 * v) * lit) }) }
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), top = [0, 0.37 + 0.1 * i / n, 0], e = [Math.cos(a) * 0.14, 0.15 + rng.range(-0.05, 0.1), Math.sin(a) * 0.14]; tube(m, [top, lerp(top, e, 0.5), e], { sides: 3, radius: () => 0.018, cap: 'none', paint: () => m.flex(0.35, 0.3, ph).ink(pal.threadAt(0.4)).glow() }); turned(m, e, norm(sub(e, top)), 0.13, [[0, 0], ...PROFILES.drop], { sides: ctx.sides(7), paint: v => m.flex(0.35, 0.35, ph).ink(pal.nubAt(0.6 + 0.4 * v)).glow(pal.glow2, (0.7 + 0.3 * v) * lit) }) }
     m.at()
   },
 })

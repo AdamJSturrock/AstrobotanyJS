@@ -8,11 +8,36 @@ export function hold(m, p, a, fn, part = 1) {
   for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = p[0]; R[j + 1] = p[1]; R[j + 2] = p[2]; R[j + 3] = a[0]; R[j + 4] = a[1]; R[j + 5] = a[2]; R[j + 6] = part }
 }
 
+/**
+ * Roots lie in the soil. Whatever fn() draws becomes stem that only thickens, about a point just under its own skin, so it never
+ * beats or slides over the ground and whatever touches it stays put.
+ */
+export function anchored(m, fn, depth) {
+  const from = m.n; fn(); const R = m.rootA, P = m.posA, N = m.norA
+  for (let i = from; i < m.n; i++) { const j = i * 7, k = i * 3; for (let c = 0; c < 3; c++) R[j + c] = P[k + c] - N[k + c] * depth; R[j + 6] = 0 }
+}
+
+/**
+ * Whatever fn() draws beats in one phase. The core lags a part's beat by how far along it a vertex is, which shears a frill or a
+ * mouth away from a body that pivots far off. So along becomes 1 everywhere and each vertex's own swing is scaled by its old along:
+ * it still sways as far, the tip more than the root.
+ */
+export function together(m, fn) {
+  const from = m.n; fn(); const B = m.bindA, S = m.skinA
+  for (let i = from; i < m.n; i++) { B[i * 4 + 2] *= S[i * 4 + 3] ** 1.35; S[i * 4 + 3] = 1 }
+}
+
 /** Frames along a path whose x keeps facing `side` (a vector, or (t, i) => vector): flat bones keep their broad faces where they belong. */
 export const sided = (pts, side) => frames(pts).map((f, i) => { const s = typeof side === 'function' ? side(f.t, i) : side, x = norm(sub(s, mul(f.y, dot(s, f.y)))); return { ...f, x, z: cross(x, f.y) } })
 
 /** A swelling at each of n joints along t: 1 between them, 1 + k on them. */
 export const knuckle = (t, n, k = 0.25, w = 60) => { const f = t * n % 1; return 1 + k * Math.exp(-((f - 0.5) ** 2) * w) }
+
+/** The middle of a tube's ring at t, which runs by length along its path: what a stem built ring by ring pivots on. */
+export function centre(pts) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
+  return t => { const s = clamp(t) * L[L.length - 1]; let i = 1; while (i < L.length - 1 && L[i] < s) i++; return lerp(pts[i - 1], pts[i], clamp((s - L[i - 1]) / ((L[i] - L[i - 1]) || 1))) }
+}
 
 /** Point at fractional index f of a list of points. */
 export const at = (pts, f) => { const k = clamp(f, 0, pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k)); return lerp(pts[i], pts[i + 1], k - i) }
