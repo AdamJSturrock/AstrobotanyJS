@@ -27,7 +27,7 @@ const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2
  */
 export function globe(ctx, m, f, R, o, { base = 0.22 } = {}) {
   const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, sq = o.squash, seed = rng.range(0, 60), n = res(ctx, R, 18, 7), lat0 = Math.PI / 2 - 0.42, rows = []
-  rows.push({ r: base * 0.8, y: -0.06, z: 0, v: 0 })
+  rows.push({ r: 0, y: -0.07, z: 0, v: 0 }, { r: base * 0.8, y: -0.06, z: 0, v: 0 }) // closed underneath: seen from below, and over a stalk's end
   for (let i = 0; i <= n; i++) { const b = -Math.PI / 2 + 0.25 + i / n * (lat0 + Math.PI / 2 - 0.25), c = Math.cos(b), s = Math.sin(b); rows.push({ r: c * (1 + o.pear * (0.3 - 0.5 * s)), y: sq * (1 + s) - (1 - Math.cos(0.25)) * sq, z: 0, v: i / n }) }
   const e = rows[rows.length - 1], tipY = e.y + o.beak
   for (let i = 1; i <= 5; i++) { const t = i / 5; rows.push({ r: mix(e.r, 0.07, t ** 0.8), y: mix(e.y, tipY, t), z: 1, v: t }) }
@@ -50,7 +50,7 @@ export function globe(ctx, m, f, R, o, { base = 0.22 } = {}) {
     for (let i = 0; i < N; i++) {
       const v = rng.range(0.12, 0.92), b = -Math.PI / 2 + 0.25 + v * (lat0 + Math.PI / 2 - 0.25), a = i * GOLDEN, c = Math.cos(b), s = Math.sin(b), r = c * (1 + o.pear * (0.3 - 0.5 * s)), p = [Math.cos(a) * r, sq * (1 + s) - (1 - Math.cos(0.25)) * sq, Math.sin(a) * r], nn = norm([Math.cos(a) * c, s / sq, Math.sin(a) * c])
       const big = o.coat === 'spines' && i % 3 === 0, k = (big ? 0.06 : 0.028) * rng.range(0.7, 1.3) * (1.1 - v * 0.4)
-      turned(m, mad(p, nn, -k * 0.3), nn, k, big ? [[1, 0], [0.55, 1.4], [0.2, 2.6], [0, 3.2]] : PROFILES.nub, { sides: big ? 5 : 4, paint: t => m.ink(big ? C.skin(0.75 + 0.25 * t) : shade(C.skin(0.3 + 0.4 * t), 0.85), 0.5 + 0.5 * t).glow(pal.glow2, big ? t ** 4 * 0.4 * lit : 0) })
+      turned(m, mad(p, nn, -k * 0.3), nn, k, big ? [[0, -0.3], [1, 0], [0.55, 1.4], [0.2, 2.6], [0, 3.2]] : NUB, { sides: big ? 5 : 4, paint: t => m.ink(big ? C.skin(0.75 + 0.25 * t) : shade(C.skin(0.3 + 0.4 * t), 0.85), 0.5 + 0.5 * t).glow(pal.glow2, big ? t ** 4 * 0.4 * lit : 0) })
     }
   }
   m.at()
@@ -59,22 +59,28 @@ export function globe(ctx, m, f, R, o, { base = 0.22 } = {}) {
 
 // ---------------------------------------------------------------- the star
 
-/** Rays of the split outer skin, round a globe. style: flat (lie out), arched (stand on their tips and lift it), cupped (curl up round it). */
-export function star(ctx, m, f, R, o) {
+/** Rays of the split outer skin, round a globe. style: flat (lie out), arched (stand on their tips and lift it), cupped (curl up round it).
+ *  On the ground the lowest point of every ray touches it; on a stalk (stalk: true) the star sits on the stalk's end and the rays hang round it, beating. */
+export function star(ctx, m, f, R, o, { stalk = false } = {}) {
   const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, n = o.rays, seed = rng.range(0, 50), L = o.rayLength, st = o.style
   const theta = st === 'flat' ? s => -0.18 + 1.9 * s ** 4 : st === 'arched' ? s => 0.55 - 2.5 * s ** 1.15 : s => 0.35 + 1.05 * s ** 1.6
   // Walk one ray's mid-line to learn where its tip lands: an arched star stands on it.
   const walk = (k) => { const pts = []; let x = 0.42, y = 0; for (let i = 0; i <= k; i++) { pts.push([x, y]); const t = theta((i + 0.5) / k); x += Math.cos(t) * L / k; y += Math.sin(t) * L / k } return pts }
-  const N = res(ctx, R, 16, 7), mid = walk(N), lift = st === 'arched' ? -Math.min(...mid.map(q => q[1])) + 0.04 : st === 'cupped' ? 0.06 : 0.08
+  const N = res(ctx, R, 16, 7), mid = walk(N), K = 3, lift = stalk ? 0.06 : Math.max(0.06, -Math.min(...mid.map(q => q[1])) - 0.01)
   m.at(f, R).skin(0.45, 0.35).flex(0)
   for (let i = 0; i < n; i++) {
     const a = (i + rng.range(-0.15, 0.15)) / n * TAU, ca = Math.cos(a), sa = Math.sin(a), side = [-sa, 0, ca], len_ = rng.range(0.85, 1.12), w0 = TAU * 0.42 / n * 0.62
-    const pts = mid.map(([x, y]) => [ca * (0.42 + (x - 0.42) * len_), lift + y * len_, sa * (0.42 + (x - 0.42) * len_)])
-    const fs = pts.map((p, j) => { const y = norm(sub(pts[Math.min(N, j + 1)], pts[Math.max(0, j - 1)])); return { o: p, x: side, y, z: cross(side, y), t: j / N } })
+    // Each ray springs from a point under the middle of the globe, so the rays meet there closed and the star is one skin.
+    // Only its reach varies, not its drop, so every tip still lands.
+    const inner = Array.from({ length: K }, (_, j) => [ca * 0.42 * j / K, lift - 0.03 * (1 - j / K), sa * 0.42 * j / K])
+    const pts = [...inner, ...mid.map(([x, y]) => [ca * (0.42 + (x - 0.42) * len_), lift + y, sa * (0.42 + (x - 0.42) * len_)])], M = pts.length - 1
+    const fs = pts.map((p, j) => { const y = norm(sub(pts[Math.min(M, j + 1)], pts[Math.max(0, j - 1)])); return { o: p, x: side, y, z: cross(side, y), t: j / M } })
+    const out_ = t => (t * M - K) / N
     tube(m, fs, {
-      sides: ctx.sides(10), flat: 0.24, cap: 'point', radius: t => w0 * (1 - t) ** 0.75 * (1 + 0.25 * Math.sin(Math.PI * t)),
-      paint: (t, ang, p) => {
-        const up = Math.sin(ang), crack = smooth(0.02, 0.1, honey(t * 16 + seed + i * 3, Math.cos(ang) * 3.5, i * 1.7)), inner = smooth(-0.1, 0.4, up)
+      sides: ctx.sides(10), flat: 0.24, cap: 'point', radius: t => { const s = out_(t); return s < 0 ? w0 * Math.sqrt(Math.max(0, t * M / K)) : w0 * (1 - s) ** 0.75 * (1 + 0.25 * Math.sin(Math.PI * s)) },
+      paint: (t0, ang, p) => {
+        if (!stalk) m.root(pts[Math.round(t0 * M)], [0, 1, 0], false) // on the soil the rays are grown as stems: the globe puffs, the star holds still
+        const t = Math.max(0, out_(t0)), up = Math.sin(ang), crack = smooth(0.02, 0.1, honey(t * 16 + seed + i * 3, Math.cos(ang) * 3.5, i * 1.7)), inner = smooth(-0.1, 0.4, up)
         m.ink(mixc(C.skin(0.2 + 0.35 * t), shade(C.flesh(0.15 + 0.65 * t), 0.35 + 0.65 * crack), inner), 0.5 + 0.5 * t).glow(pal.glow, inner * (1 - crack) * o.crackGlow * lit)
       },
     })
@@ -88,9 +94,11 @@ export function star(ctx, m, f, R, o) {
 /** A fluted chalice, shaggy outside and grooved within, holding lit eggs on cords. Young cups keep a lid. */
 export function nestCup(ctx, m, f, R, o, { young = false } = {}) {
   const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, seed = rng.range(0, 40), n = res(ctx, R, 12, 6), h = o.cupDepth, lipR = 0.62, rows = []
+  rows.push({ r: 0, y: -0.01, z: 0, v: 0 }) // closed underneath and at the bottom of the bowl
   for (let i = 0; i <= n; i++) { const t = i / n; rows.push({ r: mix(0.12, lipR, t ** 1.6) + 0.06 * Math.sin(t * Math.PI), y: h * t, z: 0, v: t }) }
   for (let i = 1; i < 4; i++) { const b = -Math.PI / 2 + i / 4 * Math.PI; rows.push({ r: lipR + 0.035 + Math.cos(b) * 0.035, y: h + Math.sin(b) * 0.035 + 0.035, z: 1, v: 1 }) }
   for (let i = n; i >= 0; i--) { const t = i / n; rows.push({ r: mix(0.04, lipR - 0.05, t ** 1.5) + 0.05 * Math.sin(t * Math.PI), y: 0.12 + (h - 0.12) * t, z: 2, v: t }) }
+  rows.push({ r: 0, y: 0.11, z: 2, v: 0 })
   m.at(f, R).flex(0)
   lathe(m, res(ctx, R, 40, 12), rows, {
     warp: (a, q) => [q.r * (1 + (q.z === 2 ? -0.05 : 0.03) * Math.abs(Math.sin(a * o.grooves / 2)) * q.v + 0.04 * q.v ** 2 * Math.sin(a * 5 + seed)), q.y],
@@ -101,7 +109,7 @@ export function nestCup(ctx, m, f, R, o, { young = false } = {}) {
   })
   // Shaggy hairs outside.
   const hairs = ctx.count(Math.round(90 * clamp(R / (ctx.height * 0.08), 0.3, 1) * (ctx.load ?? 1)))
-  for (let i = 0; i < hairs; i++) { const t = rng.range(0.15, 0.95), a = i * GOLDEN, r = mix(0.12, lipR, t ** 1.6) + 0.06 * Math.sin(t * Math.PI), p = [Math.cos(a) * r, h * t, Math.sin(a) * r], d = norm([Math.cos(a), 0.6, Math.sin(a)]), k = 0.012; turned(m, p, d, k, [[1, 0], [0.6, 3], [0, 7]], { sides: 3, paint: v => m.ink(C.dark(0.5 + 0.4 * v), 0.6 + 0.4 * v).glow() }) }
+  for (let i = 0; i < hairs; i++) { const t = rng.range(0.15, 0.95), a = i * GOLDEN, r = mix(0.12, lipR, t ** 1.6) + 0.06 * Math.sin(t * Math.PI), p = [Math.cos(a) * r, h * t, Math.sin(a) * r], d = norm([Math.cos(a), 0.6, Math.sin(a)]), k = 0.012; turned(m, mad(p, d, -k * 1.5), d, k, [[0, -0.5], [1, 0], [0.6, 3], [0, 7]], { sides: 3, paint: v => m.ink(C.dark(0.5 + 0.4 * v), 0.6 + 0.4 * v).glow() }) }
   if (young) { m.skin(0.7, 0.3); lathe(m, 20, [{ r: lipR + 0.02, y: h + 0.03 }, { r: lipR * 0.6, y: h - 0.02 }, { r: 0, y: h - 0.03 }].reverse(), { thin: true, paint: (a, q) => m.ink(C.skin(0.8), 0.8).glow(pal.glow, 0.15 * lit) }) }
   else { // eggs: lens-shaped, lit from inside, each on a cord to the wall
     const k = o.eggs
@@ -118,43 +126,68 @@ export function nestCup(ctx, m, f, R, o, { young = false } = {}) {
 
 // ---------------------------------------------------------------- slime
 
-/** Sporangia of a slime: a dark hair-fine stalk and a head (ball, column, drop). Frame at the foot. */
+/** A point along a polyline by its share of the length, 0..1. */
+const along = pts => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + len(sub(pts[i], pts[i - 1]))); const T = L[L.length - 1] || 1; return t => { const d = clamp(t, 0, 1) * T; let i = 1; while (i < pts.length - 1 && L[i] < d) i++; const u = clamp((d - L[i - 1]) / ((L[i] - L[i - 1]) || 1), 0, 1); return [mix(pts[i - 1][0], pts[i][0], u), mix(pts[i - 1][1], pts[i][1], u), mix(pts[i - 1][2], pts[i][2], u)] } }
+// A slime's forest is grown as stems and sways by height alone, one law for every stalk, head, strand and drop: whatever
+// touches moves together, and nothing stretches when the plant beats.
+const drift = (ctx, m, p) => { const u = clamp(p[1] / ctx.height, 0, 1); return m.bind(0.85 * u, 0).flex(ctx.height * 0.08, u, 0) }
+const forest = ctx => ctx.genome.form === 'slimeweb'
+
+/** Sporangia of a slime: a dark hair-fine stalk and a head (ball, column, drop). Frame at the foot. On another plant's stem it is one part swinging from its foot. */
 export function sporangium(ctx, m, f, h, kind, lean) {
-  const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, top = mad(mad(f.o, f.y, h), lean, h * 0.15), ph = rng.next()
+  const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, top = mad(mad(f.o, f.y, h), lean, h * 0.15), ph = rng.next(), field = forest(ctx)
   const stalk = kind === 'column' ? 0.35 : 0.7, s = mad(mad(f.o, f.y, h * stalk), lean, h * 0.15 * stalk)
+  const hold = (c, t, p = c) => field ? drift(ctx, m.root(c, UP, false), p) : m.anchor(f.o, f.y).flex(h * 0.12, t, ph)
   m.skin(0.4, 0.6)
-  tube(m, [f.o, mad(mad(f.o, f.y, h * stalk * 0.5), lean, h * 0.03), s], { sides: 4, cap: 'none', radius: t => h * 0.018 * (1.4 - t * 0.6), paint: t => m.flex(h * 0.12, t * stalk, ph).ink(C.dark(0.1 + 0.3 * t), 0.5 + 0.5 * t).glow() })
+  const P = [f.o, mad(mad(f.o, f.y, h * stalk * 0.5), lean, h * 0.03), s], Ps = along(P)
+  tube(m, P, { sides: 4, cap: 'none', keepRoot: true, radius: t => h * 0.018 * (1.4 - t * 0.6), paint: (t, a, p) => { hold(Ps(t), t * stalk, p); m.ink(C.dark(0.1 + 0.3 * t), 0.5 + 0.5 * t).glow() } })
   const d = norm(sub(top, s))
-  if (kind === 'column') { tube(m, [s, mad(s, d, h * (1 - stalk) * 0.5), mad(s, d, h * (1 - stalk))], { sides: ctx.sides(7), cap: 'point', radius: t => h * 0.026 * (1 - 0.7 * t ** 2.5) * (1 + 0.3 * Math.sin(Math.PI * t)), section: (a, t) => 1 + 0.28 * noise(Math.cos(a) * 6 + ph * 9, t * 40, Math.sin(a) * 6), paint: (t, a, p) => m.flex(h * 0.12, stalk + t * (1 - stalk), ph).skin(0.55, 0.1).ink(shade(C.flesh(0.1 + 0.45 * t), 0.45 + 0.4 * smooth(0.02, 0.12, honey(p[0] / h * 60, p[1] / h * 60, p[2] / h * 60))), 0.55 + 0.45 * t).glow(pal.glow, t > 0.85 ? 0.3 * lit : 0) }) }
-  else { m.flex(h * 0.12, 1, ph); turned(m, mad(s, d, -h * 0.02), d, h * (kind === 'drop' ? 0.055 : 0.07), kind === 'drop' ? PROFILES.drop : PROFILES.ball, { sides: ctx.sides(9), paint: v => m.skin(0.4, 0.85, kind === 'ball' ? 0.6 : 0).ink(kind === 'drop' ? C.skin(0.5 + 0.5 * v) : C.slime(0.3 + 0.6 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 2 * 0.3 * lit) }) }
+  if (kind === 'column') { // starts inside the stalk's end and grows out of it, so no open ring shows from below
+    const Q = [mad(s, d, -h * 0.03), mad(s, d, h * (1 - stalk) * 0.5), mad(s, d, h * (1 - stalk))], Qs = along(Q)
+    tube(m, Q, { sides: ctx.sides(7), cap: 'point', keepRoot: true, radius: t => h * 0.026 * mix(0.45, 1, smooth(0, 0.12, t)) * (1 - 0.7 * t ** 2.5) * (1 + 0.3 * Math.sin(Math.PI * t)), section: (a, t) => 1 + 0.28 * noise(Math.cos(a) * 6 + ph * 9, t * 40, Math.sin(a) * 6), paint: (t, a, p) => { hold(Qs(t), stalk + t * (1 - stalk), p); m.skin(0.55, 0.1).ink(shade(C.flesh(0.1 + 0.45 * t), 0.45 + 0.4 * smooth(0.02, 0.12, honey(p[0] / h * 60, p[1] / h * 60, p[2] / h * 60))), 0.55 + 0.45 * t).glow(pal.glow, t > 0.85 ? 0.3 * lit : 0) } })
+  } else {
+    const k = h * (kind === 'drop' ? 0.055 : 0.07), b = mad(s, d, -h * 0.02), prof = kind === 'drop' ? [[0, -0.1], ...PROFILES.drop] : PROFILES.ball
+    turned(m, b, d, k, prof, { sides: ctx.sides(9), paint: v => { hold(mad(b, d, prof[Math.round(v * (prof.length - 1))][1] * k), 1); m.skin(0.4, 0.85, kind === 'ball' ? 0.6 : 0).ink(kind === 'drop' ? C.skin(0.5 + 0.5 * v) : C.slime(0.3 + 0.6 * v), 0.6 + 0.4 * v).glow(pal.glow2, v ** 2 * 0.3 * lit) } })
+  }
   m.flex(0)
 }
 
-/** The wandering body: thick glossy veins from a few sources, forking and thinning to a fan of fingers at the front. Returns points along it. */
+/** The wandering body: thick glossy veins from a few sources, forking and thinning to a fan of fingers at the front. Returns points along it.
+ *  Grown as stems lying on the ground, so it swells but never stretches under what stands on it. */
 export function plasmodium(ctx, m, centre, reach, width) {
   const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, pts = []
   m.at().skin(0.55, 0.92).bind(0, 0).flex(0)
   const vein = (p, a, L, w, depth) => {
     const n = ctx.k(9, 4), path = []; let q = p
     for (let i = 0; i <= n; i++) { path.push([q[0], w * 0.38, q[2]]); a += rng.range(-0.3, 0.3); q = [q[0] + Math.cos(a) * L / n, 0, q[2] + Math.sin(a) * L / n] }
-    tube(m, path, { sides: ctx.sides(5), flat: 0.5, cap: 'round', radius: t => w * (1 - 0.55 * t) * (1 + 0.15 * Math.sin(t * 17 + depth)), paint: t => m.ink(C.slime(0.2 + 0.25 * depth + 0.3 * t), 0.6 + 0.3 * t).glow(pal.glow, (0.12 + 0.2 * t) * lit) })
+    const at = along(path)
+    tube(m, path, { sides: ctx.sides(5), flat: 0.5, cap: 'round', keepRoot: true, radius: t => w * (1 - 0.55 * t) * (1 + 0.15 * Math.sin(t * 17 + depth)), paint: t => m.root(at(t), UP, false).ink(C.slime(0.2 + 0.25 * depth + 0.3 * t), 0.6 + 0.3 * t).glow(pal.glow, (0.12 + 0.2 * t) * lit) })
     pts.push(...path.slice(2).map(q => ({ p: q, w, depth })))
     if (depth < 4) for (let b = 0, k = depth < 2 ? 2 : rng.int(2, 3); b < k; b++) vein(path[Math.round(n * (b ? rng.range(0.55, 1) : 1))], a + (b - (k - 1) / 2) * rng.range(0.45, 0.85), L * rng.range(0.55, 0.78), w * 0.68, depth + 1)
   }
   for (let i = 0, k = rng.int(2, 4); i < k; i++) vein(centre, i / k * TAU + rng.range(-0.4, 0.4), reach * rng.range(0.32, 0.45), width, 0)
+  // A low mound where the veins leave the source covers their open roots.
+  const mound = [[0, -0.5], [1, -0.3], [1.15, 0.15], [0.8, 0.55], [0, 0.7]]
+  turned(m, [centre[0], 0, centre[2]], UP, width * 1.25, mound, { sides: ctx.sides(10), paint: v => m.root([centre[0], mound[Math.round(v * 4)][1] * width * 1.25, centre[2]], UP, false).ink(C.slime(0.15 + 0.2 * v), 0.6 + 0.3 * v).glow(pal.glow, 0.12 * lit) })
   return pts
 }
 
 /** Slime let down between two points, sagging, with lit drops gathering where it hangs lowest. */
 export function strand(ctx, m, a, b, w, drops) {
-  const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, n = 8, sag = len(sub(a, b)) * rng.range(0.15, 0.32), pts = [], ph = rng.next()
+  const { rng, pal } = ctx, C = lampColours(ctx), lit = ctx.lit, n = 8, sag = len(sub(a, b)) * rng.range(0.15, 0.32), pts = [], ph = rng.next(), field = forest(ctx)
   for (let i = 0; i <= n; i++) { const t = i / n; pts.push(add(add(a, mul(sub(b, a), t)), [0, -sag * 4 * t * (1 - t), 0])) }
+  const at = along(pts), hold = (t, p) => field ? drift(ctx, m.root(at(t), UP, false), p) : m.flex(sag * 0.5, Math.sin(t * Math.PI), ph)
   m.skin(0.6, 0.9)
-  tube(m, pts, { sides: 4, cap: 'none', radius: t => w * (1 + 0.6 * Math.abs(t - 0.5)), paint: t => m.flex(sag * 0.5, Math.sin(t * Math.PI), ph).ink(C.slime(0.5), 0.8).glow(pal.glow, 0.25 * lit) })
-  for (let i = 0; i < drops; i++) { const t = rng.range(0.3, 0.7), p = pts[Math.round(t * n)], L = w * rng.range(4, 9); m.flex(sag * 0.5, Math.sin(t * Math.PI), ph); turned(m, mad(p, UP, w * 0.5), [0, -1, 0], L / 3.7, HANG, { sides: 6, paint: v => m.ink(C.slime(0.6 + 0.4 * v), 0.8).glow(pal.glow2, v * 0.8 * lit) }) }
+  tube(m, pts, { sides: 4, cap: 'none', keepRoot: field, radius: t => w * (1 + 0.6 * Math.abs(t - 0.5)), paint: (t, x, p) => { hold(t, p); m.ink(C.slime(0.5), 0.8).glow(pal.glow, 0.25 * lit) } })
+  for (let i = 0; i < drops; i++) { // drops hang from their necks as parts, riding the strand
+    const t = rng.range(0.3, 0.7), p = pts[Math.round(t * n)], L = w * rng.range(4, 9)
+    field ? drift(ctx, m, p) : m.flex(sag * 0.5, Math.sin(t * Math.PI), ph)
+    turned(m, mad(p, UP, w * 0.5), [0, -1, 0], L / 3.7, HANG, { sides: 6, paint: v => m.ink(C.slime(0.6 + 0.4 * v), 0.8).glow(pal.glow2, v * 0.8 * lit) })
+  }
   m.flex(0)
 }
 
+const NUB = [[0, -0.3], ...PROFILES.nub]
 const HANG = [[0.15, 0], [0.2, 0.8], [0.55, 1.8], [0.9, 2.6], [0.8, 3.2], [0.4, 3.6], [0, 3.7]]
 
 // ---------------------------------------------------------------- registry
@@ -167,10 +200,13 @@ export const lampOptions = (rng, g = {}) => ({
 const opts = ctx => ctx.once('lamp', rng => lampOptions(rng, ctx.g))
 
 /** A globe on its own: a puffball. */
-ORGANS.puffball = (ctx, m, f, R) => { globe(ctx, m, f, R * 0.7, opts(ctx)) }
+// A sunk tip sits on the soil, not on the end of its stub, and is as still as the soil: it does not sway like the top of a stem.
+const ground = (m, f, tip) => tip?.sunk ? (m.bind(0, m.b[1]), { ...f, o: [f.o[0], 0, f.o[2]] }) : f
+ORGANS.puffball = (ctx, m, f, R, tip) => { globe(ctx, m, ground(m, f, tip), R * 0.7, opts(ctx)) }
 /** A globe on a star of split skin. On a stalk the rays hang round it like petals. */
 ORGANS.earthstar = (ctx, m, f, R, tip) => {
-  const o = opts(ctx), k = R * 0.55, lift = star(ctx, m, f, k, tip?.r && !tip?.sunk ? { ...o, style: o.style === 'flat' ? 'cupped' : o.style } : o)
+  const o = opts(ctx), k = R * 0.55, stalk = !!tip?.r && !tip?.sunk; f = ground(m, f, tip)
+  const lift = star(ctx, m, f, k, stalk ? { ...o, style: o.style === 'flat' ? 'cupped' : o.style } : o, { stalk })
   globe(ctx, m, { ...f, o: mad(f.o, f.y, (lift - 0.05) * k) }, k * 0.48, o)
 }
 ORGANS.nestcup = (ctx, m, f, R, tip) => nestCup(ctx, m, f, R * 0.5, opts(ctx), { young: (tip?.age ?? 1) < 0.25 })
@@ -183,7 +219,7 @@ STEMS.shaggy = (ctx, m, sk) => {
   for (const l of sk.limbs) {
     limbTube(ctx, m, l, { sides: 12, twist: tw, cap: 'none', section: a => 1 + 0.06 * Math.abs(Math.sin(a * 5)), color: (t, T, a) => shade(C.dark(0.15 + 0.7 * T), 0.75 + 0.25 * Math.abs(Math.sin(a * 5 + t * tw))) })
     const fs = l.nodes, n = ctx.count(Math.round(40 * clamp(fs[0].r / (ctx.height * 0.012), 0.5, 2)))
-    for (let i = 0; i < n; i++) { const t = rng.range(0.08, 0.9), j = Math.min(fs.length - 2, Math.floor(t * (fs.length - 1))), A = fs[j], B = fs[j + 1], u = t * (fs.length - 1) - j, p = add(A.p, mul(sub(B.p, A.p), u)), dir = norm(sub(B.p, A.p)), a = rng.range(0, TAU), x = perp(dir), side = add(mul(x, Math.cos(a)), mul(cross(dir, x), Math.sin(a))), r = mix(A.r, B.r, u); m.bind(mix(A.flex, B.flex, u), A.phase); turned(m, mad(p, side, r * 0.85), norm(add(mul(dir, -0.75), mul(side, 0.65))), r * 0.35, [[1, 0], [0.9, 1], [0.4, 2], [0, 2.6]], { sides: 4, section: q => 0.35 + 0.65 * Math.abs(Math.cos(q)), paint: v => m.flex(0).ink(C.skin(0.3 + 0.4 * v), 0.6 + 0.4 * v).glow() }) }
+    for (let i = 0; i < n; i++) { const t = rng.range(0.08, 0.9), j = Math.min(fs.length - 2, Math.floor(t * (fs.length - 1))), A = fs[j], B = fs[j + 1], u = t * (fs.length - 1) - j, p = add(A.p, mul(sub(B.p, A.p), u)), dir = norm(sub(B.p, A.p)), a = rng.range(0, TAU), x = perp(dir), side = add(mul(x, Math.cos(a)), mul(cross(dir, x), Math.sin(a))), r = mix(A.r, B.r, u); m.bind(mix(A.flex, B.flex, u), A.phase); turned(m, mad(p, side, r * 0.85), norm(add(mul(dir, -0.75), mul(side, 0.65))), r * 0.35, [[0, -0.4], [1, 0], [0.9, 1], [0.4, 2], [0, 2.6]], { sides: 4, section: q => 0.35 + 0.65 * Math.abs(Math.cos(q)), paint: v => m.flex(0).ink(C.skin(0.3 + 0.4 * v), 0.6 + 0.4 * v).glow() }) }
   }
 }
 
