@@ -8,13 +8,14 @@ import { inspect } from '../tools/check.mjs'
 import { tears } from '../tools/tears.mjs'
 
 const STILL = { water: 0, strength: 0, dir: 0.4, speed: 1 }
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 /** Build a compact visible posed mesh at (age, season) matching maskNode + zero-area culling, for joins(). */
 function posedMesh(m, P, age = 1, s = 1) {
   const n = m.count, I = m.index, keep = new Int32Array(n).fill(-1), outIdx = []
   const g = m.genome.genes, who = { ...CALM, ...g }, yr = season(s)
-  const stage = g?.stage ?? 0.4, dead = stage > 0.72 ? Math.min(1, (stage - 0.72) / 0.14) : 0
-  const effAge = age * (0.24 + 0.76 * Math.min(1, Math.max(0, stage / 0.35)))
+  const stage = g?.stage ?? 0.4, fallen = g?.fallen ?? 0, dead = Math.max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallen))
+  const effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage))
   const bornV = new Uint8Array(n), pvR = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) {
     const pv = pivot(m, i)
@@ -164,7 +165,7 @@ test('life stages (sprout, lush, fruiting, dead, relic, fallen) stay clean, grou
     assert.ok(relic.triangles > dead.triangles, `${family} relic should carry moss/lichen/fungi`)
     // Fallen plant is toppled horizontally and grounded on y = 0.
     assert.ok(fallen.min[1] < fallen.height * 0.015, `${family} fallen not grounded`)
-    assert.deepEqual(inspect(fallen).filter(e => !e.includes('below')), [], `${family} fallen inspect`)
+    assert.deepEqual(inspect(fallen), [], `${family} fallen inspect`)
   }
 })
 
@@ -173,10 +174,19 @@ test('animated leaf fall (Fireleaf maple and fall dial): grounded at rest, zero 
   assert.ok(maple.genome.genes.fall >= 0.5, 'Fireleaf maples pin fall dial')
   assert.equal(joins(maple).floating, 0, 'maple has no floating leaves at rest')
   const r = tears(maple)
-  assert.ok(r.worst < 0.03, `maple tears clean: ${(r.worst * 100).toFixed(1)}%`)
-  // In motion, falling leaves detach, descend and never park still between branch and ground.
-  const fallVerts = []; for (let i = 0; i < maple.count; i++) if (pivot(maple, i).role === ROLE.FALL) fallVerts.push(i)
+  for (const k of ['breathing', 'throbbing', 'beating', 'swaying', 'growing']) assert.ok(r.by[k] < 0.025, `maple ${k}: ${(r.by[k] * 100).toFixed(1)}%`)
+  assert.ok(r.stems.worst < 0.025, `maple stems tears: ${(r.stems.worst * 100).toFixed(1)}%`)
+  // In motion, falling leaves detach, descend and never park still between branch and ground; at rest they sit clear of static litter.
+  const fallVerts = [], fallSet = new Uint8Array(maple.count)
+  for (let i = 0; i < maple.count; i++) if (pivot(maple, i).role === ROLE.FALL) { fallVerts.push(i); fallSet[i] = 1 }
   assert.ok(fallVerts.length > 0, 'maple has GPU falling-leaf pool')
+  const gap = maple.height * 0.008
+  for (const i of fallVerts) {
+    const x = maple.position[i * 3], y = maple.position[i * 3 + 1], z = maple.position[i * 3 + 2]
+    for (let j = 0; j < maple.count; j++) if (!fallSet[j] && Math.abs(maple.position[j * 3 + 1] - y) < gap) {
+      assert.ok(Math.hypot(maple.position[j * 3] - x, maple.position[j * 3 + 1] - y, maple.position[j * 3 + 2] - z) >= gap, 'falling leaf rest spot touches static plant/litter')
+    }
+  }
   const P1 = pose(maple, { time: 1.5, season: 2, follow: false }), P2 = pose(maple, { time: 2.0, season: 2, follow: false })
   assert.ok(P1.every(Number.isFinite) && P2.every(Number.isFinite), 'falling leaves finite')
   let movingMidAir = 0, stuckMidAir = 0

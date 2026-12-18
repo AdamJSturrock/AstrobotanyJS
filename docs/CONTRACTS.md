@@ -83,7 +83,7 @@ Four alien seasons (`SEASONS = ['Flush', 'Bloom', 'Spore', 'Dormant']`, `season(
 `src/parts/lifestage.js` registers three universal dials in `GENES` (group `stage`), defaulting to a healthy untouched adult (`stage: 0.4, fallen: 0, fall: 0`):
 
 - **`stage` (`0..1`):** Sprout (`0`), Young (`0.2`), Lush (`0.4`), Fruiting (`0.58`), Old (`0.72`), Dead (`0.88`), Relic (`1.0`). Dead plants extinguish glow, bleach and dry colours, crack skin, strip foliage, wither and droop heads around their pivots, and cleanly snap and seal a share of outer branches (pruning disconnected pieces so nothing floats). Relics further weather the husk and crust it with velvety moss, ruffled lichen rosettes, shelf brackets and small clustered fungi.
-- **`fallen` (`0..1`):** topples the dead plant along the ground, sprouts and exposes torn-up roots at its base, splays underside limbs along `y = 0`, and keeps the whole log grounded with zero floating pieces.
+- **`fallen` (`0..1`):** topples the dead plant rigidly onto `y = 0` with torn-up roots exposed at its base so both root-ball and crown rest on the ground with zero floating pieces.
 - **`fall` (`0..1`):** harvests real canopy leaves (or synthesizes species leaves) into a GPU-animated falling-leaf pool (`ROLE.FALL`). Rest vertices lie flat in the litter (grounded, zero tear pairs); in motion, leaves detach from their canopy launch pivots, spiral, flutter and tumble down along a looping path (most active in Spore, never parked mid-air), settle into the litter and fade. Glowing flame-leaves (pinned on Fireleaf maples, `id: 'maple'`) gutter on landing and relight as embers before fading out.
 
 ## Art rules

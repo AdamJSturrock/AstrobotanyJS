@@ -139,10 +139,10 @@ export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 
   const o = ride ? lift(ride, t, who, age, open, body, yr, alive, draw) : [0, 0, 0]
   // Roots grow outward from their foot (or stilt join on the trunk) as the plant ages, thin at first, never swaying or breathing.
   if (role === ROLE.ROOT) {
-    const start = birth, rb = ss(start * 0.82, start * 0.82 + 0.18, age * (1 + 1e-4))
-    const lenS = rb * (0.12 + 0.88 * ss(start, 0.95, age)), stemS = rb * (0.35 + 0.65 * age)
-    const s = stemS + (lenS - stemS) * ss(0, 0.12, along)
-    return [r[0] + q[0] * s + o[0], r[1] + q[1] * s + o[1], r[2] + q[2] * s + o[2]]
+    const start = min(0.88, birth), rb = ss(start * 0.82, start * 0.82 + 0.18, age * (1 + 1e-4))
+    const lenF = 0.12 + 0.88 * ss(start, 0.95, age), stemF = 0.35 + 0.65 * age, trunkY = ss(0, 0.68, age), tAl = ss(0.10, 0.42, along)
+    const sXZ = rb * (stemF + (lenF - stemF) * tAl), sY = rb * (trunkY + (lenF - trunkY) * tAl)
+    return [r[0] + q[0] * sXZ + o[0], r[1] + q[1] * sY + o[1], r[2] + q[2] * sXZ + o[2]]
   }
   const born = ss(birth * 0.82, birth * 0.82 + 0.18, age * (1 + 1e-4))
   // Seasonal scale per organ role; at Bloom (yr.bloom === 1) every role equals 1 so rest pose is exact.
@@ -153,7 +153,7 @@ export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 
     else if (role === ROLE.SPORE) openRole = yr.puff * draw
     else openRole = yr.open * draw
   }
-  const stemGirth = role === ROLE.TUBER ? born * (0.22 + 0.78 * ss(0.32, 0.96, age)) : role === ROLE.LEAF ? born * openRole : born * (0.35 + 0.65 * age)
+  const stemGirth = role === ROLE.TUBER ? born * (0.22 + 0.78 * ss(0.32, 0.96, age)) : born * (0.35 + 0.65 * age)
   const girth = part ? born * openRole : stemGirth
   const gulp = alive * ((part || still ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : still ? 0 : 0.15) * knock(t * who.tempo - flex * 0.12))
   const b = alive * moves * who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15)
@@ -309,7 +309,7 @@ export function rideOf(m, i) {
   const w = m.ride?.[i * 4 + 3]; if (!w) return null
   const k = m.box / 32767, j = i * 4, f = riseFlags(m.rise?.[j + 3] ?? 0), mag = Math.abs(w) - 1, stem = w > 0
   let flex, birth, beat = 0, sheds = 0
-  if (stem) { flex = (mag % 255) / 254; birth = Math.floor(mag / 255) / 127 }
+  if (stem) { flex = (mag % 256) / 254; birth = Math.floor(mag / 256) / 127 }
   else {
     const beatLo = mag % 64; birth = (Math.floor(mag / 64) % 64) / 63; flex = Math.floor(mag / 4096) / 6
     sheds = f.extra >= 7 ? 1 : 0; beat = (min(6, f.extra - sheds * 7) * 64 + beatLo) / 447
@@ -333,8 +333,8 @@ export function fallPose(p, launch, land, phase, speed, seed, slot, t, age, birt
   const active = min(1, max(0, fall * seasonW))
   const on = slot <= active + 1e-4 ? 1 : 0
   const rate = 0.09 + speed * 0.07, u = fract(t * rate + phase)
-  const f = min(1, max(0, (u - 0.06) / 0.38)), arc = sin(f * PI), drop = f * 0.78 + f * f * 0.22
-  const sc = ss(0, 0.06, u) * (1 - ss(0.58, 0.74, u)) * born * on
+  const f = on ? min(1, max(0, u / 0.44)) : 1, arc = sin(f * PI), drop = f * 0.78 + f * f * 0.22
+  const sc = ss(0, 0.05, u) * (1 - ss(0.58, 0.74, u)) * born * on
   const dx = cos(env.dir), dz = sin(env.dir), drift = env.strength * H * 0.14 * arc
   const swirlR = H * (0.05 + 0.045 * seed) * arc
   const cx = launch[0] + (land[0] - launch[0]) * f + dx * drift + cos(f * 8.2 + seed * 6.283) * swirlR
@@ -372,7 +372,7 @@ export function turn4(p, c, h, t, who, eye, own = 0) {
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
   const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = season(s), { open } = yr, free = rootless(who), B = m.body
-  const stage = g?.stage ?? 0.4, dead = ss(0.72, 0.86, stage), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
+  const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0, dead = max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
   const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
   const still = !felt && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
   const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who

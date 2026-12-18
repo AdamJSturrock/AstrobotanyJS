@@ -98,7 +98,7 @@ export class PlantMesh {
       ink[i] = a < 3 ? Math.sqrt(Math.max(0, this.inkA[i])) : this.inkA[i]
       glow[i] = a < 3 ? Math.sqrt(Math.max(0, this.glowA[i])) : this.glowA[i]
     }
-    const P = this.posA, R = this.rootA, B = this.bindA, S = this.skinA, G = this.glowA, clamp = v => Math.max(0, Math.min(1, v))
+    const P = this.posA, R = this.rootA, B = this.bindA, S = this.skinA, G = this.glowA, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
     // Track which draw list each vertex belongs to, for organ role classification and leaf re-pivoting.
     const inSolid = new Uint8Array(n), inVeil = new Uint8Array(n), inClear = new Uint8Array(n)
     for (let t = 0; t < this.solid.length; t++) inSolid[this.solid[t]] = 1
@@ -112,44 +112,6 @@ export class PlantMesh {
         this.roleA[i] = ROLE.ROOT
         const j = i * 7; R[j] = rm.foot[0]; R[j + 1] = fy; R[j + 2] = rm.foot[2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0
         if (rm.stilt) stiltV[i] = 1; else B[i * 4] = 0
-      }
-    }
-    // Thin veil-only leaves drawn with root(p, UP, false) per vertex (fruitLeaf / lobedLeaf): re-pivot each blade to its base
-    // so it shrinks cleanly into its twig socket when unborn or in Dormant instead of staying full-sized in mid-air.
-    {
-      const selfV = new Uint8Array(n); let anySelf = false
-      for (let i = 0; i < n; i++) {
-        if (inVeil[i] && !inSolid[i] && !inClear[i] && !R[i * 7 + 6] && this.roleA[i] < 0) {
-          const j = i * 7
-          if (Math.hypot(P[i * 3] - R[j], P[i * 3 + 1] - R[j + 1], P[i * 3 + 2] - R[j + 2]) < height * 0.002) { selfV[i] = 1; anySelf = true }
-        }
-      }
-      if (anySelf) {
-        const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
-        for (let t = 0; t < this.veil.length; t += 3) {
-          const a = this.veil[t], b = this.veil[t + 1], c = this.veil[t + 2]
-          if (selfV[a] && selfV[b] && selfV[c]) { const ra = find(a), rb = find(b), rc = find(c); if (ra !== rb) up[rb] = ra; if (ra !== rc) up[rc] = ra }
-        }
-        const comps = new Map()
-        for (let i = 0; i < n; i++) if (selfV[i]) { const r = find(i); let l = comps.get(r); if (!l) comps.set(r, l = []); l.push(i) }
-        for (const verts of comps.values()) {
-          if (verts.length < 3) continue
-          let minAl = 1e9, maxAl = -1e9
-          for (const i of verts) { const al = S[i * 4 + 3]; if (al < minAl) minAl = al; if (al > maxAl) maxAl = al }
-          if (maxAl < 0.1) continue
-          const bp = [0, 0, 0], tp = [0, 0, 0]; let bc = 0, tc = 0
-          for (const i of verts) {
-            const al = S[i * 4 + 3]
-            if (al <= minAl + 0.05) { bp[0] += P[i * 3]; bp[1] += P[i * 3 + 1]; bp[2] += P[i * 3 + 2]; bc++ }
-            if (al >= maxAl - 0.05) { tp[0] += P[i * 3]; tp[1] += P[i * 3 + 1]; tp[2] += P[i * 3 + 2]; tc++ }
-          }
-          if (!bc) continue
-          for (let k = 0; k < 3; k++) bp[k] /= bc
-          if (bp[1] < -height * 0.005) continue
-          let ax = [0, 1, 0]
-          if (tc) { for (let k = 0; k < 3; k++) tp[k] = tp[k] / tc - bp[k]; const al = Math.hypot(...tp); if (al > 1e-6) ax = [tp[0] / al, tp[1] / al, tp[2] / al] }
-          for (const i of verts) { const j = i * 7; R[j] = bp[0]; R[j + 1] = bp[1]; R[j + 2] = bp[2]; R[j + 3] = ax[0]; R[j + 4] = ax[1]; R[j + 5] = ax[2]; R[j + 6] = 3; this.roleA[i] = ROLE.LEAF }
-        }
       }
     }
     // Pivot as a point in the plant's box, and its axis folded into one 16-bit number: sign bit is stem or part.
@@ -289,11 +251,24 @@ export class PlantMesh {
             for (const i of s.verts) { for (let k = 0; k < 3; k++) R[i * 7 + k] = R[t + k] + a[k] * h; for (let k = 3; k < 6; k++) R[i * 7 + k] = R[t + k] }
             s.moved = true
           }
+          if (!s.moved && !R[t + 6] && s.verts.every(i => Math.abs(R[i * 7] - R[t]) + Math.abs(R[i * 7 + 1] - R[t + 1]) + Math.abs(R[i * 7 + 2] - R[t + 2]) < floor * 0.05)) s.keepHost = true
           {
             const r = onto(at, [R[c] - R[t], R[c + 1] - R[t + 1], R[c + 2] - R[t + 2]], busy), f0 = B[from * 4], df = r.sway[0] - f0, dph = r.sway[1] - B[from * 4 + 1]; if (!r.stem) r.grows = true
             if (Math.abs(dph) > 0.01 && Math.abs(dph) < 0.2 && s.verts.every(i => B[i * 4 + 1] + dph >= 0 && B[i * 4 + 1] + dph < 1)) for (const i of s.verts) B[i * 4 + 1] += dph
             if (Math.abs(df) > 0.02 && Math.abs(df) < 0.15) for (const i of s.verts) B[i * 4] = f0 < 1 ? clamp(r.sway[0] + (B[i * 4] - f0) * (1 - r.sway[0]) / (1 - f0)) : r.sway[0]
             if (Math.hypot(...r.side) + Math.hypot(...r.tall) > height * 0.005) s.done = r
+          }
+        }
+      }
+      // Small stick-on pieces (matter crystals/drops, relic crust) planted low or on a root copy their host vertex's pivot.
+      if (s.parentAt < 0 && s.verts.length <= 400) {
+        const j = s.first * 7
+        if (s.verts.every(i => Math.abs(R[i * 7] - R[j]) + Math.abs(R[i * 7 + 1] - R[j + 1]) + Math.abs(R[i * 7 + 2] - R[j + 2]) < floor * 0.05)) {
+          const host = nearest(stems, P[s.first * 3], P[s.first * 3 + 1], P[s.first * 3 + 2], v => v < s.first && pieceOf[v] !== s.id && Math.abs(R[v * 7] - R[j]) + Math.abs(R[v * 7 + 1] - R[j + 1]) + Math.abs(R[v * 7 + 2] - R[j + 2]) < floor * 0.05, cell * 1.5)
+          if (host >= 0) {
+            s.parentAt = host; s.keepHost = true
+            const p = pieces[pieceOf[host]]
+            if (!busy.has(p)) s.done = solveStem(p, busy)
           }
         }
       }
@@ -312,47 +287,82 @@ export class PlantMesh {
       if (r) for (const i of g.verts) { B[i * 4] = r.sway[0]; B[i * 4 + 1] = r.sway[1]; if (r.swing) { B[i * 4 + 2] = r.swing[0]; S[i * 4 + 3] = r.swing[1]; B[i * 4 + 3] = r.swing[2] } }
     }
     // Classify organ roles per piece/group so age, seasons and death act cleanly on every family without editing family files.
-    const role = new Uint8Array(n)
+    const role = new Uint8Array(n), ridden = new Set()
+    for (const s of pieces) if (s.done && s.done.bodyAt >= 0 && R[s.done.bodyAt * 7 + 6]) ridden.add(groupOf[s.done.bodyAt])
+    for (const g of groups) if (g.done && g.done.bodyAt >= 0 && R[g.done.bodyAt * 7 + 6]) ridden.add(groupOf[g.done.bodyAt])
     let thinPartGroups = 0
     for (const g of groups) {
-      if (this.roleA[g.first] >= 0) continue
+      if (this.roleA[g.first] >= 0 || ridden.has(g)) continue
       let vc = 0, cc = 0; for (const i of g.verts) { if (inVeil[i]) vc++; if (inClear[i]) cc++ }
       if (vc >= g.verts.length * 0.35 && cc === 0) thinPartGroups++
     }
     for (const s of pieces) {
+      // Explicit root range (also catches seal() cap center vertices appended onto the same root piece).
+      let rootV = -1
+      for (const i of s.verts) if (this.roleA[i] === ROLE.ROOT) { rootV = i; break }
+      if (rootV >= 0) {
+        const isStilt = !!stiltV[rootV], rj = rootV * 7
+        s.role = ROLE.ROOT; s.stilt = isStilt
+        for (const i of s.verts) {
+          role[i] = ROLE.ROOT
+          if (this.roleA[i] !== ROLE.ROOT) {
+            const j = i * 7; for (let k = 0; k < 7; k++) R[j + k] = R[rj + k]
+            if (isStilt) stiltV[i] = 1; else B[i * 4] = 0
+            pack(i)
+          }
+        }
+        continue
+      }
       const ex = this.roleA[s.first]
-      if (ex >= 0) { s.role = ex; s.stilt = ex === ROLE.ROOT && !!stiltV[s.first]; for (const i of s.verts) role[i] = ex; continue }
-      let minY = 1e9, maxY = -1e9, maxF = 0, minH = 1e9, maxH = 0, maxR = 0, vc = 0, sc = 0, fx = 0, fz = 0
+      if (ex >= 0) { s.role = ex; s.stilt = false; for (const i of s.verts) role[i] = ex; continue }
+      if (s.keepHost) continue // inherit host piece's role in the second pass below
+      let minY = 1e9, maxY = -1e9, maxF = 0, minH = 1e9, maxH = 0, vc = 0, sc = 0, cc = 0, fx = 0, fz = 0
       for (const i of s.verts) {
-        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], h = Math.hypot(x, z), j = i * 7
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], h = Math.hypot(x, z)
         if (y < minY) minY = y; if (y > maxY) maxY = y; if (B[i * 4] > maxF) maxF = B[i * 4]
         if (h < minH) { minH = h; fx = x; fz = z } if (h > maxH) maxH = h
-        const d = Math.hypot(x - R[j], y - R[j + 1], z - R[j + 2]); if (d > maxR) maxR = d
-        if (inVeil[i]) vc++; if (inSolid[i]) sc++
+        if (inVeil[i]) vc++; if (inSolid[i]) sc++; if (inClear[i]) cc++
       }
       let rKind = ROLE.STEM
-      if (maxY < height * 0.08 && minY < -height * 0.025) {
-        rKind = maxR > height * 0.028 ? ROLE.TUBER : ROLE.ROOT
-      } else if (maxF <= 0.005 && minY < height * 0.025 && maxY < height * 0.16 && minH < height * 0.2 && maxH > Math.max(maxY * 1.1, height * 0.04) && vc === 0) {
+      if (maxY < height * 0.12 && minY < -height * 0.025) {
+        rKind = ROLE.TUBER
+      } else if (maxF <= 0.005 && minY >= -height * 0.02 && minY < height * 0.025 && maxY < height * 0.18 && minH < height * 0.2 && maxH > Math.max(maxY * 1.4, height * 0.075) && vc === 0 && cc === 0) {
         rKind = ROLE.ROOT
-      } else if (vc >= s.verts.length * 0.5 && sc === 0 && (maxY > height * 0.06 || minY >= -height * 0.01)) {
+      } else if (vc >= s.verts.length * 0.5 && sc === 0 && cc === 0 && minY >= -height * 0.01) {
         rKind = ROLE.LEAF
       }
       s.role = rKind
       if (rKind === ROLE.ROOT) {
-        // Auto-detected root flare or below-ground feeder root: pivot at its foot on y = 0, zero sway, radial along 0..1.
+        // Auto-detected above-ground root flare: pivot at foot on y = 0, zero sway, horizontal along 0..1 from trunk outward.
         const ox = minH < height * 0.08 ? 0 : fx, oz = minH < height * 0.08 ? 0 : fz
         let dMin = 1e9, dMax = 0, hasAl = false
-        for (const i of s.verts) { const d = Math.hypot(P[i * 3] - ox, P[i * 3 + 1], P[i * 3 + 2] - oz); if (d < dMin) dMin = d; if (d > dMax) dMax = d; if (S[i * 4 + 3] > 0.01) hasAl = true }
+        for (const i of s.verts) { const d = Math.hypot(P[i * 3] - ox, P[i * 3 + 2] - oz); if (d < dMin) dMin = d; if (d > dMax) dMax = d; if (S[i * 4 + 3] > 0.01) hasAl = true }
         const spanD = Math.max(1e-4, dMax - dMin)
         for (const i of s.verts) {
           const j = i * 7; R[j] = ox; R[j + 1] = 0; R[j + 2] = oz; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0; B[i * 4] = 0
-          if (!hasAl) S[i * 4 + 3] = clamp((Math.hypot(P[i * 3] - ox, P[i * 3 + 1], P[i * 3 + 2] - oz) - dMin) / spanD)
+          if (!hasAl) S[i * 4 + 3] = clamp((Math.hypot(P[i * 3] - ox, P[i * 3 + 2] - oz) - dMin) / spanD)
           pack(i)
         }
         s.done = null; s.stilt = false
       }
       for (const i of s.verts) role[i] = rKind
+    }
+    // Stick-on stem pieces (matter crystals/bubbles/icicles, relic moss/fungi) inherit their host surface's role.
+    for (const s of pieces) {
+      if (s.role !== undefined) continue
+      const p = s.parentAt >= 0 ? pieces[pieceOf[s.parentAt]] : null
+      s.role = p?.role ?? ROLE.STEM; s.stilt = !!p?.stilt
+      if (s.role === ROLE.ROOT && s.parentAt >= 0) {
+        const rj = s.parentAt * 7
+        for (const i of s.verts) {
+          for (let k = 0; k < 7; k++) R[i * 7 + k] = R[rj + k]
+          if (!s.stilt) B[i * 4] = 0
+          if (S[i * 4 + 3] === 0 && S[s.parentAt * 4 + 3] > 0) S[i * 4 + 3] = S[s.parentAt * 4 + 3]
+          pack(i)
+        }
+        s.done = p.done
+      }
+      for (const i of s.verts) role[i] = s.role
     }
     for (const g of groups) {
       const ex = this.roleA[g.first]
@@ -365,18 +375,23 @@ export class PlantMesh {
         const y = P[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y
         const d = Math.hypot(P[i * 3] - rx, y - ry, P[i * 3 + 2] - rz); if (d > maxR) maxR = d
       }
-      const len = g.verts.length || 1, avgSoft = softSum / len, avgGlow = glowSum / len, quiet = stillOf(g)
+      const len = g.verts.length || 1, avgSoft = softSum / len, avgGlow = glowSum / len, quiet = stillOf(g), host = ridden.has(g)
       let rKind = ROLE.STEM
-      if (maxY < height * 0.08 && minY < -height * 0.025 && maxR > height * 0.028) rKind = ROLE.TUBER
-      else if (vc >= len * 0.35 && cc === 0) rKind = thinPartGroups <= 12 && (avgSoft >= 0.74 || avgGlow >= 0.35) ? ROLE.FLOWER : ROLE.LEAF
-      else if (maxR < height * 0.045 && vc === 0 && avgGlow >= 0.48 && !quiet) rKind = ROLE.SPORE
+      if (maxY < height * 0.12 && minY < -height * 0.025) rKind = ROLE.TUBER
+      else if (vc >= len * 0.35 && cc === 0 && !host) rKind = thinPartGroups <= 12 && (avgSoft >= 0.74 || avgGlow >= 0.35) ? ROLE.FLOWER : ROLE.LEAF
+      else if (maxR < height * 0.045 && vc === 0 && avgGlow >= 0.48 && !quiet && !host) rKind = ROLE.SPORE
       else if (!quiet || cc > 0) rKind = ROLE.FLOWER
       g.role = rKind
       for (const i of g.verts) role[i] = rKind
     }
     // Monotonic graph-distance birth separate from sway flex: stems lead, branches follow, leaves/flowers/fruit come after what
     // they sit on, roots grow outward from their foot, tubers swell late, and nothing exists in mid-air before its parent.
-    const groundY = lo[1] <= height * 0.02 ? height * 0.015 : lo[1] + height * 0.03
+    const isFree = lo[1] > height * 0.02, groundY = isFree ? -1e9 : height * 0.008
+    let anchorPiece = null, anchorGroup = null
+    if (isFree) {
+      for (const s of pieces) if (s.role !== ROLE.ROOT && (!anchorPiece || s.verts.length > anchorPiece.verts.length)) anchorPiece = s
+      if (!anchorPiece) for (const g of groups) if (!anchorGroup || g.verts.length > anchorGroup.verts.length) anchorGroup = g
+    }
     // Build CSR vertex adjacency across triangles for shortest-path growth along every stem surface.
     const deg = new Int32Array(n)
     for (const L of [this.solid, this.veil, this.clear]) for (let t = 0; t < L.length; t += 3) {
@@ -391,15 +406,18 @@ export class PlantMesh {
       adjList[adjPos[b]++] = a; adjList[adjPos[b]++] = c
       adjList[adjPos[c]++] = a; adjList[adjPos[c]++] = b
     }
-    // Fallback parent lookup (wider reach, lower Y) for elevated pieces that had no tight ride joint.
+    // Coarse spatial hash for fallback parent lookup (4 shells max instead of 23).
+    const coarse = height * 0.12; let cStems = null, cParts = null
     const findSupport = (x, y, z, skipPiece, skipGroup) => {
-      const rBig = height * 0.45
-      let at = nearest(stems, x, y, z, v => pieceOf[v] !== skipPiece && role[v] !== ROLE.ROOT && P[v * 3 + 1] <= y + height * 0.02, rBig)
-      if (at < 0) at = nearest(parts, x, y, z, v => groupOf[v] !== skipGroup && role[v] !== ROLE.ROOT && P[v * 3 + 1] <= y + height * 0.02, rBig)
-      if (at < 0) at = nearest(stems, x, y, z, v => pieceOf[v] !== skipPiece && role[v] !== ROLE.ROOT, rBig)
+      const rBig = height * 0.45, okS = v => pieceOf[v] !== skipPiece && role[v] !== ROLE.ROOT && role[v] !== ROLE.TUBER
+      const okP = v => groupOf[v] !== skipGroup && role[v] !== ROLE.ROOT && role[v] !== ROLE.TUBER
+      let at = nearest(cStems ??= hash(stemList, coarse), x, y, z, v => okS(v) && P[v * 3 + 1] <= y + height * 0.02, rBig)
+      if (at < 0) at = nearest(cParts ??= hash(partList, coarse), x, y, z, v => okP(v) && P[v * 3 + 1] <= y + height * 0.02, rBig)
+      if (at < 0) at = nearest(cStems, x, y, z, okS, rBig)
+      if (at < 0) at = nearest(cParts, x, y, z, okP, rBig)
       return at
     }
-    const birth = new Float32Array(n), distA = new Float32Array(n), predA = new Int32Array(n)
+    const birth = new Float32Array(n), distA = new Float64Array(n), predA = new Int32Array(n), settled = new Int32Array(n); let stamp = 0
     const hV = [], hD = []
     const hPush = (v, d) => {
       let i = hV.length; hV.push(v); hD.push(d)
@@ -423,35 +441,58 @@ export class PlantMesh {
     }
     const birthOf = (v, vis) => {
       if (v < 0 || v >= n) return 0
-      if (!R[v * 7 + 6]) { const s = pieces[pieceOf[v]]; if (s && !s.birthDone) computeStemBirth(s, vis) }
-      else { const g = groupOf[v]; if (g && !g.birthDone) computePartBirth(g, vis) }
+      if (!R[v * 7 + 6]) {
+        const s = pieces[pieceOf[v]]
+        if (s && !s.birthDone) { if (vis.has(s)) return clamp((P[v * 3 + 1] - lo[1]) / height * 0.48, 0.08, 0.65); computeStemBirth(s, vis) }
+      } else {
+        const g = groupOf[v]
+        if (g && !g.birthDone) { if (vis.has(g)) return clamp((P[v * 3 + 1] - lo[1]) / height * 0.48, 0.08, 0.65); computePartBirth(g, vis) }
+      }
       return birth[v]
     }
     const computeStemBirth = (s, vis) => {
       if (s.birthDone || vis.has(s)) return
       vis.add(s)
+      if (s.keepHost && s.parentAt >= 0) {
+        const hb = birthOf(s.parentAt, vis)
+        for (const i of s.verts) birth[i] = hb
+        s.birthDone = true; vis.delete(s); return
+      }
       if (s.role === ROLE.ROOT) {
         let rs = 0.02
         if (s.stilt) {
           const fy = R[s.first * 7 + 1]
-          rs = s.parentAt >= 0 ? birthOf(s.parentAt, vis) : clamp((fy - lo[1]) / height * 0.45, 0.05, 0.42)
+          rs = s.parentAt >= 0 ? Math.min(0.85, birthOf(s.parentAt, vis) + 0.02) : clamp((fy - lo[1]) / height * 0.45, 0.05, 0.42)
         }
         for (const i of s.verts) birth[i] = rs
         s.birthDone = true; vis.delete(s); return
       }
       if (s.role === ROLE.TUBER) { for (const i of s.verts) birth[i] = 0.08; s.birthDone = true; vis.delete(s); return }
-      let minY = 1e9, lowV = s.verts[0]
-      for (const i of s.verts) { const y = P[i * 3 + 1]; if (y < minY) { minY = y; lowV = i } }
+      let minY = 1e9, lowV = s.verts[0], minF = 1e9, lowFV = s.verts[0]
+      for (const i of s.verts) { const y = P[i * 3 + 1]; if (y < minY) { minY = y; lowV = i } if (B[i * 4] < minF) { minF = B[i * 4]; lowFV = i } }
+      const grounded = (!isFree && minY <= groundY) || s === anchorPiece
       let baseB = 0
-      if (minY > groundY) {
-        if (s.parentAt < 0) s.parentAt = findSupport(P[lowV * 3], P[lowV * 3 + 1], P[lowV * 3 + 2], s.id, null)
-        baseB = s.parentAt >= 0 ? Math.min(0.68, birthOf(s.parentAt, vis) + (s.role === ROLE.LEAF ? 0.06 : 0.02)) : clamp((minY - lo[1]) / height * 0.48, 0.04, 0.62)
+      if (!grounded) {
+        if (s.parentAt < 0) {
+          // Sample along the piece to find its actual support contact even when flex is flat.
+          const step = Math.max(1, Math.floor(s.verts.length / 16)); let bestD = 1e9, bestAt = -1
+          for (let k = 0; k < s.verts.length; k += step) {
+            const u = s.verts[k], at = findSupport(P[u * 3], P[u * 3 + 1], P[u * 3 + 2], s.id, null)
+            if (at < 0) continue
+            const d = Math.hypot(P[at * 3] - P[u * 3], P[at * 3 + 1] - P[u * 3 + 1], P[at * 3 + 2] - P[u * 3 + 2])
+            if (d < bestD) { bestD = d; bestAt = at }
+          }
+          s.parentAt = bestAt >= 0 ? bestAt : findSupport(P[lowV * 3], P[lowV * 3 + 1], P[lowV * 3 + 2], s.id, null)
+        }
+        baseB = s.parentAt >= 0 ? Math.min(0.92, birthOf(s.parentAt, vis)) : clamp((minY - lo[1]) / height * 0.48, 0.04, 0.62)
       }
-      // Shortest-path distance from anchor vertices along triangles of this piece.
+      // Shortest-path distance from anchor vertices along triangles of this piece (Float64 + settled stamp prevents loops).
       for (const i of s.verts) { distA[i] = 1e9; predA[i] = -1 }
       hV.length = 0; hD.length = 0
-      if (minY <= groundY) {
+      if (!isFree && minY <= groundY) {
         for (const i of s.verts) if (P[i * 3 + 1] <= groundY) { distA[i] = 0; hPush(i, 0) }
+      } else if (s === anchorPiece) {
+        distA[lowFV] = 0; hPush(lowFV, 0)
       } else if (s.parentAt >= 0) {
         const px = P[s.parentAt * 3], py = P[s.parentAt * 3 + 1], pz = P[s.parentAt * 3 + 2]
         let dMin = 1e9
@@ -460,13 +501,14 @@ export class PlantMesh {
         for (const i of s.verts) if (Math.hypot(P[i * 3] - px, P[i * 3 + 1] - py, P[i * 3 + 2] - pz) <= thr) { distA[i] = 0; hPush(i, 0) }
       }
       if (!hV.length) { distA[lowV] = 0; hPush(lowV, 0) }
-      const order = []
+      const order = [], st = ++stamp
       while (hV.length) {
-        const [u, du] = hPop(); if (du > distA[u] + 1e-9) continue
-        order.push(u)
+        const [u, du] = hPop()
+        if (settled[u] === st) continue
+        settled[u] = st; order.push(u)
         const ux = P[u * 3], uy = P[u * 3 + 1], uz = P[u * 3 + 2]
         for (let e = adjHead[u], ee = adjHead[u + 1]; e < ee; e++) {
-          const v = adjList[e]; if (pieceOf[v] !== s.id) continue
+          const v = adjList[e]; if (pieceOf[v] !== s.id || settled[v] === st) continue
           const nd = du + Math.hypot(P[v * 3] - ux, P[v * 3 + 1] - uy, P[v * 3 + 2] - uz)
           if (nd < distA[v]) { distA[v] = nd; predA[v] = u; hPush(v, nd) }
         }
@@ -478,10 +520,10 @@ export class PlantMesh {
         const lx = P[lowV * 3], ly = P[lowV * 3 + 1], lz = P[lowV * 3 + 2]
         for (const i of s.verts) if (distA[i] >= 1e8) { distA[i] = Math.hypot(P[i * 3] - lx, P[i * 3 + 1] - ly, P[i * 3 + 2] - lz); if (distA[i] > maxD) maxD = distA[i]; order.push(i) }
       }
-      const spanB = s.role === ROLE.LEAF ? clamp(maxD / height * 0.25, 0.02, 0.14) : clamp(maxD / height * 0.48, 0.03, Math.max(0.05, 0.60 - baseB))
+      const spanB = s.role === ROLE.LEAF ? clamp(maxD / height * 0.22, 0.01, Math.max(0.01, 0.92 - baseB)) : clamp(maxD / height * 0.45, 0.02, Math.max(0.02, 0.92 - baseB))
       // Walk in Dijkstra order so birth is strictly monotonic along every triangle path and >= flex (keeps raster.mjs in step).
       for (const i of order) {
-        const gb = clamp(baseB + (distA[i] / maxD) * spanB, baseB, 0.88), pr = predA[i]
+        const gb = clamp(baseB + (distA[i] / maxD) * spanB, baseB, 0.94), pr = predA[i]
         birth[i] = clamp(Math.max(gb, B[i * 4], pr >= 0 ? birth[pr] : baseB), 0, 0.94)
       }
       s.birthDone = true; vis.delete(s)
@@ -492,10 +534,12 @@ export class PlantMesh {
       let b = 0.08
       if (g.role !== ROLE.TUBER) {
         const j = g.first * 7, px = R[j], py = R[j + 1], pz = R[j + 2]
-        if (py > groundY && g.parentAt < 0) g.parentAt = findSupport(px, py, pz, -1, g)
-        const parentB = py <= groundY ? 0 : g.parentAt >= 0 ? birthOf(g.parentAt, vis) : clamp((py - lo[1]) / height * 0.48, 0.05, 0.62)
+        let minY = py; for (const i of g.verts) if (P[i * 3 + 1] < minY) minY = P[i * 3 + 1]
+        const grounded = (!isFree && minY <= groundY) || g === anchorGroup
+        if (!grounded && g.parentAt < 0) g.parentAt = findSupport(px, py, pz, -1, g)
+        const parentB = grounded ? 0 : g.parentAt >= 0 ? birthOf(g.parentAt, vis) : clamp((py - lo[1]) / height * 0.48, 0.05, 0.62)
         // Role growth delay: stems lead -> leaves follow -> flowers/heads -> spores -> fruit last.
-        const off = g.role === ROLE.FRUIT ? 0.14 : g.role === ROLE.SPORE ? 0.10 : g.role === ROLE.FLOWER ? 0.07 : g.role === ROLE.LEAF ? 0.06 : 0.02
+        const off = g.role === ROLE.FRUIT ? 0.11 : g.role === ROLE.SPORE ? 0.08 : g.role === ROLE.FLOWER ? 0.06 : g.role === ROLE.LEAF ? 0.04 : 0.01
         b = clamp(Math.max(parentB + off, B[g.first * 4]), 0, 0.96)
       }
       for (const i of g.verts) birth[i] = b
@@ -517,7 +561,7 @@ export class PlantMesh {
       const rBirth = r.bodyAt >= 0 ? birth[r.bodyAt] : r.flex
       let rideW, extra = 0
       if (r.stem) {
-        rideW = Math.round(clamp(rBirth) * 127) * 255 + Math.round(clamp(r.flex) * 254) + 1
+        rideW = Math.round(clamp(rBirth) * 127) * 256 + Math.round(clamp(r.flex) * 254) + 1
       } else {
         const bRole = r.bodyAt >= 0 ? role[r.bodyAt] : 0, pSheds = bRole === ROLE.LEAF || bRole === ROLE.FRUIT ? 1 : 0
         const beat9 = Math.round(clamp(r.beat) * 447), beatLo = beat9 % 64, beatHi = Math.min(6, Math.floor(beat9 / 64))

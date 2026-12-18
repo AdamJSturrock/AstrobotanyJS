@@ -22,12 +22,13 @@ function sealSolid(m, t0 = 0, darkInk = [0.16, 0.13, 0.10]) {
   const L = m.solid, next = new Map(), count = new Map(), key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
   for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const k = key(L[t + e], L[t + (e + 1) % 3]); count.set(k, (count.get(k) ?? 0) + 1) }
   for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const a = L[t + e], b = L[t + (e + 1) % 3]; if (count.get(key(a, b)) === 1) next.set(a, b) }
-  const P = m.posA, done = new Set()
+  const done = new Set()
   for (const start of next.keys()) {
     if (done.has(start)) continue
     const loop = []; let a = start
     while (a !== undefined && !done.has(a)) { done.add(a); loop.push(a); a = next.get(a) }
     if (a !== start || loop.length < 3) continue
+    const P = m.posA
     const c = [0, 1, 2].map(k => loop.reduce((s, i) => s + P[i * 3 + k], 0) / loop.length)
     let n = [0, 0, 0]
     for (let i = 0; i < loop.length; i++) {
@@ -92,8 +93,8 @@ function pruneDisconnected(m, H) {
   const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
   const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
   for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) { join(L[t], L[t + 1]); join(L[t], L[t + 2]) }
-  // Spatial join across touching pieces (matches joins.mjs reach) + stem pivot containment.
-  const reach = H * 0.018, cell = H * 0.04, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
+  // Spatial join across touching pieces (strictly tighter than joins.mjs reach) + stem pivot containment.
+  const reach = H * 0.010, cell = H * 0.04, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
   const used = new Uint8Array(n); for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t++) used[L[t]] = 1
   for (let i = 0; i < n; i++) if (used[i]) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i) }
   const R = m.rootA, rad = new Float32Array(n)
@@ -106,12 +107,12 @@ function pruneDisconnected(m, H) {
       for (const s of bucket) {
         if (find(i) === find(s)) continue
         if (Math.hypot(P[s * 3] - x, P[s * 3 + 1] - y, P[s * 3 + 2] - z) < reach) join(i, s)
-        else if (!R[s * 7 + 6] && rad[s] > 0 && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.08 + reach * 0.5) join(i, s)
+        else if (!R[s * 7 + 6] && rad[s] > 0 && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.02 + reach * 0.4) join(i, s)
       }
     }
   }
   const grounded = new Set()
-  for (let i = 0; i < n; i++) if (used[i] && P[i * 3 + 1] < H * 0.025) grounded.add(find(i))
+  for (let i = 0; i < n; i++) if (used[i] && P[i * 3 + 1] < H * 0.009) grounded.add(find(i))
   if (!grounded.size) return
   for (const keyL of ['solid', 'veil', 'clear']) {
     const src = m[keyL], dst = []
@@ -167,23 +168,31 @@ function addFallingLeaves(ctx, m, fall) {
     }
   }
   const N = Math.max(4, Math.min(28, Math.round(ctx.count(8 + fall * 20))))
-  // Collect ground-level vertices so landing spots stay clear of the trunk/roots (zero tear pairs in tears.mjs).
-  const lowPts = []
-  for (let i = 0; i < n0; i++) if (P[i * 3 + 1] < H * 0.06) lowPts.push([P[i * 3], P[i * 3 + 2]])
-  const placed = [], minGap = H * 0.028
-  const pickLand = (launch, leafR) => {
-    const rMin = Math.max(footR * 1.8 + leafR, H * 0.09), rMax = Math.max(rMin + H * 0.14, crownR * 1.15)
-    for (let tries = 0; tries < 28; tries++) {
-      const a = Math.atan2(launch[2], launch[0]) + rng.range(-1.1, 1.1), r = Math.sqrt(mix(rMin * rMin, rMax * rMax, rng.next()))
+  // Index every ground-level vertex in a 2D spatial grid so landing spots never touch trunk, roots or static litter.
+  const lowCell = Math.max(H * 0.04, 1e-4), lowGrid = new Map(), lKey = (x, z) => `${Math.floor(x / lowCell)},${Math.floor(z / lowCell)}`
+  for (let i = 0; i < n0; i++) if (P[i * 3 + 1] < H * 0.07) { const k = lKey(P[i * 3], P[i * 3 + 2]); let l = lowGrid.get(k); if (!l) lowGrid.set(k, l = []); l.push(P[i * 3], P[i * 3 + 2]) }
+  const placed = [], minGap = H * 0.032
+  const clearLow = (gx, gz, rad) => {
+    const k = Math.ceil(rad / lowCell), cx = Math.floor(gx / lowCell), cz = Math.floor(gz / lowCell), r2 = rad * rad
+    for (let dx = -k; dx <= k; dx++) for (let dz = -k; dz <= k; dz++) {
+      const b = lowGrid.get(`${cx + dx},${cz + dz}`); if (!b) continue
+      for (let j = 0; j < b.length; j += 2) if ((b[j] - gx) ** 2 + (b[j + 1] - gz) ** 2 < r2) return false
+    }
+    return true
+  }
+  const pickLand = (launch, leafR, idx) => {
+    const rMin = Math.max(footR * 1.8 + leafR, H * 0.09), rMax = Math.max(rMin + H * 0.14, crownR * 1.15), need = minGap + leafR * 1.25
+    for (let tries = 0; tries < 36; tries++) {
+      const a = Math.atan2(launch[2], launch[0]) + rng.range(-1.2, 1.2), r = Math.sqrt(mix(rMin * rMin, rMax * rMax, rng.next()))
       const gx = Math.cos(a) * r, gz = Math.sin(a) * r
       let ok = true
-      for (const q of placed) if (Math.hypot(q[0] - gx, q[1] - gz) < minGap + leafR * 1.2) { ok = false; break }
-      if (ok) for (let j = 0; j < lowPts.length; j += Math.max(1, lowPts.length >> 8)) if (Math.hypot(lowPts[j][0] - gx, lowPts[j][1] - gz) < minGap + leafR) { ok = false; break }
-      if (ok) { placed.push([gx, gz]); return [gx, 0.003 * H, gz] }
+      for (const q of placed) if (Math.hypot(q[0] - gx, q[1] - gz) < need + q[2]) { ok = false; break }
+      if (ok && clearLow(gx, gz, need)) { placed.push([gx, gz, leafR]); return [gx, 0.003 * H, gz] }
     }
-    const a = rng.range(0, TAU), r = rMax + leafR
-    placed.push([Math.cos(a) * r, Math.sin(a) * r])
-    return [Math.cos(a) * r, 0.003 * H, Math.sin(a) * r]
+    const a = idx * GOLDEN, r = rMax + leafR * 2 + (idx % 6) * (minGap + leafR)
+    const gx = Math.cos(a) * r, gz = Math.sin(a) * r
+    placed.push([gx, gz, leafR])
+    return [gx, 0.003 * H, gz]
   }
   // Spread chosen canopy leaves evenly around the crown.
   if (comps.length > 1) {
@@ -206,7 +215,7 @@ function addFallingLeaves(ctx, m, fall) {
         nSum = add(nSum, cross([P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]], [P[e * 3] - P[a * 3], P[e * 3 + 1] - P[a * 3 + 1], P[e * 3 + 2] - P[a * 3 + 2]]))
       }
       const e2 = Math.hypot(...nSum) > 1e-9 ? norm(nSum) : perp(e1), e3 = norm(cross(e2, e1))
-      land = pickLand(launch, Math.min(farD, H * 0.08))
+      land = pickLand(launch, Math.min(farD, H * 0.08), k)
       const yaw = rng.range(0, TAU), cy = Math.cos(yaw), sy = Math.sin(yaw)
       const mapIdx = new Map()
       m.at().thin(true)
@@ -226,7 +235,7 @@ function addFallingLeaves(ctx, m, fall) {
       const hp = highPos.length ? highPos[rng.int(0, highPos.length - 1)] : [rng.range(-0.15, 0.15) * H, H * rng.range(0.45, 0.85), rng.range(-0.15, 0.15) * H]
       launch = [hp[0], Math.max(H * 0.26, hp[1]), hp[2]]
       const L = H * rng.range(0.035, 0.065), W = L * rng.range(0.45, 0.72), yaw = rng.range(0, TAU)
-      land = pickLand(launch, L * 0.6)
+      land = pickLand(launch, L * 0.6, k)
       const f = { o: land, x: [-Math.sin(yaw), 0, Math.cos(yaw)], y: [Math.cos(yaw), 0, Math.sin(yaw)], z: UP }
       m.at(f, 1)
       surface(m, 2, 4, (u, v) => {
@@ -262,8 +271,10 @@ function applyDeath(ctx, m, old, dead, relic) {
       st.count++
     }
     const drop = new Set(), stripChance = hasWood ? clamp((dead - 0.18) * 1.25) : clamp((dead - 0.45) * 0.55)
+    const keepOne = !m.solid.length && !m.clear.length
     for (const [r, st] of compStats) {
       if (st.minY < -H * 0.005 && st.maxY < H * 0.06) continue // keep soil hole rims
+      if (keepOne && drop.size + 1 >= compStats.size) break
       const h = ((Math.imul(r * 73856093 ^ 19349663, 2654435761) >>> 0) % 10000) / 10000
       if (h < stripChance) drop.add(r)
     }
@@ -368,53 +379,56 @@ function applyDeath(ctx, m, old, dead, relic) {
         N2[i * 3] = rn[0]; N2[i * 3 + 1] = rn[1]; N2[i * 3 + 2] = rn[2]
       }
     }
+    if (dead > 0.2) { pruneDisconnected(m, H); compactMesh(m) }
   }
+  if (dead > 0.7 && ctx.lenses?.length) ctx.lenses.length = 0
 
   // 4. Crack skin, extinguish glow, bleach and dry colours (and deepen hollow weathering for relics).
+  const P3 = m.posA, N3 = m.norA, I3 = m.inkA, G3 = m.glowA, S3 = m.skinA, R3 = m.rootA, n3 = m.n
   const k1 = 15 / H, k2 = 44 / H
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n3; i++) {
     if (m.roleA[i] === ROLE.FALL) continue
-    const p = i * 3, j = i * 4, x = P2[p], y = P2[p + 1], z = P2[p + 2]
+    const p = i * 3, j = i * 4, x = P3[p], y = P3[p + 1], z = P3[p + 2]
     // Glow out when dead, dimming when old.
-    G2[j + 3] *= Math.max(0, 1 - dead * 1.45 - old * 0.4)
+    G3[j + 3] *= Math.max(0, 1 - dead * 1.45 - old * 0.4)
     const f1 = Math.abs(noise(x * k1 + o0, y * k1 * 0.42, z * k1 + o1)), f2 = Math.abs(noise(x * k2 + o1, y * k2 * 0.55, z * k2 + o0))
     const crack = clamp(smooth(0.09, 0.012, f1) + 0.55 * smooth(0.08, 0.01, f2))
     const furrow = relic > 0 ? smooth(0.16, 0.01, Math.abs(noise(x * k1 * 0.7 + o1, y * k1 * 0.18, z * k1 * 0.7))) : 0
     // Physically indent cracks along inward normal, clamped by distance to pivot so thin twigs never invert.
-    if (dead > 0.05 && !R2[i * 7 + 6]) {
-      const distP = Math.hypot(x - R2[i * 7], y - R2[i * 7 + 1], z - R2[i * 7 + 2])
+    if (dead > 0.05 && !R3[i * 7 + 6]) {
+      const distP = Math.hypot(x - R3[i * 7], y - R3[i * 7 + 1], z - R3[i * 7 + 2])
       const depth = Math.min(distP * 0.22, H * (0.0022 * dead * crack + 0.0045 * relic * furrow))
-      P2[p] -= N2[p] * depth; P2[p + 1] -= N2[p + 1] * depth; P2[p + 2] -= N2[p + 2] * depth
+      P3[p] -= N3[p] * depth; P3[p + 1] -= N3[p + 1] * depth; P3[p + 2] -= N3[p + 2] * depth
     }
-    const lum = I2[j] * 0.3 + I2[j + 1] * 0.55 + I2[j + 2] * 0.15
-    const oldCol = [I2[j] * 0.78 + 0.05 * lum, I2[j + 1] * 0.72 + 0.04 * lum, I2[j + 2] * 0.62 + 0.02 * lum]
+    const lum = I3[j] * 0.3 + I3[j + 1] * 0.55 + I3[j + 2] * 0.15
+    const oldCol = [I3[j] * 0.78 + 0.05 * lum, I3[j + 1] * 0.72 + 0.04 * lum, I3[j + 2] * 0.62 + 0.02 * lum]
     const dryCol = [0.42 * (0.42 + 0.85 * lum), 0.37 * (0.42 + 0.85 * lum), 0.29 * (0.42 + 0.85 * lum)]
     const boneCol = [0.49 * (0.45 + 0.85 * lum), 0.48 * (0.45 + 0.85 * lum), 0.44 * (0.45 + 0.85 * lum)]
     const seamDark = 1 - clamp(crack * dead * 0.72 + furrow * relic * 0.65)
     for (let c = 0; c < 3; c++) {
-      let col = mix(I2[j + c], oldCol[c], old * 0.65)
+      let col = mix(I3[j + c], oldCol[c], old * 0.65)
       col = mix(col, dryCol[c], dead * 0.88)
       col = mix(col, boneCol[c], relic * 0.75)
-      I2[j + c] = col * seamDark
+      I3[j + c] = col * seamDark
     }
-    I2[j + 3] = clamp(I2[j + 3] * (1 - crack * dead * 0.35 - furrow * relic * 0.35))
-    S2[j] *= 1 - dead * 0.85
-    S2[j + 1] = mix(S2[j + 1], 0.07, Math.max(old * 0.4, dead * 0.92))
-    S2[j + 2] *= 1 - dead
+    I3[j + 3] = clamp(I3[j + 3] * (1 - crack * dead * 0.35 - furrow * relic * 0.35))
+    S3[j] *= 1 - dead * 0.85
+    S3[j + 1] = mix(S3[j + 1], 0.07, Math.max(old * 0.4, dead * 0.92))
+    S3[j + 2] *= 1 - dead
   }
 }
 
 /** Crust a weathered relic husk with moss cushions, lichen rosettes, shelf brackets and small clustered fungi. */
 function addRelicGrowth(ctx, m, relic) {
-  const rng = ctx.fork('relic').rng, H = ctx.height, n0 = m.n, P = m.posA, N = m.norA, R = m.rootA, B = m.bindA, S = m.skinA
+  const rng = ctx.fork('relic').rng, H = ctx.height, n0 = m.n, P = m.posA, N = m.norA, R = m.rootA
   if (n0 < 12 || !m.solid.length) return
-  const budget = Math.min(18000, Math.max(1800, Math.round((m.solid.length / 3) * 0.32))) * relic * ctx.fine
+  const budget = Math.min(18000, Math.max(1200, Math.round((m.solid.length / 3) * 0.32)), Math.max(0, 112000 - m.triangles)) * relic * ctx.fine
   let usedTris = 0
   const copyBind = (from, h) => {
     for (let i = from; i < m.n; i++) {
-      for (let k = 0; k < 7; k++) m.rootA[i * 7 + k] = R[h * 7 + k]
-      for (let k = 0; k < 4; k++) m.bindA[i * 4 + k] = B[h * 4 + k]
-      m.skinA[i * 4 + 3] = S[h * 4 + 3]; m.roleA[i] = ROLE.STEM
+      for (let k = 0; k < 7; k++) m.rootA[i * 7 + k] = m.rootA[h * 7 + k]
+      for (let k = 0; k < 4; k++) m.bindA[i * 4 + k] = m.bindA[h * 4 + k]
+      m.skinA[i * 4 + 3] = m.skinA[h * 4 + 3]; m.roleA[i] = ROLE.STEM
     }
   }
   // Collect candidate host spots on solid bark, well spaced apart.
@@ -423,7 +437,7 @@ function addRelicGrowth(ctx, m, relic) {
   for (let i = 0; i < n0; i += step) {
     if (!solidV[i] || m.roleA[i] === ROLE.FALL || R[i * 7 + 6]) continue
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
-    if (y < H * 0.015 || y > H * 0.88) continue
+    if (y < H * 0.025 || y > H * 0.88) continue
     if (spots.some(s => Math.hypot(P[s * 3] - x, P[s * 3 + 1] - y, P[s * 3 + 2] - z) < minGap)) continue
     spots.push(i)
   }
@@ -435,27 +449,28 @@ function addRelicGrowth(ctx, m, relic) {
   const capA = [0.38, 0.21, 0.10], capB = [0.54, 0.46, 0.34]
   m.at().glow()
   for (const h of spots) {
-    if (usedTris >= budget) break
+    if (usedTris >= budget || m.triangles > 114000) break
     const p = [P[h * 3], P[h * 3 + 1], P[h * 3 + 2]], nrm = norm([N[h * 3], N[h * 3 + 1], N[h * 3 + 2]]), ny = nrm[1], yFrac = p[1] / H
+    const stemR = Math.max(H * 0.005, Math.hypot(p[0] - R[h * 7], p[1] - R[h * 7 + 1], p[2] - R[h * 7 + 2]))
     const from = m.n, t0 = m.solid.length
     if (ny > 0.22 && rng.chance(0.55)) {
       // Velvety moss cushion: 3-5 overlapping soft bumpy tufts embedded into upward bark.
-      const k = rng.int(3, 5), baseR = H * rng.range(0.014, 0.032) * (0.65 + 0.5 * relic), f = frame(p, nrm)
+      const k = rng.int(3, 5), baseR = Math.min(stemR * 0.95, H * rng.range(0.014, 0.032) * (0.65 + 0.5 * relic)), f = frame(p, nrm)
       for (let c = 0; c < k; c++) {
-        const a = c * GOLDEN + rng.range(0, 1), off = c === 0 ? 0 : baseR * rng.range(0.35, 0.85), r = baseR * (c === 0 ? 1 : rng.range(0.55, 0.85))
-        const o = mad(add(p, add(mul(f.x, Math.cos(a) * off), mul(f.z, Math.sin(a) * off))), nrm, -r * 0.25)
+        const a = c * GOLDEN + rng.range(0, 1), off = c === 0 ? 0 : Math.min(stemR * 0.4, baseR * rng.range(0.35, 0.85)), r = baseR * (c === 0 ? 1 : rng.range(0.55, 0.85))
+        const o = mad(add(p, add(mul(f.x, Math.cos(a) * off), mul(f.z, Math.sin(a) * off))), nrm, -r * 0.35)
         const d = norm(add(mul(nrm, 0.65), mul(UP, 0.35)))
         turned(m, o, d, r, [[0, 0], [0.75, 0.08], [1, 0.28], [0.85, 0.52], [0.42, 0.68], [0, 0.74]], {
           sides: ctx.sides(7), section: th => 1 + 0.16 * Math.sin(th * 3 + c * 2),
           paint: v => m.skin(0.42, 0.06).ink([mix(mossA[0], mossB[0], v), mix(mossA[1], mossB[1], v), mix(mossA[2], mossB[2], v)], 0.55 + 0.45 * v).glow(),
         })
       }
-    } else if (Math.abs(ny) < 0.48 && yFrac > 0.06 && yFrac < 0.72 && rng.chance(0.45)) {
+    } else if (stemR >= H * 0.012 && Math.abs(ny) < 0.48 && yFrac > 0.08 && yFrac < 0.72 && rng.chance(0.45)) {
       // Watertight tiered woody shelf bracket fungi jutting horizontally out of vertical dead bark.
-      const tiers = rng.int(2, 3), out = norm([nrm[0], 0, nrm[2]]), side = norm(cross(UP, out)), baseW = H * rng.range(0.022, 0.048) * (0.6 + 0.5 * relic)
+      const tiers = rng.int(2, 3), out = norm([nrm[0], 0, nrm[2]]), side = norm(cross(UP, out)), baseW = Math.min(stemR * 1.4, H * rng.range(0.022, 0.048) * (0.6 + 0.5 * relic))
       for (let ti = 0; ti < tiers; ti++) {
-        const w = baseW * (1 - ti * 0.22) * rng.range(0.85, 1.15), o = add(add(p, [0, (ti - 0.5) * baseW * 0.55, 0]), mul(side, rng.range(-0.3, 0.3) * baseW))
-        const start = mad(o, out, -w * 0.28), f = { o: start, x: side, y: UP, z: out }
+        const w = baseW * (1 - ti * 0.22) * rng.range(0.85, 1.15), o = add(add(p, [0, (ti - 0.5) * Math.min(stemR * 0.45, baseW * 0.45), 0]), mul(side, rng.range(-0.25, 0.25) * Math.min(stemR * 0.5, baseW)))
+        const start = mad(o, out, -Math.min(stemR * 0.6, w * 0.35)), f = { o: start, x: side, y: UP, z: out }
         m.at(f, 1)
         surface(m, ctx.k(10, 6), ctx.k(8, 5), (u, v) => {
           const phi = u * TAU, env = Math.sin(v * Math.PI), th = (v - 0.5) * Math.PI * 1.05
@@ -472,12 +487,12 @@ function addRelicGrowth(ctx, m, relic) {
         })
         m.at()
       }
-    } else if (yFrac < 0.38 && ny > 0.08 && rng.chance(0.45)) {
+    } else if (stemR >= H * 0.01 && yFrac < 0.38 && ny > 0.08 && rng.chance(0.45)) {
       // Cluster of small toadstool fungi sprouting upward from lower damp bark.
-      const k = rng.int(2, 4), f = frame(p, nrm), sz = H * rng.range(0.012, 0.026) * (0.65 + 0.45 * relic)
+      const k = rng.int(2, 4), f = frame(p, nrm), sz = Math.min(stemR * 0.8, H * rng.range(0.012, 0.026) * (0.65 + 0.45 * relic))
       for (let c = 0; c < k; c++) {
-        const a = c * GOLDEN + rng.next(), r = sz * rng.range(0.6, 1.15), L = r * rng.range(2.2, 3.6)
-        const base = mad(add(p, add(mul(f.x, Math.cos(a) * sz * 0.6), mul(f.z, Math.sin(a) * sz * 0.6))), nrm, -r * 0.3)
+        const a = c * GOLDEN + rng.next(), r = sz * rng.range(0.6, 1.15), L = r * rng.range(2.2, 3.6), sp = Math.min(sz * 0.45, stemR * 0.35)
+        const base = mad(add(p, add(mul(f.x, Math.cos(a) * sp), mul(f.z, Math.sin(a) * sp))), nrm, -r * 0.45)
         const bend = [Math.cos(a) * r * 0.7, L * 0.55, Math.sin(a) * r * 0.7], top = add(base, [bend[0] * 1.1, L, bend[2] * 1.1])
         tube(m, [base, add(base, bend), top], { sides: 5, cap: 'round', radius: t => r * (0.24 - 0.08 * t), paint: t => m.skin(0.35, 0.15).ink(capB.map(x => x * (0.75 + 0.25 * t)), 0.6 + 0.4 * t).glow() })
         turned(m, mad(top, UP, -r * 0.12), UP, r * 0.85, CLOSED_MUSH, {
@@ -487,7 +502,7 @@ function addRelicGrowth(ctx, m, relic) {
       }
     } else if (ny > -0.25) {
       // Ruffled lichen rosette hugging the dead bark.
-      const r = H * rng.range(0.016, 0.036) * (0.65 + 0.5 * relic), lobes = rng.int(5, 9), o = mad(p, nrm, -r * 0.12)
+      const r = Math.min(stemR * 1.05, H * rng.range(0.016, 0.036) * (0.65 + 0.5 * relic)), lobes = rng.int(5, 9), o = mad(p, nrm, -r * 0.18)
       const pale = rng.chance(0.5) ? lichA : lichB
       turned(m, o, nrm, r, CLOSED_CAP, {
         sides: ctx.sides(9), section: (th, v) => (1 + 0.22 * Math.sin(th * lobes) * smooth(0.2, 0.8, v)) * (v < 0.7 ? 1 : 0.75),
@@ -509,13 +524,15 @@ function addRelicGrowth(ctx, m, relic) {
 function applyFallen(ctx, m, fallen) {
   const rng = ctx.fork('fallen').rng, H = ctx.height
   if (!m.n) return
-  // Estimate foot radius and sprout a torn-up earthen root-ball & jagged snapped roots at the foot before toppling.
-  let footR = H * 0.045
-  for (let i = 0; i < m.n; i++) if (m.posA[i * 3 + 1] < H * 0.08) { const r = Math.hypot(m.posA[i * 3], m.posA[i * 3 + 2]); if (r < H * 0.18 && r > footR) footR = r }
-  const mud = [0.11, 0.08, 0.055], woodSnap = [0.38, 0.32, 0.24], fromRoots = m.n
+  // Estimate actual foot center and radius, then sprout a torn-up earthen root-ball & jagged snapped roots before toppling.
+  let fx = 0, fz = 0, fc = 0, footR = H * 0.045
+  for (let i = 0; i < m.n; i++) if (m.posA[i * 3 + 1] < H * 0.08) { fx += m.posA[i * 3]; fz += m.posA[i * 3 + 2]; fc++ }
+  if (fc) { fx /= fc; fz /= fc }
+  for (let i = 0; i < m.n; i++) if (m.posA[i * 3 + 1] < H * 0.08) { const r = Math.hypot(m.posA[i * 3] - fx, m.posA[i * 3 + 2] - fz); if (r < H * 0.18 && r > footR) footR = r }
+  const mud = [0.11, 0.08, 0.055], woodSnap = [0.38, 0.32, 0.24], fromRoots = m.n, tRoots = m.solid.length
   m.at().bind(0, 0).flex(0).glow()
   // Cloddy soil plate clinging to the upturned foot.
-  turned(m, [0, footR * 0.35, 0], [0, -1, 0], footR * 1.35 * fallen, [[0, 0], [0.85, 0.12], [1, 0.35], [0.78, 0.65], [0.35, 0.85], [0, 0.92]], {
+  turned(m, [fx, footR * 0.35, fz], [0, -1, 0], footR * 1.35 * fallen, [[0, 0], [0.85, 0.12], [1, 0.35], [0.78, 0.65], [0.35, 0.85], [0, 0.92]], {
     sides: ctx.sides(10), section: a => 1 + 0.22 * noise(Math.cos(a) * 2.5, Math.sin(a) * 2.5, 1.3),
     paint: v => m.skin(0.12, 0.06).ink(mud.map(c => c * (0.7 + 0.5 * v)), 0.55 + 0.45 * v).glow(),
   })
@@ -524,7 +541,7 @@ function applyFallen(ctx, m, fallen) {
   for (let i = 0; i < nRoots; i++) {
     const a = i / nRoots * TAU + rng.range(-0.28, 0.28), L = footR * rng.range(1.6, 3.2) * (0.4 + 0.6 * fallen)
     const w = footR * rng.range(0.14, 0.28), pts = []
-    let q = [Math.cos(a) * footR * 0.45, footR * 0.15, Math.sin(a) * footR * 0.45]
+    let q = [fx + Math.cos(a) * footR * 0.25 * fallen, footR * 0.15, fz + Math.sin(a) * footR * 0.25 * fallen]
     let d = norm([Math.cos(a) * rng.range(0.55, 1.15), -rng.range(0.4, 1.0), Math.sin(a) * rng.range(0.55, 1.15)])
     for (let s = 0; s <= 5; s++) { pts.push(q); q = mad(q, d, L / 5); d = norm(add(d, mul(rng.dir(), 0.42))) }
     tube(m, pts, {
@@ -532,57 +549,50 @@ function applyFallen(ctx, m, fallen) {
       paint: t => m.skin(0.14, 0.08).ink([mix(mud[0], woodSnap[0], t * t), mix(mud[1], woodSnap[1], t * t), mix(mud[2], woodSnap[2], t * t)], 0.55 + 0.45 * t).glow(),
     })
   }
+  sealSolid(m, tRoots, mud)
   m.markRole(fromRoots, ROLE.STEM)
   if (fallen > 0.05) m.rootMeta = [] // uprooted dead roots rotate solidly as part of the log
-  // Re-fetch live buffer views after adding torn roots.
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA
 
-  // Rotate the whole plant forward along a deterministic horizontal direction around its foot.
+  // Rigid-body topple around the foot: tilt until both the upturned root-ball and fallen crown rest solidly on y = 0.
   const dirA = rng.range(0, TAU), dir = [Math.cos(dirA), 0, Math.sin(dirA)], rotAx = [dir[2], 0, -dir[0]]
-  const theta = fallen * Math.PI * 0.485
+  const theta0 = fallen * Math.PI * 0.46
+  let footLow = 1e9, crownAng = 1e9
+  for (let i = 0; i < m.n; i++) {
+    const rp = rotate([P[i * 3] - fx, P[i * 3 + 1], P[i * 3 + 2] - fz], rotAx, theta0)
+    const along = rp[0] * dir[0] + rp[2] * dir[2]
+    if (along <= footR * 2.5 && rp[1] < footLow) footLow = rp[1]
+  }
+  if (footLow > 1e8) footLow = 0
+  for (let i = 0; i < m.n; i++) {
+    const rp = rotate([P[i * 3] - fx, P[i * 3 + 1], P[i * 3 + 2] - fz], rotAx, theta0)
+    const along = rp[0] * dir[0] + rp[2] * dir[2]
+    if (along > footR * 2.5) {
+      const a = Math.atan2(rp[1] - footLow, along)
+      if (a < crownAng) crownAng = a
+    }
+  }
+  const theta = theta0 + (crownAng < 1e8 ? fallen * clamp(crownAng, -0.32, 0.32) : 0)
+  let minY = 1e9
   for (let i = 0; i < m.n; i++) {
     const p = i * 3, j = i * 7
-    const rp = rotate([P[p], P[p + 1], P[p + 2]], rotAx, theta)
+    const rp = rotate([P[p] - fx, P[p + 1], P[p + 2] - fz], rotAx, theta)
     const rn = norm(rotate([N[p], N[p + 1], N[p + 2]], rotAx, theta))
-    const rr = rotate([R[j], R[j + 1], R[j + 2]], rotAx, theta)
+    const rr = rotate([R[j] - fx, R[j + 1], R[j + 2] - fz], rotAx, theta)
     const ra = norm(rotate([R[j + 3], R[j + 4], R[j + 5]], rotAx, theta))
-    P[p] = rp[0]; P[p + 1] = rp[1]; P[p + 2] = rp[2]
+    P[p] = rp[0] + fx; P[p + 1] = rp[1]; P[p + 2] = rp[2] + fz
     N[p] = rn[0]; N[p + 1] = rn[1]; N[p + 2] = rn[2]
-    R[j] = rr[0]; R[j + 1] = rr[1]; R[j + 2] = rr[2]
+    R[j] = rr[0] + fx; R[j + 1] = rr[1]; R[j + 2] = rr[2] + fz
     R[j + 3] = ra[0]; R[j + 4] = ra[1]; R[j + 5] = ra[2]
     B[i * 4] *= 1 - fallen * 0.92 // fallen log rests still on the ground
+    if (rp[1] < minY) minY = rp[1]
   }
-  // Settle onto y = 0: lift so the trunk rests naturally on the floor, then splay lower-side limbs/roots onto y >= 0.002*H.
-  const spineYs = []
-  for (let i = 0; i < m.n; i += Math.max(1, m.n >> 9)) {
-    const p = i * 3, along = P[p] * dir[0] + P[p + 2] * dir[2], lat = Math.abs(P[p] * rotAx[0] + P[p + 2] * rotAx[2])
-    if (along > -footR && lat < footR * 2.5) spineYs.push(P[p + 1])
-  }
-  spineYs.sort((a, b) => a - b)
-  const trunkLow = spineYs.length ? spineYs[Math.floor(spineYs.length * 0.1)] : 0
-  let absMinY = 1e9; for (let i = 0; i < m.n; i++) if (P[i * 3 + 1] < absMinY) absMinY = P[i * 3 + 1]
-  const liftY = Math.max(0, -trunkLow + footR * 0.18)
-  const floorY = 0.002 * H
+  const liftY = 0.002 * H - minY
   for (let i = 0; i < m.n; i++) {
-    const p = i * 3, j = i * 7
-    let y = P[p + 1] + liftY
-    if (y < floorY) {
-      // Branches/roots on the underside splay smoothly along the soil rather than clipping underground.
-      const under = floorY - y, latSign = (P[p] * rotAx[0] + P[p + 2] * rotAx[2]) >= 0 ? 1 : -1
-      P[p] += rotAx[0] * under * 0.35 * latSign
-      P[p + 2] += rotAx[2] * under * 0.35 * latSign
-      y = floorY + (y - (absMinY + liftY)) * 0.015
-      if (y < floorY * 0.5) y = floorY * 0.5
-    }
-    P[p + 1] = y
-    R[j + 1] = Math.max(floorY, R[j + 1] + liftY)
+    P[i * 3 + 1] += liftY
+    R[i * 7 + 1] += liftY
   }
-  // Guarantee at least one contact sits within joins.mjs's grounded band (y < 0.008 * H) so nothing floats.
-  let postMin = 1e9; for (let i = 0; i < m.n; i++) if (P[i * 3 + 1] < postMin) postMin = P[i * 3 + 1]
-  if (postMin > 0.004 * H) {
-    const drop = postMin - 0.002 * H
-    for (let i = 0; i < m.n; i++) { P[i * 3 + 1] -= drop; R[i * 7 + 1] = Math.max(0, R[i * 7 + 1] - drop) }
-  }
+  pruneDisconnected(m, H); compactMesh(m)
 }
 
 /** Run life-stage, death, relic decay, fallen topple, and GPU leaf-fall pool before m.finish(). */

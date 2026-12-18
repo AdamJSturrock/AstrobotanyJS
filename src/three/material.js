@@ -59,8 +59,9 @@ export function setSeason(s) {
   world.seasonFall.value = y.fall
 }
 const plant = (key, fallback) => uniform(fallback).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? fallback)
-/** How much of some matter or stage dial a plant carries: its own fact if set, else its gene, else fallback. */
-const matter = (key, fallback = 0) => uniform(fallback).onObjectUpdate(({ object }) => { const q = object.userData.plant; return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
+/** How much of some matter a plant carries: its own fact if set, else its gene, else 0. */
+const matter = key => uniform(0).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? object.userData.plant?.genome?.genes?.[key] ?? 0)
+const dial = (key, fallback = 0) => uniform(fallback).onObjectUpdate(({ object }) => { const q = object.userData.plant; return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
 const seasonFact = object => { const q = object.userData.plant; if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
 const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate(({ object }, self) => { const p = seasonFact(object); self.value.set(p.turn, p.frost, p.night, 0) })
 const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate(({ object }, self) => { self.value.fromArray(seasonFact(object).rust) })
@@ -123,7 +124,7 @@ const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, is
   const q = p.sub(r).toVar(), h = q.dot(a).toVar()
   const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001))
   const openRole = mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore)
-  const stemGirth = mix(mix(born.mul(age.mul(0.65).add(0.35)), born.mul(ss(0.32, 0.96, age).mul(0.78).add(0.22)), isTuber), born.mul(openRole), isLeaf)
+  const stemGirth = mix(born.mul(age.mul(0.65).add(0.35)), born.mul(ss(0.32, 0.96, age).mul(0.78).add(0.22)), isTuber)
   const girth = mix(stemGirth, born.mul(openRole), part).toVar()
   const calm = float(1).sub(still), gulp = alive.mul(float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12)))))).toVar()
   const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = alive.mul(part).mul(calm).mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
@@ -131,8 +132,9 @@ const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, is
   const normalPos = r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
   // Roots grow outward from their foot (or trunk join for stilts) with age, never swaying or breathing.
   const rStart = birth.min(0.88), rBorn = ss(rStart.mul(0.82), rStart.mul(0.82).add(0.18), age.mul(1.0001))
-  const rLen = rBorn.mul(ss(rStart, 0.95, age).mul(0.88).add(0.12)), rStemS = rBorn.mul(age.mul(0.65).add(0.35))
-  const rootPos = r.add(q.mul(mix(rStemS, rLen, ss(0, 0.12, along))))
+  const rLenF = ss(rStart, 0.95, age).mul(0.88).add(0.12), rStemF = age.mul(0.65).add(0.35), rTrunkY = ss(0, 0.68, age), rAl = ss(0.1, 0.42, along)
+  const rSxz = rBorn.mul(mix(rStemF, rLenF, rAl)), rSy = rBorn.mul(mix(rTrunkY, rLenF, rAl))
+  const rootPos = r.add(vec3(q.x.mul(rSxz), q.y.mul(rSy), q.z.mul(rSxz)))
   return mix(normalPos, rootPos, isRoot)
 }
 /** under() of src/motion.js: how much the body a piece sits on has grown, across (x) and along (y). quiet: that body does not beat;
@@ -194,14 +196,14 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const rRem2 = rRem1.sub(birth7.mul(32)), role = rRem2.div(4).floor(), bits = rRem2.sub(role.mul(4)), quiet = bits.div(2).floor(), still = bits.sub(quiet.mul(2)), grows = still.mul(float(1).sub(part))
   // ride.w packs stem (+) or part (-) over ridden flex & birth (and beat low bits for parts; see rideOf()).
   const rStem = ride.w.greaterThan(0).select(1, 0), rMag = ride.w.abs().mul(32767).round().sub(1).max(0)
-  const sBirthQ = rMag.div(255).floor(), sBirth = sBirthQ.div(127), sFlex = rMag.sub(sBirthQ.mul(255)).div(254)
+  const sBirthQ = rMag.div(256).floor(), sBirth = sBirthQ.div(127), sFlex = rMag.sub(sBirthQ.mul(256)).div(254)
   const pFlex3 = rMag.div(4096).floor(), pRem = rMag.sub(pFlex3.mul(4096)), pBirth6 = pRem.div(64).floor(), pBeatLo = pRem.sub(pBirth6.mul(64))
   const pSheds = rExtra.greaterThanEqual(7).select(1, 0), pBeatHi = rExtra.sub(pSheds.mul(7)).min(6), pBeat = pBeatHi.mul(64).add(pBeatLo).div(447)
   const rFlex = mix(pFlex3.div(6), sFlex, rStem), rBirth = mix(pBirth6.div(63), sBirth, rStem)
   const isRole = k => role.sub(k).abs().lessThan(0.5).select(float(1), float(0))
   const isRoot = isRole(ROLE.ROOT), isLeaf = isRole(ROLE.LEAF), isFlower = isRole(ROLE.FLOWER), isFruit = isRole(ROLE.FRUIT), isTuber = isRole(ROLE.TUBER), isSpore = isRole(ROLE.SPORE), isFall = isRole(ROLE.FALL)
-  const stageVal = matter('stage', 0.4), deadAmt = ss(0.72, 0.86, stageVal), aliveAmt = float(1).sub(deadAmt)
-  const effAge = grown.mul(ss(0, 0.35, stageVal).mul(0.76).add(0.24)), fallAmt = matter('fall', 0).mul(deadAmt.lessThan(0.5).select(1, 0))
+  const stageVal = dial('stage', 0.4), fallenVal = dial('fallen', 0), deadAmt = ss(0.72, 0.86, stageVal).max(ss(0.3, 0.9, fallenVal)), aliveAmt = float(1).sub(deadAmt)
+  const effAge = grown.mul(ss(0, 0.35, stageVal).mul(0.76).add(0.24)), fallAmt = dial('fall', 0).mul(deadAmt.lessThan(0.5).select(1, 0))
   const seasonProf = seasonProfNode(), seasonRust = seasonRustNode()
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // This copy's own time: rhythms, light and wandering run on it. Touch and footsteps keep the world's, as they happen in it.
@@ -237,8 +239,8 @@ export function plantMaterial(kind = 'solid', growing = false) {
       const fBorn = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), effAge.mul(1.0001))
       const rateF = bind.z.mul(0.07).add(0.09), u = now.mul(rateF).add(bind.y).fract().toVar()
       vFallU.assign(u)
-      const f = u.sub(0.06).div(0.38).saturate(), arc = sin(f.mul(Math.PI)), drop = f.mul(0.78).add(f.mul(f).mul(0.22))
-      const sc = ss(0, 0.06, u).mul(float(1).sub(ss(0.58, 0.74, u))).mul(fBorn).mul(on)
+      const f = mix(float(1), u.div(0.44).saturate(), on), arc = sin(f.mul(Math.PI)), drop = f.mul(0.78).add(f.mul(f).mul(0.22))
+      const sc = ss(0, 0.05, u).mul(float(1).sub(ss(0.58, 0.74, u))).mul(fBorn).mul(on)
       const dx = cos(world.direction), dz = sin(world.direction), drift = world.strength.mul(height).mul(0.14).mul(arc)
       const sd = bind.w, swirlR = height.mul(sd.mul(0.045).add(0.05)).mul(arc)
       const cx = mix(launch.x, land.x, f).add(dx.mul(drift)).add(cos(f.mul(8.2).add(sd.mul(6.283))).mul(swirlR))
