@@ -1,0 +1,87 @@
+// Conifers answered: tiers of glass, stacked discs, scaled tails, bone wood and pillars.
+import { add, clamp, cross, mad, mix, mul, norm, smooth, TAU } from '../core/math.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { stock } from '../grow.js'
+import { foot, glassTurned, line, wood } from './earthtrees.js'
+
+const DOWN = [0, -1, 0], UP = [0, 1, 0]
+const ROD = [[0, 0], [0.8, 0.5], [1, 1.3], [1, 12.4], [0.86, 13.3], [0, 14.3]], NEEDLE = [[0.55, 0], [1, 1], [0.75, 6.5], [0, 10]], SPIRE = [[0.3, 0], [1, 1], [0.9, 6], [0.5, 12], [0, 18]]
+
+/** What each tier of a Chimespire carries. */
+const TIER = {
+  /** Clear rods hung on threads under the branch, longer towards its tip, a lit drop under each. */
+  chimes(ctx, m, br, l, ph, spray) {
+    const { rng, pal, height: H } = ctx, n = ctx.count(spray ? Math.round(mix(2, 4, clamp(l / (H * 0.08)))) : Math.round(mix(4, 8, clamp(l / (H * 0.3)))))
+    for (let i = 0; i < n; i++) {
+      const s = mix(0.18, 0.97, (i + rng.range(0.25, 0.75)) / n), q = br.at(s), top = mad(q.p, DOWN, q.r * 0.7), len = H * rng.range(0.026, 0.05) * (spray ? 0.7 + s * 0.4 : 0.55 + s * 0.8), thread = len * rng.range(0.12, 0.5), w = len / 14.3, sw = len * 0.45, p2 = ph + s * 0.3 + i * 0.07
+      m.at().bind(q.flex, q.phase).root(top, DOWN); m.held = true
+      tube(m, [top, mad(top, DOWN, thread * 0.5), mad(top, DOWN, thread + w)], { sides: 3, cap: 'none', radius: () => w * 0.2, paint: t => m.flex(sw, t * 0.15, p2).skin(0.4, 0.6).ink(pal.threadAt(0.2)).glow() })
+      glassTurned(m, mad(top, DOWN, thread), DOWN, w, ROD, { sides: 5, paint: v => m.flex(sw, 0.15 + v * 0.85, p2).skin(0.9, 1, 0.4).ink(pal.discAt(0.35 + v * 0.55)).glow(pal.glow, (0.06 + v ** 3 * 0.45) * ctx.lit) })
+      turned(m, mad(top, DOWN, thread + len * 0.97), DOWN, w * 0.75, PROFILES.drop, { sides: 6, paint: () => m.flex(sw, 1, p2).skin(0.7, 0.95).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
+      m.held = false
+    }
+  },
+  /** Fans of glass needles standing up off the branch like frost, every few lit at the point. */
+  brush(ctx, m, br, l, ph, spray) {
+    const { rng, pal, height: H } = ctx, n = ctx.count(Math.max(2, Math.round(l / (H * (spray ? 0.016 : 0.022)))))
+    for (let i = 0; i < n; i++) {
+      const s = mix(0.08, 1, (i + rng.range(0.2, 0.8)) / n), q = br.at(s), side = norm(cross(q.dir, UP)), k = ctx.count(rng.int(4, 7)), lit = rng.chance(0.35), tone = rng.range(0, 0.2)
+      m.bind(q.flex, q.phase)
+      for (let f = 0; f < k; f++) {
+        const e = (f / (k - 1) - 0.5) * 2, d = norm(add(add(mul(UP, 0.75 - Math.abs(e) * 0.35), mul(q.dir, 0.4)), add(mul(side, e * 0.85), mul(rng.dir(), 0.1)))), len = H * rng.range(0.02, 0.036) * (1.25 - s * 0.45) * (1 - Math.abs(e) * 0.3)
+        glassTurned(m, mad(q.p, d, q.r * 0.4), d, len / 10, NEEDLE, { sides: 4, paint: v => m.flex(len * 0.12, v, ph + s * 0.3).skin(0.72, 1, 0.3).ink(v < 0.8 ? pal.backAt(tone + v * 0.7) : pal.tip).glow(lit ? pal.glow2 : pal.glow, (lit ? v ** 4 * 0.85 : v ** 6 * 0.25) * ctx.lit) })
+      }
+    }
+  },
+  /** Bare ribs: the skirt over them does the work. */
+  skirt() {},
+}
+
+/** A conical glass skirt over one whorl, scalloped between the ribs, and a fringe of needles hanging from its edge. */
+function skirt(ctx, m, base, L, sag, k, a0, ph) {
+  const { pal, rng } = ctx, edge = (a, v) => { const sc = Math.abs(Math.cos((a - a0) * k / 2)) ** 0.6, r = base.r * 0.8 + L * v * (0.58 + 0.42 * sc); return [base.p[0] + Math.cos(a) * r, base.p[1] + base.r * 1.4 + L * (0.12 * v - sag * 0.45 * v * v) - L * 0.1 * (1 - sc) * v * v, base.p[2] + Math.sin(a) * r] }
+  m.at().bind(base.flex, ph).root(base.p, UP); m.held = true
+  surface(m, ctx.k(k * 12, 28), ctx.k(9, 5), (u, v) => edge(u * TAU, v), { loop: true, glass: true, paint: (u, v) => { const rib = Math.abs(Math.cos((u * TAU - a0) * k / 2)) ** 40; m.flex(L * 0.06, v, u).skin(0.82 - rib * 0.4, 1, 0.45).ink(v < 0.9 ? pal.backAt(0.05 + v * 0.6) : pal.rim).glow(pal.glow, (rib * 0.45 + smooth(0.88, 1, v) * 0.55) * ctx.lit) } })
+  const n = ctx.count(k * 7)
+  for (let i = 0; i < n; i++) { const u = (i + rng.range(-0.3, 0.3)) / n, p = edge(u * TAU, 1), len = L * rng.range(0.1, 0.22) * (0.6 + 0.4 * Math.abs(Math.cos((u * TAU - a0) * k / 2))); glassTurned(m, p, DOWN, len / 10, NEEDLE, { sides: 4, paint: v => m.flex(L * 0.06 + len * 0.3, 1, u).skin(0.9, 1, 0.3).ink(pal.discAt(0.6 + v * 0.4)).glow(pal.glow2, v ** 3 * 0.9 * ctx.lit) }) }
+  m.held = false
+}
+
+/** Chimespires: a leader collared at every tier, whorls of branches with side sprays, glass on every tier and a glass spire on top. */
+export function chimespire(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ chimes: 3, brush: 3, skirt: 2 })), n = kind === 'skirt' ? Math.max(5, Math.round(g.rings * 0.62)) : Math.round(g.rings), r0 = H * g.girth, o = rng.range(0, 9), lean = rng.range(-1, 1) * g.lean * 0.08, wind = rng.range(0, TAU)
+  const ys = Array.from({ length: n }, (_, j) => H * mix(g.skirt0, 0.9, (j / (n - 1)) ** g.space)), cone = y => clamp(1 - y / H) ** g.shape
+  const collar = t => { let k = 0; for (const y of ys) k = Math.max(k, Math.exp(-(((t * H - y) / (r0 * 1.3)) ** 2))); return k }
+  const axis = t => [lean * t * t * H + Math.sin(t * 3 + o) * H * 0.006, t * H, Math.cos(t * 2.3 + o) * H * 0.006]
+  stock.roots(ctx, m, foot(r0 * 1.3))
+  const trunk = wood(ctx, m, line(ctx.k(56, 18), axis), t => r0 * (1 - t * 0.93) * (1 + 1.1 * Math.exp(-t * 18)) * (1 + 0.32 * collar(t)), {
+    sides: 14, bind: t => [t * 0.8, 0.1], skin: [0.25, 0.55], section: a => 1 + 0.035 * Math.sin(a * 9),
+    color: (t, a, p) => { const k = collar(t), c = ctx.mark(pal.stemAt(0.05 + t * 0.85), p, t); return c.map((x, i) => mix(x * (0.82 + 0.18 * Math.sin(a * 9)), pal.rim[i], k * 0.55)) },
+    glow: t => [pal.glow, collar(t) * 0.45 * ctx.lit],
+  })
+  ys.forEach((y, j) => {
+    const base = trunk.at(y / H), k = Math.max(4, Math.round(g.whorl * mix(1, 0.7, j / n))), long = 1 + (kind === 'skirt' ? 0 : 0.18 * Math.sin(j * 2.1 + o)), L = H * g.spread * mix(0.08, 0.55, cone(y)) * long, a0 = (j * 0.5 / k) * TAU + o, rb = Math.max(base.r * 0.38, H * 0.0028), sag = (kind === 'skirt' ? mix(0.45, 1, g.droop) : g.droop) * (1 - j / n * 0.5)
+    for (let i = 0; i < k; i++) {
+      const a = a0 + i / k * TAU + (kind === 'skirt' ? 0 : rng.range(-0.15, 0.15)), out = [Math.cos(a), 0, Math.sin(a)], l = L * (kind === 'skirt' ? 1 : rng.range(0.85, 1.12) * (1 + g.flag * Math.cos(a - wind))), N = ctx.k(14, 6), ph = i / k + j * 0.17
+      const pts = line(N, t => add(add(base.p, mul(out, base.r * 0.5 + l * t)), [0, l * (0.12 * t - sag * 0.45 * t * t + Math.max(0, sag - 0.3) * 0.3 * t ** 4), 0]))
+      const br = wood(ctx, m, pts, t => rb * (1 - t * 0.72) * (1 + 0.7 * Math.exp(-t * 12)), { sides: 7, bind: t => [base.flex + t * 0.3, ph], skin: [0.25, 0.5], color: (t, a, p) => ctx.mark(pal.stemAt(clamp(y / H * 0.8 + 0.1 + t * 0.15)), p, y / H) })
+      TIER[kind](ctx, m, br, l, ph, 0)
+      if (kind === 'skirt') continue
+      // Side sprays, forward and a little down, so each tier reads as a full layer and not a row of sticks.
+      const sprays = Math.max(2, Math.round(l / (H * 0.05)))
+      for (let s = 0; s < sprays; s++) {
+        const t0 = mix(0.22, 0.85, (s + 0.5) / sprays), q = br.at(t0), side = norm(cross(q.dir, UP)), sg = s % 2 ? 1 : -1, d = norm(add(add(mul(q.dir, 0.75), mul(side, sg * 0.7)), [0, -0.12 * g.droop, 0])), ll = l * 0.36 * (1.1 - t0 * 0.6) * rng.range(0.8, 1.15)
+        const sp = wood(ctx, m, line(ctx.k(6, 4), t => add(mad(q.p, d, ll * t), [0, -ll * 0.18 * t * t * g.droop, 0])), t => q.r * 0.6 * (1 - t * 0.6), { sides: 5, bind: t => [q.flex + t * 0.12, ph], skin: [0.25, 0.5], color: (t, a, p) => ctx.mark(pal.stemAt(clamp(y / H * 0.8 + 0.2 + t * 0.2)), p, y / H) })
+        TIER[kind](ctx, m, sp, ll, ph + s * 0.05, 1)
+      }
+    }
+    if (kind === 'skirt') skirt(ctx, m, base, L * 1.02, sag, k, a0, j * 0.17)
+  })
+  // The spire: a tall clear crystal with a lit wick inside it.
+  const tip = axis(1), s = H * 0.011 * g.spireSize
+  m.at().bind(0.85, 0.1).root(tip, UP); m.held = true
+  tube(m, [mad(tip, UP, -s * 2), mad(tip, UP, s * 6), mad(tip, UP, s * 12)], { sides: 6, radius: t => s * 0.22 * (1 - t * 0.6), paint: t => m.flex(s * 2, t, 0.1).skin(0.6, 0.8).ink(pal.tip).glow(pal.glow2, (0.6 + 0.4 * t) * ctx.lit) })
+  glassTurned(m, mad(tip, UP, -s * 2.5), UP, s, SPIRE, { sides: 6, paint: v => m.flex(s * 2, v, 0.1).skin(0.92, 1, 0.5).ink(pal.discAt(0.4 + v * 0.6)).glow(pal.glow, (0.15 + v ** 2 * 0.5) * ctx.lit) })
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + o, d = norm([Math.cos(a), 0.8, Math.sin(a)]); glassTurned(m, mad(tip, UP, s * 0.5), d, s * 0.28, NEEDLE, { sides: 4, paint: v => m.flex(s, v, i / 6).skin(0.9, 1, 0.4).ink(pal.discAt(0.6 + v * 0.4)).glow(pal.glow2, v ** 3 * 0.9 * ctx.lit) }) }
+  m.held = false; m.at()
+}
