@@ -85,7 +85,7 @@ export function fieldView({ stage, world }) {
     fields = [canopy]
     // Low plants are small on screen soon: they keep their grown and coarse levels down to a few pixels, and stop before a hull
     // would read as a stone.
-    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 60 }, merge: false, levelPx: [480, 70, 18, 6], seed: 2 }))
+    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 60 }, merge: false, levelPx: [360, 56, 12, 5], seed: 2 }))
     for (const f of fields) scene.add(f.group)
     ground = makeGround(canopy); scene.add(ground)
     shown = { tall: tall.map(s => s.genome.name.common), low: low.map(s => s.genome.name.common) }

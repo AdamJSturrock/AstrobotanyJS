@@ -26,7 +26,7 @@ import { farMaterial, plantMaterial } from './material.js'
 
 export { BLOCK, LEVELS, hashCpu, lumpyCpu, standCpu }
 /** Projected plant height, in pixels, at which each finer level takes over. */
-export const LEVEL_PX = [480, 200, 40, 12]
+export const LEVEL_PX = [360, 140, 24, 8] // later than before: at 40 px a hull read as a blob
 /** Room for each level's plant numbers across all ladders, in units of 1024, before it is shared out by how common each is. */
 const ROOM = [8, 32, 160, 768, 3072]
 const WORK_ROOM = 640 * 1024
