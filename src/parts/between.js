@@ -17,6 +17,16 @@ export function anchored(m, fn, depth) {
   for (let i = from; i < m.n; i++) { const j = i * 7, k = i * 3; for (let c = 0; c < 3; c++) R[j + c] = P[k + c] - N[k + c] * depth; R[j + 6] = 0 }
 }
 
+/**
+ * Whatever fn() draws beats in one phase. The core lags a part's beat by how far along it a vertex is, which shears a frill or a
+ * mouth away from a body that pivots far off. So along becomes 1 everywhere and each vertex's own swing is scaled by its old along:
+ * it still sways as far, the tip more than the root.
+ */
+export function together(m, fn) {
+  const from = m.n; fn(); const B = m.bindA, S = m.skinA
+  for (let i = from; i < m.n; i++) { B[i * 4 + 2] *= S[i * 4 + 3] ** 1.35; S[i * 4 + 3] = 1 }
+}
+
 /** Frames along a path whose x keeps facing `side` (a vector, or (t, i) => vector): flat bones keep their broad faces where they belong. */
 export const sided = (pts, side) => frames(pts).map((f, i) => { const s = typeof side === 'function' ? side(f.t, i) : side, x = norm(sub(s, mul(f.y, dot(s, f.y)))); return { ...f, x, z: cross(x, f.y) } })
 
