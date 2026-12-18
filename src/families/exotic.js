@@ -7,7 +7,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { arm } from '../parts/arms.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { bough, ride } from '../parts/ride.js'
-import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroCloud, spiroHead, stemmed, torusCloud, torusKnotPts } from '../parts/exotic.js'
+import { calyx, clasp, even, evTorus, foot, holeHead, hyperBlade, kleinCloud, kleinPod, knotVine, mobiusCloud, mobiusStrip, penroseRhombs, penroseTile, seal, spiroCloud, spiroHead, stemmed, toLocal, torusCloud, torusKnotPts } from '../parts/exotic.js'
 
 const UP = [0, 1, 0]
 
@@ -747,20 +747,33 @@ defineFamily({
     const R = H * mix(0.55, 0.95, clamp(g.spread, 0.4, 1.3)), domeH = H * clamp(g.dome, 0.3, 0.85)
     roots(ctx, m, foot(R * 0.42))
 
-    // Closed fleshy desert dome underneath the tiles so glowing seams shine between every rhomb.
-    const bed = (rad, h, y0 = 0, bump = 0) => {
+    // The whole rosette is ground: bed and tiles swell up out of the earth under each point and the wind ripples them by their
+    // distance from the middle, one law for all, so nothing slides.
+    const wind = p => [H * 0.02, clamp(Math.hypot(p[0], p[2]) / R), po.rot / TAU]
+    // Closed fleshy desert dome underneath the tiles so glowing seams shine between every rhomb; sealed underneath.
+    // reach(u): how far out it spreads in each direction, u 0..1 round, as a flat skirt past the dome under tiles that overhang it.
+    const bed = (rad, h, y0 = 0, bump = 0, reach = () => 0) => {
       const f = (x, z) => {
         const q = clamp(Math.hypot(x, z) / rad)
         return Math.max(0.004, y0 + h * (1 - q * q) ** 0.68 + bump * noise(x / rad * 3, z / rad * 3, po.rot) * (1 - q))
       }
-      m.at().root([0, y0, 0], UP, false).bind(0, 0)
-      surface(m, ctx.k(48, 20), ctx.k(14, 6), (u, v) => {
-        const a = u * TAU, q = 1 - v, x = Math.cos(a) * q * rad * 0.98, z = Math.sin(a) * q * rad * 0.98
-        return [x, v < 0.04 ? Math.max(0, y0) : f(x, z), z]
+      m.at().bind(0, 0); const t0 = m.solid.length, r0 = rad * 0.98, nv = ctx.k(16, 7), sk = 3 / nv
+      surface(m, ctx.k(48, 20), nv, (u, v) => {
+        const a = u * TAU, out = Math.max(reach(u), r0), r = v < sk ? mix(out, r0, v / sk) : (1 - v) / (1 - sk) * r0, x = Math.cos(a) * r, z = Math.sin(a) * r
+        return [x, v === 0 ? Math.max(0, y0) : f(x, z), z]
       }, {
-        loop: true, paint: (u, v, p) => m.flex(0).skin(0.35, 0.55).ink(pal.stemAt(0.06 + v * 0.16), 0.5 + 0.5 * v).glow(pal.glow, (0.28 + 0.22 * v) * lit),
+        loop: true, paint: (u, v, p) => { const [a, al, ph] = wind(p); m.root([p[0], 0, p[2]], UP, false).flex(a, al, ph).skin(0.35, 0.55).ink(pal.stemAt(0.06 + v * 0.16), 0.5 + 0.5 * v).glow(pal.glow, (0.28 + 0.22 * v) * lit) },
       })
+      seal(m, t0)
       return f
+    }
+    // A bed and its tiles: the bed spreads under every tile, so those that overhang its dome rest on its skirt.
+    const tiled = (rhombs, sc, rad, h, y0, bump, { spineAt = 0.7, ...o }) => {
+      const bins = new Float64Array(48)
+      for (const rh of rhombs) for (const [x, z] of rh.v) { const b = Math.floor(((Math.atan2(z, x) / TAU + 1) % 1) * 48) % 48, r = Math.hypot(x, z) * sc * 1.04; for (const d of [-2, -1, 0, 1, 2]) bins[(b + d + 48) % 48] = Math.max(bins[(b + d + 48) % 48], r) }
+      const by = bed(rad, h, y0, bump, u => { const x = u * 48, i = Math.floor(x) % 48; return mix(bins[i], bins[(i + 1) % 48], x - Math.floor(x)) })
+      for (const rh of rhombs) penroseTile(ctx, m, rh, { scale: sc, gap: 0.92, bedY: by, wind, spine: po.spines && rh.q > spineAt, ...o })
+      return by
     }
 
     if (plan === 'tiered') {
@@ -771,23 +784,21 @@ defineFamily({
         { rad: R * 0.38, y0: domeH * 0.58, h: domeH * 0.34, depth: 2, crop: 0.92, rot: po.rot + Math.PI * 2 / 5 },
       ]
       for (const [ti, T] of tiers.entries()) {
-        const by = bed(T.rad, T.h, T.y0)
-        const rhombs = penroseRhombs(T.depth, 0, 0, T.crop, T.rot)
-        for (const rh of rhombs) penroseTile(ctx, m, rh, { scale: T.rad / T.crop, gap: 0.92, thick: H * mix(0.11, 0.085, ti / 2), bedY: by, tilt: 0.18, spine: po.spines && rh.q > 0.72 })
+        tiled(penroseRhombs(T.depth, 0, 0, T.crop, T.rot), T.rad / T.crop, T.rad, T.h, T.y0, 0, { thick: H * mix(0.11, 0.085, ti / 2), tilt: 0.18, spineAt: 0.72 })
       }
     } else if (plan === 'blooming') {
-      const baseR = R * 0.84, by = bed(baseR, domeH * 0.58)
-      const rhombs = penroseRhombs(3, 0, 0, 0.95, po.rot)
-      for (const rh of rhombs) penroseTile(ctx, m, rh, { scale: baseR / 0.95, gap: 0.92, thick: H * 0.1, bedY: by, tilt: 0.2, spine: po.spines && rh.q > 0.7 })
-      // Slender dryland flower scapes crowned with 5-fold Penrose star blossoms (5 fat + 5 thin rhombs).
+      const baseR = R * 0.84
+      tiled(penroseRhombs(3, 0, 0, 0.95, po.rot), baseR / 0.95, baseR, domeH * 0.58, 0, 0, { thick: H * 0.1, tilt: 0.2 })
+      // Slender dryland flower scapes crowned with 5-fold Penrose star blossoms (5 fat + 5 thin rhombs). Each blossom is one
+      // body on its scape top, every petal swaying by its distance from the middle.
       const scapes = rng.int(1, 3), starRhombs = penroseRhombs(1, 0, 0, 0.99, po.rot)
       for (let i = 0; i < scapes; i++) {
         const a = po.rot + i * GOLDEN, h = H * mix(0.98, 0.74, i / scapes), rSc = baseR * (i ? 0.22 : 0.04)
-        const top = [Math.cos(a) * (rSc + H * 0.12), h, Math.sin(a) * (rSc + H * 0.12)]
-        const pts = curve([[Math.cos(a) * rSc, domeH * 0.45, Math.sin(a) * rSc], [Math.cos(a) * (rSc + H * 0.05), h * 0.72, Math.sin(a) * (rSc + H * 0.05)], top], ctx.k(16, 7))
+        const top = [Math.cos(a) * (rSc + H * 0.12), h, Math.sin(a) * (rSc + H * 0.12)], up = norm([Math.cos(a) * 0.65, 1, Math.sin(a) * 0.65])
+        const pts = curve([[Math.cos(a) * rSc, domeH * 0.45, Math.sin(a) * rSc], [Math.cos(a) * (rSc + H * 0.05), h * 0.72, Math.sin(a) * (rSc + H * 0.05)], mad(top, up, -H * 0.06), top], ctx.k(16, 7))
         stalk(ctx, m, pts, H * 0.022, H * 0.011, { f0: 0.05, f1: 0.42, ph: a / TAU, flare: 0.3 })
-        const fStar = frame(top, norm([Math.cos(a) * 0.65, 1, Math.sin(a) * 0.65])), bR = H * mix(0.24, 0.16, i / scapes)
-        calyx(ctx, m, fStar, bR * 0.45, { n: 5, len: 0.75, width: 0.25, flare: 0.85, dark: 0.72, glow: 0.3, phase: a / TAU })
+        const fStar = frame(top, up), bR = H * mix(0.24, 0.16, i / scapes), sw = pw => { const l = toLocal(fStar, pw, bR); return [bR * 0.14, clamp(Math.hypot(l[0], l[2])), a / TAU] }
+        calyx(ctx, m, fStar, bR * 0.45, { n: 5, len: 0.75, width: 0.25, flare: 0.85, dark: 0.72, glow: 0.3, fit: sw })
         m.at(fStar, 1).bind(0.42, a / TAU)
         for (const rh of starRhombs) {
           const V = rh.v.map(([x, z]) => [x * bR, z * bR]), fat = rh.type === 1
@@ -798,9 +809,9 @@ defineFamily({
             const r = Math.hypot(x, z) / bR, e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI)
             return [x, bR * (0.28 * r ** 1.4 + (fat ? 0.07 : 0.11) * e), z]
           }, {
-            thin: true, paint: (u, v) => {
+            thin: true, paint: (u, v, pt) => {
               const e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI), k2 = (1 - Math.abs(u + v - 1)) ** 3
-              m.flex(bR * 0.14, rh.q, a / TAU).skin(0.85, 0.85, 0.3).ink(fat ? pal.discAt(0.35 + e * 0.55) : pal.tip).glow(fat ? pal.glow : pal.glow2, (fat ? 0.4 + e * 0.45 : 0.65 + k2 * 0.35) * lit)
+              m.flex(bR * 0.14, clamp(Math.hypot(pt[0], pt[2]) / bR), a / TAU).skin(0.85, 0.85, 0.3).ink(fat ? pal.discAt(0.35 + e * 0.55) : pal.tip).glow(fat ? pal.glow : pal.glow2, (fat ? 0.4 + e * 0.45 : 0.65 + k2 * 0.35) * lit)
             },
           })
         }
@@ -810,15 +821,11 @@ defineFamily({
       // Off-center aperiodic patch proving the tiling never repeats, draped over an undulating mound.
       const shiftA = rng.range(0, TAU), shiftR = rng.range(0.2, 0.38), cropR = 0.52
       const ox = Math.cos(shiftA) * shiftR, oz = Math.sin(shiftA) * shiftR
-      const by = bed(R, domeH * 0.85, 0, H * 0.08)
-      const rhombs = penroseRhombs(4, ox, oz, cropR, po.rot)
-      for (const rh of rhombs) penroseTile(ctx, m, rh, { scale: R / cropR, gap: 0.92, thick: H * 0.11, bedY: by, tilt: 0.14, spine: po.spines && rh.q > 0.78 })
+      tiled(penroseRhombs(4, ox, oz, cropR, po.rot), R / cropR, R, domeH * 0.85, 0, H * 0.08, { thick: H * 0.11, tilt: 0.14, spineAt: 0.78 })
     } else {
       // Monumental 5-fold aperiodic desert dome rosette.
       const depth = po.depth, cropR = depth === 4 ? 0.72 : 0.95
-      const by = bed(R, domeH * 0.92)
-      const rhombs = penroseRhombs(depth, 0, 0, cropR, po.rot)
-      for (const rh of rhombs) penroseTile(ctx, m, rh, { scale: R / cropR, gap: 0.92, thick: H * (depth === 4 ? 0.095 : 0.12), bedY: by, tilt: 0.22, spine: po.spines && rh.q > 0.68 })
+      tiled(penroseRhombs(depth, 0, 0, cropR, po.rot), R / cropR, R, domeH * 0.92, 0, 0, { thick: H * (depth === 4 ? 0.095 : 0.12), tilt: 0.22, spineAt: 0.68 })
     }
     m.at()
   },

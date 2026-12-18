@@ -841,42 +841,58 @@ export function penroseRhombs(depth = 3, ox = 0, oz = 0, cropR = 0.95, rot = 0) 
 }
 
 /**
- * Sculpt one plump succulent Penrose rhomb leaf-tile (fat = glossy cupped pad, thin = tall lit keel).
- * All corners rest on bedY(x, z) so there are zero gaps or downward faces.
+ * Sculpt one plump succulent Penrose rhomb leaf-tile (fat = glossy cupped pad, thin = tall lit keel) as a closed slab: a domed
+ * top over an underside that rests on bedY(x, z), welded at the rim, the outer edge of outer tiles lifting like an agave
+ * leaf. Tiles are ground: each point swells up out of the earth under it and the wind moves it by its distance from the middle
+ * (wind(p) -> [amount, along, phase]), the same law as the bed, so no tile slides on the bed or on its neighbour.
  */
-export function penroseTile(ctx, m, rh, { scale = 1, gap = 0.93, thick = 0.08, bedY, tilt = 0.16, yOff = 0, spine = false } = {}) {
+export function penroseTile(ctx, m, rh, { scale = 1, gap = 0.93, thick = 0.08, bedY, tilt = 0.16, yOff = 0, spine = false, wind } = {}) {
   const { pal, lit } = ctx, c = [rh.c[0] * scale, rh.c[1] * scale], fat = rh.type === 1
   const V = rh.v.map(([x, z]) => [mix(c[0], x * scale, gap), mix(c[1], z * scale, gap)])
   const rad = Math.hypot(c[0], c[1]) > 1e-5 ? [c[0] / Math.hypot(c[0], c[1]), c[1] / Math.hypot(c[0], c[1])] : [1, 0]
-  const tileH = thick * (fat ? 0.92 : 1.24) * (1.18 - rh.q * 0.36), ph = (rh.ang / TAU + 1) % 1
-  const nu = ctx.k(7, 3), nv = ctx.k(7, 3)
-  m.at().root([c[0], yOff + bedY(c[0], c[1]), c[1]], UP, true).bind(0.03 + rh.q * 0.08, ph)
-  surface(m, nu, nv, (u, v) => {
+  const tileH = thick * (fat ? 0.92 : 1.24) * (1.18 - rh.q * 0.36)
+  const nu = ctx.k(7, 3), nv = ctx.k(7, 3), cols = nu + 1
+  const at = (u, v, top) => {
     const w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v
     const x = w0 * V[0][0] + w1 * V[1][0] + w2 * V[2][0] + w3 * V[3][0]
     const z = w0 * V[0][1] + w1 * V[1][1] + w2 * V[2][1] + w3 * V[3][1]
     const e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI)
     const keel = 1 - Math.abs(u + v - 1), dome = fat ? e ** 0.38 * (1 - 0.14 * e) : e ** 0.52 * (0.8 + 0.42 * keel ** 2)
     const lift = tilt * rh.q ** 1.4 * Math.max(0, (x - c[0]) * rad[0] + (z - c[1]) * rad[1])
-    return [x, Math.max(0.002, yOff + bedY(x, z) + tileH * dome + lift), z]
-  }, {
+    return [x, Math.max(0.002, yOff + bedY(x, z) + lift + (top ? tileH * dome : 0)), z]
+  }
+  const ground = p => { m.root([p[0], 0, p[2]], UP, false); const [a, al, ph] = wind(p); m.flex(a, al, ph) }
+  m.at().bind(0, 0)
+  const list = m.solid, t0 = list.length
+  const top = surface(m, nu, nv, (u, v) => at(u, v, true), {
     paint: (u, v, p) => {
       const e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI), seam = smooth(0.26, 0, e), keel = (1 - Math.abs(u + v - 1)) ** 4 * e
       const col = fat
         ? pal.leafAt(clamp(0.18 + rh.q * 0.48 + e * 0.26))
         : pal.discAt(clamp(0.28 + (1 - rh.q) * 0.42 + keel * 0.35))
       const gCol = fat ? pal.glow : pal.glow2, gAmt = fat ? seam * 0.65 + e ** 3 * 0.12 : clamp(keel * 0.85 + seam * 0.4)
-      m.flex(scale * 0.03, rh.q, ph).skin(fat ? 0.58 : 0.72, fat ? 0.82 : 0.92, fat ? 0.1 : 0.3).ink(ctx.mark(col, p, rh.q), 0.5 + 0.5 * smooth(0, 0.35, e)).glow(gCol, gAmt * lit)
+      ground(p); m.skin(fat ? 0.58 : 0.72, fat ? 0.82 : 0.92, fat ? 0.1 : 0.3).ink(ctx.mark(col, p, rh.q), 0.5 + 0.5 * smooth(0, 0.35, e)).glow(gCol, gAmt * lit)
     },
   })
+  const t1 = list.length
+  const bot = surface(m, nu, nv, (u, v) => at(u, v, false), { flip: true, paint: (u, v, p) => { ground(p); m.skin(0.4, 0.4).ink(pal.stemAt(0.15 + rh.q * 0.2), 0.45).glow() } })
+  // Weld the underside's rim to the top's, so the slab is closed.
+  const rim = k => { const ix = k % cols, j = Math.floor(k / cols); return ix === 0 || ix === nu || j === 0 || j === nv }
+  for (let i = t1; i < list.length; i++) { const k = list[i] - bot; if (rim(k)) list[i] = top + k }
+  // The rim faces outwards, between the top and the underside.
+  for (let k = 0; k < cols * (nv + 1); k++) if (rim(k)) { const N = m.norA, a = (top + k) * 3, b = (bot + k) * 3, n = [N[a] + N[b], N[a + 1] + N[b + 1], N[a + 2] + N[b + 2]], q = [m.posA[a] - c[0], 0, m.posA[a + 2] - c[1]]; N.set(norm(len(n) > 0.2 ? n : len(q) > 1e-6 ? q : [0, 1, 0]), a) }
   if (spine && fat) {
     // Apical dryland spine at the outward-most corner of outer fat rhombs.
-    let best = V[0], bd = -1e9
-    for (const q of V) { const d = q[0] * rad[0] + q[1] * rad[1]; if (d > bd) { bd = d; best = q } }
-    const py = yOff + bedY(best[0], best[1]) + tileH * 0.45
-    turned(m, [best[0], py, best[1]], norm([rad[0] * 0.75, 0.65, rad[1] * 0.75]), thick * 0.36, PROFILES.spine, {
-      sides: 5, paint: s => m.flex(scale * 0.03, rh.q, ph).skin(0.3, 0.6).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
+    // It grows out of the top of the pad a little in from that corner, where the pad is thick enough to hold it.
+    let best = 0, bd = -1e9
+    V.forEach((q, k) => { const d = q[0] * rad[0] + q[1] * rad[1]; if (d > bd) { bd = d; best = k } })
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]][best], base = at(mix(uv[0], 0.5, 0.3), mix(uv[1], 0.5, 0.3), true)
+    m.at(); ground(base); m.held = true
+    turned(m, base, norm([rad[0] * 0.75, 0.65, rad[1] * 0.75]), thick * 0.36, rooted(PROFILES.spine, 0.5), {
+      sides: 5, paint: s => m.skin(0.3, 0.6).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
     })
+    m.held = false
   }
   m.at()
+  return t0
 }
