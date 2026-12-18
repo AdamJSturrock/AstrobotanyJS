@@ -3,6 +3,7 @@ import { defineFamily } from './registry.js'
 import { chimespire, scaletail } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
+import { bleedcrown } from '../parts/earthtrees-dry.js'
 
 defineFamily({
   id: 'spruce', poster: 3, name: 'Chimespires', habitat: 'canopy', echo: 'spruce and fir',
@@ -56,4 +57,13 @@ defineFamily({
   genes: { girth: [0.022, 0.034], rings: [5, 8, 6, 'Whorls', 'shape'], whorl: [5, 7, 6, 'Arms per whorl', 'shape'], spread: [0.45, 0.68, 0.56, 'Arm length', 'shape'], curl: [0.55, 1.25, 0.9, 'Curl', 'shape'], bristle: [0.1, 0.5, 0.3, 'Scales lifted', 'cover'],
     restless: [0.5, 1.2], wave: [0.3, 0.8], ring: [0.3, 0.8], breath: [0.2, 0.6], tempo: [0.15, 0.35], signal: [0.15, 0.4], run: [0.2, 0.6], beat: [0, 0], spark: [0, 0.2], rootCount: [4, 8] },
   build: scaletail,
+})
+
+defineFamily({
+  id: 'dragonblood', poster: 3, name: 'Bleedcrowns', habitat: 'dryland', echo: 'dragon’s blood tree',
+  about: 'One thick bole, then fork after even fork until the tips make a flat umbrella of stiff sword rosettes. Red light runs down the veins in the bark, and resin beads hang under the forks.',
+  height: [3, 10], skins: { plain: 3, banded: 1 }, roots: { sprawl: 3, none: 1 }, nouns: ['bleeder', 'crown', 'umbrella', 'dragon', 'gore'],
+  genes: { girth: [0.05, 0.08], bole: [0.24, 0.38, 0.3, 'Bole', 'shape'], forks: [5, 6.4, 5.6, 'Forkings', 'shape'], splay: [0.32, 0.5, 0.4, 'Fork angle', 'shape'], shrink: [0.72, 0.84, 0.78, 'Fork shortening', 'shape'], reach: [0.12, 0.19, 0.15, 'First limb', 'shape'], leaf: [0.07, 0.12, 0.09, 'Leaf length', 'tips'], rosette: [14, 26, 20, 'Leaves per tip', 'tips'], berries: [0, 0.45, 0.2, 'Berries', 'tips'],
+    run: [0.6, 1], signal: [-0.5, -0.2], train: [1.5, 3.5], sharp: [0.5, 1], veins: [0.6, 1], breath: [0.2, 0.6], throb: [0, 0.4], tempo: [0.15, 0.4], restless: [0, 0.2], beat: [0, 0], rootCount: [5, 9] },
+  build: bleedcrown,
 })
