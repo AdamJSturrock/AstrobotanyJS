@@ -17,7 +17,7 @@ const COLD = ['Glacier vein', 'Deep lagoon', 'Void bloom', 'Ultraviolet', 'Ink a
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'razorpalm', poster: 1, name: 'Razorpalms', habitat: 'dryland', echo: 'agaves and saw palmetto',
+  id: 'razorpalm', poster: 112, name: 'Razorpalms', habitat: 'dryland', echo: 'agaves and saw palmetto',
   about: 'Fans of stiff blade fronds, every edge a saw and every blade ending in a needle. Light runs up the teeth to the needles, and the whole fan folds shut when something comes too close.',
   height: [0.8, 6], palettes: [...COLD, 'Verdigris', 'Blood moon', 'Sulphur vent', 'Copper dusk', 'Cobalt fire'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['razor', 'saw', 'fan', 'blade', 'palm'],
   genes: {
@@ -100,7 +100,7 @@ function horns(ctx, m, p, d, side, L, w, fl, ph) {
 }
 
 defineFamily({
-  id: 'hookthorn', poster: 1, name: 'Hookcages', habitat: 'thicket', echo: 'acacia thorns and devil’s claw',
+  id: 'hookthorn', poster: 124, name: 'Hookcages', habitat: 'thicket', echo: 'acacia thorns and devil’s claw',
   about: 'Curved claws that grow out, turn back and fuse wherever they cross, until they have built a cage. Something lit is always caught inside, and it beats.',
   height: [0.6, 4.5], palettes: [...HOT, 'Dust lily', 'Salt rose', 'Bruised plum', 'Ink and milk', 'Void bloom'], skins: { plain: 3, mottled: 2, marbled: 1 }, nouns: ['cage', 'claw', 'snare', 'hook', 'gaol'],
   genes: {
@@ -161,7 +161,7 @@ defineFamily({
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'glassbriar', poster: 1, name: 'Glassbriars', habitat: 'thicket', echo: 'bramble and blackthorn',
+  id: 'glassbriar', poster: 131, name: 'Glassbriars', habitat: 'thicket', echo: 'bramble and blackthorn',
   about: 'Dark canes that arch over and root where they land, so the thicket walks. Every thorn is clear as glass with a lit thread inside, and they wink to each other.',
   height: [0.6, 3.6], palettes: ['Ink and milk', 'Void bloom', 'Blood moon', 'Night orchid', 'Bruised plum', 'Glacier vein', 'Deep lagoon', 'Ultraviolet', 'Royal rot', 'Cobalt fire'], skins: { plain: 4, mottled: 1 }, nouns: ['briar', 'thorn', 'bramble', 'glass', 'snag'],
   genes: {
@@ -226,7 +226,7 @@ const frameOf = d => { const x = perp(d); return { x, y: d, z: cross(x, d) } }
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'ironbark', poster: 1, name: 'Ironbarks', habitat: 'canopy', echo: 'cork oak and ironwood',
+  id: 'ironbark', poster: 126, name: 'Ironbarks', habitat: 'canopy', echo: 'cork oak and ironwood',
   about: 'A trunk clad in riveted plates that overlap like roof tiles, with molten light running up the seams between them. The twigs end in bursts of hot needles that throw sparks.',
   height: [2.5, 11], form: { vase: 3, thicket: 2, tiers: 1, spire: 1, umbrella: 1 }, palettes: [...HOT, 'Glacier vein', 'Void bloom'], skins: { plain: 3, mottled: 3 }, nouns: ['iron', 'oak', 'forge', 'rivet', 'bark'],
   genes: {
@@ -277,7 +277,7 @@ defineFamily({
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'sawgrass', poster: 1, name: 'Sawgrass', habitat: 'meadow', echo: 'sawgrass and pampas',
+  id: 'sawgrass', poster: 115, name: 'Sawgrass', habitat: 'meadow', echo: 'sawgrass and pampas',
   about: 'Stiff blades in sheaves, both edges a fine saw with a spark on every tooth. Over them stand plumes of clear glass seed that chime and glitter in the wind.',
   height: [0.5, 3.2], palettes: ['Sulphur vent', 'Kelp forge', 'Verdigris', 'Jade smoke', 'Copper dusk', 'Mango shade', 'Glacier vein', 'Dust lily', 'Toxic lime', 'Sea glass', 'Blood moon'], skins: { plain: 4, mottled: 1 }, nouns: ['saw', 'sedge', 'plume', 'blade', 'sheaf'],
   genes: {
@@ -319,7 +319,7 @@ defineFamily({
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'spinegourd', poster: 1, name: 'Spinegourds', habitat: 'dryland', echo: 'barrel cactus and puffer fish',
+  id: 'spinegourd', poster: 117, name: 'Spinegourds', habitat: 'dryland', echo: 'barrel cactus and puffer fish',
   about: 'A swollen, ribbed body that keeps its water and its temper. Every few seconds it throbs, and with each beat its spines rise and their lit points flare.',
   height: [0.3, 2.4], palettes: [...HOT, 'Verdigris', 'Jade smoke', 'Glacier vein', 'Toxic lime', 'Night orchid'], skins: { plain: 4, mottled: 2 }, nouns: ['gourd', 'barrel', 'puffer', 'urchin', 'bristle'],
   genes: {
@@ -372,7 +372,7 @@ defineFamily({
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'caltrop', poster: 1, name: 'Caltrops', habitat: 'dryland', echo: 'puncture vine',
+  id: 'caltrop', poster: 117, name: 'Caltrops', habitat: 'dryland', echo: 'puncture vine',
   about: 'A flat star of runners pressed to the ground, fine paired leaves, small flowers, and burrs with four points: however a burr falls, one point stands up, lit. The ground round an old one glitters with them.',
   height: [0.12, 0.5], palettes: [...HOT, 'Toxic lime', 'Verdigris', 'Ultraviolet', 'Night orchid', 'Dust lily'], skins: { plain: 3, mottled: 2 }, nouns: ['caltrop', 'burr', 'star', 'goathead', 'spur'],
   genes: {
@@ -412,7 +412,7 @@ defineFamily({
 
 // ---------------------------------------------------------------------------------------------------------------------------
 defineFamily({
-  id: 'needlefan', poster: 1, name: 'Needlefans', habitat: 'reef', echo: 'sea urchins and fire coral', water: true,
+  id: 'needlefan', poster: 114, name: 'Needlefans', habitat: 'reef', echo: 'sea urchins and fire coral', water: true,
   about: 'Long banded needles, each with a burning point and a few barbs turned back below it, swaying slowly in the current from a test, a net or a blade. Light runs out along them to the points.',
   height: [0.4, 3], palettes: ['Ember reef', 'Coral noon', 'Blood moon', 'Deep lagoon', 'Void bloom', 'Hot spring', 'Ultraviolet', 'Cobalt fire', 'Night orchid', 'Sulphur vent'], skins: { plain: 4, spotted: 1 }, nouns: ['needle', 'urchin', 'fan', 'sting', 'pin'],
   genes: {
