@@ -30,9 +30,12 @@ function drawVine(ctx, m, pts, r0, r1, f0, f1, { rootStart = true, rootEnd = fal
   })
   seal(m, t0)
 
-  // Slender bioluminescent companion vine coiling loosely along the main arch (same pivot & flex -> zero slip).
-  const coilPts = fs.map((fr, i) => {
-    const t = fr.t, a = seed + t * 18, r = mix(r0, r1, t ** 0.85) * 1.18
+  // Slender bioluminescent companion vine coiling tightly into the main arch bark (same pivot & flex -> zero slip).
+  const coilPts = fs.map(fr => {
+    const t = fr.t, a = seed + t * 18, base = mix(r0, r1, t ** 0.85)
+    const fl0 = rootStart ? 1 + 0.65 * Math.exp(-t * 16) : 1
+    const fl1 = rootEnd ? 1 + 0.65 * Math.exp(-(1 - t) * 16) : 1
+    const r = base * fl0 * fl1 * 0.94
     return add(fr.o, add(mul(fr.x, Math.cos(a) * r), mul(fr.z, Math.sin(a) * r)))
   })
   const c0 = m.solid.length
@@ -59,9 +62,9 @@ function spineLeaves(ctx, m, vine, r0, r1, f0, f1, lo, count, ph = 0.15) {
     const sgn = i % 2 ? 1 : -1
     const dir = norm(add(mul(UP, 0.65), add(mul(side, sgn * rng.range(0.65, 1.15)), mul(fr.y, rng.range(-0.15, 0.3)))))
     const zRaw = sub(fr.y, mul(dir, dot(fr.y, dir))), z = len(zRaw) > 0.1 ? norm(zRaw) : perp(dir), x = cross(dir, z)
-    const o = add(fr.o, mul(UP, rv * 0.78)), L = H * rng.range(0.055, 0.095) * (1.1 - t * 0.3)
+    const o = add(fr.o, mul(UP, rv * 0.35)), L = H * rng.range(0.055, 0.095) * (1.1 - t * 0.3)
     m.at().bind(vine.flexAt(t), ph)
-    leaf(ctx, m, { o, y: dir, z, x }, L, { ...lo, wide: Math.min(lo.wide, 0.48), curl: Math.min(lo.curl, 0.35) }, { phase: ph + i * 0.07, tone: 0.1 + t * 0.25, stalk: 0.02 })
+    leaf(ctx, m, { o, y: dir, z, x }, L, { ...lo, wide: Math.min(lo.wide, 0.48), curl: Math.min(lo.curl, 0.35) }, { phase: ph + i * 0.07, tone: 0.1 + t * 0.25, stalk: -0.02 })
   }
   m.at()
 }
@@ -153,18 +156,19 @@ function drawBob(ctx, m, top, dir, Rb, kind, ph, idx) {
     }, {
       loop: true,
       paint: (u, v, p) => {
-        const band = Math.exp(-(((v - 0.44) / 0.11) ** 2)), tip = smooth(0.8, 1, v)
+        const dv = (v - 0.44) / 0.11, band = Math.exp(-dv * dv), tip = smooth(0.8, 1, v)
         const c = mixc(pal.backAt(clamp(0.16 + v * 0.55)), pal.rim, band * 0.65 + tip * 0.5)
         m.skin(0.4 + band * 0.45, 0.78, 0.22).ink(ctx.mark(c, m.world(p), v), 0.65 + 0.35 * (1 - v * 0.3)).glow(band > 0.35 ? pal.glow : pal.glow2, clamp(band * 0.95 + tip * 0.85) * lit)
       },
     })
-    // Five graceful translucent stabilizing wing-fins hugging the plummet's waist.
+    // Five graceful translucent stabilizing wing-fins tucked firmly inside the plummet core.
     const fins = 5
     for (let k = 0; k < fins; k++) {
       const a = k / fins * TAU + idx * 0.4, ca = Math.cos(a), sa = Math.sin(a)
       surface(m, 3, ctx.k(10, 5), (u, v) => {
-        const r = mix(0.65, 1.38 * Math.sin(v * Math.PI) ** 0.75 + 0.35, u) * (1.1 - v * 0.35)
-        const y = mix(0.32, 2.32, v)
+        const rIn = 0.22 * Math.sin(Math.PI * mix(0.14, 0.86, v))
+        const rOut = (1.35 * Math.sin(v * Math.PI) ** 0.75 + 0.32) * (1.1 - v * 0.35)
+        const r = mix(rIn, rOut, u), y = mix(0.32, 2.32, v)
         return [ca * r, y, sa * r]
       }, {
         thin: true,
@@ -190,7 +194,7 @@ export function phasearch(ctx, m) {
   const ca = Math.cos(a0), sa = Math.sin(a0)
   const rot = ([x, y, z]) => [x * ca - z * sa, y, x * sa + z * ca]
   const rVine = H * clamp(g.girth ?? 0.024, 0.014, 0.038)
-  const rThread = Math.max(H * 0.0024, rVine * 0.12)
+  const rThread = Math.max(H * 0.0032, rVine * 0.14)
   const nBobs = clamp(Math.round(g.bobs ?? 14), 8, 19)
   const span = H * mix(0.46, 0.64, g.spread ?? 0.55)
   const bobScale = clamp(g.tipSize ?? 1, 0.7, 1.3)
@@ -291,7 +295,7 @@ export function phasearch(ctx, m) {
       const maxRoom = Math.max(H * 0.12, hook[1] - H * 0.12)
       const minL = Math.min(maxRoom * 0.45, H * 0.13)
       const maxL = Math.min(maxRoom, H * 0.68)
-      const Rb0 = H * mix(0.03, 0.044, normInvSq) * bobScale
+      const Rb0 = H * mix(0.034, 0.049, normInvSq) * bobScale
       const bobLenEst = Rb0 * 2.7
       let Lt = Math.max(H * 0.07, mix(minL, maxL - bobLenEst, normInvSq))
 
@@ -323,14 +327,14 @@ export function phasearch(ctx, m) {
       placedBobs.push({ c: bobMid, r: Rb * 1.35 })
 
       // Pendulum phase & amplitude graded along the comb for living travelling waves in motion!
+      // Thread ramps along 0 -> 1 from hook to bobTop, while the whole weighted bob holds along = 1 (zero shear, zero slip!).
       const ph = ((phaseShift + i * phaseStep + 0.1) % 1 + 1) % 1
-      const reach = Lt + Rb * 2.8
-      const swingAmp = Math.min(H * 0.24, Lt * 0.34 + H * 0.02)
+      const swingAmp = Math.min(H * 0.2, Lt * 0.28 + H * 0.015)
 
       // Wrap collar + taut thread + weighted bob in ONE ride() anchored at `hook` (zero slip at vine & bob!).
       m.at().bind(hFlex, 0.15)
       ride(m, p => {
-        const d = clamp(dist(p, hook) / reach)
+        const d = clamp(dot(sub(p, hook), dir) / Math.max(1e-4, Lt))
         return [swingAmp, d, ph, hook, hFlex, 0.15]
       }, () => {
         // Knotted vine eyelet collar right at hook.

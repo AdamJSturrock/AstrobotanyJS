@@ -54,6 +54,7 @@ defineFamily({
     breath: [0.4, 0.85], throb: [0.15, 0.5], tempo: [0.14, 0.35], beat: [0, 0],
     run: [0.65, 1], dots: [0.45, 0.9], signal: [0.25, 0.7], train: [2, 5], sharp: [0.45, 0.85],
     spark: [0.2, 0.55], ring: [0, 0.2], restless: [0.15, 0.5], veins: [0, 0],
+    shy: [0.25, 0.9], whole: [0.45, 0.9], shrink: [0.5, 1], duck: [0.3, 0.8],
   },
   build: floatstrut,
 })
@@ -88,6 +89,7 @@ defineFamily({
     spread: [0.25, 0.95],
     breath: [0.08, 0.3], beat: [0, 0], throb: [0, 0.2], restless: [0.2, 0.55],
     run: [0.5, 0.95], ring: [0.35, 0.85], signal: [0.18, 0.45], train: [1.8, 4.2], sharp: [0.3, 0.7], veins: [0, 0],
+    shy: [0.45, 1.1], shrink: [0.7, 1], snap: [0.6, 0.95],
   },
   build: gyroidsponge,
 })

@@ -18,14 +18,15 @@ function capsule(x, y, z, a, b, ra, rb) {
 /** Pick two strongly contrasting tunnel hues from the plant's palette so both labyrinths always read apart. */
 function tunnelColours(pal) {
   const g1 = pal.glow
-  let g2 = pal.glow2
+  let g2 = pal.glow2, shifted = false
   // If a palette's two glows sit close in OKLab hue, shift the second tunnel toward a crisp complement.
   const [, a1, b1] = lin2lab(g1), [, a2, b2] = lin2lab(g2)
   const h1 = Math.atan2(b1, a1), h2 = Math.atan2(b2, a2)
   const dh = Math.abs(Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1)))
-  if (dh < 0.95) g2 = tune(g1, 0, 1.05, 145)
-  const colA = blend(pal.disc, g1, 0.42), deepA = blend(shade(g1, 0.52), pal.disc, 0.3)
-  const colB = blend(pal.throat, g2, 0.58), deepB = blend(shade(g2, 0.52), pal.throat, 0.3)
+  if (dh < 0.95) { g2 = tune(g1, 0, 1.08, 150); shifted = true }
+  const colA = blend(pal.disc, g1, 0.62), deepA = tune(g1, -0.22, 1.15, -8)
+  const colB = shifted ? tune(g2, -0.06, 1.12, 0) : blend(pal.throat, g2, 0.68)
+  const deepB = tune(g2, -0.22, 1.18, 8)
   return { g1, g2, colA, deepA, colB, deepB }
 }
 
@@ -126,16 +127,16 @@ export function gyroidsponge(ctx, m) {
     return dr > 0 && dy > 0 ? Math.hypot(dr, dy) : Math.max(dr, dy)
   }
 
-  // 2. Choose gyroid period & adaptive grid cell size so triangle count stays rich yet comfortably under 120k.
-  const periodFrac = clamp(g.period ?? 0.32, 0.24, 0.42)
+  // 2. Choose gyroid period & adaptive grid cell size so triangle count stays rich at 1 and well under 45k at 0.2.
+  const periodFrac = clamp(g.period ?? 0.32, 0.25, 0.42)
   const lam = H * periodFrac
   const k = TAU / lam
-  const baseRes = mix(36, 66, Math.sqrt(clamp(ctx.detail)))
-  // Adjust resolution slightly on wider plans so detail=1 stays ~40k-85k triangles and fast.
-  const scaleRes = clamp(0.68 * H / Math.max(estSpan, H * 0.45), 0.78, 1.1)
+  const baseRes = mix(24, 62, clamp(ctx.detail) ** 0.65)
+  // Adjust resolution slightly on wider plans so detail=1 stays ~45k-85k triangles and fast.
+  const scaleRes = clamp(0.68 * H / Math.max(estSpan, H * 0.45), 0.78, 1.08)
   const cell = H / (baseRes * scaleRes)
-  // Keep wall thick enough (>= 2.5 cells) so surface nets never pinch or flip normals even at detail=0.1.
-  const halfW = Math.max(cell * 1.28, lam * mix(0.088, 0.118, clamp(g.wall ?? 0.5)))
+  // Keep wall thick enough (>= 2.6 cells) so surface nets never pinch or flip normals even at low detail.
+  const halfW = Math.max(cell * 1.32, lam * mix(0.088, 0.118, clamp(g.wall ?? 0.5)))
   const smoothK = Math.max(cell * 1.6, lam * 0.09)
 
   // Evaluate gyroid value g and gradient magnitude |grad g| at (x, y, z) with gentle helical twist.
@@ -160,7 +161,7 @@ export function gyroidsponge(ctx, m) {
     let d = smax(env, dWall, smoothK)
     // Fuse solidly into the basal calcareous holdfast near y = 0.
     if (y < H * 0.22) d = smin(d, dFoot(x, y, z), H * 0.05)
-    return y < 0 ? Math.max(d, -y) : d
+    return Math.max(d, -y)
   }
 
   // 3. Mesh via grounded surface nets (meltGrounded strips any isolated clipped micro-specks!).
@@ -188,21 +189,23 @@ export function gyroidsponge(ctx, m) {
 
       // Pale calcified reef skeleton on cut outer rims & base, contrasting vividly with the two coloured tunnel worlds!
       const tex = fbm(x / lam * 2.6 + seed, y / lam * 2.6, z / lam * 2.6, 2)
-      const skel = mixc(pal.stemAt(clamp(0.14 + h * 0.62 + tex * 0.18)), pal.rim, (1 - footMask) * (0.28 + 0.34 * smooth(-smoothK * 0.7, 0, env)))
-      const tA = mixc(C.colA, C.deepA, deep * 0.65)
-      const tB = mixc(C.colB, C.deepB, deep * 0.65)
+      const paleRim = mixc(pal.rim, pal.thread, 0.45)
+      const skel = mixc(pal.stemAt(clamp(0.1 + h * 0.55 + tex * 0.18)), paleRim, (1 - footMask) * (0.42 + 0.38 * smooth(-smoothK * 0.7, 0, env)))
+      const tA = mixc(C.colA, C.deepA, deep * 0.6)
+      const tB = mixc(C.colB, C.deepB, deep * 0.6)
 
       let col = skel
       if (isA > 0.01) col = mixc(col, tA, isA)
       if (isB > 0.01) col = mixc(col, tB, isB)
 
       // Glow radiates from deep inside both tunnel systems in their two distinct colours (keeping outer rim dark/quiet).
-      const glowA = isA * (0.18 + 0.76 * deep), glowB = isB * (0.18 + 0.76 * deep)
+      const dPow = deep ** 1.35
+      const glowA = isA * (0.08 + 0.88 * dPow), glowB = isB * (0.08 + 0.88 * dPow)
       const useA = glowA >= glowB
       const glowAmt = Math.max(glowA, glowB) * lit
       const glowCol = useA ? C.g1 : C.g2
       const ph = useA ? 0.22 : 0.72
-      const ao = ctx.ground(p) * (0.58 + 0.42 * smooth(-0.5, 0.7, ny)) * (1 - deep * 0.28)
+      const ao = ctx.ground(p) * (0.58 + 0.42 * smooth(-0.5, 0.7, ny)) * (1 - deep * 0.25)
 
       // Firm reef sponge: gentle height-graded current sway + radial spine breathing pinned at y = 0 (zero floor slip).
       const s = smooth(0, H * 0.12, y), flex = h * 0.12
@@ -233,9 +236,9 @@ export function gyroidsponge(ctx, m) {
     m.at().bind(spot.flex, 0.25).root(spot.p, spot.n, true); m.held = true
     for (let f = 0; f < 3; f++) {
       const d = norm(add(spot.n, mul(rng.dir(), 0.42)))
-      turned(m, mad(spot.p, spot.n, -L * 0.18), d, L * 0.12, [[0, -0.3], [0.85, 0], [0.65, 3.8], [0.95, 6.2], [0, 7.6]], {
+      turned(m, mad(spot.p, spot.n, -L * 0.18), d, L * 0.12, [[0, -0.4], [0.85, 0], [0.72, 1.8], [0.65, 4.0], [0.95, 6.2], [0, 7.6]], {
         sides: 4,
-        paint: v => m.flex(L * 0.45, v, ph).skin(0.75, 0.85, 0.2).ink(mixc(col, pal.tip, v * 0.55), 0.65 + 0.35 * v).glow(gCol, smooth(0.45, 1, v) * 0.85 * lit),
+        paint: v => m.flex(L * 0.45, smooth(0.18, 1, v), ph).skin(0.75, 0.85, 0.2).ink(mixc(col, pal.tip, v * 0.55), 0.65 + 0.35 * v).glow(gCol, smooth(0.45, 1, v) * 0.85 * lit),
       })
     }
     m.held = false

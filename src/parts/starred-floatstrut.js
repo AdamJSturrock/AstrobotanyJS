@@ -23,9 +23,9 @@ function prismTier(F, m, rBot, rTop, h, a0, dir, rStrut) {
   return { B, T, struts, tendons, m }
 }
 
-/** Build a 6-strut tensegrity icosahedron centered at C with half-length a and separation 2*b (no rods ever touch). */
+/** Build a 6-strut tensegrity icosahedron centered at F.o with exact golden-ratio proportions (no rods ever touch). */
 function icosaCrown(F, R, rStrut) {
-  const a = R, b = R * 0.52
+  const a = R, b = R * 0.618034
   const P = [
     // X-parallel pair (indices 0..3)
     [-a, b, 0], [a, b, 0], [-a, -b, 0], [a, -b, 0],
@@ -39,13 +39,13 @@ function icosaCrown(F, R, rStrut) {
     { a: P[4], b: P[5], r: rStrut }, { a: P[6], b: P[7], r: rStrut },
     { a: P[8], b: P[9], r: rStrut }, { a: P[10], b: P[11], r: rStrut },
   ]
-  // Exact 24 icosahedral tension tendons linking endpoints of different strut pairs (all equal length).
+  // All 24 icosahedral tension tendons linking endpoints of different struts have identical length ~ 1.236 * R.
   const tendons = []
-  const edgeLen = dist(P[0], P[5]) // ~ 1.18 * R
+  const edgeLen = dist(P[0], P[5])
   for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
     if ((i >> 1) === (j >> 1)) continue // never along a strut
     const d = dist(P[i], P[j])
-    if (d < edgeLen * 1.12) tendons.push([P[i], P[j], 0.92])
+    if (d < edgeLen * 1.08) tendons.push([P[i], P[j], 0.95])
   }
   return { P, struts, tendons }
 }
@@ -64,9 +64,9 @@ function drawStrut(ctx, m, a, b, r, ribs, motion, idx) {
   const d = sub(b, a), L = len(d); if (L < 1e-5) return
   const dir = mul(d, 1 / L), N = ctx.k(12, 6)
   // Pale ivory-bone timber ramp, subtly darkened at center and brightened at flared bone knuckles.
-  const boneMid = mixc(pal.stemAt(0.72), pal.rim, 0.52)
-  const boneEnd = mixc(pal.rim, pal.thread, 0.58)
-  const collarCol = mixc(pal.base, pal.stemAt(0.25), 0.5)
+  const boneMid = mixc(pal.stemAt(0.75), pal.thread, 0.56)
+  const boneEnd = mixc(pal.rim, pal.thread, 0.72)
+  const collarCol = mixc(pal.base, pal.stemAt(0.22), 0.5)
 
   const pts = Array.from({ length: N + 1 }, (_, i) => lerp(a, b, i / N))
   const t0 = m.solid.length
@@ -85,7 +85,8 @@ function drawStrut(ctx, m, a, b, r, ribs, motion, idx) {
       const flute = Math.abs(Math.cos(ang * ribs * 0.5)) ** 4 * Math.sin(t * Math.PI)
       let col = mixc(boneMid, boneEnd, ends * 0.72 + (1 - flute) * 0.15)
       // Dark ferrule band right around the tendon-lashing groove near each tip.
-      const band = Math.exp(-(((Math.abs(t - 0.5) * 2) - 0.9) / 0.055) ** 2)
+      const uBand = ((Math.abs(t - 0.5) * 2) - 0.9) / 0.055
+      const band = Math.exp(-uBand * uBand)
       col = mixc(col, collarCol, band * 0.78)
       motion(p, t, idx * 0.13)
       m.skin(0.18, 0.48, 0.06).ink(ctx.mark(col, p, t), 0.75 + 0.25 * (1 - flute * 0.6) * ctx.ground(p)).glow(pal.glow, band * 0.28 * lit)
@@ -153,13 +154,23 @@ function strutLeaves(ctx, m, o, outDir, size, motion, ph) {
   }
 }
 
-/** Dark clawed anchor foot gripping the ground beneath a base tendon node or bottom strut. */
+/** Dark clawed anchor foot & bollard cap gripping the ground beneath a base tendon node or bottom strut. */
 function groundClaw(ctx, m, p, out, r, motion) {
   const { pal, lit } = ctx
   const o = norm([out[0], 0, out[2]]), side = [-o[2], 0, o[0]]
+  // Sculpted socket bollard right at the ground anchor so struts and guy-tendons seat into real tissue.
+  m.at(); motion([p[0], 0, p[2]], 0, 0); m.held = true
+  turned(m, [p[0], 0, p[2]], UP, r * 1.15, [[0, 0], [1.2, 0], [1.08, 0.45], [0.82, 0.95], [0.42, 1.35], [0, 1.48]], {
+    sides: ctx.sides(8),
+    paint: v => {
+      motion([p[0], v * r * 1.4, p[2]], 0, 0)
+      m.skin(0.22, 0.42).ink(pal.stemAt(0.08 + v * 0.22), 0.65 + 0.35 * v).glow(pal.glow, smooth(0.7, 1, v) * 0.32 * lit)
+    },
+  })
+  m.held = false
   for (let k = -1; k <= 1; k++) {
     const d = norm(add(o, mul(side, k * 0.65))), l = r * 4.2
-    const pts = curve([[p[0], r * 1.1, p[2]], [p[0] + d[0] * l * 0.5, r * 0.9, p[2] + d[2] * l * 0.5], [p[0] + d[0] * l, 0, p[2] + d[2] * l]], 6)
+    const pts = curve([[p[0], r * 1.0, p[2]], [p[0] + d[0] * l * 0.5, r * 0.85, p[2] + d[2] * l * 0.5], [p[0] + d[0] * l, 0, p[2] + d[2] * l]], 6)
     const t0 = m.solid.length
     m.at()
     tube(m, pts, {
@@ -180,7 +191,7 @@ export function floatstrut(ctx, m) {
   const ribs = ctx.once('ribs', r => r.int(6, 10))
   const a0 = rng.range(0, TAU)
   const rBase = H * clamp(g.girth ?? 0.016, 0.01, 0.026)
-  const rTendon = Math.max(H * 0.0028, rBase * 0.21)
+  const rTendon = Math.max(H * 0.0036, rBase * 0.24)
 
   const allStruts = [], allTendons = [], leafSockets = [], groundAnchors = []
 
@@ -230,11 +241,13 @@ export function floatstrut(ctx, m) {
         // Cat's-cradle suspension web linking Tier k's floating bottom nodes to Tier k-1's top ring & struts!
         const prev = tiers[k - 1]
         for (let i = 0; i < sidesM; i++) {
-          const iNext = (i + 1) % sidesM, iPrev = (i + sidesM - 1) % sidesM
+          const iNext = (i + 1) % sidesM
           // Sling cables hanging DOWN from previous top ring to this tier's floating bottom ring.
           allTendons.push([prev.T[i], tier.B[i], 1.15], [prev.T[iNext], tier.B[i], 1.1])
-          // Stabilizing tension stays down to previous bottom ring and up to this tier's top ring.
-          allTendons.push([prev.T[i], tier.T[i], 0.85], [tier.B[i], prev.B[iPrev], 0.7])
+          // Outer envelope tension cable up to nearest top node, and saddle tie-down to nearest previous base node.
+          const nearTop = [...tier.T].sort((u, v) => dist(u, prev.T[i]) - dist(v, prev.T[i]))[0]
+          const nearBot = [...prev.B].sort((u, v) => dist(u, tier.B[i]) - dist(v, tier.B[i]))[0]
+          allTendons.push([prev.T[i], nearTop, 0.9], [tier.B[i], nearBot, 0.75])
         }
       }
       // Rotate next tier halfway between previous top nodes so rods interleave in open space.
@@ -341,16 +354,16 @@ export function floatstrut(ctx, m) {
   }
 
   // Grounded roots & dark tension-claws gripping the earth under every grounded base node.
-  if (plan === 'twin') {
-    const X = [Math.cos(a0), 0, Math.sin(a0)], sep = H * mix(0.26, 0.36, g.spread ?? 0.5)
-    groundedRoots(ctx.fork('r1'), m, foot(H * 0.06, mul(X, -sep)))
-    groundedRoots(ctx.fork('r2'), m, foot(H * 0.05, mul(X, sep)))
-  } else {
-    groundedRoots(ctx, m, foot(H * 0.08))
-  }
+  // Also run taut basal spreader cables from each central root hub out to its tower's grounded feet so nothing sits detached.
+  const rootHubs = plan === 'twin'
+    ? [mul([Math.cos(a0), 0, Math.sin(a0)], -H * mix(0.26, 0.36, g.spread ?? 0.5)), mul([Math.cos(a0), 0, Math.sin(a0)], H * mix(0.26, 0.36, g.spread ?? 0.5))]
+    : [[0, 0, 0]]
+  rootHubs.forEach((hub, hi) => groundedRoots(ctx.fork('r' + hi), m, foot(H * (plan === 'twin' ? 0.05 : 0.07), hub)))
   for (const gp of groundAnchors) {
-    const out = len([gp[0], 0, gp[2]]) > 1e-4 ? norm([gp[0], 0, gp[2]]) : [1, 0, 0]
-    groundClaw(ctx, m, gp, out, rBase * 0.9, motion)
+    const hub = rootHubs.reduce((best, h) => dist(h, gp) < dist(best, gp) ? h : best, rootHubs[0])
+    const out = len([gp[0] - hub[0], 0, gp[2] - hub[2]]) > 1e-4 ? norm([gp[0] - hub[0], 0, gp[2] - hub[2]]) : [1, 0, 0]
+    groundClaw(ctx, m, gp, out, rBase * 0.92, motion)
+    if (dist(hub, gp) > rBase * 2) allTendons.push([[hub[0], rBase * 0.55, hub[2]], [gp[0], rBase * 0.55, gp[2]], 0.72])
   }
 
   // Render every rigid bone-pale strut!

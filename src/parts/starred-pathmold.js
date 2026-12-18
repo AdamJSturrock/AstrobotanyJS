@@ -2,7 +2,7 @@
 // to the shortest pulsing tubes between them. Seeds span foraging fan-nets, pruning webs, and solved fruiting networks.
 import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
-import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { PROFILES, frames, surface, tube, turned } from '../core/shapes.js'
 import { even, mixc, pathAt, seal, shade, SUNK, UP } from './starred.js'
 
 /** Draw an organic rounded/faceted food pebble resting cleanly on or slightly embedded in its support. */
@@ -114,17 +114,17 @@ function solveNetwork(nodes, edges, foodIdx, stage, rng) {
       cur = prevNode[cur]
     }
   }
-  // Boost backbone edges so arteries read bold and clear, while non-backbone edges fade with stage.
+  // Boost backbone edges so arteries read bold and clear, while non-backbone edges prune away sharply with stage.
   const flow = new Float32Array(E)
   for (let i = 0; i < E; i++) {
-    const base = keep[i] ? Math.max(D[i], mix(0.65, 1.35, stage)) : D[i] * mix(1.05, 0.14, stage)
+    const base = keep[i] ? Math.max(D[i], mix(0.65, 1.38, stage)) : D[i] * mix(1.12, 0.08, stage)
     flow[i] = base
   }
   return { flow, keep, reached }
 }
 
 /** Veined advancing fan membrane spreading across a substrate surface in early/mid foraging stages. */
-function fanVeil(ctx, m, origin, dir, normal, radius, seed, slime) {
+function fanVeil(ctx, m, origin, dir, normal, radius, seed, slime, surfFn, embed) {
   const { pal, lit } = ctx
   const n = norm(normal), proj = sub(dir, mul(n, dot(dir, n)))
   const fwd = len(proj) > 1e-4 ? norm(proj) : perp(n), side = norm(cross(n, fwd))
@@ -133,16 +133,19 @@ function fanVeil(ctx, m, origin, dir, normal, radius, seed, slime) {
   surface(m, nu, nv, (u, v) => {
     const s = (u - 0.5) * 2, a = s * span * 0.5
     const sc = 1 + 0.18 * Math.sin(u * 5 * Math.PI + seed) ** 2 * smooth(0.3, 1, v)
-    const r = radius * (0.08 + 0.92 * v) * sc
+    const r = radius * v * sc
     const d = add(mul(fwd, Math.cos(a)), mul(side, Math.sin(a)))
-    // Gently hug and ruffle up slightly along the scalloped margin.
-    const lift = radius * (0.06 * (1 - v) + 0.04 * Math.sin(u * 9 * Math.PI + seed) * v)
-    const p = add(origin, add(mul(d, r), mul(n, lift)))
-    return [p[0], Math.max(0.003, p[1]), p[2]]
+    // Root sits embedded inside the junction hub (v = 0), then drapes along the substrate to a ruffled margin.
+    const ruffle = radius * 0.028 * Math.sin(u * 9 * Math.PI + seed) * v
+    const p = add(origin, add(mul(d, r), mul(n, ruffle - embed * (1 - v))))
+    if (surfFn && v > 0) {
+      const sy = surfFn(p[0], p[2])
+      return [p[0], Math.max(0.004, mix(p[1], sy + radius * 0.016 + ruffle, smooth(0, 0.35, v))), p[2]]
+    }
+    return [p[0], Math.max(0.004, p[1] - r * 0.14 * v), p[2]]
   }, {
     thin: true,
     paint: (u, v, p) => {
-      const s = Math.abs(u - 0.5) * 2
       const vein = Math.abs(Math.cos((u * 6 + Math.sin(v * 5 + seed) * 0.25) * Math.PI)) ** 14
       const rim = smooth(0.75, 1, v)
       const col = mixc(slime(0.25 + v * 0.55), pal.rim, rim * 0.45 + vein * 0.3)
@@ -155,21 +158,22 @@ function fanVeil(ctx, m, origin, dir, normal, radius, seed, slime) {
 function sporangiumPin(ctx, m, base, dir, h, ph, slime) {
   const { pal, lit } = ctx
   const d = norm(add(dir, UP)), side = perp(d)
+  const rootP = mad(base, d, -h * 0.06)
   const N = ctx.k(9, 5), pts = []
   for (let i = 0; i <= N; i++) {
     const t = i / N
     const bow = Math.sin(t * Math.PI) * h * 0.14
-    pts.push(add(mad(base, d, t * h * 0.82), mul(side, bow)))
+    pts.push(add(mad(rootP, d, t * h * 0.88), mul(side, bow)))
   }
   const top = pts[N], td = norm(sub(top, pts[N - 1])), rStalk = h * 0.032
-  m.at().root(base, d, true); m.held = true; m.bind(0, ph)
+  m.at().root(rootP, d, true); m.held = true; m.bind(0, ph)
   tube(m, pts, {
     keepRoot: true, sides: ctx.sides(5), cap: 'none',
     radius: t => rStalk * (1.5 - 0.75 * t + 0.9 * Math.exp(-t * 14)),
-    paint: t => m.flex(h * 0.14, t * 0.85, ph).skin(0.4, 0.65).ink(mixc(pal.base, slime(0.35), 0.35 + t * 0.5), 0.6 + 0.4 * t).glow(pal.glow, t * 0.22 * lit),
+    paint: t => m.flex(h * 0.14, t, ph).skin(0.4, 0.65).ink(mixc(pal.base, slime(0.35), 0.35 + t * 0.5), 0.6 + 0.4 * t).glow(pal.glow, t * 0.22 * lit),
   })
   const headR = h * 0.115
-  turned(m, mad(top, td, -headR * 0.15), td, headR, PROFILES.ball, {
+  turned(m, mad(top, td, -headR * 0.18), td, headR, PROFILES.ball, {
     sides: ctx.sides(9),
     paint: v => m.flex(h * 0.14, 1, ph).skin(0.75, 0.95, 0.35).ink(mixc(slime(0.65), pal.tip, v * 0.65)).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
   })
@@ -192,10 +196,11 @@ export function pathmold(ctx, m) {
 
   const pebbles = [] // { c, rx, ry, rz, a, seed, top }
   const nodes = []   // { p, n, food: idx | -1, pebble: idx | -1, elevated: bool }
-  let surfY = () => 0
+  let surfY = () => 0, hasHeightfield = false, archLogAt = null, archLogR = 0
 
   // 1. Sculpt the 3D terrain & seat the food pebbles firmly on it (or on the ground y = 0).
   if (plan === 'mound') {
+    hasHeightfield = true
     const Rm = H * mix(0.62, 0.88, g.spread ?? 0.5), Hm = H * rng.range(0.46, 0.62)
     surfY = (x, z) => {
       const r = Math.hypot(x, z) / Rm
@@ -236,26 +241,32 @@ export function pathmold(ctx, m) {
       nodes.push({ p: [x, y, z], n: norm([-gx, 2 * e, -gz]), food: -1, pebble: -1 })
     }
   } else if (plan === 'cairn') {
-    // Stepped rockfall/cairn of overlapping flat dark basal stones and raised food pebbles rising to ~0.85*H.
+    // Stepped rockfall/cairn of overlapping flat dark basal stones and raised food pebbles rising to ~0.78*H.
+    hasHeightfield = true
     const baseR = H * 0.52, tiers = 4
     const slabs = []
+    let prevTop = 0, prevC = [0, 0, 0], prevR = baseR
     for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), y = f * H * 0.62, r = baseR * mix(1.0, 0.34, f)
-      const off = rot([Math.sin(f * 3 + seed) * H * 0.08, 0, Math.cos(f * 2.5 + seed) * H * 0.06])
-      const c = [off[0], Math.max(r * 0.28, y + r * 0.24), off[2]], ry = H * mix(0.11, 0.085, f)
-      slabs.push({ c, rx: r, ry, rz: r * rng.range(0.8, 1.1), a: a0 + t * 0.9 })
-      // Draw dark mossy slab resting directly on the one below.
+      const f = t / (tiers - 1), rx = baseR * mix(1.0, 0.36, f), rz = rx * rng.range(0.84, 1.06)
+      const ry = H * mix(0.135, 0.095, f), ang = a0 + t * 0.9
+      const shift = t === 0 ? [0, 0, 0] : rot([Math.sin(f * 3 + seed) * prevR * 0.2, 0, Math.cos(f * 2.5 + seed) * prevR * 0.18])
+      // Slab 0 embeds cleanly into y = 0; each upper slab embeds ~38% of its height into the slab directly below it.
+      const cy = t === 0 ? ry * 0.48 : prevTop + ry * 0.42
+      const c = [prevC[0] * 0.5 + shift[0], cy, prevC[2] * 0.5 + shift[2]]
+      slabs.push({ c, rx, ry, rz, a: ang })
+      prevTop = cy + ry * 0.94; prevC = c; prevR = Math.min(rx, rz)
+      // Draw dark mossy slab resting directly on the one below (using the exact stored rx, ry, rz, a).
+      const ct = Math.cos(ang), st = Math.sin(ang)
       m.at()
       surface(m, ctx.k(24, 12), ctx.k(14, 7), (u, v) => {
         const a = u * TAU, b = v * Math.PI, sx = Math.cos(a) * Math.sin(b), sy = -Math.cos(b), sz = Math.sin(a) * Math.sin(b)
-        const n = 1 + 0.1 * fbm(sx * 2.4 + seed + t * 5, sy * 2.4, sz * 2.4, 3)
-        const lx = sx * r * n, ly = sy * ry * (sy < 0 ? 0.8 : 1.05) * n, lz = sz * r * 0.9 * n
-        const ct = Math.cos(a0 + t * 0.9), st = Math.sin(a0 + t * 0.9)
+        const n = 1 + 0.09 * fbm(sx * 2.4 + seed + t * 5, sy * 2.4, sz * 2.4, 3)
+        const lx = sx * rx * n, ly = sy * ry * (sy < 0 ? 0.85 : 1.02) * n, lz = sz * rz * n
         return [c[0] + lx * ct - lz * st, Math.max(0, c[1] + ly), c[2] + lx * st + lz * ct]
       }, {
         loop: true,
         paint: (u, v, p, nn) => {
-          const n = fbm(p[0] / r * 3 + seed, p[1] / ry * 3, p[2] / r * 3, 3)
+          const n = fbm(p[0] / rx * 3 + seed, p[1] / ry * 3, p[2] / rz * 3, 3)
           m.root(p, UP, false).bind(0, 0).flex(0).skin(0.08, 0.25).ink(ctx.mark(soil(p, nn[1], n), p, f * 0.5), (0.55 + 0.45 * smooth(-0.2, 0.8, nn[1])) * ctx.ground(p)).glow()
         },
       })
@@ -263,24 +274,27 @@ export function pathmold(ctx, m) {
     surfY = (x, z) => {
       let best = 0
       for (const s of slabs) {
-        const q = Math.hypot((x - s.c[0]) / s.rx, (z - s.c[2]) / s.rz)
+        const dx = x - s.c[0], dz = z - s.c[2], ct = Math.cos(s.a), st = Math.sin(s.a)
+        const lx = dx * ct + dz * st, lz = -dx * st + dz * ct
+        const q = Math.hypot(lx / s.rx, lz / s.rz)
         if (q < 1) best = Math.max(best, s.c[1] + s.ry * Math.sqrt(Math.max(0, 1 - q * q)))
       }
       return best
     }
-    // Food pebbles perched along the stepped ledges and around the cairn foot.
+    // Food pebbles perched solidly on the stepped ledges and around the cairn foot.
     for (let i = 0; i < nFood; i++) {
       const t = i / Math.max(1, nFood - 1)
       const slab = slabs[Math.min(slabs.length - 1, Math.floor(t * slabs.length))]
-      const a = a0 + i * GOLDEN + 0.4, rad = i === nFood - 1 ? 0.1 : slab.rx * rng.range(0.55, 0.95)
+      const a = a0 + i * GOLDEN + 0.4, rad = i === nFood - 1 ? 0.08 * slab.rx : Math.min(slab.rx, slab.rz) * rng.range(0.45, 0.78)
       const x = slab.c[0] + Math.cos(a) * rad, z = slab.c[2] + Math.sin(a) * rad
       const pr = H * mix(0.095, 0.068, t) * rng.range(0.85, 1.15)
-      const y = i < 2 ? pr * 0.5 : Math.max(pr * 0.5, surfY(x, z) + pr * 0.12)
+      const sy = surfY(x, z)
+      const y = i < 2 ? pr * 0.42 : Math.max(pr * 0.42, sy + pr * 0.02)
       pebbles.push({ c: [x, y, z], rx: pr * 1.1, ry: pr * 0.78, rz: pr, a: rng.range(0, TAU), seed: seed + i * 6.3 })
     }
     // Intermediate waypoints climbing the cairn ledges.
     for (let i = 0, nw = ctx.k(34, 18); i < nw; i++) {
-      const slab = slabs[i % slabs.length], a = a0 + i * GOLDEN * 1.6, q = rng.range(0.35, 0.95)
+      const slab = slabs[i % slabs.length], a = a0 + i * GOLDEN * 1.6, q = rng.range(0.35, 0.88)
       const x = slab.c[0] + Math.cos(a) * slab.rx * q, z = slab.c[2] + Math.sin(a) * slab.rz * q
       const y = Math.max(0.005, surfY(x, z))
       nodes.push({ p: [x, y, z], n: norm([Math.cos(a) * 0.5, 0.85, Math.sin(a) * 0.5]), food: -1, pebble: -1 })
@@ -296,12 +310,14 @@ export function pathmold(ctx, m) {
       rot([span * 0.86, archH * 0.45, H * 0.05]),
       rot([span, 0, -H * 0.03]),
     ], ctx.k(34, 16))
-    const logAt = pathAt(archPts)
+    const logAt = pathAt(archPts), archFs = frames(archPts)
+    archLogAt = logAt; archLogR = rLog
+    const logR = t => rLog * (1.18 - 0.35 * Math.sin(t * Math.PI) + 0.12 * Math.sin(t * 23 + seed))
     const t0 = m.solid.length
     m.at()
-    tube(m, archPts, {
+    tube(m, archFs, {
       keepRoot: true, sides: ctx.sides(14), cap: 'none',
-      radius: t => rLog * (1.18 - 0.35 * Math.sin(t * Math.PI) + 0.12 * Math.sin(t * 23 + seed)),
+      radius: logR,
       section: (a, t) => 1 + 0.1 * Math.sin(a * 5 + t * 9 + seed),
       paint: (t, a, p, nn) => {
         const n = fbm(p[0] / rLog * 0.9 + seed, p[1] / rLog * 0.9, p[2] / rLog * 0.9, 3)
@@ -309,27 +325,31 @@ export function pathmold(ctx, m) {
       },
     })
     seal(m, t0)
-    // Food pebbles: half perched along the log crest/flanks, half on the ground inside/round the arch feet.
+    // Food pebbles: half seated deeply into the log crest/flanks along its true normal, half on the ground round its feet.
     const onLog = Math.max(3, Math.round(nFood * 0.55))
     for (let i = 0; i < nFood; i++) {
       const pr = H * rng.range(0.068, 0.098)
       if (i < onLog) {
-        const t = mix(0.14, 0.86, i / Math.max(1, onLog - 1)), lp = logAt(t)
-        const side = (i % 2 ? 1 : -1) * rng.range(0.2, 0.6)
-        const off = rot([0, rLog * 0.72, side * rLog * 0.85])
-        pebbles.push({ c: add(lp, off), rx: pr * 1.1, ry: pr * 0.76, rz: pr, a: rng.range(0, TAU), seed: seed + i * 5.7, elevated: true })
+        const t = mix(0.16, 0.84, i / Math.max(1, onLog - 1))
+        const fr = archFs[Math.min(archFs.length - 1, Math.round(t * (archFs.length - 1)))]
+        const side = (i % 2 ? 1 : -1) * rng.range(0.25, 0.65)
+        const lat = rot([0, 0, side]), rawUp = add(mul(UP, 0.85), lat)
+        const rawPerp = sub(rawUp, mul(fr.y, dot(rawUp, fr.y)))
+        const radDir = len(rawPerp) > 1e-4 ? norm(rawPerp) : fr.x
+        pebbles.push({ c: mad(fr.o, radDir, logR(t) * 0.64), rx: pr * 1.1, ry: pr * 0.76, rz: pr, a: rng.range(0, TAU), seed: seed + i * 5.7, elevated: true })
       } else {
         const k = i - onLog, m2 = Math.max(1, nFood - onLog)
         const fx = mix(-span * 0.85, span * 0.85, (k + 0.5) / m2), fz = (k % 2 ? 1 : -1) * H * rng.range(0.18, 0.42)
-        const p = rot([fx, pr * 0.48, fz])
+        const p = rot([fx, pr * 0.42, fz])
         pebbles.push({ c: p, rx: pr * 1.15, ry: pr * 0.7, rz: pr * 1.05, a: rng.range(0, TAU), seed: seed + i * 5.7 })
       }
     }
-    // Waypoints running along both flanks of the log and across the ground between feet.
+    // Waypoints hugging both flanks of the log and across the ground between feet.
     for (let i = 0, nw = ctx.k(24, 14); i < nw; i++) {
-      const t = mix(0.04, 0.96, i / (nw - 1)), lp = logAt(t)
-      const ang = (i * 2.1 + seed), side = rot([0, Math.sin(ang) * rLog * 0.82, Math.cos(ang) * rLog * 0.92])
-      const p = add(lp, side)
+      const t = mix(0.04, 0.96, i / (nw - 1)), fr = archFs[Math.min(archFs.length - 1, Math.round(t * (archFs.length - 1)))]
+      const ang = i * 2.1 + seed, rHere = logR(t) * 0.84
+      const side = add(mul(fr.x, Math.cos(ang) * rHere), mul(fr.z, Math.sin(ang) * rHere))
+      const p = add(fr.o, side)
       nodes.push({ p: [p[0], Math.max(0.008, p[1]), p[2]], n: norm(side), food: -1, pebble: -1, elevated: p[1] > H * 0.15 })
     }
     for (let i = 0; i < 12; i++) {
@@ -374,10 +394,10 @@ export function pathmold(ctx, m) {
       seal(m, t1)
       const fr = H * rng.range(0.068, 0.095)
       pebbles.push({ c: [top[0], top[1] + fr * 0.35, top[2]], rx: fr * 1.1, ry: fr * 0.78, rz: fr, a: a + 0.5, seed: seed + i * 8.3, elevated: true })
-      // Climb waypoints along the inner pillar face.
+      // Climb waypoints embedded flush on the inner pillar face.
       for (const f of [0.25, 0.6]) {
         const wp = lerp(base, top, f)
-        nodes.push({ p: mad(wp, out, -pr * (1.2 - 0.4 * f)), n: mul(out, -1), food: -1, pebble: -1, elevated: f > 0.4 })
+        nodes.push({ p: mad(wp, out, -pr * (0.9 - 0.35 * f)), n: mul(out, -1), food: -1, pebble: -1, elevated: f > 0.4 })
       }
     }
     // Central brood pebble in the basin floor.
@@ -453,14 +473,30 @@ export function pathmold(ctx, m) {
   // 4. Build the plasmodium tubes!
   // Base tube width scales smoothly with flow and stage: fine lacy mesh early -> bold muscular arteries late.
   const baseW = H * clamp(g.girth ?? 0.022, 0.012, 0.036)
-  const cut = mix(0.11, 0.34, stage)
+  const cut = mix(0.06, 0.44, stage ** 1.15)
   const nodeFlow = new Float32Array(nodes.length)
+  // Keep only edges in the single connected plasmodium component rooted at foodIdx[0] (zero orphaned fragments).
+  const candAdj = Array.from({ length: nodes.length }, () => [])
+  for (let i = 0; i < edges.length; i++) {
+    if (flow[i] < cut && !keep[i]) continue
+    const e = edges[i]
+    candAdj[e.a].push([e.b, i]); candAdj[e.b].push([e.a, i])
+  }
+  const seenNode = new Uint8Array(nodes.length), seenEdge = new Uint8Array(edges.length)
+  const qNodes = [foodIdx[0]]
+  seenNode[foodIdx[0]] = 1
+  for (let qi = 0; qi < qNodes.length; qi++) {
+    const u = qNodes[qi]
+    for (const [v, ei] of candAdj[u]) {
+      seenEdge[ei] = 1
+      if (!seenNode[v]) { seenNode[v] = 1; qNodes.push(v) }
+    }
+  }
   const activeEdges = []
   for (let i = 0; i < edges.length; i++) {
-    const f = flow[i]
-    if (f < cut && !keep[i]) continue
+    if (!seenEdge[i]) continue
     activeEdges.push(i)
-    const e = edges[i]
+    const e = edges[i], f = flow[i]
     nodeFlow[e.a] = Math.max(nodeFlow[e.a], f)
     nodeFlow[e.b] = Math.max(nodeFlow[e.b], f)
   }
@@ -485,10 +521,14 @@ export function pathmold(ctx, m) {
     const r = baseW * clamp(f ** 0.72, 0.22, 1.35) * (main ? mix(0.95, 1.38, stage) : mix(0.7, 0.42, stage))
     const N = ctx.k(main ? 12 : 7, 5), pts = []
     // Decide whether this edge spans open air as a suspended slime bridge or hugs the terrain.
-    const midSurf = surfY((A[0] + B[0]) * 0.5, (A[2] + B[2]) * 0.5)
-    const midY = (A[1] + B[1]) * 0.5
-    const airBridge = e.bridge && (midY - midSurf > H * 0.08)
-    const sag = airBridge ? Math.min(L * 0.16, (midY - midSurf) * 0.45) : 0
+    const midP = lerp(A, B, 0.5)
+    const midSurf = surfY(midP[0], midP[2])
+    let nearLog = false
+    if (archLogAt) {
+      for (let s = 0; s <= 8; s++) if (dist(midP, archLogAt(s / 8)) < archLogR * 1.45) { nearLog = true; break }
+    }
+    const airBridge = e.bridge && !nearLog && (midP[1] - midSurf > H * 0.08)
+    const sag = airBridge ? Math.min(L * 0.16, (midP[1] - midSurf) * 0.45) : 0
     const crSway = cross(sub(B, A), UP), swayDir = len(crSway) > 1e-4 ? norm(crSway) : [1, 0, 0]
     const wob = L * 0.07 * (main ? 0.5 : 1) * rng.range(-1, 1)
 
@@ -573,10 +613,10 @@ export function pathmold(ctx, m) {
   if (stage < 0.62) {
     const fanStrength = smooth(0.62, 0.08, stage)
     const fanCount = ctx.count(Math.round(mix(4, 14, fanStrength)))
-    const cands = nodes.filter((nd, i) => nodeFlow[i] >= cut * 0.7 && nd.p[1] > H * 0.015).sort((a, b) => dist(b.p, [0, H * 0.25, 0]) - dist(a.p, [0, H * 0.25, 0]))
+    const cands = nodes.filter((nd, i) => nodeFlow[i] >= cut * 0.7 && nd.p[1] > H * 0.01 && (hasHeightfield || nd.p[1] < H * 0.16)).sort((a, b) => dist(b.p, [0, H * 0.25, 0]) - dist(a.p, [0, H * 0.25, 0]))
     for (let i = 0; i < Math.min(fanCount, cands.length); i++) {
       const nd = cands[i], out = norm([nd.p[0], 0.15, nd.p[2]])
-      fanVeil(ctx, m, nd.p, out, nd.n, H * mix(0.08, 0.17, fanStrength) * rng.range(0.75, 1.2), seed + i * 4.3, slime)
+      fanVeil(ctx, m, nd.p, out, nd.n, H * mix(0.08, 0.17, fanStrength) * rng.range(0.75, 1.2), seed + i * 4.3, slime, hasHeightfield ? surfY : null, baseW * 0.45)
     }
   }
   // Mid/late solved stage -> tufts of tiny glowing stalked sporangia fruiting on the well-fed pebbles and major hubs!
