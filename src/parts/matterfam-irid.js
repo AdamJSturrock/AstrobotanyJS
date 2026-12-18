@@ -5,7 +5,7 @@ import { tune } from '../core/color.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
-import { atPath, bubble, cleanPath, foot, groundRoots, holdPivot, iridRamp, limbGap, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, foot, groundRoots, holdPivot, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 4. SOAPBLOOMS — flowers of soap film stretched on wire-thin 3D frames
@@ -519,7 +519,7 @@ function elytronPair(ctx, m, p, dir, upHint, L, open, flex, stemPh, ph, col) {
   holdPivot(m, p, f.y, () => {
     // Scutellum hinge-clasp where the pair joins the twig.
     m.at(f, 1)
-    turned(m, [0, -L * 0.04, 0], UP, L * 0.11, [[0.85, 0], [1.05, 0.45], [0.7, 1.05], [0, 1.5]], {
+    turned(m, [0, -L * 0.04, 0], UP, L * 0.11, [[0, -0.6], [0.85, 0], [1.05, 0.45], [0.7, 1.05], [0, 1.5]], {
       sides: 5,
       paint: v => m.flex(0).skin(0.08, 0.95, 0.85).ink(mixc(col.dark, col.violet, 0.45 + 0.35 * v), 0.7 + 0.3 * v).glow(),
     })
@@ -611,7 +611,7 @@ export function buildBeetleleaf(ctx, m) {
     for (let i = 0; i < arms; i++) {
       const a = a0 + i / arms * TAU + rng.range(-0.2, 0.2), side = [-Math.sin(a), 0, Math.cos(a)]
       const L = H * rng.range(0.72, 1.05)
-      G.limb([Math.cos(a) * r0 * 1.5, 0, Math.sin(a) * r0 * 1.5], outDir(a, 0.28 + g.spread * 0.45), L, { r0: r0 * 0.85, r1: r0 * 0.3, steps: 13, wander: 0.22, bend: [mul(side, -1), -0.95], flare: 0.5 })
+      G.limb([Math.cos(a) * r0 * 1.5, 0, Math.sin(a) * r0 * 1.5], outDir(a, 0.1 + g.spread * 0.3), L, { r0: r0 * 0.85, r1: r0 * 0.3, steps: 13, wander: 0.22, bend: [side, -0.85], flare: 0.5 })
     }
   } else {
     const trunk = G.limb([0, 0, 0], outDir(a0, 0.38), H * 0.46, { r0: r0 * 1.4, r1: r0 * 0.72, steps: 10, wander: 0.72, flare: 1.1, tip: false })
@@ -625,7 +625,7 @@ export function buildBeetleleaf(ctx, m) {
 
   const sk = G.done()
   for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.08 && q.t > 0.2) q.p = [q.p[0], H * 0.08, q.p[2]]
-  groundRoots(ctx, m, sk)
+  const rootPts = groundRoots(ctx, m, sk)
 
   // Jointed chitinous branches with raised insect-leg knuckles.
   m.skin(0.1, 0.85, 0.42)
@@ -637,7 +637,8 @@ export function buildBeetleleaf(ctx, m) {
     })
   }
 
-  // Distribute hinged clicking beetle-shell leaf pairs along every branch and in tight rosettes at tips.
+  // Hinged shell pairs along every branch and in rosettes at the tips. Each one beats about its own hinge, so it is only
+  // placed where its opened wings keep clear of every other pair and of every branch but its own twig.
   const maxPairs = ctx.count(68), nodes = []
   for (const l of sk.limbs) {
     const start = l.depth === 0 && kind === 'tiered' ? Math.floor(l.nodes.length * 0.35) : 2
@@ -645,19 +646,47 @@ export function buildBeetleleaf(ctx, m) {
       const q = l.nodes[i], prev = l.nodes[Math.max(0, i - 1)]
       if (q.p[1] < H * 0.1) continue
       const d0 = sub(q.p, prev.p)
-      nodes.push({ p: q.p, dir: len(d0) > 1e-5 ? norm(d0) : UP, r: q.r, flex: q.flex, phase: q.phase, t: q.t, tip: i === l.nodes.length - 1 })
+      nodes.push({ p: q.p, dir: len(d0) > 1e-5 ? norm(d0) : UP, r: q.r, flex: q.flex, phase: q.phase, t: q.t, tip: i === l.nodes.length - 1, limb: l })
     }
   }
-  const step = Math.max(1, Math.floor(nodes.length / Math.max(1, maxPairs)))
-  for (let idx = 0; idx < nodes.length; idx += step) {
-    const nd = nodes[idx], k = nd.tip ? 3 : 2
+  const gap = H * 0.012, cell = leafL * 1.2, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
+  const put = ([q, r]) => { const k = key(...q); (grid.get(k) ?? grid.set(k, []).get(k)).push([q, r]) }
+  const clearOf = (q, w) => { const [x, y, z] = q.map(v => Math.floor(v / cell)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const [o, r] of grid.get(`${x + i},${y + j},${z + k}`) ?? []) if (len(sub(o, q)) <= r + w + gap) return false; return true }
+  const segs = sk.limbs.flatMap(l => l.nodes.slice(1).map((b, k) => ({ l, a: l.nodes[k].p, b: b.p, r: Math.max(b.r, l.nodes[k].r) })))
+  const segGap = (q, list) => { let d = 1e9; for (const g of list) d = Math.min(d, segDist(q, g.a, g.b) - g.r); return d }
+  const rootTop = rootPts.reduce((t, q) => Math.max(t, q[1]), -1)
+  const wings = (p, out, L, open) => {
+    const f = safeFrame(p, out, UP), W = L * 0.42, pts = []
+    for (const sg of [-1, 1]) {
+      const ang = sg * (0.08 + open * 0.68), ca = Math.cos(ang), sa = Math.sin(ang), tl = -sg * (0.1 + open * 0.36)
+      for (const v of [0.3, 0.6, 0.85, 1]) for (const e of [0.92, 1.85]) {
+        const env = Math.sin(Math.PI * Math.min(v, 0.97)) ** 0.54, lx = sg * W * 0.5 * e * env, ly = v * L, rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca
+        pts.push([add(add(p, mul(f.x, rx * Math.cos(tl))), add(mul(f.y, ry), mul(f.z, -rx * Math.sin(tl) + W * 0.2 * env))), W * (0.15 + 0.62 * env)])
+      }
+    }
+    return pts
+  }
+  // Tips first, then every node round the twig; where a full shell has no room a smaller one may.
+  let made = 0
+  const order = [...nodes.keys()].sort((i, j) => (nodes[j].tip - nodes[i].tip) || (i - j))
+  for (const idx of order) {
+    if (made >= maxPairs) break
+    const nd = nodes[idx], k = nd.tip ? 3 : 4, close = segs.filter(g => segDist(nd.p, g.a, g.b) - g.r < leafL * 1.6 + gap)
+    const near = close.filter(g => g.l !== nd.limb), mine = close.filter(g => g.l === nd.limb)
     for (let j = 0; j < k; j++) {
       const a = idx * GOLDEN + j * (TAU / k), side = perp(nd.dir), s2 = cross(nd.dir, side)
       const rad = add(mul(side, Math.cos(a)), mul(s2, Math.sin(a)))
-      const out = norm(add(mul(rad, nd.tip ? 0.65 : 0.92), add(mul(nd.dir, 0.52), [0, 0.28, 0])))
-      const sz = leafL * mix(1.08, 0.68, nd.t * 0.6) * rng.range(0.82, 1.18)
-      const open = clamp(baseOpen + rng.range(-0.42, 0.35) - (nd.tip ? 0.18 : 0), 0.04, 0.95)
-      elytronPair(ctx, m, mad(nd.p, rad, nd.r * 0.85), out, UP, sz, open, nd.flex, nd.phase, (a % TAU + TAU) % TAU / TAU, col)
+      const out = norm(add(mul(rad, nd.tip ? 0.75 : 1), add(mul(nd.dir, nd.tip ? 0.5 : 0.3), [0, 0.22, 0])))
+      const open = clamp(baseOpen + rng.range(-0.42, 0.35) - (nd.tip ? 0.18 : 0), 0.04, 0.95), p = mad(nd.p, rad, nd.r * 0.85)
+      for (const shrink of [1, 0.75, 0.55]) {
+        const sz = leafL * mix(1.08, 0.68, nd.t * 0.6) * rng.range(0.82, 1.18) * shrink, pts = wings(p, out, sz, open)
+        const ok = pts.every(([q, w]) => clearOf(q, w) && segGap(q, near) > w + gap && (len(sub(q, p)) < sz * 0.5 || segGap(q, mine) > w + gap) && (q[1] - w - gap * 2 > rootTop || rootPts.every(o => len(sub(o, q)) > w + gap * 2)))
+        if (!ok) continue
+        pts.forEach(put)
+        elytronPair(ctx, m, p, out, UP, sz, open, nd.flex, nd.phase, (a % TAU + TAU) % TAU / TAU, col)
+        made++
+        break
+      }
     }
   }
   m.at()
