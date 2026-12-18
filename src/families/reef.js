@@ -33,3 +33,11 @@ defineFamily({
   genes: { spread: [0.2, 0.9], wander: [0.2, 0.8], coverDensity: [0.6, 1.4], coverLength: [0.7, 1.4], drift: [0, 1, 0.5, 'Drift', 'shape'], stick: [0, 1, 0.5, 'Stickiness', 'shape'], grasp: [0, 1, 0.5, 'Reach', 'shape'], shade: [0, 1, 0.5, 'Reach for light', 'shape'], bulk: [0, 1, 0.5, 'Thickness', 'shape'] },
   headSize: 0.02, build: colony(1), skins: { plain: 5, mottled: 1 }, nouns: ['coral', 'polyp', 'drift', 'mound', 'reef'],
 })
+
+defineFamily({
+  id: 'tubesponge', name: 'Tube sponges', habitat: 'reef', echo: 'tube, vase and barrel sponges', water: true,
+  about: 'Open chimneys with folded, ridged or netted walls, lit from inside, rims ruffled and crowded with nubs. Each mouth breathes out threads that the current carries off.',
+  height: [0.4, 2.6], form: { chimneyCluster: 4, chimneyBranch: 2, barrel: 2 }, stem: { chimney: 1 }, cover: { bare: 1 }, tip: { osculum: 1 }, growth: { exhale: 3, none: 1 },
+  genes: { girth: [0.05, 0.11], arms: [2, 8], spread: [0.2, 0.9], wander: [0.1, 0.6], lean: [0, 0.4], flare: [0.2, 0.8], tendrils: [4, 14], tendrilLength: [0.6, 1.4], ruffle: [0, 1, 0.5, 'Ruffle', 'shape'] },
+  headSize: 0.08, build: colony(1), skins: { plain: 4, mottled: 3, spotted: 1 }, nouns: ['chimney', 'pipe', 'urn', 'sponge', 'flue'],
+})

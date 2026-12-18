@@ -2,4 +2,5 @@
 import './reef-stag.js'
 import './reef-fan.js'
 import './reef-drift.js'
+import './reef-tube.js'
 export { everyTip } from './reef-kit.js'
