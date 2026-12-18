@@ -378,11 +378,21 @@ defineFamily({
         const rx = R * rng.range(0.22, 0.31)
         pads.push({ c: [Math.cos(a) * ringR, raftY + (i % 2) * H * 0.018, Math.sin(a) * ringR], dir: [Math.cos(a), 0, Math.sin(a)], rx, rz: rx * 0.86, th: rx * 0.28, q: 0.65 })
       }
-      // Translucent floating gas-bladders glowing in the central lagoon eye (ride along at along = 0).
+      // Translucent floating gas-bladders glowing in the central lagoon eye (ride along at along = 0), each tethered to the
+      // nearest pad of the ring by a stolon, so the raft stays one piece.
+      const eye = []
       for (let i = 0; i < 5; i++) {
-        const a = i * GOLDEN, q = Math.sqrt((i + 0.3) / 5) * R * 0.32, br = R * rng.range(0.09, 0.14), ph = i * 0.2
+        const a = i * GOLDEN, q = Math.sqrt((i + 0.3) / 5) * R * 0.32, xz = [Math.cos(a) * q, Math.sin(a) * q], ph = i * 0.2
+        let br = R * rng.range(0.09, 0.14); for (const e of eye) br = Math.min(br, (Math.hypot(xz[0] - e.c[0], xz[1] - e.c[2]) - e.r) * 0.8) // never into each other
+        for (const d of pads) br = Math.min(br, (Math.hypot(xz[0] - d.c[0], xz[1] - d.c[2]) - Math.max(d.rx, d.rz) * 1.05) * 0.85) // nor into the ring
+        if (br < R * 0.04) continue
+        const c = [xz[0], raftY + br * 0.2, xz[1]]; eye.push({ c, r: br })
         m.at().bind(0, ph)
-        ride(m, () => [0, 0, ph], () => ball(ctx, m, [Math.cos(a) * q, raftY + br * 0.2, Math.sin(a) * q], br, [0, 1, 0], { clear: true, tone: 0.6, glow: 0.65, seed: i * 0.3 }))
+        ride(m, () => [0, 0, ph], () => ball(ctx, m, c, br, [0, 1, 0], { clear: true, tone: 0.6, glow: 0.65, seed: i * 0.3 }))
+        const pd = pads.reduce((b, d) => Math.hypot(d.c[0] - c[0], d.c[2] - c[2]) < Math.hypot(b.c[0] - c[0], b.c[2] - c[2]) ? d : b), e = [pd.c[0], pd.c[1] - pd.th * 0.5, pd.c[2]]
+        const link = [c, [mix(c[0], e[0], 0.5), Math.min(c[1], e[1]) - br * 0.5, mix(c[2], e[2], 0.5)], e]
+        m.at()
+        tube(m, link, { keepRoot: true, sides: 5, cap: 'none', radius: () => R * 0.02, paint: t => m.root(link[Math.min(2, Math.round(t * 2))], [0, 1, 0], false).bind(0, 0.1).flex(0, 0, 0.1).skin(0.5, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow, 0.25 * ctx.lit) })
       }
     } else {
       // 'archipelago' or 'lilypad': golden-spiral rosette of shingled buoyant air-pads.
@@ -422,7 +432,7 @@ defineFamily({
     for (let i = 0; i < nPods; i++) {
       const pd = pads[i % pads.length], rPod = pd.rx * rng.range(0.16, 0.26), ph = i / nPods
       m.at().bind(0, ph)
-      ride(m, () => [0, 0, ph], () => ball(ctx, m, [pd.c[0] + rng.range(-0.3, 0.3) * pd.rx, pd.c[1] - pd.th * 1.15 - rPod * 0.4, pd.c[2] + rng.range(-0.3, 0.3) * pd.rz], rPod, [0, -1, 0], {
+      ride(m, () => [0, 0, ph], () => ball(ctx, m, [pd.c[0] + rng.range(-0.15, 0.15) * pd.rx, pd.c[1] - pd.th * 1.15 - rPod * 0.4, pd.c[2] + rng.range(-0.15, 0.15) * pd.rz], rPod, [0, -1, 0], {
         clear: true, tone: 0.55, glow: 0.6, seed: i * 0.41, dent: 0.05,
       }))
     }
@@ -430,9 +440,9 @@ defineFamily({
     const nRoots = Math.round(g.tendrils), kinds = ctx.once('roots', r => [r.pick(['feather', 'fork', 'feather']), r.pick(['bead', 'thread', 'coil'])])
     for (let i = 0; i < nRoots; i++) {
       const pd = pads[i % pads.length]
-      const a = i * GOLDEN, ox = Math.cos(a) * pd.rx * 0.45, oz = Math.sin(a) * pd.rz * 0.45
-      const rootP = [pd.c[0] + ox, pd.c[1] - pd.th * 0.85, pd.c[2] + oz]
-      const maxLen = Math.max(H * 0.12, rootP[1] - H * 0.04)
+      const a = i * GOLDEN, ox = Math.cos(a) * pd.rx * 0.6, oz = Math.sin(a) * pd.rz * 0.6 // out from the pods under the middle
+      const rootP = [pd.c[0] + ox, pd.c[1] - pd.th * 0.72, pd.c[2] + oz] // just inside the pad's underside, so it grows out of it
+      const maxLen = Math.max(H * 0.12, rootP[1] - H * 0.1) // the raft hovers: its roots and the drops at their tips stay clear of the ground
       const taper = mix(1, 0.42, clamp(pd.q))
       const L = Math.min(maxLen, H * 0.58 * g.tendrilLength * taper * rng.range(0.7, 1.12))
       m.at().bind(0, i / nRoots)

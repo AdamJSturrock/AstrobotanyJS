@@ -690,7 +690,8 @@ export function raftPad(ctx, m, center, dir, Rx, Rz, thick, { quilts = 6, cup = 
       const rim = Math.exp(-((v - 0.52) ** 2) * 36)
       const base = top ? pal.leafAt(clamp(0.22 + r * 0.45 + qVal * 0.35)) : pal.stemAt(clamp(0.12 + r * 0.45))
       const c = base.map((k, i) => mix(k, pal.rim[i], rim * 0.6 + qVal * 0.22))
-      m.flex(0, 0, phase).skin(top ? 0.58 : 0.45, top ? 0.42 : 0.65, top ? 0.45 : 0.1).ink(ctx.mark(c, m.world(p), r), top ? 0.68 + 0.32 * qVal : 0.45 + 0.35 * r).glow(pal.glow, (rim * 0.55 + qVal * 0.28) * ctx.lit)
+      // A floating leaf pinned where it lies: it never beats across its neighbours or out from under what grows on it.
+      m.root(p, [0, 1, 0], false).flex(0, 0, phase).skin(top ? 0.58 : 0.45, top ? 0.42 : 0.65, top ? 0.45 : 0.1).ink(ctx.mark(c, m.world(p), r), top ? 0.68 + 0.32 * qVal : 0.45 + 0.35 * r).glow(pal.glow, (rim * 0.55 + qVal * 0.28) * ctx.lit)
     },
   })
   // Collect upper-surface blister crests for egg-beater hairs.
@@ -708,8 +709,9 @@ export function raftPad(ctx, m, center, dir, Rx, Rz, thick, { quilts = 6, cup = 
 }
 
 /** Salvinia egg-beater trichome: 4 slender arching ribs rejoining at a luminous hydrophobic crown bead. */
-export function eggBeater(ctx, m, p, up, h, phase) {
-  const { pal } = ctx, f = frame(p, up), w = h * 0.34, ribW = h * 0.045
+export function eggBeater(ctx, m, p, up, h0, phase) {
+  // The foot is sunk into the pad, so it stands in it however coarsely the pad is drawn.
+  const sink = h0 * 0.25, h = h0 + sink, { pal } = ctx, f = frame(mad(p, up, -sink), up), w = h * 0.34, ribW = h * 0.045
   m.at(f, 1).bind(0, phase)
   const ribs = ctx.detail > 0.35 ? 4 : 3, nv = ctx.detail > 0.35 ? 5 : 3
   for (let i = 0; i < ribs; i++) {
