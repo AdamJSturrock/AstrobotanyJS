@@ -96,27 +96,27 @@ defineFamily({
       })
     }
 
-    // Concentric ruffled translucent skirts hanging inside the nave beneath the dome.
-    const skirtN = Math.round(g.skirts)
-    for (let s = 0; s < skirtN; s++) {
-      const frac = skirtN === 1 ? 0.56 : mix(0.34, 0.82, s / (skirtN - 1))
-      const attachY = top[1] - D * mix(0.32, 0.78, frac)
-      const rTop = R * frac * 0.88, rBot = R * (frac * 1.04 + 0.08)
-      const drop = (attachY - H * 0.12) * mix(0.62, 0.32, frac) * rng.range(0.75, 1.1)
-      if (drop > H * 0.08) {
-        ruffledSkirt(ctx, m, {
-          center: [top[0], attachY, top[2]], up,
-          rTop, rBot, drop, waves: Math.round(ribs * (0.65 + s * 0.25)),
-          amp: rng.range(0.14, 0.22), bindFlex: 0.6, phase: 0.15, tone: 0.28 + s * 0.16, floorY: H * 0.09,
-        })
-      }
-    }
-
     // Main clear ribbed cathedral bell (+ upper lantern cupola for 'tiered').
     const mainBell = cathedralBell(ctx, m, {
       top, up, R, D, ribs, lobes, spire: kind === 'tiered' ? 0.06 : rng.range(0.12, 0.34),
       scallop: g.scallop, flare: rng.range(0.06, 0.2), bindFlex: 0.6, phase: 0.15, tone: 0.3,
     })
+    // Concentric ruffled translucent skirts hanging inside the nave beneath the dome, each from a line round its inner skin.
+    const skirtN = Math.round(g.skirts), vaultAt = r => { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const v = (lo + hi) / 2, d = sub(mainBell.at(0, v), top); if (Math.hypot(dot(d, mainBell.f.x), dot(d, mainBell.f.z)) < r) lo = v; else hi = v } return lo }
+    for (let s = 0; s < skirtN; s++) {
+      const frac = skirtN === 1 ? 0.56 : mix(0.34, 0.82, s / (skirtN - 1))
+      const v0 = vaultAt(R * frac * 0.88), centre = mad(top, up, dot(sub(mainBell.at(0, v0), top), up)), attachY = centre[1]
+      const rTop = R * frac * 0.88, rBot = R * (frac * 1.04 + 0.08)
+      const ring = a => { const d = sub(mainBell.at(a, v0), centre); return [Math.hypot(dot(d, mainBell.f.x), dot(d, mainBell.f.z)) * 0.985, dot(d, up)] }
+      const drop = (attachY - H * 0.12) * mix(0.62, 0.32, frac) * rng.range(0.75, 1.1)
+      if (drop > H * 0.08) {
+        ruffledSkirt(ctx, m, {
+          center: centre, up, ring,
+          rTop, rBot, drop, waves: Math.round(ribs * (0.65 + s * 0.25)),
+          amp: rng.range(0.14, 0.22), bindFlex: 0.6, phase: 0.15, tone: 0.28 + s * 0.16, floorY: H * 0.09,
+        })
+      }
+    }
     if (kind === 'tiered') {
       const cupR = R * rng.range(0.42, 0.56), cupD = Math.min(H * 0.24, cupR * rng.range(0.85, 1.35))
       const cupTop = [top[0], H, top[2]]
@@ -219,7 +219,7 @@ defineFamily({
         const hasDrop = !seat.isSub && midBell > 0.52 && q > 0.6 && i % 6 === 0
         const drips = !seat.isSub && midBell > 0.72 && q > 0.7 && i % 28 === 0 ? 1 : 0
         icicleTooth(ctx, m, pt, L, r0, {
-          phase: (u + si * 0.19) % 1, bindFlex: seat.t * 0.18,
+          phase: (u + si * 0.19) % 1, bindFlex: seat.t * 0.18, hold: sh.f,
           bendAmt: rng.range(0.014, 0.042), hasDrop, drips, floorY: H * 0.016,
         })
       }
@@ -234,7 +234,7 @@ defineFamily({
         const L = H * g.toothLen * mix(0.46, 0.88, q / 0.48) * midBell * subScale * rng.range(0.7, 1.2)
         const r0 = clamp(L * rng.range(0.024, 0.038), H * 0.0024, H * 0.009)
         icicleTooth(ctx, m, pt, L, r0, {
-          phase: ((i / nInner) + si * 0.27) % 1, bindFlex: seat.t * 0.18,
+          phase: ((i / nInner) + si * 0.27) % 1, bindFlex: seat.t * 0.18, hold: sh.f,
           bendAmt: rng.range(0.01, 0.032), hasDrop: false, drips: 0, floorY: H * 0.016,
         })
       }
@@ -249,7 +249,7 @@ defineFamily({
         const L = H * g.toothLen * rng.range(0.18, 0.44) * midBell * subScale
         const r0 = clamp(L * rng.range(0.03, 0.048), H * 0.0022, H * 0.007)
         icicleTooth(ctx, m, pt, L, r0, {
-          phase: ((i / nRim) + si * 0.37) % 1, bindFlex: seat.t * 0.18,
+          phase: ((i / nRim) + si * 0.37) % 1, bindFlex: seat.t * 0.18, hold: sh.f,
           bendAmt: rng.range(0.01, 0.03), hasDrop: false, drips: 0, floorY: H * 0.014,
         })
       }
@@ -432,7 +432,7 @@ defineFamily({
     for (let i = 0; i < count; i++) {
       const ex = husk.exits[i % husk.exits.length]
       const jitter = mul(tangentDir(ex.dir, rng), ex.r * rng.range(0, 0.75))
-      const start = [ex.p[0] + jitter[0], Math.max(H * 0.06, ex.p[1] + jitter[1] * 0.4), ex.p[2] + jitter[2]]
+      const on = husk.pull([ex.p[0] + jitter[0], Math.max(H * 0.06, ex.p[1] + jitter[1] * 0.4), ex.p[2] + jitter[2]]), start = mad(on.p, on.n, -H * 0.005) // back on the husk it bursts from
       const splay = norm(add(ex.dir, mul(tangentDir(ex.dir, rng), g.spread * rng.range(0.15, 0.75))))
       const dir = norm([splay[0], Math.max(0.32, splay[1]), splay[2]])
       const hero = i < Math.ceil(count * 0.4)
@@ -485,11 +485,18 @@ defineFamily({
       // 2 to 4 concentric nested bowls growing one inside the next like a blooming chalice rose!
       const tiers = rng.int(2, 4), baseR = H * rng.range(0.36, 0.48), stemH = H * 0.16
       stalk([[0, 0, 0], [0, stemH * 0.5, 0], [0, stemH * 1.1, 0]], baseR * 0.24, baseR * 0.2, 0.12, 0.1)
+      let below = null
       for (let i = 0; i < tiers; i++) {
         const t = i / Math.max(1, tiers - 1), r = baseR * mix(1.0, 0.42, t)
         const y = stemH + t * H * 0.28, d = g.cupDepth * mix(0.65, 1.15, t)
         const tilt = rng.range(0, 0.12), a = i * GOLDEN
         const f = frame([Math.cos(a) * r * 0.08, y, Math.sin(a) * r * 0.08], norm([Math.cos(a) * tilt, 1, Math.sin(a) * tilt]))
+        if (below) { // each inner bowl stands on a short stalk rising from the floor of the bowl it grows in
+          const p0 = mad(below.f.o, below.f.y, below.r * (Math.max(0.14 * below.d, 0.1) - 0.02)), p1 = mad(f.o, f.y, r * 0.03), pts = [p0, lerp(p0, p1, 0.5), p1], fl = [below.flex, 0.12 + t * 0.18]
+          m.at()
+          tube(m, pts, { keepRoot: true, sides: ctx.sides(8), cap: 'round', radius: q => r * 0.2 * (1 + 0.35 * Math.exp(-q * 10)), paint: (q, ang, p) => m.root(pts[Math.round(q * 2)], [0, 1, 0], false).bind(mix(fl[0], fl[1], q), i / tiers).flex(0).skin(0.38, 0.48).ink(ctx.mark(pal.stemAt(clamp(0.3 + q * 0.5)), p, q), 0.7).glow() })
+        }
+        below = { f, r, d, flex: 0.12 + t * 0.18 }
         cupBowl(ctx, m, f, r, {
           depth: d, lip: 0.08, stalk: 0.22, bell: mix(0.65, 0.85, t), lobes,
           fill: i === tiers - 1 ? fill : (i === 0 ? 'pool' : fill),
@@ -743,7 +750,7 @@ defineFamily({
           stemR: sR, tierT, gills: Math.max(12, Math.round(mix(28, 12, tierT))),
           upturn: g.upturn, wave: rng.range(0.02, 0.06), isTop: j === sCount - 1, phase: tierT,
         })
-        caps.push({ ...cap, tierT, capR, center: capO })
+        caps.push({ ...cap, tierT, capR, center: capO, up: capUp })
       }
 
       // Apical glowing finial lantern crystal at the very peak of the spire.
@@ -770,14 +777,15 @@ defineFamily({
           tube(m, pts, {
             keepRoot: true, sides: 4, cap: 'none',
             radius: t => thR * (1.1 - 0.35 * Math.sin(t * Math.PI)),
-            paint: t => m.root(p0, [0, 1, 0], true).bind(0.04 + mix(A.tierT, B.tierT, t) * 0.9, 0.15)
+            // Each point pivots on the line between the two caps' centres, so the thread narrows with both rims as they beat.
+            paint: t => m.root(lerp(A.center, B.center, t), norm(lerp(A.up, B.up, t)), true).bind(0.04 + mix(A.tierT, B.tierT, t) * 0.9, 0.15)
               .flex(H * 0.014 * Math.sin(t * Math.PI), 0.05, a0 / TAU)
               .skin(0.75, 0.85).ink(pal.threadAt(t))
               .glow(mixCol(pal.glow, pal.glow2, t), (0.35 + 0.45 * Math.sin(t * Math.PI)) * ctx.lit),
           })
           // Tiny luminous bead on the lower rim anchor & mid-span on alternating threads.
           if (i % 2 === 0) {
-            m.root(p0, [0, 1, 0], true); m.held = true
+            m.root(lerp(A.center, B.center, 0.5), norm(lerp(A.up, B.up, 0.5)), true); m.held = true
             turned(m, waist, [0, -1, 0], thR * 2.4, PROFILES.ball, {
               sides: 5,
               paint: () => m.bind(0.04 + (A.tierT + B.tierT) * 0.45, 0.15).flex(H * 0.014, 0.05, a0 / TAU)
@@ -802,9 +810,11 @@ defineFamily({
           const a = i / guyN * TAU, p0 = botCap.rimAt(a)
           const gPt = [p0[0] * 0.82, 0.01 * H, p0[2] * 0.82]
           const mid = lerp(p0, gPt, 0.5)
-          tube(m.at(), curve([p0, [mid[0] * 0.86, mid[1], mid[2] * 0.86], gPt], 6), {
+          const gp = curve([p0, [mid[0] * 0.86, mid[1], mid[2] * 0.86], gPt], 6)
+          tube(m.at(), gp, {
             keepRoot: true, sides: 4, cap: 'none', radius: () => thR * 0.85,
-            paint: t => m.root(p0, [0, -1, 0], true).bind(0.04 * (1 - t), 0.15).flex(H * 0.015 * Math.sin(t * Math.PI), 0.05, a / TAU)
+            // Its pivot slides from the cap's to its own foot, so it beats with the cap above and stands still on the ground.
+            paint: t => m.root(lerp(botCap.center, gp[Math.round(t * (gp.length - 1))], t), botCap.up, true).bind(0.04 * (1 - t), 0.15).flex(H * 0.015 * Math.sin(t * Math.PI), 0.05, a / TAU)
               .skin(0.75, 0.8).ink(pal.threadAt(1 - t)).glow(pal.glow, (0.5 - t * 0.3) * ctx.lit),
           })
         }
