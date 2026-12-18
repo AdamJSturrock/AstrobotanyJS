@@ -18,18 +18,21 @@ export function nodeAt(limb, t) {
 /** A side direction round a stem: angle a about dir. */
 export const around = (dir, a) => { const x = perp(dir), z = cross(dir, x); return norm(add(mul(x, Math.cos(a)), mul(z, Math.sin(a)))) }
 
-/**
- * A stalk that leaves p along d and turns towards goal, the way a fruit or flower stalk does. World space, on the current bind.
- * Returns { pts, end, dir }. along runs 0..to over it, so whatever hangs from it carries on from `to`.
- */
-export function stalk(ctx, m, p, d, goal, L, w, { turn = 2.6, color, sway = 0, phase = 0, to = 0.25, steps = 9, root = true } = {}) {
+/** The path of a stalk that leaves p along d and turns towards goal: { pts, end, dir }. */
+export function stalkPath(p, d, goal, L, turn = 2.6, steps = 9) {
   const pts = []; let q = p, e = norm(d)
   for (let i = 0; i <= steps; i++) { pts.push(q); q = mad(q, e, L / steps); e = steer(e, goal, turn / steps * (0.45 + i / steps)) }
-  m.at(); if (root) m.root(p, d)
-  const held = m.held; m.held = true
-  tube(m, pts, { sides: ctx.sides(6), cap: 'none', radius: t => w * (1.2 - t * 0.4) * (1 + 0.7 * Math.exp(-t * 14)), paint: t => m.flex(sway, t * to, phase).skin(0.3, 0.45).ink(color ? color(t) : ctx.pal.stemAt(0.55 + t * 0.4), 0.7 + 0.3 * t).glow() })
-  m.held = held
   return { pts, end: pts[steps], dir: norm(sub(pts[steps], pts[steps - 1])) }
+}
+/**
+ * A stalk that leaves p along d and turns towards goal, the way a fruit or flower stalk does. World space, on the current bind.
+ * Returns { pts, end, dir }. along runs 0..to over it, so whatever hangs from it carries on from `to`. It is built as a stem, so it
+ * never stretches and what hangs from its end stays on it.
+ */
+export function stalk(ctx, m, p, d, goal, L, w, { turn = 2.6, color, sway = 0, phase = 0, to = 0.25, steps = 9 } = {}) {
+  const s = stalkPath(p, d, goal, L, turn, steps)
+  m.at(); stemTube(m, s.pts, { sides: ctx.sides(6), cap: 'none', radius: t => w * (1.2 - t * 0.4) * (1 + 0.7 * Math.exp(-t * 14)), paint: t => m.flex(sway, t * to, phase).skin(0.3, 0.45).ink(color ? color(t) : ctx.pal.stemAt(0.55 + t * 0.4), 0.7 + 0.3 * t).glow() })
+  return s
 }
 
 /** Fine hairs along a path (world points), standing off it, swaying with along. */

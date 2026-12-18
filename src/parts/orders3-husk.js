@@ -1,13 +1,13 @@
 // Lanternhusks: papery ribbed lanterns hanging from zigzag or arching stems. Old ones rot down to a lace of veins round the lit fruit.
 import { clamp, frame, GOLDEN, lerp, mad, mix, mul, norm, rotate, smooth, sub, TAU, perp, add } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
-import { surface, turned } from '../core/shapes.js'
+import { surface, tube, turned } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, DOWN, droop, leafFrame, nodeAt, orb, out, stalk, UP } from './orders3.js'
+import { along, around, DOWN, droop, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalk, stalked, stalkPath, UP } from './orders3.js'
 import { quiet } from './orders3.js'
 
 /** One plant's kind of lantern. */
@@ -27,6 +27,8 @@ export function husk(ctx, m, top, dir, R, o, { ripe = 1, lace = false, phase = 0
   m.at(frame(top, dir, perp(dir)), R)
   // The fruit first: it is what shines through.
   orb(ctx, m, fc, fr, (u, v, p) => { const s = fbm(p[0] * 4 + seed, p[1] * 4, p[2] * 4, 2); m.flex(sway, 0.25 + 0.75 * vb, phase).skin(0.75, 0.9, 0.2).ink(lerp(pal.leafAt(0.5 + s * 0.3), lerp(pal.glow2, pal.tip, 0.4 + s * 0.4), ripe), 0.8 + 0.2 * v).glow(pal.glow2, smooth(0.35, 1, ripe) * (0.6 + 0.35 * v) * lit) }, { nu: 18, nv: 10, bump: (a, b) => 1 + 0.04 * Math.sin(a * 3 + seed) * Math.sin(b) })
+  // The fruit hangs from the top of the lantern on a stalk of its own.
+  tube(m, [[0, -0.02, 0], [0, fc[1] * 0.5, 0], [0, fc[1] - fr * 0.6, 0]], { sides: ctx.sides(5), cap: 'none', radius: t => 0.035 * (1.2 - t * 0.4), paint: t => m.flex(sway, 0.25 + 0.75 * vb * t, phase).skin(0.3, 0.4).ink(pal.stemAt(0.7 + t * 0.2), 0.7).glow() })
   // A little sepal collar where the stalk goes in.
   turned(m, [0, -0.06, 0], UP, 0.11, [[0.5, 0], [1, 0.4], [0.85, 1], [0.35, 1.5], [0, 1.6]], { sides: ctx.sides(7), paint: v => m.flex(sway, 0.25, phase).skin(0.3, 0.4).ink(pal.stemAt(0.7 + v * 0.2), 0.7).glow() })
   if (!lace) {
@@ -47,6 +49,12 @@ export function husk(ctx, m, top, dir, R, o, { ripe = 1, lace = false, phase = 0
       const patch = (fbm(x * 1.1 + seed, y * 0.9, z * 1.1, 2) - keep) * 0.6
       return Math.max(shell, Math.min(net, ribd, y - Lh * top0, patch))
     }
+    // Rot starts from the mouth: the top of the lantern, where the stalk goes in, stays whole paper down past the band the net keeps,
+    // so the net hangs from it and no hole opens round the stalk.
+    const capV = Math.min(0.4, top0 + 0.1)
+    surface(m, ctx.k(n * 6, 12), ctx.k(6, 3), (u, v) => { const a = u * TAU, w = v * capV, r = prof(w) * sec(a, w) * 0.97; return [Math.cos(a) * r, Y(w, a), Math.sin(a) * r] }, {
+      loop: true, thin: true, paint: (u, v, p) => { const c = lerp(lerp(pal.backAt(0.7), pal.thread, 0.4), pal.disc, 0.18); m.flex(sway, 0.25 + 0.75 * v * capV, phase).skin(0.4, 0.2).ink(ctx.mark(c, m.world(p), 0.8), 0.7 + 0.25 * v).glow() },
+    })
     implicit(m, {
       min: [-1.25, -0.4, -1.25], max: [1.25, Lh + 0.1, 1.25], cell,
       near: (x, y, z, Q) => { const v = clamp(y / Lh), rho = Math.hypot(x, z); return Math.abs(rho - prof(v) * (1 - o.wing * 0.5)) < Q + 0.2 + o.wing ? field : null },
@@ -55,6 +63,9 @@ export function husk(ctx, m, top, dir, R, o, { ripe = 1, lace = false, phase = 0
   }
   m.at()
 }
+
+/** Room a lantern of radius R hanging from top along dir takes up. */
+const huskCloud = (top, dir, R, o) => { const k = mix(0.62, 1.05, o.belly), out = []; for (let j = 1; j <= 6; j++) { const v = j / 6.5, r = Math.sin(Math.PI * Math.min(0.9999, v ** k)) ** 0.8; out.push({ p: mad(top, dir, R * o.len * v), r: R * Math.max(0.25, r * (1 + o.wing * 0.3)) * 1.05, far: true }) } return out }
 
 /** Lanternhusks: four ways of holding lanterns up. */
 export function lanternhusk(ctx, m) {
@@ -76,21 +87,36 @@ export function lanternhusk(ctx, m) {
   const sk = G.done()
   // Where the lanterns go: under arches and branches, at every fork of a zigzag, along the hook.
   for (const l of sk.limbs) {
-    if (plan === 'zigzag') { if (l.depth > 1 && rng.chance(0.8)) spots.push({ q: nodeAt(l, 1), size: mix(1.2, 0.75, l.depth / (g.tiers + 2)), age: 1 - l.depth / (g.tiers + 3) }); continue }
+    if (plan === 'zigzag') { if (l.depth > 1 && rng.chance(0.8)) spots.push({ q: nodeAt(l, 1), size: mix(1.2, 0.75, l.depth / (g.tiers + 2)), age: 1 - l.depth / (g.tiers + 3), l }); continue }
     if (!l.depth) continue
     const a = plan === 'crook' && l.depth === 1 ? 0.55 : plan === 'arch' ? 0.42 : 0.3
-    along(l, a, 0.98, Rh * 2.3, (q, i, n) => (q.dir[1] < 0.7 || plan === 'stand') && rng.chance(0.88) && spots.push({ q, size: mix(1.2, 0.6, i / n) * rng.range(0.85, 1.1), age: 1 - i / n }))
+    along(l, a, 0.98, Rh * 2.3, (q, i, n) => (q.dir[1] < 0.7 || plan === 'stand') && rng.chance(0.88) && spots.push({ q, size: mix(1.2, 0.6, i / n) * rng.range(0.85, 1.1), age: 1 - i / n, l }))
   }
-  stock.roots(ctx, m, sk)
+  // Lanterns first: each hangs on its stalk as one body and beats by itself, so it is turned round its branch, or hung shorter, until it
+  // is clear of the stems and the lanterns already out; a lantern with no room is left off. Then the leaves fit round them.
+  const space = room(H * 0.012).stems(sk.limbs), hung = []
+  for (const s of spots) {
+    const { q } = s, R = Rh * s.size, a0 = rng.range(0, TAU), L = R * rng.range(1, 1.8)
+    find: for (const k of [1, 0.7]) for (const turn of [0, 1.1, -1.1, 2.2, -2.2, Math.PI]) {
+      const side = around(q.dir, a0 + turn), from = mad(q.p, side, q.r * 0.7), d = norm(add(side, [0, -0.25, 0])), st = stalkPath(from, d, DOWN, L * k, 3.4), cloud = [...st.pts.slice(4).map(p => ({ p, r: R * 0.1, far: true })), ...huskCloud(st.end, st.dir, R, o)]
+      if (!space.fits(cloud)) continue
+      space.add(cloud); hung.push({ s, R, from, d, L: L * k }); break find
+    }
+  }
+  roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth > 1 ? 8 : 12, section: a => 1 - 0.08 * Math.abs(Math.cos(a * 2.5)) ** 2, color: (t, T, a) => ctx.pal.stemAt(T * 0.85).map(x => x * (0.85 + 0.15 * Math.abs(Math.cos(a * 2.5)))) })
   // Leaves, alternate: they frame the lanterns rather than hide them.
-  for (const l of sk.limbs) along(l, 0.12, 0.95, H * 0.12 / Math.max(0.3, g.coverDensity), (q, i) => { if (!rng.chance(0.75)) return; const s = around(q.dir, i * 2.4 + q.phase * 9), f = leafFrame(mad(q.p, s, q.r * 0.8), add(add(s, mul(q.dir, 0.5)), [0, 0.2, 0])); m.at().bind(q.flex, q.phase); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * rng.range(0.7, 1.15), shape, { phase: q.phase + i * 0.13, tone: rng.range(-0.1, 0.05) })) })
+  for (const l of sk.limbs) along(l, 0.12, 0.95, H * 0.12 / Math.max(0.3, g.coverDensity), (q, i) => {
+    if (!rng.chance(0.75)) return
+    const size = H * g.leafSize * rng.range(0.7, 1.15), tone = rng.range(-0.1, 0.05)
+    for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) { const s = around(q.dir, i * 2.4 + q.phase * 9 + turn), f = leafFrame(mad(q.p, s, q.r * 0.8), add(add(s, mul(q.dir, 0.5)), [0, 0.2, 0])), cloud = leafCloud(f, size, shape); if (!space.fits(cloud, l)) continue; space.add(cloud); m.at().bind(q.flex, q.phase); quiet(m, 0.35, () => stalked(ctx, m, f, size, shape, { phase: q.phase + i * 0.13, tone })); return }
+  })
   let laced = 0
-  for (const s of spots) {
-    const { q } = s, R = Rh * s.size, ripe = clamp(g.ripe + s.age * 0.5 - 0.25 + rng.range(-0.25, 0.25)), lace = ripe > 0.6 && laced < 5 && rng.chance(g.rot), ph = q.phase + rng.range(0, 0.2)
+  for (const { s, R, from, d, L } of hung) {
+    const { q } = s, ripe = clamp(g.ripe + s.age * 0.5 - 0.25 + rng.range(-0.25, 0.25)), lace = ripe > 0.6 && laced < 5 && rng.chance(g.rot), ph = q.phase + rng.range(0, 0.2)
     if (lace) laced++
     m.at().bind(q.flex, q.phase)
-    const side = around(q.dir, rng.range(0, TAU)), st = stalk(ctx, m, mad(q.p, side, q.r * 0.7), norm(add(side, [0, -0.25, 0])), DOWN, R * rng.range(1, 1.8), R * 0.07, { sway: R * 2.2, phase: ph, turn: 3.4 })
+    const st = stalk(ctx, m, from, d, DOWN, L, R * 0.07, { sway: R * 2.2, phase: ph, turn: 3.4 })
     husk(ctx, m, st.end, st.dir, R, o, { ripe, lace, phase: ph, rot: g.rot })
   }
 }
