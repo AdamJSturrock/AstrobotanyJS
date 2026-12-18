@@ -4,6 +4,7 @@ import { defineFamily } from './registry.js'
 import { STRIKE, TRAP } from '../parts/carnivore.js'
 import { snaptrap } from '../parts/carnivore-trap.js'
 import { lunger } from '../parts/carnivore-lunge.js'
+import { lasher } from '../parts/carnivore-lash.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -23,4 +24,12 @@ defineFamily({
   height: [0.8, 3.2], palettes: DARK, skins: { plain: 3, mottled: 3, marbled: 2 }, nouns: ['lunger', 'striker', 'adder', 'gullet', 'reacher'],
   genes: { arms: [1, 7, 3, 'Necks', 'shape'], girth: [0.018, 0.028, 0.022, 'Neck width', 'shape'], tipSize: [0.85, 1.3], ...STRIKE, restless: [0.7, 1.4], breath: [0.2, 0.6], run: [0.4, 1], signal: [0.3, 0.8], train: [1, 3], sharp: [0.3, 0.8], throb: [0, 0.3], beat: [0, 0.15], tempo: [0.2, 0.5], spark: [0, 0.3], wave: [0, 0] },
   build: lunger,
+})
+
+defineFamily({
+  id: 'lasher', name: 'Lashers', habitat: 'thicket', echo: 'sundew tentacles and whip coral',
+  about: 'Whips furred with stalked drops of lit glue rise from a woody holdfast, their tips still rolled like fiddleheads. They feel the air for you, and whatever touches one, they all curl in on it.',
+  height: [0.7, 3], palettes: ['Blood moon', 'Ember reef', 'Mango shade', 'Toxic lime', 'Bruised plum', 'Copper dusk', 'Kelp forge', 'Royal rot', 'Night orchid', 'Hot spring', 'Salt rose', 'Coral noon', 'Sulphur vent'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['lash', 'whip', 'snare', 'tress', 'glue'],
+  genes: { arms: [8, 20, 13, 'Whips', 'shape'], girth: [0.014, 0.022, 0.018, 'Whip width', 'shape'], spread: [0.4, 1], shy: [0.85, 1], whole: [0.15, 0.4], coil: [0.6, 0.8], shut: [0, 0], duck: [0, 0.05], shrink: [0, 0.15], sink: [0, 0], bristle: [0, 0], snap: [0.45, 0.7], recover: [4, 10], ripple: [0.65, 0.9], sense: [0.6, 0.8], memory: [0, 0.3], flash: [0.6, 1], restless: [0.4, 1], dots: [0.4, 1], run: [0, 0.5], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.2], beat: [0, 0], throb: [0, 0], wave: [0, 0.4] },
+  build: lasher,
 })
