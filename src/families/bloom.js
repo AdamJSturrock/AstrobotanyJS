@@ -55,7 +55,7 @@ function ranked(ctx, m, n, L, { width = [0.22, 0.32], tilt = 1.15, reflex = [0.3
   const r = ctx.rng, a0 = r.range(0, TAU), shape = petalShape(r, { tip: r.pick(['round', 'point']), width: r.range(...width), at: r.range(0.45, 0.6), claw: 0.08, clawLen: 0.02, cup: r.range(0.06, 0.2), swirl: 0, curl: 0, twist: 0, ruffle: r.chance(0.3) ? 0.06 : 0, venation: 'pinnate', veins: r.int(6, 10), keel: 0.6, reflex: 0 })
   const pal = ctx.pal, ink = (s, y, v) => m.ink(lerp3(shade(pal.leafAt(0.08 + y * 0.5), 0.7 + 0.3 * Math.abs(s)), pal.top, v * 0.25), 0.5 + 0.5 * y).skin(0.35, 0.75, 0.1).glow()
   m.bind(0, 0)
-  for (let i = 0; i < n; i++) { const a = a0 + (i % 2) * Math.PI + r.range(-0.35, 0.35), k = 1 - 0.1 * i; petal(ctx, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, tilt * r.range(0.8, 1.1) - i * 0.06, ctx.height * 0.01, ctx.height * 0.005 * i), L * k * r.range(0.85, 1.1), { ...shape, reflex: r.range(...reflex) }, { paint: ink, phase: i * 0.21, sway: 0.05, nu: 10, nv: 14 }) }
+  for (let i = 0; i < n; i++) { const a = a0 + (i % 2) * Math.PI + r.range(-0.35, 0.35), k = 1 - 0.1 * i; petal(ctx, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, tilt * r.range(0.8, 1.1) - i * 0.06, ctx.height * 0.01, ctx.height * 0.005 * i), L * k * r.range(0.85, 1.1), { ...shape, reflex: r.range(...reflex) }, { paint: ink, phase: i * 0.21, sway: 0.05, nu: 10, nv: 14, stem: true }) }
 }
 /** Aerial roots crawling out over the ground, silver with green tips. */
 function roots(ctx, m, n) {
@@ -247,9 +247,9 @@ defineFamily({
       m.bind(0, 0)
       for (let i = 0; i < n; i++) {
         const k = i / n, a = i * GOLDEN, inner = 1 - k, ink = (s2, y, v) => { const b = 0.5 + 0.5 * Math.sin(y * bands * Math.PI + s2 * 0.5); m.ink(lerp3(shade(lerp3(pal.leafAt(0.1 + y * 0.3), pal.discAt(0.4), blush * (1 - k) * smooth01(y, 0.4, 0) ), 0.75 + 0.25 * b), pal.rim, b * 0.12), 0.5 + 0.5 * y).skin(0.35, 0.6).glow() }
-        petal(c, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, mix(1.2, 0.35, inner) + c.rng.range(-0.08, 0.08), H * 0.03, H * 0.005), H * mix(0.5, 0.32, inner) * c.rng.range(0.9, 1.1), { ...sh, reflex: mix(0.7, 0.15, inner) }, { paint: ink, phase: i * 0.13, sway: 0.04, nu: 5, nv: 12 })
+        petal(c, m, around({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }, a, mix(1.2, 0.35, inner) + c.rng.range(-0.08, 0.08), H * 0.03, H * 0.005), H * mix(0.5, 0.32, inner) * c.rng.range(0.9, 1.1), { ...sh, reflex: mix(0.7, 0.15, inner) }, { paint: ink, phase: i * 0.13, sway: 0.04, nu: 5, nv: 12, stem: true })
       }
-      m.at().skin(0.05, 1, 0.4).flex(0)
+      m.at().root([0, H * 0.035, 0], UP).skin(0.05, 1, 0.4).flex(0)
       surface(m, 16, 2, (u, v) => { const a = u * TAU, rr = H * 0.045 * v; return [Math.cos(a) * rr, H * 0.035, Math.sin(a) * rr] }, { loop: true, paint: () => m.ink(shade(pal.throat, 0.6), 0.5).glow(pal.glow, 0.5 * ctx.lit) })
     }
     // The highest few tips carry heads; the rest stay leafy shoots.

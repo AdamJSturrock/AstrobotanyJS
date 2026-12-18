@@ -11,6 +11,11 @@ import { COVERS, onStems } from './covers.js'
 export const UP = [0, 1, 0]
 export const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
+/** Write in world space into the part whose pivot is p on axis a. What is stuck on a part (a bead on a thread, a spine on a
+ *  bract) shares its pivot so the two move as one piece; a part drawn with surface() after a bare m.at() needs it too, or it
+ *  pivots on the plant's foot. Call m.at() after. */
+export const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+export const hold = (m, p, a = UP) => m.at(WORLD).root(p, a)
 
 // How the outline closes: superellipse powers [a, b], and how far along it the top edge cuts it off.
 const TIPS = { round: [2, 2, 1], point: [1.35, 1.1, 1], acute: [1, 0.65, 1], notch: [2, 2, 0.86], fork: [1.8, 1.5, 0.8], teeth: [2.4, 2.4, 0.9], square: [4, 3, 0.94] }
@@ -58,8 +63,10 @@ export function veinAt(o, s, y) {
  * One petal, sepal, bract or leaf on frame f. o from petalShape().
  * paint(s, y, vein, p) sets the brush: s -1..1 across, y 0..1 along, vein 0..1, p local point.
  * mirror -1 draws the mirror image, for two-sided flowers. sway: how far the tip drifts, in petal lengths.
+ * pivot: [point, axis] in world space when the petal belongs to a head that beats as one piece about its stalk.
+ * stem: a leaf, built as a stem round its midrib, so it bends and breathes but never beats like a head or slides through its neighbours.
  */
-export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16 } = {}) {
+export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16, pivot, stem = false } = {}) {
   const K = 28, W = Math.max(0.05, o.width), ph = phase * TAU
   const alpha = y => o.lift * smooth(o.clawLen * 0.5, o.clawLen + 0.15, y) + o.reflex * y ** 1.4 + o.curl * smooth(0.5, 1, y) ** 2
   const cl = [[0, 0, alpha(0)]]
@@ -75,8 +82,8 @@ export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror
     const t = o.twist * y, c = Math.cos(t), sn = Math.sin(t), X = x * c - z * sn, Z = x * sn + z * c, [Y0, Z0, a] = spine(y)
     return [X, Y0 + Math.sin(a) * Z, Z0 + Math.cos(a) * Z]
   }
-  m.at(f, size)
-  surface(m, ctx.k(nu, 4), ctx.k(nv, 5), (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
+  m.at(f, size); if (pivot) m.anchor(...pivot)
+  surface(m, ctx.k(nu, 4), ctx.k(nv, 5), (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); if (stem) m.root(local(0, y), [0, 1, 0], false); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
   m.at()
   // Where things sit on this petal later: (u 0..1 across, v 0..1 along) -> world point.
   return (u, v) => { const [s, y] = sy(u, v); return toWorld(f, mul(local(s, y), size)) }
@@ -197,7 +204,7 @@ export function leafInk(ctx, m, { light = 0, veinK = 0.35, lift = 0 } = {}) {
 export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5, nu = 12, nv = 16 } = {}) {
   const y = norm(add(add(mul(s.n, 1), mul(s.dir, up)), [0, 0.15, 0]))
   m.bind(s.flex, s.phase)
-  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv })
+  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv, stem: true })
 }
 
 /** A ring of leaves at the foot, arching out. */
@@ -206,7 +213,7 @@ export function rosette(ctx, m, n, L, shape, ink, { tilt = 1.1, r = 0, droop = 0
   m.bind(0, 0)
   for (let i = 0; i < n; i++) {
     const a = a0 + i * GOLDEN + rng.range(-0.2, 0.2), l = L * rng.range(0.7, 1.1) * (1 - 0.25 * (i / n)), t = tilt * rng.range(0.85, 1.1) - 0.25 * (i / n)
-    petal(ctx, m, around(f, a, t, r, L * 0.01), l, { ...shape, reflex: shape.reflex + droop * rng.range(0.7, 1.3), twist: rng.range(-0.25, 0.25) }, { paint: ink, phase: i * 0.13, sway: 0.06 })
+    petal(ctx, m, around(f, a, t, r, L * 0.01), l, { ...shape, reflex: shape.reflex + droop * rng.range(0.7, 1.3), twist: rng.range(-0.25, 0.25) }, { paint: ink, phase: i * 0.13, sway: 0.06, stem: true })
   }
 }
 
