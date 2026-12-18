@@ -12,6 +12,7 @@ import { review } from './review.js'
 const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let G = null, W = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
+let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
 // ---- growing the plant on show
 async function plant(genome, { frame = true, record = true, draft = false } = {}) {
@@ -43,16 +44,27 @@ const editorApi = {
 const save = (href, ext) => { el('a', { href, download: `${G.name.latin.toLowerCase().replace(/\s+/g, '-')}.${ext}` }).click(); if (href.startsWith('blob')) setTimeout(() => URL.revokeObjectURL(href), 5000) }
 
 // ---- view toolbar
+const svg = (tag, attrs = {}, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e }
+const bulb = () => svg('svg', { class: 'bulb', viewBox: '0 0 18 18', width: 15, height: 15, fill: 'none', 'aria-hidden': 'true' },
+  svg('g', { class: 'rays', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, svg('path', { d: 'M9 1.1v1.5M4.1 3.1l1.1 1.1M13.9 3.1l-1.1 1.1M2.1 8h1.5M14.4 8h1.5' })),
+  svg('path', { class: 'glass', d: 'M6.4 10.8a3.8 3.8 0 1 1 5.2 0c-.6.6-.9 1.2-1 2.1H7.4c-.1-.9-.4-1.5-1-2.1Z', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }),
+  svg('path', { d: 'M7.5 14.7h3M8.2 16.4h1.6', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round' }),
+)
+const rememberLights = on => { try { sessionStorage.setItem('astrobotany.lights', String(on)) } catch {} }
+const syncLights = () => { if (!lightsBtn) return; lightsBtn.setAttribute('aria-pressed', String(lights)); lightsBtn.title = lights ? 'Turn plant lights off (L)' : 'Turn plant lights on (L)' }
+function setLights(on, fade = true) { lights = !!on; rememberLights(lights); syncLights(); stage?.setLights(lights, fade) }
 function tools() {
   const pick = (label, list, now, set) => { const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: o, selected: o === now }))); return s }
   const paused = stage.clock.rate === 0, grow = mode === 'grow'
   const act = (label, list, go) => { const s = pick(label, [label, ...list], label, v => { if (v !== label) go(v); s.value = label }); return s }
-  const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(grow ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
+  const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.setGlow(v)], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(grow ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
   const more = el('details', { className: 'pop', open: tools.more }, el('summary', { textContent: 'Conditions' }), el('div', {}, ...sliders.map(a => slide(...a)))); more.ontoggle = () => tools.more = more.open
+  glowInput = more.querySelector('input[aria-label="Glow"]')
+  lightsBtn = el('button', { type: 'button', className: 'lights', 'aria-pressed': String(lights), 'aria-keyshortcuts': 'l', title: lights ? 'Turn plant lights off (L)' : 'Turn plant lights on (L)', onclick: () => setLights(!lights) }, bulb(), el('span', { textContent: 'Lights' }))
   $('tools').replaceChildren(...[
     el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...(W ? [button('World', () => { scene = 'World'; stage.planet(W); tools() }, { 'aria-pressed': String(scene === 'World'), title: `${W.title}'s own sky` })] : []), ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
     pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }), grow && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
-    grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more,
+    grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more, lightsBtn,
     button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }), paused && button('Step', () => { stage.clock.t += 0.1 }),
     grow && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }), grow && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
   ].filter(Boolean))
@@ -84,13 +96,16 @@ const openPlant = async g => { if (mode === 'review') { mode = 'grow'; document.
 
 addEventListener('keydown', e => {
   if (e.target.matches('input[type=text], input[type=search], input[type=number], select') || e.metaKey || e.ctrlKey) return
-  const k = e.key.toLowerCase(); if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'tab') return
+  const k = e.key.toLowerCase(); if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'l' && !e.altKey) { if (!e.repeat) setLights(!lights); return } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
   const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict() }, w: () => { judge(G, 'weak'); verdict() }, b: () => { judge(G, 'broken'); verdict() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {
-  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W })
+  stage = await createStage($('view'))
+  stage.onGlow((v, on) => { if (glowInput && +glowInput.value !== v) glowInput.value = v; if (on !== lights) { lights = on; rememberLights(lights); syncLights() } })
+  if (!lights) stage.setLights(false, false)
+  stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W })
   guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => mode === 'review' ? wall.show('family', id).then(guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }), current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => guide.draw(), 300) })
   stage.onFrame(() => {
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
