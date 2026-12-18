@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { bonepine, chimespire, pillargiant, scaletail, stackcypress, tierpine } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch, ribbongum } from '../parts/earthtrees-broad.js'
-import { banyan, fireleaf, jellyblossom } from '../parts/earthtrees-broad2.js'
+import { banyan, fireleaf, jellyblossom, silkpuff } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
 
 defineFamily({
@@ -138,4 +138,13 @@ defineFamily({
   genes: { girth: [0.016, 0.026], rings: [6, 11, 8, 'Tiers', 'shape'], whorl: [5, 7, 6, 'Arms per tier', 'shape'], spread: [0.3, 0.48, 0.38, 'Arm length', 'shape'], skirt0: [0.15, 0.3, 0.22, 'Bare trunk', 'shape'], shape: [0.7, 1.3, 1, 'Taper', 'shape'],
     ring: [0.6, 1], wave: [0.3, 0.8], signal: [0.15, 0.35], run: [0, 0.3], restless: [0, 0.1], breath: [0, 0.15], beat: [0, 0], spark: [0, 0.2], rootCount: [4, 7] },
   build: tierpine,
+})
+
+defineFamily({
+  id: 'silktree', poster: 3, name: 'Silkpuffs', habitat: 'canopy', echo: 'Persian silk tree',
+  about: 'A low vase of spreading limbs holding a flat roof of feathery fronds, layer over layer. On top stand pompoms of fine threads, each thread lit at its end, and lights run out along them all evening.',
+  height: [3, 8], skins: { plain: 3, mottled: 1 }, roots: { sprawl: 3, none: 1 }, nouns: ['silk', 'puff', 'mimosa', 'feather', 'tassel'],
+  genes: { girth: [0.035, 0.055], bole: [0.2, 0.32, 0.26, 'Trunk', 'shape'], reach: [0.3, 0.42, 0.36, 'Limb length', 'shape'], fronds: [170, 280, 220, 'Fronds', 'cover'], frond: [0.12, 0.18, 0.15, 'Frond length', 'cover'], puff: [0.045, 0.07, 0.055, 'Pompom size', 'tips'], bloom: [0.5, 1, 0.75, 'Pompoms', 'tips'],
+    dots: [0.5, 1], run: [0.2, 0.6], signal: [0.3, 0.7], train: [2, 5], restless: [0.4, 1], wave: [0.2, 0.6], shy: [0.5, 1.2], breath: [0, 0.2], beat: [0, 0.2], rootCount: [4, 8] },
+  build: silkpuff,
 })

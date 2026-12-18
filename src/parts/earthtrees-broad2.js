@@ -151,3 +151,59 @@ export function fireleaf(ctx, m) {
   for (let i = 0, n = ctx.count(Math.round(g.falling * 1.2)); i < n; i++) { const a = rng.range(0, TAU), r = crownR * 1.1 * Math.sqrt(rng.next()), p = [Math.cos(a) * r, H * 0.004, Math.sin(a) * r], b = rng.range(0, TAU), y = norm([Math.cos(b), 0.08, Math.sin(b)]), fr = { o: p, y, z: UP, x: norm(cross(y, UP)) }; m.bind(0, 0); flameleaf(ctx, m, fr, Ls * rng.range(0.6, 1), { ...o, lick: 0.05 }, rng.next(), rng.range(0.05, 0.5), fire) }
   m.at()
 }
+
+const THREAD = [[1, 0], [0.55, 8], [0.45, 18], [2.1, 20.5], [1.8, 22], [0, 23]]
+/** A pompom: a burst of fine threads from a small lit heart, each swelling to a lit bead at its end; the heart sits in a cup of bracts. */
+function pompom(ctx, m, q, c, R, ph, o) {
+  const { pal, rng } = ctx, up = norm(add(UP, mul(rng.dir(), 0.25))), n = ctx.count(o.threads) + 8, A = R * 0.35
+  m.at().bind(q.flex, q.phase); tube(m, [q.p, add(mad(q.p, sub(c, q.p), 0.5), [0, R * 0.2, 0]), c], { sides: 4, radius: t => R * 0.05 * (1.2 - t * 0.4), paint: t => m.flex(A, t * 0.3, ph).skin(0.3, 0.4).ink(pal.stemAt(0.75 + t * 0.2)).glow() })
+  m.root(c, up, true); m.held = true
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, d = norm(add(mul(around(up, a), 0.8), mul(up, 0.4))); turned(m, mad(c, up, -R * 0.06), d, R * 0.05, [[0.5, 0], [1, 1], [0.6, 2.2], [0, 3]], { sides: 4, paint: v => m.flex(A, 0.3, ph).skin(0.4, 0.5).ink(pal.leafAt(0.3 + v * 0.3)).glow() }) }
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i + 0.5) / n * (1 + o.full), rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, d0 = norm(add(add(mul(around(up, a), rr), mul(up, y)), mul(rng.dir(), 0.08))), len = R * rng.range(0.85, 1.1), s = len / 23
+    turned(m, c, d0, s, THREAD, { sides: 3, bend: v => mul(DOWN, len * o.droop * v * v), paint: v => m.flex(A + len * 0.15, 0.3 + v * 0.7, ph + i * 0.003).skin(0.7, 0.5).ink(v < 0.85 ? pal.threadAt(0.15 + v * 0.6) : pal.tip, 0.7 + 0.3 * v).glow(v > 0.85 ? pal.glow2 : pal.glow, (v > 0.85 ? 1 : 0.15 + v * v * 0.6) * ctx.lit) })
+  }
+  turned(m, mad(c, up, -R * 0.08), up, R * 0.09, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(A, 0.3, ph).skin(0.6, 0.7).ink(pal.throat).glow(pal.glow, 0.6 * ctx.lit) })
+  m.held = false
+}
+
+/** A feathery frond lying level: a rachis, paired pinnae, each pinna a narrow strip of tiny leaflets drawn as a saw edge. */
+function frond(ctx, m, q, d, L, ph) {
+  const { pal, rng } = ctx, side = norm(cross(d, UP)), np = ctx.count(11) + 3, A = L * 0.2, at = t => add(mad(q.p, d, L * t), [0, -L * 0.12 * t * t, 0]), tone = rng.range(-0.08, 0.08)
+  m.at().bind(q.flex, q.phase).root(q.p, d); m.held = true
+  tube(m, line(ctx.k(8, 4), at), { sides: 4, cap: 'none', radius: t => L * 0.012 * (1 - t * 0.6), paint: t => m.flex(A, t, ph).skin(0.3, 0.4).ink(pal.stemAt(0.7 + t * 0.2)).glow() })
+  for (let i = 0; i < np; i++) for (const e of [-1, 1]) {
+    const t = mix(0.1, 0.97, (i + 0.5) / np), b = at(t), l = L * 0.36 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.85)) ** 0.7, pd = norm(add(mul(side, e), mul(d, 0.55))), w = l * 0.2, n2 = norm(cross(pd, UP))
+    surface(m, 2, ctx.k(5, 3), (u, v) => { const x = (u - 0.5) * 2, saw = 0.55 + 0.45 * Math.abs(Math.sin(v * 9 * Math.PI)), wd = w * saw * (1 - v * 0.6); return add(add(mad(b, pd, l * v), mul(n2, x * wd)), [0, -l * 0.08 * v * v + Math.abs(x) * wd * 0.25, 0]) }, { thin: true, paint: (u, v) => m.flex(A, t, ph).skin(0.75, 0.5).ink(pal.leafAt(clamp(0.2 + tone + v * 0.35 + t * 0.2)), 0.55 + 0.45 * v).glow(pal.glow, smooth(0.9, 1, v) * 0.15 * ctx.lit) })
+  }
+  m.held = false
+}
+
+/** Silkpuffs: a low vase of spreading limbs, a flat roof of feathery fronds in layers, and pompoms of lit threads standing on top. */
+export function silkpuff(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ umbrella: 4, vase: 2, multi: 2 })), G = new Grower(rng), r0 = H * g.girth, o = ctx.once('puff', r => ({ threads: r.int(60, 90), full: r.range(0.3, 0.9), droop: r.range(0, 0.25) }))
+  const stems = plan === 'multi' ? rng.int(2, 4) : 1, tilt0 = { umbrella: 1.05, vase: 0.65, multi: 0.85 }[plan], top = H * 0.86
+  const fork = (from, d, L, r, level) => {
+    const last = level >= 3, b = G.limb(from.p, d, L, { r0: r, r1: r * (last ? 0.4 : 0.66), steps: 6, wander: 0.35, rise: level >= 2 ? 0.3 : 0.12, depth: level, from, tip: last })
+    if (last) return
+    const end = b.nodes[b.nodes.length - 1]
+    for (let i = 0, k = rng.int(2, 3); i < k; i++) { const s = around(b.dir, rng.range(0, TAU)); let dd = norm(add(mul(b.dir, 0.75), mul(s, 0.8))); if (end.p[1] > top * 0.8) dd = norm([dd[0], Math.min(dd[1], 0.35), dd[2]]); fork(end, dd, L * rng.range(0.62, 0.8), r * 0.68, level + 1) }
+  }
+  for (let k = 0; k < stems; k++) {
+    const a = rng.range(0, TAU), lean = stems > 1 ? 0.3 : rng.range(0, 0.12), b0 = stems > 1 ? [Math.cos(a) * r0 * 1.2, 0, Math.sin(a) * r0 * 1.2] : [0, 0, 0]
+    const trunk = G.limb(b0, [Math.cos(a) * Math.sin(lean), Math.cos(lean), Math.sin(a) * Math.sin(lean)], H * g.bole, { r0: r0 * (stems > 1 ? 0.75 : 1), r1: r0 * 0.7, steps: 8, wander: 0.3, flare: 0.6, tip: false }), e = trunk.nodes[trunk.nodes.length - 1]
+    for (let i = 0, n = stems > 1 ? 2 : rng.int(3, 5); i < n; i++) { const b = a + i / n * TAU + rng.range(-0.3, 0.3), t = tilt0 * rng.range(0.85, 1.15); fork(e, [Math.cos(b) * Math.sin(t), Math.cos(t), Math.sin(b) * Math.sin(t)], H * g.reach * rng.range(0.85, 1.15), r0 * 0.62, 1) }
+  }
+  const sk = G.done()
+  stock.roots(ctx, m, sk)
+  m.skin(0.25, 0.4)
+  for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 12, color: (t, T, a, p) => ctx.mark(pal.stemAt(0.1 + T * 0.75), p, T).map(x => x * (0.85 + 0.15 * Math.sin(p[1] * 40 + a))) })
+  // The roof: fronds held level all over the outer wood.
+  const fine = sk.limbs.filter(l => l.depth >= 2), nf = ctx.count(Math.round(g.fronds)), Lf = H * g.frond, before = m.triangles
+  for (let i = 0; i < nf; i++) { const l = fine[i % fine.length], q = on(l, rng.range(0.2, 1)), d = norm([q.dir[0] + rng.range(-1, 1), rng.range(-0.08, 0.1), q.dir[2] + rng.range(-1, 1)]); frond(ctx, m, q, d, Lf * rng.range(0.75, 1.2), q.phase + i * 0.01) }
+  // Pompoms on top, on short stalks from the twig ends, as many as the budget left by the roof allows.
+  const Rp = H * g.puff
+  const cap = Math.min(ctx.count(64), Math.max(8, Math.floor((290000 * Math.max(0.12, ctx.detail) - m.triangles) / 3300))), each = Math.min(3, cap / Math.max(1, sk.tips.length * g.bloom)); let made = 0
+  sk.tips.forEach((t, i) => { for (let k = 0, n = Math.max(1, Math.round(each * rng.range(0.6, 1.4))); k < n; k++) { if (!rng.chance(g.bloom) || made++ >= cap) continue; const c = add(t.p, add(mul(around(UP, rng.range(0, TAU)), Rp * rng.range(0, 1.2)), [0, Rp * rng.range(0.6, 1.4), 0])); pompom(ctx, m, { p: t.p, flex: t.flex, phase: t.phase }, c, Rp * rng.range(0.75, 1.15), t.phase + k * 0.1, o) } })
+  m.at()
+}
