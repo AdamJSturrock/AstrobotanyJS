@@ -41,16 +41,19 @@ const ACROSS = { 2: [-1, 0, 1], 4: [-1, -0.82, 0, 0.82, 1], 6: [-1, -0.86, -0.45
  * A blade or strap along a path. width(t) half width in metres, side: the across direction at the root (kept square to the path),
  * fold: V keel as a share of the half width (edges lift), cup: rounded section, twist: radians root to tip, cols 2 | 4 | 6.
  * paint(e, t, p, n, x) with e 0 on the midrib .. 1 at the margin, x -1..1 across. Returns its rows; rows.edge(t, x) finds a point on it.
+ * stem: the blade is the plant's own body (a grass leaf from the soil), so it swells about its midrib like a stem and what
+ * sits on it rides it; otherwise a loose blade is a part that grows from its foot.
  */
-export function blade(m, pts, { width, side, fold = 0, cup = 0, twist = 0, cols = 4, paint, thin = true, wave }) {
+export function blade(m, pts, { width, side, fold = 0, cup = 0, twist = 0, cols = 4, paint, thin = true, wave, stem = false }) {
   const fs = frames(pts), X = ACROSS[cols]; let s = side
+  if (!m.held && !stem) m.root(fs[0].o, fs[0].y)
   const rows = fs.map(f => { s = norm(sub(s, mul(f.y, dot(s, f.y)))); const w = twist ? rotate(s, f.y, twist * f.t) : s; return { o: f.o, w, n: cross(w, f.y), t: f.t, W: width(f.t) } })
   const nv = rows.length - 1
   rows.edge = (t, x) => { const r = rows[Math.round(clamp(t) * nv)], k = r.W * x, h = r.W * Math.abs(x) * fold; return { p: [r.o[0] + r.w[0] * k + r.n[0] * h, r.o[1] + r.w[1] * k + r.n[1] * h, r.o[2] + r.w[2] * k + r.n[2] * h], w: r.w, n: r.n } }
   surface(m, cols, nv, (u, v) => {
     const r = rows[Math.round(v * nv)], x = X[Math.round(u * cols)], k = r.W * x, h = r.W * (Math.abs(x) * fold + x * x * cup + (wave ? wave(x, r.t) : 0))
     return [r.o[0] + r.w[0] * k + r.n[0] * h, r.o[1] + r.w[1] * k + r.n[1] * h, r.o[2] + r.w[2] * k + r.n[2] * h]
-  }, { thin, paint: paint && ((u, v, p, n) => { const x = X[Math.round(u * cols)]; paint(Math.abs(x), rows[Math.round(v * nv)].t, p, n, x) }) })
+  }, { thin, paint: (paint || stem) && ((u, v, p, n) => { const x = X[Math.round(u * cols)], j = Math.round(v * nv); if (stem) m.root(rows[j].o, fs[j].y, false); paint?.(Math.abs(x), rows[j].t, p, n, x) }) })
   return rows
 }
 
@@ -71,11 +74,13 @@ export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 
   back()
   return b
 }
-/** Enter frame f inside whatever frame the mesh is in now (an organ's, say); returns a function that steps back out. */
+/** Enter frame f inside whatever frame the mesh is in now (an organ's, say); returns a function that steps back out.
+ *  Inside an organ the leaf keeps the organ's pivot, so the two beat and grow as one body. */
 function inside(m, f) {
-  const pf = m.f, pk = m.k
+  const pf = m.f, pk = m.k, held = m.held, r = [...m.r], part = m.part
   m.at({ o: m.world(f.o), x: m.worldDir(f.x), y: m.worldDir(f.y), z: m.worldDir(f.z) }, pk)
-  return () => m.at(pf, pk)
+  if (held) { m.r = r; m.part = part }
+  return () => { m.at(pf, pk); if (held) { m.r = r; m.part = part } }
 }
 
 /**
