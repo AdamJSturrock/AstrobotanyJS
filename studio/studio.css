@@ -186,8 +186,9 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 
 /* Narrow phone sliders (<= 700 px) and phone landscape side drawers: full-width slider on its own row */
 @media (max-width: 700px), (max-width: 960px) and (max-height: 540px) and (orientation: landscape) {
-  .slider { grid-template-columns: 44px 1fr 68px; grid-template-rows: auto auto; gap: 2px 6px; padding: 4px 0 }
-  .slider input[type=range] { grid-column: 1 / -1; height: 44px }
+  body .slider { grid-template-columns: 44px 1fr 68px; grid-template-rows: auto auto; gap: 2px 6px; padding: 4px 0 }
+  body .slider input[type=range] { grid-column: 1 / -1; grid-row: 2; height: 44px }
+  body .slider > :last-child { grid-column: 3; grid-row: 1; justify-self: end } /* the number sits at the end of its name row */
 }
 
 /* Portrait tablets (701-900 px wide, > 540 px tall): side drawers one at a time, single-row actions bar in #south */
