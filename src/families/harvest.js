@@ -3,6 +3,7 @@ import { defineFamily } from './registry.js'
 import { grainfield } from '../parts/harvest-grain.js'
 import { orchardball } from '../parts/harvest-orchard.js'
 import { vinerow } from '../parts/harvest-vine.js'
+import { gourdfield } from '../parts/harvest-gourd.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -30,4 +31,12 @@ defineFamily({
   height: [1.6, 3.2], skins: { plain: 3, mottled: 2, banded: 1 }, palettes: RICH, nouns: ['vine', 'trellis', 'arbour', 'bine', 'pergola', 'row'],
   genes: { girth: [0.018, 0.03, 0.024, 'Trunk width', 'shape'], spread: [0.3, 1], fruit: [8, 22, 14, 'Bunches', 'tips'], tipSize: [0.8, 1.25], restless: [0.5, 1.3], shy: [0.3, 1], run: [0.3, 0.8], signal: [0.15, 0.4], train: [1.5, 3.5], dots: [0, 0.5], spark: [0, 0.5], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0], veins: [0.3, 0.7] },
   build: vinerow,
+})
+
+defineFamily({
+  id: 'gourdfield', poster: 22, name: 'Gourdfields', habitat: 'meadow', echo: 'pumpkins, melons and squash',
+  about: 'One crown sends runners out over the ground in every direction. Great crinkled leaves stand up on stalks like umbrellas, and in their shade the fruit swells, ribbed or netted or striped, until some of it splits and the lit flesh shows.',
+  height: [0.5, 1.3], skins: { plain: 3, mottled: 2, spotted: 1 }, palettes: RICH, nouns: ['gourd', 'patch', 'pumpkin', 'squash', 'melon', 'calabash'],
+  genes: { arms: [3, 6, 4, 'Runners', 'shape'], spread: [0.3, 1], wander: [0.2, 0.8], girth: [0.016, 0.026, 0.02, 'Runner width', 'shape'], fruit: [3, 8, 5, 'Fruit', 'tips'], cracked: [0, 0.4, 0.2, 'Split fruit', 'tips'], leafSize: [0.8, 1.2, 1, 'Leaf size', 'cover'], tipSize: [0.8, 1.25], breath: [0.2, 0.6], run: [0.5, 1], signal: [0.1, 0.35], train: [1, 2.5], sharp: [0.3, 0.8], restless: [0, 0.3], shy: [0.4, 1.4], veins: [0.4, 0.9], throb: [0, 0.3], beat: [0, 0], ring: [0, 0], spark: [0, 0], dots: [0, 0.4], wave: [0, 0] },
+  build: gourdfield,
 })
