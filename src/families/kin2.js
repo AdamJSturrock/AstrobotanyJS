@@ -248,7 +248,7 @@ kin2('Mediterranean Olive', {
     const { T, A, sp, rng, H, look } = k
     if (look.hollow) {
       k.wood(l => l === T.trunk); k.leaves()
-      STEMS.lattice({ ...ctx, rng: rng.fork('cage'), g: { ...ctx.g, holes: look.holes } }, m, { limbs: [T.trunk] }, { open: 1 })
+      STEMS.lattice({ ...ctx, detail: Math.min(ctx.detail, 0.6), rng: rng.fork('cage'), g: { ...ctx.g, holes: look.holes } }, m, { limbs: [T.trunk] }, { open: 1 }) // a coarser net keeps the cage inside the time budget
       const N = ctx.k(16, 8), core = Array.from({ length: N + 1 }, (_, i) => { const q = pt(T.trunk, 0.92 * i / N); return { p: q.p, q } })
       hug(ctx, m, core, t => t < 1e-6 ? 0 : core[Math.round(t * N)].q.r * 0.3, (t, p) => m.skin(0.6, 0.7).ink(ctx.pal.discAt(0.3 + 0.5 * t)).glow(ctx.pal.glow, (0.4 + 0.4 * A) * ctx.lit), { sides: 8 })
     } else k.earth()
@@ -304,13 +304,13 @@ kin2('Quaking Aspen', {
   name: 'Shiverclones', nouns: ['clone', 'shiver', 'quiver', 'stand', 'grove'],
   about: 'Slender white trunks whose round leaves tremble on flat stalks at the faintest air, and which are all one tree, risen from a single root, as an aspen stand covers a mountainside. Further gone, the stand is joined above ground by lit roots, the leaves turn to clear discs that wink as they shiver, and the whole clone trembles together.',
   genes: { restless: [1.2, 2], tempo: [0.8, 1.4], spark: [0.2, 0.6], breath: [0, 0.2] },
-  morph: r => ({ clones: r.chance(0.85) ? r.int(2, 5) : 0, gap: r.range(0.12, 0.3), yaw: r.range(0, TAU) }),
+  morph: r => ({ clones: r.chance(0.85) ? r.int(2, 4) : 0, gap: r.range(0.12, 0.3), yaw: r.range(0, TAU) }),
   build(ctx, m, k) {
     const { T, A, sp, rng, H, look } = k; k.earth()
     const r = rng.fork('clones'), R0 = T.trunk.nodes[0].r
     for (let i = 0; i < look.clones; i++) {
       const a = look.yaw + (i + r.range(-0.3, 0.3)) / look.clones * TAU, d = H * look.gap * r.range(0.7, 1.3), off = [Math.cos(a) * d, 0, Math.sin(a) * d], h = H * r.range(0.45, 0.85)
-      clone(ctx, m, sp, A, { height: h, off, key: 'clone' + i, budget: 0.3 })
+      clone(ctx, m, sp, A, { height: h, off, key: 'clone' + i, budget: 0.22 })
       cord(ctx, m, [Math.cos(a) * R0 * 0.7, 0, Math.sin(a) * R0 * 0.7], off, Math.max(R0 * 0.25, H * 0.002), { ph: i / look.clones, glow: 0.1 + 0.6 * A, hump: 0.25 })
     }
   },
