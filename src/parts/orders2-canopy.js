@@ -119,7 +119,8 @@ export const wheelLook = r => ({ spokes: r.int(24, 44), rim: r.chance(0.6), stac
 function wheel(ctx, m, F, R, o, flex0) {
   const pal = ctx.pal, n = Math.round(ctx.count(o.spokes) * (o.share ?? 1)) + 4, hr = R * o.hub, a0 = ctx.rng.range(0, TAU)
   m.at(F, R)
-  surface(m, ctx.k(20, 10), ctx.k(6, 3), (u, v) => { const a = u * TAU, b = v * Math.PI / 2; return [Math.cos(a) * Math.cos(b) * o.hub, Math.sin(b) * o.hub * 0.6, Math.sin(a) * Math.cos(b) * o.hub] }, { loop: true, paint: (u, v) => m.flex(0.02, 0, u).skin(0.45, 0.6).ink(mixc(pal.throat, pal.discAt(0.5), v), 0.6 + 0.4 * v).glow(pal.glow, v * 0.4 * ctx.lit) })
+  // The hub is a lens, shallow underneath, so from below it is closed round the stalk that goes into it.
+  surface(m, ctx.k(20, 10), ctx.k(9, 5), (u, v) => { const a = u * TAU, b = (v - 1 / 3) * 0.75 * Math.PI; return [Math.cos(a) * Math.cos(b) * o.hub, Math.sin(b) * o.hub * (b < 0 ? 0.25 : 0.6), Math.sin(a) * Math.cos(b) * o.hub] }, { loop: true, paint: (u, v) => { const w = clamp(v * 1.5 - 0.5); m.flex(0.02, 0, u).skin(0.45, 0.6).ink(mixc(pal.throat, pal.discAt(0.5), w), 0.6 + 0.4 * w).glow(pal.glow, w * 0.4 * ctx.lit) } })
   for (let i = 0, k = Math.max(5, ctx.count(10)); i < k; i++) { const a = i / k * TAU; turned(m, [Math.cos(a) * o.hub * 0.65, o.hub * 0.4, Math.sin(a) * o.hub * 0.65], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.05, PROFILES.bead, { sides: 5, paint: v => m.flex(0.03, 0.2, i / k).ink(pal.nubAt(0.3 + v * 0.5)).glow(pal.glow2, v * 0.4 * ctx.lit) }) }
   for (let i = 0; i < n; i++) {
     const a = a0 + i / n * TAU, c = Math.cos(a), s = Math.sin(a), pts = Array.from({ length: 6 }, (_, j) => { const t = j / 5, r = mix(o.hub * 0.9, 1, t); return [c * r, o.hub * 0.25 + o.arch * Math.sin(Math.PI * t * 0.8) + (j === 5 ? 0 : 0), s * r] })
