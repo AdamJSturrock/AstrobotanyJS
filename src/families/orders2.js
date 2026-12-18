@@ -1,6 +1,7 @@
 // Families of team orders2: the rosid orders, and a few of their neighbours, as they grew somewhere else. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { fractalhead } from '../parts/orders2-head.js'
+import { gourdling } from '../parts/orders2-vine.js'
 
 defineFamily({
   id: 'fractalhead', name: 'Fractalheads', habitat: 'meadow', echo: 'romanesco and cauliflower',
@@ -8,4 +9,13 @@ defineFamily({
   height: [0.5, 1.6], skins: { plain: 6, mottled: 1, marbled: 1 }, nouns: ['head', 'spire', 'whorl', 'cone', 'helix', 'curd'],
   genes: { cone: [0.45, 1, 0.75, 'Pointed', 'shape'], heads: [4, 13, 8, 'Heads', 'shape'], florets: [0.75, 1.1, 1, 'Florets', 'tips'], breath: [0.1, 0.5], beat: [0.1, 0.4], tempo: [0.12, 0.35], ring: [0.5, 1], signal: [0.15, 0.45], train: [1, 3], sharp: [0.4, 0.9], spark: [0, 0.3], run: [0, 0.4], shy: [0.3, 1.2], restless: [0, 0.1], wave: [0, 0.3], veins: [0.2, 0.6] },
   build: fractalhead,
+})
+
+defineFamily({
+  id: 'gourdling', name: 'Gourdlings', habitat: 'thicket', echo: 'gourds, squashes and luffas',
+  about: 'Vines that crawl, loop and rope themselves into posts, carrying gourds of every build. The gourds keep a heartbeat, and the ripest split along their seams and show a lit core.',
+  height: [0.8, 2.4], skins: { plain: 4, mottled: 2, spotted: 1, banded: 1 }, nouns: ['gourd', 'vine', 'calabash', 'squash', 'creeper', 'lantern'],
+  genes: { girth: [0.008, 0.015], vines: [3, 7, 5, 'Vines', 'shape'], gourds: [4, 14, 8, 'Gourds', 'tips'], fruit: [0.3, 0.55, 0.4, 'Fruiting', 'tips'], split: [0.1, 0.45, 0.25, 'Split open', 'tips'], leafy: [0.7, 1.3, 1, 'Leafiness', 'cover'], leafSize: [0.09, 0.15, 0.12, 'Leaf size', 'cover'],
+    throb: [0.2, 0.6], tempo: [0.3, 0.8], restless: [0.4, 1.2], run: [0.3, 0.8], train: [2, 5], signal: [0.2, 0.6], breath: [0, 0.3], beat: [0, 0], spark: [0, 0.4], veins: [0.2, 0.6], shy: [0, 1], wave: [0, 0.2] },
+  build: gourdling,
 })
