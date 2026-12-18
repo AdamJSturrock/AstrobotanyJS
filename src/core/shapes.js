@@ -52,11 +52,31 @@ export function frames(path) {
 }
 
 /**
+ * A cross-section with square corners (square 0 round .. 1 square, a superellipse) or few flat faces (facets: how many), as unit
+ * points round a loop of the same area as the unit circle; null for a plain circle. Corners are doubled, so faces shade flat.
+ * at(i, turn) -> [x, z, angle] for column i, the whole outline turned by `turn`.
+ */
+export function outline(sides, square = 0, facets = 0) {
+  if (facets >= 3) {
+    const k = Math.round(facets), per = Math.max(1, Math.round(sides / k)), R = Math.sqrt(TAU / (k * Math.sin(TAU / k))), cols = k * (per + 1)
+    return { cols, at(i, turn = 0) { i = (i % cols + cols) % cols; const j = Math.floor(i / (per + 1)), s = (i % (per + 1)) / per, a0 = j / k * TAU + turn, a1 = a0 + TAU / k; return [mix(Math.cos(a0), Math.cos(a1), s) * R, mix(Math.sin(a0), Math.sin(a1), s) * R, (j + s) / k * TAU] } }
+  }
+  if (square > 0) {
+    const e = 1 - 0.94 * clamp(square), cols = Math.max(8, Math.ceil(sides / 8) * 8), pt = a => { const c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e] }
+    let area = 0; for (let i = 0; i < 64; i++) { const p = pt(i / 64 * TAU), q = pt((i + 1) / 64 * TAU); area += (p[0] * q[1] - q[0] * p[1]) / 2 }
+    const K = Math.sqrt(Math.PI / area)
+    return { cols, at(i, turn = 0) { const a = i / cols * TAU, [x, z] = pt(a), c = Math.cos(turn) * K, s = Math.sin(turn) * K; return [x * c - z * s, x * s + z * c, a] } }
+  }
+  return null
+}
+
+/**
  * Tube along a path.
  * radius(t) -> metres. section(a, t) -> radius multiplier round the angle (ribs, flutes, scales). flat: 1 round .. 0.1 strap.
  * paint(t, a, p, n) sets brush state. cap: 'round' | 'point' | 'none'.
+ * square 0..1 and facets (flat faces, 3 and up) cut the section as outline() does; left out they come from m.angular, if a family set it.
  */
-export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, keepRoot = false } = {}) {
+export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, keepRoot = false, square = m.angular?.square ?? 0, facets = m.angular?.facets ?? 0 } = {}) {
   let fs = path[0].o ? path : frames(path)
   if (!m.held && !keepRoot) m.root(fs[0].o, fs[0].y) // a loose tube grows out of its own first point
   const R = fs.map(f => radius(f.t)), rows = fs.map((f, i) => ({ f, r: R[i], t: f.t }))
@@ -64,7 +84,11 @@ export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat =
     const e = fs[fs.length - 1], r = R[R.length - 1]
     if (r > 1e-5) for (const [d, k] of [[0.55, 0.83], [0.9, 0.44], [1, 0]]) rows.push({ f: { ...e, o: mad(e.o, e.y, r * d) }, r: r * k, t: 1 })
   } else if (cap === 'point') { const e = fs[fs.length - 1], r = R[R.length - 1]; rows.push({ f: { ...e, o: mad(e.o, e.y, r * 2) }, r: 0, t: 1 }) }
-  const nv = rows.length - 1
+  const nv = rows.length - 1, ring = square > 0 || facets >= 3 ? outline(sides, square, facets) : null
+  if (ring) return surface(m, ring.cols, nv, (u, v) => {
+    const { f, r, t } = rows[Math.round(v * nv)], [x, z, a] = ring.at(Math.round(u * ring.cols), twist * t), k = r * (section ? section(a, t) : 1), c = x * k, s = z * k * flat
+    return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
+  }, { loop: true, thin, paint: paint && ((u, v, p, n) => paint(rows[Math.round(v * nv)].t, ring.at(Math.round(u * ring.cols))[2], p, n)) })
   return surface(m, sides, nv, (u, v) => {
     const { f, r, t } = rows[Math.round(v * nv)], a = u * TAU + twist * t, k = r * (section ? section(u * TAU, t) : 1), c = Math.cos(a) * k, s = Math.sin(a) * k * flat
     return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
