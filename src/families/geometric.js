@@ -4,7 +4,7 @@ import '../parts/angular.js'
 import { cubebloom } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
 import { orbfield } from '../parts/geometric-solid.js'
-import { polybloom } from '../parts/geometric-poly.js'
+import { polybloom, tetrabush } from '../parts/geometric-poly.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -49,4 +49,13 @@ defineFamily({
   genes: { arms: [1, 5, 3, 'Flowers', 'shape'], open: [0.25, 1, 0.7, 'Open', 'tips'], tipSize: [0.8, 1.3], girth: [0.008, 0.014], leafSize: [0.08, 0.16, 0.12, 'Leaf size', 'cover'], spread: [0.2, 1],
     beat: [0.2, 0.6], breath: [0, 0.4], shy: [0.3, 1.2], tempo: [0.15, 0.4], run: [0.3, 0.8], ring: [0.3, 0.8], wave: [0.3, 0.8], signal: [0.15, 0.4], spark: [0, 0.3] },
   build: polybloom,
+})
+
+defineFamily({
+  id: 'tetrabush', poster: 41, name: 'Tetrabushes', habitat: 'thicket', echo: 'quartz clusters and tumbleweed thorns',
+  about: 'Tetrahedra grown on tetrahedra: a bush of tinted glass cells, a column that twists into a helix as its cells stack face to face, or a crown that splits itself in four, again and again. A light sits in every large cell.',
+  height: [0.5, 3], skins: { plain: 1 }, roots: { none: 2, web: 2 }, nouns: ['thorn', 'shard', 'prism', 'tangle', 'glassbush'],
+  genes: { levels: [3, 4.4, 3.6, 'Generations', 'shape'],
+    run: [0.5, 1], signal: [0.2, 0.6], train: [1.5, 4], sharp: [0.4, 0.9], spark: [0.2, 0.6], breath: [0, 0.3], beat: [0, 0.3], tempo: [0.15, 0.4], restless: [0, 0], ring: [0, 0] },
+  build: tetrabush,
 })

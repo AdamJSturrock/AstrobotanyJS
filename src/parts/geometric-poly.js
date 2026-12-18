@@ -80,3 +80,58 @@ function leaf(ctx, m, f, L, o, ph, a) {
     surface(m, N, N, (u, v) => { const p = add(mad(base, sub(mid, base), u * (1 - v)), mul(sub(tip, base), v)); return p }, { thin: true, paint: (u, v) => m.bind(0.5, ph).flex(L * 0.15, v, ph + s * 0.1).skin(0.6, 0.5).ink(pal.leafAt(clamp(0.2 + v * 0.6 + (1 - u) * 0.15))).glow(pal.glow, smooth(0.85, 1, 1 - u) * (0.3 + 0.4 * v) * ctx.lit) })
   }
 }
+
+/** One glass tetrahedron from its corners: tinted faces, lit struts, a light inside. skip: the face (index of the corner it lacks) that is shared. */
+function tetra(ctx, m, v, o, t, ph, skip = -1, root = null) {
+  const { pal, rng } = ctx, c = mul(add(add(v[0], v[1]), add(v[2], v[3])), 0.25), e = dist(v[0], v[1]), piv = root ?? c, flex = 0.05 + t * 0.75, tone = clamp(0.2 + t * 0.6 + rng.range(-0.1, 0.1))
+  for (let f = 0; f < 4; f++) { if (f === skip) continue; const q = [0, 1, 2, 3].filter(i => i !== f).map(i => v[i]), fc = mul(add(add(q[0], q[1]), q[2]), 1 / 3), n = norm(sub(fc, c)), F = { ...frame(fc, n, sub(q[0], fc)) }; plate(ctx, m, F, 3, dist(q[0], fc) * 0.97, 0.03, (top, edge) => m.anchor(piv, n).bind(flex, ph).flex(0).skin(0.78 - edge * 0.3, 1, 0.35).ink(o.tint ? pal.backAt(tone) : pal.stemAt(0.3 + tone * 0.7)).glow(pal.glow, edge * 0.15 * ctx.lit), true) }
+  const w = e * o.strut
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { m.at().anchor(piv, UP); m.held = true; tube(m, [v[i], v[j]], { sides: ctx.sides(6), cap: 'none', radius: () => w, paint: s => m.bind(flex, ph).flex(0, s, ph).skin(0.3, 0.8, 0.4).ink(pal.stemAt(0.25 + t * 0.6)).glow(pal.glow, (0.08 + 0.22 * t) * ctx.lit) }); m.held = false }
+  for (const p of v) { m.at().anchor(piv, UP).bind(flex, ph).flex(0); m.held = true; turned(m, mad(p, norm(sub(p, c)), -w * 1.6), norm(sub(p, c)), w * 1.6, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.skin(0.5, 0.9, 0.4).ink(pal.nubAt(0.6 + t * 0.4)).glow(pal.glow2, (t > 0.7 ? 0.8 : 0.25) * ctx.lit) }); m.held = false }
+  if (e > ctx.height * 0.06 * o.seedSize) { m.at().anchor(piv, UP).bind(flex, ph).flex(e * 0.03, 0.5, ph); m.held = true; turned(m, mad(c, UP, -e * 0.09), norm(add(UP, mul(rng.dir(), 0.4))), e * 0.07, PROFILES[o.seed], { sides: ctx.sides(8), paint: v => m.skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, (0.6 + 0.4 * v) * ctx.lit) }); m.held = false }
+}
+
+/** Tetrabushes: tetrahedra grown on tetrahedra, faces of tinted glass, struts that carry the light. */
+export function tetrabush(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('plan', r => r.pick(['bush', 'helix', 'sierpinski', 'bush', 'helix']))
+  const o = ctx.once('glass', r => ({ tint: r.chance(0.6), strut: r.range(0.012, 0.022), seed: r.pick(['drop', 'crystal', 'ball']), seedSize: r.range(0.6, 1.4), shrink: r.range(0.52, 0.7) })), cells = []
+  // Corners of a regular tetrahedron standing on one face at c with edge e.
+  const stand = (c, e, yaw) => { const r = e / Math.sqrt(3), h = e * Math.sqrt(2 / 3); return [0, 1, 2].map(i => add(c, [Math.cos(yaw + i * TAU / 3) * r, 0, Math.sin(yaw + i * TAU / 3) * r])).concat([add(c, [0, h, 0])]) }
+  const fits = (v, parent) => { const c = mul(add(add(v[0], v[1]), add(v[2], v[3])), 0.25), e = dist(v[0], v[1]); return c[1] > e * 0.15 && !cells.some(q => q !== parent && q.parent !== parent && !q.stem && dist(q.c, c) < (q.e + e) * 0.3) }
+  const add4 = (v, t, skip, from, parent = null) => { const c = mul(add(add(v[0], v[1]), add(v[2], v[3])), 0.25), q = { v, c, e: dist(v[0], v[1]), t, skip, from, parent }; cells.push(q); return q }
+  // A column of regular cells stacked face to face: each new corner is the oldest one mirrored through the shared face, so the
+  // column twists into a helix by itself. It is stood upright and tapered. Returns its cells.
+  const column = (at, e, steps, taper, t0, t1, tilt = 0, side = [1, 0, 0]) => {
+    const L = stand([0, 0, 0], 1, rng.range(0, TAU)); for (let s = 0; s < steps; s++) { const n = L.length; L.push(sub(mul(add(add(L[n - 3], L[n - 2]), L[n - 1]), 2 / 3), L[n - 4])) }
+    const c0 = mul(add(add(L[0], L[1]), add(L[2], L[3])), 0.25), c1 = mul(add(add(L[L.length - 4], L[L.length - 3]), add(L[L.length - 2], L[L.length - 1])), 0.25), ax = norm(sub(c1, c0)), len0 = dist(c0, c1) || 1
+    const P = L.map(p => { let q = sub(p, c0); q = turnTo(q, ax, UP); const h = q[1] / len0, k = 1 - taper * clamp(h); return add(at, mul(rotate([q[0] * k, q[1] + 0.35, q[2] * k], side, tilt), e)) })
+    const out = []; for (let s = 0; s + 3 < P.length; s++) out.push(add4(P.slice(s, s + 4), mix(t0, t1, s / Math.max(1, P.length - 4)), s ? 3 : -1, s ? mul(add(add(P[s], P[s + 1]), P[s + 2]), 1 / 3) : null, out[s - 1] ?? null))
+    return out
+  }
+  const grow = (q, level, levels) => {
+    if (level >= levels) return
+    for (let f = 0; f < 4; f++) {
+      if (f === q.skip || !rng.chance(0.8)) continue
+      const face = [0, 1, 2, 3].filter(i => i !== f).map(i => q.v[i]), fc = mul(add(add(face[0], face[1]), face[2]), 1 / 3), n = norm(sub(fc, q.c)); if (n[1] < -0.25) continue
+      const k = (level ? o.shrink : 0.88) * rng.range(0.85, 1), a = rng.range(-0.4, 0.4), base = face.map(p => add(fc, mul(rotate(sub(p, fc), n, a), k))), v = [...base, mad(fc, n, dist(base[0], base[1]) * Math.sqrt(2 / 3))]
+      if (!fits(v, q)) continue
+      grow(add4(v, 0.3 + 0.7 * (level + 1) / levels, 3, fc, q), level + 1, levels)
+    }
+  }
+  if (kind === 'bush') { // a short twisted stem, then every upper face sprouts a smaller cell, and those sprout again
+    const stem = column([0, 0, 0], 0.5, rng.int(2, 4), 0.15, 0, 0.25), top = stem[stem.length - 1]; stem.forEach(q => { q.stem = true }); top.skip = stem.length > 1 ? 3 : -1; grow(top, 0, Math.round(g.levels) + 1)
+  } else if (kind === 'helix') { // a thicket of twisted columns leaning apart, each budding at its top
+    const n = rng.int(2, 5)
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.4, 0.4), r = i ? rng.range(0.35, 0.7) : rng.range(0, 0.2), out = [Math.cos(a), 0, Math.sin(a)], col = column(mul(out, r), mix(0.5, 0.32, i / n) * rng.range(0.85, 1.1), Math.round(g.levels * 3.2 * mix(1, 0.55, i / n) * rng.range(0.85, 1.1)), rng.range(0.25, 0.5), 0, 0.8, rng.range(0.08, 0.35), norm([-out[2], 0, out[0]])), top = col[col.length - 1]; top.skip = col.length > 1 ? 3 : -1; grow(top, 0, rng.int(1, 2)) }
+  } else { // a Sierpinski crown on a short helix of a stem
+    const S = mix(0.9, 1.3, rng.next()), split = (v, d, t) => { if (d === 0) return add4(v, t, -1, null); const mid = (a, b) => mul(add(v[a], v[b]), 0.5); split([v[0], mid(0, 1), mid(0, 2), mid(0, 3)], d - 1, t); split([mid(0, 1), v[1], mid(1, 2), mid(1, 3)], d - 1, t); split([mid(0, 2), mid(1, 2), v[2], mid(2, 3)], d - 1, t); split([mid(0, 3), mid(1, 3), mid(2, 3), v[3]], d - 1, t + 0.2) }
+    const base = stand([0, 0, 0], 0.35, rng.range(0, TAU)); add4(base, 0, -1, null)
+    let v = base; for (let s = 0, n = rng.int(5, 8); s < n; s++) { const fc = mul(add(add(v[1], v[2]), v[3]), 1 / 3), n = norm(sub(fc, mul(add(add(v[0], v[1]), add(v[2], v[3])), 0.25))); const up = norm(add(n, [0, 1.2, 0])), nv = [v[1], v[2], v[3]].map(p => add(fc, mul(sub(p, fc), 0.95))); v = [...nv, add(fc, mul(up, dist(nv[0], nv[1]) * Math.sqrt(2 / 3)))]; add4(v, 0.1 + s * 0.06, 3, fc) }
+    const top = v[3], crown = stand(add(top, [0, -0.05, 0]), S, rng.range(0, TAU)); split(crown, Math.min(3, Math.round(g.levels - 1)), 0.6)
+  }
+  // Fit to height.
+  const hi = Math.max(...cells.flatMap(q => q.v.map(p => p[1]))), K = H / hi
+  stockRoots(ctx, m, H * 0.06)
+  cells.forEach((q, i) => tetra(ctx, m, q.v.map(p => mul(p, K)), o, q.t, frac(i * 0.137), q.skip, q.from ? mul(q.from, K) : null))
+  m.at()
+}
