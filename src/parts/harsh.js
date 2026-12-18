@@ -24,7 +24,7 @@ export function stalk(ctx, m, pts, { r0, r1 = r0, f0 = 0, f1 = 1, phase = 0, t0 
 }
 /** A limb that starts off the ground gets its foot rounded over, so no open ring shows where it leaves its parent. */
 export function shut(ctx, limb) {
-  const q = limb.nodes[0]; if (q.p[1] > ctx.height * 0.01 && limb.nodes.length > 1) limb.nodes.unshift({ ...q, p: mad(q.p, norm(sub(limb.nodes[1].p, q.p)), -q.r * 0.6), r: q.r * 0.03 })
+  const q = limb.nodes[0]; if (q.p[1] > ctx.height * 0.01 && limb.nodes.length > 1) limb.nodes.unshift({ ...q, p: mad(q.p, norm(sub(limb.nodes[1].p, q.p)), -q.r * 0.6), r: q.r * 0.004 })
   return limb
 }
 
@@ -115,4 +115,17 @@ export function blossom(ctx, m, p, d, r, ph, petals = 5) {
   for (let i = 0; i < petals; i++) { const a = i / petals * TAU; surface(m, ctx.k(7, 4), ctx.k(6, 4), (u, v) => { const w = (u - 0.5) * 2 * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.12)) * 0.5, q = v * 0.95, ca = Math.cos(a), sa = Math.sin(a), lift = v * v * 0.45 + Math.abs(w) * 0.2; return [ca * q - sa * w, lift + 0.05, sa * q + ca * w] }, { thin: true, paint: (u, v) => m.flex(0.12, v, ph + i * 0.05).skin(0.92, 0.5).ink(pal.discAt(0.55 + v * 0.45)).glow(pal.glow, (1 - v) ** 3 * 0.4 * ctx.lit) }) }
   for (let i = 0; i < 9; i++) { const a = i * 2.4, e = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]); turned(m, [0, 0.02, 0], e, 0.025, [[0, 0], [1, 0.5], [0.6, 9], [1.6, 11], [0, 13]], { sides: 3, paint: v => m.flex(0.06, v, ph).skin(0.6, 0.7).ink(pal.tip).glow(pal.glow2, v * v * 0.9 * ctx.lit) }) }
   m.held = false; m.at()
+}
+
+const sq = (c, e) => Math.sign(c) * Math.abs(c) ** e
+/**
+ * One armour plate lying on a stem: a thick shield with rounded, bevelled edges, wrapped round a stem of radius `bend`, its lower
+ * edge (+Y) standing proud like a roof tile. o centre, X across, Y down the stem, N out. Closed. paint(top 0..1, rim 0..1, y -1..1).
+ */
+export function slab(ctx, m, o, X, Y, N, w, l, th, bend, paint, { lift = 1.2, corner = 0.55 } = {}) {
+  surface(m, ctx.k(12, 6), ctx.k(8, 5), (u, v) => {
+    const a = u * TAU, b = v * Math.PI, e = Math.sin(b) ** 0.3, x = sq(Math.cos(a), corner) * e * w * 0.5, y = sq(Math.sin(a), corner) * e * l * 0.5 * (1 + 0.18 * Math.max(0, Math.sin(a)) ** 6)
+    const z = sq(Math.cos(b), 0.35) * th * 0.5 - x * x / (2 * bend) + smooth(-0.8, 1, y / (l * 0.5)) * th * lift - th * 0.25
+    return add(o, add(mul(X, x), add(mul(Y, y), mul(N, z))))
+  }, { loop: true, paint: (u, v) => paint(Math.cos(v * Math.PI) * 0.5 + 0.5, Math.sin(v * Math.PI), Math.sin(u * TAU)) })
 }

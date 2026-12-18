@@ -4,7 +4,9 @@ import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm,
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from '../parts/stems.js'
-import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, shut, stalk } from '../parts/harsh.js'
+import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, shut, slab, stalk } from '../parts/harsh.js'
+import { stock } from '../grow.js'
+import { frames } from '../core/shapes.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { ball, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
@@ -220,3 +222,54 @@ defineFamily({
   },
 })
 const frameOf = d => { const x = perp(d); return { x, y: d, z: cross(x, d) } }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'ironbark', poster: 1, name: 'Ironbarks', habitat: 'canopy', echo: 'cork oak and ironwood',
+  about: 'A trunk clad in riveted plates that overlap like roof tiles, with molten light running up the seams between them. The twigs end in bursts of hot needles that throw sparks.',
+  height: [2.5, 11], form: { vase: 3, thicket: 2, tiers: 1, spire: 1, umbrella: 1 }, palettes: [...HOT, 'Glacier vein', 'Void bloom'], skins: { plain: 3, mottled: 3 }, nouns: ['iron', 'oak', 'forge', 'rivet', 'bark'],
+  genes: {
+    girth: [0.045, 0.085], arms: [3, 6], tiers: [2, 3], spread: [0.45, 0.95], droop: [-0.2, 0.3], wander: [0.3, 0.7], flare: [0.6, 1], lean: [0, 0.4], rootCount: [5, 9], rootReach: [0.6, 1.3],
+    plateSize: [1, 1.8, 1.3, 'Plate size', 'cover'], seams: [0.04, 0.16, 0.09, 'Seam width', 'cover'], rivets: [0, 1, 0.6, 'Rivets', 'cover'], sparks: [6, 16, 10, 'Sparks per tip', 'tips'], leafy: [0, 1, 0.4, 'Leaves', 'cover'],
+    barbs: [0.2, 0.7], sharpness: [0.2, 0.6], hooks: [0, 0.2], run: [0.5, 1], signal: [0.1, 0.35], train: [1, 2.5], sharp: [0.2, 0.6], spark: [0.5, 1], throb: [0, 0.35], breath: [0, 0.3], beat: [0, 0], restless: [0, 0], wave: [0, 0], ring: [0, 0], veins: [0.6, 1],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, sk = stock.skeleton(ctx), shape = ctx.once('leaf', leafShape), lowLeaf = { ...ctx, k: (n, min) => ctx.k(n * 0.5, min), lit: ctx.lit * 0.2 }, trunk = sk.limbs[0], rt = Math.max(H * 0.0075, trunk.nodes[trunk.nodes.length >> 1].r * 0.2)
+    const rAt = (l, t) => { const f = clamp(t) * (l.nodes.length - 1), i = Math.min(l.nodes.length - 2, Math.floor(f)); return mix(l.nodes[i].r, l.nodes[i + 1].r, f - i) }, armoured = l => l.depth <= 2 && rAt(l, 0.3) > rt
+    for (const l of sk.limbs) { l.tEnd = 0; shut(ctx, l) }
+    for (const l of sk.limbs) { const q = l.nodes[0]; if (q.p[1] < H * 0.01) l.nodes.unshift({ ...q, p: [q.p[0], -q.r * 0.5, q.p[2]] }) } // sink every foot so a tilted rim stays underground
+    // Plates: rows round every thick limb, each row half a plate round from the last, every plate riveted at its upper corners.
+    for (const l of sk.limbs) {
+      if (!armoured(l)) continue
+      const fs = frames(l.nodes.map(q => q.p)), L = fs.length_, nodeAt = s => { const f = s / L * (fs.length - 1), i = Math.min(fs.length - 2, Math.floor(f)), u = f - i, a = l.nodes[i], b = l.nodes[i + 1]; return { i, u, r: mix(a.r, b.r, u), flex: mix(a.flex, b.flex, u), phase: a.phase, o: lerp(fs[i].o, fs[i + 1].o, u), f: fs[i] } }
+      let s = l.depth ? L * 0.04 : L * 0.005, row = 0
+      while (s < L * 0.93) {
+        const q = nodeAt(s), r = q.r * 0.92; if (q.r <= rt) break; const k = Math.max(4, Math.round(TAU * r / (H * 0.055 * g.plateSize))), w = TAU * r / k * (1 - g.seams), pl = Math.min(w * rng.range(1.15, 1.45), H * 0.09), th = Math.max(r * 0.12, H * 0.0035)
+        for (let j = 0; j < k; j++) {
+          const a = (j + (row % 2) * 0.5 + rng.range(-0.08, 0.08)) / k * TAU, N = norm(add(mul(q.f.x, Math.cos(a)), mul(q.f.z, Math.sin(a)))), Y = mul(q.f.y, -1), X = cross(Y, N), o = mad(q.o, N, r * 1.02), rust = rng.next()
+          pin(m, q.o, q.f.y).bind(q.flex, q.phase).flex(0).skin(0.12, 0.55)
+          slab(ctx, m, o, X, Y, N, w, pl, th, r, (top, rim, y) => { const c = top > 0.5 ? mix3(pal.stemAt(0.3 + rust * 0.35), pal.rim, smooth(0.85, 1, rim) * 0.25) : pal.base; m.ink(ctx.mark(c, o, q.flex), top > 0.5 ? 0.55 + 0.45 * smooth(-1, 0.6, y) : 0.4).glow(pal.glow, top < 0.5 ? smooth(0.2, 1, y) * 0.5 * ctx.lit : 0) }, { lift: 1 + rng.range(0, 0.6) })
+          if (rng.chance(g.rivets)) for (const sx of [-1, 1]) { const rp = add(o, add(mul(X, sx * w * 0.3), add(mul(Y, -pl * 0.3), mul(N, th * 0.45)))); turned(m, mad(rp, N, -th * 0.2), N, th * 0.55, [[0, -0.4], [1, 0], [0.92, 0.35], [0.6, 0.7], [0, 0.85]], { sides: ctx.sides(6), paint: v => m.skin(0.05, 0.9).ink(mix3(pal.stemAt(0.6), pal.tip, v * 0.5)) }) }
+          m.held = false
+        }
+        s += pl * 0.6; row++; l.tEnd = Math.min(1, s / L)
+      }
+    }
+    // The core: dark iron, molten where it shows between the plates.
+    m.skin(0.3, 0.6)
+    for (const l of sk.limbs) { const a = t => t < l.tEnd; limbTube(ctx, m, l, { sides: l.depth ? 9 : 16, swell: t => a(t) ? 0.9 : 1, color: (t, T) => a(t) ? mix3(pal.base, pal.throat, 0.3) : pal.stemAt(T * 0.7).map(x => x * 0.6), glow: t => a(t) ? [pal.glow, 0.75 * ctx.lit] : null }) }
+    // Root arms that leave the foot and run off over the ground, iron like the trunk, a seam of light along the top.
+    const r0 = trunk.nodes[Math.min(3, trunk.nodes.length - 1)].r, nr = Math.round(g.rootCount)
+    for (let i = 0; i < nr; i++) { const a = i / nr * TAU + rng.range(-0.3, 0.3), o = [Math.cos(a), 0, Math.sin(a)], L = H * 0.22 * g.rootReach * rng.range(0.7, 1.2), side = [-o[2], 0, o[0]], bend = rng.range(-0.25, 0.25), pts = curve([add(mul(o, r0 * 0.3), [0, r0 * 1.2, 0]), add(mul(o, r0 * 0.9), [0, r0 * 0.5, 0]), add(add(mul(o, L * 0.5), mul(side, L * bend * 0.5)), [0, r0 * 0.25, 0]), add(add(mul(o, L), mul(side, L * bend)), [0, r0 * 0.05, 0])], ctx.k(14, 7))
+      stalk(ctx, m, pts, { r0: t => r0 * (0.55 * (1 - t) ** 1.3 + 0.03), f0: 0, f1: 0, phase: 0, t0: 0, t1: 0.15, sides: 9, cap: 'point', color: () => pal.stemAt(0.1).map(x => x * 0.7), glow: (t, T, b) => [pal.glow, smooth(0.85, 1, Math.sin(b)) * (1 - t) * 0.6 * ctx.lit] }) }
+    // Twigs end in bursts of hot needles; small hard leaves cluster at the nodes.
+    for (const t of sk.tips) {
+      const n = ctx.count(Math.round(g.sparks)) + 3, f = { o: t.p, y: t.dir, x: perp(t.dir), z: cross(perp(t.dir), t.dir) }, len = H * rng.range(0.025, 0.045)
+      pin(m, t.p, t.dir).bind(t.flex, t.phase).flex(0)
+      for (let i = 0; i < n; i++) { const b = i * GOLDEN * 2, c = Math.sqrt((i + 0.5) / n) * 1.25, d = norm(add(mul(f.y, Math.cos(c)), add(mul(f.x, Math.sin(c) * Math.cos(b)), mul(f.z, Math.sin(c) * Math.sin(b))))); turned(m, t.p, d, len / 14, [[0, 0], [1, 0.4], [0.6, 7], [0, 14]], { sides: 3, paint: v => m.flex(len * 0.25, v, t.phase + i * 0.03).skin(0.3, 0.7).ink(mix3(pal.base, pal.tip, v * v)).glow(pal.glow2, smooth(0.55, 1, v) * ctx.lit) }) }
+      turned(m, t.p, t.dir, len * 0.09, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.flex(0).skin(0.5, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) })
+      m.held = false
+      if (rng.chance(mix(0.15, 0.85, g.leafy))) { const from = m.n, l = t.limb, q = l.nodes[Math.max(0, l.nodes.length - 3)]; m.at().bind(q.flex, q.phase); for (let i = 0; i < 4; i++) { const a = i * 1.9 + t.phase * 7, y = norm([Math.cos(a), 0.55, Math.sin(a)]), z = norm(cross(y, perp(y))); leaf(lowLeaf, m, { o: q.p, y, z, x: cross(y, z) }, H * rng.range(0.022, 0.035), shape, { phase: t.phase + i * 0.05, tone: -0.35, stalk: 0.02 }) } fix(m, from, q.p, l.dir) }
+    }
+  },
+})
