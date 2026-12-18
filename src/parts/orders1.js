@@ -88,7 +88,7 @@ export function blade(ctx, m, f, L, o, { phase = 0, amp = 0.12, along = [0.5, 1]
   m.at(f, L)
   surface(m, ctx.k(22, 9), ctx.k(10, 5), (u, v) => {
     const a = ang(u), R = ray(a), X = Math.sin(a) * R * v, Y = Math.cos(a) * R * v
-    return [X, Y, -o.droop * Y * Math.abs(Y) + o.cup * Math.abs(X) ** 1.5 + o.fold * Math.abs(X) + o.wave * v ** 3 * R * Math.sin(a * 11 + seed) * 0.08]
+    return [X, Y, -o.droop * Y * Math.abs(Y) + o.cup * Math.abs(X) ** 1.5 + o.fold * Math.abs(X) + o.wave * v ** 3 * R * Math.sin(a * 11 + seed) * 0.08 + (o.pleat ? o.pleat * Math.sin(a * o.veins * 5) * R * v * smooth(0, 0.3, v) * 0.05 : 0)]
   }, {
     thin: true, paint: (u, v, p) => {
       const a = ang(u), rays = Math.abs(Math.cos(a * o.veins)) ** 24 * smooth(0.08, 0.35, v), rib = Math.exp(-((a / 0.12) ** 2)), edge = smooth(0.86, 1, v)

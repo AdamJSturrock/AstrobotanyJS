@@ -3,11 +3,12 @@ import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
 import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
-import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, snake, stalk, tuber } from '../parts/orders1.js'
+import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, scale, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
-import { surface } from '../core/shapes.js'
+import { batflower } from '../parts/orders1-bat.js'
+import { surface, tube } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
 /** The side of a plant the default camera sees, so a hero part can face it. */
@@ -201,6 +202,32 @@ defineFamily({
       knot(ctx, m, c, kr)
       for (let i = 0; i < k; i++) { const y = 1 - (i + 0.5) / k * 1.1, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLDEN, up = norm([Math.cos(a) * rr, y + 0.35, Math.sin(a) * rr]), base = mad(c, up, kr * 0.8), pool = rosette(ctx, m, base, up, H * rng.range(0.18, 0.26), ro, { phase: i * 0.21 }); if (up[1] > 0.6 && rng.chance(0.7)) spike(ctx, m, pool.p, up, H * rng.range(0.2, 0.32), kind, { phase: i * 0.21 }) }
       strands(ctx, m, Array.from({ length: rng.int(6, 14) }, (_, i) => ({ p: add(c, [rng.range(-1, 1) * kr * 0.5, -kr * 0.8, rng.range(-1, 1) * kr * 0.5]), d: [rng.range(-0.4, 0.4), -1, rng.range(-0.4, 0.4)] })), H * rng.range(0.25, 0.4), H * 0.004, { wave: 1.2 })
+    }
+  },
+})
+
+defineFamily({
+  id: 'batveil', poster: 7, name: 'Batveils', habitat: 'bloom', echo: 'bat flowers',
+  about: 'Dark wings on finger ribs held out over a cluster of lit bells, and whiskers longer than the plant that drift and search the air below. Some roost upside down along an arching stem.',
+  height: [0.6, 2.6], skins: { plain: 3, mottled: 2, marbled: 1 }, roots: { none: 2, web: 1 }, nouns: ['veil', 'wing', 'roost', 'moth', 'whisker'],
+  genes: { flowers: [1, 4, 2, 'Flowers', 'tips'], whiskers: [8, 30, 18, 'Whiskers', 'tips'], leaves: [3, 7, 5, 'Leaves', 'shape'], rootReach: [0.3, 0.6], beat: [0.25, 0.7], tempo: [0.08, 0.2], wave: [0.4, 0.9], restless: [0.8, 1.7], ring: [0.3, 0.8], spark: [0.3, 0.7], signal: [0.15, 0.4], shy: [0.4, 1.4], veins: [0.3, 0.9], breath: [0, 0.3] },
+  build(ctx, m) {
+    const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ moth: 3, roost: 2, crown: 2 })), face = FACE + rng.range(-0.4, 0.4)
+    const o = ctx.once('wing', r => ({ fingers: r.int(3, 5), lead: r.range(0.1, 0.45), trail: r.range(-1.45, -1), scallop: r.range(0.25, 0.5), sag: r.range(0.1, 0.45), cup: r.range(-0.2, 0.4), tint: r.range(0.05, 0.4), veins: g.veins, lift: r.range(0.1, 0.6), bells: r.int(6, 16), whiskers: Math.round(g.whiskers), whiskerLen: r.range(1.2, 2.6), rising: plan === 'crown' && r.chance(0.6) ? 1 : 0 }))
+    const lo = ctx.once('leaf', r => ({ shape: 'ellipse', droop: r.range(0.1, 0.4), cup: r.range(0, 0.2), fold: r.range(0, 0.1), wave: r.range(0, 0.5), veins: r.int(4, 7), tone: r.range(-0.05, 0.1), seed: r.range(0, 30), pleat: r.range(0.6, 1.4) }))
+    stock.roots(ctx, m, foot(H * 0.03))
+    for (let i = 0, n = Math.round(g.leaves); i < n; i++) { const a = face + Math.PI + (i / Math.max(1, n - 1) - 0.5) * 4.2 + rng.range(-0.2, 0.2); groundLeaf(ctx, m, [Math.cos(a) * H * 0.02, 0, Math.sin(a) * H * 0.02], fd(a), { stalk: H * rng.range(0.1, 0.22), len: H * rng.range(0.25, 0.38), tilt: rng.range(0, 0.45), lean: rng.range(0.4, 0.8), o: lo, phase: i * 0.17, r: H * 0.008, pattern: false }) }
+    const scape = (top, ph, r = H * 0.01) => { const pts = curve([[0, 0, 0], add(mul(top, 0.5), [rng.range(-1, 1) * H * 0.03, 0, rng.range(-1, 1) * H * 0.03]), top], ctx.k(14, 6)); stalk(ctx, m, pts, t => r * (1.3 - 0.5 * t), { to: 0.6, phase: ph, color: t => scale(ctx.pal.stemAt(0.2 + t * 0.5), 0.8) }) }
+    if (plan === 'moth') {
+      for (let i = 0, n = Math.round(g.flowers); i < n; i++) { const a = face + (i - (n - 1) / 2) * 0.9 + rng.range(-0.2, 0.2), top = add(mul(fd(a), H * rng.range(0.03, 0.14)), [0, H * (i ? rng.range(0.42, 0.56) : rng.range(0.56, 0.66)), 0]); scape(top, i * 0.3); batflower(ctx, m, top, fd(face + rng.range(-0.3, 0.3)), H * (i ? rng.range(0.22, 0.28) : rng.range(0.28, 0.36)), o, { phase: i * 0.3, bf: 0.6 }) }
+    } else if (plan === 'roost') {
+      // One stem rises and arches over; the flowers hang from it upside down, roosting.
+      const a = face + Math.PI / 2 * rng.sign() + rng.range(-0.3, 0.3), s = H * rng.range(0.25, 0.4), pts = curve([[0, 0, 0], add(mul(fd(a), -s * 0.2), [0, H * 0.5, 0]), add(mul(fd(a), s * 0.4), [0, H * 0.95, 0]), add(mul(fd(a), s * 1.1), [0, H * 0.78, 0])], ctx.k(24, 10))
+      stalk(ctx, m, pts, t => H * 0.014 * (1.3 - 0.7 * t), { to: 0.7, phase: 0, color: t => scale(ctx.pal.stemAt(0.2 + t * 0.5), 0.8) })
+      for (let i = 0, n = Math.round(g.flowers) + 1; i < n; i++) { const t = mix(0.45, 0.97, (i + 0.5) / n), q = pts[Math.round(t * (pts.length - 1))], S = H * rng.range(0.2, 0.27), c = add(q, [0, -S * 0.25, 0]); m.at().bind(t * 0.7, t); tube(m, [q, c], { sides: 5, radius: () => H * 0.004, paint: () => m.flex(S * 0.2, 0.15, t).ink(ctx.pal.stemAt(0.5)).glow() }); batflower(ctx, m, c, fd(face + rng.range(-0.5, 0.5)), S, o, { phase: t, bf: t * 0.7, hang: true }) }
+    } else {
+      const top = add(mul(fd(face), H * 0.05), [0, H * rng.range(0.55, 0.65), 0]); scape(top, 0, H * 0.013)
+      batflower(ctx, m, top, fd(face), H * rng.range(0.3, 0.36), o, { phase: 0, bf: 0.6, four: true })
     }
   },
 })
