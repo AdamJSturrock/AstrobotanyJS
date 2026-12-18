@@ -3,9 +3,10 @@ import { cross, FAMILIES, HABITATS, resolve, speciesOf, vary } from '../src/inde
 import { createPlant } from '../src/three/plant.js'
 import { $, button, el, metres, say, seed } from './dom.js'
 import { forget, growLater } from './growers.js'
-import { bare, judge, judged, verdictOf, VERDICTS } from './store.js'
+import { bare, judge, judged, MEANS, note, verdictOf, VERDICTS } from './store.js'
 
-export function review({ stage, open, current, world }) {
+/** marks() opens Your marks; back() returns to the plant being grown. */
+export function review({ stage, open, current, world, marks: showMarks, back }) {
   const here = g => { const w = world(); return w ? speciesOf(w, g.seed, g.family ? { family: g.family } : {}) : g }
   const SETS = {
     world: ['This world', n => Array.from({ length: n }, () => ({ seed: seed() }))],
@@ -28,19 +29,19 @@ export function review({ stage, open, current, world }) {
     if (mine === run) count(done, list.length)
   }
   const count = (a, b) => { const c = bar.querySelector('.count'); if (c) c.textContent = a < b ? `${a} of ${b} grown` : `${b} plants` }
-  const marks = g => Object.entries(VERDICTS).map(([k, t]) => button(t, e => { e.stopPropagation(); rate(cells.findIndex(c => c.g === g), k) }, { className: k, 'aria-pressed': String(verdictOf(g)?.verdict === k) }))
+  const marks = g => Object.entries(VERDICTS).map(([k, t]) => button(t, e => { e.stopPropagation(); rate(cells.findIndex(c => c.g === g), k) }, { className: k, title: `${MEANS[k]} (${k[0].toUpperCase()})`, 'aria-pressed': String(verdictOf(g)?.verdict === k) }))
   const cell = (g, i) => { const d = el('article', { tabIndex: -1, onclick: () => { focus(i); open(g) }, onpointerenter: () => focus(i, false) }, el('p', { className: 'name' }, el('span', { textContent: g.name.common }), el('span', { className: 'size', textContent: '' })), el('p', { className: 'kin', textContent: FAMILIES.get(g.family).name }), el('div', { className: 'marks' }, marks(g))); paint(d, g); return d }
-  const paint = (d, g) => { const v = verdictOf(g); d.dataset.verdict = v?.verdict ?? ''; d.title = v?.note ?? '' }
+  const paint = (d, g) => { const v = verdictOf(g); d.dataset.verdict = v?.verdict ?? ''; d.title = v?.note?.trim() || '' }
   function rate(i, k) {
     const c = cells[i]; if (!c) return; const v = judge(c.g, k); c.dom.querySelector('.marks').replaceChildren(...marks(c.g)); paint(c.dom, c.g)
-    c.dom.querySelector('.why')?.remove(); if (v && k !== 'good') { const why = el('input', { className: 'why', type: 'text', placeholder: 'What is wrong?', value: v.note, 'aria-label': 'What is wrong?', onclick: e => e.stopPropagation(), onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') why.blur() }, onchange: () => { judge(c.g, k, why.value.trim() || ' '); paint(c.dom, c.g) } }); c.dom.append(why); why.focus({ preventScroll: true }) }
+    c.dom.querySelector('.why')?.remove(); if (v && k !== 'good') { const why = el('input', { className: 'why', type: 'text', placeholder: 'What is wrong?', value: (v.note ?? '').trim(), 'aria-label': 'What is wrong?', onclick: e => e.stopPropagation(), onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') why.blur() }, onchange: () => { note(c.g, why.value); paint(c.dom, c.g) } }); c.dom.append(why); why.focus({ preventScroll: true }) }
   }
   function focus(i, show = true) { if (!cells[i]) return; cells[at]?.dom.classList.remove('on'); at = i; cells[i].dom.classList.add('on'); if (show) stage.reveal(i) }
   function draw() {
     const set = el('select', { 'aria-label': 'What to review', onchange: () => { pick.set = set.value; fill() } }, ...Object.entries(SETS).map(([k, [t]]) => el('option', { value: k, textContent: t, selected: k === pick.set })))
     const fam = el('select', { 'aria-label': 'Family', onchange: () => { pick.family = fam.value; fill() } }, ...Object.entries(HABITATS).map(([h, t]) => { const fs = [...FAMILIES.values()].filter(f => f.habitat === h); return fs.length ? el('optgroup', { label: t }, ...fs.map(f => el('option', { value: f.id, textContent: f.name, selected: f.id === pick.family }))) : null }))
     const num = el('select', { 'aria-label': 'How many', onchange: () => { pick.n = +num.value; fill() } }, ...[12, 24, 48, 96].map(n => el('option', { value: n, textContent: `${n} plants`, selected: n === pick.n })))
-    bar.replaceChildren(set, pick.set === 'family' ? fam : '', pick.set === 'all' ? '' : num, button(['weak', 'good'].includes(pick.set) ? 'Refresh' : 'New seeds', fill, { className: 'main', title: 'R' }), el('span', { className: 'count', textContent: '' }), el('span', { className: 'keys', textContent: 'Arrows move. G good, W weak, B broken. Enter edits.' }))
+    bar.replaceChildren(set, pick.set === 'family' ? fam : '', pick.set === 'all' ? '' : num, button(['weak', 'good'].includes(pick.set) ? 'Refresh' : 'New seeds', fill, { className: 'main', title: 'R' }), el('span', { className: 'count', textContent: '' }), el('span', { className: 'keys', textContent: 'Arrows move. G good, W weak, B broken. Enter edits.' }), button('Your marks', showMarks, { title: 'Every plant you have marked, with your notes (M)' }), button('Back to the plant', back, { title: 'Escape' }))
   }
   box.addEventListener('wheel', e => { e.preventDefault(); stage.scroll(-e.deltaY) }, { passive: false }); let drag = null; box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') drag = e.clientY }); box.addEventListener('pointermove', e => { if (drag !== null) { stage.scroll(e.clientY - drag); drag = e.clientY } }); addEventListener('pointerup', () => drag = null)
   return {

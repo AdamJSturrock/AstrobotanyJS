@@ -4,10 +4,11 @@ import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, say, seed } from './dom.js'
 import { growNow } from './growers.js'
-import { bare, decode, encode, judge, onVerdict, verdictOf, VERDICTS } from './store.js'
+import { bare, decode, encode, judge, marks, MEANS, note, onVerdict, verdictOf, VERDICTS } from './store.js'
 import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
+import { showMarks } from './marks.js'
 
 const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
@@ -32,7 +33,12 @@ function label() {
   $('latin').textContent = G.name.latin; $('common').textContent = `${G.name.common}, ${f.name.toLowerCase()}`; $('about').textContent = f.about
   for (const [k, v] of [['--a', p.disc], ['--b', p.glow], ['--c', p.rim]]) document.documentElement.style.setProperty(k, v); verdict()
 }
-function verdict() { const v = G && verdictOf(G); $('verdict').replaceChildren(...Object.entries(VERDICTS).map(([k, t]) => button(t, () => { judge(G, k); verdict() }, { className: k, 'aria-pressed': String(v?.verdict === k) }))) }
+// Marks sort the plants that work from the ones that do not: each button says so, and a weak or broken one asks why.
+function verdict() {
+  const v = G && verdictOf(G), n = marks().length, why = v && v.verdict !== 'good' ? el('input', { type: 'text', className: 'why', value: (v.note ?? '').trim(), placeholder: 'What is wrong? (optional)', 'aria-label': 'What is wrong with this plant?', onkeydown: e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }, onchange: e => note(G, e.target.value) }) : null
+  $('verdict').replaceChildren(...Object.entries(VERDICTS).map(([k, t]) => button(t, () => { judge(G, k); verdict() }, { className: k, title: `${MEANS[k]} (${k[0].toUpperCase()})`, 'aria-pressed': String(v?.verdict === k) })), button(n ? `Your marks (${n})` : 'Your marks', openMarks, { className: 'tomarks', title: 'Every plant you have marked, with your notes (M)' }), why)
+}
+const openMarks = () => showMarks({ open: openPlant, review: () => setMode('review', 'weak') })
 const panel = () => { if (mode === 'grow') drawEditor(editorApi) }
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
@@ -55,7 +61,7 @@ function tools() {
     grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more,
     button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }), paused && button('Step', () => { stage.clock.t += 0.1 }),
     grow && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }), grow && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
-  ].filter(Boolean))
+  ].filter(Boolean)); placeTools()
 }
 const slide = (label, min, max, get, set) => { const i = el('input', { type: 'range', min, max, step: 0.01, value: get(), 'aria-label': label, oninput: () => set(+i.value) }); return el('label', { className: 'mini' }, label, i) }
 const setScene = s => { scene = s; stage.look(s); if (s === 'World' || (W && s === scene && false)) stage.planet(W); tools() }
@@ -74,29 +80,53 @@ async function keepPlant() { shelf.unshift({ g: bare(G), name: G.name.common, pi
 const store = () => { try { localStorage.setItem('astrobotany.shelf', JSON.stringify(shelf)) } catch { shelf.pop() } drawShelf() }
 function drawShelf() { $('shelf').replaceChildren(...shelf.map((s, i) => { const b = button('', () => plant(s.g), { title: s.name }); b.append(el('img', { src: s.pic, alt: s.name })); return el('figure', {}, b, button('Drop', () => { shelf.splice(i, 1); store() }, { className: 'drop' })) })) }
 
+// ---- phone: the guide and the dials are drawers over the foot of the screen, one at a time, and the plant refits above them
+const phone = matchMedia('(max-width: 900px)'), DRAWERS = ['guide', 'edit']
+const isOpen = d => $(d).classList.contains('open')
+function drawer(id, on = !!id && !isOpen(id)) {
+  const was = DRAWERS.find(isOpen)
+  for (const d of DRAWERS) { const o = on && d === id; $(d).classList.toggle('open', o); $('open-' + d).setAttribute('aria-expanded', String(o)) }
+  shut(); if (on) $(id).querySelector('.sheethead .close')?.focus({ preventScroll: true }); else if (was && phone.matches) $('open-' + was).focus({ preventScroll: true })
+  // Once the drawer has finished moving, fit the plant into what is left (a timer, so it also runs without animation).
+  if (phone.matches && (on || was)) { clearTimeout(drawer.t); drawer.t = setTimeout(() => stage.refit(), 300) }
+}
+// A closed drawer is out of reach of Tab and screen readers.
+const shut = () => { for (const d of DRAWERS) $(d).inert = phone.matches && !isOpen(d) }
+// While growing on a phone the view toolbar lives at the top of the dials drawer, so the top of the screen stays on the plant.
+const placeTools = () => { const t = $('tools'), home = phone.matches && mode === 'grow' ? $('viewslot') : $('north'); if (t.parentElement !== home) home.prepend(t) }
+
 // ---- modes
 async function setMode(m, set, family) {
-  const was = mode; mode = m; document.body.dataset.mode = m; guide.mode(); tools()
+  const was = mode; mode = m; document.body.dataset.mode = m; guide.mode(); if (phone.matches) drawer(null, false); tools()
   if (m === 'review') { await wall.show(set, family) } else if (was === 'review') { wall.close(); if (stage.plant && G) { stage.fit(true); label(); panel() } else await plant({ family: 'netwood', seed: seed() }) }
   guide.mark()
 }
 const openPlant = async g => { if (mode === 'review') { mode = 'grow'; document.body.dataset.mode = 'grow'; guide.mode(); tools(); wall.close() } await plant(bare(g)) }
 
 addEventListener('keydown', e => {
-  if (e.target.matches('input[type=text], input[type=search], input[type=number], select') || e.metaKey || e.ctrlKey) return
-  const k = e.key.toLowerCase(); if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'tab') return
+  if (e.key === 'Escape' && DRAWERS.some(isOpen) && !e.target.closest?.('dialog')) return drawer(null, false)
+  if (e.target.closest?.('dialog') || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.key.toLowerCase()
+  if ((k === ' ' || k === 'enter') && e.target.closest('button, summary, a')) return // a focused control answers its own key
+  if (k === '/') { e.preventDefault(); if (phone.matches) drawer('guide', true); return guide.search() } if (k === 'm') return openMarks()
+  if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
   const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict() }, w: () => { judge(G, 'weak'); verdict() }, b: () => { judge(G, 'broken'); verdict() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {
-  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W })
-  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => mode === 'review' ? wall.show('family', id).then(guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }), current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => guide.draw(), 300) })
+  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, marks: openMarks, back: () => setMode('grow') })
+  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => { if (phone.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }) }, current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => { guide.draw(); if (G && mode === 'grow') verdict() }, 300) })
+  for (const d of DRAWERS) $('open-' + d).onclick = () => drawer(d)
+  addEventListener('click', e => { if (e.target.closest?.('[data-close]')) drawer(null, false) })
+  phone.addEventListener('change', () => { if (!phone.matches) drawer(null, false); shut(); placeTools(); stage.refit() }); shut()
+  // Panels that change size (a toolbar that wraps, a shelf that fills) leave a different clearing: frame for it.
+  let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => stage.resize()) }); for (const id of ['guide', 'edit', 'tools', 'south', 'label']) ro.observe($(id))
   stage.onFrame(() => {
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
   })
-  addEventListener('resize', () => stage.resize())
+  let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (phone.matches && innerWidth !== wide) stage.refit(); wide = innerWidth }) // a phone turned on its side
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene'))
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) } else await plant(start)
