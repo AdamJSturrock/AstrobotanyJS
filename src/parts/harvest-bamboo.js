@@ -3,11 +3,11 @@
 import { add, clamp, cross, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { hang, level, onSide } from './harvest.js'
+import { hang, level, onSide, spine } from './harvest.js'
 
-/** A narrow drooping bamboo leaf. Grows along +y of f, face +z. */
-function lance(ctx, m, f, size, ph, tone) {
-  const pal = ctx.pal; m.at(f, size)
+/** A narrow drooping bamboo leaf. Grows along +y of f, face +z. pin: [point, axis] of the spray it belongs to, so the spray moves as one. */
+function lance(ctx, m, f, size, ph, tone, pin) {
+  const pal = ctx.pal; m.at(f, size).anchor(pin[0], pin[1])
   surface(m, 2, ctx.k(7, 4), (u, v) => { const x = (u - 0.5) * 2, w = 0.075 * Math.sin(Math.PI * Math.min(1, v * 0.92 + 0.08)) ** 0.6 * (1 - v * 0.5); return [x * w, v, x * x * w * 0.6 - v * v * 0.3] }, { thin: true, paint: (u, v) => { const mid = 1 - Math.abs(u - 0.5) * 2; m.flex(0.25, v, ph).skin(0.7, 0.55).ink(pal.leafAt(clamp(0.3 + v * 0.45 + tone)), 0.6 + 0.4 * v).glow(pal.glow, mid * v * 0.12 * ctx.lit) } })
   m.at()
 }
@@ -28,16 +28,22 @@ function culm(ctx, m, nodes, r0, o, ph, k, amp) {
     surface(m, ctx.sides(6), n, (u, v) => P(u, v, 0.28), { loop: true, paint: (u, v, p) => { const r = brush(Math.round(v * n), p); m.skin(0.6, 0.6).ink(pal.discAt(0.5 + r.t * 0.4)).glow(pal.glow, (0.45 + ring(r) * 0.5) * ctx.lit) } })
     surface(m, sides, n, (u, v) => P(u, v), { loop: true, glass: true, paint: (u, v, p) => { const r = brush(Math.round(v * n), p), g = ring(r); m.skin(0.88 - g * 0.6, 0.95, 0.2).ink(lerp(pal.stemAt(0.3 + r.t * 0.6), pal.rim, g * 0.7), ctx.ground(p)).glow(pal.glow2, g * 0.7 * ctx.lit) } })
   } else surface(m, sides, n, (u, v) => P(u, v), { loop: true, paint: (u, v, p) => { const r = brush(Math.round(v * n), p), g = ring(r), a = u * TAU, st = o.stripes ? smooth(0.6, 0.9, Math.sin(a * 3 + r.i * 1.7 + fbm(p[0] * 3, r.t * 9, p[2] * 3, 2) * 2)) : 0, c = lerp(lerp(pal.stemAt(clamp(0.2 + r.t * 0.7)), pal.rim, st * 0.6), pal.rim, g * 0.75); m.skin(0.3, 0.75).ink(ctx.mark(c.map(x => x * (0.86 + 0.14 * Math.sin(r.u * Math.PI))), p, r.t), ctx.ground(p) * (1 - g * 0.15)).glow(g > 0.05 ? pal.glow2 : pal.glow, (g * 0.85 + st * 0.15) * ctx.lit) } })
+  // Its foot is closed, so from below the culm is not an open pipe.
+  surface(m, sides, 2, (u, w) => P(u, 0, 1 - w), { loop: true, flip: true, paint: () => m.root(fs[0].o, [0, 1, 0], false).bind(0, ph).flex(0).skin(0.3, 0.75).ink(pal.stemAt(0.2), 0.5).glow() })
   return { fs, rows, R }
 }
 
-/** A papery sheath round the internode above node i, spotted, peeling out at its top, a small blade at its tip. */
-function sheath(ctx, m, a, b, r, ph, seed) {
-  const pal = ctx.pal, d = norm(sub(b, a)), x = perp(d), z = cross(d, x), L = Math.hypot(...sub(b, a)) * 0.72, a0 = seed * 7
+/**
+ * A papery sheath round the internode a..b, spotted, peeling out at its top, a small blade at its tip. It is a stem pivoting on
+ * the culm's own axis with the culm's flex (f0 at a, f1 at b), so it swells and sways with the culm and the culm never pushes through it.
+ */
+function sheath(ctx, m, a, b, r, ph, seed, [f0, f1], amp, [t0, t1]) {
+  const pal = ctx.pal, d = norm(sub(b, a)), x = perp(d), z = cross(d, x), D = Math.hypot(...sub(b, a)), L = D * 0.72, a0 = seed * 7
+  const pin = p => { const h = clamp((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2], 0, D) / D; return m.root(mad(a, d, h * D), [0, 1, 0], false).bind(mix(f0, f1, h), ph).flex(amp, mix(t0, t1, h), ph) }
   surface(m, ctx.k(14, 6), ctx.k(8, 4), (u, v) => { const q = a0 + (u - 0.5) * TAU * 0.82, peel = r * 0.6 * smooth(0.55, 1, v) ** 1.5 * (0.6 + 0.4 * Math.sin(u * 7 + seed)), rr = r * 1.12 + peel, y = v * L * (1 - 0.5 * Math.abs(u - 0.5) ** 2); return add(mad(a, d, y), add(mul(x, Math.cos(q) * rr), mul(z, Math.sin(q) * rr))) },
-    { thin: true, paint: (u, v, p) => { const [f1] = cells(p[0] * 60 + seed, p[1] * 60, p[2] * 60), spot = smooth(0.28, 0.12, f1); m.skin(0.9, 0.3).ink(lerp(pal.backAt(clamp(0.35 + v * 0.4)), pal.base, spot * 0.6), 0.55 + 0.45 * v).glow(pal.glow, smooth(0.8, 1, v) * 0.15 * ctx.lit) } })
+    { thin: true, paint: (u, v, p) => { const [f1] = cells(p[0] * 60 + seed, p[1] * 60, p[2] * 60), spot = smooth(0.28, 0.12, f1); pin(p).skin(0.9, 0.3).ink(lerp(pal.backAt(clamp(0.35 + v * 0.4)), pal.base, spot * 0.6), 0.55 + 0.45 * v).glow(pal.glow, smooth(0.8, 1, v) * 0.15 * ctx.lit) } })
   const tip = mad(mad(a, d, L), add(mul(x, Math.cos(a0)), mul(z, Math.sin(a0))), r * 1.2)
-  turned(m, tip, norm(add(d, mul(add(mul(x, Math.cos(a0)), mul(z, Math.sin(a0))), 0.5))), r * 0.25, [[1, 0], [0.8, 1.5], [0, 4]], { sides: 3, section: t => 0.4 + 0.6 * Math.abs(Math.cos(t)), paint: v => m.skin(0.8, 0.3).ink(pal.leafAt(0.3 + v * 0.4)).glow() })
+  turned(m, tip, norm(add(d, mul(add(mul(x, Math.cos(a0)), mul(z, Math.sin(a0))), 0.5))), r * 0.25, [[1, 0], [0.8, 1.5], [0, 4]], { sides: 3, section: t => 0.4 + 0.6 * Math.abs(Math.cos(t)), paint: () => pin(tip).skin(0.8, 0.3).ink(pal.leafAt(0.3)).glow() })
 }
 
 const plan = ctx => ctx.once('bamboo', r => ({ layout: r.weighted({ clump: 3, grove: 2.5, line: 1.5 }), style: r.weighted({ round: 3, belly: 1.2, square: 1, zigzag: 1.2, lantern: 1.2 }), stripes: r.chance(0.35), bow: r.chance(0.4) ? r.range(1.2, 2.4) : r.range(0.2, 0.9), spray: r.int(5, 9), leaf: r.range(0.8, 1.3), shoots: r.int(2, 5), zig: r.range(0.06, 0.14) }))
@@ -60,17 +66,17 @@ export function bamboogrove(ctx, m) {
     // Young joints keep their sheaths; old joints carry branches with leaf sprays, alternating sides.
     for (let i = 0; i < N; i++) {
       const t = i / N, a = nodes[i], b = nodes[i + 1], dir = norm(sub(b, a))
-      if (t < 0.25 && rng.chance(0.5)) { m.bind(t * k, ph); hang(m, a, dir, onSide(a, Lc * 0.1, amp, t, ph, 0.1), () => sheath(ctx, m, a, b, radAt(i), ph, ci * 3.1 + i)) }
+      if (t < 0.25 && rng.chance(0.5)) { m.at(); sheath(ctx, m, a, b, radAt(i), ph, ci * 3.1 + i, [t * k, (i + 1) / N * k], amp, [t, (i + 1) / N]) }
       if (t > 0.42) for (let s = 0, nb = t > 0.7 ? 1 : rng.int(1, 2); s < nb; s++) {
         const ang = side0 + i * Math.PI + s * 0.8, out = norm([Math.cos(ang), 0, Math.sin(ang)]), bd = norm(add(add(mul(out, 1), mul(dir, 0.9)), [0, -0.1, 0])), Lb = H * mix(0.16, 0.06, t) * rng.range(0.7, 1.2), bp = [a, mad(a, bd, Lb * 0.5), add(mad(a, bd, Lb), [0, -Lb * 0.15, 0])], tip = bp[2]
-        m.bind(t * k, ph); hang(m, a, bd, onSide(a, Lb + H * 0.08, amp, t, ph, 1), () => {
-          tube(m, bp, { sides: 4, keepRoot: true, cap: 'point', radius: u => radAt(i) * mix(0.22, 0.08, u), paint: () => m.skin(0.3, 0.6).ink(pal.stemAt(0.6 + t * 0.3)).glow() })
-          for (const at of [0.55, 1]) { const c = at === 1 ? tip : lerp(bp[0], bp[1], 1.1), ns = Math.max(3, ctx.count(o.spray) - (at === 1 ? 0 : 2)); for (let j = 0; j < ns; j++) { const fan = (j / Math.max(1, ns - 1) - 0.5) * 2.2, ld = norm(add(add(mul(bd, 0.7), mul(cross(bd, up), fan)), [0, -0.5 - Math.abs(fan) * 0.3, 0])), f2 = frame(c, ld, cross(ld, up)), ls = H * 0.075 * o.leaf * rng.range(0.75, 1.2); lance(ctx, m, f2, ls, ph + j * 0.05, rng.range(-0.08, 0.1)); m.root(a, bd); m.held = true } }
-        })
+        // The branch is a stem, so it bends with the culm but never stretches on a beat; each spray is one piece where it sits on it.
+        const rule = onSide(a, Lb + H * 0.08, amp, t, ph, 1), bfs = frames(bp), pin = spine(m, bfs)
+        m.at(); tube(m, bfs, { sides: 4, cap: 'point', radius: u => radAt(i) * mix(0.22, 0.08, u), paint: (u, q, p) => { const [A, al, phs] = rule(p); pin(u).bind(t * k, ph).flex(A, al, phs).skin(0.3, 0.6).ink(pal.stemAt(0.6 + t * 0.3)).glow() } })
+        for (const at of [0.55, 1]) { const c = at === 1 ? tip : lerp(bp[1], bp[2], 0.1), ns = Math.max(3, ctx.count(o.spray) - (at === 1 ? 0 : 2)); m.bind(t * k, ph); hang(m, c, bd, rule, () => { for (let j = 0; j < ns; j++) { const fan = (j / Math.max(1, ns - 1) - 0.5) * 2.2, ld = norm(add(add(mul(bd, 0.7), mul(cross(bd, up), fan)), [0, -0.5 - Math.abs(fan) * 0.3, 0])), f2 = frame(c, ld, cross(ld, up)), ls = H * 0.075 * o.leaf * rng.range(0.75, 1.2); lance(ctx, m, f2, ls, ph + j * 0.05, rng.range(-0.08, 0.1), [c, bd]); m.root(c, bd); m.held = true } }) }
       }
     }
     // A last spray and a thin whip at the very top.
-    const top = nodes[N], td = norm(sub(nodes[N], nodes[N - 1])); m.bind(k, ph); hang(m, top, td, onSide(top, H * 0.1, amp, 1, ph), () => { for (let j = 0; j < o.spray; j++) { const a = j / o.spray * TAU, ld = norm(add(add(td, mul([Math.cos(a), 0, Math.sin(a)], 1.1)), [0, -0.4, 0])), f2 = frame(top, ld, cross(ld, up)); lance(ctx, m, f2, H * 0.08 * o.leaf, ph + j * 0.05, 0.05); m.root(top, td); m.held = true } })
+    const top = nodes[N], td = norm(sub(nodes[N], nodes[N - 1])); m.bind(k, ph); hang(m, top, td, onSide(top, H * 0.1, amp, 1, ph), () => { for (let j = 0; j < o.spray; j++) { const a = j / o.spray * TAU, ld = norm(add(add(td, mul([Math.cos(a), 0, Math.sin(a)], 1.1)), [0, -0.4, 0])), f2 = frame(top, ld, cross(ld, up)); lance(ctx, m, f2, H * 0.08 * o.leaf, ph + j * 0.05, 0.05, [top, td]); m.root(top, td); m.held = true } })
   })
   // New shoots: spears of tight sheaths, lit at the tip.
   for (let i = 0; i < o.shoots + (o.layout === 'grove' ? 2 : 0); i++) {
