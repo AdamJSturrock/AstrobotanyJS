@@ -315,3 +315,56 @@ defineFamily({
     const np = Math.round(g.plumes * (kind === 'tall' ? 1.5 : 1)); for (let i = 0; i < np; i++) { const s = spots[i % spots.length]; plume(add(s.p, [rng.range(-1, 1) * H * 0.01, 0, rng.range(-1, 1) * H * 0.01]), i * GOLDEN + rng.range(-0.4, 0.4), 0.3 + i * 0.13) }
   },
 })
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'spinegourd', poster: 1, name: 'Spinegourds', habitat: 'dryland', echo: 'barrel cactus and puffer fish',
+  about: 'A swollen, ribbed body that keeps its water and its temper. Every few seconds it throbs, and with each beat its spines rise and their lit points flare.',
+  height: [0.3, 2.4], palettes: [...HOT, 'Verdigris', 'Jade smoke', 'Glacier vein', 'Toxic lime', 'Night orchid'], skins: { plain: 4, mottled: 2 }, nouns: ['gourd', 'barrel', 'puffer', 'urchin', 'bristle'],
+  genes: {
+    ribs: [8, 26, 15, 'Ribs', 'shape'], ribDepth: [0.05, 0.2, 0.12, 'Rib depth', 'shape'], twist: [0, 0.6, 0.15, 'Spiral', 'shape'], spines: [4, 9, 6, 'Spines per cluster', 'cover'], spineLength: [0.6, 1.8, 1, 'Spine length', 'cover'], wool: [0, 1, 0.5, 'Wool', 'cover'], crowned: [0, 1, 0.6, 'Flowers', 'tips'],
+    hooks: [0, 0.35], sharpness: [0.4, 1], throb: [0.5, 1], beat: [0.6, 1], tempo: [0.25, 0.6], breath: [0, 0.2], run: [0, 0.4], spark: [0, 0.4], signal: [0.3, 0.8], restless: [0, 0], wave: [0, 0], ring: [0, 0.3], shy: [0.8, 1.6], veins: [0.4, 1],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ barrel: 3, puffer: 2, gourd: 2, cluster: 2, column: 2 })), nr = Math.round(g.ribs), sp = Math.round(g.spines)
+    const SHAPES = { barrel: v => Math.sin(Math.PI * Math.min(1, v * 0.97 + 0.03)) ** 0.32 * (1 - 0.12 * v), puffer: v => Math.sin(Math.PI * v) ** 0.85, gourd: v => Math.sin(Math.PI * v) ** 0.65 * (1 - 0.42 * smooth(0.4, 0.85, v)) }
+    /** One body: base at b, radius R, height h. Ribs spiral; areoles sit on the crests, each a woolly pad with a star of spines. */
+    const body = (b, R, h, shape, fl, ph, long = 1, share = 1) => {
+      const f = SHAPES[shape], tw = g.twist * rng.sign(), dep = g.ribDepth, o = rng.range(0, 9)
+      const pos = (u, v) => { const a = u * TAU + tw * v * TAU * 0.5, rib = Math.abs(Math.cos(a * nr / 2)) ** 0.7, r = R * f(v) * (1 + dep * (rib - 0.6)) * (1 + 0.03 * Math.sin(v * 17 + o)); return [b[0] + Math.cos(a) * r, b[1] + v * h - R * 0.04, b[2] + Math.sin(a) * r] }
+      m.at()
+      surface(m, ctx.k(nr * 6, 30), ctx.k(30, 12), pos, { loop: true, paint: (u, v, p) => { const a = u * TAU + tw * v * TAU * 0.5, rib = Math.abs(Math.cos(a * nr / 2)), groove = 1 - smooth(0, 0.35, rib); m.root([b[0], b[1] + v * h, b[2]], [0, 1, 0], false).bind(fl * v, ph).flex(0).skin(0.35, 0.55).ink(ctx.mark(mix3(pal.stemAt(0.2 + v * 0.6), pal.backAt(0.3 + v * 0.4), rib * 0.5).map(x => x * (0.65 + 0.35 * rib)), p, v), ctx.ground(p) * (0.6 + 0.4 * rib)).glow(pal.glow, groove * smooth(0.1, 0.5, v) * 0.45 * ctx.lit) } })
+      // areoles
+      const want = ctx.count(Math.round(560 * share)), rows = Math.max(3, Math.min(Math.round(h / Math.max(R * 0.18, H * 0.018)), Math.round(want / nr))), step = h / rows * 0.9, eps = 1e-3, spN = Math.max(2, Math.round(sp * Math.min(1, ctx.detail * 1.6)))
+      for (let k = 0; k < nr; k++) for (let j = 1; j < rows; j++) {
+        const v = j / rows + (k % 2) * 0.5 / rows; if (v < 0.08 || v > 0.84) continue
+        const u = (k / nr) - tw * v * 0.5, p = pos(u, v), du = sub(pos(u + eps, v), pos(u - eps, v)), dv = sub(pos(u, v + eps), pos(u, v - eps)), N = norm(cross(dv, du)), T1 = norm(dv), T2 = cross(N, T1), wl = step * 0.13
+        m.at().bind(fl * v, ph).flex(0)
+        if (g.wool > 0.1) turned(m, mad(p, N, -wl * 0.4), N, wl * mix(0.6, 1.2, g.wool), [[0, -0.2], [0.35, 0], [0.86, 0.35], [1, 0.95], [0.72, 1.55], [0, 1.85]], { sides: ctx.sides(6), paint: q => m.skin(0.7, 0.2).ink(mix3(pal.rim, pal.tip, q)) })
+        // Radials: a short flat star fixed to the body, never reaching the next cluster. Central: one long spine lying down the body,
+        // pivoting on the skin about its normal, so each beat draws it upright. All centrals lie the same way, so they never cross.
+        const w = step * 0.05, Lr = step * 0.4 * Math.min(1.1, g.spineLength), Lc = step * 1.5 * g.spineLength * long, down = norm(sub(mul(T1, -1), mul(N, 0))), axisP = [b[0], b[1] + v * h, b[2]]
+        for (let i = 0; i < spN; i++) { const a = i / spN * TAU + k, d = norm(add(mul(N, 0.3), add(mul(T1, Math.cos(a)), mul(T2, Math.sin(a))))), l = Lr * rng.range(0.75, 1.05), q = l / w; pin(m, axisP, [0, 1, 0]).bind(fl * v, ph).flex(0); turned(m, mad(p, N, -w), d, w, [[0, -0.5], [1, 0], [0.62, q * 0.3], [0.28, q * 0.7], [0, q]], { sides: 3, paint: z => m.skin(0.2, 0.75).ink(mix3(pal.base, pal.rim, z ** 0.7)).glow(pal.glow2, smooth(0.75, 1, z) * 0.5 * ctx.lit) }); m.held = false }
+        { const d = norm(add(mul(N, 0.62), mul(down, 0.78))), q = Lc / (w * 1.3); m.at().bind(fl * v, ph); m.root(p, N, true); m.held = true; turned(m, mad(p, N, -w), d, w * 1.3, [[0, -0.5], [1, 0], [0.62, q * 0.3], [0.28, q * 0.7], [0, q]], { sides: ctx.sides(5), paint: z => m.flex(0).skin(0.2, 0.75).ink(mix3(pal.base, pal.tip, z ** 0.7)).glow(pal.glow2, smooth(0.7, 1, z) * 0.95 * ctx.lit) }); m.held = false }
+      }
+      // the crown: a woolly cap, and a ring of flowers or lit fruit round it
+      const top = pos(0, 0.985), cap = R * 0.22
+      const crownP = [b[0], top[1] - cap * 0.5, b[2]]; pin(m, crownP).bind(fl, ph).flex(0); turned(m, crownP, [0, 1, 0], cap, [[0, -0.2], [1, 0], [1.05, 0.35], [0.7, 0.75], [0, 0.95]], { sides: ctx.sides(12), section: (a, q) => 1 + 0.08 * Math.sin(a * 13), paint: q => m.skin(0.8, 0.15).ink(mix3(pal.rim, pal.tip, q)).glow(pal.glow, q * 0.25 * ctx.lit) })
+      if (rng.chance(g.crowned)) { const n = rng.int(5, 11), fruit = ctx.once('fruit', r => r.chance(0.45)); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = add([b[0], 0, b[2]], [Math.cos(a) * cap * 1.1, top[1] - cap * 0.1, Math.sin(a) * cap * 1.1]), d = norm([Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6]); pin(m, crownP).bind(fl, ph); if (fruit) turned(m, q, d, cap * 0.32, [[0, 0], [0.6, 0.15], [0.95, 0.6], [1, 1.1], [0.7, 1.6], [0, 1.8]], { sides: ctx.sides(9), paint: z => m.flex(0).skin(0.6, 0.9).ink(pal.discAt(0.4 + z * 0.5)).glow(pal.glow2, (0.3 + 0.5 * z) * ctx.lit) }); else { m.held = false; blossom(ctx, m, q, d, cap * 0.75, ph + i * 0.05) } m.held = false } }
+      m.held = false
+    }
+    const R0 = H * 0.32
+    if (kind === 'cluster') { // a mound of heads of every size, the big one in the middle
+      const n = rng.int(4, 8), heads = [{ p: [0, 0, 0], r: R0 * 0.85, h: H * 0.95 }]
+      for (let i = 1; i < n; i++) { const a = i * GOLDEN + rng.next(), r = R0 * rng.range(0.3, 0.6), d = R0 * 0.85 + r * rng.range(0.55, 0.95); heads.push({ p: [Math.cos(a) * d, 0, Math.sin(a) * d], r, h: r * rng.range(1.4, 2.4) }) }
+      const tot = heads.reduce((a, q) => a + q.r * q.h, 0); heads.forEach((q, i) => body(q.p, q.r, q.h, i ? rng.pick(['barrel', 'puffer']) : 'barrel', 0.08, i * 0.13, 1, q.r * q.h / tot))
+    } else if (kind === 'column') { // swollen segments stacked like beads, each narrower than the last
+      const n = rng.int(2, 4); let y = 0, r = R0 * 0.8; const segs = []; for (let i = 0; i < n; i++) segs.push(r *= i ? rng.range(0.7, 0.88) : 1); const tot = segs.reduce((s, x) => s + x * 2.1, 0), k = H / tot
+      const s2 = segs.reduce((a, r2) => a + r2 * r2, 0); segs.forEach((r2, i) => { const h = r2 * 2.1 * k; body([0, y, 0], r2 * k, h * 1.04, 'puffer', 0.1 + i * 0.15, i * 0.1, 1.3, r2 * r2 / s2); y += h * 0.92 })
+    } else if (kind === 'puffer') { // a ball lifted off the ground on a short twisted neck
+      const R = H * 0.42, neck = H * 0.14
+      stalk(ctx, m, curve([[0, 0, 0], [R * 0.05, neck * 0.5, 0], [0, neck * 1.4, 0]], 6), { r0: t => R * (0.35 - t * 0.12), f0: 0, f1: 0.05, sides: 12, color: t => pal.stemAt(0.1 + t * 0.2) })
+      body([0, neck, 0], R, H - neck, 'puffer', 0.1, 0.2, 1.7)
+    } else body([0, 0, 0], kind === 'gourd' ? R0 * 1.1 : R0 * rng.range(0.75, 1), H, kind, 0.08, 0.2)
+  },
+})
