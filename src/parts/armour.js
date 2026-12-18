@@ -7,7 +7,7 @@ import { surface, tube } from '../core/shapes.js'
 
 Object.assign(GENES, {
   thorns: [0, 1, 0, 'Thorns', 'armour'], thornLength: [0.3, 2.5, 1, 'Thorn length', 'armour'], barbs: [0, 1, 0, 'Barbed edges', 'armour'],
-  hooks: [0, 1, 0, 'Hooked tips', 'armour'], plates: [0, 1, 0, 'Plates', 'armour'], sharpness: [0, 1, 0, 'Sharpness', 'armour'],
+  hooks: [0, 1, 0, 'Hooked tips', 'armour'], plating: [0, 1, 0, 'Plates', 'armour'], sharpness: [0, 1, 0, 'Sharpness', 'armour'],
 })
 
 const at = (m, i) => [m.posA[i * 3], m.posA[i * 3 + 1], m.posA[i * 3 + 2]]
@@ -19,7 +19,7 @@ const like = (m, i, part) => { const R = m.rootA, j = i * 7; m.at(); for (let k 
 
 /** Run once on every plant after it is built. Costs nothing when every dial is at 0. */
 export function armour(ctx, m) {
-  const g = ctx.g, T = g.thorns || 0, B = g.barbs || 0, K = g.hooks || 0, P = g.plates || 0, S = g.sharpness || 0
+  const g = ctx.g, T = g.thorns || 0, B = g.barbs || 0, K = g.hooks || 0, P = g.plating || 0, S = g.sharpness || 0
   if (Math.max(T, B, K, P, S) < 0.01) return
   const c = ctx.fork('armour'), n0 = m.n
   if (S >= 0.01 || K >= 0.01) { const mark = new Uint8Array(n0); points(c, m, S, K, mark); sheets(c, m, S, K, mark); renormal(m, mark) }
