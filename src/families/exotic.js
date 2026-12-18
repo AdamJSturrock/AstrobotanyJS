@@ -543,74 +543,95 @@ defineFamily({
     const { rng, g, pal, height: H, lit } = ctx
     const plan = ctx.once('plan', r => r.weighted({ rosette: 3, kelp: 2.5, chalice: 2.5, spiral: 2.2 }))
     const ho = ctx.once('hyp', r => ({ n1: r.int(4, 7), depth: clamp(g.ruffle, 0.16, 0.44), curl: r.range(0.2, 0.5) }))
-    const a0 = rng.range(0, TAU), n = Math.max(3, Math.round(g.arms))
-    roots(ctx, m, foot(H * 0.12))
-
-    // Fleshy holdfast mound anchoring the reef base.
-    m.at().root([0, 0, 0], UP, false).bind(0, 0)
-    surface(m, ctx.k(24, 10), ctx.k(8, 4), (u, v) => {
-      const a = u * TAU, q = 1 - v, r = H * 0.11 * q * (1 + 0.18 * Math.sin(a * 5 + a0))
-      return [Math.cos(a) * r, H * 0.055 * Math.sin(v * Math.PI * 0.5), Math.sin(a) * r]
-    }, { loop: true, paint: (u, v, p) => m.flex(0).skin(0.45, 0.6).ink(ctx.mark(pal.stemAt(0.1 + v * 0.25), p, 0.1), 0.6 + 0.4 * v).glow() })
+    const a0 = rng.range(0, TAU), n = Math.max(3, Math.round(g.arms)), colony = plan === 'rosette' || plan === 'kelp'
+    // Fleshy holdfast mound anchoring the reef base. A colony that beats as one body has it for its only root, beating with it;
+    // a single stalk stands in it among roots, and it swells up out of the ground under each point.
+    const holdfast = (t0 = m.solid.length) => {
+      m.at().root([0, 0, 0], UP, false).bind(0, 0)
+      surface(m, ctx.k(24, 10), ctx.k(8, 4), (u, v) => {
+        const a = u * TAU, q = 1 - v, r = H * 0.11 * q * (1 + 0.18 * Math.sin(a * 5 + a0))
+        return [Math.cos(a) * r, H * 0.055 * Math.sin(v * Math.PI * 0.5), Math.sin(a) * r]
+      }, { loop: true, paint: (u, v, p) => m.root([p[0], 0, p[2]], UP, false).flex(0).skin(0.45, 0.6).ink(ctx.mark(pal.stemAt(0.1 + v * 0.25), p, 0.1), 0.6 + 0.4 * v).glow() })
+      seal(m, t0) // its underside, seen from below
+    }
+    if (!colony) { roots(ctx, m, foot(H * 0.12)); holdfast() }
 
     if (plan === 'chalice') {
-      const top = [0, H * 0.34, 0]
-      stalk(ctx, m, curve([[0, 0, 0], [Math.cos(a0) * H * 0.03, H * 0.17, Math.sin(a0) * H * 0.03], top], ctx.k(14, 6)), H * 0.065, H * 0.045, { f0: 0, f1: 0.18, ph: 0.1 })
-      const R = H * 0.48
-      hyperBlade(ctx.fork('ch0'), m, frame(top, norm([Math.cos(a0) * 0.22, 1, Math.sin(a0) * 0.22])), R, { ...ho, full: true, cup: 0.92, depth: ho.depth * 1.15, phase: 0.1, sway: 0.3, bind: [0.18, 0.1] })
-      hyperBlade(ctx.fork('ch1'), m, frame(add(top, [0, H * 0.08, 0]), UP), R * 0.56, { ...ho, full: true, cup: 1.05, depth: ho.depth * 0.95, phase: 0.5, tone: 0.42, sway: 0.24, bind: [0.18, 0.5] })
-      const nf = ctx.count(12) + 4
-      for (let i = 0; i < nf; i++) {
-        const a = i / nf * TAU + a0, d = norm([Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45])
-        m.at().bind(0.18, a / TAU)
-        arm(ctx, m, add(top, [Math.cos(a) * R * 0.1, H * 0.12, Math.sin(a) * R * 0.1]), d, H * rng.range(0.32, 0.58), H * 0.008, { kind: i % 3 ? 'thread' : 'bead', phase: a / TAU, goal: norm(add(UP, mul(ctx.drift, 0.6))), pull: 1.4 })
-      }
+      // Two nested cups and their threads grow from the stalk top as one body that beats about it.
+      const top = [0, H * 0.34, 0], R = H * 0.48, w1 = H * 0.032
+      stalk(ctx, m, curve([[0, 0, 0], [Math.cos(a0) * H * 0.03, H * 0.17, Math.sin(a0) * H * 0.03], top], ctx.k(14, 6)), H * 0.065, w1, { f0: 0, f1: 0.18, ph: 0.1 })
+      ride(m, p => [R * 0.3, clamp(dist(p, top) / (R * 1.1)), 0.1, top], () => {
+        m.bind(0.18, 0.1)
+        hyperBlade(ctx.fork('ch0'), m, frame(top, norm([Math.cos(a0) * 0.22, 1, Math.sin(a0) * 0.22])), R, { ...ho, full: true, cup: 0.92, depth: ho.depth * 1.15, phase: 0.1, sway: 0.3, bind: [0.18, 0.1], hole: w1 * 0.85 / R })
+        hyperBlade(ctx.fork('ch1'), m, frame(top, UP), R * 0.56, { ...ho, full: true, cup: 1.05, depth: ho.depth * 0.95, phase: 0.5, tone: 0.42, sway: 0.24, bind: [0.18, 0.5], hole: w1 * 0.85 / (R * 0.56) })
+        const nf = ctx.count(12) + 4
+        for (let i = 0; i < nf; i++) {
+          const a = i / nf * TAU + a0, d = norm([Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45]), t0 = m.solid.length
+          m.at().bind(0.18, a / TAU)
+          arm(ctx, m, add(top, [Math.cos(a) * w1 * 0.6, w1 * 0.5, Math.sin(a) * w1 * 0.6]), d, H * rng.range(0.32, 0.58), H * 0.008, { kind: i % 3 ? 'thread' : 'bead', phase: a / TAU, goal: norm(add(UP, mul(ctx.drift, 0.6))), pull: 1.4 })
+          seal(m, t0)
+        }
+      })
     } else if (plan === 'spiral') {
-      // Continuous helicoid-hyperbolic tower: a reef ribbon spiralling up a stalk with 3 octaves of edge ruffles.
-      const topY = H * 0.92, turns = rng.range(2.2, 3.5), m1 = Math.round(turns * 5), m2 = m1 * 2 + 1, m3 = m2 * 2 + 1
-      stalk(ctx, m, [[0, 0, 0], [0, topY * 0.5, 0], [0, topY, 0]], H * 0.045, H * 0.014, { f0: 0, f1: 0.4, ph: 0.15 })
-      const nu = ctx.k(190, 64), nv = ctx.k(16, 7), R0 = H * mix(0.28, 0.42, g.spread), seed = rng.range(0, 99)
-      m.at().root([0, H * 0.1, 0], UP, true)
-      surface(m, nu, nv, (u, v) => {
-        const a = a0 + u * turns * TAU, env = Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.92)) ** 0.55 * (1.12 - u * 0.45)
-        const b1 = Math.sin(u * m1 * TAU + seed) * smooth(0.1, 0.65, v) ** 1.4
-        const b2 = Math.sin(u * m2 * TAU + seed * 1.6) * smooth(0.35, 0.85, v) ** 1.8 * 0.55
-        const b3 = Math.sin(u * m3 * TAU + seed * 2.4) * smooth(0.6, 1, v) ** 2.1 * 0.3
-        const buck = (b1 + b2 + b3) * R0 * ho.depth * 1.15 * env
-        const r = H * 0.025 + v * R0 * env * (1 - clamp((buck / R0) ** 2 * 1.2, 0, 0.22))
-        const y = Math.max(H * 0.03, H * 0.08 + u * (topY - H * 0.12) + v * R0 * 0.25 * env + buck)
-        return [Math.cos(a) * r, y, Math.sin(a) * r]
-      }, {
-        thin: true, paint: (u, v, p) => {
-          const margin = smooth(0.82, 1, v), vein = Math.abs(Math.sin(u * m2 * Math.PI)) ** 18 * (0.3 + 0.7 * v)
-          const c = pal.leafAt(clamp(0.2 + u * 0.35 + v * 0.4)).map((x, i) => mix(x, pal.disc[i], margin * 0.65))
-          m.bind(u * 0.4, u).flex(R0 * 0.45, v, u * turns).skin(0.9, 0.7, 0.25).ink(ctx.mark(c, p, u), 0.55 + 0.45 * v).glow(v > 0.92 ? pal.glow2 : pal.glow, clamp(margin * 0.88 + vein * 0.42) * lit)
-        },
+      // A reef ribbon spiralling up its stalk with three octaves of edge ruffles. It is a stem round the stalk: each point
+      // swells about the stalk's axis at its height, and the current moves it by height, so its turns never slide.
+      const topY = H * 0.92, turns = rng.range(2.2, 3.5), m1 = Math.round(turns * 5), m2 = m1 * 2 + 1, m3 = m2 * 2 + 1, w0 = H * 0.045, w1 = H * 0.014
+      stalk(ctx, m, [[0, 0, 0], [0, topY * 0.5, 0], [0, topY, 0]], w0, w1, { f0: 0, f1: 0.4, ph: 0.15 })
+      const nu = ctx.k(260, 90), nv = ctx.k(16, 7), R0 = H * mix(0.28, 0.42, g.spread), seed = rng.range(0, 99), keep = q => smooth(5, 8, nu / turns / q)
+      const yIn = u => H * 0.08 + u * (topY - H * 0.12), rIn = u => mix(w0, w1, (yIn(u) / topY) ** 0.85) * 0.75
+      ride(m, p => [R0 * 0.45, clamp(p[1] / H), 0.15], () => {
+        m.at()
+        surface(m, nu, nv, (u, v) => {
+          const a = a0 + u * turns * TAU, env = Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.92)) ** 0.55 * (1.12 - u * 0.45)
+          const b1 = Math.sin(u * m1 * TAU + seed) * smooth(0.1, 0.65, v) ** 1.4
+          const b2 = Math.sin(u * m2 * TAU + seed * 1.6) * smooth(0.35, 0.85, v) ** 1.8 * 0.55 * keep(m2)
+          const b3 = Math.sin(u * m3 * TAU + seed * 2.4) * smooth(0.6, 1, v) ** 2.1 * 0.3 * keep(m3)
+          const buck = (b1 + b2 + b3) * R0 * ho.depth * 1.15 * env
+          const r = rIn(u) + v * R0 * env * (1 - clamp((buck / R0) ** 2 * 1.2, 0, 0.22))
+          const y = Math.max(H * 0.03, yIn(u) + v * R0 * 0.25 * env + buck * smooth(0, 0.3, v))
+          return [Math.cos(a) * r, y, Math.sin(a) * r]
+        }, {
+          thin: true, paint: (u, v, p) => {
+            const margin = smooth(0.82, 1, v), vein = Math.abs(Math.sin(u * m2 * Math.PI)) ** 18 * (0.3 + 0.7 * v)
+            const c = pal.leafAt(clamp(0.2 + u * 0.35 + v * 0.4)).map((x, i) => mix(x, pal.disc[i], margin * 0.65))
+            m.root([0, yIn(u), 0], UP, false).bind(yIn(u) / topY * 0.4, 0.15).skin(0.9, 0.7, 0.25).ink(ctx.mark(c, p, u), 0.55 + 0.45 * v).glow(v > 0.92 ? pal.glow2 : pal.glow, clamp(margin * 0.88 + vein * 0.42) * lit)
+          },
+        })
       })
     } else if (plan === 'kelp') {
+      // Stipes and their fronds cross in the current, so the bed is one body that beats about the holdfast, and the current
+      // moves every point by its height: fronds never slide through each other or through a stipe.
       const stems = clamp(Math.round(n * 0.65), 2, 4)
-      for (let i = 0; i < stems; i++) {
-        const a = a0 + i / stems * TAU, out = [Math.cos(a), 0, Math.sin(a)], h = H * mix(0.95, 0.68, i / stems)
-        const pts = curve([[out[0] * H * 0.04, 0, out[2] * H * 0.04], add([out[0] * H * 0.12, h * 0.38, out[2] * H * 0.12], mul(ctx.drift, H * 0.06)), add([out[0] * H * 0.18, h * 0.74, out[2] * H * 0.18], mul(ctx.drift, H * 0.14)), add([out[0] * H * 0.14, h, out[2] * H * 0.14], mul(ctx.drift, H * 0.22))], ctx.k(20, 9))
-        stalk(ctx, m, pts, H * 0.02, H * 0.008, { f0: 0, f1: 0.5, ph: i / stems })
-        const nb = rng.int(3, 5)
-        for (let j = 0; j < nb; j++) {
-          const t = mix(0.36, 0.96, j / Math.max(1, nb - 1)), p = pts[Math.round(t * (pts.length - 1))]
-          const ba = a + j * GOLDEN, side = norm(add([Math.cos(ba), 0.35, Math.sin(ba)], mul(ctx.drift, 0.5)))
-          hyperBlade(ctx.fork(`kb${i}_${j}`), m, frame(p, UP, side), H * mix(0.28, 0.18, t), { ...ho, full: false, span: Math.PI * 1.15, cup: 0.35, curl: 0.18, phase: ba / TAU, tone: 0.2 + t * 0.35, sway: 0.35, bind: [t * 0.5, i / stems] })
+      ride(m, p => [H * 0.14, clamp(p[1] / H), 0.3, [0, 0, 0]], () => {
+        holdfast()
+        for (let i = 0; i < stems; i++) {
+          const a = a0 + i / stems * TAU, out = [Math.cos(a), 0, Math.sin(a)], h = H * mix(0.95, 0.68, i / stems)
+          const pts = curve([[out[0] * H * 0.04, 0, out[2] * H * 0.04], add([out[0] * H * 0.12, h * 0.38, out[2] * H * 0.12], mul(ctx.drift, H * 0.06)), add([out[0] * H * 0.18, h * 0.74, out[2] * H * 0.18], mul(ctx.drift, H * 0.14)), add([out[0] * H * 0.14, h, out[2] * H * 0.14], mul(ctx.drift, H * 0.22))], ctx.k(20, 9))
+          stalk(ctx, m, pts, H * 0.02, H * 0.008, { f0: 0, f1: 0.5, ph: i / stems })
+          const P = even(pts, pts.length - 1), nb = rng.int(3, 5)
+          for (let j = 0; j < nb; j++) {
+            const t = mix(0.36, 0.96, j / Math.max(1, nb - 1)), p = P[Math.round(t * (P.length - 1))]
+            const ba = a + j * GOLDEN, side = norm(add([Math.cos(ba), 0.35, Math.sin(ba)], mul(ctx.drift, 0.5)))
+            m.bind(t * 0.5, i / stems)
+            hyperBlade(ctx.fork(`kb${i}_${j}`), m, frame(p, UP, side), H * mix(0.28, 0.18, t), { ...ho, full: false, span: Math.PI * 1.15, cup: 0.35, curl: 0.18, phase: ba / TAU, tone: 0.2 + t * 0.35, sway: 0.35, bind: [t * 0.5, i / stems] })
+          }
         }
-      }
+      })
     } else {
-      // Reef rosette colony of overlapping tilted hyperbolic lettuce discs.
+      // Reef rosette colony of overlapping tilted hyperbolic lettuce discs: one body that beats about the holdfast, moved by
+      // the current according to height, so overlapping ruffles move as one.
       const k = clamp(n, 3, 6)
-      for (let i = 0; i < k; i++) {
-        const q = i ? Math.sqrt(i / k) : 0, a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
-        const R = H * mix(0.38, 0.22, q) * (0.85 + 0.3 * g.spread), h = H * mix(0.36, 0.24, q) + R * 0.42
-        const top = [out[0] * H * 0.22 * q * g.spread, h, out[2] * H * 0.22 * q * g.spread]
-        stalk(ctx, m, curve([[out[0] * H * 0.04, 0, out[2] * H * 0.04], lerp([0, 0, 0], top, 0.55), top], ctx.k(12, 6)), H * 0.036 * (1 - q * 0.3), H * 0.022, { f0: 0, f1: 0.16, ph: a / TAU })
-        const up = norm(add(UP, mul(out, 0.24 + q * 0.36)))
-        hyperBlade(ctx.fork('hr' + i), m, frame(top, up), R, { ...ho, full: true, cup: mix(0.62, 0.45, q), curl: 0.16, phase: a / TAU, tone: 0.22 + q * 0.3, sway: 0.28, bind: [0.16, a / TAU] })
-      }
+      ride(m, p => [H * 0.12, clamp(p[1] / H), 0.3, [0, 0, 0]], () => {
+        holdfast()
+        for (let i = 0; i < k; i++) {
+          const q = i ? Math.sqrt(i / k) : 0, a = a0 + i * GOLDEN, out = [Math.cos(a), 0, Math.sin(a)]
+          const R = H * mix(0.38, 0.22, q) * (0.85 + 0.3 * g.spread), h = H * mix(0.36, 0.24, q) + R * 0.42
+          const top = [out[0] * H * 0.22 * q * g.spread, h, out[2] * H * 0.22 * q * g.spread], w1 = H * 0.022
+          stalk(ctx, m, curve([[out[0] * H * 0.04, 0, out[2] * H * 0.04], lerp([0, 0, 0], top, 0.55), top], ctx.k(12, 6)), H * 0.036 * (1 - q * 0.3), w1, { f0: 0, f1: 0.16, ph: a / TAU })
+          const up = norm(add(UP, mul(out, 0.24 + q * 0.36)))
+          hyperBlade(ctx.fork('hr' + i), m, frame(top, up), R, { ...ho, full: true, cup: mix(0.62, 0.45, q), curl: 0.16, phase: a / TAU, tone: 0.22 + q * 0.3, sway: 0.28, bind: [0.16, a / TAU] })
+        }
+      })
     }
     m.at()
   },

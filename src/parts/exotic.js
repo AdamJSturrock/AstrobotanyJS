@@ -652,21 +652,23 @@ export function evTorus(ctx, m, f, R, r, { ribs = 14, twist = 3, spores = 44, st
  * Exponentially ruffling hyperbolic crochet leaf surface (4 cascading harmonic octaves).
  * full = true builds a 360-degree coral rosette/chalice; full = false builds a broad ruffled frond.
  */
-export function hyperBlade(ctx, m, f, R, { full = true, span = Math.PI * 1.15, n1 = 5, depth = 0.26, cup = 0.45, curl = 0.35, phase = 0, tone = 0.28, sway = 0.26, bind = [0.1, 0.1] } = {}) {
+export function hyperBlade(ctx, m, f, R, { full = true, span = Math.PI * 1.15, n1 = 5, depth = 0.26, cup = 0.45, curl = 0.35, phase = 0, tone = 0.28, sway = 0.26, bind = [0.1, 0.1], hole = 0.08 } = {}) {
   const { pal, lit, rng } = ctx, seed = rng.range(0, 99), m1 = Math.max(3, Math.round(n1))
   const m2 = m1 * 2 + 1, m3 = m2 * 2 + 1, m4 = m3 * 2 - 1
-  const nu = ctx.k(full ? 156 : 92, full ? 56 : 34), nv = ctx.k(24, 10)
+  const nu = ctx.k(full ? 220 : 120, full ? 72 : 40), nv = ctx.k(24, 10)
+  // A ruffle the mesh cannot carry (under about seven points a wave) aliases into spikes: such octaves fade out.
+  const room = full ? nu : nu * TAU / span, keep = q => smooth(5, 8, room / q), k2 = keep(m2), k3 = keep(m3), k4 = keep(m4)
   m.at(f, R).bind(bind[0], bind[1])
   surface(m, nu, nv, (u, v) => {
     const a = full ? u * TAU : (u - 0.5) * span
     const edgeFade = full ? 1 : Math.sin(u * Math.PI) ** 0.45
     const b1 = Math.sin(a * m1 + seed) * smooth(0.1, 0.65, v) ** 1.4
-    const b2 = Math.sin(a * m2 + seed * 1.7 + 1.1) * smooth(0.32, 0.85, v) ** 1.7 * 0.58
-    const b3 = Math.sin(a * m3 + seed * 2.3 + 2.4) * smooth(0.56, 1, v) ** 2.0 * 0.34
-    const b4 = Math.sin(a * m4 + seed * 3.1 + 0.7) * smooth(0.76, 1, v) ** 2.2 * 0.18
+    const b2 = Math.sin(a * m2 + seed * 1.7 + 1.1) * smooth(0.32, 0.85, v) ** 1.7 * 0.58 * k2
+    const b3 = Math.sin(a * m3 + seed * 2.3 + 2.4) * smooth(0.56, 1, v) ** 2.0 * 0.34 * k3
+    const b4 = Math.sin(a * m4 + seed * 3.1 + 0.7) * smooth(0.76, 1, v) ** 2.2 * 0.18 * k4
     const buck = (b1 + b2 + b3 + b4) * depth * edgeFade
     // Foreshorten slightly where buckling is steep so folds crochet organically.
-    const rRaw = (full ? 0.08 : 0.04) + (full ? 0.92 : 0.96) * v ** 0.88 * (full ? 1 : (0.35 + 0.65 * Math.sin(u * Math.PI) ** 0.55))
+    const rRaw = (full ? hole : 0.04) + (full ? 1 - hole : 0.96) * v ** 0.88 * (full ? 1 : (0.35 + 0.65 * Math.sin(u * Math.PI) ** 0.55))
     const r = rRaw * (1 - clamp(buck * buck * 1.5, 0, 0.24))
     const y = cup * v ** 1.35 - curl * Math.max(0, v - 0.55) ** 2 + buck
     return [Math.cos(a) * r, y, Math.sin(a) * r]
