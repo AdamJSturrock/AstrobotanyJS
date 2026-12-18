@@ -37,6 +37,8 @@ const open = async hash => {
   const page = await browser.newPage()
   page.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 1500)}`) } })
   page.on('pageerror', e => { failed = true; console.log(`[pageerror] ${String(e).slice(0, 1500)}`) })
+  // A missing file is named, so it can be told apart from a fault; the page has no icon, so the browser's ask for one is left out.
+  page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) { failed = true; console.log(`[http ${r.status()}] ${r.url()}`) } })
   await page.goto(`${base}#${hash}`)
   // Say how far it has got while it grows, so a stall shows where it is.
   for (let t = 0; t < 400; t += 5) { if (await page.evaluate(() => !!window.studio)) break; if (t % 15 === 0) console.log(`  ${t} s:`, await page.evaluate(() => [document.getElementById('fieldbar')?.textContent, document.getElementById('latin')?.textContent].join(' | ').slice(0, 200))); await settle(5000) }
@@ -95,8 +97,9 @@ try {
         console.log('after', view, JSON.stringify({ frame: r.frame, searchMs: r.searchMs, fields: s }))
       }
       if (args.includes('--shots')) {
-        if (view === 'Close') { await page.evaluate(() => { window.studio.stage.look('Night') }); await settle(1500) }
         r.picture = await shot(page, `after-field-${view.replace(/\s+/g, '').toLowerCase()}`)
+        // At night, three moments 0.7 s apart: each neighbour pulses and sways in its own time.
+        if (view === 'Close') { await page.evaluate(() => { window.studio.stage.look('Night') }); await settle(1500); r.night = []; for (let k = 1; k <= 3; k++) { r.night.push(await shot(page, `after-field-close-night-${k}`)); await settle(700) } }
       }
     }
     // Every plant, for the time it takes against the block search, at the walking view.

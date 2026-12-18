@@ -62,8 +62,9 @@ export function fieldView({ stage, world }) {
     // The canopy reaches the horizon; the ground cover only as far as it can be told apart.
     const canopy = plantField(renderer, { species: tall, cells: [4096, 4096], spacing: Math.min(14, Math.max(4, widthOf(tall) * 0.8)), ground: groundAt, cover: stand, coverCpu: standCpu, seed: 1 })
     fields = [canopy]
-    // Low plants are small on screen soon, so they keep their grown levels further and are left out before they would merge.
-    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 90 }, merge: false, levelPx: [480, 150, 60, 26], seed: 2 }))
+    // Low plants are small on screen soon: they keep their grown and coarse levels down to a few pixels, and stop before a hull
+    // would read as a stone.
+    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 60 }, merge: false, levelPx: [480, 70, 18, 6], seed: 2 }))
     for (const f of fields) scene.add(f.group)
     ground = makeGround(canopy); scene.add(ground)
     shown = { tall: tall.map(s => s.genome.name.common), low: low.map(s => s.genome.name.common) }
