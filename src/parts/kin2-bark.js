@@ -1,7 +1,7 @@
 // Team kin2: what grows on, out of and off the bark of a kin tree. Every piece starts inside the bark it grows from.
 import { add, clamp, cross, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
 import { blend, hex } from '../core/color.js'
-import { surface } from '../core/shapes.js'
+import { surface, tube } from '../core/shapes.js'
 import { around, boughs, pt } from './kin2.js'
 
 /** Limbs worth dressing: trunk, leaders and main limbs thicker than `min` of the height, each with a weight by its bark area. */
@@ -38,4 +38,38 @@ export function flakes(ctx, m, T, A, sp, { count = 80, lift = 1, size = 1, rng =
     } })
   }
   m.at()
+}
+
+/** Root a vertex at p on the axis of the limb under it, level with it, so bark growths breathe with the wood (stem, not part). */
+export const barkRoot = (m, q, p) => { const d = sub(p, q.p), s = d[0] * q.dir[0] + d[1] * q.dir[1] + d[2] * q.dir[2]; return m.root(mad(q.p, q.dir, s), q.dir, false).bind(q.flex, q.phase) }
+
+/**
+ * Thorns along the limbs: short and straight on Earth, long hooked claws further gone, banded, lit at the point, each curling
+ * towards the end of its limb. o: { count, length (of height), hook }.
+ */
+export function claws(ctx, m, T, A, sp, { count = 60, length = 0.012, hook = 1, rng = ctx.rng, depth = 2 } = {}) {
+  const pal = ctx.pal, H = ctx.height, list = boughs(T).filter(l => l.depth >= 1 && l.depth <= depth).map(l => ({ l, w: l.nodes[l.nodes.length - 1].len - l.nodes[0].len })), n = ctx.count(count), bark = blend(hex(sp.colours[2]), pal.stemAt(0.7), 0.3 + 0.6 * A), go = smooth(0.15, 0.8, A)
+  if (!list.length) return
+  for (let i = 0; i < n; i++) {
+    const { q } = barkPoint(rng, list, 0.1, 0.95), out = around(q, rng.range(0, TAU)), L = H * length * rng.range(0.6, 1.2) * (1 + 1.8 * A), turn = (0.2 + 1.9 * go * hook) * rng.range(0.7, 1.1), N = ctx.k(7, 4), ph = rng.next()
+    // Starts closed at the limb's axis; bone, not leaf, so every vertex is rooted there like the bark round it.
+    const pts = [q.p]; let p = mad(q.p, out, q.r * 0.5)
+    for (let j = 0; j <= N; j++) { const t = j / N, a = turn * t * t; pts.push(p); p = mad(mad(p, out, Math.cos(a) * L / N), q.dir, Math.sin(a) * L / N) }
+    m.at()
+    tube(m, pts, { sides: ctx.sides(5), cap: 'point', keepRoot: true, radius: t => t < 1e-6 ? 0 : Math.max(q.r * 0.7 * (1 - t) ** 2, L * 0.1 * (1 - t) ** 0.85), paint: t => { const band = go * smooth(0.6, 1, Math.sin(t * 22 + ph * 9)); m.root(q.p, out, false).bind(q.flex, q.phase).flex(L * 0.15 * go, t, ph).skin(0.3, 0.6).ink(blend(blend(bark, [0.8, 0.76, 0.66], smooth(0.3, 0.9, t) * 0.6), pal.nubAt(0.2 + 0.8 * t), go * smooth(0.15, 0.5, t)).map(x => x * (1 - band * 0.5)), 0.6 + 0.4 * t).glow(pal.glow2, smooth(0.7, 1, t) * go * ctx.lit) } })
+  }
+  m.at()
+}
+
+/** Knobbed burls low on the trunk, rooted in the wood; further gone their pores glow. */
+export function burls(ctx, m, T, A, sp, { count = 8, size = 1, rng = ctx.rng, t1 = 0.3 } = {}) {
+  const pal = ctx.pal, H = ctx.height, trunks = T.leaders, bark = blend(hex(sp.colours[2]), pal.stemAt(0.3), 0.25 + 0.6 * A), seed = rng.range(0, 50)
+  for (let i = 0; i < ctx.count(count); i++) {
+    const l = trunks[i % trunks.length], q = pt(l, rng.range(0.02, t1) ** 1.3), out = around(q, rng.range(0, TAU)), R = q.r * rng.range(0.35, 0.7) * size, c = mad(q.p, out, q.r * 0.85), tan = cross(q.dir, out), s = rng.range(0, 9)
+    m.at()
+    surface(m, ctx.k(12, 7), ctx.k(8, 5), (u, v) => {
+      const a = u * TAU, b = v * Math.PI, k = 1 + 0.25 * Math.sin(a * 5 + s) * Math.sin(b * 3 + s) + 0.12 * Math.sin(a * 11 + b * 7), d = [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]
+      return add(c, add(add(mul(tan, d[0] * R * k), mul(q.dir, d[1] * R * 0.8 * k)), mul(out, (d[2] * 0.55 - 0.15) * R * k)))
+    }, { loop: true, paint: (u, v, p) => { const pore = smooth(0.82, 1, Math.sin(u * 37 + seed) * Math.sin(v * 23 + seed)); barkRoot(m, q, p).flex(0).skin(0.2, 0.35).ink(bark.map(x => x * (0.75 + 0.35 * v) * (1 - pore * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, pore * smooth(0.2, 0.7, A) * 0.9 * ctx.lit) } })
+  }
 }

@@ -35,3 +35,24 @@ export function seedball(ctx, m, q, drop, R, a, { phase = 0, earth } = {}) {
     return R * (2.2 + a)
   }, { phase, ink: t => blend(pal.stemAt(0.6), pal.threadAt(t), a) })
 }
+
+/** A short bunch of glossy drupes at a shoot: olive-like on Earth, clear with a lit coil inside further gone. o: { n, R, drop, ink } */
+export function bunch(ctx, m, q, a, { n = 4, R = ctx.height * 0.01, drop = ctx.height * 0.012, ink, phase = 0, stretch = 1.3 } = {}) {
+  const pal = ctx.pal, rng = ctx.rng, clear = a > 0.55
+  hang(ctx, m, q, drop, e => {
+    for (let i = 0; i < n; i++) {
+      const ang = i * 2.4 + phase * 9, r = R * (1 - i * 0.08), c = add(e, [Math.cos(ang) * R * 0.9 * (i ? 1 : 0), -r * stretch * 0.8 - i * R * 0.25, Math.sin(ang) * R * 0.9 * (i ? 1 : 0)])
+      if (clear) curled(ctx, m, c, r * 0.6, phase + i * 0.13)
+      orb(ctx, m, c, r, { ink: v => clear ? pal.discAt(0.35 + v * 0.55) : (ink ?? pal.tip).map(x => x * (0.65 + 0.35 * v)), clear, glow: 0.15 + 0.6 * a, stretch, seed: phase * 7 + i })
+    }
+    return R * (stretch + n * 0.3)
+  }, { phase, sway: 0.25 })
+}
+
+/** An upright barrel cone on top of a limb: scale rings, lit between them further gone. */
+export function barrel(ctx, m, q, L, a, { ink, phase = 0, up = [0, 1, 0] } = {}) {
+  const pal = ctx.pal, prof = [[0, -0.15], [0.42, 0], [0.5, 0.15], [0.56, 0.6], [0.52, 1.05], [0.36, 1.32], [0, 1.42]], rings = 9
+  m.bind(q.flex, q.phase); m.at(); m.anchor(q.p, up); m.held = true
+  turned(m, mad(q.p, up, q.r * 0.6), up, L, prof, { sides: ctx.sides(9), section: (t, v) => 1 + 0.09 * Math.abs(Math.sin(v * rings * Math.PI)) + 0.04 * Math.sin(t * 6 + v * 20), paint: v => { const gap = smooth(0.85, 1, Math.cos(v * rings * Math.PI * 2)) * smooth(0.1, 0.3, v) * smooth(0.95, 0.75, v); m.flex(L * 0.03, v, phase).skin(0.3, 0.55).ink(blend(ink ?? pal.stemAt(0.6), pal.discAt(0.3 + v * 0.5), a * 0.6).map(x => x * (1 - gap * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, gap * smooth(0.2, 0.8, a) * 0.95 * ctx.lit) } })
+  m.held = false; m.at()
+}

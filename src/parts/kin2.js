@@ -31,7 +31,10 @@ export function kin2(species, { build, morph, genes, ...extra }) {
   const f = defineKin(species, extra), fam = FAMILIES.get(f.id), sp0 = SPECIES[species]
   fam.genes = { ...fam.genes, leafAlien: [0, 6.99], ...genes }
   fam.build = (ctx, m) => {
-    const look = morph ? ctx.once('look', r => morph(r, ctx.g)) : {}, c = look.g ? { ...ctx, g: { ...ctx.g, ...look.g } } : ctx, sp = { ...sp0, ...look.sp }, A = clamp(c.g.alien ?? 0)
+    const look = morph ? ctx.once('look', r => morph(r, ctx.g)) : {}, sp = { ...sp0, ...look.sp }
+    // The engine's lattice bark divides by the closed point at a leader's foot (radius 0), so clumped trees take ribs instead.
+    const fix = sp.clump && Math.floor(ctx.g.kinBark ?? 0) === 1 ? { kinBark: 2.5 } : null
+    const c = look.g || fix ? { ...ctx, g: { ...ctx.g, ...look.g, ...fix } } : ctx, A = clamp(c.g.alien ?? 0)
     const T = tree(c, sp, A)
     const k = { T, A, sp, look, H: ctx.height, rng: ctx.fork('kin2').rng, earth: () => buildKin(c, m, sp), wood: skip => wood(c, m, T, sp, A, skip), leaves: o => leaves(c, m, T, sp, A, o) }
     build(c, m, k)
@@ -101,7 +104,7 @@ export function hang(ctx, m, q, drop, thing, { w = ctx.height * 0.0016, phase = 
   m.bind(q.flex, q.phase)
   ride(m, p => { const k = clamp((q.p[1] - p[1]) / reach); return [reach * sway, k, q.phase + phase, q.p] }, () => {
     m.at(); m.anchor(q.p, [0, -1, 0]); m.held = true
-    tube(m, pts, { sides: 3, cap: 'point', radius: t => w * (1 - t * 0.4), paint: t => m.skin(0.4, 0.4).ink(ink ? ink(t) : pal.threadAt(t * 0.6)).glow() })
+    tube(m, pts, { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : w * (1 - t * 0.4), paint: t => m.skin(0.4, 0.4).ink(ink ? ink(t) : pal.threadAt(t * 0.6)).glow() })
     m.held = false; const r = thing(end, norm(sub(end, pts[n - 1]))); if (r) reach = drop + r
     m.held = false; m.at()
   })
