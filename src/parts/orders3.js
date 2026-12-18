@@ -96,14 +96,15 @@ export function room(gap) {
   const capsule = (p, [a, b, ra, rb]) => { const ab = sub(b, a), t = clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1)); return dist(p, mad(a, ab, t)) - mix(ra, rb, t) }
   const ball = cloud => { let c = [0, 0, 0]; for (const q of cloud) c = add(c, q.p); c = mul(c, 1 / (cloud.length || 1)); let r = 0; for (const q of cloud) r = Math.max(r, dist(q.p, c) + q.r); return { c, r } }
   return {
-    stems(limbs) { for (const l of limbs) for (let i = 1; i < l.nodes.length; i++) caps.push([l.nodes[i - 1].p, l.nodes[i].p, l.nodes[i - 1].r, l.nodes[i].r]); return this },
+    stems(limbs) { for (const l of limbs) for (let i = 1; i < l.nodes.length; i++) caps.push([l.nodes[i - 1].p, l.nodes[i].p, l.nodes[i - 1].r, l.nodes[i].r, l]); return this },
     slab(c, n, rho, lo, hi) { slabs.push({ c, n, rho, lo, hi }); return this },
-    fits(cloud) {
+    /** but: a limb to leave out, the one the part grows from. */
+    fits(cloud, but) {
       const b = ball(cloud), near = groups.filter(g => dist(g.c, b.c) < g.r + b.r + gap)
       for (const { p, r, far } of cloud) {
         for (const g of near) for (const q of g.pts) if (dist(p, q.p) < r + q.r + gap) return false
         for (const s of slabs) { const d = sub(p, s.c), h = dot(d, s.n); if (h > s.lo - gap - r && h < s.hi + gap + r && len(sub(d, mul(s.n, h))) < s.rho + gap + r) return false }
-        if (far) for (const c of caps) if (capsule(p, c) < r + gap) return false
+        if (far) for (const c of caps) if (c[4] !== but && capsule(p, c) < r + gap) return false
       }
       return true
     },

@@ -6,7 +6,7 @@ import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, leafCloud, leafFrame, nodeAt, orb, out, room, stalked, UP } from './orders3.js'
+import { along, around, droop, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalked, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
@@ -21,39 +21,62 @@ export function cane(ctx, m, limb, o) {
   // Sheaths: a sleeve at each node, slit and flared at the top.
   if (!limb.depth) for (let i = 1; i < nodes; i++) {
     const q = nodeAt(limb, i / nodes), f = frame(q.p, q.dir), h = q.r * o.sheath, s0 = q.r * 1.04
+    // The sleeve is cane skin: each point pivots on the cane's centre line level with it, so it swells with the cane and stays put on it.
     m.at().bind(q.flex, q.phase)
-    surface(m, ctx.k(16, 8), 5, (u, v) => { const a = u * TAU, slit = 0.5 + 0.5 * Math.cos(a - i * 2.4), r = s0 * (1 + v * 0.35 * (0.6 + slit)), y = v * h * (1 - 0.6 * slit); return add(f.o, add(add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r)), mul(f.y, y))) }, { loop: true, thin: true, paint: (u, v) => m.flex(0).skin(0.45, 0.4).ink(lerp(pal.stemAt(0.5), pal.leafAt(0.4), v), 0.6 + 0.4 * v).glow() })
+    surface(m, ctx.k(16, 8), 5, (u, v) => { const a = u * TAU, slit = 0.5 + 0.5 * Math.cos(a - i * 2.4), r = s0 * (1 + v * 0.35 * (0.6 + slit)), y = v * h * (1 - 0.6 * slit); return add(f.o, add(add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r)), mul(f.y, y))) }, { loop: true, thin: true, paint: (u, v, p) => m.root(mad(f.o, f.y, dot(sub(p, f.o), f.y)), f.y, false).flex(0).skin(0.45, 0.4).ink(lerp(pal.stemAt(0.5), pal.leafAt(0.4), v), 0.6 + 0.4 * v).glow() })
   }
 }
 
-/** A big divided leaf: an arching rachis with pairs of lobed leaflets. */
-export function pinnate(ctx, m, p, d, L, shape, q) {
+/** A big divided leaf: an arching rachis with pairs of lobed leaflets. With a room (and the limb it grows from), it is drawn only if it fits. */
+export function pinnate(ctx, m, p, d, L, shape, q, space, but, pairs = ctx.rng.int(3, 5)) {
   const { rng, pal } = ctx, N = ctx.k(10, 5), pts = []; let e = norm(d), at = p
   for (let i = 0; i <= N; i++) { pts.push(at); at = mad(at, e, L / N); e = norm(add(e, [0, -0.13, 0])) }
-  m.at().bind(q.flex, q.phase); m.root(p, d)
-  tube(m, pts, { sides: ctx.sides(5), cap: 'point', radius: t => L * 0.012 * (1.3 - t), paint: t => m.flex(L * 0.12, t, q.phase).skin(0.4, 0.4).ink(pal.stemAt(0.5 + t * 0.4)).glow() })
-  const pairs = rng.int(3, 5)
+  const leaflets = []
   for (let i = 0; i <= pairs; i++) {
     const t = mix(0.3, 1, i / pairs), j = Math.round(t * N), dir = norm(sub(pts[Math.min(N, j + 1)], pts[Math.max(0, j - 1)])), side = norm(cross(dir, UP)), size = L * 0.34 * (1.1 - t * 0.45)
-    for (const s of i === pairs ? [0] : [-1, 1]) { const y = s ? norm(add(mul(side, s), mul(dir, 0.6))) : dir; quiet(m, 0.35, () => leaf(ctx, m, leafFrame(pts[j], add(y, [0, 0.1, 0])), size, shape, { phase: q.phase + t * 0.2, tone: -0.05 })); m.at() }
+    for (const s of i === pairs ? [0] : [-1, 1]) leaflets.push({ f: leafFrame(pts[j], add(s ? norm(add(mul(side, s), mul(dir, 0.6))) : dir, [0, 0.1, 0])), size, t })
   }
+  if (space) { const cloud = [...pts.slice(2).map(x => ({ p: x, r: L * 0.03, far: true })), ...leaflets.flatMap(l => leafCloud(l.f, l.size, shape))]; if (!space.fits(cloud, but)) return false; space.add(cloud) }
+  // Rachis and leaflets are one body: they pivot together at its foot and swing by how far along the rachis they are, so no leaflet
+  // slides off it when the leaf beats or sways.
+  m.at().bind(q.flex, q.phase); m.root(p, d)
+  const from = m.n, near = x => { let b = 0; for (let k = 1; k <= N; k++) if (dist(x, pts[k]) < dist(x, pts[b])) b = k; return b / N }
+  ride(m, x => [L * 0.12, near(x), q.phase, p], () => {
+    tube(m, pts, { sides: ctx.sides(5), cap: 'point', radius: t => L * 0.012 * (1.3 - t), paint: t => m.skin(0.4, 0.4).ink(pal.stemAt(0.5 + t * 0.4)).glow() })
+    for (const l of leaflets) quiet(m, 0.35, () => stalked(ctx, m, l.f, l.size, shape, { phase: q.phase + l.t * 0.2, tone: -0.05 }))
+  })
+  const ax = norm(d); for (let i = from; i < m.n; i++) m.rootA.set(ax, i * 7 + 3)
+  return true
 }
 
 /** One plant's kind of umbel. */
 export const umbelKind = r => ({ shape: r.weighted({ flat: 3, dome: 3, globe: 1.5, nest: 1.3, droop: 1.2 }), rays: r.int(16, 32), sub: r.int(9, 16), reach: r.range(1.1, 1.6), cup: r.range(0.9, 1.3), bracts: r.chance(0.6) ? r.int(6, 12) : 0, floret: r.range(1, 1.5), nests: r.range(0, 0.3), seeds: r.range(0, 0.35) })
 
+/** Where ray k (0 middle .. 1 rim) at azimuth az of an umbel ends, and the point its curve passes on the way: [mid, end]. */
+const rayEnd = (A, U, x, z, R, o, shape, k, az, wrap = 1) => {
+  const rad = add(mul(x, Math.cos(az)), mul(z, Math.sin(az))), dirAt = t => norm(add(mul(U, Math.cos(t)), mul(rad, Math.sin(t)))), th = { flat: 1.2, dome: o.reach, globe: 2.7, nest: 1, droop: 2.4 }[shape] * wrap
+  if (shape === 'flat') return [add(A, add(mul(U, R * 0.32), mul(rad, R * k * 0.45))), add(A, add(mul(U, R * (0.42 + 0.08 * (1 - k))), mul(rad, R * k)))]
+  if (shape === 'nest') return [add(A, add(mul(U, R * 0.3), mul(rad, R * (0.5 + 0.45 * k)))), add(A, add(mul(U, R * (0.95 + 0.2 * (1 - k))), mul(rad, R * 0.3 * k)))]
+  if (shape === 'droop') { const t = 0.9 + k * 1.5 * wrap; return [mad(A, dirAt(t * 0.45), R * 0.62), mad(A, dirAt(t), R)] }
+  const t = k * th; return [mad(A, dirAt(t * 0.5), R * 0.52), mad(A, dirAt(t), R)]
+}
+/** Points over the umbellets of an umbel, for keeping other parts clear of it. */
+export function umbelCloud(A, U, R, o, shape, wrap = 1) {
+  const x = perp(U), z = cross(U, x), n = 30, r2 = R * (shape === 'globe' ? 2.6 : 1.7) / Math.sqrt(Math.max(6, o.rays)) * (shape === 'flat' ? 1.15 : 1), out = [{ p: mad(A, U, R * 0.15), r: R * 0.15, far: true }]
+  for (let i = 0; i < n; i++) { const [mid, end] = rayEnd(A, U, x, z, R, o, shape, Math.sqrt((i + 0.5) / n), i * GOLDEN, wrap); out.push({ p: end, r: r2 * 1.15, far: true }, { p: mid, r: R * 0.03, far: true }) }
+  return out
+}
+
 /** An umbel of umbels at A, opening along U, R its reach. shape: flat, dome, globe, nest, droop; seed: florets gone to flat seeds. */
-export function umbel(ctx, m, A, U, R, o, { shape = o.shape, seed = false, phase = 0, centre = false } = {}) {
+export function umbel(ctx, m, A, U, R, o, { shape = o.shape, seed = false, phase = 0, centre = false, wrap = 1 } = {}) {
   const { rng, pal } = ctx, lit = ctx.lit, x = perp(U), z = cross(U, x), n1 = Math.max(6, ctx.count(o.rays)), n2 = Math.max(4, ctx.count(o.sub)), a0 = rng.range(0, TAU)
-  const th = { flat: 1.2, dome: o.reach, globe: 2.7, nest: 1, droop: 2.4 }[shape], r2 = R * (shape === 'globe' ? 2.6 : 1.7) / Math.sqrt(n1) * (shape === 'flat' ? 1.15 : 1), fl = R * 0.022 * o.floret, sway = R * 0.3
-  m.root(A, U)
+  // Umbellets are sized by the plant's full count of rays, so an umbel keeps its reach at any detail and only draws fewer of them.
+  const r2 = R * (shape === 'globe' ? 2.6 : 1.7) / Math.sqrt(Math.max(6, o.rays)) * (shape === 'flat' ? 1.15 : 1), fl = R * 0.022 * o.floret, sway = R * 0.3
+  // The whole umbel is one body pivoting on the cane's tip, florets and seeds included; its rhythm drifts smoothly round it, so
+  // neighbouring umbellets beat and sway together and never pass through each other.
+  m.root(A, U); const held = m.held; m.held = true
   for (let i = 0; i < n1; i++) {
-    const k = Math.sqrt((i + 0.5) / n1), az = a0 + i * GOLDEN, rad = add(mul(x, Math.cos(az)), mul(z, Math.sin(az))), dirAt = t => norm(add(mul(U, Math.cos(t)), mul(rad, Math.sin(t)))), ph = phase + i / n1 * 0.25
-    let mid, end
-    if (shape === 'flat') { end = add(A, add(mul(U, R * (0.42 + 0.08 * (1 - k))), mul(rad, R * k))); mid = add(A, add(mul(U, R * 0.32), mul(rad, R * k * 0.45))) }
-    else if (shape === 'nest') { end = add(A, add(mul(U, R * (0.95 + 0.2 * (1 - k))), mul(rad, R * 0.3 * k))); mid = add(A, add(mul(U, R * 0.3), mul(rad, R * (0.5 + 0.45 * k)))) }
-    else if (shape === 'droop') { const t = 0.9 + k * 1.5; end = mad(A, dirAt(t), R); mid = mad(A, dirAt(t * 0.45), R * 0.62) }
-    else { const t = k * th; end = mad(A, dirAt(t), R); mid = mad(A, dirAt(t * 0.5), R * 0.52) }
+    const k = Math.sqrt((i + 0.5) / n1), az = a0 + i * GOLDEN, rad = add(mul(x, Math.cos(az)), mul(z, Math.sin(az))), ph = phase + 0.05 * Math.sin(az), [mid, end] = rayEnd(A, U, x, z, R, o, shape, k, az, wrap)
     const pts = curve([A, mid, end], ctx.k(8, 4)), D0 = norm(sub(end, pts.at(-2))), D = shape === 'nest' ? norm(add(mul(U, 0.35), mul(rad, -0.9))) : D0
     tube(m, pts, { sides: ctx.sides(4), cap: 'none', keepRoot: true, radius: t => R * 0.011 * (1.15 - t * 0.5), paint: t => m.flex(sway, t * 0.7, ph).skin(0.4, 0.5).ink(pal.stemAt(0.65 + t * 0.3), 0.7 + 0.3 * t).glow(pal.glow, t * 0.15 * lit) })
     // The umbellet: a small umbel of its own at the ray's end.
@@ -65,11 +88,21 @@ export function umbel(ctx, m, A, U, R, o, { shape = o.shape, seed = false, phase
       else turned(m, e, d, fl, [[0.3, 0], [1, 0.25], [0.85, 0.55], [0.3, 0.75], [0, 0.8]], { sides: 5, section: a => 0.62 + 0.38 * Math.abs(Math.cos(a * 2.5)), paint: v => m.flex(sway, 1, ph).skin(0.6, 0.5).ink(pal.nubAt(0.35 + v * 0.65), 0.75 + 0.25 * v).glow(pal.glow2, v * 0.5 * lit) })
     }
   }
-  if (centre && !seed && shape !== 'nest') { const c = shape === 'flat' ? mad(A, U, R * 0.5) : mad(A, U, R * 1.02); turned(m, c, U, fl * 2.6, PROFILES.ball, { sides: 7, paint: v => m.flex(sway, 0.9, phase).skin(0.5, 0.8).ink(pal.throat, 0.6 + 0.4 * v).glow(pal.glow, 0.8 * lit) }) }
+  // The dark middle floret stands on a ray of its own.
+  if (centre && !seed && shape !== 'nest') { const c = shape === 'flat' ? mad(A, U, R * 0.5) : mad(A, U, R * 1.02 * Math.min(1, wrap + 0.1)); tube(m, [A, mad(A, U, dist(A, c) * 0.5), c], { sides: ctx.sides(4), cap: 'none', keepRoot: true, radius: t => R * 0.011 * (1.15 - t * 0.5), paint: t => m.flex(sway, t * 0.9, phase).skin(0.4, 0.5).ink(pal.stemAt(0.65 + t * 0.3), 0.7 + 0.3 * t).glow() }); turned(m, mad(c, U, -fl * 0.6), U, fl * 2.6, PROFILES.ball, { sides: 7, paint: v => m.flex(sway, 0.9, phase).skin(0.5, 0.8).ink(pal.throat, 0.6 + 0.4 * v).glow(pal.glow, 0.8 * lit) }) }
   // Bracts: forked filaments under the umbel.
   for (let i = 0; i < o.bracts; i++) { const az = a0 + i / o.bracts * TAU, rad = add(mul(x, Math.cos(az)), mul(z, Math.sin(az))), e = add(A, add(mul(rad, R * 0.38), mul(U, -R * 0.12))), f = mad(A, rad, R * 0.2); tube(m, [A, f, e], { sides: 3, cap: 'point', keepRoot: true, radius: t => R * 0.007 * (1.2 - t), paint: t => m.flex(sway, t * 0.4, phase).ink(pal.leafAt(0.3 + t * 0.4)).glow() }); for (const s of [-1, 1]) tube(m, [f, add(f, add(mul(rad, R * 0.12), mul(cross(rad, U), s * R * 0.08)))], { sides: 3, cap: 'point', keepRoot: true, radius: t => R * 0.005 * (1.2 - t), paint: t => m.flex(sway, 0.2 + t * 0.2, phase).ink(pal.leafAt(0.4 + t * 0.4)).glow() }) }
   // A closed nest keeps a clutch of lit seeds.
-  if (shape === 'nest') for (let i = 0, n = rng.int(3, 6); i < n; i++) { const c = add(mad(A, U, R * rng.range(0.45, 0.65)), mul(rng.dir(), R * 0.12)); m.at(); orb(ctx, m, c, R * rng.range(0.06, 0.09), (u, v) => m.flex(sway, 0.6, phase).skin(0.8, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, (0.6 + 0.35 * v) * lit), { nu: 12, nv: 7, s: [1, 1.25, 1] }) }
+  // A closed nest keeps a clutch of lit seeds, each on a short thread from a column up its middle.
+  if (shape === 'nest') {
+    tube(m, [A, mad(A, U, R * 0.35), mad(A, U, R * 0.72)], { sides: ctx.sides(5), cap: 'round', keepRoot: true, radius: t => R * 0.014 * (1.2 - t * 0.5), paint: t => m.flex(sway, t * 0.6, phase).skin(0.4, 0.5).ink(pal.stemAt(0.6 + t * 0.3), 0.7 + 0.3 * t).glow() })
+    for (let i = 0, n = rng.int(3, 6); i < n; i++) {
+      const c = add(mad(A, U, R * rng.range(0.45, 0.65)), mul(rng.dir(), R * 0.12)), h = clamp(dot(sub(c, A), U), R * 0.2, R * 0.7), base = mad(A, U, h), rs = R * rng.range(0.06, 0.09)
+      tube(m, [base, c], { sides: 3, cap: 'none', keepRoot: true, radius: () => R * 0.006, paint: t => m.flex(sway, mix(h / R * 0.83, 0.6, t), phase).ink(pal.stemAt(0.85)).glow() })
+      orb(ctx, m, c, rs, (u, v) => m.flex(sway, 0.6, phase).skin(0.8, 0.9, 0.3).ink(pal.tip).glow(pal.glow2, (0.6 + 0.35 * v) * lit), { nu: 12, nv: 7, s: [1, 1.25, 1] })
+    }
+  }
+  m.held = held
 }
 
 /** Umbelcages: a giant with satellites, a meadow of canes, a candelabra, a cluster of globes. */
@@ -85,15 +118,33 @@ export function umbelcage(ctx, m) {
     for (let j = 0; j < rows; j++) { const t = plan === 'giant' ? rng.range(0.6, 0.75) : mix(0.4, 0.75, j / Math.max(1, rows - 1)), n = plan === 'giant' ? rng.int(2, 4) : rng.int(2, 3); for (let i = 0; i < n; i++) { const q = G.at(main, t + rng.range(-0.03, 0.03)), a = a0 + i / n * TAU + j * 1.1; heads.push({ limb: G.limb(q.p, out(a, rng.range(0.45, 0.75)), H * rng.range(0.2, 0.32) * (plan === 'giant' ? 1.2 : 1), { r0: q.r * 0.45, r1: q.r * 0.3, steps: 8, wander: 0.15, rise: 0.5, depth: 1, from: q }), R: H * g.umbel * rng.range(0.55, 0.75) }) } }
   } else for (let i = 0, n = rng.int(3, 7); i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = a0 + i * GOLDEN; heads.push({ limb: G.limb([Math.cos(a) * q * r0 * 4, 0, Math.sin(a) * q * r0 * 4], out(a, q * 0.3 + 0.03), H * rng.range(0.55, 1), { r0: r0 * rng.range(0.7, 1), r1: r0 * 0.55, steps: 14, wander: 0.15, rise: 0.1 }), R: H * g.umbel * rng.range(0.75, 1.1) }) }
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  // Umbels beat as one body each: one that would run into another umbel or another cane grows smaller, or its cane is left out.
+  for (const h of heads) h.sh = o.shape !== 'nest' && rng.chance(o.nests) ? 'nest' : o.shape
+  const cloudOf = h => { const q = nodeAt(h.limb, 1); return umbelCloud(q.p, q.dir, h.R, o, h.sh, h.wrap) }, space = room(H * 0.012).stems(sk.limbs)
+  // An umbel that wraps down round its own cane closes its wrap until the umbellets clear the cane below its tip.
+  for (const h of heads) { h.wrap = 1; const q = nodeAt(h.limb, 1), own = room(H * 0.012).stems([{ nodes: h.limb.nodes.filter(nd => dist(nd.p, q.p) > h.R * 0.3) }]); while (h.wrap > 0.6 && !own.fits(cloudOf(h).slice(1).filter((_, j) => j % 2 === 0))) h.wrap *= 0.92 }
+  // The main umbel, then the tallest, keep their size: a later cane that runs through an umbel already out is left out, and a later
+  // umbel shrinks a little to clear the others, or its cane is left out too.
+  const order = [heads[0], ...heads.slice(1).sort((p, q) => nodeAt(q.limb, 1).p[1] - nodeAt(p.limb, 1).p[1])], kept = [], gap = H * 0.012
+  const parent = h => sk.limbs.some(l => l.from && h.limb.nodes.includes(l.from)), drop = h => { sk.limbs.splice(sk.limbs.indexOf(h.limb), 1); heads.splice(heads.indexOf(h), 1) }
+  for (const h of order) {
+    if (kept.length && !parent(h) && kept.some(e => !room(gap).stems([h.limb]).fits(cloudOf(e)))) { drop(h); continue }
+    const others = room(gap).stems(kept.map(e => e.limb)); for (const e of kept) others.add(cloudOf(e))
+    let k = 0; for (; kept.length && k < 3 && !others.fits(cloudOf(h)); k++) h.R *= 0.84
+    if (k === 3 && !others.fits(cloudOf(h)) && !parent(h)) { drop(h); continue }
+    kept.push(h)
+  }
+  for (const h of heads) space.add(cloudOf(h))
+  roots(ctx, m, sk)
   for (const l of sk.limbs) cane(ctx, m, l, cn)
-  // Leaves: a few divided ones from the ground and from the lower nodes of the main canes.
-  for (let i = 0, n = plan === 'globes' ? 2 : rng.int(3, 5); i < n; i++) { const a = a0 + i * GOLDEN * 1.3 + 0.7; pinnate(ctx, m, [Math.cos(a) * r0, H * 0.01, Math.sin(a) * r0], out(a, rng.range(0.7, 1.1)), H * rng.range(0.28, 0.42), shape, { flex: 0, phase: i / n }) }
-  for (const l of sk.limbs) if (!l.depth) for (let i = 0, n = rng.int(0, 2); i < n; i++) { const q = nodeAt(l, rng.range(0.2, 0.45)), a = rng.range(0, TAU); pinnate(ctx, m, q.p, norm(add(around(q.dir, a), mul(q.dir, 0.5))), H * rng.range(0.2, 0.3), shape, q) }
+  // Leaves: a few divided ones from the ground and from the lower nodes of the main canes, each turned or shortened until it fits.
+  const fit = (p, dir, L, q, but) => { const pairs = rng.int(3, 5); for (const s of [1, 0.8, 0.62]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4]) if (pinnate(ctx, m, p, dir(turn), L * s, shape, q, space, but, pairs)) return }
+  for (let i = 0, n = plan === 'globes' ? 2 : rng.int(3, 5); i < n; i++) { const a = a0 + i * GOLDEN * 1.3 + 0.7, tilt = rng.range(0.7, 1.1); fit([Math.cos(a) * r0, H * 0.01, Math.sin(a) * r0], turn => out(a + turn, tilt), H * rng.range(0.28, 0.42), { flex: 0, phase: i / n }) }
+  for (const l of sk.limbs) if (!l.depth) for (let i = 0, n = rng.int(0, 2); i < n; i++) { const q = nodeAt(l, rng.range(0.2, 0.45)), a = rng.range(0, TAU); fit(q.p, turn => norm(add(around(q.dir, a + turn), mul(q.dir, 0.5))), H * rng.range(0.2, 0.3), q, l) }
   heads.forEach((h, i) => {
-    const q = nodeAt(h.limb, 1), sh = o.shape !== 'nest' && rng.chance(o.nests) ? 'nest' : o.shape
+    const q = nodeAt(h.limb, 1), sh = h.sh
     m.at().bind(q.flex, q.phase)
-    umbel(ctx, m, q.p, q.dir, h.R, o, { shape: sh, seed: sh !== 'nest' && !h.centre && rng.chance(o.seeds), phase: q.phase + i * 0.1, centre: h.centre || plan === 'meadow' })
+    umbel(ctx, m, q.p, q.dir, h.R, o, { shape: sh, seed: sh !== 'nest' && !h.centre && rng.chance(o.seeds), phase: q.phase + i * 0.1, centre: h.centre || plan === 'meadow', wrap: h.wrap })
   })
 }
 
