@@ -3,7 +3,7 @@ import { defineFamily } from './registry.js'
 import '../parts/angular.js'
 import { cubebloom, prismreed } from '../parts/geometric-crystal.js'
 import { coilspire, toruswort } from '../parts/geometric-ring.js'
-import { orbfield } from '../parts/geometric-solid.js'
+import { geodome, orbfield } from '../parts/geometric-solid.js'
 import { polybloom, tetrabush } from '../parts/geometric-poly.js'
 import { combtree, gridwood, stairtree } from '../parts/geometric-grid.js'
 import { spongecube } from '../parts/geometric-sponge.js'
@@ -105,4 +105,12 @@ defineFamily({
   genes: { tendrils: [8, 16], tendrilLength: [1.6, 2.8], curl: [0.3, 1], tipSize: [0.8, 1.2],
     breath: [0.1, 0.5], wave: [0.3, 0.9], restless: [0.4, 1.2], ring: [0.2, 0.7], run: [0.3, 0.7], signal: [0.15, 0.4], spark: [0, 0.4], sharp: [0.3, 0.7] },
   build: spongecube,
+})
+
+defineFamily({
+  id: 'geodome', poster: 16, name: 'Geodomes', habitat: 'thicket', echo: 'diatoms, and the shells some seeds grow round themselves',
+  about: 'Plants that grow geodesic shells of struts and lit glass panels round something growing inside: a great dome budding younger ones, shells held up on stalks, or a froth of them. A few panels stand open like hatches.',
+  height: [0.6, 3.5], skins: { plain: 3, mottled: 1 }, roots: { web: 3, none: 1 }, nouns: ['dome', 'shell', 'cage', 'pod', 'bubble'],
+  genes: { breath: [0.1, 0.5], beat: [0.1, 0.4], tempo: [0.15, 0.4], run: [0.4, 0.9], dots: [0, 0.5], signal: [0.2, 0.5], spark: [0.2, 0.6], restless: [0.3, 1], sharp: [0.4, 0.9], ring: [0, 0.4] },
+  build: geodome,
 })

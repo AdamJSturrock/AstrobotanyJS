@@ -1,7 +1,9 @@
 // Solids: the primal shapes grown as plants.
-import { add, clamp, cross, curve, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { frames, PROFILES, tube, turned } from '../core/shapes.js'
-import { box, lathe, round } from './geometric.js'
+import { box, lathe, round, SOLIDS } from './geometric.js'
+import { crown, crownOptions } from './crown.js'
+import { embryo } from './swell.js'
 import { stockRoots } from './geometric-crystal.js'
 import { ride } from './ride.js'
 
@@ -98,5 +100,67 @@ export function orbfield(ctx, m) {
     }
     beam(pts[pts.length - 1], H * rng.range(0.38, 0.55), 0, rng.next(), pts[pts.length - 1])
   }
+  m.at()
+}
+
+/** A geodesic sphere: the icosahedron's faces cut into f x f triangles and pushed out to the unit sphere. { V, T, E }. */
+const GEO = new Map()
+export function geodesic(f) {
+  if (GEO.has(f)) return GEO.get(f)
+  const S = SOLIDS.icosa, V = [], key = new Map(), T = [], E = new Map()
+  const vid = p => { const q = norm(p), k = q.map(x => Math.round(x * 1e5)).join(); if (!key.has(k)) { key.set(k, V.length); V.push(q) } return key.get(k) }
+  for (const [a, b, c] of S.F) {
+    const A = S.V[a], B = S.V[b], C = S.V[c], P = (i, j) => vid(add(A, add(mul(sub(B, A), i / f), mul(sub(C, A), j / f))))
+    for (let i = 0; i < f; i++) for (let j = 0; j < f - i; j++) { T.push([P(i, j), P(i + 1, j), P(i, j + 1)]); if (i + j < f - 1) T.push([P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]) }
+  }
+  for (const t of T) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], id = a < b ? a + ',' + b : b + ',' + a; E.set(id, [Math.min(a, b), Math.max(a, b)]) }
+  const g = { V, T, E: [...E.values()] }; GEO.set(f, g); return g
+}
+
+/** One geodesic shell of radius R about c, cut flat below `cut` (-1 keeps it whole). Struts, lit nodes, glass panels, some open. */
+function shell(ctx, m, c, R, o, { cut = -1, spin = 0, root, flex, ph, tone = 0 }) {
+  const { rng, pal } = ctx, G = geodesic(o.freq), P = G.V.map(v => add(c, mul(rotate(v, UP, spin), R))), keep = i => G.V[i][1] >= cut - 1e-6, w = R * o.strut
+  for (const [a, b] of G.E) { if (!keep(a) || !keep(b)) continue; m.at().anchor(root, UP); m.held = true; tube(m, [P[a], P[b]], { sides: ctx.sides(6), cap: 'none', radius: () => w, paint: s => m.bind(flex, ph).flex(0, 0.5, ph).skin(0.3, 0.8, 0.3).ink(pal.stemAt(0.45 + tone * 0.4)).glow(pal.glow, 0.14 * ctx.lit) }); m.held = false }
+  G.V.forEach((v, i) => { if (!keep(i)) return; const d = rotate(v, UP, spin); m.at().anchor(root, UP).bind(flex, ph).flex(0); m.held = true; turned(m, mad(P[i], d, -w * 1.7), d, w * 1.7, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.skin(0.5, 0.9, 0.4).ink(pal.nubAt(0.6 + tone * 0.3)).glow(pal.glow2, 0.4 * ctx.lit) }); m.held = false })
+  for (const t of G.T) {
+    if (!t.every(keep) || !rng.chance(o.panels)) continue
+    let q = t.map(i => P[i]); const cc = mul(add(add(q[0], q[1]), q[2]), 1 / 3); q = q.map(p => lerp(cc, p, 0.9))
+    if (rng.chance(o.hatch)) { const e = rng.int(0, 2), A = q[e], B = q[(e + 1) % 3], ax = norm(sub(B, A)), out = norm(sub(cc, c)), turn = rng.range(0.5, 1.3), s = dot(cross(ax, sub(cc, A)), out) > 0 ? -1 : 1; q = q.map(p => add(A, rotate(sub(p, A), ax, s * turn))) }
+    const n = norm(cross(sub(q[1], q[0]), sub(q[2], q[0]))), up = dot(n, sub(cc, c)) > 0 ? 1 : -1
+    m.at().anchor(root, UP).bind(flex, ph); m.glass(); const base = m.n
+    for (let k = 0; k < 4; k++) { const p = k < 3 ? q[k] : mul(add(add(q[0], q[1]), q[2]), 1 / 3), edge = k < 3 ? 1 : 0; m.root(root, UP, true).flex(R * 0.02, edge, ph).skin(0.88 - edge * 0.3, 1, 0.45).ink(pal.discAt(clamp(0.35 + tone * 0.3 + edge * 0.2))).glow(pal.glow, edge * 0.2 * ctx.lit); m.v(p[0], p[1], p[2], n[0] * up, n[1] * up, n[2] * up) }
+    for (let k = 0; k < 3; k++) up > 0 ? m.tri(base + 3, base + k, base + (k + 1) % 3) : m.tri(base + 3, base + (k + 1) % 3, base + k)
+    m.glass(false)
+  }
+}
+
+/** Geodomes: plants that grow geodesic shells of struts and lit panels round something growing inside. */
+export function geodome(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('plan', r => r.pick(['dome', 'pods', 'bubbles', 'dome']))
+  const o = ctx.once('dome', r => ({ freq: r.pick([2, 3, 3]), strut: r.range(0.012, 0.022), panels: r.range(0.25, 0.6), hatch: r.range(0.08, 0.3), inside: r.pick(['crown', 'embryo', 'sprout', 'crown']) }))
+  const shells = []
+  if (kind === 'dome') { // a great dome on the ground, younger domes budding round it
+    const cut = -rng.range(0.3, 0.55), R = H / (1 - cut); shells.push({ c: [0, -R * cut, 0], R, cut, flex: 0.1 })
+    for (let i = 0, n = rng.int(2, 5); i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3), r = R * rng.range(0.2, 0.38), d = R * Math.sqrt(1 - cut * cut) + r * 0.4; shells.push({ c: [Math.cos(a) * d, -r * cut, Math.sin(a) * d], R: r, cut, flex: 0.2 }) }
+  } else if (kind === 'pods') { // whole shells held up on stalks like seed heads
+    const n = rng.int(2, 5)
+    for (let i = 0; i < n; i++) { const a = i * GOLDEN + rng.range(-0.3, 0.3), q = n > 1 ? Math.sqrt((i + 0.5) / n) : 0, R = H * rng.range(0.11, 0.17) * (1.1 - q * 0.3), h = H - R - rng.range(0, 0.35) * H * q, out = [Math.cos(a), 0, Math.sin(a)], top = add(mul(out, H * 0.28 * q), [0, h, 0]), pts = curve([mul(out, H * 0.02), add(mul(out, H * 0.12 * q), [0, h * 0.5, 0]), mad(top, UP, -R * 0.95)], ctx.k(20, 8)), w = H * 0.012
+      m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(9), radius: t => w * (1.2 - t * 0.4) * (1 + 1.2 * smooth(0.85, 1, t)), paint: (t, an, p) => m.root(pts[Math.round(t * (pts.length - 1))], UP, false).bind(t * 0.8, i / n).flex(0).skin(0.3, 0.6).ink(ctx.mark(pal.stemAt(0.1 + t * 0.8), p, t), ctx.ground(p)).glow(pal.glow, t * 0.25 * ctx.lit) })
+      shells.push({ c: top, R, cut: -1, flex: 0.8, stem: pts[pts.length - 1] }) }
+  } else { // a froth of whole shells, the smallest on top
+    for (let i = 0, n = rng.int(4, 8); i < n && shells.length < 9; i++) { const R = H * rng.range(0.14, 0.3) * (1 - i * 0.06); let best = null; for (let k = 0; k < 20; k++) { const a = rng.range(0, TAU), q = rng.range(0, H * 0.35), y = rng.range(R * 0.7, H - R), c = [Math.cos(a) * q, y, Math.sin(a) * q]; const over = shells.reduce((s, e) => s + Math.max(0, e.R + R - Math.hypot(...sub(e.c, c)) - R * 0.15), 0), rest = shells.length ? Math.min(...shells.map(e => Math.abs(Math.hypot(...sub(e.c, c)) - (e.R + R) * 0.92))) : Math.abs(y - R * 0.75); const sc = over * 4 + rest + y * 0.05; if (!best || sc < best.sc) best = { c, sc } } shells.push({ c: best.c, R, cut: -1, flex: 0.2 + 0.6 * best.c[1] / H }) }
+  }
+  stockRoots(ctx, m, H * 0.12)
+  shells.forEach((s, i) => {
+    const ph = frac(i * 0.31), root = s.stem ?? [s.c[0], Math.max(0, s.c[1] - s.R), s.c[2]], floor = s.cut > -1 ? 0 : s.c[1] - s.R * 0.6
+    shell(ctx, m, s.c, s.R, o, { cut: s.cut, spin: rng.range(0, TAU), root, flex: s.flex, ph, tone: i / shells.length })
+    // What grows inside.
+    if (s.R < H * 0.08) return
+    const base = [s.c[0], floor, s.c[2]], h = (s.c[1] + s.R * 0.55) - floor
+    if (o.inside === 'embryo') { m.at().bind(s.flex, ph); embryo(ctx, m, s.c, s.R * 0.45, rng.next(), ph) }
+    else { const pts = curve([base, add(base, [s.R * 0.08, h * 0.5, 0]), add(base, [0, h, 0])], 10); m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), radius: t => s.R * 0.035 * (1.2 - t * 0.5), paint: t => m.root(base, UP, true).bind(s.flex, ph).flex(s.R * 0.05, t, ph).skin(0.4, 0.6).ink(pal.leafAt(0.2 + t * 0.6)).glow(pal.glow, t * 0.3 * ctx.lit) })
+      if (o.inside === 'sprout') for (let k = 0; k < 7; k++) { const t = 0.3 + k * 0.1, p = pts[Math.round(t * 10)], a = k * 2.4, d = norm([Math.cos(a), 0.6, Math.sin(a)]); m.at().anchor(base, UP).bind(s.flex, ph); m.held = true; tube(m, [p, mad(p, d, s.R * 0.2), mad(mad(p, d, s.R * 0.32), UP, -s.R * 0.06)], { sides: 4, cap: 'point', radius: q => s.R * 0.03 * Math.sin(Math.PI * Math.min(1, q + 0.1)), flat: 0.35, paint: q => m.flex(s.R * 0.08, q, ph + k * 0.1).skin(0.6, 0.5).ink(pal.leafAt(0.4 + q * 0.5)).glow(pal.glow2, q ** 2 * 0.6 * ctx.lit) }); m.held = false }
+      m.at().bind(s.flex, ph); crown({ ...ctx, rng: rng.fork('in' + i) }, m, frame(pts[10], UP), s.R * (o.inside === 'sprout' ? 0.14 : 0.34), ctx.once('crowns', r => crownOptions(r, { ...g, tendrils: 9, tendrilLength: 1.2 }, { rimSize: 0.06, rimCover: 0.6, inner: 0, clear: false, ribs: 18 }))) }
+  })
   m.at()
 }
