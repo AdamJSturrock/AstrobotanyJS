@@ -6,8 +6,9 @@ import { lin2lab } from '../core/color.js'
 
 // Two ways to hunt, as touch genes. A trap snaps shut on a touch and opens again slowly. A striker comes at you: negative
 // shyness leans the whole body towards the hand. The motion law closes parts only for positive shyness, so each does one.
-export const TRAP = { shy: [0.85, 1], whole: [0, 0.1], shut: [0.9, 1], snap: [0.9, 1], recover: [5, 12], duck: [0, 0.05], shrink: [0.1, 0.3], coil: [0, 0], sink: [0, 0], bristle: [0, 0.15], flash: [0.75, 1], ripple: [0.1, 0.35], sense: [0.55, 0.75], memory: [0, 0.15] }
-export const STRIKE = { shy: [-1, -0.75], whole: [0.65, 1], duck: [0.9, 1], snap: [0.85, 1], recover: [1.5, 4], shrink: [0, 0.15], shut: [0, 0], coil: [0, 0], sink: [0, 0], bristle: [0, 0], flash: [0.6, 1], ripple: [0.2, 0.5], sense: [0.65, 0.9], memory: [0, 0.2] }
+// Touch dials stay at 0.8 or under, as every species' do.
+export const TRAP = { shy: [0.85, 1], whole: [0, 0.1], shut: [0.72, 0.8], snap: [0.9, 1], recover: [5, 12], duck: [0, 0.05], shrink: [0.1, 0.3], coil: [0, 0], sink: [0, 0], bristle: [0, 0.15], flash: [0.75, 1], ripple: [0.1, 0.35], sense: [0.55, 0.75], memory: [0, 0.15] }
+export const STRIKE = { shy: [-1, -0.75], whole: [0.6, 0.8], duck: [0.9, 1], snap: [0.85, 1], recover: [1.5, 4], shrink: [0, 0.15], shut: [0, 0], coil: [0, 0], sink: [0, 0], bristle: [0, 0], flash: [0.6, 1], ripple: [0.2, 0.5], sense: [0.65, 0.9], memory: [0, 0.2] }
 
 /** A frame whose +z runs along d (a midrib, the end of a stalk) and whose +y faces `up` as nearly as it can. */
 export const aim = (o, d, up) => { d = norm(d); let y = sub(up, mul(d, dot(up, d))); y = len(y) < 1e-4 ? perp(d) : norm(y); return { o, x: cross(y, d), y, z: d } }

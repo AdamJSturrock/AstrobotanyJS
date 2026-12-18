@@ -35,7 +35,7 @@ defineFamily({
   id: 'lasher', name: 'Lashers', habitat: 'thicket', echo: 'sundew tentacles and whip coral',
   about: 'Whips furred with stalked drops of lit glue rise from a woody holdfast, their tips still rolled like fiddleheads. They feel the air for you, and whatever touches one, they all curl in on it.',
   height: [0.7, 3], palettes: ['Blood moon', 'Ember reef', 'Mango shade', 'Toxic lime', 'Bruised plum', 'Copper dusk', 'Kelp forge', 'Royal rot', 'Night orchid', 'Hot spring', 'Salt rose', 'Coral noon', 'Sulphur vent'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['lash', 'whip', 'snare', 'tress', 'glue'],
-  genes: { arms: [8, 20, 13, 'Whips', 'shape'], girth: [0.014, 0.022, 0.018, 'Whip width', 'shape'], spread: [0.4, 1], shy: [0.85, 1], whole: [0.15, 0.4], coil: [0.6, 0.8], shut: [0, 0], duck: [0, 0.05], shrink: [0, 0.15], sink: [0, 0], bristle: [0, 0], snap: [0.45, 0.7], recover: [4, 10], ripple: [0.65, 0.9], sense: [0.6, 0.8], memory: [0, 0.3], flash: [0.6, 1], restless: [0.4, 1], dots: [0.4, 1], run: [0, 0.5], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.2], beat: [0, 0], throb: [0, 0], wave: [0, 0.4] },
+  genes: { arms: [8, 20, 13, 'Whips', 'shape'], girth: [0.014, 0.022, 0.018, 'Whip width', 'shape'], spread: [0.4, 1], shy: [0.85, 1], whole: [0.15, 0.4], coil: [0.6, 0.8], shut: [0, 0], duck: [0, 0.05], shrink: [0, 0.15], sink: [0, 0], bristle: [0, 0], snap: [0.45, 0.7], recover: [4, 10], ripple: [0.65, 0.8], sense: [0.6, 0.8], memory: [0, 0.3], flash: [0.6, 1], restless: [0.4, 1], dots: [0.4, 1], run: [0, 0.5], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.2], beat: [0, 0], throb: [0, 0], wave: [0, 0.4] },
   build: lasher,
 })
 
@@ -51,7 +51,7 @@ defineFamily({
   id: 'swarmmouth', name: 'Swarmmouths', habitat: 'meadow', echo: 'sea anemone beds and sundew lawns',
   about: 'A cushion carpeted with small lipped mouths on short necks, lit inside. They open and close in waves that roll out from the middle, and when you walk near, a wave of shutting runs away from your feet.',
   height: [0.15, 0.7], palettes: ['Coral noon', 'Salt rose', 'Toxic lime', 'Mango shade', 'Night orchid', 'Ember reef', 'Verdigris', 'Sea glass', 'Hot spring', 'Bruised plum', 'Ultraviolet', 'Copper dusk', 'Blood moon'], skins: { plain: 6, mottled: 1 }, nouns: ['mouths', 'swarm', 'chorus', 'mob', 'lawn'],
-  genes: { arms: [80, 200, 140, 'Mouths', 'shape'], spread: [0.3, 1], tipSize: [0.8, 1.25], ...TRAP, shut: [0.85, 1], snap: [0.6, 0.85], recover: [2, 5], ripple: [0.8, 1], sense: [0.85, 1], whole: [0, 0.1], shrink: [0.15, 0.35], beat: [0.55, 1], tempo: [0.25, 0.6], ring: [0.3, 0.8], run: [0, 0.4], spark: [0, 0.3], signal: [0.3, 0.7], breath: [0, 0.2], throb: [0, 0], restless: [0, 0], wave: [0, 0] },
+  genes: { arms: [80, 200, 140, 'Mouths', 'shape'], spread: [0.3, 1], tipSize: [0.8, 1.25], ...TRAP, shut: [0.72, 0.8], snap: [0.6, 0.85], recover: [2, 5], ripple: [0.65, 0.8], sense: [0.85, 1], whole: [0, 0.1], shrink: [0.15, 0.35], beat: [0.55, 1], tempo: [0.25, 0.6], ring: [0.3, 0.8], run: [0, 0.4], spark: [0, 0.3], signal: [0.3, 0.7], breath: [0, 0.2], throb: [0, 0], restless: [0, 0], wave: [0, 0] },
   build: swarmmouth,
 })
 
@@ -59,7 +59,7 @@ defineFamily({
   id: 'jawtree', name: 'Jawtrees', habitat: 'canopy', echo: 'nothing: a tree of nestlings, all mouth',
   about: 'Every branch ends in a pod split into toothed valves, lit inside, a lure hung beneath it on a beaded thread. Walk under one and the whole crown leans down towards you.',
   height: [2, 8], form: { vase: 3, weeping: 2, umbrella: 2, tiers: 1, spire: 1 }, palettes: ['Blood moon', 'Night orchid', 'Royal rot', 'Ember reef', 'Bruised plum', 'Copper dusk', 'Cobalt fire', 'Toxic lime', 'Void bloom', 'Ultraviolet', 'Deep lagoon', 'Kelp forge'], skins: { plain: 3, mottled: 2, marbled: 2 }, nouns: ['jawtree', 'gaper', 'brood', 'beak', 'hunger'],
-  genes: { girth: [0.04, 0.07], arms: [3, 6], tiers: [1, 2], spread: [0.4, 0.9], droop: [-0.2, 0.5], wander: [0.2, 0.6], flare: [0.4, 1], lean: [0, 0.4], tipSize: [0.8, 1.2], rootCount: [5, 9], ...STRIKE, whole: [0.75, 1], sense: [0.8, 1], restless: [0.2, 0.5], breath: [0, 0.3], run: [0.3, 0.8], dots: [0, 0.6], signal: [0.2, 0.6], throb: [0, 0.2], beat: [0, 0], spark: [0.2, 0.6], wave: [0, 0] },
+  genes: { girth: [0.04, 0.07], arms: [3, 6], tiers: [1, 2], spread: [0.4, 0.9], droop: [-0.2, 0.5], wander: [0.2, 0.6], flare: [0.4, 1], lean: [0, 0.4], tipSize: [0.8, 1.2], rootCount: [5, 9], ...STRIKE, whole: [0.7, 0.8], sense: [0.8, 1], restless: [0.2, 0.5], breath: [0, 0.3], run: [0.3, 0.8], dots: [0, 0.6], signal: [0.2, 0.6], throb: [0, 0.2], beat: [0, 0], spark: [0.2, 0.6], wave: [0, 0] },
   build: jawtree,
 })
 
@@ -67,7 +67,7 @@ defineFamily({
   id: 'vacuole', name: 'Gulpbladders', habitat: 'reef', water: true, echo: 'bladderworts',
   about: 'Feathery stolons stream in the current, hung with clear bladders, each with a trapdoor mouth, branched trigger antennae and a lit core. They gulp on a slow heartbeat, and anything that brushes them sets them firing, flashing as they go.',
   height: [0.5, 2.5], palettes: ['Deep lagoon', 'Sea glass', 'Hot spring', 'Glacier vein', 'Coral noon', 'Night orchid', 'Jade smoke', 'Verdigris', 'Ultraviolet', 'Void bloom', 'Salt rose', 'Cobalt fire'], skins: { plain: 5, mottled: 1 }, nouns: ['bladder', 'gulp', 'sac', 'bubble', 'gullet'],
-  genes: { arms: [3, 6, 4, 'Stems', 'shape'], girth: [0.012, 0.02, 0.016, 'Stem width', 'shape'], spread: [0.3, 1], tipSize: [0.85, 1.2], ...TRAP, shut: [0.5, 0.8], shrink: [0.5, 0.7], snap: [0.95, 1], recover: [1.5, 3], ripple: [0.4, 0.7], flash: [1, 1], beat: [0.5, 0.9], tempo: [0.3, 0.7], spark: [0.5, 1], ring: [0, 0.3], run: [0.2, 0.6], signal: [0.2, 0.6], breath: [0, 0.3], restless: [0.2, 0.6], throb: [0, 0], wave: [0, 0] },
+  genes: { arms: [3, 6, 4, 'Stems', 'shape'], girth: [0.012, 0.02, 0.016, 'Stem width', 'shape'], spread: [0.3, 1], tipSize: [0.85, 1.2], ...TRAP, shut: [0.5, 0.75], shrink: [0.5, 0.7], snap: [0.95, 1], recover: [1.5, 3], ripple: [0.4, 0.7], flash: [1, 1], beat: [0.5, 0.9], tempo: [0.3, 0.7], spark: [0.5, 1], ring: [0, 0.3], run: [0.2, 0.6], signal: [0.2, 0.6], breath: [0, 0.3], restless: [0.2, 0.6], throb: [0, 0], wave: [0, 0] },
   build: gulpbladder,
 })
 
@@ -75,6 +75,6 @@ defineFamily({
   id: 'netvine', name: 'Netvines', habitat: 'canopy', echo: 'sundews and orb-weaving spiders',
   about: 'Lianas that hang sticky nets of beaded light between their branches: hammocks, orb webs in the forks, curtains of glue threads. Brush one and the whole net curls in round you, glittering.',
   height: [1.5, 6], palettes: ['Night orchid', 'Deep lagoon', 'Void bloom', 'Ultraviolet', 'Glacier vein', 'Sea glass', 'Royal rot', 'Cobalt fire', 'Jade smoke', 'Pearl moth', 'Blood moon', 'Kelp forge'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['net', 'snare', 'web', 'veil', 'trawl'],
-  genes: { girth: [0.014, 0.024, 0.018, 'Vine width', 'shape'], spread: [0.3, 1], shy: [0.7, 1], whole: [0, 0.2], coil: [0.4, 0.7], shut: [0, 0], duck: [0, 0.1], shrink: [0, 0.1], sink: [0, 0], bristle: [0, 0], snap: [0.5, 0.8], recover: [3, 8], ripple: [0.7, 0.95], sense: [0.6, 0.85], memory: [0, 0.3], flash: [0.8, 1], spark: [0.5, 1], dots: [0.3, 0.8], run: [0, 0.4], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.3], throb: [0, 0.3], beat: [0, 0], restless: [0, 0.2], wave: [0, 0] },
+  genes: { girth: [0.014, 0.024, 0.018, 'Vine width', 'shape'], spread: [0.3, 1], shy: [0.7, 1], whole: [0, 0.2], coil: [0.4, 0.7], shut: [0, 0], duck: [0, 0.1], shrink: [0, 0.1], sink: [0, 0], bristle: [0, 0], snap: [0.5, 0.8], recover: [3, 8], ripple: [0.6, 0.8], sense: [0.6, 0.85], memory: [0, 0.3], flash: [0.8, 1], spark: [0.5, 1], dots: [0.3, 0.8], run: [0, 0.4], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.3], throb: [0, 0.3], beat: [0, 0], restless: [0, 0.2], wave: [0, 0] },
   build: netvine,
 })
