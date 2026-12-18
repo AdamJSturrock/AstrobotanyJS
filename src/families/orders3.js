@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
 import { cloudhead, coilspray, pinwheel } from '../parts/orders3-bloom.js'
-import { carrionstar } from '../parts/orders3-dry.js'
+import { carrionstar, combhead } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
 import { spiralhead, umbelcage } from '../parts/orders3-head.js'
 
@@ -76,4 +76,13 @@ defineFamily({
   genes: { girth: [0.01, 0.018], arms: [3, 7], head: [0.2, 0.3, 0.25, 'Head size', 'tips'], leafSize: [0.12, 0.2, 0.16, 'Leaf size', 'cover'], coverDensity: [0.6, 1.2],
     restless: [0.4, 1], breath: [0.2, 0.5], beat: [0, 0.3], spark: [0.3, 0.9], tempo: [0.15, 0.4], run: [0, 0.4], ring: [0, 0], throb: [0, 0], wave: [0, 0.3], shy: [0.3, 1], veins: [0, 0.2] },
   build: cloudhead,
+})
+
+defineFamily({
+  id: 'combhead', poster: 3, name: 'Combheads', habitat: 'dryland', echo: 'teasels',
+  about: 'Prickled candelabras topped with armoured combs of hooked scales. A band of open florets lights each comb and climbs it as the season goes, and long spined whips curl up round its foot. Leaf pairs fuse into cups that hold water.',
+  height: [0.9, 2.6], skins: { plain: 3, banded: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['comb', 'teasel', 'mace', 'brush', 'whip'],
+  genes: { girth: [0.008, 0.013], comb: [0.055, 0.08, 0.065, 'Comb size', 'tips'],
+    run: [0.6, 1], signal: [0.2, 0.6], train: [1, 3], sharp: [0.5, 1], ring: [0, 0.4], restless: [0, 0.25], breath: [0, 0], throb: [0, 0], beat: [0, 0.1], spark: [0, 0.2], dots: [0, 0.2], tempo: [0.1, 0.3], shy: [0, 0.5], veins: [0, 0.2] },
+  build: combhead,
 })

@@ -4,7 +4,9 @@ import { cells, fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { stock } from '../grow.js'
-import { around, droop, nodeAt, out, twoFaced, UP } from './orders3.js'
+import { along, around, droop, nodeAt, out, quiet, twoFaced, UP } from './orders3.js'
+import { leaf, leafShape } from './leaves.js'
+import { limbTube } from './stems.js'
 
 /** A fat stem with n angles, soft teeth along every angle, optionally wound into a spiral. Returns nothing; carries bind and pivot per ring. */
 export function angular(ctx, m, limb, o) {
@@ -94,4 +96,60 @@ export function carrionstar(ctx, m) {
     if (bud) balloon(ctx, m, frame(top, norm(add([Math.cos(a), 0, Math.sin(a)], [0, 0.35, 0]))), R, so, ph)
     else star(ctx, m, frame(top, tilt, [Math.cos(a + 1), 0, Math.sin(a + 1)]), R, so, ph)
   }
+}
+
+/** One plant's kind of comb. */
+export const combKind = r => ({ shape: r.weighted({ egg: 3, cylinder: 2, cone: 2, spindle: 2 }), len: r.range(1.7, 2.7), scales: r.int(240, 360), spine: r.range(0.8, 1.4), hook: r.range(0, 0.7), whips: r.int(5, 12), whipLen: r.range(0.9, 1.9), curl: r.range(-0.5, 1.3), cups: r.chance(0.75), ribs: r.int(4, 7) })
+
+/** An armoured comb on frame f, R its waist: hooked scales by the golden angle, a band of open florets that lights it, whips round its foot. */
+export function comb(ctx, m, f, R, o, band, phase) {
+  const { pal, rng } = ctx, lit = ctx.lit, L = o.len, sway = 0.25
+  const prof = v => ({ egg: Math.sin(Math.PI * Math.min(1, v ** 0.8)) ** 0.7, cylinder: smooth(0, 0.18, v) ** 0.5 * smooth(1, 0.8, v) ** 0.6, cone: (1 - v) ** 0.75 * smooth(0, 0.14, v) ** 0.5, spindle: Math.sin(Math.PI * v) ** 0.9 })[o.shape] * 0.72 + 0.08
+  const light = v => Math.exp(-(((v - band) / 0.07) ** 2))
+  m.at(f, R)
+  surface(m, ctx.k(24, 12), ctx.k(16, 8), (u, v) => { const a = u * TAU, r = prof(v) * 0.85; return [Math.cos(a) * r, v * L, Math.sin(a) * r] }, { loop: true, paint: (u, v) => m.flex(sway, v, phase).skin(0.3, 0.4).ink(pal.stemAt(0.3 + v * 0.3), 0.45).glow(pal.glow, light(v) * 0.4 * lit) })
+  const N = Math.max(60, ctx.count(o.scales)), s = 1.6 / Math.sqrt(N) * Math.sqrt(L)
+  for (let i = 0; i < N; i++) {
+    const v = (i + 0.5) / N, a = i * GOLDEN, r = prof(v) * 0.85, dr = (prof(Math.min(1, v + 0.01)) - prof(Math.max(0, v - 0.01))) / 0.02 * 0.85, outw = [Math.cos(a), 0, Math.sin(a)], d = norm(add(mul(outw, 1), [0, 0.65 - dr * 0.35 / L, 0])), k = light(v), size = s * 0.32 * o.spine * (0.55 + 0.45 * prof(v))
+    turned(m, [outw[0] * r, v * L, outw[2] * r], d, size, [[2.2, 0], [1.5, 0.45], [0.5, 1.5], [0.16, 2.8], [0, 4]], { sides: 5, bend: q => [0, -(q ** 3) * o.hook * size * 3, 0], paint: q => m.flex(sway, v, phase + a / TAU * 0.1).skin(0.25, 0.45).ink(lerp(lerp(pal.stemAt(0.55 + q * 0.3), pal.backAt(0.35 + q * 0.4), 0.5), pal.nubAt(0.8), k * q), 0.55 + 0.45 * q).glow(pal.glow2, k * q * 0.6 * lit) })
+    if (k > 0.3) { const p = [outw[0] * r * 1.02, v * L + s * 0.1, outw[2] * r * 1.02]; turned(m, p, norm(add(outw, [0, 0.3, 0])), s * 0.16, [[0.6, 0], [0.7, 2], [1.4, 2.6], [0.6, 3], [0, 3.1]], { sides: 4, section: t => 0.6 + 0.4 * Math.abs(Math.cos(t * 2)), paint: q => m.flex(sway, v, phase).skin(0.6, 0.5).ink(pal.discAt(0.4 + q * 0.6)).glow(pal.glow2, q * 0.9 * lit) }) }
+  }
+  // Whips: long spiny bracts that leave the foot and curl up round the comb.
+  for (let i = 0; i < o.whips; i++) {
+    const a = (i + rng.range(-0.2, 0.2)) / o.whips * TAU, outw = [Math.cos(a), 0, Math.sin(a)], tang = [-Math.sin(a), 0, Math.cos(a)], l = L * o.whipLen * rng.range(0.75, 1.15), Nw = ctx.k(14, 7), pts = []
+    let p = [outw[0] * prof(0.04) * 0.8, 0.02 * L, outw[2] * prof(0.04) * 0.8]
+    for (let j = 0; j <= Nw; j++) { const t = j / Nw, th = 0.25 + t * (1.2 + o.curl * 1.5), dd = rotate(outw, tang, th); pts.push(p); p = mad(p, dd, l / Nw) }
+    tube(m, pts, { sides: ctx.sides(5), flat: 0.45, cap: 'point', radius: t => 0.075 * (1 - t * 0.85), paint: t => m.flex(sway * 1.6, t, phase + a / TAU).skin(0.3, 0.4).ink(pal.leafAt(0.25 + t * 0.45), 0.6 + 0.4 * t).glow() })
+    for (let j = 2; j < Nw; j += 2) turned(m, pts[j], norm(add(outw, mul(rng.dir(), 0.4))), 0.02, PROFILES.spine, { sides: 3, paint: q => m.flex(sway * 1.6, j / Nw, phase + a / TAU).ink(pal.nubAt(0.4 + q * 0.5)).glow() })
+  }
+  m.at()
+}
+
+/** A leaf pair fused into a cup round the stem, holding a little water. */
+function cup(ctx, m, q, R, shape) {
+  const { pal } = ctx, f = frame(q.p, q.dir), h = R * 0.55
+  m.at().bind(q.flex, q.phase)
+  surface(m, ctx.k(20, 10), 5, (u, v) => { const a = u * TAU, r = mix(q.r * 1.05, R, v), y = h * v * v; return add(f.o, add(add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r)), mul(f.y, y))) }, { loop: true, thin: true, paint: (u, v) => m.flex(0).skin(0.45, 0.5).ink(pal.leafAt(0.25 + v * 0.3), 0.55 + 0.45 * v).glow() })
+  surface(m, ctx.k(16, 8), 2, (u, v) => { const a = u * TAU, r = mix(q.r * 1.05, R * 0.82, v); return add(f.o, add(add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r)), mul(f.y, h * 0.62))) }, { loop: true, glass: true, flip: true, paint: () => m.flex(0).skin(0.95, 1, 0.3).ink(lerp(pal.thread, pal.glow, 0.25)).glow(pal.glow, 0.15 * ctx.lit) })
+  for (const s of [0, Math.PI]) { const side = around(q.dir, s + q.phase * 9), y = norm(add(side, mul(q.dir, 0.55))); quiet(m, 0.12, () => leaf(ctx, m, leafFrameAt(mad(mad(q.p, side, R * 0.9), q.dir, h), y), R * 4.6, shape, { phase: q.phase + s * 0.05, tone: -0.1, stalk: 0 })); m.at() }
+}
+const leafFrameAt = (o, y) => { let z = sub([0, 1, 0], mul(y, y[1])); z = norm(Math.hypot(...z) < 1e-4 ? perp(y) : z); return { o, y, z, x: cross(y, z) } }
+
+/** Combheads: a candelabra, a single tall comb, or a clump; every stem prickled along its ribs. */
+export function combhead(ctx, m) {
+  const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ candelabra: 3, single: 2, clump: 2 })), o = ctx.once('comb', combKind), shape = ctx.once('leaf', r => ({ ...leafShape(r), wide: r.range(0.35, 0.55), lobes: 0, cup: r.range(0, 0.25) }))
+  const G = new Grower(rng.fork('form')), r0 = H * g.girth, a0 = rng.range(0, TAU), heads = []
+  if (plan === 'clump') for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.5) / n), l = G.limb([Math.cos(a) * q * r0 * 4, 0, Math.sin(a) * q * r0 * 4], out(a, q * 0.35 + 0.04), H * rng.range(0.55, 0.9), { r0, r1: r0 * 0.7, steps: 12, wander: 0.15, rise: 0.15 }); heads.push({ limb: l, size: rng.range(0.75, 1) }) }
+  else { const main = G.limb([0, 0, 0], out(a0, rng.range(0, 0.08)), H * (plan === 'single' ? 0.82 : 0.78), { r0: r0 * 1.4, r1: r0 * 0.9, steps: 16, wander: 0.08 }); heads.push({ limb: main, size: plan === 'single' ? 1.35 : 1.1 }); if (plan === 'candelabra') for (let j = 0, rows = rng.int(1, 3); j < rows; j++) { const t = mix(0.45, 0.7, j / Math.max(1, rows - 1)), q = G.at(main, t); for (const s of [0, Math.PI]) { const a = a0 + s + j * 1.57; heads.push({ limb: G.limb(q.p, out(a, rng.range(0.45, 0.7)), H * rng.range(0.25, 0.38) * (1.1 - j * 0.2), { r0: q.r * 0.6, r1: q.r * 0.45, steps: 9, wander: 0.1, rise: 0.55, depth: 1, from: q }), size: rng.range(0.6, 0.8) }) } } }
+  const sk = G.done()
+  stock.roots(ctx, m, sk)
+  for (const l of sk.limbs) {
+    const k = o.ribs
+    limbTube(ctx, m, l, { sides: k * 4, section: a => 1 - 0.1 * Math.abs(Math.sin(a * k / 2)) ** 0.7, color: (t, T, a) => ctx.pal.stemAt(0.15 + T * 0.6).map(x => x * (0.8 + 0.25 * Math.abs(Math.cos(a * k / 2)) ** 3)) })
+    const len = l.nodes.at(-1).len - l.nodes[0].len, n = ctx.count(Math.round(len / l.nodes[0].r * 3))
+    for (let i = 0; i < n; i++) { const t = (i + rng.next()) / n * 0.92, q = nodeAt(l, t), a = Math.floor(rng.next() * k) / k * TAU, side = around(q.dir, a); m.at().bind(q.flex, q.phase); turned(m, mad(q.p, side, q.r * 0.95), norm(add(side, mul(q.dir, 0.6))), q.r * 0.16, PROFILES.spine, { sides: 3, paint: v => m.flex(0).skin(0.3, 0.4).ink(ctx.pal.nubAt(0.3 + v * 0.6), 0.7).glow() }) }
+  }
+  // Cups at the nodes of the main stems; plain leaf pairs where there is no cup.
+  for (const l of sk.limbs) if (!l.depth) along(l, 0.15, 0.62, H * 0.17, (q, i) => { if (o.cups) cup(ctx, m, q, q.r * 3.8, shape); else { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, s + i * 1.57); quiet(m, 0.12, () => leaf(ctx, m, leafFrameAt(mad(q.p, side, q.r), norm(add(side, mul(q.dir, 0.7)))), H * 0.18, shape, { phase: q.phase, tone: -0.1 })); m.at() } } })
+  heads.forEach((hd, i) => { const q = nodeAt(hd.limb, 1), R = H * g.comb * hd.size; m.at().bind(q.flex, q.phase); comb(ctx, m, frame(mad(q.p, q.dir, -R * 0.1), q.dir), R, o, clamp(rng.range(0.15, 0.85)), q.phase + i * 0.1) })
 }
