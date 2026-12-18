@@ -1183,10 +1183,12 @@ export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stri
   }
 
   // Sculpted hide body underneath the fur, revealing warm glowing parting clefts and crown eyes.
-  const hNu = ctx.k(42, 16), hNv = ctx.k(16, 7)
+  // Rings are spaced so the height falls evenly from one to the next (the hummock is steep at its edge), and there are enough round
+  // the rim that the fur planted on the true surface stands on the skin, not above its flat facets.
+  const hNu = ctx.k(42, 28), hNv = ctx.k(16, 8)
   m.at().root([0, 0, 0], [0, 1, 0], false)
   surface(m, hNu, hNv, (u, v) => {
-    const a = u * TAU, sc = edgeScale(a), q = (1 - v) * 0.999
+    const a = u * TAU, sc = edgeScale(a), q = Math.sqrt(1 - v ** 1.39) * 0.999
     const ux = Math.cos(a) * q * sc, vz = Math.sin(a) * q * sc
     const x = (ux * ca - vz * sa * aspect) * patchR
     const z = (ux * sa + vz * ca * aspect) * patchR
@@ -1218,7 +1220,8 @@ export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stri
     return { rootC, tipC }
   }
 
-  // Layer 1: Dense short plush velvety underfur hugging the sculpted hide in clumped flowing locks.
+  // Layer 1: Dense short plush velvety underfur hugging the sculpted hide in clumped flowing locks. Every hair roots a little under the
+  // true skin, so it grows out through whatever facet of the hide lies over it.
   const nUnder = Math.max(460, Math.round(blades * mix(0.22, 1, ctx.detail)))
   spiral(nUnder, (i, q, a) => {
     const jA = a + rng.range(-0.16, 0.16), sc = edgeScale(jA), r = q * 0.96
@@ -1240,7 +1243,7 @@ export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stri
     const L = H * mix(0.22, 0.34, clamp(fl.crest * 0.85 + (1 - q) * 0.3)) * rng.range(0.8, 1.18) * shortCut
     const hw0 = clamp(patchR * 0.023, H * 0.011, H * 0.026) * wScale * rng.range(0.82, 1.18)
     const lift = mix(0.3, 0.62, fl.crest) * (1 - fl.crownEye * 0.38)
-    const pts = [[x, Math.max(0.002 * H, y), z]], sides = [], widths = []
+    const pts = [[x, Math.max(0.002 * H, y - H * 0.012), z]], sides = [], widths = []
     let p = pts[0], d = safeNorm(add(mul(tang, 1 - lift * 0.34), mul(surfN, lift)))
     const goal = safeNorm(add(mul(tang, 0.96), mul(surfN, 0.1 + fl.crest * 0.18)), tang)
     for (let s = 1; s <= segs; s++) {
@@ -1282,7 +1285,7 @@ export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stri
     const L = H * rng.range(0.48, 0.8) * (1.06 - q * 0.36) * (1 + fl.crest * 0.22)
     const hw0 = clamp(patchR * 0.012, H * 0.006, H * 0.014) * wScale
     const lift = mix(0.56, 0.82, fl.crest)
-    const pts = [[x, Math.max(0.004 * H, y), z]], sides = [], widths = []
+    const pts = [[x, Math.max(0.004 * H, y - H * 0.012), z]], sides = [], widths = []
     let p = pts[0], d = safeNorm(add(mul(tang, 1 - lift * 0.35), mul(surfN, lift)))
     const goal = safeNorm(add(mul(tang, 0.94), mul(surfN, 0.05)), tang)
     for (let s = 1; s <= segs; s++) {
