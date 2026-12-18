@@ -75,22 +75,34 @@ const ss = (a, b, x) => { const t = x.sub(a).div(float(b).sub(a)).saturate(); re
 const peak = (x, k) => pow(sin(x.mul(6.283)).mul(0.5).add(0.5).max(1e-4), k)
 /** knock() of src/motion.js. */
 const knockNode = x => { const f = x.fract(), k = (a, w) => ss(a, a + w * 0.3, f).mul(float(1).sub(ss(a + w * 0.3, a + w, f))); return k(0, 0.28).max(k(0.24, 0.42).mul(0.7)) }
-/** life() of src/motion.js. */
-const lifeNode = ({ p, r, a, part, flex, phase0, along, breath, beat, tempo, age, open, side: across, tall: up, throb, rate, train }) => {
+/** life() of src/motion.js. still: a part that does not beat, a stem that does not breathe or throb. */
+const lifeNode = ({ p, r, a, part, still, flex, phase0, along, breath, beat, tempo, age, open, side: across, tall: up, throb, rate, train }) => {
   const t = world.time, q = p.sub(r).toVar(), h = q.dot(a).toVar(), born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), girth = born.mul(mix(age.mul(0.65).add(0.35), open, part)).toVar()
-  const gulp = float(1).sub(part).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(0.15, 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))).toVar()
-  const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = part.mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
+  const calm = float(1).sub(still), gulp = float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12))))).toVar()
+  const x = t.mul(tempo).add(phase0).sub(along.mul(0.22)).sub(flex.mul(0.15)).fract(), b = part.mul(calm).mul(beat).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))).toVar()
   const side = girth.mul(gulp.add(1).sub(b.mul(0.26))).mul(mix(1, across, part)), tall = mix(girth.mul(gulp.add(1)), girth.mul(up).mul(b.mul(0.16).add(1).add(gulp)), part)
   return r.add(q.sub(a.mul(h)).mul(side)).add(a.mul(h).mul(tall))
 }
-/** under() of src/motion.js: how much the body a part sits on has grown, across (x) and along (y). */
-const underNode = ({ stem, flex, beat, breath, pulse, tempo, age, open, side, tall, throb, rate, train }) => {
+/** under() of src/motion.js: how much the body a piece sits on has grown, across (x) and along (y). quiet: that body does not beat;
+ *  grows: a stem on a part follows only its growth, throb and touch. */
+const underNode = ({ stem, quiet, grows, flex, beat, breath, pulse, tempo, age, open, draw, side, tall, throb, rate, train }) => {
   const t = world.time, born = ss(flex.mul(0.82), flex.mul(0.82).add(0.18), age), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
   const g = born.mul(age.mul(0.65).add(0.35)).mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked)).add(1)).sub(1)
-  const x = t.mul(tempo).add(beat).fract(), b = pulse.mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))), girth = born.mul(open), gulp = throb.mul(0.09).mul(knocked).add(1)
+  const x = t.mul(tempo).add(beat).fract(), b = pulse.mul(float(1).sub(quiet)).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x))), girth = born.mul(mix(open, draw, grows)), gulp = throb.mul(0.09).mul(knocked).add(1)
   return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).mul(side).sub(1), girth.mul(gulp.add(b.mul(0.16))).mul(tall).sub(1)), vec2(g, g), stem)
 }
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
+/** turn4() of src/motion.js: how far a four-dimensional vertex has moved at rest. hyper: its packed attribute; c its pivot.
+ *  Mode 1 perspective, 2 slices, 3 flat (rigid, no perspective). */
+const turn4Node = (hyper, c, box, eye, rate, own) => {
+  const t = world.time, code = hyper.w.mul(32767).round(), q = code.div(4).floor(), mode = code.sub(q.mul(4)), w = q.div(8191).mul(box), o = hyper.xyz.mul(box), A = positionGeometry.add(o).sub(c)
+  const see = v => mode.equal(1).select(eye.div(eye.sub(v).max(eye.mul(0.2))), float(1)), d = A.div(see(w)).toVar()
+  const f = own.add(t.mul(0.07)), u = vec3(cos(f), 0, sin(f)), v = vec3(sin(f).negate(), 0, cos(f)), th = t.mul(rate).mul(0.55), be = th.mul(0.3)
+  const du = d.x.mul(u.x).add(d.z.mul(u.z)), dv = d.x.mul(v.x).add(d.z.mul(v.z)), w2 = du.mul(sin(th)).add(w.mul(cos(th))).toVar(), u2 = du.mul(cos(th)).sub(w.mul(sin(th))), v2 = dv.mul(cos(be)).sub(d.y.mul(sin(be))), y2 = dv.mul(sin(be)).add(d.y.mul(cos(be)))
+  const l2 = o.dot(o), k = l2.add(w.mul(w)).sub(w2.mul(w2)).max(0).div(l2.max(1e-12)).sqrt().sub(1)
+  const out = vec3(u.x.mul(u2).add(v.x.mul(v2)), y2, u.z.mul(u2).add(v.z.mul(v2))).mul(see(w2)).sub(A).sub(o.mul(k).mul(mode.equal(2).select(1, 0)))
+  return out.mul(mode.greaterThan(0.5).select(1, 0))
+}
 /** wander() and carry() of src/motion.js: returns the moved point, and turns the normal with it. */
 const carryNode = (p, along, hover, roam, roll, spin, c, r, s) => {
   const t = world.time, rolls = roll.greaterThan(0), late = t.sub(along.mul(rolls.select(0.16, 1.1))).toVar()
@@ -119,7 +131,11 @@ export function plantMaterial(kind = 'solid', growing = false) {
   const ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4')
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
   const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), box = plant('box', 1), pivot = root.xyz.mul(box), restless = plant('restless', 0), grown = world.age.mul(plant('age', 1)), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
-  const ride = attribute('ride', 'vec4'), rise = attribute('rise', 'vec4'), sits = ride.w.abs().greaterThan(0).select(1, 0).mul(part)
+  const ride = attribute('ride', 'vec4'), rise = attribute('rise', 'vec4'), sits = ride.w.abs().greaterThan(0).select(1, 0)
+  // rise.w: the body's beat phase over two flags, 1 this part does not beat (a stem: does not breathe, and follows only a part's
+  // growth), 2 the body under it does not beat (see rideOf()).
+  const flags = rise.w.mul(32767).round(), phase = flags.div(4).floor(), bits = flags.sub(phase.mul(4)), quiet = bits.div(2).floor(), still = bits.sub(quiet.mul(2)), grows = still.mul(float(1).sub(part))
+  const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
 
   // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space; shift is where
   // instancing has put this copy, so each plant of a field feels the hand where it stands.
@@ -142,8 +158,10 @@ export function plantMaterial(kind = 'solid', growing = false) {
 
   m.positionNode = Fn(() => {
     const felt = feltNode().toVar(), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); lit.assign(felt.x)
-    const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: positionGeometry, r: pivot, a: axis, part, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open: me.open, side: me.side, tall: me.tall, throb, rate, train })).toVar()
-    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: rise.w, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open: body.open, side: body.side, tall: body.tall, throb, rate, train })
+    // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
+    const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0)).mul(spin4.greaterThan(0).select(1, 0)))
+    const axis = unfold(root.w).toVar(), p = instanced(lifeNode({ p: turned, r: pivot, a: axis, part, still, flex: bind.x, phase0: bind.y, along: skin.w, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: grown, open: me.open, side: me.side, tall: me.tall, throb, rate, train })).toVar()
+    const g = underNode({ stem: ride.w.greaterThan(0).select(1, 0), quiet, grows, flex: ride.w.abs().mul(32767).sub(16).div(32000), beat: phase.div(8191), breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: grown, open: body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train })
     // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
     const l = rise.xyz.length(), on = ride.w.greaterThan(0).select(1, 0).mul(ss(0.2, 0.6, l.div(l.add(ride.xyz.length()).add(1e-9))))
     const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).toVar()

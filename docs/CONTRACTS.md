@@ -26,13 +26,32 @@ Add to a registry from your own parts file: `import { ORGANS } from '../parts/or
 
 Use `surface`, `tube`, `turned` (`src/core/shapes.js`) and `implicit` with `limbField` (`src/core/implicit.js`) for melted, porous or netted flesh. `crown()` (`src/parts/crown.js`) is a whole toolkit of cups and discs: pin its options before writing another cup. `limbTube` and `onStems` follow skeletons and carry the sway for you.
 
-The mesh has a sticky brush: `at(frame, scale)`, `ink(rgb, ao)`, `glow(rgb, amount)`, `skin(soft, gloss, pearl)`, `bind(flex, phase)`, `flex(amount, along, phase)`. Set it inside `paint` callbacks. **Every soft part must call `flex`** with `along` running 0 at its root to 1 at its end, or it will stand dead while the rest streams. A part that sits on another must share its `bind` and start at `along` 0, or a gap opens when it moves.
+The mesh has a sticky brush: `at(frame, scale)`, `ink(rgb, ao)`, `glow(rgb, amount)`, `skin(soft, gloss, pearl)`, `bind(flex, phase)`, `flex(amount, along, phase)`, and `head(on)` and `hyper(w, ...)` (see below). Set it inside `paint` callbacks. **Every soft part must call `flex`** with `along` running 0 at its root to 1 at its end, or it will stand dead while the rest streams. A part that sits on another must share its `bind` and start at `along` 0, or a gap opens when it moves.
 
 - Randomness only from `ctx.rng`. Never `Math.random` or the clock. `ctx.once(key, make)` draws something once per plant, so all heads on one tree match.
 - Scale work by detail: `ctx.k(n)` for segments, `ctx.sides(n)` round a tube, `ctx.count(n)` for small parts.
 - Budget at detail 1: under 320,000 triangles, 600 ms at worst. At 0.2 under 45,000.
 - Petals and membranes: `thin: true` (drawn from both sides). Jelly, bladders and clear caps with something inside: `glass: true` (see-through, clearer as `soft` rises). Everything else closed and facing outwards.
 - Colours from `ctx.pal` ramps (`stemAt`, `discAt`, `backAt`, `nubAt`, `threadAt`, `leafAt`) so any palette works.
+
+## Riding
+
+Every vertex knows its pivot: where it grows from, swells about and closes towards. `PlantMesh.finish()` then works out what each piece sits on, so the piece follows that body as it breathes, beats, throbs, grows and closes for the season.
+
+- A **part** (one pivot for all its vertices) rides the nearest stem within reach of its pivot, else the nearest part built before it. It takes that spot's stem flex and rhythm, so wind moves the two together, and a stiff part on something that swings (a head on a soft stalk) swings with it.
+- A **stem piece** (one surface of stem vertices) rides the stem its base touches: a branch its trunk, a twig the bottle it grows from, a blade its mast. Where they join, a small disagreement in flex or rhythm is settled to the body's. A piece whose base is on the ground rides nothing.
+- A stem piece drawn with one pivot far away (after a bare `at()`, the plant's foot) would swell about that point. If it touches its body, it takes the body's centre where they join (a part's axis, if it sits on a part), and no longer breathes or throbs by itself, which would only stretch it. A stem rides a part only if the part does not beat (a mast built as one part), and then follows its growth, throb and touch but not its closing for the season. Better still, give stems their own centre line with `root(point, axis, false)` per ring, as `limbTube` does.
+- A long, thin part (a stalk rooted in the ground, a mast, a rib or a root built as one part) **does not beat**: a beat contracts a head like a jellyfish, but would only stretch a limb and carry whatever sits on it up and down. It still grows, throbs, closes for the season and flinches. `head(true)` on the brush makes the parts that follow beat wherever they are, `head(false)` stops them, `head(null)` leaves it to `finish()` again.
+- Check it with `node tools/tears.mjs`: it forces every motion on at full strength and reports how far touching pieces drift, for parts and for stem junctions, in each state.
+
+## The fourth dimension
+
+A part can be a shape in four dimensions that turns through the fourth while the plant lives (the `hyper` gene, 0..1, how fast). We see its projection. Draw it in the part's frame with `at(frame, scale)`, so its pivot is the centre it turns about, then for each vertex:
+
+- `hyper(w, { at, slice, eye })`: the vertices that follow have fourth coordinate `w` (local units) and hang rigidly from the four-dimensional point `at` (local), so beads and struts stay round as they turn. `eye` is how far along the fourth axis we look from, in metres, one per plant: nearer is larger, which is why a tesseract's far cube is the small inner one. `slice: true` shows slices instead: the vertices' distance from `at` is the slice's radius, and a ball whose middle turns out of our space shrinks to a point and swells again. `hyper(null)` ends it.
+- Write positions through `view4([x, y, z], w)`, which is where that point is seen at rest.
+- The turn is one rotation through the fourth axis along a level direction that drifts slowly round, and a slower roll in our own space. `turn4()` in `src/motion.js` and `turn4Node` in `src/three/material.js` are the same law. The turned shape then lives and rides like any part. Something that rides a four-dimensional part follows its body, not its turn, so don't sit things on one.
+- `hyper` is an extra gene of the families that use it (`src/families/hyper.js`), group `move`. Elsewhere it is 0 and nothing turns.
 
 ## Touch
 
