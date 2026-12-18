@@ -59,3 +59,6 @@ export function twoFaced(m, nu, nv, pos, th, outPaint, inPaint, { loop = true } 
   surface(m, nu, nv, (u, v) => mad(pos(u, v), nrm(u, v), th * 0.5), { loop, paint: outPaint })
   surface(m, nu, nv, (u, v) => mad(pos(u, v), nrm(u, v), -th * 0.5), { loop, flip: true, paint: inPaint })
 }
+
+/** Run fn, then turn down the glow of everything it drew (leaves light up less than the organs that should). */
+export function quiet(m, k, fn) { const from = m.n; fn(); for (let i = from; i < m.n; i++) m.glowA[i * 4 + 3] *= k }

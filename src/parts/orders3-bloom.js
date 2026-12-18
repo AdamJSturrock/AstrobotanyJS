@@ -7,6 +7,7 @@ import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
 import { along, around, droop, leafFrame, nodeAt, out, stalk, twoFaced, UP } from './orders3.js'
+import { quiet } from './orders3.js'
 
 /** One plant's kind of trumpet. */
 export const trumpetKind = r => ({
@@ -67,8 +68,8 @@ export function pinwheel(ctx, m) {
   stock.roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 9, color: (t, T) => ctx.pal.stemAt(0.15 + T * 0.7) })
   // Opposite leaves, each pair turned a quarter from the last.
-  for (const l of sk.limbs) along(l, plan === 'cushion' ? 0.05 : 0.1, plan === 'torch' ? 0.82 : 0.9, H * (plan === 'cushion' ? 0.1 : 0.09) / Math.max(0.3, g.coverDensity), (q, i, k) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s + q.phase * 7), f = leafFrame(mad(q.p, side, q.r * 0.8), add(side, mul(q.dir, plan === 'cushion' ? 0.2 : 0.9))); leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * rng.range(0.85, 1.1), shape, { phase: q.phase + s * 0.05, tone: -0.05 }) } })
-  if (plan === 'cushion') for (let i = 0, n = 9; i < n; i++) { const a = a0 + i * GOLDEN * 2, f = leafFrame([Math.cos(a) * H * 0.05, 0.004 * H, Math.sin(a) * H * 0.05], [Math.cos(a), 0.12, Math.sin(a)]); m.at().bind(0, 0); leaf(ctx, m, f, H * g.leafSize * 1.6, shape, { phase: i / n, tone: -0.12 }) }
+  for (const l of sk.limbs) along(l, plan === 'cushion' ? 0.05 : 0.1, plan === 'torch' ? 0.82 : 0.9, H * (plan === 'cushion' ? 0.1 : 0.09) / Math.max(0.3, g.coverDensity), (q, i, k) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s + q.phase * 7), f = leafFrame(mad(q.p, side, q.r * 0.8), add(side, mul(q.dir, plan === 'cushion' ? 0.2 : 0.9))); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * rng.range(0.85, 1.1), shape, { phase: q.phase + s * 0.05, tone: -0.05 })) } })
+  if (plan === 'cushion') for (let i = 0, n = 9; i < n; i++) { const a = a0 + i * GOLDEN * 2, f = leafFrame([Math.cos(a) * H * 0.05, 0.004 * H, Math.sin(a) * H * 0.05], [Math.cos(a), 0.12, Math.sin(a)]); m.at().bind(0, 0); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * 1.6, shape, { phase: i / n, tone: -0.12 })) }
   for (const l of sk.limbs) {
     if (plan === 'cushion') { spots.push({ q: nodeAt(l, 1), d: norm(add(l.dir, [0, 0.8, 0])), open: rng.range(0.15, 1) ** 0.5, size: 1, len: 0.15 }); continue }
     if (plan === 'torch') { const q = nodeAt(l, 1); for (let i = 0, n = rng.int(5, 9); i < n; i++) { const a = i * GOLDEN, k = Math.sqrt((i + 0.5) / n); spots.push({ q, d: norm(add(add(out(a, k * 1.4), mul([-Math.sin(a), 0, Math.cos(a)], 0.5 * k)), mul(q.dir, 0.3))), open: clamp(k * 1.3 - 0.1 + rng.range(-0.2, 0.2)), size: 0.9, len: 0.05 + k * 0.3 }) } along(l, 0.62, 0.85, H * 0.12, (q, i) => spots.push({ q, d: norm(add(around(q.dir, i * 2.4), [0, 1.2, 0])), open: rng.range(0, 0.4), size: 0.7, len: 0.25 })); continue }

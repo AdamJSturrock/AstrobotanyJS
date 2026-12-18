@@ -8,6 +8,7 @@ import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
 import { along, around, DOWN, droop, leafFrame, nodeAt, orb, out, stalk, UP } from './orders3.js'
+import { quiet } from './orders3.js'
 
 /** One plant's kind of lantern. */
 export const huskKind = r => ({
@@ -83,7 +84,7 @@ export function lanternhusk(ctx, m) {
   stock.roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth > 1 ? 8 : 12, section: a => 1 - 0.08 * Math.abs(Math.cos(a * 2.5)) ** 2, color: (t, T, a) => ctx.pal.stemAt(T * 0.85).map(x => x * (0.85 + 0.15 * Math.abs(Math.cos(a * 2.5)))) })
   // Leaves, alternate: they frame the lanterns rather than hide them.
-  for (const l of sk.limbs) along(l, 0.12, 0.95, H * 0.12 / Math.max(0.3, g.coverDensity), (q, i) => { if (!rng.chance(0.75)) return; const s = around(q.dir, i * 2.4 + q.phase * 9), f = leafFrame(mad(q.p, s, q.r * 0.8), add(add(s, mul(q.dir, 0.5)), [0, 0.2, 0])); m.at().bind(q.flex, q.phase); leaf(ctx, m, f, H * g.leafSize * rng.range(0.7, 1.15), shape, { phase: q.phase + i * 0.13, tone: rng.range(-0.1, 0.05) }) })
+  for (const l of sk.limbs) along(l, 0.12, 0.95, H * 0.12 / Math.max(0.3, g.coverDensity), (q, i) => { if (!rng.chance(0.75)) return; const s = around(q.dir, i * 2.4 + q.phase * 9), f = leafFrame(mad(q.p, s, q.r * 0.8), add(add(s, mul(q.dir, 0.5)), [0, 0.2, 0])); m.at().bind(q.flex, q.phase); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * rng.range(0.7, 1.15), shape, { phase: q.phase + i * 0.13, tone: rng.range(-0.1, 0.05) })) })
   let laced = 0
   for (const s of spots) {
     const { q } = s, R = Rh * s.size, ripe = clamp(g.ripe + s.age * 0.5 - 0.25 + rng.range(-0.25, 0.25)), lace = ripe > 0.6 && laced < 5 && rng.chance(g.rot), ph = q.phase + rng.range(0, 0.2)

@@ -4,6 +4,7 @@ import { lanternhusk } from '../parts/orders3-husk.js'
 import { pinwheel } from '../parts/orders3-bloom.js'
 import { carrionstar } from '../parts/orders3-dry.js'
 import { parasite } from '../parts/orders3-sky.js'
+import { umbelcage } from '../parts/orders3-head.js'
 
 defineFamily({
   id: 'lanternhusk', poster: 3, name: 'Lanternhusks', habitat: 'thicket', echo: 'lantern fruit and nightshades',
@@ -39,4 +40,13 @@ defineFamily({
   genes: { girth: [0.025, 0.045], ball: [0.08, 0.14, 0.11, 'Ball size', 'tips'], balls: [1, 5, 3, 'Balls', 'tips'],
     throb: [0.3, 0.7], tempo: [0.15, 0.35], run: [0.5, 1], signal: [0.2, 0.6], train: [2, 5], spark: [0, 0.4], dots: [0, 0.5], restless: [0, 0], breath: [0, 0], beat: [0, 0], shy: [0, 0.4], wave: [0, 0], veins: [0, 0] },
   build: parasite,
+})
+
+defineFamily({
+  id: 'umbelcage', poster: 3, name: 'Umbelcages', habitat: 'meadow', echo: 'carrots and giant hogweed',
+  about: 'Each ribbed cane ends in a firework: rays that end in rays that end in lit florets. When it seeds, the whole umbel curls shut into a cage and keeps its glowing seeds inside.',
+  height: [1.2, 4], skins: { plain: 3, mottled: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['umbel', 'cage', 'firework', 'parasol', 'nest'],
+  genes: { girth: [0.009, 0.016], umbel: [0.1, 0.16, 0.13, 'Umbel size', 'tips'], coverDensity: [0.5, 1],
+    dots: [0.4, 1], run: [0.3, 0.8], signal: [0.4, 1], train: [2, 5], spark: [0, 0.5], sharp: [0.4, 0.9], beat: [0, 0.3], tempo: [0.1, 0.3], restless: [0, 0.2], breath: [0, 0], throb: [0, 0], shy: [0, 0.6], veins: [0, 0.2] },
+  build: umbelcage,
 })
