@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import '../parts/angular.js'
 import { cubebloom } from '../parts/geometric-crystal.js'
-import { toruswort } from '../parts/geometric-ring.js'
+import { coilspire, toruswort } from '../parts/geometric-ring.js'
 
 defineFamily({
   id: 'cubebloom', poster: 43, name: 'Cubeblooms', habitat: 'dryland', echo: 'bismuth and pyrite',
@@ -20,4 +20,13 @@ defineFamily({
   genes: { arms: [1, 5, 3, 'Stalks', 'shape'], leaves: [3, 8, 5, 'Crescent leaves', 'shape'], girth: [0.008, 0.016], spread: [0.2, 1], tipSize: [0.8, 1.3],
     beat: [0.3, 0.8], tempo: [0.12, 0.3], breath: [0.1, 0.5], run: [0.6, 1], train: [2.2, 2.25], signal: [0.12, 0.35], sharp: [0.3, 0.8], restless: [0.4, 1.2], ring: [0, 0.4], spark: [0, 0], dots: [0, 0] },
   build: toruswort,
+})
+
+defineFamily({
+  id: 'coilspire', poster: 18, name: 'Coilspires', habitat: 'canopy', echo: 'tendrils, springs and the double helix',
+  about: 'A trunk of perfect coils, two strands with rungs, a braid of three, one great corkscrew or a cone, and beads of light that run up them into a crown of springs.',
+  height: [2, 9], skins: { plain: 3, banded: 2 }, roots: { web: 3, none: 1 }, nouns: ['coil', 'spire', 'spring', 'helix', 'screw'],
+  genes: { turns: [3, 7, 4.5, 'Turns', 'shape'], girth: [0.035, 0.06], thick: [0.008, 0.014, 0.011, 'Strand width', 'shape'], beads: [8, 30, 16, 'Beads', 'shape'], arms: [6, 14, 9, 'Springs', 'tips'], reach: [0.8, 1.25],
+    dots: [0.6, 1], run: [0.2, 0.6], train: [2, 5], signal: [0.3, 0.8], sharp: [0.5, 1], breath: [0.2, 0.7], restless: [0.2, 0.8], beat: [0, 0.2], spark: [0, 0.3], ring: [0, 0] },
+  build: coilspire,
 })
