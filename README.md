@@ -1,15 +1,13 @@
-<h1 align="center">AstrobotanyJS</h1>
-<p align="center">Alien plants for <strong>three.js</strong>, grown from a seed</p>
+<h1 align="center"><a href="https://adamjsturrock.github.io/AstrobotanyJS/"><img src="docs/media/hero.jpg" alt="AstrobotanyJS: procedural alien plants for three.js. A row of glowing alien plants stands on the lit horizon of a world in space: a netted coral tree, a lung tree, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></h1>
 
 <p align="center">
-  <a href="https://adamjsturrock.github.io/astrobotanyjs/"><strong>Open the Studio</strong></a> &nbsp;·&nbsp;
+  <a href="https://adamjsturrock.github.io/AstrobotanyJS/"><strong>Open the Studio</strong></a> &nbsp;·&nbsp;
   <a href="#use-it">Use it</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="docs/EARTH.md">Earth's plants, answered</a> &nbsp;·&nbsp;
   <a href="LICENSE">MIT</a>
 </p>
 
-<p align="center"><a href="https://adamjsturrock.github.io/astrobotanyjs/"><img src="docs/media/hero-night.jpg" alt="A row of glowing alien plants at night: a netted coral tree, a lung tree with clear sacs, a floating island, a beating heart bulb, two sky jellies, a weeping tree hung with lights, a fused arch of balls and a rib cage with a lit sac inside"></a></p>
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
 A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **421 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
@@ -26,7 +24,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 <p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world, each with Good, Weak and Broken buttons"></p>
 
-**[Open the Studio](https://adamjsturrock.github.io/astrobotanyjs/)** in a current Chrome, Edge or Safari.
+**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
 - **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
@@ -154,7 +152,7 @@ There are no textures to load and no models or animation clips. Most plants grow
 ## Look at plants without a browser
 
 ```sh
-git clone https://github.com/AdamJSturrock/astrobotanyjs.git
+git clone https://github.com/AdamJSturrock/AstrobotanyJS.git
 cd astrobotanyjs && npm install
 node tools/sheet.mjs --family netwood --seeds 1-8 --out out/netwood.png      # eight species
 node tools/sheet.mjs --family skybell --seed 3 --look night --times 0,1,2,3 --out out/move.png
@@ -171,7 +169,7 @@ A family is a way of life: which parts it may use, the range of each dial, its h
 
 ## Contributing
 
-Have an idea for a strange alien plant? Share it in a [plant idea issue](https://github.com/AdamJSturrock/astrobotanyjs/issues/new?template=plant-idea.yml) — no code needed. If you want to build a new family yourself and open a pull request, [CONTRIBUTING.md](CONTRIBUTING.md) walks through the steps, links the [family rules](docs/CONTRACTS.md) and lists the checks to run before submitting. Bug reports are welcome too, and everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md).
+Have an idea for a strange alien plant? Share it in a [plant idea issue](https://github.com/AdamJSturrock/AstrobotanyJS/issues/new?template=plant-idea.yml) — no code needed. If you want to build a new family yourself and open a pull request, [CONTRIBUTING.md](CONTRIBUTING.md) walks through the steps, links the [family rules](docs/CONTRACTS.md) and lists the checks to run before submitting. Bug reports are welcome too, and everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Thanks
 

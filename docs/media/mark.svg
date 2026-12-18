@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="AstrobotanyJS">
+<defs>
+  <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#36e0a6"/><stop offset="1" stop-color="#7ff7ff"/></linearGradient>
+  <radialGradient id="planet" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#8f7dff"/><stop offset="0.55" stop-color="#3b2f9e"/><stop offset="1" stop-color="#141236"/></radialGradient>
+  <linearGradient id="js" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff7ff"/><stop offset="1" stop-color="#36e0a6"/></linearGradient>
+</defs>
+<rect width="120" height="120" rx="26" fill="#070b1f"/>
+<path d="M30 92 L50.5 52 Q60 30 69.5 52 L90 92" fill="none" stroke="url(#js)" stroke-width="9" stroke-linejoin="round"/>
+<path d="M60 8 L62.5 17.5 L72 20 L62.5 22.5 L60 32 L57.5 22.5 L48 20 L57.5 17.5 Z" fill="#ffd27a"/>
+</svg>
