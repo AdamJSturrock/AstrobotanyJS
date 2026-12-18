@@ -218,12 +218,15 @@ export function stackcypress(ctx, m) {
 
 /** A cushion of small cupped leathery leaves, packed over a dome facing out. */
 function cushion(ctx, m, q, c, R, ph) {
-  const { pal, rng } = ctx, n = ctx.count(Math.round(40 + R / ctx.height * 1400))
+  const { pal, rng } = ctx, n = ctx.count(Math.round(40 + R / ctx.height * 1400)), shell = d => add(c, mul([d[0], d[1] * 0.9, d[2]], R * (1 + 0.12 * noise(d[0] * 3, d[1] * 3, d[2] * 3 + ph * 9))))
+  // A dark, solid heart the scales are shingled on, wrapped round the twig's end, so the cushion grows from the twig rather than
+  // hanging round it. The scales ride it: as it swells they move out with it, and only their tips flutter.
   m.at().bind(q.flex, q.phase)
+  surface(m, ctx.k(20, 10), ctx.k(12, 6), (u, v) => { const a = u * TAU, b = v * Math.PI, d = [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]; return mad(c, sub(shell(d), c), 0.94) }, { loop: true, paint: (u, v) => m.root(c, UP, false).flex(0).skin(0.3, 0.2).ink(pal.leafAt(0.05 + v * 0.1).map(x => x * 0.35), 0.3).glow() })
   for (let i = 0; i < n; i++) {
-    const y = 1 - (i + 0.5) / n * 1.75, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, d = norm([Math.cos(a) * rr, y, Math.sin(a) * rr]), p = add(c, mul([d[0], d[1] * 0.9, d[2]], R * (1 + 0.12 * noise(d[0] * 3, d[1] * 3, d[2] * 3 + ph * 9)))), s = R * rng.range(0.26, 0.36), side = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : UP)), up = cross(side, d), tone = rng.range(-0.1, 0.1)
+    const y = 1 - (i + 0.5) / n * 1.75, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, d = norm([Math.cos(a) * rr, y, Math.sin(a) * rr]), p = shell(d), s = R * rng.range(0.26, 0.36), side = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : UP)), up = cross(side, d), tone = rng.range(-0.1, 0.1)
     m.root(p, d, true)
-    surface(m, 3, 2, (u, v) => { const x = (u - 0.5) * 2, w = s * 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.9)), z = -(x * x) * w * 0.4 + v * s * 0.15; return add(add(add(p, mul(up, (v - 0.3) * s)), mul(side, x * w)), mul(d, z)) }, { thin: true, paint: (u, v) => m.flex(R * 0.2, 0.6 + v * 0.4, ph).skin(0.4, 0.6).ink(pal.leafAt(clamp(0.25 + tone + v * 0.4 + d[1] * 0.15)), 0.5 + 0.5 * (d[1] * 0.5 + 0.5)).glow(pal.glow, smooth(0.8, 1, v) * 0.15 * ctx.lit) })
+    surface(m, 3, 2, (u, v) => { const x = (u - 0.5) * 2, w = s * 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.9)), z = -(x * x) * w * 0.4 + v * s * 0.15; return add(add(add(p, mul(up, (v - 0.3) * s)), mul(side, x * w)), mul(d, z)) }, { thin: true, paint: (u, v) => m.flex(R * 0.2, v, ph).skin(0.4, 0.6).ink(pal.leafAt(clamp(0.25 + tone + v * 0.4 + d[1] * 0.15)), 0.5 + 0.5 * (d[1] * 0.5 + 0.5)).glow(pal.glow, smooth(0.8, 1, v) * 0.15 * ctx.lit) })
   }
 }
 
@@ -261,7 +264,7 @@ export function pillargiant(ctx, m) {
   for (let i = 0; i < nl; i++) {
     const a = i / nl * TAU + rng.range(-0.3, 0.3), out = [Math.cos(a), 0, Math.sin(a)], d = norm(add(mul(out, 0.8), [0, rng.range(0.35, 0.8), 0])), l = wide * rng.range(0.7, 1.1), start = add(crownTop, [0, -R0 * 0.4, 0])
     const lb = wood(ctx, m, walk(start, d, l, ctx.k(12, 6), (e, s) => add(steer(e, norm(add(out, [0, 0.3, 0])), 0.08), mul(rng.dir(), 0.12))), s => R0 * 0.32 * (1 - s * 0.65), { sides: 12, bind: s => [0.25 + s * 0.35, i / nl], skin: [0.2, 0.3], color: (s, a2, p) => ctx.mark(pal.stemAt(0.55 + s * 0.3), p, 0.6) })
-    for (let k = 0, nk = rng.int(3, 4); k < nk; k++) { const s = mix(0.4, 1, k / Math.max(1, nk - 1)), q = lb.at(s), d2 = norm(add(around(q.dir, rng.range(0, TAU)), [0, 0.5, 0])), l2 = l * rng.range(0.25, 0.4), e = mad(q.p, d2, l2); wood(ctx, m, [q.p, mad(q.p, d2, l2 * 0.5), e], s2 => q.r * 0.6 * (1 - s2 * 0.5), { sides: 8, bind: s2 => [q.flex + s2 * 0.2, i / nl], skin: [0.2, 0.3], color: () => pal.stemAt(0.75) }); cushions.push({ q: { ...q, p: e, flex: q.flex + 0.2 }, c: mad(e, UP, wide * 0.12), R: wide * rng.range(0.12, 0.17), ph: i / nl + k * 0.07 }) }
+    for (let k = 0, nk = rng.int(3, 4); k < nk; k++) { const s = mix(0.4, 1, k / Math.max(1, nk - 1)), q = lb.at(s), d2 = norm(add(around(q.dir, rng.range(0, TAU)), [0, 0.5, 0])), l2 = l * rng.range(0.25, 0.4), e = mad(q.p, d2, l2); wood(ctx, m, [q.p, mad(q.p, d2, l2 * 0.5), e], s2 => q.r * 0.6 * (1 - s2 * 0.5), { sides: 8, bind: s2 => [q.flex + s2 * 0.2, i / nl], skin: [0.2, 0.3], color: () => pal.stemAt(0.75) }); const Rc = wide * rng.range(0.12, 0.17); cushions.push({ q: { ...q, p: e, flex: q.flex + 0.2 }, c: mad(e, UP, Rc * 0.55), R: Rc, ph: i / nl + k * 0.07 }) }
   }
   for (const c of cushions) cushion(ctx, m, c.q, c.c, c.R, c.ph)
   m.at()

@@ -38,6 +38,8 @@ function catkin(ctx, m, q, d, L, ph, kind) {
   const pts = walk(q.p, norm(add(d, [0, 0.4, 0])), L, N, (e, t) => steer(e, DOWN, 0.1 + t * 0.12))
   const end = pts[N]; m.at().bind(q.flex, q.phase).root(q.p, d); m.held = true
   tube(m, pts, { sides: 4, radius: t => w * (1.2 - t * 0.7), paint: t => m.flex(tot * 0.3, t * L / tot, ph).skin(0.3, 0.4).ink(pal.stemAt(0.7 + t * 0.3)).glow() })
+  // The beads are strung on a thread that runs on from the stalk, so however few there are, none hangs on nothing.
+  tube(m, [end, mad(end, DOWN, cl * 0.5), mad(end, DOWN, cl * 0.97)], { sides: 3, radius: t => w * 0.4 * Math.min(1, t * 6), paint: t => m.flex(tot * 0.3, (L + cl * t * 0.97) / tot, ph).skin(0.5, 0.5).ink(pal.threadAt(0.3 + t * 0.5)).glow() })
   const beads = ctx.count(kind === 'chain' ? 9 : 6) + 2
   for (let i = 0; i < beads; i++) { const s = (i + 0.5) / beads, p = mad(end, DOWN, cl * s), k = kind === 'chain' ? w * 2.2 * (1.2 - s * 0.5) : w * 1.6 * Math.sin(Math.PI * (0.15 + s * 0.8)) + w; turned(m, mad(p, DOWN, -k), DOWN, k, PROFILES.ball, { sides: 5, paint: v => m.flex(tot * 0.3, (L + cl * s) / tot, ph).skin(0.7, 0.8).ink(pal.nubAt(0.2 + s * 0.8)).glow(i === beads - 1 ? pal.glow2 : pal.glow, (i === beads - 1 ? 0.9 : 0.25 + s * 0.35) * ctx.lit) }) }
   if (kind === 'tassel') for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, o = mad(end, DOWN, cl), e = norm([Math.cos(a) * 0.4, -1, Math.sin(a) * 0.4]); tube(m, [o, mad(o, e, cl * 0.25), mad(o, e, cl * 0.5)], { sides: 3, cap: 'point', radius: t => w * 0.5 * (1 - t), paint: t => m.flex(tot * 0.3, 1, ph).skin(0.6, 0.5).ink(pal.threadAt(t)).glow(pal.glow2, t * 0.7 * ctx.lit) }) }
@@ -91,11 +93,15 @@ function eggsac(ctx, m, f, r, { A, a0, ph, inside, long }) {
   const { pal, rng } = ctx, k = (1 - a0) / (2 + long), ribs = rng.int(5, 8), lobes = rng.int(4, 6), tw = rng.range(-1, 1)
   m.at(f, r).root([0, -1, 0], [0, 1, 0]); m.held = true
   const along = y => a0 + (y + 1) * k * 0.98
+  // Whatever is inside hangs on a fine lit cord from the foot of the sac, where the stalk comes in, so nothing floats loose in it.
+  // Seeds are strung along one cord, one after another.
+  const cord = (pts, r = 0.045) => { tube(m, [[0, -1.05, 0], [pts[0][0] * 0.35, mix(-1.05, pts[0][1], 0.5), pts[0][2] * 0.35], ...pts], { sides: 3, cap: 'point', radius: t => r * (1.3 - t * 0.5) * Math.min(1, t * 6), paint: (t, a, p) => m.flex(A, along(p[1]), ph).skin(0.6, 0.6).ink(pal.threadAt(0.3 + t * 0.5)).glow(pal.glow, (0.2 + t * 0.4) * ctx.lit) }) }
   if (inside === 'grub') { // curled, segmented, lit at the head
     const turn = rng.range(1.2, 2), pts = Array.from({ length: 16 }, (_, i) => { const t = i / 15, a = t * turn * Math.PI + tw; return [Math.cos(a) * 0.38, (t - 0.5) * 0.5 * long + 0.15, Math.sin(a) * 0.38] })
+    cord([pts[15]], 0.05)
     tube(m, pts, { sides: ctx.sides(7), radius: t => (0.2 - t * 0.1) * (0.82 + 0.18 * Math.abs(Math.sin(t * 24))), paint: (t, a, p) => m.flex(A + 0.15, along(p[1]), ph + 0.3).skin(0.75, 0.8).ink(pal.nubAt(0.15 + t * 0.7)).glow(t < 0.15 ? pal.glow2 : pal.glow, (t < 0.15 ? 0.95 : 0.25 + 0.3 * Math.abs(Math.sin(t * 24))) * ctx.lit) })
-  } else if (inside === 'seeds') for (let i = 0; i < 5; i++) { const a = i * GOLDEN, q = [Math.cos(a) * 0.32 * Math.sqrt(i / 5), -0.35 + i * 0.22 * long, Math.sin(a) * 0.32 * Math.sqrt(i / 5)]; turned(m, q, [0, 1, 0], 0.17, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(A, along(q[1]), ph).skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, (0.5 + v * 0.45) * ctx.lit) }) }
-  else turned(m, [0, -0.3, 0], [0, 1, 0], 0.36, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(A, along(-0.3 + v * 0.7), ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, (0.55 + v * 0.4) * ctx.lit) })
+  } else if (inside === 'seeds') for (let i = 0, seeds = Array.from({ length: 5 }, (_, i) => { const a = i * GOLDEN; return [Math.cos(a) * 0.32 * Math.sqrt(i / 5), -0.35 + i * 0.22 * long, Math.sin(a) * 0.32 * Math.sqrt(i / 5)] }); i < 5; i++) { const q = seeds[i]; if (!i) cord(seeds.map(p => add(p, [0, 0.12, 0])), 0.035); turned(m, q, [0, 1, 0], 0.17, PROFILES.ball, { sides: ctx.sides(7), paint: v => m.flex(A, along(q[1]), ph).skin(0.7, 0.9).ink(pal.tip).glow(pal.glow2, (0.5 + v * 0.45) * ctx.lit) }) }
+  else { cord([[0, -0.2, 0]]); turned(m, [0, -0.3, 0], [0, 1, 0], 0.36, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.flex(A, along(-0.3 + v * 0.7), ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, (0.55 + v * 0.4) * ctx.lit) }) }
   const rad = v => Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.96)) ** 0.75 * (0.92 + 0.12 * v), Y = v => -1 + v * (2 + long)
   surface(m, ctx.k(16, 9), ctx.k(10, 6), (u, v) => { const a = u * TAU, q = rad(v) * (1 + 0.03 * Math.sin(a * ribs + v * 4)); return [Math.cos(a) * q, Y(v), Math.sin(a) * q] }, { loop: true, glass: true, paint: (u, v, p) => { const vein = Math.abs(Math.cos(u * TAU * ribs / 2 + Math.sin(v * 5 + tw) * 0.6)) ** 24 * Math.sin(Math.PI * v); m.flex(A, along(p[1]), ph).skin(0.8 - vein * 0.4, 1, 0.3).ink(pal.backAt(0.3 + v * 0.45)).glow(pal.glow, (vein * 0.45 + smooth(0.9, 1, v) * 0.5) * ctx.lit) } })
   // The calyx: leathery lobes that cup the bottom of the sac.
