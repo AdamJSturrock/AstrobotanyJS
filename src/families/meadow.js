@@ -20,7 +20,7 @@ defineFamily({
     girth: [0.004, 0.008], arms: [2, 11], spread: [0.15, 0.75], droop: [-0.2, 0.5], wander: [0.1, 0.5], lean: [0, 0.4], tipSize: [0.8, 1.3], tipCount: [0.6, 1],
     blades: [26, 80, 50, 'Blades', 'shape'], bladeWidth: [0.012, 0.032, 0.022, 'Blade width', 'shape'], arch: [0.35, 1.1, 0.7, 'Arch', 'shape'],
   },
-  headSize: 0.075, build: meadowBuild(grassBlades, { gap: 0.5 }), nouns: ['grass', 'sedge', 'rush', 'tuft', 'quill'],
+  headSize: 0.075, build: meadowBuild(grassBlades, { gap: 1 }), nouns: ['grass', 'sedge', 'rush', 'tuft', 'quill'],
 })
 
 defineFamily({
