@@ -9,7 +9,7 @@ import { ORGANS } from './organs.js'
 import { around, DOWN, few, lamina, out, shade, UP, walk } from './meadow.js'
 
 /** One woody limb and everything that forks from it. o: levels, shrink, spread, away (lean out of the bush), rise, side (chance of a side twig). */
-function shrub(G, rng, g, p, d, L, r, level, from, o) {
+export function shrub(G, rng, g, p, d, L, r, level, from, o) {
   const last = level >= o.levels, l = G.limb(p, d, L * rng.range(0.8, 1.2), { r0: r, r1: r * (last ? 0.45 : 0.7), steps: last ? 3 : 5, wander: o.wander, rise: o.rise + level * o.lift, depth: level, from, tip: last })
   for (const q of l.nodes) q.p[1] = Math.max(q.p[1], q.r * 1.2) // creeping stems run along the ground, not into it (in place: children share these points)
   if (last) return l

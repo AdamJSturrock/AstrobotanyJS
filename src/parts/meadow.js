@@ -83,8 +83,9 @@ export function palm(m, f, R, { spread = 1, edge = () => 1, nu = 8, nv = 3, cup 
 }
 
 /** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */
-export function heads(ctx, m, sk, { gap = 0.6, size = 1, mix: shuffle = false } = {}) {
-  const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.round(tips.length * (ctx.g.tipCount ?? 1)))
+export function heads(ctx, m, sk, { gap = 0.6, size = 1, mix: shuffle = false, most } = {}) {
+  // `most` caps the count by detail; fewer heads come out larger, so a cloud of them keeps its mass far away
+  const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]), n = Math.max(1, Math.min(most ? Math.round(most(ctx.detail)) : 1e9, Math.round(tips.length * (ctx.g.tipCount ?? 1))))
   const R = size * ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(n) * 0.42), r = ctx.fork('heads').rng, kept = []
   // fruit on a bush should spread over all of it, not crowd the thickest branch: shuffle before choosing
   if (shuffle) { const o = ctx.fork('order').rng; for (let i = tips.length - 1; i > 0; i--) { const j = Math.floor(o.next() * (i + 1)); [tips[i], tips[j]] = [tips[j], tips[i]] } }
@@ -94,14 +95,14 @@ export function heads(ctx, m, sk, { gap = 0.6, size = 1, mix: shuffle = false } 
 }
 
 /** The meadow build: skeleton from the genome's form, the family's own body, then the genome's stem, cover, growth and heads. */
-export const meadowBuild = (body, { before, after, gap, size, mix } = {}) => (ctx, m) => {
+export const meadowBuild = (body, { before, after, gap, size, mix, most } = {}) => (ctx, m) => {
   const sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height })
   before?.(ctx.fork('before'), m, sk)
   STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk)
   m.at().flex(0).glow(); body?.(ctx.fork('body'), m, sk)
   m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk)
   m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk)
-  heads(ctx, m, sk, { gap, size, mix })
+  heads(ctx, m, sk, { gap, size, mix, most })
   m.at().flex(0).glow(); after?.(ctx.fork('after'), m, sk)
   m.at()
 }

@@ -7,6 +7,7 @@ import { reedJoints } from '../parts/meadow-reed.js'
 import { fernFronds } from '../parts/meadow-fern.js'
 import { mossBody } from '../parts/meadow-moss.js'
 import { emberLeaves } from '../parts/meadow-ember.js'
+import { puffLeaves } from '../parts/meadow-puff.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -57,4 +58,13 @@ defineFamily({
   skins: { plain: 4, mottled: 2, spotted: 1 },
   genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.3, 0.8], lean: [0, 0.5], tipSize: [0.8, 1.3], tipCount: [0.08, 0.18] },
   headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
+})
+
+defineFamily({
+  id: 'puffbush', name: 'Puffbushes', habitat: 'thicket', echo: 'mimosa, smoke bush and bottlebrush',
+  about: 'Feathery-leaved shrubs and flat-topped little trees clouded with pompoms of lit filaments, bottlebrushes that grow on as leafy tips, and hazes of furred threads.',
+  height: [1, 2.4], form: { puffcanopy: 3, puffdome: 3, puffweep: 2, puffvase: 2 }, stem: { wand: 1 }, cover: { bare: 1 }, tip: { pompom: 3, bottlebrush: 2, smokecloud: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, banded: 1 },
+  genes: { girth: [0.01, 0.018], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.2, 0.7], lean: [0, 0.5], tipSize: [0.9, 1.4], tipCount: [0.55, 0.9] },
+  headSize: 0.13, build: meadowBuild(puffLeaves, { gap: 0.7, mix: true, most: d => 12 + 64 * d }), nouns: ['puff', 'bush', 'brush', 'smoke', 'plume'],
 })
