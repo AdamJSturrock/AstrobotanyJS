@@ -63,13 +63,19 @@ export function blade(m, pts, { width, side, fold = 0, cup = 0, twist = 0, cols 
 export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 0, cup = 0, height, paint, thin = true, droop = 0 }) {
   const spine = [], step = L / nv; let y = 0, z = 0
   for (let j = 0; j <= nv; j++) { const v = j / nv, a = bend * v + droop * v * v; spine.push({ y, z, c: Math.cos(a), s: Math.sin(a) }); y += Math.cos(a) * step; z -= Math.sin(a) * step }
-  m.at(f, 1)
+  const back = inside(m, f)
   const b = surface(m, nu, nv, (u, v) => {
     const q = spine[Math.round(v * nv)], x = u * 2 - 1, w = outline(v) * W, lift = W * (Math.abs(x) * fold + x * x * cup + (height ? height(x, v) : 0)) * Math.min(1, outline(v) * 3)
     return [x * w, q.y + q.s * lift, q.z + q.c * lift]
   }, { thin, paint: paint && ((u, v, p, n) => paint(u * 2 - 1, v, p, n)) })
-  m.at()
+  back()
   return b
+}
+/** Enter frame f inside whatever frame the mesh is in now (an organ's, say); returns a function that steps back out. */
+function inside(m, f) {
+  const pf = m.f, pk = m.k
+  m.at({ o: m.world(f.o), x: m.worldDir(f.x), y: m.worldDir(f.y), z: m.worldDir(f.z) }, pk)
+  return () => m.at(pf, pk)
 }
 
 /**
@@ -77,9 +83,9 @@ export function lamina(m, f, L, W, { outline, nu = 6, nv = 10, bend = 0, fold = 
  * edge(s) radius share at s -1..1 across (lobes, fingers, scallops), cup lifts the rim, wave ruffles it. paint(s, r, p, n).
  */
 export function palm(m, f, R, { spread = 1, edge = () => 1, nu = 8, nv = 3, cup = 0, wave = 0, waves = 5, paint, thin = true }) {
-  m.at(f, 1)
+  const back = inside(m, f)
   surface(m, nu, nv, (u, v) => { const s = u * 2 - 1, a = s * spread, r = R * v * edge(s), lift = R * v * v * (cup + wave * Math.sin(s * waves * Math.PI)); return [Math.sin(a) * r, Math.cos(a) * r, lift] }, { thin, paint: paint && ((u, v, p, n) => paint(u * 2 - 1, v, p, n)) })
-  m.at()
+  back()
 }
 
 /** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */

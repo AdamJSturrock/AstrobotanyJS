@@ -8,6 +8,7 @@ import { fernFronds } from '../parts/meadow-fern.js'
 import { mossBody } from '../parts/meadow-moss.js'
 import { emberLeaves } from '../parts/meadow-ember.js'
 import { puffLeaves } from '../parts/meadow-puff.js'
+import { thornArmour } from '../parts/meadow-thorn.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -67,4 +68,13 @@ defineFamily({
   skins: { plain: 4, mottled: 1, banded: 1 },
   genes: { girth: [0.01, 0.018], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.2, 0.7], lean: [0, 0.5], tipSize: [0.9, 1.4], tipCount: [0.55, 0.9] },
   headSize: 0.13, build: meadowBuild(puffLeaves, { gap: 0.7, mix: true, most: d => 12 + 64 * d }), nouns: ['puff', 'bush', 'brush', 'smoke', 'plume'],
+})
+
+defineFamily({
+  id: 'thornknot', name: 'Thornknots', habitat: 'thicket', echo: 'brambles and crown of thorns',
+  about: 'Canes that arch and root at their tips, weave into hollow cages or twist into ropes, armed with grand thorns; the flowers grow inside on short shoots and glow out between the canes.',
+  height: [0.9, 2.2], form: { bramble: 3, thorncage: 3, thornrope: 2, thornmat: 2 }, stem: { cane: 1 }, cover: { bare: 1 }, tip: { thornrose: 3, thornlantern: 2, thorncorona: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, banded: 1, spotted: 1 },
+  genes: { girth: [0.016, 0.026], arms: [5, 10], spread: [0.3, 0.9], droop: [-0.3, 0.6], wander: [0.2, 0.7], tipSize: [0.85, 1.3], tipCount: [0.7, 1] },
+  headSize: 0.085, build: meadowBuild(thornArmour, { gap: 1 }), nouns: ['thorn', 'knot', 'briar', 'cage', 'bramble'],
 })
