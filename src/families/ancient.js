@@ -99,18 +99,20 @@ defineFamily({
         })
       }
 
-      // Trailing mist-roots hanging beneath the nest (lush under floating stone or arch).
+      // Trailing mist-roots hanging beneath the nest (lush under floating stone or arch). Each grows out of the host itself,
+      // and under a floating stone every other one hangs all the way down and moors it to the soil.
       const roots = Math.round(g.tendrils * (S.floating ? (si === 0 ? 1 : 0.45) : 0.45))
       for (let i = 0; i < roots; i++) {
         const a = i / Math.max(1, roots) * TAU + rng.range(-0.2, 0.2)
-        const base = S.floating
-          ? S.pull([Math.cos(a) * S.R * 0.6, S.center[1] - S.R * 1.15, Math.sin(a) * S.R * 0.6]).p
-          : add(mad(seat.center, zOut, hostR + seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.36), mul(yUp, -seat.r * 0.42)))
+        const at = S.pull(S.floating
+          ? [Math.cos(a) * S.R * 0.6, S.center[1] - S.R * 1.15, Math.sin(a) * S.R * 0.6]
+          : add(mad(seat.center, zOut, hostR + seat.r * 0.08), add(mul(xSide, Math.cos(a) * seat.r * 0.36), mul(yUp, -seat.r * 0.42))))
+        const base = mad(at.p, at.n, -H * (S.floating ? 0.02 : 0.008)), moor = S.floating && si === 0 && i % 2 === 0
         const maxDrop = Math.max(H * 0.08, base[1] - H * 0.04)
-        const rLen = Math.min(maxDrop, H * 0.44 * g.tendrilLength * rng.range(0.45, 1.05))
+        const rLen = moor ? base[1] * 1.12 : Math.min(maxDrop, H * 0.44 * g.tendrilLength * rng.range(0.45, 1.05))
         m.at().bind(0.05, i / Math.max(1, roots))
         arm(ctx, m, base, norm([Math.cos(a) * 0.26, -1, Math.sin(a) * 0.26]), rLen, H * 0.0045, {
-          kind: i % 3 === 0 ? 'bead' : 'thread', phase: a / TAU, pull: 2.6, wob: 0.22, sway: 0.24,
+          kind: i % 3 === 0 ? 'bead' : 'thread', phase: a / TAU, pull: 2.6, wob: moor ? 0.12 : 0.22, sway: moor ? 0.03 : 0.24,
         })
       }
     })

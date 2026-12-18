@@ -180,7 +180,7 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
     return [cx + nxC * lift, yLocal, czWrap + nzC * lift]
   }
 
-  m.at(f, 1).bind(0.05, phase)
+  m.at(f, 1).bind(0, 0) // it sits on a rooted host: whatever grows from it beats and sways with the host
   surface(m, ctx.k(48, 22), ctx.k(20, 9), pointAt, {
     thin: true,
     paint: (u, v, p) => {
@@ -199,7 +199,8 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
       const col = cMix(cMul(base, valley), pal.rim, clamp(rim * 0.58 + vein1 * 0.52 + vein2 * 0.34 + retic * 0.22))
       const lit = (vein1 * 0.58 + vein2 * 0.42 + retic * 0.28 + rim * topMask * 0.55) * (1 - age * 0.52)
       const ao = clamp((0.46 + 0.54 * smooth(0, 0.55, v)) * (0.74 + 0.26 * valley), 0.28, 1)
-      m.flex(R * 0.035, v, phase).skin(age > 0.58 ? 0.32 : 0.74, 0.24, age > 0.58 ? 0 : 0.04)
+      // Pressed to its host, a shield is pinned where it lies (a stem rooted at each point): only its rim flutters, it never beats off the bark.
+      m.root(p, [0, 1, 0], false).flex(R * 0.035, v, phase).skin(age > 0.58 ? 0.32 : 0.74, 0.24, age > 0.58 ? 0 : 0.04)
         .ink(ctx.mark(col, m.world(p), v), ao).glow(pal.glow, clamp(lit) * ctx.lit)
     },
   })
@@ -221,7 +222,7 @@ export function shieldFrond(ctx, m, f, R, { age = 0.5, lobes = 5, wrapR = R * 0.
       tube(m, pts, {
         keepRoot: true, sides: 4, cap: 'point',
         radius: t => R * mix(0.015, 0.003, t ** 0.85),
-        paint: t => m.flex(R * 0.035, mix(0.08, 0.88, t), phase).skin(0.68, 0.32)
+        paint: (t, a, p) => m.root(p, [0, 1, 0], false).flex(R * 0.035, mix(0.08, 0.88, t), phase).skin(0.68, 0.32)
           .ink(pal.rim, 0.75 + 0.25 * t).glow(pal.glow, (0.42 + 0.45 * t) * (1 - age * 0.45) * ctx.lit),
       })
       // Fork two slender secondary veinlets off mid-rib out toward adjacent sub-lobes.
