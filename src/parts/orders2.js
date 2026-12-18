@@ -1,6 +1,6 @@
 // Shared kit of team orders2: hand-built stems, curved paths, soft blades. Each family's own organs live in src/parts/orders2-*.js.
 import { add, clamp, cross, dot, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
-import { surface } from '../core/shapes.js'
+import { frames, surface, tube } from '../core/shapes.js'
 
 export const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
@@ -81,6 +81,12 @@ export function hold(m, from, F, r, top, root, steps = 120) {
     const q = snap(Math.atan2(z, x), TAU / steps), k = snap(Math.min(e, r), r / 8), h = snap(Math.min(y, top), Math.max(top, r) / 8)
     return [add(F.o, add(mul(F.y, h), add(mul(F.x, Math.cos(q) * k), mul(F.z, Math.sin(q) * k)))), F.y]
   })
+}
+
+/** A tube that is stem: each ring swells about its own centre and never beats, so a twig or a thread does not stretch like a head. */
+export function stemTube(m, path, opts = {}) {
+  const fs = path[0].o ? path : frames(path), at = new Map(fs.map(f => [f.t, f])), paint = opts.paint
+  m.at(); return tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = at.get(t) ?? fs[fs.length - 1]; m.root(f.o, f.y, false); paint?.(t, a, p, n) } })
 }
 
 export { clamp, dot }

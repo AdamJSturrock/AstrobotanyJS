@@ -6,7 +6,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { arcPts, blade, limbOf, mixc, shade } from './orders2.js'
+import { arcPts, blade, limbOf, mixc, shade, stemTube } from './orders2.js'
 
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
@@ -98,13 +98,18 @@ function birch(ctx, m, l, o, seed) {
   limbTube(ctx, m, l, { sides: l.depth ? 6 : 16, dense: l.depth ? 1 : 3, section: (a, t) => 1 + 0.04 * noise(Math.cos(a) * 2, t * 20, seed), color: (t, T, a, p) => { const band = smooth(0.82, 0.95, noise(p[1] * o.bands / ctx.height + seed, Math.cos(a) * 1.2, Math.sin(a) * 1.2) * 0.5 + 0.5) * smooth(0.35, 0.05, T); return mixc(mixc(pal.rim, pal.stemAt(T * 0.8 + 0.2), smooth(0.2, 0.8, T)), pal.base, band * 0.85) } })
 }
 
-/** A tassel: a scaled spiral spike hanging from p, and below it a falling stream of lit motes. Drawn in the caller's ride(). */
-function tassel(ctx, m, p, L, w, o, ph) {
-  const pal = ctx.pal, rng = ctx.rng, bend = rng.range(-0.25, 0.25), d = norm([bend, -1, rng.range(-0.25, 0.25)]), pts = arcPts(p, d, L, ctx.k(10, 5), { goal: DOWN, pull: 0.6 })
-  tube(m, pts, { sides: ctx.sides(7), cap: 'round', radius: t => w * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + t))) * (1 - 0.3 * t), section: (a, t) => 1 + 0.28 * Math.abs(Math.sin(a * o.scale / 2 + t * o.twist)) ** 0.5, paint: (t, a) => { const sc = Math.abs(Math.sin(a * o.scale / 2 + t * o.twist)); m.skin(0.55, 0.5).ink(mixc(pal.nubAt(0.2 + t * 0.6), pal.tip, sc * 0.35), 0.55 + 0.45 * sc).glow(pal.glow2, sc ** 4 * 0.35 * ctx.lit) } })
-  // Dust pours from the tip and drifts a little as it falls; each mote is smaller than the last.
-  const e = pts[pts.length - 1], n = Math.round(ctx.count(7) * o.dust)
-  for (let i = 1; i <= n; i++) { const t = i / n, q = add(e, [ctx.drift[0] * t * t * L * 0.6 + Math.sin(i * 2.3) * w * 0.6, -t * L * 1.8, ctx.drift[2] * t * t * L * 0.6 + Math.cos(i * 1.7) * w * 0.6]), k = w * 0.32 * (1 - t * 0.6); turned(m, q, UP, k, [[0, -1], [1, 0], [0, 1]], { sides: 3, paint: () => m.skin(0.9, 0.6).ink(pal.tip).glow(pal.glow2, (0.95 - t * 0.4) * ctx.lit) }) }
+/** A tassel: a scaled spiral spike hanging from p, and below it a falling stream of lit motes on a thread. Drawn in the caller's ride().
+ *  All of it is stem, like the twig it hangs from: it swings with the twig's field and swells, but never stretches like a beating head. */
+function tassel(ctx, m, p, L0, w, o, ph) {
+  // Neither the tassel nor its thread reaches into the ground.
+  const pal = ctx.pal, rng = ctx.rng, bend = rng.range(-0.25, 0.25), d = norm([bend, -1, rng.range(-0.25, 0.25)]), L = Math.min(L0, (p[1] - ctx.height * 0.01) * 0.9), pts = arcPts(p, d, L, ctx.k(10, 5), { goal: DOWN, pull: 0.6 })
+  if (L < L0 * 0.3) return
+  stemTube(m, pts, { sides: ctx.sides(7), cap: 'round', radius: t => w * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + t))) * (1 - 0.3 * t), section: (a, t) => 1 + 0.28 * Math.abs(Math.sin(a * o.scale / 2 + t * o.twist)) ** 0.5, paint: (t, a) => { const sc = Math.abs(Math.sin(a * o.scale / 2 + t * o.twist)); m.skin(0.55, 0.5).ink(mixc(pal.nubAt(0.2 + t * 0.6), pal.tip, sc * 0.35), 0.55 + 0.45 * sc).glow(pal.glow2, sc ** 4 * 0.35 * ctx.lit) } })
+  // Dust pours from the tip on a lit thread that drifts a little as it falls, each mote smaller than the last and still held by it.
+  const e = pts[pts.length - 1], fall = Math.min(L * 1.8, e[1] - ctx.height * 0.01), n = Math.round(ctx.count(7) * o.dust * fall / (L * 1.8)), at = t => add(e, [ctx.drift[0] * t * t * L * 0.6 + Math.sin(t * 9 + L * 50) * w * 0.4 * t, -t * fall, ctx.drift[2] * t * t * L * 0.6 + Math.cos(t * 7 + L * 50) * w * 0.4 * t])
+  if (n < 1) return
+  stemTube(m, Array.from({ length: 9 }, (_, i) => at(i / 8)), { sides: 3, cap: 'point', radius: t => w * 0.07 * (1 - t * 0.5), paint: t => m.skin(0.9, 0.6).ink(pal.tip).glow(pal.glow2, (0.5 - t * 0.25) * ctx.lit) })
+  for (let i = 1; i <= n; i++) { const t = i / n, k = w * 0.32 * (1 - t * 0.6); m.root(at(t * 0.97), UP, false).held = true; turned(m, at(t * 0.97), UP, k, [[0, -1], [1, 0], [0, 1]], { sides: 3, paint: () => m.skin(0.9, 0.6).ink(pal.tip).glow(pal.glow2, (0.95 - t * 0.4) * ctx.lit) }); m.held = false }
 }
 
 export function catkinwood(ctx, m) {
@@ -122,8 +127,8 @@ export function catkinwood(ctx, m) {
   }
   const sk = G.done()
   for (const l of sk.limbs) birch(ctx, m, l, o, seed)
-  // Papery curls lift off the trunk and the old limbs.
-  for (const l of sk.limbs) { if (l.depth > 0 && plan !== 'clump') continue; const n = Math.round(ctx.count(10) * o.peel); for (let i = 0; i < n; i++) { const f = G.at(l, rng.range(0.05, 0.6)), a = rng.range(0, TAU), x = perp(f.dir), z = cross(f.dir, x), nn = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), w = f.r * rng.range(1, 2), lift = rng.range(0.6, 1.4); m.at().root(f.p, f.dir).bind(f.len / sk.length * 0.5, 0); surface(m, 4, 6, (u, v) => { const b = a + (u - 0.5) * 1.6, q = add(mul(x, Math.cos(b)), mul(z, Math.sin(b))), c = f.r * (1.02 + v * v * lift * 1.5); return add(add(f.p, mul(f.dir, (u - 0.5) * w)), mul(q, c)) }, { thin: true, paint: (u, v) => m.flex(0.002 * H, v, i * 0.1).skin(0.6, 0.3).ink(mixc(pal.rim, pal.disc, v * 0.4), 0.8).glow() }) } }
+  // Papery curls lift off the trunk and the old limbs: bark, so stem about the limb's own centre, swelling with it.
+  for (const l of sk.limbs) { if (l.depth > 0 && plan !== 'clump') continue; const n = Math.round(ctx.count(10) * o.peel); for (let i = 0; i < n; i++) { const f = G.at(l, rng.range(0.05, 0.6)), a = rng.range(0, TAU), x = perp(f.dir), z = cross(f.dir, x), nn = add(mul(x, Math.cos(a)), mul(z, Math.sin(a))), w = f.r * rng.range(1, 2), lift = rng.range(0.6, 1.4); m.at().root(f.p, f.dir, false).bind(f.len / sk.length * 0.5, 0); surface(m, 4, 6, (u, v) => { const b = a + (u - 0.5) * 1.6, q = add(mul(x, Math.cos(b)), mul(z, Math.sin(b))), c = f.r * (1.02 + v * v * lift * 1.5); return add(add(f.p, mul(f.dir, (u - 0.5) * w)), mul(q, c)) }, { thin: true, paint: (u, v) => m.flex(0.002 * H, v, i * 0.1).skin(0.6, 0.3).ink(mixc(pal.rim, pal.disc, v * 0.4), 0.8).glow() }) } }
   // Fine twigs pour off the limbs, each hung with tassels.
   const want = ctx.count(Math.round(380 * g.tassels)), sites = []
   for (const l of sk.limbs) if (l.depth >= 1 || plan === 'clump') for (let i = 2; i < l.nodes.length; i++) sites.push({ l, i })
@@ -134,9 +139,8 @@ export function catkinwood(ctx, m) {
     const side = norm(add(rng.dir(), [0, -0.6, 0])), tw = arcPts(q.p, side, Math.min(len, q.p[1] * 0.85), ctx.k(10, 5), { goal: DOWN, pull: 2.6, wob: 0.06, q: f })
     m.at().bind(q.flex, q.phase)
     ride(m, p => [len * 0.4, clamp(Math.hypot(p[0] - q.p[0], p[1] - q.p[1], p[2] - q.p[2]) / (len * 1.4)), ph], () => {
-      m.at().root(q.p, side); m.held = true
-      tube(m, tw, { sides: 3, cap: 'none', radius: t => H * 0.0022 * (1 - t * 0.5), paint: t => m.skin(0.3, 0.4).ink(pal.stemAt(0.6 + t * 0.3)).glow(pal.glow, t * 0.25 * ctx.lit) })
-      for (let k = 1; k <= 6; k++) { const pk = tw[Math.min(tw.length - 1, Math.round((k / 6) ** 0.8 * (tw.length - 1)))], big = k === 6 ? 1.35 : rng.range(0.6, 1.1); tassel(ctx, m, add(pk, mul(rng.dir(), H * 0.008)), H * 0.065 * o.len * big, H * 0.0065 * Math.sqrt(big), o, ph + k * 0.03) }
+      stemTube(m, tw, { sides: 3, cap: 'none', radius: t => H * 0.0022 * (1 - t * 0.5), paint: t => m.skin(0.3, 0.4).ink(pal.stemAt(0.6 + t * 0.3)).glow(pal.glow, t * 0.25 * ctx.lit) })
+      for (let k = 1; k <= 6; k++) { const pk = tw[Math.min(tw.length - 1, Math.round((k / 6) ** 0.8 * (tw.length - 1)))], big = k === 6 ? 1.35 : rng.range(0.6, 1.1); tassel(ctx, m, add(pk, mul(rng.dir(), H * 0.0015)), H * 0.065 * o.len * big, H * 0.0065 * Math.sqrt(big), o, ph + k * 0.03) }
       m.held = false
     })
   }
