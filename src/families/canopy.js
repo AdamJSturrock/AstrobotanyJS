@@ -1,7 +1,7 @@
 // Families of team canopy: trees, 4 to 40 m. Their organs live in src/parts/canopy-*.js.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { frame, norm } from '../core/math.js'
+import { clamp, dist, frame, norm } from '../core/math.js'
 
 /** Lean a direction towards the sky until it is at most `max` radians from straight up. */
 const tilt = (d, max) => { const a = Math.acos(Math.max(-1, Math.min(1, d[1]))); if (a <= max) return d; const h = Math.hypot(d[0], d[2]) || 1; return norm([d[0] / h * Math.sin(max), Math.cos(max), d[2] / h * Math.sin(max)]) }
@@ -69,6 +69,12 @@ defineFamily({
   height: [4, 20], form: { palm: 3, palmclump: 1 }, stem: { plated: 1 }, cover: { bare: 1 }, tip: { plume: 1 }, growth: { none: 1 },
   genes: { girth: [0.02, 0.04], lean: [0, 0.8], wander: [0, 0.3], flare: [0.2, 0.8], droop: [-0.3, 0.6], tipSize: [0.85, 1.2] },
   headSize: 0.42, headGap: 0.5, nouns: ['palm', 'plume', 'fern', 'frond', 'crown'],
+  build(ctx, m) {
+    const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk)
+    // Every trunk wears its crown: one that would crowd a neighbour is drawn smaller, never left off as a bare pole.
+    const tips = [...sk.tips].sort((a, b) => b.r - a.r || b.p[1] - a.p[1]).slice(0, Math.max(1, Math.round(sk.tips.length * (ctx.g.tipCount ?? 1)))), R = ctx.height * ctx.family.headSize * (ctx.g.tipSize ?? 1) / Math.max(1, Math.sqrt(tips.length) * 0.42), r = ctx.fork('heads').rng, kept = []
+    for (const t of tips) { const k = clamp(Math.min(Infinity, ...kept.map(q => dist(q.p, t.p))) / (R * ctx.family.headGap), 0.45, 1); m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('head' + kept.length), m, frame(t.p, t.dir), R * r.range(0.75, 1.15) * k, t); kept.push(t) }
+  },
 })
 
 defineFamily({
