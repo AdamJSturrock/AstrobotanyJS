@@ -6,7 +6,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { arcPts, blade, limbOf, mixc, shade } from './orders2.js'
+import { arcPts, blade, limbOf, mixc, repivot, shade, stemTube } from './orders2.js'
 
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
@@ -92,14 +92,22 @@ export function fanwood(ctx, m) {
   for (let f = rng.range(0, step); f < spurs.length; f += step) {
     const { l, q, i } = spurs[Math.floor(f)], dir = norm(sub(q.p, l.nodes[i - 1].p)), side = norm(cross(dir, rng.dir())), sd = norm(add(add(side, [0, 0.9, 0]), mul(dir, 0.3))), sl = H * rng.range(0.012, 0.025), base = mad(q.p, side, q.r * 0.6), tip = mad(base, sd, sl), ph = q.phase + f * 0.013
     m.at().bind(q.flex, q.phase)
-    turned(m, base, sd, sl / 2.2, [[1, 0], [1.15, 0.3], [0.9, 0.5], [1.1, 0.8], [0.85, 1.1], [1.05, 1.4], [0.8, 1.8], [0.6, 2.2]], { sides: ctx.sides(7), paint: v => m.flex(0).skin(0.2, 0.4).ink(shade(pal.stemAt(0.6), 0.75 + v * 0.3)).glow() })
-    for (let k = 0, n = rng.int(2, o.fans); k < n; k++) {
-      const a = k / n * TAU + rng.range(-0.3, 0.3), pd = norm(add(sd, out(a, 1.1))), pl = L * rng.range(0.5, 0.9), e = mad(mad(tip, pd, pl), DOWN, pl * 0.15)
-      m.at().root(tip, pd); tube(m, [tip, mad(tip, pd, pl * 0.6), e], { sides: 3, cap: 'none', radius: () => L * 0.015, paint: t => m.flex(L * 0.15, t * 0.4, ph).ink(pal.stemAt(0.85)).glow() })
-      const y = norm(add(pd, [0, -0.15, 0])), z = norm(sub(UP, mul(y, dot(UP, y)))), F = { o: e, y, z, x: cross(y, z) }
-      m.root(tip, pd); fan(ctx, m, F, L * rng.range(0.8, 1.15), o, ph + k * 0.07)
-    }
-    if (rng.chance(o.seeds)) for (const s of [-1, 1]) { const e = add(mad(tip, DOWN, L * 0.7), mul(side, s * L * 0.2)); m.at(); tube(m, [tip, mad(tip, side, s * L * 0.1), e], { sides: 3, cap: 'none', radius: () => L * 0.012, paint: t => m.flex(L * 0.3, t * 0.6, ph).ink(pal.stemAt(0.8)).glow() }); m.flex(L * 0.3, 0.7, ph); turned(m, mad(e, DOWN, L * 0.02), DOWN, L * 0.11, PROFILES.ball, { sides: ctx.sides(9), paint: v => m.skin(0.5, 0.8).ink(mixc(pal.tip, pal.nubAt(0.4), v * 0.5)).glow(pal.glow2, 0.4 * ctx.lit) }) }
+    // The spur is bark, stem with the limb. Its fans and their petioles are one body pivoting on the spur's tip, their swing laid over
+    // them by distance from it, so crossing fans and the petioles they sit on move as one.
+    m.at().root(base, sd, false).held = true
+    turned(m, base, sd, sl / 2.2, [[1, 0], [1.15, 0.3], [0.9, 0.5], [1.1, 0.8], [0.85, 1.1], [1.05, 1.4], [0.8, 1.8], [0.6, 2.2]], { sides: ctx.sides(7), paint: v => m.flex(0).skin(0.2, 0.4).ink(shade(pal.stemAt(0.6), 0.75 + v * 0.3)).glow() }); m.held = false
+    const from = m.n
+    ride(m, p => [L * 0.25, clamp(Math.hypot(...sub(p, tip)) / (L * 1.8)), ph], () => {
+      for (let k = 0, n = rng.int(2, o.fans); k < n; k++) {
+        const a = k / n * TAU + rng.range(-0.3, 0.3), pd = norm(add(sd, out(a, 1.1))), pl = L * rng.range(0.5, 0.9), e = mad(mad(tip, pd, pl), DOWN, pl * 0.15)
+        m.at(); tube(m, [tip, mad(tip, pd, pl * 0.6), e], { sides: 3, cap: 'none', radius: () => L * 0.015, paint: t => m.ink(pal.stemAt(0.85)).glow() })
+        const y = norm(add(pd, [0, -0.15, 0])), z = norm(sub(UP, mul(y, dot(UP, y)))), F = { o: e, y, z, x: cross(y, z) }
+        fan(ctx, m, F, L * rng.range(0.8, 1.15), o, ph + k * 0.07)
+      }
+    })
+    repivot(m, from, () => [tip, sd])
+    // Seeds hang on stalks that are stem; each seed beats about the point where it hangs.
+    if (rng.chance(o.seeds)) for (const s of [-1, 1]) { const e = add(mad(tip, DOWN, L * 0.7), mul(side, s * L * 0.2)); stemTube(m, [tip, mad(tip, side, s * L * 0.1), e], { sides: 3, cap: 'none', radius: () => L * 0.012, paint: t => m.flex(L * 0.3, t * 0.6, ph).ink(pal.stemAt(0.8)).glow() }); m.flex(L * 0.3, 0.7, ph); turned(m, mad(e, DOWN, L * 0.02), DOWN, L * 0.11, PROFILES.ball, { sides: ctx.sides(9), paint: v => m.skin(0.5, 0.8).ink(mixc(pal.tip, pal.nubAt(0.4), v * 0.5)).glow(pal.glow2, 0.4 * ctx.lit) }) }
   }
   m.at()
 }
