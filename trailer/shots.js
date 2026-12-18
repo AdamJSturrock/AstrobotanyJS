@@ -379,7 +379,8 @@ const ALL = [
       const ids = [...FAMILIES.keys()].filter(k => !k.startsWith('veg') && !k.startsWith('fruit')), planets = Object.keys(PLANETS), q = rng(4242)
       const heroG = species('Blue star meadow', 77, 'spiralrose'), genomes = [heroG], homes = ['Blue star meadow']
       while (genomes.length < P) { const home = planets[Math.floor(q() * planets.length)]; homes.push(home); genomes.push(species(home, 900 + genomes.length * 31, ids[Math.floor(q() * ids.length)])) }
-      const cap = Math.ceil(N / P * 2.2) + 64, pool = (detail, list) => list.map(g => {
+      const cap = Math.min(1000, Math.ceil(N / P * 2.2) + 64),   // (under 1024 copies a plant reads its matrices from a uniform buffer, which leaves vertex inputs free)
+        pool = (detail, list) => list.map(g => {
         const d = grow(g, { detail: detail * ctx.detail }); if (d.lenses?.length) d.lenses = []
         const m = createField(d, Array.from({ length: cap }, () => new THREE.Matrix4())), f = m.userData.plant
         m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.count = 0; r.scene.add(m)
