@@ -5,12 +5,12 @@ import { implicit, smax } from '../core/implicit.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { stock } from '../grow.js'
-import { along, around, droop, nodeAt, orb, out, quiet, twoFaced, UP } from './orders3.js'
+import { along, around, droop, nodeAt, orb, out, quiet, room, roots, stemTube, twoFaced, UP } from './orders3.js'
 import { leaf, leafShape } from './leaves.js'
 import { limbTube } from './stems.js'
 
-/** A fat stem with n angles, soft teeth along every angle, optionally wound into a spiral. Returns nothing; carries bind and pivot per ring. */
-export function angular(ctx, m, limb, o) {
+/** A fat stem with n angles, soft teeth along every angle, optionally wound into a spiral. Returns nothing; carries bind and pivot per ring. clear(p) is how far p is from the other stems. */
+export function angular(ctx, m, limb, o, clear = () => 1e9) {
   const { pal, rng } = ctx, pts = curve(limb.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), ctx.k(Math.round(limb.nodes.length * 2.5), 8)), fs = frames(pts.map(p => p.slice(0, 3))), row = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
   const L = fs.length_, r0 = limb.nodes[0].r, teeth = Math.max(3, Math.round(L / (r0 * o.gap))), n = o.n
   const ang = a => Math.abs(Math.cos(a * n / 2)), bumpAt = t => Math.max(0, Math.sin(t * teeth * Math.PI)) ** 3
@@ -20,11 +20,11 @@ export function angular(ctx, m, limb, o) {
     keepRoot: true, sides: ctx.sides(n * 9), twist: o.twist, radius: t => row(t)[3], section: sec, cap: 'round',
     paint: (t, a, p) => { const q = row(t), rib = ang(a - o.twist * t) ** 6, mott = fbm(p[0] * 30 + o.seed, p[1] * 30, p[2] * 30, 2); m.root(q.slice(0, 3), UP, false).bind(q[4], q[5]).flex(0).skin(0.35, 0.55).glow(pal.glow, rib * bumpAt(t) * 0.12 * ctx.lit).ink(ctx.mark(lerp(pal.stemAt(0.25 + q[6] * 0.65), pal.stemAt(0.02), smooth(0.05, 0.4, mott) * o.flush).map(x => x * (0.8 + 0.3 * rib)), p, q[6]), ctx.ground(p) * (0.75 + 0.25 * rib)) },
   })
-  // A soft spine on every tooth.
-  for (let i = 0; i < teeth; i++) {
-    const t = (i + 0.5) / teeth, j = Math.round(t * (fs.length - 1)), f = fs[j], q = row(t)
-    if (t > 0.95) continue
-    for (let k = 0; k < n; k++) { const a = k / n * TAU + o.twist * t, s = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p = mad(f.o, s, q[3] * (1 + o.tooth) * 0.98); m.root(q.slice(0, 3), UP, false).bind(q[4], q[5]); turned(m, p, norm(add(s, mul(f.y, 0.7))), q[3] * 0.12, PROFILES.spine, { sides: 4, paint: v => m.flex(0).skin(0.3, 0.4).ink(pal.nubAt(0.2 + v * 0.7), 0.7 + 0.3 * v).glow() }) }
+  // A soft spine every half-wave along each angle, standing on the skin there: on a tooth where bumpAt peaks, flush on the rib between.
+  // A spine that would press into a neighbouring stem or the ground is left off.
+  for (let i = 0; (i + 0.5) / teeth < 0.95; i++) {
+    const t0 = (i + 0.5) / teeth, j = fs.reduce((b, f, k) => Math.abs(f.t - t0) < Math.abs(fs[b].t - t0) ? k : b, 0), f = fs[j], t = f.t, q = pts[j], R = q[3] * (1 + o.tooth * bumpAt(t)) * 0.97
+    for (let k = 0; k < n; k++) { const a = k / n * TAU + o.twist * t, s = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p = mad(f.o, s, R), d = norm(add(s, mul(f.y, 0.7))); if (clear(mad(p, d, q[3] * 0.5)) < q[3] * 0.25 || Math.min(p[1], p[1] + d[1] * q[3] * 0.5) < q[3] * 0.1) continue; m.bind(q[4], q[5]); turned(m, p, d, q[3] * 0.12, PROFILES.spine, { sides: 4, paint: v => m.flex(0).skin(0.3, 0.4).ink(pal.nubAt(0.2 + v * 0.7), 0.7 + 0.3 * v).glow() }) }
   }
 }
 
@@ -54,13 +54,15 @@ export function star(ctx, m, f, R, o, phase) {
   surface(m, ctx.k(20, 10), 5, (u, v) => { const a = u * TAU, r = 0.11 * Math.cos(v * Math.PI / 2) * (1 + 0.25 * Math.abs(Math.cos(a * n / 2)) ** 4); return [Math.cos(a) * r, y0 + Math.sin(v * Math.PI / 2) * 0.06, Math.sin(a) * r] }, { loop: true, paint: () => m.flex(0.12, 0, phase).skin(0.5, 0.8).ink(pal.throat, 0.6).glow(pal.glow2, 0.55 * lit) })
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; turned(m, [Math.cos(a) * 0.07, y0 + 0.03, Math.sin(a) * 0.07], [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6], 0.03, PROFILES.club, { sides: 5, paint: v => m.flex(0.12, 0.05, phase + a / TAU).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, v * 0.9 * lit) }) }
   // Hairs: a fringe on every margin, and a fuzz over the ring.
-  const k = ctx.count(n * 34)
+  // Margin hairs stand on a column of the drawn sheet, just inside its edge: between columns the curve runs outside the drawn chord.
+  const k = ctx.count(n * 34), nu = ctx.k(n * 15, 40)
   for (let i = 0; i < k; i++) {
-    const u = (i + rng.next()) / k, a = u * TAU, c = lobe(a); if (c > 0.97) continue
-    const v = rng.range(0.15, 1) ** 0.6, p = pos(u, 1), w = pos(u + 0.004, 1), side = norm(sub(w, p)), outw = norm([Math.cos(a), 0, Math.sin(a)]), nrm = norm(cross(side, [0, 1, 0])), d = norm(add(add(mul(nrm, Math.sign(nrm[0] * outw[0] + nrm[2] * outw[2]) || 1), [0, 0.5, 0]), mul(rng.dir(), 0.3))), l = o.hair * rng.range(0.5, 1.3) * (0.4 + 0.6 * smooth(0, 0.6, at(u, 1)))
+    const u = Math.round((i + rng.next()) / k * nu) / nu, a = u * TAU, c = lobe(a); if (c > 0.97) continue
+    const v = rng.range(0.15, 1) ** 0.6, p = pos(u, 0.985), w = pos(u + 0.004, 0.985), side = norm(sub(w, p)), outw = norm([Math.cos(a), 0, Math.sin(a)]), nrm = norm(cross(side, [0, 1, 0])), d = norm(add(add(mul(nrm, Math.sign(nrm[0] * outw[0] + nrm[2] * outw[2]) || 1), [0, 0.5, 0]), mul(rng.dir(), 0.3))), l = o.hair * rng.range(0.5, 1.3) * (0.4 + 0.6 * smooth(0, 0.6, at(u, 1)))
     turned(m, p, d, 0.006, [[1, 0], [0.6, l / 0.012], [0, l / 0.006]], { sides: 3, paint: q => m.flex(0.12, 1, phase + a / TAU).skin(0.6, 0.3).ink(pal.threadAt(0.3 + q * 0.7)).glow(pal.glow2, q ** 4 * 0.5 * lit) })
   }
-  if (o.fuzz) for (let i = 0, kk = ctx.count(160); i < kk; i++) { const a = rng.range(0, TAU), rho = o.ring + rng.gauss() * 0.06, p = [Math.cos(a) * rho, H(rho, a, rho) + 0.008, Math.sin(a) * rho], l = o.hair * rng.range(0.5, 1); turned(m, p, norm(add([0, 1, 0], mul(rng.dir(), 0.6))), 0.005, [[1, 0], [0.5, l / 0.01], [0, l / 0.005]], { sides: 3, paint: q => m.flex(0.12, clamp(rho), phase + a / TAU).ink(pal.threadAt(0.4 + q * 0.6)).glow(pal.glow, q ** 3 * 0.4 * lit) }) }
+  const nv = ctx.k(26, 12) // fuzz stands on grid points of the drawn sheet, between its faces, wherever the wrinkles fall
+  if (o.fuzz) for (let i = 0, kk = ctx.count(160); i < kk; i++) { const u = Math.round(rng.next() * nu) / nu, a = u * TAU, rho = Math.round(clamp((o.ring + rng.gauss() * 0.06) / edge(a), 0.08, 0.85) * nv) / nv * edge(a), p = pos(u, rho / edge(a)), l = o.hair * rng.range(0.5, 1); turned(m, p, norm(add([0, 1, 0], mul(rng.dir(), 0.6))), 0.005, [[1, 0], [0.5, l / 0.01], [0, l / 0.005]], { sides: 3, paint: q => m.flex(0.12, clamp(rho), phase + a / TAU).ink(pal.threadAt(0.4 + q * 0.6)).glow(pal.glow, q ** 3 * 0.4 * lit) }) }
   m.at()
 }
 
@@ -84,17 +86,28 @@ export function carrionstar(ctx, m) {
     else G.limb(p, out(a, q * (plan === 'twist' ? 0.25 : 0.55) + 0.04), H * rng.range(0.5, 1) * (plan === 'giant' ? 1 : 1.05 - q * 0.35), { r0: r0 * rng.range(0.8, 1.15), r1: r0 * 0.78, steps: 10, wander: plan === 'twist' ? 0.1 : 0.3, rise: 0.25 })
   }
   const sk = G.done()
-  stock.roots(ctx, m, sk)
-  for (const l of sk.limbs) angular(ctx, m, l, st)
+  roots(ctx, m, sk)
+  // Distance to the bark of every stem but one, for spines and for laying stars clear of the clump.
+  const bark = (p, but) => { let d = 1e9; for (const l of sk.limbs) if (l !== but) for (let i = 1; i < l.nodes.length; i++) { const a = l.nodes[i - 1], b = l.nodes[i], ab = sub(b.p, a.p), t = clamp(((p[0] - a.p[0]) * ab[0] + (p[1] - a.p[1]) * ab[1] + (p[2] - a.p[2]) * ab[2]) / ((ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2) || 1)); d = Math.min(d, Math.hypot(...sub(p, mad(a.p, ab, t))) - mix(a.r, b.r, t) * (1 + st.tooth)) } return d }
+  for (const l of sk.limbs) angular(ctx, m, l, st, p => bark(p, l))
   // Stars and buds lie round the clump, each on a stalk from the foot of a stem.
   const nStar = plan === 'giant' ? 1 : Math.max(1, Math.round(g.stars)), nBud = rng.int(1, 3), Rs = H * g.star * (plan === 'giant' ? 1.5 : 1), reach = r0 * Math.sqrt(count) * 1.2
+  // A star beats as wide as it is: laid against the stems or another star it would rub through them, so it is moved out until clear.
+  const space = room(H * 0.015).stems(sk.limbs)
   for (let i = 0; i < nStar + nBud; i++) {
-    const bud = i >= nStar, a = a0 + 0.5 + i * TAU / (nStar + nBud) + rng.range(-0.3, 0.3), R = bud ? Rs * rng.range(0.28, 0.42) : Rs * rng.range(0.75, 1.1), lean = rng.range(0.5, 1.05), d = reach + R * (bud ? 1.1 : Math.cos(lean) * 0.85 + 0.1), c = [Math.cos(a) * d, 0, Math.sin(a) * d], ph = i / (nStar + nBud)
-    const l = rng.pick(sk.limbs), q = nodeAt(l, 0.06), from = [q.p[0], q.r * 0.6, q.p[2]], tilt = norm(add(mul(UP, Math.cos(lean)), mul([Math.cos(a), 0, Math.sin(a)], Math.sin(lean))))
-    const top = bud ? [c[0], R * 0.4, c[2]] : [c[0], R * (Math.sin(lean) * 0.92 + so.droop * 0.5 + 0.05), c[2]]
+    const bud = i >= nStar, a = a0 + 0.5 + i * TAU / (nStar + nBud) + rng.range(-0.3, 0.3), R = bud ? Rs * rng.range(0.28, 0.42) : Rs * rng.range(0.75, 1.1), lean = rng.range(0.5, 1.05), ph = i / (nStar + nBud), radial = [Math.cos(a), 0, Math.sin(a)]
+    const l = rng.pick(sk.limbs), q = nodeAt(l, 0.06), from = [q.p[0], q.r * 0.6, q.p[2]], tilt = norm(add(mul(UP, Math.cos(lean)), mul(radial, Math.sin(lean))))
+    let d = reach + R * (bud ? 1.1 : Math.cos(lean) * 0.85 + 0.1), top, cloud
+    for (let k = 0; k < 24; k++, d += R * 0.08) {
+      top = bud ? [radial[0] * d, R * 0.4, radial[2] * d] : [radial[0] * d, R * (Math.sin(lean) * 0.92 + so.droop * 0.5 + 0.05), radial[2] * d]
+      const f = bud ? frame(top, norm(add(radial, [0, 0.35, 0]))) : frame(top, tilt, [Math.cos(a + 1), 0, Math.sin(a + 1)]), x = perp(f.y), z = cross(f.y, x)
+      cloud = []; for (let j = 0; j < 20; j++) { const b = j / 20 * TAU, e = add(mul(x, Math.cos(b)), mul(z, Math.sin(b))); if (bud) { for (const v of [0.4, 0.9]) cloud.push({ p: mad(mad(top, f.y, R * v), e, R * 0.62), r: R * 0.15, far: true }) } else for (const v of [0.35, 0.7, 1]) cloud.push({ p: mad(top, e, R * v * (so.sinus + 1) * 0.55 + R * v * 0.1), r: R * (0.08 + so.hair * 0.6), far: true }) }
+      if (space.fits(cloud)) break
+    }
+    space.add(cloud)
     m.at().bind(0, ph)
-    tube(m, curve([from, [mix(from[0], top[0], 0.5), R * 0.25 + from[1], mix(from[2], top[2], 0.5)], top], ctx.k(10, 5)), { sides: ctx.sides(7), radius: t => r0 * 0.22 * (1.2 - t * 0.4), paint: t => m.flex(0).skin(0.35, 0.5).ink(ctx.pal.stemAt(0.3 + t * 0.4), 0.7).glow() })
-    if (bud) balloon(ctx, m, frame(top, norm(add([Math.cos(a), 0, Math.sin(a)], [0, 0.35, 0]))), R, so, ph)
+    stemTube(m, curve([from, [mix(from[0], top[0], 0.5), R * 0.25 + from[1], mix(from[2], top[2], 0.5)], top], ctx.k(10, 5)), { sides: ctx.sides(7), radius: t => r0 * 0.22 * (1.2 - t * 0.4), paint: t => m.flex(0).skin(0.35, 0.5).ink(ctx.pal.stemAt(0.3 + t * 0.4), 0.7).glow() })
+    if (bud) balloon(ctx, m, frame(top, norm(add(radial, [0, 0.35, 0]))), R, so, ph)
     else star(ctx, m, frame(top, tilt, [Math.cos(a + 1), 0, Math.sin(a + 1)]), R, so, ph)
   }
 }
@@ -143,7 +156,7 @@ export function combhead(ctx, m) {
   if (plan === 'clump') for (let i = 0, n = rng.int(3, 6); i < n; i++) { const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.5) / n), l = G.limb([Math.cos(a) * q * r0 * 4, 0, Math.sin(a) * q * r0 * 4], out(a, q * 0.35 + 0.04), H * rng.range(0.55, 0.9), { r0, r1: r0 * 0.7, steps: 12, wander: 0.15, rise: 0.15 }); heads.push({ limb: l, size: rng.range(0.75, 1) }) }
   else { const main = G.limb([0, 0, 0], out(a0, rng.range(0, 0.08)), H * (plan === 'single' ? 0.82 : 0.78), { r0: r0 * 1.4, r1: r0 * 0.9, steps: 16, wander: 0.08 }); heads.push({ limb: main, size: plan === 'single' ? 1.35 : 1.1 }); if (plan === 'candelabra') for (let j = 0, rows = rng.int(1, 3); j < rows; j++) { const t = mix(0.45, 0.7, j / Math.max(1, rows - 1)), q = G.at(main, t); for (const s of [0, Math.PI]) { const a = a0 + s + j * 1.57; heads.push({ limb: G.limb(q.p, out(a, rng.range(0.45, 0.7)), H * rng.range(0.25, 0.38) * (1.1 - j * 0.2), { r0: q.r * 0.6, r1: q.r * 0.45, steps: 9, wander: 0.1, rise: 0.55, depth: 1, from: q }), size: rng.range(0.6, 0.8) }) } } }
   const sk = G.done()
-  stock.roots(ctx, m, sk)
+  roots(ctx, m, sk)
   for (const l of sk.limbs) {
     const k = o.ribs
     limbTube(ctx, m, l, { sides: k * 4, section: a => 1 - 0.1 * Math.abs(Math.sin(a * k / 2)) ** 0.7, color: (t, T, a) => ctx.pal.stemAt(0.15 + T * 0.6).map(x => x * (0.8 + 0.25 * Math.abs(Math.cos(a * k / 2)) ** 3)) })

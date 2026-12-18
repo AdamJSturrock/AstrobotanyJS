@@ -1,7 +1,8 @@
 // Shared kit for the asterid families: stalks, hairs, little orbs and walking along a finished skeleton.
 import { add, clamp, cross, dist, dot, len, lerp, mad, mix, mul, norm, perp, steer, sub, TAU } from '../core/math.js'
-import { surface, tube, turned } from '../core/shapes.js'
+import { frames, surface, tube, turned } from '../core/shapes.js'
 import { leaf } from './leaves.js'
+import { stock } from '../grow.js'
 
 export const out = (a, tilt) => [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)]
 /** Bend axis that makes a limb heading out at azimuth a arch outwards and down (positive angle). */
@@ -108,4 +109,29 @@ export function room(gap) {
     },
     add(cloud) { if (cloud.length) groups.push({ ...ball(cloud), pts: cloud }); return this },
   }
+}
+
+/**
+ * A tube built as a stem, not a part: every ring pivots on the centre line, so it swells with the plant and never stretches. A head
+ * on its end then sits on a ring that stays put; on a stalk built as a part it slides off the end whenever the plant breathes or beats.
+ * World space: call m.at() first.
+ */
+export function stemTube(m, pts, opts = {}) {
+  const fs = frames(pts), ring = t => { let i = 0; while (i < fs.length - 1 && fs[i + 1].t <= t + 1e-9) i++; return fs[i] }
+  return tube(m, fs, { ...opts, keepRoot: true, paint: (t, a, p, n) => { const f = ring(t); m.root(f.o, f.y, false); opts.paint?.(t, a, p, n) } })
+}
+
+/**
+ * Roots, with the sprawling kind made of stems. The core draws each sprawl root as a part pivoted at its first point, so its forks
+ * pull apart when the plant beats. Its tubes are written ring by ring, so each ring is pivoted on its own centre instead, and the
+ * roots swell with the plant and never stretch. Left as drawn if the rings do not check out.
+ */
+export function roots(ctx, m, sk) {
+  const from = m.n; stock.roots(ctx, m, sk)
+  if (ctx.genome.roots !== 'sprawl') return
+  const n = ctx.sides(10), P = m.posA, R = m.rootA; if ((m.n - from) % n) return
+  const centre = i => { const c = [0, 0, 0]; for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) c[j] += P[(i + k) * 3 + j] / n; return c }
+  const rings = []
+  for (let i = from; i < m.n; i += n) { const c = centre(i), d = Array.from({ length: n }, (_, k) => Math.hypot(P[(i + k) * 3] - c[0], P[(i + k) * 3 + 1] - c[1], P[(i + k) * 3 + 2] - c[2])); if (Math.max(...d) > Math.min(...d) * 1.6 + 1e-6) return; rings.push(c) }
+  rings.forEach((c, r) => { const a = norm(sub(rings[Math.min(rings.length - 1, r + 1)], rings[Math.max(0, r - 1)])); for (let k = 0; k < n; k++) { const j = (from + r * n + k) * 7; R[j] = c[0]; R[j + 1] = c[1]; R[j + 2] = c[2]; R[j + 3] = a[0] || 0; R[j + 4] = a[1] || 1; R[j + 5] = a[2] || 0; R[j + 6] = 0 } })
 }
