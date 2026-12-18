@@ -93,3 +93,7 @@ Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Ni
 - The wordmark is the SVG in `docs/media/logo-dark.svg`, drawn as it is.
 - Haze is drawn by depth in the finishing pass, not with scene fog: fog adds a varying to every plant material, and the leaf material of a forest is already at WebGPU's limit of sixteen.
 - Every shot is drawn through the same two passes, so a 4K take needs one set of screen-sized targets, not one per shot.
+
+## Music
+
+`trailer/music.mp3`: an original instrumental made for this trailer with ElevenLabs Music (67 s, loudness-normalised to -14 LUFS). Soft opening, build from 0:16, peak 0:45 to 0:58 under the grid wall, fade to silence by 1:02.
