@@ -27,6 +27,7 @@
     "three": ">=0.180.0"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "three": "0.187.0"
   },
   "keywords": [
