@@ -100,6 +100,13 @@ export function holdPivot(m, p, axis, fn, part = 1) {
   }
 }
 
+/** Stone and crystal: everything fn() writes stays exactly where it is (only the wind carries it, with the stem it sits on). */
+export function rigid(m, fn) {
+  const from = m.n; fn()
+  const R = m.rootA, P = m.posA
+  for (let i = from; i < m.n; i++) { const j = i * 7; R[j] = P[i * 3]; R[j + 1] = P[i * 3 + 1]; R[j + 2] = P[i * 3 + 2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0 }
+}
+
 /** Cyclic iridescent OKLab ramp derived from the plant's palette, cheap to query per vertex. */
 export function iridRamp(ctx, key = 'irid', spread = 120) {
   return ctx.once(key, r => {

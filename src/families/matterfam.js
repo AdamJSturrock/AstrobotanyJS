@@ -8,7 +8,7 @@ import { buildGeodepod, buildLavaspine, buildRimewood } from '../parts/matterfam
 defineFamily({
   id: 'frothcoral', name: 'Frothcorals', habitat: 'reef', water: true,
   echo: 'bubble coral and sea foam',
-  about: 'Porous limestone heads crowned with packed clouds of translucent bubbles in every size. Light is trapped inside the largest bladders, and fine sweepers stream from the crevices between them.',
+  about: 'Porous limestone heads, rings and arches crowned with packed clouds of translucent bubbles in every size. Light is trapped inside the largest bladders, and fine sweepers stream from the crevices between them.',
   height: [0.4, 2.4],
   skins: { plain: 4, mottled: 2, spotted: 2 },
   roots: { sprawl: 2, web: 2, none: 1 },
@@ -110,7 +110,7 @@ defineFamily({
 defineFamily({
   id: 'lavaspine', name: 'Emberspines', habitat: 'dryland',
   echo: 'volcanic hornitos and columnar cacti',
-  about: 'Ribbed basalt-crusted columns armed with obsidian spines and split by deep glowing fissures over molten cores. Viscous drops of incandescent lava stretch and hang from every tip.',
+  about: 'Ribbed basalt columns armed with obsidian spines and split by thin glowing fissures over molten cores. Lava wells over every crater and runs down the columns, and viscous drops stretch from their elbows and arches.',
   height: [0.8, 4.5],
   skins: { plain: 4, mottled: 2, marbled: 2 },
   roots: { sprawl: 3, buttress: 2, web: 1 },
@@ -144,7 +144,7 @@ defineFamily({
 defineFamily({
   id: 'geodepod', name: 'Geodepods', habitat: 'rot',
   echo: 'agate geodes and split seed pods',
-  about: 'Heavy, dull stone pods anchored by dark roots and fractured open along agate-banded rims, revealing concave hollows bristling with glowing faceted crystal prisms.',
+  about: 'Heavy, dull stone pods anchored by dark roots and fractured open along agate-banded rims, revealing hollows bristling with glowing crystal prisms. Some split onto a hollow so black it swallows the light, ringed by a glowing accretion rim.',
   height: [0.4, 2.2],
   skins: { plain: 4, mottled: 2, marbled: 1 },
   roots: { web: 3, sprawl: 2, none: 1 },

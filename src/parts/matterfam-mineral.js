@@ -5,7 +5,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { ride } from './ride.js'
-import { cleanPath, crystalPrism, foot, freeDrop, glassTube, groundRoots, holdPivot, limbGap, mixc, outDir, safeFrame, UP } from './matterfam.js'
+import { cleanPath, crystalPrism, foot, freeDrop, glassTube, groundRoots, limbGap, mixc, outDir, rigid, safeFrame, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 7. EMBERSPINES (lavaspine) — black cracked basalt columns, molten core, drips
@@ -450,12 +450,12 @@ export function buildRimewood(ctx, m) {
  * fracture lip, and a concave hollow packed with gleaming faceted crystal prisms.
  */
 function geodePod(ctx, m, center, openDir, R, {
-  openAngle = 0.95, thick = 0.24, nCrystals = 26, seed = 0, flex = 0.06, phase = 0, closed = false, pivot = null,
+  openAngle = 0.95, thick = 0.24, nCrystals = 26, seed = 0, flex = 0.06, phase = 0, closed = false, abyss = false,
 }) {
   const { rng, pal } = ctx, f = safeFrame(center, openDir)
   const stoneDark = mixc([0.1, 0.095, 0.092], pal.base, 0.28)
   const stoneMid = mixc([0.22, 0.21, 0.2], pal.stem, 0.22)
-  const nu = ctx.k(40, 18), A = ctx.k(11, 6), B = ctx.k(5, 3), C = ctx.k(10, 5)
+  const nu = ctx.k(80, 24), A = ctx.k(14, 6), B = ctx.k(5, 3), C = ctx.k(10, 5)
   const rockN = (x, y, z) => 0.1 * fbm(x * 2.6 + seed, y * 2.6, z * 2.6, 3) + 0.04 * (1 - cells(x * 4.5 + seed, y * 4.5, z * 4.5)[0])
   // Flatten the bottom gently where a world-space point meets the ground so heavy pods sit naturally without sinking.
   const seat = (x, y, z) => {
@@ -463,8 +463,9 @@ function geodePod(ctx, m, center, openDir, R, {
     return 1 - 0.16 * smooth(-0.45, -1, wy)
   }
 
+  // Stone and crystal do not pulse: the pod is rigid and only sways with whatever it sits on. Its light still beats.
   m.at().bind(flex, phase)
-  holdPivot(m, pivot ?? center, f.y, () => {
+  rigid(m, () => {
     m.at(f, R)
     if (closed) {
       // Unopened rough stone bud with a single faint glowing crack line.
@@ -487,6 +488,7 @@ function geodePod(ctx, m, center, openDir, R, {
       return
     }
 
+    const cracks = Array.from({ length: rng.int(3, 5) }, () => ({ a: rng.range(0, TAU), w: rng.range(0.06, 0.09), end: rng.range(0.15, 0.55) }))
     // Continuous closed solid shell: outer stone wall -> jagged agate rim -> inner crystal hollow.
     const phiRim = a => clamp(Math.PI - openAngle + 0.14 * fbm(Math.cos(a) * 2.4 + seed, Math.sin(a) * 2.4, seed, 3) + 0.055 * Math.sin(a * 5 + seed), 0.72, Math.PI - 0.35)
     const rows = []
@@ -520,14 +522,23 @@ function geodePod(ctx, m, center, openDir, R, {
       paint: (u, v) => {
         const { p, row } = ptAt(u, v), n = fbm(p[0] * 3.5 + seed, p[1] * 3.5, p[2] * 3.5, 3)
         if (row.zone === 0) {
-          // Dull matte stone exterior — zero gloss, zero pearl, zero glow.
-          const c = mixc(stoneDark, stoneMid, clamp(0.45 + n * 0.7 + row.s * 0.2))
-          m.flex(0).skin(0.02, 0.1, 0).ink(c, 0.52 + 0.48 * smooth(-1, 0.4, p[1])).glow()
+          // Dull matte stone, split by a few fractures that run down from the rim and leak the hollow's light.
+          const c = mixc(stoneDark, stoneMid, clamp(0.45 + n * 0.7 + row.s * 0.2)), a = u * TAU
+          let crack = 0
+          for (const ck of cracks) { const d = Math.abs(((a - ck.a + 0.12 * Math.sin(row.s * 9 + ck.a * 3) + Math.PI) % TAU + TAU) % TAU - Math.PI); crack = Math.max(crack, Math.exp(-((d / ck.w) ** 2)) * smooth(ck.end, 1, row.s)) }
+          m.flex(0).skin(0.02 + crack * 0.4, 0.1 + crack * 0.5, 0).ink(mixc(c, abyss ? pal.glow2 : pal.disc, crack * 0.85), 0.52 + 0.48 * smooth(-1, 0.4, p[1])).glow(abyss ? pal.glow2 : pal.glow, crack * 0.9 * ctx.lit)
+        } else if (row.zone === 1 && abyss) {
+          // An accretion rim: hot bands wound round the lip, swirling towards the dark.
+          const band = 0.5 + 0.5 * Math.sin(row.s * 4 * Math.PI + u * TAU * 3 + n * 3)
+          m.flex(0).skin(0.5, 0.9, 0.4).ink(mixc(pal.glow, pal.glow2, band), 0.9).glow(band > 0.5 ? pal.glow2 : pal.glow, (0.45 + 0.5 * band * row.s) * ctx.lit)
         } else if (row.zone === 1) {
           // Sliced chalcedony/agate mineral banding framing the split rim.
           const band = 0.5 + 0.5 * Math.sin(row.s * 5 * Math.PI + n * 2.5)
           const agate = mixc(mixc(stoneMid, pal.rim, 0.4 + 0.5 * band), pal.discAt(row.s), 0.45 * row.s)
           m.flex(0).skin(0.18, 0.72, 0.3).ink(agate, 0.8 + 0.2 * band).glow(pal.glow, row.s ** 3 * 0.35 * ctx.lit)
+        } else if (abyss) {
+          // The hollow of a void pod swallows the light: no colour, no shine, no glow.
+          m.flex(0).skin(0, 0, 0).ink([0.004, 0.004, 0.006], 0.2).glow()
         } else {
           // Deep crystalline druse floor glowing softly from within.
           const deep = smooth(0, 1, row.s)
@@ -536,19 +547,29 @@ function geodePod(ctx, m, center, openDir, R, {
         }
       },
     })
+    // A void wears its accretion ring: a glowing torus lying on the jagged lip, a little proud of it.
+    if (abyss) {
+      const n = ctx.k(48, 20), ring = Array.from({ length: n + 1 }, (_, i) => { const q = ptAt((i % n) / n, (A + B * 0.5) / nv).p, l = Math.hypot(q[0], q[2]) || 1; return [q[0] + q[0] / l * 0.03, q[1] + 0.02, q[2] + q[2] / l * 0.03] })
+      tube(m, ring, {
+        keepRoot: true, sides: ctx.sides(8), cap: 'none', radius: t => 0.055 + 0.02 * Math.sin(t * TAU * 5 + seed),
+        paint: t => { const b = 0.5 + 0.5 * Math.sin(t * TAU * 3 + seed * 2); m.flex(0).skin(0.6, 1, 0.5).ink(mixc(pal.glow, pal.glow2, b), 1).glow(b > 0.5 ? pal.glow2 : pal.glow, (0.7 + 0.3 * b) * ctx.lit) },
+      })
+    }
     m.at()
 
     // Dense glowing crystal druse lining the concave hollow and pointing inward toward the heart.
     const nc = ctx.count(nCrystals), rIn = R * (1 - thick)
     for (let i = 0; i < nc; i++) {
-      const q = Math.sqrt((i + 0.35) / nc), a = i * GOLDEN + seed * 1.7
+      const q = abyss ? 0.86 + 0.12 * ((i * 0.618) % 1) : Math.sqrt((i + 0.35) / nc), a = abyss ? i / nc * TAU + seed : i * GOLDEN + seed * 1.7
       const phi = q * clamp(phiRim(a) * 0.88, 0.4, Math.PI - 0.55)
       const locDir = [Math.cos(a) * Math.sin(phi), -Math.cos(phi), Math.sin(a) * Math.sin(phi)]
       const st = seat(locDir[0], locDir[1], locDir[2]), kIn = rIn * st * 1.03
       const baseP = add(center, add(mul(f.x, locDir[0] * kIn), add(mul(f.y, locDir[1] * 1.05 * kIn), mul(f.z, locDir[2] * kIn))))
       const wDir = norm(sub(baseP, center))
       // Crystals grow radially inward toward the hollow center with natural cluster fan-out.
-      const cDir = norm(add(mul(wDir, -1), add(mul(f.y, 0.28), mul(rng.dir(), 0.28))))
+      // Round a void they lean along the rim, a swirl falling inwards; elsewhere they point into the hollow.
+      const swirl = norm(add(mul(f.x, -Math.sin(a)), mul(f.z, Math.cos(a))))
+      const cDir = abyss ? norm(add(add(mul(swirl, 0.85), mul(wDir, -0.45)), mul(f.y, 0.3))) : norm(add(mul(wDir, -1), add(mul(f.y, 0.28), mul(rng.dir(), 0.28))))
       const hero = i < Math.max(4, Math.round(nc * 0.22))
       const cLen = R * (hero ? rng.range(0.36, 0.56) : rng.range(0.16, 0.34)) * (1.12 - q * 0.38)
       const cRad = cLen * (hero ? rng.range(0.19, 0.26) : rng.range(0.2, 0.3))
@@ -557,41 +578,45 @@ function geodePod(ctx, m, center, openDir, R, {
         sides: hero ? 6 : rng.pick([5, 6]), point: rng.range(0.26, 0.42), taper: rng.range(0.88, 1.02),
         glass: false, soft: 0.62, pearl: 0.88,
         glowBase: hero ? 0.85 : 0.65, glowTip: hero ? 0.55 : 0.35,
-        colorA: i % 3 === 0 ? pal.throat : pal.disc, colorB: i % 2 === 0 ? pal.tip : pal.rim,
+        colorA: abyss ? pal.glow : i % 3 === 0 ? pal.throat : pal.disc, colorB: abyss ? pal.glow2 : i % 2 === 0 ? pal.tip : pal.rim,
         seed: seed + i * 0.71, flex: 0, phase: a / TAU,
       })
     }
-  }, 1)
+  })
 }
 
 export function buildGeodepod(ctx, m) {
   const { rng, g, pal, height: H } = ctx
-  const kind = ctx.once('kind', r => r.pick(['egg', 'clutch', 'stalked', 'splitpair']))
+  const kind = ctx.once('kind', r => r.pick(['egg', 'clutch', 'stalked', 'splitpair', 'void']))
   const a0 = rng.range(0, TAU), split = clamp(g.split ?? 0.7, 0.3, 1), nCrys = clamp(Math.round(g.crystals ?? 30), 14, 48)
   const R0 = clamp(H * g.girth, H * 0.14, H * 0.36)
+  // A pod's flattened seat lies a little below its middle, so a pod centred at 0.84 of its radius sits in the soil.
+  const sit = 0.84
 
-  if (kind === 'egg') {
-    const R = Math.max(R0 * 1.35, H * 0.38), cy = R * 1.0
-    const face = norm([Math.cos(a0) * 0.82, 0.58, Math.sin(a0) * 0.82])
-    groundRoots(ctx, m, foot(R * 0.62))
-    geodePod(ctx, m, [0, cy, 0], face, R, { openAngle: mix(0.68, 1.25, split), thick: 0.24, nCrystals: Math.round(nCrys * 1.2), seed: a0, flex: 0.04, phase: 0.1 })
+  if (kind === 'egg' || kind === 'void') {
+    // Void: a black hollow that swallows the light, an accretion rim round it and crystals swirling in.
+    const abyss = kind === 'void', R = Math.max(R0 * 1.35, H * 0.38), cy = R * sit
+    const face = abyss ? norm([Math.cos(a0) * 0.55, 1, Math.sin(a0) * 0.55]) : norm([Math.cos(a0) * 0.45, 0.9, Math.sin(a0) * 0.45])
+    // The hollow's floor lies near the soil, so roots leave the outer wall instead of rising through it.
+    groundRoots(ctx, m, foot(R * 1.25))
+    geodePod(ctx, m, [0, cy, 0], face, R, { openAngle: abyss ? mix(1.15, 1.4, split) : mix(0.95, 1.35, split), thick: abyss ? 0.2 : 0.24, nCrystals: Math.round(nCrys * (abyss ? 0.9 : 1.2)), seed: a0, flex: 0.04, phase: 0.1, abyss })
     // 1-2 smaller stone pups half-buried at the foot.
     for (let i = 0, np = rng.int(1, 2); i < np; i++) {
-      const a = a0 + (i ? -1.4 : 1.45), r = R * rng.range(0.26, 0.38), d = R * rng.range(0.95, 1.25)
-      geodePod(ctx, m, [Math.cos(a) * d, r * 0.98, Math.sin(a) * d], norm([Math.cos(a) * 0.6, 0.8, Math.sin(a) * 0.6]), r, {
+      const a = a0 + (i ? -1.4 : 1.45) + (abyss ? 1.6 : 0), r = R * rng.range(0.26, 0.38), d = R * rng.range(0.95, 1.25)
+      geodePod(ctx, m, [Math.cos(a) * d, r * sit, Math.sin(a) * d], norm([Math.cos(a) * 0.6, 0.8, Math.sin(a) * 0.6]), r, {
         openAngle: 0.85, thick: 0.26, nCrystals: Math.round(nCrys * 0.45), seed: a + i * 9, flex: 0.02, phase: 0.4 + i * 0.25, closed: i === 1 && rng.chance(0.5),
       })
     }
   } else if (kind === 'clutch') {
     const np = clamp(Math.round(g.arms ?? 4) + 1, 3, 6), W = H * mix(0.24, 0.48, g.spread)
-    groundRoots(ctx, m, foot(W * 0.65))
+    groundRoots(ctx, m, foot(H * 0.3 * 1.25 * 1.12))
     for (let i = 0; i < np; i++) {
       const q = i === 0 ? 0 : Math.sqrt(i / np), a = a0 + i * GOLDEN
       const r = H * (i === 0 ? 0.3 : mix(0.22, 0.12, q)) * rng.range(0.88, 1.12)
       const d = i === 0 ? 0 : (H * 0.26 + r * 0.85) * mix(0.75, 1.15, g.spread) * (0.65 + 0.45 * q)
-      const openDir = norm([Math.cos(a + (i ? 0 : 0.4)) * 0.72, rng.range(0.55, 0.95), Math.sin(a + (i ? 0 : 0.4)) * 0.72])
-      geodePod(ctx, m, [Math.cos(a) * d, r * 0.98, Math.sin(a) * d], openDir, r, {
-        openAngle: mix(0.62, 1.22, split) * rng.range(0.85, 1.12), thick: 0.25,
+      const openDir = norm([Math.cos(a + (i ? 0 : 0.4)) * 0.6, rng.range(0.7, 1), Math.sin(a + (i ? 0 : 0.4)) * 0.6])
+      geodePod(ctx, m, [Math.cos(a) * d, r * sit, Math.sin(a) * d], openDir, r, {
+        openAngle: mix(0.7, 1.25, split) * rng.range(0.85, 1.12), thick: 0.25,
         nCrystals: Math.round(nCrys * (i === 0 ? 0.95 : 0.48)), seed: i * 4.3 + a0, flex: 0.04, phase: i / np, closed: i >= np - 1 && rng.chance(0.55),
       })
     }
@@ -606,37 +631,41 @@ export function buildGeodepod(ctx, m) {
     groundRoots(ctx, m, sk)
     m.skin(0.06, 0.18, 0)
     for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 10, dense: 2, section: (a, t) => 1 + 0.1 * Math.sin(a * 5 + t * 9), color: (t, T) => mixc([0.14, 0.13, 0.12], pal.stemAt(T), 0.38) })
+    // Each pod sits on its stalk tip and sways exactly as the tip does.
     sk.tips.forEach((t, i) => {
       const r = H * (i === 0 ? 0.24 : rng.range(0.15, 0.2))
-      const dir = norm(add(t.dir, [Math.cos(a0 + i * 2) * 0.4, 0.35, Math.sin(a0 + i * 2) * 0.4]))
+      // Turned out to the side like a split seed case, not up like a cup.
+      const outw = norm([t.p[0], 0, t.p[2]].map((v, k) => k === 1 ? 0 : v || 1e-3)), dir = norm(add(add(mul(outw, 1), mul(t.dir, 0.35)), [Math.cos(a0 + i * 2) * 0.25, 0.15, Math.sin(a0 + i * 2) * 0.25]))
       geodePod(ctx, m, mad(t.p, t.dir, r * 0.62), dir, r, {
-        openAngle: mix(0.75, 1.32, split), thick: 0.24, nCrystals: Math.round(nCrys * (i === 0 ? 0.85 : 0.55)), seed: i * 5.7 + a0, flex: t.flex * 0.4, phase: i / np, pivot: t.p,
+        openAngle: mix(0.75, 1.32, split), thick: 0.24, nCrystals: Math.round(nCrys * (i === 0 ? 0.85 : 0.55)), seed: i * 5.7 + a0, flex: t.flex, phase: t.phase,
       })
     })
   } else {
     // Splitpair: two book-matched stone halves leaning apart on gnarled roots, glowing hollows facing each other.
     const R = Math.max(R0 * 1.25, H * 0.35), sep = R * mix(0.68, 1.05, split), X = [Math.cos(a0), 0, Math.sin(a0)]
-    groundRoots(ctx, m, foot(R * 0.72))
     const halves = []
     for (const sg of [-1, 1]) {
-      const c = [X[0] * sg * sep, R * 0.98, X[2] * sg * sep]
+      const r = R * (sg > 0 ? 1 : rng.range(0.86, 0.96)), c = [X[0] * sg * sep, r * sit, X[2] * sg * sep]
+      groundRoots(ctx, m, foot(r * 1.25, [c[0], 0, c[2]]), { label: 'roots' + sg, share: 0.6 })
       const openDir = norm([-X[0] * sg * 0.78, 0.62, -X[2] * sg * 0.78])
-      halves.push({ c, openDir })
-      geodePod(ctx, m, c, openDir, R * (sg > 0 ? 1 : rng.range(0.86, 0.96)), {
+      halves.push({ c, openDir, r })
+      geodePod(ctx, m, c, openDir, r, {
         openAngle: 1.32, thick: 0.24, nCrystals: Math.round(nCrys * 0.85), seed: a0 + (sg > 0 ? 1 : 2), flex: 0.05, phase: sg > 0 ? 0 : 0.5,
       })
     }
-    // Delicate glowing crystal-silk filaments stretching across the split between the two glowing hollows.
-    const nt = ctx.count(6)
-    for (let i = 0; i < nt; i++) {
-      const off = [rng.range(-0.35, 0.35) * R, rng.range(-0.2, 0.35) * R, rng.range(-0.35, 0.35) * R]
-      const a = add(halves[0].c, off), b = add(halves[1].c, off), mid = add(lerp(a, b, 0.5), [0, -R * 0.14, 0])
-      m.at().bind(0.05, i / nt)
-      tube(m, cleanPath(curve([a, [mid[0], Math.max(H * 0.04, mid[1]), mid[2]], b], ctx.k(8, 4))), {
-        sides: 4, cap: 'none', radius: () => H * 0.0035,
-        paint: t => m.flex(R * 0.06, Math.sin(Math.PI * t), i / nt).skin(0.7, 0.95, 0.6).ink(pal.thread).glow(pal.glow2, (0.45 + 0.5 * Math.sin(Math.PI * t)) * ctx.lit),
-      })
-    }
+    // Glowing crystal-silk strung from the floor of one hollow to the floor of the other, as still as the stone.
+    const nt = ctx.count(6), [A, B] = halves
+    rigid(m, () => {
+      for (let i = 0; i < nt; i++) {
+        const off = [rng.range(-0.25, 0.25), rng.range(-0.15, 0.25), rng.range(-0.25, 0.25)]
+        const a = mad(add(A.c, mul(off, A.r)), A.openDir, -A.r * 0.68), b = mad(add(B.c, mul(off, B.r)), B.openDir, -B.r * 0.68), d = len(sub(a, b)), mid = add(lerp(a, b, 0.5), [0, -d * 0.08, 0])
+        m.at().bind(0.05, i / nt)
+        tube(m, cleanPath(curve([a, [mid[0], Math.max(H * 0.04, mid[1]), mid[2]], b], ctx.k(10, 5))), {
+          keepRoot: true, sides: 4, cap: 'round', radius: () => H * 0.0035,
+          paint: t => m.flex(0).skin(0.7, 0.95, 0.6).ink(pal.thread).glow(pal.glow2, (0.45 + 0.5 * Math.sin(Math.PI * t)) * ctx.lit),
+        })
+      }
+    })
   }
   m.at()
 }
