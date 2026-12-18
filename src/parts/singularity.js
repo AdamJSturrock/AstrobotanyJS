@@ -492,13 +492,19 @@ export function poseLens(prep, plant, who, state, mat, mo, out) {
   if (rootless(who)) {
     const late = state.time - prep.along * (who.roll > 0 ? 0.16 : 1.1)
     const w = wander(late, who, Math.max(1e-5, radius), ownSeed)
-    _ax[0] = ax; _ax[1] = ay; _ax[2] = az
     if (who.spin) {
-      const r1 = rotate(_ax, UP, who.spin * 2.4 * (state.time - prep.along * 0.35))
-      _ax[0] = r1[0]; _ax[1] = r1[1]; _ax[2] = r1[2]
+      const yaw = who.spin * 2.4 * (state.time - prep.along * 0.35)
+      const cy = Math.cos(yaw), sy = Math.sin(yaw)
+      const rx = ax * cy + az * sy, rz = az * cy - ax * sy
+      ax = rx; az = rz
     }
-    const r2 = rotate(_ax, w.axis, w.angle)
-    ax = r2[0]; ay = r2[1]; az = r2[2]
+    const ca = Math.cos(w.angle), sa = Math.sin(w.angle)
+    const kx = w.axis[0], ky = w.axis[1], kz = w.axis[2]
+    const kd = (kx * ax + ky * ay + kz * az) * (1 - ca)
+    const rx = ax * ca + (ky * az - kz * ay) * sa + kx * kd
+    const ry = ay * ca + (kz * ax - kx * az) * sa + ky * kd
+    const rz = az * ca + (kx * ay - ky * ax) * sa + kz * kd
+    ax = rx; ay = ry; az = rz
   }
   const alen = Math.hypot(ax, ay, az)
   if (alen > 1e-6) {

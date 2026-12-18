@@ -445,8 +445,9 @@ const _out = { p: [0, 0, 0], anchor: null, axis: [0, 1, 0], r: 0, scale: 1 }
 const _invWorld = new THREE.Matrix4()
 const _touchLocal = new THREE.Vector3()
 
-// Preserve onBeforeRender across plant.clone() / PlantLOD.clone() so cloned plants keep posing their holes.
+// Preserve onBeforeRender and no-op raycast across plant.clone() / PlantLOD.clone().
 class LensMesh extends THREE.Mesh {
+  raycast() {}
   copy(source, recursive) {
     super.copy(source, recursive)
     this.onBeforeRender = source.onBeforeRender
@@ -569,7 +570,7 @@ export function attachLenses(parent, lenses, matrices = null) {
     g.instanceCount = total
     const mesh = new LensMesh(g, mat)
     mesh.name = name; mesh.renderOrder = order; mesh.frustumCulled = false
-    mesh.castShadow = mesh.receiveShadow = false; mesh.raycast = () => {}
+    mesh.castShadow = mesh.receiveShadow = false
     parent.add(mesh)
     return mesh
   }

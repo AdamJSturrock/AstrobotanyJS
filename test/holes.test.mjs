@@ -175,6 +175,18 @@ test('hole posing matches src/motion.js across touch, water surge, live touch an
   assert.ok(dist3(liveOut.p, posedT.p) < 1e-6, 'live touch path matches touching()')
   assert.ok(Math.abs(liveOut.scale - posedT.scale) < 1e-6, 'live touch scale matches touching()')
 
+  // Bold touch (shy < 0) + JSON round-trip of packed lens records (worker / structured clone).
+  const mBold = grow({
+    family: 'gravitywell', seed: 4,
+    genes: { beat: 0.25, shy: -0.9, whole: 0.8, duck: 1, ripple: 0.4, sense: 0.6, snap: 0.85, recover: 1 },
+  }, { detail: 0.3 })
+  const hBold = JSON.parse(JSON.stringify(mBold.lenses[0]))
+  const touchBold = { at: [hBold.p[0] + mBold.height * 0.25, hBold.p[1], hBold.p[2]], w: 1, began: 0, ended: 2, feel: mBold.height * 0.8, touches: 0 }
+  const optsB = { time: 0.7, env: STILL, follow: false, touch: touchBold }
+  const [posedB] = poseLenses({ ...mBold, lenses: [hBold] }, optsB)
+  const refB = poseAsVertex(mBold, hBold, hBold.p, hBold.along, optsB)
+  assert.ok(dist3(posedB.p, refB) / mBold.height < 0.002, 'bold touch + JSON round-trip matches src/motion.js')
+
   // Rootless wandering: hover + roam + spin, and roll + roam.
   for (const move of [
     { hover: 0.8, roam: 0.7, roll: 0, spin: 0.6 },
