@@ -1,15 +1,15 @@
 // Driftcorals: grown by the water. Nutrient grains sink and drift; where one comes within reach of the colony, the nearest
 // polyp grows a step towards it. Drift, stickiness, reach and shading decide between antlers, brackets, columns and mounds.
-import { add, clamp, dist, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, dist, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { PointGrid } from '../core/implicit.js'
 import { turned } from '../core/shapes.js'
-import { implicit } from '../core/implicit.js'
 import { cells, fbm } from '../core/noise.js'
 import { blend } from '../core/color.js'
 import { FORMS } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { budTips, onSkin, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
+import { budTips, coreRoot, fieldAt, melt, onSkin, onSurface, segField, skeletonSegs, skinArea, treeSkeleton } from './reef-kit.js'
 
 const CURRENT = 0.4 // the library's current runs this way (radians round y)
 
@@ -95,11 +95,12 @@ STEMS.pitted = (ctx, m, sk) => {
   // Shallow pits on twigs barely wider than the grid.
   const pit = cell * 2.7, depth = cell * 0.5 * clamp(rmin / (cell * 1.6), 0.25, 1), pits = (x, y, z) => cells(x / pit + o, y / pit, z / pit)[0]
   const field = segField(segs, { blend: sk.blend ?? 1.1, shape: (d, x, y, z) => { if (d > depth * 3 || d < -depth * 3) return d; const f = pits(x, y, z); return d + depth * (smooth(0.42, 0.12, f) - 0.45 * smooth(0.3, 0.45, f) * smooth(0.62, 0.45, f)) } })
-  implicit(m.at(), {
-    min: field.min, max: field.max, cell, near: field.near, write(x, y, z) {
+  sk.surface = field; field.cell = cell; field.minR = cell * 1.25 // polyps and knobs find the real skin with it
+  melt(m.at(), {
+    min: field.min, max: field.max, cell, near: field.near, write(x, y, z, nx, ny, nz) {
       const w = field.where(x, y, z), [t, flex, phase, tip] = w.at, p = [x, y, z], f = pits(x, y, z), cup = smooth(0.38, 0.1, f), lip = smooth(0.28, 0.42, f) * smooth(0.62, 0.45, f), young = Math.exp(-tip / (H * 0.15))
       let c = pal.stemAt(clamp(t * 0.8 + 0.12 + young * 0.15)); c = blend(c, pal.rim, lip * 0.3 + young * 0.25).map(v => v * (1 - cup * 0.3))
-      m.skin(0.4, 0.4).bind(flex, phase).flex(0).ink(ctx.mark(c, p, t), ctx.ground(p) * (1 - cup * 0.4)).glow(pal.glow, cup * 0.18 * ctx.lit)
+      coreRoot(m, p, [nx, ny, nz], w.r).skin(0.4, 0.4).bind(flex, phase).flex(0).ink(ctx.mark(c, p, t), ctx.ground(p) * (1 - cup * 0.4)).glow(pal.glow, cup * 0.18 * ctx.lit)
     },
   })
 }
@@ -110,25 +111,52 @@ COVERS.flowerPolyps = (ctx, m, sk) => {
   const o = ctx.once('flowers', q => ({ long: q.range(1.2, 3.2), arms: q.pick([10, 12]), open: q.range(0.5, 1), hue: q.next() }))
   const size = Math.max(rmin * 0.55, H * 0.011) * (ctx.g.coverLength ?? 1), n = ctx.count(Math.min(520, skinArea(sk) / (size * size * 10) * (ctx.g.coverDensity ?? 1))), sides = ctx.detail > 0.4 ? o.arms : 4
   const prof = [[0.32, 0], [0.24, o.long * 0.5], [0.3, o.long * 0.9], [0.5, o.long + 0.25], [0.7 + o.open * 0.6, o.long + 0.75 + o.open * 0.25], [0.8 + o.open * 0.75, o.long + 1.1 + o.open * 0.3], [0.62 + o.open * 0.6, o.long + 1.15 + o.open * 0.3], [0.3, o.long + 0.6], [0, o.long + 0.5]]
+  // Each polyp keeps clear of the ones before it, of the knobs to come on the growing ends and of other branches: touching at
+  // rest, two would slide apart as soon as either swayed. Twice the spots are tried, since a fused colony hides much of its
+  // skeleton, and up to n of those that fit are kept, in shuffled order so the colony is covered evenly.
+  const taken = ctx.once('drift-taken', () => new PointGrid(size * 4)), M = H * 0.008, fits = pts => pts.every(([p, r]) => taken.near(p[0], p[1], p[2], r + size * 2.4 + M).every(e => dist(e.p, p) > r + Math.abs(e.data) + M))
+  if (sk.surface) for (const t of sk.buds ?? sk.tips) { const r = Math.max(t.r, sk.surface.minR ?? 0); taken.add(mad(t.p, t.dir, r), -r * 1.6) } // kept for the knobs (negative: only polyps give way to it)
+  const spots = []
+  onSkin(ctx, sk, n * 2, s => {
+    const hit = sk.surface ? onSurface(sk.surface, s.p, s.r * 2.5) : { p: s.p, n: s.n }; if (!hit) return
+    if (sk.surface && fieldAt(sk.surface, mad(hit.p, hit.n, s.r * 1.2), s.r * 2.5) < 0) return // a sealed crevice
+    const q = size * rng.range(0.7, 1.3), ph = rng.next(), d = norm(add(hit.n, add(mul(ctx.drift, 0.35), [0, 0.25, 0]))), sway = mul(ctx.drift, q * o.long * 0.5)
+    if (hit.p[1] + d[1] * q * (o.long + 1.5) < q * 0.5) return // nothing grows into the sand
+    // The crown is a flat ring of arms: test its rim, not a ball round it, or every short polyp would bump its own skin.
+    const base = mad(hit.p, hit.n, -q * 0.4), crown = add(mad(base, d, q * (o.long + 1.1 + o.open * 0.3)), sway), cr = q * (0.8 + o.open * 0.75), u = perp(d), v = cross(d, u) // the ring of arm tips
+    const me = [[mad(crown, d, -q * 0.4), q * 0.5], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => [add(crown, add(mul(u, Math.cos(k * 0.785) * cr), mul(v, Math.sin(k * 0.785) * cr))), q * 0.3])]
+    if (sk.surface && me.some(([p, r]) => fieldAt(sk.surface, p, cr * 2) < r + M + (sk.surface.cell ?? 0) * 0.25)) return // the meshed skin strays a little from the field's
+    spots.push({ q, ph, d, sway, base, me, flex: s.at('flex'), phase: s.at('phase'), k: rng.next() })
+  }, { from: 0.15, inset: 0.88, weight: (a, b) => 0.15 + Math.exp(-((a.tip ?? 0) + (b.tip ?? 0)) / (H * 0.3)) })
   m.at().skin(0.75, 0.45)
-  onSkin(ctx, sk, n, s => {
-    const q = size * rng.range(0.7, 1.3), ph = rng.next(), d = norm(add(s.n, add(mul(ctx.drift, 0.35), [0, 0.25, 0]))), sway = mul(ctx.drift, q * o.long * 0.5)
-    if (s.p[1] + d[1] * q * (o.long + 1.5) < q * 0.5) return // nothing grows into the sand
-    m.bind(s.at('flex'), s.at('phase'))
-    turned(m, s.p, d, q, prof, {
-      sides, bend: v => mul(sway, smooth(0, 0.5, v)), // the stalk bends; the crown rides on it rigidly so its flat rings do not shear section: (t, v) => v > 0.5 && sides > 4 ? 0.55 + 0.45 * Math.abs(Math.cos(t * sides / 4)) ** 0.6 : 1,
+  let placed = 0
+  for (const { q, ph, d, sway, base, me, flex, phase } of spots.sort((a, b) => a.k - b.k)) {
+    if (placed >= n || !fits(me)) continue
+    for (const [p, r] of me) taken.add(p, r)
+    placed++; m.bind(flex, phase)
+    turned(m, base, d, q, prof, {
+      sides, bend: v => mul(sway, smooth(0, 0.5, v)), // the stalk bends; the crown rides on it rigidly so its flat rings do not shear
+      section: (t, v) => v > 0.5 && sides > 4 ? 0.55 + 0.45 * Math.abs(Math.cos(t * sides / 4)) ** 0.6 : 1,
       paint: v => m.flex(q * o.long * 0.9, v, ph).ink(v < 0.45 ? blend(pal.stemAt(0.85), pal.disc, v) : blend(pal.discAt(0.5 + o.hue * 0.5), pal.tip, (v - 0.45) * 1.6), 0.55 + 0.45 * v).glow(pal.glow2, v > 0.85 ? 0.5 * ctx.lit : 0),
     })
-  }, { from: 0.15, inset: 0.88, weight: (a, b) => 0.15 + Math.exp(-((a.tip ?? 0) + (b.tip ?? 0)) / (H * 0.3)) })
+  }
 }
 
-/** A growing end: a rounded knob crowded with closed buds, glowing at the crown. */
+/** A growing end: a rounded knob crowded with closed buds, glowing at the crown. Each bud stands on the real skin and pulses
+ *  about its own foot; buds that would touch a polyp or another knob are left off. */
 ORGANS.driftKnob = (ctx, m, f, R, tip) => {
-  const { pal, rng } = ctx, r = tip ? Math.min(R, tip.r) : R * 0.25, n = Math.max(4, ctx.count(9))
+  const { pal, rng } = ctx, r = tip ? Math.min(R, tip.r) : R * 0.25, n = Math.max(4, ctx.count(9)), M = ctx.height * 0.008, taken = ctx.once('drift-taken', () => new PointGrid(r * 3))
   if (f.o[1] + f.y[1] * r * 2 < r) return
-  m.skin(0.6, 0.5).flex(0)
+  m.skin(0.6, 0.5).flex(0); const mine = [] // buds of one knob crowd each other; they give way only to others
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4, b = 0.25 + 0.7 * Math.sqrt((i + 0.5) / n), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a)))))
-    turned(m, mad(f.o, d, r * 0.85), d, r * 0.28 * rng.range(0.8, 1.2), [[0.8, 0], [1, 0.6], [0.8, 1.3], [0, 1.6]], { sides: 6, paint: v => m.ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v * 0.6 * ctx.lit) })
+    const a = i * 2.4, b = 0.25 + 0.7 * Math.sqrt((i + 0.5) / n), d = norm(add(mul(f.y, Math.cos(b)), add(mul(f.x, Math.sin(b) * Math.cos(a)), mul(f.z, Math.sin(b) * Math.sin(a))))), s = r * 0.28 * rng.range(0.8, 1.2)
+    let p = mad(f.o, d, r * 0.85)
+    if (tip?.surface) { const hit = onSurface(tip.surface, p, r * 2); if (!hit || fieldAt(tip.surface, mad(hit.p, hit.n, r), r * 2) < 0) continue; p = mad(hit.p, hit.n, -s * 0.5 - (tip.surface.cell ?? 0) * 0.2) } // relaxed, the meshed skin lies a little inside the field's
+    const me = [[mad(p, d, s * 0.8), s], [mad(p, d, s * 1.6), s * 0.4]]
+    if (tip?.surface && fieldAt(tip.surface, me[1][0], r * 2) < -s * 0.3) continue // buried: nothing of it would show
+    if (me.some(([q, w]) => taken.near(q[0], q[1], q[2], w + r * 2 + M).some(e => e.data > 0 && dist(e.p, q) < w + e.data + M))) continue
+    mine.push(...me)
+    turned(m, p, d, s, [[0.8, 0], [1, 0.6], [0.8, 1.3], [0, 1.6]], { sides: 6, paint: v => m.ink(blend(pal.rim, pal.tip, v), 0.6 + 0.4 * v).glow(pal.glow2, v * 0.6 * ctx.lit) })
   }
+  for (const [q, w] of mine) taken.add(q, w)
 }
