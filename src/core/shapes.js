@@ -3,10 +3,10 @@ import { add, clamp, cross, dot, frame, len, mad, mix, mul, norm, perp, rotate, 
 
 /**
  * A grid surface. pos(u, v) -> [x, y, z] in the mesh's local space, u and v 0..1.
- * opts: loop (u wraps), paint(u, v, p, n) sets brush state per vertex, thin, flip.
+ * opts: loop (u wraps), paint(u, v, p, n) sets brush state per vertex, thin (two-sided), glass (see-through), flip.
  * Normals come from the grid itself, so folds, ribs and ruffles in `pos` shade properly.
  */
-export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, flip = false } = {}) {
+export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, glass = false, flip = false } = {}) {
   const cols = loop ? nu : nu + 1, P = new Array(cols * (nv + 1)), N = new Array(P.length)
   for (let j = 0; j <= nv; j++) for (let i = 0; i < cols; i++) P[j * cols + i] = pos(i / nu, j / nv)
   const at = (i, j) => P[j * cols + (loop ? (i + cols) % cols : clamp(i, 0, cols - 1))]
@@ -21,7 +21,7 @@ export function surface(m, nu, nv, pos, { loop = false, paint, thin = false, fli
     const mean = len(s) > 1e-6 ? norm(s) : [0, 1, 0]
     for (let i = 0; i < cols; i++) N[j * cols + i] ??= mean
   }
-  m.thin(thin)
+  glass ? m.glass() : m.thin(thin)
   const base = m.n
   for (let j = 0; j <= nv; j++) for (let i = 0; i < cols; i++) {
     const k = j * cols + i, p = P[k], n = N[k] ?? [0, 1, 0]
@@ -56,8 +56,9 @@ export function frames(path) {
  * radius(t) -> metres. section(a, t) -> radius multiplier round the angle (ribs, flutes, scales). flat: 1 round .. 0.1 strap.
  * paint(t, a, p, n) sets brush state. cap: 'round' | 'point' | 'none'.
  */
-export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false } = {}) {
+export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, keepRoot = false } = {}) {
   let fs = path[0].o ? path : frames(path)
+  if (!m.held && !keepRoot) m.root(fs[0].o, fs[0].y) // a loose tube grows out of its own first point
   const R = fs.map(f => radius(f.t)), rows = fs.map((f, i) => ({ f, r: R[i], t: f.t }))
   if (cap === 'round') { // two extra rings close the end in a dome
     const e = fs[fs.length - 1], r = R[R.length - 1]
@@ -76,6 +77,7 @@ export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat =
  */
 export function turned(m, p, dir, size, profile, { sides = 6, paint, bend = null, section } = {}) {
   const f = frame(p, dir), n = profile.length, base = m.n
+  if (!m.held) m.root(p, f.y)
   for (let j = 0; j < n; j++) {
     const [r, h] = profile[j], a = profile[Math.max(0, j - 1)], b = profile[Math.min(n - 1, j + 1)]
     const dr = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(dr, dh) || 1, nr = dh / l, nh = -dr / l, v = j / (n - 1)

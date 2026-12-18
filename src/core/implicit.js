@@ -75,7 +75,7 @@ export class PointGrid {
   }
 }
 
-/** The smooth body of a skeleton, cut flat at the ground (y = 0) unless cut is false: near() for implicit(), plus where(p) -> { t, r, flex, phase, y } of the closest limb. */
+/** The smooth body of a skeleton, cut flat at the ground (y = 0) unless cut is false: near() for implicit(), plus where(p) -> { t, r, flex, phase, d, axis } of the closest limb. */
 export function limbField(skeleton, { blend = 0.6, swell = 0, shape, cut = true } = {}) {
   const seg = []
   for (const limb of skeleton.limbs) for (let i = 1; i < limb.nodes.length; i++) {
@@ -91,6 +91,13 @@ export function limbField(skeleton, { blend = 0.6, swell = 0, shape, cut = true 
   return {
     min: lo, max: hi, body,
     near(x, y, z, R) { const list = gather(x, y, z, R); return list.length ? body(list) : null },
-    where(x, y, z) { let best = 1e9, s = seg[0], t = 0; for (const q of seg) { if (Math.hypot(q.c[0] - x, q.c[1] - y, q.c[2] - z) - q.h > best) continue; const e = one(q, x, y, z); if (e < best) { best = e; s = q; t = q.t } } const m = k => s.a[k] + (s.b[k] - s.a[k]) * t; return { t: m('t'), r: m('r'), flex: m('flex'), phase: m('phase'), d: best } },
+    /** Blended over every limb that is nearly as close, so nothing jumps at a fork. */
+    where(x, y, z) {
+      let best = 1e9; const hit = []
+      for (const q of seg) { if (Math.hypot(q.c[0] - x, q.c[1] - y, q.c[2] - z) - q.h > best + q.a.r * 0.8) continue; const e = one(q, x, y, z); if (e < best + q.a.r * 0.8) hit.push(q, e, q.t); if (e < best) best = e }
+      const o = { t: 0, r: 0, flex: 0, phase: 0, d: best, axis: [0, 0, 0] }; let sum = 0
+      for (let i = 0; i < hit.length; i += 3) { const s = hit[i], u = hit[i + 2], w = Math.exp(-(hit[i + 1] - best) / (s.a.r * 0.22 + 1e-9)); if (w < 0.02) continue; sum += w; for (const k of ['t', 'r', 'flex', 'phase']) o[k] += w * (s.a[k] + (s.b[k] - s.a[k]) * u); for (let k = 0; k < 3; k++) o.axis[k] += w * (s.a.p[k] + s.d[k] * u) }
+      for (const k of ['t', 'r', 'flex', 'phase']) o[k] /= sum; o.axis = o.axis.map(v => v / sum); return o
+    },
   }
 }

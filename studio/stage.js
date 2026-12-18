@@ -1,0 +1,134 @@
+// The room the plant stands in: light, ground, air or water, and the picture itself.
+import * as THREE from 'three/webgpu'
+import { cameraPosition, color, emissive, float, Fn, fract, hash, instanceIndex, mix, mrt, normalWorld, output, pass, positionLocal, positionWorld, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { detailTexture } from '../src/three/detail.js'
+import { clock, step, stepGlow, VIEWS, world } from '../src/three/material.js'
+import { CALM, signal, wander } from '../src/motion.js'
+
+const C = h => new THREE.Color(h)
+export const SCENES = {
+  Studio: { lamp: 0.1, sky: '#77736a', low: '#4a443c', ground: '#5d554b', sun: ['#fff1dc', 3.6], rim: ['#bcd4ff', 1.6], env: 0.55, glow: 0.9, bloom: 0.35, dust: 0, caustic: 0, exposure: 1, medium: -1 },
+  Night: { lamp: 0.22, sky: '#0b1026', low: '#05070f', ground: '#0c1018', sun: ['#8fa8ff', 0.55], rim: ['#5f7dff', 0.9], env: 0.1, glow: 2.6, bloom: 0.75, dust: 1, caustic: 0, exposure: 1.15, medium: -1 },
+  Reef: { lamp: 0.25, sky: '#0e6f8f', low: '#063348', ground: '#3d6a66', sun: ['#c9fff6', 3], rim: ['#4fd0ff', 1.4], env: 0.45, glow: 1.4, bloom: 0.5, dust: 0.7, caustic: 1, exposure: 1, medium: 1 },
+  Dusk: { lamp: 0.25, sky: '#c06a5a', low: '#3b2046', ground: '#4d3346', sun: ['#ffb27a', 3.4], rim: ['#8f6bff', 2.2], env: 0.4, glow: 1.5, bloom: 0.5, dust: 0.5, caustic: 0, exposure: 1, medium: -1 },
+}
+
+export async function createStage(canvas) {
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); await renderer.init()
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 400), controls = new OrbitControls(camera, canvas)
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.62, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
+  canvas.addEventListener('pointerdown', () => controls.autoRotate = false)
+
+  const u = { sky: uniform(C('#777')), low: uniform(C('#444')), ground: uniform(C('#555')), size: uniform(5), caustic: uniform(0), dust: uniform(0), solid: uniform(1), vein: uniform(new THREE.Color('#7fe')) }
+  scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.42)).length(); return vec4(mix(u.sky, u.low, smoothstep(0.05, 0.95, d)), 1) })()
+
+  // Light from soft boxes, baked once into an environment.
+  const room = new THREE.Scene(), box = (c, i, p, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(...s), new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); room.add(m) }
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: '#4a4c52', side: THREE.BackSide }))); box('#fff4e4', 9, [-6, 7, 5], [6, 4]); box('#cfe0ff', 5, [8, 4, -3], [3, 8]); box('#ffffff', 4, [0, 9, 0], [8, 8]); box('#ffd9b8', 2, [0, -6, 4], [12, 5])
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture
+
+  const sun = new THREE.DirectionalLight('#fff', 3), rim = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; const lamp = new THREE.PointLight('#fff', 0, 0, 2); scene.add(sun, sun.target, rim, rim.target, lamp)
+
+  // Ground: a worn floor that fades into the backdrop, with moving light when under water.
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; scene.add(floor)
+  const map = detailTexture(), g = positionWorld.xz.div(u.size), away = positionLocal.xz.length()
+  const net = k => { const q = g.mul(k), a = texture(map, q.add(vec2(time.mul(0.021), time.mul(0.013)))).z, b = texture(map, q.mul(1.23).sub(vec2(time.mul(0.017), time.mul(-0.02)))).z; return a.min(b) }
+  floor.material.colorNode = vec4(u.ground.mul(texture(map, g.mul(1.3)).x.mul(0.5).add(texture(map, g.mul(7)).x.mul(0.25)).add(0.62)), smoothstep(1, 0.25, away).mul(u.solid)); floor.material.emissiveNode = vec3(0.35, 0.75, 0.7).mul(net(1.6).pow(3)).mul(u.caustic).mul(0.55).mul(smoothstep(0.9, 0.1, away)).add(u.vein.mul(stepGlow(positionWorld)).mul(0.35).mul(world.glow))
+
+  // Drifting motes: spores in air, plankton in water.
+  const motes = new THREE.Sprite(new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), n = 260, r = k => hash(instanceIndex.add(k)); motes.count = n; motes.frustumCulled = false; scene.add(motes)
+  const t = time.mul(0.02); motes.material.positionNode = vec3(fract(r(1).add(t.mul(r(5).add(0.3)))).sub(0.5).mul(2.6), fract(r(2).add(t.mul(r(6)).mul(0.8))).mul(1.5), fract(r(3).add(t.mul(r(7).mul(0.5)))).sub(0.5).mul(2.6)).mul(u.size).add(vec3(sin(time.mul(0.6).add(r(8).mul(20))).mul(0.02).mul(u.size), 0, 0)); motes.material.scaleNode = r(4).pow(3).mul(0.011).add(0.003).mul(u.size)
+  motes.material.colorNode = vec4(mix(vec3(0.5, 1, 0.9), vec3(1, 0.85, 0.5), r(9)).mul(2), smoothstep(0.5, 0, uv().sub(0.5).length()).mul(u.dust).mul(sin(time.mul(r(10).add(0.4)).add(r(11).mul(6.28))).mul(0.5).add(0.5)).mul(0.6))
+
+  // A touch: where the pointer passes the plant, parts flinch or lean in and flare.
+  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), foot = new THREE.Vector3(), lastFoot = new THREE.Vector3(1e9, 0, 0); let lastStep = 0
+  const ray = new THREE.Raycaster(), aim = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(); let reach = 0
+  canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) { world.touch.value.x = hit.x; world.touch.value.y = hit.y; world.touch.value.z = hit.z; reach = 1 } if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', () => reach = 0)
+
+  const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
+  const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
+
+  // A person, 1.8 m, to judge size by.
+  const figure = new THREE.Group(), grey = new THREE.MeshStandardNodeMaterial({ color: '#b9b2a6', roughness: 0.9 }), limb = (pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 12, r, 8), grey); m.castShadow = true; figure.add(m) }
+  for (const x of [-1, 1]) { limb([[x * 0.1, 0.02, 0.04], [x * 0.1, 0.45, 0.01], [x * 0.085, 0.92, 0]], 0.062); limb([[x * 0.19, 1.42, 0], [x * 0.25, 1.14, 0.02], [x * 0.24, 0.84, 0.07]], 0.042) } { const t = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.84], [0.15, 0.86], [0.155, 0.98], [0.13, 1.12], [0.18, 1.34], [0.16, 1.46], [0.06, 1.5], [0.05, 1.56], [0, 1.57]].map(v => new THREE.Vector2(...v)), 20), grey), h = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 14), grey); t.scale.z = 0.62; h.scale.y = 1.22; h.position.y = 1.68; t.castShadow = h.castShadow = true; figure.add(t, h) } figure.visible = false; scene.add(figure)
+
+  // Review shelves: every plant at the same size on its own place, lit alike.
+  const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
+  const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
+  const area = () => { const w = innerWidth, side = w > 760 ? (w > 1180 ? 292 : 240) : 0; return { x: side, w: w - side, h: innerHeight } }
+  // The part of the window no panel covers, while editing.
+  const clearing = () => { const w = innerWidth, h = innerHeight, l = w > 1180 ? 276 : w > 760 ? 228 : 0, r = w > 1180 ? 300 : w > 760 ? 264 : 0, t = w > 760 ? 64 : 10, b = w > 760 ? 76 : 190; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) } }
+  const free = m => { m.geometry.dispose(); m.parent?.remove(m) }
+  const layShelf = () => {
+    const A = area(); shelf.cols = Math.max(2, Math.min(8, Math.round(A.w / (A.w > 1400 ? 230 : 185)))); const rows = Math.max(1, Math.ceil(shelf.cells.length / shelf.cols)), per = shelf.cols * shelf.w / A.w
+    shelf.boards.forEach(b => shelf.group.remove(b)); shelf.boards = Array.from({ length: rows }, (_, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(shelf.cols * shelf.w + 40, 0.03, 1.5), boardMat); b.position.set(0, -r * shelf.h - 0.015, 0); b.receiveShadow = true; shelf.group.add(b); return b })
+    shelf.cells.forEach((c, i) => { c.x = (i % shelf.cols + 0.5 - shelf.cols / 2) * shelf.w; c.y = -Math.floor(i / shelf.cols) * shelf.h; if (c.mesh) seat(c) })
+    camera.fov = 16; camera.aspect = A.w / A.h; camera.updateProjectionMatrix(); shelf.view = A.h * per; shelf.dist = shelf.view / 2 / Math.tan(camera.fov * Math.PI / 360); const px = shelf.view / A.h; shelf.top = 1.5 + 100 * px - shelf.view / 2; shelf.bottom = Math.min(shelf.top, -(rows - 1) * shelf.h - 0.4 - 84 * px + shelf.view / 2); shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal)); camera.near = 1; camera.far = shelf.dist * 3
+    const z = shelf.view * 0.75; Object.assign(sun.shadow.camera, { left: -shelf.cols * shelf.w * 0.6, right: shelf.cols * shelf.w * 0.6, top: z, bottom: -z, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.012
+  }
+  const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
+  const api = {
+    renderer, scene, camera, controls, world, clock, pipeline, get plant() { return plant }, get wall() { return wall },
+    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; world.glow.value = look.glow; halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; api.view(knobs.view ?? 'Full') },
+    /** Dress the room as a planet: its sky, its ground, the colour of its star. null goes back to the chosen scene. */
+    planet(w) {
+      if (!w) return api.look(Object.keys(SCENES).find(k => SCENES[k] === look))
+      const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
+      u.sky.value.set(w.sky); u.low.value.set(w.low); u.ground.value.set(w.ground); sun.color.setRGB(1 + warm * 0.2 - cool * 0.2, 0.95 - warm * 0.28, 0.88 - warm * 0.55 + cool * 0.25); sun.intensity = 3.4 * (1 - dim * 0.6); rim.color.set(w.sky); rim.intensity = 1.2
+      scene.environmentIntensity = 0.45 * (1 - dim * 0.5); world.glow.value = 1.1 + dim * 1.6; halo.strength.value = 0.4 + dim * 0.35; world.medium.value = w.water ? 1 : -1; u.caustic.value = w.surface === 'ocean' ? 1 : 0; u.dust.value = 0.5
+    },
+    /** Full, Clay, Light or Outline. */
+    view(name) { knobs.view = name; world.view.value = VIEWS[name]; const pale = name === 'Outline', dark = name === 'Light'; u.sky.value.set(pale ? '#e9e5dc' : dark ? '#05060c' : look.sky); u.low.value.set(pale ? '#cfc9bd' : dark ? '#020308' : look.low); u.ground.value.set(pale ? '#d8d2c6' : dark ? '#04050a' : look.ground) },
+    /** 1 solid ground, 0 clear, to see what grows beneath. */
+    ground(v) { u.solid.value = v },
+    figure(on) { figure.visible = on && !wall },
+    /** Put a plant on the floor. frame: move the camera to fit it. */
+    show(mesh, frame = true) {
+      if (plant) free(plant)
+      plant = mesh; if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; world.stepSize.value = Math.max(0.12, mesh.userData.plant.height * 0.12); u.vein.value.setRGB(...(mesh.userData.plant.vein ?? [0.5, 1, 0.9]))
+      if (frame) { const t = new THREE.Vector3(...trail); for (const v of [camera.position, controls.target]) v.sub(t); trail.fill(0) }
+      if (!wall) api.fit(frame)
+    },
+    fit(frame = true) {
+      const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), z = Math.hypot(...s.toArray()) * 0.62
+      u.size.value = R * 2; floor.scale.setScalar(R * 9); sun.position.copy(c).add(new THREE.Vector3(-0.62, 1.15, 0.75).multiplyScalar(R * 4)); sun.target.position.copy(c); rim.position.copy(c).add(new THREE.Vector3(0.8, 0.5, -1).multiplyScalar(R * 4)); rim.target.position.copy(c); figure.position.set(b.min.x - R * 0.08 - 0.4, 0, R * 0.2)
+      Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: R * 0.2, far: R * 12 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = R * 0.004
+      if (frame) { const d = api.distance(R), dir = api.single ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); api.single = true; controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.1; controls.maxDistance = d * 3 }
+    },
+    distance: R => { const p = clearing(); return R / Math.tan(camera.fov * Math.PI / 360) * 1.06 * innerHeight / Math.min(p.h, p.w / 1.05) },
+    /** Stand somewhere useful: Front, Side, Above, Below, Close. */
+    from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
+
+    /** Review: show shelves of `n` empty places. place(i, mesh) fills one. onMove(cells) runs when they shift on screen. */
+    openWall(n, onMove) { wall = true; onWall = onMove; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
+    place(i, mesh) { const c = shelf.cells[i]; if (!c) return free(mesh); if (c.mesh) free(c.mesh); c.mesh = mesh; mesh.frustumCulled = true; shelf.group.add(mesh); seat(c); const q = mesh.geometry.boundingSphere; q.radius *= 1.3 },
+    scroll(px) { if (wall) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal - px * shelf.view / innerHeight)) },
+    reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
+    get columns() { return shelf.cols },
+    closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
+    resize() {
+      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (wall) { layShelf(); const A = area(); camera.aspect = w / h; const k = A.h / h; camera.fov = 16; camera.setViewOffset(w, h, -A.x / 2, 0, w, h); camera.updateProjectionMatrix(); return }
+      camera.aspect = w / h; const p = clearing(); camera.setViewOffset(w, h, -(p.l - p.r) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix()
+    },
+    onFrame(f) { tick = f },
+    /** Small picture of what is on screen. */
+    async snapshot(size = 160, wide = false) { pipeline.render(); const o = document.createElement('canvas'); if (wide) { o.width = canvas.width; o.height = canvas.height; o.getContext('2d').drawImage(canvas, 0, 0); return o.toDataURL('image/png') } o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
+  }
+  const spot = new THREE.Vector3()
+  const drawWall = () => {
+    shelf.y += (shelf.goal - shelf.y) * 0.22; camera.position.set(0, shelf.y, shelf.dist); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); sun.position.set(-3.4, shelf.y + 8, 9); sun.target.position.set(0, shelf.y, 0); rim.position.set(4, shelf.y + 4, -6); rim.target.position.set(0, shelf.y, 0)
+    const px = innerHeight / shelf.view; onWall?.(shelf.cells.map(c => { spot.set(c.x, c.y, 0).project(camera); return { x: (spot.x + 1) / 2 * innerWidth, y: (1 - spot.y) / 2 * innerHeight, w: shelf.w * px, h: shelf.h * px, mesh: c.mesh } }))
+  }
+  let last = performance.now(), fps = 60
+  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
+    controls.update(); world.touch.value.w += (reach - world.touch.value.w) * 0.06; reach *= 0.995
+    if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
+      // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.
+      for (let i = 0; i < 3; i++) { const d = (w[i] - trail[i]) * (i === 1 ? 0.25 : 1); trail[i] += i === 1 ? d : w[i] - trail[i]; for (const o of [camera, sun, rim]) o.position.setComponent(i, o.position.getComponent(i) + d); for (const v of [controls.target, sun.target.position, rim.target.position]) v.setComponent(i, v.getComponent(i) + d) } floor.position.set(trail[0], 0, trail[2]); motes.position.set(trail[0], 0, trail[2]);
+      if (l) { lamp.position.fromArray(l.p); lamp.position.x += trail[0]; lamp.position.y += trail[1]; lamp.position.z += trail[2]; lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, clock.t, { ...CALM, ...q }) } else lamp.intensity = 0 }
+    tick?.(fps); pipeline.render() })
+  addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
+}

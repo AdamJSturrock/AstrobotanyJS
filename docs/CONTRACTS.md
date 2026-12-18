@@ -31,7 +31,7 @@ The mesh has a sticky brush: `at(frame, scale)`, `ink(rgb, ao)`, `glow(rgb, amou
 - Randomness only from `ctx.rng`. Never `Math.random` or the clock. `ctx.once(key, make)` draws something once per plant, so all heads on one tree match.
 - Scale work by detail: `ctx.k(n)` for segments, `ctx.sides(n)` round a tube, `ctx.count(n)` for small parts.
 - Budget at detail 1: under 320,000 triangles, 600 ms at worst. At 0.2 under 45,000.
-- Petals and membranes: `thin: true` (drawn from both sides). Everything else closed and facing outwards.
+- Petals and membranes: `thin: true` (drawn from both sides). Jelly, bladders and clear caps with something inside: `glass: true` (see-through, clearer as `soft` rises). Everything else closed and facing outwards.
 - Colours from `ctx.pal` ramps (`stemAt`, `discAt`, `backAt`, `nubAt`, `threadAt`, `leafAt`) so any palette works.
 
 ## Art rules
