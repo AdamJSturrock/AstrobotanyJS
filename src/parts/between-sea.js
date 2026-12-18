@@ -102,6 +102,11 @@ export function frillback(ctx, m) {
   m.at()
 }
 
+/** A number for grid cell (x, y, z). */
+const hash = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0
+/** Distance from p to the segment ab. */
+const toSeg = (p, a, b) => { const d = sub(b, a), u = clamp(dot(sub(p, a), d) / (dot(d, d) || 1e-9)); return Math.hypot(...sub(p, mad(a, d, u))) }
+
 const FOOT = [[0, -0.3], [0.5, 0], [0.34, 3], [0.34, 6], [0.95, 7], [0.85, 8], [0, 8.4]]
 /** Starcreeps: thick arms over the ground, studded above, fringed with lit tube feet, tips lifting as the wave goes round; a garden on the disc. */
 export function starcreep(ctx, m) {
@@ -121,27 +126,58 @@ export function starcreep(ctx, m) {
   ctx.body = { c: [0, hd * 0.5, 0], r: Rd + L }
   const field = limbField({ limbs }, { blend: 0.9 }), amp = L * 0.3, where = nearest(limbs, L / 10 + r0 * 1.8), flesh = p => { const w = where(...p); return [amp, clamp((w.t - 0.22) / 0.78), w.phase] }, deep = thin * 0.8
   // The flesh swells about a point a fixed depth under its own skin, so it breathes evenly, with no seam where an arm leaves the disc.
+  const f0 = m.n
   implicit(m.at(), { min: field.min, max: field.max, cell, near: field.near, write(x, y, z, nx, ny, nz) { const w = where(x, y, z), p = [x, y, z], along = clamp((w.t - 0.22) / 0.78), sideLit = Math.exp(-ny * ny * 10) * smooth(0.15, 0.3, w.t), k = fbm(x / r0 * 1.5 + seed, y / r0 * 1.5, z / r0 * 1.5, 2); m.root([x - nx * deep, y - ny * deep, z - nz * deep], UP, false).bind(0, 0).flex(amp, along, w.phase).skin(0.45, 0.6).ink(ctx.mark(pal.stemAt(clamp(0.25 + w.t * 0.6 + k * 0.3)).map((c, i) => mix(c, pal.disc[i], (1 - smooth(-0.2, 0.6, ny)) * 0.5)), p, w.t), 0.5 + 0.5 * smooth(-0.5, 0.7, ny)).glow(pal.glow, clamp(sideLit * 0.45 + smooth(0.85, 1, w.t) * 0.4) * ctx.lit) } })
   // Studs along the tops of the arms and over the disc; a fringe of lit tube feet down both sides. Top and sides turn with the arm as it
-  // curls, so on an upturned tip a stud still stands out of the skin rather than along the arm inside it. Each stands at least half a grid
-  // cell under the skin, since a coarse grid draws a thin arm a little inside its true surface, and is that much longer. Each vertex sways
-  // with the flesh beside it, a foot reaches and draws back along itself on the beat, and none reaches into a neighbouring arm.
-  const stud = ctx.once('stud', r => r.pick(['nub', 'spine', 'bead', 'crystal'])), STUD = [[0, -0.3], ...PROFILES[stud]]
-  ride(m, flesh, () => { for (const a of arms) {
+  // curls, so on an upturned tip a stud still stands out of the skin rather than along the arm inside it. Each is rooted just under the
+  // skin of the blended flesh, found along its own line, not under the bare arm's: where an arm swells into the disc, a stud rooted deep
+  // would beat and breathe about a point far from where it leaves the skin. It stands at least half a grid cell under the skin, since a
+  // coarse grid draws a thin arm a little inside its true surface, and is that much longer. Each vertex sways with the flesh beside it,
+  // a foot reaches and draws back along itself on the beat, and none reaches into a neighbouring arm.
+  const depth = p => { const f = field.near(p[0], p[1], p[2], cell * 8); return f ? f(p[0], p[1], p[2]) : 1e3 }
+  // How far along d from o the skin lies, within reach. The limbs near the ray are gathered once and the march reuses them.
+  const skinAt = (o, d, reach) => { const f = field.near(o[0], o[1], o[2], reach + cell * 8), at = t => { const p = mad(o, d, t); return f ? f(p[0], p[1], p[2]) : 1e3 }; let a = 0, b = cell * 0.5; while (at(b) < 0 && b < reach) { a = b; b += cell * 0.5 } for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (at(c) < 0) a = c; else b = c } return (a + b) / 2 }
+  const stud = ctx.once('stud', r => r.pick(['nub', 'spine', 'bead', 'crystal'])), STUD = [[0, -0.3], ...PROFILES[stud]], spots = []
+  // A stud or foot vertex swings as the flesh vertex nearest it does. Along changes fast across a thin curled tip, so working it out
+  // afresh at each stud vertex would set a stud's foot swinging a little apart from the skin it stands in.
+  const skinGrid = new Map(), sc = cell * 1.5, P = m.posA
+  for (let i = f0; i < m.n; i++) { const k = hash(Math.floor(P[i * 3] / sc), Math.floor(P[i * 3 + 1] / sc), Math.floor(P[i * 3 + 2] / sc)), l = skinGrid.get(k); l ? l.push(i) : skinGrid.set(k, [i]) }
+  const skinOf = p => {
+    const cx = Math.floor(p[0] / sc), cy = Math.floor(p[1] / sc), cz = Math.floor(p[2] / sc); let best = Infinity, j = -1
+    for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) { const l = skinGrid.get(hash(cx + dx, cy + dy, cz + dz)); if (l) for (const i of l) { const d = (P[i * 3] - p[0]) ** 2 + (P[i * 3 + 1] - p[1]) ** 2 + (P[i * 3 + 2] - p[2]) ** 2; if (d < best) { best = d; j = i } } }
+    return j < 0 ? flesh(p) : [m.bindA[j * 4 + 2], m.skinA[j * 4 + 3], m.bindA[j * 4 + 3]]
+  }
+  ride(m, skinOf, () => { for (const a of arms) {
     const N = a.nodes.length - 1
     for (let i = 2; i <= N; i++) { const q = a.nodes[i], t = q.t, along = clamp((t - 0.22) / 0.78), pd = norm(sub(a.nodes[Math.min(N, i + 1)].p, a.nodes[i - 1].p)), top = norm(cross(a.side, pd)), sd = norm(cross(top, pd))
-      for (const f of [0, -0.75, 0.75]) { if (f && (i % 2 || ctx.detail < 0.5 || a.depth)) continue; if (!rng.chance(a.depth ? 0.4 : 0.85) || (ctx.detail < 0.5 && i % 2)) continue; const d = norm(add(mul(top, Math.cos(f)), mul(sd, Math.sin(f)))), sink = q.r * 0.92 - Math.min(q.r * 0.92, q.r - cell * 0.5), b = mad(q.p, d, q.r * 0.92 - sink), z = q.r * (f ? 0.16 : 0.24) + sink / PROFILES[stud].at(-1)[1]; if (where(...mad(b, d, z * PROFILES[stud].at(-1)[1])).phase !== a.ph) continue; hold(m, b, UP, () => turned(m, b, d, z, STUD, { sides: 5, paint: v => { m.bind(0, 0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) } })) }
+      for (const f of [0, -0.75, 0.75]) { if (f && (i % 2 || ctx.detail < 0.5 || a.depth)) continue; if (!rng.chance(a.depth ? 0.4 : 0.85) || (ctx.detail < 0.5 && i % 2)) continue; const d = norm(add(mul(top, Math.cos(f)), mul(sd, Math.sin(f)))), sink = Math.max(q.r * 0.08, cell * 0.5), b = mad(q.p, d, skinAt(q.p, d, q.r * 2.5) - sink), z = q.r * (f ? 0.16 : 0.24) + sink / PROFILES[stud].at(-1)[1]; if (where(...mad(b, d, z * PROFILES[stud].at(-1)[1])).phase !== a.ph) continue; spots.push([b, mad(b, d, z * PROFILES[stud].at(-1)[1]), z]); hold(m, b, UP, () => turned(m, b, d, z, STUD, { sides: 5, paint: v => { m.bind(0, 0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) } })) }
       if (t < 0.12 || a.depth > 1 || (a.depth && i % 2) || (ctx.detail < 0.5 && i % 2)) continue
       const nf = ctx.count(3)
-      for (const s of [-1, 1]) for (let k = 0; k < nf; k++) { const off = (k + rng.next()) / nf, qq = lerp(q.p, a.nodes[i - 1].p, off), rr = mix(q.r, a.nodes[i - 1].r, off), d = norm(add(mul(sd, s), mul(top, -0.25 + rng.range(-0.2, 0.3)))), sink = rr * 0.8 - Math.min(rr * 0.8, rr - cell * 0.5), b = mad(mad(qq, sd, s * (rr * 0.8 - sink)), top, -rr * 0.05), z = rr * rng.range(0.07, 0.11) + sink / 8.4; if (where(...mad(b, d, z * 8.4)).phase !== a.ph) continue; hold(m, b, d, () => turned(m, b, d, z, FOOT, { sides: 5, paint: v => { m.bind(0, 0).skin(0.75, 0.8).ink(v > 0.8 ? pal.tip : pal.threadAt(0.2 + v * 0.6)).glow(pal.glow2, (v > 0.8 ? 0.85 : 0.08) * ctx.lit) } })) }
+      for (const s of [-1, 1]) for (let k = 0; k < nf; k++) { const off = (k + rng.next()) / nf, qq = lerp(q.p, a.nodes[i - 1].p, off), rr = mix(q.r, a.nodes[i - 1].r, off), d = norm(add(mul(sd, s), mul(top, -0.25 + rng.range(-0.2, 0.3)))), o = mad(qq, top, -rr * 0.05), e = mul(sd, s), sink = Math.max(rr * 0.2, cell * 0.5), b = mad(o, e, skinAt(o, e, rr * 2.5) - sink), z = rr * rng.range(0.07, 0.11) + sink / 8.4; if (where(...mad(b, d, z * 8.4)).phase !== a.ph) continue; hold(m, b, d, () => turned(m, b, d, z, FOOT, { sides: 5, paint: v => { m.bind(0, 0).skin(0.75, 0.8).ink(v > 0.8 ? pal.tip : pal.threadAt(0.2 + v * 0.6)).glow(pal.glow2, (v > 0.8 ? 0.85 : 0.08) * ctx.lit) } })) }
     }
   } })
-  // Studs in rings over the disc, standing as deep in it as the arms' studs do in them.
-  for (let i = 0, k = ctx.count(36); i < k; i++) { const q = Math.sqrt((i + 0.5) / k), b = i * 2.39996, d = norm([Math.cos(b) * q, 1 - q * 0.55, Math.sin(b) * q]), c = add([0, hd * 0.55, 0], mul(d, Rd * 0.98 - cell * 0.6)); if (q < 0.3) continue; hold(m, c, UP, () => turned(m, c, d, Rd * 0.06 + cell * 0.6 / PROFILES[stud].at(-1)[1], STUD, { sides: 5, paint: v => m.bind(0, 0).flex(0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) })) }
   // The garden on the disc: a few small crowns on short stalks, the tallest in the middle. A stalk is a stem that bends in the water from
   // its foot and carries its crown: it does not stretch on the beat, and as the star walks it and its crown trail together, not apart.
-  const opt = ctx.once('crown', r => crownOptions(r, g, { tendrils: r.int(5, 10), tendrilLength: 1.4, rimSize: 0.06, inner: 0, clear: false, ribs: 18 })), nc = kind === 'brittle' ? 1 : rng.int(2, 6)
-  for (let i = 0; i < nc; i++) { const q = i ? Math.sqrt(i / nc) * 0.6 : 0, b = i * 2.39996 + seed, base = [Math.cos(b) * Rd * q, hd + Rd * 0.72 * (1 - q * q * 0.6), Math.sin(b) * Rd * q], h = H * (i ? rng.range(0.12, 0.28) : rng.range(0.25, 0.45)), d = norm(add(UP, [Math.cos(b) * q * 0.8, 0, Math.sin(b) * q * 0.8])), top = add(mad(base, d, h), [rng.range(-1, 1) * h * 0.1, 0, rng.range(-1, 1) * h * 0.1]), ph = i / nc, pts = curve([add(base, [0, -Rd * 0.1, 0]), mad(base, d, h * 0.5), top], 8), mid = centre(pts); m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(8), radius: t => H * 0.018 * (1.3 - t * 0.5) * (i ? 0.8 : 1), paint: t => m.root(mid(t), d, false).bind(t * 0.9, ph).flex(0).skin(0.5, 0.6).ink(pal.stemAt(0.5 + t * 0.4)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.bind(0.9, ph).flex(0); crown({ ...ctx, rng: rng.fork('g' + i) }, m, frame(top, norm(sub(top, base))), H * (i ? 0.07 : 0.11) * g.tipSize, opt); m.at() }
+  // Crowns sway and trail on their own, so one whose tendrils would reach into another's cup tries another spot, and is left out if none is clear.
+  const opt = ctx.once('crown', r => crownOptions(r, g, { tendrils: r.int(5, 10), tendrilLength: 1.4, rimSize: 0.06, inner: 0, clear: false, ribs: 18 })), nc = kind === 'brittle' ? 1 : rng.int(2, 6), taken = new Set(), gap = H * 0.012, stalks = []
+  const at = (i, k) => Math.floor(m.posA[i * 3 + k] / gap), clear = from => { for (let i = from; i < m.n; i++) if (taken.has(hash(at(i, 0), at(i, 1), at(i, 2)))) return false; return true }
+  const take = from => { for (let i = from; i < m.n; i++) for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) taken.add(hash(at(i, 0) + dx, at(i, 1) + dy, at(i, 2) + dz)) }
+  for (let i = 0; i < nc; i++) for (let k = 0; k < 3; k++) {
+    const from = m.n, lists = [m.solid.length, m.veil.length, m.clear.length], q = i ? Math.sqrt(i / nc) * 0.6 * (1 + k * 0.15) : 0, b = i * 2.39996 + seed + k * 1.1, base = [Math.cos(b) * Rd * q, hd + Rd * 0.72 * (1 - q * q * 0.6), Math.sin(b) * Rd * q], h = H * (i ? rng.range(0.12, 0.28) : rng.range(0.25, 0.45)) * (1 - k * 0.15), d = norm(add(UP, [Math.cos(b) * q * 0.8, 0, Math.sin(b) * q * 0.8])), top = add(mad(base, d, h), [rng.range(-1, 1) * h * 0.1, 0, rng.range(-1, 1) * h * 0.1]), ph = i / nc, pts = curve([add(base, [0, -Rd * 0.1, 0]), mad(base, d, h * 0.5), top], 8), mid = centre(pts)
+    m.at(); tube(m, pts, { keepRoot: true, sides: ctx.sides(8), radius: t => H * 0.018 * (1.3 - t * 0.5) * (i ? 0.8 : 1), paint: t => m.root(mid(t), d, false).bind(t * 0.9, ph).flex(0).skin(0.5, 0.6).ink(pal.stemAt(0.5 + t * 0.4)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.bind(0.9, ph).flex(0); crown({ ...ctx, rng: rng.fork('g' + i) }, m, frame(top, norm(sub(top, base))), H * (i ? 0.07 : 0.11) * g.tipSize, opt); m.at()
+    if (clear(from)) { take(from); stalks.push([pts, H * 0.018 * 1.3 * (i ? 0.8 : 1)]); break }
+    m.n = from; m.solid.length = lists[0]; m.veil.length = lists[1]; m.clear.length = lists[2]
+  }
+  // Studs in rings over the disc, standing as deep in it as the arms' studs do in them. None crowds a garden stalk's foot: a stud rides
+  // the nearest stem, and one that took a stalk for its body would swell with the stalk rather than the disc it sits in. Nor does one stand
+  // where an arm swells up round its flank or against an arm's stud: it beats about its own foot, and would rub against them.
+  const len = PROFILES[stud].at(-1)[1]
+  for (let i = 0, k = ctx.count(36); i < k; i++) {
+    const q = Math.sqrt((i + 0.5) / k), b = i * 2.39996, d = norm([Math.cos(b) * q, 1 - q * 0.55, Math.sin(b) * q]), o = [0, hd * 0.55, 0], c = mad(o, d, skinAt(o, d, Rd * 2) - cell * 0.6), z = Rd * 0.06 + cell * 0.6 / len, u = norm(cross(d, UP)), v = cross(u, d)
+    if (q < 0.3 || stalks.some(([pts, r]) => pts.some((p, j) => j && toSeg(c, pts[j - 1], p) < r + Rd * 0.08 + cell))) continue
+    if ([0.35, 0.7].some(f => [u, v, mul(u, -1), mul(v, -1)].some(w => depth(mad(mad(c, d, z * len * f), w, z * 1.2)) < 0)) || spots.some(([p0, p1, z1]) => [0, 0.5, 1].some(f => toSeg(mad(c, d, z * len * f), p0, p1) < z + z1 + cell * 0.5))) continue
+    hold(m, c, UP, () => turned(m, c, d, z, STUD, { sides: 5, paint: v => m.bind(0, 0).flex(0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) }))
+  }
   m.at()
 }
 
