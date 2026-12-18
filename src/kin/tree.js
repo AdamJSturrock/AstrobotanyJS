@@ -106,7 +106,12 @@ export function growTree(rng, p, budget = { sprays: 420, blades: 2600 }) {
     return l
   }
   /** A point at fraction t of a limb, with its direction. */
-  const at = (l, t) => { const n = l.nodes, x = clamp(t) * (n.length - 1), i = min(n.length - 2, floor(x)), u = x - i, a = n[i], b = n[i + 1]; return { p: add(a.p, mul(sub(b.p, a.p), u)), r: mix(a.r, b.r, u), len: mix(a.len, b.len, u), phase: mix(a.phase, b.phase, u), flex: a.flex === undefined ? 0 : mix(a.flex, b.flex, u), dir: norm(sub(b.p, a.p)), limb: l, t: clamp(t) } }
+  // On the same Catmull-Rom curve the bark draws through the nodes, so what grows from a limb starts on its drawn axis.
+  const at = (l, t) => {
+    const n = l.nodes, x = clamp(t) * (n.length - 1), i = min(n.length - 2, floor(x)), u = x - i, a = n[i], b = n[i + 1], z = n[max(0, i - 1)].p, w = n[min(n.length - 1, i + 2)].p
+    const p = [0, 1, 2].map(j => 0.5 * (2 * a.p[j] + (b.p[j] - z[j]) * u + (2 * z[j] - 5 * a.p[j] + 4 * b.p[j] - w[j]) * u * u + (3 * a.p[j] - z[j] - 3 * b.p[j] + w[j]) * u * u * u))
+    return { p, r: mix(a.r, b.r, u), len: mix(a.len, b.len, u), phase: mix(a.phase, b.phase, u), flex: a.flex === undefined ? 0 : mix(a.flex, b.flex, u), dir: norm(sub(b.p, a.p)), limb: l, t: clamp(t) }
+  }
   const end = l => at(l, 1)
   const taperAt = (radius, t, level) => radius * (level && level < 3 ? 1 + 0.28 * exp(-t * 15) : 1) * (0.027 + 0.973 * pow(1 - t, level ? 0.86 : 0.76))
   const cap = (parent, f = 0.9) => parent * f / 1.28
@@ -405,7 +410,7 @@ export function growTree(rng, p, budget = { sprays: 420, blades: 2600 }) {
   // Too many shoots for the detail asked: keep an even share and let each kept one carry more.
   const thin = (list, most) => { if (list.length <= most) return { list, boost: 1 }; const keep = [], step = list.length / most; for (let x = rnd() * step; x < list.length; x += step) keep.push(list[floor(x)]); return { list: keep, boost: list.length / keep.length } }
   const S = thin(sprays, budget.sprays), H = thin(hangs, max(4, Math.round(budget.sprays / 12)))
-  for (const s of S.list) (s.at.limb.kids ??= []).push(s.at.t) // twigs, too, start inside a ring
+  for (const s of [...S.list, ...H.list]) (s.at.limb.kids ??= []).push(s.at.t) // twigs and hanging things, too, start inside a ring
   return { limbs, roots, trunk, leaders, sprays: S.list, boost: S.boost, blades, hangs: H.list, height: top, length: L, plan: p, wind: W }
 }
 

@@ -125,15 +125,16 @@ const TYPES = {
 }
 // Lit beads along the edge.
 function beads(L) {
-  const { ctx, m, o, a, size, f } = L, n = 2 + Math.round(a * 4), w = W[o.type] ?? W.simple
+  const { ctx, m, o, a, size, f } = L, n = 2 + Math.round(a * 3), w = W[o.type]
   for (let i = 0; i < n; i++) {
-    const v = 0.25 + 0.65 * (i + 0.5) / n, s = i % 2 ? 1 : -1, x = s * Math.min(0.45, (typeof w === 'function' ? w(v, o, s) : 0.3) * (o.width ?? 1)), p = [f.o[0] + (f.x[0] * x + f.y[0] * (0.1 + v)) * size, f.o[1] + (f.x[1] * x + f.y[1] * (0.1 + v)) * size, f.o[2] + (f.x[2] * x + f.y[2] * (0.1 + v)) * size]
+    // Along the margin of a blade drawn about its midrib; on round, compound and needle leaves along the midrib or stalk, where there is leaf.
+    const edge = !!W[o.type], v = 0.25 + 0.65 * (i + 0.5) / n, s = i % 2 ? 1 : -1, x = edge ? s * Math.min(0.45, w(v, o, s) * (o.width ?? 1)) : 0, y = (0.1 + v) * Math.min(1, (TIP[o.type] ?? 1) * 0.92), p = [f.o[0] + (f.x[0] * x + f.y[0] * y) * size, f.o[1] + (f.x[1] * x + f.y[1] * y) * size, f.o[2] + (f.x[2] * x + f.y[2] * y) * size]
     m.at(WORLD); m.anchor(o.pivot ?? f.o, o.axis ?? f.y)
     turned(m, p, norm(add(f.z, [f.x[0] * s * 0.5, f.x[1] * s * 0.5, f.x[2] * s * 0.5])), size * 0.035 * (0.8 + a * 0.6), PIP, { sides: 4, paint: t => m.flex(L.k * size, mix(L.a0, L.a1, v), L.ph).skin(0.6, 0.8).ink(ctx.pal.nubAt(0.5 + t * 0.5)).glow(ctx.pal.glow2, 0.85 * ctx.lit) })
   }
 }
 // How far along +y each leaf type ends, in leaf lengths: where a crystal tip stands.
-const TIP = { simple: 1.1, lobed: 1.1, toothed: 1.1, heart: 1.05, palmate: 0.88, peltate: 0.56, fan: 0.86, compound: 1.33, pinnate: 0.98, needle: 0.88, scale: 1, frond: 1, blade: 0.97 }
+const TIP = { simple: 1.1, lobed: 1.1, toothed: 1.1, heart: 1.05, palmate: 0.88, peltate: 0.56, fan: 0.8, compound: 1.33, pinnate: 0.98, needle: 0.88, scale: 1, frond: 1, blade: 0.97 }
 const PIP = [[0, 0], [0.9, 0.45], [0.9, 1.35], [0, 1.8]]
 /** The plant's own space as a frame that holds the pivot (at() treats the bare default as letting go). */
 export const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }

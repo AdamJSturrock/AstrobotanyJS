@@ -64,7 +64,7 @@ function foliage(ctx, m, T, sp, A) {
   const alien = LEAF_ALIENS[pick(LEAF_ALIENS.length, g.leafAlien)], amount = clamp(A * (0.5 + (g.leafAmount ?? 0.5)) * 1.1), kind = FOLIAGE_KINDS[pick(FOLIAGE_KINDS.length, g.kinLeaves)]
   const swap = kind === 'leaves' ? 0 : smooth(0.15, 0.8, A), organ = FOLIAGE[kind], tipSize = g.tipSize ?? 1, leafScale = (g.leafScale ?? 1) * (g.coverLength ?? 1)
   const twig = blend(hex(sp.colours[3]), pal.stemAt(0.8), 0.3 + 0.6 * A), flowering = sp.kind === 'flowering' || sp.shape === 'bloom', bloomy = sp.shape === 'bloom' ? 0.75 : flowering ? 0.35 : 0
-  const leaves = T.sprays.length * 4 + T.blades.length, trim = clamp(400 / Math.max(1, leaves), 0.1, 1)
+  const leaves = T.sprays.length * 4 + T.blades.length, trim = clamp(300 / Math.max(1, leaves), 0.1, 1)
   const opts = (v0, v1, phase, extra) => ({ type, alien, amount, width, extra: trim, colour: (v, x) => C.ramp(clamp(0.15 + v * 0.55 + Math.abs(x) * 0.2 + extra.tone)), sway: extra.sway, phase, along0: v0, along1: v1, glow: 0.55 + 0.55 * A, ...extra })
   // Shoots: a twig, and along it a few leaves, each standing in for the many the source recipe hangs there.
   const per = Math.max(1, Math.min(4, Math.round(ctx.count(4) * clamp(40 / (COST[type] ?? 40), 0.4, 1.2)))), fill = 17 * (sp.density ?? 1) * T.boost / per
@@ -162,12 +162,12 @@ export function defineKin(species, extra = {}) {
   const s = (v, lo, hi, k = 0.25) => [clamp(v * (1 - k), lo, hi), clamp(v * (1 + k), lo, hi)], girth = sp.r / sp.h, leaf = leafIndex(sp)
   return defineFamily({
     id: kinId(species), habitat: BIOMES[sp.biome] ?? 'canopy', echo: `${species} (${sp.latin})`,
-    height: [+(sp.h * 0.65).toFixed(1), +(sp.h * 1.3).toFixed(1)], tip: { lantern: 3, sac: 2, anemone: 2 },
+    height: [+(sp.h * 0.65).toFixed(1), +(sp.h * 1.3).toFixed(1)], tip: { lantern: 3, anemone: 2 },
     genes: {
       girth: s(girth, 0.01, 0.2, 0.2), spread: s(sp.spread, 0.05, 1, 0.3), droop: [clamp(sp.droop - 0.25, -1, 1), clamp(sp.droop + 0.3, -1, 1)], lean: [0, Math.max(0.12, sp.lean * 1.6)], flare: s(sp.flare / 1.3, 0, 1, 0.35),
       arms: [5.2, 8.8], tiers: [1.5, 2.5], wander: [0.2, 0.75], coverDensity: [0.75, 1.25], coverLength: [0.85, 1.2], tipSize: [0.75, 1.35], hang: [-0.6, 1],
       alien: [0, 1], kinLeaves: [0, 8], kinBark: [0, 6], kinHang: [0, 6], kinCoil: [0, 1], leafType: [leaf, leaf + 0.99], leafAlien: [0, 8], leafAmount: [0.2, 0.9], leafScale: [0.85, 1.2],
-      rootCount: [4, 9], rootReach: [0.5, 1.1], ...extra.genes,
+      ...extra.genes,
     },
     headSize: 0.04, skins: { plain: 4, mottled: 3, marbled: 1, spotted: 1 }, nouns: extra.nouns ?? ['wood', 'crown', 'bough'], ...extra, kin: species,
     build: (ctx, m) => buildKin(ctx, m, sp),

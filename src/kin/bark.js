@@ -3,7 +3,7 @@
 // tube and as colour; its furrows hold a little light even at alien 0. Alien barks: lattice (a net of crossing strands round a lit core),
 // ribs (deep twisted flutes, lit in the grooves), glass (a clear skin with lit vessels climbing inside), flesh (swollen, wet, soft),
 // veins (Earth bark split by a net of light). Derived in part from ProcThreeTree (MIT, see THIRD_PARTY.md): bark kinds, flare, buttresses.
-import { add, curve, mix, mul, smooth, TAU } from '../core/math.js'
+import { add, mix, mul, smooth, TAU } from '../core/math.js'
 import { blend, hex } from '../core/color.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { frames, surface, tube } from '../core/shapes.js'
@@ -78,17 +78,24 @@ export function barkTree(ctx, m, T, o) {
 }
 
 /**
+ * Points along a limb, each [x, y, z, r, flex, phase, t], on the Catmull-Rom curve through its nodes: evenly spaced, plus one wherever
+ * another limb or a shoot grows out of it, plus a closed point hidden inside the parent at its foot.
+ */
+function samples(ctx, l, dense, thin = false) {
+  const N = l.nodes.length, n = Math.max(thin && !l.kids ? 2 : 4, Math.round((N - 1) * dense * ctx.fine)), kids = (l.kids ?? []).filter(t => t > 0.004 && t < 0.996)
+  const ts = [...Array.from({ length: n + 1 }, (_, k) => k / n).filter(t => !kids.some(c => Math.abs(c - t) < 0.3 / n)), ...kids].sort((a, b) => a - b)
+  const data = l.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), at = t => { const f = Math.min(t * (N - 1), N - 1 - 1e-6), k = Math.floor(f), u = f - k, a = data[Math.max(0, k - 1)], b = data[k], c = data[k + 1], d = data[Math.min(N - 1, k + 2)]; return b.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)) }
+  const pts = ts.map(at)
+  if (l.from || l.kind === 'root') { const a = pts[0], b = pts[1], d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, k = a[3] * 0.6 / d; pts.unshift([a[0] - (b[0] - a[0]) * k, a[1] - (b[1] - a[1]) * k, a[2] - (b[2] - a[2]) * k, 0, ...a.slice(4)]) }
+  return pts
+}
+
+/**
  * A tube along a limb, like limbTube, with one more ring wherever another limb grows out of it: each child then starts inside a ring
  * of its parent instead of between two, and the join stays closed at any detail.
  */
 export function kinTube(ctx, m, l, { sides = 10, dense = 2, section, color, glow, cap = 'round', twist = 0 } = {}) {
-  const N = l.nodes.length, n = Math.max(sides <= 3 ? 2 : 4, Math.round((N - 1) * dense * ctx.fine)), kids = l.depth < 2 ? (l.kids ?? []).filter(t => t > 0.004 && t < 0.996) : []
-  const ts = [...Array.from({ length: n + 1 }, (_, k) => k / n).filter(t => !kids.some(c => Math.abs(c - t) < 0.3 / n)), ...kids].sort((a, b) => a - b)
-  const data = l.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), at = t => { const f = Math.min(t * (N - 1), N - 1 - 1e-6), k = Math.floor(f), u = f - k, a = data[Math.max(0, k - 1)], b = data[k], c = data[k + 1], d = data[Math.min(N - 1, k + 2)]; return b.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)) }
-  const pts = ts.map(at)
-  // A limb that grows out of another starts in a point hidden inside it, so its foot is closed.
-  if (l.from || l.kind === 'root') { const a = pts[0], b = pts[1], d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, k = a[3] * 0.6 / d; pts.unshift([a[0] - (b[0] - a[0]) * k, a[1] - (b[1] - a[1]) * k, a[2] - (b[2] - a[2]) * k, 0, ...a.slice(4)]) }
-  const fs = frames(pts.map(q => q.slice(0, 3))), rowOf = new Map(fs.map((f, i) => [f.t, i])), row = t => pts[rowOf.get(t) ?? Math.round(t * (pts.length - 1))], up = l.dir ?? [0, 1, 0]
+  const pts = samples(ctx, l, dense, sides <= 3), fs = frames(pts.map(q => q.slice(0, 3))), rowOf = new Map(fs.map((f, i) => [f.t, i])), row = t => pts[rowOf.get(t) ?? Math.round(t * (pts.length - 1))], up = l.dir ?? [0, 1, 0]
   m.at()
   tube(m, fs, {
     sides: ctx.sides(sides), cap, keepRoot: true, section, twist, radius: t => row(t)[3],
@@ -96,19 +103,17 @@ export function kinTube(ctx, m, l, { sides = 10, dense = 2, section, color, glow
   })
 }
 
-/** Points of a limb resampled, each [x, y, z, r, flex, phase, t]. */
-const rows = (ctx, l, k) => curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(4, Math.round((l.nodes.length - 1) * k * ctx.fine)))
 
 /** A clear limb: lit vessels wind up inside a glass skin. */
 function glassLimb(ctx, m, l, b, woodAt) {
-  const raw = rows(ctx, l, 1.2), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth ? 2 : 3, tw = 3
+  const raw = samples(ctx, l, 1.2), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth ? 2 : 3, tw = 3
   for (let i = 0; i < n; i++) tube(m, fs.map((f, j) => { const a = i / n * TAU + tw * f.t * TAU * 0.5, r = raw[j][3] * 0.45; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) }), { keepRoot: true, sides: ctx.sides(5), radius: t => row(t)[3] * 0.16, paint: t => { const q = row(t); m.skin(0.5, 0.7).root(q, up, false).bind(q[4], q[5]).flex(0).ink(ctx.pal.discAt(0.3 + 0.6 * q[6])).glow(i % 2 ? ctx.pal.glow2 : ctx.pal.glow, 0.8 * ctx.lit) } })
   surface(m.at(), ctx.sides(l.depth ? 10 : 18), raw.length - 1, (u, v) => { const j = Math.round(v * (raw.length - 1)), f = fs[j], a = u * TAU, r = raw[j][3] * (1 + 0.04 * Math.sin(a * 5 + v * 9)); return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) },
     { loop: true, glass: true, paint: (u, v, p) => { const q = row(v); m.skin(0.85, 0.95, 0.15).root(q, up, false).bind(q[4], q[5]).flex(0).glow().ink(woodAt(q[6], l.depth).map((x, i) => mix(x, ctx.pal.rim[i], 0.5)), ctx.ground(p)) } })
 }
 /** A net of strands crossing round a dim lit core. */
 function latticeLimb(ctx, m, l, b, woodAt) {
-  const raw = rows(ctx, l, 1.6), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth === 0 ? 6 : 4, L = fs.length_
+  const raw = samples(ctx, l, 1.6), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth === 0 ? 6 : 4, L = fs.length_
   tube(m, fs.map(f => f.o), { keepRoot: true, sides: ctx.sides(8), radius: t => row(t)[3] * 0.5, paint: t => { const q = row(t); m.skin(0.6, 0.6).root(q, up, false).bind(q[4], q[5]).flex(0).ink(ctx.pal.discAt(0.3 + 0.5 * q[6])).glow(ctx.pal.glow, 0.55 * ctx.lit) } })
   for (const dir of [-1, 1]) for (let i = 0; i < n; i++) {
     const path = fs.map((f, j) => { const a = i / n * TAU + dir * f.t * L / (raw[0][3] * 3.2), r = raw[j][3] * 0.92; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) })
