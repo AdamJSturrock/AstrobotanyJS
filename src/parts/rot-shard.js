@@ -105,7 +105,9 @@ STEMS.roots = (ctx, m, sk) => {
     const raw = curve(l.nodes.map(q => [...q.p, q.r, q.flex, q.phase, q.t]), Math.max(6, Math.round(l.nodes.length * 2 * ctx.fine))), fs = frames(raw.map(p => p.slice(0, 3))), k = rng.int(2, 4), tw = rng.range(0.8, 2.2) * rng.sign()
     for (let i = 0; i < k; i++) {
       const ph = rng.range(0, TAU), path = fs.map((f, j) => { const a = ph + tw * f.t * TAU + 0.4 * Math.sin(f.t * 9 + i), r = raw[j][3] * 0.78; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) })
-      tube(m, path, { keepRoot: true, sides: ctx.sides(6), cap: 'round', radius: t => raw[Math.round(t * (raw.length - 1))][3] * 0.38 * (1 + 0.35 * Math.sin(t * 13 + i * 2)), paint: (t, a, p) => { const q = raw[Math.round(t * (raw.length - 1))]; m.root(q, UP, false).bind(q[4], q[5]).flex(0).glow().ink(C.root(0.15 + 0.7 * q[6]), ctx.ground(p) * (0.7 + 0.3 * Math.sin(a))) } })
+      // The tube runs by length along the cord: find the cord point, and so the limb point it winds round, by length too.
+      const T = [0]; for (let j = 1; j < path.length; j++) T.push(T[j - 1] + len(sub(path[j], path[j - 1]))); const at = t => { let j = 0; while (j < T.length - 1 && T[j + 1] / T[T.length - 1] < t) j++; return raw[j] }
+      tube(m, path, { keepRoot: true, sides: ctx.sides(6), cap: 'round', radius: t => at(t)[3] * 0.38 * (1 + 0.35 * Math.sin(t * 13 + i * 2)), paint: (t, a, p) => { const q = at(t); m.root(q, UP, false).bind(q[4], q[5]).flex(0).glow().ink(C.root(0.15 + 0.7 * q[6]), ctx.ground(p) * (0.7 + 0.3 * Math.sin(a))) } })
     }
     // Root hairs near the foot, swelling with their limb like the cords.
     for (let i = 0, n = ctx.count(30); i < n; i++) { const t = rng.range(0, 0.4), q = raw[Math.round(t * (raw.length - 1))], f = fs[Math.round(t * (fs.length - 1))], a = rng.range(0, TAU), d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); m.bind(q[4], q[5]); turned(m, mad(f.o, d, q[3] * 0.95), norm(add(d, [0, -0.4, 0])), q[3] * 0.06, [[1, 0], [0.5, 5], [0, 10]], { sides: 3, paint: v => m.root(q, UP, false).ink(C.root(0.3 + 0.4 * v), 0.6 + 0.4 * v) }) }

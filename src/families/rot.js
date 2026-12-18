@@ -11,7 +11,7 @@ import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.j
 import { crystal, runners, shardOptions } from '../parts/rot-shard.js'
 import { HEAD_ROOM, orbColours, orbOptions, seed, web } from '../parts/rot-orb.js'
 import { headBall, murmurColours, murmurOpts } from '../parts/rot-murmur.js'
-import '../parts/rot-wyrm.js'
+import { axisOf, wyrmRadius } from '../parts/rot-wyrm.js'
 import { curve } from '../core/math.js'
 import { tube as tubeAlong } from '../core/shapes.js'
 import { surface } from '../core/shapes.js'
@@ -280,13 +280,19 @@ defineFamily({
   build(ctx, m) {
     const sk = stock.skeleton(ctx), size = ctx.g.tipSize ?? 1, rng = ctx.fork('gardens').rng, H = ctx.height
     stock.stem(ctx, m, sk)
-    // Gardens on the backs of the big roots, where they run level enough to hold soil.
-    const spots = []
-    for (const l of sk.limbs.filter(l => !l.depth)) for (let i = 2; i < l.nodes.length - 2; i++) { const a = l.nodes[i - 1], b = l.nodes[i + 1], d = norm(sub(b.p, a.p)); if (Math.abs(d[1]) < 0.55 && l.nodes[i].p[1] > l.nodes[i].r) spots.push(l.nodes[i]) }
+    // Gardens on the backs of the big roots, where they run level enough to hold soil and no other root passes close.
+    const spots = [], clear = (l, n) => sk.limbs.every(k => k === l || k.nodes.every(o => len(sub(o.p, n.p)) > o.r + n.r + H * 0.2))
+    for (const l of sk.limbs.filter(l => !l.depth)) for (let i = 2; i < l.nodes.length - 2; i++) { const a = l.nodes[i - 1], b = l.nodes[i + 1], d = norm(sub(b.p, a.p)); if (Math.abs(d[1]) < 0.55 && l.nodes[i].p[1] > l.nodes[i].r && clear(l, l.nodes[i])) spots.push({ ...l.nodes[i], along: d, limb: l }) }
     const n = Math.min(spots.length, Math.round(rng.range(2, 6) * (ctx.g.coverDensity ?? 1))), gardens = []
     for (let i = 0; i < n; i++) gardens.push(spots.splice(rng.int(0, spots.length - 1), 1)[0])
     ctx.load = share(ctx, [...gardens.map(() => H * 0.08), ...sk.tips.map(() => H * 0.04)], 6)
-    gardens.forEach((q, i) => { m.bind(q.flex, q.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('garden' + i), m, frame(mad(q.p, UP, q.r * 1.02), UP), H * rng.range(0.1, 0.16) * size, null) })
-    sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('tipgarden' + i), m, frame(mad(t.p, t.dir, t.r * 0.5), steer(t.dir, UP, 0.6)), H * 0.06 * size, t) })
+    // Each garden lies along its root, on the skin itself, and knows how the root curves away under it.
+    gardens.forEach((q, i) => { const r = wyrmRadius(ctx, q.p, q.r); m.bind(q.flex, q.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('garden' + i), m, frame(mad(q.p, UP, r), UP, q.along), H * rng.range(0.1, 0.16) * size, { bed: r, axis: axisOf(q.limb) }) })
+    // A garden on a free tip is as big as the room the rest of the root leaves it: a hook curls back close round its own tip.
+    sk.tips.forEach((t, i) => {
+      const r = wyrmRadius(ctx, t.p, t.r) * 0.45, end = t.node.len, room = Math.min(...sk.limbs.flatMap(l => l.nodes.filter(n => l !== t.limb || end - n.len > H * 0.15).map(n => len(sub(n.p, t.p)) - wyrmRadius(ctx, n.p, n.r))), 1e9)
+      const g = ctx.fork('tipgarden' + i); if (room * 0.7 < H * 0.02) return // curled right against itself: no room
+      m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](g, m, frame(t.p, steer(t.dir, UP, 0.6)), Math.min(H * 0.06 * size, room * 0.7), { ...t, bed: r, round: true, axis: axisOf(t.limb) })
+    })
   },
 })
