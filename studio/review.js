@@ -1,12 +1,12 @@
 // The Review wall: shelves of live plants, same size, same light, to compare and judge.
 import { cross, FAMILIES, HABITATS, resolve, speciesOf, vary } from '../src/index.js'
 import { createPlant } from '../src/three/plant.js'
-import { $, button, el, metres, say, seed } from './dom.js'
+import { $, button, el, metres, put, say, seed } from './dom.js'
 import { forget, growLater } from './growers.js'
 import { bare, judge, judged, MEANS, note, verdictOf, VERDICTS } from './store.js'
 
 /** marks() opens Your marks; back() returns to the plant being grown. */
-export function review({ stage, open, current, world, marks: showMarks, back }) {
+export function review({ stage, open, current, world, marks: showMarks, back, onState }) {
   const here = g => { const w = world(); return w ? speciesOf(w, g.seed, g.family ? { family: g.family } : {}) : g }
   const SETS = {
     world: ['This world', n => Array.from({ length: n }, () => ({ seed: seed() }))],
@@ -24,7 +24,7 @@ export function review({ stage, open, current, world, marks: showMarks, back }) 
     const mine = ++run; forget(); const list = SETS[pick.set][1](pick.n).map(g => ['weak', 'good', 'vary', 'cross'].includes(pick.set) ? resolve(g) : resolve(here(g))); at = 0
     cells = list.map((g, i) => ({ g, i, dom: cell(g, i) })); box.replaceChildren(...cells.map(c => c.dom)); box.classList.toggle('empty', !list.length)
     stage.openWall(list.length, spots => spots.forEach((s, i) => { const d = cells[i]?.dom; if (!d) return; const off = s.y < -20 || s.y - s.h > innerHeight + 40; d.hidden = off; if (!off) d.style.cssText = `transform:translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h * 0.86).toFixed(1)}px);width:${s.w.toFixed(1)}px;height:${(s.h * 0.98).toFixed(1)}px` }))
-    draw(); focus(0, false); if (!list.length) return say('Nothing marked yet')
+    draw(); onState?.({ ...pick }); focus(0, false); if (!list.length) return say('Nothing marked yet')
     let done = 0; await Promise.all(list.map((g, i) => growLater(g, { detail: list.length > 30 ? 0.28 : 0.4 }).then(d => { if (mine !== run) return; stage.place(i, createPlant(d)); cells[i].dom.classList.add('ready'); cells[i].dom.querySelector('.size').textContent = metres(d.height); if (++done % 6 === 0) count(done, list.length) }, e => { if (mine !== run) return; console.error(g, e); cells[i].dom.classList.add('failed'); cells[i].dom.querySelector('.size').textContent = 'Did not grow' })))
     if (mine === run) count(done, list.length)
   }
@@ -41,11 +41,11 @@ export function review({ stage, open, current, world, marks: showMarks, back }) 
     const set = el('select', { 'aria-label': 'What to review', onchange: () => { pick.set = set.value; fill() } }, ...Object.entries(SETS).map(([k, [t]]) => el('option', { value: k, textContent: t, selected: k === pick.set })))
     const fam = el('select', { 'aria-label': 'Family', onchange: () => { pick.family = fam.value; fill() } }, ...Object.entries(HABITATS).map(([h, t]) => { const fs = [...FAMILIES.values()].filter(f => f.habitat === h); return fs.length ? el('optgroup', { label: t }, ...fs.map(f => el('option', { value: f.id, textContent: f.name, selected: f.id === pick.family }))) : null }))
     const num = el('select', { 'aria-label': 'How many', onchange: () => { pick.n = +num.value; fill() } }, ...[12, 24, 48, 96].map(n => el('option', { value: n, textContent: `${n} plants`, selected: n === pick.n })))
-    bar.replaceChildren(set, pick.set === 'family' ? fam : '', pick.set === 'all' ? '' : num, button(['weak', 'good'].includes(pick.set) ? 'Refresh' : 'New seeds', fill, { className: 'main', title: 'R' }), el('span', { className: 'count', textContent: '' }), el('span', { className: 'keys', textContent: 'Arrows move. G good, W weak, B broken. Enter edits.' }), button('Your marks', showMarks, { title: 'Every plant you have marked, with your notes (M)' }), button('Back to the plant', back, { title: 'Escape' }))
+    put(bar, set, pick.set === 'family' ? fam : null, pick.set === 'all' ? null : num, button(['weak', 'good'].includes(pick.set) ? 'Refresh' : 'New seeds', fill, { className: 'main', title: 'R' }), el('span', { className: 'count', textContent: '' }), el('span', { className: 'keys', textContent: 'Arrows move. G good, W weak, B broken. Enter edits.' }), button('Back', back, { title: 'Back to the plant (Escape)' }))
   }
-  box.addEventListener('wheel', e => { e.preventDefault(); stage.scroll(-e.deltaY) }, { passive: false }); let drag = null; box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') drag = e.clientY }); box.addEventListener('pointermove', e => { if (drag !== null) { stage.scroll(e.clientY - drag); drag = e.clientY } }); addEventListener('pointerup', () => drag = null)
+  box.addEventListener('wheel', e => { e.preventDefault(); stage.scroll(-e.deltaY) }, { passive: false }); let drag = null; box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !e.target.closest('button, input')) drag = e.clientY }); box.addEventListener('pointermove', e => { if (drag !== null) { stage.scroll(e.clientY - drag); drag = e.clientY } }); addEventListener('pointerup', () => drag = null)
   return {
-    fill, show(set, family) { if (set) pick.set = set; if (family) pick.family = family; return fill() }, close() { run++; forget(); box.replaceChildren(); cells = []; stage.closeWall() }, get family() { return pick.set === 'family' ? pick.family : null },
+    fill, show(set, family) { if (set) pick.set = set; if (family) pick.family = family; return fill() }, close() { run++; forget(); box.replaceChildren(); cells = []; stage.closeWall() }, get family() { return pick.set === 'family' ? pick.family : null }, get state() { return { ...pick, selected: cells[at]?.g ?? null } },
     key(e) { const n = stage.columns, k = { ArrowRight: () => focus(at + 1), ArrowLeft: () => focus(at - 1), ArrowDown: () => focus(at + n), ArrowUp: () => focus(at - n), g: () => rate(at, 'good'), w: () => rate(at, 'weak'), b: () => rate(at, 'broken'), r: fill, Enter: () => cells[at] && open(cells[at].g) }[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) { e.preventDefault(); k() } return !!k },
   }
 }

@@ -1,7 +1,7 @@
 // The editor panel: what the plant is made of, and every dial.
 import { evolve, FAMILIES, genesOf, PALETTES } from '../src/index.js'
 import { SEASONS } from '../src/motion.js'
-import { $, button, el, metres, pretty, seed, tile } from './dom.js'
+import { $, button, el, metres, pretty, put, seed, tile } from './dom.js'
 import { bare } from './store.js'
 import { PART, partPic } from './parts.js'
 
@@ -13,7 +13,7 @@ export const pins = new Set()
 export const keep = new Set()
 const HOLD = { shape: ['structure'], tips: ['crowns'], cover: ['cover'], growth: ['growth'], roots: ['growth'], colour: ['pigment', 'skin'] }, held = g => HOLD[g] ?? ['temper']
 
-/** api: { genome(), plant(genome, opts), stage, stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i), download(), copyLink(), copyCode(), picture() } */
+/** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i) } */
 export function drawEditor(api) {
   const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f), stock = !f.build
   const change = (part, opts) => api.plant({ ...bare(G), ...part }, { frame: false, ...opts })
@@ -32,10 +32,9 @@ export function drawEditor(api) {
   // A family with its own build shows only the shape genes it sets; temperament, touch and any new group show for every plant.
   const ids = [...new Set([...Object.keys(GROUPS), ...Object.values(genes).map(g => g.group)])], groups = ids.map(id => [id, GROUPS[id] ?? pretty(id)]).map(([id, title]) => { const list = Object.entries(genes).filter(([, g]) => g.group === id && (stock || g.set || !BUILT.includes(id))), parts = Object.keys(PART).filter(k => PART[k][2] === id && usable(k)); return list.length || parts.length ? fold(title, id, ...parts.map(choice), ...(id === 'shape' ? [slider('Height', 0.2, 40, G.height, 0.1, (v, draft) => change({ height: v }, { frame: true, record: !draft, draft }), { key: 'height' })] : []), ...list.map(([k, g]) => gene(k, g))) : null })
   const now = api.stats()
-  root.replaceChildren(
+  put(root,
     el('p', { className: 'stats', textContent: `${(now.triangles / 1000).toFixed(0)}k triangles, ${metres(now.height)} tall, seed ${G.seed}` }), ...groups.filter(Boolean),
     fold('Colour', 'colour', el('div', { className: 'palettes' }, ...Object.entries(PALETTES).map(([name, p]) => button('', () => change({ palette: name, hue: 0 }), { title: name, 'aria-label': name, 'aria-pressed': String(name === G.palette) })).map((b, i) => { const p = Object.values(PALETTES)[i]; b.append(...['base', 'stem', 'disc', 'rim', 'glow'].map(k => { const s = el('i'); s.style.background = p[k]; return s })); return b })), slider('Hue', -180, 180, G.hue, 1, (v, draft) => change({ hue: v }, { record: !draft, draft }), { key: 'palette', reset: 0 }), choice('skin')),
-    fold('Age and season', null, slider('Age', 0.02, 1, api.age(), 0.01, v => api.setAge(v), { reset: 1 }), slider('Season', 0, 4, api.season(), 0.01, v => api.setSeason(v), { reset: 1 }), el('div', { className: 'row' }, button('Watch it grow', api.sprout), ...SEASONS.map((s, i) => button(s, () => api.glide(i))))),
-    el('div', { className: 'row takes' }, button('Download GLB', api.download), button('Save picture', api.picture), button('Copy link', api.copyLink), button('Copy code', api.copyCode)))
+    fold('Age and season', null, slider('Age', 0.02, 1, api.age(), 0.01, v => api.setAge(v), { reset: 1 }), slider('Season', 0, 4, api.season(), 0.01, v => api.setSeason(v), { reset: 1 }), el('div', { className: 'row' }, button('Watch it grow', api.sprout), ...SEASONS.map((s, i) => button(s, () => api.glide(i))))))
   pane.scrollTop = top
 }

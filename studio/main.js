@@ -2,7 +2,7 @@ import { evolve, FAMILIES, PALETTES, PLANETS, randomPlanet, resolve, speciesOf, 
 import { createPlant, setAge } from '../src/three/plant.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
-import { $, button, el, say, seed } from './dom.js'
+import { $, button, el, icon, iconButton, put, say, seed } from './dom.js'
 import { growNow } from './growers.js'
 import { bare, decode, encode, judge, marks, MEANS, note, onVerdict, verdictOf, VERDICTS } from './store.js'
 import { drawGuide } from './guide.js'
@@ -12,7 +12,15 @@ import { showMarks } from './marks.js'
 
 const past = [], ahead = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, W = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
+let G = null, W = null, stage, wall, guide, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
+
+// Responsive breakpoints shared with studio.css: drawers below 900 px (or short phone landscape), single-row dock on portrait tablets.
+const compact = matchMedia('(max-width: 900px), (max-width: 960px) and (max-height: 540px) and (orientation: landscape)')
+const tablet = matchMedia('(min-width: 701px) and (max-width: 900px) and (min-height: 541px)')
+const landscape = matchMedia('(max-width: 960px) and (max-height: 540px) and (orientation: landscape)')
+const DRAWERS = ['guide', 'edit', 'dock']
+const dockIsDrawer = () => compact.matches && !tablet.matches
+const isOpen = id => $(id).classList.contains('open')
 
 // ---- growing the plant on show
 async function plant(genome, { frame = true, record = true, draft = false } = {}) {
@@ -33,102 +41,306 @@ function label() {
   $('latin').textContent = G.name.latin; $('common').textContent = `${G.name.common}, ${f.name.toLowerCase()}`; $('about').textContent = f.about
   for (const [k, v] of [['--a', p.disc], ['--b', p.glow], ['--c', p.rim]]) document.documentElement.style.setProperty(k, v); verdict()
 }
-// Marks sort the plants that work from the ones that do not: each button says so, and a weak or broken one asks why.
+// Marks sort the plants that work from the ones that do not: each button shows this plant's mark, and a weak or broken one asks why.
 function verdict() {
-  const v = G && verdictOf(G), n = marks().length, why = v && v.verdict !== 'good' ? el('input', { type: 'text', className: 'why', value: (v.note ?? '').trim(), placeholder: 'What is wrong? (optional)', 'aria-label': 'What is wrong with this plant?', onkeydown: e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }, onchange: e => note(G, e.target.value) }) : null
-  $('verdict').replaceChildren(...Object.entries(VERDICTS).map(([k, t]) => button(t, () => { judge(G, k); verdict() }, { className: k, title: `${MEANS[k]} (${k[0].toUpperCase()})`, 'aria-pressed': String(v?.verdict === k) })), button(n ? `Your marks (${n})` : 'Your marks', openMarks, { className: 'tomarks', title: 'Every plant you have marked, with your notes (M)' }), why)
+  const v = G && verdictOf(G), n = marks().length
+  const why = v?.verdict && v.verdict !== 'good' ? el('input', { type: 'text', className: 'why', value: (v.note ?? '').trim(), placeholder: 'What is wrong? (optional)', 'aria-label': 'What is wrong with this plant?', onkeydown: e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }, onchange: e => note(G, e.target.value) }) : null
+  put($('verdict'),
+    ...Object.entries(VERDICTS).map(([k, t]) => button(t, () => { judge(G, k); verdict(); drawDock() }, { className: k, title: `${MEANS[k]} (${k[0].toUpperCase()})`, 'aria-pressed': String(v?.verdict === k) })),
+    n ? button(`Your marks (${n})`, openMarks, { className: 'tomarks', title: 'Every plant you have marked, with your notes (M)' }) : null,
+    why)
 }
 const openMarks = () => showMarks({ open: openPlant, review: () => setMode('review', 'weak') })
 const panel = () => { if (mode === 'grow') drawEditor(editorApi) }
-const editorApi = {
-  genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
-  async download() { say('Packing the plant'); const [{ exportGLB }, d] = await Promise.all([import('../src/three/export.js'), growNow(G, { detail: DETAIL[detail] })]); save(URL.createObjectURL(await exportGLB(d)), 'glb') },
-  async picture() { save(await stage.snapshot(0, true), 'png') },
-  copyLink: () => navigator.clipboard.writeText(location.href).then(() => say('Link copied')), copyCode: () => navigator.clipboard.writeText(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}))`).then(() => say('Code copied')),
-}
-const save = (href, ext) => { el('a', { href, download: `${G.name.latin.toLowerCase().replace(/\s+/g, '-')}.${ext}` }).click(); if (href.startsWith('blob')) setTimeout(() => URL.revokeObjectURL(href), 5000) }
+const editorApi = { genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i } }
 
-// ---- view toolbar
+// ---- actions dock (fixed bottom-right on desktop, single row on portrait tablets, action sheet on phones)
+const copy = (text, ok) => navigator.clipboard?.writeText(text).then(() => say(ok), () => say('Could not copy'))
+const save = (href, ext, stem) => {
+  const name = (stem ?? G?.name.latin ?? 'plant').toLowerCase().replace(/\s+/g, '-')
+  el('a', { href, download: `${name}.${ext}` }).click()
+  if (href.startsWith('blob')) setTimeout(() => URL.revokeObjectURL(href), 5000)
+}
+async function downloadGLB() {
+  if (!G || packing) return; packing = true; say('Packing the plant')
+  try { const [{ exportGLB }, d] = await Promise.all([import('../src/three/export.js'), growNow(G, { detail: DETAIL[detail] })]); save(URL.createObjectURL(await exportGLB(d)), 'glb') }
+  catch (e) { console.error(e); say('Could not pack this plant') }
+  finally { packing = false }
+}
+async function savePicture() { save(await stage.snapshot(0, true), 'png', mode === 'review' ? `review-${wall?.state.set ?? 'wall'}` : null) }
+function shareUrl() {
+  if (mode === 'review' && wall) {
+    const p = new URLSearchParams(), s = wall.state; p.set('review', s.set)
+    if (s.set === 'family' && s.family) p.set('family', s.family)
+    if (W) p.set('world', W.name)
+    if (scene !== 'Studio' && scene !== 'World') p.set('scene', scene)
+    return `${location.origin}${location.pathname}#${p}`
+  }
+  return location.href
+}
+const copyLink = () => copy(shareUrl(), 'Link copied')
+const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}))`, 'Code copied')
+function drawDock() {
+  const n = marks().length, run = fn => () => { if (isOpen('dock')) drawer(null, false); fn() }
+  const items = mode === 'review'
+    ? [
+        iconButton('picture', 'Save picture', run(savePicture), { title: 'Save the review wall as a PNG' }),
+        iconButton('link', 'Copy link', run(copyLink), { title: 'Copy a link to this review view' }),
+        iconButton('marks', n ? `Your marks (${n})` : 'Your marks', run(openMarks), { title: 'Every plant you have marked, with your notes (M)' }),
+      ]
+    : [
+        iconButton('download', 'Download GLB', run(downloadGLB), { className: 'primary', title: 'Download animated 3D model (.glb)' }),
+        iconButton('picture', 'Save picture', run(savePicture), { title: 'Save the view as a PNG' }),
+        iconButton('keep', 'Keep', run(keepPlant), { title: 'Keep this plant on the shelf (K)' }),
+        iconButton('link', 'Copy link', run(copyLink), { title: 'Copy a link to this plant' }),
+        iconButton('code', 'Copy code', run(copyCode), { title: 'Copy three.js code for this plant' }),
+      ]
+  $('dock').setAttribute('aria-label', mode === 'review' ? 'Review actions' : 'Plant actions')
+  put($('dock'),
+    el('div', { className: 'sheethead' }, el('h2', { textContent: 'Actions' }), button('Close', null, { className: 'close', 'data-close': 'dock', 'aria-label': 'Close actions' })),
+    el('div', { className: 'dock-actions' }, ...items))
+}
+const placeDock = () => { const d = $('dock'), home = tablet.matches ? $('dockslot') : $('side'); if (d.parentElement !== home) home.append(d) }
+
+// ---- view toolbar (horizontal bar on desktop, folded menu on small screens)
+function toggleTools(on = !isOpen('tools'), returnFocus = true) {
+  if (!compact.matches) return
+  if (on) { closeMore(); if (DRAWERS.some(isOpen)) drawer(null, false) }
+  $('tools').classList.toggle('open', on); $('open-tools').setAttribute('aria-expanded', String(on)); shut()
+  if (on) $('tools').querySelector('.sheethead .close')?.focus({ preventScroll: true })
+  else if (returnFocus) $('open-tools').focus({ preventScroll: true })
+}
 function tools() {
-  const pick = (label, list, now, set) => { const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: o, selected: o === now }))); return s }
-  const paused = stage.clock.rate === 0, grow = mode === 'grow'
-  const act = (label, list, go) => { const s = pick(label, [label, ...list], label, v => { if (v !== label) go(v); s.value = label }); return s }
-  const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(grow ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
+  const pick = (label, list, now, set) => {
+    const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: o, selected: o === now })))
+    return el('label', { className: 'pick' }, el('span', { textContent: label }), s)
+  }
+  const paused = stage.clock.rate === 0, single = mode !== 'review'
+  const act = (label, list, go) => {
+    const s = el('select', { 'aria-label': label, title: label, onchange: () => { if (s.value !== label) go(s.value); s.value = label } }, ...[label, ...list].map(o => el('option', { value: o, textContent: o, selected: o === label })))
+    return el('label', { className: 'pick' }, el('span', { textContent: label }), s)
+  }
+  const sliders = [['Current', 0, 2.5, () => stage.world.strength.value, v => stage.world.strength.value = v], ['Speed', 0, 3, () => stage.clock.rate, v => stage.clock.rate = v], ['Glow', 0, 6, () => stage.world.glow.value, v => stage.world.glow.value = v], ['Travelling light', 0, 1, () => stage.world.pulse.value, v => stage.world.pulse.value = v], ...(single ? [['Ground', 0, 1, () => stage.solid ?? 1, v => { stage.solid = v; stage.ground(v) }]] : [])]
   const more = el('details', { className: 'pop', open: tools.more }, el('summary', { textContent: 'Conditions' }), el('div', {}, ...sliders.map(a => slide(...a)))); more.ontoggle = () => tools.more = more.open
-  $('tools').replaceChildren(...[
+  const toggles = el('div', { className: 'tool-toggles' },
+    button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }),
+    paused && button('Step', () => { stage.clock.t += 0.1 }),
+    single && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }),
+    single && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+  )
+  put($('tools'),
+    el('div', { className: 'sheethead' }, el('h2', { textContent: 'View' }), button('Close', () => toggleTools(false), { className: 'close', 'aria-label': 'Close view menu' })),
     el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...(W ? [button('World', () => { scene = 'World'; stage.planet(W); tools() }, { 'aria-pressed': String(scene === 'World'), title: `${W.title}'s own sky` })] : []), ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
-    pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }), grow && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
-    grow && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)), more,
-    button(paused ? 'Play' : 'Pause', () => { stage.clock.rate = paused ? 1 : 0; tools() }, { title: 'P' }), paused && button('Step', () => { stage.clock.t += 0.1 }),
-    grow && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }), grow && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
-  ].filter(Boolean)); placeTools()
+    pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }),
+    single && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
+    single && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)),
+    more, toggles)
+  shut()
 }
 const slide = (label, min, max, get, set) => { const i = el('input', { type: 'range', min, max, step: 0.01, value: get(), 'aria-label': label, oninput: () => set(+i.value) }); return el('label', { className: 'mini' }, label, i) }
-const setScene = s => { scene = s; stage.look(s); if (s === 'World' || (W && s === scene && false)) stage.planet(W); tools() }
+const setScene = s => { scene = s; stage.look(s); tools() }
 /** Choose a planet: a name from PLANETS, { random: seed }, or null for any world. */
 function setWorld(v) {
   if (!v) { W = null; if (scene === 'World') scene = 'Studio'; stage.look(scene) } else { scene = 'World'; const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random), w = worldOf(p); w.name = typeof v === 'string' ? v : 'random:' + v.random; w.title = typeof v === 'string' ? v : `Planet ${v.random}`; W = w; stage.planet(w) }
-  guide?.draw(); if (mode === 'review') wall.show('world'); else if (W) plant(inWorld(seed())) ; tools()
+  guide?.draw(); if (mode === 'review') wall.show('world'); else if (W) plant(inWorld(seed())); tools()
   const h = new URLSearchParams(location.hash.slice(1)); W ? h.set('world', W.name) : h.delete('world')
 }
 
-// ---- bars
+// ---- bars and shelf
+function closeMore(returnFocus = false) {
+  if (!moreOpen) return; moreOpen = false
+  const m = $('more-menu'), b = $('open-more')
+  if (m) m.hidden = true; if (b) { b.setAttribute('aria-expanded', 'false'); if (returnFocus) b.focus({ preventScroll: true }) }
+}
+function toggleMore() {
+  const m = $('more-menu'), b = $('open-more'); if (!m || !b) return
+  moreOpen = !moreOpen; if (moreOpen && isOpen('tools')) toggleTools(false)
+  m.hidden = !moreOpen; b.setAttribute('aria-expanded', String(moreOpen))
+  if (moreOpen) m.querySelector('button')?.focus({ preventScroll: true })
+}
 function bar() {
-  $('bar').replaceChildren(button('New species', newSpecies, { className: 'main', title: 'Space' }), button('Anything', anything, { title: 'A' }), button('Vary', another, { title: 'V' }), button('Undo', () => step(past, ahead), { title: 'Z' }), button('Redo', () => step(ahead, past), { title: 'Shift Z' }), button('Keep', keepPlant, { title: 'K' }), button('See 24 more', () => setMode('review', 'family', G.family)), button('See variations', () => setMode('review', 'vary')))
+  moreOpen = false
+  if (dockIsDrawer()) {
+    const menu = el('div', { id: 'more-menu', className: 'menu', hidden: true, role: 'group', 'aria-label': 'More grow actions' },
+      button('Anything', () => { closeMore(); anything() }, { title: 'A' }),
+      button('Redo', () => { closeMore(); step(ahead, past) }, { title: 'Shift Z' }),
+      button('See 24 more', () => { closeMore(); setMode('review', 'family', G.family) }),
+      button('See variations', () => { closeMore(); setMode('review', 'vary') }))
+    put($('bar'),
+      button('New species', newSpecies, { className: 'main', title: 'Space' }),
+      button('Vary', another, { title: 'V' }),
+      iconButton('undo', '', () => step(past, ahead), { className: 'icon-only', 'aria-label': 'Undo', title: 'Undo (Z)' }),
+      iconButton('more', '', toggleMore, { id: 'open-more', className: 'icon-only', 'aria-label': 'More grow actions', 'aria-controls': 'more-menu', 'aria-expanded': 'false', title: 'More actions' }),
+      menu)
+  } else {
+    put($('bar'),
+      button('New species', newSpecies, { className: 'main', title: 'Space' }),
+      button('Anything', anything, { title: 'A' }),
+      button('Vary', another, { title: 'V' }),
+      button('Undo', () => step(past, ahead), { title: 'Z' }),
+      button('Redo', () => step(ahead, past), { title: 'Shift Z' }),
+      button('See 24 more', () => setMode('review', 'family', G.family)),
+      button('See variations', () => setMode('review', 'vary')))
+  }
 }
-async function keepPlant() { shelf.unshift({ g: bare(G), name: G.name.common, pic: await stage.snapshot() }); shelf.length = Math.min(shelf.length, 24); store() }
+async function keepPlant() { if (!G) return; shelf.unshift({ g: bare(G), name: G.name.common, pic: await stage.snapshot() }); shelf.length = Math.min(shelf.length, 24); store(); say('Kept on the shelf') }
 const store = () => { try { localStorage.setItem('astrobotany.shelf', JSON.stringify(shelf)) } catch { shelf.pop() } drawShelf() }
-function drawShelf() { $('shelf').replaceChildren(...shelf.map((s, i) => { const b = button('', () => plant(s.g), { title: s.name }); b.append(el('img', { src: s.pic, alt: s.name })); return el('figure', {}, b, button('Drop', () => { shelf.splice(i, 1); store() }, { className: 'drop' })) })) }
-
-// ---- phone: the guide and the dials are drawers over the foot of the screen, one at a time, and the plant refits above them
-const phone = matchMedia('(max-width: 900px)'), DRAWERS = ['guide', 'edit']
-const isOpen = d => $(d).classList.contains('open')
-function drawer(id, on = !!id && !isOpen(id)) {
-  const was = DRAWERS.find(isOpen)
-  for (const d of DRAWERS) { const o = on && d === id; $(d).classList.toggle('open', o); $('open-' + d).setAttribute('aria-expanded', String(o)) }
-  shut(); if (on) $(id).querySelector('.sheethead .close')?.focus({ preventScroll: true }); else if (was && phone.matches) $('open-' + was).focus({ preventScroll: true })
-  // Once the drawer has finished moving, fit the plant into what is left (a timer, so it also runs without animation).
-  if (phone.matches && (on || was)) { clearTimeout(drawer.t); drawer.t = setTimeout(() => stage.refit(), 300) }
+function drawShelf() {
+  put($('shelf'), ...shelf.map((s, i) => {
+    const b = button('', () => plant(s.g), { title: s.name, 'aria-label': `Grow ${s.name}` }); b.append(el('img', { src: s.pic, alt: s.name }))
+    return el('figure', {}, b, iconButton('close', '', () => { shelf.splice(i, 1); store() }, { className: 'drop', title: `Drop ${s.name}`, 'aria-label': `Drop ${s.name}` }))
+  }))
 }
-// A closed drawer is out of reach of Tab and screen readers.
-const shut = () => { for (const d of DRAWERS) $(d).inert = phone.matches && !isOpen(d) }
-// While growing on a phone the view toolbar lives at the top of the dials drawer, so the top of the screen stays on the plant.
-const placeTools = () => { const t = $('tools'), home = phone.matches && mode === 'grow' ? $('viewslot') : $('north'); if (t.parentElement !== home) home.prepend(t) }
+
+// ---- small screens: drawers open one at a time, swipe or tap outside to close, and the plant refits around them
+function drawer(id, on = !!id && !isOpen(id)) {
+  if (on && isOpen('tools')) { $('tools').classList.remove('open'); $('open-tools').setAttribute('aria-expanded', 'false') }
+  if (on) closeMore()
+  const was = DRAWERS.find(isOpen)
+  for (const d of DRAWERS) {
+    const o = on && d === id && (d !== 'dock' || dockIsDrawer())
+    $(d).classList.toggle('open', o); $('open-' + d)?.setAttribute('aria-expanded', String(o))
+  }
+  const now = DRAWERS.find(isOpen)
+  document.body.dataset.drawer = now ?? ''
+  shut()
+  if (now) $(now).querySelector('.sheethead .close')?.focus({ preventScroll: true })
+  else if (was && compact.matches) $('open-' + was)?.focus({ preventScroll: true })
+  // Once the drawer has finished moving, fit the plant into what is left (a timer, so it also runs without animation).
+  if (compact.matches && (now || was)) { clearTimeout(drawer.t); drawer.t = setTimeout(() => stage.refit(), 300) }
+}
+// Closed drawers and menus stay out of reach of Tab and screen readers.
+function shut() {
+  for (const d of ['guide', 'edit']) $(d).inert = compact.matches && !isOpen(d)
+  $('dock').inert = dockIsDrawer() && !isOpen('dock')
+  $('tools').inert = compact.matches && !isOpen('tools')
+  $('south').inert = compact.matches && DRAWERS.some(isOpen)
+}
+function bindSwipe(id) {
+  const box = $(id); let sx = 0, sy = 0, t0 = 0, active = false, locked = false, axis = 'y', sign = 1, last = 0, ptr = null
+  const modeOf = () => (landscape.matches || tablet.matches) ? [id === 'guide' ? -1 : 1, 'x'] : [1, 'y']
+  const start = (x, y, onHead) => {
+    if (!compact.matches || !isOpen(id)) return false
+    ;[sign, axis] = modeOf(); sx = x; sy = y; t0 = performance.now(); last = 0; active = true; locked = onHead; return true
+  }
+  const move = (x, y, e) => {
+    if (!active) return
+    const dx = x - sx, dy = y - sy, d = (axis === 'y' ? dy : dx) * sign, cross = Math.abs(axis === 'y' ? dx : dy)
+    if (!locked) {
+      if (Math.hypot(dx, dy) < 10) return
+      if (d > cross * 1.15 && (axis === 'x' || box.scrollTop <= 1)) locked = true
+      else { active = false; return }
+    }
+    if (d > 0) {
+      e.preventDefault(); last = d; box.classList.add('dragging')
+      box.style.transform = axis === 'y' ? `translateY(${d}px)` : `translateX(${d * sign}px)`
+    } else { last = 0; box.style.transform = '' }
+  }
+  const end = () => {
+    if (!active) return; active = false; ptr = null
+    const dragged = box.classList.contains('dragging'); box.classList.remove('dragging'); box.style.transform = ''
+    if (dragged && (last > 72 || (last > 28 && last / Math.max(1, performance.now() - t0) > 0.4))) drawer(null, false)
+  }
+  box.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.sheethead') || e.target.closest('button')) return
+    if (start(e.clientX, e.clientY, true)) { ptr = e.pointerId; box.setPointerCapture?.(e.pointerId) }
+  })
+  box.addEventListener('pointermove', e => { if (active && locked && e.pointerId === ptr) move(e.clientX, e.clientY, e) })
+  box.addEventListener('pointerup', e => { if (e.pointerId === ptr) end() })
+  box.addEventListener('pointercancel', e => { if (e.pointerId === ptr) end() })
+  box.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('input, select, textarea, button, .sheethead')) return
+    start(e.touches[0].clientX, e.touches[0].clientY, false)
+  }, { passive: true })
+  box.addEventListener('touchmove', e => { if (active && ptr === null && e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY, e) }, { passive: false })
+  box.addEventListener('touchend', () => { if (ptr === null) end() })
+  box.addEventListener('touchcancel', () => { if (ptr === null) end() })
+}
+function syncLayout() {
+  if (!compact.matches) {
+    if (isOpen('tools')) { $('tools').classList.remove('open'); $('open-tools').setAttribute('aria-expanded', 'false') }
+    drawer(null, false)
+  } else if (tablet.matches && isOpen('dock')) drawer(null, false)
+  closeMore(); placeDock(); bar(); shut(); stage.refit()
+}
 
 // ---- modes
 async function setMode(m, set, family) {
-  const was = mode; mode = m; document.body.dataset.mode = m; guide.mode(); if (phone.matches) drawer(null, false); tools()
+  const was = mode; mode = m; document.body.dataset.mode = m; guide.mode()
+  if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false) }
+  closeMore(); tools(); drawDock()
   if (m === 'review') { await wall.show(set, family) } else if (was === 'review') { wall.close(); if (stage.plant && G) { stage.fit(true); label(); panel() } else await plant({ family: 'netwood', seed: seed() }) }
   guide.mark()
 }
-const openPlant = async g => { if (mode === 'review') { mode = 'grow'; document.body.dataset.mode = 'grow'; guide.mode(); tools(); wall.close() } await plant(bare(g)) }
+const openPlant = async g => {
+  if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false, false) }
+  closeMore()
+  if (mode === 'review') { mode = 'grow'; document.body.dataset.mode = 'grow'; guide.mode(); tools(); drawDock(); wall.close() }
+  await plant(bare(g))
+}
 
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && DRAWERS.some(isOpen) && !e.target.closest?.('dialog')) return drawer(null, false)
+  if (e.key === 'Escape' && !e.target.closest?.('dialog')) {
+    if (moreOpen) return closeMore(true)
+    if (isOpen('tools')) return toggleTools(false)
+    if (DRAWERS.some(isOpen)) return drawer(null, false)
+  }
   if (e.target.closest?.('dialog') || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toLowerCase()
   if ((k === ' ' || k === 'enter') && e.target.closest('button, summary, a')) return // a focused control answers its own key
-  if (k === '/') { e.preventDefault(); if (phone.matches) drawer('guide', true); return guide.search() } if (k === 'm') return openMarks()
+  if (k === '/') { e.preventDefault(); if (compact.matches) drawer('guide', true); return guide.search() } if (k === 'm') return openMarks()
   if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
-  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict() }, w: () => { judge(G, 'weak'); verdict() }, b: () => { judge(G, 'broken'); verdict() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
+  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict(); drawDock() }, w: () => { judge(G, 'weak'); verdict(); drawDock() }, b: () => { judge(G, 'broken'); verdict(); drawDock() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {
-  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene); wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, marks: openMarks, back: () => setMode('grow') })
-  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => { if (phone.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }) }, current: () => mode === 'review' ? wall.family : G?.family }); bar(); drawShelf(); tools(); let t; onVerdict(() => { clearTimeout(t); t = setTimeout(() => { guide.draw(); if (G && mode === 'grow') verdict() }, 300) })
-  for (const d of DRAWERS) $('open-' + d).onclick = () => drawer(d)
+  stage = await createStage($('view')); stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene)
+  wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, marks: openMarks, back: () => setMode('grow') })
+  guide = drawGuide({ mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld, pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() }) }, current: () => mode === 'review' ? wall.family : G?.family })
+  put($('open-guide'), icon('families'), el('span', { textContent: 'Families' }))
+  put($('open-edit'), icon('dials'), el('span', { textContent: 'Dials' }))
+  put($('open-dock'), icon('actions'), el('span', { textContent: 'Actions' }))
+  put($('open-tools'), icon('view'), el('span', { textContent: 'View' }))
+  placeDock(); drawDock(); bar(); drawShelf(); tools()
+  let vt; onVerdict(() => { clearTimeout(vt); vt = setTimeout(() => { guide.draw(); if (G && mode === 'grow') verdict(); drawDock() }, 300) })
+  for (const d of DRAWERS) { $('open-' + d).onclick = () => drawer(d); bindSwipe(d) }
+  $('open-tools').onclick = () => toggleTools()
   addEventListener('click', e => { if (e.target.closest?.('[data-close]')) drawer(null, false) })
-  phone.addEventListener('change', () => { if (!phone.matches) drawer(null, false); shut(); placeTools(); stage.refit() }); shut()
-  // Panels that change size (a toolbar that wraps, a shelf that fills) leave a different clearing: frame for it.
-  let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => stage.resize()) }); for (const id of ['guide', 'edit', 'tools', 'south', 'label']) ro.observe($(id))
+  document.addEventListener('pointerdown', e => {
+    if (isOpen('tools') && !e.target.closest('#tools, #open-tools')) toggleTools(false, false)
+    if (moreOpen && !e.target.closest('#more-menu, #open-more')) closeMore()
+  })
+  // Tap on the canvas or top margin closes an open drawer, while dragging still orbits the plant.
+  let tap = null
+  for (const id of ['view', 'wall']) {
+    $(id).addEventListener('pointerdown', e => { if (compact.matches && DRAWERS.some(isOpen)) tap = { x: e.clientX, y: e.clientY, t: performance.now() } })
+    $(id).addEventListener('pointerup', e => {
+      if (!tap) return; const d = Math.hypot(e.clientX - tap.x, e.clientY - tap.y), dt = performance.now() - tap.t; tap = null
+      if (d < 10 && dt < 400 && compact.matches && DRAWERS.some(isOpen)) drawer(null, false)
+    })
+  }
+  $('north').addEventListener('click', e => { if (compact.matches && DRAWERS.some(isOpen) && !e.target.closest('button, input, select, #tools')) drawer(null, false) })
+  for (const mq of [compact, tablet, landscape]) mq.addEventListener('change', syncLayout)
+  shut()
+  // Panels that change size (a toolbar that wraps, a dock that changes mode, a shelf that fills) leave a different clearing: frame for it.
+  let raf = 0
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(() => {
+      const r = $('dock').getBoundingClientRect()
+      if (r.width > 1) document.documentElement.style.setProperty('--dock-w', Math.ceil(r.width) + 'px')
+      stage.resize()
+    })
+  })
+  for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label', 'verdict']) ro.observe($(id))
   stage.onFrame(() => {
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
   })
-  let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (phone.matches && innerWidth !== wide) stage.refit(); wide = innerWidth }) // a phone turned on its side
+  let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (compact.matches && innerWidth !== wide) stage.refit(); wide = innerWidth })
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene'))
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) } else await plant(start)
-  window.studio = { stage, plant, setMode, get genome() { return G } }
+  window.studio = { stage, plant, setMode, drawDock, get genome() { return G } }
 } catch (e) { console.error(e); $('latin').textContent = 'This browser cannot draw the plant'; $('common').textContent = 'Try a current version of Chrome, Edge or Safari.' }

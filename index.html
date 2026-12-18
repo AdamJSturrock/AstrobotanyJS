@@ -13,16 +13,24 @@
 <div id="wall" aria-label="Plants to review"></div>
 <nav id="guide" aria-label="Field guide"></nav>
 <div id="north">
+<div id="toprow">
+<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p></header>
+<button type="button" id="open-tools" aria-controls="tools" aria-expanded="false">View</button>
+</div>
+<div id="verdict" role="group" aria-label="Your verdict on this plant" title="Mark plants to sort the good from the bad"></div>
 <div id="tools" role="toolbar" aria-label="View"></div>
-<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p><div id="verdict" role="group" aria-label="Your verdict on this plant" title="Mark plants to sort the good from the bad"></div></header>
 </div>
 <div id="south">
 <section id="shelf" aria-label="Kept plants"></section>
 <section id="bar" aria-label="Grow"></section>
 <section id="reviewbar" aria-label="Review"></section>
-<div id="drawers" role="group" aria-label="Panels"><button type="button" id="open-guide" aria-controls="guide" aria-expanded="false">Families</button><button type="button" id="open-edit" aria-controls="edit" aria-expanded="false">Dials</button></div>
+<div id="dockslot"></div>
+<div id="drawers" role="group" aria-label="Panels"><button type="button" id="open-guide" aria-controls="guide" aria-expanded="false">Families</button><button type="button" id="open-edit" aria-controls="edit" aria-expanded="false">Dials</button><button type="button" id="open-dock" aria-controls="dock" aria-expanded="false">Actions</button></div>
 </div>
-<aside id="edit" aria-label="Edit the plant"><div class="sheethead"><h2>Dials</h2><button type="button" class="close" data-close="edit">Close</button></div><div id="viewslot"></div><div id="dials"></div></aside>
+<div id="side">
+<aside id="edit" aria-label="Edit the plant"><div class="sheethead"><h2>Dials</h2><button type="button" class="close" data-close="edit">Close</button></div><div id="dials"></div></aside>
+<aside id="dock" aria-label="Plant actions"></aside>
+</div>
 <dialog id="marks" aria-labelledby="marks-title"></dialog>
 <p id="note" role="status"></p>
 <script type="module" src="studio/main.js"></script>
