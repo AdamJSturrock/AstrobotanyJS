@@ -123,6 +123,8 @@ A few more things worth knowing:
 - `evolve` grows a new species that keeps the parts you choose, `vary` nudges the dials, `cross` breeds two species.
 - `createField(genome, matrices)` plants many of one species in one draw call.
 
+Every function and its options are in [docs/API.md](docs/API.md), with examples in [examples/](examples/); the Studio's keys and panels are in [docs/STUDIO.md](docs/STUDIO.md).
+
 ## How it works
 
 ```

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A planet's flora</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/planet-field.html
+     Another world: planet-field.html?planet=Ice%20moon (any name from PLANETS). Drag to look round, N for night. -->
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000 } canvas { display: block } p { position: fixed; left: 16px; bottom: 12px; margin: 0; color: #fff; font: 14px/1.4 system-ui, sans-serif; text-shadow: 0 1px 3px #000 }</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<p id="about">Growing a world…</p>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { PLANETS, plantWorld, world, worldOf } from '../src/three/index.js'
+
+const about = document.getElementById('about'), asked = new URLSearchParams(location.search).get('planet'), name = PLANETS[asked] ? asked : 'Red dwarf jungle', w = worldOf(PLANETS[name])
+const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init()
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400), controls = new OrbitControls(camera, renderer.domElement)
+camera.position.set(0, 9, 42); controls.target.set(0, 2, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49
+
+// The world's own sky, ground and star.
+scene.background = new THREE.Color(w.sky); scene.fog = new THREE.Fog(w.low, 40, 140)
+const sun = new THREE.DirectionalLight('#fff', 3), sky = new THREE.HemisphereLight(w.sky, w.ground, 1.2), T = w.planet.starTemperature
+sun.color.setRGB(1, Math.min(1, 0.6 + T / 15000), Math.min(1, 0.35 + T / 9000)); sun.position.set(-20, 30, 15); scene.add(sun, sky)
+scene.add(new THREE.Mesh(new THREE.CircleGeometry(90, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: w.ground, roughness: 0.95 })))
+
+// Eight species, three individuals each, every one an instanced field: a few dozen draw calls for the whole area.
+await new Promise(r => requestAnimationFrame(() => setTimeout(r))) // let the page show that it is growing before the work starts
+const forest = plantWorld(w, 60, { seed: 4 }); scene.add(forest)
+const kinds = forest.userData.species.map(s => s.genome.name.common).join(', ')
+about.textContent = `${name}: ${forest.userData.copies} plants of ${forest.userData.species.length} species (${kinds}). Drag to look round, N for night.`
+
+// Glow blooms: the plants write their light to a second target.
+const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
+const halo = bloom(view.getTextureNode('emissive'), 0.6, 0.6, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
+
+let night = false
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'n') return; night = !night; sun.intensity = night ? 0.2 : 3; sky.intensity = night ? 0.08 : 1.2; world.glow.value = night ? 2.6 : 1; scene.background.set(night ? '#05070f' : w.sky); scene.fog.color.set(night ? '#05070f' : w.low) })
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
+renderer.setAnimationLoop(() => { controls.update(); pipeline.render() })
+</script>
+</body>
+</html>

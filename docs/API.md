@@ -1,0 +1,392 @@
+# API
+
+Every function AstrobotanyJS exports, with its options and a one-line example. Units are metres, seconds and radians, +Y is up, and a plant's foot stands at the origin.
+
+There are three ways in:
+
+| Import | What it holds | Needs |
+| --- | --- | --- |
+| `astrobotanyjs` (`src/index.js`) | Genomes, growing, motion, planets. Plain data and typed arrays | Nothing: runs in node, workers and the browser |
+| `astrobotanyjs/three/index` (`src/three/index.js`) | Meshes, materials, fields, LOD, forests, plus everything above | three.js and its `WebGPURenderer` |
+| `astrobotanyjs/three/export` (`src/three/export.js`) | GLB, glTF and USDZ downloads | three.js. Kept apart so three's exporters load only when you export |
+
+Until the package is on npm, import the files under `src/` directly; [index.html](../index.html) shows an import map for the browser.
+
+- [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
+- [Growing](#growing): `grow`, `stock`
+- [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
+- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
+- [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
+- [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
+- [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
+- [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
+
+## Species
+
+A **genome** is small JSON: `{ family, seed, height, form, stem, cover, tip, growth, roots, skin, palette, hue, genes, name, world? }`. Anything you leave out is drawn from the seed, so `{ seed: 7 }` is a whole species and the same input always gives the same plant.
+
+### `resolve(partial) -> genome`
+
+Fills in everything missing from `partial`. Unknown family names throw, listing the known ones.
+
+```js
+const genome = resolve({ family: 'netwood', seed: 25, genes: { arms: 6 } })
+```
+
+### `evolve(genome, seed, keep = []) -> genome`
+
+A new species of the same family that keeps the groups named in `keep`: `'structure'` (form, stem, height), `'crowns'` (tip), `'cover'`, `'pigment'` (palette, hue), `'skin'` (markings), `'growth'` (second growth, roots), `'temper'` (life, light and movement genes). Everything else comes from `seed`.
+
+```js
+const cousin = evolve(genome, 99, ['structure', 'pigment'])
+```
+
+### `vary(genome, seed, amount = 0.35) -> genome`
+
+The same species with its numbers nudged: every gene the family sets moves by up to `amount` of its range, and the hue shifts a little.
+
+```js
+const sibling = vary(genome, 3, 0.15)
+```
+
+### `cross(a, b, seed) -> genome`
+
+Breeds two species: each part comes from one parent, numbers blend, and the result stays inside what the child's family can grow.
+
+```js
+const child = cross(resolve({ seed: 1 }), resolve({ seed: 2 }), 5)
+```
+
+### `genesOf(family) -> { [gene]: { min, max, low, high, default, set, label, group } }`
+
+The genes a family uses. `min`/`max` is the family's own range, `low`/`high` the widest any plant may take, `set` whether the family pins it, `group` one of `shape`, `tips`, `cover`, `growth`, `roots`, `life`, `light`, `move`.
+
+```js
+genesOf(FAMILIES.get('netwood')).arms   // { min: 3, max: 5, low: 1, high: 14, default: 4, ... }
+```
+
+Temperament is genes too (group `life`, `light`, `move`): `breath`, `beat`, `tempo`, `restless`, `shy`, `throb`, `wave`, `run`, `dots`, `ring`, `spark`, `signal`, `train`, `sharp`, `veins`, `hover`, `roam`, `roll`, `spin`. Their meanings are written above `CALM` in `src/motion.js`.
+
+### `FAMILIES`, `HABITATS`, `defineFamily(definition)`
+
+`FAMILIES` is a `Map` from id to family definition; `HABITATS` maps habitat ids to names. `defineFamily` registers a family; [CONTRACTS.md](CONTRACTS.md) describes the parts and rules, and the fields are listed above `defineFamily` in `src/families/registry.js`.
+
+```js
+for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
+```
+
+### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
+
+`SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).
+
+```js
+import { Rng } from 'astrobotanyjs/core/rng'
+const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
+```
+
+## Growing
+
+### `grow(genome, { detail = 1 }) -> mesh data`
+
+Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms.
+
+```js
+const d = grow({ family: 'skybell', seed: 3 }, { detail: 0.2 })
+```
+
+The result:
+
+| Field | What it is |
+| --- | --- |
+| `count`, `triangles` | Vertices and triangles |
+| `position`, `normal` | `Float32Array`, xyz per vertex |
+| `index` | Triangles: solid ones first (`solidCount` indices), then thin two-sided ones (`thinCount`), then clear glass (`glassCount`) |
+| `ink` | `Uint8Array` rgba: colour stored as its square root, then occlusion |
+| `glow` | `Uint8Array` rgba: colour of the plant's own light, then its strength |
+| `skin` | `Uint8Array`: soft (light passes), gloss, pearl, and how far along its arm the vertex sits |
+| `bind` | `Uint16Array`: flex, rhythm, reach and arm rhythm, what the motion reads |
+| `root`, `ride`, `rise`, `box` | Packed pivots: what each part turns and swells about, and what it sits on (read with `pivot` and `rideOf` from `src/motion.js`) |
+| `min`, `max`, `height`, `reach` | Bounds |
+| `genome`, `water` | The resolved genome; whether it lives in a current |
+| `lamp` | `{ p, color, power, spread }`: where its light comes from as one lamp, or `null` |
+| `vein`, `body` | Colour of lit veins; `{ c, r, s }` middle, radius and private number of the whole plant |
+
+### `stock`
+
+The stock build steps, for a family's own `build(ctx, mesh)`: `stock.skeleton(ctx)`, then `stock.stem`, `stock.cover`, `stock.growth`, `stock.roots` and `stock.heads`, each `(ctx, mesh, skeleton)`.
+
+```js
+defineFamily({ id: 'mine', name: 'Mine', habitat: 'meadow', build(ctx, m) { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.heads(ctx, m, sk) } })
+```
+
+## Motion
+
+The same motion runs on the GPU (`src/three/material.js`) and on the CPU here, for still pictures and downloads.
+
+### `pose(meshData, { time = 0, age = 1, season = 1, env, follow = true }) -> Float32Array`
+
+Every vertex where it stands at `time` seconds: grown to `age` (0 sprout, 1 grown), at `season` (see `season`), in `env` (`AIR` or `WATER`, default the plant's own). `follow` keeps a wandering plant in the middle.
+
+```js
+const positions = pose(d, { time: 2.5, season: 2 })
+```
+
+### `life(p, r, a, part, flex, phase0, along, t, who, { age, open }, ride)`, `sway(p, flex, phase0, amp, along, phase, t, height, env, who, axis)`
+
+The two halves of `pose` for one vertex: `life` is the body (growth, season, breathing, heartbeat, throb) and returns the moved point; `sway` is the air or the water and returns an offset. Use them to move your own geometry with a plant.
+
+```js
+const offset = sway([0, 2, 0], 0.8, 0.1, 0, 0, 0, clock.t, 3, AIR)
+```
+
+### `wander(t, who, r, s) -> { o, axis, angle }`, `carry(p, along, t, who, c, r, s, follow)`
+
+Where a rootless plant has got to at time `t` (offset of its middle, and its tilt), with no state: ask for any moment. `carry` moves one point along with it. `r` is the plant's radius and `s` its private number, both in `meshData.body`.
+
+```js
+const { o } = wander(clock.t, { ...CALM, ...d.genome.genes }, d.body.r, d.body.s)   // follow a floating plant with the camera
+```
+
+### `season(s) -> { open, life, light }`, `SEASONS`
+
+The alien year: `s` runs 0 Flush, 1 Bloom, 2 Spore, 3 Dormant and 4 Flush again; fractions fall between. `open` is how far parts are out, `life` how much colour is left, `light` how bright the glow is.
+
+```js
+season(2.5)   // between Spore and Dormant
+```
+
+### `AIR`, `WATER`, `CALM`
+
+`AIR` and `WATER` are environments `{ water, strength, dir, speed }`. `CALM` is a temperament with nothing moving, for filling in genes: `{ ...CALM, ...genome.genes }`.
+
+## Planets
+
+A planet is a few numbers: `{ seed, surface, temperature, gravity, starTemperature, makeup, air, carbide, layers }`. Only `surface` is needed (`earth`, `jungle`, `ocean`, `desert`, `ice`, `lava`, `rock`, `gas`, `cloud`).
+
+### `worldOf(planet) -> world`
+
+What the planet decides for its plants: `{ planet, surface, water, palettes, pigments, families, sky, low, ground, height, girth, droop, speed, lit, finish }`. `families` is a `Map` of family id to weight; `sky`, `low` and `ground` are hex colours to dress a scene with.
+
+```js
+const w = worldOf(PLANETS['Ice moon'])
+```
+
+### `speciesOf(planet | world, seed, partial = {}) -> genome`
+
+One species of that world, in its colours and proportions. `partial` pins anything, such as `{ family }`.
+
+```js
+scene.add(createPlant(speciesOf(w, 7)))
+```
+
+### `randomPlanet(seed)`, `pigmentsOf(planet)`, `PLANETS`, `PIGMENTS`
+
+`randomPlanet` makes any kind of planet round any kind of star. `pigmentsOf` lists up to three elements the ground is rich in. `PLANETS` holds eleven named worlds to start from; `PIGMENTS` the elements that colour living things.
+
+```js
+const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
+```
+
+## Plants in three.js
+
+Use these with three's `WebGPURenderer`. Plants move by themselves: there is nothing to update each frame.
+
+### `createPlant(genome | meshData, { detail = 1 }) -> THREE.Mesh`
+
+A plant with up to three material groups (solid, thin, glass) shared by every plant. `mesh.userData.plant` holds its facts (`genome`, `height`, `lamp`, temperament...). Pass mesh data from a worker to skip growing.
+
+```js
+scene.add(createPlant({ family: 'netwood', seed: 25 }, { detail: 0.5 }))
+```
+
+### `createField(genome | meshData, matrices, { detail = 0.2 }) -> THREE.InstancedMesh`
+
+Many copies of one plant in one draw call. `matrices` is an array of `THREE.Matrix4`.
+
+```js
+scene.add(createField({ family: 'pelt', seed: 2 }, spots.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, 0, z))))
+```
+
+### `setAge(mesh, age)`
+
+0 a sprout, 1 grown. Cheap enough to change every frame; parts not yet born are cut away.
+
+```js
+setAge(plant, Math.min(1, clock.t / 20))
+```
+
+### `toGeometry(meshData) -> THREE.BufferGeometry`, `plantMaterial(kind, growing)`, `plantMaterials(growing)`
+
+The pieces `createPlant` is made of: the geometry with its packed attributes and groups, and the materials (`kind` is `'solid'`, `'thin'` or `'glass'`; `growing` adds the cut for `setAge`). `plantMaterials()` returns the shared set.
+
+```js
+const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
+```
+
+## The shared world
+
+### `world`
+
+Uniforms every plant reads. Set `.value` at any time.
+
+| Key | Meaning |
+| --- | --- |
+| `medium` | 0 air, 1 water, -1 each plant in its own element (default) |
+| `strength`, `direction` | Wind or current: how strong (1), which way in radians |
+| `glow`, `pulse`, `light` | Brightness of the plants' own light; how much it travels (0 steady); the season's share of it |
+| `detail` | Fine surface detail, 0..1 |
+| `view` | One of `VIEWS` |
+| `free` | 0 keeps wandering plants on the spot |
+| `touch`, `feel` | Something near (`Vector4`: xyz in world space, w strength 0..1) and how far it is felt, metres. Shy plants flinch, bold ones lean in |
+| `stepSize`, `stepFade` | Footsteps: how wide each glows, how long it takes to fade |
+| `age` | Age of everything, multiplied by each plant's own |
+| `open`, `vigour` | Set by `setSeason` |
+
+```js
+world.medium.value = 1; world.strength.value = 1.6   // everything under water, in a strong current
+```
+
+### `clock`
+
+`{ t, rate }`: time for every plant. `rate` 0 holds them still, 2 runs at double speed; add to `t` to step.
+
+```js
+clock.rate = 0; clock.t += 0.1
+```
+
+### `setSeason(s)`
+
+Moves every plant to season `s` (0..4, see `season`).
+
+```js
+setSeason(3)   // dormant
+```
+
+### `step(x, z, strength = 1)`, `stepGlow`
+
+`step` marks a footstep: plants growing low light up there and fade. `stepGlow` is a TSL function `(positionWorld) -> 0..1.5` so your own ground can light up too.
+
+```js
+step(player.position.x, player.position.z)
+```
+
+### `VIEWS`
+
+`{ Full, Clay, Light, Outline }`: ways of looking at a plant, for `world.view`.
+
+```js
+world.view.value = VIEWS.Clay
+```
+
+## Level of detail
+
+### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1 }) -> PlantLOD`
+
+One plant grown at a few details, drawn at the one that suits its size on screen. Every level is a `createPlant` mesh in the shared materials, so it moves, grows and glows the same at any distance. The renderer switches levels by itself.
+
+- `levels`: `[{ detail, screen }]`, finest first. `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
+- `cull`: below this share of the view the plant is not drawn at all (0 never).
+- `hysteresis`: how far past a threshold the size must go before the level changes, so plants at the edge do not flicker.
+
+```js
+const lod = createLOD(speciesOf(w, 7)); scene.add(lod); scene.add(lod.clone().translateX(8))
+```
+
+### `PlantLOD`
+
+A `THREE.LOD` that chooses by size on screen, so it holds for any field of view, zoom and scale. `lod.setAge(age)` ages every level; `lod.clone()` shares geometry and materials; `lod.share` is the share of the view it filled when last drawn; `lod.getCurrentLevel()` which level was shown.
+
+### `LEVELS`
+
+The default levels: details 0.5, 0.2 and 0.06, used above a quarter, above 8% and below that of the view's height.
+
+## Forests
+
+### `plantWorld(planet, area = 40, options) -> THREE.Group`
+
+Fills ground with a world's species the way vegetation grows: big plants first and apart, smaller ones in clumps, often in the part-shade under a big one but off its trunk, and bare patches between. A few species are common and most are rare. Every individual is one `createField`, so a forest costs a few dozen draw calls; each copy is turned and sized a little differently.
+
+- `planet`: a name from `PLANETS`, a planet, or `worldOf(planet)`.
+- `area`: the side of a square in metres, `{ width, depth }` or `{ radius }`, round the origin unless it has `x` and `z`.
+- `seed` (1), `species` (8), `individuals` (3 per species, each grown from its own seed), `density` (1), `gaps` (0.3 of the ground left bare), `detail` (0.2).
+- `vary` (0.12): spread of sizes. `tint` (0.06): spread of shades, through three's instance colour.
+- `ground` (`(x, z) => 0`): the height of your terrain. `most` (3000 copies) and `triangles` (2,000,000) cap the cost; low plants are thinned first.
+
+It grows `species x individuals` plants at once, which takes a second or two: do it while loading. `group.userData` holds `{ planet, species: [{ genome, layer, individuals, copies }], copies }`.
+
+```js
+scene.add(plantWorld('Red dwarf jungle', 60, { seed: 4, ground: (x, z) => terrain.heightAt(x, z) }))
+```
+
+### `layoutWorld(kinds, area, { seed, density, gaps, most, triangles }) -> [{ kind, x, z }]`
+
+Just the layout, no three.js: where plants of each kind stand. `kinds` is `[{ radius, height, share, triangles }]`: crown radius and height in metres, how common it is, triangles in one copy. Use it to place your own objects or to plan before growing.
+
+```js
+const spots = layoutWorld([{ radius: 3, height: 9, share: 1 }, { radius: 0.3, height: 0.4, share: 2 }], 50)
+```
+
+### `layerOf(height, tallest) -> 0 | 1 | 2`
+
+Which layer a plant of that height stands in, next to the tallest in the area: 0 tall (3 m and up), 1 middle, 2 low (under 0.8 m). Among small plants only, the tallest of them stand in for trees.
+
+## Downloads
+
+```js
+import { exportGLB } from 'astrobotanyjs/three/export'
+```
+
+### `exportGLB(genome | meshData, options) -> Promise<Blob>`
+
+A GLB that any engine or viewer opens (Blender, Godot, Unity, three.js): one mesh with its colours in the vertices, a material each for flesh, two-sided tissue, clear glass and each colour of the plant's light, and an animation **Loop** that plays the plant's own movement seamlessly. The movement is baked from `pose` into morph targets, one per frame, so it is exact at every frame and plays as blend shapes everywhere.
+
+- `detail` (0.3): used when given a genome.
+- `animate` (true): false writes a still plant.
+- `seconds` (about 6): loop length. It moves to a whole number of heartbeats, and travelling waves and spinning are fitted to it.
+- `frames`: frames in the loop. By default 4 a second and enough to catch every heartbeat, 12 to 48.
+- `budget` (24,000,000): the most bytes of frames; past it there are fewer frames, never below 8.
+- `normals`: turn the normals with each frame too. On by default only for spinning plants; it doubles the frames' size.
+- `grow` (0): seconds of a second clip, **Grow**, from sprout to grown, ending where Loop begins.
+- `env`, `season`, `age`: the conditions to bake in (see `pose`).
+- `binary` (true): false writes `.gltf` text.
+
+The glow is steady in the file: travelling light needs our shader. Tumbling is left out, so a tumbler stays on the spot for your engine to move and roll (the root node's extras hold its `centre` and `radius`). At detail 0.3 a file is about 2 to 9 MB (an anemone 1.7 MB, a beating heart bulb 8.9 MB); detail 0.15 or `frames: 12` roughly halves that.
+
+```js
+const blob = await exportGLB({ family: 'skybell', seed: 3 }, { detail: 0.2, frames: 24, grow: 6 })
+```
+
+In node, write it with `writeFileSync('plant.glb', Buffer.from(await blob.arrayBuffer()))`; [examples/grow-glb.mjs](../examples/grow-glb.mjs) does this for several plants.
+
+### `exportGLTF(genome | meshData, options) -> Promise<Blob>`
+
+The same as `exportGLB`, as one `.gltf` text file with its data inside.
+
+```js
+const text = await (await exportGLTF(genome, { frames: 12 })).text()
+```
+
+### `exportUSDZ(genome | meshData, { detail = 0.3, time = null, colors = 12 }) -> Promise<Blob>`
+
+A still plant for AR viewers such as Quick Look on iPhone and iPad. `time` poses it at that moment (`null` at rest). AR viewers ignore vertex colours, so its colours are gathered into `colors` materials; thin parts get real back faces.
+
+```js
+const usdz = await exportUSDZ(genome, { time: 1.5 })
+```
+
+### `bakeLoop(meshData, options) -> { seconds, frames, normals, grow, genes }`
+
+The loop on its own, with no three.js: `frames[k]` is the whole position array at time `k * seconds / frames.length`, and `genes` the rhythms as fitted to the loop. Takes the same options as `exportGLB`. Use it to drive your own vertex animation or a different file format.
+
+```js
+const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30 })
+```
+
+## Examples
+
+- [examples/planet-field.html](../examples/planet-field.html): a planet's flora with `plantWorld`, under its own sky.
+- [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
+- [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
+
+Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
