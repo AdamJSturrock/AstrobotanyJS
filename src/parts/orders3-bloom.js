@@ -1,12 +1,12 @@
 // Flowers of the asterid orders: twisted trumpets, scorpion coils and four-lobed clouds.
-import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from './stems.js'
 import { leaf, leafShape } from './leaves.js'
 import { stock } from '../grow.js'
-import { along, around, droop, hairs, hasChild, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalk, stalked, twoFaced, UP } from './orders3.js'
+import { along, around, droop, hairs, hasChild, leafCloud, leafFrame, nodeAt, orb, out, room, roots, stalk, stalked, stalkPath, twoFaced, UP } from './orders3.js'
 import { ride } from './ride.js'
 import { quiet } from './orders3.js'
 
@@ -36,6 +36,8 @@ export function trumpet(ctx, m, f, R, o, open, phase) {
   }
   const zone = v => v <= vt ? v / vt * 0.4 : 0.4 + (v - vt) / (1 - vt) * 0.6
   m.at(f, R)
+  // A receptacle takes the stalk and closes the foot of the tube round it, so the trumpet sits on its stalk with no ring left open.
+  turned(m, [0, -0.06, 0], UP, 1, [[0.075, 0], [o.base * 1.12, 0.07], [o.base * 1.08, 0.15], [o.base * 0.55, 0.21], [0, 0.22]], { sides: ctx.sides(8), paint: v => m.flex(0.05, 0, phase).skin(0.4, 0.45).ink(pal.leafAt(0.25 + v * 0.2), 0.65 + 0.3 * v).glow() })
   // Sepals hug the foot of the tube.
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, L = o.tube * o.sepals; surface(m, 3, ctx.k(6, 3), (u, v) => { const w = 0.11 * Math.sin(Math.PI * Math.min(1, 0.15 + v)) ** 0.7 * (1 - v * 0.6), x = (u - 0.5) * 2, r = mix(o.base, th0 * 0.8, (v * L / o.tube) ** 1.5) + 0.02 + Math.abs(x) * w * 0.3 + v * 0.06 * (1 - op * 0.3); return [Math.cos(a) * r - Math.sin(a) * x * w, v * L, Math.sin(a) * r + Math.cos(a) * x * w] }, { thin: true, paint: (u, v) => m.flex(0.05, v * 0.3, phase).skin(0.4, 0.4).ink(pal.leafAt(0.2 + v * 0.4), 0.6 + 0.4 * v).glow() }) }
   twoFaced(m, ctx.k(n * 9, 20), ctx.k(20, 10), pos, 0.012,
@@ -56,6 +58,15 @@ export function trumpet(ctx, m, f, R, o, open, phase) {
   m.at()
 }
 
+/** Room a trumpet on frame f (R its mouth) takes up, bud or open. */
+function trumpetCloud(f, R, o, open) {
+  const op = smooth(0, 1, open), th0 = o.throat * mix(0.62, 1, op), Lb = 1 - o.throat * 0.6, W = (x, y, z) => add(add(add(f.o, mul(f.x, x * R)), mul(f.y, y * R)), mul(f.z, z * R)), out = []
+  for (let j = 1; j <= 3; j++) out.push({ p: W(0, o.tube * j / 3, 0), r: (th0 + 0.06) * R, far: true })
+  const y = o.tube + Lb * mix(1, 0.45, op), r = mix(th0, 0.8, op)
+  out.push({ p: W(0, y, 0), r: th0 * R, far: true }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; out.push({ p: W(Math.cos(a) * r, y, Math.sin(a) * r), r: mix(0.15, 0.32, op) * R, far: true }) }
+  return out
+}
+
 /** Pinwheels: cushions, spires, shrubs and torches of twisted trumpets. */
 export function pinwheel(ctx, m) {
   const { rng, g, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ cushion: 2, spire: 3, shrub: 2, torch: 2 })), o = ctx.once('trumpet', trumpetKind), shape = ctx.once('leaf', r => ({ ...leafShape(r), wide: r.range(0.9, 1.3), lobes: 0, cup: r.range(0, 0.3) }))
@@ -69,19 +80,41 @@ export function pinwheel(ctx, m) {
   roots(ctx, m, sk)
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: 9, color: (t, T) => ctx.pal.stemAt(0.15 + T * 0.7) })
   // Opposite leaves, each pair turned a quarter from the last.
-  for (const l of sk.limbs) along(l, plan === 'cushion' ? 0.05 : 0.1, plan === 'torch' ? 0.82 : 0.9, H * (plan === 'cushion' ? 0.1 : 0.09) / Math.max(0.3, g.coverDensity), (q, i, k) => { m.at().bind(q.flex, q.phase); for (const s of [0, Math.PI]) { const side = around(q.dir, i * 1.5708 + s + q.phase * 7), f = leafFrame(mad(q.p, side, q.r * 0.8), add(side, mul(q.dir, plan === 'cushion' ? 0.2 : 0.9))); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * mix(1.2, 0.6, i / k) * rng.range(0.85, 1.1), shape, { phase: q.phase + s * 0.05, tone: -0.05 })) } })
-  if (plan === 'cushion') for (let i = 0, n = 9; i < n; i++) { const a = a0 + i * GOLDEN * 2, f = leafFrame([Math.cos(a) * H * 0.05, 0.004 * H, Math.sin(a) * H * 0.05], [Math.cos(a), 0.12, Math.sin(a)]); m.at().bind(0, 0); quiet(m, 0.35, () => leaf(ctx, m, f, H * g.leafSize * 1.6, shape, { phase: i / n, tone: -0.12 })) }
   for (const l of sk.limbs) {
     if (plan === 'cushion') { spots.push({ q: nodeAt(l, 1), d: norm(add(l.dir, [0, 0.8, 0])), open: rng.range(0.15, 1) ** 0.5, size: 1, len: 0.15 }); continue }
     if (plan === 'torch') { const q = nodeAt(l, 1); for (let i = 0, n = rng.int(5, 9); i < n; i++) { const a = i * GOLDEN, k = Math.sqrt((i + 0.5) / n); spots.push({ q, d: norm(add(add(out(a, k * 1.4), mul([-Math.sin(a), 0, Math.cos(a)], 0.5 * k)), mul(q.dir, 0.3))), open: clamp(k * 1.3 - 0.1 + rng.range(-0.2, 0.2)), size: 0.9, len: 0.05 + k * 0.3 }) } along(l, 0.62, 0.85, H * 0.12, (q, i) => spots.push({ q, d: norm(add(around(q.dir, i * 2.4), [0, 1.2, 0])), open: rng.range(0, 0.4), size: 0.7, len: 0.25 })); continue }
     if (plan === 'shrub') { if (l.depth >= 1 || !sk.limbs.some(c => c !== l)) spots.push({ q: nodeAt(l, 1), d: norm(add(l.dir, [0, 0.4, 0])), open: rng.range(0.3, 1), size: 1, len: 0.4 }); continue }
     along(l, 0.5, 0.97, H * 0.15, (q, i, k) => { const w = rng.int(1, 2); for (let j = 0; j < w; j++) { const side = around(q.dir, i * 1.5708 + j / w * TAU + 0.6), d = norm(add(add(side, mul(q.dir, 0.9)), [0, 0.5, 0])); spots.push({ q, d, open: clamp(1.15 - i / k * 1.2 + rng.range(-0.15, 0.15)), size: mix(1, 0.75, i / k), len: 0.25 }) } })
   }
+  // Trumpets first: each beats by itself on its stalk, so it is turned round its stem, or held on a shorter stalk, until it is clear of
+  // the stems and the trumpets already out, or left off. Then the leaves fit round them.
+  const space = room(H * 0.012).stems(sk.limbs), plans = []
   for (const s of spots.slice(0, 34)) {
-    const { q } = s, R = Rf * s.size * mix(0.55, 1, s.open), ph = q.phase + rng.range(0, 0.3), side = norm(sub(s.d, mul(q.dir, s.d[0] * q.dir[0] + s.d[1] * q.dir[1] + s.d[2] * q.dir[2])))
-    m.at().bind(q.flex, q.phase)
-    const st = stalk(ctx, m, mad(q.p, side, q.r * 0.6), s.d, norm(add(s.d, [0, 0.6, 0])), R * (0.3 + s.len * 4), R * 0.09, { sway: 0, phase: ph, turn: 1.2 })
-    trumpet(ctx, m, frame(st.end, st.dir), R, o, s.open, ph)
+    const { q } = s, R = Rf * s.size * mix(0.55, 1, s.open), ph = q.phase + rng.range(0, 0.3), side0 = norm(sub(s.d, mul(q.dir, s.d[0] * q.dir[0] + s.d[1] * q.dir[1] + s.d[2] * q.dir[2])))
+    find: for (const sc of [1, 0.7]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+      const d = rotate(s.d, q.dir, turn), from = mad(q.p, rotate(side0, q.dir, turn), q.r * 0.6), L = R * (0.3 + s.len * 4) * sc, st = stalkPath(from, d, norm(add(d, [0, 0.6, 0])), L, 1.2), cloud = [...st.pts.slice(4).map(p => ({ p, r: R * 0.12, far: true })), ...trumpetCloud(frame(st.end, st.dir), R, o, s.open)]
+      if (!space.fits(cloud)) continue
+      space.add(cloud); plans.push({ q, R, ph, from, d, L, open: s.open }); break find
+    }
+  }
+  // Leaves keep off the first stretch of every stalk too; stalks that share a start (a torch) are let meet there.
+  for (const p of plans) space.add(stalkPath(p.from, p.d, norm(add(p.d, [0, 0.6, 0])), p.L, 1.2).pts.slice(1, 5).map(x => ({ p: x, r: p.R * 0.1, far: true })))
+  // Opposite leaves, each pair turned a quarter from the last, and turned on a little more where a trumpet or stem is in the way.
+  for (const l of sk.limbs) along(l, plan === 'cushion' ? 0.05 : 0.1, plan === 'torch' ? 0.82 : 0.9, H * (plan === 'cushion' ? 0.1 : 0.09) / Math.max(0.3, g.coverDensity), (q, i, k) => {
+    const size = H * g.leafSize * mix(1.2, 0.6, i / k) * rng.range(0.85, 1.1)
+    for (const sc of [1, 0.75, 0.55]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8]) {
+      const pair = [0, Math.PI].map(s => { const side = around(q.dir, i * 1.5708 + s + q.phase * 7 + turn); return leafFrame(mad(q.p, side, q.r * 0.8), add(side, mul(q.dir, plan === 'cushion' ? 0.2 : 0.9))) }), cloud = pair.flatMap(f => leafCloud(f, size * sc, shape))
+      if (!space.fits(cloud, l)) continue
+      space.add(cloud); m.at().bind(q.flex, q.phase); pair.forEach((f, j) => quiet(m, 0.35, () => stalked(ctx, m, f, size * sc, shape, { phase: q.phase + j * Math.PI * 0.05, tone: -0.05 }))); return
+    }
+  })
+  // A cushion's ground leaves lie over one another and the feet of its stems come up through them, so they are built as stems pivoting
+  // along their own midlines: they widen with the plant's breath and never beat, so nothing slides through them. They keep off the trumpets.
+  if (plan === 'cushion') { const L = H * g.leafSize * 1.6; for (let i = 0, n = 9; i < n; i++) for (const turn of [0, 0.4, -0.4, 0.8]) { const a = a0 + i * GOLDEN * 2 + turn, f = leafFrame([Math.cos(a) * H * 0.05, 0.004 * H, Math.sin(a) * H * 0.05], [Math.cos(a), 0.12, Math.sin(a)]); if (!space.fits(leafCloud(f, L, shape))) continue; const from = m.n; m.at().bind(0, 0); quiet(m, 0.35, () => stalked(ctx, m, f, L, shape, { phase: i / n, tone: -0.12 })); for (let j = from; j < m.n; j++) { const q = [m.posA[j * 3], m.posA[j * 3 + 1], m.posA[j * 3 + 2]]; m.rootA.set(mad(f.o, f.y, Math.max(0, dot(sub(q, f.o), f.y))), j * 7); m.rootA.set(f.y, j * 7 + 3); m.rootA[j * 7 + 6] = 0 } break } }
+  for (const p of plans) {
+    m.at().bind(p.q.flex, p.q.phase)
+    const st = stalk(ctx, m, p.from, p.d, norm(add(p.d, [0, 0.6, 0])), p.L, p.R * 0.09, { sway: 0, phase: p.ph, turn: 1.2 })
+    trumpet(ctx, m, frame(st.end, st.dir), p.R, o, p.open, p.ph)
   }
 }
 /** A point on a limb that is still growing (before done()). */
