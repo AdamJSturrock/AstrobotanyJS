@@ -16,7 +16,7 @@ import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { GROWTHS } from './growths.js'
 import { ROOTS } from './roots.js'
-import { graftCollar, seal, shiftPal, stickToVertex, unifyCluster, UP } from './structures-util.js'
+import { graftCollar, seal, shiftPal, stickToVertex, unifyStem, UP } from './structures-util.js'
 import './colony.js'
 import '../families/structures.js'
 
@@ -125,9 +125,9 @@ export function buildSubPlant(parentCtx, familyId, seed, subDetail, { pal = null
   return { mesh: sub, genome, lo, hi, hSpan, wSpan, cx, cz, baseR }
 }
 
-/** Stamp a built sub-plant into mesh `m` at frame `f`, scaled to `targetHeight`, with unified motion. */
+/** Stamp a built sub-plant into mesh `m` at frame `f`, scaled to `targetHeight`. */
 export function stampSubMesh(m, built, f, targetHeight, {
-  sink = 0.07, glowBoost = 1, flex = 0, phase = 0, swing = 0, swayPhase = phase, pivot = f.o, pivAxis = f.y, part = 1,
+  sink = 0.07, glowBoost = 1, flex = 0, phase = 0, swing = 0, swayPhase = phase, pivot = f.o, pivAxis = f.y, part = 0,
 } = {}) {
   const sub = built.mesh, scale = targetHeight / Math.max(built.hSpan, built.wSpan * 0.65, 1e-4)
   const base = m.n, P = sub.posA, N = sub.norA, I = sub.inkA, G = sub.glowA, S = sub.skinA
@@ -150,7 +150,7 @@ export function stampSubMesh(m, built, f, targetHeight, {
     m.skinA[d4] = S[p4]; m.skinA[d4 + 1] = S[p4 + 1]; m.skinA[d4 + 2] = S[p4 + 2]
     m.skinA[d4 + 3] = clamp(dist(wp, pivot) / maxReach, 0, 1)
     m.bindA[d4] = flex; m.bindA[d4 + 1] = ph; m.bindA[d4 + 2] = swing; m.bindA[d4 + 3] = sp
-    m.rootA[d7] = pivot[0]; m.rootA[d7 + 1] = pivot[1]; m.rootA[d7 + 2] = pivot[2]
+    m.rootA[d7] = part ? pivot[0] : wp[0]; m.rootA[d7 + 1] = part ? pivot[1] : wp[1]; m.rootA[d7 + 2] = part ? pivot[2] : wp[2]
     m.rootA[d7 + 3] = ax[0]; m.rootA[d7 + 4] = ax[1]; m.rootA[d7 + 5] = ax[2]; m.rootA[d7 + 6] = part
   }
   m.n = base + sub.n
@@ -172,35 +172,50 @@ function nestedTree(ctx, m, f, H, depth, maxDepth, opts) {
   const pal = opts.pals[Math.min(level, opts.pals.length - 1)]
   const style = opts.style
   const scaleStep = opts.scaleStep
-  const detailDrop = 0.42 ** level
   const sides = Math.max(3, Math.round(ctx.sides(level === 0 ? 7 : level === 1 ? 5 : 4)))
   const segs = Math.max(2, Math.round(ctx.k(level === 0 ? 7 : level === 1 ? 4 : 3, 2)))
-  const r0 = H * (level === 0 ? 0.095 : level === 1 ? 0.11 : 0.13)
-  const sink = -r0 * 0.9
+  const r0 = H * (level === 0 ? 0.068 : level === 1 ? 0.088 : 0.105)
+  const sink = -r0 * 1.15
 
-  // Flared graft-foot collar at level 1 so the miniature tree visibly roots into its host bough tip.
+  // Organic buttress rootlets at Level 1 hugging into the host bough tip (never a mechanical pipe flange).
   if (level === 0) {
-    graftCollar(ctx, m, f, r0 * 1.48, r0 * 1.1, { pal, dark: 0.72, glow: 0.16, ribs: 6, sides: 7, sink: 0.4 })
+    const nRoot = 4, r0A = rng.range(0, TAU)
+    m.at(f, 1)
+    for (let k = 0; k < nRoot; k++) {
+      const a = r0A + k / nRoot * TAU + rng.range(-0.2, 0.2), ca = Math.cos(a), sa = Math.sin(a)
+      const pts = [
+        [ca * r0 * 0.45, r0 * 1.35, sa * r0 * 0.45],
+        [ca * r0 * 1.12, r0 * 0.22, sa * r0 * 1.12],
+        [ca * r0 * 1.25, -r0 * 0.85, sa * r0 * 1.25],
+      ]
+      const rt0 = m.solid.length
+      tube(m, pts, {
+        keepRoot: true, sides: 4, cap: 'point', radius: t => r0 * mix(0.46, 0.14, t),
+        paint: t => m.skin(0.32, 0.48).ink(pal.stemAt(0.12 + t * 0.22).map(c => c * 0.62), 0.55 + 0.35 * (1 - t)).glow(),
+      })
+      seal(m, rt0)
+    }
+    m.at()
   }
 
-  // Build miniature trunk (slightly curved, leaning with the style).
-  const splitFrac = style === 'umbrella' ? 0.62 : style === 'pagoda' ? 0.88 : style === 'bonsai' ? 0.56 : 0.44
+  // Build miniature trunk with organic S-curve lean and smooth base flare.
+  const splitFrac = style === 'umbrella' ? 0.56 : style === 'pagoda' ? 0.86 : style === 'bonsai' ? 0.54 : 0.44
   const trunkH = H * splitFrac
-  const leanA = rng.range(0, TAU), leanAmt = style === 'bonsai' ? 0.24 : style === 'weeping' ? 0.14 : 0.08
+  const leanA = rng.range(0, TAU), leanAmt = style === 'bonsai' ? 0.28 : style === 'weeping' ? 0.16 : 0.11
   const leanV = add(mul(f.x, Math.cos(leanA) * leanAmt * trunkH), mul(f.z, Math.sin(leanA) * leanAmt * trunkH))
   const tPts = Array.from({ length: segs + 1 }, (_, i) => {
-    const t = i / segs, s = Math.sin(t * Math.PI * 0.85)
+    const t = i / segs, s = Math.sin(t * Math.PI * 0.88)
     return add(mad(f.o, f.y, mix(sink, trunkH, t)), mul(leanV, s))
   })
   const t0 = m.solid.length
   m.at()
   tube(m, tPts, {
     keepRoot: true, sides, cap: 'round',
-    radius: t => r0 * mix(1.05, style === 'pagoda' ? 0.26 : 0.54, t ** 0.85) * (1 + 0.45 * Math.exp(-t * 10)),
-    paint: (t, a) => {
-      const dark = mix(0.68, 1.0, level / Math.max(1, maxDepth - 1))
-      m.skin(0.35 + level * 0.12, 0.55).ink(pal.stemAt(clamp(0.15 + t * 0.65)).map(c => c * dark), 0.6 + 0.4 * t)
-        .glow(pal.glow, (level >= 1 ? 0.14 + t * 0.28 : t * 0.14) * lit)
+    radius: t => r0 * mix(1.0, style === 'pagoda' ? 0.24 : 0.48, t ** 0.85) * (1 + (level === 0 ? 0.62 : 0.38) * Math.exp(-t * 9)),
+    paint: t => {
+      const dark = mix(0.7, 1.0, level / Math.max(1, maxDepth - 1))
+      m.skin(0.36 + level * 0.14, 0.54).ink(pal.stemAt(clamp(0.16 + t * 0.65)).map(c => c * dark), 0.6 + 0.4 * t)
+        .glow(pal.glow, (level >= 1 ? 0.14 + t * 0.26 : t * 0.12) * lit)
     },
   })
   seal(m, t0)
@@ -208,70 +223,81 @@ function nestedTree(ctx, m, f, H, depth, maxDepth, opts) {
   const trunkTop = tPts[tPts.length - 1]
   const trunkDir = norm(sub(trunkTop, tPts[Math.max(0, tPts.length - 2)]))
 
-  // Branch tips for the next nested scale (or luminous micro-crowns at the leaf level).
   const wantArms = level === 0 ? opts.arms1 : level === 1 ? opts.arms2 : opts.arms3
   const arms = Math.max(3, Math.round(wantArms * clamp(0.45 + ctx.detail * 0.55, 0.5, 1)))
   const a0 = rng.range(0, TAU)
   const childTips = []
 
-  // Pagoda style adds a crown leader tip at the apex too.
   if (style === 'pagoda' && depth < maxDepth) {
-    childTips.push({ p: trunkTop, dir: trunkDir, r: r0 * 0.26, scale: 0.72 })
+    childTips.push({ p: trunkTop, dir: trunkDir, r: r0 * 0.24, scale: 0.72 })
   }
 
   for (let i = 0; i < arms; i++) {
     const q = arms > 1 ? i / (arms - 1) : 0.5
     const a = style === 'bonsai'
-      ? a0 + (i - (arms - 1) * 0.5) * 0.95 + rng.range(-0.15, 0.15)
+      ? a0 + (i - (arms - 1) * 0.5) * 0.95 + rng.range(-0.14, 0.14)
       : a0 + i / arms * TAU + rng.range(-0.18, 0.18)
     const radial = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
-    const startT = style === 'pagoda' ? mix(0.38, 0.92, q) : style === 'bonsai' ? mix(0.45, 0.96, q) : mix(0.84, 1.0, (i % 2) * 0.5)
+    const startT = style === 'pagoda' ? mix(0.36, 0.9, q) : style === 'bonsai' ? mix(0.44, 0.95, q) : mix(0.84, 1.0, (i % 2) * 0.5)
     const idx = clamp(Math.round(startT * (tPts.length - 1)), 1, tPts.length - 1)
     const startP = tPts[idx]
-    const bLen = H * (style === 'umbrella' ? 0.48 : style === 'pagoda' ? mix(0.5, 0.22, q) : style === 'weeping' ? 0.58 : 0.52) * rng.range(0.84, 1.14)
-    const spread = style === 'umbrella' ? 0.92 : style === 'pagoda' ? 0.96 : style === 'bonsai' ? 0.88 : 0.72
-    const lift = style === 'weeping' ? 0.45 : style === 'umbrella' ? 0.42 : style === 'pagoda' ? 0.28 : 0.68
-    const midP = add(startP, add(mul(radial, bLen * spread * 0.52), mul(f.y, bLen * lift * (style === 'weeping' ? 0.85 : 0.55))))
-    const endP = add(startP, add(mul(radial, bLen * spread), mul(f.y, bLen * (style === 'weeping' ? 0.12 : lift))))
+    const bLen = H * (style === 'umbrella' ? 0.46 : style === 'pagoda' ? mix(0.48, 0.22, q) : style === 'weeping' ? 0.54 : 0.48) * rng.range(0.85, 1.12)
+    const spread = style === 'umbrella' ? 0.92 : style === 'pagoda' ? 0.94 : style === 'bonsai' ? 0.88 : 0.74
+    const lift = style === 'weeping' ? 0.44 : style === 'umbrella' ? 0.44 : style === 'pagoda' ? 0.34 : 0.66
+    const midP = add(startP, add(mul(radial, bLen * spread * 0.52), mul(f.y, bLen * lift * (style === 'weeping' ? 0.82 : 0.48))))
+    const endP = add(startP, add(mul(radial, bLen * spread), mul(f.y, bLen * (style === 'weeping' ? 0.14 : lift))))
     const bSegs = Math.max(2, segs - 1)
-    const bPts = curve([mad(startP, radial, -r0 * 0.22), midP, endP], bSegs)
-    const bR0 = r0 * mix(0.55, 0.34, startT * 0.5), bR1 = bR0 * 0.38
+    const bPts = curve([mad(startP, radial, -r0 * 0.2), midP, endP], bSegs)
+    const bR0 = r0 * mix(0.52, 0.32, startT * 0.5), bR1 = bR0 * 0.36
     const bt0 = m.solid.length
     tube(m, bPts, {
       keepRoot: true, sides: Math.max(3, sides - 1), cap: 'round',
       radius: t => mix(bR0, bR1, t ** 0.85),
       paint: t => {
-        m.skin(0.4 + level * 0.14, 0.58).ink(pal.stemAt(clamp(0.35 + t * 0.55)), 0.65 + 0.35 * t)
-          .glow(level >= 1 ? pal.glow : pal.glow2, (level >= 1 ? 0.2 + t * 0.4 : smooth(0.5, 1, t) * 0.25) * lit)
+        m.skin(0.42 + level * 0.15, 0.58).ink(pal.stemAt(clamp(0.32 + t * 0.58)), 0.65 + 0.35 * t)
+          .glow(level >= 1 ? pal.glow : pal.glow2, (level >= 1 ? 0.18 + t * 0.35 : smooth(0.55, 1, t) * 0.22) * lit)
       },
     })
     seal(m, bt0)
     const endDir = style === 'weeping'
-      ? norm(add(f.y, mul(radial, 0.32)))
-      : norm(add(sub(endP, bPts[bPts.length - 2]), mul(f.y, 0.65)))
+      ? norm(add(f.y, mul(radial, 0.28)))
+      : norm(add(sub(endP, bPts[bPts.length - 2]), mul(f.y, 0.72)))
     childTips.push({ p: endP, dir: endDir, r: bR1, scale: style === 'pagoda' ? mix(1.05, 0.65, q) : rng.range(0.86, 1.12) })
   }
 
-  // Recurse into miniature children, or cap the deepest level with glowing micro-canopy tufts!
   if (depth < maxDepth) {
     for (let i = 0; i < childTips.length; i++) {
       if (m.triangles > opts.budget) break
       const ct = childTips[i]
-      const cf = frame(ct.p, ct.dir)
-      nestedTree(ctx.fork('n' + depth + '_' + i), m, cf, H * scaleStep * ct.scale, depth + 1, maxDepth, opts)
+      nestedTree(ctx.fork('n' + depth + '_' + i), m, frame(ct.p, ct.dir), H * scaleStep * ct.scale, depth + 1, maxDepth, opts)
     }
   } else {
-    // Deepest micro-treelets: crisp miniature luminous petal/frond crowns crowning every Level-3 twig tip!
+    // Deepest micro-treelets: lush glowing 3-frond miniature bonsai canopy parasols crowning every Level-3 twig!
     const leafPal = opts.pals[opts.pals.length - 1]
     for (let i = 0; i < childTips.length; i++) {
-      const ct = childTips[i], rad = Math.max(ct.r * 2.5, H * 0.14)
-      m.at(frame(mad(ct.p, ct.dir, -rad * 0.2), ct.dir), 1)
-      turned(m, [0, 0, 0], UP, rad, [[0, 0], [0.65, 0.35], [1, 0.85], [0.72, 1.28], [0, 1.45]], {
-        sides: 5,
-        section: a => 1 + 0.22 * Math.cos(a * 5),
-        paint: v => m.skin(0.75, 0.72, 0.2).ink(leafPal.discAt(clamp(0.25 + v * 0.7)), 0.7 + 0.3 * v)
-          .glow(i % 2 ? leafPal.glow : leafPal.glow2, (0.35 + 0.55 * v) * lit),
+      const ct = childTips[i], rad = Math.max(ct.r * 3.8, H * 0.26)
+      const cf = frame(mad(ct.p, ct.dir, -rad * 0.1), ct.dir), phi = a0 + i * GOLDEN
+      m.at(cf, rad)
+      // Tiny glowing central bud
+      turned(m, [0, 0, 0], UP, 0.36, [[0, 0], [0.85, 0.45], [0, 1.1]], {
+        sides: 4, paint: v => m.skin(0.75, 0.85, 0.25).ink(leafPal.tip).glow(leafPal.glow2, (0.45 + 0.55 * v) * lit),
       })
+      // 3 radiating miniature translucent foliage fans forming a lush tiered micro-canopy
+      for (let k = 0; k < 3; k++) {
+        const ka = phi + k / 3 * TAU, ca = Math.cos(ka), sa = Math.sin(ka)
+        surface(m, 2, 2, (u, v) => {
+          const s = (u - 0.5) * 2
+          const bw = 0.72 * Math.sin(Math.PI * clamp(0.14 + v * 0.86))
+          const r = 0.08 + v * 1.18, y = 0.16 + v * 0.52 - v * v * 0.36 + (1 - Math.abs(s)) * 0.14 * v
+          return [ca * r - sa * s * bw, y, sa * r + ca * s * bw]
+        }, {
+          thin: true, paint: (u, v) => {
+            const rim = Math.max(smooth(0.65, 1, v), Math.abs(u - 0.5) * 2)
+            m.skin(0.84, 0.62, 0.24).ink(leafPal.leafAt(clamp(0.28 + v * 0.68)), 0.65 + 0.35 * v)
+              .glow(i % 2 ? leafPal.glow : leafPal.glow2, (0.28 + 0.58 * rim) * lit)
+          },
+        })
+      }
       m.at()
     }
   }
@@ -279,7 +305,7 @@ function nestedTree(ctx, m, f, H, depth, maxDepth, opts) {
 
 /**
  * Mount a 2- or 3-level nested miniature plant at organ socket `f` of radius `R`.
- * Works inside any family's organ socket (via ORGANS.nested) and keeps all levels under one pivot (0% slip).
+ * Uses stem-coupled motion (`unifyStem`, part = 0) so levels 1, 2, 3 never tear or slip during beating or breathing.
  */
 export function nestedOrgan(ctx, m, f, R, opts = {}) {
   const from = m.n
@@ -288,36 +314,35 @@ export function nestedOrgan(ctx, m, f, R, opts = {}) {
   const scaleStep = clamp(opts.scale ?? ctx.g.nestScale ?? 0.3, 0.18, 0.42)
   const budget = opts.budget ?? Math.min(114000, Math.round(98000 * Math.max(0.25, ctx.detail)))
   const pal = opts.pal ?? ctx.pal
-  const hueStep = opts.hueStep ?? ctx.once('nestHue', r => r.sign() * r.range(24, 48))
+  const hueStep = opts.hueStep ?? ctx.once('nestHue', r => r.sign() * r.range(26, 52))
   const pals = [
     shiftPal(pal, hueStep * 0.55, 0.03, 1.08),
-    shiftPal(pal, hueStep * 1.2, 0.07, 1.15),
-    shiftPal(pal, hueStep * 1.85, 0.11, 1.22),
+    shiftPal(pal, hueStep * 1.25, 0.08, 1.16),
+    shiftPal(pal, hueStep * 1.95, 0.14, 1.24),
   ]
   const style = opts.style ?? ctx.once('nestStyle', r => r.pick(['vase', 'umbrella', 'pagoda', 'weeping', 'bonsai']))
+  const offset = opts.offset ?? [0, 0, 0]
 
-  // Optionally stamp a real registered miniature family at level 1 when requested on a generic host.
   if (opts.useFamily && depth <= 2 && m.triangles < budget - 3500) {
     const built = buildSubPlant(ctx, opts.useFamily, Math.floor(ctx.rng.next() * 9999) + 1, ctx.detail * 0.28, {
       pal: pals[0], maxTris: 3600,
     })
     if (built && built.baseR / Math.max(built.hSpan, 1e-4) < 0.55) {
-      graftCollar(ctx, m, f, Math.max(R * 0.22, built.baseR * (R * 1.5 / built.hSpan) * 1.1), R * 0.16, { pal: pals[0], sides: 7 })
-      stampSubMesh(m, built, f, R * 1.55, { flex: stemFlex, phase: stemPhase, swing: R * 0.14, pivot: f.o, pivAxis: f.y })
-      unifyCluster(m, from, f.o, f.y, { flex: stemFlex, phase: stemPhase, swing: R * 0.14, span: R * 1.75, swayPhase: (stemPhase + 0.23) % 1 })
+      graftCollar(ctx, m, f, Math.max(R * 0.22, built.baseR * (R * 1.5 / built.hSpan) * 1.15), R * 0.16, { pal: pals[0], sides: 7, rootlets: 3 })
+      stampSubMesh(m, built, f, R * 1.55, { flex: stemFlex, phase: stemPhase, swing: R * 0.12, pivot: f.o, pivAxis: f.y, part: 0 })
+      unifyStem(m, from, f.o, f.y, { flex: stemFlex, phase: stemPhase, swing: R * 0.12, span: R * 1.75, swayPhase: stemPhase, offset })
       m.at()
       return
     }
   }
 
-  const miniH = R * (opts.tall ?? 1.65)
+  const miniH = R * (opts.tall ?? 1.58)
   nestedTree(ctx, m, f, miniH, 1, depth, {
     style, scaleStep, pals, budget,
     arms1: opts.arms1 ?? 5, arms2: opts.arms2 ?? 4, arms3: opts.arms3 ?? 3,
   })
-  // Lock every vertex across all nested levels to the socket root f.o so levels 1, 2, 3 never tear apart!
-  unifyCluster(m, from, f.o, f.y, {
-    flex: stemFlex, phase: stemPhase, swing: R * 0.14, span: miniH * 1.35, swayPhase: (stemPhase + 0.19) % 1,
+  unifyStem(m, from, f.o, f.y, {
+    flex: stemFlex, phase: stemPhase, swing: R * 0.12, span: miniH * 1.35, swayPhase: stemPhase, offset,
   })
   m.at()
 }
@@ -346,7 +371,6 @@ export function pickPlanetGuests(ctx) {
   const fallback = [...FAMILIES.keys()].filter(id => id !== ctx.genome.family && !SKIP_FAMILIES.has(id) && FAMILIES.get(id).habitat !== 'adrift')
   const pool = avail.length ? avail : fallback
 
-  // Pick 1-2 epiphyte species for this host so a giant tower can even host a primary + secondary epiphyte!
   const epiA = pool.length ? rng.pick(pool) : null
   const epiB = pool.length > 1 ? rng.pick(pool.filter(x => x !== epiA)) : epiA
 
@@ -359,54 +383,105 @@ export function pickPlanetGuests(ctx) {
     crustKind,
     epiPal: shiftPal(ctx.pal, epiShift, 0.04, 1.15),
     epiPal2: shiftPal(ctx.pal, epiShift * 0.65, 0.06, 1.12),
-    crustPal: shiftPal(ctx.pal, crustShift, 0.09, 1.24),
+    crustPal: shiftPal(ctx.pal, crustShift, 0.1, 1.26),
   }
 }
 
-/** Fast, sculptural botanical epiphyte fallback (bromeliad rosette / staghorn frond cluster) guaranteed compact at base. */
+/** Lush botanical epiphyte builder (bromeliad urn-rosette, staghorn antler-fronds, or epiphytic orchid spray). */
 function buildBespokeEpiphyte(ctx, m, f, size, pal, kind) {
   const { rng, lit } = ctx
-  const n = kind === 'cup' ? ctx.k(9, 5) : ctx.k(11, 6)
   const a0 = rng.range(0, TAU)
-  // Central fleshy rosette bulb at f.o
   m.at(f, size)
-  turned(m, [0, -0.06, 0], UP, 0.16, [[0, 0], [0.85, 0.3], [1, 0.85], [0.55, 1.3], [0, 1.4]], {
+
+  // Compact fleshy basal pseudobulb anchoring inside the mossy pocket
+  turned(m, [0, -0.04, 0], UP, 0.17, [[0, 0], [0.85, 0.28], [1, 0.82], [0.55, 1.25], [0, 1.38]], {
     sides: ctx.sides(8),
-    paint: v => m.skin(0.5, 0.65).ink(pal.stemAt(0.2 + v * 0.6), 0.55 + 0.45 * v).glow(pal.glow, v * 0.35 * lit),
+    paint: v => m.skin(0.48, 0.62).ink(pal.stemAt(0.2 + v * 0.55), 0.55 + 0.45 * v).glow(pal.glow, v * 0.3 * lit),
   })
-  // Whorl of arching epiphytic blades/fronds
-  for (let i = 0; i < n; i++) {
-    const q = i / n, a = a0 + i * GOLDEN, ca = Math.cos(a), sa = Math.sin(a)
-    const l = mix(0.65, 1.05, q) * rng.range(0.85, 1.12), w = mix(0.14, 0.22, 1 - q)
-    const flare = mix(0.28, 0.92, q)
-    surface(m, ctx.k(4, 2), ctx.k(8, 4), (u, v) => {
-      const s = (u - 0.5) * 2
-      const bw = w * Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.72
-      const rad = 0.08 + v * l * flare
-      const y = v * l * (1.05 - flare * 0.52) - v * v * l * 0.28 + Math.abs(s) * bw * 0.25
-      return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
-    }, {
-      thin: true, paint: (u, v) => {
-        const edge = Math.abs(u - 0.5) * 2
-        m.skin(0.72, 0.6, 0.18).ink(pal.leafAt(clamp(0.18 + v * 0.68)), 0.55 + 0.45 * v)
-          .glow(pal.glow, (smooth(0.78, 1, edge) * 0.45 + (1 - smooth(0, 0.18, edge)) * 0.35) * v * lit)
-      },
+
+  if (kind === 'staghorn') {
+    // Broad arching fluted staghorn fronds radiating out like glowing elk-antlers
+    const n = ctx.k(8, 5)
+    for (let i = 0; i < n; i++) {
+      const q = i / n, a = a0 + i * GOLDEN, ca = Math.cos(a), sa = Math.sin(a)
+      const l = mix(0.72, 1.15, q) * rng.range(0.88, 1.12), w = mix(0.2, 0.28, 1 - q)
+      const flare = mix(0.35, 0.95, q)
+      surface(m, ctx.k(5, 3), ctx.k(9, 5), (u, v) => {
+        const s = (u - 0.5) * 2
+        const fork = 1 + 0.38 * smooth(0.55, 1, v) * Math.abs(Math.sin(s * Math.PI))
+        const bw = w * Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.65 * fork
+        const rad = 0.06 + v * l * flare
+        const y = v * l * (1.08 - flare * 0.56) - v * v * l * 0.34 + Math.abs(s) * bw * 0.2
+        return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
+      }, {
+        thin: true, paint: (u, v) => {
+          const edge = Math.abs(u - 0.5) * 2
+          m.skin(0.76, 0.58, 0.22).ink(pal.leafAt(clamp(0.2 + v * 0.68)), 0.55 + 0.45 * v)
+            .glow(pal.glow, (smooth(0.76, 1, edge) * 0.42 + smooth(0.72, 1, v) * 0.48) * lit)
+        },
+      })
+    }
+  } else if (kind === 'orchid') {
+    // Rosette of curved glossy strap-leaves + graceful arching spray of glowing lantern-blossoms
+    for (let i = 0; i < 6; i++) {
+      const a = a0 + i / 6 * TAU + rng.range(-0.2, 0.2), ca = Math.cos(a), sa = Math.sin(a)
+      surface(m, 3, 6, (u, v) => {
+        const s = (u - 0.5) * 2, bw = 0.15 * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.75
+        const rad = 0.06 + v * 0.68, y = 0.08 + v * 0.38 - v * v * 0.32
+        return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
+      }, {
+        thin: true, paint: (u, v) => m.skin(0.68, 0.72, 0.16).ink(pal.leafAt(0.18 + v * 0.55), 0.55 + 0.45 * v).glow(pal.glow, smooth(0.75, 1, v) * 0.3 * lit),
+      })
+    }
+    const dirA = a0 + 0.4, ca = Math.cos(dirA), sa = Math.sin(dirA)
+    const spPts = curve([[0, 0.06, 0], [ca * 0.12, 0.55, sa * 0.12], [ca * 0.38, 0.96, sa * 0.38], [ca * 0.62, 0.84, sa * 0.62]], 9)
+    const t0 = m.solid.length
+    tube(m, spPts, {
+      keepRoot: true, sides: 5, cap: 'point', radius: t => mix(0.052, 0.022, t),
+      paint: t => m.skin(0.5, 0.68).ink(pal.stemAt(0.3 + t * 0.6)).glow(pal.glow, 0.32 * lit),
     })
-  }
-  // Central flowering spike with glowing buds
-  const spH = 1.05
-  const spPts = [[0, 0.04, 0], [0.04, spH * 0.5, 0.03], [0.02, spH, -0.02]]
-  const t0 = m.solid.length
-  tube(m, spPts, {
-    keepRoot: true, sides: 5, cap: 'round', radius: t => mix(0.055, 0.025, t),
-    paint: t => m.skin(0.5, 0.7).ink(pal.discAt(0.3 + t * 0.6)).glow(pal.glow2, (0.3 + t * 0.5) * lit),
-  })
-  seal(m, t0)
-  for (let k = 0; k < 4; k++) {
-    const a = a0 + k * 1.57, y = mix(0.52, 0.96, k / 3)
-    turned(m, [Math.cos(a) * 0.03, y, Math.sin(a) * 0.03], norm([Math.cos(a), 0.5, Math.sin(a)]), 0.075, [[0, 0], ...PROFILES.drop], {
-      sides: 6, paint: v => m.skin(0.7, 0.85).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.45 + 0.55 * v) * lit),
+    seal(m, t0)
+    for (let k = 0; k < 4; k++) {
+      const p = spPts[Math.min(spPts.length - 1, 4 + k)]
+      const bDir = norm([ca * 0.5 + Math.cos(a0 + k * 2) * 0.4, 0.6, sa * 0.5 + Math.sin(a0 + k * 2) * 0.4])
+      turned(m, p, bDir, 0.18 * mix(1.1, 0.72, k / 3), [[0, 0], [0.45, 0.25], [1, 0.85], [0.75, 1.15], [0, 0.75]], {
+        sides: 6, section: a => 1 + 0.22 * Math.cos(a * 3),
+        paint: v => m.skin(0.78, 0.88, 0.32).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow2, (0.42 + 0.55 * v) * lit),
+      })
+    }
+  } else {
+    // Bromeliad rosette: rich swirling urn of arched leaves + luminous central torch-spike
+    const n = ctx.k(11, 6)
+    for (let i = 0; i < n; i++) {
+      const q = i / n, a = a0 + i * GOLDEN, ca = Math.cos(a), sa = Math.sin(a)
+      const l = mix(0.62, 1.05, q) * rng.range(0.86, 1.12), w = mix(0.14, 0.22, 1 - q), flare = mix(0.26, 0.92, q)
+      surface(m, ctx.k(4, 2), ctx.k(8, 4), (u, v) => {
+        const s = (u - 0.5) * 2
+        const bw = w * Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.72
+        const rad = 0.08 + v * l * flare
+        const y = v * l * (1.06 - flare * 0.52) - v * v * l * 0.28 + Math.abs(s) * bw * 0.24
+        return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
+      }, {
+        thin: true, paint: (u, v) => {
+          const edge = Math.abs(u - 0.5) * 2
+          m.skin(0.74, 0.62, 0.2).ink(pal.leafAt(clamp(0.18 + v * 0.68)), 0.55 + 0.45 * v)
+            .glow(pal.glow, (smooth(0.76, 1, edge) * 0.44 + (1 - smooth(0, 0.18, edge)) * 0.34) * v * lit)
+        },
+      })
+    }
+    const spH = 1.08, spPts = [[0, 0.04, 0], [0.04, spH * 0.52, 0.03], [0.02, spH, -0.02]]
+    const t0 = m.solid.length
+    tube(m, spPts, {
+      keepRoot: true, sides: 5, cap: 'round', radius: t => mix(0.055, 0.025, t),
+      paint: t => m.skin(0.5, 0.7).ink(pal.discAt(0.3 + t * 0.6)).glow(pal.glow2, (0.3 + t * 0.5) * lit),
     })
+    seal(m, t0)
+    for (let k = 0; k < 5; k++) {
+      const a = a0 + k * GOLDEN, y = mix(0.48, 0.96, k / 4)
+      turned(m, [Math.cos(a) * 0.03, y, Math.sin(a) * 0.03], norm([Math.cos(a), 0.5, Math.sin(a)]), 0.088, [[0, 0], ...PROFILES.drop], {
+        sides: 6, paint: v => m.skin(0.75, 0.88).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.45 + 0.55 * v) * lit),
+      })
+    }
   }
   m.at()
 }
@@ -414,79 +489,74 @@ function buildBespokeEpiphyte(ctx, m, f, size, pal, kind) {
 /** Build one Tier 3 crust colony patch directly onto a Tier 2 epiphyte surface spot. */
 function buildCrustPatch(ctx, m, spot, size, kind, pal) {
   const { rng, lit } = ctx
-  const f = frame(mad(spot.p, spot.n, -size * 0.12), spot.n)
+  const f = frame(mad(spot.p, spot.n, -size * 0.14), spot.n)
   m.at(f, size)
 
   if (kind === 'lichen') {
-    // Layered concentric contour-lichen shelves with glowing pale growing margins.
     const tiers = 2, nLobes = rng.int(5, 8), ph = rng.range(0, TAU)
     for (let t = 0; t < tiers; t++) {
-      const s = t === 0 ? 1 : 0.62, yOff = t * 0.18
+      const s = t === 0 ? 1 : 0.62, yOff = t * 0.2
       surface(m, ctx.k(14, 8), 4, (u, v) => {
         const a = u * TAU, b = v * Math.PI
-        const lobe = 1 + 0.24 * Math.sin(a * nLobes + ph + t)
+        const lobe = 1 + 0.26 * Math.sin(a * nLobes + ph + t)
         const r = Math.sin(b) * s * lobe
-        const y = yOff + (1 - Math.cos(b)) * 0.16 * s + (v > 0.4 && v < 0.75 ? 0.06 * Math.sin(a * nLobes + ph) : 0)
+        const y = yOff + (1 - Math.cos(b)) * 0.18 * s + (v > 0.4 && v < 0.75 ? 0.06 * Math.sin(a * nLobes + ph) : 0)
         return [Math.cos(a) * r, y, Math.sin(a) * r]
       }, {
         loop: true, paint: (u, v) => {
-          const rim = smooth(0.32, 0.58, v) * smooth(0.88, 0.58, v)
-          m.skin(0.55, 0.45, 0.12).ink(pal.discAt(clamp(0.18 + rim * 0.75 + t * 0.2)), 0.6 + 0.4 * rim)
-            .glow(pal.glow, rim * 0.78 * lit)
+          const rim = smooth(0.3, 0.58, v) * smooth(0.9, 0.58, v)
+          m.skin(0.58, 0.48, 0.14).ink(pal.discAt(clamp(0.2 + rim * 0.75 + t * 0.2)), 0.6 + 0.4 * rim)
+            .glow(pal.glow, rim * 0.85 * lit)
         },
       })
     }
   } else if (kind === 'moss') {
-    // Plush cushion-moss mound studded with tiny glowing upright spore-pins.
     surface(m, ctx.k(12, 8), 4, (u, v) => {
       const a = u * TAU, b = v * Math.PI
-      const r = Math.sin(b) * (1 + 0.15 * Math.cos(a * 5))
-      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.34, Math.sin(a) * r]
+      const r = Math.sin(b) * (1 + 0.16 * Math.cos(a * 5))
+      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.36, Math.sin(a) * r]
     }, {
-      loop: true, paint: (u, v) => m.skin(0.75, 0.25).ink(pal.leafAt(clamp(0.25 + (1 - Math.abs(v - 0.5) * 2) * 0.6)), 0.55 + 0.45 * Math.sin(v * Math.PI)).glow(pal.glow, 0.22 * lit),
+      loop: true, paint: (u, v) => m.skin(0.75, 0.28).ink(pal.leafAt(clamp(0.28 + (1 - Math.abs(v - 0.5) * 2) * 0.6)), 0.55 + 0.45 * Math.sin(v * Math.PI)).glow(pal.glow, 0.28 * lit),
     })
     for (let k = 0; k < 4; k++) {
-      const a = k * GOLDEN, q = 0.22 + (k / 4) * 0.45
-      const baseP = [Math.cos(a) * q, 0.35, Math.sin(a) * q]
+      const a = k * GOLDEN, q = 0.22 + (k / 4) * 0.46
+      const baseP = [Math.cos(a) * q, 0.34, Math.sin(a) * q]
       const dir = norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25])
-      turned(m, baseP, dir, 0.24, [[0, 0], ...PROFILES.club], {
-        sides: 5, paint: v => m.skin(0.7, 0.8).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, smooth(0.45, 1, v) * 0.9 * lit),
+      turned(m, baseP, dir, 0.28, [[0, 0], ...PROFILES.club], {
+        sides: 5, paint: v => m.skin(0.72, 0.82).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, smooth(0.4, 1, v) * 0.92 * lit),
       })
     }
   } else if (kind === 'polyp') {
-    // Reef polyp cushion with clustered miniature glowing cup-polyps & pearls.
     surface(m, 10, 4, (u, v) => {
       const a = u * TAU, b = v * Math.PI, r = Math.sin(b) * 0.95
-      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.26, Math.sin(a) * r]
+      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.28, Math.sin(a) * r]
     }, {
-      loop: true, paint: (u, v) => m.skin(0.65, 0.85, 0.3).ink(pal.stemAt(0.35 + v * 0.4)).glow(pal.glow, 0.3 * lit),
+      loop: true, paint: (u, v) => m.skin(0.65, 0.85, 0.3).ink(pal.stemAt(0.35 + v * 0.4)).glow(pal.glow, 0.35 * lit),
     })
     for (let k = 0; k < 4; k++) {
       const a = k * 1.57 + 0.4, d = k === 0 ? 0 : 0.45
-      turned(m, [Math.cos(a) * d, 0.22, Math.sin(a) * d], norm([Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3]), 0.32, [[0, 0], [0.55, 0.25], [0.9, 0.9], [0.6, 1.15], [0, 0.85]], {
-        sides: 6, paint: v => m.skin(0.78, 0.9, 0.35).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow2, (0.35 + 0.65 * v) * lit),
+      turned(m, [Math.cos(a) * d, 0.22, Math.sin(a) * d], norm([Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3]), 0.35, [[0, 0], [0.55, 0.25], [0.9, 0.9], [0.6, 1.15], [0, 0.85]], {
+        sides: 6, paint: v => m.skin(0.78, 0.9, 0.35).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow2, (0.4 + 0.6 * v) * lit),
       })
     }
   } else if (kind === 'rime') {
-    // Faceted crystalline rime-star rosette radiating tiny glowing prisms.
     for (let k = 0; k < 5; k++) {
       const a = k / 5 * TAU, dir = norm([Math.cos(a) * 0.65, 0.75, Math.sin(a) * 0.65])
-      turned(m, [0, 0.05, 0], dir, 0.38 * (k === 0 ? 1.25 : 0.9), [[0, 0], ...PROFILES.crystal], {
-        sides: 4, paint: v => m.skin(0.45, 0.98, 0.55).ink(pal.discAt(0.45 + v * 0.55)).glow(pal.glow, (0.35 + 0.6 * v) * lit),
+      turned(m, [0, 0.05, 0], dir, 0.42 * (k === 0 ? 1.25 : 0.9), [[0, 0], ...PROFILES.crystal], {
+        sides: 4, paint: v => m.skin(0.45, 0.98, 0.55).ink(pal.discAt(0.45 + v * 0.55)).glow(pal.glow, (0.38 + 0.6 * v) * lit),
       })
     }
   } else {
-    // Ember/mineral shelf crust with dark rim and glowing inner core beads.
     surface(m, 10, 4, (u, v) => {
       const a = u * TAU, b = v * Math.PI, r = Math.sin(b) * (1 + 0.18 * Math.cos(a * 4))
-      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.24, Math.sin(a) * r]
+      return [Math.cos(a) * r, (1 - Math.cos(b)) * 0.26, Math.sin(a) * r]
     }, {
-      loop: true, paint: (u, v) => m.skin(0.25, 0.65, 0.15).ink(pal.base.map(c => c * 0.55 + 0.04)).glow(pal.glow, smooth(0.35, 0.65, v) * 0.75 * lit),
+      loop: true, paint: (u, v) => m.skin(0.25, 0.65, 0.15).ink(pal.base.map(c => c * 0.55 + 0.04)).glow(pal.glow, smooth(0.35, 0.65, v) * 0.8 * lit),
     })
     for (let k = 0; k < 3; k++) {
-      const a = k * 2.1, d = 0.32
-      turned(m, [Math.cos(a) * d, 0.24, Math.sin(a) * d], UP, 0.25, PROFILES.ball, {
-        sides: 6, paint: v => m.skin(0.5, 0.9).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+      const a = k * 2.1, d = 0.34
+      turned(m, [Math.cos(a) * d, 0.24, Math.sin(a) * d], UP, 0.28, PROFILES.ball, {
+        sides: 6, paint: v => m.skin(0.5, 0.9).ink(pal.tip).glow(pal.glow2, 0.94 * lit),
       })
     }
   }
@@ -501,14 +571,14 @@ function mountCrustsOnRange(ctx, m, start, end, epiSize, crustKind, crustPal, ma
   for (let i = start; i < end; i++) { const y = P[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y }
   const spanY = Math.max(maxY - minY, 1e-4)
 
-  const spots = [], want = Math.max(2, Math.round(maxPatches * clamp(0.35 + ctx.detail * 0.65, 0.35, 1)))
-  const minGap = epiSize * 0.26
-  const tries = want * 26
+  const spots = [], want = Math.max(3, Math.round(maxPatches * clamp(0.4 + ctx.detail * 0.6, 0.4, 1)))
+  const minGap = epiSize * 0.25
+  const tries = want * 28
   for (let t = 0; t < tries && spots.length < want; t++) {
     const i = rng.int(start, end - 1)
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]
     const relY = (p[1] - minY) / spanY
-    if (relY < 0.16 || relY > 0.88) continue
+    if (relY < 0.15 || relY > 0.9) continue
     let n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]
     if (len(n) < 0.2) continue
     n = norm(n)
@@ -516,16 +586,16 @@ function mountCrustsOnRange(ctx, m, start, end, epiSize, crustKind, crustPal, ma
     if (spots.some(s => dist(s.p, p) < minGap)) continue
     spots.push({ p, n })
   }
-  const crustR = clamp(epiSize * 0.125, ctx.height * 0.008, ctx.height * 0.036)
+  const crustR = clamp(epiSize * 0.165, ctx.height * 0.011, ctx.height * 0.048)
   for (let k = 0; k < spots.length; k++) {
-    buildCrustPatch(ctx.fork('c' + k), m, spots[k], crustR * rng.range(0.75, 1.25), crustKind, crustPal)
+    buildCrustPatch(ctx.fork('c' + k), m, spots[k], crustR * rng.range(0.78, 1.24), crustKind, crustPal)
   }
 }
 
 /**
  * Mount Tier 2 epiphytes + Tier 3 crusts at a list of host fork/ledge sites:
- * site = { p, up, r, flex, phase, size?, hostV? }.
- * Every Tier 2 + Tier 3 unit shares ONE pivot at site.p (or sticks to hostV if on a part) so nothing ever slips.
+ * site = { p, center?, up, r, flex, phase, size?, hostV? }.
+ * Uses stem-coupled motion (`unifyStem`, part = 0) matched to the host's breathing offset so nothing ever slips.
  */
 export function mountThreeTiers(ctx, m, sites, opts = {}) {
   if (!sites.length) return
@@ -533,20 +603,20 @@ export function mountThreeTiers(ctx, m, sites, opts = {}) {
   const rng = ctx.fork('tiers').rng
   const H = ctx.height
   const budget = opts.budget ?? Math.min(112000, Math.round(98000 * Math.max(0.28, ctx.detail)))
-  const epiDetail = clamp(ctx.detail * 0.3, 0.08, 0.34)
+  const epiDetail = clamp(ctx.detail * 0.32, 0.09, 0.36)
   const cache = new Map()
+  const bespokeKinds = ['rosette', 'staghorn', 'orchid']
 
   for (let i = 0; i < sites.length; i++) {
     if (m.triangles > budget - 1800) break
     const s = sites[i]
-    const epiSize = s.size ?? clamp(H * rng.range(0.14, 0.23), H * 0.08, H * 0.28)
+    const epiSize = s.size ?? clamp(H * rng.range(0.16, 0.24), H * 0.1, H * 0.28)
     const epiPal = i % 2 === 0 ? guests.epiPal : guests.epiPal2
     const famId = guests.epiphytes.length ? guests.epiphytes[i % guests.epiphytes.length] : null
     const up = norm(s.up ?? UP)
     const f = frame(s.p, up)
     const from = m.n
 
-    // Sculpted mossy root-pocket collar pressed into the host fork (dresses the join & anchors any multi-stem base).
     let built = null
     if (famId) {
       const ck = `${famId}:${i % 2}`
@@ -559,34 +629,45 @@ export function mountThreeTiers(ctx, m, sites, opts = {}) {
       built = cache.get(ck)
     }
 
-    const baseRad = built ? Math.max(epiSize * 0.2, (built.baseR / Math.max(built.hSpan, built.wSpan * 0.65, 1e-4)) * epiSize * 1.28) : epiSize * 0.22
-    const collarR = clamp(baseRad, Math.max(s.r ?? H * 0.015, H * 0.014), epiSize * 0.52)
-    graftCollar(ctx, m, f, collarR, collarR * 0.62, { pal: guests.crustPal, dark: 0.42, glow: 0.14, ribs: 7, sides: 8, sink: 0.46 })
+    // Dark mossy bark-pocket hugging the fork with fine clasping rootlets (bridges multi-stem bases cleanly)
+    const baseRad = built ? Math.max(epiSize * 0.19, (built.baseR / Math.max(built.hSpan, built.wSpan * 0.65, 1e-4)) * epiSize * 1.28) : epiSize * 0.21
+    const collarR = clamp(baseRad, Math.max(s.r ?? H * 0.015, H * 0.014), epiSize * 0.48)
+    graftCollar(ctx, m, f, collarR, collarR * 0.56, {
+      pal: ctx.pal, dark: 0.42, glow: 0.06, ribs: 7, sides: 8, sink: 0.34, rootlets: 4,
+    })
 
-    // Tier 2: Epiphyte plant
+    // Tier 2: Epiphyte plant (mix stamped registered families + sculpted botanical epiphytes)
     const epiStart = m.n
     if (built && m.triangles + built.mesh.triangles < budget - 800) {
-      // Slightly rotate each instance round f.y so repeated specimens never look cloned
       const rotA = rng.range(0, TAU)
       const rf = { o: f.o, x: rotate(f.x, f.y, rotA), y: f.y, z: rotate(f.z, f.y, rotA) }
-      stampSubMesh(m, built, rf, epiSize, { sink: 0.05, flex: s.flex, phase: s.phase, pivot: s.p, pivAxis: up })
+      stampSubMesh(m, built, rf, epiSize, { sink: 0.05, flex: s.flex, phase: s.phase, pivot: s.p, pivAxis: up, part: 0 })
     } else {
-      buildBespokeEpiphyte(ctx.fork('be' + i), m, f, epiSize, epiPal, i % 2 ? 'cup' : 'rosette')
+      buildBespokeEpiphyte(ctx.fork('be' + i), m, f, epiSize, epiPal, bespokeKinds[i % bespokeKinds.length])
     }
     const epiEnd = m.n
 
-    // Tier 3: Crust colonies growing directly on the Tier 2 epiphyte's stems & flanks
+    // Tier 3: Luminous crust colonies growing directly on the Tier 2 epiphyte's stems & flanks
     if (m.triangles < budget - 400) {
-      mountCrustsOnRange(ctx.fork('cr' + i), m, epiStart, epiEnd, epiSize, guests.crustKind, guests.crustPal, opts.crustCount ?? 6)
+      mountCrustsOnRange(ctx.fork('cr' + i), m, epiStart, epiEnd, epiSize, guests.crustKind, guests.crustPal, opts.crustCount ?? 7)
     }
 
-    // Unify motion of collar + Tier 2 + Tier 3 so Tier 3 NEVER slips on Tier 2 and the unit rides Tier 1 cleanly!
+    // Compute exact host breathing offset so Tier 1 + Tier 2 + Tier 3 move together with 0% beating slip.
     if (s.hostV !== undefined && m.rootA[s.hostV * 7 + 6]) {
       stickToVertex(m, s.hostV, from)
     } else {
-      unifyCluster(m, from, s.p, up, {
+      let off = [0, 0, 0]
+      if (s.center) {
+        off = sub(s.p, s.center)
+      } else if (s.hostV !== undefined) {
+        const v3 = s.hostV * 3, v7 = s.hostV * 7
+        off = [m.posA[v3] - m.rootA[v7], m.posA[v3 + 1] - m.rootA[v7 + 1], m.posA[v3 + 2] - m.rootA[v7 + 2]]
+      }
+      const ol = len(off)
+      if (ol > 1e-5) off = mul(off, Math.min(ol, H * 0.058) * 0.85 / ol)
+      unifyStem(m, from, s.p, up, {
         flex: s.flex ?? 0.25, phase: s.phase ?? 0.2,
-        swing: epiSize * 0.09, span: epiSize * 1.35, swayPhase: ((s.phase ?? 0.2) + 0.31 + i * 0.13) % 1, part: 1,
+        swing: epiSize * 0.075, span: epiSize * 1.35, swayPhase: s.phase ?? 0.2, offset: off,
       })
     }
   }
@@ -599,8 +680,7 @@ function findHostForks(m, H, rng, want) {
   if (n < 12) return []
   const cands = [], step = Math.max(1, Math.floor(n / 2200))
   for (let i = 0; i < n; i += step) {
-    const isPart = R[i * 7 + 6] !== 0
-    if (isPart) continue
+    if (R[i * 7 + 6] !== 0) continue
     const y = P[i * 3 + 1]
     if (y < H * 0.2 || y > H * 0.86) continue
     const ny = N[i * 3 + 1]
@@ -634,7 +714,8 @@ function findUpperTips(m, H, rng, want) {
     const ny = N[i * 3 + 1]
     if (ny < 0.3) continue
     const p = [P[i * 3], y, P[i * 3 + 2]]
-    cands.push({ p, up: norm(add(UP, [N[i * 3] * 0.5, 0.5, N[i * 3 + 2] * 0.5])), flex: B[i * 4], phase: B[i * 4 + 1], score: y / H + rng.next() * 0.3 })
+    const off = [p[0] - R[i * 7], p[1] - R[i * 7 + 1], p[2] - R[i * 7 + 2]]
+    cands.push({ p, up: norm(add(UP, [N[i * 3] * 0.5, 0.5, N[i * 3 + 2] * 0.5])), flex: B[i * 4], phase: B[i * 4 + 1], off, score: y / H + rng.next() * 0.3 })
   }
   cands.sort((a, b) => b.score - a.score)
   const out = [], minGap = H * 0.22
@@ -669,7 +750,9 @@ export function growStructures(ctx, m) {
       if (m.triangles > 105000) break
       const t = tips[i]
       m.bind(t.flex, t.phase)
-      nestedOrgan(ctx.fork('gn' + i), m, frame(t.p, t.up), R, { depth: nd, scale: ctx.g.nestScale ?? 0.28, flex: t.flex, phase: t.phase })
+      nestedOrgan(ctx.fork('gn' + i), m, frame(t.p, t.up), R, {
+        depth: nd, scale: ctx.g.nestScale ?? 0.28, flex: t.flex, phase: t.phase, offset: mul(t.off, 0.85),
+      })
     }
   }
 }

@@ -35,7 +35,7 @@ defineFamily({
   palettes: ['Kelp forge', 'Copper dusk', 'Verdigris', 'Jade smoke', 'Royal rot', 'Dust lily', 'Night orchid', 'Deep lagoon', 'Ember reef', 'Bruised plum', 'Hot spring', 'Glacier vein'],
   nouns: ['tower', 'host', 'banyan', 'cradle', 'terrace', 'ark'],
   genes: {
-    girth: [0.055, 0.1], arms: [4, 8], spread: [0.45, 0.95], epibiont: [0.75, 1],
+    girth: [0.05, 0.084], arms: [4, 8], spread: [0.45, 0.95], epibiont: [0.75, 1],
     run: [0.35, 0.85], spark: [0.3, 0.85], signal: [0.15, 0.45],
     breath: [0.15, 0.45], beat: [0.05, 0.25], restless: [0.15, 0.52], veins: [0.15, 0.5],
   },
@@ -52,7 +52,7 @@ defineFamily({
   palettes: ['Sea glass', 'Night orchid', 'Glacier vein', 'Pearl moth', 'Ultraviolet', 'Hot spring', 'Deep lagoon', 'Coral noon', 'Void bloom', 'Salt rose', 'Cobalt fire', 'Verdigris'],
   nouns: ['flock', 'swarm', 'murmur', 'cloud', 'shoal', 'drift'],
   genes: {
-    arms: [120, 215, 165, 'Flock size', 'shape'], spread: [0.35, 0.95],
+    arms: [140, 225, 180, 'Flock size', 'shape'], spread: [0.35, 0.95],
     hover: [0.5, 0.95], roam: [0.35, 0.85], roll: [0, 0],
     restless: [0.8, 1.8], wave: [0.45, 0.95], spark: [0.45, 0.95], run: [0.4, 0.9], dots: [0.35, 0.85],
     shy: [0.5, 1.3], bristle: [0.4, 0.9], ripple: [0.4, 0.9],

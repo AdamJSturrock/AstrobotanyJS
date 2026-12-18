@@ -1,6 +1,6 @@
-// Shared geometry, sealing, palette-shifting and stem helpers for structure families and modules.
+// Shared geometry, sealing, palette-shifting, stem and foliage helpers for structure families and modules.
 import {
-  add, clamp, cross, curve, dist, dot, frame, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU,
+  add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU,
 } from '../core/math.js'
 import { ramp, tune } from '../core/color.js'
 import { frames, surface, tube } from '../core/shapes.js'
@@ -158,30 +158,102 @@ export function shiftPal(pal, dh = 0, dL = 0, kC = 1) {
   }
 }
 
-/** Sculpted closed cushion / graft collar seated at f.o to dress attachments and bridge bases cleanly. */
-export function graftCollar(ctx, m, f, r, h, { pal: palIn, dark = 0.65, glow = 0.12, ribs = 7, sides = 10, sink = 0.35 } = {}) {
+/** Sculpted organic mossy bark-pocket / root-cushion seated at f.o to cradle epiphytes or bridge bases. */
+export function graftCollar(ctx, m, f, r, h, { pal: palIn, dark = 0.52, glow = 0.08, ribs = 7, sides = 10, sink = 0.35, rootlets = 0 } = {}) {
   const pal = palIn ?? ctx.pal, nu = ctx.k(sides * 2, 10), nv = 5
   const baseF = { ...f, o: mad(f.o, f.y, -h * sink) }
   m.at(baseF, 1)
   surface(m, nu, nv, (u, v) => {
     const a = u * TAU, b = v * Math.PI
-    const rib = 1 + 0.12 * Math.sin(a * ribs) * Math.sin(b)
-    const rad = Math.sin(b) * r * rib
-    const y = (1 - Math.cos(b)) * 0.5 * h * (1 + 0.08 * Math.cos(a * ribs))
+    const rib = 1 + 0.14 * Math.sin(a * ribs) * Math.sin(b) + 0.06 * Math.cos(a * (ribs - 2))
+    const rad = Math.sin(b) * r * rib * (v > 0.55 ? mix(1, 0.84, (v - 0.55) / 0.45) : 1)
+    const y = (1 - Math.cos(b)) * 0.5 * h * (1 + 0.09 * Math.cos(a * ribs))
     return [Math.cos(a) * rad, y, Math.sin(a) * rad]
   }, {
-    loop: true, paint: (u, v, p) => {
+    loop: true, paint: (u, v) => {
       const edge = Math.sin(v * Math.PI)
-      m.skin(0.42, 0.45, 0.06).ink(pal.stemAt(clamp(0.1 + v * 0.35)).map(c => c * dark), 0.5 + 0.45 * v)
+      m.skin(0.45, 0.38, 0.04).ink(pal.stemAt(clamp(0.08 + v * 0.32)).map(c => c * dark), 0.45 + 0.48 * v)
         .glow(pal.glow, edge * glow * ctx.lit)
     },
   })
+  // Optional fine clasping rootlets gripping downward over the host branch
+  for (let k = 0; k < rootlets; k++) {
+    const a = k / rootlets * TAU + 0.3, ca = Math.cos(a), sa = Math.sin(a)
+    const pts = [
+      [ca * r * 0.55, h * 0.55, sa * r * 0.55],
+      [ca * r * 1.05, h * 0.22, sa * r * 1.05],
+      [ca * r * 1.28, -h * 0.25, sa * r * 1.28],
+    ]
+    const t0 = m.solid.length
+    tube(m, pts, {
+      keepRoot: true, sides: 4, cap: 'point', radius: t => r * mix(0.14, 0.04, t),
+      paint: t => m.skin(0.35, 0.42).ink(pal.stemAt(0.12 + t * 0.22).map(c => c * dark), 0.55 + 0.35 * (1 - t)).glow(),
+    })
+    seal(m, t0)
+  }
   m.at()
+}
+
+/** Graceful asymmetric spray of slender tapering curved leaves (stem-bound, zero beating slip). */
+export function leafSpray(ctx, m, anchor, dir, L, { pal = ctx.pal, count = 7, flex = 0.25, phase = 0.2, offset = [0, 0, 0] } = {}) {
+  const { rng, lit } = ctx, from = m.n, f = frame(anchor, dir)
+  const n = Math.max(4, Math.round(count * clamp(0.5 + ctx.detail * 0.5, 0.5, 1)))
+  const a0 = rng.range(0, TAU)
+  m.at(f, L)
+  // Small dark terminal bud-sheath dressing the stem tip
+  const bt0 = m.solid.length
+  tube(m, [[0, -0.06, 0], [0, 0.06, 0], [0, 0.16, 0]], {
+    keepRoot: true, sides: 5, cap: 'round', radius: t => mix(0.08, 0.04, t),
+    paint: t => m.skin(0.35, 0.5).ink(pal.stemAt(0.18 + t * 0.3).map(c => c * 0.65)).glow(),
+  })
+  seal(m, bt0)
+  for (let k = 0; k < n; k++) {
+    const q = k / n, a = a0 + k * GOLDEN, ca = Math.cos(a), sa = Math.sin(a)
+    const lenK = mix(0.58, 1.08, 1 - Math.abs(q - 0.55)) * rng.range(0.85, 1.15)
+    const wK = mix(0.13, 0.18, q), flare = mix(0.38, 0.96, q), droop = mix(0.14, 0.42, q)
+    surface(m, 3, 6, (u, v) => {
+      const s = (u - 0.5) * 2
+      const bw = wK * Math.sin(Math.PI * clamp(0.05 + v * 0.95)) ** 0.78 * (1 - v * 0.25)
+      const rad = 0.03 + v * lenK * flare
+      const y = 0.04 + v * lenK * (0.92 - flare * 0.42) - v * v * lenK * droop + Math.abs(s) * bw * 0.22
+      return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
+    }, {
+      thin: true, paint: (u, v) => {
+        const edge = Math.abs(u - 0.5) * 2
+        m.skin(0.7, 0.52, 0.14).ink(pal.leafAt(clamp(0.14 + v * 0.68)).map(c => c * 0.88), 0.52 + 0.48 * v)
+          .glow(pal.glow, (smooth(0.82, 1, edge) * 0.32 + smooth(0.82, 1, v) * 0.38) * lit)
+      },
+    })
+  }
+  m.at()
+  unifyStem(m, from, anchor, dir, { flex, phase, swing: L * 0.15, span: L * 1.15, swayPhase: phase, offset })
 }
 
 /** Build a frame whose +y points along `dir`, with optional hint. */
 export function aimFrame(o, dir, hint) {
   return frame(o, dir, hint)
+}
+
+/**
+ * Lock every vertex written since `from` as stem-coupled tissue (part = 0):
+ * root = p - offset so breathing/throbbing moves the whole unit rigidly by `offset * gulp` (matching its host stem),
+ * beating is identically 0 (zero tearing against host stems or neighbours), and sway glides smoothly out from `pivot`.
+ */
+export function unifyStem(m, from, pivot, axis, {
+  flex = 0, phase = 0, swing = 0, span = 1, swayPhase = phase, offset = [0, 0, 0],
+} = {}) {
+  const P = m.posA, R = m.rootA, B = m.bindA, S = m.skinA
+  const ax = norm(axis), inv = 1 / Math.max(span, 1e-4)
+  const sp = swayPhase - Math.floor(swayPhase), ph = phase - Math.floor(phase)
+  const ox = offset[0], oy = offset[1], oz = offset[2]
+  for (let i = from; i < m.n; i++) {
+    const j = i * 7, q = i * 4, p = i * 3
+    R[j] = P[p] - ox; R[j + 1] = P[p + 1] - oy; R[j + 2] = P[p + 2] - oz
+    R[j + 3] = ax[0]; R[j + 4] = ax[1]; R[j + 5] = ax[2]; R[j + 6] = 0
+    B[q] = flex; B[q + 1] = ph; B[q + 2] = swing; B[q + 3] = sp
+    const d = Math.hypot(P[p] - pivot[0], P[p + 1] - pivot[1], P[p + 2] - pivot[2])
+    S[q + 3] = clamp(d * inv, 0, 1)
+  }
 }
 
 /** Lock every vertex written since `from` to one unified pivot, host bind and smooth distance-based swing. */

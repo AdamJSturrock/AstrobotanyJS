@@ -21,78 +21,90 @@ const CORE_BULB = [[0, -0.55], [0.68, -0.2], [0.92, 0.25], [0.65, 0.72], [0, 1.0
 /** Generate positions, flow tangents and relative sizes for N flocking plantlets forming one macro-shape. */
 function swarmLayout(rng, plan, N, H, spread) {
   const members = [], a0 = rng.range(0, TAU), o = rng.range(0, 60)
-  const W = H * mix(0.28, 0.46, spread)
+  const W = H * mix(0.3, 0.48, spread)
 
   if (plan === 'tree') {
-    // Swirling rising trunk stream splitting into 4-5 layered canopy cloud-boughs.
-    const trunkN = Math.round(N * 0.26), boughs = rng.int(4, 6)
+    // Flaring swirling trunk flowing through continuous branch-streams into layered canopy cloud-boughs.
+    const trunkN = Math.round(N * 0.22), streamN = Math.round(N * 0.28), boughs = rng.int(4, 6)
+    const hub = [0, H * 0.48, 0]
     const boughCfg = Array.from({ length: boughs }, (_, k) => {
       const q = boughs > 1 ? k / (boughs - 1) : 0.5
-      const a = a0 + k * GOLDEN * 1.7 + rng.range(-0.2, 0.2)
-      const reach = W * mix(0.95, 0.48, q * 0.7) * rng.range(0.85, 1.15)
-      const y = H * mix(0.56, 0.9, q)
-      const rad = W * mix(0.32, 0.24, q)
+      const a = a0 + k / boughs * TAU + rng.range(-0.22, 0.22)
+      const reach = W * mix(0.92, 0.42, q * 0.65) * rng.range(0.86, 1.12)
+      const y = H * mix(0.62, 0.9, q)
+      const rad = W * mix(0.34, 0.25, q)
       return { a, c: [Math.cos(a) * reach, y, Math.sin(a) * reach], rad, y }
     })
     for (let i = 0; i < trunkN; i++) {
-      const t = (i + 0.5) / trunkN, ang = a0 + t * TAU * 1.8 + (i % 3) * 2.1
-      const r = W * mix(0.24, 0.08, smooth(0, 0.45, t)) * (0.4 + 0.6 * Math.sqrt(rng.next()))
-      const p = [Math.cos(ang) * r, H * mix(0.1, 0.54, t), Math.sin(ang) * r]
-      const dir = norm([-Math.sin(ang) * 0.35, 1, Math.cos(ang) * 0.35])
-      members.push({ p, dir, size: mix(0.95, 1.15, t), tone: 0.15 + t * 0.25, ph: t })
+      const t = (i + 0.5) / trunkN, ang = a0 + t * TAU * 1.9 + (i % 3) * 2.09
+      const r = W * mix(0.28, 0.09, smooth(0, 0.55, t)) * (0.35 + 0.65 * Math.sqrt(rng.next()))
+      const p = [Math.cos(ang) * r, H * mix(0.08, 0.5, t), Math.sin(ang) * r]
+      const dir = norm([-Math.sin(ang) * 0.4, 1, Math.cos(ang) * 0.4])
+      members.push({ p, dir, size: mix(0.92, 1.16, t), tone: 0.14 + t * 0.26, ph: t })
     }
-    const crownN = N - trunkN
+    // Continuous arching stream-boughs bridging the trunk to every canopy cloud (no awkward bare jumps!)
+    for (let i = 0; i < streamN; i++) {
+      const b = boughCfg[i % boughs], q = ((Math.floor(i / boughs) + 0.5) / Math.max(1, Math.ceil(streamN / boughs)))
+      const mid = [b.c[0] * 0.45, mix(hub[1], b.c[1], 0.58) + H * 0.04, b.c[2] * 0.45]
+      const u = clamp(q + rng.range(-0.04, 0.04), 0.05, 0.96)
+      const p0 = lerp(lerp(hub, mid, u), lerp(mid, b.c, u), u)
+      const jitter = W * 0.09 * (0.4 + u * 0.8), ja = rng.range(0, TAU)
+      const p = [p0[0] + Math.cos(ja) * jitter, p0[1] + rng.range(-0.6, 0.6) * jitter, p0[2] + Math.sin(ja) * jitter]
+      const dir = norm(add(sub(b.c, hub), [0, H * 0.18, 0]))
+      members.push({ p, dir, size: mix(1.06, 0.84, u), tone: 0.34 + u * 0.36, ph: (u * 0.7 + (i % boughs) / boughs) % 1 })
+    }
+    const crownN = N - trunkN - streamN
     for (let i = 0; i < crownN; i++) {
       const b = boughCfg[i % boughs], u = rng.next(), v = rng.range(-1, 1), th = rng.range(0, TAU)
       const rr = Math.cbrt(u) * b.rad
       const p = [
-        b.c[0] + Math.cos(th) * rr * 1.15,
-        clamp(b.c[1] + v * rr * 0.52, H * 0.35, H * 0.98),
-        b.c[2] + Math.sin(th) * rr * 1.15,
+        b.c[0] + Math.cos(th) * rr * 1.18,
+        clamp(b.c[1] + v * rr * 0.5, H * 0.42, H * 0.98),
+        b.c[2] + Math.sin(th) * rr * 1.18,
       ]
       const out = norm([p[0], 0.35, p[2]])
       const swirl = norm([-out[2], 0.32, out[0]])
-      members.push({ p, dir: norm(add(mul(swirl, 0.6), mul(UP, 0.45))), size: mix(1.2, 0.68, rr / b.rad), tone: 0.42 + (p[1] / H) * 0.5, ph: (i / crownN) })
+      members.push({ p, dir: norm(add(mul(swirl, 0.62), mul(UP, 0.42))), size: mix(1.18, 0.66, rr / b.rad), tone: 0.48 + (p[1] / H) * 0.46, ph: i / crownN })
     }
   } else if (plan === 'vortex') {
-    // Rising double-helix murmuration funnel flaring wide near the crown.
-    const turns = rng.range(2.2, 3.4)
+    // Sleek rising double-helix murmuration funnel with crisp negative space between the two streams.
+    const turns = rng.range(2.1, 3.1)
     for (let i = 0; i < N; i++) {
       const t = (i + 0.5) / N, strand = i % 2 ? Math.PI : 0
-      const rBase = W * mix(0.14, 0.96, t ** 0.82)
-      const ang = a0 + strand + t * TAU * turns + rng.range(-0.42, 0.42)
-      const jitter = W * 0.14 * (0.4 + 0.8 * t)
+      const rBase = W * mix(0.1, 0.98, t ** 0.85)
+      const ang = a0 + strand + t * TAU * turns + rng.range(-0.28, 0.28)
+      const jitter = W * 0.1 * (0.3 + 0.75 * t)
       const p = [
         Math.cos(ang) * rBase + rng.range(-1, 1) * jitter,
-        H * mix(0.1, 0.95, t) + rng.range(-0.03, 0.03) * H,
+        H * mix(0.09, 0.96, t) + rng.range(-0.025, 0.025) * H,
         Math.sin(ang) * rBase + rng.range(-1, 1) * jitter,
       ]
-      const dir = norm([-Math.sin(ang) * 0.85, 0.55, Math.cos(ang) * 0.85])
-      members.push({ p, dir, size: mix(0.72, 1.24, Math.sin(t * Math.PI * 0.85)), tone: 0.18 + t * 0.78, ph: t })
+      const dir = norm([-Math.sin(ang) * 0.86, 0.52, Math.cos(ang) * 0.86])
+      members.push({ p, dir, size: mix(0.66, 1.18, Math.sin(t * Math.PI * 0.85)), tone: 0.16 + t * 0.8, ph: t })
     }
   } else if (plan === 'arch') {
     // Broad soaring crescent archway with feathered trailing ends and an inner echo stream.
     const X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]]
-    const span = W * 2.15
+    const span = W * 2.2
     for (let i = 0; i < N; i++) {
       const t = (i + 0.5) / N, s = (t - 0.5) * 2
       const inner = i % 4 === 0
-      const archY = H * (inner ? 0.62 : 0.86) * (1 - s * s * 0.78) + H * 0.12
-      const thick = W * (inner ? 0.12 : 0.2) * (1 - Math.abs(s) * 0.45)
+      const archY = H * (inner ? 0.6 : 0.88) * (1 - s * s * 0.76) + H * 0.12
+      const thick = W * (inner ? 0.11 : 0.18) * (1 - Math.abs(s) * 0.42)
       const ra = rng.range(0, TAU), rd = Math.sqrt(rng.next()) * thick
       const p = [
         X[0] * s * span * 0.5 + Z[0] * Math.cos(ra) * rd,
-        clamp(archY + Math.sin(ra) * rd * 0.75, H * 0.1, H * 0.97),
+        clamp(archY + Math.sin(ra) * rd * 0.72, H * 0.1, H * 0.97),
         X[2] * s * span * 0.5 + Z[2] * Math.cos(ra) * rd,
       ]
       const tan = norm(add(mul(X, 1), mul(UP, -s * 1.1)))
-      members.push({ p, dir: tan, size: mix(1.22, 0.66, Math.abs(s)), tone: 0.25 + (1 - Math.abs(s)) * 0.68, ph: t })
+      members.push({ p, dir: tan, size: mix(1.18, 0.64, Math.abs(s)), tone: 0.22 + (1 - Math.abs(s)) * 0.72, ph: t })
     }
   } else if (plan === 'ring') {
     // Tilted toroidal halo-shoal streaming round an empty core with a descending comet tail.
     const tilt = rng.range(0.42, 0.85), ringN = Math.round(N * 0.78)
     const axis = norm([Math.cos(a0) * Math.sin(tilt), Math.cos(tilt), Math.sin(a0) * Math.sin(tilt)])
-    const rf = frame([0, H * 0.58, 0], axis), R = W * 0.88, tubeR = W * 0.24
+    const rf = frame([0, H * 0.58, 0], axis), R = W * 0.88, tubeR = W * 0.22
     for (let i = 0; i < ringN; i++) {
       const t = (i + 0.5) / ringN, a = t * TAU + rng.range(-0.08, 0.08)
       const ca = Math.cos(a), sa = Math.sin(a), b = rng.range(0, TAU), q = Math.sqrt(rng.next()) * tubeR
@@ -100,12 +112,12 @@ function swarmLayout(rng, plan, N, H, spread) {
       const tan = add(mul(rf.x, -sa), mul(rf.z, ca))
       const p = add(rf.o, add(mul(rad, R + Math.cos(b) * q), mul(rf.y, Math.sin(b) * q * 0.75)))
       p[1] = Math.max(H * 0.12, p[1])
-      members.push({ p, dir: norm(add(tan, [0, 0.18, 0])), size: mix(1.18, 0.72, q / tubeR), tone: 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(a * 2)), ph: t })
+      members.push({ p, dir: norm(add(tan, [0, 0.18, 0])), size: mix(1.16, 0.7, q / tubeR), tone: 0.22 + 0.72 * (0.5 + 0.5 * Math.sin(a * 2)), ph: t })
     }
     const tailN = N - ringN
     const startP = add(rf.o, mul(rf.x, R))
     for (let i = 0; i < tailN; i++) {
-      const t = (i + 0.5) / tailN, ang = t * 2.4, spreadT = tubeR * (0.65 - t * 0.35)
+      const t = (i + 0.5) / tailN, ang = t * 2.4, spreadT = tubeR * (0.62 - t * 0.34)
       const p = [
         startP[0] * (1 - t * 0.65) + Math.cos(ang + a0) * spreadT * rng.range(-1, 1),
         clamp(mix(startP[1], H * 0.12, t), H * 0.1, H * 0.9),
@@ -126,8 +138,8 @@ function swarmLayout(rng, plan, N, H, spread) {
       const k = i % tiers, q = tiers > 1 ? k / (tiers - 1) : 0.5
       const y0 = H * mix(0.24, 0.88, q), radMax = W * mix(1.0, 0.46, q)
       const u = Math.sqrt(rng.next()), a = rng.range(0, TAU) + fbm(u * 2 + o, k, 0, 2)
-      const p = [Math.cos(a) * u * radMax, y0 + rng.range(-1, 1) * H * 0.045, Math.sin(a) * u * radMax]
-      members.push({ p, dir: norm([-Math.sin(a) * 0.8, 0.45, Math.cos(a) * 0.8]), size: mix(1.2, 0.68, u), tone: 0.28 + q * 0.65, ph: (k / tiers + a / TAU) % 1 })
+      const p = [Math.cos(a) * u * radMax, y0 + rng.range(-1, 1) * H * 0.042, Math.sin(a) * u * radMax]
+      members.push({ p, dir: norm([-Math.sin(a) * 0.8, 0.45, Math.cos(a) * 0.8]), size: mix(1.18, 0.66, u), tone: 0.26 + q * 0.68, ph: (k / tiers + a / TAU) % 1 })
     }
   }
   return members
@@ -140,42 +152,51 @@ function drawSwarmMember(ctx, m, member, baseSize, kind, pal) {
   m.at(f, r)
 
   // Compact closed seed-body at [0,0,0] so connecting threads anchor cleanly into solid tissue.
-  turned(m, [0, 0, 0], UP, 0.34, CORE_BULB, {
+  turned(m, [0, 0, 0], UP, 0.32, CORE_BULB, {
     sides: 5,
-    paint: v => m.skin(0.65, 0.82, 0.25).ink(pal.nubAt(clamp(0.25 + tone * 0.5 + v * 0.25)), 0.6 + 0.4 * v)
-      .glow(tone > 0.62 ? pal.glow2 : pal.glow, (0.35 + 0.6 * v) * lit),
+    paint: v => m.skin(0.62, 0.8, 0.25).ink(pal.nubAt(clamp(0.22 + tone * 0.48 + v * 0.25)), 0.58 + 0.42 * v)
+      .glow(tone > 0.62 ? pal.glow2 : pal.glow, (0.28 + 0.52 * v) * lit),
   })
 
   if (kind === 'bell') {
-    // Tiny ribbed translucent medusa-bell + 2 trailing filaments.
-    surface(m, 8, 4, (u, v) => {
-      const a = u * TAU, q = Math.sin(v * 1.75) ** 0.85 * (1 + 0.12 * Math.cos(a * 4))
-      return [Math.cos(a) * q * 0.92, 0.45 - (1 - Math.cos(v * 1.65)) * 0.95, Math.sin(a) * q * 0.92]
+    // Sleek sculpted 10-sided fluted medusa-bell with flared scalloped rim + 2 trailing filaments.
+    surface(m, 10, 5, (u, v) => {
+      const a = u * TAU
+      const bellR = Math.sin(v * Math.PI * 0.62) ** 0.78 * (0.72 + 0.28 * smooth(0.68, 1, v))
+      const flute = 1 + 0.14 * Math.cos(a * 5) * smooth(0.18, 0.95, v)
+      const q = bellR * flute
+      const y = 0.56 - v * 0.96 - 0.08 * smooth(0.75, 1, v) * Math.abs(Math.sin(a * 2.5))
+      return [Math.cos(a) * q * 0.84, y, Math.sin(a) * q * 0.84]
     }, {
       loop: true, glass: true, flip: true, paint: (u, v) => {
-        m.skin(0.88, 0.95, 0.35).ink(pal.discAt(clamp(0.2 + tone * 0.45 + v * 0.35)))
-          .glow(pal.glow, smooth(0.65, 1, v) * 0.72 * lit)
+        const rib = Math.abs(Math.cos(u * TAU * 2.5)) ** 10
+        m.skin(0.84 - rib * 0.25, 0.92, 0.38).ink(pal.discAt(clamp(0.14 + tone * 0.48 + v * 0.32)), 0.62 + 0.38 * v)
+          .glow(pal.glow, clamp(smooth(0.68, 1, v) * 0.46 + rib * 0.18) * lit)
       },
     })
     for (const s of [-1, 1]) {
-      turned(m, [s * 0.16, -0.1, 0], norm([s * 0.2, -1, 0.1]), 0.11, [[0, 0], [0.55, 1.2], [0.28, 3.6], [0, 5.2]], {
-        sides: 3, paint: v => m.skin(0.7, 0.6).ink(pal.threadAt(v)).glow(pal.glow2, v * 0.85 * lit),
+      const pts = [[s * 0.15, -0.08, 0], [s * 0.26, -0.58, s * 0.06], [s * 0.18, -1.18, -s * 0.05]]
+      const t0 = m.solid.length
+      tube(m, pts, {
+        keepRoot: true, sides: 3, cap: 'point', radius: t => mix(0.052, 0.018, t),
+        paint: t => m.skin(0.68, 0.62).ink(pal.threadAt(t)).glow(pal.glow2, (0.25 + 0.55 * t) * lit),
       })
+      seal(m, t0)
     }
   } else if (kind === 'moth') {
-    // Pair of angled translucent veined wings + glowing tail-drop.
+    // Pair of angled translucent veined wings + glowing heart.
     for (const s of [-1, 1]) {
       surface(m, 3, 4, (u, v) => {
-        const w = Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.72 * 0.85
+        const w = Math.sin(Math.PI * clamp(0.06 + v * 0.94)) ** 0.72 * 0.86
         const z = (u - 0.38) * w
-        const x = s * (0.08 + v * 1.38)
-        const y = 0.08 + v * 0.42 - Math.abs(u - 0.5) * 0.16 + v * v * 0.12
+        const x = s * (0.08 + v * 1.42)
+        const y = 0.08 + v * 0.44 - Math.abs(u - 0.5) * 0.16 + v * v * 0.12
         return [x, y, z]
       }, {
         thin: true, paint: (u, v) => {
-          const edge = Math.max(smooth(0.78, 1, v), Math.abs(u - 0.5) * 2)
-          m.skin(0.88, 0.62, 0.28).ink(pal.discAt(clamp(0.18 + tone * 0.4 + v * 0.42)), 0.7 + 0.3 * v)
-            .glow(pal.glow, clamp(edge * 0.65) * lit)
+          const edge = Math.max(smooth(0.76, 1, v), Math.abs(u - 0.5) * 2)
+          m.skin(0.86, 0.62, 0.28).ink(pal.discAt(clamp(0.16 + tone * 0.42 + v * 0.4)), 0.68 + 0.32 * v)
+            .glow(pal.glow, clamp(edge * 0.6) * lit)
         },
       })
     }
@@ -185,28 +206,28 @@ function drawSwarmMember(ctx, m, member, baseSize, kind, pal) {
       const a = k / 5 * TAU, ca = Math.cos(a), sa = Math.sin(a)
       surface(m, 2, 4, (u, v) => {
         const s = (u - 0.5) * 2, bw = 0.38 * Math.sin(Math.PI * clamp(0.08 + v * 0.92)) ** 0.7
-        const rad = 0.1 + v * 1.12, y = 0.14 + v * 0.36 - v * v * 0.45
+        const rad = 0.1 + v * 1.14, y = 0.14 + v * 0.36 - v * v * 0.45
         return [ca * rad - sa * s * bw, y, sa * rad + ca * s * bw]
       }, {
         thin: true, paint: (u, v) => {
-          m.skin(0.82, 0.6, 0.22).ink(pal.leafAt(clamp(0.2 + tone * 0.35 + v * 0.45)), 0.65 + 0.35 * v)
-            .glow(pal.glow, smooth(0.65, 1, v) * 0.72 * lit)
+          m.skin(0.82, 0.6, 0.22).ink(pal.leafAt(clamp(0.18 + tone * 0.36 + v * 0.44)), 0.64 + 0.36 * v)
+            .glow(pal.glow, smooth(0.65, 1, v) * 0.64 * lit)
         },
       })
     }
   } else {
     // Dart: 3 swept crystal fins + bright prow spike.
     turned(m, [0, 0.18, 0], UP, 0.32, CLOSED_CRYSTAL, {
-      sides: 4, paint: v => m.skin(0.45, 0.96, 0.45).ink(pal.tip).glow(pal.glow2, (0.3 + 0.7 * v) * lit),
+      sides: 4, paint: v => m.skin(0.45, 0.96, 0.45).ink(pal.tip).glow(pal.glow2, (0.28 + 0.68 * v) * lit),
     })
     for (let k = 0; k < 3; k++) {
       const a = k / 3 * TAU, ca = Math.cos(a), sa = Math.sin(a)
       surface(m, 2, 3, (u, v) => {
-        const rad = 0.08 + v * 1.15, z = (u - 0.5) * 0.32 * (1 - v * 0.5)
+        const rad = 0.08 + v * 1.18, z = (u - 0.5) * 0.32 * (1 - v * 0.5)
         return [ca * rad - sa * z, 0.28 - v * 0.95, sa * rad + ca * z]
       }, {
-        thin: true, paint: (u, v) => m.skin(0.75, 0.85, 0.38).ink(pal.discAt(clamp(0.25 + tone * 0.45 + v * 0.3)))
-          .glow(pal.glow, smooth(0.55, 1, v) * 0.75 * lit),
+        thin: true, paint: (u, v) => m.skin(0.75, 0.85, 0.38).ink(pal.discAt(clamp(0.22 + tone * 0.46 + v * 0.3)))
+          .glow(pal.glow, smooth(0.55, 1, v) * 0.68 * lit),
       })
     }
   }
@@ -238,10 +259,8 @@ function connectSwarmMST(ctx, m, members, H, pal) {
     }
   }
 
-  // Add ~22% short secondary cross-strands to weave delicate gossamer flock trails.
-  const avgLen = sumLen / Math.max(1, edges.length), extraCap = Math.min(48, Math.round(N * 0.22))
+  const avgLen = sumLen / Math.max(1, edges.length), extraCap = Math.min(52, Math.round(N * 0.24))
   const seen = new Set(edges.map(([a, b]) => (a < b ? a * 4096 + b : b * 4096 + a)))
-  const rng = ctx.fork('web').rng
   let added = 0
   for (let i = 0; i < N && added < extraCap; i += Math.max(1, Math.floor(N / (extraCap * 2)))) {
     let best = -1, bestD = avgLen * 1.2
@@ -258,7 +277,7 @@ function connectSwarmMST(ctx, m, members, H, pal) {
     }
   }
 
-  const w = Math.max(H * 0.0014, H * 0.0018 * clamp(0.6 + ctx.detail * 0.4)), lit = ctx.lit
+  const w = Math.max(H * 0.0014, H * 0.0017 * clamp(0.6 + ctx.detail * 0.4)), lit = ctx.lit
   m.at()
   for (let e = 0; e < edges.length; e++) {
     const [ai, bi, d] = edges[e], A = members[ai], B = members[bi]
@@ -272,7 +291,7 @@ function connectSwarmMST(ctx, m, members, H, pal) {
       keepRoot: true, sides: 4, cap: 'point',
       radius: t => (t <= 0.005 ? 0 : w * (0.65 + 0.35 * Math.sin(t * Math.PI))),
       paint: t => m.skin(0.8, 0.72, 0.25).ink(pal.threadAt(0.35 + t * 0.45), 0.85)
-        .glow(pal.glow, (0.22 + 0.28 * Math.sin(t * Math.PI)) * lit),
+        .glow(pal.glow, (0.2 + 0.26 * Math.sin(t * Math.PI)) * lit),
     })
     seal(m, t0)
   }
@@ -283,11 +302,10 @@ export function buildSwarm(ctx, m, opts = {}) {
   const { rng, g, pal, height: H } = ctx
   const plan = opts.plan ?? ctx.once('plan', r => r.weighted({ tree: 3, vortex: 2.6, arch: 2.4, ring: 2.3, spire: 2.3 }))
   const kind = opts.kind ?? ctx.once('member', r => r.pick(['bell', 'moth', 'umbrella', 'dart']))
-  const want = Math.max(28, Math.min(220, ctx.count(Math.round(g.arms ?? 170))))
+  const want = Math.max(28, Math.min(230, ctx.count(Math.round(g.arms ?? 180))))
   const members = swarmLayout(rng, plan, want, H, clamp(g.spread ?? 0.65, 0.25, 1))
   const palAccent = shiftPal(pal, rng.sign() * rng.range(18, 42), 0.03, 1.08)
 
-  // Compute centroid and radius for rootless hover/roam motion.
   const c = [0, 0, 0]
   for (const mb of members) { c[0] += mb.p[0]; c[1] += mb.p[1]; c[2] += mb.p[2] }
   c[0] /= members.length; c[1] /= members.length; c[2] /= members.length
@@ -295,7 +313,7 @@ export function buildSwarm(ctx, m, opts = {}) {
   for (const mb of members) R = Math.max(R, dist(mb.p, c))
   ctx.body = { c, r: R }
 
-  const baseSize = clamp(H * mix(0.036, 0.022, clamp((want - 40) / 180)), H * 0.018, H * 0.042)
+  const baseSize = clamp(H * mix(0.035, 0.022, clamp((want - 40) / 190)), H * 0.017, H * 0.04)
   const rhythm = p => clamp(0.5 + 0.42 * ((p[1] - c[1]) * 1.05 + (p[0] - c[0]) * 0.5 + (p[2] - c[2]) * 0.45) / Math.max(H, 0.1), 0.03, 0.97)
 
   ride(m, p => [H * 0.13, clamp(0.14 + 0.86 * dist(p, c) / Math.max(R, 0.1)), rhythm(p), c, 0, rhythm(p)], () => {
@@ -317,19 +335,16 @@ export const SPECIALISTS = {
   float(ctx, m, f, R, { pal = ctx.pal } = {}) {
     const lit = ctx.lit, nu = ctx.k(24, 12), nv = ctx.k(14, 7)
     m.at(f, R)
-    // Dark muscular collar where the stolon begins
     turned(m, [0, -0.18, 0], UP, 0.42, [[0, 0], [0.85, 0.18], [1.0, 0.52], [0.68, 0.85], [0, 0.95]], {
       sides: ctx.sides(10),
       paint: v => m.skin(0.32, 0.65, 0.2).ink(pal.stemAt(0.15 + v * 0.35), 0.55 + 0.4 * v).glow(pal.glow, v * 0.25 * lit),
     })
-    // 4 tiny embryonic micro-buds ringing the collar (budding zone where new swimmers emerge)
     for (let k = 0; k < 4; k++) {
       const a = k / 4 * TAU + 0.4
       turned(m, [Math.cos(a) * 0.34, -0.02, Math.sin(a) * 0.34], norm([Math.cos(a), -0.4, Math.sin(a)]), 0.16, PROFILES.ball, {
         sides: 6, paint: v => m.skin(0.75, 0.9, 0.3).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.4 + 0.5 * v) * lit),
       })
     }
-    // Internal luminous gas-pearls held on fine stalks inside the glass bladder
     for (let k = 0; k < 3; k++) {
       const a = k / 3 * TAU, y = 0.62 + k * 0.26, rad = k === 1 ? 0 : 0.22
       const tip = [Math.cos(a) * rad, y, Math.sin(a) * rad]
@@ -343,7 +358,6 @@ export const SPECIALISTS = {
         sides: ctx.sides(8), paint: v => m.skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
       })
     }
-    // Outer iridescent ribbed gas-sac (clear glass dome)
     surface(m, nu, nv, (u, v) => {
       const a = u * TAU, b = v * Math.PI
       const rib = 1 + 0.09 * Math.cos(a * 6) * Math.sin(b)
@@ -356,11 +370,10 @@ export const SPECIALISTS = {
           .glow(pal.glow, clamp(rib * 0.48 + smooth(0.8, 1, v) * 0.65) * lit)
       },
     })
-    // Arched translucent dorsal sail-crest riding the top of the gas bladder
     surface(m, ctx.k(4, 2), ctx.k(12, 6), (u, v) => {
       const s = (u - 0.5) * 2, ang = mix(-1.1, 1.1, v)
       const baseR = 0.84, fin = 0.56 * Math.sin(v * Math.PI) ** 0.75 * (1 + 0.14 * Math.sin(v * 22))
-      const y = 0.98 + Math.cos(ang) * (baseR + Math.abs(s) * fin * 0.0 + (1 - Math.abs(s)) * fin) * 0.92
+      const y = 0.98 + Math.cos(ang) * (baseR + (1 - Math.abs(s)) * fin) * 0.92
       const x = Math.sin(ang) * (baseR + (1 - Math.abs(s)) * fin * 0.85)
       const z = s * 0.07 * Math.sin(v * Math.PI)
       return [x, y, z]
@@ -378,18 +391,15 @@ export const SPECIALISTS = {
   swimmer(ctx, m, f, R, { pal = ctx.pal } = {}) {
     const lit = ctx.lit, nu = ctx.k(18, 10), nv = ctx.k(10, 5), ribs = 8
     m.at(f, R)
-    // Short pedicel attaching into the stolon
     const t0 = m.solid.length
     tube(m, [[0, -0.32, 0], [0, 0.08, 0], [0, 0.36, 0]], {
       keepRoot: true, sides: 6, cap: 'round', radius: t => mix(0.14, 0.22, t),
       paint: t => m.skin(0.45, 0.7).ink(pal.stemAt(0.3 + t * 0.4)).glow(pal.glow, 0.3 * lit),
     })
     seal(m, t0)
-    // Inner glowing propulsion core
     turned(m, [0, 0.16, 0], UP, 0.32, CLOSED_DROP, {
       sides: ctx.sides(7), paint: v => m.skin(0.6, 0.85, 0.2).ink(pal.throat).glow(pal.glow2, (0.4 + 0.55 * v) * lit),
     })
-    // Ribbed clear jet-bell cup opening outward along +y (with folded thick velum lip)
     surface(m, nu, nv, (u, v) => {
       const a = u * TAU, q = Math.sin(v * 1.95) ** 0.78 * (1 + 0.08 * Math.cos(a * ribs))
       const y = 0.08 + (1 - Math.cos(v * 1.85)) * 0.88
@@ -405,36 +415,36 @@ export const SPECIALISTS = {
     m.at()
   },
 
-  /** Gastrozooid: fleshy pleated trumpet-mouth feeder with glowing gullet and curled catching palp. */
+  /** Gastrozooid: fleshy pleated trumpet-mouth feeder with glowing gullet and twin curled catching palps. */
   feeder(ctx, m, f, R, { pal = ctx.pal } = {}) {
     const lit = ctx.lit
     m.at(f, R)
-    // Watertight flared trumpet-cup profile (outside -> flared lip -> deep inner gullet -> closed throat)
     const prof = [
-      [0, -0.22], [0.16, -0.15], [0.22, 0.18], [0.46, 0.65], [0.92, 1.15],
-      [1.04, 1.32], [0.86, 1.38], [0.58, 1.05], [0.28, 0.62], [0, 0.42],
+      [0, -0.22], [0.16, -0.15], [0.22, 0.18], [0.48, 0.65], [0.95, 1.15],
+      [1.06, 1.32], [0.88, 1.38], [0.58, 1.05], [0.28, 0.62], [0, 0.42],
     ]
     turned(m, [0, 0, 0], UP, 1.0, prof, {
-      sides: ctx.sides(12),
-      section: (a, v) => 1 + 0.16 * smooth(0.25, 0.8, v) * Math.cos(a * 6),
+      sides: ctx.sides(14),
+      section: (a, v) => 1 + 0.14 * smooth(0.25, 0.8, v) * Math.cos(a * 7),
       paint: v => {
         const inside = smooth(0.58, 0.95, v)
-        m.skin(0.52 + inside * 0.25, 0.68, 0.14)
+        m.skin(0.54 + inside * 0.25, 0.68, 0.14)
           .ink(inside > 0.5 ? pal.discAt(clamp(1.2 - inside * 0.9)) : pal.backAt(clamp(0.2 + v * 0.65)), 0.55 + 0.45 * Math.sin(v * Math.PI))
           .glow(pal.glow2, (inside * 0.78 + smooth(0.45, 0.6, v) * smooth(0.75, 0.6, v) * 0.5) * lit)
       },
     })
-    // Curled catching palp emerging beside the mouth neck
-    const pPts = Array.from({ length: 8 }, (_, j) => {
-      const t = j / 7, ang = t * 3.8
-      return [0.28 + Math.sin(ang) * 0.26 * t, 0.28 + t * 1.05, Math.cos(ang) * 0.24 * t - 0.12]
-    })
-    const t0 = m.solid.length
-    tube(m, pPts, {
-      keepRoot: true, sides: 5, cap: 'point', radius: t => mix(0.085, 0.028, t),
-      paint: t => m.skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, smooth(0.4, 1, t) * 0.65 * lit),
-    })
-    seal(m, t0)
+    for (const s of [-1, 1]) {
+      const pPts = Array.from({ length: 8 }, (_, j) => {
+        const t = j / 7, ang = t * 3.8 * s
+        return [s * 0.26 + Math.sin(ang) * 0.24 * t, 0.26 + t * 1.08, Math.cos(ang) * 0.22 * t - 0.1]
+      })
+      const t0 = m.solid.length
+      tube(m, pPts, {
+        keepRoot: true, sides: 4, cap: 'point', radius: t => mix(0.068, 0.022, t),
+        paint: t => m.skin(0.65, 0.7).ink(pal.threadAt(t)).glow(pal.glow, smooth(0.4, 1, t) * 0.65 * lit),
+      })
+      seal(m, t0)
+    }
     m.at()
   },
 
@@ -442,25 +452,22 @@ export const SPECIALISTS = {
   lamp(ctx, m, f, R, { pal = ctx.pal } = {}) {
     const lit = ctx.lit
     m.at(f, R)
-    // Closed dark scalloped reflector chalice cupping the glowing pearl
     const cupP = [[0, -0.25], [0.22, -0.1], [0.68, 0.16], [1.02, 0.58], [0.95, 0.82], [0.74, 0.72], [0.42, 0.34], [0, 0.22]]
     turned(m, [0, 0, 0], UP, 0.9, cupP, {
       sides: ctx.sides(10),
       section: (a, v) => 1 + 0.1 * Math.cos(a * 5) * smooth(0.2, 0.7, v),
       paint: v => m.skin(0.24, 0.82, 0.38).ink(pal.base.map(c => 0.03 + c * 0.45), 0.5 + 0.45 * v)
-        .glow(pal.glow, smooth(0.42, 0.65, v) * smooth(0.85, 0.65, v) * 0.65 * lit),
+        .glow(pal.glow, smooth(0.42, 0.65, v) * smooth(0.85, 0.65, v) * 0.68 * lit),
     })
-    // Blazing core pearl inside the reflector
-    turned(m, [0, 0.22, 0], UP, 0.38, PROFILES.ball, {
-      sides: ctx.sides(8), paint: v => m.skin(0.85, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.78 + 0.22 * v) * lit),
+    turned(m, [0, 0.22, 0], UP, 0.4, PROFILES.ball, {
+      sides: ctx.sides(8), paint: v => m.skin(0.85, 0.95, 0.3).ink(pal.tip).glow(pal.glow2, (0.8 + 0.2 * v) * lit),
     })
-    // Clear condenser glass lens-cap sealing over the pearl
     surface(m, ctx.k(14, 8), 6, (u, v) => {
       const a = u * TAU, b = v * Math.PI * 0.52, r = Math.sin(b) * 0.76
       return [Math.cos(a) * r, 0.45 + Math.cos(b) * 0.58, Math.sin(a) * r]
     }, {
       loop: true, glass: true, flip: true, paint: (u, v) => m.skin(0.95, 1, 0.55).ink(pal.discAt(0.75 + v * 0.2))
-        .glow(pal.glow2, (1 - v) * 0.45 * lit),
+        .glow(pal.glow2, (1 - v) * 0.48 * lit),
     })
     m.at()
   },
@@ -469,11 +476,9 @@ export const SPECIALISTS = {
   stinger(ctx, m, f, R, { pal = ctx.pal, length = 4.2, coil = 1 } = {}) {
     const lit = ctx.lit, rng = ctx.rng
     m.at(f, R)
-    // Armoured basal collar gripping the stolon
     turned(m, [0, -0.22, 0], UP, 0.38, [[0, 0], [0.95, 0.2], [1.0, 0.65], [0.55, 0.95], [0, 1.05]], {
       sides: 7, paint: v => m.skin(0.3, 0.7).ink(pal.stemAt(0.2 + v * 0.45)).glow(pal.glow, v * 0.35 * lit),
     })
-    // Coiled trailing stinging filament
     const segs = ctx.k(18, 9), q0 = rng.range(0, TAU), turns = 2.6 * coil
     const pts = Array.from({ length: segs + 1 }, (_, i) => {
       const t = i / segs, a = q0 + t * TAU * turns
@@ -487,7 +492,6 @@ export const SPECIALISTS = {
       paint: t => m.skin(0.65, 0.72).ink(pal.threadAt(t)).glow(pal.glow, (0.25 + 0.55 * t) * lit),
     })
     seal(m, t0)
-    // Glowing nematocyst battery-beads along the coiled whip + terminal venom teardrop
     const nBeads = ctx.detail > 0.4 ? 5 : 3
     for (let k = 1; k <= nBeads; k++) {
       const t = k / (nBeads + 0.3), j = clamp(Math.round(t * segs), 1, segs - 1), p = pts[j]
@@ -503,7 +507,6 @@ export const SPECIALISTS = {
   },
 }
 
-// Register individual specialist organs so any family can borrow them via ORGANS.
 for (const [k, fn] of Object.entries(SPECIALISTS)) ORGANS['specialist_' + k] = fn
 
 /** Build a complete modular colony of 5 specialist organs budding in strict biological order along a stolon. */
@@ -518,7 +521,6 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
   const lampPal = shiftPal(pal, -55, 0.04, 1.18)
   const stingerPal = shiftPal(pal, 115, 0.02, 1.15)
 
-  // Construct stolon spine(s) depending on body plan (all staying cleanly above y = 0.06 H).
   const spines = []
   const mkPath = (nSeg, fn) => even(Array.from({ length: nSeg + 1 }, (_, i) => fn(i / nSeg)), nSeg)
 
@@ -529,12 +531,13 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
       return [Math.cos(a) * r, H * mix(0.92, 0.18, t), Math.sin(a) * r]
     }))
   } else if (plan === 'banner') {
-    const span = H * mix(0.55, 0.85, curl * 0.75)
+    // High buoyant prow streaming horizontally/diagonally into an undulating pelagic ribbon banner!
+    const span = H * mix(0.62, 0.9, curl * 0.75)
     spines.push(mkPath(ctx.k(46, 20), t => {
       const s = (t - 0.5) * 2
-      const arch = H * (0.34 + 0.56 * Math.sin(t * Math.PI * 0.92) ** 0.72)
-      const wave = Math.sin(t * TAU * 1.4) * H * 0.08 * curl
-      return [X[0] * s * span * 0.55 + Z[0] * wave, arch, X[2] * s * span * 0.55 + Z[2] * wave]
+      const y = H * mix(0.86, 0.34, t ** 1.15) + Math.sin(t * Math.PI * 1.8) * H * 0.085
+      const wave = Math.sin(t * TAU * 1.35) * H * 0.11 * curl
+      return [X[0] * s * span * 0.52 + Z[0] * wave, y, X[2] * s * span * 0.52 + Z[2] * wave]
     }))
   } else if (plan === 'twin') {
     const head = [0, H * 0.92, 0]
@@ -546,7 +549,6 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
       }))
     }
   } else {
-    // Serpent: sweeping diagonal S-swimming ribbon
     const span = H * 0.78
     spines.push(mkPath(ctx.k(48, 22), t => {
       const sw = Math.sin(t * Math.PI * 2.2) * H * 0.14 * curl
@@ -566,10 +568,9 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
 
   // 1. FLOAT (Pneumatophore prow crowning the chain head)
   const f0 = frames(spines[0])[0]
-  const prowAxis = norm(add(mul(f0.y, -0.55), mul(UP, 0.85)))
-  SPECIALISTS.float(ctx.fork('float'), m, frame(headP, prowAxis), u * 1.95, { pal })
+  const prowAxis = norm(add(mul(f0.y, -0.45), mul(UP, 0.9)))
+  SPECIALISTS.float(ctx.fork('float'), m, frame(headP, prowAxis), u * 1.98, { pal })
 
-  // Build each stolon spine and bud Swimmers -> Feeders -> Lamps -> Stingers in strict biological order!
   const totalMods = clamp(Math.round(g.arms ?? 17), 10, 26)
   for (let si = 0; si < spines.length; si++) {
     const line = spines[si], fs = frames(line), N = fs.length - 1
@@ -588,47 +589,59 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
     })
     seal(m, t0)
 
-    // 2. SWIMMERS (Nectophores): t = 0.08 .. 0.37, paired alternating jet bells growing larger with maturity
-    const nSwim = Math.max(3, Math.round(totalMods * 0.3 * mult * clamp(0.45 + ctx.detail * 0.55, 0.5, 1)))
+    // Translucent ruffled dorsal fin-crest undulating along the stolon spine
+    const finN = ctx.k(28, 12)
+    surface(m, 3, finN, (u0, v) => {
+      const t = mix(0.05, 0.94, v), f = at(t)
+      const hFin = u * mult * 0.85 * Math.sin(clamp(0.04 + v * 0.92) * Math.PI) ** 0.65 * (1 + 0.22 * Math.sin(v * 26))
+      const ruff = Math.sin(v * 34) * u * mult * 0.22 * u0
+      const upDir = norm(add(mul(f.x, 0.4), mul(UP, 0.92)))
+      return add(f.o, add(mul(upDir, u0 * hFin), mul(f.z, ruff)))
+    }, {
+      thin: true, paint: (u0, v) => m.skin(0.9, 0.75, 0.42).ink(pal.discAt(clamp(0.25 + u0 * 0.65)), 0.68 + 0.32 * u0)
+        .glow(pal.glow, smooth(0.62, 1, u0) * 0.75 * lit),
+    })
+
+    // 2. SWIMMERS (Nectophores): t = 0.07 .. 0.38, rhythmic overlapping jet-propulsion train
+    const nSwim = Math.max(4, Math.round(totalMods * 0.34 * mult * clamp(0.45 + ctx.detail * 0.55, 0.5, 1)))
     for (let i = 0; i < nSwim; i++) {
       const q = nSwim > 1 ? i / (nSwim - 1) : 0.5
-      const t = mix(0.08, 0.36, q), f = at(t)
-      const pairs = i < 2 ? 1 : 2
+      const t = mix(0.07, 0.38, q), f = at(t)
+      const pairs = i < 1 ? 1 : 2
       for (let p = 0; p < pairs; p++) {
-        const ang = i * 1.35 + p * Math.PI + a0
+        const ang = i * 1.32 + p * Math.PI + a0
         const side = add(mul(f.x, Math.cos(ang)), mul(f.z, Math.sin(ang)))
-        // Swimmer bell aims aft-outward along the stolon so its jet drives the colony forward
-        const bellDir = norm(add(mul(side, 0.85), mul(f.y, 0.52)))
-        const sz = u * mult * mix(0.62, 1.32, Math.sin(clamp(0.15 + q * 0.85) * Math.PI * 0.85))
+        const bellDir = norm(add(mul(side, 0.84), mul(f.y, 0.54)))
+        const sz = u * mult * mix(0.68, 1.34, Math.sin(clamp(0.15 + q * 0.85) * Math.PI * 0.85))
         SPECIALISTS.swimmer(ctx.fork(`sw_${si}_${i}_${p}`), m, frame(f.o, bellDir), sz, { pal })
       }
     }
 
-    // 3. FEEDERS (Gastrozooids): t = 0.38 .. 0.74, warm pleated trumpet mouths opening outward/downward
+    // 3. FEEDERS (Gastrozooids): t = 0.39 .. 0.75, warm pleated trumpet mouths opening outward/downward
     const nFeed = Math.max(3, Math.round(totalMods * 0.28 * mult * clamp(0.45 + ctx.detail * 0.55, 0.5, 1)))
     for (let i = 0; i < nFeed; i++) {
       const q = nFeed > 1 ? i / (nFeed - 1) : 0.5
-      const t = mix(0.38, 0.73, q), f = at(t)
+      const t = mix(0.39, 0.75, q), f = at(t)
       const ang = i * GOLDEN + a0 + 0.5
       const side = add(mul(f.x, Math.cos(ang)), mul(f.z, Math.sin(ang)))
       const feedDir = norm(add(mul(side, 0.9), add(mul(f.y, 0.15), [0, -0.32, 0])))
-      const sz = u * mult * mix(1.08, 0.74, q) * rng.range(0.88, 1.12)
+      const sz = u * mult * mix(1.12, 0.78, q) * rng.range(0.88, 1.12)
       SPECIALISTS.feeder(ctx.fork(`fd_${si}_${i}`), m, frame(f.o, feedDir), sz, { pal: feederPal })
     }
 
-    // 4. LAMPS (Photophores): t = 0.42 .. 0.84, hooded reflector lanterns beaming outward along the body
+    // 4. LAMPS (Photophores): t = 0.42 .. 0.85, hooded reflector lanterns beaming outward along the body
     const nLamp = Math.max(3, Math.round(totalMods * 0.26 * mult * clamp(0.45 + ctx.detail * 0.55, 0.5, 1)))
     for (let i = 0; i < nLamp; i++) {
       const q = nLamp > 1 ? i / (nLamp - 1) : 0.5
-      const t = mix(0.42, 0.84, q), f = at(t)
+      const t = mix(0.42, 0.85, q), f = at(t)
       const ang = i * GOLDEN + a0 + Math.PI
       const side = add(mul(f.x, Math.cos(ang)), mul(f.z, Math.sin(ang)))
       const lampDir = norm(add(mul(side, 0.92), [0, 0.34, 0]))
-      const sz = u * mult * mix(0.95, 0.58, q)
+      const sz = u * mult * mix(0.98, 0.62, q)
       SPECIALISTS.lamp(ctx.fork(`lp_${si}_${i}`), m, frame(f.o, lampDir), sz, { pal: lampPal })
     }
 
-    // 5. STINGERS (Dactylozooids): t = 0.58 .. 0.98, coiled beaded stinging whips trailing from the tail
+    // 5. STINGERS (Dactylozooids): t = 0.56 .. 0.98, coiled beaded stinging whips trailing from the tail
     const nSting = Math.max(4, Math.round((g.tendrils ?? 14) * mult * clamp(0.4 + ctx.detail * 0.6, 0.42, 1)))
     for (let i = 0; i < nSting; i++) {
       const q = nSting > 1 ? i / (nSting - 1) : 0.5
@@ -645,7 +658,6 @@ export function buildSpecialistChain(ctx, m, opts = {}) {
     }
   }
 
-  // Unified single-pivot motion: every specialist module and the stolon ride headP with continuous `along` -> 0% tearing!
   let reach = H * 0.5
   const P = m.posA
   for (let i = startV; i < m.n; i++) {
