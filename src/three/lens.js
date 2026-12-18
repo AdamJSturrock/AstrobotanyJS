@@ -439,8 +439,10 @@ const packTint = t => {
 // Scratch state reused every frame so CPU hole posing does not allocate.
 const _who = { ...CALM }
 const _env = { water: 0, strength: 1, dir: 0.4, speed: 1 }
+const _yr = { flush: 0, bloom: 1, spore: 0, dormant: 0, foliage: 1, fruit: 1, ripe: 0.18, puff: 1, open: 1 }
 const _touch = { active: false, tx: 0, ty: 0, tz: 0, w: 0, began: -1e4, ended: 1e9, feel: 1, touches: 0 }
-const _state = { time: 0, age: 1, open: 1, env: _env, free: 1, follow: false, felt: null, touch: _touch }
+const _state = { time: 0, age: 1, open: 1, yr: _yr, alive: 1, env: _env, free: 1, follow: false, felt: null, touch: _touch }
+const _ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const _out = { p: [0, 0, 0], anchor: null, axis: [0, 1, 0], r: 0, scale: 1 }
 const _invWorld = new THREE.Matrix4()
 const _touchLocal = new THREE.Vector3()
@@ -477,8 +479,15 @@ function syncLenses(parent, prepared, poseArr, poseBuf, matrices) {
   _env.speed = 1
 
   _state.time = t
-  _state.age = world.age.value * (info.age ?? 1)
+  const stageVal = info.stage ?? info.genome?.genes?.stage ?? 0.4
+  const fallenVal = info.fallen ?? info.genome?.genes?.fallen ?? 0
+  const deadAmt = Math.max(_ss(0.72, 0.86, stageVal), _ss(0.3, 0.9, fallenVal))
+  _state.alive = 1 - deadAmt
+  _state.age = world.age.value * (info.age ?? 1) * (0.24 + 0.76 * _ss(0, 0.35, stageVal))
   _state.open = world.open.value
+  const sA = world.seasonA.value, sB = world.seasonB.value
+  _yr.flush = sA.x; _yr.bloom = sA.y; _yr.spore = sA.z; _yr.dormant = sA.w
+  _yr.foliage = sB.x; _yr.fruit = sB.y; _yr.ripe = sB.z; _yr.puff = sB.w; _yr.open = _state.open
   _state.free = world.free.value
 
   const wt = world.touch.value

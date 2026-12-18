@@ -54,7 +54,7 @@ export function signal(flex, along, phase, t, who) {
  *  flush/bloom/spore/dormant: smooth phase weights, foliage: leaf scale, fruit/ripe: fruiting cycle, puff: spore swell, fall: leaf fall rate. */
 export const SEASONS = ['Flush', 'Bloom', 'Spore', 'Dormant']
 const YEAR = {
-  open:    [0.68, 1.00, 0.64, 0.32],
+  open:    [0.68, 1.00, 0.64, 0.34],
   life:    [0.92, 1.00, 0.76, 0.28],
   light:   [0.72, 1.00, 1.48, 0.28],
   flush:   [1.00, 0.00, 0.00, 0.00],
@@ -159,7 +159,8 @@ export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 
   const b = alive * moves * who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15)
   const side = girth * (1 + gulp - b * 0.26) * (part ? across : 1), tall = (part ? girth * up : 1) * (1 + b * 0.16 + (part ? gulp : 0))
   if (!part) return [r[0] + q[0] * side + o[0], r[1] + q[1] * side + o[1], r[2] + q[2] * side + o[2]]
-  return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall + o[i])
+  const oMul = ride?.stem && (role === ROLE.LEAF || role === ROLE.FRUIT) && openRole <= 0 ? 0 : 1
+  return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall + o[i] * oMul)
 }
 /** How far the pivot of a piece that rides another has moved with it. A part on a stalk on a stem rides the stem in the data
  *  (ride.tall is then the stalk's share); it also follows the stalk as a touch draws it in or stretches it. */
@@ -378,7 +379,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
   const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who
   const boxK = m.box / 32767
   for (let i = 0; i < m.count; i++) {
-    const rest = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]], f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255, amp = b[i * 4 + 2] * q; let p = rest, axis, own = 0
+    const rest = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]], f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255, amp = b[i * 4 + 2] * q; let p = rest, axis, own = 0, ampScale = 1
     const fl = m.rise ? riseFlags(m.rise[i * 4 + 3]) : { still: 0, quiet: 0, role: 0, birth: f, extra: 0 }
     if (fl.role === ROLE.FALL) {
       const j = i * 4, launch = [m.root[j] * boxK, m.root[j + 1] * boxK, m.root[j + 2] * boxK], land = [m.rise[j] * boxK, m.rise[j + 1] * boxK, m.rise[j + 2] * boxK]
@@ -388,6 +389,10 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     }
     if (!still) {
       const { r, a, part, still: calm, role, birth, extra } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
+      if (part) {
+        if (role === ROLE.LEAF) ampScale = leafSeasonScale(yr, r)
+        else if (role === ROLE.FRUIT) ampScale = yr.fruit
+      }
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       if (hy) { const d = turn4(rest, r, hy, time, who, m.eye, B.s); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]] }
       if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age: effAge, open, draw: 1, still: calm, birth, role, extra, yr, alive }, ride)
@@ -403,7 +408,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
         }
       }
     }
-    const d = sway(p, f, h0, amp * m.reach * effAge, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
+    const d = sway(p, f, h0, amp * m.reach * effAge * ampScale, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
     if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }

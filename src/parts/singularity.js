@@ -4,7 +4,7 @@ import { GENES } from '../families/registry.js'
 import { ORGANS } from './organs.js'
 import {
   AIR, bristle, CALM, carry, cower, flinch, flick, life, lift, pivot,
-  recoil, rideOf, rootless, season, senses, sway, touching, wander, WATER,
+  recoil, rideOf, ROLE, rootless, season, senses, sway, touching, wander, WATER,
 } from '../motion.js'
 import {
   add, clamp, cross, curve, dist, dot, frame, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU,
@@ -247,12 +247,19 @@ export function packLenses(d, raw) {
       seed: +((h.seed ?? 0) % 99).toFixed(2),
       host: i,
       part: pv.part,
+      still: pv.still,
+      birth: +pv.birth.toFixed(5),
+      role: pv.role,
       bind: [+(d.bind[j] * q).toFixed(5), +(d.bind[j + 1] * q).toFixed(5), +(d.bind[j + 2] * q).toFixed(5), +(d.bind[j + 3] * q).toFixed(5)],
       along: +along.toFixed(5),
       pivot: [+pv.r[0].toFixed(4), +pv.r[1].toFixed(4), +pv.r[2].toFixed(4), pv.part ? 1 : -1],
       pivAxis: [+pv.a[0].toFixed(4), +pv.a[1].toFixed(4), +pv.a[2].toFixed(4)],
       ride: rd ? [+rd.side[0].toFixed(4), +rd.side[1].toFixed(4), +rd.side[2].toFixed(4), +((rd.stem ? 1 : -1) * (clamp(rd.flex) + 0.01)).toFixed(5)] : [0, 0, 0, 0],
       rise: rd ? [+rd.tall[0].toFixed(4), +rd.tall[1].toFixed(4), +rd.tall[2].toFixed(4), +rd.beat.toFixed(5)] : [0, 0, 0, 0],
+      rideQuiet: rd ? rd.quiet : 0,
+      rideGrows: rd ? rd.grows : 0,
+      rideBirth: rd ? +rd.birth.toFixed(5) : 0,
+      rideSheds: rd ? rd.sheds : 0,
     }
   })
 }
@@ -282,6 +289,10 @@ export function prepareLens(h) {
     stem: rw > 0,
     flex: clamp(Math.abs(rw) - 0.01, 0, 1),
     beat: h.rise?.[3] ?? 0,
+    quiet: h.rideQuiet ?? 0,
+    grows: h.rideGrows ?? 0,
+    birth: h.rideBirth ?? clamp(Math.abs(rw) - 0.01, 0, 1),
+    sheds: h.rideSheds ?? 0,
   } : null
   const rb = ride ? [
     pv[0] - ride.side[0] - ride.tall[0],
@@ -313,6 +324,9 @@ export function prepareLens(h) {
     piv: [pv[0], pv[1], pv[2]],
     pivAxis: pa,
     part,
+    still: h.still ?? 0,
+    birth: h.birth ?? bd[0],
+    role: h.role ?? 0,
     ride,
     rb,
     rideNoTall: !!(ride && ride.tall[0] === 0 && ride.tall[1] === 0 && ride.tall[2] === 0),
@@ -320,7 +334,13 @@ export function prepareLens(h) {
 }
 
 // Module-level scratch state reused by poseLens so per-frame updates do not allocate wrappers.
-const _lifeOpt = { age: 1, open: 1, side: 1, tall: 1, body: null }
+const _lifeOpt = { age: 1, open: 1, draw: 1, side: 1, tall: 1, body: null, still: 0, birth: 0, role: 0, yr: null, alive: 1 }
+const _liveWho = { ...CALM }
+const _leafScale = (yr, r) => {
+  const x = Math.sin(r[0] * 12.9898 + r[1] * 78.233 + r[2] * 37.719 + 1.23) * 43758.5453
+  const h = x - Math.floor(x)
+  return yr.flush * (0.62 + 0.38 * h) + yr.bloom + yr.spore * ss(0.32, 0.72, h) * (0.45 + 0.45 * h)
+}
 const _pSway = [0, 0, 0], _pCow = [0, 0, 0], _pCarry = [0, 0, 0], _rp = [0, 0, 0], _q = [0, 0, 0]
 const _T = [0, 0, 0], _cPlant = [0, 0, 0], _rimPlant = [0, 0, 0], _ancPlant = [0, 0, 0], _ax = [0, 1, 0]
 const _tc = { active: false, own: 0, k: 0, kb: 0, rec: null, bodyRec: null, fl0: 0, fl1: 0, fl2: 0, T: _T, bStr: 0 }
@@ -383,17 +403,24 @@ function posePoint(rest, prep, al, H, reach, lo, hi, centre, radius, ownSeed, wh
   }
 
   let px = rest[0], py = rest[1], pz = rest[2]
-  const still = !hasTouch && age === 1 && open === 1 && !who.breath && !who.beat && !who.throb
+  const yr = state.yr ?? null, alive = state.alive ?? 1
+  const still = !hasTouch && age === 1 && open === 1 && (!yr || yr.bloom === 1) && !who.breath && !who.beat && !who.throb
+  let ampScale = 1
+  if (prep.part && yr) {
+    if (prep.role === ROLE.LEAF) ampScale = _leafScale(yr, prep.piv)
+    else if (prep.role === ROLE.FRUIT) ampScale = yr.fruit
+  }
   if (!still) {
     if (hasTouch) {
-      _lifeOpt.age = age; _lifeOpt.open = rec.open; _lifeOpt.side = rec.side; _lifeOpt.tall = rec.tall; _lifeOpt.body = bodyRec
+      _lifeOpt.age = age; _lifeOpt.open = rec.open; _lifeOpt.draw = rec.draw; _lifeOpt.side = rec.side; _lifeOpt.tall = rec.tall; _lifeOpt.body = bodyRec
     } else {
-      _lifeOpt.age = age; _lifeOpt.open = open; _lifeOpt.side = 1; _lifeOpt.tall = 1; _lifeOpt.body = null
+      _lifeOpt.age = age; _lifeOpt.open = open; _lifeOpt.draw = 1; _lifeOpt.side = 1; _lifeOpt.tall = 1; _lifeOpt.body = null
     }
+    _lifeOpt.still = prep.still; _lifeOpt.birth = prep.birth; _lifeOpt.role = prep.role; _lifeOpt.yr = yr; _lifeOpt.alive = alive
     const lp = life(rest, prep.piv, prep.pivAxis, prep.part, f, prep.phase0, al, time, who, _lifeOpt, prep.ride)
     px = lp[0]; py = lp[1]; pz = lp[2]
     if (hasTouch && bStr > 0) {
-      const lft = lift(prep.ride, time, who, age, open, bodyRec)
+      const lft = lift(prep.ride, time, who, age, open, bodyRec, yr, alive, rec.draw)
       _rp[0] = prep.piv[0] + lft[0]; _rp[1] = prep.piv[1] + lft[1]; _rp[2] = prep.piv[2] + lft[2]
       _q[0] = px - _rp[0]; _q[1] = py - _rp[1]; _q[2] = pz - _rp[2]
       const bq = bristle(_q, prep.pivAxis, prep.ride.side, bStr, who, H)
@@ -401,8 +428,15 @@ function posePoint(rest, prep, al, H, reach, lo, hi, centre, radius, ownSeed, wh
     }
   }
 
+  let liveWho = who
+  if (alive < 1) {
+    Object.assign(_liveWho, who)
+    _liveWho.restless = who.restless * alive
+    _liveWho.wave = who.wave * alive
+    liveWho = _liveWho
+  }
   _pSway[0] = px + sx; _pSway[1] = py + sy; _pSway[2] = pz + sz
-  const d = sway(_pSway, f, prep.phase0, prep.amp * reach * age, al, prep.armPhase, time, H, env, who, prep.pivAxis, hasTouch ? own * Math.abs(who.shy) * 0.8 : 0)
+  const d = sway(_pSway, f, prep.phase0, prep.amp * reach * age * ampScale, al, prep.armPhase, time, H, env, liveWho, prep.pivAxis, hasTouch ? own * Math.abs(who.shy) * 0.8 : 0)
   px += d[0]; py += d[1]; pz += d[2]
 
   if (hasTouch) {
@@ -426,14 +460,14 @@ function posePoint(rest, prep, al, H, reach, lo, hi, centre, radius, ownSeed, wh
     _pCarry[0] = px; _pCarry[1] = py; _pCarry[2] = pz
     const rBody = Math.max(1e-5, radius)
     if (state.free == null) {
-      const cp = carry(_pCarry, al, time, who, centre, rBody, ownSeed, !!state.follow)
+      const cp = carry(_pCarry, al, time, liveWho, centre, rBody, ownSeed, !!state.follow)
       px = cp[0]; py = cp[1]; pz = cp[2]
     } else {
-      const cp = carry(_pCarry, al, time, who, centre, rBody, ownSeed, false)
+      const cp = carry(_pCarry, al, time, liveWho, centre, rBody, ownSeed, false)
       px = cp[0]; py = cp[1]; pz = cp[2]
       if (state.free !== 1) {
         const late = time - al * (who.roll > 0 ? 0.16 : 1.1)
-        const w = wander(late, who, rBody, ownSeed)
+        const w = wander(late, liveWho, rBody, ownSeed)
         px -= w.o[0] * (1 - state.free)
         pz -= w.o[2] * (1 - state.free)
       }
@@ -470,7 +504,7 @@ export function poseLens(prep, plant, who, state, mat, mo, out) {
   posePoint(prep.p, prep, prep.along, H, reach, lo, hi, centre, radius, ownSeed, who, state, sx, sy, sz, 1, _cPlant, out.p)
   posePoint(prep.rim, prep, prep.along, H, reach, lo, hi, centre, radius, ownSeed, who, state, sx, sy, sz, 2, _rimPlant, null)
 
-  const headScale = (state.age < 1 && state.age - prep.flex * 0.82 <= 0.004)
+  const headScale = (state.age < 1 && state.age - prep.birth * 0.82 <= 0.004)
     ? 0
     : Math.hypot(_rimPlant[0] - _cPlant[0], _rimPlant[1] - _cPlant[1], _rimPlant[2] - _cPlant[2]) / prep.rimDist
   out.scale = headScale
@@ -532,14 +566,17 @@ export function poseLens(prep, plant, who, state, mat, mo, out) {
  */
 export function poseLenses(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
   if (!m.lenses?.length) return []
-  const who = { ...CALM, ...m.genome.genes }
-  const { open } = season(s)
+  const g = m.genome.genes, who = { ...CALM, ...g }
+  const yr = season(s), { open } = yr
+  const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0
+  const dead = Math.max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead
+  const effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage))
   const felt = touch ? touching(m, who, touch, time) : null
   const plant = {
     height: m.height, reach: m.reach, lo: m.min, hi: m.max,
     centre: m.body.c, radius: m.body.r, own: m.body.s,
   }
-  const state = { time, age, open, env, free: null, follow, felt, touch: null }
+  const state = { time, age: effAge, open, yr, alive, env, free: null, follow, felt, touch: null }
   return m.lenses.map(h => {
     const prep = prepareLens(h)
     const out = { p: [0, 0, 0], anchor: [0, 0, 0], axis: [0, 1, 0], r: prep.r, scale: 1 }
@@ -559,6 +596,7 @@ const DROP_PROF = [[0, 0], [0.68, 0.35], [1.0, 1.0], [0.76, 1.65], [0, 2.0]]
  */
 export function singularityOrgan(ctx, m, f, R, opts = {}) {
   const { rng, pal, g, lit, height: H } = ctx
+  const orgFrom = m.n
   const style = opts.style ?? 'head'
   const sizeScale = clamp(g.holeSize ?? 1, 0.4, 2)
   const r = Math.max(H * 0.018, opts.r ?? R * (style === 'bead' ? 0.36 : style === 'fruit' ? 0.38 : 0.34) * sizeScale)
@@ -827,6 +865,7 @@ export function singularityOrgan(ctx, m, f, R, opts = {}) {
   }
 
   m.at()
+  if (style !== 'pod' && m.n > orgFrom) m.markRole(orgFrom, ROLE.FLOWER)
 
   recordLens(ctx, {
     p: C, r, axis: discAxis, heat, spin: spinRate, tint, discOut, seed,

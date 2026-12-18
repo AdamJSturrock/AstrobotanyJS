@@ -277,7 +277,9 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
     })
     If(isFall.lessThan(0.5), () => {
       const felt = touchy ? feltNode().toVar() : vec4(0), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); if (touchy) lit.assign(felt.x)
-      vLeafFade.assign(mix(float(1), leafScaleNode(pivot), isLeaf))
+      const leafSc = leafScaleNode(pivot).toVar()
+      vLeafFade.assign(mix(float(1), leafSc, isLeaf))
+      const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), world.seasonB.y, isFruit), part).toVar()
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0)))
       const axis = unfold(root.w).toVar()
@@ -285,15 +287,16 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
       const g = underNode({ stem: rStem, quiet, grows, sheds: pSheds, flex: rFlex, birth: rBirth, beat: pBeat, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: effAge, open: body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, alive: aliveAmt, t: now })
       // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
       const l = rise.xyz.length(), on = rStem.mul(ss(0.2, 0.6, l.div(l.add(ride.xyz.length()).add(1e-9))))
-      const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).toVar()
+      const shedZero = part.mul(rStem).mul(isLeaf.add(isFruit).min(1)).mul(ampScale.lessThanEqual(0).select(1, 0))
+      const lift = ride.xyz.mul(g.x.add(on.mul(body.draw.mul(body.side).sub(1)))).add(rise.xyz.mul(g.y.add(on.mul(body.draw.mul(body.tall).sub(1))))).mul(box).mul(sits).mul(float(1).sub(shedZero)).toVar()
       p.addAssign(lift)
       // Spines: stiff parts set straight on a stem turn out from it.
       if (touchy) If(bristle.mul(shyC).greaterThan(0), () => {
         const rp = pivot.add(lift), o = safe(ride.xyz), c = cross(axis, o), cl = c.length(), d = axis.dot(o), r = ride.xyz.mul(box).length(), spine = part.mul(rStem).mul(l.lessThan(1e-6).select(1, 0)).mul(float(1).sub(ss(0, 0.02, bind.z)))
         p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
       })
-      p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(effAge), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
-      p.addAssign(axis.mul(bind.z.mul(reach).mul(effAge)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
+      p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(effAge).mul(ampScale), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
+      p.addAssign(axis.mul(bind.z.mul(reach).mul(effAge).mul(ampScale)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
       if (touchy) {
         // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
         const T = local(world.touch.xyz), rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)

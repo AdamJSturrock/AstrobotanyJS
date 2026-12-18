@@ -86,38 +86,50 @@ function compactMesh(m) {
 }
 
 /** Drop any triangle component that became disconnected from the ground (for grounded plants) after stripping or breaking. */
-function pruneDisconnected(m, H) {
-  const n = m.n; if (!n) return
-  const P = m.posA; let minY = 1e9; for (let i = 0; i < n; i++) if (P[i * 3 + 1] < minY) minY = P[i * 3 + 1]
-  if (minY > H * 0.03) return // rootless plant: keep intact
-  const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
-  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
-  for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) { join(L[t], L[t + 1]); join(L[t], L[t + 2]) }
-  // Spatial join across touching pieces (strictly tighter than joins.mjs reach) + stem pivot containment.
-  const reach = H * 0.010, cell = H * 0.04, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
-  const used = new Uint8Array(n); for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t++) used[L[t]] = 1
-  for (let i = 0; i < n; i++) if (used[i]) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i) }
-  const R = m.rootA, rad = new Float32Array(n)
-  for (let i = 0; i < n; i++) if (used[i] && !R[i * 7 + 6]) rad[i] = Math.hypot(P[i * 3] - R[i * 7], P[i * 3 + 1] - R[i * 7 + 1], P[i * 3 + 2] - R[i * 7 + 2])
-  for (let i = 0; i < n; i++) {
-    if (!used[i]) continue
-    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
-    for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) {
-      const bucket = grid.get(`${cx + dx},${cy + dy},${cz + dz}`); if (!bucket) continue
-      for (const s of bucket) {
-        if (find(i) === find(s)) continue
-        if (Math.hypot(P[s * 3] - x, P[s * 3 + 1] - y, P[s * 3 + 2] - z) < reach) join(i, s)
-        else if (!R[s * 7 + 6] && rad[s] > 0 && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.02 + reach * 0.4) join(i, s)
+function pruneDisconnected(m) {
+  for (let pass = 0; pass < 4; pass++) {
+    const n = m.n; if (!n) return
+    const P = m.posA, used = new Uint8Array(n)
+    for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t++) used[L[t]] = 1
+    let minY = 1e9, maxY = -1e9
+    for (let i = 0; i < n; i++) if (used[i]) { const y = P[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y }
+    if (!(maxY > -1e8)) return
+    const H = Math.max(maxY, 0.01)
+    if (minY > H * 0.03) return // rootless plant: keep intact
+    const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+    const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
+    for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) { join(L[t], L[t + 1]); join(L[t], L[t + 2]) }
+    // Spatial join strictly tighter than tools/joins.mjs (using actual remaining H = maxY and guaranteed inside joins.mjs 3x3x3 cell).
+    const reach = H * 0.009, cell = H * 0.038, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
+    for (let i = 0; i < n; i++) if (used[i]) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i) }
+    const R = m.rootA, rad = new Float32Array(n)
+    for (let i = 0; i < n; i++) if (used[i] && !R[i * 7 + 6]) rad[i] = Math.hypot(P[i * 3] - R[i * 7], P[i * 3 + 1] - R[i * 7 + 1], P[i * 3 + 2] - R[i * 7 + 2])
+    for (let i = 0; i < n; i++) {
+      if (!used[i]) continue
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
+      for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) {
+        const bucket = grid.get(`${cx + dx},${cy + dy},${cz + dz}`); if (!bucket) continue
+        for (const s of bucket) {
+          if (find(i) === find(s)) continue
+          const sx = P[s * 3] - x, sy = P[s * 3 + 1] - y, sz = P[s * 3 + 2] - z
+          if (Math.hypot(sx, sy, sz) < reach) join(i, s)
+          else if (!R[s * 7 + 6] && rad[s] > 0 && Math.abs(sx) < cell && Math.abs(sy) < cell && Math.abs(sz) < cell && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.005 + reach * 0.3) join(i, s)
+        }
       }
     }
-  }
-  const grounded = new Set()
-  for (let i = 0; i < n; i++) if (used[i] && P[i * 3 + 1] < H * 0.009) grounded.add(find(i))
-  if (!grounded.size) return
-  for (const keyL of ['solid', 'veil', 'clear']) {
-    const src = m[keyL], dst = []
-    for (let t = 0; t < src.length; t += 3) if (grounded.has(find(src[t]))) dst.push(src[t], src[t + 1], src[t + 2])
-    m[keyL] = dst
+    const grounded = new Set()
+    for (let i = 0; i < n; i++) if (used[i] && P[i * 3 + 1] < H * 0.0085) grounded.add(find(i))
+    if (!grounded.size) return
+    let dropped = false
+    for (const keyL of ['solid', 'veil', 'clear']) {
+      const src = m[keyL], dst = []
+      for (let t = 0; t < src.length; t += 3) {
+        if (grounded.has(find(src[t]))) dst.push(src[t], src[t + 1], src[t + 2])
+        else dropped = true
+      }
+      m[keyL] = dst
+    }
+    if (!dropped) break
   }
 }
 
@@ -345,7 +357,7 @@ function applyDeath(ctx, m, old, dead, relic) {
       }
     }
   }
-  if (removed) { pruneDisconnected(m, H); compactMesh(m) }
+  if (removed) { pruneDisconnected(m); compactMesh(m) }
 
   // 3. Wither and droop surviving heads/flowers/parts around their own pivots so sockets stay locked.
   // Re-fetch typed array views in case sealSolid() triggered PlantMesh.grow().
@@ -379,7 +391,7 @@ function applyDeath(ctx, m, old, dead, relic) {
         N2[i * 3] = rn[0]; N2[i * 3 + 1] = rn[1]; N2[i * 3 + 2] = rn[2]
       }
     }
-    if (dead > 0.2) { pruneDisconnected(m, H); compactMesh(m) }
+    if (dead > 0.2) { pruneDisconnected(m); compactMesh(m) }
   }
   if (dead > 0.7 && ctx.lenses?.length) ctx.lenses.length = 0
 
@@ -416,6 +428,7 @@ function applyDeath(ctx, m, old, dead, relic) {
     S3[j + 1] = mix(S3[j + 1], 0.07, Math.max(old * 0.4, dead * 0.92))
     S3[j + 2] *= 1 - dead
   }
+  if (dead > 0.05) { pruneDisconnected(m); compactMesh(m) }
 }
 
 /** Crust a weathered relic husk with moss cushions, lichen rosettes, shelf brackets and small clustered fungi. */
@@ -592,7 +605,7 @@ function applyFallen(ctx, m, fallen) {
     P[i * 3 + 1] += liftY
     R[i * 7 + 1] += liftY
   }
-  pruneDisconnected(m, H); compactMesh(m)
+  pruneDisconnected(m); compactMesh(m)
 }
 
 /** Run life-stage, death, relic decay, fallen topple, and GPU leaf-fall pool before m.finish(). */
@@ -602,7 +615,7 @@ export function lifestage(ctx, m) {
   if (old <= 0 && dead <= 0 && relic <= 0 && fallen <= 0 && fall <= 0) return
   if (fall > 0 && dead < 0.65 && fallen < 0.35) addFallingLeaves(ctx, m, fall)
   if (old > 0 || dead > 0 || relic > 0) applyDeath(ctx, m, old, dead, relic)
-  if (relic > 0.05) addRelicGrowth(ctx, m, relic)
+  if (relic > 0.1) { addRelicGrowth(ctx, m, relic); pruneDisconnected(m); compactMesh(m) }
   if (fallen > 0.01) applyFallen(ctx, m, fallen)
   m.at().thin(false).flex(0).glow()
 }

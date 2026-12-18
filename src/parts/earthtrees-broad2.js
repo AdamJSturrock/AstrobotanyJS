@@ -145,6 +145,7 @@ export function fireleaf(ctx, m) {
   for (const l of sk.limbs) limbTube(ctx, m, l, { sides: l.depth ? 7 : 14, color: (t, T, a, p) => { const k = Math.abs(noise(a * 2.5, p[1] / r0 * 1.5, 1)); return char.map((c, i) => mix(c, pal.stemAt(0.3 + T * 0.5)[i] * 0.5, smooth(0.1, 0.4, k))) }, glow: (t, T, a, p) => [fire(0.75), smooth(0.07, 0, Math.abs(noise(a * 2.5, p[1] / r0 * 1.5, 1))) * (1 - T) * 0.8 * ctx.lit] })
   // Leaves along the outer twigs and in a spray at each end, sharing pivot and flex with their petioles so they move as one.
   const fine = sk.limbs.filter(l => l.depth >= levels - 2), want = ctx.count(Math.round(g.leaves)), per = Math.max(2, Math.round(want / fine.length)), Ls = H * g.leafSize
+  m.head(false)
   for (const l of fine) for (let i = 0; i < per; i++) {
     const s = mix(0.3, 1, (i + rng.next()) / per), q = on(l, s), side = around(q.dir, rng.range(0, TAU)), d = norm(add(add(side, mul(q.dir, 0.5)), [0, 0.6, 0])), L = Ls * rng.range(0.7, 1.25), p = mad(q.p, d, L * 0.25), ph = q.phase + i * 0.07
     const out = norm([p[0] + rng.range(-1, 1) * H * 0.05, 0, p[2] + rng.range(-1, 1) * H * 0.05]), fr = frame(p, norm(add(add(UP, mul(d, 0.35)), mul(rng.dir(), 0.2))), cross(UP, out))
@@ -158,7 +159,7 @@ export function fireleaf(ctx, m) {
     const a = rng.range(0, TAU), r = Math.sqrt(mix(rMin * rMin, rMax * rMax, rng.next())), p = [Math.cos(a) * r, 0, Math.sin(a) * r], b = rng.range(0, TAU), y = [Math.cos(b), 0, Math.sin(b)], fr = { o: p, y, z: UP, x: cross(y, UP) }
     m.bind(0, 0); flameleaf(ctx, m, fr, Ls * rng.range(0.6, 1), { ...o, lick: 0.05 }, rng.next(), rng.range(0.05, 0.5), fire, { ground: true })
   }
-  m.at()
+  m.head(null).at()
 }
 
 const THREAD = [[1, 0], [0.55, 8], [0.45, 18], [2.1, 20.5], [1.8, 22], [0, 23]]

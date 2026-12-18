@@ -244,7 +244,10 @@ export class PlantMesh {
         let best = Infinity, at = -1, from = -1
         const look = (grid, ok, list, reach) => { for (const c of list) { const a = nearest(grid, P[c * 3], P[c * 3 + 1], P[c * 3 + 2], ok, Math.min(reach, Math.sqrt(best))); if (a < 0) continue; const d = (P[a * 3] - P[c * 3]) ** 2 + (P[a * 3 + 1] - P[c * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[c * 3 + 2]) ** 2; if (d < best) { best = d; at = a; from = c } } return at >= 0 }
         const other = v => pieceOf[v] !== s.id && !busy.has(pieces[pieceOf[v]]) && this.roleA[v] !== ROLE.ROOT, below = v => other(v) && B[v * 4] <= s.low + 0.005, any = v => !busy.has(groupOf[v]) && stillOf(groupOf[v]), one = base.slice(0, 1)
-        const c0 = base[0] * 7, r0 = Math.hypot(R[c0] - P[base[0] * 3], R[c0 + 1] - P[base[0] * 3 + 1], R[c0 + 2] - P[base[0] * 3 + 2]), own = r0 <= height * 0.05
+        let mx = 0, my = 0, mz = 0; for (const i of base) { mx += P[i * 3]; my += P[i * 3 + 1]; mz += P[i * 3 + 2] }
+        mx /= base.length; my /= base.length; mz /= base.length
+        const c0 = base[0] * 7, r0 = Math.hypot(R[c0] - P[base[0] * 3], R[c0 + 1] - P[base[0] * 3 + 1], R[c0 + 2] - P[base[0] * 3 + 2])
+        const own = r0 <= height * 0.05 && (multiPivot(s) || Math.hypot(mx - R[c0], my - R[c0 + 1], mz - R[c0 + 2]) < r0 * 0.75)
         if (own) { const x = R[c0], y = R[c0 + 1], z = R[c0 + 2], reach = Math.min(tol, Math.max(r0 * 4, cell)), pick = (grid, ok, prefer) => { const a = nearest(grid, x, y, z, ok, reach, prefer); if (a >= 0) { at = a; from = base[0]; best = 0 } return a >= 0 }, same = v => Math.abs(R[v * 7] - x) + Math.abs(R[v * 7 + 1] - y) + Math.abs(R[v * 7 + 2] - z) < floor * 0.05; pick(stems, below, same) || pick(stems, other) || pick(parts, any) }
         else look(fineGrid(), below, base, small * 2) || look(parts, any, base, cell) || look(stems, below, one, tol) || look(stems, other, one, tol) || look(parts, any, one, tol)
         if (at >= 0) {
@@ -253,7 +256,7 @@ export class PlantMesh {
           if (R[t + 6]) solve(groupOf[at], busy); else solveStem(pieces[pieceOf[at]], busy)
           const at3 = [P[at * 3], P[at * 3 + 1], P[at * 3 + 2]], thick = Math.hypot(at3[0] - R[t], at3[1] - R[t + 1], at3[2] - R[t + 2]), body = !R[t + 6] && pieces[pieceOf[at]], dp = Math.hypot(R[j] - R[t], R[j + 1] - R[t + 1], R[j + 2] - R[t + 2])
           const smallV = verts => verts.every(i => Math.hypot(P[i * 3] - at3[0], P[i * 3 + 1] - at3[1], P[i * 3 + 2] - at3[2]) <= thick)
-          const keep = body && !body.moved && (dp < thick * 0.25 || dp < floor * 0.05) && smallV(s.verts) && (dp < thick * 0.25 && (body.thick ??= solid(body.verts)) || dp < floor * 0.05 && smallV(body.verts) && nearest(stems, P[from * 3], P[from * 3 + 1], P[from * 3 + 2], v => spot(v) === spot(s.first) && (pieces[pieceOf[v]].thick ??= solid(pieces[pieceOf[v]].verts)), cell) >= 0)
+          const keep = body && !body.moved && (dp < thick * 0.25 || dp < floor * 0.05) && smallV(s.verts) && (dp < thick * 0.25 && (body.thick ??= solid(body.verts)) || dp < floor * 0.05 && (Math.abs(B[s.first * 4] - B[at * 4]) < 0.005 && Math.abs(B[s.first * 4 + 1] - B[at * 4 + 1]) < 0.005 || smallV(body.verts) && nearest(stems, P[from * 3], P[from * 3 + 1], P[from * 3 + 2], v => spot(v) === spot(s.first) && (pieces[pieceOf[v]].thick ??= solid(pieces[pieceOf[v]].verts)), cell) >= 0))
           if (best <= cell * cell && !keep && Math.hypot(R[c] - P[from * 3], R[c + 1] - P[from * 3 + 1], R[c + 2] - P[from * 3 + 2]) > height * 0.05 && s.verts.every(i => R[i * 7] === R[j] && R[i * 7 + 1] === R[j + 1] && R[i * 7 + 2] === R[j + 2])) {
             const a = R[t + 6] ? [R[t + 3], R[t + 4], R[t + 5]] : [0, 0, 0], l = Math.hypot(...a) || 1, h = ((P[from * 3] - R[t]) * a[0] + (P[from * 3 + 1] - R[t + 1]) * a[1] + (P[from * 3 + 2] - R[t + 2]) * a[2]) / (l * l)
             for (const i of s.verts) { for (let k = 0; k < 3; k++) R[i * 7 + k] = R[t + k] + a[k] * h; for (let k = 3; k < 6; k++) R[i * 7 + k] = R[t + k] }
