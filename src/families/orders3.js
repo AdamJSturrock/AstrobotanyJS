@@ -3,6 +3,7 @@ import { defineFamily } from './registry.js'
 import { lanternhusk } from '../parts/orders3-husk.js'
 import { pinwheel } from '../parts/orders3-bloom.js'
 import { carrionstar } from '../parts/orders3-dry.js'
+import { parasite } from '../parts/orders3-sky.js'
 
 defineFamily({
   id: 'lanternhusk', poster: 3, name: 'Lanternhusks', habitat: 'thicket', echo: 'lantern fruit and nightshades',
@@ -29,4 +30,13 @@ defineFamily({
   genes: { girth: [0.06, 0.1], arms: [4, 9], star: [0.42, 0.65, 0.52, 'Star size', 'tips'], stars: [1, 4, 2, 'Stars', 'tips'],
     throb: [0.3, 0.8], tempo: [0.1, 0.3], breath: [0.2, 0.6], spark: [0.3, 0.8], wave: [0.3, 0.8], ring: [0, 0.5], restless: [0.2, 0.6], shy: [-0.5, 0.3], beat: [0, 0.2], run: [0, 0.3], veins: [0, 0.3] },
   build: carrionstar,
+})
+
+defineFamily({
+  id: 'parasite', poster: 6, name: 'Cradles', habitat: 'sky', echo: 'mistletoe',
+  about: 'Round as planets and made of nothing but forks, each ball grips a dying tree and drinks from it. Lit strands run under the dead bark into the grip, and the clear berries in every fork shine with the stolen sap.',
+  height: [3, 7], skins: { plain: 1 }, roots: { none: 1 }, nouns: ['cradle', 'nest', 'orb', 'witch', 'thief'],
+  genes: { girth: [0.025, 0.045], ball: [0.08, 0.14, 0.11, 'Ball size', 'tips'], balls: [1, 5, 3, 'Balls', 'tips'],
+    throb: [0.3, 0.7], tempo: [0.15, 0.35], run: [0.5, 1], signal: [0.2, 0.6], train: [2, 5], spark: [0, 0.4], dots: [0, 0.5], restless: [0, 0], breath: [0, 0], beat: [0, 0], shy: [0, 0.4], wave: [0, 0], veins: [0, 0] },
+  build: parasite,
 })
