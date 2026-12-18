@@ -51,9 +51,9 @@ export function sapling(ctx, m, base, h, { a = 0, ph = 0, lean = [0, 0, 0], bark
 }
 
 /** Threads hanging in a curtain from limb point q, each ending in a lit bead. */
-export function rain(ctx, m, q, drop, a, { phase = 0, w } = {}) {
+export function rain(ctx, m, q, drop, a, { phase = 0, w, seed } = {}) {
   const pal = ctx.pal, H = ctx.height
-  hang(ctx, m, q, drop, (e, d) => { const r = (w ?? H * 0.0016) * (1.6 + 1.6 * a); turned(m, e, d, r, DROP, { sides: 5, paint: v => m.skin(0.7, 0.9).ink(pal.nubAt(0.5 + 0.5 * v)).glow(pal.glow2, (0.3 + 0.6 * a) * ctx.lit) }); return r * 3.9 }, { phase, w: w ?? H * 0.0012, sway: 0.45, wob: 0.02, ink: t => blend(pal.stemAt(0.7), pal.threadAt(t), a) })
+  hang(ctx, m, q, drop, (e, d) => { const r = (w ?? H * 0.0016) * (1.6 + 1.6 * a); turned(m, e, d, r, DROP, { sides: 5, paint: v => m.skin(0.7, 0.9).ink(pal.nubAt(0.5 + 0.5 * v)).glow(pal.glow2, (0.3 + 0.6 * a) * ctx.lit) }); return r * 3.9 }, { phase, seed, w: w ?? H * 0.0012, sway: 0.45, wob: seed === undefined ? 0.02 : 0.08, ink: t => blend(pal.stemAt(0.7), pal.threadAt(t), a) })
 }
 
 /**
@@ -103,4 +103,16 @@ export function foxtail(ctx, m, l, a, { t0 = 0.55, leaf, phase = 0, length } = {
     m.held = false
   }
   m.at()
+}
+
+/** A web of membrane between two neighbouring arms a and b of a tier, from t0 out to t1 along both, sagging, its edge scalloped. */
+export function web(ctx, m, a, b, t0, t1, A, { tone, phase = 0 } = {}) {
+  const pal = ctx.pal, nu = ctx.k(8, 5), nv = ctx.k(6, 4), go = smooth(0.1, 0.8, A)
+  const at = (u, v) => { const t = mix(t0, t1 * (1 - 0.28 * Math.sin(Math.PI * u) * v), v), qa = pt(a, t), qb = pt(b, t), chord = add(mul(qa.p, 1 - u), mul(qb.p, u)); return { qa, qb, chord, sag: Math.sin(Math.PI * u) * Math.hypot(...sub(qa.p, qb.p)) * (0.1 + 0.08 * v) } }
+  m.at()
+  surface(m, nu, nv, (u, v) => { const w = at(u, v); return add(w.chord, [0, -w.sag, 0]) }, { thin: true, paint: (u, v) => {
+    // Rooted on the chord between the two arms, so its edges move exactly as the arms they lie on.
+    const w = at(u, v), rib = Math.abs(Math.sin(u * Math.PI * 5)) ** 16, edge = smooth(0.82, 1, v)
+    m.root(w.chord, [0, 1, 0], false).bind(mix(w.qa.flex, w.qb.flex, u), mix(w.qa.phase, w.qb.phase, u)).flex(0, v, phase).skin(0.92, 0.7, 0.2).ink(blend(tone ? tone(0.4 + 0.4 * v) : pal.leafAt(0.5), pal.discAt(0.3 + 0.6 * v), go * 0.7), 0.7 + 0.3 * v).glow(pal.glow, (rib * 0.6 + edge * 0.5) * go * ctx.lit)
+  } })
 }

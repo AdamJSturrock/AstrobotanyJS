@@ -43,6 +43,18 @@ export function kin2(species, { build, morph, genes, ...extra }) {
   return fam
 }
 
+/**
+ * Another, smaller tree of the same species standing at `off`: a clone from a shared root, or a sprout. It has its own seed and
+ * a share of the leaf budget. o: { height metres, off [x, 0, z], key, budget 0..1 }.
+ */
+export function clone(ctx, m, sp, A, { height, off, key = 'clone', budget = 0.35 }) {
+  const c = { ...ctx, height, count: n => ctx.count(n * budget), fork: l => ctx.fork(key + l) }, T = tree(c, sp, A), move = q => { q.p = add(q.p, off) }
+  for (const l of T.limbs) for (const n of l.nodes) move(n)
+  for (const list of [T.sprays, T.blades, T.hangs]) for (const s of list) move(s.at)
+  drawn(c, T, A); wood(c, m, T, sp, A); leaves(c, m, T, sp, A)
+  return T
+}
+
 /** Every limb in bark, as the engine draws it, leaving out those skip(limb) names. */
 export function wood(ctx, m, T, sp, A, skip) { barkTree(ctx, m, skip ? { ...T, limbs: T.limbs.filter(l => !skip(l)) } : T, { sp, alien: A, bark: clamp(Math.floor(ctx.g.kinBark ?? 0), 0, BARKS.length - 1) }) }
 
@@ -120,8 +132,8 @@ export function leaves(ctx, m, T, sp, A, { swap, blade, per = 3, size = 1, type,
  * Something hanging from limb point q on a thread: the thread falls `drop` metres, then thing(end, down) draws what hangs.
  * The thread and its load swing as one from q (ride), so nothing slides off its stalk.
  */
-export function hang(ctx, m, q, drop, thing, { w = ctx.height * 0.0016, phase = 0, sway = 0.35, wob = 0.03, ink } = {}) {
-  const pal = ctx.pal, n = ctx.k(6, 3), s = phase * 9, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return add(q.p, [Math.sin(t * 2.2 + s) * drop * wob * t, -drop * t, Math.cos(t * 1.7 + s) * drop * wob * t]) }), end = pts[n]
+export function hang(ctx, m, q, drop, thing, { w = ctx.height * 0.0016, phase = 0, sway = 0.35, wob = 0.03, ink, seed } = {}) {
+  const pal = ctx.pal, n = ctx.k(6, 3), s = (seed ?? phase) * 9, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return add(q.p, [Math.sin(t * 2.2 + s) * drop * wob * t, -drop * t, Math.cos(t * 1.7 + s) * drop * wob * t]) }), end = pts[n]
   let reach = drop
   m.bind(q.flex, q.phase)
   ride(m, p => { const k = clamp((q.p[1] - p[1]) / reach); return [reach * sway, k, q.phase + phase, q.p] }, () => {

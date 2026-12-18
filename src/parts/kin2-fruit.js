@@ -65,3 +65,14 @@ export function propagule(ctx, m, q, L, a, { phase = 0, ink } = {}) {
     return L
   }, { phase, sway: 0.3 })
 }
+
+/** A great round cone of hooked scales at the end of an arm: closed and green on Earth; further gone its scales splay and glow at the tips round a clear heart. */
+export function scaleball(ctx, m, c, R, a, { phase = 0, up = [0, 1, 0], ink } = {}) {
+  const pal = ctx.pal, n = ctx.count(70), clear = a > 0.55, body = ink ?? [0.32, 0.36, 0.16]
+  if (clear) curled(ctx, m, c, R * 0.5, phase)
+  orb(ctx, m, c, R * 0.72, { ink: v => clear ? pal.discAt(0.35 + v * 0.5) : body.map(x => x * (0.7 + 0.4 * v)), clear, glow: 0.15 + 0.5 * a, up })
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i + 0.5) / n * 2, s = Math.sqrt(1 - y * y), g = i * 2.39996, d = norm(add([Math.cos(g) * s, y, Math.sin(g) * s], mul(up, 0.35 + 0.4 * a))), k = R * (0.16 + 0.12 * a)
+    turned(m, mad(c, d, R * 0.6), d, k, [[0, 0], [0.55, 0.1], [0.35, 1.5], [0, 2.6 + 1.8 * a]], { sides: 4, paint: v => m.flex(R * 0.1 * a, v, phase).skin(0.35, 0.6).ink(blend(body, pal.nubAt(0.3 + 0.7 * v), 0.25 + 0.6 * a).map(x => x * (0.75 + 0.3 * v))).glow(pal.glow2, v ** 3 * a * 0.9 * ctx.lit) })
+  }
+}
