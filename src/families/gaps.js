@@ -48,8 +48,9 @@ defineFamily({
       for (let i = 0; i < n; i++) {
         const s = site(), k = dens(s), L = Math.min(Lmax * (0.35 + 0.65 * k) * rng.range(0.6, 1.1), line.pick(s).p[1] - H * 0.04); if (L < H * 0.05) continue
         const c = hang(s, 0), end = add(c.p, [rng.range(-1, 1) * L * 0.08, -L, rng.range(-1, 1) * L * 0.08]), ph = s * line.total / (H * 0.6), col = color(tone(s)), strands = rng.int(5, 11)
-        for (let j = 0; j < strands; j++) { const e = hang(clamp(s + rng.range(-1, 1) * period * 0.25 / line.total), 1.2); m.at().bind(e.q.f, 0.1); strand(ctx, m, e.p, L, H * 0.0024, { kind: 'plain', end: mad(end, rng.dir(), L * 0.03), phase: ph + rng.range(-0.02, 0.02), sway: 0.28, curl: g.curl, color: col, motes: rng.chance(g.motes * 0.5) ? 1 : 0 }) }
-        m.at().bind(c.q.f, 0.1); m.root(c.p, [0, -1, 0]); m.held = true; const R = L * rng.range(0.035, 0.06)
+        // The strands of a tassel share one rhythm, so they stay gathered in the knot, which hangs on their ends.
+        for (let j = 0; j < strands; j++) { const e = hang(clamp(s + rng.range(-1, 1) * period * 0.25 / line.total), 1.2); m.at().bind(e.q.f, 0.1); rng.range(-0.02, 0.02); strand(ctx, m, e.p, L, H * 0.0024, { kind: 'plain', end: mad(end, rng.dir(), L * 0.03), phase: ph, sway: 0.28, curl: g.curl, color: col, motes: rng.chance(g.motes * 0.5) ? 1 : 0 }) }
+        m.at().bind(c.q.f, 0.1); m.root(end, [0, -1, 0]); m.held = true; const R = L * rng.range(0.035, 0.06)
         for (let j = 0; j < 5; j++) { const d = j ? norm(add([0, -1, 0], mul(rng.dir(), 0.8))) : [0, -1, 0]; turned(m, mad(end, d, R * (j ? 0.6 : 0)), d, R * (j ? 0.45 : 0.7), PROFILES.drop, { sides: ctx.sides(8), paint: v => m.flex(L * 0.28, 1, ph).skin(0.85, 0.95, 0.3).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, (0.4 + 0.55 * v) * ctx.lit) }) }
         m.held = false
       }
