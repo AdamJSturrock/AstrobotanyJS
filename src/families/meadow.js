@@ -6,6 +6,7 @@ import { grassBlades } from '../parts/meadow-grass.js'
 import { reedJoints } from '../parts/meadow-reed.js'
 import { fernFronds } from '../parts/meadow-fern.js'
 import { mossBody } from '../parts/meadow-moss.js'
+import { emberLeaves } from '../parts/meadow-ember.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -47,4 +48,13 @@ defineFamily({
   skins: { plain: 4, mottled: 2, spotted: 1 },
   genes: { girth: [0.004, 0.007], arms: [3, 8], spread: [0.2, 0.9], droop: [-0.3, 0.4], wander: [0.1, 0.6], tipSize: [0.8, 1.3], tipCount: [0.6, 1], dome: [0.4, 1, 0.7, 'Dome', 'shape'] },
   headSize: 0.1, build: meadowBuild(mossBody, { gap: 0.8 }), nouns: ['moss', 'cushion', 'lichen', 'wort', 'cup'],
+})
+
+defineFamily({
+  id: 'emberbush', name: 'Emberbushes', habitat: 'thicket', echo: 'heathers and berry shrubs',
+  about: 'Dense woody thickets of small thick leaves set in strict order, hung with clusters of berries lit like embers and pods that split into stars round glowing seeds.',
+  height: [0.7, 1.8], form: { emberdome: 4, emberbroom: 2, embermat: 2, embergnarl: 2 }, stem: { bark: 1 }, cover: { bare: 1 }, tip: { emberberries: 3, splitpod: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 2, spotted: 1 },
+  genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.3, 0.4], wander: [0.3, 0.8], lean: [0, 0.5], tipSize: [0.8, 1.3], tipCount: [0.08, 0.18] },
+  headSize: 0.1, build: meadowBuild(emberLeaves, { gap: 0.9, mix: true }), nouns: ['bush', 'heath', 'berry', 'ember', 'briar'],
 })
