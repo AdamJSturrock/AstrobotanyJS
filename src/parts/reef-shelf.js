@@ -11,8 +11,8 @@ import { ORGANS } from './organs.js'
 const UP = [0, 1, 0]
 
 /** A column with plate specs and a tip at each plate's root, so other families can still put heads there. */
-function column(rng, g, H, lean = 0.15) {
-  const G = new Grower(rng), r = H * mix(0.022, 0.05, g.bulk ?? 0.5)
+function column(rng, g, H, lean = 0.15, thick = 1) {
+  const G = new Grower(rng), r = H * mix(0.022, 0.05, g.bulk ?? 0.5) * thick
   const trunk = G.limb([0, 0, 0], norm([rng.range(-1, 1) * lean, 1, rng.range(-1, 1) * lean]), H, { r0: r * 1.3, r1: r * 0.7, steps: 14, wander: g.wander * 0.25, flare: 0.8, tip: false })
   return { G, trunk, r }
 }
@@ -58,8 +58,12 @@ FORMS.shelfLettuce = (rng, g) => {
 
 /** Funnels: a short stalk opening into one to three nested, whorled funnels, the inner ones rising from the outer. */
 FORMS.shelfFunnel = (rng, g) => {
-  const H = g.height, { G, trunk, r } = column(rng, g, H * 0.5, 0.2), n = rng.int(1, 3), plates = []
-  for (let j = 0; j < n; j++) { const f = G.at(trunk, mix(0.55, 1, j / Math.max(1, n - 1))), R = H * mix(0.75, 0.4, j / Math.max(1, n)) * mix(0.8, 1.2, g.spread); plates.push({ o: f.p, n: UP, x: [1, 0, 0], a0: 0, a1: TAU, rIn: f.r * 0.8, R, cup: rng.range(0.5, 0.9), droop: 0, funnel: true, phase: f.phase }) }
+  const H = g.height, { G, trunk, r } = column(rng, g, H * 0.45, 0.2, 3.2), n = rng.int(2, 3), plates = [], scroll = rng.chance(0.5) // a stout foot under a wide cup
+  for (let j = 0; j < n; j++) {
+    const f = G.at(trunk, mix(0.5, 1, j / (n - 1))), R = H * mix(0.75, 0.38, j / n) * mix(0.8, 1.2, g.spread), a = rng.range(0, TAU), turns = scroll ? rng.range(1.15, 1.5) : 1
+    // A scroll winds a little past one turn on a shallow helix, so the funnel overlaps itself like a rolled leaf.
+    plates.push({ o: f.p, n: norm([rng.range(-0.15, 0.15), 1, rng.range(-0.15, 0.15)]), x: [Math.cos(a), 0, Math.sin(a)], a0: 0, a1: TAU * turns, rIn: f.r * 0.8, R, cup: rng.range(0.45, 0.85), helix: scroll ? R * 0.04 : 0, droop: 0, funnel: true, phase: f.phase })
+  }
   return finish(G, plates)
 }
 

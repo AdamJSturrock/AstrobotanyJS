@@ -57,6 +57,7 @@ const habit = ctx => ctx.once('pipes', q => ({
 /** Annulated tubes with collared, open mouths and a dark lit throat; platforms tie a block together. */
 STEMS.pipes = (ctx, m, sk) => {
   const { pal, rng } = ctx, o = habit(ctx), H = ctx.height
+  o.share = clamp(16 / Math.max(1, sk.tips.length), 0.3, 1) // many crowns on one colony each carry fewer feathers
   m.skin(0.45, 0.5)
   for (const l of sk.limbs) {
     const pts = curve(l.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(6, Math.round((l.nodes.length - 1) * 2 * ctx.fine))), fs = frames(pts.map(p => p.slice(0, 3))), N = fs.length - 1, L = fs.length_
@@ -107,7 +108,7 @@ function feather(ctx, m, pts, side, w, { amp, phase, bands, tip = true }) {
   const col = t => blend(pal.discAt(0.3 + 0.6 * t), pal.rim, smooth(0.6, 1, Math.abs(Math.sin(t * bands * Math.PI))) * 0.6)
   tube(m, pts, { sides: ctx.sides(4), radius: t => w(t) * 0.18 + 1e-4, cap: 'none', paint: t => m.flex(amp, t, phase).ink(col(t), 0.6 + 0.4 * t).skin(0.65, 0.5).glow() })
   // Pinnules: the vane edge is cut into a comb of teeth, each swept back towards the base, dark in the gaps between.
-  const teeth = ctx.detail > 0.4 ? 16 : 5, nv = teeth * 3, tooth = v => Math.abs(Math.sin(v * teeth * Math.PI)) ** 0.6
+  const teeth = ctx.detail > 0.4 ? 12 : 5, nv = teeth * 3, tooth = v => Math.abs(Math.sin(v * teeth * Math.PI)) ** 0.6
   surface(m, 2, nv, (u, v) => { const f = fs[Math.min(n, Math.round(v * n))], s = u * 2 - 1, edge = Math.abs(s), off = edge * w(v) * (0.3 + 0.7 * tooth(v)); return add(add(f.o, mul(side, s * off)), mul(f.y, -edge * w(v) * (0.35 + 0.5 * tooth(v)))) }, { thin: true, paint: (u, v) => { const e = Math.abs(u * 2 - 1), t = tooth(v); m.flex(amp, v, phase).ink(blend(col(v), pal.thread, e * t * 0.5).map(c => c * (1 - e * (1 - t) * 0.5)), 0.5 + 0.5 * v).skin(0.85, 0.35).glow(pal.glow, e * t * smooth(0.5, 1, v) * 0.12 * ctx.lit) } })
   if (tip) { const e = fs[n]; m.flex(amp, 1, phase); turned(m, e.o, e.y, w(0.5) * 0.32, [[0.6, 0], [1, 0.8], [0.6, 1.6], [0, 1.8]], { sides: 5, paint: () => m.ink(pal.tip).glow(pal.glow2, 0.85 * ctx.lit) }) }
 }
@@ -120,7 +121,7 @@ ORGANS.featherCrown = (ctx, m, f, R, tip) => {
   const { rng } = ctx, o = habit(ctx), r = tip?.r ?? R * 0.3, open = clamp(o.open + rng.range(-0.35, 0.25)), s = smooth(0.08, 0.9, open), sink = Math.min((1 - s) * r * 2.4, Math.max(0, f.o[1] - r * 1.5)), base = mad(f.o, f.y, r * 0.15 - sink), ph = rng.next()
   if (o.crown === 'spiral') {
     for (const sideSign of [-1, 1]) {
-      const c0 = add(base, mul(f.x, sideSign * r * 0.5)), h = r * mix(1.5, 7, s), turns = 3.5, n = Math.round(ctx.k(30, 8) * mix(0.5, 1, s) * (ctx.detail < 0.4 ? 0.6 : 1))
+      const c0 = add(base, mul(f.x, sideSign * r * 0.5)), h = r * mix(1.5, 7, s), turns = 3.5, n = Math.max(8, Math.round(ctx.k(30, 8) * mix(0.5, 1, s) * (ctx.detail < 0.4 ? 0.6 : 1) * (o.share ?? 1)))
       for (let i = 0; i < n; i++) {
         const q = i / n, a = q * turns * TAU * sideSign + ph * 6, rr = r * mix(2, 0.2, q) * mix(0.4, 1, s), dir = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p0 = add(mad(c0, f.y, q * h), mul(dir, rr * 0.25)), L = rr * 1.3 + r * 0.25
         const pts = [p0, add(p0, add(mul(dir, L * 0.55), mul(f.y, L * 0.05))), add(p0, add(mul(dir, L), mul(f.y, -L * 0.15 * o.curl)))]
@@ -129,7 +130,7 @@ ORGANS.featherCrown = (ctx, m, f, R, tip) => {
     }
     return
   }
-  const star = o.crown === 'star', n = star ? 8 : Math.round(o.feathers * mix(0.6, 1, s) * (ctx.detail < 0.4 ? 0.55 : 1)), Lf = r * (star ? 4.6 : mix(6, 12, o.spread / 1.2)) * mix(0.35, 1, s), open2 = mix(0.08, star ? 1.35 : 0.75, s) * o.spread
+  const star = o.crown === 'star', n = star ? 8 : Math.max(8, Math.round(o.feathers * mix(0.6, 1, s) * (ctx.detail < 0.4 ? 0.55 : 1) * (o.share ?? 1))), Lf = r * (star ? 4.6 : mix(6, 12, o.spread / 1.2)) * mix(0.35, 1, s), open2 = mix(0.08, star ? 1.35 : 0.75, s) * o.spread
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + rng.range(-0.06, 0.06) + ph, dir = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), p0 = add(base, mul(dir, r * 0.55)), L = Lf * rng.range(0.85, 1.1)
     const out = norm(add(mul(f.y, Math.cos(open2)), mul(dir, Math.sin(open2)))), mid = mad(p0, out, L * 0.55), end = add(mad(mid, out, L * 0.45), mul(dir, L * o.curl * 0.25 * s))
