@@ -61,6 +61,16 @@ export async function createStage(canvas) {
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
   const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
+  // Lights toggle fades world.glow over half a second, in Grow and Review alike.
+  let lightsOn = true, sceneGlow = look.glow, litGlow = look.glow, glowFade = null, glowHook = null
+  const emitGlow = v => { world.glow.value = v; glowHook?.(v, lightsOn) }
+  const sceneLight = g => { sceneGlow = litGlow = g; if (glowFade) glowFade.to = lightsOn ? litGlow : 0; else emitGlow(lightsOn ? litGlow : 0) }
+  const stepLights = now => {
+    if (!glowFade) return
+    const p = Math.min(1, Math.max(0, (now - glowFade.at) / 1000) / glowFade.dur), s = p * p * (3 - 2 * p), v = p >= 1 ? glowFade.to : glowFade.from + (glowFade.to - glowFade.from) * s
+    if (p >= 1) glowFade = null
+    emitGlow(v)
+  }
   // The part of the window no panel covers, measured from the panels themselves so nothing sits under them at any width:
   // a column at a side narrows it, a sheet across the foot (a drawer on a phone) shortens it.
   const rect = id => {
@@ -97,15 +107,24 @@ export async function createStage(canvas) {
   }
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
-    renderer, scene, camera, controls, world, clock, pipeline, get plant() { return plant }, get wall() { return wall },
-    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; world.glow.value = look.glow; halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; api.view(knobs.view ?? 'Full') },
+    renderer, scene, camera, controls, world, clock, pipeline, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn },
+    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; api.view(knobs.view ?? 'Full') },
     /** Dress the room as a planet: its sky, its ground, the colour of its star. null goes back to the chosen scene. */
     planet(w) {
       if (!w) return api.look(Object.keys(SCENES).find(k => SCENES[k] === look))
       const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
       u.sky.value.set(w.sky); u.low.value.set(w.low); u.ground.value.set(w.ground); sun.color.setRGB(1 + warm * 0.2 - cool * 0.2, 0.95 - warm * 0.28, 0.88 - warm * 0.55 + cool * 0.25); sun.intensity = 3.4 * (1 - dim * 0.6); rim.color.set(w.sky); rim.intensity = 1.2
-      scene.environmentIntensity = 0.45 * (1 - dim * 0.5); world.glow.value = 1.1 + dim * 1.6; halo.strength.value = 0.4 + dim * 0.35; world.medium.value = w.water ? 1 : -1; u.caustic.value = w.surface === 'ocean' ? 1 : 0; u.dust.value = 0.5
+      scene.environmentIntensity = 0.45 * (1 - dim * 0.5); sceneLight(1.1 + dim * 1.6); halo.strength.value = 0.4 + dim * 0.35; world.medium.value = w.water ? 1 : -1; u.caustic.value = w.surface === 'ocean' ? 1 : 0; u.dust.value = 0.5
     },
+    /** Fade every plant's own light off or back on, using world.glow. */
+    setLights(on, fade = true) {
+      lightsOn = !!on; const target = lightsOn ? (litGlow > 0 ? litGlow : sceneGlow) : 0, from = world.glow.value
+      if (!fade || Math.abs(target - from) < 1e-4) { glowFade = null; emitGlow(target); return }
+      glowFade = { from, to: target, at: performance.now(), dur: Math.max(0.05, Math.min(0.5, 0.5 * Math.abs(target - from) / Math.max(0.01, litGlow || sceneGlow))) }
+      glowHook?.(from, lightsOn)
+    },
+    setGlow(v) { v = Math.max(0, v); glowFade = null; if (v > 0) { litGlow = v; lightsOn = true } else { if (lightsOn) litGlow = sceneGlow; lightsOn = false } emitGlow(v) },
+    onGlow(f) { glowHook = f },
     /** Full, Clay, Light or Outline. */
     view(name) { knobs.view = name; world.view.value = VIEWS[name]; const pale = name === 'Outline', dark = name === 'Light'; u.sky.value.set(pale ? '#e9e5dc' : dark ? '#05060c' : look.sky); u.low.value.set(pale ? '#cfc9bd' : dark ? '#020308' : look.low); u.ground.value.set(pale ? '#d8d2c6' : dark ? '#04050a' : look.ground) },
     /** 1 solid ground, 0 clear, to see what grows beneath. */
@@ -153,7 +172,7 @@ export async function createStage(canvas) {
     const px = innerHeight / shelf.view; onWall?.(shelf.cells.map(c => { spot.set(c.x, c.y, 0).project(camera); return { x: (spot.x + 1) / 2 * innerWidth, y: (1 - spot.y) / 2 * innerHeight, w: shelf.w * px, h: shelf.h * px, mesh: c.mesh } }))
   }
   let last = performance.now(), fps = 60
-  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
+  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
     controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
     if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.
