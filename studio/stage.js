@@ -61,15 +61,25 @@ export async function createStage(canvas) {
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
   const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}
-  const area = () => { const w = innerWidth, side = w > 760 ? (w > 1180 ? 292 : 240) : 0; return { x: side, w: w - side, h: innerHeight } }
-  // The part of the window no panel covers, while editing.
-  const clearing = () => { const w = innerWidth, h = innerHeight, l = w > 1180 ? 276 : w > 760 ? 228 : 0, r = w > 1180 ? 300 : w > 760 ? 264 : 0, t = w > 760 ? 64 : 10, b = w > 760 ? 76 : 190; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) } }
+  // The part of the window no panel covers, measured from the panels themselves so nothing sits under them at any width:
+  // a column at a side narrows it, a sheet across the foot (a drawer on a phone) shortens it.
+  const rect = id => { const e = document.getElementById(id); if (!e?.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null }
+  const clearing = () => {
+    const w = innerWidth, h = innerHeight; let l = 0, r = 0, t = 0, b = 0
+    for (const id of ['guide', 'edit']) { const q = rect(id); if (!q || q.top >= h - 2 || q.right <= 2 || q.left >= w - 2) continue; if (q.width < w * 0.6) { if (q.left + q.right < w) l = Math.max(l, q.right); else r = Math.max(r, w - q.left) } else b = Math.max(b, h - q.top) }
+    // The view toolbar counts only while it stands across the top; on a phone it may live inside the dials drawer.
+    const top = document.getElementById('tools')?.closest('#north') ? rect('tools') : null, foot = rect(wall ? 'reviewbar' : 'south'); if (top && top.top < h / 2) t = top.bottom; if (foot) b = Math.max(b, h - foot.top)
+    // The name sits beside the plant on a wide screen; on a narrow one it spans the top, so the plant goes below it.
+    const name = rect('label'); if (name && name.width > (w - l - r) * 0.6) t = Math.max(t, name.bottom)
+    l = l && l + 8; r = r && r + 8; t += 8; b += 8; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) }
+  }
+  const area = () => { const c = clearing(); return { x: c.l, r: c.r, w: Math.max(160, innerWidth - c.l - c.r), h: innerHeight, t: c.t, b: c.b } }
   const free = m => { m.geometry.dispose(); m.parent?.remove(m) }
   const layShelf = () => {
     const A = area(); shelf.cols = Math.max(2, Math.min(8, Math.round(A.w / (A.w > 1400 ? 230 : 185)))); const rows = Math.max(1, Math.ceil(shelf.cells.length / shelf.cols)), per = shelf.cols * shelf.w / A.w
-    shelf.boards.forEach(b => shelf.group.remove(b)); shelf.boards = Array.from({ length: rows }, (_, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(shelf.cols * shelf.w + 40, 0.03, 1.5), boardMat); b.position.set(0, -r * shelf.h - 0.015, 0); b.receiveShadow = true; shelf.group.add(b); return b })
+    shelf.boards.forEach(b => { shelf.group.remove(b); b.geometry.dispose() }); shelf.boards = Array.from({ length: rows }, (_, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(shelf.cols * shelf.w + 40, 0.03, 1.5), boardMat); b.position.set(0, -r * shelf.h - 0.015, 0); b.receiveShadow = true; shelf.group.add(b); return b })
     shelf.cells.forEach((c, i) => { c.x = (i % shelf.cols + 0.5 - shelf.cols / 2) * shelf.w; c.y = -Math.floor(i / shelf.cols) * shelf.h; if (c.mesh) seat(c) })
-    camera.fov = 16; camera.aspect = A.w / A.h; camera.updateProjectionMatrix(); shelf.view = A.h * per; shelf.dist = shelf.view / 2 / Math.tan(camera.fov * Math.PI / 360); const px = shelf.view / A.h; shelf.top = 1.5 + 100 * px - shelf.view / 2; shelf.bottom = Math.min(shelf.top, -(rows - 1) * shelf.h - 0.4 - 84 * px + shelf.view / 2); shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal)); camera.near = 1; camera.far = shelf.dist * 3
+    camera.fov = 16; camera.aspect = A.w / A.h; camera.updateProjectionMatrix(); shelf.view = A.h * per; shelf.dist = shelf.view / 2 / Math.tan(camera.fov * Math.PI / 360); const px = shelf.view / A.h; shelf.top = 1.5 + Math.max(100, A.t + 44) * px - shelf.view / 2; shelf.bottom = Math.min(shelf.top, -(rows - 1) * shelf.h - 0.4 - Math.max(84, A.b + 12) * px + shelf.view / 2); shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal)); camera.near = 1; camera.far = shelf.dist * 3
     const z = shelf.view * 0.75; Object.assign(sun.shadow.camera, { left: -shelf.cols * shelf.w * 0.6, right: shelf.cols * shelf.w * 0.6, top: z, bottom: -z, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.012
   }
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
@@ -115,10 +125,12 @@ export async function createStage(canvas) {
     get columns() { return shelf.cols },
     closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
     resize() {
-      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (wall) { layShelf(); const A = area(); camera.aspect = w / h; const k = A.h / h; camera.fov = 16; camera.setViewOffset(w, h, -A.x / 2, 0, w, h); camera.updateProjectionMatrix(); return }
+      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
       camera.aspect = w / h; const p = clearing(); camera.setViewOffset(w, h, -(p.l - p.r) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix()
     },
     onFrame(f) { tick = f },
+    /** After the panels move (a drawer opens or closes): find the clear space again and, while growing, fit the plant into it. */
+    refit() { api.resize(); if (!wall && plant) api.fit(true) },
     /** Small picture of what is on screen. */
     async snapshot(size = 160, wide = false) { pipeline.render(); const o = document.createElement('canvas'); if (wide) { o.width = canvas.width; o.height = canvas.height; o.getContext('2d').drawImage(canvas, 0, 0); return o.toDataURL('image/png') } o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
   }
