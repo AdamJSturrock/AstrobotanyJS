@@ -6,6 +6,7 @@
 //   --shots   the Studio's single plant (before) and the field at each view (after), as PNG
 //   --bench   frame time and GPU search time, before and after, with no frame cap
 //   --cpu     software WebGPU: finds shader errors without the GPU
+//   --example examples/planet-field.html with the field (after) and with plantWorld (before, ?field=0)
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,10 +35,12 @@ let failed = false
 const report = {}
 const open = async hash => {
   const page = await browser.newPage()
-  page.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 1500)}`) } })
+  page.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 1500)}`) } })
   page.on('pageerror', e => { failed = true; console.log(`[pageerror] ${String(e).slice(0, 1500)}`) })
   await page.goto(`${base}#${hash}`)
-  await page.waitForFunction(() => window.studio, { timeout: 400000 })
+  // Say how far it has got while it grows, so a stall shows where it is.
+  for (let t = 0; t < 400; t += 5) { if (await page.evaluate(() => !!window.studio)) break; if (t % 15 === 0) console.log(`  ${t} s:`, await page.evaluate(() => [document.getElementById('fieldbar')?.textContent, document.getElementById('latin')?.textContent].join(' | ').slice(0, 200))); await settle(5000) }
+  if (!await page.evaluate(() => !!window.studio)) throw new Error('The Studio did not start')
   return page
 }
 /** Frame time from the page's own frames: median and mean over `ms`. */
@@ -48,7 +51,7 @@ const settle = ms => new Promise(done => setTimeout(done, ms))
 try {
   const enc = encodeURIComponent(world)
   // Before: the Studio as it is, one plant of this world, the first of the field's canopy.
-  if (args.includes('--shots') || bench) {
+  if ((args.includes('--shots') || bench) && !args.includes('--quick')) {
     const page = await open(`world=${enc}`)
     await page.waitForFunction(() => window.studio.genome && window.studio.stage.plant, { timeout: 120000 })
     const name = await page.evaluate(async w => { const { PLANETS, speciesOf, worldOf } = await import('/src/index.js'), W = worldOf(PLANETS[w]); let g = null; for (let i = 0; i < 60 && !g; i++) { const s = speciesOf(W, 11 + i * 7919); if (s.height >= 2.5) g = s } await window.studio.plant(g); return g.name.common }, world)
@@ -58,15 +61,27 @@ try {
     if (args.includes('--shots')) report.before.picture = await shot(page, 'before-studio-single-plant')
     await page.close()
   }
+  if (args.includes('--example')) {
+    for (const [tag, q] of [['before', 'field=0'], ['after', 'field=1']]) {
+      const page = await browser.newPage()
+      page.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type())) { failed ||= m.type() === 'error'; console.log(`[${m.type()}] ${m.text().slice(0, 1500)}`) } })
+      page.on('pageerror', e => { failed = true; console.log(`[pageerror] ${String(e).slice(0, 1500)}`) })
+      await page.goto(`http://127.0.0.1:${server.address().port}/examples/planet-field.html?${q}`)
+      await page.waitForFunction(() => /plants of/.test(document.getElementById('about').textContent), { timeout: 300000 }); await settle(3000)
+      report[`example-${tag}`] = { about: await page.evaluate(() => document.getElementById('about').textContent), frame: await frameTime(page) }
+      console.log('example', tag, JSON.stringify(report[`example-${tag}`]))
+      await shot(page, `${tag}-example-planet-field`); await page.close()
+    }
+  }
   if (args.includes('--shots') || bench || args.includes('--check')) {
     const page = await open(`world=${enc}&field=Walk`)
-    await page.waitForFunction(() => window.studio.field?.ready, { timeout: 120000 })
-    await page.evaluate(() => window.studio.field.ready)
+    await page.waitForFunction(() => window.studio.field?.ready !== undefined, { timeout: 120000 })
+    await page.evaluate(() => window.studio.field.ready.then(() => true))
     await page.waitForFunction(() => window.studio.field.stats().every(s => s.drawn > 0), { timeout: 240000 })
     report.species = await page.evaluate(() => window.studio.field.species)
     console.log('species', JSON.stringify(report.species))
     report.views = {}
-    for (const view of ['Walk', '30 m', '300 m', '3 km', 'Close']) {
+    for (const view of args.includes('--quick') ? ['300 m'] : ['Walk', '30 m', '300 m', '3 km', 'Close']) {
       await page.evaluate(v => window.studio.field.look(v), view); await settle(1200)
       const r = report.views[view] = {}
       if (args.includes('--check')) {

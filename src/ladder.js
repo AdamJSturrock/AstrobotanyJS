@@ -7,8 +7,10 @@
 //   level 2  level 1 with its points merged        a few hundred triangles, one plain opaque material
 //   level 3  a hull round the plant                its outline in slices and sectors, coloured and lit like the parts inside
 //   level 4  a smaller hull                        stretched to stand for 4, 16, 64 or 256 plants far away
+import './families/index.js' // the families, so anything can grow
 import { grow } from './grow.js'
 import { CALM, rootless } from './motion.js'
+import { speciesOf } from './planet.js'
 
 /** Detail of the two grown levels. grow() stops simplifying near 0.12, which is why the far levels are cut by hand. */
 export const DETAILS = [0.3, 0.12]
@@ -144,4 +146,21 @@ export function ladder(genome, { details = DETAILS, grown = null } = {}) {
   const levels = [near, mid, simplify(mid, 20), hull(mid, { slices: 4, sides: 6 }), hull(mid, { slices: 3, sides: 4 })]
   const width = Math.max(near.max[0] - near.min[0], near.max[2] - near.min[2])
   return { levels, height: near.height, width, strays: strays(near), genome: near.genome }
+}
+
+/**
+ * fieldSpecies(world, options) -> { tall: [{ genome, share, variants }], low: [...] }: the species a field of this world grows,
+ * a few tall ones for the canopy and a few low ones beneath, each with its variants (the same genes from another seed grow
+ * another individual). A few are common and most are rare. options: seed (11), tall (5), low (3), variants (2), height (2.5:
+ * the least a canopy species stands, in metres).
+ */
+export function fieldSpecies(world, { seed = 11, tall = 5, low = 3, variants = 2, height = 2.5 } = {}) {
+  const up = [], down = []
+  for (let i = 0; i < 60 && (up.length < tall || down.length < low); i++) {
+    const g = speciesOf(world, seed + i * 7919)
+    if (g.height >= height && up.length < tall) up.push(g); else if (g.height < height && g.height > 0.25 && down.length < low) down.push(g)
+  }
+  if (!up.length) up.push(...down.splice(0, Math.max(1, down.length - 1)))
+  const pack = list => list.map((genome, i) => ({ genome, share: 0.62 ** i, variants: Array.from({ length: variants }, (_, j) => j ? { ...genome, seed: genome.seed + 104729 * j } : genome) }))
+  return { tall: pack(up), low: pack(down) }
 }

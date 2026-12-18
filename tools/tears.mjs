@@ -4,6 +4,7 @@
 // while the plant breathes, beats, throbs, sways, grows and closes for winter. This forces all of that on at full strength,
 // so a seed that happens to be calm cannot hide a fault, and reports the worst drift as a share of the plant's height.
 //   node tools/tears.mjs [--family a,b] [--seeds 2] [--without-ride]
+//   node tools/tears.mjs --field "Second Earth"     every variant a field of that world grows, at both grown details
 import { FAMILIES, grow, pose } from '../src/index.js'
 import { pivot, rideOf } from '../src/motion.js'
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) a[process.argv[i].slice(2)] = process.argv[i + 1]?.startsWith('--') ? true : process.argv[i + 1] ?? true
@@ -37,7 +38,14 @@ export function tears(m, states = STATES) {
   }
   return { worst, at, by, pairs: pairs.length / 2 }
 }
-if (process.argv[1]?.endsWith('tears.mjs')) {
+if (process.argv[1]?.endsWith('tears.mjs') && typeof a.field === 'string') {
+  const { DETAILS, fieldSpecies } = await import('../src/ladder.js'), { PLANETS, worldOf } = await import('../src/index.js'), { tall, low } = fieldSpecies(worldOf(PLANETS[a.field])), limit = 0.012; let bad = 0, n = 0
+  for (const s of [...tall, ...low]) for (const g of s.variants) for (const detail of DETAILS) {
+    const r = tears(grow(g, { detail })); if (!Number.isFinite(r.worst)) throw new Error(`${g.family}: drift is not a number`); n++; if (r.worst > limit) bad++
+    console.log(`${r.worst > limit ? 'SLIPS' : 'ok   '} ${g.family.padEnd(18)} seed ${String(g.seed).padEnd(8)} detail ${detail} ${(r.worst * 100).toFixed(1).padStart(5)}%${r.at ? `  worst ${r.at.state}` : ''}`)
+  }
+  console.log(`${bad} of ${n} field variants slip by more than ${limit * 100}% of their height`); process.exitCode = bad ? 1 : 0
+} else if (process.argv[1]?.endsWith('tears.mjs')) {
   const ids = typeof a.family === 'string' ? a.family.split(',') : [...FAMILIES.keys()], seeds = +(a.seeds ?? 2), out = [], limit = 0.012
   for (const family of ids) {
     let w = { worst: 0, pairs: 0 }, seed = 0

@@ -3,8 +3,8 @@
 // (src/three/field.js), on rolling ground that goes on to the horizon.
 import * as THREE from 'three/webgpu'
 import { cameraPosition, densityFogFactor, float, fog, Fn, mix, normalLocal, positionGeometry, positionWorld, positionWorldDirection, sin, smoothstep, texture, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl'
-import { PLANETS, speciesOf, worldOf } from '../src/index.js'
-import { DETAILS, ladder } from '../src/ladder.js'
+import { PLANETS, worldOf } from '../src/index.js'
+import { DETAILS, fieldSpecies, ladder } from '../src/ladder.js'
 import { plantField, stand, standCpu } from '../src/three/field.js'
 import { detailTexture } from '../src/three/detail.js'
 import { growLater } from './growers.js'
@@ -12,7 +12,6 @@ import { button, el, say } from './dom.js'
 
 /** Where each view stands: height over the ground in metres, and how far it looks down. */
 export const FIELD_VIEWS = { Walk: { up: 1.7, pitch: 3 }, '30 m': { up: 30, pitch: -14 }, '300 m': { up: 300, pitch: -24 }, '3 km': { up: 3000, pitch: -36 }, Close: { up: 1.3, pitch: -6 } }
-const TALL = 2.5, CANOPY = 5, LOW = 3, VARIANTS = 2
 
 // Rolling ground: long hills, the same on the GPU and the CPU. kx, kz in turns per kilometre, height in metres, phase.
 const HILLS = [[0.31, 0.17, 22, 0.4], [-0.62, 0.88, 9, 2.1], [1.9, -1.3, 3.2, 4.4]]
@@ -20,18 +19,12 @@ const groundCpu = (x, z) => HILLS.reduce((h, [kx, kz, a, p]) => h + Math.sin((x 
 const groundAt = xz => HILLS.reduce((h, [kx, kz, a, p]) => h.add(sin(xz.x.mul(kx * Math.PI * 2 / 1000).add(xz.y.mul(kz * Math.PI * 2 / 1000)).add(p)).mul(a)), float(0))
 const slopeAt = xz => HILLS.reduce((g, [kx, kz, a, p]) => { const c = xz.x.mul(kx * Math.PI * 2 / 1000).add(xz.y.mul(kz * Math.PI * 2 / 1000)).add(p).cos().mul(a * Math.PI * 2 / 1000); return g.add(vec2(c.mul(kx), c.mul(kz))) }, vec2(0, 0))
 
-/** The world's species: a few tall ones for the canopy and a few low ones beneath, each grown at the ladder's two details. */
-async function speciesFor(w, seed, progress) {
-  const tall = [], low = []
-  for (let i = 0; i < 60 && (tall.length < CANOPY || low.length < LOW); i++) {
-    const g = speciesOf(w, seed + i * 7919), h = g.height
-    if (h >= TALL && tall.length < CANOPY) tall.push(g); else if (h < TALL && h > 0.25 && low.length < LOW) low.push(g)
-  }
-  if (!tall.length) tall.push(...low.splice(0, Math.max(1, low.length - 1)))
-  const all = [...tall, ...low], jobs = all.flatMap(g => Array.from({ length: VARIANTS }, (_, j) => ({ g: j ? { ...g, seed: g.seed + 104729 * j } : g })))
+/** The world's species, each variant grown at the ladder's two details off the main thread, then cut into its ladder. */
+async function speciesFor(w, progress) {
+  const { tall, low } = fieldSpecies(w), all = [...tall, ...low], jobs = all.flatMap(s => s.variants.map(g => ({ g })))
   let done = 0; const total = jobs.length * DETAILS.length
   await Promise.all(jobs.map(async job => { job.grown = await Promise.all(DETAILS.map(detail => growLater(job.g, { detail }).then(d => { progress(++done, total); return d }))) }))
-  const ladders = jobs.map(job => ladder(job.g, { grown: job.grown })), pack = list => list.map((g, i) => ({ genome: g, share: 0.62 ** i, ladders: ladders.slice(all.indexOf(g) * VARIANTS, all.indexOf(g) * VARIANTS + VARIANTS) }))
+  let k = 0; const pack = list => list.map(s => ({ genome: s.genome, share: s.share, ladders: s.variants.map(() => { const job = jobs[k++]; return ladder(job.g, { grown: job.grown }) }) }))
   return { tall: pack(tall), low: pack(low) }
 }
 const widthOf = list => { const w = list.flatMap(s => s.ladders.map(l => l.width)).sort((a, b) => a - b); return w[w.length >> 1] ?? 2 }
@@ -64,7 +57,7 @@ export function fieldView({ stage, world }) {
 
   async function build(w, title) {
     const mine = ++run; clear(); name = title; draw(`Growing ${title}'s plants`)
-    const { tall, low } = await speciesFor(w, 11, (a, b) => { if (mine === run) count(`Growing ${title}'s plants: ${a} of ${b}`) })
+    const { tall, low } = await speciesFor(w, (a, b) => { if (mine === run) count(`Growing ${title}'s plants: ${a} of ${b}`) })
     if (mine !== run) return
     // The canopy reaches the horizon; the ground cover only as far as it can be seen, and it never merges into the distance.
     const canopy = plantField(renderer, { species: tall, cells: [4096, 4096], spacing: Math.min(14, Math.max(4, widthOf(tall) * 0.8)), ground: groundAt, cover: stand, coverCpu: standCpu, seed: 1 })

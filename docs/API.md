@@ -20,6 +20,7 @@ Until the package is on npm, import the files under `src/` directly; [index.html
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
+- [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -202,7 +203,7 @@ scene.add(createPlant({ family: 'netwood', seed: 25 }, { detail: 0.5 }))
 
 ### `createField(genome | meshData, matrices, { detail = 0.2 }) -> THREE.InstancedMesh`
 
-Many copies of one plant in one draw call. `matrices` is an array of `THREE.Matrix4`.
+Many copies of one plant in one draw call. `matrices` is an array of `THREE.Matrix4`. Each copy moves in its own frame first and is then turned, sized and placed by its matrix, so a turned copy sways the way an upright one does. For millions of plants, see [Fields](#fields).
 
 ```js
 scene.add(createField({ family: 'pelt', seed: 2 }, spots.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, 0, z))))
@@ -216,9 +217,9 @@ scene.add(createField({ family: 'pelt', seed: 2 }, spots.map(([x, z]) => new THR
 setAge(plant, Math.min(1, clock.t / 20))
 ```
 
-### `toGeometry(meshData) -> THREE.BufferGeometry`, `plantMaterial(kind, growing)`, `plantMaterials(growing)`
+### `toGeometry(meshData) -> THREE.BufferGeometry`, `plantMaterial(kind, growing, copy)`, `plantMaterials(growing)`
 
-The pieces `createPlant` is made of: the geometry with its packed attributes and groups, and the materials (`kind` is `'solid'`, `'thin'` or `'glass'`; `growing` adds the cut for `setAge`). `plantMaterials()` returns the shared set.
+The pieces `createPlant` is made of: the geometry with its packed attributes and groups, and the materials (`kind` is `'solid'`, `'thin'` or `'glass'`; `growing` adds the cut for `setAge`). `plantMaterials()` returns the shared set. `copy` is for plants drawn as copies by something of your own: `{ matrix, phase, age, touch }` as TSL nodes, where `matrix` turns, sizes and places the posed plant, `phase` (seconds) and `age` (0 to 1, times the plant's own) differ per copy so neighbours do not move in step, and `touch: false` leaves out the hand and the footsteps.
 
 ```js
 const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
@@ -331,6 +332,51 @@ const spots = layoutWorld([{ radius: 3, height: 9, share: 1 }, { radius: 0.3, he
 
 Which layer a plant of that height stands in, next to the tallest in the area: 0 tall (3 m and up), 1 middle, 2 low (under 0.8 m). Among small plants only, the tallest of them stand in for trees.
 
+## Fields
+
+A field draws a world's plants by the thousand or the million with nothing stored per plant: a plant is a number, and the graphics card works out its place, species, size, turn, age and the moment of its own rhythm from it each frame. It searches the view in blocks of 16 x 16 plants and draws only what it finds, each plant at the level its size on screen asks for; far away, 4, 16, 64 or 256 plants merge into one wider hull. Needs `WebGPURenderer` on WebGPU.
+
+### `ladder(genome, { details = DETAILS, grown }) -> { levels, height, width, strays, genome }`
+
+One plant at every distance: `grow` at two details (0.3 and 0.12), the second with its points merged into a few hundred triangles, a hull of 48 triangles that keeps its outline, colour and light, and a hull of 24 for merged plants. `grown` takes the two grown levels if you grew them in a worker. `strays` is how far a rootless plant roams, in metres (0 for plants with roots). No three.js needed.
+
+```js
+const l = ladder(speciesOf(worldOf(PLANETS['Ice moon']), 7))   // l.levels[0..4], finest first
+```
+
+### `fieldSpecies(world, { seed = 11, tall = 5, low = 3, variants = 2, height = 2.5 }) -> { tall, low }`
+
+The species a field of this world grows: a few tall ones for the canopy and a few low ones beneath, as `[{ genome, share, variants }]`. A few are common and most are rare; each variant is the same species from another seed.
+
+### `simplify(meshData, cells = 20)`, `hull(meshData, { slices = 4, sides = 6 })`
+
+The two cuts `ladder` makes, for your own levels: points merged on a grid `cells` points across the plant, and a hull of `slices` rings of `sides` points, each as wide as the plant is there in that direction and coloured and lit like the parts inside it.
+
+### `plantField(renderer, options) -> field`
+
+Add `field.group` to the scene and call `field.update(camera)` once a frame before rendering.
+
+- `species`: `[{ ladders: [ladder()...], share }]`, each species' variants and how common it is.
+- `cells` (`[4096, 4096]`): places along each side, multiples of 16. `spacing` (6): metres between places. `centre` (`[0, 0]`): where its middle stands.
+- `ground` (`xz => TSL height`): your terrain, as a TSL function of a scene point; flat at 0 by default.
+- `cover` (`cell => TSL 0..1`): how thickly plants stand in each cell; by default stands that open into clearings. `coverCpu` is the same on the CPU, for `plantAt`.
+- `reach` (`{ near, far }`): plants nearer or further from the eye are not drawn, as when you draw the nearest ones yourself. `merge` (true): false draws every plant at its own level.
+- `seed` (1): another seed lays out another field.
+
+The field follows the camera a whole cell at a time, so a field many kilometres wide stays exact at its edge. Plants that wander get room to roam and never merge. `field.stats()` gives places, plants, `inView` (plants in view, merged ones counted for all they stand for), `drawn`, `triangles`, `levels`, `fps` and `computeMs`: the graphics card's own time for the search, when the renderer is made with `trackTimestamp: true`. `field.check()` runs both searches (by block and every plant) and reports whether they found the same plants; `field.set({ cull: 'every' })` and `field.set({ merge: false })` switch them; `field.plantAt(cx, cz)` says where a cell's plant stands, on the CPU.
+
+```js
+const { tall } = fieldSpecies(worldOf(PLANETS['Red dwarf jungle']))
+const species = tall.map(s => ({ share: s.share, ladders: s.variants.map(g => ladder(g)) }))
+const field = plantField(renderer, { species, cells: [2048, 2048], spacing: 8, ground: xz => hills(xz) })
+scene.add(field.group)
+renderer.setAnimationLoop(() => { field.update(camera); renderer.render(scene, camera) })
+```
+
+### `farMaterial(copy)`
+
+The material a field draws far plants with: their colour, their own light and the wind, opaque and from both sides, with no glass, touch, footsteps, fine detail or growing cut-out. `copy` as for `plantMaterial`.
+
 ## Downloads
 
 ```js
@@ -386,6 +432,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 ## Examples
 
 - [examples/planet-field.html](../examples/planet-field.html): a planet's flora with `plantWorld`, under its own sky.
+- The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
