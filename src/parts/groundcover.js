@@ -113,21 +113,25 @@ export function rosette(ctx, m, f, R, { n = 6, layers = 2, rise = 0.5, tone = 0,
   if (!hold) m.at().root(f.o, f.y)
   const held = m.held; m.held = true
   if (peg) {
-    // A tiny closed root-cone anchors the rosette into the mat triangle beneath it.
-    turned(m, mad(f.o, f.y, -R * 0.22), f.y, R * 0.18, [[0, 0], [0.7, 0.9], [0, 1.5]], {
-      sides: 4, paint: () => { if (rootAt) rootAt(f.o, 0); m.flex(0, 0, phase).skin(0.5, 0.4).ink(pal.stemAt(0.25), 0.5).glow() },
+    // Closed root-peg and glowing central bud anchoring every rosette layer into the mat without plunging underground.
+    const sz = R * 0.22, depth = f.y[1] > 0.15 ? Math.min(R * 0.32, Math.max(R * 0.08, f.o[1] / f.y[1])) : R * 0.24, d = depth / sz
+    turned(m, f.o, f.y, sz, [[0, -d], [0.58, -d * 0.45], [0.85, 0.08], [0.68, 0.6], [0, 1.05]], {
+      sides: 5, paint: v => {
+        if (rootAt) rootAt(f.o, 0)
+        m.flex(0, 0, phase).skin(0.65, 0.55).ink(v > 0.62 ? pal.nubAt(0.45 + v * 0.45) : pal.stemAt(0.24), 0.55 + 0.45 * v).glow(pal.glow2, v > 0.64 ? eye * 0.92 * ctx.lit : 0)
+      },
     })
   }
   const nu = n * (layers > 1 ? 3 : 2), nv = layers > 2 ? 4 : layers > 1 ? 3 : 2
   for (let l = 0; l < layers; l++) {
-    const s = 1 - l * (layers > 2 ? 0.28 : 0.4), turn = l * Math.PI / n, h = R * rise * (0.48 + l * 0.5)
+    const s = 1 - l * (layers > 2 ? 0.27 : 0.38), turn = l * Math.PI / n, h = R * rise * (0.5 + l * 0.48)
     surface(m, nu, nv, (u, v) => {
-      const a = u * TAU + turn, lobe = Math.abs(Math.cos(a * n / 2)) ** 0.7, r = R * s * v * (1 - sharp * 0.5 + sharp * 0.5 * lobe)
-      return W(f, [Math.cos(a) * r, h * v ** 1.45 * (0.55 + 0.45 * lobe) + R * 0.04 * l, Math.sin(a) * r])
+      const a = u * TAU + turn, lobe = Math.abs(Math.cos(a * n / 2)) ** 0.72, r = R * s * v * (1 - sharp * 0.48 + sharp * 0.48 * lobe)
+      return W(f, [Math.cos(a) * r, h * v ** 1.38 * (0.52 + 0.48 * lobe) + R * 0.016 * l, Math.sin(a) * r])
     }, {
       loop: true, thin: true, flip: true, paint: (u, v, p) => {
         if (rootAt) rootAt(p, v)
-        m.flex(A, v, phase).skin(0.7, 0.6).ink(pal.leafAt(clamp(0.12 + tone + v * 0.48 + l * 0.14)), 0.5 + 0.5 * v).glow(pal.glow2, clamp((1 - smooth(0, 0.34, v)) * eye + smooth(0.8, 1, v) * eye * 0.3) * ctx.lit)
+        m.flex(A, v, phase).skin(0.74, 0.52).ink(pal.leafAt(clamp(0.14 + tone + v * 0.48 + l * 0.14)), 0.52 + 0.48 * v).glow(pal.glow2, clamp((1 - smooth(0, 0.38, v)) * eye + smooth(0.74, 1, v) * eye * 0.42) * ctx.lit)
       },
     })
   }
@@ -303,13 +307,14 @@ export function frill(ctx, m, f, r0, r1, { k = 9, amp = 0.25, droop = 0.2, rise 
  * and lit gills underneath. Tapers to a point at both ends so it is watertight with no open rings.
  */
 export function lobe(ctx, m, p, d, n, L, w, o = {}) {
-  const { thick = 0.18, waves = 3, amp = 0.22, up = 0.25, droop = 0.25, phase = 0, sway = 0.05, tone = 0, glow = 0.55, gills = 14, hold = false, nu = 26, nv = 16, rootAt, bind } = o
+  const { thick = 0.18, waves = 3, amp = 0.22, up = 0.25, droop = 0.25, phase = 0, sway = 0.05, tone = 0, glow = 0.55, gills = 14, fan = 0, hold = false, nu = 26, nv = 16, rootAt, bind } = o
   const { pal } = ctx, y = norm(d), zn = sub(n, mul(y, dot(n, y))), z = Math.hypot(zn[0], zn[1], zn[2]) > 1e-4 ? norm(zn) : perp(y), x = cross(y, z), A = L * sway
   const nuA = ctx.k(nu, 10), nvA = ctx.k(nv, 6), ampA = amp * smooth(4, 10, nuA / Math.max(1, waves * 2))
   const pos = (a, v) => {
-    const hw = w * Math.sin(Math.PI * clamp(v)) ** 0.58 * (0.28 + 0.72 * v), c = Math.cos(a), s = Math.sin(a)
+    const spread = fan ? (0.18 + 0.82 * v ** 0.72) * (1 + fan * 0.35 * v) : (0.28 + 0.72 * v)
+    const hw = w * Math.sin(Math.PI * clamp(v)) ** (fan ? 0.46 : 0.58) * spread, c = Math.cos(a), s = Math.sin(a)
     // Smooth low-frequency margin undulation along the bracket rim, never aliasing at the thin edge.
-    const lift = (up * v - droop * v * v) * L + ampA * w * Math.sin(c * waves * 1.55 + v * 2.2) * v * v, th = s * hw * thick * (1 - 0.55 * v)
+    const lift = (up * v - droop * v * v) * L + ampA * w * Math.sin(c * waves * 1.55 + v * 2.2) * v * v, th = s * hw * thick * (1 - 0.58 * v)
     return [p[0] + y[0] * v * L + x[0] * c * hw + z[0] * (lift + th), p[1] + y[1] * v * L + x[1] * c * hw + z[1] * (lift + th), p[2] + y[2] * v * L + x[2] * c * hw + z[2] * (lift + th)]
   }
   if (!hold) m.at().root(p, y)
@@ -317,10 +322,10 @@ export function lobe(ctx, m, p, d, n, L, w, o = {}) {
   surface(m, nuA, nvA, (u, v) => pos(u * TAU, v), {
     loop: true, paint: (u, v, q) => {
       const a = u * TAU, s = Math.sin(a), under = smooth(0.12, -0.35, s), g = Math.abs(Math.sin(Math.cos(a) * gills * Math.PI * 0.5)) ** 10 * under * smooth(0.12, 0.38, v)
-      const band = (1 - under) * (0.1 * Math.sin(v * 22) + 0.06 * Math.cos(v * 11))
+      const band = (1 - under) * (0.12 * Math.sin(v * 26) + 0.08 * Math.cos(v * 13))
       if (rootAt) rootAt(q, v)
       if (bind) m.bind(bind[0], bind[1])
-      m.flex(A, smooth(0.2, 1, v), phase).skin(0.55, 0.48, 0.08).ink(ctx.mark(under > 0.5 ? pal.discAt(clamp(0.12 + v * 0.5)) : pal.backAt(clamp(0.2 + tone + v * 0.65 + band)), q, 0.7), 0.6 + 0.4 * v).glow(pal.glow2, clamp(g + smooth(0.86, 1, v) * 0.45) * glow * ctx.lit)
+      m.flex(A, smooth(0.2, 1, v), phase).skin(0.58, 0.46, 0.08).ink(ctx.mark(under > 0.5 ? pal.discAt(clamp(0.12 + v * 0.5)) : pal.backAt(clamp(0.18 + tone + v * 0.66 + band)), q, 0.7), 0.58 + 0.42 * v).glow(pal.glow2, clamp(g * 1.05 + smooth(0.84, 1, v) * 0.52) * glow * ctx.lit)
     },
   })
   m.held = held
