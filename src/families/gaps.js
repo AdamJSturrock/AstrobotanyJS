@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
-import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
 import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
@@ -307,9 +307,15 @@ defineFamily({
     for (const [mi, M] of masts.entries()) {
       const h = H * M.k * rng.range(0.42, 0.6), r0 = H * g.girth * Math.sqrt(M.k), lean = g.lean * (mi ? 1.5 : 1), la = o + mi * 2, ph0 = mi * 0.31, rings = Math.round(h / (r0 * 0.8))
       const trunk = curve([M.b, add(M.b, [Math.cos(la) * lean * h * 0.08, h * 0.35, Math.sin(la) * lean * h * 0.08]), add(M.b, [Math.cos(la) * lean * h * 0.25, h * 0.7, Math.sin(la) * lean * h * 0.25]), add(M.b, [Math.cos(la) * lean * h * 0.3, h, Math.sin(la) * lean * h * 0.3])], ctx.k(36, 12)), T = trunk[trunk.length - 1], top = h / H * 0.4
+      // Each ring of the mast swells about its own point of the axis (found by length: curve() spaces points unevenly), so
+      // leaves hanging beside it stay where they touch it.
+      const Ls = [0]; for (let i = 1; i < trunk.length; i++) Ls.push(Ls[i - 1] + dist(trunk[i], trunk[i - 1]))
+      const axis = t => { let i = 0; while (i < trunk.length - 1 && Ls[i + 1] / Ls.at(-1) <= t + 1e-9) i++; return trunk[i] }
+      const rad = t => r0 * (1 - t * 0.25) * (1 + 1.1 * Math.exp(-t * 16)) * (1 + 0.07 * smooth(-0.3, 1, Math.sin(t * rings * TAU))) * (1 + 0.25 * smooth(0.85, 1, t)), f0 = frames(trunk)[0]
       m.at(); m.root(M.b, [0, 1, 0], false); m.held = true
-      tube(m, trunk, { sides: ctx.sides(14), cap: 'round', radius: t => r0 * (1 - t * 0.25) * (1 + 1.1 * Math.exp(-t * 16)) * (1 + 0.07 * smooth(-0.3, 1, Math.sin(t * rings * TAU))) * (1 + 0.25 * smooth(0.85, 1, t)), paint: (t, a, p) => { const ring = smooth(0.4, 1, Math.sin(t * rings * TAU)); m.bind(t * top, ph0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(clamp(0.1 + t * 0.6)).map(x => x * (0.65 + 0.35 * ring)), p, t), 0.5 + 0.5 * smooth(0, 0.1, t)).glow(pal.glow, (1 - ring) * smooth(0.6, 1, t) * 0.12 * ctx.lit) } })
-      for (let i = 0, nr = rng.int(6, 10); i < nr; i++) { const a = i / nr * TAU + o + rng.range(-0.2, 0.2), d = norm([Math.cos(a), -0.55, Math.sin(a)]), b = add(M.b, [Math.cos(a) * r0 * 1.1, r0 * rng.range(0.5, 1.1), Math.sin(a) * r0 * 1.1]); tube(m, [b, mad(b, d, r0 * 0.9), mad(mad(b, d, r0 * 1.6), [0, -1, 0], r0 * 0.6)], { sides: ctx.sides(6), cap: 'point', radius: t => r0 * 0.3 * (1 - t * 0.5), paint: t => m.bind(0, 0).flex(0).skin(0.15, 0.3).ink(pal.stemAt(0.08), 0.5).glow() }) }
+      surface(m, ctx.sides(14), 1, (u, v) => { const a = u * TAU, k = rad(0) * (1 - v); return add(f0.o, add(mul(f0.x, Math.cos(a) * k), mul(f0.z, Math.sin(a) * k))) }, { loop: true, flip: true, paint: () => m.bind(0, ph0).flex(0).ink(pal.stemAt(0.05).map(x => x * 0.5), 0.4).glow() }) // closed underneath
+      tube(m, trunk, { sides: ctx.sides(14), cap: 'round', radius: rad, paint: (t, a, p) => { const ring = smooth(0.4, 1, Math.sin(t * rings * TAU)); m.root(axis(t), [0, 1, 0], false).bind(t * top, ph0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(clamp(0.1 + t * 0.6)).map(x => x * (0.65 + 0.35 * ring)), p, t), 0.5 + 0.5 * smooth(0, 0.1, t)).glow(pal.glow, (1 - ring) * smooth(0.6, 1, t) * 0.12 * ctx.lit) } })
+      for (let i = 0, nr = rng.int(6, 10); i < nr; i++) { const a = i / nr * TAU + o + rng.range(-0.2, 0.2), d = norm([Math.cos(a), -0.55, Math.sin(a)]), b = add(M.b, [Math.cos(a) * r0 * 1.1, r0 * rng.range(0.5, 1.1), Math.sin(a) * r0 * 1.1]); tube(m, [b, mad(b, d, r0 * 0.9), mad(mad(b, d, r0 * 1.6), [0, -1, 0], r0 * 0.6)], { sides: ctx.sides(6), cap: 'point', radius: t => r0 * 0.3 * (1 - t * 0.5), paint: t => m.root(M.b, [0, 1, 0], false).bind(0, 0).flex(0).skin(0.15, 0.3).ink(pal.stemAt(0.08), 0.5).glow() }) }
       m.held = false
       // The fan: every leaf in one plane, the oldest lowest and furthest out.
       const n = [Math.sin(M.f), 0, Math.cos(M.f)], side = norm(cross([0, 1, 0], n)), P = Math.round(g.arms * (kind === 'eye' ? 1.6 : 1) * (mi ? 0.75 : 1)), reach = (H * M.k - h) * 0.95, Th = g.spread, A = reach * 0.18
