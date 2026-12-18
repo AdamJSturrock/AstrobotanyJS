@@ -9,6 +9,7 @@ import { groundmaw } from '../parts/carnivore-maw.js'
 import { swarmmouth } from '../parts/carnivore-swarm.js'
 import { jawtree } from '../parts/carnivore-jaw.js'
 import { gulpbladder } from '../parts/carnivore-gulp.js'
+import { netvine } from '../parts/carnivore-net.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -68,4 +69,12 @@ defineFamily({
   height: [0.5, 2.5], palettes: ['Deep lagoon', 'Sea glass', 'Hot spring', 'Glacier vein', 'Coral noon', 'Night orchid', 'Jade smoke', 'Verdigris', 'Ultraviolet', 'Void bloom', 'Salt rose', 'Cobalt fire'], skins: { plain: 5, mottled: 1 }, nouns: ['bladder', 'gulp', 'sac', 'bubble', 'gullet'],
   genes: { arms: [3, 6, 4, 'Stems', 'shape'], girth: [0.012, 0.02, 0.016, 'Stem width', 'shape'], spread: [0.3, 1], tipSize: [0.85, 1.2], ...TRAP, shut: [0.5, 0.8], shrink: [0.5, 0.7], snap: [0.95, 1], recover: [1.5, 3], ripple: [0.4, 0.7], flash: [1, 1], beat: [0.5, 0.9], tempo: [0.3, 0.7], spark: [0.5, 1], ring: [0, 0.3], run: [0.2, 0.6], signal: [0.2, 0.6], breath: [0, 0.3], restless: [0.2, 0.6], throb: [0, 0], wave: [0, 0] },
   build: gulpbladder,
+})
+
+defineFamily({
+  id: 'netvine', name: 'Netvines', habitat: 'canopy', echo: 'sundews and orb-weaving spiders',
+  about: 'Lianas that hang sticky nets of beaded light between their branches: hammocks, orb webs in the forks, curtains of glue threads. Brush one and the whole net curls in round you, glittering.',
+  height: [1.5, 6], palettes: ['Night orchid', 'Deep lagoon', 'Void bloom', 'Ultraviolet', 'Glacier vein', 'Sea glass', 'Royal rot', 'Cobalt fire', 'Jade smoke', 'Pearl moth', 'Blood moon', 'Kelp forge'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['net', 'snare', 'web', 'veil', 'trawl'],
+  genes: { girth: [0.014, 0.024, 0.018, 'Vine width', 'shape'], spread: [0.3, 1], shy: [0.7, 1], whole: [0, 0.2], coil: [0.4, 0.7], shut: [0, 0], duck: [0, 0.1], shrink: [0, 0.1], sink: [0, 0], bristle: [0, 0], snap: [0.5, 0.8], recover: [3, 8], ripple: [0.7, 0.95], sense: [0.6, 0.85], memory: [0, 0.3], flash: [0.8, 1], spark: [0.5, 1], dots: [0.3, 0.8], run: [0, 0.4], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.3], throb: [0, 0.3], beat: [0, 0], restless: [0, 0.2], wave: [0, 0] },
+  build: netvine,
 })
