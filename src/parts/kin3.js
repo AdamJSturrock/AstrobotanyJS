@@ -41,6 +41,10 @@ export function grow3(ctx, m, sp, S) {
   const K = { ctx, m, T, sp, S, A, H, pal: ctx.pal, C: colours(ctx, sp, A), rng: ctx.fork('kin3').rng }
   K.o = S.once ? ctx.once('kin3', r => S.once(r, A, K)) : {}
   S.tree?.(K)
+  // Neighbouring wood keeps one rhythm: each point's phase follows where it is, so limbs and leaves that touch do not slide past each other.
+  const rhythm = q => clamp(0.5 + (q[0] * 0.21 + q[2] * 0.17 + q[1] * 0.12) / H, 0.02, 0.98)
+  for (const l of T.limbs) for (const n of l.nodes) n.phase = rhythm(n.p)
+  for (const s of [...T.sprays, ...T.blades, ...T.hangs]) s.at.phase = rhythm(s.at.p)
   if (S.wood) S.wood(K); else barkTree(ctx, m, T, { sp, alien: A, bark: pick(BARKS.length, g.kinBark) })
   m.at().flex(0).glow(); S.bark?.(K)
   // Every stretch of wood, twigs too, as a segment filed by its middle: where organs may not go.
@@ -97,7 +101,7 @@ function leaves(K) {
       }
       left -= k.p
     }
-    plans.push(plan ?? (S.leaf && sw0 < swap ? { s, swap: true, f: frame(o, aim(dir, S.leaf.dir, S.leaf.up ?? 0.5), dir), sz: unit * (S.leaf.size ?? 0.6), r } : { s }))
+    plans.push(plan ?? (S.leaf && sw0 < swap ? { s, swap: true, f: frame(o, aim(dir, S.leaf.dir, S.leaf.up ?? 0.5), dir), sz: Math.min(unit * (S.leaf.size ?? 0.6), H * (S.leaf.most ?? 0.032)), r } : { s }))
   }
   for (const q of plans) {
     const { s } = q, o = s.at.p, L = s.len, dir = norm(s.step)
@@ -114,7 +118,7 @@ function leaves(K) {
     for (let i = 0; i < n; i++) {
       const t = 0.3 + 0.7 * (i + 0.5) / n, p = bez(t), a = (sp.conifer || type === 'needle' ? i * 2.39996 : i * Math.PI) + ph0 + (draw.next() - 0.5) * 0.4, tan = norm(sub(bez(Math.min(1, t + 0.05)), bez(t - 0.05)))
       const ax = norm(add([Math.cos(a), (draw.next() * 2 - 1) * 0.74 + 0.39 - T.plan.droop, Math.sin(a)], mul(tan, sp.weep ? 1.15 : 0.47)))
-      const size = Math.min(sp.leaf * scale * grow, H * (type === 'needle' ? 0.05 : 0.034)) * (0.85 + 0.3 * draw.next())
+      const size = Math.min(sp.leaf * scale * grow, H * 0.03) * (0.85 + 0.3 * draw.next())
       m.bind(mix(f0, f1, t), s.at.phase); kinLeaf(ctx, m, frame(p, ax, [-Math.sin(a), 0, Math.cos(a)]), size, opts(s.at.phase + i * 0.17, { sway: size * 0.2, tone: (draw.next() - 0.5) * 0.15 }))
     }
   }
@@ -139,6 +143,7 @@ function hangs(K, mk) {
     const o = s.at.p, drop = Math.min(H * (mk.drop ?? 0.03) * (0.6 + 0.8 * rng.next()) * (1 + 0.6 * A), (o[1] - H * 0.06) * 0.7)
     if (drop < H * 0.004) continue
     const size = H * (mk.size ?? 0.03) * (ctx.g.tipSize ?? 1), r = rng.next(), down = [0, -1, 0], w = Math.max(H * 0.0012, size * 0.04), ph = s.at.phase + r
+    if (!roomy(K, add(o, [0, -(drop + size * 0.5), 0]), drop * 0.5 + size * 0.6, s.at.limb, o)) continue // hang only into free air
     m.bind(s.at.flex, s.at.phase); m.at(); m.anchor(o, down)
     const pts = Array.from({ length: 5 }, (_, i) => add(o, [Math.sin(i * 1.7 + r * 9) * drop * 0.04 * Math.sin(i / 4 * Math.PI), -drop * i / 4, 0]))
     tube(m, pts, { sides: 3, radius: t => w * (1 - t * 0.4), cap: 'point', keepRoot: true, paint: t => m.flex(drop + size * 0.3, t * 0.6, ph).skin(0.4, 0.4).ink(ctx.pal.threadAt(t * 0.5)).glow(ctx.pal.glow, 0.15 * A * t * ctx.lit) })
