@@ -72,7 +72,7 @@ defineFamily({
   id: 'fanwood', name: 'Fanwoods', habitat: 'canopy', echo: 'ginkgo',
   about: 'Old arms studded with knobbed spurs, each spur holding a few pleated fans of gold tissue. The fans fold and open slowly in time, and the oldest limbs grow stalactites of wood.',
   height: [3, 10], skins: { plain: 5, mottled: 1 }, nouns: ['fan', 'spur', 'gold', 'ginkgo', 'pleat', 'maiden'],
-  genes: { girth: [0.025, 0.045], lean: [0, 0.4], spurs: [0.7, 1.3, 1, 'Spurs', 'cover'], fanSize: [0.05, 0.08, 0.065, 'Fan size', 'cover'],
+  genes: { girth: [0.025, 0.045], lean: [0, 0.4], spurs: [0.7, 1.3, 1, 'Spurs', 'cover'], fanSize: [0.06, 0.095, 0.075, 'Fan size', 'cover'],
     beat: [0.2, 0.5], tempo: [0.1, 0.25], wave: [0.2, 0.6], ring: [0.2, 0.6], run: [0.2, 0.6], veins: [0.3, 0.7], restless: [0.1, 0.4], signal: [0.15, 0.4], spark: [0, 0.2], shy: [0, 1], breath: [0, 0.2] },
   build: fanwood,
 })

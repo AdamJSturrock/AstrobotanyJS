@@ -61,14 +61,14 @@ export function wingseed(ctx, m) {
 }
 
 // ---------- Fanwood ----------
-export const fanLook = r => ({ span: r.range(1.6, 2.6), notch: r.range(0.15, 0.6), pleats: r.int(9, 16), pleat: r.range(0.03, 0.07), wave: r.range(0, 0.06), fans: r.int(3, 6), chichi: r.range(0, 1), seeds: r.range(0, 0.4) })
+export const fanLook = r => ({ span: r.range(1.6, 2.6), notch: r.range(0.15, 0.6), pleats: r.int(9, 16), pleat: r.range(0.03, 0.07), wave: r.range(0, 0.06), fans: r.int(4, 7), chichi: r.range(0.3, 1), seeds: r.range(0, 0.4) })
 
 /** A pleated fan on its petiole: F at the petiole's end, y outwards, z its face. */
 function fan(ctx, m, F, L, o, ph) {
   const pal = ctx.pal, sd = ctx.rng.range(0, 9)
   m.at(F, L)
   surface(m, ctx.k(22, 10), ctx.k(7, 4), (u, v) => { const th = (u - 0.5) * o.span, e = 1 - o.notch * Math.exp(-th * th * 40) + o.wave * Math.sin(th * 23 + sd), r = v * e, z = o.pleat * v * Math.abs(Math.sin(th * o.pleats)) * 2 + 0.12 * v * v; return [Math.sin(th) * r, Math.cos(th) * r, z] }, {
-    thin: true, paint: (u, v) => { const th = (u - 0.5) * o.span, vein = Math.abs(Math.cos(th * o.pleats * 2)) ** 18, fold = Math.abs(Math.sin(th * o.pleats)); m.flex(0.25, v, ph + u * 0.1).skin(0.85, 0.5, 0.15).ink(mixc(pal.discAt(0.25 + v * 0.6), pal.rim, smooth(0.85, 1, v) * 0.6), 0.65 + 0.35 * fold).glow(pal.glow, vein * v * 0.5 * ctx.lit) },
+    thin: true, paint: (u, v) => { const th = (u - 0.5) * o.span, vein = Math.abs(Math.cos(th * o.pleats * 2)) ** 18, fold = Math.abs(Math.sin(th * o.pleats)); m.flex(0.25, v, ph + u * 0.1).skin(0.85, 0.5, 0.15).ink(mixc(pal.discAt(0.25 + v * 0.6), pal.rim, smooth(0.85, 1, v) * 0.6), 0.65 + 0.35 * fold).glow(pal.glow, (vein * v * 0.7 + smooth(0.9, 1, v) * 0.3) * ctx.lit) },
   })
   m.at()
 }
@@ -85,10 +85,10 @@ export function fanwood(ctx, m) {
   }
   const sk = G.done(); bark(ctx, m, sk, { ridges: 9, deep: 0.08 })
   // Old limbs grow stalactites of wood from their undersides.
-  if (plan === 'broad' || plan === 'pendulous') for (const l of sk.limbs) { if (l.depth !== 1 || !rng.chance(o.chichi)) continue; const f = G.at(l, rng.range(0.15, 0.45)), len = Math.min(f.p[1] * 0.7, H * rng.range(0.07, 0.2)); m.at(); limbTube(ctx, m, limbOf(arcPts(mad(f.p, DOWN, f.r * 0.5), DOWN, len, 8, { wob: 0.05, q: f.len }), { r0: f.r * 0.7, r1: f.r * 0.15, f0: f.len / sk.length, f1: f.len / sk.length + 0.05, ph: f.phase, taper: 0.7 }), { sides: 10, section: (a, t) => 1 + 0.2 * noise(Math.cos(a) * 2, t * 6, f.len * 9), color: (t, T) => shade(pal.stemAt(0.35), 0.9 + t * 0.2) }) }
+  if (plan === 'broad' || plan === 'pendulous') for (const l of sk.limbs) { if (l.depth !== 1 || !rng.chance(o.chichi)) continue; const f = G.at(l, rng.range(0.15, 0.45)), len = Math.min(f.p[1] * 0.7, H * rng.range(0.1, 0.24)); m.at(); limbTube(ctx, m, limbOf(arcPts(mad(f.p, DOWN, f.r * 0.5), DOWN, len, 8, { wob: 0.05, q: f.len }), { r0: f.r * 0.85, r1: f.r * 0.15, f0: f.len / sk.length, f1: f.len / sk.length + 0.05, ph: f.phase, taper: 0.7 }), { sides: 10, section: (a, t) => 1 + 0.2 * noise(Math.cos(a) * 2, t * 6, f.len * 9), color: (t, T) => shade(pal.stemAt(0.35), 0.9 + t * 0.2) }) }
   // Spurs: knobbed stubs ringed with old scars, each holding a little bunch of fans.
   const spurs = []; for (const l of sk.limbs) if (l.depth) l.nodes.forEach((q, i) => { if (i > 1 && i % 2 === 0) spurs.push({ l, q, i }) })
-  const want = ctx.count(Math.round(80 * g.spurs)), step = Math.max(1, spurs.length / want), L = H * g.fanSize
+  const want = ctx.count(Math.round(95 * g.spurs)), step = Math.max(1, spurs.length / want), L = H * g.fanSize
   for (let f = rng.range(0, step); f < spurs.length; f += step) {
     const { l, q, i } = spurs[Math.floor(f)], dir = norm(sub(q.p, l.nodes[i - 1].p)), side = norm(cross(dir, rng.dir())), sd = norm(add(add(side, [0, 0.9, 0]), mul(dir, 0.3))), sl = H * rng.range(0.012, 0.025), base = mad(q.p, side, q.r * 0.6), tip = mad(base, sd, sl), ph = q.phase + f * 0.013
     m.at().bind(q.flex, q.phase)
