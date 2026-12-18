@@ -69,3 +69,51 @@ test('the shader reads what the core now writes', () => {
   for (const k of ['still', 'quiet', "attribute('hyper'", 'turn4Node']) assert.ok(src.includes(k), k)
   assert.ok(!/sits = [^\n]*mul\(part\)/.test(src), 'stems ride too'); assert.ok(plant.includes("'root', 'ride', 'rise', 'hyper'"), 'one interleaved buffer carries the fourth dimension')
 })
+
+// ---- The fourth dimension
+import '../src/families/hyper.js'
+import { FAMILIES, resolve } from '../src/index.js'
+import { hyperOf, turn4 } from '../src/motion.js'
+const HYPER = ['tesseroot', 'swellstar', 'cliffordine', 'linkwreath']
+const turning = (family, seed, genes = {}) => grow({ family, seed, genes: { ...QUIET, hyper: 1, ...genes } }, { detail: 0.3 })
+
+test('a four-dimensional head turns through the fourth dimension and comes back', () => {
+  const m = turning('tesseroot', 300), turned = i => !!hyperOf(m, i), rest = at(m, 0), period = 20 * Math.PI / 0.55 // both turns whole: the first ten times, the roll three
+  for (let i = 0; i < m.count; i++) assert.ok(moved(m, rest, i) < 1e-6, 'at rest it is where it was drawn')
+  const Q = at(m, 3), far = Math.max(...Array.from({ length: m.count }, (_, i) => turned(i) ? moved(m, Q, i) : 0)), still = Math.max(...Array.from({ length: m.count }, (_, i) => turned(i) ? 0 : moved(m, Q, i)))
+  assert.ok(far > 0.05, `the head turns: ${(far * 100).toFixed(1)}%`); assert.ok(still < 1e-6, 'nothing else does')
+  const back = at(m, period); for (let i = 0; i < m.count; i++) assert.ok(moved(m, back, i) < 2e-4, `back where it began after a whole turn (${i}: ${moved(m, back, i)})`)
+  const calm = grow({ family: 'tesseroot', seed: 300, genes: { ...QUIET, hyper: 0 } }, { detail: 0.3 }); assert.ok(Math.max(...Array.from({ length: calm.count }, (_, i) => moved(calm, at(calm, 3), i))) < 1e-6, 'hyper 0: it does not turn')
+})
+
+test('half a turn takes the inner cube of a tesseract outside', () => {
+  const m = turning('tesseroot', 300), who = { ...CALM, ...m.genome.genes }, half = Math.PI / (who.hyper * 0.55), H = m.height
+  // Corner beads of the far cube (w below zero) are drawn small and near the middle; half a turn later they are larger and further out.
+  let near = 0, out = 0
+  for (let i = 0; i < m.count; i++) { const h = hyperOf(m, i); if (!h || h.w > -0.3 * H * 0.05) continue; const r = pivot(m, i).r, p = [0, 1, 2].map(c => m.position[i * 3 + c]), a = Math.hypot(...p.map((v, c) => v + h.o[c] - r[c])), d = turn4(p, r, h, half, who, m.eye, m.body.s), b = Math.hypot(...p.map((v, c) => v + d[c] + h.o[c] - r[c])); near += a; out += b }
+  assert.ok(near > 0 && out > near * 1.25, `the far cube comes out: ${(out / near).toFixed(2)}x as far from the middle`)
+})
+
+test('a swellstar ball shrinks to a point and swells back as it turns out of our space', () => {
+  const m = turning('swellstar', 300), H = m.height, balls = new Map()
+  // Each ball's vertices hang from one anchor; its size is their mean distance from their middle.
+  for (let i = 0; i < m.count; i++) { const h = hyperOf(m, i); if (h?.mode !== 2) continue; const k = [0, 1, 2].map(c => Math.round((m.position[i * 3 + c] + h.o[c]) / H * 200)).join(); (balls.get(k) ?? balls.set(k, []).get(k)).push(i) }
+  const size = (Q, list) => { const mid = [0, 1, 2].map(c => list.reduce((a, i) => a + Q[i * 3 + c], 0) / list.length); return list.reduce((a, i) => a + Math.hypot(...[0, 1, 2].map(c => Q[i * 3 + c] - mid[c])), 0) / list.length }
+  const big = [...balls.values()].filter(l => l.length > 20), rest = big.map(l => size(m.position, l)); let least = Infinity, most = 0
+  for (let t = 0.5; t < 12; t += 0.5) { const Q = at(m, t); big.forEach((l, b) => { const r = size(Q, l) / rest[b]; least = Math.min(least, r); most = Math.max(most, r) }) }
+  assert.ok(big.length >= 5, `${big.length} balls`); assert.ok(least < 0.25, `a ball nearly vanishes: down to ${(least * 100).toFixed(0)}% of its size`); assert.ok(most > 0.98, 'and is whole again')
+})
+
+test('four-dimensional heads stay on their stalks while they turn, breathe, beat and sway', () => {
+  for (const family of HYPER) for (const seed of [300, 317]) {
+    const r = tears(grow({ family, seed }, { detail: 0.3 }))
+    for (const k of ['turning', 'breathing', 'beating', 'swaying']) assert.ok(r.by[k] < 0.03, `${family} ${seed} ${k}: ${(r.by[k] * 100).toFixed(1)}%`)
+  }
+})
+
+test('only the four-dimensional families carry the hyper gene', () => {
+  assert.equal(CALM.hyper, 0)
+  for (const f of FAMILIES.values()) assert.equal(!!f.genes.hyper, HYPER.includes(f.id), f.id)
+  for (let s = 0; s < 40; s++) { const g = resolve({ seed: s }); if (!HYPER.includes(g.family)) assert.equal(g.genes.hyper, undefined) }
+  for (const family of HYPER) { const g = resolve({ family, seed: 5 }).genes.hyper; assert.ok(g >= 0.25 && g <= 0.9, `${family} turns at ${g}`) }
+})
