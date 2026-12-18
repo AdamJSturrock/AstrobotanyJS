@@ -126,10 +126,14 @@ defineFamily({
     for (const b of pile(rng, { count: g.arms, spine: place, big: r0, small: r0 * 0.4, tight: 0.96, floor: H * 0.02 })) eggs.push(b)
     stock.roots(ctx, m, foot(W * 0.4))
     const bed = blob(eggs.map(e => ({ p: [e.p[0], Math.max(0, e.p[1] - e.r * 0.62), e.p[2]], r: e.r * 0.8 })), 0.9), o = rng.range(0, 99)
+    // Bed and eggs are one body: every point beats, swells and closes about the ground under it, so packed eggs never slide through
+    // each other or the bed. The seedlings' crowns keep their own motion.
+    const crowns = []; ride(m, (p, i) => crowns.some(([a, b]) => i >= a && i < b) ? null : [H * 0.05, clamp(p[1] / H), 0.2, [p[0] * 0.8, 0, p[2] * 0.8], 0.03, 0.2], () => {
     implicit(m.at(), { ...bed, cell: r0 / (ctx.detail > 0.6 ? 7 : 4), write(x, y, z, nx, ny) { const k = fbm(x / r0 * 2 + o, y / r0 * 2, z / r0 * 2, 3); m.root([x * 0.8, 0, z * 0.8], [0, 1, 0], false).bind(0.02, 0.2).flex(0).skin(0.55, 0.85).ink(ctx.mark(pal.stemAt(clamp(0.35 + y / H * 0.8 + k * 0.5)), [x, y, z], 0.3), 0.45 + 0.55 * smooth(-0.6, 0.8, ny)).glow(pal.glow, smooth(0.1, 0.45, k) * 0.25 * ctx.lit) } })
     eggs.forEach((e, i) => { const out = norm(add(sub(e.p, [0, -H * 0.3, 0]), mul(rng.dir(), H * 0.1))), ph = i * 0.31; m.at().bind(0.05, ph); if (rng.chance(g.hatched)) { // an open cup and what came out of it
       m.at(frame(e.p, out), e.r); const lobes = rng.int(4, 6); surface(m, ctx.k(30, 12), ctx.k(12, 6), (u, v) => { const a = u * TAU, b = v * Math.PI * (0.56 + 0.16 * Math.cos(a * lobes)), k = 1 + 0.35 * v ** 4; return [Math.cos(a) * Math.sin(b) * k, -Math.cos(b), Math.sin(a) * Math.sin(b) * k] }, { loop: true, thin: true, paint: (u, v) => m.flex(0.06, v, ph).skin(0.85, 0.9, 0.2).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow, v ** 6 * 0.6 * ctx.lit) })
-      m.bind(0.1, ph); crown({ ...ctx, rng }, m, frame(mad(e.p, out, -e.r * 0.2), out), e.r * 0.62, crownOptions(rng, { ...g, tendrils: 9, tendrilLength: 2.4 }, { depth: 1.3, stalk: 0.1, rimSize: 0.07, rimCover: 0.5, ribs: 20, inner: 0, clear: false, centre: rng.pick(['dome', 'pistil', 'pearl']) })) } else { embryo(ctx, m, e.p, e.r * 0.8, rng.next(), ph, { hold: mad(e.p, out, -e.r), axis: out }); ball(ctx, m, e.p, e.r, out, { clear: true, tone: 0.6, glow: 0.25, seed: ph, dent: rng.range(-0.06, 0.1) }) } })
+      m.bind(0.1, ph); const c0 = m.n; crown({ ...ctx, rng }, m, frame(mad(e.p, out, -e.r * 0.2), out), e.r * 0.62, crownOptions(rng, { ...g, tendrils: 9, tendrilLength: 2.4 }, { depth: 1.3, stalk: 0.1, rimSize: 0.07, rimCover: 0.5, ribs: 20, inner: 0, clear: false, centre: rng.pick(['dome', 'pistil', 'pearl']) })); crowns.push([c0, m.n]) } else { embryo(ctx, m, e.p, e.r * 0.8, rng.next(), ph, { hold: mad(e.p, out, -e.r), axis: out }); ball(ctx, m, e.p, e.r, out, { clear: true, tone: 0.6, glow: 0.25, seed: ph, dent: rng.range(-0.06, 0.1) }) } })
+    })
   },
 })
 
