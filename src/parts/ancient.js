@@ -411,7 +411,7 @@ export function strobilus(ctx, m, f, R, { hang = true, length = 3.2, phase = 0 }
     const sc = (0.3 + 0.24 * Math.sin(Math.PI * t)) * (1 - t * 0.25)
     const p = [Math.cos(a) * rCore, t * length, Math.sin(a) * rCore]
     const out = norm([Math.cos(a) * 0.78, 0.62 - t * 0.15, Math.sin(a) * 0.78])
-    turned(m, p, out, sc, [[0.65, 0], [0.95, 0.55], [0.75, 1.15], [0.28, 1.75], [0, 2.2]], {
+    turned(m, p, out, sc, [[0, -0.25], [0.65, 0], [0.95, 0.55], [0.75, 1.15], [0.28, 1.75], [0, 2.2]], { // closed underneath, where it leaves the core
       sides: 4, section: ang => 0.45 + 0.75 * Math.abs(Math.cos(ang)),
       paint: v => {
         const c = pal.backAt(clamp(0.18 + t * 0.45 + v * 0.42))
@@ -742,7 +742,8 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
   m.at().bind(flex, phase)
   const tine = (p0, d0, segL, wStart, wEnd, al0, al1, ph, bright) => {
     const nv = ctx.detail > 0.35 ? 3 : 2, side = perp(d0)
-    m.root(p0, d0, true); m.held = true
+    // Every tine of a whorl grows from the node itself, so forks never ride a neighbouring stem: the whorl moves as one.
+    m.anchor(f.o, f.y); m.held = true
     surface(m, 1, nv, (u, v) => {
       const s = (u - 0.5) * 2, w = mix(wStart, wEnd, v)
       const q = mad(p0, d0, v * segL), bend = mul(drift, v * v * segL * 0.14)
@@ -778,9 +779,11 @@ export function forkedWhorl(ctx, m, f, rStem, L, count, { flex = 0.5, phase = 0,
   }
   if (pearl) {
     const a = rng.range(0, TAU), out = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
+    m.anchor(f.o, f.y); m.held = true
     turned(m, mad(f.o, out, rStem * 1.1), norm(add(out, f.y)), L * 0.085, PROFILES.ball, {
       sides: ctx.sides(7), paint: v => m.flex(L * 0.18, 0.25, phase).skin(0.9, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, (0.45 + 0.5 * v) * ctx.lit),
     })
+    m.held = false
   }
   m.at()
 }

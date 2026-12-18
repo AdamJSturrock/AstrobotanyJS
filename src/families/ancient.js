@@ -504,7 +504,8 @@ defineFamily({
     const baseCount = kind === 'cascade' ? Math.max(3, Math.round(nStems * 0.55)) : nStems
     for (let i = 0; i < baseCount; i++) {
       const a = i * GOLDEN + rng.range(-0.2, 0.2), q = Math.sqrt((i + 0.4) / baseCount)
-      const foot = kind === 'ribbon' ? [Math.cos(a) * q * H * 0.14 - drift[0] * H * 0.25, H * 0.02, Math.sin(a) * q * H * 0.14 - drift[2] * H * 0.25] : [Math.cos(a) * q * H * 0.09, H * 0.01, Math.sin(a) * q * H * 0.09]
+      // Every stem stands in the soil, not just above it.
+      const foot = kind === 'ribbon' ? [Math.cos(a) * q * H * 0.14 - drift[0] * H * 0.25, -r0 * 0.3, Math.sin(a) * q * H * 0.14 - drift[2] * H * 0.25] : [Math.cos(a) * q * H * 0.09, -r0 * 0.3, Math.sin(a) * q * H * 0.09]
       const lean = q * mix(0.25, 0.85, g.spread)
       const d0 = norm(add([Math.cos(a) * lean, 1, Math.sin(a) * lean], mul(drift, kind === 'ribbon' ? 0.9 : 0.25)))
       growStem(foot, d0, H * mix(1.06, 0.62, q) * rng.range(0.84, 1.15), r0 * mix(1.15, 0.75, q), 0, i / baseCount, 0)
