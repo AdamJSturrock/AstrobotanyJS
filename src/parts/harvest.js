@@ -22,6 +22,11 @@ export const onTip = (base, L, A, ph, more = 0.5) => p => [A * (1 + more * clamp
 export const onSide = (base, L, A, t0, ph, k = 0.7) => p => [A, t0 + (1 - t0) * k * clamp(dist(p, base) / L), ph]
 /** Paint for things people made (posts, wires, pots): the pivot is the point itself, so they never sway, grow or wilt. */
 export const made = (m, p) => m.root(p, [0, 1, 0], false).bind(0, 0).flex(0)
+/**
+ * For a tube along frames fs: pin(t) makes the ring at t a stem that pivots on its own middle. A stalk built this way swells
+ * with the plant but never squeezes or stretches like a head, so what sits on its end stays there. Call it first in paint.
+ */
+export const spine = (m, fs) => { const n = fs.length - 1; return t => { let lo = 0, hi = n; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (fs[k].t <= t) lo = k; else hi = k } return m.root((t - fs[lo].t <= fs[hi].t - t ? fs[lo] : fs[hi]).o, [0, 1, 0], false) } }
 
 /**
  * A stalk or cane along pts. Its own swing is amp at the top, so the whole stalk bends rather than only leaning.
