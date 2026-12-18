@@ -303,7 +303,7 @@ defineFamily({
       const N = pts.length - 1, n = ctx.count(Math.round(80 * g.plumeSize)) + 8, from = 0.55, size = H * 0.05 * g.plumeSize
       for (let i = 0; i < n; i++) {
         const t = mix(from, 0.99, i / n), j = Math.min(N - 1, Math.round(t * N)), q = pts[j], tan = norm(sub(pts[j + 1], q)), x = perp(tan), b = i * GOLDEN * 2, out2 = norm(add(add(mul(x, Math.cos(b)), mul(cross(tan, x), Math.sin(b))), mul(tan, 1.4))), l = size * (1.3 - (t - from) / (1 - from) * 0.8) * rng.range(0.7, 1.1), e = mad(q, out2, l), fl = mix(0.05, 1, t)
-        pin(m, q, tan).bind(fl, ph).flex(l * 0.6, 0, ph + i * 0.02); turned(m, q, out2, l / 40, [[0, 0], [1, 1], [0.6, 40]], { sides: 3, paint: v => m.flex(l * 0.6, v * 0.8, ph + i * 0.02).skin(0.6, 0.5).ink(pal.threadAt(0.2 + v * 0.6)).glow() })
+        pin(m, q, tan).bind(fl, ph).flex(l * 0.6, 0, ph + i * 0.02); turned(m, q, out2, l / 40, [[0, 0], [1, 1], [0.6, 40], [0, 41]], { sides: 3, paint: v => m.flex(l * 0.6, v * 0.8, ph + i * 0.02).skin(0.6, 0.5).ink(pal.threadAt(0.2 + v * 0.6)).glow() })
         m.flex(l * 0.6, 1, ph + i * 0.02).glass(); turned(m, mad(e, out2, -l * 0.05), out2, l * 0.11, [[0, -0.05], ...PROFILES.drop], { sides: ctx.sides(6), paint: v => m.skin(0.9, 1, 0.4).ink(mix3(pal.disc, pal.rim, v)).glow(pal.glow, 0.15 * ctx.lit) })
         m.glass(false); turned(m, e, out2, l * 0.028, PROFILES.ball, { sides: 3, paint: () => m.skin(0.6, 0.9).ink(pal.tip).glow(pal.glow2, 0.6 * ctx.lit) }); m.held = false
       }

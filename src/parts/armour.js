@@ -45,13 +45,8 @@ function renormal(m, mark) {
 
 /** Every closed end in the mesh (a ring of points drawn together: the tip of a tube, a spine, a nub) is drawn out to a point and curled. */
 function points(c, m, S, K, mark) {
-  const P = m.posA, R = m.rootA, n = mark.length, H = c.height, cell = H * 0.015, key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
-  let heads = null // where the parts are, so a stem tip with a head on it is left alone
-  const crowded = (p, r) => {
-    if (!heads) { heads = new Set(); for (let i = 0; i < n; i += 2) if (R[i * 7 + 6]) heads.add(key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])) }
-    for (let x = p[0] - r; x <= p[0] + r + cell; x += cell) for (let y = p[1] - r; y <= p[1] + r + cell; y += cell) for (let z = p[2] - r; z <= p[2] + r + cell; z += cell) if (heads.has(key(x, y, z))) return true
-    return false
-  }
+  const P = m.posA, R = m.rootA, n = mark.length, H = c.height, found = []
+  // First find every tip and how it would change; nothing moves yet.
   const tip = (b, s) => {
     const pole = at(m, b), part = R[b * 7 + 6], rings = []
     for (let d = 1; d <= 8; d++) {
@@ -70,17 +65,9 @@ function points(c, m, S, K, mark) {
     const axis = norm(sub(pole, top.c)), piv = [R[b * 7], R[b * 7 + 1], R[b * 7 + 2]]
     if (part && dist(pole, piv) < dist(top.c, piv)) return // it points back at its own pivot: the floor of a cup
     const ext = Math.min(S * 2.4 * top.r, H * 0.04)
-    if (!part && crowded(mad(pole, axis, ext * 0.5), top.r * 2.5 + ext)) return
-    let bend = sub([0, -1, 0], mul(axis, -axis[1]))
-    if (len(bend) < 0.3) { const o = [pole[0], 0, pole[2]]; bend = sub(o, mul(axis, dot(o, axis))); if (len(bend) < 1e-6) bend = perp(axis) }
-    bend = norm(bend)
-    const tp = mad(pole, axis, ext), hD = dot(sub(tp, top.c), axis), move = (w) => add(mul(bend, hD * K * 0.65 * w * w), mul(axis, -hD * K * 0.3 * w ** 3))
-    for (let d = 0; d < D; d++) {
-      const q = rings[d], hd = dot(sub(tp, q.c), axis), k = mix(q.r, top.r * hd / hD, S) / q.r, off = move(1 - hd / hD)
-      for (let j = 0; j < s; j++) { const i = q.st + j, rel = sub(at(m, i), q.c), ax = mul(axis, dot(rel, axis)); put(m, i, add(add(q.c, ax), add(mul(sub(rel, ax), k), off))); mark[i] = 1 }
-    }
-    const e = add(tp, move(1)); for (let j = 0; j < s; j++) { put(m, b + j, e); mark[b + j] = 1 }
+    found.push({ b, s, D, rings, top, axis, pole, ext, reach: top.r * 1.6 + ext + hD0(top, pole) * K * 0.7, lo: rings[rings.length - 1].st })
   }
+  const hD0 = (top, pole) => dist(pole, top.c)
   // Runs of one point repeated: closed ends. Only those a triangle joins to the ring just before them are tips of what came before.
   const runs = [], run = new Int32Array(n)
   for (let i = 0; i < n - 2;) {
@@ -92,6 +79,28 @@ function points(c, m, S, K, mark) {
   const joined = new Uint8Array(runs.length / 2 + 1)
   for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const x = L[t + e], k = run[x]; if (!k || joined[k]) continue; const b = runs[k * 2 - 2], s = runs[k * 2 - 1]; for (let f = 1; f < 3; f++) { const y = L[t + (e + f) % 3]; if (y >= b - s && y < b) joined[k] = 1 } }
   for (let k = 1; k <= runs.length / 2; k++) if (joined[k]) tip(runs[k * 2 - 2], runs[k * 2 - 1])
+  if (!found.length) return
+  // A tip that anything else touches (a head on a stem end, a drop hanging from a spout) is left as it is, so nothing comes loose.
+  const cell = Math.min(H * 0.08, Math.max(H * 0.01, found.reduce((q, f) => Math.max(q, f.reach), 0))), grid = new Map(), hk = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
+  found.forEach((f, i) => { const k = hk(Math.floor(f.pole[0] / cell), Math.floor(f.pole[1] / cell), Math.floor(f.pole[2] / cell)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i) })
+  const touched = new Uint8Array(found.length)
+  for (let v = 0; v < n; v++) {
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const l = grid.get(hk(cx + i, cy + j, cz + k)); if (l) for (const q of l) { const f = found[q]; if (touched[q] || (v >= f.lo && v < f.b + f.s)) continue; if (Math.hypot(x - f.pole[0], y - f.pole[1], z - f.pole[2]) < f.reach) touched[q] = 1 } }
+  }
+  found.forEach((f, q) => {
+    if (touched[q]) return
+    const { b, s, D, rings, top, axis, pole, ext } = f
+    let bend = sub([0, -1, 0], mul(axis, -axis[1]))
+    if (len(bend) < 0.3) { const o = [pole[0], 0, pole[2]]; bend = sub(o, mul(axis, dot(o, axis))); if (len(bend) < 1e-6) bend = perp(axis) }
+    bend = norm(bend)
+    const tp = mad(pole, axis, ext), hD = dot(sub(tp, top.c), axis), move = w => add(mul(bend, hD * K * 0.65 * w * w), mul(axis, -hD * K * 0.3 * w ** 3))
+    for (let d = 0; d < D; d++) {
+      const r = rings[d], hd = dot(sub(tp, r.c), axis), k = mix(r.r, top.r * hd / hD, S) / r.r, off = move(1 - hd / hD)
+      for (let j = 0; j < s; j++) { const i = r.st + j, rel = sub(at(m, i), r.c), ax = mul(axis, dot(rel, axis)); put(m, i, add(add(r.c, ax), add(mul(sub(rel, ax), k), off))); mark[i] = 1 }
+    }
+    const e = add(tp, move(1)); for (let j = 0; j < s; j++) { put(m, b + j, e); mark[b + j] = 1 }
+  })
 }
 
 /** Leaves, petals and fins: the far end of every long sheet is drawn to a point and curled down. */
