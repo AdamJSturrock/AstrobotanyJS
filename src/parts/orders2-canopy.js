@@ -134,9 +134,10 @@ function wheel(ctx, m, F, R, o, flex0) {
 function stack(ctx, m, p, d, R, o, q, ph) {
   const pal = ctx.pal, rng = ctx.rng, n = Math.max(1, o.stack - (o.crowded ? 1 : 0)), sp = R * 0.55, top = mad(p, d, sp * (n - 0.4))
   m.at().bind(q.flex, q.phase); limbTube(ctx, m, limbOf([p, mad(p, d, sp * n * 0.5), top], { r0: R * 0.06, r1: R * 0.035, f0: q.flex, f1: q.flex + 0.04, ph: q.phase }), { sides: 7, dense: 2 })
+  // The whorl of leaves under the stack shares one pivot, so their crossing bases beat as one.
   for (let k = 0, kk = Math.max(3, Math.round(o.leaves * Math.max(0.5, Math.sqrt(ctx.detail)))); k < kk; k++) {
     const a = k / kk * TAU + rng.range(-0.2, 0.2), e = norm(add(out(a, 1.25), mul(d, 0.1))), L = R * rng.range(1.1, 1.5), pts = arcPts(mad(p, d, -R * 0.1), e, L, ctx.k(9, 4), { axis: across(a), turn: -0.6 })
-    m.at().root(p, e).bind(q.flex, q.phase); blade(ctx, m, pts, UP, v => L * 0.2 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) ** 0.8 * (1 + 0.06 * Math.sin(v * 40)), { cup: 0.2, veins: 8, flex: L * 0.12, phase: ph + k / kk, glow: 0.3, soft: 0.45, along: [0.2, 1] })
+    m.at().root(p, d).bind(q.flex, q.phase); blade(ctx, m, pts, UP, v => L * 0.2 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) ** 0.8 * (1 + 0.06 * Math.sin(v * 40)), { cup: 0.2, veins: 8, flex: L * 0.12, phase: ph + k / kk, glow: 0.3, soft: 0.45, along: [0.2, 1] })
   }
   for (let i = 0; i < n; i++) { m.bind(q.flex + 0.04, q.phase); wheel(ctx, m, frame(mad(p, d, sp * (i + 0.3)), d), R * (1 - i * 0.18), o, q.flex) }
 }
