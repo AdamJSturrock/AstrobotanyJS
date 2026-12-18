@@ -9,18 +9,18 @@ canvas { display: block; width: 100%; height: 100% }
 
 .word { position: absolute; left: 50%; bottom: 11%; white-space: nowrap; font-weight: 300; font-size: 2.3vw; letter-spacing: var(--track); text-transform: uppercase;
   text-shadow: 0 0 1.2vw rgba(0, 0, 0, 0.55), 0 0 0.2vw rgba(0, 0, 0, 0.5) }
-.word.big { bottom: auto; top: 44%; font-size: 4.6vw; font-weight: 200; letter-spacing: 0.22em }
+.word.big { bottom: auto; top: 8%; font-size: 4.6vw; font-weight: 200; letter-spacing: 0.22em }
 .place { position: absolute; left: 3.2vw !important; bottom: 3vw; transform: none !important; font-size: 1vw; font-weight: 500; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.85; text-shadow: 0 0 0.6vw rgba(0, 0, 0, 0.6) }
 .logo { position: absolute; left: 50%; top: 50%; margin-top: -4.8vw }
-.logo img { display: block; width: 40vw; height: auto }
-.logo.end { top: 40% }
-.url { position: absolute; left: 50%; top: 58%; font-size: 1.35vw; font-weight: 400; letter-spacing: 0.18em; color: #bfeff0; text-shadow: 0 0 1vw rgba(0, 0, 0, 0.7) }
+.logo img { display: block; width: 50vw; height: auto }
+.logo.end { top: 24% }
+.url { position: absolute; left: 50%; top: 37%; font-size: 1.35vw; font-weight: 400; letter-spacing: 0.18em; color: #bfeff0; text-shadow: 0 0 1vw rgba(0, 0, 0, 0.7) }
 
-#hud { padding: 3vw 3.4vw; font: 500 0.95vw/1.75 "SF Mono", Menlo, monospace; letter-spacing: 0.12em; color: var(--teal); text-shadow: 0 0 0.6vw rgba(0, 0, 0, 0.6) }
+#hud { padding: 3vw 3.4vw; font: 500 1.2vw/1.75 "SF Mono", Menlo, monospace; letter-spacing: 0.12em; color: var(--teal); text-shadow: 0 0 0.6vw rgba(0, 0, 0, 0.6) }
 #hud .genome { position: absolute; left: 6vw; top: 30%; font-size: 1.25vw; color: #cfe }
 #hud .genome div { opacity: 0.55; white-space: nowrap }
 #hud .genome div.on { opacity: 1; color: var(--teal) }
 #hud .genome span { display: inline-block; width: 9em; color: #7a9; letter-spacing: 0.2em }
 #hud .count { position: absolute; right: 3.4vw; bottom: 3vw; font-size: 1.1vw; color: #eef3ff; letter-spacing: 0.3em; text-transform: uppercase }
-.label { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font: 400 0.95vw/1.4 "SF Mono", Menlo, monospace; letter-spacing: 0.1em; color: #e8eef0; text-shadow: 0 0 0.5vw rgba(0, 0, 0, 0.8) }
+.label { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font: 400 1.25vw/1.4 "SF Mono", Menlo, monospace; letter-spacing: 0.1em; color: #e8eef0; text-shadow: 0 0 0.5vw rgba(0, 0, 0, 0.8) }
 .label b { color: var(--teal); font-weight: 600 }

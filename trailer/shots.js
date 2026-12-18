@@ -67,15 +67,15 @@ export const SHOTS = [
       const r = room(ctx, LOOKS.night, { floor: 14, size: 6, fov: 32 }), p = plant(ctx, resolve({ family: 'netwood', seed: 25 }), { detail: 0.6, height: 4.2 })
       const seed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshStandardNodeMaterial({ color: '#000' })), heat = uniform(0)
       seed.material.emissiveNode = color('#7ff7ff').mul(heat); seed.position.y = 0.05
-      const dust = motes(220, [10, 5, 10], [0, 0, 0], '#7ff7ff', 0.012)
+      const dust = motes(140, [12, 6, 12], [0, 0, 0], '#7ff7ff', 0.005, 1.2)
       r.scene.add(p, seed, dust); const f = finish(r.scene, r.camera, { bloom: 0.8, dof: [3, 2.5, 1.2] })
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { glow: lerp(1.6, 2.8, span(lt, 1, 4)), exposure: 1.1, time: 40 + lt })
         const a = outCubic(span(lt, 0.7, 4.4)); setAge(p, Math.max(0.001, a))
-        heat.value = lt < 0.7 ? 2 + 6 * smooth(lt / 0.7) : 8 * (1 - smooth(span(lt, 0.7, 1.3)))
-        seed.scale.setScalar(1 + 3 * smooth(span(lt, 0.3, 0.8)) * (1 - span(lt, 0.8, 1.3)))
+        heat.value = lt < 0.7 ? 1.5 + 3 * smooth(lt / 0.7) : 4.5 * (1 - smooth(span(lt, 0.7, 1.3)))
+        seed.scale.setScalar(0.6 + 1.2 * smooth(span(lt, 0.3, 0.8)) * (1 - span(lt, 0.8, 1.3)))
         dust.update(lt + 40)
-        const k = smoother(span(lt, 0.2, 5.8)); aim(r.camera, { p: [0.4, 0.25, 2.2], at: [0, 0.15, 0], fov: 34 }, { p: [2.4, 2.6, 9.5], at: [0, 2.3, 0], fov: 32 }, k)
+        const k = smoother(span(lt, 0.2, 5.8)); aim(r.camera, { p: [0.4, 0.25, 2.2], at: [0, 0.15, 0], fov: 34 }, { p: [3.2, 3.4, 15.5], at: [0, 2.6, 0], fov: 32 }, k)
         f.u.focus.value = r.camera.position.distanceTo(new THREE.Vector3(0, lerp(0.15, 2, k), 0))
       } }
     },
@@ -92,7 +92,7 @@ export const SHOTS = [
       const picks = [['jellybell', 'Ocean world'], ['crownfire', 'Lava world'], ['spiralrose', 'Blue star meadow'], ['fractalhead', 'Second Earth'], ['klein', 'Carbon world'], ['tallycoral', 'Ocean world'],
         ['rimewood', 'Ice moon'], ['eyebloom', 'Red dwarf jungle'], ['magmalily', 'Lava world'], ['kinrainboweucalyptus', 'Second Earth'], ['threadcity', 'Sulphur vents'], ['toruswort', 'Low-gravity moss moon'],
         ['skybell', 'Gas giant skies'], ['prismbloom', 'Copper desert'], ['heartbulb', 'Red dwarf jungle'], ['spirograph', 'Blue star meadow'], ['starburst', 'Copper desert'], ['geyserhorn', 'Sulphur vents']]
-      const r = room(ctx, LOOKS.studio, { floor: 8, size: 3, fov: 28 }), cuts = picks.map(([fam, planet], i) => {
+      const r = room(ctx, LOOKS.studio, { floor: 24, size: 3, fov: 28 }), cuts = picks.map(([fam, planet], i) => {
         const look = lookOf(planet), night = i % 3 === 2, p = plant(ctx, species(planet, 100 + i * 37, fam), { detail: 0.5, height: 2 })
         p.visible = false; r.scene.add(p)
         return { p, night, sky: C(night ? '#070a16' : look.sky), low: C(night ? '#010205' : look.low), ground: C(night ? '#0a0d14' : look.ground), sun: C(look.sun[0]) }
@@ -104,7 +104,7 @@ export const SHOTS = [
         cuts.forEach((x, j) => { x.p.visible = j === i }); c.p.rotation.y = i * 2.1 + lt * 0.5
         r.u.sky.value.copy(c.sky); r.u.low.value.copy(c.low); r.u.ground.value.copy(c.ground); r.sun.color.copy(c.sun); r.sun.intensity = c.night ? 0.5 : 3.2
         r.scene.environmentIntensity = c.night ? 0.08 : 0.55
-        aim(r.camera, { p: [0, 1.05, 5.6], at: [0, 1, 0] }, { p: [0, 1.15, 5.1], at: [0, 1.02, 0] }, u)
+        aim(r.camera, { p: [0, 1.0, 4.5], at: [0, 0.98, 0] }, { p: [0, 1.08, 4.1], at: [0, 1.0, 0] }, u)
       } }
     },
   },
@@ -118,7 +118,7 @@ export const SHOTS = [
       }
       const f = finish(r.scene, r.camera, { bloom: 0.35, dof: [6, 4, 1.5] })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { free: 0, time: 60 + lt })
+        reset(ctx.renderer, { free: 0, time: 60 + lt, exposure: 0.9 })
         const k = smooth(lt / 3.5); aim(r.camera, { p: [-7, 1.5, 8.5], at: [-3.5, 0.9, 1] }, { p: [5, 2.4, 8], at: [7, 0.8, 0], fov: 28 }, k)
         f.u.focus.value = 7
       } }
@@ -132,7 +132,7 @@ export const SHOTS = [
       const r = room(ctx, LOOKS.night, { floor: 8, size: 3, fov: 30 })
       r.scene.add(plant(ctx, resolve({ family: 'heartbulb', seed: 2 }), { detail: 0.7, height: 1.2, at: [-0.5, 0, 0.2] }), plant(ctx, resolve({ family: 'lungtree', seed: 4 }), { detail: 0.5, height: 2.1, at: [0.9, 0, -0.6] }))
       const f = finish(r.scene, r.camera, { bloom: 0.9, dof: [3.6, 1.6, 1.5] })
-      return { ...f, camera: r.camera, update(lt) { reset(ctx.renderer, { glow: 2.6, time: 70 + lt, exposure: 1.15 }); orbit(r.camera, [0, 0.8, 0], 4, 1.1, -0.5 + lt * 0.12); f.u.focus.value = 3.8 } }
+      return { ...f, camera: r.camera, update(lt) { reset(ctx.renderer, { glow: 1.5, time: 70 + lt, exposure: 0.95 }); f.u.bloom.value = 0.6; orbit(r.camera, [0, 0.8, 0], 4, 1.1, -0.5 + lt * 0.12); f.u.focus.value = 3.8 } }
     },
   },
   {
@@ -150,14 +150,14 @@ export const SHOTS = [
   {
     id: 'touch', dur: 3, words: [word(0.5, 2.9, 'They feel.')],
     async build(ctx) {
-      const r = room(ctx, LOOKS.dusk, { floor: 8, size: 3, fov: 30 }), g = resolve({ family: 'spiralrose', seed: 5, genes: { shy: 1 } }), p = plant(ctx, g, { detail: 0.8, height: 1.2 })
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 16), new THREE.MeshStandardNodeMaterial({ color: '#000' })); hand.material.emissiveNode = color('#ffe0b0').mul(6)
+      const r = room(ctx, LOOKS.dusk, { floor: 8, size: 3, fov: 30 }), g = resolve({ family: 'spiralrose', seed: 5, genes: { shy: 1, shut: 1, shrink: 1, duck: 1, snap: 1 } }), p = plant(ctx, g, { detail: 0.8, height: 1.2 })
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 16), new THREE.MeshStandardNodeMaterial({ color: '#000' })); hand.material.emissiveNode = color('#ffe0b0').mul(3)
       const light = new THREE.PointLight('#ffd9a0', 0.8, 2, 2); hand.add(light); r.scene.add(p, hand)
       const f = finish(r.scene, r.camera, { bloom: 0.7, dof: [2.6, 1, 1.5] })
       const top = (p.userData.plant.hi[1] * p.scale.y) * 0.8
       return { ...f, camera: r.camera, update(lt) {
         const t = 90 + lt; reset(ctx.renderer, { glow: 1.6, time: t, feel: 0.6 })
-        const reach = smooth(span(lt, 0.2, 1.1)) * (1 - smooth(span(lt, 1.9, 2.8))); hand.position.set(lerp(0.9, 0.12, reach), top + 0.1 - reach * 0.05, lerp(0.6, 0.12, reach))
+        const reach = smooth(span(lt, 0.2, 1.1)) * (1 - smooth(span(lt, 1.9, 2.8))); hand.position.set(lerp(0.9, 0.02, reach), top * lerp(1.15, 0.95, reach), lerp(0.6, 0.06, reach))
         if (lt > 1.0) { world.touch.value.set(hand.position.x, hand.position.y, hand.position.z, 1); world.touchTime.value.set(90 + 1.0, lt > 1.9 ? 90 + 1.9 : 1e9) }
         orbit(r.camera, [0, top * 0.8, 0], 2.6, top * 1.15, 0.35 + lt * 0.05); f.u.focus.value = 2.6
       } }
@@ -167,7 +167,7 @@ export const SHOTS = [
     id: 'hunt', dur: 2.5, words: [word(0.4, 2.4, 'They hunt.')],
     async build(ctx) {
       const r = room(ctx, LOOKS.studio, { floor: 6, size: 2, fov: 28 }), p = plant(ctx, resolve({ family: 'flytrap', seed: 3, genes: { shy: 1 } }), { detail: 0.8, height: 0.8 })
-      const fly = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), new THREE.MeshStandardNodeMaterial({ color: '#000' })); fly.material.emissiveNode = color('#9fffe0').mul(5)
+      const fly = new THREE.Mesh(new THREE.SphereGeometry(0.007, 16, 12), new THREE.MeshStandardNodeMaterial({ color: '#000' })); fly.material.emissiveNode = color('#9fffe0').mul(3)
       r.scene.add(p, fly); const f = finish(r.scene, r.camera, { bloom: 0.6, dof: [1.8, 0.6, 1.8] }), top = p.userData.plant.hi[1] * p.scale.y
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { glow: 1.4, time: 100 + lt, feel: 0.5 })
@@ -180,9 +180,9 @@ export const SHOTS = [
   {
     id: 'seasons', dur: 4, words: [word(0.4, 3.9, 'They turn with the year.')],
     async build(ctx) {
-      const r = room(ctx, LOOKS.dusk, { floor: 14, size: 7, fov: 32 }), p = plant(ctx, resolve({ family: 'kinsugarmaple', seed: 3 }), { detail: 0.5, height: 5 })
+      const r = room(ctx, LOOKS.dusk, { floor: 14, size: 7, fov: 32 }), p = plant(ctx, resolve({ family: 'kincherrybloom', seed: 3 }), { detail: 0.5, height: 5 })
       r.scene.add(p); const f = finish(r.scene, r.camera, { bloom: 0.5, dof: [11, 6, 1] })
-      return { ...f, camera: r.camera, update(lt) { reset(ctx.renderer, { glow: 1.4, time: 110 + lt }); setSeason(4 * smooth(lt / 4) % 4); orbit(r.camera, [0, 2.4, 0], 11, 2, 0.8 + lt * 0.18); f.u.focus.value = 11 } }
+      return { ...f, camera: r.camera, update(lt) { reset(ctx.renderer, { glow: 1.4, time: 110 + lt }); setSeason(4 * smooth(lt / 4) % 4); orbit(r.camera, [0, 2.5, 0], 7.6, 1.9, 0.8 + lt * 0.18); f.u.focus.value = 7.6 } }
     },
   },
   {
@@ -194,9 +194,9 @@ export const SHOTS = [
       const f = finish(r.scene, r.camera, { bloom: 0.4 })
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { time: 120 + lt })
-        const grown = outCubic(span(lt, 0, 1.1)), i = Math.min(stages.length - 1, Math.floor(span(lt, 1.5, 3.4) * stages.length))
+        const grown = outCubic(span(lt, 0, 1.1)) * 0.98 + 0.02, i = Math.min(stages.length - 1, Math.floor(span(lt, 1.5, 3.4) * stages.length))
         meshes.forEach((m, j) => { m.visible = j === i }); setAge(meshes[i], i ? 1 : Math.max(0.001, grown))
-        aim(r.camera, { p: [0, 1.4, 7.8], at: [0, 1.4, 0] }, { p: [0, 1.3, 7], at: [0, 1.3, 0] }, smooth(lt / 4))
+        aim(r.camera, { p: [0.4, 1.5, 6.4], at: [0, 1.45, 0] }, { p: [0.2, 1.4, 5.6], at: [0, 1.4, 0] }, smooth(lt / 4))
       } }
     },
   },
@@ -238,7 +238,7 @@ export const SHOTS = [
       })
       const f = finish(r.scene, r.camera, { bloom: 0.3 })
       return { ...f, camera: r.camera, update(lt) {
-        reset(ctx.renderer, { time: 20 }); aim(r.camera, { p: [-1.5, 1.6, 6.2], at: [2.2, 0.8, 0] }, { p: [7.5, 1.9, 7.2], at: [7.6, 0.8, 0] }, smooth(lt / 3.5))
+        reset(ctx.renderer, { time: 20 }); aim(r.camera, { p: [-1.5, 1.6, 6.2], at: [2.2, 0.8, 0] }, { p: [9.4, 2, 7.4], at: [9.6, 0.8, 0] }, smooth(lt / 3.5))
         return { labels }
       } }
     },
@@ -270,7 +270,7 @@ export const SHOTS = [
       const labels = [[pa, a], [pb, b], [pc, c]].map(([m, g]) => ({ p: new THREE.Vector3(m.position.x, -0.2, m.position.z), text: g.name.common }))
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { glow: 2.2, time: 140 + lt, free: 0, exposure: 1.1 }); setAge(pc, Math.max(0.001, outCubic(span(lt, 0.3, 1.8))))
-        aim(r.camera, { p: [0, 1.6, 9], at: [0, 1, 0] }, { p: [0, 1.5, 7.8], at: [0, 1.05, 0] }, smooth(lt / 2.5))
+        aim(r.camera, { p: [0, 1.45, 7.4], at: [0, 1, 0] }, { p: [0, 1.35, 6.4], at: [0, 1.05, 0] }, smooth(lt / 2.5))
         return { labels: lt > 0.2 ? labels.map((x, i) => i < 2 || lt > 1.2 ? x : null).filter(Boolean) : [] }
       } }
     },
@@ -280,7 +280,7 @@ export const SHOTS = [
   {
     id: 'field', dur: 8, words: [word(1.2, 3.8, 'Millions of plants.'), word(5.2, 7.9, 'One planet.')],
     async build(ctx) {
-      const name = 'Second Earth', look = lookOf(name), w = look.w, r = room(ctx, { ...look, sun: ['#fff1dc', 3] }, { floor: 60000, size: 100, fov: 40, near: 0.1, far: 120000, fog: [40, 400] })
+      const name = 'Second Earth', look = lookOf(name), w = look.w, r = room(ctx, { ...look, ground: '#3e4a2c', fog: '#9fb8cc', sun: ['#fff1dc', 3] }, { floor: 60000, size: 100, fov: 40, near: 0.1, far: 120000, fog: [40, 400] })
       const { tall, low } = fieldSpecies(w), grown = list => list.map(s => ({ share: s.share, ladders: s.variants.map(g => ladder(g)) })), wide = list => { const v = list.flatMap(s => s.ladders.map(l => l.width)).sort((a, b) => a - b); return v[v.length >> 1] ?? 2 }
       const canopy = grown(tall), under = grown(low)
       const inStand = (spacing, open = true) => { const back = Math.round(42 / spacing); for (let q = 0; q < 256; q++) for (let k = 0; k < 16; k++) { const cx = 256 + Math.round(Math.cos(k / 8 * Math.PI) * q), cz = 256 + Math.round(Math.sin(k / 8 * Math.PI) * q); if (standCpu(cx, cz) > 0.95 && (!open || standCpu(cx, cz + back) < 0.1)) return [(256 - cx) * spacing, (256 - cz) * spacing] } return [0, 0] }
@@ -293,13 +293,13 @@ export const SHOTS = [
       const space = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.01, 100); space.backgroundNode = stars()
       const globe = planetGlobe({ ocean: '#0a2c52', landA: '#' + C(w.ground).multiplyScalar(0.9).getHexString(), landB: '#7f8f5a', glow: '#5fffd8' }); space.add(globe)
       const b = finish(space, cam2, { bloom: 0.7 })
-      const plants = fields.reduce((n, x) => n + x.stats().plants, 0)
+      const sky0 = C(look.sky), space = C('#0a1630'), plants = fields.reduce((n, x) => n + x.stats().plants, 0)
       return { view: a.view, camera: r.camera, update(lt) {
         reset(ctx.renderer, { time: 150 + lt, exposure: 1 })
-        const up = smoother(span(lt, 0.9, 6)), h = 1.7 * Math.pow(4000 / 1.7, up), fwd = lt * 1.2, pitch = lerp(0.05, 1.05, smooth(span(lt, 1, 5.5)))
+        const up = smoother(span(lt, 0.9, 6)), h = 1.7 * Math.pow(900 / 1.7, up), fwd = lt * 1.2, pitch = lerp(0.05, 0.75, smooth(span(lt, 1, 5.5)))
         r.camera.position.set(0, h, 30 - fwd - up * h * 0.5); r.camera.lookAt(0, h - Math.sin(pitch) * 100, r.camera.position.z - Math.cos(pitch) * 100)
         r.camera.near = Math.max(0.1, h * 0.02); r.camera.far = Math.max(2000, h * 40); r.camera.updateProjectionMatrix()
-        r.scene.fog.near = Math.max(40, h * 0.5); r.scene.fog.far = Math.max(420, h * 9)
+        r.scene.fog.near = Math.max(60, h * 1.5); r.scene.fog.far = Math.max(500, h * 14); r.u.sky.value.copy(sky0).lerp(space, up * 0.6)
         for (const x of fields) x.update(r.camera)
         const k = smooth(span(lt, 5.2, 6.4))
         const d = lerp(1.35, 3.1, smoother(span(lt, 5.2, 8))); cam2.position.set(Math.sin(0.5 + lt * 0.04) * d, 0.35 * d, Math.cos(0.5 + lt * 0.04) * d); cam2.lookAt(0, lerp(0.5, 0, smooth(span(lt, 5.2, 7.5))), 0)
@@ -317,17 +317,17 @@ export const SHOTS = [
         if (o.extra) r.scene.add(o.extra(r))
         return { r, f: finish(r.scene, r.camera, { bloom: o.bloom ?? 0.5, dof: [16, 14, 1] }), name, o }
       }
-      const giant = () => { const g = gasGiant(); g.scale.setScalar(900); g.position.set(-500, 300, -1900); return g }
+      const giant = () => { const g = gasGiant(); g.scale.setScalar(500); g.position.set(-700, 380, -2200); return g }
       const cuts = [
-        make('Lava world', { ground: seams(), glow: 1.6, bloom: 0.8, look: { sky: '#3a1410', low: '#120606', ground: '#1c1412' }, from: [16, 3.5, 22], to: [10, 2.6, 14] }),
-        make('Ice moon', { glow: 1.2, look: { env: 0.6 }, from: [-18, 4, 20], to: [-11, 3, 13] }),
-        make('Carbon world', { glow: 1.8, bloom: 0.7, look: { sky: '#2a2c33', low: '#0b0b0e', ground: '#111114' }, from: [14, 2.5, 20], to: [8, 2, 13] }),
-        make('Gas giant skies', { floor: 0, glow: 1.6, fog: [40, 700], extra: giant, from: [-12, 1.5, 22], to: [-6, 3.5, 14] }),
+        make('Lava world', { ground: seams(), glow: 1.6, bloom: 0.8, look: { sky: '#3a1410', low: '#120606', ground: '#1c1412' }, from: [7, 1.6, 10], to: [4.5, 1.3, 6.5] }),
+        make('Ice moon', { glow: 1.2, look: { env: 0.6 }, from: [-7, 2.2, 10], to: [-4.5, 1.8, 6.5] }),
+        make('Carbon world', { glow: 1.8, bloom: 0.7, look: { sky: '#2a2c33', low: '#0b0b0e', ground: '#111114' }, from: [6.5, 1.5, 9.5], to: [4, 1.2, 6] }),
+        make('Gas giant skies', { floor: 0, glow: 1.6, fog: [40, 700], extra: giant, from: [-8, 1.6, 12], to: [-5, 2.2, 7.5] }),
       ]
       return { view: cuts[0].f.view, camera: cuts[0].r.camera, update(lt) {
         const i = Math.min(3, Math.floor(lt / 1.75)), c = cuts[i], k = (lt - i * 1.75) / 1.75
         reset(ctx.renderer, { glow: c.o.glow, time: 160 + lt, exposure: 1 }); T.value = 160 + lt
-        aim(c.r.camera, { p: c.o.from, at: [0, 2, 0] }, { p: c.o.to, at: [0, 2.2, 0] }, smooth(k)); c.f.u.focus.value = c.r.camera.position.length()
+        aim(c.r.camera, { p: c.o.from, at: [0, 1, 0] }, { p: c.o.to, at: [0, 1.1, 0] }, smooth(k)); c.f.u.focus.value = c.r.camera.position.length()
         return { view: c.f.view, camera: c.r.camera, words: [[0, 1.75, c.name, 'place']].map(([a, b, t, cl]) => [i * 1.75 + 0.15 + a, i * 1.75 + b - 0.1, t, cl]) }
       } }
     },
@@ -346,7 +346,7 @@ export const SHOTS = [
       const f = finish(r.scene, r.camera, { bloom: 0.6, dof: [5, 4, 1.2] })
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { medium: 1, strength: 1.4, glow: 1.6, time: 170 + lt }); T.value = 170 + lt; dust.update(170 + lt)
-        aim(r.camera, { p: [-7, 1.0, 8], at: [-1, 1.2, -2] }, { p: [3, 2.2, 3], at: [5, 1.0, -6] }, smooth(lt / 5)); f.u.focus.value = 5.5
+        aim(r.camera, { p: [-8, 2.4, 10], at: [-1, 1.1, -2] }, { p: [3, 2.8, 5], at: [5, 0.9, -5] }, smooth(lt / 5)); f.u.focus.value = 7
       } }
     },
   },
@@ -356,12 +356,11 @@ export const SHOTS = [
       const look = { ...LOOKS.night, sky: '#141a3a', low: '#03040c' }, r = room(ctx, look, { floor: 90, size: 30, fov: 36, far: 600, fog: [30, 120], background: stars('#04061a') })
       const hero = plant(ctx, resolve({ family: 'netwood', seed: 25 }), { detail: 0.8, height: 13 }); r.scene.add(hero)
       const forest = plantWorld('Red dwarf jungle', { x: 0, z: -14, width: 90, depth: 50 }, { seed: 3, detail: 0.22 * ctx.detail, species: 9 }); r.scene.add(forest)
-      const front = plantWorld('Red dwarf jungle', { x: 0, z: 18, width: 40, depth: 10 }, { seed: 5, detail: 0.22 * ctx.detail, species: 6, density: 0.5 }); r.scene.add(front)
-      const dust = motes(300, [40, 14, 40], [0, 0, 0], '#7ff7ff', 0.03); r.scene.add(dust)
+            const dust = motes(300, [40, 14, 40], [0, 0, 0], '#7ff7ff', 0.03); r.scene.add(dust)
       const f = finish(r.scene, r.camera, { bloom: 0.9 })
       return { ...f, camera: r.camera, update(lt) {
         reset(ctx.renderer, { glow: 2.8, time: 180 + lt, exposure: 1.1 }); dust.update(180 + lt)
-        aim(r.camera, { p: [3, 1.2, 26], at: [0, 7, 0], fov: 40 }, { p: [-2, 6, 40], at: [0, 8.5, 0], fov: 36 }, smoother(lt / 6))
+        aim(r.camera, { p: [3, 1.4, 24], at: [0, 8, 0], fov: 40 }, { p: [-2, 4.5, 34], at: [0, 10.5, 0], fov: 38 }, smoother(lt / 6))
       } }
     },
   },

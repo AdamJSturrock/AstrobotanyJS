@@ -143,11 +143,11 @@ export { setAge }
 // ------------------------------------------------------------------ details the trailer adds
 
 /** Motes: spores in air, plankton in water, drifting on T. n of them in a box of `box` metres round `at`. */
-export function motes(n, box, at = [0, 0, 0], tint = '#9fffe8', size = 0.02) {
+export function motes(n, box, at = [0, 0, 0], tint = '#9fffe8', size = 0.02, power = 2.5) {
   const m = new THREE.MeshStandardNodeMaterial({ color: '#000', roughness: 1 }), r = rng(9)
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 1), m, n); mesh.frustumCulled = false
   const seeds = Array.from({ length: n }, () => [r(), r(), r(), r()])
-  m.emissiveNode = color(tint).mul(2.5)
+  m.emissiveNode = color(tint).mul(power)
   const M = new THREE.Matrix4()
   mesh.update = t => { seeds.forEach(([a, b, c, d], i) => { const x = ((a + t * 0.011 * (0.5 + d)) % 1 - 0.5) * box[0], y = ((b + t * 0.006 * (0.3 + c)) % 1) * box[1], z = ((c + Math.sin(t * 0.3 + d * 9) * 0.01) % 1 - 0.5) * box[2]; M.makeScale(0.6 + d, 0.6 + d, 0.6 + d).setPosition(at[0] + x, at[1] + y, at[2] + z); mesh.setMatrixAt(i, M) }); mesh.instanceMatrix.needsUpdate = true }
   return mesh
@@ -155,7 +155,7 @@ export function motes(n, box, at = [0, 0, 0], tint = '#9fffe8', size = 0.02) {
 /** Light moving on the floor under water, for room({ ground: { emissive } }). */
 export const caustics = (k = 0.6) => { const q = positionWorld.xz.mul(0.8), a = abs(mx_noise_float(vec3(q, T.mul(0.35)))), b = abs(mx_noise_float(vec3(q.mul(1.7).add(3.1), T.mul(-0.27)))); return vec3(0.35, 0.85, 0.8).mul(float(1).sub(a.min(b)).pow(9)).mul(k) }
 /** Molten seams in the ground. */
-export const seams = () => { const n = abs(mx_noise_float(positionWorld.xz.mul(0.22))), fine = abs(mx_noise_float(positionWorld.xz.mul(0.9).add(7))); return vec3(1, 0.28, 0.04).mul(float(1).sub(n).pow(18).mul(4).add(float(1).sub(fine).pow(30).mul(1.2))).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.3), T.mul(0.4))).mul(0.4).add(0.8)) }
+export const seams = () => { const n = abs(mx_noise_float(positionWorld.xz.mul(0.22))), fine = abs(mx_noise_float(positionWorld.xz.mul(0.9).add(7))); return vec3(1, 0.28, 0.04).mul(float(1).sub(n).pow(40).mul(1.6).add(float(1).sub(fine).pow(60).mul(0.6))).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.3), T.mul(0.4))).mul(0.4).add(0.8)) }
 /** A starfield behind everything. */
 export const stars = (sky = '#02030a') => { const cell = screenUV.mul(vec2(1600, 900)).floor(), h = hash(cell.x.add(cell.y.mul(1931))), s = smoothstep(0.9975, 1, h).mul(hash(cell.x.mul(7).add(cell.y)).mul(1.5).add(0.3)); return vec4(color(sky).add(vec3(s)), 1) }
 
