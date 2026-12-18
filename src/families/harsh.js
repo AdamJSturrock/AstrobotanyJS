@@ -1,1 +1,156 @@
-// Families of team harsh. See docs/CONTRACTS.md.
+// Families of team harsh: beautiful and dangerous, lit hot or cold. See docs/CONTRACTS.md.
+import { defineFamily } from './registry.js'
+import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { Grower } from '../core/skeleton.js'
+import { limbTube } from '../parts/stems.js'
+import { blade, boots, dry, lattice, mix3, out, pin, shut, stalk } from '../parts/harsh.js'
+import { ball, embryo } from '../parts/swell.js'
+import { crown, crownOptions } from '../parts/crown.js'
+
+const HOT = ['Sulphur vent', 'Blood moon', 'Ember reef', 'Mango shade', 'Copper dusk', 'Kelp forge', 'Cobalt fire']
+const COLD = ['Glacier vein', 'Deep lagoon', 'Void bloom', 'Ultraviolet', 'Ink and milk', 'Jade smoke', 'Sea glass', 'Night orchid']
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'razorpalm', poster: 1, name: 'Razorpalms', habitat: 'dryland', echo: 'agaves and saw palmetto',
+  about: 'Fans of stiff blade fronds, every edge a saw and every blade ending in a needle. Light runs up the teeth to the needles, and the whole fan folds shut when something comes too close.',
+  height: [0.8, 6], palettes: [...COLD, 'Verdigris', 'Blood moon', 'Sulphur vent', 'Copper dusk', 'Cobalt fire'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['razor', 'saw', 'fan', 'blade', 'palm'],
+  genes: {
+    blades: [14, 44, 26, 'Blades', 'shape'], bladeWidth: [0.08, 0.16, 0.12, 'Blade width', 'shape'], spread: [0.4, 1], droop: [0, 0.8], trunk: [0, 1, 0.4, 'Trunk', 'shape'], girth: [0.03, 0.055],
+    teeth: [7, 20, 12, 'Teeth', 'cover'], toothSize: [0.28, 0.55, 0.4, 'Tooth size', 'cover'], needle: [0.06, 0.15, 0.1, 'Needle', 'tips'], stripe: [0, 1, 0.4, 'Margin band', 'cover'],
+    sharpness: [0.3, 0.9], hooks: [0, 0.3], run: [0.5, 1], signal: [0.25, 0.8], train: [1.5, 3.5], sharp: [0.6, 1], spark: [0, 0.3], breath: [0, 0], beat: [0, 0], throb: [0, 0.2], restless: [0, 0], wave: [0, 0.25], shy: [0.6, 1.4],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ rosette: 3, fan: 3, crown: 2 })), nb = Math.round(g.blades)
+    // Widest a third of the way up, then a long taper into the needle.
+    const sword = (L, W, q, ph, thick = 0.34) => ({ width: v => W * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, v * 1.5 + 0.12))) * (1 - v) ** 0.85 + W * 0.05, thick: v => W * (thick * (1 - v) + 0.05), fold: 0.24, teeth: g.teeth * mix(0.7, 1.1, q), tooth: g.toothSize, hook: 0.7, needle: L * g.needle, sway: L * 0.035, phase: ph, stripe: g.stripe, glow: 0.7, tone: rng.range(-0.05, 0.05) })
+    const path = (p, d, L, N, sag, floor = 0) => { const pts = []; for (let j = 0; j <= N; j++) { pts.push(p); p = mad(p, d, L / N); d = steer(d, [0, -1, 0], sag / N * (j / N) * 2.2); if (p[1] < floor) d = steer(d, [0, 1, 0], 0.35) } return pts }
+    const BUD = [[0, -0.6], [1, 0], [1.05, 1.2], [0.75, 3], [0.32, 5], [0, 6.6]], bud = (p, d, s, ph) => { pin(m, p, d).bind(0.1, ph).flex(0); turned(m, p, d, s, BUD, { sides: ctx.sides(12), section: (a, v) => 1 + 0.1 * Math.cos(a * 3 + v * 7), paint: v => m.root(mad(p, d, s * BUD[Math.round(v * 5)][1]), d, false).flex(s * 0.4, v, ph).skin(0.3, 0.7).ink(pal.leafAt(0.2 + v * 0.6), 0.5 + 0.5 * v).glow(pal.glow2, smooth(0.8, 1, v) * 0.8 * ctx.lit) }) }
+
+    if (kind === 'rosette') { // an agave: blades from the ground in a spiral, a furled bud at the heart, sometimes a lit mast
+      const mast = ctx.once('mast', r => r.chance(0.4)), Lmax = (mast ? H * 0.42 : H) * 0.95, W = Lmax * g.bladeWidth
+      m.at(); stalk(ctx, m, [[0, 0, 0], [0, H * 0.03, 0], [0, H * 0.06, 0]], { r0: t => W * (1.5 - t * 0.9), f0: 0, f1: 0.05, cap: 'round' })
+      for (let i = 0; i < nb; i++) {
+        const q = (i + 0.5) / nb, a = i * GOLDEN + rng.range(-0.1, 0.1), tilt = mix(0.12, 1.45, q ** 0.85) * mix(0.6, 1, g.spread), L = Lmax * mix(0.5, 1, smooth(0, 0.55, q)) * rng.range(0.85, 1.08), o = [Math.cos(a), 0, Math.sin(a)]
+        const pts = path([o[0] * W * q * 0.8, H * 0.05 * (1 - q) + W * 0.15, o[2] * W * q * 0.8], out(a, tilt), L, ctx.k(30, 10), g.droop * q, W * 0.4)
+        m.bind(0.06, a / TAU); blade(ctx, m, pts, [-o[2], 0, o[0]], sword(L, W * rng.range(0.85, 1.15), q, a / TAU))
+      }
+      bud([0, H * 0.04, 0], [0, 1, 0], W * 0.5, 0.3)
+      if (mast) { // the flowering spear: lit umbels on short arms, the way an agave spends itself
+        const top = H * rng.range(0.92, 1), lean = rng.range(-0.08, 0.08), sp = curve([[0, H * 0.06, 0], [lean * H * 0.3, top * 0.5, 0], [lean * H, top * 0.97, lean * H * 0.3]], 14)
+        const spine = stalk(ctx, m, sp, { r0: W * 0.32, r1: W * 0.1, f0: 0.05, f1: 1, phase: 0.2, t0: 0.3, t1: 1, sides: 9 }), arms = rng.int(6, 12)
+        for (let i = 0; i < arms; i++) {
+          const t = mix(0.52, 0.96, i / (arms - 1 || 1)), k = Math.round(t * (sp.length - 1)), p = sp[k], a = i * GOLDEN, l = H * mix(0.12, 0.05, t) * rng.range(0.8, 1.2), d = norm([Math.cos(a), 0.45, Math.sin(a)])
+          const arm = curve([p, mad(p, d, l * 0.6), add(mad(p, d, l), [0, l * 0.35, 0])], 6), e = arm[arm.length - 1], fl = spine.nodes[Math.round(t * (spine.nodes.length - 1))].flex
+          stalk(ctx, m, arm, { r0: W * 0.12, r1: W * 0.06, f0: fl, f1: Math.min(1, fl + 0.15), phase: 0.2 + i * 0.05, t0: 0.6, t1: 0.9, sides: 6 })
+          const n = ctx.count(16) + 4; m.at().bind(Math.min(1, fl + 0.15), 0.2 + i * 0.05)
+          for (let j = 0; j < n; j++) { const b = j * GOLDEN, s = Math.sqrt((j + 0.5) / n), f = norm([Math.cos(b) * s, 1.1 - s * 0.5, Math.sin(b) * s]); turned(m, mad(e, f, W * 0.02), f, W * 0.035, [[0, -0.5], [0.6, 0], [0.4, 3], [0.9, 4.2], [0.8, 5.2], [0, 6]], { sides: ctx.sides(5), paint: v => m.flex(W * 0.1, v, i * 0.05 + j * 0.01).skin(0.6, 0.6).ink(mix3(pal.disc, pal.tip, v)).glow(v > 0.6 ? pal.glow2 : pal.glow, v * 0.9 * ctx.lit) }) }
+        }
+      }
+    } else if (kind === 'fan') { // a palmetto: a booted trunk (or none), petioles with saw edges, pleated fans, a skirt of dead fans
+      const Ht = H * mix(0.04, 0.5, g.trunk), Rt = H * g.girth, fans = ctx.once('fans', r => r.int(1, 4)), lean = rng.range(-0.25, 0.25), la = rng.range(0, TAU)
+      const tp = curve([[0, 0, 0], [Math.cos(la) * lean * Ht * 0.25, Ht * 0.5, Math.sin(la) * lean * Ht * 0.25], [Math.cos(la) * lean * Ht, Math.max(Ht, H * 0.05), Math.sin(la) * lean * Ht]], 12), top = tp[tp.length - 1], b = boots(ctx, Ht, Rt)
+      stalk(ctx, m, tp, { r0: t => Rt * (1.25 - t * 0.35) * (1 + 0.6 * Math.exp(-t * 9)), f0: 0, f1: 0.15, t0: 0, t1: 0.45, sides: 16, ...b })
+      const fan = (a, tilt, Lp, dead, ph) => {
+        const d0 = out(a, tilt), pp = path(top, d0, Lp, 8, dead ? 1.4 : 0.25), e = pp[pp.length - 1], dp = norm(sub(e, pp[pp.length - 2]))
+        const pet = stalk(ctx, m, pp, { r0: Rt * 0.32, r1: Rt * 0.18, f0: 0.15, f1: dead ? 0.2 : 0.55, phase: ph, t0: 0.45, t1: 0.75, sides: 8, color: (t, T) => dead ? dry(pal.stemAt(T)) : pal.stemAt(T) })
+        // a saw down both sides of the petiole
+        if (!dead) for (const s of [-1, 1]) for (let i = 1, n = ctx.count(14) + 3; i < n; i++) { const t = i / n, k = Math.round(t * (pp.length - 1)), f = pet.nodes[k], dd = norm(sub(pp[Math.min(pp.length - 1, k + 1)], pp[Math.max(0, k - 1)])), side = norm(cross(dd, [0, 1, 0])), r = mix(Rt * 0.32, Rt * 0.18, t); pin(m, f.p, dd).bind(f.flex, ph).flex(0); turned(m, mad(f.p, side, s * r * 0.85), norm(add(mul(side, s), mul(dd, 0.5))), r * 0.22, [[0, -0.5], [0.55, 0], [0.4, 1], [0.18, 2.4], [0, 3.8]], { sides: ctx.sides(4), paint: v => m.skin(0.2, 0.8).ink(mix3(pal.base, pal.tip, v * v)).glow(pal.glow2, smooth(0.6, 1, v) * 0.8 * ctx.lit) }) }
+        const X = norm(cross(dp, [0, 1, 0])), up = norm(add(dp, [0, dead ? -0.2 : 0.7, 0])), N = norm(cross(X, up)), nf = Math.max(7, Math.round(nb * 0.55)), span = dead ? 0.7 : mix(1.8, 4.2, g.spread), L = H * mix(0.28, 0.42, g.spread) * (Ht < H * 0.2 ? 1.25 : 1), W = L * g.bladeWidth * 0.5
+        pin(m, e, up).bind(dead ? 0.2 : 0.55, ph).flex(0); turned(m, mad(e, dp, -Rt * 0.1), up, Rt * 0.32, [[0, -0.3], [1, 0], [1.3, 0.6], [0.8, 1.2], [0, 1.4]], { sides: ctx.sides(8), paint: v => m.skin(0.3, 0.5).ink(dead ? dry(pal.stemAt(0.8)) : pal.stemAt(0.8 + v * 0.2)) })
+        for (let j = 0; j < nf; j++) {
+          const ang = (j / (nf - 1) - 0.5) * span, bd = norm(add(mul(up, Math.cos(ang)), mul(X, Math.sin(ang)))), l = L * (1 - 0.25 * Math.abs(ang) / span) * rng.range(0.85, 1.05)
+          const pts = path(mad(e, bd, Rt * 0.2), bd, l, ctx.k(22, 8), dead ? 2.5 : 0.5 + g.droop * 0.8), Xb = norm(cross(N, bd))
+          m.bind(dead ? 0.2 : 0.55, ph); blade(ctx, m, pts, Xb, { width: v => W * Math.sin(Math.PI * Math.min(1, 0.18 + v * 0.95)) ** 0.5 * (1 - v * 0.6) + W * 0.06, thick: v => W * 0.1, fold: (j % 2 ? 0.45 : -0.45), teeth: g.teeth * 0.7, tooth: g.toothSize * 1.3, hook: 0.5, turn: 0, needle: l * g.needle * 0.7, sway: l * 0.07, phase: ph + j * 0.012, stripe: g.stripe * 0.5, glow: 0.65, dead: dead ? 0.85 : 0, sides: 8 })
+        }
+      }
+      for (let k = 0; k < fans; k++) fan(la + k / fans * TAU + rng.range(-0.4, 0.4), fans === 1 ? rng.range(0.05, 0.4) : rng.range(0.45, 0.95), H * rng.range(0.16, 0.28), false, k / fans)
+      if (Ht > H * 0.3) for (let k = 0, n = rng.int(2, 4); k < n; k++) fan(k / n * TAU + rng.next(), rng.range(2.5, 2.8), H * rng.range(0.05, 0.08), true, 0.5 + k * 0.1)
+      bud(top, [0, 1, 0], Rt * 0.3, 0.7)
+    } else { // a dragon tree: a booted trunk that forks, a ball of blades on every branch end, a skirt of dead ones under it
+      const G = new Grower(rng), Rt = H * g.girth * 0.55, a0 = rng.range(0, TAU), tiers = rng.int(1, 2)
+      const trunk = G.limb([0, 0, 0], out(rng.range(0, TAU), rng.range(0, 0.15)), H * rng.range(0.28, 0.45), { r0: Rt * 1.1, r1: Rt * 0.8, steps: 8, wander: 0.2, flare: 0.8, tip: false })
+      const fork = (from, dir, L, r, level) => { const n = rng.int(2, 3); for (let i = 0; i < n; i++) { const d = norm(add(dir, mul(out(a0 + i / n * TAU + level, Math.PI / 2), rng.range(0.7, 1.3)))), last = level >= tiers - 1, l = G.limb(from.p, d, L * rng.range(0.8, 1.15), { r0: r, r1: r * 0.7, steps: 6, wander: 0.25, rise: 0.4, depth: level + 1, from, tip: last }); if (!last) fork(l.nodes[l.nodes.length - 1], l.dir, L * 0.75, r * 0.72, level + 1) } }
+      fork(trunk.nodes[trunk.nodes.length - 1], trunk.dir, H * 0.26, Rt * 0.8, 0)
+      const sk = G.done()
+      for (const l of sk.limbs) { const L = l.nodes[l.nodes.length - 1].len - l.nodes[0].len; limbTube(ctx, m, shut(ctx, l), { sides: l.depth ? 10 : 14, ...boots(ctx, L, l.nodes[0].r) }) }
+      for (const [k, t] of sk.tips.entries()) {
+        const n = Math.max(14, Math.round(nb * 1.1)), L = H * rng.range(0.17, 0.25), W = L * g.bladeWidth * 0.65
+        for (let j = 0; j < n; j++) { const y = 1 - (j + 0.5) / n * 1.45, s = Math.sqrt(Math.max(0, 1 - y * y)), a = j * GOLDEN, d = norm(add([Math.cos(a) * s, y, Math.sin(a) * s], mul(t.dir, 0.4))), pts = path(mad(t.p, d, t.r * 0.3), d, L * rng.range(0.85, 1.1), ctx.k(16, 7), 0.25 * (1 - y)); m.bind(t.flex, t.phase); blade(ctx, m, pts, perp(d), { ...sword(L, W, 0.7, t.phase + j * 0.01, 0.2), teeth: g.teeth * 0.55, sides: 8 }) }
+        for (let j = 0, nd = ctx.count(14) + 4; j < nd; j++) { const a = j * GOLDEN + k, d = norm([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), l = L * rng.range(0.7, 1), pts = path(mad(t.p, d, t.r * 0.2), d, l, ctx.k(10, 5), 0); m.bind(t.flex, t.phase); blade(ctx, m, pts, perp(d), { ...sword(l, W * 0.8, 0.5, t.phase, 0.1), teeth: 0, needle: 0, dead: 0.9, sides: 6 }) }
+        bud(t.p, t.dir, t.r * 0.8, t.phase)
+      }
+    }
+  },
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------
+/** A pair of swollen horns at a node, the way an ant acacia arms itself. */
+function horns(ctx, m, p, d, side, L, w, fl, ph) {
+  const { pal } = ctx
+  for (const s of [-1, 1]) {
+    const e = norm(add(mul(side, s), mul(d, 0.55))), up = norm(sub(d, mul(e, dot(d, e)))), pts = curve([mad(p, e, -w * 0.8), mad(p, e, L * 0.45), add(mad(p, e, L * 0.85), mul(up, L * 0.3)), add(mad(p, e, L), mul(up, L * 0.55))], ctx.k(9, 5))
+    pin(m, p, d).bind(fl, ph).flex(0); tube(m, pts, { sides: ctx.sides(7), cap: 'point', radius: t => w * Math.min(1, t * 12) ** 0.5 * (1.25 - t) * (1 + 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.4))), paint: t => m.skin(0.2, 0.8).ink(mix3(mix3(pal.disc, pal.tip, 0.5), pal.base, smooth(0.6, 1, t)), 0.6 + 0.4 * t).glow(pal.glow2, smooth(0.85, 1, t) * 0.7 * ctx.lit) })
+  }
+}
+
+defineFamily({
+  id: 'hookthorn', poster: 1, name: 'Hookcages', habitat: 'thicket', echo: 'acacia thorns and devil’s claw',
+  about: 'Curved claws that grow out, turn back and fuse wherever they cross, until they have built a cage. Something lit is always caught inside, and it beats.',
+  height: [0.6, 4.5], palettes: [...HOT, 'Dust lily', 'Salt rose', 'Bruised plum', 'Ink and milk', 'Void bloom'], skins: { plain: 3, mottled: 2, marbled: 1 }, nouns: ['cage', 'claw', 'snare', 'hook', 'gaol'],
+  genes: {
+    claws: [7, 15, 10, 'Claws', 'shape'], twist: [0.25, 1.1, 0.6, 'Twist', 'shape'], cage: [0.24, 0.36, 0.3, 'Cage size', 'shape'], girth: [0.035, 0.065, 0.05, 'Claw width', 'shape'], prickles: [0, 1, 0.5, 'Prickles', 'cover'], horns: [0.2, 1, 0.6, 'Bullhorns', 'cover'],
+    hooks: [0.4, 1], sharpness: [0.3, 0.8], throb: [0.4, 0.9], tempo: [0.25, 0.6], beat: [0, 0.25], breath: [0, 0], spark: [0, 0.4], run: [0, 0.4], ring: [0, 0], restless: [0, 0], wave: [0, 0], shy: [-0.5, 0.5], veins: [0.3, 0.8],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ globe: 2, lantern: 2, claw: 2, thicket: 2, hanging: 2 })), what = ctx.once('catch', r => r.weighted({ orb: 3, coal: 2, bloom: 2 }))
+    const sway = p => [clamp(0.12 + 0.55 * p[1] / H), 0.15]
+    /** One cage round centre C: claws rise from a collar under it, twist alternately left and right so neighbours cross, and turn in over the top. */
+    const cage = (C, Rc, sy, n, twist, reach, cell, hang = false, small = false) => {
+      const list = [], tips = [], rw = Rc * g.girth * 1.45, N = ctx.k(22, 10), o = rng.range(0, TAU)
+      for (let i = 0; i < n; i++) {
+        const sg = i % 2 ? 1 : -1, a0 = o + i / n * TAU, w = rng.range(0.92, 1.08), pts = []
+        for (let j = 0; j <= N; j++) { const s = mix(0.06, reach * w, j / N), th = Math.PI * (1 - s), az = a0 + sg * twist * Math.PI * s * 0.5, k = Rc * (1 + 0.05 * Math.sin(s * 9 + i)); pts.push(add(C, [Math.sin(th) * Math.cos(az) * k, -Math.cos(th) * k * sy * (hang ? -1 : 1), Math.sin(th) * Math.sin(az) * k])) }
+        list.push({ pts, r: t => rw * (1.3 - 0.8 * t) * (1 + 0.12 * Math.sin(t * 40) ** 16) })
+        tips.push({ p: pts[N], d: norm(sub(pts[N], pts[N - 1])), w: rw * 0.52, i })
+      }
+      // The collar the claws grow from, as one more fat claw.
+      list.push({ pts: [add(C, [0, -Rc * sy * 1.12 * (hang ? -1 : 1), 0]), add(C, [0, -Rc * sy * 0.9 * (hang ? -1 : 1), 0])], r: () => rw * 1.7 })
+      lattice(ctx, m, list, { cell, sway, ink: (p, t, nn) => { const toC = norm(sub(C, p)), ring = smooth(0.6, 1, Math.sin(t * 46 + p[1] * 3) ** 2) * 0.25, c = mix3(pal.stemAt(0.15 + t * 0.45), mix3(pal.disc, pal.tip, 0.6), smooth(0.4, 1, t) * 0.85); return [c.map(x => x * (1 - ring)), smooth(0.3, 0.95, dot(nn, toC)) * 0.28 * ctx.lit] } })
+      // Free ends: hooks that curl in towards whatever is inside.
+      for (const tp of tips) { const toC = norm(sub(C, tp.p)), turn = norm(cross(tp.d, toC)), pts = []; let p = mad(tp.p, tp.d, -tp.w * 2), d = tp.d; for (let j = 0; j <= 6; j++) { pts.push(p); p = mad(p, d, Rc * 0.055); d = rotate(d, turn, 0.36) } const [fl, ph] = sway(tp.p); stalk(ctx, m, pts, { r0: t => tp.w * (1.1 - t), f0: fl, f1: fl, phase: ph, sides: 7, cap: 'point', color: t => mix3(pal.tip, pal.base, smooth(0.5, 1, t)), glow: t => [pal.glow2, smooth(0.8, 1, t) * 0.8 * ctx.lit] }) }
+      // Prickles on the outside of each claw, raked back.
+      for (const c of list.slice(0, n)) for (let j = 0, k = Math.round(1 + g.prickles * ctx.count(9)); j < k; j++) { const t = mix(0.15, 0.75, (j + rng.next()) / k), q = Math.round(t * N), p = c.pts[q], d = norm(sub(c.pts[Math.min(N, q + 1)], c.pts[Math.max(0, q - 1)])), o2 = norm(sub(p, C)), r = c.r(t), dir = norm(add(o2, mul(d, -0.6))), [fl, ph] = sway(p); m.at().bind(fl, ph).flex(0); turned(m, mad(p, o2, r * 0.6), dir, r * (j % 3 ? 0.45 : 0.9), [[0, -0.5], [0.6, 0], [0.4, 1.2], [0.15, 2.8], [0, 4]], { sides: ctx.sides(5), bend: v => mul(d, -r * (j % 3 ? 0.9 : 2.2) * v * v), paint: v => m.skin(0.2, 0.8).ink(mix3(pal.tip, pal.base, v)).glow(pal.glow2, smooth(0.7, 1, v) * 0.6 * ctx.lit) }) }
+      // What it caught.
+      const Rk = Rc * 0.46, top = add(C, [0, Rc * sy * (hang ? 0.95 : 0.86), 0]), at = add(C, [0, -Rc * sy * (hang ? 0.05 : 0.12), 0]), [fl, ph] = sway(C)
+      if (what !== 'bloom') for (let k = 0, n2 = Math.min(n, rng.int(3, 5)); k < n2; k++) { const a = k / n2 * TAU, s = tips[Math.floor(k * n / n2)].p, e = add(at, [Math.cos(a) * Rk * 0.3, Rk * 0.95, Math.sin(a) * Rk * 0.3]); stalk(ctx, m, curve([s, lerp(s, e, 0.5), e], 6), { r0: t => rw * 0.14 * (1 + 0.6 * Math.sin(t * 19) ** 8), f0: fl, f1: fl, phase: ph, sides: 4, color: t => pal.threadAt(t), glow: () => [pal.glow, 0.35 * ctx.lit] }) }
+      m.at().bind(fl, ph)
+      if (what === 'bloom') { const b0 = add(C, [0, -Rc * sy * 0.92 * (hang ? -1 : 1), 0]), b1 = add(at, [0, -Rk * 0.55, 0]); if (hang) stalk(ctx, m, curve([b0, lerp(b0, b1, 0.5), add(b1, [0, Rk * 1.6, 0])], 6), { r0: rw * 0.12, f0: fl, f1: fl, phase: ph, sides: 4, color: t => pal.threadAt(t) }); else stalk(ctx, m, curve([b0, add(lerp(b0, b1, 0.5), [Rc * 0.05, 0, 0]), b1], 6), { r0: t => rw * (0.7 - t * 0.35), f0: fl, f1: fl, phase: ph, sides: 7 }) } m.at().bind(fl, ph)
+      if (what === 'bloom') crown({ ...ctx, rng }, m, { o: add(at, [0, -Rk * 0.6, 0]), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, Rk * 1.1, ctx.once('crown', r => crownOptions(r, g, { tendrils: 5, tendrilLength: 0.4, curl: 1.2, glowAt: 'throat', clear: false, rim: 'bare', inner: 0, depth: 0.8, stalk: 0.06, centre: r.pick(['pearl', 'well', 'pearl']) })))
+      else { if (what === 'orb' && !small) embryo(ctx, m, at, Rk * 0.7, rng.next(), 0.4); else if (what === 'orb') turned(m, add(at, [0, -Rk * 0.3, 0]), [0, 1, 0], Rk * 0.3, PROFILES.ball, { sides: ctx.sides(8), paint: () => m.skin(0.7, 0.8).flex(0).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }); ball(ctx, m, at, Rk, [0, 1, 0], { clear: what === 'orb', glow: what === 'coal' ? 1 : 0.85, tone: what === 'coal' ? 0.8 : 0.6, dent: 0.05, from: add(at, [0, Rk, 0]), rim: 0.5 }) }
+    }
+    const R = H * g.cage, cell = R * g.girth * 1.45 / (ctx.detail > 0.75 ? 2.2 : ctx.detail > 0.4 ? 1.4 : 0.95)
+    const trunk = (p0, p1, r0, r1) => { const pts = curve([p0, add(lerp(p0, p1, 0.5), [rng.range(-1, 1) * H * 0.03, 0, rng.range(-1, 1) * H * 0.03]), p1], 12); stalk(ctx, m, pts, { r0, r1, f0: sway(p0)[0], f1: sway(p1)[0], phase: 0.15, t0: 0.05, t1: 0.5, sides: 10 }); return pts }
+    const armed = (pts, r) => { const n = Math.round(1 + g.horns * 4); for (let i = 0; i < n; i++) { const t = mix(0.08, 0.92, (i + 0.5) / n), k = Math.round(t * (pts.length - 1)), p = pts[k], d = norm(sub(pts[Math.min(pts.length - 1, k + 1)], pts[Math.max(0, k - 1)])), side = rotate(perp(d), d, i * Math.PI / 2 + 0.3); horns(ctx, m, p, d, side, r * rng.range(4, 6.5) * (1.2 - t * 0.5), r * 0.42, sway(p)[0], 0.15) } }
+    if (kind === 'thicket') { // an acacia: forked, armed at every node, small cages hung along it like galls
+      const G = new Grower(rng), r0 = H * 0.026, roots = rng.int(1, 3)
+      const grow = (p, d, L, r, level, from) => { const last = level >= 2, b = G.limb(p, d, L * rng.range(0.8, 1.15), { r0: r, r1: r * 0.6, steps: 6, wander: 0.9, rise: 0.15, depth: level, from, tip: last }); if (!last) for (let i = 0, n = rng.int(2, 3); i < n; i++) grow(b.nodes[b.nodes.length - 1].p, norm(add(b.dir, mul(out(rng.range(0, TAU), Math.PI / 2), rng.range(0.6, 1.1)))), L * 0.72, r * 0.68, level + 1, b.nodes[b.nodes.length - 1]) }
+      for (let i = 0; i < roots; i++) grow([0, 0, 0], out(i / roots * TAU + rng.next(), roots > 1 ? rng.range(0.2, 0.5) : 0.1), H * 0.36, r0, 0)
+      const sk = G.done(); for (const l of sk.limbs) { limbTube(ctx, m, shut(ctx, l), { sides: l.depth ? 8 : 11 }); const pts = l.nodes.map(q => q.p); armed(pts, l.nodes[0].r * 0.9) }
+      const galls = [...sk.tips].sort((a, b) => b.p[1] - a.p[1]).slice(0, rng.int(4, 7))
+      for (const t of galls) { const r = H * rng.range(0.075, 0.11); cage(add(t.p, [0, r, 0]), r, 1, rng.int(6, 9), g.twist, 0.95, r * g.girth * 1.6 / (ctx.detail > 0.75 ? 2 : ctx.detail > 0.4 ? 1.3 : 0.9), false, true) }
+    } else if (kind === 'claw') { // a devil's claw: a split pod on a stalk, horns that arc up and cross over what it holds
+      const Rc = R * 1.15, C = [0, H - Rc * 1.1, 0], base = add(C, [0, -Rc * 0.95, 0]), pts = trunk([0, 0, 0], base, R * 0.13, R * 0.1); armed(pts, R * 0.08)
+      cage(C, Rc, 1.05, rng.int(4, 6), g.twist * 0.7, 0.86, cell)
+    } else if (kind === 'hanging') { // the stalk arches over like a crook and the cage hangs from it, turning slowly
+      const Rc = R * 0.8, a = rng.range(0, TAU), o = [Math.cos(a), 0, Math.sin(a)], reach = H * rng.range(0.22, 0.32), top = H * 0.97, C = add(mul(o, reach), [0, top - Rc * 0.25 - Rc * 1.15 - H * 0.08, 0])
+      const pts = curve([[0, 0, 0], add(mul(o, -reach * 0.12), [0, top * 0.55, 0]), add(mul(o, reach * 0.25), [0, top, 0]), add(mul(o, reach * 0.8), [0, top - H * 0.02, 0]), add(C, [0, Rc * 1.15 + H * 0.05, 0])], 18)
+      stalk(ctx, m, pts, { r0: t => Rc * 0.15 * (1 - t * 0.45), f0: 0, f1: 0.75, phase: 0.15, t0: 0.05, t1: 0.6, sides: 10 }); armed(pts.slice(0, 12), Rc * 0.09)
+      cage(C, Rc, 1.15, Math.round(g.claws), g.twist, rng.range(0.9, 1), cell, true)
+    } else {
+      const sy = kind === 'lantern' ? rng.range(1.4, 1.8) : 1, Rc = kind === 'lantern' ? R * 0.72 : R, C = [0, H - Rc * sy * 1.05, 0], base = add(C, [0, -Rc * sy * 1.05, 0]), pts = trunk([0, 0, 0], base, Rc * 0.15, Rc * 0.1); armed(pts, Rc * 0.09)
+      cage(C, Rc, sy, Math.round(g.claws), g.twist * (kind === 'lantern' ? 1.6 : 1), rng.range(0.92, 1.02), cell)
+    }
+  },
+})

@@ -13,6 +13,7 @@ import { GROWTHS } from './parts/growths.js'
 import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
 import { resolve } from './genome.js'
+import { armour } from './parts/armour.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -90,6 +91,7 @@ export function grow(partial, { detail = 1 } = {}) {
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
+  armour(ctx, m)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx) })
 }
