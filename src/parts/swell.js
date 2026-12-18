@@ -52,13 +52,14 @@ export function embryo(ctx, m, p, r, stage, seed, { hold, axis } = {}) {
   for (let i = 0; i < 9; i++) { const q = pts[4 + i * 2 > 21 ? 21 : 4 + i * 2]; for (const s of [-1, 1]) turned(m, q, norm([q[0] * 0.6, s * 0.9, q[2] * 0.6]), 0.035, PROFILES.drop, { sides: 5, paint: v => m.flex(0.12, i / 9, seed).ink(pal.threadAt(v)).glow(pal.glow, v * 0.5 * ctx.lit) }) }
 }
 
-/** Thick vessels that fork over a body. onto(p) -> { p, n } pulls a point to the skin. */
-export function vessels(ctx, m, starts, onto, { length, radius, levels = 3, wander = 0.5, along0 = 0, span = 1, glow = 0.8 }) {
+/** Thick vessels that fork over a body. onto(p) -> { p, n } pulls a point to the skin. pivot(p) gives each point the pivot of the body
+ *  under it, and beat that body's rhythm: the light still runs along the vessels, but they beat in step with the skin they lie on. */
+export function vessels(ctx, m, starts, onto, { length, radius, levels = 3, wander = 0.5, along0 = 0, span = 1, glow = 0.8, pivot, beat = 0 }) {
   const rng = ctx.rng, pal = ctx.pal
   const go = (p, d, L, r, level, s0, ph) => {
     const N = ctx.k(9, 5), pts = []; let q = onto(p)
     for (let i = 0; i <= N; i++) { pts.push(mad(q.p, q.n, r * 0.35)); d = norm(add(d, mul(rng.dir(), wander * 0.5))); d = norm(sub(d, mul(q.n, d[0] * q.n[0] + d[1] * q.n[1] + d[2] * q.n[2]))); q = onto(mad(q.p, d, L / N)) }
-    const s1 = Math.min(1, s0 + span / (levels + 1)); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), radius: t => r * mix(1, level === levels ? 0.15 : 0.66, t), cap: 'point', paint: t => { const s = mix(s0, s1, t); m.flex(0, along0 + s * (1 - along0), ph).skin(0.5, 0.8).ink(pal.stemAt(0.3 + s * 0.7)).glow(pal.glow, glow * (1 - 0.5 * s) * ctx.lit) } })
+    const s1 = Math.min(1, s0 + span / (levels + 1)); tube(m, pts, { keepRoot: true, sides: ctx.sides(7), radius: t => r * mix(1, level === levels ? 0.15 : 0.66, t), cap: 'point', paint: (t, a, p) => { const s = mix(s0, s1, t), al = along0 + s * (1 - along0); if (pivot) m.root(pivot(p), [0, 1, 0], true).bind(m.b[0], beat + al * 0.22); m.flex(0, al, ph).skin(0.5, 0.8).ink(pal.stemAt(0.3 + s * 0.7)).glow(pal.glow, glow * (1 - 0.5 * s) * ctx.lit) } })
     if (level < levels) for (let i = 0, k = rng.int(2, 3); i < k; i++) go(q.p, norm(rotate(d, q.n, (i - (k - 1) / 2) * rng.range(0.7, 1.2))), L * rng.range(0.6, 0.85), r * 0.66, level + 1, s1, ph + i * 0.05)
   }
   starts.forEach(({ p, d }, i) => go(p, d, length * rng.range(0.8, 1.2), radius, 0, 0, i / starts.length))
