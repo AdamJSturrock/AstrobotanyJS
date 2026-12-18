@@ -47,12 +47,14 @@ export function drape(F, p, out, L, step, gap, rng, { curl = 1, floor = 0 } = {}
 export function beadString(ctx, m, pts, o, { phase = 0, A = 0 } = {}) {
   const { pal } = ctx, n = pts.length, prof = BEADS[o.kind], s = o.r, at = i => pts[Math.min(n - 1, i)]
   if (n < 2) return
-  m.root(pts[0].p, pts[0].n); m.held = true
+  // A string is a stem, its beads part of it: as one part rooted at its top, a string longer than the plant would jerk on every beat.
+  m.root(pts[0].p, pts[0].n, false); m.held = true
   const along = i => i / (n - 1), sw = i => clamp(at(i).free * 1.2)
-  tube(m, pts.map(q => q.p), { sides: ctx.sides(4), cap: 'point', radius: t => s * 0.16 * (1 - t * 0.5), paint: t => { const i = Math.round(t * (n - 1)); m.flex(A, sw(i), phase).skin(0.4, 0.5).ink(pal.stemAt(0.45 + t * 0.4), 0.7).glow(pal.glow, 0.25 * ctx.lit) } })
+  tube(m, pts.map(q => q.p), { sides: ctx.sides(4), cap: 'point', radius: t => s * 0.16 * (1 - t * 0.5), paint: t => { const i = Math.round(t * (n - 1)); m.root(at(i).p, [0, 1, 0], false).flex(A, sw(i), phase).skin(0.4, 0.5).ink(pal.stemAt(0.45 + t * 0.4), 0.7).glow(pal.glow, 0.25 * ctx.lit) } })
   for (let i = 0; i < n; i++) {
     const q = at(i), t = along(i), k = s * (1 - 0.5 * t ** 1.6) * (o.kind === 'coin' ? 1.2 : 1), tan = norm(sub(at(i + 1).p, at(Math.max(0, i - 1)).p)), side = norm(cross(tan, q.n)), alt = i % 2 ? 1 : -1
     const d = o.kind === 'coin' ? tan : norm(add(add(q.n, mul(side, alt * 0.75)), mul(tan, 0.35))), bend = o.kind === 'banana' ? (v => mul(norm(add(tan, mul(side, alt))), v * v * k * 0.9)) : null
+    m.root(q.p, [0, 1, 0], false)
     turned(m, mad(q.p, d, -k * 0.15), d, k, prof, { sides: ctx.sides(8), bend, paint: v => { const w = smooth(o.window - 0.15, o.window + 0.1, v); m.flex(A, sw(i), phase).skin(0.55 + w * 0.4, 0.75 + w * 0.25, w * 0.2).ink(w > 0.5 ? pal.discAt(0.6 + v * 0.35) : pal.leafAt(clamp(0.2 + t * 0.35 + v * 0.3)), 0.45 + 0.55 * v).glow(pal.glow, (w * 0.55 + (i === n - 1 ? 0.4 : 0)) * ctx.lit) } })
   }
   m.held = false
@@ -62,9 +64,11 @@ export function beadString(ctx, m, pts, o, { phase = 0, A = 0 } = {}) {
 export function brush(ctx, m, p, d, L, r, phase) {
   const { pal, rng } = ctx, pts = []; let q = p, e = d
   for (let i = 0; i <= 8; i++) { pts.push(q); q = mad(q, e, L / 8); e = norm(add(steer(e, [0, 1, 0], 0.12), mul(rng.dir(), 0.08))) }
-  m.root(p, d); m.held = true
-  tube(m, pts, { sides: ctx.sides(5), radius: t => r * 0.08 * (1.2 - t * 0.4), paint: t => m.flex(L * 0.2, t * 0.8, phase).skin(0.4, 0.5).ink(pal.stemAt(0.5 + t * 0.4)).glow() })
+  // The stalk is a stem; the pompom and its stamens are a head that beats on its tip.
+  m.root(p, d, false); m.held = true
+  tube(m, pts, { sides: ctx.sides(5), radius: t => r * 0.08 * (1.2 - t * 0.4), paint: t => m.root(pts[Math.round(t * 8)], d, false).flex(L * 0.2, t * 0.8, phase).skin(0.4, 0.5).ink(pal.stemAt(0.5 + t * 0.4)).glow() })
   const top = pts[8], n = ctx.count(34) + 6
+  m.root(top, e)
   turned(m, top, e, r * 0.3, [[0, 0], [0.9, 0.2], [1, 0.6], [0.6, 1], [0, 1.1]], { sides: ctx.sides(8), paint: v => m.flex(L * 0.2, 0.8, phase).ink(pal.throat).glow(pal.glow, 0.3 * ctx.lit) })
   for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.4, w = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, dd = norm(add(mul(e, y + 0.4), add(mul(perp(e), Math.cos(a) * w), mul(cross(e, perp(e)), Math.sin(a) * w)))); turned(m, top, dd, r * 0.035, [[1, 0], [0.6, 14], [2.4, 18], [2.2, 21], [0, 23]], { sides: 3, paint: v => m.flex(L * 0.2, 0.8 + v * 0.2, phase).skin(0.6, 0.6).ink(v > 0.75 ? pal.tip : pal.threadAt(v)).glow(pal.glow2, v > 0.75 ? 0.9 * ctx.lit : 0) }) }
   m.held = false

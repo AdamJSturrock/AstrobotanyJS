@@ -20,7 +20,7 @@ defineFamily({
   height: [0.9, 2.6], form: { pitcherClump: 3, pitcherLiana: 3, pitcherChandelier: 2, pitcherUrns: 2 }, stem: { creeper: 1 }, cover: { bare: 1 }, tip: { pitcher: 1 }, palettes: BOG, skins: SKINS,
   genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.2, 0.9], lean: [0, 0.4], wander: [0.2, 0.7], flare: [0.2, 0.8], tipSize: [0.85, 1.15] },
   headSize: 0.09, nouns: ['pitcher', 'urn', 'snare', 'flask', 'well'],
-  build: (ctx, m) => build(ctx, m, (c, mm) => { if (ctx.genome.form !== 'pitcherChandelier' || c.rng.chance(0.5)) moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'pitcherUrns' ? 0.5 : 0.16)) }),
+  build: (ctx, m) => build(ctx, m, (c, mm, sk) => { if (ctx.genome.form !== 'pitcherChandelier' || c.rng.chance(0.5)) moss(c.fork('moss'), mm, ctx.height * (ctx.genome.form === 'pitcherUrns' ? 0.5 : 0.16), { clear: sk.tips.filter(t => t.p[1] < ctx.height * 0.05).map(t => [t.p[0], t.p[2], (t.size ?? 0) * (ctx.g.tipSize ?? 1) * 1.3]) }) }),
 })
 
 defineFamily({

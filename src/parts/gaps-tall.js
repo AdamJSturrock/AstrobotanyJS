@@ -12,19 +12,21 @@ export function reed(ctx, m, base, dir, L, r0, { ph = 0, club = null, tri = fals
   for (let i = 0; i <= N; i++) { const t = i / N; pts.push(p); p = mad(p, e, L / N); e = norm(add(steer(e, norm(add([0, -0.4, 0], mul(wind, 1))), bend * 0.06 * t), [Math.cos(q) * 0.004, 0, Math.sin(q) * 0.004])) }
   const bindAt = t => [clamp(t) * sway, ph], cz = club ? t => smooth(club.t0 - 0.01, club.t0 + 0.025, t) * (1 - smooth(club.t1 - 0.025, club.t1 + 0.01, t)) : () => 0
   const radius = t => { const s = r0 * (1.15 - t * 0.6) * (1 + 0.6 * Math.exp(-t * 40)); if (!club) return s; const k = cz(t), u = (t - club.t0) / (club.t1 - club.t0); return mix(club && t > club.t1 ? s * 0.55 : s, club.r * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 8)), k) }
-  const seed = rng.range(0, 99)
+  // Each ring, and whatever stands on the reed there, is rooted on its own point of the axis: rooted at the foot, the whole
+  // reed swelled about it when the plant breathed and its top slid off whatever it carries.
+  const seed = rng.range(0, 99), at = t => pts[Math.round(clamp(t) * N)]
   m.root(base, [0, 1, 0], false); m.held = true
   tube(m, pts, { sides: ctx.sides(club ? 12 : 8), cap: 'point', radius, section: tri ? (a, t) => 1 - cz(t) * 0 + (1 - cz(t)) * (-0.18 * Math.abs(Math.cos(a * 1.5)) ** 0.5 + 0.1) : null, paint: (t, a, pp) => {
-    const k = cz(t), cr = club ? club.r * 0.55 : 1, [f1] = k ? cells(pp[0] / cr + seed, pp[1] / cr, pp[2] / cr) : [1], dot = k * smooth(0.35, 0.15, f1), c = pal.stemAt(clamp(0.2 + t * 0.65)), v = pal.backAt(clamp(0.05 + dot * 0.5)).map(x => x * 0.5)
+    m.root(at(t), [0, 1, 0], false); const k = cz(t), cr = club ? club.r * 0.55 : 1, [f1] = k ? cells(pp[0] / cr + seed, pp[1] / cr, pp[2] / cr) : [1], dot = k * smooth(0.35, 0.15, f1), c = pal.stemAt(clamp(0.2 + t * 0.65)), v = pal.backAt(clamp(0.05 + dot * 0.5)).map(x => x * 0.5)
     m.bind(...bindAt(t)).flex(0).skin(k ? 0.65 : 0.3, k ? 0.08 : 0.45).ink(ctx.mark(c.map((x, i) => mix(x, v[i], k)), pp, t), 0.55 + 0.45 * smooth(0, 0.15, t)).glow(pal.glow, (k * (0.18 + dot * 0.75) + (1 - k) * 0.05) * ctx.lit)
   } })
   if (club) { // velvet: short nubs crowding the club; above it the thin spike with its pale florets
     const n = ctx.count(Math.round(club.r * L * (club.t1 - club.t0) * TAU / (club.r * 0.16) ** 2 * 0.25))
-    for (let i = 0; i < n * 1.6; i++) { const t = mix(club.t0 + 0.02, club.t1 - 0.02, rng.next()), u = t * N, j = Math.min(N - 1, Math.floor(u)), o = add(pts[j], mul(sub(pts[j + 1], pts[j]), u - j)), a = rng.range(0, TAU), f = norm(sub(pts[j + 1], pts[j])), x = perp(f), d = add(mul(x, Math.cos(a)), mul(cross(f, x), Math.sin(a))); m.bind(...bindAt(t)); turned(m, mad(o, d, radius(t) * 0.94), norm(add(d, mul(rng.dir(), 0.3))), club.r * 0.07, [[1, 0], [0.75, 1.3], [0, 2.1]], { sides: 3, paint: v => m.flex(0).skin(0.6, 0.05).ink(pal.backAt(0.06 + v * 0.18).map(x => x * 0.55)).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) }) }
-    for (let i = 0; i < ctx.count(18); i++) { const t = mix(club.t1 + 0.02, Math.min(0.99, club.t1 + 0.14), i / 18), j = Math.round(t * N); m.bind(...bindAt(t)); turned(m, pts[j], norm(add(rng.dir(), [0, 0.4, 0])), r0 * 0.9, PROFILES.ball, { sides: 4, paint: () => m.flex(0).skin(0.5, 0.3).ink(pal.nubAt(0.6)).glow(pal.glow2, 0.25 * ctx.lit) }) }
+    for (let i = 0; i < n * 1.6; i++) { const t = mix(club.t0 + 0.02, club.t1 - 0.02, rng.next()), u = t * N, j = Math.min(N - 1, Math.floor(u)), o = add(pts[j], mul(sub(pts[j + 1], pts[j]), u - j)), a = rng.range(0, TAU), f = norm(sub(pts[j + 1], pts[j])), x = perp(f), d = add(mul(x, Math.cos(a)), mul(cross(f, x), Math.sin(a))); m.root(o, [0, 1, 0], false).bind(...bindAt(t)); turned(m, mad(o, d, radius(t) * 0.94), norm(add(d, mul(rng.dir(), 0.3))), club.r * 0.07, [[1, 0], [0.75, 1.3], [0, 2.1]], { sides: 3, paint: v => m.flex(0).skin(0.6, 0.05).ink(pal.backAt(0.06 + v * 0.18).map(x => x * 0.55)).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) }) }
+    for (let i = 0; i < ctx.count(18); i++) { const t = mix(club.t1 + 0.02, Math.min(0.99, club.t1 + 0.14), i / 18), j = Math.round(t * N); m.root(pts[j], [0, 1, 0], false).bind(...bindAt(t)); turned(m, pts[j], norm(add(rng.dir(), [0, 0.4, 0])), r0 * 0.9, PROFILES.ball, { sides: 4, paint: () => m.flex(0).skin(0.5, 0.3).ink(pal.nubAt(0.6)).glow(pal.glow2, 0.25 * ctx.lit) }) }
     if (burst) { // going to seed: fluff bursts from one side, each hair with a lit seed
       const side = rng.range(0, TAU), n2 = ctx.count(120) + 10
-      for (let i = 0; i < n2; i++) { const t = mix(club.t0 + 0.05, club.t1 - 0.05, rng.next()), j = Math.round(t * N), a = side + rng.range(-1.2, 1.2), f = norm(sub(pts[Math.min(N, j + 1)], pts[Math.max(0, j - 1)])), x = perp(f), d = norm(add(add(mul(x, Math.cos(a)), mul(cross(f, x), Math.sin(a))), mul(rng.dir(), 0.4))), l = club.r * rng.range(1.5, 3.5); m.bind(...bindAt(t)); turned(m, mad(pts[j], d, radius(t) * 0.9), d, club.r * 0.025, [[1, 0], [0.4, l / (club.r * 0.025) * 0.9], [2.5, l / (club.r * 0.025)], [0, l / (club.r * 0.025) + 2]], { sides: 3, paint: v => m.flex(l * 0.5, v, ph + a / TAU).skin(0.8, 0.3).ink(pal.threadAt(0.4 + v * 0.6)).glow(pal.glow2, v > 0.9 ? 0.9 * ctx.lit : 0.1 * ctx.lit) }) }
+      for (let i = 0; i < n2; i++) { const t = mix(club.t0 + 0.05, club.t1 - 0.05, rng.next()), j = Math.round(t * N), a = side + rng.range(-1.2, 1.2), f = norm(sub(pts[Math.min(N, j + 1)], pts[Math.max(0, j - 1)])), x = perp(f), d = norm(add(add(mul(x, Math.cos(a)), mul(cross(f, x), Math.sin(a))), mul(rng.dir(), 0.4))), l = club.r * rng.range(1.5, 3.5); m.root(pts[j], [0, 1, 0], false).bind(...bindAt(t)); turned(m, mad(pts[j], d, radius(t) * 0.9), d, club.r * 0.025, [[1, 0], [0.4, l / (club.r * 0.025) * 0.9], [2.5, l / (club.r * 0.025)], [0, l / (club.r * 0.025) + 2]], { sides: 3, paint: v => m.flex(l * 0.5, v, ph + a / TAU).skin(0.8, 0.3).ink(pal.threadAt(0.4 + v * 0.6)).glow(pal.glow2, v > 0.9 ? 0.9 * ctx.lit : 0.1 * ctx.lit) }) }
     }
   }
   m.held = false
@@ -53,9 +55,10 @@ export function mop(ctx, m, p, d, Lr, { kind = 'umbrella', n = 80, ph = 0, w = 0
 export function strap(ctx, m, base, out, L, W, { ph = 0, arch = 0.6, twist = 1 } = {}) {
   const { pal, rng } = ctx, N = ctx.k(16, 6), pts = []; let p = base, e = norm(add([0, 1, 0], mul(out, 0.25 + arch * 0.3)))
   for (let i = 0; i <= N; i++) { pts.push(p); p = mad(p, e, L / N); e = steer(e, norm(add(out, [0, -0.6, 0])), arch * 0.12 * (i / N + 0.2)) }
+  // A stem round its own midrib: as one part rooted at its foot, a strap half the plant's height stretched on every beat.
   const tw = rng.range(-1, 1) * twist, x0 = norm(cross([0, 1, 0], out))
-  m.root(base, [0, 1, 0]); m.held = true
-  surface(m, 3, N, (u, v) => { const i = Math.round(v * N), q = pts[i], d = norm(sub(pts[Math.min(N, i + 1)], pts[Math.max(0, i - 1)])), s = rotate(norm(sub(x0, mul(d, x0[0] * d[0] + x0[1] * d[1] + x0[2] * d[2]))), d, tw * v), x = (u - 0.5) * 2, w = W * (1 - v ** 3 * 0.9); return add(add(q, mul(s, x * w)), mul(cross(s, d), x * x * w * 0.35)) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; m.flex(L * 0.3, v, ph).skin(0.6, 0.45).ink(pal.leafAt(clamp(0.15 + v * 0.6 + x * 0.1)), 0.5 + 0.5 * v).glow(pal.glow, (1 - smooth(0, 0.2, x)) * 0.12 * ctx.lit) } })
+  m.root(base, [0, 1, 0], false); m.held = true
+  surface(m, 3, N, (u, v) => { const i = Math.round(v * N), q = pts[i], d = norm(sub(pts[Math.min(N, i + 1)], pts[Math.max(0, i - 1)])), s = rotate(norm(sub(x0, mul(d, x0[0] * d[0] + x0[1] * d[1] + x0[2] * d[2]))), d, tw * v), x = (u - 0.5) * 2, w = W * (1 - v ** 3 * 0.9); return add(add(q, mul(s, x * w)), mul(cross(s, d), x * x * w * 0.35)) }, { thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2; m.root(pts[Math.round(v * N)], [0, 1, 0], false).flex(L * 0.3, v, ph).skin(0.6, 0.45).ink(pal.leafAt(clamp(0.15 + v * 0.6 + x * 0.1)), 0.5 + 0.5 * v).glow(pal.glow, (1 - smooth(0, 0.2, x)) * 0.12 * ctx.lit) } })
   m.held = false
 }
 

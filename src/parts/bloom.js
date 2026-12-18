@@ -11,6 +11,11 @@ import { COVERS, onStems } from './covers.js'
 export const UP = [0, 1, 0]
 export const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 export const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k]
+/** Write in world space into the part whose pivot is p on axis a. What is stuck on a part (a bead on a thread, a spine on a
+ *  bract) shares its pivot so the two move as one piece; a part drawn with surface() after a bare m.at() needs it too, or it
+ *  pivots on the plant's foot. Call m.at() after. */
+export const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+export const hold = (m, p, a = UP) => m.at(WORLD).root(p, a)
 
 // How the outline closes: superellipse powers [a, b], and how far along it the top edge cuts it off.
 const TIPS = { round: [2, 2, 1], point: [1.35, 1.1, 1], acute: [1, 0.65, 1], notch: [2, 2, 0.86], fork: [1.8, 1.5, 0.8], teeth: [2.4, 2.4, 0.9], square: [4, 3, 0.94] }
@@ -58,9 +63,13 @@ export function veinAt(o, s, y) {
  * One petal, sepal, bract or leaf on frame f. o from petalShape().
  * paint(s, y, vein, p) sets the brush: s -1..1 across, y 0..1 along, vein 0..1, p local point.
  * mirror -1 draws the mirror image, for two-sided flowers. sway: how far the tip drifts, in petal lengths.
+ * pivot: [point, axis] in world space when the petal belongs to a head that beats as one piece about its stalk.
+ * stem: a leaf, built as a stem round its midrib, so it bends and breathes but never beats like a head or slides through its neighbours.
+ * climb: for a stem leaf, how much flex it gains per metre out along its midrib, as a branch does, so a leaf reaching up under a
+ * head sways, breathes and flinches like the stalk beside it instead of like the point it grows from.
  */
-export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16 } = {}) {
-  const K = 28, W = Math.max(0.05, o.width), ph = phase * TAU
+export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror = 1, nu = 12, nv = 16, pivot, stem = false, climb = 0 } = {}) {
+  const K = 28, [f0, p0] = m.b, W = Math.max(0.05, o.width), ph = phase * TAU
   const alpha = y => o.lift * smooth(o.clawLen * 0.5, o.clawLen + 0.15, y) + o.reflex * y ** 1.4 + o.curl * smooth(0.5, 1, y) ** 2
   const cl = [[0, 0, alpha(0)]]
   for (let k = 1; k <= K; k++) { const a = alpha((k - 0.5) / K), q = cl[k - 1]; cl.push([q[0] + Math.cos(a) / K, q[1] - Math.sin(a) / K, alpha(k / K)]) }
@@ -75,16 +84,20 @@ export function petal(ctx, m, f, size, o, { paint, phase = 0, sway = 0.1, mirror
     const t = o.twist * y, c = Math.cos(t), sn = Math.sin(t), X = x * c - z * sn, Z = x * sn + z * c, [Y0, Z0, a] = spine(y)
     return [X, Y0 + Math.sin(a) * Z, Z0 + Math.cos(a) * Z]
   }
-  m.at(f, size)
-  surface(m, ctx.k(nu, 4), ctx.k(nv, 5), (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
-  m.at()
-  // Where things sit on this petal later: (u 0..1 across, v 0..1 along) -> world point.
-  return (u, v) => { const [s, y] = sy(u, v); return toWorld(f, mul(local(s, y), size)) }
+  const NU = ctx.k(nu, 4), NV = ctx.k(nv, 5)
+  m.at(f, size); if (pivot) m.anchor(...pivot)
+  surface(m, NU, NV, (u, v) => local(...sy(u, v)), { thin: true, flip: mirror < 0, paint: (u, v, p) => { const [s, y] = sy(u, v); if (stem) m.root(local(0, y), [0, 1, 0], false); if (climb) m.bind(clamp(f0 + climb * y * size), p0); m.flex(sway, v, phase); paint(s, y, veinAt(o, s, y), p) } })
+  m.at(); if (climb) m.bind(f0, p0)
+  // Where things sit on this petal later: (u 0..1 across, v 0..1 along) -> world point on the petal as drawn, between its grid
+  // points, so a bead on the margin touches it however coarse the petal is.
+  const g = (i, j) => toWorld(f, mul(local(...sy(i / NU, j / NV)), size))
+  return (u, v) => { const x = clamp(u) * NU, y = clamp(v) * NV, i = Math.min(NU - 1, Math.floor(x)), j = Math.min(NV - 1, Math.floor(y)), a = x - i, b = y - j; return lerp3(lerp3(g(i, j), g(i + 1, j), a), lerp3(g(i, j + 1), g(i + 1, j + 1), a), b) }
 }
 
 /** Glistening beads along a petal's margin, each on its own short stalk: glandular hairs. at from petal(). */
-export function jewels(ctx, m, at, n, size, { ink, glow = 0.6, phase = 0, sway = 0.1, L = 1, from = 0.3 } = {}) {
+export function jewels(ctx, m, at, n, size, { ink, glow = 0.6, phase = 0, sway = 0.1, L = 1, from = 0.3, pivot } = {}) {
   const k = ctx.count(n), sides = ctx.sides(5)
+  if (pivot) hold(m, ...pivot)
   m.skin(0.3, 0.9, 0.3)
   for (let i = 0; i < k; i++) {
     const t = (i + 0.5) / k, u = t < 0.5 ? 0 : 1, v = from + (1 - from) * (t < 0.5 ? t * 2 : (1 - t) * 2) * 0.97, p = at(u, v), c = at(0.5, v), d = norm(add(sub(p, c), mul(sub(at(0.5, Math.min(1, v + 0.05)), at(0.5, v)), 2)))
@@ -128,7 +141,7 @@ export function facing(o, dir, face = UP) {
  * A thread: stamen, corona filament, style or whisker. Starts at p heading d, L long. droop pulls it down, curl rolls its end,
  * wave makes it snake. head: a profile name from PROFILES or 'anther'. ink(t) colour along it. Returns the end and its direction.
  */
-export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, curl = 0, wave = 0, steps = 10, head = null, headSize = 2.5, ink, headInk, glow = 0, headGlow = 0, phase = 0, sway = 0.25, sides = 5, cap = 'round', axis, goal, pull = 0 } = {}) {
+export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, curl = 0, wave = 0, steps = 10, head = null, headSize = 2.5, ink, headInk, glow = 0, headGlow = 0, phase = 0, sway = 0.25, sides = 5, cap = 'round', axis, goal, pull = 0, pivot } = {}) {
   const pts = [], ax = axis ?? perp(d), q = phase * 9.7; let dir = norm(d)
   for (let i = 0; i <= steps; i++) {
     const t = i / steps; pts.push(p); p = mad(p, dir, L / steps)
@@ -138,7 +151,7 @@ export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, c
     if (wave) dir = norm(add(dir, mul(cross(dir, ax), Math.sin(t * 8 + q) * wave * 3 / steps)))
   }
   const e = pts[steps], ed = norm(sub(e, pts[steps - 1])), lit = ctx.lit
-  m.at()
+  pivot ? hold(m, ...pivot) : m.at()
   tube(m, pts, { sides: ctx.sides(sides), radius: t => r * (1 - t * taper), cap: head ? 'none' : cap, paint: t => m.flex(sway * L, t, phase).ink(ink(t), 0.55 + 0.45 * t).glow(ctx.pal.glow, t ** 3 * glow * lit) })
   if (head) {
     m.flex(sway * L, 1, phase)
@@ -152,7 +165,7 @@ export function filament(ctx, m, p, d, L, { r = 0.01, taper = 0.55, droop = 0, c
  * A long soft thread that leaves along `out`, rises and leans with the air, and hooks at its end: corona streamers, whiskers.
  * w is its width at the root.
  */
-export function streamer(ctx, m, p, out, L, { w = 0.01, rise = 0.75, lean = 0.5, hook = 0.6, wob = 0.16, steps = 18, ink, glow = 0.6, head = null, headInk, phase = 0, sway = 0.4 } = {}) {
+export function streamer(ctx, m, p, out, L, { w = 0.01, rise = 0.75, lean = 0.5, hook = 0.6, wob = 0.16, steps = 18, ink, glow = 0.6, head = null, headInk, phase = 0, sway = 0.4, pivot } = {}) {
   const rng = ctx.rng, pts = [], q = rng.range(0, 6), f = rng.range(0.6, 1.5), goal = norm(add(add(mul(UP, rise + rng.range(-0.2, 0.2)), mul(ctx.drift, lean)), mul(out, 0.3))); let d = norm(out)
   for (let j = 0; j <= steps; j++) {
     const t = j / steps; pts.push(p); p = mad(p, d, L / steps)
@@ -160,21 +173,22 @@ export function streamer(ctx, m, p, out, L, { w = 0.01, rise = 0.75, lean = 0.5,
     d = norm(add(steer(d, goal, 2.4 / steps * (0.4 + t)), [Math.cos(q) * k, Math.sin(q * 1.7) * k * 0.5, Math.sin(q) * k]))
     if (t > 0.8) d = norm(add(d, mul(out, hook * (t - 0.8) * 4 / steps * 6)))
   }
-  m.at()
+  pivot ? hold(m, ...pivot) : m.at()
   tube(m, pts, { sides: ctx.sides(5), radius: t => w * (1.2 * (1 - t) ** 0.8 + 0.25 + 0.45 * Math.exp(-((t - 0.95) ** 2) * 500)), cap: head ? 'none' : 'point', paint: t => m.flex(L * sway, t, phase).skin(0.7, 0.5).ink(ink(t), 0.6 + 0.4 * t).glow(ctx.pal.glow2, (t > 0.86 ? 1 : t * 0.15) * glow * ctx.lit) })
   if (head) { m.flex(L * sway, 1, phase); turned(m, pts[steps], norm(sub(pts[steps], pts[steps - 1])), w * 1.6, PROFILES[head], { sides: ctx.sides(6), paint: v => m.ink(headInk(v), 0.7 + 0.3 * v).glow(ctx.pal.glow2, glow * ctx.lit) }) }
 }
 
-/** A point along a limb: { p, dir, r, flex, phase, t }. */
+/** A point along a limb: { p, dir, r, flex, phase, t, climb }; climb is flex gained per metre up the limb there. */
 export function along(limb, t) {
   const N = limb.nodes, f = clamp(t) * (N.length - 1), i = Math.min(N.length - 2, Math.floor(f)), u = f - i, a = N[i], b = N[i + 1], k = key => mix(a[key], b[key], u)
-  return { p: lerp3(a.p, b.p, u), dir: norm(sub(b.p, a.p)), r: k('r'), flex: k('flex'), phase: k('phase'), t: k('t') }
+  return { p: lerp3(a.p, b.p, u), dir: norm(sub(b.p, a.p)), r: k('r'), flex: k('flex'), phase: k('phase'), t: k('t'), climb: (b.flex - a.flex) / (Math.hypot(...sub(b.p, a.p)) || 1) }
 }
 
 /** Florets packed by the golden angle on a dome: daisy discs, thistle heads. Outer ones open first. */
-export function florets(ctx, m, f, R, { n = 220, dome = 0.45, size = 1, inner, outer, glow = 0.4, sway = 0 } = {}) {
+export function florets(ctx, m, f, R, { n = 220, dome = 0.45, size = 1, inner, outer, glow = 0.4, sway = 0, pivot } = {}) {
   const lit = ctx.lit, k = ctx.count(n), sides = ctx.sides(5)
-  m.at().skin(0.45, 0.55, 0.1)
+  if (pivot) hold(m, ...pivot); else m.at()
+  m.skin(0.45, 0.55, 0.1)
   spiral(k, (i, q, a) => {
     const b = (1 - q) * Math.PI / 2 * 0.98 + 0.02, h = Math.sin(b) * dome, rr = Math.cos(b), d = norm(add(mul(f.y, Math.sin(b) + 0.4), add(mul(f.x, Math.cos(a) * rr), mul(f.z, Math.sin(a) * rr))))
     const p = add(f.o, add(mul(f.y, h * R), add(mul(f.x, Math.cos(a) * rr * R), mul(f.z, Math.sin(a) * rr * R)))), ripe = smooth(0.55, 0.95, q), s = R * 0.055 * size * (0.55 + 0.6 * ripe) * Math.sqrt(220 / Math.max(60, n))
@@ -183,8 +197,9 @@ export function florets(ctx, m, f, R, { n = 220, dome = 0.45, size = 1, inner, o
 }
 
 /** A fleshy knob under the flower where petals and sepals meet the stalk. Profile in units of r. */
-export function receptacle(ctx, m, f, r, ink, profile = [[0.55, -0.4], [0.75, 0], [1.05, 0.45], [1.1, 0.7], [0.8, 0.95], [0, 1.02]]) {
-  m.at().skin(0.4, 0.5).flex(0).glow()
+export function receptacle(ctx, m, f, r, ink, profile = [[0, -0.62], [0.35, -0.56], [0.55, -0.4], [0.75, 0], [1.05, 0.45], [1.1, 0.7], [0.8, 0.95], [0, 1.02]], pivot) {
+  if (pivot) hold(m, ...pivot); else m.at()
+  m.skin(0.4, 0.5).flex(0).glow()
   turned(m, f.o, f.y, r, profile, { sides: ctx.sides(14), section: t => 1 + 0.06 * Math.cos(t * 5), paint: v => m.ink(ink(v), 0.55 + 0.45 * v) })
 }
 
@@ -197,7 +212,7 @@ export function leafInk(ctx, m, { light = 0, veinK = 0.35, lift = 0 } = {}) {
 export function stemLeaf(ctx, m, s, L, shape, ink, { up = 0.5, droop = 0.5, nu = 12, nv = 16 } = {}) {
   const y = norm(add(add(mul(s.n, 1), mul(s.dir, up)), [0, 0.15, 0]))
   m.bind(s.flex, s.phase)
-  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv })
+  petal(ctx, m, facing(mad(s.p, s.n, -s.r * 0.5), y, add(s.dir, mul(s.n, -0.3))), L, { ...shape, reflex: shape.reflex + droop }, { paint: ink, phase: s.phase + s.a, sway: 0.08, nu, nv, stem: true, climb: s.climb ?? 0 })
 }
 
 /** A ring of leaves at the foot, arching out. */
@@ -206,7 +221,7 @@ export function rosette(ctx, m, n, L, shape, ink, { tilt = 1.1, r = 0, droop = 0
   m.bind(0, 0)
   for (let i = 0; i < n; i++) {
     const a = a0 + i * GOLDEN + rng.range(-0.2, 0.2), l = L * rng.range(0.7, 1.1) * (1 - 0.25 * (i / n)), t = tilt * rng.range(0.85, 1.1) - 0.25 * (i / n)
-    petal(ctx, m, around(f, a, t, r, L * 0.01), l, { ...shape, reflex: shape.reflex + droop * rng.range(0.7, 1.3), twist: rng.range(-0.25, 0.25) }, { paint: ink, phase: i * 0.13, sway: 0.06 })
+    petal(ctx, m, around(f, a, t, r, L * 0.01), l, { ...shape, reflex: shape.reflex + droop * rng.range(0.7, 1.3), twist: rng.range(-0.25, 0.25) }, { paint: ink, phase: i * 0.13, sway: 0.06, stem: true })
   }
 }
 
@@ -266,11 +281,11 @@ FORMS.cyme = (rng, g) => {
 }
 
 /** A closed bud: n petals folded round the axis of f, twisted shut. open 0..1 lets them part. */
-export function bud(ctx, m, f, L, n, ink, { open = 0, twist = 0.5, phase = 0 } = {}) {
+export function bud(ctx, m, f, L, n, ink, { open = 0, twist = 0.5, phase = 0, pivot = [f.o, f.y] } = {}) {
   const sh = { tip: 'point', claw: 0.12, clawLen: 0.01, width: 0.42, at: 0.42, full: 0.7, swirl: 0.2, cup: 1.4, cupEnd: 0.9, lift: 0, reflex: -0.35 + open * 0.5, curl: 0, twist, ruffle: 0, waves: 3, keel: 0.3, pleats: 0, veins: 4, venation: 'fan', notch: 0.1, teeth: 3 }
-  m.at().flex(0)
-  turned(m, f.o, f.y, L * 0.1, [[0.5, -0.5], [0.9, 0], [1, 0.5], [0, 0.8]], { sides: ctx.sides(8), paint: v => ink(0, v * 0.1, 0, [0, 0, 0]) })
-  for (let i = 0; i < n; i++) petal(ctx, m, around(f, i / n * TAU + phase, 0.28 + open * 0.5, L * 0.07, 0), L * ctx.rng.range(0.92, 1.05), sh, { paint: ink, phase: phase + i / n, sway: 0.04, nu: 6, nv: 8 })
+  hold(m, ...pivot).flex(0)
+  turned(m, f.o, f.y, L * 0.1, [[0, -0.75], [0.5, -0.5], [0.9, 0], [1, 0.5], [0, 0.8]], { sides: ctx.sides(8), paint: v => ink(0, v * 0.1, 0, [0, 0, 0]) })
+  for (let i = 0; i < n; i++) petal(ctx, m, around(f, i / n * TAU + phase, 0.28 + open * 0.5, L * 0.07, 0), L * ctx.rng.range(0.92, 1.05), sh, { paint: ink, phase: phase + i / n, sway: 0.04, nu: 6, nv: 8, pivot })
 }
 
 /** Steer a direction towards the horizontal by k: flowers on tall stalks turn to face out. */

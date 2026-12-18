@@ -38,6 +38,8 @@ export function kelpBlade(ctx, m, p, d, L, W, o, { phase = 0, side, along = [0, 
   const { rng, pal } = ctx, waves = clamp(Math.round(L / W * 0.5 * (0.7 + o.ruffle * 0.4)), 3, 14), steps = ctx.k(Math.min(44, Math.max(16, waves * 3)), 8), q = rng.range(0, 9)
   const pts = streamPath(p, d, L, { steps, goal: goal ?? norm(add(mul(ctx.drift, o.current), [0, o.lift, 0])), pull: o.pull ?? 4, ease: 0.25, wob: 0.12, freq: 3 + rng.range(0, 3), q, floor: { up: UP, h: W * 0.6 } })
   const teeth = o.shape === 'fringe' ? rng.int(30, 60) : 0, tw = o.twist * rng.range(0.5, 1.5)
+  // A blade is a stem, each row about its own point of the midrib: as one part, a blade this long stretched on every beat.
+  const mid = new Map(frames(pts).map(f => [f.t, f.o]))
   m.skin(0.85, 0.5)
   ribbon(m, pts, {
     side: side ?? perp(d), nu: ctx.k(o.midrib ? 10 : 8, 4), twist: t => tw * t,
@@ -47,7 +49,7 @@ export function kelpBlade(ctx, m, p, d, L, W, o, { phase = 0, side, along = [0, 
       const e = Math.abs(s), vein = Math.abs(Math.cos(s * o.veins * Math.PI * 0.5)) ** 12, cl = fbm(P[0] * 3 / W + q, P[1] * 3 / W, P[2] * 3 / W, 2)
       let c = mixc(pal.leafAt(0.2 + t * 0.55 + cl * 0.15), pal.rim, smooth(0.72, 1, e) * 0.55 + smooth(0.8, 1, t) * 0.3)
       c = shade(c, (0.82 + 0.18 * (1 - vein)) * (o.midrib ? 1 - 0.25 * Math.max(0, 1 - e * 8) : 1))
-      m.flex(amp, mix(along[0], along[1], t), phase).ink(c, 0.6 + 0.4 * smooth(0, 0.3, t)).glow(pal.glow, o.glowAt === 'margin' ? smooth(0.86, 1, e) * 0.5 * ctx.lit : 0)
+      m.root(mid.get(t) ?? pts[0], UP, false).flex(amp, mix(along[0], along[1], t), phase).ink(c, 0.6 + 0.4 * smooth(0, 0.3, t)).glow(pal.glow, o.glowAt === 'margin' ? smooth(0.86, 1, e) * 0.5 * ctx.lit : 0)
     },
   })
   return pts
@@ -56,11 +58,12 @@ export function kelpBlade(ctx, m, p, d, L, W, o, { phase = 0, side, along = [0, 
 /** A gas bladder: a pear of glassy tissue with fine ribs, lit from inside. Grows along d from p; returns its far end. */
 export function bladder(ctx, m, p, d, L, R, { glow = 0.8 } = {}) {
   const { pal } = ctx, f = frame(p, d), k = Math.round(ctx.k(8, 5))
+  // A stem too, each ring about its own point of the axis: it swells with the frond's breath and never parts from blade or stalk.
   m.skin(0.8, 0.9, 0.25).flex(0)
   surface(m, ctx.sides(10), ctx.k(9, 5), (u, v) => {
     const a = u * TAU, r = R * (Math.sin(Math.PI * v ** 0.75) ** 0.9 * (1 + 0.04 * Math.cos(a * k)) + 0.06 * (1 - v)), h = L * v
     return add(add(f.o, mul(f.y, h)), add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r)))
-  }, { loop: true, paint: (u, v) => m.ink(mixc(pal.top, mixc(pal.disc, pal.tip, 0.35), Math.sin(Math.PI * v) * 0.8), 0.8 + 0.2 * v).glow(pal.glow, (0.35 + 0.65 * Math.sin(Math.PI * v) ** 2) * glow * ctx.lit) })
+  }, { loop: true, paint: (u, v) => m.root(mad(f.o, f.y, L * v), UP, false).ink(mixc(pal.top, mixc(pal.disc, pal.tip, 0.35), Math.sin(Math.PI * v) * 0.8), 0.8 + 0.2 * v).glow(pal.glow, (0.35 + 0.65 * Math.sin(Math.PI * v) ** 2) * glow * ctx.lit) })
   return mad(p, f.y, L)
 }
 
@@ -116,7 +119,7 @@ COVERS.fronds = (ctx, m, sk) => {
         s += L * 0.28 / dens * rng.range(0.8, 1.2)
       } else {
         const pet = L * 0.12, bl = L * o.bladder, root = mad(f.o, dirOut, node.r * 0.5), e = mad(root, dirOut, pet)
-        tube(m, [root, mad(root, dirOut, pet * 0.5), e], { sides: ctx.sides(5), cap: 'none', radius: () => node.r * 0.35, paint: () => m.ink(ctx.pal.stemAt(node.t)).glow() })
+        m.held = true; tube(m, [root, mad(root, dirOut, pet * 0.5), e], { sides: ctx.sides(5), cap: 'none', radius: () => node.r * 0.35, paint: t => m.root(mad(root, dirOut, pet * t), UP, false).ink(ctx.pal.stemAt(node.t)).glow() }); m.held = false
         const end = bladder(ctx, m, mad(e, dirOut, -bl * 0.08), dirOut, bl, bl * 0.42, { glow: o.glowAt === 'bladder' ? 0.9 : 0.35 })
         kelpBlade(ctx, m, mad(end, dirOut, -bl * 0.1), dirOut, L, W, o, { phase: node.phase + t * 2, side: f.y })
         s += L * o.spacing / dens * rng.range(0.8, 1.2)
@@ -132,11 +135,12 @@ ORGANS.kelptip = (ctx, m, f, R, tip) => {
   if (o.plan === 'bull' || !tip?.kelp) {
     // A hollow float: the stipe swells into it, straps pour from its crown.
     const Lb = Math.min(R * rng.range(1.6, 2.4), Math.max(R * 0.05, (f.o[1] - R * 0.6) / 0.9 / Math.max(0.3, f.y[1]))), Rb = R * rng.range(0.55, 0.8), pal = ctx.pal, k = rng.int(5, 9)
+    // The float is part of the stipe: a stem, each ring about its own point of the axis.
     m.skin(0.75, 0.9, 0.2).flex(0)
     surface(m, ctx.sides(16), ctx.k(14, 6), (u, v) => {
       const a = u * TAU, y = mix(-Lb * 0.9, Lb * 0.35, v), w = mix(r, Rb, smooth(0, 0.75, v) ** 1.3) * (v > 0.75 ? Math.sqrt(Math.max(0, 1 - ((v - 0.75) / 0.25) ** 2)) : 1) * (1 + 0.03 * Math.cos(a * k))
       return add(add(f.o, mul(f.y, y)), add(mul(f.x, Math.cos(a) * w), mul(f.z, Math.sin(a) * w)))
-    }, { loop: true, paint: (u, v) => m.ink(mixc(pal.stemAt(1), pal.tip, smooth(0.3, 0.9, v)), 0.8 + 0.2 * v).glow(pal.glow, smooth(0.35, 0.8, v) * 0.85 * ctx.lit) })
+    }, { loop: true, paint: (u, v) => m.root(mad(f.o, f.y, mix(-Lb * 0.9, Lb * 0.35, v)), UP, false).ink(mixc(pal.stemAt(1), pal.tip, smooth(0.3, 0.9, v)), 0.8 + 0.2 * v).glow(pal.glow, smooth(0.35, 0.8, v) * 0.85 * ctx.lit) })
     const n = ctx.count((o.fronds ?? 12) * headScale(ctx, R * 3, tip?.kelp)), L = H * (o.plan === 'bull' ? o.len : 0.15), top = mad(f.o, f.y, Lb * 0.2), groups = rng.int(2, 3), g0 = rng.range(0, TAU)
     for (let i = 0; i < n; i++) {
       const a = g0 + Math.floor(i % groups) / groups * TAU + rng.range(-0.5, 0.5), d = norm(add(mul(f.y, 0.8), add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))))), p = mad(top, d, Rb * 0.55)
@@ -148,7 +152,8 @@ ORGANS.kelptip = (ctx, m, f, R, tip) => {
     const pts = streamPath(f.o, f.y, P, { steps, goal: norm(add(f.y, mul(ctx.drift, 0.4))), pull: 1 }), fs = frames(pts), amp = (P + L) * 0.45, cut = P / (P + L)
     const roll = norm(sub(side, mul(fs[0].y, side[0] * fs[0].y[0] + side[1] * fs[0].y[1] + side[2] * fs[0].y[2])))
     m.skin(0.85, 0.5)
-    ribbon(m, pts, { side: roll, nu: ctx.k(12, 6), width: t => mix(r * 1.2, W, smooth(0, 1, t) ** 0.7), shape: (s, t, w) => [s * w, w * 0.18 * s * s + w * 0.06 * Math.sin(s * 9 + q) * t], paint: (t, s) => m.flex(amp, t * cut, ph).ink(shade(pal.leafAt(0.2 + t * 0.25), 0.85 + 0.15 * Math.cos(s * 9 + q)), 0.6 + 0.4 * t).glow() })
+    const mid = new Map(fs.map(f => [f.t, f.o]))
+    ribbon(m, pts, { side: roll, nu: ctx.k(12, 6), width: t => mix(r * 1.2, W, smooth(0, 1, t) ** 0.7), shape: (s, t, w) => [s * w, w * 0.18 * s * s + w * 0.06 * Math.sin(s * 9 + q) * t], paint: (t, s) => m.root(mid.get(t) ?? f.o, UP, false).flex(amp, t * cut, ph).ink(shade(pal.leafAt(0.2 + t * 0.25), 0.85 + 0.15 * Math.cos(s * 9 + q)), 0.6 + 0.4 * t).glow() })
     const e = fs[fs.length - 1], x = norm(sub(roll, mul(e.y, roll[0] * e.y[0] + roll[1] * e.y[1] + roll[2] * e.y[2])))
     for (let i = 0; i < n; i++) {
       const s = (i + 0.5) / n * 2 - 1, p = add(e.o, add(mul(x, s * W), mul(cross(x, e.y), W * 0.18 * s * s))), d = norm(add(e.y, mul(x, s * o.spread * 0.6)))

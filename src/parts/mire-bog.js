@@ -186,18 +186,22 @@ function tentacle(ctx, m, p, d, L, fx) {
 KINDS.lash = (ctx, m, l) => {
   const { rng, pal } = ctx, pts = curve(l.nodes.map(n => [...n.p, n.flex ?? 0, n.phase, n.t ?? 0]), ctx.k(30, 10)), path = pts.map(p => p.slice(0, 3)), [sw, ph] = swayOf(l), W = l.width, q = t => pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))]
   const fs = orient(path, (t, i, f) => cross(l.side, f.y)), rad = t => W * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.05)) ** 0.5) * (1 - 0.45 * t)
-  tube(m, fs, { sides: ctx.sides(8), flat: 0.24, cap: 'round', radius: rad, paint: (t, a, p) => { const c = q(t); m.bind(c[3], c[4]).flex(sw, t, ph).skin(0.45, 0.55).ink(ctx.mark(pal.leafAt(0.15 + 0.6 * t).map(x => x * (0.75 + 0.25 * Math.abs(Math.cos(a)))), p, c[5]), 0.6 + 0.4 * t).glow() } })
+  // A lash is a stem, each ring about its own point of the midrib, with its tentacles part of it: as one part it would stretch on every beat.
+  const axis = t => { let i = 0; while (i < fs.length - 1 && fs[i + 1].t <= t + 1e-9) i++; return fs[i].o }, WF = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
+  tube(m, fs, { sides: ctx.sides(8), flat: 0.24, cap: 'round', keepRoot: true, radius: rad, paint: (t, a, p) => { const c = q(t); m.root(axis(t), UP, false).bind(c[3], c[4]).flex(sw, t, ph).skin(0.45, 0.55).ink(ctx.mark(pal.leafAt(0.15 + 0.6 * t).map(x => x * (0.75 + 0.25 * Math.abs(Math.cos(a)))), p, c[5]), 0.6 + 0.4 * t).glow() } })
   const g = glue(ctx), n = ctx.count(Math.min(240, Math.round(2.8 * fs.length_ / W / g.long)))
   for (let i = 0; i < n; i++) {
     const t = mix(0.07, 0.995, (i + rng.next()) / n), j = Math.min(fs.length - 1, Math.round(t * (fs.length - 1))), f = fs[j], c = q(t), x = rng.range(-1, 1), w = rad(t)
     const base = add(add(f.o, mul(f.x, x * w * 0.85)), mul(f.z, w * 0.2)), d = norm(add(add(f.z, mul(f.x, x * 1.3)), mul(f.y, 0.2))), L = W * 1.5 * g.long * mix(0.4, 1, Math.abs(x) ** 1.5) * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.2)))
-    m.bind(c[3], c[4]); tentacle(ctx, m, base, d, L, () => m.flex(sw, t, ph))
+    m.at(WF).root(f.o, UP, false).bind(c[3], c[4]); tentacle(ctx, m, base, d, L, () => m.flex(sw, t, ph))
   }
+  m.at()
 }
 /** A dew paddle: a spoon on a stalk, tilted up, its rim fringed with long splayed tentacles, short ones in the middle. Face +z, reaching along +y. */
 ORGANS.dewpad = (ctx, m, f, R, tip) => {
   const o = ctx.once('dewpad', rng => ({ long: rng.range(1.2, 1.9), cup: rng.range(0.15, 0.32), rim: rng.range(0.8, 1.15), lift: rng.range(0.25, 0.6) })), { rng, pal } = ctx, lock = tip?.amp ? [tip.amp / R, tip.ph] : [0.12, rng.next()], fx = () => m.flex(lock[0], 1, lock[1]), Lg = o.long
-  const c = Math.cos(o.lift), s = Math.sin(o.lift), PF = { o: [0, 0, 0], x: [1, 0, 0], y: [0, c, s], z: [0, -s, c] }, dome = (x, y) => o.cup * (x * x + ((y - Lg) / Lg) ** 2), W = (x, y, z) => [x, y * c - z * s, y * s + z * c]
+  // The spoon is cupped, its rim above its middle; it is lowered so the rim at its base meets the stalk, not hovers over it.
+  const c = Math.cos(o.lift), s = Math.sin(o.lift), PF = { o: [0, o.cup * s, -o.cup * c], x: [1, 0, 0], y: [0, c, s], z: [0, -s, c] }, dome = (x, y) => o.cup * (x * x + ((y - Lg) / Lg) ** 2), W = (x, y, z) => [x, y * c - (z - o.cup) * s, y * s + (z - o.cup) * c]
   m.at(f, R)
   pad(m, PF, ctx.k(28, 12), ctx.k(8, 4), u => { const t = u * TAU; return [Math.sin(t) * (1 - 0.25 * Math.max(0, -Math.cos(t))), Lg - Math.cos(t) * Lg] }, { centre: [0, Lg], thick: () => 0.08, dome, paint: (u, top, x, y) => { fx(); m.skin(0.5, 0.6).ink(top ? pal.leafAt(0.3 + 0.5 * Math.hypot(x, (y - Lg) / Lg)) : pal.leafAt(0.25), top ? 0.8 : 0.6).glow() } })
   turned(m, [0, -0.1, 0], UP, 0.12, [[0.6, 0], [0.9, 0.8], [0.5, 1.6], [0.2, 2]], { sides: 6, paint: () => { fx(); m.ink(pal.leafAt(0.3), 0.7) } })
@@ -210,8 +214,10 @@ ORGANS.dewpad = (ctx, m, f, R, tip) => {
 }
 /** Dew on any stem: tentacles standing out from the skin. */
 COVERS.dew = (ctx, m, sk) => {
+  // Tentacles are part of the stem they stand on, rooted on its axis, so they swell out with its skin.
+  const WF = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
+  onStems(ctx, sk, ctx.count(Math.round(160 * (ctx.g.coverDensity ?? 1))), s => { const L = ctx.height * 0.03 * (ctx.g.coverLength ?? 1) * ctx.rng.range(0.6, 1.2); m.at(WF).root(mad(s.p, s.n, -s.r * 0.92), UP, false).bind(s.flex, s.phase); tentacle(ctx, m, s.p, norm(add(s.n, mul(s.dir, 0.3))), L, () => m.flex(0)) }, { from: 0.15 })
   m.at()
-  onStems(ctx, sk, ctx.count(Math.round(160 * (ctx.g.coverDensity ?? 1))), s => { const L = ctx.height * 0.03 * (ctx.g.coverLength ?? 1) * ctx.rng.range(0.6, 1.2); m.bind(s.flex, s.phase); tentacle(ctx, m, s.p, norm(add(s.n, mul(s.dir, 0.3))), L, () => m.flex(0)) }, { from: 0.15 })
 }
 /** Sundew flowers: a scape whose tip is still rolled up in buds, opening one star at a time from the bottom. */
 FLOWERS.cyme = (ctx, m, l) => {
@@ -219,8 +225,9 @@ FLOWERS.cyme = (ctx, m, l) => {
   for (let i = 0; i < k; i++) {
     const t = mix(0.62, 0.97, i / (k - 1)), j = Math.round(t * (N - 1)), nd = nodes[j], nx = nodes[Math.min(N - 1, j + 1)], tang = norm([nx.p[0] - nd.p[0] + 1e-6, nx.p[1] - nd.p[1], nx.p[2] - nd.p[2]]), side = norm(cross(tang, l.side ?? [0, 0, 1])), bloom = i / (k - 1) < 0.45
     const d = norm(add(side, [0, 0.6, 0])), q = mad(nd.p, d, R * 0.9)
-    m.at().bind(nd.flex ?? 1, nd.phase); tube(m, [nd.p, q], { sides: 4, radius: () => R * 0.08, cap: 'none', paint: () => m.flex(0).ink(pal.stemAt(0.7)).glow() })
-    m.at(frame(q, d), R).skin(0.7, 0.35).flex(0)
+    // Flower and its little stalk are one piece, pivoting where it leaves the scape.
+    m.at({ o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }).root(nd.p, d).bind(nd.flex ?? 1, nd.phase); tube(m, [nd.p, q], { sides: 4, radius: () => R * 0.08, cap: 'none', paint: () => m.flex(0).ink(pal.stemAt(0.7)).glow() })
+    m.at(frame(q, d), R).anchor(nd.p, d).skin(0.7, 0.35).flex(0)
     if (bloom) for (let p5 = 0; p5 < 5; p5++) { const b = p5 / 5 * TAU + i, r = [Math.cos(b), 0, Math.sin(b)], s = [-Math.sin(b), 0, Math.cos(b)]; surface(m, 5, ctx.k(6, 3), (u, v) => { const x = (u * 2 - 1) * 0.45 * Math.sin(Math.PI * (0.08 + 0.92 * v) ** 0.7); return add(add(mul(r, 0.1 + 0.95 * v), mul(s, x)), [0, 0.15 * v * v - 0.08 * x * x, 0]) }, { thin: true, paint: (u, v) => m.ink(pal.discAt(0.55 + 0.45 * v).map(c => c * (0.9 + 0.1 * Math.cos((u - 0.5) * 20))), 0.7 + 0.3 * v).glow() }) }
     turned(m, [0, -0.1, 0], UP, bloom ? 0.14 : 0.3, PROFILES.ball, { sides: 7, paint: v => m.ink(bloom ? pal.leafAt(0.6) : pal.backAt(0.3 + 0.5 * v), 0.7).glow(pal.glow2, (bloom ? 0.4 : 0.15) * lit) })
   }

@@ -76,7 +76,8 @@ export function radix(ctx, m, feet, r) {
   const root = (p, d, L, w, lv) => {
     const pts = streamPath(p, d, L, { steps: ctx.k(8, 4), goal: norm([d[0], -0.6, d[2]]), pull: 2.5, wob: 0.3, q: rng.range(0, 9) })
     for (const q of pts) q[1] = Math.max(q[1], w * 0.6)
-    tube(m, pts, { sides: ctx.sides(6), radius: t => w * (1 - 0.45 * t) * (1 - 0.15 * Math.abs(Math.sin(t * 14))), paint: (t, a, P) => m.ink(shade(pal.stemAt(0.15 + t * 0.2), 0.8 + 0.2 * Math.cos(t * 28)), 0.7 + 0.3 * ctx.ground(P)).glow() })
+    // Roots lying on the floor are stems, each ring about its own point: as parts they stretched along the ground on every beat.
+    m.held = true; tube(m, pts, { sides: ctx.sides(6), radius: t => w * (1 - 0.45 * t) * (1 - 0.15 * Math.abs(Math.sin(t * 14))), paint: (t, a, P) => m.root(pts[Math.round(t * (pts.length - 1))], [0, 1, 0], false).ink(shade(pal.stemAt(0.15 + t * 0.2), 0.8 + 0.2 * Math.cos(t * 28)), 0.7 + 0.3 * ctx.ground(P)).glow() }); m.held = false
     if (lv < 2) for (let i = 0; i < 2; i++) { const e = pts[pts.length - 1], dd = norm(add(d, mul(perp(d), (i ? 1 : -1) * rng.range(0.5, 1)))); root(e, [dd[0], -0.1, dd[2]], L * rng.range(0.5, 0.75), w * 0.6, lv + 1) }
   }
   for (const f of feet) { const n = rng.int(4, 7); for (let i = 0; i < n; i++) { const a = i / n * TAU + rng.range(-0.3, 0.3); root([f[0], r * 0.8, f[2]], [Math.cos(a), -0.15, Math.sin(a)], r * rng.range(5, 8), r * 0.7, 0) } }

@@ -7,6 +7,7 @@ import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
 import { limbTube } from './stems.js'
 import { flat, KINDS, limbOf, nodeAt, out, UP, walk } from './mire.js'
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 const DOWN = [0, -1, 0]
 
@@ -46,7 +47,7 @@ COVERS.vinery = (ctx, m, sk) => {
       m.bind(q.flex, q.phase)
       heartLeaf(ctx, m, o, mad(q.p, side, q.r * 0.8), q.dir, side, size, size * 0.35)
       if (rng.chance(o.tendril)) spring(ctx, m, mad(q.p, side, -q.r * 0.8), norm(add(mul(side, -1), mul(q.dir, 0.4))), size * rng.range(0.9, 1.6), H * 0.0025, size * 0.3)
-      if (rng.chance(o.lantern) && q.p[1] > size * 2.4) { const Lp = size * rng.range(0.5, 1.2), e = mad(mad(q.p, side, -q.r), DOWN, Lp); tube(m, [q.p, mad(mad(q.p, side, -q.r - Lp * 0.2), UP, Lp * 0.1), e], { sides: 4, radius: () => H * 0.002, cap: 'none', paint: t => m.flex(Lp * 0.5, t, i * 0.1).ink(ctx.pal.stemAt(0.7)).glow() }); lantern(ctx, m, o, frame(e, DOWN), size * rng.range(0.32, 0.45), [Lp * 0.5, 1, i * 0.1]) }
+      if (rng.chance(o.lantern) && q.p[1] > size * 2.4) { const Lp = size * rng.range(0.5, 1.2), e = mad(mad(q.p, side, -q.r), DOWN, Lp), sp = [q.p, mad(mad(q.p, side, -q.r - Lp * 0.2), UP, Lp * 0.1), e]; m.held = true; tube(m, sp, { sides: 4, radius: () => H * 0.002, cap: 'none', paint: t => m.root(t < 0.5 ? lerp3(sp[0], sp[1], t * 2) : lerp3(sp[1], sp[2], t * 2 - 1), UP, false).flex(Lp * 0.5, t, i * 0.1).ink(ctx.pal.stemAt(0.7)).glow() }); m.held = false; lantern(ctx, m, o, frame(e, DOWN), size * rng.range(0.32, 0.45), [Lp * 0.5, 1, i * 0.1]) }
     }
   }
 }

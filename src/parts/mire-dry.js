@@ -3,7 +3,7 @@ import { add, clamp, cross, curve, frame, GOLDEN, mad, mix, mul, norm, rotate, s
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { FORMS, Grower } from '../core/skeleton.js'
-import { STEMS } from './stems.js'
+import { limbTube, STEMS } from './stems.js'
 import { ORGANS } from './organs.js'
 import { flat, KINDS, limbOf, out, UP, walk } from './mire.js'
 
@@ -23,8 +23,11 @@ export function gravel(ctx, m, r, n = 40) {
 
 const NEEDLE = [[1, 0], [0.55, 10], [0, 25]]
 export const spineSet = ctx => ctx.once('spines', rng => ({ n: rng.int(4, 8), central: rng.int(1, 3), long: rng.range(0.7, 1.5), col: rng.weighted({ pale: 3, gold: 2, dark: 2 }), wool: rng.range(0.6, 1.3), glow: rng.range(0.15, 0.4), curve: rng.range(-0.3, 0.5) }))
-/** A spine star on a rib: a woolly cushion, radial spines lying flat, a few centrals standing out. n out of the skin, up along the rib. */
-export function areole(ctx, m, p, n, up, S, size) {
+const WORLD = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
+/** A spine star on a rib: a woolly cushion, radial spines lying flat, a few centrals standing out. n out of the skin, up along the rib.
+ *  axis: the point of the column's axis beside it; the star is then part of the column's skin and swells with it. */
+export function areole(ctx, m, p, n, up, S, size, axis) {
+  if (axis) m.at(WORLD).root(axis, UP, false)
   const { pal, rng, lit } = ctx, side = norm(cross(n, up)), along = cross(side, n), root = S.col === 'pale' ? pal.thread : S.col === 'gold' ? pal.rim : pal.base, end = S.col === 'dark' ? pal.tip : S.col === 'gold' ? pal.disc : pal.tip
   turned(m, mad(p, n, -size * 0.4), n, size, [[1, 0], [1.15, 0.35], [0.8, 0.65], [0, 0.8]], { sides: 5, paint: v => m.skin(0.55, 0.05).ink(pal.thread.map(c => c * (0.75 + 0.25 * v)), 0.7 + 0.3 * v).glow(pal.glow2, v * S.glow * lit) })
   for (let i = 0; i < S.n; i++) { const b = i / S.n * TAU + rng.range(-0.25, 0.25), d = norm(add(mul(n, 0.3), add(mul(side, Math.cos(b)), mul(along, Math.sin(b))))), L = size * 5 * S.long * rng.range(0.6, 1.1); turned(m, p, d, L / 25, NEEDLE, { sides: 3, bend: v => mul(n, -L * S.curve * 0.3 * v * v), paint: v => m.skin(0.2, 0.3).ink(root.map((c, j) => mix(c, end[j], v)), 0.75 + 0.25 * v).glow() }) }
@@ -48,11 +51,15 @@ STEMS.columnar = (ctx, m, sk) => {
     const R = t => { const s = t * L, d = dome ? clamp((s - (L - dome)) / dome) : 0; return Math.max(end * 0.03, q(t)[3] * bead(t) * Math.sqrt(1 - d * d) * (1 + 0.25 * Math.exp(-s / (l.nodes[0].r * 0.8)) * (l.depth ? 0 : 1))) }
     const tw = o.twist * L / (l.nodes[0].r * 12), rib = a => Math.abs(Math.cos(a * n / 2)) ** o.sharp, fan = l.crest ?? (dome && !l.beads && rng.chance(l.depth ? 0.18 : 0.5) ? o.crest : 0), cr = t => fan * smooth(0.45, 0.95, t), wave = (a, t) => 1 + cr(t) * (2.6 * Math.abs(Math.cos(a)) ** 1.2 - 0.6) * (1 + 0.18 * Math.sin(a * 6 + t * 11))
     const valley = pal[o.valley]
+    // A column is a stem, each ring about the point of the axis it belongs to: a part this tall would stretch on every beat.
+    const axis = t => { let i = 0; while (i < fs.length - 1 && fs[i + 1].t <= t + 1e-9) i++; return fs[i].o }
     m.at()
     tube(m, fs, {
-      sides: ctx.sides(Math.min(84, n * 4)), twist: tw, cap: 'point', radius: R, section: (a, t) => (1 - o.depth + o.depth * rib(a)) * wave(a, t),
-      paint: (t, a, p) => { const c = q(t), k = rib(a), base = pal.stemAt(mix(0.25, 0.85, c[6])), crest = base.map((x, i) => mix(x, pal.top[i], 0.35)); m.bind(c[4], c[5]).flex(0).skin(0.12, 0.18 + o.wax * 0.3, o.wax).glow(); m.ink(ctx.mark(base.map((x, i) => mix(mix(valley[i] * 0.8, x, smooth(0.15, 0.7, k)), crest[i], k ** 6 * 0.6)), p, c[6]), ctx.ground(p) * (0.6 + 0.4 * k)) },
+      sides: ctx.sides(Math.min(84, n * 4)), twist: tw, cap: 'point', keepRoot: true, radius: R, section: (a, t) => (1 - o.depth + o.depth * rib(a)) * wave(a, t),
+      paint: (t, a, p) => { m.root(axis(t), UP, false); const c = q(t), k = rib(a), base = pal.stemAt(mix(0.25, 0.85, c[6])), crest = base.map((x, i) => mix(x, pal.top[i], 0.35)); m.bind(c[4], c[5]).flex(0).skin(0.12, 0.18 + o.wax * 0.3, o.wax).glow(); m.ink(ctx.mark(base.map((x, i) => mix(mix(valley[i] * 0.8, x, smooth(0.15, 0.7, k)), crest[i], k ** 6 * 0.6)), p, c[6]), ctx.ground(p) * (0.6 + 0.4 * k)) },
     })
+    // Closed underneath where it stands on the ground, ribs and all.
+    if (!l.depth) { const f0 = fs[0]; surface(m, ctx.sides(Math.min(84, n * 4)), 1, (u, v) => { const a = u * TAU, k = R(0) * (1 - o.depth + o.depth * rib(a)) * wave(a, 0) * v; return add(f0.o, add(mul(f0.x, Math.cos(a) * k), mul(f0.z, Math.sin(a) * k))) }, { loop: true, paint: () => m.root(f0.o, UP, false).ink(pal.stemAt(0.1), 0.4) }) }
     // Spine stars ride the rib crests, staggered rib to rib, all the way over the dome.
     const step = l.nodes[0].r * o.gap * spread
     for (let j = 0; j < n; j++) {
@@ -60,21 +67,24 @@ STEMS.columnar = (ctx, m, sk) => {
         const t = s / L, i = Math.min(fs.length - 2, Math.round(t * (fs.length - 1))), f = fs[i], a = j / n * TAU + tw * t, rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), r = R(t) * wave(j / n * TAU, t), dr = (R(Math.min(1, t + 0.01)) - R(Math.max(0, t - 0.01))) / (0.02 * L)
         if (r < end * 0.08) continue
         const nn = norm(add(rad, mul(f.y, -dr))), c = q(t); m.bind(c[4], c[5]).flex(0)
-        areole(ctx, m, add(f.o, mul(rad, r)), nn, f.y, S, Math.min(R(t) * 0.09, step * 0.26) * S.wool)
+        areole(ctx, m, add(f.o, mul(rad, r)), nn, f.y, S, Math.min(R(t) * 0.09, step * 0.26) * S.wool, f.o)
       }
     }
     // A woolly crown where the column is still growing.
-    if (dome) { const e = fs.at(-1), c = q(1); m.bind(c[4], c[5]).flex(0); turned(m, mad(e.o, e.y, -end * 0.12), e.y, end * 0.3, [[1, 0], [1.1, 0.3], [0.7, 0.55], [0, 0.6]], { sides: 8, paint: v => m.skin(0.6, 0.05).ink(pal.thread, 0.8).glow(pal.glow2, v * S.glow * ctx.lit) }) }
+    if (dome) { const e = fs.at(-1), c = q(1); m.at(WORLD).root(e.o, UP, false).bind(c[4], c[5]).flex(0); turned(m, mad(e.o, e.y, -end * 0.12), e.y, end * 0.3, [[1, 0], [1.1, 0.3], [0.7, 0.55], [0, 0.6]], { sides: 8, paint: v => m.skin(0.6, 0.05).ink(pal.thread, 0.8).glow(pal.glow2, v * S.glow * ctx.lit) }) }
   })
+  m.at()
 }
 
 /** Flowers from the crown of a column: funnels of glossy petals on scaly tubes, ringed round the shoulder of the dome. */
-ORGANS.cactusbloom = (ctx, m, f, R) => {
+ORGANS.cactusbloom = (ctx, m, f, R, tip) => {
   const o = ctx.once('cbloom', rng => ({ n: rng.int(1, 5), petals: rng.int(14, 24), long: rng.range(0.9, 1.6), tube: rng.range(0.3, 1.3), open: rng.range(0.4, 1), size: rng.range(0.45, 0.75) })), { rng, pal, lit } = ctx
-  const centre = mad(f.o, f.y, -R), big = R > ctx.height * 0.12, n = Math.max(1, Math.round((o.n + (big ? 4 : 0)) * clamp(ctx.detail * 1.6, 0.35, 1)))
+  // Flowers stand on the dome itself (radius tip.r round its centre), sunk to the bottom of the rib valleys, never above them.
+  const dome = tip?.r || R, sink = 1 - ctx.once('column', columnOptions).depth * 0.9
+  const centre = mad(f.o, f.y, -dome), big = R > ctx.height * 0.12, n = Math.max(1, Math.round((o.n + (big ? 4 : 0)) * clamp(ctx.detail * 1.6, 0.35, 1)))
   for (let k = 0; k < n; k++) {
     const al = (k + rng.range(-0.2, 0.2)) / n * TAU, th = n > 1 ? rng.range(0.45, 0.75) * (big ? 0.7 : 1) : rng.range(0, 0.2), dir = norm(add(mul(f.y, Math.cos(th)), mul(add(mul(f.x, Math.cos(al)), mul(f.z, Math.sin(al))), Math.sin(th))))
-    bloom(ctx, m, frame(mad(centre, dir, R * 0.95), norm(add(dir, mul(f.y, 0.6)))), R * o.size * (big ? 0.42 : 1) * rng.range(0.8, 1.15), o)
+    bloom(ctx, m, frame(mad(centre, dir, dome * sink), norm(add(dir, mul(f.y, 0.6)))), R * o.size * (big ? 0.42 : 1) * rng.range(0.8, 1.15), o)
   }
   m.at()
 }
@@ -202,28 +212,34 @@ const TUBE = [[0.3, 0], [0.42, 1.5], [0.5, 3], [0.66, 4], [0.5, 4.3], [0, 4.4]]
 /** A flower mast from the heart of the rosette: a branched candelabra of upright tufts, or spikes of hanging tubes. */
 function mast(ctx, m, o, ph) {
   const { rng, pal, lit } = ctx, arch = o.mast === 'arch', Hm = arch ? o.mastH * 0.4 : o.mastH, lean = arch ? rng.range(0.6, 1.1) : rng.range(0, 0.15), a0 = rng.range(0, TAU), d0 = [Math.cos(a0), 0, Math.sin(a0)]
+  // The mast is a stalk several times the rosette's width: a stem that bends, not a part that would stretch on every beat.
   const pts = curve([[0, 0.05, 0], mad([0, Hm * 0.4, 0], d0, Hm * lean * 0.15), mad([0, Hm * (arch ? 0.75 : 0.85), 0], d0, Hm * lean * 0.5), mad([0, Hm * (arch ? 0.7 : 1), 0], d0, Hm * lean * 0.9)], 18), sw = Hm * 0.07
-  tube(m, pts, { sides: ctx.sides(8), radius: t => (arch ? 0.025 : 0.06) * (1.2 - 0.7 * t), cap: 'round', paint: t => m.flex(sw, t, ph).skin(0.2, 0.3).ink(pal.leafAt(0.3 + 0.5 * t), 0.6 + 0.4 * t).glow() })
-  const fs = frames(pts), at = t => fs[Math.min(fs.length - 1, Math.round(t * (fs.length - 1)))]
-  for (let t = 0.12; t < 0.6; t += 0.07) { const f = at(t), a = t * 31; turned(m, f.o, norm(add(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), mul(f.y, 1.4))), arch ? 0.012 : 0.03, PROFILES.spine, { sides: 3, paint: () => m.flex(sw, t, ph).ink(pal.backAt(0.4)).glow() }) }
-  const flower = (p, d, s, t, open) => turned(m, p, d, s, TUBE, { sides: ctx.sides(6), paint: v => m.flex(sw, t, ph).skin(0.5, 0.45).ink(pal.discAt(mix(0.05, open ? 0.95 : 0.6, v)).map((c, i) => mix(c, pal.throat[i], (1 - v) * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.85 && open ? 0.5 * lit : 0) })
+  const fs = frames(pts), at = t => fs[Math.min(fs.length - 1, Math.round(t * (fs.length - 1)))], rad = t => (arch ? 0.025 : 0.06) * (1.2 - 0.7 * t)
+  tube(m, pts, { sides: ctx.sides(8), radius: rad, cap: 'round', keepRoot: true, paint: t => m.root(at(t).o, UP, false).flex(sw, t, ph).skin(0.2, 0.3).ink(pal.leafAt(0.3 + 0.5 * t), 0.6 + 0.4 * t).glow() })
+  // Spines, branches and flowers are part of the mast, rooted on it, so they go where it goes.
+  for (let t = 0.12; t < 0.6; t += 0.07) { const f = at(t), a = t * 31; m.root(f.o, UP, false); turned(m, f.o, norm(add(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), mul(f.y, 1.4))), arch ? 0.012 : 0.03, PROFILES.spine, { sides: 3, paint: () => m.flex(sw, t, ph).ink(pal.backAt(0.4)).glow() }) }
+  const flower = (p, d, s, t, open, r = at(t).o) => (m.root(r, UP, false), turned(m, p, d, s, TUBE, { sides: ctx.sides(6), paint: v => m.flex(sw, t, ph).skin(0.5, 0.45).ink(pal.discAt(mix(0.05, open ? 0.95 : 0.6, v)).map((c, i) => mix(c, pal.throat[i], (1 - v) * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, v > 0.85 && open ? 0.5 * lit : 0) }))
   if (o.mast === 'panicle') {
     const k = ctx.count(rng.int(6, 11))
     for (let i = 0; i < k; i++) {
       const t = mix(0.55, 0.97, i / k), f = at(t), a = i * GOLDEN, d = norm(add(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), mul(f.y, 0.25))), L = Hm * 0.2 * (1.1 - t * 0.6), e = add(mad(f.o, d, L), [0, L * 0.25, 0])
-      tube(m, [f.o, mad(f.o, d, L * 0.55), e], { sides: 4, radius: () => 0.018, cap: 'none', paint: () => m.flex(sw, t, ph).ink(pal.leafAt(0.6)).glow() })
-      for (let j = 0, nf = ctx.count(12); j < nf; j++) { const b = j * GOLDEN, q = Math.sqrt((j + 0.5) / nf), dd = norm([Math.cos(b) * q, 1.1 - q * 0.4, Math.sin(b) * q]); flower(mad(e, dd, 0.03), dd, 0.04, t, true) }
+      const br = [f.o, mad(f.o, d, L * 0.55), e]
+      tube(m, br, { sides: 4, radius: () => 0.018, cap: 'round', keepRoot: true, paint: u => m.root(u < 0.5 ? lerp3(br[0], br[1], u * 2) : lerp3(br[1], br[2], u * 2 - 1), d, false).flex(sw, t, ph).ink(pal.leafAt(0.6)).glow() })
+      // The tuft stands on the end of its branch.
+      for (let j = 0, nf = ctx.count(12); j < nf; j++) { const b = j * GOLDEN, q = Math.sqrt((j + 0.5) / nf), dd = norm([Math.cos(b) * q, 1.1 - q * 0.4, Math.sin(b) * q]); flower(mad(e, dd, 0.004), dd, 0.04, t, true, e) }
     }
   } else {
     const nf = ctx.count(arch ? 18 : 46)
-    for (let j = 0; j < nf; j++) { const q = j / nf, t = mix(arch ? 0.55 : 0.66, 0.99, q), f = at(t), a = j * GOLDEN, out2 = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), open = q < 0.7, d = norm(add(mul(out2, 0.6), mul(UP, open ? -0.9 : 0.6))); flower(mad(f.o, out2, 0.04), d, (arch ? 0.035 : 0.055) * (open ? 1 : 0.7), t, open) }
+    for (let j = 0; j < nf; j++) { const q = j / nf, t = mix(arch ? 0.55 : 0.66, 0.99, q), f = at(t), a = j * GOLDEN, out2 = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))), open = q < 0.7, d = norm(add(mul(out2, 0.6), mul(UP, open ? -0.9 : 0.6))); flower(mad(f.o, out2, rad(t) * 0.7), d, (arch ? 0.035 : 0.055) * (open ? 1 : 0.7), t, open) }
   }
 }
 
 /** Leaves stacked up a stem in pairs at right angles, or on the spiral: a tower of rosette. */
 KINDS.leafy = (ctx, m, l) => {
-  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng } = ctx, nodes = l.nodes, N = nodes.length, L0 = l.leaf, pairs = l.pairs, n = Math.round(l.count)
-  m.at()
+  const o = ctx.once('rosette', rng => rosetteOptions(rng, ctx.genome.form)), { rng, pal } = ctx, nodes = l.nodes, N = nodes.length, L0 = l.leaf, pairs = l.pairs, n = Math.round(l.count)
+  // The stem the leaves are stacked on, so the tower is one plant and not leaves hanging round an empty axis.
+  m.skin(0.2, 0.3); limbTube(ctx, m, l, { sides: 10, dense: 2, color: (t, T) => pal.leafAt(0.15 + 0.3 * t) })
+  const W = { o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1] }
   for (let i = 0; i < n; i++) {
     const k = i / n, j = Math.min(N - 2, Math.floor(k * (N - 1))), u = k * (N - 1) - j, a = nodes[j], b = nodes[j + 1], c = lerp3(a.p, b.p, u), r = mix(a.r, b.r, u), T = norm(sub(b.p, a.p)), x0 = norm(cross(T, [0.3, 0, 1])), z0 = cross(x0, T)
     for (let q = 0; q < (pairs ? 2 : 1); q++) {
@@ -231,10 +247,12 @@ KINDS.leafy = (ctx, m, l) => {
       const pts = []; let p = mad(c, rad, r * 0.6)
       for (let s = 0; s <= 8; s++) { pts.push(p); const e = e0 + o.curl * 0.6 * s / 8; p = add(p, add(mul(rad, Math.cos(e) * Lk / 8), mul(T, Math.sin(e) * Lk / 8))) }
       const fl = mix(a.flex ?? 0, b.flex ?? 0, u), ph = a.phase
+      // Each leaf is part of the stem it grows from: a stem rooted at its node, so it breathes with it.
+      m.at(W).root(c, T, false)
       fatLeaf(ctx, m, pts, side, Lk * o.wide * (pairs ? 1.5 : 1), o, k, v => m.bind(fl, ph).flex(0.03 * Lk, v, ph + i * 0.1))
     }
   }
-  m.bind(nodes.at(-1).flex ?? 1, nodes[0].phase).flex(0)
+  m.at().bind(nodes.at(-1).flex ?? 1, nodes[0].phase).flex(0)
 }
 
 // Body plans: tips are rosettes facing up; size is the rosette's radius.
@@ -243,8 +261,11 @@ const rosetteTip = (G, l, size, extra = {}) => { const e = l.nodes.at(-1); G.tip
 FORMS.rosetteSingle = (rng, g) => {
   const G = new Grower(rng), H = g.height, R = H * 0.5, a0 = rng.range(0, TAU)
   rosetteTip(G, limbOf(G, [[0, -0.02 * R, 0], [0, 0.01 * R, 0]], R * 0.1, R * 0.1, { kind: 'socket' }), R, { mast: rng.chance(0.5) })
-  for (let i = 0, k = rng.chance(0.6) ? rng.int(1, 6) : 0; i < k; i++) { const a = a0 + i * GOLDEN * 1.7, d = R * rng.range(0.85, 1.25), p = [Math.cos(a) * d, 0, Math.sin(a) * d], l = limbOf(G, walk([Math.cos(a) * R * 0.3, 0, Math.sin(a) * R * 0.3], out(a, 1.5), d * 0.75, 4), R * 0.03, R * 0.02, { kind: 'runner' }); G.tips.push({ limb: l, node: l.nodes.at(-1), p, dir: out(a, 0.35), r: 0, depth: 1, size: R * rng.range(0.22, 0.4), youth: rng.range(0.3, 0.8), mast: false }) }
-  return G.done()
+  for (let i = 0, k = rng.chance(0.6) ? rng.int(1, 6) : 0; i < k; i++) { const a = a0 + i * GOLDEN * 1.7, d = R * rng.range(0.85, 1.25), p = [Math.cos(a) * d, 0, Math.sin(a) * d], s0 = [Math.cos(a) * R * 0.3, 0, Math.sin(a) * R * 0.3], l = limbOf(G, [s0, mad(lerp3(s0, p, 0.5), UP, R * 0.03), p], R * 0.03, R * 0.02, { kind: 'runner' }); G.tips.push({ limb: l, node: l.nodes.at(-1), p, dir: out(a, 0.35), r: 0, depth: 1, size: R * rng.range(0.22, 0.4), youth: rng.range(0.3, 0.8), mast: false }) }
+  // Runners lie on the ground: they and the pups on them barely sway, though they are the plant's longest limbs.
+  const sk = G.done(); for (const l of sk.limbs) if (l.kind === 'runner') for (const n of l.nodes) n.flex *= 0.1
+  for (const t of sk.tips) t.flex = t.node.flex
+  return sk
 }
 /** Rosettes packed in a mound, big at the heart and young round the edge, some lifted on short stems. */
 FORMS.rosetteClump = (rng, g) => {

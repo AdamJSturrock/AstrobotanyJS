@@ -2,7 +2,7 @@
 import { defineFamily } from './registry.js'
 import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
-import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { bough, ride } from '../parts/ride.js'
 import { arm } from '../parts/arms.js'
 import { GLASS, GLASS_KINDS, glassOptions } from '../parts/gaps-glass.js'
@@ -48,8 +48,9 @@ defineFamily({
       for (let i = 0; i < n; i++) {
         const s = site(), k = dens(s), L = Math.min(Lmax * (0.35 + 0.65 * k) * rng.range(0.6, 1.1), line.pick(s).p[1] - H * 0.04); if (L < H * 0.05) continue
         const c = hang(s, 0), end = add(c.p, [rng.range(-1, 1) * L * 0.08, -L, rng.range(-1, 1) * L * 0.08]), ph = s * line.total / (H * 0.6), col = color(tone(s)), strands = rng.int(5, 11)
-        for (let j = 0; j < strands; j++) { const e = hang(clamp(s + rng.range(-1, 1) * period * 0.25 / line.total), 1.2); m.at().bind(e.q.f, 0.1); strand(ctx, m, e.p, L, H * 0.0024, { kind: 'plain', end: mad(end, rng.dir(), L * 0.03), phase: ph + rng.range(-0.02, 0.02), sway: 0.28, curl: g.curl, color: col, motes: rng.chance(g.motes * 0.5) ? 1 : 0 }) }
-        m.at().bind(c.q.f, 0.1); m.root(c.p, [0, -1, 0]); m.held = true; const R = L * rng.range(0.035, 0.06)
+        // The strands of a tassel share one rhythm, so they stay gathered in the knot, which hangs on their ends.
+        for (let j = 0; j < strands; j++) { const e = hang(clamp(s + rng.range(-1, 1) * period * 0.25 / line.total), 1.2); m.at().bind(e.q.f, 0.1); rng.range(-0.02, 0.02); strand(ctx, m, e.p, L, H * 0.0024, { kind: 'plain', end: mad(end, rng.dir(), L * 0.03), phase: ph, sway: 0.28, curl: g.curl, color: col, motes: rng.chance(g.motes * 0.5) ? 1 : 0 }) }
+        m.at().bind(c.q.f, 0.1); m.root(end, [0, -1, 0]); m.held = true; const R = L * rng.range(0.035, 0.06)
         for (let j = 0; j < 5; j++) { const d = j ? norm(add([0, -1, 0], mul(rng.dir(), 0.8))) : [0, -1, 0]; turned(m, mad(end, d, R * (j ? 0.6 : 0)), d, R * (j ? 0.45 : 0.7), PROFILES.drop, { sides: ctx.sides(8), paint: v => m.flex(L * 0.28, 1, ph).skin(0.85, 0.95, 0.3).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, (0.4 + 0.55 * v) * ctx.lit) }) }
         m.held = false
       }
@@ -140,7 +141,20 @@ defineFamily({
       if (p) forms.push({ p, s: z, kind: rng.weighted(kinds) })
     }
     forms.length = Math.min(forms.length, far)
-    for (const [i, f] of forms.entries()) { const ph = rng.next(); m.at(frame(f.p, rng.dir(), rng.dir()), f.s).bind(rng.range(0.55, 1), ph); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
+    // One colony: every shell keeps its own reach in the swell but all keep one rhythm, so the cloud stretches and gathers
+    // without tearing the threads that tie it together.
+    const beat = ctx.once('colony', r => r.next())
+    for (const [i, f] of forms.entries()) { const ph = rng.next(), fr = frame(f.p, rng.dir(), rng.dir()); f.flex = rng.range(0.55, 1); m.at(fr, f.s).bind(f.flex, beat); GLASS[f.kind]({ ...ctx, rng: rng.fork('f' + i) }, m, ctx.once('o:' + f.kind, glassOptions), ph) }
+    // Threads of living glass from heart to heart, the shortest that join them all, each a stem that eases from one shell's swell to the next.
+    const inTree = forms.map((_, i) => i === 0), W = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, pal = ctx.pal
+    for (let e = 1; e < forms.length; e++) {
+      let best = 1e9, a = 0, b = 0
+      for (let i = 0; i < forms.length; i++) if (inTree[i]) for (let j = 0; j < forms.length; j++) if (!inTree[j]) { const d = dist(forms[i].p, forms[j].p); if (d < best) { best = d; a = i; b = j } }
+      inTree[b] = true
+      const A = forms[a], B = forms[b], w = Math.min(A.s, B.s) * 0.06, bow = mul(norm(cross(sub(B.p, A.p), [0.3, 1, 0.2])), best * 0.08 * (e % 2 ? 1 : -1)), path = Array.from({ length: 11 }, (_, j) => { const t = j / 10; return add(add(A.p, mul(sub(B.p, A.p), t)), mul(bow, Math.sin(Math.PI * t))) })
+      m.at(W).flex(0)
+      tube(m, path, { sides: ctx.sides(4), cap: 'none', keepRoot: true, radius: t => w * (1 + 0.6 * Math.sin(Math.PI * t) ** 4), paint: t => m.root(path[Math.round(t * 10)], [0, 1, 0], false).bind(mix(A.flex, B.flex, t), beat).skin(0.8, 0.7, 0.3).ink(pal.threadAt(0.3 + 0.5 * Math.sin(Math.PI * t))).glow(pal.glow2, (0.15 + 0.35 * Math.sin(Math.PI * t) ** 8) * ctx.lit) })
+    }
     m.at()
   },
 })
@@ -153,10 +167,12 @@ defineFamily({
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ tuft: 3, tree: 2, carpet: 2, tower: 2 })), o = ctx.once('veil', veilShape), kinds = ctx.once('kinds', r => { const a = r.weighted({ flame: 3, ribbon: 2, feather: 2, fan: 2 }); return [a, r.chance(0.4) ? r.pick(['flame', 'ribbon', 'feather', 'fan']) : a] }), seed = rng.range(0, 99)
     m.at().bind(0, 0)
-    const holdfast = (p, r) => { m.root(p, [0, 1, 0], false); m.held = true; surface(m, ctx.k(20, 10), ctx.k(6, 4), (u, v) => { const a = u * TAU, k = r * (1.1 - v * 0.75) * (1 + 0.25 * fbm(Math.cos(a) * 2 + seed, v * 2, Math.sin(a) * 2, 2)); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(v * Math.PI / 2) * r * 0.6 - r * 0.1, p[2] + Math.sin(a) * k] }, { loop: true, paint: (u, v) => m.flex(0).skin(0.3, 0.6).ink(pal.stemAt(0.05 + v * 0.3), 0.45 + 0.4 * v).glow() }); m.held = false }
-    const stipe = (p, d, L, r, A, ph, s1 = 0.12) => { const pts = []; let q = p, e = d; for (let i = 0; i <= 8; i++) { pts.push(q); q = mad(q, e, L / 8); e = norm(add(steer(e, [0, 1, 0], 0.06), mul(rng.dir(), 0.06))) } m.root(p, [0, 1, 0], false); m.held = true; tube(m, pts, { sides: ctx.sides(7), radius: t => r * (1.3 - t * 0.5), paint: t => m.flex(A, t * s1, ph).skin(0.5, 0.6).ink(pal.stemAt(0.15 + t * 0.4), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * ctx.lit) }); m.held = false; return { p: pts[8], d: e } }
+    const holdfast = (p, r) => { m.root(p, [0, 1, 0], false); m.held = true; surface(m, ctx.k(20, 10), ctx.k(6, 4), (u, v) => { const a = u * TAU, k = r * (1.1 - v * 0.75) * (1 + 0.25 * fbm(Math.cos(a) * 2 + seed, v * 2, Math.sin(a) * 2, 2)); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(v * Math.PI / 2) * r * 0.6 - r * 0.1, p[2] + Math.sin(a) * k] }, { loop: true, paint: (u, v) => m.flex(0).skin(0.3, 0.6).ink(pal.stemAt(0.05 + v * 0.3), 0.45 + 0.4 * v).glow() })
+      surface(m, ctx.k(20, 10), 1, (u, v) => { const a = u * TAU, k = r * 1.1 * (1 + 0.25 * fbm(Math.cos(a) * 2 + seed, 0, Math.sin(a) * 2, 2)) * (1 - v); return [p[0] + Math.cos(a) * k, p[1] - r * 0.1, p[2] + Math.sin(a) * k] }, { loop: true, flip: true, paint: () => m.ink(pal.stemAt(0.05), 0.4) }); m.held = false } // closed underneath
+    // A stipe carries on the swing and rhythm of what it grows from (a0, ph0) and ends in its own.
+    const stipe = (p, d, L, r, A, ph, s1 = 0.12, a0 = 0, ph0 = ph) => { const pts = []; let q = p, e = d; for (let i = 0; i <= 8; i++) { pts.push(q); q = mad(q, e, L / 8); e = norm(add(steer(e, [0, 1, 0], 0.06), mul(rng.dir(), 0.06))) } m.root(p, [0, 1, 0], false); m.held = true; tube(m, pts, { sides: ctx.sides(7), radius: t => r * (1.3 - t * 0.5), paint: t => m.flex(A, mix(a0, s1, t), mix(ph0, ph, t)).skin(0.5, 0.6).ink(pal.stemAt(0.15 + t * 0.4), 0.6 + 0.4 * t).glow(pal.glow, t * 0.2 * ctx.lit) }); m.held = false; return { p: pts[8], d: e } }
     const size = (kind, L) => L * g.tipSize * { flame: 0.3, ribbon: 0.34, feather: 1, fan: 1 }[kind], kids = kind => kind === 'flame' || kind === 'ribbon' ? Math.round(rng.range(0.6, 3.6) * g.coverDensity) : 0
-    const blade = (p, d, L, A, ph, i, t0 = 0.12, span = 0.88) => { const kind = kinds[i % 3 ? 0 : 1], l = kind === 'fan' ? L * 0.62 : kind === 'feather' ? L * 0.9 : L; return veil(ctx, m, p, d, l, size(kind, l), o, { kind, A, t0, span, ph, kids: kids(kind), tone: rng.range(-0.08, 0.08) }) }
+    const blade = (p, d, L, A, ph, i, t0 = 0.12, span = 0.88, ph0 = ph) => { const kind = kinds[i % 3 ? 0 : 1], l = kind === 'fan' ? L * 0.62 : kind === 'feather' ? L * 0.9 : L; return veil(ctx, m, p, d, l, size(kind, l), o, { kind, A, t0, span, ph, ph0, kids: kids(kind), tone: rng.range(-0.08, 0.08) }) }
     if (plan === 'tuft' || plan === 'carpet') {
       const feet = plan === 'tuft' ? [[0, 0, 0]] : Array.from({ length: rng.int(3, 6) }, (_, i) => { const a = i * GOLDEN + seed, q = H * 0.5 * g.spread * Math.sqrt((i + 0.5) / 5); return [Math.cos(a) * q, 0, Math.sin(a) * q] })
       for (const [k, f] of feet.entries()) { // fans are wide, so fewer of them
@@ -165,10 +181,10 @@ defineFamily({
       }
     } else if (plan === 'tree') { // a stalk that forks, a veil at every fork's end
       holdfast([0, 0, 0], H * 0.035); const A = H * 0.35, trunk = stipe([0, H * 0.01, 0], norm([rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2)]), H * rng.range(0.22, 0.38), H * 0.011, A, 0.1, 0.18), n = rng.int(2, 4), a0 = rng.range(0, TAU)
-      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, ph = a / TAU, b = stipe(trunk.p, norm([Math.cos(a), 0.9, Math.sin(a)]), H * rng.range(0.08, 0.16), H * 0.007, A, ph, 0.3), m2 = rng.int(2, 4); for (let j = 0; j < m2; j++) blade(b.p, norm(add(add(b.d, [Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6]), mul(rng.dir(), 0.3))), H * rng.range(0.4, 0.58), A, ph + j * 0.03, i + j, 0.3, 0.7) }
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, ph = a / TAU, b = stipe(trunk.p, norm([Math.cos(a), 0.9, Math.sin(a)]), H * rng.range(0.08, 0.16), H * 0.007, A, ph, 0.3, 0.18, 0.1), m2 = rng.int(2, 4); for (let j = 0; j < m2; j++) blade(b.p, norm(add(add(b.d, [Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6]), mul(rng.dir(), 0.3))), H * rng.range(0.4, 0.58), A, ph + j * 0.03, i + j, 0.3, 0.7, ph) }
     } else { // a tower: each veil throws the next tier from its tip
-      holdfast([0, 0, 0], H * 0.03); const A = H * 0.4, s = stipe([0, H * 0.01, 0], [0, 1, 0], H * 0.06, H * 0.008, A, 0.1); let tips = [{ ...s, L: H * 0.38 }], tier = 0
-      while (tips.length && tier < 3) { const next = [], t0 = 0.12 + tier * 0.29; for (const [i, t] of tips.entries()) { const n = tier ? 2 : rng.int(2, 3); for (let j = 0; j < n; j++) { const a = (j / n + i * 0.37 + tier * 0.21) * TAU, ph = a / TAU, d = norm(add(t.d, mul([Math.cos(a), 0.15, Math.sin(a)], 0.55))), pts = blade(t.p, d, t.L * rng.range(0.85, 1.05), A, ph, i + j + tier, t0, 0.29); if (pts && tier < 2) next.push({ p: pts[pts.length - 1], d: norm(sub(pts[pts.length - 1], pts[pts.length - 2])), L: t.L * 0.72 }) } } tips = next.slice(0, 4); tier++ }
+      holdfast([0, 0, 0], H * 0.03); const A = H * 0.4, s = stipe([0, H * 0.01, 0], [0, 1, 0], H * 0.06, H * 0.008, A, 0.1); let tips = [{ ...s, L: H * 0.38, ph: 0.1 }], tier = 0
+      while (tips.length && tier < 3) { const next = [], t0 = 0.12 + tier * 0.29; for (const [i, t] of tips.entries()) { const n = tier ? 2 : rng.int(2, 3); for (let j = 0; j < n; j++) { const a = (j / n + i * 0.37 + tier * 0.21) * TAU, ph = a / TAU, d = norm(add(t.d, mul([Math.cos(a), 0.15, Math.sin(a)], 0.55))), pts = blade(t.p, d, t.L * rng.range(0.85, 1.05), A, ph, i + j + tier, t0, 0.29, t.ph); if (pts && tier < 2) next.push({ p: pts[pts.length - 1], d: norm(sub(pts[pts.length - 1], pts[pts.length - 2])), L: t.L * 0.72, ph }) } } tips = next.slice(0, 4); tier++ }
     }
     m.at()
   },
@@ -180,12 +196,15 @@ defineFamily({
   genes: { arms: [22, 60, 36, 'Strings', 'shape'], tipSize: [0.75, 1.3], tendrilLength: [0.6, 1.4], curl: [0.3, 1.2], blooms: [0, 6, 2, 'Flowers', 'tips'], run: [0.5, 1], dots: [0.3, 0.9], signal: [0.2, 0.5], train: [3, 7], sharp: [0.4, 0.9], breath: [0.1, 0.5], restless: [0.1, 0.4], beat: [0, 0.25], tempo: [0.15, 0.4] },
   build(ctx, m) {
     const { rng, g, pal, height: H } = ctx, host = ctx.once('host', r => r.weighted({ stone: 3, bowl: 3, cairn: 2 })), o = rng.range(0, 99), S = PERCHES[host](H, rng, o), bead = ctx.once('bead', r => ({ kind: r.weighted({ pearl: 4, tear: 2, banana: 2, coin: 1 }), r: r.range(0.017, 0.026), window: r.range(0.74, 0.88) })), dull = ctx.once('dull', r => r.range(0.15, 0.4))
-    implicit(m.at(), { min: S.min, max: S.max, cell: H / (ctx.detail > 0.6 ? 66 : 36), near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y) : null, write(x, y, z, nx, ny) {
-      const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p).bind(0, 0).flex(0)
+    // The host is cut a little below the ground, so its flat foot sits in the soil however coarse the grid that draws it.
+    const cell = H / (ctx.detail > 0.6 ? 66 : 36)
+    implicit(m.at(), { min: [S.min[0], -cell * 1.5, S.min[2]], max: S.max, cell, near: (x, y, z, R) => Math.abs(S.f(x, y, z)) < R * 1.6 ? (X, Y, Z) => Math.max(S.skin(X, Y, Z), -Y - cell * 0.6) : null, write(x, y, z, nx, ny) {
+      const n = fbm(x / H * 8 + o, y / H * 8, z / H * 8, 3), p = [x, y, z]; m.root(p, [0, 1, 0], false).bind(0, 0).flex(0) // the host never moves
       if (S.woven) { const groove = smooth(-H * 0.004, H * 0.006, S.skin(x, y, z) - S.f(x, y, z)), c = bark(ctx, pal.stemAt(clamp(0.1 + y / H * 0.35 + n * 0.25)), [x, y, z], 0, 0, groove); m.skin(0.2, 0.25).ink(c.map(k => k * (0.6 + 0.5 * (n + 0.5))), (0.5 + 0.5 * smooth(-0.6, 0.6, ny)) * (1 - groove * 0.3)).glow(pal.glow, smooth(0.15, 0.4, -n) * 0.25 * ctx.lit) }
       else { const k = 0.11 + 0.12 * (n + 0.5) + 0.05 * ny, lichen = smooth(0.18, 0.3, fbm(x / H * 20 + o, y / H * 20, z / H * 20, 2)) * smooth(0, 0.6, ny); m.skin(0.02, 0.15).glow().ink([k * 1.04, k, k * 0.92].map((v, i) => mix(mix(v, pal.base[i] + k * 0.3, dull), pal.rim[i] * 0.6, lichen * 0.5)), 0.5 + 0.5 * smooth(-0.8, 0.6, ny)) }
     } })
-    const r = H * bead.r * g.tipSize, step = r * 2.05, gap = r * 1.05, c = S.crown[0], onto = q => { for (let i = 0; i < 5; i++) { const nn = gradient(S.f, q, r * 0.3); q = mad(q, nn, gap - S.f(...q)) } return q }
+    // Strings lie on their host, beads resting on its skin, not hovering a bead's width above it.
+    const r = H * bead.r * g.tipSize, step = r * 2.05, gap = r * 0.6, c = S.crown[0], onto = q => { for (let i = 0; i < 5; i++) { const nn = gradient(S.f, q, r * 0.3); q = mad(q, nn, gap - S.f(...q)) } return q }
     const n = ctx.count(Math.round(g.arms * 0.7)) + Math.round(g.arms * 0.3), Rc = host === 'bowl' ? Math.hypot(S.max[0], 0) / 1.3 : H * 0.12, o2 = { ...bead, r }
     m.at().bind(0, 0)
     for (let i = 0; i < n; i++) {
@@ -269,7 +288,9 @@ defineFamily({
       m.at(); const R = reed(ctx, m, f.p, f.d, L, H * g.girth * (isMop && kind === 'papyrus' ? 1.3 : 1), { ph, club, tri: kind === 'papyrus' || (isMop && rng.chance(0.6)), bend: rng.range(0.2, 0.6), sway: mix(0.6, 1, L / H), burst: kind === 'bursting' && club && rng.chance(0.7) })
       if (isMop) { m.bind(...R.bindAt(1)); mop(ctx, m, R.top, R.dir, H * 0.095 * g.tipSize * rng.range(0.75, 1.2), { kind: mopKind, n: g.tendrils, ph, w: H * 0.0022, bracts: kind === 'papyrus' ? rng.int(3, 6) : 0 }) }
       // At the foot: a sheath, and for the leafy kinds a fan of straps.
-      m.at().bind(0, 0); m.root(f.p, [0, 1, 0]); m.held = true; turned(m, f.p, f.d, H * g.girth * 2.2, [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], { sides: ctx.sides(8), paint: v => m.flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
+      // The sheath is a stem round the reed's foot, each ring about its own height on it: as a part it stretched on every beat.
+      const SH = [[1, 0], [1.1, 4], [0.9, 9], [0.6, 14], [0, 16]], sk = H * g.girth * 2.2
+      m.at().bind(0, 0); m.root(f.p, [0, 1, 0], false); m.held = true; turned(m, f.p, f.d, sk, SH, { sides: ctx.sides(8), paint: v => m.root(mad(f.p, f.d, SH[Math.round(v * 4)][1] * sk), [0, 1, 0], false).flex(0).skin(0.3, 0.3).ink(pal.backAt(0.05 + v * 0.3).map(x => x * 0.7), 0.5 + 0.5 * v).glow() }); m.held = false
       if (leafy) for (let k = 0, nl = Math.round(rng.range(1, 3) * g.coverDensity); k < nl; k++) { const a = rng.range(0, TAU); strap(ctx, m, f.p, [Math.cos(a), 0, Math.sin(a)], H * rng.range(0.25, 0.55), H * rng.range(0.008, 0.014), { ph: ph + k * 0.1, arch: rng.range(0.3, 1) }) }
     }
     m.at()
@@ -286,9 +307,15 @@ defineFamily({
     for (const [mi, M] of masts.entries()) {
       const h = H * M.k * rng.range(0.42, 0.6), r0 = H * g.girth * Math.sqrt(M.k), lean = g.lean * (mi ? 1.5 : 1), la = o + mi * 2, ph0 = mi * 0.31, rings = Math.round(h / (r0 * 0.8))
       const trunk = curve([M.b, add(M.b, [Math.cos(la) * lean * h * 0.08, h * 0.35, Math.sin(la) * lean * h * 0.08]), add(M.b, [Math.cos(la) * lean * h * 0.25, h * 0.7, Math.sin(la) * lean * h * 0.25]), add(M.b, [Math.cos(la) * lean * h * 0.3, h, Math.sin(la) * lean * h * 0.3])], ctx.k(36, 12)), T = trunk[trunk.length - 1], top = h / H * 0.4
+      // Each ring of the mast swells about its own point of the axis (found by length: curve() spaces points unevenly), so
+      // leaves hanging beside it stay where they touch it.
+      const Ls = [0]; for (let i = 1; i < trunk.length; i++) Ls.push(Ls[i - 1] + dist(trunk[i], trunk[i - 1]))
+      const axis = t => { let i = 0; while (i < trunk.length - 1 && Ls[i + 1] / Ls.at(-1) <= t + 1e-9) i++; return trunk[i] }
+      const rad = t => r0 * (1 - t * 0.25) * (1 + 1.1 * Math.exp(-t * 16)) * (1 + 0.07 * smooth(-0.3, 1, Math.sin(t * rings * TAU))) * (1 + 0.25 * smooth(0.85, 1, t)), f0 = frames(trunk)[0]
       m.at(); m.root(M.b, [0, 1, 0], false); m.held = true
-      tube(m, trunk, { sides: ctx.sides(14), cap: 'round', radius: t => r0 * (1 - t * 0.25) * (1 + 1.1 * Math.exp(-t * 16)) * (1 + 0.07 * smooth(-0.3, 1, Math.sin(t * rings * TAU))) * (1 + 0.25 * smooth(0.85, 1, t)), paint: (t, a, p) => { const ring = smooth(0.4, 1, Math.sin(t * rings * TAU)); m.bind(t * top, ph0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(clamp(0.1 + t * 0.6)).map(x => x * (0.65 + 0.35 * ring)), p, t), 0.5 + 0.5 * smooth(0, 0.1, t)).glow(pal.glow, (1 - ring) * smooth(0.6, 1, t) * 0.12 * ctx.lit) } })
-      for (let i = 0, nr = rng.int(6, 10); i < nr; i++) { const a = i / nr * TAU + o + rng.range(-0.2, 0.2), d = norm([Math.cos(a), -0.55, Math.sin(a)]), b = add(M.b, [Math.cos(a) * r0 * 1.1, r0 * rng.range(0.5, 1.1), Math.sin(a) * r0 * 1.1]); tube(m, [b, mad(b, d, r0 * 0.9), mad(mad(b, d, r0 * 1.6), [0, -1, 0], r0 * 0.6)], { sides: ctx.sides(6), cap: 'point', radius: t => r0 * 0.3 * (1 - t * 0.5), paint: t => m.bind(0, 0).flex(0).skin(0.15, 0.3).ink(pal.stemAt(0.08), 0.5).glow() }) }
+      surface(m, ctx.sides(14), 1, (u, v) => { const a = u * TAU, k = rad(0) * (1 - v); return add(f0.o, add(mul(f0.x, Math.cos(a) * k), mul(f0.z, Math.sin(a) * k))) }, { loop: true, flip: true, paint: () => m.bind(0, ph0).flex(0).ink(pal.stemAt(0.05).map(x => x * 0.5), 0.4).glow() }) // closed underneath
+      tube(m, trunk, { sides: ctx.sides(14), cap: 'round', radius: rad, paint: (t, a, p) => { const ring = smooth(0.4, 1, Math.sin(t * rings * TAU)); m.root(axis(t), [0, 1, 0], false).bind(t * top, ph0).flex(0).skin(0.15, 0.3).ink(ctx.mark(pal.stemAt(clamp(0.1 + t * 0.6)).map(x => x * (0.65 + 0.35 * ring)), p, t), 0.5 + 0.5 * smooth(0, 0.1, t)).glow(pal.glow, (1 - ring) * smooth(0.6, 1, t) * 0.12 * ctx.lit) } })
+      for (let i = 0, nr = rng.int(6, 10); i < nr; i++) { const a = i / nr * TAU + o + rng.range(-0.2, 0.2), d = norm([Math.cos(a), -0.55, Math.sin(a)]), b = add(M.b, [Math.cos(a) * r0 * 1.1, r0 * rng.range(0.5, 1.1), Math.sin(a) * r0 * 1.1]); tube(m, [b, mad(b, d, r0 * 0.9), mad(mad(b, d, r0 * 1.6), [0, -1, 0], r0 * 0.6)], { sides: ctx.sides(6), cap: 'point', radius: t => r0 * 0.3 * (1 - t * 0.5), paint: t => m.root(M.b, [0, 1, 0], false).bind(0, 0).flex(0).skin(0.15, 0.3).ink(pal.stemAt(0.08), 0.5).glow() }) }
       m.held = false
       // The fan: every leaf in one plane, the oldest lowest and furthest out.
       const n = [Math.sin(M.f), 0, Math.cos(M.f)], side = norm(cross([0, 1, 0], n)), P = Math.round(g.arms * (kind === 'eye' ? 1.6 : 1) * (mi ? 0.75 : 1)), reach = (H * M.k - h) * 0.95, Th = g.spread, A = reach * 0.18
@@ -308,7 +335,7 @@ defineFamily({
       }
       m.root(T, [0, 1, 0]); m.held = true; heart(ctx, m, add(T, [0, r0 * 0.2, 0]), [0, 1, 0], r0 * 0.85, () => m.flex(0)); m.held = false
       // A skirt of dead leaves under the crown, and strings of lit fruit hanging among the stalks.
-      if (g.coverDensity > 0.4) for (let i = 0, k = ctx.count(Math.round(50 * g.coverDensity)) + 6; i < k; i++) { const a = i * GOLDEN + o, p = add(T, [Math.cos(a) * r0 * 1.2, -r0 * rng.range(0.5, 2), Math.sin(a) * r0 * 1.2]); m.at().bind(top, ph0); strand(ctx, m, p, H * M.k * rng.range(0.05, 0.14) * g.coverDensity, H * 0.004, { kind: 'plain', curl: 0.5, sway: 0.15, phase: ph0 + a / TAU * 0.2, dir: norm([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), glow: 0, color: t => { const c = pal.leafAt(0.25), l = (c[0] + c[1] + c[2]) / 3; return [l * 1.15, l, l * 0.75].map(x => x * (0.55 + 0.35 * t)) } }) }
+      if (g.coverDensity > 0.4) for (let i = 0, k = ctx.count(Math.round(50 * g.coverDensity)) + 6; i < k; i++) { const a = i * GOLDEN + o, dy = r0 * rng.range(0.5, 2), rr = rad(1 - dy / h) * 0.85, p = add(T, [Math.cos(a) * rr, -dy, Math.sin(a) * rr]); m.at().bind(top, ph0); strand(ctx, m, p, H * M.k * rng.range(0.05, 0.14) * g.coverDensity, H * 0.004, { kind: 'plain', curl: 0.5, sway: 0.15, phase: ph0 + a / TAU * 0.2, dir: norm([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), glow: 0, color: t => { const c = pal.leafAt(0.25), l = (c[0] + c[1] + c[2]) / 3; return [l * 1.15, l, l * 0.75].map(x => x * (0.55 + 0.35 * t)) } }) }
       for (let i = 0, k = rng.int(0, 3); i < k; i++) { const a = rng.range(0, TAU), d = norm([Math.cos(a) * n[0] * 0 + side[0] * rng.range(-0.6, 0.6), -0.5, side[2] * rng.range(-0.6, 0.6)]), pts = []; let q = add(T, [0, -r0, 0]), e = norm(add(d, n.map(x => x * rng.range(-0.4, 0.4)))); for (let j = 0; j <= 8; j++) { pts.push(q); q = mad(q, e, H * M.k * 0.02); e = steer(e, [0, -1, 0], 0.15) } m.at().bind(top, ph0); m.root(pts[0], e); m.held = true; tube(m, pts, { sides: ctx.sides(5), radius: t => r0 * 0.12 * (1 - t * 0.5), paint: t => m.flex(H * 0.02, t, a / TAU).skin(0.3, 0.4).ink(pal.stemAt(0.5)).glow() }); for (let j = 2; j <= 8; j++) for (let b = 0; b < 3; b++) turned(m, mad(pts[j], rng.dir(), r0 * 0.25), rng.dir(), r0 * 0.16, PROFILES.ball, { sides: ctx.sides(7), paint: () => m.flex(H * 0.02, j / 8, a / TAU).skin(0.7, 0.9).ink(pal.nubAt(0.6)).glow(pal.glow2, 0.75 * ctx.lit) }); m.held = false }
     }
     m.at()
