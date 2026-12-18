@@ -1,5 +1,5 @@
 // Dryland asterids: carrion stars on the ground beside their angular stems.
-import { add, clamp, cross, curve, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { implicit, smax } from '../core/implicit.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
@@ -172,12 +172,12 @@ export function combhead(ctx, m) {
 export const strapKind = r => ({ plan: r.weighted({ old: 3, young: 1.5, streamer: 2.5, ringlet: 2 }), twist: r.range(1, 4), cup: r.range(0.1, 0.5), wander: r.range(0.6, 1.6), cones: r.int(2, 5), scales: r.int(36, 60), crack: r.range(0.5, 1), seed: r.range(0, 90) })
 
 /** A cone of light: overlapping scales by the golden angle round a lit core. */
-function lampCone(ctx, m, p, d, s, o, phase, sway) {
+function lampCone(ctx, m, p, d, s, o, phase, sway, along = 1) {
   const { pal } = ctx, lit = ctx.lit
   m.at(frame(p, d), s)
-  orb(ctx, m, [0, 1, 0], 0.5, (u, v) => m.flex(sway / s, 1, phase).skin(0.6, 0.6).ink(pal.throat, 0.5).glow(pal.glow2, 0.8 * lit), { s: [1, 2, 1], nu: 10, nv: 7 })
+  orb(ctx, m, [0, 1, 0], 0.5, (u, v) => m.flex(sway / s, along, phase).skin(0.6, 0.6).ink(pal.throat, 0.5).glow(pal.glow2, 0.8 * lit), { s: [1, 2, 1], nu: 10, nv: 7 })
   const N = ctx.count(o.scales)
-  for (let i = 0; i < N; i++) { const v = (i + 0.5) / N, a = i * GOLDEN, y = 0.05 + v * 1.9, r = 0.5 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.92)) ** 0.7, outw = [Math.cos(a), 0, Math.sin(a)]; turned(m, [outw[0] * r * 0.8, y, outw[2] * r * 0.8], norm(add(outw, [0, 1.1, 0])), 0.13, [[0.3, 0], [1, 0.35], [1.1, 0.9], [0.5, 1.4], [0, 1.5]], { sides: 4, section: t => 0.35 + 0.65 * Math.abs(Math.cos(t)), paint: q => m.flex(sway / s, 1, phase).skin(0.4, 0.55).ink(lerp(pal.discAt(0.35 + v * 0.4), pal.rim, q * 0.5), 0.55 + 0.45 * q).glow(pal.glow2, (1 - q) * 0.4 * lit) }) }
+  for (let i = 0; i < N; i++) { const v = (i + 0.5) / N, a = i * GOLDEN, y = 0.05 + v * 1.9, r = 0.5 * Math.sin(Math.PI * Math.min(1, 0.08 + v * 0.92)) ** 0.7, outw = [Math.cos(a), 0, Math.sin(a)]; turned(m, [outw[0] * r * 0.8, y, outw[2] * r * 0.8], norm(add(outw, [0, 1.1, 0])), 0.13, [[0.3, 0], [1, 0.35], [1.1, 0.9], [0.5, 1.4], [0, 1.5]], { sides: 4, section: t => 0.35 + 0.65 * Math.abs(Math.cos(t)), paint: q => m.flex(sway / s, along, phase).skin(0.4, 0.55).ink(lerp(pal.discAt(0.35 + v * 0.4), pal.rim, q * 0.5), 0.55 + 0.45 * q).glow(pal.glow2, (1 - q) * 0.4 * lit) }) }
   m.at()
 }
 
@@ -205,17 +205,25 @@ export function strapling(ctx, m) {
         if (t <= Math.min(lift, ring) && t > 0.1) p = [p[0], H * 0.006 + Math.abs(Math.sin(t * 6 + q)) * w0 * (plan === 'old' ? 0.7 : 0.25), p[2]]
       }
       const tw = (t) => (t > lift ? (t - lift) * o.twist * 2 : 0) + (t > ring ? 1.5708 * smooth(ring, ring + 0.05, t) : 0) + Math.sin(t * 5 + q) * 0.15
-      m.at(); m.root(base, dir); m.held = true
+      // A ribbon is built as a stem pivoting on its own centre line: it widens with the plant's breath and swings by itself, but never
+      // beats, so ribbons lying on and beside one another never slide through each other. Over its first stretch the pivot blends into
+      // the saucer's, so the foot swells with the rim it grows from. Its flex runs from foot to tip, so it grows out from the rim.
+      m.at(); m.held = true
       surface(m, 4, N, (u, v) => { const j = Math.round(v * N), a = pts[Math.max(0, j - 1)], b = pts[Math.min(N, j + 1)], tg = norm(sub(b, a)), side0 = norm(cross([0, 1, 0], tg)), side = rotate(side0, tg, tw(v)), nrm = cross(tg, side), x = (u - 0.5) * 2, w = w0 * (1 - 0.55 * v) * (1 - 0.6 * smooth(0.88, 1, v)) * 0.5; return add(add(pts[j], mul(side, x * w)), mul(nrm, x * x * w * 0.35)) }, {
-        thin: true, paint: (u, v) => { const x = Math.abs(u - 0.5) * 2, vein = Math.abs(Math.sin(x * 9)) ** 6, dry = smooth(0.45, 0.95, v); m.flex(Lr * (v > lift ? 0.22 : 0.04), v, ph).skin(0.5, 0.45).ink(lerp(lerp(pal.leafAt(0.2 + v * 0.4), pal.backAt(0.25 + v * 0.3), dry * 0.85), pal.top, vein * 0.25).map(c => c * (0.82 + 0.18 * (1 - x))), 0.55 + 0.45 * smooth(0, 0.2, v)).glow(pal.glow, (1 - x) ** 6 * (1 - dry) * 0.3 * lit) },
+        thin: true, paint: (u, v) => { m.root(mul(pts[Math.round(v * N)], smooth(0, 0.15, v)), UP, false).bind(v * 0.9, ph); const x = Math.abs(u - 0.5) * 2, vein = Math.abs(Math.sin(x * 9)) ** 6, dry = smooth(0.45, 0.95, v); m.flex(Lr * (v > lift ? 0.22 : 0.04), v, ph).skin(0.5, 0.45).ink(lerp(lerp(pal.leafAt(0.2 + v * 0.4), pal.backAt(0.25 + v * 0.3), dry * 0.85), pal.top, vein * 0.25).map(c => c * (0.82 + 0.18 * (1 - x))), 0.55 + 0.45 * smooth(0, 0.2, v)).glow(pal.glow, (1 - x) ** 6 * (1 - dry) * 0.3 * lit) },
       })
       m.held = false
     }
   }
-  // Cones of light on forked stalks from the rim.
+  // Cones of light on forked stalks from the rim, kept from growing into one another.
+  const cones = []
   for (let c = 0; c < o.cones; c++) {
     const a = a0 + Math.PI / 2 + (c % 2 ? Math.PI : 0) + rng.range(-0.6, 0.6), b = [Math.cos(a) * Rs * 0.8, Hs * 0.9, Math.sin(a) * Rs * 0.8], ph = c / o.cones, sway = H * 0.04
-    const fork = (p, d, l, r, lv) => { const e = mad(p, d, l), mid = add(mad(p, d, l * 0.5), mul(rng.dir(), l * 0.08)); m.at(); m.root(b, UP); m.held = true; tube(m, [p, mid, e], { sides: ctx.sides(5), keepRoot: true, cap: 'round', radius: t => r * (1 - t * 0.3), paint: t => m.bind(0, 0).flex(sway, (lv + t) / 3, ph).skin(0.4, 0.5).ink(pal.stemAt(0.5 + lv * 0.15)).glow() }); m.held = false; if (lv >= 2 || (lv === 1 && rng.chance(0.4))) { lampCone(ctx, m, e, d, H * g.cone * rng.range(0.7, 1.1), o, ph, sway); return } for (const s of [-1, 1]) fork(e, norm(add(d, mul(around(d, rng.range(0, TAU)), 0.7 * s))), l * 0.75, r * 0.75, lv + 1) }
+    // The stalks are stems on the saucer's own pivot, so saucer, stalks and the feet of the cones swell as one body; a stalk built as a
+    // part beat by itself and its cone slid off the end. Each cone swings with the stalk where it sits.
+    const fork = (p, d, l, r, lv) => {
+      const near = dd => cones.some(c => dist(c.p, mad(p, dd, l + H * g.cone)) < (c.s + H * g.cone * 1.1) * 1.25 + H * 0.012)
+      if (lv && near(d)) { const d2 = norm(add(d, mul(rng.dir(), 0.8))); if (near(d2)) return; d = d2 } const e = mad(p, d, l), mid = add(mad(p, d, l * 0.5), mul(rng.dir(), l * 0.08)); m.at(); m.root([0, 0, 0], UP, false); m.held = true; tube(m, [p, mid, e], { sides: ctx.sides(5), keepRoot: true, cap: 'round', radius: t => r * (1 - t * 0.3), paint: t => m.bind(0, 0).flex(sway, (lv + t) / 3, ph).skin(0.4, 0.5).ink(pal.stemAt(0.5 + lv * 0.15)).glow() }); m.held = false; if (lv >= 2 || (lv === 1 && rng.chance(0.4))) { const sz = H * g.cone * rng.range(0.7, 1.1); cones.push({ p: mad(e, d, sz), s: sz }); lampCone(ctx, m, e, d, sz, o, ph, sway, (lv + 1) / 3); return } for (const s of [-1, 1]) fork(e, norm(add(d, mul(around(d, rng.range(0, TAU)), 0.7 * s))), l * 0.75, r * 0.75, lv + 1) }
     fork(b, norm(add([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], mul(rng.dir(), 0.2))), H * rng.range(0.16, 0.26), H * 0.01, 0)
   }
 }
