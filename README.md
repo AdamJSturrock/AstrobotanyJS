@@ -159,6 +159,10 @@ npm run dev                                                                  # t
 
 A family is a way of life: which parts it may use, the range of each dial, its habitat and its temperament, and optionally its own anatomy. [docs/CONTRACTS.md](docs/CONTRACTS.md) describes the parts, the mesh brush and the rules that keep random results good.
 
+## Thanks
+
+The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), a procedural tree library for three.js by SamG-Coder: its species recipes and the way it grows trunks, branches and leaves are the Earth side of every kin family, made alien here. See [docs/KIN.md](docs/KIN.md) for how, and [THIRD_PARTY.md](THIRD_PARTY.md) for its licence.
+
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). Code derived from ProcThreeTree keeps its own MIT notice in [THIRD_PARTY.md](THIRD_PARTY.md).
