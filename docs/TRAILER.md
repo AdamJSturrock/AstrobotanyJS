@@ -37,7 +37,7 @@ Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Ni
 ### Variety
 
 4. **montage** · 14.5 – 23.5 · *Hundreds of kinds.* Hard cuts every half second (eighteen plants), each a different family in its own planet's colours against that planet's sky, turning on a slow turntable at the same size on screen. Words: **473 families** (14.5), **11 worlds** (17.5), **no two alike** (20.5).
-5. **crowd** · 23.5 – 27.0 · *Abundance.* Studio light. A lateral dolly along a grid of forty-nine different plants on the studio floor, depth of field falling off behind. Words: **Every seed, a new species.**
+5. **crowd** · 23.5 – 27.0 · *Abundance.* Studio light. A lateral dolly along a staggered grid of forty-nine different plants on the studio floor, depth of field falling off behind. Words: **Every seed, a new species.**
 
 ### Life
 
@@ -59,7 +59,7 @@ Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Ni
 ### Worlds
 
 17. **field** · 62.0 – 70.0 · Second Earth. Walking height among the plants; one long crane up and back to kilometres over a field of millions, the haze turning to the curve of a planet seen from orbit. Words: **Millions of plants.** (63.5), **One planet.** (67.0). The plant count, from the field itself, bottom right.
-18. **worlds** · 70.0 – 77.0 · Four cuts, each with a slow push in: lava world (red light in the ground), ice moon (pale, frost), carbon world (black ground, hard light), gas giant skies (plants floating among clouds, the giant behind). The world's name small, bottom left. **Every world grows its own.**
+18. **worlds** · 70.0 – 77.0 · Four cuts, each with a slow push in on one plant of that world in front of its forest: lava world (molten seams in the ground), ice moon (pale, frost), carbon world (dark ground, crystal flowers), gas giant skies (plants floating in amber air). The world's name small, bottom left. **Every world grows its own.**
 19. **deep** · 77.0 – 82.0 · Ocean world, under water. A slow glide over a reef of kelp, coral and anemones swaying in the current; light moving on the floor, drifting motes. **Even the deep.**
 20. **hero** · 82.0 – 88.0 · Night. A great glowing tree among its forest; the camera rises and settles. The wordmark fades up over it, then the address: **github.com/AdamJSturrock/AstrobotanyJS**. Fade to black.
 
@@ -69,3 +69,5 @@ Camera moves ease in and out (smoothstep or a slow exponential) unless said. "Ni
 - Crossfades only where a shot dissolves into another (field into orbit, the last shot out); everything else is a hard cut or a dip to black.
 - The tech numbers are read from the plant data on screen, never typed in.
 - The wordmark is the SVG in `docs/media/logo-dark.svg`, drawn as it is.
+- Haze is drawn by depth in the finishing pass, not with scene fog: fog adds a varying to every plant material, and the leaf material of a forest is already at WebGPU's limit of sixteen.
+- Every shot is drawn through the same two passes, so a 4K take needs one set of screen-sized targets, not one per shot.
