@@ -7,6 +7,7 @@ import { gourdfield } from '../parts/harvest-gourd.js'
 import { rootcrop } from '../parts/harvest-root.js'
 import { hedgewall } from '../parts/harvest-hedge.js'
 import { bamboogrove } from '../parts/harvest-bamboo.js'
+import { herbpot } from '../parts/harvest-herb.js'
 import { PALETTES } from '../core/palette.js'
 
 // Kept plants are bred for colour: leave out the near-grey palettes.
@@ -66,4 +67,12 @@ defineFamily({
   height: [3, 9], skins: { plain: 4, banded: 1, mottled: 1 }, palettes: RICH, nouns: ['bamboo', 'grove', 'culm', 'cane', 'stand', 'reed'],
   genes: { arms: [8, 26, 16, 'Culms', 'shape'], girth: [0.006, 0.012, 0.009, 'Culm width', 'shape'], spread: [0.3, 1], lean: [0, 0.8], run: [0.6, 1], signal: [0.3, 0.7], train: [2, 5], sharp: [0.5, 1], dots: [0, 0.4], spark: [0, 0], restless: [0, 0.2], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0], shy: [0, 0.5], veins: [0.2, 0.5] },
   build: bamboogrove,
+})
+
+defineFamily({
+  id: 'herbpot', poster: 11, name: 'Herbpots', habitat: 'meadow', echo: 'mint, basil, lavender and rosemary',
+  about: 'Small fragrant clumps kept in a pot, a glazed bowl, a trough or a jar by the door. Square stems, leaves in pairs or stars, spikes of tiny lit flowers. Brush past and they flinch, and every flower flickers at once.',
+  height: [0.3, 0.8], skins: { plain: 4, mottled: 1 }, palettes: RICH, nouns: ['herb', 'pot', 'sprig', 'mint', 'thyme', 'posy'],
+  genes: { spread: [0.3, 1], restless: [0.1, 0.4], spark: [0.3, 0.8], dots: [0, 0.4], run: [0.3, 0.7], signal: [0.2, 0.5], shy: [0.5, 1.5], veins: [0.2, 0.5], breath: [0, 0], beat: [0, 0], throb: [0, 0], ring: [0, 0], wave: [0, 0] },
+  build: herbpot,
 })
