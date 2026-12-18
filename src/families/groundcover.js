@@ -398,7 +398,7 @@ defineFamily({
       m.at().root(top, e, false).bind(0.22, ph); m.held = true
       const pos = cap(ctx, m, frame(top, e, out), rc, C, { phase: ph, sway: 0.035, al: veil ? [0, 0.45] : [0, 1], hold: true })
       if (veil) for (let i = 0, n = ctx.count(7) + 2; i < n; i++) {
-        const p = pos((i + 0.5) / n * TAU, 0.49), L = Math.min(rc * cr.range(0.45, 0.95), p[1] * 0.75)
+        const pBot = pos((i + 0.5) / n * TAU, 0.54), p = mad(pBot, UP, rc * cs.thick * 0.1), L = Math.min(rc * cr.range(0.45, 0.95), p[1] * 0.75)
         if (L > rc * 0.15) tentacle(ctx, m, p, [0, -1, 0], L, rc * 0.02, { hold: true, amp: rc * 0.035, al: [0.45, 1], phase: ph, curl: 0.1, knob: 2, sides: 4, seg: 6, glow: 0.85 })
       }
       m.held = false
@@ -419,10 +419,10 @@ defineFamily({
       const pts = []
       for (let i = 0; i < list.length; i++) {
         const s = list[i], nxt = list[(i + 1) % list.length]
-        pts.push([s.x, cordR * 0.75, s.z])
+        pts.push([s.x, cordR * 0.48, s.z])
         if (closed || i < list.length - 1) {
           const mx = (s.x + nxt.x) * 0.5, mz = (s.z + nxt.z) * 0.5, w = 0.06 * Math.sin(i * 3.7 + a0)
-          pts.push([mx * (1 + w), cordR * 0.72, mz * (1 + w)])
+          pts.push([mx * (1 + w), cordR * 0.45, mz * (1 + w)])
         }
       }
       if (closed) pts.push(pts[0])
@@ -433,13 +433,13 @@ defineFamily({
     // The dead heart: a darkened ribbed husk, fallen stalks with withered caps and dying mycelial spokes reaching outward.
     knot(ctx, m, [0, 0, 0], R * 0.16, 0.34, { tone: 0.02, dark: 0.35, glow: 0.08, ribs: 7, ribDepth: 0.24 })
     for (let i = 0, n = rng.int(4, 7); i < n; i++) {
-      const a = rng.range(0, TAU), d = [Math.cos(a), 0, Math.sin(a)], l = R * rng.range(0.15, 0.3), r = R * 0.012, s = R * 0.05
-      stalk(ctx, m, [[d[0] * s, r * 0.7, d[2] * s], [d[0] * (s + l * 0.5) + d[2] * l * 0.08, r * 0.8, d[2] * (s + l * 0.5) - d[0] * l * 0.08], [d[0] * (s + l), r * 0.6, d[2] * (s + l)]], r, r * 0.6, { f0: 0, f1: 0, flare: 0, sides: 6, dark: 0.3, glow: 0, ground: false, soft: 0.1, gloss: 0.1, flat: 0.8 })
+      const a = rng.range(0, TAU), d = [Math.cos(a), 0, Math.sin(a)], l = R * rng.range(0.15, 0.3), r = R * 0.012, s = R * 0.04
+      stalk(ctx, m, [[d[0] * s, r * 0.45, d[2] * s], [d[0] * (s + l * 0.5) + d[2] * l * 0.08, r * 0.55, d[2] * (s + l * 0.5) - d[0] * l * 0.08], [d[0] * (s + l), r * 0.4, d[2] * (s + l)]], r, r * 0.6, { f0: 0, f1: 0, flare: 0, sides: 6, dark: 0.3, glow: 0, ground: false, soft: 0.1, gloss: 0.1, flat: 0.8 })
     }
     for (let i = 0, n = rng.int(2, 3); i < n; i++) {
       const a = a0 + i / n * TAU + rng.range(-0.35, 0.35), out = [Math.cos(a), 0, Math.sin(a)], rc = Rc0 * rng.range(0.55, 0.82), l = R * rng.range(0.14, 0.24), r = rc * 0.13
       const endY = rc * Math.max(0.55, (cs.tall ?? 0.45) * 0.68), end = [out[0] * l, endY, out[2] * l], dir = norm(add(mul(UP, 0.76), mul(out, 0.65)))
-      const deadPts = curve([[out[0] * R * 0.04, r * 0.8, out[2] * R * 0.04], [out[0] * l * 0.55, r * 1.1, out[2] * l * 0.55], mad(end, dir, -rc * 0.25), end], 10)
+      const deadPts = curve([[out[0] * R * 0.04, 0, out[2] * R * 0.04], [out[0] * l * 0.55, r * 0.85, out[2] * l * 0.55], mad(end, dir, -rc * 0.25), end], 10)
       stalk(ctx, m, [...deadPts, mad(end, dir, rc * cs.thick * 0.4)], r * 1.1, r * 0.85, { f0: 0, f1: 0, flare: 0.2, sides: 6, dark: 0.32, glow: 0, ground: false, soft: 0.15, gloss: 0.15 })
       m.at().root(end, dir, false).bind(0, 0); m.held = true
       cap(ctx, m, frame(end, dir, out), rc, { ...cs, stem: 0.12, dark: 0.3, glow: 0.08, rim: 0, tone: -0.2 }, { sway: 0, hold: true })
@@ -447,7 +447,7 @@ defineFamily({
     }
     for (let i = 0, n = rng.int(4, 7); i < n; i++) {
       const a = rng.range(0, TAU), d = [Math.cos(a), 0, Math.sin(a)], l = R * rng.range(0.26, 0.52)
-      stalk(ctx, m, curve([[d[0] * R * 0.09, H * 0.003, d[2] * R * 0.09], [d[0] * l * 0.5 + d[2] * l * 0.15, H * 0.003, d[2] * l * 0.5 - d[0] * l * 0.15], [d[0] * l, H * 0.003, d[2] * l]], 10), H * 0.0028, H * 0.0016, { f0: 0, f1: 0, flare: 0, sides: 4, ground: false, glow: 0, base: 0.38, ridge: 0.4, tone: [0.5, 0.6], run: t => t * 0.5 })
+      stalk(ctx, m, curve([[d[0] * R * 0.04, H * 0.0014, d[2] * R * 0.04], [d[0] * l * 0.5 + d[2] * l * 0.15, H * 0.0014, d[2] * l * 0.5 - d[0] * l * 0.15], [d[0] * l, H * 0.0014, d[2] * l]], 10), H * 0.0028, H * 0.0016, { f0: 0, f1: 0, flare: 0, sides: 4, ground: false, glow: 0, base: 0.38, ridge: 0.4, tone: [0.5, 0.6], run: t => t * 0.5 })
     }
     m.at()
   },

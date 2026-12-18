@@ -263,15 +263,17 @@ export function cap(ctx, m, f, R, o = {}, { phase = 0, sway = 0.05, al = [0, 1],
   const { pal } = ctx, tall = o.tall ?? 0.45, thick = o.thick ?? 0.16, st = o.stem ?? 0.14, ng = o.gills ?? 28, A = R * sway, dark = o.dark ?? 1
   const top = s => tall * (1 - s ** 2.2) + (o.umbo ?? 0) * 0.35 * Math.exp(-s * s * 26) - (o.dip ?? 0) * 0.5 * Math.sin(Math.PI * Math.min(1, s * 1.15)) - (o.lip ?? 0) * 0.5 * smooth(0.65, 1, s) ** 2
   const low = s => top(s) - thick * smooth(1, 0.72, s), y0 = low(st), S = v => v <= 0.5 ? Math.max(0, v * 2) : Math.max(0, 1 - (v - 0.5) * 2)
-  const flute = o.flute ?? 0, flutes = o.flutes ?? 10
+  const flute = o.flute ?? 0, flutes = o.flutes ?? 10, nu = ctx.k(o.sides ?? 32, 14), nv = ctx.k(7, 3) * 2
   const pos = (a, v) => {
     const s = S(v), w = (o.wave ?? 0) * 0.14 * Math.sin(a * (o.waves ?? 5) + (o.twist ?? 0)) * s * s
     const fl = flute ? 1 + flute * s * s * Math.cos(a * flutes) : 1
     return W(f, [Math.cos(a) * s * R * fl, ((v <= 0.5 ? top(s) : low(s)) + w - y0) * R, Math.sin(a) * s * R * fl])
   }
+  const G = new Array((nv + 1) * nu)
+  for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) G[j * nu + i] = pos(i / nu * TAU, j / nv)
   if (!hold) m.at().root(f.o, f.y)
   const held = m.held; m.held = true
-  surface(m, ctx.k(o.sides ?? 32, 14), ctx.k(7, 3) * 2, (u, v) => pos(u * TAU, v), {
+  surface(m, nu, nv, (u, v) => G[Math.round(v * nv) * nu + Math.round(u * nu) % nu], {
     loop: true, flip: true, paint: (u, v, p) => {
       const s = S(v), a = u * TAU, under = v > 0.5, gill = under ? Math.abs(Math.cos(a * ng / 2)) ** 6 * smooth(st, st + 0.2, s) : 0, rim = smooth(0.8, 1, s) * (o.rim ?? 0.35)
       const pleat = !under && flute ? Math.abs(Math.cos(a * flutes * 0.5)) ** 10 * smooth(0.25, 0.95, s) * 0.35 : 0
@@ -280,7 +282,7 @@ export function cap(ctx, m, f, R, o = {}, { phase = 0, sway = 0.05, al = [0, 1],
     },
   })
   m.held = held
-  return pos
+  return (a, v) => sampleGrid(G, nu, nv, a / TAU, v)
 }
 
 /**

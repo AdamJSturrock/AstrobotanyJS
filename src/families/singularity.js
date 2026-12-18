@@ -56,28 +56,27 @@ function lensingHood(ctx, m, B, cupP, C, dir, discAxis, r, { pivAxis, flex, phas
   const rootP = mad(cupP, dir, r * 0.16)
   const rootRel = sub(rootP, C), rootDist = len(rootRel)
   const u0 = len(rootRel) > 1e-5 ? mul(rootRel, 1 / len(rootRel)) : mul(dir, -1)
-  let backDir = perp(discAxis)
-  if (dot(backDir, u0) < 0) backDir = mul(backDir, -1)
-  const sideDir = norm(cross(discAxis, backDir))
-  const cols = ctx.k(10, 6), rows = ctx.k(12, 6)
+  const upDir = mul(u0, -1)
+  const tiltProj = sub(discAxis, mul(upDir, dot(discAxis, upDir)))
+  const backDir = len(tiltProj) > 1e-4 ? norm(mul(tiltProj, -1)) : perp(upDir)
+  const sideDir = norm(cross(upDir, backDir))
+  const cols = ctx.k(24, 10), rows = ctx.k(24, 10)
   m.at()
   surface(m, cols, rows, (u, v) => {
     const s = (u - 0.5) * 2
-    // Sweep in spherical-polar coordinates around C from u0 (inside the calyx cup) through backDir up to discAxis,
-    // keeping every vertex >= 1.25 r outside the black hole regardless of disc tilt.
-    const tArc = smooth(0, 1, v)
-    const dirArc = tArc < 0.45
-      ? norm(lerp(u0, backDir, tArc / 0.45))
-      : norm(lerp(backDir, discAxis, (tArc - 0.45) / 0.55))
-    const rad = mix(rootDist, r * 2.34, smooth(0, 0.36, v)) * (1 + 0.08 * Math.sin(v * Math.PI))
-    const halfW = r * 1.54 * Math.sin(Math.PI * Math.min(1, v * 0.96)) ** 0.72
-    const curveBack = s * s * halfW * 0.32
-    return add(C, add(add(mul(dirArc, rad), mul(backDir, curveBack)), mul(sideDir, s * halfW)))
+    // Sweep in a coplanar spherical arc around C from u0 (inside the calyx cup) through backDir over to +upDir,
+    // curving smoothly outward along dirArc so the spathe cups behind the black hole without twisting or pinching.
+    const ang = mix(-Math.PI * 0.5, Math.PI * 0.42, smooth(0, 1, v))
+    const dirArc = add(mul(backDir, Math.cos(ang)), mul(upDir, Math.sin(ang)))
+    const rad = mix(rootDist, r * 2.26, smooth(0, 0.36, v)) * (1 + 0.06 * Math.sin(v * Math.PI))
+    const halfW = r * 1.28 * Math.sin(Math.PI * Math.min(1, v * 0.96)) ** 0.72
+    const curveBack = s * s * halfW * 0.18
+    return add(C, add(mul(dirArc, rad + curveBack), mul(sideDir, s * halfW)))
   }, {
     thin: true, paint: (u, v, p) => {
       const s = (u - 0.5) * 2, x = Math.abs(s)
-      const vein = Math.abs(Math.sin(s * Math.PI * 5)) ** 10 * smooth(0.15, 0.85, v)
-      const rib = Math.abs(Math.sin(v * Math.PI * 8)) ** 14 * smooth(0.2, 0.9, v) * 0.45
+      const vein = Math.abs(Math.cos(s * Math.PI * 3.5)) ** 12 * smooth(0.12, 0.88, v)
+      const rib = Math.abs(Math.sin(v * Math.PI * 5)) ** 14 * smooth(0.18, 0.9, v) * 0.35
       const edge = smooth(0.84, 1, x)
       const al = clamp(dist(p, B) / span, 0, 1)
       m.anchor(B, pivAxis).bind(flex, phase).flex(swing, al, armPhase)

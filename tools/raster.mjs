@@ -1,7 +1,7 @@
 // Offline renderer: z-buffer, sun shadows, light through soft tissue, glow with bloom. No browser, no GPU.
 import { deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
-import { CALM, pose, season as year, signal } from '../src/motion.js'
+import { AIR, CALM, WATER, carry, life, pose, rootless, season as year, signal, sway, wander } from '../src/motion.js'
 
 const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l) }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const LOOKS = {
@@ -19,13 +19,15 @@ export function planetLook(w) {
   return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05), bounce: ground.map(x => x * 0.35), glow: 0.9 + dim * 1.4, dir: [-0.5, 0.95, 0.65] }
 }
 export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2 } = {}) {
-  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), P = time === null && age === 1 && when === 1 ? mesh.position : pose(mesh, { time: time ?? 0, age, season: when })
-  const c = target ? [0, 1, 2].map(a => mesh.min[a] + (mesh.max[a] - mesh.min[a]) * target[a]) : [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
-  const ext = [0, 1, 2].map(a => mesh.max[a] - mesh.min[a]), rad = Math.max(ext[1] / 2 * 1.12, Math.hypot(ext[0], ext[2]) / 2 * 0.98 * size[1] / size[0]) / zoom
+  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position
+  const holes = poseLenses(mesh, who, yr, time, age, posed), lo = [...mesh.min], hi = [...mesh.max]
+  for (const h of holes) { const pad = h.r * Math.min(h.discOut, 3.1); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], a === 1 ? Math.max(0, h.p[a] - pad) : h.p[a] - pad); hi[a] = Math.max(hi[a], h.p[a] + pad) } }
+  const c = target ? [0, 1, 2].map(a => lo[a] + (hi[a] - lo[a]) * target[a]) : [0, 1, 2].map(a => (lo[a] + hi[a]) / 2)
+  const ext = [0, 1, 2].map(a => hi[a] - lo[a]), rad = Math.max(ext[1] / 2 * 1.12, Math.hypot(ext[0], ext[2]) / 2 * 0.98 * size[1] / size[0]) / zoom
   const fwd = norm([-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd), fov = 0.5, D = rad / Math.tan(fov / 2) * 1.04, eye = c.map((x, i) => x - fwd[i] * D), F = H / 2 / Math.tan(fov / 2)
   const L = norm([0, 1, 2].map(i => right[i] * S.dir[0] + [0, 1, 0][i] * S.dir[1] - fwd[i] * S.dir[2]))
   // Shadow map along L.
-  const lx = norm(cross(L, [0.1, 0.2, 1])), ly = cross(L, lx), SR = Math.hypot(...ext) / 2 * 1.5, SM = 1100, sm = new Float32Array(SM * SM).fill(-1e9), mid = [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
+  const lx = norm(cross(L, [0.1, 0.2, 1])), ly = cross(L, lx), SR = Math.hypot(mesh.max[0] - mesh.min[0], mesh.max[1] - mesh.min[1], mesh.max[2] - mesh.min[2]) / 2 * 1.5, SM = 1100, sm = new Float32Array(SM * SM).fill(-1e9), mid = [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
   const sp = (x, y, z) => { x -= mid[0]; y -= mid[1]; z -= mid[2]; return [(x * lx[0] + y * lx[1] + z * lx[2]) / SR * SM / 2 + SM / 2, (x * ly[0] + y * ly[1] + z * ly[2]) / SR * SM / 2 + SM / 2, x * L[0] + y * L[1] + z * L[2]] }
   const I = mesh.index, shadow = new Float32Array(n * 3), view = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; shadow.set(sp(x, y, z), i * 3); const d = [x - eye[0], y - eye[1], z - eye[2]], w = dot(d, fwd); view[i * 3] = W / 2 + dot(d, right) / w * F; view[i * 3 + 1] = H / 2 - dot(d, up) / w * F; view[i * 3 + 2] = w }
@@ -61,12 +63,261 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
     const m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d, N = norm([0, 1, 2].map(j => m(mesh.normal, 3, j, 1))), ray = norm([0, 1, 2].map(i => fwd[i] * F + right[i] * (x - W / 2) - up[i] * (y - H / 2))), nv = Math.abs(dot(N, ray)), r = 1 - nv, ga = m(mesh.glow, 4, 3), o = Math.min(1, 0.75 - 0.65 * m(mesh.skin, 4, 0) + r ** 2.2 * 0.7 + ga * 0.5), sp = Math.pow(Math.max(0, dot(N, norm(L.map((w, i) => w - ray[i])))), 90) * 1.6
     for (let i = 0; i < 3; i++) { const c = m(mesh.ink, 4, i) ** 2, g = m(mesh.glow, 4, i) ** 2 * ga * S.glow; img[k * 3 + i] = img[k * 3 + i] * (1 - o) + o * (c * (S.sun[i] * 0.22 + S.sky[i]) + S.sky[i] * r ** 3) + g + S.sun[i] * sp * 0.3; hot[k * 3 + i] += g }
   }, clear0, I.length)
+  // Gravitational lenses, photon rings and accretion discs (matches src/three/lens.js 4-layer stack).
+  if (holes.length) renderLenses(holes, img, hot, Z, W, H, eye, fwd, right, up, F, S, yr, time ?? 0)
   // Glow bleeds: three box blurs at a quarter size.
   const qw = W >> 2, qh = H >> 2; let B = new Float32Array(qw * qh * 3); for (let y = 0; y < qh * 4; y++) for (let x = 0; x < qw * 4; x++) for (let i = 0; i < 3; i++) B[((y >> 2) * qw + (x >> 2)) * 3 + i] += hot[(y * W + x) * 3 + i] / 16
   for (let pass = 0; pass < 3; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(B.length), r = 3 + pass * 3; for (let y = 0; y < qh; y++) for (let x = 0; x < qw; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = -r; j <= r; j++) { const X = Math.min(qw - 1, Math.max(0, x + dx * j)), Y = Math.min(qh - 1, Math.max(0, y + dy * j)); s += B[(Y * qw + X) * 3 + i] } o[(y * qw + x) * 3 + i] = s / (2 * r + 1) } B = o }
   const out = new Uint8Array(size[0] * size[1] * 3), aces = x => Math.min(1, Math.max(0, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14))), enc = x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055
   for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = 0; j < ss; j++) for (let l = 0; l < ss; l++) s += aces(img[((y * ss + j) * W + x * ss + l) * 3 + i] * 0.85 + B[(Math.min(qh - 1, (y * ss) >> 2) * qw + Math.min(qw - 1, (x * ss) >> 2)) * 3 + i] * 0.8); out[(y * size[0] + x) * 3 + i] = enc(s / ss / ss) * 255 }
   return { width: size[0], height: size[1], rgb: out }
+}
+
+const PI = Math.PI, B_CRIT = 2.5980762, SIN_01 = Math.sin(0.1)
+const cl = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x))
+const smoothstep = (a, b, x) => { const t = cl((x - a) / Math.max(1e-5, b - a)); return t * t * (3 - 2 * t) }
+const fract = x => x - Math.floor(x)
+const safeNorm = (v, fb) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-5 ? [v[0] / l, v[1] / l, v[2] / l] : fb }
+const turn = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), d = dot(k, v) * (1 - c); return [v[0] * c + (k[1] * v[2] - k[2] * v[1]) * s + k[0] * d, v[1] * c + (k[2] * v[0] - k[0] * v[2]) * s + k[1] * d, v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * d] }
+
+const hash2 = (px, py) => {
+  const qx = fract(px * 0.1031), qy = fract(py * 0.1031), qz = qx
+  const d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33)
+  return fract((qx + d + qy + d) * (qz + d))
+}
+const vNoise = (px, py) => {
+  const ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy)
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1)
+  return (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy
+}
+function discSpectrum(localHeat, baseTemp, beta, tint, out) {
+  const T = cl((0.06 + 0.62 * baseTemp) + localHeat * (0.42 + 0.46 * baseTemp) + beta * 0.45, 0, 1.35)
+  const s1 = smoothstep(0, 0.28, T), s2 = smoothstep(0.24, 0.58, T), s3 = smoothstep(0.54, 0.92, T), s4 = smoothstep(0.86, 1.28, T)
+  const r1 = 0.42 + 0.58 * s1, g1 = 0.014 + 0.126 * s1, b1 = 0.008 + 0.01 * s1
+  const r2 = r1 + (1.0 - r1) * s2, g2 = g1 + (0.56 - g1) * s2, b2 = b1 + (0.15 - b1) * s2
+  const r3 = r2 + (1.0 - r2) * s3, g3 = g2 + (0.94 - g2) * s3, b3 = b2 + (0.84 - b2) * s3
+  const br = r3 + (0.52 - r3) * s4, bg = g3 + (0.84 - g3) * s4, bb = b3 + (1.0 - b3) * s4
+  const sat = Math.max(tint[0], tint[1], tint[2]) - Math.min(tint[0], tint[1], tint[2])
+  const k = smoothstep(0.04, 0.28, sat)
+  if (k <= 0) { out[0] = br; out[1] = bg; out[2] = bb; return }
+  const lum = Math.max(0.05, br * 0.28 + bg * 0.58 + bb * 0.14), w = smoothstep(0.7, 1.25, T)
+  const dr = tint[0] * lum * 1.45, dg = tint[1] * lum * 1.45, db = tint[2] * lum * 1.45
+  const hr = br * 0.65 + tint[0] * 0.45, hg = bg * 0.65 + tint[1] * 0.45, hb = bb * 0.65 + tint[2] * 0.45
+  out[0] = br + (dr + (hr - dr) * w - br) * k
+  out[1] = bg + (dg + (hg - dg) * w - bg) * k
+  out[2] = bb + (db + (hb - db) * w - bb) * k
+}
+function accretionPlasma(rNorm, az, sideBeta, baseTemp, spin, discOut, tint, seed, rIn, tAnim, out) {
+  const rSafe = Math.max(0.68, rNorm), radial = Math.log(rSafe), spinSign = spin < 0 ? -1 : 1
+  const theta = az - tAnim * spin * 1.55 * (rSafe ** -1.35) + radial * 4.1 * spinSign + seed
+  const fx = Math.cos(theta), fy = Math.sin(theta)
+  const n1 = vNoise(fx * 2.6 + radial * 5.8, fy * 2.6 + seed)
+  const n2 = vNoise(fx * 5.8 + radial * 15.0, fy * 5.8 + seed * 1.73)
+  const n3 = vNoise(fx * 13.0 + radial * 34.0, fy * 13.0 + seed * 2.41)
+  const turb = n1 * 0.5 + n2 * 0.33 + n3 * 0.17, ripple = radial + (turb - 0.5) * 0.13
+  const bands = (Math.sin(ripple * 22.0) * 0.5 + 0.5) * 0.55 + (Math.sin(ripple * 54.0 + n2 * 2.6) * 0.5 + 0.5) * 0.35 + 0.28
+  const edge = smoothstep(rIn, rIn + 0.22, rNorm) * (1 - smoothstep(discOut * 0.5, discOut, rNorm))
+  const localHeat = Math.min(1.25, 1 / (rSafe ** 0.85))
+  const vOrb = Math.sqrt(0.46 / Math.max(0.45, rSafe * B_CRIT - 1.0))
+  const beta = cl(sideBeta * vOrb, -0.62, 0.62), beam = Math.max(1e-5, 1 + beta) ** 2.4
+  discSpectrum(localHeat, baseTemp, beta, tint, out)
+  const glow = localHeat * localHeat * beam * bands * (turb * turb * 2.3 + 0.32) * 2.55
+  out[0] *= glow; out[1] *= glow; out[2] *= glow
+  out[3] = cl(edge * (turb * 0.52 + 0.4) * (localHeat * 0.85 + 0.3), 0, 0.86)
+}
+function poseLenses(mesh, who, yr, time, age, posed) {
+  if (!mesh.lenses?.length) return []
+  const env = mesh.water ? WATER : AIR, t0 = time ?? 0, free = rootless(who)
+  const still = age === 1 && yr.open === 1 && !who.breath && !who.beat && !who.wave && !who.throb
+  const out = []
+  for (const h of mesh.lenses) {
+    let p = h.p, ax = safeNorm(h.axis ?? [0, 1, 0], [0, 1, 0]), r = h.r
+    if (posed) {
+      const bd = h.bind ?? [0, 0, 0, 0], flex = bd[0], ph0 = bd[1], amp = bd[2], ph = bd[3], al = h.along ?? 0
+      const pv = h.pivot ?? [p[0], p[1], p[2], 1], pa = safeNorm(h.pivAxis ?? [0, 1, 0], [0, 1, 0]), part = pv[3] >= 0 ? 1 : 0
+      const rw = h.ride?.[3] ?? 0
+      const ride = Math.abs(rw) > 0 ? { side: h.ride.slice(0, 3), tall: h.rise.slice(0, 3), stem: rw > 0, flex: Math.max(0, Math.abs(rw) - 0.01), beat: h.rise[3] } : null
+      r *= smoothstep(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4))
+      if (!still) p = life(p, pv, pa, part, flex, ph0, al, t0, who, { age, open: yr.open }, ride)
+      const d = sway(p, flex, ph0, amp * mesh.reach * age, al, ph, t0, mesh.height, env, who, pa)
+      p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
+      if (free && mesh.body) {
+        const B = mesh.body
+        p = carry(p, al, t0, who, B.c, B.r, B.s, true)
+        const late = t0 - al * (who.roll > 0 ? 0.16 : 1.1), w = wander(late, who, B.r, B.s)
+        if (who.spin) ax = turn(ax, [0, 1, 0], who.spin * 2.4 * (t0 - al * 0.35))
+        ax = safeNorm(turn(ax, w.axis, w.angle), [0, 1, 0])
+      }
+    }
+    if (r > 1e-5) out.push({ p, r, axis: ax, heat: h.heat ?? 0.55, spin: h.spin ?? 1, tint: h.tint ?? [1, 1, 1], discOut: h.discOut ?? 3.4, seed: h.seed ?? 0 })
+  }
+  return out
+}
+function renderLenses(holes, img, hot, Z, W, H, eye, fwd, right, up, F, S, yr, tAnim) {
+  const ordered = holes.map(h => {
+    const toC = [h.p[0] - eye[0], h.p[1] - eye[1], h.p[2] - eye[2]]
+    return { h, toC, wC: dot(toC, fwd) }
+  }).filter(e => e.wC > e.h.r * 0.5).sort((a, b) => b.wC - a.wC)
+  if (!ordered.length) return
+
+  const gain = (1 + ((S.glow ?? 1) - 1) * 0.45) * Math.max(yr.light, 0.25)
+  const spec = new Float64Array(3), p1 = new Float64Array(4), p2 = new Float64Array(4), pd = new Float64Array(4)
+  const bloomCap = x => x > 0 ? x / (1 + x * 0.5) * 0.22 : 0
+
+  for (const { h, toC, wC } of ordered) {
+    const { p: C, r, axis: N, heat, spin, tint, discOut, seed } = h
+    const pxPerR = r / wC * F, cx = W / 2 + dot(toC, right) / wC * F, cy = H / 2 - dot(toC, up) / wC * F
+    const wMin = Math.max(wC * 0.25, wC - discOut * r)
+    const radPx = Math.ceil(Math.max(discOut * 1.25, 4.2) * r / wMin * F) + 2
+    const x0 = Math.max(0, Math.floor(cx - radPx)), x1 = Math.min(W - 1, Math.ceil(cx + radPx))
+    const y0 = Math.max(0, Math.floor(cy - radPx)), y1 = Math.min(H - 1, Math.ceil(cy + radPx))
+    if (x0 > x1 || y0 > y1) continue
+
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1
+    const snapImg = new Float32Array(bw * bh * 3), snapHot = new Float32Array(bw * bh * 3)
+    for (let y = y0; y <= y1; y++) {
+      const src = (y * W + x0) * 3, dst = (y - y0) * bw * 3, len = bw * 3
+      snapImg.set(img.subarray(src, src + len), dst)
+      snapHot.set(hot.subarray(src, src + len), dst)
+    }
+
+    const V = safeNorm([-toC[0], -toC[1], -toC[2]], [0, 0, 1])
+    const ref = Math.abs(N[1]) < 0.92 ? [0, 1, 0] : [1, 0, 0]
+    const T = safeNorm(cross(ref, N), [1, 0, 0]), B = safeNorm(cross(N, T), [0, 0, 1])
+    const dotVN = dot(V, N), hemi = dotVN >= 0 ? 1 : -1, absVN = Math.abs(dotVN)
+    const s = cl(absVN, 0.03, 0.996), c = Math.sqrt(Math.max(1e-6, 1 - s * s))
+    const U = safeNorm([N[0] * hemi - V[0] * absVN, N[1] * hemi - V[1] * absVN, N[2] * hemi - V[2] * absVN], T)
+    const R = safeNorm(cross(U, V), B)
+    const spinSign = spin < 0 ? -1 : 1, minU = 1 / Math.max(1e-5, discOut * B_CRIT)
+    const rOcc2 = (0.96 * r) ** 2, toCdotN = dot(toC, N), invR = 1 / Math.max(1e-5, r), invPxPerR = 1 / Math.max(1e-5, pxPerR)
+
+    for (let y = y0; y <= y1; y++) {
+      const dyOff = y - H / 2, lyBill = (y - cy) * invPxPerR
+      const rbx = fwd[0] * F - up[0] * dyOff, rby = fwd[1] * F - up[1] * dyOff, rbz = fwd[2] * F - up[2] * dyOff
+      for (let x = x0; x <= x1; x++) {
+        const dxOff = x - W / 2
+        const rux = rbx + right[0] * dxOff, ruy = rby + right[1] * dxOff, ruz = rbz + right[2] * dxOff
+        const rl = Math.hypot(rux, ruy, ruz) || 1
+        const rx = rux / rl, ry = ruy / rl, rz = ruz / rl
+        const rayFwd = rx * fwd[0] + ry * fwd[1] + rz * fwd[2]
+        const tClosest = toC[0] * rx + toC[1] * ry + toC[2] * rz
+        const clx = rx * tClosest - toC[0], cly = ry * tClosest - toC[1], clz = rz * tClosest - toC[2]
+        const b2 = clx * clx + cly * cly + clz * clz, bLen = Math.sqrt(b2), bNorm = bLen * invR
+        const localR = Math.hypot((x - cx) * invPxPerR, lyBill), k = y * W + x, k3 = k * 3
+
+        // Layer 1: Optical gravitational lens billboard + pure-black event horizon.
+        if (localR < 3.15 && wC < Z[k]) {
+          const softEdge = 1 - smoothstep(2.85, 3.15, localR), horizon = smoothstep(0.982, 1.014, bNorm)
+          let lr = 0, lg = 0, lb = 0, hr = 0, hg = 0, hb = 0
+          if (horizon > 0) {
+            const taper = 1 - smoothstep(1.5, 2.98, bNorm), pull = 1.52 / Math.max(1e-5, bNorm * bNorm + 0.26) * taper
+            const dpx = cl(x - cx, -0.45 * W, 0.45 * W), dpy = cl(y - cy, -0.45 * H, 0.45 * H)
+            const sx = cl(x - dpx * pull - x0, 0, bw - 1), sy = cl(y - dpy * pull - y0, 0, bh - 1)
+            const ix0 = Math.floor(sx), iy0 = Math.floor(sy), ix1 = Math.min(bw - 1, ix0 + 1), iy1 = Math.min(bh - 1, iy0 + 1)
+            const fx = sx - ix0, fy = sy - iy0, w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy
+            const i00 = (iy0 * bw + ix0) * 3, i10 = (iy0 * bw + ix1) * 3, i01 = (iy1 * bw + ix0) * 3, i11 = (iy1 * bw + ix1) * 3
+            const boost = (1 + Math.exp(-Math.abs(bNorm - 1.04) * 13.0) * 0.6) * horizon
+            lr = (snapImg[i00] * w00 + snapImg[i10] * w10 + snapImg[i01] * w01 + snapImg[i11] * w11) * boost
+            lg = (snapImg[i00 + 1] * w00 + snapImg[i10 + 1] * w10 + snapImg[i01 + 1] * w01 + snapImg[i11 + 1] * w11) * boost
+            lb = (snapImg[i00 + 2] * w00 + snapImg[i10 + 2] * w10 + snapImg[i01 + 2] * w01 + snapImg[i11 + 2] * w11) * boost
+            hr = (snapHot[i00] * w00 + snapHot[i10] * w10 + snapHot[i01] * w01 + snapHot[i11] * w11) * boost
+            hg = (snapHot[i00 + 1] * w00 + snapHot[i10 + 1] * w10 + snapHot[i01 + 1] * w01 + snapHot[i11 + 1] * w11) * boost
+            hb = (snapHot[i00 + 2] * w00 + snapHot[i10 + 2] * w10 + snapHot[i01 + 2] * w01 + snapHot[i11 + 2] * w11) * boost
+          }
+          const keep = 1 - softEdge
+          img[k3] = img[k3] * keep + lr * softEdge
+          img[k3 + 1] = img[k3 + 1] * keep + lg * softEdge
+          img[k3 + 2] = img[k3 + 2] * keep + lb * softEdge
+          hot[k3] = hot[k3] * keep + hr * softEdge
+          hot[k3 + 1] = hot[k3 + 1] * keep + hg * softEdge
+          hot[k3 + 2] = hot[k3 + 2] * keep + hb * softEdge
+        }
+
+        // Layer 2: Photon ring + Verlet Schwarzschild null-geodesic upper & lower lensed arcs.
+        if (localR < 4.1 && bNorm < 4.02 && wC < Z[k]) {
+          const dxD = bLen > 1e-5 ? clx / bLen : R[0], dyD = bLen > 1e-5 ? cly / bLen : R[1], dzD = bLen > 1e-5 ? clz / bLen : R[2]
+          const dirX = dxD * R[0] + dyD * R[1] + dzD * R[2], dirY = dxD * U[0] + dyD * U[1] + dzD * U[2]
+          const sideBeta = -hemi * spinSign * dirX * c, ringDist = Math.abs(bNorm - 1.012)
+          const dopplerRing = cl(0.86 + sideBeta * 0.58, 0.38, 1.65)
+          const ringAmt = dopplerRing * (Math.exp(-ringDist * 44.0) * 2.05 * smoothstep(0.978, 1.006, bNorm) + Math.exp(-ringDist * 10.0) * 0.32 * smoothstep(0.985, 1.04, bNorm))
+          discSpectrum(0.95, heat, sideBeta * 0.45, tint, spec)
+          let ar = spec[0] * ringAmt, ag = spec[1] * ringAmt, ab = spec[2] * ringAmt
+
+          const bRs = bNorm * B_CRIT
+          if (bRs > 2.5 && bRs < 10.6) {
+            const crossing = Math.atan2(s, -c * dirY), c2 = crossing + PI
+            let prev = -SIN_01 / Math.max(0.1, bRs), u = 0, ang = 0, hit1 = 0, hit2 = 0
+            for (let step = 0; step < 68; step++) {
+              const nextU = u * 2 - prev + 0.01 * u * (u * 1.5 - 1), nextAng = ang + 0.1
+              if (crossing >= ang && crossing < nextAng) hit1 = u + (nextU - u) * ((crossing - ang) * 10)
+              if (c2 >= ang && c2 < nextAng) hit2 = u + (nextU - u) * ((c2 - ang) * 10)
+              if (nextU <= 0 || nextU >= 1) break
+              prev = u; u = nextU; ang = nextAng
+            }
+            if ((hit1 > minU && hit1 < 0.62) || (hit2 > minU && hit2 < 0.62)) {
+              const cc = Math.cos(crossing), sc = Math.sin(crossing)
+              const q1x = V[0] * cc + dxD * sc, q1y = V[1] * cc + dyD * sc, q1z = V[2] * cc + dzD * sc
+              const az1 = Math.atan2(q1x * B[0] + q1y * B[1] + q1z * B[2], q1x * T[0] + q1y * T[1] + q1z * T[2])
+              const arcFade = smoothstep(0.985, 1.015, bNorm), outMask = 1 - smoothstep(2.65, 3.55, bNorm)
+              if (hit1 > minU && hit1 < 0.62) {
+                accretionPlasma(1 / Math.max(1e-5, hit1 * B_CRIT), az1, sideBeta, heat, spin, discOut, tint, seed, 0.64, tAnim, p1)
+                const w1 = p1[3] * smoothstep(-0.14, 0.16, dirY) * outMask * (2.35 - 1.35 * smoothstep(2.05, 2.75, bNorm)) * arcFade
+                ar += p1[0] * w1; ag += p1[1] * w1; ab += p1[2] * w1
+              }
+              if (hit2 > minU && hit2 < 0.62) {
+                accretionPlasma(1 / Math.max(1e-5, hit2 * B_CRIT), az1 + PI, sideBeta, heat, spin, discOut, tint, seed, 0.64, tAnim, p2)
+                const w2 = p2[3] * outMask * (2.55 - 1.2 * smoothstep(-0.18, 0.22, dirY)) * arcFade
+                ar += p2[0] * w2; ag += p2[1] * w2; ab += p2[2] * w2
+              }
+            }
+          }
+          const f = (1 - smoothstep(3.55, 4.02, bNorm)) * (1 - smoothstep(3.7, 4.1, localR)) * gain
+          ar *= f; ag *= f; ab *= f
+          img[k3] += ar; img[k3 + 1] += ag; img[k3 + 2] += ab
+          hot[k3] += bloomCap(ar); hot[k3 + 1] += bloomCap(ag); hot[k3 + 2] += bloomCap(ab)
+        }
+
+        // Layer 3: Event horizon depth occluder sphere (0.96 r).
+        if (b2 < rOcc2) {
+          const tSphere = tClosest - Math.sqrt(rOcc2 - b2)
+          if (tSphere > 0) { const wSphere = tSphere * rayFwd; if (wSphere < Z[k]) Z[k] = wSphere }
+        }
+
+        // Layer 4: 3D tilted flat accretion disc with Doppler beaming and smooth handoff into Layer 2.
+        const denom = rx * N[0] + ry * N[1] + rz * N[2]
+        if (Math.abs(denom) > 1e-6) {
+          const tDisc = toCdotN / denom
+          if (tDisc > 0) {
+            const wDisc = tDisc * rayFwd
+            if (wDisc < Z[k]) {
+              const px = eye[0] + rx * tDisc - C[0], py = eye[1] + ry * tDisc - C[1], pz = eye[2] + rz * tDisc - C[2]
+              const rLen = Math.hypot(px, py, pz), rNorm = rLen * invR
+              if (rNorm >= 1.04 && rNorm <= discOut) {
+                const pxD = px * T[0] + py * T[1] + pz * T[2], pyD = px * B[0] + py * B[1] + pz * B[2]
+                const invLen = 1 / Math.max(1e-5, rLen), cosA = pxD * invLen, sinA = pyD * invLen
+                const vx = (-sinA * T[0] + cosA * B[0]) * spinSign, vy = (-sinA * T[1] + cosA * B[1]) * spinSign, vz = (-sinA * T[2] + cosA * B[2]) * spinSign
+                const sideBeta = -(vx * rx + vy * ry + vz * rz), az = Math.atan2(pyD, pxD)
+                accretionPlasma(rNorm, az, sideBeta, heat, spin, discOut, tint, seed, 1.02, tAnim, pd)
+                const zRel = (px * V[0] + py * V[1] + pz * V[2]) * invR
+                const f0 = smoothstep(2.65, 3.55, bNorm), farHandOff = f0 + (1 - f0) * smoothstep(-0.22, 0.16, zRel)
+                const a = pd[3] * farHandOff
+                if (a > 1e-5) {
+                  const dr = pd[0] * gain, dg = pd[1] * gain, db = pd[2] * gain, keep = 1 - a
+                  img[k3] = img[k3] * keep + dr * a
+                  img[k3 + 1] = img[k3 + 1] * keep + dg * a
+                  img[k3 + 2] = img[k3 + 2] * keep + db * a
+                  hot[k3] = hot[k3] * keep + bloomCap(dr * a)
+                  hot[k3 + 1] = hot[k3 + 1] * keep + bloomCap(dg * a)
+                  hot[k3 + 2] = hot[k3 + 2] * keep + bloomCap(db * a)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0 })
