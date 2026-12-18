@@ -141,6 +141,7 @@ export function speciesOf(planet, seed, partial = {}) {
   const w = planet.palettes ? planet : worldOf(planet), r = new Rng(`species:${w.planet.seed}:${seed}`)
   const family = partial.family ?? (w.families.size ? r.weighted(Object.fromEntries(w.families)) : undefined), base = resolve({ seed, family })
   const f = FAMILIES.get(base.family), genes = { ...base.genes }
+  for (const k of MATTER) if (!f.genes[k]) genes[k] = 0 // the world decides what its plants are made of, not the seed's draw
   if (f.genes.droop || !f.build) genes.droop = clamp((genes.droop ?? 0) + w.droop, -1, 1)
   if ('girth' in genes) genes.girth = genes.girth * w.girth
   if ('signal' in genes) genes.signal = genes.signal * w.speed

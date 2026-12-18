@@ -19,6 +19,7 @@ export const WATER = { water: 1, strength: 1, dir: 0.4, speed: 1 }
  * winks by itself. signal how fast, negative to flow inwards; train how many waves are on the plant at once; sharp 0 soft .. 1 tight.
  * wave 0..1 makes the arms rise as the ring passes.
  * Plants without roots: hover 0..1 floats and tilts, roam 0..1 wanders, roll 0..1 tumbles over the ground, spin 0..1 turns like a rotor.
+ * hyper 0..1 how fast its four-dimensional parts turn through the fourth dimension (see turn4()). Only families with such parts carry it.
  *
  * Touch (genes of the group "touch"). Each part feels a touch where it is rooted and plays one flinch: it snaps in, holds while
  * the hand stays, and comes back after the hand has gone. See touching().
@@ -32,7 +33,7 @@ export const WATER = { water: 1, strength: 1, dir: 0.4, speed: 1 }
  * sense 0..1 how far it feels: 0.5 the world's reach, 0 a third of it, 1 three times; above 0.5 it feels footsteps too.
  * memory 0..1 touched again and again it learns you are harmless and flinches less, then forgets over a minute or so.
  */
-export const CALM = { breath: 0, beat: 0, tempo: 0.3, restless: 0, shy: 0, throb: 0, run: 0, dots: 0, ring: 0, spark: 0, signal: 0.3, train: 2.2, sharp: 0.4, wave: 0, hover: 0, roam: 0, roll: 0, spin: 0,
+export const CALM = { breath: 0, beat: 0, tempo: 0.3, restless: 0, shy: 0, throb: 0, run: 0, dots: 0, ring: 0, spark: 0, signal: 0.3, train: 2.2, sharp: 0.4, wave: 0, hover: 0, roam: 0, roll: 0, spin: 0, hyper: 0,
   whole: 0, shrink: 1, coil: 0, shut: 0, duck: 1, sink: 0, bristle: 0, flash: 0.4, snap: 0.6, recover: 1, ripple: 0, sense: 0.5, memory: 0 }
 export const TEMPERAMENT = Object.keys(CALM)
 const bump = (x, k) => pow(0.5 + 0.5 * sin(x * 6.283), k)
@@ -57,31 +58,35 @@ const squeeze = x => { const f = x - Math.floor(x); return ss(0, 0.18, f) * (1 -
 export const knock = x => { const f = x - Math.floor(x), k = (a, w) => ss(a, a + w * 0.3, f) * (1 - ss(a + w * 0.3, a + w, f)); return max(k(0, 0.28), k(0.24, 0.42) * 0.7) }
 
 /** p rest position, r pivot, a pivot axis, part 0 stem or 1 part, flex/phase0 from bind(), along 0..1. Returns the living position.
- *  side and tall squeeze or stretch a part about its pivot (a touch); body is { open, side, tall } of the body it rides, if not the same. */
-export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1, side: across = 1, tall: up = 1, body = null } = {}, ride = null) {
-  const q = [p[0] - r[0], p[1] - r[1], p[2] - r[2]], h = q[0] * a[0] + q[1] * a[1] + q[2] * a[2]
+ *  side and tall squeeze or stretch a part about its pivot (a touch); body is { open, side, tall } of the body it rides, if not the same.
+ *  still: a part that does not beat (a stalk rooted in the ground), which would only stretch it and carry what sits on it up
+ *  and down; a stem that does not breathe or throb by itself (drawn whole from one point, it would only stretch). ride: what it
+ *  sits on (rideOf()); stems ride too. */
+export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 1, open = 1, side: across = 1, tall: up = 1, body = null, still = 0 } = {}, ride = null) {
+  const q = [p[0] - r[0], p[1] - r[1], p[2] - r[2]], h = q[0] * a[0] + q[1] * a[1] + q[2] * a[2], moves = part && !still ? 1 : 0
   const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), girth = part ? born * open : born * (0.35 + 0.65 * age)
-  const gulp = (part ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : 0.15) * knock(t * who.tempo - flex * 0.12)
-  const b = part ? who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15) : 0
+  const gulp = (part || still ? 0 : who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4)) + who.throb * (part ? 0.09 : still ? 0 : 0.15) * knock(t * who.tempo - flex * 0.12)
+  const b = moves * who.beat * squeeze(t * who.tempo + phase0 - along * 0.22 - flex * 0.15)
   const side = girth * (1 + gulp - b * 0.26) * (part ? across : 1), tall = (part ? girth * up : 1) * (1 + b * 0.16 + (part ? gulp : 0))
-  if (!part) return [r[0] + q[0] * side, r[1] + q[1] * side, r[2] + q[2] * side]
   const o = ride ? lift(ride, t, who, age, open, body) : [0, 0, 0]
+  if (!part) return [r[0] + q[0] * side + o[0], r[1] + q[1] * side + o[1], r[2] + q[2] * side + o[2]]
   return [0, 1, 2].map(i => r[i] + (q[i] - a[i] * h) * side + a[i] * h * tall + o[i])
 }
-/** How far the pivot of a part that rides another has moved with it. A part on a stalk on a stem rides the stem in the data
+/** How far the pivot of a piece that rides another has moved with it. A part on a stalk on a stem rides the stem in the data
  *  (ride.tall is then the stalk's share); it also follows the stalk as a touch draws it in or stretches it. */
 export function lift(ride, t, who, age, open, body) {
-  const [gs, gt] = under(ride, t, who, age, body ? body.open : open, body?.side, body?.tall), l = Math.hypot(...ride.tall), on = ride.stem && body ? ss(0.2, 0.6, l / (l + Math.hypot(...ride.side) + 1e-9)) : 0
+  const [gs, gt] = under(ride, t, who, age, body ? body.open : open, body?.side, body?.tall, body ? body.draw : 1), l = Math.hypot(...ride.tall), on = ride.stem && body ? ss(0.2, 0.6, l / (l + Math.hypot(...ride.side) + 1e-9)) : 0
   const cs = on && on * (body.draw * body.side - 1), ct = on && on * (body.draw * body.tall - 1)
   return [0, 1, 2].map(i => ride.side[i] * (gs + cs) + ride.tall[i] * (gt + ct))
 }
 
-/** How much the body a part sits on has grown about its own pivot, across and along (0 at rest): the part's pivot moves by
- *  ride.side and ride.tall times these. side and tall: how a touch squeezes that body, as in life(). */
-export function under({ stem, flex, beat }, t, who = CALM, age = 1, open = 1, side = 1, tall = 1) {
+/** How much the body a piece sits on has grown about its own pivot, across and along (0 at rest): the piece's pivot moves by
+ *  ride.side and ride.tall times these. side, tall and draw: how a touch squeezes that body, as in life(). quiet: that body does
+ *  not beat (see life()). grows: a stem on a part follows the part's growth, throb and touch, not its closing for the season. */
+export function under({ stem, flex, beat, quiet, grows }, t, who = CALM, age = 1, open = 1, side = 1, tall = 1, draw = 1) {
   const born = ss(flex * 0.82, flex * 0.82 + 0.18, age * (1 + 1e-4)), knocked = knock(t * who.tempo - flex * 0.12)
   if (stem) { const g = born * (0.35 + 0.65 * age) * (1 + who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4) + who.throb * 0.15 * knocked) - 1; return [g, g] }
-  const girth = born * open, gulp = who.throb * 0.09 * knocked, b = who.beat * squeeze(t * who.tempo + beat)
+  const girth = born * (grows ? draw : open), gulp = who.throb * 0.09 * knocked, b = quiet ? 0 : who.beat * squeeze(t * who.tempo + beat)
   return [girth * (1 + gulp - b * 0.26) * side - 1, girth * (1 + gulp + b * 0.16) * tall - 1]
 }
 
@@ -112,7 +117,8 @@ const turn = (v, k, a) => { const c = cos(a), s = sin(a), d = (k[0] * v[0] + k[1
  * Where a rootless plant has got to at time t: { o offset of its middle, axis, angle }. r is its radius, s its own number 0..6.28.
  * No state: ask for any moment. Games can use it to find the plant, the camera to follow it.
  */
-export function wander(t, who, r, s) {
+export function wander(t, who, r0, s) {
+  const r = max(r0, 1e-6)
   if (who.roll > 0) { // round a wide loop in gusts, turning as far as it travels
     const Q = r * (3 + who.roam * 6), d = who.roll * r * 0.9 * (t + 0.6 * sin(t * 0.8 + s)), f = d / Q + s
     return { o: [Q * (sin(f) - sin(s)), r * 0.16 * Math.abs(sin(d / r * 0.9)), Q * (cos(f) - cos(s))], axis: [-sin(f), 0, -cos(f)], angle: d / r }
@@ -137,7 +143,7 @@ const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-9 ? [v
 export const snapTime = snap => 3 * 0.02 ** snap
 /** One flinch, tau seconds after it reached a spot, from a touch held `held` seconds: it snaps in, stays while the hand stays,
  *  always finishing its snap, then comes back over who.recover seconds. 0..1. */
-export function flinch(tau, held, who) { const s = snapTime(who.snap); return ss(0, s, tau) * (1 - ss(0, who.recover, tau - max(held, s))) }
+export function flinch(tau, held, who) { const s = snapTime(who.snap); return ss(0, s, tau) * (1 - ss(0, max(who.recover, 0.05), tau - max(held, s))) }
 /** How many touches a plant still remembers at time t. q: mesh.userData.plant, or anything that keeps { touches, touchedAt }. */
 export const recall = (q, t) => q?.touches ? q.touches * Math.exp(-max(0, t - q.touchedAt) / FORGET) : 0
 /** Count one more touch on a plant at time t (a new contact, not every move). */
@@ -152,7 +158,7 @@ export const senses = who => 9 ** (who.sense - 0.5)
  * Returns levels 0..1, habit included: near(p, flex) at a point of the plant, body(flex) for the whole plant at that height.
  */
 export function touching(m, who, touch, t) {
-  const H = m.height, R = (touch.feel ?? H * 0.3) * senses(who), zone = R + who.ripple * 2 * H, wave = who.ripple * WAVE, lo = m.min ?? [0, 0, 0], hi = m.max ?? [0, H, 0]
+  const H = m.height, R = max(1e-6, (touch.feel ?? H * 0.3) * senses(who)), zone = R + who.ripple * 2 * H, wave = who.ripple * WAVE, lo = m.min ?? [0, 0, 0], hi = m.max ?? [0, H, 0]
   const habit = 1 / (1 + who.memory * (touch.touches ?? 0) * 0.8), gain = ss(0.5, 0.75, who.sense)
   // Each hand: where it is, how far it is from the plant's box, and the height it touched at.
   const hands = [touch, ...(touch.echoes ?? [])].filter(h => h.at && (h.w ?? 1) > 0).map(({ at: T, w = 1, began = -1e4, ended = Infinity }) => ({ T, w, began, held: ended - began, box: Math.hypot(...[0, 1, 2].map(k => max(0, lo[k] - T[k], T[k] - hi[k]))), up: min(H, max(0, T[1])) / H }))
@@ -196,32 +202,64 @@ export function cower(p, flex, b, T, who, H) {
   const hide = b * max(ss(1, 2, shy), who.sink * c); return hide > 0 ? [p[0] * (1 - 0.7 * hide), p[1] * (1 - 0.96 * hide), p[2] * (1 - 0.7 * hide)] : p
 }
 
-/** Read the packed pivot of vertex i: { r, a, part }. */
+/** Read the packed pivot of vertex i: { r, a, part, still }. still: a part that does not beat, a stem that does not breathe. */
 export function pivot(m, i) {
   const k = m.box / 32767, j = i * 4, code = Math.abs(m.root[j + 3]), u = Math.floor(code / 256) / 127 * 2 - 1, v = code % 256 / 255 * 2 - 1; let x = u, z = v; const y = 1 - Math.abs(u) - Math.abs(v)
   if (y < 0) { x = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); z = (1 - Math.abs(u)) * (v < 0 ? -1 : 1) }
-  const l = Math.hypot(x, y, z) || 1; return { r: [m.root[j] * k, m.root[j + 1] * k, m.root[j + 2] * k], a: [x / l, y / l, z / l], part: m.root[j + 3] > 0 ? 1 : 0 }
+  const l = Math.hypot(x, y, z) || 1; return { r: [m.root[j] * k, m.root[j + 1] * k, m.root[j + 2] * k], a: [x / l, y / l, z / l], part: m.root[j + 3] > 0 ? 1 : 0, still: (m.rise?.[j + 3] ?? 0) & 1 }
 }
-/** Read what vertex i's part sits on: { side, tall, stem, flex, beat }, or null. */
+/** Read what vertex i sits on: { side, tall, stem, flex, beat, quiet, grows }, or null. rise.w packs the body's beat phase over
+ *  two flags: 1 this part does not beat (a stem: it does not breathe, and follows only the growth of a part it sits on), 2 the body
+ *  under it does not beat. */
 export function rideOf(m, i) {
   const w = m.ride?.[i * 4 + 3]; if (!w) return null
-  const k = m.box / 32767, j = i * 4; return { side: [m.ride[j] * k, m.ride[j + 1] * k, m.ride[j + 2] * k], tall: [m.rise[j] * k, m.rise[j + 1] * k, m.rise[j + 2] * k], stem: w > 0, flex: (Math.abs(w) - 16) / 32000, beat: m.rise[j + 3] / 32767 }
+  const k = m.box / 32767, j = i * 4, c = m.rise[j + 3]; return { side: [m.ride[j] * k, m.ride[j + 1] * k, m.ride[j + 2] * k], tall: [m.rise[j] * k, m.rise[j + 1] * k, m.rise[j + 2] * k], stem: w > 0, flex: (Math.abs(w) - 16) / 32000, beat: (c >> 2) / 8191, quiet: (c >> 1) & 1, grows: m.root[j + 3] < 0 ? c & 1 : 0 }
 }
+/** Read vertex i's place in four dimensions: { o, w, mode }, or null. o: from the vertex to the four-dimensional point it hangs
+ *  from (its anchor), w: that point's fourth coordinate, mode 1 seen in perspective, 2 sliced, 3 flat. hyper.w packs w over the mode. */
+export function hyperOf(m, i) {
+  const c = m.hyper?.[i * 4 + 3], mode = c & 3; if (!mode) return null
+  const k = m.box / 32767, j = i * 4; return { o: [m.hyper[j] * k, m.hyper[j + 1] * k, m.hyper[j + 2] * k], w: (c >> 2) * m.box / 8191, mode }
+}
+
+// ---- The fourth dimension. src/three/material.js repeats this too.
+/**
+ * How far a vertex of a four-dimensional part has moved, at time t, as the part turns through four dimensions about its pivot c.
+ * Two turns at once: one tips the part into the fourth dimension through a level direction that drifts round (rate who.hyper),
+ * the other rolls it slowly in our own space. What we see is a projection:
+ *   mode 1, perspective from an eye `eye` metres out along the fourth axis: nearer is larger, so a tesseract's far cube is the
+ *           small inner one, and turning swaps them. Each vertex hangs rigidly from its anchor, so struts and beads stay round.
+ *   mode 2, slices: what lies off our space is cut away, so a four-dimensional ball whose middle turns out of our space shrinks
+ *           to a point and swells again. The vertex's distance from its anchor is that slice's radius.
+ *   mode 3, flat: rigid like mode 1 but seen straight on, so it keeps to the middles of sliced things (a neck holding a ball).
+ * p rest position, h from hyperOf(), own the plant's own number (0..6.28). Returns the offset to add to p before life().
+ */
+export function turn4(p, c, h, t, who, eye, own = 0) {
+  const A = [0, 1, 2].map(i => p[i] + h.o[i] - c[i]), see = w => h.mode === 1 ? eye / Math.max(eye - w, eye * 0.2) : 1, s0 = see(h.w), d = A.map(v => v / s0)
+  const f = own + t * 0.07, u = [cos(f), 0, sin(f)], v = [-sin(f), 0, cos(f)], th = t * who.hyper * 0.55, be = th * 0.3
+  const du = d[0] * u[0] + d[2] * u[2], dv = d[0] * v[0] + d[2] * v[2], w2 = du * sin(th) + h.w * cos(th), u2 = du * cos(th) - h.w * sin(th), v2 = dv * cos(be) - d[1] * sin(be), y2 = dv * sin(be) + d[1] * cos(be)
+  const s1 = see(w2), out = [(u[0] * u2 + v[0] * v2) * s1 - A[0], y2 * s1 - A[1], (u[2] * u2 + v[2] * v2) * s1 - A[2]]
+  if (h.mode === 2) { const l2 = h.o[0] ** 2 + h.o[1] ** 2 + h.o[2] ** 2, k = Math.sqrt(max(0, l2 + h.w * h.w - w2 * w2) / max(l2, 1e-12)) - 1; for (let i = 0; i < 3; i++) out[i] -= h.o[i] * k }
+  return out
+}
+
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
   const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, { open } = season(s), free = rootless(who), B = m.body
-  const felt = touch && touching(m, who, touch, time), still = !felt && age === 1 && open === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
+  const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, still = !felt && !turns && age === 1 && open === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
   for (let i = 0; i < m.count; i++) {
     const rest = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]], f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255, amp = b[i * 4 + 2] * q; let p = rest, axis, own = 0
     if (!still) {
-      const { r, a, part } = pivot(m, i), ride = rideOf(m, i); axis = a
-      if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age, open }, ride)
+      const { r, a, part, still: calm } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
+      // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
+      if (hy) { const d = turn4(rest, r, hy, time, who, m.eye, B.s); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]] }
+      if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age, open, still: calm }, ride)
       else {
         // A part draws in as a whole, as it feels the touch at its pivot; one that rides another follows that body as it feels it
         // at the body's own pivot. Tips feel it where they rest, so a head and the stalk tip it sits on agree.
         own = felt.near(rest, f); const k = felt.near(r, f), o = recoil(k * shy, who, open); if (ride) o.body = recoil(felt.near([0, 1, 2].map(c => r[c] - ride.side[c] - ride.tall[c]), f) * shy, who, open)
-        p = life(p, r, a, part, f, h0, al, time, who, { age, ...o }, ride)
+        p = life(p, r, a, part, f, h0, al, time, who, { age, ...o, still: calm }, ride)
         // Spines: stiff parts set straight on a stem turn out from it.
         if (part && who.bristle && k * shy > 0 && amp < 0.02 && ride?.stem && !ride.tall.some(v => v)) {
           const rp = lift(ride, time, who, age, open, o.body).map((x, c) => x + r[c]), d = bristle([p[0] - rp[0], p[1] - rp[1], p[2] - rp[2]], a, ride.side, k * shy * (1 - ss(0, 0.02, amp)), who, H)
