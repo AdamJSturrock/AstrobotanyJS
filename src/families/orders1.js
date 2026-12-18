@@ -12,6 +12,8 @@ import { pipe, snag, vine } from '../parts/orders1-pipe.js'
 import { bark, conebloom } from '../parts/orders1-cone.js'
 import { capsule, silk, spurred, stamens } from '../parts/orders1-poppy.js'
 import { beadstar, hand, straps } from '../parts/orders1-claw.js'
+import { starpod, strapstar } from '../parts/orders1-star.js'
+import { onStems } from '../parts/covers.js'
 import { PROFILES } from '../core/shapes.js'
 import { FORMS } from '../core/skeleton.js'
 import { surface, tube, turned } from '../core/shapes.js'
@@ -379,6 +381,39 @@ defineFamily({
         for (let k = 0, kn = rng.int(2, 5); k < kn; k++) { const e = norm(add(add(d, mul(fd(k * 2.4 + i), 0.7)), mul(fd(face), 0.4))), q = mad(top, e, H * 0.025); m.at().bind(0.6, i * 0.17); tube(m, [top, q], { sides: 4, radius: () => H * 0.003, paint: () => m.flex(H * 0.01, 0.4, i * 0.17).ink(pal.stemAt(0.7)).glow() }); beadstar(ctx, m, q, e, H * rng.range(0.05, 0.08), co, { phase: i * 0.17, amp: H * 0.01, along: 0.4 }) }
         for (let k = 0, kn = rng.int(1, 4); k < kn; k++) { const e = norm(add(fd(k * 1.9 + i), [0, -0.8, 0])); m.at().bind(0.6, i * 0.17); turned(m, top, e, H * 0.012, PROFILES.drop, { sides: 6, paint: v => m.flex(H * 0.01, 0.4, i * 0.17).skin(0.5, 0.5).ink(mixc(pal.leafAt(0.4), pal.disc, v * 0.5)).glow() }) }
       }
+    }
+  },
+})
+
+defineFamily({
+  id: 'starpod', poster: 12, name: 'Starpods', habitat: 'thicket', echo: 'star anise and chloranthus',
+  about: 'A dark-leaved thicket hung with woody stars. Each arm of a star is a pod that splits along its back on one polished seed, and the seed lights up as it shows. Some grow their stars stacked up a single stem like the roofs of a tower.',
+  height: [1, 5], skins: { plain: 4, mottled: 1 }, roots: { sprawl: 2, none: 2 }, nouns: ['star', 'anise', 'pod', 'compass', 'pagoda'],
+  genes: { girth: [0.02, 0.035], arms: [3, 6], tiers: [2, 3], spread: [0.5, 1], droop: [-0.2, 0.3], wander: [0.4, 0.8], flare: [0.2, 0.6], lean: [0, 0.3], stars: [0.3, 1, 0.7, 'Stars', 'tips'], starSize: [0.8, 1.3, 1, 'Star size', 'tips'], rootReach: [0.3, 0.6], beat: [0.15, 0.45], tempo: [0.1, 0.25], throb: [0, 0.4], spark: [0.3, 0.8], signal: [0.2, 0.5], ring: [0.2, 0.6], restless: [0, 0.3] },
+  build(ctx, m) {
+    const { rng, g, height: H, pal } = ctx, plan = ctx.once('plan', r => r.weighted({ bush: 3, tree: 2, pagoda: 2 })), face = FACE + rng.range(-0.5, 0.5)
+    const so = ctx.once('star', r => ({ k: r.int(6, 11), width: r.range(0.22, 0.32), depth: r.range(0.5, 0.9), beak: r.range(0.04, 0.14), gape: r.range(0.3, 1), wrinkle: r.range(0.4, 1) }))
+    const fo = ctx.once('flower', r => ({ tepals: r.int(14, 30), strap: r.range(0.06, 0.1), droop: r.range(0.2, 0.8) }))
+    const lo = ctx.once('leaf', r => ({ shape: 'ellipse', droop: r.range(0.1, 0.3), cup: r.range(0.1, 0.3), fold: r.range(0.05, 0.2), wave: r.range(0, 0.3), veins: r.int(5, 8), tone: r.range(-0.15, 0.05), seed: r.range(0, 30) }))
+    const whorl = (p, d, n, L, b, ph, tilt = -0.15) => { for (let k = 0; k < n; k++) { const e = norm(add(add(fd(k / n * TAU + ph * 7), mul(d, 0.3)), [0, tilt, 0])); m.at().bind(b, ph); blade(ctx, m, bladeFrame(p, e), L * rng.range(0.85, 1.12), lo, { phase: ph + k * 0.05, amp: 0.1, along: [0.6, 1] }) } }
+    if (plan === 'pagoda') {
+      // One stem threaded through a tower of stars, each roof smaller, a whorl of leaves under each.
+      const top = [rng.range(-1, 1) * H * 0.03, H * 0.93, rng.range(-1, 1) * H * 0.03], pts = curve([[0, 0, 0], [0, H * 0.45, 0], top], ctx.k(24, 10)), at = t => pts[Math.round(clamp(t) * (pts.length - 1))]
+      stalk(ctx, m, pts, t => H * 0.016 * (1.3 - 0.8 * t) * (1 + 0.6 * smooth(0.06, 0, t)), { to: 0.5, phase: 0, skin: [0.15, 0.3], color: (t, a, p) => pal.stemAt(0.15 + t * 0.6) })
+      stock.roots(ctx, m, foot(H * 0.02))
+      for (let i = 0, n = rng.int(3, 6); i < n; i++) { const t = mix(0.22, 0.86, (i + rng.range(-0.25, 0.25) * (i > 0 && i < n - 1)) / (n - 1)), q = at(t), tip = norm([rng.range(-1, 1) * 0.15, 1, rng.range(-1, 1) * 0.15]); whorl(add(q, [0, -H * 0.02, 0]), [0, 1, 0], rng.int(4, 6), H * 0.1 * (1.2 - t * 0.6), t * 0.5, t, -0.35); m.at().bind(t * 0.5, t); starpod(ctx, m, q, tip, H * 0.22 * (1.05 - t * 0.6) * g.starSize, so, { phase: t, amp: H * 0.01, along: 0.4, through: true }) }
+      m.at().bind(0.5, 1); strapstar(ctx, m, top, [0, 1, 0], H * 0.06, fo, { phase: 1, amp: H * 0.01, along: 0.4 })
+    } else {
+      const form = plan === 'tree' ? rng.pick(['umbrella', 'tiers', 'vase']) : 'vase', sk = FORMS[form](ctx.fork('form').rng, { ...g, height: H * (plan === 'tree' ? 0.88 : 0.8), ...(plan === 'bush' ? { tiers: 3, arms: rng.int(4, 6), girth: g.girth * 0.7 } : {}) })
+      bark(ctx, m, sk); stock.roots(ctx, m, sk)
+      // A thicket: more whorls of dark leaves all along the younger wood.
+      onStems(ctx, sk, ctx.count(plan === 'bush' ? 22 : 10), s => whorl(s.p, s.n, rng.int(3, 5), H * rng.range(0.05, 0.08), s.flex, s.phase), { from: 0.45, minDepth: 1 })
+      const R = H * (plan === 'tree' ? 0.075 : 0.06) * g.starSize
+      sk.tips.forEach((t, i) => {
+        whorl(t.p, t.dir, rng.int(5, 8), H * rng.range(0.08, 0.12), t.flex, t.phase)
+        if (i < 18 && rng.chance(g.stars)) { const hang = H * (plan === 'tree' ? rng.range(0.06, 0.15) : rng.range(0.02, 0.05)), q = add(t.p, [rng.range(-1, 1) * hang * 0.2, -hang, rng.range(-1, 1) * hang * 0.2]); m.at().bind(t.flex, t.phase); tube(m, [t.p, add(lerp(t.p, q, 0.5), [0, hang * 0.1, 0]), q], { sides: 4, radius: () => H * 0.003, paint: k => m.flex(hang * 0.5, k * 0.5, t.phase).skin(0.2, 0.3).ink(pal.stemAt(0.6)).glow() }); starpod(ctx, m, q, norm(add(add(mul(fd(face), 0.75), [0, 0.6, 0]), mul(rng.dir(), 0.3))), R * rng.range(0.8, 1.15), so, { phase: t.phase, amp: hang * 0.5, along: 0.5 }) }
+        else if (rng.chance(0.5)) { m.at().bind(t.flex, t.phase); strapstar(ctx, m, t.p, norm(add(t.dir, [0, 0.8, 0])), H * rng.range(0.04, 0.06), fo, { phase: t.phase, amp: H * 0.01, along: 0.5 }) }
+      })
     }
   },
 })
