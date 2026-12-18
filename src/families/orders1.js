@@ -24,7 +24,7 @@ const FACE = 1.07
 const fd = a => [Math.cos(a), 0, Math.sin(a)]
 
 defineFamily({
-  id: 'hoodlamp', poster: 3, name: 'Hoodlamps', habitat: 'mire', echo: 'arums and cobra lilies',
+  id: 'hoodlamp', poster: 34, name: 'Hoodlamps', habitat: 'mire', echo: 'arums and cobra lilies',
   about: 'One great furled hood round a spike that warms and lights the air inside it. The hood breathes, light climbs the spike in waves, and the long-tailed kinds let their tails go looking.',
   height: [0.9, 4.5], skins: { plain: 3, mottled: 2, spotted: 1, marbled: 1 }, roots: { web: 3, none: 1 }, nouns: ['hood', 'lamp', 'cowl', 'monk', 'lantern'],
   genes: { hoodSize: [0.85, 1.15, 1, 'Hood size', 'shape'], rootReach: [0.3, 0.7], leaves: [2, 7, 4, 'Leaves', 'shape'], breath: [0.15, 0.6], beat: [0.1, 0.45], tempo: [0.1, 0.3], restless: [0.4, 1.3], shy: [0.2, 1], wave: [0, 0.3], run: [0.5, 1], dots: [0, 0.4], signal: [0.2, 0.6], train: [1.5, 4], sharp: [0.3, 0.9], veins: [0.3, 0.8] },
@@ -94,7 +94,7 @@ function umbrella(ctx, m, base, h, L, n, lo, skin, ph) {
 }
 
 defineFamily({
-  id: 'paddlefire', poster: 4, name: 'Paddlefires', habitat: 'canopy', echo: 'bananas, heliconias and birds of paradise',
+  id: 'paddlefire', poster: 13, name: 'Paddlefires', habitat: 'canopy', echo: 'bananas, heliconias and birds of paradise',
   about: 'Fans of enormous paddles that the wind tears into ribbons, and beaked boats stacked in zigzags. Each boat throws up blades of flame, and they flicker in turn.',
   height: [2.2, 9], skins: { plain: 4, mottled: 1, banded: 1 }, roots: { none: 3, sprawl: 1 }, nouns: ['paddle', 'fan', 'torch', 'flame', 'beak'],
   genes: { leaves: [5, 14, 9, 'Leaves', 'shape'], tears: [0, 9, 4, 'Tears', 'shape'], boats: [3, 9, 6, 'Boats', 'tips'], rootReach: [0.3, 0.6], tempo: [0.2, 0.5], beat: [0.1, 0.4], spark: [0.3, 0.8], signal: [0.3, 0.8], run: [0.3, 0.8], restless: [0, 0.3], shy: [0, 0.6], wave: [0.2, 0.6], sharp: [0.4, 0.9], train: [1.5, 3.5] },
@@ -138,7 +138,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'stiltcrown', poster: 5, name: 'Stiltcrowns', habitat: 'canopy', echo: 'screw pines and mangroves',
+  id: 'stiltcrown', poster: 22, name: 'Stiltcrowns', habitat: 'canopy', echo: 'screw pines and mangroves',
   about: 'A trunk that will not touch the ground. It stands on a cage of props, or walks on a few long legs, and light runs down them into the mud. Up top, sword leaves twist out in three ranks round knobbed globes of fruit.',
   height: [2.5, 10], skins: { plain: 3, banded: 2, mottled: 1 }, roots: { none: 1 }, nouns: ['stilt', 'crown', 'walker', 'screw', 'cage'],
   genes: { props: [6, 18, 11, 'Props', 'shape'], legs: [3, 6, 4, 'Legs', 'shape'], swords: [16, 40, 26, 'Leaves per tuft', 'cover'], fruit: [0, 1, 0.6, 'Fruit', 'tips'], dots: [0.4, 1], run: [0.2, 0.7], signal: [-0.6, -0.2], train: [1, 3], sharp: [0.5, 1], breath: [0.1, 0.5], tempo: [0.1, 0.3], restless: [0.1, 0.5], shy: [0, 0.5] },
@@ -215,7 +215,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'batveil', poster: 7, name: 'Batveils', habitat: 'bloom', echo: 'bat flowers',
+  id: 'batveil', poster: 9, name: 'Batveils', habitat: 'bloom', echo: 'bat flowers',
   about: 'Dark wings on finger ribs held out over a cluster of lit bells, and whiskers longer than the plant that drift and search the air below. Some roost upside down along an arching stem.',
   height: [0.6, 2.6], skins: { plain: 3, mottled: 2, marbled: 1 }, roots: { none: 2, web: 1 }, nouns: ['veil', 'wing', 'roost', 'moth', 'whisker'],
   genes: { flowers: [1, 4, 2, 'Flowers', 'tips'], whiskers: [8, 30, 18, 'Whiskers', 'tips'], leaves: [3, 7, 5, 'Leaves', 'shape'], rootReach: [0.3, 0.6], beat: [0.25, 0.7], tempo: [0.08, 0.2], wave: [0.4, 0.9], restless: [0.8, 1.7], ring: [0.3, 0.8], spark: [0.3, 0.7], signal: [0.15, 0.4], shy: [0.4, 1.4], veins: [0.3, 0.9], breath: [0, 0.3] },
@@ -241,7 +241,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'pipelure', poster: 8, name: 'Pipelures', habitat: 'mire', echo: 'pipevines and Dutchman’s pipes',
+  id: 'pipelure', poster: 22, name: 'Pipelures', habitat: 'mire', echo: 'pipevines and Dutchman’s pipes',
   about: 'Vines hung with bent pipes. Each pipe swells into a netted chamber with a lit window at the bend, then opens into a flared, patterned mouth; what crawls in follows the light down and is let go only when it is dusted.',
   height: [1.2, 5], skins: { plain: 3, mottled: 2, spotted: 1 }, roots: { none: 2, web: 1 }, nouns: ['pipe', 'lure', 'horn', 'flute', 'trumpet'],
   genes: { vines: [2, 4, 3, 'Vines', 'shape'], flowers: [3, 9, 6, 'Flowers', 'tips'], pipeSize: [0.8, 1.25, 1, 'Pipe size', 'tips'], rootReach: [0.3, 0.6], restless: [0.4, 1.2], breath: [0.1, 0.4], beat: [0.1, 0.4], tempo: [0.12, 0.3], dots: [0.3, 0.9], run: [0.3, 0.7], signal: [0.2, 0.5], spark: [0, 0.4], veins: [0.2, 0.6], shy: [0, 0.8] },
@@ -282,7 +282,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'conebloom', poster: 9, name: 'Coneblooms', habitat: 'canopy', echo: 'magnolias and elephant apples',
+  id: 'conebloom', poster: 20, name: 'Coneblooms', habitat: 'canopy', echo: 'magnolias and elephant apples',
   about: 'Grey boughs that hold up heavy waxy bowls. In each bowl a spiral cone opens one scale at a time and a seed lights up under every scale; when the bowl falls the seeds drop out on silk threads and hang there glowing.',
   height: [2, 9], skins: { plain: 4, mottled: 1 }, roots: { sprawl: 2, none: 2 }, nouns: ['cone', 'bowl', 'chalice', 'lamp', 'tulip'],
   genes: { girth: [0.025, 0.045], arms: [3, 5], tiers: [2, 3], spread: [0.4, 0.9], droop: [-0.3, 0.1], wander: [0.3, 0.7], flare: [0.3, 0.8], lean: [0, 0.4], bloomSize: [0.8, 1.25, 1, 'Flower size', 'tips'], leafy: [0, 1, 0.5, 'Leaves', 'cover'], rootReach: [0.3, 0.6], breath: [0.1, 0.4], beat: [0.1, 0.35], tempo: [0.08, 0.2], ring: [0.3, 0.8], spark: [0.2, 0.6], signal: [0.15, 0.4], run: [0.2, 0.5], restless: [0, 0.3], wave: [0.1, 0.5] },
@@ -303,7 +303,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'silkpoppy', poster: 10, name: 'Silkpoppies', habitat: 'meadow', echo: 'poppies and columbines',
+  id: 'silkpoppy', poster: 7, name: 'Silkpoppies', habitat: 'meadow', echo: 'poppies and columbines',
   about: 'Hairy wire stems, buds that hang their heads, petals of crumpled silk with a lit ring at the foot. When the silk falls the seed head is a pepper-pot with a glowing lid, and every gust shakes light out of it.',
   height: [0.4, 1.8], skins: { plain: 4, mottled: 1, spotted: 1 }, roots: { none: 2, web: 1 }, nouns: ['poppy', 'silk', 'bonnet', 'spur', 'lantern'],
   genes: { stems: [3, 9, 6, 'Stems', 'shape'], bloomSize: [0.8, 1.25, 1, 'Flower size', 'tips'], rootReach: [0.2, 0.5], tempo: [0.2, 0.5], restless: [0.1, 0.4], spark: [0.4, 0.9], dots: [0.2, 0.6], signal: [0.3, 0.7], shy: [0.5, 1.5], wave: [0.2, 0.6], beat: [0, 0.25], sharp: [0.4, 0.9] },
@@ -350,7 +350,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'clawbloom', poster: 11, name: 'Clawblooms', habitat: 'bloom', echo: 'kangaroo paws and spiderworts',
+  id: 'clawbloom', poster: 12, name: 'Clawblooms', habitat: 'bloom', echo: 'kangaroo paws and spiderworts',
   about: 'Velvet tubes held up in hands and fans. Each tube splits at its end into claws that curl back to show a lit tuft, and the claws close again when something brushes past.',
   height: [0.5, 2.4], skins: { plain: 4, mottled: 1 }, roots: { none: 2, web: 1 }, nouns: ['claw', 'paw', 'hand', 'velvet', 'talon'],
   genes: { stems: [1, 5, 3, 'Stems', 'shape'], claws: [3, 8, 5, 'Claws per hand', 'tips'], rootReach: [0.2, 0.5], beat: [0.2, 0.6], tempo: [0.15, 0.4], wave: [0.3, 0.8], restless: [0.2, 0.6], shy: [0.6, 1.6], ring: [0.2, 0.6], spark: [0.1, 0.5], run: [0.2, 0.6], signal: [0.2, 0.5] },
@@ -386,7 +386,7 @@ defineFamily({
 })
 
 defineFamily({
-  id: 'starpod', poster: 12, name: 'Starpods', habitat: 'thicket', echo: 'star anise and chloranthus',
+  id: 'starpod', poster: 24, name: 'Starpods', habitat: 'thicket', echo: 'star anise and chloranthus',
   about: 'A dark-leaved thicket hung with woody stars. Each arm of a star is a pod that splits along its back on one polished seed, and the seed lights up as it shows. Some grow their stars stacked up a single stem like the roofs of a tower.',
   height: [1, 5], skins: { plain: 4, mottled: 1 }, roots: { sprawl: 2, none: 2 }, nouns: ['star', 'anise', 'pod', 'compass', 'pagoda'],
   genes: { girth: [0.02, 0.035], arms: [3, 6], tiers: [2, 3], spread: [0.5, 1], droop: [-0.2, 0.3], wander: [0.4, 0.8], flare: [0.2, 0.6], lean: [0, 0.3], stars: [0.3, 1, 0.7, 'Stars', 'tips'], starSize: [0.8, 1.3, 1, 'Star size', 'tips'], rootReach: [0.3, 0.6], beat: [0.15, 0.45], tempo: [0.1, 0.25], throb: [0, 0.4], spark: [0.3, 0.8], signal: [0.2, 0.5], ring: [0.2, 0.6], restless: [0, 0.3] },
