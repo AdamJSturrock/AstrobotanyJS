@@ -4,8 +4,8 @@ import { add, clamp, cross, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, p
 
 const UP = [0, 1, 0]
 export class Grower {
-  /** g, optional: the plant's genes. Its angular dials snap and steps (0..1) square every limb up as it grows; at 0 nothing changes. */
-  constructor(rng, g) { this.rng = rng; this.limbs = []; this.tips = []; this.ang = g?.snap > 0 || g?.steps > 0 ? { snap: clamp(g.snap ?? 0), steps: clamp(g.steps ?? 0), grid: rng.fork('grid').chance(0.35) ? Math.PI / 3 : Math.PI / 2 } : null }
+  /** g, optional: the plant's genes. Its angular dials angles and steps (0..1) square every limb up as it grows; at 0 nothing changes. */
+  constructor(rng, g) { this.rng = rng; this.limbs = []; this.tips = []; this.ang = g?.angles > 0 || g?.steps > 0 ? { snap: clamp(g.angles ?? 0), steps: clamp(g.steps ?? 0), grid: rng.fork('grid').chance(0.35) ? Math.PI / 3 : Math.PI / 2 } : null }
   /**
    * Grow one limb. opts: r0, r1, steps, wander (radians of drift), rise (pull to the sky, negative droops),
    * bend: [axis, radians] an even curve, curl (extra turn near the tip), taper (power), from: parent node, tip: false to leave it bare.
@@ -55,7 +55,7 @@ function turn(c, want, grid) {
   const q = clamp(Math.round(angle(c, want) / grid), 1, 2) * grid, w = sub(want, mul(c, dot(want, c))), d = norm(add(mul(c, Math.cos(q)), mul(len(w) < 1e-4 ? perp(c) : norm(w), Math.sin(q))))
   return angle(d, UP) < 0.35 ? UP : angle(d, DOWN) < 0.35 ? DOWN : d
 }
-/** A limb rewritten as straight runs that turn only at grid angles (snap), then as a flight of stairs (steps), each blended in by its dial. */
+/** A limb rewritten as straight runs that turn only at grid angles (the angles dial), then as a flight of stairs (steps), each blended in by its dial. */
 function squared(nodes, from, { snap, steps, grid }, base) {
   const n = nodes.length - 1, P = nodes.map(q => q.p), D = [], L = []
   for (let i = 0; i < n; i++) { const d = sub(P[i + 1], P[i]); L.push(len(d)); D.push(len(d) > 1e-9 ? norm(d) : UP) }

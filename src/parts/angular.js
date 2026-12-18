@@ -1,4 +1,4 @@
-// Angularity: four dials any family can take. square and facets cut the section of every stem; snap and steps bend every limb
+// Angularity: four dials any family can take. square and facets cut the section of every stem; angles and steps bend every limb
 // (in src/core/skeleton.js, through the genes the forms are given). All four are 0 unless a family or a person turns them up,
 // and at 0 a plant grows exactly as it did before they existed.
 import { GENES } from '../families/registry.js'
@@ -7,7 +7,7 @@ import { clamp, cross, dot, sub, TAU } from '../core/math.js'
 import { frames } from '../core/shapes.js'
 
 Object.assign(GENES, {
-  square: [0, 1, 0, 'Square limbs', 'angular'], facets: [0, 1, 0, 'Cut faces', 'angular'], snap: [0, 1, 0, 'Right angles', 'angular'], steps: [0, 1, 0, 'Stair steps', 'angular'],
+  square: [0, 1, 0, 'Square limbs', 'angular'], facets: [0, 1, 0, 'Cut faces', 'angular'], angles: [0, 1, 0, 'Right angles', 'angular'], steps: [0, 1, 0, 'Stair steps', 'angular'],
 })
 
 /** The section the genes ask for, as tube() options, or null for round. facets 0..1 runs from eight faces down to three. */
