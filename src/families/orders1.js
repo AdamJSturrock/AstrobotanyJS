@@ -1,17 +1,18 @@
 // Families of team orders1: the older flowering plants and the monocots, grown alien. See docs/CONTRACTS.md.
 import { defineFamily } from './registry.js'
 import { stock } from '../grow.js'
-import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, steer, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, smooth, steer, sub, TAU } from '../core/math.js'
 import { ride } from '../parts/ride.js'
-import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, scale, snake, stalk, tuber } from '../parts/orders1.js'
+import { berries, blade, bladeFrame, foot, groundLeaf, hood, hoodOptions, mixc, scale, snake, stalk, tuber } from '../parts/orders1.js'
 import { boat, paddle, ringed, sheaths, zigzag } from '../parts/orders1-paddle.js'
 import { globe, limb, prop, spindle, tuft } from '../parts/orders1-stilt.js'
 import { clasp, driftwood, knot, rosette, spike, strands } from '../parts/orders1-tank.js'
 import { batflower } from '../parts/orders1-bat.js'
 import { pipe, snag, vine } from '../parts/orders1-pipe.js'
 import { bark, conebloom } from '../parts/orders1-cone.js'
+import { capsule, silk, spurred, stamens } from '../parts/orders1-poppy.js'
 import { FORMS } from '../core/skeleton.js'
-import { surface, tube } from '../core/shapes.js'
+import { surface, tube, turned } from '../core/shapes.js'
 import { fbm } from '../core/noise.js'
 
 /** The side of a plant the default camera sees, so a hero part can face it. */
@@ -294,5 +295,52 @@ defineFamily({
       if (rng.chance(g.leafy)) for (let k = 0, n = plan === 'giant' ? rng.int(5, 8) : rng.int(3, 6); k < n; k++) { const a = k / n * TAU + i, d = norm(add(fd(a), [0, plan === 'giant' ? 0.15 : -0.1, 0])); m.at().bind(t.flex, t.phase); blade(ctx, m, bladeFrame(sub(t.p, mul(up, R * 0.1)), d), H * (plan === 'giant' ? rng.range(0.2, 0.28) : rng.range(0.06, 0.09)), lo, { phase: t.phase + k * 0.1, amp: 0.1, along: [0.6, 1] }) }
       if (i < 20) { m.at().bind(t.flex, t.phase); conebloom(ctx, m, frame(t.p, up), R * rng.range(0.85, 1.12), fo, stage, { phase: t.phase }) }
     })
+  },
+})
+
+defineFamily({
+  id: 'silkpoppy', poster: 10, name: 'Silkpoppies', habitat: 'meadow', echo: 'poppies and columbines',
+  about: 'Hairy wire stems, buds that hang their heads, petals of crumpled silk with a lit ring at the foot. When the silk falls the seed head is a pepper-pot with a glowing lid, and every gust shakes light out of it.',
+  height: [0.4, 1.8], skins: { plain: 4, mottled: 1, spotted: 1 }, roots: { none: 2, web: 1 }, nouns: ['poppy', 'silk', 'bonnet', 'spur', 'lantern'],
+  genes: { stems: [3, 9, 6, 'Stems', 'shape'], bloomSize: [0.8, 1.25, 1, 'Flower size', 'tips'], rootReach: [0.2, 0.5], tempo: [0.2, 0.5], restless: [0.1, 0.4], spark: [0.4, 0.9], dots: [0.2, 0.6], signal: [0.3, 0.7], shy: [0.5, 1.5], wave: [0.2, 0.6], beat: [0, 0.25], sharp: [0.4, 0.9] },
+  build(ctx, m) {
+    const { rng, g, height: H, pal } = ctx, plan = ctx.once('plan', r => r.weighted({ poppy: 3, columbine: 2, sail: 2 })), face = FACE + rng.range(-0.5, 0.5)
+    const po = ctx.once('petal', r => ({ span: r.range(0.75, 1.05), crumple: plan === 'sail' ? r.range(0.12, 0.2) : r.range(0.08, 0.15), pleats: r.int(9, 18), cup: r.range(0.05, 0.25), blotch: r.chance(0.7) ? r.range(0.12, 0.3) : 0.02, veins: r.int(8, 16), n: r.int(4, 6), el: r.range(0.55, 1.1), bend: r.range(0.1, 0.5) }))
+    const co = ctx.once('capsule', r => ({ fat: r.range(0.38, 0.55), rays: r.int(6, 14), motes: r.int(4, 12) }))
+    const so = ctx.once('spur', r => ({ spur: r.range(0.8, 1.9), flare: r.range(-0.4, 0.6) }))
+    const lo = ctx.once('leaf', r => ({ shape: plan === 'columbine' ? 'heart' : 'lance', droop: r.range(0.1, 0.45), cup: r.range(0, 0.2), fold: r.range(0, 0.15), wave: r.range(0.2, 0.8), veins: r.int(4, 7), tone: r.range(-0.1, 0.1), seed: r.range(0, 30), slits: plan === 'columbine' ? r.int(2, 3) : r.int(4, 7) }))
+    stock.roots(ctx, m, foot(H * 0.02))
+    for (let i = 0, n = rng.int(5, 10); i < n; i++) { const a = i * GOLDEN; groundLeaf(ctx, m, mul(fd(a), H * 0.01), fd(a), { stalk: H * rng.range(0.03, 0.1) * (plan === 'columbine' ? 2.5 : 1), len: H * rng.range(0.14, 0.24) * (plan === 'sail' ? 1.4 : plan === 'columbine' ? 0.6 : 1), tilt: rng.range(-0.1, 0.5), lean: 0.8, o: lo, phase: i * 0.13, r: H * 0.004, pattern: false }) }
+    // A wiry stem with hairs; a bud hangs its head on a hook.
+    const wire = (top, ph, hook) => {
+      const base = mul(fd(rng.range(0, TAU)), H * 0.015), mid = add(lerp(base, top, 0.55), [rng.range(-1, 1) * H * 0.04, 0, rng.range(-1, 1) * H * 0.04]), ctrl = [base, mid, top]
+      if (hook) { const d = fd(rng.range(0, TAU)); ctrl.push(add(top, add(mul(d, H * 0.03), [0, H * 0.015, 0])), add(top, add(mul(d, H * 0.05), [0, -H * 0.02, 0]))) }
+      const pts = curve(ctrl, ctx.k(16, 7)), r = H * 0.0055
+      stalk(ctx, m, pts, t => r * (1.25 - 0.4 * t), { to: 0.8, phase: ph, color: t => pal.stemAt(0.3 + t * 0.5) })
+      m.at()
+      for (let k = 0, n = ctx.count(24); k < n; k++) { const t = rng.range(0.1, 1), i = Math.round(t * (pts.length - 1)), q = pts[i], d = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])), e = norm(cross(d, rng.dir())); m.bind(t * 0.8, ph); turned(m, mad(q, e, r * 0.9), norm(add(e, mul(d, 0.8))), r * 0.25, [[1, 0], [0.5, 6], [0, 13]], { sides: 3, paint: v => m.flex(r * 2, v, ph).skin(0.6, 0.4).ink(pal.threadAt(0.2 + v * 0.6)).glow() }) }
+      const e = pts[pts.length - 1], d = norm(sub(e, pts[pts.length - 2])); return { p: e, d }
+    }
+    const poppy = (p, d, L, ph, stage) => {
+      const up = norm(add(add(d, [0, 1.5, 0]), mul(fd(face), 0.6))), x0 = perp(up), z0 = cross(up, x0), amp = L * 0.15
+      m.at().bind(0.8, ph)
+      if (stage === 'bud') { turned(m, p, d, L * 0.18, [[0.5, 0], [1, 0.8], [1.05, 1.8], [0.7, 2.6], [0, 3]], { sides: ctx.sides(10), section: t => 1 + 0.12 * Math.abs(Math.cos(t)), paint: v => m.flex(amp, 0.5, ph).skin(0.4, 0.5).ink(mixc(pal.leafAt(0.3 + v * 0.3), pal.disc, smooth(0.6, 1, v) * 0.4), 0.6 + 0.4 * v).glow() }); return }
+      if (stage === 'open') for (let i = 0; i < po.n; i++) { const a = i / po.n * TAU + rng.range(-0.15, 0.15), e = add(mul(x0, Math.cos(a)), mul(z0, Math.sin(a))); silk(ctx, m, mad(p, e, L * 0.04), up, e, L * (i % 2 ? 0.92 : 1), po.el + (i % 2 ? -0.12 : 0), po.bend, po, { phase: ph + i * 0.05, amp, along: 0.4 }) }
+      const h = L * (stage === 'open' ? 0.36 : 0.5)
+      capsule(ctx, m, p, up, h, co, { phase: ph, amp, along: 0.4, ripe: stage === 'open' ? 0.4 : 1 })
+      if (stage === 'open') stamens(ctx, m, mad(p, up, h * 0.1), up, h * co.fat * 0.7, h * 0.75, ctx.count(80), { phase: ph, amp, along: 0.4 })
+    }
+    if (plan === 'columbine') {
+      for (let i = 0, n = Math.max(2, Math.round(g.stems * 0.6)); i < n; i++) {
+        const top = add(mul(fd(face + rng.range(-1.5, 1.5)), H * rng.range(0.05, 0.2)), [0, H * rng.range(0.55, 0.85), 0]), s = wire(top, i * 0.2, false)
+        for (let k = 0, kn = rng.int(2, 4); k < kn; k++) { const d = fd(k / kn * TAU + i), l = H * rng.range(0.07, 0.13), q = add(s.p, add(mul(d, l), [0, l * 0.3, 0])), pts = curve([s.p, add(s.p, add(mul(d, l * 0.5), [0, l * 0.6, 0])), q], ctx.k(8, 4)); stalk(ctx, m, pts, () => H * 0.004, { from: 0.8, to: 0.9, phase: i * 0.2 + k * 0.1, color: t => pal.stemAt(0.6 + t * 0.3) }); m.at().bind(0.9, i * 0.2 + k * 0.1); spurred(ctx, m, q, norm(add(d, [0, -1.1, 0])), H * rng.range(0.07, 0.1) * g.bloomSize, so, { phase: i * 0.2 + k * 0.1, amp: H * 0.02, along: 0.4 }) }
+      }
+    } else {
+      const n = plan === 'sail' ? rng.int(1, 3) : Math.round(g.stems), L0 = H * (plan === 'sail' ? rng.range(0.17, 0.23) : rng.range(0.08, 0.12)) * g.bloomSize
+      for (let i = 0; i < n; i++) {
+        const stage = i === 0 ? 'open' : rng.weighted({ bud: 2, open: 3, seed: 2 }), top = add(mul(fd(face + rng.range(-1.6, 1.6)), H * rng.range(0.03, 0.22)), [0, H * (i ? rng.range(0.45, 0.78) : rng.range(0.7, 0.8)) - (stage === 'open' ? L0 * 0.4 : 0), 0])
+        const s = wire(top, i * 0.21, stage === 'bud'); poppy(s.p, stage === 'bud' ? [0, -1, 0] : s.d, L0 * rng.range(0.85, 1.1), i * 0.21, stage)
+      }
+    }
   },
 })
