@@ -59,14 +59,15 @@ function brush(L, v, x, rib, edge) {
   let c = o.colour ? o.colour(v, x) : pal.leafAt(clamp(0.2 + (o.tone ?? 0) + v * 0.45 + ax * 0.25)), g = 0.04 + 0.1 * rib, soft = o.soft ?? 0.65, gloss = 0.45, pearl = 0, gc = pal.glow
   if (o.dry) { c = c.map((y, i) => mix(y, [0.42, 0.3, 0.17][i], 0.75)); g = 0; soft = 0.2; gloss = 0.15 }
   else if (o.alien === 'translucent') { c = c.map((y, i) => mix(y, pal.rim[i], a * 0.55)); soft = mix(soft, 0.98, a); gloss = mix(gloss, 0.85, a); g += a * (0.35 * smooth(0.8, 1, ax + edge) + 0.04) }
-  else if (o.alien === 'veined') { c = c.map(y => y * (1 - a * 0.45)); g += a * 0.9 * rib }
-  else if (o.alien === 'frilled') { c = c.map((y, i) => mix(y, pal.disc[i], a * smooth(0.5, 1, ax) * 0.7)); g += a * 0.45 * smooth(0.8, 1, ax + edge * 0.5); gc = pal.glow2 }
+  else if (o.alien === 'veined') { c = c.map(y => y * (1 - a * 0.45)); g += a * 1.4 * rib ** 3 }
+  else if (o.alien === 'frilled') { c = c.map((y, i) => mix(y, pal.disc[i], a * smooth(0.5, 1, ax) * 0.7)); g += a * 0.3 * smooth(0.85, 1, ax + edge * 0.5); gc = pal.glow2 }
   else if (o.alien === 'crystal') { c = c.map((y, i) => mix(y, pal.tip[i], a * 0.6)); gloss = mix(gloss, 1, a); pearl = a * 0.7; soft = mix(soft, 0.9, a); g += a * 0.35 * (1 - ax) }
   else if (o.alien === 'eyed') { // rings round a spot on each half: dark, bright, dark, a lit pupil
     const d = Math.hypot((ax - 0.48) * 1.6, (v - 0.58) * 2.4), ring = Math.cos(d * 22), on = smooth(0.62, 0.3, d) * a
     c = c.map((y, i) => mix(y, ring > 0.3 ? pal.rim[i] : pal.base[i], on * 0.8)); g += on * smooth(0.12, 0.02, d) * 1.4; gc = pal.glow2
   } else if (o.alien === 'tendrils' || o.alien === 'beaded') g += a * 0.4 * rib
-  m.flex(L.k, mix(L.a0, L.a1, v), L.ph).skin(soft, gloss, pearl).ink(c, 0.62 + 0.38 * v).glow(gc, clamp(g * (o.glow ?? 1)) * ctx.lit)
+  // A leaf is mostly lamina: keep its light to the veins and marks, so the plant still reads as a shape at night.
+  m.flex(L.k, mix(L.a0, L.a1, v), L.ph).skin(soft, gloss, pearl).ink(c, 0.62 + 0.38 * v).glow(gc, clamp(g * (o.glow ?? 1) * 0.5) * ctx.lit)
 }
 
 /** A blade drawn about its midrib. width(v, side) half-width; y0 where the blade starts (the stalk below it), len how long. */

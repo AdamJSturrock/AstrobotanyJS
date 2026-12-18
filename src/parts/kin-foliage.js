@@ -61,7 +61,7 @@ export const FOLIAGE = {
   frill(ctx, m, f, size, o = {}) {
     const pal = ctx.pal, nu = ctx.k(8, 5); begin(m, f, size, o)
     for (const s of [-1, 1]) surface(m, nu, 3, (u, v) => { const a = (u - 0.5) * 2.2, r = v * 0.85, wave = Math.sin(u * 19 + s) * 0.09 * v * v; return [Math.sin(a) * r * 0.9, Math.cos(a) * r * 0.85, s * (wave + v * 0.14)] },
-      { thin: true, paint: (u, v) => sway(m, o, size, v).skin(0.85, 0.5).ink(pal.discAt(0.25 + v * 0.7)).glow(pal.glow2, smooth01(v) * 0.6 * ctx.lit) })
+      { thin: true, paint: (u, v) => sway(m, o, size, v).skin(0.85, 0.5).ink(pal.discAt(0.25 + v * 0.7)).glow(pal.glow2, smooth01(v) ** 2 * 0.35 * ctx.lit) })
     m.at()
   },
   /** A little cup with a ring of short arms round its mouth. */
