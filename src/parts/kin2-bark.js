@@ -1,8 +1,9 @@
 // Team kin2: what grows on, out of and off the bark of a kin tree. Every piece starts inside the bark it grows from.
 import { add, clamp, cross, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
 import { blend, hex } from '../core/color.js'
-import { surface, tube } from '../core/shapes.js'
-import { around, boughs, pt } from './kin2.js'
+import { frames, surface, tube, turned } from '../core/shapes.js'
+import { around, boughs, hug, pt } from './kin2.js'
+import { orb } from './kin2-fruit.js'
 
 /** Limbs worth dressing: trunk, leaders and main limbs thicker than `min` of the height, each with a weight by its bark area. */
 export function bigLimbs(T, H, min = 0.01, deep = 1) {
@@ -72,4 +73,23 @@ export function burls(ctx, m, T, A, sp, { count = 8, size = 1, rng = ctx.rng, t1
       return add(c, add(add(mul(tan, d[0] * R * k), mul(q.dir, d[1] * R * 0.8 * k)), mul(out, (d[2] * 0.55 - 0.15) * R * k)))
     }, { loop: true, paint: (u, v, p) => { const pore = smooth(0.82, 1, Math.sin(u * 37 + seed) * Math.sin(v * 23 + seed)); barkRoot(m, q, p).flex(0).skin(0.2, 0.35).ink(bark.map(x => x * (0.75 + 0.35 * v) * (1 - pore * 0.5)), 0.6 + 0.4 * v).glow(pal.glow2, pore * smooth(0.2, 0.7, A) * 0.9 * ctx.lit) } })
   }
+}
+
+/** Strands that wind round a trunk like a braid, rooted in it; the seams between them glow like iron in a forge further gone. */
+export function braid(ctx, m, l, A, sp, { n = 4, turns = 1.6, t1 = 0.92, ember } = {}) {
+  const pal = ctx.pal, N = ctx.k(30, 12), qs = Array.from({ length: N + 1 }, (_, i) => pt(l, t1 * i / N)), fs = frames(qs.map(q => q.p)), bark = blend(hex(sp.colours[2]), pal.stemAt(0.25), 0.2 + 0.6 * A), hot = ember ?? pal.glow2
+  for (let k = 0; k < n; k++) {
+    const path = qs.map((q, i) => { const a = k / n * TAU + turns * TAU * i / N, f = fs[i], r = q.r * 0.82; return { p: add(q.p, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))), q } })
+    hug(ctx, m, path, t => qs[Math.round(t * N)].r * (0.5 - 0.1 * t) * (1 + 0.08 * Math.sin(t * 40 + k)), (t, p, s, a) => m.skin(0.2, 0.45).ink(ctx.mark(bark.map(x => x * (0.75 + 0.3 * Math.abs(Math.cos(a)))), p, t), ctx.ground(p)).glow(hot, smooth(0.55, 0.95, Math.abs(Math.sin(a))) * (0.08 + 0.8 * smooth(0.2, 0.8, A)) * ctx.lit), { sides: 7 })
+  }
+}
+
+/** Paired thorns at a node, rooted in the wood; further gone a hollow gall swells between them, lit through its holes. */
+export function thornPair(ctx, m, q, out, L, A, { ink, gall = 1, phase = 0 } = {}) {
+  const pal = ctx.pal, tan = cross(q.dir, out), white = ink ?? [0.85, 0.83, 0.76], go = smooth(0.15, 0.8, A)
+  m.at(); m.root(q.p, out, false).bind(q.flex, q.phase).flex(0); m.held = true
+  for (const s of [-1, 1]) { const d = norm(add(add(mul(out, 0.75), mul(tan, s * 0.62)), mul(q.dir, 0.25))); turned(m, mad(q.p, d, q.r * 0.6), d, L * 0.25, [[0, -0.2], [0.5, 0], [0.34, 1.2], [0.17, 2.6], [0, 4]], { sides: 5, paint: v => m.skin(0.4, 0.7, go * 0.4).ink(blend(white, pal.nubAt(0.4 + 0.6 * v), go * 0.6)).glow(pal.glow, v ** 3 * go * 0.8 * ctx.lit) }) }
+  m.held = false
+  const R = L * 0.22 * go * gall
+  if (R > q.r * 0.3) { m.at(); m.root(q.p, out, false); orb(ctx, m, mad(q.p, out, q.r * 0.7 + R * 0.7), R, { ink: v => blend(white, pal.discAt(0.3 + v * 0.4), 0.5), pits: 0.9, glow: 0.2, seed: phase * 20, stretch: 1.15, up: out }) }
 }

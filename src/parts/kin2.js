@@ -35,7 +35,7 @@ export function kin2(species, { build, morph, genes, ...extra }) {
     // The engine's lattice bark divides by the closed point at a leader's foot (radius 0), so clumped trees take ribs instead.
     const fix = sp.clump && Math.floor(ctx.g.kinBark ?? 0) === 1 ? { kinBark: 2.5 } : null
     const c = look.g || fix ? { ...ctx, g: { ...ctx.g, ...look.g, ...fix } } : ctx, A = clamp(c.g.alien ?? 0)
-    const T = tree(c, sp, A)
+    const T = tree(c, sp, A); drawn(c, T, A)
     const k = { T, A, sp, look, H: ctx.height, rng: ctx.fork('kin2').rng, earth: () => buildKin(c, m, sp), wood: skip => wood(c, m, T, sp, A, skip), leaves: o => leaves(c, m, T, sp, A, o) }
     build(c, m, k)
     m.at().flex(0).glow()
@@ -46,8 +46,30 @@ export function kin2(species, { build, morph, genes, ...extra }) {
 /** Every limb in bark, as the engine draws it, leaving out those skip(limb) names. */
 export function wood(ctx, m, T, sp, A, skip) { barkTree(ctx, m, skip ? { ...T, limbs: T.limbs.filter(l => !skip(l)) } : T, { sp, alien: A, bark: clamp(Math.floor(ctx.g.kinBark ?? 0), 0, BARKS.length - 1) }) }
 
-/** A point at fraction t along a limb, on the curve its bark is drawn through: { p, r, flex, phase, t, dir, limb, u }. */
+/**
+ * Where along each limb the engine puts the rings of its bark (src/kin/bark.js samples them so), kept as limb.ts. The bark is
+ * straight between rings, so on a thin twig with three rings what grows from it must sit on those chords, not on the curve.
+ */
+export function drawn(ctx, T, A) {
+  const H = ctx.height, many = T.limbs.length > 420
+  for (const l of T.limbs) {
+    const big = l.depth === 0 || l.leader, R0 = l.nodes[0].r, tiny = R0 < H * 0.0035, soft = l.kind === 'rachis' || l.kind === 'petiole'
+    let sides, dense
+    if (soft) { sides = 6; dense = 0.8 } else if (l.kind === 'scaly') { sides = l.depth === 1 ? 10 : many ? 3 : 5; dense = l.depth === 1 ? 2 : many ? 0.6 : 1.4 }
+    else { sides = big ? 22 : l.kind === 'root' ? 9 : l.depth === 1 ? (R0 > H * 0.01 ? 12 : 8) : tiny || many ? 3 : 5; dense = (big ? 1.4 : l.depth >= 2 ? (tiny || many ? 0.7 : 1) : 1.1) * (l.depth === 1 ? 1 + 1.2 * smooth(0.3, 1, A) : 1) }
+    const n = Math.max(sides <= 3 && !l.kids ? 2 : 4, Math.round((l.nodes.length - 1) * dense * ctx.fine)), kids = (l.kids ?? []).filter(t => t > 0.004 && t < 0.996)
+    l.ts = [...Array.from({ length: n + 1 }, (_, k) => k / n).filter(t => !kids.some(c => Math.abs(c - t) < 0.3 / n)), ...kids].sort((a, b) => a - b)
+  }
+}
+
+/** A point at fraction t along a limb, on its bark's axis as drawn (see drawn()): { p, r, flex, phase, t, dir, limb, u }. */
 export function pt(l, t) {
+  t = clamp(t)
+  if (l.ts) { const ts = l.ts; let i = 0; while (i < ts.length - 2 && ts[i + 1] < t) i++; const a = onCurve(l, ts[i]), b = onCurve(l, ts[i + 1]), u = clamp((t - ts[i]) / (ts[i + 1] - ts[i] || 1)); return { p: add(mul(a.p, 1 - u), mul(b.p, u)), r: mix(a.r, b.r, u), flex: mix(a.flex, b.flex, u), phase: mix(a.phase, b.phase, u), t: mix(a.t, b.t, u), dir: norm(sub(b.p, a.p)), limb: l, u: t } }
+  return onCurve(l, t)
+}
+/** A point at fraction t along a limb's Catmull-Rom curve through its nodes. */
+function onCurve(l, t) {
   const n = l.nodes, x = clamp(t) * (n.length - 1), i = Math.min(n.length - 2, Math.floor(x)), u = x - i, a = n[Math.max(0, i - 1)].p, b = n[i], c = n[i + 1], d = n[Math.min(n.length - 1, i + 2)].p
   const p = [0, 1, 2].map(j => 0.5 * (2 * b.p[j] + (c.p[j] - a[j]) * u + (2 * a[j] - 5 * b.p[j] + 4 * c.p[j] - d[j]) * u * u + (3 * b.p[j] - a[j] - 3 * c.p[j] + d[j]) * u * u * u))
   return { p, r: mix(b.r, c.r, u), flex: mix(b.flex ?? 0, c.flex ?? 0, u), phase: mix(b.phase, c.phase, u), t: mix(b.t ?? 0, c.t ?? 0, u), dir: norm(sub(c.p, b.p)), limb: l, u: clamp(t) }
@@ -112,10 +134,16 @@ export function hang(ctx, m, q, drop, thing, { w = ctx.height * 0.0016, phase = 
 }
 /** A tube that hugs a limb like its bark does: every vertex breathes and sways with the limb point under it. path: [{ p, q }] q a limb point. */
 export function hug(ctx, m, path, w, paint, { sides = 5, cap = 'point' } = {}) {
-  m.at(); tube(m, path.map(s => s.p), { sides: ctx.sides(sides), keepRoot: true, cap, radius: typeof w === 'function' ? w : () => w, paint: (t, a, p) => { const s = path[Math.round(t * (path.length - 1))]; m.root(s.q.p, s.q.dir, false).bind(s.q.flex, s.q.phase).flex(0); paint(t, p, s) } })
+  m.at(); tube(m, path.map(s => s.p), { sides: ctx.sides(sides), keepRoot: true, cap, radius: typeof w === 'function' ? w : () => w, paint: (t, a, p) => { const s = path[Math.round(t * (path.length - 1))]; m.root(s.q.p, s.q.dir, false).bind(s.q.flex, s.q.phase).flex(0); paint(t, p, s, a) } })
 }
 /** A small part grown at limb point q, its pivot at q: fn() draws in world space. */
 export function on(m, q, axis, fn) { m.bind(q.flex, q.phase); m.at(); m.anchor(q.p, axis ?? q.dir); m.held = true; fn(); m.held = false; m.at() }
+
+/** A thin stalk from a to b, closed at both ends, swinging `sway` metres at b. Draw inside on() so it shares a pivot. */
+export function stalk(ctx, m, a, b, w, sway = 0, phase = 0) {
+  const mid = add(mul(add(a, b), 0.5), [0, Math.hypot(b[0] - a[0], b[2] - a[2]) * 0.15, 0])
+  tube(m, [a, mid, b], { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : w * (1 - t * 0.4), paint: t => m.flex(sway, t, phase).skin(0.3, 0.4).ink(ctx.pal.stemAt(0.7 + t * 0.2)).glow() })
+}
 
 /** Radiating filaments round a point, each ending in a lit bead: wattle balls, pompoms, stamen brushes. o: { n, len, w, spread 0..1 (1 a full ball), up, ink, tipInk, glow, sway, phase, along0 } */
 export function burst(ctx, m, c, R, o = {}) {

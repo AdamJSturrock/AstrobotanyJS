@@ -55,3 +55,40 @@ export function rain(ctx, m, q, drop, a, { phase = 0, w } = {}) {
   const pal = ctx.pal, H = ctx.height
   hang(ctx, m, q, drop, (e, d) => { const r = (w ?? H * 0.0016) * (1.6 + 1.6 * a); turned(m, e, d, r, DROP, { sides: 5, paint: v => m.skin(0.7, 0.9).ink(pal.nubAt(0.5 + 0.5 * v)).glow(pal.glow2, (0.3 + 0.6 * a) * ctx.lit) }); return r * 3.9 }, { phase, w: w ?? H * 0.0012, sway: 0.45, wob: 0.02, ink: t => blend(pal.stemAt(0.7), pal.threadAt(t), a) })
 }
+
+/**
+ * A fan palm's leaf as a sail, along +y of frame f (face +z), `size` its radius: a pleated, split fan on Earth; further gone the
+ * membrane clears between lit ribs that run on past the edge as fingers, each ending in a lit nub. o: { a, tone(v, x) leaf colour, dry, phase, pivot }.
+ */
+export function sail(ctx, m, f, size, { a = 0, tone, dry = false, phase = 0, pivot, ribs } = {}) {
+  const pal = ctx.pal, n = ribs ?? ctx.k(18, 10), span = 3.1 + 0.5 * a, R = 0.75, cup = dry ? -0.1 : 0.08, go = dry ? 0 : smooth(0.15, 0.8, a)
+  const edge = phi => R * (1 - (0.08 + 0.3 * go) * (0.5 + 0.5 * Math.cos(phi / span * n * TAU))), dryC = [0.32, 0.22, 0.12]
+  m.at(f, size); if (pivot) m.anchor(pivot, f.y)
+  const col = (v, x) => { const c = tone ? tone(v, x) : pal.leafAt(0.3 + v * 0.5); return dry ? blend(c, dryC, 0.8) : blend(c, pal.discAt(0.3 + v * 0.6), go * 0.6) }
+  surface(m, n * 2, ctx.k(4, 3), (u, v) => { const phi = (u - 0.5) * span, r = 0.01 + edge(phi) * v, x = Math.sin(phi) * r, y = 0.01 + Math.cos(phi) * r; return [x, y, cup * r * r * 1.5 + Math.cos(phi / span * n * TAU) * 0.035 * v - (dry ? v * v * 0.25 : 0)] },
+    { thin: true, paint: (u, v) => { const phi = (u - 0.5) * span, rib = Math.abs(Math.cos(phi / span * n * TAU / 2)) ** 14; m.flex(0.08 + 0.1 * a, v, phase).skin(dry ? 0.2 : mix(0.6, 0.95, go), dry ? 0.15 : 0.55).ink(col(v, Math.sin(phi)), 0.6 + 0.4 * v).glow(pal.glow, dry ? 0 : (rib * (0.1 + 0.8 * go) + smooth(0.9, 1, v) * go * 0.3) * ctx.lit * 0.6) } })
+  if (go > 0.15) for (let i = 0; i <= n; i++) {
+    const phi = (i / n - 0.5) * span, L = R * (1 + 0.45 * go), N = 4, pts = Array.from({ length: N + 1 }, (_, j) => { const t = 0.55 + 0.45 * j / N, r = L * t; return [Math.sin(phi) * r, 0.01 + Math.cos(phi) * r, cup * r * r * 1.5 - (t - 0.55) * (t - 0.55) * 0.6 * go] })
+    tube(m, pts, { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : 0.012 * (1 - t * 0.5), paint: t => m.flex(0.08 + 0.1 * a, 0.7 + 0.3 * t, phase).skin(0.6, 0.6).ink(pal.threadAt(t)).glow(pal.glow, t * 0.4 * go * ctx.lit) })
+    m.flex(0.18, 1, phase); turned(m, pts[N], norm(sub(pts[N], pts[N - 1])), 0.018 + 0.012 * go, PROFILES.ball, { sides: 4, paint: () => m.skin(0.7, 0.8).ink(pal.tip).glow(pal.glow2, 0.85 * go * ctx.lit) })
+  }
+  m.at()
+}
+
+/**
+ * A spur shoot: a short ringed stub on the limb, rooted in it, with a whorl of fan leaves at its end and, on some trees, a pair of
+ * seeds on a forked stalk. o: { leaf(v) colour, alien, amount (leaf genes), seeds, a, phase }.
+ */
+export function spur(ctx, m, q, out, L, { leaf, alien = 'none', amount = 0, seeds = false, a = 0, phase = 0, fans = 4, seed } = {}) {
+  const pal = ctx.pal, d = norm(add(out, mul(q.dir, 0.6))), tip = mad(q.p, d, q.r + L * 0.42), base = q.p
+  m.at(); tube(m, [base, mad(q.p, d, q.r * 0.8), tip], { sides: ctx.sides(6), keepRoot: true, cap: 'round', radius: t => t < 1e-6 ? 0 : Math.max(q.r * 0.5, L * 0.065) * (1 + 0.18 * Math.abs(Math.sin(t * 14))), paint: t => m.root(q.p, d, false).bind(q.flex, q.phase).flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.5 + t * 0.3).map(x => x * (0.8 + 0.2 * Math.abs(Math.sin(t * 14)))), 0.7).glow(pal.glow, smooth(0.7, 1, t) * a * 0.5 * ctx.lit) })
+  for (let i = 0; i < fans; i++) { const g = i / fans * TAU + phase * 7, side = perp(d), u = norm(add(add(mul(side, Math.cos(g)), mul(cross(d, side), Math.sin(g))), mul(d, 0.9))), s = L * (0.85 + 0.3 * Math.sin(i * 2.1)); m.bind(q.flex, q.phase); kinLeaf(ctx, m, frame(tip, u, cross(u, d)), s, { type: 'fan', alien, amount, colour: (v, x) => leaf(clamp(0.2 + v * 0.6 + Math.abs(x) * 0.2)), sway: s * 0.25, phase: phase + i * 0.13, pivot: tip, axis: u, glow: 0.5 + a }) }
+  if (seeds) for (const s of [-1, 1]) {
+    const side = perp(d), e = mad(mad(tip, side, s * L * 0.18), d, L * 0.3), c = seed ?? [0.89, 0.6, 0.1]
+    m.bind(q.flex, q.phase); m.at(); m.anchor(tip, d); m.held = true
+    tube(m, [tip, mad(tip, d, L * 0.15), e], { sides: 3, cap: 'point', radius: t => t < 1e-6 ? 0 : L * 0.015, paint: t => m.flex(L * 0.1, t, phase).skin(0.3, 0.4).ink(pal.stemAt(0.7)).glow() })
+    m.flex(L * 0.1, 1, phase); turned(m, mad(e, d, -L * 0.02), d, L * 0.07, PROFILES.ball, { sides: ctx.sides(8), paint: v => m.skin(a > 0.5 ? 0.9 : 0.5, 0.8, a * 0.3).ink(blend(c, pal.tip, a * 0.6).map(x => x * (0.75 + 0.25 * v))).glow(pal.glow2, (0.1 + 0.8 * a) * ctx.lit) })
+    m.held = false
+  }
+  m.at()
+}
