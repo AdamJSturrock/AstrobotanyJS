@@ -231,8 +231,8 @@ function rimePalette(ctx) {
     const p = ctx.pal, k = ctx.genome.world ? 0.25 : 0.62
     return {
       deep: mixc(p.base, [0.1, 0.26, 0.42], k),
-      ice: mixc(p.discAt(0.55), [0.68, 0.88, 0.98], k),
-      frost: mixc(p.rim, [0.92, 0.97, 1], k * 0.85),
+      ice: mixc(p.discAt(0.55), [0.68, 0.88, 0.98], Math.min(1, k * 1.3)),
+      frost: mixc(p.rim, [0.92, 0.97, 1], Math.min(1, k * 1.25)),
       core: mixc(p.glow, [0.48, 0.9, 1], k * 0.55),
       spark: mixc(p.glow2, [0.85, 0.95, 1], k * 0.55),
     }
@@ -241,7 +241,8 @@ function rimePalette(ctx) {
 
 /** One feathery herringbone plume of hoarfrost ice grown along +y of frame f. */
 function rimeFeather(ctx, m, f, L, W, flex, stemPh, ph, rime, barbs = 9) {
-  m.at(f, 1).bind(flex, stemPh)
+  // Rigid ice: it never beats, it only swells a little with the tree, from its foot.
+  m.at(f, 1).bind(flex, stemPh); m.part = 0
   // Sharp crystalline central ice-quill.
   turned(m, [0, 0, 0], UP, W * 0.09, [[1, 0], [0.75, L / (W * 0.09) * 0.5], [0.35, L / (W * 0.09) * 0.85], [0, L / (W * 0.09)]], {
     sides: 4,
@@ -271,7 +272,7 @@ function rimeFeather(ctx, m, f, L, W, flex, stemPh, ph, rime, barbs = 9) {
 /** One ringed translucent icicle hanging straight down from a frozen bough. */
 function icicle(ctx, m, p, L, r, flex, stemPh, ph, seed, rime) {
   const nu = ctx.sides(7), nv = ctx.k(9, 4)
-  m.at(safeFrame(p, [0, -1, 0]), 1).bind(flex, stemPh)
+  m.at(safeFrame(p, [0, -1, 0]), 1).bind(flex, stemPh); m.part = 0 // rigid ice, hung from its root
   // Frozen light sliver locked inside larger icicles.
   if (r > ctx.height * 0.008) {
     turned(m, [0, L * 0.08, 0], UP, r * 0.28, [[0.8, 0], [0.45, L * 0.45 / (r * 0.28)], [0, L * 0.65 / (r * 0.28)]], {
@@ -385,7 +386,7 @@ export function buildRimewood(ctx, m) {
       paint: (t, a) => {
         const q = row(t), ridge = Math.abs(Math.cos(a * 3 + t * 5)) ** 4
         m.root([q[0], q[1], q[2]], UP, false).bind(q[4], q[5]).flex(0)
-          .skin(0.58 - ridge * 0.16, 0.98, 0.62)
+          .skin(0.8 - ridge * 0.14, 0.98, 0.62)
           .ink(mixc(rime.deep, mixc(rime.ice, rime.frost, ridge), 0.45 + 0.55 * q[6]), 1)
           .glow(rime.core, ridge * 0.14 * ctx.lit)
       },
@@ -399,19 +400,22 @@ export function buildRimewood(ctx, m) {
   for (const b of boughs) {
     for (let i = 1; i < b.nodes.length; i++) {
       const q = b.nodes[i], dir = norm(sub(q.p, b.nodes[i - 1].p))
-      fSpots.push({ p: q.p, dir, r: q.r, flex: q.flex, ph: q.phase, t: i / (b.nodes.length - 1) })
+      fSpots.push({ p: q.p, dir, r: q.r, flex: q.flex, ph: q.phase, t: i / (b.nodes.length - 1), limb: b })
       if (q.p[1] > H * 0.16 && Math.abs(dir[1]) < 0.78) iSpots.push({ p: [q.p[0], q.p[1] - q.r * 0.72, q.p[2]], r: q.r, flex: q.flex, ph: q.phase, t: i / (b.nodes.length - 1) })
     }
   }
-  const fStep = Math.max(1, Math.floor(fSpots.length / Math.max(1, wantFeathers)))
+  // A feather is left off where it would reach into another bough; the rest are kept as obstacles for the icicles.
+  const fStep = Math.max(1, Math.floor(fSpots.length / Math.max(1, wantFeathers))), plumes = [], gap = H * 0.012
   for (let i = 0; i < fSpots.length; i += fStep) {
-    const s = fSpots[i], per = s.t > 0.82 ? 3 : 2
+    const s = fSpots[i], per = s.t > 0.82 ? 3 : 2, others = sk.limbs.filter(l => l !== s.limb)
     for (let k = 0; k < per; k++) {
       const sg = k === 0 ? 1 : k === 1 ? -1 : 0, side = perp(s.dir)
       const fDir = norm(add(add(mul(UP, 0.68), mul(wind, kind === 'windswept' ? 0.95 : 0.25)), add(mul(side, sg * 0.55), mul(s.dir, 0.45))))
       const fL = H * mix(0.11, 0.055, s.t * 0.7) * fScale * rng.range(0.75, 1.25)
-      const fW = fL * rng.range(0.32, 0.52)
-      rimeFeather(ctx, m, safeFrame(mad(s.p, UP, s.r * 0.55), fDir, s.dir), fL, fW, s.flex, s.ph, (i * 0.13 + k * 0.3) % 1, rime, rng.int(7, 11))
+      const fW = fL * rng.range(0.32, 0.52), base = mad(s.p, UP, s.r * 0.55)
+      if ([0.5, 1].some(t => limbGap(mad(base, fDir, fL * t), others) < fW * 0.5 + gap)) continue
+      plumes.push({ nodes: [{ p: base, r: fW * 0.5 }, { p: mad(base, fDir, fL), r: fW * 0.3 }] })
+      rimeFeather(ctx, m, safeFrame(base, fDir, s.dir), fL, fW, s.flex, s.ph, (i * 0.13 + k * 0.3) % 1, rime, rng.int(7, 11))
     }
   }
   // Crown apex crystal spire on spire form.
@@ -427,7 +431,10 @@ export function buildRimewood(ctx, m) {
   for (let i = 0; i < iSpots.length; i += iStep) {
     const s = iSpots[i], room = s.p[1] - H * 0.06
     if (room < H * 0.08) continue
-    const L = Math.min(room, H * mix(0.22, 0.07, s.t * 0.75) * iScale * rng.range(0.55, 1.28))
+    // As long as it can hang without touching a bough or a feather below it.
+    const want = Math.min(room, H * mix(0.22, 0.07, s.t * 0.75) * iScale * rng.range(0.55, 1.28)), r0 = clamp(Math.min(s.r * 0.42, want * 0.075), H * 0.0035, H * 0.022)
+    const L = freeDrop([...sk.limbs, ...plumes], s.p, want, s.r * 0.3, y => r0 * 1.6 + gap, s.r * 1.3)
+    if (L < H * 0.03) continue
     const r = clamp(Math.min(s.r * 0.42, L * 0.075), H * 0.0035, H * 0.022)
     icicle(ctx, m, s.p, L, r, s.flex, s.ph, (i * 0.17) % 1, i * 2.3 + a0, rime)
   }
