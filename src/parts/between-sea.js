@@ -2,6 +2,7 @@
 import { add, clamp, cross, curve, dot, frame, lerp, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { implicit, limbField, PointGrid } from '../core/implicit.js'
 import { crown, crownOptions } from './crown.js'
 import { arm } from './arms.js'
 import { hold, knuckle } from './between.js'
@@ -86,4 +87,51 @@ export function frillback(ctx, m) {
   // Two ribbed horns to taste the water, low at the front.
   for (const sg of [-1, 1]) { const s = 0.09, b = top(s, sg * w(s) * 0.35), d = norm(add(UP, add(mul(T(s), -0.45), mul(S(s), sg * 0.35)))); turned(m, b, d, H * 0.034 * g.long, HORN, { sides: ctx.sides(7), paint: v => m.bind(0, 0).flex(H * 0.03, v, sg * 0.1).skin(0.6, 0.7).ink(pal.nubAt(0.2 + v * 0.7)).glow(pal.glow2, v ** 4 * 0.7 * ctx.lit) }) }
   m.at()
+}
+
+const FOOT = [[0.5, 0], [0.34, 3], [0.34, 6], [0.95, 7], [0.85, 8], [0, 8.4]]
+/** Starcreeps: thick arms over the ground, studded above, fringed with lit tube feet, tips lifting as the wave goes round; a garden on the disc. */
+export function starcreep(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['star', 'brittle', 'sunflower', 'basket', 'star'])), K = { star: { n: [5, 7], r0: 0.13, L: 1, Rd: 0.22, curl: 0.6 }, brittle: { n: [5, 6], r0: 0.05, L: 1.5, Rd: 0.17, curl: 1.4 }, sunflower: { n: [9, 11], r0: 0.075, L: 0.85, Rd: 0.3, curl: 0.5 }, basket: { n: [5, 5], r0: 0.07, L: 1.1, Rd: 0.2, curl: 1.1 } }[kind]
+  const n = rng.int(...K.n), r0 = H * K.r0 * g.girth, L = H * K.L * g.long, Rd = H * K.Rd, hd = Rd * 0.45, a0 = rng.range(0, TAU), seed = rng.range(0, 99), limbs = [], arms = []
+  // The skeleton: a squat disc and its arms, lying low, tips curling up and back.
+  limbs.push({ nodes: [{ p: [0, 0, 0], r: Rd, t: 0, flex: 0, phase: 0 }, { p: [0, hd, 0], r: Rd * 0.85, t: 0, flex: 0, phase: 0 }], depth: 0 })
+  const grow = (o, start, len, rr0, t0, ph, lat, depth) => {
+    const N = 16, side = [-o[2], 0, o[0]], tc = rng.range(0.6, 0.75), curl = K.curl * g.curl * rng.range(0.8, 1.2), wig = rng.range(0, 6), nodes = []
+    for (let i = 0; i <= N; i++) { const t = i / N, T = t0 + (1 - t0) * t, r = rr0 * (1 - 0.82 * t ** 0.85) + H * 0.006, c = Math.max(0, (t - tc) / (1 - tc)), p = add(start, add(mul(o, len * t - len * 0.2 * c ** 3 * curl), add(mul(side, len * lat * Math.sin(t * Math.PI * 2 + wig) * t), [0, r * 0.25 + Math.min(len * 0.34 * curl, H * 0.38) * c * c, 0]))); nodes.push({ p, r, t: T, flex: T, phase: ph }) }
+    limbs.push({ nodes, depth }); arms.push({ nodes, o, side, ph, len, depth })
+    if (kind === 'basket' && depth < 2) { const i = Math.round(N * rng.range(0.4, 0.55)), q = nodes[i]; nodes.length = i + 1; arms[arms.length - 1].cut = true; for (const s of [-1, 1]) { const b = Math.atan2(o[2], o[0]) + s * rng.range(0.35, 0.6); grow([Math.cos(b), 0, Math.sin(b)], q.p, len * (1 - i / N) * 1.1, q.r * 1.05, q.t, ph + s * 0.02, lat * 0.6, depth + 1) } }
+  }
+  for (let i = 0; i < n; i++) { const b = a0 + i / n * TAU + rng.range(-0.08, 0.08), o = [Math.cos(b), 0, Math.sin(b)]; grow(o, mul(o, Rd * 0.3), L * rng.range(0.85, 1.1), r0, 0, i / n, kind === 'brittle' ? 0.08 : 0.03, 0) }
+  ctx.body = { c: [0, hd * 0.5, 0], r: Rd + L }
+  const field = limbField({ limbs }, { blend: 0.9 }), thin = Math.min(r0, Rd * 0.5), amp = L * 0.3, where = nearest(limbs, L / 14 + r0 * 1.8)
+  implicit(m.at(), { min: field.min, max: field.max, cell: thin / (ctx.detail > 0.6 ? 3.6 : 2.4), near: field.near, write(x, y, z, nx, ny) { const w = where(x, y, z), p = [x, y, z], along = clamp((w.t - 0.22) / 0.78), sideLit = Math.exp(-ny * ny * 10) * smooth(0.15, 0.3, w.t), k = fbm(x / r0 * 1.5 + seed, y / r0 * 1.5, z / r0 * 1.5, 2); m.root(w.axis, UP, false).bind(0, 0).flex(amp, along, w.phase).skin(0.45, 0.6).ink(ctx.mark(pal.stemAt(clamp(0.25 + w.t * 0.6 + k * 0.3)).map((c, i) => mix(c, pal.disc[i], (1 - smooth(-0.2, 0.6, ny)) * 0.5)), p, w.t), 0.5 + 0.5 * smooth(-0.5, 0.7, ny)).glow(pal.glow, clamp(sideLit * 0.45 + smooth(0.85, 1, w.t) * 0.4) * ctx.lit) } })
+  // Studs along the tops of the arms and over the disc; a fringe of lit tube feet down both sides.
+  const stud = ctx.once('stud', r => r.pick(['nub', 'spine', 'bead', 'crystal']))
+  for (const a of arms) {
+    const N = a.nodes.length - 1
+    for (let i = 2; i <= N; i++) { const q = a.nodes[i], t = q.t, along = clamp((t - 0.22) / 0.78), pd = norm(sub(a.nodes[Math.min(N, i + 1)].p, a.nodes[i - 1].p)), sd = norm(cross(UP, pd))
+      for (const f of [0, -0.75, 0.75]) { if (f && (i % 2 || ctx.detail < 0.5 || a.depth)) continue; if (!rng.chance(a.depth ? 0.4 : 0.85) || (ctx.detail < 0.5 && i % 2)) continue; const d = norm(add(mul(UP, Math.cos(f)), mul(sd, Math.sin(f)))), b = mad(q.p, d, q.r * 0.92), z = q.r * (f ? 0.16 : 0.24); hold(m, b, UP, () => turned(m, b, d, z, PROFILES[stud], { sides: 5, paint: v => m.bind(0, 0).flex(amp, along, a.ph).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) })) }
+      if (t < 0.12 || a.depth > 1 || (a.depth && i % 2) || (ctx.detail < 0.5 && i % 2)) continue
+      const nf = ctx.count(3)
+      for (const s of [-1, 1]) for (let k = 0; k < nf; k++) { const off = (k + rng.next()) / nf, qq = lerp(q.p, a.nodes[i - 1].p, off), rr = mix(q.r, a.nodes[i - 1].r, off), d = norm(add(mul(sd, s), [0, -0.25 + rng.range(-0.2, 0.3), 0])), b = add(mad(qq, sd, s * rr * 0.8), [0, -rr * 0.05, 0]); hold(m, b, UP, () => turned(m, b, d, rr * rng.range(0.07, 0.11), FOOT, { sides: 5, paint: v => m.bind(0, 0).flex(amp, along, a.ph).skin(0.75, 0.8).ink(v > 0.8 ? pal.tip : pal.threadAt(0.2 + v * 0.6)).glow(pal.glow2, (v > 0.8 ? 0.85 : 0.08) * ctx.lit) })) }
+    }
+  }
+  // Studs in rings over the disc.
+  for (let i = 0, k = ctx.count(36); i < k; i++) { const q = Math.sqrt((i + 0.5) / k), b = i * 2.39996, d = norm([Math.cos(b) * q, 1 - q * 0.55, Math.sin(b) * q]), c = add([0, hd * 0.55, 0], mul(d, Rd * 0.98)); if (q < 0.3) continue; hold(m, c, UP, () => turned(m, c, d, Rd * 0.06, PROFILES[stud], { sides: 5, paint: v => m.bind(0, 0).flex(0).skin(0.4, 0.7).ink(pal.nubAt(0.2 + v * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, v ** 3 * 0.35 * ctx.lit) })) }
+  // The garden on the disc: a few small crowns on short stalks, the tallest in the middle.
+  const opt = ctx.once('crown', r => crownOptions(r, g, { tendrils: r.int(5, 10), tendrilLength: 1.4, rimSize: 0.06, inner: 0, clear: false, ribs: 18 })), nc = kind === 'brittle' ? 1 : rng.int(2, 6)
+  for (let i = 0; i < nc; i++) { const q = i ? Math.sqrt(i / nc) * 0.6 : 0, b = i * 2.39996 + seed, base = [Math.cos(b) * Rd * q, hd + Rd * 0.72 * (1 - q * q * 0.6), Math.sin(b) * Rd * q], h = H * (i ? rng.range(0.12, 0.28) : rng.range(0.25, 0.45)), d = norm(add(UP, [Math.cos(b) * q * 0.8, 0, Math.sin(b) * q * 0.8])), top = add(mad(base, d, h), [rng.range(-1, 1) * h * 0.1, 0, rng.range(-1, 1) * h * 0.1]), ph = i / nc; m.at().bind(0, 0); tube(m, curve([add(base, [0, -Rd * 0.1, 0]), mad(base, d, h * 0.5), top], 8), { sides: ctx.sides(8), radius: t => H * 0.018 * (1.3 - t * 0.5) * (i ? 0.8 : 1), paint: t => m.flex(h * 0.2, t, ph).skin(0.5, 0.6).ink(pal.stemAt(0.5 + t * 0.4)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.flex(h * 0.2, 1, ph); crown({ ...ctx, rng: rng.fork('g' + i) }, m, frame(top, norm(sub(top, base))), H * (i ? 0.07 : 0.11) * g.tipSize, opt); m.at() }
+  m.at()
+}
+
+/** The closest limb to a point, found through a hash of segment middles (the first limb, the disc, is always tried). { t, phase, axis }. */
+function nearest(limbs, reach) {
+  const grid = new PointGrid(reach), segs = []
+  limbs.forEach((l, k) => { for (let i = 1; i < l.nodes.length; i++) { const a = l.nodes[i - 1], b = l.nodes[i], d = sub(b.p, a.p), s = { a, b, d, l2: dot(d, d) || 1e-9 }; if (k) grid.add(mad(a.p, d, 0.5), s); else segs.push(s) } })
+  return (x, y, z) => {
+    let best = 1e9, o = null
+    for (const s of [...segs, ...grid.near(x, y, z, reach * 1.5).map(e => e.data)]) { const px = x - s.a.p[0], py = y - s.a.p[1], pz = z - s.a.p[2], u = clamp((px * s.d[0] + py * s.d[1] + pz * s.d[2]) / s.l2), e = Math.hypot(px - s.d[0] * u, py - s.d[1] * u, pz - s.d[2] * u) - mix(s.a.r, s.b.r, u); if (e < best) { best = e; o = { t: mix(s.a.t, s.b.t, u), phase: s.a.phase, axis: mad(s.a.p, s.d, u) } } }
+    return o
+  }
 }

@@ -11,7 +11,7 @@ import { ball, blob, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
-import { clamwort, frillback } from '../parts/between-sea.js'
+import { clamwort, frillback, starcreep } from '../parts/between-sea.js'
 
 const foot = (p, r) => ({ limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const UP = [0, 1, 0]
@@ -364,4 +364,11 @@ defineFamily({
   height: [0.25, 1.2], skins: { spotted: 3, plain: 2, mottled: 2, banded: 1 }, nouns: ['slug', 'frill', 'grazer', 'skirt', 'velvet', 'wanderer'],
   genes: { arms: [24, 70, 44, 'Clubs', 'shape'], long: [0.8, 1.3, 1, 'Length', 'shape'], hover: [0, 0], roam: [0.15, 0.45], roll: [0, 0], spin: [0, 0], wave: [0.6, 1], ring: [0.2, 0.6], signal: [0.3, 0.6], restless: [0.2, 0.6], breath: [0.1, 0.4], beat: [0, 0.2], throb: [0, 0], dots: [0.2, 0.8], spark: [0, 0.5], run: [0, 0.3], veins: [0.4, 1] },
   build: frillback,
+})
+
+defineFamily({
+  id: 'starcreep', poster: 12, name: 'Starcreeps', habitat: 'between', water: true, echo: 'sea stars and brittle stars', about: 'Five to eleven thick arms over the ground, studded above and fringed with lit tube feet. It walks on them slowly, lifting one tip after another, and carries a small garden on its back.',
+  height: [0.4, 1.6], skins: { spotted: 3, plain: 2, mottled: 2, banded: 1 }, nouns: ['star', 'creeper', 'walker', 'wheel', 'crawler', 'sun'],
+  genes: { girth: [0.8, 1.25, 1, 'Arm width', 'shape'], long: [0.8, 1.2, 1, 'Arm length', 'shape'], curl: [0.6, 1.4], tipSize: [0.8, 1.3], hover: [0, 0], roam: [0.15, 0.4], roll: [0, 0], spin: [0, 0], wave: [0.6, 1], ring: [0.3, 0.8], signal: [0.2, 0.5], restless: [0.2, 0.6], breath: [0.1, 0.4], beat: [0, 0.2], throb: [0, 0], dots: [0.2, 0.8], run: [0, 0.3] },
+  build: starcreep,
 })
