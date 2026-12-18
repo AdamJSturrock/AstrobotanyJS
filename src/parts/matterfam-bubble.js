@@ -1,5 +1,5 @@
 // Bubble, spawn and foam families: Frothcorals, Spawnwillows, Foambushes.
-import { add, clamp, cross, curve, dist, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
 import { cells, fbm } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { implicit } from '../core/implicit.js'
@@ -8,7 +8,7 @@ import { limbTube } from './stems.js'
 import { arm } from './arms.js'
 import { ride } from './ride.js'
 import { blob } from './swell.js'
-import { atPath, bubble, cleanPath, collar, foot, glassTube, groundRoots, iridRamp, mixc, outDir, safeFrame, tint, UP } from './matterfam.js'
+import { atPath, bubble, cleanPath, collar, foot, glassTube, groundRoots, iridRamp, limbGap, mixc, outDir, safeFrame, segDist, tint, UP } from './matterfam.js'
 
 // ---------------------------------------------------------------------------
 // 1. FROTHCORALS — coral heads of clustered translucent bubbles, light inside
@@ -130,8 +130,9 @@ export function buildFrothcoral(ctx, m) {
   const low = parts.reduce((a, b) => b.p[1] - b.r * b.s[1] < a.p[1] - a.r * a.s[1] ? b : a), sink = low.p[1] - low.r * low.s[1] + H * 0.04
   if (sink > 0) low.p = [low.p[0], low.p[1] - sink, low.p[2]]
 
-  const Rmax = Math.max(...parts.map(p => p.r)), ribs = rng.int(10, 18)
+  const Rmax = Math.max(...parts.map(p => p.r)), ribs = rng.int(10, 18), cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 11 : ctx.detail > 0.35 ? 7.5 : 5)), far = Rmax * 0.2 + cell * 2
   const body = blob(parts, 0.52, (d, x, y, z) => {
+    if (Math.abs(d) > far) return d // the fluting cannot reach this far
     const ang = Math.atan2(z, x), flute = Math.sin(ang * ribs + y / H * 9 + o) * Rmax * 0.04
     const [c1] = cells(x / Rmax * 3.8 + o, y / Rmax * 3.8, z / Rmax * 3.8)
     return d + flute + Rmax * 0.055 * smooth(0.36, 0.1, c1) + Rmax * 0.04 * fbm(x / Rmax * 2.5 + o, y / Rmax * 2.5, z / Rmax * 2.5, 2)
@@ -142,7 +143,7 @@ export function buildFrothcoral(ctx, m) {
   else groundRoots(ctx, m, foot(kind === 'atoll' ? W * 0.95 / 0.7 : W * 0.42))
   // Limestone barely breathes: each point swells a little away from the middle of its own lobe.
   const lobeOf = (x, y, z) => { let best = parts[0], d = 1e9; for (const b of parts) { const e = (b.p[0] - x) ** 2 + (b.p[1] - y) ** 2 + (b.p[2] - z) ** 2; if (e < d) { d = e; best = b } } return best.p }
-  const cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 11 : ctx.detail > 0.35 ? 7.5 : 5)), deep = Math.min(cell * 1.2, H * 0.04), rock = []
+  const deep = Math.min(cell * 1.2, H * 0.04), rock = []
   implicit(m.at(), {
     ...body, cell, min: [body.min[0], -deep * 2, body.min[2]],
     // Carried a little way under the sand, so the rock stands in it at any detail.
@@ -409,9 +410,6 @@ export function buildSpawnwillow(ctx, m) {
   m.at()
 }
 
-/** Distance from point p to the segment a-b. */
-const segDist = (p, a, b) => { const ab = sub(b, a), t = clamp((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2], 0, Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2])) / Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]); return dist(p, mad(a, ab, t)) }
-
 /** How far something can hang straight down from p before it would brush a limb, ignoring the first `skip` metres where it hangs. */
 function freeDrop(limbs, p, L, skip, pad) {
   const n = 28
@@ -437,7 +435,7 @@ function ventNozzle(ctx, m, p, dir, r, len0, flex, phase) {
   // Profile: outside up to rolled rim, then down into the dark glowing vent throat.
   const prof = [
     [0.85, 0, 0], [0.95, 0.35, 0], [1.18, 0.72, 0], [1.34, 0.94, 1],
-    [1.22, 1.04, 1], [0.96, 1.0, 1], [0.76, 0.82, 2], [0.58, 0.38, 2], [0.18, 0.12, 2],
+    [1.22, 1.04, 1], [0.96, 1.0, 1], [0.76, 0.82, 2], [0.58, 0.38, 2], [0.18, 0.12, 2], [0, 0.1, 2],
   ]
   m.at(f, 1).bind(flex, phase)
   surface(m, ctx.sides(12), prof.length - 1, (u, v) => {
@@ -466,12 +464,13 @@ export function buildFoambush(ctx, m) {
   const G = new Grower(rng), vents = [], lobes = []
 
   if (kind === 'cushion') {
+    // Leaning stems start a little under the ground, so their open feet are buried.
     const nv = clamp(Math.round(g.arms ?? 7), 4, 10)
     lobes.push({ p: [0, H * 0.28 * foamK, 0], r: W * 0.68 * foamK, s: [1.1, 0.62, 1.02] })
     for (let i = 0; i < nv; i++) {
       const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.35) / nv)
       const tilt = 0.18 + q * 0.85, L = H * mix(0.66, 0.38, q) * rng.range(0.82, 1.12)
-      const l = G.limb([Math.cos(a) * r0 * q * 1.4, 0, Math.sin(a) * r0 * q * 1.4], outDir(a, tilt), L, { r0: r0 * (1.1 - q * 0.3), r1: r0 * 0.58, steps: 8, wander: 0.45, flare: 0.6 })
+      const l = G.limb([Math.cos(a) * r0 * q * 1.4, -r0 * Math.sin(tilt) * 1.3, Math.sin(a) * r0 * q * 1.4], outDir(a, tilt), L, { r0: r0 * (1.1 - q * 0.3), r1: r0 * 0.58, steps: 8, wander: 0.45, flare: 0.6 })
       const tip = l.nodes[l.nodes.length - 1]
       vents.push({ p: tip.p, dir: l.dir, r: tip.r * 1.15, flex: 0.2, phase: i / nv })
       lobes.push({ p: mad(tip.p, l.dir, -tip.r * 0.6), r: W * mix(0.42, 0.22, q) * foamK, s: [1.05, 0.72, 1.05] })
@@ -484,17 +483,20 @@ export function buildFoambush(ctx, m) {
       const l = G.limb([Math.cos(a) * q, 0, Math.sin(a) * q], norm([Math.cos(a) * 0.18 + ctx.drift[0] * 0.12, 1, Math.sin(a) * 0.18 + ctx.drift[2] * 0.12]), L, { r0: r0 * (i ? 0.85 : 1.15), r1: r0 * 0.68, steps: 9, wander: 0.32, flare: 0.8 })
       const tip = l.nodes[l.nodes.length - 1]
       vents.push({ p: tip.p, dir: l.dir, r: tip.r * 1.25, flex: 0.25, phase: i / nv })
-      // Blown foam plume drifting downwind from every chimney mouth.
+      // Blown foam plume drifting downwind from every chimney mouth: the first puff swallows the mouth, each next one
+      // grows out of the one before.
+      let at = tip.p, pr = 0
       for (let k = 0; k < 3; k++) {
-        const u = (k + 0.5) / 3, off = add(mad(tip.p, ctx.drift, W * 0.45 * u * foamK), [0, W * (0.12 + 0.1 * Math.sin(u * Math.PI)) * foamK, 0])
-        lobes.push({ p: off, r: W * mix(0.24, 0.34, u) * (1 - u * 0.32) * foamK, s: [1.15, 0.78, 0.95] })
+        const u = (k + 0.5) / 3, r = W * mix(0.22, 0.32, u) * (1 - u * 0.3) * foamK
+        at = k ? add(mad(at, norm([ctx.drift[0], 0, ctx.drift[2]]), (pr + r) * 0.55), [0, r * 0.25, 0]) : add(at, [0, r * 0.45, 0])
+        lobes.push({ p: at, r, s: [1.15, 0.78, 0.95] }); pr = r
       }
     }
   } else if (kind === 'shrub') {
     const nv = clamp(Math.round((g.arms ?? 7) * 0.7), 3, 6)
     for (let i = 0; i < nv; i++) {
       const a = a0 + i / nv * TAU + rng.range(-0.28, 0.28)
-      const main = G.limb([0, 0, 0], outDir(a, rng.range(0.3, 0.72)), H * rng.range(0.35, 0.58), { r0: r0 * 0.85, r1: r0 * 0.48, steps: 7, wander: 0.55, flare: 0.5, tip: false })
+      const lean = rng.range(0.3, 0.72), main = G.limb([0, -r0 * Math.sin(lean) * 1.1, 0], outDir(a, lean), H * rng.range(0.35, 0.58), { r0: r0 * 0.85, r1: r0 * 0.48, steps: 7, wander: 0.55, flare: 0.5, tip: false })
       const e = main.nodes[main.nodes.length - 1]
       for (let k = 0; k < 2; k++) {
         const a2 = a + (k ? 0.75 : -0.75) + rng.range(-0.2, 0.2)
@@ -507,7 +509,8 @@ export function buildFoambush(ctx, m) {
   } else {
     const nv = clamp(Math.round((g.arms ?? 6) * 0.85), 4, 8), Lr = W * 1.85, ca = Math.cos(a0), sa = Math.sin(a0)
     const runner = G.limb([-ca * Lr * 0.5, r0 * 0.6, -sa * Lr * 0.5], [ca, 0.08, sa], Lr, { r0: r0 * 1.05, r1: r0 * 0.72, steps: 14, wander: 0.35, tip: false })
-    for (const q of runner.nodes) q.p = [q.p[0], Math.max(r0 * 0.5, q.p[1] * 0.3 + r0 * 0.5), q.p[2]]
+    // It creeps along the ground and dives into it where it starts, so its open end is buried.
+    runner.nodes.forEach((q, i) => { q.p = [q.p[0], i ? Math.max(r0 * 0.5, q.p[1] * 0.3 + r0 * 0.5) : -r0 * 1.3, q.p[2]] })
     for (let i = 0; i < nv; i++) {
       const f = G.at(runner, mix(0.08, 0.92, i / Math.max(1, nv - 1))), tilt = rng.range(0.1, 0.55), az = a0 + i * 2.1
       const sh = G.limb(f.p, outDir(az, tilt), H * rng.range(0.18, 0.42), { r0: f.r * 0.78, r1: f.r * 0.55, steps: 6, wander: 0.35, depth: 1, from: f })
@@ -530,60 +533,99 @@ export function buildFoambush(ctx, m) {
   }
   for (const v of vents) ventNozzle(ctx, m, v.p, v.dir, v.r, v.r * 1.55, v.flex, v.phase)
 
-  // Porous solidified glassy pumice-foam mass built via implicit() with carved Voronoi foam cells.
-  const Rmax = Math.max(H * 0.1, ...lobes.map(b => b.r))
+  // Porous glassy pumice foam. It is blown from the vents, so it breathes away from them: each point swells from halfway
+  // to the nearest stem and sways with that stem, so the nozzles never shift inside it.
+  const Rmax = Math.max(H * 0.1, ...lobes.map(b => b.r)), cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 10 : ctx.detail > 0.35 ? 7.5 : 5)), far = Rmax * 0.25 + cell * 2
+  // Far from the skin the pits cannot change which side a point is on, so the noise is only paid for near it.
   const foamBody = blob(lobes, 0.62, (d, x, y, z) => {
+    if (Math.abs(d) > far) return d
     const sc = Rmax * 0.48, [c1, c2] = cells(x / sc + o, y / sc, z / sc)
     const pit = smooth(0.45, 0.14, c1) * Rmax * 0.14
     const web = smooth(0.15, 0, c2 - c1) * Rmax * 0.045
     return d + pit - web + Rmax * 0.045 * fbm(x / Rmax * 3 + o, y / Rmax * 3, z / Rmax * 3, 2)
   })
-  const cell = Math.max(H * 0.012, Rmax / (ctx.detail > 0.65 ? 11.5 : ctx.detail > 0.35 ? 8 : 5))
+  // Nearest point of the vent skeleton, and the stems' sway rhythm blended by nearness.
+  const segs = sk.limbs.flatMap(l => l.nodes.slice(1).map((n, k) => { const a = l.nodes[k].p, d = sub(n.p, a); return { a, d, l2: Math.max(1e-12, dot(d, d)), flex: (l.nodes[k].flex + n.flex) / 2, phase: (l.nodes[k].phase + n.phase) / 2 } }))
+  const skel = ([x, y, z]) => {
+    let d = 1e9, bx = 0, by = 0, bz = 0, wf = 0, wp = 0, ws = 0
+    for (const g of segs) {
+      const t = clamp(((x - g.a[0]) * g.d[0] + (y - g.a[1]) * g.d[1] + (z - g.a[2]) * g.d[2]) / g.l2), px = g.a[0] + g.d[0] * t, py = g.a[1] + g.d[1] * t, pz = g.a[2] + g.d[2] * t
+      const e = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2, w = 1 / (1e-8 + e)
+      if (e < d) { d = e; bx = px; by = py; bz = pz }
+      wf += w * g.flex; wp += w * g.phase; ws += w
+    }
+    return { p: [bx, by, bz], flex: wf / ws, phase: wp / ws }
+  }
+  const skin = []
   implicit(m.at(), {
     ...foamBody, cell,
-    write(x, y, z, nx, ny) {
-      const sc = Rmax * 0.48, [c1, c2] = cells(x / sc + o, y / sc, z / sc), t = clamp(y / H)
+    write(x, y, z, nx, ny, nz) {
+      const sc = Rmax * 0.48, [c1, c2] = cells(x / sc + o, y / sc, z / sc), t = clamp(y / H), k = skel([x, y, z])
       const pit = smooth(0.42, 0.12, c1), wall = smooth(0.18, 0, c2 - c1)
       const n = fbm(x / Rmax * 3 + o, y / Rmax * 3, z / Rmax * 3, 2)
       const foamCol = mixc(mixc(pal.discAt(clamp(0.45 + t * 0.4 + n * 0.25)), pal.rim, 0.45 + wall * 0.4), pal.throat, pit * 0.55)
-      m.root([x * 0.6, Math.max(0, y * 0.5), z * 0.6], UP, true).bind(t * 0.22, 0.3).flex(0)
+      const piv = lerp([x, y, z], k.p, 0.5)
+      skin.push({ p: [x, y, z], n: [nx, ny, nz], piv, flex: k.flex, phase: k.phase })
+      m.root(piv, UP, false).bind(k.flex, k.phase).flex(0)
         .skin(0.18 + wall * 0.16, 0.72 + wall * 0.2, 0.28)
         .ink(ctx.mark(foamCol, [x, y, z], t), ctx.ground([x, y, z]) * (0.5 + 0.5 * smooth(-0.6, 0.7, ny)) * (1 - pit * 0.45))
         .glow(pal.glow, pit * pit * smooth(0.12, 0.55, t) * 0.55 * ctx.lit)
     },
   })
 
-  // Fresh brittle frosted-glass blisters blown out of every vent nozzle + micro-froth crusts.
-  const nb = ctx.count(clamp(Math.round(g.blisters ?? 34), 14, 54)), spec = iridRamp(ctx, 'foam-irid', 75)
-  const blisterPts = []
-  for (let i = 0; i < nb; i++) {
-    const v = vents[i % vents.length], bigOne = i < vents.length * 2
-    const d = norm(add(add(v.dir, mul(rng.dir(), bigOne ? 0.55 : 0.95)), mul(ctx.drift, 0.35)))
-    const br = (bigOne ? v.r * rng.range(1.1, 2.2) : v.r * rng.range(0.42, 1.15)) * foamK
-    const distOut = bigOne ? v.r * rng.range(1.2, 2.6) : v.r * rng.range(0.9, 3.6)
-    let bp = mad(v.p, d, distOut)
-    if (bp[1] < br * 0.9 + H * 0.015) bp = [bp[0], br * 0.9 + H * 0.015, bp[2]]
-    blisterPts.push(bp)
-    m.at().bind(v.flex, v.phase)
-    bubble(ctx, m, bp, br, d, {
-      tone: rng.range(0.55, 0.9), soft: rng.range(0.56, 0.74), pearl: 0.42, dent: 0.1,
-      stretch: rng.range(0.92, 1.15), seed: i * 0.81 + o, glow: bigOne ? 0.16 : 0.06,
-      core: bigOne && rng.chance(0.35) ? 'yolk' : 'none', phase: v.phase + i * 0.05, sway: 0.02, spec, from: v.p,
+  // Frosted glass blisters sitting on the foam, crowding towards the vents. Each rides the foam where it sits and beats
+  // about that spot, so it is kept clear of the other blisters and of the stems.
+  const nb = ctx.count(clamp(Math.round(g.blisters ?? 34), 14, 54)), spec = iridRamp(ctx, 'foam-irid', 75), gap = H * 0.012
+  const tops = skin.filter(q => q.n[1] > -0.2 && q.p[1] > H * 0.04), placed = [], mouth = q => Math.min(...vents.map(v => dist(v.p, q)))
+  for (let i = 0; i < nb && tops.length; i++) {
+    let best = null, score = -1e9
+    for (let tries = 0; tries < 16; tries++) {
+      const s0 = tops[Math.floor(rng.next() * tops.length)], near = mouth(s0.p)
+      const r = clamp(W * mix(0.16, 0.05, Math.min(1, near / (W * 0.8))) * rng.range(0.7, 1.25) * foamK, H * 0.012, H * 0.09)
+      const dent = rng.range(0.08, 0.16), stretch = rng.range(0.92, 1.12), foot = r * (1 - dent) * stretch, reach = r * Math.max(1, stretch)
+      const dir = norm(add(s0.n, [ctx.drift[0] * 0.3, 0.4, ctx.drift[2] * 0.3])), seat = mad(s0.p, s0.n, -Math.min(cell * 0.25, H * 0.008)), c = mad(seat, dir, foot)
+      if (foamBody.f(...c) < foot * 0.92 || limbGap(c, sk.limbs) < reach + gap || vents.some(v => dist(mad(v.p, v.dir, v.r * 0.8), c) < reach + v.r * 1.7 + gap)) continue
+      // It touches the foam only at its seat: the foam stays clear of its waist all round.
+      const fx = perp(dir), fz = cross(dir, fx)
+      if ([0, 1, 2, 3, 4, 5].some(k => foamBody.f(...add(c, add(mul(fx, Math.cos(k * 1.047) * reach), mul(fz, Math.sin(k * 1.047) * reach)))) < gap)) continue
+      if (placed.some(b => dist(b.c, c) < b.reach + reach + gap)) continue
+      const sc = -near / W + rng.next() * 0.6
+      if (sc > score) { score = sc; best = { c, r, dir, seat, dent, stretch, reach } }
+    }
+    if (!best) continue
+    placed.push(best)
+    m.at().bind(0.2, 0)
+    bubble(ctx, m, best.c, best.r, best.dir, {
+      tone: rng.range(0.55, 0.9), soft: rng.range(0.56, 0.74), pearl: 0.42, dent: best.dent, stretch: best.stretch,
+      seed: i * 0.81 + o, glow: best.r > W * 0.08 ? 0.16 : 0.06, core: best.r > W * 0.08 && rng.chance(0.35) ? 'yolk' : 'none',
+      phase: i * 0.05, sway: 0.02, spec, seat: best.seat,
     })
   }
 
-  // Fragile dry spun-glass threads bridging between blown blisters.
-  const nth = ctx.count(Math.min(18, blisterPts.length))
-  for (let i = 0; i < nth && blisterPts.length > 2; i++) {
-    const a = blisterPts[i % blisterPts.length], b = blisterPts[(i * 3 + 1) % blisterPts.length]
-    const d = dist(a, b)
-    if (d < H * 0.05 || d > H * 0.45) continue
-    const mid = add(lerp(a, b, 0.5), [0, -d * 0.14, 0])
-    m.at().bind(0.2, i / nth)
-    tube(m, cleanPath(curve([a, [mid[0], Math.max(H * 0.02, mid[1]), mid[2]], b], ctx.k(8, 4))), {
-      sides: 4, cap: 'none', radius: t => H * 0.0022 * (1.3 - 0.6 * Math.sin(Math.PI * t)),
+  // Fragile spun-glass threads strung from foam to foam. Each end moves with the foam it leaves, and everything between
+  // follows the two ends, so a thread stretches with the breathing foam and never pulls free.
+  const nth = ctx.count(14)
+  for (let i = 0, tries = 0; i < nth && tries < nth * 10 && skin.length > 2; tries++) {
+    const A = tops[Math.floor(rng.next() * tops.length)], B = tops[Math.floor(rng.next() * tops.length)], d = dist(A.p, B.p)
+    if (d < H * 0.08 || d > H * 0.45) continue
+    const mid = add(lerp(A.p, B.p, 0.5), [0, -d * 0.12, 0])
+    const path = cleanPath(curve([A.p, [mid[0], Math.max(H * 0.03, mid[1]), mid[2]], B.p], ctx.k(10, 5)))
+    const inner = path.slice(2, -2)
+    if (inner.some(q => foamBody.f(...q) < H * 0.01 || placed.some(b => dist(b.c, q) < b.reach + H * 0.006))) continue
+    const qa = sub(A.p, A.piv), qb = sub(B.p, B.piv), from = m.n
+    m.at().bind(A.flex, A.phase)
+    tube(m, path, {
+      keepRoot: true, sides: 4, cap: 'round', radius: t => H * 0.0022 * (1.3 - 0.6 * Math.sin(Math.PI * t)),
       paint: t => m.flex(d * 0.05, Math.sin(Math.PI * t), i / nth).skin(0.65, 0.95, 0.45).ink(pal.thread, 0.9).glow(pal.glow, 0.12 * ctx.lit),
     })
+    // Each ring takes its pivot so that its offset from it blends the two ends' offsets, and the two ends' rhythm.
+    for (let v = from; v < m.n; v++) {
+      const p = [m.posA[v * 3], m.posA[v * 3 + 1], m.posA[v * 3 + 2]], ab = sub(B.p, A.p), t = clamp(dot(sub(p, A.p), ab) / Math.max(1e-12, dot(ab, ab)))
+      const piv = sub(p, lerp(qa, qb, t)), j = v * 7
+      m.rootA[j] = piv[0]; m.rootA[j + 1] = piv[1]; m.rootA[j + 2] = piv[2]; m.rootA[j + 3] = 0; m.rootA[j + 4] = 1; m.rootA[j + 5] = 0; m.rootA[j + 6] = 0
+      m.bindA[v * 4] = mix(A.flex, B.flex, t); m.bindA[v * 4 + 1] = mix(A.phase, B.phase, t)
+    }
+    i++
   }
   m.at()
 }
