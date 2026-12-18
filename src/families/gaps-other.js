@@ -79,7 +79,7 @@ defineFamily({
   nouns: ['wrack', 'blister', 'strap', 'rockweed', 'frond', 'ribbon'],
   genes: {
     arms: [3, 7], spread: [0.4, 0.95],
-    width: [0.04, 0.07, 0.055, 'Ribbon width', 'shape'],
+    width: [0.052, 0.085, 0.068, 'Ribbon width', 'shape'],
     restless: [0.45, 1.2], wave: [0.35, 0.85], breath: [0.15, 0.55], beat: [0.1, 0.4], tempo: [0.15, 0.4],
     run: [0.35, 0.8], dots: [0.2, 0.65], spark: [0.15, 0.55], signal: [0.15, 0.4], shy: [0.2, 0.8],
   },
@@ -140,7 +140,7 @@ defineFamily({
   earth: ['strawberries'], echo: 'strawberries and runner berries',
   about: 'Low rosettes of deeply notched three-part leaves sending glowing arching runners across earth and stone to root daughter tufts. Starry white blossoms share the patch with hanging heart-cone berries studded in luminous golden seed pearls.',
   height: [0.35, 0.85], skins: { plain: 3, spotted: 2, mottled: 1 }, palettes: RICH,
-  roots: { web: 2, sprawl: 1, none: 2 },
+  roots: { web: 1, none: 3 },
   nouns: ['berry', 'runner', 'patch', 'tuft', 'crown', 'pip'],
   genes: {
     spread: [0.55, 1],
@@ -240,7 +240,7 @@ defineFamily({
   earth: ['asparagus-shoots'], echo: 'asparagus and edible shoots',
   about: 'Stout fleshy spears thrusting straight from a mossy rhizome crown, clad in staggered triangular scales and tight imbricated tip cones before mature shoots burst aloft into misty clouds of glowing feathery needles.',
   height: [0.6, 1.8], skins: { plain: 3, banded: 2, mottled: 1 }, palettes: RICH,
-  roots: { web: 2, sprawl: 1, none: 2 },
+  roots: { web: 2, none: 3 },
   nouns: ['spear', 'shoot', 'plume', 'lance', 'ferntip', 'bundle'],
   genes: {
     girth: [0.018, 0.038], arms: [6, 14], spread: [0.45, 0.95],
@@ -335,7 +335,7 @@ defineFamily({
   earth: ['sugarcane'], echo: 'sugarcane and sweet sorghum',
   about: 'Towering solid barrel-internode jointed canes encircled by glowing pale waxy node collars, alternating eye-buds and crystal sap clusters, exploding aloft into sweeping arching blade-fans and silvery feathery arrow plumes.',
   height: [2.2, 5.2], skins: { plain: 3, banded: 2, mottled: 1 }, palettes: RICH,
-  roots: { sprawl: 2, web: 2, none: 1 },
+  roots: { web: 2, none: 3 },
   nouns: ['cane', 'stool', 'arrow', 'stalk', 'plume', 'stand'],
   genes: {
     girth: [0.022, 0.046], spread: [0.45, 0.95],

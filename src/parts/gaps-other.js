@@ -4,6 +4,8 @@
 import { add, clamp, cross, curve, dist, dot, frame, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm, noise } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { Grower } from '../core/skeleton.js'
+import { limbTube } from './stems.js'
 import { deepRoots, ROOTS } from './roots.js'
 import { ride } from './ride.js'
 
@@ -19,6 +21,81 @@ export const hash2 = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul
 export function safeFrame(o, y = UP, hint = null) {
   const yl = len(y), yy = yl > 1e-6 ? mul(y, 1 / yl) : UP
   return frame(o, yy, hint)
+}
+
+/**
+ * Right-handed leaf/blade frame along +y = dir, with +x horizontal sideways and +z facing upward/inward.
+ * Unlike safeFrame(o, dir, UP) (which puts +x upward!), this ensures leaf width is horizontal,
+ * +z cups upward toward the sky, and -z arches/droops naturally downward with gravity.
+ */
+export function leafFrame(o, dir, upHint = UP) {
+  const y = len(dir) > 1e-6 ? norm(dir) : UP
+  const u = len(upHint) > 1e-6 ? norm(upHint) : UP
+  let x = cross(y, u)
+  if (len(x) < 1e-5) x = perp(y)
+  else x = norm(x)
+  return { o, x, y, z: cross(x, y) }
+}
+
+/**
+ * Grow a branching woody skeleton with Grower (always calls .done()).
+ * trunks: [{ p, dir, L, r0, tiers, startDepth, from }].
+ */
+export function growTree(rng, g, trunks, {
+  kids = 3, kidScale = 0.72, rDecay = 0.64, spread = 0.75,
+  wander = 0.28, rise = 0.22, flare = 0.55, steps = 8, flatAxis = null,
+} = {}) {
+  const G = new Grower(rng, g)
+  const branch = (start, dir, L, r0, level, maxLevel, from) => {
+    const last = level >= maxLevel
+    const r1 = r0 * (last ? 0.34 : rDecay)
+    const st = Math.max(4, Math.round(steps * (level === 0 ? 1.25 : 0.85)))
+    const limb = G.limb(start, dir, L, {
+      r0, r1, steps: st, wander: wander * (level ? 1.15 : 0.75),
+      rise: typeof rise === 'function' ? rise(level) : rise,
+      depth: level, from, tip: last, flare: level === 0 ? flare : 0,
+    })
+    if (last) return
+    const end = limb.nodes[limb.nodes.length - 1]
+    const n = typeof kids === 'function' ? kids(level) : (level === 0 ? kids : Math.max(2, kids - (rng.chance(0.32) ? 1 : 0)))
+    const a0 = rng.range(0, TAU)
+    let ax = flatAxis ? sub(flatAxis, mul(limb.dir, dot(flatAxis, limb.dir))) : perp(limb.dir)
+    ax = len(ax) > 1e-4 ? norm(ax) : perp(limb.dir)
+    const az = cross(limb.dir, ax)
+    for (let i = 0; i < n; i++) {
+      let side
+      if (flatAxis) {
+        const sgn = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2
+        side = norm(add(mul(ax, sgn), mul(az, rng.range(-0.18, 0.18))))
+      } else {
+        const azA = a0 + i / n * TAU + rng.range(-0.3, 0.3)
+        side = norm(add(mul(ax, Math.cos(azA)), mul(az, Math.sin(azA))))
+      }
+      const tilt = mix(0.38, 0.92, clamp(spread)) * rng.range(0.76, 1.14)
+      let nd = norm(add(mul(limb.dir, Math.cos(tilt)), mul(side, Math.sin(tilt))))
+      if (nd[1] < -0.05) nd = norm([nd[0], -0.05, nd[2]])
+      const nL = L * kidScale * rng.range(0.82, 1.16)
+      const join = end.p[1] > r1 * 2 ? mad(end.p, limb.dir, -r1 * 0.45) : end.p
+      branch(join, nd, nL, r1 * rng.range(0.84, 0.96), level + 1, maxLevel, end)
+    }
+  }
+  for (const tr of trunks) {
+    branch(tr.p ?? [0, 0, 0], tr.dir ?? UP, tr.L, tr.r0, tr.startDepth ?? 0, tr.tiers ?? 2, tr.from)
+  }
+  return G.done()
+}
+
+/** Render every limb of a Grower skeleton as bark tubes (part=0) with sealed trunk bases. */
+export function woodLimbs(ctx, m, sk, { sides0 = 9, sides1 = 6, ribs = 0, ribDepth = 0.08, gloss = 0.38, soft = 0.22, dark = 1 } = {}) {
+  m.at().skin(soft, gloss)
+  for (const limb of sk.limbs) {
+    const tri = m.solid.length
+    const sec = limb.depth === 0 && ribs ? a => 1 - ribDepth * Math.abs(Math.cos(a * ribs * 0.5)) ** 2 : undefined
+    const col = dark === 1 ? undefined : (t, T) => tint(ctx.pal.stemAt(T), dark)
+    limbTube(ctx, m, limb, { sides: limb.depth === 0 ? sides0 : sides1, section: sec, color: col })
+    if (limb.depth === 0) seal(m, tri)
+  }
+  m.at()
 }
 
 /** Drop near-duplicate consecutive points so frames() and tube() never produce degenerate normals. */
@@ -68,6 +145,7 @@ export const foot = (r, p = [0, 0, 0]) => ({
 /** Stock roots re-pivoted onto the ground as stems (part=0), so they breathe with the plant without tearing apart. */
 export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
   const from = m.n, c = ctx.fork(label), kind = ctx.genome.roots
+  if (!ROOTS[kind]) return
   m.at().flex(0).glow()
   ROOTS[kind]({ ...c, g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * share)) } }, m, sk)
   if (ctx.g.deep) deepRoots(ctx.fork('deep' + label), m.at().flex(0).glow(), sk)
@@ -210,7 +288,7 @@ export function growCurve(rng, base, dir, L, { goal = UP, pull = 1.2, wander = 0
  */
 export function rockMound(ctx, m, center, rx, ry, rz, { seed = 0, dark = 0.45, tintCol = null, glow = 0 } = {}) {
   const { pal } = ctx, nu = ctx.k(24, 10), nv = ctx.k(12, 6), baseCol = tintCol ?? mixc([0.11, 0.1, 0.095], pal.base, 0.45)
-  const sink = ry * 0.14
+  const sink = Math.min(ry * 0.025, 0.004)
   const pt = (u, v) => {
     const a = u * TAU, b = v * Math.PI * 0.5 // dome from base edge (b=0) to crest (b=PI/2)
     const n = 1 + 0.18 * fbm(Math.cos(a) * 2.1 + seed, Math.sin(b) * 2.1, Math.sin(a) * 2.1, 3) + 0.07 * Math.sin(a * 5 + seed)

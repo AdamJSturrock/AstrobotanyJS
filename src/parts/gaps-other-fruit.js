@@ -4,12 +4,10 @@
 import { add, clamp, cross, curve, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { Grower } from '../core/skeleton.js'
-import { limbTube } from './stems.js'
 import {
   atPath, calyxCup, cleanPath, closedBlob, even, foot, glassTube, groundRoots,
-  growCurve, holdPivot, leafBlade, level, liftY, mixc, outDir, rockMound,
-  safeFrame, seal, stalk, starFlower, tint, UP,
+  growCurve, growTree, holdPivot, leafBlade, leafFrame, level, liftY, mixc, outDir, rockMound,
+  safeFrame, seal, stalk, starFlower, tint, UP, woodLimbs,
 } from './gaps-other.js'
 
 // ---------------------------------------------------------------------------
@@ -19,19 +17,19 @@ import {
 
 /** One unmistakable three-part serrated strawberry leaf mounted cleanly at a petiole tip. */
 function trifoliateLeaf(ctx, m, base, dir, L, flex, ph) {
-  const { pal } = ctx, f = safeFrame(base, dir, UP)
+  const { pal } = ctx, f = leafFrame(base, dir)
   m.at().bind(flex, ph)
   holdPivot(m, base, f.y, () => {
     const specs = [
-      { ang: 0, sL: 1.0, sW: 0.72, tilt: 0.2 },
-      { ang: 1.05, sL: 0.84, sW: 0.64, tilt: 0.28 },
-      { ang: -1.05, sL: 0.84, sW: 0.64, tilt: 0.28 },
+      { ang: 0, sL: 1.0, sW: 0.74, tilt: 0.16 },
+      { ang: 1.08, sL: 0.86, sW: 0.66, tilt: 0.22 },
+      { ang: -1.08, sL: 0.86, sW: 0.66, tilt: 0.22 },
     ]
     for (const sp of specs) {
       const ld = norm(add(mul(f.y, Math.cos(sp.ang)), add(mul(f.x, Math.sin(sp.ang)), mul(f.z, -sp.tilt))))
-      const lf = safeFrame(mad(base, ld, -L * 0.04), ld, cross(ld, f.z))
+      const lf = leafFrame(mad(base, ld, -L * 0.04), ld, f.z)
       leafBlade(ctx, m, lf, L * sp.sL, L * sp.sW, {
-        shape: 'ovate', serr: 0.24, teeth: 8, cup: 0.24, curl: 0.28, quilt: 0.35,
+        shape: 'ovate', serr: 0.24, teeth: 8, cup: 0.22, curl: 0.24, quilt: 0.35,
         gloss: 0.62, soft: 0.58, veinGlow: 0.2, edgeGlow: 0.12, flex: 0.14, phase: ph,
         nu: 5, nv: 7, keepPivot: true,
         colorAt: (u, v, ax) => pal.leafAt(clamp(0.14 + v * 0.42 + ax * 0.14)),
@@ -159,17 +157,17 @@ export function buildRunnerberry(ctx, m) {
   const bScale = clamp(g.berries ?? 1, 0.65, 1.4), tufts = [], links = []
 
   if (plan === 'cascade') {
-    const rock = rockMound(ctx, m, [0, 0, 0], H * 0.26, H * 0.34, H * 0.24, { seed: a0, dark: 0.42 })
+    const rock = rockMound(ctx, m, [0, 0, 0], H * 0.34, H * 0.21, H * 0.3, { seed: a0, dark: 0.42 })
     const crownSpot = rock.topAt(a0, 0.08)
-    tufts.push({ c: crownSpot.p, s: 1.05, leaves: 9, berries: Math.round(6 * bScale), flowers: 4, floorY: crownSpot.p[1] - H * 0.16 })
+    tufts.push({ c: crownSpot.p, s: 1.05, leaves: 9, berries: Math.round(6 * bScale), flowers: 4, floorY: crownSpot.p[1] - H * 0.14 })
     const nRun = rng.int(3, 4)
     for (let i = 0; i < nRun; i++) {
-      const a = a0 + i / nRun * TAU + rng.range(-0.22, 0.22), d = H * 0.44 * spread
+      const a = a0 + i / nRun * TAU + rng.range(-0.22, 0.22), d = H * 0.48 * spread
       tufts.push({ c: [Math.cos(a) * d, 0, Math.sin(a) * d], s: rng.range(0.55, 0.72), leaves: 5, berries: Math.round(2.5 * bScale), flowers: 1, floorY: 0 })
-      links.push([0, tufts.length - 1, rock.topAt(a, 0.72).p])
+      links.push([0, tufts.length - 1, rock.topAt(a, 0.76).p])
     }
   } else if (plan === 'mound') {
-    groundRoots(ctx, m, foot(H * 0.14))
+    groundRoots(ctx, m, foot(H * 0.08), { share: 0.45 })
     tufts.push({ c: [0, 0, 0], s: 1.24, leaves: 13, berries: Math.round(9 * bScale), flowers: 5, floorY: 0 })
     for (let i = 0; i < 2; i++) {
       const a = a0 + i * Math.PI + rng.range(-0.4, 0.4), d = H * 0.46 * spread
@@ -183,9 +181,9 @@ export function buildRunnerberry(ctx, m) {
       tufts.push({ c: [Math.cos(a) * rR, 0, Math.sin(a) * rR], s, leaves: i === 0 ? 8 : 6, berries: Math.round((i === 0 ? 4 : 3) * bScale), flowers: 2, floorY: 0 })
       links.push([i, (i + 1) % n, null])
     }
-    groundRoots(ctx, m, foot(H * 0.1, tufts[0].c), { label: 'r0', share: 0.6 })
+    groundRoots(ctx, m, foot(H * 0.07, tufts[0].c), { label: 'r0', share: 0.4 })
   } else {
-    groundRoots(ctx, m, foot(H * 0.12))
+    groundRoots(ctx, m, foot(H * 0.08), { share: 0.45 })
     tufts.push({ c: [0, 0, 0], s: 1.08, leaves: 10, berries: Math.round(6 * bScale), flowers: 4, floorY: 0 })
     const nKids = rng.int(3, 4)
     for (let i = 0; i < nKids; i++) {
@@ -273,10 +271,10 @@ function pineappleHead(ctx, m, base, axis, L, R, { crownScale = 1, flex = 0.16, 
     })
 
     // 2. Real 3D Fibonacci-spiral hexagonal diamond scales + upturned bract lips packing the whole barrel!
-    const nScales = ctx.count(58)
+    const nScales = ctx.count(64)
     for (let i = 0; i < nScales; i++) {
       const t = mix(0.09, 0.91, (i + 0.5) / nScales), a = i * GOLDEN + seed
-      const r0 = profR(t) * 0.9, scR = R * mix(0.24, 0.21, Math.abs(t - 0.5)) * 1.15
+      const r0 = profR(t) * 0.9, scR = R * mix(0.25, 0.22, Math.abs(t - 0.5)) * 1.22
       const loc = [Math.cos(a) * r0, t * L, Math.sin(a) * r0]
       const wp = add(base, add(mul(f.x, loc[0]), add(mul(f.y, loc[1]), mul(f.z, loc[2]))))
       const out = norm(add(mul(f.x, Math.cos(a)), add(mul(f.z, Math.sin(a)), mul(f.y, (0.5 - t) * 0.25))))
@@ -307,10 +305,10 @@ function pineappleHead(ctx, m, base, axis, L, R, { crownScale = 1, flex = 0.16, 
     }
 
     // 3. Signature upright leafy pineapple crown rosette rooted seamlessly into the fruit summit!
-    const crownBase = mad(base, f.y, L * 0.94), nC = ctx.count(22)
+    const crownBase = mad(base, f.y, L * 0.94), nC = ctx.count(24)
     for (let i = 0; i < nC; i++) {
       const q = (i + 0.5) / nC, a = i * GOLDEN + seed + 1.1
-      const tilt = mix(0.1, 1.05, q), cL = L * mix(0.68, 0.34, q) * crownScale * rng.range(0.9, 1.1)
+      const tilt = mix(0.12, 1.24, q), cL = L * mix(0.72, 0.38, q) * crownScale * rng.range(0.9, 1.1)
       const rad = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a)))
       const cDir = norm(add(mul(f.y, Math.cos(tilt)), mul(rad, Math.sin(tilt))))
       const cBase = add(crownBase, mul(rad, R * 0.22 * q))
@@ -410,17 +408,19 @@ export function buildScalecrown(ctx, m) {
 // ---------------------------------------------------------------------------
 
 /** One pomegranate fruit with crisp 6-point tubular calyx crown; optionally split wide with glowing ruby arils! */
-function pomegranateFruit(ctx, m, base, hangDir, R, { split = true, winged = false, flex = 0.2, ph = 0, seed = 0 } = {}) {
-  const { pal, lit } = ctx, f = safeFrame(base, hangDir) // +y points down toward the calyx crown nose
-  const nu = ctx.k(20, 10), nv = ctx.k(13, 7)
-  const splitA = seed // angular direction of the dramatic burst cleft
+function pomegranateFruit(ctx, m, base, hangDir, R, { split = true, winged = false, faceDir = null, flex = 0.2, ph = 0, seed = 0 } = {}) {
+  const { pal, lit } = ctx
+  // Align +f.x along faceDir so split jewel chambers open cleanly outward toward the viewer!
+  const f = safeFrame(base, hangDir, faceDir ?? [Math.cos(seed), 0, Math.sin(seed)])
+  const nu = ctx.k(22, 10), nv = ctx.k(14, 7)
+  const splitA = 0 // faces +f.x (outward!)
 
   // Smooth wedge cleft mask on one side of the fruit (continuous closed surface => 100% outward normals!).
   const cleftAt = (a, b) => {
     if (!split) return 0
     const da = Math.abs(Math.atan2(Math.sin(a - splitA), Math.cos(a - splitA)))
-    const lat = smooth(0.32, 0.72, b / Math.PI) * smooth(0.92, 0.62, b / Math.PI)
-    return smooth(0.92, 0.26, da) * lat
+    const lat = smooth(0.28, 0.68, b / Math.PI) * smooth(0.92, 0.6, b / Math.PI)
+    return smooth(0.98, 0.24, da) * lat
   }
 
   m.at().bind(flex, ph)
@@ -473,24 +473,25 @@ function pomegranateFruit(ctx, m, base, hangDir, R, { split = true, winged = fal
 
     // 3. Gleaming faceted glowing ruby jewel-aril seeds packed tightly into the split chamber pocket (embedded — zero floating!).
     if (split) {
-      const nArils = ctx.count(20)
+      const nArils = ctx.count(26)
       for (let i = 0; i < nArils; i++) {
-        const q = (i + 0.5) / nArils, row = Math.floor(q * 4), col = (i * GOLDEN) % 1
-        const a = splitA + (col - 0.5) * 1.05, b = mix(0.38, 0.82, (row + 0.45) / 4.2) * Math.PI
+        const q = (i + 0.5) / nArils, row = Math.floor(q * 5), col = (i * GOLDEN) % 1
+        const a = splitA + (col - 0.5) * 1.15, b = mix(0.34, 0.84, (row + 0.45) / 5.2) * Math.PI
         const sb = Math.sin(b), cb = Math.cos(b), cleft = cleftAt(a, b)
-        if (cleft < 0.22) continue
-        const rWall = R * sb * (1 - cleft * 0.44)
+        if (cleft < 0.2) continue
+        const wings = winged ? 1 + 0.32 * Math.abs(Math.cos(a * 2.5)) ** 3 * sb : 1 + 0.055 * Math.cos(a * 6 + seed) * sb
+        const rWall = R * sb * wings * (1 - cleft * 0.44)
         const loc = [Math.cos(a) * rWall, (1 - cb) * 0.5 * R * 1.92, Math.sin(a) * rWall]
         const out = norm([Math.cos(a), -cb * 0.25, Math.sin(a)])
-        const arR = R * mix(0.145, 0.11, Math.abs(col - 0.5) * 1.6)
-        // Embed base of each faceted jewel directly inside the chamber wall.
+        const arR = R * mix(0.155, 0.115, Math.abs(col - 0.5) * 1.5)
+        // Embed base of each faceted jewel deeply inside the chamber wall (zero floating).
         const wp = add(base, add(mul(f.x, loc[0]), add(mul(f.y, loc[1]), mul(f.z, loc[2]))))
         const wOut = norm(add(mul(f.x, out[0]), add(mul(f.y, out[1]), mul(f.z, out[2]))))
-        m.f = safeFrame(mad(wp, wOut, -arR * 0.28), wOut, f.y); m.k = 1
-        closedBlob(m, 5, 3, (aa, bb, dx, dy, dz) => [dx * arR * 0.92, (dy + 1) * arR * 0.72, dz * arR * 0.82], {
-          paint: (uu, vv) => m.flex(0).skin(0.78, 0.98, 0.32)
+        m.f = safeFrame(mad(wp, wOut, -arR * 0.45), wOut, f.y); m.k = 1
+        closedBlob(m, 5, 3, (aa, bb, dx, dy, dz) => [dx * arR * 0.94, (dy + 1) * arR * 0.76, dz * arR * 0.84], {
+          paint: (uu, vv) => m.flex(0).skin(0.78, 0.98, 0.34)
             .ink(mixc(pal.discAt(0.75 + vv * 0.25), pal.tip, vv * 0.35), 0.85 + 0.15 * vv)
-            .glow(vv > 0.5 ? pal.glow2 : pal.glow, (0.45 + 0.55 * vv) * lit),
+            .glow(vv > 0.45 ? pal.glow2 : pal.glow, (0.5 + 0.5 * vv) * lit),
         })
       }
     }
@@ -528,47 +529,46 @@ function pomegranateBloom(ctx, m, base, dir, R, flex, ph) {
 export function buildJewelrind(ctx, m) {
   const { rng, g, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ shrub: 3, bonsai: 2.5, bough: 2.5, starfruit: 2.2 }))
-  const a0 = rng.range(0, TAU), winged = plan === 'starfruit', splitRate = clamp(g.split ?? 0.65, 0.3, 1)
+  const a0 = rng.range(0, TAU), winged = plan === 'starfruit', splitRate = clamp(g.split ?? 0.65, 0.35, 1)
   const r0 = clamp(H * (g.girth ?? 0.042), H * 0.025, H * 0.068), spread = mix(0.55, 1.05, g.spread ?? 0.65)
 
-  // Grow gnarled woody orchard pomegranate framework (part=0 via limbTube).
-  const gr = new Grower(rng, H, {
-    goal: plan === 'bonsai' ? norm([Math.cos(a0) * 0.55, 0.85, Math.sin(a0) * 0.55]) : UP,
-    pull: plan === 'bonsai' ? 0.55 : 0.72,
-    wander: plan === 'bonsai' ? 0.48 : 0.34,
-    spread: spread * 0.85,
-    taper: 0.66,
-    droop: 0.22,
-    flexMax: 0.32,
-  })
+  // Grow gnarled woody orchard pomegranate framework (part=0 via growTree + woodLimbs).
   const nTrunks = plan === 'bonsai' ? 1 : plan === 'bough' ? 2 : rng.int(3, 4)
+  const trunks = []
   for (let i = 0; i < nTrunks; i++) {
     const a = a0 + i / nTrunks * TAU + rng.range(-0.25, 0.25)
     const dir = plan === 'bonsai'
-      ? norm([Math.cos(a0) * 0.45, 0.9, Math.sin(a0) * 0.45])
-      : norm([Math.cos(a) * (0.24 + (nTrunks > 1 ? 0.22 : 0)) * spread, 1, Math.sin(a) * (0.24 + (nTrunks > 1 ? 0.22 : 0)) * spread])
-    const tL = H * (plan === 'bonsai' ? 0.55 : plan === 'bough' ? 0.48 : 0.34) * rng.range(0.85, 1.12)
-    gr.limb([Math.cos(a) * r0 * (nTrunks > 1 ? 0.8 : 0), 0, Math.sin(a) * r0 * (nTrunks > 1 ? 0.8 : 0)], dir, tL, r0 * (i === 0 ? 1.1 : 0.8), 2, 0, {
-      kids: plan === 'bonsai' ? 3 : 2, kidScale: 0.68,
+      ? norm([Math.cos(a0) * 0.42, 0.9, Math.sin(a0) * 0.42])
+      : norm([Math.cos(a) * (0.22 + (nTrunks > 1 ? 0.24 : 0)) * spread, 1, Math.sin(a) * (0.22 + (nTrunks > 1 ? 0.24 : 0)) * spread])
+    const tL = H * (plan === 'bonsai' ? 0.46 : plan === 'bough' ? 0.44 : 0.34) * rng.range(0.86, 1.12)
+    trunks.push({
+      p: [Math.cos(a) * r0 * (nTrunks > 1 ? 0.85 : 0), 0, Math.sin(a) * r0 * (nTrunks > 1 ? 0.85 : 0)],
+      dir, L: tL, r0: r0 * (i === 0 ? 1.15 : 0.84), tiers: 2,
     })
   }
-  const sk = gr.finish()
+  const sk = growTree(rng, g, trunks, {
+    kids: plan === 'bonsai' ? 3 : plan === 'bough' ? 3 : 2,
+    kidScale: 0.72, rDecay: 0.65, spread: spread * 0.82,
+    wander: plan === 'bonsai' ? 0.46 : 0.32,
+    rise: lvl => (plan === 'bonsai' ? 0.14 : 0.24) - lvl * 0.08,
+    flare: 0.65, steps: 9,
+  })
   groundRoots(ctx, m, sk)
-  for (const limb of sk.limbs) limbTube(ctx, m, limb, { sides: limb.depth === 0 ? 9 : 7, ribs: limb.depth === 0 ? 5 : 0, ribDepth: 0.08, gloss: 0.35 })
+  woodLimbs(ctx, m, sk, { sides0: 9, sides1: 6, ribs: 5, ribDepth: 0.09, gloss: 0.35 })
 
-  // Glossy narrow opposite/clustered pomegranate leaves along upper limbs.
+  // Glossy narrow opposite/clustered pomegranate leaves along upper limbs (properly face-up via leafFrame).
   const leafLimbs = sk.limbs.filter(l => l.depth >= 1)
   for (let li = 0; li < leafLimbs.length; li++) {
     const limb = leafLimbs[li], nodes = limb.nodes
     const nL = ctx.count(limb.depth === 2 ? 7 : 5)
     for (let k = 0; k < nL; k++) {
-      const nd = nodes[Math.min(nodes.length - 1, Math.max(1, Math.round(mix(0.25, 0.96, k / Math.max(1, nL - 1)) * (nodes.length - 1))))]
+      const nd = nodes[Math.min(nodes.length - 1, Math.max(1, Math.round(mix(0.22, 0.96, k / Math.max(1, nL - 1)) * (nodes.length - 1))))]
       const la = a0 + li * 1.7 + k * GOLDEN
-      const lDir = norm([Math.cos(la) * 0.85, 0.45 + (k % 2) * 0.2, Math.sin(la) * 0.85])
-      const lf = safeFrame(nd.p, lDir, UP), L = H * rng.range(0.085, 0.135)
+      const lDir = norm([Math.cos(la) * 0.88, 0.32 + (k % 2) * 0.22, Math.sin(la) * 0.88])
+      const lf = leafFrame(nd.p, lDir), L = H * rng.range(0.095, 0.15)
       m.at().bind(nd.flex, nd.phase)
-      holdPivot(m, nd.p, lDir, () => leafBlade(ctx, m, lf, L, L * 0.34, {
-        shape: 'lance', cup: 0.22, curl: 0.22, gloss: 0.82, soft: 0.52,
+      holdPivot(m, nd.p, lDir, () => leafBlade(ctx, m, lf, L, L * 0.36, {
+        shape: 'lance', cup: 0.22, curl: 0.26, gloss: 0.84, soft: 0.52,
         veinGlow: 0.18, flex: 0.14, phase: nd.phase, nu: 4, nv: 6, keepPivot: true,
       }), 1)
     }
@@ -576,21 +576,21 @@ export function buildJewelrind(ctx, m) {
 
   // Heavy crowned pomegranates (many dramatically split open!) hanging from branch tips above ground.
   const tips = sk.tips.filter(t => t.p[1] > H * 0.24)
-  const fCount = Math.min(tips.length, plan === 'bonsai' ? 5 : rng.int(7, 10))
-  const fRBase = H * (plan === 'bonsai' ? 0.105 : 0.082) * clamp(g.tipSize ?? 1, 0.78, 1.32)
+  const fCount = Math.min(Math.max(3, tips.length - 2), plan === 'bonsai' ? 5 : rng.int(7, 10))
+  const fRBase = H * (plan === 'bonsai' ? 0.11 : 0.088) * clamp(g.tipSize ?? 1, 0.78, 1.32)
   for (let i = 0; i < tips.length; i++) {
     const tip = tips[i]
     if (i < fCount) {
       const fR = fRBase * rng.range(0.84, 1.18)
-      if (tip.p[1] < fR * 2.3 + H * 0.04) continue
-      const split = i === 0 || i === 1 || rng.chance(splitRate)
-      // Face the split jewel cavity slightly outward from the tree center so the ruby seeds shine to the viewer!
+      if (tip.p[1] < fR * 2.25 + H * 0.04) continue
+      const split = i === 0 || i === 1 || i === 2 || rng.chance(splitRate)
       const outA = Math.atan2(tip.p[2], tip.p[0]) + rng.range(-0.35, 0.35)
-      const hangD = norm([Math.cos(outA) * 0.18, -1, Math.sin(outA) * 0.18])
-      pomegranateFruit(ctx.fork('pg' + i), m, tip.p, hangD, fR, { split, winged, flex: tip.flex, ph: tip.phase, seed: outA })
+      const faceDir = [Math.cos(outA), 0, Math.sin(outA)]
+      const hangD = norm([Math.cos(outA) * 0.16, -1, Math.sin(outA) * 0.16])
+      pomegranateFruit(ctx.fork('pg' + i), m, tip.p, hangD, fR, { split, winged, faceDir, flex: tip.flex, ph: tip.phase, seed: outA })
     } else if (i < fCount + 5) {
-      const bDir = norm(add(tip.d, [0, 0.45, 0]))
-      pomegranateBloom(ctx.fork('pb' + i), m, tip.p, bDir, H * 0.048, tip.flex, tip.phase)
+      const bDir = norm(add(tip.dir, [0, 0.45, 0]))
+      pomegranateBloom(ctx.fork('pb' + i), m, tip.p, bDir, H * 0.052, tip.flex, tip.phase)
     }
   }
   m.at()
@@ -601,16 +601,16 @@ export function buildJewelrind(ctx, m) {
 //     strigs with inner seed-stars, clustered raspberry domes, blueberry bells
 // ---------------------------------------------------------------------------
 
-/** One 3-lobed maple-like currant/bramble leaf mounted at a node. */
+/** One 3-lobed maple-like currant/bramble leaf mounted at a node (face-up via leafFrame). */
 function lobedBerryLeaf(ctx, m, base, dir, L, flex, ph) {
-  const { pal } = ctx, f = safeFrame(base, dir, UP)
+  const { pal } = ctx, f = leafFrame(base, dir)
   m.at().bind(flex, ph)
   holdPivot(m, base, f.y, () => {
-    const lobes = [{ a: 0, s: 1.0, w: 0.66 }, { a: 0.92, s: 0.72, w: 0.56 }, { a: -0.92, s: 0.72, w: 0.56 }]
+    const lobes = [{ a: 0, s: 1.0, w: 0.7 }, { a: 0.96, s: 0.76, w: 0.6 }, { a: -0.96, s: 0.76, w: 0.6 }]
     for (const lb of lobes) {
       const d = norm(add(mul(f.y, Math.cos(lb.a)), mul(f.x, Math.sin(lb.a))))
-      leafBlade(ctx, m, safeFrame(mad(base, d, -L * 0.04), d, cross(d, f.z)), L * lb.s, L * lb.w, {
-        shape: 'ovate', serr: 0.22, teeth: 7, cup: 0.2, curl: 0.24, gloss: 0.62, soft: 0.58,
+      leafBlade(ctx, m, leafFrame(mad(base, d, -L * 0.04), d, f.z), L * lb.s, L * lb.w, {
+        shape: 'ovate', serr: 0.22, teeth: 7, cup: 0.2, curl: 0.24, gloss: 0.64, soft: 0.58,
         veinGlow: 0.18, flex: 0.14, phase: ph, nu: 4, nv: 6, keepPivot: true,
         colorAt: (u, v, ax) => pal.leafAt(clamp(0.15 + v * 0.45 + ax * 0.12)),
       })
@@ -664,7 +664,7 @@ function currantStrig(ctx, m, base, outDirH, L, bR, flex, ph, seed = 0) {
       }, {
         paint: () => m.flex(drop * 0.14, t, ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, 0.95 * lit),
       })
-      // Translucent glassy outer currant berry globe.
+      // Translucent glassy outer currant berry globe with deep jewel tint.
       closedBlob(m, ctx.k(9, 6), ctx.k(7, 4), (aa, bb, dx, dy, dz) => {
         const stripe = 1 + 0.03 * Math.cos(aa * 6) * Math.sin(bb)
         return [dx * r * stripe, dy * r * 1.02, dz * r * stripe]
@@ -672,9 +672,10 @@ function currantStrig(ctx, m, base, outDirH, L, bR, flex, ph, seed = 0) {
         glass: true,
         paint: (uu, vv) => {
           const vein = Math.abs(Math.cos(uu * TAU * 3)) ** 10
-          m.flex(drop * 0.14, t, ph).skin(0.84 - vein * 0.25, 0.98, 0.32)
-            .ink(mixc(pal.discAt(0.5 + vv * 0.45), pal.rim, vein * 0.3), 0.85)
-            .glow(pal.glow, (0.14 + vein * 0.24) * lit)
+          const jewel = mixc(pal.discAt(0.45 + vv * 0.45), pal.throat, 0.18)
+          m.flex(drop * 0.14, t, ph).skin(0.76 - vein * 0.22, 0.98, 0.3)
+            .ink(mixc(jewel, pal.rim, vein * 0.24), 0.85)
+            .glow(pal.glow, (0.16 + vein * 0.26) * lit)
         },
       })
       // Tiny dark dried 5-point calyx star at the berry nose.
@@ -771,13 +772,13 @@ function blueberryCluster(ctx, m, base, dir, bR, flex, ph, seed = 0) {
 
 export function buildGlimmercane(ctx, m) {
   const { rng, g, height: H } = ctx
-  const plan = ctx.once('plan', r => r.weighted({ currant: 3.2, raspberry: 2.6, blueberry: 2.4, fountain: 2.4 }))
+  const plan = ctx.once('plan', r => r.weighted({ currant: 3.0, raspberry: 2.6, blueberry: 2.8, fountain: 2.4 }))
   const a0 = rng.range(0, TAU), spread = mix(0.6, 1.12, g.spread ?? 0.65)
   const r0 = clamp(H * (g.girth ?? 0.022), H * 0.013, H * 0.036)
   const nCanes = clamp(Math.round(g.arms ?? 7), 4, 10)
   const bSize = clamp(g.tipSize ?? 1, 0.78, 1.32)
 
-  groundRoots(ctx, m, foot(H * 0.12))
+  groundRoots(ctx, m, foot(H * 0.09), { share: 0.55 })
 
   for (let i = 0; i < nCanes; i++) {
     const a = a0 + i / nCanes * TAU + rng.range(-0.22, 0.22), ph = (a / TAU) % 1
@@ -796,13 +797,18 @@ export function buildGlimmercane(ctx, m) {
       f0: 0, f1, ph, sides: 7, flare: 0.4, gloss: 0.42, glow: 0.12,
     })
 
-    // Small lateral twigs + lobed leaves + signature berry clusters along the arching canes!
+    // Lush lobed leaves + lateral fruiting twigs & signature berry clusters along the arching canes!
     const nNodes = plan === 'fountain' ? 5 : 4
     for (let k = 0; k < nNodes; k++) {
-      const t = mix(0.28, 0.92, k / Math.max(1, nNodes - 1)), q = st.at(t)
-      const sg = k % 2 ? 1 : -1, outH = norm([Math.cos(a + sg * 0.55), 0, Math.sin(a + sg * 0.55)])
-      const leafD = norm(add(mul(outH, 0.85), [0, 0.45, 0]))
-      lobedBerryLeaf(ctx, m, q.o, leafD, H * mix(0.14, 0.09, t), q.flex, ph)
+      const t = mix(0.24, 0.92, k / Math.max(1, nNodes - 1)), q = st.at(t)
+      const sg = k % 2 ? 1 : -1, outH = norm([Math.cos(a + sg * 0.6), 0, Math.sin(a + sg * 0.6)])
+      const leafD = norm(add(mul(outH, 0.88), [0, 0.42, 0]))
+      lobedBerryLeaf(ctx, m, q.o, leafD, H * mix(0.21, 0.13, t), q.flex, ph)
+      // Opposite companion leaf on lower/mid nodes so canes read lush and leafy, never bare sticks.
+      if (k < nNodes - 1) {
+        const oppH = norm([Math.cos(a - sg * 0.72), 0, Math.sin(a - sg * 0.72)])
+        lobedBerryLeaf(ctx, m, q.o, norm(add(mul(oppH, 0.9), [0, 0.35, 0])), H * mix(0.16, 0.1, t), q.flex, (ph + 0.15) % 1)
+      }
 
       if (plan === 'currant' || plan === 'fountain') {
         if (q.o[1] > H * 0.24) {

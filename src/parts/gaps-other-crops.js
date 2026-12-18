@@ -4,12 +4,10 @@
 import { add, clamp, cross, curve, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { fbm } from '../core/noise.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { Grower } from '../core/skeleton.js'
-import { limbTube } from './stems.js'
 import {
   atPath, calyxCup, cleanPath, closedBlob, even, foot, groundRoots, growCurve,
-  holdPivot, leafBlade, level, liftY, mixc, outDir, rockMound,
-  safeFrame, seal, stalk, starFlower, tint, UP,
+  growTree, holdPivot, leafBlade, leafFrame, level, liftY, mixc, outDir, rockMound,
+  safeFrame, seal, stalk, starFlower, tint, UP, woodLimbs,
 } from './gaps-other.js'
 
 // ---------------------------------------------------------------------------
@@ -17,19 +15,19 @@ import {
 //     leaves & dark 5-valved star burrs bursting into luminous snow-white clouds
 // ---------------------------------------------------------------------------
 
-/** Broad 3-lobed palmate cotton leaf mounted cleanly at a node. */
+/** Broad 3-lobed palmate cotton leaf mounted cleanly at a node (face-up via leafFrame). */
 function palmateCottonLeaf(ctx, m, base, dir, L, flex, ph) {
-  const { pal } = ctx, f = safeFrame(base, dir, UP)
+  const { pal } = ctx, f = leafFrame(base, dir)
   m.at().bind(flex, ph)
   holdPivot(m, base, f.y, () => {
     const lobes = [
-      { a: 0, sL: 1.0, sW: 0.68, z: 0 },
-      { a: 0.92, sL: 0.78, sW: 0.58, z: -0.08 },
-      { a: -0.92, sL: 0.78, sW: 0.58, z: -0.08 },
+      { a: 0, sL: 1.0, sW: 0.72, z: 0 },
+      { a: 0.96, sL: 0.8, sW: 0.62, z: -0.06 },
+      { a: -0.96, sL: 0.8, sW: 0.62, z: -0.06 },
     ]
     for (const lb of lobes) {
       const ld = norm(add(mul(f.y, Math.cos(lb.a)), add(mul(f.x, Math.sin(lb.a)), mul(f.z, lb.z))))
-      leafBlade(ctx, m, safeFrame(mad(base, ld, -L * 0.06), ld, cross(ld, f.z)), L * lb.sL, L * lb.sW, {
+      leafBlade(ctx, m, leafFrame(mad(base, ld, -L * 0.06), ld, f.z), L * lb.sL, L * lb.sW, {
         shape: 'ovate', cup: 0.22, curl: 0.26, quilt: 0.25, gloss: 0.55, soft: 0.58,
         veinGlow: 0.24, flex: 0.14, phase: ph, nu: 4, nv: 6, keepPivot: true,
         colorAt: (u, v, ax) => pal.leafAt(clamp(0.14 + v * 0.44 + ax * 0.12)),
@@ -94,11 +92,11 @@ function cottonBoll(ctx, m, base, dir, R, { open = true, flex = 0.22, ph = 0, se
 
     // 2. Billowing luminous 5-lobed cloud of snow-white cotton fleece bursting straight out of the dark star burr!
     const puffs = [
-      { o: [0, 0.68, 0], r: 0.62, s: 1.05 },
-      { o: [Math.cos(seed) * 0.46, 0.58, Math.sin(seed) * 0.46], r: 0.54, s: 0.95 },
-      { o: [Math.cos(seed + 1.57) * 0.48, 0.56, Math.sin(seed + 1.57) * 0.48], r: 0.52, s: 0.92 },
-      { o: [Math.cos(seed + 3.14) * 0.45, 0.6, Math.sin(seed + 3.14) * 0.45], r: 0.54, s: 0.96 },
-      { o: [Math.cos(seed + 4.71) * 0.46, 0.55, Math.sin(seed + 4.71) * 0.46], r: 0.5, s: 0.9 },
+      { o: [0, 0.58, 0], r: 0.64, s: 1.05 },
+      { o: [Math.cos(seed) * 0.44, 0.52, Math.sin(seed) * 0.44], r: 0.56, s: 0.96 },
+      { o: [Math.cos(seed + 1.57) * 0.46, 0.5, Math.sin(seed + 1.57) * 0.46], r: 0.54, s: 0.94 },
+      { o: [Math.cos(seed + 3.14) * 0.44, 0.54, Math.sin(seed + 3.14) * 0.44], r: 0.55, s: 0.96 },
+      { o: [Math.cos(seed + 4.71) * 0.45, 0.5, Math.sin(seed + 4.71) * 0.45], r: 0.52, s: 0.92 },
     ]
     for (let k = 0; k < puffs.length; k++) {
       const pf = puffs[k], wp = add(base, add(mul(f.x, pf.o[0] * R), add(mul(f.y, pf.o[1] * R), mul(f.z, pf.o[2] * R))))
@@ -137,16 +135,15 @@ export function buildFleeceboll(ctx, m) {
   const r0 = clamp(H * (g.girth ?? 0.03), H * 0.018, H * 0.048), bollS = clamp(g.tipSize ?? 1, 0.8, 1.32)
 
   const growPlant = (origin, scale, leanDir, depth, seed, rootShare = 1) => {
-    const gr = new Grower(rng, H * scale, {
-      goal: leanDir, pull: plan === 'branch' ? 0.55 : 0.78, wander: plan === 'branch' ? 0.34 : 0.24,
-      spread: spread * 0.85, taper: 0.65, droop: 0.1, flexMax: 0.36,
+    const sk = growTree(rng, g, [{
+      p: origin, dir: leanDir, L: H * scale * (plan === 'tree' ? 0.44 : 0.3), r0: r0 * scale, tiers: depth,
+    }], {
+      kids: plan === 'branch' ? 2 : 3, kidScale: 0.72, rDecay: 0.65, spread: spread * 0.85,
+      wander: plan === 'branch' ? 0.34 : 0.24, rise: lvl => (plan === 'branch' ? 0.14 : 0.26) - lvl * 0.06,
+      flare: 0.5, steps: 7,
     })
-    gr.limb(origin, leanDir, H * scale * (plan === 'tree' ? 0.46 : 0.3), r0 * scale, depth, 0, {
-      kids: plan === 'branch' ? 2 : 3, kidScale: 0.7,
-    })
-    const sk = gr.finish()
-    groundRoots(ctx, m, sk, { label: 'fr' + Math.round(seed * 10), share: rootShare })
-    for (const limb of sk.limbs) limbTube(ctx, m, limb, { sides: limb.depth === 0 ? 8 : 6, gloss: 0.32 })
+    groundRoots(ctx, m, sk, { label: 'fr' + Math.round(seed * 10), share: rootShare * 0.55 })
+    woodLimbs(ctx, m, sk, { sides0: 8, sides1: 6, gloss: 0.32, dark: 0.74 })
 
     // Broad palmate cotton leaves on intermediate nodes.
     for (let li = 0; li < sk.limbs.length; li++) {
@@ -156,8 +153,8 @@ export function buildFleeceboll(ctx, m) {
       for (let k = 0; k < nL; k++) {
         const nd = nodes[Math.min(nodes.length - 1, Math.max(1, Math.round(mix(0.24, 0.82, k / Math.max(1, nL - 1)) * (nodes.length - 1))))]
         const la = seed + li * 1.9 + k * GOLDEN
-        const ld = norm([Math.cos(la) * 0.88, 0.38, Math.sin(la) * 0.88])
-        palmateCottonLeaf(ctx, m, nd.p, ld, H * scale * rng.range(0.12, 0.18), nd.flex, nd.phase)
+        const ld = norm([Math.cos(la) * 0.9, 0.32, Math.sin(la) * 0.9])
+        palmateCottonLeaf(ctx, m, nd.p, ld, H * scale * rng.range(0.13, 0.19), nd.flex, nd.phase)
       }
     }
 
@@ -259,9 +256,9 @@ function coffeeCherryGarland(ctx, m, base, axis, bR, { count = 5, flex = 0.2, ph
   }, 1)
 }
 
-/** Bright pale-jade "two leaves and a bud" young tea-flush shoot tip! */
+/** Bright pale-jade "two leaves and a bud" young tea-flush shoot tip (face-up via leafFrame)! */
 function teaFlushTip(ctx, m, base, dir, L, flex, ph) {
-  const { pal, lit } = ctx, f = safeFrame(base, dir, UP)
+  const { pal, lit } = ctx, f = leafFrame(base, dir)
   const flushCol = mixc([0.78, 0.98, 0.42], pal.rim, 0.35)
   m.at().bind(flex, ph)
   holdPivot(m, base, f.y, () => {
@@ -273,7 +270,7 @@ function teaFlushTip(ctx, m, base, dir, L, flex, ph) {
     })
     for (const sg of [-1, 1]) {
       const ld = norm(add(mul(f.y, 0.72), mul(f.x, sg * 0.68)))
-      leafBlade(ctx, m, safeFrame(base, ld, cross(ld, f.z)), L * 0.92, L * 0.42, {
+      leafBlade(ctx, m, leafFrame(base, ld, f.z), L * 0.96, L * 0.44, {
         shape: 'ovate', serr: 0.16, teeth: 8, cup: 0.25, curl: 0.18, gloss: 0.88, soft: 0.68,
         veinGlow: 0.42, edgeGlow: 0.25, flex: 0.14, phase: ph, nu: 4, nv: 6, keepPivot: true,
         colorAt: (u, v) => mixc(flushCol, pal.leafAt(0.55 + v * 0.3), 0.35),
@@ -289,41 +286,45 @@ export function buildCherrybush(ctx, m) {
   const a0 = rng.range(0, TAU), spread = mix(0.65, 1.15, g.spread ?? 0.68)
   const r0 = clamp(H * (g.girth ?? 0.036), H * 0.022, H * 0.056), isTea = plan === 'tea'
 
-  const gr = new Grower(rng, H, {
-    goal: UP, pull: isTea ? 0.58 : 0.78, wander: 0.24, spread: spread * (isTea ? 1.05 : 0.86),
-    taper: 0.66, droop: plan === 'arabica' ? 0.24 : 0.14, flexMax: 0.34,
-  })
-
+  let sk
   if (plan === 'grove') {
-    for (let k = 0; k < 2; k++) {
+    const trunks = [0, 1].map(k => {
       const a = a0 + k * Math.PI + rng.range(-0.3, 0.3)
-      gr.limb([Math.cos(a) * r0 * 1.4, 0, Math.sin(a) * r0 * 1.4], norm([Math.cos(a) * 0.26, 1, Math.sin(a) * 0.26]), H * (k ? 0.36 : 0.44), r0 * (k ? 0.82 : 1.05), 3, 0, { kids: 2, kidScale: 0.7 })
-    }
+      return {
+        p: [Math.cos(a) * r0 * 1.4, 0, Math.sin(a) * r0 * 1.4],
+        dir: norm([Math.cos(a) * 0.26, 1, Math.sin(a) * 0.26]),
+        L: H * (k ? 0.34 : 0.42), r0: r0 * (k ? 0.82 : 1.05), tiers: 3,
+      }
+    })
+    sk = growTree(rng, g, trunks, { kids: 2, kidScale: 0.72, spread: spread * 0.86, wander: 0.24, rise: lvl => 0.2 - lvl * 0.06, flare: 0.55, steps: 8 })
   } else if (plan === 'espalier') {
-    // Wide sculptural fan-trained coffee shrub spreading cleanly in one arched plane from the actual trunk nodes!
+    // Wide sculptural fan-trained coffee shrub spreading cleanly in one arched plane!
     const fanX = [Math.cos(a0), 0, Math.sin(a0)]
-    gr.limb([0, 0, 0], UP, H * 0.3, r0 * 1.05, 1, 0, { kids: 2, kidScale: 0.65 })
-    const trunkNodes = gr.limbs[0].nodes
-    for (let k = 0; k < 4; k++) {
-      const sg = k % 2 ? 1 : -1, tier = k < 2 ? 0.45 : 0.82
-      const anchor = trunkNodes[Math.min(trunkNodes.length - 1, Math.round(tier * (trunkNodes.length - 1)))]
-      const d = norm(add(mul(fanX, sg * (0.9 - tier * 0.25)), [0, 0.45 + tier * 0.4, 0]))
-      gr.limb(anchor.p, d, H * mix(0.46, 0.32, tier), r0 * 0.62, 2, 1, { kids: 2, kidScale: 0.68 })
-    }
+    sk = growTree(rng, g, [{ p: [0, 0, 0], dir: UP, L: H * 0.28, r0: r0 * 1.08, tiers: 3 }], {
+      kids: 2, kidScale: 0.78, spread: 0.98, wander: 0.16, rise: lvl => 0.18 - lvl * 0.06, flare: 0.5, steps: 8, flatAxis: fanX,
+    })
   } else if (isTea) {
     // Rounded dense multi-stemmed tea-garden shrub (Camellia sinensis).
-    for (let i = 0; i < 4; i++) {
+    const trunks = [0, 1, 2, 3].map(i => {
       const a = a0 + i / 4 * TAU + rng.range(-0.22, 0.22)
-      gr.limb([Math.cos(a) * r0 * 0.8, 0, Math.sin(a) * r0 * 0.8], norm([Math.cos(a) * 0.42 * spread, 1, Math.sin(a) * 0.42 * spread]), H * rng.range(0.28, 0.36), r0 * 0.78, 2, 0, { kids: 3, kidScale: 0.72 })
-    }
+      return {
+        p: [Math.cos(a) * r0 * 0.8, 0, Math.sin(a) * r0 * 0.8],
+        dir: norm([Math.cos(a) * 0.42 * spread, 1, Math.sin(a) * 0.42 * spread]),
+        L: H * rng.range(0.28, 0.36), r0: r0 * 0.78, tiers: 2,
+      }
+    })
+    sk = growTree(rng, g, trunks, { kids: 3, kidScale: 0.74, spread: spread * 0.96, wander: 0.24, rise: 0.16, flare: 0.45, steps: 7 })
   } else {
     // Classic slender Arabica coffee tree with tiered horizontal lateral boughs!
-    gr.limb([0, 0, 0], norm([Math.cos(a0) * 0.06, 1, Math.sin(a0) * 0.06]), H * 0.44, r0, 3, 0, { kids: 3, kidScale: 0.68 })
+    sk = growTree(rng, g, [{
+      p: [0, 0, 0], dir: norm([Math.cos(a0) * 0.06, 1, Math.sin(a0) * 0.06]), L: H * 0.42, r0, tiers: 3,
+    }], {
+      kids: 3, kidScale: 0.7, spread: spread * 0.9, wander: 0.22, rise: lvl => (lvl === 0 ? 0.32 : 0.04), flare: 0.6, steps: 8,
+    })
   }
 
-  const sk = gr.finish()
-  groundRoots(ctx, m, sk)
-  for (const limb of sk.limbs) limbTube(ctx, m, limb, { sides: limb.depth === 0 ? 8 : 6, gloss: 0.38 })
+  groundRoots(ctx, m, sk, { share: 0.6 })
+  woodLimbs(ctx, m, sk, { sides0: 8, sides1: 6, gloss: 0.38 })
 
   // Opposite glossy deeply-veined coffee/tea leaves + dense axillary ruby coffee-cherry garlands along upper twigs!
   const twigs = sk.limbs.filter(l => l.depth >= 1)
@@ -335,22 +336,22 @@ export function buildCherrybush(ctx, m) {
       const idx = Math.min(nodes.length - 1, Math.max(1, Math.round(t * (nodes.length - 1))))
       const nd = nodes[idx], prev = nodes[Math.max(0, idx - 1)], segD = norm(sub(nd.p, prev.p))
       const rawSide = cross(segD, UP), side = len(rawSide) > 1e-4 ? norm(rawSide) : perp(segD)
-      const lL = H * (isTea ? rng.range(0.1, 0.145) : rng.range(0.13, 0.19))
+      const lL = H * (isTea ? rng.range(0.11, 0.16) : rng.range(0.14, 0.21))
 
-      // Crisp opposite pair of glossy wavy dark evergreen leaves!
+      // Crisp opposite pair of glossy wavy dark evergreen leaves (face-up via leafFrame)!
       for (const sg of [-1, 1]) {
         const lDir = norm(add(mul(side, sg * 0.88), add(mul(segD, 0.35), [0, 0.18, 0])))
         m.at().bind(nd.flex, nd.phase)
-        holdPivot(m, nd.p, lDir, () => leafBlade(ctx, m, safeFrame(nd.p, lDir, UP), lL, lL * 0.48, {
-          shape: 'ovate', serr: isTea ? 0.18 : 0.04, teeth: 10, ruffle: isTea ? 0.08 : 0.15, waves: 5,
+        holdPivot(m, nd.p, lDir, () => leafBlade(ctx, m, leafFrame(nd.p, lDir), lL, lL * 0.48, {
+          shape: 'ovate', serr: isTea ? 0.18 : 0.04, teeth: 10, ruffle: isTea ? 0.08 : 0.14, waves: 3.5,
           quilt: 0.42, cup: 0.22, curl: 0.28, gloss: 0.92, soft: 0.48, veinGlow: 0.22,
-          flex: 0.12, phase: nd.phase, nu: 5, nv: 7, keepPivot: true,
+          flex: 0.12, phase: nd.phase, nu: 5, nv: 8, keepPivot: true,
         }), 1)
       }
 
       // Tight axillary garland of glossy ruby coffee cherries clustered right onto the branch node!
       if (!isTea && garlandCount < 24 && nd.p[1] > H * 0.2 && (k + li) % 2 === 0) {
-        coffeeCherryGarland(ctx.fork(`cg${li}_${k}`), m, nd.p, segD, H * 0.025 * clamp(g.tipSize ?? 1, 0.8, 1.3), {
+        coffeeCherryGarland(ctx.fork(`cg${li}_${k}`), m, nd.p, segD, H * 0.027 * clamp(g.tipSize ?? 1, 0.8, 1.3), {
           count: limb.depth >= 2 ? 5 : 6, flex: nd.flex, ph: nd.phase, seed: a0 + li + k * 1.9,
         })
         garlandCount++
@@ -361,12 +362,12 @@ export function buildCherrybush(ctx, m) {
   // Branch tips: bright luminous young tea-flush tips (`tea`) OR snowy starry fragrant blossoms (`arabica`/`tea`)!
   const tips = sk.tips.filter(t => t.p[1] > H * 0.22)
   for (let i = 0; i < tips.length; i++) {
-    const tip = tips[i], d = steer(tip.d, UP, 0.45)
+    const tip = tips[i], d = steer(tip.dir, UP, 0.45)
     if (isTea && i % 3 !== 0) {
-      teaFlushTip(ctx, m, tip.p, d, H * rng.range(0.095, 0.135), tip.flex, tip.phase)
+      teaFlushTip(ctx, m, tip.p, d, H * rng.range(0.1, 0.145), tip.flex, tip.phase)
     } else if (i < 12) {
       m.at().bind(tip.flex, tip.phase)
-      holdPivot(m, tip.p, d, () => starFlower(ctx, m, safeFrame(tip.p, d), H * (isTea ? 0.068 : 0.052), {
+      holdPivot(m, tip.p, d, () => starFlower(ctx, m, safeFrame(tip.p, d), H * (isTea ? 0.072 : 0.056), {
         petals: isTea ? 6 : 5, cup: isTea ? 0.42 : 0.18, wide: isTea ? 0.56 : 0.34, pale: 0.94, glowCore: 1, keepPivot: true, phase: tip.phase,
       }), 1)
     }
@@ -379,20 +380,20 @@ export function buildCherrybush(ctx, m) {
 //     glowing node eye-buds & sap crystals, arching V-fans & silvery arrow plumes
 // ---------------------------------------------------------------------------
 
-/** One long arching deeply-ribbed sugarcane sword-blade clasping the cane node. */
-function caneBlade(ctx, m, base, dir, L, W, { curl = 0.65, flex = 0.35, ph = 0, tone = 0 } = {}) {
-  const { pal, lit } = ctx, f = safeFrame(base, dir, UP)
-  const nu = ctx.k(4, 3), nv = ctx.k(11, 6)
+/** One long arching deeply-ribbed sugarcane sword-blade clasping the cane node (droops naturally via leafFrame!). */
+function caneBlade(ctx, m, base, dir, L, W, { curl = 0.85, flex = 0.35, ph = 0, tone = 0 } = {}) {
+  const { pal, lit } = ctx, f = leafFrame(base, dir)
+  const nu = ctx.k(4, 3), nv = ctx.k(14, 7)
   m.at().bind(flex, ph)
   holdPivot(m, base, f.y, () => {
     m.f = f; m.k = 1
     surface(m, nu, nv, (u, v) => {
       const x = (u - 0.5) * 2, ax = Math.abs(x)
       const hw = W * 0.5 * (1 - v ** 1.45 * 0.94) * (0.65 + 0.45 * smooth(0, 0.18, v))
-      // Sweeping graceful parabolic arch of a sugarcane blade!
-      const arch = -curl * L * (v ** 1.85) * 0.52
-      const vFold = ax * hw * 0.45
-      return [x * hw, v * L * (1 - 0.14 * v * v), arch + vFold]
+      // Sweeping graceful parabolic arch of a sugarcane blade drooping cleanly downward!
+      const arch = -curl * L * (v ** 1.75) * 0.48
+      const vFold = ax * hw * 0.42
+      return [x * hw, v * L * (1 - 0.16 * v * v), arch + vFold]
     }, {
       thin: true,
       paint: (u, v, p) => {
@@ -478,7 +479,7 @@ export function buildSweetcane(ctx, m) {
   const nCanes = plan === 'sorghum' ? rng.int(3, 5) : plan === 'field' ? rng.int(9, 12) : rng.int(6, 9)
   const isCrystal = plan === 'crystal', isSorghum = plan === 'sorghum'
 
-  groundRoots(ctx, m, foot(H * 0.16))
+  groundRoots(ctx, m, foot(H * 0.09), { share: 0.45 })
   // Grounded rhizome stool mound anchoring the cane clump.
   rockMound(ctx, m, [0, 0, 0], H * (plan === 'field' ? 0.34 : 0.22) * spread, H * 0.05, H * (plan === 'field' ? 0.34 : 0.22) * spread, { seed: a0, dark: 0.4 })
 
@@ -497,16 +498,18 @@ export function buildSweetcane(ctx, m) {
     })
     const nJoints = rng.int(7, 10), r0 = rBase * mix(1.12, 0.78, q), f1 = clamp(cH / H * 0.55, 0.22, 0.6)
     const stripePhase = a + i
+    const hasPlume = isSorghum ? i < 3 : i < (plan === 'field' ? 4 : 3)
 
     // 1. STOUT BARREL-INTERNODE JOINTED SUGARCANE STALK (double-ringed pale waxy nodes + barrelled segments!).
-    const st = stalk(ctx, m, sp.pts, r0, r0 * 0.64, {
+    const st = stalk(ctx, m, sp.pts, r0, r0 * (hasPlume ? 0.34 : 0.62), {
       f0: 0, f1, ph, sides: 10, flare: 0.25, soft: 0.32, gloss: 0.86, pearl: isCrystal ? 0.28 : 0.12,
       swell: t => {
         const u = (t * nJoints) % 1
         // Gently barrelled fleshy internode + crisp pinched groove & raised double node-band collar!
         const barrel = 0.94 + 0.12 * Math.sin(u * Math.PI)
         const ring = 0.16 * Math.exp(-(((u - 0.04) / 0.045) ** 2)) + 0.14 * Math.exp(-(((u - 0.96) / 0.045) ** 2))
-        return barrel + ring
+        const neck = hasPlume ? 1 - 0.3 * smooth(0.84, 1, t) : 1
+        return (barrel + ring) * neck
       },
       color: (t, ang) => {
         const u = (t * nJoints) % 1
@@ -551,26 +554,34 @@ export function buildSweetcane(ctx, m) {
           }
         }, 1)
       }
-      // 3. Sweeping upper V-fan of long arching two-ranked sugarcane sword-blades!
+      // 3. Sweeping upper V-fan of long gracefully arching two-ranked sugarcane sword-blades!
       if (t >= 0.42) {
-        const bDir = norm(add(mul(side, 0.78), mul(nd.y, mix(0.68, 0.95, (t - 0.4) / 0.6))))
-        const bL = H * mix(0.56, 0.34, (t - 0.4) / 0.6) * rng.range(0.88, 1.12)
-        caneBlade(ctx, m, nd.o, bDir, bL, H * mix(0.052, 0.036, t), {
-          curl: mix(0.72, 0.42, (t - 0.4) / 0.6), flex: nd.flex, ph, tone: (i % 3) * 0.04,
+        const bDir = norm(add(mul(side, 0.74), mul(nd.y, mix(0.75, 0.98, (t - 0.4) / 0.6))))
+        const bL = H * mix(0.58, 0.36, (t - 0.4) / 0.6) * rng.range(0.88, 1.12)
+        caneBlade(ctx, m, nd.o, bDir, bL, H * mix(0.056, 0.038, t), {
+          curl: mix(1.02, 0.65, (t - 0.4) / 0.6), flex: nd.flex, ph, tone: (i % 3) * 0.04,
         })
       }
     }
 
+    // Slender sugarcane brace/prop rootlets stepping down from the lowest cane node onto the stool mound!
+    const lowN = st.at(0.11)
+    for (let p = 0; p < 3; p++) {
+      const pa = a + (p - 1) * 0.85, pr = r0 * 2.8 + H * 0.04
+      const footP = [base[0] + Math.cos(pa) * pr, 0, base[2] + Math.sin(pa) * pr]
+      const midP = [mix(lowN.o[0], footP[0], 0.55), lowN.o[1] * 0.72, mix(lowN.o[2], footP[2], 0.55)]
+      stalk(ctx, m, cleanPath(curve([lowN.o, midP, footP], 6)), r0 * 0.18, r0 * 0.1, { f0: lowN.flex, f1: 0, ph, sides: 4, flare: 0, gloss: 0.45, sealBase: false })
+    }
+
     // 4. Summit crowning blades + towering silvery feathery sugarcane "arrow" plume on the tallest canes!
-    const hasPlume = isSorghum ? i < 3 : i < (plan === 'field' ? 4 : 3)
     if (hasPlume) {
       sugarcanePlume(ctx.fork('sp' + i), m, st.top, steer(st.dir, UP, 0.55), H * (isSorghum ? 0.28 : 0.34), H * (isSorghum ? 0.1 : 0.14), {
         sorghum: isSorghum, flex: f1, ph, seed: a + i * 2.1,
       })
     } else {
       for (const sg of [-1, 1]) {
-        const bDir = norm(add(mul(planeX, sg * 0.42), mul(st.dir, 0.92)))
-        caneBlade(ctx, m, st.top, bDir, H * 0.38, H * 0.038, { curl: 0.48, flex: f1, ph, tone: 0.06 })
+        const bDir = norm(add(mul(planeX, sg * 0.44), mul(st.dir, 0.92)))
+        caneBlade(ctx, m, st.top, bDir, H * 0.42, H * 0.04, { curl: 0.78, flex: f1, ph, tone: 0.06 })
       }
     }
   }

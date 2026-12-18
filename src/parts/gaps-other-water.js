@@ -9,7 +9,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { ride } from './ride.js'
 import {
   atPath, closedBlob, cleanPath, even, foot, glassTube, groundRoots, growCurve,
-  hang, holdPivot, leafBlade, level, liftY, mixc, onSide, onTip, outDir,
+  hang, holdPivot, leafBlade, leafFrame, level, liftY, mixc, onSide, onTip, outDir,
   rigid, rockMound, safeFrame, seal, stalk, tint, UP,
 } from './gaps-other.js'
 
@@ -89,24 +89,24 @@ function hyacinthRosette(ctx, m, center, scale, {
       const baseP = add(center, [out[0] * cr * 0.55, cr * 0.05, out[2] * cr * 0.55])
       const bulbMid = add(baseP, add(mul(out, Lpet * 0.42 * Math.sin(tilt)), [0, Lpet * 0.34 * Math.cos(tilt) + R * 0.06, 0]))
       const neckTop = add(baseP, add(mul(out, Lpet * 0.92 * Math.sin(tilt)), [0, Lpet * 0.88 * Math.cos(tilt) + R * 0.12, 0]))
-      const petPts = cleanPath(curve([baseP, bulbMid, lerp(bulbMid, neckTop, 0.6), neckTop], ctx.k(14, 7)))
+      const petPts = cleanPath(curve([baseP, bulbMid, lerp(bulbMid, neckTop, 0.6), neckTop], ctx.k(20, 10)))
       const bRad = R * mix(0.12, 0.19, q) * bulbScale * rng.range(0.85, 1.15)
       const clearBulb = i % 2 === 0
 
       // Glowing gas-spiral filament anchored directly inside the translucent air-bladder (zero floating!).
       if (clearBulb) {
         const fs = frames(petPts), innerPts = []
-        const ni = ctx.k(12, 6)
+        const ni = ctx.k(16, 8)
         for (let j = 0; j <= ni; j++) {
           const t = j / ni * 0.72, fi = fs[Math.min(fs.length - 1, Math.round(t * (fs.length - 1)))]
-          const env = Math.sin(Math.PI * clamp(t / 0.72)) ** 0.8, ga = t * TAU * 2.2 + a
-          innerPts.push(add(fi.o, add(mul(fi.x, Math.cos(ga) * bRad * 0.42 * env), mul(fi.z, Math.sin(ga) * bRad * 0.42 * env))))
+          const env = Math.sin(Math.PI * clamp(t / 0.72)) ** 0.8, ga = t * TAU * 2.4 + a
+          innerPts.push(add(fi.o, add(mul(fi.x, Math.cos(ga) * bRad * 0.44 * env), mul(fi.z, Math.sin(ga) * bRad * 0.44 * env))))
         }
         tube(m, cleanPath(innerPts), {
-          keepRoot: true, sides: 4, cap: 'round',
-          radius: t => bRad * 0.11 * (1 - t * 0.35),
+          keepRoot: true, sides: 5, cap: 'round',
+          radius: t => bRad * 0.14 * (1 - t * 0.3),
           paint: t => m.root(innerPts[Math.min(innerPts.length - 1, Math.round(t * (innerPts.length - 1)))], UP, false)
-            .skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, (0.45 + 0.5 * Math.sin(Math.PI * t)) * lit),
+            .skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, (0.58 + 0.42 * Math.sin(Math.PI * t)) * lit),
         })
       }
 
@@ -123,19 +123,19 @@ function hyacinthRosette(ctx, m, center, scale, {
         m.root(fs[Math.min(fs.length - 1, Math.round(t * (fs.length - 1)))].o, UP, false)
           .skin(clearBulb ? 0.86 - vein * 0.3 : 0.62, 0.92, clearBulb ? 0.28 : 0.08)
           .ink(col, 0.7 + 0.3 * t)
-          .glow(pal.glow, (puff * (clearBulb ? 0.16 : 0.35) + vein * 0.18) * lit)
+          .glow(pal.glow, (puff * (clearBulb ? 0.16 : 0.32) + vein * 0.18) * lit)
       }
-      if (clearBulb) glassTube(m, fs, { keepRoot: true, sides: ctx.sides(10), cap: 'round', radius: radFn, paint: paintBulb })
-      else tube(m, fs, { keepRoot: true, sides: ctx.sides(10), cap: 'round', radius: radFn, paint: paintBulb })
+      if (clearBulb) glassTube(m, fs, { keepRoot: true, sides: ctx.sides(14), cap: 'round', radius: radFn, paint: paintBulb })
+      else tube(m, fs, { keepRoot: true, sides: ctx.sides(14), cap: 'round', radius: radFn, paint: paintBulb })
 
-      // Glossy rounded spoon/heart leaf blade flaring from the neck top.
-      const bladeDir = norm(add(mul(out, 0.72), [0, 0.75 - q * 0.35, 0]))
-      const bladeL = R * mix(0.55, 0.82, q) * rng.range(0.88, 1.12)
-      const bf = safeFrame(mad(neckTop, bladeDir, -R * 0.02), bladeDir, side)
+      // Glossy rounded spoon/heart leaf blade flaring upward from the neck top.
+      const bladeDir = norm(add(mul(out, 0.76), [0, 0.68 - q * 0.32, 0]))
+      const bladeL = R * mix(0.58, 0.84, q) * rng.range(0.88, 1.12)
+      const bf = leafFrame(mad(neckTop, bladeDir, -R * 0.02), bladeDir)
       const fromL = m.n
-      leafBlade(ctx, m, bf, bladeL, bladeL * rng.range(0.82, 1.04), {
-        shape: 'spoon', cup: 0.28, curl: 0.35, gloss: 0.92, soft: 0.55,
-        tone: 0.06 + (i % 3) * 0.04, veinGlow: 0.22, edgeGlow: 0.18, flex: 0, nu: 7, nv: 9,
+      leafBlade(ctx, m, bf, bladeL, bladeL * rng.range(0.86, 1.08), {
+        shape: 'spoon', cup: 0.32, curl: 0.26, gloss: 0.92, soft: 0.55,
+        tone: 0.06 + (i % 3) * 0.04, veinGlow: 0.22, edgeGlow: 0.18, flex: 0, nu: 8, nv: 10,
       })
       for (let v = fromL; v < m.n; v++) m.rootA.set([neckTop[0], neckTop[1], neckTop[2], 0, 1, 0, 0], v * 7)
     }
@@ -145,27 +145,27 @@ function hyacinthRosette(ctx, m, center, scale, {
       const sa = seed + s * 2.2, lean = spikes > 1 ? 0.18 : 0.07
       const spH = H * (s === 0 ? 0.52 : 0.38) * scale * rng.range(0.9, 1.08)
       const spPath = growCurve(rng, add(center, [Math.cos(sa) * cr * 0.25, 0, Math.sin(sa) * cr * 0.25]), norm([Math.cos(sa) * lean, 1, Math.sin(sa) * lean]), spH, { goal: UP, pull: 1.5, wander: 0.12, steps: ctx.k(12, 6), floor: null })
-      const st = stalk(ctx, m, spPath.pts, R * 0.055, R * 0.028, { f0: 0, f1: 0, ph: crownPh, sides: 7, flare: 0.25, gloss: 0.72, glow: 0.22, sealBase: false })
+      const st = stalk(ctx, m, spPath.pts, R * 0.055, R * 0.026, { f0: 0, f1: 0, ph: crownPh, sides: 7, flare: 0.25, gloss: 0.72, glow: 0.22, sealBase: false })
       // Sheathing spathe bract partway up the spike stalk.
-      const br = st.at(0.42), bf = safeFrame(br.o, norm(add(br.y, mul(br.x, 0.55))), br.z)
+      const br = st.at(0.42), bf = leafFrame(br.o, norm(add(br.y, mul(br.x, 0.55))))
       const fromB = m.n
-      leafBlade(ctx, m, bf, spH * 0.22, spH * 0.08, { shape: 'lance', cup: 0.5, curl: 0.1, gloss: 0.7, flex: 0, nu: 4, nv: 6 })
+      leafBlade(ctx, m, bf, spH * 0.2, spH * 0.075, { shape: 'lance', cup: 0.48, curl: 0.12, gloss: 0.7, flex: 0, nu: 4, nv: 6 })
       for (let v = fromB; v < m.n; v++) m.rootA.set([br.o[0], br.o[1], br.o[2], 0, 1, 0, 0], v * 7)
 
       // Dense spiral of glowing orchid-like hyacinth florets on the upper half of the spike.
-      const nf = Math.max(5, ctx.count(s === 0 ? 11 : 7))
+      const nf = Math.max(6, ctx.count(s === 0 ? 12 : 8))
       for (let k = 0; k < nf; k++) {
-        const t = mix(0.48, 0.97, k / Math.max(1, nf - 1)), q = st.at(t), fa = k * GOLDEN + sa
+        const t = mix(0.46, 0.96, k / Math.max(1, nf - 1)), q = st.at(t), fa = k * GOLDEN + sa
         const rad = add(mul(q.x, Math.cos(fa)), mul(q.z, Math.sin(fa)))
-        const fDir = norm(add(mul(rad, 0.85), mul(q.y, 0.45))), fR = spH * mix(0.16, 0.095, k / nf)
+        const fDir = norm(add(mul(rad, 0.85), mul(q.y, 0.45))), fR = spH * mix(0.18, 0.105, k / nf)
         holdPivot(m, q.o, fDir, () => hyacinthFloret(ctx, m, q.o, fDir, fR, (fa % TAU + TAU) % TAU / TAU), 1)
       }
-      // Crown terminal bud.
+      // Graceful slender terminal bud.
       holdPivot(m, st.top, st.dir, () => {
-        m.at(safeFrame(st.top, st.dir), spH * 0.055)
+        m.at(safeFrame(st.top, st.dir), spH * 0.036)
         turned(m, [0, 0, 0], UP, 1, PROFILES.drop, {
-          sides: 6,
-          paint: v => m.flex(0).skin(0.8, 0.7).ink(pal.discAt(0.4 + v * 0.5)).glow(pal.glow2, (0.3 + 0.65 * v) * lit),
+          sides: 7,
+          paint: v => m.flex(0).skin(0.8, 0.7).ink(pal.discAt(0.4 + v * 0.5)).glow(pal.glow2, (0.3 + 0.6 * v) * lit),
         })
         m.at()
       }, 1)
@@ -215,7 +215,7 @@ function hyacinthRosette(ctx, m, center, scale, {
 export function buildBulbdrift(ctx, m) {
   const { rng, g, pal, lit, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ raft: 3, single: 2.5, chain: 2.2, lantern: 2.3 }))
-  const y0 = H * 0.42, a0 = rng.range(0, TAU), spread = H * mix(0.26, 0.46, g.spread ?? 0.55)
+  const y0 = H * 0.46, a0 = rng.range(0, TAU), spread = H * mix(0.28, 0.46, g.spread ?? 0.55)
   const amp = H * 0.1, rosettes = []
 
   if (plan === 'single') {
@@ -447,35 +447,73 @@ export function buildVaultpad(ctx, m) {
   groundRoots(ctx, m, foot(H * 0.16))
 
   if (plan === 'royal') {
-    // One colossal flat tray, one dramatically tilted tray showing the cathedral vault ribs, plus 2 smaller trays.
-    pads.push({ c: [Math.cos(a0) * H * 0.22, H * 0.16, Math.sin(a0) * H * 0.22], R: H * 0.52 * spread, tilt: norm([Math.cos(a0) * 0.08, 1, Math.sin(a0) * 0.08]), young: false })
-    pads.push({ c: [-Math.cos(a0) * H * 0.34, H * 0.48, -Math.sin(a0) * H * 0.34], R: H * 0.34 * spread, tilt: norm([Math.cos(a0) * 0.62, 0.78, Math.sin(a0) * 0.62]), young: false })
-    pads.push({ c: [-Math.sin(a0) * H * 0.48, H * 0.26, Math.cos(a0) * H * 0.48], R: H * 0.28 * spread, tilt: norm([-Math.sin(a0) * 0.28, 1, Math.cos(a0) * 0.28]), young: true })
-    blooms.push({ c: [Math.sin(a0) * H * 0.18, H * 0.42, -Math.cos(a0) * H * 0.18], R: H * 0.17 * (g.tipSize ?? 1) })
-    blooms.push({ c: [-Math.cos(a0 + 0.9) * H * 0.16, H * 0.28, -Math.sin(a0 + 0.9) * H * 0.16], R: H * 0.12 * (g.tipSize ?? 1) })
+    // One colossal level tray, one dramatically tilted tray showing cathedral-vault ribs, plus one smaller side cup — cleanly spaced!
+    const R1 = H * 0.46 * spread, R2 = H * 0.34 * spread, R3 = H * 0.25 * spread
+    pads.push({ c: [Math.cos(a0) * R1 * 0.68, H * 0.15, Math.sin(a0) * R1 * 0.68], R: R1, tilt: norm([Math.cos(a0) * 0.05, 1, Math.sin(a0) * 0.05]), young: false })
+    pads.push({ c: [-Math.cos(a0) * (R1 * 0.42 + R2 * 0.92), H * 0.46, -Math.sin(a0) * (R1 * 0.42 + R2 * 0.92)], R: R2, tilt: norm([Math.cos(a0) * 0.66, 0.75, Math.sin(a0) * 0.66]), young: false })
+    const a3 = a0 + 2.05, d3 = R1 * 0.75 + R3 * 1.15
+    pads.push({ c: [Math.cos(a3) * d3, H * 0.21, Math.sin(a3) * d3], R: R3, tilt: norm([Math.cos(a3) * 0.22, 1, Math.sin(a3) * 0.22]), young: true })
+    const ab1 = a0 - 1.85, ab2 = a0 - 2.45
+    blooms.push({ c: [Math.cos(ab1) * (R1 * 0.55 + H * 0.22), H * 0.46, Math.sin(ab1) * (R1 * 0.55 + H * 0.22)], R: H * 0.17 * (g.tipSize ?? 1) })
+    blooms.push({ c: [Math.cos(ab2) * (R1 * 0.72 + H * 0.26), H * 0.32, Math.sin(ab2) * (R1 * 0.72 + H * 0.26)], R: H * 0.125 * (g.tipSize ?? 1) })
   } else if (plan === 'terraced') {
     const n = 4
     for (let i = 0; i < n; i++) {
-      const a = a0 + i * GOLDEN * 1.1, q = i / (n - 1), d = H * mix(0.44, 0.14, q) * spread
-      const y = H * mix(0.15, 0.62, q), R = H * mix(0.44, 0.22, q) * spread
-      const tilt = norm([Math.cos(a) * (i === n - 1 ? 0.65 : 0.22), 1, Math.sin(a) * (i === n - 1 ? 0.65 : 0.22)])
+      const a = a0 + i * (TAU / n) + rng.range(-0.14, 0.14), q = i / (n - 1)
+      const R = H * mix(0.42, 0.24, q) * spread, d = R * 1.15 + H * 0.12
+      const y = H * mix(0.14, 0.44, q)
+      const tilt = norm([Math.cos(a) * (i === n - 1 ? 0.58 : 0.14), 1, Math.sin(a) * (i === n - 1 ? 0.58 : 0.14)])
       pads.push({ c: [Math.cos(a) * d, y, Math.sin(a) * d], R, tilt, young: i === n - 1 })
     }
-    blooms.push({ c: [0, H * 0.78, 0], R: H * 0.18 * (g.tipSize ?? 1) })
+    blooms.push({ c: [0, H * 0.52, 0], R: H * 0.19 * (g.tipSize ?? 1) })
   } else if (plan === 'twin') {
-    const d = H * 0.36 * spread
-    pads.push({ c: [Math.cos(a0) * d, H * 0.18, Math.sin(a0) * d], R: H * 0.48 * spread, tilt: norm([Math.cos(a0) * 0.12, 1, Math.sin(a0) * 0.12]), young: false })
-    pads.push({ c: [-Math.cos(a0) * d, H * 0.42, -Math.sin(a0) * d], R: H * 0.42 * spread, tilt: norm([Math.cos(a0) * 0.7, 0.72, Math.sin(a0) * 0.7]), young: false })
-    blooms.push({ c: [-Math.sin(a0) * H * 0.12, H * 0.56, Math.cos(a0) * H * 0.12], R: H * 0.2 * (g.tipSize ?? 1) })
+    const R1 = H * 0.45 * spread, R2 = H * 0.39 * spread
+    pads.push({ c: [Math.cos(a0) * (R1 * 0.92 + H * 0.06), H * 0.16, Math.sin(a0) * (R1 * 0.92 + H * 0.06)], R: R1, tilt: norm([Math.cos(a0) * 0.08, 1, Math.sin(a0) * 0.08]), young: false })
+    pads.push({ c: [-Math.cos(a0) * (R2 * 0.85 + H * 0.08), H * 0.42, -Math.sin(a0) * (R2 * 0.85 + H * 0.08)], R: R2, tilt: norm([Math.cos(a0) * 0.68, 0.74, Math.sin(a0) * 0.68]), young: false })
+    const ab = a0 + Math.PI * 0.5
+    blooms.push({ c: [Math.cos(ab) * H * 0.22, H * 0.54, Math.sin(ab) * H * 0.22], R: H * 0.2 * (g.tipSize ?? 1) })
   } else {
-    const n = 5
+    const n = 4
     for (let i = 0; i < n; i++) {
-      const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.5) / n), d = H * (0.15 + q * 0.45) * spread
-      const R = H * mix(0.38, 0.2, q) * spread, y = H * (i === 1 ? 0.46 : mix(0.15, 0.3, 1 - q))
-      const tilt = i === 1 ? norm([-Math.cos(a) * 0.65, 0.76, -Math.sin(a) * 0.65]) : norm([Math.cos(a) * 0.15, 1, Math.sin(a) * 0.15])
-      pads.push({ c: [Math.cos(a) * d, y, Math.sin(a) * d], R, tilt, young: i >= n - 1 })
+      const a = a0 + i * (TAU / n) + rng.range(-0.18, 0.18), q = i / (n - 1)
+      const R = H * mix(0.38, 0.23, q) * spread, d = R * 1.18 + H * 0.11
+      const y = H * (i === 1 ? 0.42 : mix(0.14, 0.26, q))
+      const tilt = i === 1 ? norm([-Math.cos(a) * 0.62, 0.78, -Math.sin(a) * 0.62]) : norm([Math.cos(a) * 0.12, 1, Math.sin(a) * 0.12])
+      pads.push({ c: [Math.cos(a) * d, y, Math.sin(a) * d], R, tilt, young: i === n - 1 })
     }
-    blooms.push({ c: [0, H * 0.44, 0], R: H * 0.16 * (g.tipSize ?? 1) })
+    blooms.push({ c: [0, H * 0.46, 0], R: H * 0.17 * (g.tipSize ?? 1) })
+  }
+
+  // Enforce clean horizontal separation so no two platters clip and no bloom stalk pierces a platter.
+  for (let i = 1; i < pads.length; i++) {
+    for (let iter = 0; iter < 6; iter++) {
+      for (let j = 0; j < i; j++) {
+        const A = pads[i], B = pads[j]
+        const dx = A.c[0] - B.c[0], dz = A.c[2] - B.c[2], hd = Math.hypot(dx, dz) || 1e-4
+        const effR = (A.R * Math.max(0.72, A.tilt[1]) + B.R * Math.max(0.72, B.tilt[1])) * 1.02
+        if (hd < effR && Math.abs(A.c[1] - B.c[1]) < (A.R + B.R) * 0.5) {
+          const push = (effR - hd) + H * 0.02
+          A.c = [A.c[0] + dx / hd * push, A.c[1], A.c[2] + dz / hd * push]
+        }
+      }
+    }
+    // Keep tilted platter rim strictly above ground.
+  }
+  for (const pd of pads) {
+    const sinT = Math.hypot(pd.tilt[0], pd.tilt[2])
+    pd.c[1] = Math.max(pd.c[1], pd.R * sinT + H * 0.06)
+  }
+  for (const bl of blooms) {
+    for (let iter = 0; iter < 6; iter++) {
+      for (const pd of pads) {
+        const dx = bl.c[0] - pd.c[0], dz = bl.c[2] - pd.c[2], hd = Math.hypot(dx, dz) || 1e-4
+        const clear = pd.R * 0.96 + bl.R * 0.55
+        if (hd < clear && bl.c[1] > pd.c[1] - H * 0.05) {
+          const dir = hd > 1e-3 ? [dx / hd, dz / hd] : [Math.cos(a0 + 1.2), Math.sin(a0 + 1.2)]
+          bl.c = [pd.c[0] + dir[0] * (clear + H * 0.02), bl.c[1], pd.c[2] + dir[1] * (clear + H * 0.02)]
+        }
+      }
+    }
   }
 
   // Stout curved stalks rising from the rhizome hub directly into each platter's underside center hub.
@@ -504,18 +542,20 @@ export function buildVaultpad(ctx, m) {
 // 3. JADEFRILLS (green-seaweeds) — sea lettuce sheets, mermaid's wineglass, velvet horn
 // ---------------------------------------------------------------------------
 
-/** One translucent ruffled sea-lettuce (Ulva) sheet rising from a holdfast point. */
-function seaLettuceSheet(ctx, m, base, dir, L, W, { waves = 6, ruffle = 0.26, phase = 0, seed = 0, tone = 0 } = {}) {
-  const { pal, lit } = ctx, N = ctx.k(24, 10), nu = ctx.k(14, 6)
-  const sp = growCurve(ctx.rng, base, dir, L, { goal: norm(add(UP, mul(ctx.drift, 0.55))), pull: 1.1, wander: 0.25, steps: N, floor: ctx.height * 0.025 })
+/** One translucent silky ruffled sea-lettuce (Ulva) sheet rising from a holdfast point. */
+function seaLettuceSheet(ctx, m, base, dir, L, W, { waves = 2.8, ruffle = 0.26, phase = 0, seed = 0, tone = 0 } = {}) {
+  const { pal, lit } = ctx, N = ctx.k(46, 20), nu = ctx.k(16, 7)
+  const sp = growCurve(ctx.rng, base, dir, L, { goal: norm(add(UP, mul(ctx.drift, 0.55))), pull: 1.05, wander: 0.22, steps: N, floor: ctx.height * 0.025 })
   const fs = sp.fs, nn = fs.length - 1
   m.at().bind(0, phase)
   surface(m, nu, nn, (u, v) => {
     const j = Math.round(v * nn), f = fs[j], x = (u - 0.5) * 2, ax = Math.abs(x)
-    const w = W * Math.sin(Math.PI * clamp(0.04 + v * 0.96)) ** 0.55 * (0.45 + 0.85 * Math.sqrt(v))
-    const frill1 = Math.sin(v * waves * TAU + (x > 0 ? 0 : 1.7) + seed) * ax ** 1.5 * w * ruffle
-    const frill2 = Math.sin(v * (waves * 2.1) * TAU + x * 4 + seed * 2) * ax ** 2.2 * w * ruffle * 0.5
-    const cup = ax * ax * w * 0.18
+    // Smooth rounded Ulva sheet silhouette with gentle silky flowing ruffles (zero jagged aliasing!).
+    const tipFade = Math.sin(Math.PI * clamp(0.04 + v * 0.96)) ** 0.62
+    const w = W * tipFade * (0.42 + 0.72 * Math.sqrt(v))
+    const frill1 = Math.sin(v * waves * TAU + (x > 0 ? 0 : 1.5) + seed) * ax ** 1.45 * w * ruffle * 0.56
+    const frill2 = Math.sin(v * (waves * 1.65) * TAU + x * 2.2 + seed * 1.7) * ax ** 2.0 * w * ruffle * 0.24
+    const cup = ax * ax * w * 0.16
     return add(f.o, add(mul(f.x, x * w * 0.5), mul(f.z, frill1 + frill2 + cup)))
   }, {
     thin: true,
@@ -610,7 +650,7 @@ function velvetHorn(ctx, m, base, dir, L, r0, depth, maxD, f0, ph) {
 
 export function buildJadefrill(ctx, m) {
   const { rng, g, pal, height: H } = ctx
-  const plan = ctx.once('plan', r => r.weighted({ tidepool: 3, lettuce: 2.8, wineglass: 2.6, velvethorn: 2.2 }))
+  const plan = ctx.once('plan', r => r.weighted({ tidepool: 2.8, lettuce: 2.8, wineglass: 2.6, velvethorn: 2.6 }))
   const a0 = rng.range(0, TAU), spread = mix(0.45, 1.0, g.spread ?? 0.65)
   const rock = rockMound(ctx, m, [0, 0, 0], H * 0.24, H * 0.11, H * 0.22, { seed: a0, dark: 0.42, glow: 0.12 })
 
@@ -618,10 +658,10 @@ export function buildJadefrill(ctx, m) {
     const nS = Math.max(4, Math.round((g.arms ?? 9) * (plan === 'tidepool' ? 0.65 : 1.05)))
     for (let i = 0; i < nS; i++) {
       const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.3) / nS) * 0.72, spot = rock.topAt(a, q)
-      const L = H * mix(0.92, 0.54, q) * rng.range(0.84, 1.12), W = L * rng.range(0.34, 0.58) * spread
+      const L = H * mix(0.92, 0.54, q) * rng.range(0.84, 1.12), W = L * rng.range(0.36, 0.6) * spread
       const dir = norm(add(spot.n, [Math.cos(a) * 0.55 * spread, 0.85, Math.sin(a) * 0.55 * spread]))
       seaLettuceSheet(ctx.fork('ul' + i), m, mad(spot.p, spot.n, -H * 0.015), dir, L, W, {
-        waves: rng.int(4, 8), ruffle: clamp(g.ruffle ?? 0.3, 0.16, 0.44), phase: a / TAU, seed: a + i * 1.7, tone: rng.range(-0.08, 0.1),
+        waves: rng.range(2.2, 3.6), ruffle: clamp(g.ruffle ?? 0.3, 0.18, 0.42), phase: a / TAU, seed: a + i * 1.7, tone: rng.range(-0.08, 0.1),
       })
     }
     const nW = plan === 'tidepool' ? Math.max(6, Math.round((g.arms ?? 10) * 0.9)) : rng.int(3, 6)
@@ -645,18 +685,18 @@ export function buildJadefrill(ctx, m) {
     // 2-3 small sea lettuce ruffles hugging the base rock for contrast.
     for (let i = 0; i < 3; i++) {
       const a = a0 + i / 3 * TAU + 0.6, spot = rock.topAt(a, 0.75)
-      seaLettuceSheet(ctx.fork('ub' + i), m, mad(spot.p, spot.n, -H * 0.01), norm(add(spot.n, [Math.cos(a) * 0.8, 0.5, Math.sin(a) * 0.8])), H * 0.28, H * 0.16, { waves: 5, ruffle: 0.28, phase: a / TAU, seed: i * 3 })
+      seaLettuceSheet(ctx.fork('ub' + i), m, mad(spot.p, spot.n, -H * 0.01), norm(add(spot.n, [Math.cos(a) * 0.8, 0.5, Math.sin(a) * 0.8])), H * 0.28, H * 0.16, { waves: 2.4, ruffle: 0.26, phase: a / TAU, seed: i * 3 })
     }
   } else {
     // Velvet horn (Codium) spongy dichotomous bush + small sea lettuce at foot.
-    const nH = rng.int(3, 5), r0 = clamp(H * (g.girth ?? 0.032), H * 0.02, H * 0.048)
+    const nH = rng.int(4, 6), r0 = clamp(H * (g.girth ?? 0.034), H * 0.022, H * 0.048)
     for (let i = 0; i < nH; i++) {
       const a = a0 + i / nH * TAU + rng.range(-0.25, 0.25), spot = rock.topAt(a, 0.45)
       velvetHorn(ctx.fork('vh' + i), m, mad(spot.p, spot.n, -H * 0.015), norm(add(spot.n, [Math.cos(a) * 0.45 * spread, 1, Math.sin(a) * 0.45 * spread])), H * 0.34 * rng.range(0.85, 1.15), r0, 0, 2, 0.04, a / TAU)
     }
     for (let i = 0; i < 4; i++) {
       const a = a0 + i * 1.57 + 0.4, spot = rock.topAt(a, 0.8)
-      seaLettuceSheet(ctx.fork('ul' + i), m, mad(spot.p, spot.n, -H * 0.01), norm(add(spot.n, [Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8])), H * 0.32, H * 0.16, { waves: 5, ruffle: 0.3, phase: a / TAU, seed: i * 2 })
+      seaLettuceSheet(ctx.fork('ul' + i), m, mad(spot.p, spot.n, -H * 0.01), norm(add(spot.n, [Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8])), H * 0.32, H * 0.16, { waves: 2.6, ruffle: 0.28, phase: a / TAU, seed: i * 2 })
     }
   }
   m.at()
@@ -673,7 +713,7 @@ function wrackBranch(ctx, m, base, dir, L, W, depth, maxD, t0, tSpan, { knotted 
   const fs = sp.fs, nn = fs.length - 1, midR = Math.max(H * 0.004, W * (knotted ? 0.18 : 0.12))
   const along = s => clamp(t0 + s * tSpan)
 
-  // 1. Solid raised central midrib (part=0, continuous along and bind so forks never tear).
+  // 1. Solid raised central midrib (part=0, continuous along and bind so forks never tear; faint continuous night vein).
   m.at()
   tube(m, fs, {
     keepRoot: true, sides: ctx.sides(6), cap: 'round',
@@ -681,7 +721,7 @@ function wrackBranch(ctx, m, base, dir, L, W, depth, maxD, t0, tSpan, { knotted 
     paint: s => {
       const al = along(s), fi = fs[Math.min(nn, Math.round(s * nn))]
       m.root(fi.o, UP, false).bind(al * 0.42, ph).flex(A, al, ph).skin(0.32, 0.72)
-        .ink(pal.stemAt(clamp(0.12 + al * 0.58)), ctx.ground(fi.o)).glow(pal.glow, 0.15 * al * lit)
+        .ink(pal.stemAt(clamp(0.12 + al * 0.58)), ctx.ground(fi.o)).glow(pal.glow, (0.2 + 0.22 * al) * lit)
     },
   })
 
@@ -689,10 +729,10 @@ function wrackBranch(ctx, m, base, dir, L, W, depth, maxD, t0, tSpan, { knotted 
   if (!knotted || depth > 0) {
     surface(m, ctx.k(6, 4), nn, (u, v) => {
       const f = fs[Math.round(v * nn)], x = (u - 0.5) * 2, ax = Math.abs(x)
-      const saw = serr ? 1 - serr * (1 - ((v * 7) % 1)) * smooth(0.1, 0.25, v) : 1
-      const env = (0.75 + 0.35 * Math.sin(Math.PI * v)) * saw
-      const hw = W * 0.5 * env * (knotted ? 0.55 : 1)
-      const wave = Math.sin(v * 9 + seed + x) * hw * 0.18 * ax
+      const saw = serr ? 1 - serr * (1 - ((v * 6) % 1)) * smooth(0.1, 0.25, v) : 1
+      const env = (0.85 + 0.32 * Math.sin(Math.PI * v)) * saw
+      const hw = W * 0.56 * env * (knotted ? 0.55 : 1)
+      const wave = Math.sin(v * 6 + seed + x) * hw * 0.14 * ax
       return add(f.o, add(mul(f.x, x * hw), mul(f.z, wave + ax * midR * 0.3)))
     }, {
       thin: true,
@@ -701,7 +741,7 @@ function wrackBranch(ctx, m, base, dir, L, W, depth, maxD, t0, tSpan, { knotted 
         const c = pal.leafAt(clamp(0.12 + al * 0.52 + ax * 0.12))
         m.root(fs[j].o, UP, false).bind(al * 0.42, ph).flex(A, al, ph)
           .skin(0.45, 0.75, 0.08).ink(ctx.mark(c, p, al), 0.58 + 0.42 * al)
-          .glow(pal.glow, smooth(0.84, 1, ax) * 0.18 * lit)
+          .glow(pal.glow, (0.06 + smooth(0.8, 1, ax) * 0.22) * lit)
       },
     })
   }
@@ -778,7 +818,7 @@ export function buildBlisterwrack(ctx, m) {
         sides: 7,
         paint: v => m.root(spot.p, UP, false).skin(0.25, 0.55).ink(pal.stemAt(0.1 + v * 0.25), 0.6 + 0.4 * v).glow(),
       })
-      const L0 = H * (knotted ? 0.42 : 0.34) * rng.range(0.84, 1.12), W0 = H * clamp(g.width ?? 0.055, 0.036, 0.075)
+      const L0 = H * (knotted ? 0.42 : 0.34) * rng.range(0.84, 1.12), W0 = H * clamp(g.width ?? 0.068, 0.048, 0.09)
       const dir = norm(add(spot.n, [Math.cos(a) * 0.5 * (g.spread ?? 0.6), 0.9, Math.sin(a) * 0.5 * (g.spread ?? 0.6)]))
       wrackBranch(ctx.fork(`wb${si}_${i}`), m, mad(spot.p, spot.n, H * 0.01), dir, L0, W0, 0, knotted ? 2 : 3, 0, 0.36, {
         knotted, serr, ph: (a / TAU + si * 0.3) % 1, A: H * 0.26, seed: a + i * 2.1,
@@ -854,19 +894,22 @@ function coinChain(ctx, m, base, dir, W, L, thick, step, maxSteps, { A = 0.07, p
   }
 }
 
-/** Encrusting stony coralline terrace shelf hugging the base rock with white chalky growing margins. */
+/** Smooth scalloped encrusting stony coralline terrace shelf hugging the base rock with white chalky growing margins. */
 function crustTerrace(ctx, m, center, R, thick, seed) {
-  const { pal, lit } = ctx, nu = ctx.k(28, 12), nv = ctx.k(8, 4)
+  const { pal, lit } = ctx, nu = ctx.k(38, 16), nv = ctx.k(10, 5)
   m.at().bind(0, 0).flex(0)
   rigid(m, () => {
-    const pt = (u, v, top) => {
-      const a = u * TAU, wob = 1 + 0.22 * Math.sin(a * 5 + seed) + 0.12 * Math.cos(a * 8 + seed * 2)
-      const r = R * v * wob, wave = Math.sin(a * 6 + seed) * thick * 0.8 * v * v
-      return [center[0] + Math.cos(a) * r, center[1] + wave + (top ? thick * (1 - 0.45 * v) : 0), center[2] + Math.sin(a) * r]
+    const pt = (u, v) => {
+      const a = u * TAU, wob = 1 + 0.13 * Math.sin(a * 4 + seed) + 0.06 * Math.cos(a * 7 + seed * 1.7)
+      const r = R * v * wob, wave = Math.sin(a * 4 + seed) * thick * 0.45 * v * v
+      // Curve gently downward as the crust drapes over the boulder so edges hug rather than jut flat.
+      const drape = -R * 0.1 * v * v
+      const y = Math.max(0.004, center[1] + wave + thick * (1 - 0.55 * v) + drape)
+      return [center[0] + Math.cos(a) * r, y, center[2] + Math.sin(a) * r]
     }
-    surface(m, nu, nv, (u, v) => pt(u, v, true), {
+    surface(m, nu, nv, pt, {
       loop: true, thin: true,
-      paint: (u, v, p) => {
+      paint: (u, v) => {
         const rim = smooth(0.74, 0.98, v), ring = Math.abs(Math.sin(v * Math.PI * 4)) ** 10
         const c = mixc(mixc(pal.discAt(0.38 + v * 0.3), pal.stemAt(0.5), 0.25), mixc(pal.rim, [1, 1, 1], 0.6), clamp(rim * 0.85 + ring * 0.25))
         m.skin(0.18, 0.25).ink(c, 0.65 + 0.35 * v).glow(rim > 0.4 ? pal.glow2 : pal.glow, clamp(rim * 0.65 + ring * 0.15) * lit)
@@ -875,9 +918,31 @@ function crustTerrace(ctx, m, center, R, thick, seed) {
   })
 }
 
+/** Gnarled dichotomous calcified maerl coral-weed twig with lumpy chalky pale growing tips. */
+function maerlBranch(ctx, m, base, dir, L, r0, depth, maxD, f0, ph, seed) {
+  const { rng, pal, lit } = ctx
+  const sp = growCurve(rng, base, dir, L, { goal: norm(add(dir, [0, 0.35, 0])), pull: 0.45, wander: 0.32, steps: 6, floor: 0.01 })
+  const f1 = clamp(f0 + 0.05, 0, 0.2)
+  const st = stalk(ctx, m, sp.pts, r0, r0 * (depth >= maxD ? 0.72 : 0.76), {
+    f0, f1, ph, sides: 7, soft: 0.22, gloss: 0.26,
+    swell: t => 0.92 + 0.16 * Math.sin(t * Math.PI * 3 + seed) ** 2,
+    color: t => mixc(pal.discAt(0.38 + depth * 0.14 + t * 0.22), mixc(pal.rim, [1, 1, 1], 0.5), smooth(0.65, 1, t) * (depth >= maxD ? 0.82 : 0.35)),
+    glow: t => smooth(0.65, 1, t) * (depth >= maxD ? 0.62 : 0.24),
+    sealBase: depth === 0,
+  })
+  if (depth >= maxD) return
+  const side = perp(st.dir), ax = norm(add(side, mul(cross(st.dir, side), rng.range(-0.6, 0.6))))
+  const n = depth === 0 ? 2 : (rng.chance(0.45) ? 3 : 2)
+  for (let k = 0; k < n; k++) {
+    const ang = n === 2 ? (k ? 1 : -1) * rng.range(0.42, 0.68) : (k - 1) * 0.58
+    const nd = norm(rotate(st.dir, ax, ang))
+    maerlBranch(ctx, m, mad(st.top, st.dir, -r0 * 0.4), nd, L * rng.range(0.64, 0.84), r0 * 0.74, depth + 1, maxD, f1, ph + k * 0.05, seed + k * 1.7)
+  }
+}
+
 export function buildChalktuft(ctx, m) {
   const { rng, g, pal, height: H } = ctx
-  const plan = ctx.once('plan', r => r.weighted({ halimeda: 3, terrace: 2.5, corallina: 2.5, maerl: 2 }))
+  const plan = ctx.once('plan', r => r.weighted({ halimeda: 3, terrace: 2.5, corallina: 2.5, maerl: 2.2 }))
   const a0 = rng.range(0, TAU), spread = mix(0.5, 1.0, g.spread ?? 0.65)
   const rock = rockMound(ctx, m, [0, 0, 0], H * 0.28, H * 0.14, H * 0.26, { seed: a0, dark: 0.55, tintCol: mixc(pal.stemAt(0.25), pal.discAt(0.35), 0.45) })
 
@@ -889,24 +954,13 @@ export function buildChalktuft(ctx, m) {
   }
 
   if (plan === 'maerl') {
-    // Spiky calcified maerl cushion: short branching chalky antler-nodules interlocking in a reef dome.
-    const nM = clamp(Math.round((g.arms ?? 9) * 1.4), 9, 18)
+    // Knobby calcified maerl cushion: 3-stage branching chalky pink coral-weed antlers interlocking in a reef dome.
+    const nM = clamp(Math.round((g.arms ?? 9) * 1.15), 8, 13)
     for (let i = 0; i < nM; i++) {
       const a = a0 + i * GOLDEN, q = Math.sqrt((i + 0.3) / nM) * 0.82, sp = rock.topAt(a, q)
-      const L = H * mix(0.42, 0.22, q), r0 = H * mix(0.032, 0.02, q)
-      const dir = norm(add(sp.n, [Math.cos(a) * 0.4 * spread, 0.85, Math.sin(a) * 0.4 * spread]))
-      const b1 = stalk(ctx, m, growCurve(rng, mad(sp.p, sp.n, -H * 0.01), dir, L, { goal: dir, pull: 0.4, wander: 0.35, steps: 7 }).pts, r0, r0 * 0.62, {
-        f0: 0, f1: 0.12, ph: a / TAU, sides: 7, soft: 0.22, gloss: 0.28,
-        color: t => mixc(pal.discAt(0.4 + t * 0.35), pal.rim, smooth(0.7, 1, t) * 0.65),
-        glow: t => smooth(0.72, 1, t) * 0.55,
-      })
-      for (const sg of [-1, 1]) {
-        const subD = norm(add(b1.dir, add(mul(perp(b1.dir), sg * 0.75), [0, 0.3, 0])))
-        stalk(ctx, m, [mad(b1.top, b1.dir, -r0 * 0.4), mad(b1.top, subD, L * 0.52)], r0 * 0.58, r0 * 0.35, {
-          f0: 0.12, f1: 0.18, ph: a / TAU, sides: 6, soft: 0.22, gloss: 0.28,
-          color: t => mixc(pal.discAt(0.55), pal.rim, 0.3 + t * 0.55), glow: t => smooth(0.6, 1, t) * 0.62, sealBase: false,
-        })
-      }
+      const L = H * mix(0.26, 0.15, q), r0 = H * mix(0.032, 0.02, q)
+      const dir = norm(add(sp.n, [Math.cos(a) * 0.42 * spread, 0.85, Math.sin(a) * 0.42 * spread]))
+      maerlBranch(ctx, m, mad(sp.p, sp.n, -H * 0.01), dir, L, r0, 0, 2, 0, (a / TAU) % 1, a + i * 1.7)
     }
   } else {
     const feathery = plan === 'corallina'
@@ -952,10 +1006,10 @@ function coralStarPolyp(ctx, m, base, normal, R, flex, stemPh, ph) {
 /** Draw one jet-black thorny antipatharian wire/whip studded with spines and glowing star polyps. */
 function blackWire(ctx, m, pts, r0, r1, { flexMax = 0.6, ph = 0, polyps = 36, thorns = 28, polypSize = 1, spiralOut = null } = {}) {
   const { rng, pal, lit } = ctx
-  const black = mixc([0.018, 0.016, 0.022], pal.base, 0.22)
+  const black = mixc([0.014, 0.013, 0.018], pal.base, 0.12)
   const st = stalk(ctx, m, pts, r0, r1, {
-    f0: 0, f1: flexMax, ph, sides: 8, flare: 0.45, soft: 0.06, gloss: 0.96, pearl: 0.22,
-    color: t => mixc(black, pal.stemAt(0.25), t * 0.22), glow: 0,
+    f0: 0, f1: flexMax, ph, sides: 8, flare: 0.45, soft: 0.05, gloss: 0.96, pearl: 0.24,
+    color: t => mixc(black, pal.stemAt(0.22), t * 0.12), glow: 0,
   })
   // Tiny glossy jet-black spines bristling along the skeleton.
   const nT = ctx.count(thorns)
@@ -1037,19 +1091,33 @@ export function buildWireplume(ctx, m) {
       })
     }
   } else {
-    // Bottlebrush black tree-coral plume fan with fine feathered side pinnules.
-    const mainL = H * 0.9, spot = rock.topAt(a0, 0.15)
-    const trunk = growCurve(rng, mad(spot.p, spot.n, -H * 0.015), norm([Math.cos(a0) * 0.14, 1, Math.sin(a0) * 0.14]), mainL, { goal: norm(add(UP, mul(ctx.drift, 0.25))), pull: 1.0, wander: 0.2, steps: ctx.k(18, 9), floor: H * 0.04 })
-    const st = blackWire(ctx.fork('pl0'), m, trunk.pts, r0 * 1.35, r0 * 0.28, { flexMax: 0.55, ph: 0.1, polyps: 22, thorns: 24, polypSize: polypSize * 0.85 })
-    const fanX = [Math.cos(a0 + 1.57), 0, Math.sin(a0 + 1.57)], nB = clamp(Math.round((g.arms ?? 7) * 1.6), 8, 16)
+    // Sweeping organic black tree-coral plume fan curving gently with feathered secondary pinnules.
+    const mainL = H * 0.92, spot = rock.topAt(a0, 0.15)
+    const leanD = norm([Math.cos(a0) * 0.22, 1, Math.sin(a0) * 0.22])
+    const trunk = growCurve(rng, mad(spot.p, spot.n, -H * 0.015), leanD, mainL, { goal: norm(add(mul(ctx.drift, 0.65), [0, 0.85, 0])), pull: 1.15, wander: 0.24, steps: ctx.k(20, 10), floor: H * 0.04 })
+    const st = blackWire(ctx.fork('pl0'), m, trunk.pts, r0 * 1.15, r0 * 0.22, { flexMax: 0.55, ph: 0.1, polyps: 22, thorns: 24, polypSize: polypSize * 0.85 })
+    const fanX = [Math.cos(a0 + 1.57), 0, Math.sin(a0 + 1.57)], fanZ = [-fanX[2], 0, fanX[0]]
+    const nB = clamp(Math.round((g.arms ?? 7) * 1.6), 8, 16)
     for (let i = 0; i < nB; i++) {
-      const t = mix(0.22, 0.94, i / Math.max(1, nB - 1)), q = st.at(t), sg = i % 2 ? 1 : -1
-      const bL = H * mix(0.42, 0.14, Math.abs(t - 0.52) * 1.6) * mix(0.7, 1.15, g.spread ?? 0.6)
-      const bDir = norm(add(mul(fanX, sg * 0.85), add(mul(q.y, 0.55), [0, 0.15, 0])))
-      const bp = growCurve(rng, q.o, bDir, bL, { goal: norm(add(bDir, [0, 0.45, 0])), pull: 0.9, wander: 0.16, steps: ctx.k(9, 5), floor: H * 0.06 })
-      blackWire(ctx.fork('pb' + i), m, bp.pts, q.r * 0.72, r0 * 0.16, {
-        flexMax: clamp(q.flex + 0.2, 0.2, 0.75), ph: 0.1 + i * 0.04, polyps: 12, thorns: 8, polypSize: polypSize * 0.72,
+      const t = mix(0.2, 0.94, i / Math.max(1, nB - 1)), q = st.at(t), sg = i % 2 ? 1 : -1
+      const bL = H * mix(0.46, 0.15, Math.abs(t - 0.48) * 1.55) * mix(0.75, 1.15, g.spread ?? 0.6)
+      const bDir = norm(add(mul(fanX, sg * 0.88), add(mul(q.y, 0.45), mul(fanZ, rng.range(-0.22, 0.22)))))
+      const bGoal = norm(add(mul(fanX, sg * 0.65), add([0, 0.72, 0], mul(ctx.drift, 0.3))))
+      const bp = growCurve(rng, q.o, bDir, bL, { goal: bGoal, pull: 1.3, wander: 0.22, steps: ctx.k(11, 6), floor: H * 0.06 })
+      const bst = blackWire(ctx.fork('pb' + i), m, bp.pts, q.r * 0.68, r0 * 0.14, {
+        flexMax: clamp(q.flex + 0.2, 0.2, 0.75), ph: 0.1 + i * 0.04, polyps: 11, thorns: 8, polypSize: polypSize * 0.72,
       })
+      // Fine curving secondary pinnules feathering off the larger primary plumes.
+      if (bL > H * 0.24) {
+        for (let k = 0; k < 2; k++) {
+          const sq = bst.at(k ? 0.62 : 0.36), ssg = (i + k) % 2 ? 1 : -1
+          const sd = norm(add(mul(bst.dir, 0.55), add(mul(fanX, sg * 0.55), [0, ssg * 0.35 + 0.45, 0])))
+          const sp2 = growCurve(rng, sq.o, sd, bL * 0.42, { goal: UP, pull: 0.8, wander: 0.18, steps: 6, floor: H * 0.08 })
+          blackWire(ctx.fork(`ps${i}_${k}`), m, sp2.pts, sq.r * 0.65, r0 * 0.1, {
+            flexMax: clamp(sq.flex + 0.15, 0.25, 0.8), ph: 0.15 + i * 0.04, polyps: 6, thorns: 3, polypSize: polypSize * 0.6,
+          })
+        }
+      }
     }
   }
   m.at()
@@ -1059,24 +1127,31 @@ export function buildWireplume(ctx, m) {
 // 7. DISCPOLYPS (mushroom-corals-zoanthids) — Fungia ridged discs & Zoanthus buttons
 // ---------------------------------------------------------------------------
 
-/** One solitary stony plate mushroom coral (Fungia) carved with sharp radial septa and a glowing slit mouth. */
-function fungiaDisc(ctx, m, center, tiltDir, Rx, Rz, thick, { septa = 36, tentacles = 28, seed = 0, phase = 0 } = {}) {
-  const { rng, pal, lit } = ctx, f = safeFrame(center, tiltDir)
-  const nu = ctx.k(Math.max(48, septa * 2), 24), nv = ctx.k(16, 8)
+/** One solitary stony plate mushroom coral (Fungia): arched lenticular dome carved with sharp radial septa, glowing slit mouth & lush tentacles. */
+function fungiaDisc(ctx, m, center, tiltDir, Rx, Rz, thick, { septa = 36, tentacles = 34, seed = 0, phase = 0 } = {}) {
+  const { rng, pal, lit } = ctx
+  // Guarantee zero vertices drop below y = 0 regardless of tilt!
+  const tUnit = norm(tiltDir), sinT = Math.hypot(tUnit[0], tUnit[2])
+  const safeC = [center[0], Math.max(center[1], Math.max(Rx, Rz) * sinT + 0.004), center[2]]
+  const f = safeFrame(safeC, tUnit)
+  const nu = ctx.k(Math.max(52, septa * 2), 24), nv = ctx.k(18, 9)
+
   const discPts = (u, v) => {
-    const a = u * TAU, b = v * Math.PI // 0 bottom pole -> PI/2 equator -> PI top central mouth
+    const a = u * TAU, b = v * Math.PI // 0 bottom pole -> PI/2 sharp rim -> PI top central mouth
     const sb = Math.sin(b), cb = Math.cos(b), top = cb < 0
     const q = sb // radial distance 0..1
     const s1 = Math.abs(Math.cos(a * septa * 0.5)), s2 = Math.abs(Math.cos(a * septa))
-    const topFade = smooth(0, -0.25, cb)
-    const ridge = (s1 ** 5 * 0.2 + s2 ** 6 * 0.08) * smooth(0.14, 0.92, q) * topFade
-    // Recessed central oval slit mouth on the top dome.
-    const mouth = topFade * smooth(0.28, 0.04, Math.hypot(Math.cos(a) * q * 0.55, Math.sin(a) * q * 1.4))
-    const tooth = 0.03 * Math.sin(q * 26 + seed) * (s1 ** 4) * topFade
-    // Strictly monotonic -cb from bottom (-0.28*thick) through 0 at rim to top (+0.72*thick) guarantees outward normals.
-    const baseY = -cb * (top ? 0.72 : 0.28) * thick
-    const y = baseY + (ridge + tooth - mouth * 0.16) * thick
-    const rScale = 1 + 0.03 * Math.sin(a * septa) * smooth(0.7, 1, q)
+    const topFade = smooth(0, -0.18, cb)
+    // Sharp radial septal blades radiating across the arched lenticular dome.
+    const ridge = (s1 ** 4 * 0.28 + s2 ** 6 * 0.11) * smooth(0.1, 0.94, q) * topFade
+    // Recessed glowing oval slit mouth on the top crown.
+    const mouth = topFade * smooth(0.3, 0.04, Math.hypot(Math.cos(a) * q * 0.5, Math.sin(a) * q * 1.45))
+    const tooth = 0.032 * Math.sin(q * 26 + seed) * (s1 ** 4) * topFade
+    // Flat-to-saucer underside (0..0.14*thick) meeting an arched lenticular top dome (0.14..1.0*thick):
+    // strictly monotonic in y -> 100% outward normals AND local y >= 0 everywhere!
+    const baseY = top ? (0.14 + 0.86 * Math.pow(-cb, 0.74)) * thick : (1 - cb) * 0.14 * thick
+    const y = Math.max(0, baseY + (ridge + tooth - mouth * 0.24) * thick)
+    const rScale = 1 + 0.035 * Math.sin(a * septa) * smooth(0.65, 1, q)
     return [Math.cos(a) * q * Rx * rScale, y, Math.sin(a) * q * Rz * rScale]
   }
 
@@ -1088,31 +1163,31 @@ function fungiaDisc(ctx, m, center, tiltDir, Rx, Rz, thick, { septa = 36, tentac
       paint: (u, v) => {
         const a = u * TAU, b = v * Math.PI, sb = Math.sin(b), top = Math.cos(b) < 0
         const s1 = Math.abs(Math.cos(a * septa * 0.5)) ** 4
-        const mouth = top ? smooth(0.3, 0.05, Math.hypot(Math.cos(a) * sb * 0.55, Math.sin(a) * sb * 1.4)) : 0
-        const rim = smooth(0.78, 0.98, sb)
-        const baseC = top ? mixc(pal.backAt(clamp(0.18 + sb * 0.48)), pal.discAt(0.55 + sb * 0.35), s1 * 0.65) : tint(pal.stemAt(0.25), 0.7)
-        const c = mixc(mixc(baseC, pal.throat, mouth * 0.85), pal.rim, rim * 0.42 * (top ? 1 : 0))
-        m.skin(0.25 + mouth * 0.5, 0.42 + s1 * 0.28, 0.08).ink(c, top ? 0.58 + 0.42 * s1 : 0.45)
-          .glow(mouth > 0.35 ? pal.glow2 : pal.glow, top ? clamp(mouth * 0.95 + s1 * rim * 0.55 + s1 * 0.18) * lit : 0)
+        const mouth = top ? smooth(0.32, 0.05, Math.hypot(Math.cos(a) * sb * 0.5, Math.sin(a) * sb * 1.45)) : 0
+        const rim = smooth(0.76, 0.98, sb)
+        const baseC = top ? mixc(pal.backAt(clamp(0.16 + sb * 0.48)), pal.discAt(0.55 + sb * 0.35), s1 * 0.68) : tint(pal.stemAt(0.24), 0.72)
+        const c = mixc(mixc(baseC, pal.throat, mouth * 0.85), pal.rim, rim * 0.45 * (top ? 1 : 0))
+        m.skin(0.24 + mouth * 0.52, 0.44 + s1 * 0.3, 0.08).ink(c, top ? 0.58 + 0.42 * s1 : 0.48)
+          .glow(mouth > 0.35 ? pal.glow2 : pal.glow, top ? clamp(mouth * 0.95 + s1 * rim * 0.55 + s1 * 0.2) * lit : 0)
       },
     })
     m.at()
   })
 
-  // Translucent feeding tentacles emerging from the septal valleys on the top face.
+  // Lush translucent beaded feeding tentacles waving out of the septal valleys on the top dome.
   const nt = ctx.count(tentacles), Ravg = (Rx + Rz) * 0.5
   m.at().bind(0, phase)
   for (let i = 0; i < nt; i++) {
-    const a = i * GOLDEN + seed, q = mix(0.22, 0.88, Math.sqrt((i + 0.4) / nt))
-    const domeY = Math.sqrt(Math.max(0.02, 1 - q * q)) * 0.7 * thick
+    const a = i * GOLDEN + seed, q = mix(0.2, 0.88, Math.sqrt((i + 0.4) / nt))
+    const domeY = (0.14 + 0.86 * Math.pow(Math.sqrt(Math.max(0.01, 1 - q * q)), 0.74)) * thick
     const locP = [Math.cos(a) * q * Rx, domeY, Math.sin(a) * q * Rz]
-    const wp = add(center, add(mul(f.x, locP[0]), add(mul(f.y, locP[1]), mul(f.z, locP[2]))))
-    const dir = norm(add(mul(f.y, 0.95), add(mul(f.x, Math.cos(a) * 0.35), mul(f.z, Math.sin(a) * 0.35))))
-    const tL = Ravg * rng.range(0.08, 0.16)
+    const wp = add(safeC, add(mul(f.x, locP[0]), add(mul(f.y, locP[1]), mul(f.z, locP[2]))))
+    const dir = norm(add(mul(f.y, 0.92), add(mul(f.x, Math.cos(a) * 0.42), mul(f.z, Math.sin(a) * 0.42))))
+    const tL = Ravg * rng.range(0.14, 0.26)
     holdPivot(m, wp, dir, () => {
-      turned(m, mad(wp, f.y, -thick * 0.14), dir, tL * 0.14, [[0.9, 0], [0.65, 3.8], [0.95, 5.8], [0, 7.2]], {
+      turned(m, mad(wp, f.y, -thick * 0.1), dir, tL * 0.13, [[0.9, 0], [0.65, 3.8], [1.05, 6.2], [0, 7.6]], {
         sides: 5,
-        paint: v => m.flex(tL * 0.55, v, (phase + a / TAU) % 1).skin(0.85, 0.75).ink(pal.threadAt(0.25 + v * 0.7)).glow(pal.glow2, v ** 2 * 0.85 * lit),
+        paint: v => m.flex(tL * 0.55, v, (phase + a / TAU) % 1).skin(0.85, 0.78).ink(pal.threadAt(0.25 + v * 0.7)).glow(pal.glow2, v ** 1.6 * 0.88 * lit),
       })
     }, 1)
   }
@@ -1172,27 +1247,29 @@ function zoanthidButton(ctx, m, base, dir, L, R, { open = 1, fringes = 18, ph = 
 
 export function buildDiscpolyp(ctx, m) {
   const { rng, g, pal, height: H } = ctx
-  const plan = ctx.once('plan', r => r.weighted({ zoanthid: 2.8, fungia: 2.8, shelf: 2.5, colony: 2.2 }))
+  const plan = ctx.once('plan', r => r.weighted({ zoanthid: 3.2, fungia: 2.8, shelf: 2.6, colony: 2.2 }))
   const a0 = rng.range(0, TAU), spread = mix(0.55, 1.05, g.spread ?? 0.65)
   const septa = Math.round(clamp(g.septa ?? 36, 24, 48))
 
   if (plan === 'fungia') {
-    // Monumental solitary free-living fluted mushroom coral plate + 2 budding rim daughters resting on the reef bed.
-    const Rx = H * 0.52 * spread, Rz = Rx * rng.range(0.76, 1.0), th = H * 0.22
-    fungiaDisc(ctx.fork('fg0'), m, [0, th * 0.22, 0], norm([Math.cos(a0) * 0.14, 1, Math.sin(a0) * 0.14]), Rx, Rz, th, { septa, tentacles: 34, seed: a0, phase: 0.1 })
+    // Monumental solitary free-living fluted mushroom coral plate + 2 budding rim daughters resting solidly on the reef bed.
+    const Rx = H * 0.52 * spread, Rz = Rx * rng.range(0.78, 1.0), th = H * 0.26
+    // Low reef sand bed anchoring the solitary plate so nothing hangs over empty air.
+    rockMound(ctx, m, [0, 0, 0], Rx * 0.92, th * 0.18, Rz * 0.92, { seed: a0, dark: 0.36 })
+    fungiaDisc(ctx.fork('fg0'), m, [0, th * 0.1, 0], norm([Math.cos(a0) * 0.05, 1, Math.sin(a0) * 0.05]), Rx, Rz, th, { septa, tentacles: 38, seed: a0, phase: 0.1 })
     for (let i = 0; i < 2; i++) {
-      const a = a0 + 1.4 + i * 2.5, r = Rx * rng.range(0.32, 0.44), d = Rx * 0.84 + r * 0.35, dth = r * 0.44
-      fungiaDisc(ctx.fork('fgk' + i), m, [Math.cos(a) * d, dth * 0.2, Math.sin(a) * d], norm([Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35]), r, r * 0.92, dth, { septa: 24, tentacles: 12, seed: a + i, phase: 0.3 + i * 0.3 })
+      const a = a0 + 1.4 + i * 2.5, r = Rx * rng.range(0.32, 0.44), d = Rx * 0.8 + r * 0.26, dth = r * 0.48
+      fungiaDisc(ctx.fork('fgk' + i), m, [Math.cos(a) * d, 0.002, Math.sin(a) * d], norm([Math.cos(a) * 0.05, 1, Math.sin(a) * 0.05]), r, r * 0.92, dth, { septa: 24, tentacles: 16, seed: a + i, phase: 0.3 + i * 0.3 })
     }
   } else if (plan === 'colony') {
-    // Overlapping cluster of 4-5 tilted fluted mushroom-coral plates seated on a low reef plinth.
-    const rock = rockMound(ctx, m, [0, 0, 0], H * 0.36, H * 0.14, H * 0.34, { seed: a0, dark: 0.45 })
+    // Overlapping cluster of 4-5 tilted fluted mushroom-coral plates seated firmly on a reef plinth (0% below ground!).
+    const rock = rockMound(ctx, m, [0, 0, 0], H * 0.38, H * 0.24, H * 0.36, { seed: a0, dark: 0.45 })
     const nc = rng.int(4, 5)
     for (let i = 0; i < nc; i++) {
-      const a = a0 + i * GOLDEN, q = i === 0 ? 0.12 : mix(0.42, 0.78, i / nc), sp = rock.topAt(a, q)
+      const a = a0 + i * GOLDEN, q = i === 0 ? 0.1 : mix(0.34, 0.58, i / nc), sp = rock.topAt(a, q)
       const R = H * mix(0.36, 0.2, i / nc) * spread
-      const tilt = norm(add(sp.n, [Math.cos(a) * (i ? 0.45 : 0.14), 0.95, Math.sin(a) * (i ? 0.45 : 0.14)]))
-      fungiaDisc(ctx.fork('fc' + i), m, mad(sp.p, sp.n, R * 0.03), tilt, R, R * rng.range(0.78, 1.0), R * 0.38, { septa: Math.max(24, septa - i * 3), tentacles: 14, seed: a + i * 2, phase: i / nc })
+      const tilt = norm(add(sp.n, [Math.cos(a) * (i ? 0.16 : 0.06), 1.45, Math.sin(a) * (i ? 0.16 : 0.06)]))
+      fungiaDisc(ctx.fork('fc' + i), m, mad(sp.p, sp.n, -R * 0.02), tilt, R, R * rng.range(0.8, 1.0), R * 0.42, { septa: Math.max(24, septa - i * 3), tentacles: 16, seed: a + i * 2, phase: i / nc })
     }
   } else if (plan === 'zoanthid') {
     // Lush dome of fused fleshy coenenchyme mat packed with neon-bullseye button polyps.
