@@ -68,8 +68,10 @@ function clam(ctx, m, O, Y, Z, Hm, W, look, bind, fan) {
   }))
 }
 
-const CLUB = [[0.4, 0], [0.32, 2], [0.42, 4], [0.85, 6], [1, 7.4], [0.82, 8.5], [0.35, 9.2], [0, 9.5]]
-const HORN = [[0.55, 0], [0.45, 1], [0.62, 1.5], [0.45, 2], [0.62, 2.5], [0.45, 3], [0.55, 3.5], [0.3, 4.3], [0, 4.8]]
+// Each starts with a closed foot sunk into the back, so no open ring shows where it stands on the curve of the body.
+const CLUB = [[0, -0.9], [0.4, -0.7], [0.4, 0], [0.32, 2], [0.42, 4], [0.85, 6], [1, 7.4], [0.82, 8.5], [0.35, 9.2], [0, 9.5]]
+const HORN = [[0, -0.6], [0.55, -0.45], [0.55, 0], [0.45, 1], [0.62, 1.5], [0.45, 2], [0.62, 2.5], [0.45, 3], [0.55, 3.5], [0.3, 4.3], [0, 4.8]]
+const WART = [[0, -0.5], [0.6, -0.4], ...PROFILES.nub]
 /** Frillbacks: a slug that keeps the light it eats. A rippling skirt, rows of lit clubs, a rosette of feathers. It creeps about. */
 export function frillback(ctx, m) {
   const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.pick(['elysia', 'aeolid', 'dorid', 'shaggy'])), K = { elysia: { skirt: 1.5, curl: 1.45, cer: 0.12, ros: 0.5, lift: 0.55, hump: 1 }, aeolid: { skirt: 0.35, curl: 0.5, cer: 1, ros: 0, lift: 0.3, hump: 1 }, dorid: { skirt: 1.2, curl: 0.35, cer: 0, ros: 1, lift: -0.15, hump: 1.6 }, shaggy: { skirt: 0.8, curl: 1.1, cer: 0.75, ros: 0.45, lift: 0.4, hump: 1.1 } }[kind]
@@ -90,13 +92,13 @@ export function frillback(ctx, m) {
   }
   // Clubs down the back: clear stalks, coloured cores, lit tips.
   const n = ctx.count(Math.round(K.cer * g.arms)) + (K.cer ? 2 : 0), rows = kind === 'elysia' ? 1 : rng.int(2, 3)
-  for (let i = 0; i < n; i++) { const s = mix(0.2, 0.84, (i + rng.next()) / n), sg = i % 2 ? 1 : -1, j = Math.floor(rng.next() * rows), lat = sg * w(s) * (0.2 + 0.25 * j), b = top(s, lat), d = norm(add(UP, add(mul(S(s), sg * (0.35 + j * 0.25)), mul(T(s), 0.35)))), Lc = H * (kind === 'elysia' ? 0.16 : 0.42) * rng.range(0.7, 1.1) * (1.15 - 0.6 * s) * (kind === 'shaggy' ? 1.3 : 1), ph = s * 2.5 + j * 0.1; turned(m, b, d, Lc / 9.5, CLUB, { sides: ctx.sides(7), paint: v => m.bind(0, 0).flex(Lc * 0.45, v, ph).skin(0.85, 0.85, 0.15).ink(v < 0.3 ? pal.threadAt(0.2 + v) : v > 0.88 ? pal.tip : pal.discAt(clamp(0.15 + v * 0.7))).glow(v > 0.85 ? pal.glow2 : pal.glow, (v > 0.85 ? 0.9 : smooth(0.4, 0.8, v) * 0.35) * ctx.lit) }) }
+  for (let i = 0; i < n; i++) { const s = mix(0.2, 0.84, (i + rng.next()) / n), sg = i % 2 ? 1 : -1, j = Math.floor(rng.next() * rows), lat = sg * w(s) * (0.2 + 0.25 * j), b = top(s, lat), d = norm(add(UP, add(mul(S(s), sg * (0.35 + j * 0.25)), mul(T(s), 0.35)))), Lc = H * (kind === 'elysia' ? 0.16 : 0.42) * rng.range(0.7, 1.1) * (1.15 - 0.6 * s) * (kind === 'shaggy' ? 1.3 : 1), ph = s * 2.5 + j * 0.1; turned(m, b, d, Lc / 9.5, CLUB, { sides: ctx.sides(7), paint: v0 => { const v = Math.max(0, (v0 * 9 - 2) / 7); m.bind(0, 0).flex(Lc * 0.45, v, ph).skin(0.85, 0.85, 0.15).ink(v < 0.3 ? pal.threadAt(0.2 + v) : v > 0.88 ? pal.tip : pal.discAt(clamp(0.15 + v * 0.7))).glow(v > 0.85 ? pal.glow2 : pal.glow, (v > 0.85 ? 0.9 : smooth(0.4, 0.8, v) * 0.35) * ctx.lit) } }) }
   // Dorids are warty: soft tubercles over the back, lit at their tips.
-  if (kind === 'dorid') for (let i = 0, k = ctx.count(90); i < k; i++) { const s = rng.range(0.08, 0.95), lat = rng.range(-1, 1) * w(s) * 0.85, b = top(s, lat), d = norm(add(UP, mul(S(s), lat / Math.max(w(s), 1e-6) * 0.8))), z = W * rng.range(0.05, 0.11); turned(m, b, d, z, PROFILES.nub, { sides: 5, paint: v => m.bind(0, 0).flex(0, 0.05, 0).skin(0.6, 0.7).ink(pal.nubAt(v * 0.9)).glow(pal.glow2, v ** 3 * 0.45 * ctx.lit) }) }
+  if (kind === 'dorid') for (let i = 0, k = ctx.count(90); i < k; i++) { const s = rng.range(0.08, 0.95), lat = rng.range(-1, 1) * w(s) * 0.85, b = top(s, lat), d = norm(add(UP, mul(S(s), lat / Math.max(w(s), 1e-6) * 0.8))), z = W * rng.range(0.05, 0.11); turned(m, b, d, z, WART, { sides: 5, paint: v0 => { const v = Math.max(0, (v0 * 7 - 2) / 5); m.bind(0, 0).flex(0, 0.05, 0).skin(0.6, 0.7).ink(pal.nubAt(v * 0.9)).glow(pal.glow2, v ** 3 * 0.45 * ctx.lit) } }) }
   // A rosette of feathery gills near the rear.
   if (K.ros) { const sr = 0.78, base = add(spine(sr), [0, h(sr) * 1.02 + lift, 0]), nf = rng.int(6, 11), kindF = rng.pick(['feather', 'feather', 'fork']); for (let i = 0; i < nf; i++) { const b = i / nf * TAU, o = add(mul(S(sr), Math.cos(b)), mul(T(sr), Math.sin(b))), d = norm(add(UP, mul(o, 0.7))); m.bind(0, 0); arm(ctx, m, mad(base, o, W * 0.15), d, H * 0.34 * K.ros * rng.range(0.8, 1.15), H * 0.011, { kind: kindF, phase: b / TAU, goal: norm(add(d, add(mul(o, 0.8), [0, -0.2, 0]))), pull: 1.4, wob: 0.12, sway: 0.25 }) } }
   // Two ribbed horns to taste the water, low at the front.
-  for (const sg of [-1, 1]) { const s = 0.09, b = top(s, sg * w(s) * 0.35), d = norm(add(UP, add(mul(T(s), -0.45), mul(S(s), sg * 0.35)))); turned(m, b, d, H * 0.034 * g.long, HORN, { sides: ctx.sides(7), paint: v => m.bind(0, 0).flex(H * 0.03, v, sg * 0.1).skin(0.6, 0.7).ink(pal.nubAt(0.2 + v * 0.7)).glow(pal.glow2, v ** 4 * 0.7 * ctx.lit) }) }
+  for (const sg of [-1, 1]) { const s = 0.09, b = top(s, sg * w(s) * 0.35), d = norm(add(UP, add(mul(T(s), -0.45), mul(S(s), sg * 0.35)))); turned(m, b, d, H * 0.034 * g.long, HORN, { sides: ctx.sides(7), paint: v0 => { const v = Math.max(0, (v0 * 10 - 2) / 8); m.bind(0, 0).flex(H * 0.03, v, sg * 0.1).skin(0.6, 0.7).ink(pal.nubAt(0.2 + v * 0.7)).glow(pal.glow2, v ** 4 * 0.7 * ctx.lit) } }) }
   m.at()
 }
 
