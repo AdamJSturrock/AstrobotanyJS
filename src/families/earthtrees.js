@@ -3,7 +3,7 @@ import { defineFamily } from './registry.js'
 import { chimespire, scaletail } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch } from '../parts/earthtrees-broad.js'
 import { banyan, jellyblossom } from '../parts/earthtrees-broad2.js'
-import { bleedcrown } from '../parts/earthtrees-dry.js'
+import { bleedcrown, quivertree } from '../parts/earthtrees-dry.js'
 
 defineFamily({
   id: 'spruce', poster: 3, name: 'Chimespires', habitat: 'canopy', echo: 'spruce and fir',
@@ -66,4 +66,13 @@ defineFamily({
   genes: { girth: [0.05, 0.08], bole: [0.24, 0.38, 0.3, 'Bole', 'shape'], forks: [5, 6.4, 5.6, 'Forkings', 'shape'], splay: [0.32, 0.5, 0.4, 'Fork angle', 'shape'], shrink: [0.72, 0.84, 0.78, 'Fork shortening', 'shape'], reach: [0.12, 0.19, 0.15, 'First limb', 'shape'], leaf: [0.07, 0.12, 0.09, 'Leaf length', 'tips'], rosette: [14, 26, 20, 'Leaves per tip', 'tips'], berries: [0, 0.45, 0.2, 'Berries', 'tips'],
     run: [0.6, 1], signal: [-0.5, -0.2], train: [1.5, 3.5], sharp: [0.5, 1], veins: [0.6, 1], breath: [0.2, 0.6], throb: [0, 0.4], tempo: [0.15, 0.4], restless: [0, 0.2], beat: [0, 0], rootCount: [5, 9] },
   build: bleedcrown,
+})
+
+defineFamily({
+  id: 'quiver', poster: 3, name: 'Quivertrees', habitat: 'dryland', echo: 'quiver tree',
+  about: 'A stout trunk and a few even forks of fat, smooth tubes, each ending in a rosette of thick recurved leaves. The skin has dried and cracked into plates, and light comes out of every crack.',
+  height: [2.5, 8], skins: { plain: 1 }, nouns: ['quiver', 'plate', 'kokerboom', 'lamp', 'quill'],
+  genes: { girth: [0.06, 0.085], bole: [0.22, 0.34, 0.28, 'Bole', 'shape'], forks: [3.6, 5, 4.3, 'Forkings', 'shape'], splay: [0.45, 0.65, 0.55, 'Fork angle', 'shape'], shrink: [0.82, 0.92, 0.87, 'Fork shortening', 'shape'], reach: [0.14, 0.19, 0.16, 'First limb', 'shape'], plates: [1.2, 2.2, 1.6, 'Plate size', 'shape'], leaf: [0.06, 0.09, 0.075, 'Leaf length', 'tips'], rosette: [14, 24, 18, 'Leaves per tip', 'tips'], candles: [0, 0.5, 0.25, 'Flower candles', 'tips'],
+    throb: [0.2, 0.6], tempo: [0.2, 0.45], run: [0.3, 0.7], signal: [0.15, 0.4], spark: [0.2, 0.5], breath: [0.2, 0.5], restless: [0, 0.15], beat: [0, 0] },
+  build: quivertree,
 })
