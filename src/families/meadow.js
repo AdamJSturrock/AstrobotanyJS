@@ -9,6 +9,7 @@ import { mossBody } from '../parts/meadow-moss.js'
 import { emberLeaves } from '../parts/meadow-ember.js'
 import { puffLeaves } from '../parts/meadow-puff.js'
 import { thornArmour } from '../parts/meadow-thorn.js'
+import { fanCrown } from '../parts/meadow-fan.js'
 
 defineFamily({
   id: 'glassgrass', name: 'Glassgrasses', habitat: 'meadow', echo: 'grasses and sedges',
@@ -77,4 +78,13 @@ defineFamily({
   skins: { plain: 4, mottled: 1, banded: 1, spotted: 1 },
   genes: { girth: [0.016, 0.026], arms: [5, 10], spread: [0.3, 0.9], droop: [-0.3, 0.6], wander: [0.2, 0.7], tipSize: [0.85, 1.3], tipCount: [0.7, 1] },
   headSize: 0.085, build: meadowBuild(thornArmour, { gap: 1 }), nouns: ['thorn', 'knot', 'briar', 'cage', 'bramble'],
+})
+
+defineFamily({
+  id: 'fanleaf', name: 'Fanleaves', habitat: 'thicket', echo: 'gunnera, hostas and caladiums',
+  about: 'A few enormous leaves on stout grooved stalks: palmate, heart, arrow or shield blades, ribbed and quilted, some cut through with real holes, some glazed with lit windows between their veins.',
+  height: [0.8, 2.4], form: { fanrosette: 3, fangiant: 2, fanpeltate: 2, fanclump: 2 }, stem: { petiole: 1 }, cover: { bare: 1 }, tip: { heartleaf: 3, palmleaf: 3, arrowleaf: 2, shieldleaf: 2 }, growth: { none: 1 },
+  skins: { plain: 4, mottled: 1, spotted: 1 },
+  genes: { girth: [0.012, 0.022], arms: [4, 9], spread: [0.3, 0.9], droop: [-0.2, 0.5], wander: [0.1, 0.5], tipSize: [0.85, 1.2], tipCount: [1, 1] },
+  headSize: 0.5, build: meadowBuild(fanCrown, { gap: 0.25 }), nouns: ['leaf', 'fan', 'shield', 'ear', 'frond'],
 })

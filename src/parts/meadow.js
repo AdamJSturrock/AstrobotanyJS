@@ -88,6 +88,21 @@ export function palm(m, f, R, { spread = 1, edge = () => 1, nu = 8, nv = 3, cup 
   back()
 }
 
+/**
+ * A grid sheet like surface(), but quads where mask(u, v) is true are left out: real holes, notches and sinuses.
+ * pos(u, v) local point; paint(u, v, p, n). Always thin (drawn from both sides).
+ */
+export function sheet(m, nu, nv, pos, { mask, paint }) {
+  const cols = nu + 1, P = [], N = []
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(pos(i / nu, j / nv))
+  const at = (i, j) => P[clamp(j, 0, nv) * cols + clamp(i, 0, nu)]
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const n = cross(sub(at(i, j + 1), at(i, j - 1)), sub(at(i + 1, j), at(i - 1, j))), l = Math.hypot(...n); N.push(l > 1e-12 ? mul(n, 1 / l) : [0, 0, 1]) }
+  m.thin(true); const base = m.n
+  for (let k = 0; k < P.length; k++) { const p = P[k], n = N[k]; paint?.((k % cols) / nu, Math.floor(k / cols) / nv, p, n); m.v(p[0], p[1], p[2], n[0], n[1], n[2]) }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (mask?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = base + j * cols + i; m.quad(a, a + cols, a + cols + 1, a + 1) }
+  m.thin(false)
+}
+
 /** Heads at the skeleton's tips, largest stems first; `gap` in head radii keeps them out of each other. */
 export function heads(ctx, m, sk, { gap = 0.6, size = 1, mix: shuffle = false, most } = {}) {
   // `most` caps the count by detail; fewer heads come out larger, so a cloud of them keeps its mass far away
