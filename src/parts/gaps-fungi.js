@@ -136,18 +136,25 @@ export function solidTube(m, path, opts) {
 }
 
 /** Stock roots re-pivoted onto the ground as stems and sealed watertight so they never drift or show open start rings. */
-export function groundRoots(ctx, m, sk, { label = 'roots', share = 1 } = {}) {
+export function groundRoots(ctx, m, sk, { label = 'roots', share = 1, wood = false } = {}) {
   const from = m.n, t0 = m.solid.length, kind = ctx.genome.roots
   m.at().flex(0).glow()
   ROOTS[kind]({ ...ctx.fork(label), g: { ...ctx.g, rootCount: Math.max(2, Math.round((ctx.g.rootCount ?? 6) * share)) } }, m, sk)
   if (ctx.g.deep) deepRoots(ctx.fork('deep:' + label), m.at().flex(0).glow(), sk)
   seal(m, t0)
-  const R = m.rootA, P = m.posA, still = kind === 'stilts'
+  const R = m.rootA, P = m.posA, I = m.inkA, G = m.glowA, S = m.skinA, still = kind === 'stilts'
+  const W = wood && kind === 'sprawl' ? woodColours(ctx) : null
   for (let i = from; i < m.n; i++) {
     const j = i * 7
     R[j] = P[i * 3]; R[j + 1] = still ? P[i * 3 + 1] : 0; R[j + 2] = P[i * 3 + 2]
     R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0
     m.bindA[i * 4] = 0; m.bindA[i * 4 + 2] = 0
+    if (W) {
+      const k = i * 4, d = clamp(Math.hypot(P[i * 3], P[i * 3 + 2]) / Math.max(0.1, ctx.height * 0.45))
+      const bc = W.bark(clamp(0.18 + d * 0.52))
+      I[k] = mix(I[k], bc[0], 0.84); I[k + 1] = mix(I[k + 1], bc[1], 0.84); I[k + 2] = mix(I[k + 2], bc[2], 0.84)
+      G[k + 3] *= 0.14; S[k] = 0.08; S[k + 1] = 0.14
+    }
   }
 }
 
@@ -202,9 +209,9 @@ export function woodLimb(ctx, m, pts, radiusFn, {
   const barkAt = (t, a) => {
     const f1 = Math.sin(a * 7 + t * 4.5 + seed) * 0.5 + 0.5
     const f2 = fbm(Math.cos(a) * 2.5 + seed, t * 7.2, Math.sin(a) * 2.5 + seed * 0.3, 3)
-    const groove = smooth(-0.35, 0.35, f2) * (0.62 + 0.38 * f1)
-    const bare = smooth(0.36, 0.52, fbm(Math.cos(a) * 1.3 + seed + 13, t * 3.0, Math.sin(a) * 1.3, 2))
-    return { mul: 1 + 0.08 * groove * (1 - bare) - 0.03 * bare + 0.02 * Math.sin(a * 13 - t * 8), groove, bare }
+    const groove = smooth(-0.35, 0.35, f2) * (0.58 + 0.42 * f1)
+    const bare = smooth(0.38, 0.54, fbm(Math.cos(a) * 1.3 + seed + 13, t * 3.0, Math.sin(a) * 1.3, 2))
+    return { mul: 1 + 0.115 * groove * (1 - bare) - 0.035 * bare + 0.025 * Math.sin(a * 13 - t * 8), groove, bare }
   }
   const frameAt = t => {
     const u = clamp(t) * N, i = Math.min(N - 1, Math.floor(u)), k = u - i, A = fs[i], B = fs[i + 1]
@@ -266,8 +273,8 @@ export function woodLimb(ctx, m, pts, radiusFn, {
         c = tint(c, 0.52 + 0.56 * b.groove)
       }
       const mycel = veinGlow > 0 && !q.cap ? smooth(0.32, 0.08, b.groove) * veinGlow * smooth(0.08, 0.85, q.t) : 0
-      m.root(piv, UP, false).bind(fl, phase).flex(0).skin(0.1, 0.16)
-      m.ink(c, ctx.ground(p) * (0.45 + 0.55 * b.groove))
+      m.root(piv, UP, false).bind(fl, phase).flex(0).skin(0.08, 0.1)
+      m.ink(c, ctx.ground(p) * (0.42 + 0.58 * b.groove))
       m.glow(pal.glow, mycel * ctx.lit)
     },
   })
