@@ -42,16 +42,15 @@ export function star(ctx, m, f, R, o, phase) {
   const H = (rho, a, v) => { const c = lobe(a); return o.ringH * Math.exp(-(((rho - o.ring) / 0.05) ** 2)) - o.cup * (1 - smooth(0, o.ring, rho)) + o.wrinkle * Math.sin(rho * o.freq) * smooth(o.ring + 0.03, o.ring + 0.12, rho) * (1 - v ** 6) + o.fold * (1 - c) * smooth(o.ring, 0.6, rho) * 0.3 + o.curl * smooth(0.55, 1, v) ** 2 * c - o.droop * smooth(0.3, 1, rho) }
   const pos = (u, v) => { const a = u * TAU, rho = v * edge(a); return [Math.cos(a) * rho, H(rho, a, v), Math.sin(a) * rho] }
   const at = (u, v) => clamp(v * edge(u * TAU))
-  m.at(f, R)
+  m.at(f, R).root([0, H(0, 0, 0), 0]) // the star dishes down by its cup: it pivots on its own middle, where the stalk ends
   twoFaced(m, ctx.k(n * 15, 40), ctx.k(26, 12), pos, 0.014,
     (u, v, p) => { const a = u * TAU, vein = Math.abs(Math.cos((a % step) / step * Math.PI * 6)) ** 12; m.flex(0.12, v, phase + a / TAU).skin(0.4, 0.3).ink(lerp(pal.backAt(0.2 + v * 0.6), pal.top, vein * 0.5), 0.5).glow() },
     (u, v, p) => { const a = u * TAU, rho = at(u, v), lines = o.mark === 'lines' ? smooth(0.1, 0.7, Math.sin(rho * o.freq * 0.45 + 1.2 + fbm(p[0] * 6 + seed, 0, p[2] * 6, 2) * 2)) : o.mark === 'rings' ? smooth(0.5, 1, Math.sin(rho * 26)) : smooth(0.36, 0.16, cells(p[0] * 8 + seed, p[1] * 8, p[2] * 8)[0]), mid = 1 - lobe(a)
       const c = lerp(lerp(pal.discAt(0.25 + rho * 0.7), pal.throat, smooth(o.ring + 0.05, o.ring - 0.05, rho) * 0.85), lerp(pal.throat, pal.base, 0.45), lines * 0.85 * smooth(o.ring, o.ring + 0.08, rho) * (0.4 + 0.6 * smooth(0.98, 0.6, rho)))
       m.flex(0.12, v, phase + a / TAU).skin(0.45, 0.55, 0.05).ink(ctx.mark(c, m.world(p), 0.7), 0.55 + 0.45 * smooth(0, 0.4, rho) - mid * 0.1).glow(pal.glow, (Math.exp(-(((rho - o.ring) / 0.04) ** 2)) * 0.5 + (1 - smooth(0, o.ring * 0.8, rho)) * 0.35) * lit) })
-  // Corona: horns round a small dome, the lit heart of the star.
-  const y0 = H(0, 0, 0) - 0.02
-  surface(m, ctx.k(20, 10), 5, (u, v) => { const a = u * TAU, r = 0.11 * Math.cos(v * Math.PI / 2) * (1 + 0.25 * Math.abs(Math.cos(a * n / 2)) ** 4); return [Math.cos(a) * r, y0 + Math.sin(v * Math.PI / 2) * 0.06, Math.sin(a) * r] }, { loop: true, paint: () => m.flex(0.12, 0, phase).skin(0.5, 0.8).ink(pal.throat, 0.6).glow(pal.glow2, 0.55 * lit) })
-  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; turned(m, [Math.cos(a) * 0.07, y0 + 0.03, Math.sin(a) * 0.07], [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6], 0.03, PROFILES.club, { sides: 5, paint: v => m.flex(0.12, 0.05, phase + a / TAU).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, v * 0.9 * lit) }) }
+  // Corona: horns round a small dome, the lit heart of the star. The dome's open rim follows the cupped sheet just inside it, out of sight from below.
+  surface(m, ctx.k(20, 10), 5, (u, v) => { const a = u * TAU, r0 = 0.11 * (1 + 0.25 * Math.abs(Math.cos(a * n / 2)) ** 4), r = r0 * Math.cos(v * Math.PI / 2); return [Math.cos(a) * r, H(r0, a, r0) - 0.004 + Math.sin(v * Math.PI / 2) * 0.06, Math.sin(a) * r] }, { loop: true, paint: () => m.flex(0.12, 0, phase).skin(0.5, 0.8).ink(pal.throat, 0.6).glow(pal.glow2, 0.55 * lit) })
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; turned(m, [Math.cos(a) * 0.07, H(0.07, a, 0.07) + 0.03, Math.sin(a) * 0.07], [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6], 0.03, PROFILES.club, { sides: 5, paint: v => m.flex(0.12, 0.05, phase + a / TAU).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, v * 0.9 * lit) }) }
   // Hairs: a fringe on every margin, and a fuzz over the ring.
   // Margin hairs stand on a column of the drawn sheet, just inside its edge: between columns the curve runs outside the drawn chord.
   const k = ctx.count(n * 34), nu = ctx.k(n * 15, 40)
@@ -105,7 +104,8 @@ export function carrionstar(ctx, m) {
     }
     space.add(cloud)
     m.at().bind(0, ph)
-    stemTube(m, curve([from, [mix(from[0], top[0], 0.5), R * 0.25 + from[1], mix(from[2], top[2], 0.5)], top], ctx.k(10, 5)), { sides: ctx.sides(7), radius: t => r0 * 0.22 * (1.2 - t * 0.4), paint: t => m.flex(0).skin(0.35, 0.5).ink(ctx.pal.stemAt(0.3 + t * 0.4), 0.7).glow() })
+    const end = bud ? top : mad(top, tilt, -so.cup * R) // a star's middle sits a cup below its frame: the stalk ends there, not through it
+    stemTube(m, curve([from, [mix(from[0], end[0], 0.5), R * 0.25 + from[1], mix(from[2], end[2], 0.5)], end], ctx.k(10, 5)), { sides: ctx.sides(7), radius: t => r0 * 0.22 * (1.2 - t * 0.4), paint: t => m.flex(0).skin(0.35, 0.5).ink(ctx.pal.stemAt(0.3 + t * 0.4), 0.7).glow() })
     if (bud) balloon(ctx, m, frame(top, norm(add(radial, [0, 0.35, 0]))), R, so, ph)
     else star(ctx, m, frame(top, tilt, [Math.cos(a + 1), 0, Math.sin(a + 1)]), R, so, ph)
   }
