@@ -7,7 +7,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { capTips, limbPoints, out, rail, shade, strap, UP } from './canopy.js'
+import { capTips, limbPoints, out, rail, shade, stalk as stalkTube, strap, UP } from './canopy.js'
 
 /** Four ways to hold a curtain up: a fountain of arching arms, a dome of ribs, tiers of whorls, or one long leaning arch. */
 FORMS.weeper = (rng, g) => {
@@ -51,7 +51,7 @@ STEMS.sinew = (ctx, m, sk) => {
   m.skin(0.2, 0.45)
   for (const l of sk.limbs) {
     const pts = limbPoints(ctx, l, 2.5), len = rail(pts.map(q => q.p)).length, lobes = l.depth > 1 ? 2 : k, turns = tw * len / (thick * 30)
-    tube(m, pts.map(q => q.p), {
+    stalkTube(m.at(), pts.map(q => q.p), {
       sides: ctx.sides(l.depth ? 10 : 22), cap: 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r,
       section: (a, t) => 1 + deep * Math.cos(lobes * (a - turns * t)) + 0.12 * Math.max(0, noise(t * len / thick * 0.8 + seed, Math.cos(a) * 1.5, Math.sin(a) * 1.5)) ** 2 * 4,
       paint: (t, a, p) => { const q = pts[Math.round(t * (pts.length - 1))], groove = 0.5 + 0.5 * Math.cos(lobes * (a - turns * t)); m.bind(q.flex, q.phase).flex(0).glow(); m.ink(ctx.mark(shade(pal.stemAt(q.t), 0.6 + 0.45 * groove), p, q.t), ctx.ground(p) * (0.6 + 0.4 * groove)) },
@@ -68,6 +68,11 @@ const curtainOptions = (rng, g) => ({
 COVERS.curtain = (ctx, m, sk) => {
   const rng = ctx.rng, pal = ctx.pal, H = ctx.height, o = ctx.once('curtain', r => curtainOptions(r, ctx.g)), lit = ctx.lit, step = H * o.gap, sway = rng.next()
   const sites = []
+  // A strand never hangs through wood: it stops above any limb below it, so a tier rests its curtain on the arms beneath and
+  // the trunk stays clear, as a willow's does. Limbs are sampled into a grid across the ground plan.
+  const cell = H * 0.05, wood = new Map(), at2 = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`
+  for (const l of sk.limbs) { const ps = limbPoints(ctx, l, 2); ps.forEach((q, j) => { const k = at2(q.p[0], q.p[2]); (wood.get(k) ?? wood.set(k, []).get(k)).push({ ...q, l, s: j / (ps.length - 1) }) }) }
+  const blocked = (p, site) => { const cx = Math.floor(p[0] / cell), cz = Math.floor(p[2] / cell); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of wood.get(`${cx + a},${cz + b}`) ?? []) { if (q.l === site.l && Math.abs(q.s - site.s) < 0.2) continue; if (Math.abs(p[1] - q.p[1]) < q.r * 1.6 + H * 0.01 && Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < q.r * 1.5 + H * 0.015) return true } return false }
   for (const l of sk.limbs) {
     const [t0, t1] = l.curtain ?? (l.depth ? [0.22, 0.98] : null) ?? [2, 2]; if (t0 > 1) continue
     const pts = limbPoints(ctx, l, 3), L = rail(pts.map(q => q.p)).length
@@ -78,7 +83,7 @@ COVERS.curtain = (ctx, m, sk) => {
       for (let j = 0; j < k && s < t1 * L; j++, s += step * 0.55 * rng.range(0.8, 1.2)) {
         const f = s / L * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), u = f - i, a = pts[i], b = pts[i + 1], p = lerp(a.p, b.p, u), r = mix(a.r, b.r, u), c = Math.abs(j - (k - 1) / 2) / Math.max(1, (k - 1) / 2)
         if (p[1] < H * (o.low + 0.12)) continue
-        sites.push({ p: [p[0], p[1] - r * 0.7, p[2]], flex: mix(a.flex, b.flex, u), phase: mix(a.phase, b.phase, u), s: s / L, len: len * (1 - o.taper * (shape > 0 ? c : 1 - c)) })
+        sites.push({ p: [p[0], p[1] - r * 0.7, p[2]], flex: mix(a.flex, b.flex, u), phase: mix(a.phase, b.phase, u), s: s / L, l, len: len * (1 - o.taper * (shape > 0 ? c : 1 - c)) })
       }
       s += step * rng.range(1.2, 2.6)
     }
@@ -91,32 +96,36 @@ COVERS.curtain = (ctx, m, sk) => {
   sites.forEach((q, i) => {
     if (i % keep) return
     const rad = Math.hypot(q.p[0] - centre[0], q.p[2] - centre[2]) / reach, hem = o.hem === 'even' ? 0 : o.hem === 'ragged' ? rng.range(0, 0.25) * H : (1 - rad) * 0.2 * H
-    const bottom = H * o.low + hem + rng.range(0, H * 0.01), len = (q.p[1] - bottom) * q.len; if (len < H * 0.05) return
-    const outw = norm([q.p[0] - centre[0] + 1e-4, 0, q.p[2] - centre[2]]), N = ctx.k(Math.round(10 + len / H * 26), 6), path = [], wq = rng.range(0, 6)
-    for (let j = 0; j <= N; j++) { const v = j / N; path.push(add(q.p, [outw[0] * Math.sin(Math.PI * v) * len * o.bow + ctx.drift[0] * v * v * len * 0.05 + Math.sin(wq + v * 5) * len * 0.006, -v * len, outw[2] * Math.sin(Math.PI * v) * len * o.bow + ctx.drift[2] * v * v * len * 0.05 + Math.cos(wq + v * 4) * len * 0.006])) }
-    // One phase for the cloth, shifted a little along it: neighbours move together.
-    const ph = sway + q.s * 0.08 + i * 0.002, amp = len * 0.2
+    const bottom = H * o.low + hem + rng.range(0, H * 0.01), outw = norm([q.p[0] - centre[0] + 1e-4, 0, q.p[2] - centre[2]]), wq = rng.range(0, 6)
+    const line = (len, N) => Array.from({ length: N + 1 }, (_, j) => { const v = j / N; return add(q.p, [outw[0] * Math.sin(Math.PI * v) * len * o.bow + ctx.drift[0] * v * v * len * 0.05 + Math.sin(wq + v * 5) * len * 0.006, -v * len, outw[2] * Math.sin(Math.PI * v) * len * o.bow + ctx.drift[2] * v * v * len * 0.05 + Math.cos(wq + v * 4) * len * 0.006]) })
+    let len = (q.p[1] - bottom) * q.len; { const test = line(len, 40), hit = test.findIndex(p => blocked(p, q)); if (hit >= 0) len *= Math.max(0, hit - 1) / 40 }
+    if (len < H * 0.05) return
+    const N = ctx.k(Math.round(10 + len / H * 26), 6), path = line(len, N)
+    // One cloth: the phase ripples across space and the swing grows with how far below the limb a point hangs, so strands
+    // side by side move together whatever arm or length they have. A strand lives as a stem round its own line: it hangs
+    // and sways but never stretches into the ground, and its beads and pods ride it.
+    const ph = sway + (q.p[0] * 0.8 + q.p[2] * 0.6) / H * 0.3, fall = H * 0.9, amp = fall * 0.2, at = v => v * len / fall
     m.at().bind(q.flex, q.phase)
     if (o.kind === 'ribbons') {
       const w = H * o.width * rng.range(0.7, 1.2), rl = rail(path), tw = o.twist * rng.range(0.7, 1.3), sp = rng.range(0, 6)
       strap(m, rl, 2, N * 2, {
         width: v => w * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, v * 1.3 + 0.08))) * (1 - 0.6 * smooth(0.85, 1, v)),
         shape: (s, v) => [s, o.ruffle * Math.abs(s) ** 2 * Math.sin(v * 60 + sp + s * 2)], twist: v => tw * v * TAU + sp,
-        paint: (s, v, p) => { const vein = Math.exp(-s * s * 30); m.flex(amp, v, ph).skin(0.85, 0.45).ink(ctx.mark(mixc(pal.leafAt(0.35 + v * 0.65), pal.thread, vein * 0.4 * v), p, 0.9), 0.6 + 0.4 * v).glow(pal.glow, (vein * 0.5 * smooth(0.5, 1, v) + smooth(0.9, 1, v) * 0.5) * lit) },
+        paint: (s, v, p) => { const vein = Math.exp(-s * s * 30), f = rl.at(v); m.root(f.o, f.y, false).flex(amp, at(v), ph).skin(0.85, 0.45).ink(ctx.mark(mixc(pal.leafAt(0.35 + v * 0.65), pal.thread, vein * 0.4 * v), p, 0.9), 0.6 + 0.4 * v).glow(pal.glow, (vein * 0.5 * smooth(0.5, 1, v) + smooth(0.9, 1, v) * 0.5) * lit) },
       })
     } else {
-      tube(m, path, { sides: 3, cap: 'none', radius: () => H * 0.0011, paint: t => m.flex(amp, t, ph).skin(0.5, 0.5).ink(pal.threadAt(0.2 + t * 0.6), 0.75).glow() })
+      stalkTube(m, path, { sides: 3, cap: 'none', radius: () => H * 0.0011, paint: t => m.flex(amp, at(t), ph).skin(0.5, 0.5).ink(pal.threadAt(0.2 + t * 0.6), 0.75).glow() })
       if (o.kind === 'beads') {
         const kb = kb0 * rng.range(0.8, 1.2), nb = Math.max(2, Math.round(len / (kb * 2.6 * spread)))
         for (let j = 0; j < nb; j++) {
           const v = (j + 0.5) / nb, p = path[Math.min(N, Math.round(v * N))], k = kb * (1 + o.grade * (v - 0.5)) * (j % o.every === 0 ? 1.35 : 1), lam = j % o.every === 0 || j === nb - 1
-          m.flex(amp, v, ph); turned(m, p, [0, -1, 0], k, PROFILES[o.bead], { sides: 5, paint: w => m.skin(0.6, 0.75).ink(pal.nubAt(0.25 + v * 0.65 + w * 0.1), 0.6 + 0.4 * w).glow(pal.glow2, (lam ? 0.55 : 0.05) * smooth(0.3, 1, v) * lit) })
+          m.flex(amp, at(v), ph); turned(m, p, [0, -1, 0], k, PROFILES[o.bead], { sides: 5, paint: w => m.skin(0.6, 0.75).ink(pal.nubAt(0.25 + v * 0.65 + w * 0.1), 0.6 + 0.4 * w).glow(pal.glow2, (lam ? 0.55 : 0.05) * smooth(0.3, 1, v) * lit) })
         }
       } else {
         const np = Math.max(1, Math.round(o.pod * len / H * 1.5 / Math.sqrt(spread))), kp = H * 0.0065 * rng.range(0.8, 1.2)
         for (let j = 0; j < np; j++) {
           const v = np === 1 ? 1 : mix(0.2, 1, (j / (np - 1)) ** 0.8), p = path[Math.min(N, Math.round(v * N))], k = kp * mix(0.5, 1.15, v)
-          m.flex(amp, v, ph); pod(ctx, m, p, k, v)
+          m.flex(amp, at(v), ph); pod(ctx, m, p, k, v)
         }
       }
     }
@@ -141,8 +150,8 @@ ORGANS.lantern = (ctx, m, f, R) => {
   const sl = R * o.stalk, d0 = f.y, axr = cross(d0, [0, -1, 0]), ok = Math.hypot(...axr) > 1e-3, ax = ok ? norm(axr) : [1, 0, 0], ang = ok ? Math.acos(clamp(-d0[1], -1, 1)) : d0[1] > 0 ? Math.PI : 0, stalk = []
   { let p = f.o; for (let j = 0; j <= 8; j++) { const d = rotate(d0, ax, ang * smooth(0, 0.75, j / 8)); stalk.push(p); p = mad(p, d, sl / 8) } }
   const total = sl + R * o.long * 2
-  m.at()
-  tube(m, stalk, { sides: ctx.sides(5), cap: 'none', radius: t => R * mix(0.09, 0.06, t), paint: t => m.flex(total * 0.3, t * sl / total, ph).skin(0.4, 0.5).glow().ink(pal.stemAt(0.9 + 0.1 * t), 0.8) })
+  // The stalk lives as a stem, so the lantern rides its end instead of being left behind when the stalk beats.
+  stalkTube(m.at(), stalk, { sides: ctx.sides(5), cap: 'none', radius: t => R * mix(0.09, 0.06, t), paint: t => m.flex(total * 0.3, t * sl / total, ph).skin(0.4, 0.5).glow().ink(pal.stemAt(0.9 + 0.1 * t), 0.8) })
   const top = stalk[8], F = frame(top, [0, -1, 0], rng.dir()), h = o.long * 2, prof = v => Math.sin(Math.PI * v) ** o.waist * (1 + 0.25 * (v - 0.4))
   const al = v => (sl + v * h * R) / total
   m.at(F, R)
