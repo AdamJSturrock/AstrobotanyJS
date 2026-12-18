@@ -1,6 +1,6 @@
 // Team kin1's engine: Earth trees from the kin engine (src/kin/, docs/KIN.md), each with an alien twin of its own anatomy.
 // The Earth tree grows as the kin engine grows it. As the dial `alien` turns, the species' own anatomy takes over:
-//   S.organ(ctx, m, spray, K, o)  grows where a shoot of leaves was (a share of them rising with the dial, S.swap = [from, to])
+//   S.organ(ctx, m, spray, K, o)  grows where a shoot of leaves was: a share S.base on Earth (flowers), rising to S.share over S.swap = [from, to]
 //   S.blade(ctx, m, blade, K, i)  replaces a palm leaflet, frond or fan; returns true when it drew something itself
 //   S.wood(ctx, m, K)             draws the limbs it wants (put them in K.skip); the rest keep their bark
 //   S.hang(ctx, m, place, K, r)   hangs from the limbs; S.aerial for aerial roots
@@ -102,7 +102,7 @@ function foliage(ctx, m, K, S) {
   const { A, T, sp, H, C } = K, g = ctx.g, rng = ctx.fork('leaves').rng
   const [own, width] = SHAPES[sp.shape] ?? ['simple', 1], type = LEAF_TYPES[pick(LEAF_TYPES.length, g.leafType ?? LEAF_TYPES.indexOf(own))]
   const alien = NOEYES(LEAF_ALIENS[pick(LEAF_ALIENS.length, g.leafAlien)]), amount = clamp(A * (0.5 + (g.leafAmount ?? 0.5)) * 1.1)
-  const swap = S.organ ? smooth(...(S.swap ?? [0.12, 0.72]), A) : 0, leafScale = (g.leafScale ?? 1) * (g.coverLength ?? 1), trim = clamp(300 / Math.max(1, T.sprays.length * 4 + T.blades.length), 0.1, 1)
+  const swap = S.organ ? mix(S.base ?? 0, 1, smooth(...(S.swap ?? [0.12, 0.72]), A)) * (S.share ?? 1) : 0, leafScale = (g.leafScale ?? 1) * (g.coverLength ?? 1), trim = clamp(300 / Math.max(1, T.sprays.length * 4 + T.blades.length), 0.1, 1)
   Object.assign(K, { type, width, own, leafScale })
   K.leaf = (phase, sway, tone = 0, over) => ({ type, alien, amount, width, extra: trim, colour: (v, x) => C.ramp(clamp(0.15 + v * 0.55 + Math.abs(x) * 0.2 + tone)), sway, phase, glow: 0.55 + 0.55 * A, ...over })
   const per = Math.max(1, Math.min(4, Math.round(ctx.count(4) * clamp(40 / (COST[type] ?? 40), 0.4, 1.2)))), fill = 17 * (sp.density ?? 1) * T.boost / per
