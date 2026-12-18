@@ -18,7 +18,7 @@ export function keel(path, X0) {
 /** A stem from a list of points: it sways, grows and breathes like any stem. r may be a function of t. Returns the limb. */
 export function stalk(ctx, m, pts, { r0, r1 = r0, f0 = 0, f1 = 1, phase = 0, t0 = 0, t1 = 1, ...opts }) {
   const n = pts.length - 1, r = typeof r0 === 'function' ? r0 : t => mix(r0, r1, t)
-  const limb = { nodes: pts.map((p, i) => ({ p, r: r(i / n), flex: mix(f0, f1, i / n), phase, t: mix(t0, t1, i / n) })), depth: 0, dir: norm(sub(pts[n], pts[Math.max(0, n - 1)])) }
+  const limb = { nodes: pts.map((p, i) => ({ p, r: r(i / n), flex: typeof f0 === 'function' ? f0(i / n) : mix(f0, f1, i / n), phase, t: mix(t0, t1, i / n) })), depth: 0, dir: norm(sub(pts[n], pts[Math.max(0, n - 1)])) }
   limbTube(ctx, m, shut(ctx, limb), { sides: 10, dense: 1, ...opts })
   return limb
 }
@@ -65,6 +65,8 @@ export function blade(ctx, m, path, X0, o) {
 }
 /** Fix what comes next to the stem row whose midline passes through p: it thickens and sways with that row and never slides. */
 export const pin = (m, p, axis = [0, 1, 0]) => { m.at().root(p, axis, false); m.held = true; return m }
+/** The same, after the fact: every vertex written since `from` takes the stem row at p as its pivot. */
+export const fix = (m, from, p, axis = [0, 1, 0]) => { for (let i = from; i < m.n; i++) { const j = i * 7; m.rootA[j] = p[0]; m.rootA[j + 1] = p[1]; m.rootA[j + 2] = p[2]; m.rootA[j + 3] = axis[0]; m.rootA[j + 4] = axis[1]; m.rootA[j + 5] = axis[2]; m.rootA[j + 6] = 0 } }
 
 import { implicit, smin } from '../core/implicit.js'
 /**
@@ -90,4 +92,27 @@ export function lattice(ctx, m, list, { cell, blend = 0.7, sway, ink }) {
       m.root(axis, [0, 1, 0], false).bind(fl, ph).flex(0).skin(0.2, 0.6).ink(ctx.mark(c, p, t), ctx.ground(p)).glow(ctx.pal.glow, gl)
     },
   })
+}
+
+const PRICKLE = [[0, -0.35], [1, 0], [0.78, 0.55], [0.45, 1.35], [0.17, 2.4], [0, 3.4]]
+/**
+ * A clear thorn on a stem row: broad foot stretched along the stem, raked back, with a lit thread inside that catches the light.
+ * p on the skin, n out of it, tan up the stem, s its size, axis the row's midline point (it is fixed to that row).
+ */
+export function glassThorn(ctx, m, p, n, tan, s, axis, { hook = 0.6, fl = 0, ph = 0, tone = 0.5 } = {}) {
+  const { pal } = ctx, d = norm(add(n, mul(tan, 0.15 - hook * 0.35))), x = perp(d), z = cross(x, d), a0 = Math.atan2(dot(tan, z), dot(tan, x)), back = mul(tan, -s * hook * 1.3)
+  const shape = { sides: ctx.sides(6), section: (a, v) => 1 + 0.9 * (1 - v) ** 2 * Math.cos(a - a0) ** 2, bend: v => mul(back, v * v) }
+  pin(m, axis, tan).bind(fl, ph).flex(0); m.glass()
+  turned(m, mad(p, n, -s * 0.25), d, s, PRICKLE, { ...shape, paint: v => m.skin(0.88, 1, 0.35).ink(mix3(pal.discAt(tone), pal.rim, v)).glow(pal.glow, smooth(0.85, 1, v) * 0.35 * ctx.lit) })
+  m.glass(false); turned(m, mad(p, n, -s * 0.1), d, s * 0.16, [[0, 0], [1, 0.5], [0.7, 8], [0, 15]], { sides: 3, bend: v => mul(back, v * v * 0.85), paint: v => m.skin(0.6, 0.9).ink(pal.tip).glow(pal.glow2, (0.5 + 0.5 * v) * ctx.lit) })
+  m.at()
+}
+
+/** A five-part star flower, cupped, with lit filaments. Grows along d from p, radius r. */
+export function blossom(ctx, m, p, d, r, ph, petals = 5) {
+  const { pal } = ctx, f = { o: p, y: d, x: perp(d), z: cross(perp(d), d) }, b = m.b.slice()
+  m.at(f, r).root([0, 0, 0], [0, 1, 0], false).flex(0); m.b[0] = b[0]; m.b[1] = b[1]; m.held = true // fixed to the stalk end it opens on
+  for (let i = 0; i < petals; i++) { const a = i / petals * TAU; surface(m, ctx.k(7, 4), ctx.k(6, 4), (u, v) => { const w = (u - 0.5) * 2 * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.12)) * 0.5, q = v * 0.95, ca = Math.cos(a), sa = Math.sin(a), lift = v * v * 0.45 + Math.abs(w) * 0.2; return [ca * q - sa * w, lift + 0.05, sa * q + ca * w] }, { thin: true, paint: (u, v) => m.flex(0.12, v, ph + i * 0.05).skin(0.92, 0.5).ink(pal.discAt(0.55 + v * 0.45)).glow(pal.glow, (1 - v) ** 3 * 0.4 * ctx.lit) }) }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, e = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]); turned(m, [0, 0.02, 0], e, 0.025, [[0, 0], [1, 0.5], [0.6, 9], [1.6, 11], [0, 13]], { sides: 3, paint: v => m.flex(0.06, v, ph).skin(0.6, 0.7).ink(pal.tip).glow(pal.glow2, v * v * 0.9 * ctx.lit) }) }
+  m.held = false; m.at()
 }

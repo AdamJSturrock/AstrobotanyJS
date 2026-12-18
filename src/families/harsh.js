@@ -4,7 +4,8 @@ import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm,
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from '../parts/stems.js'
-import { blade, boots, dry, lattice, mix3, out, pin, shut, stalk } from '../parts/harsh.js'
+import { blade, blossom, boots, dry, fix, glassThorn, lattice, mix3, out, pin, shut, stalk } from '../parts/harsh.js'
+import { leaf, leafShape } from '../parts/leaves.js'
 import { ball, embryo } from '../parts/swell.js'
 import { crown, crownOptions } from '../parts/crown.js'
 
@@ -154,3 +155,68 @@ defineFamily({
     }
   },
 })
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'glassbriar', poster: 1, name: 'Glassbriars', habitat: 'thicket', echo: 'bramble and blackthorn',
+  about: 'Dark canes that arch over and root where they land, so the thicket walks. Every thorn is clear as glass with a lit thread inside, and they wink to each other.',
+  height: [0.6, 3.6], palettes: ['Ink and milk', 'Void bloom', 'Blood moon', 'Night orchid', 'Bruised plum', 'Glacier vein', 'Deep lagoon', 'Ultraviolet', 'Royal rot', 'Cobalt fire'], skins: { plain: 4, mottled: 1 }, nouns: ['briar', 'thorn', 'bramble', 'glass', 'snag'],
+  genes: {
+    canes: [5, 11, 8, 'Canes', 'shape'], spread: [0.5, 1], girth: [0.012, 0.02, 0.016, 'Cane width', 'shape'], density: [0.6, 1.6, 1, 'Thorns', 'cover'], thornSize: [0.7, 1.5, 1, 'Thorn size', 'cover'], rooting: [0, 1, 0.5, 'Tips that root', 'shape'], leafy: [0, 1, 0.5, 'Leaves', 'cover'],
+    barbs: [0.4, 0.9], sharpness: [0.4, 1], hooks: [0, 0.35], spark: [0.5, 1], signal: [0.6, 1.4], run: [0, 0.3], dots: [0, 0.5], ring: [0, 0], breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0.2], wave: [0, 0], shy: [0, 0.8],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ fountain: 3, tangle: 2, blackthorn: 2, whip: 1 })), fruit = ctx.once('fruit', r => r.weighted({ berry: 3, sloe: 2, blossom: 2 })), shape = ctx.once('leaf', leafShape), r0 = H * g.girth
+    const tint = t => { const c = pal.stemAt(0.08 + t * 0.4); return kind === 'blackthorn' ? c.map(x => x * 0.55) : c }
+    /** Thorns down a cane, on alternate sides by the golden angle. */
+    const arm = (pts, rad, fl, ph, from = 0.04) => {
+      const n = pts.length - 1, L = pts.reduce((s, p, i) => i ? s + dist(p, pts[i - 1]) : 0, 0), k = Math.round(ctx.count(L / (H * 0.055) * g.density))
+      for (let i = 0; i < k; i++) {
+        const t = mix(from, 0.96, (i + rng.next()) / k), j = Math.min(n - 1, Math.floor(t * n)), q = pts[j], tan = norm(sub(pts[j + 1], q)), x = perp(tan), a = i * GOLDEN * 2 + rng.range(-0.3, 0.3), nn = norm(add(mul(x, Math.cos(a)), mul(cross(tan, x), Math.sin(a)))), r = rad(t)
+        glassThorn(ctx, m, mad(q, nn, r * 0.9), nn, tan, Math.max(r * 1.05, H * 0.01) * g.thornSize * rng.range(0.7, 1.25), q, { hook: rng.range(0.3, 0.9), fl: fl(t), ph, tone: rng.range(0.3, 0.8) })
+      }
+    }
+    const fruitAt = (p, d, s, fl, ph) => {
+      m.at().bind(fl, ph)
+      if (fruit === 'blossom') return blossom(ctx, m, p, d, s * 1.6, ph)
+      if (fruit === 'sloe') { stalk(ctx, m, [p, mad(p, d, s * 0.6), add(mad(p, d, s * 1.0), [0, -s * 0.5, 0])], { r0: s * 0.08, f0: fl, f1: fl, phase: ph, sides: 4 }); return ball(ctx, m, add(mad(p, d, s * 1.0), [0, -s * 1.3, 0]), s * 0.8, [0, -1, 0], { tone: 0.15, glow: 0.35, dent: 0.15, rim: 0.2, from: add(mad(p, d, s * 1.0), [0, -s * 0.5, 0]) }) }
+      const c = mad(p, d, s * 0.75), n = ctx.count(16) + 6; pin(m, p, d).bind(fl, ph).flex(0); turned(m, mad(p, d, -s * 0.05), d, s * 0.3, [[0, 0], [0.6, 0.3], [0.7, 1.5], [1.15, 2.4], [1, 3.6], [0, 4.2]], { sides: ctx.sides(7), paint: () => m.skin(0.4, 0.8).ink(pal.discAt(0.08)).glow(pal.glow2, 0.3 * ctx.lit) })
+      for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.7, w = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLDEN, e = [Math.cos(a) * w, y, Math.sin(a) * w], f = { o: c, ...frameOf(d) }, q = add(c, add(add(mul(f.x, e[0] * s * 0.34), mul(f.y, e[1] * s * 0.46)), mul(f.z, e[2] * s * 0.34))); turned(m, mad(q, norm(sub(q, c)), -s * 0.16), norm(sub(q, c)), s * 0.15, PROFILES.ball, { sides: ctx.sides(5), paint: v => m.flex(0).skin(0.5, 1, 0.2).ink(pal.discAt(0.05 + v * 0.25 + (i % 5) * 0.03)).glow(pal.glow2, (0.25 + 0.4 * v) * ctx.lit) }) }
+    }
+    const lowLeaf = { ...ctx, k: (n, min) => ctx.k(n * 0.55, min), lit: ctx.lit * 0.25 }, leaves = (pts, fl, ph, every) => { const n = pts.length - 1; for (let j = 3; j < n - 1; j += every) { if (!rng.chance(mix(0.25, 0.85, g.leafy))) continue; const q = pts[j], tan = norm(sub(pts[j + 1], q)), side = norm(cross(tan, [0, 1, 0])), s0 = (j % 2 ? 1 : -1), up = norm(add(add(mul(side, s0), [0, 0.6, 0]), mul(tan, 0.3))), z = norm(cross(up, side)), size = H * rng.range(0.035, 0.06); m.at().bind(fl(j / n), ph); const from = m.n; for (const k of [-1, 0, 1]) { const yy = norm(add(up, mul(side, k * 0.6 * s0))); leaf(lowLeaf, m, { o: mad(q, up, r0 * 0.2), y: yy, z, x: cross(yy, z) }, size * (k ? 0.75 : 1), shape, { phase: ph + j * 0.02, tone: -0.3, stalk: 0.01 }) } fix(m, from, q, tan) } }
+    const cane = (pts, rad, fl, ph, rooted, depth = 0) => {
+      stalk(ctx, m, pts, { r0: rad, f0: fl, phase: ph, t0: 0.05, t1: 0.7, sides: 9, color: (t, T) => tint(T) }); arm(pts, rad, fl, ph); leaves(pts, fl, ph, 4)
+      const e = pts[pts.length - 1], d = norm(sub(e, pts[pts.length - 2]))
+      if (rooted) { // where the tip lands it roots and sends up a new shoot
+        for (let i = 0; i < 4; i++) { const a = i * 1.7 + ph * 9, o = [Math.cos(a), -0.15, Math.sin(a)]; m.at().bind(0, ph); tube(m, curve([e, add(e, mul(o, H * 0.025)), add(e, [o[0] * H * 0.05, -H * 0.004, o[2] * H * 0.05])], 6), { sides: ctx.sides(5), cap: 'point', radius: t => r0 * 0.35 * Math.min(1, t * 8) ** 0.5 * (1 - t * 0.7), paint: t => m.flex(0).skin(0.2, 0.4).ink(tint(0.1)) }) }
+        const sp = curve([e, add(e, [d[0] * H * 0.03, H * 0.06, d[2] * H * 0.03]), add(e, [d[0] * H * 0.06, H * 0.13, d[2] * H * 0.06])], 8); stalk(ctx, m, sp, { r0: t => r0 * 0.5 * (1 - t * 0.6), f0: 0, f1: 0.3, phase: ph + 0.3, sides: 6, color: () => tint(0.3) }); arm(sp, t => r0 * 0.5 * (1 - t * 0.6), t => t * 0.3, ph + 0.3, 0.2)
+      } else fruitAt(e, d, H * 0.03 * rng.range(0.8, 1.3), fl(1), ph)
+      // a lesser arch or two thrown from the middle of a cane: this is what makes the tangle
+      if (depth === 0 && kind !== 'whip') for (let i = 0, n = rng.int(1, 2); i < n; i++) { const t = rng.range(0.25, 0.5), j = Math.round(t * (pts.length - 1)), q = pts[j], f0 = fl(t), o2 = norm([rng.range(-1, 1), 0, rng.range(-1, 1)]), W2 = H * rng.range(0.3, 0.6), up = H * rng.range(0.1, 0.3), root2 = rng.chance(g.rooting * 0.6), end = [q[0] + o2[0] * W2, root2 ? r0 * 0.3 : Math.max(H * 0.15, q[1] * 0.6), q[2] + o2[2] * W2], sp = curve([q, add(mad(q, o2, W2 * 0.3), [0, up, 0]), add(lerp(q, end, 0.7), [0, up * 0.6, 0]), end], ctx.k(20, 9)), rad2 = u => rad(t) * 0.7 * (1 - u * 0.55); cane(sp, rad2, root2 ? u => f0 * (1 - u) + Math.sin(Math.PI * u) * 0.4 : u => Math.min(1, f0 + u * (1 - f0)), ph + 0.2 + i * 0.1, root2, 1) }
+      // a side shoot or two, bearing fruit
+      for (let i = 0, n = depth ? 0 : rng.int(1, 2); i < n; i++) { const t = rng.range(0.35, 0.75), j = Math.round(t * (pts.length - 1)), q = pts[j], tan = norm(sub(pts[j + 1], q)), side = norm(add(cross(tan, [0, 1, 0]), [0, 0.5, 0])), l = H * rng.range(0.08, 0.16), sp = curve([q, mad(mad(q, side, l * 0.5), tan, l * 0.2), add(mad(q, side, l), [0, -l * 0.15, 0])], 7), f0 = fl(t), rad2 = u => rad(t) * 0.45 * (1 - u * 0.5); stalk(ctx, m, sp, { r0: rad2, f0, f1: Math.min(1, f0 + 0.2), phase: ph + 0.1 * i, sides: 6, color: () => tint(0.5) }); arm(sp, rad2, u => f0 + u * 0.2, ph + 0.1 * i, 0.15); fruitAt(sp[sp.length - 1], norm(sub(sp[sp.length - 1], sp[sp.length - 2])), H * 0.025 * rng.range(0.8, 1.2), Math.min(1, f0 + 0.2), ph + 0.1 * i) }
+    }
+    const nc = Math.round(g.canes)
+    if (kind === 'blackthorn') { // a small dark tree: stiff zigzag limbs, spur shoots that end in thorns, flowers or sloes on bare wood
+      const G = new Grower(rng)
+      const grow = (p, d, L, r, level, from) => { const last = level >= 3, b = G.limb(p, d, L * rng.range(0.8, 1.15), { r0: r, r1: r * 0.62, steps: 5, wander: 0.55, rise: 0.25, depth: level, from, tip: last }); if (!last) for (let i = 0, n = rng.int(2, 3); i < n; i++) grow(b.nodes[b.nodes.length - 1].p, norm(add(b.dir, mul(out(rng.range(0, TAU), Math.PI / 2), rng.range(0.6, 1.2) * g.spread))), L * 0.7, r * 0.66, level + 1, b.nodes[b.nodes.length - 1]) }
+      grow([0, 0, 0], out(rng.range(0, TAU), 0.1), H * 0.36, r0 * 1.5, 0)
+      const sk = G.done()
+      for (const l of sk.limbs) {
+        limbTube(ctx, m, shut(ctx, l), { sides: l.depth > 1 ? 7 : 10, color: (t, T) => tint(T) }); const pts = l.nodes.map(q => q.p), rad = t => l.nodes[Math.round(t * (l.nodes.length - 1))].r, fl = t => l.nodes[Math.round(t * (l.nodes.length - 1))].flex, ph = l.nodes[0].phase
+        arm(pts, t => rad(t) * 0.7, fl, ph, 0.1)
+        for (let i = 0, n = l.depth ? rng.int(1, 4) : 0; i < n; i++) { const t = rng.range(0.2, 0.9), j = Math.round(t * (pts.length - 1)), q = pts[Math.min(pts.length - 2, j)], tan = norm(sub(pts[Math.min(pts.length - 1, j + 1)], q)), d = norm(add(mul(out(rng.range(0, TAU), Math.PI / 2), 1), mul(tan, 0.4))), len = H * rng.range(0.03, 0.07), sp = [q, mad(q, d, len * 0.5), mad(q, d, len)]; stalk(ctx, m, sp, { r0: u => rad(t) * 0.5 * (1 - u * 0.97), f0: fl(t), f1: fl(t), phase: ph, sides: 5, cap: 'point', color: () => tint(0.6) }); if (rng.chance(0.5)) fruitAt(mad(q, d, len * 0.4), norm(add(d, [0, 0.6, 0])), H * 0.022, fl(t), ph) }
+      }
+      for (const t of sk.tips) if (rng.chance(0.6)) fruitAt(t.p, t.dir, H * 0.026, t.flex, t.phase)
+    } else for (let i = 0; i < nc; i++) { // arching canes from one crown
+      const a = i / nc * TAU + rng.range(-0.3, 0.3), o = [Math.cos(a), 0, Math.sin(a)], side = [-o[2], 0, o[0]], hk = H * (kind === 'whip' ? rng.range(0.75, 1) : rng.range(0.5, 1)), W = H * mix(0.5, 1.3, g.spread) * rng.range(0.7, 1.1) * (kind === 'whip' ? 0.7 : 1), rooted = kind !== 'whip' && rng.chance(g.rooting), wob = kind === 'tangle' ? 0.45 : 0.12, ph = i / nc
+      const tw = t => mul(side, W * wob * Math.sin(t * 5 + i) * t)
+      const ap = rng.range(0.22, 0.42), ctrl = rooted ? [[0, 0, 0], [0.04, 0.55], [ap, 1], [0.72, 0.72], [0.95, 0.2], [1.02, 0]] : [[0, 0, 0], [0.05, 0.6], [ap, 1], [0.62, 0.82], [0.82, 0.5]]
+      const pts = curve(ctrl.map(([u, v], k) => k === 0 ? [o[0] * r0 * 3, 0, o[2] * r0 * 3] : add(add(mul(o, W * u), [0, hk * v + (k === ctrl.length - 1 && rooted ? r0 * 0.3 : 0), 0]), tw(u))), ctx.k(36, 14))
+      if (kind === 'whip') for (let j = 0; j < pts.length; j++) { const t = j / (pts.length - 1), sp = H * 0.08 * t; pts[j] = add(pts[j], [Math.cos(t * 9 + i) * sp, 0, Math.sin(t * 9 + i) * sp]) }
+      const rad = t => r0 * (1.25 - t * 0.75), fl = rooted ? t => Math.sin(Math.PI * Math.min(1, t)) * 0.75 : t => t
+      cane(pts, rad, fl, ph, rooted)
+    }
+  },
+})
+const frameOf = d => { const x = perp(d); return { x, y: d, z: cross(x, d) } }
