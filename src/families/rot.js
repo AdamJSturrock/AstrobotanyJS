@@ -4,7 +4,7 @@ import { stock } from '../grow.js'
 import { add, clamp, frame, mad, mix, mul, norm, smooth, steer, sub, TAU } from '../core/math.js'
 import { tube } from '../core/shapes.js'
 import { ORGANS } from '../parts/organs.js'
-import { annulus, capBox, capOptions, capRs, cords, fungusColours, limbAt, shade, share, spaceCaps, stemTube, UP, volva } from '../parts/rot.js'
+import { annulus, capBox, capOptions, capRs, cords, fungusColours, limbAt, rootAt, shade, share, spaceCaps, stemTube, UP, volva } from '../parts/rot.js'
 import { cageColours, egg } from '../parts/rot-veil.js'
 import { moss, woodCentre } from '../parts/rot-bracket.js'
 import { lampColours, plasmodium, sporangium, strand } from '../parts/rot-lamp.js'
@@ -184,7 +184,7 @@ defineFamily({
     for (const l of sk.limbs) if (!l.depth && l.nodes[0].p[1] < l.nodes[0].r) runners(ctx.fork('run' + sk.limbs.indexOf(l)), m, l.nodes[0].p, l.nodes[0].r * 1.6, rng.int(4, 7), ctx.height * 0.28)
     // Loose shards half sunk in the dry ground round the foot.
     const o = ctx.once('shard', r => shardOptions(r, ctx.g))
-    for (let c = 0, k = rng.int(0, 2); c < k; c++) { const a0 = rng.range(0, TAU), d = ctx.height * rng.range(0.3, 0.55); for (let i = 0, n = rng.int(2, 4); i < n; i++) { const a = a0 + rng.range(-0.08, 0.08), q = d + rng.range(-0.04, 0.04) * ctx.height, r = ctx.height * rng.range(0.008, 0.018), p = [Math.cos(a) * q, -r * 0.6, Math.sin(a) * q]; m.bind(0, 0); crystal(ctx.fork('loose' + c + '_' + i), m, frame(p, norm([Math.cos(a + i) * 0.7, rng.range(0.4, 1), Math.sin(a + i) * 0.7])), r, o, rng.range(2.5, 4.5)) } }
+    for (let c = 0, k = rng.int(0, 2); c < k; c++) { const a0 = rng.range(0, TAU), d = ctx.height * rng.range(0.3, 0.55); for (let i = 0, n = rng.int(2, 4); i < n; i++) { const a = a0 + rng.range(-0.08, 0.08), q = d + rng.range(-0.04, 0.04) * ctx.height, r = ctx.height * rng.range(0.008, 0.018), p = [Math.cos(a) * q, -r * 0.6, Math.sin(a) * q]; m.bind(0, 0); crystal(ctx.fork('loose' + c + '_' + i), m, frame(p, norm([Math.cos(a + i) * 0.7, rng.range(0.4, 1), Math.sin(a + i) * 0.7])), r, o, rng.range(2.5, 4.5), m => rootAt(m, p)) } }
     sk.tips.forEach((t, i) => { m.bind(t.flex, t.phase).flex(0).glow(); ORGANS[ctx.genome.tip](ctx.fork('shard' + i), m, frame(t.p, t.dir), (t.cap ?? ctx.height * 0.15) * size, t) })
   },
 })

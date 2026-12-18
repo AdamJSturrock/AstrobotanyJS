@@ -183,6 +183,10 @@ export const holder = ({ rs = 0, stalk = UP, rim, ground, band = 0.35 } = {}) =>
   if (ground !== undefined) w = Math.min(w, smooth(ground, ground + band, p[1]))
   return w
 }
+/** Root the next vertices as a stem on world point pw, whatever frame the brush is in: they swell and grow about it and never
+ *  beat, as one body with the stem that ends there. */
+export const rootAt = (m, pw) => { const f = m.f, d = sub(pw, f.o), k = m.k || 1; return m.root([dot(d, f.x) / k, dot(d, f.y) / k, dot(d, f.z) / k], UP, false) }
+
 /** glue() by a holder at p. */
 export const hold = (m, w, p) => glue(m, w(p) < 1 && p, w(p))
 /**
