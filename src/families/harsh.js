@@ -4,7 +4,8 @@ import { add, clamp, cross, curve, dist, dot, GOLDEN, lerp, mad, mix, mul, norm,
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { limbTube } from '../parts/stems.js'
-import { blade, blossom, boots, burr, dry, fix, glassThorn, lattice, mix3, out, pin, sawBlade, shut, slab, stalk } from '../parts/harsh.js'
+import { blade, blossom, boots, burr, dry, fix, glassThorn, lattice, mix3, needle, out, pin, sawBlade, shut, slab, stalk } from '../parts/harsh.js'
+import { sphere } from '../parts/swell.js'
 import { stock } from '../grow.js'
 import { frames } from '../core/shapes.js'
 import { leaf, leafShape } from '../parts/leaves.js'
@@ -406,5 +407,64 @@ defineFamily({
     for (let i = 0; i < n; i++) runner([0, r0 * 0.9, 0], i / n * TAU + rng.range(-0.25, 0.25), R * rng.range(0.75, 1.1) * (kind === 'mound' ? 0.8 : 1), r0, kind === 'star' ? 2 : 0, i / n, 0)
     // burrs that have fallen and lie where they landed, one point up
     for (let i = 0, k = ctx.count(Math.round(g.fallen)); i < k; i++) { const a = rng.range(0, TAU), q = R * Math.sqrt(rng.range(0.05, 1.2)), s2 = S * rng.range(0.7, 1), c = [Math.cos(a) * q, s2 * 0.6, Math.sin(a) * q]; burr(ctx, m, c, s2, [0, 1, 0], rng.range(0, TAU), c, { fl: 0, ph: 0 }) }
+  },
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------
+defineFamily({
+  id: 'needlefan', poster: 1, name: 'Needlefans', habitat: 'reef', echo: 'sea urchins and fire coral', water: true,
+  about: 'Long banded needles, each with a burning point and a few barbs turned back below it, swaying slowly in the current from a test, a net or a blade. Light runs out along them to the points.',
+  height: [0.4, 3], palettes: ['Ember reef', 'Coral noon', 'Blood moon', 'Deep lagoon', 'Void bloom', 'Hot spring', 'Ultraviolet', 'Cobalt fire', 'Night orchid', 'Sulphur vent'], skins: { plain: 4, spotted: 1 }, nouns: ['needle', 'urchin', 'fan', 'sting', 'pin'],
+  genes: {
+    needles: [40, 140, 80, 'Needles', 'shape'], needleLength: [0.7, 1.6, 1.1, 'Needle length', 'shape'], bands: [3, 14, 8, 'Bands', 'cover'], heads: [2, 5, 3, 'Heads', 'shape'], spread: [0.4, 1], barbs: [0, 0], tendrils: [0, 0],
+    sharpness: [0.3, 0.8], hooks: [0, 0.15], run: [0.6, 1], dots: [0.3, 1], signal: [0.4, 1], train: [2, 5], sharp: [0.5, 1], restless: [0.3, 1], wave: [0.3, 0.8], breath: [0, 0.3], beat: [0, 0], throb: [0, 0.3], spark: [0, 0.3], shy: [0.5, 1.5],
+  },
+  build(ctx, m) {
+    const { rng, g, pal, height: H } = ctx, kind = ctx.once('kind', r => r.weighted({ urchin: 3, crown: 2, fan: 2, blade: 2 })), nn = Math.round(g.needles), drift = ctx.drift
+    /** An urchin's test: five lit grooves, a tubercle at every needle foot, needles straight out along the normal. */
+    const urchin = (c, R, n, L, fl, ph, flat = 0.82, others = []) => {
+      m.at()
+      surface(m, ctx.k(40, 16), ctx.k(22, 10), (u, v) => { const a = u * TAU, b = v * Math.PI, k = R * (1 + 0.04 * Math.cos(a * 5) * Math.sin(b)); return [c[0] + Math.cos(a) * Math.sin(b) * k, c[1] - Math.cos(b) * k * flat, c[2] + Math.sin(a) * Math.sin(b) * k] }, { loop: true, paint: (u, v, p) => { const amb = Math.abs(Math.cos(u * TAU * 5 / 2)) ** 18 * Math.sin(v * Math.PI); m.root(c, [0, 1, 0], false).bind(fl, ph).flex(0).skin(0.35, 0.7, 0.15).ink(ctx.mark(mix3(pal.backAt(0.25 + v * 0.4), pal.disc, amb * 0.5), p, v), 0.5 + 0.5 * v).glow(pal.glow, amb * 0.6 * ctx.lit) } })
+      sphere(n, (d0, i) => {
+        if (d0[1] < -0.7) return // nothing underneath, where it sits
+        const d = norm([d0[0], d0[1] * flat, d0[2]]), p = add(c, [d0[0] * R, d0[1] * R * flat, d0[2] * R]), l = L * rng.range(0.7, 1.1) * (0.75 + 0.25 * (d0[1] + 1) / 2), tb = R * 0.07
+        if (others.some(o => { const t = clamp(dot(sub(o.c, p), d), 0, l * 1.2); return dist(mad(p, d, t), o.c) < o.R * 1.25 + R * 0.1 })) return // it would run into a neighbour
+        pin(m, c).bind(fl, ph).flex(0); turned(m, mad(p, d, -tb * 0.4), d, tb, [[0, -0.3], [0.9, 0], [1, 0.45], [0.5, 0.85], [0, 1]], { sides: ctx.sides(6), paint: v => m.skin(0.4, 0.8).glow().ink(mix3(pal.disc, pal.rim, v)) }); m.held = false
+        m.bind(fl, ph); needle(ctx, m, mad(p, d, tb * 0.6), d, l, R * 0.045, { phase: ph + Math.atan2(d[2], d[0]) / TAU, bands: Math.round(g.bands), goal: drift, bend: 0.25 })
+      })
+    }
+    if (kind === 'urchin' || kind === 'crown') {
+      const heads = kind === 'urchin' ? 1 : Math.round(g.heads), list = []
+      if (heads === 1) { const R = H * 0.2, st = H * rng.range(0.08, 0.2); list.push({ c: [0, st + R * 0.8, 0], R, fl: 0.15 }); stalk(ctx, m, curve([[0, 0, 0], [R * 0.1, st * 0.5, 0], [0, st + R * 0.3, 0]], 6), { r0: t => R * (0.45 - t * 0.15), f0: 0, f1: 0.15, sides: 12, color: t => pal.stemAt(0.1 + t * 0.4) }) }
+      else for (let i = 0; i < heads; i++) { const a = i / heads * TAU + rng.next(), R = H * rng.range(0.09, 0.13) * (i ? 0.85 : 1), top = H * rng.range(0.45, 0.72) - R, o = [Math.cos(a), 0, Math.sin(a)], reach = H * mix(0.12, 0.3, g.spread) * (i ? 1 : 0.3), end = add(mul(o, reach), [0, top, 0]); stalk(ctx, m, curve([[0, 0, 0], add(mul(o, reach * 0.2), [0, top * 0.5, 0]), add(mul(o, reach * 0.8), [0, top * 0.85, 0]), add(end, [0, R * 0.3, 0])], 10), { r0: t => H * 0.035 * (1 - t * 0.5), f0: 0, f1: 0.4, phase: i * 0.2, sides: 10, color: (t, T) => pal.stemAt(T) }); list.push({ c: add(end, [0, R * 0.8, 0]), R, fl: 0.4, ph: i * 0.2 }) }
+      const tot = list.reduce((s2, q) => s2 + q.R * q.R, 0)
+      for (const q of list) urchin(q.c, q.R, Math.max(20, ctx.count(Math.round(nn * q.R * q.R / tot * (heads > 1 ? 1.4 : 1)))), q.R * 2.6 * g.needleLength, q.fl, q.ph ?? 0.2, 0.82, list.filter(o => o !== q))
+    } else if (kind === 'fan') { // a net of fused branches in one plane, needles bristling from its edges both ways
+      const a0 = rng.range(0, TAU), X = [Math.cos(a0), 0, Math.sin(a0)], Z = [-X[2], 0, X[0]], W = H * mix(0.3, 0.55, g.spread), list = [], R0 = H * 0.022
+      const grow = (p, d, L, r, level) => { const pts = []; let q = p, e = d; for (let i = 0; i <= 6; i++) { pts.push(q); q = mad(q, e, L / 6); e = norm(add(e, add(mul(X, rng.range(-0.15, 0.15)), [0, 0.04, 0]))) } list.push({ pts, r: t => r * (1 - t * 0.35), level }); if (level < 4) for (const sg of [-1, 1]) { const e2 = norm(add(e, mul(X, sg * rng.range(0.6, 1.1)))); grow(pts[6], norm([e2[0], Math.max(0.2, e2[1]), e2[2]]), L * rng.range(0.7, 0.85), r * 0.75, level + 1) } }
+      grow([0, 0, 0], [0, 1, 0], H * 0.09, R0 * 1.2, 0)
+      // fit the fan to its height and width, then fuse near branches into a net
+      const lo = list.reduce((q, c) => Math.min(q, ...c.pts.map(p => dot(p, X))), 0), hi = list.reduce((q, c) => Math.max(q, ...c.pts.map(p => dot(p, X))), 0), top = list.reduce((q, c) => Math.max(q, ...c.pts.map(p => p[1])), 0), sx = Math.min(2, W * 2 / Math.max(hi - lo, 1e-6)), sy = H * 0.66 / top
+      for (const c of list) c.pts = c.pts.map(p => add(mul(X, (dot(p, X) - (lo + hi) / 2) * sx), [0, p[1] * sy, 0]))
+      const knots = list.filter(c => c.level >= 2).flatMap(c => [c.pts[3], c.pts[6]].map(p => ({ p, r: c.r(0.7) })))
+      for (let i = 0; i < knots.length; i++) for (let j = i + 1; j < knots.length; j++) { const a = knots[i], b = knots[j], d = dist(a.p, b.p); if (d > W * 0.06 && d < W * 0.22 && rng.chance(0.35)) list.push({ pts: [a.p, add(lerp(a.p, b.p, 0.5), [0, d * 0.08, 0]), b.p], r: () => Math.min(a.r, b.r) * 0.8, level: 5 }) }
+      lattice(ctx, m, list, { cell: R0 * 0.75 / (ctx.detail > 0.75 ? 1.6 : ctx.detail > 0.4 ? 1.1 : 0.75), blend: 1, sway: p => [clamp(p[1] / H * 0.5), 0.2], ink: (p, t) => [pal.stemAt(0.2 + p[1] / H * 0.6), smooth(0.4, 1, p[1] / H) * 0.2 * ctx.lit] })
+      const fc = [0, H * 0.12, 0], polar = q => { const r2 = sub(q, fc); return [Math.atan2(r2[1], dot(r2, X)), Math.hypot(r2[1], dot(r2, X))] }, bins = new Float64Array(40), bin = a => Math.max(0, Math.min(39, Math.floor((a + Math.PI) / TAU * 40)))
+      for (const c of list) for (const q of c.pts) { const [a, r2] = polar(q); for (const k of [-1, 0, 1]) { const b = bin(a) + k; if (b >= 0 && b < 40) bins[b] = Math.max(bins[b], r2) } } // the outline: only needles on the rim, so none shoots through the net
+      const placed = [], tips = list.filter(c => c.level >= 3 && c.level < 5), per = Math.max(2, Math.round(ctx.count(nn * 1.5) / tips.length))
+      for (const c of tips) for (let i = 0; i < per; i++) { const t = mix(0.25, 1, (i + 0.5) / per), j = Math.round(t * 6), p = c.pts[j], e = norm(sub(c.pts[Math.min(6, j + 1)], c.pts[Math.max(0, j - 1)])), ray = sub(p, [0, H * 0.12, 0]), d = norm(sub(ray, mul(Z, dot(ray, Z)))), ang = Math.atan2(d[1], dot(d, X)), near = placed.some(q => Math.abs(q - ang) < 0.035); if (near || d[1] < -0.2 || polar(p)[1] < bins[bin(polar(p)[0])] * 0.9) continue; placed.push(ang); const fl = clamp(p[1] / H * 0.5); m.at().bind(fl, 0.2); needle(ctx, m, mad(p, d, c.r(t) * 0.4), d, H * rng.range(0.18, 0.32) * g.needleLength, c.r(t) * 0.4, { phase: 0.2 + i * 0.03 + dot(p, X) / H, bands: Math.round(g.bands), goal: drift }) }
+    } else { // fire coral: upright wavy plates with lobed crests, a comb of needles along every crest
+      const np = rng.int(2, 4), a0 = rng.range(0, TAU)
+      for (let k = 0; k < np; k++) {
+        const a = a0 + k * Math.PI / np + rng.range(-0.3, 0.3), X = [Math.cos(a), 0, Math.sin(a)], Z = [-X[2], 0, X[0]], W = H * mix(0.25, 0.45, g.spread) * rng.range(0.7, 1.1), Hh = H * rng.range(0.45, 0.65), th = H * 0.012, lobes = rng.int(3, 6), wav = rng.range(0, 9), o = add(mul(Z, (k - (np - 1) / 2) * H * 0.12), [0, 0, 0])
+        // a closed pillow: round the outline in the plate's own plane, from one face's middle to the other's
+        const C = add(o, [0, Hh * 0.42, 0]), outline = q => { const c = Math.cos(q), sn = Math.sin(q), hh = sn > 0 ? Hh * 0.58 * (0.72 + 0.28 * Math.abs(Math.sin(q * lobes)) ** 0.5) : Hh * 0.44, w = W * 0.5; return 1 / ((Math.abs(c) / w) ** 4 + (Math.abs(sn) / hh) ** 4) ** 0.25 }
+        const at = (q, v) => { const e = Math.sin(Math.PI * v) ** 0.22, r = outline(q) * e, x = Math.cos(q) * r, y = Math.sin(q) * r; return add(C, add(mul(X, x), add([0, y, 0], mul(Z, Math.cos(Math.PI * v) * th + Math.sin(x / W * 5 + wav + y / Hh * 2) * H * 0.04)))) }
+        m.at(); surface(m, ctx.k(48, 18), ctx.k(10, 6), (u, v) => at(u * TAU, v), { loop: true, paint: (u, v, p) => { const top = clamp((p[1] - o[1]) / Hh); m.root([o[0], p[1], o[2]], [0, 1, 0], false).bind(top * 0.3, k * 0.2).flex(0).skin(0.35, 0.6).ink(ctx.mark(pal.stemAt(0.2 + top * 0.65), p, top), ctx.ground(p)).glow(pal.glow, smooth(0.75, 1, top) * 0.35 * ctx.lit) } })
+        // a comb of needles along the crest
+        const n2 = Math.round(ctx.count(nn) / np)
+        for (let i = 0; i < n2; i++) { const q = mix(0.15, Math.PI - 0.15, (i + 0.5) / n2), p = at(q, 0.5), r2 = norm(add(mul(X, Math.cos(q)), [0, Math.sin(q), 0])), d = norm(add(add(r2, mul(Z, rng.range(-0.6, 0.6))), [0, 0.3, 0])), top = clamp((p[1] - o[1]) / Hh); m.at().bind(top * 0.3, k * 0.2); needle(ctx, m, mad(p, r2, -th * 0.3), d, H * rng.range(0.2, 0.38) * g.needleLength, th * 0.35, { phase: k * 0.2 + q / Math.PI * 0.5, bands: Math.round(g.bands), goal: drift }) }
+      }
+    }
   },
 })

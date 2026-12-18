@@ -1,6 +1,6 @@
 // Organs of the harsh families: stiff blades with toothed, lit margins, needles, stalks that act as stems, armoured trunks.
 import { add, clamp, cross, dot, len, mad, mix, mul, norm, perp, smooth, sub, TAU } from '../core/math.js'
-import { surface, turned } from '../core/shapes.js'
+import { surface, tube, turned } from '../core/shapes.js'
 import { limbTube } from './stems.js'
 import './armour.js' // the armour genes, wherever the harsh families are loaded from
 
@@ -158,4 +158,19 @@ export function burr(ctx, m, c, s, up, spin, axis, { fl = 0, ph = 0, long = 1.7,
   for (const k of spikes) { const q = k.l / k.w; turned(m, mad(c, k.d, s * 0.5), k.d, k.w, [[0, -0.6], [1, 0], [0.7, q * 0.3], [0.32, q * 0.7], [0, q]], { sides: ctx.sides(6), bend: v => mul(up, k.l * 0.06 * v * v), paint: v => m.skin(0.2, 0.8).ink(mix3(pal.stemAt(0.2), pal.tip, smooth(0.45, 1, v) ** 1.5)).glow(pal.glow2, smooth(0.86, 1, v) * 0.75 * ctx.lit) }) }
   m.held = false
   return dirs
+}
+
+/**
+ * A long venomous needle: banded, tapering to a burning point, a few reversed barbs below the tip. It sways from its foot, tip
+ * last, and the barbs share its pivot and its swing. goal: where the current bends it.
+ */
+export function needle(ctx, m, p, d, L, w, { phase = 0, bands = 9, sway = 0.3, barbs = 3, bend = 0.15, goal = null } = {}) {
+  const { pal } = ctx, N = ctx.k(14, 6), pts = [mad(p, d, -w * 1.2)]; let e = d, q = p
+  for (let i = 0; i <= N; i++) { pts.push(q); q = mad(q, e, L / N); if (goal) e = norm(add(e, mul(goal, bend / N))) }
+  const amp = L * sway, band = t => Math.sin(t * bands * Math.PI) ** 2
+  m.at().flex(0)
+  tube(m, pts, { sides: ctx.sides(5), cap: 'point', radius: t => t < 0.01 ? 0 : w * ((1 - t) ** 0.85 * (1 + 0.6 * Math.exp(-t * 25)) + 0.02), paint: t => m.flex(amp, t, phase).skin(0.45, 0.85, 0.1).ink(mix3(mix3(pal.base, pal.stemAt(0.5), 0.5), mix3(pal.rim, pal.tip, t), band(t) * 0.85)).glow(t > 0.82 ? pal.glow2 : pal.glow, (smooth(0.82, 1, t) + band(t) * smooth(0.3, 0.8, t) * 0.12) * ctx.lit) })
+  m.held = true
+  for (let i = 0; i < barbs; i++) { const t = mix(0.78, 0.9, i / Math.max(1, barbs - 1)), j = Math.round(t * N) + 1, at = pts[j], dir = norm(sub(pts[j + 1], at)), x = perp(dir), a = i * 2.4, out2 = norm(add(add(mul(x, Math.cos(a)), mul(cross(dir, x), Math.sin(a))), mul(dir, -1.1))); m.flex(amp, t, phase); turned(m, at, out2, w * 0.12, [[0, -0.5], [1, 0], [0.5, 2.5], [0, 5]], { sides: 3, paint: v => m.skin(0.3, 0.8).ink(pal.tip).glow(pal.glow2, v * 0.8 * ctx.lit) }) }
+  m.held = false; m.at()
 }
