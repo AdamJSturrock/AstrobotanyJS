@@ -1,0 +1,687 @@
+// Parts for team exotic: impossible geometry grown as living, glowing plants.
+import { add, clamp, cross, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU, toWorld } from '../core/math.js'
+import { fbm } from '../core/noise.js'
+import { PROFILES, spiral, surface, tube, turned } from '../core/shapes.js'
+import { arm } from './arms.js'
+import { leaf } from './leaves.js'
+
+const UP = [0, 1, 0]
+const INV_PHI = (Math.sqrt(5) - 1) / 2
+
+/** Minimal foot skeleton so custom builds can call stock.roots(). */
+export const foot = (r, p = [0, 0, 0]) => ({
+  limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }],
+  tips: [],
+})
+
+/**
+ * Seamless closed tube round a loop of points (no seam, holonomy-corrected frames).
+ * pts: N distinct loop points (without repeating pts[0]). twist: integer full turns so sections still meet.
+ */
+export function closedTube(m, pts, { radius = () => 0.04, sides = 10, section, flat = 1, twist = 0, paint, thin = false, glass = false, keepRoot = false } = {}) {
+  const N = pts.length; if (N < 4) return
+  const T = new Array(N)
+  for (let i = 0; i < N; i++) {
+    const d = sub(pts[(i + 1) % N], pts[(i - 1 + N) % N])
+    T[i] = len(d) > 1e-8 ? norm(d) : [0, 1, 0]
+  }
+  let x = perp(T[0]), prev = T[0], total = 0
+  const fs = [{ o: pts[0], x, y: T[0], z: cross(x, T[0]), t: 0 }], cum = [0]
+  for (let i = 1; i <= N; i++) {
+    const p = pts[i % N], y = T[i % N]
+    cum.push(total += dist(p, pts[(i - 1) % N]))
+    const ax = cross(prev, y), s = len(ax)
+    if (s > 1e-6) x = rotate(x, mul(ax, 1 / s), Math.atan2(s, clamp(dot(prev, y), -1, 1)))
+    x = norm(sub(x, mul(y, dot(x, y))))
+    fs.push({ o: p, x, y, z: cross(x, y), t: 0 }); prev = y
+  }
+  for (let i = 0; i <= N; i++) fs[i].t = total > 1e-9 ? cum[i] / total : i / N
+  const err = Math.atan2(dot(fs[N].x, fs[0].z), dot(fs[N].x, fs[0].x))
+  const full = err + Math.round(twist) * TAU
+  for (let i = 0; i <= N; i++) {
+    const nx = rotate(fs[i].x, fs[i].y, full * fs[i].t)
+    fs[i].x = nx; fs[i].z = cross(nx, fs[i].y)
+  }
+  if (!m.held && !keepRoot) m.root(pts[0], fs[0].y)
+  const R = fs.map(f => Math.max(1e-5, radius(f.t)))
+  return surface(m, sides, N, (u, v) => {
+    const j = Math.round(v * N), f = fs[j], a = u * TAU, k = R[j] * (section ? section(a, f.t) : 1)
+    const c = Math.cos(a) * k, s = Math.sin(a) * k * flat
+    return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
+  }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => paint(fs[Math.round(v * N)].t, u * TAU, p, n)) })
+}
+
+/** A curved sepal calyx dressing the joint where a stalk meets a bloom, pod or horizon. */
+export function calyx(ctx, m, f, R, { n = 6, len: L = 1, width = 0.28, flare = 0.75, dark = 0.7, glow = 0.15, phase = 0 } = {}) {
+  const { pal } = ctx; m.at(f, R)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a)
+    surface(m, ctx.k(6, 4), ctx.k(10, 5), (u, v) => {
+      const s = (u - 0.5) * 2, w = width * Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.92)) ** 0.75 * (1 - v * 0.25)
+      const r = 0.14 + v * L * flare + v * v * L * 0.22, y = v * L * (0.95 - flare * 0.45) - v * v * L * 0.28
+      const cup = s * s * w * 0.35
+      return [ca * (r - cup) - sa * s * w, y + cup * 0.4, sa * (r - cup) + ca * s * w]
+    }, {
+      thin: true, paint: (u, v) => {
+        const edge = Math.abs(u - 0.5) * 2, c = pal.stemAt(clamp(0.12 + v * 0.55)).map(x => x * dark)
+        m.flex(L * 0.12, v, phase + a / TAU).skin(0.45, 0.5).ink(c, 0.55 + 0.45 * v).glow(pal.glow, smooth(0.82, 1, edge) * glow * ctx.lit)
+      },
+    })
+  }
+  m.at()
+}
+
+/** Perfect matte black sphere reflecting nothing (event horizon). */
+export function blackSphere(ctx, m, c, r, axis = UP) {
+  m.at(frame(c, axis), r).flex(0)
+  surface(m, ctx.k(38, 16), ctx.k(22, 10), (u, v) => {
+    const a = u * TAU, b = v * Math.PI
+    return [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]
+  }, { loop: true, paint: () => m.ink([0, 0, 0], 0).skin(0, 0, 0).glow() })
+  m.at()
+}
+
+/**
+ * Holebloom organ: black horizon sphere, blazing photon ring, gravitationally lensed halo,
+ * flat spiral accretion disc & petals (along runs outward so negative signal streams light inward),
+ * orbiting debris shards, comet-seed satellites, and optional polar jets.
+ */
+export function holeHead(ctx, m, f, R, o) {
+  const { rng, pal, lit } = ctx, rh = o.horizon, rp = rh * 1.15, ph0 = o.phase ?? rng.next(), seed = rng.range(0, 99)
+  // Dark calyx cupped below the disc, leaving a clear dark gap round the horizon.
+  if (o.calyx !== false) calyx(ctx, m, { ...f, o: mad(f.o, f.y, -R * rh * 1.32) }, R * 0.48, { n: o.sepals ?? 6, len: 1.05, width: 0.25, flare: 0.95, dark: 0.32, glow: 0.22, phase: ph0 })
+  blackSphere(ctx, m, f.o, R * rh, f.y)
+
+  m.at(f, R)
+  // Blazing equatorial photon ring.
+  const nRing = ctx.k(72, 28), ringPts = Array.from({ length: nRing }, (_, i) => { const a = i / nRing * TAU; return [Math.cos(a) * rp, 0, Math.sin(a) * rp] })
+  closedTube(m, ringPts, {
+    sides: ctx.sides(8), keepRoot: true, radius: () => rh * 0.052,
+    paint: (t, a) => m.flex(0, 0, t).skin(0.65, 0.95, 0.2).ink(pal.tip, 1).glow(pal.glow2, (0.9 + 0.1 * Math.sin(t * TAU * 3)) * lit),
+  })
+  // Lensed Einstein halo arching vertically over and under the black sphere.
+  const rp2 = rh * 1.23, haloPts = Array.from({ length: nRing }, (_, i) => { const a = i / nRing * TAU; return [Math.cos(a) * rp2, Math.sin(a) * rp2, 0] })
+  closedTube(m, haloPts, {
+    sides: ctx.sides(6), keepRoot: true, radius: t => rh * (0.022 + 0.018 * Math.abs(Math.sin(t * TAU))),
+    paint: t => m.flex(0, 0.04, t).skin(0.8, 0.9, 0.3).ink(pal.rim, 1).glow(pal.glow, (0.55 + 0.4 * Math.abs(Math.sin(t * TAU))) * lit),
+  })
+
+  // Inner swirling accretion plasma veil: along runs 0 (photon ring) -> 1 (outer edge).
+  const swirl = o.swirl, arms = o.arms
+  surface(m, ctx.k(64, 24), ctx.k(14, 6), (u, v) => {
+    const a = u * TAU, r = mix(rh * 1.19, 0.64, v), wave = Math.sin(a * 3 - Math.log(r / rh) * swirl * 0.8 + seed) * 0.016 * v
+    return [Math.cos(a) * r, wave, Math.sin(a) * r]
+  }, {
+    loop: true, glass: true, paint: (u, v) => {
+      const a = u * TAU, r = mix(rh * 1.19, 0.64, v), lane = Math.abs(Math.sin(a * arms * 0.5 - Math.log(r / rh) * swirl)) ** 6
+      const hot = (1 - v) ** 1.35, c = pal.discAt(clamp(0.15 + hot * 0.7 + lane * 0.2))
+      m.flex(0.05, v, u).skin(0.92 - lane * 0.35 - hot * 0.25, 0.9, 0.2).ink(c, 1).glow(v < 0.24 ? pal.glow2 : pal.glow, clamp(hot * 0.8 + lane * 0.5 * (1 - v * 0.5)) * lit)
+    },
+  })
+
+  // Logarithmic spiral accretion petals in two interleaved whorls.
+  const nP = Math.max(6, Math.round(o.petals)), nuP = ctx.k(6, 4), nvP = ctx.k(18, 8)
+  for (let i = 0; i < nP; i++) {
+    const inner = i % 2 === 1, a0 = i / nP * TAU + (inner ? 0.14 : 0), r0 = rh * (inner ? 1.24 : 1.28), r1 = (inner ? 0.72 : 1.06) * rng.range(0.88, 1.12)
+    const maxW = TAU * r0 / nP * (inner ? 0.95 : 1.45) * rng.range(0.85, 1.15), lift = (inner ? 0.03 : -0.025) + rng.range(-0.02, 0.02), curl = o.curl * (inner ? 0.12 : 0.08) * (i % 3 === 0 ? -1 : 1)
+    surface(m, nuP, nvP, (u, v) => {
+      const s = (u - 0.5) * 2, r = mix(r0, r1, v ** 0.92), a = a0 + swirl * Math.log(r / r0) * 0.65
+      const w = maxW * Math.sin(Math.PI * Math.min(1, 0.06 + v * 0.94)) ** 0.65 * (0.65 + 0.55 * v)
+      const rad = [Math.cos(a), 0, Math.sin(a)], tan = [-Math.sin(a), 0, Math.cos(a)]
+      const dir = norm(add(mul(rad, 1), mul(tan, swirl * 0.65))), side = [-dir[2], 0, dir[0]]
+      const y = lift * v + curl * v * v + Math.abs(s) ** 1.5 * w * 0.18 + Math.sin(v * 9 + i) * 0.012 * v
+      return [rad[0] * r + side[0] * s * w * 0.5, y, rad[2] * r + side[2] * s * w * 0.5]
+    }, {
+      thin: true, paint: (u, v, p) => {
+        const s = Math.abs(u - 0.5) * 2, vein = (1 - smooth(0, 0.16, s)) * 0.8 + Math.abs(Math.cos(s * 6 * Math.PI)) ** 18 * 0.35
+        const hot = smooth(0.38, 0, v), edge = smooth(0.76, 1, s) * (1 - v * 0.45)
+        const c = pal.discAt(clamp(0.18 + (1 - v) * 0.65 + edge * 0.2))
+        m.flex(0.18, v, a0 / TAU).skin(0.82, 0.7, 0.15).ink(ctx.mark(c.map(k => k * (0.45 + 0.55 * (1 - v * 0.5))), m.world(p), v), 0.7 + 0.3 * (1 - v)).glow(hot > 0.35 ? pal.glow2 : pal.glow, clamp(hot * 0.9 + vein * (0.45 + 0.4 * (1 - v)) + edge * 0.5) * lit)
+      },
+    })
+  }
+
+  // Debris clots spiralling inward across the disc plane.
+  const nDeb = ctx.count(o.debris ?? 36)
+  for (let i = 0; i < nDeb; i++) {
+    const t = Math.sqrt((i + 0.5) / nDeb), r = mix(rh * 1.45, 1.18, t), a = i * GOLDEN + swirl * Math.log(r / rh) * 0.55
+    const y = rng.range(-0.07, 0.07) * (0.4 + t), p = [Math.cos(a) * r, y, Math.sin(a) * r]
+    if (toWorld(f, mul(p, R))[1] < ctx.height * 0.04) continue
+    const dir = norm([-Math.sin(a) * 0.9 - Math.cos(a) * 0.4, rng.range(-0.15, 0.15), Math.cos(a) * 0.9 - Math.sin(a) * 0.4])
+    const sz = mix(0.022, 0.011, t) * rng.range(0.7, 1.4)
+    turned(m, p, dir, sz, PROFILES[i % 3 ? 'crystal' : 'drop'], {
+      sides: 5, paint: v => m.flex(0.12, t, a / TAU).skin(0.6, 0.9, 0.35).ink(pal.nubAt(0.3 + v * 0.7)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.35 + (1 - t) * 0.6) * lit),
+    })
+  }
+
+  // Orbiting moonlets / seed-comets on inclined orbits with curved luminous wakes.
+  const nOrb = Math.max(3, Math.round(o.moons ?? 6))
+  for (let i = 0; i < nOrb; i++) {
+    const a = i / nOrb * TAU + rng.range(-0.3, 0.3), inc = rng.range(0.28, 1.15) * (i % 2 ? 1 : -1), r = rng.range(0.74, 1.24)
+    const node = rng.range(0, TAU), orb = q => {
+      const x0 = Math.cos(q) * r, z0 = Math.sin(q) * r, y1 = z0 * Math.sin(inc), z1 = z0 * Math.cos(inc)
+      return [x0 * Math.cos(node) - z1 * Math.sin(node), y1, x0 * Math.sin(node) + z1 * Math.cos(node)]
+    }
+    const p0 = orb(a); if (toWorld(f, mul(p0, R))[1] < ctx.height * 0.07) continue
+    const tail = Array.from({ length: 8 }, (_, j) => orb(a - j * 0.075))
+    const fwd = norm(sub(p0, tail[1])), sz = rng.range(0.022, 0.042)
+    turned(m, p0, fwd, sz, PROFILES[i % 2 ? 'ball' : 'crystal'], {
+      sides: ctx.sides(8), paint: v => m.flex(0.2, 0.95, a / TAU).skin(0.7, 0.95, 0.4).ink(pal.tip).glow(pal.glow2, (0.65 + 0.35 * v) * lit),
+    })
+    tube(m, tail, {
+      keepRoot: true, sides: 5, cap: 'point', radius: t => sz * 0.55 * (1 - t) ** 0.8,
+      paint: t => m.flex(0.2, 0.95 - t * 0.15, a / TAU).skin(0.85, 0.7).ink(pal.threadAt(1 - t)).glow(pal.glow, (1 - t) ** 1.4 * 0.85 * lit),
+    })
+  }
+
+  // Optional relativistic polar jets streaming from north & south poles.
+  if (o.jets) {
+    for (const sgn of [1, -1]) {
+      const tipW = toWorld(f, mul([0, sgn * rh * 2.5, 0], R))
+      if (tipW[1] < ctx.height * 0.05) continue
+      const nf = ctx.count(7) + 3
+      for (let i = 0; i < nf; i++) {
+        const a0 = i / nf * TAU + rng.range(-0.2, 0.2), L = rh * rng.range(1.1, 1.9)
+        const pts = Array.from({ length: 12 }, (_, j) => {
+          const t = j / 11, q = rh * (0.16 + 0.42 * t * t), a = a0 + t * 3.2 * sgn
+          return [Math.cos(a) * q, sgn * (rh * 1.12 + t * L), Math.sin(a) * q]
+        })
+        tube(m, pts, {
+          keepRoot: true, sides: 4, cap: 'point', radius: t => rh * 0.032 * (1.15 - t * 0.85),
+          paint: t => m.flex(0.18, t, a0 / TAU).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(t < 0.35 ? pal.glow2 : pal.glow, (0.95 - t * 0.5) * lit),
+        })
+      }
+    }
+  }
+  m.at()
+}
+
+/**
+ * One-sided Möbius leaf/ribbon with odd half-twists (1 or 3), seamless odd cross-camber,
+ * chevron veins, and a single unbroken glowing rim tube tracing both apparent edges.
+ */
+export function mobiusStrip(ctx, m, f, R, W, { twists = 1, wide = 0.62, tall = 1.0, wave = 0.1, pinch = 0.32, anchor = 'base', veins = 14, phase = 0, sway = 0.22, beads = 0, tone = 0.35 } = {}) {
+  const { pal, lit, rng } = ctx, tw = (Math.round(twists) | 1), nv = ctx.k(64, 24), nu = ctx.k(10, 5)
+  const C = s => {
+    const th = s * TAU
+    return anchor === 'base'
+      ? [Math.sin(th) * wide, (1 - Math.cos(th)) * tall, Math.sin(th * 2) * wave]
+      : [Math.cos(th) * wide, Math.sin(th) * tall, Math.sin(th * 2) * wave]
+  }
+  const eps = 1e-3, frameAt = s => {
+    const p = C(s), T = norm(sub(C(s + eps), C(s - eps)))
+    const U = norm(cross(T, [0, 0, 1])), V = cross(U, T), phi = Math.PI * 0.5 + s * Math.PI * tw
+    const c = Math.cos(phi), sn = Math.sin(phi)
+    return { p, B: add(mul(U, c), mul(V, sn)), N: add(mul(U, -sn), mul(V, c)) }
+  }
+  const hw = s => W * (1 - pinch * (0.5 + 0.5 * Math.cos(s * TAU)))
+  const pt = (u, s) => {
+    const w = (u - 0.5) * 2, q = frameAt(s), b = hw(s), cam = b * 0.16 * Math.sin(w * Math.PI)
+    return add(q.p, add(mul(q.B, w * b), mul(q.N, cam)))
+  }
+  const swing = s => anchor === 'base' ? Math.sin(Math.PI * s) : 0.4 + 0.5 * Math.sin(Math.PI * s)
+  m.at(f, R)
+  surface(m, nu, nv, pt, {
+    loop: false, thin: true, paint: (u, v, p) => {
+      const x = Math.abs(u - 0.5) * 2, mid = 1 - smooth(0, 0.14, x), edge = smooth(0.8, 1, x)
+      const ch = Math.abs(Math.sin((v * veins - x * 1.1) * Math.PI)) ** 18 * (1 - x * 0.35)
+      const c = pal.leafAt(clamp(tone + Math.sin(Math.PI * v) * 0.38 + x * 0.25))
+      m.flex(sway, swing(v), phase).skin(0.84, 0.65, 0.18).ink(ctx.mark(c, m.world(p), v), 0.62 + 0.38 * Math.sin(Math.PI * v)).glow(edge > 0.4 ? pal.glow2 : pal.glow, clamp(edge * 0.85 + mid * 0.35 + ch * 0.45) * lit)
+    },
+  })
+  // One single unbroken glowing rim tracing w = +1 then seamlessly w = -1!
+  const edgePts = []
+  for (let lap = 0; lap < 2; lap++) for (let i = 0; i < nv; i++) edgePts.push(pt(lap ? 0 : 1, i / nv))
+  const rimR = Math.max(0.012, W * 0.085)
+  closedTube(m, edgePts, {
+    sides: ctx.sides(6), keepRoot: true, radius: () => rimR,
+    paint: t => {
+      const s = (t * 2) % 1
+      m.flex(sway, swing(s), phase + t * 0.5).skin(0.75, 0.9, 0.3).ink(pal.tip, 1).glow(pal.glow2, (0.7 + 0.25 * Math.sin(t * TAU * 2)) * lit)
+    },
+  })
+  if (beads > 0) {
+    const nb = ctx.count(beads)
+    for (let i = 0; i < nb; i++) {
+      const t = (i + 0.5) / nb, idx = Math.floor(t * edgePts.length) % edgePts.length, p = edgePts[idx]
+      const s = (t * 2) % 1, q = frameAt(s), d = norm(add(mul(q.B, t < 0.5 ? 1 : -1), mul(q.N, rng.range(-0.3, 0.3))))
+      turned(m, p, d, rimR * rng.range(1.4, 2.2), PROFILES.drop, {
+        sides: 6, paint: v => m.flex(sway, swing(s), phase + t * 0.5).skin(0.8, 0.95).ink(pal.nubAt(0.4 + v * 0.6)).glow(pal.glow2, (0.5 + 0.5 * v) * lit),
+      })
+    }
+  }
+  m.at()
+}
+
+/** Catmull-Rom point on control list with one guide point at each end (u in 0..1 runs pts[1]..pts[m-1]). */
+function cr2(pts, u) {
+  const seg = pts.length - 3, f = 1 + clamp(u) * seg, k = Math.min(pts.length - 3, Math.floor(f)), t = f - k
+  const a = pts[k - 1], b = pts[k], c = pts[k + 1], d = pts[k + 2]
+  return [0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))
+}
+
+/**
+ * Exact classic translucent Klein bottle seed pod: smooth rounded bottom lip joining outer belly
+ * to inner funnel, graceful swan neck piercing cleanly back through the belly wall, glowing entry
+ * collar, and a lit seed-chandelier suspended inside.
+ */
+export function kleinPod(ctx, m, f, R, o) {
+  const { rng, pal, lit } = ctx, tall = o.tall ?? 1.2, belly = o.belly ?? 0.56, neck = o.neck ?? 0.13, mouth = o.mouth ?? 0.25, reach = o.reach ?? 0.96, ribs = o.ribs ?? 8, ph = o.phase ?? rng.next(), seed = rng.range(0, 99)
+  const ctrl = [
+    [0.14 * reach, 0.64 * tall], [0, tall], [0.14 * reach, 1.36 * tall],
+    [0.60 * reach, 1.48 * tall], [0.98 * reach, 1.12 * tall], [0.84 * reach, 0.64 * tall],
+    [0.36 * reach, 0.46 * tall], [0, 0.34 * tall], [0.36 * reach, 0.22 * tall],
+  ]
+  const sample = v => {
+    if (v <= 0.36) {
+      const s = v / 0.36, g = Math.sin(s * Math.PI) * (0.65 + 0.35 * Math.cos(s * Math.PI))
+      const r = mix(mouth, neck, smooth(0, 1, s)) + (belly - mix(mouth, neck, 0.41)) * (g / 0.766)
+      return { cx: 0, cy: tall * (1 - Math.cos(s * Math.PI * 0.5)), nx: 1, ny: 0, r, zone: 0, s }
+    }
+    if (v < 0.78) {
+      const u = (v - 0.36) / 0.42, p = cr2(ctrl, u), p0 = cr2(ctrl, Math.max(0, u - 0.004)), p1 = cr2(ctrl, Math.min(1, u + 0.004))
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1
+      return { cx: p[0], cy: p[1], nx: dy / l, ny: -dx / l, r: neck * (1 - 0.12 * Math.sin(u * Math.PI)), zone: 1, s: u }
+    }
+    const s = (v - 0.78) / 0.22
+    return { cx: 0, cy: tall * 0.34 * (1 - Math.sin(s * Math.PI * 0.5)), nx: -1, ny: 0, r: neck + (mouth - neck) * (1 - Math.cos(s * Math.PI * 0.5)), zone: 2, s }
+  }
+
+  m.at(f, R)
+  // Lit interior first so it shines cleanly through the glass shell.
+  const nSeeds = ctx.count(12) + 4, coreY = tall * 0.58
+  for (let i = 0; i < nSeeds; i++) {
+    const t = (i + 0.5) / nSeeds, a = i * GOLDEN + seed, rad = belly * mix(0.28, 0.54, Math.sin(t * Math.PI))
+    const p = [Math.cos(a) * rad, mix(tall * 0.28, tall * 0.86, t), Math.sin(a) * rad]
+    const anchor = [Math.cos(a) * neck * 0.7, Math.min(tall * 0.4, p[1] - 0.14), Math.sin(a) * neck * 0.7]
+    tube(m, [anchor, lerp(anchor, p, 0.5), p], {
+      keepRoot: true, sides: 4, cap: 'none', radius: () => 0.012,
+      paint: s => m.flex(0.04, s, ph).skin(0.7, 0.8).ink(pal.threadAt(s)).glow(pal.glow, (0.4 + 0.4 * s) * lit),
+    })
+    turned(m, p, norm(sub(p, [0, coreY, 0])), mix(0.065, 0.038, Math.abs(t - 0.5) * 2), PROFILES.ball, {
+      sides: ctx.sides(8), paint: v => m.flex(0.05, 1, ph + t * 0.2).skin(0.8, 0.95, 0.3).ink(pal.tip).glow(i % 2 ? pal.glow2 : pal.glow, (0.75 + 0.25 * v) * lit),
+    })
+  }
+  // Glowing healing gasket collar right where the swan neck pierces the belly wall.
+  const bellyAtY = y => {
+    const s = Math.acos(clamp(1 - y / tall, 0, 1)) / (Math.PI * 0.5)
+    const g = Math.sin(s * Math.PI) * (0.65 + 0.35 * Math.cos(s * Math.PI))
+    return mix(mouth, neck, smooth(0, 1, s)) + (belly - mix(mouth, neck, 0.41)) * (g / 0.766)
+  }
+  let pierce = sample(0.71)
+  for (let i = 0; i <= 40; i++) {
+    const q = sample(mix(0.62, 0.77, i / 40))
+    if (q.cx <= bellyAtY(q.cy)) { pierce = q; break }
+  }
+  const ptang = [-pierce.ny, pierce.nx, 0], pf = frame([pierce.cx, pierce.cy, 0], ptang)
+  const nCol = ctx.k(24, 12), colPts = Array.from({ length: nCol }, (_, i) => {
+    const a = i / nCol * TAU, r = pierce.r * 1.12
+    return add(pf.o, add(mul(pf.x, Math.cos(a) * r), mul(pf.z, Math.sin(a) * r)))
+  })
+  closedTube(m, colPts, {
+    sides: ctx.sides(6), keepRoot: true, radius: () => neck * 0.24,
+    paint: t => m.flex(0.03, 0.5, ph).skin(0.7, 0.9, 0.3).ink(pal.rim).glow(pal.glow2, (0.75 + 0.2 * Math.sin(t * TAU * 4)) * lit),
+  })
+
+  // Translucent Klein bottle shell.
+  const nu = ctx.k(42, 18), nv = ctx.k(72, 30), rows = Array.from({ length: nv + 1 }, (_, j) => sample(j / nv))
+  surface(m, nu, nv, (u, v) => {
+    const q = rows[Math.round(v * nv)], a = u * TAU
+    const fl = 1 + 0.035 * Math.cos(a * ribs + v * 6) * (q.zone === 1 ? 0.7 : 1)
+    const r = q.r * fl, ca = Math.cos(a) * r, sa = Math.sin(a) * r
+    return [q.cx + ca * q.nx, q.cy + ca * q.ny, sa]
+  }, {
+    loop: true, glass: true, paint: (u, v, p) => {
+      const q = rows[Math.round(v * nv)], a = u * TAU
+      const vein = Math.abs(Math.cos(a * ribs * 0.5 + v * 3)) ** 18
+      const lip = q.zone === 2 ? smooth(0.65, 1, q.s) : q.zone === 0 ? smooth(0.14, 0, q.s) : 0
+      const inner = q.zone === 2 ? 0.75 : q.zone === 1 && q.s > 0.72 ? 0.65 : 0
+      const c = pal.discAt(clamp(0.22 + v * 0.55 + vein * 0.25))
+      m.flex(0.06, Math.min(1, p[1] / (tall * 1.5)), ph).skin(0.94 - vein * 0.42 - lip * 0.2, 0.98, 0.35).ink(ctx.mark(c, m.world(p), v), 1).glow(inner > 0.4 ? pal.glow2 : pal.glow, clamp(vein * 0.55 + lip * 0.7 + inner * 0.45) * lit)
+    },
+  })
+  m.at()
+}
+
+/** Exact (p, q) torus knot points in frame f (major radius R, minor radius r). */
+export function torusKnotPts(p, q, R, r, N, f) {
+  const out = []
+  for (let i = 0; i < N; i++) {
+    const t = i / N * TAU, rad = R + r * Math.cos(q * t)
+    out.push(toWorld(f, [rad * Math.cos(p * t), r * Math.sin(q * t), rad * Math.sin(p * t)]))
+  }
+  return out
+}
+
+/** Draw a ribbed, living torus-knot vine with glowing spiral groove, sparse tendrils & leaves. */
+export function knotVine(ctx, m, pts, w, { ribs = 4, phase = 0, sway = 0.06, tendrils = 6, leaves = 6, leafO, bind = [0.4, 0.2] } = {}) {
+  const { rng, pal, lit } = ctx, N = pts.length, c = pts.reduce((a, b) => add(a, mul(b, 1 / N)), [0, 0, 0])
+  m.at().root(c, UP, true).bind(bind[0], bind[1])
+  closedTube(m, pts, {
+    sides: ctx.sides(12), keepRoot: true, twist: 2,
+    radius: t => w * (1 + 0.14 * Math.sin(t * TAU * 9)),
+    section: a => 1 + 0.14 * Math.cos(a * ribs),
+    paint: (t, a, p) => {
+      const groove = Math.max(0, -Math.cos(a * ribs)) ** 6
+      const col = pal.stemAt(clamp(0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * TAU * 3))))
+      m.flex(sway, t, phase).skin(0.45, 0.65, 0.1).ink(ctx.mark(col, p, t), 0.72 + 0.28 * (1 - groove)).glow(pal.glow, clamp(groove * 0.92 + 0.08) * lit)
+    },
+  })
+  // Sparse outer-bend tendrils and leaves so the knot crossings stay razor clear.
+  const nT = ctx.count(tendrils)
+  for (let i = 0; i < nT; i++) {
+    const idx = Math.floor((i + 0.35) / nT * N) % N, p = pts[idx], out = norm(sub(p, c))
+    const L = Math.min(p[1] * 0.72, w * rng.range(6, 12)); if (L < w * 2) continue
+    m.at().bind(bind[0], bind[1])
+    arm(ctx, m, mad(p, out, w * 0.8), norm(add(out, [0, rng.range(-0.2, 0.5), 0])), L, w * 0.24, {
+      kind: i % 2 ? 'coil' : 'thread', phase: phase + idx / N, goal: norm(add(out, [0, -0.35, 0])), pull: 1.1, sway: 0.28,
+    })
+  }
+  if (leafO && leaves > 0) {
+    const nL = ctx.count(leaves)
+    for (let i = 0; i < nL; i++) {
+      const idx = Math.floor((i + 0.7) / nL * N) % N, p = pts[idx], out = norm(sub(p, c))
+      const tan = norm(sub(pts[(idx + 1) % N], pts[(idx - 1 + N) % N])), y = norm(add(out, mul(tan, 0.45)))
+      const cr = cross(y, tan), z = len(cr) > 1e-4 ? norm(cr) : perp(y)
+      m.at().bind(bind[0], bind[1])
+      leaf(ctx, m, { o: mad(p, out, w * 0.7), y, z, x: cross(y, z) }, w * rng.range(3.6, 5.8), leafO, { phase: phase + idx / N, tone: rng.range(-0.1, 0.15) })
+    }
+  }
+  m.at()
+}
+
+/** A clasping vine coil wrapping where a support stalk grabs a knot vine. */
+export function clasp(ctx, m, p, tan, r, bind = [0.3, 0.2]) {
+  const { pal, lit } = ctx, f = frame(p, tan), N = 22
+  const pts = Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N, a = t * TAU * 1.5
+    return toWorld(f, [Math.cos(a) * r * 1.35, (t - 0.5) * r * 3.2, Math.sin(a) * r * 1.35])
+  })
+  m.at().root(p, UP, true).bind(bind[0], bind[1])
+  tube(m, pts, {
+    keepRoot: true, sides: ctx.sides(6), cap: 'point', radius: t => r * 0.34 * (1 - Math.abs(t - 0.5) * 1.1),
+    paint: t => m.flex(0).skin(0.4, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow2, (0.3 + 0.5 * Math.sin(t * Math.PI)) * lit),
+  })
+}
+
+/**
+ * Fat everting torus with helical eversion ribs, glowing central gullet, seamless minor-circle
+ * wave (along = v matches train = 2.22), embracing stalk saddle, and spores drawn through the hole.
+ */
+export function evTorus(ctx, m, f, R, r, { ribs = 14, twist = 3, spores = 44, streams = 14, phase = 0, bind = [0.25, 0.2] } = {}) {
+  const { rng, pal, lit, height: H } = ctx, seed = rng.range(0, 99)
+  const nu = ctx.k(72, 28), nv = ctx.k(38, 16)
+  m.at(f, 1).bind(bind[0], bind[1])
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU, b = v * TAU
+    const pleat = 0.065 * Math.cos(a * ribs + b * twist) * (0.55 + 0.45 * Math.cos(b))
+    const roll = 0.055 * Math.sin(b * 6 - a * 2 + seed)
+    const rr = r * (1 + pleat + roll), q = R + rr * Math.cos(b)
+    return [Math.cos(a) * q, rr * Math.sin(b), Math.sin(a) * q]
+  }, {
+    loop: true, paint: (u, v, p) => {
+      const a = u * TAU, b = v * TAU, cb = Math.cos(b)
+      const throat = smooth(-0.1, -0.95, cb), lip = Math.abs(Math.sin(b)) ** 2
+      const rib = (0.5 + 0.5 * Math.cos(a * ribs + b * twist)) ** 4
+      const n = fbm(p[0] / R * 2.5 + seed, p[1] / R * 2.5, p[2] / R * 2.5, 2)
+      const base = pal.backAt(clamp(0.2 + lip * 0.45 + n * 0.35))
+      const col = base.map((x, i) => mix(x, pal.throat[i], throat * 0.85))
+      // along = v wraps seamlessly round the minor circle when train is 2.222 (0.45 * 2.222 = 1).
+      m.flex(R * 0.04, v, phase).skin(0.55 + throat * 0.3, 0.72 + throat * 0.2, 0.12).ink(ctx.mark(col, m.world(p), v), 0.5 + 0.5 * smooth(-1, 0.4, cb)).glow(throat > 0.45 ? pal.glow : pal.glow2, clamp(throat * 0.92 + rib * lip * 0.38) * lit)
+    },
+  })
+
+  // Sparse fleshy shoulder beads around the outer crest for medium-small scale contrast.
+  const nb = ctx.count(24)
+  for (let i = 0; i < nb; i++) {
+    const a = i / nb * TAU + rng.range(-0.08, 0.08), b = rng.pick([-0.85, 0.85]) + rng.range(-0.2, 0.2)
+    const p = [(R + r * Math.cos(b)) * Math.cos(a), r * Math.sin(b), (R + r * Math.cos(b)) * Math.sin(a)]
+    const d = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]
+    turned(m, p, d, r * rng.range(0.08, 0.14), PROFILES.bead, {
+      sides: 6, paint: s => m.flex(R * 0.04, (b / TAU + 1) % 1, phase).skin(0.6, 0.8).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
+    })
+  }
+
+  // Dipole streamlines & glowing spores drawn right through the central hole along f.y.
+  const hole = Math.max(R * 0.18, R - r), nStr = ctx.count(streams) + 4
+  const streamAt = (a, t, radK) => {
+    const s = (t - 0.5) * 2, waist = hole * radK * (0.28 + 1.55 * s * s), twistA = a + s * 1.15
+    return [Math.cos(twistA) * waist, s * (r * 2.15 + R * 0.45), Math.sin(twistA) * waist]
+  }
+  for (let i = 0; i < nStr; i++) {
+    const a = i / nStr * TAU + seed, radK = rng.range(0.32, 0.78), N = ctx.k(16, 8)
+    const pts = []
+    for (let j = 0; j <= N; j++) {
+      const p = streamAt(a, j / N, radK)
+      if (toWorld(f, p)[1] >= H * 0.03) pts.push(p)
+    }
+    if (pts.length < 4) continue
+    tube(m, pts, {
+      keepRoot: true, sides: 4, cap: 'point', radius: t => R * 0.009 * (0.5 + 0.9 * Math.sin(t * Math.PI)),
+      paint: t => m.flex(R * 0.08, t, a / TAU).skin(0.85, 0.7).ink(pal.threadAt(t)).glow(pal.glow, (0.25 + 0.7 * Math.sin(t * Math.PI) ** 2) * lit),
+    })
+  }
+  const nSp = ctx.count(spores) + 8
+  for (let i = 0; i < nSp; i++) {
+    const t = rng.range(0.06, 0.94), a = i * GOLDEN + seed, radK = rng.range(0.14, 0.78)
+    const p = streamAt(a, t, radK), p2 = streamAt(a, Math.min(1, t + 0.04), radK)
+    if (toWorld(f, p)[1] < H * 0.04) continue
+    const sz = R * mix(0.038, 0.022, Math.abs(t - 0.5) * 2) * rng.range(0.75, 1.3)
+    turned(m, p, norm(sub(p2, p)), sz, PROFILES[i % 3 ? 'drop' : 'ball'], {
+      sides: ctx.sides(7), paint: v => m.flex(R * 0.12, t, a / TAU).skin(0.8, 0.95, 0.25).ink(pal.tip).glow(i % 3 ? pal.glow2 : pal.glow, (0.55 + 0.45 * v) * lit),
+    })
+  }
+  m.at()
+}
+
+/**
+ * Exponentially ruffling hyperbolic crochet leaf surface (4 cascading harmonic octaves).
+ * full = true builds a 360-degree coral rosette/chalice; full = false builds a broad ruffled frond.
+ */
+export function hyperBlade(ctx, m, f, R, { full = true, span = Math.PI * 1.15, n1 = 5, depth = 0.26, cup = 0.45, curl = 0.35, phase = 0, tone = 0.28, sway = 0.26, bind = [0.1, 0.1] } = {}) {
+  const { pal, lit, rng } = ctx, seed = rng.range(0, 99), m1 = Math.max(3, Math.round(n1))
+  const m2 = m1 * 2 + 1, m3 = m2 * 2 + 1, m4 = m3 * 2 - 1
+  const nu = ctx.k(full ? 156 : 92, full ? 56 : 34), nv = ctx.k(24, 10)
+  m.at(f, R).bind(bind[0], bind[1])
+  surface(m, nu, nv, (u, v) => {
+    const a = full ? u * TAU : (u - 0.5) * span
+    const edgeFade = full ? 1 : Math.sin(u * Math.PI) ** 0.45
+    const b1 = Math.sin(a * m1 + seed) * smooth(0.1, 0.65, v) ** 1.4
+    const b2 = Math.sin(a * m2 + seed * 1.7 + 1.1) * smooth(0.32, 0.85, v) ** 1.7 * 0.58
+    const b3 = Math.sin(a * m3 + seed * 2.3 + 2.4) * smooth(0.56, 1, v) ** 2.0 * 0.34
+    const b4 = Math.sin(a * m4 + seed * 3.1 + 0.7) * smooth(0.76, 1, v) ** 2.2 * 0.18
+    const buck = (b1 + b2 + b3 + b4) * depth * edgeFade
+    // Foreshorten slightly where buckling is steep so folds crochet organically.
+    const rRaw = (full ? 0.08 : 0.04) + (full ? 0.92 : 0.96) * v ** 0.88 * (full ? 1 : (0.35 + 0.65 * Math.sin(u * Math.PI) ** 0.55))
+    const r = rRaw * (1 - clamp(buck * buck * 1.5, 0, 0.24))
+    const y = cup * v ** 1.35 - curl * Math.max(0, v - 0.55) ** 2 + buck
+    return [Math.cos(a) * r, y, Math.sin(a) * r]
+  }, {
+    loop: full, thin: true, paint: (u, v, p) => {
+      const a = full ? u * TAU : (u - 0.5) * span
+      const v1 = Math.abs(Math.cos(a * m1 * 0.5)) ** 18 * (1 - v * 0.4)
+      const v2 = Math.abs(Math.cos(a * m2 * 0.5)) ** 18 * smooth(0.25, 0.75, v) * 0.7
+      const v3 = Math.abs(Math.cos(a * m3 * 0.5)) ** 16 * smooth(0.55, 1, v) * 0.55
+      const vein = clamp(v1 + v2 + v3), margin = smooth(0.84, 1, v), frill = smooth(0.93, 1, v)
+      const c = pal.leafAt(clamp(tone + v * 0.52 + vein * 0.18)).map((x, i) => mix(x, pal.disc[i], margin * 0.65))
+      m.flex(sway, v, full ? u : phase + u * 0.2).skin(0.9 - vein * 0.25, 0.7, 0.25).ink(ctx.mark(c, m.world(p), v), 0.52 + 0.48 * smooth(0, 0.35, v)).glow(frill > 0.4 ? pal.glow2 : pal.glow, clamp(margin * 0.85 + vein * 0.4) * lit)
+    },
+  })
+  m.at()
+}
+
+/** Exact hypotrochoid or epitrochoid roulette points with 3D over-under weave and shallow bowl cup. */
+export function roulettePts(p, q, k, epi, R, cup, weave, N) {
+  const out = [], d = q * k, A = epi ? p + q : p - q, ratio = A / q, maxR = Math.abs(A) + d
+  for (let i = 0; i < N; i++) {
+    const th = i / N * TAU * q
+    const x = (A * Math.cos(th) + (epi ? -d : d) * Math.cos(ratio * th)) / maxR
+    const z = (A * Math.sin(th) - d * Math.sin(ratio * th)) / maxR
+    const r = Math.hypot(x, z), y = cup * r ** 1.6 + weave * Math.sin(th * p / q)
+    out.push([x * R, y * R, z * R])
+  }
+  return out
+}
+
+/**
+ * Spirograph flower head: exact multi-looped star roulette of thin lit line, optional nested
+ * counter-roulette, gossamer veil, star-tip dew beads, golden-angle stamen heart, and calyx.
+ */
+export function spiroHead(ctx, m, f, R, o) {
+  const { rng, pal, lit } = ctx, ph = o.phase ?? rng.next(), p = o.p, q = o.q
+  calyx(ctx, m, { ...f, o: mad(f.o, f.y, -R * 0.04) }, R * 0.42, { n: Math.min(9, Math.max(5, p)), len: 0.9, width: 0.2, flare: 0.85, dark: 0.65, glow: 0.25, phase: ph })
+  m.at(f, R)
+  const N = ctx.k(Math.min(340, p * 26), Math.min(130, p * 12)), w0 = o.line ?? 0.022
+  const pts = roulettePts(p, q, o.k, o.epi, 1, o.cup, 0.042, N)
+  closedTube(m, pts, {
+    sides: ctx.sides(6), keepRoot: true,
+    radius: t => { const r = Math.hypot(pts[Math.floor(t * N) % N][0], pts[Math.floor(t * N) % N][2]); return w0 * (0.65 + 0.65 * r) },
+    paint: (t, a, pt) => {
+      const r = clamp(Math.hypot(pt[0], pt[2])), ang = Math.atan2(pt[2], pt[0]) / TAU
+      m.flex(0.18, r, ang).skin(0.75, 0.9, 0.3).ink(pal.discAt(clamp(0.15 + r * 0.85)), 0.7 + 0.3 * r).glow(r > 0.8 ? pal.glow2 : pal.glow, (0.45 + 0.55 * r) * lit)
+    },
+  })
+  // Nested second counter-roulette in the accent hue.
+  if (o.double) {
+    const q2 = o.q2 ?? Math.max(1, q - 1), N2 = ctx.k(Math.min(260, p * 20), Math.min(100, p * 10))
+    const pts2 = roulettePts(p, q2, o.k2 ?? 0.68, !o.epi, 0.68, o.cup * 1.2 + 0.06, 0.03, N2).map(v => [v[0], v[1] + 0.08, v[2]])
+    closedTube(m, pts2, {
+      sides: ctx.sides(5), keepRoot: true, radius: () => w0 * 0.72,
+      paint: (t, a, pt) => {
+        const r = clamp(Math.hypot(pt[0], pt[2]) / 0.68), ang = Math.atan2(pt[2], pt[0]) / TAU
+        m.flex(0.14, r, ang + 0.5).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * r) * lit)
+      },
+    })
+  }
+  // Optional gossamer translucent scalloped petal web connecting heart to outer star cusps.
+  if (o.veil) {
+    surface(m, ctx.k(p * 10, p * 4), ctx.k(8, 4), (u, v) => {
+      const a = u * TAU, lobe = 0.62 + 0.34 * Math.abs(Math.cos(a * p * 0.5)) ** 1.4, r = 0.08 + v * lobe * 0.92
+      return [Math.cos(a) * r, o.cup * r ** 1.6 - 0.015 + 0.025 * Math.sin(a * p) * v, Math.sin(a) * r]
+    }, {
+      loop: true, glass: true, paint: (u, v) => {
+        const a = u * TAU, rib = Math.abs(Math.cos(a * p * 0.5)) ** 14
+        m.flex(0.14, v, u).skin(0.95 - rib * 0.35, 0.9, 0.3).ink(pal.discAt(0.25 + v * 0.65)).glow(pal.glow, clamp(rib * 0.35 + smooth(0.88, 1, v) * 0.55) * lit)
+      },
+    })
+  }
+  // Luminous dew beads perched on the outer star loops.
+  for (let i = 0; i < p; i++) {
+    let best = null, br = -1
+    const aMin = i / p * TAU, aMax = (i + 1) / p * TAU
+    for (let j = 0; j < N; j++) {
+      const ang = (Math.atan2(pts[j][2], pts[j][0]) + TAU) % TAU
+      if (ang >= aMin && ang < aMax) { const r = Math.hypot(pts[j][0], pts[j][2]); if (r > br) { br = r; best = pts[j] } }
+    }
+    if (!best) continue
+    const d = norm([best[0], 0.55, best[2]])
+    turned(m, best, d, w0 * 1.9, PROFILES.drop, {
+      sides: 6, paint: v => m.flex(0.18, 1, i / p).skin(0.8, 0.95, 0.35).ink(pal.tip).glow(pal.glow2, (0.6 + 0.4 * v) * lit),
+    })
+  }
+  // Stamen heart: golden-angle cluster of slender glowing anthers.
+  const ns = ctx.count(16) + 5
+  spiral(ns, (i, q2, a) => {
+    const r0 = q2 * 0.16, h = mix(0.28, 0.14, q2), e = [Math.cos(a) * (r0 + h * 0.55), h, Math.sin(a) * (r0 + h * 0.55)]
+    tube(m, [[Math.cos(a) * r0, 0, Math.sin(a) * r0], [Math.cos(a) * (r0 + h * 0.2), h * 0.6, Math.sin(a) * (r0 + h * 0.2)], e], {
+      keepRoot: true, sides: 4, cap: 'none', radius: () => 0.012,
+      paint: s => m.flex(0.08, s, a / TAU).skin(0.7, 0.7).ink(pal.threadAt(s)).glow(pal.glow, s * 0.5 * lit),
+    })
+    turned(m, e, norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]), 0.03, PROFILES.ball, {
+      sides: 6, paint: () => m.flex(0.08, 1, a / TAU).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.92 * lit),
+    })
+  })
+  m.at()
+}
+
+/**
+ * Exact aperiodic Penrose P3 rhomb tiling via Robinson triangle deflation.
+ * Returns [{ type: 0 (thin 36/144) | 1 (fat 72/108), v: [V0,V1,V2,V3] in XZ (CCW), c: [cx,cz], q, ang }].
+ */
+export function penroseRhombs(depth = 3, ox = 0, oz = 0, cropR = 0.95, rot = 0) {
+  const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+  let tris = []
+  for (let i = 0; i < 10; i++) {
+    const a0 = rot + i * TAU / 10, a1 = rot + (i + 1) * TAU / 10
+    const v0 = [Math.cos(a0), Math.sin(a0)], v1 = [Math.cos(a1), Math.sin(a1)]
+    tris.push(i % 2 === 0 ? [0, [0, 0], v0, v1] : [0, [0, 0], v1, v0])
+  }
+  for (let d = 0; d < depth; d++) {
+    const next = []
+    for (const [type, A, B, C] of tris) {
+      if (type === 0) {
+        const P = lerp2(A, B, INV_PHI)
+        next.push([0, C, P, B], [1, P, C, A])
+      } else {
+        const Q = lerp2(B, C, INV_PHI), R = lerp2(B, A, INV_PHI)
+        next.push([1, Q, C, A], [1, R, Q, B], [0, Q, R, A])
+      }
+    }
+    tris = next
+  }
+  // Pair mirror-image triangles sharing base BC into complete rhombs (distance check avoids hash boundaries).
+  const used = new Uint8Array(tris.length), rhombs = []
+  const mids = tris.map(([, , B, C]) => [(B[0] + C[0]) * 0.5, (B[1] + C[1]) * 0.5])
+  for (let i = 0; i < tris.length; i++) {
+    if (used[i]) continue
+    const [t1, A1, B1, C1] = tris[i], m1 = mids[i]
+    for (let j = i + 1; j < tris.length; j++) {
+      if (used[j] || tris[j][0] !== t1) continue
+      const m2 = mids[j]
+      if (Math.hypot(m1[0] - m2[0], m1[1] - m2[1]) < 1e-4) {
+        used[i] = used[j] = 1
+        const A2 = tris[j][1]
+        // Shift by (ox, oz), crop to circle, and enforce positive XZ orientation for upward surface() normals.
+        const sh = p => [p[0] - ox, p[1] - oz]
+        let V0 = sh(B1), V1 = sh(A1), V2 = sh(C1), V3 = sh(A2)
+        const cx = (V0[0] + V2[0]) * 0.5, cz = (V0[1] + V2[1]) * 0.5, r = Math.hypot(cx, cz)
+        if (r > cropR) break
+        if ((V3[1] - V0[1]) * (V1[0] - V0[0]) - (V3[0] - V0[0]) * (V1[1] - V0[1]) < 0) [V1, V3] = [V3, V1]
+        rhombs.push({ type: t1, v: [V0, V1, V2, V3], c: [cx, cz], q: clamp(r / cropR), ang: Math.atan2(cz, cx) })
+        break
+      }
+    }
+  }
+  return rhombs
+}
+
+/**
+ * Sculpt one plump succulent Penrose rhomb leaf-tile (fat = glossy cupped pad, thin = tall lit keel).
+ * All corners rest on bedY(x, z) so there are zero gaps or downward faces.
+ */
+export function penroseTile(ctx, m, rh, { scale = 1, gap = 0.93, thick = 0.08, bedY, tilt = 0.16, yOff = 0, spine = false } = {}) {
+  const { pal, lit } = ctx, c = [rh.c[0] * scale, rh.c[1] * scale], fat = rh.type === 1
+  const V = rh.v.map(([x, z]) => [mix(c[0], x * scale, gap), mix(c[1], z * scale, gap)])
+  const rad = Math.hypot(c[0], c[1]) > 1e-5 ? [c[0] / Math.hypot(c[0], c[1]), c[1] / Math.hypot(c[0], c[1])] : [1, 0]
+  const tileH = thick * (fat ? 0.92 : 1.24) * (1.18 - rh.q * 0.36), ph = (rh.ang / TAU + 1) % 1
+  const nu = ctx.k(7, 3), nv = ctx.k(7, 3)
+  m.at().root([c[0], yOff + bedY(c[0], c[1]), c[1]], UP, true).bind(0.03 + rh.q * 0.08, ph)
+  surface(m, nu, nv, (u, v) => {
+    const w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v
+    const x = w0 * V[0][0] + w1 * V[1][0] + w2 * V[2][0] + w3 * V[3][0]
+    const z = w0 * V[0][1] + w1 * V[1][1] + w2 * V[2][1] + w3 * V[3][1]
+    const e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI)
+    const keel = 1 - Math.abs(u + v - 1), dome = fat ? e ** 0.38 * (1 - 0.14 * e) : e ** 0.52 * (0.8 + 0.42 * keel ** 2)
+    const lift = tilt * rh.q ** 1.4 * Math.max(0, (x - c[0]) * rad[0] + (z - c[1]) * rad[1])
+    return [x, Math.max(0.002, yOff + bedY(x, z) + tileH * dome + lift), z]
+  }, {
+    paint: (u, v, p) => {
+      const e = Math.sin(u * Math.PI) * Math.sin(v * Math.PI), seam = smooth(0.26, 0, e), keel = (1 - Math.abs(u + v - 1)) ** 4 * e
+      const col = fat
+        ? pal.leafAt(clamp(0.18 + rh.q * 0.48 + e * 0.26))
+        : pal.discAt(clamp(0.28 + (1 - rh.q) * 0.42 + keel * 0.35))
+      const gCol = fat ? pal.glow : pal.glow2, gAmt = fat ? seam * 0.65 + e ** 3 * 0.12 : clamp(keel * 0.85 + seam * 0.4)
+      m.flex(scale * 0.03, rh.q, ph).skin(fat ? 0.58 : 0.72, fat ? 0.82 : 0.92, fat ? 0.1 : 0.3).ink(ctx.mark(col, p, rh.q), 0.5 + 0.5 * smooth(0, 0.35, e)).glow(gCol, gAmt * lit)
+    },
+  })
+  if (spine && fat) {
+    // Apical dryland spine at the outward-most corner of outer fat rhombs.
+    let best = V[0], bd = -1e9
+    for (const q of V) { const d = q[0] * rad[0] + q[1] * rad[1]; if (d > bd) { bd = d; best = q } }
+    const py = yOff + bedY(best[0], best[1]) + tileH * 0.45
+    turned(m, [best[0], py, best[1]], norm([rad[0] * 0.75, 0.65, rad[1] * 0.75]), thick * 0.36, PROFILES.spine, {
+      sides: 5, paint: s => m.flex(scale * 0.03, rh.q, ph).skin(0.3, 0.6).ink(pal.nubAt(0.3 + s * 0.7)).glow(pal.glow2, s ** 2 * 0.65 * lit),
+    })
+  }
+  m.at()
+}
