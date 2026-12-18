@@ -85,6 +85,8 @@ export function mound(ctx, m, rx, rz, h, seed, { topTone = 0.25, glowSeam = 0 } 
       m.bind(0, 0).flex(0).skin(0.25, 0.3).ink(ctx.mark(c, p, v * 0.3), 0.45 + 0.5 * v).glow(pal.glow, glowSeam * smooth(0.1, 0.5, -k) * ctx.lit)
     },
   })
+  // A sole closes it underneath, so it does not vanish when seen from below.
+  surface(m, nu, 2, (u, v) => { const a = u * TAU, q = 1 - v, w = 0.9 + 0.06 * Math.sin(a * 5 + seed) + 0.04 * Math.cos(a * 3 - seed * 2); return [Math.cos(a) * rx * q * w, 0, Math.sin(a) * rz * q * w] }, { loop: true, flip: true, paint: () => m.bind(0, 0).flex(0).skin(0.25, 0.3).ink(pal.base, 0.35).glow() })
   return heightAt
 }
 
@@ -1206,6 +1208,8 @@ export function peltCoat(ctx, m, patchR, patchH, { kind = 'whorls', coat = 'stri
       m.bind(0.02, hidePh).flex(0, 0.5, hidePh).skin(0.35 + seam * 0.35, 0.28).ink(hideC, 0.38 + 0.52 * v).glow(seam > 0.35 ? pal.glow2 : pal.glow, seam * 0.52 * ctx.lit)
     },
   })
+  // A sole closes the hide underneath, so it does not vanish when seen from below.
+  surface(m, hNu, 2, (u, v) => { const a = u * TAU, sc = edgeScale(a), q = (1 - v) * 0.999, ux = Math.cos(a) * q * sc, vz = Math.sin(a) * q * sc; return [(ux * ca - vz * sa * aspect) * patchR, 0, (ux * sa + vz * ca * aspect) * patchR] }, { loop: true, flip: true, paint: () => m.bind(0.02, 0.5).flex(0, 0.5, 0.5).skin(0.35, 0.28).ink(pal.base, 0.35).glow() })
 
   const segs = ctx.detail > 0.36 ? 3 : 2
   const wScale = mix(1.85, 1, ctx.detail)
