@@ -32,10 +32,11 @@ function fruit(ctx, m, F, L, kind, o, ph, tone) {
 /** A cushion on the bark: a knob that sends out a cluster of small star flowers, lit in the middle. */
 function cushion(ctx, m, p, n, s, o, ph) {
   const pal = ctx.pal, rng = ctx.rng, k = rng.int(3, 7)
-  m.at(); turned(m, mad(p, n, -s * 0.3), n, s * 0.5, [[1.3, 0], [1.2, 0.5], [0.8, 0.9], [0, 1.1]], { sides: ctx.sides(7), paint: () => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.3), 0.7).glow() })
+  // The knob is bark and the flower stalks are stems: they swell with the trunk and never stretch away from the flowers they hold.
+  m.at().root(p, n, false).held = true; turned(m, mad(p, n, -s * 0.3), n, s * 0.5, [[1.3, 0], [1.2, 0.5], [0.8, 0.9], [0, 1.1]], { sides: ctx.sides(7), paint: () => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.3), 0.7).glow() }); m.held = false
   for (let i = 0; i < k; i++) {
     const d = norm(add(n, mul(rng.dir(), 0.8))), e = mad(p, d, s * rng.range(0.8, 1.6)), pp = ph + i * 0.1
-    m.at(); tube(m, [p, mad(mad(p, d, s * 0.5), DOWN, s * 0.15), e], { sides: 3, cap: 'none', radius: () => s * 0.05, paint: t => m.flex(s * 0.4, t * 0.5, pp).ink(pal.stemAt(0.8)).glow() })
+    stemTube(m, [p, mad(mad(p, d, s * 0.5), DOWN, s * 0.15), e], { sides: 3, cap: 'none', radius: () => s * 0.05, paint: t => m.flex(s * 0.4, t * 0.5, pp).ink(pal.stemAt(0.8)).glow() })
     const F = frame(e, d), R = s * 0.55; m.at(F, R)
     for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; surface(m, 4, 4, (u, v) => { const b = a + (u - 0.5) * 0.9 * (1 - v * 0.6), r = 0.15 + v; return [Math.cos(b) * r, 0.3 * v * v + 0.1, Math.sin(b) * r] }, { thin: true, paint: (u, v) => m.flex(0.3, 0.5 + v * 0.5, pp).skin(0.8, 0.4).ink(pal.discAt(0.3 + v * 0.7)).glow(pal.glow, (1 - v) * 0.3 * ctx.lit) }) }
     turned(m, [0, 0.05, 0], [0, 1, 0], 0.12, PROFILES.ball, { sides: 5, paint: () => m.flex(0.3, 0.6, pp).ink(pal.tip).glow(pal.glow2, 0.9 * ctx.lit) })
@@ -72,8 +73,8 @@ export function trunkfruit(ctx, m) {
       const s = at(rng.range(0.25, 0.75), a0 + i * GOLDEN), Lc = s.p[1] * rng.range(0.7, 0.95), pts = arcPts(s.p, norm(add(s.n, [0, -0.3, 0])), Lc, ctx.k(24, 10), { goal: DOWN, pull: 3, wob: 0.12, q: i * 3 }), ph = i / k
       m.at().bind(s.t * 0.3, ph)
       ride(m, p => [Lc * 0.25, clamp(Math.hypot(p[0] - s.p[0], p[1] - s.p[1], p[2] - s.p[2]) / Lc), ph], () => {
-        m.at().root(s.p, s.n); m.held = true
-        tube(m, pts, { sides: ctx.sides(5), cap: 'point', radius: t => H * 0.006 * (1 - t * 0.5), paint: t => m.skin(0.3, 0.5).ink(pal.stemAt(0.5 + t * 0.3)).glow(pal.glow, t * 0.2 * ctx.lit) }); m.held = false
+        // The cord is stem, so it swings but never stretches; each ball beats about the point where it hangs from it.
+        stemTube(m, pts, { sides: ctx.sides(5), cap: 'point', radius: t => H * 0.006 * (1 - t * 0.5), paint: t => m.skin(0.3, 0.5).ink(pal.stemAt(0.5 + t * 0.3)).glow(pal.glow, t * 0.2 * ctx.lit) })
         for (let j = 1, nb = rng.int(2, 4); j <= nb; j++) { const q = pts[Math.round(j / (nb + 0.6) * (pts.length - 1))]; fruit(ctx, m, frame(mad(q, DOWN, H * 0.005), DOWN), H * g.fruitSize * 0.6 * rng.range(0.8, 1.1), 'ball', o, ph, rng.range(-0.1, 0.2)) }
       })
     }
@@ -81,8 +82,8 @@ export function trunkfruit(ctx, m) {
   for (let i = 0; i < nf; i++) {
     const s = at(mix(0.22, plan === 'pillar' ? 0.95 : 0.9, (i + rng.next()) / nf), a0 + i * GOLDEN * 1.0), kind = plan === 'cords' && o.kind === 'ball' ? 'pod' : o.kind, L = H * g.fruitSize * rng.range(0.7, 1.15) * (kind === 'ball' ? 0.65 : 1), ph = i / nf
     if (s.p[1] < L * 0.75) continue
-    const st = mad(s.p, s.n, L * 0.12), hang = norm(add(DOWN, mul(s.n, 0.35)))
-    m.at().bind(s.t * 0.3, ph); tube(m, [mad(s.p, s.n, -L * 0.03), st, mad(st, hang, L * 0.05)], { sides: ctx.sides(6), radius: t => L * 0.05 * (1 - t * 0.3), paint: () => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.4)).glow() })
+    const st = mad(s.p, s.n, L * 0.16), hang = norm(add(DOWN, mul(s.n, 0.45))) // out far enough to hang clear of the swelling cask below
+    m.at().bind(s.t * 0.3, ph); stemTube(m, [mad(s.p, s.n, -L * 0.03), st, mad(st, hang, L * 0.05)], { sides: ctx.sides(6), radius: t => L * 0.05 * (1 - t * 0.3), paint: () => m.flex(0).skin(0.2, 0.4).ink(pal.stemAt(0.4)).glow() })
     fruit(ctx, m, frame(mad(st, hang, L * 0.04), hang), L, kind, o, ph, rng.range(-0.15, 0.25))
   }
   m.at()
