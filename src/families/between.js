@@ -12,6 +12,7 @@ import { crown, crownOptions } from '../parts/crown.js'
 import { leaf, leafShape } from '../parts/leaves.js'
 import { at, dots, hold, sac, sided, veil } from '../parts/between.js'
 import { clamwort, frillback, starcreep } from '../parts/between-sea.js'
+import { flocktree } from '../parts/between-air.js'
 
 const foot = (p, r) => ({ limbs: [{ nodes: [{ p, r, t: 0, flex: 0, phase: 0 }, { p: add(p, [0, r, 0]), r, t: 0.1, flex: 0.1, phase: 0 }], depth: 0 }], tips: [] })
 const UP = [0, 1, 0]
@@ -371,4 +372,11 @@ defineFamily({
   height: [0.4, 1.6], skins: { spotted: 3, plain: 2, mottled: 2, banded: 1 }, nouns: ['star', 'creeper', 'walker', 'wheel', 'crawler', 'sun'],
   genes: { girth: [0.8, 1.25, 1, 'Arm width', 'shape'], long: [0.8, 1.2, 1, 'Arm length', 'shape'], curl: [0.6, 1.4], tipSize: [0.8, 1.3], hover: [0, 0], roam: [0.15, 0.4], roll: [0, 0], spin: [0, 0], wave: [0.6, 1], ring: [0.3, 0.8], signal: [0.2, 0.5], restless: [0.2, 0.6], breath: [0.1, 0.4], beat: [0, 0.2], throb: [0, 0], dots: [0.2, 0.8], run: [0, 0.3] },
   build: starcreep,
+})
+
+defineFamily({
+  id: 'flocktree', poster: 17, name: 'Flocktrees', habitat: 'between', echo: 'a winter tree full of roosting birds, and the moths that look like dead leaves', about: 'Bare branches whose leaves are perched things. Each has a pair of veined wings and beats them on its own count, and a few have already lifted off and hang about the crown.',
+  height: [2, 7], form: { thicket: 3, vase: 2, spire: 1, umbrella: 1, weeping: 1 }, stem: { smooth: 2, ribbed: 2, jointed: 1 }, roots: { sprawl: 2, web: 1, buttress: 1, none: 1 }, skins: { plain: 3, mottled: 2, banded: 1 }, nouns: ['flock', 'roost', 'swarm', 'perch', 'murmur', 'flutter'],
+  genes: { girth: [0.016, 0.032], arms: [3, 6], tiers: [2, 3], spread: [0.5, 1], droop: [-0.3, 0.3], wander: [0.3, 0.8], flare: [0.3, 0.8], lean: [0, 0.3], flock: [45, 110, 75, 'Perched', 'tips'], lift: [0.06, 0.3, 0.15, 'Lifted off', 'tips'], tipSize: [0.8, 1.3], wave: [0.75, 1], signal: [0.6, 1.3], ring: [0.2, 0.6], restless: [0.4, 1.2], breath: [0, 0], beat: [0, 0], throb: [0, 0], run: [0, 0.4], spark: [0, 0.4], dots: [0, 0] },
+  build: flocktree,
 })
