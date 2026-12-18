@@ -7,11 +7,11 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { limbPoints, rail, shade, UP } from './canopy.js'
+import { capTips, limbPoints, rail, shade, UP } from './canopy.js'
 
 /** A limb from explicit points: radius from r(v), one phase so twined strands sway together. */
 function explicit(G, pts, r, { depth = 0, tip = true, phase = 0, base = 0 } = {}) {
-  if (!depth && pts[0][1] < 0.01) pts = [add(pts[0], [0, -r(0) * 1.5, 0]), ...pts]
+  if (!depth && pts[0][1] < 0.01) pts = [add(pts[0], [0, -r(0) * 0.6, 0]), ...pts]
   const nodes = []; let len = base
   pts.forEach((p, i) => { if (i) len += dist(p, pts[i - 1]); nodes.push({ p, r: r(i / (pts.length - 1)), len, phase, u: i / (pts.length - 1) }) })
   const limb = { nodes, depth }; G.limbs.push(limb); limb.dir = norm(sub(pts[pts.length - 1], pts[pts.length - 2]))
@@ -19,9 +19,9 @@ function explicit(G, pts, r, { depth = 0, tip = true, phase = 0, base = 0 } = {}
   return limb
 }
 
-/** Four ways to twine: a double or triple helix, an arch whose legs twist together, a trunk thrown in loops, a three-strand braid. */
+/** Four ways to twine: a double or triple helix, an arch whose legs twist together, a trunk thrown in loops, a three-strand braid. Strands fatter than 3% of the height cannot twine. */
 FORMS.helix = (rng, g) => {
-  const G = new Grower(rng), H = g.height, r0 = H * g.girth, a0 = rng.range(0, TAU), plan = rng.weighted({ helix: 3, arch: 3, loop: 2, braid: 2 }), ph = rng.next(), N = 90
+  const G = new Grower(rng), H = g.height, r0 = H * Math.min(g.girth, 0.03), a0 = rng.range(0, TAU), plan = rng.weighted({ helix: 3, arch: 3, loop: 2, braid: 2 }), ph = rng.next(), N = 90
   const lean = [Math.cos(a0) * g.lean * 0.25, 0, Math.sin(a0) * g.lean * 0.25], rungs = [], drums = []
   const rad = (v, L) => r0 * (1 + 0.45 * Math.exp(-v * L / (r0 * 4))) * mix(1, 0.5, v)
   // The free ends splay outwards and curl up into the crown.
@@ -85,6 +85,7 @@ FORMS.helix = (rng, g) => {
       const q = crown([q0.p, mad(q0.p, dd, H * 0.015)], norm([dd[0] + 1e-4, 0, dd[2]]), H * rng.range(0.05, 0.1)); explicit(G, q, v => q0.r * mix(0.55, 0.25, v), { depth: 1, phase: ph, base: q0.len })
     }
   }
+  capTips(G, rng)
   const sk = G.done(); sk.helix = plan; sk.rungs = rungs; sk.drums = drums
   return sk
 }

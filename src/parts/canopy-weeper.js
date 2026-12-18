@@ -7,7 +7,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { limbPoints, out, rail, shade, strap, UP } from './canopy.js'
+import { capTips, limbPoints, out, rail, shade, strap, UP } from './canopy.js'
 
 /** Four ways to hold a curtain up: a fountain of arching arms, a dome of ribs, tiers of whorls, or one long leaning arch. */
 FORMS.weeper = (rng, g) => {
@@ -38,7 +38,11 @@ FORMS.weeper = (rng, g) => {
       for (let i = 0; i < n; i++) { const arm = arch(trunk, q, az + i / n * TAU + rng.range(-0.12, 0.12), rng.range(0.9, 1.25), H * mix(0.28, 0.5, g.spread) * k * rng.range(0.9, 1.1), (q.r ?? r) * 0.5, -(plan === 'dome' ? 1.2 : 1.5) * rng.range(0.9, 1.1) * (1 + g.droop * 0.3), 1); arm.on = on }
     }
   }
-  const sk = G.done(); sk.plan = plan; return sk
+  capTips(G, rng)
+  const sk = G.done(); sk.plan = plan
+  // Arms that roll over on a short trunk would dig in: hold them just above the ground.
+  for (const l of sk.limbs) if (l.depth) for (const n of l.nodes) n.p = [n.p[0], Math.max(n.p[1], n.r * 1.5 + g.height * 0.015), n.p[2]]
+  return sk
 }
 
 /** Old sinewy limbs: three to five lobes that twist like muscle, with burls where they knot. */
@@ -79,11 +83,11 @@ COVERS.curtain = (ctx, m, sk) => {
       s += step * rng.range(1.2, 2.6)
     }
   }
-  const n = sites.length, keep = Math.max(1, Math.ceil(n / ctx.count(o.kind === 'beads' ? 520 : 560))) // a budget of strands; far away, fewer
+  const n = sites.length, keep = Math.max(1, Math.ceil(n / ctx.count((o.kind === 'beads' ? 520 : 560) * (sk.plan ? 1 : 0.6)))) // a budget of strands; far away, fewer
   const centre = [0, 0, 0]; for (const q of sites) { centre[0] += q.p[0] / n; centre[2] += q.p[2] / n }
   const reach = Math.max(...sites.map(q => Math.hypot(q.p[0] - centre[0], q.p[2] - centre[2])), 1e-3)
   // Beads by budget: space them out when the curtain is long.
-  const total = sites.reduce((a, q) => a + Math.max(0, q.p[1] - H * o.low) * q.len, 0) / keep, kb0 = H * 0.0042, budget = ctx.count(2600), spread = Math.max(1, total / (kb0 * 2.6) / budget)
+  const total = sites.reduce((a, q) => a + Math.max(0, q.p[1] - H * o.low) * q.len, 0) / keep, kb0 = H * 0.0042, budget = ctx.count(sk.plan ? 2600 : 1500), spread = Math.max(1, total / (kb0 * 2.6) / budget)
   sites.forEach((q, i) => {
     if (i % keep) return
     const rad = Math.hypot(q.p[0] - centre[0], q.p[2] - centre[2]) / reach, hem = o.hem === 'even' ? 0 : o.hem === 'ragged' ? rng.range(0, 0.25) * H : (1 - rad) * 0.2 * H
@@ -132,6 +136,7 @@ const lanternOptions = rng => ({ kind: rng.weighted({ husk: 3, cage: 2 }), ribs:
 /** A lantern: a ribbed husk or an open cage round a lit berry, hanging from a curved stalk whatever way its branch points. */
 ORGANS.lantern = (ctx, m, f, R) => {
   const rng = ctx.rng, pal = ctx.pal, o = ctx.once('lantern', lanternOptions), lit = ctx.lit, ph = rng.next()
+  R = Math.min(R, f.o[1] * 0.85 / (o.stalk + o.long * 2 + 0.3)) // it hangs: never through the ground
   // The stalk turns from wherever the branch points until it hangs straight down.
   const sl = R * o.stalk, d0 = f.y, axr = cross(d0, [0, -1, 0]), ok = Math.hypot(...axr) > 1e-3, ax = ok ? norm(axr) : [1, 0, 0], ang = ok ? Math.acos(clamp(-d0[1], -1, 1)) : d0[1] > 0 ? Math.PI : 0, stalk = []
   { let p = f.o; for (let j = 0; j <= 8; j++) { const d = rotate(d0, ax, ang * smooth(0, 0.75, j / 8)); stalk.push(p); p = mad(p, d, sl / 8) } }

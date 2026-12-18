@@ -99,6 +99,15 @@ export function roots(ctx, m, { n, r0, reach, centre = [0, 0, 0], rise = 0.7, fo
   }
 }
 
+/**
+ * Detail for a head organ costing about `cost` triangles at full detail, so all the heads of a plant share one budget.
+ * The head count is read back from how stock heads sizes them: R = height * headSize * tipSize / max(1, sqrt(n) * 0.42).
+ * On its home family and skeleton (ctx.organ names it) a head keeps full detail: that family is budgeted as a whole.
+ */
+export const lod = (ctx, R, cost, budget = 80000) => { if (ctx.family.tip?.[ctx.organ] && ctx.family.form?.[ctx.genome.form]) return 1; const k = (ctx.family.headSize ?? 0.12) * ctx.height * (ctx.g.tipSize ?? 1) / R, n = k < 1.4 ? 3 : (k / 0.42) ** 2; return clamp(budget / (n * cost), 0.05, 1) }
+/** Keep at most n tipped ends on a grower, dropping at random: heads from other families can be heavy. */
+export const capTips = (G, rng, n = 18) => { while (G.tips.length > n) G.tips.splice(rng.int(0, G.tips.length - 1), 1) }
+
 /** Value along a sorted list of [x, y] stops, linear. */
 export const lerpStops = (s, x) => { if (x <= s[0][0]) return s[0][1]; for (let i = 1; i < s.length; i++) if (x <= s[i][0]) return mix(s[i - 1][1], s[i][1], (x - s[i - 1][0]) / (s[i][0] - s[i - 1][0])); return s[s.length - 1][1] }
 /** Darken or lighten a linear colour. */

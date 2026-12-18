@@ -7,7 +7,7 @@ import { implicit, smax, smin } from '../core/implicit.js'
 import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { ORGANS } from './organs.js'
-import { out, shade, UP } from './canopy.js'
+import { capTips, out, shade, UP } from './canopy.js'
 
 /** A bottle: base point, height, belly radius, and the shape of its profile, folds and windows. */
 function bottle(rng, c, h, Rb, g, flask) {
@@ -38,6 +38,8 @@ FORMS.bottle = (rng, g) => {
     }
     for (let i = 0; i < n; i++) grow(top.p, out(i / n * TAU + rng.range(-0.4, 0.4), rng.range(0.3, 0.8)), H * rng.range(0.1, 0.17), b.neck * 0.32, 1, top)
   }
+  // Every twig ends in a tuft here, but heads from other families are heavier: keep at most 18 tipped ends.
+  capTips(G, rng)
   const sk = G.done(); sk.bottles = bottles
   // The body does not sway; the crown starts its sway where it leaves the body.
   const body = Math.max(...bottles.map(b => b.axis.nodes[b.axis.nodes.length - 1].len))
@@ -54,7 +56,7 @@ STEMS.bottle = (ctx, m, sk) => {
     const l = sk.limbs[0], r = Math.max(...l.nodes.map(n => n.r)) * 2.4, h = Math.max(...l.nodes.map(n => n.p[1])) * 0.6
     bottles = [bottle(ctx.rng, l.nodes[0].p, h, r, ctx.g, false)]
   }
-  const fold = (b, a, u) => (0.5 + 0.5 * Math.cos(b.folds * (a + b.twist * u))) ** b.sharp
+  const fold = (b, a, u) => (0.5 + 0.5 * Math.cos(b.k * (a + b.twist * u))) ** b.sharp
   const wrap = a => a - Math.round(a / TAU) * TAU
   // Signed distances for one bottle: outer skin (with folds, lips) and the cavity.
   const one = (b, x, y, z) => {
@@ -62,17 +64,17 @@ STEMS.bottle = (ctx, m, sk) => {
     // Folds of uneven depth, lumps, and ridges that run out over the ground as buttresses.
     const fk = fold(b, a, u), deep = b.fold * (0.55 + 0.9 * (0.5 + 0.5 * noise(Math.cos(a) * 1.7 + b.seed, Math.sin(a) * 1.7, u * 3))), lump = b.Rb * 0.05 * fbm(X / b.Rb * 2.2 + b.seed, Y / b.Rb * 1.1, Z / b.Rb * 2.2, 2)
     const buttress = b.Rb * b.buttress * (1 - fk) ** 2 * Math.max(0, 1 - Y / (b.Rb * 0.6)) ** 2
-    let d = (rho - r * (1 - deep * fk * smooth(1.02, 0.85, u)) - lump - buttress) * 0.75, cav = (rho - r * (1 - deep * fk) + b.Rb * 0.05) * 0.75 + b.wall * b.Rb
+    let d = (rho - r * (1 - deep * fk * smooth(1.02, 0.85, u)) - lump - buttress) * 0.75, cav = (rho - r * (1 - deep * fk) + b.Rb * 0.05) * 0.75 + b.wt
     d = smax(d, Y - b.h, b.neck * 0.5)
     let hole = 1e3
-    for (const w of b.windows) {
+    for (const w of b.win) {
       if (Math.abs(Y - w.u * b.h) > w.hgt * b.Rb * 1.8) continue
       const da = wrap(a - w.a); if (Math.abs(da) > 1.3) continue
       const e = Math.hypot(da * w.ru / (w.w * b.Rb), (Y - w.u * b.h) / (w.hgt * b.Rb)) - 1
       d -= b.lip * b.Rb * Math.exp(-((e / 0.35) ** 2)) // swollen lips round each window
       hole = Math.min(hole, e * Math.min(w.w, w.hgt) * b.Rb * 0.8)
     }
-    cav = Math.max(cav, b.wall * b.Rb * 1.5 - Y, Y - b.h * b.neckAt * 0.92)
+    cav = Math.max(cav, b.wt * 1.5 - Y, Y - b.h * b.neckAt * 0.92)
     return { d, cav, hole, u, a, rho, r }
   }
   const field = (x, y, z) => {
@@ -83,18 +85,20 @@ STEMS.bottle = (ctx, m, sk) => {
   const lo = [1e9, 0, 1e9], hi = [-1e9, -1e9, -1e9]
   for (const b of bottles) { const R = b.Rb * (1.35 + b.buttress); lo[0] = Math.min(lo[0], b.c[0] - R); lo[2] = Math.min(lo[2], b.c[2] - R); hi[0] = Math.max(hi[0], b.c[0] + R); hi[2] = Math.max(hi[2], b.c[2] + R); hi[1] = Math.max(hi[1], b.c[1] + b.h + b.neck) }
   const Rb = bottles[0].Rb, cell = Rb / (ctx.detail > 0.75 ? 14 : ctx.detail > 0.4 ? 10 : 6)
+  // No folds or windows finer than the grid can carry, or the surface folds over itself.
+  for (const b of bottles) { b.wt = Math.max(b.wall * b.Rb, cell * 1.7); b.k = Math.max(3, Math.min(b.folds, Math.floor(TAU * b.Rb / (cell * 3.5)))); b.win = b.windows.filter(w => Math.min(w.w, w.hgt) * b.Rb > cell * 2) }
   implicit(m.at(), {
     min: lo, max: hi, cell,
     near(x, y, z, R) {
       // Cull blocks far outside the body, or deep in the cavity.
       let close = false
-      for (const b of bottles) { const Y = y - b.c[1], u = Y / b.h; if (u < -0.1 - R / b.h || u > 1.1 + R / b.h) continue; const rho = Math.hypot(x - b.c[0], z - b.c[2]), r = b.prof(u); if (rho - r * 1.1 - b.Rb * b.buttress * Math.max(0, 1 - Y / (b.Rb * 0.6)) ** 2 < R + cell * 2 && rho - r * (1 - b.fold) + b.wall * b.Rb * 1.6 > -R - cell * 2) close = true }
+      for (const b of bottles) { const Y = y - b.c[1], u = Y / b.h; if (u < -0.1 - R / b.h || u > 1.1 + R / b.h) continue; const rho = Math.hypot(x - b.c[0], z - b.c[2]), r = b.prof(u); if (rho - r * 1.1 - b.Rb * b.buttress * Math.max(0, 1 - Y / (b.Rb * 0.6)) ** 2 < R + cell * 2 && rho - r * (1 - b.fold) + b.wt * 1.6 > -R - cell * 2) close = true }
       return close ? field : null
     },
     write(x, y, z, nx, ny, nz) {
       let best = bottles[0], q = one(best, x, y, z)
       for (const b of bottles.slice(1)) { const r = one(b, x, y, z); if (r.d < q.d) { q = r; best = b } }
-      const inner = smooth(best.wall * best.Rb * 0.4, 0, Math.abs(q.cav)) * smooth(0, best.Rb * 0.08, y), rim = smooth(best.Rb * 0.06, 0, q.hole) * (1 - inner), fd = fold(best, q.a, q.u), p = [x, y, z]
+      const inner = smooth(best.wt * 0.4, 0, Math.abs(q.cav)) * smooth(0, best.Rb * 0.08, y), rim = smooth(best.Rb * 0.06, 0, q.hole) * (1 - inner), fd = fold(best, q.a, q.u), p = [x, y, z]
       const vein = Math.abs(fbm(x / Rb * 3 + seed, y / Rb * 3, z / Rb * 3, 3)), c = pal.stemAt(clamp(q.u * 0.75 + 0.1))
       let ink = c.map((v, i) => mix(v * (0.55 + 0.6 * (1 - fd)), pal.top[i], (1 - fd) * 0.25)); ink = ink.map((v, i) => mix(v, pal.rim[i], rim * 0.75))
       if (inner > 0) ink = ink.map((v, i) => mix(v, mix(pal.throat[i], pal.glow[i], 0.5), inner))

@@ -7,11 +7,11 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS, limbTube } from './stems.js'
 import { COVERS, onStems } from './covers.js'
 import { ORGANS } from './organs.js'
-import { arc, DOWN, limbPoints, out, rail, shade, UP } from './canopy.js'
+import { arc, capTips, DOWN, limbPoints, lod, out, rail, shade, UP } from './canopy.js'
 
 /** Trunk to a fork, a leader on to the top, arms by the golden angle that shorten upwards, fine twigs on the arms. */
 FORMS.cordspire = (rng, g) => {
-  const G = new Grower(rng), H = g.height, r = H * g.girth, a0 = rng.range(0, TAU), split = rng.range(0.26, 0.46)
+  const G = new Grower(rng), H = g.height, r = H * Math.min(g.girth, 0.06), a0 = rng.range(0, TAU), split = rng.range(0.26, 0.46)
   const trunk = G.limb([0, 0, 0], out(a0, g.lean * 0.45), H * split, { r0: r, r1: r * 0.8, steps: 12, wander: g.wander * 0.3, tip: false })
   const top = trunk.nodes[trunk.nodes.length - 1]
   const lead = G.limb(top.p, steer(trunk.dir, UP, 0.7), H * (1 - split) * rng.range(0.8, 0.98), { r0: r * 0.55, r1: H * 0.004, steps: 12, wander: g.wander * 0.5, rise: 0.4, depth: 1, from: top })
@@ -30,6 +30,7 @@ FORMS.cordspire = (rng, g) => {
       tw.parent = arm
     }
   }
+  capTips(G, rng)
   const sk = G.done(); sk.cordspire = true; return sk
 }
 
@@ -136,6 +137,8 @@ ORGANS.trumpet = (ctx, m, f, R, tip) => {
   // Aim against the horizon: 0 looks straight out from the tree, 1 hangs, below 0 lifts.
   const nod = clamp(o.nod + rng.range(-0.3, 0.3), -0.45, 1.15), h0 = [f.y[0], 0, f.y[2]], hz = Math.hypot(h0[0], h0[2]) > 0.08 ? norm(h0) : norm([...rng.dir()].map((x, i) => i === 1 ? 0 : x))
   const goal = norm(rotate(hz, norm([-hz[2], 0, hz[0]]), -nod * Math.PI / 2)), axr = norm([f.y[1] * goal[2] - f.y[2] * goal[1], f.y[2] * goal[0] - f.y[0] * goal[2], f.y[0] * goal[1] - f.y[1] * goal[0]]), ax = Math.hypot(...axr) > 0 ? axr : [1, 0, 0]
+  // A hanging flower is never longer than the drop beneath it (other families give it bigger heads).
+  if (goal[1] < 0) R = Math.min(R, f.o[1] * 0.85 / (-goal[1] * (1 + o.tubeLen + o.flareLen + o.lobeLen) + 1e-3))
   const ang = Math.acos(clamp(f.y[0] * goal[0] + f.y[1] * goal[1] + f.y[2] * goal[2], -1, 1)), sl = R * (0.45 + 0.5 * ang / Math.PI), stalk = arc(f.o, f.y, ax, sl, ang, 8), sd = norm(sub(stalk[8], stalk[7]))
   tube(m.at(), stalk, { sides: ctx.sides(6), radius: t => R * mix(0.075, 0.05, t), cap: 'none', paint: t => m.flex(0).glow().ink(pal.stemAt(0.92 + t * 0.08), 0.8) })
   const F = frame(stalk[8], sd, rng.dir()), up = dirToLocal(F, UP), drift = dirToLocal(F, ctx.drift)
@@ -162,10 +165,10 @@ ORGANS.trumpet = (ctx, m, f, R, tip) => {
     const r2 = rr + q.n[0] * (th + fr), h2 = q.h + q.n[1] * (th + fr)
     return [Math.cos(aa) * r2, h2, Math.sin(aa) * r2]
   }
-  const nu = L * ctx.k(10, 4), nv = ctx.k(28, 10)
+  const q = lod({ ...ctx, organ: 'trumpet' }, R, o.lobes * 10 * 28 * 4 + o.fil * 280 + 1500), nu = L * Math.max(3, Math.round(ctx.k(10, 4) * q ** 0.25)), nv = Math.max(8, Math.round(ctx.k(28, 10) * q ** 0.25))
   m.at(F, R).flex(0)
   // Far away one thin sheet does for both faces.
-  const far = ctx.detail < 0.3
+  const far = ctx.detail < 0.3 || q < 0.25
   for (const inner of far ? [true] : [false, true]) {
     m.skin(inner ? 0.8 : 0.7, inner ? 0.55 : 0.4)
     surface(m, nu, nv, (u, v) => at(u, v, inner), {
@@ -199,9 +202,9 @@ ORGANS.trumpet = (ctx, m, f, R, tip) => {
     surface(m, 4, 6, (u, v) => { const p = pts[Math.round(v * 6)], w = 0.09 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) * (1 - v * 0.6), s2 = (u - 0.5) * 2; return [p[0] + ax2[0] * s2 * w + d[0] * (0.012 + Math.abs(s2) * 0.02), p[1] + v * 0.0, p[2] + ax2[2] * s2 * w + d[2] * (0.012 + Math.abs(s2) * 0.02)] }, { thin: true, paint: (u, v) => m.ink(pal.stemAt(0.8 + v * 0.2), 0.6 + 0.4 * v).glow() })
   }
   // Filaments from deep in the throat, streaming out and away.
-  const fil = Math.max(3, Math.round(o.fil * (ctx.detail < 0.3 ? 0.6 : 1)))
+  const fil = Math.max(3, Math.round(o.fil * (ctx.detail < 0.3 ? 0.6 : 1) * Math.sqrt(q)))
   for (let i = 0; i < fil; i++) {
-    const b = i * GOLDEN + rng.range(-0.2, 0.2), r0 = rng.range(0.02, 0.07), len = o.filLen * rng.range(0.55, 1.15), M = ctx.k(22, 8), pts = [], pr = ph + rng.range(-0.08, 0.08), wq = rng.range(0, 6), ws = rng.range(0.6, 1.6)
+    const b = i * GOLDEN + rng.range(-0.2, 0.2), r0 = rng.range(0.02, 0.07), len = o.filLen * rng.range(0.55, 1.15), M = Math.max(6, Math.round(ctx.k(22, 8) * q ** 0.25)), pts = [], pr = ph + rng.range(-0.08, 0.08), wq = rng.range(0, 6), ws = rng.range(0.6, 1.6)
     let p = [Math.cos(b) * r0, o.tubeLen * 0.45, Math.sin(b) * r0], d = norm([Math.cos(b) * 0.06, 1, Math.sin(b) * 0.06])
     const out2 = norm([Math.cos(b), 0, Math.sin(b)]), goal2 = norm(add(add(mul(up, o.stream), mul(drift, 0.45)), add(mul([0, 1, 0], 1 - o.stream * 0.5), mul(out2, 0.35))))
     for (let j = 0; j <= M; j++) {

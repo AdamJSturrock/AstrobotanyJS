@@ -9,7 +9,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS } from './covers.js'
 import { ORGANS } from './organs.js'
-import { limbPoints, out, rail, roots, shade, UP } from './canopy.js'
+import { limbPoints, lod, out, rail, roots, shade, UP } from './canopy.js'
 
 /** A neck that leans and bends over, waisted, flaring into the foot and into the disc. More discs ride lower on the same neck. */
 FORMS.parasol = (rng, g) => {
@@ -37,7 +37,7 @@ STEMS.fluted = (ctx, m, sk) => {
     const pts = limbPoints(ctx, l, 2.5), rl = rail(pts.map(q => q.p)), k = l.depth ? Math.max(6, Math.round(o.k / 2)) : o.k
     const col = (q, ridge, p) => { const c = pal.stemAt(q.t * 0.75 + 0.22); return ctx.mark(c.map((x, i) => mix(x * 0.62, mix(x, pal.top[i], 0.4), ridge)), p, q.t) }
     if (o.kind === 'flutes' || pts[0].r < thick * 0.25) {
-      const sides = Math.max(24, ctx.sides(k * 4)), kk = Math.round(sides / 4)
+      const sides = Math.max(16, ctx.sides(Math.round(k * 4 * clamp(pts[0].r / thick * 1.5, 0.3, 1)))), kk = Math.round(sides / 4) // thin limbs carry fewer flutes
       m.skin(0.25, 0.5)
       tube(m, pts.map(q => q.p), {
         sides, twist: o.twist, cap: sk.parasol ? 'none' : 'round', radius: t => pts[Math.round(t * (pts.length - 1))].r, section: a => 1 - o.depth * (1 - Math.abs(Math.cos(a * kk / 2))) ** 0.6,
@@ -78,7 +78,7 @@ const discOptions = (rng, g) => {
 /** One great disc: dish, dome or table, a rolled rim under drifts of crystals, ribs, a centre, and gills or struts beneath. */
 ORGANS.parasol = (ctx, m, f, R, tip) => {
   const rng = ctx.rng, pal = ctx.pal, o = ctx.once('disc', r => discOptions(r, ctx.g)), lit = ctx.lit, seed = rng.range(0, 99), ph = rng.next()
-  const L = o.roll, rc = 1 - L, rn = clamp((tip?.r ?? R * 0.08) / R, 0.03, 0.3), through = !!tip?.through
+  const L = o.roll, rc = 1 - L, rn = clamp((tip?.r ?? R * 0.08) / R, 0.03, 0.3), through = !!tip?.through, share = Math.min(1, (R / (ctx.height * 0.4)) ** 2, lod({ ...ctx, organ: 'parasol' }, R, 60000) * 1.5), fine = clamp(Math.sqrt(share) * 1.3, 0.3, 1)
   const well = o.centre === 'well' ? rng.range(0.06, 0.14) : 0
   const top = r => (o.mode === 'dish' ? o.depth * (r / rc) ** 2 : o.mode === 'dome' ? o.depth * (1 - (r / rc) ** 2) : o.depth * r / rc) - well * Math.exp(-((r / 0.13) ** 2))
   const thick = r => o.mode === 'dome' ? mix(0.09, 0.025, r) : mix(0.16, 0.045, r)
@@ -102,7 +102,7 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
   const N = (a, s) => { const d = 0.004, p = P(a, s), ds = sub(P(a, s + d), P(a, s - d)), da = sub(P(a + d, s), P(a - d, s)); return { p, n: norm(cross(da, ds)) } }
   const up = dirToLocal(f, UP), lip = pal.nubAt(0.05)
   m.at(f, R).flex(0)
-  const nu = ctx.k(144, 40), nv = prof.length - 1
+  const nu = ctx.k(Math.round(144 * fine), 24), nv = prof.length - 1
   // The profile runs from the centre outwards, so the grid's own normals point in: flip it.
   surface(m, nu, nv, (u, v) => P(u * TAU, prof[Math.round(v * nv)].s), {
     loop: true, flip: true, paint: (u, v, p) => {
@@ -121,8 +121,9 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
   const sz = o.size, band = TAU * ((rollS[1] - rollS[0]) * 0.72 + o.span), n = ctx.count(Math.min(3600, o.density * band / (sz * sz * 1.5)))
   const prof2 = { crystal: PROFILES.crystal, block: [[0.7, 0], [0.72, 1.7], [0.58, 1.9], [0, 1.96]], nub: PROFILES.nub, spine: PROFILES.spine, club: PROFILES.club, druse: PROFILES.crystal }[o.crystal], sides = { block: 4, spine: 4 }[o.crystal] ?? 6
   // Budget by triangles, and give smaller discs of a stack fewer.
-  const per = (prof2.length - 1) * sides * 2 * (o.crystal === 'druse' ? 2 : 1), share = clamp(R / (ctx.height * (ctx.family.headSize ?? 0.4)), 0.25, 1) ** 2
-  const nn0 = Math.min(n, ctx.count(Math.round(140000 / per * share)))
+  // Small discs (a stack, or many heads on another family) get fewer, and one pool caps the whole plant.
+  const per = (prof2.length - 1) * sides * 2 * (o.crystal === 'druse' ? 2 : 1), pool = ctx.once('crystals', () => ({ left: ctx.count(150000) }))
+  const nn0 = Math.max(0, Math.min(n, ctx.count(Math.round(140000 / per * share)), Math.floor(pool.left / per))); pool.left -= nn0 * per
   const s0 = rollS[0], s1 = rollS[0] + (rollS[1] - rollS[0]) * 0.72, topSpan = o.span, alt = mix3(pal.top, pal.tip, 0.35)
   m.skin(0.55, 0.6).flex(0)
   for (let i = 0; i < nn0; i++) {
@@ -141,7 +142,7 @@ ORGANS.parasol = (ctx, m, f, R, tip) => {
   m.skin(0.75, 0.4)
   const under = r => top(r) - thick(r) - 0.004
   if (o.under === 'gills') {
-    const g = ctx.count(o.gills), depth = o.mode === 'dome' ? rng.range(0.1, 0.2) : rng.range(0.05, 0.11)
+    const g = ctx.count(Math.round(o.gills * fine)), depth = o.mode === 'dome' ? rng.range(0.1, 0.2) : rng.range(0.05, 0.11)
     for (let i = 0; i < g; i++) {
       const a = i / g * TAU, short = i % 2 ? rng.range(0.3, 0.6) : 0, ra = mix(rn, rc, short), wv = rng.range(0, 6)
       surface(m, 1, ctx.k(12, 5), (u, v) => { const r = mix(ra, rc - L * 0.3, v), d = depth * Math.sin(Math.PI * clamp((r - rn) / (rc - rn))) ** 0.6 * (1 - short * 0.3), b = a + 0.012 * Math.sin(v * 9 + wv) * u; return [Math.cos(b) * r, under(r) - d * u, Math.sin(b) * r] }, { thin: true, paint: (u, v) => m.ink(pal.backAt(0.25 + v * 0.6).map(x => x * (0.6 + 0.4 * u)), 0.5 + 0.3 * u).glow(pal.glow, o.glowAt === 'gills' ? u ** 4 * 0.7 * lit : 0) })

@@ -7,7 +7,7 @@ import { FORMS, Grower } from '../core/skeleton.js'
 import { STEMS } from './stems.js'
 import { COVERS, onStems } from './covers.js'
 import { ORGANS } from './organs.js'
-import { arc, limbPoints, out, rail, shade, strap, UP } from './canopy.js'
+import { arc, capTips, limbPoints, lod, out, rail, shade, strap, UP } from './canopy.js'
 
 /** One tall mast, a little leaning, gently swaying in its line. */
 FORMS.mast = (rng, g) => {
@@ -23,6 +23,7 @@ FORMS.puzzle = (rng, g) => {
     const t = mix(0.42, 0.9, j / (rows - 1)), f = G.at(trunk, t), n = Math.max(3, Math.round(g.arms * 0.6)), az = a0 + j * GOLDEN
     for (let i = 0; i < n; i++) G.limb(f.p, out(az + i / n * TAU, mix(1.2, 1.6, g.spread) + g.droop * 0.3), H * mix(0.2, 0.42, g.spread) * (1.15 - t * 0.7) * rng.range(0.85, 1.1), { r0: f.r * 0.45, r1: f.r * 0.25, steps: 10, wander: g.wander * 0.3, rise: 0.9 - g.droop, depth: 1, from: f })
   }
+  capTips(G, rng)
   const sk = G.done(); sk.mast = true; return sk
 }
 
@@ -118,7 +119,7 @@ const coneOptions = rng => ({ scales: rng.int(55, 95), open: rng.range(1, 1.6), 
 
 /** A cone of spiral scales whose top scales part like an eyelid round a lit, striated orb. */
 ORGANS.cone = (ctx, m, f, R) => {
-  const rng = ctx.rng, pal = ctx.pal, o = ctx.once('cone', coneOptions), lit = ctx.lit, n = ctx.count(o.scales), h = o.long, ph = rng.next()
+  const rng = ctx.rng, pal = ctx.pal, o = ctx.once('cone', coneOptions), lit = ctx.lit, n = Math.max(12, Math.round(ctx.count(o.scales) * Math.sqrt(lod({ ...ctx, organ: 'cone' }, R, 6000)))), h = o.long, ph = rng.next()
   m.at(f, R)
   // A short stalk out of the stem.
   tube(m, [[0, -o.stalk, 0], [0, -o.stalk * 0.5, 0.02], [0, 0.1, 0]], { sides: ctx.sides(6), cap: 'none', radius: t => mix(0.18, 0.28, t), paint: t => m.flex(0).skin(0.3, 0.5).glow().ink(pal.stemAt(0.85), 0.7) })
