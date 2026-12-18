@@ -3,6 +3,7 @@ import { add, clamp, cross, dot, mad, mix, mul, norm, perp, rotate, smooth, stee
 import { fbm } from '../core/noise.js'
 import { smin, smax } from '../core/implicit.js'
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
+import { ROLE } from '../motion.js'
 
 /** Bead outlines for turned(): the base sits on the string, the window is the far end. */
 export const BEADS = {
@@ -118,21 +119,22 @@ export function areole(ctx, m, p, n, k, { spines = 3, A = 0, along = 0, phase = 
 }
 /** One pad with its areoles. bind: the sway of the stem it sits on. Returns the shape for children. */
 export function pad(ctx, m, f, l, w, t, { bind = [0, 0], rows = 6, tone = 0, spines = 3 } = {}) {
-  const { pal } = ctx, S = padShape(f, l, w, t), seed = ctx.rng.range(0, 99)
+  const { pal } = ctx, S = padShape(f, l, w, t), from = m.n
+  const mid = (s, v) => add(add(f.o, mul(f.y, S.along(v))), mul(f.x, s * S.hw(v)))
   m.root(f.o, f.y, false); m.held = true; m.bind(bind[0], bind[1])
-  surface(m, ctx.k(30, 12), ctx.k(18, 8), (u, v) => S.pt(u * TAU, v), { loop: true, paint: (u, v, p) => { const rim = Math.abs(Math.cos(u * TAU)) ** 6; m.flex(0).skin(0.35, 0.35).ink(ctx.mark(pal.stemAt(clamp(0.35 + tone + v * 0.35 + rim * 0.2)), p, 0.5), 0.55 + 0.45 * smooth(0, 0.3, v)).glow(pal.glow, rim * smooth(0.6, 1, v) * 0.15 * ctx.lit) } })
+  surface(m, ctx.k(30, 12), ctx.k(18, 8), (u, v) => S.pt(u * TAU, v), { loop: true, paint: (u, v, p) => { const c = Math.cos(u * TAU), rim = Math.abs(c) ** 6; m.root(mid(c, v), f.y, false).flex(0).skin(0.35, 0.35).ink(ctx.mark(pal.stemAt(clamp(0.35 + tone + v * 0.35 + rim * 0.2)), p, 0.5), 0.55 + 0.45 * smooth(0, 0.3, v)).glow(pal.glow, rim * smooth(0.6, 1, v) * 0.15 * ctx.lit) } })
   // Areoles on a diamond lattice over both faces and round the rim.
-  for (const face of [1, -1]) for (let j = 1; j < rows; j++) { const v = j / rows * 0.94 + 0.03, cols = Math.max(1, Math.round(S.hw(v) / (l / rows) * 1.6)); for (let i = 0; i <= cols; i++) { const s = (i + (j % 2) * 0.5) / (cols + 0.5) * 2 - 1 + 0.5 / (cols + 0.5); if (Math.abs(s) > 0.93) continue; const q = S.at(s, v, face); areole(ctx, m, q.p, q.n, l * 0.022, { spines, glow: 0.45 }) } }
-  m.held = false; return S
+  for (const face of [1, -1]) for (let j = 1; j < rows; j++) { const v = j / rows * 0.94 + 0.03, cols = Math.max(1, Math.round(S.hw(v) / (l / rows) * 1.6)); for (let i = 0; i <= cols; i++) { const s = (i + (j % 2) * 0.5) / (cols + 0.5) * 2 - 1 + 0.5 / (cols + 0.5); if (Math.abs(s) > 0.93) continue; const q = S.at(s, v, face); m.root(mid(s, v), f.y, false); areole(ctx, m, q.p, q.n, l * 0.022, { spines, glow: 0.45 }) } }
+  m.held = false; m.markRole(from, ROLE.STEM); return S
 }
 /** A ribbed rope stem along pts, areoles on its ribs. free(t) 0..1: how much each part may swing. */
 export function rope(ctx, m, pts, r, { ribs = 4, bind = [0, 0], A = 0, phase = 0, free = () => 0, tone = 0 } = {}) {
-  const { pal } = ctx, fs = frames(pts), n = fs.length - 1
+  const { pal } = ctx, fs = frames(pts), n = fs.length - 1, from = m.n
   m.root(pts[0], fs[0].y, false); m.held = true; m.bind(bind[0], bind[1])
-  tube(m, fs, { sides: ctx.sides(ribs * 4), cap: 'round', radius: t => r * (1 - t * 0.35) * (1 + 0.5 * Math.exp(-t * 30)), section: a => 1 - 0.22 * Math.abs(Math.sin(a * ribs / 2)) ** 1.5, paint: (t, a, p) => { const crest = Math.abs(Math.cos(a * ribs / 2)) ** 4; m.flex(A, free(t), phase).skin(0.35, 0.4).ink(ctx.mark(pal.stemAt(clamp(0.3 + tone + t * 0.4)).map(k => k * (0.7 + 0.35 * crest)), p, t), 0.6 + 0.4 * crest).glow() } })
+  tube(m, fs, { sides: ctx.sides(ribs * 4), cap: 'round', radius: t => r * (1 - t * 0.35) * (1 + 0.5 * Math.exp(-t * 30)), section: a => 1 - 0.22 * Math.abs(Math.sin(a * ribs / 2)) ** 1.5, paint: (t, a, p) => { const f = fs[Math.round(t * n)], crest = Math.abs(Math.cos(a * ribs / 2)) ** 4; m.root(f.o, f.y, false).flex(A, free(t), phase).skin(0.35, 0.4).ink(ctx.mark(pal.stemAt(clamp(0.3 + tone + t * 0.4)).map(k => k * (0.7 + 0.35 * crest)), p, t), 0.6 + 0.4 * crest).glow() } })
   const step = Math.max(2, Math.round(n / (fs.length_ / (r * 3.2))))
-  for (let i = 2; i < n; i += step) for (let k = 0; k < ribs; k++) { const f = fs[i], a = k / ribs * TAU + i * 0.3, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); areole(ctx, m, mad(f.o, d, r * (1 - i / n * 0.35)), d, r * 0.32, { spines: 2, A, along: free(f.t), phase, glow: 0.55 }) }
-  m.held = false
+  for (let i = 2; i < n; i += step) for (let k = 0; k < ribs; k++) { const f = fs[i], a = k / ribs * TAU + i * 0.3, d = add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))); m.root(f.o, f.y, false); areole(ctx, m, mad(f.o, d, r * (1 - i / n * 0.35)), d, r * 0.32, { spines: 2, A, along: free(f.t), phase, glow: 0.55 }) }
+  m.held = false; m.markRole(from, ROLE.STEM)
 }
 /** A petal along a curve that leaves `base` at angle phi0 from the axis and curls by `curl`; cup bends it across. */
 function petal(ctx, m, base, axis, out, L, W, phi0, curl, cup, ink, glow, flex) {

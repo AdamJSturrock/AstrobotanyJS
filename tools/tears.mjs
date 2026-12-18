@@ -50,7 +50,7 @@ export function tears(m, states = STATES) {
     if (st.only && !st.only(m)) continue
     for (const o of Object.values(out)) o.by[st.name] = 0
     // A growing plant cuts away what is not born yet (see the material's mask), so pairs not both born do not count.
-    const g = { ...m.genome.genes, ...st.genes, wave: 0, restless: 0 }, still = { ...m, genome: { ...m.genome, genes: g } }, age = st.state?.age ?? 1, born = i => m.bind[i * 4] / 65535 * 0.82 < age - 0.004
+    const g = { ...m.genome.genes, ...st.genes, wave: 0, restless: 0 }, still = { ...m, genome: { ...m.genome, genes: g } }, age = st.state?.age ?? 1, born = i => (m.rise ? pivot(m, i).birth : m.bind[i * 4] / 65535) * 0.82 < age - 0.004
     for (const t of st.times) {
       const Q = pose(still, { time: t, follow: false, env: { water: m.water ? 1 : 0, strength: st.wind ?? 0, dir: 0.4, speed: 1 }, ...st.state })
       for (const [kind, list] of Object.entries(pairs)) {

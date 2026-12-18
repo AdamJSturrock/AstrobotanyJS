@@ -3,6 +3,7 @@ import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix
 import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { box, chain, lathe, poly, square } from './geometric.js'
 import { stockRoots } from './geometric-crystal.js'
+import { ROLE } from '../motion.js'
 
 const UP = [0, 1, 0], frac = x => x - Math.floor(x)
 
@@ -71,8 +72,10 @@ export function gridwood(ctx, m) {
     }
     for (let i = 0, n = rng.int(5, 10); i < n; i++) {
       const a = rng.pick(axes), b = rng.pick([-1, 0, 1]), c = add(add(tip.p, mul(a, s * (1.2 + rng.next() * 1.2))), [0, s * (0.6 + rng.next() * 1.4) * (b + 1.2), 0]), nrm = norm(add(o.sun, mul(rng.dir(), 0.35))), f = frame(c, nrm, axes[0])
-      m.at().anchor(tip.p, UP); m.held = true; tube(m, [tip.p, mad(c, nrm, -s * 0.05)], { sides: 4, cap: 'none', radius: t => r0 * 0.12 * (1 - t * 0.5), paint: t => m.flex(s * 0.25, t * 0.5, ph).skin(0.4, 0.5).ink(pal.stemAt(0.85)).glow(pal.glow, t * 0.3 * ctx.lit) }); m.held = false
+      const from = m.n
+      m.at().anchor(tip.p, f.y); m.held = true; tube(m, [tip.p, mad(c, nrm, -s * 0.05)], { sides: 4, cap: 'none', radius: t => r0 * 0.12 * (1 - t * 0.5), paint: t => m.flex(s * 0.25, t * 0.5, ph).skin(0.4, 0.5).ink(pal.stemAt(0.85)).glow(pal.glow, t * 0.3 * ctx.lit) }); m.held = false
       panel(ctx, m, f, s * rng.range(0.75, 1.1), ph + i * 0.07, tip.p, o.cells)
+      m.markRole(from, ROLE.LEAF)
     }
   }
   m.at()

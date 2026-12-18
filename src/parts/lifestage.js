@@ -349,7 +349,9 @@ function applyDeath(ctx, m, old, dead, relic) {
         // Jagged splinter displacement on fracture rim vertices, then seal the broken end watertight.
         for (const v of border) {
           const jig = (noise(P[v * 3] * 35 / H, P[v * 3 + 1] * 35 / H, P[v * 3 + 2] * 35 / H)) * H * 0.012
-          P[v * 3] += N[v * 3] * jig * 0.3; P[v * 3 + 1] += jig; P[v * 3 + 2] += N[v * 3 + 2] * jig * 0.3
+          const dp = Math.hypot(P[v * 3] - R[v * 7], P[v * 3 + 1] - R[v * 7 + 1], P[v * 3 + 2] - R[v * 7 + 2])
+          const radJ = clamp(jig * 0.3, -dp * 0.35, dp * 0.35)
+          P[v * 3] += N[v * 3] * radJ; P[v * 3 + 1] += jig; P[v * 3 + 2] += N[v * 3 + 2] * radJ
         }
         m.solid = next
         sealSolid(m, 0, [0.22, 0.18, 0.13])
@@ -364,6 +366,8 @@ function applyDeath(ctx, m, old, dead, relic) {
   const P2 = m.posA, N2 = m.norA, I2 = m.inkA, G2 = m.glowA, S2 = m.skinA, R2 = m.rootA
   const n = m.n, wither = Math.max(dead, old * 0.35), o0 = rng.range(0, 99), o1 = rng.range(0, 99)
   if (wither > 0.05) {
+    const solidV = new Uint8Array(n), movedSolid = new Uint8Array(n)
+    for (let t = 0; t < m.solid.length; t++) solidV[m.solid[t]] = 1
     const groups = new Map()
     for (let i = 0; i < n; i++) {
       if (!R2[i * 7 + 6] || m.roleA[i] === ROLE.FALL) continue
@@ -380,16 +384,36 @@ function applyDeath(ctx, m, old, dead, relic) {
       const hRad = Math.hypot(rx, rz), out = hRad > 1e-4 ? [rx / hRad, 0, rz / hRad] : [Math.cos(rx * 19 + ry * 7), 0, Math.sin(rx * 19 + ry * 7)]
       const droopAx = norm([out[2], 0, -out[0]]), ang = wither * (0.48 + 0.42 * (Math.abs(Math.sin(rx * 17 + rz * 23 + ry * 11))))
       for (const i of verts) {
+        const isSolid = solidV[i] === 1
+        if (isSolid) movedSolid[i] = 1
         const q = [P2[i * 3] - rx, P2[i * 3 + 1] - ry, P2[i * 3 + 2] - rz], d = Math.hypot(...q), t = clamp(d / maxR)
         if (d < 1e-6) continue
-        const h = dot(q, ax), side = sub(q, mul(ax, h)), shrink = 1 - wither * 0.44 * t
-        const crinkle = noise(P2[i * 3] * 26 / H + o0, P2[i * 3 + 1] * 26 / H, P2[i * 3 + 2] * 26 / H + o1) * wither * 0.1 * d
+        const h = dot(q, ax), side = sub(q, mul(ax, h)), shrink = 1 - wither * (isSolid ? 0.36 : 0.44) * t
+        const crinkle = isSolid ? 0 : noise(P2[i * 3] * 26 / H + o0, P2[i * 3 + 1] * 26 / H, P2[i * 3 + 2] * 26 / H + o1) * wither * 0.1 * d
         let v = add(add(mul(side, shrink), mul(ax, h * (1 - wither * 0.12 * t))), [N2[i * 3] * crinkle, N2[i * 3 + 1] * crinkle, N2[i * 3 + 2] * crinkle])
         v = rotate(v, droopAx, ang * t)
         P2[i * 3] = rx + v[0]; P2[i * 3 + 1] = Math.max(0.002 * H, ry + v[1]); P2[i * 3 + 2] = rz + v[2]
         const rn = norm(rotate([N2[i * 3], N2[i * 3 + 1], N2[i * 3 + 2]], droopAx, ang * t))
         N2[i * 3] = rn[0]; N2[i * 3 + 1] = rn[1]; N2[i * 3 + 2] = rn[2]
       }
+    }
+    // Recompute smooth outward normals on deformed solid parts so non-uniform shrink and droop keep face and vertex normals aligned.
+    const acc = new Float32Array(n * 3)
+    for (let t = 0; t < m.solid.length; t += 3) {
+      const a = m.solid[t], b = m.solid[t + 1], c = m.solid[t + 2]
+      if (!movedSolid[a] && !movedSolid[b] && !movedSolid[c]) continue
+      const ax0 = P2[a * 3], ay0 = P2[a * 3 + 1], az0 = P2[a * 3 + 2]
+      const ux = P2[b * 3] - ax0, uy = P2[b * 3 + 1] - ay0, uz = P2[b * 3 + 2] - az0
+      const vx = P2[c * 3] - ax0, vy = P2[c * 3 + 1] - ay0, vz = P2[c * 3 + 2] - az0
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+      if (movedSolid[a]) { acc[a * 3] += nx; acc[a * 3 + 1] += ny; acc[a * 3 + 2] += nz }
+      if (movedSolid[b]) { acc[b * 3] += nx; acc[b * 3 + 1] += ny; acc[b * 3 + 2] += nz }
+      if (movedSolid[c]) { acc[c * 3] += nx; acc[c * 3 + 1] += ny; acc[c * 3 + 2] += nz }
+    }
+    for (let i = 0; i < n; i++) {
+      if (!movedSolid[i]) continue
+      const l = Math.hypot(acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2])
+      if (l > 1e-12) { N2[i * 3] = acc[i * 3] / l; N2[i * 3 + 1] = acc[i * 3 + 1] / l; N2[i * 3 + 2] = acc[i * 3 + 2] / l }
     }
     if (dead > 0.2) { pruneDisconnected(m); compactMesh(m) }
   }

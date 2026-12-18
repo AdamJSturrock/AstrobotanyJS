@@ -153,8 +153,8 @@ export function fireleaf(ctx, m) {
     tube(m, [q.p, p, mad(p, fr.y, L * 0.04)], { sides: 3, cap: 'point', radius: t => L * 0.02 * (1 - t * 0.5), paint: t => m.flex(L * 0.18, t * 0.232, ph).skin(0.3, 0.3).ink(fire(0.1)).glow() })
     flameleaf(ctx, m, fr, L, o, ph, rng.range(0.8, 1.15), fire, { anchor: [q.p, d], a0: 0.2 })
   }
-  // Fallen flame-leaves resting on the ground around the foot, still smouldering.
-  const crownR = H * g.reach * 1.6, rMin = r0 * 2.1, rMax = Math.max(rMin + Ls, crownR * 1.1)
+  // Fallen flame-leaves resting on the ground around the foot, clear of the growing root flares, still smouldering.
+  const crownR = H * g.reach * 1.6, rMin = r0 * 6.9 + Ls * 1.1, rMax = Math.max(rMin + Ls * 1.5, crownR * 1.15)
   for (let i = 0, n = ctx.count(Math.round(g.falling * 1.2)); i < n; i++) {
     const a = rng.range(0, TAU), r = Math.sqrt(mix(rMin * rMin, rMax * rMax, rng.next())), p = [Math.cos(a) * r, 0, Math.sin(a) * r], b = rng.range(0, TAU), y = [Math.cos(b), 0, Math.sin(b)], fr = { o: p, y, z: UP, x: cross(y, UP) }
     m.bind(0, 0); flameleaf(ctx, m, fr, Ls * rng.range(0.6, 1), { ...o, lick: 0.05 }, rng.next(), rng.range(0.05, 0.5), fire, { ground: true })

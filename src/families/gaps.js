@@ -245,11 +245,11 @@ defineFamily({
     for (let i = 0; i < nr; i++) {
       const a = a0 + i * GOLDEN + 0.5, N = ctx.k(70, 24), kind = plan === 'tower' && i === 0 ? 'helix' : plan === 'ropes' ? (i < 3 ? 'serpent' : 'coil') : rng.weighted({ coil: 2, loop: 2, serpent: 1 }), turns = rng.range(0.4, 1.1) * rng.sign(), R0 = l0 * 0.25, Rm = H * rng.range(0.2, 0.45) * g.spread + H * 0.1, hump = rng.range(0.08, 0.22) * H, rise = H * rng.range(0.5, 0.85) * (i ? 0.8 : 1), arches = rng.int(1, 3), pts = []
       for (let j = 0; j <= N; j++) {
-        const t = j / N
-        if (kind === 'helix') { const top = topPad.f.o[1] + topPad.l * 0.8, b = a + t * turns * 3 * TAU; pts.push([Math.cos(b) * (l0 * ratio * 0.62 + rr * 2), rr + t * top, Math.sin(b) * (l0 * ratio * 0.62 + rr * 2)]) }
-        else if (kind === 'coil') { const b = a + t * turns * TAU, q = R0 + t * Rm; pts.push([Math.cos(b) * q, rr + Math.max(0, Math.sin(t * arches * Math.PI)) ** 1.5 * hump + smooth(0.85, 1, t) * hump * 0.8, Math.sin(b) * q]) }
-        else if (kind === 'serpent') { const b = a + t * turns * 2.2, q = R0 + Rm * 0.7 * Math.sin(Math.min(1, t * 1.6) * Math.PI) ** 0.7 * (1 - t * 0.5), up = smooth(0.18, 0.75, t); pts.push([Math.cos(b) * q, rr + up * rise - smooth(0.8, 1, t) * rise * 0.12 + Math.sin(t * 9) * rr * 2 * up, Math.sin(b) * q]) }
-        else { const q = R0 + t * Rm, b = a + t * turns * 0.6; pts.push([Math.cos(b) * q, rr + Math.sin(Math.min(1, t * 1.2) * Math.PI) * H * 0.3 * (1 - t * 0.5) + smooth(0.9, 1, t) * hump, Math.sin(b) * q]) }
+        const t = j / N, y0 = rr * mix(0.25, 1, smooth(0, 0.08, t))
+        if (kind === 'helix') { const top = topPad.f.o[1] + topPad.l * 0.8, b = a + t * turns * 3 * TAU; pts.push([Math.cos(b) * (l0 * ratio * 0.62 + rr * 2), y0 + t * top, Math.sin(b) * (l0 * ratio * 0.62 + rr * 2)]) }
+        else if (kind === 'coil') { const b = a + t * turns * TAU, q = R0 + t * Rm; pts.push([Math.cos(b) * q, y0 + Math.max(0, Math.sin(t * arches * Math.PI)) ** 1.5 * hump + smooth(0.85, 1, t) * hump * 0.8, Math.sin(b) * q]) }
+        else if (kind === 'serpent') { const b = a + t * turns * 2.2, q = R0 + Rm * 0.7 * Math.sin(Math.min(1, t * 1.6) * Math.PI) ** 0.7 * (1 - t * 0.5), up = smooth(0.18, 0.75, t); pts.push([Math.cos(b) * q, y0 + up * rise - smooth(0.8, 1, t) * rise * 0.12 + Math.sin(t * 9) * rr * 2 * up, Math.sin(b) * q]) }
+        else { const q = R0 + t * Rm, b = a + t * turns * 0.6; pts.push([Math.cos(b) * q, y0 + Math.sin(Math.min(1, t * 1.2) * Math.PI) * H * 0.3 * (1 - t * 0.5) + smooth(0.9, 1, t) * hump, Math.sin(b) * q]) }
       }
       const line = curve(pts, N), free = t => { const p = line[Math.round(t * N)]; return clamp((p[1] - rr * 2) / (H * 0.25)) }
       rope(ctx, m, line, rr * rng.range(0.85, 1.15), { ribs: ctx.once('ribs', r => r.int(3, 6)), A: H * 0.06, phase: a / TAU, free, tone: rng.range(-0.05, 0.05) }); ends.push({ p: line[N], d: norm(sub(line[N], line[N - 3])), ph: a / TAU, kind })
