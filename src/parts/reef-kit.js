@@ -9,9 +9,10 @@ const hashKey = (i, j, k) => (i * 73856093 ^ j * 19349663 ^ k * 83492791) | 0
 /**
  * A smooth body over capsules { a, b, ra, rb, A: [...attrs at a], B: [...attrs at b] }, bucketed in a hash grid so each block
  * of implicit() only sees what is near it. near() as implicit() wants; where(p) -> { d, at: [...attrs], r } of the closest capsule.
- * shape(d, x, y, z) reshapes the distance (pores, ridges). floor cuts the body flat at y = 0.
+ * shape(d, x, y, z) reshapes the distance (pores, ridges). floor cuts the body flat at y = 0. deep: how far inside the
+ * surface values still matter (shape depth), beyond which a block is simply 'inside'.
  */
-export function segField(segs, { blend = 0.6, shape, floor = true, pad = 0 } = {}) {
+export function segField(segs, { blend = 0.6, shape, floor = true, pad = 0, deep = Infinity } = {}) {
   let big = 1e-3, small = 1e9; for (const s of segs) { big = Math.max(big, s.ra, s.rb); small = Math.min(small, s.ra, s.rb) }
   const G = big * 2.5, grid = new Map(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
   segs.forEach(s => {
@@ -42,7 +43,7 @@ export function segField(segs, { blend = 0.6, shape, floor = true, pad = 0 } = {
   return {
     min: lo, max: hi, body, gather,
     near(x, y, z, R) {
-      const l = gather(x, y, z, R); if (l.length < 10) return l.length ? body(l) : null
+      const l = gather(x, y, z, R); if (!l.length) return null; if (l.length < 10 && deep === Infinity) return body(l)
       // Split the block into sub-blocks and keep, for each, only capsules that can still win the smooth minimum there.
       const S = R * 0.4, cache = new Map()
       return (X, Y, Z) => {
@@ -51,7 +52,8 @@ export function segField(segs, { blend = 0.6, shape, floor = true, pad = 0 } = {
         if (!f) {
           const cx = x + (i + 0.5) * S, cy = y + (j + 0.5) * S, cz = z + (k + 0.5) * S, e = l.map(q => one(q, cx, cy, cz)); let lo = 1e9; for (const v of e) lo = Math.min(lo, v)
           // Far outside every capsule only the sign matters (a block is about 3.4 cells of S, so this is 6 cells clear).
-          f = lo > S * 1.9 ? () => lo : body(l.filter((q, n) => e[n] < lo + S * 1.75 + q.k)); cache.set(key, f)
+          // Deep inside (by more than `deep`, clear of the sand) the value only needs to stay negative.
+          f = lo > S * 1.9 ? () => lo : lo < -(S * 0.9 + deep) && (!floor || cy > S * 0.9) ? () => lo : body(l.filter((q, n) => e[n] < lo + S * 1.75 + q.k)); cache.set(key, f)
         }
         return f(X, Y, Z)
       }

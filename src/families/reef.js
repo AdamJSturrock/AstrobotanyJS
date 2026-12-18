@@ -41,3 +41,11 @@ defineFamily({
   genes: { girth: [0.05, 0.11], arms: [2, 8], spread: [0.2, 0.9], wander: [0.1, 0.6], lean: [0, 0.4], flare: [0.2, 0.8], tendrils: [4, 14], tendrilLength: [0.6, 1.4], ruffle: [0, 1, 0.5, 'Ruffle', 'shape'] },
   headSize: 0.08, build: colony(1), skins: { plain: 4, mottled: 3, spotted: 1 }, nouns: ['chimney', 'pipe', 'urn', 'sponge', 'flue'],
 })
+
+defineFamily({
+  id: 'braindome', name: 'Brain domes', habitat: 'reef', echo: 'brain and star corals', water: true,
+  about: 'Domes, pillars and cairns carved by a labyrinth of ridges whose valleys glow. Some are lanterns: hollow shells opened along their valleys onto a lit core.',
+  height: [0.3, 2.2], form: { brainDome: 3, brainPillars: 2, brainStack: 2, brainLobes: 2 }, stem: { meander: 1 }, cover: { bare: 1 }, tip: { pillarCrown: 1 }, growth: { none: 1 },
+  genes: { spread: [0.1, 0.9], arms: [3, 9], girth: [0, 1] },
+  headSize: 0.05, build: colony(1), skins: { plain: 5, mottled: 1 }, nouns: ['dome', 'brain', 'boulder', 'cairn', 'maze'],
+})
