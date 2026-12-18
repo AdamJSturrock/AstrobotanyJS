@@ -153,3 +153,5 @@ export function speciesOf(planet, seed, partial = {}) {
   for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
   return resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
 }
+
+export { evolvePlanet, fitnessOf, pressuresOf, worldFlora } from './engines/evolve.js'
