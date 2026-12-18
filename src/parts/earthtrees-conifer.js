@@ -1,6 +1,7 @@
 // Conifers answered: tiers of glass, stacked discs, scaled tails, bone wood and pillars.
 import { add, clamp, cross, mad, mix, mul, norm, rotate, smooth, steer, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
+import { implicit, smax } from '../core/implicit.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { stock } from '../grow.js'
 import { around, flares, foot, glassTurned, line, walk, wood } from './earthtrees.js'
@@ -212,5 +213,56 @@ export function stackcypress(ctx, m) {
       wood(ctx, m, arm, s => H * 0.006 * (1 - s * 0.3), { sides: 7, bind: s => [q.flex + s * 0.1, i * 0.3], skin: [0.5, 0.7], color: s => pal.discAt(0.15 + s * 0.2), glow: () => [pal.glow, 0.5 * ctx.lit] })
       stack(ctx, m, e, UP, (H - e[1]) * rng.range(0.55, 0.8), R * rng.range(0.6, 0.8), { ...o, skirt: 0.02 }, i * 0.3 + 0.2, q.flex + 0.1) }
   }
+  m.at()
+}
+
+/** A cushion of small cupped leathery leaves, packed over a dome facing out. */
+function cushion(ctx, m, q, c, R, ph) {
+  const { pal, rng } = ctx, n = ctx.count(Math.round(40 + R / ctx.height * 1400))
+  m.at().bind(q.flex, q.phase)
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i + 0.5) / n * 1.75, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, d = norm([Math.cos(a) * rr, y, Math.sin(a) * rr]), p = add(c, mul([d[0], d[1] * 0.9, d[2]], R * (1 + 0.12 * noise(d[0] * 3, d[1] * 3, d[2] * 3 + ph * 9)))), s = R * rng.range(0.26, 0.36), side = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : UP)), up = cross(side, d), tone = rng.range(-0.1, 0.1)
+    m.root(p, d, true)
+    surface(m, 3, 2, (u, v) => { const x = (u - 0.5) * 2, w = s * 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.9)), z = -(x * x) * w * 0.4 + v * s * 0.15; return add(add(add(p, mul(up, (v - 0.3) * s)), mul(side, x * w)), mul(d, z)) }, { thin: true, paint: (u, v) => m.flex(R * 0.2, 0.6 + v * 0.4, ph).skin(0.4, 0.6).ink(pal.leafAt(clamp(0.25 + tone + v * 0.4 + d[1] * 0.15)), 0.5 + 0.5 * (d[1] * 0.5 + 0.5)).glow(pal.glow, smooth(0.8, 1, v) * 0.15 * ctx.lit) })
+  }
+}
+
+/** Pillar giants: one colossal smooth column hollowed into lit rooms that open through its sides, and far above, a small crown. */
+export function pillargiant(ctx, m) {
+  const { rng, g, pal, height: H } = ctx, plan = ctx.once('plan', r => r.weighted({ pillar: 3, gallery: 2, crowned: 2 })), R0 = H * g.girth, top = H * g.bole, o = rng.range(0, 99), flutes = rng.int(5, 9), lean = rng.range(-1, 1) * 0.015
+  const cx = y => lean * y + Math.sin(y / H * 3 + o) * R0 * 0.08, cz = y => Math.cos(y / H * 2.3 + o) * R0 * 0.08, Rr = y => R0 * (1 - 0.32 * (y / top)) * (1 + 0.9 * Math.exp(-y / R0 * 1.4))
+  // Rooms: tall hollows just inside the skin, each breaking out through one side.
+  const nh = Math.round(g.hollows * (plan === 'gallery' ? 1.6 : 1)), rooms = []
+  for (let i = 0; i < nh; i++) { const y = top * mix(0.06, 0.8, (i + rng.range(0.2, 0.8)) / nh), a = i * 2.4 + rng.range(-0.4, 0.4) + o, r = Rr(y) * rng.range(0.42, 0.56), into = Rr(y) * rng.range(0.78, 0.9), h = r * rng.range(2.8, 4.2); rooms.push({ c: [cx(y) + Math.cos(a) * into, y, cz(y) + Math.sin(a) * into], r, a, h, floor: y - h * 0.5, ceil: y + h * 0.5 }) }
+  const sdf = (x, y, z) => {
+    const dx = x - cx(y), dz = z - cz(y), a = Math.atan2(dz, dx), rad = Rr(Math.max(0, y)) * (1 + 0.035 * Math.cos(a * flutes) + 0.015 * noise(a * 3 + o, y / R0 * 0.8, 0)), body = smax(Math.hypot(dx, dz) - rad, y - top, R0 * 0.3)
+    let d = body
+    for (const q of rooms) { const yy = Math.min(Math.max(y, q.floor + q.r), q.ceil - q.r), cap = Math.hypot(x - q.c[0], y - yy, z - q.c[2]) - q.r, cav = Math.max(cap, q.floor - y); d = smax(d, -cav, q.r * 0.2) }
+    return Math.max(d, -y)
+  }
+  const box = R0 * 2.4
+  flares(ctx, m, [cx(0), 0, cz(0)], R0 * 0.8, rng.int(5, 8), t => pal.stemAt(0.08 + t * 0.1), { reach: [1.2, 2] })
+  // Blocks deep inside the wood or well clear of it need no real field: a constant does.
+  const near = (x, y, z, B) => { const rr = Math.hypot(x - cx(y), z - cz(y)), rad = Rr(Math.max(0, y)); if (y - B > top + R0 * 0.5 || rr - B > rad * 1.15) return null; if (rr + B < rad * 0.8 && y - B > R0 && y + B < top - R0 && rooms.every(q => Math.hypot(x - q.c[0], y - Math.min(Math.max(y, q.floor), q.ceil), z - q.c[2]) > q.r + B * 1.2)) return () => -R0 * 0.3; return sdf }
+  implicit(m.at(), { min: [-box, 0, -box], max: [box, top + R0, box], cell: R0 / (ctx.detail > 0.75 ? 10 : ctx.detail > 0.3 ? 6.5 : 4.5), near, write(x, y, z, nx, ny, nz) {
+    const rr = Math.hypot(x - cx(y), z - cz(y)), inside = smooth(0.88, 0.7, rr / Rr(y)), t = clamp(y / H), p = [x, y, z], scale = smooth(0.25, 0.55, noise(x / R0 * 2.2 + o, y / R0 * 1.4, z / R0 * 2.2))
+    const c = ctx.mark(pal.stemAt(0.12 + t * 0.5), p, t).map((v, i) => v * (0.8 + 0.22 * scale)), warm = pal.discAt(0.3 + 0.5 * smooth(-0.5, 0.8, ny))
+    m.skin(0.2, 0.3 + inside * 0.4).root([cx(y), y, cz(y)], [0, 1, 0], false).bind(t * 0.25, 0.1).flex(0).ink(c.map((v, i) => mix(v, warm[i], inside)), ctx.ground(p) * (1 - inside * 0.3)).glow(pal.glow, inside * 0.55 * ctx.lit)
+  } })
+  // What lives in the rooms: lit threads from the ceilings, glowing knobs on the floors, little brackets on the walls.
+  rooms.forEach((q, i) => {
+    const ceil = q.ceil - q.r * 0.15, floor = q.floor, f = clamp(q.c[1] / H) * 0.25
+    for (let k = 0, n = ctx.count(rng.int(4, 9)); k < n; k++) { const a = rng.range(0, TAU), s = rng.range(0, 0.55) * q.r, p = [q.c[0] + Math.cos(a) * s, ceil * 0.98 + q.c[1] * 0.02, q.c[2] + Math.sin(a) * s], L = (ceil - floor) * rng.range(0.25, 0.65), A = L * 0.2, ph = i * 0.2 + k * 0.05
+      m.at().bind(f, 0.1).root(p, DOWN); m.held = true; tube(m, [p, mad(p, DOWN, L * 0.5), mad(p, DOWN, L)], { sides: 4, radius: () => H * 0.0016, paint: t => m.flex(A, t, ph).skin(0.6, 0.5).ink(pal.threadAt(t)).glow(pal.glow, t * 0.4 * ctx.lit) }); turned(m, mad(p, DOWN, L), DOWN, H * 0.005, PROFILES.drop, { sides: 6, paint: () => m.flex(A, 1, ph).skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, 0.95 * ctx.lit) }); m.held = false }
+    for (let k = 0, n = ctx.count(rng.int(5, 12)); k < n; k++) { const a = rng.range(0, TAU), s = Math.sqrt(rng.next()) * q.r * 0.6, p = [q.c[0] + Math.cos(a) * s, floor + H * 0.002, q.c[2] + Math.sin(a) * s], k2 = H * rng.range(0.004, 0.009); m.at().bind(f, 0.1); turned(m, mad(p, UP, -k2), norm(add(UP, mul(rng.dir(), 0.3))), k2, PROFILES.nub, { sides: 6, paint: v => m.flex(0).skin(0.7, 0.8).ink(pal.nubAt(0.3 + v * 0.7)).glow(pal.glow2, (0.4 + v * 0.5) * ctx.lit) }) }
+  })
+  // The crown: a few massive limbs from the very top, forking once, cushions on their ends.
+  const crownTop = [cx(top), top, cz(top)], nl = rng.int(4, 7), wide = H * g.crown * (plan === 'crowned' ? 1.4 : 1), cushions = []
+  for (let i = 0; i < nl; i++) {
+    const a = i / nl * TAU + rng.range(-0.3, 0.3), out = [Math.cos(a), 0, Math.sin(a)], d = norm(add(mul(out, 0.8), [0, rng.range(0.35, 0.8), 0])), l = wide * rng.range(0.7, 1.1), start = add(crownTop, [0, -R0 * 0.4, 0])
+    const lb = wood(ctx, m, walk(start, d, l, ctx.k(12, 6), (e, s) => add(steer(e, norm(add(out, [0, 0.3, 0])), 0.08), mul(rng.dir(), 0.12))), s => R0 * 0.32 * (1 - s * 0.65), { sides: 12, bind: s => [0.25 + s * 0.35, i / nl], skin: [0.2, 0.3], color: (s, a2, p) => ctx.mark(pal.stemAt(0.55 + s * 0.3), p, 0.6) })
+    for (let k = 0, nk = rng.int(3, 4); k < nk; k++) { const s = mix(0.4, 1, k / Math.max(1, nk - 1)), q = lb.at(s), d2 = norm(add(around(q.dir, rng.range(0, TAU)), [0, 0.5, 0])), l2 = l * rng.range(0.25, 0.4), e = mad(q.p, d2, l2); wood(ctx, m, [q.p, mad(q.p, d2, l2 * 0.5), e], s2 => q.r * 0.6 * (1 - s2 * 0.5), { sides: 8, bind: s2 => [q.flex + s2 * 0.2, i / nl], skin: [0.2, 0.3], color: () => pal.stemAt(0.75) }); cushions.push({ q: { ...q, p: e, flex: q.flex + 0.2 }, c: mad(e, UP, wide * 0.12), R: wide * rng.range(0.12, 0.17), ph: i / nl + k * 0.07 }) }
+  }
+  for (const c of cushions) cushion(ctx, m, c.q, c.c, c.R, c.ph)
   m.at()
 }

@@ -1,6 +1,6 @@
 // Families of team earthtrees: the trees everyone knows, at a distance. Up close, nothing about them is.
 import { defineFamily } from './registry.js'
-import { bonepine, chimespire, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
+import { bonepine, chimespire, pillargiant, scaletail, stackcypress } from '../parts/earthtrees-conifer.js'
 import { broodoak, peelbirch, ribbongum } from '../parts/earthtrees-broad.js'
 import { banyan, fireleaf, jellyblossom } from '../parts/earthtrees-broad2.js'
 import { bleedcrown, quivertree, shaggyarm } from '../parts/earthtrees-dry.js'
@@ -120,4 +120,13 @@ defineFamily({
   genes: { stems: [1, 4.4, 2.6, 'Stems', 'shape'], girth: [0.028, 0.045], twist: [0.6, 2, 1.2, 'Streak twist', 'shape'], reach: [0.18, 0.3, 0.24, 'Bough length', 'shape'], shed: [0.4, 1, 0.7, 'Shedding', 'cover'], ribbon: [0.25, 0.5, 0.36, 'Strip length', 'cover'], leaves: [500, 800, 640, 'Leaves', 'tips'], leafSize: [0.06, 0.09, 0.075, 'Leaf length', 'tips'],
     restless: [0.3, 0.8], run: [0.3, 0.8], signal: [0.15, 0.4], dots: [0.2, 0.7], train: [2, 5], breath: [0, 0.2], beat: [0, 0], spark: [0, 0.2] },
   build: ribbongum,
+})
+
+defineFamily({
+  id: 'kauri', poster: 3, name: 'Pillar giants', habitat: 'canopy', echo: 'kauri and redwood',
+  about: 'A colossal smooth column with a small crown far above it. The column is hollow in places, rooms that open through its sides, lit from within, with threads hanging from their ceilings and glowing knobs on their floors.',
+  height: [14, 34], skins: { plain: 3, mottled: 2 }, nouns: ['pillar', 'giant', 'column', 'tower', 'hall'],
+  genes: { girth: [0.055, 0.08], bole: [0.72, 0.85, 0.78, 'Clear bole', 'shape'], hollows: [2, 4, 3, 'Rooms', 'shape'], crown: [0.22, 0.34, 0.27, 'Crown width', 'tips'],
+    spark: [0.3, 0.7], tempo: [0.15, 0.35], run: [0.2, 0.5], signal: [0.1, 0.3], breath: [0.05, 0.25], throb: [0, 0.3], restless: [0, 0.3], beat: [0, 0] },
+  build: pillargiant,
 })
