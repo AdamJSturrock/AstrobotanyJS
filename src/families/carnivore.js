@@ -5,6 +5,7 @@ import { STRIKE, TRAP } from '../parts/carnivore.js'
 import { snaptrap } from '../parts/carnivore-trap.js'
 import { lunger } from '../parts/carnivore-lunge.js'
 import { lasher } from '../parts/carnivore-lash.js'
+import { groundmaw } from '../parts/carnivore-maw.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -32,4 +33,12 @@ defineFamily({
   height: [0.7, 3], palettes: ['Blood moon', 'Ember reef', 'Mango shade', 'Toxic lime', 'Bruised plum', 'Copper dusk', 'Kelp forge', 'Royal rot', 'Night orchid', 'Hot spring', 'Salt rose', 'Coral noon', 'Sulphur vent'], skins: { plain: 4, mottled: 2, marbled: 1 }, nouns: ['lash', 'whip', 'snare', 'tress', 'glue'],
   genes: { arms: [8, 20, 13, 'Whips', 'shape'], girth: [0.014, 0.022, 0.018, 'Whip width', 'shape'], spread: [0.4, 1], shy: [0.85, 1], whole: [0.15, 0.4], coil: [0.6, 0.8], shut: [0, 0], duck: [0, 0.05], shrink: [0, 0.15], sink: [0, 0], bristle: [0, 0], snap: [0.45, 0.7], recover: [4, 10], ripple: [0.65, 0.9], sense: [0.6, 0.8], memory: [0, 0.3], flash: [0.6, 1], restless: [0.4, 1], dots: [0.4, 1], run: [0, 0.5], signal: [0.2, 0.6], train: [2, 5], breath: [0, 0.2], beat: [0, 0], throb: [0, 0], wave: [0, 0.4] },
   build: lasher,
+})
+
+defineFamily({
+  id: 'maw', name: 'Groundmaws', habitat: 'dryland', echo: 'trapdoor spiders and antlion pits',
+  about: 'A ring of hooked teeth flush with the dust round a lit pit, whiskers laid out over the ground and a lure held up on a wavering stalk. Step near and the ring puckers shut and the lure drops into the hole.',
+  height: [0.4, 1.8], palettes: ['Dust lily', 'Sulphur vent', 'Copper dusk', 'Mango shade', 'Salt rose', 'Blood moon', 'Kelp forge', 'Hot spring', 'Ember reef', 'Royal rot', 'Pearl moth', 'Coral noon'], skins: { plain: 4, mottled: 3, marbled: 1 }, nouns: ['maw', 'pit', 'trapdoor', 'gape', 'well'],
+  genes: { tipSize: [0.85, 1.2], ...TRAP, sink: [0.25, 0.4], whole: [0.2, 0.4], shrink: [0, 0.1], recover: [6, 14], sense: [0.75, 0.95], spark: [0.3, 0.8], throb: [0.2, 0.5], tempo: [0.3, 0.7], restless: [0.2, 0.5], breath: [0, 0], beat: [0, 0], wave: [0, 0], run: [0, 0.3], ring: [0.2, 0.7] },
+  build: groundmaw,
 })
