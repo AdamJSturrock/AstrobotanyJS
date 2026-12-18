@@ -47,10 +47,10 @@ function beak(ctx, m, p, d, L, stage, o, ph, flung) {
 }
 const curveTo = (a, b, c) => Array.from({ length: 9 }, (_, i) => { const t = i / 8, u = 1 - t; return [u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1], u * u * a[2] + 2 * u * t * b[2] + t * t * c[2]] })
 
-/** A lamp in flight: a lit seed and the fading streak behind it. */
+/** A lamp in flight: a lit seed on the end of the streak it draws from the beak that threw it, so it is never loose in the air. */
 function inFlight(ctx, m, from, L, ph) {
-  const rng = ctx.rng, pal = ctx.pal, a = rng.range(0, TAU), reach = L * rng.range(1.2, 2.6), h = L * rng.range(0.4, 1.1), N = 10, pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return add(from, [Math.cos(a) * reach * t, h * 4 * t * (1 - t) + (t > 0.5 ? -h * (t - 0.5) * 0.6 : 0), Math.sin(a) * reach * t]) }), tail = pts.slice(4)
-  tube(m, tail, { sides: 3, cap: 'none', radius: t => L * 0.008 * t, paint: t => m.skin(0.9, 0.5).ink(pal.tip).glow(pal.glow2, t * t * 0.6 * ctx.lit) })
+  const rng = ctx.rng, pal = ctx.pal, a = rng.range(0, TAU), reach = L * rng.range(1.2, 2.6), h = L * rng.range(0.4, 1.1), N = 10, pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return add(from, [Math.cos(a) * reach * t, h * 4 * t * (1 - t) + (t > 0.5 ? -h * (t - 0.5) * 0.6 : 0), Math.sin(a) * reach * t]) })
+  tube(m, pts, { sides: 3, cap: 'none', radius: t => L * (0.003 + 0.005 * t), paint: t => m.skin(0.9, 0.5).ink(pal.tip).glow(pal.glow2, (0.1 + t * t * 0.5) * ctx.lit) })
   lamp(ctx, m, pts[N], norm(sub(pts[N], pts[N - 1])), L * 0.05)
 }
 
@@ -73,22 +73,36 @@ export function cranebill(ctx, m) {
   }
   if (plan === 'giant') {
     const top = [Math.cos(a0) * H * 0.04, H * 0.42, Math.sin(a0) * H * 0.04], pts = arcPts([0, 0, 0], norm(top), H * 0.42, 8, { wob: 0.02 }); m.at(); m.skin(0.3, 0.45); limbTube(ctx, m, limbOf(pts, { r0: H * 0.02, r1: H * 0.014, f0: 0, f1: 0.4 }), { sides: 10, dense: 1 })
-    for (let i = 0, n = rng.int(6, 10); i < n; i++) { const a = a0 + i * GOLDEN, d = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55]); tips.push({ p: pts[8], d, flex: 0.4, ph: i / n, big: 2.4 - i * 0.1 }) }
+    for (let i = 0, n = rng.int(6, 10); i < n; i++) { const a = a0 + i * GOLDEN, d = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55]); tips.push({ p: pts[8], d, flex: 0.4, ph: i / n, big: 2.4 - i * 0.1, crown: true }) }
   } else {
     const n = plan === 'tall' ? rng.int(1, 3) : rng.int(4, 7), top = plan === 'tall' ? 3 : 2
     for (let i = 0; i < n; i++) { const a = a0 + i * GOLDEN + 0.4, tilt = plan === 'fountain' ? rng.range(0.45, 0.75) : plan === 'tall' ? rng.range(0, 0.25) : rng.range(0.1, 0.35); cyme([Math.cos(a) * H * 0.02, H * 0.01, Math.sin(a) * H * 0.02], [Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)], H * (plan === 'tall' ? 0.32 : plan === 'fountain' ? 0.4 : 0.34) * rng.range(0.8, 1.15), 0, top, 0, i / n) }
   }
   // Ends: flower, closed beak, splitting beak or sprung springs, a few lamps already in the air.
   const L0 = H * g.beak, [w0, w1, w2, w3] = o.stage, tot = w0 + w1 + w2 + w3; let flying = Math.round(g.flung)
-  tips.forEach((t, i) => {
-    const u = rng.next() * tot, kind = u < w0 ? -1 : u < w0 + w1 ? 0 : u < w0 + w1 + w2 ? 1 : 2, L = L0 * (t.big ?? 1) * rng.range(0.8, 1.15), flung = kind === 2 ? rng.int(0, 3) : 0
-    m.at().bind(t.flex, t.ph)
-    ride(m, p => [L * 0.35, clamp(Math.hypot(p[0] - t.p[0], p[1] - t.p[1], p[2] - t.p[2]) / (L * 1.3)), t.ph], () => {
-      m.at().root(t.p, t.d); m.held = true
-      if (kind < 0) flower(ctx, m, t.p, t.d, L * 0.32, o, t.ph); else beak(ctx, m, t.p, t.d, L, kind, o, t.ph, flung)
-      if (kind === 2 && flung && flying-- > 0) inFlight(ctx, m, mad(t.p, t.d, L), L, t.ph)
+  // Each end beats and swings on its own, so it keeps clear of the ends placed before it: it shrinks, then closes to a slender beak.
+  const taken = [], balls = (p, d, L, kind) => kind < 0 ? [[mad(p, d, L * 0.1), L * 0.34]] : kind === 0 ? [0.2, 0.5, 0.8].map(t => [mad(p, d, L * t), L * 0.08]) : kind === 1 ? [[mad(p, d, L * 0.4), L * 0.35], [mad(p, d, L * 0.85), L * 0.15]] : [[mad(p, d, L), L * 0.55], [mad(p, d, L * 0.5), L * 0.08]]
+  const clear = b => b.every(([c, r]) => taken.every(([q, k]) => Math.hypot(...sub(c, q)) > r + k))
+  // The giant's crown is one head of ends from one point: one body round the top of the stalk, its swing laid over it by angle.
+  const crown = tips.find(t => t.crown), Lc = L0 * 2
+  const draw = (t, kind, L, flung) => {
+    if (kind < 0) flower(ctx, m, t.p, t.d, L * 0.32, o, t.ph); else beak(ctx, m, t.p, t.d, L, kind, o, t.ph, flung)
+    if (kind === 2 && flung && flying-- > 0) inFlight(ctx, m, mad(t.p, t.d, L), L, t.ph)
+  }
+  if (crown) {
+    m.at().bind(crown.flex, 0)
+    ride(m, p => { const d = sub(p, crown.p); return [Lc * 0.35, clamp(Math.hypot(...d) / (Lc * 1.3)), 0.5 - 0.5 * Math.cos(Math.atan2(d[2], d[0]) - a0)] }, () => {
+      m.at().root(crown.p, UP); m.held = true
+      for (const t of tips) { const u = rng.next() * tot, kind = u < w0 ? -1 : u < w0 + w1 ? 0 : u < w0 + w1 + w2 ? 1 : 2, L = L0 * t.big * rng.range(0.8, 1.15), flung = kind === 2 ? rng.int(0, 3) : 0; draw(t, kind, L, flung) }
       m.held = false
     })
+  } else tips.forEach(t => {
+    const u = rng.next() * tot; let kind = u < w0 ? -1 : u < w0 + w1 ? 0 : u < w0 + w1 + w2 ? 1 : 2, L = L0 * (t.big ?? 1) * rng.range(0.8, 1.15); const flung = kind === 2 ? rng.int(0, 3) : 0
+    for (let k = 0; k < 3 && !clear(balls(t.p, t.d, L, kind)); k++) L *= 0.85
+    if (!clear(balls(t.p, t.d, L, kind))) kind = 0
+    taken.push(...balls(t.p, t.d, L, kind))
+    m.at().bind(t.flex, t.ph)
+    ride(m, p => [L * 0.35, clamp(Math.hypot(p[0] - t.p[0], p[1] - t.p[1], p[2] - t.p[2]) / (L * 1.3)), t.ph], () => { m.at().root(t.p, t.d); m.held = true; draw(t, kind, L, flung); m.held = false })
   })
   m.at()
 }
