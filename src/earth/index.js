@@ -71,7 +71,7 @@ export function thumbFor(id, allowed = null) {
 }
 
 // Search normalisation: lowercase, strip diacritics, drop filler words like "alien" when paired with a real term.
-const NOISE = new Set(['a', 'an', 'the', 'of', 'on', 'in', 'for', 'to', 'and', 'or', 'with', 'like', 'looking', 'alien', 'earth', 'kind', 'kinds', 'type', 'types', 'species', 'family', 'families', 'want', 'find', 'show', 'me'])
+const NOISE = new Set(['i', 'my', 'a', 'an', 'the', 'of', 'on', 'in', 'for', 'to', 'and', 'or', 'with', 'like', 'looking', 'alien', 'earth', 'some', 'something', 'kind', 'kinds', 'type', 'types', 'species', 'family', 'families', 'want', 'find', 'show', 'me'])
 
 const clean = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 

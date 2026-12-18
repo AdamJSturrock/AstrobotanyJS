@@ -48,6 +48,7 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 .cat-sep { flex: none; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--a); opacity: .75; align-self: center; padding: 4px 2px; border-right: 1px solid var(--line) }
 .subs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 280px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 2px }
 .subs .sub-btn { width: auto }
+.drill-fams { max-height: 320px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 2px }
 .sub-chips, .habbar, .search-subs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 }
 .sub-chips button, .habbar button, .search-subs button { padding: 3px 8px; border-radius: 999px; background: rgb(255 255 255 / .08); color: var(--dim); font-size: 11px; white-space: normal; text-align: left; line-height: 1.25 }
 .sub-chips button:hover, .habbar button:hover, .search-subs button:hover { background: var(--lift); color: var(--ink) }
@@ -68,16 +69,16 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 #guide .tree-node .families { margin: 2px 0 6px 8px }
 @media (max-width: 760px) {
   :root { --left: 0px; --right: 0px }
-  #guide { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 196px; border-radius: 14px 14px 0 0; padding: 8px 10px 10px; overflow: hidden; display: flex; flex-direction: column; gap: 4px }
+  #guide { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 218px; border-radius: 14px 14px 0 0; padding: 8px 10px 10px; overflow: hidden; display: flex; flex-direction: column; gap: 4px }
   #guide h1, #guide .filters, #guide .list, #guide .drill-desc, #guide .drill-hint, #guide .scroll-btn { display: none }
   .guide-top { margin: 0; flex: none } .mob-more { display: inline-flex; align-items: center }
   .drill { margin: 0; padding: 0; border: 0; flex: 1; min-height: 0; display: flex; flex-direction: column }
   .drill-head, .crumb { flex: none; margin-bottom: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }
   .crumb-btn, .crumb-leaf { flex: none; white-space: nowrap }
   .cats-wrap { flex: 1; min-height: 0 }
-  .cats, .subs, .drill-fams { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; max-height: none; scroll-snap-type: x proximity; padding: 1px 0 4px; scrollbar-width: none }
-  .cat-btn, .subs .sub-btn, .drill-fams button { width: 76px; flex: none; scroll-snap-align: start }
-  .cat-btn img, .sub-btn img, .no-pic, .drill-fams img { aspect-ratio: 6/5 }
+  .cats, .subs, .drill-fams { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; overflow-x: auto; overflow-y: hidden; max-height: none; scroll-snap-type: x proximity; padding: 1px 0 4px; scrollbar-width: none }
+  .cat-btn, .subs .sub-btn, .drill-fams button { width: 80px; flex: none; scroll-snap-align: start }
+  .cat-btn img, .sub-btn img, .no-pic, .drill-fams img { aspect-ratio: 4/3 }
   .sub-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 4px; flex: none } .sub-chips button { flex: none; white-space: nowrap }
   #guide.expanded { height: 70vh; overflow-y: auto; display: block }
   #guide.expanded .filters, #guide.expanded .list, #guide.expanded .drill-desc { display: block }
@@ -87,6 +88,6 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   #guide.expanded .drill-fams, #guide.expanded .families { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible }
   #guide.expanded .drill-fams button, #guide.expanded .families button { width: auto }
   #edit, #shelf, #tools { display: none }
-  #south { bottom: 204px }
+  #south { bottom: 226px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }

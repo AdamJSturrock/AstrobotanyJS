@@ -31,7 +31,7 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
   const card = f => {
     const t = tally(f.id), n = t.good + t.weak + t.broken
     const hint = hasEarthCousin(f.id) ? `On Earth: ${f.echo}.` : 'No cousin on Earth.'
-    const b = button('', () => pick(f.id), { title: `${f.name}. ${hint}`, 'data-family': f.id })
+    const b = button('', () => { if (expanded) setExpanded(false); pick(f.id) }, { title: `${f.name}. ${hint}`, 'data-family': f.id })
     b.append(
       img(f.id),
       el('span', { textContent: f.name }),
@@ -93,11 +93,12 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
     const b = button('', () => jumpTo(g.id), {
       className: `cat-btn${g.kind === 'alien' ? ' alien' : ''}${ids.length ? '' : ' empty'}`,
       title: `${g.name}: ${g.description}`,
+      'aria-label': `${g.short} (${ids.length})`,
       'data-group': g.id,
     })
     b.append(
-      pic ? img(pic) : el('span', { className: 'no-pic', textContent: '?' }),
-      el('b', { className: 'badge', textContent: String(ids.length) }),
+      pic ? img(pic) : el('span', { className: 'no-pic', textContent: '?', 'aria-hidden': 'true' }),
+      el('b', { className: 'badge', textContent: String(ids.length), 'aria-hidden': 'true' }),
       el('span', { className: 'cat-name', textContent: g.short }),
     )
     return b
@@ -108,11 +109,12 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
     const b = button('', () => jumpTo(g.id, s.id), {
       className: `sub-btn${ids.length ? '' : ' empty'}`,
       title: `${s.name}: ${s.description} (${s.examples.join(', ')})`,
+      'aria-label': `${s.name} (${ids.length})`,
       'data-subtype': s.id,
     })
     b.append(
-      pic ? img(pic) : el('span', { className: 'no-pic', textContent: '—' }),
-      el('b', { className: 'badge', textContent: String(ids.length) }),
+      pic ? img(pic) : el('span', { className: 'no-pic', textContent: '—', 'aria-hidden': 'true' }),
+      el('b', { className: 'badge', textContent: String(ids.length), 'aria-hidden': 'true' }),
       el('span', { className: 'cat-name', textContent: s.name }),
     )
     return b
@@ -121,7 +123,7 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
   const renderDrill = () => {
     const out = [renderCrumb()]
     if (!groupId) {
-      const strip = el('div', { className: 'cats', role: 'list' },
+      const strip = el('div', { className: 'cats', role: 'group', 'aria-label': 'Earth and alien categories' },
         ...EARTH_GROUPS.map(catTile),
         el('span', { className: 'cat-sep', textContent: 'Alien', 'aria-hidden': 'true' }),
         ...ALIEN_GROUPS.map(catTile),

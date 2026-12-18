@@ -99,6 +99,10 @@ test('plain-English search understands mushroom, alien rose, fern, kelp, bolete 
   assert.ok(m.families.includes('porecap'))
   assert.ok(m.families.includes('honeymorel'))
 
+  const phrase = searchEarth('I want an alien looking mushroom')
+  assert.ok(phrase.groups.some(g => g.id === 'fungi'))
+  assert.ok(phrase.families.includes('gillcap'))
+
   const r = searchEarth('alien rose')
   assert.ok(r.subtypes.some(s => s.id === 'roses'), '"alien rose" should find the roses subtype')
 
