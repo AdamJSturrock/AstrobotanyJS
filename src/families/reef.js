@@ -57,3 +57,11 @@ defineFamily({
   genes: { tiers: [1, 4], arms: [3, 9], spread: [0.2, 0.9], droop: [-0.4, 0.6], wander: [0.1, 0.5], ruffle: [0, 1, 0.5, 'Ruffle', 'shape'], bulk: [0, 1, 0.5, 'Column', 'shape'] },
   headSize: 0.1, build: colony(1), skins: { plain: 4, mottled: 2, banded: 1 }, nouns: ['shelf', 'plate', 'lettuce', 'stair', 'tier'],
 })
+
+defineFamily({
+  id: 'organpipe', name: 'Organ pipes', habitat: 'reef', echo: 'organ-pipe coral and tube worms', water: true,
+  about: 'Packed pipes with collared mouths, each crowned with feathers that spread wide or draw back inside. Blocks tied by platforms, splaying vent colonies, spirals and worm-reef mats.',
+  height: [0.3, 2.4], form: { pipeBlock: 3, pipeSplay: 3, pipeSpiral: 2, pipeMat: 2 }, stem: { pipes: 1 }, cover: { bare: 1 }, tip: { featherCrown: 1 }, growth: { none: 1 },
+  genes: { arms: [3, 10], spread: [0.2, 0.9], wander: [0.1, 0.6], droop: [-0.3, 0.3], bulk: [0, 1, 0.5, 'Pipe width', 'shape'], open: [0.4, 1, 0.75, 'Open', 'tips'] },
+  headSize: 0.04, build: colony(1), skins: { plain: 4, mottled: 2 }, nouns: ['pipe', 'flute', 'plume', 'organ', 'quill'],
+})
