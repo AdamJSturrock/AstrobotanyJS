@@ -1,0 +1,666 @@
+// Jewel-inside & sculptural fruit families: pomegranate (Gemcrowns), fig (Hollowurns), lychee (Scalepearls), passionfruit (Orbitvines), starfruit (Fivefins).
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, steer, sub, TAU } from '../core/math.js'
+import { cells, fbm, noise } from '../core/noise.js'
+import { frames, surface, tube, turned } from '../core/shapes.js'
+import { Grower } from '../core/skeleton.js'
+import {
+  barkLimbs, calyxStar, cleanPath, CLOSED_BALL, CLOSED_DROP, CLOSED_SEED, CLOSED_SPIKE, DOWN, foot, fruitFits,
+  fruitLeaf, groundRoots, hangFruit, innerCore, leafRosette, limbOf, lobedLeaf, mixc, nectarDrop, outDir,
+  ripenessOf, ripeTone, safeFrame, seal, sealedTube, sitFruit, splitHull, tinyBlossom, tint, UP,
+} from './fruits-core.js'
+
+// ---------------------------------------------------------------------------
+// 16. GEMCROWNS (fruitpomegranate) — iconic 6-pointed crown calyx, burst open to seeds of light!
+// ---------------------------------------------------------------------------
+function drawGemPomegranate(ctx, m, ripe, seed) {
+  const { pal, lit } = ctx, split = smooth(0.46, 1, ripe), nu = ctx.k(24, 12), nv = ctx.k(12, 6)
+  // Slightly hexagonal 6-lobed pomegranate shell; opens wide on the front face (+y) when ripe to expose blazing jewel arils!
+  const shape = (a, phi) => (1 + 0.045 * Math.cos(a * 6 + seed) * Math.sin(phi)) * (1 + 0.03 * fbm(Math.cos(a) * 3 + seed, Math.cos(phi) * 3, Math.sin(a) * 3, 2))
+  if (split > 0.25) {
+    const openA = mix(0.45, 1.18, split)
+    splitHull(m, nu, nv, 4, 8, {
+      openAngle: openA, thick: 0.16, stretch: 0.96, shape,
+      paint: ({ zone, s, a, p }) => {
+        if (zone === 0) {
+          const skin = ripeTone(pal, ripe, s, 0.5 + 0.5 * Math.cos(a + seed * 3))
+          m.skin(0.32, 0.65, 0.12).ink(skin, 0.58 + 0.42 * s).glow(pal.glow, 0.1 * ripe * lit)
+        } else if (zone === 1) {
+          // Pale creamy pith membrane exposed along the burst fracture rim
+          m.skin(0.5, 0.45).ink(mixc(pal.rim, pal.tip, 0.65), 0.85).glow(pal.glow, 0.25 * s * lit)
+        } else {
+          // Deep luminous ruby chamber walls dividing the seed pockets
+          const septum = Math.abs(Math.cos(a * 3)) ** 10
+          m.skin(0.75, 0.85).ink(mixc(pal.throat, pal.rim, septum * 0.7), 0.7).glow(pal.glow2, (0.35 + (1 - septum) * 0.45) * split * lit)
+        }
+      },
+    })
+    // SEEDS OF LIGHT: packed crystalline ruby jewel-arils rooted into the concave burst hollow!
+    const nArils = ctx.count(20) + 14, rIn = 0.82
+    for (let i = 0; i < nArils; i++) {
+      const q = Math.sqrt((i + 0.35) / nArils), a = i * GOLDEN + seed * 5
+      const phi = q * clamp((Math.PI - openA) * 0.84, 0.35, Math.PI - 0.55)
+      const p = [Math.cos(a) * Math.sin(phi) * rIn, -Math.cos(phi) * rIn * 0.96, Math.sin(a) * Math.sin(phi) * rIn]
+      const dir = norm([-p[0] * 0.6, 0.85 - p[1] * 0.4, -p[2] * 0.6])
+      const sz = 0.145 * (0.78 + 0.38 * ((i * 0.618) % 1))
+      turned(m, mad(p, dir, -sz * 0.3), dir, sz, [[0, 0], [0.85, 0.35], [1, 1.05], [0.65, 1.75], [0, 2.15]], {
+        sides: 5,
+        paint: v => {
+          const hot = 0.55 + 0.45 * v
+          m.skin(0.88, 1, 0.35).ink(mixc(pal.disc, pal.tip, hot * 0.65)).glow(i % 3 ? pal.glow2 : pal.glow, (0.65 + 0.35 * v) * split * lit)
+        },
+      })
+    }
+  } else {
+    surface(m, nu, nv, (u, v) => {
+      const a = u * TAU, phi = v * Math.PI, r = shape(a, phi)
+      return [Math.cos(a) * Math.sin(phi) * r, -Math.cos(phi) * r * 0.96, Math.sin(a) * Math.sin(phi) * r]
+    }, {
+      loop: true,
+      paint: (u, v) => m.skin(0.32, 0.65, 0.12).ink(ripeTone(pal, ripe, v, 0.5 + 0.5 * Math.cos(u * TAU + seed * 3)), 0.6 + 0.4 * v).glow(pal.glow, 0.12 * ripe * lit),
+    })
+  }
+  // Iconic bold flared 6-pointed pomegranate tubular crown calyx seated at the bottom (world DOWN even when split!)
+  const cDir = split > 0.25 ? norm([0, 0.12, 1]) : DOWN, cBase = mad([0, 0, 0], cDir, 0.86)
+  const cf = safeFrame(cBase, cDir), cScale = 0.44
+  surface(m, 18, 7, (u, v) => {
+    const a = u * TAU
+    let rad, y
+    if (v < 0.12) { const t = v / 0.12; rad = t * 0.65; y = mix(-0.12, 0, t) }
+    else if (v <= 0.78) {
+      const s = (v - 0.12) / 0.66, tooth = 0.65 + 0.55 * Math.max(0, Math.cos(a * 6)) ** 1.4
+      rad = mix(0.65, 1.15, s); y = s * 0.96 * (0.55 + 0.45 * tooth)
+    } else {
+      const t = (v - 0.78) / 0.22; rad = (1 - t) * 1.15; y = mix(0.82, 0.2, t)
+    }
+    const lx = Math.cos(a) * rad * cScale, ly = y * cScale, lz = Math.sin(a) * rad * cScale
+    return add(cBase, add(mul(cf.x, lx), add(mul(cf.y, ly), mul(cf.z, lz))))
+  }, {
+    loop: true,
+    paint: (u, v) => m.skin(0.35, 0.6).ink(ripeTone(pal, ripe, 0.55, 0.6), 0.65 + 0.35 * v).glow(pal.glow, smooth(0.45, 0.78, v) * 0.45 * ripe * lit),
+  })
+}
+
+export function buildPomegranate(ctx, m) {
+  ctx.fruited = true
+  const { rng, g, pal, height: H } = ctx
+  const plan = ctx.once('plan', r => r.weighted({ multistem: 3, vase: 2.5, bonsai: 2.2, arch: 2.2 }))
+  const r0 = clamp(H * g.girth, H * 0.022, H * 0.05), ripe = ripenessOf(ctx, 0.88), sz = clamp(g.fruitSize ?? 1, 0.55, 1.7)
+  const a0 = rng.range(0, TAU), G = new Grower(rng), boughs = [], twigs = []
+  const stems = plan === 'vase' || plan === 'bonsai' ? 1 : rng.int(3, 5)
+
+  for (let s = 0; s < stems; s++) {
+    const a = a0 + s / stems * TAU + rng.range(-0.3, 0.3), tilt = stems > 1 ? rng.range(0.22, 0.52) : 0.22
+    const tH = H * (plan === 'bonsai' ? 0.38 : stems > 1 ? rng.range(0.42, 0.62) : 0.48)
+    const tr = G.limb([Math.cos(a) * r0 * (stems > 1 ? 0.9 : 0), 0, Math.sin(a) * r0 * (stems > 1 ? 0.9 : 0)], outDir(a, tilt), tH, { r0: r0 * (stems > 1 ? 0.72 : 1.15), r1: r0 * 0.48, steps: 10, wander: plan === 'bonsai' ? 0.65 : 0.44, flare: 0.9, tip: false })
+    const top = tr.nodes[tr.nodes.length - 1], nb = stems > 1 ? 2 : 4
+    for (let i = 0; i < nb; i++) {
+      const az = a + (stems > 1 ? (i ? 0.8 : -0.8) : i / nb * TAU) + rng.range(-0.25, 0.25), side = [-Math.sin(az), 0, Math.cos(az)]
+      const b = G.limb(top.p, outDir(az, plan === 'arch' ? 0.75 : 0.95), H * rng.range(0.32, 0.52), { r0: top.r * 0.68, r1: r0 * 0.18, steps: 9, wander: 0.4, bend: plan === 'arch' ? [mul(side, -1), -1.1] : undefined, rise: 0.12, depth: 1, from: top, tip: true })
+      boughs.push(b)
+      for (let k = 0; k < 2; k++) {
+        const nd = G.at(b, mix(0.45, 0.88, k)), tw = G.limb(nd.p, outDir(az + (k ? 0.65 : -0.65), 1.05), H * rng.range(0.18, 0.3), { r0: nd.r * 0.62, r1: H * 0.004, steps: 5, wander: 0.42, depth: 2, from: nd, tip: true })
+        twigs.push(tw)
+      }
+    }
+  }
+  const sk = G.done()
+  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
+  groundRoots(ctx, m, sk)
+  barkLimbs(ctx, m, sk.limbs, { ribs: 7, dark: 0.78, glow: 0.15 })
+
+  const leafL = H * 0.056
+  sk.tips.forEach((t, i) => {
+    leafRosette(ctx, m, t.p, t.dir, ctx.count(5) + 3, leafL, leafL * 0.34, { flex: t.flex, ph: t.phase, glow: 0.15 })
+    if (i % 4 === 0) tinyBlossom(ctx, m, t.p, t.dir, H * 0.03, { petals: 6, flex: t.flex, ph: t.phase, col: pal.disc, glow: 0.75 })
+  })
+
+  // Heavy burst jewel-pomegranates facing outward so their glowing ruby seeds of light shine straight out!
+  const want = clamp(Math.round((g.crop ?? 13) * Math.max(0.4, ctx.detail)), 5, 18)
+  const R0 = H * (plan === 'bonsai' ? 0.068 : 0.052) * sz, placed = [], spots = []
+  for (const l of [...twigs, ...boughs]) for (let j = Math.floor(l.nodes.length * 0.45); j < l.nodes.length; j++) {
+    const nd = l.nodes[j]
+    if (nd.p[1] > H * 0.24) spots.push({ nd, limb: l, score: rng.next() + (l.depth > 1 ? 0.4 : 0) })
+  }
+  spots.sort((a, b) => b.score - a.score)
+  for (const { nd, limb } of spots) {
+    if (placed.length >= want) break
+    const r = R0 * rng.range(0.82, 1.22), sl = r * rng.range(0.55, 1.1), attachP = mad(nd.p, DOWN, nd.r * 0.85)
+    const c = add(attachP, [rng.range(-0.18, 0.18) * r, -(sl + r), rng.range(-0.18, 0.18) * r])
+    if (!fruitFits(c, r * 1.4, placed, sk.limbs, H, { skipLimb: limb, skipP: attachP, skipR: nd.r * 2.5 + r })) continue
+    placed.push({ c, r: r * 1.4 })
+    const pRipe = clamp(ripe + rng.range(-0.22, 0.14), 0.2, 1), ph = rng.next()
+    // Orient the split mouth outward-and-slightly-up so the seeds of light face the viewer
+    const face = norm([c[0] || 0.2, 0.22, c[2] || 0.2])
+    hangFruit(m, attachP, DOWN, nd.flex, nd.phase, sl + r * 2.4, Math.min((sl + r * 2) * 0.25, H * 0.036), ph, () => {
+      const enter = add(c, [0, r * 0.84, 0]) // embeds cleanly in the rind without poking into the seed cavity
+      sealedTube(m, [nd.p, attachP, enter], { sides: 5, keepRoot: true, radius: () => r * 0.12, paint: () => m.skin(0.3, 0.45).ink(pal.stemAt(0.65)).glow() })
+      m.at(safeFrame(c, pRipe > 0.64 ? face : UP), r).anchor(attachP, DOWN)
+      drawGemPomegranate(ctx, m, pRipe, ph * 17)
+      m.at()
+      if (pRipe > 0.72) nectarDrop(ctx, m, add(c, [0, -r * 0.92, 0]), DOWN, r * 0.16 * smooth(0.72, 1, pRipe))
+    })
+  }
+  m.at()
+}
+
+// ---------------------------------------------------------------------------
+// 17. HOLLOWURNS (fruitfig) — pale silver bark, palmate fig leaves & anemone-lined inverted-flower figs
+// ---------------------------------------------------------------------------
+function drawHollowFig(ctx, m, ripe, seed) {
+  const { pal, lit } = ctx, open = smooth(0.5, 1, ripe), nu = ctx.k(20, 10), nv = ctx.k(12, 6)
+  // Plump teardrop fig urn (+y is narrow stalk neck, -y is round swollen bottom with dilating ostiole eye!)
+  const figShape = (a, phi) => {
+    const v = phi / Math.PI // 0 plump bottom .. 1 slender stalk neck
+    const base = 0.96 + 0.16 * Math.sin(v * Math.PI * 1.2) - 0.42 * smooth(0.35, 0.78, v) + 0.26 * smooth(0.75, 1, v)
+    return base * (1 + 0.035 * Math.cos(a * 8 + seed))
+  }
+  if (open > 0.28) {
+    // Flip so splitHull opens downward/outward at the ostiole eye, revealing glowing internal florets!
+    splitHull(m, nu, nv, 4, 8, {
+      openAngle: mix(0.35, 1.05, open), thick: 0.18, stretch: 1.28,
+      shape: (a, phi) => figShape(a, Math.PI - phi),
+      paint: ({ zone, s, a, p }) => {
+        if (zone === 0) {
+          const rib = 0.5 + 0.5 * Math.cos(a * 8 + seed)
+          m.skin(0.45, 0.72, 0.15).ink(ripeTone(pal, ripe, 1 - s, rib * 0.6), 0.6 + 0.4 * s).glow(pal.glow, 0.12 * ripe * lit)
+        } else if (zone === 1) {
+          m.skin(0.6, 0.7).ink(mixc(pal.rim, pal.tip, 0.5)).glow(pal.glow, 0.35 * lit)
+        } else {
+          // Inverted syconium hollow glowing crimson-violet from within
+          m.skin(0.85, 0.9).ink(mixc(pal.throat, pal.disc, s * 0.7), 0.75).glow(pal.glow2, (0.45 + 0.5 * s) * open * lit)
+        }
+      },
+    })
+    // Tiny glowing inverted-flower anemone florets seated directly on the inner fig cavity wall!
+    const nFl = ctx.count(12) + 8
+    for (let i = 0; i < nFl; i++) {
+      const q = Math.sqrt((i + 0.4) / nFl), a = i * GOLDEN + seed * 3
+      const phi = q * 1.1, rIn = figShape(a, Math.PI - phi) * 0.82
+      const p = [Math.cos(a) * Math.sin(phi) * rIn, -Math.cos(phi) * rIn * 1.28, Math.sin(a) * Math.sin(phi) * rIn]
+      const dir = norm([-p[0] * 0.7, 0.9 - p[1] * 0.3, -p[2] * 0.7])
+      turned(m, mad(p, dir, -0.06), dir, 0.095, [[0, 0], [0.5, 0.5], [1.1, 1.4], [0, 2.2]], {
+        sides: 4, paint: v => m.skin(0.85, 0.95).ink(mixc(pal.disc, pal.tip, v)).glow(pal.glow2, (0.5 + 0.5 * v) * open * lit),
+      })
+    }
+  } else {
+    surface(m, nu, nv, (u, v) => {
+      const a = u * TAU, phi = v * Math.PI, k = figShape(a, phi), r = k * Math.sin(phi)
+      return [Math.cos(a) * r, -Math.cos(phi) * k * 1.28, Math.sin(a) * r]
+    }, {
+      loop: true,
+      paint: (u, v) => {
+        const eye = smooth(0.18, 0, v)
+        m.skin(0.45 + eye * 0.4, 0.72, 0.15).ink(mixc(ripeTone(pal, ripe, v, 0.5), pal.tip, eye * 0.75), 0.6 + 0.4 * v).glow(pal.glow2, eye * 0.75 * ripe * lit)
+      },
+    })
+  }
+}
+
+export function buildFig(ctx, m) {
+  ctx.fruited = true
+  const { rng, g, pal, height: H } = ctx
+  const plan = ctx.once('plan', r => r.weighted({ spreading: 3, strangler: 2.5, rock: 2.2, umbrella: 2.2 }))
+  const r0 = clamp(H * g.girth, H * 0.036, H * 0.072), ripe = ripenessOf(ctx, 0.84), sz = clamp(g.fruitSize ?? 1, 0.55, 1.7)
+  const a0 = rng.range(0, TAU), G = new Grower(rng), boughs = [], twigs = []
+  const arms = clamp(Math.round(g.arms ?? 5), 4, 8)
+
+  if (plan === 'strangler') {
+    for (let s = 0; s < 3; s++) {
+      const a = a0 + s / 3 * TAU, N = 14
+      const pts = Array.from({ length: N + 1 }, (_, i) => {
+        const t = i / N, ang = a + t * 1.4, rad = r0 * mix(1.4, 0.45, Math.sin(t * Math.PI * 0.85))
+        return [Math.cos(ang) * rad, t * H * 0.48, Math.sin(ang) * rad]
+      })
+      const tr = limbOf(G, pts, r0 * 0.65, r0 * 0.48, 0, null)
+      const top = tr.nodes[tr.nodes.length - 1]
+      for (let k = 0; k < 2; k++) {
+        const az = a + (k ? 0.65 : -0.65), b = G.limb(top.p, outDir(az, 0.92), H * rng.range(0.42, 0.56), { r0: top.r * 0.8, r1: r0 * 0.2, steps: 9, wander: 0.42, rise: 0.1, depth: 1, from: top, tip: true })
+        boughs.push(b); twigs.push(b)
+      }
+    }
+  } else {
+    const hT = H * (plan === 'rock' ? 0.24 : plan === 'umbrella' ? 0.52 : 0.36)
+    const trunk = G.limb([0, 0, 0], outDir(a0, plan === 'rock' ? 0.32 : 0.18), hT, { r0: r0 * 1.25, r1: r0 * 0.72, steps: 11, wander: 0.42, flare: 1.25, tip: false })
+    const top = trunk.nodes[trunk.nodes.length - 1]
+    for (let i = 0; i < arms; i++) {
+      const a = a0 + i / arms * TAU + rng.range(-0.26, 0.26), b = G.limb(top.p, outDir(a, plan === 'umbrella' ? 1.15 : 0.88), H * rng.range(0.42, 0.58), { r0: top.r * 0.65, r1: r0 * 0.22, steps: 9, wander: 0.4, rise: plan === 'umbrella' ? -0.05 : 0.12, depth: 1, from: top, tip: true })
+      boughs.push(b)
+      for (let k = 0; k < 2; k++) {
+        const nd = G.at(b, mix(0.48, 0.9, k)), tw = G.limb(nd.p, outDir(a + (k ? 0.7 : -0.7), 1.05), H * rng.range(0.22, 0.36), { r0: nd.r * 0.65, r1: H * 0.005, steps: 6, wander: 0.38, depth: 2, from: nd, tip: true })
+        twigs.push(tw)
+      }
+    }
+  }
+  const sk = G.done()
+  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
+  groundRoots(ctx, m, sk)
+  // Smooth silver-grey gnarled fig bark
+  barkLimbs(ctx, m, sk.limbs, { ribs: 4, pale: 0.52, glow: 0.12 })
+
+  // Bold deeply-incised 5-lobed palmate fig leaves!
+  const leafSz = H * 0.115
+  for (const t of sk.tips) {
+    m.bind(t.flex, t.phase)
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + t.phase * 6, d = norm(add(mul(t.dir, 0.55), [Math.cos(a), 0.35, Math.sin(a)]))
+      lobedLeaf(ctx, m, safeFrame(t.p, d, cross(d, UP)), leafSz * rng.range(0.75, 1.15), { lobes: 5, depth: 0.58, cup: 0.16, glow: 0.16, ph: t.phase + i * 0.1, pin: [t.p, t.dir] })
+    }
+  }
+
+  // Plump teardrop figs hanging along boughs and twigs, ripest dilating open at the ostiole to show glowing florets!
+  const want = clamp(Math.round((g.crop ?? 16) * Math.max(0.4, ctx.detail)), 6, 24)
+  const R0 = H * 0.036 * sz, placed = [], spots = []
+  for (const l of [...boughs, ...twigs]) for (let j = 2; j < l.nodes.length; j++) {
+    const nd = l.nodes[j]
+    if (nd.p[1] > H * 0.22) spots.push({ nd, limb: l, score: rng.next() })
+  }
+  spots.sort((a, b) => b.score - a.score)
+  for (const { nd, limb } of spots) {
+    if (placed.length >= want) break
+    const r = R0 * rng.range(0.78, 1.2), sl = r * rng.range(0.35, 0.8), attachP = mad(nd.p, DOWN, nd.r * 0.85)
+    const c = add(attachP, [rng.range(-0.2, 0.2) * r, -(sl + r * 1.18), rng.range(-0.2, 0.2) * r])
+    if (!fruitFits(c, r * 1.4, placed, sk.limbs, H, { skipLimb: limb, skipP: attachP, skipR: nd.r * 2.5 + r })) continue
+    placed.push({ c, r: r * 1.4 })
+    const fRipe = clamp(ripe + rng.range(-0.22, 0.18), 0.18, 1), ph = rng.next()
+    const open = fRipe > 0.68, face = norm([c[0] || 0.2, -0.45, c[2] || 0.2])
+    hangFruit(m, attachP, DOWN, nd.flex, nd.phase, sl + r * 2.6, Math.min((sl + r * 2) * 0.25, H * 0.035), ph, () => {
+      const enter = open ? mad(c, mul(face, -1), r * 0.65) : add(c, [0, r * 0.75, 0])
+      sealedTube(m, [nd.p, attachP, enter], { sides: 4, keepRoot: true, radius: t => r * mix(0.14, 0.24, t), paint: () => m.skin(0.35, 0.5).ink(pal.stemAt(0.6)).glow() })
+      m.at(safeFrame(c, open ? face : UP), r).anchor(attachP, DOWN)
+      drawHollowFig(ctx, m, fRipe, ph * 19)
+      m.at()
+      if (fRipe > 0.72) nectarDrop(ctx, m, add(c, [0, -r * 1.05, 0]), DOWN, r * 0.16 * smooth(0.72, 1, fRipe))
+    })
+  }
+  m.at()
+}
+
+// ---------------------------------------------------------------------------
+// 18. SCALEPEARLS (fruitlychee) — crimson pebbled-armour lychee panicles cracking to glowing pearl jelly!
+// ---------------------------------------------------------------------------
+function drawScaleLychee(ctx, m, c, r, ripe, seed, attachP) {
+  const { pal, lit } = ctx, open = smooth(0.56, 1, ripe), nu = ctx.k(16, 8), nv = ctx.k(10, 5)
+  const face = norm([c[0] || 0.2, 0.15, c[2] || 0.2])
+  m.at(safeFrame(c, open > 0.3 ? face : UP), r).anchor(attachP, DOWN)
+  // Sculpted turtle-shell pebbled wart bumps over the crisp crimson/coral lychee rind
+  const bumpy = (a, phi) => {
+    const sb = Math.sin(phi), [f1] = cells(Math.cos(a) * sb * 6 + seed * 5, -Math.cos(phi) * 6, Math.sin(a) * sb * 6)
+    return 0.92 + 0.16 * smooth(0.55, 0.08, f1)
+  }
+  if (open > 0.3) {
+    // Cracked pebbled armour shell opening wide to bare the pearlescent translucent white jelly orb inside!
+    splitHull(m, nu, nv, 3, 6, {
+      openAngle: mix(0.65, 1.38, open), thick: 0.12, stretch: 1.08, shape: bumpy,
+      paint: ({ zone, s, a, phi }) => {
+        if (zone === 0) {
+          const bump = bumpy(a, phi) - 0.92
+          m.skin(0.28, 0.62).ink(mixc(ripeTone(pal, ripe, s, 0.55), pal.rim, bump * 2.2), 0.6 + 0.4 * s).glow(pal.glow, bump * 1.8 * ripe * lit)
+        } else {
+          m.skin(0.5, 0.6).ink(mixc(pal.rim, pal.tip, 0.6)).glow(pal.glow, 0.2 * lit)
+        }
+      },
+    })
+    // Glossy dark veined seed sitting inside the pearlescent jelly orb (anchored to shell base)
+    innerCore(ctx, m, -0.82, 0.15, 0.12, 0.5)
+    turned(m, [0, -0.32, 0], UP, 0.34, CLOSED_SEED, {
+      sides: 6, paint: v => m.skin(0.25, 0.95, 0.2).ink(pal.base).glow(pal.glow, (0.25 + 0.4 * v) * lit),
+    })
+    // Iconic gleaming pearlescent white translucent lychee flesh sphere (`glass`)
+    surface(m, ctx.k(14, 8), ctx.k(9, 5), (u, v) => {
+      const a = u * TAU, b = v * Math.PI
+      return [Math.cos(a) * Math.sin(b) * 0.82, -Math.cos(b) * 0.88 + 0.08, Math.sin(a) * Math.sin(b) * 0.82]
+    }, {
+      loop: true, glass: true,
+      paint: () => m.skin(0.84, 1, 0.55).ink(mixc(pal.tip, [0.96, 0.97, 1], 0.65)).glow(pal.glow2, 0.48 * open * lit),
+    })
+  } else {
+    surface(m, nu, nv, (u, v) => {
+      const a = u * TAU, phi = v * Math.PI, k = bumpy(a, phi)
+      return [Math.cos(a) * Math.sin(phi) * k, -Math.cos(phi) * k * 1.08, Math.sin(a) * Math.sin(phi) * k]
+    }, {
+      loop: true,
+      paint: (u, v) => {
+        const bump = bumpy(u * TAU, v * Math.PI) - 0.92
+        m.skin(0.28, 0.62).ink(mixc(ripeTone(pal, ripe, v, 0.55), pal.rim, bump * 2.2), 0.6 + 0.4 * v).glow(pal.glow, bump * 1.5 * ripe * lit)
+      },
+    })
+  }
+  m.at()
+}
+
+export function buildLychee(ctx, m) {
+  ctx.fruited = true
+  const { rng, g, pal, height: H } = ctx
+  const plan = ctx.once('plan', r => r.weighted({ dome: 3, vase: 2.5, weeping: 2.2, multi: 2 }))
+  const r0 = clamp(H * g.girth, H * 0.028, H * 0.062), ripe = ripenessOf(ctx, 0.84), sz = clamp(g.fruitSize ?? 1, 0.55, 1.7)
+  const a0 = rng.range(0, TAU), G = new Grower(rng), boughs = [], twigs = []
+  const nT = plan === 'multi' ? 3 : 1, arms = clamp(Math.round(g.arms ?? 6), 4, 9)
+
+  for (let t = 0; t < nT; t++) {
+    const aT = a0 + t / nT * TAU, tr = G.limb([Math.cos(aT) * r0 * (nT > 1 ? 0.9 : 0), 0, Math.sin(aT) * r0 * (nT > 1 ? 0.9 : 0)], outDir(aT, nT > 1 ? 0.25 : 0.14), H * rng.range(0.38, 0.5), { r0: r0 * (nT > 1 ? 0.72 : 1.1), r1: r0 * 0.55, steps: 11, wander: 0.28, flare: 0.95, tip: false })
+    const top = tr.nodes[tr.nodes.length - 1], nb = Math.max(2, Math.round(arms / nT) + (nT > 1 ? 1 : 0))
+    for (let i = 0; i < nb; i++) {
+      const a = aT + (nT > 1 ? ((i / Math.max(1, nb - 1)) - 0.5) * 2.2 : i / nb * TAU) + rng.range(-0.22, 0.22), side = [-Math.sin(a), 0, Math.cos(a)]
+      const b = G.limb(top.p, outDir(a, plan === 'dome' ? 0.95 : 0.72), H * rng.range(0.38, 0.52), { r0: top.r * 0.66, r1: r0 * 0.2, steps: 9, wander: 0.28, bend: plan === 'weeping' ? [mul(side, -1), -1.25] : undefined, rise: 0.14, depth: 1, from: top, tip: true })
+      boughs.push(b)
+      for (let k = 0; k < 2; k++) {
+        const nd = G.at(b, mix(0.48, 0.92, k)), tw = G.limb(nd.p, outDir(a + (k ? 0.68 : -0.68), 1.05), H * rng.range(0.2, 0.34), { r0: nd.r * 0.62, r1: H * 0.004, steps: 6, wander: 0.28, depth: 2, from: nd, tip: true })
+        twigs.push(tw)
+      }
+    }
+  }
+  const sk = G.done()
+  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
+  groundRoots(ctx, m, sk)
+  barkLimbs(ctx, m, sk.limbs, { ribs: 5, dark: 0.85, glow: 0.12 })
+
+  // Glossy compound pinnate lychee leaf sprays at twig tips
+  const leafL = H * 0.08
+  for (const t of sk.tips) leafRosette(ctx, m, t.p, t.dir, ctx.count(6) + 4, leafL, leafL * 0.32, { flex: t.flex, ph: t.phase, curl: 0.42, glow: 0.14 })
+
+  // Heavy hanging panicle clusters of 4–6 pebbled lychees, some cracked open to glowing pearlescent jelly!
+  const want = clamp(Math.round((g.crop ?? 11) * Math.max(0.4, ctx.detail)), 4, 16)
+  const R0 = H * 0.025 * sz, placed = [], spots = []
+  for (const tw of twigs) {
+    const nd = tw.nodes[Math.max(1, Math.floor(tw.nodes.length * 0.82))]
+    if (nd.p[1] > H * 0.26) spots.push({ nd, limb: tw, score: rng.next() })
+  }
+  spots.sort((a, b) => b.score - a.score)
+  for (const { nd, limb } of spots) {
+    if (placed.length >= want) break
+    const count = rng.int(4, 6), r = R0 * rng.range(0.84, 1.16), attachP = mad(nd.p, DOWN, nd.r * 0.85)
+    const cen = add(attachP, [0, -r * 3.1, 0]), bound = r * 3.1
+    if (!fruitFits(cen, bound, placed, sk.limbs, H, { skipLimb: limb, skipP: attachP, skipR: nd.r * 2.5 + r * 1.5 })) continue
+    placed.push({ c: cen, r: bound })
+    const ph = rng.next()
+    hangFruit(m, attachP, DOWN, nd.flex, nd.phase, r * 6.4, Math.min(r * 1.6, H * 0.04), ph, () => {
+      const spineEnd = add(attachP, [0, -r * 3.6, 0])
+      sealedTube(m, [nd.p, attachP, spineEnd], { sides: 4, keepRoot: true, radius: () => r * 0.12, paint: () => m.skin(0.3, 0.45).ink(pal.stemAt(0.65)).glow() })
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.35) / count, a = k * GOLDEN + ph * 9, rad = r * (1.25 + 0.55 * Math.sin(t * Math.PI))
+        const spP = lerp(attachP, spineEnd, t), lc = add(spP, [Math.cos(a) * rad, -r * 0.9, Math.sin(a) * rad])
+        const lR = r * rng.range(0.86, 1.14)
+        sealedTube(m, [spP, add(lc, [0, lR * 0.72, 0])], { sides: 3, keepRoot: true, radius: () => r * 0.09, paint: () => m.skin(0.35, 0.45).ink(pal.stemAt(0.7)).glow() })
+        drawScaleLychee(ctx, m, lc, lR, clamp(ripe + (k % 2 ? 0.14 : -0.18), 0.2, 1), ph * 17 + k, attachP)
+      }
+    })
+  }
+  m.at()
+}
+
+// ---------------------------------------------------------------------------
+// 19. ORBITVINES (fruitpassionfruit) — striped-corona passionflowers & jelly-sac egg passionfruits
+// ---------------------------------------------------------------------------
+function drawPassionflower(ctx, m, o, dir, R, flex, ph) {
+  const { pal, lit } = ctx, f = safeFrame(o, dir)
+  sitFruit(m, o, dir, flex, ph, () => {
+    m.at(f, R).anchor(o, dir)
+    // Solid receptacle disc anchoring stalk, petals, corona and central column together
+    turned(m, [0, -0.06, 0], UP, 0.18, [[0, 0], [0.85, 0.25], [1, 0.55], [0, 0.75]], { sides: 6, paint: () => m.skin(0.5, 0.6).ink(pal.leafAt(0.45)).glow() })
+    // 10 pale reflexed petals backing the flower
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * TAU, out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)]
+      surface(m, 3, 4, (u, v) => {
+        const s = (u - 0.5) * 2, w = 0.24 * Math.sin(Math.PI * (0.1 + v * 0.88)) ** 0.7
+        return [out[0] * (0.04 + v * 0.98) + side[0] * s * w, 0.03 - v * v * 0.16, out[2] * (0.04 + v * 0.98) + side[2] * s * w]
+      }, {
+        thin: true,
+        paint: (u, v) => m.skin(0.8, 0.55).ink(mixc(pal.rim, pal.tip, 0.45 + 0.35 * v), 0.75 + 0.25 * v).glow(pal.glow, (1 - v) * 0.35 * lit),
+      })
+    }
+    // Iconic psychedelic flat halo of striped radiating corona filaments!
+    const nf = ctx.count(16) + 12
+    for (let i = 0; i < nf; i++) {
+      const a = i / nf * TAU, out = [Math.cos(a), 0, Math.sin(a)]
+      sealedTube(m, [[out[0] * 0.05, 0.04, out[2] * 0.05], [out[0] * 0.52, 0.14, out[2] * 0.52], [out[0] * 0.94, 0.08, out[2] * 0.94]], {
+        sides: 3, keepRoot: true, cap: 'point', radius: t => 0.032 * (1.1 - t * 0.75),
+        paint: t => {
+          const band = Math.sin(t * Math.PI * 3) ** 2
+          m.skin(0.75, 0.9, 0.3).ink(mixc(pal.throat, pal.disc, band)).glow(band > 0.5 ? pal.glow2 : pal.glow, (0.35 + 0.65 * band) * lit)
+        },
+      })
+    }
+    // Central elevated androgynophore column topped by 3 curved glowing club-stigmas!
+    sealedTube(m, [[0, 0, 0], [0, 0.44, 0]], { sides: 5, keepRoot: true, radius: () => 0.075, paint: t => m.skin(0.6, 0.75).ink(pal.leafAt(0.6)).glow(pal.glow, 0.4 * t * lit) })
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * TAU + 0.4, end = [Math.cos(a) * 0.36, 0.58, Math.sin(a) * 0.36]
+      sealedTube(m, [[0, 0.42, 0], [Math.cos(a) * 0.2, 0.58, Math.sin(a) * 0.2], end], { sides: 4, keepRoot: true, radius: () => 0.042, paint: () => m.skin(0.65, 0.85).ink(pal.throat).glow(pal.glow2, 0.75 * lit) })
+      turned(m, end, norm(sub(end, [0, 0.4, 0])), 0.09, CLOSED_BALL, { sides: 5, paint: () => m.skin(0.7, 0.95).ink(pal.tip).glow(pal.glow2, 0.95 * lit) })
+    }
+    m.at()
+  })
+}
+
+function drawPassionfruit(ctx, m, ripe, seed) {
+  const { pal, lit } = ctx, split = smooth(0.55, 1, ripe), nu = ctx.k(20, 10), nv = ctx.k(12, 6)
+  // Smooth glossy purple/gold egg that dimples/wrinkles slightly as it ripens and splits to reveal golden jelly sacs!
+  const wrink = (a, phi) => 1 + 0.035 * split * Math.sin(a * 9 + seed) * Math.sin(phi * 7) * Math.sin(phi)
+  if (split > 0.28) {
+    splitHull(m, nu, nv, 4, 8, {
+      openAngle: mix(0.5, 1.15, split), thick: 0.16, stretch: 1.18, shape: wrink,
+      paint: ({ zone, s, a }) => {
+        if (zone === 0) m.skin(0.35, 0.92, 0.22).ink(ripeTone(pal, ripe, s, 0.5 + 0.5 * Math.cos(a + seed)), 0.6 + 0.4 * s).glow(pal.glow, 0.1 * ripe * lit)
+        else if (zone === 1) m.skin(0.55, 0.55).ink(mixc(pal.rim, pal.tip, 0.7)).glow(pal.glow, 0.25 * lit)
+        else m.skin(0.7, 0.8).ink(mixc(pal.disc, pal.tip, 0.55)).glow(pal.glow2, 0.55 * split * lit)
+      },
+    })
+    // Packed translucent amber jelly sacs cradling dark shiny seeds seated on the inner wall of the open passionfruit!
+    const nSacs = ctx.count(14) + 10
+    for (let i = 0; i < nSacs; i++) {
+      const q = Math.sqrt((i + 0.35) / nSacs), a = i * GOLDEN + seed * 4, phi = q * 1.1, rIn = 0.84
+      const p = [Math.cos(a) * Math.sin(phi) * rIn, -Math.cos(phi) * rIn * 1.18, Math.sin(a) * Math.sin(phi) * rIn]
+      const dir = norm([-p[0] * 0.5, 0.9, -p[2] * 0.5])
+      // Dark seed inside the jelly sac (embedded into the inner cavity wall)
+      turned(m, mad(p, dir, -0.05), dir, 0.075, CLOSED_SEED, { sides: 4, paint: () => m.skin(0.2, 0.9).ink([0.04, 0.03, 0.04]).glow() })
+      // Glowing translucent amber jelly sac (`glass`) wrapping the seed
+      m.glass(true)
+      turned(m, mad(p, dir, -0.08), dir, 0.155, CLOSED_BALL, {
+        sides: 5, paint: v => m.skin(0.82, 1, 0.25).ink(mixc(pal.disc, pal.tip, 0.5 + 0.4 * v)).glow(pal.glow2, (0.55 + 0.45 * v) * split * lit),
+      })
+      m.glass(false)
+    }
+  } else {
+    surface(m, nu, nv, (u, v) => {
+      const a = u * TAU, phi = v * Math.PI, k = wrink(a, phi)
+      return [Math.cos(a) * Math.sin(phi) * k * 0.95, -Math.cos(phi) * k * 1.18, Math.sin(a) * Math.sin(phi) * k * 0.95]
+    }, {
+      loop: true,
+      paint: (u, v) => m.skin(0.35, 0.92, 0.22).ink(ripeTone(pal, ripe, v, 0.5 + 0.5 * Math.cos(u * TAU + seed)), 0.6 + 0.4 * v).glow(pal.glow, 0.14 * ripe * lit),
+    })
+  }
+}
+
+export function buildPassionfruit(ctx, m) {
+  ctx.fruited = true
+  const { rng, g, pal, height: H, lit } = ctx
+  const plan = ctx.once('plan', r => r.weighted({ arch: 3, spire: 2.5, curtain: 2.2, mound: 2.2 }))
+  const r0 = clamp(H * g.girth, H * 0.014, H * 0.034), ripe = ripenessOf(ctx, 0.82), sz = clamp(g.fruitSize ?? 1, 0.55, 1.7)
+  const a0 = rng.range(0, TAU), G = new Grower(rng), vines = []
+
+  if (plan === 'spire') {
+    for (let s = 0; s < 2; s++) {
+      const N = 22, pts = Array.from({ length: N + 1 }, (_, i) => {
+        const t = i / N, a = a0 + s * Math.PI + t * TAU * 2.2, rad = H * mix(0.18, 0.05, t)
+        return [Math.cos(a) * rad, t * H * 0.94, Math.sin(a) * rad]
+      })
+      vines.push(limbOf(G, pts, r0 * 1.05, r0 * 0.36, 0, null))
+    }
+  } else if (plan === 'mound') {
+    for (let i = 0; i < 5; i++) {
+      const a = a0 + i / 5 * TAU + rng.range(-0.25, 0.25), side = [-Math.sin(a), 0, Math.cos(a)]
+      vines.push(G.limb([Math.cos(a) * r0, 0, Math.sin(a) * r0], outDir(a, 0.55), H * rng.range(0.75, 1.08), { r0: r0 * 0.95, r1: r0 * 0.32, steps: 14, wander: 0.45, bend: [mul(side, -1), -1.55], depth: 0, tip: true }))
+    }
+  } else if (plan === 'curtain') {
+    const trunk = G.limb([0, 0, 0], outDir(a0, 0.15), H * 0.84, { r0: r0 * 1.4, r1: r0 * 0.65, steps: 12, wander: 0.35, flare: 0.9, tip: false })
+    const top = trunk.nodes[trunk.nodes.length - 1]
+    for (let i = 0; i < 6; i++) {
+      const a = a0 + i / 6 * TAU, side = [-Math.sin(a), 0, Math.cos(a)]
+      vines.push(G.limb(top.p, outDir(a, 0.65), H * rng.range(0.55, 0.78), { r0: top.r * 0.52, r1: r0 * 0.22, steps: 12, wander: 0.35, bend: [mul(side, -1), -2.0], depth: 1, from: top, tip: true }))
+    }
+  } else {
+    const span = H * 0.42, out = [Math.cos(a0), 0, Math.sin(a0)]
+    for (const s of [-1, 1]) {
+      const pts = curve([mul(out, s * span), add(mul(out, s * span * 0.94), [0, H * 0.54, 0]), add(mul(out, s * span * 0.3), [0, H * 0.92, 0]), [0, H * 0.9, 0]], 16)
+      const v = limbOf(G, pts, r0 * 1.15, r0 * 0.45, 0, null); vines.push(v)
+      for (let k = 0; k < 2; k++) {
+        const nd = G.at(v, mix(0.45, 0.85, k)), az = a0 + (k ? 1.15 : -1.15)
+        vines.push(G.limb(nd.p, outDir(az, 1.15), H * rng.range(0.32, 0.48), { r0: nd.r * 0.6, r1: r0 * 0.22, steps: 8, wander: 0.42, rise: -0.25, depth: 1, from: nd, tip: true }))
+      }
+    }
+  }
+  const sk = G.done()
+  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
+  groundRoots(ctx, m, sk)
+  barkLimbs(ctx, m, sk.limbs, { ribs: 5, dark: 0.8, glow: 0.18 })
+
+  // Glossy 3-lobed passionfruit leaves & blazing psychedelic passionflowers along the vines!
+  const leafSz = H * 0.13, placed = []
+  for (const v of vines) {
+    const step = Math.max(2, Math.floor(v.nodes.length / 5))
+    for (let j = 2; j < v.nodes.length; j += step) {
+      const nd = v.nodes[j], out = norm([nd.p[0] || 0.1, 0.72, nd.p[2] || 0.1]), side = perp(out)
+      m.bind(nd.flex, nd.phase)
+      lobedLeaf(ctx, m, safeFrame(mad(nd.p, out, nd.r * 0.35), norm(add(out, mul(side, j % 2 ? 0.5 : -0.5))), side), leafSz * rng.range(0.75, 1.15), { lobes: 3, depth: 0.56, cup: 0.18, glow: 0.22, ph: nd.phase + j * 0.1, pin: [nd.p, UP] })
+      // Coiled passionvine tendril (part = 0 stem)
+      if (j % 4 === 0) {
+        const tN = 14, raw = [], tL = H * 0.13; let tp = mad(nd.p, UP, nd.r * 0.6), td = norm(add(side, [0, 0.6, 0]))
+        for (let q = 0; q <= tN; q++) { raw.push(tp); tp = mad(tp, td, tL / tN) }
+        const tfs = frames(raw), tpts = tfs.map((f, q) => { const u = q / tN, aa = u * TAU * 4, tr = tL * 0.08 * smooth(0.25, 0.6, u); return add(f.o, add(mul(f.x, Math.cos(aa) * tr), mul(f.z, Math.sin(aa) * tr))) })
+        m.at(); sealedTube(m, tpts, { sides: 3, keepRoot: true, cap: 'point', radius: u => r0 * 0.14 * (1 - u * 0.6), paint: u => m.root(tpts[Math.round(u * tN)], UP, false).bind(nd.flex, nd.phase).flex(tL * 0.2, u, nd.phase).skin(0.6, 0.65).ink(pal.leafAt(0.45)).glow(pal.glow, u * 0.5 * lit) })
+      }
+      // Showstopper alien passionflower facing outward from upper vine nodes
+      if (j % 4 === 2 && nd.p[1] > H * 0.3 && fruitFits(mad(nd.p, out, H * 0.08), H * 0.08, placed, sk.limbs, H, { skipLimb: v, skipP: nd.p, skipR: nd.r * 2.5 + H * 0.08 })) {
+        const fR = H * 0.068, fP = mad(nd.p, out, nd.r * 0.9 + fR * 0.35)
+        placed.push({ c: fP, r: fR * 1.15 })
+        m.at(); sealedTube(m, [nd.p, fP], { sides: 4, keepRoot: true, radius: () => r0 * 0.18, paint: t => m.root(lerp(nd.p, fP, t), UP, false).bind(nd.flex, nd.phase).flex(0).skin(0.45, 0.5).ink(pal.leafAt(0.4)).glow() })
+        drawPassionflower(ctx, m, fP, out, fR, nd.flex, nd.phase + j * 0.13)
+      }
+    }
+  }
+
+  // Glossy hanging egg passionfruits, ripest split to show amber jelly sacs!
+  const want = clamp(Math.round((g.crop ?? 11) * Math.max(0.4, ctx.detail)), 4, 16)
+  const R0 = H * 0.046 * sz, spots = []
+  for (const v of vines) for (let j = 2; j < v.nodes.length - 1; j++) {
+    const nd = v.nodes[j]
+    if (nd.p[1] > H * 0.24) spots.push({ nd, limb: v, score: rng.next() })
+  }
+  spots.sort((a, b) => b.score - a.score)
+  let count = 0
+  for (const { nd, limb } of spots) {
+    if (count >= want) break
+    const r = R0 * rng.range(0.8, 1.18), sl = r * rng.range(0.85, 1.6), attachP = mad(nd.p, DOWN, nd.r * 0.85)
+    const c = add(attachP, [rng.range(-0.2, 0.2) * r, -(sl + r * 1.15), rng.range(-0.2, 0.2) * r])
+    if (!fruitFits(c, r * 1.45, placed, sk.limbs, H, { skipLimb: limb, skipP: attachP, skipR: nd.r * 2.5 + r })) continue
+    placed.push({ c, r: r * 1.45 }); count++
+    const ph = rng.next(), pRipe = clamp(ripe + rng.range(-0.22, 0.18), 0.2, 1)
+    const face = norm([c[0] || 0.2, 0.16, c[2] || 0.2])
+    hangFruit(m, attachP, DOWN, nd.flex, nd.phase, sl + r * 2.5, Math.min((sl + r * 2) * 0.28, H * 0.04), ph, () => {
+      const split = pRipe > 0.71, enter = add(c, [0, r * (split ? 0.85 : 1.0), 0])
+      sealedTube(m, [nd.p, attachP, enter], { sides: 4, keepRoot: true, radius: () => r * 0.11, paint: () => m.skin(0.35, 0.45).ink(pal.leafAt(0.45)).glow() })
+      calyxStar(ctx, m, add(c, [0, r * (split ? 0.92 : 1.12), 0]), UP, r * 0.45, { n: 3, spread: 0.92, len: 1.5, glow: 0.2 })
+      m.at(safeFrame(c, split ? face : UP), r).anchor(attachP, DOWN)
+      drawPassionfruit(ctx, m, pRipe, ph * 19)
+      m.at()
+      if (pRipe > 0.72) nectarDrop(ctx, m, add(c, [0, -r * 0.96, 0]), DOWN, r * 0.15 * smooth(0.72, 1, pRipe))
+    })
+  }
+  m.at()
+}
+
+// ---------------------------------------------------------------------------
+// 20. FIVEFINS (fruitstarfruit) — razor-sharp 5-winged translucent carambola stars with fibre-optic rims!
+// ---------------------------------------------------------------------------
+function drawStarfruit(ctx, m, ripe, seed) {
+  const { pal, lit } = ctx, split = smooth(0.65, 1, ripe), nu = ctx.k(40, 20), nv = ctx.k(14, 7)
+  // Internal blazing 5-pointed seed-star pith column visible right through the translucent carambola fins!
+  innerCore(ctx, m, -1.15, 1.35, 0.08, 0.55 + ripe * 0.45)
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * TAU + seed
+    for (let j = 0; j < 2; j++) {
+      const y = mix(-0.45, 0.45, j)
+      sealedTube(m, [[0, y, 0], [Math.cos(a) * 0.28, y, Math.sin(a) * 0.28]], { sides: 3, keepRoot: true, radius: () => 0.032, paint: () => m.skin(0.8, 0.9).ink(pal.tip).glow(pal.glow2, (0.5 + ripe * 0.5) * lit) })
+      turned(m, [Math.cos(a) * 0.22, y, Math.sin(a) * 0.22], [Math.cos(a), 0, Math.sin(a)], 0.095, CLOSED_SEED, {
+        sides: 4, paint: () => m.skin(0.75, 0.95).ink(pal.tip).glow(pal.glow2, (0.6 + ripe * 0.4) * lit),
+      })
+    }
+  }
+  // UNMISTAKABLE 5-WINGED STARFRUIT (CARAMBOLA): deep concave valleys, knife-sharp 5 glowing fibre-optic fins!
+  surface(m, nu, nv, (u, v) => {
+    const a = u * TAU, b = v * Math.PI, sb = Math.sin(b)
+    // Sharp 5-pointed star radial profile: narrow 0.32 core valleys flaring out to 1.18 razor star tips!
+    const star = Math.max(0, Math.cos(a * 5 + seed * 5)) ** 1.45
+    const r = (0.34 + 0.84 * star) * Math.max(0, sb) ** 0.78
+    return [Math.cos(a) * r, -Math.cos(b) * 1.48, Math.sin(a) * r]
+  }, {
+    loop: true, glass: true,
+    paint: (u, v) => {
+      const a = u * TAU, fin = Math.max(0, Math.cos(a * 5 + seed * 5)) ** 2.2
+      const edge = smooth(0.55, 0.98, fin), valley = smooth(0.15, 0, fin)
+      const col = mixc(ripeTone(pal, ripe, v, fin), pal.tip, edge * 0.65)
+      // Translucent waxy star-fins with intense fibre-optic glow along all 5 sharp fin-edges!
+      m.skin(0.82 - edge * 0.28, 0.98, 0.28).ink(col, 0.7 + 0.3 * fin).glow(edge > 0.35 ? pal.glow2 : pal.glow, clamp(edge * (0.45 + ripe * 0.55) + valley * split * 0.65) * lit)
+    },
+  })
+  if (split > 0.28) nectarDrop(ctx, m, [0, -1.44, 0], DOWN, 0.16 * split)
+}
+
+export function buildStarfruit(ctx, m) {
+  ctx.fruited = true
+  const { rng, g, pal, height: H } = ctx
+  const plan = ctx.once('plan', r => r.weighted({ umbrella: 3, tiered: 2.5, vase: 2.2, weeping: 2.2 }))
+  const r0 = clamp(H * g.girth, H * 0.024, H * 0.054), ripe = ripenessOf(ctx, 0.84), sz = clamp(g.fruitSize ?? 1, 0.55, 1.7)
+  const a0 = rng.range(0, TAU), G = new Grower(rng), boughs = [], twigs = []
+  const arms = clamp(Math.round(g.arms ?? 6), 4, 9)
+
+  const hT = H * (plan === 'tiered' ? 0.86 : plan === 'vase' ? 0.38 : 0.54)
+  const trunk = G.limb([0, 0, 0], outDir(a0, 0.14), hT, { r0: r0 * 1.12, r1: r0 * (plan === 'tiered' ? 0.22 : 0.6), steps: 12, wander: 0.24, flare: 0.95, tip: plan === 'tiered' })
+  const tiers = plan === 'tiered' ? 4 : 1
+  for (let j = 0; j < tiers; j++) {
+    const nd = plan === 'tiered' ? G.at(trunk, mix(0.36, 0.9, j / (tiers - 1))) : trunk.nodes[trunk.nodes.length - 1]
+    const n = plan === 'tiered' ? Math.max(3, Math.round(arms * mix(0.85, 0.45, j / tiers))) : arms
+    for (let i = 0; i < n; i++) {
+      const a = a0 + j * 1.1 + i / n * TAU + rng.range(-0.22, 0.22), side = [-Math.sin(a), 0, Math.cos(a)]
+      const L = H * (plan === 'tiered' ? mix(0.46, 0.22, j / tiers) : rng.range(0.42, 0.58))
+      const b = G.limb(nd.p, outDir(a, plan === 'vase' ? 0.72 : 1.18), L, { r0: nd.r * 0.62, r1: r0 * 0.16, steps: 9, wander: 0.26, bend: plan === 'weeping' ? [mul(side, -1), -1.35] : undefined, rise: plan === 'umbrella' ? -0.1 : 0.12, depth: 1, from: nd, tip: true })
+      boughs.push(b)
+      for (let k = 0; k < 2; k++) {
+        const q = G.at(b, mix(0.45, 0.88, k)), tw = G.limb(q.p, outDir(a + (k ? 0.7 : -0.7), 1.15), L * 0.42, { r0: q.r * 0.6, r1: H * 0.004, steps: 6, wander: 0.28, depth: 2, from: q, tip: true })
+        twigs.push(tw)
+      }
+    }
+  }
+  const sk = G.done()
+  for (const l of sk.limbs) for (const q of l.nodes) if (q.p[1] < H * 0.14 && q.t > 0.25) q.p = [q.p[0], H * 0.14, q.p[2]]
+  groundRoots(ctx, m, sk)
+  barkLimbs(ctx, m, sk.limbs, { ribs: 5, dark: 0.86, glow: 0.16 })
+
+  // Delicate pinnate starfruit foliage at twig tips
+  const leafL = H * 0.068
+  for (const t of sk.tips) leafRosette(ctx, m, t.p, t.dir, ctx.count(6) + 4, leafL, leafL * 0.36, { flex: t.flex, ph: t.phase, glow: 0.14 })
+
+  // Hanging glowing 5-winged starfruits beneath boughs & twigs (plus a few cauliflorous stars on upper trunk in vase plan!)
+  const want = clamp(Math.round((g.crop ?? 18) * Math.max(0.4, ctx.detail)), 6, 26)
+  const R0 = H * 0.038 * sz, placed = [], spots = []
+  for (const l of [...twigs, ...boughs]) for (let j = 2; j < l.nodes.length; j++) {
+    const nd = l.nodes[j]
+    if (nd.p[1] > H * 0.22) spots.push({ nd, limb: l, score: rng.next() })
+  }
+  spots.sort((a, b) => b.score - a.score)
+  for (const { nd, limb } of spots) {
+    if (placed.length >= want) break
+    const r = R0 * rng.range(0.78, 1.2), sl = r * rng.range(0.85, 1.75), attachP = mad(nd.p, DOWN, nd.r * 0.85)
+    const c = add(attachP, [rng.range(-0.2, 0.2) * r, -(sl + r * 1.4), rng.range(-0.2, 0.2) * r])
+    if (!fruitFits(c, r * 1.6, placed, sk.limbs, H, { skipLimb: limb, skipP: attachP, skipR: nd.r * 2.5 + r })) continue
+    placed.push({ c, r: r * 1.6 })
+    const ph = rng.next(), sRipe = clamp(ripe + rng.range(-0.22, 0.16), 0.18, 1)
+    const dirUp = norm(sub(attachP, c)), top = mad(c, dirUp, r * 1.32)
+    hangFruit(m, attachP, DOWN, nd.flex, nd.phase, sl + r * 3.1, Math.min((sl + r * 2.6) * 0.32, H * 0.042), ph, () => {
+      sealedTube(m, [nd.p, attachP, top], { sides: 4, keepRoot: true, radius: () => r * 0.09, paint: () => m.skin(0.35, 0.45).ink(pal.stemAt(0.68)).glow() })
+      m.at(safeFrame(c, dirUp), r).anchor(attachP, DOWN)
+      drawStarfruit(ctx, m, sRipe, ph * 17)
+      m.at()
+    })
+  }
+  m.at()
+}
