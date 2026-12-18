@@ -113,7 +113,7 @@ STEMS.pipes = (ctx, m, sk) => {
 function feather(ctx, m, pts, side, w, { amp, phase, bands, tip = true }) {
   const { pal } = ctx, fs = frames(pts), n = fs.length - 1, k = ctx.detail > 0.4 ? 12 : 6
   const col = t => blend(pal.discAt(0.3 + 0.6 * t), pal.rim, smooth(0.6, 1, Math.abs(Math.sin(t * bands * Math.PI))) * 0.6)
-  tube(m, pts, { sides: ctx.sides(4), radius: t => w(t) * 0.18 + 1e-4, cap: 'none', paint: t => m.flex(amp, t, phase).ink(col(t), 0.6 + 0.4 * t).skin(0.65, 0.5).glow() })
+  tube(m, pts, { sides: ctx.sides(4), radius: t => w(t) * 0.18 + 1e-4, cap: 'point', paint: t => m.flex(amp, t, phase).ink(col(t), 0.6 + 0.4 * t).skin(0.65, 0.5).glow() })
   // Pinnules: the vane edge is cut into a comb of teeth, each swept back towards the base, dark in the gaps between.
   const teeth = ctx.detail > 0.4 ? 12 : 5, nv = teeth * 3, tooth = v => Math.abs(Math.sin(v * teeth * Math.PI)) ** 0.6
   surface(m, 2, nv, (u, v) => { const f = fs[Math.min(n, Math.round(v * n))], s = u * 2 - 1, edge = Math.abs(s), off = edge * w(v) * (0.3 + 0.7 * tooth(v)); return add(add(f.o, mul(side, s * off)), mul(f.y, -edge * w(v) * (0.35 + 0.5 * tooth(v)))) }, { thin: true, paint: (u, v) => { const e = Math.abs(u * 2 - 1), t = tooth(v); m.flex(amp, v, phase).ink(blend(col(v), pal.thread, e * t * 0.5).map(c => c * (1 - e * (1 - t) * 0.5)), 0.5 + 0.5 * v).skin(0.85, 0.35).glow(pal.glow, e * t * smooth(0.5, 1, v) * 0.12 * ctx.lit) } })
