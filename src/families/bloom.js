@@ -199,17 +199,20 @@ defineFamily({
       const raised = !lily && (o.pad !== 'flat' || r.chance(0.4)), y = raised ? H * r.range(0.25, 0.7) * (1.2 - q * 0.5) : H * 0.012
       const P = { c: [c[0], y, c[2]], R, raised }; pads.push(P)
       if (raised) list.push(P.s = { from: [c[0] * 0.55, 0, c[2] * 0.55], to: [c[0], y - R * 0.02, c[2]], r0: sw * 1.1, r1: sw * 0.8, bow: [0, y * 0.1, 0] })
+      else P.runner = { from: [c[0] * 0.3, 0, c[2] * 0.3], to: [c[0], y - R * 0.02, c[2]], r0: sw * 0.9, r1: sw * 0.75, bow: [0, 0, 0] } // a pad on the ground still has its stalk
     }
-    const nf = r.int(1, lily ? 3 : 4)
+    const nf = r.int(1, lily ? 3 : 4), Rf = H * (lily ? 0.34 : 0.26) * (g.tipSize ?? 1)
     for (let i = 0; i < nf; i++) {
-      const a = a0 + 1.3 + i * 2.4, q = i ? r.range(0.25, 0.6) : r.range(0, 0.2), kind = i === 0 ? 'flower' : r.weighted(lily ? { flower: 2, bud: 1 } : { flower: 2, bud: 2, pod: 1 })
-      const top = [Math.cos(a) * q * W * (lily ? 0.6 : 1), H * (lily ? r.range(0.1, 0.22) : r.range(0.75, 1) * (i ? 0.85 : 1)), Math.sin(a) * q * W * (lily ? 0.6 : 1)]
+      // Flowers keep apart, so their petals never cut through each other's.
+      const a = a0 + 1.3 + i * 2.4, q = i ? r.range(0.25, 0.6) : r.range(0, 0.2), kind = i === 0 ? 'flower' : r.weighted(lily ? { flower: 2, bud: 1 } : { flower: 2, bud: 2, pod: 1 }), d = i ? Math.max(q * W * (lily ? 0.6 : 1), Rf * (lily ? 1.9 : 1.5)) : q * W * (lily ? 0.6 : 1)
+      const top = [Math.cos(a) * d, H * (lily ? r.range(0.1, 0.22) : r.range(0.75, 1) * (i ? 0.85 : 1)), Math.sin(a) * d]
       heads.push({ kind, s: { from: [top[0] * 0.5, 0, top[2] * 0.5], to: top, r0: sw * 1.2, r1: sw * 0.9, bow: [Math.cos(a) * H * 0.05, 0, Math.sin(a) * H * 0.05] } }); list.push(heads[i].s)
     }
-    const sk = stalks(r, list)
+    const sk = stalks(r, list); stalks(ctx.fork('runners').rng, pads.filter(P => P.runner).map(P => P.runner))
+    // Runners join the plant's own skeleton, so they bend by the same law, but draw their rhythm apart from the stalks.
+    for (const P of pads) if (P.runner) { P.s = P.runner; for (const n of P.s.limb.nodes) { n.flex = clamp(n.len / sk.length); n.t = n.flex } sk.limbs.push(P.s.limb) }
     stock.stem(ctx, m, sk)
     pads.forEach((P, i) => { const t = P.s?.limb.nodes.at(-1); m.bind(t ? t.flex : 0.05, t ? t.phase : i * 0.17).flex(0).glow(); pad(ctx.fork('pad' + i), m, P.c, P.R, o, i * 0.17, { tilt: P.raised ? [r.range(-0.15, 0.15), 1, r.range(-0.15, 0.15)] : [0, 1, 0] }) })
-    const Rf = H * (lily ? 0.34 : 0.26) * (g.tipSize ?? 1)
     heads.forEach((h, i) => {
       const t = h.s.limb.nodes.at(-1), d = h.s.limb.dir, c = ctx.fork('head' + i)
       m.bind(t.flex, t.phase).flex(0).glow()
