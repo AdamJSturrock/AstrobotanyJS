@@ -93,7 +93,7 @@ export function closedTube(m, pts, { radius = () => 0.04, sides = 10, section, f
     const j = Math.round(v * N), f = fs[j], a = u * TAU, k = R[j] * (section ? section(a, f.t) : 1)
     const c = Math.cos(a) * k, s = Math.sin(a) * k * flat
     return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
-  }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => paint(fs[Math.round(v * N)].t, u * TAU, p, n)) })
+  }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => { const f = fs[Math.round(v * N)]; paint(f.t, u * TAU, p, n, f.o) }) })
   // The last ring lies on the first: weld them so the loop has no seam.
   const last = base + N * sides
   for (let i = from; i < list.length; i++) if (list[i] >= last) list[i] -= N * sides
@@ -493,54 +493,64 @@ export function torusKnotPts(p, q, R, r, N, f) {
   return out
 }
 
-/** Draw a ribbed, living torus-knot vine with glowing spiral groove, sparse tendrils & leaves. */
-export function knotVine(ctx, m, pts, w, { ribs = 4, phase = 0, sway = 0.06, tendrils = 6, leaves = 6, leafO, bind = [0.4, 0.2] } = {}) {
-  const { rng, pal, lit } = ctx, N = pts.length, c = pts.reduce((a, b) => add(a, mul(b, 1 / N)), [0, 0, 0])
-  m.at().root(c, UP, true).bind(bind[0], bind[1])
+/**
+ * A ribbed, living torus-knot vine with a glowing spiral groove, sparse tendrils and leaves. A vine is a stem: each ring swells
+ * about its own centre and the knot bends with the plant, so the posts that hold it never slide along it. Light runs both ways
+ * round the loop from one point to the opposite one, so it has no seam. Tendrils are stems too; leaves are parts on the vine.
+ */
+export function knotVine(ctx, m, pts, w, { ribs = 4, phase = 0, tendrils = 6, leaves = 6, leafO, bind = [0.4, 0.2] } = {}) {
+  const { rng, pal, lit } = ctx, N = pts.length, c = pts.reduce((a, b) => add(a, mul(b, 1 / N)), [0, 0, 0]), loop = t => Math.abs(t - 0.5) * 2
+  m.at().bind(bind[0], bind[1])
   closedTube(m, pts, {
     sides: ctx.sides(12), keepRoot: true, twist: 2,
     radius: t => w * (1 + 0.14 * Math.sin(t * TAU * 9)),
     section: a => 1 + 0.14 * Math.cos(a * ribs),
-    paint: (t, a, p) => {
+    paint: (t, a, p, n, o) => {
       const groove = Math.max(0, -Math.cos(a * ribs)) ** 6
       const col = pal.stemAt(clamp(0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * TAU * 3))))
-      m.flex(sway, t, phase).skin(0.45, 0.65, 0.1).ink(ctx.mark(col, p, t), 0.72 + 0.28 * (1 - groove)).glow(pal.glow, clamp(groove * 0.92 + 0.08) * lit)
+      m.root(o, UP, false).flex(0, loop(t), phase).skin(0.45, 0.65, 0.1).ink(ctx.mark(col, p, t), 0.72 + 0.28 * (1 - groove)).glow(pal.glow, clamp(groove * 0.92 + 0.08) * lit)
     },
   })
   // Sparse outer-bend tendrils and leaves so the knot crossings stay razor clear.
-  const nT = ctx.count(tendrils)
+  const nT = ctx.count(tendrils), curls = []
   for (let i = 0; i < nT; i++) {
     const idx = Math.floor((i + 0.35) / nT * N) % N, p = pts[idx], out = norm(sub(p, c))
     const L = Math.min(p[1] * 0.72, w * rng.range(6, 12)); if (L < w * 2) continue
-    m.at().bind(bind[0], bind[1])
-    arm(ctx, m, mad(p, out, w * 0.8), norm(add(out, [0, rng.range(-0.2, 0.5), 0])), L, w * 0.24, {
+    m.at().bind(bind[0], bind[1]); const from = m.n, t0 = m.solid.length
+    const path = arm(ctx, m, mad(p, out, w * 0.5), norm(add(out, [0, rng.range(-0.2, 0.5), 0])), L, w * 0.24, {
       kind: i % 2 ? 'coil' : 'thread', phase: phase + idx / N, goal: norm(add(out, [0, -0.35, 0])), pull: 1.1, sway: 0.28,
     })
+    seal(m, t0); stemmed(m, from, path); curls.push(...path)
   }
+  // A leaf grows only where its blade keeps clear of every strand of the knot but the one it leaves.
   if (leafO && leaves > 0) {
     const nL = ctx.count(leaves)
     for (let i = 0; i < nL; i++) {
-      const idx = Math.floor((i + 0.7) / nL * N) % N, p = pts[idx], out = norm(sub(p, c))
-      const tan = norm(sub(pts[(idx + 1) % N], pts[(idx - 1 + N) % N])), y = norm(add(out, mul(tan, 0.45)))
-      const cr = cross(y, tan), z = len(cr) > 1e-4 ? norm(cr) : perp(y)
-      m.at().bind(bind[0], bind[1])
-      leaf(ctx, m, { o: mad(p, out, w * 0.7), y, z, x: cross(y, z) }, w * rng.range(3.6, 5.8), leafO, { phase: phase + idx / N, tone: rng.range(-0.1, 0.15) })
+      const idx = Math.floor((i + 0.7) / nL * N) % N, p = pts[idx], out = norm(sub(p, c)), L = w * rng.range(3.6, 5.8), tone = rng.range(-0.1, 0.15)
+      for (const sg of [1, -1]) {
+        const tan = norm(sub(pts[(idx + 1) % N], pts[(idx - 1 + N) % N])), y = norm(add(out, mul(tan, 0.45 * sg)))
+        const cr = cross(y, tan), z = len(cr) > 1e-4 ? norm(cr) : perp(y), x = cross(y, z), o = mad(p, out, w * 0.5)
+        const blade = []; for (let v = 0.3; v <= 1.15; v += 0.1) for (const k of [-0.25, 0, 0.25]) blade.push(add(o, add(mul(y, v * L), mul(x, k * L))))
+        if (!blade.every(b => pts.every((q, j) => Math.min(Math.abs(j - idx), N - Math.abs(j - idx)) < N * 0.03 || dist(b, q) > w * 1.8) && curls.every(q => dist(b, q) > w * 1.2))) continue
+        m.at().bind(bind[0], bind[1])
+        leaf(ctx, m, { o, y, z, x }, L, leafO, { phase: phase + idx / N, tone, stalk: 0.02 }); break
+      }
     }
   }
   m.at()
 }
 
-/** A clasping vine coil wrapping where a support stalk grabs a knot vine. */
+/** A clasping vine coil wrapping where a support stalk grabs a knot vine: a stem round the point it grips. */
 export function clasp(ctx, m, p, tan, r, bind = [0.3, 0.2]) {
-  const { pal, lit } = ctx, f = frame(p, tan), N = 22
+  const { pal } = ctx, f = frame(p, tan), N = 22
   const pts = Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N, a = t * TAU * 1.5
     return toWorld(f, [Math.cos(a) * r * 1.35, (t - 0.5) * r * 3.2, Math.sin(a) * r * 1.35])
   })
-  m.at().root(p, UP, true).bind(bind[0], bind[1])
+  m.at().root(p, UP, false).bind(bind[0], bind[1])
   tube(m, pts, {
-    keepRoot: true, sides: ctx.sides(6), cap: 'point', radius: t => r * 0.34 * (1 - Math.abs(t - 0.5) * 1.1),
-    paint: t => m.flex(0).skin(0.4, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow2, (0.3 + 0.5 * Math.sin(t * Math.PI)) * lit),
+    keepRoot: true, sides: ctx.sides(6), cap: 'point', radius: t => r * 0.34 * Math.sin(Math.PI * clamp(t)) ** 0.5,
+    paint: t => m.flex(0).skin(0.4, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow2, (0.3 + 0.5 * Math.sin(t * Math.PI)) * ctx.lit),
   })
 }
 

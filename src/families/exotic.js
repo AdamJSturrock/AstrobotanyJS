@@ -17,7 +17,7 @@ const UP = [0, 1, 0]
  * stem it branches from; it grows out of a point there, so no open end shows.
  */
 function stalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.45, ph = 0, dark = 1, ribs = 7, glow = 0.15, flare = 0.85, sides = 12, inside = 0 } = {}) {
-  const { pal, lit } = ctx, P = even(pts, Math.max(8, pts.length - 1)), fs = frames(P), N = P.length - 1, t0 = inside / (fs.length_ || 1)
+  const { pal, lit } = ctx, P = even(pts, Math.max(8, pts.length - 1)), fs = frames(P), N = P.length - 1, t0 = inside / (fs.length_ || 1), tri = m.solid.length
   m.at()
   tube(m, fs, {
     keepRoot: true, sides: ctx.sides(sides), cap: 'round',
@@ -28,6 +28,7 @@ function stalk(ctx, m, pts, r0, r1, { f0 = 0, f1 = 0.45, ph = 0, dark = 1, ribs 
       m.root(P[Math.min(N, Math.round(t * N))], UP, false).bind(f, ph).flex(0).skin(0.32, 0.55).ink(ctx.mark(c, p, t), ctx.ground(p)).glow(pal.glow, smooth(0.65, 1, t) * glow * lit)
     },
   })
+  seal(m, tri) // the foot, seen from below
 }
 
 /** Stock roots held as ground: each point grows up out of, and swells about, the earth under it, in order out from the foot.
@@ -371,10 +372,16 @@ defineFamily({
       for (let i = 0; i < pts.length; i++) { const s = dot(pts[i], dir); if (s > bs) { bs = s; best = i } }
       return { p: pts[best], tan: norm(sub(pts[(best + 1) % pts.length], pts[(best - 1 + pts.length) % pts.length])) }
     }
+    // A tie from a post to the knot: a stem round its path, closed inside both, that swings only in its middle.
+    const tie = (a, b, fB, ph, r, amp, sag = 0) => {
+      const path = even(curve([a, add(lerp(a, b, 0.5), [0, -sag, 0]), b], ctx.k(12, 6))), from = m.n
+      m.at().bind(fB, ph); tube(m, path, { keepRoot: true, sides: 6, cap: 'none', radius: t => r * Math.sqrt(smooth(0, 0.12, t) * smooth(1, 0.88, t)), paint: t => m.flex(amp, Math.sin(Math.PI * t), ph).skin(0.45, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow, 0.45 * lit) })
+      stemmed(m, from, path)
+    }
     const knotAt = (c, R, az, tilt, ph, bindF, vw) => {
       const f = uprightFrame(c, az, tilt), N = ctx.k(Math.min(220, (ko.p + ko.q) * 28), 64)
       const pts = torusKnotPts(ko.p, ko.q, R, R * ko.ratio, N, f)
-      knotVine(ctx.fork('kv' + Math.round(ph * 99)), m, pts, vw, { ribs: ko.ribs, phase: ph, sway: H * 0.04, tendrils: clamp(Math.round(g.tendrils * 0.6), 2, 10), leaves: 6, leafO: ko.leafO, bind: [bindF, ph] })
+      knotVine(ctx.fork('kv' + Math.round(ph * 99)), m, pts, vw, { ribs: ko.ribs, phase: ph, tendrils: clamp(Math.round(g.tendrils * 0.6), 2, 10), leaves: 6, leafO: ko.leafO, bind: [bindF, ph] })
       return pts
     }
 
@@ -390,7 +397,7 @@ defineFamily({
       for (let i = 0; i < 4; i++) {
         const s = i < 2 ? -1 : 1, a = (i % 2 ? 0.5 : -0.5) * 1.1, dir = norm(add(mul(X, s), [0, a, 0]))
         const k = grab(pts, dir), target = archPts[s < 0 ? 0 : 1][Math.round((i % 2 ? 0.72 : 0.42) * (archPts[0].length - 1))]
-        m.at().bind(0.28, i * 0.25); tube(m, [target, lerp(target, k.p, 0.5), k.p], { sides: 6, cap: 'none', radius: () => w * 0.42, paint: t => m.flex(H * 0.02, t, i * 0.25).skin(0.45, 0.6).ink(pal.stemAt(0.2 + t * 0.5)).glow(pal.glow, 0.4 * lit) })
+        tie(target, k.p, 0.28, i * 0.25, w * 0.42, H * 0.02)
         clasp(ctx, m, k.p, k.tan, w * 0.95, [0.28, 0.2])
       }
     } else if (plan === 'bridge') {
@@ -404,7 +411,7 @@ defineFamily({
       const k2 = knotAt(add(mul(X, -span * 0.26), [0, H * 0.32, 0]), span * 0.24, a0 + 1.1, -0.25, 0.65, 0.18, w * 0.62)
       for (const [knot, fB, tP] of [[k1, 0.3, 0.68], [k2, 0.18, 0.34]]) for (const s of [-1, 1]) {
         const g0 = grab(knot, mul(X, s)), anchor = posts[s < 0 ? 0 : 1][Math.round(tP * (posts[0].length - 1))]
-        m.at().bind(fB, s > 0 ? 0.2 : 0.7); tube(m, [anchor, add(lerp(anchor, g0.p, 0.5), [0, -H * 0.03, 0]), g0.p], { sides: 6, cap: 'none', radius: () => w * 0.42, paint: t => m.flex(H * 0.03, t, 0.2).skin(0.45, 0.6).ink(pal.stemAt(0.3 + t * 0.4)).glow(pal.glow, 0.5 * lit) })
+        tie(anchor, g0.p, fB, s > 0 ? 0.2 : 0.7, w * 0.42, H * 0.03, H * 0.03)
         clasp(ctx, m, g0.p, g0.tan, w * 0.85, [fB, 0.2])
       }
     } else if (plan === 'tower') {
