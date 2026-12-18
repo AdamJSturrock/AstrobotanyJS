@@ -61,7 +61,7 @@ Each plant carries a temperament as part of its genome:
 | --- | --- |
 | **Breathing, heartbeat, throb** | Stems swell as a wave climbs them, heads squeeze like a jellyfish, whole bodies knock twice and rest |
 | **Restless, rim wave** | Arms search by themselves; a wave runs round every rim like a crowd in a stadium |
-| **Shyness** | Parts flinch from a touch and flare, lean towards it, or pull the whole plant down into the ground |
+| **Touch** | A touched plant flinches: tips shrink, curl up, close or bristle, the trunk ducks away, or the whole plant sinks into the ground, and its light flares or goes dark. Bold ones lean in instead. Each snaps fast or wilts slowly and recovers in its own time; some pass the flinch along as a wave, feel your footsteps, or learn that you are harmless |
 | **Light** | Pulses run outwards along every stem, root and arm, as soft waves or darting sparks, in either direction; rims light in turn; lamps wink; veins glow under the skin |
 | **Float, wander, tumble, spin** | Plants without roots drift, bob and tilt, roll across the ground, or turn like rotors, with their arms trailing |
 | **Age and season** | A plant grows from a sprout in front of you, and opens, blooms, spores and closes through four seasons |

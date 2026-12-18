@@ -9,7 +9,8 @@ import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
 export const PARTS = { structure: ['form', 'stem', 'height'], crowns: ['tip'], cover: ['cover'], pigment: ['palette', 'hue'], skin: ['skin'], growth: ['growth', 'roots'], temper: [] }
-const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper', move: 'temper' }
+// Which part of a species each group of genes belongs to; a group not named here travels with the temperament.
+const GROUP = { shape: 'structure', tips: 'crowns', cover: 'cover', growth: 'growth', roots: 'growth', life: 'temper', light: 'temper', move: 'temper', touch: 'temper' }
 
 /** The genes a family uses: { name: { min, max, default, label, group } }. */
 export function genesOf(family) {
@@ -20,6 +21,10 @@ export function genesOf(family) {
 }
 // Temperament a family does not pin: most plants are still, some breathe, a few are worrying.
 const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, beat: r => r.chance(0.35) ? r.range(0.25, 0.9) : 0, tempo: r => r.range(0.12, 0.55), restless: r => r.chance(0.6) ? r.range(0.1, 0.9) : 0, shy: r => r.range(-0.6, 1), wave: r => r.chance(0.4) ? r.range(0.3, 1) : 0,
+  // Most plants flinch as they always did; some learn new ways, mostly gently.
+  whole: r => r.chance(0.3) ? r.range(0.15, 0.7) : 0, shrink: r => r.chance(0.75) ? 1 : r.range(0.2, 0.9), coil: r => r.chance(0.3) ? r.range(0.15, 0.7) : 0, shut: r => r.chance(0.25) ? r.range(0.2, 0.8) : 0,
+  duck: r => r.chance(0.8) ? 1 : r.range(0.3, 1), sink: r => r.chance(0.06) ? r.range(0.3, 1) : 0, bristle: r => r.chance(0.15) ? r.range(0.2, 0.7) : 0, flash: r => r.chance(0.7) ? 0.4 : r.range(-1, 1),
+  snap: r => r.range(0.35, 0.9), recover: r => r.chance(0.75) ? r.range(0.6, 3) : r.range(3, 12), ripple: r => r.chance(0.25) ? r.range(0.2, 0.8) : 0, sense: r => r.chance(0.2) ? r.range(0.6, 0.9) : r.range(0.35, 0.6), memory: r => r.chance(0.35) ? r.range(0.2, 0.8) : 0,
   run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, dots: r => r.chance(0.3) ? r.range(0.4, 1) : 0, signal: r => r.range(0.12, 0.7) * (r.chance(0.2) ? -1 : 1), train: r => r.range(1, 5), sharp: r => r.range(0, 1), throb: r => r.chance(0.2) ? r.range(0.3, 0.9) : 0, veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
 const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'])
 
@@ -40,7 +45,7 @@ export function resolve(partial = {}) {
 export function evolve(genome, seed, keep = []) {
   const p = { seed, family: genome.family, genes: {}, world: genome.world }, G = genesOf(FAMILIES.get(genome.family))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
-  for (const k in G) if (keep.includes(GROUP[G[k].group])) p.genes[k] = genome.genes[k]
+  for (const k in G) if (keep.includes(GROUP[G[k].group] ?? 'temper')) p.genes[k] = genome.genes[k]
   return resolve(p)
 }
 /** Nudge the numbers of a species. amount 0..1. */
