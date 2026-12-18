@@ -6,6 +6,7 @@ import { snaptrap } from '../parts/carnivore-trap.js'
 import { lunger } from '../parts/carnivore-lunge.js'
 import { lasher } from '../parts/carnivore-lash.js'
 import { groundmaw } from '../parts/carnivore-maw.js'
+import { swarmmouth } from '../parts/carnivore-swarm.js'
 
 const SKINS = { plain: 4, mottled: 3, spotted: 1, marbled: 2 }
 const DARK = ['Void bloom', 'Night orchid', 'Blood moon', 'Royal rot', 'Ultraviolet', 'Bruised plum', 'Deep lagoon', 'Toxic lime', 'Ink and milk', 'Cobalt fire', 'Ember reef', 'Copper dusk']
@@ -41,4 +42,12 @@ defineFamily({
   height: [0.4, 1.8], palettes: ['Dust lily', 'Sulphur vent', 'Copper dusk', 'Mango shade', 'Salt rose', 'Blood moon', 'Kelp forge', 'Hot spring', 'Ember reef', 'Royal rot', 'Pearl moth', 'Coral noon'], skins: { plain: 4, mottled: 3, marbled: 1 }, nouns: ['maw', 'pit', 'trapdoor', 'gape', 'well'],
   genes: { tipSize: [0.85, 1.2], ...TRAP, sink: [0.25, 0.4], whole: [0.2, 0.4], shrink: [0, 0.1], recover: [6, 14], sense: [0.75, 0.95], spark: [0.3, 0.8], throb: [0.2, 0.5], tempo: [0.3, 0.7], restless: [0.2, 0.5], breath: [0, 0], beat: [0, 0], wave: [0, 0], run: [0, 0.3], ring: [0.2, 0.7] },
   build: groundmaw,
+})
+
+defineFamily({
+  id: 'swarmmouth', name: 'Swarmmouths', habitat: 'meadow', echo: 'sea anemone beds and sundew lawns',
+  about: 'A cushion carpeted with small lipped mouths on short necks, lit inside. They open and close in waves that roll out from the middle, and when you walk near, a wave of shutting runs away from your feet.',
+  height: [0.15, 0.7], palettes: ['Coral noon', 'Salt rose', 'Toxic lime', 'Mango shade', 'Night orchid', 'Ember reef', 'Verdigris', 'Sea glass', 'Hot spring', 'Bruised plum', 'Ultraviolet', 'Copper dusk', 'Blood moon'], skins: { plain: 6, mottled: 1 }, nouns: ['mouths', 'swarm', 'chorus', 'mob', 'lawn'],
+  genes: { arms: [80, 200, 140, 'Mouths', 'shape'], spread: [0.3, 1], tipSize: [0.8, 1.25], ...TRAP, shut: [0.85, 1], snap: [0.6, 0.85], recover: [2, 5], ripple: [0.8, 1], sense: [0.85, 1], whole: [0, 0.1], shrink: [0.15, 0.35], beat: [0.55, 1], tempo: [0.25, 0.6], ring: [0.3, 0.8], run: [0, 0.4], spark: [0, 0.3], signal: [0.3, 0.7], breath: [0, 0.2], throb: [0, 0], restless: [0, 0], wave: [0, 0] },
+  build: swarmmouth,
 })
