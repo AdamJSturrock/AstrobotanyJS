@@ -13,7 +13,7 @@ select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); ba
 #fieldbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px; max-width: 100% }
 #fieldbar > button { padding: 7px 11px; background: var(--lift) } #fieldbar > button:hover { background: rgb(255 255 255 / .2) } #fieldbar .count { min-width: 300px }
 [data-mode=grow] #fieldbar, [data-mode=review] #fieldbar { display: none }
-[data-mode=field] :is(#edit, #dock, #dockslot, #bar, #label, #verdict, #shelf, #wall, #reviewbar, #open-edit, #open-dock) { display: none } [data-mode=field] { --right: 4px } [data-mode=field] #view { cursor: crosshair } [data-mode=field] #toprow { justify-content: flex-end }
+[data-mode=field] :is(#edit, #dock, #dockslot, #bar, #label, #shelf, #wall, #reviewbar, #open-edit, #open-dock) { display: none } [data-mode=field] { --right: 4px } [data-mode=field] #view { cursor: crosshair } [data-mode=field] #toprow { justify-content: flex-end }
 #guide { position: fixed; top: 12px; bottom: 12px; left: 12px; width: calc(var(--left) - 12px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 14px; z-index: 2 }
 #side { position: fixed; top: 12px; bottom: 12px; right: 12px; width: calc(var(--right) - 12px); display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 2 }
 #side > * { pointer-events: auto }
@@ -25,11 +25,11 @@ select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); ba
 .dock-actions button:hover { background: rgb(255 255 255 / .2) }
 .dock-actions button.primary { flex: 1 1 100%; background: var(--a); color: #14110f; font-weight: 650 }
 .dock-actions button.primary:hover { background: var(--c) }
-#dockslot:empty, #shelf:empty, #verdict:empty { display: none }
+#dockslot:empty, #shelf:empty { display: none }
 h1 { font: 600 20px/1.2 var(--serif) } .none { color: var(--dim); margin-top: 16px }
 .sheethead { display: none } #drawers { display: none } #open-tools { display: none }
 .switch, .seg { display: flex; background: rgb(0 0 0 / .28); border-radius: 8px; padding: 3px } .switch { margin: 10px 0 8px } .switch button { flex: 1; padding: 7px 0 } .seg button { padding: 6px 10px } .switch [aria-selected=true], .seg [aria-pressed=true] { background: var(--ink); color: #1c1917; font-weight: 600 }
-input[type=search], .why, .note { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgb(0 0 0 / .25) } ::placeholder { color: #a79e90 }
+input[type=search] { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgb(0 0 0 / .25) } ::placeholder { color: #a79e90 }
 .worldpick { margin: 0 0 8px } .worldpick select { width: 100% } .world { color: var(--dim); margin-top: 6px; line-height: 1.35 }
 
 /* Finding a family: search, sort, filter chips, groups that fold */
@@ -42,7 +42,6 @@ input[type=search], .why, .note { width: 100%; padding: 7px 10px; border-radius:
 .group h2 { margin: 12px 0 6px; font: inherit } .group h2 button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 4px 2px; font: italic 15px/1.25 var(--serif); color: var(--dim); text-align: left; white-space: normal } .group h2 button:hover { color: var(--ink); background: var(--lift) } .group h2 button::before { content: ''; flex: none; border: 4px solid transparent; border-left-color: currentColor; transition: transform .15s } .group h2 [aria-expanded=true]::before { transform: rotate(90deg) translateX(2px) } .group h2 .n { margin-left: auto; flex: none; padding: 2px 7px; border-radius: 9px; background: rgb(0 0 0 / .25); font: 14px/1.25 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums }
 .list > .families { margin-top: 10px }
 .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px } .families button { position: relative; padding: 0 0 6px; text-align: center; font-size: 14px; line-height: 1.2; background: rgb(0 0 0 / .18); overflow: hidden; white-space: normal } .families .pic { aspect-ratio: 72/84; margin-bottom: 4px; font-size: 20px } .families button:hover { background: var(--lift) } .families [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--b) } .families .nm { display: block; padding: 0 3px; overflow-wrap: anywhere }
-.tally { position: absolute; left: 4px; right: 4px; top: 4px; display: flex; height: 4px; border-radius: 2px; overflow: hidden } .tally b { flex-basis: 0 } .good { --v: var(--good) } .weak { --v: var(--weak) } .broken { --v: var(--broken) } .tally b { background: var(--v) }
 
 /* A picture over a lettered tile: until a picture is drawn the tile reads as a neat placeholder */
 .pic { position: relative; display: block; overflow: hidden; background: linear-gradient(160deg, hsl(var(--h, 30) 24% 31%), hsl(var(--h, 30) 18% 17%)) } .pic::before { content: attr(data-letters); position: absolute; inset: 0; display: grid; place-items: center; font: italic 600 1em/1 var(--serif); color: hsl(var(--h, 30) 45% 80% / .8) } .pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover } .pic.drawn::before { visibility: hidden }
@@ -60,8 +59,6 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 #north, #south { position: fixed; left: calc(var(--left) + 8px); right: calc(var(--right) + 8px); display: flex; flex-direction: column; gap: 10px; pointer-events: none } #north { top: 12px; z-index: 3 } #south { bottom: 12px; align-items: center; z-index: 2 } #north > *, #south > * { pointer-events: auto }
 #toprow { display: contents }
 #label { max-width: 380px; padding: 0 12px; pointer-events: none !important; text-shadow: 0 1px 12px rgb(0 0 0 / .45) } .latin { font: italic 28px/1.1 var(--serif) } .common { margin-top: 4px; font-size: 15px } .about { margin-top: 8px; color: var(--ink); opacity: .85; max-width: 38ch } .growing .latin { opacity: .6 }
-#verdict, .marks { display: flex; gap: 5px } #verdict { flex-wrap: wrap; align-items: center; align-self: flex-start; padding: 0 12px; pointer-events: auto; text-shadow: none } #verdict button, .marks button { padding: 6px 11px; background: rgb(20 17 15 / .74) } #verdict button:hover, .marks button:hover { background: rgb(20 17 15 / .95) } #verdict [aria-pressed=true], .marks [aria-pressed=true] { background: var(--v); color: #17130f; font-weight: 650 }
-#verdict .tomarks { background: none; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgb(0 0 0 / .6) } #verdict .tomarks:hover { color: var(--ink); background: none } #verdict .why { flex-basis: 100%; max-width: 300px; margin-top: 2px; background: rgb(20 17 15 / .82) }
 #tools { order: -1; position: relative; z-index: 2; display: flex; align-self: flex-start; max-width: 100%; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px }
 #tools .pick { display: inline-flex; align-items: center } #tools .pick > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 #tools .tool-toggles { display: contents }
@@ -72,9 +69,9 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 #shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; max-height: 118px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin } #shelf figure { position: relative; flex: none } #shelf img { display: block; width: 52px; height: 52px; border-radius: 8px } #shelf figure > button:first-child { padding: 0; display: block } #shelf .drop { display: none; position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; background: rgb(0 0 0 / .78); padding: 0 } #shelf .drop .ico { width: 12px; height: 12px } #shelf figure:hover .drop, #shelf figure:focus-within .drop { display: inline-flex }
 
 /* Review: cells follow the plants on the shelves; the stage keeps the shelves clear of every panel */
-#wall { position: fixed; inset: 0; overflow: hidden; touch-action: none } #wall article { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 6px; border-radius: 10px; cursor: pointer; outline: 0 } #wall article.on { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55) } #wall article[data-verdict=good] { box-shadow: inset 0 0 0 3px var(--good) } #wall article[data-verdict=weak] { box-shadow: inset 0 0 0 3px var(--weak) } #wall article[data-verdict=broken] { box-shadow: inset 0 0 0 3px var(--broken) } #wall article:not(.ready):not(.failed)::before { content: ''; position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--a); animation: bud 1.1s infinite alternate ease-in-out } @keyframes bud { from { transform: scale(.4); opacity: .4 } }
-#wall .name { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 1.25; text-shadow: 0 1px 4px rgb(0 0 0 / .8) } #wall .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #wall .kin { font-size: 14px; opacity: .85; text-shadow: 0 1px 4px rgb(0 0 0 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .marks { position: absolute; top: 6px; left: 6px; right: 6px; opacity: 0; transition: opacity .12s } .marks button { flex: 1; padding: 6px 2px; font-size: 14px } article.on .marks, article[data-verdict]:not([data-verdict='']) .marks, .marks:focus-within { opacity: 1 } #wall .why { position: absolute; top: 44px; left: 6px; right: 6px; width: auto; background: rgb(20 17 15 / .92) }
-[data-mode=review] :is(#edit, #bar, #label, #verdict, #shelf, #open-edit) { display: none }
+#wall { position: fixed; inset: 0; overflow: hidden; touch-action: none } #wall article { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 6px; border-radius: 10px; cursor: pointer; outline: 0 } #wall article.on { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55) } #wall article:not(.ready):not(.failed)::before { content: ''; position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--a); animation: bud 1.1s infinite alternate ease-in-out } @keyframes bud { from { transform: scale(.4); opacity: .4 } }
+#wall .name { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 1.25; text-shadow: 0 1px 4px rgb(0 0 0 / .8) } #wall .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #wall .kin { font-size: 14px; opacity: .85; text-shadow: 0 1px 4px rgb(0 0 0 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+[data-mode=review] :is(#edit, #bar, #label, #shelf, #open-edit) { display: none }
 [data-mode=review] { --right: 4px }
 [data-mode=review] #side { justify-content: flex-end; width: auto; max-width: 460px }
 [data-mode=review] #dock .dock-actions { flex-wrap: nowrap }
@@ -82,14 +79,39 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 [data-mode=grow] :is(#wall, #reviewbar) { display: none }
 #note { position: fixed; z-index: 9; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 8px; background: rgb(0 0 0 / .84); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s } #note.on { opacity: 1 }
 
-/* Your marks */
-#marks { width: min(640px, calc(100% - 24px)); max-height: min(84vh, 760px); margin: auto; padding: 0 0 16px; border: 1px solid var(--line); border-radius: 14px; background: rgb(30 26 23 / .98); color: var(--ink); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain } #marks::backdrop { background: rgb(0 0 0 / .5) }
-#marks > * { margin-left: 18px; margin-right: 18px } #marks header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 14px 18px 10px; background: rgb(30 26 23) } #marks h2 { font: 600 20px/1.2 var(--serif) } #marks .close, .sheethead .close { padding: 6px 12px; background: var(--lift) }
-#marks .hint { color: var(--dim); margin-bottom: 8px } .means { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px } .means li { padding-left: 14px; position: relative } .means li::before { content: ''; position: absolute; left: 0; top: .48em; width: 8px; height: 8px; border-radius: 50%; background: var(--v) }
-#marks .seg { display: inline-flex; flex-wrap: wrap } .marklist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; margin-bottom: 12px }
-.marklist li { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'badge name drop' 'badge kin drop' 'note note note'; gap: 2px 10px; align-items: center; padding: 10px; border-radius: 10px; background: rgb(0 0 0 / .25); border-left: 3px solid var(--v) }
-.marklist li > * { min-width: 0 }
-.marklist .badge { grid-area: badge; align-self: start; padding: 3px 9px; border-radius: 9px; background: var(--v); color: #17130f; font-size: 14px; font-weight: 650 } .marklist .name { grid-area: name; justify-self: start; max-width: 100%; padding: 0; overflow: hidden; text-overflow: ellipsis; font: italic 15px/1.3 var(--serif); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px } .marklist .name:hover { text-decoration-color: currentColor } .marklist .kin { grid-area: kin; color: var(--dim); font-size: 14px } .marklist .note { grid-area: note; margin-top: 6px } .marklist .drop { grid-area: drop; padding: 6px 10px; background: var(--lift); font-size: 14px }
+/* Modal dialogs (Export Studio) */
+.sheethead .close { padding: 6px 12px; background: var(--lift) }
+dialog:modal { overscroll-behavior: contain }
+dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); overflow: hidden; overscroll-behavior: contain }
+#export-dialog { width: min(600px, calc(100% - 24px)); max-height: min(86vh, 780px); max-height: min(86dvh, 780px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: rgb(28 24 21 / .98); color: var(--ink); overflow-y: auto; overflow-x: hidden }
+#export-dialog header { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; background: rgb(28 24 21); border-bottom: 1px solid var(--line) }
+#export-dialog h1 { font: 600 20px/1.2 var(--serif) }
+#export-dialog .exp-subhead { margin-top: 2px; font-size: 13px; color: var(--dim) }
+#export-dialog .close { padding: 6px 12px; min-height: 36px; background: var(--lift) } #export-dialog .close:hover { background: rgb(255 255 255 / .2) }
+.exp-form { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px }
+.exp-field { display: flex; flex-direction: column; gap: 6px }
+.exp-field label { font-size: 13px; font-weight: 600; color: var(--dim) }
+.exp-field select { width: 100%; min-height: 40px; padding: 8px 10px; font-size: max(1rem, 1em) }
+.exp-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: rgb(0 0 0 / .16) }
+.exp-group legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--dim) }
+.exp-radios { display: flex; flex-wrap: wrap; gap: 6px 14px }
+.exp-radio, .exp-check { display: inline-flex; align-items: center; gap: 7px; min-height: 30px }
+.exp-radio input, .exp-check input { accent-color: var(--a); width: 16px; height: 16px; flex: none; cursor: pointer }
+.exp-radio label, .exp-check label { cursor: pointer; font-size: 14px; line-height: 1.3 }
+.exp-sub { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--line) }
+.exp-sub-lbl { font-size: 12px; color: var(--dim) }
+.exp-status { padding: 8px 10px; border-radius: 8px; background: rgb(0 0 0 / .28); color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums }
+.exp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px }
+.exp-foot-right { display: flex; gap: 8px; margin-inline-start: auto }
+.exp-foot button { min-height: 40px; padding: 8px 14px; border-radius: 8px; font-weight: 600 }
+.exp-foot button.ghost { background: var(--lift) } .exp-foot button.ghost:hover { background: rgb(255 255 255 / .2) }
+.exp-foot button.primary { background: var(--a); color: #14110f; padding: 8px 20px } .exp-foot button.primary:hover { background: var(--c) }
+.exp-foot button:disabled { opacity: .6; cursor: wait }
+@media (max-width: 700px) {
+  #export-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom) }
+  .exp-radio, .exp-check { min-height: 44px }
+  .exp-foot button { min-height: 44px }
+}
 
 /* Compact desktop and landscape tablets (901-1180 px): narrower rails, 2-column family cards, wrapping review dock */
 @media (max-width: 1180px) {
@@ -103,9 +125,8 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 
 /* Coarse pointers on wider screens (touch laptops & landscape iPads): 44 px targets and visible review marks */
 @media (pointer: coarse) {
-  #bar > button, #reviewbar > button, #tools button, #tools select, .pop > summary, .seg button, .switch button, .row button, #verdict button, .marks button, .chips button, .found button, #drawers button, .dock-actions button, .dice, .close, .filters > summary, .group h2 button, .marklist .drop, summary, select, input[type=search], .why, .note { min-height: 44px }
+  #bar > button, #reviewbar > button, #tools button, #tools select, .pop > summary, .seg button, .switch button, .row button, .chips button, .found button, #drawers button, .dock-actions button, .dice, .close, .filters > summary, .group h2 button, summary, select, input[type=search] { min-height: 44px }
   .slider { grid-template-columns: 44px 84px 1fr 56px; min-height: 44px } .pin { width: 44px; height: 44px } .pin::before { width: 16px; height: 16px } input[type=range] { height: 36px } .num { min-height: 44px } .palettes button { height: 44px }
-  .marks { opacity: 1 } #wall .why { top: 56px }
   #shelf figure { display: inline-flex; align-items: center; background: var(--pane); border-radius: 10px; padding: 2px; gap: 2px }
   #shelf .drop { display: inline-flex; position: static; width: 44px; height: 44px; border-radius: 8px; background: none; color: var(--dim) }
   #shelf .drop .ico { width: 16px; height: 16px }
@@ -118,11 +139,10 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   :root { --left: 0px; --right: 0px }
   #side { display: contents }
   input[type=search], input[type=text], input[type=number], select { font-size: 16px }
-  #bar > button, #reviewbar > button, #reviewbar select, #tools button, #tools select, .pop > summary, .seg button, .switch button, .row button, #verdict button, .marks button, .chips button, .found button, #drawers button, .dock-actions button, #open-tools, #more-menu button, .dice, .close, .filters > summary, .group h2 button, .marklist .drop, .marklist .name, summary, select, input[type=search], .why, .note { min-height: 44px }
-  #bar > button, #reviewbar > button, #tools button, .seg button, .switch button, .row button, #verdict button, .chips button, .found button, #open-tools, .dice, .close { min-width: 44px }
+  #bar > button, #reviewbar > button, #reviewbar select, #tools button, #tools select, .pop > summary, .seg button, .switch button, .row button, .chips button, .found button, #drawers button, .dock-actions button, #open-tools, #more-menu button, .dice, .close, .filters > summary, .group h2 button, summary, select, input[type=search] { min-height: 44px }
+  #bar > button, #reviewbar > button, #tools button, .seg button, .switch button, .row button, .chips button, .found button, #open-tools, .dice, .close { min-width: 44px }
   .pin { width: 44px; height: 44px } .pin::before { width: 16px; height: 16px }
   .num { min-height: 44px } .palettes { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) } .palettes button { height: 44px }
-  .marks { opacity: 1 } #wall .why { top: 56px }
 
   /* Bottom-sheet drawers on phones (overridden to side drawers on portrait tablets and landscape phones below) */
   #guide, #edit, #dock { position: fixed; z-index: 5; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: min(62vh, 560px); height: min(62dvh, 560px); padding: 0 calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); border-radius: 16px 16px 0 0; border: 0; border-top: 1px solid var(--line); background: rgb(24 21 19 / .96); box-shadow: 0 -8px 30px rgb(0 0 0 / .4); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; transform: translateY(105%); visibility: hidden; transition: transform .26s ease, visibility 0s linear .26s }
@@ -139,7 +159,7 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   #dock .dock-actions button { width: 100%; justify-content: flex-start; padding: 10px 14px; min-height: 48px }
   #dock .dock-actions button.primary { flex: none }
 
-  /* Top bar: name on left, View menu button on right, verdict full-width below */
+  /* Top bar: name on left, View menu button on right */
   #north { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); gap: 6px; z-index: 4 }
   #toprow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none }
   #toprow > * { pointer-events: auto }
@@ -147,7 +167,6 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   #open-tools { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; padding: 0 12px; border-radius: 10px; background: var(--pane); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-weight: 600 }
   #open-tools[aria-expanded=true] { background: var(--ink); color: #1c1917 }
   #label { flex: 1; min-width: 0; padding: 0 2px; max-width: none } .latin { font-size: 20px; overflow-wrap: anywhere } .common { font-size: 14px } .about { display: none }
-  #verdict { padding: 0; align-self: stretch; gap: 4px } #verdict button { padding: 0 10px } #verdict .tomarks { padding: 0 6px } #verdict .why { max-width: none }
 
   /* Folded top bar: opens as a scrollable menu panel below the View button */
   #tools { order: 0; position: fixed; z-index: 7; top: calc(60px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); max-width: 420px; margin-left: auto; max-height: calc(100vh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; flex-direction: column; align-items: stretch; gap: 10px; padding: 0 14px 14px; border-radius: 14px; background: rgb(24 21 19 / .96); border: 1px solid var(--line); box-shadow: 0 12px 32px rgb(0 0 0 / .45); opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none; transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s }
@@ -181,7 +200,6 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   #shelf .drop { display: inline-flex; position: static; width: 44px; height: 44px; border-radius: 8px; background: none; color: var(--dim) }
   #shelf .drop .ico { width: 16px; height: 16px } #shelf .drop:hover { background: var(--lift); color: var(--ink) }
   #note { top: calc(60px + env(safe-area-inset-top)) }
-  #marks { width: 100%; max-width: 100%; max-height: 88vh; max-height: 88dvh; margin: auto 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0 }
 }
 
 /* Narrow phone sliders (<= 700 px) and phone landscape side drawers: full-width slider on its own row */
@@ -223,7 +241,6 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
   #north { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px }
   #toprow { display: contents }
   #label { order: 1; flex: 1 1 120px; min-width: 0 } #label .common { display: none } .latin { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  #verdict { order: 2; flex: 0 1 auto; align-self: center } #verdict .why { max-width: 280px }
   #open-tools { order: 3; margin-left: auto }
   #south { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px }
   #shelf { flex: 1 0 100%; max-height: 56px }
@@ -232,8 +249,8 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 }
 
 #shelf { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none } #shelf figure { position: relative; flex: none } #shelf img { display: block; width: 52px; height: 52px; border-radius: 8px } #shelf button { padding: 0 } #shelf .drop { display: none; position: absolute; inset: auto 0 0; font-size: 11px; background: rgb(0 0 0 / .72); border-radius: 0 0 8px 8px; padding: 2px 0 } #shelf figure:hover .drop, #shelf figure:focus-within .drop { display: block }
-#wall { position: fixed; inset: 0 0 0 var(--left); overflow: hidden; touch-action: none } #wall article { position: absolute; left: calc(-1 * var(--left)); top: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 6px; border-radius: 10px; cursor: pointer; outline: 0 } #wall article.on { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55) } #wall article[data-verdict=good] { box-shadow: inset 0 0 0 3px var(--good) } #wall article[data-verdict=weak] { box-shadow: inset 0 0 0 3px var(--weak) } #wall article[data-verdict=broken] { box-shadow: inset 0 0 0 3px var(--broken) } #wall article:not(.ready):not(.failed)::before { content: ''; position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--a); animation: bud 1.1s infinite alternate ease-in-out } @keyframes bud { from { transform: scale(.4); opacity: .4 } }
-#wall .name { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; line-height: 1.25; text-shadow: 0 1px 4px rgb(0 0 0 / .8) } #wall .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #wall .kin { font-size: 12px; opacity: .8; text-shadow: 0 1px 4px rgb(0 0 0 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .marks { position: absolute; top: 8px; left: 8px; right: 8px; opacity: 0; transition: opacity .12s } .marks button { flex: 1; padding: 5px 0; font-size: 12px } article.on .marks, article[data-verdict]:not([data-verdict='']) .marks, .marks:focus-within { opacity: 1 } .why { position: absolute; top: 42px; left: 8px; right: 8px; width: auto; background: rgb(20 17 15 / .9) }
+#wall { position: fixed; inset: 0 0 0 var(--left); overflow: hidden; touch-action: none } #wall article { position: absolute; left: calc(-1 * var(--left)); top: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 6px; border-radius: 10px; cursor: pointer; outline: 0 } #wall article.on { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55) } #wall article:not(.ready):not(.failed)::before { content: ''; position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--a); animation: bud 1.1s infinite alternate ease-in-out } @keyframes bud { from { transform: scale(.4); opacity: .4 } }
+#wall .name { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; line-height: 1.25; text-shadow: 0 1px 4px rgb(0 0 0 / .8) } #wall .name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #wall .kin { font-size: 12px; opacity: .8; text-shadow: 0 1px 4px rgb(0 0 0 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 [data-mode=review] :is(#edit, #bar, #label, #shelf) { display: none } [data-mode=review] { --right: 4px } [data-mode=grow] :is(#wall, #reviewbar) { display: none }
 #note { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); padding: 8px 14px; border-radius: 8px; background: rgb(0 0 0 / .78); opacity: 0; pointer-events: none; transition: opacity .2s } #note.on { opacity: 1 }
 @media (max-width: 1180px) { :root { --left: 248px; --right: 264px } .about { display: none } .latin { font-size: 22px } .slider { grid-template-columns: 14px 74px 1fr 42px } .parts { grid-template-columns: repeat(4, 1fr) } .keys { display: none } }
