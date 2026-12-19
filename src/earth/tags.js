@@ -7,6 +7,7 @@ import { BIO_ATLAS_TAGS } from '../families/bio-atlas.js'
 import { SUPER_ATLAS_TAGS } from '../families/super-atlas.js'
 import { FUR_ATLAS_TAGS } from '../families/fur-atlas.js'
 import { COSMIC_ATLAS_TAGS } from '../families/cosmic-atlas.js'
+import { SURREAL_ATLAS_TAGS } from '../families/surreal-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -665,6 +666,9 @@ export const FAMILY_TAGS = {
 
   // Cosmic, Magma & Glitch-Space Atlas (20 families)
   ...COSMIC_ATLAS_TAGS,
+
+  // Alchemical, Musical & Architectural Surrealism Atlas (20 families)
+  ...SURREAL_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
