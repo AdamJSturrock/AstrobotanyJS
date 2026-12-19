@@ -10,6 +10,7 @@ import { COSMIC_ATLAS_TAGS } from '../families/cosmic-atlas.js'
 import { SURREAL_ATLAS_TAGS } from '../families/surreal-atlas.js'
 import { ABYSSAL_ATLAS_TAGS } from '../families/abyssal-atlas.js'
 import { KINETIC_ATLAS_TAGS } from '../families/kinetic-atlas.js'
+import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -677,6 +678,9 @@ export const FAMILY_TAGS = {
 
   // Kinetic, Clockwork & Impossible-Geometry Atlas (20 families)
   ...KINETIC_ATLAS_TAGS,
+
+  // Sci-Fi Cinema & TV Inspired Flora Atlas (24 families)
+  ...SCIFI_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
