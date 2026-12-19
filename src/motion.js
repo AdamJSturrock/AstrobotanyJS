@@ -197,8 +197,7 @@ export function sway(p, flex, phase0, amp, along, phase, t, height, env = AIR, w
     out[0] += a * (dx * s1 - dz * whip); out[1] += a * lift; out[2] += a * (dz * s1 + dx * whip)
     // Arms that search: each on its own slow, never quite repeating loop, whatever the weather.
     const c = amp * pow(along, 1.2) * (who.restless + stir) * 0.55, u = t * 0.83 + ph * 3, v = along * 3.1, k = amp * pow(along, 1.2) * who.wave * crest(phase, t, who) * 0.6
-    out[0] += c * sin(u - v) * cos(t * 0.31 + ph); out[1] += c * 0.7 * sin(u * 0.77 - v * 1.3 + ph * 2); out[2] += c * cos(u * 1.13 - v) * cos(t * 0.27 + ph * 1.6)
-    for (let i = 0; i < 3; i++) out[i] += axis[i] * k
+    out[0] += c * sin(u - v) * cos(t * 0.31 + ph); out[1] += c * 0.7 * sin(u * 0.77 - v * 1.3 + ph * 2) + k; out[2] += c * cos(u * 1.13 - v) * cos(t * 0.27 + ph * 1.6)
   }
   return out
 }

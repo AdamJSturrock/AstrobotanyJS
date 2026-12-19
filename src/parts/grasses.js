@@ -167,11 +167,11 @@ export function buildSporeplume(ctx, m) {
     const L = H * sLen * rng.range(0.6, 1.05)
     const tip = grassRibbon(ctx, m, [Math.cos(a) * r, 0, Math.sin(a) * r], a, L, H * 0.048, { arch: sp * 0.72, droop: 0.42, glowTip: 0.72, ph })
     if (i % 2 === 0) {
-      m.at().bind(0.42, ph)
+      m.at().bind(0.35, ph)
       for (let k = 0; k < 3; k++) {
         const sa = a + k * 2.1, d = norm([Math.cos(sa) * 0.6, 0.8, Math.sin(sa) * 0.6])
         turned(m, tip, d, H * 0.022, PROFILES.ball, {
-          sides: 5, paint: () => m.flex(L * 0.35, 1, ph).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, 0.85 * lit),
+          sides: 5, paint: () => m.flex(L * 0.35 * 0.35, 1, ph).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, 0.85 * lit),
         })
       }
     }
@@ -193,8 +193,8 @@ export function buildVelvetsward(ctx, m) {
   })
   const n = ctx.count(75) + 35
   for (let i = 0; i < n; i++) {
-    const a = i * GOLDEN + rng.range(-0.2, 0.2), q = Math.sqrt((i + 0.5) / n), rr = R * 0.92 * q
-    const y0 = Math.cos(Math.asin(Math.min(0.98, q))) * moundH * 0.88
+    const a = i * GOLDEN + rng.range(-0.2, 0.2), q = Math.sqrt((i + 0.5) / n), rr = R * 0.9 * q
+    const y0 = Math.max(0, Math.cos(Math.asin(Math.min(0.98, q))) * moundH * 0.68)
     const L = H * sLen * mix(0.68, 0.34, q) * rng.range(0.75, 1.2)
     grassRibbon(ctx, m, [Math.cos(a) * rr, y0, Math.sin(a) * rr], a + rng.range(-0.4, 0.4), L, L * 0.16, {
       arch: 0.42, droop: 0.28, glowTip: 0.55, ph: i * 0.04, sides: 2,
@@ -272,12 +272,12 @@ export function buildStargrass(ctx, m) {
     m.at()
     tube(m, pts, {
       sides: 5, keepRoot: true, cap: 'point', radius: t => H * 0.014 * (1.2 - t * 0.7),
-      paint: t => { const q = pts[Math.round(t * N)]; m.root(q, UP, false).bind(t * 0.65, ph).flex(L * 0.42, t, ph).skin(0.7, 0.72).ink(pal.leafAt(0.2 + t * 0.55)).glow(pal.glow, t * 0.4 * lit) },
+      paint: t => { const q = pts[Math.round(t * N)]; m.root(q, UP, false).bind(t * 0.65, ph).flex(0).skin(0.7, 0.72).ink(pal.leafAt(0.2 + t * 0.55)).glow(pal.glow, t * 0.4 * lit) },
     })
     for (let w = 1; w <= 3; w++) {
-      const q = pts[Math.round(w / 3.4 * N)]
+      const tw = w / 3.4, q = pts[Math.round(tw * N)]
       for (let b = 0; b < 5; b++) {
-        grassRibbon(ctx, m, q, a + b / 5 * TAU + w, L * 0.22, L * 0.036, { arch: 0.95, droop: 0.15, glowTip: 0.78, flex: 0.55, ph: ph + w * 0.1, sides: 2 })
+        grassRibbon(ctx, m, q, a + b / 5 * TAU + w, L * 0.22, L * 0.036, { arch: 0.95, droop: 0.15, glowTip: 0.78, flex: tw * 0.65, ph, sides: 2 })
       }
     }
   }
@@ -293,10 +293,10 @@ export function buildFenplume(ctx, m) {
     const L = H * sLen * rng.range(0.58, 1.06)
     const tip = grassRibbon(ctx, m, [Math.cos(a) * r, 0, Math.sin(a) * r], a, L, H * 0.036, { arch: sp * 0.55, droop: 0.32, glowTip: 0.45, ph, sides: 2 })
     if (i < n * 0.65) {
-      m.at().bind(0.45, ph)
+      m.at().bind(0.35, ph)
       turned(m, tip, UP, H * 0.055 * rng.range(0.75, 1.25), PROFILES.ball, {
         sides: 6, glass: true,
-        paint: v => m.flex(L * 0.35, 1, ph).skin(0.9, 0.85, 0.25).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
+        paint: v => m.flex(L * 0.35 * 0.35, 1, ph).skin(0.9, 0.85, 0.25).ink(pal.tip).glow(pal.glow2, (0.55 + 0.45 * v) * lit),
       })
     }
   }

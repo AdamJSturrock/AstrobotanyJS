@@ -2,6 +2,9 @@
 // read from its echo text, habitat and anatomy. A family may answer to several subtypes.
 // Families with no cousin on Earth carry only alien-only subtype tags (see NO_EARTH_FAMILIES).
 import { LEAF_SUBTYPES } from './taxonomy.js'
+import { BLOOM_ATLAS_TAGS } from '../families/bloom-atlas.js'
+import { BIO_ATLAS_TAGS } from '../families/bio-atlas.js'
+import { SUPER_ATLAS_TAGS } from '../families/super-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -646,6 +649,14 @@ export const FAMILY_TAGS = {
   columbinespur: ['poppies', 'lilies'],
   foxglovetower: ['spikes', 'bell-flowers'],
 
+  // Parametric Flower Engine Atlas (40 families)
+  ...BLOOM_ATLAS_TAGS,
+
+  // Space-Colonization & Differential-Growth Atlas (30 families)
+  ...BIO_ATLAS_TAGS,
+
+  // 3D Gielis Superformula & Colony Recipe Atlas (30 families)
+  ...SUPER_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

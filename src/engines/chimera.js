@@ -164,7 +164,17 @@ function inferSlots(f) {
   if (/rung|bridge|web|grid|trellis|ladder/.test(txt)) boost('cover', 'rungs', 6)
   if (/whorl|frill|ruffle|pleat/.test(txt)) boost('cover', 'whorls', 5)
   if (/scale|shingle|armour|bark/.test(txt)) boost('cover', 'scaleblades', 5)
-  if (/fur|hair|silk|velvet|felt|fuzz|cilia/.test(txt)) boost('cover', 'cilia', 6)
+  if (/fur|pelt|fleece|wool|yeti|angora|mohair|plush|shag|alpaca|mane|caterpillar|velvet/.test(txt)) { boost('cover', 'fur', 14); boost('stem', 'shaggy', 6) }
+  else if (/hair|silk|felt|fuzz|cilia/.test(txt)) boost('cover', 'cilia', 6)
+  if (/feather|peacock|moth|plume|quill/.test(txt)) { boost('cover', 'fur', 8); boost('tip', 'plume', 10); boost('growth', 'plumes', 8) }
+  if (/brain|coral|ruffle|lichen|gill|fold|lettuce/.test(txt)) { boost('cover', 'frills', 12); boost('cover', 'stackedDiscs', 8) }
+  if (/radiolaria|urchin|geode|diatom|ammonite|superform/.test(txt)) { boost('cover', 'ballStalks', 10); boost('tip', 'starburst', 8) }
+  if (/tensegr|cable|orrery|gear|clock|astrolabe|gothic|cathedral|pendulum/.test(txt)) { boost('cover', 'rungs', 8); boost('tip', 'armillary', 10) }
+  if (/ribcage|spine|vertebra|skull|bone|fang|tooth|marrow/.test(txt)) { boost('stem', 'ribbed', 8); boost('cover', 'spines', 7) }
+  if (/accretion|quasar|pulsar|wormhole|nebula|supernova/.test(txt)) { boost('tip', 'singularity', 12); boost('tip', 'orbit', 10) }
+  if (/soap|minimal|enneper|catenoid|gyroid|mobius|klein|stained|tiffany|alembic|condenser|hourglass/.test(txt)) { boost('stem', 'glass', 10); dials.iridescence = Math.max(dials.iridescence ?? 0, 0.7) }
+  if (/ferro|magnet|chrome|mercury|metallic|plasma|lightning|chladni|fresnel/.test(txt)) { boost('cover', 'spines', 8); dials.iridescence = Math.max(dials.iridescence ?? 0, 0.65); dials.wet = Math.max(dials.wet ?? 0, 0.5) }
+  if (/ctenophore|comb|siphon|spiritwillow|seaspirit|woodsprite/.test(txt)) { boost('cover', 'curtain', 10); boost('cover', 'cilia', 8); dials.iridescence = Math.max(dials.iridescence ?? 0, 0.6) }
 
   // Organ / head cues
   if (/lantern|lamp|bell|dome|jelly|bulb|candle|glow/.test(txt)) boost('tip', 'lantern', 6)

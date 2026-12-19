@@ -296,7 +296,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
         p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
       })
       p.addAssign(swayNode(p, bind, skin.w, height, reach.mul(effAge).mul(ampScale), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
-      p.addAssign(axis.mul(bind.z.mul(reach).mul(effAge).mul(ampScale)).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
+      p.y.addAssign(bind.z.mul(reach).mul(effAge).mul(ampScale).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
       if (touchy) {
         // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
         const T = local(world.touch.xyz), rest = positionGeometry, hr = rest.xz.length(), swing = bind.z.mul(reach).mul(felt.x), high = hr.mul(0.6).add(height.mul(0.02)), al = skin.w.max(1e-4)

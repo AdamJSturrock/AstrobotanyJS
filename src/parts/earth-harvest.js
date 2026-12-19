@@ -57,26 +57,26 @@ function orchardCanopy(ctx, m, { arms = 5, spread = 0.72, leafW = 0.08, leafL = 
 }
 
 function hangCustomFruit(ctx, m, anchor, R, kindOrDraw, stalkL = R * 0.85, ph = 0) {
-  const { pal } = ctx, c = add(anchor.p, [0, -(stalkL + R), 0])
+  const { pal } = ctx, c = add(anchor.p, [0, -(stalkL + R), 0]), bPh = anchor.phase ?? 0
   if (c[1] < R * 0.35) return
-  m.at().bind(anchor.flex ?? 0.5, ph)
+  m.at().bind(anchor.flex ?? 0.5, bPh)
   tube(m, [anchor.p, lerp(anchor.p, c, 0.5), add(c, [0, R * 0.65, 0])], {
     sides: 4, cap: 'round', radius: () => Math.max(0.005, R * 0.09),
-    paint: () => m.flex(stalkL * 0.3, 0.5, ph).skin(0.3, 0.5).ink(pal.stemAt(0.5)).glow(),
+    paint: () => m.flex(0).skin(0.3, 0.5).ink(pal.stemAt(0.5)).glow(),
   })
-  m.at(frame(c, UP), R).bind(anchor.flex ?? 0.5, ph)
+  m.at(frame(c, UP), R).bind(anchor.flex ?? 0.5, bPh).flex(0)
   if (typeof kindOrDraw === 'string') FRUIT_BODIES[kindOrDraw](ctx, m, clamp(ctx.g.ripeness ?? 0.78, 0.2, 1), ph * 17)
   else kindOrDraw(ctx, m, ph)
   m.at()
 }
 
-function broadleafRosette(ctx, m, center, n, L, W, { tilt0 = 0.55, tilt1 = 1.25, curl = 0.25, glow = 0.3 } = {}) {
+function broadleafRosette(ctx, m, center, n, L, W, { tilt0 = 0.55, tilt1 = 1.25, curl = 0.25, glow = 0.3, flex = 0.15, ph = null } = {}) {
   const { rng, pal, lit } = ctx, a0 = rng.range(0, TAU)
   for (let i = 0; i < n; i++) {
     const q = i / Math.max(1, n - 1), a = a0 + i * GOLDEN, tilt = mix(tilt0, tilt1, q)
     const dir = norm([Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)])
-    const f = frame(center, dir), ll = L * rng.range(0.8, 1.15), ww = W * rng.range(0.82, 1.15)
-    m.at(f, 1).bind(0.15, i * 0.08)
+    const f = frame(center, dir), ll = L * rng.range(0.8, 1.15), ww = W * rng.range(0.82, 1.15), lp = ph ?? i * 0.08
+    m.at(f, 1).bind(flex, lp)
     surface(m, 4, ctx.k(8, 4), (u, v) => {
       const s = (u - 0.5) * 2, env = Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.62
       return [s * ww * 0.5 * env, v * ll, -v * v * ll * curl + Math.abs(s) * ww * 0.12]
@@ -84,7 +84,7 @@ function broadleafRosette(ctx, m, center, n, L, W, { tilt0 = 0.55, tilt1 = 1.25,
       thin: true,
       paint: (u, v) => {
         const vein = Math.abs(u - 0.5) < 0.12 ? 1 : 0
-        m.flex(ll * 0.16, v, i * 0.08).skin(0.62, 0.68).ink(pal.leafAt(0.18 + v * 0.58), 0.56 + 0.44 * v).glow(pal.glow, (vein * 0.35 + smooth(0.75, 1, v) * glow) * lit)
+        m.flex(ll * 0.14, v, lp).skin(0.62, 0.68).ink(pal.leafAt(0.18 + v * 0.58), 0.56 + 0.44 * v).glow(pal.glow, (vein * 0.35 + smooth(0.75, 1, v) * glow) * lit)
       },
     })
   }
@@ -260,9 +260,9 @@ export function buildRhubarb(ctx, m) {
     m.at()
     tube(m, pts, {
       sides: 7, keepRoot: true, cap: 'round', radius: t => H * 0.036 * mix(1.25, 0.75, t),
-      paint: t => { const q = pts[Math.min(2, Math.round(t * 2))]; m.root(q, UP, false).bind(t * 0.35, ph).flex(L * 0.18, t, ph).skin(0.65, 0.85).ink(pal.discAt(0.35 + t * 0.5)).glow(pal.glow2, (0.3 + t * 0.45) * lit) },
+      paint: t => { const q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.35, ph).flex(0).skin(0.65, 0.85).ink(pal.discAt(0.35 + t * 0.5)).glow(pal.glow2, (0.3 + t * 0.45) * lit) },
     })
-    broadleafRosette(ctx, m, top, 1, H * 0.36, H * 0.34, { tilt0: 0.95, tilt1: 1.15, curl: 0.35, glow: 0.35 })
+    broadleafRosette(ctx, m, top, 1, H * 0.36, H * 0.34, { tilt0: 0.95, tilt1: 1.15, curl: 0.35, glow: 0.35, flex: 0.35, ph })
   }
   m.at()
 }
@@ -304,14 +304,14 @@ export function buildOkra(ctx, m) {
     const t = mix(0.22, 0.92, i / n), a = i * GOLDEN, p = [0, stalkH * t, 0]
     const dir = norm([Math.cos(a) * 0.55, 0.85, Math.sin(a) * 0.55])
     const hornPts = [p, mad(p, dir, H * 0.12), mad(mad(p, dir, H * 0.12), UP, H * 0.12)]
-    m.at().bind(t * 0.25, i * 0.1)
+    m.at().bind(t * 0.25, 0)
     tube(m, hornPts, {
       sides: 5, cap: 'point', radius: u => H * 0.032 * (1 - u * 0.88) * Math.sin(Math.PI * clamp(0.12 + u * 0.84)) ** 0.45,
       section: ang => 1 + 0.18 * Math.cos(ang * 5),
-      paint: (u, ang) => m.skin(0.55, 0.78).ink(pal.leafAt(0.3 + u * 0.6)).glow(pal.glow, (Math.max(0, Math.cos(ang * 5)) ** 4 * 0.6 + u * u * 0.5) * lit),
+      paint: (u, ang) => m.flex(0).skin(0.55, 0.78).ink(pal.leafAt(0.3 + u * 0.6)).glow(pal.glow, (Math.max(0, Math.cos(ang * 5)) ** 4 * 0.6 + u * u * 0.5) * lit),
     })
   }
-  broadleafRosette(ctx, m, [0, stalkH * 0.45, 0], 6, H * 0.34, H * 0.22, { tilt0: 0.65, tilt1: 1.15 })
+  broadleafRosette(ctx, m, [0, stalkH * 0.45, 0], 6, H * 0.34, H * 0.22, { tilt0: 0.65, tilt1: 1.15, flex: 0.11, ph: 0 })
   m.at()
 }
 
@@ -331,15 +331,17 @@ export function buildFennel(ctx, m) {
     const a = i * GOLDEN, L = H * 0.78 * sLen * rng.range(0.75, 1.08)
     const tip = [Math.cos(a) * H * 0.18, bulbR * 1.4 + L, Math.sin(a) * H * 0.18]
     m.at()
-    tube(m, [[0, bulbR * 1.2, 0], [Math.cos(a) * H * 0.08, bulbR * 1.3 + L * 0.5, Math.sin(a) * H * 0.08], tip], {
+    const fPts = [[0, bulbR * 1.15, 0], [Math.cos(a) * H * 0.08, bulbR * 1.3 + L * 0.5, Math.sin(a) * H * 0.08], tip]
+    tube(m, fPts, {
       sides: 5, keepRoot: true, cap: 'round', radius: t => H * 0.02 * (1.2 - t * 0.65),
-      paint: t => m.root(tip, UP, false).bind(t * 0.35, i * 0.1).flex(L * 0.2, t, i * 0.1).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.5)).glow(),
+      paint: t => { const q = t < 0.5 ? lerp(fPts[0], fPts[1], t * 2) : lerp(fPts[1], fPts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.35, i * 0.1).flex(0).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.5)).glow() },
     })
-    // Golden glowing umbel florets at summit
+    // Golden glowing umbel florets on rays at summit
     m.at().bind(0.35, i * 0.1)
     for (let k = 0; k < 7; k++) {
       const ua = k / 7 * TAU, uTip = add(tip, [Math.cos(ua) * H * 0.08, H * 0.06, Math.sin(ua) * H * 0.08])
-      turned(m, uTip, UP, H * 0.025, PROFILES.ball, { sides: 5, paint: () => m.flex(L * 0.2, 1, i * 0.1).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, 0.85 * lit) })
+      tube(m, [tip, uTip], { sides: 3, cap: 'none', radius: () => H * 0.006, paint: () => m.flex(0).skin(0.5, 0.65).ink(pal.leafAt(0.45)).glow() })
+      turned(m, uTip, UP, H * 0.025, PROFILES.ball, { sides: 5, paint: () => m.flex(0).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, 0.85 * lit) })
     }
   }
   m.at()
@@ -357,11 +359,12 @@ export function buildTaro(ctx, m) {
     const a = i * GOLDEN, L = H * 0.72 * sLen * rng.range(0.72, 1.08), out = [Math.cos(a), 0, Math.sin(a)]
     const top = add(mul(out, L * 0.48), [0, L * 0.86, 0])
     m.at()
-    tube(m, [[0, H * 0.1, 0], add(mul(out, L * 0.2), [0, L * 0.52, 0]), top], {
+    const tPts = [[0, H * 0.1, 0], add(mul(out, L * 0.2), [0, L * 0.52, 0]), top]
+    tube(m, tPts, {
       sides: 6, keepRoot: true, cap: 'round', radius: t => H * 0.028 * (1.2 - t * 0.55),
-      paint: t => m.root(top, UP, false).bind(t * 0.32, i * 0.12).flex(L * 0.18, t, i * 0.12).skin(0.55, 0.7).ink(pal.leafAt(0.18 + t * 0.4)).glow(),
+      paint: t => { const q = t < 0.5 ? lerp(tPts[0], tPts[1], t * 2) : lerp(tPts[1], tPts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.32, i * 0.12).flex(0).skin(0.55, 0.7).ink(pal.leafAt(0.18 + t * 0.4)).glow() },
     })
-    broadleafRosette(ctx, m, top, 1, H * 0.46, H * 0.38, { tilt0: 0.85, tilt1: 1.15, curl: 0.38, glow: 0.55 })
+    broadleafRosette(ctx, m, top, 1, H * 0.46, H * 0.38, { tilt0: 0.85, tilt1: 1.15, curl: 0.38, glow: 0.55, flex: 0.32, ph: i * 0.12 })
   }
   m.at()
 }
@@ -379,10 +382,10 @@ export function buildLotusroot(ctx, m) {
     // Upright stalks lifting chalice lotus pads
     const top = [p0[0] * 1.4, H * 0.88 * sLen * rng.range(0.75, 1.05), p0[2] * 1.4]
     m.at()
-    tube(m, [p0, lerp(p0, top, 0.5), top], { sides: 5, keepRoot: true, cap: 'round', radius: () => H * 0.02, paint: t => m.root(top, UP, false).bind(t * 0.35, s * 0.2).flex(H * 0.18, t, s * 0.2).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.4)).glow() })
+    tube(m, [p0, lerp(p0, top, 0.5), top], { sides: 5, keepRoot: true, cap: 'round', radius: () => H * 0.02, paint: t => m.root(lerp(p0, top, t), UP, false).bind(t * 0.35, s * 0.2).flex(0).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.4)).glow() })
     m.at().bind(0.35, s * 0.2)
     turned(m, top, UP, H * 0.22, [[0, 0], [0.55, 0.04], [1, 0.14], [0.92, 0.22], [0.35, 0.08], [0, 0.06]], {
-      sides: ctx.sides(12), paint: v => m.flex(H * 0.18, 1, s * 0.2).skin(0.68, 0.82).ink(pal.discAt(0.25 + v * 0.65)).glow(pal.glow2, smooth(0.55, 1, v) * 0.65 * lit),
+      sides: ctx.sides(12), paint: v => m.flex(0).skin(0.68, 0.82).ink(pal.discAt(0.25 + v * 0.65)).glow(pal.glow2, smooth(0.55, 1, v) * 0.65 * lit),
     })
   }
   m.at()

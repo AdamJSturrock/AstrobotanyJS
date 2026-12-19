@@ -35,14 +35,14 @@ export function buildLavender(ctx, m) {
     const L = H * sLen * rng.range(0.65, 1.06), lean = mix(0.08, 0.45, r / Math.max(0.01, rad))
     const pts = [[Math.cos(a) * r, 0, Math.sin(a) * r], [Math.cos(a) * (r + L * lean * 0.4), L * 0.52, Math.sin(a) * (r + L * lean * 0.4)], [Math.cos(a) * (r + L * lean), L, Math.sin(a) * (r + L * lean)]]
     m.at()
-    tube(m, pts, { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.012 * (1.2 - t * 0.5), paint: t => m.root(pts[1], UP, false).bind(t * 0.45, ph).flex(L * 0.25, t, ph).skin(0.5, 0.55).ink(pal.leafAt(0.22 + t * 0.35)).glow() })
+    tube(m, pts, { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.012 * (1.2 - t * 0.5), paint: t => { const q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.45, ph).flex(0).skin(0.5, 0.55).ink(pal.leafAt(0.22 + t * 0.35)).glow() } })
     // Tiered glowing violet flower whorls along upper third
     for (let w = 0; w < 5; w++) {
       const t = mix(0.64, 0.98, w / 4), q = lerp(pts[1], pts[2], clamp((t - 0.52) / 0.48))
-      m.at().bind(0.45, ph)
+      m.at().bind(t * 0.45, ph)
       for (let k = 0; k < 4; k++) {
         const wa = a + k * 1.57 + w * 0.7, d = norm([Math.cos(wa), 0.5, Math.sin(wa)])
-        turned(m, q, d, H * 0.028 * (1.15 - w * 0.1), PROFILES.ball, { sides: 4, paint: v => m.flex(L * 0.25, t, ph).skin(0.7, 0.85).ink(pal.discAt(0.4 + v * 0.55)).glow(pal.glow2, (0.45 + v * 0.5) * lit) })
+        turned(m, q, d, H * 0.028 * (1.15 - w * 0.1), PROFILES.ball, { sides: 4, paint: v => m.flex(0).skin(0.7, 0.85).ink(pal.discAt(0.4 + v * 0.55)).glow(pal.glow2, (0.45 + v * 0.5) * lit) })
       }
     }
   }
@@ -58,7 +58,7 @@ export function buildRosemary(ctx, m) {
     const out = [Math.cos(a), 0, Math.sin(a)]
     const pts = [[0, 0, 0], add(mul(out, L * 0.22), [0, L * 0.5, 0]), add(mul(out, L * 0.45), [0, L * 0.96, 0])]
     m.at()
-    tube(m, pts, { sides: 5, keepRoot: true, cap: 'round', radius: t => H * 0.02 * (1.2 - t * 0.65), paint: t => m.root(pts[1], UP, false).bind(t * 0.35, ph).flex(L * 0.18, t, ph).skin(0.35, 0.5).ink(pal.stemAt(0.2 + t * 0.4)).glow() })
+    tube(m, pts, { sides: 5, keepRoot: true, cap: 'round', radius: t => H * 0.02 * (1.2 - t * 0.65), paint: t => { const q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.35, ph).flex(0).skin(0.35, 0.5).ink(pal.stemAt(0.2 + t * 0.4)).glow() } })
     for (let k = 1; k <= 7; k++) {
       const t = k / 7.5, q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2)
       for (let j = 0; j < 4; j++) {
@@ -79,7 +79,7 @@ export function buildBasil(ctx, m) {
     const top = [Math.cos(a) * L * 0.32, L, Math.sin(a) * L * 0.32]
     const pts = [[0, 0, 0], [Math.cos(a) * L * 0.15, L * 0.52, Math.sin(a) * L * 0.15], top]
     m.at()
-    tube(m, pts, { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.022 * (1.15 - t * 0.5), paint: t => m.root(pts[1], UP, false).bind(t * 0.3, ph).flex(L * 0.16, t, ph).skin(0.55, 0.72).ink(pal.leafAt(0.2 + t * 0.4)).glow() })
+    tube(m, pts, { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.022 * (1.15 - t * 0.5), paint: t => { const q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.3, ph).flex(0).skin(0.55, 0.72).ink(pal.leafAt(0.2 + t * 0.4)).glow() } })
     for (let k = 1; k <= 4; k++) {
       const t = k / 4.5, q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2)
       const la = a + (k % 2 ? Math.PI * 0.5 : 0)
@@ -152,12 +152,15 @@ export function buildPeppervine(ctx, m) {
   for (let i = 4; i < N; i += 3) {
     const p = pts[i], a = i * GOLDEN
     smallLeaf(ctx, m, p, norm([Math.cos(a), 0.35, Math.sin(a)]), H * 0.2, H * 0.14, i / N * 0.3, i * 0.1, 0.3)
-    // Hanging peppercorn spike beaded with glowing orbs
-    m.at().bind(i / N * 0.3, i * 0.1)
+    // Hanging peppercorn spike beaded with glowing orbs on a central hanging stem
+    const spikeTop = add(p, [Math.cos(a + 2.2) * H * 0.03, -H * 0.02, Math.sin(a + 2.2) * H * 0.03])
+    const spikeBot = add(spikeTop, [0, -H * 0.2, 0])
+    if (spikeBot[1] < H * 0.03) continue
+    m.at().bind(i / N * 0.3, 0)
+    tube(m, [p, spikeTop, spikeBot], { sides: 3, cap: 'round', radius: () => H * 0.006, paint: () => m.flex(0).skin(0.4, 0.55).ink(pal.stemAt(0.3)).glow() })
     for (let k = 0; k < 6; k++) {
-      const q = add(p, [Math.cos(a + 2.2) * H * 0.05, -H * (0.04 + k * 0.036), Math.sin(a + 2.2) * H * 0.05])
-      if (q[1] < H * 0.03) continue
-      turned(m, q, DOWN, H * 0.018, PROFILES.ball, { sides: 4, paint: v => m.flex(H * 0.05, k / 6, i * 0.1).skin(0.55, 0.9).ink(k % 2 ? pal.discAt(0.7) : pal.stemAt(0.2)).glow(pal.glow2, (k % 2 ? 0.85 : 0.25) * lit) })
+      const q = lerp(spikeTop, spikeBot, k / 5)
+      turned(m, q, DOWN, H * 0.018, PROFILES.ball, { sides: 4, paint: v => m.flex(0).skin(0.55, 0.9).ink(k % 2 ? pal.discAt(0.7) : pal.stemAt(0.2)).glow(pal.glow2, (k % 2 ? 0.85 : 0.25) * lit) })
     }
   }
   m.at()
@@ -172,14 +175,14 @@ export function buildWheat(ctx, m) {
     const L = H * sLen * rng.range(0.68, 1.06), lean = mix(0.1, 0.38, r / Math.max(0.01, rad))
     const p0 = [Math.cos(a) * r, 0, Math.sin(a) * r], p1 = [Math.cos(a) * (r + L * lean * 0.45), L * 0.55, Math.sin(a) * (r + L * lean * 0.45)], p2 = [Math.cos(a) * (r + L * lean), L * 0.96, Math.sin(a) * (r + L * lean)]
     m.at()
-    tube(m, [p0, p1, p2], { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.01 * (1.2 - t * 0.45), paint: t => m.root(p1, UP, false).bind(t * 0.45, ph).flex(L * 0.25, t, ph).skin(0.45, 0.6).ink(pal.leafAt(0.35 + t * 0.45)).glow() })
+    tube(m, [p0, p1, p2], { sides: 4, keepRoot: true, cap: 'round', radius: t => H * 0.01 * (1.2 - t * 0.45), paint: t => { const q = t < 0.5 ? lerp(p0, p1, t * 2) : lerp(p1, p2, (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.45, ph).flex(0).skin(0.45, 0.6).ink(pal.leafAt(0.35 + t * 0.45)).glow() } })
     // Braided wheat ear + luminous awns
     const dir = norm(sub(p2, p1))
-    m.at().bind(0.45, ph)
     for (let k = 0; k < 6; k++) {
-      const q = mad(p2, dir, -H * 0.03 * k), ka = a + k * Math.PI
+      const tk = clamp(1 - k * 0.04, 0.7, 1), q = mad(p2, dir, -H * 0.03 * k), ka = a + k * Math.PI
       const gd = norm(add(dir, [Math.cos(ka) * 0.45, 0.15, Math.sin(ka) * 0.45]))
-      turned(m, q, gd, H * 0.022, PROFILES.ball, { sides: 4, paint: v => m.flex(L * 0.25, 1, ph).skin(0.55, 0.8).ink(pal.tip).glow(pal.glow, (0.35 + v * 0.55) * lit) })
+      m.at().bind(tk * 0.45, ph)
+      turned(m, q, gd, H * 0.022, PROFILES.ball, { sides: 4, paint: v => m.flex(0).skin(0.55, 0.8).ink(pal.tip).glow(pal.glow, (0.35 + v * 0.55) * lit) })
     }
   }
   m.at()
@@ -194,11 +197,11 @@ export function buildRice(ctx, m) {
     const out = [Math.cos(a), 0, Math.sin(a)]
     const pts = [[out[0] * r, 0, out[2] * r], [out[0] * (r + L * 0.16), L * 0.65, out[2] * (r + L * 0.16)], [out[0] * (r + L * 0.44), L * 0.92, out[2] * (r + L * 0.44)], [out[0] * (r + L * 0.66), L * 0.62, out[2] * (r + L * 0.66)]]
     m.at()
-    tube(m, pts, { sides: 4, keepRoot: true, cap: 'point', radius: t => H * 0.009 * (1.2 - t * 0.6), paint: t => m.root(pts[1], UP, false).bind(t * 0.55, ph).flex(L * 0.3, t, ph).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.55)).glow() })
-    m.at().bind(0.55, ph)
+    tube(m, pts, { sides: 4, keepRoot: true, cap: 'point', radius: t => H * 0.009 * (1.2 - t * 0.6), paint: t => { const f = t * 3, j = Math.min(2, Math.floor(f)), q = lerp(pts[j], pts[j + 1], f - j); m.root(q, UP, false).bind(t * 0.55, ph).flex(0).skin(0.55, 0.65).ink(pal.leafAt(0.25 + t * 0.55)).glow() } })
     for (let k = 0; k < 6; k++) {
-      const q = lerp(pts[2], pts[3], k / 5)
-      turned(m, q, DOWN, H * 0.02, PROFILES.ball, { sides: 4, glass: true, paint: v => m.flex(L * 0.3, 1, ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, (0.45 + v * 0.5) * lit) })
+      const u = k / 5, q = lerp(pts[2], pts[3], u), tk = mix(0.67, 1, u)
+      m.at().bind(tk * 0.55, ph)
+      turned(m, q, DOWN, H * 0.02, PROFILES.ball, { sides: 4, glass: true, paint: v => m.flex(H * 0.03, v, ph).skin(0.8, 0.95).ink(pal.tip).glow(pal.glow2, (0.45 + v * 0.5) * lit) })
     }
   }
   m.at()
@@ -214,10 +217,12 @@ export function buildHops(ctx, m) {
   for (let i = 3; i < N; i += 2) {
     const p = pts[i], a = i * GOLDEN
     smallLeaf(ctx, m, p, norm([Math.cos(a), 0.3, Math.sin(a)]), H * 0.2, H * 0.16, i / N * 0.35, i * 0.09, 0.28)
-    // Papery overlapping-scale translucent hop strobile cone
-    m.at().bind(i / N * 0.35, i * 0.09)
-    turned(m, add(p, [Math.cos(a + 2) * H * 0.06, -H * 0.04, Math.sin(a + 2) * H * 0.06]), DOWN, H * 0.052, [[0, 0], [0.65, 0.35], [1, 0.9], [0.82, 1.55], [0.42, 2.05], [0, 2.3]], {
-      sides: 6, glass: true, paint: v => m.flex(H * 0.06, v, i * 0.09).skin(0.8, 0.82).ink(pal.leafAt(0.45 + v * 0.45)).glow(pal.glow, (0.25 + Math.abs(Math.sin(v * 18)) * 0.55) * lit),
+    // Papery overlapping-scale translucent hop strobile cone on a short stem
+    const cAt = add(p, [Math.cos(a + 2) * H * 0.05, -H * 0.03, Math.sin(a + 2) * H * 0.05])
+    m.at().bind(i / N * 0.35, 0)
+    tube(m, [p, cAt], { sides: 3, cap: 'none', radius: () => H * 0.006, paint: () => m.flex(0).skin(0.4, 0.5).ink(pal.stemAt(0.4)).glow() })
+    turned(m, cAt, DOWN, H * 0.052, [[0, 0], [0.65, 0.35], [1, 0.9], [0.82, 1.55], [0.42, 2.05], [0, 2.3]], {
+      sides: 6, glass: true, paint: v => m.flex(H * 0.05, v, 0).skin(0.8, 0.82).ink(pal.leafAt(0.45 + v * 0.45)).glow(pal.glow, (0.25 + Math.abs(Math.sin(v * 18)) * 0.55) * lit),
     })
   }
   m.at()
@@ -236,19 +241,18 @@ export function buildSunflower(ctx, m) {
   }
   // Monumental Fibonacci solar seed disc + blazing ray petals!
   const discR = H * 0.22, f = frame(top, faceDir)
-  m.at(f, discR).bind(0.32, 0.1)
+  m.at(f, discR).bind(0.3, 0)
   turned(m, [0, 0, 0], UP, 1, [[0, -0.2], [0.96, 0], [1, 0.18], [0.75, 0.28], [0, 0.32]], {
-    sides: ctx.sides(18), paint: v => m.flex(H * 0.08, 1, 0.1).skin(0.45, 0.75).ink(mixc(pal.throat, pal.discAt(0.6), v)).glow(pal.glow2, smooth(0.4, 1, v) * 0.85 * lit),
+    sides: ctx.sides(18), paint: v => m.flex(0).skin(0.45, 0.75).ink(mixc(pal.throat, pal.discAt(0.6), v)).glow(pal.glow2, smooth(0.4, 1, v) * 0.85 * lit),
   })
   const nPet = ctx.count(20) + 14
   for (let i = 0; i < nPet; i++) {
-    const a = i / nPet * TAU, d = [Math.cos(a), 0.15, Math.sin(a)]
-    const pf = frame([Math.cos(a) * 0.92, 0.12, Math.sin(a) * 0.92], norm(d))
-    m.at(frame(add(top, add(mul(f.x, Math.cos(a) * discR * 0.92), mul(f.z, Math.sin(a) * discR * 0.92))), norm(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))))), 1).bind(0.32, i * 0.05)
+    const a = i / nPet * TAU
+    m.at(frame(add(top, add(mul(f.x, Math.cos(a) * discR * 0.78), mul(f.z, Math.sin(a) * discR * 0.78))), norm(add(mul(f.x, Math.cos(a)), mul(f.z, Math.sin(a))))), 1).bind(0.3, 0)
     surface(m, 3, 5, (u, v) => {
       const s = (u - 0.5) * 2, w = discR * 0.18 * Math.sin(Math.PI * clamp(v)) ** 0.65
-      return [s * w, v * discR * 0.92, -v * v * discR * 0.14]
-    }, { thin: true, paint: (u, v) => m.flex(H * 0.1, v, i * 0.05).skin(0.75, 0.85).ink(pal.tip).glow(pal.glow, (0.35 + v * 0.6) * lit) })
+      return [s * w, v * discR * 0.98, -v * v * discR * 0.14]
+    }, { thin: true, paint: (u, v) => m.flex(H * 0.07, v, i * 0.05).skin(0.75, 0.85).ink(pal.tip).glow(pal.glow, (0.35 + v * 0.6) * lit) })
   }
   m.at()
 }
@@ -300,11 +304,11 @@ export function buildGhostpipe(ctx, m) {
     const out = [Math.cos(a), 0, Math.sin(a)]
     const pts = [[out[0] * r, 0, out[2] * r], [out[0] * (r + L * 0.08), L * 0.65, out[2] * (r + L * 0.08)], [out[0] * (r + L * 0.18), L, out[2] * (r + L * 0.18)], [out[0] * (r + L * 0.26), L * 0.84, out[2] * (r + L * 0.26)]]
     m.at()
-    tube(m, pts, { sides: 6, keepRoot: true, cap: 'round', glass: true, radius: t => H * 0.022 * (1.1 - t * 0.35), paint: t => m.root(pts[1], UP, false).bind(t * 0.35, ph).flex(L * 0.18, t, ph).skin(0.92, 0.94, 0.32).ink(pal.tip, 0.7 + 0.3 * t).glow(pal.glow, (0.28 + t * 0.45) * lit) })
+    tube(m, pts, { sides: 6, keepRoot: true, cap: 'round', glass: true, radius: t => H * 0.022 * (1.1 - t * 0.35), paint: t => { const f = t * 3, j = Math.min(2, Math.floor(f)), q = lerp(pts[j], pts[j + 1], f - j); m.root(q, UP, false).bind(t * 0.35, ph).flex(0).skin(0.92, 0.94, 0.32).ink(pal.tip, 0.7 + 0.3 * t).glow(pal.glow, (0.28 + t * 0.45) * lit) } })
     // Nodding waxy-glass bell pipe head
     m.at().bind(0.35, ph)
     turned(m, pts[3], DOWN, H * 0.085, [[0, 0], [0.52, 0.25], [0.95, 0.95], [1, 1.35], [0.75, 1.4], [0.35, 0.65], [0, 0.4]], {
-      sides: 8, glass: true, paint: v => m.flex(L * 0.18, 1, ph).skin(0.94, 0.96, 0.35).ink(pal.tip).glow(pal.glow2, (0.45 + v * 0.55) * lit),
+      sides: 8, glass: true, paint: v => m.flex(H * 0.04, v, ph).skin(0.94, 0.96, 0.35).ink(pal.tip).glow(pal.glow2, (0.45 + v * 0.55) * lit),
     })
   }
   m.at()
@@ -321,7 +325,7 @@ export function buildRafflesia(ctx, m) {
   // 5 massive warted fleshy petals splayed wide
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU, dir = norm([Math.cos(a), 0.22, Math.sin(a)])
-    m.at(frame([Math.cos(a) * R * 0.46, R * 0.26, Math.sin(a) * R * 0.46], dir), 1).bind(0.15, i * 0.2)
+    m.at(frame([Math.cos(a) * R * 0.36, R * 0.24, Math.sin(a) * R * 0.36], dir), 1).bind(0.1, 0)
     surface(m, 6, 8, (u, v) => {
       const s = (u - 0.5) * 2, w = R * 0.46 * Math.sin(Math.PI * clamp(v * 0.94 + 0.04)) ** 0.55
       const wart = 0.03 * R * Math.abs(Math.sin(u * 18) * Math.sin(v * 14)) ** 4
@@ -380,20 +384,20 @@ export function buildSugarkelp(ctx, m) {
       pts.push([Math.cos(a) * H * 0.12 * t + sw, L * t, Math.sin(a) * H * 0.12 * t + Math.cos(t * 3.5 + s) * H * 0.1 * t])
     }
     m.at()
-    tube(m, pts, { sides: 6, keepRoot: true, cap: 'round', radius: t => H * 0.018 * (1.2 - t * 0.55), paint: t => { const q = pts[Math.round(t * N)]; m.root(q, UP, false).bind(t * 0.72, ph).flex(L * 0.35, t, ph).skin(0.65, 0.82).ink(pal.stemAt(0.25 + t * 0.45)).glow(pal.glow, t * 0.25 * lit) } })
+    tube(m, pts, { sides: 6, keepRoot: true, cap: 'round', radius: t => H * 0.018 * (1.2 - t * 0.55), paint: t => { const q = pts[Math.round(t * N)]; m.root(q, UP, false).bind(t * 0.72, ph).flex(0).skin(0.65, 0.82).ink(pal.stemAt(0.25 + t * 0.45)).glow(pal.glow, t * 0.25 * lit) } })
     // Golden-angle pneumatocyst float bladders + quartic-ruffled translucent blades along stipe!
     for (let k = 2; k <= N; k += 2) {
       const t = k / N, q = pts[k], ba = a + k * GOLDEN, out = [Math.cos(ba), 0.15, Math.sin(ba)]
-      const bladderTip = mad(q, norm(out), H * 0.055)
+      const bladderTip = mad(q, norm(out), H * 0.042)
       m.at().bind(t * 0.72, ph)
-      turned(m, q, norm(out), H * 0.028, PROFILES.ball, { sides: 6, glass: true, paint: v => m.flex(L * 0.35, t, ph).skin(0.85, 0.94).ink(pal.tip).glow(pal.glow2, (0.4 + v * 0.55) * lit) })
+      turned(m, q, norm(out), H * 0.028, PROFILES.ball, { sides: 6, glass: true, paint: v => m.flex(0).skin(0.85, 0.94).ink(pal.tip).glow(pal.glow2, (0.4 + v * 0.55) * lit) })
       const bL = H * 0.32 * mix(0.65, 1.15, t), bW = bL * 0.26
       m.at(frame(bladderTip, norm(add(out, [0, 0.45, 0]))), 1).bind(t * 0.72, ph)
       surface(m, 4, ctx.k(10, 5), (u, v) => {
         const sx = (u - 0.5) * 2, ax = Math.abs(sx), env = Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.55
         const ruffle = Math.sin(v * 22 + k * 2) * (ax ** 3) * bW * 0.32
         return [sx * bW * 0.5 * env, v * bL, ruffle]
-      }, { thin: true, paint: (u, v) => m.flex(bL * 0.45, v, ph + k * 0.08).skin(0.82, 0.78).ink(pal.leafAt(0.2 + v * 0.6), 0.58 + 0.42 * v).glow(pal.glow, (Math.abs(u - 0.5) * 0.55 + smooth(0.7, 1, v) * 0.5) * lit) })
+      }, { thin: true, paint: (u, v) => m.flex(bL * 0.32, v, ph + k * 0.08).skin(0.82, 0.78).ink(pal.leafAt(0.2 + v * 0.6), 0.58 + 0.42 * v).glow(pal.glow, (Math.abs(u - 0.5) * 0.55 + smooth(0.7, 1, v) * 0.5) * lit) })
     }
   }
   m.at()
@@ -412,14 +416,14 @@ export function buildEdelweiss(ctx, m) {
     const a = i * GOLDEN, r = H * 0.24 * Math.sqrt((i + 0.5) / n), L = H * 0.78 * sLen * rng.range(0.65, 1.05)
     const top = [Math.cos(a) * r, L, Math.sin(a) * r]
     m.at()
-    tube(m, [[0, 0, 0], [Math.cos(a) * r * 0.5, L * 0.5, Math.sin(a) * r * 0.5], top], { sides: 5, keepRoot: true, cap: 'round', radius: () => H * 0.018, paint: t => m.root(top, UP, false).bind(t * 0.25, i * 0.1).flex(L * 0.14, t, i * 0.1).skin(0.6, 0.55).ink(pal.rim).glow() })
+    tube(m, [[0, 0, 0], [Math.cos(a) * r * 0.5, L * 0.5, Math.sin(a) * r * 0.5], top], { sides: 5, keepRoot: true, cap: 'round', radius: () => H * 0.018, paint: t => m.root(lerp([0, 0, 0], top, t), UP, false).bind(t * 0.25, i * 0.1).flex(0).skin(0.6, 0.55).ink(pal.rim).glow() })
     // Star of velvety frost-white bracts around golden glowing buttons
     for (let b = 0; b < 9; b++) {
       const ba = b / 9 * TAU + a
       smallLeaf(ctx, m, top, norm([Math.cos(ba), 0.18, Math.sin(ba)]), H * 0.18, H * 0.055, 0.25, i * 0.1, 0.65)
     }
     m.at().bind(0.25, i * 0.1)
-    turned(m, top, UP, H * 0.052, PROFILES.ball, { sides: 6, paint: v => m.flex(L * 0.14, 1, i * 0.1).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, (0.65 + v * 0.35) * lit) })
+    turned(m, top, UP, H * 0.052, PROFILES.ball, { sides: 6, paint: v => m.flex(0).skin(0.75, 0.9).ink(pal.tip).glow(pal.glow2, (0.65 + v * 0.35) * lit) })
   }
   m.at()
 }
@@ -440,19 +444,19 @@ export function buildFoxfirecap(ctx, m) {
     const lean = rng.range(0.06, 0.22), top = [Math.cos(a) * (r + L * lean), L, Math.sin(a) * (r + L * lean)]
     const pts = [[Math.cos(a) * r, 0, Math.sin(a) * r], [Math.cos(a) * (r + L * lean * 0.4), L * 0.55, Math.sin(a) * (r + L * lean * 0.4)], top]
     m.at()
-    tube(m, pts, { sides: 7, keepRoot: true, cap: 'round', glass: true, radius: t => capR * mix(0.26, 0.14, t), paint: t => m.root(pts[1], UP, false).bind(t * 0.35, ph).flex(L * 0.16, t, ph).skin(0.84, 0.9).ink(pal.stemAt(0.3 + t * 0.5)).glow(pal.glow, (0.35 + t * 0.5) * lit) })
+    tube(m, pts, { sides: 7, keepRoot: true, cap: 'round', glass: true, radius: t => capR * mix(0.26, 0.14, t), paint: t => { const q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2); m.root(q, UP, false).bind(t * 0.35, ph).flex(0).skin(0.84, 0.9).ink(pal.stemAt(0.3 + t * 0.5)).glow(pal.glow, (0.35 + t * 0.5) * lit) } })
     // Thin-rimmed translucent foxfire bell cap with glowing radial gills!
     m.at(frame(top, UP), capR).bind(0.35, ph)
     surface(m, ctx.k(16, 10), ctx.k(8, 5), (u, v) => {
       const ang = u * TAU, rr = Math.sin(v * Math.PI * 0.58) * (1 + 0.06 * Math.cos(ang * 14) * v)
-      const yy = Math.cos(v * Math.PI * 0.62) * 0.68 - 0.18
+      const yy = Math.cos(v * Math.PI * 0.62) * 0.68 - 0.66
       return [Math.cos(ang) * rr, yy, Math.sin(ang) * rr]
     }, {
       loop: true, thin: true, glass: true,
       paint: (u, v) => {
         const gill = Math.abs(Math.cos(u * TAU * 14)) ** 3
         const rim = smooth(0.65, 1, v)
-        m.flex(L * 0.16, 1, ph).skin(0.92, 0.94, 0.25).ink(mixc(pal.discAt(0.3 + v * 0.5), pal.tip, rim * 0.65)).glow(rim > 0.5 ? pal.glow2 : pal.glow, (0.35 + gill * 0.4 + rim * 0.6) * lit)
+        m.flex(0.14, v, ph).skin(0.92, 0.94, 0.25).ink(mixc(pal.discAt(0.3 + v * 0.5), pal.tip, rim * 0.65)).glow(rim > 0.5 ? pal.glow2 : pal.glow, (0.35 + gill * 0.4 + rim * 0.6) * lit)
       },
     })
   }
