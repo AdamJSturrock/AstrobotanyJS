@@ -6,6 +6,7 @@ import { BLOOM_ATLAS_TAGS } from '../families/bloom-atlas.js'
 import { BIO_ATLAS_TAGS } from '../families/bio-atlas.js'
 import { SUPER_ATLAS_TAGS } from '../families/super-atlas.js'
 import { FUR_ATLAS_TAGS } from '../families/fur-atlas.js'
+import { COSMIC_ATLAS_TAGS } from '../families/cosmic-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -661,6 +662,9 @@ export const FAMILY_TAGS = {
 
   // Exotic Fur, Wool, Fleece, Feather & Mane Atlas (20 families)
   ...FUR_ATLAS_TAGS,
+
+  // Cosmic, Magma & Glitch-Space Atlas (20 families)
+  ...COSMIC_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
