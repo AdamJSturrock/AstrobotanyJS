@@ -5,6 +5,7 @@ import { LEAF_SUBTYPES } from './taxonomy.js'
 import { BLOOM_ATLAS_TAGS } from '../families/bloom-atlas.js'
 import { BIO_ATLAS_TAGS } from '../families/bio-atlas.js'
 import { SUPER_ATLAS_TAGS } from '../families/super-atlas.js'
+import { FUR_ATLAS_TAGS } from '../families/fur-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -657,6 +658,9 @@ export const FAMILY_TAGS = {
 
   // 3D Gielis Superformula & Colony Recipe Atlas (30 families)
   ...SUPER_ATLAS_TAGS,
+
+  // Exotic Fur, Wool, Fleece, Feather & Mane Atlas (20 families)
+  ...FUR_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
