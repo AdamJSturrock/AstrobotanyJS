@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { evolve, FAMILIES, grammarPlant, PALETTES, PLANETS, randomPlanet, resolve, SLOTS, speciesFromName, speciesOf, splice, vary, worldOf } from '../src/index.js'
 import { createPlant, setAge } from '../src/three/plant.js'
+import { createRigOverlay } from '../src/three/rig.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, icon, iconButton, put, say, seed } from './dom.js'
@@ -10,12 +11,13 @@ import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
+import { openExportDialog } from './export-ui.js'
 import { isAudioOn, playPlantChord, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
 const past = [], ahead = [], visited = [], onward = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
+let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
 // Responsive breakpoints shared with studio.css: drawers below 900 px (or short phone landscape), single-row dock on portrait tablets.
@@ -158,7 +160,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
   if (G && !travel && (nextG.family !== G.family || nextG.seed !== G.seed)) { visited.push(G); if (visited.length > 100) visited.shift(); onward.length = 0 }
   G = nextG; syncNav(); syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
   let last = draft
-  try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); setAge(m, age); stage.show(m, want.frame); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
+  try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); D = d; setAge(m, age); stage.show(m, want.frame); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
   label(); syncSpecHud(); if (!last) { playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
 }
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
@@ -240,11 +242,23 @@ const save = (href, ext, stem) => {
   el('a', { href, download: `${name}.${ext}` }).click()
   if (href.startsWith('blob')) setTimeout(() => URL.revokeObjectURL(href), 5000)
 }
-async function downloadGLB() {
-  if (!G || packing) return; packing = true; say('Packing the plant')
-  try { const [{ exportGLB }, d] = await Promise.all([import('../src/three/export.js'), growNow(G, { detail: DETAIL[detail] })]); save(URL.createObjectURL(await exportGLB(d)), 'glb') }
-  catch (e) { console.error(e); say('Could not pack this plant') }
-  finally { packing = false }
+function refreshOverlay() {
+  if (!stage) return
+  if ((showBones || showColliders) && D) stage.setOverlay(createRigOverlay(D, { showBones, showColliders }))
+  else stage.setOverlay(null)
+}
+function openExport() {
+  if (!G) return
+  openExportDialog({
+    genome: G,
+    meshData: D,
+    detailName: detail,
+    growNow,
+    stage,
+    save,
+    overlayState: () => ({ bones: showBones, colliders: showColliders }),
+    toggleOverlay: (b, c) => { showBones = !!b; showColliders = !!c; refreshOverlay(); tools() },
+  })
 }
 async function savePicture() { save(await stage.snapshot(0, true), 'png', mode === 'review' ? `review-${wall?.state.set ?? 'wall'}` : null) }
 function shareUrl() {
@@ -267,7 +281,7 @@ function drawDock() {
         iconButton('link', 'Copy link', run(copyLink), { title: 'Copy a link to this review view' }),
       ]
     : [
-        iconButton('download', 'Download GLB', run(downloadGLB), { className: 'primary', title: 'Download animated 3D model (.glb)' }),
+        iconButton('download', 'Export 3D…', run(openExport), { className: 'primary', title: 'Export rigged GLB, FBX, OBJ, PBR textures, LODs or Engine Kit (E)' }),
         iconButton('picture', 'Save picture', run(savePicture), { title: 'Save the view as a PNG' }),
         iconButton('keep', 'Keep', run(keepPlant), { title: 'Keep this plant on the shelf (K)' }),
         iconButton('link', 'Copy link', run(copyLink), { title: 'Copy a link to this plant' }),
@@ -317,6 +331,8 @@ function tools() {
     paused && button('Step', () => { stage.clock.t += 0.1 }),
     single && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }),
     single && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+    single && button('Bones', () => { showBones = !showBones; refreshOverlay(); tools() }, { 'aria-pressed': String(showBones), title: 'Preview skeletal rig bones' }),
+    single && button('Colliders', () => { showColliders = !showColliders; refreshOverlay(); tools() }, { 'aria-pressed': String(showColliders), title: 'Preview trunk & branch collision capsules' }),
     single && button('Cinema', () => { cinemaOn = !cinemaOn; stage.setCinema({ enabled: cinemaOn, preset: cinemaPreset }); syncSpecHud(); tools() }, { 'aria-pressed': String(cinemaOn), title: 'Cinematic depth of field & polygonal bokeh (three-cinematic-dof)' }),
     single && cinemaOn && pick('Lens', Object.keys(CINEMA_PRESETS), cinemaPreset, v => { cinemaPreset = v; stage.setCinema({ enabled: true, preset: v }); syncSpecHud() }),
     single && button('HUD', () => { hudOn = !hudOn; syncSpecHud(); tools() }, { 'aria-pressed': String(hudOn), title: 'Specimen telemetry overlay' }),
@@ -544,7 +560,7 @@ addEventListener('keydown', e => {
   if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'l') { if (!e.repeat) setLights(!lights); return } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
   if (mode === 'field') { if (k === 'escape') setMode('grow'); return }
-  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), '[': () => goPlant(visited, onward), ']': () => goPlant(onward, visited), k: keepPlant, t: () => stage.poke(), escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
+  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), '[': () => goPlant(visited, onward), ']': () => goPlant(onward, visited), k: keepPlant, e: openExport, t: () => stage.poke(), escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {

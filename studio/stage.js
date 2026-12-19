@@ -80,7 +80,7 @@ export async function createStage(canvas) {
 
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
-  const trail = [0, 0, 0]; let plant = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
+  const trail = [0, 0, 0]; let plant = null, overlay = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
   // Under-water atmosphere for Reef and ocean planets (depth tint, absorption, shafts, Snell's window, particles).
   const underwater = createUnderwater(scene, { mode: 'studio', airBackground: roomBackground, clock: world.time })
   const uwSunDir = new THREE.Vector3(-0.36, 0.84, 0.41).normalize(), uwTint = new THREE.Color(1, 1, 1)
@@ -181,6 +181,11 @@ export async function createStage(canvas) {
     /** 1 solid ground, 0 clear, to see what grows beneath. */
     ground(v) { u.solid.value = v },
     figure(on) { figure.visible = on && !wall },
+    /** Show or clear a 3D debug overlay (skeleton bones / collision capsules) over the current plant. */
+    setOverlay(group) {
+      if (overlay) { scene.remove(overlay); overlay.dispose?.(); overlay = null }
+      if (group) { overlay = group; overlay.visible = !wall && !field; scene.add(overlay) }
+    },
     /** Touch the plant somewhere for a moment, as a hand would, and let go. */
     poke() { if (!plant || wall) return; const b = plant.geometry.boundingBox, p = new THREE.Vector3(Math.random(), 0.4 + Math.random() * 0.5, Math.random()).multiply(b.getSize(new THREE.Vector3())).add(b.min); touch(p.x, p.y, p.z, 1, plant); moved = performance.now() - 1200 },
     /** Put a plant on the floor. frame: move the camera to fit it. */
@@ -202,15 +207,15 @@ export async function createStage(canvas) {
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
     /** Review: show shelves of `n` empty places. place(i, mesh) fills one. onMove(cells) runs when they shift on screen. */
-    openWall(n, onMove) { wall = true; onWall = onMove; syncCinemaOutput(); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
+    openWall(n, onMove) { wall = true; onWall = onMove; syncCinemaOutput(); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
     place(i, mesh) { const c = shelf.cells[i]; if (!c) return free(mesh); if (c.mesh) free(c.mesh); c.mesh = mesh; mesh.frustumCulled = true; shelf.group.add(mesh); seat(c); const q = mesh.geometry.boundingSphere; q.radius *= 1.3 },
     scroll(px) { if (wall) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal - px * shelf.view / innerHeight)) },
     reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
     get columns() { return shelf.cols },
-    closeWall() { wall = false; onWall = null; syncCinemaOutput(); shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
+    closeWall() { wall = false; onWall = null; syncCinemaOutput(); shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } if (overlay) overlay.visible = true },
     /** Field: hand the whole view to a field. each(dt) runs every frame before the picture; sky is the backdrop node. */
-    openField(each, sky) { if (wall) api.closeWall(); field = each; syncCinemaOutput(); underwater.setActive(false); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
-    closeField() { if (!field) return; field = null; syncCinemaOutput(); scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } },
+    openField(each, sky) { if (wall) api.closeWall(); field = each; syncCinemaOutput(); underwater.setActive(false); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
+    closeField() { if (!field) return; field = null; syncCinemaOutput(); scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } if (overlay) overlay.visible = true },
     get field() { return !!field },
     resize() {
       const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
@@ -221,6 +226,29 @@ export async function createStage(canvas) {
     refit() { api.resize(); if (!wall && plant) api.fit(true) },
     /** Small picture of what is on screen. */
     async snapshot(size = 160, wide = false) { pipeline.render(); const o = document.createElement('canvas'); if (wide) { o.width = canvas.width; o.height = canvas.height; o.getContext('2d').drawImage(canvas, 0, 0); return o.toDataURL('image/png') } o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
+    /** Capture a horizontal multi-frame animation sprite sheet (PNG data URL) over one motion cycle. */
+    async snapshotSheet({ frames = 8, frameSize = 256, seconds = 6 } = {}) {
+      const sheet = document.createElement('canvas')
+      sheet.width = frames * frameSize; sheet.height = frameSize
+      const ctx2d = sheet.getContext('2d')
+      const prevRate = clock.rate, prevT = clock.t, prevOverlay = overlay?.visible ?? false
+      if (overlay) overlay.visible = false
+      clock.rate = 0
+      try {
+        const s = Math.min(canvas.width, canvas.height) * 0.92
+        const sx = (canvas.width - s) / 2, sy = (canvas.height - s) / 2
+        for (let i = 0; i < frames; i++) {
+          clock.t = prevT + (i / frames) * seconds
+          pipeline.render()
+          ctx2d.drawImage(canvas, sx, sy, s, s, i * frameSize, 0, frameSize, frameSize)
+        }
+      } finally {
+        clock.t = prevT; clock.rate = prevRate
+        if (overlay) overlay.visible = prevOverlay
+        pipeline.render()
+      }
+      return sheet.toDataURL('image/png')
+    },
   }
   const spot = new THREE.Vector3()
   const drawWall = () => {

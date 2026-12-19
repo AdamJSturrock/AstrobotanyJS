@@ -16,7 +16,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 | Z | Undo (a hundred steps) | | |
 | Shift Z | Redo | | |
 | K | Keep the plant on the shelf | | |
-| G, W, B | Mark the plant Good, Weak or Broken (again to clear) | Mark the selected plant | |
+| E | Open the Export 3D Asset dialog | | |
 | Arrow keys | | Move the selection | Move |
 | Enter | | Open the selected plant in Grow | |
 | R | | New seeds | |
@@ -41,7 +41,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 - **Grow / Review / Field** switches mode.
 - **World** chooses a planet: one of the named worlds or a random one. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
 - **Search** finds families by name, by what they answer to on Earth, by habitat or by their description.
-- **Families**, grouped by habitat, each with its picture. Click one to grow it. A small bar under a family shows how many of its plants you have marked good, weak and broken.
+- **Families**, grouped by habitat, each with its picture. Click one to grow it.
 
 ### Toolbar (top)
 
@@ -51,11 +51,11 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 - **Camera** (Grow): stand in front, to the side, above, below, or close up.
 - **Conditions**: Current (strength of the wind or water), Speed (of all movement), Glow (brightness of the plants' light), Travelling light (0 makes the light steady), and Ground (Grow): lower it to see what grows below the ground.
 - **Pause** (P), and **Step** while paused to move a tenth of a second at a time.
-- **Turn**: the slow turn round the plant. **Person**: a 1.8 m figure beside the plant, for scale.
+- **Turn**: the slow turn round the plant. **Person**: a 1.8 m figure beside the plant, for scale. **Bones**: preview the generated skeletal rig. **Colliders**: preview trunk and branch collision capsules.
 
 ### Name (top)
 
-The plant's Latin and common names, its family, what the family is, and **Good**, **Weak** and **Broken** to judge it (with **Your marks** beside them once you have marked at least one plant).
+The plant's Latin and common names, its family, and what the family is.
 
 ### Editor (right)
 
@@ -70,8 +70,8 @@ The plant's Latin and common names, its family, what the family is, and **Good**
 
 A separate box pinned to the bottom right on desktop so actions stay in reach without scrolling the dials panel (which ends above it and scrolls on its own):
 
-- **Grow (and Hybrid)**: **Download GLB** (animated 3D model at the chosen Detail, for Blender, Godot, Unity or any glTF viewer; choose Game or Field detail for a lighter file), **Save picture** (PNG of the view), **Keep** (add to the shelf, `K`), **Copy link** (opens this exact plant), and **Copy code** (the JavaScript that grows it).
-- **Review**: **Save picture** (PNG of the review wall), **Copy link** (opens this review view), and **Your marks** (browse, edit notes or download your marks as JSON, `M`).
+- **Grow (and Hybrid)**: **Export 3D…** (opens the Export Studio dialog for rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + PBR textures, USDZ, PLY, STL, Multi-LOD bundles, Sprite Sheets, or Blender/Godot/Unity/Unreal/Three.js Engine Kits, `E`), **Save picture** (PNG of the view), **Keep** (add to the shelf, `K`), **Copy link** (opens this exact plant), and **Copy code** (the JavaScript that grows it).
+- **Review**: **Save picture** (PNG of the review wall) and **Copy link** (opens this review view).
 
 ### Grow bar (bottom)
 
@@ -85,9 +85,9 @@ The plants you kept, up to 24, saved in this browser. Click one to bring it back
 
 ### Review
 
-- **What to review**: this world's plants, one of every family, one family, variations of the plant you were editing, anything at all, crosses between species, or the plants you marked weak, broken or good.
+- **What to review**: this world's plants, one of every family, one family, variations of the plant you were editing, anything at all, crosses between species, or hybrids.
 - **How many**: 12, 24, 48 or 96 plants. **New seeds** (R) grows another set.
-- Every plant stands at the same size in the same light, with its name, height and family, and **Good**, **Weak** and **Broken**. Marking one weak or broken asks what is wrong.
+- Every plant stands at the same size in the same light, with its name, height and family. Click any card or press Enter to open it in Grow.
 
 ### Field
 
@@ -96,8 +96,6 @@ The chosen world's plants as a forest: five of its tall species make the canopy,
 - **Walk**, **30 m**, **300 m**, **3 km**: stand on the ground in a gap between plants, or look down from that height. **Close**: a few low plants side by side, each in its own rhythm (try it with the Night scene).
 - The bar counts the plants in the field, those in view (a merged plant counts for all it stands for) and those drawn, and shows the frame rate.
 - With no world chosen, the field grows Second Earth's plants. Choosing another world grows that world's field.
-
-Your marks are saved in this browser. On your own copy (`npm run dev`) they are also written, one per line, to `review/verdicts.jsonl`.
 
 ## Links
 
@@ -109,7 +107,7 @@ The address remembers what is on screen, so a link opens the same view. After th
 | `seed=7&family=netwood` | Species 7 of a family (the family is optional) |
 | `world=Ice moon` or `world=random:42` | A planet, by name or as a random planet's seed |
 | `scene=Night` | A scene: Studio, Night, Reef or Dusk |
-| `review=all&family=netwood` | Review: `world`, `all`, `family`, `vary`, `mix`, `cross`, `weak` or `good` |
+| `review=all&family=netwood` | Review: `world`, `all`, `family`, `vary`, `mix`, `cross`, or `hybrids` |
 | `field` or `field=3 km` | Field, at a view: `Walk`, `30 m`, `300 m`, `3 km` or `Close` |
 
 ## Screen sizes and layout
@@ -122,10 +120,10 @@ The Studio is designed for every width from **320 px** up, with safe-area insets
 | **Compact desktop & landscape tablet** | `901–1180 px` (height `> 540 px`) | Narrower fixed rails: left guide `220 px` (`--left: 232 px`, 2-column family grid), right dials `256 px` (`--right: 268 px`) above the dock; family description and keyboard hint text hide to keep space open | Fixed bottom-right box (`256 px` wide in both Grow and Review; Review actions wrap cleanly to stay clear of the Review bar) | Always expanded across the top, wrapping cleanly if needed | Full bar centered at the bottom, wrapping cleanly if needed |
 | **Portrait tablet** | `701–900 px` wide and `> 540 px` tall (e.g. `744–834 px` iPads) | Full-height side drawers (`min(360 px, 50vw)`): **Families** slides in from the left, **Dials** from the right, one at a time. Swipe sideways, tap the plant, press `Close` or `Esc` to close; the plant refits into the remaining half | Single horizontal row in the bottom strip above the drawer buttons; hides and becomes `inert` while a side drawer is open so it never covers drawer controls | Folded into a **View** menu button at the top right; opens a scrollable overlay menu below it | Full Grow or wrapping Review bar centered at the bottom |
 | **Portrait phone** | `320–700 px` wide (e.g. `360–430 px` phones) | Bottom sheets (`min(62dvh, 560 px)`) rising from the foot, one at a time, opened by **Families** and **Dials** buttons. Swipe down (from the header or top of scroll), tap the plant above, press `Close` or `Esc` to close; the plant refits above the open sheet. Sliders stack into two rows so the range track spans the full sheet width | Opened by the **Actions** button beside Families and Dials as a compact bottom action sheet (`min-height: 48 px` rows), mutually exclusive with the other drawers so it never covers their controls | Folded into the **View** menu button beside the plant name; tapping outside, `Close` or `Esc` dismisses it | Single-row Grow bar (**New species**, **Vary**, **Undo**, and a **More** menu for Anything, Redo, See 24 more, See variations) with zero horizontal scrolling down to `320 px`; Review bar wraps cleanly, with 1 column under `360 px` and 2 columns at `360–430 px` |
-| **Landscape phone** | `≤ 960 px` wide and `≤ 540 px` tall in landscape (e.g. `568×320` to `932×430`) | Full-height side drawers (`min(340 px, 50vw)` left for Families, right for Dials) so the plant keeps the height of the screen; swipe sideways or tap the plant to close | Right-hand side drawer (`min(290 px, 46vw)`) opened from the **Actions** button, never overlapping Families or Dials | Folded into the **View** button on the same single top row as the truncated Latin name and verdict buttons | Compact Grow/Review bar and drawer triggers sit side-by-side on one bottom row, hiding cleanly when a drawer opens |
+| **Landscape phone** | `≤ 960 px` wide and `≤ 540 px` tall in landscape (e.g. `568×320` to `932×430`) | Full-height side drawers (`min(340 px, 50vw)` left for Families, right for Dials) so the plant keeps the height of the screen; swipe sideways or tap the plant to close | Right-hand side drawer (`min(290 px, 46vw)`) opened from the **Actions** button, never overlapping Families or Dials | Folded into the **View** button on the same single top row as the truncated Latin name | Compact Grow/Review bar and drawer triggers sit side-by-side on one bottom row, hiding cleanly when a drawer opens |
 
 ### Touch and keyboard details
 
 - Closed drawers and folded menus are marked `inert` so keyboard focus and screen readers never enter off-screen controls; opening a drawer moves focus into it and closing restores focus to the button that opened it.
-- On narrow screens and touch pointers (`pointer: coarse`), form inputs use `16 px` text to avoid browser zoom on focus, pin toggles and kept-plant remove buttons expand to `44 × 44 px` hit areas, and Review verdict buttons stay visible without hover.
-- The **Your marks** dialog rises from the bottom edge as a full-width sheet (`max-height: 88dvh`) with safe-area bottom padding on screens `≤ 900 px`.
+- On narrow screens and touch pointers (`pointer: coarse`), form inputs use `16 px` text to avoid browser zoom on focus, and pin toggles and kept-plant remove buttons expand to `44 × 44 px` hit areas.
+- The **Export 3D Asset** dialog rises from the bottom edge as a full-width sheet (`max-height: 90dvh`) with safe-area bottom padding on screens `≤ 700 px`.

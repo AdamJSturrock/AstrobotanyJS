@@ -1,19 +1,19 @@
-// Plants for other programs: GLB or glTF that move by themselves, and USDZ for AR viewers.
-// A plant moves in our shader, so a plain download stands still. The bake replays the CPU copy of the motion (pose() in
-// src/motion.js) and stores one morph target per frame, played by a looping animation of the weights. Frames, not a skeleton:
-// the motion is not rigid (waves travel along arms, bodies swell and squeeze, tips trail), so bones would have to be fitted and
-// would still lose it, while frames are exact at every key and every engine plays them (Blender shape keys, Unity and Godot
-// blend shapes, three.js morph targets). The price is one copy of the positions per frame, so frames and detail set the size.
+// Plants for other programs: GLB / glTF (morph-target loops, skeletal rigs, or static, with optional UV-baked PBR maps),
+// FBX 7.4 (with skeleton), OBJ + MTL + PBR ZIP, USDZ (AR), PLY, STL, multi-LOD bundles, and engine-ready ZIP kits
+// for Blender, Godot, Unity, Unreal Engine and Three.js.
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { grow } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
+import { bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, engineFiles, unwrapUVs } from '../pipeline/index.js'
 
-// Node has Blob but no FileReader, which the exporters read their output with.
+// Node has Blob but no FileReader or requestAnimationFrame, which Three's exporters use.
 const base64 = r => typeof Buffer === 'function' ? Buffer.from(r).toString('base64') : btoa(Array.from(new Uint8Array(r), c => String.fromCharCode(c)).join(''))
 globalThis.FileReader ??= class { readAsArrayBuffer(b) { this.read(b, r => r) } readAsDataURL(b) { this.read(b, r => `data:${b.type || 'application/octet-stream'};base64,${base64(r)}`) } read(b, f) { b.arrayBuffer().then(r => { this.result = f(r); this.onload?.({ target: this }); this.onloadend?.({ target: this }) }) } }
+globalThis.requestAnimationFrame ??= f => setTimeout(f, 0)
 
 const TAU = Math.PI * 2, smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)
+const safeStem = (d, fallback = 'plant') => String(d?.genome?.name?.latin || d?.genome?.name?.common || fallback).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
 
 /** The plant's rhythms bent to repeat every L seconds: travelling waves pass a whole number of times, a spinner turns whole turns.
  *  Heartbeats already fit, because L is a whole number of beats. Tumbling is left to the engine, which moves the plant about. */
@@ -34,12 +34,9 @@ const fade = 0.3 // share of the loop spent blending its end into its start
 /** How the loop should run: its length, rhythms and frame count. most: the most frames the file can afford. */
 function plan(d, { seconds = 6, frames, most = 48, env, season = 1, age = 1 }) {
   const who = { ...CALM, ...d.genome.genes }, state = { env, season, age, follow: true }, beats = (who.beat > 0 || who.throb > 0) && who.tempo * seconds * 2 >= 1
-  // Enough frames to catch every squeeze of a heartbeat, four a second for the rest.
   const rate = Math.max(4, beats ? who.tempo * 10 : 0), cap = Math.min(48, most)
-  // A heartbeat must land whole, so the loop is a whole number of beats, no more than the frames can show; otherwise any length near the one asked for.
   const whole = [...new Set(Array.from({ length: 12 }, (_, i) => Math.max(1, Math.round(seconds * who.tempo) - 5 + i)))].map(k => k / who.tempo), fits = whole.filter(L => L >= seconds * 0.5 && L <= seconds * 2 && L * rate <= cap)
   const lengths = beats ? (fits.length ? fits : whole.slice(0, 1)) : Array.from({ length: 13 }, (_, i) => seconds * (0.75 + i * 0.0625))
-  // Pick the length where the end of the loop already looks most like its start, so the blend between them hardly shows.
   const s = sample(d); let best = null
   for (const L of lengths) {
     const m = { ...s, genome: { ...s.genome, genes: fit(who, L) } }, W = L * fade; let e = 0
@@ -73,16 +70,11 @@ function turn(d, P, rest) {
 
 /**
  * bakeLoop(meshData, options) -> { seconds, frames, normals, grow, genes }: the plant's movement as a seamless loop of poses.
- * frames[k] is the whole position array at time k * seconds / frames.length; the end blends into the start over its last 30%.
- * options: seconds (about 6; moved to a whole number of heartbeats), frames (12..48 by default, enough for the heartbeat),
- * normals (also turn the normals: needed for spinning plants), grow (seconds of growing from a sprout, 0 for none),
- * env (AIR or WATER, default the plant's own), season (1), age (1), most (48: the most frames to use when frames is not given).
  */
 export function bakeLoop(d, options = {}) {
   const { L, frames, genes, state } = plan(d, options), m = { ...d, genome: { ...d.genome, genes } }, W = L * fade
   const at = t => { const P = pose(m, { ...state, time: t }), s = smooth((t - L + W) / W); if (s > 0) { const Q = pose(m, { ...state, time: t - L }); for (let i = 0; i < P.length; i++) P[i] += (Q[i] - P[i]) * s } return P }
   const list = Array.from({ length: frames }, (_, k) => at(k * L / frames))
-  // Growing ends where the loop begins, so the two clips follow on.
   const G = options.grow ?? 0, n = G ? Math.min(24, Math.max(8, Math.round(G * 2))) : 0, sprouting = Array.from({ length: n }, (_, j) => pose(m, { ...state, age: 0.02 + 0.98 * j / n, time: (j / n - 1) * G }))
   const rest = options.normals ? facing(d.position, d.index, d.count) : null
   return { seconds: L, frames: list, grow: { seconds: G, frames: sprouting }, normals: rest && [...list, ...sprouting].map(P => turn(d, P, rest)), genes }
@@ -92,9 +84,19 @@ export function bakeLoop(d, options = {}) {
 const unit = N => { const o = new Float32Array(N.length); for (let j = 0; j < N.length; j += 3) { const l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1; o[j] = N[j] / l; o[j + 1] = N[j + 1] / l; o[j + 2] = N[j + 2] / l } return o }
 // The plant's colour as glTF wants it: linear, darkened where it is occluded.
 const tint = d => { const c = new Float32Array(d.count * 3); for (let i = 0; i < d.count; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = (d.ink[i * 4 + k] / 255) ** 2 * (0.45 + 0.55 * d.ink[i * 4 + 3] / 255); return c }
-/** Sort triangles into materials. key(a, b, c, t) -> a name; make(name, list) -> a material. Returns the geometry with groups and the materials. */
-function sorted(g, d, key, make) {
-  const lists = new Map(), I = d.index
+/** Remap a per-vertex typed array through a UV seam-split vertexMap. */
+function remap(arr, map, stride) {
+  const out = new arr.constructor(map.length * stride)
+  for (let i = 0; i < map.length; i++) {
+    const src = map[i] * stride, dst = i * stride
+    for (let c = 0; c < stride; c++) out[dst + c] = arr[src + c]
+  }
+  return out
+}
+
+/** Sort triangles into materials. key(a, b, c, t) -> a name; make(name, list) -> a material. Returns the materials. */
+function sorted(g, I, key, make) {
+  const lists = new Map()
   for (let t = 0; t < I.length; t += 3) { const k = key(I[t], I[t + 1], I[t + 2], t); let l = lists.get(k); if (!l) lists.set(k, l = []); l.push(I[t], I[t + 1], I[t + 2]) }
   const index = new Uint32Array(I.length), mats = []; let at = 0
   for (const [k, l] of lists) { index.set(l, at); g.addGroup(at, l.length, mats.length); mats.push(make(k, l)); at += l.length }
@@ -103,9 +105,7 @@ function sorted(g, d, key, make) {
 /** Which part of the mesh a triangle is in: solid, thin (two-sided) or glass (clear). */
 const region = (d, t) => t < d.solidCount ? 'flesh' : t < d.solidCount + (d.thinCount ?? d.index.length) ? 'tissue' : 'glass'
 const hot = (d, a, b, c) => (d.glow[a * 4 + 3] + d.glow[b * 4 + 3] + d.glow[c * 4 + 3]) / 765 > 0.45
-/** The colour of a triangle's light, brightest channel 1, so one hue at two strengths is still one light. */
 const hue = (d, a, b, c) => { const g = [0, 1, 2].map(k => [a, b, c].reduce((s, v) => s + (d.glow[v * 4 + k] / 255) ** 2, 0)), top = Math.max(...g, 1e-9); return g.map(x => x / top) }
-/** Gather colours into at most k groups, the first centres taken from start; returns the centres and a function from a colour to its group. */
 function groups(colours, k, near, start = colours) {
   const centres = []
   for (const c of start) if (centres.length < k && !centres.some(q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < near)) centres.push(c)
@@ -113,57 +113,462 @@ function groups(colours, k, near, start = colours) {
   return { centres, of: c => nearest(centres, c) }
 }
 const nearest = (list, c) => { let best = 0, bd = Infinity; list.forEach((q, i) => { const e = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2 + (q[2] - c[2]) ** 2; if (e < bd) { bd = e; best = i } }); return best }
-const mean = (d, list, A, k, scale = 255) => { let s = 0; for (const v of list) s += A[v * 4 + k] / scale; return s / list.length }
-/** A material for one group of triangles. Glow keeps its own material, lit in the colour of the plant's light. */
-function material(d, name, list, light = false) {
-  const rough = 0.82 - 0.66 * mean(d, list, d.skin, 1), side = name === 'flesh' || name.startsWith('light') && !name.endsWith('tissue') ? THREE.FrontSide : THREE.DoubleSide
-  const m = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: rough, metalness: 0.55 * mean(d, list, d.skin, 2), side })
-  if (name === 'glass') Object.assign(m, { transparent: true, opacity: 0.75 - 0.65 * mean(d, list, d.skin, 0), depthWrite: false })
-  // Light in the shader is glow² x strength; here the mean of that, brightened so it still reads as light in an engine without bloom.
-  if (light) { const e = [0, 1, 2].map(k => { let s = 0; for (const v of list) s += (d.glow[v * 4 + k] / 255) ** 2 * d.glow[v * 4 + 3] / 255; return s / list.length }), top = Math.max(...e, 1e-6), k = Math.min(1, Math.max(0.5, top * 1.5)) / top; m.emissive.setRGB(...e.map(x => x * k), THREE.LinearSRGBColorSpace) }
+const mean = (d, list, A, k, scale = 255, vm = null) => { let s = 0; for (const v of list) { const o = vm ? vm[v] : v; s += A[o * 4 + k] / scale } return s / list.length }
+
+/** A vertex-coloured material for one group of triangles. */
+function material(d, name, list, light = false, vm = null) {
+  const rough = 0.82 - 0.66 * mean(d, list, d.skin, 1, 255, vm), side = name === 'flesh' || name.startsWith('light') && !name.endsWith('tissue') ? THREE.FrontSide : THREE.DoubleSide
+  const m = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: rough, metalness: 0.55 * mean(d, list, d.skin, 2, 255, vm), side })
+  if (name === 'glass') Object.assign(m, { transparent: true, opacity: 0.75 - 0.65 * mean(d, list, d.skin, 0, 255, vm), depthWrite: false })
+  if (light) { const e = [0, 1, 2].map(k => { let s = 0; for (const v of list) { const o = vm ? vm[v] : v; s += (d.glow[o * 4 + k] / 255) ** 2 * d.glow[o * 4 + 3] / 255 } return s / list.length }), top = Math.max(...e, 1e-6), k = Math.min(1, Math.max(0.5, top * 1.5)) / top; m.emissive.setRGB(...e.map(x => x * k), THREE.LinearSRGBColorSpace) }
   return m
 }
 
-/** The plant as a three.js group ready for an exporter, with its clips. baked: from bakeLoop(), or null for a still plant. */
-function scene(d, baked) {
-  const g = new THREE.BufferGeometry(), I = d.index
-  g.setAttribute('position', new THREE.BufferAttribute(d.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(unit(d.normal), 3)); g.setAttribute('color', new THREE.BufferAttribute(tint(d), 3))
-  // The raw motion numbers (flex, phase, reach, arm phase), for anyone who wants to write their own wind.
-  g.setAttribute('_sway', new THREE.BufferAttribute(d.bind, 4, true))
-  const lit = [], where = new Map(); for (let t = 0; t < I.length; t += 3) if (region(d, t) !== 'glass' && hot(d, I[t], I[t + 1], I[t + 2])) { where.set(t, lit.length); lit.push(hue(d, I[t], I[t + 1], I[t + 2])) }
-  const glows = groups(lit, 3, 0.3)
-  const mats = sorted(g, d, (a, b, c, t) => where.has(t) ? `light ${glows.of(lit[where.get(t)]) + 1}${region(d, t) === 'tissue' ? ' tissue' : ''}` : region(d, t), (name, list) => material(d, name, list, name.startsWith('light')))
+/** A textured PBR material backed by pre-encoded PNGs injected via our GLTFExporter plugin (works in Node + browser). */
+function texturedMaterial(d, name, list, pngs, vm) {
+  const side = name === 'flesh' ? THREE.FrontSide : THREE.DoubleSide
+  const m = new THREE.MeshStandardMaterial({ name, color: 0xffffff, roughness: 1, metalness: 1, side })
+  if (name === 'glass') Object.assign(m, { transparent: true, opacity: 0.75 - 0.65 * mean(d, list, d.skin, 0, 255, vm), depthWrite: false })
+  m.userData.bakedPNGs = pngs
+  return m
+}
+
+/** GLTFExporter plugin that embeds pre-encoded PNG maps cleanly in both Node.js and browsers (no <canvas> required). */
+function pngTexturePlugin(writer) {
+  let samplerIdx = null
+  const texCache = new Map()
+  const addPNG = async (png, name) => {
+    if (!png) return null
+    if (texCache.has(png)) return texCache.get(png)
+    const json = writer.json
+    if (samplerIdx === null) {
+      json.samplers ||= []
+      samplerIdx = json.samplers.push({ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }) - 1
+    }
+    json.images ||= []
+    json.textures ||= []
+    const imgDef = { name, mimeType: 'image/png' }
+    if (writer.options.binary === true) {
+      imgDef.bufferView = await writer.processBufferViewImage(new Blob([png], { type: 'image/png' }))
+    } else {
+      imgDef.uri = `data:image/png;base64,${base64(png)}`
+    }
+    const source = json.images.push(imgDef) - 1
+    const texIdx = json.textures.push({ name, source, sampler: samplerIdx }) - 1
+    texCache.set(png, texIdx)
+    return texIdx
+  }
+  return {
+    name: 'ASTROBOTANY_baked_pngs',
+    async writeMaterialAsync(mat, matDef) {
+      const pngs = mat.userData?.bakedPNGs
+      if (!pngs) return
+      const base = await addPNG(pngs.baseColor, 'baseColor')
+      const orm = await addPNG(pngs.orm, 'orm')
+      const em = await addPNG(pngs.emissive, 'emissive')
+      const nor = await addPNG(pngs.normal, 'normal')
+      matDef.pbrMetallicRoughness ||= {}
+      if (base !== null) {
+        matDef.pbrMetallicRoughness.baseColorTexture = { index: base }
+        if (!matDef.pbrMetallicRoughness.baseColorFactor) delete matDef.pbrMetallicRoughness.baseColorFactor
+      }
+      if (orm !== null) {
+        matDef.pbrMetallicRoughness.metallicRoughnessTexture = { index: orm }
+        matDef.pbrMetallicRoughness.roughnessFactor = 1
+        matDef.pbrMetallicRoughness.metallicFactor = 1
+        matDef.occlusionTexture = { index: orm }
+      }
+      if (em !== null) {
+        matDef.emissiveTexture = { index: em }
+        matDef.emissiveFactor = [1, 1, 1]
+      }
+      if (nor !== null) {
+        matDef.normalTexture = { index: nor }
+      }
+    },
+  }
+}
+
+/** Build a Three.js Skeleton + Bone hierarchy from buildRig() output. */
+function threeSkeleton(rig) {
+  const threeBones = rig.bones.map(b => {
+    const bone = new THREE.Bone()
+    bone.name = b.name
+    bone.position.set(b.localPos[0], b.localPos[1], b.localPos[2])
+    bone.userData.astrobotany = {
+      tip: b.tail,
+      length: b.length,
+      radius: b.radius,
+      flex: b.flex,
+      phase: b.phase,
+      depth: b.depth,
+    }
+    return bone
+  })
+  for (let i = 1; i < rig.bones.length; i++) threeBones[rig.bones[i].parent].add(threeBones[i])
+  const inverses = rig.bones.map((_, i) => new THREE.Matrix4().fromArray(rig.inverseBindMatrices, i * 16))
+  return { threeBones, skeleton: new THREE.Skeleton(threeBones, inverses) }
+}
+
+/** Build a Three.js scene graph + AnimationClips for GLTFExporter (morph targets, skeletal rig, or static; vertex colours or baked PBR textures). */
+function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null } = {}) {
+  const VM = unwrapped?.vertexMap ?? null
+  const I = unwrapped ? unwrapped.index : d.index
+  const pos = VM ? remap(d.position, VM, 3) : d.position
+  const nor = unit(VM ? remap(d.normal, VM, 3) : d.normal)
+  const col = VM ? remap(tint(d), VM, 3) : tint(d)
+  const sway = VM ? remap(d.bind, VM, 4) : d.bind
+
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
+  if (!pbr) g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  g.setAttribute('_sway', new THREE.BufferAttribute(sway, 4, true))
+
+  if (unwrapped) {
+    // glTF 2.0 UV origin is top-left (flipY=false), whereas bake.js rasterizes bottom-left (v=0 at bottom).
+    const gltfUV = new Float32Array(unwrapped.uv.length)
+    for (let i = 0; i < unwrapped.uv.length; i += 2) { gltfUV[i] = unwrapped.uv[i]; gltfUV[i + 1] = 1 - unwrapped.uv[i + 1] }
+    g.setAttribute('uv', new THREE.BufferAttribute(gltfUV, 2))
+  }
+
+  if (rig) {
+    const si = VM ? remap(rig.skinIndex, VM, 4) : rig.skinIndex
+    const sw = VM ? remap(rig.skinWeight, VM, 4) : rig.skinWeight
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4))
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4))
+  }
+
+  let mats
+  if (pbr) {
+    mats = sorted(g, I, (_a, _b, _c, t) => region(d, t), (name, list) => texturedMaterial(d, name, list, pbr.pngs, VM))
+  } else {
+    const lit = [], where = new Map()
+    for (let t = 0; t < I.length; t += 3) {
+      const a = VM ? VM[I[t]] : I[t], b = VM ? VM[I[t + 1]] : I[t + 1], c = VM ? VM[I[t + 2]] : I[t + 2]
+      if (region(d, t) !== 'glass' && hot(d, a, b, c)) { where.set(t, lit.length); lit.push(hue(d, a, b, c)) }
+    }
+    const glows = groups(lit, 3, 0.3)
+    mats = sorted(g, I, (_a, _b, _c, t) => where.has(t) ? `light ${glows.of(lit[where.get(t)]) + 1}${region(d, t) === 'tissue' ? ' tissue' : ''}` : region(d, t), (name, list) => material(d, name, list, name.startsWith('light'), VM))
+  }
+
   const clips = []
-  if (baked) {
-    const all = [...baked.frames, ...baked.grow.frames], F = baked.frames.length, n = all.length, rest = d.position
-    g.morphAttributes.position = all.map((P, k) => { const o = new Float32Array(P.length); for (let i = 0; i < P.length; i++) o[i] = P[i] - rest[i]; const a = new THREE.BufferAttribute(o, 3); a.name = k < F ? `loop ${k}` : `grow ${k - F}`; return a })
-    if (baked.normals) g.morphAttributes.normal = baked.normals.map(o => new THREE.BufferAttribute(o, 3))
+  if (baked && !rig) {
+    const all = [...baked.frames, ...baked.grow.frames], F = baked.frames.length, n = all.length, rest = pos
+    g.morphAttributes.position = all.map((P0, k) => {
+      const P = VM ? remap(P0, VM, 3) : P0
+      const o = new Float32Array(P.length); for (let i = 0; i < P.length; i++) o[i] = P[i] - rest[i]
+      const a = new THREE.BufferAttribute(o, 3); a.name = k < F ? `loop ${k}` : `grow ${k - F}`; return a
+    })
+    if (baked.normals) {
+      g.morphAttributes.normal = baked.normals.map(N0 => new THREE.BufferAttribute(VM ? remap(N0, VM, 3) : N0, 3))
+    }
     g.morphTargetsRelative = true
-    // One key per frame, each showing only its own target; the last key shows the first again, so the clip loops.
     const keys = (from, count, seconds, last) => { const times = [], values = []; for (let k = 0; k <= count; k++) { times.push(k * seconds / count); const w = new Array(n).fill(0); w[k < count ? from + k : last] = 1; values.push(...w) } return new THREE.NumberKeyframeTrack('plant.morphTargetInfluences', times, values) }
     clips.push(new THREE.AnimationClip('Loop', baked.seconds, [keys(0, F, baked.seconds, 0)]))
     if (baked.grow.frames.length) clips.push(new THREE.AnimationClip('Grow', baked.grow.seconds, [keys(F, baked.grow.frames.length, baked.grow.seconds, 0)]))
   }
-  const mesh = new THREE.Mesh(g, mats), root = new THREE.Group(); mesh.name = 'plant'; root.add(mesh)
-  root.name = d.genome.name.common; root.userData = { genome: d.genome, height: d.height, reach: d.reach, ...(baked ? { loop: +baked.seconds.toFixed(4) } : {}), ...(d.body ? { centre: d.body.c, radius: d.body.r } : {}) }
+
+  const root = new THREE.Group()
+  root.name = d.genome.name.common
+
+  if (rig) {
+    const { threeBones, skeleton } = threeSkeleton(rig)
+    const mesh = new THREE.SkinnedMesh(g, mats)
+    mesh.name = 'plant'
+    root.add(threeBones[0])
+    root.add(mesh)
+    root.updateMatrixWorld(true)
+    mesh.bind(skeleton)
+    if (rigAnim) {
+      const tracks = rigAnim.tracks.map(tr => new THREE.QuaternionKeyframeTrack(`${tr.boneName}.quaternion`, tr.times, tr.values))
+      clips.push(new THREE.AnimationClip(rigAnim.name, rigAnim.duration, tracks))
+    }
+  } else {
+    const mesh = new THREE.Mesh(g, mats)
+    mesh.name = 'plant'
+    root.add(mesh)
+  }
+
+  root.userData = {
+    genome: d.genome,
+    height: d.height,
+    reach: d.reach,
+    ...(baked && !rig ? { loop: +baked.seconds.toFixed(4) } : {}),
+    ...(rig ? { rig: rig.meta } : {}),
+    ...(colliders ? { colliders } : {}),
+    ...(d.body ? { centre: d.body.c, radius: d.body.r } : {}),
+  }
   return { root, clips }
 }
 
 /**
- * exportGLB(plant, options) -> Promise<Blob>. plant: mesh data from grow(), or a genome, grown at options.detail (0.3).
- * The file holds one mesh with its colours in the vertices, a material for flesh, two-sided tissue, clear glass and each colour
- * of light, and an animation "Loop" that plays the plant's own movement seamlessly (and "Grow" when options.grow is set).
- * options: animate (true), binary (true; false writes .gltf), budget (24e6: the most bytes of frames; past it there are
- * fewer frames, never below 8), and everything bakeLoop() takes: seconds, frames, normals, grow, env, season, age.
+ * exportGLB(plant, options) -> Promise<Blob>.
+ * plant: mesh data from grow(), or a genome (grown at options.detail, default 0.3).
+ * Modes:
+ *   - Default (rig: false, animate: true): seamless morph-target Loop (+ optional Grow clip)
+ *   - Skeletal rig (rig: true): SkinnedMesh + bone Skeleton (maxBones: 64) + optional quaternion Wind clip (windClip: true)
+ *   - Static (rig: false, animate: false): static rest mesh
+ * Materials:
+ *   - textures: false (default): vertex colours + material groups
+ *   - textures: true: automatic UV unwrap + baked PBR PNG textures (BaseColor, Emissive, ORM, optional Normal)
+ * Extras:
+ *   - colliders: true embeds trunk/branch collision capsules in root extras
  */
-export async function exportGLB(plant, { detail = 0.3, animate = true, binary = true, budget = 24e6, ...opts } = {}) {
-  const d = plant.position ? plant : grow(plant, { detail }), who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
-  const baked = animate ? bakeLoop(d, { ...opts, normals, most: Math.max(8, Math.floor(budget / (d.count * 12 * (normals ? 2 : 1)))) }) : null
-  const { root, clips } = scene(d, baked), out = await new GLTFExporter().parseAsync(root, { binary, animations: clips })
+export async function exportGLB(plant, {
+  detail = 0.3,
+  animate = true,
+  binary = true,
+  budget = 24e6,
+  rig = false,
+  maxBones = 64,
+  includeRoots = false,
+  windClip = true,
+  windStrength = 1,
+  textures = false,
+  textureSize = 1024,
+  normalMap = true,
+  colliders = false,
+  ...opts
+} = {}) {
+  const d = plant.position ? plant : grow(plant, { detail })
+  const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
+  const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
+  const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength }) : null
+  const baked = !rig && animate ? bakeLoop(d, { ...opts, normals, most: Math.max(8, Math.floor(budget / (d.count * 12 * (normals ? 2 : 1)))) }) : null
+  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const cols = colliders ? buildColliders(d, { rig: rigData }) : null
+
+  const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols })
+  const exporter = new GLTFExporter()
+  if (pbr) exporter.register(pngTexturePlugin)
+  const out = await exporter.parseAsync(root, { binary, animations: clips })
   return binary ? new Blob([out], { type: 'model/gltf-binary' }) : new Blob([JSON.stringify(out)], { type: 'model/gltf+json' })
 }
-/** exportGLTF(plant, options) -> Promise<Blob>: the same as exportGLB, as one .gltf text file with its data inside. */
+
+/** exportGLTF(plant, options) -> Promise<Blob>: the same as exportGLB, as one .gltf text file with embedded data URIs. */
 export const exportGLTF = (plant, options) => exportGLB(plant, { ...options, binary: false })
+
+/**
+ * exportOBJ(plant, options) -> Promise<Blob>.
+ * With textures: false and zip: false returns a standalone .obj text Blob.
+ * With textures: true (default) or zip: true returns a .zip Blob containing .obj, .mtl, baked PBR PNG maps and optional colliders.json.
+ */
+export async function exportOBJ(plant, {
+  detail = 0.3,
+  textures = true,
+  textureSize = 1024,
+  normalMap = true,
+  colliders = true,
+  zip = textures,
+} = {}) {
+  const d = plant.position ? plant : grow(plant, { detail })
+  const stem = safeStem(d)
+  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const VM = unwrapped?.vertexMap ?? null
+  const count = unwrapped ? unwrapped.count : d.count
+  const I = unwrapped ? unwrapped.index : d.index
+  const nor = unit(VM ? remap(d.normal, VM, 3) : d.normal)
+  const col = VM ? remap(tint(d), VM, 3) : tint(d)
+
+  const lines = [`# AstrobotanyJS OBJ export — ${d.genome.name.common} (${d.genome.name.latin})`]
+  if (textures) lines.push(`mtllib ${stem}.mtl`)
+  lines.push(`o ${stem}`)
+  const f = n => Number.isFinite(n) ? +n.toFixed(5) : 0
+  for (let i = 0; i < count; i++) {
+    const s = VM ? VM[i] : i
+    lines.push(`v ${f(d.position[s * 3])} ${f(d.position[s * 3 + 1])} ${f(d.position[s * 3 + 2])} ${f(col[i * 3])} ${f(col[i * 3 + 1])} ${f(col[i * 3 + 2])}`)
+  }
+  if (unwrapped) {
+    for (let i = 0; i < count; i++) lines.push(`vt ${f(unwrapped.uv[i * 2])} ${f(unwrapped.uv[i * 2 + 1])}`)
+  }
+  for (let i = 0; i < count; i++) lines.push(`vn ${f(nor[i * 3])} ${f(nor[i * 3 + 1])} ${f(nor[i * 3 + 2])}`)
+  if (textures) lines.push(`usemtl ${stem}_mat`)
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] + 1, b = I[t + 1] + 1, c = I[t + 2] + 1
+    if (unwrapped) lines.push(`f ${a}/${a}/${a} ${b}/${b}/${b} ${c}/${c}/${c}`)
+    else lines.push(`f ${a}//${a} ${b}//${b} ${c}//${c}`)
+  }
+  const objText = lines.join('\n') + '\n'
+  if (!zip) return new Blob([objText], { type: 'text/plain;charset=utf-8' })
+
+  const entries = [{ name: `${stem}.obj`, data: objText }]
+  if (pbr) {
+    const mtl = [
+      `# AstrobotanyJS MTL — ${d.genome.name.common}`,
+      `newmtl ${stem}_mat`,
+      'Ka 0.05 0.05 0.05',
+      'Kd 1.0 1.0 1.0',
+      'Ks 0.25 0.25 0.25',
+      'Ns 48.0',
+      'd 1.0',
+      'illum 2',
+      `map_Kd ${stem}_baseColor.png`,
+      ...(pbr.pngs.emissive ? ['Ke 1.0 1.0 1.0', `map_Ke ${stem}_emissive.png`] : []),
+      ...(pbr.pngs.normal ? [`map_Bump -bm 1.0 ${stem}_normal.png`] : []),
+      `map_Pr ${stem}_orm.png`,
+    ].join('\n') + '\n'
+    entries.push({ name: `${stem}.mtl`, data: mtl })
+    entries.push({ name: `${stem}_baseColor.png`, data: pbr.pngs.baseColor })
+    entries.push({ name: `${stem}_orm.png`, data: pbr.pngs.orm })
+    if (pbr.pngs.emissive) entries.push({ name: `${stem}_emissive.png`, data: pbr.pngs.emissive })
+    if (pbr.pngs.normal) entries.push({ name: `${stem}_normal.png`, data: pbr.pngs.normal })
+  }
+  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d), null, 2) })
+  return new Blob([buildZip(entries)], { type: 'application/zip' })
+}
+
+/**
+ * exportFBX(plant, options) -> Promise<Blob>.
+ * Exports an ASCII FBX 7.4 model with optional skeletal rig (LimbNode + Skin + Cluster weights) and optional baked PBR textures.
+ * When textures: true or zip: true, returns a ZIP containing .fbx + PBR PNG maps + colliders.json.
+ */
+export async function exportFBX(plant, {
+  detail = 0.3,
+  rig = true,
+  maxBones = 64,
+  includeRoots = false,
+  textures = true,
+  textureSize = 1024,
+  normalMap = true,
+  colliders = true,
+  zip = textures,
+} = {}) {
+  const d = plant.position ? plant : grow(plant, { detail })
+  const stem = safeStem(d)
+  const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
+  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const texNames = pbr ? {
+    baseColor: `${stem}_baseColor.png`,
+    emissive: pbr.pngs.emissive ? `${stem}_emissive.png` : null,
+    orm: `${stem}_orm.png`,
+    normal: pbr.pngs.normal ? `${stem}_normal.png` : null,
+  } : null
+  const fbxText = buildFBX(d, { name: d.genome.name.common, rig: rigData, unwrapped, textures: texNames })
+  if (!zip) return new Blob([fbxText], { type: 'application/octet-stream' })
+
+  const entries = [{ name: `${stem}.fbx`, data: fbxText }]
+  if (pbr) {
+    entries.push({ name: `${stem}_baseColor.png`, data: pbr.pngs.baseColor })
+    entries.push({ name: `${stem}_orm.png`, data: pbr.pngs.orm })
+    if (pbr.pngs.emissive) entries.push({ name: `${stem}_emissive.png`, data: pbr.pngs.emissive })
+    if (pbr.pngs.normal) entries.push({ name: `${stem}_normal.png`, data: pbr.pngs.normal })
+  }
+  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
+  return new Blob([buildZip(entries)], { type: 'application/zip' })
+}
+
+/** exportPLY(plant, { detail = 0.3, binary = true }) -> Promise<Blob>: PLY mesh with normals and vertex colours. */
+export async function exportPLY(plant, { detail = 0.3, binary = true } = {}) {
+  const { PLYExporter } = await import('three/addons/exporters/PLYExporter.js')
+  const d = plant.position ? plant : grow(plant, { detail })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(d.position, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(unit(d.normal), 3))
+  g.setAttribute('color', new THREE.BufferAttribute(tint(d), 3))
+  g.setIndex(new THREE.BufferAttribute(d.index, 1))
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }))
+  const out = await new Promise(res => new PLYExporter().parse(mesh, res, { binary }))
+  return new Blob([out], { type: binary ? 'application/octet-stream' : 'text/plain;charset=utf-8' })
+}
+
+/** exportSTL(plant, { detail = 0.3, binary = true }) -> Promise<Blob>: watertight triangle mesh for 3D printing / CAD. */
+export async function exportSTL(plant, { detail = 0.3, binary = true } = {}) {
+  const { STLExporter } = await import('three/addons/exporters/STLExporter.js')
+  const d = plant.position ? plant : grow(plant, { detail })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(d.position, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(unit(d.normal), 3))
+  g.setIndex(new THREE.BufferAttribute(d.index, 1))
+  const mesh = new THREE.Mesh(g)
+  const out = new STLExporter().parse(mesh, { binary })
+  return new Blob([binary ? out.buffer : out], { type: binary ? 'model/stl' : 'text/plain;charset=utf-8' })
+}
+
+/**
+ * exportLODBundle(genomeOrPlant, options) -> Promise<Blob>.
+ * Packs multiple LOD levels as GLBs inside a ZIP along with lods.json (screen thresholds & triangle counts),
+ * colliders.json and genome.json.
+ */
+export async function exportLODBundle(plant, {
+  levels = [{ name: 'LOD0', detail: 0.65, screen: 0.35 }, { name: 'LOD1', detail: 0.3, screen: 0.14 }, { name: 'LOD2', detail: 0.1, screen: 0.0 }],
+  rig = false,
+  maxBones = 64,
+  textures = true,
+  textureSize = 1024,
+  normalMap = true,
+  animate = true,
+  windClip = true,
+  colliders = true,
+} = {}) {
+  const genome = plant.genome ?? plant
+  const stem = safeStem({ genome })
+  const entries = []
+  const manifest = []
+  let topData = null
+  for (let i = 0; i < levels.length; i++) {
+    const lv = levels[i]
+    const d = grow(genome, { detail: lv.detail })
+    if (!topData) topData = d
+    const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
+    const blob = await exportGLB(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders })
+    const file = `${stem}_${lv.name}.glb`
+    entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) })
+    manifest.push({ level: i, name: lv.name, file, detail: lv.detail, screenHeight: lv.screen, triangles: Math.round(d.triangles), vertices: d.count, textureSize: textures ? texSz : 0 })
+  }
+  entries.push({ name: 'lods.json', data: JSON.stringify({ name: topData.genome.name.common, height: topData.height, levels: manifest }, null, 2) })
+  if (colliders) {
+    const topRig = rig ? buildRig(topData, { maxBones }) : null
+    entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(topData, { rig: topRig }), null, 2) })
+  }
+  entries.push({ name: 'genome.json', data: JSON.stringify(topData.genome, null, 2) })
+  return new Blob([buildZip(entries)], { type: 'application/zip' })
+}
+
+/**
+ * exportEngineKit(plant, options) -> Promise<Blob>.
+ * Produces a ready-to-import ZIP kit for engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs'.
+ * Includes the rigged + UV-baked GLB (plus optional LODs), colliders.json, genome.json, and engine-native scripts/shaders.
+ */
+export async function exportEngineKit(plant, {
+  engine = 'blender',
+  detail = 0.45,
+  rig = true,
+  maxBones = 64,
+  textures = true,
+  textureSize = 1024,
+  normalMap = true,
+  animate = true,
+  windClip = true,
+  colliders = true,
+  lods = false,
+} = {}) {
+  const d = plant.position ? plant : grow(plant, { detail })
+  const stem = safeStem(d)
+  const rigData = rig ? buildRig(d, { maxBones }) : null
+  const mainBlob = await exportGLB(d, { rig, maxBones, textures, textureSize, normalMap, animate, windClip, colliders })
+  const entries = [
+    { name: `${stem}.glb`, data: new Uint8Array(await mainBlob.arrayBuffer()) },
+    { name: 'genome.json', data: JSON.stringify(d.genome, null, 2) },
+  ]
+  if (colliders) {
+    entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
+  }
+  if (lods) {
+    const lod1 = grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
+    const lod2 = grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
+    const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip })
+    const b2 = await exportGLB(lod2, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false })
+    entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })
+    entries.push({ name: `${stem}_LOD2.glb`, data: new Uint8Array(await b2.arrayBuffer()) })
+    entries.push({ name: 'lods.json', data: JSON.stringify({ levels: [{ file: `${stem}.glb`, screenHeight: 0.35, triangles: Math.round(d.triangles) }, { file: `${stem}_LOD1.glb`, screenHeight: 0.14, triangles: Math.round(lod1.triangles) }, { file: `${stem}_LOD2.glb`, screenHeight: 0, triangles: Math.round(lod2.triangles) }] }, null, 2) })
+  }
+  for (const f of engineFiles(engine, { stem, hasRig: rig, hasColliders: colliders })) entries.push(f)
+  return new Blob([buildZip(entries)], { type: 'application/zip' })
+}
 
 /** USDZ has no two-sided materials, so thin and clear parts get a back face of their own, facing the other way. */
 function twoSided(d) {
@@ -173,19 +578,18 @@ function twoSided(d) {
   const flip = (a, b) => { const o = []; for (let t = a; t < b; t += 3) o.push(back.get(I[t]), back.get(I[t + 2]), back.get(I[t + 1])); return o }
   return { ...d, count: n, position: more(d.position, 3), normal: more(d.normal, 3, -1), ink: more(d.ink, 4), glow: more(d.glow, 4), skin: more(d.skin, 4), index: Uint32Array.from([...I.subarray(0, mid), ...flip(from, mid), ...I.subarray(mid), ...flip(mid, I.length)]), thinCount: (mid - from) * 2, glassCount: (I.length - mid) * 2 }
 }
+
 /**
  * exportUSDZ(plant, { detail = 0.3, time = null, colors = 12 }) -> Promise<Blob>: a still plant for AR viewers (Quick Look on
- * iPhone and iPad). Still, because three's USDZ exporter writes no blend-shape animation; time poses it at that moment, null at rest.
- * AR viewers ignore vertex colours, so the colours are gathered into that many materials.
+ * iPhone and iPad). AR viewers ignore vertex colours, so its colours are gathered into materials; thin parts get real back faces.
  */
 export async function exportUSDZ(plant, { detail = 0.3, time = null, colors = 12 } = {}) {
   const { USDZExporter } = await import('three/addons/exporters/USDZExporter.js')
   const d0 = plant.position ? plant : grow(plant, { detail }), d = twoSided(time == null ? d0 : { ...d0, position: pose(d0, { time }) }), I = d.index, col = tint(d)
   const tri = (a, b, c) => [0, 1, 2].map(k => (col[a * 3 + k] + col[b * 3 + k] + col[c * 3 + k]) / 3), cs = []; for (let t = 0; t < I.length; t += 3) cs.push(tri(I[t], I[t + 1], I[t + 2]))
-  // Start from colours spread from dark to light, so pale tips get a material of their own and not only the trunk.
   const order = cs.map((c, i) => [c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, i]).sort((p, q) => p[0] - q[0]), pal = groups(cs, colors, 1e-3, Array.from({ length: colors }, (_, i) => cs[order[Math.floor((i + 0.5) * order.length / colors)][1]]))
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(unit(d.normal), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  const mats = sorted(g, d, (a, b, c, t) => `${region(d, t)} ${pal.of(cs[t / 3])}${region(d, t) !== 'glass' && hot(d, a, b, c) ? ' light' : ''}`, (name, list) => {
+  const mats = sorted(g, I, (a, b, c, t) => `${region(d, t)} ${pal.of(cs[t / 3])}${region(d, t) !== 'glass' && hot(d, a, b, c) ? ' light' : ''}`, (name, list) => {
     const [kind, k, light] = name.split(' '), m = material(d, kind, list, !!light); m.vertexColors = false; m.side = THREE.FrontSide; m.color.setRGB(...pal.centres[+k], THREE.LinearSRGBColorSpace); return m
   })
   const mesh = new THREE.Mesh(g, mats), root = new THREE.Group(); mesh.name = 'plant'; root.name = d.genome.name.common; root.add(mesh)

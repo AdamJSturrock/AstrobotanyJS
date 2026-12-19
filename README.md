@@ -22,15 +22,15 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## The Studio
 
-<p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world, each with Good, Weak and Broken buttons"></p>
+<p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
 **[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
 - **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
-- **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, or a whole planet's flora. Mark each one Good, Weak or Broken.
+- **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, hybrids, or a whole planet's flora.
 - **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
-- **Take it with you:** download a GLB, save a picture, or copy a link or the code that grows the plant on screen.
+- **3D Pipeline & Export Studio:** preview live skeletal rigs (**Bones**) and collision capsules (**Colliders**), then export rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + MTL + baked PBR texture maps (BaseColor, Emissive, ORM, Normal), USDZ, PLY, STL, Multi-LOD bundles, animated sprite sheets, or ready-to-import Engine Kits for **Blender, Godot, Unity, Unreal Engine, and Three.js**. Also includes a local loopback bridge (`npm run bridge`).
 
 ## What it can grow
 

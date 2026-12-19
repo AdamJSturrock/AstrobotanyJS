@@ -380,10 +380,52 @@ The material a field draws far plants with: their colour, their own light and th
 ## Downloads
 
 ```js
-import { exportGLB } from 'astrobotanyjs/three/export'
+import {
+  exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ,
+  exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop,
+} from 'astrobotanyjs/three/export'
+import { createPlantRig, createRigClip, createSkinnedInstances, createRigOverlay } from 'astrobotanyjs/three/index'
 ```
 
 ### `exportGLB(genome | meshData, options) -> Promise<Blob>`
+
+A GLB that any engine or viewer opens (Blender, Godot, Unity, Unreal, three.js). Supports three animation modes and two material modes:
+
+- **Skeletal rig (`rig: true`):** builds a glTF `Skin` (`maxBones: 64`, 4-bone normalized vertex weights, inverse bind matrices, `extras.astrobotany` bone metadata) plus an optional looping quaternion **`Wind`** clip (`windClip: true`, `windStrength: 1`).
+- **Morph targets (default, `rig: false`, `animate: true`):** exact non-rigid movement baked from `pose` into morph targets (`Loop`, plus optional `Grow` when `grow > 0`).
+- **Baked PBR textures (`textures: true`):** automatically unwraps non-overlapping UVs and embeds baked PNG maps (`BaseColor+AO`, `Emissive`, `ORM` Roughness/Metallic/AO, and optional tangent-space `Normal` map) at `textureSize` (`512`, `1024`, `2048`).
+- **Collision capsules (`colliders: true`):** embeds trunk and major branch capsule colliders in root `extras.colliders`.
+
+```js
+// Rigged + UV-baked PBR GLB with collision capsules for Unity / Unreal / Godot / Blender
+const rigged = await exportGLB({ family: 'netwood', seed: 25 }, {
+  detail: 0.5, rig: true, maxBones: 64, textures: true, textureSize: 1024, colliders: true,
+})
+```
+
+### `exportFBX`, `exportOBJ`, `exportPLY`, `exportSTL`, `exportLODBundle`, `exportEngineKit`
+
+- `exportFBX(plant, { rig: true, maxBones: 64, textures: true, colliders: true })`: ASCII FBX 7.4 with skeletal rig (`LimbNode` + `Skin` + `Cluster`) and optional PBR texture ZIP.
+- `exportOBJ(plant, { textures: true, textureSize: 1024, colliders: true })`: `.obj` + `.mtl` + baked PBR PNG maps + `colliders.json` ZIP (or standalone `.obj` when `textures: false, zip: false`).
+- `exportPLY(plant, { binary: true })` / `exportSTL(plant, { binary: true })`: binary PLY (with vertex colours) and STL meshes.
+- `exportLODBundle(plant, { levels, rig, textures, colliders })`: ZIP of multi-detail GLBs + `lods.json` + `colliders.json` + `genome.json`.
+- `exportEngineKit(plant, { engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs', rig: true, textures: true, lods: false })`: ready-to-import engine ZIP containing the rigged/textured GLB, optional LODs, `colliders.json`, `genome.json`, and engine-specific import scripts and shaders.
+
+### Runtime Rig & Contact API (`createPlantRig`, `createRigClip`, `createSkinnedInstances`)
+
+```js
+const rig = createPlantRig({ family: 'kinenglishoak', seed: 12 }, { detail: 0.4, maxBones: 64 })
+const batch = createSkinnedInstances(rig, [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(6, 0, 0)])
+scene.add(batch)
+batch.push(0, new THREE.Vector3(0, 2, 0), new THREE.Vector3(0.8, 0, 0), 1.5)
+batch.updateWind(elapsedSeconds, 0.7, { speed: 1, direction: 45 })
+```
+
+### Local Bridge (`npm run bridge`)
+
+Runs a loopback HTTP server on `http://127.0.0.1:47832` (`tools/bridge.mjs`) accepting `POST /call` with header `X-Astrobotany: 1` for `astrobotany_list`, `astrobotany_state`, `astrobotany_set`, `astrobotany_inspect`, and `astrobotany_export`.
+
+### Legacy / Morph-Target Options on `exportGLB`
 
 A GLB that any engine or viewer opens (Blender, Godot, Unity, three.js): one mesh with its colours in the vertices, a material each for flesh, two-sided tissue, clear glass and each colour of the plant's light, and an animation **Loop** that plays the plant's own movement seamlessly. The movement is baked from `pose` into morph targets, one per frame, so it is exact at every frame and plays as blend shapes everywhere.
 

@@ -19,6 +19,7 @@
     "test": "node --test test/*.test.mjs",
     "sheet": "node tools/sheet.mjs",
     "dev": "node tools/serve.mjs 5190",
+    "bridge": "node tools/bridge.mjs 47832",
     "site": "node tools/site.mjs",
     "publish-site": "./tools/publish-site.sh",
     "check": "node tools/check.mjs",

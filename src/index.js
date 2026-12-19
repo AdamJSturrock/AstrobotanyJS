@@ -8,3 +8,4 @@ export { DETAILS, fieldSpecies, hull, ladder, simplify, strays } from './ladder.
 export { FRUIT_BODIES, FRUIT_KINDS, resolveFruitKind } from './parts/fruits.js'
 export * from './engines/index.js'
 export * from './earth/index.js'
+export * from './pipeline/index.js'

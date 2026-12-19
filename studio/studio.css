@@ -81,6 +81,37 @@ details { border-top: 1px solid var(--line); padding-top: 10px } summary { curso
 
 /* Modal dialogs (Export Studio) */
 .sheethead .close { padding: 6px 12px; background: var(--lift) }
+dialog:modal { overscroll-behavior: contain }
+dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); overflow: hidden; overscroll-behavior: contain }
+#export-dialog { width: min(600px, calc(100% - 24px)); max-height: min(86vh, 780px); max-height: min(86dvh, 780px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: rgb(28 24 21 / .98); color: var(--ink); overflow-y: auto; overflow-x: hidden }
+#export-dialog header { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; background: rgb(28 24 21); border-bottom: 1px solid var(--line) }
+#export-dialog h1 { font: 600 20px/1.2 var(--serif) }
+#export-dialog .exp-subhead { margin-top: 2px; font-size: 13px; color: var(--dim) }
+#export-dialog .close { padding: 6px 12px; min-height: 36px; background: var(--lift) } #export-dialog .close:hover { background: rgb(255 255 255 / .2) }
+.exp-form { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px }
+.exp-field { display: flex; flex-direction: column; gap: 6px }
+.exp-field label { font-size: 13px; font-weight: 600; color: var(--dim) }
+.exp-field select { width: 100%; min-height: 40px; padding: 8px 10px; font-size: max(1rem, 1em) }
+.exp-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: rgb(0 0 0 / .16) }
+.exp-group legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--dim) }
+.exp-radios { display: flex; flex-wrap: wrap; gap: 6px 14px }
+.exp-radio, .exp-check { display: inline-flex; align-items: center; gap: 7px; min-height: 30px }
+.exp-radio input, .exp-check input { accent-color: var(--a); width: 16px; height: 16px; flex: none; cursor: pointer }
+.exp-radio label, .exp-check label { cursor: pointer; font-size: 14px; line-height: 1.3 }
+.exp-sub { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--line) }
+.exp-sub-lbl { font-size: 12px; color: var(--dim) }
+.exp-status { padding: 8px 10px; border-radius: 8px; background: rgb(0 0 0 / .28); color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums }
+.exp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px }
+.exp-foot-right { display: flex; gap: 8px; margin-inline-start: auto }
+.exp-foot button { min-height: 40px; padding: 8px 14px; border-radius: 8px; font-weight: 600 }
+.exp-foot button.ghost { background: var(--lift) } .exp-foot button.ghost:hover { background: rgb(255 255 255 / .2) }
+.exp-foot button.primary { background: var(--a); color: #14110f; padding: 8px 20px } .exp-foot button.primary:hover { background: var(--c) }
+.exp-foot button:disabled { opacity: .6; cursor: wait }
+@media (max-width: 700px) {
+  #export-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom) }
+  .exp-radio, .exp-check { min-height: 44px }
+  .exp-foot button { min-height: 44px }
+}
 
 /* Compact desktop and landscape tablets (901-1180 px): narrower rails, 2-column family cards, wrapping review dock */
 @media (max-width: 1180px) {
