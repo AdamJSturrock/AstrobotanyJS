@@ -1,7 +1,6 @@
-// The field guide: every family, found by habitat, kind and behaviour, with what you have said about it so far.
+// The field guide: every family, found by habitat, kind and behaviour.
 import { FAMILIES, HABITATS, PLANETS } from '../src/index.js'
 import { $, button, el, tile } from './dom.js'
-import { tally } from './store.js'
 
 // Kinds and behaviours, read from what each family already says about itself: its habitat, its Earth cousin (echo), its
 // nouns, its own words and the genes it pins. One table, so a new family files itself without anyone touching the Studio.
@@ -83,10 +82,9 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld }) {
     list.replaceChildren(...(out.length ? out : [el('p', { className: 'none', textContent: 'No family matches that. Try fewer filters.' })])); mark()
   }
   const card = f => {
-    const t = tally(f.id), n = t.good + t.weak + t.broken, k = tags(f), echo = f.echo ?? '', what = [...k.kinds.map(x => KINDS[x][0]), ...k.does.map(x => DOES[x][0])].join(', ')
+    const k = tags(f), echo = f.echo ?? '', what = [...k.kinds.map(x => KINDS[x][0]), ...k.does.map(x => DOES[x][0])].join(', ')
     const b = button('', () => pick(f.id), { title: `${f.name}. ${!echo || echo.startsWith('nothing') ? 'No cousin on Earth' : `On Earth: ${echo}`}.${what ? ` ${what}.` : ''}`, 'data-family': f.id })
     b.append(tile(`family-${f.id}`, f.name, { width: 72, height: 84 }), el('span', { className: 'nm', textContent: f.name }))
-    if (n) b.append(el('i', { className: 'tally', title: `Your marks: ${t.good} good, ${t.weak} weak, ${t.broken} broken` }, ...['good', 'weak', 'broken'].map(v => { const s = el('b', { className: v }); s.style.flexGrow = t[v]; return s })))
     return b
   }
   const mark = () => root.querySelectorAll('[data-family]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.family === current())))

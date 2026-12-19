@@ -57,7 +57,7 @@ function context(genome, family, detail, mesh) {
 
 /** The stock build, also usable from a family's own build(). */
 export const stock = {
-  skeleton: ctx => FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height }),
+  skeleton: ctx => { const sk = FORMS[ctx.genome.form](ctx.fork('form').rng, { ...ctx.g, height: ctx.height }); ctx.mesh?.recordLimbs(sk.limbs); return sk },
   stem: (ctx, m, sk) => STEMS[ctx.genome.stem](ctx.fork('stem'), m, sk),
   cover: (ctx, m, sk) => { m.at().flex(0).glow(); COVERS[ctx.genome.cover](ctx.fork('cover'), m, sk) },
   growth: (ctx, m, sk) => { m.at().flex(0).glow(); GROWTHS[ctx.genome.growth](ctx.fork('growth'), m, sk) },

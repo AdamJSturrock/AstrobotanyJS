@@ -1,0 +1,9 @@
+// Pure-JS 3D asset pipeline (zero three.js dependency): rigging, UV unwrapping, PBR baking,
+// collision capsules, ASCII FBX 7.4, PNG/ZIP encoders and engine kits.
+export { buildRig, bakeRigAnimation } from './rig.js'
+export { unwrapUVs, bakePBR } from './bake.js'
+export { buildColliders } from './colliders.js'
+export { buildFBX } from './fbx.js'
+export { encodePNG, crc32 } from './png.js'
+export { buildZip } from './zip.js'
+export { engineFiles } from './kits.js'

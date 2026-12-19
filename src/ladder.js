@@ -74,7 +74,12 @@ export function simplify(d, cells = 20) {
     for (let a = 0; a < 4; a++) { ink.push(d.ink[s.first * 4 + a] / 255); skin.push(d.skin[s.first * 4 + a] / 255); bind.push(d.bind[s.first * 4 + a] / 65535); glow.push(s.g[a] / 255) }
   }
   // Points no triangle uses any more are left out.
-  const used = new Int32Array(n).fill(-1); let m = 0; for (const v of tris) if (used[v] < 0) used[v] = m++
+  const used = new Int32Array(n).fill(-1); let m = 0, topY = -1e9; for (const v of tris) if (used[v] < 0) { used[v] = m++; if (P[v * 3 + 1] > topY) topY = P[v * 3 + 1] }
+  // Preserve full silhouette height when sparse crown tips collapse in voxel merging so LOD 2 never pops shorter.
+  if (topY > d.height * 0.25 && d.max[1] > topY) {
+    const sy = d.max[1] / topY
+    for (let i = 0; i < n; i++) if (used[i] >= 0 && P[i * 3 + 1] > 0) P[i * 3 + 1] *= sy
+  }
   const keep = (list, k) => { const o = new Array(m * k); for (let i = 0; i < n; i++) if (used[i] >= 0) for (let a = 0; a < k; a++) o[used[i] * k + a] = list[i * k + a]; return o }
   return meshOf(d, keep(P, 3), keep(N, 3), keep(ink, 4), keep(glow, 4), keep(skin, 4), keep(bind, 4), tris.map(v => used[v]), tris.length)
 }

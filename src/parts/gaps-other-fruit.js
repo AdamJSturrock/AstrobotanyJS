@@ -157,6 +157,7 @@ function strawberryTuft(ctx, m, center, scale, { leaves = 8, berries = 5, flower
 }
 
 export function buildRunnerberry(ctx, m) {
+  ctx.fruited = true
   const { rng, g, pal, lit, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ patch: 3, cascade: 2.8, mound: 2.4, ring: 2.2 }))
   const a0 = rng.range(0, TAU), spread = mix(0.65, 1.15, g.spread ?? 0.65)
@@ -351,16 +352,18 @@ function swordRosette(ctx, m, center, R, nLeaves, { seed = 0, toneShift = 0 } = 
 }
 
 export function buildScalecrown(ctx, m) {
+  ctx.fruited = true
   const { rng, g, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ classic: 3.2, tall: 2.6, twin: 2.2, royal: 2.2 }))
-  const a0 = rng.range(0, TAU), spread = mix(0.7, 1.15, g.spread ?? 0.65)
+  const a0 = rng.range(0, TAU), spread = mix(0.7, 1.15, g.spread ?? 0.65), sLen = clamp(g.stemLength ?? 1, 0.25, 2.5)
   const crownS = clamp(g.crown ?? 1, 0.72, 1.38), fruitS = clamp(g.tipSize ?? 1, 0.8, 1.28)
   const nLeaves = clamp(Math.round(g.swords ?? 26), 18, 34)
 
   groundRoots(ctx, m, foot(H * 0.12))
   swordRosette(ctx, m, [0, 0, 0], H * 0.56 * spread, nLeaves, { seed: a0 })
 
-  const addPineappleStalk = (base, dir, sH, fL, fR, ph, sd, slips = 0) => {
+  const addPineappleStalk = (base, dir, sH0, fL, fR, ph, sd, slips = 0) => {
+    const sH = sH0 * sLen
     const sp = growCurve(rng, base, dir, sH, { goal: steer(dir, UP, 0.65), pull: 1.2, wander: 0.1, steps: ctx.k(9, 5), floor: 0 })
     const f1 = clamp(sH / H * 0.28, 0.08, 0.28)
     const st = stalk(ctx, m, sp.pts, Math.max(H * 0.024, fR * 0.26), Math.max(H * 0.018, fR * 0.22), {
@@ -545,6 +548,7 @@ function pomegranateBloom(ctx, m, base, dir, R, flex, ph) {
 }
 
 export function buildJewelrind(ctx, m) {
+  ctx.fruited = true
   const { rng, g, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ shrub: 3, bonsai: 2.5, bough: 2.5, starfruit: 2.2 }))
   const a0 = rng.range(0, TAU), winged = plan === 'starfruit', splitRate = clamp(g.split ?? 0.65, 0.35, 1)
@@ -788,6 +792,7 @@ function blueberryCluster(ctx, m, base, dir, bR, flex, ph, seed = 0) {
 }
 
 export function buildGlimmercane(ctx, m) {
+  ctx.fruited = true
   const { rng, g, height: H } = ctx
   const plan = ctx.once('plan', r => r.weighted({ currant: 3.0, raspberry: 2.6, blueberry: 2.8, fountain: 2.4 }))
   const a0 = rng.range(0, TAU), spread = mix(0.6, 1.12, g.spread ?? 0.65)

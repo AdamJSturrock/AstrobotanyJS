@@ -37,7 +37,14 @@ export class PlantMesh {
     this.f = ID; this.k = 1
     this.c = [1, 1, 1, 1]; this.g = [0, 0, 0, 0]; this.s = [0.3, 0.4, 0, 0]; this.b = [0, 0, 0, 0]; this.r = [0, 0, 0, 0, 1, 0]; this.held = false; this.part = 0
     this.mood = 1; this.h4 = null; this.eye4 = 0; this.hyped = false
+    this._limbs = []; this._limbSet = new Set()
   }
+  /** Record a structural limb (from Grower, growTree or limbTube) for downstream skeletal rigging and collision capsules. */
+  recordLimb(limb) {
+    if (!limb?.nodes || limb.nodes.length < 2 || this._limbSet.has(limb)) return this
+    this._limbSet.add(limb); this._limbs.push(limb); return this
+  }
+  recordLimbs(limbs) { if (limbs) for (const l of limbs) this.recordLimb(l); return this }
   at(f = ID, scale = 1) { this.f = f; this.k = scale; this.held = f !== ID; return this.held ? this.root([0, 0, 0], [0, 1, 0], true) : (this.r = [0, 0, 0, 0, 1, 0], this.part = 0, this) }
   root(p, axis = [0, 1, 0], part = true) { const f = this.f, w = toWorld(f, [p[0] * this.k, p[1] * this.k, p[2] * this.k]), a = dirToWorld(f, axis), r = this.r; r[0] = w[0]; r[1] = w[1]; r[2] = w[2]; r[3] = a[0]; r[4] = a[1]; r[5] = a[2]; this.part = part ? 1 : 0; return this }
   ink(c, ao = 1) { const t = this.c; t[0] = c[0]; t[1] = c[1]; t[2] = c[2]; t[3] = ao; return this }
@@ -615,6 +622,24 @@ export class PlantMesh {
     let hyper = null
     if (this.hyped) { hyper = new Int16Array(n * 4); const H4 = this.hypA; for (let i = 0; i < n; i++) { const j = i * 5, mode = H4[j + 4]; if (!mode) continue; for (let c = 0; c < 3; c++) hyper[i * 4 + c] = q(H4[j + c]); hyper[i * 4 + 3] = Math.max(-8191, Math.min(8191, Math.round(H4[j + 3] / box * 8191))) * 4 + mode } }
     const a = this.solid.length, b = this.veil.length, index = new Uint32Array(a + b + this.clear.length); index.set(this.solid); index.set(this.veil, a); index.set(this.clear, a + b)
-    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, ride, rise, hyper, eye: this.hyped ? this.eye4 || height : 0, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3 }
+    let skeleton = null
+    if (this._limbs.length) {
+      const packed = []
+      for (const l of this._limbs) {
+        const ns = l.nodes; if (!ns || ns.length < 2) continue
+        let total = 0
+        for (let k = 1; k < ns.length; k++) total += Math.hypot(ns[k].p[0] - ns[k - 1].p[0], ns[k].p[1] - ns[k - 1].p[1], ns[k].p[2] - ns[k - 1].p[2])
+        if (total < 1e-5) continue
+        const m = ns.length, p = new Float32Array(m * 3), r = new Float32Array(m), f = new Float32Array(m), ph = new Float32Array(m)
+        for (let k = 0; k < m; k++) {
+          const q = ns[k]; p[k * 3] = q.p[0]; p[k * 3 + 1] = q.p[1]; p[k * 3 + 2] = q.p[2]
+          r[k] = q.r ?? 0.02; f[k] = q.flex ?? 0; ph[k] = q.phase ?? 0
+        }
+        packed.push({ p, r, f, ph, depth: l.depth ?? 0, kind: l.kind ?? 'stem', length: total, r0: r[0] })
+      }
+      if (packed.length > 256) packed.sort((x, y) => x.depth - y.depth || (y.length * y.r0) - (x.length * x.r0)).length = 256
+      if (packed.length) skeleton = packed
+    }
+    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, ride, rise, hyper, eye: this.hyped ? this.eye4 || height : 0, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3, skeleton }
   }
 }

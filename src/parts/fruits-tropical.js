@@ -85,7 +85,7 @@ function drawBananaFinger(ctx, m, o, outDir0, L, r, ripe, peeled, seed) {
 }
 
 function bananaBody(ctx, m, base, H, r0, az, bunchAz, ph) {
-  const { rng, pal, lit } = ctx, hTrunk = H * 0.64
+  const { rng, pal, lit } = ctx, sLen = clamp(ctx.g.stemLength ?? 1, 0.35, 2.2), hTrunk = H * 0.64 * sLen
   const pts = curve([base, add(base, [Math.cos(az) * H * 0.03, hTrunk * 0.5, Math.sin(az) * H * 0.03]), add(base, [Math.cos(az) * H * 0.05, hTrunk, Math.sin(az) * H * 0.05])], ctx.k(12, 6))
   const top = pts[pts.length - 1]
   // Clasping leaf-sheath pseudostem (part = 0 stem)
@@ -109,7 +109,7 @@ function bananaBody(ctx, m, base, H, r0, az, bunchAz, ph) {
     bananaFrond(ctx, m, add(top, [0, -H * 0.03 * (i / nL), 0]), a, l, w, 0.28, (ph + i * 0.08) % 1, i * 1.3 + az)
   }
   // Arching banana fruiting rachis emerging from the crown top and plunging straight down
-  const bOut = [Math.cos(bunchAz), 0, Math.sin(bunchAz)], reach = H * 0.3, drop = H * 0.54
+  const bOut = [Math.cos(bunchAz), 0, Math.sin(bunchAz)], reach = H * 0.3, drop = Math.min(H * 0.54, hTrunk * 0.78)
   const rPts = curve([add(top, [0, -r0 * 0.3, 0]), add(top, add(mul(bOut, reach * 0.5), [0, H * 0.07, 0])), add(top, add(mul(bOut, reach), [0, -drop * 0.12, 0])), add(top, add(mul(bOut, reach * 1.04), [0, -drop, 0]))], ctx.k(18, 9))
   m.at()
   const rachisStart = m.n
@@ -287,7 +287,9 @@ export function buildPineapple(ctx, m) {
 
   const rosetteBody = (center, scale, ph) => {
     feet.push({ p: center, r: H * 0.1 * scale })
-    const n = ctx.count(22) + 12, stalkH = H * (plan === 'tall' ? 0.34 : 0.24) * scale, fruitR = H * 0.16 * scale * sz
+    const sLen = clamp(g.stemLength ?? 1, 0.25, 2.5)
+    const stalkR = clamp(H * (g.girth ?? 0.05), H * 0.024, H * 0.095) * scale
+    const n = ctx.count(22) + 12, stalkH = H * (plan === 'tall' ? 0.34 : 0.24) * scale * sLen, fruitR = H * 0.16 * scale * sz
     const leafScale = plan === 'cluster' || plan === 'twin' ? 0.78 : 1
     // Flared basal sword-leaf rosette built as part = 0 stems, staying cleanly clear of every pineapple belly
     for (let i = 0; i < n; i++) {
@@ -298,7 +300,7 @@ export function buildPineapple(ctx, m) {
     m.at()
     sealedTube(m, [center, add(center, [0, stalkH * 0.5, 0]), top], {
       sides: ctx.sides(8), keepRoot: true,
-      radius: t => H * 0.05 * scale * (1.18 - t * 0.16),
+      radius: t => stalkR * (1.18 - t * 0.16),
       paint: t => m.root([center[0], center[1] + stalkH * t, center[2]], UP, false).bind(t * 0.12, ph).flex(0).skin(0.35, 0.45).ink(pal.leafAt(0.18 + t * 0.25)).glow(),
     })
     heads.push({ top, axis: norm([rng.range(-0.1, 0.1), 1, rng.range(-0.1, 0.1)]), fruitR, ph })

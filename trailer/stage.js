@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu'
 import { abs, color, dot, emissive, float, hash, mix, mrt, mx_fractal_noise_float, mx_noise_float, normalize, normalView, output, pass, positionLocal, positionView, positionWorld, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js'
+import { createCinematicDof } from '../src/three/cinema.js'
 import { clock, createPlant, PLANETS, setAge, setSeason, VIEWS, world, worldOf } from '../src/three/index.js'
 
 /** The trailer's time in seconds, for the shaders the trailer adds (light on the reef floor, motes, lava). */
@@ -110,22 +110,37 @@ export function finish(scene, camera, o = {}) {
  * field when the view asks for it; a soft vignette. A second view mixes in by k (0..1), for a dissolve inside one shot.
  */
 export function post(renderer) {
-  const make = () => {
-    const p = pass(new THREE.Scene(), new THREE.PerspectiveCamera(), { samples: 4 }); p.setMRT(mrt({ output, emissive }))
+  const isPreview = typeof location !== 'undefined' && /[?&#]preview=1/.test(location.href)
+  const make = (samples = 4) => {
+    const p = pass(new THREE.Scene(), new THREE.PerspectiveCamera(), { samples }); p.setMRT(mrt({ output, emissive }))
     const u = { focus: uniform(5), depth: uniform(3), bokeh: uniform(1), near: uniform(1e8), far: uniform(2e8), haze: uniform(new THREE.Color()) }, halo = bloom(p.getTextureNode('emissive'), 0.6, 0.6, 0)
     const viewZ = p.getViewZNode(), ground = p.getTextureNode('depth').x.lessThan(0.999999).select(float(1), float(0))
     const col = vec4(mix(p.getTextureNode('output').rgb, u.haze, smoothstep(u.near, u.far, viewZ.negate()).mul(ground)), 1)
-    const blurred = dof(col, viewZ, u.focus, u.depth, u.bokeh)
-    return { p, u, halo, plain: col.rgb.add(halo.rgb), soft: blurred.rgb.add(halo.rgb) }
+    return { p, u, halo, col, viewZ, plain: col.rgb.add(halo.rgb) }
   }
-  const A = make(), B = make(), k = uniform(0), vig = float(1).sub(screenUV.sub(0.5).mul(vec2(1, 0.8)).length().mul(0.95).pow(2.4))
-  const outs = { plain: vec4(A.plain.mul(vig), 1), soft: vec4(A.soft.mul(vig), 1), mixed: vec4(mix(A.plain, B.plain, k).mul(vig), 1) }
+  const A = make(4), B = make(4), D = make(0), k = uniform(0), vig = float(1).sub(screenUV.sub(0.5).mul(vec2(1, 0.8)).length().mul(0.95).pow(2.4))
+  let cin = null, softOut = null
+  const ensureCinema = cam => {
+    if (!cin) {
+      cin = createCinematicDof(D.col, D.viewZ, cam, { preset: 'Trailer', halfResolution: isPreview, kernelRadius: isPreview ? 5 : 7 })
+      softOut = vec4(cin.node.rgb.add(D.halo.rgb).mul(vig), 1)
+    }
+    return softOut
+  }
+  const outs = { plain: vec4(A.plain.mul(vig), 1), mixed: vec4(mix(A.plain, B.plain, k).mul(vig), 1) }
   const pipeline = new THREE.RenderPipeline(renderer)
   const set = (X, v) => { X.p.scene = v.scene; X.p.camera = v.camera; X.u.focus.value = v.u.focus.value; X.u.depth.value = v.u.depth.value; X.u.bokeh.value = v.u.bokeh.value; X.halo.strength.value = v.u.bloom.value; X.halo.radius.value = v.radius; const h = v.scene.userData.haze; X.u.near.value = h?.near ?? 1e8; X.u.far.value = h?.far ?? 2e8; if (h) X.u.haze.value.copy(h.color) }
   return {
     render(view, second = null, mixK = 0) {
-      set(A, view); let out = view.dof ? outs.soft : outs.plain
-      if (second && mixK > 0) { set(B, second); k.value = mixK; out = outs.mixed }
+      let out
+      if (view.dof && !(second && mixK > 0)) {
+        set(D, view)
+        out = ensureCinema(view.camera)
+        cin.set({ focusDistance: Math.max(0.1, view.u.focus.value), fStop: Math.max(1.2, 3.6 / Math.max(0.4, view.u.bokeh.value)) })
+      } else {
+        set(A, view); out = outs.plain
+        if (second && mixK > 0) { set(B, second); k.value = mixK; out = outs.mixed }
+      }
       if (pipeline.outputNode !== out) { pipeline.outputNode = out; pipeline.needsUpdate = true }
       pipeline.render()
     },

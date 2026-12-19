@@ -6,6 +6,7 @@ import { cameraPosition, densityFogFactor, exp, float, fog, Fn, mix, normalLocal
 import { PLANETS, worldOf } from '../src/index.js'
 import { DETAILS, fieldSpecies, ladder } from '../src/ladder.js'
 import { plantField, stand, standCpu } from '../src/three/field.js'
+import { alienTurf } from '../src/three/turf.js'
 import { detailTexture } from '../src/three/detail.js'
 import { world as plantWorld } from '../src/three/material.js'
 import { growLater } from './growers.js'
@@ -36,7 +37,7 @@ const widthOf = list => { const w = list.flatMap(s => s.ladders.map(l => l.width
 
 export function fieldView({ stage, world }) {
   const { renderer, scene, camera, room } = stage, bar = document.getElementById('fieldbar'), eye = { x: 0, y: 2, z: 0, yaw: 24, pitch: 3 }, held = new Set()
-  let fields = [], ground = null, run = 0, name = '', view = 'Walk', ready = null, shown = null, currentWorld = null
+  let fields = [], ground = null, turf = null, run = 0, name = '', view = 'Walk', ready = null, shown = null, currentWorld = null
 
   // The sky: the room's colours, paler towards the horizon, which the haze takes too.
   const horizon = mix(room.sky, room.low, 0.25).mul(1.08), sky = Fn(() => vec4(mix(horizon, room.sky, smoothstep(0, 0.55, positionWorldDirection.y.max(0).pow(0.7))), 1))()
@@ -85,13 +86,16 @@ export function fieldView({ stage, world }) {
     fields = [canopy]
     // Low plants are small on screen soon: they keep their grown and coarse levels down to a few pixels, and stop before a hull
     // would read as a stone.
-    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, reach: { far: 60 }, merge: false, levelPx: [360, 56, 12, 5], seed: 2 }))
+    if (low.length) fields.push(plantField(renderer, { species: low, cells: [2048, 2048], spacing: Math.min(3, Math.max(0.7, widthOf(low) * 1.3)), ground: groundAt, slope: slopeAt, slopeTilt: 0.48, reach: { far: 60 }, merge: false, levelPx: [360, 56, 12, 5], seed: 2 }))
     for (const f of fields) scene.add(f.group)
     ground = makeGround(canopy); scene.add(ground)
+    turf = alienTurf({ ground: groundAt, slope: slopeAt })
+    turf.setWorld(w)
+    scene.add(turf.group)
     shown = { tall: tall.map(s => s.genome.name.common), low: low.map(s => s.genome.name.common) }
     look(view); draw()
   }
-  function clear() { for (const f of fields) f.dispose(); fields = []; if (ground) { ground.removeFromParent(); ground.geometry.dispose(); ground.material.dispose(); ground = null } }
+  function clear() { for (const f of fields) f.dispose(); fields = []; if (turf) { turf.dispose(); turf = null } if (ground) { ground.removeFromParent(); ground.geometry.dispose(); ground.material.dispose(); ground = null } }
 
   // ------------------------------------------------------------ where to stand
   /** On the ground, stand in the widest gap nearby rather than against a trunk. */
@@ -154,6 +158,7 @@ export function fieldView({ stage, world }) {
     const far = wet && underwater.immersion > 0.5 ? Math.min(2.15 / haze.value, 650) : 2.15 / haze.value
     fields[0]?.set({ far })
     for (const f of fields) f.update(camera)
+    turf?.update(camera)
     if (++frames % 20 === 0) count(readout(fps))
   }
   const big = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million` : n >= 1e4 ? `${Math.round(n / 1000)},${String(Math.round(n % 1000)).padStart(3, '0')}` : String(n)

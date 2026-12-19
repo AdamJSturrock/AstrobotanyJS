@@ -28,7 +28,7 @@ export { BLOCK, LEVELS, hashCpu, lumpyCpu, standCpu }
 /** Projected plant height, in pixels, at which each finer level takes over. */
 export const LEVEL_PX = [360, 140, 24, 8] // later than before: at 40 px a hull read as a blob
 /** Room for each level's plant numbers across all ladders, in units of 1024, before it is shared out by how common each is. */
-const ROOM = [8, 32, 160, 768, 3072]
+const ROOM = [16, 40, 160, 768, 3072]
 const WORK_ROOM = 640 * 1024
 /** Past this many places, checking every plant would hold the GPU for too long. */
 export const EVERY_PLANT_LIMIT = 1 << 25
@@ -54,7 +54,7 @@ export const stand = cell => smoothstep(OPEN[0], OPEN[1], lumpy(cell, 64, 11).mu
  *   reach     { near, far } metres from the eye: plants nearer or further are not drawn. merge: false draws every plant.
  *   seed      a different seed lays out a different field.
  */
-export function plantField(renderer, { species, cells = [4096, 4096], spacing = 6, centre = [0, 0], ground = null, cover = stand, coverCpu = standCpu, reach = {}, merge = true, seed = 1, levelPx = LEVEL_PX } = {}) {
+export function plantField(renderer, { species, cells = [4096, 4096], spacing = 6, centre = [0, 0], ground = null, slope = null, slopeTilt = 0.4, cover = stand, coverCpu = standCpu, reach = {}, merge = true, seed = 1, levelPx = LEVEL_PX } = {}) {
   const { W, D, ladders, shareOf, total, salt, upper, corner, plantAt, cellAt } = fieldLayout({ species, cells, spacing, centre, coverCpu, seed })
   const LISTS = ladders.length * LEVELS, COUNTERS = { inView: LISTS, work: LISTS + 1, blocks: LISTS + 2, count: LISTS + 3 }
   // Sizes, for culling and for how far blocks merge: a plant grows 0.8 to 1.2 times its ladder's size.
@@ -72,6 +72,7 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
   // ------------------------------------------------------------ the formulas
 
   const groundAt = ground ? p => ground(p.add(u.origin)) : () => float(0)
+  const slopeAt = slope ? p => slope(p.add(u.origin)) : null
   const cellOf = id => uvec2(id.mod(u.cells.x), id.div(u.cells.x))
   const fromCamera = cell => vec2(ivec2(cell).sub(u.camCell)).mul(spacing)
 
@@ -199,7 +200,15 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
     const id = idsRead.element(base.mul(uint(1024)).add(instanceIndex)), cell = cellOf(id)
     const p = plantOf(id, cell, merged ? float(uint(1).shiftLeft(levelOf(cell.div(uint(BLOCK))))) : null)
     const c = cos(p.turn), s = sin(p.turn), wide = p.scale.mul(p.side)
-    // Turn about the up axis, size (a merged hull spreads wider, not taller), then stand on the ground.
+    // Turn about the up axis, optionally tilt subtly with terrain slope for non-roaming ground plants, then stand on the ground.
+    if (slopeAt && slopeTilt > 0) {
+      const gSlope = slopeAt(p.at).mul(select(p.roams, float(0), float(slopeTilt)))
+      const up = vec3(gSlope.x.negate(), float(1), gSlope.y.negate()).normalize()
+      const right = vec3(c, gSlope.x.mul(c).sub(gSlope.y.mul(s)), s.negate()).normalize()
+      const fwd = vec3(s, gSlope.x.mul(s).add(gSlope.y.mul(c)), c).normalize()
+      const matrix = mat4(vec4(right.mul(wide), 0), vec4(up.mul(p.scale), 0), vec4(fwd.mul(wide), 0), vec4(p.at.x, p.ground, p.at.y, 1))
+      return { matrix, phase: p.phase, age: p.age, touch }
+    }
     const matrix = mat4(vec4(c.mul(wide), 0, s.negate().mul(wide), 0), vec4(0, p.scale, 0, 0), vec4(s.mul(wide), 0, c.mul(wide), 0), vec4(p.at.x, p.ground, p.at.y, 1))
     return { matrix, phase: p.phase, age: p.age, touch }
   }

@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu'
 import { cameraPosition, color, emissive, float, Fn, fract, hash, instanceIndex, mix, mrt, normalWorld, output, pass, positionLocal, positionWorld, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createCinematicDof } from '../src/three/cinema.js'
 import { detailTexture } from '../src/three/detail.js'
 import { clearTouches, clock, release, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
 import { CALM, senses, signal, wander } from '../src/motion.js'
@@ -14,6 +15,8 @@ export const SCENES = {
   Night: { lamp: 0.22, sky: '#0b1026', low: '#05070f', ground: '#0c1018', sun: ['#8fa8ff', 0.55], rim: ['#5f7dff', 0.9], env: 0.1, glow: 2.6, bloom: 0.75, dust: 1, caustic: 0, exposure: 1.15, medium: -1 },
   Reef: { lamp: 0.25, sky: '#0e6f8f', low: '#063348', ground: '#3d6a66', sun: ['#c9fff6', 3], rim: ['#4fd0ff', 1.4], env: 0.45, glow: 1.4, bloom: 0.5, dust: 0.7, caustic: 1, exposure: 1, medium: 1 },
   Dusk: { lamp: 0.25, sky: '#c06a5a', low: '#3b2046', ground: '#4d3346', sun: ['#ffb27a', 3.4], rim: ['#8f6bff', 2.2], env: 0.4, glow: 1.5, bloom: 0.5, dust: 0.5, caustic: 0, exposure: 1, medium: -1 },
+  Abyssal: { lamp: 0.26, sky: '#072a33', low: '#020c10', ground: '#061c22', sun: ['#ffd9c2', 1.1], rim: ['#6ce8d8', 1.4], env: 0.14, glow: 2.2, bloom: 0.72, dust: 0.9, caustic: 0, exposure: 1.12, medium: -1 },
+  Microscope: { lamp: 0.28, sky: '#030406', low: '#000000', ground: '#040507', sun: ['#ffe4b0', 0.9], rim: ['#ff8a3d', 1.8], env: 0.06, glow: 2.8, bloom: 0.82, dust: 1, caustic: 0, exposure: 1.18, medium: -1 },
 }
 
 export async function createStage(canvas) {
@@ -52,7 +55,24 @@ export async function createStage(canvas) {
   canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) feel(hit); if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', release)
 
   const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
-  const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0); pipeline.outputNode = view.getTextureNode('output').add(halo)
+  const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0), plainOut = view.getTextureNode('output').add(halo)
+  pipeline.outputNode = plainOut
+
+  // Lazy Cinematic DoF (three-cinematic-dof) — zero GPU overhead when disabled.
+  const cinState = { enabled: false, preset: 'Portrait', fStop: 2.0, focus: 5 }
+  let cinView = null, cinHalo = null, cinDof = null, cinOut = null
+  const syncCinemaOutput = () => {
+    const active = cinState.enabled && !wall && !field
+    if (active && !cinDof) {
+      cinView = pass(scene, camera, { samples: 0 }); cinView.setMRT(mrt({ output, emissive }))
+      cinHalo = bloom(cinView.getTextureNode('emissive'), halo.strength.value, 0.75, 0)
+      cinDof = createCinematicDof(cinView.getTextureNode('output'), cinView.getViewZNode(), camera, { preset: cinState.preset, fStop: cinState.fStop, halfResolution: true, kernelRadius: 5 })
+      cinOut = vec4(cinDof.node.rgb.add(cinHalo.rgb), 1)
+    }
+    const want = active ? cinOut : plainOut
+    if (pipeline.outputNode !== want) { pipeline.outputNode = want; pipeline.needsUpdate = true }
+    if (cinHalo) cinHalo.strength.value = halo.strength.value
+  }
 
   // A person, 1.8 m, to judge size by.
   const figure = new THREE.Group(), grey = new THREE.MeshStandardNodeMaterial({ color: '#b9b2a6', roughness: 0.9 }), limb = (pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 12, r, 8), grey); m.castShadow = true; figure.add(m) }
@@ -111,10 +131,10 @@ export async function createStage(canvas) {
     const toolsEl = document.getElementById('tools'), top = toolsEl && getComputedStyle(toolsEl).position !== 'fixed' ? rect('tools') : null, foot = rect('south')
     if (top && top.top < h / 2) t = top.bottom
     if (foot) b = Math.max(b, h - foot.top)
-    // On small screens the header and verdict sit above the plant; on wide screens they sit beside it.
-    const name = rect('label'), verd = rect('verdict')
-    if (!top) { for (const q of [rect('toprow'), rect('open-tools'), name, verd]) if (q) t = Math.max(t, q.bottom) }
-    else if (name && name.width > (w - l - r) * 0.6) { t = Math.max(t, name.bottom); if (verd) t = Math.max(t, verd.bottom) }
+    // On small screens the header sits above the plant; on wide screens it sits beside it.
+    const name = rect('label')
+    if (!top) { for (const q of [rect('toprow'), rect('open-tools'), name]) if (q) t = Math.max(t, q.bottom) }
+    else if (name && name.width > (w - l - r) * 0.6) { t = Math.max(t, name.bottom) }
     l = l && l + 8; r = r && r + 8; t += 8; b += 8; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) }
   }
   const area = () => { const c = clearing(); return { x: c.l, r: c.r, w: Math.max(160, innerWidth - c.l - c.r), h: innerHeight, t: c.t, b: c.b } }
@@ -129,7 +149,16 @@ export async function createStage(canvas) {
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
     renderer, scene, camera, controls, world, clock, pipeline, sun, underwater, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn }, get inWater() { return inWater },
-    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
+    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; if (cinHalo) cinHalo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
+    setCinema(next = {}) {
+      if ('enabled' in next) cinState.enabled = !!next.enabled
+      if (next.preset) cinState.preset = next.preset
+      if (next.fStop != null) cinState.fStop = next.fStop
+      syncCinemaOutput()
+      if (cinDof) cinDof.set({ preset: cinState.preset, fStop: cinState.fStop })
+      return { ...cinState }
+    },
+    getCinema: () => ({ ...cinState }),
     /** Dress the room as a planet: its sky, its ground, the colour of its star. null goes back to the chosen scene. */
     planet(w) {
       if (!w) return api.look(Object.keys(SCENES).find(k => SCENES[k] === look))
@@ -173,15 +202,15 @@ export async function createStage(canvas) {
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
     /** Review: show shelves of `n` empty places. place(i, mesh) fills one. onMove(cells) runs when they shift on screen. */
-    openWall(n, onMove) { wall = true; onWall = onMove; if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
+    openWall(n, onMove) { wall = true; onWall = onMove; syncCinemaOutput(); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
     place(i, mesh) { const c = shelf.cells[i]; if (!c) return free(mesh); if (c.mesh) free(c.mesh); c.mesh = mesh; mesh.frustumCulled = true; shelf.group.add(mesh); seat(c); const q = mesh.geometry.boundingSphere; q.radius *= 1.3 },
     scroll(px) { if (wall) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal - px * shelf.view / innerHeight)) },
     reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
     get columns() { return shelf.cols },
-    closeWall() { wall = false; onWall = null; shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
+    closeWall() { wall = false; onWall = null; syncCinemaOutput(); shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } },
     /** Field: hand the whole view to a field. each(dt) runs every frame before the picture; sky is the backdrop node. */
-    openField(each, sky) { if (wall) api.closeWall(); field = each; underwater.setActive(false); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
-    closeField() { if (!field) return; field = null; scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } },
+    openField(each, sky) { if (wall) api.closeWall(); field = each; syncCinemaOutput(); underwater.setActive(false); if (plant) scene.remove(plant); floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
+    closeField() { if (!field) return; field = null; syncCinemaOutput(); scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } },
     get field() { return !!field },
     resize() {
       const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
@@ -206,6 +235,10 @@ export async function createStage(canvas) {
       for (let i = 0; i < 3; i++) { const d = (w[i] - trail[i]) * (i === 1 ? 0.25 : 1); trail[i] += i === 1 ? d : w[i] - trail[i]; for (const o of [camera, sun, rim]) o.position.setComponent(i, o.position.getComponent(i) + d); for (const v of [controls.target, sun.target.position, rim.target.position]) v.setComponent(i, v.getComponent(i) + d) } floor.position.set(trail[0], 0, trail[2]); motes.position.set(trail[0], 0, trail[2]);
       if (l) { lamp.position.fromArray(l.p); lamp.position.x += trail[0]; lamp.position.y += trail[1]; lamp.position.z += trail[2]; lamp.color.setRGB(...l.color); lamp.intensity = l.power * q.height ** 2 * world.glow.value * world.light.value * look.lamp * signal(0.5, 0.5, 0.2, clock.t, { ...CALM, ...q }) } else lamp.intensity = 0 }
     updateUnderwater()
+    if (cinState.enabled && cinDof) {
+      cinState.focus = Math.max(0.15, camera.position.distanceTo(controls.target))
+      cinDof.focus(cinState.focus)
+    }
     tick?.(fps); pipeline.render() })
   addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
 }

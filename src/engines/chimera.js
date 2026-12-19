@@ -1,7 +1,7 @@
 // Chimera compiler: exposes every family as a normalised 6-slot recipe (skeleton, stem, covering, organ, growth, roots,
 // plus its custom build when it has one) and splices any pair cleanly under triangle and grounding budgets.
 import { Rng } from '../core/rng.js'
-import { clamp, dist, frame, mix, norm, steer } from '../core/math.js'
+import { add, clamp, dist, frame, len, mix, norm, steer } from '../core/math.js'
 import { blend as blendRgb, hex, toHex } from '../core/color.js'
 import { PALETTES } from '../core/palette.js'
 import { FORMS } from '../core/skeleton.js'
@@ -11,8 +11,26 @@ import { COVERS } from '../parts/covers.js'
 import { GROWTHS } from '../parts/growths.js'
 import { deepRoots, ROOTS } from '../parts/roots.js'
 import { ORGANS } from '../parts/organs.js'
+import { FRUIT_BODIES } from '../parts/fruits-pass.js'
 import { genesOf, resolve, SKINS } from '../genome.js'
 import { hybridName } from './names.js'
+
+// Register compact species-fruit bodies as real spliceable chimera organs (fruit_banana, fruit_pineapple, etc.)
+const SPECIES_FRUITS = ['banana', 'pineapple', 'apple', 'pear', 'cherry', 'mango', 'grape', 'strawberry', 'coconut', 'dragonfruit', 'durian', 'pomegranate', 'fig', 'starfruit', 'avocado', 'chilli']
+for (const fk of SPECIES_FRUITS) {
+  const key = 'fruit_' + fk
+  if (!ORGANS[key] && FRUIT_BODIES[fk]) {
+    ORGANS[key] = (ctx, m, f, R, tip) => {
+      const ripe = clamp(ctx.g.ripeness ?? 0.78, 0.2, 1)
+      const sd = (tip?.phase ?? 0) * 17 + (ctx.genome?.seed ?? 1) * 0.13
+      // Local fruit body has +y toward stalk, so flip frame y to point back along -f.y (from tip outward)
+      const cf = frame([f.o[0] + f.y[0] * R * 0.9, f.o[1] + f.y[1] * R * 0.9, f.o[2] + f.y[2] * R * 0.9], [-f.y[0], -f.y[1], -f.y[2]])
+      m.at(cf, R * 0.85)
+      FRUIT_BODIES[fk](ctx, m, ripe, sd)
+      m.at()
+    }
+  }
+}
 
 export const SLOTS = ['skeleton', 'stem', 'covering', 'organ', 'growth', 'roots']
 export const SLOT_FIELD = { skeleton: 'form', stem: 'stem', covering: 'cover', organ: 'tip', growth: 'growth', roots: 'roots' }
@@ -22,9 +40,26 @@ export const SLOT_LABEL = { skeleton: 'Skeleton', stem: 'Stem', covering: 'Cover
 // floating, crashing, or relying on private family-only fields.
 export const SAFE_PARTS = {
   form: ['vase', 'spire', 'tiers', 'weeping', 'umbrella', 'single', 'clump', 'fan', 'thicket', 'tally', 'cordspire', 'parasol', 'weeper', 'mast', 'puzzle', 'palm', 'palmclump', 'helix'],
-  stem: ['smooth', 'ribbed', 'jointed', 'strands', 'lattice', 'flesh', 'glass', 'scaled', 'whip', 'cords', 'fluted', 'sinew', 'mast', 'plated', 'twine', 'creeper', 'ringed', 'roots'],
-  cover: ['bare', 'beads', 'baubles', 'cilia', 'spines', 'tendrils', 'buds', 'curtain', 'whorls', 'frill', 'scaleblades', 'rungs'],
-  tip: ['none', 'crown', 'lantern', 'beadknot', 'trumpet', 'parasol', 'cone', 'plume', 'corkscrew', 'sac', 'starbloom', 'maskflower', 'sporeglobe', 'crownfire', 'pitcher', 'shard', 'armillary', 'orbit'],
+  stem: [
+    'smooth', 'ribbed', 'jointed', 'strands', 'lattice', 'flesh', 'glass', 'scaled', 'whip', 'cords', 'fluted', 'sinew',
+    'mast', 'plated', 'twine', 'creeper', 'ringed', 'roots', 'bark', 'cane', 'column', 'culm', 'diamond', 'gorgonin',
+    'jelly', 'meander', 'pipes', 'quill', 'rhizome', 'shaggy', 'spicule', 'spongy', 'stipe', 'wyrm',
+  ],
+  cover: [
+    'bare', 'beads', 'baubles', 'cilia', 'spines', 'tendrils', 'buds', 'curtain', 'whorls', 'frill', 'scaleblades', 'rungs',
+    'veil', 'corallites', 'fanPolyps', 'flowerPolyps', 'verrucae', 'fronds', 'knobs', 'shoots', 'leafy', 'dew', 'vinery',
+    'stackedDiscs', 'cupHeap', 'ballStalks', 'frills', 'fingers', 'fur', 'rods', 'bubbles',
+  ],
+  tip: [
+    'none', 'crown', 'lantern', 'beadknot', 'trumpet', 'parasol', 'cone', 'plume', 'corkscrew', 'sac', 'starbloom', 'maskflower',
+    'sporeglobe', 'crownfire', 'pitcher', 'shard', 'armillary', 'orbit',
+    'spiralrose', 'jellybell', 'eyebloom', 'starburst', 'orchidmask', 'lilytower', 'veilpoppy', 'crownlotus', 'sunwheel',
+    'passiontrap', 'fringebloom', 'cupcluster', 'nightbloom', 'prismbloom', 'snapjaw', 'dewpad', 'gillcap', 'puffball',
+    'earthstar', 'nestcup', 'anemone', 'veilbell', 'mirelotus', 'thornrose', 'thornlantern', 'thorncorona', 'palmleaf',
+    'heartleaf', 'shieldleaf', 'cactusbloom', 'rosette', 'stoneflower', 'bladder', 'pompom', 'bottlebrush', 'umbel',
+    'blossom', 'spathe', 'singularity', 'tesseract', 'swellstar', 'clifford', 'linkwreath',
+    ...SPECIES_FRUITS.map(k => 'fruit_' + k),
+  ],
   growth: ['none', 'tubes', 'streamers', 'plumes'],
   roots: ['none', 'web', 'sprawl', 'stilts', 'buttress', 'loops'],
 }
@@ -35,9 +70,27 @@ export const ORGAN_SCALE = {
   none: 0, crown: 0.2, lantern: 0.11, beadknot: 0.1, trumpet: 0.11, parasol: 0.3, cone: 0.065, plume: 0.3,
   corkscrew: 0.065, sac: 0.11, starbloom: 0.2, maskflower: 0.15, sporeglobe: 0.14, crownfire: 0.16,
   pitcher: 0.065, shard: 0.1, armillary: 0.13, orbit: 0.13,
+  spiralrose: 0.14, jellybell: 0.13, eyebloom: 0.12, starburst: 0.15, orchidmask: 0.14, lilytower: 0.13,
+  veilpoppy: 0.14, crownlotus: 0.16, sunwheel: 0.16, passiontrap: 0.14, fringebloom: 0.13, cupcluster: 0.12,
+  nightbloom: 0.14, prismbloom: 0.13, snapjaw: 0.12, dewpad: 0.12, gillcap: 0.18, puffball: 0.13, earthstar: 0.15,
+  nestcup: 0.12, anemone: 0.15, veilbell: 0.14, mirelotus: 0.16, thornrose: 0.14, thornlantern: 0.12, thorncorona: 0.15,
+  palmleaf: 0.24, heartleaf: 0.16, shieldleaf: 0.18, cactusbloom: 0.12, rosette: 0.14, stoneflower: 0.13,
+  bladder: 0.11, pompom: 0.13, bottlebrush: 0.12, umbel: 0.16, blossom: 0.14, spathe: 0.13,
+  singularity: 0.12, tesseract: 0.11, swellstar: 0.13, clifford: 0.13, linkwreath: 0.13,
+  ...Object.fromEntries(SPECIES_FRUITS.map(k => ['fruit_' + k, 0.1])),
 }
-const HEAVY_ORGANS = new Set(['parasol', 'plume', 'sporeglobe', 'starbloom', 'crown', 'trumpet', 'pitcher', 'sac', 'maskflower', 'crownfire'])
-const MAX_HEADS = { parasol: 2, plume: 3, sporeglobe: 4, starbloom: 5, crown: 6, trumpet: 5, pitcher: 4, sac: 5, maskflower: 5, crownfire: 4 }
+const HEAVY_ORGANS = new Set([
+  'parasol', 'plume', 'sporeglobe', 'starbloom', 'crown', 'trumpet', 'pitcher', 'sac', 'maskflower', 'crownfire',
+  'spiralrose', 'jellybell', 'starburst', 'orchidmask', 'lilytower', 'crownlotus', 'sunwheel', 'passiontrap',
+  'fringebloom', 'prismbloom', 'gillcap', 'anemone', 'mirelotus', 'thornrose', 'thorncorona', 'palmleaf', 'umbel',
+  'singularity', 'tesseract', 'clifford', 'linkwreath',
+])
+const MAX_HEADS = {
+  parasol: 2, plume: 3, sporeglobe: 4, starbloom: 5, crown: 6, trumpet: 5, pitcher: 4, sac: 5, maskflower: 5, crownfire: 4,
+  spiralrose: 4, jellybell: 4, starburst: 4, orchidmask: 4, lilytower: 3, crownlotus: 3, sunwheel: 4, passiontrap: 4,
+  fringebloom: 4, prismbloom: 4, gillcap: 4, anemone: 4, mirelotus: 3, thornrose: 4, palmleaf: 4, umbel: 4,
+  singularity: 3, tesseract: 3, clifford: 3, linkwreath: 3,
+}
 
 const HABITAT_DEFAULTS = {
   canopy: { form: { vase: 3, tiers: 2, spire: 2, cordspire: 1 }, stem: { ribbed: 2, sinew: 2, strands: 2, smooth: 1 }, cover: { bare: 2, buds: 2, whorls: 1, beads: 1 }, tip: { crown: 2, trumpet: 2, plume: 1, cone: 1 }, growth: { none: 4, streamers: 1, plumes: 1 }, roots: { sprawl: 3, buttress: 2, web: 1 } },
@@ -136,6 +189,35 @@ function inferSlots(f) {
   if (/buttress|fin|plank/.test(txt)) boost('roots', 'buttress', 6)
   if (/loop|arch|runner|stolon|vine/.test(txt)) boost('roots', 'loops', 5)
 
+  // Direct signature mapping for bespoke families (exact organs, fruits, coats, singularities)
+  if (SAFE_SET.tip.has(f.id)) boost('tip', f.id, 14)
+  if (f.id.startsWith('fruit')) {
+    const fk = 'fruit_' + f.id.slice(5)
+    if (SAFE_SET.tip.has(fk)) boost('tip', fk, 16)
+  }
+  if (f.id === 'scalecrown') boost('tip', 'fruit_pineapple', 16)
+  if (f.id === 'runnerberry') boost('tip', 'fruit_strawberry', 16)
+  if (f.id === 'jewelrind') boost('tip', 'fruit_pomegranate', 16)
+  if (f.id === 'blackhole' || f.id === 'gravitywell' || f.id === 'holefruit' || f.id === 'singularityvine' || f.id === 'tidalcage') {
+    boost('tip', 'singularity', 16); dials.singularity = 0.65
+  }
+  if (f.id === 'discspire') boost('cover', 'stackedDiscs', 14)
+  if (f.id === 'cupcolony') boost('cover', 'cupHeap', 14)
+  if (f.id === 'furspiral') { boost('cover', 'fur', 14); boost('cover', 'ballStalks', 8) }
+  if (f.id === 'lobecoat') { boost('cover', 'fingers', 14); boost('cover', 'frills', 8) }
+  if (f.id === 'flytrap' || f.id === 'snapjaw') boost('tip', 'snapjaw', 14)
+  if (f.id === 'dewlash') boost('tip', 'dewpad', 12)
+  if (f.id === 'gillcap' || f.id === 'ringwalk' || f.id === 'tuftglow') boost('tip', 'gillcap', 12)
+  if (f.id === 'sporemother') boost('tip', 'puffball', 12)
+  if (f.id === 'starfall') boost('tip', 'earthstar', 12)
+  if (f.id === 'anemone' || f.id === 'flutedanemone' || f.id === 'discanemone') boost('tip', 'anemone', 12)
+  if (f.id === 'veilbell' || f.id === 'skybell') boost('tip', 'jellybell', 12)
+  if (f.id === 'mirelotus') boost('tip', 'mirelotus', 12)
+  if (f.id === 'briarrose') boost('tip', 'thornrose', 12)
+  if (f.id === 'tesseroot') boost('tip', 'tesseract', 12)
+  if (f.id === 'cliffordine') boost('tip', 'clifford', 12)
+  if (f.id === 'vegcorn' || f.id === 'vegchilli') boost('tip', 'fruit_chilli', 12)
+
   // Signature material / armour / angularity dials inferred from bespoke families
   if (/lava|magma|molten|ember|volcan|furnace|cinder/.test(txt)) dials.molten = 0.62
   if (/frost|rime|ice|icicle|glacier|hoarfrost/.test(txt)) dials.frost = 0.65
@@ -222,17 +304,33 @@ function normaliseSlotMask(raw, rng, sameParent) {
   return out
 }
 
+/** Build a live recipe directly from an already-resolved chimera/grammar genome for recursive hybrid × hybrid crosses. */
+function recipeFromGenome(g) {
+  const mk = (k, fb) => ({ [SAFE_SET[k].has(g[k]) ? g[k] : fb]: 1 })
+  const rootless = (g.genes?.hover ?? 0) > 0.1 || (g.genes?.roam ?? 0) > 0.1 || (g.genes?.roll ?? 0) > 0.1 || (g.genes?.spin ?? 0) > 0.1
+  return {
+    id: g.hybrid?.a ?? g.family, name: g.name?.common ?? g.family, habitat: 'between', water: false, rootless,
+    hasBuild: false, build: null,
+    height: [Math.max(0.4, g.height * 0.7), Math.min(14, g.height * 1.3)],
+    headSize: 0.14, headGap: 0.95,
+    slots: { skeleton: mk('form', 'vase'), stem: mk('stem', 'smooth'), covering: mk('cover', 'bare'), organ: mk('tip', 'crown'), growth: mk('growth', 'none'), roots: rootless ? { none: 1 } : mk('roots', 'sprawl') },
+    dials: {}, skins: SKINS, palettes: Object.keys(PALETTES), genes: genesOf(FAMILIES.get('chimera')),
+  }
+}
+
 /**
- * Compile a playable chimera genome from two families (by ID or resolved genome).
- * opts: { slots?: { skeleton, stem, covering, organ, growth, roots }, blend?: 0..1, palette?: string|object }
+ * Compile a playable chimera genome from two families (by ID or resolved genome, including existing chimeras!).
+ * opts: { slots?: { skeleton, stem, covering, organ, growth, roots }, blend?: 0..1, palette?: string|object, mode?: 'slots'|'graft' }
  */
 export function splice(a, b, seed = 1, opts = {}) {
   const gA = typeof a === 'string' ? resolve({ family: a, seed }) : resolve(a)
   const gB = typeof b === 'string' ? resolve({ family: b, seed: seed + 17 }) : resolve(b)
-  const rA = recipeOf(gA.family), rB = recipeOf(gB.family)
+  const rA = FAMILIES.has(gA.family) ? recipeOf(gA.family) : recipeFromGenome(gA)
+  const rB = FAMILIES.has(gB.family) ? recipeOf(gB.family) : recipeFromGenome(gB)
   const rng = new Rng(`splice:${rA.id}:${rB.id}:${seed}`)
   const slots = normaliseSlotMask(opts.slots, rng.fork('mask'), rA.id === rB.id)
   const t = clamp(opts.blend ?? 0.5)
+  const mode = opts.mode === 'graft' ? 'graft' : 'slots'
 
   // Pick each of the 6 slots from its chosen parent's normalised recipe.
   const parts = {}
@@ -277,7 +375,7 @@ export function splice(a, b, seed = 1, opts = {}) {
     palette,
     hue,
     genes,
-    hybrid: { a: rA.id, b: rB.id, slots, blend: +t.toFixed(3) },
+    hybrid: { a: rA.id, b: rB.id, slots, blend: +t.toFixed(3), ...(mode === 'graft' ? { mode: 'graft' } : {}) },
   }
   const out = resolve(partial)
   out.name = hybridName(out, rA.id, rB.id)
@@ -625,6 +723,43 @@ export function runSafeSlots(ctx, m, sk, { form, stem, cover, tip, growth, roots
   m.at().flex(0).glow()
 }
 
+/** Extract well-spaced surface/tip sockets from any custom-built host mesh for true cross-family grafting. */
+export function extractSockets(m, H, isRootless, maxSockets = 6) {
+  const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA, S = m.skinA
+  const used = new Uint8Array(m.n)
+  for (let i = 0; i < m.solid.length; i++) used[m.solid[i]] = 1
+  if (!m.solid.length) for (let i = 0; i < m.veil.length; i++) used[m.veil[i]] = 1
+  const cands = [], step = Math.max(1, Math.floor(m.n / 4000))
+  const minY = isRootless ? -1e9 : H * 0.28
+  for (let i = 0; i < m.n; i += step) {
+    if (!used[i]) continue
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
+    if (y < minY) continue
+    const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2]
+    const nLen = Math.hypot(nx, ny, nz)
+    if (nLen < 1e-4) continue
+    const score = (y / Math.max(0.1, H)) * 0.65 + Math.hypot(x, z) / Math.max(0.1, H) * 0.35 + Math.max(0, ny / nLen) * 0.25
+    cands.push({ i, p: [x, y, z], dir: [nx / nLen, ny / nLen, nz / nLen], flex: B[i * 4], phase: B[i * 4 + 1], score })
+  }
+  cands.sort((a, b) => b.score - a.score)
+  const kept = [], minDist = Math.max(0.12, H * 0.24)
+  for (const c of cands) {
+    if (kept.length >= maxSockets) break
+    if (!kept.some(q => dist(q.p, c.p) < minDist)) kept.push(c)
+  }
+  return kept
+}
+
+/** Bind newly grafted organ vertices directly to their host vertex's motion attributes so zero tearing occurs. */
+function bindGraftToHost(m, hostIdx, from) {
+  const R = m.rootA, B = m.bindA, S = m.skinA
+  for (let i = from; i < m.n; i++) {
+    for (let k = 0; k < 7; k++) R[i * 7 + k] = R[hostIdx * 7 + k]
+    for (let k = 0; k < 4; k++) B[i * 4 + k] = B[hostIdx * 4 + k]
+    S[i * 4 + 3] = S[hostIdx * 4 + 3]
+  }
+}
+
 /** Build a chimera (or named species) mesh inside grow(). */
 export function buildChimera(ctx, m) {
   const g = ctx.genome, hyb = g.hybrid
@@ -647,6 +782,50 @@ export function buildChimera(ctx, m) {
         if (pCtx.fruited) ctx.fruited = true
         m.at().flex(0).glow()
         return
+      }
+    }
+
+    // True Socket-Graft Mode: grow the skeleton-owner's real custom body, extract real sockets, and graft the other parent's signature organs onto it!
+    if (hyb.mode === 'graft') {
+      const hostId = hyb.slots.skeleton === 'b' ? hyb.b : hyb.a
+      const graftId = hostId === hyb.a ? hyb.b : hyb.a
+      const hostFam = FAMILIES.get(hostId), graftRec = FAMILIES.has(graftId) ? recipeOf(graftId) : null
+      if (hostFam?.build && graftRec) {
+        const isRootless = (ctx.g.hover ?? 0) > 0.05 || (ctx.g.roam ?? 0) > 0.05 || (ctx.g.roll ?? 0) > 0.05 || (ctx.g.spin ?? 0) > 0.05
+        const finalCap = ctx.detail >= 0.8 ? 114000 : ctx.detail >= 0.45 ? 72000 : 40000
+        const snap = snapMesh(m), lensLen = ctx.lenses.length
+        try {
+          const G = genesOf(hostFam), safeG = { ...ctx.g }
+          for (const [k, def] of Object.entries(G)) safeG[k] = k in safeG ? clamp(safeG[k], def.min, def.max) : def.default
+          const hCtx = deriveCtx(ctx, { family: hostFam, water: !!hostFam.water, g: safeG, detail: Math.min(ctx.detail, 0.55) })
+          hostFam.build(hCtx, m)
+          if (m.triangles > 20 && m.triangles <= finalCap * 0.72) {
+            const organName = SAFE_SET.tip.has(g.tip) && ORGANS[g.tip] && g.tip !== 'none'
+              ? g.tip
+              : (Object.entries(graftRec.slots.organ).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'crown')
+            const want = Math.min(MAX_HEADS[organName] ?? 5, 5)
+            const sockets = extractSockets(m, ctx.height, isRootless, want)
+            if (sockets.length) {
+              const R = clamp(ctx.height * (ORGAN_SCALE[organName] ?? 0.13) * (ctx.g.tipSize ?? 1) * 0.85, ctx.height * 0.04, ctx.height * 0.24)
+              for (let i = 0; i < sockets.length; i++) {
+                if (m.triangles > finalCap * 0.92) break
+                const s = sockets[i], from = m.n, gSnap = snapMesh(m)
+                const dir = norm(steer(s.dir, [0, 1, 0], 0.4))
+                const oCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.35), headRes: 0.65 }).fork('graft' + i)
+                m.at().bind(s.flex, s.phase).flex(0).glow()
+                ORGANS[organName](oCtx, m, frame(s.p, dir), R, { p: s.p, dir, r: R * 0.25, flex: s.flex, phase: s.phase, t: 0.9, depth: 1 })
+                if (m.triangles > finalCap) { rewindMesh(m, gSnap); break }
+                bindGraftToHost(m, s.i, from)
+              }
+              if (hCtx.body) ctx.body = hCtx.body
+              if (hCtx.lenses?.length) ctx.lenses.push(...hCtx.lenses)
+              m.at().flex(0).glow()
+              return
+            }
+          }
+        } catch {}
+        rewindMesh(m, snap)
+        ctx.lenses.length = lensLen
       }
     }
   }

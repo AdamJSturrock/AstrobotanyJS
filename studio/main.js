@@ -5,16 +5,17 @@ import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, icon, iconButton, put, say, seed } from './dom.js'
 import { growLater, growNow } from './growers.js'
-import { bare, decode, encode, judge, marks, MEANS, note, onVerdict, verdictOf, VERDICTS } from './store.js'
+import { bare, decode, encode } from './store.js'
 import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
-import { showMarks } from './marks.js'
 import { fieldView } from './field.js'
+import { isAudioOn, playPlantChord, setAudio } from './audio.js'
+import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
 const past = [], ahead = [], visited = [], onward = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
+let G = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, packing = false, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
 // Responsive breakpoints shared with studio.css: drawers below 900 px (or short phone landscape), single-row dock on portrait tablets.
@@ -26,7 +27,7 @@ const dockIsDrawer = () => compact.matches && !tablet.matches
 const isOpen = id => $(id).classList.contains('open')
 
 // ---- hybrid mode state & styles
-const hyb = { a: 'netwood', b: 'skerry', active: 'a', slots: { skeleton: 'a', stem: 'a', covering: 'b', organ: 'b', growth: 'b', roots: 'a' }, blend: 0.5 }
+const hyb = { a: 'netwood', b: 'skerry', active: 'a', mode: 'slots', slots: { skeleton: 'a', stem: 'a', covering: 'b', organ: 'b', growth: 'b', roots: 'a' }, blend: 0.5 }
 const isHybrid = g => !!(g && (g.hybrid || g.grammar || g.formula || g.family === 'chimera' || g.family === 'grammar'))
 const familySeed = id => [...String(id)].reduce((n, c) => (n * 33 + c.charCodeAt(0)) & 0xffff, 17) || 42
 const pickPartner = avoid => {
@@ -36,7 +37,7 @@ const pickPartner = avoid => {
   const pool = diff.length ? diff : all.length ? all : [...FAMILIES.keys()]
   return pool[Math.floor(Math.random() * pool.length)] ?? 'netwood'
 }
-const syncHybrid = g => { if (!g?.hybrid) return; hyb.a = g.hybrid.a; hyb.b = g.hybrid.b; if (g.hybrid.slots) hyb.slots = { ...hyb.slots, ...g.hybrid.slots }; if (typeof g.hybrid.blend === 'number') hyb.blend = g.hybrid.blend }
+const syncHybrid = g => { if (!g?.hybrid) return; hyb.a = g.hybrid.a; hyb.b = g.hybrid.b; hyb.mode = g.hybrid.mode === 'graft' ? 'graft' : 'slots'; if (g.hybrid.slots) hyb.slots = { ...hyb.slots, ...g.hybrid.slots }; if (typeof g.hybrid.blend === 'number') hyb.blend = g.hybrid.blend }
 
 document.head.append(el('style', { textContent: `
 [data-mode=hybrid] :is(#wall, #reviewbar, #fieldbar) { display: none }
@@ -73,7 +74,22 @@ document.head.append(el('style', { textContent: `
 .blend-row { display: grid; grid-template-columns: auto 1fr auto 36px; align-items: center; gap: 6px; font-size: 12px; color: var(--dim) }
 .blend-row input { width: 100% }
 .blend-val { font-style: normal; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink) }
+#spec-hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; display: none; font: 10px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(235, 240, 245, 0.78) }
+#spec-hud.on { display: block }
+#spec-hud .hud-frame { position: absolute; inset: 22px; border: 1px solid rgba(255, 255, 255, 0.14) }
+#spec-hud .hud-bar { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 140px; height: 2px; background: #e83442; box-shadow: 0 0 10px rgba(232, 52, 66, 0.7) }
+#spec-hud .hud-tl { position: absolute; top: 32px; left: 34px }
+#spec-hud .hud-br { position: absolute; bottom: 32px; right: 34px; text-align: right }
 ` }))
+const specHud = el('div', { id: 'spec-hud', 'aria-hidden': 'true' }, el('div', { className: 'hud-frame' }), el('div', { className: 'hud-bar' }), el('div', { className: 'hud-tl' }), el('div', { className: 'hud-br' }))
+document.body.append(specHud)
+function syncSpecHud() {
+  specHud.classList.toggle('on', hudOn && mode !== 'review' && mode !== 'field')
+  if (!hudOn || !G) return
+  const c = stage?.getCinema?.() ?? {}
+  specHud.querySelector('.hud-tl').innerHTML = `SPECIMEN // ${G.family.toUpperCase()}<br>SEED ${G.seed} · ${(stats.triangles / 1000).toFixed(1)}K TRIS · ${stats.height.toFixed(2)}M`
+  specHud.querySelector('.hud-br').innerHTML = `${W ? W.title.toUpperCase() : scene.toUpperCase()} · ${cinemaOn ? `DOF ${cinemaPreset.toUpperCase()} F/${(c.fStop ?? 2).toFixed(1)}` : 'SHARP'}<br>WEBGPU // TSL`
+}
 
 // ---- side-by-side small parent previews in Hybrid mode
 const parentGroup = new THREE.Group()
@@ -143,7 +159,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
   G = nextG; syncNav(); syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
   let last = draft
   try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); setAge(m, age); stage.show(m, want.frame); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
-  label(); if (!last) { panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
+  label(); syncSpecHud(); if (!last) { playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
 }
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
 const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
@@ -161,7 +177,7 @@ const step = (from, to) => {
 // ---- hybrid actions
 const spliceNow = ({ frame = false, draft = false, record = true, newSeed = false } = {}) => {
   const s = newSeed ? seed() : (G?.seed ?? seed())
-  return plant(splice(hyb.a, hyb.b, s, { slots: { ...hyb.slots }, blend: hyb.blend }), { frame, draft, record })
+  return plant(splice(hyb.a, hyb.b, s, { slots: { ...hyb.slots }, blend: hyb.blend, mode: hyb.mode }), { frame, draft, record })
 }
 async function splicePair(a, b) {
   if (a) hyb.a = a; else if (!isHybrid(G) && G?.family && FAMILIES.has(G.family)) hyb.a = G.family
@@ -198,18 +214,8 @@ function label() {
     $('common').textContent = `${G.name.common}, ${f.name.toLowerCase()}`
     $('about').textContent = f.about
   }
-  for (const [k, v] of [['--a', p.disc], ['--b', p.glow], ['--c', p.rim]]) document.documentElement.style.setProperty(k, v); verdict()
+  for (const [k, v] of [['--a', p.disc], ['--b', p.glow], ['--c', p.rim]]) document.documentElement.style.setProperty(k, v)
 }
-// Marks sort the plants that work from the ones that do not: each button shows this plant's mark, and a weak or broken one asks why.
-function verdict() {
-  const v = G && verdictOf(G), n = marks().length
-  const why = v?.verdict && v.verdict !== 'good' ? el('input', { type: 'text', className: 'why', value: (v.note ?? '').trim(), placeholder: 'What is wrong? (optional)', 'aria-label': 'What is wrong with this plant?', onkeydown: e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }, onchange: e => note(G, e.target.value) }) : null
-  put($('verdict'),
-    ...Object.entries(VERDICTS).map(([k, t]) => button(t, () => { judge(G, k); verdict(); drawDock() }, { className: k, title: `${MEANS[k]} (${k[0].toUpperCase()})`, 'aria-pressed': String(v?.verdict === k) })),
-    n ? button(`Your marks (${n})`, openMarks, { className: 'tomarks', title: 'Every plant you have marked, with your notes (M)' }) : null,
-    why)
-}
-const openMarks = () => showMarks({ open: openPlant, review: () => setMode('review', 'weak') })
 const panel = () => { if (mode === 'grow' || mode === 'hybrid') drawEditor(editorApi) }
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
@@ -219,6 +225,7 @@ const editorApi = {
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
   mixSlots() { for (const s of SLOTS) hyb.slots[s] = Math.random() < 0.5 ? 'a' : 'b'; const first = hyb.slots[SLOTS[0]]; if (SLOTS.every(s => hyb.slots[s] === first)) hyb.slots[SLOTS[Math.floor(Math.random() * SLOTS.length)]] = first === 'a' ? 'b' : 'a'; spliceNow({ frame: false }) },
   setBlend(v, draft) { hyb.blend = v; spliceNow({ frame: false, draft, record: !draft }) },
+  setHybridMode(m) { hyb.mode = m === 'graft' ? 'graft' : 'slots'; spliceNow({ frame: false }) },
   swapParents() { [hyb.a, hyb.b] = [hyb.b, hyb.a]; spliceNow({ frame: false }) },
   randomPair() { const a = pickPartner(null); splicePair(a, pickPartner(a)) },
   resplice: () => spliceNow({ frame: true }),
@@ -253,12 +260,11 @@ function shareUrl() {
 const copyLink = () => copy(shareUrl(), 'Link copied')
 const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}))`, 'Code copied')
 function drawDock() {
-  const n = marks().length, run = fn => () => { if (isOpen('dock')) drawer(null, false); fn() }
+  const run = fn => () => { if (isOpen('dock')) drawer(null, false); fn() }
   const items = mode === 'review'
     ? [
         iconButton('picture', 'Save picture', run(savePicture), { title: 'Save the review wall as a PNG' }),
         iconButton('link', 'Copy link', run(copyLink), { title: 'Copy a link to this review view' }),
-        iconButton('marks', n ? `Your marks (${n})` : 'Your marks', run(openMarks), { title: 'Every plant you have marked, with your notes (M)' }),
       ]
     : [
         iconButton('download', 'Download GLB', run(downloadGLB), { className: 'primary', title: 'Download animated 3D model (.glb)' }),
@@ -311,6 +317,10 @@ function tools() {
     paused && button('Step', () => { stage.clock.t += 0.1 }),
     single && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }),
     single && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+    single && button('Cinema', () => { cinemaOn = !cinemaOn; stage.setCinema({ enabled: cinemaOn, preset: cinemaPreset }); syncSpecHud(); tools() }, { 'aria-pressed': String(cinemaOn), title: 'Cinematic depth of field & polygonal bokeh (three-cinematic-dof)' }),
+    single && cinemaOn && pick('Lens', Object.keys(CINEMA_PRESETS), cinemaPreset, v => { cinemaPreset = v; stage.setCinema({ enabled: true, preset: v }); syncSpecHud() }),
+    single && button('HUD', () => { hudOn = !hudOn; syncSpecHud(); tools() }, { 'aria-pressed': String(hudOn), title: 'Specimen telemetry overlay' }),
+    single && button('Chords', () => { setAudio(!isAudioOn()); if (isAudioOn() && G) playPlantChord(G); tools() }, { 'aria-pressed': String(isAudioOn()), title: 'Harmonic orbital-chord voice' }),
   )
   put($('tools'),
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'View' }), button('Close', () => toggleTools(false), { className: 'close', 'aria-label': 'Close view menu' })),
@@ -530,11 +540,11 @@ addEventListener('keydown', e => {
   if (e.target.closest?.('dialog') || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.key.toLowerCase()
   if ((k === ' ' || k === 'enter') && e.target.closest('button, summary, a')) return // a focused control answers its own key
-  if (k === '/') { e.preventDefault(); if (compact.matches) drawer('guide', true); return guide.search() } if (k === 'm') return openMarks()
+  if (k === '/') { e.preventDefault(); if (compact.matches) drawer('guide', true); return guide.search() }
   if (k === 'n') { const s = Object.keys(SCENES); return setScene(s[(s.indexOf(scene) + 1) % s.length]) } if (k === 'p') { stage.clock.rate = stage.clock.rate ? 0 : 1; return tools() } if (k === 'l') { if (!e.repeat) setLights(!lights); return } if (k === 'tab') return
   if (mode === 'review') { if (k === 'escape') return setMode('grow'); return wall.key(e) }
   if (mode === 'field') { if (k === 'escape') setMode('grow'); return }
-  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), '[': () => goPlant(visited, onward), ']': () => goPlant(onward, visited), k: keepPlant, t: () => stage.poke(), g: () => { judge(G, 'good'); verdict(); drawDock() }, w: () => { judge(G, 'weak'); verdict(); drawDock() }, b: () => { judge(G, 'broken'); verdict(); drawDock() }, escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
+  const f = { ' ': newSpecies, a: anything, v: another, z: () => e.shiftKey ? step(ahead, past) : step(past, ahead), '[': () => goPlant(visited, onward), ']': () => goPlant(onward, visited), k: keepPlant, t: () => stage.poke(), escape: () => setMode('review') }[k]; if (f) { e.preventDefault(); f() }
 })
 
 try {
@@ -542,7 +552,7 @@ try {
   stage.onGlow((v, on) => { if (glowInput && +glowInput.value !== v) glowInput.value = v; if (on !== lights) { lights = on; rememberLights(lights); syncLights() } })
   if (!lights) stage.setLights(false, false)
   stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene)
-  wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, marks: openMarks, back: () => setMode('grow') })
+  wall = review({ stage, open: openPlant, current: () => G ?? resolve({ family: 'netwood', seed: 25 }), world: () => W, back: () => setMode('grow') })
   field = fieldView({ stage, world: () => W })
   guide = drawGuide({
     mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld,
@@ -562,7 +572,6 @@ try {
   put($('open-dock'), icon('actions'), el('span', { textContent: 'Actions' }))
   put($('open-tools'), icon('view'), el('span', { textContent: 'View' }))
   placeDock(); drawDock(); bar(); drawShelf(); tools()
-  let vt; onVerdict(() => { clearTimeout(vt); vt = setTimeout(() => { guide.draw(); markParents(); if (G && (mode === 'grow' || mode === 'hybrid')) verdict(); drawDock() }, 300) })
   for (const d of DRAWERS) { $('open-' + d).onclick = () => drawer(d); bindSwipe(d) }
   $('open-tools').onclick = () => toggleTools()
   addEventListener('click', e => { if (e.target.closest?.('[data-close]')) drawer(null, false) })
@@ -592,7 +601,7 @@ try {
       stage.resize()
     })
   })
-  for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label', 'verdict']) ro.observe($(id))
+  for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label']) ro.observe($(id))
   stage.onFrame(() => {
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }

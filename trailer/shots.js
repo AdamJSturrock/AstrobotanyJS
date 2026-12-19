@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu'
 import { color, float, positionLocal, smoothstep, uniform, vec3, vec4 } from 'three/tsl'
 import {
-  clock, createField, cross, FAMILIES, fieldSpecies, genesOf, grow, ladder, PLANETS, plantField, plantWorld, pose, resolve, setAge, setSeason, speciesOf, VIEWS, world, worldOf,
+  clock, createField, cross, FAMILIES, fieldSpecies, genesOf, grow, ladder, PLANETS, plantField, plantWorld, pose, resolve, setAge, setSeason, speciesOf, splice, VIEWS, world, worldOf,
 } from '../src/three/index.js'
 import { standCpu } from '../src/three/field.js'
 import { aim, C, caustics, clamp01, finish, fit, gasGiant, inCubic, lerp, lerp3, LOOKS, lookOf, motes, orbit, outCubic, planetGlobe, plant, reset, rng, room, seams, smooth, smoother, span, stars, T } from './stage.js'
@@ -265,7 +265,7 @@ const ALL = [
   {
     id: 'splice', dur: 2.5, words: [word(0.4, 2.4, 'Splice any two.')],
     async build(ctx) {
-      const r = room(ctx, LOOKS.night, { floor: 12, size: 5, fov: 30 }), a = resolve({ family: 'skybell', seed: 3 }), b = resolve({ family: 'spiralrose', seed: 5 }), c = cross(a, b, 7)
+      const r = room(ctx, LOOKS.night, { floor: 12, size: 5, fov: 30 }), a = resolve({ family: 'skybell', seed: 3 }), b = resolve({ family: 'spiralrose', seed: 5 }), c = splice(a, b, 7, { mode: 'graft', blend: 0.5 })
       const pa = plant(ctx, a, { detail: 0.4, height: 1.6, at: [-2.6, 0, 0] }), pb = plant(ctx, b, { detail: 0.4, height: 1.6, at: [2.6, 0, 0] }), pc = plant(ctx, c, { detail: 0.5, height: 2.2, at: [0, 0, 0.4] })
       r.scene.add(pa, pb, pc); const f = finish(r.scene, r.camera, { bloom: 0.8 })
       const labels = [[pa, a], [pb, b], [pc, c]].map(([m, g]) => ({ p: new THREE.Vector3(m.position.x, -0.2, m.position.z), text: g.name.common }))

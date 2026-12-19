@@ -6,6 +6,7 @@ import { fbm, noise } from '../core/noise.js'
 
 /** Tube along a limb with sway, radius and colour carried from its nodes. opts as tube(), plus swell(u, t) radius multiplier. */
 export function limbTube(ctx, m, limb, { sides = 10, dense = 2, swell, color, glow, ...opts } = {}) {
+  m.recordLimb(limb)
   const pts = curve(limb.nodes.map(n => [...n.p, n.r, n.flex, n.phase, n.t]), Math.max(4, Math.round((limb.nodes.length - 1) * dense * ctx.fine))), at = (t, k) => { const f = clamp(t) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return mix(pts[i][k], pts[i + 1][k], f - i) }
   m.at(); const up = limb.dir ?? [0, 1, 0]
   tube(m, pts.map(p => p.slice(0, 3)), {

@@ -6,7 +6,7 @@
 <meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
 <meta name="theme-color" content="#4a443c">
 <link rel="stylesheet" href="studio/studio.css">
-<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.webgpu.js", "three/webgpu": "./node_modules/three/build/three.webgpu.js", "three/tsl": "./node_modules/three/build/three.tsl.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.webgpu.js", "three/webgpu": "./node_modules/three/build/three.webgpu.js", "three/tsl": "./node_modules/three/build/three.tsl.js", "three/addons/": "./node_modules/three/examples/jsm/", "three-cinematic-dof": "./node_modules/three-cinematic-dof/LensBlurNode.js", "three-cinematic-dof/quality": "./node_modules/three-cinematic-dof/quality.js" } }</script>
 </head>
 <body data-mode="grow">
 <canvas id="view" role="img" aria-label="The plant. Drag to turn it; pinch or scroll to come closer."></canvas>
@@ -17,7 +17,6 @@
 <header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p></header>
 <button type="button" id="open-tools" aria-controls="tools" aria-expanded="false">View</button>
 </div>
-<div id="verdict" role="group" aria-label="Your verdict on this plant" title="Mark plants to sort the good from the bad"></div>
 <div id="tools" role="toolbar" aria-label="View"></div>
 </div>
 <div id="south">
@@ -32,7 +31,7 @@
 <aside id="edit" aria-label="Edit the plant"><div class="sheethead"><h2>Dials</h2><button type="button" class="close" data-close="edit">Close</button></div><div id="dials"></div></aside>
 <aside id="dock" aria-label="Plant actions"></aside>
 </div>
-<dialog id="marks" aria-labelledby="marks-title"></dialog>
+<dialog id="export-dialog" closedby="any" aria-labelledby="export-title"></dialog>
 <p id="note" role="status"></p>
 <script type="module" src="studio/main.js"></script>
 </body>

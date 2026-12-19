@@ -1,5 +1,5 @@
 // The editor panel: what the plant is made of, and every dial.
-import { evolve, FAMILIES, genesOf, PALETTES, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS } from '../src/index.js'
+import { evolve, FAMILIES, FRUIT_KINDS, genesOf, PALETTES, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS } from '../src/index.js'
 import { SEASONS } from '../src/motion.js'
 import { $, button, el, metres, pretty, put, seed, tile } from './dom.js'
 import { bare } from './store.js'
@@ -7,7 +7,7 @@ import { PART, partPic } from './parts.js'
 
 // Titles and order of the groups we know; any other group in GENES or a family's genes follows them, titled from its name.
 const GROUPS = { shape: 'Shape', tips: 'Heads', cover: 'Covering', growth: 'Second growth', roots: 'Roots', stage: 'Life stage', life: 'Life', touch: 'Touch', light: 'Light', move: 'Movement' }, BUILT = ['shape', 'tips', 'cover', 'growth', 'roots']
-const WHOLE = ['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'], open = new Set(['Shape', 'Life', 'Light'])
+const WHOLE = ['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fruitKind'], open = new Set(['Shape', 'Life', 'Light'])
 export const pins = new Set()
 /** Whole groups held through New species, by the names evolve() knows. */
 export const keep = new Set()
@@ -63,6 +63,7 @@ function drawHybridWorkbench(api, G) {
       button('Mix', api.mixSlots, { className: 'main', title: 'Randomly choose A or B for each slot' }),
       button('Swap', api.swapParents, { title: 'Swap Parent A and Parent B' }),
       button('Random pair', api.randomPair, { title: 'Pick two random parents' }),
+      button(h.mode === 'graft' ? 'Graft body' : '6-slot mix', () => api.setHybridMode?.(h.mode === 'graft' ? 'slots' : 'graft'), { 'aria-pressed': String(h.mode === 'graft'), title: 'Toggle between 6-slot chimera synthesis and true custom-body socket grafting' }),
       !G.hybrid ? button('Splice A × B', api.resplice, { title: 'Return to splicing Parent A and Parent B' }) : null,
     ),
     el('div', { className: 'slots' }, ...SLOTS.map(slotRow)),
@@ -87,9 +88,18 @@ export function drawEditor(api) {
   const usable = k => k === 'skin' || stock || (k === 'roots' && Object.keys(f.roots).some(r => r !== 'none'))
   const keysFor = (k, table) => isEngine && SAFE_PARTS[k] ? SAFE_PARTS[k].filter(o => o in table) : Object.keys(table)
   const choice = k => { const [title, table] = PART[k]; return el('div', { className: 'choice' }, el('p', {}, pin(k, title), el('span', { textContent: title }), el('em', { textContent: pretty(G[k]) })), el('div', { className: 'parts', role: 'group', 'aria-label': title }, ...keysFor(k, table).map(o => { const b = button('', () => change({ [k]: o }), { title: pretty(o), 'aria-label': pretty(o), 'aria-pressed': String(o === G[k]) }); b.append(tile(partPic(k, o), o, { width: 48, height: 52 }), el('span', { className: 'cap', textContent: pretty(o) })); return b }))) }
-  const gene = (k, g) => slider(g.label, g.low, g.high, G.genes[k] ?? g.default, WHOLE.includes(k) ? 1 : 0.01, (v, draft) => change({ genes: { ...api.genome().genes, [k]: v } }, { record: !draft, draft }), { key: k, reset: g.default })
-  // A family with its own build shows only the shape genes it sets; temperament, touch and any new group show for every plant.
-  const ids = [...new Set([...Object.keys(GROUPS), ...Object.values(genes).map(g => g.group)])], groups = ids.map(id => [id, GROUPS[id] ?? pretty(id)]).map(([id, title]) => { const list = Object.entries(genes).filter(([, g]) => g.group === id && (stock || g.set || !BUILT.includes(id))), parts = Object.keys(PART).filter(k => PART[k][2] === id && usable(k)); return list.length || parts.length ? fold(title, id, ...parts.map(choice), ...(id === 'shape' ? [slider('Height', 0.2, 40, G.height, 0.1, (v, draft) => change({ height: v }, { frame: true, record: !draft, draft }), { key: 'height' })] : []), ...list.map(([k, g]) => gene(k, g))) : null })
+  const fruitSelect = (k, g) => {
+    const val = Math.round(G.genes[k] ?? g.default)
+    const sel = el('select', { className: 'num', 'aria-label': g.label, style: 'flex:1;min-width:110px;text-align:left;padding:3px 6px' },
+      el('option', { value: 0, textContent: 'Auto (seed)', selected: val === 0 }),
+      ...FRUIT_KINDS.map((name, i) => el('option', { value: i + 1, textContent: pretty(name), selected: val === i + 1 })),
+    )
+    sel.onchange = () => change({ genes: { ...api.genome().genes, [k]: +sel.value } }, { record: true })
+    return el('div', { className: 'slider' }, pin(k, g.label), el('span', { textContent: g.label }), sel)
+  }
+  const gene = (k, g) => k === 'fruitKind' ? fruitSelect(k, g) : slider(g.label, g.low, g.high, G.genes[k] ?? g.default, WHOLE.includes(k) ? 1 : 0.01, (v, draft) => change({ genes: { ...api.genome().genes, [k]: v } }, { record: !draft, draft }), { key: k, reset: g.default })
+  // A family with its own build shows only the shape genes it sets (plus Height always on Shape); temperament, touch and any new group show for every plant.
+  const ids = [...new Set([...Object.keys(GROUPS), ...Object.values(genes).map(g => g.group)])], groups = ids.map(id => [id, GROUPS[id] ?? pretty(id)]).map(([id, title]) => { const list = Object.entries(genes).filter(([, g]) => g.group === id && (stock || g.set || !BUILT.includes(id))), parts = Object.keys(PART).filter(k => PART[k][2] === id && usable(k)); return list.length || parts.length || id === 'shape' ? fold(title, id, ...parts.map(choice), ...(id === 'shape' ? [slider('Height', 0.2, 40, G.height, 0.1, (v, draft) => change({ height: v }, { frame: true, record: !draft, draft }), { key: 'height' })] : []), ...list.map(([k, g]) => gene(k, g))) : null })
   const now = api.stats(), hybridUi = api.mode?.() === 'hybrid' && api.hybrid ? drawHybridWorkbench(api, G) : null
   put(root,
     hybridUi,

@@ -159,7 +159,7 @@ defineFamily({
   roots: { sprawl: 2, web: 2, none: 1 },
   nouns: ['crown', 'pineapple', 'scale', 'rosette', 'bromel', 'crest'],
   genes: {
-    spread: [0.55, 1], tipSize: [0.82, 1.25],
+    stemLength: [0.45, 2.0], spread: [0.55, 1], tipSize: [0.82, 1.25],
     swords: [18, 34, 26, 'Sword leaves', 'shape'],
     crown: [0.75, 1.35, 1.05, 'Top crown', 'tips'],
     breath: [0.1, 0.4], beat: [0, 0.2], restless: [0, 0.2], wave: [0, 0.2],

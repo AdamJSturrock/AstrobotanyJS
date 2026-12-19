@@ -5,6 +5,7 @@ import { FAMILIES } from '../families/registry.js'
 import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth } from '../core/math.js'
 import { cross, genesOf, resolve, vary } from '../genome.js'
+import { splice } from './chimera.js'
 import { grow } from '../grow.js'
 import { MATTER } from '../parts/matter.js'
 import { PLANETS, speciesOf, worldOf } from '../planet.js'
@@ -298,7 +299,10 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
           child = mutateForPlanet(pickParent(scored, r), r, w, pr, mutationRate)
         } else if (roll < 0.92) {
           const a = pickParent(scored, r), b = pickParent(scored, r)
-          child = planetClean(cross(a, b, r.int(1, 9999999)), w, pr)
+          const rawChild = a.family !== b.family && r.chance(0.45)
+            ? splice(a, b, r.int(1, 9999999), { blend: r.range(0.25, 0.75) })
+            : cross(a, b, r.int(1, 9999999))
+          child = planetClean(rawChild, w, pr)
           if (r.chance(0.5)) child = mutateForPlanet(child, r, w, pr, mutationRate * 0.6)
         } else {
           const family = r.weighted(Object.fromEntries(w.families))

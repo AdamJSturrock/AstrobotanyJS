@@ -29,7 +29,7 @@ export const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, bea
   duck: r => r.chance(0.8) ? 1 : r.range(0.3, 1), sink: r => r.chance(0.06) ? r.range(0.3, 1) : 0, bristle: r => r.chance(0.15) ? r.range(0.2, 0.7) : 0, flash: r => r.chance(0.7) ? 0.4 : r.range(-1, 1),
   snap: r => r.range(0.35, 0.9), recover: r => r.chance(0.75) ? r.range(0.6, 3) : r.range(3, 12), ripple: r => r.chance(0.25) ? r.range(0.2, 0.8) : 0, sense: r => r.chance(0.2) ? r.range(0.6, 0.9) : r.range(0.35, 0.6), memory: r => r.chance(0.35) ? r.range(0.2, 0.8) : 0,
   run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, dots: r => r.chance(0.3) ? r.range(0.4, 1) : 0, signal: r => r.range(0.12, 0.7) * (r.chance(0.2) ? -1 : 1), train: r => r.range(1, 5), sharp: r => r.range(0, 1), throb: r => r.chance(0.2) ? r.range(0.3, 0.9) : 0, veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
-const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount'])
+const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fruitKind'])
 
 export function resolve(partial = {}) {
   const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), ids = [...FAMILIES.keys()]

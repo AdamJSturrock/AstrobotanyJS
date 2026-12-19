@@ -68,7 +68,7 @@ defineFamily({
   palettes: ['Sulphur vent', 'Mango shade', 'Toxic lime', 'Kelp forge', 'Verdigris', 'Ember reef', 'Hot spring', 'Royal rot', 'Blood moon'],
   nouns: ['hand', 'arch', 'bunch', 'frond', 'heart', 'crescent'],
   genes: {
-    girth: [0.04, 0.068], ripeness: [0.5, 1], fruitSize: [0.8, 1.25],
+    girth: [0.04, 0.068], stemLength: [0.55, 1.5], ripeness: [0.5, 1], fruitSize: [0.8, 1.25],
     run: [0.45, 0.9], signal: [0.18, 0.48], train: [1.8, 4], veins: [0.3, 0.7], breath: [0.15, 0.45], beat: [0.05, 0.25], tempo: [0.12, 0.3], restless: [0.1, 0.35],
   },
   build: buildBanana,
@@ -81,7 +81,7 @@ defineFamily({
   palettes: ['Sulphur vent', 'Mango shade', 'Verdigris', 'Toxic lime', 'Hot spring', 'Kelp forge', 'Ember reef', 'Copper dusk', 'Royal rot'],
   nouns: ['crown', 'bract', 'rosette', 'spire', 'pine', 'eye'],
   genes: {
-    ripeness: [0.55, 1], fruitSize: [0.8, 1.3],
+    girth: [0.032, 0.068], stemLength: [0.5, 1.65], ripeness: [0.55, 1], fruitSize: [0.8, 1.3],
     ring: [0.45, 0.95], run: [0.35, 0.8], spark: [0.25, 0.7], signal: [0.18, 0.5], train: [2, 5], sharp: [0.35, 0.75], breath: [0.15, 0.45], beat: [0.15, 0.4], tempo: [0.15, 0.35],
   },
   build: buildPineapple,
@@ -107,7 +107,7 @@ defineFamily({
   palettes: ['Blood moon', 'Ember reef', 'Coral noon', 'Salt rose', 'Mango shade', 'Hot spring', 'Verdigris', 'Bruised plum'],
   nouns: ['heart', 'runner', 'berry', 'patch', 'seed', 'truss'],
   genes: {
-    crop: [5, 10, 7, 'Berries', 'fruit'], ripeness: [0.55, 1], fruitSize: [0.8, 1.3],
+    stemLength: [0.6, 1.5], crop: [5, 10, 7, 'Berries', 'fruit'], ripeness: [0.55, 1], fruitSize: [0.8, 1.3],
     spark: [0.5, 1], run: [0.45, 0.9], dots: [0.35, 0.85], signal: [0.2, 0.55], train: [1.5, 4], veins: [0.25, 0.65], breath: [0.1, 0.35], shy: [0.2, 0.9],
   },
   build: buildStrawberry,

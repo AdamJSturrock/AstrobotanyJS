@@ -5,20 +5,21 @@ import { add, clamp, cross, dist, dot, GOLDEN, len, lerp, mad, mix, mul, norm, p
 const UP = [0, 1, 0]
 export class Grower {
   /** g, optional: the plant's genes. Its angular dials angles and steps (0..1) square every limb up as it grows; at 0 nothing changes. */
-  constructor(rng, g) { this.rng = rng; this.limbs = []; this.tips = []; this.ang = g?.angles > 0 || g?.steps > 0 ? { snap: clamp(g.angles ?? 0), steps: clamp(g.steps ?? 0), grid: rng.fork('grid').chance(0.35) ? Math.PI / 3 : Math.PI / 2 } : null }
+  constructor(rng, g) { this.rng = rng; this.limbs = []; this.tips = []; this.stemLength = clamp(g?.stemLength ?? 1, 0.25, 2.5); this.ang = g?.angles > 0 || g?.steps > 0 ? { snap: clamp(g.angles ?? 0), steps: clamp(g.steps ?? 0), grid: rng.fork('grid').chance(0.35) ? Math.PI / 3 : Math.PI / 2 } : null }
   /**
    * Grow one limb. opts: r0, r1, steps, wander (radians of drift), rise (pull to the sky, negative droops),
    * bend: [axis, radians] an even curve, curl (extra turn near the tip), taper (power), from: parent node, tip: false to leave it bare.
    */
   limb(start, dir, length, { r0 = 0.1, r1 = 0.02, steps = 10, wander = 0.3, rise = 0, bend, curl = 0, curlAxis, taper = 1, depth = 0, from, tip = true, flare = 0, swell = 0, flat = 0 } = {}) {
-    const rng = this.rng, nodes = [], step = length / steps; let p = start, d = norm(dir), ax = perp(d)
+    const L = depth === 0 ? length * this.stemLength : length
+    const rng = this.rng, nodes = [], step = L / steps; let p = start, d = norm(dir), ax = perp(d)
     const ph = from?.phase ?? rng.next(), drift = from ? rng.range(-0.12, 0.12) : 0, base = from?.len ?? 0
     for (let i = 0; i <= steps; i++) {
       const t = i / steps
       let r = mix(r0, r1, t ** taper)
-      if (flare) r *= 1 + flare * Math.exp(-t * length / (r0 * 1.6))
+      if (flare) r *= 1 + flare * Math.exp(-t * L / (r0 * 1.6))
       if (swell) r *= 1 + swell * Math.sin(Math.PI * clamp(t * 1.15)) ** 1.5
-      nodes.push({ p, r, len: base + length * t, phase: ph + drift * t, u: t })
+      nodes.push({ p, r, len: base + L * t, phase: ph + drift * t, u: t })
       ax = norm(add(ax, mul(rng.dir(), 0.6)))
       d = norm(rotate(d, norm(cross(d, ax)), wander * rng.range(0.2, 1) / steps * 3))
       if (rise) d = steer(d, rise > 0 ? UP : [0, -1, 0], Math.abs(rise) / steps * (0.5 + t))
