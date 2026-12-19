@@ -12,11 +12,13 @@ import { png, render } from './raster.mjs'
 // Which seed shows a family best. Kept apart from the family files, so teams can keep editing those.
 const POSTERS = JSON.parse(readFileSync(new URL('../studio/posters.json', import.meta.url)))
 const a = {}; for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].slice(2)] = process.argv[i + 1]
+if (a.module) for (const mod of a.module.split(',')) await import(new URL(mod.startsWith('.') ? '../' + mod.replace(/^\.\//, '') : mod, import.meta.url))
 const dir = 'studio/thumbs'; mkdirSync(dir, { recursive: true })
+const tmp = `${dir}/t-${process.pid}.png`
 const failed = [], fresh = name => !(a.missing && existsSync(`${dir}/${name}.webp`))
 const save = (name, draw) => {
   if (!fresh(name)) return
-  try { png(`${dir}/t.png`, draw()); execFileSync('cwebp', ['-quiet', '-q', '82', `${dir}/t.png`, '-o', `${dir}/${name}.webp`]); console.log(name) } catch (e) { failed.push(name); console.warn(`${name}: ${e.message.split('\n')[0]}`) } // one bad part must not stop the rest
+  try { png(tmp, draw()); execFileSync('cwebp', ['-quiet', '-q', '82', tmp, '-o', `${dir}/${name}.webp`]); console.log(name) } catch (e) { failed.push(name); console.warn(`${name}: ${e.message.split('\n')[0]}`) } // one bad part must not stop the rest
 }
 if (!a.parts && !a.part) for (const f of FAMILIES.values()) if (!a.only || a.only.split(',').includes(f.id)) save(`family-${f.id}`, () => render(grow({ family: f.id, seed: POSTERS[f.id] ?? f.poster ?? 25 }, { detail: 0.7 }), { size: [216, 252], look: f.water ? 'reef' : 'studio', pitch: 0.16, zoom: 1.12 }))
 
@@ -35,6 +37,6 @@ const HOST = {
 const shot = (set, opt = {}) => render(grow({ ...plain, ...set, genes: { ...plain.genes, ...set.genes } }, { detail: 0.6 }), { size: [144, 156], zoom: 1.2, ...opt })
 if (!a.only) for (const [k, [, table]] of Object.entries(PART)) if (!a.part || a.part.split(',').includes(k)) for (const o of Object.keys(table)) { const [set, cam] = HOST[k]?.(o) ?? [{ [k]: o }, {}]; save(partPic(k, o), () => shot(set, cam)) }
 
-rmSync(`${dir}/t.png`, { force: true })
-writeFileSync(`${dir}/index.json`, JSON.stringify(readdirSync(dir).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort()) + '\n')
+rmSync(tmp, { force: true })
+if (!a.noindex) writeFileSync(`${dir}/index.json`, JSON.stringify(readdirSync(dir).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort()) + '\n')
 if (failed.length) console.warn(`${failed.length} could not be drawn and keep their lettered tile: ${failed.join(', ')}`)
