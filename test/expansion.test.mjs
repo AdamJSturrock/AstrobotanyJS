@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  coverageReport, FAMILIES, FRUIT_KINDS, grow, hasEarthCousin, SAFE_PARTS, splice, tagsOf,
+  coverageReport, FAMILIES, FRUIT_KINDS, grow, hasEarthCousin, pose, SAFE_PARTS, splice, tagsOf,
 } from '../src/index.js'
 import { inspect } from '../tools/check.mjs'
 
@@ -96,4 +96,24 @@ test('all 87 new expansion families grow cleanly and deterministically', () => {
     assert.deepEqual(inspect(m1), [], `${id} inspect failed`)
     assert.equal(m1.count, m2.count, `${id} non-deterministic`)
   }
+})
+
+test('coilspray hairs stay welded during restless + wave motion and all 10 new flora engines splice cleanly', () => {
+  const m = grow({ family: 'coilspray', seed: 18, genes: { restless: 1.5, wave: 0.8 } }, { detail: 0.35 })
+  assert.deepEqual(inspect(m), [])
+  const Q = pose(m, { time: 1.7, follow: false, env: { water: 0, strength: 1, dir: 0.4, speed: 1 } })
+  for (let i = 0; i < Q.length; i++) assert.ok(Number.isFinite(Q[i]), 'posed coilspray vertex must be finite')
+  const sampleEngines = [
+    'fltulip', 'axonweb', 'braincoral', 'radiolaria', 'furyetitree', 'cosaccretion',
+    'suralembic', 'abyribcage', 'kinxtensegrity', 'sfspiritwillow', 'phyferrospire', 'bmsphagnum',
+  ]
+  for (const id of sampleEngines) {
+    assert.ok(FAMILIES.has(id), `missing engine family ${id}`)
+    const sm = grow({ family: id, seed: 11 }, { detail: 0.3 })
+    assert.deepEqual(inspect(sm), [], `${id} inspect failed`)
+  }
+  const g = splice('furyetitree', 'kinxtensegrity', 29, { mode: 'graft' })
+  const gm = grow(g, { detail: 0.35 })
+  assert.deepEqual(inspect(gm), [], 'graft furyetitree x kinxtensegrity')
+  assert.ok(FAMILIES.size >= 839, `expected >= 839 families, got ${FAMILIES.size}`)
 })

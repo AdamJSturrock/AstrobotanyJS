@@ -12,6 +12,7 @@ import { ABYSSAL_ATLAS_TAGS } from '../families/abyssal-atlas.js'
 import { KINETIC_ATLAS_TAGS } from '../families/kinetic-atlas.js'
 import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
+import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -685,6 +686,9 @@ export const FAMILY_TAGS = {
 
   // Impossible Physics & Optical Flora Atlas (20 families)
   ...PHYSICS_ATLAS_TAGS,
+
+  // Sparse-Biomes & Earth-Lineage Booster Atlas (35 families)
+  ...BIOMES_ATLAS_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
