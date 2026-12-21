@@ -53,14 +53,39 @@ export function pressuresOf(planet) {
   }
 }
 
+/** Canonical ecological lineage key (gives distinct hybrid parent pairs their own niches instead of collapsing all chimeras). */
+function lineageOf(genome) {
+  if (genome?.hybrid?.a && genome?.hybrid?.b) {
+    const [p, q] = [genome.hybrid.a, genome.hybrid.b].sort()
+    return `chimera:${p}+${q}`
+  }
+  return genome?.family ?? 'unknown'
+}
+
 /** Score how well a genome (and optional grown mesh) fits a planet's pressures. Returns { score, breakdown }. */
 export function fitnessOf(genome, planet, mesh = null) {
   const w = resolveWorld(planet), pr = pressuresOf(w), f = FAMILIES.get(genome.family), g = genome.genes ?? {}
-  if (!f || !w.families.has(f.id)) return { score: 0.01, breakdown: { habitat: 0 } }
+  if (!f) return { score: 0.01, breakdown: { habitat: 0 } }
 
   let maxW = 0
   for (const v of w.families.values()) if (v > maxW) maxW = v
-  const habitat = 0.45 + 0.55 * (w.families.get(f.id) / (maxW || 1))
+
+  let habitat = 0, isWater = !!f.water, headSize = f.headSize ?? 0.12
+  if (genome.family === 'chimera' && genome.hybrid?.a && genome.hybrid?.b) {
+    const hostId = genome.hybrid.slots?.skeleton === 'b' ? genome.hybrid.b : genome.hybrid.a
+    const donorId = hostId === genome.hybrid.a ? genome.hybrid.b : genome.hybrid.a
+    const hostW = w.families.get(hostId) ?? 0, donorW = w.families.get(donorId) ?? 0
+    if (!hostW && !donorW) return { score: 0.01, breakdown: { habitat: 0 } }
+    const hostH = hostW ? 0.45 + 0.55 * (hostW / (maxW || 1)) : 0.25
+    const donorH = donorW ? 0.45 + 0.55 * (donorW / (maxW || 1)) : 0.25
+    habitat = 0.65 * hostH + 0.35 * donorH
+    const hostFam = FAMILIES.get(hostId), donorFam = FAMILIES.get(donorId)
+    isWater = !!(hostFam?.water || donorFam?.water)
+    headSize = mix(hostFam?.headSize ?? 0.14, donorFam?.headSize ?? 0.14, 0.5)
+  } else {
+    if (!w.families.has(f.id)) return { score: 0.01, breakdown: { habitat: 0 } }
+    habitat = 0.45 + 0.55 * (w.families.get(f.id) / (maxW || 1))
+  }
   const rollBanned = pr.floating > 0.7 && (g.roll ?? 0) > 0.01
 
   // Gravity: high gravity favours squat, thick, wide and anchored; low gravity favours tall and slender.
@@ -79,7 +104,7 @@ export function fitnessOf(genome, planet, mesh = null) {
 
   // Star light: dim stars favour broad glowing heads; bright stars favour reflective/shaded moderate crowns.
   const noTipPenalty = genome.tip === 'none' && !f.build ? 0.45 : 1
-  const headBroad = clamp((clamp(((g.tipSize ?? 1) - 0.4) / 1.4) * 0.42 + clamp(g.tipCount ?? 0.8) * 0.2 + spreadN * 0.18 + clamp((f.headSize ?? 0.12) / 0.28) * 0.2) * noTipPenalty)
+  const headBroad = clamp((clamp(((g.tipSize ?? 1) - 0.4) / 1.4) * 0.42 + clamp(g.tipCount ?? 0.8) * 0.2 + spreadN * 0.18 + clamp(headSize / 0.28) * 0.2) * noTipPenalty)
   const glowDrive = clamp(((g.veins ?? 0) * 1.1 + (g.run ?? 0) * 0.6 + (g.ring ?? 0) * 0.6 + (g.spark ?? 0) * 0.5 + (g.dots ?? 0) * 0.5) / 2.2)
   const dimFit = 0.52 * headBroad + 0.48 * glowDrive
   const brightFit = 0.42 * clamp(0.35 + (g.iridescence ?? 0) * 0.5 + (g.crystal ?? 0) * 0.4) + 0.36 * (1 - Math.abs(headBroad - 0.45)) + 0.22 * (1 - glowDrive * 0.55)
@@ -104,7 +129,7 @@ export function fitnessOf(genome, planet, mesh = null) {
   const cold = clamp(0.15 + 0.58 * iceArm + 0.27 * slow - clamp((g.molten ?? 0) * 0.85 + (g.wet ?? 0) * 0.4) * 0.55)
 
   // Moisture: lush wet/bubbly foliage vs dry armoured succulents.
-  const wetFit = clamp((g.wet ?? 0) * 0.45 + (g.bubbly ?? 0) * 0.35 + (g.iridescence ?? 0) * 0.2 + clamp((g.coverDensity ?? 1) / 1.8) * 0.25 + (f.water ? 0.25 : 0) + (genome.growth !== 'none' ? 0.15 : 0))
+  const wetFit = clamp((g.wet ?? 0) * 0.45 + (g.bubbly ?? 0) * 0.35 + (g.iridescence ?? 0) * 0.2 + clamp((g.coverDensity ?? 1) / 1.8) * 0.25 + (isWater ? 0.25 : 0) + (genome.growth !== 'none' ? 0.15 : 0))
   const dryFit = clamp((g.thorns ?? 0) * 0.4 + (g.plating ?? 0) * 0.4 + (g.sharpness ?? 0) * 0.25 + (g.crystal ?? 0) * 0.35 + girthN * 0.3 - (g.wet ?? 0) * 0.5 + 0.2)
   const moisture = clamp(mix(dryFit, wetFit, pr.moisture))
 
@@ -151,7 +176,7 @@ export function fitnessOf(genome, planet, mesh = null) {
 
 /** Normalized 0..1 distance between two genomes for niche sharing and species deduplication. */
 export function genomeDistance(a, b) {
-  let d = a.family === b.family ? 0 : 0.45
+  let d = lineageOf(a) === lineageOf(b) ? 0 : 0.45
   let parts = 0
   for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots']) if (a[k] !== b[k]) parts++
   d += (parts / 6) * 0.2
@@ -166,7 +191,11 @@ export function genomeDistance(a, b) {
 /** Keep an evolved genome faithful to its family contract and its planet's physical rules. */
 function planetClean(genome, w, pr) {
   const f = FAMILIES.get(genome.family), G = genesOf(f), genes = { ...genome.genes }
+  const pA = genome.hybrid?.a ? FAMILIES.get(genome.hybrid.a) : null
+  const pB = genome.hybrid?.b ? FAMILIES.get(genome.hybrid.b) : null
   const isFree = f.habitat === 'adrift' || MOVE.some(k => f.genes[k]?.[1] > 0)
+    || pA?.habitat === 'adrift' || pB?.habitat === 'adrift'
+    || (genome.hybrid && (genes.hover ?? 0) > 0.1)
   for (const k of MOVE) if (!isFree && !f.genes[k]) genes[k] = 0
   if (pr.floating > 0.7) { genes.roll = 0; if (isFree) genes.hover = Math.max(genes.hover ?? 0, 0.55) }
   if (!f.genes.deep) genes.deep = 0
@@ -244,8 +273,9 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
   const bestByFamily = new Map()
   const remember = list => {
     for (const ind of list) {
-      const prev = bestByFamily.get(ind.genome.family)
-      if (!prev || ind.fitness > prev.fitness) bestByFamily.set(ind.genome.family, ind)
+      const key = lineageOf(ind.genome)
+      const prev = bestByFamily.get(key)
+      if (!prev || ind.fitness > prev.fitness) bestByFamily.set(key, ind)
     }
   }
   remember(pop)
@@ -253,7 +283,7 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
   const record = (gen, list) => {
     let sum = 0, best = 0
     const fams = new Set()
-    for (const x of list) { sum += x.fitness; if (x.fitness > best) best = x.fitness; fams.add(x.genome.family) }
+    for (const x of list) { sum += x.fitness; if (x.fitness > best) best = x.fitness; fams.add(lineageOf(x.genome)) }
     return { gen, mean: +(sum / Math.max(1, list.length)).toFixed(4), best: +best.toFixed(4), families: fams.size }
   }
   const history = [record(0, pop)]
@@ -261,9 +291,9 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
   // Niche-preserving fitness sharing prevents one family from wiping out the rest of the ecosystem.
   const share = list => {
     const famCount = new Map()
-    for (const x of list) famCount.set(x.genome.family, (famCount.get(x.genome.family) ?? 0) + 1)
+    for (const x of list) { const k = lineageOf(x.genome); famCount.set(k, (famCount.get(k) ?? 0) + 1) }
     return list.map(x => {
-      const c = famCount.get(x.genome.family) ?? 1
+      const c = famCount.get(lineageOf(x.genome)) ?? 1
       return { ...x, shared: x.fitness / (1 + Math.max(0, c - 1) * 0.32) }
     })
   }
@@ -300,7 +330,7 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
         } else if (roll < 0.92) {
           const a = pickParent(scored, r), b = pickParent(scored, r)
           const rawChild = a.family !== b.family && r.chance(0.45)
-            ? splice(a, b, r.int(1, 9999999), { blend: r.range(0.25, 0.75) })
+            ? splice(a, b, r.int(1, 9999999), { blend: r.range(0.25, 0.75), mode: r.chance(0.5) ? 'graft' : 'slots' })
             : cross(a, b, r.int(1, 9999999))
           child = planetClean(rawChild, w, pr)
           if (r.chance(0.5)) child = mutateForPlanet(child, r, w, pr, mutationRate * 0.6)
@@ -332,14 +362,14 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
       let minDist = 1
       for (const q of chosen) { const d = genomeDistance(c.genome, q.genome); if (d < minDist) minDist = d }
       if (chosen.length && minDist < 0.08) continue
-      const famBonus = usedFamilies.has(c.genome.family) ? 0.82 : 1.08
+      const famBonus = usedFamilies.has(lineageOf(c.genome)) ? 0.82 : 1.08
       const val = c.fitness * famBonus * (0.78 + 0.22 * minDist)
       if (val > bestVal) { bestVal = val; bestIdx = i }
     }
     if (bestVal < 0) break
     const [picked] = pool.splice(bestIdx, 1)
     chosen.push(picked)
-    usedFamilies.add(picked.genome.family)
+    usedFamilies.add(lineageOf(picked.genome))
   }
 
   chosen.sort((a, b) => b.fitness - a.fitness)

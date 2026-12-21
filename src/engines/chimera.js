@@ -13,6 +13,7 @@ import { deepRoots, ROOTS } from '../parts/roots.js'
 import { ORGANS } from '../parts/organs.js'
 import { FRUIT_BODIES } from '../parts/fruits-pass.js'
 import { genesOf, resolve, SKINS } from '../genome.js'
+import { ROLE } from '../motion.js'
 import { hybridName } from './names.js'
 
 // Register compact species-fruit bodies as real spliceable chimera organs (fruit_banana, fruit_pineapple, etc.)
@@ -226,7 +227,8 @@ function inferSlots(f) {
   if (f.id === 'briarrose') boost('tip', 'thornrose', 12)
   if (f.id === 'tesseroot') boost('tip', 'tesseract', 12)
   if (f.id === 'cliffordine') boost('tip', 'clifford', 12)
-  if (f.id === 'vegcorn' || f.id === 'vegchilli') boost('tip', 'fruit_chilli', 12)
+  if (f.id === 'vegchilli') boost('tip', 'fruit_chilli', 14)
+  if (f.id === 'vegcorn') { boost('stem', 'jointed', 8); boost('tip', 'cone', 12); boost('tip', 'plume', 6) }
 
   // Signature material / armour / angularity dials inferred from bespoke families
   if (/lava|magma|molten|ember|volcan|furnace|cinder/.test(txt)) dials.molten = 0.62
@@ -254,12 +256,14 @@ export function recipeOf(familyOrId) {
   const inferred = inferSlots(f)
   const regs = { form: FORMS, stem: STEMS, cover: COVERS, tip: ORGANS, growth: GROWTHS, roots: ROOTS }
   const defaults = { form: 'vase', stem: 'smooth', cover: 'bare', tip: 'crown', growth: 'none', roots: 'none' }
-  const picked = {}
+  const picked = {}, explicitSlots = {}
   for (const slot of SLOTS) {
     const field = SLOT_FIELD[slot]
     const explicit = filterSafe(f[field], field, regs[field])
     // Custom-build families that left a slot at defineFamily()'s generic default use their inferred slot recipe instead.
-    picked[slot] = explicit && (!f.build || !isDefault(f[field], defaults[field])) ? explicit : inferred.slots[field]
+    const useExplicit = !!(explicit && (!f.build || !isDefault(f[field], defaults[field])))
+    explicitSlots[slot] = useExplicit
+    picked[slot] = useExplicit ? explicit : inferred.slots[field]
   }
   const rootless = f.habitat === 'adrift' || (f.genes?.hover?.[0] ?? 0) > 0 || (f.genes?.roll?.[0] ?? 0) > 0 || (f.genes?.spin?.[0] ?? 0) > 0
   if (rootless) picked.roots = { none: 1 }
@@ -271,6 +275,7 @@ export function recipeOf(familyOrId) {
     headSize: clamp(f.headSize ?? 0.14, 0.05, 0.34),
     headGap: clamp(f.headGap ?? 0.95, 0.6, 1.8),
     slots: picked,
+    explicitSlots,
     dials: inferred.dials,
     skins: f.skins ?? SKINS,
     palettes: f.palettes ?? Object.keys(PALETTES),
@@ -324,6 +329,7 @@ function recipeFromGenome(g) {
     height: [Math.max(0.4, g.height * 0.7), Math.min(14, g.height * 1.3)],
     headSize: 0.14, headGap: 0.95,
     slots: { skeleton: mk('form', 'vase'), stem: mk('stem', 'smooth'), covering: mk('cover', 'bare'), organ: mk('tip', 'crown'), growth: mk('growth', 'none'), roots: rootless ? { none: 1 } : mk('roots', 'sprawl') },
+    explicitSlots: { skeleton: true, stem: true, covering: true, organ: true, growth: true, roots: true },
     dials: {}, skins: SKINS, palettes: Object.keys(PALETTES), genes: genesOf(FAMILIES.get('chimera')),
   }
 }
@@ -349,8 +355,24 @@ export function splice(a, b, seed = 1, opts = {}) {
     const who = slots[slot] === 'b' ? rB : rA
     const parentGenome = slots[slot] === 'b' ? gB : gA
     const table = who.slots[slot]
-    // Preserve an explicit safe choice already on a parent genome if it belongs to that parent's recipe.
-    parts[field] = parentGenome[field] && table[parentGenome[field]] ? parentGenome[field] : rng.fork('slot:' + slot).weighted(table)
+    const isExplicit = who.explicitSlots?.[slot] ?? true
+    // Only reuse parentGenome[field] when the parent explicitly authored that slot (never let an untouched registry default like 'bare'/'crown' override an inferred signature part).
+    if (isExplicit && parentGenome[field] && table[parentGenome[field]]) {
+      parts[field] = parentGenome[field]
+    } else {
+      // On inferred custom-build tables, bias toward boosted signature traits (>= 8) so fruit/fur/singularity identities reliably surface.
+      let pickTable = table
+      if (!isExplicit) {
+        let maxW = 0
+        for (const w of Object.values(table)) if (w > maxW) maxW = w
+        if (maxW >= 8) {
+          const sig = {}
+          for (const [k, w] of Object.entries(table)) if (w >= maxW * 0.45) sig[k] = w
+          if (Object.keys(sig).length) pickTable = sig
+        }
+      }
+      parts[field] = rng.fork('slot:' + slot).weighted(pickTable)
+    }
   }
 
   // Blend shared dials smoothly along `blend` (0 = all A, 1 = all B), plus signature material/armour/angular cues.
@@ -360,6 +382,15 @@ export function splice(a, b, seed = 1, opts = {}) {
     const sigA = rA.dials[k] ?? 0, sigB = rB.dials[k] ?? 0
     const v = (sigA || sigB) ? Math.max(mix(aV, bV, t), mix(sigA, sigB, t)) : mix(aV, bV, t)
     genes[k] = (WHOLE.has(k) ? Math.round(v) : +clamp(v, GENES[k][0], GENES[k][1]).toFixed(3)) || 0
+  }
+  // Preserve family-specific custom numeric genes from both parents (e.g. stemLength, crop, ripeness, florets) so custom builds & Studio dials survive splicing.
+  const customKeys = new Set([...Object.keys(gA.genes ?? {}), ...Object.keys(gB.genes ?? {})])
+  for (const k of customKeys) {
+    if (k in GENES) continue
+    const hasA = typeof gA.genes?.[k] === 'number', hasB = typeof gB.genes?.[k] === 'number'
+    if (!hasA && !hasB) continue
+    const v = hasA && hasB ? mix(gA.genes[k], gB.genes[k], t) : hasA ? gA.genes[k] : gB.genes[k]
+    genes[k] = +v.toFixed(3) || 0
   }
 
   // Preserve rootless vs rooted coherence: grounded roots never fly away, and rootless chimeras stay a single connected piece.
@@ -374,7 +405,8 @@ export function splice(a, b, seed = 1, opts = {}) {
   const height = +clamp(mix(hA, hB, t), 0.4, 14).toFixed(2)
   const skin = t < 0.5 ? gA.skin : gB.skin
   const palette = opts.palette ?? blendPalette(gA.palette, gB.palette, t)
-  const hue = Math.round(mix(gA.hue ?? 0, gB.hue ?? 0, t)) || 0
+  const hA0 = gA.hue ?? 0, hB0 = gB.hue ?? 0, dHue = ((hB0 - hA0 + 540) % 360) - 180
+  const hue = Math.round(hA0 + dHue * t) || 0
 
   const partial = {
     family: 'chimera',
@@ -488,14 +520,8 @@ export function deriveCtx(ctx, extra = {}) {
   return sub
 }
 
-const snapMesh = m => ({ n: m.n, s: m.solid.length, v: m.veil.length, c: m.clear.length })
-function rewindMesh(m, snap) {
-  m.n = snap.n
-  m.solid.length = snap.s
-  m.veil.length = snap.v
-  m.clear.length = snap.c
-  m.at().thin(false).glass(false).flex(0).glow()
-}
+const snapMesh = m => m.snap()
+const rewindMesh = (m, snap) => m.rewind(snap)
 
 /** Shared safe 6-slot executor used by both chimeras and grammar plants (strict triangle budget + grounding). */
 export function runSafeSlots(ctx, m, sk, { form, stem, cover, tip, growth, roots, organMap, headSizeOverride } = {}) {
@@ -783,23 +809,26 @@ export function buildChimera(ctx, m) {
       if (fam?.build && matchesParent) {
         const G = genesOf(fam), safeG = { ...ctx.g }
         for (const [k, def] of Object.entries(G)) safeG[k] = k in safeG ? clamp(safeG[k], def.min, def.max) : def.default
-        const pCtx = deriveCtx(ctx, { family: fam, water: !!fam.water, g: safeG })
+        const pCtx = deriveCtx(ctx, { family: fam, water: !!fam.water, g: safeG, lenses: [] })
         fam.build(pCtx, m)
+        ctx.water = !!fam.water
         if (pCtx.body) ctx.body = pCtx.body
         if (pCtx.lenses?.length) ctx.lenses.push(...pCtx.lenses)
         if (pCtx._epibiontDone) ctx._epibiontDone = true
         if (pCtx._nestDone) ctx._nestDone = true
         if (pCtx.fruited) ctx.fruited = true
+        ctx.hybridReport = { requestedMode: hyb.mode ?? 'slots', actualMode: 'parent', hostId: pid, donorId: pid, graftCount: 0, fallbackReason: null }
         m.at().flex(0).glow()
         return
       }
     }
 
-    // True Socket-Graft Mode: grow the skeleton-owner's real custom body, extract real sockets, and graft the other parent's signature organs onto it!
+    // True Socket-Graft Mode: grow the skeleton-owner's real custom body, extract real sockets, and graft the other parent's signature organs (and donor covering when selected) onto it!
     if (hyb.mode === 'graft') {
       const hostId = hyb.slots.skeleton === 'b' ? hyb.b : hyb.a
       const graftId = hostId === hyb.a ? hyb.b : hyb.a
       const hostFam = FAMILIES.get(hostId), graftRec = FAMILIES.has(graftId) ? recipeOf(graftId) : null
+      let fallbackReason = !hostFam?.build ? 'host-no-custom-build' : !graftRec ? 'donor-unknown' : null
       if (hostFam?.build && graftRec) {
         const isRootless = (ctx.g.hover ?? 0) > 0.05 || (ctx.g.roam ?? 0) > 0.05 || (ctx.g.roll ?? 0) > 0.05 || (ctx.g.spin ?? 0) > 0.05
         const finalCap = ctx.detail >= 0.8 ? 114000 : ctx.detail >= 0.45 ? 72000 : 40000
@@ -807,36 +836,78 @@ export function buildChimera(ctx, m) {
         try {
           const G = genesOf(hostFam), safeG = { ...ctx.g }
           for (const [k, def] of Object.entries(G)) safeG[k] = k in safeG ? clamp(safeG[k], def.min, def.max) : def.default
-          const hCtx = deriveCtx(ctx, { family: hostFam, water: !!hostFam.water, g: safeG, detail: Math.min(ctx.detail, 0.55) })
-          hostFam.build(hCtx, m)
-          if (m.triangles > 20 && m.triangles <= finalCap * 0.72) {
-            const organName = SAFE_SET.tip.has(g.tip) && ORGANS[g.tip] && g.tip !== 'none'
+          const buildHost = (d, fresh = false) => {
+            const c = deriveCtx(ctx, { family: hostFam, water: !!hostFam.water, g: safeG, detail: d, lenses: [], freshOnce: fresh })
+            hostFam.build(c, m)
+            return c
+          }
+          let hCtx = buildHost(Math.min(ctx.detail, 0.55), false)
+          if (m.triangles > finalCap * 0.72) {
+            rewindMesh(m, snap)
+            hCtx = buildHost(Math.min(ctx.detail, 0.28), true)
+          }
+          if (m.triangles <= 20) fallbackReason = 'host-empty'
+          else if (m.triangles > finalCap * 0.76) fallbackReason = 'host-over-budget'
+          else {
+            // Prefer donor's chosen/signature organ; if organ slot was assigned to host, still surface donor's top signature organ so the graft is visibly hybrid.
+            const donorTopOrgan = Object.entries(graftRec.slots.organ).sort((a, b) => b[1] - a[1]).find(([k]) => k !== 'none' && SAFE_SET.tip.has(k) && ORGANS[k])?.[0] ?? 'crown'
+            const organName = hyb.slots.organ !== hyb.slots.skeleton && SAFE_SET.tip.has(g.tip) && ORGANS[g.tip] && g.tip !== 'none'
               ? g.tip
-              : (Object.entries(graftRec.slots.organ).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'crown')
+              : donorTopOrgan
             const want = Math.min(MAX_HEADS[organName] ?? 5, 5)
             const sockets = extractSockets(m, ctx.height, isRootless, want)
-            if (sockets.length) {
+            if (!sockets.length) fallbackReason = 'no-sockets'
+            else {
+              let graftCount = 0, graftedCover = null
               const R = clamp(ctx.height * (ORGAN_SCALE[organName] ?? 0.13) * (ctx.g.tipSize ?? 1) * 0.85, ctx.height * 0.04, ctx.height * 0.24)
+              const graftRole = organName.startsWith('fruit_') ? ROLE.FRUIT : ROLE.FLOWER
               for (let i = 0; i < sockets.length; i++) {
                 if (m.triangles > finalCap * 0.92) break
                 const s = sockets[i], from = m.n, gSnap = snapMesh(m)
                 const dir = norm(steer(s.dir, [0, 1, 0], 0.4))
-                const oCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.35), headRes: 0.65 }).fork('graft' + i)
+                const oCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.35), headRes: 0.65, lenses: [] }).fork('graft' + i)
                 m.at().bind(s.flex, s.phase).flex(0).glow()
                 ORGANS[organName](oCtx, m, frame(s.p, dir), R, { p: s.p, dir, r: R * 0.25, flex: s.flex, phase: s.phase, t: 0.9, depth: 1 })
-                if (m.triangles > finalCap) { rewindMesh(m, gSnap); break }
+                if (m.triangles > finalCap || m.n <= from) { rewindMesh(m, gSnap); if (m.triangles > finalCap) break; continue }
                 bindGraftToHost(m, s.i, from)
+                m.markRole(from, graftRole)
+                if (oCtx.lenses?.length) hCtx.lenses.push(...oCtx.lenses)
+                graftCount++
               }
-              if (hCtx.body) ctx.body = hCtx.body
-              if (hCtx.lenses?.length) ctx.lenses.push(...hCtx.lenses)
-              m.at().flex(0).glow()
-              return
+              // When the covering slot belongs to the donor (e.g. fur, bubbles, spines, frills), apply a compact donor covering pass onto host limbs if recorded.
+              const donorCover = hyb.slots.covering !== hyb.slots.skeleton && SAFE_SET.cover.has(g.cover) && g.cover !== 'bare' && COVERS[g.cover] ? g.cover : null
+              if (donorCover && m._limbs.length > 0 && m.triangles < finalCap * 0.78) {
+                const cSnap = snapMesh(m)
+                try {
+                  const hostSk = { limbs: m._limbs.slice(0, Math.min(8, m._limbs.length)), tips: [], height: ctx.height }
+                  const cCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.22), g: { ...ctx.g, coverDensity: Math.min(ctx.g.coverDensity ?? 0.65, 0.5) }, lenses: [] }).fork('graftCover')
+                  m.at().flex(0).glow()
+                  COVERS[donorCover](cCtx, m, hostSk)
+                  if (m.triangles <= finalCap * 0.95 && m.n > cSnap.n) { graftedCover = donorCover; graftCount++ }
+                  else rewindMesh(m, cSnap)
+                } catch { rewindMesh(m, cSnap) }
+              }
+              if (graftCount > 0) {
+                ctx.water = !!hostFam.water
+                if (hCtx.body) ctx.body = hCtx.body
+                if (hCtx.lenses?.length) ctx.lenses.push(...hCtx.lenses)
+                if (hCtx._epibiontDone) ctx._epibiontDone = true
+                if (hCtx._nestDone) ctx._nestDone = true
+                if (hCtx.fruited) ctx.fruited = true
+                ctx.hybridReport = { requestedMode: 'graft', actualMode: 'graft', hostId, donorId: graftId, organ: organName, cover: graftedCover, graftCount, fallbackReason: null }
+                m.at().flex(0).glow()
+                return
+              }
+              fallbackReason = 'graft-over-budget'
             }
           }
-        } catch {}
+        } catch (err) {
+          fallbackReason = `error:${err?.message ?? 'unknown'}`
+        }
         rewindMesh(m, snap)
         ctx.lenses.length = lensLen
       }
+      ctx.hybridReport = { requestedMode: 'graft', actualMode: 'slots', hostId, donorId: graftId, organ: g.tip, cover: g.cover, graftCount: 0, fallbackReason: fallbackReason ?? 'fallback' }
     }
   }
 
@@ -844,6 +915,11 @@ export function buildChimera(ctx, m) {
   const stem = SAFE_SET.stem.has(g.stem) && STEMS[g.stem] ? g.stem : 'smooth'
   const isRootless = (ctx.g.hover ?? 0) > 0.05 || (ctx.g.roam ?? 0) > 0.05 || (ctx.g.roll ?? 0) > 0.05 || (ctx.g.spin ?? 0) > 0.05
   if (isRootless && (form === 'clump' || form === 'palmclump' || form === 'helix')) form = 'vase'
+  if (hyb) {
+    const fA = FAMILIES.get(hyb.a), fB = FAMILIES.get(hyb.b)
+    ctx.water = !!(hyb.slots?.skeleton === 'b' ? fB?.water : fA?.water)
+    if (!ctx.hybridReport) ctx.hybridReport = { requestedMode: hyb.mode ?? 'slots', actualMode: 'slots', a: hyb.a, b: hyb.b, organ: g.tip, cover: g.cover, graftCount: 0, fallbackReason: null }
+  }
   const normG = clampGenesFor(form, stem, ctx.g, ctx.height)
   const sk = sanitiseSkeleton(FORMS[form](ctx.fork('form').rng, normG), ctx.height, stem, isRootless)
   const normCtx = deriveCtx(ctx, { g: normG })

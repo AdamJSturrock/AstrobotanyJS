@@ -224,10 +224,14 @@ export const BIO_ATLAS_TAGS = {}
 
 for (const [id, name, habitat, water, echo, tags, spec, height, palettes, nouns] of COLONIZE_ATLAS) {
   BIO_ATLAS_TAGS[id] = tags
+  const rootMap = spec.style === 'woody' ? { buttress: 3, stilts: 2, sprawl: 2 }
+    : spec.style === 'coral' ? { sprawl: 2, buttress: 1 }
+    : spec.style === 'bone' ? { buttress: 2, sprawl: 2 }
+    : { sprawl: 3, buttress: 2, loops: 2, stilts: 1 }
   defineFamily({
     id, name, habitat, water, echo,
-    about: `Space-colonization biological network (${spec.cloudShape} attractor cloud, Murray's-law pipe taper, ${spec.style} vessels${spec.tipKind !== 'none' ? ` with ${spec.tipKind} terminals` : ''}).`,
-    height, skins: { plain: 3, mottled: 2, marbled: 1 }, palettes, roots: { web: 3 }, nouns,
+    about: `Multi-plan space-colonization biological network (${spec.cloudShape} attractor clouds, Murray's-law sculpted ${spec.style} vessels${spec.tipKind !== 'none' ? ` with ${spec.tipKind} terminals` : ''}).`,
+    height, skins: { mottled: 3, marbled: 3, banded: 2, spotted: 1, plain: 1 }, palettes, roots: rootMap, nouns,
     genes: {
       stemLength: [0.55, 1.85], girth: [0.025, 0.08], spread: [0.25, 0.95], tipSize: [0.7, 1.35],
       breath: [0.15, 0.55], throb: [0.1, 0.5], run: [0.4, 0.95], spark: [0.25, 0.85], veins: [0.3, 0.9], shy: [0.2, 0.8],
@@ -238,10 +242,13 @@ for (const [id, name, habitat, water, echo, tags, spec, height, palettes, nouns]
 
 for (const [id, name, habitat, water, echo, tags, spec, height, palettes, nouns] of DIFFGROWTH_ATLAS) {
   BIO_ATLAS_TAGS[id] = tags
+  const rootMap = spec.form === 'mound' || spec.form === 'mat' ? { sprawl: 2, buttress: 1 }
+    : spec.form === 'vine' ? { loops: 2, sprawl: 2 }
+    : { buttress: 2, sprawl: 2 }
   defineFamily({
     id, name, habitat, water, echo,
-    about: `Iterative differential-growth morphogenesis (${spec.form} topology with buckled folded margins, organic edge subdivision, and bioluminescent crests).`,
-    height, skins: { plain: 2, mottled: 2, marbled: 2 }, palettes, roots: { web: 3 }, nouns,
+    about: `Multi-plan differential-growth & labyrinthine morphogenesis (${spec.form} topology with sculpted organic folds, surface relief, and focal bioluminescence).`,
+    height, skins: { mottled: 3, marbled: 3, banded: 2, spotted: 1, plain: 1 }, palettes, roots: rootMap, nouns,
     genes: {
       stemLength: [0.55, 1.8], tipSize: [0.7, 1.35],
       breath: [0.2, 0.65], wave: [0.25, 0.8], ring: [0.25, 0.85], run: [0.3, 0.85], throb: [0.1, 0.55], shy: [0.15, 0.75],

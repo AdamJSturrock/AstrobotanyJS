@@ -320,8 +320,8 @@ for (const [id, name, habitat, water, echo, tags, about, height, palettes, nouns
     height,
     palettes,
     nouns,
-    skins: { plain: 4, mottled: 1 },
-    roots: water ? { web: 2 } : { web: 2, claw: 1 },
+    skins: { plain: 2, mottled: 2, marbled: 1, spotted: 1 },
+    roots: water ? { sprawl: 2 } : { sprawl: 2, buttress: 1 },
     genes: {
       stemLength: [0.65, 1.45],
       tipSize: [0.75, 1.35],

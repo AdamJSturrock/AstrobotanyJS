@@ -7,20 +7,52 @@ import { ROOTS } from './roots.js'
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
+/** Lean earth-clinging root collar + short curved rootlets (replaces ubiquitous ROOTS.web). */
 function baseRoots(ctx, m, H, r = H * 0.1) {
-  const sk = { limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0, len: 0, u: 0 }, { p: [0, H * 0.2, 0], r: r * 0.5, t: 0.2, flex: 0.1, phase: 0, len: H * 0.2, u: 1 }], depth: 0, dir: UP }], tips: [], height: H, length: H }
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  const { pal } = ctx, rr = ctx.fork('roots').rng, from = m.n
+  const collarR = clamp(r * 0.65, H * 0.025, H * 0.16)
+  m.at().bind(0, 0).flex(0).glow()
+  turned(m, [0, 0, 0], UP, collarR, [[0, 0], [1.0, 0.1], [0.85, 0.28], [0.45, 0.36], [0, 0.38]], {
+    sides: ctx.sides(10),
+    paint: v => m.skin(0.24, 0.32).ink(pal.stemAt(0.14 + v * 0.24), 0.46 + 0.34 * v).glow(),
+  })
+  const n = rr.int(5, 8)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rr.range(-0.22, 0.22), reach = collarR * rr.range(1.4, 2.3)
+    const pts = [
+      [Math.cos(a) * collarR * 0.5, collarR * 0.18, Math.sin(a) * collarR * 0.5],
+      [Math.cos(a + 0.14) * reach * 0.58, collarR * 0.06, Math.sin(a + 0.14) * reach * 0.58],
+      [Math.cos(a) * reach, 0.003, Math.sin(a) * reach],
+    ]
+    tube(m, pts, {
+      sides: 4, keepRoot: true, cap: 'point',
+      radius: t => collarR * mix(0.24, 0.04, t),
+      paint: t => m.root([0, 0, 0], UP, false).bind(0, 0).flex(0).skin(0.22, 0.28).ink(pal.stemAt(0.12 + t * 0.2), 0.45 + 0.3 * (1 - t)).glow(),
+    })
+  }
+  m.markRoot(from, [0, 0, 0])
+  m.at()
 }
 
-function smallLeaf(ctx, m, o, dir, L, W, flex, ph, glow = 0.25) {
+/** Sculpted botanical leaf with midrib ridge, shape variation (elliptic/lance/cordate/serrate), markings, and restrained tip glow. */
+function smallLeaf(ctx, m, o, dir, L, W, flex, ph, glow = 0.25, shape = 'elliptic') {
   const { pal, lit } = ctx
   m.at(frame(o, dir), 1).bind(flex, ph)
-  surface(m, 3, 4, (u, v) => {
-    const s = (u - 0.5) * 2, w = W * 0.5 * Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.65
-    return [s * w, v * L, -v * v * L * 0.15 + Math.abs(s) * w * 0.12]
+  surface(m, 4, 6, (u, v) => {
+    const s = (u - 0.5) * 2, ax = Math.abs(s)
+    const baseEnv = shape === 'cordate' ? Math.sin(Math.PI * clamp(v ** 0.72 * 0.96 + 0.02)) ** 0.55
+      : shape === 'lance' ? Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.85
+      : Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.62
+    const serrate = shape === 'serrate' ? 1 + 0.16 * Math.sin(v * 22) * smooth(0.15, 0.85, v) : 1
+    const w = W * 0.5 * baseEnv * serrate
+    const midrib = (0.14 - ax * 0.26) * W * (1 - v * 0.5)
+    return [s * w, v * L, -v * v * L * 0.16 + midrib]
   }, {
     thin: true,
-    paint: (u, v) => m.flex(L * 0.25, v, ph).skin(0.65, 0.72).ink(pal.leafAt(0.2 + v * 0.55), 0.58 + 0.42 * v).glow(pal.glow, smooth(0.65, 1, v) * glow * lit),
+    paint: (u, v, p) => {
+      const col = ctx.mark(pal.leafAt(0.18 + v * 0.56), p, v)
+      m.flex(L * 0.22, v, ph).skin(0.62, 0.68).ink(col, 0.54 + 0.46 * v).glow(pal.glow, smooth(0.74, 1, v) * glow * 0.75 * lit)
+    },
   })
   m.at()
 }
@@ -63,7 +95,7 @@ export function buildRosemary(ctx, m) {
       const t = k / 7.5, q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2)
       for (let j = 0; j < 4; j++) {
         const na = a + j * 1.57 + k * 0.6, nd = norm([Math.cos(na), 0.45, Math.sin(na)])
-        smallLeaf(ctx, m, q, nd, H * 0.14, H * 0.024, t * 0.35, ph, 0.55)
+        smallLeaf(ctx, m, q, nd, H * 0.14, H * 0.024, t * 0.35, ph, 0.35, 'lance')
       }
     }
   }
@@ -83,7 +115,7 @@ export function buildBasil(ctx, m) {
     for (let k = 1; k <= 4; k++) {
       const t = k / 4.5, q = t < 0.5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], (t - 0.5) * 2)
       const la = a + (k % 2 ? Math.PI * 0.5 : 0)
-      for (const s of [-1, 1]) smallLeaf(ctx, m, q, norm([Math.cos(la) * s, 0.45, Math.sin(la) * s]), H * 0.24 * (1.1 - t * 0.25), H * 0.16, t * 0.3, ph, 0.45)
+      for (const s of [-1, 1]) smallLeaf(ctx, m, q, norm([Math.cos(la) * s, 0.45, Math.sin(la) * s]), H * 0.24 * (1.1 - t * 0.25), H * 0.16, t * 0.3, ph, 0.28, 'cordate')
     }
   }
   m.at()
@@ -235,9 +267,9 @@ export function buildSunflower(ctx, m) {
   baseRoots(ctx, m, H, H * 0.1)
   m.at()
   tube(m, [[0, 0, 0], [H * 0.02, stalkH * 0.55, 0], top], { sides: 8, keepRoot: true, cap: 'round', radius: t => H * 0.036 * (1.25 - t * 0.55), paint: t => m.root([0, stalkH * t, 0], UP, false).bind(t * 0.3, 0).flex(0).skin(0.4, 0.5).ink(pal.stemAt(0.2 + t * 0.4)).glow() })
-  for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 5; i++) {
     const t = mix(0.22, 0.72, i / 5), a = i * GOLDEN
-    smallLeaf(ctx, m, [0, stalkH * t, 0], norm([Math.cos(a), 0.4, Math.sin(a)]), H * 0.28, H * 0.22, t * 0.25, i * 0.1, 0.25)
+    smallLeaf(ctx, m, [0, stalkH * t, 0], norm([Math.cos(a), 0.4, Math.sin(a)]), H * 0.28, H * 0.22, t * 0.25, i * 0.1, 0.18, 'serrate')
   }
   // Monumental Fibonacci solar seed disc + blazing ray petals!
   const discR = H * 0.22, f = frame(top, faceDir)

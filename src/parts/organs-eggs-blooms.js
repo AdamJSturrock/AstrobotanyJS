@@ -11,20 +11,43 @@ import { ROOTS } from './roots.js'
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
+/** Lean organic basal crown + short curved anchor rootlets (replaces ubiquitous glowing ROOTS.web). */
 function footRoots(ctx, m, H, r = H * 0.12) {
-  const sk = { limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0, len: 0, u: 0 }, { p: [0, H * 0.2, 0], r: r * 0.5, t: 0.2, flex: 0.1, phase: 0, len: H * 0.2, u: 1 }], depth: 0, dir: UP }], tips: [], height: H, length: H }
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  const { pal } = ctx, rr = ctx.fork('roots').rng, from = m.n
+  const collarR = clamp(r * 0.68, H * 0.03, H * 0.17)
+  m.at().bind(0, 0).flex(0).glow()
+  turned(m, [0, 0, 0], UP, collarR, [[0, 0], [1.04, 0.08], [0.88, 0.26], [0.46, 0.36], [0, 0.38]], {
+    sides: ctx.sides(10),
+    paint: v => m.skin(0.24, 0.35).ink(pal.stemAt(0.14 + v * 0.24), 0.45 + 0.35 * v).glow(),
+  })
+  const n = rr.int(5, 8)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rr.range(-0.22, 0.22), reach = collarR * rr.range(1.4, 2.3)
+    const pts = [
+      [Math.cos(a) * collarR * 0.52, collarR * 0.18, Math.sin(a) * collarR * 0.52],
+      [Math.cos(a + 0.12) * reach * 0.6, collarR * 0.06, Math.sin(a + 0.12) * reach * 0.6],
+      [Math.cos(a) * reach, 0.003, Math.sin(a) * reach],
+    ]
+    tube(m, pts, {
+      sides: 4, keepRoot: true, cap: 'point',
+      radius: t => collarR * mix(0.24, 0.04, t),
+      paint: t => m.root([0, 0, 0], UP, false).bind(0, 0).flex(0).skin(0.22, 0.3).ink(pal.stemAt(0.12 + t * 0.2), 0.44 + 0.3 * (1 - t)).glow(),
+    })
+  }
+  m.markRoot(from, [0, 0, 0])
+  m.at()
 }
 
-function petalBlade(ctx, m, o, dir, L, W, flex, ph, { curl = 0.2, glass = false, glow = 0.4, colA, colB } = {}) {
+function petalBlade(ctx, m, o, dir, L, W, flex, ph, { curl = 0.2, glass = false, glow = 0.35, colA, colB } = {}) {
   const { pal, lit } = ctx
   m.at(frame(o, dir), 1).bind(flex, ph)
   surface(m, 4, 6, (u, v) => {
     const s = (u - 0.5) * 2, env = Math.sin(Math.PI * clamp(v * 0.96 + 0.02)) ** 0.58
-    return [s * W * 0.5 * env, v * L, -v * v * L * curl + Math.abs(s) * W * 0.1]
+    const midrib = (0.12 - Math.abs(s) * 0.22) * W * (1 - v * 0.4)
+    return [s * W * 0.5 * env, v * L, -v * v * L * curl + midrib]
   }, {
     thin: true, glass,
-    paint: (u, v) => m.flex(L * 0.22, v, ph).skin(glass ? 0.88 : 0.72, 0.82, 0.2).ink(mixc(colA ?? pal.discAt(0.25 + v * 0.55), colB ?? pal.tip, v * 0.55), 0.56 + 0.44 * v).glow(pal.glow, smooth(0.55, 1, v) * glow * lit),
+    paint: (u, v, p) => m.flex(L * 0.22, v, ph).skin(glass ? 0.84 : 0.68, 0.78, 0.18).ink(ctx.mark(mixc(colA ?? pal.discAt(0.22 + v * 0.55), colB ?? pal.tip, v * 0.52), p, v), 0.52 + 0.48 * v).glow(pal.glow, smooth(0.68, 1, v) * glow * 0.8 * lit),
   })
   m.at()
 }
@@ -51,6 +74,7 @@ export function buildNerveplexus(ctx, m) {
     }
   }
   const sk = G.done()
+  m.recordLimbs(sk.limbs)
   m.at()
   // Glowing soma ganglion bulb at the main junction
   turned(m, mad(soma.p, DOWN, r0 * 1.4), UP, r0 * 1.95, PROFILES.ball, { sides: 10, glass: true, paint: v => m.root(soma.p, UP, false).bind(soma.flex, 0).skin(0.88, 0.92, 0.25).ink(pal.discAt(0.4 + v * 0.4)).glow(pal.glow2, (0.55 + v * 0.45) * lit) })
@@ -72,7 +96,7 @@ export function buildNerveplexus(ctx, m) {
       },
     })
   }
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  ROOTS.sprawl(ctx.fork('roots'), m.at().flex(0).glow(), sk)
   // Dendritic terminal synapse boutons flashing at every axon tip!
   for (let i = 0; i < sk.tips.length; i++) {
     const tip = sk.tips[i]
@@ -443,12 +467,19 @@ export function buildHydrangeacloud(ctx, m) {
     // Giant globular cluster of glowing florets anchored on a central corymb ball!
     const bR = H * 0.18, florets = ctx.count(18) + 12
     m.at().bind(0.3, ph)
-    turned(m, add(top, [0, -bR * 0.72, 0]), UP, bR * 0.78, PROFILES.ball, { sides: 8, paint: () => m.flex(0).skin(0.45, 0.6).ink(pal.leafAt(0.35)).glow() })
+    // Green calyx cup supporting the corymb cluster
+    turned(m, add(top, [0, -bR * 0.72, 0]), UP, bR * 0.74, PROFILES.ball, { sides: 8, paint: () => m.flex(0).skin(0.42, 0.55).ink(pal.leafAt(0.32), 0.55).glow() })
     for (let f = 0; f < florets; f++) {
       const fa = f * GOLDEN, y = mix(-0.35, 1, f / florets), rr = Math.sqrt(Math.max(0, 1 - y * y))
       const dir = [Math.cos(fa) * rr, y, Math.sin(fa) * rr], fp = mad(top, dir, bR * 0.76)
+      const maturity = f / Math.max(1, florets - 1), flR = H * mix(0.052, 0.036, maturity)
       m.at().bind(0.3, ph)
-      turned(m, fp, dir, H * 0.048, [[0, 0], [0.95, 0.08], [1, 0.22], [0.35, 0.14], [0, 0.18]], { sides: 4, paint: v => m.flex(0).skin(0.75, 0.88).ink(pal.discAt(0.3 + f / florets * 0.55)).glow(f % 3 === 0 ? pal.glow2 : pal.glow, (0.35 + v * 0.55) * lit) })
+      // Sculpted 4-lobed cupped hydrangea floret (instead of a flat 4-sided diamond)
+      turned(m, fp, dir, flR, [[0, 0], [0.28, 0.16], [0.85, 0.34], [1.0, 0.24], [0.55, 0.14], [0, 0.22]], {
+        sides: 8,
+        section: a => 0.68 + 0.38 * Math.abs(Math.cos(a * 2 + fa)),
+        paint: v => m.flex(0).skin(0.72, 0.84).ink(pal.discAt(0.24 + maturity * 0.6), 0.56 + 0.44 * v).glow(f % 4 === 0 ? pal.glow2 : pal.glow, smooth(0.55, 1, v) * 0.45 * lit),
+      })
     }
   }
   m.at()

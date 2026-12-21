@@ -108,7 +108,7 @@ Object.assign(COVERS, {
         return [Math.sin(ang) * rad, v * 0.65 + ruf * 0.35, Math.cos(ang) * rad * 0.55 + ruf]
       }, {
         thin: true,
-        paint: (u, v) => m.flex(W * 0.45, v, ph).skin(0.76, 0.68, 0.22).ink(pal.discAt(0.2 + v * 0.75), 0.55 + 0.45 * v).glow(pal.glow, smooth(0.55, 1, v) * 0.65 * lit),
+        paint: (u, v, p) => m.flex(0.45, v, ph).skin(0.74, 0.65, 0.2).ink(ctx.mark(pal.discAt(0.2 + v * 0.72), p, v), 0.52 + 0.48 * v).glow(pal.glow, smooth(0.65, 1, v) * 0.52 * lit),
       })
       m.at()
     }, { from: 0.16 })
@@ -133,17 +133,21 @@ Object.assign(COVERS, {
     }, { from: 0.14 })
   },
 
-  /** Dense velvety swaying marine fur / plush cilia coat. */
+  /** Dense velvety swaying marine fur / curved clumped pelt tufts with directional flow and root-to-tip shading. */
   fur(ctx, m, sk) {
     const { pal, lit } = ctx
-    m.at().skin(0.72, 0.48)
-    scatterCoat(ctx, sk, 72, s => {
-      const L = clamp(span(ctx, 1.45) * ctx.rng.range(0.65, 1.35), ctx.height * 0.014, ctx.height * 0.09)
-      const d = norm(add(s.n, add(mul(s.dir, 0.25), mul(ctx.rng.dir(), 0.28))))
+    m.at().skin(0.74, 0.42)
+    scatterCoat(ctx, sk, 58, s => {
+      const grad = mix(0.62, 1.32, s.t)
+      const L = clamp(span(ctx, 1.55) * grad * ctx.rng.range(0.65, 1.35), ctx.height * 0.015, ctx.height * 0.095)
+      // Flow-aligned fur direction: sweeps outward and slightly downward/along the limb with natural clump bend
+      const d = norm(add(s.n, add(mul(s.dir, 0.35), [0, -0.22, 0])))
+      const bendDir = norm(add(mul(s.dir, 0.4), [0, -0.65, 0]))
       m.bind(s.flex, s.phase)
-      turned(m, mad(s.p, d, -L * 0.06), d, L * 0.09, [[1, 0], [0.85, 5], [0.42, 9], [0, 12]], {
+      turned(m, mad(s.p, d, -L * 0.06), d, L * 0.095, [[1, 0], [0.82, 4.2], [0.46, 8.2], [0, 11.5]], {
         sides: 4,
-        paint: v => m.flex(L * 0.42, v, s.phase + s.t).ink(pal.threadAt(0.2 + v * 0.8), 0.5 + 0.5 * v).glow(pal.glow, v * v * 0.48 * lit),
+        bend: v => mul(bendDir, L * 0.28 * v * v),
+        paint: v => m.flex(L * 0.38, v, s.phase + s.t).ink(ctx.mark(pal.threadAt(0.16 + v * 0.78), s.p, v), 0.42 + 0.58 * v).glow(pal.glow, smooth(0.72, 1, v) * 0.35 * lit),
       })
     }, { from: 0.1 })
   },
@@ -222,20 +226,30 @@ function makeLobeSkeleton(rng, H, arms, spread, stemLen) {
 
 function drawBodyTubes(ctx, m, sk) {
   const { pal, lit } = ctx
+  m.recordLimbs(sk.limbs)
   m.at()
   for (const l of sk.limbs) {
     const pts = l.nodes.map(n => n.p)
     const fs = frames(pts)
+    // Arc-length table so node lookup matches frames()'s arc-length parameter t accurately
+    const arc = [0]
+    for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]))
+    const tot = arc[arc.length - 1] || 1
+    const sampleNode = t => {
+      const target = clamp(t) * tot
+      let lo = 0, hi = arc.length - 1
+      while (lo + 1 < hi) { const mid = (lo + hi) >> 1; if (arc[mid] <= target) lo = mid; else hi = mid }
+      const seg = Math.max(1e-6, arc[hi] - arc[lo]), u = clamp((target - arc[lo]) / seg)
+      const a = l.nodes[lo], b = l.nodes[hi]
+      return { p: lerp(a.p, b.p, u), r: mix(a.r, b.r, u), flex: mix(a.flex, b.flex, u), phase: mix(a.phase, b.phase, u) }
+    }
     tube(m, fs, {
       sides: ctx.sides(12), keepRoot: true, cap: 'round',
-      radius: t => {
-        const f = clamp(t) * (l.nodes.length - 1), i = Math.min(l.nodes.length - 2, Math.floor(f))
-        return mix(l.nodes[i].r, l.nodes[i + 1].r, f - i)
-      },
+      radius: t => sampleNode(t).r,
       paint: (t, a, p) => {
-        const q = l.nodes[Math.round(t * (l.nodes.length - 1))]
+        const q = sampleNode(t)
         const rib = 0.5 + 0.5 * Math.sin(a * 6 + t * 14)
-        m.root(q.p, UP, false).bind(q.flex, q.phase).flex(0).skin(0.55, 0.72, 0.16).ink(pal.stemAt(0.2 + t * 0.55 + rib * 0.12), ctx.ground(p)).glow(pal.glow, rib * t * 0.18 * lit)
+        m.root(q.p, UP, false).bind(q.flex, q.phase).flex(0).skin(0.55, 0.72, 0.16).ink(ctx.mark(pal.stemAt(0.2 + t * 0.55 + rib * 0.12), p, t), ctx.ground(p)).glow(pal.glow, rib * t * 0.16 * lit)
       },
     })
   }
@@ -253,7 +267,7 @@ export function buildDiscspire(ctx, m) {
 export function buildCupcolony(ctx, m) {
   const sk = makeLobeSkeleton(ctx.rng, ctx.height, clamp(Math.round(ctx.g.arms ?? 5), 3, 9), ctx.g.spread ?? 0.65, ctx.g.stemLength)
   drawBodyTubes(ctx, m, sk)
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  ROOTS.sprawl(ctx.fork('roots'), m.at().flex(0).glow(), sk)
   COVERS.cupHeap(ctx.fork('coat1'), m, sk)
   COVERS.bubbles(ctx.fork('coat2'), m, sk)
   m.at()

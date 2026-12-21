@@ -4,6 +4,7 @@ import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { Grower } from '../core/skeleton.js'
 import { FRUIT_BODIES } from './fruits-pass.js'
 import { ROOTS } from './roots.js'
+import { ROLE } from '../motion.js'
 
 const UP = [0, 1, 0], DOWN = [0, -1, 0]
 const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
@@ -26,13 +27,14 @@ function orchardCanopy(ctx, m, { arms = 5, spread = 0.72, leafW = 0.08, leafL = 
     }
   }
   const sk = G.done()
+  m.recordLimbs(sk.limbs)
   m.at()
   for (const l of sk.limbs) {
     const pts = l.nodes.map(n => n.p)
     tube(m, pts, {
       sides: ctx.sides(l.depth === 0 ? 10 : 6), keepRoot: true, cap: 'round',
       radius: t => { const f = clamp(t) * (l.nodes.length - 1), i = Math.min(l.nodes.length - 2, Math.floor(f)); return mix(l.nodes[i].r, l.nodes[i + 1].r, f - i) },
-      paint: (t, a, p) => { const q = l.nodes[Math.round(t * (l.nodes.length - 1))]; m.root(q.p, UP, false).bind(q.flex, q.phase).flex(0).skin(0.3, 0.45).ink(pal.stemAt(0.18 + t * 0.45), ctx.ground(p)).glow(pal.glow, 0.05 * lit) },
+      paint: (t, a, p) => { const q = l.nodes[Math.round(t * (l.nodes.length - 1))]; m.root(q.p, UP, false).bind(q.flex, q.phase).flex(0).skin(0.28, 0.42).ink(ctx.mark(pal.stemAt(0.18 + t * 0.45), p, t), ctx.ground(p)).glow() },
     })
   }
   ROOTS.sprawl(ctx.fork('roots'), m.at().flex(0).glow(), sk)
@@ -62,11 +64,17 @@ function hangCustomFruit(ctx, m, anchor, R, kindOrDraw, stalkL = R * 0.85, ph = 
   m.at().bind(anchor.flex ?? 0.5, bPh)
   tube(m, [anchor.p, lerp(anchor.p, c, 0.5), add(c, [0, R * 0.65, 0])], {
     sides: 4, cap: 'round', radius: () => Math.max(0.005, R * 0.09),
-    paint: () => m.flex(0).skin(0.3, 0.5).ink(pal.stemAt(0.5)).glow(),
+    paint: () => m.flex(0).skin(0.28, 0.42).ink(pal.stemAt(0.45)).glow(),
   })
+  // Small leafy calyx collar capping the fruit attachment point
+  turned(m, add(c, [0, R * 0.62, 0]), DOWN, R * 0.36, [[0, 0], [0.95, 0.14], [1, 0.35], [0.35, 0.25], [0, 0.12]], {
+    sides: 5, paint: v => m.flex(0).skin(0.35, 0.45).ink(pal.leafAt(0.22 + v * 0.2), 0.7).glow(),
+  })
+  const fruitFrom = m.n
   m.at(frame(c, UP), R).bind(anchor.flex ?? 0.5, bPh).flex(0)
   if (typeof kindOrDraw === 'string') FRUIT_BODIES[kindOrDraw](ctx, m, clamp(ctx.g.ripeness ?? 0.78, 0.2, 1), ph * 17)
   else kindOrDraw(ctx, m, ph)
+  if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
   m.at()
 }
 
@@ -127,20 +135,24 @@ export function buildWatermelon(ctx, m) {
     for (let k = 2; k <= 8; k += 3) broadleafRosette(ctx, m, pts[k], 3, H * 0.26, H * 0.18, { tilt0: 0.7, tilt1: 1.1 })
     if (v < 3) {
       const p = pts[6 + (v % 3)], r = melonR * mix(1.0, 0.72, v / 3)
+      const fruitFrom = m.n
       m.at(frame([p[0], r * 0.88, p[2]], UP), r).bind(0.04, v * 0.25)
-      surface(m, ctx.k(18, 10), ctx.k(10, 6), (u, vv) => {
+      // High angular sampling (>= 3x stripe frequency) prevents stripe aliasing + adds stem depression and blossom scar
+      surface(m, ctx.k(32, 20), ctx.k(14, 8), (u, vv) => {
         const ang = u * TAU, b = vv * Math.PI, sb = Math.sin(b)
-        const rib = 1 + 0.045 * Math.cos(ang * 10) * sb
-        return [Math.cos(ang) * sb * rib * 1.22, -Math.cos(b) * 0.92, Math.sin(ang) * sb * rib * 0.96]
+        const rib = 1 + 0.042 * Math.cos(ang * 8) * sb
+        const dimple = 1 - 0.12 * (Math.exp(-((vv * 7) ** 2)) + Math.exp(-(((1 - vv) * 7) ** 2)))
+        return [Math.cos(ang) * sb * rib * 1.22, -Math.cos(b) * 0.92 * dimple, Math.sin(ang) * sb * rib * 0.96]
       }, {
         loop: true,
-        paint: (u, vv) => {
-          const ang = u * TAU, stripe = smooth(0.2, 0.75, Math.sin(ang * 10 + Math.sin(vv * 16) * 0.6))
+        paint: (u, vv, wp) => {
+          const ang = u * TAU, stripe = smooth(0.25, 0.75, Math.sin(ang * 8 + Math.sin(vv * 14) * 0.55))
           const crack = Math.exp(-(((ang - 1.5) * 4) ** 2)) * smooth(0.45, 1, ripe) * Math.sin(vv * Math.PI)
-          const base = mixc(pal.leafAt(0.18), pal.leafAt(0.68), stripe)
-          m.skin(0.35 + crack * 0.55, 0.86).ink(mixc(base, pal.tip, crack * 0.9), 0.6 + 0.4 * vv).glow(pal.glow2, (crack * 0.95 + stripe * 0.12 * ripe) * lit)
+          const base = ctx.mark(mixc(pal.leafAt(0.16), pal.leafAt(0.66), stripe), wp, vv)
+          m.skin(0.32 + crack * 0.55, crack > 0.25 ? 0.55 : 0.88).ink(mixc(base, pal.tip, crack * 0.9), 0.58 + 0.42 * vv).glow(pal.glow2, (crack * 0.88 + stripe * 0.06 * ripe) * lit)
         },
       })
+      if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
     }
   }
   m.at()

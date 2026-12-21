@@ -68,7 +68,7 @@ function applyKeep(base, old, keep) {
 
 HOOKS.evolve = (genome, seed, keep = []) => {
   if (genome.hybrid) {
-    const fresh = splice(genome.hybrid.a, genome.hybrid.b, seed, { slots: genome.hybrid.slots, blend: genome.hybrid.blend })
+    const fresh = splice(genome.hybrid.a, genome.hybrid.b, seed, { slots: genome.hybrid.slots, blend: genome.hybrid.blend, ...(genome.hybrid.mode ? { mode: genome.hybrid.mode } : {}) })
     return applyKeep(fresh, genome, keep)
   }
   if (genome.formula?.input) {

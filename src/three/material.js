@@ -362,7 +362,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
-  m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain) // broad frost sparkle: mirror-sharp grains flashed on and off as plants swayed; m.metalnessNode = pearl.mul(0.55).max(grain.mul(0.5))
+  m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain); m.metalnessNode = pearl.mul(0.55) // keep frost grains non-mirror so they do not strobe while swaying
   // A grain tilts its mirror. The two directions across the normal are not normalised, so nothing breaks where it lines up with them.
   const bumped = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), normalView).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
   m.normalNode = bumped.add(across.mul(cos(turn)).add(cross(bumped, across).mul(sin(turn))).mul(seed.mul(7.3).fract().mul(GLINT.tilt[1]).add(GLINT.tilt[0])).mul(grain)).normalize()

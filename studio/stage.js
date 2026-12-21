@@ -55,7 +55,7 @@ export async function createStage(canvas) {
   canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) feel(hit); if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', release)
 
   const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
-  const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0), plainOut = view.getTextureNode('output').add(halo)
+  const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0.28), plainOut = view.getTextureNode('output').add(halo)
   pipeline.outputNode = plainOut
 
   // Lazy Cinematic DoF (three-cinematic-dof) — zero GPU overhead when disabled.
@@ -65,7 +65,7 @@ export async function createStage(canvas) {
     const active = cinState.enabled && !wall && !field
     if (active && !cinDof) {
       cinView = pass(scene, camera, { samples: 0 }); cinView.setMRT(mrt({ output, emissive }))
-      cinHalo = bloom(cinView.getTextureNode('emissive'), halo.strength.value, 0.75, 0)
+      cinHalo = bloom(cinView.getTextureNode('emissive'), halo.strength.value, 0.75, 0.28)
       cinDof = createCinematicDof(cinView.getTextureNode('output'), cinView.getViewZNode(), camera, { preset: cinState.preset, fStop: cinState.fStop, halfResolution: true, kernelRadius: 5 })
       cinOut = vec4(cinDof.node.rgb.add(cinHalo.rgb), 1)
     }

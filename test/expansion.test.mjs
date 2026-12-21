@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  coverageReport, FAMILIES, FRUIT_KINDS, grow, hasEarthCousin, pose, SAFE_PARTS, splice, tagsOf,
+  coverageReport, evolve, FAMILIES, fitnessOf, FRUIT_KINDS, grow, hasEarthCousin, pose, SAFE_PARTS, splice, tagsOf,
 } from '../src/index.js'
+import { PlantMesh } from '../src/core/mesh.js'
+import { PROFILES, tube, turned } from '../src/core/shapes.js'
+import { ROLE } from '../src/motion.js'
 import { inspect } from '../tools/check.mjs'
 
 const NEW_FAMILIES = [
@@ -116,4 +119,73 @@ test('coilspray hairs stay welded during restless + wave motion and all 10 new f
   const gm = grow(g, { detail: 0.35 })
   assert.deepEqual(inspect(gm), [], 'graft furyetitree x kinxtensegrity')
   assert.ok(FAMILIES.size >= 839, `expected >= 839 families, got ${FAMILIES.size}`)
+})
+
+test('Codex P0/P1 regressions: transactional rollback, glass routing, hybrid inheritance, graft integrity, and hybrid evolution', () => {
+  // 1. Transactional PlantMesh.snap()/rewind() leaves zero stale rootMeta, roleA, hypA or limbs
+  const m = new PlantMesh()
+  tube(m, [[0, 0, 0], [0, 1, 0]], { sides: 6, radius: () => 0.1 })
+  const snap = m.snap()
+  const rootStart = m.n
+  m.hyper(0.5, { eye: 4 })
+  tube(m, [[0, 0, 0], [0.4, 0.05, 0]], { sides: 6, radius: () => 0.05 })
+  m.markRoot(rootStart, [0, 0, 0])
+  m.recordLimb({ nodes: [{ p: [0, 0, 0], r: 0.1 }, { p: [0, 1, 0], r: 0.05 }] })
+  m.rewind(snap)
+  assert.equal(m.rootMeta.length, 0, 'rewind must truncate rootMeta')
+  assert.equal(m._limbs.length, 0, 'rewind must truncate _limbs')
+  assert.equal(m.hyped, false, 'rewind must restore hyped flag')
+  const afterStart = m.n
+  tube(m, [[0, 1, 0], [0, 1.5, 0]], { sides: 6, radius: () => 0.08 })
+  for (let i = afterStart; i < m.n; i++) assert.notEqual(m.roleA[i], ROLE.ROOT, 'recycled vertices must not inherit ROLE.ROOT')
+
+  // 2. tube() and turned() honor glass: true and route triangles into m.clear
+  const gm = new PlantMesh()
+  tube(gm, [[0, 0, 0], [0, 1, 0]], { sides: 6, radius: () => 0.1, glass: true })
+  assert.ok(gm.clear.length > 0, 'tube({ glass: true }) must write to clear draw list')
+  const c0 = gm.clear.length
+  turned(gm, [0, 1, 0], [0, 1, 0], 0.2, PROFILES.ball, { sides: 6, glass: true })
+  assert.ok(gm.clear.length > c0, 'turned({ glass: true }) must write to clear draw list')
+  assert.equal(gm.list, gm.solid, 'turned({ glass: true }) must restore previous draw list')
+
+  // 3. Registry defaults on custom-build families never clobber inferred signature traits
+  for (let s = 1; s <= 8; s++) {
+    const appleCross = splice('fruitapple', 'oak', s, { slots: { skeleton: 'b', stem: 'b', covering: 'b', organ: 'a', growth: 'b', roots: 'b' } })
+    assert.equal(appleCross.tip, 'fruit_apple', `fruitapple organ must inherit fruit_apple (seed ${s})`)
+    const furCross = splice('furyetitree', 'oak', s, { slots: { skeleton: 'b', stem: 'b', covering: 'a', organ: 'b', growth: 'b', roots: 'b' } })
+    assert.equal(furCross.cover, 'fur', `furyetitree covering must inherit fur (seed ${s})`)
+    const cornCross = splice('vegcorn', 'oak', s, { slots: { skeleton: 'b', stem: 'b', covering: 'b', organ: 'a', growth: 'b', roots: 'b' } })
+    assert.notEqual(cornCross.tip, 'fruit_chilli', 'vegcorn must never inherit fruit_chilli')
+  }
+
+  // 4. Graft diagnostics, verified donor graftCount, no duplicate lenses, aquatic water propagation, custom gene retention
+  const pureBH = grow({ family: 'blackhole', seed: 19 }, { detail: 0.4 })
+  const bhApple = splice('blackhole', 'fruitapple', 19, { mode: 'graft', slots: { skeleton: 'a', stem: 'a', covering: 'a', organ: 'b', growth: 'a', roots: 'a' } })
+  const bhAppleMesh = grow(bhApple, { detail: 0.4 })
+  assert.deepEqual(inspect(bhAppleMesh), [], 'graft blackhole x fruitapple must be clean')
+  assert.equal(bhAppleMesh.hybridReport?.actualMode, 'graft')
+  assert.ok((bhAppleMesh.hybridReport?.graftCount ?? 0) >= 1, 'graft must commit >= 1 donor component')
+  assert.equal(bhAppleMesh.lenses.length, pureBH.lenses.length, 'graft must not duplicate host black-hole lenses')
+
+  const aqGraft = splice('sugarkelp', 'fruitbanana', 7, { mode: 'graft', slots: { skeleton: 'a', stem: 'a', covering: 'a', organ: 'b', growth: 'a', roots: 'a' } })
+  const aqMesh = grow(aqGraft, { detail: 0.35 })
+  assert.equal(aqMesh.water, true, 'aquatic host graft must retain water medium')
+
+  const customParent = { family: 'fruitpineapple', seed: 5, genes: { stemLength: 1.8 } }
+  const customCross = splice(customParent, 'oak', 9, { blend: 0 })
+  assert.ok((customCross.genes.stemLength ?? 0) > 1.5, 'custom family genes must survive splice()')
+
+  // 5. Hybrid fitness > 0.01 on matching planet & evolve() preserves graft mode
+  const earthHyb = splice('oak', 'spruce', 11, { mode: 'graft' })
+  const fit = fitnessOf(earthHyb, 'Second Earth')
+  assert.ok(fit.score > 0.3, `hybrid of Earth families must score well on Earth, got ${fit.score}`)
+  const evolvedHyb = evolve(earthHyb, 42)
+  assert.equal(evolvedHyb.hybrid?.mode, 'graft', 'evolve() must preserve hybrid graft mode')
+
+  // 6. Bespoke grass/organ/coat families stay lean after replacing ubiquitous ROOTS.web
+  for (const id of ['chimegrass', 'ribbonsteppe', 'cupcolony', 'dandelionclock', 'hydrangeacloud', 'mitosispod']) {
+    const bm = grow({ family: id, seed: 5 }, { detail: 0.4 })
+    assert.deepEqual(inspect(bm), [], `${id} inspect failed`)
+    assert.ok(bm.triangles < 25000, `${id} should stay lean without heavy ROOTS.web (got ${bm.triangles})`)
+  }
 })

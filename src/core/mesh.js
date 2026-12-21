@@ -89,6 +89,70 @@ export class PlantMesh {
   }
   tri(a, b, c) { this.list.push(a, b, c); return this }
   quad(a, b, c, d) { this.list.push(a, b, c, a, c, d); return this }
+  /** Capture a full transactional snapshot (vertices, draw lists, roots/falls, limbs, 4D and sticky brush state). */
+  snap() {
+    return {
+      n: this.n,
+      s: this.solid.length,
+      v: this.veil.length,
+      c: this.clear.length,
+      rm: this.rootMeta.length,
+      fm: this.fallMeta.length,
+      lm: this._limbs.length,
+      hyped: this.hyped,
+      eye4: this.eye4,
+      list: this.list === this.veil ? 1 : this.list === this.clear ? 2 : 0,
+      f: this.f,
+      k: this.k,
+      held: this.held,
+      part: this.part,
+      mood: this.mood,
+      h4: this.h4 ? { ...this.h4 } : null,
+      ink: [...this.c],
+      glow: [...this.g],
+      skin: [...this.s],
+      bind: [...this.b],
+      root: [...this.r],
+    }
+  }
+  /** Roll back all geometry, metadata, limbs and brush state written since snap(). */
+  rewind(snap) {
+    const prevN = this.n
+    if (prevN > snap.n) {
+      this.roleA.fill(-1, snap.n, prevN)
+      this.hypA.fill(0, snap.n * 5, prevN * 5)
+    }
+    this.n = snap.n
+    this.solid.length = snap.s
+    this.veil.length = snap.v
+    this.clear.length = snap.c
+    this.rootMeta.length = snap.rm
+    for (let i = this.rootMeta.length - 1; i >= 0; i--) {
+      if (this.rootMeta[i].from >= snap.n) this.rootMeta.splice(i, 1)
+      else if (this.rootMeta[i].to > snap.n) this.rootMeta[i].to = snap.n
+    }
+    this.fallMeta.length = snap.fm
+    for (let i = this.fallMeta.length - 1; i >= 0; i--) {
+      if (this.fallMeta[i].from >= snap.n) this.fallMeta.splice(i, 1)
+      else if (this.fallMeta[i].to > snap.n) this.fallMeta[i].to = snap.n
+    }
+    while (this._limbs.length > snap.lm) this._limbSet.delete(this._limbs.pop())
+    this.hyped = snap.hyped
+    this.eye4 = snap.eye4
+    this.list = snap.list === 1 ? this.veil : snap.list === 2 ? this.clear : this.solid
+    this.f = snap.f
+    this.k = snap.k
+    this.held = snap.held
+    this.part = snap.part
+    this.mood = snap.mood
+    this.h4 = snap.h4 ? { ...snap.h4 } : null
+    this.c = [...snap.ink]
+    this.g = [...snap.glow]
+    this.s = [...snap.skin]
+    this.b = [...snap.bind]
+    this.r = [...snap.root]
+    return this
+  }
   world(p) { return toWorld(this.f, [p[0] * this.k, p[1] * this.k, p[2] * this.k]) }
   worldDir(v) { return dirToWorld(this.f, v) }
   get triangles() { return (this.solid.length + this.veil.length + this.clear.length) / 3 }

@@ -38,6 +38,8 @@ export function createCinematicDof(colorNode, viewZNode, camera, opts = {}) {
       if (o.bladeCurvature != null) node.bladeCurvature = o.bladeCurvature
       if (o.bladeRotation != null) node.bladeRotation = o.bladeRotation
       if (o.worldScale != null) node.worldScale = o.worldScale
+      if (o.maxBlur != null) node.maxBlur = o.maxBlur
+      if (o.maxNearBlur != null) node.maxNearBlur = o.maxNearBlur
     },
     focus(distance) {
       if (Number.isFinite(distance) && distance > 0.05) node.focusDistance.value = distance

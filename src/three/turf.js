@@ -199,8 +199,11 @@ export function alienTurf({ ground = null, slope = null, density = 1, height = 0
       } else {
         u.density.value = 0.95; u.style.value = surf === 'jungle' ? 2 : 0; u.bladeH.value = surf === 'jungle' ? 0.92 : 0.72
       }
+      group.visible = u.density.value > 0.001
     },
     update(camera, footPos = null) {
+      if (!(u.density.value > 0.001)) { group.visible = false; return }
+      group.visible = true
       u.camXZ.value.set(camera.position.x, camera.position.z)
       if (footPos) u.footXZ.value.set(footPos.x, footPos.z)
       else u.footXZ.value.set(camera.position.x, camera.position.z)

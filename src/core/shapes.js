@@ -76,7 +76,7 @@ export function outline(sides, square = 0, facets = 0) {
  * paint(t, a, p, n) sets brush state. cap: 'round' | 'point' | 'none'.
  * square 0..1 and facets (flat faces, 3 and up) cut the section as outline() does; left out they come from m.angular, if a family set it.
  */
-export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, keepRoot = false, square = m.angular?.square ?? 0, facets = m.angular?.facets ?? 0 } = {}) {
+export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat = 1, twist = 0, paint, cap = 'round', thin = false, glass = false, keepRoot = false, square = m.angular?.square ?? 0, facets = m.angular?.facets ?? 0 } = {}) {
   let fs = path[0].o ? path : frames(path)
   if (!m.held && !keepRoot) m.root(fs[0].o, fs[0].y) // a loose tube grows out of its own first point
   const R = fs.map(f => radius(f.t)), rows = fs.map((f, i) => ({ f, r: R[i], t: f.t }))
@@ -88,19 +88,21 @@ export function tube(m, path, { radius = () => 0.05, sides = 10, section, flat =
   if (ring) return surface(m, ring.cols, nv, (u, v) => {
     const { f, r, t } = rows[Math.round(v * nv)], [x, z, a] = ring.at(Math.round(u * ring.cols), twist * t), k = r * (section ? section(a, t) : 1), c = x * k, s = z * k * flat
     return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
-  }, { loop: true, thin, paint: paint && ((u, v, p, n) => paint(rows[Math.round(v * nv)].t, ring.at(Math.round(u * ring.cols))[2], p, n)) })
+  }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => paint(rows[Math.round(v * nv)].t, ring.at(Math.round(u * ring.cols))[2], p, n)) })
   return surface(m, sides, nv, (u, v) => {
     const { f, r, t } = rows[Math.round(v * nv)], a = u * TAU + twist * t, k = r * (section ? section(u * TAU, t) : 1), c = Math.cos(a) * k, s = Math.sin(a) * k * flat
     return [f.o[0] + f.x[0] * c + f.z[0] * s, f.o[1] + f.x[1] * c + f.z[1] * s, f.o[2] + f.x[2] * c + f.z[2] * s]
-  }, { loop: true, thin, paint: paint && ((u, v, p, n) => paint(rows[Math.round(v * nv)].t, u * TAU, p, n)) })
+  }, { loop: true, thin, glass, paint: paint && ((u, v, p, n) => paint(rows[Math.round(v * nv)].t, u * TAU, p, n)) })
 }
 
 /**
  * A small turned part standing on a surface: bead, nub, spine, club, seed. Cheap, made by the thousand.
  * profile: [[radius, height], ...] in units of `size`. paint(v) is called per ring, v 0..1.
  */
-export function turned(m, p, dir, size, profile, { sides = 6, paint, bend = null, section } = {}) {
-  const f = frame(p, dir), n = profile.length, base = m.n
+export function turned(m, p, dir, size, profile, { sides = 6, paint, bend = null, section, thin = false, glass = false } = {}) {
+  const f = frame(p, dir), n = profile.length, base = m.n, prevList = m.list
+  if (glass) m.glass()
+  else if (thin) m.thin(true)
   if (!m.held) m.root(p, f.y)
   for (let j = 0; j < n; j++) {
     const [r, h] = profile[j], a = profile[Math.max(0, j - 1)], b = profile[Math.min(n - 1, j + 1)]
@@ -114,6 +116,8 @@ export function turned(m, p, dir, size, profile, { sides = 6, paint, bend = null
     }
   }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < sides; i++) { const a = base + j * sides + i, b = base + j * sides + (i + 1) % sides; m.quad(a, a + sides, b + sides, b) }
+  if (glass || thin) m.list = prevList
+  return base
 }
 export const PROFILES = {
   bead: [[0.35, 0], [0.86, 0.35], [1, 0.95], [0.72, 1.55], [0, 1.85]],

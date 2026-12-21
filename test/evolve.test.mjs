@@ -154,7 +154,8 @@ test('worldFlora evolves deterministic, diverse, clean flora adapted to each pla
     const flora = worldFlora(p, 11, { species: 6 })
     assert.ok(flora.length >= 4)
     for (const g of flora) {
-      assert.ok(w.families.has(g.family), `${g.family} must belong to world ${w.surface}`)
+      const okFam = w.families.has(g.family) || (g.family === 'chimera' && g.hybrid && (w.families.has(g.hybrid.a) || w.families.has(g.hybrid.b)))
+      assert.ok(okFam, `${g.family} must belong to world ${w.surface}`)
       if (w.surface === 'gas') assert.equal(g.genes.roll ?? 0, 0, 'nothing rolls on a gas giant')
       assert.deepEqual(inspect(grow(g, { detail: 0.15 })), [], `${w.surface}/${g.family} seed ${g.seed} grew broken geometry`)
     }

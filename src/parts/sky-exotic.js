@@ -22,9 +22,31 @@ export const RESONANCE_CHAINS = {
 }
 const CHAIN_KEYS = Object.keys(RESONANCE_CHAINS)
 
+/** Compact sculpted basal pedestal + root claws (replaces ubiquitous glowing ROOTS.web). */
 function softRoot(ctx, m, H, r = H * 0.12) {
-  const sk = { limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0, len: 0, u: 0 }, { p: [0, H * 0.2, 0], r: r * 0.5, t: 0.2, flex: 0.1, phase: 0, len: H * 0.2, u: 1 }], depth: 0, dir: UP }], tips: [], height: H, length: H }
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  const { pal } = ctx, rr = ctx.fork('roots').rng, from = m.n
+  const footR = clamp(r * 0.72, H * 0.03, H * 0.18)
+  m.at().bind(0, 0).flex(0).glow()
+  turned(m, [0, 0, 0], UP, footR, [[0, 0], [1.04, 0.08], [0.88, 0.26], [0.46, 0.38], [0, 0.4]], {
+    sides: ctx.sides(9),
+    paint: v => m.skin(0.25, 0.45).ink(pal.stemAt(0.14 + v * 0.25), 0.46 + 0.34 * v).glow(),
+  })
+  const n = rr.int(4, 7)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rr.range(-0.2, 0.2), reach = footR * rr.range(1.4, 2.2)
+    const pts = [
+      [Math.cos(a) * footR * 0.55, footR * 0.2, Math.sin(a) * footR * 0.55],
+      [Math.cos(a + 0.1) * reach * 0.62, footR * 0.07, Math.sin(a + 0.1) * reach * 0.62],
+      [Math.cos(a) * reach, 0.004, Math.sin(a) * reach],
+    ]
+    tube(m, pts, {
+      sides: 4, keepRoot: true, cap: 'point',
+      radius: t => footR * mix(0.24, 0.04, t),
+      paint: t => m.root([0, 0, 0], UP, false).bind(0, 0).flex(0).skin(0.24, 0.42).ink(pal.stemAt(0.12 + t * 0.22), 0.45 + 0.3 * (1 - t)).glow(),
+    })
+  }
+  m.markRoot(from, [0, 0, 0])
+  m.at()
 }
 
 // ---------------------------------------------------------------------------
@@ -322,19 +344,19 @@ export function buildMitosispod(ctx, m) {
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r, rad = H * mix(0.22, 0.1, q) * rng.range(0.85, 1.15)
     const pinch = i % 2 === 0 ? 0.45 : 0.2
     const dir = norm([Math.cos(a + 0.5), 0.75, Math.sin(a + 0.5)])
-    // Inner glowing nucleus
+    // Inner contrasting dark-rimmed nucleus with crisp glowing core
     m.at(frame([cx, y, cz], dir), rad).bind(0.12, 0)
-    turned(m, [0, -0.35, 0], UP, 0.38, PROFILES.ball, { sides: 6, paint: v => m.flex(0).skin(0.9, 0.95).ink(pal.tip).glow(pal.glow2, (0.65 + v * 0.35) * lit) })
-    // Dividing translucent cell membrane with cytokinetic cleavage pinch!
-    surface(m, ctx.k(14, 8), ctx.k(10, 6), (u, v) => {
+    turned(m, [0, -0.35, 0], UP, 0.38, PROFILES.ball, { sides: 7, paint: v => m.flex(0).skin(0.7, 0.92).ink(mixc(pal.throat, pal.tip, v * 0.7)).glow(pal.glow2, (0.35 + v * 0.55) * lit) })
+    // Dividing translucent cell membrane with cytokinetic cleavage pinch — dark-edged so inner nuclei stay legible!
+    surface(m, ctx.k(16, 10), ctx.k(12, 6), (u, v) => {
       const ang = u * TAU, b = v * Math.PI, sb = Math.sin(b)
       const waist = 1 - pinch * Math.exp(-(((v - 0.5) * 4.5) ** 2))
       return [Math.cos(ang) * sb * waist, -Math.cos(b) * (1 + pinch * 0.55), Math.sin(ang) * sb * waist]
     }, {
       loop: true, glass: true,
-      paint: (u, v) => {
+      paint: (u, v, wp) => {
         const furrow = Math.exp(-(((v - 0.5) * 5) ** 2))
-        m.flex(0).skin(0.92, 0.88, 0.25).ink(mixc(pal.discAt(0.35 + q * 0.45), pal.tip, furrow * 0.5)).glow(pal.glow, (0.28 + furrow * 0.65) * lit)
+        m.flex(0).skin(0.88, 0.9, 0.22).ink(ctx.mark(mixc(pal.discAt(0.28 + q * 0.42), pal.rim, furrow * 0.45), wp, v), 0.65 + 0.35 * v).glow(pal.glow, furrow * 0.55 * lit)
       },
     })
   }
@@ -353,8 +375,8 @@ export function buildCytospire(ctx, m) {
     for (const s of [-1, 1]) {
       const cx = Math.cos(a) * sep * s, cz = Math.sin(a) * sep * s
       m.at().bind(t * 0.25, 0)
-      turned(m, [cx, y - r, cz], UP, r, PROFILES.ball, { sides: 9, glass: true, paint: v => m.flex(0).skin(0.9, 0.88, 0.28).ink(pal.discAt(0.25 + t * 0.6)).glow(pal.glow, (0.3 + v * 0.5) * lit) })
-      turned(m, [cx, y - r * 0.4, cz], UP, r * 0.4, PROFILES.ball, { sides: 6, paint: () => m.flex(0).skin(0.85, 0.95).ink(pal.tip).glow(pal.glow2, 0.85 * lit) })
+      turned(m, [cx, y - r, cz], UP, r, PROFILES.ball, { sides: 10, glass: true, paint: v => m.flex(0).skin(0.86, 0.9, 0.24).ink(pal.discAt(0.22 + t * 0.55), 0.65 + 0.35 * v).glow(pal.glow, smooth(0.7, 1, v) * 0.35 * lit) })
+      turned(m, [cx, y - r * 0.4, cz], UP, r * 0.42, PROFILES.ball, { sides: 7, paint: v => m.flex(0).skin(0.65, 0.92).ink(mixc(pal.throat, pal.tip, v * 0.7)).glow(pal.glow2, (0.35 + v * 0.55) * lit) })
     }
     // Glowing cytokinetic bridge joining the dividing pair
     m.at().bind(t * 0.25, 0)
@@ -378,17 +400,17 @@ export function buildAmoebabloom(ctx, m) {
     return [Math.cos(a) * sb * lobe, -Math.cos(b) * 0.42, Math.sin(a) * sb * lobe]
   }, {
     loop: true, glass: true,
-    paint: (u, v) => {
+    paint: (u, v, wp) => {
       const stri = Math.abs(Math.sin(u * TAU * 12 + v * 8)) ** 4
-      m.flex(0).skin(0.94, 0.95, 0.34).ink(mixc(pal.discAt(0.35 + v * 0.4), pal.tip, stri * 0.45)).glow(pal.glow, (0.25 + stri * 0.48) * lit)
+      m.flex(0).skin(0.88, 0.94, 0.3).ink(ctx.mark(mixc(pal.discAt(0.28 + v * 0.38), pal.rim, stri * 0.4), wp, v), 0.62 + 0.38 * v).glow(pal.glow, stri * 0.38 * lit)
     },
   })
-  // Internal glowing amber fibrous striations + anchored refractive vacuole orbs!
+  // Internal contrasting dark-edged organelles + anchored refractive vacuole orbs!
   m.at().bind(0.08, 0)
   for (let i = 0; i < 8; i++) {
     const a = i * GOLDEN, r = R * rng.range(0.14, 0.56), vr = R * rng.range(0.09, 0.18)
     const p = [Math.cos(a) * r, R * 0.16, Math.sin(a) * r]
-    turned(m, [p[0], 0, p[2]], UP, vr, PROFILES.ball, { sides: 7, glass: i % 2 === 0, paint: v => m.flex(0).skin(0.9, 0.98, 0.35).ink(pal.tip).glow(i % 2 ? pal.glow2 : pal.glow, (0.55 + 0.45 * v) * lit) })
+    turned(m, [p[0], 0, p[2]], UP, vr, PROFILES.ball, { sides: 8, glass: i % 2 === 0, paint: v => m.flex(0).skin(0.75, 0.96, 0.32).ink(i % 2 ? pal.throat : pal.tip, 0.6 + 0.4 * v).glow(i % 2 ? pal.glow2 : pal.glow, smooth(0.4, 1, v) * 0.65 * lit) })
   }
   m.at()
 }

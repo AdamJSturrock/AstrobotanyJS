@@ -114,5 +114,5 @@ export function grow(partial, { detail = 1 } = {}) {
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); return Object.assign(d, { genome, water: !!family.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses) })
+  const d = m.finish(); return Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
 }

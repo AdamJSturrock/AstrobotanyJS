@@ -5,10 +5,10 @@ import { ROOTS } from './roots.js'
 
 const UP = [0, 1, 0]
 
-/** Shared curved grass ribbon along a 3D spine with optional helical twist, ripple, and glowing edge/tip. */
-function grassRibbon(ctx, m, base, az, L, W, { arch = 0.65, droop = 0.4, twist = 0, ripple = 0, glowTip = 0.45, flex = 0.35, ph = 0, thin = true, sides = 3, sharp = 0 } = {}) {
+/** Shared curved grass ribbon along a 3D spine with twist-scaled resolution, central keel fold, markings, and restrained tip glow. */
+function grassRibbon(ctx, m, base, az, L, W, { arch = 0.65, droop = 0.4, twist = 0, ripple = 0, glowTip = 0.45, flex = 0.35, ph = 0, thin = true, sides = 4, sharp = 0 } = {}) {
   const { pal, lit } = ctx, out = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)]
-  const N = ctx.k(10, 5), pts = []
+  const N = Math.max(ctx.k(10, 5), Math.min(28, Math.ceil(Math.abs(twist) * 10) + 4)), pts = []
   for (let i = 0; i <= N; i++) {
     const t = i / N
     const r = L * arch * (t * 0.8 + t * t * 0.35)
@@ -25,16 +25,19 @@ function grassRibbon(ctx, m, base, az, L, W, { arch = 0.65, droop = 0.4, twist =
     const ang = twist * v * TAU
     const sx = Math.cos(ang), sy = Math.sin(ang)
     const off = add(mul(side, s * w * sx), mul(out, s * w * sy * 0.55))
-    return add(p, [off[0], off[1] + Math.abs(s) * w * 0.14 * (1 - v), off[2]])
+    // Shallow V-keel central fold for crisp natural specular catch along each blade
+    const fold = (0.18 - Math.abs(s) * 0.32) * w * (1 - v * 0.55)
+    return add(p, [off[0], off[1] + fold, off[2]])
   }, {
     thin,
     paint: (u, v, p) => {
-      const edge = Math.abs(u - 0.5) * 2
-      const col = mixc3(pal.leafAt(clamp(0.15 + v * 0.58)), pal.rim, edge * 0.32 + smooth(0.75, 1, v) * 0.3)
+      const edge = Math.abs(u - 0.5) * 2, midrib = Math.max(0, 1 - edge * 3)
+      const baseCol = mixc3(pal.leafAt(clamp(0.14 + v * 0.56)), pal.rim, edge * 0.26 + smooth(0.76, 1, v) * 0.28)
+      const col = ctx.mark(mixc3(baseCol, pal.stemAt(0.35), midrib * 0.22), p, v)
       m.root(p, UP, false).bind(flex * v, ph).flex(L * flex * 0.35, v, ph)
-        .skin(sharp ? 0.3 : 0.65, sharp ? 0.88 : 0.62, sharp ? 0.25 : 0.08)
-        .ink(col, 0.52 + 0.48 * v)
-        .glow(edge > 0.7 ? pal.glow2 : pal.glow, (smooth(0.68, 1, v) * glowTip + edge * 0.15 * v) * lit)
+        .skin(sharp ? 0.28 : 0.62, sharp ? 0.88 : 0.58, sharp ? 0.24 : 0.06)
+        .ink(col, (0.48 + 0.52 * v) * ctx.ground(p))
+        .glow(pal.glow, smooth(0.76, 1, v) * glowTip * 0.85 * lit)
     },
   })
   return pts[N]
@@ -42,20 +45,49 @@ function grassRibbon(ctx, m, base, az, L, W, { arch = 0.65, droop = 0.4, twist =
 
 const mixc3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
+/** Lean fibrous basal crown + earth-clinging rootlets (replaces heavy glowing ROOTS.web, saving ~85% root tris). */
 function tuftFeet(ctx, m, H, r = H * 0.12) {
-  const sk = { limbs: [{ nodes: [{ p: [0, 0, 0], r, t: 0, flex: 0, phase: 0, len: 0, u: 0 }, { p: [0, H * 0.2, 0], r: r * 0.5, t: 0.2, flex: 0.1, phase: 0, len: H * 0.2, u: 1 }], depth: 0, dir: UP }], tips: [], height: H, length: H }
-  ROOTS.web(ctx.fork('roots'), m.at().flex(0).glow(), sk)
+  const { pal } = ctx, rr = ctx.fork('roots').rng, from = m.n
+  const crownR = clamp(r * 0.72, H * 0.03, H * 0.18)
+  m.at().bind(0, 0).flex(0).glow()
+  turned(m, [0, 0, 0], UP, crownR, [[0, 0], [1.05, 0.08], [0.92, 0.24], [0.55, 0.34], [0, 0.36]], {
+    sides: ctx.sides(10),
+    paint: v => m.skin(0.25, 0.3).ink(pal.stemAt(0.14 + v * 0.22), 0.45 + 0.35 * v).glow(),
+  })
+  const nRoots = rr.int(5, 8)
+  for (let i = 0; i < nRoots; i++) {
+    const a = i / nRoots * TAU + rr.range(-0.25, 0.25), reach = crownR * rr.range(1.3, 2.2)
+    const pts = [
+      [Math.cos(a) * crownR * 0.55, crownR * 0.16, Math.sin(a) * crownR * 0.55],
+      [Math.cos(a + 0.12) * reach * 0.6, crownR * 0.05, Math.sin(a + 0.12) * reach * 0.6],
+      [Math.cos(a) * reach, 0.003, Math.sin(a) * reach],
+    ]
+    tube(m, pts, {
+      sides: 4, keepRoot: true, cap: 'point',
+      radius: t => crownR * mix(0.24, 0.04, t),
+      paint: t => m.root([0, 0, 0], UP, false).bind(0, 0).flex(0).skin(0.22, 0.28).ink(pal.stemAt(0.12 + t * 0.18), 0.42 + 0.28 * (1 - t)).glow(),
+    })
+  }
+  m.markRoot(from, [0, 0, 0])
+  m.at()
 }
 
 export function buildRibbonsteppe(ctx, m) {
   const { rng, g, height: H } = ctx, sLen = clamp(g.stemLength ?? 1, 0.35, 2.2), sp = mix(0.45, 1.05, g.spread ?? 0.6)
+  const habit = ctx.once('habit', r => r.pick(['clump', 'crescent', 'fan']))
   const n = ctx.count(28) + 12, rad = H * 0.14 * sp
   tuftFeet(ctx, m, H, rad * 0.85)
   for (let i = 0; i < n; i++) {
-    const a = i * GOLDEN + rng.range(-0.18, 0.18), r = rad * Math.sqrt((i + 0.5) / n)
-    const L = H * sLen * rng.range(0.62, 1.08), W = H * rng.range(0.055, 0.095)
+    const q = (i + 0.5) / n
+    const a = habit === 'fan' ? (q - 0.5) * 1.9 + rng.range(-0.1, 0.1)
+      : habit === 'crescent' ? q * Math.PI * 1.35 + rng.range(-0.14, 0.14)
+      : i * GOLDEN + rng.range(-0.18, 0.18)
+    const r = rad * Math.sqrt(q)
+    const young = i % 5 === 0
+    const L = H * sLen * (young ? rng.range(0.35, 0.58) : rng.range(0.68, 1.12))
+    const W = H * rng.range(0.055, 0.095) * (young ? 0.72 : 1)
     grassRibbon(ctx, m, [Math.cos(a) * r, 0, Math.sin(a) * r], a, L, W, {
-      arch: mix(0.32, 0.72, sp) * rng.range(0.8, 1.2), droop: 0.35, twist: rng.range(1.2, 2.6) * (i % 2 ? 1 : -1), glowTip: 0.68, ph: i * 0.07,
+      arch: (young ? 0.22 : mix(0.32, 0.72, sp)) * rng.range(0.8, 1.2), droop: young ? 0.15 : 0.38, twist: rng.range(1.0, 2.2) * (i % 2 ? 1 : -1), glowTip: 0.52, ph: i * 0.07,
     })
   }
   m.at()
