@@ -7,6 +7,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { galleryPage } from './gallery.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), at = process.argv.indexOf('--out'), out = resolve(at > 0 ? process.argv[at + 1] : join(root, 'out/site'))
 await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true })
 for (const f of ['LICENSE', 'README.md']) await cp(join(root, f), join(out, f))
@@ -29,6 +30,7 @@ import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tri
 </script>`)
 await writeFile(join(out, 'index.html'), html); await writeFile(join(out, '.nojekyll'), '')
 await cp(join(root, 'trailer'), join(out, 'trailer'), { recursive: true, filter: f => !f.endsWith('.js') }); await build({ ...common, entryPoints: { director: join(root, 'trailer/director.js') }, outdir: join(out, 'trailer') }) // the trailer (docs/TRAILER.md), bundled like the Studio
+await cp(join(root, 'gallery'), join(out, 'gallery'), { recursive: true }); await writeFile(join(out, 'gallery/index.html'), galleryPage()) // every picture, linked to its plant
 
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const kb = m => Object.values(m.metafile.outputs).reduce((s, o) => s + o.bytes, 0) / 1024
