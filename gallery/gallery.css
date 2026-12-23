@@ -1,0 +1,23 @@
+:root { --a: #7fe0cf; --ink: #f4efe6; --dim: #c9c0b1; --line: rgb(244 239 230 / .16); --pad: max(12px, env(safe-area-inset-left)); --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color-scheme: dark }
+* { box-sizing: border-box; margin: 0 }
+body { background: #2b2622; color: var(--ink); font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-text-size-adjust: 100% }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid var(--a); outline-offset: 2px }
+header { position: sticky; top: 0; z-index: 1; padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px; background: #1e1a18; border-bottom: 1px solid var(--line) }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+h1 { font: italic 600 24px/1.2 var(--serif) }
+.open { display: flex; align-items: center; min-height: 44px; color: var(--a); text-underline-offset: 3px }
+form { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px }
+/* 16px keeps iPhones from zooming in when a field is tapped */
+input, select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #342e2a; color: var(--ink); font: 16px/1 inherit; font-family: inherit; text-overflow: ellipsis }
+input::placeholder { color: var(--dim) }
+main { max-width: 1500px; margin: 0 auto; padding: 0 var(--pad) calc(32px + env(safe-area-inset-bottom)) }
+h2 { padding: 22px 0 10px; font: italic 600 20px/1.2 var(--serif) } h2 small { margin-left: 4px; color: var(--dim); font: 14px/1 ui-sans-serif, system-ui, sans-serif }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px }
+.grid.parts { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) }
+.grid a { min-width: 0; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent }
+.grid img { display: block; width: 100%; height: auto; border-radius: 8px; background: #3b342f; color: transparent }
+.grid span { display: block; padding-top: 5px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere }
+.grid a:active img { opacity: .7 } @media (hover: hover) { .grid a:hover img { outline: 2px solid var(--a); outline-offset: 2px } .grid a:hover span { color: var(--a) } }
+#none { padding: 40px 0; text-align: center; color: var(--dim) } #none button { min-height: 44px; border: 0; background: none; color: var(--a); font: inherit; text-decoration: underline; cursor: pointer }
+@media (min-width: 700px) { header { display: flex; align-items: center; gap: 24px } .top { flex: 1 } form { flex: 0 1 520px } .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px } .grid.parts { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) } }
