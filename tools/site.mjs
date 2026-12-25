@@ -31,6 +31,8 @@ import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tri
 await writeFile(join(out, 'index.html'), html); await writeFile(join(out, '.nojekyll'), '')
 await cp(join(root, 'trailer'), join(out, 'trailer'), { recursive: true, filter: f => !f.endsWith('.js') }); await build({ ...common, entryPoints: { director: join(root, 'trailer/director.js') }, outdir: join(out, 'trailer') }) // the trailer (docs/TRAILER.md), bundled like the Studio
 await cp(join(root, 'gallery'), join(out, 'gallery'), { recursive: true }); await writeFile(join(out, 'gallery/index.html'), galleryPage()) // every picture, linked to its plant
+await cp(join(root, 'grove'), join(out, 'grove'), { recursive: true, filter: f => !f.endsWith('.js') }); await writeFile(join(out, 'grove/index.html'), (await readFile(join(root, 'grove/index.html'), 'utf8')).replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '')) // meshlets on and off; it grows its plants with the Studio's worker
+await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, outdir: join(out, 'grove') })
 
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const kb = m => Object.values(m.metafile.outputs).reduce((s, o) => s + o.bytes, 0) / 1024

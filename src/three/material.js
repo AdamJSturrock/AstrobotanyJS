@@ -58,17 +58,19 @@ export function setSeason(s) {
   world.seasonB.value.set(y.foliage, y.fruit, y.ripe, y.puff)
   world.seasonFall.value = y.fall
 }
-const plant = (key, fallback) => uniform(fallback).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? fallback)
+// Whose facts to read: the mesh's own, or, when something else draws many meshes as one (three's meshlet pipeline), the material's.
+const factsOf = ({ object, material }) => object?.userData.plant ?? material?.userData?.plant
+const plant = (key, fallback) => uniform(fallback).onObjectUpdate(f => factsOf(f)?.[key] ?? fallback)
 /** How much of some matter a plant carries: its own fact if set, else its gene, else 0. */
-const matter = key => uniform(0).onObjectUpdate(({ object }) => object.userData.plant?.[key] ?? object.userData.plant?.genome?.genes?.[key] ?? 0)
-const dial = (key, fallback = 0) => uniform(fallback).onObjectUpdate(({ object }) => { const q = object.userData.plant; return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
-const seasonFact = object => { const q = object.userData.plant; if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
-const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate(({ object }, self) => { const p = seasonFact(object); self.value.set(p.turn, p.frost, p.night, 0) })
-const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate(({ object }, self) => { self.value.fromArray(seasonFact(object).rust) })
+const matter = key => uniform(0).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? 0 })
+const dial = (key, fallback = 0) => uniform(fallback).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
+const seasonFact = f => { const q = factsOf(f); if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
+const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate((f, self) => { const p = seasonFact(f); self.value.set(p.turn, p.frost, p.night, 0) })
+const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate((f, self) => { self.value.fromArray(seasonFact(f).rust) })
 
 /** How much the footsteps light a point, 0..1.5. For your own ground material too. */
 export const stepGlow = Fn(([at]) => { const sum = float(0).toVar(); Loop(STEPS, ({ i }) => { const s = steps.element(i), age = world.time.sub(s.z), d = at.xz.sub(s.xy).length(); sum.addAssign(s.w.mul(smoothstep(world.stepSize, 0, d).max(1e-4).pow(1.5)).mul(smoothstep(world.stepFade, 0, age)).mul(age.greaterThanEqual(0).select(1, 0))) }); return sum.min(1.5) })
-const plantVector = key => uniform(new THREE.Vector3()).onObjectUpdate(({ object }, self) => self.value.fromArray(object.userData.plant?.[key] ?? [0, 0, 0]))
+const plantVector = key => uniform(new THREE.Vector3()).onObjectUpdate((f, self) => self.value.fromArray(factsOf(f)?.[key] ?? [0, 0, 0]))
 
 // Touches that have let go but still play where they were, so a hand passing over leaves a trail that recovers behind it.
 // Two vec4 each: x, y, z, strength and began, ended. See touching() in src/motion.js.
@@ -200,10 +202,11 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
  * plantMaterial(kind, growing, copy) -> node material for one of a plant's three lists (solid, thin, glass).
  * copy: for plants drawn as copies by something else (a field): { matrix, phase, age, touch } as nodes. matrix turns, sizes and
  * places the posed plant; phase (seconds) and age (0..1, times the plant's own) differ per copy, so neighbours do not move in
- * step; touch false leaves out the hand and the footsteps. Without it, a lone Mesh is posed as it stands and an InstancedMesh's
+ * step; touch false leaves out the hand and the footsteps. swing: how far (metres, in the plant's own frame) any point may move from rest,
+ * for a pipeline that culls by evaluating positionNode in a compute shader, where a plant's attributes cannot be read. Without copy, a lone Mesh is posed as it stands and an InstancedMesh's
  * copies are posed in the plant's own frame, then turned, sized and placed by their matrices.
  */
-export function plantMaterial(kind = 'solid', growing = false, copy = null) {
+export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null) {
   const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4')
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
@@ -232,7 +235,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space: the hand is taken
   // into each copy's frame, so each plant of a field feels it where it stands.
   const C = k => plant(k, CALM[k]), shy = C('shy'), shyC = shy.clamp(0, 1), whole = C('whole'), shrink = C('shrink'), coil = C('coil'), shut = C('shut'), duck = C('duck'), sink = C('sink'), bristle = C('bristle'), flash = C('flash'), recover = C('recover'), ripple = C('ripple'), sense = C('sense'), memory = C('memory')
-  const touches = uniform(0).onObjectUpdate(({ object }) => recall(object.userData.plant, clock.t)), lo = plantVector('lo'), hi = plantVector('hi')
+  const touches = uniform(0).onObjectUpdate(f => recall(factsOf(f), clock.t)), lo = plantVector('lo'), hi = plantVector('hi')
   const R = world.feel.mul(pow(float(9), sense.sub(0.5))).div(modelScale.x.abs().max(1e-6)).max(1e-6), zone = R.add(ripple.mul(height).mul(2)), wave = ripple.mul(1.6), snapT = pow(float(0.02), C('snap')).mul(3)
   const flinchNode = (tau, held) => ss(0, snapT, tau).mul(float(1).sub(ss(0, recover.max(0.05), tau.sub(held.max(snapT)))))
   const rb = pivot.sub(ride.xyz.add(rise.xyz).mul(box))
@@ -240,6 +243,8 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
   m.positionNode = Fn((_, builder) => {
+    // Culling asks how far points may stray: at rest, give or take swing any way (three reads the spread over normals as the margin).
+    if (swing !== null && builder.shaderStage === 'compute') return positionLocal.add(normalLocal.mul(swing))
     const now = ownNow, M = copy?.matrix ?? instanceMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
     // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
     const hand = (Tw, w, began, ended) => {
@@ -393,8 +398,8 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null) {
   if (glass) m.opacityNode = mix(0.75, 0.1, soft).add(pow(edge, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
   // X-ray skin: 0 opaque -> wax -> smoked glass -> 1 ghost skin with glowing veins and inner organs showing.
   // Every pow base and divisor is clamped above zero so WebGPU never produces a NaN fragment.
-  const xray = uniform(0).onObjectUpdate(({ object }) => {
-    const p = object.userData.plant, v = p?.xray ?? p?.genome?.genes?.xray ?? 0
+  const xray = uniform(0).onObjectUpdate(f => {
+    const p = factsOf(f), v = p?.xray ?? p?.genome?.genes?.xray ?? 0
     return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0
   })
   const xWax = smoothstep(0.0, 0.38, xray), xSmoke = smoothstep(0.32, 0.72, xray), xGhost = smoothstep(0.62, 1.0, xray)

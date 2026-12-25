@@ -21,6 +21,7 @@ Until the package is on npm, import the files under `src/` directly; [index.html
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
+- [Grove](#grove): `createGrove`, `suitsMeshlets`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -376,6 +377,21 @@ renderer.setAnimationLoop(() => { field.update(camera); renderer.render(scene, c
 ### `farMaterial(copy)`
 
 The material a field draws far plants with: their colour, their own light and the wind, opaque and from both sides, with no glass, touch, footsteps, fine detail or growing cut-out. `copy` as for `plantMaterial`.
+
+## Grove
+
+### `createGrove([{ data, places }], { meshlets = false }) -> THREE.Group`
+
+A dense wood of full-detail plants, for scenes seen from inside. `data` is mesh data from `grow()`, `places` a `THREE.Matrix4` per copy. Without `meshlets` each species is an instanced draw. With it, the copies go through three's `MeshletDrawingPipeline`, which draws only the clusters of 64 triangles that can be seen, simplified by distance:
+
+```js
+import { MeshletDrawingPipeline } from 'three/addons/pipelines/MeshletDrawingPipeline.js'
+renderer.drawingPipeline = new MeshletDrawingPipeline()          // WebGPU only
+scene.add(createGrove(species, { meshlets: true }))
+await renderer.compileAsync(scene, camera)                       // cuts the plants into clusters
+```
+
+Cutting a plant into clusters takes roughly half as long again as growing it, so this suits woods that stay, not one plant that keeps changing. The plants still sway; each species is culled with room for the farthest it moves. `suitsMeshlets(data)` says whether a plant can take part: not those that wander, drop leaves, bend light or turn through four dimensions. Try it with `npm run dev` at `/grove/`.
 
 ## Downloads
 

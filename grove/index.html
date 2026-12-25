@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grove: meshlets on and off · AstrobotanyJS</title>
+<meta name="theme-color" content="#1e1a18">
+<style>
+:root { color-scheme: dark; --ink: #f4efe6; --dim: #c9c0b1; --line: rgb(244 239 230 / .16); --good: #8fd694 }
+* { box-sizing: border-box; margin: 0 } html, body { height: 100%; overflow: hidden; background: #2b2622; color: var(--ink); font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif }
+canvas { position: fixed; inset: 0; display: block; touch-action: none } [hidden] { display: none !important }
+#panel { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: 460px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgb(30 26 24 / .93) }
+h1 { font: italic 600 20px/1.2 'Iowan Old Style', Palatino, Georgia, serif } #now { margin: 2px 0 10px; color: var(--dim); font-variant-numeric: tabular-nums; min-height: 2.8em }
+.row { display: flex; flex-wrap: wrap; gap: 8px } .row + .row { margin-top: 8px }
+button, select { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #342e2a; color: var(--ink); font: 600 15px/1 inherit; font-family: inherit } select { font-size: 16px }
+button[aria-pressed=true] { background: var(--ink); color: #1e1a18 } button:disabled, select:disabled { opacity: .5 } :focus-visible { outline: 2px solid var(--good); outline-offset: 2px }
+#test { flex: 1 } #result:not(:empty) { margin-top: 10px } table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums } td, th { padding: 4px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400 } th { color: var(--dim) } td:first-child, th:first-child { text-align: left }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<section id="panel">
+<h1>Grove</h1>
+<p id="now" role="status">Starting</p>
+<div class="row" role="group" aria-label="How the grove is drawn"><button type="button" id="on" aria-pressed="false" disabled>Meshlets</button><button type="button" id="off" aria-pressed="false" disabled>Without</button><button type="button" id="show" aria-pressed="false" disabled>Show clusters</button></div>
+<div class="row"><select id="count" aria-label="Plants" disabled><option value="300">300 plants</option><option value="1000">1,000 plants</option><option value="3000">3,000 plants</option><option value="8000">8,000 plants</option></select><button type="button" id="test" disabled>Compare speed</button></div>
+<div id="result" role="status"></div>
+</section>
+<script type="module" src="grove.js"></script>
+</body>
+</html>
