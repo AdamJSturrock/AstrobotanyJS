@@ -5,7 +5,8 @@ import { createRigOverlay } from '../src/three/rig.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, icon, iconButton, put, say, seed } from './dom.js'
-import { growLater, growNow } from './growers.js'
+import { aside, growAside, growLater, growNow, growSoon } from './growers.js'
+import { createPace } from './pace.js'
 import { bare, decode, encode } from './store.js'
 import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
@@ -15,9 +16,11 @@ import { openExportDialog } from './export-ui.js'
 import { isAudioOn, playPlantChord, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
-const past = [], ahead = [], visited = [], onward = [], DETAIL = { Hero: 1, Game: 0.5, Field: 0.2, Far: 0.06 }
+const past = [], ahead = [], visited = [], onward = [], 
+  // How finely a plant is built. Far is the coarse copy a field draws far away: below Field, grow() alone hardly gets simpler.
+  DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
-let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = 'Hero', figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
+let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
 // Responsive breakpoints shared with studio.css: drawers below 900 px (or short phone landscape), single-row dock on portrait tablets.
@@ -153,19 +156,103 @@ function markParents() {
 }
 
 // ---- growing the plant on show
+// The level a plant is grown at: the one chosen, or with Auto the finest this device keeps up with (studio/pace.js).
+const pace = createPace({
+  store: { get: () => localStorage.getItem('astrobotany.pace'), set: v => localStorage.setItem('astrobotany.pace', v) },
+  onChange: p => {
+    stage?.quality(p.look); const now = level()
+    if (detail === 'Auto' && shown.level && LEVELS.includes(shown.level) && shown.level !== now) { say(now === 'Game' ? 'Game detail from here on, to keep this device smooth. View has the others.' : 'This device keeps up well: back to Hero detail.', 4200); if (!busy && mode === 'grow') plant(bare(G), { record: false, frame: false }) }
+    if (stage) tools()
+  },
+})
+const level = () => detail === 'Auto' ? pace.level : detail
+const same = g => JSON.stringify(bare(g))
+const shown = { key: null, level: null, turn: 0 } // what stands on the floor now
+
+// Plants grown lately, newest last, so Back, Undo and a plant grown ahead of time come at once. Plants on their way are shared too.
+const kept = new Map(), making = new Map()
+const keepMesh = (k, d) => { kept.delete(k); kept.set(k, d); let points = 0; for (const v of kept.values()) points += v.count; for (const [old, v] of kept) { if (kept.size < 2 || (kept.size <= 10 && points <= (pace.light ? 250000 : 700000))) break; kept.delete(old); points -= v.count } }
+function meshFor(g, name, via = growSoon) {
+  const k = `${name}|${same(g)}`, hit = kept.get(k); if (hit) { keepMesh(k, hit); return Promise.resolve(hit) }
+  if (making.has(k)) return making.get(k)
+  const p = via(g, DETAIL[name]).then(d => { keepMesh(k, d); pace.grew(d.ms, name); return d }).finally(() => making.delete(k))
+  making.set(k, p); return p
+}
+const triangles = n => n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(Math.round(n))
+/** The badge under the name. state: grow (nothing of this plant yet), draft (a quick one, better on its way) or done. */
+function badge(state, name = level()) {
+  const b = $('detail'), was = b.dataset.level; b.dataset.state = state; b.dataset.level = state === 'done' ? name : was ?? ''
+  const [text, note] = state === 'grow' ? ['Growing', ''] : state === 'draft' ? ['Quick draft', `${level()} detail on its way`] : [`${name} detail`, `${triangles(stats.triangles)} triangles${detail === 'Auto' ? ', auto' : ''}`]
+  b.querySelector('span').textContent = text; b.querySelector('small').textContent = note
+  if (state === 'done' && was !== name) { b.classList.add('new'); clearTimeout(badge.t); badge.t = setTimeout(() => b.classList.remove('new'), 1800) }
+}
+/** Put a grown plant on the floor. fade: milliseconds to dissolve from the picture before it, 0 for at once (dials being dragged). */
+async function present(d, g, name, frame, fade) {
+  const mine = ++shown.turn
+  if (fade && shown.key) await stage.hold()
+  if (mine !== shown.turn || G !== g) return false // another came first, or it is no longer wanted
+  const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
+  shown.key = same(g); shown.level = name; pace.settle(); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); return true
+}
+/** A quick draft of a plant that is slow to come. A fast device has the real one before this wakes. */
+function glimpse(g, frame) {
+  const name = level(), touch = matchMedia('(pointer: coarse)').matches
+  if (name === 'Field' || name === 'Far' || shown.key === same(g) || kept.has(`${name}|${same(g)}`)) return
+  const go = via => meshFor(g, 'Draft', via).then(async d => { if (G === g && shown.key !== same(g) && await present(d, g, 'Draft', frame, 300)) badge('draft') }, () => {})
+  // With no second worker free, a slow device drafts on the first, ahead of the full plant.
+  if (aside.ready ? pace.light && !aside.idle : pace.light || touch) return void go(growNow)
+  if (pace.light) go(growAside); else setTimeout(() => { if (G === g && shown.key !== same(g) && aside.idle) go(growAside) }, 220)
+}
+let move = null // wakes the loop below when a different plant is asked for
 async function plant(genome, { frame = true, record = true, draft = false, travel = false } = {}) {
   if (record && G) { past.push(G); if (past.length > 100) past.shift(); ahead.length = 0 }
   const nextG = resolve(genome)
   // History of plants looked at (Back / Forward): a new family or seed, never a dial change.
   if (G && !travel && (nextG.family !== G.family || nextG.seed !== G.seed)) { visited.push(G); if (visited.length > 100) visited.shift(); onward.length = 0 }
-  G = nextG; syncNav(); syncHybrid(G); if (busy) { queued = { frame, draft }; return } busy = true; document.body.classList.add('growing')
+  G = nextG; syncNav(); syncHybrid(G); clearTimeout(aheadTimer)
+  if (!draft) { label(); if (shown.key !== same(G)) badge('grow') } // the name answers the tap; the plant follows
+  if (busy) { queued = { frame: frame || !!queued?.frame, draft }; if (!draft) { glimpse(G, queued.frame); move?.() } return } busy = true; document.body.classList.add('growing')
   let last = draft
-  try { let next = { frame, draft }; while (next) { const want = next, g = G; queued = null; const d = await growNow(g, { detail: want.draft ? Math.min(0.35, DETAIL[detail]) : DETAIL[detail] }), m = createPlant(d); D = d; setAge(m, age); stage.show(m, want.frame); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); last = want.draft; next = queued } } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; document.body.classList.remove('growing') }
-  label(); syncSpecHud(); if (!last) { playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)) }
+  try {
+    let next = { frame, draft }
+    while (next) {
+      const want = next, g = G, name = level(); queued = null
+      if (want.draft) { const d = await growNow(g, { detail: Math.min(DETAIL.Draft.detail, DETAIL[name].detail) }); await present(d, g, 'Draft', want.frame, 0) || G === g || (queued ??= want) }
+      else {
+        glimpse(g, want.frame)
+        const d = await Promise.race([meshFor(g, name), new Promise(ok => { move = () => ok(null) })]); move = null
+        // Same plant, finer mesh: hold the camera still and dissolve slowly enough to be seen. Another plant: frame it.
+        const finer = shown.key === same(g)
+        if (d && G === g) { await present(d, g, name, want.frame && !finer, finer ? 520 : 340); if (G === g) badge('done', name) }
+        else if (queued && want.frame && !finer) queued.frame = true
+      }
+      last = want.draft; next = queued
+    }
+  } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; move = null; document.body.classList.remove('growing') }
+  syncSpecHud(); if (!last) { label(); playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
+}
+// While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
+let upNext = null, aheadTimer = 0
+const footing = () => JSON.stringify([same(G), [...pins], [...keep], W?.name, level()])
+function lookAhead() {
+  clearTimeout(aheadTimer); aheadTimer = setTimeout(() => {
+    if (busy || mode !== 'grow' || document.hidden || !aside.idle) return
+    const on = footing(); if (upNext?.on !== on) upNext = { on, g: resolve(rollSpecies()) }
+    meshFor(upNext.g, level(), growAside).catch(() => { upNext = null })
+  }, pace.light ? 1100 : 600)
+}
+// A family under the pointer or finger starts growing before the press is over. Its seed is settled then, so the press shows that very plant.
+const seeds = new Map(), familyGenome = id => { if (!seeds.has(id)) seeds.set(id, seed()); const s = seeds.get(id); return inWorld(s, { family: id }) ?? { family: id, seed: s } }
+function warmFamily(id, name) { if (mode !== 'grow' || !G || busy || !aside.idle || !FAMILIES.has(id)) return; meshFor(resolve(familyGenome(id)), name, growAside).catch(() => {}) }
+function watchFamilies(root) {
+  let t = 0; const off = () => clearTimeout(t), card = e => e.target.closest?.('[data-family]')?.dataset.family
+  root.addEventListener('pointerover', e => { off(); const id = card(e); if (id && e.pointerType === 'mouse') t = setTimeout(() => warmFamily(id, level()), 110) })
+  root.addEventListener('pointerdown', e => { off(); const id = card(e); if (id && e.pointerType !== 'mouse') t = setTimeout(() => warmFamily(id, 'Draft'), 60) })
+  for (const k of ['pointercancel', 'pointerleave', 'scroll']) root.addEventListener(k, off, { passive: true, capture: k === 'scroll' })
 }
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
 const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
-const newSpecies = () => plant(pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep]))), anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
+const rollSpecies = () => pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep])), newSpecies = () => { const g = upNext && upNext.on === footing() ? upNext.g : rollSpecies(); upNext = null; return plant(g) }, anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
 // Back and Forward grey out when there is no plant that way.
 const syncNav = () => { for (const b of document.querySelectorAll('.nav-back')) b.disabled = !visited.length; for (const b of document.querySelectorAll('.nav-fwd')) b.disabled = !onward.length }
 const goPlant = (from, to) => { const g = from.pop(); if (!g) return say(from === visited ? 'No earlier plant' : 'No later plant'); to.push(G); plant(g, { travel: true }); syncNav() }
@@ -252,7 +339,7 @@ function openExport() {
   openExportDialog({
     genome: G,
     meshData: D,
-    detailName: detail,
+    detailName: level(),
     growNow,
     stage,
     save,
@@ -312,8 +399,8 @@ function toggleTools(on = !isOpen('tools'), returnFocus = true) {
   else if (returnFocus) $('open-tools').focus({ preventScroll: true })
 }
 function tools() {
-  const pick = (label, list, now, set) => {
-    const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: o, selected: o === now })))
+  const pick = (label, list, now, set, words = o => o) => {
+    const s = el('select', { 'aria-label': label, title: label, onchange: () => set(s.value) }, ...list.map(o => el('option', { value: o, textContent: words(o), selected: o === now })))
     return el('label', { className: 'pick' }, el('span', { textContent: label }), s)
   }
   const paused = stage.clock.rate === 0, single = mode !== 'review'
@@ -342,7 +429,7 @@ function tools() {
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'View' }), button('Close', () => toggleTools(false), { className: 'close', 'aria-label': 'Close view menu' })),
     el('div', { className: 'seg', role: 'group', 'aria-label': 'Scene' }, ...(W ? [button('World', () => { scene = 'World'; stage.planet(W); tools() }, { 'aria-pressed': String(scene === 'World'), title: `${W.title}'s own sky` })] : []), ...Object.keys(SCENES).map(s => button(s, () => setScene(s), { 'aria-pressed': String(s === scene) }))),
     pick('Show', ['Full', 'Clay', 'Light', 'Outline'], view, v => { view = v; stage.view(v) }),
-    single && pick('Detail', Object.keys(DETAIL), detail, v => { detail = v; plant(bare(G), { record: false, frame: false }) }),
+    single && pick('Detail', ['Auto', ...LEVELS], detail, v => { detail = v; try { localStorage.setItem('astrobotany.detail', v) } catch {} plant(bare(G), { record: false, frame: false }) }, o => o === 'Auto' ? `Auto (${pace.level})` : o),
     single && act('Camera', ['Front', 'Side', 'Above', 'Below', 'Close'], c => stage.from(c)),
     more, toggles)
   shut()
@@ -572,7 +659,7 @@ try {
   field = fieldView({ stage, world: () => W })
   guide = drawGuide({
     mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld,
-    pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : mode === 'hybrid' ? (hyb[hyb.active] = id, hyb.active = hyb.active === 'a' ? 'b' : 'a', spliceNow({ frame: false })) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => plant(inWorld(seed(), { family: id }) ?? { family: id, seed: seed() })) },
+    pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : mode === 'hybrid' ? (hyb[hyb.active] = id, hyb.active = hyb.active === 'a' ? 'b' : 'a', spliceNow({ frame: false })) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => { const g = familyGenome(id); seeds.delete(id); return plant(g) }) },
     current: () => mode === 'review' ? wall.family : mode === 'hybrid' ? hyb[hyb.active] : G?.family,
   })
   // Add the Hybrid tab beside Grow and Review while keeping the field guide pure.
@@ -589,7 +676,9 @@ try {
   put($('open-tools'), icon('view'), el('span', { textContent: 'View' }))
   placeDock(); drawDock(); bar(); drawShelf(); tools()
   for (const d of DRAWERS) { $('open-' + d).onclick = () => drawer(d); bindSwipe(d) }
-  $('open-tools').onclick = () => toggleTools()
+  $('open-tools').onclick = () => toggleTools(); watchFamilies($('guide')); stage.quality(pace.look)
+  // The badge opens the menu that changes it.
+  $('detail').onclick = () => { if (compact.matches) toggleTools(true); const s = $('tools').querySelector('select[aria-label=Detail]'); s?.focus({ preventScroll: true }); try { s?.showPicker?.() } catch {} }
   addEventListener('click', e => { if (e.target.closest?.('[data-close]')) drawer(null, false) })
   document.addEventListener('pointerdown', e => {
     if (isOpen('tools') && !e.target.closest('#tools, #open-tools')) toggleTools(false, false)
@@ -618,7 +707,9 @@ try {
     })
   })
   for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label']) ro.observe($(id))
-  stage.onFrame(() => {
+  document.addEventListener('visibilitychange', () => pace.settle())
+  stage.onFrame((fps, dt) => {
+    if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
   })

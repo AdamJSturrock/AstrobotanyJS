@@ -82,9 +82,11 @@ export class PlantMesh {
     x *= k; y *= k; z *= k
     this.posA[p] = f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z; this.posA[p + 1] = f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z; this.posA[p + 2] = f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z
     this.norA[p] = f.x[0] * nx + f.y[0] * ny + f.z[0] * nz; this.norA[p + 1] = f.x[1] * nx + f.y[1] * ny + f.z[1] * nz; this.norA[p + 2] = f.x[2] * nx + f.y[2] * ny + f.z[2] * nz
-    this.rootA.set(this.r, i * 7); this.rootA[i * 7 + 6] = this.part && this.mood; this.roleA[i] = -1
+    const R = this.rootA, r = this.r, j = i * 7; R[j] = r[0]; R[j + 1] = r[1]; R[j + 2] = r[2]; R[j + 3] = r[3]; R[j + 4] = r[4]; R[j + 5] = r[5]; R[j + 6] = this.part && this.mood; this.roleA[i] = -1
     if (this.h4) { const h = this.h4, a = h.at ?? [this.posA[p], this.posA[p + 1], this.posA[p + 2]], j = i * 5; for (let c = 0; c < 3; c++) this.hypA[j + c] = a[c] - this.posA[p + c]; this.hypA[j + 3] = h.w; this.hypA[j + 4] = h.mode; this.hyped = true }
-    this.inkA.set(this.c, q); this.glowA.set(this.g, q); this.skinA.set(this.s, q); this.bindA.set(this.b, q)
+    const I = this.inkA, G = this.glowA, S = this.skinA, B = this.bindA, c = this.c, g = this.g, s = this.s, b = this.b
+    I[q] = c[0]; I[q + 1] = c[1]; I[q + 2] = c[2]; I[q + 3] = c[3]; G[q] = g[0]; G[q + 1] = g[1]; G[q + 2] = g[2]; G[q + 3] = g[3]
+    S[q] = s[0]; S[q + 1] = s[1]; S[q + 2] = s[2]; S[q + 3] = s[3]; B[q] = b[0]; B[q + 1] = b[1]; B[q + 2] = b[2]; B[q + 3] = b[3]
     return i
   }
   tri(a, b, c) { this.list.push(a, b, c); return this }
@@ -205,7 +207,7 @@ export class PlantMesh {
       for (let k = 0; k < N; k++) { const i = list[k], h = key3(Math.floor(P[i * 3] / size), Math.floor(P[i * 3 + 1] / size), Math.floor(P[i * 3 + 2] / size)) & mask; slot[k] = h; start[h + 1]++ }
       for (let b = 0; b < T; b++) start[b + 1] += start[b]
       const fill = start.slice(0, T); for (let k = 0; k < N; k++) order[fill[slot[k]]++] = list[k]
-      return { start, order, mask, size }
+      return { start, order, mask, size, seen: new Int32Array(T) }
     }
     // Part vertices group by their packed pivot; animated falling-leaf vertices stay outside the riding graph.
     const stemList = [], partList = [], groupOf = new Array(n), groups = [], byPoint = new Map()
@@ -232,12 +234,20 @@ export class PlantMesh {
     }
     const small = height * 0.006; let fine = null
     const fineGrid = () => fine ??= hash(stemList, small)
-    const nearest = ({ start, order, mask, size }, x, y, z, ok, reach = tol, prefer = null) => {
-      const cx = Math.floor(x / size), cy = Math.floor(y / size), cz = Math.floor(z / size), shells = Math.ceil(reach / size), R2 = reach * reach; let best = R2, at = -1
+    // Cells whose nearest corner is already farther than the best find, or that lie wholly above `top`, are not opened. The slack
+    // covers rounding at cell walls, so the answer is the one a full search gives.
+    let search = 0
+    const nearest = ({ start, order, mask, size, seen }, x, y, z, ok, reach = tol, prefer = null, top = Infinity) => {
+      const cx = Math.floor(x / size), cy = Math.floor(y / size), cz = Math.floor(z / size), shells = Math.ceil(reach / size), R2 = reach * reach, slack = size * 1e-4, turn = ++search; let best = R2, at = -1
       for (let k = 0; k <= shells; k++) {
         for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) for (let dz = -k; dz <= k; dz += Math.abs(dx) === k || Math.abs(dy) === k ? 1 : 2 * k || 1) {
-          const h = key3(cx + dx, cy + dy, cz + dz) & mask
-          for (let j = start[h], e = start[h + 1]; j < e; j++) { const s = order[j]; let d = (P[s * 3] - x) ** 2 + (P[s * 3 + 1] - y) ** 2 + (P[s * 3 + 2] - z) ** 2; if (prefer && best > 0 && d < R2 && prefer(s)) d = 0; if (d < best && ok(s)) { best = d; at = s } }
+          if ((cy + dy) * size - slack > top) continue
+          if (!prefer) {
+            const gx = dx > 0 ? (cx + dx) * size - x - slack : dx < 0 ? x - (cx + dx + 1) * size - slack : 0, gy = dy > 0 ? (cy + dy) * size - y - slack : dy < 0 ? y - (cy + dy + 1) * size - slack : 0, gz = dz > 0 ? (cz + dz) * size - z - slack : dz < 0 ? z - (cz + dz + 1) * size - slack : 0
+            if ((gx > 0 ? gx * gx : 0) + (gy > 0 ? gy * gy : 0) + (gz > 0 ? gz * gz : 0) >= best) continue
+          }
+          const h = key3(cx + dx, cy + dy, cz + dz) & mask; if (seen[h] === turn) continue; seen[h] = turn // two cells can share a list
+          for (let j = start[h], e = start[h + 1]; j < e; j++) { const s = order[j], ex = P[s * 3] - x, ey = P[s * 3 + 1] - y, ez = P[s * 3 + 2] - z; let d = ex * ex + ey * ey + ez * ez; if (prefer && best > 0 && d < R2 && prefer(s)) d = 0; if (d < best && ok(s)) { best = d; at = s } }
         }
         if (at >= 0 && (prefer ? best === 0 : Math.sqrt(best) <= k * size)) break
       }
@@ -490,18 +500,18 @@ export class PlantMesh {
       adjList[adjPos[c]++] = a; adjList[adjPos[c]++] = b
     }
     // Coarse spatial hash for fallback parent lookup (4 shells max instead of 23).
-    const coarse = height * 0.12; let cStems = null, cParts = null
+    const coarse = height * 0.12; let cStems = null, cParts = null; const bears = v => role[v] !== ROLE.ROOT && role[v] !== ROLE.TUBER
     const findSupport = (x, y, z, skipPiece, skipGroup) => {
-      const rBig = height * 0.45, okS = v => pieceOf[v] !== skipPiece && role[v] !== ROLE.ROOT && role[v] !== ROLE.TUBER
-      const okP = v => groupOf[v] !== skipGroup && role[v] !== ROLE.ROOT && role[v] !== ROLE.TUBER
-      let at = nearest(cStems ??= hash(stemList, coarse), x, y, z, v => okS(v) && P[v * 3 + 1] <= y + height * 0.02, rBig)
-      if (at < 0) at = nearest(cParts ??= hash(partList, coarse), x, y, z, v => okP(v) && P[v * 3 + 1] <= y + height * 0.02, rBig)
+      const rBig = height * 0.45, low = y + height * 0.02, okS = v => pieceOf[v] !== skipPiece
+      const okP = v => groupOf[v] !== skipGroup
+      let at = nearest(cStems ??= hash(stemList.filter(bears), coarse), x, y, z, v => P[v * 3 + 1] <= low && okS(v), rBig, null, low)
+      if (at < 0) at = nearest(cParts ??= hash(partList.filter(bears), coarse), x, y, z, v => P[v * 3 + 1] <= low && okP(v), rBig, null, low)
       if (at < 0) at = nearest(cStems, x, y, z, okS, rBig)
       if (at < 0) at = nearest(cParts, x, y, z, okP, rBig)
       return at
     }
     const birth = new Float32Array(n), distA = new Float64Array(n), predA = new Int32Array(n), settled = new Int32Array(n); let stamp = 0
-    const hV = [], hD = []
+    const hV = [], hD = []; let popped = 0
     const hPush = (v, d) => {
       let i = hV.length; hV.push(v); hD.push(d)
       while (i > 0) { const p = (i - 1) >> 1; if (hD[p] <= d) break; hV[i] = hV[p]; hD[i] = hD[p]; i = p }
@@ -520,7 +530,7 @@ export class PlantMesh {
         }
         hV[i] = lv; hD[i] = ld
       }
-      return [v, d]
+      popped = d; return v
     }
     const birthOf = (v, vis) => {
       if (v < 0 || v >= n) return 0
@@ -586,7 +596,7 @@ export class PlantMesh {
       if (!hV.length) { distA[lowV] = 0; hPush(lowV, 0) }
       const order = [], st = ++stamp
       while (hV.length) {
-        const [u, du] = hPop()
+        const u = hPop(), du = popped
         if (settled[u] === st) continue
         settled[u] = st; order.push(u)
         const ux = P[u * 3], uy = P[u * 3 + 1], uz = P[u * 3 + 2]

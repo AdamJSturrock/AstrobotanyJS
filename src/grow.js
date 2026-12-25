@@ -91,9 +91,10 @@ function weather(m, w, H) {
 const body = (d, ctx) => ({ c: [(d.min[0] + d.max[0]) / 2, (d.min[1] + d.max[1]) / 2, (d.min[2] + d.max[2]) / 2], r: Math.max(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]) / 2, ...ctx.body, s: new Rng('body:' + ctx.genome.seed).range(0, 6.28) })
 
 /** Where the plant's own light comes from, as one lamp: { p, color, power, spread }. Hang a point light there at night. */
+const SQ = Float64Array.from({ length: 256 }, (_, i) => (i / 255) ** 2)
 function lamp(d) {
   const p = [0, 0, 0], c = [0, 0, 0]; let w = 0
-  for (let i = 0; i < d.count; i += 3) { const a = d.glow[i * 4 + 3] / 255; if (!a) continue; w += a; for (let k = 0; k < 3; k++) { p[k] += a * d.position[i * 3 + k]; c[k] += a * (d.glow[i * 4 + k] / 255) ** 2 } }
+  for (let i = 0; i < d.count; i += 3) { const a = d.glow[i * 4 + 3] / 255; if (!a) continue; w += a; for (let k = 0; k < 3; k++) { p[k] += a * d.position[i * 3 + k]; c[k] += a * SQ[d.glow[i * 4 + k]] } }
   return w ? { p: p.map(x => x / w), color: c.map(x => x / w), power: Math.min(1, w * 3 / d.count * 4), spread: d.height } : null
 }
 

@@ -21,7 +21,8 @@ export const SCENES = {
 
 export async function createStage(canvas) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', trackTimestamp: /[?&#]bench\b/.test(location.href) }); await renderer.init()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+  let sharp = 1; const ratio = () => Math.min(devicePixelRatio, 2), soften = () => ratio() <= 1 ? ratio() : Math.max(1, ratio() * sharp) // sharp: see studio/pace.js
+  renderer.setPixelRatio(ratio()); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 400), controls = new OrbitControls(camera, canvas)
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, maxPolarAngle: Math.PI * 0.62, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: 0.5 })
   canvas.addEventListener('pointerdown', () => controls.autoRotate = false)
@@ -188,6 +189,16 @@ export async function createStage(canvas) {
     },
     /** Touch the plant somewhere for a moment, as a hand would, and let go. */
     poke() { if (!plant || wall) return; const b = plant.geometry.boundingBox, p = new THREE.Vector3(Math.random(), 0.4 + Math.random() * 0.5, Math.random()).multiply(b.getSize(new THREE.Vector3())).add(b.min); touch(p.x, p.y, p.z, 1, plant); moved = performance.now() - 1200 },
+    /** Before another plant takes this one's place: keep the picture on screen, so the next can fade in from it. Waits for the next frame. */
+    hold() {
+      if (!plant || wall || field || document.hidden) return Promise.resolve(false)
+      return veil.wait ??= new Promise(ok => { veil.grab = ok; setTimeout(() => veil.grab === ok && ok(veil.grab = null), 250) }).finally(() => { veil.wait = null })
+    },
+    /** Fade the held picture away over ms, once the new plant has been drawn. */
+    lift(ms = 420) { if (veil.up) { veil.ms = ms; veil.after = 2 } },
+    get fading() { return veil.up },
+    /** ratio: share of the screen's own sharpness. shadow: shadow map size. */
+    quality({ ratio: share = 1, shadow = 2048 } = {}) { sharp = share; if (sun.shadow.mapSize.x !== shadow) sun.shadow.mapSize.set(shadow, shadow); if (renderer.getPixelRatio() !== soften()) { renderer.setPixelRatio(soften()); api.resize() } },
     /** Put a plant on the floor. frame: move the camera to fit it. */
     show(mesh, frame = true) {
       if (plant) free(plant)
@@ -207,14 +218,14 @@ export async function createStage(canvas) {
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
     /** Review: show shelves of `n` empty places. place(i, mesh) fills one. onMove(cells) runs when they shift on screen. */
-    openWall(n, onMove) { wall = true; onWall = onMove; syncCinemaOutput(); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
+    openWall(n, onMove) { drop(); wall = true; onWall = onMove; syncCinemaOutput(); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; shelf.group.visible = true; world.free.value = 0; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = Array.from({ length: n }, () => ({})); shelf.goal = shelf.y = 1e9; layShelf(); shelf.y = shelf.goal; api.resize(); syncUnderwater(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)) },
     place(i, mesh) { const c = shelf.cells[i]; if (!c) return free(mesh); if (c.mesh) free(c.mesh); c.mesh = mesh; mesh.frustumCulled = true; shelf.group.add(mesh); seat(c); const q = mesh.geometry.boundingSphere; q.radius *= 1.3 },
     scroll(px) { if (wall) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, shelf.goal - px * shelf.view / innerHeight)) },
     reveal(i) { const c = shelf.cells[i]; if (!c) return; const m = c.y + 0.7; if (Math.abs(m - shelf.goal) > shelf.view * 0.3) shelf.goal = Math.max(shelf.bottom, Math.min(shelf.top, m)) },
     get columns() { return shelf.cols },
     closeWall() { wall = false; onWall = null; syncCinemaOutput(); shelf.group.visible = false; shelf.cells.forEach(c => c.mesh && free(c.mesh)); shelf.cells = []; floor.visible = motes.visible = true; controls.enabled = true; world.free.value = 1; camera.fov = 28; api.single = false; trail.fill(0); api.resize(); api.restyle ? api.restyle() : api.look(Object.keys(SCENES).find(k => SCENES[k] === look)); if (plant) { scene.add(plant); api.fit(true) } if (overlay) overlay.visible = true },
     /** Field: hand the whole view to a field. each(dt) runs every frame before the picture; sky is the backdrop node. */
-    openField(each, sky) { if (wall) api.closeWall(); field = each; syncCinemaOutput(); underwater.setActive(false); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
+    openField(each, sky) { drop(); if (wall) api.closeWall(); field = each; syncCinemaOutput(); underwater.setActive(false); if (plant) scene.remove(plant); if (overlay) overlay.visible = false; floor.visible = motes.visible = figure.visible = false; lamp.intensity = 0; controls.enabled = false; controls.autoRotate = false; sun.castShadow = false; scene.backgroundNode = sky; scene.fogNode = null; camera.fov = 55; api.resize() },
     closeField() { if (!field) return; field = null; syncCinemaOutput(); scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } if (overlay) overlay.visible = true },
     get field() { return !!field },
     resize() {
@@ -225,7 +236,9 @@ export async function createStage(canvas) {
     /** After the panels move (a drawer opens or closes): find the clear space again and, while growing, fit the plant into it. */
     refit() { api.resize(); if (!wall && plant) api.fit(true) },
     /** Small picture of what is on screen. */
-    async snapshot(size = 160, wide = false) { pipeline.render(); const o = document.createElement('canvas'); if (wide) { o.width = canvas.width; o.height = canvas.height; o.getContext('2d').drawImage(canvas, 0, 0); return o.toDataURL('image/png') } o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
+    async snapshot(size = 160, wide = false) {
+      const soft = wide && renderer.getPixelRatio() < ratio(); if (soft) { renderer.setPixelRatio(ratio()); api.resize() } // a saved picture is always at full sharpness
+      pipeline.render(); const o = document.createElement('canvas'); if (wide) { o.width = canvas.width; o.height = canvas.height; o.getContext('2d').drawImage(canvas, 0, 0); if (soft) { renderer.setPixelRatio(soften()); api.resize(); pipeline.render() } return o.toDataURL('image/png') } o.width = o.height = size; const s = Math.min(canvas.width, canvas.height) * 0.9; o.getContext('2d').drawImage(canvas, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s, 0, 0, size, size); return o.toDataURL('image/webp', 0.8) },
     /** Capture a horizontal multi-frame animation sprite sheet (PNG data URL) over one motion cycle. */
     async snapshotSheet({ frames = 8, frameSize = 256, seconds = 6 } = {}) {
       const sheet = document.createElement('canvas')
@@ -255,6 +268,21 @@ export async function createStage(canvas) {
     shelf.y += (shelf.goal - shelf.y) * 0.22; camera.position.set(0, shelf.y, shelf.dist); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); sun.position.set(-3.4, shelf.y + 8, 9); sun.target.position.set(0, shelf.y, 0); rim.position.set(4, shelf.y + 4, -6); rim.target.position.set(0, shelf.y, 0)
     const px = innerHeight / shelf.view; onWall?.(shelf.cells.map(c => { spot.set(c.x, c.y, 0).project(camera); return { x: (spot.x + 1) / 2 * innerWidth, y: (1 - spot.y) / 2 * innerHeight, w: shelf.w * px, h: shelf.h * px, mesh: c.mesh } }))
   }
+  // The veil: a still of the last plant laid over the view, faded out over the next one. Two finished pictures, so it costs the
+  // plant's shaders nothing and works the same on WebGPU and WebGL.
+  const film = document.createElement('canvas'), ink = film.getContext('2d'), veil = { up: false, grab: null, wait: null, after: 0, ms: 0, run: 0 }
+  film.id = 'veil'; film.setAttribute('aria-hidden', 'true'); canvas.after(film)
+  const drop = () => { veil.up = false; veil.after = 0; veil.run++; film.style.transition = 'none'; film.style.opacity = 0; film.width = film.height = 1 }
+  const veilFrame = () => {
+    if (veil.grab) {
+      // Caught in the middle of a fade: keep what the eye sees, the old picture over the new.
+      const left = veil.up ? +getComputedStyle(film).opacity : 0
+      if (left > 0.02 && film.width === canvas.width && film.height === canvas.height) { ink.globalAlpha = 1 - left; ink.drawImage(canvas, 0, 0); ink.globalAlpha = 1 } else { film.width = canvas.width; film.height = canvas.height; ink.drawImage(canvas, 0, 0) }
+      film.style.transition = 'none'; film.style.opacity = 1; veil.up = true; veil.after = 0; const mine = ++veil.run, ok = veil.grab; veil.grab = null; ok(true)
+      setTimeout(() => { if (veil.up && mine === veil.run && !veil.after) drop() }, 1500) // never left standing if nothing follows
+    } else if (veil.after && !--veil.after) { const mine = ++veil.run; film.style.transition = `opacity ${veil.ms}ms ease-in-out`; film.style.opacity = 0; setTimeout(() => mine === veil.run && drop(), veil.ms + 60) }
+  }
+  canvas.addEventListener('pointerdown', () => { if (veil.up) { const mine = ++veil.run; film.style.transition = 'opacity 90ms linear'; film.style.opacity = 0; veil.after = 0; setTimeout(() => mine === veil.run && drop(), 120) } }) // a turn of the plant should not drag a ghost behind it
   let last = performance.now(), fps = 60
   renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
     controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
@@ -267,6 +295,6 @@ export async function createStage(canvas) {
       cinState.focus = Math.max(0.15, camera.position.distanceTo(controls.target))
       cinDof.focus(cinState.focus)
     }
-    tick?.(fps); pipeline.render() })
+    tick?.(fps, dt); pipeline.render(); veilFrame() })
   addEventListener('resize', api.resize); api.resize(); camera.position.set(2, 1, 5); return api
 }

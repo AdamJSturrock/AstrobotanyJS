@@ -47,7 +47,8 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 
 - **Scene**: Studio, Night, Reef (everything under water) and Dusk; and World, the chosen planet's own sky, when a planet is picked.
 - **Show**: Full; Clay, plain grey to judge shape; Light, only the plants' own light; Outline, a dark shape on pale ground.
-- **Detail** (Grow): Hero, Game, Field or Far. The plant regrows with fewer or more triangles.
+- **Detail** (Grow): Auto, Hero, Game, Field or Far. The plant regrows with fewer or more triangles and dissolves into the new one. Far is the coarse copy a field draws far away. The badge under the plant's name says which is on show, or that a quick draft stands in while a finer one grows; press it to change the level.
+  Auto grows Hero plants on any device that keeps up. One that does not first gives up some sharpness, then shadow size, then grows Game plants (`studio/pace.js` decides from measured frame and growing times, and remembers for two weeks). Saved pictures are always at full sharpness.
 - **Camera** (Grow): stand in front, to the side, above, below, or close up.
 - **Conditions**: Current (strength of the wind or water), Speed (of all movement), Glow (brightness of the plants' light), Travelling light (0 makes the light steady), and Ground (Grow): lower it to see what grows below the ground.
 - **Pause** (P), and **Step** while paused to move a tenth of a second at a time.

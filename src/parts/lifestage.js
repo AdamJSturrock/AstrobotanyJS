@@ -96,24 +96,35 @@ function pruneDisconnected(m) {
     if (!(maxY > -1e8)) return
     const H = Math.max(maxY, 0.01)
     if (minY > H * 0.03) return // rootless plant: keep intact
-    const up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+    const up = new Int32Array(n); for (let i = 0; i < n; i++) up[i] = i
+    const find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
     const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
     for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) { join(L[t], L[t + 1]); join(L[t], L[t + 2]) }
     // Spatial join strictly tighter than tools/joins.mjs (using actual remaining H = maxY and guaranteed inside joins.mjs 3x3x3 cell).
-    const reach = H * 0.009, cell = H * 0.038, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`
-    for (let i = 0; i < n; i++) if (used[i]) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i) }
+    // Vertices sit in numbered cells; a cell whose vertices are all one piece already is passed over by that piece. Which vertices
+    // end up joined does not depend on the order they are met in.
+    const reach = H * 0.009, near = reach * reach * (1 + 1e-9), cell = H * 0.038, at = new Map(), cells = [], key = (x, y, z) => ((x + 65536) * 131072 + y + 65536) * 131072 + z + 65536
     const R = m.rootA, rad = new Float32Array(n)
-    for (let i = 0; i < n; i++) if (used[i] && !R[i * 7 + 6]) rad[i] = Math.hypot(P[i * 3] - R[i * 7], P[i * 3 + 1] - R[i * 7 + 1], P[i * 3 + 2] - R[i * 7 + 2])
-    for (let i = 0; i < n; i++) {
-      if (!used[i]) continue
-      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell)
-      for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) {
-        const bucket = grid.get(`${cx + dx},${cy + dy},${cz + dz}`); if (!bucket) continue
-        for (const s of bucket) {
-          if (find(i) === find(s)) continue
-          const sx = P[s * 3] - x, sy = P[s * 3 + 1] - y, sz = P[s * 3 + 2] - z
-          if (Math.hypot(sx, sy, sz) < reach) join(i, s)
-          else if (!R[s * 7 + 6] && rad[s] > 0 && Math.abs(sx) < cell && Math.abs(sy) < cell && Math.abs(sz) < cell && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.005 + reach * 0.3) join(i, s)
+    for (let i = 0; i < n; i++) if (used[i]) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell), k = key(cx, cy, cz)
+      let c = at.get(k); if (!c) { at.set(k, c = { cx, cy, cz, list: [], one: false }); cells.push(c) } c.list.push(i)
+      if (!R[i * 7 + 6]) rad[i] = Math.hypot(x - R[i * 7], y - R[i * 7 + 1], z - R[i * 7 + 2])
+    }
+    const single = c => { if (c.one) return true; const r = find(c.list[0]); for (const v of c.list) if (find(v) !== r) return false; return c.one = true }
+    const about = []
+    for (const c of cells) {
+      about.length = 0
+      for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) { const b = at.get(key(c.cx + dx, c.cy + dy, c.cz + dz)); if (b) about.push(b) }
+      for (const b of about) single(b)
+      for (const i of c.list) {
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let mine = find(i)
+        for (const b of about) {
+          if (b.one && find(b.list[0]) === mine) continue
+          for (const s of b.list) {
+            if (up[s] === mine || find(s) === mine) continue
+            const sx = P[s * 3] - x, sy = P[s * 3 + 1] - y, sz = P[s * 3 + 2] - z
+            if ((sx * sx + sy * sy + sz * sz <= near && Math.hypot(sx, sy, sz) < reach) || (!R[s * 7 + 6] && rad[s] > 0 && Math.abs(sx) < cell && Math.abs(sy) < cell && Math.abs(sz) < cell && Math.hypot(R[s * 7] - x, R[s * 7 + 1] - y, R[s * 7 + 2] - z) < rad[s] * 1.005 + reach * 0.3)) { join(i, s); mine = find(i); if (b.one) break }
+          }
         }
       }
     }
