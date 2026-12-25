@@ -113,10 +113,10 @@ function glassLimb(ctx, m, l, b, woodAt) {
 }
 /** A net of strands crossing round a dim lit core. */
 function latticeLimb(ctx, m, l, b, woodAt) {
-  const raw = samples(ctx, l, 1.6), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth === 0 ? 6 : 4, L = fs.length_
+  const raw = samples(ctx, l, 1.6), fs = frames(raw.map(q => q.slice(0, 3))), row = t => raw[Math.round(t * (raw.length - 1))], up = l.dir ?? [0, 1, 0], n = l.depth === 0 ? 6 : 4, L = fs.length_, wide = raw[0][3] || raw[1][3] || 1 // a limb out of another starts at a point
   tube(m, fs.map(f => f.o), { keepRoot: true, sides: ctx.sides(8), radius: t => row(t)[3] * 0.5, paint: t => { const q = row(t); m.skin(0.6, 0.6).root(q, up, false).bind(q[4], q[5]).flex(0).ink(ctx.pal.discAt(0.3 + 0.5 * q[6])).glow(ctx.pal.glow, 0.55 * ctx.lit) } })
   for (const dir of [-1, 1]) for (let i = 0; i < n; i++) {
-    const path = fs.map((f, j) => { const a = i / n * TAU + dir * f.t * L / (raw[0][3] * 3.2), r = raw[j][3] * 0.92; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) })
+    const path = fs.map((f, j) => { const a = i / n * TAU + dir * f.t * L / (wide * 3.2), r = raw[j][3] * 0.92; return add(f.o, add(mul(f.x, Math.cos(a) * r), mul(f.z, Math.sin(a) * r))) })
     tube(m, path, { keepRoot: true, sides: ctx.sides(5), radius: t => row(t)[3] * 0.16, cap: 'point', paint: (t, a, p) => { const q = row(t); m.skin(0.2, 0.45).root(q, up, false).bind(q[4], q[5]).flex(0).ink(woodAt(q[6], l.depth), ctx.ground(p)).glow(ctx.pal.glow, 0.08 * ctx.lit) } })
   }
 }

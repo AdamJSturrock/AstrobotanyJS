@@ -30,7 +30,7 @@ const TIER = {
       const s = mix(0.08, 1, (i + rng.range(0.2, 0.8)) / n), q = br.at(s), side = norm(cross(q.dir, UP)), k = ctx.count(rng.int(4, 7)), lit = rng.chance(0.35), tone = rng.range(0, 0.2)
       m.bind(q.flex, q.phase)
       for (let f = 0; f < k; f++) {
-        const e = (f / (k - 1) - 0.5) * 2, d = norm(add(add(mul(UP, 0.75 - Math.abs(e) * 0.35), mul(q.dir, 0.4)), add(mul(side, e * 0.85), mul(rng.dir(), 0.1)))), len = H * rng.range(0.02, 0.036) * (1.25 - s * 0.45) * (1 - Math.abs(e) * 0.3)
+        const e = k > 1 ? (f / (k - 1) - 0.5) * 2 : 0, d = norm(add(add(mul(UP, 0.75 - Math.abs(e) * 0.35), mul(q.dir, 0.4)), add(mul(side, e * 0.85), mul(rng.dir(), 0.1)))), len = H * rng.range(0.02, 0.036) * (1.25 - s * 0.45) * (1 - Math.abs(e) * 0.3)
         glassTurned(m, mad(q.p, d, q.r * 0.4), d, len / 10, NEEDLE, { sides: 4, paint: v => m.flex(len * 0.12, v, ph + s * 0.3).skin(0.72, 1, 0.3).ink(v < 0.8 ? pal.backAt(tone + v * 0.7) : pal.tip).glow(lit ? pal.glow2 : pal.glow, (lit ? v ** 4 * 0.85 : v ** 6 * 0.25) * ctx.lit) })
       }
     }
