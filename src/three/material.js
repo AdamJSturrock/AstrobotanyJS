@@ -405,7 +405,8 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const xWax = smoothstep(0.0, 0.38, xray), xSmoke = smoothstep(0.32, 0.72, xray), xGhost = smoothstep(0.62, 1.0, xray)
   const xRim = rim.clamp(0, 1).max(1e-4), xFace = facing.clamp(0, 1).max(1e-4), xVeinCol = plantVector('vein')
   const xDZ = d.z.clamp(0, 1).max(1e-4), xDY = d.y.clamp(0, 1).max(1e-4), xDW = d.w.clamp(0, 1).max(1e-4)
-  const xFineZ = tri(13).z.clamp(0, 1).max(1e-4)
+  // Three more reads of the detail, for the finest veins. Behind a branch on the plant's own dial, so a plant with no X-ray never pays for them.
+  const xFineZ = xray.greaterThan(0).select(tri(13).z, float(0)).clamp(0, 1).max(1e-4)
   const xNet = pow(xDZ, 4.0).add(pow(xFineZ, 6.0).mul(0.65))
   const xBeat = smoothstep(0.2, 1.0, sin(along.mul(train).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.3).add(0.35).mul(knockNode(nowLit.mul(tempo).sub(bind.x.mul(0.12))).mul(0.5).add(0.85))
   const xCore = pow(xFace, 2.2).mul(mix(pow(xDY, 1.5).mul(0.55).add(0.45), pow(xDW, 1.8).mul(0.75).add(float(1).sub(smoothstep(0.0, 0.7, skin.w)).mul(0.45)), part))

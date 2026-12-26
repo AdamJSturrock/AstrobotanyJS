@@ -10,7 +10,7 @@ There are three ways in:
 | `astrobotanyjs/three/index` (`src/three/index.js`) | Meshes, materials, fields, LOD, forests, plus everything above | three.js and its `WebGPURenderer` |
 | `astrobotanyjs/three/export` (`src/three/export.js`) | GLB, glTF and USDZ downloads | three.js. Kept apart so three's exporters load only when you export |
 
-Until the package is on npm, import the files under `src/` directly; [index.html](../index.html) shows an import map for the browser.
+The package is not on npm yet: install it with `npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS`. [AGENTS.md](../AGENTS.md) has a whole page that works without a bundler, with its import map.
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
 - [Growing](#growing): `grow`, `stock`

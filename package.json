@@ -1,16 +1,18 @@
 {
   "name": "astrobotanyjs",
-  "version": "0.1.0-dev",
+  "version": "0.1.0",
   "description": "Alien plants nobody has seen, for three.js: trees, corals, blooms, grasses and stranger things grown from a seed",
   "type": "module",
   "license": "MIT",
   "exports": {
     ".": "./src/index.js",
-    "./core": "./src/core/index.js",
     "./*": "./src/*.js"
   },
   "files": [
     "src",
+    "docs/API.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE",
     "THIRD_PARTY.md"
@@ -23,7 +25,9 @@
     "site": "node tools/site.mjs",
     "publish-site": "./tools/publish-site.sh",
     "check": "node tools/check.mjs",
-    "smoke": "node tools/smoke.mjs"
+    "smoke": "node tools/smoke.mjs",
+    "pack-check": "node tools/pack-check.mjs",
+    "prepublishOnly": "node tools/pack-check.mjs"
   },
   "peerDependencies": {
     "three": ">=0.180.0"
@@ -44,11 +48,18 @@
     "trees",
     "bioluminescence",
     "gamedev",
-    "webgpu"
+    "webgpu",
+    "webgl",
+    "tsl",
+    "procedural-generation",
+    "vegetation",
+    "foliage",
+    "gltf"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AdamJSturrock/AstrobotanyJS.git"
   },
+  "bugs": "https://github.com/AdamJSturrock/AstrobotanyJS/issues",
   "homepage": "https://adamjsturrock.github.io/AstrobotanyJS/"
 }

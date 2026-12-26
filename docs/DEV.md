@@ -25,6 +25,18 @@ node tools/joins.mjs
 node tools/tears.mjs
 ```
 
+On GitHub, [.github/workflows/test.yml](../.github/workflows/test.yml) runs every test on Node 22 and 24 for each push to main and each pull request. The two slowest files, `grow` and `stacking`, get a machine each; all the others share one, and a new test file joins them by itself.
+
+Seven tests are marked `todo`: they report known gaps (loose pieces in some mixes of dials, and in some young or seasonal plants) without failing the run.
+
+## Checking the npm package
+
+```sh
+npm run pack-check
+```
+
+It packs the library, installs the tarball in an empty folder and runs every JavaScript block of README.md and AGENTS.md there. npm runs it before a publish too. For a new version, change it in `package.json` and `package-lock.json` and give it a heading in [CHANGELOG.md](../CHANGELOG.md).
+
 ## Building and serving the Studio locally
 
 ```sh
