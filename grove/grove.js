@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id), now = $('now'), query = new URLSear
 const SPECIES = ['kinenglishoak', 'birch', 'oak', 'spruce', 'kelp', 'pitcher', 'starbloom', 'gillcap'], DETAIL = +query.get('detail') || 0.5
 const buttons = ['on', 'off', 'show', 'count', 'test'].map($), lock = v => { for (const b of buttons) b.disabled = v }
 
-const renderer = new THREE.WebGPURenderer({ antialias: true, trackTimestamp: true }); await renderer.init()
+const renderer = new THREE.WebGPURenderer({ antialias: true, trackTimestamp: true })
+try { await renderer.init() } catch (e) { now.textContent = 'This browser cannot draw the grove. Try a current version of Chrome, Edge or Safari.'; throw e }
 const gpu = renderer.backend.isWebGPUBackend === true, timed = gpu && renderer.hasFeature('timestamp-query')
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement)
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500), controls = new OrbitControls(camera, renderer.domElement)
