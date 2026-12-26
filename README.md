@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://adamjsturrock.github.io/AstrobotanyJS/"><strong>Open the Studio</strong></a> &nbsp;·&nbsp;
+  <a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Gallery</a> &nbsp;·&nbsp;
   <a href="#use-it">Use it</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="docs/EARTH.md">Earth's plants, answered</a> &nbsp;·&nbsp;
@@ -10,7 +11,7 @@
 
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **421 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **839 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -24,7 +25,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 <p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
-**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari.
+**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone. It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
 - **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
@@ -34,7 +35,11 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 421 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 839 families, one picture each"></p>
+
+<p align="center"><strong><a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Browse the gallery</a></strong>: every family and every part in pictures. Pick one to open it in the Studio.</p>
+
+By the Earth plants they answer to: 195 trees, 134 flowers, 84 mushrooms and fungi, 66 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more (some count under two). 157 answer to nothing on Earth. A few of the kinds:
 
 | Kind | Some of its families |
 | --- | --- |
@@ -101,6 +106,10 @@ Open the Studio's **Field** to walk through a world's forest or fly over it, or 
 
 ## Use it
 
+```sh
+npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS
+```
+
 ```js
 import { createPlant, speciesOf, worldOf, PLANETS } from 'astrobotanyjs/three/index'
 
@@ -113,7 +122,7 @@ const world = worldOf(PLANETS['Ice moon'])
 scene.add(createPlant(speciesOf(world, 7)))
 ```
 
-Plants move by themselves; there is nothing to update each frame. Use it with three.js's `WebGPURenderer`. Until it is on npm, clone the repository and import `src/three/index.js`; [index.html](index.html) shows the import map.
+Plants move by themselves; there is nothing to update each frame. Use it with three.js's `WebGPURenderer`. It is not on npm yet, so this installs the latest code from GitHub; add `#` and a commit to stay on one version. Without a bundler, clone the repository and import `src/three/index.js`: [index.html](index.html) shows the import map.
 
 Everything else is plain data and works without three.js, in node and in workers:
 
@@ -126,7 +135,15 @@ const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals,
 
 A few more things worth knowing:
 
-- `detail` scales every part: 1 for close-ups, 0.5 in a game, 0.2 for fields, 0.06 in the distance. Most families stay under 15,000 triangles at 0.2.
+- `detail` scales every part. Half of the 839 families stay under the first figure and nine in ten under the second:
+
+  | `detail` | For | Triangles, half / nine in ten | Time to grow, half / nine in ten |
+  | --- | --- | --- | --- |
+  | 1 | Close-ups | 19,500 / 123,000 | 74 / 535 ms |
+  | 0.5 | In a game | 11,400 / 53,000 | 37 / 290 ms |
+  | 0.2 | Fields | 6,700 / 25,000 | 23 / 129 ms |
+
+  Timed one plant after another on a server with two busy cores. Below 0.2 most plants hardly get simpler: for the far distance merge one with `simplify`, or let `plantField` do it.
 - `world` holds the shared dials for every plant on screen: wind or current, glow, how much light travels, footsteps (`step(x, z)`), touch, age and season (`setSeason`), and a clock you can pause or speed up.
 - `evolve` grows a new species that keeps the parts you choose, `vary` nudges the dials, `cross` breeds two species.
 - `createField(genome, matrices)` plants many of one species in one draw call; `plantField` covers whole worlds, millions of plants with nothing stored per plant.
@@ -147,13 +164,13 @@ seed ──► genome ──► skeleton ──► stem ──► covering ─�
 3. **Paint.** Colour comes from palettes mixed in OKLab, so ramps stay vivid. Markings, fine detail from one small tiling texture, a soft light that passes through thin tissue, pearl and gloss.
 4. **Life.** Every vertex knows its pivot, its axis, how far it may sway, where it sits along its arm and its rhythm. One small set of functions turns those, plus time, into breathing, beating, swaying, travelling light, growth, seasons and wandering. The same functions run in node, for still pictures and exports, and on the GPU.
 
-There are no textures to load and no models or animation clips. Most plants grow in 10 to 300 ms.
+There are no textures to load and no models or animation clips. Half the families grow in under 75 ms at full detail, nine in ten in about half a second.
 
 ## Look at plants without a browser
 
 ```sh
 git clone https://github.com/AdamJSturrock/AstrobotanyJS.git
-cd astrobotanyjs && npm install
+cd AstrobotanyJS && npm install
 node tools/sheet.mjs --family netwood --seeds 1-8 --out out/netwood.png      # eight species
 node tools/sheet.mjs --family skybell --seed 3 --look night --times 0,1,2,3 --out out/move.png
 node tools/check.mjs                                                         # every family: geometry, weight, speed
