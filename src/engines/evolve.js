@@ -1,7 +1,7 @@
 // Evolving planets: each world seeds founder families and runs fast headless generations under its own physical pressures
 // (gravity, star light, wind, heat, cold, moisture, minerals) with niche-preserving selection so an ecosystem emerges.
 import '../families/index.js'
-import { FAMILIES } from '../families/registry.js'
+import { drawnFrom, FAMILIES } from '../families/registry.js'
 import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth } from '../core/math.js'
 import { cross, genesOf, resolve, vary } from '../genome.js'
@@ -242,10 +242,10 @@ function mutateForPlanet(parent, rng, w, pr, rate = 0.38) {
 
 /** Seed `count` founder species drawn across distinct families allowed on `w`. */
 function seedFounders(w, pr, rng, seedBase, count) {
-  const pool = new Map(w.families)
+  const pool = new Map(Object.entries(drawnFrom(w.families)))
   const founders = []
   for (let i = 0; i < count; i++) {
-    const table = pool.size ? Object.fromEntries(pool) : Object.fromEntries(w.families)
+    const table = pool.size ? Object.fromEntries(pool) : drawnFrom(w.families)
     const family = rng.weighted(table)
     pool.delete(family)
     const g = speciesOf(w, seedBase * 97 + i + 1, { family })
@@ -335,7 +335,7 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
           child = planetClean(rawChild, w, pr)
           if (r.chance(0.5)) child = mutateForPlanet(child, r, w, pr, mutationRate * 0.6)
         } else {
-          const family = r.weighted(Object.fromEntries(w.families))
+          const family = r.weighted(drawnFrom(w.families))
           child = planetClean(speciesOf(w, r.int(1, 9999999), { family }), w, pr)
         }
         const ind = evalOne(child)

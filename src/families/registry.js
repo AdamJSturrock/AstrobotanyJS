@@ -16,9 +16,15 @@ export const GENES = {
   hover: [0, 1, 0, 'Float', 'move'], roam: [0, 1, 0, 'Wander about', 'move'], roll: [0, 1, 0, 'Tumble', 'move'], spin: [0, 1, 0, 'Spin', 'move'],
   rootReach: [0.2, 2.5, 1, 'Root reach', 'roots'], rootCount: [2, 12, 6, 'Roots', 'roots'], deep: [0, 1.5, 0, 'Depth below ground', 'roots'],
 }
+/** Families a bare seed or a world may land on. Those marked `late` came after seeds were being shared, so they are only grown when
+ *  asked for by name: { seed: 7 } and every world's flora stay the plants they always were. */
+export const drawn = () => [...FAMILIES.values()].filter(f => !f.late).map(f => f.id)
+/** The same for a world's { id: weight }, as a table for Rng.weighted. */
+export const drawnFrom = weights => Object.fromEntries([...weights].filter(([id]) => !FAMILIES.get(id)?.late))
 /**
  * defineFamily({
  *   id, name, habitat, echo: 'what it answers to on Earth', about,
+ *   late: true for a family added after seeds were being shared (see drawn() above),
  *   water: true when it lives in a current, height: [min, max] metres,
  *   form / stem / cover / tip / growth / roots: { option: weight } choices,   skins: { ... } optional,   palettes: [names] optional,
  *   genes: { name: [min, max] }, extra genes: { name: [min, max, default, label, group] },

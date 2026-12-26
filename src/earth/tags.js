@@ -689,6 +689,13 @@ export const FAMILY_TAGS = {
 
   // Sparse-Biomes & Earth-Lineage Booster Atlas (35 families)
   ...BIOMES_ATLAS_TAGS,
+
+  // onyro.js (5)
+  heartcage: ['sponges', 'sea-anemones'],
+  surgespire: ['plate-lettuce-corals'],
+  lacecrown: ['sea-fans-whips', 'desert-rosette-trees'],
+  ruffmast: ['reef-shell-crawlers', 'plate-lettuce-corals'],
+  mazevault: ['brain-boulder-corals', 'branching-corals'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

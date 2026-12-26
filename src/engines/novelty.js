@@ -1,7 +1,7 @@
 // Quality-diversity novelty archive: measures any grown plant on cheap geometry, colour, light and motion traits,
 // keeps the most unusual valid specimen in each niche cell, and draws novel species from the archive.
 import '../families/index.js'
-import { FAMILIES } from '../families/registry.js'
+import { drawn, FAMILIES } from '../families/registry.js'
 import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth } from '../core/math.js'
 import { lin2lab } from '../core/color.js'
@@ -221,7 +221,7 @@ export function sanitizeGenome(genome) {
 
 /** Mutate or cross archive parents to explore new niches without breaking anatomy. */
 export function mutateGenome(parentA, parentB, rng) {
-  const ids = [...FAMILIES.keys()]
+  const ids = drawn()
   const seed = rng.int(1, 9999999)
   const roll = rng.next()
   let child
@@ -363,7 +363,7 @@ export class NoveltyArchive {
   /** Run a headless quality-diversity search for `steps` candidates. */
   search({ steps = 200, seed = 1, detail = 0.08, seedCount = null, onProgress = null } = {}) {
     const rng = new Rng('novelty:' + seed)
-    const ids = [...FAMILIES.keys()]
+    const ids = drawn()
     const init = seedCount ?? Math.min(steps, Math.max(16, Math.round(steps * 0.25)))
 
     for (let i = 0; i < steps; i++) {

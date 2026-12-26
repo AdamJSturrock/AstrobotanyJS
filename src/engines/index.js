@@ -3,7 +3,7 @@
 // and installs additive hooks in src/genome.js so resolve(), vary(), evolve() and share links reproduce every plant.
 import { Rng } from '../core/rng.js'
 import { clamp } from '../core/math.js'
-import { FAMILIES, GENES } from '../families/registry.js'
+import { drawn, FAMILIES, GENES } from '../families/registry.js'
 import { HOOKS, PARTS, resolve } from '../genome.js'
 import { blendPalette, buildChimera, listRecipes, ORGAN_SCALE, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS, splice } from './chimera.js'
 import { buildGrammar, crossTrees, expandGrammar, formatTree, GRAMMAR, grammarPlant, mutateTree } from './grammar.js'
@@ -43,7 +43,7 @@ HOOKS.resolve = (out, partial) => {
     out.grammar = { tree, formula: formatTree(tree) }
   }
   if (out.family === 'chimera' && !out.hybrid && !out.formula && !partial.form && !partial.stem) {
-    const ids = [...FAMILIES.keys()], r = new Rng('chimera:' + out.seed)
+    const ids = drawn(), r = new Rng('chimera:' + out.seed)
     if (ids.length >= 2) {
       const a = r.pick(ids), b = r.pick(ids.filter(k => k !== a))
       Object.assign(out, splice(a, b, out.seed))
