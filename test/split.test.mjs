@@ -1,0 +1,83 @@
+// The built site fetches a family's code when a plant first needs it (tools/split.mjs). These plants must come out byte for byte as
+// they do when everything is loaded, whatever order the pieces arrive in, and a piece that does not arrive must say so.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+import { splitPlants } from '../tools/split.mjs'
+import * as whole from '../src/index.js'
+import { Rng } from '../src/core/rng.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url)), web = globalThis.fetch
+let dir, split, core, page, down = () => false, asked = []
+before(async () => {
+  split = await splitPlants(root, { minify: true }); dir = await mkdtemp(join(tmpdir(), 'split-test-'))
+  await mkdir(join(dir, split.dir)); for (const f of split.files) await writeFile(join(dir, split.dir, f.path), f.contents)
+  await writeFile(join(dir, 'package.json'), '{ "type": "module" }')
+  await writeFile(join(dir, 'page.js'), (await build({ bundle: true, format: 'esm', write: false, outdir: 'x', stdin: { resolveDir: root, contents: `export * from './src/index.js'; export { growing } from './studio/load.js'` }, plugins: [split.page('./')], logLevel: 'warning' })).outputFiles[0].contents)
+  // Node has no fetch() for files, so this stands in for the network, and can be cut.
+  globalThis.fetch = async url => { asked.push(String(url).split('/').pop()); if (down()) throw new TypeError('no network'); return new Response(await readFile(new URL(url))) }
+  core = await import(pathToFileURL(join(dir, split.dir, 'core.js'))); page = await import(pathToFileURL(join(dir, 'page.js')))
+})
+after(async () => { globalThis.fetch = web; await rm(dir, { recursive: true, force: true }) })
+
+/** Every byte of a grown plant: its buffers, and the rest as JSON. */
+const print = d => { const h = createHash('sha256'), rest = {}; for (const k of Object.keys(d).sort()) if (ArrayBuffer.isView(d[k])) h.update(k + d[k].constructor.name).update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); else rest[k] = d[k]; return h.update(JSON.stringify(rest)).digest('hex') }
+const same = async (genome, detail = 0.12, on = core) => { const a = whole.grow(genome, { detail }), { d: b } = await on.growWhenLoaded(genome, { detail }); assert.equal(print(b), print(a), `${JSON.stringify(genome).slice(0, 160)} grew differently`) }
+const ids = [...whole.FAMILIES.keys()], shuffled = (list, seed) => { const r = new Rng(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = r.int(0, i); [a[i], a[j]] = [a[j], a[i]] } return a }
+
+test('hybrids, body plans and grafts, with nothing loaded before them', async () => {
+  const r = new Rng('split pairs')
+  for (let i = 0; i < 14; i++) await same(whole.splice(r.pick(ids), r.pick(ids), i + 1, i % 2 ? { mode: 'graft' } : {}))
+  for (let i = 0; i < 8; i++) await same(whole.grammarPlant(i * 37 + 5))
+  await same({ family: 'chimera', seed: 9 }); await same({ seed: 77 })
+})
+test('a family from every file, and more, in no particular order', async t => {
+  const one = split.entries.map(f => ids.find(id => split.chunkOf[id]?.[0] === f.split('/').pop())).filter(Boolean), some = new Set([...one, ...ids.filter((_, i) => i % 13 === 0)])
+  assert.ok(some.size >= 80, `${some.size} families`); t.diagnostic(`${some.size} families`)
+  for (const id of shuffled(some, 'split order')) await same({ family: id, seed: 11 }, 0.1)
+})
+test('kin trees, epibionts, plants in plants, fruit of every kind, shaped stems and leaf order', async () => {
+  for (const id of ids.filter(id => whole.FAMILIES.get(id).kin).filter((_, i) => i % 9 === 0)) await same({ family: id, seed: 4, genes: { alien: 0.8 } })
+  for (const [i, id] of ['netwood', 'spruce', 'cordwood', 'hosttower', 'russianforest'].entries()) {
+    // The world's weather picks which plants settle on this one. A cold copy of the core, so each has to notice what it is missing.
+    const world = whole.speciesOf(whole.worldOf(Object.values(whole.PLANETS)[i * 5]), 3).world
+    await cp(join(dir, split.dir), join(dir, `cold${i}`), { recursive: true }); const cold = await import(pathToFileURL(join(dir, `cold${i}`, 'core.js')))
+    await same({ family: id, seed: 3 + i, genes: { epibiont: 1, nestDepth: 2 }, world }, 0.12, cold)
+  }
+  for (let k = 0; k <= whole.FRUIT_KINDS.length; k++) await same({ family: ids[k * 7], seed: 5, genes: { fruit: 0.9, fruitKind: k } })
+  for (const id of ['parasol', 'weeper', 'tidekelp', 'whip', ...ids.slice(0, 6)].filter(id => whole.FAMILIES.has(id))) await same({ family: id, seed: 8, genes: { facets: 0.7, angles: 0.6, phyllo: 3, turing: 0.8, holeCount: 1 } })
+})
+test('two files that give one name to different things: the same one wins', async () => {
+  assert.ok(Object.keys(split.losers).length)
+  for (const lost of Object.values(split.losers).flat()) { const [k, n] = lost; if (k === 'FAMILIES') await same({ family: n, seed: 2 }); else await same({ family: 'netwood', seed: 2, [{ FORMS: 'form', STEMS: 'stem', ORGANS: 'tip', COVERS: 'cover', GROWTHS: 'growth', ROOTS: 'roots' }[k]]: n }) }
+})
+test('the page draws the same species without the code that grows them', () => {
+  const eq = (f, what) => assert.deepEqual(JSON.parse(JSON.stringify(f(page))), JSON.parse(JSON.stringify(f(whole))), what), planets = Object.values(whole.PLANETS)
+  eq(m => [...m.FAMILIES.values()].map(({ build, ...f }) => ({ ...f, build: !!build })), 'families')
+  for (let s = 1; s <= 120; s++) {
+    const a = ids[s * 7 % ids.length], b = ids[s * 31 % ids.length]
+    eq(m => m.resolve({ seed: s }), 'resolve'); eq(m => m.splice(a, b, s), 'splice'); eq(m => m.grammarPlant(s), 'grammar'); eq(m => m.speciesOf(m.worldOf(planets[s % planets.length]), s), 'speciesOf')
+    eq(m => m.evolve(m.resolve({ family: a, seed: s }), s + 1, ['structure', 'temper']), 'evolve'); eq(m => m.vary(m.resolve({ family: b, seed: s }), s + 1), 'vary'); eq(m => m.cross(m.resolve({ family: a, seed: s }), m.resolve({ family: b, seed: s }), s), 'cross')
+  }
+  eq(m => m.speciesFromName('Lithovelum lucens'), 'names'); eq(m => m.genesOf(m.FAMILIES.get('spruce')), 'genes'); eq(m => m.recipeOf('spruce'), 'recipe')
+  assert.throws(() => page.grow({ seed: 1 }), /worker/)
+})
+test('an export on the page grows its own levels once it asks', async () => {
+  const g = whole.resolve({ family: 'spruce', seed: 6 })
+  const [a, b] = await page.growing(() => [page.grow(g, { detail: 0.3 }), page.grow(g, { detail: 0.1 })])
+  assert.equal(print(a), print(whole.grow(g, { detail: 0.3 }))); assert.equal(print(b), print(whole.grow(g, { detail: 0.1 })))
+})
+test('a file that does not arrive is an error that says so, and asking again works', async () => {
+  // A second copy of the core has nothing loaded.
+  await cp(join(dir, split.dir), join(dir, 'copy'), { recursive: true })
+  const again = await import(pathToFileURL(join(dir, 'copy/core.js'))), id = ids.find(id => split.chunkOf[id]?.length === 1)
+  asked = []; down = () => true
+  await assert.rejects(again.growWhenLoaded({ family: id, seed: 1 }, { detail: 0.1 }), e => e.load === true && /did not load/.test(e.message))
+  assert.equal(asked.length, 4, 'it tries four times')
+  down = () => false; assert.ok((await again.growWhenLoaded({ family: id, seed: 1 }, { detail: 0.1 })).d.count > 0)
+})

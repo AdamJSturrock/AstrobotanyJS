@@ -182,7 +182,7 @@ const triangles = n => n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n /
 /** The badge under the name. state: grow (nothing of this plant yet), draft (a quick one, better on its way) or done. */
 function badge(state, name = level()) {
   const b = $('detail'), was = b.dataset.level; b.dataset.state = state; b.dataset.level = state === 'done' ? name : was ?? ''
-  const [text, note] = state === 'grow' ? ['Growing', ''] : state === 'draft' ? ['Quick draft', `${level()} detail on its way`] : [`${name} detail`, `${triangles(stats.triangles)} triangles${detail === 'Auto' ? ', auto' : ''}`]
+  const [text, note] = state === 'grow' ? ['Growing', ''] : state === 'failed' ? ['Did not load', 'press to try again'] : state === 'draft' ? ['Quick draft', `${level()} detail on its way`] : [`${name} detail`, `${triangles(stats.triangles)} triangles${detail === 'Auto' ? ', auto' : ''}`]
   b.querySelector('span').textContent = text; b.querySelector('small').textContent = note
   if (state === 'done' && was !== name) { b.classList.add('new'); clearTimeout(badge.t); badge.t = setTimeout(() => b.classList.remove('new'), 1800) }
 }
@@ -228,7 +228,10 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
       }
       last = want.draft; next = queued
     }
-  } catch (e) { console.error(e); say('This plant could not grow. Press Space for another.', 6000) } finally { busy = false; move = null; document.body.classList.remove('growing') }
+  } catch (e) {
+    console.error(e); say(e.load ? e.message : 'This plant could not grow. Press Space for another.', e.load ? 9000 : 6000)
+    if (e.load) { badge('failed'); const g = G; addEventListener('online', () => { if (G === g && !busy) plant(bare(g), { record: false }) }, { once: true }) }
+  } finally { busy = false; move = null; document.body.classList.remove('growing') }
   syncSpecHud(); if (!last) { label(); playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
 }
 // While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
@@ -678,7 +681,7 @@ try {
   for (const d of DRAWERS) { $('open-' + d).onclick = () => drawer(d); bindSwipe(d) }
   $('open-tools').onclick = () => toggleTools(); watchFamilies($('guide')); stage.quality(pace.look)
   // The badge opens the menu that changes it.
-  $('detail').onclick = () => { if (compact.matches) toggleTools(true); const s = $('tools').querySelector('select[aria-label=Detail]'); s?.focus({ preventScroll: true }); try { s?.showPicker?.() } catch {} }
+  $('detail').onclick = () => { if ($('detail').dataset.state === 'failed') return void (busy || plant(bare(G), { record: false })); if (compact.matches) toggleTools(true); const s = $('tools').querySelector('select[aria-label=Detail]'); s?.focus({ preventScroll: true }); try { s?.showPicker?.() } catch {} }
   addEventListener('click', e => { if (e.target.closest?.('[data-close]')) drawer(null, false) })
   document.addEventListener('pointerdown', e => {
     if (isOpen('tools') && !e.target.closest('#tools, #open-tools')) toggleTools(false, false)

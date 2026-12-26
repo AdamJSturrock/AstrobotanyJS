@@ -3,6 +3,7 @@
 // Bundle, animated Sprite Sheet, or tailored Engine Kit (Blender, Godot, Unity, Unreal, Three.js).
 import { buildColliders, buildRig } from '../src/pipeline/index.js'
 import { $, button, el, put, say } from './dom.js'
+import { growing } from './load.js'
 
 const TARGETS = [
   { id: 'glb', label: 'GLB — Binary 3D model (.glb)', group: 'Standard 3D', supportsRig: true, supportsMorph: true, supportsTex: true, supportsColliders: true },
@@ -157,8 +158,8 @@ export function openExportDialog({ genome, meshData, detailName, growNow, stage,
       else if (t.id === 'usdz') { blob = await exp.exportUSDZ(d, { detail: detailVal }); ext = 'usdz' }
       else if (t.id === 'ply') { blob = await exp.exportPLY(d, { detail: detailVal }); ext = 'ply' }
       else if (t.id === 'stl') { blob = await exp.exportSTL(d, { detail: detailVal }); ext = 'stl' }
-      else if (t.id === 'lods') { blob = await exp.exportLODBundle(genome, common); ext = 'zip'; stem = `${genome.name.latin}-lods` }
-      else if (t.engine) { blob = await exp.exportEngineKit(d, { ...common, engine: t.engine, lods: state.lods }); ext = 'zip'; stem = `${genome.name.latin}-${t.engine}-kit` }
+      else if (t.id === 'lods') { blob = await growing(() => exp.exportLODBundle(genome, common)); ext = 'zip'; stem = `${genome.name.latin}-lods` }
+      else if (t.engine) { blob = await (state.lods ? growing : run => run())(() => exp.exportEngineKit(d, { ...common, engine: t.engine, lods: state.lods })); ext = 'zip'; stem = `${genome.name.latin}-${t.engine}-kit` }
 
       if (blob) {
         save(URL.createObjectURL(blob), ext, stem)
