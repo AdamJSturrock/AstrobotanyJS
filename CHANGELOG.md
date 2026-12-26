@@ -8,7 +8,7 @@ The first release.
 
 ### What it has
 
-- **839 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
+- **844 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
 - **New species from old ones**: `evolve` keeps the parts you choose, `vary` nudges the dials, `cross` breeds two. Hybrids spliced from two families, plants from a body-plan grammar, and species grown from a name.
 - **Planets**: eleven named worlds, random ones, or your own numbers. The star, ground, gravity and air decide a world's colours, who lives there, and their shape and pace.
 - **Life on the graphics card**: breathing, beating, swaying, travelling light, touch, footsteps, growing from a sprout, ageing, death and four seasons, with nothing to update each frame. The same laws run in node.
@@ -23,6 +23,10 @@ The first release.
 - **Auto detail in the Studio.** It measures the device, then lowers sharpness, shadows and detail until it runs smoothly, and a badge says which detail is on show. A quick draft stands in while a slow plant grows, the next species is grown ahead, and Far shows the true far copy.
 - **A [gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/)**: every family and every part in pictures, each linked to its plant in the Studio.
 - **Groves** (`createGrove`): many copies of a few plants through three.js's own meshlet pipeline, drawn as instanced copies where a device cannot, with a page (`/grove/`) that measures both ways on yours.
+- **A lighter first visit.** The Studio fetches about 700 KB before its first plant instead of 3.6 MB, and the rest of the families' code when a plant needs it.
+- **Better skeletons.** Trees, bushes and corals get bones along their real branches instead of one chain up the middle, and the Wind clip in downloads follows the live plant more closely.
+- **Five families from [Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT): Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults. They grow when asked for by name, so seeds and worlds made before them keep their plants.
+- **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
 - **Tests on GitHub** for every push and pull request, on Node 22 and 24.
 

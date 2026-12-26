@@ -11,7 +11,7 @@
 
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **839 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **844 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,11 +35,11 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 839 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 844 families, one picture each"></p>
 
 <p align="center"><strong><a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Browse the gallery</a></strong>: every family and every part in pictures. Pick one to open it in the Studio.</p>
 
-By the Earth plants they answer to: 195 trees, 134 flowers, 84 mushrooms and fungi, 66 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more (some count under two). 157 answer to nothing on Earth. A few of the kinds:
+By the Earth plants they answer to: 196 trees, 134 flowers, 84 mushrooms and fungi, 71 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more (some count under two). 157 answer to nothing on Earth. A few of the kinds:
 
 | Kind | Some of its families |
 | --- | --- |
@@ -104,6 +104,10 @@ A world's plants can cover the ground to the horizon. In a field, a plant is jus
 
 Open the Studio's **Field** to walk through a world's forest or fly over it, or add one to your own scene with `plantField` ([docs/API.md](docs/API.md#fields)).
 
+## Vines for your own scene
+
+`climbOn(wall, { genome: { family: 'wallvine', seed: 7 }, hit })` plants a vine where you click. It creeps up walls, rocks, pillars and trunks, turns corners, crosses small gaps, hangs where the wall ends, and grows with `setAge`. Eight kinds are made to climb, and any other plant can. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/climb/): tap the ruin. Without three.js, in node or a worker, use `climb()` ([docs/API.md](docs/API.md)).
+
 ## Use it
 
 ```sh
@@ -135,7 +139,7 @@ const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals,
 
 A few more things worth knowing:
 
-- `detail` scales every part. Half of the 839 families stay under the first figure and nine in ten under the second:
+- `detail` scales every part. Half of the 844 families stay under the first figure and nine in ten under the second:
 
   | `detail` | For | Triangles, half / nine in ten | Time to grow, half / nine in ten |
   | --- | --- | --- | --- |
@@ -194,8 +198,10 @@ Have an idea for a strange alien plant? Share it in a [plant idea issue](https:/
 
 The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), a procedural tree library for three.js by SamG-Coder: its species recipes and the way it grows trunks, branches and leaves are the Earth side of every kin family, made alien here. See [docs/KIN.md](docs/KIN.md) for how, and [THIRD_PARTY.md](THIRD_PARTY.md) for its licence.
 
+Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults are grown from generators in [Onyro Tools](https://github.com/Onyro/onyro-tools) by Anthony Kyriazis (MIT), who kindly pointed us to them.
+
 ## Licence
 
 **Plants you make:** you can use the plants, pictures and files you make with AstrobotanyJS in free and commercial projects. Include the [MIT licence](LICENSE) with any plant files you pass on. Credit is optional, but a mention or a link to what you made is always welcome.
 
-**Code:** [MIT](LICENSE). Keep the licence with any copy of the code. Parts derived from ProcThreeTree keep their own MIT notice in [THIRD_PARTY.md](THIRD_PARTY.md), so keep that file too.
+**Code:** [MIT](LICENSE). Keep the licence with any copy of the code. Parts derived from ProcThreeTree and Onyro Tools keep their own MIT notices in [THIRD_PARTY.md](THIRD_PARTY.md), so keep that file too.

@@ -44,6 +44,12 @@ await cp(join(root, 'trailer'), join(out, 'trailer'), { recursive: true, filter:
 await cp(join(root, 'gallery'), join(out, 'gallery'), { recursive: true }); await writeFile(join(out, 'gallery/index.html'), galleryPage()) // every picture, linked to its plant
 await cp(join(root, 'grove'), join(out, 'grove'), { recursive: true, filter: f => !f.endsWith('.js') }); await writeFile(join(out, 'grove/index.html'), (await readFile(join(root, 'grove/index.html'), 'utf8')).replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '')) // meshlets on and off; it grows its plants with the Studio's worker
 await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, outdir: join(out, 'grove'), plugins: [oneThree, plants.page('../studio/')] })
+// Examples people can open from a phone, each bundled whole: they grow their plants on the page.
+for (const name of ['climb']) {
+  const src = await readFile(join(root, `examples/${name}.html`), 'utf8'), code = /<script type="module">([\s\S]*?)<\/script>/.exec(src)[1]
+  await build({ ...common, stdin: { contents: code, resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: [oneThree] })
+  await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
+}
 
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const zip = async f => gzipSync(await readFile(join(out, f))).length / 1024, sum = a => a.reduce((s, x) => s + x, 0), kb = x => `${x.toFixed(0)} KB`

@@ -4,7 +4,7 @@ Short and tested: `npm run pack-check` installs the package somewhere empty and 
 
 ## What it is
 
-A library that grows alien plants from a seed for three.js. No models, textures or animation clips: a genome (small JSON) goes in, a mesh comes out, and the graphics card moves it. 839 families, each with endless species. Plain JavaScript modules, no build step. Units are metres, +Y is up, a plant's foot is at 0.
+A library that grows alien plants from a seed for three.js. No models, textures or animation clips: a genome (small JSON) goes in, a mesh comes out, and the graphics card moves it. 844 families, each with endless species. Plain JavaScript modules, no build step. Units are metres, +Y is up, a plant's foot is at 0.
 
 | Import | Holds | Needs |
 | --- | --- | --- |
