@@ -3,7 +3,7 @@
 // for Blender, Godot, Unity, Unreal Engine and Three.js.
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { grow } from '../index.js' // the index, so the families are registered
+import { grow, lighten } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
 import { bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, engineFiles, unwrapUVs } from '../pipeline/index.js'
 
@@ -304,7 +304,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
 
 /**
  * exportGLB(plant, options) -> Promise<Blob>.
- * plant: mesh data from grow(), or a genome (grown at options.detail, default 0.3).
+ * plant: mesh data from grow(), or a genome (grown at options.detail, default 0.3). triangles: about the most it may have (0: no limit).
  * Modes:
  *   - Default (rig: false, animate: true): seamless morph-target Loop (+ optional Grow clip)
  *   - Skeletal rig (rig: true): SkinnedMesh + bone Skeleton (maxBones: 64) + optional quaternion Wind clip (windClip: true)
@@ -317,6 +317,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
  */
 export async function exportGLB(plant, {
   detail = 0.3,
+  triangles = 0,
   animate = true,
   binary = true,
   budget = 24e6,
@@ -331,7 +332,7 @@ export async function exportGLB(plant, {
   colliders = false,
   ...opts
 } = {}) {
-  const d = plant.position ? plant : grow(plant, { detail })
+  const d = lighten(plant.position ? plant : grow(plant, { detail }), triangles)
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
   const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
   const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength }) : null
@@ -491,10 +492,11 @@ export async function exportSTL(plant, { detail = 0.3, binary = true } = {}) {
 /**
  * exportLODBundle(genomeOrPlant, options) -> Promise<Blob>.
  * Packs multiple LOD levels as GLBs inside a ZIP along with lods.json (screen thresholds & triangle counts),
- * colliders.json and genome.json.
+ * colliders.json and genome.json. triangles: about the most the first level may have; each further one gets a third of the last.
  */
 export async function exportLODBundle(plant, {
   levels = [{ name: 'LOD0', detail: 0.65, screen: 0.35 }, { name: 'LOD1', detail: 0.3, screen: 0.14 }, { name: 'LOD2', detail: 0.1, screen: 0.0 }],
+  triangles = 0,
   rig = false,
   maxBones = 64,
   textures = true,
@@ -508,10 +510,11 @@ export async function exportLODBundle(plant, {
   const stem = safeStem({ genome })
   const entries = []
   const manifest = []
-  let topData = null
+  let topData = null, full = null
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
-    const d = grow(genome, { detail: lv.detail })
+    // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
+    const d = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail }), lv.triangles ?? triangles)
     if (!topData) topData = d
     const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
     const blob = await exportGLB(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders })
@@ -536,6 +539,7 @@ export async function exportLODBundle(plant, {
 export async function exportEngineKit(plant, {
   engine = 'blender',
   detail = 0.45,
+  triangles = 0,
   rig = true,
   maxBones = 64,
   textures = true,
@@ -546,7 +550,7 @@ export async function exportEngineKit(plant, {
   colliders = true,
   lods = false,
 } = {}) {
-  const d = plant.position ? plant : grow(plant, { detail })
+  const d = lighten(plant.position ? plant : grow(plant, { detail }), triangles)
   const stem = safeStem(d)
   const rigData = rig ? buildRig(d, { maxBones }) : null
   const mainBlob = await exportGLB(d, { rig, maxBones, textures, textureSize, normalMap, animate, windClip, colliders })
@@ -558,8 +562,8 @@ export async function exportEngineKit(plant, {
     entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
   }
   if (lods) {
-    const lod1 = grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
-    const lod2 = grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
+    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
+    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip })
     const b2 = await exportGLB(lod2, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })

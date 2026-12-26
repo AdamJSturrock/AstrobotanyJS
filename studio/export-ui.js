@@ -28,6 +28,7 @@ const DETAILS = [
   ['Far', 0.06, 'Far (0.06)'],
 ]
 
+const TRIANGLES = [[0, 'All'], [40000, '40k'], [20000, '20k'], [8000, '8k']]
 const BONE_BUDGETS = [16, 32, 64, 128]
 const TEX_SIZES = [512, 1024, 2048]
 
@@ -42,6 +43,7 @@ const state = {
   textureSize: 1024,
   normalMap: true,
   detail: 'Game',
+  triangles: 0, // about the most the plant may have, 0 all it has
   colliders: true,
   lods: false,
 }
@@ -124,7 +126,7 @@ export function openExportDialog({ genome, meshData, detailName, growNow, stage,
 
       const [exp, d] = await Promise.all([
         import('../src/three/export.js'),
-        t.id === 'lods' ? Promise.resolve(null) : growNow(genome, { detail: detailVal }),
+        t.id === 'lods' ? Promise.resolve(null) : growNow(genome, { detail: detailVal, triangles: state.triangles }),
       ])
 
       const isRig = t.supportsRig && state.motion === 'rig'
@@ -132,6 +134,7 @@ export function openExportDialog({ genome, meshData, detailName, growNow, stage,
       const useTex = t.supportsTex && state.materials === 'pbr'
       const common = {
         detail: detailVal,
+        triangles: state.triangles,
         rig: isRig,
         maxBones: state.maxBones,
         animate: isRig || isMorph,
@@ -213,6 +216,11 @@ export function openExportDialog({ genome, meshData, detailName, growNow, stage,
       t.id !== 'sprites' && t.id !== 'lods' && el('fieldset', { className: 'exp-group' },
         el('legend', { textContent: 'Mesh detail' }),
         radioRow('detail', DETAILS.map(([k, , lbl]) => [k, lbl]), state.detail, v => { state.detail = v; render() }),
+      ),
+
+      t.id !== 'sprites' && el('fieldset', { className: 'exp-group' },
+        el('legend', { textContent: 'Triangles, at most' }),
+        radioRow('triangles', TRIANGLES, state.triangles, v => { state.triangles = v; render() }),
       ),
 
       (t.supportsRig || t.supportsMorph) && el('fieldset', { className: 'exp-group' },

@@ -36,14 +36,14 @@ export class PlantLOD extends THREE.LOD {
 
 /**
  * createLOD(genome, options) -> PlantLOD, a THREE.LOD of one plant. Add it to the scene; the renderer switches levels by itself.
- * options: levels [{ detail, screen }] finest first (LEVELS by default; a level may bring finished mesh data as { data, screen }),
+ * options: levels [{ detail, screen, triangles }] finest first (LEVELS by default; triangles is grow()'s limit, if any; a level may bring finished mesh data as { data, screen }),
  * cull (0: below this share of the view the plant is not drawn at all), hysteresis (0.1).
  * A level that is not at least 15% lighter than the one before it is left out, since it would cost memory and save nothing.
  */
 export function createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1 } = {}) {
   const lod = new PlantLOD(), kept = []
   for (const l of [...levels].sort((a, b) => b.screen - a.screen)) {
-    const d = l.data ?? grow(genome, { detail: l.detail }), last = kept[kept.length - 1]
+    const d = l.data ?? grow(genome, { detail: l.detail, triangles: l.triangles }), last = kept[kept.length - 1]
     if (last && d.triangles > last.d.triangles * 0.85) { last.screen = l.screen; continue }
     kept.push({ d, screen: l.screen })
   }

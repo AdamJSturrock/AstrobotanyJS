@@ -89,13 +89,15 @@ const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 
 ## Growing
 
-### `grow(genome, { detail = 1 }) -> mesh data`
+### `grow(genome, { detail = 1, triangles = 0 }) -> mesh data`
 
 Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms.
 
 ```js
 const d = grow({ family: 'skybell', seed: 3 }, { detail: 0.2 })
 ```
+
+`triangles` sets about the most triangles the plant may have (0: no limit). A plant over it is made lighter by `lighten` below; a plant under it is not touched. For a game, prefer it to a low `detail`: `grow(genome, { detail: 1, triangles: 20000 })`.
 
 The result:
 
@@ -113,6 +115,16 @@ The result:
 | `genome`, `water` | The resolved genome; whether it lives in a current |
 | `lamp` | `{ p, color, power, spread }`: where its light comes from as one lamp, or `null` |
 | `vein`, `body` | Colour of lit veins; `{ c, r, s }` middle, radius and private number of the whole plant |
+
+### `lighten(meshData, triangles) -> mesh data`
+
+The same plant with at most about that many triangles, from the mesh data of any family or hybrid. Small parts nobody sees go first. Then leaves, needles, beads and flowers thin out evenly, and those that stay are drawn larger from the same foot, so the crown keeps its area and outline. Then surfaces get simpler where it shows least. Colour, light and every motion attribute stay, so it sways, grows and glows like the full plant. It costs about as much time as growing the plant. No textures are involved.
+
+```js
+const full = grow(genome), near = lighten(full, 40000), mid = lighten(full, 12000), far = lighten(full, 4000)
+```
+
+It returns the same object if the plant is light enough already. It is a target, not a promise: a shape that cannot be cut further without falling apart (the lattice of a `spongecube`) stays above it.
 
 ### `stock`
 
@@ -194,7 +206,7 @@ const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
 
 Use these with three's `WebGPURenderer`. Plants move by themselves: there is nothing to update each frame.
 
-### `createPlant(genome | meshData, { detail = 1 }) -> THREE.Mesh`
+### `createPlant(genome | meshData, { detail = 1, triangles = 0 }) -> THREE.Mesh`
 
 A plant with up to three material groups (solid, thin, glass) shared by every plant. `mesh.userData.plant` holds its facts (`genome`, `height`, `lamp`, temperament...). Pass mesh data from a worker to skip growing.
 
@@ -287,7 +299,7 @@ world.view.value = VIEWS.Clay
 
 One plant grown at a few details, drawn at the one that suits its size on screen. Every level is a `createPlant` mesh in the shared materials, so it moves, grows and glows the same at any distance. The renderer switches levels by itself.
 
-- `levels`: `[{ detail, screen }]`, finest first. `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
+- `levels`: `[{ detail, screen, triangles }]`, finest first (`triangles` is `grow`'s limit, optional). `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
 - `cull`: below this share of the view the plant is not drawn at all (0 never).
 - `hysteresis`: how far past a threshold the size must go before the level changes, so plants at the edge do not flicker.
 
@@ -424,7 +436,7 @@ const rigged = await exportGLB({ family: 'netwood', seed: 25 }, {
 - `exportFBX(plant, { rig: true, maxBones: 64, textures: true, colliders: true })`: ASCII FBX 7.4 with skeletal rig (`LimbNode` + `Skin` + `Cluster`) and optional PBR texture ZIP.
 - `exportOBJ(plant, { textures: true, textureSize: 1024, colliders: true })`: `.obj` + `.mtl` + baked PBR PNG maps + `colliders.json` ZIP (or standalone `.obj` when `textures: false, zip: false`).
 - `exportPLY(plant, { binary: true })` / `exportSTL(plant, { binary: true })`: binary PLY (with vertex colours) and STL meshes.
-- `exportLODBundle(plant, { levels, rig, textures, colliders })`: ZIP of multi-detail GLBs + `lods.json` + `colliders.json` + `genome.json`.
+- `exportLODBundle(plant, { levels, triangles, rig, textures, colliders })`: ZIP of multi-detail GLBs + `lods.json` + `colliders.json` + `genome.json`. With `triangles`, the first level has at most about that many and each further level a third of the one before, all cut from the same plant.
 - `exportEngineKit(plant, { engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs', rig: true, textures: true, lods: false })`: ready-to-import engine ZIP containing the rigged/textured GLB, optional LODs, `colliders.json`, `genome.json`, and engine-specific import scripts and shaders.
 
 ### Runtime Rig & Contact API (`createPlantRig`, `createRigClip`, `createSkinnedInstances`)
@@ -446,6 +458,7 @@ Runs a loopback HTTP server on `http://127.0.0.1:47832` (`tools/bridge.mjs`) acc
 A GLB that any engine or viewer opens (Blender, Godot, Unity, three.js): one mesh with its colours in the vertices, a material each for flesh, two-sided tissue, clear glass and each colour of the plant's light, and an animation **Loop** that plays the plant's own movement seamlessly. The movement is baked from `pose` into morph targets, one per frame, so it is exact at every frame and plays as blend shapes everywhere.
 
 - `detail` (0.3): used when given a genome.
+- `triangles` (0): about the most triangles the plant may have, as for `grow`. Works on mesh data too.
 - `animate` (true): false writes a still plant.
 - `seconds` (about 6): loop length. It moves to a whole number of heartbeats, and travelling waves and spinning are fitted to it.
 - `frames`: frames in the loop. By default 4 a second and enough to catch every heartbeat, 12 to 48.
