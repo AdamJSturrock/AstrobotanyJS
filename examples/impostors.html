@@ -9,7 +9,7 @@
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000 } canvas { display: block } p { position: fixed; left: 16px; top: 12px; margin: 0; color: #fff; font: 14px/1.5 system-ui, sans-serif; text-shadow: 0 1px 3px #000 } canvas { touch-action: none } button { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151ccc; color: #fff; font: 15px system-ui, sans-serif }</style>
 <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
 </head>
-<body><p id="hud">Growing ten species and taking their pictures...</p><button id="night">Night</button>
+<body><p id="hud">Growing the species and taking their pictures...</p><button id="night">Night</button>
 <script type="module">
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -28,20 +28,20 @@ document.getElementById('night').onclick = turn; addEventListener('keydown', e =
 await new Promise(r => requestAnimationFrame(() => setTimeout(r))) // let the page show that it is growing before the work starts
 
 // Ten species that can be cards: floating, lens and four-dimensional plants cannot. One set of pictures serves near and far alike.
-let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, near = []; let bytes = 0, full = 0, kinds = 0
-for (let i = 0; kinds < 10 && i < 60; i++) {
-  const data = grow(speciesOf(w, 40 + i), { detail: 0.4 }); if (whyNotImpostor(data)) continue
-  const pictures = bakeImpostor(renderer, data), lod = createLOD(data.genome, { levels: [{ data, screen: 0.3 }, { detail: 0.2, screen: 0 }], impostor: { impostor: pictures, screen: 0.15 } }); kinds++; bytes += pictures.bytes
-  for (let j = 0; j < 20; j++) { const copy = j ? lod.clone() : lod, a = rnd() * Math.PI * 2, r = 3 + rnd() * 45; copy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); copy.rotation.y = rnd() * Math.PI * 2; scene.add(copy); near.push(copy) }
-  const places = Array.from({ length: 100 }, () => { const a = rnd() * Math.PI * 2, r = 50 + rnd() * 200, k = 0.8 + rnd() * 0.5; return new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rnd() * Math.PI * 2), new THREE.Vector3(k, k, k)) })
-  scene.add(createImpostorField(pictures, places)); full += data.triangles * 120
-  hud.textContent = `Growing ten species and taking their pictures... ${kinds}`; await new Promise(r => setTimeout(r))
+let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, near = []; const phone = matchMedia('(pointer: coarse)').matches, most = phone ? 5 : 10, spread = phone ? 0.8 : 1, real = phone ? 8 : 20; let bytes = 0, full = 0, kinds = 0 // a phone gets half as many species, tall ones, closer together
+for (let i = 0; kinds < most && i < 60; i++) {
+  const data = grow(speciesOf(w, 40 + i), { detail: 0.4 }); if (whyNotImpostor(data) || phone && data.height < 3) continue
+  const pictures = bakeImpostor(renderer, data), lod = createLOD(data.genome, { levels: [{ data, screen: 0.4 }, { detail: 0.2, screen: 0 }], impostor: { impostor: pictures, screen: phone ? 0.25 : 0.15 } }); kinds++; bytes += pictures.bytes
+  for (let j = 0; j < real; j++) { const copy = j ? lod.clone() : lod, a = rnd() * Math.PI * 2, r = (3 + rnd() * 45) * spread; copy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); copy.rotation.y = rnd() * Math.PI * 2; scene.add(copy); near.push(copy) }
+  const places = Array.from({ length: 100 }, () => { const a = rnd() * Math.PI * 2, r = (50 + rnd() * 200) * spread, k = 0.8 + rnd() * 0.5; return new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rnd() * Math.PI * 2), new THREE.Vector3(k, k, k)) })
+  scene.add(createImpostorField(pictures, places)); full += data.triangles * (100 + real)
+  hud.textContent = `Growing the species and taking their pictures... ${kinds}`; await new Promise(r => setTimeout(r))
 }
 
 let frame = 0
 renderer.setAnimationLoop(() => {
   look.update(); renderer.render(scene, camera)
-  if (frame++ % 15 === 0) { const cards = near.filter(p => p.getCurrentLevel() === p.card).length; hud.textContent = `${near.length + kinds * 100} plants, ${cards + kinds * 100} of them cards. ${(renderer.info.render.triangles / 1e6).toFixed(2)} million triangles drawn (${(full / 1e6).toFixed(1)} million as plants). Pictures: ${Math.round(bytes / 1048576)} MB. N for night.` }
+  if (frame++ % 15 === 0) { const cards = near.filter(p => p.getCurrentLevel() === p.card).length; hud.textContent = `${near.length + kinds * 100} plants, ${cards + kinds * 100} of them cards. ${renderer.info.render.triangles.toLocaleString('en')} triangles drawn (${(full / 1e6).toFixed(1)} million as plants). Pictures: ${Math.round(bytes / 1048576)} MB.` }
 })
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
 </script>

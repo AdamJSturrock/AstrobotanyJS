@@ -27,6 +27,7 @@ The first release.
 - **Better skeletons.** Trees, bushes and corals get bones along their real branches instead of one chain up the middle, and the Wind clip in downloads follows the live plant more closely.
 - **Five families from [Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT): Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults. They grow when asked for by name, so seeds and worlds made before them keep their plants.
 - **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
+- **Flat cards for distant plants** (`bakeImpostor`, `createImpostorField`, and an `impostor` level for `createLOD` and `plantField`), with a page (`/impostors/`).
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
 - **Tests on GitHub** for every push and pull request, on Node 22 and 24.
 

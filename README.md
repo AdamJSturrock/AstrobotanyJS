@@ -108,6 +108,10 @@ Open the Studio's **Field** to walk through a world's forest or fly over it, or 
 
 `climbOn(wall, { genome: { family: 'wallvine', seed: 7 }, hit })` plants a vine where you click. It creeps up walls, rocks, pillars and trunks, turns corners, crosses small gaps, hangs where the wall ends, and grows with `setAge`. Eight kinds are made to climb, and any other plant can. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/climb/): tap the ruin. Without three.js, in node or a worker, use `climb()` ([docs/API.md](docs/API.md)).
 
+## Forests in the distance
+
+Far plants can become flat cards of two triangles, lit by your lights, casting shadows and still glowing at night: `bakeImpostor` with `createImpostorField`, or `createLOD(genome, { impostor: { renderer } })` to fade a plant into its card as it gets small. WebGPU and WebGL 2. [See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/).
+
 ## Use it
 
 ```sh
