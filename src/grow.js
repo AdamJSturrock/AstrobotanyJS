@@ -98,11 +98,12 @@ function lamp(d) {
   return w ? { p: p.map(x => x / w), color: c.map(x => x / w), power: Math.min(1, w * 3 / d.count * 4), spread: d.height } : null
 }
 
-/** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. */
-export function grow(partial, { detail = 1 } = {}) {
+/** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. build(ctx, mesh) replaces the family's body. */
+export function grow(partial, { detail = 1, build = null } = {}) {
   hookPhyllo()
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
-  if (family.build) family.build(ctx, m)
+  if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
+  else if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
   armour(ctx, m)
   const st = ctx.g.stage ?? 0.4, fruitBoost = st > 0.5 && st < 0.72 && !(ctx.g.fruit > 0) ? smooth(0.5, 0.58, st) * (1 - smooth(0.65, 0.72, st)) * 0.55 : 0
