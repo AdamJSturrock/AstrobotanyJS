@@ -50,7 +50,7 @@ Families that grow from physics, pure mathematics, crystal, animal organs, rootl
 import { ALL_GROUPS, familiesFor, hasEarthCousin, searchEarth, tagsOf } from './src/index.js'
 
 familiesFor('boletes')          // ['porecap']
-familiesFor('fungi')            // all 31 fungi, lichen and slime-mould families
+familiesFor('fungi')            // every fungus, lichen and slime-mould family
 tagsOf('blackhole')             // ['event-horizons', 'gravity-lures']
 hasEarthCousin('blackhole')     // false
 searchEarth('alien rose')       // finds the Roses subtype plus any close text matches

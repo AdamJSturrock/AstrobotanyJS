@@ -1,0 +1,50 @@
+# Every push to main and every pull request: install exactly what the lockfile says and run the tests, on both current Nodes.
+# The whole suite is about eleven minutes one test after another, most of it in two files, so those two get machines of
+# their own. "rest" is every other file, found by looking, so a new test file always runs without being listed here.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.part }} (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        part: [grow, stacking, rest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Run the tests
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$PART" = rest ]; then files=$(ls test/*.test.mjs | grep -vE '^test/(grow|stacking)\.test\.mjs$'); else files="test/$PART.test.mjs"; fi
+          node --test --test-concurrency=2 $files
+  package:
+    name: npm package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pack it, install it somewhere empty and run the guide's code
+        run: node tools/pack-check.mjs

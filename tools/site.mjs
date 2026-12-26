@@ -10,7 +10,7 @@ import { build } from 'esbuild'
 import { galleryPage } from './gallery.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), at = process.argv.indexOf('--out'), out = resolve(at > 0 ? process.argv[at + 1] : join(root, 'out/site'))
 await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true })
-for (const f of ['LICENSE', 'README.md']) await cp(join(root, f), join(out, f))
+for (const f of ['LICENSE', 'README.md', 'llms.txt']) await cp(join(root, f), join(out, f))
 await mkdir(join(out, 'docs'), { recursive: true }); await cp(join(root, 'docs/media'), join(out, 'docs/media'), { recursive: true })
 
 // Pictures, styles and data the Studio fetches by name; none of its scripts.

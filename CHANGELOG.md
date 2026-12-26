@@ -1,0 +1,39 @@
+# Changes
+
+Before 1.0 the API may still change between minor versions (0.1 to 0.2). The same genome keeps growing the same plant within a version; when a fix has to change a plant, it is listed here.
+
+## 0.1.0
+
+The first release.
+
+### What it has
+
+- **839 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
+- **New species from old ones**: `evolve` keeps the parts you choose, `vary` nudges the dials, `cross` breeds two. Hybrids spliced from two families, plants from a body-plan grammar, and species grown from a name.
+- **Planets**: eleven named worlds, random ones, or your own numbers. The star, ground, gravity and air decide a world's colours, who lives there, and their shape and pace.
+- **Life on the graphics card**: breathing, beating, swaying, travelling light, touch, footsteps, growing from a sprout, ageing, death and four seasons, with nothing to update each frame. The same laws run in node.
+- **In three.js** (0.187, `WebGPURenderer`, on WebGPU or WebGL 2): single plants, instanced copies, detail levels, planted ground, and on WebGPU fields of millions of plants with nothing stored for each.
+- **Downloads**: GLB and glTF with bones or morph targets, FBX, OBJ, USDZ, PLY, STL, sets of detail levels, and kits for Blender, Godot, Unity, Unreal Engine and three.js. In the browser or in node.
+- **Finding a family by its cousin on Earth**: `searchEarth`, `familiesFor`, `tagsOf`.
+- **The [Studio](https://adamjsturrock.github.io/AstrobotanyJS/)**, for growing, changing, comparing and downloading plants in the browser, on a computer or a phone.
+
+### New in the last days before release
+
+- **Faster growing.** The slowest searches do far less work for the same answer: every family came out byte for byte the same at four levels of detail. Half the families now grow in under 75 ms at full detail and nine in ten in about half a second, measured on a server with two busy cores.
+- **Auto detail in the Studio.** It measures the device, then lowers sharpness, shadows and detail until it runs smoothly, and a badge says which detail is on show. A quick draft stands in while a slow plant grows, the next species is grown ahead, and Far shows the true far copy.
+- **A [gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/)**: every family and every part in pictures, each linked to its plant in the Studio.
+- **Groves** (`createGrove`): many copies of a few plants through three.js's own meshlet pipeline, drawn as instanced copies where a device cannot, with a page (`/grove/`) that measures both ways on yours.
+- **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
+- **Tests on GitHub** for every push and pull request, on Node 22 and 24.
+
+### Fixed
+
+- Some spruces and lattice-barked birches lost parts to broken points, and those spruces could not be exported with bones. **The missing parts are back, so these plants look different now.**
+- The Studio shows the pictures of its parts again.
+- `astrobotanyjs/core` is gone: it pointed at a file that never existed. `astrobotanyjs` is the entry without three.js.
+- The fine veins of X-ray skin cost every plant three extra texture reads for each pixel, even with X-ray off. Now only X-ray plants pay for them, and every pixel looks as it did.
+
+### Known gaps
+
+- Some mixes of dials leave small loose pieces, and so do some young plants and plants in a season. Seven tests report this without failing.
+- `three` 0.187.0 is the version this is tested with. The package accepts 0.180 and later, but older ones are untested.
