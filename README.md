@@ -15,7 +15,7 @@ A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colo
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
-> **Early version.** The API will change before 0.1, and some families are rougher than others.
+> **Early version.** The API may still change before 1.0, and some families are rougher than others. [What changed](CHANGELOG.md).
 
 ## Why
 
@@ -150,6 +150,8 @@ A few more things worth knowing:
 
 Every function and its options are in [docs/API.md](docs/API.md), with examples in [examples/](examples/); the Studio's keys and panels are in [docs/STUDIO.md](docs/STUDIO.md).
 
+Working with an AI coding agent? Point it at [AGENTS.md](AGENTS.md): install, whole working examples and common mistakes, every snippet tested.
+
 ## How it works
 
 ```
@@ -194,4 +196,6 @@ The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Co
 
 ## Licence
 
-[MIT](LICENSE). Code derived from ProcThreeTree keeps its own MIT notice in [THIRD_PARTY.md](THIRD_PARTY.md).
+**Plants you make:** you can use the plants, pictures and files you make with AstrobotanyJS in free and commercial projects. Include the [MIT licence](LICENSE) with any plant files you pass on. Credit is optional, but a mention or a link to what you made is always welcome.
+
+**Code:** [MIT](LICENSE). Keep the licence with any copy of the code. Parts derived from ProcThreeTree keep their own MIT notice in [THIRD_PARTY.md](THIRD_PARTY.md), so keep that file too.
