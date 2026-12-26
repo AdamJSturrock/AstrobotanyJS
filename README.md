@@ -25,13 +25,13 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 <p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
-**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone. It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at.
+**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone. It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at. It loads about 0.7 MB for its first plant, then fetches each family's code the first time you grow it.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
 - **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
 - **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, hybrids, or a whole planet's flora.
 - **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
-- **3D Pipeline & Export Studio:** preview live skeletal rigs (**Bones**) and collision capsules (**Colliders**), then export rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + MTL + baked PBR texture maps (BaseColor, Emissive, ORM, Normal), USDZ, PLY, STL, Multi-LOD bundles, animated sprite sheets, or ready-to-import Engine Kits for **Blender, Godot, Unity, Unreal Engine, and Three.js**. Also includes a local loopback bridge (`npm run bridge`).
+- **3D Pipeline & Export Studio:** preview live skeletal rigs (**Bones**) and collision capsules (**Colliders**), then export rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + MTL + baked PBR texture maps (BaseColor, Emissive, ORM, Normal), USDZ, PLY, STL, Multi-LOD bundles, animated sprite sheets, or ready-to-import Engine Kits for **Blender, Godot, Unity, Unreal Engine, and Three.js**. Every family exports with real branches that bend apart, and the Wind clip is fitted to the plant's own movement. Also includes a local loopback bridge (`npm run bridge`).
 
 ## What it can grow
 
