@@ -28,11 +28,13 @@ The first release.
 - **Five families from [Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT): Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults. They grow when asked for by name, so seeds and worlds made before them keep their plants.
 - **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
 - **Flat cards for distant plants** (`bakeImpostor`, `createImpostorField`, and an `impostor` level for `createLOD` and `plantField`), with a page (`/impostors/`).
+- **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
 - **Tests on GitHub** for every push and pull request, on Node 22 and 24.
 
 ### Fixed
 
+- **Textured downloads were about fifteen times too big**: every GLB and glTF also carried its pictures as text. The files look the same and load faster.
 - Some spruces and lattice-barked birches lost parts to broken points, and those spruces could not be exported with bones. **The missing parts are back, so these plants look different now.**
 - The Studio shows the pictures of its parts again.
 - `astrobotanyjs/core` is gone: it pointed at a file that never existed. `astrobotanyjs` is the entry without three.js.

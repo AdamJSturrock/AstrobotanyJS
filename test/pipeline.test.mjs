@@ -120,6 +120,7 @@ test('exportGLB and exportGLTF support skeletal rigs, UV-baked PBR textures and 
   assert.ok(json.animations?.some(a => a.name === 'Wind'), 'has Wind skeletal animation')
   assert.ok(json.images?.length >= 3, `expected baked PNG images, got ${json.images?.length}`)
   assert.ok(json.materials.some(m => m.pbrMetallicRoughness?.baseColorTexture && m.pbrMetallicRoughness?.metallicRoughnessTexture && m.occlusionTexture && m.normalTexture), 'material references baked PBR textures')
+  assert.ok(JSON.stringify(json.materials).length < 5000, 'the pictures are not written a second time as text')
   assert.ok(json.nodes.some(n => Array.isArray(n.extras?.colliders) && n.extras.colliders.length >= 1), 'colliders embedded in node extras')
 
   // Verify JSON glTF embeds data:image/png URIs too.

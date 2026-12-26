@@ -5,6 +5,7 @@ import { blend } from './core/color.js'
 import { cells, fbm } from './core/noise.js'
 import { paint, PALETTES } from './core/palette.js'
 import { PlantMesh } from './core/mesh.js'
+import { lighten } from './core/budget.js'
 import { FORMS } from './core/skeleton.js'
 import { FAMILIES } from './families/registry.js'
 import { STEMS } from './parts/stems.js'
@@ -98,8 +99,10 @@ function lamp(d) {
   return w ? { p: p.map(x => x / w), color: c.map(x => x / w), power: Math.min(1, w * 3 / d.count * 4), spread: d.height } : null
 }
 
-/** grow(genome, { detail }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field, 0.05 far. build(ctx, mesh) replaces the family's body. */
-export function grow(partial, { detail = 1, build = null } = {}) {
+/** grow(genome, { detail, triangles }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field,
+ *  0.05 far. triangles: about the most it may have, 0 for no limit; a heavier plant is made lighter with its look kept (src/core/budget.js).
+ *  build(ctx, mesh) replaces the family's body. */
+export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) {
   hookPhyllo()
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
   if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
@@ -116,5 +119,5 @@ export function grow(partial, { detail = 1, build = null } = {}) {
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); return Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  const d = m.finish(); return lighten(Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) }), triangles)
 }

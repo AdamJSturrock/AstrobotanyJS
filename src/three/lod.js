@@ -44,7 +44,7 @@ export class PlantLOD extends THREE.LOD {
 
 /**
  * createLOD(genome, options) -> PlantLOD, a THREE.LOD of one plant. Add it to the scene; the renderer switches levels by itself.
- * options: levels [{ detail, screen }] finest first (LEVELS by default; a level may bring finished mesh data as { data, screen }),
+ * options: levels [{ detail, screen, triangles }] finest first (LEVELS by default; triangles is grow()'s limit, if any; a level may bring finished mesh data as { data, screen }),
  * cull (0: below this share of the view the plant is not drawn at all), hysteresis (0.1).
  * impostor: a last level that is one flat card with pictures of the plant (see impostor.js), two triangles. Pass { renderer, screen: 0.08,
  * fade: 0.25, ...bakeImpostor's options } to bake one here, or { impostor, screen, fade } with one baked before; screen is the share of
@@ -59,7 +59,7 @@ export function createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1,
   for (const l of [...levels].sort((a, b) => b.screen - a.screen)) {
     if (above <= flat) break
     above = l.screen
-    const d = l.data ?? grow(genome, { detail: l.detail }), last = kept[kept.length - 1]
+    const d = l.data ?? grow(genome, { detail: l.detail, triangles: l.triangles }), last = kept[kept.length - 1]
     if (last && d.triangles > last.d.triangles * 0.85) { last.screen = l.screen; continue }
     kept.push({ d, screen: l.screen })
   }
