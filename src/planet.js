@@ -9,7 +9,7 @@
 import { Rng } from './core/rng.js'
 import { clamp, mix, smooth } from './core/math.js'
 import { oklch, toHex } from './core/color.js'
-import { FAMILIES } from './families/registry.js'
+import { drawnFrom, FAMILIES } from './families/registry.js'
 import { resolve } from './genome.js'
 import { MATTER } from './parts/matter.js'
 
@@ -139,7 +139,7 @@ function matterOf(p, surface, water, pig, carbon) {
 /** One species of this world, from a seed. Returns a genome (give it to grow or createPlant). */
 export function speciesOf(planet, seed, partial = {}) {
   const w = planet.palettes ? planet : worldOf(planet), r = new Rng(`species:${w.planet.seed}:${seed}`)
-  const family = partial.family ?? (w.families.size ? r.weighted(Object.fromEntries(w.families)) : undefined), base = resolve({ seed, family })
+  const family = partial.family ?? (w.families.size ? r.weighted(drawnFrom(w.families)) : undefined), base = resolve({ seed, family })
   const f = FAMILIES.get(base.family), genes = { ...base.genes }
   for (const k of MATTER) if (!f.genes[k]) genes[k] = 0 // the world decides what its plants are made of, not the seed's draw
   if (f.genes.droop || !f.build) genes.droop = clamp((genes.droop ?? 0) + w.droop, -1, 1)

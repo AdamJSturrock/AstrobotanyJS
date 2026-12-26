@@ -4,7 +4,7 @@
 import { Rng } from './core/rng.js'
 import { clamp, mix } from './core/math.js'
 import { inventPalette, PALETTES } from './core/palette.js'
-import { FAMILIES, GENES } from './families/registry.js'
+import { drawn, FAMILIES, GENES } from './families/registry.js'
 import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
@@ -32,8 +32,7 @@ export const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, bea
 const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fruitKind'])
 
 export function resolve(partial = {}) {
-  const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), ids = [...FAMILIES.keys()]
-  const family = FAMILIES.get(partial.family ?? rng.fork('family').pick(ids)); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${ids.join(', ')}`)
+  const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), family = FAMILIES.get(partial.family ?? rng.fork('family').pick(drawn())); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${[...FAMILIES.keys()].join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
   for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0 }
   if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3) || 0
