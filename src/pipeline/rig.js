@@ -1,8 +1,11 @@
 // Skeletal rigging and skinning for AstrobotanyJS plants.
 // Works in Node and the browser with no three.js dependency: takes mesh data from grow() and produces a
 // glTF-compatible joint hierarchy, inverse bind matrices, 4-bone vertex skinning weights, and looping
-// quaternion wind/idle animation clips.
+// wind clips. The skeleton is the one the generator recorded ('limbs'), else one found in the mesh ('branches', see limbs.js),
+// else a plain spine for blobs and mats ('spine').
 import { CALM, ROLE, rootless } from '../motion.js'
+import { bonesFromPieces } from './limbs.js'
+import { fitWind } from './windfit.js'
 
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -152,7 +155,7 @@ function bonesFromLimbs(d, maxBones, includeRoots) {
   return bones.length > 1 ? bones : null
 }
 
-/** Build an automatic spine + radial-lobe rig from mesh geometry for non-limbed / SDF / bulbous families. */
+/** The last resort, for blobs and mats with no limbs to find: a spine and a few radial lobes. */
 function bonesFromMesh(d, maxBones) {
   const P = d.position, n = d.count, B = d.bind
   const minY = d.min[1], maxY = d.max[1], spanY = Math.max(0.05, maxY - minY)
@@ -260,13 +263,13 @@ function bonesFromMesh(d, maxBones) {
 /**
  * buildRig(meshData, options) -> { bones, skinIndex, skinWeight, inverseBindMatrices, meta }.
  * Generates a glTF-ready bone hierarchy and smooth 4-bone vertex weights for any AstrobotanyJS plant.
- * options: maxBones (64, clamped 4..256), includeRoots (false).
+ * options: maxBones (64, clamped 4..256), includeRoots (false). meta.source says where the bones came from: 'limbs', 'branches' or 'spine'.
  */
 export function buildRig(d, { maxBones = 64, includeRoots = false } = {}) {
   const limit = Math.max(4, Math.min(256, Math.round(maxBones)))
-  const limbBones = bonesFromLimbs(d, limit, includeRoots)
-  const bones = limbBones ?? bonesFromMesh(d, limit)
-  const source = limbBones ? 'limbs' : 'spine'
+  const limbBones = bonesFromLimbs(d, limit, includeRoots), found = limbBones ? null : bonesFromPieces(d, limit, includeRoots)
+  const bones = limbBones ?? found?.bones ?? bonesFromMesh(d, limit)
+  const source = limbBones ? 'limbs' : found ? 'branches' : 'spine'
 
   // Compute local bind positions (identity bind rotation, so worldPos = head and IBM = translate(-head)).
   const inverseBindMatrices = new Float32Array(bones.length * 16)
@@ -282,6 +285,11 @@ export function buildRig(d, { maxBones = 64, includeRoots = false } = {}) {
     inverseBindMatrices[o + 12] = -b.head[0]
     inverseBindMatrices[o + 13] = -b.head[1]
     inverseBindMatrices[o + 14] = -b.head[2]
+  }
+
+  if (found) return {
+    bones, skinIndex: found.skinIndex, skinWeight: found.skinWeight, inverseBindMatrices,
+    meta: { boneCount: bones.length, source, limbs: found.limbs, rootless: found.free, height: Math.max(0.05, d.height || (d.max[1] - d.min[1]) || 1) },
   }
 
   // Build parent/child lookup for smooth collar blending along chains.
@@ -379,6 +387,7 @@ export function buildRig(d, { maxBones = 64, includeRoots = false } = {}) {
 
   for (let i = 0; i < n; i++) {
     const role = roleOf(d, i)
+    if (role === ROLE.FALL) { skinWeight[i * 4] = 1; continue } // litter lies on the ground, though its pivot is the twig it fell from
     const isRootVert = role === ROLE.ROOT
     const isPartVert = R ? R[i * 4 + 3] > 0 : false
     let px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2]
@@ -416,16 +425,25 @@ function eulerToQuat(rx, ry, rz) {
 
 /**
  * bakeRigAnimation(rig, meshData, options) -> { name, duration, tracks }.
- * Generates a seamless looping quaternion clip ("Wind") driving every bone > 0 with phase-lagged sway and breath.
+ * A seamless loop ("Wind") for every bone > 0, fitted to what pose() does with this very plant, so each limb moves in its own time.
+ * tracks: [{ boneIndex, boneName, times, values (quaternions), positions (joint places, with stretch) }].
+ * options: seconds (6), fps (12), strength (1), direction (degrees; unset: as pose() has it), stretch (true: joints also slide, as the
+ * plant's limbs lengthen when they swing; false: bones only turn, which some retargeters want).
  */
-export function bakeRigAnimation(rig, d, { seconds = 6, fps = 12, strength = 1, direction = 0, name = 'Wind' } = {}) {
+export function bakeRigAnimation(rig, d, { seconds = 6, fps = 12, strength = 1, direction, name = 'Wind', stretch = true } = {}) {
   const who = { ...CALM, ...(d?.genome?.genes ?? {}) }
   const dur = Math.max(1, seconds)
   const steps = Math.max(8, Math.round(dur * fps))
   const times = new Float32Array(steps + 1)
   for (let k = 0; k <= steps; k++) times[k] = k * dur / steps
 
-  const rad = direction * Math.PI / 180
+  // With the plant at hand the clip is the plant's own movement; a bare rig, loaded from a file, gets a made-up sway.
+  if (d?.position && d.genome && rig.skinIndex) {
+    const { turns, moves } = fitWind(rig, d, { times, seconds: dur, strength, direction, stretch })
+    return { name, duration: dur, tracks: rig.bones.slice(1).map(b => ({ boneIndex: b.index, boneName: b.name, times, values: turns[b.index], ...(moves ? { positions: moves[b.index] } : {}) })) }
+  }
+
+  const rad = (direction ?? 0) * Math.PI / 180
   const wx = Math.cos(rad), wz = Math.sin(rad)
   // Fit wind harmonics cleanly into the loop duration so t=0 and t=dur match bit-for-bit.
   const freq1 = Math.max(1, Math.round(dur * (0.28 + who.tempo * 0.12))) / dur

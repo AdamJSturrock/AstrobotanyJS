@@ -64,12 +64,14 @@ export function createPlantRig(plant, { detail = 0.5, maxBones = 64, includeRoot
 
 /**
  * createRigClip(rigGroup, options) -> THREE.AnimationClip ("Wind").
- * Playable with THREE.AnimationMixer on a rig from createPlantRig() or a loaded rigged GLB.
+ * Playable with THREE.AnimationMixer on a rig from createPlantRig(), where it follows the plant's own movement limb by limb, or on a
+ * loaded rigged GLB, where it is a plain sway. options: seconds (6), fps (12), strength (1), direction (degrees), stretch (true: joints
+ * slide a little too, as the plant's limbs do; false: turns only).
  */
-export function createRigClip(root, { seconds = 6, fps = 12, strength = 1, direction = 0, name = 'Wind' } = {}) {
+export function createRigClip(root, { seconds = 6, fps = 12, strength = 1, direction, name = 'Wind', stretch } = {}) {
   const rig = root.userData?.rig ?? extractRigFromObject(root)
-  const anim = bakeRigAnimation(rig, root.userData?.meshData ?? null, { seconds, fps, strength, direction, name })
-  const tracks = anim.tracks.map(tr => new THREE.QuaternionKeyframeTrack(`${tr.boneName}.quaternion`, tr.times, tr.values))
+  const anim = bakeRigAnimation(rig, root.userData?.meshData ?? null, { seconds, fps, strength, direction, name, stretch })
+  const tracks = anim.tracks.flatMap(tr => [new THREE.QuaternionKeyframeTrack(`${tr.boneName}.quaternion`, tr.times, tr.values), ...(tr.positions ? [new THREE.VectorKeyframeTrack(`${tr.boneName}.position`, tr.times, tr.positions)] : [])])
   return new THREE.AnimationClip(anim.name, anim.duration, tracks)
 }
 

@@ -407,7 +407,9 @@ import { createPlantRig, createRigClip, createSkinnedInstances, createRigOverlay
 
 A GLB that any engine or viewer opens (Blender, Godot, Unity, Unreal, three.js). Supports three animation modes and two material modes:
 
-- **Skeletal rig (`rig: true`):** builds a glTF `Skin` (`maxBones: 64`, 4-bone normalized vertex weights, inverse bind matrices, `extras.astrobotany` bone metadata) plus an optional looping quaternion **`Wind`** clip (`windClip: true`, `windStrength: 1`).
+- **Skeletal rig (`rig: true`):** builds a glTF `Skin` (`maxBones: 64`, 4-bone normalized vertex weights, inverse bind matrices, `extras.astrobotany` bone metadata) plus an optional looping **`Wind`** clip (`windClip: true`, `windStrength: 1`, `stretch: true`).
+  - *Bones.* Generators that record their own skeleton hand it over. For all other plants the limbs are found in the mesh: every connected piece is followed outward from its foot, the pieces are set on each other where they are rooted, and the limbs that matter most get bones, so branches, blades, arms and hangers bend separately. Blobs and mats without limbs get a plain spine. `rig.meta.source` in the file's extras says which: `'limbs'`, `'branches'` or `'spine'`.
+  - *Wind.* The clip is fitted to `pose()`, the plant's own movement in its own air or water, so each limb keeps its own time. Joints also slide a little, because limbs lengthen as they swing; `stretch: false` keeps to rotations, for retargeting that ignores bone positions. Travelling, tumbling, spinning and turning through the fourth dimension are left out: move the whole object for those.
 - **Morph targets (default, `rig: false`, `animate: true`):** exact non-rigid movement baked from `pose` into morph targets (`Loop`, plus optional `Grow` when `grow > 0`).
 - **Baked PBR textures (`textures: true`):** automatically unwraps non-overlapping UVs and embeds baked PNG maps (`BaseColor+AO`, `Emissive`, `ORM` Roughness/Metallic/AO, and optional tangent-space `Normal` map) at `textureSize` (`512`, `1024`, `2048`).
 - **Collision capsules (`colliders: true`):** embeds trunk and major branch capsule colliders in root `extras.colliders`.
