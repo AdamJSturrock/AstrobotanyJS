@@ -52,7 +52,8 @@ test('copies of a field beat out of step, and each comes back on its own beat', 
   const A = at(0.4), B = at(0.4, 0.33)
   assert.ok(far(A, B) > 2e-3, `two copies, two moments of the beat: ${(far(A, B) * 100).toFixed(2)}%`)
   assert.ok(far(B, at(0.4 + 1 / tempo, 0.33)) < 1e-5, 'one beat later the copy is where it was')
-  assert.ok(/now = varied\(v => world\.time\.add\(v\.x\.mul\(VARY\.seconds\)\), world\.time\)/.test(src), "the shader's copy time, the world's without vary")
+  assert.ok(/ownNow = copy \? world\.time\.add\(copy\.phase\) : varied\(v => world\.time\.add\(v\.x\.mul\(VARY\.seconds\)\), world\.time\)/.test(src), "the shader's copy time: a forest copy's own phase, a field copy's vary, the world's without either")
+  assert.ok(/nowLit = copy \? world\.time\.add\(varying\(copy\.phase\)\) : ownNow, now = nowLit/.test(src), 'and the motion and the light both run on it')
 })
 
 test('molten and frost come from the genome; glass alone gets the bright rim', () => {
@@ -76,11 +77,15 @@ test('the shader builds for plants and fields, reads vary only where a field car
   const plant = createPlant({ family: 'netwood', seed: 300 }, { detail: 0.2 }), I = [new three.Matrix4(), new three.Matrix4().makeTranslation(3, 0, 0)]
   const field = createField(plant.userData.plant.genome, I), varied = createField(plant.userData.plant.genome, I); varied.geometry.setAttribute('vary', new three.InstancedBufferAttribute(new Float32Array([0, 0, 0.5, 0.4]), 2))
   const samples = s => (s.match(/textureSample/g) ?? []).length
+  // X-ray skin reads the detail once more, finer, but only behind a branch on the plant's own dial: other plants never run it.
+  const XRAY = /if \( \( object\.\w+ > 0\.0 \) \) \{[^{}]*textureSample[^{}]*\}/g
   for (const [name, mesh, has] of [['plant', plant, false], ['field', field, false], ['varied field', varied, true]]) {
     const out = compile(mesh)
     for (const [kind, { vertex, fragment }] of Object.entries(out)) {
       assert.equal(/\bvary\b/.test(vertex + fragment), has, `${name} ${kind}: vary ${has ? 'read' : 'left alone'}`)
-      assert.ok(samples(fragment) <= 4, `${name} ${kind}: ${samples(fragment)} texture reads, detail once (three) and the light table (one)`)
+      const always = samples(fragment.replace(XRAY, '')), xray = fragment.match(XRAY) ?? []
+      assert.ok(always <= 4, `${name} ${kind}: ${always} texture reads, detail once (three) and the light table (one)`)
+      assert.equal(xray.length, 1, `${name} ${kind}: one branch for the X-ray veins`); assert.equal(samples(xray[0]), 3, `${name} ${kind}: and it reads the detail once`)
     }
     if (has) assert.ok(out.solid.vertex.includes(VARY.seconds.toFixed(1)), 'the copy runs on its own time')
   }
