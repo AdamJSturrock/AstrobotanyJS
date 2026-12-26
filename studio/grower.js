@@ -1,10 +1,10 @@
 // Grows plants off the main thread. options.cut merges the grown plant into a coarse copy that many points across, as fields do far away.
-import { grow } from '../src/index.js'
-import { simplify } from '../src/ladder.js'
-onmessage = ({ data: { id, genome, options } }) => {
+// In the built site the code for a family is fetched when a plant first needs it (studio/load.js), so an answer may wait on the network.
+import { growWhenLoaded, simplify } from './load.js'
+onmessage = async ({ data: { id, genome, options } }) => {
   try {
-    const t = performance.now(); let d = grow(genome, options)
+    let { d, ms } = await growWhenLoaded(genome, options); const t = performance.now()
     if (options?.cut) d = Object.assign(simplify(d, options.cut), { skeleton: d.skeleton })
-    postMessage({ id, d, ms: performance.now() - t }, [...new Set([d.position.buffer, d.normal.buffer, d.ink.buffer, d.glow.buffer, d.skin.buffer, d.bind.buffer, d.root.buffer, d.ride.buffer, d.rise.buffer, d.index.buffer])])
-  } catch (e) { postMessage({ id, error: String(e.stack ?? e) }) }
+    postMessage({ id, d, ms: ms + performance.now() - t }, [...new Set([d.position.buffer, d.normal.buffer, d.ink.buffer, d.glow.buffer, d.skin.buffer, d.bind.buffer, d.root.buffer, d.ride.buffer, d.rise.buffer, d.index.buffer])])
+  } catch (e) { postMessage({ id, error: e.load ? e.message : String(e.stack ?? e), load: !!e.load }) } // load: the network failed, not the plant
 }

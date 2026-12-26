@@ -47,6 +47,18 @@ npm run dev
 node tools/site.mjs
 ```
 
+### How the built site loads plants
+
+The library is about 1.6 MB zipped, nearly all of it the code that shapes each family, and a visit shows a few families. So `tools/split.mjs` cuts it up while the site is built. The dev server, node and bundlers still import everything, and `grow()` is unchanged.
+
+- `studio/grow-<hash>/table.js` holds what every family is (names, genes, words, which file has its code), for the page and the workers.
+- `core.js` holds what every plant uses, and `studio/load-split.js`, which fetches the rest.
+- One file for each file in `src/families`, one for each file of fruit bodies, and a few shared ones. A worker fetches them when a plant first needs them.
+
+Which files a plant needs is guessed from its genome, but the guess only saves time. Code that is not here yet is a stand-in that notes it was asked for; the plant is then thrown away, the file fetched, and the plant grown again from the start. So a plant is never missing a part. A fetch is tried four times, then the Studio says the plant did not load and the badge under its name tries again.
+
+A new family, part or file needs nothing here: the build runs the library once and reads the registries. It stops with a message when it meets something it cannot split, such as a family with a function other than `build`. Two rules keep that working: register parts in `FORMS`, `STEMS`, `COVERS`, `GROWTHS`, `ROOTS` or `ORGANS`, and do not copy one out of its registry while a file loads. Page code that calls `grow()` itself goes inside `growing()` from `studio/load.js`. `node --test test/split.test.mjs` compares about 120 families, and hybrids, grafts, epibionts and fruit, byte for byte with the whole library.
+
 ## Headless WebGPU browser smoke test
 
 `tools/smoke.mjs` builds the static site (`node tools/site.mjs`), serves it on a local ephemeral port, launches headless Chrome with WebGPU enabled, opens the Review wall for **every registered family** plus **20 hybrids** (spliced chimeras, grammar plants, and named species), waits until every plant has finished growing, and compares per-card pixels against an empty shelf to catch:

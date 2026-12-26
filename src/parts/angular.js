@@ -50,9 +50,17 @@ function press(m, n0, lists, sk, shape) {
 }
 
 const FIELD = new Set(['lattice', 'flesh'])
-for (const [k, f] of Object.entries(STEMS)) STEMS[k] = (ctx, m, sk, ...rest) => {
-  const shape = cut(ctx.g); if (!shape) return f(ctx, m, sk, ...rest)
-  const n0 = m.n, lists = [m.solid, m.veil, m.clear].map(l => [l, l.length]), was = m.angular; m.angular = shape
-  try { f(ctx, m, sk, ...rest) } finally { m.angular = was }
-  if (FIELD.has(k)) press(m, n0, lists, sk, shape)
+const WRAPPED = new WeakSet()
+/** Every stem drawn so far takes the section its genes ask for. Called again when more stems arrive later (studio/load-split.js). */
+export function wrapStems() {
+  for (const [k, f] of Object.entries(STEMS)) {
+    if (WRAPPED.has(f)) continue
+    WRAPPED.add(STEMS[k] = (ctx, m, sk, ...rest) => {
+      const shape = cut(ctx.g); if (!shape) return f(ctx, m, sk, ...rest)
+      const n0 = m.n, lists = [m.solid, m.veil, m.clear].map(l => [l, l.length]), was = m.angular; m.angular = shape
+      try { f(ctx, m, sk, ...rest) } finally { m.angular = was }
+      if (FIELD.has(k)) press(m, n0, lists, sk, shape)
+    })
+  }
 }
+wrapStems()
