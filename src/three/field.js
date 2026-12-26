@@ -23,6 +23,7 @@ import {
 import { BLOCK, LEVELS, STRAY, OPEN, STANDS, LUMP_X, LUMP_Z, hashCpu, lumpyCpu, standCpu, fieldLayout } from '../ladder.js'
 import { facts, toGeometry } from './plant.js'
 import { farMaterial, plantMaterial } from './material.js'
+import { impostorMaterial } from './impostor.js'
 
 export { BLOCK, LEVELS, hashCpu, lumpyCpu, standCpu }
 /** Projected plant height, in pixels, at which each finer level takes over. */
@@ -53,8 +54,10 @@ export const stand = cell => smoothstep(OPEN[0], OPEN[1], lumpy(cell, 64, 11).mu
  *             coverCpu (cx, cz) => the same on the CPU, for plantAt(); `standCpu` goes with `stand`.
  *   reach     { near, far } metres from the eye: plants nearer or further are not drawn. merge: false draws every plant.
  *   seed      a different seed lays out a different field.
+ *   impostors one entry per ladder, in order: what bakeImpostor made of it, or null. Its two middle levels (from levelPx[1] down to
+ *             levelPx[3]) are then cards of two triangles in place of the coarse copy and the hull. The field does not dispose them.
  */
-export function plantField(renderer, { species, cells = [4096, 4096], spacing = 6, centre = [0, 0], ground = null, slope = null, slopeTilt = 0.4, cover = stand, coverCpu = standCpu, reach = {}, merge = true, seed = 1, levelPx = LEVEL_PX } = {}) {
+export function plantField(renderer, { species, cells = [4096, 4096], spacing = 6, centre = [0, 0], ground = null, slope = null, slopeTilt = 0.4, cover = stand, coverCpu = standCpu, reach = {}, merge = true, seed = 1, levelPx = LEVEL_PX, impostors = [] } = {}) {
   const { W, D, ladders, shareOf, total, salt, upper, corner, plantAt, cellAt } = fieldLayout({ species, cells, spacing, centre, coverCpu, seed })
   const LISTS = ladders.length * LEVELS, COUNTERS = { inView: LISTS, work: LISTS + 1, blocks: LISTS + 2, count: LISTS + 3 }
   // Sizes, for culling and for how far blocks merge: a plant grows 0.8 to 1.2 times its ladder's size.
@@ -213,10 +216,10 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
     return { matrix, phase: p.phase, age: p.age, touch }
   }
   const materials = { near: ['solid', 'thin', 'glass'].map(k => plantMaterial(k, false, copyOf(false))), far: farMaterial(copyOf(false)), merged: farMaterial(copyOf(true)) }
-  const geometries = []
+  const geometries = [], cards = ladders.map((_, i) => impostors[i] ? impostorMaterial(impostors[i], copyOf(false)) : null)
   ladders.forEach((l, i) => l.levels.forEach((d, level) => {
-    const list = i * LEVELS + level, g = toGeometry(d); geometries.push(g)
-    const draws = level < 2 ? g.groups.map(q => ({ start: q.start, count: q.count, material: materials.near[q.materialIndex] })) : [{ start: 0, count: g.index.count, material: level === 4 ? materials.merged : materials.far }]
+    const card = level === 2 || level === 3 ? cards[i] : null, list = i * LEVELS + level, g = card ? impostors[i].geometry : toGeometry(d); if (!card) geometries.push(g)
+    const draws = card ? [{ start: 0, count: g.index.count, material: card }] : level < 2 ? g.groups.map(q => ({ start: q.start, count: q.count, material: materials.near[q.materialIndex] })) : [{ start: 0, count: g.index.count, material: level === 4 ? materials.merged : materials.far }]
     for (const draw of draws) {
       const part = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) part.setAttribute(k, a)
       part.setIndex(g.index); part.boundingSphere = g.boundingSphere; part.boundingBox = g.boundingBox
@@ -313,7 +316,7 @@ export function plantField(renderer, { species, cells = [4096, 4096], spacing = 
     },
     dispose() {
       group.removeFromParent(); for (const m of group.children) m.geometry.dispose(); for (const g of geometries) g.dispose()
-      for (const m of [...materials.near, materials.far, materials.merged]) m.dispose()
+      for (const m of [...materials.near, materials.far, materials.merged, ...cards]) m?.dispose()
       for (const n of [reset, blocksPass, aim, plantsPass, finish, everyPass]) n?.dispose?.()
     },
   }
