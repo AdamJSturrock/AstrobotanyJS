@@ -281,7 +281,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
     root.updateMatrixWorld(true)
     mesh.bind(skeleton)
     if (rigAnim) {
-      const tracks = rigAnim.tracks.map(tr => new THREE.QuaternionKeyframeTrack(`${tr.boneName}.quaternion`, tr.times, tr.values))
+      const tracks = rigAnim.tracks.flatMap(tr => [new THREE.QuaternionKeyframeTrack(`${tr.boneName}.quaternion`, tr.times, tr.values), ...(tr.positions ? [new THREE.VectorKeyframeTrack(`${tr.boneName}.position`, tr.times, tr.positions)] : [])])
       clips.push(new THREE.AnimationClip(rigAnim.name, rigAnim.duration, tracks))
     }
   } else {
@@ -307,7 +307,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
  * plant: mesh data from grow(), or a genome (grown at options.detail, default 0.3).
  * Modes:
  *   - Default (rig: false, animate: true): seamless morph-target Loop (+ optional Grow clip)
- *   - Skeletal rig (rig: true): SkinnedMesh + bone Skeleton (maxBones: 64) + optional quaternion Wind clip (windClip: true)
+ *   - Skeletal rig (rig: true): SkinnedMesh + bone Skeleton (maxBones: 64) + optional Wind clip (windClip: true; stretch: false for rotations only)
  *   - Static (rig: false, animate: false): static rest mesh
  * Materials:
  *   - textures: false (default): vertex colours + material groups
@@ -334,7 +334,7 @@ export async function exportGLB(plant, {
   const d = plant.position ? plant : grow(plant, { detail })
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
   const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
-  const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength }) : null
+  const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
   const baked = !rig && animate ? bakeLoop(d, { ...opts, normals, most: Math.max(8, Math.floor(budget / (d.count * 12 * (normals ? 2 : 1)))) }) : null
   const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
   const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
