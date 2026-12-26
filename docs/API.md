@@ -19,6 +19,7 @@ Until the package is on npm, import the files under `src/` directly; [index.html
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
+- [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
@@ -283,12 +284,13 @@ world.view.value = VIEWS.Clay
 
 ## Level of detail
 
-### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1 }) -> PlantLOD`
+### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor }) -> PlantLOD`
 
 One plant grown at a few details, drawn at the one that suits its size on screen. Every level is a `createPlant` mesh in the shared materials, so it moves, grows and glows the same at any distance. The renderer switches levels by itself.
 
 - `levels`: `[{ detail, screen }]`, finest first. `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
 - `cull`: below this share of the view the plant is not drawn at all (0 never).
+- `impostor`: a last level that is one flat card with pictures of the plant (see [Impostors](#impostors)). `{ renderer, screen: 0.08, fade: 0.25, ...bake options }` bakes one, `{ impostor, screen, fade }` uses one baked before. The card takes over below `screen` and fades in over the mesh from a `fade` share above it. Off unless you ask. While the plant is younger than 1 it stays a mesh. `lod.impostor.dispose()` frees the pictures.
 - `hysteresis`: how far past a threshold the size must go before the level changes, so plants at the edge do not flicker.
 
 ```js
@@ -302,6 +304,36 @@ A `THREE.LOD` that chooses by size on screen, so it holds for any field of view,
 ### `LEVELS`
 
 The default levels: details 0.5, 0.2 and 0.06, used above a quarter, above 8% and below that of the view's height.
+
+## Impostors
+
+A far plant drawn as one flat card, two triangles, showing pictures of it taken from all round. The pictures hold colour, surface direction, depth, roughness and the plant's own light, so cards are lit by your lights, cast and take shadows, sort against other things by their true depth, glow at night and lean with the wind. They work on both backends of `WebGPURenderer`.
+
+### `bakeImpostor(renderer, plant, options) -> impostor`
+
+Takes the pictures. `plant` is mesh data from `grow()`, a mesh from `createPlant`, or a genome. The renderer must be ready (`await renderer.init()`) and not in the middle of drawing a frame. It takes the plant grown, at rest and in the season it is now, so bake again after `setSeason`. Floating, wandering, spinning, lens and four-dimensional plants throw with the reason; `whyNotImpostor(meshData)` tells you first, or returns null.
+
+- `views` (8) and `tile` (96): pictures along each side of the atlas, and pixels along each picture. The atlas takes about `16 * (views * tile) ** 2` bytes: 9 MB as it comes. More views follow a turn better; bigger tiles suit cards that start larger on screen.
+- `supersample` (3): samples along each pixel's side while baking.
+- `blend` (3): how many of the nearest pictures are mixed. 1 reads a third as much but jumps as you turn.
+- `edges` (`'dither'`): cuts outlines and glass with a fine pattern, so cards need no sorting. `'blend'` is smooth and shows glass best, but its copies must be drawn far to near: use it for lone plants and `createLOD`, not for fields.
+- `depth` (true): sorts each pixel by the plant's surface. false uses the flat card, which is cheaper on phones but wrong where plants stand in one another or the ground is seen from above.
+- `detail` (0.5): how finely to grow a genome.
+
+`impostorOptions(options)` checks them and adds `size`, `bytes` and `scratch` (used only while baking). The impostor has `textures`, `material`, `geometry`, `bytes`, `ms` (time the page itself was held up) and `dispose()`.
+
+### `createImpostorField(impostor, matrices) -> THREE.InstancedMesh`
+
+Many cards in one draw call, with the same matrices `createField` takes. `createImpostor(impostor)` makes a single one.
+
+```js
+const data = grow(genome, { detail: 0.4 }), pictures = bakeImpostor(renderer, data)
+scene.add(createField(data, nearPlaces), createImpostorField(pictures, farPlaces))
+```
+
+What a card cannot do: grow, flinch at a touch, or show light travelling (it shines at the plant's average, and a throbbing plant still beats). From below it shows the view from the side.
+
+`plantField(renderer, { impostors })` takes one impostor (or null) per ladder and draws its two middle levels as cards.
 
 ## Forests
 
@@ -492,6 +524,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/planet-field.html](../examples/planet-field.html): a planet's flora with `plantWorld`, under its own sky.
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
+- [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.

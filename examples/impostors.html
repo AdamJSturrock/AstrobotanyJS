@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve hundred alien plants, mostly cards</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/impostors.html
+     Drag to look round, scroll to move in and out. The plants near the middle are real until they are small, then fade into flat
+     cards; the thousand behind them are always cards. N turns day to night: the pictures keep the plants' own light. -->
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000 } canvas { display: block } p { position: fixed; left: 16px; top: 12px; margin: 0; color: #fff; font: 14px/1.5 system-ui, sans-serif; text-shadow: 0 1px 3px #000 }</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body><p id="hud">Growing ten species and taking their pictures...</p>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { bakeImpostor, createImpostorField, createLOD, grow, PLANETS, speciesOf, whyNotImpostor, worldOf } from '../src/three/index.js'
+
+const hud = document.getElementById('hud'), w = worldOf(PLANETS['Second Earth'])
+const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init()
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 600), look = new OrbitControls(camera, renderer.domElement)
+camera.position.set(0, 9, 34); look.target.set(0, 3, 0); look.maxPolarAngle = 1.5; look.maxDistance = 160; look.enableDamping = true; look.autoRotate = true; look.autoRotateSpeed = 0.5
+const sun = new THREE.DirectionalLight('#fff4e0', 3), sky = new THREE.HemisphereLight(w.sky, w.ground, 1.3); sun.position.set(-30, 40, 20); scene.add(sun, sky)
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: w.ground, roughness: 0.95 })))
+let night = false; const dress = () => { const c = new THREE.Color(night ? '#05070d' : w.sky); scene.background = c; scene.fog = new THREE.Fog(c, 80, 420); sun.intensity = night ? 0.3 : 3; sky.intensity = night ? 0.25 : 1.3 }; dress()
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n') { night = !night; dress() } })
+await new Promise(r => requestAnimationFrame(() => setTimeout(r))) // let the page show that it is growing before the work starts
+
+// Ten species that can be cards: floating, lens and four-dimensional plants cannot. One set of pictures serves near and far alike.
+let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, near = []; let bytes = 0, full = 0, kinds = 0
+for (let i = 0; kinds < 10 && i < 60; i++) {
+  const data = grow(speciesOf(w, 40 + i), { detail: 0.4 }); if (whyNotImpostor(data)) continue
+  const pictures = bakeImpostor(renderer, data), lod = createLOD(data.genome, { levels: [{ data, screen: 0.3 }, { detail: 0.2, screen: 0 }], impostor: { impostor: pictures, screen: 0.15 } }); kinds++; bytes += pictures.bytes
+  for (let j = 0; j < 20; j++) { const copy = j ? lod.clone() : lod, a = rnd() * Math.PI * 2, r = 3 + rnd() * 45; copy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); copy.rotation.y = rnd() * Math.PI * 2; scene.add(copy); near.push(copy) }
+  const places = Array.from({ length: 100 }, () => { const a = rnd() * Math.PI * 2, r = 50 + rnd() * 200, k = 0.8 + rnd() * 0.5; return new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rnd() * Math.PI * 2), new THREE.Vector3(k, k, k)) })
+  scene.add(createImpostorField(pictures, places)); full += data.triangles * 120
+  hud.textContent = `Growing ten species and taking their pictures... ${kinds}`; await new Promise(r => setTimeout(r))
+}
+
+let frame = 0
+renderer.setAnimationLoop(() => {
+  look.update(); renderer.render(scene, camera)
+  if (frame++ % 15 === 0) { const cards = near.filter(p => p.getCurrentLevel() === p.card).length; hud.textContent = `${near.length + kinds * 100} plants, ${cards + kinds * 100} of them cards. ${(renderer.info.render.triangles / 1e6).toFixed(2)} million triangles drawn (${(full / 1e6).toFixed(1)} million as plants). Pictures: ${Math.round(bytes / 1048576)} MB. N for night.` }
+})
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
+</script>
+</body>
+</html>
