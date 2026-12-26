@@ -11,11 +11,11 @@
 
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **839 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **844 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
-> **Early version.** The API will change before 0.1, and some families are rougher than others.
+> **Early version.** The API may still change before 1.0, and some families are rougher than others. [What changed](CHANGELOG.md).
 
 ## Why
 
@@ -25,21 +25,21 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 <p align="center"><img src="docs/media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="docs/media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
-**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone. It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at.
+**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone. It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at. It loads about 0.7 MB for its first plant, then fetches each family's code the first time you grow it.
 
 - **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
 - **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
 - **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, hybrids, or a whole planet's flora.
 - **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
-- **3D Pipeline & Export Studio:** preview live skeletal rigs (**Bones**) and collision capsules (**Colliders**), then export rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + MTL + baked PBR texture maps (BaseColor, Emissive, ORM, Normal), USDZ, PLY, STL, Multi-LOD bundles, animated sprite sheets, or ready-to-import Engine Kits for **Blender, Godot, Unity, Unreal Engine, and Three.js**. Also includes a local loopback bridge (`npm run bridge`).
+- **3D Pipeline & Export Studio:** preview live skeletal rigs (**Bones**) and collision capsules (**Colliders**), then export rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + MTL + baked PBR texture maps (BaseColor, Emissive, ORM, Normal), USDZ, PLY, STL, Multi-LOD bundles, animated sprite sheets, or ready-to-import Engine Kits for **Blender, Godot, Unity, Unreal Engine, and Three.js**. Every family exports with real branches that bend apart, and the Wind clip is fitted to the plant's own movement. Also includes a local loopback bridge (`npm run bridge`).
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 839 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 844 families, one picture each"></p>
 
 <p align="center"><strong><a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Browse the gallery</a></strong>: every family and every part in pictures. Pick one to open it in the Studio.</p>
 
-By the Earth plants they answer to: 195 trees, 134 flowers, 84 mushrooms and fungi, 66 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more (some count under two). 157 answer to nothing on Earth. A few of the kinds:
+By the Earth plants they answer to: 196 trees, 134 flowers, 84 mushrooms and fungi, 71 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more (some count under two). 157 answer to nothing on Earth. A few of the kinds:
 
 | Kind | Some of its families |
 | --- | --- |
@@ -104,6 +104,14 @@ A world's plants can cover the ground to the horizon. In a field, a plant is jus
 
 Open the Studio's **Field** to walk through a world's forest or fly over it, or add one to your own scene with `plantField` ([docs/API.md](docs/API.md#fields)).
 
+## Vines for your own scene
+
+`climbOn(wall, { genome: { family: 'wallvine', seed: 7 }, hit })` plants a vine where you click. It creeps up walls, rocks, pillars and trunks, turns corners, crosses small gaps, hangs where the wall ends, and grows with `setAge`. Eight kinds are made to climb, and any other plant can. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/climb/): tap the ruin. Without three.js, in node or a worker, use `climb()` ([docs/API.md](docs/API.md)).
+
+## Forests in the distance
+
+Far plants can become flat cards of two triangles, lit by your lights, casting shadows and still glowing at night: `bakeImpostor` with `createImpostorField`, or `createLOD(genome, { impostor: { renderer } })` to fade a plant into its card as it gets small. WebGPU and WebGL 2. [See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/).
+
 ## Use it
 
 ```sh
@@ -135,7 +143,7 @@ const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals,
 
 A few more things worth knowing:
 
-- `detail` scales every part. Half of the 839 families stay under the first figure and nine in ten under the second:
+- `detail` scales every part. Half of the 844 families stay under the first figure and nine in ten under the second:
 
   | `detail` | For | Triangles, half / nine in ten | Time to grow, half / nine in ten |
   | --- | --- | --- | --- |
@@ -149,6 +157,8 @@ A few more things worth knowing:
 - `createField(genome, matrices)` plants many of one species in one draw call; `plantField` covers whole worlds, millions of plants with nothing stored per plant.
 
 Every function and its options are in [docs/API.md](docs/API.md), with examples in [examples/](examples/); the Studio's keys and panels are in [docs/STUDIO.md](docs/STUDIO.md).
+
+Working with an AI coding agent? Point it at [AGENTS.md](AGENTS.md): install, whole working examples and common mistakes, every snippet tested.
 
 ## How it works
 
@@ -192,6 +202,10 @@ Have an idea for a strange alien plant? Share it in a [plant idea issue](https:/
 
 The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), a procedural tree library for three.js by SamG-Coder: its species recipes and the way it grows trunks, branches and leaves are the Earth side of every kin family, made alien here. See [docs/KIN.md](docs/KIN.md) for how, and [THIRD_PARTY.md](THIRD_PARTY.md) for its licence.
 
+Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults are grown from generators in [Onyro Tools](https://github.com/Onyro/onyro-tools) by Anthony Kyriazis (MIT), who kindly pointed us to them.
+
 ## Licence
 
-[MIT](LICENSE). Code derived from ProcThreeTree keeps its own MIT notice in [THIRD_PARTY.md](THIRD_PARTY.md).
+**Plants you make:** you can use the plants, pictures and files you make with AstrobotanyJS in free and commercial projects. Include the [MIT licence](LICENSE) with any plant files you pass on. Credit is optional, but a mention or a link to what you made is always welcome.
+
+**Code:** [MIT](LICENSE). Keep the licence with any copy of the code. Parts derived from ProcThreeTree and Onyro Tools keep their own MIT notices in [THIRD_PARTY.md](THIRD_PARTY.md), so keep that file too.

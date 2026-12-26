@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien vines on a ruin</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/climb.html
+     Tap the wall, the rock, the pillar, the tree or the ground beside them: a vine of the chosen kind creeps up from there.
+     ?plant=wallvine,1.2,0.1,0.3;gutvine,… plants some at the start (kind, x, y, z), ?grown=1 skips their growing, ?night=1 starts at night. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font: 15px/1.4 system-ui, sans-serif } canvas { display: block; touch-action: none }
+p { position: fixed; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); margin: 0; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none }
+nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap }
+label { color: #fff; text-shadow: 0 1px 3px #000 } select, button { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151ccc; color: #fff } button:active { background: #2b3644 }
+@media (max-width: 480px) { nav { gap: 6px; flex-wrap: nowrap } label { display: none } select, button { padding: 0 10px; font-size: 14px } }
+</style>
+</head>
+<body>
+<p id="hud">Building the ruin…</p>
+<nav><label for="kind">Vine</label><select id="kind"></select><button id="other">New kind</button><button id="night">Night</button><button id="clear">Clear</button></nav>
+<script type="module" src="climb.js"></script>
+</body>
+</html>

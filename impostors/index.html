@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve hundred alien plants, mostly cards</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/impostors.html
+     Drag to look round, scroll to move in and out. The plants near the middle are real until they are small, then fade into flat
+     cards; the thousand behind them are always cards. N or the button turns day to night: the pictures keep the plants' own light. -->
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000 } canvas { display: block } p { position: fixed; left: 16px; top: 12px; margin: 0; color: #fff; font: 14px/1.5 system-ui, sans-serif; text-shadow: 0 1px 3px #000 } canvas { touch-action: none } button { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151ccc; color: #fff; font: 15px system-ui, sans-serif }</style>
+</head>
+<body><p id="hud">Growing the species and taking their pictures...</p><button id="night">Night</button>
+<script type="module" src="impostors.js"></script>
+</body>
+</html>

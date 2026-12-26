@@ -1,0 +1,32 @@
+# AstrobotanyJS
+
+> Alien plants for three.js, grown from a seed: 844 families of trees, corals, flowers, grasses, mushrooms and stranger things that breathe, sway and glow by themselves. Plain JavaScript modules, MIT licence, no models or textures to download.
+
+Made for games, films, toys and web pages set on other worlds. A genome (a small JSON object such as `{ "family": "netwood", "seed": 25 }`) becomes a mesh; the same genome always grows the same plant. Draws with three.js 0.187's `WebGPURenderer`, on WebGPU or WebGL 2. The core has no dependencies and also runs in node and in workers.
+
+    npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS
+
+    import { createPlant, PLANETS, speciesOf, worldOf } from 'astrobotanyjs/three/index'
+    scene.add(createPlant({ family: 'netwood', seed: 25 }, { detail: 0.5 }))
+    scene.add(createPlant(speciesOf(worldOf(PLANETS['Ice moon']), 7), { detail: 0.5 }))
+
+If you write code with it, read the guide for agents first: it has a whole working page, fields, GLB export from node, finding a family by its Earth cousin, reading a Studio link, and the mistakes people make.
+
+## Docs
+
+- [Guide for AI agents](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/AGENTS.md): short, every snippet tested
+- [API](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/API.md): every function and option
+- [README](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/README.md): what it grows and how it works
+- [How plants are built](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/CONTRACTS.md): for writing a new family
+- [Earth's plants, answered](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/EARTH.md): which family answers to which Earth plant
+
+## Try it
+
+- [The Studio](https://adamjsturrock.github.io/AstrobotanyJS/): grow, change, compare and download plants in the browser. A plant's link holds its whole genome after `#g=`
+- [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/): a picture of every family and part
+
+## Optional
+
+- [Changes](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/CHANGELOG.md)
+- [Licence](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/LICENSE) and [third-party notices](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/THIRD_PARTY.md)
+- [Source](https://github.com/AdamJSturrock/AstrobotanyJS)
