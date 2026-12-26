@@ -14,6 +14,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
 - [Growing](#growing): `grow`, `stock`
+- [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
@@ -89,9 +90,9 @@ const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 
 ## Growing
 
-### `grow(genome, { detail = 1 }) -> mesh data`
+### `grow(genome, { detail = 1, build }) -> mesh data`
 
-Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms.
+Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms. `build(ctx, mesh)` draws a body of your own in the species' colours, skin and temperament, in place of the family's (`climb` uses it).
 
 ```js
 const d = grow({ family: 'skybell', seed: 3 }, { detail: 0.2 })
@@ -121,6 +122,39 @@ The stock build steps, for a family's own `build(ctx, mesh)`: `stock.skeleton(ct
 ```js
 defineFamily({ id: 'mine', name: 'Mine', habitat: 'meadow', build(ctx, m) { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.heads(ctx, m, sk) } })
 ```
+
+## Climbing
+
+Vines that creep up what is already in your scene: walls, rocks, pillars, trunks. They follow corners and curves, reach across small gaps, come out from under ledges and hang where the surface ends. They are plants like any other: they sway, glow, flinch, export, and grow up the wall with `setAge`.
+
+### `climbOn(object, options) -> THREE.Mesh | PlantLOD | null`
+
+From `astrobotanyjs/three/index`. `object` is a mesh, a group or the whole scene; the vine comes back in place, in world space, for you to add to the scene. `null` means nothing was within reach of the foot.
+
+- `genome`: as for `createPlant`. `CLIMBERS` lists the families made to climb: `wallvine`, `ruinvine`, `skyvine`, `spicepepper`, `crophops`, `spicevanilla`, `gutvine`, `netvine`. Any other plant climbs too, in its own colours, with its own heads as flowers.
+- `foot`: where it stands, `Vector3` or `[x, y, z]`, on the surface or on the ground beside it. Or `hit`: what a `Raycaster` returned, which also says which side was clicked.
+- `height` (3), `spread` (0.7 of the height): how far up and how far across, metres.
+- `seed`: another vine of the same species. `detail` (0.5): 1, 0.5, 0.2 or 0.05; the stems run the same way at each.
+- `lod` (false): `true` gives a `PlantLOD` of three copies.
+
+```js
+const hit = raycaster.intersectObject(ruin)[0], vine = climbOn(ruin, { genome: { family: 'wallvine', seed: 7 }, hit, height: 2.6 })
+if (vine) { scene.add(vine); setAge(vine, 0) }
+```
+
+Of our own plants only the bark counts, and vines already planted are left out. The sorted triangles are kept per object until something in it moves; after changing a geometry in place, call `forgetSurface(object)`. A vine does not follow what it climbs: use `object.attach(vine)` if that moves. On a tree it does not follow the trunk's own sway, which is slight near the ground. `surfaceOf(object)` gives the triangles `climb` takes.
+
+### `climb(genome, surface, options) -> mesh data | null`
+
+The same without three.js, for node and workers. `surface` is `{ position, index, matrix }` in world space, a list of them, or a `climbSurface(...)` made once and shared by many vines. Options: `foot`, `normal` (the way the surface faces there), `height`, `spread`, `seed`, `detail`. The mesh data stands with its foot at the origin, so place the mesh at `data.climb.foot`; `data.climb.stems` holds each stem's `points`, `radius` and `held` (1 where it holds the surface, 0 where it is free).
+
+```js
+const S = climbSurface({ position, index }), data = climb({ family: 'crophops', seed: 3 }, S, { foot: [0, 0, 0], height: 2.5, detail: 0.5 })
+```
+
+### `climbSurface(parts, { near, reach }) -> surface`, `barkOf(meshData) -> { position, index }`
+
+`surface.nearest(p, far)`, `surface.ray(from, direction, far)`, `surface.clear(a, b)` and `surface.inside(p)` answer about the triangles. `inside` needs closed bodies that face outwards. `barkOf` picks the stems and roots out of a grown plant, so that a vine can climb it.
 
 ## Motion
 
@@ -494,6 +528,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/planet-field.html](../examples/planet-field.html): a planet's flora with `plantWorld`, under its own sky.
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
+- [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
