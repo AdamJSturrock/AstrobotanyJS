@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/families.jpg" alt="A sheet of alien plant families"></p>
+
 AstrobotanyJS organises its alien plant families along a plain-English map of what grows on Earth — the everyday names people actually ask for (`mushroom`, `bolete`, `oak`, `fern`, `orchid`, `kelp`, `pumpkin`, `cactus`) — alongside six alien-only ideas with no Earth botanical twin.
 
 The map lives in code:
