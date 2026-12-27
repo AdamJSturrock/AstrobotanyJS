@@ -1,0 +1,65 @@
+// The things in a world you walk towards: stone arches, islands in the air, spires. Plain meshes in the ground's own materials:
+// each vertex says how much it is rock, green, sand and snow (ground) and how wet, trodden, cracked and shaded it is (extra), as the land's chunks do.
+import { Rng } from '../core/rng.js'
+import { clamp, mix, smooth, TAU } from '../core/math.js'
+import { fbm } from '../core/noise.js'
+
+/** Collects rings of points into a mesh with smooth normals. */
+class Shell {
+  constructor() { this.p = []; this.g = []; this.e = []; this.i = [] }
+  add(x, y, z, ground, extra = [0, 0, 0, 1]) { this.p.push(x, y, z); this.g.push(...ground); this.e.push(...extra); return this.p.length / 3 - 1 }
+  skin(rings, sides) { for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) { const a = j * (sides + 1) + i, b = a + 1, c = a + sides + 1, d = c + 1; this.i.push(a, b, c, b, d, c) } }
+  done(sides) {
+    const P = new Float32Array(this.p), I = new Uint32Array(this.i), n = P.length / 3, N = new Float32Array(P.length)
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z } }
+    if (sides) for (let k = 0; k < n; k += sides + 1) for (let c = 0; c < 3; c++) N[k * 3 + c] = N[(k + sides) * 3 + c] = N[k * 3 + c] + N[(k + sides) * 3 + c] // the seam
+    for (let k = 0; k < n; k++) { const l = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[k * 3 + c] /= l }
+    const u8 = a => Uint8Array.from(a, v => Math.round(clamp(v) * 255)); return { position: P, normal: N, ground: u8(this.g), extra: u8(this.e), index: I, triangles: I.length / 3 }
+  }
+}
+
+/** A stone arch from foot to foot, in world coordinates. a, b: [x, y, z]; h: how high its middle stands over them. */
+export function archMesh(a, b, h, thick, { seed = 1, green = 0.5, snow = 0, crack = 0 } = {}) {
+  const m = new Shell(), rings = 60, sides = 22, r = new Rng('arch:' + seed), o = r.range(0, 90), dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, bow = L * r.range(-0.14, 0.14), peak = r.range(0.4, 0.6)
+  for (let j = 0; j <= rings; j++) {
+    const t = j / rings, w = t < peak ? t / peak * 0.5 : 0.5 + (t - peak) / (1 - peak) * 0.5, up = Math.sin(w * Math.PI) ** 0.62, side = bow * Math.sin(t * Math.PI), x = a[0] + dx * t + ax * side, z = a[2] + dz * t + az * side, y = mix(a[1], b[1], t) + h * up - thick * 0.8 * (1 - up)
+    // Direction of the arch there, so its rings stand across it.
+    const s = (w < 0.5 ? 1 : -1) * Math.min(4, h / L * Math.PI * 0.62 * Math.abs(Math.cos(w * Math.PI)) / Math.max(0.08, Math.sin(w * Math.PI) ** 0.38)), l = Math.hypot(1, s), tx = dx / L / l, tz = dz / L / l, ty = s / l, R = thick * mix(1.75, 0.78, up ** 1.5) * (1 + 0.24 * fbm(t * 5, o, 0, 3))
+    for (let i = 0; i <= sides; i++) {
+      const q = i / sides * TAU, c = Math.cos(q), n = Math.sin(q), X = ax * c + -tx * ty * n, Y = n * (1 - ty * ty) ** 0.5, Z = az * c + -tz * ty * n, l2 = Math.hypot(X, Y, Z) || 1
+      const px = x + X / l2 * R, py = y + Y / l2 * R, pz = z + Z / l2 * R, bump = 1 + 0.34 * fbm(px / 9 + o, py / 7, pz / 9, 4) + 0.1 * Math.sin(py * 1.5 + 3 * fbm(px / 14, py / 14, pz / 14 + o, 2)), k = R * bump, on = smooth(0.35, 0.8, Y / l2) * smooth(0.55, 0.95, up)
+      m.add(x + X / l2 * k * 1.12, y + Y / l2 * k, z + Z / l2 * k * 1.12, [1, on * green, 0, on * snow], [0, 0, crack * smooth(0.5, 0.1, up), mix(0.55, 1, smooth(-0.9, 0.3, Y / l2))])
+    }
+  }
+  m.skin(rings, sides); return m.done(sides)
+}
+
+/** An island in the air. top(x, z) gives the height of its upper side, for whatever stands there. */
+export function isleMesh(x, y, z, R, { seed = 1, green = 0.9, snow = 0, crack = 0 } = {}) {
+  const m = new Shell(), sides = 44, up = 12, down = 18, o = new Rng('isle:' + seed).range(0, 90), rim = q => R * (1 + 0.3 * fbm(Math.cos(q) * 1.6 + o, Math.sin(q) * 1.6, 3, 4))
+  const top = (px, pz) => { const d = Math.hypot(px - x, pz - z), q = d / rim(Math.atan2(pz - z, px - x)); return y + R * 0.2 * (1 - q * q) * (0.75 + 0.9 * fbm(px / (R * 0.55) + o, 0, pz / (R * 0.55), 3)) - R * 0.07 * smooth(0.8, 1, q) }
+  for (let j = 0; j <= up + down; j++) for (let i = 0; i <= sides; i++) {
+    const a = i / sides * TAU, e = rim(a), c = Math.cos(a), s = Math.sin(a), onTop = j <= up, t = onTop ? Math.max(0.001, j / up) : 1 - (j - up) / down, d = e * (onTop ? t : t ** 0.8 * (1 + 0.14 * fbm(c * 3 + o, j * 0.4, s * 3, 3) * (1 - t) * 4)), px = x + c * d, pz = z + s * d
+    // Below, the rock hangs in roots and teeth, longest in the middle.
+    const deep = onTop ? 0 : R * ((1 - t * t) ** 0.8 * 0.95 + 0.62 * (1 - t) * Math.max(0, fbm(c * t * 3.4 + o, 7, s * t * 3.4, 4) + 0.12) * 2.2 + 0.05), py = onTop ? top(px, pz) : y - R * 0.07 - deep
+    m.add(px, py, pz, [onTop ? smooth(0.75, 1, t) : 1, onTop ? green * (1 - smooth(0.85, 1, t) * 0.5) : 0.35 * green * smooth(0.8, 1, t), 0, onTop ? snow : 0], [0, 0, onTop ? 0 : crack * 0.8, onTop ? 1 : mix(0.38, 0.8, t)])
+  }
+  for (let j = 0; j < up + down; j++) for (let i = 0; i < sides; i++) { const a = j * (sides + 1) + i, b = a + 1, c = a + sides + 1, d = c + 1; m.i.push(a, b, c, b, d, c) }
+  return { ...m.done(sides), top, rim }
+}
+
+/** A stand of stone needles. ground(x, z): height of the land under them. */
+export function spireMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.3, crack = 0 } = {}) {
+  const r = new Rng('spire:' + seed), parts = [], n = r.int(3, 6)
+  for (let k = 0; k < n; k++) {
+    const m = new Shell(), rings = 26, sides = 14, a = k ? r.range(0, TAU) : 0, d = k ? R * r.range(0.55, 1.15) : 0, cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, h = H * (k ? r.range(0.3, 0.72) : 1), w = R * (k ? r.range(0.2, 0.34) : 0.42), o = r.range(0, 90), lx = r.range(-0.1, 0.1) * h, lz = r.range(-0.1, 0.1) * h, y0 = ground(cx, cz) - w * 0.7
+    for (let j = 0; j <= rings; j++) { const t = j / rings, y = y0 + h * t; for (let i = 0; i <= sides; i++) { const q = i / sides * TAU, c = Math.cos(q), s = Math.sin(q), wide = w * ((1 - t) ** 0.62 * 0.82 + 0.5 * Math.exp(-t * 9) + 0.02) * (1 + 0.34 * fbm(c * 1.3 + o, y / 11, s * 1.3, 4) + 0.12 * fbm(o, y / 2.6, 0, 2)); m.add(cx + lx * t * t + c * wide, y, cz + lz * t * t + s * wide, [1, green * Math.exp(-t * 7), 0, snow * smooth(0.5, 1, t)], [0, 0, crack * Math.exp(-t * 5), mix(0.6, 1, smooth(0, 0.3, t))]) } }
+    m.skin(rings, sides); for (let q = 0; q < m.i.length; q += 3) [m.i[q + 1], m.i[q + 2]] = [m.i[q + 2], m.i[q + 1]]; parts.push(m.done(sides))
+  }
+  return joinMeshes(parts)
+}
+/** Several meshes as one. */
+export function joinMeshes(parts) {
+  const n = parts.reduce((s, p) => s + p.position.length / 3, 0), k = parts.reduce((s, p) => s + p.index.length, 0), out = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), ground: new Uint8Array(n * 4), extra: new Uint8Array(n * 4), index: new Uint32Array(k), triangles: k / 3 }; let v = 0, i = 0
+  for (const p of parts) { out.position.set(p.position, v * 3); out.normal.set(p.normal, v * 3); out.ground.set(p.ground, v * 4); out.extra.set(p.extra, v * 4); for (const x of p.index) out.index[i++] = x + v; v += p.position.length / 3 } return out
+}
