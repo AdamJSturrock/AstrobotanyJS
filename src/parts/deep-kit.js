@@ -59,10 +59,11 @@ export function diamonds(a, s, n, tall, { wind = 1, sharp = 1.3 } = {}) {
   return { h: clamp(e * sharp) ** 0.55, eye: smooth(0.21, 0.1, Math.hypot(across * 1.15, (up - 0.12) * 1)), u: across, v: up, id: chance(Math.floor(p), Math.floor(q)) }
 }
 
-/** Cut a shape once out of a distance field f(x, y, z) in its own unit space. The same key gives the same mould all over a plant. */
-export function mould(ctx, key, f, { lo, hi, cell = 0.05, ao = 1, lip = 1.5 }) {
+/** Cut a shape once out of a distance field f(x, y, z) in its own unit space. The same key gives the same mould all over a plant.
+ *  thin: its struts are too fine to be cut coarsely, so from afar it stays nearly as fine. */
+export function mould(ctx, key, f, { lo, hi, cell = 0.05, ao = 1, lip = 1.5, thin = false }) {
   return ctx.once('mould:' + key, () => {
-    const s = new PlantMesh(), A = [], E = [], got = stone({ detail: Math.max(0.2, ctx.detail), height: hi[1] - lo[1] }, s, f, { lo, hi, cell: cell * Math.max(0.15, ctx.detail) ** -0.3, floor: false, ao, lip, paint: (p, n, dark, edge) => { A.push(dark); E.push(edge) } })
+    const s = new PlantMesh(), A = [], E = [], d = thin ? Math.max(0.6, ctx.detail) : Math.max(0.2, ctx.detail), got = stone({ detail: d, height: hi[1] - lo[1] }, s, f, { lo, hi, cell: cell * d ** -0.3, floor: false, ao, lip, paint: (p, n, dark, edge) => { A.push(dark); E.push(edge) } })
     return { P: got.P, N: got.N, A, E, n: got.n, I: s.solid.slice() }
   })
 }
