@@ -446,7 +446,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     const xBaseAlpha = mix(0.72, 0.44, xSmoke)
     const xAlpha = mix(xBaseAlpha, 0.08, xGhost).add(pow(xRim, mix(2.2, 1.7, xGhost)).mul(mix(0.68, 0.88, xGhost))).add(xNet.mul(xSmoke.mul(0.35).add(xGhost.mul(0.45)))).add(glow.w.mul(0.6)).saturate()
     // Soft matter keeps its own: jelly shows its front only, so its two walls never fight over the order they are drawn in.
-    const plain = mix(xOrigAlpha, xAlpha, xray).saturate(); m.opacityNode = dressed.w.lessThan(0).select(plain, dressed.w.add(glow.w.mul(0.4)).saturate().mul(wear.a.y.mul(gloss).greaterThan(0.3).and(frontFacing.not()).select(0, 1)))
+    const plain = mix(xOrigAlpha, xAlpha, xray).saturate(); m.opacityNode = dressed.w.lessThan(0).select(plain, dressed.w.add(glow.w.mul(0.4).mul(wear.c.x.mul(gloss.oneMinus()).greaterThan(0.3).select(0, 1))).saturate().mul(wear.a.y.mul(gloss).greaterThan(0.3).and(frontFacing.not()).select(0, 1)))
   }
   return m
 }

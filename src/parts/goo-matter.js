@@ -34,7 +34,7 @@ export function softLook(ctx) {
     goo: own('goo') ?? oklch(0.68, 0.21, h), gooDeep: oklch(0.36, 0.17, h - 14),
     jelly: own('jelly') ?? oklch(0.72, 0.19, h2), jellyDeep: oklch(0.42, 0.19, h2 + 16), seed: oklch(0.32, 0.12, h + 20),
     fur: own('furry') ?? tune(pal.stem, 0.06, 1.15), furTip: tune(blend(pal.disc, pal.rim, 0.5), 0.02, 1.1),
-    slime: own('slime') ?? oklch(0.74, 0.17, mix(128, h, 0.25)), wax: own('wax') ?? blend(oklch(0.88, 0.08, h2), oklch(0.92, 0.075, 78), 0.72), waxDeep: blend(oklch(0.7, 0.12, h2 - 10), oklch(0.74, 0.11, 62), 0.7),
+    slime: own('slime') ?? oklch(0.74, 0.17, mix(128, h, 0.25)), wax: own('wax') ?? blend(oklch(0.88, 0.08, h2), oklch(0.91, 0.115, 80), 0.75), waxDeep: blend(oklch(0.7, 0.12, h2 - 10), oklch(0.74, 0.11, 62), 0.7),
     froth: own('froth') ?? oklch(0.965, 0.018, h), frothDeep: oklch(0.7, 0.07, h), silk: own('silk') ?? oklch(0.93, 0.035, 85), silkDeep: oklch(0.7, 0.06, h2),
     metal: own('mercury') ?? [0.74, 0.77, 0.82], gauze: own('gauze') ?? oklch(0.82, 0.06, h), gauzeDeep: oklch(0.5, 0.1, h2),
     honey: own('honey') ?? [1, 0.56, 0.055], honeyDeep: [0.42, 0.1, 0.004], o: [r.range(0, 99), r.range(0, 99), r.range(0, 99)], h,

@@ -11,7 +11,8 @@ export const mirror = (up, bend) => { const u = up + bend * 0.12, sky = mix(1.25
 
 /**
  * w: the soft genes (0..1). c: linear colour. facing: 0 edge on .. 1 face on. up: height of the reflected ray in the world, v: that ray in the
- * eye's axes. ao: the skin's own shade, which gauze fades out by. q: the place, in plant heights. t: seconds. -> { c, gloss, soft, alpha } (alpha only for the glass list; null: as glass).
+ * eye's axes. ao: the skin's own shade, which gauze fades out by. q: the place, in plant heights. t: seconds. -> { c, gloss, soft, alpha } (alpha only for the glass list; null: as glass;
+ * front: only its front shows; fades: its own light fades with it).
  */
 export function softLight(w, { c, facing, gloss, soft, up, v, q, t = 0, glass = false, ao = 1 }) {
   const wet = wetOf(gloss), dry = dryOf(gloss), edge = 1 - facing, out = c.slice(); let alpha = null
@@ -33,5 +34,5 @@ export function softLight(w, { c, facing, gloss, soft, up, v, q, t = 0, glass = 
   if (fur) for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * (1 + 0.9 * edge * edge) + 0.05 * edge, fur)
   if (wax) for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * (0.92 + 0.3 * edge) + [0.1, 0.045, 0.01][i] * edge, wax)
   if (gauze) { const s = 0.5 + 0.5 * noise(q[0] * 11, q[1] * 11 - t * 0.25, q[2] * 11), k = 0.5 + 0.5 * noise(q[0] * 29 + 5, q[1] * 24 - t * 0.4, q[2] * 29); alpha = pow(facing, 1.7) * mix(0.1, 0.62, s * 0.6 + k * 0.4) * ao }
-  return { c: out, gloss, soft: min(1, soft + wax * 0.2), alpha, front: jelly > 0.3 }
+  return { c: out, gloss, soft: min(1, soft + wax * 0.2), alpha, front: jelly > 0.3, fades: gauze > 0.3 }
 }
