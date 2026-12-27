@@ -2,7 +2,7 @@
 import { tube } from '../core/shapes.js'
 import { matrix } from './geology-crystal.js'
 import { recordLens } from './singularity.js'
-import { add, apron, blend, block, capsule, clamp, crackle, cross, crystal, dot, facets, fbm3, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, shatter, smax, smin, smooth, solid, spots, stone, sub, TAU, UP } from './geology-kit.js'
+import { add, apron, blend, block, capsule, clamp, crackle, cross, crystal, dot, facets, fbm3, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, shatter, smax, smin, smooth, solid, spots, stone, sub, TAU, through, UP } from './geology-kit.js'
 
 /** A smooth ball written by hand: rows from the south pole up. col(d, u, v) sets the brush. */
 function ball(ctx, m, c, r, col, { sides = 24, rows, swing = [0], sq = 1, glass = false, y = UP } = {}) {
@@ -48,7 +48,7 @@ export function heartstone(ctx, m) {
 
 /** Singing crystals: a spiral stair of tall prisms, each its own note, with light running up them one after another. */
 export function singcrystal(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'char', 'slate', 'marl']))), R = H * 0.34, N = Math.round(19 * g.gemCount), clear = g.clarity > 0.3, dir = rng.sign(), a0 = rng.range(0, TAU), G = gemOf(ctx), lit = 0.4 + 0.6 * g.seams, o = rng.range(0, 60), kind = ctx.once('kind', r => r.pick(['stair', 'ring', 'stair']))
+  const { g, pal, height: H, rng } = ctx, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'char', 'slate', 'marl']))), R = H * 0.34, N = Math.round(19 * g.gemCount), clear = through(ctx, 0.3), dir = rng.sign(), a0 = rng.range(0, TAU), G = gemOf(ctx), lit = 0.4 + 0.6 * g.seams, o = rng.range(0, 60), kind = ctx.once('kind', r => r.pick(['stair', 'ring', 'stair']))
   const f = (x, y, z) => { const q = Math.hypot(x, z), d = smin(apron(x, y, z, R * 1.65, H * 0.05, o), Math.max(y - H * 0.085, Math.abs(q - R * 0.78) - R * 0.34) + n3(x / R * 4 + o, y / R * 4, z / R * 4) * H * 0.012, H * 0.05); return Math.abs(d) > H * 0.04 ? d : d + flake(x / R * 3 + o, y / R * 3, z / R * 3) * H * 0.022 }
   const s = stone(ctx, m, f, { lo: [-R * 1.7, 0, -R * 1.7], hi: [R * 1.7, H * 0.16, R * 1.7], cell: H * 0.017, lip: 1.7, paint: rocky(ctx, host, { scale: 1.4, gloss: 0.3 }) })
   for (let i = 0; i < N; i++) {
@@ -121,7 +121,7 @@ export function ferrospike(ctx, m) {
 
 /** Knot gems: crystal frames grown through one another that cannot be taken apart and cannot have been put together. */
 export function knotgem(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, kind = ctx.once('kind', r => r.pick(['rings', 'tetra', 'rings', 'chain'])), host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'char', 'marl', 'slate']))), R = H * 0.3, clear = g.clarity > 0.45, S = H * 0.4, c = [0, H * 0.585, 0], G = gemOf(ctx), w = S * 0.105 * g.gemSize, lit = 0.35 + 0.65 * g.seams, tilt = norm(add(UP, mul(rng.dir(), 0.35))), F0 = frame(c, tilt, rng.dir())
+  const { g, pal, height: H, rng } = ctx, kind = ctx.once('kind', r => r.pick(['rings', 'tetra', 'rings', 'chain'])), host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'char', 'marl', 'slate']))), R = H * 0.3, clear = through(ctx, 0.45), S = H * 0.4, c = [0, H * 0.585, 0], G = gemOf(ctx), w = S * 0.105 * g.gemSize, lit = 0.35 + 0.65 * g.seams, tilt = norm(add(UP, mul(rng.dir(), 0.35))), F0 = frame(c, tilt, rng.dir())
   const world = p => add(c, add(add(mul(F0.x, p[0]), mul(F0.y, p[1])), mul(F0.z, p[2]))), beam = (a, b, nrm, w, tone, hue) => { // a beam with a pointed roof on both sides, mitred past its corners
     const A = world(a), B = world(b), d = norm(sub(B, A)), L = len(sub(B, A)), n1 = norm(sub(nrm, mul(d, dot(nrm, d)))), F = { o: A, y: d, z: n1, x: cross(d, n1) }, l = L / w, faces = solid([...Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU), 0, Math.sin(i / 6 * TAU), i % 3 ? 0.88 : 1, 'side']), ...[0.72].flatMap(k => [[0, k, 0.694, 0.55 + l * k, 'tip'], [0, k, -0.694, 0.55 + l * k, 'tip'], [0, -k, 0.694, 0.55, 'tip'], [0, -k, -0.694, 0.55, 'tip']])]), look = gemLook(ctx, { a: G.at(0.42, hue), b: G.at(0.58, hue), c: G.at(0.72, hue + 12), clarity: g.clarity, metal: g.metal * 0.8, lit: 0, tipLit: 0, veil: 0, tone })
     if (clear) facets(m, solid([...Array.from({ length: 4 }, (_, i) => [Math.cos(i / 4 * TAU), 0, Math.sin(i / 4 * TAU), 0.26, 'side']), [0, 1, 0, l, 'tip'], [0, -1, 0, 0, 'tip']]), F, w, (t, e) => m.flex(0, t, tone).ink(pal.tip).skin(0.6, 0.8).glow(tone > 0.5 ? pal.glow2 : pal.glow, 0.75 * lit * ctx.lit), { bevel: 0, grain: 0, skip: '', rows: ctx.detail < 0.4 ? 1 : 5 })

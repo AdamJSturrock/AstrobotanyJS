@@ -51,17 +51,20 @@ export const beds = (q, seed = 0) => { const i = Math.floor(q), f = q - i, a = T
 export const bedId = (q, seed = 0) => 0.5 + 0.5 * T[(Math.floor(q + 0.14) * 37 + seed * 101 + 11) & N]
 
 // ---- Colour. A host rock: dark, body, pale and the colour of its veins, leaning a little towards the plant's own palette.
-const HOSTS = { basalt: ['#16171c', '#34363d', '#6f7278', 0.22], slate: ['#141c26', '#33465a', '#8095a5', 0.25], iron: ['#1c0e0a', '#4c2618', '#a0592f', 0.18], sand: ['#5a2a18', '#b0623a', '#eab987', 0.12], lime: ['#5b5346', '#a79c88', '#e9e1cd', 0.12], bone: ['#6d6459', '#cfc5b2', '#fbf6e8', 0.08], char: ['#07070a', '#17171c', '#45464f', 0.2], marl: ['#3a3440', '#7d7484', '#c9bfcc', 0.3], flesh: ['#1c1016', '#4a2b38', '#9c6a72', 0.45], moon: ['#24262e', '#676b78', '#c3c7d2', 0.2] }
+const HOSTS = { basalt: ['#16171c', '#34363d', '#6f7278', 0.22], slate: ['#141c26', '#33465a', '#8095a5', 0.25], iron: ['#1c0e0a', '#4c2618', '#a0592f', 0.18], sand: ['#5a2a18', '#b0623a', '#eab987', 0.12], lime: ['#5b5346', '#a79c88', '#e9e1cd', 0.12], bone: ['#6d6459', '#cfc5b2', '#fbf6e8', 0.08], char: ['#07070a', '#17171c', '#45464f', 0.2], marl: ['#3a3440', '#7d7484', '#c9bfcc', 0.3], flesh: ['#1c1016', '#4a2b38', '#9c6a72', 0.45], moon: ['#24262e', '#676b78', '#c3c7d2', 0.2],
+  obsidian: ['#040406', '#0d0d13', '#3a3c48', 0.12], chalk: ['#8d8880', '#dcd8cf', '#ffffff', 0.06], granite: ['#3c3230', '#a07a70', '#e6d2c8', 0.1], jade: ['#0e1f18', '#2f5b46', '#93b8a0', 0.15], rust: ['#2a0f07', '#8a3f1c', '#d98a4a', 0.08], coal: ['#030304', '#0b0b0d', '#2b2b30', 0.05], patina: ['#0c2a2a', '#2f7a70', '#a8d8c4', 0.12], salt: ['#9a8a88', '#e8d8d4', '#fffaf6', 0.12], ochre: ['#4a2c0a', '#b57a24', '#f0cf80', 0.08], ash: ['#2c2b2c', '#6a686a', '#b8b5b4', 0.15] }
+/** The poster seed of a stone keeps the look it was first shown in; stones of other seeds, and only stones, vary in what they are made of. */
+export const asWas = ctx => !ctx.family?.turns || ctx.genome.seed === ctx.family.poster
 export function hostOf(ctx, name) {
   const [d, b, p, k] = HOSTS[name], pal = ctx.pal, dark = blend(hex(d), pal.base, k), body = blend(hex(b), pal.stem, k), pale = blend(hex(p), pal.rim, k)
   return { dark, body, pale, at: ramp([dark, body, pale]), vein: pal.glow }
 }
 const chroma = c => { const [L, a, b] = lin2lab(c); return { L, C: Math.hypot(a, b), h: Math.atan2(b, a) / RAD } }
 /** This plant's gem colour, always a deep and saturated one: the strongest hues of its palette, one picked per plant. at(L, dh) gives it at any lightness. */
-export const gemOf = ctx => ctx.once('gem', r => { const p = ctx.pal, list = [p.disc, p.top, p.glow, p.stem, p.glow2, p.throat].map(chroma).sort((a, b) => b.C - a.C), q = list[Math.min(2, Math.floor(r.next() ** 1.6 * 3))], C = clamp(q.C, 0.13, 0.2); return { h: q.h, C, at: (L, dh = 0, k = 1) => oklch(L, C * k * (L > 0.8 ? 0.65 : L < 0.3 ? 0.6 : 1), q.h + dh) } })
+export const gemOf = ctx => ctx.once('gem', r => { const p = ctx.pal; if (p.gem && !asWas(ctx)) { const q = chroma(p.gem), C = clamp(q.C, 0.004, 0.2), dl = clamp((q.L - 0.58) * 0.75, -0.3, 0.22); return { h: q.h, C, at: (L, dh = 0, k = 1) => oklch(clamp(L + dl * (L > 0.75 ? 0.5 : 1), 0.05, 0.97), C * k * (L > 0.8 ? 0.65 : L < 0.3 ? 0.6 : 1), q.h + dh) } } const list = [p.disc, p.top, p.glow, p.stem, p.glow2, p.throat].map(chroma).sort((a, b) => b.C - a.C), q = list[Math.min(2, Math.floor(r.next() ** 1.6 * 3))], C = clamp(q.C, 0.13, 0.2); return { h: q.h, C, at: (L, dh = 0, k = 1) => oklch(L, C * k * (L > 0.8 ? 0.65 : L < 0.3 ? 0.6 : 1), q.h + dh) } })
 /** What metal the plant's ore is: old gold, copper, silver, blue steel, rose or green brass; shade 0 dark .. 1 bright. */
-const METALS = { gold: ['#3a2106', '#b3761a', '#f3c44f', '#fff0b8'], copper: ['#2f0d06', '#a8431c', '#ee8a52', '#ffdcc0'], silver: ['#1e2127', '#7d838d', '#cfd4da', '#ffffff'], steel: ['#0b1020', '#33507f', '#87a9d6', '#e6f2ff'], rose: ['#2b0c1c', '#9a3f62', '#e893a6', '#ffe4e6'], brass: ['#141b0a', '#6a7a24', '#c3cf5e', '#fbffd0'] }
-export const metalOf = (ctx, table = { gold: 3, copper: 2, silver: 2, steel: 1.5, rose: 1, brass: 1 }) => ctx.once('metal', r => ramp(METALS[r.weighted(table)].map(hex)))
+const METALS = { gold: ['#3a2106', '#b3761a', '#f3c44f', '#fff0b8'], copper: ['#2f0d06', '#a8431c', '#ee8a52', '#ffdcc0'], silver: ['#1e2127', '#7d838d', '#cfd4da', '#ffffff'], steel: ['#0b1020', '#33507f', '#87a9d6', '#e6f2ff'], rose: ['#2b0c1c', '#9a3f62', '#e893a6', '#ffe4e6'], brass: ['#141b0a', '#6a7a24', '#c3cf5e', '#fbffd0'], peacock: ['#140a2c', '#5a2a9c', '#1f9aa0', '#f0c860'], patina: ['#1c0f0a', '#2f6e62', '#7cc4a8', '#e8b47c'], black: ['#030304', '#15161c', '#4a4e5c', '#c8ccd8'], bronze: ['#1c1208', '#6e4a22', '#b88a4c', '#f4dca8'], cobalt: ['#060a24', '#2438a0', '#6a7cf0', '#e0e4ff'], rust: ['#1c0a06', '#7a2f14', '#c0622c', '#f0b078'] }
+export const metalOf = (ctx, table = { gold: 3, copper: 2, silver: 2, steel: 1.5, rose: 1, brass: 1 }) => ctx.once('metal', r => ramp(METALS[r.weighted(asWas(ctx) ? table : { ...table, peacock: 1.6, patina: 1.2, black: 1.2, bronze: 1.2, cobalt: 1, rust: 0.8 })].map(hex)))
 /** Frost or moss on what faces up: coat below 0 is frost, above 0 moss, and nothing near 0. */
 export const coatOf = (ctx, coat = ctx.g.coat ?? 0) => { const a = Math.abs(coat), k = clamp((a - 0.6) / 0.4); if (!k) return null; const moss = coat > 0, c = moss ? [tune(ctx.pal.top, -0.05, 1.1), tune(ctx.pal.disc, -0.05, 1.2)] : [[0.62, 0.75, 0.9], [0.95, 0.98, 1]]; return { k, moss, at: t => [0, 1, 2].map(i => mix(c[0][i], c[1][i], t)) } }
 
@@ -88,11 +91,11 @@ const ALOFT = 0.4
 // buried it is and how sharp the edge under it.
 /**
  * f(x, y, z) -> signed distance, near enough (steep fields: raise lip). lo, hi: the box. cell: grid size at detail 1.
- * paint(p, n, ao, edge) sets the brush. Returns { P, N, A, n }: the points, for things that grow on them.
+ * low: how far under the ground its floor lies, in cells. whole: pieces the relief cut off from the ground are dropped. paint(p, n, ao, edge) sets the brush. Returns { P, N, A, n }: the points, for things that grow on them.
  */
-export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, swing = null }) {
+export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, swing = null, whole = false, low = 0.5 }) {
   cell /= clamp(ctx.detail, 0.12, 1.2) ** 0.4; const pad = cell * 1.6, box = [0, 1, 2].map(a => hi[a] - lo[a] + pad * 2); { const want = box[0] * box[1] * box[2] / cell ** 3, most = 3.2e6; if (want > most) cell *= Math.cbrt(want / most) }
-  const sink = floor ? -cell * 0.5 : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
+  const sink = floor ? -cell * low : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
   const o = lo.map(a => a - pad); if (floor) o[1] = Math.max(o[1], sink - cell * 0.75) // a row of the grid lies just inside the floor, so ground as thin as paper is found too
   const [nx, ny, nz] = [0, 1, 2].map(a => Math.ceil((hi[a] + pad - o[a]) / cell) + 2), sy = nx, sz = nx * ny, D = new Float32Array(nx * ny * nz), B = 4, half = (B - 1) * cell / 2, R = half * 1.7321 * lip + cell * 2, live = []
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
@@ -119,7 +122,7 @@ export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true,
   const quads = []; for (let i = 0; i < n; i++) { const q = cellsOf[i], a = D[q] < 0; for (const [e, s, t] of [[1, sy, sz], [sy, sz, 1], [sz, 1, sy]]) { if (a === D[q + e] < 0) continue; const b = V[q - s], c = V[q - s - t], w = V[q - t]; if (!(b >= 0 && c >= 0 && w >= 0)) continue; a ? quads.push(i, b, c, w) : quads.push(i, w, c, b) } }
   { // Crumbs the relief cut loose are dropped: a stone is not dusty with stone.
     const up = Int32Array.from({ length: n }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, size = new Int32Array(n), to = new Int32Array(n).fill(-1); for (let i = 0; i < quads.length; i += 4) for (let j = 1; j < 4; j++) up[find(quads[i + j])] = find(quads[i])
-    for (let i = 0; i < n; i++) size[find(i)]++; let k = 0; for (let i = 0; i < n; i++) if (size[find(i)] >= 30) { P.copyWithin(k * 3, i * 3, i * 3 + 3); to[i] = k++ }
+    for (let i = 0; i < n; i++) size[find(i)]++; if (whole) { const foot = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) { const r = find(i); foot[r] = Math.min(foot[r], P[i * 3 + 1]) } for (let i = 0; i < n; i++) if (foot[i] < 1e9 && foot[i] > cell * 1.5) size[i] = 0 } let k = 0; for (let i = 0; i < n; i++) if (size[find(i)] >= 30) { P.copyWithin(k * 3, i * 3, i * 3 + 3); to[i] = k++ }
     if (k && k < n) { let w = 0; for (let i = 0; i < quads.length; i += 4) if (to[quads[i]] >= 0) { for (let j = 0; j < 4; j++) quads[w + j] = to[quads[i + j]]; w += 4 } quads.length = w; n = k }
   }
   if (coarse) { // from far away a calm shape reads better than a true one: ease every point halfway towards its neighbours
@@ -198,7 +201,7 @@ export function solid(planes) {
     if (poly.length < 3) continue
     const pts = poly.filter((p, i) => { const q = poly[(i + 1) % poly.length]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-4 }); if (pts.length < 3) continue
     // n points out: turn the outline round if it was cut the other way.
-    const a = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])); if (dot(a, n) < 0) pts.reverse()
+    const a = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])), sure = Math.abs(dot(a, n)) > 1e-6 ? a : pts.reduce((s, p, i) => add(s, cross(p, pts[(i + 1) % pts.length])), [0, 0, 0]); if (dot(sure, n) < 0) pts.reverse()
     faces.push({ n, tag, pts })
   }
   return faces
@@ -214,7 +217,7 @@ export const tie = (m, from) => { if (m.n > from + 1) m.list.push(from, from, m.
  * a facet's rim and 0 inside. rows cuts every face across the axis, for growth lines and colour zones: 1 is the plain face.
  * grain leans every other row a hair, so growth lines catch the light one after another.
  */
-export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null, tied = true } = {}) {
+export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null, tied = true, safe = false } = {}) {
   if (scale) { // stretched along its own axes: the faces stay flat, their normals turn
     const [a, b, c] = scale; faces = faces.map(f => ({ ...f, n: norm([f.n[0] / a, f.n[1] / b, f.n[2] / c]), pts: f.pts.map(p => [p[0] * a, p[1] * b, p[2] * c]) })) }
   const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.bind(ALOFT, swing[2]).at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
@@ -225,6 +228,8 @@ export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass 
     // Pull every corner in along its own bisector: a rim of even width round the face.
     const small = Math.min(...pts.map((p, i) => { const q = pts[(i + 1) % k], e = norm(sub(q, p)); return len(sub(sub(c, p), mul(e, dot(sub(c, p), e)))) })), w = Math.min(bevel, small * 0.4)
     const inn = pts.map((p, i) => { const a = norm(sub(pts[(i + k - 1) % k], p)), b = norm(sub(pts[(i + 1) % k], p)), s = add(a, b), l = len(s); if (l < 1e-3 || !bevel) return p; const si = Math.sqrt(Math.max(1e-3, (1 - dot(a, b)) / 2)); return mad(p, mul(s, 1 / l), Math.min(w / si, len(sub(c, p)) * 0.7)) })
+    // On a sliver the pulled-in corners cross over each other: there the rim is drawn thinner, or left out.
+    if (safe && bevel) for (const back of [0.25, 0]) { const over = inn.some((p, i) => i > 0 && i + 1 < k && dot(cross(sub(p, inn[0]), sub(inn[i + 1], inn[0])), n) < 0) || inn.some((p, i) => { const j = (i + 1) % k; return dot(cross(sub(pts[j], pts[i]), sub(p, pts[i])), n) < -1e-9 }); if (!over) break; inn.forEach((p, i) => { inn[i] = back ? add(pts[i], mul(sub(p, pts[i]), back)) : pts[i] }) }
     const cut = (poly, edges) => {
       for (let r = 0; r < rows; r++) {
         const y0 = lo + H * r / rows, y1 = lo + H * (r + 1) / rows; let q = poly; if (rows > 1) { if (r) q = clip(q, 0, -1, 0, -y0); if (r < rows - 1 && q.length > 2) q = clip(q, 0, 1, 0, y1) } if (q.length < 3) continue
@@ -239,8 +244,28 @@ export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass 
   if (tied) tie(m, from); if (swing) m.bind(0, 0); m.list = at; m.at().glow()
 }
 
+/** What the crystals of this plant are made of: [see-through, how much light passes, gloss, metal and pearl, light of its own]. */
+const MATTERS = { clear: [1, 0.95, 1, 0, 1], milky: [0, 0.55, 0.75, 0.05, 0.8], smoky: [1, 0.75, 1, 0, 0.7], frosted: [0, 0.6, 0.08, 0, 0.9], pearly: [0, 0.3, 0.8, 0.75, 0.4], waxy: [0, 0.45, 0.45, 0, 0.35], dull: [0, 0.03, 0.12, 0, 0.12], metal: [0, 0.02, 0.95, 0.75, 0.1], glow: [0, 0.7, 0.8, 0, 2.2], zoned: [1, 0.85, 1, 0, 0.7], banded: [0, 0.6, 1, 0, 0.5], included: [1, 0.85, 1, 0, 0.7], coated: [0, 0.35, 0.7, 0, 0.5], opal: [0, 0.65, 1, 0.35, 0.6], inky: [0, 0.12, 1, 0.1, 0.35] }
+const DRAW = { clear: 3, milky: 1.6, smoky: 1.2, frosted: 1.2, pearly: 1.1, waxy: 0.9, dull: 0.9, metal: 1, glow: 0.8, zoned: 2, banded: 1.2, included: 1.4, coated: 1.2, opal: 0.7, inky: 0.8 }
+export const matterOf = (ctx, table = DRAW) => ctx.once('matter', r => { const id = r.weighted(table), [through, soft, gloss, pearl, own] = MATTERS[id]; return { id, through, soft, gloss, pearl, own, crust: hex(r.pick(['#a8481c', '#efe6d8', '#6e5a2c', '#3f7a68', '#1c1a1e'])), o: r.range(0, 60) } })
+/** Whether this plant's crystals are drawn as glass you can look into. */
+export const through = (ctx, least = 0.3) => (ctx.g.clarity ?? 0.6) > (asWas(ctx) ? least : 0.4) && (asWas(ctx) || !!matterOf(ctx).through)
+function variedLook(ctx, { a, b, c, clarity, metal, lit, tipLit, edge, bands, tone, gloss, line, veil }) {
+  const m = ctx.mesh, M = matterOf(ctx), G = gemOf(ctx), pal = ctx.pal, coat = coatOf(ctx), W = ctx.g.weather ?? 0.5, seams = ctx.g.seams ?? 0.5, ore = M.id === 'metal' ? metalOf(ctx) : null, R = ramp([tune(a, 0, 1.1), b, b, c]), two = pal.gem2 ? pal.gem2 : G.at(0.6, 140), R2 = ramp([tune(two, -0.1, 1.1), two, tune(two, 0.12, 0.8)]), L = ctx.lit * M.own * (0.35 + 1.1 * seams), soft0 = M.soft * (0.45 + 0.65 * clarity), dark = M.id === 'inky' ? 0.22 : M.id === 'smoky' ? 0.55 : 1
+  return (t, e, f, p, r) => {
+    const face = 0.8 + 0.4 * ((f.i * 0.618 + tone) % 1), band = bands ? 0.72 + 0.28 * Math.sin((t + tone) * bands) : 1, w = m.world(p), H = ctx.height, n = n3(w[0] / H * 23 + M.o, w[1] / H * 23, w[2] / H * 23); let k = R(clamp(t + (face - 1) * 0.3)), s = soft0, g = gloss * M.gloss, pe = M.pearl + metal * (1 - M.pearl), q = e * edge * mix(0.45, 1.25, W)
+    if (M.id === 'zoned') { const z = smooth(0.42, 0.58, t + n * 0.05); k = [0, 1, 2].map(i => mix(k[i], R2(t)[i], z)) } else if (M.id === 'banded') { const z = smooth(-0.35, 0.35, Math.sin((t * 2.6 + tone) * TAU)); k = [0, 1, 2].map(i => mix(k[i], R2(0.6)[i], z)) } else if (M.id === 'opal') k = oklch(0.62 + 0.18 * face * t, 0.13, G.h + 300 * (n3(w[0] / H * 5 + M.o, w[1] / H * 5, w[2] / H * 5) + 0.35 * face)) ; else if (ore) k = ore(clamp(0.18 + 0.62 * (face - 0.6) + 0.25 * t + 0.1 * n)); else if (M.id === 'included') { const z = smooth(0.12, 0.42, n); k = k.map((x, i) => mix(x, i === 2 ? two[2] * 0.4 : two[i] * 0.6, z)); s *= 1 - 0.6 * z }
+    const v = face * band * mix(0.55, 1, smooth(0, 0.35, t)) * dark; k = [0, 1, 2].map(i => mix(k[i] * v, line[i], q * (M.id === 'dull' ? 0.35 : 1)))
+    if (M.id === 'coated') { const z = smooth(-0.1, 0.25, n + 0.55 - t * 1.1); k = [0, 1, 2].map(i => mix(k[i], M.crust[i] * (0.8 + 0.3 * n), z)); s *= 1 - z; g *= 1 - 0.85 * z; pe *= 1 - z }
+    if (coat) { const up = m.worldDir(f.n)[1], z = smooth(0.35, 0.75, up + n * 0.5) * coat.k; if (z > 0.01) { const cc = coat.at(clamp(0.5 + n * 0.5)); k = [0, 1, 2].map(i => mix(k[i], cc[i], z)); s *= 1 - z * 0.7; g = mix(g, coat.moss ? 0.05 : 0.5, z) } }
+    m.ink(k, 0.55 + 0.45 * smooth(0, 0.3, t)).skin(clamp(s - q * 0.25 - veil * (1 - t) * (1 - t) * 0.4), clamp(g * (1.1 - 0.35 * W)), clamp(pe)); if (!m.b[2]) m.flex(0, t, tone)
+    const deep = (1 - t) ** 2.2 * lit * 0.75 + (M.id === 'glow' ? 0.16 : 0), high = t ** 5 * tipLit; m.glow(deep > high ? pal.glow : pal.glow2, clamp(Math.max(deep, high) + q * 0.12) * L)
+  }
+}
+
 /** How a gem of this plant looks. o: a, b, c the colours at root, body and tip; clarity 0 stone .. 1 clear; metal; lit light at its root; tipLit at its tip; edge how bright its edges. */
 export function gemLook(ctx, { a = gemOf(ctx).at(0.3), b = gemOf(ctx).at(0.56), c = gemOf(ctx).at(0.8), clarity = ctx.g.clarity ?? 0.5, metal = 0, lit = 0.4, tipLit = 0.08, edge = 0.6, bands = 0, tone = 0, gloss = 1, line = ctx.pal.tip, veil = 0.3 } = {}) {
+  if (!asWas(ctx)) return variedLook(ctx, { a, b, c, clarity, metal, lit, tipLit, edge, bands, tone, gloss, line, veil })
   const m = ctx.mesh, R = ramp([tune(a, 0, 1.1), b, b, c]), g1 = ctx.pal.glow, g2 = ctx.pal.glow2, L = ctx.lit
   return (t, e, f, p, r) => {
     // Neighbouring faces differ in shade, as they do when each mirrors another part of the sky.
@@ -257,11 +282,11 @@ export function gem(ctx, m, p, d, size, l, look, { habit = 'quartz', rng = ctx.r
   facets(m, faces, F, size, look, { rows: ctx.detail < 0.4 ? 1 : rows, glass: clear, bevel: ctx.detail < 0.3 ? 0 : bevel }); return { F, faces, l, size }
 }
 /** Earlier selves of a crystal, seen inside it: n ghosts, the innermost lit. */
-export function ghosts(ctx, m, faces, F, size, l, n) {
+export function ghosts(ctx, m, faces, F, size, l, n, bevel = 0.05, least = -1e9) {
   const { pal } = ctx
   for (let g = 0; g < n; g++) {
-    const k = mix(0.8, 0.36, n > 1 ? g / (n - 1) : 1), last = g === n - 1, ink = blend(tune(pal.disc, -0.1, 1.4), pal.tip, 0.25 + 0.6 * g / Math.max(1, n)), S = faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0] * k * 0.86, p[1] * k + (f.tag === 'base' ? 0 : 0), p[2] * k * 0.86]) }))
-    facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel: 0.05, grain: 0, skip: '' })
+    const k = mix(0.8, 0.36, n > 1 ? g / (n - 1) : 1), last = g === n - 1, ink = blend(tune(pal.disc, -0.1, 1.4), pal.tip, 0.25 + 0.6 * g / Math.max(1, n)), S = faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0] * k * 0.86, p[1] * k + (f.tag === 'base' ? 0 : 0), p[2] * k * 0.86]) })); if (least > -1e8 && S.some(f => f.pts.some(p => F.o[1] + size * (p[0] * F.x[1] + p[1] * F.y[1] + p[2] * F.z[1]) < least))) continue
+    facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel, grain: 0, skip: '' })
   }
 }
 
@@ -275,12 +300,12 @@ export function shatter(rng, out, seeds) {
 export const hull = (rng, c, r, cuts = 14, chip = 0.2) => { const a0 = rng.range(0, TAU); return Array.from({ length: cuts }, (_, i) => { const y = clamp(1 - 2 * (i + 0.5) / cuts + rng.range(-0.2, 0.2), -1, 1), s = Math.sqrt(1 - y * y), a = a0 + i * GOLDEN + rng.range(-0.25, 0.25), n = [Math.cos(a) * s, y, Math.sin(a) * s]; return [n[0], n[1], n[2], dot(n, c) + Math.hypot(n[0] * r[0], n[1] * r[1], n[2] * r[2]) * (1 - chip * rng.next()), 'side'] }) }
 
 /** Broken stone round a foot: a few big blocks, more middling ones, many small, thick near the rock and thinning out. */
-export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tint = null, lit = 0, reach = 1.7, from = 0.8, gloss = 0.15 } = {}) {
+export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tint = null, lit = 0, reach = 1.7, from = 0.8, gloss = 0.15, sit = [0.12, 0.4], edge = 1 } = {}) {
   const own = ctx.fork('scree').rng, rng = own, H = ctx.height, coat = coatOf(ctx), N = Math.round(n), some = Math.max(N * 0.36, N * ctx.detail), a0 = rng.range(0, TAU), side = rng.range(0, TAU); let far = 0
   for (let i = 0; i < Math.min(N, some); i++) { // the big ones come first, and only small ones are left out at a distance
-    const big = i < N * 0.1 ? 1 : i < N * 0.36 ? 0.55 : 0.27, a = a0 + i * GOLDEN + rng.range(-0.5, 0.5), thick = 0.75 + 0.35 * Math.cos(a - side), q0 = mix(from, reach, rng.next() ** 1.7) * thick * R, q = big < 0.3 ? Math.min(q0, far) : q0, s = H * size * big * rng.range(0.7, 1.25)
+    const big = i < N * 0.1 ? 1 : i < N * 0.36 ? 0.55 : 0.27, a = a0 + i * GOLDEN + rng.range(-0.5, 0.5), thick = 0.75 + 0.35 * Math.cos(a - side), q0 = mix(from, reach, rng.next() ** 1.7) * thick * R, q = big < 0.3 ? Math.min(q0, far * edge) : q0, s = H * size * big * rng.range(0.7, 1.25)
     far = Math.max(far, q)
-    const p = [c[0] + Math.cos(a) * q, s * rng.range(0.12, 0.4), c[2] + Math.sin(a) * q], tone = rng.range(0.15, 0.85), gemmy = tint && rng.chance(0.22), col = gemmy ? tint : host.at(tone), F = frame(p, norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)])), faces = solid(HABITS.chip(rng))
+    const p = [c[0] + Math.cos(a) * q, s * rng.range(...sit), c[2] + Math.sin(a) * q], tone = rng.range(0.15, 0.85), gemmy = tint && rng.chance(0.22), col = gemmy ? tint : host.at(tone), F = frame(p, norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)])), faces = solid(HABITS.chip(rng))
     facets(m, faces, F, s, (t, e, f) => { const up = f.n[1], k = coat && up > 0.35 ? coat.k * 0.8 : 0, v = (0.72 + 0.36 * ((f.i * 0.618 + tone) % 1)) * (0.45 + 0.55 * smooth(-0.4, 0.5, up)); m.ink([0, 1, 2].map(j => mix(mix(col[j] * v, host.pale[j], e * 0.3), k ? coat.at(0.5)[j] : 0, k)), 0.45 + 0.55 * t).skin(gemmy ? 0.5 : 0.04, gemmy ? 1 : gloss, 0).glow(ctx.pal.glow, (gemmy ? 0.35 : lit * (1 - t)) * ctx.lit) }, { bevel: s > H * 0.018 && ctx.detail > 0.4 ? 0.07 : 0, skip: '' })
   }
 }
