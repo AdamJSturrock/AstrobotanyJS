@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Pictures of plants that burn, freeze and fall ill, from examples/afflict.html in Chrome, for looking at.
-  node tools/serve.mjs 5271 &   python3 tools/afflict-look.py out/afflict [strips|shatter|heroes ...]
+  node tools/serve.mjs 5271 &   python3 tools/afflict-look.py out/afflict [strips|shatter|heroes|play ...]
 strips: strip-<kind>.png, five moments of each kind. shatter: a frozen plant breaking. heroes: afflict-hero-phone.png and -wide.png, and both at night.
+play: three flowers of a play layer that lean to a visitor, the left one burning, the right one frozen.
 Needs playwright and pillow. CHROME: the browser's path, else /usr/bin/google-chrome. WebGL2, since software WebGPU cannot show a canvas."""
 import os, sys, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
-out = sys.argv[1]; want = sys.argv[2:] or ['strips', 'shatter', 'heroes']; os.makedirs(out, exist_ok=True); bad = []
+out = sys.argv[1]; want = sys.argv[2:] or ['strips', 'shatter', 'heroes', 'play']; os.makedirs(out, exist_ok=True); bad = []
 KINDS = {'burn': 11, 'freeze': 14, 'bloom': 8, 'blight': 9, 'void': 9, 'spores': 8, 'vines': 9, 'slime': 8}
 HELP = """window.run = s => { for (let t = 0; t < s; t += 0.1) ills.update(0.1, env) }
 window.lit = (i, kind) => { const h = ills.outbreak.hosts[i]; ills.start(h, kind === 'freeze' ? 'ground' : [h.x + 0.05, h.tall * 0.12, h.z + 0.2], { kind }) }
@@ -37,6 +38,11 @@ with sync_playwright() as p:
     if 'heroes' in want:
         for name, w, h, q, scale in [('phone', 390, 700, 'x=1', 2), ('wide', 1600, 1000, 'bare=1', 1)]:
             pg = page(b, w, h, q, scale); pg.evaluate("lit(1, 'freeze'); lit(2, 'blight'); lit(6, 'spores'); lit(3, 'void'); run(14); lit(0, 'burn'); run(17)"); shot(pg, 'afflict-hero-' + name); pg.evaluate("document.getElementById('night').click()"); shot(pg, 'afflict-hero-%s-night' % name); pg.close()
+    if 'play' in want:
+        pg = page(b, 520, 420, 'few=1&bare=1'); pg.evaluate('''(async () => { const L = await import('/src/three/index.js'), T = await import('three/webgpu'), play = L.createPlay({ seed: 1 }), layer = L.playLayer(play, { bits: false })
+          const f = L.createField({ family: 'starbloom', seed: 5 }, [-1.1, 0, 1.1].map(x => new T.Matrix4().setPosition(x, 0, 2.2)), { detail: 0.3 }); ills.parent.add(f, layer.group); f.updateMatrixWorld(true); layer.adopt(f); ills.add(f)
+          const [a, , c] = ills.outbreak.hosts.filter(h => h.mesh === f); ills.start(a, [a.x, a.tall * 0.1, a.z], { kind: 'burn' }); ills.start(c, 'ground', { kind: 'freeze' }); run(12); for (let i = 0; i < 40; i++) { play.update(0.05, [{ id: 'a', x: 0, y: 0, z: 3.2 }]); layer.update(0.05) }
+          look(0, a.tall * 0.7, a.z + a.tall * 2.8, 0, a.tall * 0.5, a.z) })()'''); shot(pg, 'afflict-play'); pg.close()
     b.close()
 for e in dict.fromkeys(bad): print('PAGE ERROR', e[:500])
 sys.exit(1 if bad else 0)
