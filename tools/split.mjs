@@ -172,7 +172,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
     // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
     b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: a.path[0] === '/' ? a.path : join(a.resolveDir, a.path), sideEffects: false }))
-    b.onLoad({ filter: /[\\/](studio|grove|src[\\/]three)[\\/][\w-]+\.js$/ }, async a => ({ contents: await direct(await readFile(a.path, 'utf8'), a.path), loader: 'js' }))
+    b.onLoad({ filter: /[\\/](studio|studio[\\/]panels|grove|src[\\/]three)[\\/][\w-]+\.js$/ }, async a => ({ contents: await direct(await readFile(a.path, 'utf8'), a.path), loader: 'js' }))
     // And so for the rest of src/: all but a few files only set up what is their own, so a page (and each piece it asks for later) carries
     // what it calls and no more, though it imports src/index.js. ACTS are the few that change something elsewhere when they are read.
     b.onResolve({ filter: /^(\.\.?)?\/.*\.js$/ }, a => { const f = at(a.path[0] === '/' ? a.path : join(a.resolveDir, a.path)); return a.kind === 'dynamic-import' || !f.startsWith('src/') || f.startsWith('src/three/') || ACTS.has(f) ? undefined : { path: abs(f), sideEffects: false } })
