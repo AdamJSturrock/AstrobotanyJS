@@ -1,6 +1,6 @@
 # Fine surfaces
 
-[← Docs](README.md)
+[← README](../README.md) · [Docs](README.md)
 
 Any plant can wear a fine surface: bark plates with light in the cracks, lapped scales, veined membrane, velvet, frost feathers, ice with sparks in it. Without one a plant is exactly what it always was, and costs nothing more.
 
