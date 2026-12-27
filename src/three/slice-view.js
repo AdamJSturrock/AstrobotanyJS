@@ -26,7 +26,7 @@ const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), smooth = t => t * 
 export function createSlicer(fruit, { slice, detail = 0.16, fine = 0.5, most = 8, drops = true, physics = true } = {}) {
   const group = new THREE.Group(), hooks = {}, tell = (k, e) => hooks[k]?.forEach(f => f(e)); let pieces = [], run = 0, points = null, whole = null, busy = 0, still = 0, size = 0.1, taken = [], gone = false, facts = null
   const want = extra => ({ fruit: { ...fruit, ...(taken.length ? { taken } : {}) }, cuts: [], detail, ...extra }), box = new THREE.Box3()
-  const free = p => { group.remove(p.object); p.object.geometry.dispose() }
+  const free = p => { group.remove(p.object); p.mesh.geometry.dispose() }
   function piece(d, cuts, from = null) {
     const mesh = createPlant(d), object = new THREE.Group(), centre = V(...d.piece.centre); mesh.position.copy(centre).negate(); mesh.userData.sliced = true; object.add(mesh); object.position.copy(from ? centre.clone().sub(from.centre).applyQuaternion(from.object.quaternion).add(from.object.position) : centre); if (from) object.quaternion.copy(from.object.quaternion)
     // A few points of its hull, to know when it touches the plate.
