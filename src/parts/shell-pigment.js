@@ -1,0 +1,93 @@
+// How a shell gets its pattern. The animal lays colour only along the lip, one line at a time, so a pattern is a history: columns are
+// places along the lip, rows are moments. Colour is switched on by a cell and passed to its neighbours, which makes fronts that run along
+// the lip at a steady speed, start by chance where it has been quiet, and die where two of them meet (after Meinhardt, The Algorithmic
+// Beauty of Sea Shells). Drawn against time that gives tents, chevrons, zigzags and nets, never twice the same.
+//
+// Every pattern is a signed distance: above 0 pigment, below 0 ground, in shares of the lip. Shell.write() cuts the mesh along 0.
+import { clamp, mix, smooth } from '../core/math.js'
+import { cells, fbm, noise } from '../core/noise.js'
+
+/** A field of nt moments by nv places, read smoothly: field(t, v), t and v 0..1. Softened by a cell first, so an edge runs smoothly between cells. */
+function field(nt, nv, F) {
+  for (const [step, n, gap, m] of [[1, nv, nv, nt], [nv, nt, 1, nv]]) for (let j = 0; j < m; j++) { let a = F[j * gap], b = a; for (let i = 0; i < n; i++) { const k = j * gap + i * step, c = i + 1 < n ? F[k + step] : b; const o = a * 0.25 + b * 0.5 + c * 0.25; a = b; b = c; F[k] = o } }
+  return (t, v) => {
+    const x = clamp(t) * (nt - 1), y = clamp(v) * (nv - 1), i = Math.min(nt - 2, Math.floor(x)), j = Math.min(nv - 2, Math.floor(y)), f = x - i, g = y - j, a = i * nv + j
+    return (F[a] * (1 - f) + F[a + nv] * f) * (1 - g) + (F[a + 1] * (1 - f) + F[a + nv + 1] * f) * g
+  }
+}
+const NV = 180
+
+/**
+ * Fronts running along the lip. long: how many lip-lengths of growth the shell is. speed: lip-lengths of travel per lip-length of growth.
+ * calm: how long a quiet stretch waits before it fires. line: width of a front. turnBack: chance a front turns round where it would have died (zigzags).
+ * cross: fronts pass through each other (nets) instead of dying.
+ */
+export function fronts(rng, { long = 8, speed = 0.8, calm = 0.12, line = 0.02, turnBack = 0, cross = 0, waver = 0.35, thick = 0.5 } = {}) {
+  const nt = Math.min(1600, Math.round(long * NV)), F = new Float32Array(nt * NV).fill(-0.2), dt = long / nt, z = rng.range(0, 99); let run = [], id = 0
+  for (let k = 0; k < 5; k++) run.push({ x: rng.next(), d: rng.sign(), id: id++, w: rng.range(0.7, 1.3) })
+  for (let i = 0; i < nt; i++) {
+    const T = i * dt, gust = 1 + 0.5 * noise(T * 1.7 + z, 1.3, 7)
+    for (const r of run) { r.p = r.x; r.x += r.d * speed * dt * gust * (1 + waver * noise(r.x * 9 + z, T * 3, r.id * 3.7)) }
+    run.sort((a, b) => a.x - b.x)
+    for (let k = 0; k + 1 < run.length; k++) { const a = run[k], b = run[k + 1]; if (a.d > 0 && b.d < 0 && b.x - a.x < 0.012 && !a.met && !b.met) { if (rng.chance(cross)) { a.met = b.met = 3; const s = a.x; a.x = b.x + 0.004; b.x = s - 0.004 } else if (rng.chance(turnBack)) { a.d = -1; b.d = 1; a.met = b.met = 3 } else a.dead = b.dead = true } }
+    run = run.filter(r => { if (r.met) r.met--; if (r.x < -0.02 || r.x > 1.02) { if (rng.chance(turnBack)) { r.d *= -1; r.x = clamp(r.x, 0.001, 0.999); return !r.dead } return false } return !r.dead })
+    // A quiet stretch fires in its middle, and two fronts leave it.
+    run.sort((a, b) => a.x - b.x); const ends = [-0.05, ...run.map(r => r.x), 1.05]
+    for (let k = 0; k + 1 < ends.length; k++) { const gap = ends[k + 1] - ends[k]; if (gap > calm && rng.chance((gap - calm) * dt * 26)) { const x = mix(ends[k], ends[k + 1], rng.range(0.25, 0.75)), w = rng.range(0.7, 1.35); run.push({ x, d: -1, id: id++, w }, { x: x + 0.004, d: 1, id: id++, w }) } }
+    for (const r of run) { const W = line * r.w * (1 + thick * noise(T * 5 + r.id * 9, r.x * 6, z)), lo = Math.max(0, Math.floor((r.x - W * 3) * NV)), hi = Math.min(NV - 1, Math.ceil((r.x + W * 3) * NV)); for (let j = lo; j <= hi; j++) { const v = W - Math.abs(j / (NV - 1) - r.x), a = i * NV + j; if (v > F[a]) F[a] = v } }
+  }
+  return field(nt, NV, F)
+}
+
+/**
+ * Tents: a place goes quiet, the quiet spreads both ways, then all of it is switched on again at once. Two signed fields: `white` inside
+ * a tent, `line` on its dark outline. Later tents cover earlier ones, as scales do. size: lip shares, smallest and largest.
+ */
+export function tents(rng, { long = 8, speed = 0.62, size = [0.03, 0.2], fill = 1, line = 0.009, skew = 0.3, bands = null } = {}) {
+  const nt = Math.min(1700, Math.round(long * NV)), W = new Float32Array(nt * NV).fill(-0.1), L = new Float32Array(nt * NV).fill(-0.1), n = Math.round(fill * long * 3.6 / (size[0] + size[1]) ** 1.1), list = [], z = rng.range(0, 99)
+  for (let k = 0; k < n; k++) { const v = rng.next(); if (bands && !rng.chance(clamp(bands(v)))) continue; list.push({ t: rng.range(-0.1, long), v, r: mix(size[0], size[1], rng.next() ** 2.4), a: 1 + rng.range(-skew, skew), b: 1 + rng.range(-skew, skew), z: rng.range(0, 99) }) }
+  list.sort((a, b) => a.t - b.t)
+  for (const q of list) {
+    const tall = q.r / speed, i0 = Math.max(0, Math.floor((q.t - 0.03) / long * nt)), i1 = Math.min(nt - 1, Math.ceil((q.t + tall + 0.05) / long * nt))
+    for (let i = i0; i <= i1; i++) {
+      const T = i / nt * long - q.t, open = T * speed * (1 + 0.22 * noise(T * 9, q.z, z)), j0 = Math.max(0, Math.floor((q.v - open * 1.4 - 0.03) * NV)), j1 = Math.min(NV - 1, Math.ceil((q.v + open * 1.4 + 0.03) * NV))
+      for (let j = j0; j <= j1; j++) {
+        const x = j / (NV - 1) - q.v, side = open * (x < 0 ? q.a : q.b) - Math.abs(x), end = (tall * (1 + 0.16 * noise(x * 24, q.z, 3)) - T) * 0.9, s = Math.min(side * 0.75, end), a = i * NV + j
+        if (s > -line) { W[a] = s - line; L[a] = line - Math.abs(s) }
+      }
+    }
+  }
+  return { white: field(nt, NV, W), line: field(nt, NV, L) }
+}
+
+/** Lines that all turn together: zigzags with uneven teeth. n lines across the lip, teeth along it, sharp 0 waves .. 1 zigzags. */
+export function zigzag(rng, { long = 8, n = 9, teeth = 1.1, deep = 0.1, line = 0.018, sharp = 0.9 } = {}) {
+  const z = rng.range(0, 99), saw = x => { const f = x - Math.floor(x), a = 0.36 + 0.28 * noise(Math.floor(x) * 3.3, z, 1), k = f < a ? f / a : (1 - f) / (1 - a); return mix(0.5 - 0.5 * Math.cos(k * Math.PI), k, sharp) }
+  return (t, v) => { const T = t * long, y = v + (saw(T * teeth + 1.1 * fbm(T * 0.7, v * 1.6 + z, 2, 2)) - 0.5) * deep * (1 + 0.8 * noise(T * 0.8, v * 3, z)), k = y * n + 0.5 * noise(T * 0.45, y * 2.4 + z, 5), i = Math.round(k), w = line * (0.75 + 0.7 * noise(T * 2.2, i * 7.7, z)); return w - Math.abs(k - i) / n }
+}
+
+/** Flames: broad at the shoulder, running down to a tail. n for each lip-length of growth. */
+export function flames(rng, { long = 8, n = 2.2, width = 0.4, wave = 0.3, tail = 0.8, split = 0 } = {}) {
+  const z = rng.range(0, 99)
+  return (t, v) => { const T = t * long, x = T * n + wave * Math.sin(v * 9 + 2.4 * noise(T * 0.6, z, 1)) + 0.8 * noise(T * 0.8, v * 2.2, z) + 0.16 * noise(T * 4, v * 15, z), i = Math.round(x), len = tail * (0.75 + 0.5 * noise(i * 5.3, z, 2)), w = width * (0.75 + 0.5 * noise(i * 3.1, z, 8)) * smooth(-0.1, len, (v > 0.5 ? 1.35 : 1) * (0.35 + v * 0.9)) , s = split ? split * smooth(0.6, 0.2, v) * 0.5 * (0.5 + 0.5 * noise(i * 9, v * 12, z)) : 0; return (w * 0.5 - s - Math.abs(x - i)) / n * 0.6 }
+}
+
+/** Cords of colour along the spiral, each breaking into dashes when it likes. n cords; dash 0 unbroken .. 1 dots. */
+export function cords(rng, { long = 8, n = 9, width = 0.4, dash = 0.5, beat = 3 } = {}) {
+  const z = rng.range(0, 99), w0 = Array.from({ length: n + 2 }, () => rng.range(0.6, 1.4)), ph = w0.map(() => rng.range(0, 9))
+  return (t, v) => { const T = t * long, y = v * n + 0.35 * noise(T * 0.9, v * 3, z), i = Math.floor(y), f = Math.abs(y - i - 0.5), w = width * w0[i + 1 < 0 ? 0 : (i + 1) % w0.length] * 0.5, on = dash ? noise(T * beat + ph[Math.max(0, i + 1) % ph.length], i * 5.1, z) * 0.5 + 0.55 - dash * 0.62 : 1; return Math.min(w - f, on * 0.7) / n }
+}
+
+/** Lace: pale pools of every size in a net of colour, as a cowrie's coats leave them. For a surface: field(x, y) in any units, scale pools a unit. */
+export function lace(rng, { scale = 9, net = 0.12, uneven = 0.5 } = {}) {
+  const z = rng.range(0, 99)
+  return (x, y) => { const k = scale * (1 + uneven * 0.0), wx = x * k + 0.55 * noise(x * k * 0.5, y * k * 0.5, z), wy = y * k + 0.55 * noise(x * k * 0.5 + 31, y * k * 0.5, z), [a, b] = cells(wx, wy, z + 0.5), big = 0.5 + 0.5 * noise(x * k * 0.28, y * k * 0.28, z + 4); return ((net * (0.5 + 1.6 * uneven * big)) - (b - a) * 0.5 + 0.1 * noise(wx * 3, wy * 3, z)) / scale }
+}
+/** Drops: round spots of mixed size, none on a line. */
+export function drops(rng, { scale = 10, size = 0.3, uneven = 0.6 } = {}) {
+  const z = rng.range(0, 99); return (x, y) => { const [a, , id] = cells(x * scale, y * scale, z + 0.5); return (size * (1 - uneven * id) - a - (id > 0.78 ? 1 : 0) + 0.07 * noise(x * scale * 2.4, y * scale * 2.4, z)) / scale }
+}
+/** Many thin lines that part and join, from a wandering height: the script on a tun or a bubble shell. */
+export function script(rng, { long = 8, n = 12, line = 0.3, wander = 1 } = {}) {
+  const z = rng.range(0, 99); return (t, v) => { const T = t * long, h = T * n * 0.35 + wander * 2.4 * fbm(T * 1.4 + z, v * 3.2, 4, 3) + wander * 0.7 * noise(T * 4, v * 9, z), f = Math.abs(h - Math.round(h)); return (line * (0.5 + 0.35 * noise(T * 2, v * 5, z)) - f) / n }
+}
