@@ -7,6 +7,8 @@ import * as C from '../parts/geology-crystal.js'
 import * as G from '../parts/geology-geode.js'
 import * as O from '../parts/geology-ore.js'
 import * as R from '../parts/geology-rock.js'
+import { grown } from '../parts/geology-forms.js'
+import * as FC from '../parts/geology-forms-crystal.js'
 
 /** Which shelves of the field guide each kind answers to (src/earth/tags.js). */
 const M = 'mineral-crystals', B = 'stone-basalt-lava', P = 'polyhedra-solids', I = 'ice-glass-iridescence'
@@ -26,6 +28,8 @@ const DIALS = {
 /** One kind of stone: its dials are the names in `dials`, or [name, min, max] to narrow one. */
 // What drifts off a stone, for the effects that read `releases`: most give nothing off at all.
 const RELEASES = { pillowlava: [{ kind: 'embers', amount: 0.6 }], coreburst: [{ kind: 'embers', amount: 0.4 }], basaltfan: [{ kind: 'embers', amount: 0.25 }], lodestone: [{ kind: 'arcs', amount: 0.4 }], stormstone: [{ kind: 'arcs', amount: 0.6 }], canyonspire: [{ kind: 'dust', amount: 0.3 }], hoodoo: [{ kind: 'dust', amount: 0.2 }], yardang: [{ kind: 'dust', amount: 0.4 }] }
+/** A stone's habits: `single` is the one its poster seed shows, the rest come from the table; seeds take them in turn. */
+const habits = (first, table, hosts) => ({ turns: true, form: Object.fromEntries(['single', ...Object.keys(table)].map(k => [k, 1])), build: grown(first, table, hosts) })
 const rock = ({ id, name, echo, about, nouns, height, poster = 101, palettes, build, dials = [], genes = {}, ...rest }) => {
   const g = {}; for (const d of dials) { const [k, lo, hi] = Array.isArray(d) ? d : [d], D = DIALS[k]; g[k] = lo === undefined ? D : [lo, hi, (lo + hi) / 2, D[3], D[4]] }
   return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, ...(palettes ? { palettes } : {}), form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, releases: RELEASES[id] ?? [], ...rest })
@@ -33,21 +37,21 @@ const rock = ({ id, name, echo, about, nouns, height, poster = 101, palettes, bu
 const GEMS = ['gemSize', 'gemCount', 'clarity', 'metal', 'weather', 'coat', 'seams']
 
 // ---- Crystals
-rock({ id: 'phantomquartz', name: 'Phantom quartzes', echo: 'phantom quartz and Herkimer diamonds', height: [0.6, 3.2], build: C.phantomquartz, dials: GEMS, nouns: ['quartz', 'phantom', 'prism', 'ghost', 'spire'],
+rock({ id: 'phantomquartz', name: 'Phantom quartzes', echo: 'phantom quartz and Herkimer diamonds', height: [0.6, 3.2], ...habits(C.phantomquartz, FC.PHANTOM), dials: GEMS, nouns: ['quartz', 'phantom', 'prism', 'ghost', 'spire'],
   about: 'Clear six-sided prisms on broken rock, each with its own younger selves standing lit inside it, one within the other. The crystal stopped, slept and grew on, and kept every age it had been.' })
-rock({ id: 'scepterstone', name: 'Scepterstones', echo: 'scepter amethysts', height: [0.5, 2.6], build: C.scepterstone, dials: GEMS, nouns: ['scepter', 'mace', 'crown', 'staff', 'regent'],
+rock({ id: 'scepterstone', name: 'Scepterstones', echo: 'scepter amethysts', height: [0.5, 2.6], ...habits(C.scepterstone, FC.SCEPTRE), dials: GEMS, nouns: ['scepter', 'mace', 'crown', 'staff', 'regent'],
   about: 'Thin crystal staffs that stopped growing, and an age later wore a far greater crystal on their heads. The light is all in the crown.' })
-rock({ id: 'bismuthstair', name: 'Bismuth stairs', echo: 'hopper crystals of bismuth', height: [0.4, 2.4], build: C.bismuthstair, dials: ['gemSize', 'gemCount', ['metal', 0.4, 1], 'weather', 'coat', 'seams'], nouns: ['stair', 'hopper', 'terrace', 'ziggurat', 'maze'],
+rock({ id: 'bismuthstair', name: 'Bismuth stairs', echo: 'hopper crystals of bismuth', height: [0.4, 2.4], ...habits(C.bismuthstair, FC.BISMUTH), dials: ['gemSize', 'gemCount', ['metal', 0.4, 1], 'weather', 'coat', 'seams'], nouns: ['stair', 'hopper', 'terrace', 'ziggurat', 'maze'],
   about: 'Hollow-faced metal cubes grown corner over corner. Every face winds down in square steps to a lit floor, and every step wears another colour of the same thin film.' })
-rock({ id: 'pyritestack', name: 'Ruled cubes', echo: 'pyrite cubes of Navajun', height: [0.35, 2], build: C.pyritestack, dials: ['gemSize', 'gemCount', ['metal', 0.4, 1], 'weather', 'coat', 'seams'], nouns: ['cube', 'die', 'block', 'ingot', 'vault'],
+rock({ id: 'pyritestack', name: 'Ruled cubes', echo: 'pyrite cubes of Navajun', height: [0.35, 2], ...habits(C.pyritestack, FC.PYRITE), dials: ['gemSize', 'gemCount', ['metal', 0.4, 1], 'weather', 'coat', 'seams'], nouns: ['cube', 'die', 'block', 'ingot', 'vault'],
   about: 'Metal cubes grown through each other out of pale rock. Each face is ruled with fine lines, and its neighbours are ruled another way, so the light jumps from face to face. Where two cubes meet, the join glows.' })
-rock({ id: 'swordspar', name: 'Swordspars', echo: 'kyanite, stibnite and the giant selenites of Naica', height: [0.8, 5], build: C.swordspar, dials: GEMS, nouns: ['sword', 'blade', 'spar', 'lance', 'sabre'],
+rock({ id: 'swordspar', name: 'Swordspars', echo: 'kyanite, stibnite and the giant selenites of Naica', height: [0.8, 5], ...habits(C.swordspar, FC.SWORD), dials: GEMS, nouns: ['sword', 'blade', 'spar', 'lance', 'sabre'],
   about: 'A sheaf of flat blades taller than a person, thrown up through a split block, each with a chisel end and a lit rib down its middle.' })
-rock({ id: 'stonerose', name: 'Stone roses', echo: 'desert roses and iron roses', height: [0.3, 1.6], build: C.stonerose, dials: ['gemSize', 'gemCount', ['clarity', 0, 1], ['metal', 0, 1], 'weather', 'coat', 'seams'], nouns: ['rose', 'petal', 'rosette', 'corsage', 'bouquet'],
+rock({ id: 'stonerose', name: 'Stone roses', echo: 'desert roses and iron roses', height: [0.3, 1.6], ...habits(C.stonerose, FC.ROSE), dials: ['gemSize', 'gemCount', ['clarity', 0, 1], ['metal', 0, 1], 'weather', 'coat', 'seams'], nouns: ['rose', 'petal', 'rosette', 'corsage', 'bouquet'],
   about: 'Thin plates of stone standing on edge through one another, exactly like the petals of a rose, and a coal burning where the stamens would be.' })
-rock({ id: 'needleburst', name: 'Needlebursts', echo: 'natrolite and mesolite sprays', height: [0.3, 1.8], build: C.needleburst, dials: GEMS, nouns: ['needle', 'burst', 'urchin', 'spray', 'quill'],
+rock({ id: 'needleburst', name: 'Needlebursts', echo: 'natrolite and mesolite sprays', height: [0.3, 1.8], ...habits(C.needleburst, FC.NEEDLE), dials: GEMS, nouns: ['needle', 'burst', 'urchin', 'spray', 'quill'],
   about: 'Hundreds of crystal hairs from one seed, so fine they look soft. They would go through a glove. Every ninth one carries a spark at its point.' })
-rock({ id: 'twinspar', name: 'Twinspars', echo: 'swallowtail gypsum and star twins of cerussite', height: [0.4, 2.4], build: C.twinspar, dials: GEMS, nouns: ['twin', 'fishtail', 'star', 'snowflake', 'pair'],
+rock({ id: 'twinspar', name: 'Twinspars', echo: 'swallowtail gypsum and star twins of cerussite', height: [0.4, 2.4], ...habits(C.twinspar, FC.TWIN), dials: GEMS, nouns: ['twin', 'fishtail', 'star', 'snowflake', 'pair'],
   about: 'Crystals that grew as one another: two halves leaning apart from a burning seam like the tail of a fish, or six arms round one axis like a snowflake the size of a door.' })
 
 // ---- Hollow stones

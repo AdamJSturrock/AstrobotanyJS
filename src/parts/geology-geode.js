@@ -1,7 +1,7 @@
 // Stones with something inside: geodes broken open, a cathedral, sawn agate and a dragon's egg.
 // The layers of a broken rim (rind, bands, then crystals that point at the middle) follow the geode of ProcThreeTree's
 // src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md. The bodies are our fields.
-import { add, blend, clamp, crackle, cross, crystal, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, UP } from './geology-kit.js'
+import { add, blend, clamp, crackle, cross, crystal, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
 
 /** The bands of agate of this plant, by depth 0 rind .. 1 cavity: sharp layers of a few related colours with white and dark lines between. */
 export const agate = ctx => ctx.once('agate', r => {
@@ -58,7 +58,7 @@ export function geodeheart(ctx, m) {
     m.at().flex(0).glass(); for (let j = 0; j <= NR; j++) for (let i = 0; i < NA; i++) { const q = j / NR * edge[i], a = i / NA * TAU, w = Math.sin(j / NR * 26) * (1 - j / NR * 0.7); m.flex(0, j / NR, 0).ink(G.at(0.72)).skin(0.62, 1, 0.1).glow(pal.glow, (0.22 + 0.22 * w * w + 0.3 * (1 - j / NR) ** 3) * lit * ctx.lit); const nn = norm([-Math.cos(a) * w * 0.14, 1, -Math.sin(a) * w * 0.14]); m.v(Math.cos(a) * q, y + w * R * 0.005, Math.sin(a) * q, ...nn) }
     for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = base + j * NA + i, b = base + j * NA + (i + 1) % NA; m.quad(a, b, b + NA, a + NA) } m.thin(false)
     // The island: one tall crystal and its court, rooted in the floor of the bowl.
-    const clear = g.clarity > 0.35, isl = gemLook(ctx, { lit: 0.6, tipLit: 0.3, clarity: g.clarity }), bot = c[1] - R * 0.8 * (1 - wall); for (let i = 0; i < 7; i++) { const a = i * GOLDEN + 1, t = Math.sqrt(i / 7), top = H * mix(1, 0.62, t), p = [Math.cos(a) * t * R * 0.2, bot, Math.sin(a) * t * R * 0.2], d = norm([Math.cos(a) * t * 0.35, 1, Math.sin(a) * t * 0.35]), s1 = R * mix(0.1, 0.05, t) * fat; gem(ctx, m, p, d, s1, (top - bot) / s1, isl, { rng, clear, ghost: i === 0 ? 2 : 0, rows: 7 }) }
+    const clear = through(ctx, 0.35), isl = gemLook(ctx, { lit: 0.6, tipLit: 0.3, clarity: g.clarity }), bot = c[1] - R * 0.8 * (1 - wall); for (let i = 0; i < 7; i++) { const a = i * GOLDEN + 1, t = Math.sqrt(i / 7), top = H * mix(1, 0.62, t), p = [Math.cos(a) * t * R * 0.2, bot, Math.sin(a) * t * R * 0.2], d = norm([Math.cos(a) * t * 0.35, 1, Math.sin(a) * t * 0.35]), s1 = R * mix(0.1, 0.05, t) * fat; gem(ctx, m, p, d, s1, (top - bot) / s1, isl, { rng, clear, ghost: i === 0 ? 2 : 0, rows: 7 }) }
     scree(ctx, m, host, { R: R * 0.95, size: 0.06, tint: G.at(0.6), n: 40 }); return
   }
   const R = H * (kind === 'single' ? 0.5 : 0.47), n = front(rng, 0.34, 0.4), c = [0, H - R * 1.02, 0], tall = rng.range(0.95, 1.08), h = hollow(ctx, m, { c: kind === 'single' ? [0, R * 0.95, 0] : c, r: [R * 1.05, R * tall, R], wall, cuts: [n, R * 0.12], host, lit, seed: rng.next(), cell: 0.044 })
@@ -76,7 +76,7 @@ export function cathedralgeode(ctx, m) {
   const h = hollow(ctx, m, { c, r: [W, H * 0.54, W * 1.02], wall: mix(0.2, 0.34, g.bands), cuts: [n, W * 0.2], host, lit, seed: rng.next(), cell: 0.056, waves: 0.2 }), fat = g.gemSize, S = h.S
   lining(ctx, m, h, { n: 420 * g.gemCount, size: S * 0.09 * fat, look, to: mad(c, n, S * 0.4) })
   // The chandelier: crystals that grew down, longest in the middle.
-  const clear = g.clarity > 0.35, big = gemLook(ctx, { a: G.at(0.5, 40), b: G.at(0.66, 25), c: G.at(0.85, 10), lit: 0.25, tipLit: 0.5, clarity: g.clarity }), px = -n[0] * S * 0.08, pz = -n[2] * S * 0.08; let top = c[1]; while (h.inner(px, top, pz) < 0 && top < H) top += H * 0.01
+  const clear = through(ctx, 0.35), big = gemLook(ctx, { a: G.at(0.5, 40), b: G.at(0.66, 25), c: G.at(0.85, 10), lit: 0.25, tipLit: 0.5, clarity: g.clarity }), px = -n[0] * S * 0.08, pz = -n[2] * S * 0.08; let top = c[1]; while (h.inner(px, top, pz) < 0 && top < H) top += H * 0.01
   for (let i = 0; i < 9; i++) { const q = i * GOLDEN, t = Math.sqrt(i / 9), L = H * mix(0.42, 0.13, t) * rng.range(0.85, 1.1), s = S * mix(0.13, 0.06, t) * fat; gem(ctx, m, [px + Math.cos(q) * t * S * 0.2, top + H * 0.02 - t * t * H * 0.03, pz + Math.sin(q) * t * S * 0.2], norm([Math.cos(q) * t * 0.32, -1, Math.sin(q) * t * 0.32]), s, L / s, big, { rng, clear, ghost: i < 2 ? 2 : 0, rows: 6, sunk: 0.2 }) }
   // And one that answers it from the floor.
   let low = c[1]; while (h.inner(px, low, pz) < 0 && low > 0) low -= H * 0.01; for (let i = 0; i < 5; i++) { const q = i * GOLDEN + 2, t = Math.sqrt(i / 5), s = S * mix(0.12, 0.06, t) * fat, L = H * mix(0.2, 0.1, t); gem(ctx, m, [px + Math.cos(q) * t * S * 0.2, low, pz + Math.sin(q) * t * S * 0.2], norm([Math.cos(q) * t * 0.4, 1, Math.sin(q) * t * 0.4]), s, L / s, big, { rng, clear, rows: 5 }) }
