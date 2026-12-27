@@ -62,3 +62,6 @@ import './alchemy.js' // late, so its place in the list changes nothing
 import './physics-atlas.js'
 import './biomes-atlas.js'
 import './onyro.js'
+import './geology.js'
+import './twins.js'
+import './larder.js'

@@ -89,6 +89,17 @@ Temperament is genes too (group `life`, `light`, `move`): `breath`, `beat`, `tem
 for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 ```
 
+### Rocks and minerals, `footprintOf(meshData, { sides = 24, low = 0.12 })`
+
+The families of habitat `stone` are rocks: grow, place, scatter and age them like any plant. They share the dials `gemSize`, `gemCount`, `clarity`, `metal`, `weather`, `coat` (below 0 frost, above 0 moss, bare in between) and `seams` (light in the cracks), as far as each kind has them. A bare seed or a world never draws one: ask by name.
+
+`footprintOf` says what a stone covers on the ground, for roots, paths and spacing: `{ r, h, reach }` in metres of the plant's own space, `reach[i]` how far it goes at bearing `i / sides * 2 * Math.PI` (`Math.atan2(z, x)`).
+
+```js
+const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0.9 } }, { detail: 0.5 })
+console.log(footprintOf(rock).r)
+```
+
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
 
 `SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).
@@ -97,6 +108,26 @@ for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 import { Rng } from 'astrobotanyjs/core/rng'
 const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 ```
+
+## Twins of Earth plants
+
+`const { twinOf, suggestEarth, cousinsOf, earthPlants } = await loadTwins()`
+
+The table of Earth names is about 60 KB zipped, so it is fetched when asked for. In node or a bundle you can also `import` it from `src/twins/index.js`. How it decides is in [EARTH.md](EARTH.md#twins-any-earth-plant-by-name).
+
+### `twinOf(name, { seed = 0, star = 0 }) -> { genome, name, family, familyName, earth, why, confidence, how } | null`
+
+The alien twin of an Earth plant, by common or botanical name. The same name always gives the same twin; `seed` gives another individual of it, `star` (kelvin, 2,500 to 12,000) the colour of leaves under that sun. `why` says in plain words what was matched and what was changed. `how` is `exact`, `latin`, `genus`, `word`, `spelling` or `guess`, and `confidence` runs 0..1: treat a `guess` as one. `earth` is `{ name, latin, kind, height, like, asked }`; `like` names the plant that stood in when yours is not in the table. An empty name gives `null`.
+
+```js
+const { twinOf } = await loadTwins()
+const { genome, why } = twinOf('English oak')
+scene.add(createPlant(genome))
+```
+
+### `suggestEarth(text, n = 8)`, `cousinsOf(name, n = 8)`, `earthPlants()`
+
+Earth names for a search box, best first; plants of the same genus, then of the same family of ours; and everything the table knows. Each is a list of `{ name, latin }`.
 
 ## Growing
 
@@ -989,3 +1020,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
+
+## Fruit you can cut open
+
+`sliceFruit(genome, { cuts, detail })` grows the part of a larder fruit in front of any planes, with real chambers and contents; `CUTS`, `INSIDE_NAMES`, `RIND_NAMES` and `PULP_NAMES` list the ways to serve it and what it can be made of. See [LARDER.md](LARDER.md).
