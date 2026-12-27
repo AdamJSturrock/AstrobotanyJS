@@ -5,16 +5,16 @@ Everybody has a way to make more of itself; not everybody has a fruit. 349 famil
 
 | Class | Families |
 |---|---|
-| pod | 180 |
+| pod | 175 |
 | spores | 148 |
-| fruit | 118 |
+| fruit | 121 |
 | crystals | 73 |
 | eggs | 66 |
-| cone | 59 |
-| vegetable | 47 |
+| cone | 57 |
+| vegetable | 52 |
 | polyps | 46 |
 | seed head | 36 |
-| nut | 29 |
+| nut | 28 |
 | grain | 26 |
 | cuttings | 16 |
 
@@ -37,7 +37,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | fruitmango | mango | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitfig | fig | Fruit (fig) | roe | none: by shoots from its foot | across | hand, on the plant |
 | fruitdurian | durian | Fruit (dragon) | comb | few | across | hand, on the plant |
-| fruitcoconut | coconut | Nut (coconut) | kernel | one | half | hand, on the plant |
+| fruitcoconut | coconut | Fruit (coconut) | kernel | one | half | hand, on the plant |
 | fruitlychee | lychee | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitstarfruit | starfruit | Fruit (star) | pips | few | across | hand, on the plant |
 | russianforest | recursive bonsai groves and fractal canopies | Grain (grain) | grains | one | half | tag bamboos |
@@ -148,7 +148,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | fruitavocado | avocado | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitpeach | peach, plum and apricot | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitpapaya | papaya | Fruit (melon) | locules | many | across | hand, on the plant |
-| fruitjackfruit | jackfruit and breadfruit | Cone (cone) | scales | many | half | hand, on the plant |
+| fruitjackfruit | jackfruit and breadfruit | Fruit (cone) | scales | many | half | hand, on the plant |
 | nutcashew | cashew | Nut (nut) | kernel | one | half | hand, on the plant |
 | nutwalnut | walnut, hazelnut, almond and chestnut | Nut (nut) | kernel | one | half | hand, on the plant |
 | resonancetree | nothing on Earth (harmonic chime tree) | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
@@ -178,10 +178,10 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
-| fruitgrape | grape | Berry (berry) | roe | none: by shoots from its foot | across | hand, on the plant |
-| fruitraspberry | raspberry | Berry (berry) | rays | outside | half | hand, on the plant |
-| fruitblueberry | blueberry | Berry (berry) | locules | many | across | hand, on the plant |
-| fruitkiwi | kiwi | Berry (berry) | rays | outside | half | hand, on the plant |
+| fruitgrape | grape | Fruit (berry) | roe | none: by shoots from its foot | across | hand, on the plant |
+| fruitraspberry | raspberry | Fruit (berry) | rays | outside | half | hand, on the plant |
+| fruitblueberry | blueberry | Fruit (berry) | locules | many | across | hand, on the plant |
+| fruitkiwi | kiwi | Fruit (berry) | rays | outside | half | hand, on the plant |
 | spanbridge | living root bridges and strangler archways | Fruit (drupe) | drupe | one | half | tag ginkgos-ancient-trees |
 | sacling | milkweed and bladder campion | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
 | emberbush | heathers and berry shrubs | Berry (berry) | roe | many | across | tag berry-heath-shrubs |
@@ -232,8 +232,8 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | slagvine | strangler briars and furnace clinker slag | Fruit (fig) | comb | few | across | tag banyans-figs |
 | passiontrap | passionflowers and climbing clockvines | Spore case (spores) | gyroid |  | across | tag filmy-climbing-ferns |
 | leaftower | spiral gingers and aloes | Polyp (polyp) | arms |  | half | tag black-corals |
-| vegyam | yam | Tuber (tuber) | rings | none: it splits underground | across | hand, on the plant |
-| vegcassava | cassava | Root (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegyam | yam | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
+| vegcassava | cassava | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
 | vegaubergine | aubergine | Vegetable (squash) | locules | many | across | hand, on the plant |
 | briarrose | wild rose bushes, sweetbriars and ramblers | Hip (hip) | locules | none: by shoots from its foot | across | tag rose-bushes |
 | waxbloom | camellias, gardenias and glossy woodland shrubs | Seed pod (capsule) | comb | few | across | tag camellias-gardenias |
@@ -255,8 +255,8 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
-| fruitpineapple | pineapple | Cone (cone) | scales | none: by layered branches | half | hand, on the plant |
-| fruitstrawberry | strawberry | Berry (berry) | rays | outside | half | hand, on the plant |
+| fruitpineapple | pineapple | Fruit (cone) | scales | none: by shoots from its foot | half | hand, on the plant |
+| fruitstrawberry | strawberry | Fruit (berry) | rays | outside | half | hand, on the plant |
 | tonguebed | liverworts and hart’s-tongue fern | Spore case (spores) | gleba |  | half | tag liverworts |
 | glassgrass | grasses and sedges | Grain (grain) | grains | one | half | tag meadow-grasses |
 | pipereed | horsetails and bamboo | Spore case (spores) | scales |  | half | tag horsetails |
@@ -293,23 +293,23 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | mosscarpet | cushion mosses and stonecrop mats | Spore case (spores) | gleba |  | half | hand |
 | runnerweed | strawberry runners and spider plants | Berry (berry) | rays | outside | half | tag strawberries |
 | leafhand | hostas and taro clumps | Berry (berry) | locules | many | across | tag broadleaf-foliage-bushes |
-| vegpotato | potato | Tuber (tuber) | rings | none: it splits underground | across | hand, on the plant |
-| vegcarrot | carrot | Root (root) | rings | none: it splits underground | across | hand, on the plant |
-| vegbeetroot | beetroot | Root (root) | rings | none: it splits underground | across | hand, on the plant |
-| vegradish | radish | Root (root) | rings | none: it splits underground | across | hand, on the plant |
-| vegonion | onion | Bulb (bulb) | layers | none: it splits underground | half | hand, on the plant |
-| veggarlic | garlic | Bulb (bulb) | layers | none: it splits underground | half | hand, on the plant |
-| vegturnip | turnip | Root (root) | rings | none: it splits underground | across | hand, on the plant |
-| vegcabbage | cabbage | Head (cabbage) | layers | none: it splits underground | half | hand, on the plant |
-| veglettuce | lettuce | Head (cabbage) | layers | none: it splits underground | half | hand, on the plant |
-| vegbroccoli | broccoli | Head (cabbage) | labyrinth | none: it splits underground | across | hand, on the plant |
-| vegcauliflower | cauliflower | Head (cabbage) | labyrinth | none: it splits underground | across | hand, on the plant |
-| vegasparagus | asparagus | Stalk (stalk) | rings | none: it splits underground | across | hand, on the plant |
-| vegleek | leek | Bulb (bulb) | layers | none: it splits underground | half | hand, on the plant |
-| vegcelery | celery | Stalk (stalk) | comb | none: it splits underground | across | hand, on the plant |
-| vegtomato | tomato | Berry (berry) | locules | many | across | hand, on the plant |
-| vegpeapod | peapod | Pod (pod) | peas | few | half | hand, on the plant |
-| vegcorn | corn | Cob (cob) | cob | many | across | hand, on the plant |
+| vegpotato | potato | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
+| vegcarrot | carrot | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegbeetroot | beetroot | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegradish | radish | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegonion | onion | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
+| veggarlic | garlic | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
+| vegturnip | turnip | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegcabbage | cabbage | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
+| veglettuce | lettuce | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
+| vegbroccoli | broccoli | Vegetable (cabbage) | labyrinth | none: it splits underground | across | hand, on the plant |
+| vegcauliflower | cauliflower | Vegetable (cabbage) | labyrinth | none: it splits underground | across | hand, on the plant |
+| vegasparagus | asparagus | Vegetable (stalk) | rings | none: it splits underground | across | hand, on the plant |
+| vegleek | leek | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
+| vegcelery | celery | Vegetable (stalk) | comb | none: it splits underground | across | hand, on the plant |
+| vegtomato | tomato | Vegetable (berry) | locules | many | across | hand, on the plant |
+| vegpeapod | peapod | Vegetable (pod) | peas | few | half | hand, on the plant |
+| vegcorn | corn | Vegetable (cob) | cob | many | across | hand, on the plant |
 | vegpumpkin | pumpkin | Vegetable (squash) | locules | many | across | hand, on the plant |
 | trumpetcrown | daffodils, narcissus, snowdrops and amaryllis | Bulb (bulb) | layers | none: it splits underground | half | tag daffodils-snowdrops |
 | runnerberry | strawberries and runner berries | Berry (berry) | roe | many | across | hand, on the plant |
@@ -331,11 +331,11 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | tendrilmat | creeping stolon turf grass | Grain (grain) | grains | one | half | tag turf-lawns |
 | fruitwatermelon | watermelon and sweet melon | Fruit (melon) | locules | many | across | hand, on the plant |
 | nutpeanut | peanut and groundnut | Pod (pod) | peas | few | half | hand, on the plant |
-| vegbrussels | Brussels sprouts | Head (cabbage) | layers | none: it splits underground | half | hand, on the plant |
-| vegrhubarb | rhubarb | Stalk (stalk) | comb | none: it splits underground | across | hand, on the plant |
-| vegokra | okra | Pod (horn) | chambers | many | across | hand, on the plant |
-| vegfennel | fennel bulb | Bulb (bulb) | layers | none: it splits underground | half | hand, on the plant |
-| vegsoybean | soybean and edamame | Pod (pod) | peas | few | half | hand, on the plant |
+| vegbrussels | Brussels sprouts | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
+| vegrhubarb | rhubarb | Vegetable (stalk) | comb | none: it splits underground | across | hand, on the plant |
+| vegokra | okra | Vegetable (horn) | chambers | many | across | hand, on the plant |
+| vegfennel | fennel bulb | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
+| vegsoybean | soybean and edamame | Vegetable (pod) | peas | few | half | hand, on the plant |
 | herblavender | lavender | Seed head (head) | chambers | many | across | hand |
 | herbbasil | basil, mint and sage | Seed head (head) | chambers | many | across | hand |
 | spicesaffron | saffron crocus | Bulb (bulb) | layers | none: it splits underground | half | hand |
@@ -388,7 +388,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | cupcluster | hydrangeas and nectar chalices | Berry (berry) | roe | many | across | tag flowering-shrubs |
 | prismbloom | quartz druse and cut-glass flowers | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | anemoneflower | windflowers and sea anemones | Seed head (head) | rays | outside | half | tag pompoms |
-| vegartichoke | artichoke | Head (cabbage) | layers | none: it splits underground | half | hand, on the plant |
+| vegartichoke | artichoke | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
 | velvetface | pansies, sweet violets and violas | Seed pod (capsule) | comb | few | across | tag violets-pansies |
 | columnbloom | hibiscus, hollyhocks and rose mallows | Seed pod (capsule) | chambers | many | across | tag hibiscus-mallows |
 | knuckleflame | ginger, turmeric and aromatic rhizomes | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
@@ -465,7 +465,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
-| fruitpomegranate | pomegranate | Hip (hip) | comb | few | across | hand, on the plant |
+| fruitpomegranate | pomegranate | Fruit (hip) | comb | few | across | hand, on the plant |
 | fruitdragonfruit | dragonfruit | Fruit (dragon) | galaxy | few | half | hand |
 | ribcolumn | cacti | Fruit (dragon) | galaxy | few | half | tag columnar-cacti |
 | rosette | agaves, aloes, echeverias and haworthias | Cutting (bud) | helix |  | half | tag rosette-succulents |
@@ -508,7 +508,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | geyserhorn | travertine hot-spring terraces and volcanic horns | Bulb (bulb) | layers | none: it splits underground | half | tag daffodils-snowdrops |
 | meteorbloom | cratered iron meteorites and flame lilies | Pod (pod) | planets | few | half | tag acacias-savanna-trees |
 | nightbloom | desert roses and queen-of-the-night | Fruit (dragon) | galaxy | few | half | tag night-climbing-cacti |
-| vegchilli | chilli | Pod (horn) | locules | many | across | hand, on the plant |
+| vegchilli | chilli | Vegetable (horn) | locules | many | across | hand, on the plant |
 | padcactus | prickly pears and bunny-ears paddle cacti | Fruit (dragon) | galaxy | few | half | hand, on the plant |
 | caudextree | jade plants, desert roses and elephant-foot caudices | Cutting (bud) | layers |  | half | tag jade-caudex-succulents |
 | crystalturf | crystal needle turf | Grain (grain) | grains | one | half | tag turf-lawns |
@@ -642,7 +642,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
-| fruitbanana | banana | Pod (horn) | rays | none: by runners | half | hand, on the plant |
+| fruitbanana | banana | Fruit (horn) | rays | none: by shoots from its foot | half | hand, on the plant |
 | pitcher | pitcher plants | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
 | snapjaw | flytraps | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | dewlash | sundews | Seed pod (capsule) | chambers | many | across | tag sundews |
@@ -659,7 +659,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | flytrap | Venus flytraps | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | spawnwillow | weeping willows draped in frogspawn | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
 | crownlotus | sacred lotuses and stained-glass chalices | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
-| vegginger | ginger | Root (root) | rings | none: it splits underground | across | hand, on the plant |
+| vegginger | ginger | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
 | wooltuft | cottongrasses and bog sedges | Seed head (head) | rays | outside | half | tag cotton-grasses |
 | veilfern | filmy waterfall ferns and twining climbing ferns | Spore case (spores) | gills |  | half | tag filmy-climbing-ferns |
 | forkwhisk | whisk ferns, adder-tongues and moonworts | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
@@ -669,8 +669,8 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | vaultpad | giant Victoria lily platters | Fruit (dragon) | roe | many | across | tag giant-water-platters |
 | chimegrass | hollow reed and rush | Seed head (head) | rays | outside | half | tag reeds-rushes-sedges |
 | fenplume | cottongrass and bog sedge | Seed head (head) | rays | outside | half | tag cotton-grasses |
-| vegtaro | taro and elephant ear | Tuber (tuber) | rings | none: it splits underground | across | hand, on the plant |
-| veglotusroot | lotus root | Stalk (stalk) | comb | none: it splits underground | across | hand, on the plant |
+| vegtaro | taro and elephant ear | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
+| veglotusroot | lotus root | Vegetable (stalk) | comb | none: it splits underground | across | hand, on the plant |
 | croprice | rice paddy | Grain (grain) | grains | one | half | hand, on the plant |
 | vacuolepad | microbial petri dish colony | Spore case (spores) | roe |  | across | tag plankton-blooms |
 | callalily | calla lily | Cob (cob) | cob | many | across | tag arums-spaths |

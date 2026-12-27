@@ -70,7 +70,8 @@ export function bearsOf(id) {
   if (kept.has(id)) return kept.get(id); const f = FAMILIES.get(id); if (!f) throw new Error(`Unknown family "${id}"`)
   const tag = [FAMILY_TAGS[id] ?? f.tags ?? []].flat().find(t => BY_TAG[t]), text = `${id} ${f.name ?? ''} ${f.echo ?? ''} ${(f.nouns ?? []).join(' ')}`.toLowerCase(), word = WORDS.find(([w]) => w.test(text)), hand = BY_ID.get(id)
   const [got, from] = f.bears ? [typeof f.bears === 'string' ? readIt(f.bears) : f.bears, 'itself'] : hand ? [{ ...readIt(hand.how), own: hand.own }, 'hand'] : tag ? [readIt(BY_TAG[tag]), `tag ${tag}`] : word ? [readIt(word[1]), 'its words'] : [readIt(HOME[f.habitat] ?? 'berry'), 'habitat']
-  const [noun, group, insides, size, hold] = WHATS[got.what] ?? WHATS.berry, inside = got.inside ?? new Rng('bears:' + id).weighted(insides), out = { what: got.what, inside, noun: got.noun ?? noun, group, fruitless: FRUITLESS.has(group), own: !!got.own, size: got.size ?? size, hold: got.hold ?? hold, from, ...(got.rind ? { rind: got.rind } : {}) }
+  // A tomato is a berry to a botanist and a vegetable to a cook: crops are called what a cook calls them.
+  const [name, kind, insides, size, hold] = WHATS[got.what] ?? WHATS.berry, veg = hand && /^veg/.test(id), noun = veg ? 'Vegetable' : hand && /^fruit/.test(id) ? 'Fruit' : name, group = veg ? 'vegetable' : hand && /^fruit/.test(id) ? 'fruit' : kind, inside = got.inside ?? new Rng('bears:' + id).weighted(insides), out = { what: got.what, inside, noun: got.noun ?? noun, group, fruitless: FRUITLESS.has(group), own: !!got.own, size: got.size ?? size, hold: got.hold ?? hold, from, ...(got.rind ? { rind: got.rind } : {}) }
   out.seeds = got.seeds ?? (out.fruitless || group === 'vegetable' && !SEEDS[inside] || SEEDLESS.has(id) || group === 'fruit' && !hand && new Rng('seedless:' + id).chance(0.12) ? 'none' : SEEDS[inside] ?? 'few'); if (out.seeds === 'none') out.spreads = SPREADS[group]
   kept.set(id, out); return out
 }
