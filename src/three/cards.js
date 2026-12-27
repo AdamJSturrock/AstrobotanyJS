@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu'
 import { cross, dFdx, dFdy, faceDirection, float, Fn, normalView, positionView, positionViewDirection, texture, uv, vec4 } from 'three/tsl'
 import { cardPlant, grow } from '../index.js' // the index, so the families are registered
-import { facts, toGeometry } from './plant.js'
+import { facts, toGeometry, wardrobe } from './plant.js'
 import { plantMaterial } from './material.js'
 
 const map = (atlas, name, srgb) => {
@@ -37,8 +37,8 @@ function dress(atlas) {
 }
 
 /** Geometry and materials of a card plant, once for every mesh made of the same data. */
-const wardrobe = new WeakMap()
-const dressed = d => { let k = wardrobe.get(d); if (!k) { const geometry = toGeometry(d); geometry.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); geometry.clearGroups(); wardrobe.set(d, k = { geometry, ...dress(d.atlas) }) } return k }
+const made = new WeakMap()
+const dressed = d => { let k = made.get(d); if (!k) { const geometry = toGeometry(d); geometry.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); geometry.clearGroups(); made.set(d, k = { geometry, ...dress(d.atlas) }); wardrobe.set(geometry, k) } return k }
 const cardsOf = (plant, { detail = 0.5, ...options }) => plant.uv && plant.atlas ? plant : cardPlant(plant.position ? plant : grow(plant, { detail }), options)
 
 /**
@@ -55,6 +55,6 @@ export function createCardField(plant, matrices, options = {}) {
   const d = cardsOf(plant, options), k = dressed(d), m = finish(new THREE.InstancedMesh(k.geometry, k.of(false), matrices.length), d, k); matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); return m
 }
 function finish(m, d, k) {
-  m.castShadow = m.receiveShadow = true; m.name = `${d.genome.name.common} cards`; m.userData.plant = { ...facts(d), cards: k }
-  m.userData.cards = { ...d.cards, bytes: Math.round(d.atlas.size ** 2 * 4 * k.textures.length * 4 / 3), dispose() { k.geometry.dispose(); k.dispose(); wardrobe.delete(d) } }; return m
+  m.castShadow = m.receiveShadow = true; m.name = `${d.genome.name.common} cards`; m.userData.plant = facts(d)
+  m.userData.cards = { ...d.cards, bytes: Math.round(d.atlas.size ** 2 * 4 * k.textures.length * 4 / 3), dispose() { k.geometry.dispose(); k.dispose(); made.delete(d); wardrobe.delete(k.geometry) } }; return m
 }
