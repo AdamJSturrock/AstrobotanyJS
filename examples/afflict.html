@@ -69,7 +69,7 @@ async function run() {
     ills.start(hit, tool === 'infect' ? { kind: 'infect', strain } : { kind: tool })
   }
   const ray = new THREE.Raycaster(), at = new THREE.Vector2(); let down = null; const canvas = renderer.domElement
-  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] }); canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; at.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(at, camera); const hit = ray.intersectObjects(fields, false)[0]; if (hit) act(hit) })
+  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] }); canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; at.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(at, camera); const hit = ray.intersectObjects(ills.bodies, false)[0]; if (hit) act(hit) })
 
   const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, maxPolarAngle: 1.52, minDistance: 1.6, maxDistance: 16, enablePan: false }); const fit = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', fit); fit()
   const wide = camera.aspect > 1; controls.target.set(0, wide ? 1.35 : 1.3, -0.4); camera.position.set(wide ? 1.2 : 0.8, wide ? 1.9 : 2.2, wide ? 7.6 : 9.4); if (query.has('zoom')) camera.position.sub(controls.target).divideScalar(+query.get('zoom')).add(controls.target); controls.update()

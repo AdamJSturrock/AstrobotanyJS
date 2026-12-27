@@ -725,7 +725,7 @@ From `astrobotanyjs/three/index`. `plants` is a `createPlant` mesh, a `createFie
 
 ```js
 const ills = createAfflictions(field, { on: e => console.log(e.type, e.why) }); scene.add(ills)
-canvas.onclick = () => { const hit = raycaster.intersectObject(field)[0]; if (hit) ills.start(hit, { kind: 'burn' }) }
+canvas.onclick = () => { const hit = raycaster.intersectObjects(ills.bodies)[0]; if (hit) ills.start(hit, { kind: 'burn' }) }
 renderer.setAnimationLoop(() => { ills.update(clock.getDelta(), { wind: 1, wet: 0 }); renderer.render(scene, camera) })
 ```
 
