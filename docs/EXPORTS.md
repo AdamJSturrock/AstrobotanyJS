@@ -1,5 +1,7 @@
 # What comes with a plant into which file
 
+[← README](../README.md) · [All docs](README.md)
+
 Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by hand. `test/exports-matrix.test.mjs` exports sample plants with every feature on and off in every format, reads the files back (three.js's GLTFLoader, FBXLoader, OBJLoader, USDZLoader, PLYLoader and STLLoader) and checks each word below.
 
 - **yes**: the file holds it as itself.

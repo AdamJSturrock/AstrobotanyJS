@@ -229,7 +229,7 @@ export function openExportDialog({ genome, made = {}, meshData, detailName, grow
         !has && el('p', { className: 'exp-note', textContent: 'Looking at what this plant has…' }),
         ...rows,
         has && !rows.length && el('p', { className: 'exp-note', textContent: `${kindOf} holds the shape of the plant and nothing else.` }),
-        cannot.length > 0 && rows.length > 0 && el('p', { className: `exp-note${wanted.length ? ' loud' : ''}`, textContent: `${kindOf} cannot hold ${listed((wanted.length ? wanted : cannot).map(f => f.name.toLowerCase()))}.${wanted.length ? ' You had switched that on: GLB can.' : ''}` }),
+        cannot.length > 0 && rows.length > 0 && el('p', { className: `exp-note${wanted.length ? ' loud' : ''}`, textContent: `${kindOf} cannot hold ${listed((wanted.length ? wanted : cannot).map(f => f.name.toLowerCase()))}.${!wanted.length ? '' : wanted.every(f => carriedBy(f.id, 'glb').how !== 'no') ? ' You had switched that on: GLB can.' : ' You had switched that on.'}` }),
       ),
 
       t.id !== 'sprites' && el('fieldset', { className: 'exp-group' },
@@ -270,5 +270,5 @@ export function openExportDialog({ genome, made = {}, meshData, detailName, grow
   }
 
   render()
-  if (!dialog.open) dialog.showModal()
+  if (!dialog.open) { dialog.showModal(); dialog.scrollTop = 0 }
 }
