@@ -10,7 +10,7 @@
 import { clamp, smooth } from '../core/math.js'
 
 const { abs, atan2, cos, hypot, max, min, sin, sqrt, PI } = Math
-export const FOURTH = { amount: 0.6, bend: 0.4, turn: 0, slice: null, speed: 0, hold: 0.25, plane: 'drift', view: 'turn', tint: 0.5, thick: 0.16, eye: 2.4 }
+export const FOURTH = { amount: 0.6, bend: 0.4, turn: 0, slice: null, speed: 0, hold: 0.25, plane: 'drift', view: 'turn', tint: 0.5, thick: 0.16, eye: 2.4, centre: 0 }
 /** The whole option object from what a genome or a switch gives: true, a number (amount) or some of the fields. null when off. */
 export function fourthOf(f, base = null) {
   if (f === false || f === 0 || (!f && !base)) return null
@@ -74,7 +74,7 @@ export function lift4(d, o) {
   if (own) {
     // A family's own w, written with mesh.hyper(w): how it changes is read off the triangles, in each vertex's own tangent plane.
     const k = d.box / 8191, C = new Float32Array(n * 6), R = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) { const h = d.hyper[i * 4 + 3], mode = h & 3; w[i] = mode ? (h >> 2) * k : 0; ball[i] = mode === 2 ? 1 : 0; if (ball[i]) { const j = i * 4, q = d.box / 32767; rho[i] = hypot(d.hyper[j] * q, d.hyper[j + 1] * q, d.hyper[j + 2] * q); base.round[i] = 1 } }
+    for (let i = 0; i < n; i++) { const h = d.hyper[i * 4 + 3], mode = h & 3; w[i] = mode ? (h >> 2) * k : 0; ball[i] = mode === 2 ? 1 : 0; if (ball[i]) { const j = i * 4, q = d.box / 32767; rho[i] = base.rho[i] = hypot(d.hyper[j] * q, d.hyper[j + 1] * q, d.hyper[j + 2] * q); base.round[i] = 1 } }
     const edge = (a, b) => { const i = a * 3, j = b * 3, x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], l = x * x + y * y + z * z; if (l < 1e-16) return; const u = 1 / l, h = (w[b] - w[a]) * u; for (const [v] of [[a], [b]]) { const c = v * 6, r = v * 3; C[c] += x * x * u; C[c + 1] += y * y * u; C[c + 2] += z * z * u; C[c + 3] += x * y * u; C[c + 4] += y * z * u; C[c + 5] += x * z * u; R[r] += x * h; R[r + 1] += y * h; R[r + 2] += z * h } }
     for (let t = 0; t < I.length; t += 3) { edge(I[t], I[t + 1]); edge(I[t + 1], I[t + 2]); edge(I[t + 2], I[t]) }
     for (let i = 0; i < n; i++) {
@@ -91,8 +91,8 @@ export function lift4(d, o) {
     const F = [0, 0, 0, 0], s = d.body?.s ?? 0
     for (let i = 0; i < n; i++) { const j = i * 3, r = rho[i]; field(P[j] - N[j] * r, P[j + 1] - N[j + 1] * r, P[j + 2] - N[j + 2] * r, L, o.amount, o.bend, s, F); w[i] = F[0]; lean[j] = F[1]; lean[j + 1] = F[2]; lean[j + 2] = F[3] }
   }
-  let far = 0; for (let i = 0; i < n; i++) far = max(far, abs(w[i]))
-  const out = { key, base, w, lean, ...base, ball, L, far }; lifted.set(d, out); return out
+  let far = 0, wide = 0; for (let i = 0; i < n; i++) { far = max(far, abs(w[i])); wide = max(wide, hypot(P[i * 3], P[i * 3 + 2])) }
+  const out = { key, base, w, lean, ...base, ball, L, far, wide }; lifted.set(d, out); return out
 }
 
 /** How far round the turn is at time t. hold: the share of each turn spent resting as the plant that grew. */
@@ -101,11 +101,12 @@ export function angleAt(o, t) {
   const u = t * o.speed / (2 * PI), k = Math.floor(u), f = u - k, h = clamp(o.hold, 0, 0.8) / 2, x = clamp((f - h) / (1 - 2 * h)); return o.turn + (k + (h ? x * x * (3 - 2 * x) * 0.5 + x * 0.5 : x)) * 2 * PI
 }
 /** Everything about this moment that is the same for every vertex. s: the plant's own number. */
-export function turnAt(o, L, t = 0, s = 0) {
+export function turnAt(o, L, t = 0, s = 0, far = L * 0.5, wide = L) {
   let a = angleAt(o, t); const f = o.plane === 'xw' ? 0 : o.plane === 'zw' ? PI / 2 : s + (o.speed ? t * 0.07 : 0), up = o.plane === 'yw'
   if (up) a = 1.05 * sin(a) // turned right over, its height would point into the ground
-  const S = (o.view === 'slice' ? o.slice + (o.sweep ? o.sweep * sin(t * 0.35) : 0) : 0) * L * 0.6
-  return { c: cos(a), s: sin(a), e: up ? [0, 1, 0] : [cos(f), 0, sin(f)], b: up ? [cos(s), 0, sin(s)] : [0, 1, 0], E: o.eye > 0 ? o.eye * L : 1e6 * L, slice: o.view === 'slice' ? 1 : 0, S, T: max(0.02, o.thick) * L, angle: a }
+  // slice -1..1 runs from just off one side of the plant to just off the other, however it is turned.
+  const T = o.T || max(0.02, o.thick) * L, c = cos(a), n = sin(a), S = (o.view === 'slice' ? clamp(o.slice + (o.sweep ? o.sweep * sin(t * 0.35) : 0), -1, 1) : 0) * (min(far * abs(c) + wide * abs(n), hypot(far, wide)) + T)
+  return { c, s: n, e: up ? [0, 1, 0] : [cos(f), 0, sin(f)], b: up ? [cos(s), 0, sin(s)] : [0, 1, 0], E: o.E || (o.eye > 0 ? o.eye * L : 1e6 * L), Y: o.Y ?? (o.centre || 0) * L, slice: o.view === 'slice' ? 1 : 0, S, T, angle: a }
 }
 
 /**
@@ -113,8 +114,8 @@ export function turnAt(o, L, t = 0, s = 0) {
  * [x, y, z, nx, ny, nz, w', gone] where gone is how far it is out of our space in slice view (1 and more: cut away).
  */
 export function warpAt(px, py, pz, nx, ny, nz, W, gx, gy, gz, tx, ty, tz, r, k, ball, q, out) {
-  const { c, s, e, b, E } = q, ex = e[0], ey = e[1], ez = e[2], ax = px - nx * r, ay = py - ny * r, az = pz - nz * r
-  const xe = ax * ex + ay * ey + az * ez, m = xe * (c - 1) - W * s, wt = xe * s + W * c, den = max(E + W - wt, E * 0.3), Q = E / den, h = -Q * Q / E, qx = ax + ex * m, qy = ay + ey * m, qz = az + ez * m
+  const { c, s, e, b, E, Y } = q, ex = e[0], ey = e[1], ez = e[2], ax = px - nx * r, ay = py - ny * r, az = pz - nz * r
+  const xe = ax * ex + ay * ey + az * ez, m = xe * (c - 1) - W * s, wt = xe * s + W * c, den = max(E + W - wt, E * 0.3), Q = E / den, h = -Q * Q / E, qx = ax + ex * m, qy = ay + ey * m - Y, qz = az + ez * m // seen from straight above the point at height Y on the axis
   // J v: how a small step v from here is seen.
   const J = (x, y, z) => { const v = x * ex + y * ey + z * ez, g = gx * x + gy * y + gz * z, u = (c - 1) * v - s * g, d = h * (g - s * v - c * g); return [Q * (x + ex * u) + qx * d, Q * (y + ey * u) + qy * d, Q * (z + ez * u) + qz * d] }
   // The limb runs from t to J t. Turn its skin with it, in the plane that holds the limb and e, so a limb that flips passes through its side.
@@ -126,7 +127,7 @@ export function warpAt(px, py, pz, nx, ny, nz, W, gx, gy, gz, tx, ty, tz, r, k, 
   let R = r * Q, gone = 0
   if (ball) { const f = sqrt(max(0, 1 - (wt / max(r, 1e-9)) ** 2)); mx = nx; my = ny; mz = nz; R *= f }
   if (q.slice) { gone = abs(wt - q.S) / q.T; R *= sqrt(max(0, 1 - gone * gone)) }
-  out[0] = qx * Q + mx * R; out[1] = qy * Q + my * R; out[2] = qz * Q + mz * R
+  out[0] = qx * Q + mx * R; out[1] = Y + qy * Q + my * R; out[2] = qz * Q + mz * R
   if (k < 0.999 && !ball) { // a leaf: the normal of the surface as it is now seen, on the side its corners run round
     const X = J(1, 0, 0), Y = J(0, 1, 0), V = J(0, 0, 1), i = 1 - k
     let sx = (Y[1] * V[2] - Y[2] * V[1]) * nx + (V[1] * X[2] - V[2] * X[1]) * ny + (X[1] * Y[2] - X[2] * Y[1]) * nz, sy = (Y[2] * V[0] - Y[0] * V[2]) * nx + (V[2] * X[0] - V[0] * X[2]) * ny + (X[2] * Y[0] - X[0] * Y[2]) * nz, sz = (Y[0] * V[1] - Y[1] * V[0]) * nx + (V[0] * X[1] - V[1] * X[0]) * ny + (X[0] * Y[1] - X[1] * Y[0]) * nz
@@ -140,7 +141,7 @@ export const depthTint = (col, w, L, k) => { const d = clamp(w / (L * 0.5), -1, 
 
 /** Move posed points (pose() calls this): P is changed in place. */
 export function warpAll(d, P, o, t = 0, age = 1) {
-  const l = lift4(d, o), q = turnAt(o, l.L, t, d.body?.s ?? 0), out = new Float32Array(8), N = d.normal; if (q.s === 0 && q.c === 1 && !q.slice && !l.ball) return P
+  const l = lift4(d, o), q = turnAt(o, l.L, t, d.body?.s ?? 0, l.far, l.wide), out = new Float32Array(8), N = d.normal; if (q.s === 0 && q.c === 1 && !q.slice && !l.ball) return P
   for (let i = 0; i < d.count; i++) { const j = i * 3; warpAt(P[j], P[j + 1], P[j + 2], N[j], N[j + 1], N[j + 2], l.w[i], l.lean[j], l.lean[j + 1], l.lean[j + 2], l.along[j], l.along[j + 1], l.along[j + 2], l.rho[i] * age, l.round[i], l.ball?.[i], q, out); P[j] = out[0]; P[j + 1] = out[1]; P[j + 2] = out[2] }
   return P
 }
@@ -152,12 +153,12 @@ export function warpAll(d, P, o, t = 0, age = 1) {
  */
 export function still4(d, { time = 0, from = null, ...change } = {}) {
   const o = fourthOf({ ...(typeof d.genome.fourth === 'object' ? d.genome.fourth : {}), ...change }, d.body?.fourth); if (!o) return d
-  const l = lift4(d, o), q = turnAt(o, l.L, time, d.body?.s ?? 0), n = d.count, P = from ?? d.position, N = d.normal, out = new Float32Array(8), position = new Float32Array(n * 3), normal = new Float32Array(n * 3), ink = d.ink.slice(), glow = d.glow.slice(), gone = q.slice ? new Float32Array(n) : null, edge = (d.vein ?? [0.4, 0.9, 1]).map(v => 255 * sqrt(clamp(v)))
+  const l = lift4(d, o), q = turnAt(o, l.L, time, d.body?.s ?? 0, l.far, l.wide), n = d.count, P = from ?? d.position, N = d.normal, out = new Float32Array(8), position = new Float32Array(n * 3), normal = new Float32Array(n * 3), ink = d.ink.slice(), glow = d.glow.slice(), gone = q.slice ? new Float32Array(n) : null, edge = (d.vein ?? [0.4, 0.9, 1]).map(v => 255 * sqrt(clamp(v)))
   for (let i = 0; i < n; i++) {
     const j = i * 3, c = i * 4; warpAt(P[j], P[j + 1], P[j + 2], N[j], N[j + 1], N[j + 2], l.w[i], l.lean[j], l.lean[j + 1], l.lean[j + 2], l.along[j], l.along[j + 1], l.along[j + 2], l.rho[i], l.round[i], l.ball?.[i], q, out)
     for (let k = 0; k < 3; k++) { position[j + k] = out[k]; normal[j + k] = out[3 + k] }
     const v = depthTint([ink[c] / 255, ink[c + 1] / 255, ink[c + 2] / 255].map(x => x * x), out[6] - q.S, l.L, o.tint); for (let k = 0; k < 3; k++) ink[c + k] = 255 * sqrt(clamp(v[k]))
-    if (gone) { gone[i] = out[7]; const h = smooth(0.72, 1, out[7]); if (h * 255 > glow[c + 3]) { for (let k = 0; k < 3; k++) glow[c + k] = edge[k]; glow[c + 3] = 255 * h } }
+    if (gone) { gone[i] = out[7]; const h = smooth(0.86, 1, out[7]); if (h * 255 > glow[c + 3]) { for (let k = 0; k < 3; k++) glow[c + k] = edge[k]; glow[c + 3] = 255 * h } }
   }
   let e = { ...d, position, normal, ink, glow, index: d.index.slice(), hyper: null, eye: 0, genome: { ...d.genome, fourth: undefined }, body: { ...d.body, fourth: undefined }, lenses: undefined }
   delete e.genome.fourth; delete e.body.fourth; if (!d.lenses) delete e.lenses

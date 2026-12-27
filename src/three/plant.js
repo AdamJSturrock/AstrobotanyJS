@@ -3,6 +3,8 @@ import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
 import { plantMaterials } from './material.js'
 import { attachLenses } from './lens.js'
+import { fourthAttributes, fourthFacts } from './fourth.js'
+import { fourthIn, fourthOf, lift4 } from '../dim/warp.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */
 export function toGeometry(d) {
@@ -19,11 +21,15 @@ export function toGeometry(d) {
   if (d.glassCount) g.addGroup(d.solidCount + d.thinCount, d.glassCount, 2)
   // A part turning through four dimensions can swell past its resting box: allow for it.
   const c = [0, 1, 2].map(i => (d.min[i] + d.max[i]) / 2), r = Math.hypot(...[0, 1, 2].map(i => d.max[i] - d.min[i])) / 2 * (d.eye ? 1.5 : 1)
+  const four = fourthIn(d); if (four) fourthAttributes(g, d, four)
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c), r * 1.15); g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.min), new THREE.Vector3(...d.max))
+  if (four) g.boundingSphere.set(new THREE.Vector3(0, d.height * 0.5, 0), roomOf(d))
   return g
 }
+// Turned through w, a point is as far from the foot as in 4D: its distance and its w together, times how much nearer things swell.
+const roomOf = d => { const f = fourthFacts(d); return Math.hypot(d.box, d.height / 2, f.far) * (f.o.eye > 0 ? Math.min(3.4, f.o.eye / Math.max(0.3 * f.o.eye, f.o.eye - 1.3)) : 1) }
 /** What the plant materials read from mesh.userData.plant, from mesh data. */
-export const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water: d.water ? 1 : 0, triangles: d.triangles, box: d.box, eye: d.eye || 1, age: 1, vein: d.vein, lamp: d.lamp, centre: d.body.c, radius: d.body.r, own: d.body.s, lo: d.min, hi: d.max, ...Object.fromEntries([...TEMPERAMENT, 'veins'].map(k => [k, d.genome.genes[k]])) })
+export const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water: d.water ? 1 : 0, triangles: d.triangles, box: d.box, eye: d.eye || 1, age: 1, vein: d.vein, lamp: d.lamp, centre: d.body.c, radius: d.body.r, own: d.body.s, lo: d.min, hi: d.max, ...(fourthIn(d) ? { fourth: fourthFacts(d) } : {}), ...Object.fromEntries([...TEMPERAMENT, 'veins'].map(k => [k, d.genome.genes[k]])) })
 
 // The mesh data each plant or field was made of, for colliders and tools. Weak: it goes with the mesh.
 const source = new WeakMap()
@@ -31,19 +37,33 @@ export const dataOf = mesh => source.get(mesh) ?? null
 
 /** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update. */
 export function createPlant(genome, options) {
-  const d = genome.position ? genome : grow(genome, options), m = new THREE.Mesh(toGeometry(d), plantMaterials())
+  const d = genome.position ? genome : grow(genome, options), m = new THREE.Mesh(toGeometry(d), plantMaterials(false, fourthIn(d)?.view))
   m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.name = d.genome.name.common
   if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   if (d.lenses?.length) attachLenses(m, d.lenses)
   source.set(m, d); return m
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
-export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = wardrobe.get(mesh.geometry)?.of(age < 1) ?? plantMaterials(age < 1) } // one in play keeps the materials of its layer
+export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = wardrobe.get(mesh.geometry)?.of(age < 1) ?? plantMaterials(age < 1, mesh.userData.plant.fourth?.o.view) } // one in play keeps the materials of its layer
+/**
+ * setFourth(mesh, { turn, slice, speed, ... }) moves a live plant in the fourth dimension; null puts it back as it grew. turn, slice, speed,
+ * hold, plane, tint, thick and eye are as cheap as setting a number; amount and bend lean the plant anew (tens of milliseconds).
+ */
+export function setFourth(mesh, change) {
+  const d = source.get(mesh), facts = mesh.userData.plant; if (!d || mesh.userData.play) return false
+  if (!change) { delete facts.fourth; mesh.material = plantMaterials(facts.age < 1); return true }
+  const now = facts.fourth?.o, o = fourthOf({ ...now, ...(change === true ? {} : change), ...(change.slice != null && !change.view ? { view: 'slice' } : {}) }, d.body?.fourth); if (!o) return setFourth(mesh, null)
+  if (!mesh.geometry.attributes.limb4 || (!o.own && now && (now.amount !== o.amount || now.bend !== o.bend)) || !now) {
+    const e = { ...d, genome: { ...d.genome, fourth: o } }; fourthAttributes(mesh.geometry, d, o); facts.fourth = { o, ...(({ L, far, wide }) => ({ L, far, wide }))(lift4(d, o)) }; mesh.geometry.boundingSphere.set(new THREE.Vector3(0, d.height * 0.5, 0), roomOf(e))
+  } else facts.fourth.o = o
+  const want = plantMaterials(facts.age < 1, o.view); if (mesh.material !== want) mesh.material = want
+  return true
+}
 /** Plants with materials of their own (card plants), by their geometry, which clones and copies share. */
 export const wardrobe = new WeakMap()
 /** Many of one species in one draw call. matrices: array of THREE.Matrix4. */
 export function createField(genome, matrices, options = { detail: 0.2 }) {
-  const d = genome.position ? genome : grow(genome, options), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(), matrices.length)
+  const d = genome.position ? genome : grow(genome, options), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(false, fourthIn(d)?.view), matrices.length)
   matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.computeBoundingSphere()
   if (d.lenses?.length && matrices.length) attachLenses(m, d.lenses, matrices)
   source.set(m, d); return m
