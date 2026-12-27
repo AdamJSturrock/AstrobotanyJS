@@ -368,12 +368,33 @@ export function turn4(p, c, h, t, who, eye, own = 0) {
   return out
 }
 
+// ---- Soft matter (src/parts/goo-matter.js). src/three/material.js repeats this too.
+/** How a hanging drip of each matter stretches: how far, as a share of its length, and how many seconds until its drop lets go. */
+const DRIP = { goo: [0.5, 9], honey: [0.6, 15], wax: [0.05, 40], slime: [0.7, 7], mercury: [0.32, 5], jelly: [0.18, 6] }
+/** Of a genome's genes: { amp, period } of its drips, or null when nothing on it drips. */
+export function dripping(g) { let best = null, most = 0; for (const k in DRIP) { const v = g?.[k] ?? 0; if (v > most) { most = v; best = { amp: DRIP[k][0] * min(1, 0.35 + v), period: DRIP[k][1] } } } return best }
+/** Its length over one round, 0..1: slow at first, then faster, let go at 0.86, and back with a little bounce. */
+export const letGo = 0.86
+export function stretch(x) { const u = fract(x); return u < letGo ? (u / letGo) ** 1.7 : (1 - ss(letGo, 0.93, u)) - 0.16 * sin(ss(letGo + 0.03, 1, u) * PI) }
+/** How much a plant wobbles, 0..1: jelly most, froth and wax hardly. */
+export const wobbly = g => g ? min(1, max(g.jelly ?? 0, 0.55 * (g.goo ?? 0), 0.5 * (g.mercury ?? 0), 0.35 * (g.slime ?? 0), 0.3 * (g.honey ?? 0), 0.4 * (g.gauze ?? 0), 0.2 * (g.froth ?? 0))) : 0
+/** A knock, tau seconds after it: rings and settles in about three seconds, under one and a half swings a second. */
+export const ringing = tau => tau > 0 ? sin(tau * 8.6) * Math.exp(-tau * 1.05) * min(1, tau * 10) : 0
+/** Where a wobbling body's point p is at time t: it always shivers a little, and a touch rings through it from where it landed, and
+ *  again when the hand lets go. A smooth function of the place, still at the ground, so nothing comes apart. */
+export function wobble(p, J, H, t, touch = null, reach = H * 0.3) {
+  const y = max(0, p[1]) / H, up = y * (2 - min(1, y)) * J * H; let a = 0, x = 0, z = 0
+  if (touch?.at) { const [tx, ty, tz] = touch.at, dx = p[0] - tx, dy = p[1] - ty, dz = p[2] - tz, l = Math.hypot(dx, dy, dz), late = l / H * 0.35, w = (touch.w ?? 1) * ss(reach * 4, reach * 0.4, l), h = Math.hypot(tx, tz) + 1e-6; a = w * (ringing(t - (touch.began ?? -1e4) - late) + 0.7 * ringing(t - (touch.ended ?? 1e9) - late)); x = -tx / h * a; z = -tz / h * a }
+  return [p[0] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (x * 0.085 + 0.006 * sin(t * 2.3 + y * 7)), p[1] * (1 + a * J * 0.11) + up * 0.004 * sin(t * 3.1 + p[0] / H * 9), p[2] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (z * 0.085 + 0.006 * sin(t * 1.9 + y * 6 + 1.7))]
+}
+
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
-  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = season(s), { open } = yr, free = rootless(who), B = m.body
+  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = typeof s === 'object' ? s : season(s), { open } = yr, free = rootless(who), B = m.body
   const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0, dead = max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
   const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
+  const soft = wobbly(g), hangs = dripping(g)
   const still = !felt && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
   const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who
   const boxK = m.box / 32767
@@ -386,6 +407,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
       if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
       P.set(p, i * 3); continue
     }
+    if (hangs && time) { const { r, a, part } = pivot(m, i); if (part && a[1] < -0.999) { const s = stretch(time / hangs.period + b[i * 4 + 3] * q) * hangs.amp, k = 1 / Math.sqrt(1 + max(0, s)); p = [r[0] + (p[0] - r[0]) * (1 + (k - 1) * al), r[1] + (p[1] - r[1]) * (1 + s), r[2] + (p[2] - r[2]) * (1 + (k - 1) * al)] } }
     if (!still) {
       const { r, a, part, still: calm, role, birth, extra } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
       if (part) {
@@ -409,6 +431,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     }
     const d = sway(p, f, h0, amp * m.reach * effAge * ampScale, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
+    if (soft && time) p = wobble(p, soft * alive, H, time, touch, touch?.feel)
     if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
   return P

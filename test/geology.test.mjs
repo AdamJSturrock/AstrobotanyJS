@@ -9,7 +9,7 @@ import { Rng } from '../src/core/rng.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
 
-const IDS = [...FAMILIES.values()].filter(f => f.habitat === 'stone').map(f => f.id), read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+const IDS = [...FAMILIES.values()].filter(f => f.habitat === 'stone' && !f.ownElement).map(f => f.id), read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 // Kinds that hold something in the air on purpose.
 const AIRBORNE = new Set(['quicksilver', 'splashglass', 'lodestone', 'singularityore'])
 // And kinds whose pieces hold each other without touching: shards round a core, weather and planets inside glass, linked frames.

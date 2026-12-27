@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/planets.jpg" alt="The 31 new planets, each with its own light, sky and plants"></p>
+
 A planet decides what its plants look like; its biomes decide which of them you meet where. There are 42 named planets with 199 places between them. All of this is plain JSON and needs no three.js.
 
 ```js

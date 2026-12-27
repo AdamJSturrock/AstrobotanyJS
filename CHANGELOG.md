@@ -8,6 +8,15 @@ The first release.
 
 ### What it has
 
+- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) and specimens of alien elements (25).
+- **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
+- **Alien elements**: a periodic table of 96, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
+- **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
+- **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
+- **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
+- **Burn, freeze, infect**: it spreads along the branches and to neighbours, and can be cured. Try `/afflict/`.
+- **Engine plugins**: Godot and Blender, run and tested; Unity and Unreal, written but not yet run in their editors. See [docs/ENGINES.md](docs/ENGINES.md).
+- **Switches and exports**: The features can be turned on or off by name, for a plant, a field or a file. GLB and FBX now carry Grow, Open and Touch clips, and [docs/EXPORTS.md](docs/EXPORTS.md) shows what every format can hold, checked by a test.
 - **Magic plants and portals**: 25 folklore and fantasy families, each with one rule you can see, and `createPortal`, which turns a tree's arch into a live view of another place that you can walk through. Try `/magic/`.
 - **Bleeding**: cut a plant and it bleeds one of 16 liquids, with trickles, drips, puddles, clots and scars. Try `/bleed/`.
 - **42 planets and 199 biomes**: 31 new planets from real or possible physics, named places on every planet, and a plain reason why its plants look the way they do. The first 11 are unchanged.

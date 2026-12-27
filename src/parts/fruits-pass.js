@@ -12,7 +12,7 @@ export const FRUIT_KINDS = [
 ]
 
 /** Collect candidate attachment vertices on the built plant (stems preferred, trunk-biased for cauliflory, with low-mat & glass fallbacks). */
-function gatherSites(m, H, isTrunk) {
+export function gatherSites(m, H, isTrunk) {
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA, S = m.skinA
   const used = new Uint8Array(m.n), stems = [], fallback = [], lowSites = []
   for (let t = 0; t < m.solid.length; t++) used[m.solid[t]] = 1
@@ -54,7 +54,7 @@ function gatherSites(m, H, isTrunk) {
 }
 
 /** Draw a watertight closed stalk from slightly inside host p0 to p1 so it joins cleanly without open caps. */
-function drawStalk(ctx, m, p0, p1, r, n0 = null, col = null) {
+export function drawStalk(ctx, m, p0, p1, r, n0 = null, col = null) {
   const { pal } = ctx, start = n0 ? mad(p0, n0, -r * 0.35) : p0, mid = lerp(p0, p1, 0.5)
   const t0 = m.solid.length
   tube(m, [start, p0, mid, p1], {
@@ -634,7 +634,7 @@ const BODIES = {
 export const FRUIT_BODIES = BODIES
 
 /** Stick vertices written since `from` onto host vertex v (part = 1 anchored at p0 on still stems, else exact host copy). */
-function bindToHost(m, v, p0, axis, span, swing, ph, from) {
+export function bindToHost(m, v, p0, axis, span, swing, ph, from) {
   const R = m.rootA, B = m.bindA, S = m.skinA, P = m.posA
   const stillStem = R[v * 7 + 6] === 0 && B[v * 4 + 2] < 1e-4 && S[v * 4 + 3] < 0.02
   if (stillStem) {
