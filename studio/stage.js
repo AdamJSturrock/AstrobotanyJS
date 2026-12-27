@@ -166,6 +166,7 @@ export async function createStage(canvas) {
       const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
       u.sky.value.set(w.sky); u.low.value.set(w.low); u.ground.value.set(w.ground); sun.color.setRGB(1 + warm * 0.2 - cool * 0.2, 0.95 - warm * 0.28, 0.88 - warm * 0.55 + cool * 0.25); sun.intensity = 3.4 * (1 - dim * 0.6); rim.color.set(w.sky); rim.intensity = 1.2
       scene.environmentIntensity = 0.45 * (1 - dim * 0.5); sceneLight(1.1 + dim * 1.6); halo.strength.value = 0.4 + dim * 0.35; world.medium.value = w.water ? 1 : -1; u.caustic.value = w.surface === 'ocean' ? 1 : 0; u.dust.value = 0.5
+      if (w.light) { const p = Math.min(1.2, w.light.power); sun.color.set(w.light.color); sun.intensity = 0.15 + 3.2 * p; rim.intensity = 0.25 + 0.95 * p; scene.environmentIntensity = 0.1 + 0.35 * p; sceneLight(1.1 + Math.max(0, 1 - p) * 1.4); halo.strength.value = 0.4 + Math.max(0, 1 - p) * 0.35 } // a sky with its own light: no star, two stars, a black hole's disc
       inWater = w.surface === 'ocean'; useWaterTint = inWater; if (inWater) uwTint.setRGB(1, 1, 1).lerp(sun.color, 0.3); syncUnderwater()
     },
     /** Fade every plant's own light off or back on, using world.glow. */
