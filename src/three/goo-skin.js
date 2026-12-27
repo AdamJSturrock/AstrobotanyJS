@@ -2,7 +2,7 @@
 // both together. Nothing here is an attribute or a new output of the vertex stage: four numbers-of-four per plant say what it wears, and
 // a plant that wears nothing takes the short side of one branch.
 import * as THREE from 'three/webgpu'
-import { abs, cameraViewMatrix, cos, float, If, mix, pow, reflect, sin, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl'
+import { abs, cameraViewMatrix, cos, float, If, mix, pow, reflect, sin, texture, uniform, vec3, vec4 } from 'three/tsl'
 import { dripping, letGo, wobbly } from '../motion.js'
 
 const four = read => uniform(new THREE.Vector4()).onObjectUpdate(({ object, material }, self) => { read((object?.userData.plant ?? material?.userData?.plant)?.genome?.genes, self.value) })
@@ -64,4 +64,3 @@ export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map,
   }
   return w.c.z.greaterThan(0).select(heavy(), vec4(body, -1)).toVar()
 }
-void smoothstep

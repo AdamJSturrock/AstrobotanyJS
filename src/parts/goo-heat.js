@@ -1,6 +1,6 @@
 // Soft plants of the cold and the hot: spires of slush, gels that light as they freeze, glass that is still melting, splashes of liquid metal.
-import { add, at2, BALL, BALL4, chain, clamp, curve, dist, flesh, frame, lamp, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, swayAt, TAU, thread, turned, urn } from './goo-body.js'
-import { bead, drip, pool, strand } from './goo-parts.js'
+import { add, at2, BALL4, chain, curve, flesh, frame, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, swayAt, TAU, turned, urn } from './goo-body.js'
+import { bead, drip, pool } from './goo-parts.js'
 
 /** Slush heaped in leaning cones, syrup of two colours run down through it, never quite frozen and never quite not. */
 export function slushSpire(ctx, m, s) {
@@ -19,9 +19,9 @@ export function slushSpire(ctx, m, s) {
 
 /** A six-armed star of ice in a frame, radius 1, arms branched like a snowflake, thick enough to stand in jelly. */
 function flake(ctx, m, f, R, col, lit, arms = 6, fine = 1) {
-  m.at(f, R).head(false); const spike = (a, r0, L, th) => { const d = [Math.cos(a), 0, Math.sin(a)]; return (o, dd, l, t) => turned(m, o, dd, t, [[1, 0], [0.8, l / t * 0.5], [0, l / t]], { sides: 4, paint: v => m.ink(mixc(col, [1, 1, 1], v * 0.6), 1).skin(0.5, 0.5).glow(col, lit * (0.5 + 0.5 * v)).flex(0) }) && void d && void r0 && void L && void th }
-  for (let i = 0; i < arms; i++) { const a = i / arms * TAU, d = [Math.cos(a), 0, Math.sin(a)], w = spike(a); w([0, 0, 0], d, 1, 0.075); for (const t of fine ? [0.36, 0.58, 0.78] : [0.55]) for (const e of [-1, 1]) { const b = a + e * 1.05; w([d[0] * t, 0, d[2] * t], [Math.cos(b), 0, Math.sin(b)], (1 - t) * 0.72, 0.048) } }
-  for (const e of [-1, 1]) spike(0)([0, 0, 0], [0, e, 0], 0.42, 0.05); m.head(null)
+  m.at(f, R).head(false); const w = (o, dd, l, t) => turned(m, o, dd, t, [[1, 0], [0.8, l / t * 0.5], [0, l / t]], { sides: 4, paint: v => m.ink(mixc(col, [1, 1, 1], v * 0.6), 1).skin(0.5, 0.5).glow(col, lit * (0.5 + 0.5 * v)).flex(0) })
+  for (let i = 0; i < arms; i++) { const a = i / arms * TAU, d = [Math.cos(a), 0, Math.sin(a)]; w([0, 0, 0], d, 1, 0.075); for (const t of fine ? [0.36, 0.58, 0.78] : [0.55]) for (const e of [-1, 1]) { const b = a + e * 1.05; w([d[0] * t, 0, d[2] * t], [Math.cos(b), 0, Math.sin(b)], (1 - t) * 0.72, 0.048) } }
+  for (const e of [-1, 1]) w([0, 0, 0], [0, e, 0], 0.42, 0.05); m.head(null)
 }
 /** Pillows of clear gel with frost flowers opening inside them. Freezing is what makes them shine. */
 export function frostGel(ctx, m, s) {
@@ -32,7 +32,7 @@ export function frostGel(ctx, m, s) {
   // Rime feathers where the gel meets the air, and a skirt of ice.
   const f = ctx.count(150 * g.rime); for (let i = 0; i < f; i++) { const q = rng.pick(hold); if (q.j < q.k - 1 && rng.chance(0.6)) continue; const a = rng.range(0, TAU), t = rng.range(0, 0.75), d = norm([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)]), p = mad(q.c, d, q.r * 0.97), L = H * rng.range(0.008, 0.028); m.bind(sw(p), 0).at(); turned(m, p, norm(add(d, mul(rng.dir(), 0.5))), L * 0.13, [[1, -0.5], [0.7, 4], [0, 7.7]], { sides: 3, paint: v => m.ink(mixc([0.75, 0.88, 1], [1, 1, 1], v), 1).skin(0.6, 0.5, 0.1).glow(col, 0.12 * v).flex(0) }) }
   const R = Math.max(...hold.map(q => Math.hypot(q.c[0], q.c[2]) + q.r)); pool(ctx, m, [0, 0, 0], R * 1.15, H * 0.02, (m2, v, ao) => m2.ink(mixc([0.86, 0.94, 1], ctx.pal.stem, 0.5 * (1 - v)), ao).skin(0.6, 0.3, 0.05).glow(col, 0.15 * (1 - v)), { lobes: 6, deep: 0.22, phase: rng.next() })
-  void curve; void dist; void surface; void thread; void strand; void bead; void lamp; void BALL
+
 }
 
 /** Glass still being blown: canes that sag under their own vessels, white hot at the neck, cooled clear at the lip. */
@@ -50,7 +50,7 @@ export function meltGlass(ctx, m, s) {
     if (!e.up) { const lip = mad(add(e.p, mul(f.x, sag * long + S[S.length - 1][0] * 0.96)), d, S[S.length - 1][1]); if (lip[1] > H * 0.06) { m.bind(sw(e.p), 0); drip(ctx, m, { p: lip, flex: sw(e.p) }, long * 0.12, Math.min(lip[1] * 0.6, long * rng.range(0.8, 1.7)), (m2, v) => m2.ink(hot(0.3 + 0.5 * v), 1).skin(0.6, 1, 0).glow(hot(0.3 + 0.6 * v), 0.8), { sides: ctx.sides(8), neck: 0.16, color: [1, 0.4, 0.06] }) } }
   })
   pool(ctx, m, [0, 0, 0], H * 0.2, H * 0.012, (m2, v, ao) => { const h = smooth(0.95, 0.1, v); m2.ink(mixc(ctx.pal.base, hot(0.5 * h), h), 1).skin(0.4, 1, 0).glow(hot(h * 0.8), 0.7 * h) }, { lobes: 5, deep: 0.35, phase: rng.next() })
-  void lamp; void bead; void thread; void strand
+
 }
 
 /** Splashes of liquid metal, caught as they leap: crown above crown, a bead on every point. */
@@ -71,5 +71,5 @@ export function splashCrown(ctx, m, s) {
   // A lit seed rides on some of the beads; more metal has run to the ground.
   spots.forEach((q, i) => { if (i % 3) return; m.bind(sw(q.p), 0).at(); turned(m, add(q.p, [0, q.r * 1.05, 0]), [0, 1, 0], q.r * 0.38, BALL4, { sides: 6, paint: () => m.ink(ctx.pal.glow, 1).skin(0.4, 0.5).glow(ctx.pal.glow, ctx.lit) }) })
   pool(ctx, m, [0, 0, 0], H * mix(0.16, 0.26, g.spread), H * 0.014, (m2, v, ao) => PAINTS.mercury(m2, s, 1, 1), { lobes: 5, deep: 0.3, phase: rng.next() }); m.at(); const k = ctx.count(26); for (let i = 0; i < k; i++) { const a = i * 2.4, q = H * (0.24 + 0.2 * rng.next()), r = H * rng.range(0.004, 0.017); bead(m, [Math.cos(a) * q, r * 0.6, Math.sin(a) * q], r, m2 => PAINTS.mercury(m2, s, 1).bind(0, 0).flex(0), { squash: 0.64, sides: ctx.sides(11) }) }
-  void clamp; void strand; void urn; void lamp; void thread; void dist; void BALL
+
 }

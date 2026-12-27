@@ -1,5 +1,5 @@
 // Soft plants of the reef: medusa trees, gardens set in jelly, curtains of spawn, reefs of slime, sponges that blow rings.
-import { add, at2, BALL, BALL4, barkPaint, bell, chain, clamp, dist, flesh, frame, frill, lump, mad, mix, mixc, mul, noise, norm, PAINTS, runny, smooth, sub, surface, swayAt, TAU, thread, torus, turned, urn } from './goo-body.js'
+import { add, at2, BALL, BALL4, barkPaint, bell, chain, clamp, flesh, frame, frill, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, swayAt, TAU, thread, torus, turned, urn } from './goo-body.js'
 import { bead, pool, strand } from './goo-parts.js'
 
 /** A clear trunk with a lit vessel in it, forking into arms that each end in the underside of a bell: a tree whose leaves are jellyfish. */
@@ -30,7 +30,7 @@ function sprig(ctx, m, o, dir, L, kind, s, phase) {
   if (kind === 0) for (let i = 0; i < Math.round(11 * k); i++) for (const e of [-1, 1]) { const t = 0.15 + 0.8 * i / (11 * k), w = 0.36 * Math.sin(Math.PI * (0.12 + 0.85 * t)) ** 0.8; leaf(m, [0.03, t, 0.08 * t], [e, 0.35, 0.15], w, 0.24, v => m.ink(pal.leafAt(0.25 + 0.7 * v), 1).skin(0.6, 0.45).glow(pal.glow, 0.12 * v)) }
   else if (kind === 1) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; leaf(m, [0, 0.98, 0.13], [Math.cos(a), 0.55, Math.sin(a)], 0.42, 0.55, v => m.ink(pal.discAt(v), 1).skin(0.7, 0.45).glow(pal.glow2, 0.15 + 0.35 * v)) } turned(m, [0, 1, 0.13], [0, 1, 0], 0.09, BALL4, { sides: 6, paint: () => m.ink(pal.tip, 1).skin(0.4, 0.5).glow(pal.glow, 0.95 * ctx.lit) }); for (const e of [0.3, 0.55]) leaf(m, [0.04, e, 0.03], [Math.sin(e * 20), 0.5, Math.cos(e * 20)], 0.4, 0.3, v => m.ink(pal.leafAt(0.2 + 0.6 * v), 1).skin(0.5, 0.4).glow()) }
   else for (let i = 0; i < Math.round(12 * k); i++) { const t = 0.2 + 0.8 * i / (12 * k), a = i * 2.4, r = 0.13 * (1 - t * 0.5); turned(m, [Math.cos(a) * r, t, 0.1 * t + Math.sin(a) * r], [Math.cos(a), 0.6, Math.sin(a)], 0.055 * (1.3 - t * 0.6), BALL4, { sides: 5, paint: v => m.ink(pal.nubAt(v), 1).skin(0.5, 0.5).glow(pal.glow, 0.35 + 0.4 * (i % 3 === 0)) }) }
-  void phase; void s
+
 }
 const tube2 = (ctx, m, pts, r, col) => thread(ctx, m, pts, r, (m2, t) => m2.ink(col(t), 1).skin(0.3, 0.45).glow(), { amount: 0, thin: 0.5, seg: 5, sides: 4 })
 /** A leaf from o along d: half width w times its length. */
@@ -109,10 +109,10 @@ export function spongePump(ctx, m, s) {
       const u = (k + 0.6) / g.rings; y = room * u ** 0.85; const RR = R * (0.72 + 1.15 * u), r = R * mix(0.2, 0.1, u), c = W([mouth[0] + noise(k, i, o) * R * 0.5 * u, mouth[1] + y, mouth[2] + noise(i, k, o) * R * 0.5 * u])
       // A stalk of slime still holds each to the one below.
       m.bind(0, phase); torus(ctx, m, frame(c, norm(add(lean, [noise(k * 3.1, i, 1) * 0.35, 0, noise(i, k * 2.7, 4) * 0.35]))), RR, r, (m2, v) => PAINTS.jelly(m2, s, 0.5 + 0.4 * Math.sin(v * TAU)), { glass: true, wave: r * 0.6 * u, waves: 2 + k, seg: 40, phase: phase + k * 0.2, amount: H * 0.02 }); torus(ctx, m, m.f, RR, r * 0.3, m2 => m2.ink(s.seed, 1).skin(0.4, 0.5).glow(pal.glow, 0.9 * ctx.lit * (1 - u * 0.4)), { wave: r * 0.6 * u, waves: 2 + k, sides: 5, seg: 40, phase: phase + k * 0.2, amount: H * 0.02 })
-      const b0 = k ? null : W([mouth[0], mouth[1] - h * 0.03, mouth[2]]); void b0
+      const b0 = k ? null : W([mouth[0], mouth[1] - h * 0.03, mouth[2]])
       for (let j = 0; j < 3; j++) { const b = j / 3 * TAU + k, p1 = W([mouth[0] + Math.cos(b) * R * (0.72 + 1.15 * Math.max(0, u - 1 / g.rings)), mouth[1] + room * Math.max(0, u - 1 / g.rings) ** 0.85 - (k ? 0 : h * 0.02), mouth[2] + Math.sin(b) * R * (0.72 + 1.15 * Math.max(0, u - 1 / g.rings))]), p2 = add(c, add(mul(f.x, Math.cos(b) * RR), mul(f.z, Math.sin(b) * RR))); m.at(); strand(ctx, m, { p: p1, flex: 0 }, { p: p2, flex: 0 }, r * 0.35, (m2, v) => PAINTS.jelly(m2, s, 0.7), { sag: 0, thin: 0.25, sides: 4, seg: 5, glass: false }) }
     }
   }
   m.head(null); pool(ctx, m, [0, 0, 0], H * mix(0.2, 0.42, g.spread) + H * 0.05, H * 0.03, (m2, v, ao) => m2.ink(mixc(pal.base, pal.stem, 0.5 * (1 - v)), ao).skin(0.2, 0.2).glow(), { lobes: 6, deep: 0.25, phase: rng.next() })
-  void BALL; void dist; void runny; void lump
+
 }

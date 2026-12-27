@@ -1,6 +1,6 @@
 // Soft plants of swamps and land: tar that blows bubbles, honey trees, goo that arcs and holds, trees of lather, slime-mould cities, wax
 // cathedrals, towers of fluted jelly, nets of mucus, looms of silk.
-import { add, at2, BALL, BALL4, barkPaint, chain, clamp, curve, dist, flesh, frame, lamp, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, swayAt, TAU, thread, torus, turned, urn } from './goo-body.js'
+import { add, at2, BALL, BALL4, barkPaint, chain, clamp, dist, flesh, frame, lamp, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, swayAt, TAU, turned, urn } from './goo-body.js'
 import { bead, drip, pool, skinOf, strand } from './goo-parts.js'
 
 /** Tar: near black, with an oil film on it. */
@@ -128,7 +128,7 @@ export function puddingStack(ctx, m, s) {
     y += h * 0.9
   }
   const t = y / H, c = [Math.cos(la) * lean * H * t * t, y, Math.sin(la) * lean * H * t * t]; m.bind(sw(c), 0).at(); const r = H * 0.045; lamp(ctx, m, add(c, [0, r * 0.75, 0]), r, s, { glow: 1 })
-  m.at(); urn(ctx, m, [[R0 * 1.25, 0], [R0 * 1.42, H * 0.014], [R0 * 1.36, H * 0.024], [R0 * 1.05, H * 0.02], [0, H * 0.022]], { sides: 48, seg: 8, k: b => 1 + 0.035 * Math.cos(b * flutes), paint: (m2, v) => m2.root([0, 0, 0], [0, 1, 0], false).ink(mixc(ctx.pal.base, ctx.pal.stem, v), 1).skin(0.2, 0.35).glow() }); void wall
+  m.at(); urn(ctx, m, [[R0 * 1.25, 0], [R0 * 1.42, H * 0.014], [R0 * 1.36, H * 0.024], [R0 * 1.05, H * 0.02], [0, H * 0.022]], { sides: 48, seg: 8, k: b => 1 + 0.035 * Math.cos(b * flutes), paint: (m2, v) => m2.root([0, 0, 0], [0, 1, 0], false).ink(mixc(ctx.pal.base, ctx.pal.stem, v), 1).skin(0.2, 0.35).glow() })
 }
 
 /** Sails of slime stretched between hooked posts, beaded with what they have caught. */
@@ -163,5 +163,5 @@ export function silkLoom(ctx, m, s) {
   // The sleeper: a cocoon on the trunk in the widest room.
   const w = Math.max(0, Math.floor((k - 1) / 2)), A = hoops[w], B = hoops[w + 1] ?? A, y = (A.y + B.y) / 2, h = (B.y - A.y) * 0.4, r = Math.min(A.R, B.R) * 0.36; m.bind(sw([0, y, 0]), 0).at(frame(X(y)), 1).head(false)
   urn(ctx, m, [[0, -h * 1.02], [r * 0.5, -h * 0.8], [r, -h * 0.25], [r * 0.92, h * 0.3], [r * 0.45, h * 0.85], [0, h * 1.02]], { sides: 30, seg: 26, k: (b, v) => 1 + 0.035 * Math.sin(v * 70 + b * 2) + 0.04 * Math.sin(b * 3 + v * 6), paint: (m2, v, b) => { const c = 0.5 + 0.5 * Math.sin(v * 70 + b * 2); m2.ink(mixc(s.silkDeep, s.silk, 0.35 + 0.6 * c), 0.7 + 0.3 * c).skin(0.85, 0.28, 0.1).glow(ctx.pal.glow, 0.75 * Math.sin(Math.PI * v) ** 2 * (0.5 + 0.5 * c) * ctx.lit) } }); m.head(null)
-  void BALL; void bead; void curve; void lump; void thread; void torus
+
 }

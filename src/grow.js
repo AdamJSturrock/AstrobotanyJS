@@ -115,7 +115,10 @@ export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) 
   const fruitFrom = m.n
   fruits(fruitBoost > 0 ? { ...ctx, g: { ...ctx.g, fruit: fruitBoost } } : ctx, m)
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
-  if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
+  if (genome.world?.finish) {
+    const gloss = family.ownMatter && m.skinA.slice(0, m.n * 4); weather(m, genome.world.finish, genome.height)
+    if (gloss) for (let j = 1; j < gloss.length; j += 4) m.skinA[j] = gloss[j] // a soft plant's gloss says which skin is wet: see src/parts/goo-matter.js
+  }
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
   sproutSingularities(ctx, m)

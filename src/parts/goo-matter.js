@@ -12,7 +12,7 @@
 // Motion (src/motion.js): a hanging drip is a part whose axis points straight down; it stretches slowly and springs back when its
 // drop lets go. ctx.drips tells everyone else where: see drip() in goo-parts.js.
 import { GENES, RARE } from '../families/registry.js'
-import { clamp, cross, dot, mix, norm, smooth } from '../core/math.js'
+import { clamp, cross, mix, norm, smooth } from '../core/math.js'
 import { blend, hex, lin2lab, oklch, ramp, tune } from '../core/color.js'
 import { cells, noise } from '../core/noise.js'
 import { addSoft } from './goo-parts.js'

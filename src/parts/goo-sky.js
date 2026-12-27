@@ -1,5 +1,5 @@
 // Soft plants of the sky: bunches of gas bags, chandeliers of syrup, clouds with a root, kites of film, droplets that merge and part, smoke.
-import { add, at2, BALL, BALL4, bell, chain, clamp, curve, dist, flesh, frame, frill, lamp, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, TAU, thread, turned, urn } from './goo-body.js'
+import { add, at2, BALL4, chain, clamp, curve, dist, flesh, frame, frill, lump, mad, mix, mixc, mul, noise, norm, PAINTS, smooth, sub, surface, TAU, thread, turned, urn } from './goo-body.js'
 import { bead, drip, skinOf, strand } from './goo-parts.js'
 
 /** Where a rootless plant floats: its middle, for the motion law. */
@@ -23,7 +23,7 @@ export function gasJelly(ctx, m, s) {
     strand(ctx, m, { p: mad(b.c, f.y, -R * 1.18), flex: 0.1 }, { p: add(knot, mul(rng.dir(), H * 0.015)), flex: 0.1 }, H * 0.0035, m2 => m2.ink(ctx.pal.stem, 1).skin(0.3, 0.4).glow(ctx.pal.glow, 0.12), { sag: 0.02, thin: 0.8, sides: 4 })
   })
   m.at(frame([0, H * 0.27, 0], [0, 1, 0]), H).bind(0.1, 0); const L = Math.min(0.24, 0.17 * g.tendrilLength); for (let i = 0; i < Math.max(4, ctx.count(16)); i++) { const a = i * 2.4, q = 0.05 * Math.sqrt((i + 0.5) / 16), l = L * rng.range(0.7, 1.05); thread(ctx, m, [[Math.cos(a) * q, 0, Math.sin(a) * q], [Math.cos(a) * q * 2, -l * 0.5, Math.sin(a) * q * 2], [Math.cos(a + 0.6) * q * 2.2, -l, Math.sin(a + 0.6) * q * 2.2]], 0.0024, (m2, t) => m2.ink(mixc(ctx.pal.stem, ctx.pal.thread, t), 1).skin(0.5, 0.4).glow(ctx.pal.glow, 0.6 * smooth(0.7, 1, t)), { amount: l * 0.4, phase: i / 16, sides: 3 }) }
-  void bell; void frill
+
 }
 
 /** A floating pad that weeps syrup in long threads, a lit drop at the end of each: a chandelier that drips up its own light. */
@@ -48,14 +48,14 @@ export function cloudLoaf(ctx, m, s) {
   const turnY = p => { const c = Math.cos(a0), z = Math.sin(a0); return [p[0] * c - p[2] * z, p[1], p[0] * z + p[2] * c] }; for (const b of balls) b.c = turnY(b.c)
   flesh(ctx, m, balls.map(b => lump(b.c, b.r, 0.12)), { res: 118, blend: 0.1, cut: false, shape: (d, x, yy, z) => { const flat = y - H * 0.012 * noise(x * 14 / H, 3, z * 14 / H) - yy; return Math.max(d - H * 0.007 * noise(x * 34 / H, yy * 34 / H, z * 34 / H), flat) }, paint: (p, nn, w) => { const belly = smooth(y + H * 0.13, y, p[1]), bolt = smooth(0.12, 0.02, Math.abs(noise(p[0] * 6 / H + a0, p[1] * 6 / H, p[2] * 6 / H))) * smooth(0.5, -0.6, nn[1]); m.ink(mixc(mixc(s.froth, s.frothDeep, belly * 0.85), ctx.pal.glow, belly * 0.18), 0.55 + 0.45 * smooth(-0.9, 0.5, nn[1])).skin(0.9, 0.12, 0).glow(ctx.pal.glow, (0.12 * belly + 0.85 * bolt * belly) * ctx.lit) } })
   // Rain on threads: each drop hangs where it stopped.
-  const k = Math.max(8, ctx.count(64 * g.rain)); for (let i = 0; i < k; i++) { const u = Math.sqrt((i + 0.5) / k) * 0.98, a = i * 2.4, p = turnY([Math.cos(a) * u * W * 0.72, y + H * 0.02, Math.sin(a) * u * W * 0.45]); if (!balls.some(b => Math.hypot(b.c[0] - p[0], b.c[2] - p[2]) < b.r * 0.82 && b.c[1] - b.r * 0.6 < p[1])) continue; const L = (H * 0.46) * mix(1, 0.4, u) * rng.range(0.55, 1), ph = (i * 0.13) % 1, r = H * 0.0052 * rng.range(0.7, 1.5); m.bind(0.12, 0).at(frame(p, [0, -1, 0]), 1)
+  const k = Math.max(8, ctx.count(64 * g.rain)); for (let i = 0; i < k; i++) { const u = Math.sqrt((i + 0.5) / k) * 0.98, a = i * 2.4, p = turnY([Math.cos(a) * u * W * 0.72, y + H * 0.02, Math.sin(a) * u * W * 0.45]); if (!balls.some(b => { const d = Math.hypot(b.c[0] - p[0], b.c[2] - p[2]) / b.r; return d < 0.95 && b.c[1] - b.r * Math.sqrt(1 - d * d) < p[1] })) continue; const L = (H * 0.46) * mix(1, 0.4, u) * rng.range(0.55, 1), ph = (i * 0.13) % 1, r = H * 0.0052 * rng.range(0.7, 1.5); m.bind(0.12, 0).at(frame(p, [0, -1, 0]), 1)
     thread(ctx, m, [[0, 0, 0], [0, L * 0.5, 0], [0, L, 0]], H * 0.0011, m2 => m2.ink(s.froth, 1).skin(0.8, 0.5).glow(ctx.pal.glow, 0.1), { amount: H * 0.035, phase: ph, sides: 3, seg: 5, thin: 1 }); const d = 1 + (i % 4); for (let j = 0; j < d; j++) { const v = 1 - j * rng.range(0.14, 0.24); turned(m, [0, L * v, 0], [0, 1, 0], r * (1 - j * 0.15), [[0, -2.3], [0.35, -1.2], [0.85, -0.3], [1, 0.3], [0.7, 0.85], [0, 1.1]], { sides: ctx.sides(7), glass: true, paint: w => m.ink(mixc(ctx.pal.glow, [0.92, 0.97, 1], 0.5), 1).skin(0.8, 1, 0.1).glow(ctx.pal.glow, 0.4 * ctx.lit).flex(H * 0.035, v, ph) }) } }
 }
 
 /** A kite nobody flies: spars of light wood with film stretched over them, oily as a soap bubble, and a long tail. */
 export function membraneKite(ctx, m, s) {
   const { g, rng, height: H } = ctx, n = Math.round(g.arms), c = [0, H * 0.66, 0], limbs = [], a0 = rng.range(0, TAU), tilt = norm([rng.range(-0.35, 0.35), 0.5 + g.pitch, 0.75]), f = frame(c, tilt), cells = Math.round(g.cells), R = H * mix(0.24, 0.33, g.spread); float(ctx, H * 0.6, H * 0.45)
-  const W = p => [0, 1, 2].map(k => f.o[k] + f.x[k] * p[0] + f.y[k] * p[1] + f.z[k] * p[2]), gapY = H * 0.13, lv = Array.from({ length: cells + 1 }, (_, i) => (i - cells / 2) * gapY), rim = (i, j) => { const l = lv[i], rr = R * (1 - 0.32 * Math.abs(l) / (gapY * cells / 2 + 1e-6)) * (j % 2 ? g.star : 1), a = a0 + j / n * TAU + i * g.swirl * 0.5; return W([Math.cos(a) * rr, l + (j % 2 ? 0.02 : -0.012) * H, Math.sin(a) * rr]) }, N2 = n * 2, rimOf = (i, j) => { const J = ((j % N2) + N2) % N2, a = a0 + J / N2 * TAU + i * g.swirl * 0.5, l = lv[i], rr = R * (1 - 0.32 * Math.abs(l) / (gapY * cells / 2 + 1e-6)) * (J % 2 ? g.star : 1); return W([Math.cos(a) * rr, l, Math.sin(a) * rr]) }; void rim
+  const W = p => [0, 1, 2].map(k => f.o[k] + f.x[k] * p[0] + f.y[k] * p[1] + f.z[k] * p[2]), gapY = H * 0.13, lv = Array.from({ length: cells + 1 }, (_, i) => (i - cells / 2) * gapY), rim = (i, j) => { const l = lv[i], rr = R * (1 - 0.32 * Math.abs(l) / (gapY * cells / 2 + 1e-6)) * (j % 2 ? g.star : 1), a = a0 + j / n * TAU + i * g.swirl * 0.5; return W([Math.cos(a) * rr, l + (j % 2 ? 0.02 : -0.012) * H, Math.sin(a) * rr]) }, N2 = n * 2, rimOf = (i, j) => { const J = ((j % N2) + N2) % N2, a = a0 + J / N2 * TAU + i * g.swirl * 0.5, l = lv[i], rr = R * (1 - 0.32 * Math.abs(l) / (gapY * cells / 2 + 1e-6)) * (J % 2 ? g.star : 1); return W([Math.cos(a) * rr, l, Math.sin(a) * rr]) }
   limbs.push(chain([W([0, lv[0] - H * 0.09, 0]), W([0, 0, 0]), W([0, lv[cells] + H * 0.09, 0])], t => H * 0.0085 * (0.6 + 0.8 * Math.sin(Math.PI * t)), { n: 12, flex: () => 0.12 }))
   for (let i = 0; i <= cells; i++) for (let j = 0; j < N2; j += 2) { const e = rimOf(i, j); limbs.push(chain([W([0, lv[i], 0]), mad(mix3(W([0, lv[i], 0]), e, 0.55), f.y, H * 0.012), mad(e, norm(sub(e, W([0, lv[i], 0]))), H * 0.02)], t => H * 0.0058 * (1.15 - 0.6 * t), { n: 7, flex: () => 0.12 })) }
   flesh(ctx, m, limbs, { res: 120, blend: 0.9, cut: false, paint: (p, nn, w) => m.ink(mixc(ctx.pal.stem, ctx.pal.rim, w.t), 1).skin(0.25, 0.4).glow(ctx.pal.glow, 0.5 * smooth(0.85, 1, w.t) * ctx.lit) })
@@ -92,7 +92,7 @@ export function dropletShoal(ctx, m, s) {
   }
   // Threads of light between neighbours: what holds the shape.
   if (g.threads > 0.05) { const k = Math.round(n * g.threads); for (let i = 0; i < k; i++) { const u = (i + 0.5) / k * 0.97; strand(ctx, m, { p: place(u), flex: 0.1 }, { p: place(Math.min(0.99, u + (kind === 'shell' || kind === 'flower' ? 3 : 1) / n)), flex: 0.1 }, H * 0.0014, m2 => m2.ink(ctx.pal.glow, 1).skin(0.5, 0.5).glow(ctx.pal.glow, 0.7 * ctx.lit), { sag: 0.02, thin: 0.8, sides: 3, seg: 5 }) } }
-  m.head(null); void lamp; void BALL; void curve; void clamp
+  m.head(null)
 }
 
 /** A willow made of smoke: it rises, bends at the ceiling of its own air and comes down in curtains, with sparks in it. */
