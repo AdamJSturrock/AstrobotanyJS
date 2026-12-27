@@ -44,7 +44,9 @@ function drift(K) {
 /** kind: lump, slab, boulder, cobble, shards, ridge, ring, wall or none. Returns the stone with `y(x, z)`, the height of its top there. */
 export function bed(K, kind, { R, h, look = {}, ...o } = {}) {
   const { ctx, m, rng, H, host } = K; if (kind === 'none') return { y: () => 0, none: true, field: () => 1, n: 0 }
-  const B = (c, r, s = 0.85, q = {}) => block(rng, c, r, { sharp: s, ...q }), sharp = K.age === 'worn' ? 0.15 : 0.85, span = (x, y, z) => ({ lo: [-x, 0, -z], hi: [x, y, z] }); let q = {}
+  // A flat block's slanted cuts can meet far above it, so each is levelled at its own height. The relief may stand a sixth of R
+  // higher still: the box must hold that too, or the top is left open.
+  const B = (c, r, s = 0.85, q = {}) => { const b = block(rng, c, r, { sharp: s, ...q }), top = c[1] + r[1]; return (x, y, z) => smax(b(x, y, z), y - top, r[1] * 0.15) }, sharp = K.age === 'worn' ? 0.15 : 0.85, span = (x, y, z) => ({ lo: [-x, 0, -z], hi: [x, y + R * 0.16, z] }); let q = {}
   if (kind === 'slab') q = { own: [B([0, 0, 0], [R, h, R * 0.72], sharp, { cuts: 17, chip: 0.12 }), B([R * 0.25, 0, R * 0.2], [R * 0.7, h * 0.6, R * 0.75], sharp, { cuts: 15, chip: 0.15 })], box: span(R * 1.25, h * 1.3, R * 1.25), strata: 1 }
   else if (kind === 'boulder') q = { own: [B([0, h * 0.42, 0], [R, h * 0.62, R * 0.86], sharp, { cuts: 15 }), B([R * 0.6, h * 0.1, R * 0.2], [R * 0.5, h * 0.4, R * 0.5], sharp)], box: span(R * 1.4, h * 1.25, R * 1.3) }
   else if (kind === 'cobble') q = { own: [(x, y, z) => (Math.hypot(x / R, (y - h * 0.4) / (h * 0.62), z / (R * 0.84)) - 1) * Math.min(R, h) * 0.6], box: span(R * 1.2, h * 1.2, R * 1.1), sharp: 0.05 }
@@ -52,7 +54,7 @@ export function bed(K, kind, { R, h, look = {}, ...o } = {}) {
   else if (kind === 'ridge') { const a = o.way ?? 0, n = 7; q = { own: Array.from({ length: n }, (_, i) => { const u = (i / (n - 1) - 0.5) * 2, p = [Math.cos(a) * u * R, h * 0.2, Math.sin(a) * u * R]; return B(p, [R * 0.3, h * rng.range(0.6, 0.95), R * 0.26], sharp) }), box: span(R * 1.4, h * 1.35, R * 1.4) } }
   else if (kind === 'ring') q = { own: Array.from({ length: 11 }, (_, i) => B(at(i / 11 * TAU, R * 0.78, h * 0.15), [R * 0.3, h * rng.range(0.5, 1), R * 0.3], sharp)), box: span(R * 1.35, h * 1.3, R * 1.35) }
   else if (kind === 'wall') { const a = o.way ?? 0, c = Math.cos(a), s = Math.sin(a), w = o.deep ?? R * 0.35; q = { own: [-0.62, 0, 0.6].map((u, i) => { const b = B([0, h * 0.42, 0], [R * 0.52, h * [0.5, 0.58, 0.46][i], w], sharp, { cuts: 15, chip: 0.2 }); return (x, y, z) => b(x * c + z * s - u * R, y, -x * s + z * c) }), box: span(R * 1.4, h * 1.15, R * 1.4) } }
-  const s = matrix(ctx, m, { R, h, host, sharp, cell: kind === 'slab' ? 0.022 : 0.03, look, low: 0.15, ...q, ...o }); s.top = h * 1.4
+  const s = matrix(ctx, m, { R, h, host, sharp, cell: kind === 'slab' ? 0.022 : 0.03, look, low: 0.15, ...q, ...o }); s.top = h * 1.4 + R * 0.16
   s.y = (x, z) => { for (let y = s.top; y > 0; y -= H * 0.008) if (s.field(x, y, z) < 0) return Math.max(0, y - H * 0.012); return 0 }; return s
 }
 export const anyBed = (K, list = ['lump', 'slab', 'boulder', 'cobble', 'shards']) => K.ctx.once('bed', r => r.pick(list))
