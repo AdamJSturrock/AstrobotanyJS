@@ -12,21 +12,22 @@ import { paint, PALETTES } from '../core/palette.js'
 
 export const WOODS = ['rings', 'comb', 'maze', 'nautilus', 'citrus', 'agate']
 export const HEARTS = ['well', 'geode', 'star', 'pool', 'lotus', 'coil']
-const { abs, atan2, cos, exp, floor, hypot, log, max, min, PI, pow, sin, sqrt } = Math
+const { abs, atan2, ceil, cos, exp, floor, hypot, log, max, min, PI, pow, sin, sqrt } = Math
 const bump = (x, a, w) => exp(-(((x - a) / w) ** 2)), fract = x => x - floor(x)
 const lch = c => { const [L, a, b] = lin2lab(c); return [L, hypot(a, b), atan2(b, a) * 180 / PI] }
 /** The colour of a palette entry, held to a lightness and a least strength, so wood never comes out grey or washed out. */
 const held = (c, L, C, dh = 0) => { const [, k, h] = lch(c); return oklch(L, max(C * 0.75, min(C * 1.35, k)), h + dh) }
 const apart = (a, b) => abs(((a - b) % 360 + 540) % 360 - 180)
 
-/** A brain-coral labyrinth on a grid, by letting stripes of one width settle (Swift-Hohenberg). Drawn once per species. */
-const MAZE = 88
-function labyrinth(r, wide) {
-  const n = MAZE, N = n * n, k2 = (TAU * wide / n) ** 2; let u = new Float32Array(N), v = new Float32Array(N), l = new Float32Array(N)
-  for (let i = 0; i < N; i++) u[i] = r.range(-0.3, 0.3)
-  const lap = (a, o) => { for (let y = 0; y < n; y++) { const up = ((y + n - 1) % n) * n, dn = ((y + 1) % n) * n, w = y * n; for (let x = 0; x < n; x++) { const e = (x + 1) % n, f = (x + n - 1) % n; o[w + x] = (a[w + e] + a[w + f] + a[up + x] + a[dn + x]) * 0.2 + (a[up + e] + a[up + f] + a[dn + e] + a[dn + f]) * 0.05 - a[w + x] } } }
-  for (let t = 0; t < 130; t++) { lap(u, l); for (let i = 0; i < N; i++) l[i] = l[i] * 3.33 + k2 * u[i]; lap(l, v); for (let i = 0; i < N; i++) { const q = v[i] * 3.33 + k2 * l[i]; u[i] = clamp(u[i] + 0.12 * (0.55 * u[i] - q / (k2 * k2) * 0.9 - u[i] ** 3), -1.2, 1.2) } }
-  return (x, y) => { x = (x * 0.5 + 0.5) * (n - 1); y = (y * 0.5 + 0.5) * (n - 1); const i = clamp(floor(x), 0, n - 2), j = clamp(floor(y), 0, n - 2), f = x - i, g = y - j, w = j * n + i; return clamp((mix(mix(u[w], u[w + 1], f), mix(u[w + n], u[w + n + 1], f), g)) * 1.15, -1, 1) }
+/** A brain-coral labyrinth on a grid: each spot sides with its neighbours and against those further out, until folds settle. */
+const MAZE = 64
+function labyrinth(r, folds) {
+  const n = MAZE, step = n / folds, near = step * 0.42, far = step * 0.85, R = ceil(far), at = [], w = []; let a = 0, b = 0, u = Float32Array.from({ length: n * n }, () => r.range(-0.3, 0.3))
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = hypot(x, y); if (d <= near) a++; else if (d <= far) b++ }
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = hypot(x, y); if (d <= far) { at.push([x + n, y + n]); w.push((d <= near ? 1 / a : -1 / b) * 2.2) } }
+  for (let t = 0; t < 8; t++) { const v = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let q = 0; for (let k = 0; k < w.length; k++) q += w[k] * u[(y + at[k][1]) % n * n + (x + at[k][0]) % n]; v[y * n + x] = clamp(q, -1, 1) } u = v }
+  const ease = f => f * f * (3 - 2 * f)
+  return (x, y) => { x = (x * 0.5 + 0.5) * (n - 1); y = (y * 0.5 + 0.5) * (n - 1); const i = clamp(floor(x), 0, n - 2), j = clamp(floor(y), 0, n - 2), f = ease(x - i), g = ease(y - j), k = j * n + i; return mix(mix(u[k], u[k + 1], f), mix(u[k + n], u[k + n + 1], f), g) }
 }
 
 /** Points set as in a sunflower, and the two nearest to a place: [distance to the wall between them, number of the nearest, distance to it]. */
@@ -45,15 +46,15 @@ export function anatomy(genome, { wood = null, heart = null } = {}) {
   const w = r.fork('wood').weighted({ rings: 1 + (g.run ?? 0) * 1.2, comb: 1 + (g.spark ?? 0) * 1.5 + (g.dots ?? 0), maze: 1 + (g.restless ?? 0) * 0.4, nautilus: 0.9 + (g.ring ?? 0), citrus: 0.95 + (g.throb ?? 0), agate: 0.75 + ((g.run ?? 0) + (g.spark ?? 0) + (g.dots ?? 0) ? 0 : 0.6) })
   const h = r.fork('heart').weighted({ well: 1 + (g.breath ?? 0), geode: 1.1, star: 1, pool: 0.9 + (g.beat ?? 0) * 0.6, lotus: 0.95, coil: 0.6 + (g.ring ?? 0) * 0.6 })
   const o = { wood: wood ?? w, heart: heart ?? h, dark: r.chance(0.3), sap: r.chance(0.72) ? r.range(0.35, 1) : 0, folds: r.int(5, 9), size: r.range(0.24, 0.4), n: r.fork('n').next(), split: r.chance(0.4) ? r.range(0, TAU) : -1, own: r.range(0, 99) }
-  const pa = r.range(0, TAU), pd = r.range(0.04, 0.16), pith = [pd * cos(pa), pd * sin(pa)], inside = 1 - pd * pd, hs = o.size
+  const pa = r.range(0, TAU), pd = r.range(0.04, 0.16), pith = [pd * cos(pa), pd * sin(pa)], inside = 1 - pd * pd, hs = o.size = o.heart === 'geode' ? max(0.36, o.size) : o.size
   // Colours: a wood in two tones, a heart of another hue, a light. Lightness is set here so the end reads as cut flesh, not as bark.
-  const glow = p.glow, glow2 = apart(lch(p.glow)[2], lch(p.glow2)[2]) > 25 ? p.glow2 : held(p.glow2, 0.8, 0.16, 70), base = [p.disc, p.rim, p.top, p.throat, p.tip].sort((a, b) => lch(b)[1] - lch(a)[1])[r.int(0, 1)]
+  const vivid = c => lch(c)[1] > 0.13 ? c : held(c, 0.82, 0.15), glow = vivid(p.glow), glow2 = apart(lch(p.glow)[2], lch(p.glow2)[2]) > 25 ? vivid(p.glow2) : held(p.glow2, 0.8, 0.16, 70), base = [p.disc, p.rim, p.top, p.throat, p.tip].sort((a, b) => lch(b)[1] - lch(a)[1])[r.int(0, 1)]
   const far = [p.throat, p.stem, p.top, p.disc, p.glow2, p.tip].map(c => [c, apart(lch(c)[2], lch(base)[2]) * min(1, lch(c)[1] * 12)]).sort((a, b) => b[1] - a[1])[0][0]
   const pale = o.dark ? held(base, 0.42, 0.11) : held(base, 0.8, 0.105), deep = o.dark ? held(base, 0.2, 0.075) : held(base, 0.52, 0.15, 8), rich = held(far, o.dark ? 0.5 : 0.5, 0.17), ink = held(far, 0.2, 0.08), light = glow.map(x => x * 0.75 + 0.05), light2 = glow2.map(x => x * 0.75 + 0.05)
   Object.assign(o, { pal: p, light: glow, light2: glow2, pale, deep, rich, dim: ink })
   // Uneven years, as edges 0..1 and how strong each is.
   const years = 6 + Math.round(o.n * 6), edge = [0], might = []; { let slow = r.next(), sum = 0; const wide = []; for (let i = 0; i < years; i++) { slow = mix(slow, r.next(), 0.5); wide.push((1.25 - 0.55 * i / years) * (0.5 + slow) * r.range(0.75, 1.3)); sum += wide[i]; might.push(r.range(0.35, 1)) } for (const x of wide) edge.push(edge[edge.length - 1] + x / sum) }
-  const comb = florets(Math.round(70 + o.n * 80)), domes = r.chance(0.35), maze = o.wood === 'maze' ? labyrinth(r.fork('maze'), 8 + Math.round(o.n * 3)) : null, turns = r.sign() * r.range(0.9, 1.5), arms = r.int(1, 3), wedges = 9 + Math.round(o.n * 9), holes = r.int(5, 8), curl = r.sign(), layers = r.range(7, 11)
+  const comb = florets(Math.round(70 + o.n * 80)), domes = r.chance(0.35), maze = o.wood === 'maze' ? labyrinth(r.fork('maze'), 8 + Math.round(o.n * 3)) : null, rooms = r.int(9, 14), wedges = 9 + Math.round(o.n * 9), holes = r.int(5, 8), curl = r.sign(), layers = r.range(7, 11)
   /** Fills s = { lift (share of the radius), ink, glow, amount, soft, gloss, pearl, ao, phase } for a place on the end. */
   o.at = (x, y, s) => {
     const q = hypot(x, y), a = atan2(y, x)
@@ -71,10 +72,11 @@ export function anatomy(genome, { wood = null, heart = null } = {}) {
       if (domes) { lift = 0.055 * sqrt(max(0, 1 - (d / 0.62) ** 2)) - 0.02; tone = 0.25 + 0.75 * smooth(0.6, 0.1, d); lit = on ? 0.75 * smooth(0.5, 0.05, d) : 0.4 * smooth(0.16, 0.02, wall); soft = 0.7; gloss = 0.75; ao = 0.55 + 0.45 * open }
       else { lift = 0.03 * (1 - smooth(0.02, 0.16, wall)) - open * (0.07 + 0.05 * rnd); tone = 1 - 0.85 * open; lit = open * (on ? 0.95 : 0.12) * smooth(0.7, 0.05, d); ao = 1 - 0.6 * open; col2 = on ? 0 : open * 0.55 }
     } else if (o.wood === 'maze') {
-      const m = maze(x * 0.94, y * 0.94), top = smooth(-0.25, 0.45, m); lift = 0.075 * top - 0.045; tone = 0.12 + 0.88 * smooth(-0.1, 0.8, m); lit = smooth(-0.28, -0.75, m) * (0.35 + 0.65 * smooth(-0.1, 0.35, noise(x * 2.3 + o.own, y * 2.3, 1))); ao = 0.45 + 0.55 * top; gloss = 0.35 + 0.35 * top; soft = 0.5; phase = 0.5 + 0.5 * grain
+      const m = maze(x * 0.94, y * 0.94), top = smooth(-0.7, 0.6, m); lift = 0.085 * top - 0.055; tone = 0.08 + 0.92 * smooth(-0.3, 0.7, m); lit = smooth(-0.3, -0.9, m) * (0.35 + 0.65 * smooth(-0.1, 0.35, noise(x * 2.3 + o.own, y * 2.3, 1))); ao = 0.45 + 0.55 * top; gloss = 0.35 + 0.35 * top; soft = 0.5; phase = 0.5 + 0.5 * grain
     } else if (o.wood === 'nautilus') {
-      const sp = fract((a / TAU) * arms + turns * 2.3 * log(max(q, 0.05)) + o.own), wall = min(sp, 1 - sp), cross = fract(log(max(q, 0.05)) * 5.2 - (a / TAU) * 11 * curl), cw = min(cross, 1 - cross), side = 1 - smooth(0.05, 0.13, wall), rib = (1 - smooth(0.05, 0.15, cw)) * 0.75, ridge = max(side, rib), room = floor(log(max(q, 0.05)) * 5.2 - (a / TAU) * 11 * curl)
-      lift = 0.07 * ridge - 0.055 * (1 - ridge) * smooth(0, 0.4, wall); tone = 0.95 * ridge + 0.32 * (1 - ridge) * (0.4 + sp); phase = fract(room * 0.618); lit = (1 - ridge) * (phase < 0.3 ? 0.85 : 0.1) * smooth(0.05, 0.3, wall) + side * 0.25; col2 = (1 - ridge) * 0.5 * (phase > 0.6 ? 1 : 0); ao = 0.55 + 0.45 * ridge; pearl = 0.3; gloss = 0.65
+      // One wall winds outwards, and curved partitions make rooms along it, each lit or dark.
+      const g = log(max(q, 0.08)), sp = fract(curl * a / TAU + g * 1.25 + o.own), wall = min(sp, 1 - sp) * 1.7, f = (curl * a / TAU + floor(curl * a / TAU + g * 1.25 + o.own) * 0) * rooms + sp * 1.5, cr = fract(f), part = min(cr, 1 - cr) * 1.1, m = min(wall, part), ridge = 1 - smooth(0.07, 0.2, m), id = floor(f) + floor(g * 1.25 + curl * a / TAU + o.own) * 5
+      phase = fract(id * 0.618 + 0.13); lift = 0.05 * ridge - (1 - ridge) * (0.05 + 0.07 * smooth(0.1, 0.5, m)); tone = 0.97 * ridge + (1 - ridge) * 0.25; col2 = (1 - ridge) * (phase > 0.5 ? 0.9 : 0.3); lit = (1 - ridge) * (phase < 0.36 ? 0.9 * smooth(0.15, 0.45, m) : 0.05); ao = 0.5 + 0.5 * ridge; pearl = 0.3 * ridge; gloss = 0.7
     } else if (o.wood === 'citrus') {
       const f = fract(turn / TAU * wedges + 0.06 * noise(t * 5, o.own, 0) + 0.35), wall = min(f, 1 - f) * min(1, t * 2.2), id = floor(turn / TAU * wedges + 0.35), skin = 1 - smooth(0.03, 0.1, wall), end = 1 - smooth(0.9, 0.96, t), juice = noise(cos(turn) * 17 * (0.6 + t) + o.own, sin(turn) * 17 * (0.6 + t), t * 4.5)
       const flesh = (1 - skin) * end; lift = 0.03 * (skin * 1.1 + (1 - end)) + flesh * (0.045 * sqrt(clamp(wall * 3.2)) - 0.035 + 0.022 * juice); tone = skin * 0.98 + (1 - end) * 0.9 + flesh * (0.28 + 0.4 * t + 0.3 * juice); col2 = flesh * 0.75; lit = flesh * (0.2 + 0.55 * smooth(0.15, 0.6, juice)) * (0.4 + 0.6 * (1 - t)); soft = 0.4 + 0.5 * flesh; gloss = 0.35 + 0.6 * flesh; ao = 0.7 + 0.3 * smooth(0, 0.12, wall); phase = fract(id / wedges)

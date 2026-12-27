@@ -72,8 +72,9 @@ function survey(d) {
   return { at, of, all }
 }
 
-/** What each piece touches where it is rooted: links [piece, vertex there, distance], nearest first. Stems are felt as thick as they are. */
-function touches(d, { at, of, all }, big) {
+/** What each piece touches where it is rooted: links [piece, vertex there, distance], nearest first. Stems are felt as thick as they are.
+ *  lift: how far above the cut each vertex is, when there is one: something set on a stem just over the cut goes with the part over it. */
+function touches(d, { at, of, all }, big, lift = null) {
   const { position: P, root: R } = d, box = d.box / 32767, cell = big * 0.02, grid = new Map(), key = (x, y, z) => (x * 4099 + y) * 4099 + z, X = [], V = [], W = [], seen = new Set()
   const add = (x, y, z, v, w) => { const k = key(floor(x / cell), floor(y / cell), floor(z / cell)), l = grid.get(k), i = V.length; X.push(x, y, z); V.push(v); W.push(w); l ? l.push(i) : grid.set(k, [i]) }
   for (let i = 0; i < d.count; i++) {
@@ -84,19 +85,19 @@ function touches(d, { at, of, all }, big) {
   }
   for (const p of all) {
     p.links = []; if (p.role === ROLE.FALL) continue
-    const spots = [p.root, [P[p.foot * 3], P[p.foot * 3 + 1], P[p.foot * 3 + 2]]].filter(Boolean), best = new Map()
+    const spots = [p.root, [P[p.foot * 3], P[p.foot * 3 + 1], P[p.foot * 3 + 2]]].filter(Boolean), best = new Map(), high = lift && lift[at[p.foot]] > 0, away = lift ? abs(lift[at[p.foot]]) * 0.5 : 0
     for (const reach of [1, 2, 4, 9, 18]) {
       for (const [x, y, z] of spots) {
         const a = floor(x / cell), b = floor(y / cell), c = floor(z / cell)
         for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) for (let k = -reach; k <= reach; k++) {
           const l = grid.get(key(a + i, b + j, c + k)); if (!l) continue
-          for (const e of l) { const o = of[V[e]]; if (o === p.id) continue; const s = max(0, hypot(X[e * 3] - x, X[e * 3 + 1] - y, X[e * 3 + 2] - z) - W[e]), was = best.get(o); if (!was || s < was[1]) best.set(o, [V[e], s]) }
+          for (const e of l) { const v = V[e], o = of[v]; if (o === p.id) continue; const over = lift && lift[v] > 0, k = o * 2 + (over ? 1 : 0), s = max(0, hypot(X[e * 3] - x, X[e * 3 + 1] - y, X[e * 3 + 2] - z) - W[e]) + (lift && over !== high ? big * 0.003 + away : 0), was = best.get(k); if (!was || s < was[1]) best.set(k, [v, s]) }
         }
       }
       // Far enough once something larger is within what has been looked through.
-      let ok = false; for (const [o, [, s]] of best) if (s < reach * cell && all[o].size > p.size * 0.7) { ok = true; break } if (ok) break
+      let ok = false; for (const [o, [, s]] of best) if (s < reach * cell && all[o >> 1].size > p.size * 0.7) { ok = true; break } if (ok) break
     }
-    p.links = [...best].map(([o, [v, s]]) => [o, v, s]).sort((a, b) => a[2] - b[2] || a[0] - b[0]).slice(0, 14)
+    p.links = [...best].map(([o, [v, s]]) => [o >> 1, v, s]).sort((a, b) => a[2] - b[2] || a[0] - b[0]).slice(0, 14)
   }
 }
 
@@ -105,13 +106,13 @@ const heap = () => { const h = []; return { get size() { return h.length }, push
 
 /** What the saw reads from its options, against a plant of this size. */
 function settings(d, o) {
-  const H = max(d.max[1], 0.01), h = clamp(o.height ?? H * clamp(o.share ?? 0.35), H * 0.02, H * 1.5), angle = clamp(o.angle ?? 0, -1.2, 1.2), turn = o.turn ?? 0.45
+  const H = max(d.max[1], 0.01), low = max(0, d.min[1]), h = clamp(o.height ?? low + (H - low) * clamp(o.share ?? 0.35), low + (H - low) * 0.02, H * 1.5), angle = clamp(o.angle ?? 0, -1.2, 1.2), turn = o.turn ?? 0.45
   return { height: h, angle, turn, keep: o.keep ?? 'stump', regrow: clamp(o.regrow ?? 0), lay: o.lay ?? true, wood: o.wood ?? null, heart: o.heart ?? null, sap: o.sap ?? null, torn: clamp(o.torn ?? 0), detail: o.detail ?? clamp(d.triangles / 90000, 0.05, 1) }
 }
 
 /**
  * sawPlant(meshData, options) -> mesh data. The input is not changed.
- *   height  metres above the ground (or share: 0..1 of the plant's height). Default a third of it.
+ *   height  metres above the ground (or share: 0..1 of the way up the plant). Default a third.
  *   angle   radians, up to 1.2. turn: which way the slanted face looks, radians from +z towards +x.
  *   keep    'stump', 'top' or 'both'. The top is laid on the ground beside the stump; lay: false leaves it in the air where it grew,
  *           for a game that lets it fall itself.
@@ -123,11 +124,12 @@ function settings(d, o) {
 export function sawPlant(d, options = {}) {
   const o = settings(d, options); if (!d.count || !d.rise || o.height >= d.max[1]) return d
   const { position: P, index: I } = d, map = survey(d), { at, of, all } = map, n = d.count, big = max(d.max[1], d.max[0] - d.min[0], d.max[2] - d.min[2]), free = rootless(d.genome?.genes ?? {}) || d.min[1] > d.max[1] * 0.05
-  touches(d, map, big)
   // The cut is a plane through the middle of what stands at that height, eased level far out so a slant never saws the ground.
   const way = [sin(o.turn), cos(o.turn)], mid = [0, 0]; { let k = 0; for (const p of all) if (!p.part || p.size > big * 0.3) for (const i of p.verts) if (abs(P[i * 3 + 1] - o.height) < big * 0.04) { mid[0] += P[i * 3]; mid[1] += P[i * 3 + 2]; k++ } if (k) { mid[0] /= k; mid[1] /= k } }
   const slope = Math.tan(o.angle), low = max(0, d.min[1]), reach = slope ? min((o.height - low) * 0.7, big * 0.3) / abs(slope) : 0, level = (x, z) => o.height - slope * clamp((x - mid[0]) * way[0] + (z - mid[1]) * way[1], -reach, reach)
   const lift = new Float32Array(n); for (let i = 0; i < n; i++) { const a = at[i]; if (a !== i) { lift[i] = lift[a]; continue } const v = P[i * 3 + 1] - level(P[i * 3], P[i * 3 + 2]); lift[i] = abs(v) < big * 1e-6 ? big * 1e-6 : v }
+
+  touches(d, map, big, lift)
 
   // Fragments: what is left in one piece on one side. Small leaves, flowers and fruit are never sawn: they go with what holds them.
   const saws = p => p.role !== ROLE.FALL && !p.four && (p.part ? p.size > big * (p.list & 2 ? 0.3 : 0.16) : p.size > big * 0.03 || p.role === ROLE.STEM || p.role === ROLE.ROOT)
@@ -167,7 +169,7 @@ export function sawPlant(d, options = {}) {
     // Round the end anticlockwise as seen from above, when the surface faces outwards.
     const x = nodeOf(a, c), y = nodeOf(a, e); edges.push(under ? [y, x, l, of[a]] : [x, y, l, of[a]])
   }
-  if (!edges.length && !severed(info)) return d
+  if (!edges.length && (free || !severed(info))) return d
   const loops = chain(edges, big), design = anatomy(d.genome, o), cuts = []
   dress(b, d, loops, { ...o, big, level, slope, way, design, wantStump, wantTop, free }, cuts)
   const bodies = wantTop ? settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, { ...o, big, free, both, way, mid }, cuts) : []
@@ -200,7 +202,9 @@ const gap = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 /** Area of a flat loop, and whether q is inside it. */
 const areaOf = L => { let s = 0; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; s += a[0] * b[1] - a[1] * b[0] } return s / 2 }
 const inside = (L, x, y) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) if (L[i][1] > y !== L[j][1] > y && x < (L[j][0] - L[i][0]) * (y - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) c = !c; return c }
-const edgeAway = (L, x, y) => { let d = Infinity; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], ux = b[0] - a[0], uy = b[1] - a[1], t = clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)); d = min(d, hypot(x - a[0] - ux * t, y - a[1] - uy * t)) } return d }
+/** How far a place is from the outline, and how far along the outline that is. */
+let alongEdge = 0
+const edgeAway = (L, x, y) => { let d = Infinity, run = 0; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], ux = b[0] - a[0], uy = b[1] - a[1], t = clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)); const l = hypot(ux, uy), e = hypot(x - a[0] - ux * t, y - a[1] - uy * t); if (e < d) { d = e; alongEdge = run + t * l } run += l } return d }
 
 /** The outline round several flat loops that overlap (stems grown into one trunk), walked from their outermost point, or null. */
 function unionOf(all) {
@@ -232,19 +236,22 @@ function quilt(L, wide) {
     tris.push([ring[(best + ring.length - 1) % ring.length], ring[best], ring[(best + 1) % ring.length]]); ring.splice(best, 1)
   }
   tris.push([...ring])
-  const rimEdge = new Set(L.map((_, i) => { const j = (i + 1) % L.length; return min(i, j) + ',' + max(i, j) })), key = (a, b) => min(a, b) + ',' + max(a, b)
-  for (let round = 0; round < 9; round++) {
+  const rimEdge = new Set(L.map((_, i) => { const j = (i + 1) % L.length; return min(i, j) + ',' + max(i, j) })), key = (a, b) => min(a, b) + ',' + max(a, b); let more = true
+  for (let round = 0; round < 20; round++) {
     const byEdge = new Map(); tris.forEach((t, k) => { for (let e = 0; e < 3; e++) { const q = key(t[e], t[(e + 1) % 3]); const l = byEdge.get(q); l ? l.push(k) : byEdge.set(q, [k]) } })
     // Turn an edge when the other way across makes fatter triangles.
     const dirty = new Set(); for (const [q, l] of byEdge) { if (l.length !== 2 || rimEdge.has(q) || dirty.has(l[0]) || dirty.has(l[1])) continue; const [a, c] = q.split(',').map(Number), s = tris[l[0]], t = tris[l[1]], x = s.find(v => v !== a && v !== c), y = t.find(v => v !== a && v !== c); if (x === y) continue; const ang = (p, u, v) => { const X = [pts[u][0] - pts[p][0], pts[u][1] - pts[p][1]], Y = [pts[v][0] - pts[p][0], pts[v][1] - pts[p][1]]; return abs(atan2(X[0] * Y[1] - X[1] * Y[0], X[0] * Y[0] + X[1] * Y[1])) }; if (ang(x, a, c) + ang(y, a, c) <= PI + 1e-6) continue; const T = turn(x, y, a) > 0 ? [[x, y, a], [y, x, c]] : [[y, x, a], [x, y, c]]; if (turn(...T[0]) <= 0 || turn(...T[1]) <= 0) continue; tris[l[0]] = T[0]; tris[l[1]] = T[1]; dirty.add(l[0]); dirty.add(l[1]) }
-    if (round % 2) continue
+    if (round % 2) { if (!dirty.size && !more) break; continue }
     const halves = new Map(); for (const [q, l] of byEdge) { if (rimEdge.has(q) || l.length !== 2 || dirty.has(l[0]) || dirty.has(l[1])) continue; const [a, c] = q.split(',').map(Number); if (hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]) > wide * 1.5) { halves.set(q, pts.length); pts.push([(pts[a][0] + pts[c][0]) / 2, (pts[a][1] + pts[c][1]) / 2]) } }
-    if (!halves.size && round > 2) break
+    more = halves.size > 0
     for (let k = tris.length - 1; k >= 0; k--) {
       const [a, c, e] = tris[k], x = halves.get(key(a, c)), y = halves.get(key(c, e)), z = halves.get(key(e, a)), n = (x !== undefined) + (y !== undefined) + (z !== undefined); if (!n) continue
       if (n === 3) { tris[k] = [a, x, z]; tris.push([x, c, y], [z, y, e], [x, y, z]) } else if (n === 1) { const [p, q, r, m] = x !== undefined ? [a, c, e, x] : y !== undefined ? [c, e, a, y] : [e, a, c, z]; tris[k] = [p, m, r]; tris.push([m, q, r]) } else { const [p, q, r, m, o] = x === undefined ? [e, a, c, z, y] : y === undefined ? [a, c, e, x, z] : [c, e, a, y, x]; tris[k] = [p, m, o]; tris.push([m, q, r], [m, r, o]) }
     }
   }
+  // Even it out: inner points move to the middle of their neighbours as long as nothing turns over.
+  const near = pts.map(() => new Set()), round = pts.map(() => []); tris.forEach((t, k) => { for (let e = 0; e < 3; e++) { near[t[e]].add(t[(e + 1) % 3]); near[t[e]].add(t[(e + 2) % 3]); round[t[e]].push(k) } })
+  for (let pass = 0; pass < 6; pass++) for (let i = L.length; i < pts.length; i++) { const was = pts[i]; let x = 0, y = 0; for (const j of near[i]) { x += pts[j][0]; y += pts[j][1] } pts[i] = [x / near[i].size, y / near[i].size]; if (round[i].some(k => turn(...tris[k]) <= 0)) pts[i] = was }
   return { pts, tris }
 }
 
@@ -271,7 +278,7 @@ function faceOf(L, off, A, fine, design, { torn = 0, scar = 0, bark = [0.1, 0.08
     const read = (T, a) => { const f = ((a + PI) / TAU * G - 0.5 + G) % G, i = floor(f), t = f - i; return T[i % G] + (T[(i + 1) % G] - T[i % G]) * t }
     const N = max(3, round(fine)), rows = []; for (let i = 0; i <= N; i++) rows.push([i / N * (1 - b), i / N, 0]); const lip = fine > 8 ? [0.18, 0.42, 0.68, 0.9] : [0.45]; for (const k of lip) rows.push([1 - b + b * k, 1, k])
     const starts = [], counts = []
-    rows.forEach(([sh, q, k], i) => { const c = i ? max(6, round(TAU * sh * N)) : 1; starts.push(pts.length); counts.push(c); for (let j = 0; j < c; j++) { const a = -PI + (j + (i % 2) * 0.5) / c * TAU, r = i ? sh * mix(read(calm, a), read(table, a), smooth(0, 1, sh)) : 0; put(cx + r * cos(a), cy + r * sin(a), q, k, read(offs, a) * sh * sh) } })
+    rows.forEach(([sh, q, k], i) => { const c = i ? max(6, round(TAU * sh * N)) : 1; starts.push(pts.length); counts.push(c); for (let j = 0; j < c; j++) { const a = -PI + (j + (i % 2) * 0.5) / c * TAU, r = i ? sh * mix(read(calm, a), read(table, a), smooth(0.3, 1, sh)) : 0; put(cx + r * cos(a), cy + r * sin(a), q, k, read(offs, a) * sh * sh) } })
     const rim = pts.length; L.forEach((p, i) => { put(p[0], p[1], 1, 1, off[i]); lift[lift.length - 1] = 0 })
     const zip = (a, na, aa, c, nc, ac) => { let i = 0, j = 0; const A = i => aa(i % na) + (i >= na ? TAU : 0), C = j => ac(j % nc) + (j >= nc ? TAU : 0); while (i < na || j < nc) if (j >= nc || i < na && A(i + 1) + A(i) < C(j + 1) + C(j)) { tris.push(a(i % na), c(j % nc), a((i + 1) % na)); i++ } else { tris.push(a(i % na), c(j % nc), c((j + 1) % nc)); j++ } }
     for (let i = 0; i < counts[1]; i++) tris.push(0, starts[1] + i, starts[1] + (i + 1) % counts[1])
@@ -281,9 +288,9 @@ function faceOf(L, off, A, fine, design, { torn = 0, scar = 0, bark = [0.1, 0.08
   }
   // An outline that folds in: rings follow it from the rim inwards.
   let slim = 0; for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length], l = hypot(q[0] - p[0], q[1] - p[1]) || 1, m = [(p[0] + q[0]) / 2 - (q[1] - p[1]) / l * R * 0.12, (p[1] + q[1]) / 2 + (q[0] - p[0]) / l * R * 0.12]; if (inside(L, m[0], m[1])) slim = max(slim, edgeAway(L, m[0], m[1])) }
-  const Q = quilt(L, max(min(R / max(3, fine) * 1.6, max(slim, R * 0.05) * 0.8), 1e-6)), away = Q.pts.map((p, i) => i < L.length ? 0 : edgeAway(L, p[0], p[1])); let deep = 1e-9, pole = 0; away.forEach((x, i) => { if (x > deep) { deep = x; pole = i } })
-  const c = Q.pts[pole] ?? [0, 0], cx = c[0], cy = c[1], thick = max(deep * b * 1.6, 1e-9)
-  Q.pts.forEach(([x, y], i) => { const a = atan2(y - cy, x - cx), e = away[i], dist = i < L.length ? 1 : e < thick ? 1 - e / thick : 0; if (dist > 0) { put(x, y, 1, dist, i < L.length ? off[i] : 0); if (i < L.length) lift[lift.length - 1] = 0; return } const q = 1 - (e - thick) / max(1e-9, deep - thick), v = design.at(q * cos(a), q * sin(a), s); pts.push([x, y]); w.push(0); lift.push((v.lift * min(deepest, 0.6) + teeth(x, y)) * min(R, deep * 1.3)); look.push({ ...v }) })
+  const Q = quilt(L, max(min(R / max(3, fine) * 1.6, max(slim, R * 0.05) * 0.8), 1e-6)), lane = [], away = Q.pts.map((p, i) => { const e = i < L.length ? 0 : edgeAway(L, p[0], p[1]); lane.push(alongEdge); return e }); let deep = 1e-9, pole = 0; away.forEach((x, i) => { if (x > deep) { deep = x; pole = i } })
+  const c = Q.pts[pole] ?? [0, 0], cx = c[0], cy = c[1], thick = max(deep * b * 1.6, 1e-9), about = L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + hypot(q[0] - p[0], q[1] - p[1]) }, 0), beat = max(1, round(about / (deep * 5))) * TAU / about // the pattern runs along a ribbon again and again
+  Q.pts.forEach(([x, y], i) => { const a = lane[i] * beat, e = away[i], dist = i < L.length ? 1 : e < thick ? 1 - e / thick : 0; if (dist > 0) { put(x, y, 1, dist, i < L.length ? off[i] : 0); if (i < L.length) lift[lift.length - 1] = 0; return } const q = 1 - (e - thick) / max(1e-9, deep - thick), v = design.at(q * cos(a), q * sin(a), s); pts.push([x, y]); w.push(0); lift.push((v.lift * min(deepest, 0.6) + teeth(x, y)) * min(R, deep * 1.3)); look.push({ ...v }) })
   for (const t of Q.tris) tris.push(...t)
   return { pts, w, lift, look, tris, rim: 0, R, centre: c }
 }
@@ -328,16 +335,17 @@ function dress(b, d, loops, o, cuts) {
     const set = [[l, l.flat]]; for (let i = 0; i < set.length && set.length < 40; i++) for (const q of flat) if (q !== l && !q.joined && !q.covered && q.area > 0 && q.R > l.R * 0.12 && !set.some(e => e[0] === q) && gap(q.o, set[i][0].o) < (q.R + set[i][0].R) * 3) { const F = shift(q, l); if (meets(F, set[i][1])) set.push([q, F]) }
     if (set.length < 2) continue
     const U = unionOf(set.map(e => e[1])), A = U && areaOf(U); if (!U || !(A > l.area * 0.98) || !heartOf(U, A)) continue
-    l.flat = U.filter((p, i) => { const q = U[(i + 1) % U.length]; return hypot(p[0] - q[0], p[1] - q[1]) > l.R * 1e-5 }); l.area = A; l.R = sqrt(A / PI); for (const [q] of set) if (q !== l) { q.joined = l; l.nodes = [...l.nodes, ...q.nodes] } l.fused = true
+    l.flat = U.filter((p, i) => { const q = U[(i + 1) % U.length]; return hypot(p[0] - q[0], p[1] - q[1]) > l.R * 1e-5 }); l.area = A; l.R = sqrt(A / PI); for (const [q] of set) if (q !== l) { q.joined = l; l.nodes = [...l.nodes, ...q.nodes] }
   }
-  flat.sort((a, c) => c.R - a.R); const top = flat[0].R, live = flat.filter(l => !l.joined), most = 13 + 41 * o.detail ** 0.55
+  flat.sort((a, c) => c.R - a.R); const top = flat[0].R, live = flat.filter(l => !l.joined); for (const l of live) if (l.R > top * 0.3 && l.area > 0 && !l.covered) hollow(b, l, up, x, y)
+  const most = 10 + 45 * o.detail ** 0.8, grand = live.filter(l => l.R > top * 0.9).length
   // Every end gets its share of a budget, about 26,000 triangles for the finest plant, large ends the most.
   const wish = l => max(l.R / top > 0.12 ? 3 : 2, most * (l.R / top) ** 0.6), cost = live.reduce((s, l) => s + 7 * wish(l) ** 2, 0), thrift = min(1, sqrt(26000 * o.detail ** 0.9 / cost))
   for (const l of live) {
     const holds = flat.find(q => q !== l && q.R > l.R && l.area < 0 !== q.area < 0 && inside(shift(q, l), 0, 0))
     if (l.area < 0 && holds) { l.covered = true; continue } // the inner wall of a hollow stem: the end above closes it
     if (l.R < big * 2e-6) { l.covered = true; continue }
-    const back = l.area < 0, loop = back ? [...l.flat].reverse() : l.flat, nodes = back ? [...l.nodes].reverse() : l.nodes, size = l.R / top, fine = max(size > 0.12 ? 3 : 2, wish(l) * mix(thrift, 1, size > 0.9 ? 0.6 : 0)), room = depthUnder(b, l, up, big)
+    const back = l.area < 0, loop = back ? [...l.flat].reverse() : l.flat, nodes = back ? [...l.nodes].reverse() : l.nodes, size = l.R / top, fine = max(size > 0.12 ? 3 : 2, wish(l) * mix(thrift, 1, size > 0.9 ? 0.6 / grand : 0)), room = depthUnder(b, l, up, big)
     const bark = [0, 0, 0]; { let k = 0; for (const q of nodes) for (const v of [...q.low, ...q.top].slice(0, 1)) { for (let i = 0; i < 3; i++) bark[i] += (b.a.ink[v * 4 + i] / 255) ** 2; k++ } for (let i = 0; i < 3; i++) bark[i] = bark[i] / max(1, k) * 0.8 }
     const f = faceOf(loop.map(p => [p[0], p[1]]), loop.map(p => p[2]), abs(l.area), fine, design, { torn: o.torn, scar: size > 0.3 ? o.regrow : 0, bark, deepest: clamp(room / (0.62 * l.R) * 0.8, 0.05, 1) }), frame = { o: l.o, x, y, n: up }
     for (const s of ['stump', 'top']) {
@@ -348,13 +356,18 @@ function dress(b, d, loops, o, cuts) {
       for (const q of nodes) for (const v of mine(q)) b.move(v, like)
       const at = lay(b, f, frame, s === 'stump' ? 1 : -1, like, b.lists[l.list === 2 ? 0 : l.list], still && fine > 7), dir = up.map(c => s === 'stump' ? c : -c)
       const cut = { centre: [...l.o], normal: dir, radius: l.R, side: s, like, loop: l, frame, verts: [...nodes.flatMap(mine)], from: at, to: b.n }; cuts.push(cut)
-      if (fine > 9 && size > 0.3) extras(b, cut, f, o, s, size)
+      if (fine > 9 && size > 0.3 && cuts.length < 12) extras(b, cut, f, o, s, size)
       cut.to = b.n
-      if (s === 'stump' && size > 0.4 && fine > 9) drip(b, cut, f, o)
+      if (s === 'stump' && size > 0.4 && fine > 9 && cuts.length < 12) drip(b, cut, f, o)
       cut.to = b.n
     }
   }
   void P
+}
+/** Takes away the skins buried inside a fused stem, just under and over its end, so none shows through a sunken heart. */
+function hollow(b, l, up, x, y) {
+  const P = b.a.position, R = l.R, deep = new Map(), hid = i => { let v = deep.get(i); if (v === undefined) { const q = [P[i * 3] - l.o[0], P[i * 3 + 1] - l.o[1], P[i * 3 + 2] - l.o[2]], h = dot(q, up); v = abs(h) < R * 0.75 && hypot(...q) < R * 6; if (v) { const u = dot(q, x), w = dot(q, y); v = inside(l.flat, u, w) && edgeAway(l.flat, u, w) > R * 0.035 + abs(h) * 0.35 } deep.set(i, v) } return v }
+  for (const e of [0, 1, 2]) b.lists[e] = b.lists[e].filter((_, k, L) => { k -= k % 3; return !(hid(L[k]) && hid(L[k + 1]) && hid(L[k + 2])) })
 }
 const way3 = o => [o.way[0], 0, o.way[1]]
 
@@ -375,8 +388,9 @@ function depthUnder(b, l, up, big) {
 function extras(b, cut, f, { design, detail }, side, size) {
   const r = new Rng(`extras:${design.own}`), { o, x, y, n } = cut.frame, dir = side === 'stump' ? 1 : -1, R = f.R, c = f.centre, list = b.lists[0], up = n.map(v => v * dir), at = (u, v, h) => [0, 1, 2].map(i => o[i] + x[i] * u + y[i] * v + n[i] * h * dir), hs = design.size
   if (design.heart === 'geode') {
-    const k = round((14 + 20 * detail) * (size > 0.6 ? 1 : 0.6)), col = { low: design.rich, high: design.pale.map((v, i) => mix(v, design.light2[i], 0.55)), tip: design.light2.map(v => mix(v, 1, 0.45)), light: design.light2 }
-    for (let i = 0; i < k; i++) { const e = sqrt((i + 0.6) / k), a = i * 2.39996 + r.range(-0.3, 0.3), q = e * hs * 0.93 * 0.915, u = c[0] + R * q * cos(a), v = c[1] + R * q * sin(a), len = R * hs * mix(1.15, 0.45, e) * r.range(0.65, 1.2), lean = 0.55 * e * r.range(0.6, 1.3), w = norm([0, 1, 2].map(j => up[j] - (x[j] * cos(a) + y[j] * sin(a)) * lean * (e > 0.8 ? 1 : 0.4) + (x[j] * r.range(-1, 1) + y[j] * r.range(-1, 1)) * 0.16)); crystal(b, list, cut.like, at(u, v, -R * 0.3 * smooth(1, 0.35, e) * 0.95), w, R * hs * r.range(0.085, 0.15) * mix(1.25, 0.8, e), len, col, a) }
+    // The largest stand in the middle, the rest lean in from the wall of the bowl.
+    const k = round((11 + 12 * detail) * (size > 0.6 ? 1 : 0.6)), col = { low: design.rich, high: design.pale.map((v, i) => mix(v, design.light2[i], 0.6)), tip: design.light2.map(v => mix(v, 1, 0.3)), light: design.light2 }
+    for (let i = 0; i < k; i++) { const e = sqrt((i + 0.25) / k), a = i * 2.39996 + r.range(-0.3, 0.3), q = e * hs * 0.9 * 0.915, u = c[0] + R * q * cos(a), v = c[1] + R * q * sin(a), len = R * hs * mix(1.5, 0.75, e) * r.range(0.7, 1.15), lean = mix(0.1, 0.75, e) * r.range(0.7, 1.2), w = norm([0, 1, 2].map(j => up[j] - (x[j] * cos(a) + y[j] * sin(a)) * lean * (e > 0.55 ? 0.8 : -0.6) + (x[j] * r.range(-1, 1) + y[j] * r.range(-1, 1)) * 0.12)); crystal(b, list, cut.like, at(u, v, -R * 0.3 * smooth(1, 0.35, e) * 0.95), w, R * hs * r.range(0.14, 0.22) * mix(1.2, 0.75, e), len, col, a) }
   }
   if (design.sap > 0.3 || design.heart === 'pool') {
     // Beads of sap stand on the wood where it bleeds.
@@ -407,11 +421,11 @@ function drip(b, cut, f, { design, detail }) {
     spot += r.range(0.4, 1.6) / k; const e = L[floor((spot % 1) * L.length)], out2 = norm([e[0] - c[0], e[1] - c[1], 0]), out = [0, 1, 2].map(j => x[j] * out2[0] + y[j] * out2[1]), rim = [0, 1, 2].map(j => o[j] + x[j] * e[0] + y[j] * e[1] + n[j] * e[2]), w = R * r.range(0.022, 0.05), len = R * r.range(0.35, 1.7), steps = max(5, round(len / R * 9 + 3)), path = []
     // Up out of the groove, over the lip, down the bark.
     for (const [q, h] of [[-0.09, -0.03], [-0.06, 0.03], [-0.015, 0.05]]) path.push([[0, 1, 2].map(j => rim[j] + out[j] * q * R + n[j] * h * R), n])
-    for (let s = 1; s <= steps; s++) { const h = len * s / steps, p = [0, 1, 2].map(j => rim[j] + down[j] * h + out[j] * R * 0.9), hit = strike(b.a.position, wall, p, out.map(v => -v), R * 1.9); if (!hit) break; path.push([[0, 1, 2].map(j => p[j] - out[j] * hit[0]), hit[1]]) }
-    if (path.length < 5) continue
+    for (let s = 1; s <= steps; s++) { const h = len * s / steps, p = [0, 1, 2].map(j => rim[j] + down[j] * h + out[j] * R * 0.9), hit = strike(b.a.position, wall, p, out.map(v => -v), R * 1.9); if (!hit) break; const w = [0, 1, 2].map(j => p[j] - out[j] * hit[0]); if (gap(w, path[path.length - 1][0]) > len / steps * 2 + R * 0.12) break; path.push([w, hit[1]]) }
+    if (path.length < 8) continue
     const S = 7, rows = [], m = path.length
     for (let s = 0; s < m; s++) {
-      const [p, nn] = path[s], t = s / (m - 1), g = norm([0, 1, 2].map(j => path[min(m - 1, s + 1)][0][j] - path[max(0, s - 1)][0][j])), a = norm(cross(g, nn)), thick = w * (2.1 - 1.75 * smooth(0, 0.42, t) + 0.95 * Math.exp(-(((t - 0.9) / 0.1) ** 2))) * (s === m - 1 ? 0.3 : 1), tall = s < 3 ? 0.45 : 0.9, row = []
+      const [p, nn] = path[s], t = s / (m - 1), g = norm([0, 1, 2].map(j => path[min(m - 1, s + 1)][0][j] - path[max(0, s - 1)][0][j])), a = norm(cross(g, nn)), thick = w * (1.8 - 1.45 * smooth(0, 0.42, t) + 0.95 * Math.exp(-(((t - 0.9) / 0.1) ** 2))) * (s === m - 1 ? 0.3 : s === 0 ? 0.35 : s === 1 ? 0.8 : 1), tall = s < 3 ? 0.45 : 0.9, row = []
       for (let q = 0; q < S; q++) { const ph = q / (S - 1) * PI, u = cos(ph), v = sin(ph), j = b.move(b.copy(cut.like), cut.like); b.put(j, [0, 1, 2].map(e => p[e] + a[e] * u * thick + nn[e] * (v * thick * tall - thick * 0.15)), norm([0, 1, 2].map(e => a[e] * u + nn[e] * (v + 0.05)))); b.look(j, { ink: design.light.map(v => v * 0.75 + 0.1), ao: 1, glow: design.light, amount: 0.35 + 0.55 * smooth(0.55, 0.95, t) + 0.3 * smooth(0.3, 0, t), soft: 0.95, gloss: 1, pearl: 0.1 }); row.push(j) }
       rows.push(row)
     }
@@ -435,6 +449,9 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   // Skins, cores and ridges of one stem come off together.
   const mine = loops.filter(l => l.o).map(l => { const q = l.nodes.find(q => q.hi !== undefined && up.has(frag(q.hi))); return q && { l, f: frag(q.hi) } }).filter(Boolean)
   for (let i = 0; i < mine.length; i++) for (let j = 0; j < i; j++) { const A = mine[i].l, B = mine[j].l; if (gap(A.o, B.o) < max(A.R, B.R) * 1.05 + min(A.R, B.R) * 0.3) unite(mine[i].f, mine[j].f) }
+  // Crumbs stay with whatever they are nearest to.
+  const count = () => { const c = new Map(); for (const m of tops) { const r = root(m.f), q = c.get(r); q ? (q[0] += m.n, q[1] = max(q[1], m.p.size)) : c.set(r, [m.n, m.p.size]) } return c }, crumbs = count()
+  for (const m of [...tops].sort((a, c) => a.p.size - c.p.size || a.f - c.f)) { const c = crumbs.get(root(m.f)); if (!c || c[1] > big * 0.12) continue; let best = null; for (const [f, s] of m.next) if (up.has(f) && root(f) !== root(m.f) && (!best || s < best[1])) best = [f, s]; if (best && best[1] < big * 0.12) unite(m.f, best[0]) }
   const sizes = new Map(); for (const m of tops) sizes.set(root(m.f), (sizes.get(root(m.f)) ?? 0) + m.n)
   const order = [...sizes].sort((a, c) => c[1] - a[1] || a[0] - c[0]).map(([f]) => f), id = new Map(order.map((f, i) => [f, i])); for (const m of tops) if (m.lost) id.set(m.f, id.get(root(m.f)))
   for (let i = 0; i < d.count; i++) if (of[i] >= 0 && all[of[i]].role !== ROLE.FALL && !side(i)) bodyOf[i] = id.get(root(frag(i)))
@@ -442,6 +459,7 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   for (const c of cuts) if (c.side === 'top') { c.body = bodyOf[c.like]; for (let v = c.from; v < c.to; v++) bodyOf[v] = c.body }
   const verts = order.map(() => []); for (let i = 0; i < b.n; i++) if (bodyOf[i] >= 0) verts[bodyOf[i]].push(i)
   const stumps = cuts.filter(c => c.side === 'stump' || !both).sort((a, c) => c.radius - a.radius), wide = stumps.length ? max(...stumps.map(c => hypot(c.centre[0] - o.mid[0], c.centre[2] - o.mid[1]) + c.radius)) : 0, r = new Rng('felled:' + (d.genome?.seed ?? 1)), out = []
+  const foot = both ? (() => { let m = 0; for (const c of stumps) m = max(m, hypot(c.centre[0] - o.mid[0], c.centre[2] - o.mid[1]) + c.radius); for (const L of [b.lists[0]]) for (const i of L) if (bodyOf[i] < 0 && P[i * 3 + 1] > o.height * 0.3) { const q = hypot(P[i * 3] - o.mid[0], P[i * 3 + 2] - o.mid[1]); if (q > m && q < m * 1.6) m = q } return m })() : 0
   const fall = o.turn + PI * 0.64, soft = i => { const q = roleOf(b.a, i); return q === ROLE.LEAF || q === ROLE.SPORE }
   order.forEach((_, k) => {
     const V = verts[k]; if (!V.length) return
@@ -464,9 +482,10 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
         M = after(matrixOf(cross(w, [0, 1, 0]), -clamp(tip, -0.9, 0.9)), M)
       }
       let low = Infinity; for (const i of feel) low = min(low, applied(M, [P[i * 3] - butt[0], P[i * 3 + 1] - butt[1], P[i * 3 + 2] - butt[2]])[1])
-      const R = cut?.radius ?? big * 0.02, S = stumps[0]?.radius ?? R, off = dot([butt[0] - o.mid[0], 0, butt[2] - o.mid[1]], G)
-      // Beside the stump when that stays, else where it stood. Several stems lie side by side.
-      const spot = both ? [0, 1, 2].map(e => (e === 1 ? 0 : o.mid[e ? 1 : 0]) + F[e] * (S * 0.2 + R * 0.4 + big * 0.012) - G[e] * (order.length > 1 ? max(wide, S) + R * 1.6 - off * 1.4 : S * 1.25 + R * 1.35 + big * 0.012)) : [butt[0], 0, butt[2]]
+      const R = cut?.radius ?? big * 0.02, S = foot || R, off = dot([butt[0] - o.mid[0], 0, butt[2] - o.mid[1]], G), at = feel.filter((_, q) => q % step === 0).map(i => applied(M, [P[i * 3] - butt[0], P[i * 3 + 1] - butt[1], P[i * 3 + 2] - butt[2]]))
+      // Beside the stump when that stays, its new end a little in front, and as far aside as its branches need. Else where it stood.
+      let spot = [butt[0], 0, butt[2]]
+      if (both) { const ahead = -S * 1.2; let least = -R; for (const v of at) if (v[1] - low < o.height * 1.05 && abs(dot(v, F) + ahead) < S * 1.1) least = min(least, dot(v, G)); const aside = order.length > 1 ? S * 1.1 + R * 1.6 + wide * 0.5 + off : S * 1.08 + big * 0.01 - least; spot = [0, 1, 2].map(e => (e === 1 ? 0 : o.mid[e ? 1 : 0]) + F[e] * ahead + G[e] * aside) }
       t = [spot[0], -low, spot[2]]; const back = applied(M, butt); t = t.map((v, e) => v - back[e])
     }
     out.push({ M, t, matrix: [...M[0], 0, ...M[1], 0, ...M[2], 0, ...t, 1], fall: F, centre: applied(M, butt).map((v, e) => v + t[e]) })
