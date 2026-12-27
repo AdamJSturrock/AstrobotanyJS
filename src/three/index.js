@@ -8,6 +8,7 @@ export { plantField } from './field.js'
 export { createGrove, suits as suitsMeshlets } from './grove.js'
 export { alienTurf } from './turf.js'
 export { playLayer } from './play.js'
+export { crosses, measure, opening, planeInto, splitCuts, strokePlane } from './slicer.js'
 export { climbOn, forgetSurface, surfaceOf } from './climb.js'
 // Downloads (exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ, exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop) live in ./export.js, so exporters load only when asked for.
 export * from '../index.js'

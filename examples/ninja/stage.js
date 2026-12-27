@@ -5,15 +5,17 @@ export { THREE }
 
 const LIGHT = /* glsl */`
 vec3 lin(vec3 c) { return c * c; }
-vec3 film(vec3 c) { c *= 0.92; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
+vec3 curve(vec3 c) { return c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); }
+/** Bright without going pale: half of the curve is applied to the strongest channel only, so an orange stays orange in full light. */
+vec3 film(vec3 c) { c = max(vec3(0.0), mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.18)) * 0.86; float m = max(max(c.r, c.g), max(c.b, 1e-4)); return pow(clamp(mix(curve(c), c / m * curve(vec3(m)).r, 0.62), 0.0, 1.0), vec3(0.4545)); }
 /** The sky as a glossy skin sees it: a warm window upper left, a cold edge from behind, violet from below. */
 vec3 sky(vec3 r) { float up = r.y * 0.5 + 0.5; vec3 c = mix(vec3(0.16, 0.05, 0.22), vec3(0.10, 0.22, 0.42), up); float w = smoothstep(0.86, 0.95, dot(r, normalize(vec3(-0.5, 0.72, 0.5)))); return c + vec3(1.9, 1.6, 1.25) * w; }
 vec3 shade(vec3 base, float ao, vec4 glow, vec3 skin, vec3 N, vec3 V) {
   const vec3 K = vec3(-0.473, 0.71, 0.52), R = vec3(0.70, 0.18, -0.69);
   float soft = skin.x, gloss = skin.y, pearl = skin.z, nv = clamp(dot(N, V), 0.0, 1.0), wrap = 0.18 + 0.5 * soft, k = clamp((dot(N, K) + wrap) / (1.0 + wrap), 0.0, 1.0), edge = pow(1.0 - nv, 3.0);
-  vec3 amb = mix(vec3(0.24, 0.10, 0.30), vec3(0.24, 0.38, 0.62), N.y * 0.5 + 0.5), c = base * (vec3(2.75, 2.45, 2.05) * k * (0.55 + 0.45 * ao) + amb * 1.35 * ao);
+  vec3 amb = mix(vec3(0.24, 0.10, 0.30), vec3(0.24, 0.38, 0.62), N.y * 0.5 + 0.5), c = base * (vec3(2.5, 2.2, 1.85) * k * k * (0.5 + 0.5 * ao) + amb * 0.95 * ao);
   c += base * soft * vec3(1.0, 0.75, 0.6) * 0.5 * pow(clamp(dot(-N, K) * 0.5 + 0.5, 0.0, 1.0), 2.0) * ao;                       // light through it
-  c += (base * 0.7 + 0.14) * vec3(0.35, 1.0, 1.25) * 1.9 * smoothstep(0.0, 0.8, dot(N, R)) * (0.35 + edge) * ao;               // the cold edge
+  c += (base * 0.8 + 0.05) * vec3(0.35, 1.0, 1.35) * 2.0 * smoothstep(0.0, 0.8, dot(N, R)) * (0.35 + edge) * ao;               // the cold edge
   vec3 H = normalize(K + V); float p = mix(10.0, 170.0, gloss * gloss); c += vec3(1.2, 1.12, 1.0) * gloss * (0.25 + 1.5 * gloss * gloss) * pow(max(dot(N, H), 0.0), p) * ao;
   c += sky(reflect(-V, N)) * (0.035 + 0.5 * edge) * gloss * ao; if (pearl > 0.02) c = mix(c, c * (0.7 + 0.6 * sin(nv * 9.0 + vec3(0.0, 2.1, 4.2))), pearl * 0.6);
   return c + lin(glow.rgb) * glow.a * 2.3;
@@ -29,7 +31,7 @@ void main() {
 const FRUIT_F = /* glsl */`
 precision highp float; precision highp sampler3D;
 in vec3 vP, vN, vW; in vec4 vInk, vGlow; in vec4 vSkin; out vec4 outColor;
-uniform vec3 uEye, uTint; uniform vec4 uCrack[6]; uniform int uCracks; uniform float uHeat, uFade; uniform mat4 uClip;
+uniform mat4 modelMatrix; uniform vec3 uEye, uTint; uniform vec4 uCrack[6]; uniform int uCracks; uniform float uHeat, uFade; uniform mat4 uClip;
 #ifdef CUT
 uniform vec4 uCut[8]; uniform int uCuts; uniform sampler3D uIn; uniform vec3 uLo, uDims, uJuice; uniform float uStep;
 vec4 inside(vec3 p) { return texture(uIn, ((p - uLo) / uStep + 0.5) / uDims); }
@@ -46,7 +48,7 @@ void main() {
     float deep = 0.0; for (int i = 0; i < 14; i++) { if (s.a > 0.485) break; float g = max(0.35, (0.502 - s.a) * 15.0) * uStep; deep += g; s = inside(p + d * deep); if (s.a > 0.92 || deep > 1.6) break; }
     vec3 q = p + d * deep; if (deep > 0.0) { float e = uStep; n = -vec3(inside(q + vec3(e, 0, 0)).a - inside(q - vec3(e, 0, 0)).a, inside(q + vec3(0, e, 0)).a - inside(q - vec3(0, e, 0)).a, inside(q + vec3(0, 0, e)).a - inside(q - vec3(0, 0, e)).a); n = length(n) > 0.001 ? normalize(n) : -d; }
     vec3 W = normalize(mat3(modelMatrix) * n), c = lin(s.rgb); float far = exp(-deep * 1.1); vec4 clip = uClip * vec4(p, 1.0); gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
-    outColor = vec4(film(shade(c * (0.25 + 0.75 * far), 0.4 + 0.6 * far, vec4(s.rgb, 0.16), vec3(0.6, deep > 0.0 ? 0.8 : 0.55, 0.0), W, V) * uFade), 1.0); return;
+    outColor = vec4(film(shade(c * (0.25 + 0.75 * far), 0.4 + 0.6 * far, vec4(s.rgb, 0.2), vec3(0.6, deep > 0.0 ? 0.8 : 0.55, 0.0), W, V) * uFade), 1.0); return;
   }
   gl_FragDepth = depth;
 #endif
@@ -144,7 +146,7 @@ class Glass {
     this.show = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: { value: this.target.texture }, uPx: { value: new THREE.Vector2(1 / this.W, 1 / this.H) } }, vertexShader: 'out vec2 u; void main() { u = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `precision highp float; in vec2 u; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; ${LIGHT}
 void main() { vec4 t = texture(uT, u); if (t.a < 0.22) discard; float k = smoothstep(0.24, 0.34, t.a); vec2 g = vec2(texture(uT, u + vec2(uPx.x, 0.0)).a - texture(uT, u - vec2(uPx.x, 0.0)).a, texture(uT, u + vec2(0.0, uPx.y)).a - texture(uT, u - vec2(0.0, uPx.y)).a); vec3 N = normalize(vec3(-g * 5.0, 1.0)), c = t.rgb / max(t.a, 0.01), H = normalize(vec3(-0.45, 0.75, 1.1)); float spec = pow(max(dot(N, H), 0.0), 60.0), lip = smoothstep(0.62, 0.26, t.a);
-  vec3 b = c * (0.55 + 0.75 * N.y + 0.5) * (1.0 - 0.35 * lip) + vec3(1.0, 0.95, 0.88) * spec * 1.3 + c * 0.6 * smoothstep(0.1, -0.7, N.y); float a = k * (0.62 + 0.3 * lip); o = vec4(film(b) * a, a); }` })); this.show.frustumCulled = false; this.show.renderOrder = 9; scene.add(this.show); this.show.visible = false
+  vec3 b = c * (1.0 + 0.9 * N.y + 0.5) * (1.0 - 0.35 * lip) + vec3(1.0, 0.95, 0.88) * spec * 1.3 + c * 0.6 * smoothstep(0.1, -0.7, N.y); float a = k * (0.6 + 0.3 * lip); o = vec4(film(b) * a, a); }` })); this.show.frustumCulled = false; this.show.renderOrder = 9; scene.add(this.show); this.show.visible = false
     this.S = new THREE.Scene(); this.S.add(this.stamps); this.T = new THREE.Scene(); this.T.add(this.thin); this.n = 0; this.clear()
   }
   clear() { const old = this.r.getRenderTarget(); this.r.setRenderTarget(this.target); this.r.setClearColor(0, 0); this.r.clear(); this.r.setRenderTarget(old); this.runs = []; this.wet = 0; this.n = 0 }
