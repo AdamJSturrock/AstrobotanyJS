@@ -123,8 +123,8 @@ flpeony|Paeonia|peony|ornamental/peony
 flranunculus|Ranunculus Caltha Trollius Ficaria|buttercup ranunculus celandine marsh-marigold kingcup globeflower|flower/buttercup flower/marsh flower/globe flower/celandine flower/repens
 fldahlia|Dahlia|dahlia|ornamental/dahlia flower/dahlia
 flchrysanthemum|Chrysanthemum Aster Symphyotrichum Callistephus Eurybia Erigeron Felicia Brachyscome Olearia Doellingeria Pulicaria Senecio Packera Celmisia Pachystegia|chrysanthemum aster michaelmas-daisy fleabane|flower/spartan flower/rayBand flower/fleabane flower/swan flower/felicia flower/doellingeria scrub/alpineInsignis herb/alpineSemicordata
-flmarigold|Tagetes Calendula Taraxacum Hypochaeris Leontodon Pilosella Hieracium Tussilago Sonchus Crepis Scorzonera Tragopogon Scorzoneroides Inula|marigold hawkweed hawkbit coltsfoot catsear|ornamental/marigold flower/calendula flower/pilosella flower/leontodon flower/scorzoneroides flower/tragopogon flower/hypochaeris flower/coltsfoot crop/scorzonera
-dandelionclock||dandelion|herb/dandelion
+flmarigold|Tagetes Calendula Hypochaeris Leontodon Pilosella Hieracium Tussilago Sonchus Crepis Scorzonera Tragopogon Scorzoneroides Inula|marigold hawkweed hawkbit coltsfoot catsear|ornamental/marigold flower/calendula flower/pilosella flower/leontodon flower/scorzoneroides flower/tragopogon flower/hypochaeris flower/coltsfoot crop/scorzonera
+dandelionclock|Taraxacum|dandelion|herb/dandelion
 flzinnia|Zinnia Gerbera Gaillardia Leucanthemum Bellis Rudbeckia Echinacea Ratibida Helenium Coreopsis Layia Gazania Dimorphotheca Osteospermum Arctotis Encelia Baileya Rhodanthe Leucochrysum Carpobrotus Xerochrysum Lecocarpus|zinnia daisy ox-eye-daisy gerbera coneflower black-eyed-susan strawflower coreopsis tickseed|flower/zinnia flower/daisy flower/gerbera flower/cone flower/tickseed flower/hat flower/bellis flower/helenium flower/strawflower shrub/rays
 flcosmos|Cosmos Bidens|cosmos|flower/eye
 bmchamomile|Matricaria Chamaemelum Tanacetum Anthemis Achillea|chamomile camomile feverfew tansy yarrow|flower/chamomile

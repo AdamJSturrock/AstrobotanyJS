@@ -9,6 +9,7 @@ Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-C
 - `src/kin/bark.js`: its bark types, trunk flare and buttresses.
 - `src/kin/build.js`: its leaf shapes and how leaves sit round a shoot.
 - `src/parts/kin-leaves.js`: the simple, toothed and lobed leaf outlines.
+- `src/twins/table.js`: the names, botanical names, sizes, forms, colours and traits of 2,126 plants, boiled down from its catalogues by `tools/earth-table.mjs`.
 
 ```
 MIT License

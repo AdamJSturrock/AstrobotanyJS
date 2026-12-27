@@ -75,6 +75,10 @@ function find(name) {
   return { e: B.byName.get('english oak'), how: 'guess', sure: 0.05, rename: true, lost: true, said: `nobody here knows ${name}, so here is an oak` }
 }
 
+// Trunks and feet so odd that only their own relations get them, whatever the leaves say.
+const ODD = { 'african baobab': 'adansonia', 'grandidiers baobab': 'adansonia', 'silk floss tree': 'ceiba brachychiton pseudobombax cavanillesia bombax', 'indian banyan': 'ficus', 'moreton bay fig': 'ficus', 'red mangrove': 'rhizophora avicennia laguncularia bruguiera', 'loop root mangrove': 'rhizophora bruguiera', 'monkey puzzle': 'araucaria', 'travellers tree': 'ravenala', 'chilean firebush': 'embothrium ilex erythrina', 'monterey cypress': 'hesperocyparis cupressus', 'golden chain tree': 'laburnum sophora', 'jacaranda': 'jacaranda', 'snow gum': 'eucalyptus' }
+// Genera whose nearest tree is plain to a forester and not to a ruler.
+const LIKE = { aesculus: 'Sugar Maple', castanea: 'European Beech', tilia: 'European Beech', ulmus: 'European Hornbeam', chamaecyparis: 'Coast Redwood', cryptomeria: 'Coast Redwood', thuja: 'Italian Cypress', fitzroya: 'Coast Redwood', austrocedrus: 'Italian Cypress', libocedrus: 'Italian Cypress', callitropsis: 'Monterey Cypress', widdringtonia: 'Italian Cypress', sequoiadendron: 'Coast Redwood', metasequoia: 'Bald Cypress', tsuga: 'Norway Spruce', pseudotsuga: 'Douglas Fir' }
 const HABIT = 'CPWUTMRZG' // traits that decide a tree's outline
 const PALMS = /palm|cocos|phoenix/i
 /** The kin tree most like this one: leaf form first, then habit, size and spread. */
@@ -84,7 +88,7 @@ function nearestKin(e) {
     const o = k.e; let d = 0; if (o === e) return { ...k, near: 1 }
     const same = o.genus === e.genus; if (o.form !== e.form) d += { palmate: { maple: 0.6 }, maple: { palmate: 0.6 }, needle: { pine: 0.8 }, pine: { needle: 0.8 }, oval: { round: 0.5, magnolia: 0.7, seagrape: 0.8, citrus: 0.6, apple: 0.6 }, bloom: { apple: 0.8, redbud: 0.7 } }[e.form]?.[o.form] ?? (['frond', 'fern', 'fan', 'pleated', 'sword', 'succulent', 'needle', 'pine', 'scale'].some(f => f === e.form || f === o.form) ? 9 : 1.4)
     for (const c of HABIT) if (e.traits.includes(c) !== o.traits.includes(c)) d += c === 'W' || c === 'U' || c === 'C' || c === 'Z' ? 1.1 : 0.45
-    d += Math.abs(Math.log(e.height / o.height)) * 0.8 + Math.abs(e.spread - o.spread) * 2.2; if (e.traits.includes('E') !== o.traits.includes('E')) d += 0.25; if (same) d -= 4
+    d += Math.abs(Math.log(e.height / o.height)) * 0.8 + Math.abs(e.spread - o.spread) * 2.2; if (e.traits.includes('E') !== o.traits.includes('E')) d += 0.25; if (same) d -= 4; const odd = ODD[fold(o.name)]; if (odd && !odd.split(' ').includes(e.genus)) d += 7; if (LIKE[e.genus] === o.name) d -= 12
     if (d < least) { least = d; best = { ...k, near: same ? 0.95 : clamp(0.9 - d * 0.06, 0.55, 0.9), same } }
   }
   return best
@@ -115,13 +119,16 @@ const TURNS = [[48, 'teal'], [105, 'blue'], [165, 'violet'], [-118, 'wine red'],
 /** The plant's own colours as an alien palette: flowers and fruit keep theirs (that is how you know them), leaves and wood turn with the genus. */
 function pigment(e, r, own, star) {
   const [lL, lC, lH] = lch(e.leaf ?? '#4e752d'), acc = e.accent ? lch(e.accent) : [0.75, 0.1, lH + 20], third = e.third ? lch(e.third) : null, tree = e.kind === 'tree', sun = star ? starHue(star) : null, [turn, word] = r.pick(TURNS)
-  const h = (sun ? sun.hue + r.range(-14, 14) + (lH - 130) * 0.25 : lH + turn) + own.range(-9, 9), C = sun ? sun.C * 1.1 : clamp(lC * 1.15 + 0.035, 0.07, 0.17), dL = own.range(-0.03, 0.03), green = acc[1] > 0.03 && acc[2] > 98 && acc[2] < 160
+  const h = (sun ? sun.hue + r.range(-14, 14) + (lH - 130) * 0.25 : lH + turn) + own.range(-9, 9), C = sun ? sun.C * 1.15 + 0.02 : clamp(lC * 1.15 + 0.05, 0.105, 0.19), dL = own.range(-0.03, 0.03), green = acc[1] > 0.03 && acc[2] > 98 && acc[2] < 160
   const [aL, aC, aH] = green ? [clamp(acc[0] + 0.05, 0.62, 0.9), C * 1.05, h + 26] : [acc[0], acc[1] < 0.03 ? acc[1] + 0.012 : clamp(acc[1] * 1.12, 0.05, 0.22), acc[2] + own.range(-5, 5)], wood = tree && third ? [clamp(third[0], 0.3, 0.75), Math.max(0.03, third[1]), third[2]] : null, side = r.sign()
   // A dark leaf on Earth is still the darker of two here.
   const L = clamp(lL * 0.8 + 0.12 + dL + (sun ? (sun.L - 0.46) * 0.5 : 0), 0.3, 0.72), foot = wood ? of(wood[0] * 0.5, wood[1], wood[2] + 0.4 * turn) : of(L * 0.42, C * 0.6, h - 12), stem = wood ? toHex(blend(oklch(wood[0], wood[1], wood[2]), oklch(L, C, h - 10), 0.45)) : of(L * 0.82, C, h - 6), leafy = tree && !['bloom', 'raceme', 'silk', 'flame', 'firebush', 'brush', 'magnolia', 'floss', 'redbud', 'wattle', 'tulip'].includes(e.form) && green
   const lit = acc[1] > 0.05 && !green ? aH : h + 150 * side, core = third && !wood ? of(third[0], Math.max(third[1], 0.04), third[2]) : of(aL > 0.6 ? 0.36 : 0.86, 0.13, aH + 45 * side)
   return { word: sun ? { hue: sun.hue } : word, green, palette: { base: foot, stem, top: of(L + 0.13, C * 1.05, h + 8), disc: of(leafy ? L + 0.2 : aL, leafy ? C : aC, leafy ? h + 22 : aH), throat: core, rim: of(clamp(aL + 0.13, 0.8, 0.95), aC * 0.5, aH + 14 * side), tip: of(0.92, 0.07, aH + 40 * side), thread: of(0.95, 0.03, h + 30), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h + 180 - 25 * side) } }
 }
+
+/** A fruit tree shows its fruit: take the colour of the fruit on the table where the table has it. */
+function ripe(e) { if (e.kind === 'produce' || !e.traits.includes('Y')) return e; const f = open().list.find(x => x.kind === 'produce' && fold(x.latin).split(' ').slice(0, 2).join(' ') === fold(e.latin).split(' ').slice(0, 2).join(' ')); return f?.accent ? { ...e, accent: lch(f.leaf)[1] > lch(f.accent)[1] * 1.25 ? f.leaf : f.accent } : e }
 
 const about = f => f.about.replace(/\s+/g, ' ').split(/(?<=[.!?]) /)[0]
 const a = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s, m = h => (h < 0.1 ? `${Math.max(1, Math.round(h * 100))} cm` : h < 1 ? `${Math.round(h * 20) * 5} cm` : h < 10 ? `${+h.toFixed(1)} m` : `${Math.round(h)} m`)
@@ -141,7 +148,7 @@ export function twinOf(name, { seed = 0, star = 0 } = {}) {
   const G = new Rng('genus:' + (e?.genus ?? to.family) + ':' + to.family), S = new Rng('twin:' + id + ':' + seed), n = 1 + Math.floor(S.next() * 1e6), genes = {}
   const base = resolve({ family: to.family, seed: 1 + Math.floor(G.fork('seed').next() * 1e6) }), mine = resolve({ family: to.family, seed: n })
   for (const [k, [lo, hi]] of Object.entries(f.genes)) if (k in base.genes && lo !== hi) genes[k] = mix(base.genes[k], mine.genes[k], 0.42)
-  const partial = { family: to.family, seed: n, genes, hue: 0, skin: base.skin }
+  const partial = { family: to.family, seed: n, genes, hue: 0, skin: G.fork('skin').chance(0.75) ? 'plain' : base.skin }
   for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots']) partial[k] = base[k]
   const kept = [], turned = []
   // Size: its own, a little generous, inside what the family can carry.
@@ -155,7 +162,7 @@ export function twinOf(name, { seed = 0, star = 0 } = {}) {
     if (LEAF[e?.form] !== undefined) kept.push(`${LEAVES[LEAF[e.form]]} leaves`); const shape = [...'WUCPTGRZMS'].find(c => e?.traits.includes(c)); if (shape) kept.push(HABITS[shape])
   } else if (e?.traits.includes('W') && f.genes.droop) genes.droop = Math.max(genes.droop, f.genes.droop[1] * 0.85)
   Object.assign(genes, to.genes)
-  if (e) { const p = pigment(e, G.fork('pigment'), S.fork('own'), star); partial.palette = p.palette; const col = e.accent && !p.green ? colourName(e.accent) : null; if (col) kept.push(`${col} ${e.kind === 'tree' && !/bloom|raceme|silk|flame/.test(e.form) ? (e.traits.includes('Y') ? 'fruit' : 'leaf tips') : ['fungus', 'reef', 'lichen', 'moss', 'marine'].includes(e.kind) ? 'colouring' : e.kind === 'crop' || e.kind === 'produce' || e.kind === 'berry' ? 'colour' : 'flowers'}`); if (!['fungus', 'reef', 'lichen'].includes(e.kind)) turned.push(star ? `its leaves are the colour that suits a ${star < 4000 ? 'red dwarf' : star < 6500 ? 'yellow sun' : 'blue star'}` : `its green has gone ${p.word}, as in every ${cap(e.genus)} there`) }
+  if (e) { const p = pigment(ripe(e), G.fork('pigment'), S.fork('own'), star); partial.palette = p.palette; const fruit = ripe(e).accent, col = fruit && !p.green ? colourName(fruit) : null; if (col) kept.push(`${col} ${e.kind === 'tree' && !/bloom|raceme|silk|flame/.test(e.form) ? (e.traits.includes('Y') ? 'fruit' : 'leaf tips') : ['fungus', 'reef', 'lichen', 'moss', 'marine'].includes(e.kind) ? 'colouring' : e.kind === 'crop' || e.kind === 'produce' || e.kind === 'berry' ? 'colour' : 'flowers'}`); if (!['fungus', 'reef', 'lichen'].includes(e.kind)) turned.push(star ? `its leaves are the colour that suits a ${star < 4000 ? 'red dwarf' : star < 6500 ? 'yellow sun' : 'blue star'}` : `its green has gone ${p.word}, as in every ${cap(e.genus)} there`) }
   else partial.palette = inventPalette(G.fork('pigment'))
   for (const k in genes) genes[k] = +genes[k].toFixed(3)
   const genome = resolve(partial), sure = clamp(hit.sure * (e ? mix(0.6, 1, to.near) : 0.9)), who = hit.rename ? cap(String(name).trim()) : e?.name ?? cap(String(name).trim())
