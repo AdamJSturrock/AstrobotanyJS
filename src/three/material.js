@@ -334,7 +334,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
 
   // Fine detail, laid on in the plant's own space so it does not swim when the plant moves.
   const q = positionGeometry.div(height), nrm = normalGeometry.abs().max(1e-4).pow(4), wsum = nrm.x.add(nrm.y).add(nrm.z), W = nrm.div(wsum), map = detailTexture(), tri = k => texture(map, q.zy.mul(k)).mul(W.x).add(texture(map, q.xz.mul(k)).mul(W.y)).add(texture(map, q.xy.mul(k)).mul(W.z))
-  let soft = skin.x, gloss = card?.gloss ?? skin.y, pearl = skin.z; const d = tri(6).toVar(), inked = ink.xyz.mul(ink.xyz), k = world.detail
+  let soft = skin.x, gloss = card?.gloss ?? skin.y, pearl = skin.z; const d = tri(6).toVar(), inked = ink.xyz.mul(ink.xyz), k = world.detail.mul(plant('fine', 1)) // fine: how much fine grain it has yet, below 1 only while it is young
   // A field's copies may turn their colour a little round the wheel (see VARY); seasons turn each palette its own way.
   const raw = varied(v => turnNode(inked, vec3(0.57735), v.y.mul(VARY.hue)), inked), lum = raw.dot(vec3(0.3, 0.55, 0.15))
   // Flush: fresh & pale. Bloom: saturated. Spore: palette-driven hue turn, rusting & spots. Dormant: ashen or frosted.
