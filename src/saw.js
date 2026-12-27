@@ -99,6 +99,8 @@ function touches(d, { at, of, all }, big, lift = null) {
       // Far enough once something larger is within what has been looked through.
       let ok = false; for (const [o, [, s]] of best) if (s < reach * cell && all[o >> 1].size > p.size * 0.7) { ok = true; break } if (ok) break; past = reach
     }
+    // A foot over the cut stands on what is left of its host up there, not on the stump.
+    if (lift) for (const k of [...best.keys()]) if ((k & 1) !== (high ? 1 : 0) && best.has(k ^ 1)) best.delete(k)
     p.links = [...best].map(([o, [v, s]]) => [o >> 1, v, s]).sort((a, b) => a[2] - b[2] || a[0] - b[0]).slice(0, 14)
   }
 }
@@ -342,6 +344,8 @@ function dress(b, d, loops, o, cuts) {
   }
   flat.sort((a, c) => c.R - a.R); const top = flat[0].R, live = flat.filter(l => !l.joined); for (const l of live) if (l.R > top * 0.3 && l.area > 0 && !l.covered) hollow(b, l, up, x, y)
   const most = 10 + 45 * o.detail ** 0.8, grand = live.filter(l => l.R > top * 0.9).length
+  // What comes out inside another end belongs to the same stem, and must fall with it.
+  for (const l of live) { l.kin = []; for (const q of loops) { if (q === l || !((q.R ?? 0) <= l.R)) continue; q.o ??= [0, 1, 2].map(i => q.nodes.reduce((s, n) => s + n.p[i], 0) / q.nodes.length); if (gap(q.o, l.o) > l.R * 6) continue; const v = [q.o[0] - l.o[0], q.o[1] - l.o[1], q.o[2] - l.o[2]], u = dot(v, x), w = dot(v, y); if (inside(l.flat, u, w) || edgeAway(l.flat, u, w) < (q.R ?? 0) + l.R * 0.1) l.kin.push(q) } }
   // Every end gets its share of a budget, about 26,000 triangles for the finest plant, large ends the most.
   const wish = l => max(l.R / top > 0.12 ? 3 : 2, most * (l.R / top) ** 0.6), cost = live.reduce((s, l) => s + 7 * wish(l) ** 2, 0), thrift = min(1, sqrt(26000 * o.detail ** 0.9 / cost))
   for (const l of live) {
@@ -454,8 +458,8 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   const tops = [...info.values()].filter(m => !m.stump); for (const m of tops) up.set(m.f, m.f)
   for (const m of tops) { if (m.from && !m.from.stump) unite(m.f, m.from.f); for (const [f, s] of m.next) if (s < big * 0.006 && up.has(f)) unite(m.f, f) }
   // Skins, cores and ridges of one stem come off together.
-  const mine = loops.filter(l => l.o).map(l => { const q = l.nodes.find(q => q.hi !== undefined && up.has(frag(q.hi))); return q && { l, f: frag(q.hi) } }).filter(Boolean)
-  for (let i = 0; i < mine.length; i++) for (let j = 0; j < i; j++) { const A = mine[i].l, B = mine[j].l; if (gap(A.o, B.o) < max(A.R, B.R) * 1.05 + min(A.R, B.R) * 0.3) unite(mine[i].f, mine[j].f) }
+  const over = l => { const q = l.nodes.find(q => q.hi !== undefined && up.has(frag(q.hi))); return q && frag(q.hi) }
+  for (const l of loops) { const a = over(l); if (a === undefined) continue; for (const q of l.nodes) if (q.hi !== undefined && up.has(frag(q.hi))) unite(a, frag(q.hi)); for (const k of l.kin ?? []) { const c = over(k); if (c !== undefined) unite(a, c) } }
   // Crumbs stay with whatever they are nearest to.
   const count = () => { const c = new Map(); for (const m of tops) { const r = root(m.f), q = c.get(r); q ? (q[0] += m.n, q[1] = max(q[1], m.p.size)) : c.set(r, [m.n, m.p.size]) } return c }, crumbs = count()
   for (const m of [...tops].sort((a, c) => a.p.size - c.p.size || a.f - c.f)) { const c = crumbs.get(root(m.f)); if (!c || c[1] > big * 0.12) continue; let best = null; for (const [f, s] of m.next) if (up.has(f) && root(f) !== root(m.f) && (!best || s < best[1])) best = [f, s]; if (best && best[1] < big * 0.12) unite(m.f, best[0]) }
