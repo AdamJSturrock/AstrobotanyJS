@@ -76,6 +76,8 @@ addFeature({ id: 'saw', name: 'Saw cuts', about: 'Where it was sawn, how wide, a
 addFeature({ id: 'voice', name: 'Voice', about: 'The sounds it makes: its call, a touch, an alarm', group: 'game', carries: Object.fromEntries(FORMATS.map(k => [k, k === 'lods' || k === 'kit' ? 'full' : ['full', 'as sound files beside the file, in a zip']])) })
 addFeature({ id: 'seed', name: 'Its seed', about: 'A seed you can hold, as an object of its own beside the plant', group: 'game', cost: { triangles: 0.1, draws: 1 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: 'full', ply: ['no', 'it holds one mesh'], stl: ['no', 'it holds one mesh'], lods: ['full', 'on the finest level'] } })
+addFeature({ id: 'afflict', name: 'Burnt, frozen or ill', about: 'One moment of it, baked in: charred wood, icicles, whatever has moved in. Half burnt unless you ask for something else', group: 'game', cost: { triangles: 1.2 },
+  carries: { ...Object.fromEntries(FORMATS.map(k => [k, ['baked', 'the moment you choose; flames and smoke stay behind']])), stl: ['baked', 'only its shape: curled leaves and what has grown'] } })
 addFeature({ id: 'effects', name: 'Effects', about: 'Spores, embers, bubbles and drips: where they start and how they move', group: 'game', cost: { draws: 1 }, carries: beside })
 addFeature({ id: 'behaviours', name: 'Behaviour', about: 'What it does when somebody comes near', group: 'game', carries: beside })
 addFeature({ id: 'harvest', name: 'Pickable parts', about: 'Fruit, heads and leaves as objects of their own, with names and rarity', group: 'game', cost: { draws: 12 },

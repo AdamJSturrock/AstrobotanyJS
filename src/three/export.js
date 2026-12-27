@@ -620,6 +620,8 @@ export async function exportPLY(plant, { detail = 0.3, binary = true, triangles 
   return packed(new Blob([out], { type: binary ? 'application/octet-stream' : 'text/plain;charset=utf-8' }), `${safeStem(d)}.ply`, extra)
 }
 /** The plant a still format writes. */
+/** A lighter copy, burnt, frozen or ill like the finest one, so it does not heal as it moves away. */
+const alike = (d, features) => features?.afflict ? shaped(d, { afflict: features.afflict }) : d
 const still = (plant, { detail, triangles, features }) => { const d = plant.position ? plant : grow(plant, { detail }); return features || triangles ? shaped(lighten(d, triangles), features) : d }
 
 /** exportSTL(plant, { detail = 0.3, binary = true }) -> Promise<Blob>: watertight triangle mesh for 3D printing / CAD. */
@@ -665,7 +667,7 @@ export async function exportLODBundle(plant, options = {}) {
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
     // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
-    const d0 = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles), d = i ? d0 : shaped(d0, features)
+    const d0 = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles), d = i ? alike(d0, features) : shaped(d0, features)
     if (!topData) topData = d
     const last = cards && i === levels.length - 1, why = last ? whyNotCards(topData) : null
     if (last && !why) {
@@ -731,8 +733,8 @@ export async function exportEngineKit(plant, options = {}) {
   }
   let levels = null
   if (lods) {
-    const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made })
-    const lod2 = deck ? null : triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made })
+    const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3) : alike(grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made }), features)
+    const lod2 = deck ? null : triangles ? lighten(d, triangles / 9) : alike(grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made }), features)
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip, features: far, engine: true })
     const { blob: b2, d: last } = await glb(lod2 ?? d, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far, engine: true, ...(deck ? { cards: asCards } : {}) })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })

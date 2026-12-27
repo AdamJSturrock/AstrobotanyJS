@@ -10,7 +10,7 @@ out = sys.argv[1]; want = sys.argv[2:] or ['strips', 'shatter', 'heroes']; os.ma
 KINDS = {'burn': 11, 'freeze': 14, 'bloom': 8, 'blight': 9, 'void': 9, 'spores': 8, 'vines': 9, 'slime': 8}
 HELP = """window.run = s => { for (let t = 0; t < s; t += 0.1) ills.update(0.1, env) }
 window.lit = (i, kind) => { const h = ills.outbreak.hosts[i]; ills.start(h, kind === 'freeze' ? 'ground' : [h.x + 0.05, h.tall * 0.12, h.z + 0.2], { kind }) }
-window.look = (x, y, z, a, b, c) => { controls.target.set(a, b, c); camera.position.set(x, y, z); controls.update() }"""
+window.look = (x, y, z, a, b, c) => { controls.target.set(a, b, c); camera.position.set(x, y, z); controls.update() }; 0""" # the 0: playwright calls a script that ends in a function, and look() with no numbers loses the camera
 def page(b, w, h, query, scale=1):
     pg = b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=scale); pg.add_init_script("Object.defineProperty(navigator, 'gpu', { get: () => undefined })")
     pg.on('pageerror', lambda e: bad.append(str(e))); pg.on('console', lambda m: bad.append(m.text) if m.type == 'error' and '404' not in m.text else None)
