@@ -4,6 +4,7 @@
 // ownMatter: they paint and drip by themselves; their matter genes only say how the light takes them and how they move.
 import { defineFamily } from './registry.js'
 import { softLook } from '../parts/goo-matter.js'
+import { gooFountain, honeyTree, latherTree, mouldCity, mucusNet, puddingStack, silkLoom, tarBubbler, waxCathedral } from '../parts/goo-land.js'
 import { jellyGarden, medusaTree, slimeReef, spawnCurtain, spongePump } from '../parts/goo-reef.js'
 
 const soft = (id, name, habitat, make, o) => defineFamily({ id, name, habitat, late: true, ownMatter: true, skins: { plain: 1 }, ...o, build: (ctx, m) => make(ctx, m, softLook(ctx)) })
@@ -33,4 +34,51 @@ soft('spongepump', 'Sponge pumps', 'reef', spongePump, {
   water: true, poster: 105, echo: 'barrel and vase sponges; smoke rings', height: [1.2, 5], nouns: ['pump', 'chimney', 'blower', 'piper', 'bellows'],
   about: 'Pitted sponge chimneys, lit in the throat, that breathe out rings of jelly. Each ring stands over the mouth on a few threads of slime, wider the higher it has got.',
   genes: { jelly: [0.9, 1], arms: [2, 7, 4, 'Chimneys', 'shape'], girth: [0, 1, 0.5, 'Girth', 'shape'], spread: [0.2, 1], rings: [2, 5, 3, 'Rings', 'tips'], ring: [0.3, 1], run: [0.4, 1], signal: [0.2, 0.6], breath: [0, 0], beat: [0, 0], restless: [0.1, 0.4], shy: [0.3, 1] },
+})
+
+// ---- Swamp and land
+soft('tarbubbler', 'Tar bubblers', 'mire', tarBubbler, {
+  poster: 101, echo: 'tar pits, and the ribs of what fell into them', height: [1.1, 4], nouns: ['tarpit', 'seep', 'mire', 'blister', 'sump'],
+  about: 'A lake of tar with an oil sheen that blows domes over a fire deep down, bursts them into crowns, and lifts long bowed stems out of itself, blistered with light and always dripping.',
+  genes: { goo: [0.95, 1], arms: [3, 8, 5, 'Stems', 'shape'], spread: [0.1, 1], bubbles: [4, 11, 7, 'Domes', 'shape'], blisters: [0.4, 1.4, 0.9, 'Blisters', 'light'], run: [0.3, 0.8], signal: [0.15, 0.4], breath: [0, 0.25], beat: [0, 0], spark: [0.1, 0.6], restless: [0, 0.2], shy: [0.1, 0.6] },
+})
+soft('honeytree', 'Honey trees', 'canopy', honeyTree, {
+  poster: 102, echo: 'wild bee trees and resin-weeping pines', height: [2.5, 9], nouns: ['honeytree', 'hive', 'amberwood', 'nectary', 'taproot'],
+  about: 'An old dark tree so full of honey that its bark has split into brimming wounds. It runs down the trunk into a pool, hangs from every bough in lamps that will not fall, and sets in combs no bee has made.',
+  genes: { honey: [0.95, 1], arms: [3, 6, 4, 'Boughs', 'shape'], girth: [0.04, 0.062], spread: [0.2, 1], lean: [0, 1], wounds: [2, 5, 3, 'Wounds', 'shape'], leaves: [0.5, 1.4, 1, 'Leaves', 'cover'], combs: [0, 5, 3, 'Combs', 'tips'], tipSize: [0.8, 1.35], run: [0.4, 0.9], signal: [-0.5, -0.15], beat: [0, 0], breath: [0, 0.2], restless: [0, 0.3], shy: [0, 0.6] },
+})
+soft('goofountain', 'Goo fountains', 'mire', gooFountain, {
+  poster: 103, echo: 'fountains; the splash of a drop in milk', height: [1.2, 4.5], nouns: ['fountain', 'jet', 'geyser', 'splash', 'leaper'],
+  about: 'Goo thrown up out of the ground and over in beaded arcs that hold their shape for years. Light runs along the arcs from the top, and where each lands there stands a small crown of splash.',
+  genes: { goo: [0.95, 1], arms: [4, 9, 6, 'Arcs', 'shape'], tiers2: [1, 3, 2, 'Tiers', 'shape'], girth: [0.024, 0.04], spread: [0.1, 1], run: [0.8, 1], signal: [0.3, 0.8], train: [2, 5], beat: [0, 0], breath: [0.15, 0.5], shy: [0.2, 1] },
+})
+soft('lathertree', 'Lather trees', 'thicket', latherTree, {
+  poster: 104, echo: 'whipped cream, spittlebugs and cypress topiary', height: [1.4, 5.5], nouns: ['lather', 'peak', 'meringue', 'froth', 'whip'],
+  about: 'Wiry dark limbs that whip their own sap into tall twisted peaks, each flicked over at the tip and lit there. Bubbles slip out from under them and cling to the twig.',
+  genes: { froth: [0.95, 1], arms: [3, 10, 6, 'Peaks', 'shape'], spread: [0.2, 1], peak: [0.8, 1.35, 1, 'Height of the peaks', 'tips'], tipSize: [0.85, 1.25], run: [0.2, 0.7], signal: [0.15, 0.4], beat: [0, 0.2], breath: [0, 0.2], restless: [0.1, 0.4], shy: [0.3, 1] },
+})
+soft('mouldcity', 'Slime-mould cities', 'rot', mouldCity, {
+  poster: 105, echo: 'slime moulds, which draw our railway maps', height: [0.6, 2.6], nouns: ['city', 'spire', 'quarter', 'borough', 'skyline'],
+  about: 'A skyline raised overnight by one creeping cell: stepped towers with lit windows, streets of slime from each to its neighbours by the shortest way, and bridges slung across them. The light in the streets is traffic.',
+  genes: { goo: [0.95, 1], towers: [6, 18, 11, 'Towers', 'shape'], spread: [0.1, 1], bridges: [0.2, 1, 0.6, 'Bridges', 'shape'], windows: [0.5, 1.3, 0.9, 'Windows', 'light'], dots: [0.6, 1], run: [0.2, 0.6], signal: [0.2, 0.7], train: [3, 7], spark: [0.1, 0.4], beat: [0, 0], breath: [0, 0.15], shy: [0, 0.6] },
+})
+soft('waxcathedral', 'Wax cathedrals', 'rot', waxCathedral, {
+  poster: 106, echo: 'candles, and the Sagrada Familia', height: [0.8, 4], nouns: ['cathedral', 'chapel', 'candelabra', 'vigil', 'shrine'],
+  about: 'Hundreds of candles melted into one another over an age, with arches thrown between them, and still burning. Warm light soaks down into the wax round every flame.',
+  genes: { wax: [0.95, 1], towers: [14, 34, 22, 'Candles', 'shape'], spread: [0.1, 1], arches: [0.2, 0.9, 0.5, 'Arches', 'shape'], lights: [0.35, 1, 0.7, 'Flames', 'light'], run: [0, 0.2], spark: [0.2, 0.5], signal: [0.2, 0.5], beat: [0, 0], breath: [0, 0], restless: [0.2, 0.6], shy: [0, 0.5] },
+})
+soft('puddingstack', 'Pudding stacks', 'bloom', puddingStack, {
+  poster: 107, echo: 'moulded jellies; jelly fungi', height: [0.7, 3], nouns: ['pudding', 'trifle', 'blancmange', 'dessert', 'trembler'],
+  about: 'Tier on tier of clear fluted jelly, with cream piped between and lit fruit set deep inside, leaning further than it should. Touch it and the whole tower wobbles, and takes its time to stop.',
+  genes: { jelly: [0.95, 1], tiers2: [2, 6, 4, 'Tiers', 'shape'], girth: [0, 1, 0.5, 'Girth', 'shape'], lean: [0, 1], flute: [0.2, 1, 0.6, 'Flutes', 'shape'], swirl: [0, 1, 0.4, 'Twist', 'shape'], run: [0.3, 0.8], signal: [0.15, 0.5], beat: [0, 0], breath: [0, 0.2], spark: [0.1, 0.5], shy: [0.2, 0.6] },
+})
+soft('mucusnet', 'Mucus nets', 'mire', mucusNet, {
+  poster: 108, echo: 'spider webs, and the mucus houses of larvaceans', height: [1.2, 4.5], nouns: ['net', 'snare', 'sail', 'trawl', 'seine'],
+  about: 'Hooked posts that spit slime at one another until it hangs between them in sails, oily and thin as a bubble, beaded along every hem with lit drops of whatever flew in.',
+  genes: { slime: [0.95, 1], arms: [3, 6, 4, 'Posts', 'shape'], spread: [0.1, 1], sails: [2, 5, 3, 'Sails', 'shape'], beads: [0.4, 1.4, 0.9, 'Catch', 'tips'], run: [0.3, 0.9], spark: [0.2, 0.7], signal: [0.2, 0.5], beat: [0, 0], breath: [0, 0], restless: [0.1, 0.5], shy: [0.2, 1] },
+})
+soft('silkloom', 'Silk looms', 'thicket', silkLoom, {
+  poster: 109, echo: 'tent caterpillars, looms and cooling towers', height: [1.6, 6], nouns: ['loom', 'spindle', 'bobbin', 'warp', 'distaff'],
+  about: 'A tree that has grown its own loom: hoops on spokes, strung from one to the next with hundreds of silk threads drawn tight on a twist. In the widest room something sleeps in a lit cocoon, and the threads tremble when it turns over.',
+  genes: { silk: [0.95, 1], hoops: [3, 6, 4, 'Hoops', 'shape'], spread: [0.1, 1], swirl: [0, 1, 0.6, 'Twist', 'shape'], threads: [0, 1, 0.6, 'Threads', 'cover'], lean: [0, 1], run: [0.3, 0.8], signal: [0.2, 0.5], throb: [0, 0.4], beat: [0, 0], breath: [0, 0], restless: [0, 0.3], shy: [0.2, 0.8] },
 })
