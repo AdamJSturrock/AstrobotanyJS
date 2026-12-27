@@ -15,6 +15,7 @@ There are three ways in:
 The package is not on npm yet: install it with `npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS`. [AGENTS.md](../AGENTS.md) has a whole page that works without a bundler, with its import map.
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
+- [Elements](#elements): `matterFrom`, `infuse`, `ELEMENTS`, `elementOf`, `loreOf`, `reactionOf`, `bakeMatter`, `traceElements`, `infuseFrom`
 - [Growing](#growing): `grow`, `lighten`, `stock`
 - [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
@@ -130,6 +131,56 @@ scene.add(createPlant(genome))
 ### `suggestEarth(text, n = 8)`, `cousinsOf(name, n = 8)`, `earthPlants()`
 
 Earth names for a search box, best first; plants of the same genus, then of the same family of ours; and everything the table knows. Each is a list of `{ name, latin }`.
+
+## Elements
+
+An alien periodic table of 96 elements, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
+
+The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Impossible. Weight rises to the third row, falls after it, and the last row falls upwards. Two columns that add up to seventeen lock together into a compound.
+
+### `ELEMENTS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
+
+An element is plain data: `{ number, symbol, name, column, family, col, row, state, structure, surface, melts, boils, weight, hard, rarity, mirror }`. `loreOf` gives its words: `{ say, does, found, kind }`.
+
+```js
+elementOf('Cindar').family        // 'Emberites'
+loreOf('Ci').does                 // what it does to a plant
+```
+
+### `matterFrom(what) -> matter`
+
+`what` is an element, a mix, or a bare seed. The same recipe always gives the same matter, as plain JSON: `name`, `formula`, `kind` (element, isotope, variety, solid solution, alloy, marble, compound, breccia or wonder), `state`, `color`, `surface`, `structure`, `light`, `habit`, `cut`, `physics` (`melts`, `boils`, `weight`, `hard`, `flow`, `hz`, `charge`), `rarity` and a `palette` a genome can wear. Give `matter.recipe` back to get it again.
+
+```js
+matterFrom({ mix: { Cindar: 0.7, Fizzix: 0.3 }, purity: 0.9, temperature: 600 }).name
+matterFrom({ mix: { Gildune: 1 }, isotope: 3 })   // the same metal, older, another colour
+matterFrom(42)                                    // any seed is a matter
+```
+
+### `reactionOf(a, b) -> { kind, heat, light, say }`
+
+How two elements take to each other: `isotope`, `blend`, `lock`, `alloy`, `swirl`, `quarrel` or `wonder`, and a sentence about it.
+
+### `bakeMatter(matter, { size = 512, cells = 3, relief = 1 }) -> maps`
+
+Seamless PBR maps for any engine: `{ size, colour, normal, glow }` as RGBA8, and `roughness`, `height`, `occlusion`, `metal` with one byte a pixel. `encodePNG` turns one into a file.
+
+### `infuse(genome, what, amount = 0.5) -> genome`
+
+Puts a matter into a plant. At 0.2 it shows in the light, tips and rims; at 1 the plant is made of it and grows its crystals, wires, beads or flames. The genome gains one field, `infused: { mix, purity, amount }`; without it a plant is exactly what it was, and `amount` 0 gives the plain genome back. Keep the plain genome: to change the element, infuse that one again. The result is ordinary mesh data, so it goes through every exporter.
+
+```js
+const g = infuse({ family: 'starbloom', seed: 5 }, 'Mellune', 0.6)
+createPlant(g)
+```
+
+### `traceElements(planet)`, `infuseFrom(planet, genome, amount = 0.35)`
+
+Which elements a planet's ground, star, weight and heat make common: `[{ element, share, why }]`. `infuseFrom` grows a plant as that ground would. `speciesOf({ ...planet, elements: true }, seed)` does it for a world's own species (or a number, for how much); left out, worlds are unchanged.
+
+### Specimens
+
+`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
 
 ## Growing
 
