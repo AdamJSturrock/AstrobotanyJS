@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [All docs](README.md)
 
-A **family** is a kind of plant. Every seed gives a new species of it, so each family has endless species. There are more than 900. At the last count that was 864 families of plants and 37 of rocks and minerals.
+A **family** is a kind of plant. Every seed gives a new species of it, so each family has endless species. There are more than 1,000. At the last count that was 864 families of plants and 37 of rocks and minerals.
 
 <p align="center"><img src="media/families.jpg" alt="844 of the plant families, one picture each"></p>
 

@@ -13,9 +13,9 @@ import { SAMPLES } from '../parts/element-samples.js'
 import '../parts/element-samples2.js'
 
 const ALL = ELEMENTS.length + EXOTICS.length
-export const ELEMENT_TAGS = {}
 const STILL = Object.fromEntries(['breath', 'beat', 'throb', 'restless', 'wave', 'shy', 'coil', 'shut', 'sink', 'bristle', 'whole', 'veins', 'molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet', 'fruit', 'dots'].map(k => [k, [0, 0]]))
-const piece = ({ id, tags = ['mineral-crystals'], genes = {}, light = {}, ...rest }) => { ELEMENT_TAGS[id] = tags; return defineFamily({ id, habitat: 'stone', late: true, poster: 101, form: { single: 1 }, skins: { plain: 1 }, releases: [], ownElement: true, genes: { ...STILL, run: [0.3, 0.7], ring: [0, 0.3], spark: [0, 0.4], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3], ...light, ...genes }, ...rest }) }
+// Their Earth cousins are in src/earth/tags.js, with everyone else's.
+const piece = ({ id, tags: _, genes = {}, light = {}, ...rest }) => { return defineFamily({ id, habitat: 'stone', late: true, poster: 101, form: { single: 1 }, skins: { plain: 1 }, releases: [], ownElement: true, genes: { ...STILL, run: [0.3, 0.7], ring: [0, 0.3], spark: [0, 0.4], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3], ...light, ...genes }, ...rest }) }
 
 /** The matter a specimen is made of: what its genome was infused with, or `own`. Its colours become the plant's palette. */
 function madeOf(ctx, own) { const M = ctx.genome.infused ? matterFrom(ctx.genome.infused) : own; Object.assign(ctx.pal, paint(M.palette)); return M }

@@ -5,7 +5,7 @@ import { add, clamp, dist, frame, len, mix, norm, steer } from '../core/math.js'
 import { blend as blendRgb, hex, toHex } from '../core/color.js'
 import { paint, PALETTES } from '../core/palette.js'
 import { FORMS } from '../core/skeleton.js'
-import { FAMILIES, GENES } from '../families/registry.js'
+import { FAMILIES, GENES, rare } from '../families/registry.js'
 import { STEMS } from '../parts/stems.js'
 import { COVERS } from '../parts/covers.js'
 import { GROWTHS } from '../parts/growths.js'
@@ -380,6 +380,7 @@ export function splice(a, b, seed = 1, opts = {}) {
   // Blend shared dials smoothly along `blend` (0 = all A, 1 = all B), plus signature material/armour/angular cues.
   const genes = {}
   for (const k of Object.keys(GENES)) {
+    if (rare(k) && !(k in gA.genes) && !(k in gB.genes)) continue // a dial neither parent has stays out of the genome
     const aV = gA.genes[k] ?? GENES[k][2], bV = gB.genes[k] ?? GENES[k][2]
     const sigA = rA.dials[k] ?? 0, sigB = rB.dials[k] ?? 0
     const v = (sigA || sigB) ? Math.max(mix(aV, bV, t), mix(sigA, sigB, t)) : mix(aV, bV, t)
