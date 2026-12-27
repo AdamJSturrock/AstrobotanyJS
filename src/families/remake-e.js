@@ -4,6 +4,7 @@
 import { remake } from './editions.js'
 import { WAY } from '../parts/remake-e-kit.js'
 import * as A from '../parts/remake-e-1.js'
+import * as B from '../parts/remake-e-2.js'
 
 /** Nothing that swells or swallows what is drawn here, and no skins or thorns on top. */
 const calm = { breath: [0, 0.15], beat: [0, 0], throb: [0, 0], restless: [0.3, 0.9], shy: [0.1, 0.6], wave: [0, 0.2], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], iridescence: [0, 0], wet: [0, 0], thorns: [0, 0], plating: [0, 0], fruit: [0, 0], run: [0.4, 0.8], signal: [0.2, 0.5], train: [1.5, 3.5], spark: [0, 0.3] }
@@ -12,3 +13,6 @@ const again = (id, ways, { build, genes, ...def }) => remake(id, { skins: { plai
 again('cospenrose', 6, { build: A.penrose, genes: { arms: [5, 8, 6, 'Roots', 'shape'], girth_: [0.085, 0.115, 0.1, 'Thickness of the bars', 'shape'], sprout: [0.35, 1, 0.65, 'New growth', 'cover'], veins: [0, 0.3] } })
 again('phyferrocrown', 6, { build: A.diadem, genes: { spikes: [0.7, 1.3, 1, 'Strength of the field', 'shape'], run: [0.5, 0.9], spark: [0.2, 0.5] } })
 again('phytuningfork', 6, { build: A.forkwood, genes: { arms: [5, 8, 6, 'Roots', 'shape'], girth_: [0.8, 1.25, 1, 'Thickness', 'shape'], sound: [2, 5, 3, 'Threads of sound', 'light'], run: [0.5, 0.9], signal: [0.4, 0.8] } })
+again('physoapcluster', 6, { build: B.plateau, genes: { bubbles: [0.85, 1.15, 1, 'Size of the bubbles', 'shape'], seedlings: [0.4, 1, 0.7, 'Seedlings inside', 'cover'], breath: [0.1, 0.3], ring: [0.2, 0.5] } })
+again('coscryogeyser', 6, { build: B.geyser, genes: { jets: [15, 26, 20, 'Jets', 'shape'], icicles: [0.6, 1.4, 1, 'Icicles', 'shape'], ferns: [0.7, 1.4, 1, 'Frost ferns', 'cover'], run: [0.6, 1], signal: [0.3, 0.7], spark: [0.1, 0.4], restless: [0.2, 0.6] } })
+again('zeppelincanopy', 6, { build: B.airship, genes: { hover: [0.45, 0.9], roam: [0.15, 0.55], gores: [11, 16, 13, 'Gores', 'shape'], vines: [6, 12, 9, 'Hanging vines', 'cover'], breath: [0, 0], run: [0.35, 0.85], spark: [0.2, 0.6], ring: [0.2, 0.5], restless: [0.5, 1.1] } })

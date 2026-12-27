@@ -1,9 +1,10 @@
 // What the thirteen abstract plants of src/families/remake-e.js share: ways of growing that neighbouring seeds never share, painted
 // metal, roots, leaves that sprout from anything, and the direction visitors stand in. Limbs, pods and threads come from remake-b-kit.js.
+import { frond } from './deep-kit.js'
 import { add, blend, chance, clamp, cross, curve, dot, fbm3, feeler, frame, frames, lerp, mad, mix, mul, n3, norm, OUTLINES, ramp, rich, ROLE, rotate, runners, shade, smooth, sub, surface, TAU, trunk, tube, UP, blade } from './remake-b-kit.js'
 import { hue, shades } from './remake-a-kit.js'
 export * from './remake-b-kit.js'
-export { hue, shades }
+export { frond, hue, shades }
 export const FACE = norm([0.479, 0, 0.878]), SIDE = cross(UP, FACE)
 /** A frame that stands upright and looks at the visitor, turned by a (radians) about up. */
 export const facer = (o, a = 0) => { const z = rotate(FACE, UP, a); return { o, x: cross(UP, z), y: UP, z } }
