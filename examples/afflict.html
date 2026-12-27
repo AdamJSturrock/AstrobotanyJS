@@ -79,7 +79,7 @@ async function run() {
   $('nav').hidden = false; rest()
   if (query.has('do')) { const k = query.get('do'), h = ills.outbreak.hosts[+(query.get('plant') ?? 0)]; ills.start(h, k === 'freeze' ? 'ground' : [h.x + 0.05, h.tall * 0.12, h.z + 0.2], { kind: k }); for (let t = 0; t < +(query.get('at') ?? 0); t += 0.1) ills.update(0.1, env) }
   let last = performance.now(); const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; ills.update(dt, env); controls.update(); pipeline.render() }
-  if (query.has('still')) { window.shot = () => { ills.update(0.001, env); pipeline.render() }; window.ills = ills; window.env = env } else renderer.setAnimationLoop(frame)
+  if (query.has('still')) { if (query.has('bare')) { document.querySelector('header').hidden = true; $('nav').hidden = true } window.shot = () => { ills.update(0.001, env); pipeline.render() }; window.ills = ills; window.env = env } else renderer.setAnimationLoop(frame)
   window.camera = camera; window.controls = controls; window.act = act; window.choose = choose; window.ready = true
 }
 </script>

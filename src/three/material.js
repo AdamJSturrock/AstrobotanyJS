@@ -377,7 +377,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
   m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain); m.metalnessNode = pearl.mul(0.55) // keep frost grains non-mirror so they do not strobe while swaying
   // A grain tilts its mirror. The two directions across the normal are not normalised, so nothing breaks where it lines up with them.
-  const bumped = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).add(hurt ? hurt.relief : 0).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), faced).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
+  const bumped = bump((hurt ? d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(hurt.smooth).add(hurt.relief) : d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3))).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), faced).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
   m.normalNode = bumped.add(across.mul(cos(turn)).add(cross(bumped, across).mul(sin(turn))).mul(seed.mul(7.3).fract().mul(GLINT.tilt[1]).add(GLINT.tilt[0])).mul(grain)).normalize()
   m.thicknessColorNode = body.mul(soft).mul(1.25).mul(is(0)); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = soft.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.

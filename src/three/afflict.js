@@ -44,24 +44,24 @@ function hooks(state, table, tints, growth) {
     alive: () => float(1).sub(A.x.max(A.z).max(A.w.mul(0.5)).mul(1.4).min(1)),
     stiff: bind => { const s = float(1).sub(ss(0.2, 0.75, A.z).mul(0.95)); return vec4(bind.x.mul(s.sqrt()), bind.y, bind.z.mul(s), bind.w) },
     skin({ body, d, big, up, out, soft, gloss, pearl, now }) {
-      const ice = code.mod(2).div(0.98), char = pack.y, fire = pack.z, sick = pack.w.max(0), scar = pack.w.negate().max(0); if (growth) return { body, soft, gloss, pearl, relief: float(0), dim: float(1), light: vec3(0) }
-      const n = big.x.mul(0.7).add(d.x.mul(0.3)).toVar(), crack = big.y.mul(0.72).add(d.y.mul(0.28)).toVar(), vein = big.z.mul(0.65).add(d.z.mul(0.35)), jag = n.sub(0.5).mul(LOOK.edge * 2).toVar(), one = float(1), slow = sin(now.mul(1.9).add(n.mul(31))).mul(0.14).add(0.86)
-      let light = vec3(0), dim = one, relief = float(0)
+      const ice = code.mod(2).div(0.98), char = pack.y, fire = pack.z, sick = pack.w.max(0), scar = pack.w.negate().max(0); if (growth) return { body, soft, gloss, pearl, relief: float(0), smooth: float(1), dim: float(1), light: vec3(0) }
+      const n = big.x.mul(0.7).add(d.x.mul(0.3)).toVar(), crack = big.y.mul(0.9).add(d.y.mul(0.1)).toVar(), vein = big.z.mul(0.65).add(d.z.mul(0.35)), jag = n.sub(0.5).mul(LOOK.edge * 2).toVar(), one = float(1), slow = sin(now.mul(1.9).add(n.mul(31))).mul(0.14).add(0.86)
+      let light = vec3(0), dim = one, relief = float(0); const smooth = one.sub(ss(0.2, 0.4, sick).max(ss(0.35, 0.75, ice)).max(ss(0.36, 0.5, char).mul(0.8)).mul(0.8)) // its own fine grain is under all this
       { // sickness
         const a = sick.add(jag.mul(ss(0, 0.2, sick)).mul(one.sub(ss(0.7, 0.95, sick)))), on = ss(0.2, 0.34, a).toVar(), old = ss(0.45, 0.95, sick), lum = body.dot(vec3(0.3, 0.55, 0.15)), v = ss(0.55, 0.95, vein), edge = ss(0.1, 0.24, a).mul(one.sub(ss(0.27, 0.42, a))), web = v.mul(on).mul(one.sub(old).mul(0.4).add(0.2))
-        body = mix(body, mix(T(0), T(1), float(0.75).sub(crack.mul(0.6)).sub(lum.mul(0.8)).add(v.mul(0.3)).saturate()), on.mul(old.mul(0.28).add(0.72))); light = mix(T(3), T(2), edge.mul(1.6).min(1)).mul(edge.mul(0.95).max(web)).mul(slow); dim = one.sub(on.mul(0.92)); const S = tints.element(code.div(4).floor().toInt().mul(4)).w, G = tints.element(code.div(4).floor().toInt().mul(4).add(1)).w; soft = mix(soft, S, on); gloss = mix(gloss, G, on); pearl = pearl.mul(one.sub(on.mul(0.8))); relief = relief.add(on.mul(big.y.mul(0.5).sub(big.z.mul(0.35))))
+        body = mix(body, mix(T(0), T(1), float(0.75).sub(crack.mul(0.6)).sub(lum.mul(0.8)).add(v.mul(0.3)).saturate()), on.mul(old.mul(0.28).add(0.72))); light = mix(T(3), T(2), edge.mul(1.6).min(1)).mul(edge.mul(0.95).max(web)).mul(slow); dim = one.sub(on.mul(0.92)); const S = tints.element(code.div(4).floor().toInt().mul(4)).w, G = tints.element(code.div(4).floor().toInt().mul(4).add(1)).w; soft = mix(soft, S, on); gloss = mix(gloss, G, on); pearl = pearl.mul(one.sub(on.mul(0.8))); relief = relief.add(on.mul(big.y.mul(0.3).sub(big.z.mul(0.2))))
       }
       { // fire
         const c = char.add(jag.mul(ss(0, 0.2, char)).mul(one.sub(ss(0.8, 1, char)))), dry = ss(0.03, 0.3, c), black = ss(0.36, 0.48, c).toVar(), ash = ss(0.72, 1, c).mul(ss(0.5, 0.74, n)).mul(ss(0.1, 0.4, crack)).mul(ss(-0.2, 0.8, up).mul(0.65).add(0.35)), lum = body.dot(vec3(0.3, 0.55, 0.15))
         body = mix(body, V(LOOK.dry).mul(lum.mul(1.6).add(0.35)), dry.mul(0.85)); body = mix(body, mix(V(LOOK.char).mul(ss(-0.1, 0.25, crack)), V(LOOK.sheen), ss(0.25, 0.8, crack).mul(n.mul(0.65).add(0.35))), black); body = mix(body, V(LOOK.ash), ash.mul(0.62).mul(one.sub(fire.mul(0.6))))
         const line = ss(0.27, 0.37, c).mul(one.sub(ss(0.42, 0.56, c))).mul(ss(0.04, 0.3, fire)), coal = black.mul(one.sub(ss(0.05, 0.24, crack))).mul(ss(0.03, 0.4, fire)), hot = line.mul(0.95).add(coal.mul(fire.mul(0.6).add(0.4))).mul(slow).min(1.1), heat = hot.mul(fire.mul(0.6).add(0.55))
-        light = light.mul(one.sub(black)).add(mix(V(LOOK.coal), V(LOOK.flare), ss(0.5, 1.15, heat)).mul(hot).mul(1.7)); dim = dim.mul(one.sub(black.max(dry.mul(0.7)))); soft = mix(soft, float(0.02), black); gloss = mix(gloss.mul(one.sub(dry.mul(0.8))), float(0.24), black.mul(one.sub(ash))); pearl = pearl.mul(one.sub(dry)); relief = relief.add(black.mul(ss(0, 0.6, big.y)).mul(1.1))
+        light = light.mul(one.sub(black)).add(mix(V(LOOK.coal), V(LOOK.flare), ss(0.5, 1.15, heat)).mul(hot).mul(1.7)); dim = dim.mul(one.sub(black.max(dry.mul(0.7)))); soft = mix(soft, float(0.02), black); gloss = mix(gloss.mul(one.sub(dry.mul(0.8))), float(0.24), black.mul(one.sub(ash))); pearl = pearl.mul(one.sub(dry)); relief = relief.add(black.mul(ss(0, 0.7, big.y)).mul(0.45))
       }
       { // ice
         const a = ice.add(jag.mul(0.8).mul(one.sub(ss(0.8, 1, ice)))), rime = ss(0.12, 0.3, a).mul(ss(0, 0.8, up).mul(0.6).add(out.mul(0.45)).add(0.12).min(1)), solid = ss(0.35, 0.75, ice).toVar(), fern = ss(0.35, 0.8, vein), white = rime.mul(fern.mul(0.65).add(0.35)).add(solid.mul(0.3).mul(one.sub(ss(0.05, 0.3, crack)))).min(1).toVar(), edge = ss(0.08, 0.2, a).mul(one.sub(ss(0.24, 0.4, a)))
-        body = mix(mix(body, body.mul(0.45).add(V(LOOK.deepIce).mul(0.55)), solid.mul(0.8)), V(LOOK.rime), white.mul(0.9)); light = light.mul(one.sub(solid.mul(0.75))).add(V(LOOK.iceLight).mul(edge.mul(0.4))); dim = dim.mul(one.sub(solid.mul(0.75))); soft = mix(soft, float(0.55), solid.mul(0.8)); gloss = mix(gloss, float(0.95).sub(white.mul(0.5)), solid.add(rime.mul(0.5)).min(1)); pearl = pearl.mul(one.sub(solid.mul(0.5))); relief = relief.add(rime.mul(fern).mul(0.35))
+        body = mix(mix(body, body.mul(0.45).add(V(LOOK.deepIce).mul(0.55)), solid.mul(0.8)), V(LOOK.rime), white.mul(0.9)); light = light.mul(one.sub(solid.mul(0.75))).add(V(LOOK.iceLight).mul(edge.mul(0.4))); dim = dim.mul(one.sub(solid.mul(0.75))); soft = mix(soft, float(0.55), solid.mul(0.8)); gloss = mix(gloss, float(0.95).sub(white.mul(0.5)), solid.add(rime.mul(0.5)).min(1)); pearl = pearl.mul(one.sub(solid.mul(0.5))); relief = relief.add(rime.mul(fern).mul(0.2))
       }
-      body = mix(body, V(LOOK.scar).mul(crack.mul(0.9).add(0.6)), scar.mul(ss(0.42, 0.68, n)).mul(0.7).mul(one.sub(ss(0.35, 0.45, char)))); return { body: body.toVar(), soft, gloss, pearl, relief, dim, light }
+      body = mix(body, V(LOOK.scar).mul(crack.mul(0.9).add(0.6)), scar.mul(ss(0.42, 0.68, n)).mul(0.7).mul(one.sub(ss(0.35, 0.45, char)))); return { body: body.toVar(), soft, gloss, pearl, relief, smooth, dim, light }
     },
   }
 }
@@ -110,7 +110,7 @@ export class Afflictions extends THREE.Group {
     // Flames and the rest: the plants' own effects, told by the state texture how strong each point is.
     const at = this.kit.state, gate = (patch, slot, channel) => { const i = patch.add(0.5).toInt().mul(2), s = textureLoad(texture(at), ivec2(i.mod(WIDE), i.div(WIDE).add(slot.add(0.5).toInt().mul(ROWS)))), g = textureLoad(texture(at), ivec2(i.mod(WIDE).add(1), i.div(WIDE).add(slot.add(0.5).toInt().mul(ROWS)))); return channel.lessThan(1.5).select(smoothstep(0.08, 0.75, s.y), channel.lessThan(2.5).select(smoothstep(0.35, 0.8, s.z).mul(0.5), smoothstep(0.5, 0.9, s.w).mul(0.7))).mul(g.x.greaterThan(0.95).select(0, 1)) }
     if (this.fires.amount > 0) { this.effects = createEffects([], { quality: this.fires.quality, source: p => p.host?.slot ? p.host.gives : null, gate, sag: false, reach: 1e4 }); this.effects.o.amount = this.fires.amount; super.add(this.effects) }
-    if (this.wantsLight) { this.lamp = new THREE.PointLight('#ff8a3a', 0, 0, 1.6); super.add(this.lamp) } return this.kit
+    if (this.wantsLight) { this.lamp = new THREE.PointLight('#ff8a3a', 0, 0, 1); super.add(this.lamp) } return this.kit
   }
   /** A species gets its patches written into its geometry the first time one of its plants is touched. */
   #ready(t) {
@@ -160,7 +160,7 @@ export class Afflictions extends THREE.Group {
     for (const h of this.outbreak.hosts) { if (!h.sim || !h.mesh) continue; if (!h.slot || h.gave !== h.sim.kind + h.sim.strain) { if (!this.#touch(h)) continue } if (h.seen !== h.sim.version) { h.seen = h.sim.version; this.#write(h) } const s = h.sim.share.burning * h.tall; if (s > hot) { hot = s; best = h } }
     if (this.effects) this.effects.weather = { rain: w.wet ?? 0, wind: w.wind, direction: w.direction, ...(w.ground !== undefined ? { ground: w.ground } : {}) }
     if (this.lamp) { const L = this.lamp; if (best) { const n = best.sim.network, S = best.sim.state; let sum = 0; P.set(0, 0, 0); for (let k = 0; k < n.count; k += 3) { const f = S[k * STATE + FIRE]; if (f < 0.05) continue; sum += f; P.x += n.at[k * 3] * f; P.y += n.at[k * 3 + 1] * f; P.z += n.at[k * 3 + 2] * f } if (sum) { P.multiplyScalar(1 / sum); const q = this.outbreak.world(best, P.toArray()); this.lit ? L.position.lerp(P.set(...q), Math.min(1, dt * 3)) : L.position.set(...q); this.lit = true } } else this.lit = false
-      const T = this.outbreak.hosts.length ? performance.now() / 1000 : 0, want = Math.min(1, hot * 1.3) * 5 * Math.max(0.3, best?.tall ?? 1) ** 1.4 * (0.9 + 0.1 * Math.sin(T * 2.3) * Math.sin(T * 1.7)); L.intensity += (want - L.intensity) * Math.min(1, dt * 4) }
+      const T = this.outbreak.hosts.length ? performance.now() / 1000 : 0, want = Math.min(1, hot * 1.3) * 1.5 * Math.max(0.3, best?.tall ?? 1) ** 1.4 * (0.9 + 0.1 * Math.sin(T * 2.3) * Math.sin(T * 1.7)); L.intensity += (want - L.intensity) * Math.min(1, dt * 4) }
     for (const s of this.shards) s.step(dt); this.shards = this.shards.filter(s => !s.done || (s.end(), false)); return events
   }
   /** Break a frozen plant at a point: what grew out from there falls to pieces. Returns false where it is not frozen through. */
