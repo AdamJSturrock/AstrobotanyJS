@@ -5,7 +5,7 @@ import { add, clamp, dist, frame, len, mix, norm, steer } from '../core/math.js'
 import { blend as blendRgb, hex, toHex } from '../core/color.js'
 import { paint, PALETTES } from '../core/palette.js'
 import { FORMS } from '../core/skeleton.js'
-import { FAMILIES, GENES } from '../families/registry.js'
+import { FAMILIES, GENES, rare } from '../families/registry.js'
 import { STEMS } from '../parts/stems.js'
 import { COVERS } from '../parts/covers.js'
 import { GROWTHS } from '../parts/growths.js'
@@ -107,6 +107,7 @@ const HABITAT_DEFAULTS = {
   larder: { form: { single: 3, clump: 2, vase: 1 }, stem: { smooth: 3, ringed: 1, flesh: 2 }, cover: { bare: 3, beads: 2, baubles: 1 }, tip: { sac: 3, lantern: 2, beadknot: 2 }, growth: { none: 4 }, roots: { web: 2, sprawl: 1, none: 2 } },
   between: { form: { helix: 2, vase: 2, single: 2, tiers: 1 }, stem: { glass: 2, ribbed: 2, lattice: 2, sinew: 1 }, cover: { rungs: 2, beads: 2, spines: 1, bare: 1 }, tip: { armillary: 2, orbit: 2, sac: 2, lantern: 2 }, growth: { tubes: 2, streamers: 2, none: 2 }, roots: { web: 3, loops: 2, sprawl: 1 } },
   stone: { form: { single: 3, clump: 2 }, stem: { ribbed: 2, glass: 2, fluted: 2 }, cover: { bare: 3, spines: 2, scaleblades: 1 }, tip: { shard: 4, cone: 1 }, growth: { none: 5 }, roots: { none: 3, buttress: 1 } },
+  shell: { form: { single: 3, helix: 2, clump: 1 }, stem: { ribbed: 3, ringed: 2, glass: 1 }, cover: { bare: 4, spines: 2, scaleblades: 1 }, tip: { corkscrew: 3, armillary: 1, cone: 1 }, growth: { none: 5 }, roots: { none: 4 } },
 }
 
 const recipeCache = new Map()
@@ -380,6 +381,7 @@ export function splice(a, b, seed = 1, opts = {}) {
   // Blend shared dials smoothly along `blend` (0 = all A, 1 = all B), plus signature material/armour/angular cues.
   const genes = {}
   for (const k of Object.keys(GENES)) {
+    if (rare(k) && !(k in gA.genes) && !(k in gB.genes)) continue // a dial neither parent has stays out of the genome
     const aV = gA.genes[k] ?? GENES[k][2], bV = gB.genes[k] ?? GENES[k][2]
     const sigA = rA.dials[k] ?? 0, sigB = rB.dials[k] ?? 0
     const v = (sigA || sigB) ? Math.max(mix(aV, bV, t), mix(sigA, sigB, t)) : mix(aV, bV, t)

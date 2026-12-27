@@ -90,6 +90,21 @@ function drawSaw(api, fold, slider) {
     api.stage() > 0.7 ? el('div', { className: 'row' }, button('Splintered branches', () => api.setWork({ splinters: !api.work().splinters }), { 'aria-pressed': String(!!w.splinters), title: 'Show the wood where dead branches snapped' })) : null)
 }
 
+/** Burning, freezing and infecting the plant on show. Off, it is not there at all. The worker fetches the code for it the first time. */
+const ILLS = { burn: 'Burn', freeze: 'Freeze', infect: 'Infect' }, MOVES_IN = { bloom: 'Fungus', blight: 'Crystal', void: 'Void', spores: 'Spores', vines: 'Vines', slime: 'Slime' }
+function drawAfflict(api, fold, slider) {
+  const a = api.work().afflict, set = (part, draft) => api.setWork({ afflict: { kind: 'burn', amount: 0.5, ...api.work().afflict, ...part } }, draft), pick = (label, on, go, title) => button(label, go, { 'aria-pressed': String(on), title })
+  return fold('Burn, freeze, infect', null,
+    el('div', { className: 'chips', role: 'group', 'aria-label': 'Burn, freeze, infect' }, pick('Healthy', !a, () => api.setWork({ afflict: null }), 'Cure it: the plant as it was'), ...Object.entries(ILLS).map(([k, n]) => pick(n, a?.kind === k, () => set({ kind: k, strain: k === 'infect' ? a?.strain ?? 'bloom' : undefined }), { burn: 'Set it alight', freeze: 'Let ice creep up from the ground', infect: 'Let something else move in' }[k]))),
+    ...(a ? [
+      ...(a.kind === 'infect' ? [el('div', { className: 'chips', role: 'group', 'aria-label': 'What moves in' }, ...Object.entries(MOVES_IN).map(([k, n]) => pick(n, a.strain === k, () => set({ strain: k }), n)))] : []),
+      slider('How far', 0.01, 1, a.amount, 0.01, (v, draft) => set({ amount: v }, draft), { reset: 0.5 }),
+      slider('Starts at height', 0, 1, a.from?.share?.[1] ?? 0, 0.01, (v, draft) => set({ from: v > 0.01 ? { share: [0.5, v, 0.5] } : undefined }, draft), { reset: 0 }),
+      el('div', { className: 'row' }, button('Start again', () => set({ amount: 0.02 }), { title: 'Back to the first spark' }), button('Cure', () => api.setWork({ afflict: null }), { title: 'Put it out and heal it' })),
+      api.why?.() ? el('p', { className: 'hint', textContent: api.why() }) : null,
+    ] : []))
+}
+
 /** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i), mode?(), hybrid?(), ... } */
 export function drawEditor(api) {
   const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f)
@@ -135,6 +150,6 @@ export function drawEditor(api) {
         button('Relic', () => api.setStage(1, false), { 'aria-pressed': String(api.stage() >= 0.94) }),
         button('Fallen', () => api.setStage(Math.max(0.86, api.stage()), false, api.fallen() > 0.5 ? 0 : 1), { 'aria-pressed': String(api.fallen() > 0.5) }),
       )),
-    api.work ? drawSaw(api, fold, slider) : null)
+    api.work ? drawSaw(api, fold, slider) : null, api.work ? drawAfflict(api, fold, slider) : null)
   pane.scrollTop = top
 }

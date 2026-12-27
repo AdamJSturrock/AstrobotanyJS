@@ -8,6 +8,20 @@ The first release.
 
 ### What it has
 
+- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) and specimens of alien elements (25).
+- **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
+- **Alien elements**: a periodic table of 96, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
+- **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
+- **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
+- **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
+- **Burn, freeze, infect**: it spreads along the branches and to neighbours, and can be cured. Try `/afflict/`.
+- **Engine plugins**: Godot and Blender, run and tested; Unity and Unreal, written but not yet run in their editors. See [docs/ENGINES.md](docs/ENGINES.md).
+- **Switches and exports**: The features can be turned on or off by name, for a plant, a field or a file. GLB and FBX now carry Grow, Open and Touch clips, and [docs/EXPORTS.md](docs/EXPORTS.md) shows what every format can hold, checked by a test.
+- **Magic plants and portals**: 25 folklore and fantasy families, each with one rule you can see, and `createPortal`, which turns a tree's arch into a live view of another place that you can walk through. Try `/magic/`.
+- **Bleeding**: cut a plant and it bleeds one of 16 liquids, with trickles, drips, puddles, clots and scars. Try `/bleed/`.
+- **42 planets and 199 biomes**: 31 new planets from real or possible physics, named places on every planet, and a plain reason why its plants look the way they do. The first 11 are unchanged.
+- **Spices, herbs and resins**: 22 families, from cinnamon that peels into burning quills to a pine holding a drop of amber.
+- **Pith & Fury**: a one-finger game of slicing alien fruit, at `/ninja/`.
 - **The larder**: 24 alien fruits you can cut open, with real chambers inside: crystal halls, sleeping creatures, planets in a pod, a garden under a hanging sun. Seven ways to serve them, 20 insides, 13 skins and 11 kinds of flesh. `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife.
 - **Earth twins**: name any plant on Earth and meet its alien twin, by common or botanical name: `twinOf('English oak')`, `twinOf('Quercus robur')`. It knows over 2,200 plants, works out the rest from genus, common name or spelling, and says when it is guessing. Try it at `/twins/`. Twenty new families fill the gaps, among them yews, larches, cycads, horsetails, monstera, sugar cane, water platters and truffles. The table of Earth plants comes from ProcThreeTree (MIT).
 - **Rocks and minerals**: 37 new families you can grow like plants, among them phantom quartz, geodes you can look into, bismuth stairs, sunburst basalt, canyon spires, fossils, floating lodestones, a stone with a heartbeat and storms sealed in crystal. Try `createPlant({ family: 'stormstone' })`. Some shapes are adapted from ProcThreeTree (MIT).
@@ -34,7 +48,7 @@ The first release.
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
 - **Plants that play** (`createPlay`, `traitsOf`, `harvestOf`, `playLayer`): they react to players, and can be picked, chopped and regrown. With a small game, the Night garden (`/play/`).
 - **Plants from words** (`describe`, and a box in the Studio), **breeding** (`createLineage`, `rarityOf`) and **voices** (`voiceOf`, `createChorus`), with a page (`/breed/`).
-- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`).
+- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`). The first shoot out of the shell is already the real plant: it uncoils, opens and colours in one growth, with no cut and no fade. `germinate(seed, t)` gives any moment of it as a mesh.
 - **Sawn plants** with alien wood inside (`grow(genome, { saw })`, `sawPlant`), splintered branches on dead ones, leaves by height, and colliders for forests (`forestColliders`).
 - **Card plants** (`createCards`, `cardPlant`, a `cards` level in `createLOD`, `cards` in GLB and LOD bundles): about 600 triangles, with a page (`/cards/`).
 - **Effects** (`createEffects`, `createReleases`): spores, pollen, seeds, embers, bubbles, arcs and more, each from the part of the plant that makes it, with a page (`/fx/`) and a switch in the Studio.

@@ -13,14 +13,15 @@ import { grow } from '../grow.js'
 import { resolve } from '../genome.js'
 import { pose, riseFlags, rootless } from '../motion.js'
 import { FAMILIES } from '../families/registry.js'
-import { FAMILY_TAGS } from '../earth/tags.js'
 import { BODIES } from './bodies.js'
 import { clamp, FINISH, gem, mad, metal, mix, TIER_LIGHT, turned } from './kit.js'
 import { SEED_BODIES, seedBody } from './choose.js'
 import { PART, poseSeed, wake } from './sprout.js'
+import { joined, ROUTES, routeOf, youngAt, youngOf } from './young.js'
 export { SEED_BODIES, seedBody, seedOdds } from './choose.js'
 export { readSeed, seedCode } from './code.js'
 export { poseSeed } from './sprout.js'
+export { routeOf, youngAt, youngOf } from './young.js'
 
 /** Remember the last few answers of f by a key. */
 const recent = (f, most) => { const kept = new Map(); return (key, ...a) => { if (kept.has(key)) { const v = kept.get(key); kept.delete(key); kept.set(key, v); return v } const v = f(...a); kept.set(key, v); if (kept.size > most) kept.delete(kept.keys().next().value); return v } }
@@ -55,12 +56,6 @@ function relief(d) {
   let H = Float32Array.from(Z, z => z < -1e8 ? 0 : 0.5 + 0.5 * (z - d.min[2]) / depth)
   for (let k = 0; k < 1; k++) H = H.map((v, i) => { const x = i % n, y = (i / n) | 0; let s = v * 2, w = 2; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = x + a, q = y + b; if (p >= 0 && q >= 0 && p < n && q < n) { s += H[q * n + p]; w++ } } return s / w })
   return (x, y) => { const f = (x + 1) / 2 * n - 0.5, g = (y + 1) / 2 * n - 0.5, i = Math.floor(f), j = Math.floor(g), u = f - i, v = g - j, at = (a, b) => a < 0 || b < 0 || a >= n || b >= n ? 0 : H[b * n + a]; return mix(mix(at(i, j), at(i + 1, j), u), mix(at(i, j + 1), at(i + 1, j + 1), u), v) }
-}
-
-/** What a seedling of this plant looks like: its seed leaves, and how tall it stands when the real plant takes over. */
-function sproutStyle(plant, S, r) {
-  const f = FAMILIES.get(plant.family), h = f.habitat, kind = plant.genes.crystal > 0.4 || h === 'stone' ? 'shard' : /pines|cedars|cypress|araucaria|larch|yew|ancient/.test((FAMILY_TAGS[f.id] ?? []).join(' ')) ? 'needle' : r.weighted({ meadow: { blade: 3, round: 1 }, canopy: { round: 2, heart: 1.5, paddle: 0.6 }, reef: { paddle: 3, round: 1 }, rot: { paddle: 1, round: 2 }, dryland: { shard: 1.5, round: 2 }, mire: { heart: 2, paddle: 1 }, sky: { blade: 1, paddle: 1.4 } }[h] ?? { round: 2, heart: 2, paddle: 1 })
-  return { kind, leaves: kind === 'blade' ? r.int(1, 3) : kind === 'needle' ? r.int(5, 8) : r.pick([2, 2, 2, 3]), tall: S * r.range(1.35, 1.8), girth: S * r.range(0.034, 0.05), lean: r.range(0.04, 0.09) * r.sign() }
 }
 
 /**
@@ -100,7 +95,7 @@ export function growSeed(any, { detail = 1, stage = null, time = 0, form = 'hero
   const name = { common: `${plant.name.common} seed`, latin: plant.name.latin }; d.genome = { ...d.genome, name }; d.seed = seed; d.skeleton = null
   if (lite) { let l = d; for (let aim = 380; l.triangles > 395 && aim > 100; aim -= 60) l = lighten(d, aim); return Object.assign(l, { genome: d.genome, seed }) }
   if (stage === null) { d.sprout = { ready: false, base: d.position.slice(), baseN: d.normal.slice(), moves: info.moves, centre: info.centre }; return time ? poseSeed(d, { time }) : d }
-  const r = new Rng(`seed:${plant.family}:${plant.seed}`).fork('sprout'), pal = s.pal, out = Object.assign(wake(d, info, { pal, S, rng: r, style: sproutStyle(plant, S, r) }), { genome: d.genome, seed })
+  const r = new Rng(`seed:${plant.family}:${plant.seed}`).fork('sprout'), pal = s.pal, out = Object.assign(wake(d, info, { pal, S, rng: r, style: { roots: ROUTES[routeOf(plant)].roots, tall: S * r.range(1.35, 1.8) } }), { genome: d.genome, seed })
   poseSeed(out, { stage: 1 }); const all = [d.min, d.max].map(x => [...x]); for (let i = 0; i < out.count * 3; i++) { const v = out.position[i], k = i % 3; if (v < all[0][k]) all[0][k] = v; if (v > all[1][k]) all[1][k] = v } out.min = all[0]; out.max = all[1]
   return poseSeed(out, { stage, time })
 }
@@ -116,4 +111,15 @@ export function handover(plant, sprout, { age = 0.36 } = {}) {
   if (hi <= 0 || hi < lo) { lo = 0; hi = Math.max(1e-3, plant.height * age) }
   const floats = rootless(who) || lo > plant.height * 0.02, foot = floats ? lo : 0, tall = sprout.sprout.tall + sprout.sprout.S * 0.02, scale = tall / Math.max(1e-6, hi - foot), at0 = -foot * scale
   return { age, scale, at: [0, at0, 0], height: tall, then(t) { const u = clamp(t), e = u * u * (3 - 2 * u); return { age: mix(age, 1, e), scale: scale ** (1 - e), at: [0, at0 * (1 - e), 0] } } }
+}
+
+/**
+ * germinate(seed or genome, t, { detail, plant, sprout, time }) -> mesh data of everything that stands there at moment t of a life, in metres:
+ * 0 the seed asleep .. 0.34 the first shoot .. 1 a seedling .. 2 the grown plant. For pictures and files; in a scene use createGermination().
+ * plant, sprout: grow(seed.plant) and growSeed(seed, { stage: 0 }), if you have them. At 2 it is the plant's own mesh data, untouched.
+ */
+export function germinate(any, t, { detail = 1, plant = null, sprout = null, time = 0 } = {}) {
+  const seed = seedOf(any); if (t >= 2) return plant ?? grow(seed.plant, { detail })
+  const shell = t < 1.5 ? sprout ? poseSeed(sprout, { stage: t < 1 ? t : 2 * t - 1, time }) : growSeed(seed, { detail, stage: t < 1 ? t : 2 * t - 1, time }) : null; if (t <= 0.34) return shell
+  const d = plant ?? grow(seed.plant, { detail }), young = d.young ??= youngOf(d), y = youngAt(d, t, seed.size, { young, time }); delete y.young; return shell ? joined(shell, y) : y
 }

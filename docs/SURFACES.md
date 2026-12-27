@@ -14,6 +14,8 @@ scene.add(createPlant({ family: 'oak', seed: 3, surface: { stem: 'horn', leaf: '
 world.fine.value = 0.5   // all of them at once: 0 flat .. 1.5 strong
 ```
 
+The switchboard has it too: `createPlant(genome, { features: { surface: true } })`, and the same in every exporter.
+
 `surface` is part of the genome, so it travels in saves and links and goes with a plant into its exports. It can be:
 
 | Value | Means |
@@ -81,4 +83,4 @@ GLB, glTF, FBX and OBJ carry it in their pictures: colour, normal, roughness, oc
 
 ## Not covered yet
 
-Plants in `plantField()`, card plants, far cards and plants handed to `playLayer()` are drawn without it.
+Plants in `plantField()`, card plants, far cards, and plants handed to `playLayer()` or on fire, frozen or infected are drawn without it.

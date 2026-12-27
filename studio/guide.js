@@ -1,7 +1,8 @@
 // The field guide: every family, found by habitat, kind and behaviour.
-import { FAMILIES, HABITATS, PLANETS } from '../src/index.js'
+import { FAMILIES, HABITATS } from '../src/index.js'
 import { $, button, el, tile } from './dom.js'
 import { describeBox } from './describe-box.js'
+import { worldPicker } from './world-picker.js'
 
 // Kinds and behaviours, read from what each family already says about itself: its habitat, its Earth cousin (echo), its
 // nouns, its own words and the genes it pins. One table, so a new family files itself without anyone touching the Studio.
@@ -91,12 +92,10 @@ export function drawGuide({ mode, setMode, pick, current, world, setWorld, grow 
   const mark = () => root.querySelectorAll('[data-family]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.family === current())))
   find.oninput = () => { if (!find.value.trim()) peek.clear(); draw() }
   find.onkeydown = e => { if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; peek.clear(); draw() } }
-  const choose = el('select', { 'aria-label': 'World', onchange: () => { const v = choose.value; setWorld(v === 'any' ? null : v === 'random' ? { random: Math.floor(Math.random() * 1e6) } : v); draw() } }, el('option', { value: 'any', textContent: 'Any world' }), ...Object.keys(PLANETS).map(n => el('option', { value: n, textContent: n })), el('option', { value: 'random', textContent: 'A random planet' }))
-  const about = el('p', { className: 'world' })
-  const showWorld = () => { const w = world(); choose.value = !w ? 'any' : PLANETS[w.name] ? w.name : 'random'; about.textContent = w ? `${w.title}: ${w.pigments.join(', ')}. ${w.families.size} families grow here.` : 'Every family, any colours.' }
+  const worlds = worldPicker({ world, setWorld: v => { setWorld(v); draw() } }), showWorld = worlds.draw
   root.replaceChildren(
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'Families' }), button('Close', null, { className: 'close', 'data-close': 'guide', 'aria-label': 'Close families' })),
-    el('h1', { textContent: 'AstrobotanyJS' }), el('div', { className: 'switch', role: 'tablist', 'aria-label': 'Mode' }, ...[['grow', 'Grow'], ['review', 'Review'], ['field', 'Field']].map(([m, t]) => button(t, () => setMode(m), { role: 'tab', 'aria-selected': String(mode() === m), 'data-mode': m }))), el('div', { className: 'worldpick' }, choose, about),
+    el('h1', { textContent: 'AstrobotanyJS' }), el('div', { className: 'switch', role: 'tablist', 'aria-label': 'Mode' }, ...[['grow', 'Grow'], ['review', 'Review'], ['field', 'Field']].map(([m, t]) => button(t, () => setMode(m), { role: 'tab', 'aria-selected': String(mode() === m), 'data-mode': m }))), worlds.node,
     ...(grow ? [describeBox({ grow, world })] : []),
     el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search families by name, Earth cousin, kind, habitat or behaviour' }), find, el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Sort' }), sort), filters),
     el('div', { className: 'found' }, count, el('span', { className: 'acts' }, clear, fold)), list)
