@@ -38,7 +38,7 @@ const WAITS = ['breath', 'beat', 'throb', 'wave', 'shy', 'hover', 'roam']
  */
 export function createGermination(any, { detail = 1, plant = null } = {}) {
   const seed = seedOf(any), group = new THREE.Group(), sprout = createSeed(seed, { detail, stage: 0 }), u = group.userData, S = seed.size; group.add(sprout); group.name = sprout.name
-  let full = null, young = null, out = null, own = null, done = false, turns = null; const about = new THREE.Vector3(), mid = new THREE.Vector3()
+  let wide = 0, full = null, young = null, out = null, own = null, done = false, turns = null; const about = new THREE.Vector3(), mid = new THREE.Vector3()
   const ready = data => {
     if (u.plant) return; full = data; young = data.young ?? youngOf(data)
     const m = u.plant = createPlant({ ...data, position: data.position.slice(), normal: data.normal.slice(), young: undefined }), A = m.geometry.attributes, C = A.ink.data.array, R = A.root.data.array
@@ -53,10 +53,10 @@ export function createGermination(any, { detail = 1, plant = null } = {}) {
       u.t = t; const lift = t > 0.34; if (lift && !u.plant) ready(grow(seed.plant, { detail }))
       sprout.visible = t < 1.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 2 * t - 1, time })
       const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4), rest = 1 - Math.min(1, plan.u / 0.4), husk = S * rest * rest * (3 - 2 * rest)
-      u.across = plan.reach * (young ? 1 + (Math.max(full.max[0] - full.min[0], full.max[2] - full.min[2]) / young.full - 1) * plan.u : 1) + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
+      u.across = (plan.u > 0 ? wide : 0) + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
       if (m) {
         m.visible = lift; if (!lift || done && plan.u >= 1) return group
-        const { scale, at } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end
+        const { scale, at, across } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end; wide = across; u.across = across + husk
         for (const b of [A.position, A.normal, A.ink.data]) b.needsUpdate = true; if (out.root) A.root.data.needsUpdate = true
         for (const k of WAITS) if (own[k]) f[k] = own[k] * plan.live; f.reach = own.reach * (0.4 + 0.6 * plan.g); m.frustumCulled = end ? own.culled : false; m.scale.setScalar(scale); m.position.set(...at); m.quaternion.identity()
         for (const c of m.children) c.visible = plan.u > 0.7

@@ -126,7 +126,7 @@ function frame(t) {
   const wet = now - rainAt; rain.visible = wet < 1.1 && !!life; if (rain.visible) { const S = life.userData.seed.size; for (let i = 0; i < DROPS; i++) { const a = i * 2.4, r = S * 1.5 * Math.sqrt((i + 0.5) / DROPS), f = wet * 1.7 - (i * 0.618 % 1) * 0.7, y = S * 5 * (1 - f * f), z = f > 0 && y > 0 ? S * 0.045 * (1 + (i % 3) * 0.3) : 0; M.compose(V.set(Math.cos(a) * r, Math.max(0, y), Math.sin(a) * r), Q.identity(), new THREE.Vector3(z, z * 1.7, z)); rain.setMatrixAt(i, M) } rain.instanceMatrix.needsUpdate = true }
   renderer.render(scene, camera)
 }
-Object.assign(window, { garden: { pick, plantIt, water, next, putBack, openCode, frame, get mode() { return mode }, get tray() { return tray }, get life() { return life }, get stage() { return stage }, ready: false, clock } })
+Object.assign(window, { garden: { pick, plantIt, water, next, putBack, openCode, frame, get mode() { return mode }, get tray() { return tray }, get life() { return life }, get stage() { return stage }, ready: false, clock, renderer } })
 if (!ask.has('still')) renderer.setAnimationLoop(frame)
 await fillTray(); if (ask.get('seed')) openCode(ask.get('seed')); window.garden.ready = true
 </script>

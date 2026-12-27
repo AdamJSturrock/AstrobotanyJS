@@ -159,7 +159,7 @@ export function planOf(t, S, full) {
  */
 export function growYoung(d, y, plan, out, time = 0) {
   const { g, u } = plan, N = d.count, P = d.position, Q = d.normal, st = out.stride ?? 4, O = out.position, V = out.normal
-  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: d.max[1] } }
+  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: d.max[1], across: max(d.max[0] - d.min[0], d.max[2] - d.min[2]) } }
   const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n)
   const slender = 0.34 + 0.66 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
   for (let i = 0; i < n; i++) {
@@ -207,16 +207,16 @@ export function growYoung(d, y, plan, out, time = 0) {
       for (let c = 0; c < 3; c++) out.hyper[k + c] = d.hyper[q + c] * h; out.hyper[k + 3] = Math.round((e >> 2) * h) * 4 + (e & 3)
     }
   }
-  const scale = plan.reach / reachOf([x0, lo, z0], [x1, hi, z1], y.floats); return { scale, at: [0, plan.sunk - (y.floats ? lo * scale * (1 - plan.rise) : 0), 0], top: (hi - (y.floats ? lo * (1 - plan.rise) : 0)) * scale + plan.sunk }
+  const scale = plan.reach / reachOf([x0, lo, z0], [x1, hi, z1], y.floats); return { scale, at: [0, plan.sunk - (y.floats ? lo * scale * (1 - plan.rise) : 0), 0], top: (hi - (y.floats ? lo * (1 - plan.rise) : 0)) * scale + plan.sunk, across: max(x1 - x0, z1 - z0) * scale }
 }
 
 /** Room for a youth's moving parts: arrays like the plant's own, for growYoung() to write to. */
 export const bodyFor = d => ({ position: new Float32Array(d.position.length), normal: new d.normal.constructor(d.normal.length), ink: new Uint8Array(d.count * 4), glow: new Uint8Array(d.count * 4), skin: new Uint8Array(d.count * 4), stride: 4 })
 /** The plant at one moment t (0.34..2) of its germination as mesh data of its own, in metres, for pictures and files. S: the seed's size. */
 export function youngAt(d, t, S, { young = youngOf(d), time = 0 } = {}) {
-  const out = bodyFor(d), plan = planOf(t, S, young.full), { scale, at } = growYoung(d, young, plan, out, time), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = out.position
+  const out = bodyFor(d), plan = planOf(t, S, young.full), { scale, at, across } = growYoung(d, young, plan, out, time), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = out.position
   for (let i = 0; i < P.length; i++) { const k = i % 3, v = P[i] = P[i] * scale + at[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
-  return still({ ...d, ...out, min: lo, max: hi, height: max(1e-6, hi[1]), plan }, plan.u < 1)
+  return still({ ...d, ...out, across, min: lo, max: hi, height: max(1e-6, hi[1]), plan }, plan.u < 1)
 }
 /** A body caught half way does not breathe or beat about the places it will one day have: hold it still. */
 function still(d, yes) {
