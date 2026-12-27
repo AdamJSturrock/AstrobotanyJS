@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three/webgpu'
 import { createCardField, createField, createImpostorField, grow, impostorMaterial, impostorOptions, loadLeaves, plantMaterials, plantWorld } from '../src/three/index.js'
 import { createLitter } from '../src/three/litter.js'
+import { createAfflictions } from '../src/three/afflict.js'
+import { createPlay } from '../src/play/index.js'
+import { playLayer } from '../src/three/play.js'
 
 const canvas = { style: {}, width: 64, height: 64, addEventListener() {}, removeEventListener() {}, getContext: () => null }, MANY = 2000
 /** The attributes the shader of one object reads. room: how large a uniform buffer the card allows: 65,536 bytes on most, 16,384 on some phones. */
@@ -12,7 +15,7 @@ function read(object, material, { shadow = false, webgl = true, room = 65536 } =
   const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: webgl }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); renderer.backend.renderer = renderer; renderer._bindings = { getSharedBindGroup: g => g }
   Object.defineProperty(renderer.backend, 'capabilities', { value: { getUniformBufferLimit: () => room } })
   if (shadow) { const m = new THREE.NodeMaterial(); m.positionNode = material.castShadowPositionNode ?? material.positionNode; material = m } // three.js draws shadows with a material of its own that borrows the position
-  scene.add(new THREE.DirectionalLight()); const b = renderer.backend.createNodeBuilder(object, renderer); Object.assign(b, { scene, material, camera, lightsNode: renderer.lighting.getNode(scene, camera) }); b.context.material = material; b.build(); return b.getAttributesArray().map(a => a.name)
+  scene.add(new THREE.DirectionalLight()); const b = renderer.backend.createNodeBuilder(object, renderer); Object.assign(b, { scene, material, camera, lightsNode: renderer.lighting.getNode(scene, camera) }); b.context.material = material; b.build(); read.outputs = b.varyings.filter(v => v.needsInterpolation).length; return b.getAttributesArray().map(a => a.name)
 }
 const places = Array.from({ length: MANY }, (_, i) => new THREE.Matrix4().makeTranslation(i % 50, 0, Math.floor(i / 50)))
 function within(label, object, materials, most = 16) {
@@ -36,4 +39,15 @@ test('card plants and impostors at 2,000 copies', () => {
 })
 test('leaf litter', async () => {
   await loadLeaves(); const l = createLitter(['lantern-maple'], { size: 8, texture: 64, most: 200, far: 4 }), camera = new THREE.PerspectiveCamera(); camera.position.set(0, 1.2, 0); l.update(camera); l.traverse(o => { if (o.isMesh) within(o.name || 'leaves', o, o.material) }); l.dispose()
+})
+test('afflicted fields at 2,000 copies: tinted, with a rhythm of their own, with growths, and in play', () => {
+  const plain = createField({ family: 'maple', seed: 5 }, places, { detail: 0.08 }), before = read(plain, plain.material[0]).length, outputs = read.outputs
+  for (const inPlay of [false, true]) {
+    const f = createField({ family: 'maple', seed: 5 }, places, { detail: 0.08 }); if (inPlay) playLayer(createPlay({ seed: 1 }), { pools: 0, bits: false }).adopt(f); const own = f.material
+    const ills = createAfflictions(f, { fire: 0, light: false }); assert.equal(f.material, own, 'untouched, it keeps its own materials'); assert.ok(!f.userData.ail)
+    ills.start(ills.outbreak.hosts[7], 'ground', { kind: 'freeze' }); ills.start(ills.outbreak.hosts[8], [0, 0.3, 0], { kind: 'void' }); ills.update(0.1); assert.notEqual(f.material, own)
+    assert.equal(read(f, f.material[0]).length, before, 'being afflicted takes no attribute of its own'); if (!inPlay) assert.ok(read.outputs <= Math.max(16, outputs), `${read.outputs} outputs, ${outputs} before`)
+    f.setColorAt(0, new THREE.Color('red')); f.geometry.setAttribute('vary', new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2)); within(`afflicted${inPlay ? ' in play' : ''}, tinted, with vary`, f, f.material)
+    const grown = f.children.filter(o => /^growth/.test(o.name)); assert.equal(grown.length, 2); for (const g of grown) within(g.name, g, g.material); ills.dispose(); assert.equal(f.material, own, 'and gets them back')
+  }
 })

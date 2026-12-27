@@ -33,12 +33,13 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
 | Voice (`voice`) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes | yes |
 | Its seed (`seed`) | yes | yes | yes | yes | yes | no (25) | no (25) | yes (26) | yes |
+| Burnt, frozen or ill (`afflict`) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (28) | baked (27) | baked (27) |
 | Effects (`effects`) | data | data | data | data | data | data | data | data | data |
 | Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (27) | baked (27) | yes (26) | yes |
+| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (29) | baked (29) | yes (26) | yes |
 | **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes | yes |
-| Fallen leaves (`litter`) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes (28) | yes | yes |
+| Far-away pictures (`impostor`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
+| Fallen leaves (`litter`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -66,8 +67,10 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 24. As sound files beside the file, in a zip.
 25. It holds one mesh.
 26. On the finest level.
-27. They stay in the one mesh, with a list beside it.
-28. As pictures beside the file, in a zip.
+27. The moment you choose; flames and smoke stay behind.
+28. Only its shape: curled leaves and what has grown.
+29. They stay in the one mesh, with a list beside it.
+30. As pictures beside the file, in a zip.
 
 **Not tested in the real programs.** The files are read back with three.js only. Nobody has yet opened them in Unity, Unreal, Godot or Blender for this table, and the scripts in the engine kits (particles, pickable parts, far-away pictures) were written from those engines' documentation and have not been run. Tell us what you find.
 
@@ -100,6 +103,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `saw` | Saw cuts. Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant | off | none |
 | `voice` | Voice. The sounds it makes: its call, a touch, an alarm | off | none |
 | `seed` | Its seed. A seed you can hold, as an object of its own beside the plant | off | about 10% more triangles in all, up to 1 more draw call |
+| `afflict` | Burnt, frozen or ill. One moment of it, baked in: charred wood, icicles, whatever has moved in. Half burnt unless you ask for something else | off | about 120% more triangles in all |
 | `effects` | Effects. Spores, embers, bubbles and drips: where they start and how they move | off | up to 1 more draw call |
 | `behaviours` | Behaviour. What it does when somebody comes near | off | none |
 | `harvest` | Pickable parts. Fruit, heads and leaves as objects of their own, with names and rarity | off | up to 12 more draw calls |
