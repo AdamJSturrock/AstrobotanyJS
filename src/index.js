@@ -32,6 +32,8 @@ export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChoru
 export * from './play/index.js'
 export { afflict, createAffliction, createOutbreak, susceptible, AFFLICTIONS, STRAINS as AFFLICTION_STRAINS } from './afflict/index.js'
 export { loadLeaves } from './leaf/load.js'
+/** Holograms without three.js (src/holo/index.js), fetched when asked for: const { bakeHologram, holoOf, lostIn } = await loadHolograms() */
+export const loadHolograms = () => import('./holo/index.js')
 export { bearingOf, bearsOf, bestCut, fruitOf, growFruit, pickedFruit, placeOf, seedFor } from './parts/harvest-link.js'
 export { cutJob } from './parts/harvest-call.js'
 export * from './fluids/index.js'

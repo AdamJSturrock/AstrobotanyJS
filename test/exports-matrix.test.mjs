@@ -77,7 +77,8 @@ Object.assign(PROBES, {
   seed: Object.fromEntries(['glb', 'fbx', 'obj', 'usdz'].map(k => [k, o => { const n = o.scene.getObjectByName('seed'); let c = 0; n?.traverse(m => { if (m.isMesh) c += m.geometry.attributes.position.count }); return c > 50 && o.data?.seed?.code && 'full' }])),
 })
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
-const WITH = { impostor: { tile: 64 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
+PROBES.hologram = Object.fromEntries(FORMATS.map(k => [k, o => o.data?.hologram?.look === 'voxel' && [...o.files.keys()].some(n => n.endsWith('_hologram.glsl')) && 'baked']))
+const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 
 test('the table in docs/EXPORTS.md is the one the switchboard makes', () => assert.equal(readFileSync(new URL('../docs/EXPORTS.md', import.meta.url), 'utf8'), page(), 'run node tools/exports-table.mjs'))
 
