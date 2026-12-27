@@ -133,7 +133,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
 
-The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
+The 60 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
