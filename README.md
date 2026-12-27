@@ -116,6 +116,12 @@ Open the Studio's **Field** to walk through a world's forest or fly over it, or 
 
 Far plants can become flat cards of two triangles, lit by your lights, casting shadows and still glowing at night: `bakeImpostor` with `createImpostorField`, or `createLOD(genome, { impostor: { renderer } })` to fade a plant into its card as it gets small. WebGPU and WebGL 2. [See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/).
 
+## Plants that play
+
+Species snap, hide, follow, lure, spit, light your path or raise an alarm, drawn from their own anatomy. Pick a head, fruit or pod and it comes off as its own mesh, with a name and a rarity, then grows back. `createPlay` runs the rules, also on a server, and `playLayer` draws them ([docs/API.md](docs/API.md)).
+
+[Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up.
+
 ## In Spawn games
 
 `npm run build:spawn` makes a mod for [Spawn](https://www.spawn.co): search every family, click the ground to plant it, and change its form, colours, seed, height and turn. Plants sway and glow, and trunks stop players. It has not been tried on Spawn itself yet: [docs/SPAWN.md](docs/SPAWN.md) has the steps. The menu is adapted from TreeGen by SamG-Coder (MIT).

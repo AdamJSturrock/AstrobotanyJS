@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night garden: alien plants that notice you</title>
+<meta name="description" content="A tiny game in the browser. Walk a night garden where the plants light your path, watch you, strike, hide and call to each other. Pick their glowing heads and watch them grow back.">
+<meta name="theme-color" content="#070b18">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/play.html
+     On a phone walk with the stick and pick with the button. Or tap the ground to walk, tap a flower or a fruit to pick it. W A S D and the space bar work too.
+     Everything the plants do comes from src/play (no three.js, runs on a server too); src/three/play.js draws it. -->
+<style>
+:root { --ink: #eef4ff; --dim: #a9b8d6; --glass: #0c1428d9; --line: #ffffff24; --gold: #ffc96b }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #070b18; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+canvas#stage, #world canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none } [hidden] { display: none !important }
+.top { position: fixed; inset: max(12px, env(safe-area-inset-top)) 12px auto 12px; display: flex; align-items: center; gap: 8px; pointer-events: none } .top > * { pointer-events: auto }
+.pill, button { min-height: 44px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px }
+button { min-width: 44px; cursor: pointer; padding: 0 12px } button:active { transform: scale(0.95) } button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px } button[aria-pressed=true] { background: #f0dca8; color: #1a1630; border-color: transparent }
+svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round } .gap { flex: 1; pointer-events: none }
+#hearts svg { width: 18px; height: 18px; fill: #ff8a7a; stroke: none } #hearts { gap: 4px } #hearts svg.gone { fill: #ffffff2e }
+#book { position: fixed; inset: auto 0 0 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none }
+#slots { display: flex; justify-content: center; width: max-content; gap: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 5px; max-width: 100%; box-sizing: border-box }
+#slots div { flex: 1 1 36px; min-width: 0; max-width: 36px; aspect-ratio: 1; border-radius: 13px; background: #ffffff0d; position: relative; display: grid; place-items: center } #slots canvas { width: 94%; height: 94%; filter: brightness(0) invert(0.55); opacity: 0.5; transition: filter 0.6s, opacity 0.6s }
+#slots div.got { background: #ffffff1c; box-shadow: inset 0 0 0 1.5px var(--tint) } #slots div.got canvas { filter: none; opacity: 1 } #slots b { position: absolute; right: -3px; top: -5px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 11px; line-height: 16px; text-align: center; background: var(--ink); color: #0c1428 }
+#slots div.new { animation: pop 0.6s } @keyframes pop { 40% { transform: scale(1.35) translateY(-6px) } }
+#card { display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line); max-width: 350px; opacity: 0; transform: translateY(14px) scale(0.97); transition: opacity 0.25s, transform 0.25s } #card.on { opacity: 1; transform: none }
+#card canvas { width: 60px; height: 60px; border-radius: 14px; background: radial-gradient(circle, #ffffff22, #ffffff08) } #card strong { display: block; font-size: 17px; line-height: 1.2 } #card em { font-style: normal; font-weight: 700; font-size: 13px } #card span { display: block; font-size: 14px; color: var(--dim); line-height: 1.3 }
+#hint { position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); width: max-content; max-width: min(330px, calc(100vw - 32px)); text-align: center; padding: 9px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); box-sizing: border-box; transition: opacity 0.4s; pointer-events: none }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 24px 24px max(64px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#070b1800 30%, #070b18e8 78%); gap: 6px } #start h1 { font-size: clamp(38px, 12vw, 62px); line-height: 1; margin: 0; letter-spacing: -0.02em; text-wrap: balance } #start p { margin: 4px 0 16px; color: #cbd7ee; max-width: 330px }
+#go { min-height: 54px; border-radius: 27px; padding: 0 30px; font-size: 18px; background: #f7dc9c; color: #1a1630; border: 0 } #go[disabled] { background: #26304c; color: var(--dim) }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle, #0000 45%, #ff5a4a99) } @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+/* Thumbs: a stick on the left (a light push tiptoes), a hand on the right that lights up when something is in reach. */
+.pad { position: fixed; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#stick { left: max(18px, env(safe-area-inset-left)); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #0c142866 42%, #0c1428b0); border: 1.5px solid #ffffff3d; box-sizing: border-box } #stick i { position: absolute; inset: 34px; border-radius: 50%; border: 1px dashed #ffffff2e }
+#stick b { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3d2, var(--gold) 55%, #c98a35); box-shadow: 0 3px 14px #0009 } #stick.on { border-color: #ffc96b99 }
+#grab { right: max(22px, env(safe-area-inset-right)); width: 84px; height: 84px; border-radius: 50%; opacity: 0.55; font-size: 17px; transition: opacity 0.2s, background 0.2s } #grab.ripe { opacity: 1; background: #f7dc9c; color: #1a1630; border-color: transparent; box-shadow: 0 0 26px #ffc96b80 }
+@media (pointer: coarse) { #card { margin-bottom: 136px } } @media (pointer: coarse) and (max-height: 430px) { .pad { bottom: 14px } #card { margin-bottom: 0 } }
+@media (min-width: 700px) { #slots div { flex-basis: 44px; max-width: 44px; width: 44px } }
+</style>
+</head>
+<body>
+<div id="world"></div><div id="hurt"></div>
+<div class="top" id="top" hidden><div class="pill" id="hearts" role="img" aria-label="Health"></div><div class="gap"></div>
+  <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+  <button id="day" aria-label="Day or night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg></button>
+  <button id="creep" aria-pressed="false">Tiptoe</button></div>
+<div id="hint" role="status" hidden></div>
+<div id="book"><div id="card" role="status"><canvas width="128" height="128"></canvas><div><em></em><strong></strong><span></span></div></div><div id="slots" hidden></div></div>
+<div class="pad" id="stick" role="img" aria-label="Walking stick" hidden><i></i><b></b></div><button class="pad" id="grab" hidden>Pick</button>
+<div id="start"><h1>Night garden</h1><p>The plants here know you have come. Pick one bloom from each kind, and mind the ones that bite.</p><button id="go" disabled>Growing plants…</button></div>
+<script type="module" src="play.js"></script>
+</body>
+</html>
