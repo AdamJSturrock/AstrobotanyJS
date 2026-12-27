@@ -38,7 +38,8 @@ import * as THREE from 'three/webgpu'
 import { emissive, mrt, output, pass } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { createPlant, loadLeaves, resolve, setSeason } from '../src/three/index.js'
+import { createPlant, loadLeaves, resolve, setNight, setSeason } from '../src/three/index.js'
+import { release, touch } from '../src/three/material.js'
 import { createLeaf, createLitter } from '../src/three/litter.js'
 
 const L = await loadLeaves(), { LEAVES, LEAF_GROUPS } = L, $ = id => document.getElementById(id), query = new URLSearchParams(location.search), nice = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
@@ -68,16 +69,22 @@ function look() {
   const k = Math.max(s.y, s.x, s.z, 0.1); sun.position.copy(c).add(new THREE.Vector3(-0.8, 1.3, 1).multiplyScalar(k * 1.6)); sun.target.position.copy(c); back.position.copy(c).add(new THREE.Vector3(1, 0.6, -1.2).multiplyScalar(k)); const q = sun.shadow.camera, e = show === 'ground' ? 3 : k * 0.9; Object.assign(q, { left: -e, right: e, top: e, bottom: -e, near: 0.01, far: k * 6 + 4 }); q.updateProjectionMatrix(); sun.shadow.needsUpdate = true
 }
 function daylight() {
-  const { scene, sun, back, sky, halo } = three; $('night').setAttribute('aria-pressed', night); sun.intensity = night ? 0.35 : 3; sun.color.set(night ? '#9db8ff' : '#ffe8cc'); back.intensity = night ? 0.25 : 1.4; sky.intensity = night ? 0.22 : 1.4; halo.strength.value = night ? 0.7 : 0.25; three.renderer.toneMappingExposure = night ? 1.25 : 1; scene.background = new THREE.Color(night ? '#0a0d18' : '#6f7d78')
+  const { scene, sun, back, sky, halo } = three; setNight(night ? 1 : 0); $('night').setAttribute('aria-pressed', night); sun.intensity = night ? 0.35 : 3; sun.color.set(night ? '#9db8ff' : '#ffe8cc'); back.intensity = night ? 0.25 : 1.4; sky.intensity = night ? 0.22 : 1.4; halo.strength.value = night ? 0.7 : 0.25; three.renderer.toneMappingExposure = night ? 1.25 : 1; scene.background = new THREE.Color(night ? '#0a0d18' : '#6f7d78')
 }
+// A tap or a stroke on the tree: its leaves curl where the finger is.
+const finger = new THREE.Raycaster(), spot = new THREE.Vector2(); let down = null
+$('hold').addEventListener('pointerdown', e => { down = e.target.tagName === 'CANVAS' ? [e.clientX, e.clientY] : null }); $('hold').addEventListener('pointerup', e => {
+  if (!down || show !== 'tree' || !object || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return; finger.setFromCamera(spot.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), three.camera); const b = object.userData.box, p = finger.ray.intersectBox(b, new THREE.Vector3()); if (!p) return
+  const c = b.getCenter(new THREE.Vector3()); p.lerp(c, 0.35); touch(p.x, p.y, p.z, 1, object); setTimeout(release, 500)
+})
 const pause = () => new Promise(r => { $('wait').style.display = 'block'; requestAnimationFrame(() => setTimeout(r, 20)) })
 async function grow({ keep = false } = {}) {
   await pause(); await start(); const { scene } = three; if (litter) { scene.remove(litter); litter.dispose(); litter = null } if (object) { scene.remove(object); object.geometry?.dispose() }
-  $('title').firstChild.textContent = spec.name; $('title').lastChild.textContent = say(spec)
+  $('title').firstChild.textContent = spec.name; $('title').lastChild.textContent = say(spec) + (show === 'tree' ? '. Tap the tree: its leaves curl. At night they fold.' : '')
   if (show === 'leaf') { object = createLeaf(spec, { size: 1 }); object.castShadow = object.receiveShadow = true; const s = object; s.userData.box = s.geometry.boundingBox.clone() }
-  else if (show === 'tree') { object = createPlant(resolve({ family: 'kinenglishoak', seed: 12, palette: palette(spec), leaf: { ...plain(spec), colours: 'own', scale: 1.5 } }), { detail: 0.75 }); object.userData.box = object.geometry.boundingBox.clone(); const r = Math.max(4, object.userData.box.max.y); litter = createLitter([spec], { size: r * 6, metres: 1.4, depth: 0.8, near: 0, far: r * 0.8, texture: 512, age: 0.45, patch: 3, most: 120 }); scene.add(litter) }
+  else if (show === 'tree') { object = createPlant(resolve({ family: 'kinenglishoak', seed: 12, palette: palette(spec), genes: { leafFold: 1, leafCurl: 1, sense: 0.55, recover: 3 }, leaf: { ...plain(spec), colours: 'own', scale: 1.5 } }), { detail: 0.75 }); object.userData.box = object.geometry.boundingBox.clone(); const r = Math.max(4, object.userData.box.max.y); litter = createLitter([spec], { size: r * 6, metres: 1.4, depth: 0.8, near: 0, far: r * 0.8, texture: 512, age: 0.45, patch: 3, most: 120 }); scene.add(litter) }
   else { object = new THREE.Object3D(); object.userData.box = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 0.1, 0.5)); const one = { ...plain(spec), size: Math.min(0.24, Math.max(0.1, spec.size ?? 0.15)) }; litter = createLitter([one], { size: 24, age, depth: 1, season: frost ? 3 : 1, wetness: wet ? 0.8 : 0, near: 1.8, far: 5, glow: 0.8 }); scene.add(litter) }
-  scene.add(object); if (!keep) look(); daylight(); $('wait').style.display = 'none'; document.body.dataset.ready = `${spec.id}:${show}`
+  scene.add(object); if (!keep) look(); daylight(); setNight(night ? 1 : 0, 0); $('wait').style.display = 'none'; document.body.dataset.ready = `${spec.id}:${show}`
 }
 const plain = s => JSON.parse(JSON.stringify(s)), palette = s => { const c = s.colors; return { base: '#2a1d14', stem: '#5a4230', top: c[0], disc: c[1], throat: c[2], rim: c[4], tip: c[2], thread: c[4], glow: c[5], glow2: c[5] } }
 const say = s => [s.compound ? `${s.compound.kind} of ${nice(s.outline).toLowerCase()} leaflets` : nice(s.outline), s.margin?.kind && s.margin.kind !== 'smooth' ? `${s.margin.kind} edge` : null, s.surface, s.size ? `${s.size >= 1 ? s.size + ' m' : Math.round(s.size * 100) + ' cm'} long` : null].filter(Boolean).join(' · ')

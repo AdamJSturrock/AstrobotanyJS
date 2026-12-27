@@ -25,7 +25,7 @@ const jsonOf = b => { const v = new DataView(b.buffer, b.byteOffset); return v.g
 const whole = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
 
 const PLANT = grow({ family: 'sporecannon', seed: 3 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch; the second is large enough to make lighter
-const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN }
+const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN, litter: LEAFY }
 const MAKE = { glb: 'exportGLB', gltf: 'exportGLTF', fbx: 'exportFBX', obj: 'exportOBJ', usdz: 'exportUSDZ', ply: 'exportPLY', stl: 'exportSTL', lods: 'exportLODBundle', kit: 'exportEngineKit' }
 const SMALL = { textures: false, colliders: false, textureSize: 64, maxBones: 12, rig: false, normalMap: false, levels: [{ name: 'LOD0', detail: 0.12, screen: 0.3 }, { name: 'LOD1', detail: 0.06, screen: 0 }], engine: 'godot', detail: 0.12 }
 /** Export and read back: { files, main (its bytes), json, scene, clips, data }. */
@@ -68,6 +68,7 @@ const PROBES = {
   behaviours: Object.fromEntries(FORMATS.map(k => [k, o => o.data?.behaviours?.traits.length && o.data.behaviours.tool && 'data'])),
   harvest: Object.fromEntries(FORMATS.map(k => [k, o => { const list = o.data?.harvest; if (!list?.length || !list.every(h => h.name)) return false; if (k === 'ply' || k === 'stl') return 'baked'; const n = names(o); return list.every(h => n.includes(h.node)) && 'full' }])),
   impostor: Object.fromEntries(FORMATS.map(k => [k, o => { const f = end => o.files.get([...o.files.keys()].find(n => n.endsWith(end))); const i = f('_far.json') && JSON.parse(text(f('_far.json'))); return i && i.views.length === 8 && ['_far_colour.png', '_far_normal.png', '_far_glow.png'].every(n => png(f(n))?.join() === '256,128') && 'full' }])),
+  litter: Object.fromEntries(FORMATS.map(k => [k, o => ['colour', 'normal', 'roughness', 'height', 'occlusion', 'glow'].every(n => png(o.files.get([...o.files.keys()].find(f => f.endsWith(`_litter-${n}.png`))))?.join() === '64,64') && 'full'])),
 }
 const cut = json => json.materials.length === 1 && json.materials[0].alphaMode === 'MASK' && json.images.length >= 3
 Object.assign(PROBES, {
@@ -80,7 +81,7 @@ const sides = o => { let n = 0; o.scene.traverse(m => { if (m.isMesh) n += (m.ge
 PROBES.afflict = Object.fromEntries(FORMATS.map(k => [k, (o, off) => sides(o) > sides(off) * 1.1 && o.data?.afflict?.strain === 'blight' && 'baked'])) // crystals grown right through it, in the mesh itself
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
 PROBES.hologram = Object.fromEntries(FORMATS.map(k => [k, o => o.data?.hologram?.look === 'voxel' && [...o.files.keys()].some(n => n.endsWith('_hologram.glsl')) && 'baked']))
-const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' }, afflict: { kind: 'blight', amount: 1 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
+const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' }, afflict: { kind: 'blight', amount: 1 }, litter: { size: 64 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 
 test('the table in docs/EXPORTS.md is the one the switchboard makes', () => assert.equal(readFileSync(new URL('../docs/EXPORTS.md', import.meta.url), 'utf8'), page(), 'run node tools/exports-table.mjs'))
 

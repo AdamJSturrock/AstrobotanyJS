@@ -40,7 +40,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | --- | --- | --- | --- |
 ${list.map(f => `| \`${f.id}\` | ${f.name}. ${f.about}${f.needs.length ? ` (needs \`${f.needs.join('`, `')}\`)` : ''} | ${f.default ? 'on' : 'off'} | ${[f.cost.triangles ? `about ${Math.round(f.cost.triangles * 100)}% more triangles in all` : '', f.cost.textures ? `${f.cost.textures} texture${f.cost.textures > 1 ? 's' : ''}` : '', f.cost.draws ? `up to ${f.cost.draws} more draw call${f.cost.draws > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'none'} |`).join('\n')}
 
-A switch may carry options in place of \`true\`: \`harvest: { most: 24 }\` (at most this many parts), \`effects: { most: 160, points: 8 }\` (particles in the air, points for each release), \`grow: { seconds: 5 }\`, \`open: { seconds: 2.5 }\`, \`impostor: { tile: 256 }\` (pixels a view), \`behaviours: { spit: true, hide: null }\` (as \`traitsOf\`).
+A switch may carry options in place of \`true\`: \`harvest: { most: 24 }\` (at most this many parts), \`litter: { size: 1024, age: 0.4 }\` (pixels a side, and 0 just fallen to 1 rotten), \`effects: { most: 160, points: 8 }\` (particles in the air, points for each release), \`grow: { seconds: 5 }\`, \`open: { seconds: 2.5 }\`, \`impostor: { tile: 256 }\` (pixels a view), \`behaviours: { spit: true, hide: null }\` (as \`traitsOf\`).
 
 When a switch needs a file beside the model, the download is a zip: look at \`blob.type\`.
 
@@ -63,6 +63,10 @@ Metres, seconds and radians, right-handed, +Y up, the foot at the origin: glTF's
 | \`behaviours\` | \`{ temper, tool, health, regrow, traits: [{ name, reach, ... }] }\`, as \`traitsOf\` |
 | \`harvest[]\` | \`{ id, node, kind, name, at, axis, centre, radius, yield, luck, regrow }\`: \`node\` is the object of that name in the model, whose own origin is where it is attached |
 | \`colliders[]\` | capsules, in USDZ, PLY and STL downloads. GLB and glTF keep them in \`extras.colliders\`, the others in \`colliders.json\` |
+
+## Fallen leaves
+
+\`<name>_litter-colour.png\`, \`-normal\`, \`-roughness\`, \`-height\`, \`-occlusion\` and \`-glow\` are one seamless square of ground covered with this plant's own leaves. Lay them on your terrain under the plant. A plant without leaves has no such switch.
 
 ## Far-away pictures
 
