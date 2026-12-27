@@ -11,7 +11,7 @@
 
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **844 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **901 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,7 +35,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 844 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 901 families, one picture each"></p>
 
 <p align="center"><strong><a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Browse the gallery</a></strong>: every family and every part in pictures. Pick one to open it in the Studio.</p>
 
@@ -130,6 +130,14 @@ Species snap, hide, follow, lure, spit, light your path or raise an alarm, drawn
 
 `describe('a sad glowing willow that hates light')` finds and grows it, offline, and tells you why. Cross any two and their hidden traits, mutations and rarity show in the seedlings, with a family tree and saves small enough to send, that a server can check. Every species has a voice of its own, one scale per planet, silent until you ask. [Try the seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/).
 
+## Earth twins
+
+[Name any plant on Earth](https://adamjsturrock.github.io/AstrobotanyJS/twins/) and meet the version that lives on another world: its size, shape and flowers stay, the rest turns alien. `twinOf('English oak')` works too, once `loadTwins()` has run. See [docs/EARTH.md](docs/EARTH.md).
+
+## Rocks and minerals
+
+37 kinds of alien stone grow like plants do: geodes you can look into, bismuth stairs, canyon spires, floating lodestones, storms sealed in crystal. Try `createPlant({ family: 'stormstone' })`.
+
 ## Seeds
 
 Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`. [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/).
@@ -177,7 +185,7 @@ const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals,
 
 A few more things worth knowing:
 
-- `detail` scales every part. Half of the 844 families stay under the first figure and nine in ten under the second:
+- `detail` scales every part. Half of the 901 families stay under the first figure and nine in ten under the second:
 
   | `detail` | For | Triangles, half / nine in ten | Time to grow, half / nine in ten |
   | --- | --- | --- | --- |
