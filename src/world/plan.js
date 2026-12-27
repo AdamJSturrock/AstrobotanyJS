@@ -4,9 +4,9 @@ import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth, TAU } from '../core/math.js'
 import { PLANETS, randomPlanet, worldOf } from '../planet.js'
 import { climateOf } from './climate.js'
-import { makeLand } from './land.js'
+import { Heap, makeLand } from './land.js'
 import { castSpecies, createLife, LAYERS } from './life.js'
-import { archMesh, isleMesh, spireMesh } from './marks.js'
+import { archMesh, capMesh, columnMesh, isleMesh, ringMesh, spireMesh } from './marks.js'
 import { noise2 } from './noise2.js'
 
 /** Quads along a chunk's side, and the side of a level 0 chunk in metres. A chunk of level n is 2^n times as wide with as many quads. */
@@ -54,25 +54,31 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
     return best ?? { x: 0, z: 0, y: height(0, 0), yaw: 0, score: 0 }
   }
   const first = vantage(90), ahead = (d, side) => [first.x + Math.cos(first.yaw + side) * d, first.z + Math.sin(first.yaw + side) * d], spot = (d0, d1, wide, ok) => { for (let i = 0; i < 60; i++) { const [x, z] = ahead(r.range(d0, d1), r.range(-wide, wide)); if (land.inside(x, z) && ok(x, z)) return [x, z] } return null }
-  const far = (x, z, d) => marks.every(m => Math.hypot(m.x - x, m.z - z) > d), g = w.planet.gravity, can = { isle: land.sky || g < 0.62 || (climate.carbide ?? 0) > 0.4 || r.chance(0.12), arch: !land.sky || r.chance(0.7), spire: r.chance(0.6) }
-  // An arch over a gap in front of you.
-  for (let n = 0, want = can.arch ? r.int(1, 2) : 0; n < want; n++) { const p = spot(60 + n * 60, 190 + n * 80, n ? 1.6 : 0.42, (x, z) => far(x, z, 60) && height(x, z) > (land.sky ? 5 : -6)); if (!p) continue
-    const L = r.range(34, 72), a = first.yaw + Math.PI / 2 + r.range(-0.5, 0.5), A = [p[0] + Math.cos(a) * L / 2, 0, p[1] + Math.sin(a) * L / 2], B = [p[0] - Math.cos(a) * L / 2, 0, p[1] - Math.sin(a) * L / 2]; A[1] = height(A[0], A[2]); B[1] = height(B[0], B[2]); if (Math.abs(A[1] - B[1]) > L * 0.5 || (land.sky && Math.min(A[1], B[1]) < 0)) continue
-    const h = L * r.range(0.5, 0.85), thick = L * r.range(0.085, 0.13), s = r.int(1, 9999); marks.push({ kind: 'arch', name: 'Stone arch', x: p[0], z: p[1], y: Math.min(A[1], B[1]), size: h, a: A, b: B, h, thick, mesh: () => archMesh(A, B, h, thick, { seed: s, ...look }) }) }
-  if (can.spire) { const p = spot(110, 300, 0.9, (x, z) => far(x, z, 70) && height(x, z) > 0.5 && !wetAt(x, z)); if (p) { const R = r.range(12, 26), hh = r.range(46, 100) * clamp(g ** -0.3, 0.8, 1.6), s = r.int(1, 9999); marks.push({ kind: 'spires', name: 'Needles', x: p[0], z: p[1], y: height(...p), size: hh, r: R, h: hh, mesh: () => spireMesh(p[0], p[1], R, hh, height, { seed: s, ...look }) }) } }
-  if (can.isle) for (let i = 0, n = r.int(3, 7); i < n; i++) { const p = spot(70, 380, i < 3 ? 0.55 : 2.6, (x, z) => islands.every(q => Math.hypot(q.x - x, q.z - z) > q.r + 34)); if (!p) continue
-    const R = r.range(9, 30) * (i ? 1 : 1.3), y = Math.max(height(...p), 0) + r.range(34, 92) + R, s = r.int(1, 9999), m = { kind: 'isle', name: 'Floating island', x: p[0], z: p[1], y, r: R, size: R * 1.4 }; let built; m.mesh = () => built ??= isleMesh(p[0], y, p[1], R, { seed: s, ...look }); marks.push(m); islands.push(m) }
+  const far = (x, z, d) => marks.every(m => Math.hypot(m.x - x, m.z - z) > d), g = w.planet.gravity, isles = land.sky || g < 0.62 || (climate.carbide ?? 0) > 0.4 || r.chance(0.12), low = land.sky ? 5 : 0.5, tall = clamp(g ** -0.3, 0.8, 1.6), seed_ = () => r.int(1, 9999)
+  /** Each kind of great stone: where it may stand, how large it is, and its mesh. */
+  const GREAT = {
+    arch(p, near) { const L = r.range(34, 70), a = first.yaw + Math.PI / 2 + r.range(-0.6, 0.6), A = [p[0] + Math.cos(a) * L / 2, 0, p[1] + Math.sin(a) * L / 2], B = [p[0] - Math.cos(a) * L / 2, 0, p[1] - Math.sin(a) * L / 2], h = L * r.range(0.45, 0.85), thick = L * r.range(0.085, 0.13), s = seed_(); A[1] = height(A[0], A[2]); B[1] = height(B[0], B[2]); if (Math.abs(A[1] - B[1]) > L * 0.5 || (land.sky && Math.min(A[1], B[1]) < 0)) return null; return { kind: 'arch', name: 'Stone arch', y: Math.min(A[1], B[1]), size: h, a: A, b: B, h, thick, mesh: () => archMesh(A, B, h, thick, { seed: s, ...look }) } },
+    spires(p) { const R = r.range(12, 26), h = r.range(46, 100) * tall, s = seed_(); return { kind: 'spires', name: 'Needles', y: height(...p), size: h, r: R, h, mesh: () => spireMesh(p[0], p[1], R, h, height, { seed: s, ...look }) } },
+    columns(p) { const R = r.range(15, 30), h = R * r.range(0.8, 1.7) * tall, s = seed_(); return { kind: 'columns', name: 'Giant columns', y: height(...p), size: h, r: R, h, mesh: () => columnMesh(p[0], p[1], R, h, height, { seed: s, ...look }) } },
+    ring(p) { const R = r.range(15, 34) * tall, s = seed_(), yaw = first.yaw + Math.PI / 2 + r.range(-0.7, 0.7), t = R * r.range(0.13, 0.2), y = height(...p); return { kind: 'ring', name: 'Broken ring', y, size: R * 1.6, r: R, h: R * 1.6, mesh: () => ringMesh(p[0], y, p[1], R, t, yaw, { seed: s, ...look }) } },
+    caps(p) { const R = r.range(8, 17), h = R * r.range(1.7, 2.8) * tall, s = seed_(); return { kind: 'caps', name: 'Capstones', y: height(...p), size: h, r: R * 1.6, h, mesh: () => capMesh(p[0], p[1], R, h, height, { seed: s, ...look }) } },
+  }
+  // One or two kinds to a world, so a world is known by them: the first framed by the view, the others a walk away.
+  const T0 = { mesas: { arch: 3, caps: 3, spires: 1 }, dunes: { arch: 2, caps: 2, ring: 2 }, flows: { columns: 4, spires: 2, ring: 1 }, pillars: { columns: 4, arch: 1 }, karst: { spires: 2, arch: 3 }, craters: { ring: 3, spires: 2, caps: 1 }, floes: { spires: 3, ring: 2, columns: 1 }, isles: { arch: 2, caps: 2, columns: 2, spires: 1 }, skyisles: { ring: 3, spires: 2, arch: 1 } }[climate.form] ?? { arch: 1.5, spires: 1.5, columns: 1.5, ring: 1.2, caps: 1.5 }, kinds = [r.weighted(T0), r.weighted(T0)]
+  for (let n = 0, want = r.int(1, 3); n < want; n++) { const p = spot(58 + n * 55, 170 + n * 80, n ? 1.7 : 0.4, (x, z) => far(x, z, 65) && height(x, z) > (kinds[n % 2] === 'arch' && !land.sky ? -6 : low)), m = p && GREAT[kinds[n % 2]](p); if (m) marks.push({ x: p[0], z: p[1], ...m }) }
+  if (isles) for (let i = 0, n = r.int(3, 7); i < n; i++) { const p = spot(i ? 120 : 95, 420, i < 3 ? 0.5 : 2.6, (x, z) => islands.every(q => Math.hypot(q.x - x, q.z - z) > q.r + 34)); if (!p) continue
+    const R = r.range(9, 30) * (i ? 1 : 1.3), d = Math.hypot(p[0] - first.x, p[1] - first.z), y = Math.max(height(...p) + R * 1.7 + 8, first.y + d * r.range(0.16, 0.36) + R * 0.5), s = r.int(1, 9999), m = { kind: 'isle', name: 'Floating island', x: p[0], z: p[1], y, r: R, size: R * 1.4 }; let built; m.mesh = () => built ??= isleMesh(p[0], y, p[1], R, { seed: s, ...look }); marks.push(m); islands.push(m) }
   for (const p of land.pits) marks.push({ kind: p.kind, name: p.kind === 'crater' ? 'Crater' : 'Sinkhole', x: p.x, z: p.z, y: height(p.x, p.z), r: p.r, size: p.r * 0.4 })
   land.lakes.slice().sort((a, b) => b.area - a.area).slice(0, 2).forEach(l => marks.push({ kind: 'lake', name: climate.liquid.name, x: l.x, z: l.z, y: l.level, size: 6, r: Math.sqrt(l.area / Math.PI) }))
 
   // ---------------------------------------------------------------- trails: the easiest way from the arrival to what you see
   const trails = [], step = Math.max(2, Math.round(8 / cell)), T = Math.floor((N - 1) / step) + 1
   function walk(ax, az, bx, bz) {
-    const n = (x, z) => clamp(Math.round((z + half) / cell / step), 0, T - 1) * T + clamp(Math.round((x + half) / cell / step), 0, T - 1), from = n(ax, az), to = n(bx, bz), cost = new Float32Array(T * T).fill(1e9), back = new Int32Array(T * T).fill(-1), gone = new Uint8Array(T * T), open = [[0, from]]; cost[from] = 0
+    const n = (x, z) => clamp(Math.round((z + half) / cell / step), 0, T - 1) * T + clamp(Math.round((x + half) / cell / step), 0, T - 1), from = n(ax, az), to = n(bx, bz), cost = new Float32Array(T * T).fill(1e9), back = new Int32Array(T * T).fill(-1), gone = new Uint8Array(T * T), open = new Heap(); open.push(0, from); cost[from] = 0
     const hAt = k => H[Math.floor(k / T) * step * N + (k % T) * step], deep = k => { const q = Math.floor(k / T) * step * N + (k % T) * step; return land.level[q] > H[q] ? land.level[q] - H[q] : 0 }, d = step * cell
-    while (open.length) {
-      let b = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[b][0]) b = i; const k = open[b][1]; open[b] = open[open.length - 1]; open.pop(); if (k === to) break; if (gone[k]) continue; gone[k] = 1; const i = k % T, j = (k - i) / T
-      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v) continue; const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= T || J >= T) continue; const q = J * T + I; if (gone[q]) continue; const L = d * Math.hypot(u, v), s = Math.abs(hAt(q) - hAt(k)) / L, c = cost[k] + L * (1 + 16 * s * s + (s > 0.7 ? 30 : 0) + (deep(q) > 0 ? 9 + deep(q) * 14 : 0) - 0.55 * Math.min(1, land.trail[J * step * N + I * step])) ; if (c < cost[q]) { cost[q] = c; back[q] = k; open.push([c + Math.hypot(I - to % T, J - Math.floor(to / T)) * d * 0.45, q]) } }
+    while (open.size) {
+      const k = open.pop(); if (k === to) break; if (gone[k]) continue; gone[k] = 1; const i = k % T, j = (k - i) / T
+      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v) continue; const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= T || J >= T) continue; const q = J * T + I; if (gone[q]) continue; const L = d * Math.hypot(u, v), s = Math.abs(hAt(q) - hAt(k)) / L, c = cost[k] + L * (1 + 16 * s * s + (s > 0.7 ? 30 : 0) + (deep(q) > 0 ? 9 + deep(q) * 14 : 0) - 0.55 * Math.min(1, land.trail[J * step * N + I * step])) ; if (c < cost[q]) { cost[q] = c; back[q] = k; open.push(c + Math.hypot(I - to % T, J - Math.floor(to / T)) * d * 0.45, q) } }
     }
     const line = []; for (let k = to; k >= 0; k = back[k]) line.push({ x: land.at(k % T * step), z: land.at(Math.floor(k / T) * step) }); if (line.length < 3) return null; line.reverse(); line[0] = { x: ax, z: az }
     for (let n = 0; n < 5; n++) for (let i = 1; i < line.length - 1; i++) { line[i].x += (line[i - 1].x + line[i + 1].x - 2 * line[i].x) * 0.3; line[i].z += (line[i - 1].z + line[i + 1].z - 2 * line[i].z) * 0.3 }
@@ -82,7 +88,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   for (const m of marks.filter(m => m.kind !== 'isle').sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z)).slice(0, 4)) if (land.inside(m.x, m.z) && Math.hypot(m.x, m.z) < half * 0.85) walk(first.x, first.z, m.x, m.z)
   land.slopes()
 
-  const spawn = { ...first, y: height(first.x, first.z) }, cast = castSpecies(w, climate, seed, { variety }), clearings = [{ x: spawn.x + Math.cos(spawn.yaw) * 7, z: spawn.z + Math.sin(spawn.yaw) * 7, r: 17 }, ...marks.filter(m => m.kind === 'spires').map(m => ({ x: m.x, z: m.z, r: m.r * 1.6 }))]
+  const spawn = { ...first, y: height(first.x, first.z) }, cast = castSpecies(w, climate, seed, { variety }), clearings = [{ x: spawn.x + Math.cos(spawn.yaw) * 7, z: spawn.z + Math.sin(spawn.yaw) * 7, r: 17 }, ...marks.filter(m => ['spires', 'columns', 'caps', 'ring'].includes(m.kind)).map(m => ({ x: m.x, z: m.z, r: m.r * 1.5 }))]
   const life = createLife({ land, height, slope, moisture, shoreAt, species: cast.list, lush: climate.lush, seed, clearings, islands })
   // The oldest tree of all, and the greatest stone: the same kinds as the rest, many times the size, beside the way.
   const elders = []
@@ -132,12 +138,14 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   }
   function waterOf(x0, z0, span, G, b, s, Q) {
     const q = Q / 2, n = q + 1, t = span / q, level = new Float32Array(n * n), depth = new Float32Array(n * n), flow = new Float32Array(n * n * 2); let any = false
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * t, z = z0 + j * t, l = land.water(x, z), h = G[(j * 2 + 1) * b + i * 2 + 1]; level[k] = l === null ? NaN : l; depth[k] = l === null ? -9 : l - h; if (depth[k] > -0.3) any = true; if (land.inside(x, z)) { const c = land.idx(x, z); flow[k * 2] = land.flow[c * 2]; flow[k * 2 + 1] = land.flow[c * 2 + 1] } }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * t, z = z0 + j * t, l = land.water(x, z), h = G[(j * 2 + 1) * b + i * 2 + 1]; level[k] = l === null ? NaN : l; depth[k] = l === null ? -9 : l - h; if (depth[k] > -0.1) any = true; if (land.inside(x, z)) { const c = land.idx(x, z); flow[k * 2] = land.flow[c * 2]; flow[k * 2 + 1] = land.flow[c * 2 + 1] } }
     return any ? { quads: q, level, depth, flow } : null
   }
 
+  // A name to call it by.
+  const syl = ['ae', 'or', 'ith', 'va', 'lu', 'ka', 'en', 'os', 'my', 'ta', 'ri', 'no', 'sha', 'el', 'du', 'zi', 'mar', 'qua', 'th', 'ul'], nr = new Rng('name:' + seed), name = Array.from({ length: nr.int(2, 3) }, () => nr.pick(syl)).join('').replace(/^./, c => c.toUpperCase()).replace(/(.)\1\1/g, '$1$1') + nr.pick(['', '', ' Minor', ' Prime', ' II', ' IV', 's Rest'])
   return {
-    seed, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
+    seed, name, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
     species: cast.list, tag: cast.tag, landmarks: marks, islands, elders, trails, rivers: land.rivers, lakes: land.lakes, spawn, view: vantage, instances, chunk, layers: LAYERS,
     /** For rootNetwork and colliders: big stones near a place. */ rocks: [],
   }
@@ -166,6 +174,6 @@ export function stitch(c, beside, position, normal) {
 export function waterMesh(c) {
   const w = c.water; if (!w) return null; const n = w.quads + 1, s = c.size / w.quads, at = new Int32Array(n * n).fill(-1), position = [], data = [], index = []
   const add = (k, y) => { if (at[k] < 0) { at[k] = position.length / 3; const i = k % n, j = (k - i) / n; position.push(c.x0 + i * s, Number.isNaN(w.level[k]) ? y : w.level[k], c.z0 + j * s); data.push(Math.max(-0.5, w.depth[k]), w.flow[k * 2], w.flow[k * 2 + 1]) } return at[k] }
-  for (let j = 0; j < w.quads; j++) for (let i = 0; i < w.quads; i++) { const q = [j * n + i, j * n + i + 1, (j + 1) * n + i, (j + 1) * n + i + 1]; if (!q.some(k => w.depth[k] > 0)) continue; const l = q.map(k => w.level[k]).filter(v => !Number.isNaN(v)), y = Math.min(...l), [a, b, d, e] = q.map(k => add(k, y)); index.push(a, d, b, b, d, e) }
+  for (let j = 0; j < w.quads; j++) for (let i = 0; i < w.quads; i++) { const q = [j * n + i, j * n + i + 1, (j + 1) * n + i, (j + 1) * n + i + 1]; if (!q.some(k => w.depth[k] > -0.5)) continue; const l = q.map(k => w.level[k]).filter(v => !Number.isNaN(v)), y = Math.min(...l), [a, b, d, e] = q.map(k => add(k, y)); index.push(a, d, b, b, d, e) }
   return index.length ? { position: new Float32Array(position), data: new Float32Array(data), index: new Uint32Array(index), triangles: index.length / 3 } : null
 }

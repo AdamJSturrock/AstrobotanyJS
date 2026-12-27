@@ -20,14 +20,14 @@ class Shell {
 
 /** A stone arch from foot to foot, in world coordinates. a, b: [x, y, z]; h: how high its middle stands over them. */
 export function archMesh(a, b, h, thick, { seed = 1, green = 0.5, snow = 0, crack = 0 } = {}) {
-  const m = new Shell(), rings = 60, sides = 22, r = new Rng('arch:' + seed), o = r.range(0, 90), dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, bow = L * r.range(-0.14, 0.14), peak = r.range(0.4, 0.6)
+  const m = new Shell(), rings = 84, sides = 26, r = new Rng('arch:' + seed), o = r.range(0, 90), dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, bow = L * r.range(-0.14, 0.14), peak = r.range(0.4, 0.6)
   for (let j = 0; j <= rings; j++) {
     const t = j / rings, w = t < peak ? t / peak * 0.5 : 0.5 + (t - peak) / (1 - peak) * 0.5, up = Math.sin(w * Math.PI) ** 0.62, side = bow * Math.sin(t * Math.PI), x = a[0] + dx * t + ax * side, z = a[2] + dz * t + az * side, y = mix(a[1], b[1], t) + h * up - thick * 0.8 * (1 - up)
     // Direction of the arch there, so its rings stand across it.
     const s = (w < 0.5 ? 1 : -1) * Math.min(4, h / L * Math.PI * 0.62 * Math.abs(Math.cos(w * Math.PI)) / Math.max(0.08, Math.sin(w * Math.PI) ** 0.38)), l = Math.hypot(1, s), tx = dx / L / l, tz = dz / L / l, ty = s / l, R = thick * mix(1.75, 0.78, up ** 1.5) * (1 + 0.24 * fbm(t * 5, o, 0, 3))
     for (let i = 0; i <= sides; i++) {
       const q = i / sides * TAU, c = Math.cos(q), n = Math.sin(q), X = ax * c + -tx * ty * n, Y = n * (1 - ty * ty) ** 0.5, Z = az * c + -tz * ty * n, l2 = Math.hypot(X, Y, Z) || 1
-      const px = x + X / l2 * R, py = y + Y / l2 * R, pz = z + Z / l2 * R, bump = 1 + 0.34 * fbm(px / 9 + o, py / 7, pz / 9, 4) + 0.1 * Math.sin(py * 1.5 + 3 * fbm(px / 14, py / 14, pz / 14 + o, 2)), k = R * bump, on = smooth(0.35, 0.8, Y / l2) * smooth(0.55, 0.95, up)
+      const px = x + X / l2 * R, py = y + Y / l2 * R, pz = z + Z / l2 * R, hard = fbm(3, (py + 2.5 * fbm(px / 15, py / 15, pz / 15 + o, 2)) / 3.4 + o, 0, 3), bump = 1 + 0.42 * fbm(px / 11 + o, py / 8, pz / 11, 5) + 0.2 * smooth(-0.12, 0.12, hard) - 0.1, k = R * bump, on = smooth(0.35, 0.8, Y / l2) * smooth(0.55, 0.95, up)
       m.add(x + X / l2 * k * 1.12, y + Y / l2 * k, z + Z / l2 * k * 1.12, [1, on * green, 0, on * snow], [0, 0, crack * smooth(0.5, 0.1, up), mix(0.55, 1, smooth(-0.9, 0.3, Y / l2))])
     }
   }
@@ -54,6 +54,36 @@ export function spireMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.3,
   for (let k = 0; k < n; k++) {
     const m = new Shell(), rings = 26, sides = 14, a = k ? r.range(0, TAU) : 0, d = k ? R * r.range(0.55, 1.15) : 0, cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, h = H * (k ? r.range(0.3, 0.72) : 1), w = R * (k ? r.range(0.2, 0.34) : 0.42), o = r.range(0, 90), lx = r.range(-0.1, 0.1) * h, lz = r.range(-0.1, 0.1) * h, y0 = ground(cx, cz) - w * 0.7
     for (let j = 0; j <= rings; j++) { const t = j / rings, y = y0 + h * t; for (let i = 0; i <= sides; i++) { const q = i / sides * TAU, c = Math.cos(q), s = Math.sin(q), wide = w * ((1 - t) ** 0.62 * 0.82 + 0.5 * Math.exp(-t * 9) + 0.02) * (1 + 0.34 * fbm(c * 1.3 + o, y / 11, s * 1.3, 4) + 0.12 * fbm(o, y / 2.6, 0, 2)); m.add(cx + lx * t * t + c * wide, y, cz + lz * t * t + s * wide, [1, green * Math.exp(-t * 7), 0, snow * smooth(0.5, 1, t)], [0, 0, crack * Math.exp(-t * 5), mix(0.6, 1, smooth(0, 0.3, t))]) } }
+    m.skin(rings, sides); for (let q = 0; q < m.i.length; q += 3) [m.i[q + 1], m.i[q + 2]] = [m.i[q + 2], m.i[q + 1]]; parts.push(m.done(sides))
+  }
+  return joinMeshes(parts)
+}
+/** Columns of cooled lava, six sided and broken off at different heights, tallest in the middle. */
+export function columnMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.3, crack = 0 } = {}) {
+  const r = new Rng('columns:' + seed), m = new Shell(), w = Math.max(1.1, R / 9), n = Math.ceil(R / w / 1.6), o = r.range(0, 90), lean = [r.range(-0.12, 0.12), r.range(-0.12, 0.12)]
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    const cx = (i + (j & 1) * 0.5) * w * 1.74, cz = j * w * 1.51, d = Math.hypot(cx, cz) / R + 0.22 * fbm(cx / R * 1.7 + o, 0, cz / R * 1.7, 3); if (d > 1) continue
+    // Broken in steps, so you see stairs and landings rather than a cone.
+    const h = H * (1 - d) ** 0.75 * (0.8 + 0.5 * fbm(cx / R * 2.6, o, cz / R * 2.6, 2)) + r.range(0, w * 0.9), y0 = Math.min(ground(x + cx, z + cz), ground(x + cx * 0.9, z + cz * 0.9)) - 2, a0 = 0.5236, y1 = y0 + 2 + Math.max(w * 0.5, h), dim = 0.75 + 0.25 * r.next(), at = k => { const q = a0 + k * TAU / 6; return [Math.cos(q) * w, Math.sin(q) * w] }, off = y => [x + cx + lean[0] * (y - y0), z + cz + lean[1] * (y - y0)]
+    for (let k = 0; k < 6; k++) { const [a, b] = at(k), [c, e] = at(k + 1), [bx, bz] = off(y0), [tx, tz] = off(y1), g = [1, 0, 0, 0], low = [0, 0, crack, 0.5 * dim], top = [0, 0, crack * 0.2, dim], p = m.add(bx + a, y0, bz + b, g, low), q = m.add(bx + c, y0, bz + e, g, low), s = m.add(tx + a, y1, tz + b, g, top), t = m.add(tx + c, y1, tz + e, g, top); m.i.push(p, s, q, q, s, t) }
+    const [tx, tz] = off(y1), on = green * smooth(0.45, 0.1, h / H), c = m.add(tx, y1 + w * 0.08, tz, [1 - on, on, 0, snow], [0, 0, 0, dim]), rim = Array.from({ length: 7 }, (_, k) => { const [a, b] = at(k); return m.add(tx + a, y1, tz + b, [1 - on, on, 0, snow], [0, 0, 0, dim]) }); for (let k = 0; k < 6; k++) m.i.push(c, rim[k + 1], rim[k])
+  }
+  return m.done(0)
+}
+/** A ring of stone standing half sunk in the ground, broken on one side. */
+export function ringMesh(x, y, z, R, thick, yaw, { seed = 1, snow = 0, green = 0.4, crack = 0 } = {}) {
+  const m = new Shell(), r = new Rng('ring:' + seed), rings = 96, sides = 20, o = r.range(0, 90), gap = r.range(0.12, 0.3), from = r.range(0.2, 0.9), c = Math.cos(yaw), s = Math.sin(yaw), cy = y + R * r.range(0.25, 0.6)
+  for (let j = 0; j <= rings; j++) { const t = j / rings, a = from + gap / 2 + t * (TAU - gap), end = Math.min(1, Math.min(t, 1 - t) * 14) ** 0.5, w = thick * (0.45 + 0.55 * end) * (1 + 0.2 * fbm(t * 9, o, 0, 3)), X = Math.cos(a), Y = Math.sin(a)
+    for (let i = 0; i <= sides; i++) { const q = i / sides * TAU, u = Math.cos(q), v = Math.sin(q), sq = 1 / Math.max(Math.abs(u), Math.abs(v)) ** 0.55, k = w * sq * (1 + 0.24 * fbm(X * 4 + u + o, Y * 4, v * 1.4, 4)), l = (R + u * k) * X, h = (R + u * k) * Y, d = v * k * 0.9, up = u * Y; m.add(x + c * l - s * d, cy + h, z + s * l + c * d, [1, green * smooth(0.4, 0.85, up), 0, snow * smooth(0.4, 0.9, up)], [0, 0, crack * 0.6, mix(0.6, 1, smooth(-0.8, 0.4, up))]) } }
+  m.skin(rings, sides); return m.done(sides)
+}
+/** Rocks the wind has cut thin at the foot: wide caps on narrow necks. */
+export function capMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.6, crack = 0 } = {}) {
+  const r = new Rng('caps:' + seed), parts = [], n = r.int(2, 5)
+  for (let k = 0; k < n; k++) {
+    const m = new Shell(), rings = 34, sides = 24, a = r.range(0, TAU), d = k ? R * r.range(1.1, 2.1) : 0, f = k ? r.range(0.35, 0.75) : 1, cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, h = H * f, w = R * f, o = r.range(0, 90), y0 = ground(cx, cz) - 1.5, neck = r.range(0.2, 0.3), cap = r.range(0.62, 0.74)
+    for (let j = 0; j <= rings; j++) { const t = j / rings, y = y0 + h * (t < 0.94 ? t : 0.94 + (t - 0.94) * 0.55), wide = t < cap ? mix(neck + 0.3 * Math.exp(-t * 7), 0.98, smooth(cap - 0.2, cap, t) ** 1.6) : Math.sqrt(Math.max(0, 1 - ((t - cap) / (1 - cap)) ** 2.6)), on = smooth(cap + 0.06, 0.97, t)
+      for (let i = 0; i <= sides; i++) { const q = i / sides * TAU, u = Math.cos(q), v = Math.sin(q), b = w * wide * (1 + 0.3 * fbm(u * 1.5 + o, y / (h * 0.3), v * 1.5, 4) + 0.13 * smooth(-0.1, 0.1, fbm(o, y / (h * 0.09), 0, 2))); m.add(cx + u * b, y, cz + v * b, [1 - on * green, on * green, 0, on * snow], [0, 0, crack * Math.exp(-t * 4), t < cap ? mix(1, 0.5, smooth(cap - 0.35, cap, t)) : 1]) } }
     m.skin(rings, sides); for (let q = 0; q < m.i.length; q += 3) [m.i[q + 1], m.i[q + 2]] = [m.i[q + 2], m.i[q + 1]]; parts.push(m.done(sides))
   }
   return joinMeshes(parts)

@@ -29,7 +29,7 @@ function skyisles(x, z, s) {
 }
 
 /** A small heap for the flood: the lowest cell comes out first. */
-class Heap {
+export class Heap {
   constructor() { this.k = []; this.v = [] }
   push(k, v) { const K = this.k, V = this.v; let i = K.length; K.push(k); V.push(v); while (i) { const p = i - 1 >> 1; if (K[p] <= k) break; K[i] = K[p]; V[i] = V[p]; i = p } K[i] = k; V[i] = v }
   pop() { const K = this.k, V = this.v, top = V[0], k = K.pop(), v = V.pop(), n = K.length; if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= k) break; K[i] = K[c]; V[i] = V[c]; i = c } K[i] = k; V[i] = v } return top }
@@ -84,22 +84,28 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     const pool = (seed, top) => { const list = [seed], seen = new Set(list); for (let q = 0; q < list.length && list.length < M * 0.12; q++) { const c = list[q]; for (const d of [1, -1, N, -N]) { const e = c + d; if (e >= 0 && e < M && !seen.has(e) && H[e] < top && !wet[e]) { seen.add(e); list.push(e) } } } return list }
     const keep = (list, top) => { for (const c of list) { wet[c] = 2; level[c] = top } let x = 0, z = 0; for (const c of list) { x += at(c % N); z += at(Math.floor(c / N)) } lakes.push({ x: x / list.length, z: z / list.length, level: top, area: list.length * cell * cell }) }
     for (const s of sinks) { const top = Math.min(H[s] + mix(1.5, 6, climate.rain) * r.range(0.7, 1.2), brim[s] - 0.3), list = pool(s, top); if (list.length * cell * cell > 90) keep(list, top) }
-    for (let k = 0; k < M; k++) if (!wet[k] && f.full[k] - H[k] > 0.9) { const list = pool(k, f.full[k] - 0.05); if (list.length * cell * cell > 260 && climate.rain > 0.2) keep(list, f.full[k] - 0.05); else for (const c of list) H[c] = Math.max(H[c], f.full[c] - 0.02) }
+    for (let k = 0; k < M; k++) if (!wet[k] && f.full[k] - H[k] > 0.9) {
+      // One hollow: the cells round this one that lie under their own way out.
+      const list = [k], seen = new Set(list); let top = f.full[k]; for (let q = 0; q < list.length; q++) for (const d of [1, -1, N, -N]) { const e = list[q] + d; if (e >= 0 && e < M && !seen.has(e) && !wet[e] && f.full[e] - H[e] > 0.03) { seen.add(e); list.push(e); top = Math.min(top, f.full[e]) } }
+      if (list.length * cell * cell > 260 && climate.rain > 0.2) keep(list.filter(c => H[c] < top), top); for (const c of list) if (!wet[c]) H[c] = Math.max(H[c], f.full[c] - 0.02)
+    }
     // Rain runs down the way the flood came up.
     if (climate.rain < 0.15) return
     const sum = new Float32Array(M).fill(1); for (let q = f.order.length - 1; q >= 0; q--) { const k = f.order[q]; if (f.to[k] >= 0) sum[f.to[k]] += sum[k] }
-    const need = M * mix(0.05, 0.016, climate.rain), used = new Uint8Array(M), heads = []
+    const need = M * mix(0.05, 0.016, climate.rain), used = new Uint8Array(M), joined = new Map(), heads = []
     for (let k = 0; k < M; k++) if (sum[k] >= need) { let head = true; const i = k % N, j = (k - i) / N; for (const [a, b] of ring) { const I = i + a, J = j + b; if (I >= 0 && J >= 0 && I < N && J < N && f.to[J * N + I] === k && sum[J * N + I] >= need) head = false } if (head) heads.push(k) }
     heads.sort((a, b) => f.full[b] - f.full[a] || a - b)
     for (const h of heads) {
-      const line = []; for (let k = h; k >= 0; k = f.to[k]) { line.push({ x: at(k % N), z: at(Math.floor(k / N)), y: Math.max(H[k], 0), q: sum[k], lake: wet[k] }); if (used[k] || wet[k] === 1) break; used[k] = 1 }
+      const line = []; for (let k = h; k >= 0; k = f.to[k]) { line.push({ k, x: at(k % N), z: at(Math.floor(k / N)), y: Math.max(H[k], 0), q: sum[k], lake: wet[k] }); if (used[k] || wet[k] === 1) break; used[k] = 1 }
       if (line.length < 7) continue
       // Grid steps become a line that winds.
       for (let n = 0; n < 14; n++) for (let i = 1; i < line.length - 1; i++) { line[i].x += (line[i - 1].x + line[i + 1].x - 2 * line[i].x) * 0.25; line[i].z += (line[i - 1].z + line[i + 1].z - 2 * line[i].z) * 0.25 }
       for (let i = 2; i < line.length - 2; i++) { const a = 9 * smooth(0, 6, i) * smooth(0, 6, line.length - 1 - i); line[i].mx = a * noise2(line[i].x / 46, line[i].z / 46, S + 60); line[i].mz = a * noise2(line[i].x / 46, line[i].z / 46, S + 61) } for (const p of line) { p.x += p.mx ?? 0; p.z += p.mz ?? 0 }
       let y = Infinity; for (const p of line) { p.w = 1.5 + 9.5 * Math.sqrt(p.q / M) * 2.1; y = p.level = p.lake === 2 ? Math.min(y, level[idx(p.x, p.z)] || p.y) : Math.min(y - 0.002, p.y - 0.5) }
       for (let n = 0; n < 6; n++) for (let i = line.length - 2; i > 0; i--) line[i].level = Math.min(line[i - 1].level, (line[i - 1].level + line[i].level * 2 + line[i + 1].level) / 4)
-      if (sea) for (const p of line) p.level = Math.max(p.level, 0); rivers.push(line)
+      // Where it meets a river already laid, it comes down to that river's surface over its last stretch.
+      const end = line.length - 1, meet = joined.get(line[end].k); if (meet !== undefined) for (let i = Math.max(0, end - 12); i <= end; i++) line[i].level = mix(line[i].level, Math.min(line[i].level, meet), smooth(end - 12, end, i))
+      if (sea) for (const p of line) p.level = Math.max(p.level, 0); for (const p of line) if (!joined.has(p.k)) joined.set(p.k, p.level); rivers.push(line)
     }
     carve()
   }

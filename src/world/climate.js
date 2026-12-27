@@ -63,7 +63,7 @@ export function climateOf(w, seed = 1) {
   const colours = {
     rock: dark ? o(0.27, 0.018, rockHue) : o(clamp(mix(bL, 0.45, 0.6), 0.3, 0.56), clamp(bC * 1.15, 0.02, 0.085), rockHue), rock2: dark ? o(0.19, 0.03, rockHue + 30) : o(clamp(bL * 0.72, 0.24, 0.4), clamp(bC * 1.6, 0.03, 0.11), rockHue - 16),
     soil: dark ? o(0.22, 0.02, bH) : o(clamp(bL * 0.8, 0.26, 0.42), clamp(bC * 1.2, 0.025, 0.075), bH - 6), sand: dark ? o(0.3, 0.02, bH + 20) : o(clamp(bL * 1.35, 0.6, 0.8), clamp(bC * 0.95, 0.025, 0.08), bH + 12),
-    green: o(clamp(leaf[0] * 0.98, 0.3, 0.52), clamp(leaf[1] * 0.85, 0.04, 0.11), leaf[2] + r.range(-8, 8)), green2: o(clamp(leaf[0] * 1.3, 0.42, 0.68), clamp(leaf[1] * 0.95, 0.05, 0.12), leaf[2] + r.range(16, 34) * r.sign()),
+    green: o(clamp(leaf[0] * 1.08, 0.36, 0.54), clamp(leaf[1], 0.065, 0.12), leaf[2] + r.range(-8, 8)), green2: o(clamp(leaf[0] * 1.42, 0.5, 0.7), clamp(leaf[1] * 1.1, 0.08, 0.135), leaf[2] + r.range(18, 38) * r.sign()),
     snow: S === 'ice' || T > 240 ? '#eef6fb' : o(0.9, 0.03, sH), glow: w.palettes[0].glow, crack: S === 'lava' ? (w.stuff?.lava ?? '#ff5a14') : w.palettes[0].glow,
   }
   let liquid = null
