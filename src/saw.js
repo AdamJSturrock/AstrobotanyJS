@@ -4,6 +4,7 @@
 //
 // The idea of a saw with a height, an angle and regrowth is from ProcThreeTree (MIT, see THIRD_PARTY.md), src/saw.js, which cuts
 // its own rings of a trunk; this one works on triangles, so it can cut a coral, a jelly or a net.
+import { FAMILIES } from './families/registry.js'
 import { ROLE, rootless } from './motion.js'
 import { Rng } from './core/rng.js'
 import { clamp, cross, dot, mix, norm, rotate, smooth, TAU } from './core/math.js'
@@ -134,6 +135,7 @@ function settings(d, o) {
  * the saw misses comes back as it was.
  */
 export function sawPlant(d, options = {}) {
+  if (FAMILIES.get(d.genome?.family)?.habitat === 'larder') return d // a fruit has no stem to saw: its own knife is sliceFruit()
   const o = settings(d, options); if (!d.count || !d.rise || o.height >= d.max[1]) return d
   const { position: P, index: I } = d, map = survey(d), { at, of, all } = map, n = d.count, big = max(d.max[1], d.max[0] - d.min[0], d.max[2] - d.min[2]), free = rootless(d.genome?.genes ?? {}) || d.min[1] > d.max[1] * 0.05
   // The cut is a plane through the middle of what stands at that height, eased level far out so a slant never saws the ground.
