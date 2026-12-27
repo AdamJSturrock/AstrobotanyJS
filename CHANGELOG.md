@@ -8,9 +8,12 @@ The first release.
 
 ### What it has
 
-- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) and specimens of alien elements (25).
+- **Seeds become their plants**: the first shoot is already the real plant, folded small, and it uncoils, opens and colours in one growth. Nothing is swapped at the end.
+- **Deep time and bone**: 28 alien answers to Earth's lost plants, and 23 plants of living bone, horn and gristle.
+- **Shells**: 25 sea shells with lit mouths and patterns that grow along the lip.
+- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) specimens of alien elements (25), deep time (28), bone (23) and shells (25).
 - **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
-- **Alien elements**: a periodic table of 96, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
+- **Alien elements**: a periodic table of 128 with 32 exotic matters, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
 - **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
 - **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
 - **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
