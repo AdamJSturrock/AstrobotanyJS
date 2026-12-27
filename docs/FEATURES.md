@@ -54,6 +54,10 @@ scene.add(createPlant(twinOf('English oak').genome))
 
 25 sea shells grow the way real ones do, along a spiral, with patterns laid down at the lip. `shellScatter` and `tideLine` make light ones for a beach.
 
+<p align="center"><img src="media/shells-variety.jpg" alt="Fifteen kinds of shell, eight seeds of each, no two of a kind the same shape"></p>
+
+Each kind grows in 6 to 8 ways: tall, squat, uncoiled, in pairs, in colonies, carrying young, sawn open or worn by the sea. The `habit` dial picks one, and `stuff` picks chalk, pearl, metal or glass.
+
 ## Rocks and minerals
 
 <p align="center"><img src="media/rocks.jpg" alt="All 37 kinds of alien stone, one picture each"></p>
@@ -102,7 +106,7 @@ Details: [Matter](MATTER.md).
 
 <p align="center"><img src="media/elements.jpg" alt="The alien periodic table: glowing elements in 16 columns"></p>
 
-A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone.
+A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone. In the Studio: Look, then Element.
 
 <p align="center"><img src="media/exotic-matter.jpg" alt="The 32 exotic matters, among them dark matter, a time crystal, solid light and a wormhole thread"></p>
  [Try it](https://adamjsturrock.github.io/AstrobotanyJS/elements/). Details: [API](API.md#elements).
@@ -111,7 +115,21 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/leaves.jpg" alt="A tree wearing leaves from the library, with its fallen leaves around it at night"></p>
 
-300 leaves, most of them alien, and any plant with leaves can wear any of them: `leaf: 'moonstera'`. Litter is made from a plant's own leaves, with seamless textures to download. [Open the book](https://adamjsturrock.github.io/AstrobotanyJS/leaves/). Details: [API](API.md#leaves).
+300 leaves, most of them alien, and any plant with leaves can wear any of them: `leaf: 'moonstera'`. Litter is made from a plant's own leaves, with seamless textures to download. Leaves can also fold at night and curl when touched. [Open the book](https://adamjsturrock.github.io/AstrobotanyJS/leaves/). Details: [API](API.md#leaves).
+
+## Fine surfaces
+
+<p align="center"><img src="media/surfaces.jpg" alt="Alien plants wearing bark, scales and pitted skin with relief"></p>
+
+24 alien surfaces with real bumps and hollows: bark with light in the cracks, lapped armour, velvet, frost feathers. `createPlant(genome, { surface: true })` picks the ones that suit the plant, and textured exports carry them. In the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/): Look, then Surface. Details: [Surfaces](SURFACES.md).
+
+<p align="center"><img src="media/surfaces-night.jpg" alt="The same surfaces at night, with light moving under the skin"></p>
+
+## Second editions
+
+<p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
+
+The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
 
 ## Life
 
