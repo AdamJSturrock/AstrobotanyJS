@@ -1,5 +1,5 @@
 // Second editions: a clutch of eggs that are cracking, and an ear-horn shell with its rooms cut open.
-import { abs, add, ball, blade, blend, blend3, clamp, cos, cross, curve, dim, exp, fbm, flat, floor, frame, frames, FRONT, fuzz, GOLDEN, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ramp, ROLE, rotate, round, shades, sheet, sin, smooth, sqrt, stand, sub, surface, TAU, tilt, vine } from './remake-a-kit.js'
+import { abs, add, ball, blade, blend, blend3, clamp, cos, cross, curve, dim, exp, fbm, flat, floor, frame, frames, FRONT, fuzz, GOLDEN, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ramp, ROLE, rotate, round, shades, sheet, sin, smooth, sqrt, stand, sub, surface, TAU, settle, vine } from './remake-a-kit.js'
 import { cells } from '../core/noise.js'
 
 const UP = [0, 1, 0], ovoid = d => 1 - 0.13 * d[1] - 0.05 * d[1] * d[1]
@@ -58,5 +58,5 @@ export function cochleaspire(ctx, m) {
   // It stands in a tuft of its own feelers.
   { const q = ctx.fork('foot').rng, c = ctx.count(110); fuzz(ctx, m, c, i => { const a = i * GOLDEN, d = R * 0.9 * sqrt((i + 0.5) / c); return { p: flat(a, d, 0), n: norm([cos(a) * 1.1, 0.8, sin(a) * 1.1]), lean: [cos(a) * 0.6, -0.2, sin(a) * 0.6], L: H * 0.12 * q.range(0.6, 1.3) * (0.5 + d / R), r: H * 0.009, c0: band(0.1), c1: band(0.95), light: 0.7, glow } }, { rows: 3, sway: 0.15 }) }
   vine(ctx, m, curve([[0, -H * 0.01, 0], [0, H * 0.3, 0], [0, H * 0.72, 0]], ctx.k(20, 6)), t => R * 0.36 * (1 - 0.88 * t), { ink: (t, a) => bone(clamp(0.2 + 0.3 * cos(a * 8 + t * 30 * s) + 0.2 * t)), sides: 14, stem: true, bind: t => [0.1 * t, 0.3], section: (a, t) => 1 + 0.1 * cos(a * 8 + t * 30 * s) }); m.recordLimb({ nodes: P.filter((_, i) => i % 6 === 0).map((p, i, z) => ({ p, r: bore(i / z.length), t: i / z.length, flex: 0.1 * i / z.length, phase: 0.3 })), depth: 0 })
-  tilt(m, start, FRONT, s * g.lie, [0, 0, 0], [0, R * 1.1 * sin(g.lie), 0], limbs)
+  settle(m, start, FRONT, s * g.lie, -H * 0.012, limbs)
 }
