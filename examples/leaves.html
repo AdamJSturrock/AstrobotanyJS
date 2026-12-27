@@ -20,6 +20,8 @@ button, select { font: inherit; color: inherit; min-height: 44px; border-radius:
 #top { position: absolute; left: 12px; right: 12px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: flex-start; pointer-events: none } #top > * { pointer-events: auto } #title { flex: 1; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 14px #000a; padding-top: 4px } #title b { display: block; font: 600 20px/1.15 Georgia, serif } #title small { font-size: 13px; opacity: .85 }
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#0000, #0009 30%); padding: 18px 0 max(10px, env(safe-area-inset-bottom)) } #bottom .row { padding: 4px 12px } #bottom label { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none } input[type=range] { width: 150px; height: 44px; accent-color: #ffd76a }
 #wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); background: #10151ce6; border-radius: 10px; padding: 10px 16px; display: none }
+#show, .ground #choices { flex-wrap: wrap } .ground #choices label { flex: 1 1 100% } .ground #choices input { flex: 1; width: auto; min-width: 0 }
+@media (max-width: 480px) { #show, .ground #choices { gap: 6px } #show button, .ground #choices button { padding: 0 11px; font-size: 15px } }
 @media (min-width: 900px) { #bottom .row { justify-content: center; flex-wrap: wrap } }
 </style>
 <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
@@ -94,6 +96,7 @@ const LAYERS = {
 }
 const button = (text, on, act, id = text) => { const b = document.createElement('button'); b.textContent = text; b.dataset.id = id; b.setAttribute('aria-pressed', on); b.onclick = act; return b }
 function controls() {
+  $('bottom').classList.toggle('ground', show === 'ground')
   $('show').replaceChildren(...[['leaf', 'In the hand'], ['tree', 'On a tree'], ['ground', 'On the ground']].map(([k, t]) => button(t, show === k, () => { show = k; grow(); controls() }, k)), button('Surprise me', false, surprise), button('Save', false, save))
   if (show === 'ground') { const l = document.createElement('label'), r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.05; r.value = age; r.setAttribute('aria-label', 'Age of the litter'); r.onchange = () => { age = +r.value; grow({ keep: true }) }; l.append('Fresh', r, 'Rotten'); $('choices').replaceChildren(l, button('Wet', wet, () => { wet = !wet; grow({ keep: true }); controls() }), button('Frozen', frost, () => { frost = !frost; grow({ keep: true }); controls() }), button('Textures', false, textures)); $('layers').replaceChildren() }
   else { const [, names, get, set] = LAYERS[layer], now = get(spec); $('choices').replaceChildren(...names.map(n => button(nice(n), n === now, () => { spec = plain(spec); spec.id = 'mine'; if (!spec.name.endsWith(', changed')) spec.name += ', changed'; set(spec, n); grow({ keep: true }); controls() }, n))); $('layers').replaceChildren(...Object.entries(LAYERS).map(([k, v]) => button(v[0], k === layer, () => { layer = k; controls() }, k))) }

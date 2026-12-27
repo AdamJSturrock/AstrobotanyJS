@@ -1,7 +1,7 @@
 // The 22 alchemical families: sound geometry inside their budgets, fruit to pick, a dial that moves the change along, and no plant changed for anyone else.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FAMILIES, genesOf, grow, harvestOf, HABITATS, pose, resolve, tagsOf } from '../src/index.js'
+import { FAMILIES, genesOf, grow, harvestOf, HABITATS, pose, resolve, sawPlant, tagsOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
@@ -38,4 +38,15 @@ test('each has fruit or seed of its own, light of its own, and moves', () => {
 test('every dial a family brings changes the plant, the work first of all', () => {
   const sum = m => [m.count, m.position.reduce((s, x, i) => s + Math.abs(x) * (i % 7 + 1), 0), m.glow.reduce((s, x) => s + x, 0), m.ink.reduce((s, x, i) => s + x * (i % 5 + 1), 0)].join()
   for (const family of IDS) { const f = FAMILIES.get(family), G = genesOf(f), base = resolve({ family, seed: 21 }), at = (k, v) => sum(grow({ ...base, genes: { ...base.genes, [k]: v } }, { detail: 0.1 })); for (const [k, r] of Object.entries(f.genes)) { if (r.length < 4 || r[0] === r[1]) continue; assert.notEqual(at(k, G[k].min), at(k, G[k].max), `${family}.${k} does nothing`) } }
+})
+
+test('sawn at 0.4 nothing floats and nothing sinks (the rule of saw.test.mjs, for all 22)', () => {
+  const loose = [], sunk = []
+  for (const family of IDS) {
+    const d = grow({ family, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue
+    assert.ok(e.position.every(Number.isFinite) && e.normal.every(Number.isFinite), family)
+    if (e.min[1] < d.min[1] - d.height * 0.005) sunk.push(`${family} ${(e.min[1] - d.min[1]).toFixed(3)}`)
+    const was = joins(d), now = joins({ ...e, height: d.height }); if (now.floating > was.floating && now.floatShare > was.floatShare + 0.01) loose.push(`${family} ${now.floating - was.floating}`)
+  }
+  assert.deepEqual({ loose, sunk }, { loose: [], sunk: [] })
 })

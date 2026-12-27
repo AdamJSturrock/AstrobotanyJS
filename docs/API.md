@@ -1239,6 +1239,8 @@ const file = await exportGLB(genome, { features })
 ```js
 addFeature({ id: 'price', name: 'Price', about: 'What a shop asks for it', group: 'game' })
 hook('price', { data: d => ({ coins: Math.round(d.height * 100) }) })
+```
+
 ## Ground and roots
 
 Ground a planet grows for itself: seamless textures from its chemistry, a material that lays them over a terrain, roots that join its plants, and soil that shows where plants stand. Everything but the last three functions is free of three.js. Try it in [examples/ground.html](../examples/ground.html).
@@ -1312,6 +1314,7 @@ The loose things as instances, one draw for each shape and variant.
 
 The network with three levels of detail. `roots.touch(plant | { x, z })` sends light out along the roots; `roots.update()`, once a frame, also starts one at every `touch()` of the shared world and calls `roots.onArrive(event)` as the light gets to each neighbour.
 
+```js
 import { createRoots, groundFor, groundMask, groundMaterial, rootNetwork } from 'astrobotanyjs/three/index'
 const net = rootNetwork(plants, { height, rocks }), mask = groundMask(plants, net), roots = createRoots(net.settle(mask.lift))
 const terrain = new THREE.Mesh(geometry, groundMaterial(groundFor('Red dwarf jungle'), { mask, roots }))
