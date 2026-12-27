@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FAMILIES, genesOf, grow, pose, resolve, tagsOf } from '../src/index.js'
+import { FAMILIES, describe, genesOf, grow, pose, resolve, sawPlant, tagsOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
 import { ROLE } from '../src/motion.js'
 import { inspect } from '../tools/check.mjs'
@@ -44,4 +44,18 @@ test('every dial a family brings changes the plant', () => {
       const at = v => { const m = grow({ ...base, genes: { ...base.genes, [k]: v } }, { detail: 0.2 }); return [m.count, m.position.reduce((s, x, i) => s + Math.abs(x) * (i % 7 + 1), 0), m.glow.reduce((s, x) => s + x, 0), m.ink.reduce((s, x) => s + x, 0)].join() }
       assert.notEqual(at(G[k].low), at(G[k].high), `${family}.${k} does nothing`) }
   }
+})
+
+test('sawn through at 0.4 they stay whole and above ground, and no family key is undefined', () => {
+  const loose = [], sunk = []; for (const family of IDS) {
+    const f = FAMILIES.get(family); for (const k in f) assert.notEqual(f[k], undefined, `${family}.${k}`)
+    const d = grow({ family, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue
+    assert.ok(e.position.every(Number.isFinite), family); if (e.min[1] < d.min[1] - d.height * 0.005) sunk.push(family)
+    const was = joins(d), now = joins({ ...e, height: d.height }); if (now.floating > was.floating && now.floatShare > was.floatShare + 0.01) loose.push(`${family} ${now.floating - was.floating}`)
+  }
+  assert.deepEqual(sunk, []); assert.deepEqual(loose, [])
+})
+
+test('a cook finds them by name', () => {
+  for (const [word, id] of [['cinnamon', 'quillbark'], ['nutmeg', 'macelantern'], ['cloves', 'nailclove'], ['cardamom', 'cardawhip'], ['wasabi', 'wasabiwell'], ['frankincense', 'frankweep'], ['henna', 'hennapalm'], ['liquorice', 'liquoriceknot'], ['aloe vera', 'gelblade']]) assert.equal(describe(word, { count: 1 }).matches[0].family, id, word)
 })
