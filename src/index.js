@@ -25,3 +25,4 @@ export { createLineage, noveltyScore, oddsOf, rarityOf, TIERS, TRAITS as BREED_T
 export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChorus, scaleOf, VOICE_KINDS, voiceOf } from './voice.js'
 export * from './play/index.js'
 export * from './fluids/index.js'
+export * from './magic.js'
