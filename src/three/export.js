@@ -345,7 +345,7 @@ function borrow(rig, from, to) {
  *   - Skeletal rig (rig: true): SkinnedMesh + bone Skeleton (maxBones: 64) + optional Wind clip (windClip: true; stretch: false for rotations only)
  *   - Static (rig: false, animate: false): static rest mesh
  * Materials:
- *   - textures: false (default): vertex colours + material groups
+ *   - textures: false (default, unless the plant wears a fine surface): vertex colours + material groups
  *   - textures: true: automatic UV unwrap + baked PBR PNG textures (BaseColor, Emissive, ORM, optional Normal)
  *   - cards: true, or cardPlant()'s options and { backs }: light stems and textured cards, one alpha-tested material (alphaMode MASK).
  *     triangles is then the number of the cards' (600 by default). Each card gets a back of its own, since most engines turn the facing of
@@ -364,7 +364,7 @@ export async function exportGLB(plant, {
   includeRoots = false,
   windClip = true,
   windStrength = 1,
-  textures = false,
+  textures = !!(plant.genome ?? plant).surface,
   textureSize = 1024,
   normalMap = true,
   colliders = false,

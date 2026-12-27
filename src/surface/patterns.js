@@ -15,6 +15,7 @@ const shoot = (f, u, v, a, len, r, bend = 0, steps = 9) => { const p = [[u, v, r
 
 /**
  * Plates that overlap like tiles on a roof, tips up: the lower plate covers the foot of the one above it.
+ * fy must be even: every other row stands half a plate over.
  * -> fields t (0 foot .. 1 tip of the plate on top), x (-1..1 across it), edge (0 at its rim), id.
  */
 function shingles(f, fx, fy, { long = 1.75, wide = 0.66, point = 2, jitter = 0.35, bend = null } = {}) {
@@ -105,7 +106,7 @@ export const PATTERNS = {
     }), l }
   },
   /** Scales in lapped rows, no two the same size, each with a keel. */
-  shingle(f, { across = 7, rows = 9 } = {}) {
+  shingle(f, { across = 7, rows = 10 } = {}) {
     const wx = f.noise(2), wy = f.noise(2), p = shingles(f, across, rows, { long: 1.8, wide: 0.68, point: 1.7, jitter: 0.75, bend: [wx, wy, 0.06] }), fine = f.noise(60, 20), age = f.fbm(2, 2, 2)
     return { h: f.make(i => 0.16 + p.t[i] ** 1.25 * 0.5 + (1 - Math.abs(p.x[i]) ** 1.5) * 0.2 + ease(0.3, 0, Math.abs(p.x[i])) * 0.09 * ease(0.1, 0.6, p.t[i]) + fine[i] * 0.02 + age[i] * 0.08 - ease(0.035, 0, p.edge[i]) * 0.1), l: f.make(i => ease(0.5, 0.05, p.t[i]) * ease(0.3, 0.75, p.id[i] * 0.6 + 0.4 + age[i])) }
   },

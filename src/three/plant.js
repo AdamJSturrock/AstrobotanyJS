@@ -3,7 +3,8 @@ import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
 import { fineMaterials, plantMaterials } from './material.js'
 import { addFrames, fineFacts } from './surface.js'
-import { dress, suitOf } from '../surface/index.js'
+import { suitOf } from '../surface/choose.js'
+import { dress } from '../surface/dress.js'
 import { attachLenses } from './lens.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */

@@ -23,6 +23,7 @@
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
 - [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet
+- [Fine surfaces](SURFACES.md): bark, scales, velvet, ice and 20 more skins, with light in them
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
 

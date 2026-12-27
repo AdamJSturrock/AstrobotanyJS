@@ -4,7 +4,8 @@
 // src/surface/bake.js runs the same laws on numbers for exports: change both together.
 import * as THREE from 'three/webgpu'
 import { attribute, cross, dFdx, dFdy, dot, float, mix, positionView, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec2, vec3 } from 'three/tsl'
-import { ORGANS, recipeOf, tileKey, tileOf } from '../surface/index.js'
+import { ORGANS } from '../surface/dress.js'
+import { recipeOf, tileKey, tileOf } from '../surface/tile.js'
 
 /** quality: 'full', or 'lite' for phones: no close-up layer, no depth, half the picture reads. Set it before the first plant is dressed.
  *  size: pixels a tile (512, or 256 when lite). now: true draws the pictures at once instead of a few milliseconds later. */
