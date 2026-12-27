@@ -507,6 +507,7 @@ Roots that spread from each plant's own foot, in its girth and colours, over you
 - `terrain`: `(x, z) => height`, or `{ height, rocks: [{ x, z, r, h, y }] }` with rocks as half ellipsoids `r` wide and `h` high.
 - `network.neighbours(plant)`: the plants its roots lead to, `[{ plant, distance }]`, near ones first.
 - `network.pulse(plant)`: light sets out. Returns `{ arrive, events }`, one event per plant reached, `{ type: 'pulse', plant, at: [x, y, z], by, delay }`, `delay` in seconds. `network.on(f)` hears them too.
+- `network.settle(mask.lift)`: raises the roots with soil that `groundMask` lifted. Once, before you make meshes.
 - `network.meshes({ level = 0, chunk = 12 })`: light meshes as typed arrays, one per square of ground, at level 0 (close), 1 or 2 (far).
 
 ### `groundMask(plants, network, { size = 40, centre = [0, 0], res = 512, paths = [] }) -> mask`
@@ -519,7 +520,7 @@ One material for any terrain mesh with normals, by world position (no UVs needed
 
 - `wet: { level, fade }`: below `level` metres the `low` ground lies. `steep: [0.16, 0.36]`: where slopes begin and are full, as 1 minus the normal's y. `patches`: 0 to 1.
 - `parallax`: 1 looks down into the relief close by. For strong devices.
-- `mask` from `groundMask`; `roots` from `createRoots`, so the soil shines with them; `steps: true` lights up under `step(x, z)`.
+- `mask` from `groundMask`; `roots` from `createRoots`, so the soil shines with them; `steps: true` lights up under `step(x, z)`. `relief` (1.4): how strongly the bumps take the light.
 - Knobs to turn later are uniforms in `material.userData.ground`.
 
 `groundFor(planet, { size, seed })` bakes a whole set in one call, on the thread you call it from.
@@ -530,7 +531,7 @@ The network with three levels of detail. `roots.touch(plant | { x, z })` sends l
 
 ```js
 import { createRoots, groundFor, groundMask, groundMaterial, rootNetwork } from 'astrobotanyjs/three/index'
-const net = rootNetwork(plants, { height, rocks }), mask = groundMask(plants, net), roots = createRoots(net)
+const net = rootNetwork(plants, { height, rocks }), mask = groundMask(plants, net), roots = createRoots(net.settle(mask.lift))
 const terrain = new THREE.Mesh(geometry, groundMaterial(groundFor('Red dwarf jungle'), { mask, roots }))
 scene.add(terrain, roots); roots.touch(0)
 ```

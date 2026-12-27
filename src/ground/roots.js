@@ -78,7 +78,7 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
       t.a += clamp(turn, -0.55, 0.55); t.x += Math.cos(t.a) * ds; t.z += Math.sin(t.a) * ds; t.s += ds; t.along += ds
       for (const k of rocks) if (!t.rocks?.get(k)) { const dx = t.x - k.x, dz = t.z - k.z, d = Math.hypot(dx, dz) || 1, lim = k.r + r * 0.7; if (d < lim) { t.x = k.x + dx / d * lim; t.z = k.z + dz / d * lim } }
       const g = ground(t.x, t.z), e = t.s / Math.max(f.r * 2.2, f.girth * 6), hump = t.level ? 0 : Math.max(0, 1 - e) ** 2 * f.girth * 1.6, wave = noise(t.s / (f.girth * 26) + t.ph, 3.3, t.ph) * 0.5 + 0.5, under = over > -1e9 ? 0 : smooth(1 - f.temper.dips * 0.62, 1 - f.temper.dips * 0.62 + 0.16, wave) * smooth(1.2, 2.6, e) + smooth(0.86, 1, t.s / t.L) * 0.9
-      buried = clamp(under); y = Math.max(g, over) + hump + r * mix(0.42, -1.75, buried)
+      buried = clamp(under); y = Math.max(g, over) + hump + r * mix(0.55, -1.75, buried) + (1 - buried) * 0.008
       t.run.push(t.last = put(t.x, y, t.z, r, f.i, t.along, t.last, buried))
       // Forks: thinner, off to one side, never two together.
       if (t.level < (f.height > 1.5 ? 3 : 2) && t.s > f.girth * 7 && u < 0.8 && t.s - (t.fork ?? 0) > t.L * 0.1 && rng.chance(ds / t.L * 7 * f.temper.forks)) { t.fork = t.s; const s = t.flip = -(t.flip ?? rng.sign()); born.push({ f, a: t.a + s * rng.range(0.5, 1), r0: r * rng.range(0.55, 0.75), L: (t.L - t.s) * rng.range(0.45, 0.8), s: 0, along: t.along, level: t.level + 1, last: t.last, run: [t.last], x: t.x, z: t.z, rng: rng.fork('fork' + t.s.toFixed(3)), ph: rng.range(0, 99) }); R[t.last] *= 1.22 }
@@ -111,6 +111,8 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
     on(h) { heard.add(h); return () => heard.delete(h) },
     /** The plant whose foot is nearest, or -1 beyond `within` metres. */
     nearest(x, z, within = Infinity) { let b = -1, bd = within; for (const f of feet) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; b = f.i } } return b },
+    /** Raise every point with ground that rises after the roots were laid, as groundMask's lift does: network.settle(mask.lift). Once, before meshes(). */
+    settle(lift) { const { x, y, z } = net.position; for (let i = 0; i < n; i++) y[i] += lift(x[i], z[i]) * mix(1, 0.4, B[i]); return net },
     meshes: options => rootMeshes(net, options),
   }
   return net
@@ -120,7 +122,7 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
 export const ROOT_LEVELS = [{ sides: 9, skip: 1, thin: 0, far: 0 }, { sides: 6, skip: 2, thin: 0.004, far: 9 }, { sides: 4, skip: 4, thin: 0.012, far: 24 }]
 /**
  * network.meshes({ level = 0, chunk = 12 }) -> [{ centre, radius, position, normal, colour, glow, uv, node, index, triangles }], one per square of `chunk` metres.
- * colour and glow are bytes, square roots of linear light as in plant meshes (alpha: shade, and how much it shines). node: which point of the network a vertex sits on.
+ * colour and glow are bytes, square roots of linear light as in plant meshes (alpha: shade, and how much it shines). node: which point of the network a vertex sits on. uv: once round, and how many times its own girth along.
  */
 export function rootMeshes(net, { level = 0, chunk = 12 } = {}) {
   const { sides, skip, thin } = ROOT_LEVELS[level] ?? ROOT_LEVELS[2], { x, y, z } = net.position, bins = new Map(), pals = net.feet.map(f => { const g = f.genome, p = g?.palette; return paint(typeof p === 'string' ? PALETTES[p] : p ?? PALETTES['Verdigris'], g?.hue ?? 0) }), sq = c => Math.round(255 * Math.sqrt(clamp(c)))
@@ -131,15 +133,15 @@ export function rootMeshes(net, { level = 0, chunk = 12 } = {}) {
     for (let k = 1; k < m - 1; k++) if (skip === 1) pts[k] = pts[k].map((v, a) => v * 0.6 + ([x, y, z][a][nodes[k - 1]] + [x, y, z][a][nodes[k + 1]]) * 0.2)
     let side = null, was = null, prev = -1, prevBin = null, v = 0; const twist = Math.sin(run.seed) * 0.5
     for (let k = 0; k < m; k++) {
-      const i = nodes[k], d = norm(sub(pts[Math.min(m - 1, k + 1)], pts[Math.max(0, k - 1)])); if (k) v += Math.hypot(...sub(pts[k], pts[k - 1]))
+      const i = nodes[k], d = norm(sub(pts[Math.min(m - 1, k + 1)], pts[Math.max(0, k - 1)])); if (k) v += Math.hypot(...sub(pts[k], pts[k - 1])) / (TAU * Math.max(0.004, net.radius[i]))
       side = side ? norm(sub(side, mul(d, side[0] * d[0] + side[1] * d[1] + side[2] * d[2]))) : norm(cross(d, [0, 1, 0])); const up = cross(side, d), tip = k === m - 1 && run.joined < 0
       // Deep stretches cost nothing: a ring is written only where it or a neighbour shows.
       const deep = j => net.buried[nodes[clamp(j, 0, m - 1)]] > 0.93; if (deep(k) && deep(k - 1) && deep(k + 1)) { prev = -1; continue }
       const r = tip ? net.radius[i] * 0.15 : k === 0 && run.level ? net.radius[i] * 0.62 : net.radius[i], along = clamp(net.along[i] / s0), mid = pts[Math.min(m - 1, k)], home = bin(...(k ? [pts[k - 1][0], pts[k - 1][2]] : [mid[0], mid[2]])), into = [bin(mid[0], mid[2])]; if (home !== into[0]) into.unshift(home)
-      const ink = pal.stemAt(0.1 + along * 0.9), glow = smooth(0.45, 1, along) * 0.35 * lit + 0.1, starts = new Map()
+      const ink = pal.stemAt(0.3 + along * 0.7), glow = smooth(0.45, 1, along) * 0.35 * lit + 0.1, starts = new Map()
       for (const b of into) {
         starts.set(b, b.n); for (let a = 0; a <= sides; a++) {
-          const t = a / sides * TAU, w = 1 + (skip < 4 ? 0.075 * Math.sin(3 * t + v / Math.max(r, 0.01) * twist + run.seed) + 0.045 * Math.sin(5 * t - run.seed) : 0), c = Math.cos(t), s = Math.sin(t), nrm = norm(add(mul(side, c), mul(up, s))), q = add(pts[k], mul(nrm, r * w)), shade = 0.42 + 0.58 * smooth(-0.6, 0.7, nrm[1]), ridge = 0.82 + 0.3 * (w - 0.9)
+          const t = a / sides * TAU, w = 1 + (skip < 4 ? 0.085 * Math.sin(3 * t + v * 2.6 * twist + run.seed) + 0.045 * Math.sin(5 * t - run.seed) : 0), c = Math.cos(t), s = Math.sin(t), nrm = norm(add(mul(side, c), mul(up, s))), q = add(pts[k], mul(nrm, r * w)), shade = 0.42 + 0.58 * smooth(-0.6, 0.7, nrm[1]), ridge = 0.82 + 0.3 * (w - 0.9)
           b.P.push(...q); b.N.push(...nrm); b.C.push(sq(ink[0] * ridge), sq(ink[1] * ridge), sq(ink[2] * ridge), Math.round(255 * shade)); b.G.push(sq(pal.glow[0]), sq(pal.glow[1]), sq(pal.glow[2]), Math.round(255 * clamp(glow))); b.U.push(a / sides, v); b.K.push(i); b.n++
         }
       }

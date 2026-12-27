@@ -36,7 +36,7 @@ function pulses(net) {
  * options: mask (from groundMask), roots (from createRoots, so the ground shines with them), wet: { level, fade } (metres: below level the low ground lies),
  * steep [0.16, 0.36] (where slopes begin and are full, 1 - normal.y), patches (0..1, how much of the flat they cover), parallax (0 off, 1 full: for strong devices), steps (light up under footsteps), relief (1).
  */
-export function groundMaterial(set, { mask = null, roots = null, wet = null, steep = [0.16, 0.36], patches = 0.4, parallax = 0, steps = false, relief = 1, anisotropy = 8 } = {}) {
+export function groundMaterial(set, { mask = null, roots = null, wet = null, steep = [0.16, 0.36], patches = 0.4, parallax = 0, steps = false, relief = 1.4, anisotropy = 8 } = {}) {
   if (set.colour) set = { flat: set }
   const slots = GROUND_SLOTS.filter(k => set[k]), list = slots.map(k => set[k]), layer = k => slots.indexOf(k), tex = groundTextures(list, { anisotropy }), detail = detailTexture(), m = new THREE.MeshStandardNodeMaterial()
   const facts = uniformArray(list.map(q => new THREE.Vector4(1 / q.metres, q.relief, q.recipe.pulse ?? 0, q.recipe.soft ?? 0)), 'vec4'), c = set.flat.recipe.colours, lin = (h, k = 1) => new THREE.Vector3(...hex(h).map(x => x * k)), blendOf = (a, b, t) => new THREE.Vector3().lerpVectors(lin(a), lin(b), t)
@@ -51,7 +51,7 @@ export function groundMaterial(set, { mask = null, roots = null, wet = null, ste
     // How much of each layer. What is above another takes its share first.
     const w = GROUND_SLOTS.map(() => float(0).toVar()), left = float(1).toVar(), take = (k, amount) => { const l = layer(k); if (l < 0) return; const a = amount.clamp().mul(left).toVar(); w[l].assign(a); left.subAssign(a) }
     take('slope', smoothstep(u.steep.x, u.steep.y, float(1).sub(N.y).add(fuzzy.mul(0.14))))
-    take('litter', smoothstep(0.12, 0.8, marks.y.add(fuzzy.mul(0.5))))
+    take('litter', smoothstep(0.1, 0.55, marks.y.add(fuzzy.mul(0.5))))
     take('low', smoothstep(u.wetLevel.add(u.wetFade), u.wetLevel.sub(u.wetFade), P.y.add(fuzzy.mul(u.wetFade).mul(3))))
     take('patch', smoothstep(0.035, -0.035, cloud.sub(mix(0.3, 0.66, u.patches))).mul(marks.w.oneMinus()))
     w[layer('flat')].assign(left)
@@ -96,7 +96,7 @@ export function groundMaterial(set, { mask = null, roots = null, wet = null, ste
       const veins = smoothstep(0.45, 0.95, texture(detail, P.xz.mul(0.83)).z).max(smoothstep(0.55, 1, texture(detail, P.zx.mul(0.37)).z).mul(0.8)).mul(smoothstep(0.08, 0.7, marks.z)).mul(smoothstep(30, 8, away)).toVar()
       col.assign(mix(col, u.thread, veins.mul(0.55))); rough.assign(mix(rough, 0.18, smoothstep(0.35, 0.95, marks.z).mul(0.55))); lit.addAssign(u.pulse.mul(veins).mul(sin(t.mul(1.1).sub(mid.mul(30))).mul(0.5).add(0.5)).mul(0.14))
       // Where feet go the ground is pressed flat, pale and dull.
-      const worn = marks.w.toVar(); col.assign(mix(col, u.worn.mul(crumbs.x.mul(0.5).add(0.72)), worn.mul(0.62))); rough.assign(mix(rough, 0.88, worn.mul(0.8))); n.assign(mix(n, N, worn.mul(0.6))); lit.mulAssign(worn.oneMinus())
+      const worn = marks.w.toVar(); col.assign(mix(col, u.worn.mul(crumbs.x.mul(0.5).add(0.72)), worn.mul(0.42))); rough.assign(mix(rough, 0.88, worn.mul(0.8))); n.assign(mix(n, N, worn.mul(0.6))); lit.mulAssign(worn.oneMinus())
       if (roots) { const p = new THREE.DataTexture(mask.near, mask.res, mask.res); p.minFilter = p.magFilter = THREE.NearestFilter; p.needsUpdate = true; u.near = p; const q = P.xz.sub(vec2(mask.x0, mask.z0)).div(mask.size).mul(mask.res), id = textureLoad(p, ivec2(q.floor().clamp(0, mask.res - 1))).toVar(), node = id.x.mul(255).add(id.y.mul(65280)).add(0.5).floor(), beam = roots.light.at(node).mul(id.z.pow(3)); lit.addAssign(u.pulse.mul(beam).mul(veins.mul(2.2).add(0.32))) }
     }
     if (steps) lit.addAssign(u.pulse.mul(stepGlow(P)).mul(0.5))
@@ -134,11 +134,11 @@ const ROOT_FAR = [0, 9, 24]
 /** Bark for roots: ridged along its length, dirty below, with the plant's light in its grooves and pulses running through. */
 export function rootMaterial(light) {
   const m = new THREE.MeshStandardNodeMaterial(), map = detailTexture(), ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), uv = attribute('uv', 'vec2'), beam = varying(light.at(attribute('node', 'float')), 'vRootBeam'), away = cameraPosition.sub(positionWorld).length(), close = smoothstep(14, 3, away)
-  const grain = texture(map, vec2(uv.x.mul(2), uv.y.mul(0.9))).toVar(), fine = texture(map, vec2(uv.x.mul(4), uv.y.mul(3.1))).toVar(), groove = grain.z.mul(close), bump = grain.x.sub(0.5).add(fine.x.sub(0.5).mul(0.6)).sub(groove.mul(0.25)), tone = bump.mul(close).mul(1.3).add(1)
+  const grain = texture(map, vec2(uv.x.mul(0.6), uv.y.mul(0.16))).toVar(), fine = texture(map, vec2(uv.x.mul(3), uv.y.mul(0.8))).toVar(), groove = smoothstep(0.35, 1, grain.z).mul(close), bump = grain.x.sub(0.5).add(fine.x.sub(0.5).mul(0.6)).sub(groove.mul(0.25)), tone = bump.mul(close).mul(1.3).add(1)
   m.colorNode = vec4(ink.xyz.mul(ink.xyz).mul(tone.clamp(0.4, 1.7)).mul(mix(0.8, 1, ink.w)), 1); m.aoNode = ink.w; m.roughnessNode = float(0.72).sub(grain.x.mul(0.22)).sub(beam.min(1).mul(0.2))
   // Relief from the slope of the grain across the screen, as three's bump maps do it.
   m.normalNode = Fn(() => { const N = normalWorldGeometry, dx = dFdx(positionWorld), dy = dFdy(positionWorld), h = bump.mul(0.012).mul(close), hx = dFdx(h), hy = dFdy(h), r1 = dy.cross(N), r2 = N.cross(dx), det = dx.dot(r1), g = r1.mul(hx).add(r2.mul(hy)).mul(det.sign()); return toView(det.abs().mul(N).sub(g).normalize()) })()
-  const vein = glow.xyz.mul(glow.xyz); m.emissiveNode = vein.mul(groove.pow(2).mul(glow.w).mul(0.5).add(beam.mul(groove.mul(1.6).add(0.55)))).mul(world.glow).mul(1.5)
+  const vein = glow.xyz.mul(glow.xyz); m.emissiveNode = vein.mul(groove.pow(2).mul(glow.w).mul(0.32).add(beam.mul(groove.mul(1.6).add(0.55)))).mul(world.glow).mul(1.5)
   return m
 }
 

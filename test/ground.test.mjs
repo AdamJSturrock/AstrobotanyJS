@@ -15,6 +15,9 @@ test('no kind has a seam: the step over the edge is like the steps inside', () =
     assert.ok(over <= top * 1.25 + 1.5, `${k} ${map}: ${over.toFixed(1)} over the edge, ${top.toFixed(1)} at most inside`)
   }
 })
+test('the seam test would notice a seam', () => { // the same picture cut short no longer meets itself
+  let caught = 0; for (const k of kinds) { const inside = []; for (let x = 0; x < 60; x++) inside.push(step(baked[k].height, 1, x, x + 1)); if (step(baked[k].height, 1, 61, 0) > Math.max(...inside) * 1.25 + 1.5) caught++ } assert.ok(caught >= kinds.length * 0.5, `${caught} of ${kinds.length}`)
+})
 test('maps have their sizes, use their range and hold no holes', () => {
   for (const k of kinds) { const m = baked[k]; assert.equal(m.colour.length, N * N * 4); assert.equal(m.height.length, N * N); let lo = 255, hi = 0, bright = 0; for (let i = 0; i < N * N; i++) { lo = Math.min(lo, m.height[i]); hi = Math.max(hi, m.height[i]); bright += m.colour[i * 4 + 1]; assert.equal(m.colour[i * 4 + 3], 255); assert.ok(m.normal[i * 4 + 2] > 127, 'a normal points down') } assert.equal(lo, 0); assert.equal(hi, 255); assert.ok(bright / N / N > 4 && bright / N / N < 250, `${k} is black or white`) }
   assert.throws(() => bakeGround(groundOf(w), { size: 7 }), /size/); assert.throws(() => groundOf(w, { kind: 'cheese' }), /Unknown ground/)
