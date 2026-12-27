@@ -28,7 +28,7 @@ export function litterMaterial(maps, { relief = 1 } = {}) {
   const na = texture(normal, p).xy.mul(2).sub(1), nb0 = texture(normal, q).xy.mul(2).sub(1), nb = vec2(nb0.x.mul(c).add(nb0.y.mul(s)), nb0.y.mul(c).sub(nb0.x.mul(s))), nn = mix(na, nb, k).mul(relief), o = mix(a, b, k)
   // Far off a tile is a few pixels wide and would show as an even speckle: there the ground is its mean colour, in slow drifts of light and dark.
   const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }, mean = map => { const c = [0, 0, 0]; let w = 0; for (let i = 0; i < map.length; i += 4 * 7, w++) for (let k = 0; k < 3; k++) c[k] += lin(map[i + k]); return vec3(...c.map(x => x / w)) }
-  const away = smoothstep(maps.metres * 4, maps.metres * 14, positionView.length()).mul(0.88), slow = mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 2.6), 7)).mul(0.3).add(mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 0.9), 11)).mul(0.14)).add(1)
+  const away = smoothstep(maps.metres * 5, maps.metres * 34, positionView.length()).mul(0.85), slow = mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 2.6), 7)).mul(0.42).add(mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 0.6), 11)).mul(0.3)).add(1)
   m.colorNode = vec4(mix(pick(colour).xyz, mean(maps.colour).mul(slow), away), 1); m.roughnessNode = mix(o.y, 0.9, away); m.aoNode = o.x; m.emissiveNode = mix(pick(glow).xyz, mean(maps.glow), away).mul(1.4).mul(world.glow).mul(world.light)
   m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(nn.x, 0, nn.y.negate()).mul(away.oneMinus())), 0)).xyz.normalize(); m.userData.litter = { maps, dispose() { for (const t of [colour, normal, glow, orm]) t.dispose() } }; return m
 }
