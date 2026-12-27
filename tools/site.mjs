@@ -53,6 +53,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
   // An example with a folder of its own (examples/<name>/): its pictures, and its worker as a second file beside the page's script.
   const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); if (existsSync(join(own, 'worker.js'))) await build({ ...common, entryPoints: { worker: join(own, 'worker.js') }, outdir: join(out, name) }) }
 }
+await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
 
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path

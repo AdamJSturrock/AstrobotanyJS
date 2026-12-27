@@ -279,7 +279,7 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 <p align="center"><img src="media/seeds.jpg" alt="48 alien seeds: shells, pods, wings, lanterns and spiked balls"></p>
 
-Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
+Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and the shoot that comes out is that very plant, folded small, growing part by part to full size. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
 
 [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/). Details: [Seeds](API.md#seeds).
 

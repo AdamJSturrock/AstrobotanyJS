@@ -48,7 +48,7 @@ The first release.
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
 - **Plants that play** (`createPlay`, `traitsOf`, `harvestOf`, `playLayer`): they react to players, and can be picked, chopped and regrown. With a small game, the Night garden (`/play/`).
 - **Plants from words** (`describe`, and a box in the Studio), **breeding** (`createLineage`, `rarityOf`) and **voices** (`voiceOf`, `createChorus`), with a page (`/breed/`).
-- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`).
+- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`). The first shoot out of the shell is already the real plant: it uncoils, opens and colours in one growth, with no cut and no fade. `germinate(seed, t)` gives any moment of it as a mesh.
 - **Sawn plants** with alien wood inside (`grow(genome, { saw })`, `sawPlant`), splintered branches on dead ones, leaves by height, and colliders for forests (`forestColliders`).
 - **Card plants** (`createCards`, `cardPlant`, a `cards` level in `createLOD`, `cards` in GLB and LOD bundles): about 600 triangles, with a page (`/cards/`).
 - **Effects** (`createEffects`, `createReleases`): spores, pollen, seeds, embers, bubbles, arcs and more, each from the part of the plant that makes it, with a page (`/fx/`) and a switch in the Studio.
