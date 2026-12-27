@@ -28,7 +28,7 @@ export function softLight(w, { c, facing, gloss, soft, up, v, q, t = 0, glass = 
   if (metal) { const m = mirror(up, noise(q[0] * 9, q[1] * 9 - t * 0.1, q[2] * 9)); for (let i = 0; i < 3; i++) out[i] = mix(out[i], c[i] * m * (up > 0 ? [0.86, 0.98, 1.16] : [1.15, 0.98, 0.84])[i] * 1.25, metal) }
   if (coat + metal) { const k = windows(v) * min(1, coat + metal); for (let i = 0; i < 3; i++) out[i] = mix(out[i], 1.6, k * 0.85) }
   const froth = (w.froth ?? 0) * dry, silk = (w.silk ?? 0) * dry, fur = (w.furry ?? 0) * dry, wax = (w.wax ?? 0) * dry, gauze = (w.gauze ?? 0) * dry
-  if (froth) { const [a, b, id] = cells(q[0] * 130, q[1] * 130, q[2] * 130), k = ss(0, 0.3, b - a), f = [Math.cos(id * 6.283), Math.cos(id * 6.283 + 2.1), Math.cos(id * 6.283 + 4.2)]; for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * mix(0.62, 1.08, k) * (1 + 0.07 * f[i]) + 0.12 * ss(0.3, 0.1, a), froth) }
+  if (froth) { const [a, b, id] = cells(q[0] * 165, q[1] * 165, q[2] * 165), k = ss(0, 0.3, b - a), f = [Math.cos(id * 6.283), Math.cos(id * 6.283 + 2.1), Math.cos(id * 6.283 + 4.2)]; for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * mix(0.8, 1.05, k) * (1 + 0.07 * f[i]) + 0.12 * ss(0.3, 0.1, a), froth) }
   if (silk) { const l = 0.5 + 0.5 * Math.sin(q[1] * 700 + 9 * noise(q[0] * 14, q[1] * 14, q[2] * 14)); for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * (0.82 + 0.28 * l) + 0.35 * pow(1 - abs(facing * 2 - 1), 3), silk) }
   if (fur) for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * (1 + 0.9 * edge * edge) + 0.05 * edge, fur)
   if (wax) for (let i = 0; i < 3; i++) out[i] = mix(out[i], out[i] * (0.92 + 0.3 * edge) + [0.1, 0.045, 0.01][i] * edge, wax)

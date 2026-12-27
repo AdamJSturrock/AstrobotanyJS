@@ -5,6 +5,8 @@
 import { defineFamily } from './registry.js'
 import { softLook } from '../parts/goo-matter.js'
 import { gooFountain, honeyTree, latherTree, mouldCity, mucusNet, puddingStack, silkLoom, tarBubbler, waxCathedral } from '../parts/goo-land.js'
+import { frostGel, meltGlass, slushSpire, splashCrown } from '../parts/goo-heat.js'
+import { cloudLoaf, dropletShoal, gasJelly, membraneKite, smokeWillow, syrupLamp } from '../parts/goo-sky.js'
 import { jellyGarden, medusaTree, slimeReef, spawnCurtain, spongePump } from '../parts/goo-reef.js'
 
 const soft = (id, name, habitat, make, o) => defineFamily({ id, name, habitat, late: true, ownMatter: true, skins: { plain: 1 }, ...o, build: (ctx, m) => make(ctx, m, softLook(ctx)) })
@@ -81,4 +83,59 @@ soft('silkloom', 'Silk looms', 'thicket', silkLoom, {
   poster: 109, echo: 'tent caterpillars, looms and cooling towers', height: [1.6, 6], nouns: ['loom', 'spindle', 'bobbin', 'warp', 'distaff'],
   about: 'A tree that has grown its own loom: hoops on spokes, strung from one to the next with hundreds of silk threads drawn tight on a twist. In the widest room something sleeps in a lit cocoon, and the threads tremble when it turns over.',
   genes: { silk: [0.95, 1], hoops: [3, 6, 4, 'Hoops', 'shape'], spread: [0.1, 1], swirl: [0, 1, 0.6, 'Twist', 'shape'], threads: [0, 1, 0.6, 'Threads', 'cover'], lean: [0, 1], run: [0.3, 0.8], signal: [0.2, 0.5], throb: [0, 0.4], beat: [0, 0], breath: [0, 0], restless: [0, 0.3], shy: [0.2, 0.8] },
+})
+
+// ---- Sky. Rootless ones float: hover, and they drift a little.
+const adrift = { hover: [0.4, 0.9], roam: [0.05, 0.35], beat: [0, 0], breath: [0, 0], shy: [0.2, 0.9] }
+soft('gasjelly', 'Gasbag jellies', 'adrift', gasJelly, {
+  poster: 110, echo: 'bladder wrack, and a bunch of balloons', height: [2, 7], nouns: ['gasbag', 'balloon', 'bunch', 'dirigible', 'floater'],
+  about: 'A bunch of clear ribbed bags, each with a small stove burning in its throat to keep the gas warm, tied down to a knot of roots. When a stove goes out the others sink with it until it is lit again.',
+  genes: { jelly: [0.9, 1], bags: [4, 12, 7, 'Bags', 'shape'], spread2: [0.7, 1.25, 1, 'Spread', 'shape'], tipSize: [0.85, 1.15], tendrilLength: [0.6, 1.4], ...adrift, spark: [0.3, 0.8], run: [0.3, 0.8], signal: [0.2, 0.5], restless: [0.2, 0.7] },
+})
+soft('syruplamp', 'Syrup lamps', 'adrift', syrupLamp, {
+  poster: 111, echo: 'glow-worm caves and chandeliers', height: [1.6, 6], nouns: ['chandelier', 'syrup', 'lamp', 'lustre', 'sconce'],
+  about: 'A pad of set syrup, adrift, that weeps slowly from its underside: dozens of threads, a lit drop on the end of each, stretching for a quarter of a minute before they let go. Nobody has seen it get smaller.',
+  genes: { honey: [0.95, 1], arms: [5, 9, 7, 'Lobes', 'shape'], spread: [0.1, 1], drops: [0.7, 1.6, 1.1, 'Drops', 'tips'], tipSize: [0.85, 1.25], ...adrift, run: [0.6, 1], signal: [0.2, 0.5], restless: [0, 0.2] },
+})
+soft('cloudloaf', 'Cloud loaves', 'adrift', cloudLoaf, {
+  poster: 112, echo: 'cumulus clouds and rain chains', height: [1.6, 6], nouns: ['cloud', 'loaf', 'thunderhead', 'cumulus', 'raincloud'],
+  about: 'A heap of froth as big as a house, flat underneath, that lives on its own weather. Lightning crawls in its belly, and its rain hangs from it on threads, every drop where it stopped.',
+  genes: { froth: [0.95, 1], heaps: [6, 13, 9, 'Heaps', 'shape'], spread: [0.1, 1], tower: [0.6, 1.6, 1.1, 'Height of the heap', 'shape'], rain: [0.4, 1.4, 0.9, 'Rain', 'tips'], ...adrift, spark: [0.5, 1], run: [0, 0.3], signal: [0.2, 0.5], restless: [0.1, 0.4] },
+})
+soft('membranekite', 'Membrane kites', 'adrift', membraneKite, {
+  poster: 113, echo: 'box kites, soap films and flying squirrels', height: [1.8, 6.5], nouns: ['kite', 'windsail', 'glider', 'foil', 'spinnaker'],
+  about: 'Light spars with film stretched over them in cells, coloured like oil on water. It has cut its own string: it flies on the draught it makes by warming the air under itself, and its tail does the steering.',
+  genes: { slime: [0.8, 1], arms: [3, 6, 4, 'Sides', 'shape'], cells: [1, 3, 2, 'Cells', 'shape'], spread: [0.1, 1], star: [0.5, 1, 0.75, 'Roundness', 'shape'], swirl: [-1, 1, 0.3, 'Twist', 'shape'], pitch: [0, 1.4, 0.7, 'Tilt', 'shape'], tails: [2, 5, 3, 'Tails', 'tips'], ...adrift, run: [0.4, 0.9], ring: [0.2, 0.7], signal: [0.2, 0.6], restless: [0.3, 0.8] },
+})
+soft('dropletshoal', 'Droplet shoals', 'adrift', dropletShoal, {
+  poster: 114, echo: 'nothing: mercury with a mind to be one drop', height: [1.2, 5], nouns: ['shoal', 'quorum', 'droplets', 'swarm', 'parliament'],
+  about: 'No stem, no root: dozens of drops of liquid metal round one great one, keeping a shape between them on threads of light. Two of them are always about to become one, and always think better of it.',
+  genes: { mercury: [0.95, 1], drops: [36, 90, 60, 'Drops', 'shape'], tipSize: [0.8, 1.35], threads: [0, 1, 0.6, 'Threads of light', 'light'], ...adrift, dots: [0.4, 1], spark: [0.2, 0.7], signal: [0.3, 0.8], restless: [0.7, 1.4], spin: [0, 0.12] },
+})
+soft('smokewillow', 'Smoke willows', 'sky', smokeWillow, {
+  poster: 115, echo: 'weeping willows; the smoke of a snuffed candle', height: [2, 8], nouns: ['smoke', 'wraith', 'willow', 'fume', 'haze'],
+  about: 'A willow made of smoke. It rises off one lit thread, bends where its own air ends and comes down in curtains you could walk through, with sparks that never burn out carried in the folds.',
+  genes: { gauze: [0.95, 1], arms: [6, 13, 9, 'Boughs', 'shape'], spread: [0.1, 1], swirl: [0, 1, 0.5, 'Twist', 'shape'], veils: [0.6, 1.4, 1, 'Curtains', 'cover'], sparks: [0.4, 1.6, 1, 'Sparks', 'light'], spark: [0.3, 0.8], run: [0.2, 0.7], signal: [0.2, 0.5], beat: [0, 0], breath: [0, 0], restless: [0.4, 1], shy: [0.3, 1] },
+})
+
+// ---- Cold and hot
+soft('slushspire', 'Slush spires', 'meadow', slushSpire, {
+  poster: 116, echo: 'penitentes, and a drink left out in the snow', height: [0.8, 3.2], nouns: ['slush', 'sorbet', 'thaw', 'cornice', 'granita'],
+  about: 'Cones of coarse slush that lean and curl at the tip, soaked from the top in bright syrup. It is freezing and thawing at once, each on its own side, and never comes out even.',
+  genes: { goo: [0.9, 1], froth: [0.7, 0.9], arms: [2, 7, 4, 'Cones', 'shape'], spread: [0.1, 1], curl: [0, 1.4], shards: [0.3, 1.4, 0.8, 'Ice', 'cover'], run: [0.3, 0.8], signal: [-0.4, -0.12], beat: [0, 0], breath: [0, 0], restless: [0, 0.2], shy: [0, 0.5] },
+})
+soft('frostgel', 'Frost gels', 'meadow', frostGel, {
+  poster: 117, echo: 'glasswort and snow crystals', height: [0.6, 2.4], nouns: ['frostgel', 'pillow', 'icelamp', 'pane', 'quickfreeze'],
+  about: 'Pillows of clear gel, stacked, with frost flowers opened inside them. The colder it gets the further they open, and it is the freezing that shines: on the longest night they are lamps.',
+  genes: { jelly: [0.95, 1], arms: [3, 9, 6, 'Stacks', 'shape'], beads: [1, 4, 3, 'Pillows in a stack', 'shape'], spread: [0.1, 1], rime: [0.3, 1, 0.7, 'Rime', 'cover'], run: [0.3, 0.7], spark: [0.2, 0.7], throb: [0, 0.4], signal: [0.15, 0.4], beat: [0, 0], breath: [0, 0], shy: [0.1, 0.6] },
+})
+soft('meltglass', 'Melting glass', 'dryland', meltGlass, {
+  poster: 118, echo: 'blown glass, and pitcher plants', height: [1.2, 4.5], nouns: ['glasswork', 'gather', 'crucible', 'vessel', 'kiln'],
+  about: 'Glass that never finished being blown. The canes come up red out of a molten pool, sag under their own weight and swell at the end into bottles, globes and trumpets, white hot in the neck, cooled clear at the lip.',
+  genes: { goo: [0.5, 0.6], arms: [3, 8, 5, 'Vessels', 'shape'], spread: [0.1, 1], sag: [0.1, 1.1, 0.7, 'Sag', 'shape'], tipSize: [0.8, 1.3], run: [0.3, 0.7], signal: [0.15, 0.4], beat: [0, 0], breath: [0, 0.2], restless: [0, 0.3], shy: [0, 0.5] },
+})
+soft('splashcrown', 'Splash crowns', 'bloom', splashCrown, {
+  poster: 119, echo: 'the crown a drop makes in milk; lilies', height: [0.9, 3.6], nouns: ['splash', 'crown', 'coronet', 'quickbloom', 'leap'],
+  about: 'A flower that is a splash: liquid metal caught as it leaps, crown over crown, a bead on every point and a lit pool in every cup. It falls and leaps again faster than you can see, so it always looks still.',
+  genes: { mercury: [0.95, 1], tiers2: [1, 4, 2, 'Crowns', 'shape'], points: [7, 16, 11, 'Points', 'shape'], spread: [0.1, 1], lean: [0, 1], ring: [0.3, 0.9], run: [0.3, 0.7], signal: [0.3, 0.7], beat: [0, 0], breath: [0, 0], restless: [0, 0.3], shy: [0.2, 1] },
 })

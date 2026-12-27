@@ -22,10 +22,10 @@ export const PAINTS = {
 /**
  * A hanging drip: a flare where it leaves the body, a thread, a heavy bead. Its pivot is its root and its axis points straight down:
  * that is how src/motion.js knows a drip, and stretches it over `period` seconds until its drop lets go. at: { p, flex, phase } on a
- * still body. r: radius of the bead, long: metres. Adds itself to ctx.drips. Returns its first vertex.
+ * still body. r: radius of the bead, root: of the flare it leaves by (in r), long: metres. Adds itself to ctx.drips. Returns its first vertex.
  */
-export function drip(ctx, m, at, r, long, paint, { sides = 7, color = [1, 1, 1], neck = 0.2, phase = ctx.rng.next(), glass = false } = {}) {
-  const L = long / r, b = Math.min(L * 0.5, 2.1), pro = [[0, -0.5], [1.05, -0.15], [0.62, 0.28], [neck * 1.5, Math.min(0.8, L * 0.3)], [neck, (L - b) * 0.55 + 0.2], [neck * 1.25, L - b], [0.72, L - b * 0.62], [1, L - b * 0.36], [0.76, L - b * 0.13], [0, L]]
+export function drip(ctx, m, at, r, long, paint, { sides = 7, color = [1, 1, 1], neck = 0.2, root = 0.7, phase = ctx.rng.next(), glass = false } = {}) {
+  const L = long / r, b = Math.min(L * 0.5, 2.1), pro = [[0, -0.5], [root, -0.15], [Math.max(neck * 1.6, root * 0.55), 0.28], [neck * 1.5, Math.min(0.8, L * 0.3)], [neck, (L - b) * 0.55 + 0.2], [neck * 1.25, L - b], [0.72, L - b * 0.62], [1, L - b * 0.36], [0.76, L - b * 0.13], [0, L]]
   const from = m.n; m.at(); m.root(at.p, DOWN, true); m.part = 1; m.head(false).bind(at.flex ?? 0, at.phase ?? 0)
   const f = turned.length && frame(at.p, DOWN), k = pro.length - 1; m.held = true
   turned(m, at.p, DOWN, r, pro, { sides, glass, paint: v => { const h = clamp(pro[Math.round(v * k)][1] / L); paint(m, h); m.flex(r * 1.1, h, phase) } }); m.held = false; void f
@@ -51,7 +51,7 @@ export function skinOf(ctx, m, a, b, c, d, paint, { pull = 0.2, sag = 0.12, n = 
 }
 /** A puddle on the ground, thick at its rim, its outline pulled into tongues. */
 export function pool(ctx, m, c, R, h, paint, { lobes = 5, deep = 0.35, phase = 0, glass = false } = {}) {
-  const N = Math.max(14, ctx.k(44)), from = m.n, edge = a => R * (1 - deep * 0.5 + deep * noise(Math.cos(a) * lobes * 0.35 + phase * 9 + 5, Math.sin(a) * lobes * 0.35, phase * 31) + deep * 0.45 * Math.sin(a * lobes + phase * 6)), PR = [[0.0, 1], [0.45, 0.94], [0.76, 1], [0.92, 0.92], [0.99, 0.6], [1, 0.22], [0.985, 0]]
+  const N = Math.max(18, ctx.k(72)), from = m.n, edge = a => R * (1 - deep * 0.55 + deep * (0.4 * Math.sin(a * lobes + phase * 6) + 0.32 * Math.sin(a * (lobes - 2) + phase * 17) + 0.28 * Math.sin(a * 2 + phase * 29))), PR = [[0.0, 1], [0.45, 0.94], [0.76, 1], [0.92, 0.92], [0.99, 0.6], [1, 0.22], [0.985, 0]]
   m.at(); surface(m, N, PR.length - 1, (u, v) => { const [r, y] = PR[Math.round(v * (PR.length - 1))], a = -u * TAU, k = edge(a) * r; return [c[0] + Math.cos(a) * k, c[1] + h * y * (1 + 0.25 * noise(Math.cos(a) * 2 + 9, r * 3, Math.sin(a) * 2)), c[2] + Math.sin(a) * k] }, { loop: true, glass, flip: false, paint: (u, v, p) => { m.root([c[0], 0, c[2]], UP, false).bind(0, 0).flex(0); paint(m, v, 0.55 + 0.45 * v) } }); return from
 }
 /** A ball: bubble, bead, seed. squash under 1 flattens it. */
@@ -137,7 +137,7 @@ export function addSoft(ctx, m, d, s) {
     scatter(w * 0.6, DOWN, q => under(q) * has('goo', q), q => { const r = Math.min(Math.max(girth(q.v), H * 0.007), H * 0.02) * rng.range(0.45, 1.05); hang('goo', q, r, r * rng.range(4, 11)) })
   }
   if (want.honey) {
-    const w = allot('honey'); pool(c2, m, [0, 0, 0], foot() * 1.3 + H * 0.07 * d.honey, H * 0.012, (m2, v, ao) => PAINTS.honey(m2, s, v * 0.9, ao), { lobes: 4, phase: rng.next() })
+    const w = allot('honey'); pool(c2, m, [0, 0, 0], foot() * 1.3 + H * 0.07 * d.honey, H * 0.012, (m2, v, ao) => PAINTS.honey(m2, s, 0.1 + 0.55 * v ** 3, ao), { lobes: 4, phase: rng.next() })
     // Ropes that reach the ground and coil there: only honey does that.
     let ropes = 0; scatter(w * 0.35, DOWN, q => under(q) * has('honey', q) * (still(q.v) && q.p[1] < H * 0.75 ? 1 : 0), q => {
       if (ropes > 5) return; const r = Math.min(Math.max(girth(q.v) * 0.5, H * 0.004), H * 0.009), n = ctx.k(9), y0 = q.p[1], R1 = r * 3.2, turns = 2.6, pts = []; if (near([q.p[0], y0 - H * 0.12, q.p[2]]) >= 0) return
