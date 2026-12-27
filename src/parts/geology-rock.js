@@ -89,8 +89,10 @@ export function pillowlava(ctx, m) {
   const bore = (x, y, z) => capsule(x, y, z, start, mad(end, mouth.d, H * 0.3), mouth.r * 0.62, mouth.r * 0.7), body = (x, y, z) => { const t = (x - end[0]) * mouth.d[0] + (y - end[1]) * mouth.d[1] + (z - end[2]) * mouth.d[2]; return Math.max(smin(pile(x, y, z), Math.max(capsule(x, y, z, start, end, mouth.r, mouth.r), t), H * 0.03), -bore(x, y, z)) }
   const crackAt = (x, y, z) => crackle(x / H * 3.6 + o, y / H * 3.6, z / H * 3.6)[0], rope = (x, y, z) => Math.sin((y * 1.1 + n3(x / H * 4, y / H * 4, z / H * 4) * H * 0.12) / H * 60)
   const f = (x, y, z) => { const d = body(x, y, z); if (Math.abs(d) > H * 0.04) return d; const c = crackAt(x, y, z); return d + H * 0.03 * smooth(0.13, 0.0, c) - H * 0.012 * smooth(0.1, 0.4, c) + rope(x, y, z) * H * 0.0028 }
+  // A low pile was scaled up to its height, so it can be wider than it was laid out: the box goes with it.
+  const X = Math.max(W * 1.4, ...P.flatMap(p => [p.a, p.b].flatMap(q => [Math.abs(q[0]), Math.abs(q[2])].map(v => v + p.r + H * 0.05))))
   const skin = rocky(ctx, host, { scale: 1, gloss: 0.8, wear: 0.4, tone: -0.12 }), G = gemOf(ctx)
-  stone(ctx, m, f, { lo: [-W * 1.4, 0, -W * 1.4], hi: [W * 1.4, H * 1.03, W * 1.4], cell: H * 0.021, lip: 1.6, paint: (p, n, ao, e) => {
+  stone(ctx, m, f, { lo: [-X, 0, -X], hi: [X, H * 1.03, X], cell: H * 0.021, lip: 1.6, paint: (p, n, ao, e) => {
     const c = crackAt(...p), h = smooth(0.12, 0.02, c), low = smooth(0.95, 0.2, p[1] / H), inn = smooth(H * 0.03, -H * 0.005, Math.abs(bore(...p)) - H * 0.02) * smooth(H * 0.0, -H * 0.05, (p[0] - end[0]) * mouth.d[0] + (p[1] - end[1]) * mouth.d[1] + (p[2] - end[2]) * mouth.d[2]); skin(p, n, ao, e)
     if (inn > 0.05) m.ink([0, 1, 2].map(i => mix(m.c[i], G.at(0.4)[i], inn)), ao).glow(pal.glow, inn * 0.55 * lit * ctx.lit); else if (h > 0.03) m.flex(0, p[1] / H, 0).ink(m.c.slice(0, 3).map(v => v * (1 - h * 0.6)), ao).glow(h > 0.75 ? pal.glow2 : pal.glow, clamp(h * lit * mix(0.35, 1, low)) * ctx.lit)
   } })
