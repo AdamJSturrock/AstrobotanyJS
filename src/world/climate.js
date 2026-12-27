@@ -28,7 +28,7 @@ const LANDS = {
 }
 
 /** Everything about one world that is not a place in it. w: worldOf(planet). */
-export function climateOf(w, seed = 1) {
+export function climateOf(w, seed = 1, written = null) {
   const p = w.planet, r = new Rng('climate:' + p.seed + ':' + seed), T = p.temperature, S = w.surface, gas = S === 'gas' || S === 'neptune' || S === 'cloud'
   const pressure = p.air?.pressure ?? (S === 'rock' ? r.pick([0.01, 0.05, 0.4]) : S === 'ice' ? 0.3 : 1), airless = smooth(0.12, 0.01, pressure)
   // The star's own colour, as white balance would leave it: strong enough to tell a red dwarf from a blue giant, never a stage lamp.
@@ -80,6 +80,19 @@ export function climateOf(w, seed = 1) {
     if (rain > 0.3 || S === 'desert') weather.push('storm')
   }
   const land = LANDS[S] ?? LANDS.earth
-  return { star, air: { pressure, haze, airless }, sky, moons, rings, aurora, liquid, rain, lush, snow, colours, weather, form: r.weighted(land), second: r.weighted(land), glowing: S === 'lava' ? 1 : w.lit > 1.35 || r.chance(0.25) ? 0.5 : 0, wind: { angle: r.range(0, 6.28), speed: gas ? 1.5 : r.range(0.5, 1.2) * (1 - airless * 0.8) }, day: Math.round(r.range(6, 60)) }
+  const out = { star, air: { pressure, haze, airless }, sky, moons, rings, aurora, liquid, rain, lush, snow, colours, weather, form: r.weighted(land), second: r.weighted(land), glowing: S === 'lava' ? 1 : w.lit > 1.35 || r.chance(0.25) ? 0.5 : 0, wind: { angle: r.range(0, 6.28), speed: gas ? 1.5 : r.range(0.5, 1.2) * (1 - airless * 0.8) }, day: Math.round(r.range(6, 60)) }
+  return written ? asWritten(out, written, w, r) : out
+}
+/** A planet somebody wrote (src/planets) looks as it was written: its star, sky, sea and weather take the place of what the numbers would give. */
+function asWritten(c, q, w, r) {
+  const dark = !q.star.color, id = q.liquid?.id, kind = !q.liquid ? null : id === 'lava' ? 'lava' : q.liquid.frozen ? 'ice' : q.land === 'skyisles' || id === 'froth' ? 'cloud' : id === 'water' ? 'water' : id === 'acid' ? 'acid' : id === 'tar' || id === 'oil' || id === 'ink' ? 'ink' : 'other', soft = kind === 'cloud'
+  Object.assign(c.star, { color: q.star.color ?? '#9fb4d8', size: Math.max(0.35, q.star.size ?? 1), power: q.star.power ?? 1, none: dark, second: q.star.second ? { color: q.star.second.color ?? q.star.second, size: 0.6, apart: 0.5, power: 0.25 } : null })
+  Object.assign(c.sky, { zenith: q.sky.zenith, horizon: q.sky.horizon, nightZenith: q.sky.night, nightHorizon: mixHex(q.sky.night, q.sky.horizon, 0.22), haze: q.sky.haze, stars: Math.max(q.sky.stars, 0.35), cloudColor: mixHex('#ffffff', q.sky.horizon, 0.4), clouds: q.sky.haze > 0.7 ? 0.25 : c.sky.clouds }); c.air.haze = q.sky.haze
+  c.liquid = q.liquid && { kind, id, name: q.liquid.name, color: soft ? q.land === 'skyisles' ? q.sky.horizon : q.liquid.color : q.liquid.color, deep: soft ? mixHex(q.sky.horizon, '#ffffff', 0.35) : q.liquid.deep, foam: kind === 'water' ? '#f2fbff' : mixHex(q.liquid.color, '#ffffff', 0.6), clear: q.liquid.clear ?? 0.5, waves: q.liquid.waves ?? 0.6, glow: q.liquid.glow ?? 0, glowColor: kind === 'lava' ? q.liquid.color : w.palettes[0].glow, frozen: !!q.liquid.frozen, soft, mirror: id === 'metal' }
+  if (!c.liquid) c.rain = 0; else if (q.drowned) c.rain = 1; else c.rain = Math.max(c.rain, 0.3)
+  c.weather = [...new Set(['clear', ...q.weather])]; c.day = q.day; if (q.land) { c.form = q.land; if (r.chance(0.6)) c.second = q.land } c.lush = Math.max(c.lush, 0.3); if (q.star.color === null) c.glowing = Math.max(c.glowing, 0.5)
+  // What hangs there, where it can be drawn as something every sky may have: a giant or a black disc with its ring, or rings right across.
+  const sp = q.sky.special, big = o => { c.moons.unshift({ azimuth: 0, height: 0.42, bands: 0, tilt: 0.35, seed: 7, color: '#d9b48a', ringed: false, size: 0.3, ahead: true, ...o }); c.moons.length = Math.min(3, c.moons.length) }
+  if (sp === 'ring') c.rings ??= { tilt: 0.7, azimuth: r.range(-3, 3), color: mixHex(q.sky.horizon, '#fff3e0', 0.6) }; if (sp === 'giant') big({ size: 0.5, bands: 1, ringed: true }); if (sp === 'blackhole') big({ size: 0.16, color: '#020204', hole: true, ringed: true }); c.special = sp; return c
 }
 export { mixHex, lch, tune }

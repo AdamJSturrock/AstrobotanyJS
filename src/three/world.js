@@ -30,7 +30,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   const from = performance.now(), q = typeof quality === 'string' ? WORLD_QUALITY[quality] ?? (() => { throw new RangeError(`Unknown quality "${quality}". Known: ${Object.keys(WORLD_QUALITY).join(', ')}`) })() : { ...WORLD_QUALITY.medium, ...quality }, on = Object.fromEntries(PARTS.map(k => [k, parts[k] ?? true])); if (!q.turf) on.turf = false
   const P = plan ?? createWorldPlan({ seed, planet, size, detail }), planned = performance.now() - from, { climate } = P, group = new THREE.Group(), out = {}; group.name = `world ${P.seed}`
   // The star stands to one side of the first view, so its light rakes across the land instead of flattening it.
-  climate.azimuth ??= -P.spawn.yaw - 0.75; const air = createAir(climate), { uniforms: u } = air
+  climate.azimuth ??= -P.spawn.yaw - 0.75; climate.ahead ??= P.spawn.yaw; const air = createAir(climate), { uniforms: u } = air
   if (P.land.sky) u.base.value = 0
   const { sunLight, fill } = air; group.add(sunLight, sunLight.target, fill)
   if (q.shadows) { sunLight.castShadow = true; const c = sunLight.shadow.camera, r = q.shadows > 1 ? 60 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 }); sunLight.shadow.mapSize.set(q.map, q.map); sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.09 }

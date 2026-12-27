@@ -62,12 +62,19 @@ const fit = ([a, b, c, d], x) => x <= a || x >= d ? 0 : x < b ? smooth(a, b, x) 
 export const castOf = (surface, T) => surface === 'gas' || surface === 'neptune' || surface === 'cloud' ? 'sky' : surface === 'lava' || T > 420 ? 'fire' : surface === 'ice' || T < 258 ? 'cold' : surface === 'desert' || surface === 'rock' ? 'dry' : 'lush'
 
 /** The species of a world: [{ id, role, layer, genome, height, radius, foot, share, niche, why }]. layer 0 trees, 1 understorey, 2 herbs, 3 stones. */
-export function castSpecies(w, climate, seed, { variety = 1 } = {}) {
+export function castSpecies(w, climate, seed, { variety = 1, places = null } = {}) {
   const r = new Rng('cast:' + w.planet.seed + ':' + seed), tag = castOf(w.surface, w.planet.temperature), used = new Set(), out = []
   const pool = role => { const near = CAST[role][tag].filter(id => FAMILIES.has(id) && !used.has(id)); return near.length ? near : CAST[role].lush.filter(id => FAMILIES.has(id) && !used.has(id)) }
+  // A planet with written places (src/planets) sends its own: each role is filled from the place and the layer that suits it, commonest first.
+  const own = places && (() => {
+    const wood = [...places].sort((a, b) => b.density - a.density), shore = places.find(b => b.where.shore?.[0] < 3 || b.where.height?.[0] < 0) ?? wood[0], layer = (list, ...names) => { const all = {}; list.forEach((b, i) => { for (const l of b.layers) if (names.includes(l.name)) for (const [id, s] of Object.entries(l.families)) all[id] = (all[id] ?? 0) + s / (i + 1) }); return all }
+    const land = wood.filter(b => b !== shore), dry = land.length ? land : wood, stones = {}; for (const b of places) for (const [id, s] of Object.entries(b.stones)) stones[id] = (stones[id] ?? 0) + s
+    return { canopy: layer(dry, 'tall'), ridgetree: layer([...dry].reverse(), 'tall'), shade: layer(dry, 'middle'), edge: layer([...dry].reverse(), 'middle'), pioneer: layer([...dry].reverse(), 'middle', 'low'), meadow: layer(dry, 'low'), floor: layer(dry, 'ground', 'low'), shore: layer([shore], 'middle', 'low'), stone: stones }
+  })()
+  const choose = (role, from) => { const t = own && Object.fromEntries(Object.entries(own[role]).filter(([id]) => FAMILIES.has(id) && !used.has(id))); return t && Object.keys(t).length ? r.weighted(t) : r.pick(pool(from)) }
   const add = (role, from, layer, [lo, hi], share, wide) => {
     // Mostly the kinds that make a landscape; now and then one the planet itself would draw.
-    const id = r.pick(pool(from)); if (!id) return; used.add(id); const f = FAMILIES.get(id), tall = layer === 3 ? r.range(lo, hi) : r.range(lo, hi) * mix(1, w.height, layer ? 0.4 : 0.6), n = NICHES[role]
+    const id = choose(role, from); if (!id) return; used.add(id); const f = FAMILIES.get(id), tall = layer === 3 ? r.range(lo, hi) : r.range(lo, hi) * mix(1, w.height, layer ? 0.4 : 0.6), n = NICHES[role]
     const own = f.height[1], h = clamp(tall, f.height[0], own * 1.35), genome = speciesOf(w, `${seed}:${out.length}`, { family: id, height: +h.toFixed(2) })
     out.push({ id: out.length, family: id, role, layer, genome, scale: +(tall / h).toFixed(3), height: +tall.toFixed(2), radius: +(tall * wide).toFixed(2), foot: +(tall * (layer === 3 ? 0.3 : layer ? 0.1 : 0.05)).toFixed(3), share, niche: n, why: n.why })
   }

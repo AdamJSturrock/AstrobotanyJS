@@ -3,6 +3,7 @@
 import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth, TAU } from '../core/math.js'
 import { PLANETS, randomPlanet, worldOf } from '../planet.js'
+import { biomesOf, sceneOf } from '../planets/index.js'
 import { climateOf } from './climate.js'
 import { Heap, makeLand } from './land.js'
 import { castSpecies, createLife, LAYERS } from './life.js'
@@ -21,9 +22,9 @@ export const BIOMES = ['deep', 'shore', 'marsh', 'meadow', 'grove', 'forest', 's
  * landmarks are inside it; the land goes on beyond). detail: 1 maps it every 4 m, 2 every 2 m.
  */
 export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, variety = 1 } = {}) {
-  const chosen = typeof planet === 'string' ? PLANETS[planet] ?? (() => { throw new Error(`Unknown planet "${planet}". Known: ${Object.keys(PLANETS).join(', ')}`) })() : planet ?? randomPlanet(seed)
+  const chosen = typeof planet === 'string' ? PLANETS[planet] ?? (() => { throw new Error(`Unknown planet "${planet}". Known: ${Object.keys(PLANETS).join(', ')}`) })() : planet ?? randomPlanet(seed, { wild: new Rng('wild:' + seed).chance(0.45) })
   if (!(size >= 256 && size <= 8192)) throw new RangeError(`A world is 256 to 8192 metres wide, not ${size}.`)
-  const w = worldOf(chosen), climate = climateOf(w, seed), r = new Rng('plan:' + seed), cell = 4 / clamp(detail, 0.5, 4), land = makeLand({ seed, climate, size: Math.round(size / 32) * 32, cell, gravity: w.planet.gravity }), { N, H, half, grid } = land, S = land.seed
+  const w = worldOf(chosen), scene = sceneOf(w), written = !!scene.name || !!chosen.look, climate = climateOf(w, seed, written ? scene : null), r = new Rng('plan:' + seed), cell = 4 / clamp(detail, 0.5, 4), land = makeLand({ seed, climate, size: Math.round(size / 32) * 32, cell, gravity: w.planet.gravity }), { N, H, half, grid } = land, S = land.seed
   const height = land.height, slope = (x, z) => Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2
   const normal = (x, z, e = 1) => { const a = (height(x - e, z) - height(x + e, z)) / (2 * e), b = (height(x, z - e) - height(x, z + e)) / (2 * e), l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l] }
   const shoreAt = (x, z) => land.inside(x, z) ? grid(land.shore, x, z) : 60
@@ -88,7 +89,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   for (const m of marks.filter(m => m.kind !== 'isle').sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z)).slice(0, 4)) if (land.inside(m.x, m.z) && Math.hypot(m.x, m.z) < half * 0.85) walk(first.x, first.z, m.x, m.z)
   land.slopes()
 
-  const spawn = { ...first, y: height(first.x, first.z) }, cast = castSpecies(w, climate, seed, { variety }), clearings = [{ x: spawn.x + Math.cos(spawn.yaw) * 7, z: spawn.z + Math.sin(spawn.yaw) * 7, r: 17 }, ...marks.filter(m => ['spires', 'columns', 'caps', 'ring'].includes(m.kind)).map(m => ({ x: m.x, z: m.z, r: m.r * 1.5 }))]
+  const spawn = { ...first, y: height(first.x, first.z) }, cast = castSpecies(w, climate, seed, { variety, places: written ? biomesOf(w) : null }), clearings = [{ x: spawn.x + Math.cos(spawn.yaw) * 7, z: spawn.z + Math.sin(spawn.yaw) * 7, r: 17 }, ...marks.filter(m => ['spires', 'columns', 'caps', 'ring'].includes(m.kind)).map(m => ({ x: m.x, z: m.z, r: m.r * 1.5 }))]
   const life = createLife({ land, height, slope, moisture, shoreAt, species: cast.list, lush: climate.lush, seed, clearings, islands })
   // The oldest tree of all, and the greatest stone: the same kinds as the rest, many times the size, beside the way.
   const elders = []
@@ -145,7 +146,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   // A name to call it by.
   const syl = ['ae', 'or', 'ith', 'va', 'lu', 'ka', 'en', 'os', 'my', 'ta', 'ri', 'no', 'sha', 'el', 'du', 'zi', 'mar', 'qua', 'th', 'ul'], nr = new Rng('name:' + seed), name = Array.from({ length: nr.int(2, 3) }, () => nr.pick(syl)).join('').replace(/^./, c => c.toUpperCase()).replace(/(.)\1\1/g, '$1$1') + nr.pick(['', '', ' Minor', ' Prime', ' II', ' IV', 's Rest'])
   return {
-    seed, name, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
+    seed, name, about: scene.about, why: scene.why, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
     species: cast.list, tag: cast.tag, landmarks: marks, islands, elders, trails, rivers: land.rivers, lakes: land.lakes, spawn, view: vantage, instances, chunk, layers: LAYERS,
     /** For rootNetwork and colliders: big stones near a place. */ rocks: [],
   }

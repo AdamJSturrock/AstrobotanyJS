@@ -52,12 +52,13 @@ export function createAir(climate) {
   /** time: 0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset. storm: 0..1, how far the weather closes in. */
   function setDay(time, storm = 0) {
     const a = (time - 0.25) * Math.PI * 2, tall = 0.92; dir.set(Math.cos(a), Math.sin(a) * tall, Math.sin(a) * 0.38 + 0.12).applyAxisAngle(new THREE.Vector3(0, 1, 0), azimuth).normalize()
+    if (climate.star.none) dir.set(0.3, -0.6, 0.2).normalize() // no star: only its own lights, for ever
     const h = dir.y, day = smooth(-0.12, 0.22, h), dusk = smooth(-0.22, 0.02, h) * smooth(0.42, 0.06, h) * (1 - k.airless * 0.9), up = smooth(-0.05, 0.12, h)
     u.sun.value.copy(dir); u.day.value = day; u.dusk.value = dusk * (1 - storm * 0.7); u.light.value = up * (1 - storm * 0.75); u.sunColor.value.copy(star).lerp(warm, dusk * 0.8); u.storm.value = storm; u.clouds.value = lerp(k.clouds, 1, storm * (1 - k.airless))
     u.zenith.value.copy(night.zenith).lerp(noon.zenith, day); u.horizon.value.copy(night.horizon).lerp(noon.horizon, day); const L = u.horizon.value.getHSL({}).l; gray.setHSL(0.6, 0.06, L * 0.62); u.zenith.value.lerp(gray, storm * 0.72); u.horizon.value.lerp(gray, storm * 0.5)
     u.haze.value = lerp(0.0007, 0.0023, k.haze) * lerp(1, 3.4, storm) * lerp(1.35, 1, day); u.low.value = lerp(0.006, 0.014, k.haze)
     // By night the brightest moon takes over from the star, so shadows and shapes stay readable.
-    const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 0.75 * smooth(-0.02, -0.16, h) : 3.5 * up * (1 - storm * 0.72)
+    const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 0.75 * smooth(-0.02, -0.16, h) : 3.5 * Math.max(0.55, climate.star.power ?? 1) ** 0.6 * up * (1 - storm * 0.72)
     fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); fill.intensity = lerp(1.5, lerp(1.9, 0.7, k.airless), day)
     flora.sun.value.copy(byMoon ? u.moon.value : dir); flora.glow.value = lerp(2.3, 1, day); return { height: h, day, dusk }
   }
@@ -70,7 +71,7 @@ export function createSky(air) {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }), rnd = p => fract(sin(p.dot(vec3(127.1, 311.7, 74.7))).mul(43758.5453))
   // Moons: a ball in the sky, lit by the same star, its shadow side the colour of the sky itself.
   const moons = climate.moons.map(q => {
-    const h = q.height * 1.15, d = new THREE.Vector3(Math.cos(q.azimuth) * Math.cos(h), Math.sin(h), Math.sin(q.azimuth) * Math.cos(h)), x = new THREE.Vector3(0, 1, 0).cross(d).normalize().applyAxisAngle(d, q.tilt), y = d.clone().cross(x).normalize()
+    const h = q.height * 1.15, az = q.ahead ? (climate.ahead ?? 0) + 0.3 : q.azimuth, d = new THREE.Vector3(Math.cos(az) * Math.cos(h), Math.sin(h), Math.sin(az) * Math.cos(h)), x = new THREE.Vector3(0, 1, 0).cross(d).normalize().applyAxisAngle(d, q.tilt), y = d.clone().cross(x).normalize()
     return { ...q, d, x, y }
   }); if (moons[0]) u.moon.value.copy(moons[0].d).setY(Math.max(0.35, moons[0].d.y)).normalize()
   const ringPole = climate.rings && new THREE.Vector3(Math.cos(climate.rings.azimuth) * Math.sin(climate.rings.tilt), Math.cos(climate.rings.tilt), Math.sin(climate.rings.azimuth) * Math.sin(climate.rings.tilt))
@@ -89,8 +90,8 @@ export function createSky(air) {
       const x = d.dot(vec3(q.x)).div(q.size).toVar(), y = d.dot(vec3(q.y)).div(q.size).toVar(), front = d.dot(vec3(q.d)).greaterThan(0), r2 = x.mul(x).add(y.mul(y)).toVar(), z = float(1).sub(r2).max(0).sqrt(), n = vec3(q.x).mul(x).add(vec3(q.y).mul(y)).sub(vec3(q.d).mul(z))
       const lit = n.dot(u.sun).mul(1.2).add(0.12).clamp(0.03, 1), bands = q.bands > 0.5 ? texture(soft, vec2(x.mul(0.05).add(q.seed), y.mul(0.42).add(texture(soft, vec2(x, y).mul(0.2)).x.mul(0.06)))).x : texture(soft, vec2(x, y).mul(0.24).add(q.seed)).z.mul(0.55).add(texture(soft, vec2(x, y).mul(0.55).add(q.seed)).x.mul(0.5))
       const disc = smoothstep(1, 0.97, r2).mul(front.select(1, 0)).mul(smoothstep(-0.01, 0.06, up)), face = vec3(C(q.color)).mul(bands.mul(1.1).add(0.35)).mul(lit).toVar(), veil = mix(0.42, 1, dark)
-      sky.assign(mix(sky, face.mul(mix(0.75, 1.1, dark)).add(sky.mul(veil.oneMinus().mul(0.9))), disc))
-      if (q.ringed) { const e = vec2(x, y.mul(3.4)).length(), ring = smoothstep(1.32, 1.4, e).mul(smoothstep(2.25, 2.1, e)).mul(texture(soft, vec2(e.mul(0.9), 0.5)).y.mul(1.3).add(0.05).min(1)).mul(front.select(1, 0)).mul(y.lessThan(0).or(r2.greaterThan(1)).select(1, 0)).mul(smoothstep(-0.01, 0.06, up)); sky.assign(mix(sky, vec3(C(q.color)).mul(0.9).add(0.12).mul(mix(0.8, 1, dark)), ring.mul(0.75))) }
+      sky.assign(mix(sky, q.hole ? vec3(0.002) : face.mul(mix(0.75, 1.1, dark)).add(sky.mul(veil.oneMinus().mul(0.9))), disc))
+      if (q.ringed) { const e = vec2(x, y.mul(3.4)).length(), ring = smoothstep(1.32, 1.4, e).mul(smoothstep(2.25, 2.1, e)).mul(texture(soft, vec2(e.mul(0.9), 0.5)).y.mul(1.3).add(0.05).min(1)).mul(front.select(1, 0)).mul(y.lessThan(0).or(r2.greaterThan(1)).select(1, 0)).mul(smoothstep(-0.01, 0.06, up)); sky.assign(mix(sky, (q.hole ? vec3(3, 1.5, 0.6) : vec3(C(q.color)).mul(0.9).add(0.12)).mul(mix(0.8, 1, dark)), ring.mul(0.75))) }
     }
     if (climate.aurora) { const q = d.xz.div(up.max(0.02).add(0.22)).toVar(), t = u.time.mul(0.006), w = texture(soft, q.mul(0.07).add(vec2(t, 0))).x, e = texture(soft, vec2(q.x.mul(0.05).add(w.mul(0.22)), q.y.mul(0.13).sub(t))).z, rays = texture(soft, vec2(q.x.mul(0.9).add(w), 0.2).add(vec2(t.mul(2), 0))).y, on = e.sub(0.72).max(0).mul(3.4).mul(rays.mul(0.8).add(0.35)).mul(smoothstep(0.06, 0.3, up)).mul(smoothstep(1, 0.45, up)).mul(night); sky.addAssign(mix(vec3(C(climate.aurora.color)), vec3(C(climate.aurora.color2)), smoothstep(0.2, 0.7, up)).mul(on).mul(climate.aurora.power * 1.5)) }
     // Clouds on a flat ceiling, thicker towards the horizon. Lit from the star's side.

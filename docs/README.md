@@ -12,6 +12,7 @@
 
 - [Plants in games](GAMES.md): many plants, light plants, plants that react
 - [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
+- [Whole worlds](WORLDS.md): land, water, sky and forests from one seed
 - [API](API.md): every function and option
 - [Examples](../examples/): whole pages to copy from
 - [Spawn](SPAWN.md): the mod for Spawn games, not yet tried on Spawn itself

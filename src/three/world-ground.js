@@ -54,7 +54,7 @@ export function liquidMaterial(air) {
     const xz = P.xz.toVar(), eye = cameraPosition.sub(P).toVar(), far = eye.length().toVar(), v = eye.div(far).toVar(), run = D.yz.toVar(), running = run.length().toVar(), depth = D.x.toVar(), wind = u.wind
     if (L.soft) {
       const drift = wind.mul(t.mul(1.1)), a = texture(soft, xz.add(drift).div(170)).x, b = texture(soft, xz.add(drift.mul(1.7)).div(47)).x, s = texture(soft, xz.add(drift).add(u.sun.xz.mul(14)).div(170)).x, puff = a.mul(0.7).add(b.mul(0.35)), shade = a.sub(s).mul(3).add(puff.mul(0.8)).add(0.25).clamp(0, 1.25)
-      return vec4(mix(u.horizon.mul(0.62), mix(u.horizon, vec3(1), 0.45).mul(u.day.mul(0.75).add(0.25)), shade).add(u.glow.mul(u.dusk).mul(shade).mul(0.35)), 1)
+      return vec4(mix(u.horizon.mul(0.62), mix(u.horizon, vec3(1), 0.45).mul(mix(vec3(1), col(L.color), climate.form === 'skyisles' ? 0 : 0.6)).mul(u.day.mul(0.75).add(0.25)), shade).add(u.glow.mul(u.dusk).mul(shade).mul(0.35)), 1)
     }
     if (L.kind === 'lava') {
       const flowed = xz.add(run.mul(t.mul(0.5))).add(wind.mul(t.mul(0.05))), a = texture(soft, flowed.div(19)), b = texture(soft, flowed.div(5.3).add(a.xy.mul(0.4))), crust = smoothstep(0.42, 0.66, a.x.mul(0.6).add(b.x.mul(0.4)).add(running.mul(-0.12))), seam = smoothstep(0.78, 0.97, b.z), heat = crust.oneMinus().max(seam.mul(0.9)).toVar(), shore = smoothstep(0.9, 0, depth)
@@ -62,7 +62,7 @@ export function liquidMaterial(air) {
     }
     // Ripples: two pictures of broken ground sliding over each other, along the current where there is one.
     const go = run.mul(1.3).add(wind.mul(0.35)).toVar(), w1 = texture(relief, xz.sub(go.mul(t)).div(9.1)).xy.mul(2).sub(1), w2 = texture(relief, vec2(xz.y.negate(), xz.x).sub(vec2(go.y.negate(), go.x).mul(t.mul(0.72))).div(4.3)).xy.mul(2).sub(1), calm = float(L.waves * 0.16).mul(running.mul(0.8).add(0.75)).mul(smoothstep(260, 10, far).mul(0.85).add(0.15))
-    const nrm = vec3(w1.x.add(w2.y).mul(calm), 1, w1.y.sub(w2.x).mul(calm)).normalize().toVar(), face = v.dot(nrm).max(0.02).toVar(), fres = float(1).sub(face).pow(5).mul(0.94).add(0.05).toVar()
+    const nrm = vec3(w1.x.add(w2.y).mul(calm), 1, w1.y.sub(w2.x).mul(calm)).normalize().toVar(), face = v.dot(nrm).max(0.02).toVar(), fres = float(1).sub(face).pow(5).mul(L.mirror ? 0.4 : 0.94).add(L.mirror ? 0.58 : 0.05).toVar()
     const r = reflect(v.negate(), nrm).toVar(), mirror = skyAt(vec3(r.x, r.y.abs(), r.z)).toVar(), glint = r.dot(u.sun).max(0).pow(L.frozen ? 90 : 260).mul(u.light).mul(L.frozen ? 0.8 : 3)
     // What you see down through it: the way the light goes is longer when you look along the water.
     const way = depth.max(0).div(face.max(0.28)).toVar(), murk = float(1).sub(exp(way.mul(-1.35 + L.clear))).toVar(), body = mix(col(L.color), col(L.deep), smoothstep(0, 1, murk)).mul(lit).toVar(); body.addAssign(col(L.glowColor).mul(L.glow * 0.5).mul(u.day.oneMinus().mul(1.4).add(0.12)))
