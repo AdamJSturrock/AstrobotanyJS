@@ -22,7 +22,7 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 
@@ -49,6 +49,8 @@ async function look(root) {
 const plain = (x, what) => { const s = js(x); if (!isDeepStrictEqual(JSON.parse(s), x)) throw new Error(`tools/split.mjs: ${what} is not plain data`); return s }
 const parse = json => `JSON.parse(${js(json)})`
 
+const tagData = async a => { const t = await import(pathToFileURL(a.path).href); return { loader: 'js', contents: Object.entries(t).map(([n, v]) => `export const ${n} = /* @__PURE__ */ ${v instanceof Set ? `new Set(${js([...v])})` : `JSON.parse(${js(JSON.stringify(v))})`}`).join('\n') } }
+
 /** splitPlants(root, common) -> { files: [{ path, contents }], dir, page: an esbuild plugin for pages, report } */
 export async function splitPlants(root, common = {}) {
   const { files, inputs, regs, writers, modules } = await look(root), abs = f => join(root, f), at = p => relative(root, p).replaceAll('\\', '/')
@@ -69,7 +71,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(build), loader: 'js' }))
   } }), core = { at: './core.js' }; table.at = './table.js'
   const lean = number => ({ name: 'lean', setup(b) { // the core without what is fetched later
-    b.onLoad({ filter: /[\\/]src[\\/](families|parts|afflict)[\\/].*\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/].*\.js$/ }, a => {
       const f = at(a.path); if (LEFT_OUT(f)) return { contents: '', loader: 'js' }; if (!ON_CALL.includes(f)) return
       const names = Object.keys(modules[f]); for (const n of names) if (typeof modules[f][n] !== 'function') throw new Error(`tools/split.mjs: ${n} of ${f} is not a function`)
       return { loader: 'js', contents: `import { called, lack } from ${js(missFile)}\n${names.map(n => `export const ${n} = (...a) => (called.get(${number?.get(f) ?? 0}) ?? lack(${number?.get(f) ?? 0})).${n}(...a)`).join('\n')}` }
@@ -104,6 +106,8 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const later = { name: 'later', setup(b) {
     b.onResolve({ filter: /^split:core$/ }, () => ({ path: core.at, external: true, sideEffects: false }))
     b.onResolve({ filter: /^\.\.?\// }, a => { if (a.kind !== 'entry-point' && inCore.has(at(join(a.resolveDir, a.path)))) throw new Error(`tools/split.mjs: ${at(a.importer)} imports ${a.path} in a way it cannot follow`) })
+    // The tags of every family as plain data: the file itself collects them from the files that build the plants, and would bring those along.
+    b.onLoad({ filter: /[\\/]src[\\/]earth[\\/]tags\.js$/ }, tagData)
     b.onLoad({ filter: /[\\/]src[\\/].*\.js$/ }, async a => {
       let text = await readFile(a.path, 'utf8'); const lost = losers[at(a.path)]
       if (lost) {
@@ -122,17 +126,18 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const chunks = entries.map(f => [...needs(entryOf[f])].map(name))
 
   const drawn = modules['src/parts/fruits-pass.js'], bodies = drawn.FRUIT_KINDS.map(k => number.get(ON_CALL.find(f => Object.values(modules[f]).includes(drawn.FRUIT_BODIES[k]))) ?? -1) // which file draws each kind of fruit
-  const families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => [Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)), made ? number.get(homeOf(f.id)) : -1]) // a key set to undefined says no more than one left out
-  const tableText = `export const TABLE = ${parse(plain({ families, genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies }, 'the family table'))}\n`
+  const families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => [f, made ? number.get(homeOf(f.id)) : -1])
+  const tableText = `export const TABLE = ${parse(plain({ families, genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies, called: Object.fromEntries(ON_CALL.map(f => [f, number.get(f)])) }, 'the family table'))}\n`
 
   const by = {}; for (const t of taken) { const [m, ...n] = t.split('$'); (by[files[+m.slice(1)]] ??= []).push(n.join('$')) }
-  const coreText = (await build({ ...split, plugins: [table(true), lean(number)], stdin: { resolveDir: root, contents: `export * from ${js(coreFile)}\n${Object.entries(by).map(([f, ns]) => `export { ${ns.map(n => `${n} as ${short(f)}$${n}`).join(', ')} } from ${js(abs(f))}`).join('\n')}` } })).outputFiles[0].contents
+  const coreMade = await build({ ...split, plugins: [table(true), lean(number)], stdin: { resolveDir: root, contents: `export * from ${js(coreFile)}\n${Object.entries(by).map(([f, ns]) => `export { ${ns.map(n => `${n} as ${short(f)}$${n}`).join(', ')} } from ${js(abs(f))}`).join('\n')}` } }), coreText = coreMade.outputFiles[0].contents
 
   const made = [{ path: 'table.js', contents: Buffer.from(tableText) }, { path: 'core.js', contents: Buffer.from(coreText) }, ...rest.outputFiles.map(o => ({ path: name(o.path), contents: Buffer.from(o.contents) }))]
   const hash = createHash('sha256'); for (const f of made) hash.update(f.path).update(f.contents)
   const dir = `grow-${hash.digest('hex').slice(0, 10)}`
 
   /** For a page or a worker entry: plants grow in core.js, and what the page reads of the plant code is names and numbers. */
+  const ACTS = new Set(['src/index.js', 'src/genome.js', 'src/engines/index.js', 'src/families/index.js', 'src/families/registry.js', 'src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js'])
   const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js', 'src/parts/harvest-table.js']) // they add how a random plant draws its dials, and what the lens needs
   const shell = f => Object.entries(modules[f]).map(([n, v]) => {
     const stub = `() => { throw new Error(${js(`${n} of ${f} is only in the worker`)}) }`
@@ -140,24 +145,45 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     if (v && typeof v === 'object' && Object.values(v).some(x => typeof x === 'function')) return `export const ${n} = Object.fromEntries(${js(Object.keys(v))}.map(k => [k, ${stub}]))`
     return v instanceof Set || v instanceof Map || v instanceof WeakMap || v instanceof WeakSet ? `export const ${n} = null` : `export const ${n} = /* @__PURE__ */ ${parse(js(v) ?? 'null')}`
   }).join('\n')
+  // esbuild gives a piece fetched later (the exporter, the knife) and the page one shared file for all that src/index.js names, used or not.
+  // So on a page each name is asked for where it is written, not through an index. The files that act when read (ACTS) come along as before.
+  const texts = new Map(), told = async f => { if (!texts.has(f)) texts.set(f, await readFile(abs(f), 'utf8')); return texts.get(f) }
+  const writtenIn = async (index, name) => {
+    const next = (f, n) => basename(f) === 'index.js' && !ACTS.has(f) ? writtenIn(f, n) : [f, n], near = p => at(join(abs(index), '..', p)), text = await told(index)
+    for (const [, names, p] of text.matchAll(/^export \{([^}]*)\} from '(\.[^']+)'/gm)) for (const n of names.split(',')) { const [from, to = from] = n.trim().split(/\s+as\s+/); if (to === name) return next(near(p), from) }
+    for (const [, p] of text.matchAll(/^export \* from '(\.[^']+)'/gm)) if (modules[near(p)] && name in modules[near(p)]) return next(near(p), name)
+    return [index, name]
+  }
+  const direct = async (text, file) => {
+    let out = '', last = 0, asked = false; for (const m of text.matchAll(/^import \{([^}]*)\} from '(\.[^']+\/index\.js)'/gm)) {
+      const f = at(join(file, '..', m[2])); if (!f.startsWith('src/') || ACTS.has(f) && f !== 'src/index.js' || !modules[f] && f !== 'src/index.js') continue; if (f === 'src/index.js') asked = true
+      const by = new Map(); for (const n of m[1].split(',').map(n => n.trim()).filter(Boolean)) { const [from, to = from] = n.split(/\s+as\s+/), [home, own] = await writtenIn(f, from); by.set(home, [...(by.get(home) ?? []), `${own} as ${to}`]) }
+      out += text.slice(last, m.index) + [...by].map(([home, names]) => `import { ${names.join(', ')} } from ${js(abs(home))}`).join('; '); last = m.index + m[0].length
+    }
+    return (asked ? ['families/index', 'parts/matter', 'parts/fruits', 'parts/singularity', 'engines/index'].map(f => `import ${js(abs(`src/${f}.js`))}`).join('; ') + '; ' : '') + out + text.slice(last)
+  }
   const page = prefix => ({ name: 'page', setup(b) {
     const own = `${prefix}${dir}/`
     b.onResolve({ filter: /^split:(table|core)$/ }, a => ({ path: `${own}${a.path.slice(6)}.js`, external: true }))
     b.onResolve({ filter: /[\\/]load\.js$/ }, a => at(join(a.resolveDir, a.path)) === 'studio/load.js' ? { path: abs('studio/load-page.js') } : undefined)
     b.onResolve({ filter: /[\\/](earth[\\/]index|engines[\\/](describe|lineage)|voice)\.js$/ }, a => { // the taxonomy and the dictionary: only for a page that asks for them by file, not through src/index.js
-      const f = at(join(a.resolveDir, a.path)), through = at(a.importer) === 'src/index.js' && /earth|describe/.test(f); return { path: abs(f), sideEffects: false, ...(through ? { namespace: 'left-out' } : {}) }
+      const f = at(a.path[0] === '/' ? a.path : join(a.resolveDir, a.path)), through = at(a.importer) === 'src/index.js' && /earth|describe/.test(f); return { path: abs(f), sideEffects: false, ...(through ? { namespace: 'left-out' } : {}) }
     })
     b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
     // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
-    b.onResolve({ filter: /[\\/](earth|fx|seeds|planets|ground|elements)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
+    b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: a.path[0] === '/' ? a.path : join(a.resolveDir, a.path), sideEffects: false }))
+    b.onLoad({ filter: /[\\/](studio|studio[\\/]panels|grove|src[\\/]three)[\\/][\w-]+\.js$/ }, async a => ({ contents: await direct(await readFile(a.path, 'utf8'), a.path), loader: 'js' }))
+    // And so for the rest of src/: all but a few files only set up what is their own, so a page (and each piece it asks for later) carries
+    // what it calls and no more, though it imports src/index.js. ACTS are the few that change something elsewhere when they are read.
+    b.onResolve({ filter: /^(\.\.?)?\/.*\.js$/ }, a => { const f = at(a.path[0] === '/' ? a.path : join(a.resolveDir, a.path)); return a.kind === 'dynamic-import' || !f.startsWith('src/') || f.startsWith('src/three/') || ACTS.has(f) ? undefined : { path: abs(f), sideEffects: false } })
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))
     // The tags of every family, as plain data: the file itself collects them from the files that build the plants.
-    b.onLoad({ filter: /[\\/]src[\\/]earth[\\/]tags\.js$/ }, async a => { const t = await import(pathToFileURL(a.path).href); return { loader: 'js', contents: Object.entries(t).map(([n, v]) => `export const ${n} = /* @__PURE__ */ ${v instanceof Set ? `new Set(${js([...v])})` : `JSON.parse(${js(JSON.stringify(v))})`}`).join('\n') } })
+    b.onLoad({ filter: /[\\/]src[\\/]earth[\\/]tags\.js$/ }, tagData)
     // Files of families and flora build plants: a page has the table instead.
     b.onLoad({ filter: /[\\/]src[\\/](families|flora)[\\/].*\.js$/ }, a => /[\\/]families[\\/](index|registry)\.js$/.test(a.path) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)) || 'export {}', loader: 'js' })
     b.onLoad({ filter: /[\\/]src[\\/]parts[\\/].*\.js$/ }, a => REAL.has(at(a.path)) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)), loader: 'js' })
   } })
   const worker = prefix => ({ name: 'worker', setup(b) { b.onResolve({ filter: /[\\/]load\.js$/ }, () => ({ path: `${prefix}${dir}/core.js`, external: true })) } })
-  return { files: made, dir, page, worker, chunkOf: Object.fromEntries(families.filter(f => f[1] >= 0).map(([f, i]) => [f.id, chunks[i]])), chunks, entries, inCore: [...inCore], losers }
+  return { files: made, coreMeta: coreMade.metafile, dir, page, worker, chunkOf: Object.fromEntries(families.filter(f => f[1] >= 0).map(([f, i]) => [f.id, chunks[i]])), chunks, entries, inCore: [...inCore], losers }
 }

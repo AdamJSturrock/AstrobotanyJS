@@ -2,7 +2,7 @@
 // The built site (tools/split.mjs) puts load-split.js in this file's place in the worker, where a family's code is fetched the
 // first time a plant needs it, and load-page.js on the page, which has no plant code of its own.
 import { grow } from '../src/index.js'
-import { cutJob } from '../src/slice-worker.js'
+import { cutJob } from '../src/parts/harvest-call.js'
 export { simplify } from '../src/ladder.js'
 
 /** { d: what grow() returns, ms: how long that took }, once the code this plant needs is here. The wait for it is not counted. */

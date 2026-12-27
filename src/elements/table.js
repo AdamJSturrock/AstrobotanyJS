@@ -1,11 +1,13 @@
-// The alien periodic table: 96 elements in 16 columns and 6 rows. Plain numbers; the words are in lore.js.
+// The alien periodic table: 128 elements in 16 columns and 8 rows, and below it 32 exotic matters that are not made of atoms at all.
+// Plain numbers; the words are in lore.js.
 //
 // It has its own logic, so a neighbour can be guessed:
 //   The COLUMN says how a matter bonds and shines. Its name ends the way its family's names end (every -ix is a spark).
-//   The ROW says how strange it is: Plain, Lively, Lit, Wilful, Dreaming, Impossible. Light, reach and oddity grow downwards.
-//   Weight rises to the third row, falls after it, and the last row falls upwards.
+//   The ROW says how strange it is: Plain, Lively, Lit, Wilful, Dreaming, Impossible, Elsewhere,
+//   Unthinkable. Light, reach and oddity grow downwards.
+//   Weight rises to the third row and falls after it. The sixth row falls upwards, the seventh weighs nothing, the eighth far too much.
 //   Left columns give light away, right columns take it. Columns that add up to seventeen (1 and 16, 8 and 9) lock together.
-export const ROWS = ['Plain', 'Lively', 'Lit', 'Wilful', 'Dreaming', 'Impossible']
+export const ROWS = ['Plain', 'Lively', 'Lit', 'Wilful', 'Dreaming', 'Impossible', 'Elsewhere', 'Unthinkable']
 // hue: where the column sits on the colour wheel. melt K, weight (water = 1), hard 0..10: the first row's, before the row changes them.
 // surface: gloss, metal (mirror), clarity (see-through), pearl (film), soft (light passes in). light: how its light moves. part: what it
 // grows on a plant (src/parts/element-motifs.js). spread: where in a plant it goes first.
@@ -142,17 +144,80 @@ const T = [
   ['Gh', 'Ghosteen', 'gas', 'plain', '.94 .015 240', '.78 .05 250', '1 0 0', '.9 .06 230', 0.55, {}],
   ['Fi', 'Firsteen', 'gas', 'opal', '.9 .06 330', '.86 .1 200', '.96 .04 100', '.93 .1 340', 0.95, { pearl: 0.9 }],
 ]
-const FALL = [1, 1.7, 1.9, 1.15, 0.3, -0.9], SURFACE = ['gloss', 'metal', 'clarity', 'pearl', 'soft'], lch = s => s.split(' ').map(Number)
-/** Every element, in order: number 1..96 reads along the rows, as in any table. */
-export const ELEMENTS = Array.from({ length: 96 }, (_, k) => {
-  const row = Math.floor(k / 16), col = k % 16, C = COLUMNS[col], [symbol, name, state, structure, body, second, accent, glow, lit, over] = T[col * 6 + row], own = {}; SURFACE.forEach((s, i) => { own[s] = over[s] ?? C.surface[i] })
-  const weight = +(C.weight * FALL[row] - (C.id === 'void' ? row * 0.1 : row === 5 ? 0.4 : 0)).toFixed(2), melts = Math.round(C.melt * [1, 0.82, 1.25, 1.6, 0.7, 2.3][row])
+// Rows seven and eight, two to a column.
+const T2 = [
+  ['Kd', 'Coldar', 'plasma', 'flow', '.62 .14 235', '.9 .07 215', '.4 .15 265', '.82 .13 225', 0.85, { soft: 0.8 }], ['Nv', 'Nevar', 'plasma', 'cells', '.24 .09 20', '.75 .2 35', '.95 .09 95', '.8 .19 40', 1, {}],
+  ['Ss', 'Stillix', 'solid', 'lamellae', '.6 .16 190', '.35 .1 270', '.94 .08 170', '.88 .16 180', 0.9, { metal: 0.4 }], ['Tk', 'Thinkix', 'field', 'dendrites', '.6 .2 320', '.75 .13 250', '.95 .05 330', '.82 .2 325', 1, {}],
+  ['Ng', 'Nightel', 'solid', 'bands', '.17 .05 265', '.85 .14 75', '.95 .07 85', '.9 .15 78', 0.9, { soft: 0.2, clarity: 0 }], ['Fs', 'Firstel', 'field', 'lamellae', '.9 .1 130', '.78 .16 50', '.98 .03 110', '.93 .14 120', 1, {}],
+  ['Mi', 'Midune', 'metal', 'dendrites', '.8 .16 86', '.4 .05 300', '.96 .08 96', '.88 .16 82', 0.35, {}], ['Ao', 'Aurorune', 'metal', 'flow', '.74 .15 45', '.7 .13 165', '.95 .07 80', '.87 .15 60', 0.6, { pearl: 0.4 }],
+  ['Mh', 'Marchurn', 'metal', 'bands', '.45 .04 270', '.65 .1 20', '.82 .04 260', '.74 .2 20', 0.6, {}], ['Fg', 'Forgurn', 'metal', 'lamellae', '.6 .07 180', '.38 .06 200', '.92 .05 170', '.86 .16 165', 0.7, {}],
+  ['Kn', 'Kindrine', 'goo', 'dendrites', '.58 .2 355', '.36 .15 340', '.85 .09 10', '.7 .23 0', 0.7, { clarity: 0 }], ['Eo', 'Eonine', 'goo', 'cells', '.4 .18 25', '.72 .17 50', '.92 .06 40', '.72 .22 30', 0.85, { clarity: 0 }],
+  ['Fo', 'Forgory', 'solid', 'grain', '.76 .06 20', '.5 .07 330', '.93 .03 30', '.85 .11 10', 0.5, { clarity: 0 }], ['Ph', 'Prophory', 'field', 'zoning', '.86 .09 280', '.68 .16 345', '.97 .02 280', '.87 .14 290', 0.9, {}],
+  ['By', 'Breathyx', 'crystal', 'zoning', '.7 .14 355', '.5 .16 330', '.96 .04 10', '.84 .15 350', 0.55, { clarity: 0.6 }], ['Wx', 'Worldyx', 'crystal', 'lamellae', '.55 .13 215', '.8 .12 165', '.96 .03 190', '.86 .14 180', 0.8, { clarity: 0.4 }],
+  ['Wp', 'Weepola', 'crystal', 'bands', '.6 .13 250', '.85 .09 310', '.95 .04 260', '.84 .14 265', 0.7, { metal: 0.2 }], ['Om', 'Omnola', 'field', 'zoning', '.75 .14 140', '.6 .17 200', '.96 .05 120', '.89 .16 145', 0.95, {}],
+  ['Sk', 'Skyave', 'liquid', 'flow', '.45 .12 210', '.78 .11 190', '.98 .01 200', '.84 .13 200', 0.55, {}], ['Ov', 'Overave', 'liquid', 'flow', '.38 .14 275', '.72 .13 230', '.96 .02 240', '.84 .14 240', 0.8, {}],
+  ['Bu', 'Burnisp', 'crystal', 'zoning', '.85 .06 220', '.62 .22 25', '.97 .02 215', '.72 .21 30', 0.8, { clarity: 0.5 }], ['Ha', 'Haltisp', 'crystal', 'cells', '.8 .09 200', '.55 .14 250', '.98 .01 200', '.9 .1 195', 0.85, {}],
+  ['Sf', 'Selfwist', 'solid', 'zoning', '.62 .18 340', '.6 .15 220', '.95 .04 340', '.82 .17 330', 0.5, { pearl: 0.5, metal: 0 }], ['Aw', 'Allwist', 'field', 'plain', '.65 .17 270', '.8 .14 80', '.96 .03 270', '.86 .16 275', 1, {}],
+  ['Sz', 'Slingum', 'solid', 'bands', '.5 .08 35', '.72 .1 85', '.88 .06 80', '.84 .15 50', 0.6, { metal: 0 }], ['Lt', 'Lastum', 'solid', 'zoning', '.28 .05 330', '.55 .13 350', '.8 .08 40', '.8 .18 10', 0.8, { metal: 0 }],
+  ['Lo', 'Lurkoth', 'goo', 'cells', '.13 .04 170', '.4 .12 160', '.65 .13 150', '.8 .2 150', 0.6, { gloss: 1 }], ['Yo', 'Yonoth', 'field', 'grain', '.09 .05 275', '.45 .17 295', '.92 .05 90', '.9 .1 240', 1, {}],
+  ['Tn', 'Thinull', 'field', 'plain', '.94 .02 90', '.72 .15 95', '.99 0 0', '.9 .16 100', 0.95, {}], ['Ed', 'Endull', 'solid', 'shards', '.2 .02 20', '.86 .03 30', '.95 .02 30', '.72 .22 22', 0.9, {}],
+  ['Dm', 'Dreameen', 'gas', 'zoning', '.75 .12 250', '.85 .1 340', '.96 .03 60', '.88 .1 300', 0.6, {}], ['So', 'Soleen', 'gas', 'flow', '.88 .12 85', '.75 .15 20', '.97 .04 90', '.9 .15 70', 0.95, {}],
+]
+const FALL = [1, 1.7, 1.9, 1.15, 0.3, -0.9, 0, 6], SURFACE = ['gloss', 'metal', 'clarity', 'pearl', 'soft'], lch = s => s.split(' ').map(Number)
+/** Every element, in order: number 1..128 reads along the rows, as in any table. */
+export const ELEMENTS = Array.from({ length: 128 }, (_, k) => {
+  const row = Math.floor(k / 16), col = k % 16, C = COLUMNS[col], [symbol, name, state, structure, body, second, accent, glow, lit, over] = row < 6 ? T[col * 6 + row] : T2[col * 2 + row - 6], own = {}; SURFACE.forEach((s, i) => { own[s] = over[s] ?? C.surface[i] })
+  const weight = +(C.weight * FALL[row] - (C.id === 'void' ? (row === 6 ? 0 : row * 0.1) : row === 5 ? 0.4 : 0)).toFixed(2), melts = Math.round(C.melt * [1, 0.82, 1.25, 1.6, 0.7, 2.3, 0.35, 4][row])
   return { number: k + 1, symbol, name, stem: name.slice(0, -C.end.length), column: C.id, family: C.name, col: col + 1, row: row + 1, state, structure, body: lch(body), second: lch(second), accent: lch(accent), glow: lch(glow), lit, surface: own,
-    melts, boils: Math.round(melts * [1.8, 2.1, 1.5, 2.6, 1.2, 4][row]), weight, hard: over.hard ?? Math.min(10, +(C.hard * [1, 0.9, 1.1, 1.25, 0.8, 1.3][row]).toFixed(1)), rarity: row, mirror: 17 - (col + 1) }
+    melts, boils: Math.round(melts * [1.8, 2.1, 1.5, 2.6, 1.2, 4, 1.1, 6][row]), weight, hard: over.hard ?? Math.min(10, +(C.hard * [1, 0.9, 1.1, 1.25, 0.8, 1.3, 0.5, 1.6][row]).toFixed(1)), rarity: Math.min(5, row), mirror: 17 - (col + 1) }
 })
-const BY = new Map(); for (const e of ELEMENTS) for (const k of [e.symbol, e.name, e.name.toLowerCase()]) BY.set(k, e)
-/** elementOf('Cindar' | 'Ci' | 1..96 | element) -> the element, or null. */
-export const elementOf = q => typeof q === 'number' ? ELEMENTS[Math.round(q) - 1] ?? null : typeof q === 'string' ? BY.get(q) ?? BY.get(q.toLowerCase()) ?? null : q?.symbol ? BY.get(q.symbol) ?? null : null
-/** The one that sits in a column ('ember' or 1..16) and row (1..6). */
+
+// ---- Exotic matters: numbers 129..160, below the table as the odd rows of Earth's own table hang below it. None of them is made of atoms, so
+// none has a column. Every name ends in -on, and every one breaks a rule of its own. rule: what it does to light, to weight, to time and
+// to what is next to it. acts: how a plant shows it (src/parts/exotic-acts.js); part: what it grows there; spread: where it starts.
+const X = [
+  ['Umb', 'Umbron', 'dark matter', 'field', 'plain', '.07 .02 270', '.2 .06 265', '.5 .1 250', '.8 .1 235', 0.6, { clarity: 0.7 }, 3, 'warpstars', 'shade', 'Bends it, and is never lit by it.', 'Heavy, and nowhere to be found on the scales.', 'None.', 'Everything near leans round it.'],
+  ['Con', 'Contron', 'antimatter', 'plasma', 'dendrites', '.95 .06 330', '.3 .17 300', '.99 .01 330', '.88 .16 330', 1, { gloss: 1 }, 1, 'flares', 'edges', 'Gives off more than it was ever given.', 'The same as ours.', 'Runs the other way for it.', 'Whatever it touches is gone, and so is as much of it.'],
+  ['Lif', 'Lifton', 'negative mass', 'solid', 'cells', '.62 .1 140', '.42 .09 150', '.9 .08 120', '.9 .19 135', 0.7, { gloss: 0.3 }, -9, 'risers', 'tips', 'Nothing odd.', 'Below zero. Push it and it comes towards you.', 'None.', 'It lifts whatever is tied to it.'],
+  ['Tic', 'Tickon', 'time crystal', 'crystal', 'lamellae', '.6 .15 230', '.85 .13 70', '.96 .04 220', '.88 .15 225', 0.8, { clarity: 0.5 }, 2.2, 'dials', 'rings', 'Comes off it in steps.', 'Fixed.', 'It ticks. It takes no power, and has not missed one.', 'Clocks near it agree with it, and not with each other.'],
+  ['Str', 'Strangon', 'strange matter', 'solid', 'shards', '.68 .22 350', '.4 .02 260', '.95 .06 345', '.78 .23 352', 0.7, { gloss: 1, metal: 0.3 }, 40, 'tiles', 'joints', 'Pink, whatever it is lit with.', 'Forty times water.', 'None.', 'What it touches turns into it, slowly.'],
+  ['Pon', 'Pondon', 'neutron-star matter', 'metal', 'plain', '.22 .03 250', '.45 .06 240', '.85 .04 230', '.8 .13 235', 0.5, { metal: 0.9, gloss: 1 }, 9000, 'dents', 'bark', 'Arrives late, and redder.', 'A thimble of it would go through the floor, and then the next floor.', 'Slower beside it.', 'The ground folds up round it like cloth.'],
+  ['Fal', 'Falson', 'false vacuum', 'field', 'opal', '.88 .07 200', '.6 .19 310', '.97 .03 180', '.88 .14 195', 0.85, { clarity: 0.9, pearl: 0.9 }, 0, 'bites', 'holes', 'Has another speed inside it.', 'None: it is not a thing but a better nothing.', 'Starts again at its wall.', 'It eats outwards, very politely, from the edge.'],
+  ['Bea', 'Beamon', 'solid light', 'field', 'needles', '.95 .08 105', '.8 .15 60', '.99 .01 100', '.96 .13 105', 1, { clarity: 0.5 }, 0, 'beams', 'tips', 'Is it. You can sit on it.', 'None, but it pushes.', 'None passes for it at all.', 'It holds up shelves.'],
+  ['Skn', 'Strikon', 'frozen lightning', 'solid', 'dendrites', '.8 .1 270', '.45 .17 285', '.97 .03 265', '.88 .14 270', 1, { gloss: 1, clarity: 0.4 }, 0.4, 'forks', 'veins', 'It was all light, once, for a moment.', 'Less than a feather.', 'Stopped, between the flash and the bang.', 'Hair stands up.'],
+  ['Cre', 'Creepon', 'superfluid', 'liquid', 'flow', '.72 .1 195', '.88 .06 180', '.98 .01 190', '.86 .12 190', 0.45, { clarity: 0.6, gloss: 1 }, 0.14, 'films', 'sap', 'Goes through without slowing.', 'A seventh of water.', 'It has no reason to stop, so it does not.', 'It climbs out of whatever it is put in.'],
+  ['Fro', 'Frothon', 'quantum foam', 'field', 'grain', '.7 .1 300', '.85 .1 180', '.97 .03 320', '.86 .15 290', 0.7, { pearl: 0.6 }, 0, 'handles', 'cracks', 'Gets lost in it.', 'Never the same twice.', 'Comes in crumbs.', 'Small doors open and shut all over it.'],
+  ['Gho', 'Ghoston', 'ghost matter', 'field', 'plain', '.86 .06 160', '.7 .09 165', '.97 .02 160', '.9 .13 160', 0.6, { clarity: 0.9 }, 0, 'doubles', 'layers', 'Goes through, and comes out cooler.', 'None you could prove.', 'A little behind.', 'It walks through things, and things walk through it.'],
+  ['Ins', 'Inson', 'hollow space', 'solid', 'zoning', '.3 .06 230', '.8 .14 60', '.93 .06 75', '.88 .16 65', 0.85, { gloss: 0.7 }, 1, 'wells', 'holes', 'Falls in and is a long time landing.', 'What the outside weighs. The inside does not count.', 'Longer indoors.', 'It is bigger inside.'],
+  ['Met', 'Mettlon', 'living metal', 'metal', 'flow', '.75 .02 250', '.5 .05 240', '.96 .01 250', '.8 .16 210', 0.4, { metal: 1, gloss: 1 }, 6, 'feelers', 'bark', 'Bounces off it, laughing.', 'It shifts about.', 'None.', 'It reaches for warm things.'],
+  ['Rec', 'Recallon', 'shape-memory matter', 'metal', 'cells', '.66 .13 30', '.85 .1 75', '.95 .05 60', '.84 .17 35', 0.5, { metal: 0.6 }, 4, 'folds', 'joints', 'Nothing odd.', 'Nothing odd.', 'It knows what it was before, and goes back.', 'It teaches its neighbours their old shapes.'],
+  ['Rez', 'Rezon', 'solid sound', 'solid', 'bands', '.62 .16 165', '.8 .13 110', '.96 .05 140', '.88 .18 155', 0.75, { gloss: 0.8 }, 0.3, 'ripples', 'rings', 'Shakes as it passes.', 'Loud is heavy, soft is light.', 'One note long.', 'Knock on it and it says what it is.'],
+  ['Fol', 'Foldon', 'folded space', 'field', 'lamellae', '.42 .15 275', '.8 .13 330', '.95 .05 300', '.84 .18 285', 0.8, { pearl: 0.5 }, 0, 'pleats', 'rims', 'Comes out of the wrong side.', 'None.', 'The short way round.', 'Two far places touch where it creases.'],
+  ['Rev', 'Reveron', 'mirror matter', 'crystal', 'plain', '.8 .08 210', '.8 .08 30', '.98 .01 210', '.88 .11 205', 0.6, { gloss: 1, clarity: 0.5 }, 1, 'mirrors', 'tips', 'Is left-handed.', 'The same, on the other side.', 'Backwards, but only a little.', 'It has a twin under every floor.'],
+  ['May', 'Maybeon', 'probability cloud', 'dust', 'grain', '.75 .15 60', '.6 .18 255', '.95 .06 80', '.88 .16 65', 0.85, {}, 0.5, 'clouds', 'air', 'Finds it in several places.', 'On average, a little.', 'Undecided.', 'Look closely and it is only in one of them.'],
+  ['Nig', 'Nigron', 'shadow that casts light', 'field', 'flow', '.04 .01 60', '.12 .03 50', '.95 .1 85', '.94 .14 85', 1, { gloss: 0 }, 0, 'negatives', 'shade', 'Is dark itself, and throws light on the floor.', 'None.', 'None.', 'Lamps near it go out, contented.'],
+  ['Noe', 'Noeton', 'thought-glass', 'crystal', 'dendrites', '.75 .13 335', '.6 .17 285', '.97 .03 340', '.86 .17 330', 0.85, { clarity: 0.7 }, 1.6, 'mazes', 'veins', 'Is thought over before it is let out.', 'More when it is worried.', 'Quick.', 'It finishes your sentences, and is often right.'],
+  ['Mot', 'Moton', 'programmable dust', 'dust', 'grain', '.55 .14 245', '.8 .13 170', '.95 .05 200', '.86 .15 185', 0.7, { metal: 0.4 }, 0.8, 'swarms', 'air', 'Each grain has a small lamp.', 'As much as it is told to.', 'None.', 'It will be anything you ask, for a while.'],
+  ['Tor', 'Torkon', 'plasma knot', 'plasma', 'flow', '.6 .23 330', '.75 .15 220', '.96 .05 330', '.82 .21 335', 1, {}, 0.01, 'twists', 'rings', 'Runs round and round in it.', 'Hardly any.', 'Dizzy.', 'It cannot be untied without a very loud noise.'],
+  ['Mon', 'Monopon', 'magnetic monopole', 'metal', 'needles', '.4 .16 25', '.85 .03 240', '.95 .05 40', '.72 .23 25', 0.8, { metal: 0.8 }, 5, 'combs', 'tips', 'Nothing odd.', 'Pulled both ways.', 'None.', 'It is a north with no south. Compasses are upset by it.'],
+  ['Thr', 'Threadon', 'wormhole thread', 'field', 'zoning', '.35 .12 255', '.82 .15 55', '.95 .06 220', '.88 .15 220', 0.95, {}, 0, 'tunnels', 'joints', 'Goes in here and comes out there.', 'Of whatever is in it at the time.', 'Not much between the ends.', 'Pull one end and the other comes.'],
+  ['Twi', 'Twinnon', 'entangled pairs', 'crystal', 'shards', '.7 .16 145', '.65 .17 325', '.96 .04 140', '.86 .18 150', 0.8, { clarity: 0.5 }, 2, 'pairs', 'tips', 'Lights one, and the other glows.', 'Shared.', 'No time at all between them.', 'What happens to one has happened to both.'],
+  ['Soo', 'Soonon', 'faster than light', 'plasma', 'bands', '.65 .19 240', '.85 .16 160', '.97 .03 210', '.8 .19 240', 1, {}, 0, 'cones', 'tips', 'Cannot keep up.', 'Falls as you hurry it.', 'It gets here before it sets off.', 'The echo comes first.'],
+  ['Uni', 'Unison', 'one-wave matter', 'liquid', 'inclusions', '.6 .15 280', '.82 .1 200', '.96 .03 250', '.85 .16 275', 0.65, { clarity: 0.4, gloss: 1 }, 0.9, 'whirls', 'sap', 'Slows to a walk in it.', 'All of it or none of it.', 'Nearly stopped: it is that cold.', 'A thousand drops that have agreed to be one.'],
+  ['Sta', 'Strandon', 'cosmic string', 'field', 'plain', '.92 .06 55', '.7 .15 40', '.99 .01 60', '.94 .13 60', 1, {}, 700, 'strings', 'veins', 'Splits round it, and meets again as two.', 'A mile of it weighs what a mountain does.', 'None along it.', 'A slice of the room is missing, all the way down.'],
+  ['Trs', 'Threeson', 'quark soup', 'goo', 'swirl', '.62 .23 28', '.72 .2 142', '.6 .19 262', '.93 .08 100', 0.9, { gloss: 1 }, 20, 'trios', 'cracks', 'Three colours that make white.', 'Mostly the glue.', 'The first second, still going.', 'Pull one out and it brings two more.'],
+  ['Loo', 'Loopon', 'its own cause', 'solid', 'bands', '.6 .13 100', '.4 .11 145', '.94 .07 95', '.88 .18 115', 0.65, { gloss: 0.7 }, 1, 'rounds', 'rings', 'Has already been here.', 'It holds itself up.', 'A ring of it, with no first moment.', 'It is made by what it makes.'],
+  ['Fir', 'Firston', 'the first matter', 'plasma', 'opal', '.95 .04 90', '.75 .18 330', '.85 .15 180', '.96 .08 90', 1, { pearl: 0.8 }, 1, 'sprays', 'tips', 'They were the same thing, then.', 'All there was.', 'It is where it starts.', 'A little of everything is still in it.'],
+]
+/** The exotic matters, as elements with column 'exotic', their `kind` in plain words and a `rule` of their own: { light, weight, time, near }. */
+export const EXOTICS = X.map(([symbol, name, kind, state, structure, body, second, accent, glow, lit, over, weight, part, spread, light, heavy, time, near], i) => ({ number: 129 + i, symbol, name, stem: name.replace(/s?on$/, ''), column: 'exotic', family: 'Exotic matters', col: 0, row: 8, kind, state, structure, body: lch(body), second: lch(second), accent: lch(accent), glow: lch(glow), lit,
+  surface: { gloss: over.gloss ?? 0.7, metal: over.metal ?? 0, clarity: over.clarity ?? 0.2, pearl: over.pearl ?? 0.1, soft: over.soft ?? 0.4 }, melts: 0, boils: 0, weight, hard: over.hard ?? 5, rarity: 5, mirror: 0, part, spread, rule: { light, weight: heavy, time, near } }))
+const LIGHTS = { crystal: { spark: 0.6, run: 0.4, signal: 0.35, train: 2 }, metal: { run: 0.6, signal: 0.3, train: 1.6 }, field: { ring: 0.6, run: 0.4, signal: -0.3, train: 1.6 }, plasma: { run: 0.8, spark: 0.4, signal: 0.8, train: 3 }, dust: { dots: 0.8, spark: 0.5, signal: 0.4, train: 2 }, liquid: { run: 0.8, signal: 0.2, train: 1 }, goo: { run: 0.7, signal: 0.3, train: 1.4 }, solid: { run: 0.5, ring: 0.3, signal: 0.25, train: 2 } }
+const NONE = new Map(EXOTICS.map(e => [e.symbol, { id: 'exotic', name: 'Exotic matters', end: 'on', hue: e.glow[2], light: LIGHTS[e.state], spread: e.spread, part: e.part, say: 'Not made of atoms.' }]))
+const BY = new Map(); for (const e of [...ELEMENTS, ...EXOTICS]) for (const k of [e.symbol, e.name, e.name.toLowerCase()]) BY.set(k, e)
+/** elementOf('Cindar' | 'Ci' | 1..160 | element) -> the element or exotic matter, or null. */
+export const elementOf = q => typeof q === 'number' ? ELEMENTS[Math.round(q) - 1] ?? EXOTICS[Math.round(q) - 129] ?? null : typeof q === 'string' ? BY.get(q) ?? BY.get(q.toLowerCase()) ?? null : q?.symbol ? BY.get(q.symbol) ?? null : null
+/** The one that sits in a column ('ember' or 1..16) and row (1..8). */
 export const elementAt = (column, row) => ELEMENTS[(row - 1) * 16 + (typeof column === 'number' ? column - 1 : COLUMNS.findIndex(c => c.id === column))] ?? null
-export const columnOf = e => COLUMNS[elementOf(e).col - 1]
+/** What its column is like; for an exotic matter, which has none, what it is like itself. */
+export const columnOf = q => { const e = elementOf(q); return NONE.get(e.symbol) ?? COLUMNS[e.col - 1] }

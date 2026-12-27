@@ -462,6 +462,8 @@ try {
   let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => stage.refit()) })
   for (const id of ['south', 'north']) ro.observe($(id))
   document.addEventListener('visibilitychange', () => pace.settle())
+  // The switch and all behind it come once the first plant stands; the cutting engine only when someone asks for a fruit.
+  const wantFruit = async part => { const { fruitUi } = await import('./fruit.js'); fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } }); fruits.draw(); if (part === 'fruit' || part === 'seed') await fruits.show(part) }
   stage.onFrame((fps, dt) => {
     fruits?.step()
     if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
@@ -477,9 +479,8 @@ try {
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar(); await plant(start) }
   else await plant(start)
+  wantFruit(h.get('part')).catch(e => console.warn('The fruit switch did not load', e))
   window.studio = { stage, wall, plant, setMode, deck, api, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
-  // The fruit, the seed and the knife come once the first plant stands: they are half as much code again as the page.
-  import('./fruit.js').then(({ fruitUi }) => { fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } }); fruits.draw() }).catch(e => console.error(e))
   if (!memory.get('welcome') && !document.hidden) setTimeout(() => api.welcome(), 900)
 } catch (e) {
   console.error(e); document.body.classList.add('broken'); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
