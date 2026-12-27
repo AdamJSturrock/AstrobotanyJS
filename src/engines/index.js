@@ -10,6 +10,7 @@ import { buildGrammar, crossTrees, expandGrammar, formatTree, GRAMMAR, grammarPl
 import { describeName, formulaName, hybridName, MORPHEMES, parseName, PREFIXES, speciesFromName, SUFFIXES } from './names.js'
 import { createArchive, DEFAULT_GRID, distance, getArchive, measure, mutateGenome, nicheOf, NoveltyArchive, novelSpecies, quality, sanitizeGenome, setArchive } from './novelty.js'
 import { describe, describeWords, readDescription } from './describe.js'
+import { createLineage, noveltyScore, oddsOf, rarityOf, TIERS, TRAITS, verifyLineage } from './lineage.js'
 import { evolvePlanet, fitnessOf, genomeDistance, pressuresOf, worldFlora } from './evolve.js'
 
 const VIRTUAL = {
@@ -102,5 +103,6 @@ export {
   speciesFromName, parseName, describeName, hybridName, PREFIXES, SUFFIXES, MORPHEMES,
   createArchive, DEFAULT_GRID, distance, getArchive, measure, mutateGenome, nicheOf, NoveltyArchive, novelSpecies, quality, sanitizeGenome, setArchive,
   describe, describeWords, readDescription,
+  createLineage, noveltyScore, oddsOf, rarityOf, TIERS, TRAITS, verifyLineage,
   evolvePlanet, fitnessOf, genomeDistance, pressuresOf, worldFlora,
 }

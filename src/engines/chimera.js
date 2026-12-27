@@ -831,7 +831,8 @@ export function buildChimera(ctx, m) {
       let fallbackReason = !hostFam?.build ? 'host-no-custom-build' : !graftRec ? 'donor-unknown' : null
       if (hostFam?.build && graftRec) {
         const isRootless = (ctx.g.hover ?? 0) > 0.05 || (ctx.g.roam ?? 0) > 0.05 || (ctx.g.roll ?? 0) > 0.05 || (ctx.g.spin ?? 0) > 0.05
-        const finalCap = ctx.detail >= 0.8 ? 114000 : ctx.detail >= 0.45 ? 72000 : 40000
+        // A bred plant (src/engines/lineage.js) must keep its parent's body whatever it costs: it gets more room, and coarser bodies are tried before giving up.
+        const bred = !!hyb.bred, finalCap = bred ? (ctx.detail >= 0.8 ? 170000 : ctx.detail >= 0.45 ? 110000 : ctx.detail >= 0.3 ? 80000 : 44000) : ctx.detail >= 0.8 ? 114000 : ctx.detail >= 0.45 ? 72000 : 40000
         const snap = snapMesh(m), lensLen = ctx.lenses.length
         try {
           const G = genesOf(hostFam), safeG = { ...ctx.g }
@@ -845,6 +846,7 @@ export function buildChimera(ctx, m) {
           if (m.triangles > finalCap * 0.72) {
             rewindMesh(m, snap)
             hCtx = buildHost(Math.min(ctx.detail, 0.28), true)
+            if (bred) for (const d of [0.16, 0.08]) if (m.triangles > finalCap * 0.74 && d < ctx.detail) { rewindMesh(m, snap); hCtx = buildHost(d, true) }
           }
           if (m.triangles <= 20) fallbackReason = 'host-empty'
           else if (m.triangles > finalCap * 0.76) fallbackReason = 'host-over-budget'
