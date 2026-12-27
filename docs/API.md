@@ -100,6 +100,8 @@ for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 
 The families of habitat `stone` are rocks: grow, place, scatter and age them like any plant. They share the dials `gemSize`, `gemCount`, `clarity`, `metal`, `weather`, `coat` (below 0 frost, above 0 moss, bare in between) and `seams` (light in the cracks), as far as each kind has them. A bare seed or a world never draws one: ask by name.
 
+Every family of stone grows in seven or eight habits: a swordspar is one great blade, a fan, a ball, two crossed, a curtain, a wreck, a heap of jackstraws or the sheaf it was first drawn as. The seed deals them out in turn (`turns: true` in the family, so neighbouring seeds never share one), and `form` asks for one by name: `grow({ family: 'swordspar', seed: 7, form: 'ball' })`. `Object.keys(FAMILIES.get('swordspar').form)` lists them; `'single'` is the first one, and what the poster seed shows. The seed also draws what the crystals are made of (clear, milky, smoky, frosted, pearly, waxy, dull, metal, glowing, zoned, banded, with inclusions, coated, opal, inky), how stout and how many they are, their age (fresh, worn, chipped, half buried) and one of the `MINERALS` palettes. `node tools/variety.mjs --families swordspar --out out/swordspar.png` puts eight seeds side by side, in colour and as grey outlines, with a number for how far apart the outlines are.
+
 `footprintOf` says what a stone covers on the ground, for roots, paths and spacing: `{ r, h, reach }` in metres of the plant's own space, `reach[i]` how far it goes at bearing `i / sides * 2 * Math.PI` (`Math.atan2(z, x)`).
 
 ```js
@@ -212,17 +214,17 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ## Second editions
 
-Some families have been drawn again. They keep their id, their name and their first drawing: a genome asks for the new one with `edition: 2`, and without it grows the plant it always was, byte for byte.
+Some families have been drawn again. They keep their id, their name and their first drawing: the new one grows unless a genome asks for the old with `edition: 1`, which grows the plant it always was, byte for byte.
 
 ```js
-grow({ family: 'caltrop', seed: 8 })               // the first drawing
-grow({ family: 'caltrop', seed: 8, edition: 2 })   // the second, with dials of its own
+grow({ family: 'caltrop', seed: 8 })               // the second drawing, with dials of its own
+grow({ family: 'caltrop', seed: 8, edition: 1 })   // the first
 ```
 
 - `REMADE`: a Map of family id to what its second edition says differently. `REMADE.has(id)` tells whether there is one.
 - `familyOf(genome)`: the family's definition in the edition the genome asks for. Use it in place of `FAMILIES.get(genome.family)` wherever the dials matter: `genesOf(familyOf(genome))`.
 - `remake(id, { build, genes, ... })`: gives a family a second edition. It takes the keys of `defineFamily()`; `genes` takes the place of the old ones, everything else is laid over the first edition.
-- `EDITION.now`: 1. Set it to 2 in `src/families/editions.js` and every remade family shows its second edition unless a genome says `edition: 1`.
+- `EDITION.now`: 2, the edition of a genome that names none. Set it to 1 at the start of a program to keep every plant as it was first drawn.
 
 `edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions. `edition: 2` does nothing on a family that has only one.
 

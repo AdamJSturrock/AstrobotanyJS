@@ -1,7 +1,7 @@
 # Pushes to main that pass also publish the live site (the last job).
 # Every push to main and every pull request: install exactly what the lockfile says and run the tests, on both current Nodes.
-# The whole suite is about eleven minutes one test after another, most of it in two files, so those two get machines of
-# their own. "rest" is every other file, found by looking, so a new test file always runs without being listed here.
+# One after another the suite is about twenty minutes, so it is shared out: two heavy files get machines of their own, and "rest"
+# is every other file, dealt like cards to six machines. A new test file is dealt too, without being listed here.
 name: Tests
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         node: [22, 24]
-        part: [grow, stacking, rest]
+        part: [grow, stacking, rest 1, rest 2, rest 3, rest 4, rest 5, rest 6]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -34,8 +34,12 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
-          if [ "$PART" = rest ]; then files=$(ls test/*.test.mjs | grep -vE '^test/(grow|stacking)\.test\.mjs$'); else files="test/$PART.test.mjs"; fi
-          node --test --test-concurrency=2 $files
+          case "$PART" in
+            rest*) files=$(ls test/*.test.mjs | grep -vE '^test/(grow|stacking)\.test\.mjs$' | awk -v n="${PART#rest }" 'NR % 6 == n % 6') ;;
+            *) files="test/$PART.test.mjs" ;;
+          esac
+          echo $files
+          node --test --test-concurrency=4 $files
   package:
     name: npm package
     runs-on: ubuntu-latest
