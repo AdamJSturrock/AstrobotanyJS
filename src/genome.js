@@ -60,6 +60,7 @@ export function evolve(genome, seed, keep = []) {
   const custom = HOOKS.evolve?.(genome, seed, keep); if (custom) return custom
   const p = { seed, family: genome.family, genes: {}, world: worldOf(genome), surface: genome.surface }, G = genesOf(FAMILIES.get(genome.family))
   const p = { seed, family: genome.family, ...(genome.edition ? { edition: genome.edition } : {}), genes: {}, world: worldOf(genome) }, G = genesOf(familyOf(genome))
+  const p = { seed, family: genome.family, ...(genome.edition ? { edition: genome.edition } : {}), genes: {}, world: genome.world }, G = genesOf(familyOf(genome))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
   for (const k in G) if (keep.includes(GROUP[G[k].group] ?? 'temper')) p.genes[k] = genome.genes[k]
   return resolve(p)
