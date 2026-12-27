@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu'
 import { abs, attribute, clamp, cos, exp, float, fract, hash, instanceIndex, length, mix, mx_noise_float, positionGeometry, positionWorld, reflector, sin, smoothstep, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { grow } from '../grow.js'
-import { clipAt, createRule, crop, crossed, mimic, RULES, statesOf, through, vistaSheet } from '../magic.js'
+import { clipAt, createRule, cropView, crossedDoor, mimic, MAGIC_RULES, statesOf, throughDoor, vistaSheet } from '../magic.js'
 import { plantMaterial, plantMaterials } from './material.js'
 import { createPlant, setAge } from './plant.js'
 
@@ -70,9 +70,9 @@ export class Portal {
     // ---- the opening
     const ring = attribute('ring', 'vec3'), r = ring.x, p = positionGeometry.xy, q = p.sub(vec2(...centre)), way = q.div(q.length().max(1e-4))
     // A slow pull towards the middle: the field turns faster the nearer it is, and drifts inwards.
-    const lean = r.max(0.05).log().mul(1.7).add(u.t.mul(0.35)), cw = cos(lean), sw = sin(lean), arm = vec2(way.x.mul(cw).sub(way.y.mul(sw)), way.x.mul(sw).add(way.y.mul(cw)))
-    const n1 = mx_noise_float(vec3(arm.mul(1.9), r.mul(2.6).add(u.t.mul(0.42)))), n2 = mx_noise_float(vec3(arm.mul(4.3).add(n1.mul(0.9)), r.mul(5).add(u.t.mul(0.7)))), thread = float(1).sub(abs(n1.add(n2.mul(0.5))).mul(2.2)).saturate().pow(3)
-    const ripple = sin(r.mul(26).sub(u.t.mul(2.6)).add(n1.mul(5))), bend = arm.mul(ripple.mul(0.35).add(n2)).mul(r.pow(4).mul(0.028).add(0.0022)).mul(u.calm).add(way.mul(float(1).sub(u.open).mul(0.06)))
+    const swirl = mix(q.div(vec2(W / 2, T / 2)).length(), r, 0.3), lean = swirl.max(0.05).log().mul(1.7).add(u.t.mul(0.35)), cw = cos(lean), sw = sin(lean), arm = vec2(way.x.mul(cw).sub(way.y.mul(sw)), way.x.mul(sw).add(way.y.mul(cw)))
+    const n1 = mx_noise_float(vec3(arm.mul(1.9), swirl.mul(2.6).add(u.t.mul(0.42)))), n2 = mx_noise_float(vec3(arm.mul(4.3).add(n1.mul(0.9)), swirl.mul(5).add(u.t.mul(0.7)))), thread = float(1).sub(abs(n1.add(n2.mul(0.5))).mul(2.2)).saturate().pow(3)
+    const ripple = sin(swirl.mul(26).sub(u.t.mul(2.6)).add(n1.mul(5))), bend = arm.mul(ripple.mul(0.35).add(n2)).mul(r.pow(4).mul(0.028).add(0.0022)).mul(u.calm).add(way.mul(float(1).sub(u.open).mul(0.06)))
     const see = (tex, matrix, s) => { const c = matrix.mul(vec4(positionGeometry.xy.add(bend.mul(T).mul(s)), 0, 1)), a = c.xy.div(c.w.max(1e-4)).mul(0.5).add(0.5), at = vec2(a.x, a.y.oneMinus()); return texture(tex, clamp(at, 0.002, 0.998)).rgb }
     // Light splits a little where it bends, only near the rim.
     const split = (tex, matrix) => vec3(see(tex, matrix, 0.72).r, see(tex, matrix, 1).g, see(tex, matrix, 1.3).b)
@@ -87,7 +87,7 @@ export class Portal {
     // Opening eats outwards from the middle with a ragged, burning edge.
     const gap = u.open.mul(1.25).sub(r).add(n1.mul(0.13).mul(sin(u.open.mul(3.1416)).max(0))), shown = smoothstep(0, 0.05, gap), burn = exp(gap.sub(0.03).div(0.07).pow(2).negate()).mul(smoothstep(0, 0.04, u.open)).mul(smoothstep(1.02, 0.9, u.open))
     const rimLine = exp(float(1).sub(r).div(0.026).pow(2).negate()), rimGlow = exp(float(1).sub(r).mul(-9)), flick = sin(u.t.mul(7).add(way.x.mul(4))).mul(sin(u.t.mul(4.3).add(way.y.mul(5)))).mul(0.12).add(0.94), hot = mix(u.color, vec3(1), 0.55)
-    const veil = u.color.mul(thread.mul(r.pow(2.2).mul(1.25).add(0.045))).add(u.color.mul(rimGlow.mul(0.55).mul(n2.mul(0.4).add(0.8)))).add(hot.mul(rimLine).mul(2.1).mul(flick)), shutLight = u.color.mul(thread.mul(0.6).add(0.05)).add(u.color.mul(0.03)).add(hot.mul(rimLine).mul(0.8)), glare = u.burst.oneMinus().pow(3)
+    const veil = u.color.mul(thread.mul(r.pow(2.6).mul(0.95).add(0.03))).add(u.color.mul(rimGlow.mul(0.42).mul(n2.mul(0.4).add(0.8)))).add(hot.mul(rimLine).mul(1.5).mul(flick)), shutLight = u.color.mul(thread.mul(0.6).add(0.05)).add(u.color.mul(0.03)).add(hot.mul(rimLine).mul(0.8)), glare = u.burst.oneMinus().pow(3)
     const surface = new THREE.MeshBasicNodeMaterial({ side: THREE.FrontSide, fog: false }); surface.colorNode = mix(shutLight, window_.add(veil), shown).add(hot.mul(burn).mul(2.6)).add(hot.mul(glare).mul(float(1.3).sub(r)).mul(1.6))
     this.surface = new THREE.Mesh(geometry, surface); this.surface.name = 'opening'; this.root.add(this.surface)
 
@@ -123,14 +123,14 @@ export class Portal {
   carry(object, matrix = this.across) { object.updateWorldMatrix(true, false); const m = matrix.clone().multiply(object.matrixWorld); if (object.parent) m.premultiply(object.parent.matrixWorld.clone().invert()); m.decompose(object.position, object.quaternion, object.scale); object.updateMatrixWorld(true); return object }
   /** The camera at the other end that sees what `eye` sees through the opening. Returns null when nothing of the opening is in view. */
   aim(eye, renderer) {
-    const c = this.camera, here = this.here.elements, gpu = renderer.coordinateSystem === THREE.WebGPUCoordinateSystem, view = through(here, this.exitFrame().elements); if (!view) return null
+    const c = this.camera, here = this.here.elements, gpu = renderer.coordinateSystem === THREE.WebGPUCoordinateSystem, view = throughDoor(here, this.exitFrame().elements); if (!view) return null
     this.across.fromArray(view); const old = eye.coordinateSystem; void old
     c.copy(eye, false); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.coordinateSystem = renderer.coordinateSystem; if (eye.coordinateSystem !== renderer.coordinateSystem) c.updateProjectionMatrix()
     const P = c.projectionMatrix.clone(), seen = P.clone().multiply(eye.matrixWorldInverse).multiply(this.here)
     // Only the part of the screen the opening covers is drawn, so a small doorway makes a small picture.
     let x0 = 1, x1 = -1, y0 = 1, y1 = -1, cut = false; const v = new THREE.Vector4(); for (const q of this.outline) { v.set(q[0], q[1], 0, 1).applyMatrix4(seen); if (v.w < 1e-3) { cut = true; break } x0 = Math.min(x0, v.x / v.w); x1 = Math.max(x1, v.x / v.w); y0 = Math.min(y0, v.y / v.w); y1 = Math.max(y1, v.y / v.w) }
     if (cut) { x0 = y0 = -1; x1 = y1 = 1 } else { const px = (x1 - x0) * 0.04 + 0.01, py = (y1 - y0) * 0.04 + 0.01; x0 = Math.max(-1, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(-1, y0 - py); y1 = Math.min(1, y1 + py) } if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3) return null
-    const small = crop(P.elements, x0, y0, x1, y1), shot = M4().fromArray(small).multiply(eye.matrixWorldInverse).multiply(this.here)
+    const small = cropView(P.elements, x0, y0, x1, y1), shot = M4().fromArray(small).multiply(eye.matrixWorldInverse).multiply(this.here)
     c.matrixWorld.copy(eye.matrixWorld).premultiply(this.across); c.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.matrix.copy(c.matrixWorld); c.matrixWorldInverse.copy(c.matrixWorld).invert()
     // Cut away whatever stands between that camera and the far opening.
     const n = V().setFromMatrixColumn(this.there, 2).normalize(), o = V().setFromMatrixPosition(this.there), behind = n.dot(c.position.clone().sub(o)); if (behind > 0) n.negate()
@@ -163,7 +163,7 @@ export class Portal {
     }
     // Did anyone walk through?
     const at = traveller.isVector3 ? traveller.clone() : traveller.getWorldPosition(V()), out = []; if (this.was && u.open.value > 0.6 && at.distanceTo(this.was) < this.tall * 3) {
-      const hit = crossed(this.here.elements, this.outline, this.was.toArray(), at.toArray()); if (hit) { const matrix = this.exit ? M4().fromArray(through(this.here.elements, this.exitFrame().elements)) : null, e = { type: 'portal', what: 'enter', plant: this.doorway, at: at.toArray(), from: hit.from, matrix, traveller }; out.push(e); this.onEnter?.({ portal: this, ...e }) }
+      const hit = crossedDoor(this.here.elements, this.outline, this.was.toArray(), at.toArray()); if (hit) { const matrix = this.exit ? M4().fromArray(throughDoor(this.here.elements, this.exitFrame().elements)) : null, e = { type: 'portal', what: 'enter', plant: this.doorway, at: at.toArray(), from: hit.from, matrix, traveller }; out.push(e); this.onEnter?.({ portal: this, ...e }) }
     }
     this.was = traveller.isVector3 ? traveller.clone() : traveller.getWorldPosition(V()); return out
   }
@@ -194,7 +194,7 @@ export class Spell {
   static last = -1e9
   constructor(plant, { detail = 0.35, states = null, mirror = true, portal = null } = {}) {
     const d = plant.position ? plant : grow(plant, { detail }), rule = d.body.magic?.rule; if (!rule) throw new Error(`createSpell: ${d.genome.family} is not a magic plant.`)
-    this.detail = detail; this.genome = d.genome; this.rule = rule; this.law = RULES[rule]; this.asked = null; this.tapped = 0
+    this.detail = detail; this.genome = d.genome; this.rule = rule; this.law = MAGIC_RULES[rule]; this.asked = null; this.tapped = 0
     this.load(states?.[0] ?? (this.law.keys.length > 1 ? grow(statesOf(d.genome, rule)[0].genome, { detail }) : d), states?.slice(1))
     this.brain = createRule(this.first); this.brain.value = this.law.rest; this.say = this.law.say; this.shown = null
     this.mesh = new THREE.Group(); this.mesh.name = d.genome.name.common; this.body = createPlant(this.first); this.mesh.add(this.body); this.mesh.userData.spell = this

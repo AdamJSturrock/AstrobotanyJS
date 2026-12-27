@@ -14,7 +14,7 @@ const far = (a, b) => a && b ? hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : In
  * one it is grown at first (its largest pose); loop: the last key runs on into the first; wraps: some pieces jump back to
  * their start there (drops, rings); rest: where it waits.
  */
-export const RULES = {
+export const MAGIC_RULES = {
   portal: { say: 'The arch shows another place. Walk through and you are there.', keys: [1], first: 1, rest: 1 },
   pool: { say: 'The pool holds a sky that is not yours.', keys: [1], first: 1, rest: 1 },
   within: { say: 'In every pear stands the tree it hangs on.', keys: [1], first: 1, rest: 1 },
@@ -43,7 +43,7 @@ export const RULES = {
 }
 
 /** The genomes a plant has to be grown at to run its rule, first one first: [{ value, genome }]. Grow them in a worker if you like. */
-export function statesOf(genome, rule) { const r = RULES[rule], at = [r.first, ...r.keys.filter(k => k !== r.first)]; return at.map(value => ({ value, genome: r.keys.length > 1 ? { ...genome, genes: { ...genome.genes, [r.gene ?? 'spell']: value } } : genome })) }
+export function statesOf(genome, rule) { const r = MAGIC_RULES[rule], at = [r.first, ...r.keys.filter(k => k !== r.first)]; return at.map(value => ({ value, genome: r.keys.length > 1 ? { ...genome, genes: { ...genome.genes, [r.gene ?? 'spell']: value } } : genome })) }
 
 /**
  * createRule(data, { seed }) -> { rule, say, value, yaw, age, step(dt, env) }. data: grown mesh data of a magic plant (or its facts).
@@ -53,7 +53,7 @@ export function statesOf(genome, rule) { const r = RULES[rule], at = [r.first, .
  */
 export function createRule(data) {
   const magic = data.magic ?? data.body?.magic; if (!magic) throw new Error('Not a magic plant: it has no rule. See the families with habitat "magic".')
-  const law = RULES[magic.rule], H = data.height, mid = [0, H * 0.5, 0], s = { rule: magic.rule, say: law.say, value: law.rest, yaw: 0, age: 1, t: 0, hold: 0, lit: 0, held: false, last: null, wait: 6 }
+  const law = MAGIC_RULES[magic.rule], H = data.height, mid = [0, H * 0.5, 0], s = { rule: magic.rule, say: law.say, value: law.rest, yaw: 0, age: 1, t: 0, hold: 0, lit: 0, held: false, last: null, wait: 6 }
   const tell = (what, at = mid, more = {}) => ({ type: 'spell', rule: s.rule, what, at, ...more })
   const ACT = {
     wake(dt, e, out, touched) { if (touched) { if (s.hold <= 0) out.push(tell('wake', magic.heart)); s.hold = 7 } const was = s.hold; s.hold = max(0, s.hold - dt); if (was > 0 && s.hold === 0) out.push(tell('sleep')); s.value = towards(s.value, s.hold > 0 ? 1 : 0, dt * (s.hold > 0 ? 1.5 : 0.5)) },
@@ -108,7 +108,7 @@ const invert = m => {
 const HALF = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1] // half a turn about the upright of the doorway
 /** The world as it must be moved for what stands before the entrance to stand behind the exit: exit x half a turn x entrance^-1.
  *  A doorway's own +z looks out of it, +y is up. Put a camera (or a walker) through this and it is on the other side. */
-export const through = (entrance, exit) => { const e = invert(entrance); return e && times(times(exit, HALF), e) }
+export const throughDoor = (entrance, exit) => { const e = invert(entrance); return e && times(times(exit, HALF), e) }
 /**
  * A projection whose near plane is any plane you like, so that nothing between the eye and a doorway is drawn.
  * p: the projection; plane: [a, b, c, d] in the camera's space, a x + b y + c z + d >= 0 on the side to keep; zeroToOne: depth runs
@@ -123,9 +123,9 @@ export function clipAt(p, plane, zeroToOne = false) {
   const k = (zeroToOne ? 1 : 2) * dot4(w, v) / at, o = [...p]; for (let i = 0; i < 4; i++) o[i * 4 + 2] = plane[i] * k - (zeroToOne ? 0 : w[i]); return o
 }
 /** Cut a projection down to the part of the picture between x0..x1 and y0..y1 (-1..1), so a small doorway fills its own small picture. */
-export const crop = (p, x0, y0, x1, y1) => { const sx = 2 / (x1 - x0), sy = 2 / (y1 - y0); return times([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -(x0 + x1) / (x1 - x0), -(y0 + y1) / (y1 - y0), 0, 1], p) }
+export const cropView = (p, x0, y0, x1, y1) => { const sx = 2 / (x1 - x0), sy = 2 / (y1 - y0); return times([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -(x0 + x1) / (x1 - x0), -(y0 + y1) / (y1 - y0), 0, 1], p) }
 /** Did a walker going from a to b (world) pass through the opening? outline: [[x, y], ...] in the doorway's own plane. Returns { at: [x, y], from: 1 the front, -1 the back } or null. */
-export function crossed(entrance, outline, a, b) {
+export function crossedDoor(entrance, outline, a, b) {
   const e = invert(entrance); if (!e) return null
   const own = p => [0, 1, 2].map(r => e[r] * p[0] + e[4 + r] * p[1] + e[8 + r] * p[2] + e[12 + r]), A = own(a), B = own(b); if (A[2] * B[2] > 0 || A[2] === B[2]) return null
   const t = A[2] / (A[2] - B[2]), x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; let inside = false

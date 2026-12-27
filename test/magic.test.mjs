@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clipAt, createRule, crop, crossed, doorMath, FAMILIES, grow, HABITATS, mimic, PLANETS, resolve, RULES, speciesOf, statesOf, tagsOf, through, vistaSheet, worldOf } from '../src/index.js'
+import { clipAt, createRule, cropView, crossedDoor, doorMath, FAMILIES, grow, HABITATS, mimic, PLANETS, resolve, MAGIC_RULES, speciesOf, statesOf, tagsOf, throughDoor, vistaSheet, worldOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
 import { inspect } from '../tools/check.mjs'
 
@@ -27,7 +27,7 @@ test('25 families, each with one rule, words, tags and a poster, and never drawn
 
 test('sound geometry and sensible weight, near and far', () => {
   for (const f of KINDS) for (const seed of [f.poster, 48]) for (const [detail, most] of seed === 48 ? [[0.2, 45000]] : [[1, 200000], [0.2, 45000]]) {
-    const m = grow({ family: f.id, seed }, { detail }); assert.deepEqual(inspect(m), [], `${f.id} ${seed} at ${detail}`); assert.ok(fromBehind(m) < 0.06, `${f.id} ${seed} at ${detail} shows ${(fromBehind(m) * 100).toFixed(0)}% of its skin from behind`); assert.ok(m.triangles < most, `${f.id} ${seed} at ${detail}: ${m.triangles}`); assert.ok(m.body.magic?.rule in RULES, f.id)
+    const m = grow({ family: f.id, seed }, { detail }); assert.deepEqual(inspect(m), [], `${f.id} ${seed} at ${detail}`); assert.ok(fromBehind(m) < 0.06, `${f.id} ${seed} at ${detail} shows ${(fromBehind(m) * 100).toFixed(0)}% of its skin from behind`); assert.ok(m.triangles < most, `${f.id} ${seed} at ${detail}: ${m.triangles}`); assert.ok(m.body.magic?.rule in MAGIC_RULES, f.id)
     assert.ok(m.glow.some((g, i) => i % 4 === 3 && g > 120), `${f.id} has no light of its own`)
   }
 })
@@ -41,26 +41,26 @@ test('the same vertices at every value of the dial, so two states can be blended
 
 test('a doorway carries you to the far side of the exit: a case worked by hand', () => {
   // The way in stands at the origin and looks along +z. The way out stands at [10, 0, 0] and looks along +x, so its own x is -z.
-  const into = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], out = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 10, 0, 0, 1], T = through(into, out), at = (m, p, w = 1) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r] * w)
+  const into = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], out = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 10, 0, 0, 1], T = throughDoor(into, out), at = (m, p, w = 1) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r] * w)
   assert.ok(near(at(T, [0, 1, 2]), [8, 1, 0]), 'two metres in front of the way in is two metres behind the way out'); assert.ok(near(at(T, [0, 0, -1], 0), [1, 0, 0]), 'walking in is walking out'); assert.ok(near(at(T, [1, 1, 0]), [10, 1, 1]), 'your right stays your right'); assert.ok(near(at(T, [0, 1, -3]), [13, 1, 0]))
-  assert.ok(near(doorMath.times(through(out, into), T), into), 'and back again is where you were')
+  assert.ok(near(doorMath.times(throughDoor(out, into), T), into), 'and back again is where you were')
 })
 
 test('the view through is cut at the doorway, in both kinds of depth, cropped or not', () => {
   const near0 = 0.1, far = 100, f = 1 / Math.tan(0.5), P = gpu => [f / 1.5, 0, 0, 0, 0, f, 0, 0, 0, 0, gpu ? -far / (far - near0) : -(far + near0) / (far - near0), -1, 0, 0, gpu ? -far * near0 / (far - near0) : -2 * far * near0 / (far - near0), 0], to = (m, p) => [0, 1, 2, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r])
   // A slanted plane four metres ahead: n . p + d = 0 with n pointing away from the eye.
   const l = Math.hypot(0.3, 0.1, -1), n = [0.3 / l, 0.1 / l, -1 / l], plane = [...n, n[2] * 4], on = (x, y) => [x, y, -(n[0] * x + n[1] * y + plane[3]) / n[2]]
-  for (const gpu of [false, true]) for (const base of [P(gpu), crop(P(gpu), -0.2, -0.5, 0.4, 0.1)]) {
+  for (const gpu of [false, true]) for (const base of [P(gpu), cropView(P(gpu), -0.2, -0.5, 0.4, 0.1)]) {
     const C = clipAt(base, plane, gpu), low = gpu ? 0 : -1; assert.ok(C)
     for (const p of [on(0, 0), on(0.5, -0.3), on(-0.7, 0.4)]) { const a = to(C, p), b = to(base, p); assert.ok(Math.abs(a[2] / a[3] - low) < 1e-6, 'the plane is the near plane'); assert.ok(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[3] - b[3]) < 1e-9, 'and the picture has not moved'); const back = to(C, p.map((v, k) => v + n[k] * 0.5)), front = to(C, p.map((v, k) => v - n[k] * 0.5)); assert.ok(back[2] / back[3] > low && back[2] / back[3] < 1); assert.ok(front[2] / front[3] < low) }
   }
   assert.equal(clipAt(P(false), [0, 0, -1, 0]), null, 'no such view from inside the plane')
-  const c = to(crop(P(false), -0.2, -0.5, 0.4, 0.1), [0, 0, -5]); assert.ok(near([c[0] / c[3], c[1] / c[3]], [(0 - 0.1) / 0.3, (0 + 0.2) / 0.3]))
+  const c = to(cropView(P(false), -0.2, -0.5, 0.4, 0.1), [0, 0, -5]); assert.ok(near([c[0] / c[3], c[1] / c[3]], [(0 - 0.1) / 0.3, (0 + 0.2) / 0.3]))
 })
 
 test('walking through counts only inside the shape of the arch', () => {
   const m = grow({ family: 'doorwaytree', seed: 101 }, { detail: 0.1 }).body.magic, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], y = m.tall * 0.4
-  assert.equal(crossed(I, m.outline, [0, y, 1], [0, y, -1])?.from, 1); assert.equal(crossed(I, m.outline, [0, y, -1], [0, y, 1])?.from, -1); assert.equal(crossed(I, m.outline, [m.width, y, 1], [m.width, y, -1]), null, 'past the trunk'); assert.equal(crossed(I, m.outline, [0, m.tall * 1.05, 1], [0, m.tall * 1.05, -1]), null, 'over the top'); assert.equal(crossed(I, m.outline, [0, y, 2], [0, y, 1]), null, 'not there yet')
+  assert.equal(crossedDoor(I, m.outline, [0, y, 1], [0, y, -1])?.from, 1); assert.equal(crossedDoor(I, m.outline, [0, y, -1], [0, y, 1])?.from, -1); assert.equal(crossedDoor(I, m.outline, [m.width, y, 1], [m.width, y, -1]), null, 'past the trunk'); assert.equal(crossedDoor(I, m.outline, [0, m.tall * 1.05, 1], [0, m.tall * 1.05, -1]), null, 'over the top'); assert.equal(crossedDoor(I, m.outline, [0, y, 2], [0, y, 1]), null, 'not there yet')
   const s = vistaSheet(m.place, 32); assert.equal(s.data.length, s.width * s.height * 4); assert.ok(s.data.some((v, i) => i % 4 === 3 && v === 0) && s.data.some((v, i) => i % 4 === 3 && v === 255))
 })
 
