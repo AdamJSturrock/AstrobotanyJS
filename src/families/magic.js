@@ -8,7 +8,7 @@ import * as trees from '../parts/magic-trees.js'
 import * as herbs from '../parts/magic-herbs.js'
 import * as odd from '../parts/magic-odd.js'
 
-const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0.3] }
+const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0.3], fruit: [0, 0] }
 const magic = (id, name, echo, about, rest) => defineFamily({ id, name, echo, about, habitat: 'magic', late: true, skins: { plain: 5, mottled: 1 }, ...rest, genes: { ...still, spell: [0.6, 1, 0.8, 'Spell', 'magic', 0, 1], ...rest.genes } })
 
 magic('doorwaytree', 'Doorway trees', 'fairy doors, wishing gates and holed oaks', 'Two braided trunks cross over an empty arch and go on as one crown. The arch does not show what is behind the tree: it shows somewhere else, and you can walk through.', {
@@ -37,7 +37,7 @@ magic('chimetree', 'Chimetrees', 'bell heathers, wind chimes and singing trees',
   genes: { arms: [7, 11, 9, 'Bells', 'shape'], girth: [0.035, 0.05], spread: [0.3, 1], tipSize: [0.85, 1.25], coverDensity: [0.5, 1.3], restless: [0.1, 0.35] }, build: (ctx, m) => trees.chimes(ctx, m),
 })
 magic('worldpear', 'Worldpears', 'pear orchards and ships in bottles', 'Hold a pear to the light and there is a tree inside it, standing on its own small lawn under its own small sun. The tree has pears.', {
-  poster: 107, height: [2.5, 5], nouns: ['pear', 'world', 'orchard', 'globe', 'keepsake'], palettes: ['Mango shade', 'Verdigris', 'Hot spring', 'Copper dusk', 'Toxic lime', 'Jade smoke'],
+  skins: { plain: 1 }, poster: 107, height: [2.5, 5], nouns: ['pear', 'world', 'orchard', 'globe', 'keepsake'], palettes: ['Mango shade', 'Verdigris', 'Hot spring', 'Copper dusk', 'Toxic lime', 'Jade smoke'],
   genes: { arms: [4, 6, 5], girth: [0.04, 0.06], spread: [0.4, 1], tipSize: [0.9, 1.25], fruitCount: [5, 9, 7, 'Pears', 'tips'], coverDensity: [0.7, 1.2] }, build: (ctx, m) => trees.worldpear(ctx, m),
 })
 
@@ -46,11 +46,11 @@ magic('mandrake', 'Mandrakes', 'the mandrake of the old herbals, and forked gins
   genes: { spell: [0.9, 1, 1, 'Asleep to awake', 'magic', 0, 1], arms: [2, 3, 2, 'Legs', 'shape'], girth: [0.085, 0.115], coverDensity: [0.6, 1.4], coverLength: [0.85, 1.2], shy: [0.4, 1.2], sink: [0.3, 0.6] }, build: (ctx, m) => herbs.mandrake(ctx, m),
 })
 magic('wishlantern', 'Wishlanterns', 'Chinese lanterns, moonflowers and evening primrose', 'Dark paper lanterns, lit only at the seams. They open when nobody is looking. Turn your back, and each lets one small star go.', {
-  poster: 102, height: [0.8, 2.2], nouns: ['lantern', 'wish', 'vigil', 'secret', 'lamplet'], palettes: ['Night orchid', 'Cobalt fire', 'Void bloom', 'Copper dusk', 'Ultraviolet', 'Bruised plum'],
+  skins: { plain: 1 }, poster: 102, height: [0.8, 2.2], nouns: ['lantern', 'wish', 'vigil', 'secret', 'lamplet'], palettes: ['Night orchid', 'Cobalt fire', 'Void bloom', 'Copper dusk', 'Ultraviolet', 'Bruised plum'],
   genes: { spell: [0.55, 1, 0.75, 'Shut to open', 'magic', 0, 1], arms: [3, 5, 4, 'Lanterns', 'shape'], girth: [0.04, 0.065], tipSize: [0.9, 1.25], coverDensity: [0.6, 1.2], coverLength: [0.8, 1.2] }, build: (ctx, m) => herbs.lanterns(ctx, m),
 })
 magic('moonwell', 'Moonwell lilies', 'giant water lilies and wishing wells', 'A lily that holds a pool, and the pool holds a sky that is not yours: its own moon, its own stars, night at any hour.', {
-  poster: 103, height: [0.5, 1.4], nouns: ['moonwell', 'mirror pool', 'font', 'basin', 'tarn'], palettes: ['Night orchid', 'Glacier vein', 'Pearl moth', 'Bruised plum', 'Sea glass', 'Salt rose'],
+  skins: { plain: 1 }, poster: 103, height: [0.5, 1.4], nouns: ['moonwell', 'mirror pool', 'font', 'basin', 'tarn'], palettes: ['Night orchid', 'Glacier vein', 'Pearl moth', 'Bruised plum', 'Sea glass', 'Salt rose'],
   genes: { arms: [2, 3, 3, 'Rows of petals', 'shape'], spread: [0, 1], tipSize: [0.85, 1.15] }, build: (ctx, m) => herbs.moonwell(ctx, m),
 })
 magic('clockthorn', 'Clockthorns', 'flower clocks, sundials and the winter-flowering thorn', 'Twelve canes, each one hour further on in the life of the same flower: bud, bloom, seed, dust and bud again. Walk round it and you walk through its year.', {
@@ -66,20 +66,20 @@ magic('phoenixfern', 'Phoenix ferns', 'fire-following ferns, bracken and the fir
   genes: { spell: [0.3, 0.55, 0.42, 'Whole to ash', 'magic', 0, 1], arms: [11, 16, 13, 'Fronds', 'shape'], droop: [-1, 1], restless: [0.1, 0.4] }, build: (ctx, m) => herbs.phoenix(ctx, m),
 })
 magic('leafbook', 'Leafbooks', 'paper mulberry, birch-bark letters and herbals', 'A shrub of open books. Nobody has read a page: the letters let go and drift up as soon as you lean in.', {
-  poster: 107, height: [1, 2.4], nouns: ['book', 'grimoire', 'folio', 'psalter', 'codex'], palettes: ['Blood moon', 'Copper dusk', 'Royal rot', 'Verdigris', 'Cobalt fire', 'Bruised plum'],
+  skins: { plain: 1 }, poster: 107, height: [1, 2.4], nouns: ['book', 'grimoire', 'folio', 'psalter', 'codex'], palettes: ['Blood moon', 'Copper dusk', 'Royal rot', 'Verdigris', 'Cobalt fire', 'Bruised plum'],
   genes: { spell: [0.75, 1, 0.9, 'Shut to open', 'magic', 0, 1], arms: [5, 8, 6, 'Books', 'shape'], girth: [0.035, 0.05], spread: [0.4, 1], tipSize: [0.9, 1.2], coverDensity: [0.5, 1.3] }, build: (ctx, m) => herbs.books(ctx, m),
 })
 magic('runecap', 'Runecaps', 'fairy rings and ink caps', 'A ring of toadstools with a letter on every cap. They light one after another, each time one is touched. When the ring closes, the ground inside it opens.', {
-  poster: 108, height: [0.45, 1.2], nouns: ['ring', 'rune', 'circle', 'warden', 'sigil'], palettes: ['Royal rot', 'Night orchid', 'Blood moon', 'Deep lagoon', 'Verdigris', 'Toxic lime'],
+  skins: { plain: 1 }, poster: 108, height: [0.45, 1.2], nouns: ['ring', 'rune', 'circle', 'warden', 'sigil'], palettes: ['Royal rot', 'Night orchid', 'Blood moon', 'Deep lagoon', 'Verdigris', 'Toxic lime'],
   genes: { spell: [0.85, 1, 1, 'How many are lit', 'magic', 0, 1], arms: [9, 13, 11, 'Caps', 'shape'], spread: [0, 1], tipSize: [0.85, 1.2], coverDensity: [0.6, 1.4] }, build: (ctx, m) => herbs.runes(ctx, m),
 })
 magic('mirrorbloom', 'Mirrorblooms', 'sunflowers, honesty and scrying glasses', 'It turns to face you, and shows you yourself standing under another sky. Its petals are splinters of the same glass.', {
-  poster: 109, height: [1, 2.4], nouns: ['mirror', 'looking glass', 'double', 'echo', 'silver'], palettes: ['Ink and milk', 'Glacier vein', 'Pearl moth', 'Cobalt fire', 'Sea glass'],
+  skins: { plain: 1 }, poster: 109, height: [1, 2.4], nouns: ['mirror', 'looking glass', 'double', 'echo', 'silver'], palettes: ['Ink and milk', 'Glacier vein', 'Pearl moth', 'Cobalt fire', 'Sea glass'],
   genes: { tipSize: [0.9, 1.2], girth: [0.014, 0.022], coverDensity: [0.6, 1.4], coverLength: [0.8, 1.2] }, build: (ctx, m) => herbs.mirror(ctx, m),
 })
 
 magic('stairvine', 'Stairvines', 'the beanstalk, spiral staircases and strangler figs', 'Two vines wind round nothing at all and put out a step at every turn. It unfolds the next one as you climb, and there is no top.', {
-  poster: 101, height: [3.5, 9], nouns: ['stair', 'spiral', 'ladder', 'ascent', 'step'], palettes: ['Verdigris', 'Toxic lime', 'Deep lagoon', 'Copper dusk', 'Royal rot', 'Hot spring'],
+  skins: { plain: 1 }, poster: 101, height: [3.5, 9], nouns: ['stair', 'spiral', 'ladder', 'ascent', 'step'], palettes: ['Verdigris', 'Toxic lime', 'Deep lagoon', 'Copper dusk', 'Royal rot', 'Hot spring'],
   genes: { spell: [0.85, 1, 1, 'How many steps are open', 'magic', 0, 1], arms: [14, 22, 18, 'Steps', 'shape'], girth: [0.04, 0.06], spread: [0.2, 1], swirl: [0, 1, 0.5, 'Turns', 'shape'], coverLength: [0.9, 1.15], coverDensity: [0.5, 1.4] }, build: (ctx, m) => odd.stairs(ctx, m),
 })
 magic('starbriar', 'Starbriars', 'dog roses, brambles and star maps', 'Its thorns catch falling stars, and it hangs them up again over itself, joined by threads of light into figures no sky has.', {
@@ -95,11 +95,11 @@ magic('puppetvine', 'Puppetvines', 'marionettes, bat flowers and dancing maidens
   genes: { spell: [0, 1, 0.3, 'The dance', 'magic', 0, 1], girth: [0.03, 0.042], tipSize: [0.9, 1.15], coverDensity: [0.5, 1.4] }, build: (ctx, m) => odd.puppet(ctx, m),
 })
 magic('weatherjar', 'Weatherjars', 'bell jars, pitcher plants and storm glasses', 'Every jar keeps one kind of weather: a thunderstorm, a snowfall, a noon, a whirlwind, a shower. The sky outside is never any of them.', {
-  poster: 105, height: [0.8, 2], nouns: ['weather', 'barometer', 'squall', 'forecast', 'almanac'], palettes: ['Verdigris', 'Deep lagoon', 'Copper dusk', 'Jade smoke', 'Royal rot', 'Hot spring'],
+  skins: { plain: 1 }, poster: 105, height: [0.8, 2], nouns: ['weather', 'barometer', 'squall', 'forecast', 'almanac'], palettes: ['Verdigris', 'Deep lagoon', 'Copper dusk', 'Jade smoke', 'Royal rot', 'Hot spring'],
   genes: { arms: [4, 5, 5, 'Jars', 'shape'], spread: [0, 1], tipSize: [0.9, 1.1] }, build: (ctx, m) => odd.weather(ctx, m),
 })
 magic('potiongourd', 'Potion gourds', 'bottle gourds, calabashes and alchemists\' shelves', 'A vine that brews. Every clear gourd swirls with a different draught, two colours that never finish mixing. One of them is soup.', {
-  poster: 106, height: [1.2, 2.8], nouns: ['potion', 'flask', 'draught', 'elixir', 'philtre'], palettes: ['Kelp forge', 'Copper dusk', 'Verdigris', 'Royal rot', 'Toxic lime', 'Deep lagoon'],
+  skins: { plain: 1 }, poster: 106, height: [1.2, 2.8], nouns: ['potion', 'flask', 'draught', 'elixir', 'philtre'], palettes: ['Kelp forge', 'Copper dusk', 'Verdigris', 'Royal rot', 'Toxic lime', 'Deep lagoon'],
   genes: { spell: [0, 1, 0.5, 'The swirl', 'magic', 0, 1], arms: [5, 7, 6, 'Gourds', 'shape'], girth: [0.022, 0.034], tipSize: [0.9, 1.2], coverDensity: [0.7, 1.4], coverLength: [0.8, 1.2] }, build: (ctx, m) => odd.potions(ctx, m),
 })
 magic('firepepper', 'Firepeppers', 'chillies, dragons and sword swallowers', 'Ripe ones breathe fire. Pick it by the stalk, point it away from you, and it will light a lamp, a stove or a siege.', {
@@ -112,5 +112,5 @@ magic('featherbeet', 'Featherbeets', 'beetroot, tethered balloons and the enormo
 })
 magic('phasecabbage', 'Phase cabbages', 'savoy cabbages and moon gardens', 'There is a small moon where the heart should be. It waxes and wanes in there on its own calendar. Cut it at the full for sweetness, at the dark for soup.', {
   poster: 109, height: [0.4, 1], nouns: ['cabbage', 'moon', 'almanac', 'crescent', 'tide'], palettes: ['Verdigris', 'Jade smoke', 'Sea glass', 'Bruised plum', 'Toxic lime', 'Deep lagoon'],
-  genes: { spell: [0.02, 0.24, 0.14, 'New moon to new moon', 'magic', 0, 1], spread: [0.2, 1], tipSize: [0.9, 1.15] }, build: (ctx, m) => odd.cabbage(ctx, m),
+  genes: { spell: [0.28, 0.4, 0.34, 'New moon to new moon', 'magic', 0, 1], spread: [0.2, 1], tipSize: [0.9, 1.15] }, build: (ctx, m) => odd.cabbage(ctx, m),
 })
