@@ -38,7 +38,7 @@ SOFTWARE.
 
 Five families are derived from Onyro Tools (https://github.com/Onyro/onyro-tools) by Anthony Kyriazis, who sent it to us, under the MIT licence below. The generators were rewritten for our mesh, genes and movement; none of its images, fonts, logo or other vendored files are included.
 
-Nine older families in `src/families/groundcover.js` were inspired by his pieces of the same names, with code of our own: Flutedanemones, Discanemones, Anemoneblooms, Filamentcups, Coralblooms, Siphoncolonies, Frilledcolumns, Bowlcorals and Petalfungi.
+His pieces also inspired a few families in `src/families/groundcover.js`, which are our own code.
 
 - `src/families/onyro.js`: Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults.
 - `src/parts/onyro-cage.js`: the caged trunk, from `hybrid/reef-lattice.js` (Tideglass).
