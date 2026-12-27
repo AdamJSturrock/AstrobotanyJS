@@ -44,6 +44,16 @@ scene.add(createPlant(twinOf('English oak').genome))
 
 [Try it](https://adamjsturrock.github.io/AstrobotanyJS/twins/). Details: [Twins](EARTH.md#twins-any-earth-plant-by-name) and the [API](API.md#twins-of-earth-plants).
 
+## Deep time, bone and shells
+
+<p align="center"><img src="media/deep-time.jpg" alt="Ten alien answers to prehistoric plants above ten plants of bone"></p>
+
+28 families answer to Earth's lost plants, from the first forked stems to scale trees, giant fungus towers, amber forests and a family tree with its missing links. 23 more are made of living bone, horn, tooth and gristle: rib naves, jaw traps, whistle reeds.
+
+<p align="center"><img src="media/shells.jpg" alt="25 kinds of alien sea shell, four of each"></p>
+
+25 sea shells grow the way real ones do, along a spiral, with patterns laid down at the lip. `shellScatter` and `tideLine` make light ones for a beach.
+
 ## Rocks and minerals
 
 <p align="center"><img src="media/rocks.jpg" alt="All 37 kinds of alien stone, one picture each"></p>
@@ -69,6 +79,39 @@ Some shapes are adapted from ProcThreeTree (MIT). No world grows them by itself 
 <p align="center"><img src="media/spices.jpg" alt="Alien spice plants in a row, among them burning quills, a caged nutmeg and a pine holding a drop of amber"></p>
 
 22 families answer to cinnamon, clove, nutmeg, star anise, sage, thyme, frankincense, amber, henna, indigo, aloe, hibiscus tea and more. Find them by their Earth name, or with `createPlant({ family: 'ambercradle', seed: 101 })`.
+
+## Goo, jelly and other soft matter
+
+<p align="center"><img src="media/goo.jpg" alt="Twelve soft plants: a jellyfish tree, a slime fountain, a tar plant, a honey tree, a cloud and more"></p>
+
+Ten soft matters any plant can wear: goo, jelly, fur, slime, melted wax, froth, silk, liquid metal, smoke gauze and honey. Jelly wobbles when touched, and drips stretch and let go. 24 families are made of them, for reefs, swamps, skies, ice and lava.
+
+```js
+createPlant({ family: 'netwood', seed: 25, genes: { honey: 1 } })
+```
+
+Details: [Matter](MATTER.md).
+
+## Alchemy
+
+<p align="center"><img src="media/alchemy.jpg" alt="Alchemical plants: a still tree, a furnace trunk, a vine biting its tail, a peacock fan and more"></p>
+
+22 alchemical families: a still that boils its own sap, a vine that climbs from lead to gold, a tree of seven metals, a gourd whose seeds fall upwards. The dial `work` sets how far each change has got.
+
+## Alien elements
+
+<p align="center"><img src="media/elements.jpg" alt="The alien periodic table: glowing elements in 16 columns"></p>
+
+A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone.
+
+<p align="center"><img src="media/exotic-matter.jpg" alt="The 32 exotic matters, among them dark matter, a time crystal, solid light and a wormhole thread"></p>
+ [Try it](https://adamjsturrock.github.io/AstrobotanyJS/elements/). Details: [API](API.md#elements).
+
+## Leaves and litter
+
+<p align="center"><img src="media/leaves.jpg" alt="A tree wearing leaves from the library, with its fallen leaves around it at night"></p>
+
+300 leaves, most of them alien, and any plant with leaves can wear any of them: `leaf: 'moonstera'`. Litter is made from a plant's own leaves, with seamless textures to download. [Open the book](https://adamjsturrock.github.io/AstrobotanyJS/leaves/). Details: [API](API.md#leaves).
 
 ## Life
 
@@ -110,6 +153,12 @@ A planet is a few numbers: its type (earth, jungle, ocean, desert, ice, lava, ro
 Planets can come from a game or a simulation. The format matches the planets of [Asteria](https://github.com/AdamJSturrock/asteria), which builds worlds from the periodic table.
 
 [See the Ice moon in the Studio](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon). In code: [Planets](API.md#planets).
+
+## Living ground
+
+<p align="center"><img src="media/ground.jpg" alt="Red alien ground with real relief, roots and glowing trees"></p>
+
+24 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
 
 ## Hybrids
 
@@ -191,6 +240,12 @@ Cut a plant and it bleeds what its species would: sap that sets into gems, honey
 
 A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
 
+## Burn, freeze, infect
+
+<p align="center"><img src="media/afflict.jpg" alt="Four plants over time: burning, freezing, a fungal bloom and a crystal blight"></p>
+
+Fire climbs the real branches and leaves char that glows in its cracks. Ice creeps, stiffens the sway and can shatter. Six infections grow their own strange things. All of them spread to neighbours, can be cured, and can be baked into an exported file. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/afflict/).
+
 ## Colliders
 
 `forestColliders` tells a game which trunks and limbs a player touches among thousands of plants. The Studio's **Colliders** button shows the shapes on one plant.
@@ -215,6 +270,12 @@ Every species has a voice of its own, and all plants of one planet share a scale
 
 Hear them in the [seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/). Details: [Voices](API.md#voices).
 
+## Fruit on every plant
+
+<p align="center"><img src="media/vegetables.jpg" alt="16 alien vegetables, whole and cut open"></p>
+
+Every plant bears something of its own: fruit, nuts, pods, cones, spores or eggs. Pick it, cut it open along any line and take out its real seed. There are 16 alien vegetables too. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/slice/). Details: [Harvest](HARVEST.md).
+
 ## Fruit to cut open
 
 <p align="center"><img src="media/fruit.jpg" alt="All 24 alien fruits, cut open"></p>
@@ -229,9 +290,11 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 ## Seeds
 
+<p align="center"><img src="media/seed-to-plant.jpg" alt="Plants growing from seed to adult, each in one unbroken growth"></p>
+
 <p align="center"><img src="media/seeds.jpg" alt="48 alien seeds: shells, pods, wings, lanterns and spiked balls"></p>
 
-Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
+Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and the shoot that comes out is that very plant, folded small, growing part by part to full size. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
 
 [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/). Details: [Seeds](API.md#seeds).
 

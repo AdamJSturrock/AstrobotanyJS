@@ -42,7 +42,7 @@ test('open, search, place, change, save, load again: the same garden', async () 
   try {
     assert.equal(h.catalog.catalog.length, FAMILIES.size)
     await h.frame(2); assert.ok(h.box('Plants (B)')); h.key('KeyB'); await h.frame()
-    assert.ok(h.says(`${FAMILIES.size} kinds`), 'the menu is open')
+    assert.ok(h.says(`${FAMILIES.size.toLocaleString("en")} kinds`), 'the menu is open')
     assert.equal(h.mainCamera.eye.look.locked, false, 'the menu frees the mouse')
     const search = [...h.things].find(t => t.textInput); search.text = 'netwood'; await h.frame()
     assert.equal(h.library.find('netwood')[0].name, 'Netwoods'); assert.ok(h.library.find('oak', 'Canopy').length > 0); assert.equal(h.library.find('zzzz').length, 0)
