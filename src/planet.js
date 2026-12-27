@@ -61,7 +61,7 @@ export function randomPlanet(seed) {
 }
 
 /** The light a plant gets: hue it does not want, so the hue it shows. 2,500 K red dwarf to 12,000 K blue star. */
-function starHue(T) {
+export function starHue(T) {
   const t = clamp(Math.log(T / 2500) / Math.log(12000 / 2500))
   const stops = [[0, 335, 0.2, 0.07], [0.17, 10, 0.3, 0.1], [0.34, 40, 0.4, 0.12], [0.52, 128, 0.46, 0.13], [0.66, 175, 0.52, 0.11], [0.82, 235, 0.6, 0.08], [1, 270, 0.68, 0.05]]
   let i = 1; while (i < stops.length - 1 && stops[i][0] < t) i++
