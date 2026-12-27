@@ -59,7 +59,7 @@ export function createAir(climate) {
     u.haze.value = lerp(0.0007, 0.0023, k.haze) * lerp(1, 3.4, storm) * lerp(1.35, 1, day); u.low.value = lerp(0.006, 0.014, k.haze)
     // By night the brightest moon takes over from the star, so shadows and shapes stay readable.
     const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 1.25 * smooth(-0.02, -0.16, h) : 3.5 * Math.max(0.55, climate.star.power ?? 1) ** 0.6 * up * (1 - storm * 0.72)
-    fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); fill.intensity = lerp(2.4, lerp(2.3, 0.8, k.airless), day)
+    fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); if (climate.liquid?.kind === 'lava') fill.groundColor.lerp(C(climate.liquid.color), 0.35); fill.intensity = lerp(2.4, lerp(2.3, 0.8, k.airless), day)
     flora.sun.value.copy(byMoon ? u.moon.value : dir); flora.glow.value = lerp(2.3, 1, day); return { height: h, day, dusk }
   }
   return { uniforms: u, skyAt, fogNode, sunLight, fill, setDay, climate }

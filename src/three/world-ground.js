@@ -57,8 +57,8 @@ export function liquidMaterial(air) {
       return vec4(mix(u.horizon.mul(0.62), mix(u.horizon, vec3(1), 0.45).mul(mix(vec3(1), col(L.color), climate.form === 'skyisles' ? 0 : 0.6)).mul(u.day.mul(0.75).add(0.25)), shade).add(u.glow.mul(u.dusk).mul(shade).mul(0.35)), 1)
     }
     if (L.kind === 'lava') {
-      const flowed = xz.add(run.mul(t.mul(0.5))).add(wind.mul(t.mul(0.05))), a = texture(soft, flowed.div(19)), b = texture(soft, flowed.div(5.3).add(a.xy.mul(0.4))), crust = smoothstep(0.42, 0.66, a.x.mul(0.6).add(b.x.mul(0.4)).add(running.mul(-0.12))), seam = smoothstep(0.78, 0.97, b.z), heat = crust.oneMinus().max(seam.mul(0.9)).toVar(), shore = smoothstep(0.9, 0, depth)
-      return vec4(mix(col('#170a08').mul(b.y.add(0.4)), col(L.color).mul(heat.mul(2.2).add(0.35)), heat.max(shore.mul(0.55))).add(col('#ffd890').mul(heat.pow(5)).mul(1.4)), 1)
+      const flowed = xz.add(run.mul(t.mul(0.5))).add(wind.mul(t.mul(0.05))), a = texture(soft, flowed.div(19)), b = texture(soft, flowed.div(5.3).add(a.xy.mul(0.4))), crust = smoothstep(0.36, 0.56, a.x.mul(0.6).add(b.x.mul(0.4)).add(running.mul(-0.12))), seam = smoothstep(0.78, 0.97, b.z), heat = crust.oneMinus().max(seam.mul(0.9)).toVar(), shore = smoothstep(0.9, 0, depth)
+      return vec4(mix(col('#170a08').mul(b.y.add(0.4)), col(L.color).mul(heat.mul(1.15).add(0.3)), heat.max(shore.mul(0.55))).add(col('#ffc060').mul(heat.pow(6)).mul(0.65)), 1)
     }
     // Ripples: two pictures of broken ground sliding over each other, along the current where there is one.
     const go = run.mul(1.3).add(wind.mul(0.35)).toVar(), w1 = texture(relief, xz.sub(go.mul(t)).div(9.1)).xy.mul(2).sub(1), w2 = texture(relief, vec2(xz.y.negate(), xz.x).sub(vec2(go.y.negate(), go.x).mul(t.mul(0.72))).div(4.3)).xy.mul(2).sub(1), calm = float(L.waves * 0.1).mul(running.mul(0.9).add(0.7)).mul(smoothstep(150, 6, far).mul(0.88).add(0.12))

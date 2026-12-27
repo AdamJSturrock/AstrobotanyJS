@@ -66,7 +66,7 @@ export function createWorldPlants(plan, { renderer = null, quality, wants = {} }
         for (let o = 0; o < W.length; o += ROW) {
           const k = by.get(W[o + 7]); if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 5 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && tall > k.height * 1.6 && big > 0.16 ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? 0.11 : 0) / quality.near ? 1 : 2].push([d, W, o])
+          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && tall > k.height * 1.6 && big > 0.16 ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? 0.1 : 0) ? 1 : 2].push([d, W, o])
         }
       }
     }
@@ -119,7 +119,7 @@ function tuftGeometry(blades, parts, wide, head, curl) {
  */
 export function createWorldTurf(plan, { quality, air }) {
   const c = plan.climate.colours, { soft } = noiseMaps(), group = new THREE.Group(), pick = plan.seed % 4, curl = plan.world.surface === 'jungle' || pick === 1 ? 0.5 : 0, head = pick === 2 ? 0.05 : pick === 3 ? 0.028 : 0, thin = plan.tag === 'cold' || plan.tag === 'fire' || plan.tag === 'dry' ? 0.6 : 1, tall = 0.16 + 0.3 * plan.climate.lush; group.name = 'turf'
-  const rings = [{ cell: 0.4, from: 0, to: 9, geo: tuftGeometry(7, 3, 0.034 * thin, head, curl), wide: 1 }, { cell: 0.95, from: 8, to: 30, geo: tuftGeometry(5, 1, 0.085 * thin, 0, 0), wide: 1.5 }].map(r => ({ ...r, cell: r.cell / Math.sqrt(quality.turf), from: r.from * Math.min(1, quality.turf + 0.25), to: r.to * Math.min(1, quality.turf + 0.25) }))
+  const rings = [{ cell: 0.4, from: 0, to: 9, geo: tuftGeometry(9, 3, 0.021 * thin, head, curl), wide: 1 }, { cell: 0.95, from: 8, to: 30, geo: tuftGeometry(6, 1, 0.055 * thin, 0, 0), wide: 1.5 }].map(r => ({ ...r, cell: r.cell / Math.sqrt(quality.turf), from: r.from * Math.min(1, quality.turf + 0.25), to: r.to * Math.min(1, quality.turf + 0.25) }))
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), at = attribute('at', 'vec4'), how = attribute('how', 'vec4'), t = uv().y, col = h => { const q = new THREE.Color(h); return vec3(q.r, q.g, q.b) }
   m.positionNode = Fn(() => {
     const a = how.x, C = cos(a), S = sin(a), p = positionGeometry, x = p.x.mul(C).sub(p.z.mul(S)), z = p.x.mul(S).add(p.z.mul(C)), k = how.y, dir = vec2(cos(flora.direction), sin(flora.direction)), wave = sin(at.xz.dot(dir).mul(0.42).sub(flora.time.mul(1.7)).add(how.z.mul(2.4))).mul(0.5).add(0.5).mul(sin(flora.time.mul(3.1).add(how.z.mul(40))).mul(0.25).add(0.85)), push = t.mul(t).mul(flora.strength).mul(wave).mul(0.16)
@@ -127,7 +127,7 @@ export function createWorldTurf(plan, { quality, air }) {
   })()
   // The same patches the ground has, so a tuft is the ground's own colour at its foot and a lighter one at its tip.
   const patch = texture(soft, vec2(at.x.mul(0.8).sub(at.z.mul(0.6)), at.x.mul(0.6).add(at.z.mul(0.8))).div(61)).x, tone = mix(col(c.green), col(c.green2), smoothstep(0.38, 0.66, patch.mul(0.85).add(0.07)))
-  m.colorNode = vec4(mix(tone.mul(0.55), mix(tone, col(c.green2), 0.45).mul(1.3), smoothstep(0, 0.9, t)).mul(how.z.mul(0.45).add(0.78)).mul(how.w), 1); m.normalNode = cameraViewMatrix.mul(vec4(normalGeometry.normalize(), 0)).xyz
+  m.colorNode = vec4(mix(tone.mul(0.55), mix(tone, col(c.green2), 0.6).mul(1.55), smoothstep(0, 0.9, t)).mul(how.z.mul(0.45).add(0.78)).mul(how.w), 1); m.normalNode = cameraViewMatrix.mul(vec4(normalGeometry.normalize(), 0)).xyz
   m.emissiveNode = col(c.glow).mul(smoothstep(0.78, 0.95, t)).mul(how.z.greaterThan(0.72).select(1, 0)).mul(air.uniforms.day.oneMinus()).mul(head ? 1.6 : 0.35)
   for (const r of rings) {
     const n = Math.ceil(Math.PI * r.to * r.to / (r.cell * r.cell) * 1.05), g = r.geo; r.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); r.how = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)
@@ -138,7 +138,7 @@ export function createWorldTurf(plan, { quality, air }) {
     const n = Math.round(SIDE / r.cell), s = SIDE / n, out = [], S = plan.land.seed + 700 + rings.indexOf(r)
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const I = i * n + a, J = j * n + b, x = (I + rand2(I, J, S)) * s, z = (J + rand2(I, J, S + 1)) * s, h = plan.height(x, z), l = plan.water(x, z); if (l !== null && l > h - 0.05) continue
-      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - g[5] * 0.9); if (lush < 0.18 + 0.5 * v) continue
+      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - 0.9 * g[5] ** 1.5); if (lush < 0.18 + 0.5 * v) continue
       out.push(x, h - 0.02 - sl * 0.05, z, v, tall * (0.5 + 0.75 * rand2(I, J, S + 3)) * (0.45 + 0.6 * lush) * (1.35 - 0.35 * g[7]), 0.62 + 0.38 * g[7])
     }
     const q = { rows: new Float32Array(out), used: clock }; tiles.set(`${r.cell},${i},${j}`, q); return q
