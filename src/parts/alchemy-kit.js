@@ -27,10 +27,13 @@ export const lum = (ctx, k) => k * (0.62 + 0.38 * ctx.lit)
 const stand = (m, p, axis, part, bind, flex) => { hold(m, flex?.p ?? p, axis, part); m.bind(bind[0], bind[1]); flex ? m.flex(flex.amount ?? 0, flex.along ?? 1, flex.phase ?? 0) : m.flex(0) }
 
 /** The seven metals, dark to light, as they were counted: each belongs to a planet. */
-const METALS = { lead: ['#14171c', '#4b545e', '#8f99a3'], tin: ['#2b3238', '#8f9ba2', '#dbe5e6'], iron: ['#1d0f0b', '#7a2f17', '#c96a3a'], copper: ['#3a1208', '#c2562a', '#ffb489'], mercury: ['#080c14', '#5f748c', '#eef8ff'], silver: ['#1a2030', '#93a1b8', '#ffffff'], gold: ['#3d1a02', '#d98408', '#ffe27a'], brass: ['#2c1c08', '#a87a28', '#ecd07c'], verdigris: ['#0a2a28', '#23857a', '#8fe0c4'] }
+const METALS = { lead: ['#14171c', '#4b545e', '#8f99a3'], tin: ['#2b3238', '#8f9ba2', '#dbe5e6'], iron: ['#140b09', '#66291a', '#c4683c'], copper: ['#3a1208', '#c2562a', '#ffb489'], mercury: ['#080c14', '#5f748c', '#eef8ff'], silver: ['#1a2030', '#93a1b8', '#ffffff'], gold: ['#3d1a02', '#d98408', '#ffe27a'], brass: ['#2c1c08', '#a87a28', '#ecd07c'], verdigris: ['#0a2a28', '#23857a', '#8fe0c4'] }
 export const metal = (ctx, name) => METALS[name].map(h => own(ctx, h))
 /** Metal at a normal: a deep sky overhead, a bright band lower down, a dark line under the horizon and a warm bounce from below. Those bands are what make it read as metal. */
 export const sheen = (M, n, k = 1) => { const y = clamp(n[1] + n[0] * 0.2, -1, 1), band = bump(y - 0.42, 0.27), low = bump(y + 0.72, 0.3), dark = bump(y + 0.16, 0.2); return lerp(lerp(lerp(M[1], M[0], dark * 0.92), M[1], low), M[2], clamp(band * 0.95 + low * 0.18 + 0.12 * smooth(0.7, 1, y)) * k) }
+
+/** The same metal beaten and rubbed: broad soft light, for leaves, where bands would turn into stripes. */
+export const satin = (M, n) => { const y = n[1] + n[0] * 0.25; return lerp(lerp(M[0], M[1], smooth(-0.75, 0.45, y)), M[2], 0.6 * smooth(0.3, 1.05, y)) }
 
 /** Bark or skin along nodes [{ p, r, flex, phase }]: ridges that wind and break, dark in the furrows, light in them if lit. tone(t, groove, p) paints it another way. */
 export function limb(ctx, m, nodes, { sides = 14, dense = 2, ridges = 6, deep = 0.2, twist = 0.6, flare = 0, lobes = 5, dark, pale, lit = 0, light, cap = 'point', gloss = 0.3, tone = null, depth = 0, shape = null } = {}) {

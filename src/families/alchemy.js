@@ -7,6 +7,8 @@ import { defineFamily } from './registry.js'
 import * as vessels from '../parts/alchemy-vessels.js'
 import * as beasts from '../parts/alchemy-beasts.js'
 import * as metals from '../parts/alchemy-metals.js'
+import * as blooms from '../parts/alchemy-blooms.js'
+import * as wonders from '../parts/alchemy-wonders.js'
 
 const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0], fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], spark: [0, 0], restless: [0, 0.25] }
 const alchemy = (id, name, echo, about, rest) => defineFamily({ id, name, echo, about, habitat: 'magic', late: true, skins: { plain: 1 }, ...rest, genes: { ...still, work: [0.7, 0.92, 0.8, 'The work', 'magic', 0, 1], ...rest.genes } })
@@ -58,4 +60,44 @@ alchemy('philosophersfruit', 'Philosopher\'s fruit', 'blackthorn, pomegranates a
 alchemy('vitriolfern', 'Vitriol ferns', 'shield ferns and blue vitriol', 'Every leaflet is a crystal: green iron salt near the foot, copper blue further out, white at the tips where it has dried. The drops it hangs are oil of vitriol. Do not taste them.', {
   poster: 112, height: [0.7, 1.9], nouns: ['vitriol', 'bluestone', 'acid fern', 'bracken', 'corrosive'], palettes: ['Deep lagoon', 'Cobalt fire', 'Glacier vein', 'Hot spring', 'Copper dusk'],
   genes: { arms: [9, 13, 11, 'Fronds', 'shape'], droop: [-0.6, 0.8], coverLength: [0.9, 1.1], fruitCount: [2, 3, 3, 'Oil drops to a frond', 'tips'], run: [0.5, 0.8], signal: [0.3, 0.6], train: [1.5, 3] }, build: (ctx, m) => metals.vitriol(ctx, m),
+})
+alchemy('homunculuspod', 'Homunculus pods', 'physalis lanterns, tree ferns and the little man in the flask', 'Three husks on one crook. In the first there is a seed, in the second something curled up, and in the last a small plant-creature, asleep, with its own light in its chest. Do not tap the glass.', {
+  poster: 113, height: [1.3, 3], nouns: ['homunculus', 'sleeper', 'cradle', 'womb', 'nursling'], palettes: ['Bruised plum', 'Blood moon', 'Verdigris', 'Copper dusk', 'Salt rose'],
+  genes: { arms: [3, 3, 3, 'Pods', 'shape'], girth: [0.036, 0.046], tipSize: [0.93, 1.08], coverDensity: [0.8, 1.3], coverLength: [0.85, 1.15], throb: [0.35, 0.55], tempo: [0.12, 0.2], run: [0.3, 0.6], signal: [0.3, 0.5], train: [1.5, 2.5] }, build: (ctx, m) => blooms.homunculus(ctx, m),
+})
+alchemy('dewcatcher', 'Dew-catchers', 'spiders\' webs at dawn and sheets laid out in a field', 'Four crooks hold a net out before sunrise. What settles on the edge is water. It runs in, warms, and what drips from the middle into the bowl is heavier than water and the colour of honey.', {
+  poster: 114, height: [1.4, 3.4], nouns: ['dewcatcher', 'dawn net', 'gatherer', 'veil', 'gleaner'], palettes: ['Night orchid', 'Glacier vein', 'Bruised plum', 'Sea glass', 'Verdigris'],
+  genes: { arms: [4, 4, 4, 'Crooks', 'shape'], girth: [0.02, 0.028], coverDensity: [0.7, 1.3], coverLength: [0.85, 1.15], run: [0.3, 0.6], signal: [0.3, 0.5], train: [2, 3] }, build: (ctx, m) => blooms.dewnet(ctx, m),
+})
+alchemy('alembicorchid', 'Alembic orchids', 'moth orchids and copper stills', 'For a lip each flower has a little still of brass and glass. The first along the spray holds something violet and muddy. Every flower after it has run the same liquor again, and the last is nearly light.', {
+  poster: 115, height: [0.8, 1.9], nouns: ['alembic', 'essence', 'attar', 'tincture', 'perfumer'], palettes: ['Bruised plum', 'Salt rose', 'Ember reef', 'Ultraviolet', 'Coral noon'],
+  genes: { arms: [4, 6, 5, 'Flowers', 'shape'], girth: [0.014, 0.019], tipSize: [0.92, 1.1], coverLength: [0.85, 1.15], fruitCount: [2, 4, 3, 'Ribbed pods', 'tips'], run: [0.3, 0.5], signal: [0.3, 0.5], train: [1.5, 3] }, build: (ctx, m) => blooms.orchid(ctx, m),
+})
+alchemy('caduceus', 'Caducei', 'bindweed, honeysuckle and the herald\'s staff', 'Two stems wind up one staff and trade at every crossing: the silver one leaves as gold, the gold one as silver. Neither has ever come out ahead. Over them, a pair of wings.', {
+  poster: 116, height: [1.4, 3.6], nouns: ['caduceus', 'herald', 'envoy', 'staff', 'concord'], palettes: ['Copper dusk', 'Kelp forge', 'Mango shade', 'Dust lily'],
+  genes: { arms: [2, 2, 2, 'Stems', 'shape'], girth: [0.022, 0.028], spread: [0.1, 1], tipSize: [0.92, 1.12], coverLength: [0.9, 1.1], fruitCount: [2, 3, 3, 'Twin berries', 'tips'], run: [0.6, 0.9], signal: [0.3, 0.5], train: [1.5, 2.5] }, build: (ctx, m) => blooms.caduceus(ctx, m),
+})
+alchemy('sandglass', 'Sand-glass gourds', 'bottle gourds and hour-glasses', 'A gourd with a waist, ripe enough to see through. The seeds at the bottom are black and few. They rise, one behind another, and lie in a glowing heap against its roof. Turn it over and they fall up again.', {
+  poster: 117, height: [0.9, 2.2], nouns: ['sandglass', 'hour', 'gourd', 'minuteman', 'riser'], palettes: ['Verdigris', 'Kelp forge', 'Toxic lime', 'Copper dusk', 'Mango shade'],
+  genes: { arms: [3, 3, 3, 'Posts', 'shape'], girth: [0.014, 0.019], tipSize: [0.94, 1.08], coverDensity: [0.8, 1.3], coverLength: [0.85, 1.2], run: [0.4, 0.7], signal: [0.3, 0.5], train: [2, 3] }, build: (ctx, m) => wonders.sandglass(ctx, m),
+})
+alchemy('cinnabarrose', 'Cinnabar roses', 'damask roses, red ore and spilt mercury', 'Petals of vermilion ore. Where they are thinnest the mercury has already come out of them. It hangs along the edges, falls, and makes a mirror on the ground for the rose to look at.', {
+  poster: 118, height: [0.9, 2.2], nouns: ['cinnabar', 'vermilion', 'rose', 'amalgam', 'mirrorer'], palettes: ['Blood moon', 'Bruised plum', 'Verdigris', 'Ember reef', 'Kelp forge'],
+  genes: { arms: [3, 3, 3, 'Flowers', 'shape'], girth: [0.022, 0.029], tipSize: [0.93, 1.08], coverLength: [0.85, 1.2], fruitCount: [2, 4, 3, 'Hips', 'tips'], run: [0.2, 0.5], signal: [0.3, 0.5], train: [1.5, 3] }, build: (ctx, m) => wonders.cinnabar(ctx, m),
+})
+alchemy('prismlily', 'Prism lilies', 'Madonna lilies and cut glass', 'White light goes in at the trumpet. Where the seeds should form there is a wedge of glass, and out of the far side come seven stamens, each one colour, each bent over to plant its own.', {
+  poster: 119, height: [0.9, 2.2], nouns: ['prism', 'splitter', 'spectrum', 'daybreak', 'refraction'], palettes: ['Sea glass', 'Glacier vein', 'Deep lagoon', 'Verdigris', 'Jade smoke'],
+  genes: { arms: [7, 7, 7, 'Colours', 'shape'], girth: [0.022, 0.029], tipSize: [0.93, 1.1], reach: [0.9, 1.08], coverDensity: [0.8, 1.3], coverLength: [0.85, 1.15], fruitCount: [7, 7, 7, 'Seeds', 'tips'], run: [0.5, 0.8], signal: [0.4, 0.7], train: [1.5, 2.5] }, build: (ctx, m) => wonders.prism(ctx, m),
+})
+alchemy('volatilebush', 'Volatile bushes', 'burning bushes, cloud forests and a pot with the lid on', 'Its top leaves are always boiling away. They go up as beads and thread, make a cloud, and the cloud rains them back onto the leaves below, which grow up to be boiled in their turn.', {
+  poster: 120, height: [1, 2.4], nouns: ['volatile', 'vapour', 'weathermaker', 'cloud bush', 'reflux'], palettes: ['Verdigris', 'Sea glass', 'Deep lagoon', 'Jade smoke', 'Night orchid'], releases: [{ kind: 'pollen', amount: 0.4 }],
+  genes: { arms: [8, 11, 9, 'Branches', 'shape'], tipSize: [0.93, 1.1], coverDensity: [0.85, 1.2], coverLength: [0.88, 1.15], fruitCount: [18, 28, 23, 'Threads of rain', 'tips'], run: [0.6, 0.9], signal: [0.35, 0.6], train: [2, 3.5] }, build: (ctx, m) => wonders.volatile(ctx, m),
+})
+alchemy('sigillichen', 'Sigil lichens', 'map lichens, pixie cups and standing stones', 'It grows on one stone, in one figure: a circle in a square in a triangle in a circle. It has never been seen to make a mistake. Inside the lines the rock has begun to turn.', {
+  poster: 121, height: [1.2, 3], nouns: ['sigil', 'figure', 'geometer', 'cipher', 'menhir'], palettes: ['Jade smoke', 'Ink and milk', 'Verdigris', 'Glacier vein', 'Dust lily'],
+  genes: { arms: [1, 1, 1, 'Stones', 'shape'], tipSize: [0.95, 1.05], fruitCount: [6, 9, 8, 'Goblets', 'tips'], run: [0.6, 0.9], signal: [0.2, 0.4], train: [1.5, 2.5] }, build: (ctx, m) => wonders.sigil(ctx, m),
+})
+alchemy('elixirspring', 'Elixir springs', 'giant water lilies and the fountain of three waters', 'A fountain that grew. Red comes up through the heart of it and falls to a silver basin, where it is white, and out of that to a leaden one, where it is black. Then it is drawn up again.', {
+  poster: 122, height: [1.4, 3.6], nouns: ['elixir', 'fountain', 'spring', 'wellhead', 'font'], palettes: ['Verdigris', 'Kelp forge', 'Royal rot', 'Copper dusk', 'Deep lagoon'],
+  genes: { arms: [3, 3, 3, 'Basins', 'shape'], spread: [0.1, 1], tipSize: [0.93, 1.12], coverDensity: [0.8, 1.3], run: [0.5, 0.8], signal: [0.4, 0.7], train: [2, 3.5] }, build: (ctx, m) => wonders.elixir(ctx, m),
 })
