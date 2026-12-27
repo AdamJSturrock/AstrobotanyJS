@@ -30,7 +30,7 @@ const meat = (F, q, o, { a = F.T.flesh, b = F.T.deep, fibre = 1 } = {}) => {
   const n = noise(q.u * 46, q.t * 30, q.s * 1.6), cloud = fbm(q.x * 2.2 + 4, q.y * 2.2, q.z * 2.2, 2); o.set(a, 0.6, 0.7).to(b, 0.85 * smooth(0.2 * F.U, 0, q.c) + 0.4 * smooth(0, 0.35, cloud)).to(F.T.pale, 0.16 * fibre * smooth(0.1, 0.6, n)); o.h = 0.006 * fibre * n * F.U; return o
 }
 /** A lit edge round every chamber. */
-const edge = (F, q, o, k = 0.5, w = 0.035) => o.to(F.T.pale, 0.55 * smooth(w * 0.7, 0, q.c)).glow(F.T.glow, k * smooth(w, 0, q.c))
+const edge = (F, q, o, k = 0.5, w = 0.035) => o.to(F.T.pale, 0.35 * smooth(w * 0.4, 0, q.c)).glow(F.T.glow, 0.7 * k * smooth(w * 0.7, 0, q.c))
 /** A hollow that follows the skin at a share s0 of the way out, with a wandering wall. */
 const hollow = (s0, bumps = 0, f = 3) => (p, q) => (q.s - s0) * span(q) + (bumps ? bumps * noise(q.x * f + 3, q.y * f, q.z * f) : 0)
 /** n places spread evenly over the skin: fn(u, t, i). */
@@ -45,6 +45,8 @@ const settle = (F, cavity, p, n) => { const q = {}; for (let i = 0; i < 6; i++) 
 /** Balls of radius size() that do not touch, inside hollow(s0). */
 const pack = (F, rng, s0, tries, size, tight = 0.94) => { const { shape } = F, out = [], R = shape.rMax * 1.6, q = {}; for (let i = 0; i < tries; i++) { const p = [rng.range(-R, R), rng.range(shape.yLo, shape.yHi), rng.range(-R, R)], r = size(i / tries, p); shape.lie(p[0], p[1], p[2], q); if ((s0 - q.s) * span(q) < r * 0.9) continue; let ok = true; for (const o of out) if (dist(o.p, p) < (o.r + r) * tight) { ok = false; break } if (ok) out.push({ p, r }) } return out }
 const lean = (rng, n, k) => norm([n[0] + rng.range(-k, k), n[1] + rng.range(-k, k), n[2] + rng.range(-k, k)])
+/** The point turned askew, so that no straight cut runs along a pattern's own planes. */
+const tiltX = q => 0.8 * q.x + 0.36 * q.y + 0.48 * q.z, tiltY = q => -0.6 * q.x + 0.48 * q.y + 0.64 * q.z, tiltZ = q => -0.8 * q.y + 0.6 * q.z
 const veins = (q, f = 5) => { const a = abs(noise(q.x * f + 7, q.y * f, q.z * f)), b = abs(noise(q.x * f * 2.2, q.y * f * 2.2 + 4, q.z * f * 2.2)); return max(smooth(0.075, 0.01, a), 0.6 * smooth(0.07, 0.01, b)) }
 
 // 1. A geode: agate bands, then a hall of crystals with light in their roots.
@@ -69,7 +71,7 @@ INSIDES.embryo = F => {
 
 // 3. A hold full of glass eggs.
 INSIDES.roe = F => {
-  const { T, rng, U } = F, s0 = 0.77, r = min(F.shape.rMax, U) * 0.165 * F.size, eggs = pack(F, rng, s0, 2600, (k) => r * mix(1.22, 0.62, k ** 0.6) * rng.range(0.92, 1.08))
+  const { T, rng, U } = F, s0 = 0.77, r = min(F.shape.rMax, U) * 0.15 * F.size, eggs = pack(F, rng, s0, 9000, (k) => r * mix(1.25, 0.5, k ** 0.45) * rng.range(0.94, 1.06), 0.97)
   return { cavity: hollow(s0, 0.03 * U, 5 / U), rind: 0.07, seeds: eggs.map((e, i) => ({ ...e, kind: 'egg', free: true, axis: rng.dir(), hue: rng.chance(0.16) ? 150 : rng.range(-22, 22), yolk: rng.range(0.4, 0.58) })),
     flesh(q, o) { meat(F, q, o); o.to(T.pale, 0.7 * smooth(0.03, 0.005, q.c / U)); edge(F, q, o, 0.35); rind(F, q, o) }, wall(q, o) { const [a] = cells(q.x * 7 / U, q.y * 7 / U, q.z * 7 / U); o.set(T.deep, 0.8, 0.9).to(T.vein, smooth(0.2, 0.6, a)).glow(T.glow, 0.4 * smooth(0.45, 0.1, a) + 0.05); o.h = -0.03 * U * smooth(0.45, 0.1, a); o.ao = 0.65 } }
 }
@@ -118,15 +120,15 @@ INSIDES.nested = F => {
 
 // 7. Folds that never cross: a brain, or a maze.
 INSIDES.labyrinth = F => {
-  const { T, rng, U } = F, f = 7.2 / U, o0 = rng.range(0, 30), field = q => { const x = q.x * f + 0.9 * noise(q.x * 2 / U + o0, q.y * 2 / U, q.z * 2 / U), y = q.y * f + 0.9 * noise(q.y * 2 / U + o0, q.z * 2 / U, q.x * 2 / U), z = q.z * f + o0; return sin(x) * cos(y) + sin(y) * cos(z) + sin(z) * cos(x) }
-  return { rind: 0.06, grid: 66, cavity: (p, q) => { const g = (abs(field(q)) - 0.2) / f / 1.3 * 0.95; return max(g, (q.s - 0.83) * span(q), (0.1 - abs(q.x) / U) * 0.5 - 0.03 * U + 0 * q.y) }, seeds: [],
+  const { T, rng, U } = F, f = 7.2 / U, o0 = rng.range(0, 30), field = q => { const X = tiltX(q), Y = tiltY(q), Z = tiltZ(q), x = X * f + 1.5 * noise(X * 1.6 / U + o0, Y * 1.6 / U, Z * 1.6 / U), y = Y * f + 1.5 * noise(Y * 1.6 / U + o0, Z * 1.6 / U, X * 1.6 / U), z = Z * f + o0; return sin(x) * cos(y) + sin(y) * cos(z) + sin(z) * cos(x) }
+  return { rind: 0.06, grid: 66, cavity: (p, q) => { const g = (abs(field(q)) - 0.24) / f / 1.3 * 0.95; return max(g, (q.s - 0.84) * span(q)) }, seeds: [],
     flesh(q, o) { const l = q.c / U; o.set(T.flesh, 0.85, 0.85).to(T.deep, 0.8 * smooth(0.03, 0.1, l)).to(T.pale, 0.75 * smooth(0.03, 0.006, l)).to(T.vein, 0.5 * veins(q, 5 / U) * smooth(0.02, 0.05, l)); o.h = 0.03 * U * smooth(0, 0.06, l); o.glow(T.glow, 0.45 * smooth(0.014, 0, l) + 0.25 * smooth(0.09, 0.14, l)); rind(F, q, o) },
     wall(q, o) { const d = smooth(0, 0.35, q.deep / U); o.set(T.flesh, 0.8, 0.9).to(T.vein, d).glow(T.glow, 0.15 + 0.8 * d); o.ao = 1 - 0.35 * d } }
 }
 
 // 8. A sponge that is one surface, with pearls in its rooms.
 INSIDES.gyroid = F => {
-  const { T, rng, U } = F, f = 7.6 / U, G = (x, y, z) => sin(x * f) * cos(y * f) + sin(y * f) * cos(z * f) + sin(z * f) * cos(x * f), seeds = [], q = {}
+  const { T, rng, U } = F, f = 7.6 / U, w3 = { x: 0, y: 0, z: 0 }, G = (X, Y, Z) => { w3.x = X; w3.y = Y; w3.z = Z; const x = tiltX(w3), y = tiltY(w3), z = tiltZ(w3) + 0.7; return sin(x * f) * cos(y * f) + sin(y * f) * cos(z * f) + sin(z * f) * cos(x * f) }, seeds = [], q = {}
   for (let i = 0; i < 900 && seeds.length < 90; i++) { let p = [rng.range(-1, 1) * F.shape.rMax, rng.range(F.shape.yLo, F.shape.yHi), rng.range(-1, 1) * F.shape.rMax]; for (let k = 0; k < 9; k++) { const e = 0.01 * U, v = G(...p), d = [0, 1, 2].map(c => { const r = [...p]; r[c] += e; return (G(...r) - v) / e }); p = p.map((x, c) => x + d[c] * 0.012 * U * U * 0.6) } F.shape.lie(...p, q); if (q.s > 0.78 || G(...p) < 1.3 || seeds.some(s => dist(s.p, p) < 0.16 * U)) continue; seeds.push({ p, r: U * rng.range(0.055, 0.085) * F.size, kind: 'pearl', free: true, axis: rng.dir(), hue: rng.range(-30, 30) }) }
   return { rind: 0.06, seeds, grid: 66, cavity: (p, q) => max((0.18 - G(q.x, q.y, q.z)) / f * 0.72, (q.s - 0.86) * span(q)),
     flesh(q, o) { const l = q.c / U; o.set(T.flesh, 0.7, 0.8).to(T.pale, 0.7 * smooth(0.05, 0.01, l)).to(T.deep, 0.8 * smooth(0.06, 0.13, l)); o.h = 0.025 * U * smooth(0, 0.05, l); o.glow(T.glow, 0.5 * smooth(0.016, 0, l)); rind(F, q, o) },

@@ -7,7 +7,7 @@
 // TO ADD A KIND: write one entry of KINDS in src/families/larder.js (its header says what each field does).
 // TO ADD AN INSIDE: write one function in larder-insides.js. It may then be named in any kind's `inside`, or asked for by name with
 //   { genes: { inside: INSIDE_NAMES.indexOf('geode') + 1 } }.
-import { blend as mixLab, hex, oklch, toHex, tune } from '../core/color.js'
+import { blend as mixLab, lin2lab, oklch, tune } from '../core/color.js'
 import { carve, solid, W } from '../core/cut.js'
 import { add, clamp, cross, dot, GOLDEN, mix, norm, smooth, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
@@ -30,7 +30,13 @@ function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
   const at = (v, d) => { v ??= d; return typeof v === 'string' ? pal[v] : tune(pal[v[0]], v[1] ?? 0, v[2] ?? 1, v[3] ?? 0) }, [a, b, c] = tone.skin ?? ['base', 'stem', 'top'], raw = smooth(0.42, 0.08, ripe), over = smooth(0.62, 1, ripe), green = oklch(0.66, 0.13, 128), young = (c, k) => raw ? mixLab(c, green, raw * k) : over ? tune(c, -0.1 * over, 1 + 0.1 * over, 14 * over) : c
   const rt = c => c.map(Math.sqrt), blend = (a, b, k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; const f = i => { const x = sqrt(a[i]), v = x + (sqrt(b[i]) - x) * k; return v * v }; return [f(0), f(1), f(2)] }
   const T = { blend, rt, shift: (c, d) => d ? tune(c, 0, 1, d) : c, ink: (c, k) => c.map(v => v * k), rainbow: k => bow[((round(k * 36) % 36) + 36) % 36], skinA: at(a), skinB: at(b), skinC: at(c), blush: at(tone.blush, 'disc'), flesh: young(at(tone.flesh, 'disc'), 0.5), deep: young(at(tone.deep, ['disc', -0.3, 1.25]), 0.4), body: at(tone.body, 'glow2'), vein: at(tone.vein, 'glow2'), accent: at(tone.accent, 'rim'), seed: at(tone.seed, 'base'), leaf: at(tone.leaf, 'top'), disc: at(tone.disc, 'disc'), tip: pal.tip, glow: at(tone.glow, 'glow'), glow2: at(tone.glow2, 'glow2'), unripe: green, white: [1, 1, 1] }, bow = Array.from({ length: 36 }, (_, i) => oklch(0.74, 0.17, i * 10))
-  T.pale = mixLab(pal.rim, [1, 1, 1], 0.45); T.pith = young(mixLab(T.pale, T.flesh, 0.16), 0.3); T.under = tune(T.skinB, -0.06, 1.25); T.night = tune(pal.base, -0.1, 0.9); T.juice = mixLab(tune(T.flesh, -0.08, 1.5), T.glow, 0.3); T.dust = [0.36, 0.29, 0.21]; T.soil = [0.075, 0.05, 0.034]; T.mould = tune(T.glow, 0.02, 0.9, 40); T.cork = [0.24, 0.14, 0.08]
+  // Rich, not chalky, whatever the palette: flesh and light keep their chroma, skins stay darker than what they hide and never share
+  // its hue, chambers fall away into the dark. tone.light: how light the flesh is (0.62).
+  const lch = c => { const [L, a, b] = lin2lab(c); return [L, hypot(a, b), Math.atan2(b, a) * 180 / PI] }, rich = (c, lo, hi, least, turn = 0) => { const [L, C, h] = lch(c); return oklch(clamp(L, lo, hi), max(C, C < 0.012 ? 0.04 : least), h + turn) }, apart = (a, b) => ((lch(a)[2] - lch(b)[2] + 540) % 360 + 360) % 360 - 180, L = tone.light ?? 0.62
+  T.flesh = rich(T.flesh, L - 0.05, L + 0.05, 0.15); const gap = apart(T.skinB, T.flesh), turn = abs(gap) < 70 ? (gap < 0 ? -1 : 1) * (tone.turn ?? 125) - gap : 0, g2 = apart(T.glow2, T.flesh), hot = abs(g2) < 50 ? 160 - g2 : 0
+  T.skinA = rich(T.skinA, 0.14, 0.3, 0.07, turn); T.skinB = rich(T.skinB, 0.26, 0.46, 0.13, turn); T.skinC = rich(T.skinC, 0.42, 0.66, 0.13, turn); T.blush = rich(T.blush, 0.45, 0.62, 0.17); T.leaf = rich(T.leaf, 0.3, 0.55, 0.11)
+  T.deep = rich(T.deep, 0.24, 0.34, 0.12); T.vein = rich(T.vein, 0.5, 0.72, 0.16); T.glow = rich(T.glow, 0.62, 0.78, 0.17); T.glow2 = rich(T.glow2, 0.68, 0.82, 0.17, hot); T.disc = rich(T.disc, 0.5, 0.7, 0.15); T.body = rich(T.body, 0.5, 0.66, 0.14, hot); T.accent = rich(T.accent, 0.6, 0.82, 0.12)
+  T.pale = rich(mixLab(T.flesh, [1, 1, 1], 0.4), 0.74, 0.84, 0.06); T.pith = young(rich(mixLab(T.flesh, [1, 1, 1], 0.55), 0.8, 0.9, 0.04), 0.3); T.under = tune(T.skinB, -0.06, 1.25); T.night = tune(pal.base, -0.1, 0.9); T.juice = mixLab(tune(T.flesh, -0.08, 1.5), T.glow, 0.3); T.dust = [0.36, 0.29, 0.21]; T.soil = [0.075, 0.05, 0.034]; T.mould = tune(T.glow, 0.02, 0.9, 40); T.cork = [0.24, 0.14, 0.08]
   for (const k in T) if (Array.isArray(T[k])) T[k] = T[k].map(v => max(v, 0.0008)); return T
 }
 
@@ -43,6 +49,8 @@ function fruitOf(ctx, kind, faces) {
   const inside = INSIDES[name](F); inside.skin = skinOf(F, kind.skin ?? {}); inside.lipInk = (q, o) => o.set(T.blend(T.under, T.pith, 0.25), 0.5, 0.8).glow(T.glow, 0.1)
   // Overripe flesh browns and shines from the core; the dirt never gets inside.
   if (rot) { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); const n = noise(q.x * 5 / F.U + 3, q.y * 5 / F.U, q.z * 5 / F.U); o.to(T.night, rot * 0.55 * smooth(-0.1, 0.5, n)).glow(T.mould, rot * 0.7 * smooth(0.28, 0.02, abs(n))) } }
+  // Chambers darken with depth, and whatever burns in them lights their walls in its own colour.
+  { const lamps = (inside.seeds ?? []).filter(s => s.kind === 'sun'), wall = inside.wall, U = F.U; inside.wall = (q, o) => { wall(q, o); const d = smooth(0.03 * U, 0.75 * U, q.deep); o.light(1 - 0.5 * d); o.ao *= 1 - 0.6 * d; for (const s of lamps) { const x = s.p[0] - q.x, y = s.p[1] - q.y, z = s.p[2] - q.z, l = hypot(x, y, z), face = q.n ? max(0, (x * q.n[0] + y * q.n[1] + z * q.n[2]) / (l || 1)) : 0.6; o.glow(T.blend([o.r, o.g, o.b], T.glow2, 0.6), (0.25 + 0.65 * face) * Math.exp(-(((l - s.r) / (0.62 * U)) ** 2))) } } }
   const D = ctx.detail; F.inside = inside; F.carve = carve(shape, inside, { detail: D, faces }); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, kind.bits ?? [])]
   if (rot > 0.05) F.out.push(...bitsOf({ ...F, T: { ...T, skinA: T.mould, accent: T.pale, glow: T.mould, glow2: T.mould }, rng: ctx.fork('mould').rng }, [{ kind: 'hair', n: round(420 * rot), h: 0.09, w: 0.07, lit: 1 }]).filter(b => noise(b.p[0] * 2.3 / F.U + 8, b.p[1] * 2.3 / F.U + plan.seed, b.p[2] * 2.3 / F.U) > 0.12), ...CROWNS.feelers(F, { n: round(2 + 4 * rot), long: 0.35 + 0.35 * rot, lit: 1 }))
   F.D = { T, lit: mix(0.75, 1, ctx.lit), k: (n, least = 3) => max(least, round(n * max(0.36, min(1, D ** 0.5) * (F.busy ?? 1)))), rng: l => new Rng(`${ctx.genome.seed}/${l}`) }
@@ -59,12 +67,13 @@ function serve(F, style, g) {
   const roll = (up, a, n) => { const s = cross(n, up); return up.map((v, i) => v * cos(a) + s[i] * sin(a)) }, z0 = k * 1.5 * w, y0 = shape.yLo + L * (0.5 + k * 0.8), mid = shape.bow([0, (kind.cutY ?? 0) * L + y0, 0]), across = planeAt(shape.turn([0, (kind.cutY ?? 0) * L + y0, 0], [0, 1, 0]), mid), along = [0, 0, 1, z0]
   const faceUp = (n, a, spin = 0) => { const up = roll(norm(cross(n, right)), spin, n); return up } // the direction of the crown on a face that looks along n
   if (style === 'halves') {
-    const lie = long ? 1.18 : 0, a = tip(0.52), b = tip(0.86), at = long ? 0.62 * w + gap * 0.5 : 0.8 * w + gap * 0.5
+    const lie = long ? 0.42 : 0, a = tip(long ? 0.3 : 0.52), b = tip(long ? 0.86 : 0.62), at = long ? 0.62 * w + gap * 0.5 : 0.5 * w + gap * 0.5
     // +z half shows its back: turn it round so its face looks out.
-    const A = faceUp(a, 0, long ? lie : 0.16), B = faceUp(b, 0, long ? lie - 0.22 : -0.5)
-    return [{ pieces: [[[-0, -0, -1, -z0]]], axes: stand(A, a), x: long ? 0 : -at, z: long ? -at : -0.55 * w }, { pieces: [[along]], axes: stand(B, b.map(v => -v)), x: long ? 0.12 * w : at, z: long ? at * 1.25 : 0.65 * w + gap * 0.4 }]
+    const A = faceUp(a, 0, long ? lie : 0.16), B = faceUp(b, 0, long ? 1.25 : -0.5)
+    const near = long ? { x: 0.3 * w, z: 1.05 * w + gap } : { x: at, z: 0.62 * w + gap * 0.5 }, behind = long ? { x: -0.35 * w, z: -0.8 * w } : { x: -at, z: -0.62 * w }
+    return [{ pieces: [[[-0, -0, -1, -z0]]], axes: stand(B, b), ...near }, { pieces: [[along]], axes: stand(A, a.map(v => -v)), ...behind }]
   }
-  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: (0.72 * w + gap * 0.5), z: 0.75 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: -(0.72 * w + gap * 0.5), z: -0.5 * w }; return [base, top] }
+  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: (0.6 * w + gap * 0.5), z: 0.85 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: -(0.6 * w + gap * 0.5), z: -0.65 * w }; return [base, top] }
   if (style === 'wedge' || style === 'cutaway') {
     const px = [1, 0, 0, k * 1.2 * w], pz = [0, 0, 1, k * 1.2 * w], py = [0, 1, 0, y0 - 0.06 * L], turn = norm([-1 * 0.72, 0, 1]), up = kind.lie ? [0.25, 1, 0] : [0, 1, 0], out = norm(add(eye.map((v, i) => v * 0.72), right.map(v => v * 0.02)))
     // The open quarter (+x, +z) looks at the eye.
@@ -141,10 +150,10 @@ function juice(ctx, m, F, outs, body, fr, S, pivot, hold, far, top, way) {
   for (let i = 0; i < round(9 * g) && spots.length; i++) { const p = r.pick(spots), l = min(p[1] * 0.9, U * S * r.range(0.04, 0.17) * (floating ? 1.5 : 1)), w = U * S * r.range(0.008, 0.015); if (l < w * 2) continue; m.ink(c).skin(0.8, 1, 0.1); cord(m, [0, 0.3, 0.6, 0.85, 1].map(t => [p[0], p[1] - l * t, p[2]]), t => w * (0.35 + 0.25 * (1 - t) ** 3 + 0.8 * smooth(0.55, 0.95, t)), { sides: D.k(7, 5), paint: t => m.glow(T.glow, (0.15 + 0.5 * t) * D.lit) }) }
   if (floating && body.i) return
   // The puddle: a low lens with a wandering edge.
-  const R = (floating ? 0.62 * F.wide : 0.5 * max(top[0] - far[0], top[2] - far[2])) * S * (0.5 + 0.75 * g), n = D.k(84, 20), rows = 7, sd = r.range(0, 50), base = m.n, rim = a => R * (0.86 + 0.36 * noise(cos(a) * 1.4 + sd, sin(a) * 1.4, 2) + 0.12 * noise(cos(a) * 4 + sd, sin(a) * 4, 7)), h = 0.018 * U * S, eye = [sin(0.5), 0, cos(0.5)], cx = pivot[0] + eye[0] * R * (floating ? 0 : 0.35), cz = pivot[2] + eye[2] * R * (floating ? 0 : 0.35)
+  const R = (floating ? 0.62 * F.wide : 0.4 * max(top[0] - far[0], top[2] - far[2])) * S * (0.5 + 0.75 * g), n = D.k(84, 20), rows = 7, sd = r.range(0, 50), base = m.n, rim = a => R * (0.86 + 0.36 * noise(cos(a) * 1.4 + sd, sin(a) * 1.4, 2) + 0.12 * noise(cos(a) * 4 + sd, sin(a) * 4, 7)), h = 0.018 * U * S, eye = [sin(0.5), 0, cos(0.5)], cx = pivot[0] + eye[0] * R * (floating ? 0 : 0.2), cz = pivot[2] + eye[2] * R * (floating ? 0 : 0.2)
   for (let j = 0; j <= rows; j++) for (let i = 0; i < n; i++) { const a = i / n * TAU, k = j / rows, s = sin(k * PI / 2), q = rim(a) * s, y = h * cos(k * PI / 2) ** 0.7 + 0.0006 * S, e = smooth(0.72, 1, k); m.ink(T.blend(c, T.deep, 0.5 * (1 - e)), 1).skin(0.75, 1, 0.12).glow(T.glow, (0.14 + 0.4 * e) * D.lit * (0.5 + 0.5 * g)); const N = norm([cos(a) * e * 1.4, 1, sin(a) * e * 1.4]); m.v(cx + cos(a) * q, y, cz + sin(a) * q, ...N) }
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = base + j * n + i, b = base + j * n + (i + 1) % n; if (j) m.tri(a, b, b + n); m.tri(a, b + n, a + n) }
-  for (let i = 0; i < round(8 * g); i++) { const a = r.range(0, TAU), d = rim(a) * r.range(1.12, 1.5), s = U * S * r.range(0.012, 0.035); m.ink(c).skin(0.8, 1, 0.1).glow(T.glow, 0.35 * D.lit); ball(m, [cx + cos(a) * d, s * 0.22, cz + sin(a) * d], s, { nu: D.k(10, 6), nv: D.k(6, 4), tall: 0.4 }) }
+  for (let i = 0; i < round(8 * g); i++) { const a = r.range(0, TAU), d = rim(a) * r.range(1.06, 1.22), s = U * S * r.range(0.012, 0.035); m.ink(c).skin(0.8, 1, 0.1).glow(T.glow, 0.35 * D.lit); ball(m, [cx + cos(a) * d, s * 0.22, cz + sin(a) * d], s, { nu: D.k(10, 6), nv: D.k(6, 4), tall: 0.4 }) }
 }
 
 /** Threads of light and floating beads that hold a levitating fruit together. */

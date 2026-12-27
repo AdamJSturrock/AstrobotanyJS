@@ -125,7 +125,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
   const empty = p => { shape.look(p, q); let c = inside.cavity ? inside.cavity(p, q) : 9; const s = socket(q); if (s < c) c = s; const r = rind - q.e; return r > c ? r : c }
 
   // The skin, whole: a closed grid.
-  const nu = max(28, round((inside.nu ?? 208) * fine * min(1.15, max(0.6, shape.rMax / U)))), nv = max(18, round(nu * 0.62 * min(2.1, max(0.8, shape.long / shape.rMax / 2)))), skin = new Soup(nu * (nv + 1) + 8)
+  const nu = max(28, round((inside.nu ?? 184) * fine * min(1.15, max(0.6, shape.rMax / U)))), nv = max(18, round(nu * 0.62 * min(2.1, max(0.8, shape.long / shape.rMax / 2)))), skin = new Soup(nu * (nv + 1) + 8)
   {
     const P = new Float64Array(nu * (nv + 1) * 3), H = new Float64Array(nu * (nv + 1))
     for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const u = i / nu, t = j / nv, h = shape.relief ? shape.relief(u, t) : 0, p = shape.skin(u, t, h), k = j * nu + i; H[k] = h; P[k * 3] = p[0]; P[k * 3 + 1] = p[1]; P[k * 3 + 2] = p[2] }
@@ -220,7 +220,13 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
     const C = res.C, sees = i => { const v = new Paint(), p = real(X[i], Y[i]); const c = empty(p); v.c = V[i] === 0 ? 0 : c; q.p = p; q.c = v.c; inside.flesh(q, v); v.e = q.e; v.along = 0.15 + 0.6 * min(1, q.s); if (v.h) v.h *= smooth(0, U * 0.05, q.e) * smooth(0, U * 0.035, hollow ? abs(v.c) : 9); return v }
     for (let t = 0; t < tris.length; t++) C[tris[t]] ??= sees(tris[t])
     const root = Math.sqrt, apart = (a, b) => abs(root(a.r) - root(b.r)) + abs(root(a.g) - root(b.g)) + abs(root(a.b) - root(b.b)) + 0.8 * abs(a.ga - b.ga) + abs(a.h - b.h) * 6 / U
-    for (let pass = 0; pass < 2; pass++) { if (tris.length > 3 * 26000 * detail / faces) break; const least = h * (pass ? 0.36 : 0.5); tris = refine(tris, (i, j) => apart(C[i], C[j]) > (pass ? 0.12 : 0.09) && len(i, j) > least, (i, j) => { const v = add((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, V[i] === 0 && V[j] === 0 ? 0 : 1, 0); C[v] = sees(v); return v }) }
+    // The edges with the greatest change are halved first, as far as the budget goes.
+    const most = 34000 * detail / faces; for (let pass = 0; pass < 2; pass++) {
+      const least = h * (pass ? 0.34 : 0.5), score = new Map(); let room = (most - tris.length / 3) / 2.2; if (room < 50) break
+      for (let t = 0; t < tris.length; t += 3) for (let k = 0; k < 3; k++) { const i = tris[t + k], j = tris[t + (k + 1) % 3], key = min(i, j) * 4194304 + max(i, j); if (score.has(key)) continue; const v = apart(C[i], C[j]); score.set(key, v > (pass ? 0.12 : 0.08) && len(i, j) > least ? v : 0) }
+      const all = [...score.values()].filter(v => v > 0); if (!all.length) break; let from = 0; if (all.length > room) { all.sort((a, b) => b - a); from = all[floor(room)] }
+      tris = refine(tris, (i, j) => score.get(i * 4194304 + j) > from, (i, j) => { const v = add((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, V[i] === 0 && V[j] === 0 ? 0 : 1, 0); C[v] = sees(v); return v })
+    }
     res.tris = tris; res.V = V; return res
   }
 
