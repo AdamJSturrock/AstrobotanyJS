@@ -1,7 +1,8 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import * as THREE from 'three/webgpu'
-import { vec2, attribute, buffer, If, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, Loop, mat4, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, buffer, If, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, Loop, mat4, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
+import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
 import { CALM, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
@@ -227,6 +228,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const stageVal = dial('stage', 0.4), fallenVal = dial('fallen', 0), deadAmt = ss(0.72, 0.86, stageVal).max(ss(0.3, 0.9, fallenVal)), aliveAmt = float(1).sub(deadAmt)
   const effAge = grown.mul(ss(0, 0.35, stageVal).mul(0.76).add(0.24)), fallAmt = dial('fall', 0).mul(deadAmt.lessThan(0.5).select(1, 0))
   const seasonProf = seasonProfNode(), seasonRust = seasonRustNode()
+  const wear = worn() // goo, jelly, fur and the rest: src/three/goo-skin.js
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // Each copy keeps its own time: in the vertex stage directly, in the pixel stage handed down. Touch and footsteps keep the world's.
   const ownNow = copy ? world.time.add(copy.phase) : varied(v => world.time.add(v.x.mul(VARY.seconds)), world.time)
@@ -286,8 +288,9 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       vLeafFade.assign(mix(float(1), leafSc, isLeaf))
       const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), world.seasonB.y, isFruit), part).toVar()
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
-      const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0)))
+      const turned = positionGeometry.add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0))).toVar()
       const axis = unfold(root.w).toVar()
+      dripNode(wear, { at: turned, axis, pivot, part, along: skin.w, own: bind.w, now })
       p.assign(lifeNode({ p: turned, r: pivot, a: axis, part, still, flex: bind.x, birth, phase0: bind.y, along: skin.w, isRoot, isLeaf, isFruit, isTuber, isSpore, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: effAge, open: me.open, draw: me.draw, side: me.side, tall: me.tall, throb, rate, train, alive: aliveAmt, t: now }))
       const g = underNode({ stem: rStem, quiet, grows, sheds: pSheds, flex: rFlex, birth: rBirth, beat: pBeat, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: effAge, open: body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, alive: aliveAmt, t: now })
       // A head on a stalk on a stem rides the stem in the data: it follows the stalk as the touch draws it in or stretches it (lift()).
@@ -312,6 +315,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
       }
     })
+    wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
     If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0), now)) })
     if (!M) return p
     // Only now the copy's turn, size and place. An InstancedMesh's normals three.js has already turned; a field's are turned here.
@@ -363,7 +367,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   let body = mix(paint, vec3(0.92, 0.96, 1), grain.mul(0.6))
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
-  body = body.toVar()
+  const dressed = softSkin(wear, { body, gloss, facing, normal: normalView, eye: positionViewDirection, q, W, map, d, now, glass }); body = dressed.xyz
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
@@ -434,7 +438,8 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     const xOrigAlpha = mix(0.75, 0.1, soft).add(pow(xRim, 2.2).mul(0.7)).add(glow.w.mul(0.5)).saturate()
     const xBaseAlpha = mix(0.72, 0.44, xSmoke)
     const xAlpha = mix(xBaseAlpha, 0.08, xGhost).add(pow(xRim, mix(2.2, 1.7, xGhost)).mul(mix(0.68, 0.88, xGhost))).add(xNet.mul(xSmoke.mul(0.35).add(xGhost.mul(0.45)))).add(glow.w.mul(0.6)).saturate()
-    m.opacityNode = mix(xOrigAlpha, xAlpha, xray).saturate()
+    // Soft matter keeps its own: jelly shows its front only, so its two walls never fight over the order they are drawn in.
+    const plain = mix(xOrigAlpha, xAlpha, xray).saturate(); m.opacityNode = dressed.w.lessThan(0).select(plain, dressed.w.add(glow.w.mul(0.4)).saturate().mul(wear.a.y.mul(gloss).greaterThan(0.3).and(frontFacing.not()).select(0, 1)))
   }
   return m
 }

@@ -18,6 +18,7 @@ import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
 import { matter } from './parts/matter.js'
+import { softMatter } from './parts/goo-matter.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
 import { ROLE } from './motion.js'
 import { turing } from './parts/turing.js'
@@ -51,6 +52,7 @@ function context(genome, family, detail, mesh) {
     /** Occlusion where the plant meets the ground. */ ground: p => 0.5 + 0.5 * smooth(0, H * 0.06, p[1]),
     mark: MARKS[genome.skin](skin.range(0, 99), pal, H),
     lenses: [],
+    /** Where it drips: see drip() in src/parts/goo-parts.js. */ drips: [],
     fork: label => ({ ...ctx, rng: base.fork(label) }),
   }
   return ctx
@@ -115,9 +117,10 @@ export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) 
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
+  softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
   sproutSingularities(ctx, m)
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); return lighten(Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) }), triangles)
+  const d = m.finish(); return lighten(Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) }), triangles)
 }

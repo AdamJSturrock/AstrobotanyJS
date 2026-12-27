@@ -4,7 +4,7 @@
 import { Rng } from './core/rng.js'
 import { clamp, mix } from './core/math.js'
 import { inventPalette, PALETTES } from './core/palette.js'
-import { drawn, FAMILIES, GENES } from './families/registry.js'
+import { drawn, FAMILIES, GENES, RARE } from './families/registry.js'
 import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
@@ -34,7 +34,7 @@ const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fru
 export function resolve(partial = {}) {
   const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), family = FAMILIES.get(partial.family ?? rng.fork('family').pick(drawn())); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${[...FAMILIES.keys()].join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
-  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0 }
+  for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0; if (!g[k] && RARE.has(k)) delete g[k] }
   if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3) || 0
   const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
   const out = {
@@ -70,6 +70,7 @@ export function cross(a, b, seed) {
   const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
   // Numbers blend, then stay inside what the child's family can grow: the same dial can mean a different thing to another family.
   const G = genesOf(FAMILIES.get(p.family))
-  for (const k in a.genes) if (k in b.genes && k in G) p.genes[k] = G[k].set ? clamp(mix(a.genes[k], b.genes[k], r.next()), G[k].min, G[k].max) : mix(a.genes[k], b.genes[k], r.next())
+  for (const k of RARE) if ((a.genes[k] || b.genes[k]) && k in G) p.genes[k] = clamp(mix(a.genes[k] ?? 0, b.genes[k] ?? 0, r.fork(k).next()), G[k].min, G[k].max)
+  for (const k in a.genes) if (k in b.genes && k in G && !RARE.has(k)) p.genes[k] = G[k].set ? clamp(mix(a.genes[k], b.genes[k], r.next()), G[k].min, G[k].max) : mix(a.genes[k], b.genes[k], r.next())
   return resolve(p)
 }

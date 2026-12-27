@@ -16,6 +16,9 @@ export const GENES = {
   hover: [0, 1, 0, 'Float', 'move'], roam: [0, 1, 0, 'Wander about', 'move'], roll: [0, 1, 0, 'Tumble', 'move'], spin: [0, 1, 0, 'Spin', 'move'],
   rootReach: [0.2, 2.5, 1, 'Root reach', 'roots'], rootCount: [2, 12, 6, 'Roots', 'roots'], deep: [0, 1.5, 0, 'Depth below ground', 'roots'],
 }
+/** Genes that came after genomes were being shared, and that most plants never use: 0 by default, and left out of a genome while they
+ *  are 0, so every genome and link stays exactly as it was. Read them with `?? 0`. src/parts/goo-matter.js adds the first ten. */
+export const RARE = new Set()
 /** Families a bare seed or a world may land on. Those marked `late` came after seeds were being shared, so they are only grown when
  *  asked for by name: { seed: 7 } and every world's flora stay the plants they always were. */
 export const drawn = () => [...FAMILIES.values()].filter(f => !f.late).map(f => f.id)
