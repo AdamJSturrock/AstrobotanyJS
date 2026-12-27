@@ -5,13 +5,15 @@
 // A planet is plain numbers. Planets from Asteria fit as they are:
 //   { seed, surface, temperature (K), gravity (Earth = 1), starTemperature (K), makeup: { Fe: 0.32, O: 0.3, ... } by mass,
 //     air: { pressure (bar), mix: [{ name, share }] }, carbide 0..1, layers: { water } }
-// Everything is optional except surface.
+// Everything is optional except surface. A planet may also carry a `look` (src/planets/new.js): colours, inhabitants and light of its own.
 import { Rng } from './core/rng.js'
 import { clamp, mix, smooth } from './core/math.js'
-import { oklch, toHex } from './core/color.js'
+import { blend, hex, oklch, toHex, tune } from './core/color.js'
 import { drawnFrom, FAMILIES } from './families/registry.js'
 import { resolve } from './genome.js'
 import { MATTER } from './parts/matter.js'
+import { NEW_PLANETS } from './planets/new.js'
+import { infuseFrom } from './elements/infuse.js'
 
 const SUN = 5772
 // Bulk Earth by mass, to tell what a planet has more of than we do.
@@ -50,14 +52,24 @@ export const PLANETS = {
   'Sulphur vents': { seed: 19, surface: 'lava', temperature: 380, gravity: 0.8, starTemperature: 4300, makeup: { S: 0.05, P: 0.004 } },
   'Gas giant skies': { seed: 20, surface: 'gas', temperature: 150, gravity: 2.4, starTemperature: 6800 },
   'Low-gravity moss moon': { seed: 21, surface: 'rock', temperature: 262, gravity: 0.18, starTemperature: 4100, makeup: { Ni: 0.04 } },
+  // The first eleven keep their places and their numbers for good: shared links and worlds are made from them. New ones go after.
+  ...NEW_PLANETS,
 }
 
-/** A planet from nothing but a seed: any type, any star. */
-export function randomPlanet(seed) {
+/** A planet from nothing but a seed: any type, any star. { wild: true } also draws the stranger types: one of the new planets with its
+ *  gravity, heat and star nudged and its colours turned a little, so no two are the same place. */
+export function randomPlanet(seed, { wild = false } = {}) {
+  if (wild) return wildPlanet(seed)
   const r = new Rng('planet:' + seed), surface = r.weighted({ earth: 3, jungle: 2, ocean: 2, desert: 2, ice: 2, lava: 1.5, rock: 1.5, gas: 1, cloud: 0.6 })
   const temperature = { earth: r.range(268, 300), jungle: r.range(290, 315), ocean: r.range(275, 305), desert: r.range(300, 360), ice: r.range(170, 255), lava: r.range(400, 900), rock: r.range(160, 340), gas: r.range(90, 400), cloud: r.range(250, 330) }[surface]
   const makeup = {}; for (const k of Object.keys(PIGMENTS)) if (r.chance(0.3)) makeup[k] = (EARTH[k] ?? 1e-4) * r.range(2, 40)
   return { seed, surface, temperature, gravity: r.range(0.2, 2.2) ** (r.chance(0.5) ? 1 : 0.7), starTemperature: 2800 * (12 / 2.8) ** r.next() ** 1.3, makeup, carbide: r.chance(0.12) ? r.range(0.5, 1) : 0 }
+}
+
+function wildPlanet(seed) {
+  const r = new Rng('wild planet:' + seed), type = r.pick(Object.keys(NEW_PLANETS)), p = NEW_PLANETS[type], turn = r.range(-26, 26), look = { ...p.look, turn }
+  for (const k of ['body', 'body2', 'wood', 'accent', 'accent2', 'glow', 'glow2', 'sky', 'low', 'ground']) look[k] = toHex(tune(hex(look[k]), r.range(-0.03, 0.03), 1, turn * (k === 'ground' ? 0.4 : 1)))
+  return { ...p, seed, type, gravity: +(p.gravity * r.range(0.8, 1.25)).toFixed(3), temperature: Math.round(p.temperature * r.range(0.985, 1.015)), starTemperature: Math.round(p.starTemperature * r.range(0.94, 1.06)), look }
 }
 
 /** The light a plant gets: hue it does not want, so the hue it shows. 2,500 K red dwarf to 12,000 K blue star. */
@@ -107,12 +119,33 @@ export function worldOf(planet) {
   const g = clamp(p.gravity, 0.05, 4), weights = new Map()
   for (const f of FAMILIES.values()) { let w = lives[f.habitat] ?? 0; if (f.water && !water) w *= f.habitat === 'adrift' ? 0 : 0.05; if (surface === 'gas' || surface === 'neptune' || surface === 'cloud') w *= (f.habitat === 'adrift' && !f.water && !(f.genes.roll?.[0] > 0)) ? 1 : f.habitat === 'sky' ? 0.5 : surface === 'cloud' ? 0.3 : 0; if (w > 0) weights.set(f.id, w) }
   const mt = matterOf(p, surface, water, pig, carbon), groundL = carbon ? 0.18 : molten > 0.5 ? 0.16 : cold > 0.5 ? 0.86 : 0.42 + hot * 0.15
-  return {
+  const w = {
     planet: p, surface, water, palettes, pigments: pig.map(q => q.name), families: weights,
     sky: asteria ?? o(sky.L, sky.C, sky.h), low: o(sky.L * 0.45, sky.C * 0.8, sky.h + 10), ground: o(groundL, 0.02 + (pig[0]?.c ?? 0.05) * 0.35, pig[0]?.hue ?? 60),
     height: clamp(g ** -0.55, 0.45, 2.4), girth: clamp(g ** 0.35, 0.6, 1.8), droop: clamp((g - 1) * 0.25, -0.4, 0.5), speed: mix(1, 0.6, cold) * (1 + hot * 0.15), lit: 1 + dim * 0.6 + cold * 0.15,
     /** What its plants are made of: how far each matter dial goes, 0..1, and the colours it takes. */ matter: mt.level, stuff: mt.look,
     /** Weather on the skin, 0..1 each. */ finish: { frost: cold * 0.8, dust: surface === 'desert' ? 0.55 : hot * 0.25, soot: molten > 0.4 ? 0.6 : 0, ember: clamp(molten), gloss: water || surface === 'jungle' ? 0.25 : carbon ? 0.4 : 0, pearl: carbon * 0.5 + (pig.some(q => q.el === 'Ti' || q.el === 'Cr') ? 0.2 : 0), salt: pig.some(q => q.el === 'Na') ? 0.4 : 0 },
+  }
+  return p.look ? wear(w, p) : w
+}
+
+// Fruit, vegetables, herbs and copies of Earth's own trees stay home: a far world grows what is far.
+const EARTHLY = /^(kin(?!x)|fruit|veg|crop|nut|herb|spice)/
+/** Dress a world in its planet's own look: colours, inhabitants, matter and light it was given by name instead of worked out from its star. */
+function wear(w, p) {
+  const k = p.look, r = new Rng('look:' + (p.seed ?? 0)), c = Object.fromEntries(['body', 'body2', 'wood', 'accent', 'accent2', 'glow', 'glow2'].map(n => [n, hex(k[n])])), t = (x, dL, kC, dh) => toHex(tune(x, dL, kC, dh))
+  // Three palettes lead with the first leaf colour, two with the second, and one flowers in the accent, so a crowd of species still reads as one place.
+  const palettes = [0, 1, 0, 1, 0, 2].map((lead, i) => {
+    const main = [c.body, c.body2, c.accent][lead], other = [c.body2, c.body, c.body][lead], a = i % 2 ? c.accent2 : c.accent, b = i % 2 ? c.accent : c.accent2, h = r.range(-7, 7), stem = i === 3 ? blend(c.wood, main, 0.45) : c.wood
+    return { base: t(stem, -0.05, 0.9, h), stem: t(stem, 0.05, 1.05, h), top: t(blend(stem, main, 0.6), 0.02, 1.05, h), disc: t(main, i > 2 ? 0.05 : 0, 1, h), throat: t(i % 3 === 1 ? other : b, 0, 1, h), rim: t(a, 0.03, 1, h * 0.5), tip: t(b, 0.05, 1, h * 0.5), thread: t(blend(c.accent2, [1, 1, 1], 0.45), 0, 0.7, h), glow: toHex(i % 3 === 2 ? c.glow2 : c.glow), glow2: toHex(i % 3 === 2 ? c.glow : c.glow2) }
+  })
+  const weights = new Map(), cast = (k.cast ?? '').split(' ').filter(id => FAMILIES.has(id)); let sum = 0
+  for (const f of FAMILIES.values()) { if (f.late || EARTHLY.test(f.id) || (f.habitat === 'bloom' && f.id.startsWith('fl'))) continue; const v = f.water && !k.lives.reef && !w.water ? 0 : k.lives[f.habitat] ?? 0; if (v > 0) { weights.set(f.id, v); sum += v } }
+  // Half and more of what you meet there is its skyline: the first named is the commonest.
+  cast.forEach((id, i) => weights.set(id, +((weights.get(id) ?? 0) + sum * 1.5 * 2 * (cast.length - i) / (cast.length * (cast.length + 1))).toFixed(3)))
+  return {
+    ...w, palettes, families: weights, sky: k.sky, low: k.low, ground: k.ground, lit: k.lit ?? w.lit, height: +clamp(w.height * (k.height ?? 1), 0.4, 2.4).toFixed(3), speed: w.speed * (k.speed ?? 1),
+    matter: { ...w.matter, ...k.matter }, stuff: { ...w.stuff, ...k.stuff }, finish: { ...w.finish, ...k.finish }, light: k.light ?? null,
   }
 }
 
@@ -150,8 +183,10 @@ export function speciesOf(planet, seed, partial = {}) {
   if (w.surface === 'gas' || w.surface === 'neptune') { genes.hover = Math.max(genes.hover ?? 0, 0.6); genes.roam = Math.max(genes.roam ?? 0, 0.4) }
   // Each species takes about its world's share of every matter, some more, some less, and a few none at all.
   const mr = new Rng(`matter:${w.planet.seed}:${seed}`)
-  for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
-  return resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
+  if (!f.ownMatter) for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
+  const grown = resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
+  // planet.elements (true, or how much 0..1): its plants take up the trace elements of its ground.
+  return w.planet.elements ? infuseFrom(w.planet, grown, w.planet.elements === true ? undefined : w.planet.elements) : grown
 }
 
 export { evolvePlanet, fitnessOf, pressuresOf, worldFlora } from './engines/evolve.js'

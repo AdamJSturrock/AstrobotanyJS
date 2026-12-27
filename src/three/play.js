@@ -12,6 +12,7 @@ import { attribute, cos, cross, float, instanceIndex, ivec2, mix, normalLocal, s
 import { BEND, CROP, POSE, STUB, WAIT } from '../play/play.js'
 import { harvestLike, harvestOf, organIndex, RARITY_COLORS } from '../play/harvest.js'
 import { traitsOf } from '../play/traits.js'
+import { wire } from '../features.js'
 import { plantMaterial, world } from './material.js'
 
 const WIDE = 128, ROW = POSE / 4, CROPS = 512 // plants, texels per plant, and organs along a texture's side
@@ -195,3 +196,7 @@ export function playLayer(play, { pools = 1, bits: sparks = true, bag = null, pi
   const layer = { group, adopt, update, burst, aim, pieceOf, materials, /** Called with the 'picked' event when its piece arrives in the bag. */ onBag: null, dispose() { for (const f of off) f(); group.removeFromParent(); for (const m of [...materials, lampMaterial, speck, pieceMaterial]) m.dispose(); for (const t of [stateMap, cropMap]) t.dispose(); lampMesh?.geometry.dispose(); ico.dispose(); for (const g of shapes.values()) g.dispose() } }
   return layer
 }
+
+// The switches `behaviours` and `harvest`: what the plant does and what can be picked off it, for a game of your own or for createPlay().
+wire('behaviours', (plant, change, d) => { plant.userData.traits = traitsOf(d.genome, change === true ? {} : change) })
+wire('harvest', (plant, options, d) => { plant.userData.harvest = harvestOf(d, options === true ? {} : options) })

@@ -1,0 +1,1 @@
+{ "name": "Astrobotany.Editor", "rootNamespace": "Astrobotany.Editor", "references": ["Astrobotany"], "includePlatforms": ["Editor"], "excludePlatforms": [], "autoReferenced": true }
