@@ -1,7 +1,7 @@
 // Soft matter: ten more things any plant can be made of. goo sags, drips and strings; jelly lets the light through, holds bubbles and
 // seeds, and wobbles when touched; furry; slime, a film with skins stretched between limbs; wax that has run; froth; silk wound
 // round and strung across; mercury, liquid metal; gauze, thin as smoke; honey.
-// Ten dials of the group `matter`, RARE (src/families/registry.js): absent from a genome unless it asks, and then only this file runs.
+// Ten dials of the group `matter`, marked rare (see src/families/registry.js): absent from a genome unless it asks, and then only this file runs.
 //
 // 1. swell(): the skin itself moves out in lumps, runs and folds, a smooth function of the place, so nothing comes apart.
 // 2. repaint(): its colour, and how it takes the light. Wet matter is written with a high gloss, dry matter with a low one:
@@ -11,7 +11,7 @@
 //
 // Motion (src/motion.js): a hanging drip is a part whose axis points straight down; it stretches slowly and springs back when its
 // drop lets go. ctx.drips tells everyone else where: see drip() in goo-parts.js.
-import { GENES, RARE } from '../families/registry.js'
+import { GENES } from '../families/registry.js'
 import { clamp, cross, mix, norm, smooth } from '../core/math.js'
 import { blend, hex, lin2lab, oklch, ramp, tune } from '../core/color.js'
 import { cells, noise } from '../core/noise.js'
@@ -19,7 +19,7 @@ import { addSoft } from './goo-parts.js'
 
 export const SOFT = ['goo', 'jelly', 'furry', 'slime', 'wax', 'froth', 'silk', 'mercury', 'gauze', 'honey']
 const LABEL = { goo: 'Goo', jelly: 'Jelly', furry: 'Fur', slime: 'Slime film', wax: 'Melted wax', froth: 'Froth', silk: 'Silk wrap', mercury: 'Liquid metal', gauze: 'Smoke gauze', honey: 'Honey' }
-for (const k of SOFT) { GENES[k] = [0, 1, 0, LABEL[k], 'matter']; RARE.add(k) }
+for (const k of SOFT) GENES[k] = [0, 1, 0, LABEL[k], 'matter', true]
 
 /** The soft dials of a genome, 0..1 each, or null when it has none. */
 export function softDials(g) { const d = {}; let any = false; for (const k of SOFT) { d[k] = clamp(+g[k] || 0); any ||= d[k] > 0 } return any ? d : null }

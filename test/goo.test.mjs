@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { cross, FAMILIES, genesOf, grow, PLANETS, pose, resolve, speciesOf, tagsOf, vary, worldOf } from '../src/index.js'
-import { drawn, RARE } from '../src/families/registry.js'
+import { drawn, rare } from '../src/families/registry.js'
 import { SOFT } from '../src/parts/goo-matter.js'
 import { dryOf, softLight, wetOf } from '../src/parts/goo-light.js'
 import { dripping, letGo, stretch, wobble } from '../src/motion.js'
@@ -38,7 +38,7 @@ test('bare seeds, worlds and genomes stay as they were', () => {
   assert.deepEqual([1, 7, 42, 99, 1234].map(seed => resolve({ seed }).family), ['starbloom', 'pelt', 'hydrangeacloud', 'vegcarrot', 'phycatenoid'])
   assert.deepEqual([1, 2, 3].map(s => speciesOf(PLANETS['Ocean world'], s).family), ['crownurchin', 'arteryarch', 'vacuole'])
   assert.ok(!drawn().some(id => IDS.includes(id)))
-  for (const k of SOFT) { assert.ok(RARE.has(k)); for (const seed of [3, 50, 777]) assert.ok(!(k in resolve({ seed }).genes), `${k} got into a plain genome`); assert.ok(!(k in resolve({ family: 'netwood', seed: 2, genes: { [k]: 0 } }).genes)) }
+  for (const k of SOFT) { assert.ok(rare(k)); for (const seed of [3, 50, 777]) assert.ok(!(k in resolve({ seed }).genes), `${k} got into a plain genome`); assert.ok(!(k in resolve({ family: 'netwood', seed: 2, genes: { [k]: 0 } }).genes)) }
   for (const p of ['Ocean world', 'Lava world', 'Gas giant skies']) for (const id of IDS.slice(0, 24)) if (worldOf(PLANETS[p]).families.has(id)) assert.equal(speciesOf(worldOf(PLANETS[p]), 4, { family: id }).family, id)
 })
 
