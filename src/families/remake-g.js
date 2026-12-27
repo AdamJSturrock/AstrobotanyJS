@@ -1,0 +1,13 @@
+// Second editions of the abstract plants that said a word (lotus, magnet, castle, cell) and did not show it (docs: src/families/editions.js).
+// Same ids and names, new drawings in src/parts/remake-g-*.js. Genes here take the place of the first edition's.
+import { remake } from './editions.js'
+import * as A from '../parts/remake-g-1.js'
+
+/** Dials that would paint over, or hang things on, what is drawn here; and a quiet body unless a plant says otherwise. */
+const calm = { breath: [0, 0.12], beat: [0, 0], throb: [0, 0], restless: [0.4, 1], shy: [0, 0.6], wave: [0, 0.2], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], thorns: [0, 0], fruit: [0, 0], plating: [0, 0], iridescence: [0, 0], habit: [-1, -1, -1, 'Habit', 'shape'] }
+const again = (id, n, { build, ...def }) => remake(id, { skins: { plain: 1 }, ...def, genes: { ...calm, ...def.genes }, build(ctx, m) { ctx.lit = 0.65 + 0.35 * ctx.lit; build(ctx, m) } })
+
+again('sflotusvine', 3, { poster: 1, build: A.sflotusvine, palettes: ['Hot spring', 'Coral noon', 'Night orchid', 'Jade smoke', 'Verdigris', 'Mango shade'], genes: { lotuses: [5, 10, 7, 'Lotuses', 'tips'], big: [0.85, 1.2, 1, 'Flower size', 'tips'], wound: [0.8, 1.3, 1, 'Winding', 'shape'], wide_: [0.8, 1.2, 1, 'Width of the helix', 'shape'], lean_: [0.2, 1.4, 0.8, 'Bend', 'shape'], stout: [0.8, 1.3, 1, 'Stoutness', 'shape'], pads: [3, 8, 5, 'Pads', 'cover'], run: [0.4, 0.8], signal: [0.3, 0.7], train: [2, 4], spark: [0.1, 0.4] } })
+again('polybloom', 3, { poster: 1, build: A.polybloom, genes: { flowers: [4, 7, 5, 'Flowers', 'tips'], kind: [0, 4.99, 0, 'Which solid leads', 'shape'], big: [0.85, 1.15, 1, 'Flower size', 'tips'], open: [0.7, 1.05, 0.9, 'Open', 'shape'], run: [0.3, 0.6], signal: [0.2, 0.5], train: [2, 4], spark: [0.2, 0.5], ring: [0.1, 0.4] } })
+again('linkwreath', 3, { poster: 1, build: A.linkwreath, genes: { rings: [3, 6, 4, 'Rings', 'shape'], big: [0.88, 1.12, 1, 'Wreath size', 'shape'], uneven: [0, 1, 0.4, 'Uneven rings', 'shape'], stout: [0.8, 1.25, 1, 'Stoutness', 'shape'], hyper: [0.35, 0.8, 0.55, 'Turn through 4D', 'move'], run: [0.3, 0.6], signal: [0.3, 0.6], train: [2, 4], spark: [0.2, 0.4] } })
+again('phymagnetarch', 3, { poster: 1, build: A.phymagnetarch, palettes: ['Cobalt fire', 'Ultraviolet', 'Void bloom', 'Blood moon', 'Hot spring', 'Ember reef'], genes: { apart: [0.8, 1.2, 1, 'Poles apart', 'shape'], fans: [1, 5, 3, 'Fans of lines', 'shape'], lines: [3, 6, 5, 'Lines in a fan', 'shape'], spread_: [0.45, 1.05, 0.8, 'Spread of the fans', 'shape'], stout: [0.8, 1.3, 1, 'Stoutness', 'shape'], leafy: [0.8, 1.25, 1, 'Leaves', 'cover'], run: [0.5, 0.9], signal: [0.5, 1], train: [2, 4], sharp: [0.3, 0.6], spark: [0.1, 0.4] } })
