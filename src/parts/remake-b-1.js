@@ -63,12 +63,12 @@ export function foldsponge(ctx, m) {
     return smin(D, base * 0.8 + max(0, q - H * 0.4) * 0.6, H * 0.05) * 0.72
   }
   const low = shade(rich(pal.base, 0.3, 1.3), 0.9), ink = ramp([low, rich(pal.stem, 0.42, 1.3), rich(pal.disc, 0.64, 1.25), rich(pal.rim, 0.84, 1.15)]), vein = rich(pal.glow, 0.72, 1.15), heart = rich(pal.throat, 0.55, 1.2)
-  const wide = H * 0.52, bod = stone(ctx, m, f, { lo: [-wide, 0, -wide], hi: [wide, H * 1.1, wide], cell: H * 0.0138, lip: 1.5, ao: 0.9, paint: (p, nn, ao, edge) => {
+  const wide = H * 0.52, bod = stone(ctx, m, f, { lo: [-wide, 0, -wide], hi: [wide, H * 1.1, wide], cell: H * 0.0158, lip: 1.5, ao: 0.9, paint: (p, nn, ao, edge) => {
     f(...p); const L = lane, hollow = into, u = p[1] / H, c = ink(clamp((1 - L) * 0.72 + 0.12 + 0.2 * u)); m.root([p[0] * 0.8, p[1], p[2] * 0.8], UP, false).bind(0.12 * u * u, 0.3)
     m.skin(0.5, 0.35).ink(blend(blend(c, heart, L * 0.75), vein, hollow * 0.45), ao * mix(1, 0.7, L)).glow(vein, clamp((L ** 3 * 0.55 * smooth(0.02, 0.25, u) + hollow * 0.55 * (0.4 + 0.6 * L))) * ctx.lit)
   } })
   // What looks out of the mouths: feelers with lit ends, and a few shrimp-sized buds on the ridges.
-  for (const b of B) { const N = ctx.count(9); for (let i = 0; i < N; i++) { const a = i / N * TAU + b.o, x = norm(cross(b.q, [0, 0.1, 1])), z = cross(x, b.q), s = add(mul(x, cos(a)), mul(z, sin(a))), p = mad(mad(b.p, b.q, b.h * 0.68), s, b.r * 0.62); feeler(ctx, m, arc(p, norm(add(b.q, mul(s, 0.2))), b.h * 0.36 + H * 0.05, { fall: 0.7, n: 9 }).map(q => q), { r: H * 0.0045, tip: 0.5, club: 1.6, ink: t => ink(0.5 + 0.5 * t), lit: t => smooth(0.7, 1, t), phase: chance(i, b.o), on: { flex: 0.08, phase: 0.3 } }) } }
+  for (const b of B) { const N = ctx.count(9); for (let i = 0; i < N; i++) { const a = i / N * TAU + b.o, x = norm(cross(b.q, [0, 0.1, 1])), z = cross(x, b.q), s = add(mul(x, cos(a)), mul(z, sin(a))), p = mad(mad(b.p, b.q, b.h * 0.68), s, b.r * 0.97); feeler(ctx, m, arc(p, norm(add(b.q, mul(s, -0.08))), b.h * 0.36 + H * 0.05, { fall: 0.7, n: 9 }).map(q => q), { r: H * 0.0045, tip: 0.5, club: 1.6, ink: t => ink(0.5 + 0.5 * t), lit: t => smooth(0.7, 1, t), phase: chance(i, b.o), on: { flex: 0.08, phase: 0.3 } }) } }
 }
 
 /** Nova Shell: a star that burst: three torn shells, one inside the other, with threads of light run out through the tears. */
@@ -85,14 +85,14 @@ export function cossupernova(ctx, m) {
     const f = (x, y, z) => { const X = x - top[0], Y = (y - top[1]), Z = z - top[2], d = hypot(X, Y, Z) || 1e-6, a = (X * blow[0] + Y * blow[1] + Z * blow[2]) / d, bump = 0.09 * fbm3(X / d * 2.2 + s, Y / d * 2.2, Z / d * 2.2, 3) + 0.028 * fbm3(X / d * 8 + s, Y / d * 8, Z / d * 8, 2), L = r * (1 + bump + 0.1 * a + long * (a * a - 0.33)), tear = fbm3(X / d * 1.9 + s * 2, Y / d * 1.9, Z / d * 1.9, 4), hole = (0.13 - w * 0.25 - (g.torn - 0.3) * 0.34) - tear - smooth(0.35, 0.95, a) * 0.42 + 0.35 * smooth(-0.75, -0.98, Y / d)
       return smax(abs(d - L) - T * (0.7 + 0.5 * tear), -hole * r * 0.75, T * 1.2) * 0.8 }
     const v0 = m.n, t0 = m.solid.length
-    stone(ctx, m, f, { lo: top.map(v => v - r * 1.3), hi: top.map(v => v + r * 1.3), cell: r * mix(0.03, 0.05, i / 2), floor: false, ao: 0.8, lip: 1.8, paint: (p, nn, ao, edge) => {
+    stone(ctx, m, f, { lo: top.map(v => v - r * 1.3), hi: top.map(v => v + r * 1.3), cell: r * mix(0.035, 0.055, i / 2), floor: false, ao: 0.8, lip: 1.8, paint: (p, nn, ao, edge) => {
       const X = sub(p, top), d = hypot(...X), inside = (X[0] * nn[0] + X[1] * nn[1] + X[2] * nn[2]) / d, rim = 1 - smooth(0.2, 0.75, abs(inside)), vein = smooth(0.12, 0.0, abs(fbm3(X[0] * k * 1.7 + s, X[1] * k * 1.7, X[2] * k * 1.7, 2))), out = smooth(0, 0.6, inside), heat = clamp(rim * 0.85 + (1 - out) * 0.5 + i * 0.12)
       m.root(top, UP, true).bind(sway.flex, sway.phase).skin(0.35, 0.5, 0.15).ink(blend(crust(0.25 + 0.55 * out + 0.2 * vein), fire(0.2 + rim * 0.8), heat * 0.8), ao).glow(fire(0.3 + rim * 0.6), clamp(rim * 0.75 + (1 - out) * 0.3 + out * vein * 0.6) * ctx.lit)
     } })
     // What holds the shell: threads of the blast, one or more to every piece it was torn into.
     const up = Int32Array.from({ length: m.n - v0 }, (_, q2) => q2), find = q2 => { while (up[q2] !== q2) q2 = up[q2] = up[up[q2]]; return q2 }, held = new Map(), step = ctx.detail > 0.5 ? 320 : 90
     for (let t = t0; t < m.solid.length; t += 3) { const a = find(m.solid[t] - v0); up[find(m.solid[t + 1] - v0)] = a; up[find(m.solid[t + 2] - v0)] = a }
-    for (let v = 0, n = m.n - v0; v < n; v++) { const c = find(v), k2 = held.get(c) ?? 0; held.set(c, k2 + 1); if (k2 % step) continue; const e0 = [0, 1, 2].map(a => m.posA[(v0 + v) * 3 + a] - top[a]), d = hypot(...e0), e = mul(e0, 1 / d), b = norm(cross(e, [0.2, 1, 0.1])); feeler(ctx, m, [mad(top, e, R * 0.19), add(mad(top, e, d * 0.6), mul(b, d * 0.05 * sin(v))), mad(top, e, d)], { r: R * 0.0062, tip: 0.8, sides: 4, ink: t => fire(0.95 - 0.5 * t), lit: t => 0.85 - 0.4 * t, glow: rich(pal.glow, 0.7), on: sway, amount: 0, root: top }) }
+    for (let v = 0, n = m.n - v0; v < n; v++) { const c = find(v), k2 = held.get(c) ?? 0; held.set(c, k2 + 1); if (k2 % step) continue; const e0 = [0, 1, 2].map(a => m.posA[(v0 + v) * 3 + a] - top[a]), d = hypot(...e0), e = mul(e0, 1 / d), b = norm(cross(e, [0.2, 1, 0.1])); feeler(ctx, m, [mad(top, e, R * 0.1), mad(top, e, R * 0.16), mad(top, e, R * 0.22), add(mad(top, e, d * 0.6), mul(b, d * 0.05 * sin(v))), mad(top, e, d)], { r: R * 0.0062, tip: 0.8, sides: 4, ink: t => fire(0.95 - 0.5 * t), lit: t => 0.85 - 0.4 * t, glow: rich(pal.glow, 0.7), on: sway, amount: 0, root: top }) }
   })
   // The heart: a pod of fire, small, so the shells keep their dark.
   pod(ctx, m, top, norm(add(UP, mul(blow, 0.4))), R * 0.2, R * 0.27, { ribs: 6, deep: 0.4, sides: 24, rows: 12, ink: e => fire(1 - e * 0.55), lit: 1, on: sway, twist: 1.2, glow: rich(pal.glow2, 0.85) })
@@ -102,7 +102,7 @@ export function cossupernova(ctx, m) {
     feeler(ctx, m, P, { r: R * 0.013, tip: 0.42, club: 2.4, sides: 5, ink: t => fire(0.9 - 0.5 * t), lit: t => 0.55 + 0.45 * smooth(0.8, 1, t), glow: rich(pal.glow, 0.72), on: sway, amount: R * 0.05, phase: chance(i, 1), root: mad(top, e, R * 0.12) })
   }
   const S = ctx.count(16); for (let i = 0; i < S; i++) { // crumbs of the shell still held by it
-    const a = i * GOLDEN * 1.3, e = norm(add([cos(a), chance(i, 5) * 1.4 - 0.4, sin(a)], mul(blow, 0.3))), p = mad(top, e, R * (1.12 + 0.22 * chance(i, 2))); feeler(ctx, m, [mad(top, e, R * 0.19), lerp(top, p, 0.5), p], { r: R * 0.005, ink: () => fire(0.6), lit: () => 0.6, on: sway, amount: R * 0.03, phase: chance(i, 8) }); m.bind(sway.flex, sway.phase).skin(0.2, 0.5); pod(ctx, m, p, rotate(e, [0, 0, 1], i), R * 0.028, R * 0.05, { ribs: 3, deep: 0.3, sides: 6, rows: 4, ink: e2 => crust(0.3 + 0.6 * e2), lit: 0.9, flex: R * 0.03, phase: chance(i, 8) })
+    const a = i * GOLDEN * 1.3, e = norm(add([cos(a), chance(i, 5) * 1.4 - 0.4, sin(a)], mul(blow, 0.3))), p = mad(top, e, R * (1.12 + 0.22 * chance(i, 2))); feeler(ctx, m, [mad(top, e, R * 0.1), mad(top, e, R * 0.16), mad(top, e, R * 0.22), lerp(top, p, 0.5), p], { r: R * 0.005, ink: () => fire(0.6), lit: () => 0.6, on: sway, amount: R * 0.03, phase: chance(i, 8) }); m.bind(sway.flex, sway.phase).skin(0.2, 0.5); pod(ctx, m, p, rotate(e, [0, 0, 1], i), R * 0.028, R * 0.05, { ribs: 3, deep: 0.3, sides: 6, rows: 4, ink: e2 => crust(0.3 + 0.6 * e2), lit: 0.9, flex: R * 0.03, phase: chance(i, 8) })
   }
 }
 
