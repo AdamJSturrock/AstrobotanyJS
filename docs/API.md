@@ -214,17 +214,17 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ## Second editions
 
-Some families have been drawn again. They keep their id, their name and their first drawing: the new one grows unless a genome asks for the old with `edition: 1`, which grows the plant it always was, byte for byte.
+Some families have been drawn again. They keep their id, their name and their first drawing: a genome asks for the new one with `edition: 2`, and without it grows the plant it always was, byte for byte.
 
 ```js
-grow({ family: 'caltrop', seed: 8 })               // the second drawing, with dials of its own
-grow({ family: 'caltrop', seed: 8, edition: 1 })   // the first
+grow({ family: 'caltrop', seed: 8 })               // the first drawing
+grow({ family: 'caltrop', seed: 8, edition: 2 })   // the second, with dials of its own
 ```
 
 - `REMADE`: a Map of family id to what its second edition says differently. `REMADE.has(id)` tells whether there is one.
 - `familyOf(genome)`: the family's definition in the edition the genome asks for. Use it in place of `FAMILIES.get(genome.family)` wherever the dials matter: `genesOf(familyOf(genome))`.
 - `remake(id, { build, genes, ... })`: gives a family a second edition. It takes the keys of `defineFamily()`; `genes` takes the place of the old ones, everything else is laid over the first edition.
-- `EDITION.now`: 2, the edition of a genome that names none. Set it to 1 at the start of a program to keep every plant as it was first drawn.
+- `EDITION.now`: 1. Set it to 2 in `src/families/editions.js` and every remade family shows its second edition unless a genome says `edition: 1`.
 
 `edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions. `edition: 2` does nothing on a family that has only one.
 
