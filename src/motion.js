@@ -371,7 +371,7 @@ export function turn4(p, c, h, t, who, eye, own = 0) {
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
-  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = season(s), { open } = yr, free = rootless(who), B = m.body
+  const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = typeof s === 'object' ? s : season(s), { open } = yr, free = rootless(who), B = m.body
   const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0, dead = max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
   const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
   const still = !felt && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height

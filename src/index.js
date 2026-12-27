@@ -28,3 +28,4 @@ export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChoru
 export * from './play/index.js'
 export * from './fluids/index.js'
 export * from './magic.js'
+export { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, FORMAT_NAMES, packFeatures, readFeatures, runFeatures, wire, withFeatures } from './features.js'

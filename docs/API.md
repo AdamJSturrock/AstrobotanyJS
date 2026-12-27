@@ -35,6 +35,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
+- [Features](#features): `FEATURES`, `addFeature`, `packFeatures`, `readFeatures`, `estimateExport`, and `hook` for what goes into files
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -1035,6 +1036,36 @@ await renderer.compileAsync(scene, camera)                       // cuts the pla
 
 Cutting a plant into clusters takes roughly half as long again as growing it, so this suits woods that stay, not one plant that keeps changing. The plants still sway; each species is culled with room for the farthest it moves. `suitsMeshlets(data)` says whether a plant can take part: not those that wander, drop leaves, bend light or turn through four dimensions. Try it with `npm run dev` at `/grove/`.
 
+## Features
+
+Everything a plant can have beyond its shape has a switch: effects, bones, pickable parts, a voice. One object sets them, for a plant on screen and for every export:
+
+```js
+const features = { effects: true, harvest: true, glow: false }
+scene.add(createPlant(genome, { features }))
+const file = await exportGLB(genome, { features })
+```
+
+- A switch you leave out keeps what that call does without it. `true` turns it on, `false` off, and an object turns it on with options (`harvest: { most: 24 }`). An unknown name throws.
+- [docs/EXPORTS.md](EXPORTS.md) lists every switch, its rough cost, and what each format makes of it: as itself, baked, as data, or not at all, with the reason. A test reads the files back and holds the table to it.
+- `createPlant`, `createField` and `createLOD` read it too. What is off costs nothing: the glow is gone from the mesh, `wind: false` holds the plant still, and its genome is never changed. What is on lands in `userData`: `effects` (the `createEffects` object, already added), `traits`, `harvest`, `colliders`. Switches that only mean something in a file (`bones`, `textures`, `grow` and so on) do nothing in a scene and say so once.
+- When a feature needs a file beside the model (pictures, sounds, a data file for USDZ or STL), the exporter answers with a zip: look at `blob.type`.
+
+| Function | What it does |
+| --- | --- |
+| `FEATURES` | A `Map` of every feature: `{ id, name, about, group, default, cost, needs, carries, has }` |
+| `featuresOf(features)` | The whole set, with the defaults filled in |
+| `carriedBy(id, format)` | `{ how: 'full', 'baked', 'data' or 'no', why }`. Formats: `FORMATS` |
+| `packFeatures(features)`, `readFeatures(text)` | A few letters for a link (`-glow,effects`), and back. Names it does not know are left out |
+| `estimateExport(meshData, format, options)` | `{ triangles, bones, bytes }` before anything is made. Usually within a third of the real size |
+
+**Adding one.** `addFeature({ id, name, about, group, cost, needs, carries })` gives it a name and a switch. Then `hook(id, { has, data, nodes, files, mesh })`, from `astrobotanyjs/three/export`, says what it puts in a file, once for all formats: `data(meshData, place)` returns JSON for `plant.json` and the GLB's extras (`place(point)` finds the bone that carries a point), `nodes(meshData)` separate objects `[{ name, at, data }]`, `files(meshData, { stem, png })` pictures and the like, `mesh(meshData)` the plant changed before it is written. `wire(id, (object, value, meshData) => {})` says what it does in a scene.
+
+```js
+addFeature({ id: 'price', name: 'Price', about: 'What a shop asks for it', group: 'game' })
+hook('price', { data: d => ({ coins: Math.round(d.height * 100) }) })
+```
+
 ## Downloads
 
 ```js
@@ -1064,6 +1095,8 @@ const rigged = await exportGLB({ family: 'netwood', seed: 25 }, {
 ```
 
 ### `exportFBX`, `exportOBJ`, `exportPLY`, `exportSTL`, `exportLODBundle`, `exportEngineKit`
+
+Every exporter also takes `features` (see [Features](#features)); `docs/EXPORTS.md` says what each format holds.
 
 - `exportFBX(plant, { rig: true, maxBones: 64, textures: true, colliders: true })`: ASCII FBX 7.4 with skeletal rig (`LimbNode` + `Skin` + `Cluster`) and optional PBR texture ZIP.
 - `exportOBJ(plant, { textures: true, textureSize: 1024, colliders: true })`: `.obj` + `.mtl` + baked PBR PNG maps + `colliders.json` ZIP (or standalone `.obj` when `textures: false, zip: false`).
