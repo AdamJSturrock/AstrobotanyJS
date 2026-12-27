@@ -79,10 +79,10 @@ export function cossupernova(ctx, m) {
   const t0 = trunk(ctx, m, pts, { r: t => foot * (mix(0.62, 0.34, t) + 0.8 * exp(-t * 9) + 0.3 * smooth(0.8, 1, t)), h: bark, depth: 0.24, sides: 30, rows: 46, foot: true, ink: crust, lit: (h, t) => 0.9 * smooth(0.22, 0.02, h) * smooth(0.05, 0.5, t), flex: t => 0.42 * t ** 1.5, skin: [0.1, 0.45, 0.1] })
   runners(ctx, m, foot * 1.1, { n: 6, long: H * 0.2, thick: foot * 0.36, ink: t => crust(0.5 - 0.3 * t) })
   // Shells. Each is a skin of real thickness; noise tears it, wide on the side the star blew out of.
-  const blow = norm([cos(FRONT + rng.range(-0.7, 0.7)), rng.range(0.15, 0.6), sin(FRONT + rng.range(-0.7, 0.7))]), shells = [[1, 0.05, 0.04], [0.7, 0.05, 0.16], [0.42, 0.06, 0.3]]
+  const long = rng.range(-0.28, 0.34), blow = norm([cos(FRONT + rng.range(-0.7, 0.7)), rng.range(0.15, 0.6), sin(FRONT + rng.range(-0.7, 0.7))]), shells = [[1, 0.05, 0.04], [0.7, 0.05, 0.16], [0.42, 0.06, 0.3]]
   shells.forEach(([q, th, w], i) => {
     const s = rng.range(0, 90), r = R * q, k = 2.1 / r, T = R * th
-    const f = (x, y, z) => { const X = x - top[0], Y = (y - top[1]), Z = z - top[2], d = hypot(X, Y, Z) || 1e-6, a = (X * blow[0] + Y * blow[1] + Z * blow[2]) / d, bump = 0.09 * fbm3(X / d * 2.2 + s, Y / d * 2.2, Z / d * 2.2, 3) + 0.028 * fbm3(X / d * 8 + s, Y / d * 8, Z / d * 8, 2), L = r * (1 + bump + 0.1 * a), tear = fbm3(X / d * 1.9 + s * 2, Y / d * 1.9, Z / d * 1.9, 4), hole = (0.13 - w * 0.25 - g.torn * 0.2) - tear - smooth(0.35, 0.95, a) * 0.42 + 0.35 * smooth(-0.75, -0.98, Y / d)
+    const f = (x, y, z) => { const X = x - top[0], Y = (y - top[1]), Z = z - top[2], d = hypot(X, Y, Z) || 1e-6, a = (X * blow[0] + Y * blow[1] + Z * blow[2]) / d, bump = 0.09 * fbm3(X / d * 2.2 + s, Y / d * 2.2, Z / d * 2.2, 3) + 0.028 * fbm3(X / d * 8 + s, Y / d * 8, Z / d * 8, 2), L = r * (1 + bump + 0.1 * a + long * (a * a - 0.33)), tear = fbm3(X / d * 1.9 + s * 2, Y / d * 1.9, Z / d * 1.9, 4), hole = (0.13 - w * 0.25 - (g.torn - 0.3) * 0.34) - tear - smooth(0.35, 0.95, a) * 0.42 + 0.35 * smooth(-0.75, -0.98, Y / d)
       return smax(abs(d - L) - T * (0.7 + 0.5 * tear), -hole * r * 0.75, T * 1.2) * 0.8 }
     const v0 = m.n, t0 = m.solid.length
     stone(ctx, m, f, { lo: top.map(v => v - r * 1.3), hi: top.map(v => v + r * 1.3), cell: r * mix(0.03, 0.05, i / 2), floor: false, ao: 0.8, lip: 1.8, paint: (p, nn, ao, edge) => {
@@ -108,8 +108,15 @@ export function cossupernova(ctx, m) {
 
 /** Spiny Gullet: one throat, turned towards you: ribbed and wet inside, its spines all pointing the way things go. */
 export function abygullettrap(ctx, m) {
-  const { g, rng, pal, height: H } = ctx, a0 = FRONT + rng.range(-0.55, 0.55), F2 = [cos(a0), 0, sin(a0)], side = [-F2[2], 0, F2[0]], W = H * 0.17 * g.tipSize, lean = mix(0.05, 0.2, g.lean), ph = 0.3, seed = rng.range(0, 50)
-  const P = curve([[0, 0, 0], add(mul(F2, -H * 0.05), [0, H * 0.2, 0]), add(mul(F2, -H * 0.09), mad([0, H * 0.46, 0], side, H * 0.03)), add(mul(F2, H * (lean - 0.05)), [0, H * 0.68, 0]), add(mul(F2, H * (lean + 0.1)), [0, H * 0.78, 0])], 46), FR = frames(P), N = P.length - 1
+  const { g, rng, height: H } = ctx, kind = rng.pick(['lone', 'lone', 'brood', 'twins']), a0 = FRONT + rng.range(-0.55, 0.55), sd = [-sin(a0), 0, cos(a0)], s = rng.sign()
+  gullet(ctx, m, mul(sd, kind === 'lone' ? 0 : -s * H * 0.16), H, a0, round(g.arms))
+  if (kind === 'twins') gullet(ctx, m, add(mul(sd, s * H * 0.24), [cos(a0) * H * 0.05, 0, sin(a0) * H * 0.05]), H * 0.74, a0 + s * 0.4, 5)
+  if (kind === 'brood') for (const [d, f, h, t] of [[0.2, 0.1, 0.46, 0.35], [0.44, -0.02, 0.32, 0.7]]) gullet(ctx, m, add(mul(sd, s * H * d), [cos(a0) * H * f, 0, sin(a0) * H * f]), H * h, a0 + s * t, 4)
+}
+/** One of them, its foot at O, H tall, its mouth turned to a0. */
+function gullet(ctx, m, O, H, a0, arms) {
+  const { g, pal } = ctx, rng = ctx.fork('gullet' + round(H * 99)).rng, F2 = [cos(a0), 0, sin(a0)], side = [-F2[2], 0, F2[0]], W = H * 0.17 * g.tipSize, lean = mix(0.05, 0.2, g.lean), ph = 0.3, seed = rng.range(0, 50)
+  const P = curve([[0, 0, 0], add(mul(F2, -H * 0.05), [0, H * 0.2, 0]), add(mul(F2, -H * 0.09), mad([0, H * 0.46, 0], side, H * 0.03)), add(mul(F2, H * (lean - 0.05)), [0, H * 0.68, 0]), add(mul(F2, H * (lean + 0.1)), [0, H * 0.78, 0])].map(p => add(p, O)), 46), FR = frames(P), N = P.length - 1
   const rad = t => W * (0.42 + 0.75 * hump(t, 0.36, 0.24) + 0.75 * smooth(0.72, 1, t) ** 1.4 + 0.55 * exp(-t * 14) + 0.17 * hump(t, 0.68, 0.05)), flex = t => 0.5 * t ** 1.6
   const skin = ramp([shade(rich(pal.base, 0.25, 1.3), 0.8), rich(pal.stem, 0.42, 1.3), rich(pal.disc, 0.58, 1.3)]), flesh = ramp([shade(rich(pal.glow, 0.32, 1.3), 0.7), rich(pal.glow, 0.5, 1.4), rich(blend(pal.glow, pal.rim, 0.5), 0.72, 1.2)]), bone = rich(pal.tip, 0.9, 0.7)
   const row = v => v < 0.56 ? { t: v / 0.56, k: 0, w: 1 } : v < 0.66 ? { t: 1, k: (v - 0.56) / 0.1, w: 1 } : { t: 1 - (v - 0.66) / 0.34 * 0.62, k: 1, w: 1 }
@@ -140,7 +147,7 @@ export function abygullettrap(ctx, m) {
   const lp = arc(L0, norm(add(mul(UP, -1), mul(F2, 0.35))), W * 1.0, { fall: 0.5, n: 12, curl: -0.5 }); feeler(ctx, m, lp, { r: W * 0.03, tip: 0.6, ink: t => skin(0.8), on, amount: W * 0.24, phase: 0.55 })
   m.bind(on.flex, on.phase); pod(ctx, m, lp.at(-1), UP, W * 0.17, W * 0.25, { ribs: 5, deep: 0.2, sides: 16, rows: 10, ink: e => lerp(rich(pal.glow2, 0.85), rich(pal.glow2, 0.65), e), lit: 1, glow: pal.glow2, flex: W * 0.24, phase: 0.55 }); for (let i = 0; i < 5; i++) feeler(ctx, m, arc(mad(lp.at(-1), UP, -W * 0.2), norm([cos(i * 1.26), -0.8, sin(i * 1.26)]), W * 0.4, { fall: 0.8, n: 7 }), { r: W * 0.014, ink: () => rich(pal.glow2, 0.7), lit: t => t, glow: pal.glow2, on, amount: W * 0.26, from: 0.9, phase: 0.55, club: 1.5 })
   // Arms that lie about its foot, suckered, and wait.
-  const n = round(g.arms); for (let i = 0; i < n; i++) { const a = a0 + (i + 0.5) / n * TAU + rng.range(-0.2, 0.2), L = H * rng.range(0.24, 0.4), d = [cos(a), 0, sin(a)], pts = arc(mad([0, W * 0.3, 0], d, W * 0.3), norm(add(d, [0, 0.1, 0])), L, { fall: 1.2, n: 8 }); const k = pts.length; for (let j = 0; j < k; j++) pts[j] = [pts[j][0], max(W * 0.12 * (1 - j / k) + W * 0.05, pts[j][1]), pts[j][2]]; const tip = arc(pts.at(-1), norm(add(d, [0, 0.25, 0])), L * 0.62, { fall: -0.7, curl: -2.2, n: 14 }).slice(1), all = curve([...pts, ...tip], ctx.k(34, 12)), G = frames(all), from = m.n
+  const n = arms; for (let i = 0; i < n; i++) { const a = a0 + (i + 0.5) / n * TAU + rng.range(-0.2, 0.2), L = H * rng.range(0.24, 0.4), d = [cos(a), 0, sin(a)], pts = arc(mad(add(O, [0, W * 0.3, 0]), d, W * 0.3), norm(add(d, [0, 0.1, 0])), L, { fall: 1.2, n: 8 }); const k = pts.length; for (let j = 0; j < k; j++) pts[j] = [pts[j][0], max(W * 0.12 * (1 - j / k) + W * 0.05, pts[j][1]), pts[j][2]]; const tip = arc(pts.at(-1), norm(add(d, [0, 0.25, 0])), L * 0.62, { fall: -0.7, curl: -2.2, n: 14 }).slice(1), all = curve([...pts, ...tip], ctx.k(34, 12)), G = frames(all), from = m.n
     m.at().bind(0, ph).skin(0.35, 0.85); tube(m, G, { keepRoot: true, sides: ctx.sides(10), square: 0, facets: 0, cap: 'point', radius: t => W * 0.27 * (1 - t) ** 0.85 + W * 0.012, section: (b, t) => 1 + 0.09 * sin(t * 90) * smooth(1, 0.5, t), paint: (t, b) => { m.root(all[0], G[0].y, true).flex(L * 0.18, smooth(0.45, 1, t), i / n).ink(ctx.mark(skin(0.15 + 0.6 * t + 0.12 * sin(t * 90)), all[0], t), 0.55 + 0.45 * smooth(0, 0.3, t)).glow(pal.glow, smooth(0.8, 1, t) * 0.8 * ctx.lit) } }); m.markRole(from, ROLE.LEAF) }
 }
 
