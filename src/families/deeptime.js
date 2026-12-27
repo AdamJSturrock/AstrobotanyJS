@@ -8,8 +8,8 @@ import * as S from '../parts/deep-sea.js'
 import * as B from '../parts/deep-bloom.js'
 
 export const DEEPTIME_TAGS = {}
-// They sway and glow; they do not pulse like a heart, and are made of no other matter unless somebody asks for it.
-export const QUIET = { beat: [0, 0], throb: [0, 0], breath: [0, 0], wave: [0, 0], sink: [0, 0], bristle: [0, 0], shut: [0, 0], coil: [0, 0.25], whole: [0, 0.2], shy: [0.1, 0.9], restless: [0.1, 0.45], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], fruit: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.35], dots: [0, 0], signal: [0.12, 0.5], train: [1, 3], sharp: [0, 0.5], tempo: [0.1, 0.35] }
+// They sway and glow; they do not pulse like a heart.
+export const QUIET = { beat: [0, 0], throb: [0, 0], breath: [0, 0], wave: [0, 0], sink: [0, 0], bristle: [0, 0], shut: [0, 0], coil: [0, 0.25], whole: [0, 0.2], shy: [0.1, 0.9], restless: [0.1, 0.45], veins: [0, 0], fruit: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.35], dots: [0, 0], signal: [0.12, 0.5], train: [1, 3], sharp: [0, 0.5], tempo: [0.1, 0.35] }
 const DIALS = {
   girth: [0.75, 1.3, 1, 'Stem width', 'shape'], spread: [0.15, 1], lean: [0, 1], seams: [0, 1, 0.5, 'Light in the bark', 'light'], stemLength01: [0, 1, 0.5, 'Bare stem', 'shape'], tipSize: [0.75, 1.3], coverLength: [0.8, 1.25], coverDensity: [0.7, 1.3], spread01: [0.75, 1.25, 1, 'Spread', 'shape'],
 }

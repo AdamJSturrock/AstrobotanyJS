@@ -19,7 +19,7 @@ export function calamites(ctx, m) {
     const first = plan.kind === 'mast' ? 0.62 : plan.kind === 'pagoda' ? 0.3 : 0.2
     knot.forEach((t, j) => {
       if (t < first || j === K) return; const u = (t - first) / (1 - first), odd = plan.kind === 'pagoda' && j % 2; if (odd) return
-      const N = Math.max(5, Math.round(plan.rays * (i ? 0.75 : 1) * mix(1, 0.7, u) * (c.detail < 0.4 ? 0.7 : 1))), l = L * 0.3 * g.spread01 * (plan.kind === 'brush' ? mix(0.75, 0.4, u) : plan.kind === 'pagoda' ? mix(1, 0.32, u) : mix(1, 0.45, u)), from = m.n
+      const N = Math.max(5, Math.round(plan.rays * (i ? 0.75 : 1) * mix(1, 0.7, u) * (c.detail < 0.4 ? 0.55 : 1))), l = L * 0.3 * g.spread01 * (plan.kind === 'brush' ? mix(0.75, 0.4, u) : plan.kind === 'pagoda' ? mix(1, 0.32, u) : mix(1, 0.45, u)), from = m.n
       for (let k = 0; k < N; k++) {
         const s = limb.at(t, k / N * TAU + j * 0.5), d = norm(add(s.n, mul(UP, plan.kind === 'pagoda' ? 0.45 : 0.6))), bp = limbPath(r, mad(s.p, s.n, -s.r * 0.2), d, l * r.range(0.88, 1.08), { rise: plan.kind === 'pagoda' ? -1.5 : plan.kind === 'brush' ? -0.6 : 0.4, n: 7 }), A = l * 0.12, fp = ph + k * 0.03
         m.bind(s.flex, ph).at().root(bp[0], d, true).skin(0.25, 0.4)

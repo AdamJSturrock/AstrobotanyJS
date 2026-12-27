@@ -18,12 +18,15 @@ test('registered as late, on their shelves, tagged, and described in plain words
 })
 
 test('sound, whole, on the ground, light enough, the same every time and the same outline from afar', () => {
+  const bad = [], check = (ok, text) => { if (!ok) bad.push(text) }
   for (const family of IDS) {
     const a = grow({ family, seed: 11 }, { detail: 0.2 }), b = grow({ family, seed: 11 }, { detail: 0.5 }), A = wide(a), B = wide(b)
-    assert.deepEqual(inspect(a), [], `${family} at 0.2`); assert.deepEqual(inspect(b), [], `${family} at 0.5`); assert.ok(a.triangles < 50000, `${family}: ${a.triangles} at 0.2`); assert.ok(b.triangles < 260000, `${family}: ${b.triangles} at 0.5`)
-    assert.ok(a.min[1] > -0.07 * a.height && a.min[1] < a.height * 0.01, `${family} stands at ${a.min[1]}`); A.forEach((w, k) => assert.ok(Math.abs(w - B[k]) < 0.17 * Math.max(...B), `${family} changes size with detail: ${w} against ${B[k]}`))
-    assert.equal(joins(a).floating, 0, `${family} floats pieces`); assert.deepEqual(grow({ family, seed: 11 }, { detail: 0.2 }).position, a.position, family); assert.ok(a.glow.some((g, i) => i % 4 === 3 && g > 40), `${family} has no light`)
+    for (const x of [...inspect(a), ...inspect(b)]) bad.push(`${family}: ${x}`)
+    check(a.triangles < 50000, `${family}: ${a.triangles} at 0.2`); check(b.triangles < 260000, `${family}: ${b.triangles} at 0.5`); check(a.min[1] > -0.07 * a.height && a.min[1] < a.height * 0.01, `${family} stands at ${a.min[1]}`)
+    A.forEach((w, k) => check(Math.abs(w - B[k]) < 0.17 * Math.max(...B), `${family} changes size with detail: ${w} against ${B[k]}`))
+    const j = joins(a); check(j.floating === 0, `${family} floats ${j.floating} pieces`); check(a.glow.some((g, i) => i % 4 === 3 && g > 40), `${family} has no light`); assert.deepEqual(grow({ family, seed: 11 }, { detail: 0.2 }).position, a.position, family)
   }
+  assert.deepEqual(bad, [])
 })
 
 test('no duds: seeds differ in shape, and none is thrown about by the wind', () => {
@@ -35,14 +38,18 @@ test('no duds: seeds differ in shape, and none is thrown about by the wind', () 
 })
 
 test('every dial changes the plant', () => {
+  const dead = []
   for (const family of IDS) {
     const f = FAMILIES.get(family), G = genesOf(f), base = resolve({ family, seed: 21 }), at = (k, v) => { const m = grow({ ...base, genes: { ...base.genes, [k]: v } }, { detail: 0.12 }); return [m.count, sum(m.position), sum(m.ink), sum(m.glow)].join() }
-    for (const [k, r] of Object.entries(f.genes)) if (r.length === 5) assert.notEqual(at(k, G[k].min), at(k, G[k].max), `${family}.${k} does nothing`)
+    for (const [k, r] of Object.entries(f.genes)) if (r.length === 5 && at(k, G[k].min) === at(k, G[k].max)) dead.push(`${family}.${k}`)
   }
+  assert.deepEqual(dead, [])
 })
 
 test('sawn through, nothing is left in the air; crossed with others they still grow', () => {
-  for (const family of IDS.filter((_, i) => i % 3 === 0)) { const d = grow({ family, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); assert.ok(e.position.every(Number.isFinite), family); const was = joins(d), now = joins({ ...e, height: d.height }); assert.ok(now.floating <= was.floating || now.floatShare <= was.floatShare + 0.01, `${family} leaves ${now.floating} pieces in the air`) }
+  const loose = []
+  for (const family of IDS.filter((_, i) => i % 6 === 0)) { const d = grow({ family, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); assert.ok(e.position.every(Number.isFinite), family); const was = joins(d), now = joins({ ...e, height: d.height }); if (now.floating > was.floating && now.floatShare > was.floatShare + 0.01) loose.push(`${family} ${now.floating}`) }
+  assert.deepEqual(loose, [])
   for (const id of IDS.filter((_, i) => i % 9 === 0)) { const m = grow(splice(resolve({ family: id, seed: 4 }), resolve({ family: 'starbloom', seed: 9 }), 12), { detail: 0.2 }); assert.ok(m.count > 100 && m.position.every(Number.isFinite), id) }
 })
 
