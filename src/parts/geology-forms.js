@@ -63,7 +63,7 @@ export function spar(K, e, look, { rows = 7, clear = K.clear, ghost = 0, sunk = 
   if (!snap && K.age === 'chipped' && rng.chance(0.3)) snap = rng.range(0.55, 0.85)
   if (snap) for (let i = 0; i < 3; i++) { const b = rng.range(0, TAU), v = norm([Math.cos(b) * rng.range(0.2, 0.8), 1, Math.sin(b) * rng.range(0.2, 0.8)]); pl.push([...v, l * snap * v[1] * rng.range(0.92, 1.08), 'tip']) }
   if (floor) pl.push([-F.x[1], -F.y[1], -F.z[1], (F.o[1] + H * 0.004) / w, 'base'])
-  const faces = solid(pl); if (faces.length < 4) return null; if (ghost && ctx.detail > 0.15) ghosts(ctx, m, faces, F, w, l, ghost)
+  const faces = solid(pl); if (faces.length < 4) return null; if (ghost && ctx.detail > 0.15) { const up = floor && F.y[1] > 0.3 ? clamp(-F.o[1] / (w * F.y[1]) + 0.05, 0, l * 0.5) : 0; ghosts(ctx, m, faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0], p[1] - up, p[2]]) })), { ...F, o: mad(F.o, F.y, up * w) }, w, l, ghost, 0) }
   if (inner) facets(m, solid([...Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU), 0, Math.sin(i / 6 * TAU), inner, 'side']), [0, 1, 0, l * (snap || 1) * 0.8, 'tip'], ...(floor ? [[-F.x[1], -F.y[1], -F.z[1], F.o[1] / w, 'base']] : []), [0, -1, 0, 0, 'base']]), F, w, u => m.ink(K.pal.tip).skin(0.5, 0.8).glow(K.pal.glow, clamp(0.85 * (1 - u) + 0.12) * K.lit * ctx.lit), { bevel: 0, grain: 0, rows: K.far ? 1 : 4 })
   facets(m, faces, F, w, look, { rows: K.far ? Math.max(1, Math.ceil(e.L / H / 0.26)) : rows, glass: clear, bevel: K.far ? 0 : K.age === 'worn' ? bevel * 2.2 : bevel, skip }); return { F, l, w, d, tip: mad(F.o, d, l * w) }
 }

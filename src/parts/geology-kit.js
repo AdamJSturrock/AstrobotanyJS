@@ -201,7 +201,7 @@ export function solid(planes) {
     if (poly.length < 3) continue
     const pts = poly.filter((p, i) => { const q = poly[(i + 1) % poly.length]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-4 }); if (pts.length < 3) continue
     // n points out: turn the outline round if it was cut the other way.
-    const a = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])); if (dot(a, n) < 0) pts.reverse()
+    const a = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])), sure = Math.abs(dot(a, n)) > 1e-6 ? a : pts.reduce((s, p, i) => add(s, cross(p, pts[(i + 1) % pts.length])), [0, 0, 0]); if (dot(sure, n) < 0) pts.reverse()
     faces.push({ n, tag, pts })
   }
   return faces
@@ -280,11 +280,11 @@ export function gem(ctx, m, p, d, size, l, look, { habit = 'quartz', rng = ctx.r
   facets(m, faces, F, size, look, { rows: ctx.detail < 0.4 ? 1 : rows, glass: clear, bevel: ctx.detail < 0.3 ? 0 : bevel }); return { F, faces, l, size }
 }
 /** Earlier selves of a crystal, seen inside it: n ghosts, the innermost lit. */
-export function ghosts(ctx, m, faces, F, size, l, n) {
+export function ghosts(ctx, m, faces, F, size, l, n, bevel = 0.05) {
   const { pal } = ctx
   for (let g = 0; g < n; g++) {
     const k = mix(0.8, 0.36, n > 1 ? g / (n - 1) : 1), last = g === n - 1, ink = blend(tune(pal.disc, -0.1, 1.4), pal.tip, 0.25 + 0.6 * g / Math.max(1, n)), S = faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0] * k * 0.86, p[1] * k + (f.tag === 'base' ? 0 : 0), p[2] * k * 0.86]) }))
-    facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel: 0.05, grain: 0, skip: '' })
+    facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel, grain: 0, skip: '' })
   }
 }
 
