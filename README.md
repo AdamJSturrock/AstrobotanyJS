@@ -122,6 +122,18 @@ Species snap, hide, follow, lure, spit, light your path or raise an alarm, drawn
 
 [Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up.
 
+## Describe a plant, breed it, hear it
+
+`describe('a sad glowing willow that hates light')` finds and grows it, offline, and tells you why. Cross any two and their hidden traits, mutations and rarity show in the seedlings, with a family tree and saves small enough to send, that a server can check. Every species has a voice of its own, one scale per planet, silent until you ask. [Try the seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/).
+
+## Seeds
+
+Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`. [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/).
+
+## Saw one through
+
+Any plant, at any height and angle. Every species has its own wood inside: glowing rings, honeycomb, mazes, geodes, wells of light. Lay the top beside the stump, snap it, or let it regrow (`grow(genome, { saw: { share: 0.3, keep: 'both' } })`, or Saw in the Studio). Leaves, flowers and fruit can be kept between two heights, and `forestColliders` tells a game what a player touches among thousands of plants.
+
 ## Plants let things go
 
 Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, one draw call. Most plants release nothing, so it matters when one does. For games, `createReleases()` runs the same puffs, clouds and landings on a server, with `dose(point)` for poison or healing. [See one of each](https://adamjsturrock.github.io/AstrobotanyJS/fx/), or turn on Effects under View in the Studio.
