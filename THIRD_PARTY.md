@@ -11,6 +11,7 @@ Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-C
 - `src/parts/kin-leaves.js`: the simple, toothed and lobed leaf outlines.
 - `src/saw.js`, `src/parts/cut-wood.js`: the saw's options (height, angle, regrowth), and growth rings that centre on an off-centre pith yet follow the outline, with uneven years.
 - `src/pipeline/forest-colliders.js`: the query for nearby capsules over instanced trees.
+- `plugins/spawn/mod/library.js`, `grower.js`, `worker.js`, `trunks.js`, `trunk.js`, `tree.js`: the menu, the worker, the posts in trunks and the frame of the material of our mod for Spawn, from its `plugins/spawn/mod`. `plugins/spawn/generator.js` and `tools/spawn.mjs` follow its `plugins/spawn/generator.js` and `scripts/spawn.js`.
 
 ```
 MIT License
