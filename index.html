@@ -6,7 +6,7 @@
 <meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
 <meta name="theme-color" content="#4a443c">
 <link rel="stylesheet" href="studio/studio.css">
-<link rel="modulepreload" href="studio/grow-318779daf5/table.js">
+<link rel="modulepreload" href="studio/grow-e2621973ba/table.js">
 </head>
 <body data-mode="grow">
 <canvas id="view" role="img" aria-label="The plant. Drag to turn it; pinch or scroll to come closer."></canvas>
@@ -34,7 +34,7 @@
 <dialog id="export-dialog" closedby="any" aria-labelledby="export-title"></dialog>
 <p id="note" role="status"></p>
 <script type="module">
-for (const f of ["studio/grow-318779daf5/core.js"].concat(location.hash.length > 1 ? [] : ["studio/grow-318779daf5/adrift.js"])) fetch(f).then(r => r.arrayBuffer()).catch(() => {})
+for (const f of ["studio/grow-e2621973ba/core.js"].concat(location.hash.length > 1 ? [] : ["studio/grow-e2621973ba/adrift.js"])) fetch(f).then(r => r.arrayBuffer()).catch(() => {})
 const tries = +(sessionStorage.getItem('astrobotany.tries') ?? 0)
 import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 1) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 1500) } else { sessionStorage.removeItem('astrobotany.tries'); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 1rem;text-align:center;color:#eee">The Studio did not load. Please reload the page in a minute.</p>') } })
 </script>

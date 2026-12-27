@@ -202,6 +202,8 @@ A family is a way of life: which parts it may use, the range of each dial, its h
 
 Have an idea for a strange alien plant? Share it in a [plant idea issue](https://github.com/AdamJSturrock/AstrobotanyJS/issues/new?template=plant-idea.yml) — no code needed. If you want to build a new family yourself and open a pull request, [CONTRIBUTING.md](CONTRIBUTING.md) walks through the steps, links the [family rules](docs/CONTRACTS.md) and lists the checks to run before submitting. Bug reports are welcome too, and everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md).
 
+The live site follows `main`: every push that passes the tests is published by itself.
+
 ## Thanks
 
 The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), a procedural tree library for three.js by SamG-Coder: its species recipes and the way it grows trunks, branches and leaves are the Earth side of every kin family, made alien here. See [docs/KIN.md](docs/KIN.md) for how, and [THIRD_PARTY.md](THIRD_PARTY.md) for its licence.
