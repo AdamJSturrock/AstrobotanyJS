@@ -740,9 +740,9 @@ The simulation alone, in the plant's own space, stepped at 60 Hz whatever `dt` y
 Events are `{ type, t, plant, at: [x, y, z], liquid, color, does, amount (ml), r (m), ... }`: `bleed` (a new wound), `drip` (a drop landed; `on: 'plant'` if lower down on it), `puddle` (a new one, or a quarter wider), `corrode` (`depth`), `clot`, `scar`, `burn`, `steam`.
 `does` is any of `slip stick burn poison shock ignite feed heal stain seed`.
 
-### `woundsOf(meshData) -> [{ point, normal, size, depth, from, color? }]`
+### `woundsOf(meshData, most = 6) -> [{ point, normal, size, depth, from, color? }]`
 
-The open ends a plant already has, ready for `wound()`.
+The open ends a plant already has, widest first, ready for `wound()`.
 
 ## Level of detail
 

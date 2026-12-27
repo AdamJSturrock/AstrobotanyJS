@@ -190,11 +190,11 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
   return bleeding
 }
 
-/** The open ends a plant already has: cut trunks (team saw), snapped branches, sliced fruit (team larder), as [{ point, normal, size, depth }]. */
-export function woundsOf(data) {
+/** The open ends a plant already has: cut trunks (team saw), snapped branches, sliced fruit (team larder), as [{ point, normal, size, depth }], the widest few first. */
+export function woundsOf(data, most = 6) {
   const B = beadOf(sizeOf(data)), size = r => clamp(r / B * 0.35, 0.6, 2.4), out = []
   for (const c of data.saw?.cuts ?? []) out.push({ point: c.centre, normal: c.normal, size: size(c.radius), depth: 1, from: 'saw' })
   for (const c of data.breaks ?? []) out.push({ point: c.centre, normal: c.normal, size: size(c.radius), depth: 0.6, from: 'snap' })
   for (const c of data.piece?.cuts ?? []) { const n = [-c[0], -c[1], -c[2]], o = data.piece.centre ?? [0, 0, 0], k = dot(c, o) - c[3]; out.push({ point: mad(o, c.slice(0, 3), -k), normal: n, size: 1.2, depth: 0.8, from: 'slice', color: data.piece.juice ?? null }) }
-  return out
+  return out.sort((a, b) => b.size - a.size).slice(0, most)
 }

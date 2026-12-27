@@ -42,7 +42,7 @@ function wet({ N, V, color, deep, thick, clarity, gloss, sheen, metal, glow, dry
   const shine = skyAt(R, rough).mul(mix(vec3(F), mix(color, vec3(1), F), metal)).mul(mix(vec3(1), colours.mul(2.6).add(0.2), sheen)).add(colours.mul(sheen).mul(skyAt(vec3(0, 1, 0), float(1))).mul(0.17)).mul(dry.mul(0.75).oneMinus()).mul(crust.mul(0.85).oneMinus()).mul(fluidSky.power)
   // Light goes in at the top and comes out at the bottom, brightest opposite the sun: that is what makes a drop look like a jewel.
   const jewel = pow(T.dot(sunward).mul(0.5).add(0.5).max(0), 4).mul(1.1), inner = color.mul(fluidSky.key.mul(jewel).add(skyAt(T, float(0.6)).mul(0.22))).mul(clear).mul(metal.oneMinus()).mul(crust.oneMinus()).mul(fluidSky.power)
-  const own = color.mul(glow).mul(fluidSky.night.mul(1.35).add(0.22).add(glow.mul(glow).mul(0.5))).mul(world.glow).mul(facing.mul(0.6).add(0.4)).mul(crust.oneMinus())
+  const own = color.mul(glow).mul(clarity.mul(0.65).add(0.35)).mul(fluidSky.night.mul(1.35).add(0.22).add(glow.mul(glow).mul(0.5))).mul(world.glow).mul(facing.mul(0.6).add(0.4)).mul(crust.oneMinus())
   // Lava: what is hot shines from red to yellow, what has cooled is black rock with light in its cracks.
   const hot = mix(vec3(0.5, 0.03, 0.003), mix(vec3(0.95, 0.11, 0.004), vec3(1.55, 0.42, 0.035), smoothstep(0.75, 1.05, heat)), smoothstep(0.15, 0.7, heat))
   const plate = plates(at.mul(vec3(1.05)).add(wavy(at).mul(0.25))), crack = smoothstep(0.03, 0.2, plate.x), cool = smoothstep(1.18, 0.7, heat.add(plate.y.sub(0.5).mul(0.35))), rock = crack.mul(cool), breath = sin(now.mul(0.9).add(plate.y.mul(6.28))).mul(0.12).add(0.95)

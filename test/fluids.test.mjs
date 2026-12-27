@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import * as THREE from 'three/webgpu'
-import { beadOf, bloodOf, createBleeding, FAMILIES, grow, LIQUIDS, LIQUID_IDS, meet, PLANETS, resolve, speciesOf, speedOf, woundsOf } from '../src/index.js'
+import { beadOf, bloodOf, createBleeding, FAMILIES, grow, LIQUIDS, LIQUID_IDS, meet, PLANETS, resolve, sawPlant, speciesOf, speedOf, woundsOf } from '../src/index.js'
 import { createField, createPlant } from '../src/three/index.js'
 import { createFluids } from '../src/three/fluids.js'
 import { clock } from '../src/three/material.js'
@@ -46,7 +46,9 @@ test('every family bleeds something that suits it, always the same', () => {
   const copper = PLANETS['Copper desert']; let blue = 0; for (let s = 0; s < 40; s++) { const b = bloodOf(speciesOf(copper, s), { planet: copper }); if (b.liquid === 'haem') { const [r, , c] = [1, 3, 5].map(i => parseInt(b.color.slice(i, i + 2), 16)); assert.ok(c > r, b.color); blue++ } } assert.ok(blue > 3); let hot = 0; for (let s = 0; s < 20; s++) if (bloodOf(speciesOf(PLANETS['Lava world'], s), { planet: PLANETS['Lava world'] }).liquid === 'lava') hot++; assert.ok(hot > 8)
 })
 
-test('cuts other teams leave become wounds', () => { const w = woundsOf({ ...plant(), saw: { cuts: [{ centre: [0, 0.5, 0], normal: [0, 1, 0], radius: 0.05 }] }, breaks: [{ centre: [0, 1, 0], normal: [1, 0, 0], radius: 0.01 }], piece: { cuts: [[0, 0, 1, 0]], centre: [0, 0.2, 0.3], juice: [1, 0, 0] } }); assert.deepEqual(w.map(q => q.from), ['saw', 'snap', 'slice']); assert.deepEqual(w[2].point.map(v => +v.toFixed(3)), [0, 0.2, 0]); assert.deepEqual(woundsOf(plant()), []) })
+test('cuts other teams leave become wounds', () => { const w = woundsOf({ ...plant(), saw: { cuts: [{ centre: [0, 0.5, 0], normal: [0, 1, 0], radius: 0.05 }] }, breaks: [{ centre: [0, 1, 0], normal: [1, 0, 0], radius: 0.01 }], piece: { cuts: [[0, 0, 1, 0]], centre: [0, 0.2, 0.3], juice: [1, 0, 0] } }); assert.deepEqual(w.map(q => q.from).sort(), ['saw', 'slice', 'snap']); assert.deepEqual(w.find(q => q.from === 'slice').point.map(v => +v.toFixed(3)), [0, 0.2, 0]); assert.deepEqual(woundsOf(plant()), []) })
+
+test('a sawn trunk bleeds from its widest ends', () => { const d = sawPlant(plant('cordwood'), { height: 0.3, keep: 'stump' }), w = woundsOf(d); assert.ok(w.length > 0 && w.length <= 6 && w[0].size >= w[w.length - 1].size); const b = createBleeding(d, { seed: 1 }); for (const q of w) assert.ok(b.wound(q.point, q.normal, q)); run(b, 6); assert.ok(b.ledger().bled > 0) })
 
 test('three.js: draws every liquid with sound numbers, and touches nothing until something bleeds', () => {
   const d = plant(), mesh = createPlant(d), was = { material: mesh.material, geometry: mesh.geometry, position: mesh.geometry.attributes.position.array.slice(), children: mesh.children.length }, fluids = createFluids(); fluids.update(1 / 30); assert.equal(mesh.children.length, was.children)
