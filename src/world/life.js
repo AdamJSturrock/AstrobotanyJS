@@ -46,12 +46,12 @@ const CAST = {
 }
 /** What a role asks of its place: [least, best from, best to, most] for light (0..1), wet (0..1), slope (rise over run), metres to water. */
 const NICHES = {
-  canopy: { light: [0, 0, 1, 1.1], wet: [0.12, 0.35, 0.85, 1.05], slope: [-1, 0, 0.42, 0.75], shore: [3, 8, 1e9, 1e9], stand: 'old', apart: 0.82, why: 'closes the roof where the ground is deep and has been left alone longest' },
+  canopy: { light: [0, 0, 1, 1.1], wet: [0.12, 0.35, 1, 1.3], slope: [-1, 0, 0.42, 0.75], shore: [3, 8, 1e9, 1e9], stand: 'old', apart: 0.82, why: 'closes the roof where the ground is deep and has been left alone longest' },
   ridgetree: { light: [0, 0, 1, 1.1], wet: [-0.1, 0, 0.4, 0.62], slope: [-1, 0.05, 0.7, 1.1], shore: [8, 20, 1e9, 1e9], stand: 'any', apart: 0.95, why: 'takes the dry slopes the tall trees cannot root in' },
   shade: { light: [0, 0.05, 0.5, 0.72], wet: [0.25, 0.4, 1, 1.2], slope: [-1, 0, 0.6, 0.95], shore: [1.5, 4, 1e9, 1e9], stand: 'any', apart: 0.62, why: 'lives on what light the trees let through' },
-  edge: { light: [0.35, 0.55, 0.95, 1.1], wet: [0.1, 0.25, 0.8, 1.1], slope: [-1, 0, 0.6, 0.95], shore: [2, 6, 1e9, 1e9], stand: 'edge', apart: 0.7, why: 'crowds the edge of clearings, where there is light and still shelter' },
-  pioneer: { light: [0.55, 0.8, 1, 1.1], wet: [-0.2, 0, 0.7, 1], slope: [-1, 0, 0.75, 1.2], shore: [3, 9, 1e9, 1e9], stand: 'young', apart: 0.9, why: 'comes first to bare ground and is gone when shade returns' },
-  meadow: { light: [0.45, 0.7, 1, 1.1], wet: [0.05, 0.25, 0.75, 1], slope: [-1, 0, 0.45, 0.8], shore: [1.5, 5, 1e9, 1e9], stand: 'open', apart: 0.5, why: 'needs full light, so it flowers in clearings' },
+  edge: { light: [0.35, 0.55, 0.98, 1.1], wet: [0.1, 0.25, 1.1, 1.4], slope: [-1, 0, 0.6, 0.95], shore: [2, 6, 1e9, 1e9], stand: 'edge', apart: 0.7, why: 'crowds the edge of clearings, where there is light and still shelter' },
+  pioneer: { light: [0.55, 0.8, 1, 1.1], wet: [-0.2, 0, 1.1, 1.4], slope: [-1, 0, 0.75, 1.2], shore: [3, 9, 1e9, 1e9], stand: 'young', apart: 0.9, why: 'comes first to bare ground and is gone when shade returns' },
+  meadow: { light: [0.45, 0.7, 1, 1.1], wet: [0, 0.2, 1.2, 1.5], slope: [-1, 0, 0.45, 0.8], shore: [1.5, 5, 1e9, 1e9], stand: 'open', apart: 0.5, why: 'needs full light, so it flowers in clearings' },
   floor: { light: [0, 0, 0.55, 0.8], wet: [0.3, 0.45, 1, 1.2], slope: [-1, 0, 0.6, 0.9], shore: [1, 3, 1e9, 1e9], stand: 'any', apart: 0.5, why: 'carpets damp shade' },
   shore: { light: [0, 0.2, 1, 1.1], wet: [0.3, 0.6, 1.3, 1.5], slope: [-1, 0, 0.4, 0.7], shore: [-6, -2.5, 3.5, 8], stand: 'any', apart: 0.55, why: 'stands with its feet in the shallows' },
   stone: { light: [0, 0, 1, 1.1], wet: [-1, -1, 2, 2], slope: [-1, 0, 1.2, 1.8], shore: [-3, 0, 1e9, 1e9], stand: 'any', apart: 0.8, why: 'fell from the slopes above or was left when softer ground washed away' },
@@ -87,7 +87,7 @@ export function castSpecies(w, climate, seed, { variety = 1, places = null } = {
 }
 
 // Metres between places, how thickly each layer stands at best, and how far off it still matters.
-export const LAYERS = [{ name: 'trees', cell: 10.5, dense: 0.9 }, { name: 'understorey', cell: 4.6, dense: 0.8 }, { name: 'herbs', cell: 1.9, dense: 0.85 }, { name: 'stones', cell: 9.5, dense: 0.5 }]
+export const LAYERS = [{ name: 'trees', cell: 10.5, dense: 0.9 }, { name: 'understorey', cell: 4.6, dense: 0.8 }, { name: 'herbs', cell: 1.7, dense: 0.95 }, { name: 'stones', cell: 9.5, dense: 0.5 }]
 
 /**
  * createLife({ land, species, ... }) -> { place(layer, i, j), within(layer, x0, z0, x1, z1), light(x, z), stand(x, z) }.
@@ -112,13 +112,13 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
     if (path < (L === 2 ? 0.55 : 0.2) || (L === 3 && path < 0.35)) {
       const light = L === 0 || L === 3 ? 1 : lightAt(x, z); let best = 0, who = null, all = 0
       for (const q of kinds[L]) {
-        const n = q.niche; if (q.role !== 'shore' && deep > 0.05) continue; if (deep > 0.7 || (land.sky && deep > -4)) continue
+        const n = q.niche; if (q.role !== 'shore' && deep > 0.05) continue; if (deep > 0.42 || (land.sky && deep > -4)) continue
         let f = fit(n.light, light) * fit(n.wet, wet) * fit(n.slope, sl) * fit(n.shore, deep > 0 ? -deep * 6 : sh) * stage(n.stand, a); if (f < 0.02) continue
         // Each kind has its own patches, so a kind forms drifts instead of being sprinkled.
         f *= q.share * smooth(-0.35, 0.3, noise2(x / (C * 5.5) + q.id * 7.7, z / (C * 5.5), S + 50 + q.id)); all = Math.max(all, f); const g = f * mix(0.55, 1, rand2(i, j, s + 10 + q.id)); if (g > best) { best = g; who = q }
       }
       // Stones gather under steep ground and along water, and are rare in the open.
-      const thick = L === 3 ? clamp(0.12 + 0.75 * smooth(0.25, 0.8, sl) + 0.25 * smooth(12, 2, Math.abs(sh))) * 0.7 : LAYERS[L].dense * mix(0.4, 1, lush) * clamp(all * 1.35)
+      const thick = L === 3 ? clamp(0.1 + 0.75 * smooth(0.25, 0.8, sl) + 0.25 * smooth(12, 2, Math.abs(sh))) * 0.7 : LAYERS[L].dense * mix(0.4, 1, lush) * clamp(all * 1.35)
       if (who && rand2(i, j, s + 2) < thick) {
         const u = rand2(i, j, s + 3), size = L === 3 ? 0.35 + 1.5 * u ** 4 : L === 0 ? mix(0.62, 1.18, u) * mix(0.7, 1, smooth(0.3, 0.8, a)) : mix(0.7, 1.25, u)
         p = { x, z, y: 0, i, j, species: who.id, scale: who.scale * size, r: who.radius * size, foot: who.foot * size, yaw: rand2(i, j, s + 4) * TAU, vary: rand2(i, j, s + 5), rank: rand2(i, j, s + 6) + (L === 0 ? size * 0.3 : 0), age: a, isle }

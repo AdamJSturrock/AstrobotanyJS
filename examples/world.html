@@ -110,7 +110,7 @@ renderer.setAnimationLoop(() => {
   if (Math.abs(hour - goal) > 0.001) { const d = ((goal - hour + 1.5) % 1) - 0.5; hour += d * (1 - Math.exp(-dt * 1.4)); world.setTime(hour) } // night falls, it is not switched on
   walk(dt); stand(dt); world.update(camera, dt); if (pipeline) pipeline.render(); else renderer.render(scene, camera)
   // A phone that cannot keep up gets fewer pixels, not fewer frames. Only judged once the plants have grown.
-  if (!world.stats().toGrow) { slow = slow * 0.95 + dt * 0.05; if (++frames % 90 === 0 && !ask.has('clean')) { if (slow > 1 / 36 && sharp > 0.6) { sharp *= 0.85; fit() } else if (slow < 1 / 57 && sharp < 1) { sharp = Math.min(1, sharp * 1.1); fit() } } if (++settled === (ask.has('clean') ? 30 : 60)) { window.done = { ...world.stats(), draws: renderer.info.render.drawCalls, tris: renderer.info.render.triangles } } }
+  if (!world.stats().toGrow) { slow = slow * 0.95 + dt * 0.05; if (++frames % 90 === 0 && !ask.has('clean')) { if (slow > 1 / 36 && sharp > 0.6) { sharp *= 0.85; fit() } else if (slow < 1 / 57 && sharp < 1) { sharp = Math.min(1, sharp * 1.1); fit() } } if (++settled === 12) { window.done = { ...world.stats(), draws: renderer.info.render.drawCalls, tris: renderer.info.render.triangles } } }
 })
 </script>
 </body>

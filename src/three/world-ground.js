@@ -38,8 +38,8 @@ export function landMaterial(air, { maps = null } = {}) {
     const crack = smoothstep(0.86, 0.985, texture(soft, turned.div(16.7)).z).mul(smoothstep(0.35, 0.75, E.z.add(b.x.sub(0.5)))).mul(snow.oneMinus()).toVar()
     rough.assign(mix(mix(0.96, 0.84, stone), 0.34, wet).sub(snow.mul(0.25))); light.assign(crack)
     // Which way the surface faces: broken stone on steep ground, small stuff on the flat, softened by snow and growth.
-    const calm = mix(1, 0.4, snow).mul(mix(1, 0.6, G.y)).toVar(), detail = smoothstep(70, 12, near).toVar(), f = fine.xy.mul(2).sub(1).mul(detail).mul(0.55).add(broad.xy.mul(2).sub(1).mul(0.4)).mul(calm).toVar(), sx = sideX.xy.mul(2).sub(1), sz = sideZ.xy.mul(2).sub(1)
-    const bumped = n.add(vec3(f.x, 0, f.y).mul(steep.oneMinus())).add(vec3(0, sx.y, sx.x).mul(wx).add(vec3(sz.x, sz.y, 0).mul(wx.oneMinus())).mul(steep).mul(0.85)).normalize(); facing.assign(cameraViewMatrix.mul(vec4(bumped, 0)).xyz); return ground
+    const calm = mix(1, 0.4, snow).mul(mix(1, 0.6, G.y)).mul(smoothstep(0.3, 0.72, b.x.mul(0.6).add(a.x.mul(0.45))).mul(1.1).add(0.2)).toVar(), detail = smoothstep(70, 12, near).toVar(), f = fine.xy.mul(2).sub(1).mul(detail).mul(0.55).add(broad.xy.mul(2).sub(1).mul(0.4)).mul(calm).toVar(), sx = sideX.xy.mul(2).sub(1), sz = sideZ.xy.mul(2).sub(1)
+    const bumped = n.add(vec3(f.x, 0, f.y).mul(steep.oneMinus())).add(vec3(0, sx.y, sx.x).mul(wx).add(vec3(sz.x, sz.y, 0).mul(wx.oneMinus())).mul(steep).mul(smoothstep(0.28, 0.7, a.x.mul(0.35).add(beds.mul(0.75))).mul(0.8).add(0.18))).normalize(); facing.assign(cameraViewMatrix.mul(vec4(bumped, 0)).xyz); return ground
   })
     m.colorNode = vec4(seen(), 1); m.normalNode = Fn(() => facing.normalize())(); m.roughnessNode = rough; m.emissiveNode = col(c.crack).mul(light).mul(climate.liquid?.kind === 'lava' ? 3.2 : mix(0.12, 1.6, u.day.oneMinus())); m.name = 'land'; return m
 }
@@ -66,7 +66,8 @@ export function liquidMaterial(air) {
     const r = reflect(v.negate(), nrm).toVar(), mirror = skyAt(vec3(r.x, r.y.abs(), r.z)).toVar(), glint = r.dot(u.sun).max(0).pow(L.frozen ? 90 : 260).mul(u.light).mul(L.frozen ? 0.8 : 3)
     // What you see down through it: the way the light goes is longer when you look along the water.
     const way = depth.max(0).div(face.max(0.28)).toVar(), murk = float(1).sub(exp(way.mul(-1.35 + L.clear))).toVar(), body = mix(col(L.color), col(L.deep), smoothstep(0, 1, murk)).mul(lit).toVar(); body.addAssign(col(L.glowColor).mul(L.glow * 0.5).mul(u.day.oneMinus().mul(1.4).add(0.12)))
-    let alpha = mix(0.3, 1, murk).max(fres)
+    // The moon lays a road of light on the water by night.
+    body.addAssign(vec3(0.55, 0.65, 0.85).mul(r.dot(u.moon).max(0).pow(90)).mul(u.day.oneMinus()).mul(0.9)); let alpha = mix(0.3, 1, murk).max(fres)
     if (L.frozen) { const crack = smoothstep(0.88, 0.985, texture(soft, xz.div(23)).z).add(smoothstep(0.9, 0.99, texture(soft, xz.yx.div(9)).z).mul(0.5)), frost = smoothstep(0.42, 0.7, texture(soft, xz.div(31)).x.mul(0.6).add(texture(soft, xz.div(6.1)).y.mul(0.4))); body.assign(mix(body, col(L.color).mul(lit).mul(1.2), crack.mul(0.8).clamp(0, 1))); body.assign(mix(body, col(c.snow).mul(lit).mul(0.95), frost.mul(0.85))); return vec4(mix(body, mirror, fres.mul(0.8).mul(frost.oneMinus())).add(u.sunColor.mul(glint).mul(frost.oneMinus())), 1) }
     // Foam: a lace that comes and goes at the edge, and streaks where a river runs.
     const lace = texture(soft, xz.sub(go.mul(t.mul(0.8))).div(3.1)).y.mul(0.6).add(texture(soft, xz.add(wind.mul(t.mul(0.2))).div(1.3)).x.mul(0.4)).toVar(), beat = t.mul(0.7).add(texture(soft, xz.div(40)).x.mul(9)).sin().mul(0.06), edge = smoothstep(0.34, 0, depth.add(beat)).mul(L.waves > 0.3 ? 1 : 0.4), foam = smoothstep(0.62, 0.42, lace.add(edge.oneMinus().mul(0.42)).sub(running.mul(0.05))).mul(smoothstep(140, 40, far)).toVar()

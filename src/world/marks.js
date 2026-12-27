@@ -60,7 +60,7 @@ export function spireMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.3,
 }
 /** Columns of cooled lava, six sided and broken off at different heights, tallest in the middle. */
 export function columnMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.3, crack = 0 } = {}) {
-  const r = new Rng('columns:' + seed), m = new Shell(), w = Math.max(1.1, R / 9), n = Math.ceil(R / w / 1.6), o = r.range(0, 90), lean = [r.range(-0.12, 0.12), r.range(-0.12, 0.12)]
+  const r = new Rng('columns:' + seed), m = new Shell(), w = Math.max(0.85, R / 13), n = Math.ceil(R / w / 1.6), o = r.range(0, 90), lean = [r.range(-0.12, 0.12), r.range(-0.12, 0.12)]
   for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
     const cx = (i + (j & 1) * 0.5) * w * 1.74, cz = j * w * 1.51, d = Math.hypot(cx, cz) / R + 0.22 * fbm(cx / R * 1.7 + o, 0, cz / R * 1.7, 3); if (d > 1) continue
     // Broken in steps, so you see stairs and landings rather than a cone.

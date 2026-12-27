@@ -17,7 +17,7 @@ export function noiseMaps() {
     const x = i / N, y = j / N, w = sum(x, y, 4, 3, 40) * 0.09, X = x + w, Y = y + sum(x, y, 4, 3, 50) * 0.09
     // Broken ground: stones pressed together, their cracks, and a rubble of smaller ones.
     const cell = p => { const cx = X * p, cy = Y * p, I = Math.floor(cx), J = Math.floor(cy); let a = 9, b = 9; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const A = (I + u + p) % p, B = (J + v + p) % p, d = Math.hypot(I + u + 0.5 + (hash2(A, B, p) % 1000 / 1000 - 0.5) * 0.85 - cx, J + v + 0.5 + (hash2(A, B, p + 1) % 1000 / 1000 - 0.5) * 0.85 - cy); if (d < a) { b = a; a = d } else if (d < b) b = d } return b - a }
-    rock[k] = 0.5 * smooth(0, 0.35, cell(9)) + 0.24 * smooth(0, 0.4, cell(23)) + 0.75 * sum(x, y, 5, 5, 60) + 0.1
+    rock[k] = 0.26 * smooth(0, 0.3, cell(7)) + 0.16 * smooth(0, 0.4, cell(19)) + 0.95 * sum(X, Y, 4, 6, 60, 0.58) + 0.2 * (1 - Math.abs(at(X * 5, Y * 5, 5, 71)) * 2) + 0.22
     soft[k * 4] = byte(0.5 + sum(x, y, 4, 5, 1) * 0.95); soft[k * 4 + 1] = byte(0.5 + sum(x, y, 16, 4, 11, 0.6) * 0.9); soft[k * 4 + 2] = byte(1 - Math.abs(at(X * 6, Y * 6, 6, 21)) * 1.7 - 0.12 * Math.abs(at(X * 24, Y * 24, 24, 23))); soft[k * 4 + 3] = hash2(i, j, 5) & 255
   }
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const a = rock[j * N + (i + 1) % N] - rock[j * N + (i + N - 1) % N], b = rock[((j + 1) % N) * N + i] - rock[((j + N - 1) % N) * N + i]; relief[k * 4] = byte(0.5 - a * 3.4); relief[k * 4 + 1] = byte(0.5 - b * 3.4); relief[k * 4 + 2] = byte(rock[k]); relief[k * 4 + 3] = byte(0.35 + rock[k] * 0.9) }
@@ -58,8 +58,8 @@ export function createAir(climate) {
     u.zenith.value.copy(night.zenith).lerp(noon.zenith, day); u.horizon.value.copy(night.horizon).lerp(noon.horizon, day); const L = u.horizon.value.getHSL({}).l; gray.setHSL(0.6, 0.06, L * 0.62); u.zenith.value.lerp(gray, storm * 0.72); u.horizon.value.lerp(gray, storm * 0.5)
     u.haze.value = lerp(0.0007, 0.0023, k.haze) * lerp(1, 3.4, storm) * lerp(1.35, 1, day); u.low.value = lerp(0.006, 0.014, k.haze)
     // By night the brightest moon takes over from the star, so shadows and shapes stay readable.
-    const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 0.75 * smooth(-0.02, -0.16, h) : 3.5 * Math.max(0.55, climate.star.power ?? 1) ** 0.6 * up * (1 - storm * 0.72)
-    fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); fill.intensity = lerp(1.5, lerp(1.9, 0.7, k.airless), day)
+    const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 1.25 * smooth(-0.02, -0.16, h) : 3.5 * Math.max(0.55, climate.star.power ?? 1) ** 0.6 * up * (1 - storm * 0.72)
+    fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); fill.intensity = lerp(2.4, lerp(2.3, 0.8, k.airless), day)
     flora.sun.value.copy(byMoon ? u.moon.value : dir); flora.glow.value = lerp(2.3, 1, day); return { height: h, day, dusk }
   }
   return { uniforms: u, skyAt, fogNode, sunLight, fill, setDay, climate }
