@@ -71,7 +71,7 @@ export function bloodOf(genome, { planet = null, liquid = genome.world?.blood?.l
   const pal = typeof genome.palette === 'string' ? PALETTES[genome.palette] ?? PALETTES['Deep lagoon'] : genome.palette ?? PALETTES['Deep lagoon'], shift = genome.hue ?? 0, inks = ['glow', 'disc', 'throat', 'top', 'glow2', 'rim', 'stem'].filter(k => pal[k]).map(k => { const c = lch(hex(pal[k])); c.h = (c.h + shift + 360) % 360; return c }), rich = inks.slice().sort((a, b) => b.C - a.C), skin = inks.find((_, i) => i === 3) ?? inks[0]
   const { L: [L0, L1], C: [C0, C1], h, pull } = l.colour; let hue, L = mix(L0, L1, r.next()), C = mix(C0, C1, r.next()), say = why[id]
   // The plant's strongest colour that is not simply its skin's, so blood shows on it.
-  const own_ = rich.slice(0, 4).sort((a, b) => apart(b.h, skin.h) * b.C - apart(a.h, skin.h) * a.C)[0], base = own_.C > 0.03 ? own_.h : r.range(0, 360); hue = h === null ? base : between(h, base, 1 - pull)
+  const petal = inks.find((_, i) => i === 1) ?? skin, shows = c => Math.min(apart(c.h, skin.h), apart(c.h, petal.h) * 1.4, 90) * c.C, own_ = rich.slice(0, 6).sort((a, b) => shows(b) - shows(a))[0], base = own_.C > 0.03 ? own_.h : r.range(0, 360); hue = h === null ? base : between(h, base, 1 - pull)
   if (id === 'haem') {
     const els = planet ? pigmentsOf(planet).map(p => p.el) : [], gem = genome.world?.matter?.gem ? lch(hex(genome.world.matter.gem)) : null, copper = els.includes('Cu') || (gem && gem.C > 0.08 && apart(gem.h, 172) < 18)
     // Its world's metal decides; on a world we know nothing about, the metal whose colour is nearest something it already wears.

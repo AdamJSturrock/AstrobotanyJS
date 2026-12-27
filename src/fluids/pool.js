@@ -30,12 +30,11 @@ export class Pool {
     let moved = 0
     if (this.awake > 0) {
       const times = l.viscosity < 0.5 ? 3 : 1; for (let q = 0; q < times; q++) for (let j = z0; j <= z1; j++) for (let i = x0, k = j * POOL + x0; i <= x1; i++, k++) {
-        const a = h[k]; for (let e = 0; e < 4; e++) {
-          const o = e === 0 ? 1 : e === 1 ? POOL : e === 2 ? POOL + 1 : POOL - 1, b = h[k + o], d = h[k] - b, up = d > 0, from = up ? k : k + o, to = up ? k + o : k, hi = h[from], lo = h[to], D = Math.abs(d); if (D < stiff) continue
+        for (let e = 0; e < 4; e++) {
+          const o = e === 0 ? 1 : e === 1 ? POOL : e === 2 ? POOL + 1 : POOL - 1, d = h[k] - h[k + o], up = d > 0, from = up ? k : k + o, to = up ? k + o : k, hi = h[from], lo = h[to], D = Math.abs(d); if (D < stiff) continue
           // Its edge only moves on once it stands higher than the ground there holds it.
           if (lo < eps && hi < rest * limit[to]) continue; const m = Math.min(hi * 0.24, D * move * (e < 2 ? 1 : 0.6)); h[from] -= m; h[to] += m; moved += m
         }
-        void a
       }
       this.awake -= dt; if (moved > rest * 0.02) this.awake = Math.max(this.awake, 1)
     }
@@ -43,7 +42,7 @@ export class Pool {
     // Thin places dry first, so a puddle shrinks from its edge.
     for (let j = z0; j <= z1; j++) for (let i = x0, k = j * POOL + x0; i <= x1; i++, k++) {
       if (h[k] > 0) { const t = Math.min(h[k], rest * lost * (0.6 + 0.4 * h[k] / rest) + (h[k] < eps ? eps * dt * 0.4 : 0)); h[k] -= t; this.gone += t * cell * cell; if (h[k] < 1e-9) { this.gone += h[k] * cell * cell; h[k] = 0 } }
-      const d = h[k]; if (d > eps) { n++; if (i < X0) X0 = i; if (i > X1) X1 = i; if (j < Z0) Z0 = j; if (j > Z1) Z1 = j; this.stain[k] = Math.min(1, this.stain[k] + dt * 1.5 * smooth(0, rest * 0.3, d)); if (eat) this.pit[k] = Math.min(1, this.pit[k] + eat * 0.11 * smooth(0, rest, d) * (0.55 + limit[k] * 0.45)) }
+      const d = h[k]; if (d > eps) { n++; if (i < X0) X0 = i; if (i > X1) X1 = i; if (j < Z0) Z0 = j; if (j > Z1) Z1 = j; this.stain[k] = Math.min(1, this.stain[k] + dt * 1.5 * smooth(rest * 0.06, rest * 0.5, d)); if (eat) this.pit[k] = Math.min(1, this.pit[k] + eat * 0.11 * smooth(0, rest, d) * (0.55 + limit[k] * 0.45)) }
       sum += d; if (this.heat[k] > 0) this.heat[k] = Math.max(0, this.heat[k] - dt * 0.13)
     }
     this.volume = sum * cell * cell; if (this.volume < 1e-15) { this.gone += this.volume; this.volume = 0 } this.area = n * cell * cell; this.r = Math.sqrt(this.area / Math.PI); if (n) { this.mid = [this.x + ((X0 + X1 + 1) / 2 - POOL / 2) * cell, this.z + ((Z0 + Z1 + 1) / 2 - POOL / 2) * cell] }

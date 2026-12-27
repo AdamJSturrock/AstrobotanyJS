@@ -25,7 +25,7 @@ export const MOST = { wounds: 8, runs: 34, drops: 90, balls: 26, rope: 72 }
  */
 export function createBleeding(data, { seed = 1, gravity = 1, blood = null, planet = null, plant = null, ground = null, most = {} } = {}) {
   const S = sizeOf(data), B = beadOf(S), U = BALL * B ** 3, cap = { ...MOST, ...most }, floorAt = ground ?? (() => 0), H = Math.max(data.height || S, 1e-3), G = 9.8 * gravity * Math.sqrt(clamp(S, 0.08, 1.6)), own = blood ?? bloodOf(data.genome, { planet })
-  const wounds = [], runs = [], drops = [], balls = [], ropes = [], pools = new Map(), listeners = new Map(), splashes = []; let rng = new Rng(`bleed:${seed}`), t = 0, left = 0, events = [], id = 0, lost = 0, bled = 0, surface = null
+  const wounds = [], runs = [], drops = [], balls = [], ropes = [], pools = new Map(), listeners = new Map(), splashes = []; let rng = new Rng(`bleed:${seed}`), t = 0, left = 0, events = [], id = 0, lost = 0, surface = null
   const emit = (type, at, w, more = {}) => { const e = { type, t, plant, at, liquid: w.l.id, color: w.blood.color, does: w.l.does, ...more }; events.push(e); for (const k of [type, '*']) for (const f of listeners.get(k) ?? []) f(e) }, ml = v => v * 1e6
 
   function newRun(w, p, n, { push = 0, share = 1, deep = 0, after = 0 } = {}) {
@@ -40,17 +40,20 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
   function wound(point, normal = null, { size = 1, depth = 0.6, liquid = null, color = null, amount = 1, pressure = null, axis = null } = {}) {
     surface ??= surfaceOfPlant(data); let q = null; if (normal) q = surface.cast(mad(point, normal, B * 1.5), normal.map(v => -v), B * 5); q ??= surface.nearest(point, S, normal) ?? surface.nearest(point, S); if (!q) return null
     const mine = liquid || color ? { ...bloodOf(data.genome, { planet, liquid: liquid ?? own.liquid }), ...(color ? { color } : {}) } : own, l = liquidOf(liquid ?? own.liquid), X = l.shape, n = q.n
-    if (wounds.length >= cap.wounds) { const w = wounds.shift(); lost += w.V + w.mouth; for (let i = runs.length - 1; i >= 0; i--) if (runs[i].w === w) { const r = runs[i]; for (const v of r.film) lost += v; lost += r.head + r.tip; for (const g of r.slugs) lost += g.vol; runs.splice(i, 1) } for (let i = drops.length - 1; i >= 0; i--) if (drops[i].run?.w === w) drops[i].run = null }
+    if (wounds.length >= cap.wounds) { const w = wounds.shift(); lost += w.mouth; for (let i = runs.length - 1; i >= 0; i--) if (runs[i].w === w) { const r = runs[i]; for (const v of r.film) lost += v; lost += r.head + r.tip; for (const g of r.slugs) lost += g.vol; runs.splice(i, 1) } for (let i = drops.length - 1; i >= 0; i--) if (drops[i].run?.w === w) drops[i].run = null }
     // Pressure falls towards the top, as in any standing pipe.
     const high = clamp(q.p[1] / H), P = clamp((pressure ?? mine.pressure) * (1 - 0.45 * high), 0.05, 1), V = mine.amount * size * (0.45 + depth * 0.55) * U * amount * (0.55 + P * 0.75) * Math.min(1.6, X.bead ** 0.8), thick = Math.log10(l.viscosity / 0.001)
-    const w = { id: ++id, p: q.p, n, v: q.v, r: B * (1.1 + 0.9 * size) * (X.hold ? 1.15 : 1), size, depth, l, blood: mine, V, V0: V, P, t: 0, tau: 2.4 + Math.max(0, thick) * 1.15, mouth: 0, flow: 0, clot: 0, heal: 0, state: 'bleeding', seed: rng.range(0, 99), axis: axis ?? norm([rng.range(-1, 1), rng.range(-0.4, 0.4), rng.range(-1, 1)]), clotAt: l.clot * (0.85 + rng.next() * 0.3) * (0.8 + size * 0.2), eat: 0 }
-    wounds.push(w); bled -= V
+    const w = { id: ++id, p: q.p, n, v: q.v, r: B * (1.2 + 1 * size) * (X.hold ? 1.15 : 1), size, depth, l, blood: mine, V, V0: V, P, t: 0, tau: 2.4 + Math.max(0, thick) * 1.15, mouth: 0, flow: 0, clot: 0, heal: 0, state: 'bleeding', seed: rng.range(0, 99), axis: axis ?? norm([rng.range(-1, 1), rng.range(-0.4, 0.4), rng.range(-1, 1)]), clotAt: l.clot * (0.85 + rng.next() * 0.3) * (0.8 + size * 0.2), eat: 0 }
+    wounds.push(w)
     const count = Math.max(1, Math.round(X.runs * (0.55 + 0.3 * size))), down = [0, X.rise ? 1 : -1, 0], g = dot(down, n), slip = mad(down, n, -g), dir = Math.hypot(...slip) > 0.1 ? norm(slip) : norm(mad([1, 0, 0.3], n, -dot([1, 0, 0.3], n))), side = norm([n[1] * dir[2] - n[2] * dir[1], n[2] * dir[0] - n[0] * dir[2], n[0] * dir[1] - n[1] * dir[0]])
     for (let i = 0; i < count; i++) {
-      const a = count === 1 ? 0 : (i / (count - 1) - 0.5) * 2, o = mad(mad(q.p, side, a * w.r * 0.72), dir, w.r * 0.5 * (1 - a * a * 0.5)), h = surface.cast(mad(o, n, w.r), n.map(v => -v), w.r * 3) ?? surface.nearest(o, w.r * 1.5) ?? q
+      const a = count === 1 ? 0 : (i / (count - 1) - 0.5) * 2, o = mad(mad(q.p, side, a * w.r * 0.6), dir, w.r * 0.22 * (1 - a * a * 0.5)), h = surface.cast(mad(o, n, w.r), n.map(v => -v), w.r * 3) ?? surface.nearest(o, w.r * 1.5) ?? q
       newRun(w, h.p, h.n, { push: a * 0.7, share: Math.abs(a) < 0.35 ? 1 : rng.range(0.3, 0.75), after: Math.abs(a) < 0.35 ? 0 : rng.range(0.15, 1.4) * (1 + thick * 0.25) })
     }
-    if (!runs.some(r => r.w === w)) newRun(w, q.p, n); emit('bleed', q.p, w, { amount: ml(V), r: w.r, pressure: P }); return w
+    if (!runs.some(r => r.w === w)) newRun(w, q.p, n)
+    // The first of it is out before you have lifted the knife.
+    for (const r of runs) if (r.w === w && !X.hold) { const q0 = Math.min(w.V * 0.1, r.vb * 0.4 * r.share); r.head = q0; w.V -= q0 }
+    emit('bleed', q.p, w, { amount: ml(V), r: w.r, pressure: P }); return w
   }
 
   const poolOf = w => { let p = pools.get(w.l.id); if (!p) { const lo = data.min, hi = data.max, across = Math.max(hi[0] - lo[0], hi[2] - lo[2]), size = clamp(across * 1.25, S * 1.1, S * 1.9), at = w.p; p = new Pool(w.l, mix3(at[0], (lo[0] + hi[0]) / 2), mix3(at[2], (lo[2] + hi[2]) / 2), size, B, seed + 3); p.w = w; p.blood = w.blood; pools.set(w.l.id, p) } return p }, mix3 = (a, b) => a * 0.35 + b * 0.65
@@ -64,8 +67,8 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
     }
   }
   function splash(w, d) { // thin liquids throw a crown of small drops, and the drop itself loses what they carry
-    const k = w.l.shape.splash ?? 0; if (!k || d.bit || drops.length > cap.drops - 12) return 0; const n = Math.round(3 + k * 5 * rng.range(0.6, 1)), v = Math.sqrt(G * S) * 0.5 * (0.6 + k * 0.5); let out = 0
-    for (let i = 0; i < n; i++) { const a = (i + rng.range(0, 0.8)) / n * 6.283, q = d.vol * 0.05 * rng.range(0.4, 1.3); out += q; const s = rng.range(0.35, 1); drops.push({ w, p: d.p.slice(), v: [Math.cos(a) * v * s * 0.62, v * rng.range(0.5, 1), Math.sin(a) * v * s * 0.62], vol: q, bit: true, t: 0, y0: d.p[1], floor: d.floor, seed: rng.next() * 9, L: 0, wob: 0.4, wobV: 0 }) } return out
+    const k = w.l.shape.splash ?? 0; if (!k || d.bit || drops.length > cap.drops - 12) return 0; const n = Math.round(3 + k * 5 * rng.range(0.6, 1)), v = Math.sqrt(G * B * 14) * 0.6 * (0.6 + k * 0.5); let out = 0
+    for (let i = 0; i < n; i++) { const a = (i + rng.range(0, 0.8)) / n * 6.283, q = d.vol * 0.03 * rng.range(0.4, 1.3); out += q; const s = rng.range(0.35, 1); drops.push({ w, p: d.p.slice(), v: [Math.cos(a) * v * s * 0.62, v * rng.range(0.5, 1), Math.sin(a) * v * s * 0.62], vol: q, bit: true, t: 0, y0: d.p[1], floor: d.floor, seed: rng.next() * 9, L: 0, wob: 0.4, wobV: 0 }) } return out
   }
   function rollBall(w, x, z, vol, speed) {
     const metal = w.l.shape.roll, n = metal && vol > U * 0.5 ? 1 + rng.int(1, 3) : 1; let rest = vol
@@ -76,9 +79,9 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
   function stepWound(w, dt) {
     w.t += dt; const X = w.l.shape, close = 1 - smooth(w.clotAt * 0.62, w.clotAt, w.t); let k = 1
     if (X.pulse) k = 0.15 + 2.4 * knock(w.t * 0.95); else if (X.glug) k = 0.12 + 2.6 * Math.max(0, Math.sin(w.t * 1.5 + w.seed)) ** 3; else if (X.hold) k = 1
-    w.flow = Math.min(w.V, w.V * k * close * (0.35 + w.P) * Math.min(1, w.t * 3) / w.tau * dt); w.V -= w.flow; bled += w.flow
+    w.flow = Math.min(w.V, w.V * k * close * (0.35 + w.P) * Math.min(1, w.t * 3) / w.tau * dt); w.V -= w.flow
     if (w.state === 'bleeding' && w.t > w.clotAt) { w.state = 'clotted'; emit('clot', w.p, w, { set: w.l.set, amount: 0, r: w.r }) }
-    w.clot = smooth(w.clotAt * 0.7, w.clotAt * 1.15, w.t); w.heal = smooth(w.clotAt + 8, w.clotAt + 26, w.t); if (w.state === 'clotted' && w.heal >= 1) { w.state = 'scar'; emit('scar', w.p, w, { amount: 0, r: w.r }); lost += w.V + w.mouth; bled += w.V; w.V = w.mouth = 0 }
+    w.clot = smooth(w.clotAt * 0.7, w.clotAt * 1.15, w.t); w.heal = smooth(w.clotAt + 8, w.clotAt + 26, w.t); if (w.state === 'clotted' && w.heal >= 1) { w.state = 'scar'; emit('scar', w.p, w, { amount: 0, r: w.r }); lost += w.mouth; w.mouth = 0 }
     if (w.l.corrosion > 0.5 && w.state === 'bleeding') w.eat = Math.min(1, w.eat + dt * 0.12)
     const list = runs.filter(r => r.w === w && !r.deep && !r.forked && w.t > r.after); if (!list.length) { w.mouth += w.flow; return }
     if (X.hold) { // it gathers at the mouth until its own weight pulls it off
@@ -105,7 +108,7 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
     } else r.tip += arrive
     if (!r.done) return
     r.fed += (arrive / dt - r.fed) * Math.min(1, dt * 1.5)
-    if (r.end === 'ground') { if (r.tip > 0) { const q = r.tip * Math.min(1, dt * 6); r.tip -= q; const [x, y, z] = r.at; if (l.shape.hold) rollBall(r.w, x, z, q, 0); else { const p = poolOf(r.w); p.w = r.w; p.blood = r.w.blood; lost += p.add(x + path.normal[(path.n - 1) * 3] * B, z + path.normal[(path.n - 1) * 3 + 2] * B, q, B * 1.6) } void y } return }
+    if (r.end === 'ground') { if (r.tip > 0) { const q = r.tip * Math.min(1, dt * 6); r.tip -= q; const [x, y, z] = r.at; if (l.shape.hold) rollBall(r.w, x, z, q, 0); else { const p = poolOf(r.w); p.w = r.w; p.blood = r.w.blood; lost += p.add(x + path.normal[(path.n - 1) * 3] * B, z + path.normal[(path.n - 1) * 3 + 2] * B, q, B * 1.6) } } return }
     if (r.stream) return stepStream(r, dt)
     // A drop swells until its weight beats its surface tension. What sets as it hangs stays there, as an icicle.
     if (r.tip > r.crit && drops.length < cap.drops && setting > 0.12) release(r, r.crit)
@@ -154,10 +157,10 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
   }
   const r0 = () => U * 0.02
   function stepBalls(dt) {
-    for (const b of balls) { const X = b.w.l.shape, R = radiusOf(b.vol); b.t += dt; b.wobV += (-b.wob * (X.roll ? 300 : 130) - b.wobV * (X.roll ? 6 : 1.7)) * dt; b.wob += b.wobV * dt; b.vy -= G * dt; b.y += b.vy * dt; if (b.y < 0) { b.y = 0; if (b.vy < -Math.sqrt(G * B) * 0.7) { b.wobV -= X.roll ? 3 : 5; b.vy *= X.roll ? -0.38 : -0.16 } else b.vy = 0 } if (b.y === 0) { const f = Math.exp(-dt * (X.roll ? 0.9 : 9)); b.vx *= f; b.vz *= f } b.x += b.vx * dt; b.z += b.vz * dt
-      const e = Math.min(b.vol, b.vol * (b.w.l.evaporate / 60) * dt * 0.5); b.vol -= e; lost += e; void R }
+    for (const b of balls) { const X = b.w.l.shape; b.t += dt; b.wobV += (-b.wob * (X.roll ? 300 : 130) - b.wobV * (X.roll ? 6 : 1.7)) * dt; b.wob += b.wobV * dt; b.vy -= G * dt; b.y += b.vy * dt; if (b.y < 0) { b.y = 0; if (b.vy < -Math.sqrt(G * B) * 0.7) { b.wobV -= X.roll ? 3 : 5; b.vy *= X.roll ? -0.38 : -0.16 } else b.vy = 0 } if (b.y === 0) { const f = Math.exp(-dt * (X.roll ? 0.9 : 9)); b.vx *= f; b.vz *= f } b.x += b.vx * dt; b.z += b.vz * dt
+      const e = Math.min(b.vol, b.vol * (b.w.l.evaporate / 60) * dt * 0.5); b.vol -= e; lost += e }
     for (let i = 0; i < balls.length; i++) for (let j = balls.length - 1; j > i; j--) { const a = balls[i], b = balls[j]; if (a.w.l !== b.w.l || a.y > B || b.y > B) continue; const ra = radiusOf(a.vol), rb = radiusOf(b.vol), dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-6
-      if (a.w.l.shape.roll) { if (d < (ra + rb) * 0.92) { const q = a.vol + b.vol; a.x = (a.x * a.vol + b.x * b.vol) / q; a.z = (a.z * a.vol + b.z * b.vol) / q; a.vx = (a.vx * a.vol + b.vx * b.vol) / q; a.vz = (a.vz * a.vol + b.vz * b.vol) / q; a.wobV += 6 * Math.min(1, rb / ra * 1.4); a.vol = q; balls.splice(j, 1) } else if (d < (ra + rb) * 2.6) { const f = S * 0.35 * dt / d; a.vx += dx * f * rb / (ra + rb); a.vz += dz * f * rb / (ra + rb); b.vx -= dx * f * ra / (ra + rb); b.vz -= dz * f * ra / (ra + rb) } }
+      if (a.w.l.shape.roll) { if (d < (ra + rb) * 0.92) { const q = a.vol + b.vol; a.x = (a.x * a.vol + b.x * b.vol) / q; a.z = (a.z * a.vol + b.z * b.vol) / q; a.vx = (a.vx * a.vol + b.vx * b.vol) / q; a.vz = (a.vz * a.vol + b.vz * b.vol) / q; a.wobV += 6 * Math.min(1, rb / ra * 1.4); a.vol = q; balls.splice(j, 1) } else if (d < (ra + rb) * 5) { const f = S * 0.5 * dt / d; a.vx += dx * f * rb / (ra + rb); a.vz += dz * f * rb / (ra + rb); b.vx -= dx * f * ra / (ra + rb); b.vz -= dz * f * ra / (ra + rb) } }
       else if (d < (ra + rb) * 0.86) { const f = ((ra + rb) * 0.86 - d) / d * 0.5 * Math.min(1, dt * 7); a.x -= dx * f; a.z -= dz * f; b.x += dx * f; b.z += dz * f; if (a.t > 0.2 && b.t > 0.2 && Math.abs(a.wob) < 0.05) a.wobV += 0.5 } }
   }
   let beat = 0
@@ -181,8 +184,8 @@ export function createBleeding(data, { seed = 1, gravity = 1, blood = null, plan
     /** What lies at x, z on the ground: { liquid, depth (m), slip, stick, heat, corrosion, does, fire }, or null. For feet, wheels and noses. */
     at(x, z) { let best = null; for (const p of pools.values()) { const d = p.depth(x, z); if (d > p.rest * 0.05 && (!best || p.l.density < best.l.density)) best = { l: p.l, depth: d, fire: p.fire } } for (const b of balls) if (Math.hypot(b.x - x, b.z - z) < radiusOf(b.vol)) best ??= { l: b.w.l, depth: radiusOf(b.vol), fire: 0 }; if (!best) return null; const { l } = best; return { liquid: l.id, depth: best.depth, slip: l.slip, stick: l.stick, heat: l.heat, corrosion: l.corrosion, does: l.does, fire: best.fire } },
     /** Set fire to what burns at x, z. true if it caught. */ ignite(x, z) { for (const p of pools.values()) if (p.l.does.includes('ignite') && p.l.heat < 200 && p.depth(x, z) > p.rest * 0.03) { p.fire = 1; p.awake = 2; return true } return false },
-    /** Millilitres: bled = onPlant + falling + onGround + gone (dried, drunk, burnt or grown over). */ ledger() { const v = total(), start = -bled; void start; const o = {}; for (const k in v) o[k] = ml(v[k]); o.bled = o.onPlant + o.falling + o.onGround + o.gone; return o },
-    clear() { for (const a of [wounds, runs, drops, balls, ropes, splashes]) a.length = 0; pools.clear(); lost = 0; bled = 0; rng = new Rng(`bleed:${seed}`); t = 0; left = 0; events = [] },
+    /** Millilitres: bled = onPlant + falling + onGround + gone (dried, drunk, burnt or grown over). */ ledger() { const v = total(), o = {}; for (const k in v) o[k] = ml(v[k]); o.bled = o.onPlant + o.falling + o.onGround + o.gone; return o },
+    clear() { for (const a of [wounds, runs, drops, balls, ropes, splashes]) a.length = 0; pools.clear(); lost = 0; rng = new Rng(`bleed:${seed}`); t = 0; left = 0; events = [] },
   }
   return bleeding
 }

@@ -54,7 +54,7 @@ liquid('plasma', 'Plasma', 'Lighter than air. It climbs the plant as threads of 
   { bead: 0.95, film: 0.16, runs: 5, width: 0.42, head: 1.1, rest: 0, rise: 1, haze: 1 }, { L: [0.8, 0.88], C: [0.12, 0.19], h: null, pull: 0 })
 liquid('ink', 'Ink', 'Thin as water and black as night. It feathers out through the soil in fine fingers.',
   { viscosity: 0.002, tension: 0.04, density: 1040, gloss: 0.85, sheen: 0.25, evaporate: 0.5, soak: 0.6, does: ['stain', 'poison'], ground: 'dyes it for good', near: 'hides them from the light', set: 'dry', clot: 11 },
-  { bead: 0.8, film: 0.12, runs: 5, width: 0.5, head: 1, rest: 0.16, rough: 1.6, splash: 0.5, feather: 1 }, { L: [0.16, 0.24], C: [0.05, 0.12], h: 285, pull: 0.35 })
+  { bead: 0.8, film: 0.12, runs: 5, width: 0.5, head: 1, rest: 0.16, rough: 1.6, splash: 0.5, feather: 1 }, { L: [0.16, 0.24], C: [0.05, 0.12], h: 285, pull: 0.72 })
 liquid('froth', 'Spore milk', 'Comes out as liquid and swells into froth, bubble on bubble, with spores drifting off it.',
   { viscosity: 0.02, tension: 0.03, density: 300, yield: 8, clarity: 0.15, gloss: 0.7, evaporate: 1.2, soak: 0.3, stick: 0.1, does: ['seed'], ground: 'sows it', near: 'dusts them with young', set: 'dry', clot: 13 },
   { bead: 1.15, film: 0.4, runs: 2, width: 1.05, head: 1.35, rest: 1.7, rough: 0.3, foam: 1, spores: 1 }, { L: [0.9, 0.96], C: [0.015, 0.06], h: null, pull: 0 })
@@ -65,7 +65,7 @@ export const LIQUID_IDS = Object.keys(L)
 export const liquidOf = l => typeof l === 'string' ? L[l] ?? (() => { throw new Error(`No liquid called "${l}". Liquids: ${LIQUID_IDS.join(', ')}`) })() : l
 
 /** Radius of one water drop on a plant this large, metres. Real drops are 3 mm whatever the plant; on a tree nobody would see them, so they grow with it. */
-export const beadOf = size => 0.0095 * Math.max(size, 1e-3) ** 0.85
+export const beadOf = size => 0.013 * Math.max(size, 1e-3) ** 0.85
 /** How fast a liquid runs down a wall, in plant sizes a second. Real films span a million to one; the power keeps the order and squeezes it
  *  into what an eye will wait for: water crosses the plant in two seconds, tar in a minute. */
 export const speedOf = (l, gravity = 1) => { l = liquidOf(l); const v = 0.5 * (l.viscosity / 0.001 / Math.min(1.6, Math.max(0.6, l.density / 1000))) ** -0.27 * Math.max(0.05, gravity) ** 0.4; return Math.min(0.75, v) }
