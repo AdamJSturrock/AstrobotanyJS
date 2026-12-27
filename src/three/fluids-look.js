@@ -35,19 +35,20 @@ const film = (facing, d) => { const c = float(1).sub(float(1).sub(facing.mul(fac
  * -> { color, rough, metal, light, alpha }.
  */
 function wet({ N, V, color, deep, thick, clarity, gloss, sheen, metal, glow, dry, heat, crust, at }) {
-  const facing = N.dot(V).abs().clamp(0, 1), F = facing.oneMinus().pow(5).mul(0.9).add(0.045), rough = mix(0.62, 0.05, gloss).add(dry.mul(0.45)).min(0.95), body = mix(color, deep, smoothstep(0.3, 2.2, thick).mul(0.75).add(dry.mul(0.35)).min(1))
-  const R = reflect(V.negate(), N), T = refract(V.negate(), N, float(1 / 1.33)), mirror = skyAt(R, rough), through = skyAt(T, float(0.35)), clear = clarity.mul(dry.mul(0.7).oneMinus())
+  const facing = N.dot(V).abs().clamp(0, 1), F = facing.oneMinus().pow(5).mul(0.9).add(0.045), rough = mix(0.62, 0.05, gloss).add(dry.mul(0.45)).min(0.95), body = mix(color, deep, smoothstep(0.5, 2.6, thick).mul(0.6).add(dry.mul(0.35)).min(1)), sunward = world.sun.normalize()
+  const R = reflect(V.negate(), N), T = refract(V.negate(), N, float(1 / 1.33)), clear = clarity.mul(dry.mul(0.6).oneMinus()), veil = float(1).sub(exp(thick.mul(clarity.oneMinus().mul(6).add(0.12)).negate())), solid = mix(float(1), veil, smoothstep(0.05, 0.3, clarity))
+  // A thin film of oil: broad, slow bands, because its thickness changes gently.
+  const colours = film(facing, wavy(at.mul(0.2).add(now.mul(0.03))).mul(0.13).add(wavy(at.mul(0.47)).mul(0.05)).add(thick.mul(0.05)).add(0.36))
+  const shine = skyAt(R, rough).mul(mix(vec3(F), mix(color, vec3(1), F), metal)).mul(mix(vec3(1), colours.mul(2.6).add(0.2), sheen)).add(colours.mul(sheen).mul(skyAt(vec3(0, 1, 0), float(1))).mul(0.17)).mul(dry.mul(0.75).oneMinus()).mul(crust.mul(0.85).oneMinus()).mul(fluidSky.power)
   // Light goes in at the top and comes out at the bottom, brightest opposite the sun: that is what makes a drop look like a jewel.
-  const jewel = pow(T.dot(world.sun.normalize()).mul(0.5).add(0.5).max(0), 5).mul(1.5), tint = mix(vec3(1), color, smoothstep(0, 0.9, thick.mul(0.6).add(0.35)))
-  const colours = film(facing, wavy(at.mul(0.55).add(now.mul(0.05))).mul(0.22).add(thick.mul(0.16)).add(0.42)).mul(sheen).mul(0.85)
-  const shine = mirror.mul(mix(vec3(F), mix(color, vec3(1), F), metal)).mul(mix(vec3(1), colours.mul(2.2).add(0.35), sheen.mul(0.8))).mul(dry.mul(0.75).oneMinus()).mul(fluidSky.power)
-  const inner = tint.mul(through.mul(0.5).add(fluidSky.key.mul(jewel))).mul(clear).mul(facing.mul(0.65).add(0.35)).mul(fluidSky.power).mul(metal.oneMinus())
-  const own = color.mul(glow).mul(fluidSky.night.mul(1.35).add(0.22)).mul(world.glow).mul(facing.mul(0.6).add(0.4)).mul(crust.oneMinus())
-  // Lava: what is hot shines from red to white, what has cooled is black rock with light in its cracks.
-  const hot = mix(vec3(0.75, 0.05, 0.004), mix(vec3(1.6, 0.36, 0.02), vec3(2.3, 1.25, 0.42), smoothstep(0.72, 1, heat)), smoothstep(0.15, 0.7, heat))
-  const plate = plates(at.mul(vec3(0.95)).add(wavy(at).mul(0.25))), crack = smoothstep(0.02, 0.16, plate.x), cool = smoothstep(1.02, 0.45, heat.add(plate.y.sub(0.5).mul(0.3))), rock = crack.mul(cool), breath = sin(now.mul(0.9).add(plate.y.mul(6.28))).mul(0.12).add(0.95)
-  const melt = hot.mul(rock.mul(0.97).oneMinus()).mul(breath).mul(mix(1, 0.35, dry)), bodyOut = mix(body, vec3(0.02, 0.017, 0.018).mul(plate.y.add(0.6)), crust), alpha = max(mix(float(1), exp(thick.mul(-1.5)).mul(-0.72).add(0.95), clear), F)
-  return { color: bodyOut.mul(mix(1, 0.5, clear)).mul(metal.mul(0.7).oneMinus()), rough: mix(rough, 0.85, crust), metal: metal.mul(0.85), light: shine.mul(crust.mul(0.85).oneMinus()).add(inner).add(own).add(melt.mul(crust)).add(colours.mul(0.1)), alpha: max(alpha, crust) }
+  const jewel = pow(T.dot(sunward).mul(0.5).add(0.5).max(0), 4).mul(1.1), inner = color.mul(fluidSky.key.mul(jewel).add(skyAt(T, float(0.6)).mul(0.22))).mul(clear).mul(metal.oneMinus()).mul(crust.oneMinus()).mul(fluidSky.power)
+  const own = color.mul(glow).mul(fluidSky.night.mul(1.35).add(0.22).add(glow.mul(glow).mul(0.5))).mul(world.glow).mul(facing.mul(0.6).add(0.4)).mul(crust.oneMinus())
+  // Lava: what is hot shines from red to yellow, what has cooled is black rock with light in its cracks.
+  const hot = mix(vec3(0.5, 0.03, 0.003), mix(vec3(0.95, 0.11, 0.004), vec3(1.55, 0.42, 0.035), smoothstep(0.75, 1.05, heat)), smoothstep(0.15, 0.7, heat))
+  const plate = plates(at.mul(vec3(1.05)).add(wavy(at).mul(0.25))), crack = smoothstep(0.03, 0.2, plate.x), cool = smoothstep(1.18, 0.7, heat.add(plate.y.sub(0.5).mul(0.35))), rock = crack.mul(cool), breath = sin(now.mul(0.9).add(plate.y.mul(6.28))).mul(0.12).add(0.95)
+  const melt = hot.mul(rock.mul(0.985).oneMinus()).mul(breath).mul(facing.mul(0.45).add(0.55)).mul(mix(1, 0.35, dry)).mul(crust), alpha = max(max(solid, crust), max(F, shine.dot(vec3(0.3, 0.55, 0.15)).min(1)))
+  // Highlights lie on top of a clear thing however clear it is, so they are divided by what will thin them.
+  return { color: mix(body, vec3(0.02, 0.017, 0.018).mul(plate.y.add(0.6)), crust).mul(metal.mul(0.7).oneMinus()), rough: mix(rough, 0.85, crust), metal: metal.mul(0.85), light: shine.div(alpha.max(0.04)).add(inner).add(own).add(melt), alpha }
 }
 
 /** Runs, drops, strings, lumps and wounds. The geometry carries everything: see Skin in fluids.js. */
@@ -70,7 +71,7 @@ export function flowMaterial() {
   const fibre = sin(at.x.mul(9).add(wavy(at.mul(3)).mul(3))).mul(sin(at.y.mul(11).add(wavy(at.mul(2)).mul(2)))).mul(0.5).add(0.5), hole = mix(deep.mul(0.12), color.mul(fibre.mul(0.5).add(0.35)), smoothstep(0, 1, thick)), pit = vec3(0.012, 0.008, 0.006)
   const eat = smoothstep(0.25, 0.9, eaten.add(wavy(at.mul(1.4)).mul(0.35)).mul(step(0.001, eaten)))
   m.colorNode = mix(mix(o.color, hole, flesh), pit, eat.mul(0.85)).add(vec3(rim.mul(0.12))); m.roughnessNode = mix(o.rough, 0.35, flesh); m.metalnessNode = o.metal; m.normalNode = N.transformDirection(cameraViewMatrix)
-  m.emissiveNode = mix(o.light, skyAt(reflect(V.negate(), N), float(0.25)).mul(0.07).add(color.mul(ink.w).mul(fluidSky.night.mul(0.6).add(0.08))), flesh).mul(eat.mul(0.8).oneMinus()).add(color.mul(rim).mul(0.06)).add(color.mul(smoothstep(0.1, 0.5, eat).mul(smoothstep(1, 0.6, eat))).mul(0.6)); m.opacityNode = mix(o.alpha, 1, flesh).mul(dry.mul(look.x).mul(0.45).oneMinus())
+  m.emissiveNode = mix(o.light, skyAt(reflect(V.negate(), N), float(0.25)).mul(0.07).add(color.mul(ink.w).mul(fluidSky.night.mul(0.6).add(0.08))), flesh).mul(eat.mul(0.8).oneMinus()).add(color.mul(rim).mul(0.06)).add(color.mul(smoothstep(0.1, 0.5, eat).mul(smoothstep(1, 0.6, eat))).mul(0.6)); m.opacityNode = mix(o.alpha, 1, max(flesh, eat))
   return m
 }
 
@@ -84,10 +85,10 @@ export function poolMaterial(map, { l, blood, bead, size }) {
   const dome = h => float(1).sub(exp(h.mul(-2.6))), rise = high * bead / (size * px * 0.8), h0 = dome(c.x)
   const V = cameraPosition.sub(positionWorld).normalize(), ring = X.ripple ? 0.5 : 0
   const extra = Fn(() => { // x, z slope; bubble rims
-    const s = vec3(0).toVar(); if (X.foam || X.fizz || X.blister) { const g = X.foam ? 0.35 : 1, k = X.foam ? 1.25 : X.fizz ? 1.9 : 0.55, a = bubbles(at.mul(k), float(g)).toVar(), a2 = bubbles(at.mul(k).add(vec3(0.07, 0, 0)), float(g)), a3 = bubbles(at.mul(k).add(vec3(0, 0, 0.07)), float(g)), b = X.foam ? bubbles(at.mul(2.9), float(0.3)) : a; s.assign(vec3(a.x.sub(a2.x), a.x.sub(a3.x), max(a.y, X.foam ? b.y.mul(0.6) : 0)).mul(vec3(3.2, 3.2, 1)).mul(X.blister ? step(0.45, a.z) : 1).mul(smoothstep(0.25, 0.7, c.x))) } return s
+    const s = vec3(0).toVar(); if (X.foam || X.fizz || X.blister) { const g = X.foam ? 0.35 : 1, k = X.foam ? 1 : X.fizz ? 0.95 : 0.55, a = bubbles(at.mul(k), float(g)).toVar(), a2 = bubbles(at.mul(k).add(vec3(0.07, 0, 0)), float(g)), a3 = bubbles(at.mul(k).add(vec3(0, 0, 0.07)), float(g)), b = X.foam ? bubbles(at.mul(2.9), float(0.3)) : a; s.assign(vec3(a.x.sub(a2.x), a.x.sub(a3.x), max(a.y, X.foam ? b.y.mul(0.6) : 0)).mul(vec3(3.2, 3.2, 1)).mul(X.blister ? step(0.45, a.z) : 1).mul(smoothstep(0.25, 0.7, c.x))) } return s
   })().toVar()
   const N = vec3(h0.sub(dome(cx.x)).mul(rise).add(c.y.sub(cx.y).mul(ring)).add(extra.x), 1, h0.sub(dome(cz.x)).mul(rise).add(c.y.sub(cz.y).mul(ring)).add(extra.y)).normalize()
-  const here = smoothstep(0.05, 0.13, c.x), dry = uniform(0), thick = c.x.mul(X.rest * 1.6), k = v => float(v), ember = X.crust ? c.w : float(0)
+  const here = smoothstep(0.05, 0.13, c.x), dry = uniform(0), thick = c.x.mul(X.rest * 1.6 + 0.12), k = v => float(v), ember = X.crust ? c.w : float(0)
   const o = wet({ N, V, color, deep, thick, clarity: k(l.clarity), gloss: k(l.gloss), sheen: k(l.sheen), metal: k(l.metal), glow, dry, heat: ember, crust: k(X.crust ?? 0), at })
   // What it leaves: a dark stain, darkest at the rim where it dried last; acid leaves a hole with a pale, eaten edge.
   const pit = X.fizz ? c.w : float(0), px2 = X.fizz ? c.w.sub(cx.w) : float(0), pz2 = X.fizz ? c.w.sub(cz.w) : float(0), edge = smoothstep(0.1, 0.5, c.z).mul(smoothstep(1.05, 0.6, c.z)), mark = smoothstep(0.05, 0.6, c.z), dye = l.does.includes('stain') ? 0.85 : l.viscosity > 1 ? 0.35 : 0.42, stain = mark.mul(dye).add(edge.mul(0.12)).mul(l.metal ? 0 : 1), ground = mix(deep.mul(0.3), vec3(0.012, 0.01, 0.012), 0.45)

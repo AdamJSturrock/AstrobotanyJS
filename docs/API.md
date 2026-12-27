@@ -430,7 +430,7 @@ fluids.update(dt)
 ### `createFluids({ quality = 'medium', gravity = 1, planet, seed = 1, ground, stain, listen, on }) -> fluids`
 
 `quality`: `'low' | 'medium' | 'high'` (`FLUID_LEVELS`). `ground(x, z)`: height of the ground, in the plant's own space. `stain(x, z, r, rgb, liquid)`: called for every
-drop and puddle in world space, to paint your own ground mask. `listen: layer` (a `playLayer` with its `play`) or `fluids.listen(play, layer.group)` bleeds what a game picks, chops and fells.
+drop and puddle in world space, to paint your own ground mask. `listen: { play, group: layer.group }`, or `fluids.listen(play, layer.group)` later, bleeds what a game picks, chops and fells.
 
 | | |
 | --- | --- |

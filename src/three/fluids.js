@@ -19,14 +19,14 @@ import { flowMaterial, fluidSky, poolMaterial, puffMaterial } from './fluids-loo
 import { clock, world } from './material.js'
 
 export { fluidSky }
-const K = 16, UNIT = Array.from({ length: K }, (_, k) => [Math.cos(k / K * 6.2832), Math.sin(k / K * 6.2832)]), ARC = Array.from({ length: K }, (_, k) => k < 13 ? [-Math.sin((k / 12 - 0.5) * Math.PI), Math.cos((k / 12 - 0.5) * Math.PI)] : [(k - 14) * 0.7, -0.05]), { sin, cos, sqrt, max, min, abs, exp } = Math
+const K = 16, UNIT = Array.from({ length: K }, (_, k) => [Math.cos(k / K * 6.2832), Math.sin(k / K * 6.2832)]), ARC = Array.from({ length: K }, (_, k) => k < 13 ? [-Math.sin((k / 12 - 0.5) * Math.PI), Math.cos((k / 12 - 0.5) * Math.PI)] : [(k - 14) * 0.7, -0.05]), BUMP = ARC.map(q => Math.max(0, q[1]) ** 0.8), { sin, cos, sqrt, max, min, abs, exp } = Math
 /** rings: how many slices all liquid of one plant may use; puffs: smoke and spores; anchor: every how many steps of a trickle the plant's motion is worked out. */
 export const FLUID_LEVELS = { low: { rings: 900, puffs: 28, anchor: 14, grid: 48 }, medium: { rings: 1700, puffs: 56, anchor: 9, grid: 72 }, high: { rings: 2800, puffs: 90, anchor: 6, grid: 96 } }
 
 /** The mesh data bleeding needs, read back from a plant's geometry (packed by toGeometry). */
 function dataOf(mesh) {
   const g = mesh.geometry, q = mesh.userData.plant, n = g.attributes.position.count, pull = (name, Type) => { const a = g.attributes[name], o = new Type(n * 4), src = a.data?.array ?? a.array, w = a.data?.stride ?? 4, at = a.offset ?? 0; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) o[i * 4 + k] = src[i * w + at + k]; return o }
-  return { count: n, position: g.attributes.position.array, normal: g.attributes.normal.array, index: g.index.array, bind: g.attributes.bind.array, skin: pull('skin', Uint8Array), root: pull('root', Int16Array), ride: pull('ride', Int16Array), rise: pull('rise', Int16Array), box: q.box, height: q.height, reach: q.reach, min: q.lo, max: q.hi, genome: q.genome, water: !!q.water, body: { c: q.centre, r: q.radius, s: q.own }, triangles: q.triangles, ...(q.saw ? { saw: q.saw } : {}) }
+  return { count: n, position: g.attributes.position.array, normal: g.attributes.normal.array, index: g.index.array, bind: g.attributes.bind.array, skin: pull('skin', Uint8Array), root: pull('root', Int16Array), ride: pull('ride', Int16Array), rise: pull('rise', Int16Array), ink: pull('ink', Uint8Array), box: q.box, height: q.height, reach: q.reach, min: q.lo, max: q.hi, genome: q.genome, water: !!q.water, body: { c: q.centre, r: q.radius, s: q.own }, triangles: q.triangles, ...(q.saw ? { saw: q.saw } : {}) }
 }
 const known = new WeakMap(), dataFor = mesh => { let d = known.get(mesh.geometry); if (!d) known.set(mesh.geometry, d = dataOf(mesh)); return d }
 
@@ -49,11 +49,10 @@ class Skin extends THREE.Mesh {
   /** End a strip: normals from the points round about. Rings must run so that (next point) x (next ring) looks outwards. */
   close() {
     const { P, N, first, r } = this; if (r - first < 2) { this.r = first; return }
-    for (let q = first; q < r; q++) for (let k = 0; k < K; k++) {
-      const v = (q * K + k) * 3, a = (q * K + (k + 1) % K) * 3, b = (q * K + (k + K - 1) % K) * 3, u = (min(r - 1, q + 1) * K + k) * 3, d = (max(first, q - 1) * K + k) * 3
-      const x1 = P[a] - P[b], y1 = P[a + 1] - P[b + 1], z1 = P[a + 2] - P[b + 2], x2 = P[u] - P[d], y2 = P[u + 1] - P[d + 1], z2 = P[u + 2] - P[d + 2]; let x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, l = Math.hypot(x, y, z)
+    const W = K * 3; for (let q = first; q < r; q++) { const o = q * W, on = q < r - 1 ? W : 0, back = q > first ? W : 0; for (let k = 0; k < W; k += 3) {
+      const v = o + k, a = k === W - 3 ? o : v + 3, b = k ? v - 3 : o + W - 3, u = v + on, d = v - back, x1 = P[a] - P[b], y1 = P[a + 1] - P[b + 1], z1 = P[a + 2] - P[b + 2], x2 = P[u] - P[d], y2 = P[u + 1] - P[d + 1], z2 = P[u + 2] - P[d + 2]; let x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, l = sqrt(x * x + y * y + z * z)
       if (l < 1e-16) { const w = q === first ? first + 1 : r - 2, c = [0, 0, 0]; for (let j = 0; j < K; j++) for (let e = 0; e < 3; e++) c[e] += P[(w * K + j) * 3 + e] / K; x = P[v] - c[0]; y = P[v + 1] - c[1]; z = P[v + 2] - c[2]; l = Math.hypot(x, y, z) || 1; N[v] = x / l; N[v + 1] = y / l; N[v + 2] = z / l } else { N[v] = x / l; N[v + 1] = y / l; N[v + 2] = z / l }
-    }
+    } }
   }
   end() { const g = this.geometry, n = this.r * K; g.setDrawRange(0, max(0, (this.r - 1) * K * 6)); this.visible = this.r > 1; for (const k of ['position', 'normal', 'ink', 'look', 'more', 'deep', 'state']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true } }
 }
@@ -85,12 +84,15 @@ class Bleeder extends THREE.Group {
 
   /** Shape and place of a trickle at u steps along its path. */
   frame(r, u, F) {
-    const { path } = r, n = path.n - 1, i = clamp(Math.floor(u), 0, n - 1), f = u - i, o = this.off(r, clamp(u, 0, n), this.shift); F.over = max(0, u - n)
-    for (let k = 0; k < 3; k++) { const a = path.at[i * 3 + k], b = path.at[i * 3 + 3 + k]; F.p[k] = a + (b - a) * f + o[k]; F.d[k] = b - a; F.n[k] = mix(path.normal[i * 3 + k], path.normal[i * 3 + 3 + k], clamp(f)); F.s[k] = mix(path.side[i * 3 + k], path.side[i * 3 + 3 + k], clamp(f)) } const g = clamp(f); F.l = mix(path.sag[i * 2], path.sag[i * 2 + 2], g); F.r = mix(path.sag[i * 2 + 1], path.sag[i * 2 + 3], g); return F
+    const { path } = r, n = path.n - 1, i = clamp(Math.floor(u), 0, n - 1), f = u - i, g = clamp(f), o = this.off(r, clamp(u, 0, n), this.shift), A = path.at, Q = path.normal, a = max(0, i - 1) * 3, b = i * 3, c = b + 3, d = min(n, i + 2) * 3, up = this.sim.bead * 0.04
+    // A curve through the points for the place, an average of its neighbours for the way it faces.
+    for (let k = 0; k < 3; k++) { const p0 = A[a + k], p1 = A[b + k], p2 = A[c + k], p3 = A[d + k]; F.d[k] = p2 - p1; F.p[k] = (f > 1 || f < 0 ? p1 + (p2 - p1) * f : p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)))) + o[k]; const w0 = (1 - g) ** 2 / 2, w2 = g * g / 2, w1 = 1 - w0 - w2; F.n[k] = (Q[a + k] + Q[b + k]) * w0 + (Q[b + k] + Q[c + k]) * w1 / 2 * 1 + (Q[c + k] + Q[d + k]) * w2; F.s[k] = mix(path.side[b + k], path.side[c + k], g) }
+    const l = Math.hypot(...F.n) || 1; for (let k = 0; k < 3; k++) { F.n[k] /= l; F.p[k] += F.n[k] * up } F.l = mix(path.sag[i * 2], path.sag[i * 2 + 2], g); F.r = mix(path.sag[i * 2 + 1], path.sag[i * 2 + 3], g); return F
   }
   /** A dome W wide each way and h high, lying on the skin at frame F. */
   dome(F, W, h, wide, thick, dry, heat, eaten) {
-    const { p, n, s } = F, w = max(W, 1e-7), lap = w * 0.05 + h * 0.03; return this.skin.ring((k, P, i) => { const [a, b] = ARC[k], x = a * w, q = min(2.2, (x / wide) ** 2), y = (a < 0 ? F.l : F.r) * q + (b > 0 ? b ** 0.8 * h : b * h) - lap * (1 - max(0, b)); for (let c = 0; c < 3; c++) P[i + c] = p[c] + s[c] * x + n[c] * y }, thick, dry, heat, eaten)
+    const { p: [px, py, pz], n: [nx, ny, nz], s: [sx, sy, sz], l, r } = F, w = max(W, 1e-7), lap = w * 0.05 + h * 0.03, iw = w * w / (wide * wide)
+    return this.skin.ring((k, P, i) => { const a = ARC[k][0], b = ARC[k][1], x = a * w, y = (a < 0 ? l : r) * min(2.2, a * a * iw) + (b > 0 ? BUMP[k] * h : b * h) - lap * (1 - max(0, b)); P[i] = px + sx * x + nx * y; P[i + 1] = py + sy * x + ny * y; P[i + 2] = pz + sz * x + nz * y }, thick, dry, heat, eaten)
   }
   drawRun(r) {
     const { l, path, film } = r, X = l.shape, S = this.skin, B = this.sim.bead, ds = path.step, F = this.F ??= { p: [0, 0, 0], n: [0, 0, 0], s: [0, 0, 0], d: [0, 0, 0], l: 0, r: 0 }, t = this.sim.time, w = r.w, set = w.clot; if (X.hold) return this.drawSlugs(r)
@@ -102,13 +104,13 @@ class Bleeder extends THREE.Group {
     const put = (u, extraW = 0, extraH = 0, W = null, H = null) => {
       const i = clamp(Math.floor(u), 0, path.n - 1), g = clamp(u - i), v = mix(hv(i), hv(min(path.n - 1, i + 1)), g), fill = v / keep; this.frame(r, u, F); let ww = r.wide * clamp(0.22 + 0.5 * sqrt(fill), 0, 1.75), hh = v / (ds * max(ww, r.wide * 0.3) * 1.5), dry = mix(dryAt(i), dryAt(min(path.n - 1, i + 1)), g)
       // Thin liquid breaks up into beads as it drains; sap leaves pearls that set; thick films wrinkle as they skin over.
-      const q = noise(r.seed + 3, u * ds / B * (quick ? 0.55 : 0.4), 0.5); if (quick) { const k = smooth(1.6, 0.3, fill); ww *= 1 - k * 0.5 * smooth(0.25, -0.25, q); hh *= 1 + k * 1.4 * smooth(0, 0.4, q) } if (quick) hh += B * 0.035; if (X.pearls) { const k = smooth(-0.05, 0.4, q); ww *= 0.55 + k * 1.05; hh *= 0.5 + k * 3.4 } if (X.glug) { const k = sin(u * ds / B * 0.75 - t * 0.35) * 0.5 + 0.5; ww *= 0.85 + k * 0.4; hh *= 0.8 + k * 0.75 } if (X.foam) { ww *= 1.15 + q * 0.5; hh *= 1.9 + q * 1.3 } if (l.set === 'skin' && !X.glug) hh *= 1 + set * 0.7 * sin(u * ds / B * 2.6 + q * 5) * (X.icicle ? 1 : 0.5)
+      const q = noise(r.seed + 3, u * ds / B * (quick ? 0.55 : 0.4), 0.5); if (quick) { const k = smooth(1.6, 0.3, fill); ww *= 1 - k * 0.5 * smooth(0.25, -0.25, q); hh *= 1 + k * 1.4 * smooth(0, 0.4, q) } if (l.viscosity < 0.2) hh += B * 0.045; if (X.pearls) { const k = smooth(-0.05, 0.4, q); ww *= 0.55 + k * 1.05; hh *= 0.5 + k * 3.4 } if (X.glug) { const k = sin(u * ds / B * 0.75 - t * 0.35) * 0.5 + 0.5; ww *= 0.85 + k * 0.4; hh *= 0.8 + k * 0.75 } if (X.foam) { ww *= 1.15 + q * 0.5; hh *= 1.9 + q * 1.3 } if (l.set === 'skin' && !X.glug) hh *= 1 + set * 0.7 * sin(u * ds / B * 2.6 + q * 5) * (X.icicle ? 1 : 0.5)
       if (X.rise) { ww *= 0.75 + 0.35 * sin(u * 0.9 - t * 5 + r.seed); hh = max(hh, B * 0.18) * (1 + 0.5 * sin(u * 0.55 - t * 6)) }
-      if (W !== null) { ww = max(ww * extraW, W); hh = max(hh * extraH, H) } ww *= smooth(-0.6, 1.4, u); const hot = X.crust ? clamp(1.15 - (r.done ? (end - u) * 0.004 + r.quiet * 0.12 : (r.s / ds - u) * ds / this.sim.size * 1.5) - set * 0.8 + sin(u * 0.5 - t * 0.7) * 0.08, 0.12, 1) : 1
+      if (W !== null) { ww = max(ww * extraW, W); hh = max(hh * extraH, H) } ww *= smooth(-0.6, 1.4, u); const hot = X.crust ? clamp(1.02 - (r.done ? (end - u) * 0.004 + r.quiet * 0.12 : (r.s / ds - u) * ds / this.sim.size * 2.6) - set * 0.8 + sin(u * 0.5 - t * 0.7) * 0.08, 0.12, 1) : 1
       top = max(top, hh); return this.dome(F, max(ww, B * 0.05), max(hh, B * 0.012), r.wide, hh / B * 1.6, dry, hot, r.eat[i])
     }
     this.frame(r, 0, F); S.point(...F.p.map((v, k) => v - F.n[k] * B * 0.05), 0.2, 0, 1, 0); open = true
-    const m = Math.floor(trailTo); for (let i = 0; i <= m; i += 1) if (!put(i)) { open = false; break }
+    const m = Math.floor(trailTo); const fine = this.level.rings > 1000 && ds > B * 0.5 ? 0.5 : 1; for (let i = 0; i <= m; i += fine) if (!put(i)) { open = false; break }
     if (open && bead > B * 0.06) { // the head: long behind, round in front, heavier the thicker the liquid
       const fat = X.head * bead, high = bead * (0.55 + 0.35 * min(1, X.head - 0.4)) * (l.viscosity > 1 ? 1.15 : 0.9), rows = 10; for (let q = 1; q <= rows; q++) { const x = q / rows * (1 + 1 / tail) - 1, a = x < 0 ? smooth(-1, 0.05, x) : sqrt(max(0, 1 - (x * tail) ** 2)), u = max(trailTo + 0.02 * q, r.s / ds + x * bead * tail / ds); put(u, x < 0 ? 1 : a, x < 0 ? 1 : a, fat * a * (x < 0 ? 0.35 + 0.65 * a : 1), high * a) }
     }
@@ -180,7 +182,7 @@ class Bleeder extends THREE.Group {
     if (!patch) {
       const surf = surfaceOfPlant(this.data), a = norm(mad(w.axis, w.n, -(w.axis[0] * w.n[0] + w.axis[1] * w.n[1] + w.axis[2] * w.n[2]))), b = cross(w.n, a), rows = []; for (const q of [1.55, 1.22, 1, 0.84, 0.66, 0.42]) rows.push(UNIT.map(([u, v], k) => { const th = k / K * 6.2832, j = 1 + (0.13 * sin(th * 2 + w.seed * 3) + 0.09 * sin(th * 3 + w.seed)) * min(1, q), x = u * w.r * q * 1.18 * j, y = Math.sign(v) * abs(v) ** 1.25 * w.r * (q > 1 ? 0.55 + (q - 1) * 0.8 : q * 0.55) * j, o = mad(mad(mad(w.p, a, x), b, y), w.n, w.r * 1.2), h = surf.cast(o, w.n.map(e => -e), w.r * 3); return h ? { p: h.p, n: h.n } : { p: mad(mad(mad(w.p, a, x), b, y), w.n, -w.r * 0.35 * q * q), n: w.n } })); this.patches.set(w.id, patch = rows)
     }
-    const heal = w.heal, open = 1 - heal * 0.92, o = w.anchor === undefined ? [0, 0, 0] : [0, 1, 2].map(k => this.moved?.[w.anchor * 3 + k] ?? 0), flesh = this.colours(w.l, w.blood, { flesh: 1 }), lip = [-0.05, 0.12 + heal * 0.05, 0.3, 0.16, 0.06, 0.05], deep = [0.9, 1, 0.95, 0.55, 0.22, 0.05], ring = (row, h, thick, k = 1) => S.ring((c, P, i) => { const q = patch[row][c]; for (let e = 0; e < 3; e++) P[i + e] = mix(w.p[e], q.p[e], k) + o[e] + q.n[e] * h * w.r }, thick, 0, 1, w.eat * (row < 3 ? 0.9 : 0.3))
+    const heal = w.heal, open = 1 - heal * 0.92, o = w.anchor === undefined ? [0, 0, 0] : [0, 1, 2].map(k => this.moved?.[w.anchor * 3 + k] ?? 0), flesh = this.colours(w.l, w.blood, { flesh: 1 }), lip = [-0.05, 0.12 + heal * 0.05, 0.3, 0.16, 0.06, 0.05], deep = [0.9, 1, 0.95, 0.55, 0.22, 0.05], skinInk = [0, 1, 2].map(k => (this.data.ink?.[w.v * 4 + k] ?? flesh.ink[k])), lipInk = { ...flesh, ink: [...skinInk.map(v => v * 0.8), 0], look: [0, 90, 0, 0] }, rawInk = { ...flesh, ink: [...skinInk.map((v, k) => v * 0.45 + flesh.ink[k] * 0.4), flesh.ink[3]] }, ring = (row, h, thick, k = 1) => (S.paint = row < 2 ? lipInk : row === 2 ? rawInk : flesh, S).ring((c, P, i) => { const q = patch[row][c]; for (let e = 0; e < 3; e++) P[i + e] = mix(w.p[e], q.p[e], k) + o[e] + q.n[e] * h * w.r }, thick, 0, 1, w.eat * (row < 3 ? 0.9 : 0.3))
     S.strip(flesh); S.point(...w.p.map((v, e) => v + o[e] - w.n[e] * w.r * 0.25), 0.9, 0); for (let q = 0; q < 6; q++) ring(q, lip[q] * (0.5 + open * 0.5), mix(deep[q], 0.8, heal), q > 1 ? mix(0.35, 1, open) : 1); S.point(...w.p.map((v, e) => v + o[e] + w.n[e] * w.r * 0.06), mix(0.02, 0.8, heal), 0); S.close()
     const X = w.l.shape; if (X.hold) { if (w.mouth > w.crit * 0.02 || w.mouth > 0) { const R = radiusOf(w.mouth); if (R > B * 0.1) this.lump(w.p.map((v, e) => v + o[e] - w.n[e] * R * 0.2), w.n, R, { flat: X.wobble ? 0.2 : 0.05, wob: X.wobble ? 0.06 * sin(this.sim.time * 5) : 0, seed: w.seed, paint: this.colours(w.l, w.blood), jelly: X.wobble, tilt: 0 }) } return }
     // What wells up in it.
@@ -223,7 +225,7 @@ class Bleeder extends THREE.Group {
 
 /**
  * createFluids({ quality: 'low' | 'medium' | 'high', gravity, planet, seed, ground(x, z) (height, in the plant's space), stain(x, z, r, rgb, liquid) (your own
- * ground mask, world space), listen (a play), on(event) }) -> fluids.
+ * ground mask, world space), listen: { play, group }, on(event) }) -> fluids.
  * fluids.wound(mesh, point, normal, { size, depth, liquid, color, instance }) in world space; .cuts(mesh) opens every sawn, snapped or sliced end;
  * .listen(play) bleeds what is picked, snapped at and felled; .update(dt) once a frame; .on(type, f); .at(x, z); .light({ top, low, ground, key, night }); .clear(mesh?).
  */
@@ -252,5 +254,5 @@ export function createFluids({ quality = 'medium', gravity = 1, planet = null, s
     bloodOf: (mesh, options) => bloodOf(mesh.userData.plant.genome, { planet, ...options }), liquidOf,
     clear(mesh = null) { for (const [k, b] of all) if (!mesh || k === mesh || b.parent === mesh) { b.dispose(); all.delete(k) } }, dispose() { fluids.clear(); off.forEach(f => f()); off = []; fluids.flow.dispose(); fluids.puff.dispose() },
   }
-  if (on) fluids.on('*', on); if (listen) fluids.listen(listen.play ?? listen, listen.group); return fluids
+  if (on) fluids.on('*', on); if (listen) fluids.listen(listen.play, listen.group); return fluids
 }

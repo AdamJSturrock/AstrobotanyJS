@@ -32,7 +32,7 @@ svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColo
 <div id="low"><div id="say" role="status">Tap the plant to cut it</div><div id="row" role="group" aria-label="Liquids to try"></div><div id="tools"><button id="wash">Heal it</button><button id="next">Next plant</button></div></div>
 <script type="module">
 import * as THREE from 'three/webgpu'
-import { color, Fn, mix, normalWorld, pass, positionWorld, smoothstep, sin, uniform, vec3, mx_noise_float } from 'three/tsl'
+import { color, Fn, mix, pass, positionWorld, screenUV, smoothstep, uniform, vec3, mx_noise_float } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { bloodOf, createPlant, grow, LIQUIDS, LIQUID_IDS, resolve } from '../src/three/index.js'
 import { clock, world } from '../src/three/material.js'
@@ -46,10 +46,10 @@ const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.i
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200), size = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', size); size()
 const night = uniform(1), unit = uniform(1), sky = { top: new THREE.Color(), low: new THREE.Color(), ground: new THREE.Color(), key: new THREE.Color() }, SKY = [{ top: '#5f8fd0', low: '#f3dfc8', ground: '#6a5546', key: '#fff0d8' }, { top: '#0c1440', low: '#3a3f86', ground: '#141226', key: '#a8bcff' }]
 const pair = (a, b) => mix(color(a), color(b), night)
-scene.backgroundNode = Fn(() => { const y = positionWorld.sub(camera.position).normalize().y; return mix(pair('#dcc7b4', '#2b2b5e'), pair('#7fa6cf', '#080b22'), smoothstep(-0.05, 0.5, normalWorld.y.abs().mul(0).add(y))) })()
+scene.backgroundNode = Fn(() => { const y = screenUV.y.oneMinus(), horizon = pair('#e6cfb4', '#4b3a7d'); return mix(horizon, mix(pair('#a9c3dc', '#1a1c4d'), pair('#6d97c9', '#06071a'), smoothstep(0.62, 1, y)), smoothstep(0.42, 0.72, y)) })()
 const soil = new THREE.MeshStandardNodeMaterial(), q = positionWorld.xz.div(unit), grain = mx_noise_float(vec3(q.x.mul(9), 0, q.y.mul(9))).mul(0.5).add(mx_noise_float(vec3(q.x.mul(31), 3, q.y.mul(31))).mul(0.32)).add(mx_noise_float(vec3(q.x.mul(2.2), 7, q.y.mul(2.2))).mul(0.6)), far = smoothstep(1.1, 4.2, q.length())
-soil.colorNode = mix(mix(color('#4a3a33'), color('#a98f7a'), grain.mul(0.5).add(0.5)).mul(mix(1, 0.42, night)), pair('#dcc7b4', '#2b2b5e'), far); soil.emissiveNode = pair('#dcc7b4', '#2b2b5e').mul(far).mul(mix(0.35, 0.55, night)); soil.roughnessNode = grain.mul(0.12).add(0.86)
-const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; scene.add(floor); void sin
+soil.colorNode = mix(mix(color('#4a3a33'), color('#a98f7a'), grain.mul(0.5).add(0.5)).mul(mix(1, 0.42, night)), pair('#e6cfb4', '#4b3a7d'), far); soil.emissiveNode = pair('#e6cfb4', '#4b3a7d').mul(far).mul(mix(0.35, 0.6, night)); soil.roughnessNode = grain.mul(0.12).add(0.86)
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; scene.add(floor)
 const sun = new THREE.DirectionalLight('#fff0d8', 3), fill = new THREE.HemisphereLight('#cfe0ff', '#6a5546', 1), back = new THREE.DirectionalLight('#8fb0ff', 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, fill, back)
 const fluids = createFluids({ quality: query.get('quality') ?? (phone ? 'medium' : 'high') })
 
@@ -81,7 +81,7 @@ const C = new THREE.Color(), blend = (a, b, k, out) => out.set(a).lerp(C.set(b),
 function frame(dt) {
   nowNight += ((dark ? 1 : 0) - nowNight) * (1 - Math.exp(-dt * 3)); const k = night.value = nowNight; for (const c in sky) blend(SKY[0][c], SKY[1][c], k, sky[c]); fluids.light({ ...sky, night: k }); world.glow.value = 0.35 + 0.75 * k
   blend('#fff0d8', '#9db4ff', k, sun.color); sun.intensity = 3.4 - 1.9 * k; blend('#d5e4ff', '#4a55a8', k, fill.color); fill.intensity = 1.35 - 0.45 * k; back.intensity = 0.7 + 0.5 * k; sun.position.copy(world.sun.value).multiplyScalar(H * 3).add(mid); sun.target.position.copy(mid); back.position.set(2.2, 1.1, -2.4).multiplyScalar(H)
-  if (!fingers.size) { yaw += spinV; spinV *= Math.exp(-dt * 4) } const tall = innerHeight > innerWidth, t = Math.tan(camera.fov * Math.PI / 360), free = tall ? 0.66 : 0.8, need = Math.max(mesh.userData.tall * 0.62 / t / free, mesh.userData.wide * 0.56 / t / camera.aspect) * zoom
+  if (!fingers.size) { yaw += spinV; spinV *= Math.exp(-dt * 4) } const tall = innerHeight > innerWidth, t = Math.tan(camera.fov * Math.PI / 360), free = tall ? 0.57 : 0.78, need = Math.max(mesh.userData.tall * 0.62 / t / free, mesh.userData.wide * 0.56 / t / camera.aspect) * zoom
   camera.position.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)).multiplyScalar(need).add(mid); camera.position.y = Math.max(camera.position.y, H * 0.03); camera.lookAt(mid); camera.setViewOffset(innerWidth, innerHeight, 0, tall ? innerHeight * 0.045 : innerHeight * 0.04, innerWidth, innerHeight)
   fluids.update(dt); if (told > 0 && (told -= dt) <= 0) $('say').style.opacity = 0
 }
