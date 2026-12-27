@@ -21,7 +21,6 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Fine relief (`relief`) | yes | yes | yes | yes | no (11) | no (3) | no (2) | yes | yes |
 | Hologram (`hologram`) | baked (12) | baked (12) | baked (12) | baked (12) | baked (12) | baked (13) | baked (14) | baked (12) | baked (12) |
 | **Movement** | | | | | | | | | |
-<<<<<<< HEAD
 | Wind and breath (`wind`) | yes | yes | yes (15) | no (16) | no (16) | no (16) | no (16) | yes | yes |
 | Bones (`bones`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
 | Growing (`grow`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
@@ -35,32 +34,12 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
 | Voice (`voice`) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes | yes |
 | Its seed (`seed`) | yes | yes | yes | yes | yes | no (26) | no (26) | yes (27) | yes |
+| Burnt, frozen or ill (`afflict`) | baked (28) | baked (28) | baked (28) | baked (28) | baked (28) | baked (28) | baked (29) | baked (28) | baked (28) |
 | Effects (`effects`) | data | data | data | data | data | data | data | data | data |
 | Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (28) | baked (28) | yes (27) | yes |
+| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (30) | baked (30) | yes (27) | yes |
 | **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (29) | yes (29) | yes (29) | yes (29) | yes (29) | yes (29) | yes (29) | yes | yes |
-=======
-| Wind and breath (`wind`) | yes | yes | yes (14) | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Bones (`bones`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Growing (`grow`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Opening (`open`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Fourth dimension (`fourth`) | baked (16) | baked (16) | baked (17) | baked (17) | baked (17) | baked (17) | baked (17) | baked (16) | baked (16) |
-| Touch (`touch`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| **For your game** | | | | | | | | | |
-| Collision shapes (`colliders`) | data | data | data | data | data | data | data | data | data |
-| Lighter copies (`lods`) | no (18) | no (18) | no (18) | no (18) | no (19) | no (19) | no (19) | yes | yes |
-| Light cards (`cards`) | yes (20) | yes (20) | yes (20) | yes (20) | no (21) | no (3) | no (2) | yes (22) | yes (23) |
-| Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
-| Voice (`voice`) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes | yes |
-| Its seed (`seed`) | yes | yes | yes | yes | yes | no (25) | no (25) | yes (26) | yes |
-| Burnt, frozen or ill (`afflict`) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (28) | baked (27) | baked (27) |
-| Effects (`effects`) | data | data | data | data | data | data | data | data | data |
-| Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (29) | baked (29) | yes (26) | yes |
-| **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
->>>>>>> main
+| Far-away pictures (`impostor`) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -71,7 +50,6 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 7. Its materials are too old for this.
 8. Only the wet shine.
 9. Its colours come as up to 12 plain materials.
-<<<<<<< HEAD
 10. In its painted textures.
 11. It has no textures here.
 12. Colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost.
@@ -90,31 +68,10 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 25. As sound files beside the file, in a zip.
 26. It holds one mesh.
 27. On the finest level.
-28. They stay in the one mesh, with a list beside it.
-29. As pictures beside the file, in a zip.
-=======
-10. It has no textures here.
-11. Colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost.
-12. Its colours and shapes.
-13. Only the looks that are shapes: blocks, sheets, rods, panes.
-14. As bones, so switch those on too.
-15. A still model.
-16. The plant as it looks at that moment; a plant that keeps turning does so in its movement loop.
-17. The plant as it looks at that moment.
-18. One file holds one level: take the LOD bundle.
-19. One file holds one level.
-20. The whole file is the card copy.
-21. Its pictures need a graphics program to write.
-22. As the last level.
-23. As the last level, or a file of its own.
-24. As sound files beside the file, in a zip.
-25. It holds one mesh.
-26. On the finest level.
-27. The moment you choose; flames and smoke stay behind.
-28. Only its shape: curled leaves and what has grown.
-29. They stay in the one mesh, with a list beside it.
-30. As pictures beside the file, in a zip.
->>>>>>> main
+28. The moment you choose; flames and smoke stay behind.
+29. Only its shape: curled leaves and what has grown.
+30. They stay in the one mesh, with a list beside it.
+31. As pictures beside the file, in a zip.
 
 **Not tested in the real programs.** The files are read back with three.js only. Nobody has yet opened them in Unity, Unreal, Godot or Blender for this table, and the scripts in the engine kits (particles, pickable parts, far-away pictures) were written from those engines' documentation and have not been run. Tell us what you find.
 

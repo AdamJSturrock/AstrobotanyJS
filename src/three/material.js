@@ -405,18 +405,13 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   // Footsteps light what grows low, for a while.
   const trail = touchy ? stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y)) : float(0)
   // A touch brightens the light a little; flash makes it flare, or go dark below 0.
-<<<<<<< HEAD
   let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(fine ? vein.mul(skinned.on.mul(-0.95).add(1)) : vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
   if (fine) {
     // The plant's painted light sinks into the relief, its painted veins give way, and the surface brings its own, travelling along the plant. Only some patches are lit.
     const wave = smoothstep(0.25, 1, sin(along.mul(train).add(d.x.mul(0.5)).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.2).add(0.2), where = smoothstep(0.4, 0.62, d.x.add(skinned.l.mul(0.04))).mul(0.92).add(0.08)
     light = light.mul(mix(float(1), skinned.h.mul(0.5).add(skinned.l.mul(1.2)).add(0.3), skinned.on.mul(0.85))).add(skinned.glow(plantVector('vein'), body, mix(float(1), wave, world.pulse), where).mul(world.glow).mul(seasonLight).mul(aliveAmt)).toVar()
   }
-  if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: vPack.z, glow: vPack.w, edge, body, now: nowLit }).toVar()
-=======
-  let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
   if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: pick, glow: lamp, edge, body, now: nowLit }).toVar()
->>>>>>> main
   if (hurt) light = light.mul(hurt.dim).add(hurt.light.mul(world.glow.max(0.7))).toVar()
   // A frost grain lined up between the main light and the eye flashes (GLINT): bright enough to bloom, as a hard highlight would.
   const sun = world.sun.div(world.sun.length().max(1e-6)), glint = pow(reflect(positionViewDirection.negate(), faced).dot(cameraViewMatrix.mul(vec4(sun, 0)).xyz).max(1e-4), GLINT.sharp).mul(rim.mul(GLINT.slant).add(1 - GLINT.slant)).mul(grain).mul(1.2)
