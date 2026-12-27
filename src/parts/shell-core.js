@@ -128,26 +128,26 @@ export const MOUTHS = {
  *   turns, grow (how many times wider after each turn), drop (slide along the axis over the radius), off (how far the mouth stands from the axis),
  *   mouth(v, t) -> [out, up] unit outline, shape(t) -> extra scale, swell(t, v, th) -> relief, outward, in units of the mouth,
  *   flare(t, v) -> [out, up, forward] added to the mouth, wall: thickness, inner: turns of inside you can look down, bead: how round the lip is,
- *   nt, nv: rows and columns, dense(t) -> more rows here, place(t) -> { o, x, y, z, s } instead of the spiral (tubes that wander), stop: 0..1 cuts a piece out: [t0, t1]
+ *   nt, nv: rows and columns, dense(t) -> more rows here, place(t) -> { o, x, y, z, s } instead of the spiral (tubes that wander), through: how much of the relief shows inside, single: one skin with no inside, for glass
  * Returns the sheet with X (relief) and at(t, v) -> { p, n, s, th }: points to grow things on.
  */
 export function whorls(o) {
-  const { turns = 5, grow = 2, drop = 1.4, off = 0.9, mouth, shape = () => 1, swell = () => 0, flare = null, wall = 0.05, inner = 0.8, bead = 0.6, nt = 300, nv = 120, dense = () => 1, place = null, from = 0, slide = null, even = 0.5, spread = null } = o
+  const { turns = 5, grow = 2, drop = 1.4, off = 0.9, mouth, shape = () => 1, swell = () => 0, flare = null, wall = 0.05, inner = 0.8, bead = 0.6, nt = 300, nv = 120, dense = () => 1, place = null, from = 0, slide = null, even = 0.5, spread = null, through = 0.2 } = o
   const spiral = t => { const th = TAU * turns * (t - 1), s = grow ** (turns * (t - 1)) * shape(t), c = Math.cos(th), k = Math.sin(th), x = [c, 0, k], r = off * s, y = slide ? slide(t, s) : -drop * s; return { o: [c * r, y, k * r], x, y: [0, 1, 0], z: [-k, 0, c], s, th } }, at0 = place ?? spiral
   const N = 400, W = [0]; for (let i = 0; i < N; i++) { const t = mix(from, 1, (i + 0.5) / N), s = at0(t).s; W.push(W[i] + s ** even * dense(t)) }
   const T = []; for (let j = 0, i = 0; j <= nt; j++) { const w = j / nt * W[N]; while (i < N - 1 && W[i + 1] < w) i++; T.push(mix(from, 1, (i + (w - W[i]) / (W[i + 1] - W[i])) / N)) }
   const lip = 5, ni = Math.max(6, Math.round(nt * (o.innerRows ?? 0.32))), span = Math.min(0.9, inner / turns)
   const rows = [{ t: T[0], h: 0, w: 0, cap: 1 }, ...T.map(t => ({ t, h: 0, w: 0 }))]
-  for (let i = 1; i < lip; i++) { const a = i / lip * Math.PI; rows.push({ t: 1, h: (1 - Math.cos(a)) / 2, w: i / lip, push: Math.sin(a) * bead }) }
-  for (let i = 0; i <= ni; i++) { const d = (i / ni) ** 1.35; rows.push({ t: 1 - span * d, h: 1, w: 1 + d }) } rows.push({ t: 1 - span, h: 1, w: 2, cap: 1 })
+  if (!o.single) for (let i = 1; i < lip; i++) { const a = i / lip * Math.PI; rows.push({ t: 1, h: (1 - Math.cos(a)) / 2, w: i / lip, push: Math.sin(a) * bead }) }
+  if (!o.single) { for (let i = 0; i <= ni; i++) { const d = (i / ni) ** 1.35; rows.push({ t: 1 - span * d, h: 1, w: 1 + d }) } rows.push({ t: 1 - span, h: 1, w: 2, cap: 1 }) }
   const V = spread ? spread(nv) : Array.from({ length: nv + 1 }, (_, i) => i / nv), X = [], frames = new Map()
   const point = (t, v, h = 0, push = 0, cap = 0, keep = null) => {
     let f = frames.get(t); if (!f) frames.set(t, f = at0(t)); if (cap) return mad(f.o, f.z, 0)
     const [a, b] = mouth(v % 1, t), l = Math.hypot(a, b) || 1, wl = typeof wall === 'function' ? wall(t, v) : wall, rel = swell(t, v % 1, f.th); if (keep) keep.push(rel)
-    let k = 1 + rel * (1 - h * 0.8) / l - wl * h / l, A = a * k, B = b * k, C = push * wl; if (flare) { const e = flare(t, v % 1); A += e[0]; B += e[1]; C += e[2] }
+    let k = 1 + rel * (1 - h * (1 - through)) / l - wl * h / l, A = a * k, B = b * k, C = push * wl; if (flare) { const e = flare(t, v % 1); A += e[0]; B += e[1]; C += e[2] }
     const s = f.s; return [f.o[0] + (f.x[0] * A + f.y[0] * B + f.z[0] * C) * s, f.o[1] + (f.x[1] * A + f.y[1] * B + f.z[1] * C) * s, f.o[2] + (f.x[2] * A + f.y[2] * B + f.z[2] * C) * s]
   }
-  const S = grid(rows.map((_, j) => j), V, (u, v, j) => { const r = rows[j]; if (r.cap) { X.push(0); return point(r.t, v, r.h, 0, 1) } return point(r.t, v, r.h, r.push ?? 0, 0, X) }, { loop: true, q: (u, v, j) => [rows[j].t, v, rows[j].w], closeStart: true, closeEnd: true, flip: !o.flip })
+  const S = grid(rows.map((_, j) => j), V, (u, v, j) => { const r = rows[j]; if (r.cap) { X.push(0); return point(r.t, v, r.h, 0, 1) } return point(r.t, v, r.h, r.push ?? 0, 0, X) }, { loop: true, q: (u, v, j) => [rows[j].t, v, rows[j].w], closeStart: true, closeEnd: !o.single, flip: !o.flip })
   S.X = X
   S.at = (t, v) => { const e = 1e-3, p = point(t, v), n = norm(cross(sub(point(t, v + e), point(t, v - e + 1)), sub(point(Math.min(1, t + e), v), point(t - e, v)))), f = frames.get(t); return { p, n: o.flip ? mul(n, -1) : n, s: f.s, z: f.z, x: f.x, y: f.y, o: f.o, th: f.th } }
   S.frame = at0; return S
@@ -178,6 +178,6 @@ export const growth = (t, k = 60, seed = 0) => { const a = fbm(t * k + seed, 3.1
 /** Mother-of-pearl: the colour of a film whose thickness wanders, over a pale ground. k 0 porcelain .. 1 rainbow. */
 export function nacreOf(ctx, k = ctx.g.nacre ?? 0.7) {
   const { pal } = ctx, pale = blend(pal.tip, [0.93, 0.9, 0.87], 0.55), a = blend(pale, tune(pal.glow, 0.02, 0.9), 0.42 * k), b = blend(pale, tune(pal.glow2, 0.02, 0.95), 0.44 * k), c = blend(pale, tune(pal.disc, 0.06, 1.1), 0.4 * k)
-  return (p, s = 1, extra = 0) => { const f = (fbm(p[0] * 5 / s, p[1] * 5 / s, p[2] * 5 / s, 2) * 2.2 + extra + 9) % 1, g = f * 3, i = Math.floor(g), h = smooth(0, 1, g - i), S = [a, b, c]; return [0, 1, 2].map(j => mix(S[i % 3][j], S[(i + 1) % 3][j], h)) }
+  return (p, s = 1, extra = 0) => { const f = (fbm(p[0] * 3.4 / s, p[1] * 3.4 / s, p[2] * 3.4 / s, 2) * 1.7 + extra + 9) % 1, g = f * 3, i = Math.floor(g), h = smooth(0, 1, g - i), S = [a, b, c]; return [0, 1, 2].map(j => mix(S[i % 3][j], S[(i + 1) % 3][j], h)) }
 }
 export { add, blend, clamp, cross, dot, fbm, len, mad, mix, mul, N0, noise, norm, rotate, smooth, sub, TAU, tune }

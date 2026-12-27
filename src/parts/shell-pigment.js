@@ -40,24 +40,22 @@ export function fronts(rng, { long = 8, speed = 0.8, calm = 0.12, line = 0.02, t
 }
 
 /**
- * Tents: a place goes quiet, the quiet spreads both ways, then all of it is switched on again at once. Two signed fields: `white` inside
- * a tent, `line` on its dark outline. Later tents cover earlier ones, as scales do. size: lip shares, smallest and largest.
+ * Tents: a place goes quiet, the quiet spreads both ways, then all of it is switched on again at once. One signed field, above 0 inside a
+ * tent; its dark outline is where the field lies between -edge and 0. Later tents cover earlier ones, as scales do. size: lip shares,
+ * smallest and largest. bands(v): where along the lip they start, 0..1.
  */
-export function tents(rng, { long = 8, speed = 0.62, size = [0.03, 0.2], fill = 1, line = 0.009, skew = 0.3, bands = null } = {}) {
-  const nt = Math.min(1700, Math.round(long * NV)), W = new Float32Array(nt * NV).fill(-0.1), L = new Float32Array(nt * NV).fill(-0.1), n = Math.round(fill * long * 3.6 / (size[0] + size[1]) ** 1.1), list = [], z = rng.range(0, 99)
-  for (let k = 0; k < n; k++) { const v = rng.next(); if (bands && !rng.chance(clamp(bands(v)))) continue; list.push({ t: rng.range(-0.1, long), v, r: mix(size[0], size[1], rng.next() ** 2.4), a: 1 + rng.range(-skew, skew), b: 1 + rng.range(-skew, skew), z: rng.range(0, 99) }) }
+export function tents(rng, { long = 3, speed = 0.62, size = [0.03, 0.2], fill = 1, edge = 0.012, skew = 0.3, bands = null } = {}) {
+  const M = 260, nt = Math.min(1700, Math.round(long * M)), W = new Float32Array(nt * M).fill(-0.05), n = Math.round(fill * long / (size[0] * size[0] + size[1] * size[1])), list = [], z = rng.range(0, 99)
+  for (let k = 0; k < n; k++) { const v = rng.next(); if (bands && !rng.chance(clamp(bands(v)))) continue; list.push({ t: rng.range(-0.1, long), v, r: mix(size[0], size[1], rng.next() ** 2), a: 1 + rng.range(-skew, skew), b: 1 + rng.range(-skew, skew), z: rng.range(0, 99) }) }
   list.sort((a, b) => a.t - b.t)
   for (const q of list) {
-    const tall = q.r / speed, i0 = Math.max(0, Math.floor((q.t - 0.03) / long * nt)), i1 = Math.min(nt - 1, Math.ceil((q.t + tall + 0.05) / long * nt))
+    const tall = q.r / speed, i0 = Math.max(0, Math.floor((q.t - 0.04) / long * nt)), i1 = Math.min(nt - 1, Math.ceil((q.t + tall * 1.2 + 0.05) / long * nt))
     for (let i = i0; i <= i1; i++) {
-      const T = i / nt * long - q.t, open = T * speed * (1 + 0.22 * noise(T * 9, q.z, z)), j0 = Math.max(0, Math.floor((q.v - open * 1.4 - 0.03) * NV)), j1 = Math.min(NV - 1, Math.ceil((q.v + open * 1.4 + 0.03) * NV))
-      for (let j = j0; j <= j1; j++) {
-        const x = j / (NV - 1) - q.v, side = open * (x < 0 ? q.a : q.b) - Math.abs(x), end = (tall * (1 + 0.16 * noise(x * 24, q.z, 3)) - T) * 0.9, s = Math.min(side * 0.75, end), a = i * NV + j
-        if (s > -line) { W[a] = s - line; L[a] = line - Math.abs(s) }
-      }
+      const T = i / nt * long - q.t, open = T * speed * (1 + 0.22 * noise(T * 9, q.z, z)), j0 = Math.max(0, Math.floor((q.v - Math.abs(open) * 1.4 - 0.05) * M)), j1 = Math.min(M - 1, Math.ceil((q.v + Math.abs(open) * 1.4 + 0.05) * M))
+      for (let j = j0; j <= j1; j++) { const x = j / (M - 1) - q.v, side = open * (x < 0 ? q.a : q.b) - Math.abs(x), end = (tall * (1 + 0.16 * noise(x * 24, q.z, 3)) - T) * 0.9, s = Math.min(side * 0.8, end), a = i * M + j; if (s > -edge * 1.2 || s > W[a]) W[a] = s }
     }
   }
-  return { white: field(nt, NV, W), line: field(nt, NV, L) }
+  return field(nt, M, W)
 }
 
 /** Lines that all turn together: zigzags with uneven teeth. n lines across the lip, teeth along it, sharp 0 waves .. 1 zigzags. */
@@ -78,10 +76,11 @@ export function cords(rng, { long = 8, n = 9, width = 0.4, dash = 0.5, beat = 3 
   return (t, v) => { const T = t * long, y = v * n + 0.35 * noise(T * 0.9, v * 3, z), i = Math.floor(y), f = Math.abs(y - i - 0.5), w = width * w0[i + 1 < 0 ? 0 : (i + 1) % w0.length] * 0.5, on = dash ? noise(T * beat + ph[Math.max(0, i + 1) % ph.length], i * 5.1, z) * 0.5 + 0.55 - dash * 0.62 : 1; return Math.min(w - f, on * 0.7) / n }
 }
 
-/** Lace: pale pools of every size in a net of colour, as a cowrie's coats leave them. For a surface: field(x, y) in any units, scale pools a unit. */
+/** Lace: pale round pools of every size, crowding but never quite touching, as a cowrie's coats leave them. Above 0 is the net between them; field(x, y) in any units, scale: pools a unit. */
 export function lace(rng, { scale = 9, net = 0.12, uneven = 0.5 } = {}) {
   const z = rng.range(0, 99)
-  return (x, y) => { const k = scale * (1 + uneven * 0.0), wx = x * k + 0.55 * noise(x * k * 0.5, y * k * 0.5, z), wy = y * k + 0.55 * noise(x * k * 0.5 + 31, y * k * 0.5, z), [a, b] = cells(wx, wy, z + 0.5), big = 0.5 + 0.5 * noise(x * k * 0.28, y * k * 0.28, z + 4); return ((net * (0.5 + 1.6 * uneven * big)) - (b - a) * 0.5 + 0.1 * noise(wx * 3, wy * 3, z)) / scale }
+  const pools = (x, y, k, s) => { x = x * k + 0.3 * noise(x * k * 0.7, y * k * 0.7, s); y = y * k + 0.3 * noise(x * k * 0.7 + 31, y * k * 0.7, s); const i = Math.floor(x), j = Math.floor(y); let d = 9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const h = q => noise((i + a) * 7.31 + q, (j + b) * 5.17 + 0.5, s) * 0.5 + 0.5, r = 0.14 + 0.36 * h(3.3) ** (1 + uneven), px = i + a + 0.5 + (h(0.4) - 0.5) * 0.9, py = j + b + 0.5 + (h(9.1) - 0.5) * 0.9; d = Math.min(d, (Math.hypot(x - px, y - py) - r) / k) } return d }
+  return (x, y) => { const a = pools(x, y, scale, z), b = pools(x, y, scale * 2.3, z + 20), c = Math.min(a, Math.max(b, net / scale - a)); return c }
 }
 /** Drops: round spots of mixed size, none on a line. */
 export function drops(rng, { scale = 10, size = 0.3, uneven = 0.6 } = {}) {
