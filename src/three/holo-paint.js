@@ -86,7 +86,7 @@ export const PAINT = {
   },
 
   // -- seen through
-  film(S, { edge, core }) { const d = S.detail(6, float(0)); add(S, S.color.mul(pow(S.rim.max(1e-4), 2.2)).mul(edge)); add(S, S.color.mul(0.03).add(S.color.mul(pow(d.z.max(1e-4), 5)).mul(0.25))); add(S, mix(S.color, vec3(1), 0.4).mul(smoothstep(0.86, 1, S.facing)).mul(S.stem).mul(core)) },
+  film(S, { edge, core }) { const d = S.detail(6, float(0)); add(S, S.color.mul(pow(S.rim.max(1e-4), 2.2)).mul(edge)); add(S, S.color.mul(0.03).add(S.color.mul(pow(d.z.max(1e-4), 5)).mul(0.25))); add(S, mix(S.color, vec3(1), 0.4).mul(smoothstep(0.94, 1, S.facing)).mul(S.stem).mul(core)) },
   sap(S, { gain }) { const p = fract(S.path.mul(1.6).sub(S.T.mul(0.22))), k = pow(p, 9).add(0.05), thread = smoothstep(0.93, 1, S.facing).mul(S.stem).add(pow(S.detail(6, float(0)).z.max(1e-4), 6).mul(0.6)); add(S, S.accent.mul(k).mul(thread).mul(gain)) },
   heart(S, { gain }) { const c = S.heart.sub(S.eye), d = c.sub(S.ray.mul(dot(c, S.ray))).length().div(S.height), t = fract(S.T.mul(0.85)), beat = exp(t.mul(-6)).add(exp(abs(t.sub(0.24)).mul(-14)).mul(0.6)).mul(0.35), r = beat.mul(0.02).add(0.05); add(S, S.accent.mul(exp(d.mul(d).div(r.mul(r)).negate()).mul(beat.mul(0.7).add(0.7)).add(smoothstep(0.006, 0, abs(d.sub(r.mul(1.7)))).mul(0.25))).mul(gain).mul(0.45)) },
 

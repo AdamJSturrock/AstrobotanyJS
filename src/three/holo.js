@@ -156,16 +156,16 @@ function moved(own, look, layer, S) {
 }
 /** A few pixels outward (hull) or sideways (shift) on the screen, whatever the distance. */
 const nudged = (layer, look) => Fn(() => {
-  const at = modelViewMatrix.mul(vec4(positionLocal, 1)).toVar(), p = cameraProjectionMatrix.mul(at).toVar(), px = dpr.mul(2).div(screenSize), wide = layer.hull ?? layer.line
+  const at = modelViewMatrix.mul(vec4(positionLocal, 1)).toVar(), p = cameraProjectionMatrix.mul(at).toVar(), px = dpr.mul(2).div(screenSize), tall = num('height', 1).mul(modelScale.y.abs()).mul(cameraProjectionMatrix.element(1).y).mul(screenSize.y).div(at.z.abs().mul(2).mul(dpr)), wide = float(layer.hull ?? layer.line ?? 0).mul(smoothstep(20, 420, tall).mul(0.72).add(0.28)) // thinner on what is small
   // A line stands a little further away than its limb, so the limb covers it but the leaves behind do not.
   if (layer.line) { const q = cameraProjectionMatrix.mul(vec4(at.x, at.y, at.z.sub(num('big', 1).mul(modelScale.y.abs()).mul(0.012)), 1)); p.assign(vec4(p.xy.div(p.w).mul(q.w), q.z, q.w)) }
-  if (wide) { const n = cameraProjectionMatrix.mul(vec4(transformNormalToView(normalLocal), 0)).xy, d = n.div(n.length().max(1e-5)); p.xy.addAssign(d.mul(px).mul(wide).mul(p.w)) }
+  if (layer.hull || layer.line) { const n = cameraProjectionMatrix.mul(vec4(transformNormalToView(normalLocal), 0)).xy, d = n.div(n.length().max(1e-5)); p.xy.addAssign(d.mul(px).mul(wide).mul(p.w)) }
   if (layer.shift) p.x.addAssign(px.x.mul(layer.shift).mul(num('burst').mul(look.glitch * 2).add(1)).mul(p.w)); return p
 })()
 /** Points: squares turned to the eye, a few pixels wide, thinning out as the plant gets small so they never clot. */
 const spots = (S, look) => Fn(() => {
   const at = modelViewMatrix.mul(vec4(positionLocal, 1)).toVar(), p = cameraProjectionMatrix.mul(at).toVar(), h = attribute('holo', 'vec4'), unit = at.z.abs().mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)).div(modelScale.y.abs().max(1e-6)), tall = S.height.div(unit.mul(dpr))
-  const mid = modelViewMatrix.mul(vec4(0, S.height.mul(0.5), 0, 1)).z, near = at.z.sub(mid).div(S.big.mul(modelScale.y.abs())).mul(1.1).add(0.5).clamp(0, 1), few = smoothstep(40, 420, tall), size = h.z.mul(look.paint[0][1].px).mul(near.mul(0.7).add(0.6)).mul(few.mul(0.6).add(0.4)).mul(smoothstep(500, 2600, tall).mul(1.2).add(1)).mul(dpr)
+  const mid = modelViewMatrix.mul(vec4(0, S.height.mul(0.5), 0, 1)).z, near = at.z.sub(mid).div(S.big.mul(modelScale.y.abs())).mul(1.7).add(0.45).clamp(0, 1), few = smoothstep(40, 420, tall), size = h.z.mul(look.paint[0][1].px).mul(near.mul(0.7).add(0.6)).mul(few.mul(0.6).add(0.4)).mul(smoothstep(500, 2600, tall).mul(1.2).add(1)).mul(dpr)
   varyingProperty('float', 'vSpot').assign(size); varyingProperty('float', 'vCrowd').assign(few.mul(0.65).add(0.35)); varyingProperty('float', 'vNear').assign(near); p.xy.addAssign(h.xy.mul(size).div(screenSize).mul(p.w)); return p
 })()
 

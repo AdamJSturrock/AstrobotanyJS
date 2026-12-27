@@ -42,7 +42,7 @@ export const LOOKS = [
   }),
   L('xray', 'X-ray', 'Sap paths, bones of light and a beating heart, seen right through', {
     color: '#a9d4ff', accent: '#ff5a4d', deep: '#0a1a33', layers: [{ face: 1 }], cover: 0.1, enter: 'grow',
-    paint: [['film', { edge: 0.75, core: 0.75 }], ['sap', { gain: 1.9 }], ['heart', { gain: 3.4 }]], flat: { rim: 0.9, fill: 0.08, alpha: 0.3 },
+    paint: [['film', { edge: 0.62, core: 0.6 }], ['sap', { gain: 1.9 }], ['heart', { gain: 3.4 }]], flat: { rim: 0.9, fill: 0.08, alpha: 0.3 },
   }),
   L('blueprint', 'Blueprint', 'A drawing of itself, measured and labelled', {
     color: '#eaf4ff', accent: '#ffd166', deep: '#0b3390', emit: 0.25, layers: [{ depth: 1 }, { face: 1 }, { line: 1.3 }], cover: 0.86, enter: 'rise', own: true, base: { grid: 1 }, callouts: true,
@@ -101,7 +101,7 @@ export const LOOKS = [
     paint: [['form', { low: 0.03, high: 0.2 }], ['mesh', { px: 15, gain: 0.7 }], ['rim', { power: 2.4, gain: 0.8 }], ['plane', { gain: 2.2 }]],
   }),
   L('solid', 'Solid light', 'Light gone hard: white inside, colour where it ends', {
-    color: '#ff5fb0', accent: '#fff6fb', deep: '#6a1bff', emit: 0.55, layers: [{ hull: 5, soft: 1 }, { depth: 1 }, { face: 1 }], cover: 0.98, enter: 'grow', base: { ring: 1 },
+    color: '#ff5fb0', accent: '#fff6fb', deep: '#6a1bff', emit: 0.55, layers: [{ hull: 3.6, soft: 1 }, { depth: 1 }, { face: 1 }], cover: 0.98, enter: 'grow', base: { ring: 1 },
     paint: [['core', { white: 0.8 }]], flat: { rim: 0.2, fill: 1, alpha: 1 },
   }),
   L('dark', 'Dark hologram', 'Made of shadow, for bright places: it takes light away', {
