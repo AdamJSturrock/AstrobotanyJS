@@ -52,6 +52,9 @@ test('kin trees, epibionts, plants in plants, fruit of every kind, shaped stems 
   for (let k = 0; k <= whole.FRUIT_KINDS.length; k++) await same({ family: ids[k * 7], seed: 5, genes: { fruit: 0.9, fruitKind: k } })
   for (const id of ['parasol', 'weeper', 'tidekelp', 'whip', ...ids.slice(0, 6)].filter(id => whole.FAMILIES.has(id))) await same({ family: id, seed: 8, genes: { facets: 0.7, angles: 0.6, phyllo: 3, turing: 0.8, holeCount: 1 } })
 })
+test('second editions come from their own files, and the page has their dials', async () => {
+  for (const [i, id] of [...whole.REMADE.keys()].entries()) if (i % 6 === 0) { await same({ family: id, seed: 5, edition: 2 }, 0.1); const g = { family: id, seed: 9, edition: 2 }; assert.deepEqual(JSON.parse(JSON.stringify(page.resolve(g))), JSON.parse(JSON.stringify(whole.resolve(g)))) }
+})
 test('two files that give one name to different things: the same one wins', async () => {
   assert.ok(Object.keys(split.losers).length)
   for (const lost of Object.values(split.losers).flat()) { const [k, n] = lost; if (k === 'FAMILIES') await same({ family: n, seed: 2 }); else await same({ family: 'netwood', seed: 2, [{ FORMS: 'form', STEMS: 'stem', ORGANS: 'tip', COVERS: 'cover', GROWTHS: 'growth', ROOTS: 'roots' }[k]]: n }) }
