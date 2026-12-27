@@ -16,7 +16,8 @@ function holes(e) {
     for (let k = 0; k < 48; k++) {
       const r = Math.sqrt((k + 0.5) / 48) * 0.6 * c.radius, a = k * 2.4, tilt = (k % 4) * 0.2, b = k * 1.7, d = unit([0, 1, 2].map(i => -(n[i] * Math.cos(tilt) + (u[i] * Math.cos(b) + w[i] * Math.sin(b)) * Math.sin(tilt)))), o = [0, 1, 2].map(i => c.centre[i] + (u[i] * Math.cos(a) + w[i] * Math.sin(a)) * r - d[i] * c.radius * 1.2); let best = c.radius * 2.4, face = 0
       for (const t of T) { const A = I[t] * 3, B = I[t + 1] * 3, C = I[t + 2] * 3, e1 = [P[B] - P[A], P[B + 1] - P[A + 1], P[B + 2] - P[A + 2]], e2 = [P[C] - P[A], P[C + 1] - P[A + 1], P[C + 2] - P[A + 2]], q = cross(d, e2), det = dot(e1, q); if (Math.abs(det) < 1e-20) continue; const s = [o[0] - P[A], o[1] - P[A + 1], o[2] - P[A + 2]], x = dot(s, q) / det; if (x < 0 || x > 1) continue; const y = cross(s, e1), v = dot(d, y) / det; if (v < 0 || x + v > 1) continue; const z = dot(e2, y) / det; if (z > 0 && z < best) { best = z; face = Math.sign(det) } }
-      if (face) { all++; if (face < 0) bad++ }
+      // A hole shows the inside of the stem: a back, under the cut.
+      if (face) { all++; if (face < 0 && dot([0, 1, 2].map(i => o[i] + d[i] * best - c.centre[i]), n) < 0) bad++ }
     }
   }
   return all ? bad / all : 0
@@ -27,7 +28,8 @@ test(`sawn through, ${sample.length} families stay whole: no holes, nothing floa
   for (const family of sample) {
     const d = grow({ family, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue
     sound(e, family); if (e.saw.cuts.length) cut++
-    if (holes(e) > 0.05) open.push(family)
+    // Looked at on the stump alone: beside a felled top, a ray can start inside the top.
+    const gap = holes(sawPlant(d, { share: 0.4, angle: 0.25, detail: 0.2 })); if (gap > 0.05) open.push(`${family} ${gap.toFixed(2)}`)
     if (rootless(d.genome.genes) || d.min[1] > d.height * 0.02) continue
     // Measured against the whole plant's height, as before the cut. A leaf's own small gap to its twig is not the saw's doing.
     if (e.min[1] < d.min[1] - d.height * 0.005) sunk.push(`${family} ${(e.min[1] - d.min[1]).toFixed(3)}`)

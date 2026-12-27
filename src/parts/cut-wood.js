@@ -68,7 +68,7 @@ export function anatomy(genome, { wood = null, heart = null } = {}) {
       let k = 0; while (k < years - 1 && t > edge[k + 1]) k++; const f = clamp((t - edge[k]) / (edge[k + 1] - edge[k])), m = might[k], ray = pow(0.5 + 0.5 * sin(turn * 22 + noise(x * 2, y * 2, o.own) * 3), 8)
       lift = 0.05 * m * (smooth(0, 0.7, f) - 1.5 * smooth(0.78, 0.95, f)) + 0.006 * ray; tone = 0.95 - 0.8 * smooth(0.25, 0.85, f) - 0.14 * ray * (1 - f); lit = bump(f, 0.93, 0.085) * (k % 3 === 1 ? 0.95 : 0.45 * m) ; ao = 1 - 0.55 * smooth(0.78, 0.96, f); phase = k / years; col2 = k % 3 === 0 ? 0.8 * smooth(0.2, 0.7, f) : 0.12
     } else if (o.wood === 'comb') {
-      const [wall, id, d] = comb(x * 0.98, y * 0.98), open = smooth(0.1, 0.34, wall), rnd = fract(id * 0.618 + o.own), on = rnd < 0.34 ? 1 : 0; phase = rnd
+      const [wall, id, d] = comb(x * 0.98, y * 0.98), open = smooth(0.1, 0.34, wall), rnd = fract(sin(id * 12.9898 + o.own) * 43758.5453), on = rnd < 0.3 ? 1 : 0; phase = rnd
       if (domes) { lift = 0.055 * sqrt(max(0, 1 - (d / 0.62) ** 2)) - 0.02; tone = 0.25 + 0.75 * smooth(0.6, 0.1, d); lit = on ? 0.75 * smooth(0.5, 0.05, d) : 0.4 * smooth(0.16, 0.02, wall); soft = 0.7; gloss = 0.75; ao = 0.55 + 0.45 * open }
       else { lift = 0.03 * (1 - smooth(0.02, 0.16, wall)) - open * (0.07 + 0.05 * rnd); tone = 1 - 0.85 * open; lit = open * (on ? 0.95 : 0.12) * smooth(0.7, 0.05, d); ao = 1 - 0.6 * open; col2 = on ? 0 : open * 0.55 }
     } else if (o.wood === 'maze') {
