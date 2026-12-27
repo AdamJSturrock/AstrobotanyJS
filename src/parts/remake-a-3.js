@@ -1,12 +1,10 @@
 // Second editions: mortars that fire spores, a bulb of pearl sheaths under a mist, a truffle split open, a cloud of spores in torn glass.
-import { abs, add, ball, blade, blend, blend3, clamp, cos, cross, curve, dim, exp, fbm, flat, floor, frame, frames, FRONT, fuzz, GOLDEN, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ramp, ROLE, rotate, round, shades, sheet, sin, smooth, sqrt, stand, sub, surface, TAU, vine } from './remake-a-kit.js'
+import { abs, add, ball, blade, blend, blend3, clamp, cos, cross, curve, dim, exp, fbm, flat, floor, frame, frames, FRONT, fuzz, GOLDEN, grains, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ramp, ROLE, rotate, round, shades, sheet, sin, smooth, sqrt, stand, sub, surface, TAU, vine } from './remake-a-kit.js'
 import { cells } from '../core/noise.js'
 import { chain, flesh, lump } from './goo-body.js'
 
 const UP = [0, 1, 0], ACROSS = [FRONT[2], 0, -FRONT[0]], jitter = (q, k) => [q.range(-k, k), q.range(-k, k), q.range(-k, k)]
-/** A spray of tiny lit grains: each a little eight-sided stone, cheap by the thousand. at(i) -> { p, r, c, light, glow, bind, flex, along, phase } */
-const V8 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], T8 = [[2, 4, 0], [2, 0, 5], [2, 5, 1], [2, 1, 4], [3, 0, 4], [3, 5, 0], [3, 1, 5], [3, 4, 1]]
-export function grains(ctx, m, n, at, { role = ROLE.SPORE, soft = 0.9 } = {}) { const from = m.n; m.thin(false); for (let i = 0; i < n; i++) { const q = at(i); if (!q) continue; stand(m, q.root ?? q.p, UP, q.bind ?? [0, 0.3]); m.flex(q.flex ?? 0, q.along ?? 1, q.phase ?? 0).skin(soft, 0.6).ink(q.c, 1).glow(q.glow ?? q.c, (q.light ?? 0) * ctx.lit); const b = V8.map(v => m.v(q.p[0] + v[0] * q.r, q.p[1] + v[1] * q.r, q.p[2] + v[2] * q.r, ...v)); for (const t of T8) m.tri(b[t[0]], b[t[1]], b[t[2]]) } m.at(); m.markRole(from, role) }
+export { grains }
 
 export function sporecannon(ctx, m) {
   const { pal, g, rng, height: H } = ctx, n = round(g.barrels), hide = shades(blend(pal.stem, pal.base, 0.3), 0.18, 0.5, 1.35), rib = shades(blend(pal.top, pal.disc, 0.4), 0.4, 0.78, 1.3), glow = hue(pal.glow, 0.78, 1.4), hot = hue(pal.glow2, 0.84, 1.25), lipC = shades(pal.disc, 0.5, 0.88, 1.3), o = rng.range(0, 9), s = rng.sign(), barrels = []

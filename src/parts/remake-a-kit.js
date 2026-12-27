@@ -72,3 +72,6 @@ export function vine(ctx, m, pts, r, { ink, light = 0, glow, sides = 6, bind = [
   m.at(); if (role !== undefined) m.markRole(from, role); return F
 }
 export { surface, tube, frames, curve, cross, dot, frame, GOLDEN, rotate, ROLE, sub, ramp }
+/** A spray of tiny lit grains: each a little eight-sided stone, cheap by the thousand. at(i) -> { p, r, c, light, glow, bind, flex, along, phase } */
+const V8 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], T8 = [[2, 4, 0], [2, 0, 5], [2, 5, 1], [2, 1, 4], [3, 0, 4], [3, 5, 0], [3, 1, 5], [3, 4, 1]]
+export function grains(ctx, m, n, at, { role = R.SPORE, soft = 0.9 } = {}) { const from = m.n; m.thin(false); for (let i = 0; i < n; i++) { const q = at(i); if (!q) continue; stand(m, q.root ?? q.p, [0, 1, 0], q.bind ?? [0, 0.3]); m.flex(q.flex ?? 0, q.along ?? 1, q.phase ?? 0).skin(soft, 0.6).ink(q.c, 1).glow(q.glow ?? q.c, (q.light ?? 0) * ctx.lit); const b = V8.map(v => m.v(q.p[0] + v[0] * q.r, q.p[1] + v[1] * q.r, q.p[2] + v[2] * q.r, ...v)); for (const t of T8) m.tri(b[t[0]], b[t[1]], b[t[2]]) } m.at(); m.markRole(from, role) }
