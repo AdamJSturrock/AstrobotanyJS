@@ -69,7 +69,7 @@ function bender(F, P, L0) {
 }
 
 /** Colour of a spot by what lies there. look: linear colours { a, b, vein, edge, under, glow, young }. */
-const LEVELS = [{ mids: 3, rows: 5, sides: true, tol: 0.0014, node: 1 }, { mids: 1, rows: 2, sides: false, tol: 0.012, node: 2 }, { mids: 0, rows: 0, sides: false, tol: 0.045, node: 5 }]
+const LEVELS = [{ mids: 3, rows: 5, sides: true, tol: 0.0014, node: 1 }, { mids: 0, rows: 1, sides: false, tol: 0.016, node: 4 }, { mids: 0, rows: 0, sides: false, tol: 0.055, node: 99 }]
 
 export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, curlUp = 0 } = {}) {
   const P = pattern(spec.outline ?? 'egg', spec.bend), F0 = formOf(spec.form), F = { ...F0 }, out = new Print(), rnd = k => h1(variant * 17.3 + k * 3.71 + (spec.id?.length ?? 0))
@@ -78,25 +78,25 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   const S = SURFACES[spec.surface] ?? SURFACES.matte, V = { kind: 'feather', n: 7, raise: 1, ...(typeof spec.veins === 'string' ? { kind: spec.veins } : spec.veins) }, M = { kind: 'smooth', n: 12, depth: 0.05, ...(typeof spec.margin === 'string' ? { kind: spec.margin } : spec.margin) }, pat = { kind: 'plain', ...(typeof spec.pattern === 'string' ? { kind: spec.pattern } : spec.pattern) }, ins = spec.insets ?? null, fx = spec.effect ?? {}
   const bend = bender(F, P), Q = LEVELS[min(level, 2)], thick = clamp((spec.thick ?? 0.05) + (S.fat ? 0.35 : 0)) * 0.16
   if (level >= 3) return kite(P, out, bend, spec, look, S, fx)
-  const facet = !!(F.facet || S.facet), shell = level === 0 ? thick > 0.004 : level === 1 && thick > 0.03, parallel = V.kind === 'parallel', veined = !parallel && V.kind !== 'none', wrap = P.wrap
+  const facet = !!(F.facet || S.facet), shell = level === 0 ? thick > 0.004 : level === 1 && thick > 0.075, parallel = V.kind === 'parallel', veined = !parallel && V.kind !== 'none', wrap = P.wrap
   // ---- columns
-  const pitch = 1 / (2 * max(1, V.n * (level === 2 ? 0.6 : 1))), marks = []; for (let k = 0; k < P.K; k++) if (P.mark[k] === 2) marks.push(P.s[k])
+  const pitch = 1 / (2 * max(1, level === 2 ? 1 : level ? min(V.n * 0.65, 8) : V.n)), marks = []; for (let k = 0; k < P.K; k++) if (P.mark[k] === 2) marks.push(P.s[k])
   const stops = [0, ...marks.filter(s => s > 0.004 && s < 0.996), 1], veins = []
   for (let i = 0; i < stops.length - 1; i++) { const a = stops[i], b = stops[i + 1], n = max(1, round((b - a) / pitch)); for (let k = 0; k < n; k++) veins.push(a + (b - a) * k / n) } veins.push(1)
   const cols = [], put = (s, cell, q, v, side = 0, off = 0) => cols.push({ s, cell, q, v, side, off }), nCells = veins.length - 1, dv = 0.007 * (V.wide ?? 1) / P.length, keep = simple(P, Q.tol), teeth = MARGINS[M.kind], crisp = Q.sides || pat.kind === 'stripe' || pat.kind === 'splash' || pat.kind === 'half'
-  const toothN = level > 1 || !teeth ? 0 : max(1, round(M.n * 2 / nCells))
+  const toothN = level > 1 || !teeth ? 0 : max(1, round((level ? min(M.n, 9) : M.n) * 2 / nCells))
   const fwd = s => { const a = station(P, max(0, s - 0.004)), b = station(P, min(1, s + 0.004)); return P.wrap ? true : (b.by - a.by) * 1 + 0.4 * ((b.bx - a.bx) * (a.bx > 0 ? -1 : 1)) >= 0 === true ? s < 0.5 || P.name === 'comb' ? true : true : false }
-  const supple = (F.helix || F.snake || F.wave || (F.twist ?? 0) > 2 || F.hook || abs(F.curl ?? 0) > 1 ? 0.011 : abs(F.arch ?? 0) > 0.6 || F.twist || F.cup ? 0.03 : 0.08) * (level === 0 ? 1 : level === 1 ? 2.6 : 6) // a blade that bends needs more columns along it
+  const supple = (F.helix || F.snake || F.wave || (F.twist ?? 0) > 2 || F.hook || abs(F.curl ?? 0) > 1 ? 0.011 : abs(F.arch ?? 0) > 0.6 || F.twist || F.cup ? 0.03 : 0.08) * (level === 0 ? 1 : level === 1 ? 3.4 : 12) // a blade that bends needs more columns along it
   for (let j = 0; j < nCells; j++) {
     const a = veins[j], b = veins[j + 1], w = b - a, d = min(dv, w * 0.14), vis = j === 0 && !wrap ? 0 : 1
     put(a, j, 0, vis); if (crisp) put(a + d, j, d / w, 0, 1)
-    const inner = []; const need = ins && level < 2 ? max(3, Q.mids) : F.puff || F.pleat ? max(Q.mids, 1) : Q.mids, band = ['edge', 'heart', 'zone'].includes(pat.kind), mids = max(need, V.kind === 'forked' && level < 2 ? 3 : 0, band ? (level ? 1 : 5) : 0, ins && !level ? 5 : 0, Math.ceil(w / supple) - 1), count = M.kind === 'frill' && level < 2 ? max(mids, level ? 3 : 7) : mids
+    const inner = []; const need = ins && level < 2 ? max(level ? 2 : 3, Q.mids) : (F.puff || F.pleat) && level < 2 ? max(Q.mids, 1) : Q.mids, band = ['edge', 'heart', 'zone'].includes(pat.kind), mids = max(need, V.kind === 'forked' && level < 2 ? 3 : 0, band ? (level ? level === 1 ? 1 : 0 : 5) : 0, ins && !level ? 5 : 0, Math.ceil(w / supple) - 1), count = M.kind === 'frill' && level < 2 ? max(mids, level ? 2 : 7) : mids
     for (let k = 1; k <= count; k++) inner.push([a + w * k / (count + 1), 0, k / (count + 1)])
     if (toothN) { const right = fwd((a + b) / 2) && (a + b) / 2 < 0.5 || P.wrap; for (let k = 0; k < toothN; k++) for (const [x, r] of teeth) { const q = (k + (right ? x : 1 - x)) / toothN, z = clamp(q, 0.012, 0.988); inner.push([a + w * z, r * (M.kind === 'torn' ? 0.5 + 0.8 * h1(j * 7 + k + x * 13 + variant) : 1), q, 1]) } }
     for (let k = 0; k < P.K; k++) if (keep[k] && P.s[k] > a + w * 0.06 && P.s[k] < b - w * 0.06) inner.push([P.s[k], null, (P.s[k] - a) / w, 2])
     inner.sort((x, y) => x[0] - y[0])
-    let last = a + (crisp ? d : 0); const gap = level ? 0.0022 : 0.0009
-    for (const e of inner) { if (e[0] - last < gap && !e[3]) continue; if (e[0] < last) continue; put(e[0], j, clamp((e[0] - a) / w), 0, 0, e[1]); last = e[0] }
+    let last = a + (crisp ? d : 0); const gap = level ? 0.004 : 0.0009
+    for (const e of inner) { if (e[0] - last < gap && e[3] !== 1) continue; if (e[0] < last) continue; put(e[0], j, clamp((e[0] - a) / w), 0, 0, e[1]); last = e[0] }
     if (crisp) put(b - d, j, 1 - d / w, 0, -1)
   }
   if (!wrap) put(1, nCells - 1, 1, 0)
@@ -111,15 +111,15 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   const te = c => clamp((pat.at ?? 0.62) + jag(c) * ragged * 0.55 * (pat.kind === 'heart' ? 1 : -1), 0.12, 0.93), te2 = c => clamp((pat.at ?? 0.5) + (pat.wide ?? 0.2) + jag({ ...c, s: c.s + 0.37 }) * ragged * 0.55, te(c) + 0.05, 0.95), e = level ? 0.012 : 0.006
   const ribW = (V.rib ?? 1) * 0.013, rows = [{ f: () => 0, rib: 1 }]
   if (level < 2) rows.push({ f: (c, l) => min(0.3, ribW / max(l, 0.02)), sh: 1 })
-  const n = max(Q.rows, F.cup || F.roll || F.cone || F.saddle || thick > 0.05 ? (level ? 3 : 6) : 0, ins ? (level ? 4 : 4 * max(2, ins.n ?? 2)) : 0, M.kind === 'frill' && level < 2 ? 5 : 0, F.terrace ? F.steps * 1 : 0, V.kind === 'river' || V.kind === 'arc' || V.kind === 'spiral' ? (level ? 3 : 7) : 0), rungs = V.kind === 'net' && level === 0 ? V.rungs ?? 5 : 0, lines = parallel && level < 2 ? V.n * (level ? 0.5 : 1) | 0 : 0
+  const n = level > 1 ? 0 : max(Q.rows, F.cup || F.roll || F.cone || F.saddle || thick > 0.05 ? (level ? 2 : 6) : 0, ins ? (level ? 3 : 4 * max(2, ins.n ?? 2)) : 0, M.kind === 'frill' && level < 2 ? (level ? 2 : 5) : 0, F.terrace ? F.steps * 1 : 0, V.kind === 'river' || V.kind === 'arc' || V.kind === 'spiral' ? (level ? 2 : 7) : 0), rungs = V.kind === 'net' && level === 0 ? V.rungs ?? 5 : 0, lines = parallel && level < 2 ? V.n * (level ? 0.5 : 1) | 0 : 0
   if (F.terrace && level < 2) for (let i = 1; i <= F.steps; i++) { const t = i / F.steps; rows.push({ f: () => t - 0.03, step: i - 1 }); if (i < F.steps) rows.push({ f: () => t + 0.012, step: i }) }
   else if (rungs) for (let i = 1; i <= rungs; i++) { const t = i / (rungs + 1) * 0.94; const lean = c => (h1(c.cell * 2.7 + i * 5.1 + seed) - 0.5) * 1.1 / (rungs + 1); for (const k of [-1, 0, 1]) rows.push({ f: c => t + k * 0.006 + lean(c) * sin(c.q * PI) + 0.028 * sin(c.q * TAU + i), rung: k ? 0 : 1, no: i }) }
   else if (lines) for (let i = 1; i <= lines; i++) { const t = i / (lines + 1); if (level) rows.push({ f: () => t, line: 1 }); else for (const k of [-1, 0, 1]) rows.push({ f: () => t + k * 0.022, line: k ? 0 : 1 }) }
   else if (V.kind === 'circuit' && level < 2) for (const t of [0.2, 0.32, 0.345, 0.55, 0.66, 0.685, 0.84]) rows.push({ f: () => t })
   else for (let i = 1; i <= n; i++) rows.push({ f: () => 0.06 + 0.88 * i / (n + 1) })
   if (['edge', 'heart', 'zone'].includes(pat.kind) && level < 3) { rows.push({ f: c => te(c) - e, band: 0, hard: 1 }, { f: c => te(c) + e, band: 1, hard: 1 }); if (pat.kind === 'zone') rows.push({ f: c => te2(c) - e, band: 1, hard: 1 }, { f: c => te2(c) + e, band: 2, hard: 1 }) }
-  const line = (spec.line ?? (M.kind === 'smooth' ? 0.6 : 1)) * (level > 1 ? 0 : 1); if (line) rows.push({ f: (c, l) => 1 - min(0.12, 0.016 * line / max(l, 0.04)) - e, edge: 0 }, { f: (c, l) => 1 - min(0.12, 0.016 * line / max(l, 0.04)), edge: 1 })
-  if (thick > 0.05) rows.push({ f: () => 0.975 }); if (M.kind === 'frill' && level < 2) rows.push({ f: () => 0.9 })
+  const line = level > 1 || (level && !(spec.line > 1 || fx.edge > 0.25)) ? 0 : spec.line ?? (M.kind === 'smooth' ? 0.6 : 1); if (line) rows.push({ f: (c, l) => 1 - min(0.12, 0.016 * line / max(l, 0.04)) - e, edge: 0 }, { f: (c, l) => 1 - min(0.12, 0.016 * line / max(l, 0.04)), edge: 1 })
+  if (thick > 0.05) rows.push({ f: () => 0.975 }); if (M.kind === 'frill' && !level) rows.push({ f: () => 0.9 })
   rows.push({ f: () => 1, rim: 1, edge: line ? 1 : 0 }); rows.sort((a, b) => a.f({ q: 0.5, cell: 0, s: 0.3, v: 0 }, 0.3) - b.f({ q: 0.5, cell: 0, s: 0.3, v: 0 }, 0.3))
   if (P.hole) { rows.shift(); if (rows[0]?.sh) rows.shift(); rows.unshift({ f: () => 0, hole: 1, edge: line ? 1 : 0 }) }
   // ---- veins bend between rib and margin; at both ends the columns stay where the outline put them
@@ -179,7 +179,7 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
     const found = [], start = cols.map((c, i) => i).filter(i => cols[i].q === 0), many = ins.n ?? 2, r0 = rows.findIndex(r => !r.rib && !r.sh && !r.hole), r1 = rows.findIndex((r, j) => j > r0 && (r.edge !== undefined || r.rim)) - 1
     for (let j = 0; j < start.length; j++) {
       if ((j === 0 || j === start.length - 1) && !wrap) continue
-      const ca = start[j] + (crisp ? 1 : 0), cb = (start[j + 1] ?? nC) - (crisp ? 1 : 0), L = local[start[j]].l; if (cb - ca < 3 || L < (ins.least ?? 0.09)) continue
+      const ca = start[j] + (crisp ? 1 : 0), cb = (start[j + 1] ?? nC) - (crisp ? 1 : 0), L = local[start[j]].l; if (cb - ca < (level ? 2 : 3) || L < (ins.least ?? 0.09)) continue
       const m = min(many, max(1, floor((r1 - r0) / 2)))
       for (let k = 0; k < m; k++) {
         if (h1(j * 9.7 + k * 3.1 + variant * 5) > (ins.share ?? 1)) continue

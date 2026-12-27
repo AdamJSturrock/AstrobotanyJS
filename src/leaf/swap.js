@@ -8,11 +8,11 @@ import { wantedLeaf } from './match.js'
 const STRIDE = { pos: 3, nor: 3, ink: 4, glow: 4, skin: 4, bind: 4, root: 7, hyp: 5 }
 
 /** Leaves of a body: [{ verts, base, y, z, size, wide, bind, sway, along, phase }]. roles: what finish() made of every vertex. */
-export function findLeaves(m, roles) {
+export function findLeaves(m, roles, wanted = r => r === ROLE.LEAF) {
   const n = m.n, up = new Int32Array(n).map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, P = m.posA, R = m.rootA, B = m.bindA, S = m.skinA, used = new Uint8Array(n)
-  const lists = [m.veil, m.solid, m.clear]; for (const L of lists) for (let t = 0; t < L.length; t += 3) { const a = L[t], b = L[t + 1], c = L[t + 2]; if (roles[a] !== ROLE.LEAF) continue; used[a] = used[b] = used[c] = 1; const r = find(a); up[find(b)] = r; up[find(c)] = r }
-  const comps = new Map(); for (let i = 0; i < n; i++) if (used[i]) { const r = find(i); let c = comps.get(r); if (!c) comps.set(r, c = { verts: [], n: [0, 0, 0] }); c.verts.push(i) }
-  for (const L of lists) for (let t = 0; t < L.length; t += 3) { const a = L[t], b = L[t + 1], c = L[t + 2]; if (!used[a]) continue; const p = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], A = p(a), k = comps.get(find(a)); k.n = add(k.n, cross(sub(p(b), A), sub(p(c), A))) }
+  const lists = [m.veil, m.solid, m.clear]; for (const L of lists) for (let t = 0; t < L.length; t += 3) { const a = L[t], b = L[t + 1], c = L[t + 2]; if (!wanted(roles[a], L)) continue; used[a] = used[b] = used[c] = 1; const r = find(a); up[find(b)] = r; up[find(c)] = r }
+  const comps = new Map(); for (let i = 0; i < n; i++) if (used[i]) { const r = find(i); let c = comps.get(r); if (!c) comps.set(r, c = { verts: [], n: [0, 0, 0], area: 0 }); c.verts.push(i) }
+  for (const L of lists) for (let t = 0; t < L.length; t += 3) { const a = L[t], b = L[t + 1], c = L[t + 2]; if (!used[a] || !wanted(roles[a], L)) continue; const p = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], A = p(a), k = comps.get(find(a)), q = cross(sub(p(b), A), sub(p(c), A)); k.n = add(k.n, q); k.area += len(q) }
   // Pieces that share a pivot are one leaf (a blade and its stalk, leaflets on a rib), unless several start at the pivot itself: a whorl.
   const by = new Map(); for (const c of comps.values()) {
     const v = c.verts[0], j = v * 7; c.part = !!R[j + 6]; c.pivot = [R[j], R[j + 1], R[j + 2]]; let low = c.verts[0]; if (!c.part) for (const i of c.verts) if (B[i * 4] < B[low * 4]) low = i; c.o = c.part ? c.pivot : [P[low * 3], P[low * 3 + 1], P[low * 3 + 2]]; c.root = low
@@ -27,7 +27,10 @@ export function findLeaves(m, roles) {
       const verts = s.flatMap(c => c.verts), main = s.reduce((a, c) => c.L > a.L ? c : a, s[0]), base = main.o; if (verts.length < 3 || !(main.L > 0)) continue
       let mid = [0, 0, 0], nor = [0, 0, 0], a0 = 1, a1 = 0, sway = 0; for (const i of verts) { mid = add(mid, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); a0 = Math.min(a0, S[i * 4 + 3]); a1 = Math.max(a1, S[i * 4 + 3]); sway = Math.max(sway, B[i * 4 + 2]) } mid = mul(mid, 1 / verts.length); for (const c of s) nor = add(nor, c.n)
       const off = sub(mid, base); if (len(off) < main.L * 0.16) continue // a cap or a collar sits round its pivot: not a leaf
-      const y = norm(add(norm(off), norm(sub(main.far, base)))); let z = len(nor) > 1e-12 ? norm(nor) : perp(y); z = mad(z, y, -dot(z, y)); z = len(z) < 0.05 ? perp(y) : norm(z); if (z[1] * 1.2 + (z[0] * base[0] + z[2] * base[2]) / (Math.hypot(base[0], base[2]) + 1e-6) * 0.5 < 0) z = mul(z, -1)
+      const y = norm(add(norm(off), norm(sub(main.far, base)))), e = perp(y), f = cross(y, e); let xx = 0, xz = 0, zz = 0; for (const i of verts) { const d = [P[i * 3] - mid[0], P[i * 3 + 1] - mid[1], P[i * 3 + 2] - mid[2]], u = dot(d, e), w = dot(d, f); xx += u * u; xz += u * w; zz += w * w }
+      // The widest and the thinnest way across it: a leaf is flat, a bell, a bottle or a bead is not.
+      const t = Math.atan2(2 * xz, xx - zz) / 2, big = xx * Math.cos(t) ** 2 + 2 * xz * Math.cos(t) * Math.sin(t) + zz * Math.sin(t) ** 2, small = xx + zz - big; if (small > big * 0.3 && len(nor) < s.reduce((a, c) => a + c.area, 0) * 0.45) continue
+      let z = norm(sub(mul(f, Math.cos(t)), mul(e, Math.sin(t)))); if (z[1] * 1.2 + (z[0] * base[0] + z[2] * base[2]) / (Math.hypot(base[0], base[2]) + 1e-6) * 0.5 < 0) z = mul(z, -1)
       const x = cross(y, z); let wide = 0; for (const i of verts) wide = Math.max(wide, Math.abs((P[i * 3] - base[0]) * x[0] + (P[i * 3 + 1] - base[1]) * x[1] + (P[i * 3 + 2] - base[2]) * x[2]))
       const v = main.root; out.push({ verts, base, x, y, z, size: main.L, wide: wide * 2 / main.L, bind: [B[v * 4], B[v * 4 + 1]], sway, along: [a0, Math.max(a1, a0 + 0.02)], phase: B[v * 4 + 3], part: main.part, axis: [R[v * 7 + 3], R[v * 7 + 4], R[v * 7 + 5]] })
     }
@@ -49,7 +52,9 @@ export function swapLeaves(ctx, m) {
   const want = wantedLeaf(ctx.genome); if (!want) return null
   // The mesh itself decides what is a leaf: finish it once to read the roles, then put back what finishing settles.
   const keep = ['rootA', 'bindA', 'skinA'].map(k => m[k].slice()), d = m.finish(); ['rootA', 'bindA', 'skinA'].forEach((k, i) => m[k].set(keep[i])); const roles = new Uint8Array(m.n); for (let i = 0; i < m.n; i++) roles[i] = riseFlags(d.rise[i * 4 + 3]).role
-  const H = ctx.height, found = findLeaves(m, roles).filter(l => l.size > H * 0.004); if (!found.length) return { id: want.spec.id ?? 'custom', count: 0, level: 0 }
+  const H = ctx.height, big = l => l.size > H * 0.004; let found = findLeaves(m, roles).filter(big)
+  // A rosette or a palm crown is made of leaves the mesh reads as a head: with no other leaves about, those are the ones meant.
+  if (!found.length) { found = findLeaves(m, roles, (r, list) => r === ROLE.FLOWER || (r === ROLE.STEM && list === m.veil)).filter(big); if (found.length < 3) found = [] } if (!found.length) return { id: want.spec.id ?? 'custom', count: 0, level: 0 }
   const { spec } = want, look = want.colours === 'own' ? lookOf(spec.colors) : lookOfPlant(ctx.pal), N = found.length, room = ctx.detail >= 0.9 ? LEVEL_TRIS[1] : LEVEL_TRIS[0] * Math.max(0.1, ctx.detail)
   let level = ctx.detail >= 0.9 && N <= 16 ? 0 : ctx.detail >= 0.3 ? 1 : 2; while (level < 3 && leafPrint(spec, { level, look }).triangles * N > room) level++
   const gone = new Uint8Array(m.n); for (const l of found) for (const i of l.verts) gone[i] = 1
