@@ -42,6 +42,8 @@ import './myplant.js'
 
 Now it is in the library and in the Studio.
 
+Before you send it, also add it to `src/earth/tags.js`, which says what it answers to on Earth. A test checks that every family is there.
+
 - `late: true` keeps old seeds and shared links growing the plants they always did. Your family then grows when asked for by name.
 - `echo` is the Earth plant it answers to.
 - The parts to choose from are listed under [Registries](CONTRACTS.md#registries).
