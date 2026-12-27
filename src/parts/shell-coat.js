@@ -31,7 +31,7 @@ export function coat(ctx, o = {}) {
       const h = hum ? clamp(hum(q)) : 0, l = Math.max(h, mark * litMarks); l > 0.004 ? m.glow(G, clamp(l * light)) : m.glow()
     } else if (d < 0.999) { m.ink(lipC, Math.max(0.5, q.ao)).skin(0.25, 0.85, k * 0.25).glow(G, 0.05 * light) } else {
       const deep = d - 1, c0 = inside ? inside(q) : nacre(q.p, size, deep), near = smooth(0.16, 0, deep), c = lay(c0, lipC, near * 0.75), s = 1 - deep * 0.35
-      m.ink([c[0] * s, c[1] * s, c[2] * s], clamp(q.ao + 0.1)).skin(0.35, 0.9, inside ? k * 0.35 : k * 0.75).glow(throat ? blend(ctx.pal.glow2, ctx.pal.glow, 0.7) : null, clamp(throat * light * smooth(0.12, 1, deep) ** 1.3))
+      m.ink([c[0] * s, c[1] * s, c[2] * s], clamp(q.ao + 0.1)).skin(0.35, 0.9, inside ? k * 0.35 : k * 0.75).glow(throat ? blend(ctx.pal.glow2, ctx.pal.glow, 0.7) : null, clamp(throat * light * 1.15 * smooth(0.02, 0.62, deep) ** 1.4))
     }
   }
 }

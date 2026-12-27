@@ -15,7 +15,7 @@ export function steeple(ctx, m) {
   const sh = whorls({ turns, grow, drop: 6.6, off: 0.84, mouth: MOUTHS.egg({ tall: 1.06, tip: 0.05, top: -0.05 }), wall: 0.09, inner: 1, nt: K(ctx, 820), nv: K(ctx, 92), even: 0.35, innerRows: 0.1,
     swell: (t, v, th) => { const r = nr ? (0.5 + 0.5 * Math.cos(th * nr + 1.2 * Math.sin(v * 5))) ** 2 : 0; return r * 0.2 * smooth(0.24, 0.45, v) * smooth(0.86, 0.62, v) * (1 + knob * band(v, 0.62, 0.05)) + 0.03 * Math.cos(v * TAU * 9) * smooth(0.2, 0.35, v) * smooth(0.9, 0.7, v) },
     flare: (t, v) => { const e = smooth(1 - 0.35 / turns, 1, t) ** 2 * g.flare; return [e * 0.6 * band(v, 0.45, 0.2), -e * 0.7 * band(v, 0.25, 0.12), 0] } })
-  S.add(sh, coat(ctx, { ground: q => blend(D.skin, D.bone, 0.15 + 0.6 * smooth(0.4, 0.8, q.v)), marks: [[1, D.dye]], hum: q => band(q.v, 0.79, 0.035) * 1.3 + 0.2 * band(q.v, 0.78, 0.09), throat: 1.2, high: 0.2 }), { fields: [out(P)] })
+  S.add(sh, coat(ctx, { ground: q => blend(D.skin, D.bone, 0.15 + 0.6 * smooth(0.4, 0.8, q.v)), marks: [[1, D.dye]], hum: q => band(q.v, 0.7, 0.02) * 1.4 + 0.22 * band(q.v, 0.7, 0.07), throat: 1.2, high: 0.2 }), { fields: [out(P)] })
   S.stand({ yaw: 0.35, tilt: -0.12, roll: rng.range(0.06, 0.16) }).write()
 }
 
@@ -117,7 +117,7 @@ export function sun(ctx, m) {
   const { g, rng } = ctx, S = new Shell(ctx, m), D = dyes(ctx), turns = g.whorls, n = rng.int(9, 13), F = flames(ctx.fork('dye').rng, { long: turns * 1.6, n: 4.5, width: 0.42, wave: 0.2, tail: 1.6 }), grow = 1.42
   const mouth = v => { const a = TAU * v + Math.PI, c = Math.cos(a), s = Math.sin(a); return [c * 1.1, s * (s > 0 ? 0.62 : 0.42)] }
   const sh = whorls({ turns, grow, drop: 1.15, off: 0.98, mouth, wall: 0.07, inner: 0.7, nt: K(ctx, 520), nv: K(ctx, 104), innerRows: 0.12, swell: (t, v, th) => { const b = (0.5 + 0.5 * Math.cos(th * n * 3)) * band(v, 0.6, 0.03) + (0.5 + 0.5 * Math.cos(th * n * 3 + 2)) * band(v, 0.7, 0.03) + (0.5 + 0.5 * Math.cos(th * n * 3 + 4)) * band(v, 0.8, 0.03); return b * (0.05 + 0.09 * g.ribs) + 0.06 * band(v, 0.5, 0.03) } })
-  S.add(sh, coat(ctx, { ground: q => blend(tune(D.skin, 0.02, 1.25), D.bone, smooth(0.45, 0.95, q.v) * 0.7), marks: [[1, blend(D.warm, D.dye, 0.3)]], hum: q => 1 * band(q.v, 0.93, 0.03), throat: 1, high: 0.12, gloss: 0.85 }), { fields: [out(F)] })
+  S.add(sh, coat(ctx, { ground: q => blend(tune(D.skin, 0.02, 1.25), D.bone, smooth(0.45, 0.95, q.v) * 0.7), marks: [[1, blend(D.warm, D.dye, 0.3)]], hum: q => 1.2 * band(q.v, 0.655, 0.016) + 0.15 * band(q.v, 0.66, 0.06), throat: 1, high: 0.12, gloss: 0.85 }), { fields: [out(F)] })
   const list = [], r = ctx.fork('rays').rng, L = mix(0.9, 2.5, g.spines)
   for (let k = 0; k < n * 2; k++) { const t = 1 - (k + 0.35) / n / turns, e = sh.at(t, 0.5), old = k >= n; if (old && k > n * 1.0) break; list.push(spine(e.p, norm(add(e.x, mul(e.z, 0.28))), L * r.range(0.86, 1.12) * (k % 2 ? 0.8 : 1), 0.15 * e.s, { to: e.z, side: [0, 1, 0], curl: 0.5, gutter: 0.55, sides: ctx.sides(12), rows: K(ctx, 18), foot: 1.5 })) }
   S.add(merge(list), spines(ctx, tune(D.skin, 0.02, 1.25), D.bone, { lit: 0.7, from: 0.0, gloss: 0.8 }))
