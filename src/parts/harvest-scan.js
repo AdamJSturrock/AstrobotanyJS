@@ -38,7 +38,9 @@ function parabola(list, L) {
  *  share of the largest piece's bulk that still counts as body. Returns null when nothing in it has a body to cut. */
 export function scan(d, tris, { at = null, up = null, body: share = 0.1 } = {}) {
   const P = d.position, I = d.index, all = piecesOf(d, tris); if (!all.length) return null
-  const thick = max(...all.map(p => p.thick)), most = all.find(p => p.thick > thick * 0.12), body = all.filter(p => p === most || p.volume > most.volume * share && p.thick > thick * 0.25); if (!(most?.volume > 0)) return null
+  const thick = max(...all.map(p => p.thick)), most = all.find(p => p.thick > thick * 0.12); if (!(most?.volume > 0)) return null
+  // A few things of one size are several fruit on one stalk: the largest is the fruit. Many are one fruit made of beads.
+  const like = all.filter(p => p === most || p.volume > most.volume * share && p.thick > thick * 0.25), half = p => hypot(...sub(p.hi, p.lo)) / 2, apart = p => hypot(...[0, 1, 2].map(k => (p.hi[k] + p.lo[k] - most.hi[k] - most.lo[k]) / 2)), body = like.length > 7 ? like : like.filter(p => p === most || apart(p) < half(most) * 0.45)
   const verts = [...new Set(body.flatMap(p => p.tris.flatMap(t => [I[t], I[t + 1], I[t + 2]])))], place = v => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], shape = longest(P, verts); let c = shape.c
   // Which way up: along its length if it is long, else towards the point it hangs from.
   let y = up ?? (at ? sub(at, c) : [0, 1, 0]); if (len(y) < 1e-9) y = [0, 1, 0]; y = norm(y); if (!up && shape.long > 1.45) y = dot(shape.a, y) < 0 ? shape.a.map(v => -v) : shape.a

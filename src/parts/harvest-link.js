@@ -21,6 +21,7 @@ import { paint, PALETTES } from '../core/palette.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
 import '../families/larder.js'
+import '../families/larder-veg.js'
 import { HOOKS, resolve } from '../genome.js'
 import { grow } from '../grow.js'
 import { ROLE } from '../motion.js'
@@ -122,7 +123,7 @@ function kindOfScan(s, id, inside, { lean = null } = {}) {
 }
 /** Genes that move a whole plant about or build things on it: a fruit in the hand has none. */
 const PINNED = { breath: 0, beat: 0, wave: 0, whole: 0, shrink: 0, coil: 0, shut: 0, duck: 0, sink: 0, bristle: 0, hover: 0, roam: 0, roll: 0, spin: 0, hyper: 0, thorns: 0, barbs: 0, hooks: 0, plating: 0, sharpness: 0, fruit: 0, stage: 0.4, fallen: 0, fall: 0, deep: 0, holeCount: 0, nestDepth: 0, epibiont: 0, square: 0, facets: 0, angles: 0, steps: 0, alien: 0, xray: 0 }
-const bare = g => ({ ...plain(g), form: g.form, genes: { ...g.genes, ...PINNED } }), sizeOf = (plant, size) => size * plant.height * clamp(0.5 / plant.height, 0.5, 2) ** 0.35 // small plants bear larger fruit for their size
+const bare = g => ({ ...plain(g), form: g.form, genes: { ...g.genes, ...PINNED } }), sizeOf = (plant, size) => size * 1.3 * plant.height * clamp(0.9 / plant.height, 0.5, 2) ** 0.35 // small plants bear larger fruit for their size
 const SEED_INSIDE = { samara: 'kernel', parachute: 'grains', burr: 'kernel', clockwork: 'chambers', egg: 'embryo', geode: 'geode', bladder: 'embryo', drill: 'grains', twins: 'kernel', flame: 'core', acorn: 'kernel', pearl: 'nested', magnet: 'storm', origami: 'layers', slime: 'gyroid', lantern: 'lantern' }
 const kinds = keep(8)
 /** A fruit or seed -> { genome (to grow with), kind, key }: what the knife needs. */
@@ -182,7 +183,8 @@ HOOKS.bear = (ctx, m) => {
   } else {
     const up = hold === 'up', sites = gatherSites(m, H, hold === 'trunk').filter(s => up ? s.y > H * 0.25 : true); if (!sites.length) return; const n0 = m.n, tall = up ? [...sites].sort((a, b) => b.y - a.y).slice(0, max(6, floor(sites.length * 0.3))) : sites, seen = []
     for (let i = 0; i < want * 14 && bears.length < want; i++) {
-      const s = r.pick(tall), v = s.i, p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], n = norm([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]), S = S0 * r.range(0.82, 1.15), R = S * max(F.shape.rMax, long * 0.4); let o, way, ends
+      const [s] = [0, 1, 2].map(() => r.pick(tall)).sort((a, b) => hypot(P[b.i * 3], P[b.i * 3 + 2]) - hypot(P[a.i * 3], P[a.i * 3 + 2])), v = s.i, // the outer of three, where it shows
+        p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], n = norm([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]), S = S0 * r.range(0.82, 1.15), R = S * max(F.shape.rMax, long * 0.4); let o, way, ends
       if (up) { way = norm([n[0] * 0.6, 0.75 + 0.4 * abs(n[1]), n[2] * 0.6]); o = p.map((q, c) => q + way[c] * S * (-F.shape.yLo + 0.12)); ends = [p, p.map((q, c) => q + way[c] * S * 0.2), n] }
       else if (hold === 'trunk') { way = norm([-n[0], 0.5, -n[2]]); o = p.map((q, c) => q - way[c] * S * top * 1.02); ends = [p, p.map((q, c) => q - way[c] * S * 0.12), n] }
       else { const drop = S * r.range(0.35, 0.8), out = S * 0.35; o = [p[0] + n[0] * out, p[1] - drop - S * top, p[2] + n[2] * out]; way = norm(sub(p, o)); ends = [p, o.map((q, c) => q + way[c] * S * top * 0.97), n] }
