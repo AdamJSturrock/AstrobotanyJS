@@ -206,7 +206,7 @@ Have an idea for a strange alien plant? Share it in a [plant idea issue](https:/
 
 The twins of Earth's trees start from [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), a procedural tree library for three.js by SamG-Coder: its species recipes and the way it grows trunks, branches and leaves are the Earth side of every kin family, made alien here. See [docs/KIN.md](docs/KIN.md) for how, and [THIRD_PARTY.md](THIRD_PARTY.md) for its licence.
 
-Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults are grown from generators in [Onyro Tools](https://github.com/Onyro/onyro-tools) by Anthony Kyriazis (MIT), who kindly pointed us to them. Flutedanemones, Discanemones, Anemoneblooms, Filamentcups, Coralblooms, Siphoncolonies, Frilledcolumns, Bowlcorals and Petalfungi were inspired by his pieces of the same names.
+Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults grow from [Onyro Tools](https://github.com/Onyro/onyro-tools) by Anthony Kyriazis (MIT). His beautiful reef creatures inspired a few of our others too. Thank you, Anthony!
 
 ## Licence
 
