@@ -12,3 +12,5 @@ export { CUTS, INSIDE_NAMES, PULP_NAMES, RIND_NAMES, sliceFruit } from './parts/
 export * from './engines/index.js'
 export * from './earth/index.js'
 export * from './pipeline/index.js'
+export { growSeed, handover, poseSeed, readSeed, SEED_BODIES, seedBody, seedCode, seedOdds, seedOf } from './seeds/index.js'
+export * from './play/index.js'

@@ -18,7 +18,9 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
+- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
+- [Play](#play): `createPlay`, `traitsOf`, `harvestOf`, `organIndex`, `RARITY`, `TRAITS`, and for three.js `playLayer`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
@@ -273,6 +275,52 @@ The pieces `createPlant` is made of: the geometry with its packed attributes and
 const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
 ```
 
+## Seeds
+
+Every plant sets a seed: a small object with its parent's colours, patterns and matter, that grows back into exactly that plant. Sixteen kinds (`SEED_BODIES`), chosen by how the plant would spread: glass samara, lit parachute, hooked burr, clockwork pod, egg, geode nut, float bladder, spiral drill, twin seeds, flame seed, armoured acorn, pearl in a shell, lodestone star, folded seed, slime drop, little lantern. Two things tell a sharp eye what will grow. The parent's likeness is on or in every hero seed, made from the plant's own mesh: struck in relief on a medal, or standing inside, the size of a thumbnail. And the collar shows how rare it is: its metal, and as many lit stones as its tier, none for Common and five for Mythic.
+
+### `seedOf(genome, { rarity, body }) -> seed`
+
+Small JSON: `{ kind: 'seed', body, plant, size, rarity: { tier, name, score } }`. `plant` is the whole genome, `size` is metres across. `rarity` takes a tier `0..5` or what `lineage.rarity(plant)` gave; left out, it is measured as a lineage would rate the plant found in the wild, which grows it coarsely once (tens to hundreds of ms), so pass it when you make many. `body` asks for another kind. `seedBody(genome)` is the kind alone, and `seedOdds(genome)` how well each kind suits.
+
+### `growSeed(seed | genome, { detail = 1, stage, time, form = 'hero' }) -> mesh data`
+
+The same mesh data `grow()` gives, standing on `y = 0`, so `createPlant`, `createField`, `toGeometry` and `exportGLB` take it. No three.js: it runs in node and in workers.
+
+- `form: 'scatter'` is a light one, under 400 triangles, for the ground, bags and projectiles.
+- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root out by `0.3`, the shoot up like a hook at `0.6`, seed leaves open at `1`. From `1` to `2` what is left behind withers away. The root goes below `y = 0`.
+- `poseSeed(data, { stage, time })` moves that same mesh to any stage and moment, in place, with no new geometry. A seed made without a `stage` takes only the `time`: a clockwork pod ticks, twins circle, what is in an egg stirs.
+
+### `handover(plantData, seedData, { age = 0.36 }) -> { age, scale, at, height, then(t) }`
+
+Where the real plant takes over. At stage 1, show the plant at `scale` and `age`, moved by `at` from the seed's foot, and it is exactly as tall as the sprout's stem. `then(0..1)` runs from there to the grown plant in its own size.
+
+```js
+const seed = seedOf({ family: 'maple', seed: 8 }), sprout = growSeed(seed, { stage: 1 }), plant = grow(seed.plant)
+const { age, scale, then } = handover(plant, sprout)
+```
+
+### `seedCode(seed | genome) -> text`, `readSeed(text) -> genome`
+
+A seed as a line to say, send or print: `netwood.2n.k3f9` is family, number and check. A plant whose dials were turned, a bred one or one from another world carries its changes in between, and its code is longer. `readSeed` gives the same genome back, forgives capitals and spaces in a plain code, takes a Studio link (`#g=...`) as well, and throws in plain words when a letter is wrong. The code holds the plant, not the seed's rarity or a body you asked for.
+
+### `createSeed(seed | genome, { detail, stage }) -> THREE.Mesh`
+
+From `astrobotanyjs/three`. Its light runs by itself. `mesh.userData.pose({ stage, time })` moves it; call that each frame only if `mesh.userData.works` (it has moving parts) or while it germinates. `mesh.userData.seed` is its JSON.
+
+### `createSeedScatter(seed | genome, matrices) -> THREE.InstancedMesh`
+
+Many light seeds of one kind in one draw call per material.
+
+### `createGermination(seed | genome, { detail, plant }) -> THREE.Group`
+
+A whole life in one object: `group.userData.set(t, time)` with `t` from `0` asleep to `1` sprouted to `2` the grown plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself just before it is needed. `userData.height` is how tall it is now, for your camera.
+
+```js
+const life = createGermination({ family: 'maple', seed: 8 }); scene.add(life)
+let t = 0; renderer.setAnimationLoop(ms => { life.userData.set(t = Math.min(2, t + 0.002), ms / 1000); renderer.render(scene, camera) })
+```
+
 ## The shared world
 
 ### `world`
@@ -327,6 +375,89 @@ step(player.position.x, player.position.z)
 ```js
 world.view.value = VIEWS.Clay
 ```
+
+## Play
+
+Plants that notice players, and things to pick off them. The rules (`src/play/`) are plain state machines without three.js, so they run in the page, in a worker or on a game server in node, and the same steps give the same result everywhere. `playLayer` draws what they decide.
+
+```js
+import { createField, createPlay, playLayer } from 'astrobotanyjs/three/index'
+const play = createPlay({ seed: 1 }), layer = playLayer(play); scene.add(layer.group)
+const field = createField({ family: 'lunger', seed: 5 }, matrices); scene.add(field); layer.adopt(field)
+play.on('snap', e => { if (e.hit) hurt(e.by, e.damage) })
+// each frame
+play.update(dt, [{ id: 'ada', x, y, z }]); layer.update(dt); renderer.render(scene, camera)
+```
+
+### `createPlay({ seed = 1, capacity = 256, cell = 4, day = 0, gravity = 6 }) -> play`
+
+| Call | What it does |
+| --- | --- |
+| `play.kind(meshData, { traits, most })` | What all copies of a species share. `traits` changes what it does (see `traitsOf`), `most` is how many organs it offers. Also takes `{ genome, height, radius, organs }` without a mesh |
+| `play.add(kind, { x, y, z, yaw, scale, data })` | Stands a plant in the world and returns it. `plant.id` counts up from 0, `plant.data` is yours |
+| `play.update(dt, players, { day })` | One step. `players`: `[{ id, x, y, z, noise }]`, `noise` 0 creeping to 1 running (1 when left out). Returns the events since the last step |
+| `play.on(type, f)` | Listens for one type of event, or `'*'` for all. Returns a function that stops |
+| `play.pick(plant, organ, by)` | Picks an organ: the `picked` event, or `null` when it is not ripe or the plant hides |
+| `play.pickable(x, y, z, reach = 1.6)` | The nearest ripe organ, as `{ plant, organ, d }`, or `null` |
+| `play.chop(plant, by, power = 1)` | One blow. The last one fells it; it grows back after `traits.regrow` seconds |
+| `play.alarm(plant, by, cause)` | Starts an alarm there yourself |
+| `play.place(plant, point)`, `play.ripeness(plant, organ)`, `play.standing(plant)`, `play.around(x, z, r, f)`, `play.remove(plant)` | Where a point of the plant is now that it bends, how ripe an organ is (0 to 1), whether it stands, what is near, and taking one away |
+| `play.save()`, `play.restore(json, away = 0)` | The garden as small JSON: only what was picked, felled or drained. Add the same plants in the same order first. `away`: seconds that passed meanwhile, so things grew. What a plant was in the middle of doing is not kept |
+
+Use a fixed `dt` (such as 1/30) where machines must agree.
+
+```js
+// On a server, without three.js or a screen
+import { createPlay, grow } from 'astrobotanyjs'
+const play = createPlay({ seed: 'world 1' }), tree = play.kind(grow({ family: 'emberpod', seed: 4 }, { detail: 0.1 }))
+const plant = play.add(tree, { x: 2 }), got = play.pick(plant, 1, 'ada')
+console.log(got.name, got.rarity, got.count, JSON.stringify(play.save()))   // Feverhorn fruit common 3 {"v":1,...
+```
+
+Every event is `{ type, t, plant, by, at, ... }`, `at` in world space:
+
+| Type | More |
+| --- | --- |
+| `ready` | `will` (`'snap'`, `'grab'` or `'spit'`), `seconds`: the warning before a plant acts on you |
+| `snap`, `grab`, `letgo` | `hit` and `damage`; `seconds`; `broke` (you tore free) |
+| `spit`, `hit` | `toward`, `shots`; `damage` when a spore reaches a player. Spores in flight are in `play.shots` |
+| `hide`, `show`, `sleep`, `wake`, `light`, `lure`, `notice` | nothing more: a plant changed its mind |
+| `alarm` | `hops` from the first one, `cause` |
+| `heal`, `sting` | `amount`, `left`; `damage`, `cause` |
+| `picked` | `organ`, `name`, `kind`, `rarity`, `tier` (0 to 4), `count`, `pieces`, `regrow` |
+| `chop`, `mine`, `dig` | `left`, `share`: a blow that did not fell it |
+| `felled` | `how`, `toward`, `organs` that came down with it, and what it gives, as for `picked` |
+| `regrown` | `organ`, or `null` for the whole plant |
+
+What a pick gives follows from the species, the garden's seed, the plant, the organ and how often it was picked, so every machine agrees and picking in another order changes nothing.
+
+### `traitsOf(genome, change = {}) -> traits`
+
+What a species does, drawn from its genes, its anatomy and its family's own description: a trap snaps, a lantern lights the path, a shy frill hides, a thorny thing defends itself. The traits are `light`, `follow`, `lure`, `snap`, `grab`, `spit`, `hide`, `defend`, `alarm`, `heal` and `sleep` (`TRAITS` says what each means); a species has only some. It also gives `temper`, `tool` (`chop`, `mine` or `dig`), `health` in blows and `regrow` in seconds. `change` goes on top: `true` adds a trait, `null` takes it away, an object sets its options.
+
+```js
+layer.adopt(field, { traits: { snap: { damage: 2, reach: 3 }, alarm: true, light: null } })
+```
+
+### `harvestOf(meshData, { most = 32, min = 0.02 }) -> organs`
+
+What can be picked, the most wanted first: `{ id, kind, role, name, at, axis, centre, radius, share, yield, luck, regrow }`, in the plant's own space. `kind` is `fruit`, `head`, `leaf`, `pod`, `root`, `crystal` or `growth`. About nine families in ten have some; one that is a single surface gives `[]` and can still be chopped. `organs.organOf` holds the organ of every vertex, and `organIndex(meshData, organs, id)` its triangles.
+
+```js
+for (const o of harvestOf(grow({ family: 'vegchilli', seed: 5 }, { detail: 0.2 }))) console.log(o.name, o.kind, o.radius.toFixed(2))
+```
+
+### `playLayer(play, { pools = 1, bits = true, bag, pieces, ground, most = 40 }) -> layer`
+
+Draws it. Add `layer.group` to the scene and call `layer.update(dt)` after `play.update()`.
+
+- `layer.adopt(object, { traits, most, data })` brings in a `createPlant` mesh, every copy of a `createField` or a `createLOD`, where it stands (upright, evenly scaled), and returns its plants. Clone a LOD first and adopt each clone. An impostor card does not act: it is the plant from afar.
+- `layer.aim(raycaster)` gives what a finger points at, `{ plant, organ, d }`, with room for a fingertip.
+- `layer.pieceOf(kind, organ, size)` is an `Object3D` that looks like that organ, for a bag or a shop.
+- `pools`: how strongly plants light the ground. `bits: false` leaves out the sparks and spores, for effects of your own. `bag: by => Vector3` is where picked pieces fly; `layer.onBag = event => ...` is called when one arrives. `ground: (x, z) => y` if yours is not flat.
+- `pieces: event => [Object3D, ...]` throws objects of yours in place of the organ on `picked` and `felled`: cut logs, a sliced fruit.
+
+A picked organ leaves a stub and swells back. Each plant is 12 numbers and each organ 4, in two small textures the vertex shader reads, so a plant in play takes no extra vertex buffer or draw call. Plants that are not adopted keep the materials they always had. `setAge` does not cut away unborn parts on an adopted plant.
 
 ## Level of detail
 
@@ -574,7 +705,9 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
+- [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
