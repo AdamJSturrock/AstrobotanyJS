@@ -16,12 +16,13 @@ const HOLDS = new Set(['medusatree', 'jellygarden', 'spawncurtain', 'puddingstac
 const DRY = new Set(['wax', 'furry', 'silk', 'froth', 'gauze']), wide = m => [0, 1, 2].map(k => m.max[k] - m.min[k])
 const sum = m => [m.count, m.position.reduce((s, x, i) => s + Math.abs(x) * (i % 7 + 1), 0), m.glow.reduce((s, x) => s + x, 0), m.ink.reduce((s, x) => s + x, 0)].join()
 
-/** Closed solid surfaces that are inside out would vanish in the browser. */
+/** Solid surfaces that are inside out would vanish in the browser: the volume of each, seen from its own middle (strings are open at their ends). */
 function insideOut(m) {
-  const P = m.position, I = m.index, up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, vol = new Map(), size = new Map()
+  const P = m.position, I = m.index, up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, all = new Map()
   for (let t = 0; t < m.solidCount; t += 3) { up[find(I[t + 1])] = find(I[t]); up[find(I[t + 2])] = find(I[t]) }
-  for (let t = 0; t < m.solidCount; t += 3) { const r = find(I[t]), [a, b, c] = [0, 1, 2].map(e => [0, 1, 2].map(k => P[I[t + e] * 3 + k] - P[r * 3 + k])); vol.set(r, (vol.get(r) ?? 0) + a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])); size.set(r, (size.get(r) ?? 0) + 1) }
-  return [...vol].filter(([r, v]) => v < 0 && size.get(r) > 60).length
+  for (let t = 0; t < m.solidCount; t++) { const r = find(I[t]), c = all.get(r) ?? all.set(r, [0, 0, 0, 0, 0]).get(r); for (let k = 0; k < 3; k++) c[k] += P[I[t] * 3 + k]; c[3]++ }
+  for (let t = 0; t < m.solidCount; t += 3) { const o = all.get(find(I[t])), [a, b, c] = [0, 1, 2].map(e => [0, 1, 2].map(k => P[I[t + e] * 3 + k] - o[k] / o[3])); o[4] += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) }
+  return [...all.values()].filter(o => o[4] < 0 && o[3] > 180).length
 }
 
 test('24 families, late, tagged, described, each with its matter', () => {

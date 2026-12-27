@@ -2,7 +2,7 @@
 // both together. Nothing here is an attribute or a new output of the vertex stage: four numbers-of-four per plant say what it wears, and
 // a plant that wears nothing takes the short side of one branch.
 import * as THREE from 'three/webgpu'
-import { abs, cameraViewMatrix, cos, float, If, mix, pow, reflect, sin, texture, uniform, vec3, vec4 } from 'three/tsl'
+import { abs, cameraViewMatrix, cos, float, Fn, If, mix, pow, reflect, sin, texture, uniform, vec3, vec4 } from 'three/tsl'
 import { dripping, letGo, wobbly } from '../motion.js'
 
 const four = read => uniform(new THREE.Vector4()).onObjectUpdate(({ object, material }, self) => { read((object?.userData.plant ?? material?.userData?.plant)?.genome?.genes, self.value) })
@@ -40,7 +40,7 @@ const mirrorNode = (up, bend) => { const u = up.add(bend.mul(0.12)), sky = mix(f
  */
 export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map, d, now, glass, ao }) {
   const read = (p, k) => texture(map, p.zy.mul(k)).mul(W.x).add(texture(map, p.xz.mul(k)).mul(W.y)).add(texture(map, p.xy.mul(k)).mul(W.z))
-  const heavy = () => {
+  const heavy = d => {
     const wet = ss(0.62, 0.86, gloss), dry = ss(0.3, 0.4, gloss).oneMinus(), edge = facing.oneMinus(), e = edge.max(1e-4)
     const goo = w.a.x.mul(wet), jelly = w.a.y.mul(wet), slime = w.a.w.mul(wet), honey = w.c.y.mul(wet), metal = w.b.w.mul(wet), coat = goo.add(honey).add(slime.mul(0.8)).add(jelly.mul(0.7)).min(1)
     const fur = w.a.z.mul(dry), wax = w.b.x.mul(dry), froth = w.b.y.mul(dry), silk = w.b.z.mul(dry), gauze = w.c.x.mul(dry)
@@ -62,5 +62,6 @@ export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map,
     const smoke = read(q.sub(vec3(0, now.mul(0.02), 0)), 1.6), thick = mix(float(0.3), float(0.72), facing.mul(facing)).mul(mix(float(1.05), float(0.4), ss(0.87, 0.98, soft))).add(bubble.mul(0.25)).add(pow(e, 4).mul(0.3)), thin = pow(facing.max(1e-4), 1.7).mul(mix(float(0.1), float(0.62), ss(0.25, 0.75, smoke.x))).mul(ao)
     return vec4(c, glass ? mix(mix(float(-1), thick, jelly.greaterThan(0.001).select(1, 0)), thin, gauze.greaterThan(0.001).select(1, 0)) : float(-1))
   }
-  return w.c.z.greaterThan(0).select(heavy(), vec4(body, -1)).toVar()
+  // Written out in order: what every plant needs (its colour, the detail) is worked out before the branch, or it would be read twice.
+  return Fn(() => { const every = d.toVar(), out = vec4(body, -1).toVar(); If(w.c.z.greaterThan(0), () => { out.assign(heavy(every)) }); return out })()
 }
