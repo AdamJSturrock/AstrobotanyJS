@@ -79,11 +79,14 @@ test('the shader builds for plants and fields, reads vary only where a field car
   const samples = s => (s.match(/textureSample/g) ?? []).length
   // X-ray skin reads the detail once more, finer, but only behind a branch on the plant's own dial: other plants never run it.
   const XRAY = /if \( \( object\.\w+ > 0\.0 \) \) \{[^{}]*textureSample[^{}]*\}/g
+  // Soft matter (src/three/goo-skin.js) reads it more, all of it behind one branch on what the plant wears.
+  const SOFT = /\n\tif \( \( object\.\w+\.z > 0\.0 \) \) \{[\s\S]*?\n\t\}/
   for (const [name, mesh, has] of [['plant', plant, false], ['field', field, false], ['varied field', varied, true]]) {
     const out = compile(mesh)
     for (const [kind, { vertex, fragment }] of Object.entries(out)) {
       assert.equal(/\bvary\b/.test(vertex + fragment), has, `${name} ${kind}: vary ${has ? 'read' : 'left alone'}`)
-      const always = samples(fragment.replace(XRAY, '')), xray = fragment.match(XRAY) ?? []
+      const always = samples(fragment.replace(XRAY, '').replace(SOFT, '')), xray = fragment.match(XRAY) ?? []
+      assert.ok(SOFT.test(fragment), `${name} ${kind}: soft matter behind its branch`)
       assert.ok(always <= 4, `${name} ${kind}: ${always} texture reads, detail once (three) and the light table (one)`)
       assert.equal(xray.length, 1, `${name} ${kind}: one branch for the X-ray veins`); assert.equal(samples(xray[0]), 3, `${name} ${kind}: and it reads the detail once`)
     }

@@ -77,3 +77,14 @@ export function buildZip(entries) {
   view.setUint16(p + 20, 0, true)
   return out
 }
+
+/** readZip(bytes) -> Map of name to bytes. Only what buildZip() writes: files stored as they are. */
+export function readZip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), out = new Map(), dec = new TextDecoder(); let p = 0
+  while (p + 30 <= b.length && v.getUint32(p, true) === 0x04034b50) {
+    if (v.getUint16(p + 8, true)) throw new Error('This zip is compressed; readZip only reads stored files.')
+    const size = v.getUint32(p + 18, true), n = v.getUint16(p + 26, true), from = p + 30 + n + v.getUint16(p + 28, true)
+    out.set(dec.decode(b.subarray(p + 30, p + 30 + n)), b.subarray(from, from + size)); p = from + size
+  }
+  return out
+}

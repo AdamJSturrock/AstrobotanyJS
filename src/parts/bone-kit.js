@@ -18,12 +18,12 @@ export const boneLook = (ctx, m, { tone = 0, lit = 0, glow = ctx.pal.glow, gloss
 const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = Math.sqrt(a * a + b * b + d * d); return (k - 1) * Math.min(r[0], r[1], r[2]) }
 export { ell }
 /** One link of a backbone: up is +y, its spine points to -z. spine, wing: how long its fins are. */
-export const vertebra = (ctx, key, { spine = 0.9, wing = 0.6, up = 0.35, waist = 0.12, sharp = 0.05 } = {}) => mould(ctx, 'vertebra' + key, (x, y, z) => {
+export const vertebra = (ctx, key, { spine = 0.9, wing = 0.6, up = 0.35, waist = 0.12, sharp = 0.05, cell = 0.085 } = {}) => mould(ctx, 'vertebra' + key, (x, y, z) => {
   const q = Math.hypot(x, z), core = smax(q - (0.5 - waist * Math.cos(clamp(y / 0.34, -1, 1) * 1.57) + 0.02), Math.abs(y) - 0.33, 0.09), ax = Math.abs(x)
   let d = core; d = smin(d, capsule(ax, y, z, [0.24, 0.05, -0.36], [0.2, 0.06, -0.72], 0.1, 0.085), 0.09); d = smin(d, capsule(ax, y, z, [0.2, 0.06, -0.7], [0, 0.08, -0.84], 0.1, 0.1), 0.08)
   d = smin(d, Math.max(capsule(0, y, z, [0, 0.05, -0.85], [0, up * spine, -0.85 - spine], 0.17, sharp), ax - 0.07), 0.12); d = smin(d, capsule(ax, y, z, [0.3, 0.05, -0.55], [0.3 + wing, 0.05 + up * wing, -0.65 - wing * 0.25], 0.11, sharp), 0.12); d = smin(d, capsule(ax, y, z, [0.24, -0.25, -0.58], [0.24, 0.34, -0.6], 0.08, 0.08), 0.08)
   return d
-}, { lo: [-0.5 - wing, -0.45, -1.05 - spine], hi: [0.5 + wing, 0.5 + up * Math.max(spine, wing), 0.6], cell: 0.085 })
+}, { lo: [-0.5 - wing, -0.45, -1.05 - spine], hi: [0.5 + wing, 0.5 + up * Math.max(spine, wing), 0.6], cell })
 /** The head of a long bone: two rounded knuckles with a groove between them, on a neck that starts at the origin. */
 export const knuckle = (ctx, key = '', { wide = 0.75, side = 0.3 } = {}) => mould(ctx, 'knuckle' + key, (x, y, z) => { let d = capsule(x, y, z, [0, -0.7, 0], [0, 0.25, 0], 0.62, 0.78); d = smin(d, ell(Math.abs(x), y, z, [wide * 0.72, 0.62, 0.08], [0.62, 0.62, 0.78]), 0.3); d = smin(d, ell(x, y, z, [-wide * 1.15, 0.1, -0.35], [side, 0.45, side]), 0.25); return smax(d, -(Math.hypot(x, (y - 1.42)) - 0.42), 0.22) }, { lo: [-1.75, -0.75, -1.05], hi: [1.75, 1.5, 1.1], cell: 0.12 })
 /** The ball that sits in a socket, on a slanted neck, with the knob muscles would hold. */

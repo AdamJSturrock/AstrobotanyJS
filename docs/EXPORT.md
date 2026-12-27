@@ -50,6 +50,10 @@ Every exporter and option: [Downloads](API.md#downloads).
 - Tumbling, wandering and other movement of the whole plant. Move the object in your engine.
 - Touch, seasons and footsteps. They need our shader.
 
+## Plugins for engines
+
+Four plugins read an engine kit and set up its levels, wind, glow and collision: [Engine plugins](ENGINES.md) says which of them have been run.
+
 ## From another program
 
 `npm run bridge` starts a small server on your own computer that other programs can ask for plants: see [Local Bridge](API.md#local-bridge-npm-run-bridge).
