@@ -48,11 +48,11 @@ function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
 /** The fruit itself, before anyone cuts it: F, what the insides and skins are written against, and its carver. */
 function fruitOf(ctx, kind, faces) {
   const { g } = ctx, plan = ctx.once('larder', r => ({ inside: r.weighted(kind.inside), rind: r.fork('rind').weighted(kind.rind ?? { wax: 1 }), pulp: r.fork('pulp').weighted(kind.pulp ?? { none: 1 }), seed: r.range(0, 60), girth: r.range(0.94, 1.07), bend: r.range(0.75, 1.2) })), name = g.inside >= 1 ? INSIDE_NAMES[clamp(round(g.inside), 1, INSIDE_NAMES.length) - 1] : plan.inside, rindName = g.rind >= 1 ? RIND_NAMES[clamp(round(g.rind), 1, RIND_NAMES.length) - 1] : plan.rind, rind = RINDS[rindName], pulpName = g.pulp >= 1 ? PULP_NAMES[clamp(round(g.pulp), 1, PULP_NAMES.length) - 1] : plan.pulp, pulp = PULPS[pulpName]
-  const ripe = g.ripe, rot = smooth(0.64, 1, ripe), T = tones(ctx.pal, { ...kind.tone, ...kind.tones?.[name] }, ripe), shape = solid({ outline: kind.outline.map(([r, y]) => [r * plan.girth, y]), core: kind.core, section: sectionOf(kind.section), bend: (kind.bend ?? 0) * plan.bend })
+  const ripe = g.ripe, rot = smooth(0.64, 1, ripe), T = tones(ctx.pal, { ...kind.tone, ...kind.tones?.[name] }, ripe), shape = solid({ outline: kind.exact ? kind.outline : kind.outline.map(([r, y]) => [r * plan.girth, y]), core: kind.core, section: typeof kind.section === 'function' ? kind.section : sectionOf(kind.section ?? undefined), bend: (kind.bend ?? 0) * (kind.exact ? 1 : plan.bend) })
   const F = { T, shape, U: shape.size, mid: (kind.core[0] + kind.core[1]) / 2, ripe, rot, grime: g.grime, seed: plan.seed, size: g.innards * mix(0.82, 1, smooth(0, 0.4, ripe)), rng: ctx.fork('inside').rng, thin: pulp && !pulp.clear ? 0.87 : 1, kind, name, rind, pulp, rindName, pulpName }
   const mine = (kind.relief ?? []).map(l => ({ ...l, h: l.h * (rind.keep ?? 1) })), rel = reliefOf(shape, [...mine, ...(rind.relief ?? [])], { wrinkle: rot * 0.8 + (kind.wrinkle ?? 0), lump: kind.lump ?? 0.03, seed: plan.seed }); F.pattern = rel.pattern; const rindOf = rind.relief?.length ? reliefOf(shape, rind.relief).pattern : F.pattern
   shape.relief = rind.vessels ? (u, t) => { const p = shape.at(u, t, 1, 0); return rel.relief(u, t) + rind.vessels * F.U * vessels(F, ...p) } : rel.relief
-  const inside = INSIDES[name](F); { const skin = skinOf(F, kind.skin ?? {}), wear = wearOf(F); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)); wear?.(q, o) } }
+  const inside = INSIDES[name](F); { const skin = kind.paintSkin?.(F) ?? skinOf(F, kind.skin ?? {}), wear = wearOf(F); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)); wear?.(q, o) } }
   stuff(F, inside, pulp, ctx); inside.lipInk = (q, o) => o.set(T.blend(T.under, T.pith, 0.25), 0.5, 0.8).glow(T.glow, 0.1)
   // A flat face that shines all at once is a white face: keep its gloss down and its surface a little uneven.
   { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); o.gloss = min(o.gloss, 0.55); o.h += 0.004 * F.U * noise(q.x * 24 / F.U, q.y * 24 / F.U, q.z * 24 / F.U) } }
@@ -60,7 +60,7 @@ function fruitOf(ctx, kind, faces) {
   if (rot) { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); const n = noise(q.x * 5 / F.U + 3, q.y * 5 / F.U, q.z * 5 / F.U); o.to(T.night, rot * 0.55 * smooth(-0.1, 0.5, n)).glow(T.mould, rot * 0.7 * smooth(0.28, 0.02, abs(n))) } }
   // Chambers darken with depth, and whatever burns in them lights their walls in its own colour.
   { const lamps = (inside.seeds ?? []).filter(s => s.kind === 'sun'), wall = inside.wall, U = F.U; inside.wall = (q, o) => { wall(q, o); const d = smooth(0.03 * U, 0.75 * U, q.deep); o.light(1 - 0.5 * d); o.ao *= 1 - 0.6 * d; o.ga *= 0.72; for (const s of lamps) { const x = s.p[0] - q.x, y = s.p[1] - q.y, z = s.p[2] - q.z, l = hypot(x, y, z), face = q.n ? max(0, (x * q.n[0] + y * q.n[1] + z * q.n[2]) / (l || 1)) : 0.6; o.glow(T.blend([o.r, o.g, o.b], T.glow2, 0.6), (0.25 + 0.65 * face) * Math.exp(-(((l - s.r) / (0.62 * U)) ** 2))) } } }
-  const D = ctx.detail; F.inside = inside; F.carve = carve(shape, inside, { detail: D, faces }); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, [...(rind.bits || rind.fuzz ? [] : kind.bits ?? []), ...(rind.bits ?? [])])]
+  const D = ctx.detail; F.inside = inside; F.carve = carve(shape, inside, { detail: D, faces }); kind.after?.(F); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, [...(rind.bits || rind.fuzz ? [] : kind.bits ?? []), ...(rind.bits ?? [])])]
   if (rot > 0.05) F.out.push(...bitsOf({ ...F, T: { ...T, skinA: T.mould, accent: T.pale, glow: T.mould, glow2: T.mould }, rng: ctx.fork('mould').rng }, [{ kind: 'hair', n: round(420 * rot), h: 0.09, w: 0.07, lit: 1 }]).filter(b => noise(b.p[0] * 2.3 / F.U + 8, b.p[1] * 2.3 / F.U + plan.seed, b.p[2] * 2.3 / F.U) > 0.12), ...CROWNS.feelers(F, { n: round(2 + 4 * rot), long: 0.35 + 0.35 * rot, lit: 1 }))
   if (rind.fuzz) F.pelt = pelt(F, rind.fuzz, ctx.fork('pelt').rng, D)
   F.D = { T, U: F.U, lit: mix(0.75, 1, ctx.lit), k: (n, least = 3) => max(least, round(n * max(0.36, min(1, D ** 0.5) * (F.busy ?? 1)))), rng: l => new Rng(`${ctx.genome.seed}/${l}`) }
@@ -250,7 +250,7 @@ const unit = (F, H) => H / (2 * F.U)
 const FACES = { whole: 1, halves: 2, crosscut: 2, wedge: 2.4, cutaway: 1.5, slices: 5, levitate: 5 }
 /** A larder family's build(). kind: an entry of KINDS. */
 export function buildLarder(ctx, m, kind) {
-  const style = CUTS.includes(ctx.genome.form) ? ctx.genome.form : 'halves', F = fruitOf(ctx, kind, FACES[style]), S = unit(F, ctx.height); F.wide = F.shape.rMax * (1 - 0.3 * 0); const bodies = serve(F, style, ctx.g)
+  const style = CUTS.includes(ctx.genome.form) ? ctx.genome.form : 'halves', F = fruitOf(ctx, kind, FACES[style]), S = kind.S ?? unit(F, ctx.height); F.wide = F.shape.rMax * (1 - 0.3 * 0); const bodies = serve(F, style, ctx.g)
   if (style === 'levitate') { const a = bodies[0].a; F.high = abs(bodies[0].float) * a[1] + F.wide * 0.9 + 0.3 * F.U }
   const laid = bodies.map(b => lay(ctx, m, F, b, S)).filter(Boolean); if (F.pulp?.strings) strings(ctx, m, F, laid, S); if (style === 'levitate') beams(ctx, m, F, bodies, S)
 }
@@ -265,16 +265,19 @@ const board = new Map()
  * piece: { cuts, centre: [x, y, z], empty: true when nothing is left, skin, flesh, juice, glow: colours, linear, for the splash }
  */
 export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
-  const g = resolve({ ...genome, form: 'whole' }), kind = LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit. Known: ${[...LARDER.keys()].join(', ')}`)
-  const key = JSON.stringify([g, detail]); let piece = null
+  const own = PIECES.get(genome.kind)?.(genome), g = own?.genome ?? resolve({ ...genome, form: 'whole' }), kind = own?.kind ?? LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit. Known: ${[...LARDER.keys()].join(', ')}`)
+  const key = JSON.stringify([g, detail, own?.key]); let piece = null
   const m = grow(g, { detail, build(ctx, mesh) {
-    let F = board.get(key); if (!F) { F = fruitOf(ctx, kind, 2.4); F.wide = F.shape.rMax; const [b] = serve(F, 'whole', ctx.g), s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = b.axes.x[c] * s.a[i * W] + b.axes.y[c] * s.a[i * W + 1] + b.axes.z[c] * s.a[i * W + 2]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) } F.S = unit(F, g.height); F.axes = b.axes; F.home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * F.S); board.set(key, F); if (board.size > 4) board.delete(board.keys().next().value) }
+    if (kind.dials) ctx = { ...ctx, g: { ...ctx.g, ...kind.dials } }
+    let F = board.get(key); if (!F) { F = fruitOf(ctx, kind, 2.4); F.wide = F.shape.rMax; const [b] = serve(F, 'whole', ctx.g), s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = b.axes.x[c] * s.a[i * W] + b.axes.y[c] * s.a[i * W + 1] + b.axes.z[c] * s.a[i * W + 2]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) } F.S = kind.S ?? unit(F, g.height); F.axes = b.axes; F.home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * F.S); board.set(key, F); if (board.size > 4) board.delete(board.keys().next().value) }
     const { x, y, z } = F.axes, planes = cuts.map(([a, b, c, d]) => { const l = hypot(a, b, c) || 1, n = [a / l, b / l, c / l]; return [dot(x, n), dot(y, n), dot(z, n), (d / l - dot(n, F.home)) / F.S] }), got = lay(ctx, mesh, F, { pieces: [planes], axes: F.axes }, F.S, F.home), sum = [0, 0, 0]; let area = 0
     if (got) for (const s of [got.outs[0].skin, ...got.outs[0].faces]) { const a = s.a, t = s.tris; for (let i = 0; i < t.length; i += 3) { const [p, q, r] = [0, 1, 2].map(k => { const j = t[i + k] * W; return [a[j], a[j + 1], a[j + 2]] }), w = hypot(...cross(sub(q, p), sub(r, p))); area += w; for (let c = 0; c < 3; c++) sum[c] += w * (p[c] + q[c] + r[c]) / 3 } }
-    piece = { cuts, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
+    piece = { cuts, home: F.home, axes: F.axes, units: F.S, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
   } })
   return Object.assign(m, { piece })
 }
+/** Other things that can be sliced: what `kind` says of a genome -> (genome) => { genome, kind (an entry like KINDS), key }. Filled by harvest-link.js. */
+export const PIECES = new Map()
 /** Every larder kind by id, for sliceFruit(). */
 export const LARDER = new Map()
-export { fruitOf }
+export { fruitOf, lay, serve }

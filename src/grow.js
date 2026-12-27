@@ -13,7 +13,7 @@ import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
 import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
-import { resolve } from './genome.js'
+import { HOOKS, resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
@@ -113,6 +113,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) 
   const fruitFrom = m.n
   fruits(fruitBoost > 0 ? { ...ctx, g: { ...ctx.g, fruit: fruitBoost } } : ctx, m)
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
+  if (genome.bearing) HOOKS.bear?.(ctx, m) // its own fruit, or one it was given (parts/harvest-link.js)
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
