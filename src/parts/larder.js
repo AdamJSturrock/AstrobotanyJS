@@ -103,7 +103,7 @@ function serve(F, style, g) {
   const roll = (up, a, n) => { const s = cross(n, up); return up.map((v, i) => v * cos(a) + s[i] * sin(a)) }, z0 = k * 1.5 * w, y0 = shape.yLo + L * (0.5 + k * 0.8), mid = shape.bow([0, (kind.cutY ?? 0) * L + y0, 0]), across = planeAt(shape.turn([0, (kind.cutY ?? 0) * L + y0, 0], [0, 1, 0]), mid), along = [0, 0, 1, z0]
   const faceUp = (n, a, spin = 0) => { const up = roll(norm(cross(n, right)), spin, n); return up } // the direction of the crown on a face that looks along n
   if (style === 'halves') {
-    const lie = long ? 0.42 : 0, a = tip(long ? 0.3 : 0.52), b = tip(long ? 0.86 : 0.62), at = long ? 0.62 * w + gap * 0.5 : 0.38 * w + gap * 0.5
+    const lie = long ? 0.42 : 0, a = tip(long ? 0.3 : 0.52), b = tip(long ? 0.86 : 0.62), at = long ? 0.62 * w + gap * 0.5 : (F.pulp?.strings ? 0.86 : 0.38) * w + gap * 0.5
     // +z half shows its back: turn it round so its face looks out.
     const A = faceUp(a, 0, long ? lie : 0.16), B = faceUp(b, 0, long ? 1.25 : -0.5)
     const near = long ? { x: 0.3 * w, z: 1.05 * w + gap } : { x: at, z: 0.62 * w + gap * 0.5 }, behind = long ? { x: -0.35 * w, z: -0.8 * w } : { x: -at, z: -0.62 * w }
@@ -209,10 +209,10 @@ function coat(ctx, m, F, outs, fr, S, pour, hold, way, home) {
 function strings(ctx, m, F, laid, S) {
   const { T, U, D } = F, r = ctx.fork('strings').rng, W0 = U * S, edge = l => l.outs.flatMap(o => o.lips ? Array.from({ length: Math.ceil(o.lips.n / 10) }, (_, i) => { const a = o.lips.a, j = min(o.lips.n - 1, i * 10 + 2) * W; return toFrame(l.fr, [a[j], a[j + 1], a[j + 2]], S) }) : [])
   for (let b = 0; b < laid.length - 1; b++) {
-    const A = edge(laid[b]), B = edge(laid[b + 1]); if (!A.length || !B.length) continue; const pairs = []; for (let i = 0; i < 260; i++) { const p = r.pick(A), q = r.pick(B); pairs.push([hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) + 0.6 * abs(p[1] - q[1]) - 0.7 * ((p[0] + q[0]) * 0.479 + (p[2] + q[2]) * 0.878) - 0.5 * (p[1] + q[1]), p, q]) } pairs.sort((x, y) => x[0] - y[0])
+    const A = edge(laid[b]), B = edge(laid[b + 1]); if (!A.length || !B.length) continue; const pairs = []; for (let i = 0; i < 260; i++) { const p = r.pick(A), q = r.pick(B); pairs.push([hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) + 0.6 * abs(p[1] - q[1]) - 0.35 * ((p[0] + q[0]) * 0.479 + (p[2] + q[2]) * 0.878) - 0.25 * (p[1] + q[1]), p, q]) } pairs.sort((x, y) => x[0] - y[0])
     const used = []; let made = 0; for (const [, p, q] of pairs) { const l = hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (made > 10) break; if (l < 0.2 * W0 || l > 1.7 * W0 || used.some(u => hypot(p[0] - u[0], p[1] - u[1], p[2] - u[2]) < 0.1 * W0)) continue; used.push(p); made++
-      const sag = min(l * r.range(0.05, 0.28), min(p[1], q[1]) * 0.8), w = W0 * r.range(0.016, 0.034), on = t => [0, 1, 2].map(c => mix(p[c], q[c], t) - (c === 1 ? sag * 4 * t * (1 - t) : 0)), n = D.k(18, 8), from = m.n; m.at().root([0, 0, 0], [0, 1, 0], false).bind(0, 0.3).flex(0).ink(T.flesh).skin(0.9, 1, 0.15); m.held = true; const first = m.v(0, 0, 0, 0, 1, 0)
-      cord(m, Array.from({ length: n + 1 }, (_, i) => on(i / n)), t => w * (0.2 + 1.9 * abs(2 * t - 1) ** 6 + 0.35 * Math.exp(-(((t - 0.55) / 0.05) ** 2))), { sides: D.k(7, 5), paint: t => m.ink(T.blend(T.flesh, T.pale, 0.3 * sin(t * PI))).glow(T.glow, (0.1 + 0.4 * sin(t * PI)) * D.lit) }); m.at(); m.solid.push(first, first, m.n - 1); m.markRole(from, ROLE.TUBER) }
+      const sag = min(l * r.range(0.05, 0.28), min(p[1], q[1]) * 0.8), w = W0 * r.range(0.018, 0.036), on = t => [0, 1, 2].map(c => mix(p[c], q[c], t) - (c === 1 ? sag * 4 * t * (1 - t) : 0)), n = D.k(18, 8), from = m.n; m.at().root([0, 0, 0], [0, 1, 0], false).bind(0, 0.3).flex(0).ink(T.flesh).skin(0.9, 1, 0.15); m.held = true; const first = m.v(0, 0, 0, 0, 1, 0)
+      cord(m, Array.from({ length: n + 1 }, (_, i) => on(i / n)), t => w * (0.24 + 0.95 * abs(2 * t - 1) ** 3 * smooth(-0.03, 0.05, min(t, 1 - t)) + 0.4 * Math.exp(-(((t - 0.55) / 0.04) ** 2))), { sides: D.k(7, 5), round: false, paint: t => m.ink(T.blend(T.flesh, T.pale, 0.3 * sin(t * PI))).glow(T.glow, (0.1 + 0.4 * sin(t * PI)) * D.lit) }); m.at(); m.solid.push(first, first, m.n - 1); m.markRole(from, ROLE.TUBER) }
   }
 }
 
