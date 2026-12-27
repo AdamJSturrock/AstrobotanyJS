@@ -696,6 +696,32 @@ export const FAMILY_TAGS = {
   lacecrown: ['sea-fans-whips', 'desert-rosette-trees'],
   ruffmast: ['reef-shell-crawlers', 'plate-lettuce-corals'],
   mazevault: ['brain-boulder-corals', 'branching-corals'],
+
+  // larder.js (24): single fruits, cut open
+  glimquat: ['apples-citrus-orchard'],
+  vaultpear: ['apples-citrus-orchard'],
+  cradlepod: ['tropical-tree-fruit'],
+  orrerypod: ['tropical-tree-fruit'],
+  roefig: ['figs'],
+  terrarind: ['melons-gourds'],
+  mazenut: ['fruit-nut-trees'],
+  murmurplum: ['apples-citrus-orchard'],
+  bloodmango: ['tropical-tree-fruit'],
+  snarlfruit: ['melons-gourds'],
+  graspberry: ['tropical-tree-fruit', 'berries-currants'],
+  emberdrupe: ['apples-citrus-orchard'],
+  lampion: ['lantern-berries'],
+  voltberry: ['berries-currants'],
+  hexmelon: ['melons-gourds'],
+  helixgourd: ['squashes-gourds-veg', 'melons-gourds'],
+  nautilime: ['apples-citrus-orchard'],
+  gillsimmon: ['apples-citrus-orchard'],
+  nestquince: ['apples-citrus-orchard'],
+  crescorn: ['tropical-tree-fruit'],
+  starcarn: ['pomegranates'],
+  wyvernfruit: ['pomegranates'],
+  coronapple: ['pineapples'],
+  obelime: ['apples-citrus-orchard'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

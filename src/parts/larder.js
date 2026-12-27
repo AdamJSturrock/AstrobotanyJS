@@ -99,13 +99,13 @@ function serve(F, style, g) {
   const roll = (up, a, n) => { const s = cross(n, up); return up.map((v, i) => v * cos(a) + s[i] * sin(a)) }, z0 = k * 1.5 * w, y0 = shape.yLo + L * (0.5 + k * 0.8), mid = shape.bow([0, (kind.cutY ?? 0) * L + y0, 0]), across = planeAt(shape.turn([0, (kind.cutY ?? 0) * L + y0, 0], [0, 1, 0]), mid), along = [0, 0, 1, z0]
   const faceUp = (n, a, spin = 0) => { const up = roll(norm(cross(n, right)), spin, n); return up } // the direction of the crown on a face that looks along n
   if (style === 'halves') {
-    const lie = long ? 0.42 : 0, a = tip(long ? 0.3 : 0.52), b = tip(long ? 0.86 : 0.62), at = long ? 0.62 * w + gap * 0.5 : 0.5 * w + gap * 0.5
+    const lie = long ? 0.42 : 0, a = tip(long ? 0.3 : 0.52), b = tip(long ? 0.86 : 0.62), at = long ? 0.62 * w + gap * 0.5 : 0.38 * w + gap * 0.5
     // +z half shows its back: turn it round so its face looks out.
     const A = faceUp(a, 0, long ? lie : 0.16), B = faceUp(b, 0, long ? 1.25 : -0.5)
     const near = long ? { x: 0.3 * w, z: 1.05 * w + gap } : { x: at, z: 0.62 * w + gap * 0.5 }, behind = long ? { x: -0.35 * w, z: -0.8 * w } : { x: -at, z: -0.62 * w }
     return [{ pieces: [[[-0, -0, -1, -z0]]], axes: stand(B, b), ...near }, { pieces: [[along]], axes: stand(A, a.map(v => -v)), ...behind }]
   }
-  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: (0.6 * w + gap * 0.5), z: 0.85 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: -(0.6 * w + gap * 0.5), z: -0.65 * w }; return [base, top] }
+  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: (0.42 * w + gap * 0.5), z: 0.95 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: -(0.42 * w + gap * 0.5), z: -0.75 * w }; return [base, top] }
   if (style === 'wedge' || style === 'cutaway') {
     const px = [1, 0, 0, k * 1.2 * w], pz = [0, 0, 1, k * 1.2 * w], py = [0, 1, 0, y0 - 0.06 * L], turn = norm([-1 * 0.72, 0, 1]), up = kind.lie ? [0.25, 1, 0] : [0, 1, 0], out = norm(add(eye.map((v, i) => v * 0.72), right.map(v => v * 0.02)))
     // The open quarter (+x, +z) looks at the eye.
