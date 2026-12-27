@@ -37,7 +37,7 @@ export const LOOKS = [
     paint: [['sheets', { count: 40, thick: 0.46 }]], flat: { rim: 0.5, fill: 0.5, alpha: 0.85, bands: 40 },
   }),
   L('points', 'Point cloud', 'A cloud of measured points, coloured by how near they are', {
-    shape: 'points', color: '#ffb45e', accent: '#fff3d6', deep: '#3f5bff', layers: [{ face: 1 }], cover: 0.6, enter: 'cells', points: 26000, base: { grid: 1 },
+    shape: 'points', color: '#ff8a52', accent: '#ffd87a', deep: '#4a5cff', layers: [{ face: 1 }], cover: 0.6, enter: 'cells', points: 26000, base: { grid: 1 },
     paint: [['spots', { px: 1.75 }]],
   }),
   L('xray', 'X-ray', 'Sap paths, bones of light and a beating heart, seen right through', {
@@ -70,7 +70,7 @@ export const LOOKS = [
   }),
   L('frost', 'Frost light', 'Needles of ice light, grown from every edge', {
     color: '#bfe6ff', accent: '#b79bff', deep: '#0d2550', cover: 0.62, enter: 'grow',
-    paint: [['form', { low: 0.03, high: 0.17 }], ['needles', { gain: 0.95 }], ['stars', { cells: 60, gain: 1.1 }], ['rim', { power: 1.8, gain: 0.6 }]], flat: { rim: 1, fill: 0.3, alpha: 0.75 },
+    paint: [['form', { low: 0.03, high: 0.17 }], ['needles', { gain: 0.62 }], ['stars', { cells: 60, gain: 1.1 }], ['rim', { power: 1.8, gain: 0.6 }]], flat: { rim: 1, fill: 0.3, alpha: 0.75 },
   }),
   L('map', 'Survey map', 'Height lines and tints, like a map of a mountain', {
     color: '#2c3a36', accent: '#c4552d', deep: '#efe6cf', cover: 0.97, own: true, emit: 0, base: { grid: 1 },
