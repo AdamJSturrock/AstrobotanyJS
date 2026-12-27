@@ -1,6 +1,6 @@
 // Alchemical plants that flower: the sleeper in its pod, the net that catches dew, the orchid that distils, and the two stems that trade
 // metals.
-import { add, around, bead, bed, blobs, bump, clamp, collar, cord, cos, cross, crystal, curve, dim, dist, dot, drop, fbm, flame, frame, GOLDEN, hued, lathe, LEAF, leaf, len, lerp, limb, liquid, lum, mad, max, metal, min, mix, mul, noise, norm, onPath, onProfile, orb, own, path, perp, PI, polar, ROLE, roots, rotate, round, satin, sheen, sign, SIGNS, sin, smooth, sqrt, stops, sub, surface, table, TAU, UP, vessel, abs, hold } from './alchemy-kit.js'
+import { add, around, bead, bed, blobs, bump, clamp, collar, cord, cos, cross, crystal, curve, dim, dist, dot, drop, fbm, flame, frame, GOLDEN, hued, lathe, LEAF, leaf, len, lerp, limb, liquid, lum, mad, max, metal, min, mix, mul, noise, norm, onPath, onProfile, orb, own, path, perp, PI, polar, ROLE, roots, rotate, round, satin, tufts, sheen, sign, SIGNS, sin, smooth, sqrt, stops, sub, surface, table, TAU, UP, vessel, abs, hold } from './alchemy-kit.js'
 
 /** HOMUNCULUS POD. Three husks on one crook. In the first a seed, in the second something curled, in the last a small plant-creature asleep. */
 export function homunculus(ctx, m) {
@@ -28,7 +28,7 @@ export function homunculus(ctx, m) {
   // Fingers of root under the oldest, held out like a hand under something that might drop.
   const under = at(0.36, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, o = polar(a, 1); limb(ctx, m, path([add(at(-0.22 + 0.06 * i, 0.012), mul(o, H * 0.02)), add(add(under, mul(o, H * 0.08)), [0, H * 0.02, 0]), add(add(under, mul(o, H * 0.185)), [0, H * 0.055, 0]), add(add(under, mul(o, H * 0.225)), [0, H * 0.16, 0]), add(add(under, mul(o, H * 0.18)), [0, H * 0.235, 0])], 16, t => H * mix(0.017, 0.0035, t) * (0.4 + 0.6 * smooth(0, 0.3, t))), { sides: 9, ridges: 4, deep: 0.26, dark: dk, pale: pl, lit: 0.5, light: warm, depth: 1 }) }
   bed(ctx, m, H * 0.42, (x, z, q) => H * 0.02 * (1 - q) + H * 0.008 * abs(noise(x / H * 16, 1, z / H * 16)) * (1 - q ** 3), (p, q) => { const k = clamp(0.5 + fbm(p[0] / H * 16, 2, p[2] / H * 16, 3)); m.skin(0.1, 0.2).ink(lerp(dk, own(ctx, '#2f4a24'), k), 0.9).glow(warm, 0.18 * k * smooth(H * 0.2, 0, dist(p, under))) }, { sides: 60, rows: 12, c: [0, 0, 0], ragged: 0.3, seed: 2 })
-  for (let i = 0, n = ctx.count(46); i < n; i++) { const a = i * GOLDEN, q = sqrt(i / n) * H * 0.38; leaf(ctx, m, polar(a, q, H * 0.008), norm(add(polar(a, 0.9), [0, 1, 0])), UP, H * rng.range(0.03, 0.06), { shape: LEAF.lens, wide: 0.6, curl: 0.7, nu: 2, nv: 4, c0: own(ctx, '#143a1c'), c1: own(ctx, '#6aa83a', pal.top, 0.3), stem: [0, 0.4], phase: rng.next() }) }
+  tufts(ctx, m, 190, H * 0.39, { y: (x, z, q) => H * 0.016 * (1 - q), size: H * 0.05, shape: LEAF.lens, wide: 0.42, c0: own(ctx, '#0f2f18'), c1: own(ctx, '#5a9a3a', pal.top, 0.25), edge: own(ctx, '#c8e07a') })
 }
 
 /** DEW-CATCHER. Four crooks hold a net out under the dawn. What lies on it is water at the edge, honey-coloured half way in, and gold where it runs together and drips. */

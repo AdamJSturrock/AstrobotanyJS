@@ -27,7 +27,7 @@ export const lum = (ctx, k) => k * (0.62 + 0.38 * ctx.lit)
 const stand = (m, p, axis, part, bind, flex) => { hold(m, flex?.p ?? p, axis, part); m.bind(bind[0], bind[1]); flex ? m.flex(flex.amount ?? 0, flex.along ?? 1, flex.phase ?? 0) : m.flex(0) }
 
 /** The seven metals, dark to light, as they were counted: each belongs to a planet. */
-const METALS = { lead: ['#14171c', '#4b545e', '#8f99a3'], tin: ['#2b3238', '#8f9ba2', '#dbe5e6'], iron: ['#140b09', '#66291a', '#c4683c'], copper: ['#3a1208', '#c2562a', '#ffb489'], mercury: ['#080c14', '#5f748c', '#eef8ff'], silver: ['#1a2030', '#93a1b8', '#ffffff'], gold: ['#3d1a02', '#d98408', '#ffe27a'], brass: ['#2c1c08', '#a87a28', '#ecd07c'], verdigris: ['#0a2a28', '#23857a', '#8fe0c4'] }
+const METALS = { lead: ['#14171c', '#4b545e', '#8f99a3'], tin: ['#1f2b2c', '#76898a', '#cfe0dc'], iron: ['#140b09', '#66291a', '#c4683c'], copper: ['#3a1208', '#c2562a', '#ffb489'], mercury: ['#080c14', '#5f748c', '#eef8ff'], silver: ['#1a2030', '#93a1b8', '#ffffff'], gold: ['#3d1a02', '#d98408', '#ffe27a'], brass: ['#2c1c08', '#a87a28', '#ecd07c'], verdigris: ['#0a2a28', '#23857a', '#8fe0c4'] }
 export const metal = (ctx, name) => METALS[name].map(h => own(ctx, h))
 /** Metal at a normal: a deep sky overhead, a bright band lower down, a dark line under the horizon and a warm bounce from below. Those bands are what make it read as metal. */
 export const sheen = (M, n, k = 1) => { const y = clamp(n[1] + n[0] * 0.2, -1, 1), band = bump(y - 0.42, 0.27), low = bump(y + 0.72, 0.3), dark = bump(y + 0.16, 0.2); return lerp(lerp(lerp(M[1], M[0], dark * 0.92), M[1], low), M[2], clamp(band * 0.95 + low * 0.18 + 0.12 * smooth(0.7, 1, y)) * k) }
@@ -178,6 +178,11 @@ export function bed(ctx, m, R, height, paint, { sides = 48, rows = 10, c = [0, 0
   hold(m, [0, 0, 0], UP, false); m.bind(0, 0.3).flex(0).skin(0.05, 0.2)
   const out = a => R * (1 + ragged * (noise(cos(a) * 2.2 + seed, seed, sin(a) * 2.2) + 0.5 * noise(cos(a) * 6 + seed, 3, sin(a) * 6)))
   surface(m, ctx.sides(sides), ctx.k(rows, 5), (u, v) => { const a = u * TAU, r = out(a) * (1 - v), x = c[0] + cos(a) * r, z = c[2] + sin(a) * r; return [x, v <= 0 ? 0.0005 * R : max(0.0005 * R, height(x, z, 1 - v, a)), z] }, { loop: true, paint: (u, v, p, n) => paint(p, 1 - v, u * TAU, n) })
+}
+/** Low growth over a bed: n blades in tufts, out to R, standing on height y(x, z). */
+export function tufts(ctx, m, n, R, { from: r0 = 0, y = 0, size, c0, c1, edge = c1, shape = LEAF.lance, wide = 0.4, light, all = 0 } = {}) {
+  const q = ctx.fork('tufts').rng, start = m.n; for (let i = 0, k = ctx.count(n); i < k; i++) { const a = i * GOLDEN, d = mix(r0, R, sqrt((i + 0.5) / k)) * q.range(0.94, 1.06), s = size * q.range(0.6, 1.3), h = typeof y === 'function' ? y(cos(a) * d, sin(a) * d, d / R) : y; for (let j = 0; j < 3; j++) { const b = a + j * 2.1 + q.next(); leaf(ctx, m, polar(a, d, h), norm(polar(b, 0.75, 1)), UP, s * (1 - j * 0.15), { shape, wide, cup: 0.4, curl: 0.8, nu: 2, nv: 4, c0, c1, edge, light, all, stem: [0, 0.4], phase: q.next(), flex: 0.12 }) } }
+  m.markRole(start, ROLE.LEAF)
 }
 /** Roots over the ground from a trunk of radius r: n of them, reaching far. */
 export function roots(ctx, m, n, r, far, { dark, pale, phase = 0.4, thick = 0.4, turn = 0, tone = null, lit = 0, light, ridges = 4 } = {}) {
