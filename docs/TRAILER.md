@@ -1,5 +1,7 @@
 # The trailer
 
+[← README](../README.md) · [All docs](README.md)
+
 A reveal trailer for AstrobotanyJS, about 67 seconds at 16:9, played live in the browser by [trailer/](../trailer/index.html) and recorded frame by frame by [tools/trailer.mjs](../tools/trailer.mjs). Every plant grows from a fixed seed and every camera move runs on a fixed clock, so a take repeats exactly.
 
 ```bash
