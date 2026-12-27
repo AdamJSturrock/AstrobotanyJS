@@ -24,7 +24,7 @@ function organs({ S, pal, way, side, roots, rng }) {
     const sway = rng.range(-0.3, 0.3), P = (r, y, s = 0) => add(add(mul(dir, S * r * k), mul(across, S * s)), [0, S * y, 0])
     const path = web ? [P(0, 0.16), P(0.16, 0.12), P(0.36, 0.02, sway * 0.3), P(0.62, 0.012, -sway * 0.4), P(0.9, 0.014, sway * 0.7), P(1.2, 0.004, sway * 0.2), P(1.4, -0.02, -sway * 0.3)]
       : hold ? [P(0, 0.12), P(0.12, 0.13), P(0.24, 0.07), P(0.3, -0.03), P(0.32, -0.12)] : [P(0, 0.2), P(0.13, 0.22), P(0.27, 0.12), P(0.33, -0.06), P(0.3, -0.45, sway * 0.3), P(0.42, -0.95, -sway * 0.4)]
-    out.push({ nu: 8, nv: web ? 22 : 24, loop: true, at: tubeAt((v, g) => along(path, v * smooth(t0, t0 + go, g)), (v, g) => S * 0.03 * w * smooth(t0, t0 + 0.08, g) * (1 - v) ** 0.5 * (1 + 0.1 * Math.sin(v * 40)) * (0.6 + 0.4 * g) + 1e-6, side), paint: (u, v) => [lerp3(lerp3(pal.stem, [0.9, 0.86, 0.78], web ? 0.75 : 0.5), pal.tip, v * 0.6), pal.glow, 0.1 + 0.8 * smooth(0.8, 1, v), 0.75] })
+    out.push({ nu: 8, nv: web ? 22 : 24, loop: true, at: tubeAt((v, g) => { const p = along(path, v * smooth(t0, t0 + go, g)); if (!web && p[1] > 0) p[1] *= 1 - smooth(0.42, 0.85, g) * 1.08; return p }, (v, g) => S * 0.024 * w * smooth(t0, t0 + 0.08, g) * (1 - v) ** 0.5 * (1 + 0.1 * Math.sin(v * 40)) * (0.6 + 0.4 * g) * smooth(1, web ? 0.9 : 0.62, g) + 1e-6, side), paint: (u, v) => [lerp3(lerp3(pal.stem, [0.9, 0.86, 0.78], web ? 0.75 : 0.5), pal.tip, v * 0.6), pal.glow, 0.1 + 0.8 * smooth(0.8, 1, v), 0.75] })
   }
   return out
 }
@@ -66,7 +66,7 @@ export function poseSeed(d, { stage = d.stage ?? 0, time = 0 } = {}) {
   const s = d.sprout, P = d.position, Q = d.normal, B = s.base, Z = s.baseN; if (s.ready) d.stage = stage
   if (!s.ready) { for (const q of s.moves) for (let i = q.from; i < q.to; i++) { const [p] = moved([B[i * 3], B[i * 3 + 1], B[i * 3 + 2]], q, time), [n] = moved([Z[i * 3] + q.o[0], Z[i * 3 + 1] + q.o[1], Z[i * 3 + 2] + q.o[2]], q, time); P.set(add(p, q.o), i * 3); Q.set(n, i * 3) } return d }
   const { S, N, centre: C } = s, g = Math.min(stage, 1), gone = clamp(stage - 1), crack = smooth(0.03, 0.16, g) * 0.16 + smooth(0.2, 0.72, g) * 1.0, shake = g > 0.01 && g < 0.2 ? Math.sin(time * 34) * 0.025 * smooth(0.01, 0.06, g) * smooth(0.2, 0.12, g) : 0
-  const rest = smooth(0, 0.14, g) * (s.low + (C[1] - s.low) * s.sink) + smooth(0.45, 1, g) * S * 0.05, wither = smooth(0.25, 0.95, g), fade = smooth(0.12, 0.42, g), husk = 1 - 0.18 * wither - 0.82 * smooth(0.1, 1, gone), hinge = [C[0], s.low, C[2]]
+  const rest = smooth(0, 0.14, g) * (s.low + (C[1] - s.low) * s.sink) + smooth(0.45, 1, g) * S * 0.05, wither = smooth(0.25, 0.95, g), fade = smooth(0.12, 0.42, g), husk = (1 + 0.07 * smooth(0, 0.05, g) * smooth(0.3, 0.1, g)) * (1 - 0.18 * wither) * (1 - smooth(0.1, 1, gone)), hinge = [C[0], s.low, C[2]]
   const axis = [1, -1].map(q => norm(cross([0, 1, 0], mul(N, q))))
   for (let i = 0; i < s.n1; i++) {
     const j = i * 3; let p = [B[j], B[j + 1], B[j + 2]], n = [Z[j], Z[j + 1], Z[j + 2]]; const w = s.which[i], sd = s.side[i], kind = s.part[i]
@@ -78,7 +78,7 @@ export function poseSeed(d, { stage = d.stage ?? 0, time = 0 } = {}) {
         const k = sd > 0 ? 0 : 1, th = crack * (sd > 0 ? 1.02 : 0.9) + shake; p = add(rotate(sub(p, hinge), axis[k], th), add(hinge, mul(N, sd * S * (0.05 * smooth(0.03, 0.2, g) + 0.1 * smooth(0.3, 0.8, g))))); n = rotate(n, axis[k], th)
       }
       p[1] -= rest
-      if (husk < 1) p = [p[0] * husk, p[1] * husk - (1 - husk) * S * 0.1, p[2] * husk]
+      if (husk !== 1) p = [p[0] * husk, p[1] * husk - Math.max(0, 1 - husk) * S * 0.1, p[2] * husk]
     }
     P[j] = p[0]; P[j + 1] = p[1]; P[j + 2] = p[2]; Q[j] = n[0]; Q[j + 1] = n[1]; Q[j + 2] = n[2]
   }

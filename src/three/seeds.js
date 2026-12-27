@@ -33,8 +33,8 @@ const WAITS = ['breath', 'beat', 'throb', 'wave', 'shy', 'hover', 'roam']
  * The shoot is the real plant from the start: its own mesh, folded up small, which stretches, uncoils and opens part by part (src/seeds/young.js).
  * plant: mesh data from grow(seed.plant), if a worker has made it; else it is grown here, when first needed. Its bones are worked out with
  * it: let the worker do that too with data.young = youngOf(data). group.userData: seed, sprout (the seed's mesh: shell, root, light), plant
- * (the plant's mesh, once there is one), height (of what stands there now) and reach (how much room it wants in the picture), both in metres
- * and without a jump, set(), ready(data), dispose().
+ * (the plant's mesh, once there is one), height and across (of what stands there now), in metres
+ * and without a jump, for a camera to follow, set(), ready(data), dispose().
  */
 export function createGermination(any, { detail = 1, plant = null } = {}) {
   const seed = seedOf(any), group = new THREE.Group(), sprout = createSeed(seed, { detail, stage: 0 }), u = group.userData, S = seed.size; group.add(sprout); group.name = sprout.name
@@ -48,12 +48,12 @@ export function createGermination(any, { detail = 1, plant = null } = {}) {
   }
   if (plant) ready(plant)
   Object.assign(u, {
-    seed, sprout, plant: u.plant ?? null, ready, t: 0, height: S, reach: S,
+    seed, sprout, plant: u.plant ?? null, ready, t: 0, height: S, across: S,
     set(t, time = 0) {
       u.t = t; const lift = t > 0.34; if (lift && !u.plant) ready(grow(seed.plant, { detail }))
       sprout.visible = t < 1.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 2 * t - 1, time })
       const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4), rest = 1 - Math.min(1, plan.u / 0.4), husk = S * rest * rest * (3 - 2 * rest)
-      u.reach = plan.reach + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
+      u.across = plan.reach * (young ? 1 + (Math.max(full.max[0] - full.min[0], full.max[2] - full.min[2]) / young.full - 1) * plan.u : 1) + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
       if (m) {
         m.visible = lift; if (!lift || done && plan.u >= 1) return group
         const { scale, at } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end
