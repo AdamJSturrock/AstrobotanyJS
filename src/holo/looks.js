@@ -27,8 +27,8 @@ export const LOOKS = [
     paint: [['form', { low: 0.03, high: 0.12 }], ['letters', { px: 13, fall: 0.35, gain: 1.7 }], ['rim', { power: 3, gain: 0.7 }]], flat: { rim: 0.6, fill: 0.25, alpha: 0.8 },
   }),
   L('lattice', 'Lattice', 'Only its corners and edges, with signals running along them', {
-    shape: 'cage', color: '#8fb8ff', accent: '#ffcf6b', deep: '#0b1238', layers: [{ inside: 0.3 }, { depth: 1 }, { face: 1 }], cover: 0.3, enter: 'grow', base: { ring: 1 },
-    paint: [['panes', { fill: 0.1, spread: 0.12 }], ['edges', { width: 1.2, gain: 0.85, dots: 3.2 }], ['pulses', { gain: 1.6 }]],
+    shape: 'cage', panes: 2400, color: '#8fb8ff', accent: '#ffcf6b', deep: '#0b1238', layers: [{ inside: 0.3 }, { depth: 1 }, { face: 1 }], cover: 0.3, enter: 'grow', base: { ring: 1 },
+    paint: [['panes', { fill: 0.05, spread: 0.07 }], ['edges', { width: 1.2, gain: 0.85, dots: 3.2 }], ['pulses', { gain: 1.6 }]],
   }),
   L('slices', 'Slices', 'Cut into thin sheets that float over each other', {
     color: '#ff9d6e', accent: '#ffe9c4', deep: '#3a0d2e', cover: 0.7, enter: 'rise', base: { dial: 1 },
@@ -43,7 +43,7 @@ export const LOOKS = [
     paint: [['film', { edge: 0.5, core: 0.5 }], ['sap', { gain: 1.2 }], ['heart', { gain: 1.6 }]], flat: { rim: 0.9, fill: 0.08, alpha: 0.3 },
   }),
   L('blueprint', 'Blueprint', 'A drawing of itself, measured and labelled', {
-    color: '#eaf4ff', accent: '#ffd166', deep: '#123f9c', layers: [{ inside: 0.55, dashed: 1 }, { depth: 1 }, { face: 1 }], cover: 0.86, enter: 'rise', own: true, base: { grid: 1 }, callouts: true,
+    color: '#eaf4ff', accent: '#ffd166', deep: '#123f9c', layers: [{ hull: 1.5 }, { depth: 1 }, { face: 1 }], cover: 0.86, enter: 'rise', own: true, base: { grid: 1 }, callouts: true,
     paint: [['paper', { cover: 0.9 }], ['hatch', { px: 7 }], ['outline', { width: 0.3, gain: 1.15 }]], flat: { rim: 1, fill: 0.35, alpha: 0.9 },
   }),
   L('ghost', 'Ghost', 'Hardly there: it only bends the light behind it', {
@@ -87,7 +87,7 @@ export const LOOKS = [
     paint: [['wisps', { scale: 5, gain: 1.15 }]], flat: { rim: 0.4, fill: 0.5, alpha: 0.6 },
   }),
   L('stained', 'Stained glass', 'Panes in its own colours, held in lead, with the sun behind', {
-    shape: 'cage', color: '#ffd9a0', accent: '#7fd6ff', deep: '#07070c', cover: 0.9, enter: 'drop', panes: 1500,
+    shape: 'cage', color: '#ffd9a0', accent: '#7fd6ff', deep: '#07070c', cover: 0.9, enter: 'drop', panes: 900,
     paint: [['glass', { gain: 1.5, lead: 2.6 }]], flat: { rim: 0, fill: 1, alpha: 0.8 },
   }),
   L('echo', 'Time echo', 'Where it is, and where it was a moment ago', {
@@ -104,7 +104,7 @@ export const LOOKS = [
   }),
   L('dark', 'Dark hologram', 'Made of shadow, for bright places: it takes light away', {
     color: '#ff8a4c', accent: '#8fe9ff', deep: '#0b0d18', layers: [{ inside: 0.3 }, { depth: 1 }, { face: 1 }], cover: 0.9, own: true, glitch: 0.35, base: { dial: 1, dark: 1 },
-    paint: [['smoke', { cover: 0.82 }], ['mesh', { px: 22, gain: 0.35 }], ['outline', { width: 0.16, gain: 1.25 }]], flat: { rim: 0.9, fill: 0.03, alpha: 0.9 },
+    paint: [['smoke', { cover: 0.82 }], ['mesh', { px: 22, gain: 0.35 }], ['outline', { width: 0.2, gain: 1.1 }]], flat: { rim: 0.9, fill: 0.03, alpha: 0.9 },
   }),
   L('gold', 'Royal gold', 'Engraved like a banknote, in gold on wine red', {
     color: '#ffc95c', accent: '#fff3c9', deep: '#33060f', cover: 0.97, own: true, base: { dial: 1 },
@@ -148,7 +148,7 @@ export function coloursOf(look, color = null) {
   const a = toHsl(own.color.map(srgb)), b = toHsl(rgbOf(color).map(v => srgb(Math.max(0, Math.min(1, v))))), turn = a[1] > 0.12 ? b[0] - a[0] : 0, grey = b[1] < 0.08
   const go = (c, k) => { const q = toHsl(c.map(srgb)); q[0] = (q[0] + turn * k + 2) % 1; if (grey) q[1] *= 0.25; return fromHsl(q).map(linear) }
   // The colour itself: the hue asked for, as light as the look needs it to be to read against the dark.
-  const main = fromHsl([b[0], grey ? b[1] : Math.max(b[1], 0.55), Math.max(0.6, Math.min(0.82, Math.max(a[2], b[2])))]).map(linear), k = Math.max(0.25, lum(own.color)) / Math.max(0.05, lum(main))
+  const main = fromHsl([b[0], grey ? b[1] : Math.max(b[1], 0.8), Math.max(0.58, Math.min(0.74, Math.max(a[2] - 0.06, b[2])))]).map(linear), k = Math.max(0.25, lum(own.color)) / Math.max(0.05, lum(main))
   return { color: main.map(v => Math.min(1, v * Math.min(1.25, Math.max(0.8, k)))), accent: a[1] > 0.12 ? go(own.accent, 1) : main, deep: go(own.deep, 1) }
 }
 

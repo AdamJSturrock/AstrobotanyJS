@@ -231,7 +231,7 @@ function dress(mesh, look, twin = null) {
  * setHologram(object, look, options) -> object. Any plant, stone, fruit, seed or shell of ours, a field, a PlantLOD, a group, a whole
  * scene part, and as an overlay any other mesh. look: a name from HOLO_LOOKS, 'auto' (holoOf), or null to switch it off and give back
  * exactly what was there.
- *   color     '#rrggbb' or linear [r, g, b]: turns the whole colour set. Left out, a plant's own light. null: the look's own.
+ *   color     '#rrggbb' or linear [r, g, b]: turns the whole colour set. 'plant': the plant's own light. Left out: the look's own.
  *   strength  0..1.5 how bright and how present (1). speed: how fast it moves (1; 0 holds it still)
  *   height    metres the picture is scaled by, for things that are not plants (their own height)
  *   base      what it stands on: true, false, or left out for what the look brings (a lone object only)
@@ -245,7 +245,7 @@ export function setHologram(object, look, options = {}) {
   const L = typeof look === 'string' ? LOOK[look] : look; if (!L) throw new Error(`No hologram look called ${look}. There are: ${LOOKS.map(l => l.id).join(', ')}`)
   const old = worn.get(object); if (old) undress(object)
   const { strength = 1, speed = 1, seconds = 0, base, from = 'nothing' } = options, box = boxOf(object), size = box.max.clone().sub(box.min), q = object.userData.plant ?? object.levels?.[0]?.object.userData.plant
-  if (color === undefined && !L.own && q?.vein && !look.color0) color = q.vein.map(v => Math.max(0, Math.min(1, v)))
+  if (color === 'plant') color = q?.vein?.map(v => Math.max(0, Math.min(1, v))) ?? null
   const height = options.height ?? (q?.height || Math.max(size.y, Math.max(size.x, size.z) * 0.4) || 1), c = coloursOf(L, color || null)
   const facts = object.userData.holo = { look: L.id, height, big: Math.max(size.x, size.y, size.z) || 1, lo: box.min.toArray(), hi: box.max.toArray(), ...c, strength, speed, seed: (genome?.seed ?? 0) % 997, glitch: L.glitch, heart: (q?.centre ?? box.getCenter(new THREE.Vector3()).toArray()).slice(), far: 1.8, shown: 1, byDay: L.id === 'xray' ? 0.6 : 1, turn: null, burst: 0, burstSeed: 0, slip: 0, plane: box.min.y }
   Object.defineProperty(facts, '_text', { value: packText(signsOf(genome)), enumerable: false })
@@ -255,7 +255,7 @@ export function setHologram(object, look, options = {}) {
   const todo = []; object.traverse(m => { if (m.isMesh && m.geometry && !m.userData.holoPart && !m.material?.isLens && m.visible !== undefined) todo.push(m) })
   for (const m of todo) { if (m !== object && m.parent?.userData.plant && !m.userData.plant) { state.hidden.push([m, m.visible]); m.visible = false; continue } state.meshes.push([m, dress(m, use), use]) }
   const lone = object.isMesh && !object.isInstancedMesh && state.meshes.length
-  if (lone && L.twin && genome && dataOf(object)) { const t = new THREE.Mesh(state.meshes[0][1].geometry, state.meshes[0][1].material); t.userData.plant = object.userData.plant; t.userData.holoPart = true; t.raycast = () => {}; dress(t, L, object); object.add(t); state.extras.push(t) }
+  if (lone && L.twin && genome && dataOf(object)) { const t = new THREE.Mesh(state.meshes[0][1].geometry, state.meshes[0][1].material); t.userData.plant = object.userData.plant; t.userData.holoPart = true; t.raycast = () => {}; dress(t, L, object); const b = t.geometry.boundingBox; t.scale.setScalar((box.max.y - box.min.y) / Math.max(1e-6, b.max.y - b.min.y)); object.add(t); state.extras.push(t) }
   if (lone && L.extra === 'rising') { const t = rising(object, L, state.meshes[0][1]); if (t) { object.add(t); state.extras.push(t) } }
   const stand = base === false ? null : base === true ? L.base ?? { ring: 1, cone: 1 } : object.isInstancedMesh || !lone ? null : L.base
   if (stand) { const b = projector(stand, box, L); object.add(b); state.extras.push(b) }
@@ -318,16 +318,16 @@ const facts3 = () => ({ color: vec('color', [0.5, 0.8, 1]), accent: vec('accent'
 function projector({ ring, grid, dial, cone, waves, dark }, box, look) {
   const o = new THREE.Group(), r = Math.max(0.05, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, (box.max.y - box.min.y) * 0.22) * 1.12, y = box.min.y, f = facts3(); o.userData.holoPart = true; o.name = 'hologram base'
   const at = uv().sub(0.5).mul(2), d = at.length(), a = at.y.atan(at.x), px = d.fwidth(), ringAt = (q, w = 1.4) => d.sub(q).abs().div(px).sub(w / 2).oneMinus().clamp(0, 1), turnA = a.div(Math.PI * 2).add(0.5)
-  let l = ringAt(0.96, 2).add(ringAt(0.9).mul(0.4)), fill = smoothstep(1, 0.2, d).mul(0.16)
+  let l = ringAt(0.96, 2).add(ringAt(0.9).mul(0.4)), fill = smoothstep(1, 0.1, d).mul(0.05)
   if (dial) { const ticks = line(turnA.mul(72), 1.4).mul(step(0.86, d)).mul(step(d, 0.93)), big = line(turnA.mul(12), 2.2).mul(step(0.78, d)).mul(step(d, 0.93)); l = l.add(ticks.mul(0.7)).add(big).add(ringAt(0.6).mul(0.35)) }
   if (ring) { const run = turnA.add(f.T.mul(0.03)).fract(), arc = step(run, 0.3).add(step(0.5, run).mul(step(run, 0.62))); l = l.add(ringAt(0.8, 3).mul(arc)).add(ringAt(0.66).mul(0.4)).add(line(turnA.mul(120), 1).mul(step(0.7, d)).mul(step(d, 0.74)).mul(0.4)) }
   if (grid) { const g = at.mul(9); l = l.mul(0.7).add(max(line(g.x, 1), line(g.y, 1)).mul(smoothstep(0.96, 0.4, d)).mul(0.45)) }
   if (waves) { const t = f.T.div(4.2).fract().mul(1.5), w = t.sub(d); l = l.add(w.mul(w).mul(-900).exp().mul(1.2)).add(line(d.mul(8), 1).mul(0.25)) }
-  const cut = step(d, 1), c = f.color.mul(l.mul(0.75)).add(f.accent.mul(l.mul(l)).mul(0.12)).add(f.color.mul(fill)), disc = lightBlend(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })); put(disc, vec4(c.mul(cut), (dark ? float(0.55) : fill.mul(1.6).add(0.12).add(hologram.day.mul(0.35))).mul(cut)).mul(f.power).mul(f.shown))
+  const cut = step(d, 1), c = f.color.mul(l.mul(0.42)).add(f.accent.mul(l.mul(l)).mul(0.06)).add(f.color.mul(fill)), disc = lightBlend(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })); put(disc, vec4(c.mul(cut), (dark ? float(0.55) : fill.mul(1.6).add(0.12).add(hologram.day.mul(0.35))).mul(cut)).mul(f.power).mul(f.shown))
   const floorAt = part(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2).translate((box.min.x + box.max.x) / 2, y + r * 0.012, (box.min.z + box.max.z) / 2), disc, -1); o.add(floorAt)
   if (cone) {
     const h = (box.max.y - box.min.y) * 1.02, g = new THREE.CylinderGeometry(r * 0.98, r * 0.34, h, 48, 1, true).translate((box.min.x + box.max.x) / 2, y + h / 2, (box.min.z + box.max.z) / 2), m = lightBlend(new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide })), v = uv().y, u = uv().x
-    const shaft = sin(u.mul(Math.PI * 2 * 9).add(f.T.mul(0.2))).mul(0.5).add(0.5).mul(sin(u.mul(Math.PI * 2 * 5).sub(f.T.mul(0.13))).mul(0.5).add(0.5)), face = normalView.dot(positionView.negate().normalize()).abs(), k = pow(v.oneMinus(), 1.6).mul(shaft.mul(0.75).add(0.3)).mul(smoothstep(0, 0.5, face)).mul(0.2)
+    const shaft = sin(u.mul(Math.PI * 2 * 9).add(f.T.mul(0.2))).mul(0.5).add(0.5).mul(sin(u.mul(Math.PI * 2 * 5).sub(f.T.mul(0.13))).mul(0.5).add(0.5)), face = normalView.dot(positionView.negate().normalize()).abs(), k = pow(v.oneMinus().max(1e-4), 1.6).mul(shaft.mul(0.75).add(0.3)).mul(smoothstep(0, 0.5, face)).mul(0.2)
     put(m, vec4(f.color.mul(k), k.mul(0.15)).mul(f.power).mul(f.shown)); o.add(part(g, m, -1))
   }
   void look; return o
