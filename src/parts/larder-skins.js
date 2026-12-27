@@ -1,6 +1,7 @@
 // Outsides of larder fruit: cross-sections, relief, skin paint, crowns, and what age and weather do to them.
 import { add, clamp, GOLDEN, mix, norm, smooth, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
+import { RIND_BITS } from './larder-stuff.js'
 import { ball, blade, cord, crystal, fang } from './larder-things.js'
 
 const { abs, sin, cos, min, max, floor, round, PI, sqrt, hypot } = Math, frac = x => x - floor(x), bell = x => Math.exp(-x * x)
@@ -24,6 +25,7 @@ const PATTERN = {
   warts: ({ f, size = 0.42 }) => (u, t, p) => { const [a] = cells(p[0] * f, p[1] * f, p[2] * f); return smooth(size, size * 0.2, a) },
   /** A raised net, as on a melon. */ net: ({ f, w = 0.11 }) => (u, t, p) => { const k = 0.4 * noise(p[0] * f * 2, p[1] * f * 2, p[2] * f * 2), [a, b] = cells(p[0] * f + k, p[1] * f, p[2] * f + k); return smooth(w, w * 0.25, b - a) },
   /** Plates with sunk seams between them. */ plates: ({ f, w = 0.12 }) => (u, t, p) => { const k = 0.5 * noise(p[0] * f * 1.7, p[1] * f * 1.7, p[2] * f * 1.7), [a, b] = cells(p[0] * f + k, p[1] * f, p[2] * f + k); return smooth(w * 0.2, w, b - a) },
+  /** Long broken ridges. */ bark: ({ n }) => (u, t, p) => { const w = u * n + 0.9 * noise(p[0] * 2.2, p[1] * 1.6, p[2] * 2.2) + 0.35 * noise(p[0] * 7, p[1] * 3, p[2] * 7), a = abs(frac(w) - 0.5) * 2, c = frac(t * 5 + 0.61 * floor(w)); return smooth(0.95, 0.55, a) * (0.55 + 0.45 * smooth(0, 0.08, min(c, 1 - c))) * sin(PI * clamp(t)) ** 0.3 },
   pits: ({ f }) => (u, t, p) => { const [a] = cells(p[0] * f, p[1] * f, p[2] * f); return smooth(0.1, 0.4, a) },
   /** Folds like a walnut. */ folds: ({ f }) => (u, t, p) => { const x = noise(p[0] * f * 0.6, p[1] * f * 0.6, p[2] * f * 0.6) * 2.2; return smooth(0, 0.34, abs(noise(p[0] * f + x, p[1] * f - x, p[2] * f + x))) },
   /** Sunk windows of clear skin. */ windows: ({ f }) => (u, t, p) => { const [a, , id] = cells(p[0] * f, p[1] * f, p[2] * f); return id > 0.35 ? smooth(0.2, 0.34, a) : 1 },
@@ -86,7 +88,8 @@ export function bitsOf(F, list) {
       const p = shape.at(u, t), e = 0.004, a = shape.at(u + e, t, 1, 0), z = shape.at(u - e, t, 1, 0), v = shape.at(u, min(1, t + e), 1, 0), y = shape.at(u, t - e, 1, 0); let n = norm([(v[1] - y[1]) * (a[2] - z[2]) - (v[2] - y[2]) * (a[1] - z[1]), (v[2] - y[2]) * (a[0] - z[0]) - (v[0] - y[0]) * (a[2] - z[2]), (v[0] - y[0]) * (a[1] - z[1]) - (v[1] - y[1]) * (a[0] - z[0])]); if (!(hypot(...n) > 0.5)) continue
       const h = b.h * U * rng.range(0.75, 1.2) * (b.taper ? 0.45 + 0.55 * sin(PI * t) : 1), way = rng.range(0, TAU), ph = rng.next()
       out.push({ p, n, skin: true, small: h, draw(D) { const { m } = D, r = (b.w ?? 0.2) * h
-        if (b.kind === 'thorn') D.turn([0, 1, 0], () => fang(m, r, h, { sides: D.k(6, 4), rows: D.k(5, 3), curl: b.curl ?? 0.5, paint: s => m.ink(T.blend(T.skinA, T.accent, smooth(0, 0.8, s)), 0.6 + 0.4 * s).skin(0.35, 0.85, 0.1).glow(T.glow2, (b.lit ?? 0.5) * smooth(0.6, 1, s) * D.lit) }))
+        if (RIND_BITS[b.kind]) RIND_BITS[b.kind](D, h, F.D.rng(b.kind + i))
+        else if (b.kind === 'thorn') D.turn([0, 1, 0], () => fang(m, r, h, { sides: D.k(6, 4), rows: D.k(5, 3), curl: b.curl ?? 0.5, paint: s => m.ink(T.blend(T.skinA, T.accent, smooth(0, 0.8, s)), 0.6 + 0.4 * s).skin(0.35, 0.85, 0.1).glow(T.glow2, (b.lit ?? 0.5) * smooth(0.6, 1, s) * D.lit) }))
         else if (b.kind === 'hair') { const c = cos(way) * h * 0.5, s = sin(way) * h * 0.5; cord(m, [[0, -0.02 * h, 0], [c * 0.2, h * 0.5, s * 0.2], [c, h * 0.9, s]], q => r * (1 - 0.8 * q), { sides: 3, round: false, paint: q => m.ink(T.blend(T.skinA, T.accent, q)).skin(0.7, 0.3).glow(T.glow, (b.lit ?? 0.4) * smooth(0.5, 1, q) * D.lit).flex(h * 0.2, q, ph) }); m.flex(0) }
         else { ball(m, [0, h * 0.15, 0], h, { nu: D.k(9, 5), nv: D.k(6, 4), tall: 0.8, paint: q => m.ink(T.blend(T.skinB, T.accent, q)).skin(0.8, 1, 0.2).glow(T.glow2, (b.lit ?? 0.7) * smooth(0.35, 1, q) * D.lit) }) } } })
     }

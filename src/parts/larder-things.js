@@ -95,12 +95,14 @@ export const DWELLERS = {
     cord(m, pts, w, { sides: D.k(12), paint: (t, a) => { const g = smooth(0.35, 0, abs(sin(t * rings * PI))); m.ink(T.blend(T.pale, T.glow, 0.25 + 0.4 * g), 1 - 0.35 * g).skin(0.85, 0.8, 0.1).glow(T.glow, (0.12 + 0.35 * g) * D.lit) } })
     m.ink(T.night).skin(0.1, 1).glow(); const e = pts[n]; ball(m, [e[0], e[1] - 0.05, e[2]], 0.2, { nu: D.k(9, 5), nv: D.k(6, 4), paint: v => m.ink(T.blend(T.seed, T.night, v)) })
   },
+  /** Air caught in jelly. */
+  bubble(D, s) { const { m, T } = D; m.ink(T.pale).skin(0.88, 1, 0.3).glow(T.pale, 0.12); ball(m, [0, 0, 0], 1, { nu: D.k(9, 5), nv: D.k(7, 4), glass: true }) },
   /** Amber set in a cell: a clear dome with a bubble, lit from below. */
   amber(D, s) { const { m, T } = D; m.skin(0.6, 0.9).ink(T.pale).glow(T.glow2, 0.8 * D.lit); ball(m, [0.2, 0.1, 0.1], 0.13, { nu: 6, nv: 4 }); m.ink(T.blend(T.glow, T.glow2, 0.5)).skin(0.72, 1, 0.1); ball(m, [0, 0, 0], 1.02, { nu: D.k(12, 6), nv: D.k(7, 4), tall: 0.6, glass: true, paint: v => m.glow(T.glow2, (0.6 - 0.45 * v) * D.lit) }) },
   /** A small sun: granules, dark seams, a corona of tongues. */
   sun(D, s) {
-    const { m, T } = D, hot = T.blend(T.glow2, T.white, 0.5)
-    ball(m, [0, 0, 0], 0.8, { nu: D.k(26), nv: D.k(18), shape: (v, a) => { const h = PI * v, n = noise(sin(h) * cos(a) * 3 + 5, cos(h) * 3, sin(h) * sin(a) * 3); s.h = n; return 1 + 0.06 * n }, paint: () => m.ink(T.blend(T.glow2, hot, 0.5 + s.h)).skin(0.6, 0.3).glow(T.blend(T.glow2, hot, smooth(-0.3, 0.4, s.h)), 1) })
+    const { m, T } = D, hot = T.blend(T.glow2, T.white, 0.35)
+    ball(m, [0, 0, 0], 0.8, { nu: D.k(26), nv: D.k(18), shape: (v, a) => { const h = PI * v, n = noise(sin(h) * cos(a) * 3 + 5, cos(h) * 3, sin(h) * sin(a) * 3); s.h = n; return 1 + 0.06 * n }, paint: () => m.ink(T.ink(T.glow2, 0.5)).skin(0.3, 0.2).glow(T.blend(T.blend(T.glow, T.glow2, smooth(-0.3, 0.05, s.h)), hot, smooth(0, 0.4, s.h)), 0.5 + 0.5 * smooth(-0.35, 0.2, s.h)) })
   },
   /** One juice sac, plump at the wall and drawn to a thread at the core. */
   sac(D, s) { const { m, T } = D, c = s.color; ball(m, [0, 0, 0], 1, { nu: D.k(7, 5), nv: D.k(7, 4), tall: s.long ?? 2, shape: v => 0.45 + 0.75 * v ** 0.8 * (1.35 - v * 0.55), paint: v => m.ink(T.blend(c, T.white, 0.22 * v), mix(0.6, 1, v)).skin(0.92, 1, 0.12).glow(c, (0.3 - 0.16 * v) * D.lit) }) },
