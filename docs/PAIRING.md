@@ -1,6 +1,8 @@
 # Pairing Engines
 
-AstrobotanyJS ships three composable engines in `src/engines/` (re-exported from `src/index.js`) that multiply the 330+ base families into open-ended hybrids, recursive body plans, and self-building named species while keeping the base family registry (`FAMILIES`) completely pure.
+[← README](../README.md) · [All docs](README.md)
+
+AstrobotanyJS ships three composable engines in `src/engines/` (re-exported from `src/index.js`) that multiply the base families into open-ended hybrids, recursive body plans, and self-building named species while keeping the base family registry (`FAMILIES`) completely pure.
 
 ## 1. Chimera Compiler (`src/engines/chimera.js`)
 

@@ -1,6 +1,8 @@
 # On Earth, and beyond it
 
-AstrobotanyJS organises its 330 alien plant families along a plain-English map of what grows on Earth — the everyday names people actually ask for (`mushroom`, `bolete`, `oak`, `fern`, `orchid`, `kelp`, `pumpkin`, `cactus`) — alongside six alien-only ideas with no Earth botanical twin.
+[← README](../README.md) · [All docs](README.md)
+
+AstrobotanyJS organises its alien plant families along a plain-English map of what grows on Earth — the everyday names people actually ask for (`mushroom`, `bolete`, `oak`, `fern`, `orchid`, `kelp`, `pumpkin`, `cactus`) — alongside six alien-only ideas with no Earth botanical twin.
 
 The map lives in code:
 
@@ -33,7 +35,7 @@ The map lives in code:
 
 ## The 6 alien-only groups
 
-Families that grow from physics, pure mathematics, crystal, animal organs, rootless drift or active predation sit under six alien-only headings — and the 36 families with no Earth botanical cousin at all live exclusively here:
+Families that grow from physics, pure mathematics, crystal, animal organs, rootless drift or active predation sit under six alien-only headings — and the families with no Earth botanical cousin at all live exclusively here:
 
 | Group | Subtypes | Examples in the library |
 | --- | --- | --- |

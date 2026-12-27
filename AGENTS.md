@@ -1,10 +1,10 @@
 # AstrobotanyJS: a guide for AI coding agents
 
-Short and tested: `npm run pack-check` installs the package somewhere empty and runs every JavaScript block below. Every function and option is in [docs/API.md](docs/API.md).
+Short and tested: `npm run pack-check` installs the package somewhere empty and runs every JavaScript block below. Every function and option is in [docs/API.md](docs/API.md), advice on many or light plants in [docs/GAMES.md](docs/GAMES.md), file formats in [docs/EXPORT.md](docs/EXPORT.md), and everything else in [docs/README.md](docs/README.md).
 
 ## What it is
 
-A library that grows alien plants from a seed for three.js. No models, textures or animation clips: a genome (small JSON) goes in, a mesh comes out, and the graphics card moves it. 901 families, each with endless species. Plain JavaScript modules, no build step. Units are metres, +Y is up, a plant's foot is at 0.
+A library that grows alien plants from a seed for three.js. No models, textures or animation clips: a genome (small JSON) goes in, a mesh comes out, and the graphics card moves it. More than 900 families, each with endless species. Plain JavaScript modules, no build step. Units are metres, +Y is up, a plant's foot is at 0.
 
 | Import | Holds | Needs |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ scene.add(createPlant(genome, { detail: 0.5 }))   // { family: 'netwood', seed: 
 
 ## Working in this repository
 
-[docs/CONTRACTS.md](docs/CONTRACTS.md) is how plants are built, [CONTRIBUTING.md](CONTRIBUTING.md) how to add a family, [docs/DEV.md](docs/DEV.md) how to test. `npm test` takes over ten minutes on two cores, so run the files you touched: `node --test test/field.test.mjs`. `node tools/sheet.mjs --family netwood --seeds 1-8 --out out/a.png` draws plants without a browser: look at the picture. The same genome must keep growing the same plant, because shared links depend on it.
+[docs/CONTRACTS.md](docs/CONTRACTS.md) is how plants are built, [docs/ADD-A-FAMILY.md](docs/ADD-A-FAMILY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) how to add a family, [docs/DEV.md](docs/DEV.md) how to test. `npm test` takes over ten minutes on two cores, so run the files you touched: `node --test test/field.test.mjs`. `node tools/sheet.mjs --family netwood --seeds 1-8 --out out/a.png` draws plants without a browser: look at the picture. The same genome must keep growing the same plant, because shared links depend on it.
 
 ## Licence
 
