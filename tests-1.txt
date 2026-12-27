@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: 120 random plants across all families: nothing floats, finite positions, and roots shorter at 0.35 than at 1
+not ok 1 - 120 random plants across all families: nothing floats, finite positions, and roots shorter at 0.35 than at 1 # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 6288.095094
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:69:1'
+  failureType: 'testCodeFailure'
+  error: 'shelfreef seed=788 age=0.35 floats 10 pieces (base 0, lowest 73.9%)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:87:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: every root type (web, sprawl, stilts, buttress, loops, deep, flares) grows outward with age and never sways
+ok 2 - every root type (web, sprawl, stilts, buttress, loops, deep, flares) grows outward with age and never sways
+  ---
+  duration_ms: 1342.61126
+  type: 'test'
+  ...
+# Subtest: growth order: stems lead, heads/leaves/fruit follow what they sit on, tubers swell late
+ok 3 - growth order: stems lead, heads/leaves/fruit follow what they sit on, tubers swell late
+  ---
+  duration_ms: 379.971878
+  type: 'test'
+  ...
+# Subtest: life stages (sprout, lush, fruiting, dead, relic, fallen) stay clean, grounded and distinct
+ok 4 - life stages (sprout, lush, fruiting, dead, relic, fallen) stay clean, grounded and distinct
+  ---
+  duration_ms: 5597.036649
+  type: 'test'
+  ...
+# Subtest: animated leaf fall (Fireleaf maple and fall dial): grounded at rest, zero slips, actively falls in motion
+not ok 5 - animated leaf fall (Fireleaf maple and fall dial): grounded at rest, zero slips, actively falls in motion # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 969.119349
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:172:1'
+  failureType: 'testCodeFailure'
+  error: 'maple growing: 6.7%'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:177:87)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: shader reads birth, organ roles and animated leaf fall without new vertex attributes
+ok 6 - shader reads birth, organ roles and animated leaf fall without new vertex attributes
+  ---
+  duration_ms: 0.535362
+  type: 'test'
+  ...
+# Subtest: every family has an answer, and most give nothing or little
+ok 7 - every family has an answer, and most give nothing or little
+  ---
+  duration_ms: 163.554778
+  type: 'test'
+  ...
+# Subtest: what it lets go fits what it is
+ok 8 - what it lets go fits what it is
+  ---
+  duration_ms: 25.766565
+  type: 'test'
+  ...
+# Subtest: a family can say it outright
+ok 9 - a family can say it outright
+  ---
+  duration_ms: 0.316946
+  type: 'test'
+  ...
+# Subtest: release points sit on the body, point the right way, and never change
+ok 10 - release points sit on the body, point the right way, and never change
+  ---
+  duration_ms: 3153.382714
+  type: 'test'
+  ...
+# Subtest: every place can be found on any body
+ok 11 - every place can be found on any body
+  ---
+  duration_ms: 368.457569
+  type: 'test'
+  ...
+# Subtest: a puffball empties, refills, and lands where the wind blows
+ok 12 - a puffball empties, refills, and lands where the wind blows
+  ---
+  duration_ms: 13.563638
+  type: 'test'
+  ...
+# Subtest: spores settle downwind, sooner in rain, farther on a light world
+ok 13 - spores settle downwind, sooner in rain, farther on a light world
+  ---
+  duration_ms: 17.445111
+  type: 'test'
+  ...
+# Subtest: why now: season, wind, rain, cold and touch decide
+ok 14 - why now: season, wind, rain, cold and touch decide
+  ---
+  duration_ms: 81.661172
+  type: 'test'
+  ...
+# Subtest: the landing time is the time it lands
+ok 15 - the landing time is the time it lands
+  ---
+  duration_ms: 0.638351
+  type: 'test'
+  ...
+# Subtest: nothing flashes: the shortest light lasts, and few start together
+ok 16 - nothing flashes: the shortest light lasts, and few start together
+  ---
+  duration_ms: 1.835259
+  type: 'test'
+  ...
+# Subtest: the three.js side builds, follows a puff, and counts its draw calls
+ok 17 - the three.js side builds, follows a puff, and counts its draw calls
+  ---
+  duration_ms: 294.171147
+  type: 'test'
+  ...
+# Subtest: the first eleven planets, their species and planets from a seed are what they always were
+ok 18 - the first eleven planets, their species and planets from a seed are what they always were
+  ---
+  duration_ms: 382.824355
+  type: 'test'
+  ...
+# Subtest: every new planet is a whole world: numbers, colours, inhabitants that exist
+ok 19 - every new planet is a whole world: numbers, colours, inhabitants that exist
+  ---
+  duration_ms: 656.631341
+  type: 'test'
+  ...
+# Subtest: no two new planets share their colours
+ok 20 - no two new planets share their colours
+  ---
+  duration_ms: 10.901891
+  type: 'test'
+  ...
+# Subtest: every planet has 4 to 7 places, each complete and made of families and stones that exist
+ok 21 - every planet has 4 to 7 places, each complete and made of families and stones that exist
+  ---
+  duration_ms: 78.067815
+  type: 'test'
+  ...
+# Subtest: every place can be found by walking, and borders are soft
+ok 22 - every place can be found by walking, and borders are soft
+  ---
+  duration_ms: 253.178731
+  type: 'test'
+  ...
+# Subtest: plants of a place: the same from the same seed, from its own cast, and they grow
+ok 23 - plants of a place: the same from the same seed, from its own cast, and they grow
+  ---
+  duration_ms: 1134.470304
+  type: 'test'
+  ...
+# Subtest: each planet says why, in plain words, and stands in one group
+ok 24 - each planet says why, in plain words, and stands in one group
+  ---
+  duration_ms: 1.360747
+  type: 'test'
+  ...
+# Subtest: planets without a name still have places and reasons
+ok 25 - planets without a name still have places and reasons
+  ---
+  duration_ms: 80.200553
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 2
+# duration_ms 15099.865058

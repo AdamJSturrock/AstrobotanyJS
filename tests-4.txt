@@ -1,0 +1,6016 @@
+TAP version 13
+# Subtest: the surface answers like a slow search over every triangle, and knows inside from outside
+ok 1 - the surface answers like a slow search over every triangle, and knows inside from outside
+  ---
+  duration_ms: 79.000861
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a flat wall and stays out of it
+ok 2 - every climber holds on to a flat wall and stays out of it
+  ---
+  duration_ms: 1921.833454
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a inside corner and stays out of it
+ok 3 - every climber holds on to a inside corner and stays out of it
+  ---
+  duration_ms: 927.556407
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a outside corner and stays out of it
+ok 4 - every climber holds on to a outside corner and stays out of it
+  ---
+  duration_ms: 1376.829553
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a cylinder and stays out of it
+ok 5 - every climber holds on to a cylinder and stays out of it
+  ---
+  duration_ms: 1309.648909
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a sphere and stays out of it
+ok 6 - every climber holds on to a sphere and stays out of it
+  ---
+  duration_ms: 911.631105
+  type: 'test'
+  ...
+# Subtest: it climbs one of our own trees
+ok 7 - it climbs one of our own trees
+  ---
+  duration_ms: 885.175747
+  type: 'test'
+  ...
+# Subtest: it crosses a small gap, comes out from under a ledge, and hangs where the wall ends
+ok 8 - it crosses a small gap, comes out from under a ledge, and hangs where the wall ends
+  ---
+  duration_ms: 633.688261
+  type: 'test'
+  ...
+# Subtest: same seed, same vine; another seed, another; four details, one shape
+ok 9 - same seed, same vine; another seed, another; four details, one shape
+  ---
+  duration_ms: 6174.567291
+  type: 'test'
+  ...
+# Subtest: any genome climbs, and a foot with nothing to hold gives nothing
+ok 10 - any genome climbs, and a foot with nothing to hold gives nothing
+  ---
+  duration_ms: 1262.20361
+  type: 'test'
+  ...
+# Subtest: held stems stand still in the wind and under a hand, free ends and leaves move, and it grows up the wall
+ok 11 - held stems stand still in the wind and under a hand, free ends and leaves move, and it grows up the wall
+  ---
+  duration_ms: 328.980202
+  type: 'test'
+  ...
+# Subtest: light has somewhere to run: every point of a stem knows its distance from the foot
+ok 12 - light has somewhere to run: every point of a stem knows its distance from the foot
+  ---
+  duration_ms: 38.392257
+  type: 'test'
+  ...
+# Subtest: it exports as a GLB, takes a rig, and grows in a worker
+ok 13 - it exports as a GLB, takes a rig, and grows in a worker
+  ---
+  duration_ms: 998.459724
+  type: 'test'
+  ...
+# Subtest: climbOn plants on meshes, groups, copies and our own trees
+ok 14 - climbOn plants on meshes, groups, copies and our own trees
+  ---
+  duration_ms: 680.85287
+  type: 'test'
+  ...
+# Subtest: netwood grows clean, the same way twice
+ok 15 - netwood grows clean, the same way twice
+  ---
+  duration_ms: 2818.001479
+  type: 'test'
+  ...
+# Subtest: tallycoral grows clean, the same way twice
+ok 16 - tallycoral grows clean, the same way twice
+  ---
+  duration_ms: 1930.38977
+  type: 'test'
+  ...
+# Subtest: fruitapple grows clean, the same way twice
+ok 17 - fruitapple grows clean, the same way twice
+  ---
+  duration_ms: 342.318787
+  type: 'test'
+  ...
+# Subtest: fruitpear grows clean, the same way twice
+ok 18 - fruitpear grows clean, the same way twice
+  ---
+  duration_ms: 406.720505
+  type: 'test'
+  ...
+# Subtest: fruitcherry grows clean, the same way twice
+ok 19 - fruitcherry grows clean, the same way twice
+  ---
+  duration_ms: 260.915953
+  type: 'test'
+  ...
+# Subtest: fruitcitrus grows clean, the same way twice
+ok 20 - fruitcitrus grows clean, the same way twice
+  ---
+  duration_ms: 214.556409
+  type: 'test'
+  ...
+# Subtest: fruitbanana grows clean, the same way twice
+ok 21 - fruitbanana grows clean, the same way twice
+  ---
+  duration_ms: 263.449343
+  type: 'test'
+  ...
+# Subtest: fruitpineapple grows clean, the same way twice
+ok 22 - fruitpineapple grows clean, the same way twice
+  ---
+  duration_ms: 143.325878
+  type: 'test'
+  ...
+# Subtest: fruitgrape grows clean, the same way twice
+ok 23 - fruitgrape grows clean, the same way twice
+  ---
+  duration_ms: 576.138342
+  type: 'test'
+  ...
+# Subtest: fruitstrawberry grows clean, the same way twice
+ok 24 - fruitstrawberry grows clean, the same way twice
+  ---
+  duration_ms: 254.603595
+  type: 'test'
+  ...
+# Subtest: fruitraspberry grows clean, the same way twice
+ok 25 - fruitraspberry grows clean, the same way twice
+  ---
+  duration_ms: 612.654048
+  type: 'test'
+  ...
+# Subtest: fruitblueberry grows clean, the same way twice
+ok 26 - fruitblueberry grows clean, the same way twice
+  ---
+  duration_ms: 138.479969
+  type: 'test'
+  ...
+# Subtest: fruitmango grows clean, the same way twice
+ok 27 - fruitmango grows clean, the same way twice
+  ---
+  duration_ms: 99.232536
+  type: 'test'
+  ...
+# Subtest: fruitpomegranate grows clean, the same way twice
+ok 28 - fruitpomegranate grows clean, the same way twice
+  ---
+  duration_ms: 86.02465
+  type: 'test'
+  ...
+# Subtest: fruitfig grows clean, the same way twice
+ok 29 - fruitfig grows clean, the same way twice
+  ---
+  duration_ms: 178.03257
+  type: 'test'
+  ...
+# Subtest: fruitdragonfruit grows clean, the same way twice
+ok 30 - fruitdragonfruit grows clean, the same way twice
+  ---
+  duration_ms: 196.724472
+  type: 'test'
+  ...
+# Subtest: fruitdurian grows clean, the same way twice
+ok 31 - fruitdurian grows clean, the same way twice
+  ---
+  duration_ms: 254.59265
+  type: 'test'
+  ...
+# Subtest: fruitcoconut grows clean, the same way twice
+ok 32 - fruitcoconut grows clean, the same way twice
+  ---
+  duration_ms: 48.950803
+  type: 'test'
+  ...
+# Subtest: fruitkiwi grows clean, the same way twice
+ok 33 - fruitkiwi grows clean, the same way twice
+  ---
+  duration_ms: 74.230809
+  type: 'test'
+  ...
+# Subtest: fruitlychee grows clean, the same way twice
+ok 34 - fruitlychee grows clean, the same way twice
+  ---
+  duration_ms: 246.446895
+  type: 'test'
+  ...
+# Subtest: fruitpassionfruit grows clean, the same way twice
+ok 35 - fruitpassionfruit grows clean, the same way twice
+  ---
+  duration_ms: 152.278385
+  type: 'test'
+  ...
+# Subtest: fruitstarfruit grows clean, the same way twice
+ok 36 - fruitstarfruit grows clean, the same way twice
+  ---
+  duration_ms: 103.220206
+  type: 'test'
+  ...
+# Subtest: russianforest grows clean, the same way twice
+ok 37 - russianforest grows clean, the same way twice
+  ---
+  duration_ms: 330.707633
+  type: 'test'
+  ...
+# Subtest: hosttower grows clean, the same way twice
+ok 38 - hosttower grows clean, the same way twice
+  ---
+  duration_ms: 698.602161
+  type: 'test'
+  ...
+# Subtest: flockweed grows clean, the same way twice
+ok 39 - flockweed grows clean, the same way twice
+  ---
+  duration_ms: 171.718981
+  type: 'test'
+  ...
+# Subtest: chainlord grows clean, the same way twice
+ok 40 - chainlord grows clean, the same way twice
+  ---
+  duration_ms: 132.976075
+  type: 'test'
+  ...
+# Subtest: spanbridge grows clean, the same way twice
+ok 41 - spanbridge grows clean, the same way twice
+  ---
+  duration_ms: 604.720265
+  type: 'test'
+  ...
+# Subtest: orbstack grows clean, the same way twice
+ok 42 - orbstack grows clean, the same way twice
+  ---
+  duration_ms: 577.209155
+  type: 'test'
+  ...
+# Subtest: sporemother grows clean, the same way twice
+ok 43 - sporemother grows clean, the same way twice
+  ---
+  duration_ms: 391.242662
+  type: 'test'
+  ...
+# Subtest: lungtree grows clean, the same way twice
+ok 44 - lungtree grows clean, the same way twice
+  ---
+  duration_ms: 395.606442
+  type: 'test'
+  ...
+# Subtest: heartbulb grows clean, the same way twice
+ok 45 - heartbulb grows clean, the same way twice
+  ---
+  duration_ms: 644.912487
+  type: 'test'
+  ...
+# Subtest: eggbed grows clean, the same way twice
+ok 46 - eggbed grows clean, the same way twice
+  ---
+  duration_ms: 531.51788
+  type: 'test'
+  ...
+# Subtest: gutvine grows clean, the same way twice
+ok 47 - gutvine grows clean, the same way twice
+  ---
+  duration_ms: 286.49517
+  type: 'test'
+  ...
+# Subtest: tonguebed grows clean, the same way twice
+ok 48 - tonguebed grows clean, the same way twice
+  ---
+  duration_ms: 219.857502
+  type: 'test'
+  ...
+# Subtest: sacling grows clean, the same way twice
+ok 49 - sacling grows clean, the same way twice
+  ---
+  duration_ms: 197.697181
+  type: 'test'
+  ...
+# Subtest: tumbler grows clean, the same way twice
+ok 50 - tumbler grows clean, the same way twice
+  ---
+  duration_ms: 143.088004
+  type: 'test'
+  ...
+# Subtest: skybell grows clean, the same way twice
+ok 51 - skybell grows clean, the same way twice
+  ---
+  duration_ms: 216.888671
+  type: 'test'
+  ...
+# Subtest: allways grows clean, the same way twice
+ok 52 - allways grows clean, the same way twice
+  ---
+  duration_ms: 415.672937
+  type: 'test'
+  ...
+# Subtest: skerry grows clean, the same way twice
+ok 53 - skerry grows clean, the same way twice
+  ---
+  duration_ms: 692.097379
+  type: 'test'
+  ...
+# Subtest: kite grows clean, the same way twice
+ok 54 - kite grows clean, the same way twice
+  ---
+  duration_ms: 126.4723
+  type: 'test'
+  ...
+# Subtest: chainling grows clean, the same way twice
+ok 55 - chainling grows clean, the same way twice
+  ---
+  duration_ms: 102.617113
+  type: 'test'
+  ...
+# Subtest: paraseed grows clean, the same way twice
+ok 56 - paraseed grows clean, the same way twice
+  ---
+  duration_ms: 62.770364
+  type: 'test'
+  ...
+# Subtest: whirligig grows clean, the same way twice
+ok 57 - whirligig grows clean, the same way twice
+  ---
+  duration_ms: 95.067182
+  type: 'test'
+  ...
+# Subtest: wallvine grows clean, the same way twice
+ok 58 - wallvine grows clean, the same way twice
+  ---
+  duration_ms: 890.033721
+  type: 'test'
+  ...
+# Subtest: cordwood grows clean, the same way twice
+ok 59 - cordwood grows clean, the same way twice
+  ---
+  duration_ms: 361.194838
+  type: 'test'
+  ...
+# Subtest: parasol grows clean, the same way twice
+ok 60 - parasol grows clean, the same way twice
+  ---
+  duration_ms: 478.699112
+  type: 'test'
+  ...
+# Subtest: weeper grows clean, the same way twice
+ok 61 - weeper grows clean, the same way twice
+  ---
+  duration_ms: 525.277831
+  type: 'test'
+  ...
+# Subtest: spirewood grows clean, the same way twice
+ok 62 - spirewood grows clean, the same way twice
+  ---
+  duration_ms: 67.997345
+  type: 'test'
+  ...
+# Subtest: plumepalm grows clean, the same way twice
+ok 63 - plumepalm grows clean, the same way twice
+  ---
+  duration_ms: 65.893838
+  type: 'test'
+  ...
+# Subtest: bottlewood grows clean, the same way twice
+ok 64 - bottlewood grows clean, the same way twice
+  ---
+  duration_ms: 127.811404
+  type: 'test'
+  ...
+# Subtest: helixwood grows clean, the same way twice
+ok 65 - helixwood grows clean, the same way twice
+  ---
+  duration_ms: 62.656876
+  type: 'test'
+  ...
+# Subtest: staghorn grows clean, the same way twice
+ok 66 - staghorn grows clean, the same way twice
+  ---
+  duration_ms: 1937.154789
+  type: 'test'
+  ...
+# Subtest: seafan grows clean, the same way twice
+ok 67 - seafan grows clean, the same way twice
+  ---
+  duration_ms: 434.734073
+  type: 'test'
+  ...
+# Subtest: driftcoral grows clean, the same way twice
+ok 68 - driftcoral grows clean, the same way twice
+  ---
+  duration_ms: 752.876218
+  type: 'test'
+  ...
+# Subtest: tubesponge grows clean, the same way twice
+ok 69 - tubesponge grows clean, the same way twice
+  ---
+  duration_ms: 240.940583
+  type: 'test'
+  ...
+# Subtest: braindome grows clean, the same way twice
+ok 70 - braindome grows clean, the same way twice
+  ---
+  duration_ms: 537.812471
+  type: 'test'
+  ...
+# Subtest: shelfreef grows clean, the same way twice
+ok 71 - shelfreef grows clean, the same way twice
+  ---
+  duration_ms: 519.116587
+  type: 'test'
+  ...
+# Subtest: organpipe grows clean, the same way twice
+ok 72 - organpipe grows clean, the same way twice
+  ---
+  duration_ms: 325.173682
+  type: 'test'
+  ...
+# Subtest: anemone grows clean, the same way twice
+ok 73 - anemone grows clean, the same way twice
+  ---
+  duration_ms: 219.212688
+  type: 'test'
+  ...
+# Subtest: kelp grows clean, the same way twice
+ok 74 - kelp grows clean, the same way twice
+  ---
+  duration_ms: 142.259098
+  type: 'test'
+  ...
+# Subtest: sealily grows clean, the same way twice
+ok 75 - sealily grows clean, the same way twice
+  ---
+  duration_ms: 300.609628
+  type: 'test'
+  ...
+# Subtest: seapen grows clean, the same way twice
+ok 76 - seapen grows clean, the same way twice
+  ---
+  duration_ms: 87.91142
+  type: 'test'
+  ...
+# Subtest: softree grows clean, the same way twice
+ok 77 - softree grows clean, the same way twice
+  ---
+  duration_ms: 536.30999
+  type: 'test'
+  ...
+# Subtest: veilbell grows clean, the same way twice
+ok 78 - veilbell grows clean, the same way twice
+  ---
+  duration_ms: 61.575855
+  type: 'test'
+  ...
+# Subtest: ribbonbed grows clean, the same way twice
+ok 79 - ribbonbed grows clean, the same way twice
+  ---
+  duration_ms: 114.919867
+  type: 'test'
+  ...
+# Subtest: starbloom grows clean, the same way twice
+ok 80 - starbloom grows clean, the same way twice
+  ---
+  duration_ms: 100.154874
+  type: 'test'
+  ...
+# Subtest: maskflower grows clean, the same way twice
+ok 81 - maskflower grows clean, the same way twice
+  ---
+  duration_ms: 464.035553
+  type: 'test'
+  ...
+# Subtest: spiretower grows clean, the same way twice
+ok 82 - spiretower grows clean, the same way twice
+  ---
+  duration_ms: 551.150507
+  type: 'test'
+  ...
+# Subtest: sporeglobe grows clean, the same way twice
+ok 83 - sporeglobe grows clean, the same way twice
+  ---
+  duration_ms: 90.40232
+  type: 'test'
+  ...
+# Subtest: mirelotus grows clean, the same way twice
+ok 84 - mirelotus grows clean, the same way twice
+  ---
+  duration_ms: 32.351987
+  type: 'test'
+  ...
+# Subtest: crownfire grows clean, the same way twice
+ok 85 - crownfire grows clean, the same way twice
+  ---
+  duration_ms: 116.198553
+  type: 'test'
+  ...
+# Subtest: bellvine grows clean, the same way twice
+ok 86 - bellvine grows clean, the same way twice
+  ---
+  duration_ms: 124.340774
+  type: 'test'
+  ...
+# Subtest: glassgrass grows clean, the same way twice
+ok 87 - glassgrass grows clean, the same way twice
+  ---
+  duration_ms: 56.470182
+  type: 'test'
+  ...
+# Subtest: pipereed grows clean, the same way twice
+ok 88 - pipereed grows clean, the same way twice
+  ---
+  duration_ms: 33.493052
+  type: 'test'
+  ...
+# Subtest: coilfern grows clean, the same way twice
+ok 89 - coilfern grows clean, the same way twice
+  ---
+  duration_ms: 161.944231
+  type: 'test'
+  ...
+# Subtest: cushionmoss grows clean, the same way twice
+ok 90 - cushionmoss grows clean, the same way twice
+  ---
+  duration_ms: 100.616705
+  type: 'test'
+  ...
+# Subtest: emberbush grows clean, the same way twice
+ok 91 - emberbush grows clean, the same way twice
+  ---
+  duration_ms: 75.799428
+  type: 'test'
+  ...
+# Subtest: puffbush grows clean, the same way twice
+ok 92 - puffbush grows clean, the same way twice
+  ---
+  duration_ms: 95.603422
+  type: 'test'
+  ...
+# Subtest: thornknot grows clean, the same way twice
+ok 93 - thornknot grows clean, the same way twice
+  ---
+  duration_ms: 57.758287
+  type: 'test'
+  ...
+# Subtest: fanleaf grows clean, the same way twice
+ok 94 - fanleaf grows clean, the same way twice
+  ---
+  duration_ms: 55.076352
+  type: 'test'
+  ...
+# Subtest: pitcher grows clean, the same way twice
+ok 95 - pitcher grows clean, the same way twice
+  ---
+  duration_ms: 179.009377
+  type: 'test'
+  ...
+# Subtest: snapjaw grows clean, the same way twice
+ok 96 - snapjaw grows clean, the same way twice
+  ---
+  duration_ms: 95.662643
+  type: 'test'
+  ...
+# Subtest: dewlash grows clean, the same way twice
+ok 97 - dewlash grows clean, the same way twice
+  ---
+  duration_ms: 255.738836
+  type: 'test'
+  ...
+# Subtest: ribcolumn grows clean, the same way twice
+ok 98 - ribcolumn grows clean, the same way twice
+  ---
+  duration_ms: 491.291147
+  type: 'test'
+  ...
+# Subtest: rosette grows clean, the same way twice
+ok 99 - rosette grows clean, the same way twice
+  ---
+  duration_ms: 49.232739
+  type: 'test'
+  ...
+# Subtest: livingstone grows clean, the same way twice
+ok 100 - livingstone grows clean, the same way twice
+  ---
+  duration_ms: 108.891892
+  type: 'test'
+  ...
+# Subtest: skyvine grows clean, the same way twice
+ok 101 - skyvine grows clean, the same way twice
+  ---
+  duration_ms: 252.037222
+  type: 'test'
+  ...
+# Subtest: driftbladder grows clean, the same way twice
+ok 102 - driftbladder grows clean, the same way twice
+  ---
+  duration_ms: 98.642628
+  type: 'test'
+  ...
+# Subtest: gillcap grows clean, the same way twice
+ok 103 - gillcap grows clean, the same way twice
+  ---
+  duration_ms: 172.32731
+  type: 'test'
+  ...
+# Subtest: veilcage grows clean, the same way twice
+ok 104 - veilcage grows clean, the same way twice
+  ---
+  duration_ms: 201.253156
+  type: 'test'
+  ...
+# Subtest: brackets grows clean, the same way twice
+ok 105 - brackets grows clean, the same way twice
+  ---
+  duration_ms: 152.231273
+  type: 'test'
+  ...
+# Subtest: sporelamp grows clean, the same way twice
+ok 106 - sporelamp grows clean, the same way twice
+  ---
+  duration_ms: 40.658789
+  type: 'test'
+  ...
+# Subtest: shardplant grows clean, the same way twice
+ok 107 - shardplant grows clean, the same way twice
+  ---
+  duration_ms: 57.440978
+  type: 'test'
+  ...
+# Subtest: orbweaver grows clean, the same way twice
+ok 108 - orbweaver grows clean, the same way twice
+  ---
+  duration_ms: 96.920205
+  type: 'test'
+  ...
+# Subtest: murmur grows clean, the same way twice
+ok 109 - murmur grows clean, the same way twice
+  ---
+  duration_ms: 137.998483
+  type: 'test'
+  ...
+# Subtest: wyrmroot grows clean, the same way twice
+ok 110 - wyrmroot grows clean, the same way twice
+  ---
+  duration_ms: 283.703376
+  type: 'test'
+  ...
+# Subtest: ribvault grows clean, the same way twice
+ok 111 - ribvault grows clean, the same way twice
+  ---
+  duration_ms: 88.752521
+  type: 'test'
+  ...
+# Subtest: backbone grows clean, the same way twice
+ok 112 - backbone grows clean, the same way twice
+  ---
+  duration_ms: 456.768659
+  type: 'test'
+  ...
+# Subtest: moult grows clean, the same way twice
+ok 113 - moult grows clean, the same way twice
+  ---
+  duration_ms: 40.617553
+  type: 'test'
+  ...
+# Subtest: pockback grows clean, the same way twice
+ok 114 - pockback grows clean, the same way twice
+  ---
+  duration_ms: 151.066962
+  type: 'test'
+  ...
+# Subtest: chrysalis grows clean, the same way twice
+ok 115 - chrysalis grows clean, the same way twice
+  ---
+  duration_ms: 32.501588
+  type: 'test'
+  ...
+# Subtest: beckoner grows clean, the same way twice
+ok 116 - beckoner grows clean, the same way twice
+  ---
+  duration_ms: 80.41743
+  type: 'test'
+  ...
+# Subtest: clamwort grows clean, the same way twice
+ok 117 - clamwort grows clean, the same way twice
+  ---
+  duration_ms: 37.049978
+  type: 'test'
+  ...
+# Subtest: frillback grows clean, the same way twice
+ok 118 - frillback grows clean, the same way twice
+  ---
+  duration_ms: 52.402498
+  type: 'test'
+  ...
+# Subtest: starcreep grows clean, the same way twice
+ok 119 - starcreep grows clean, the same way twice
+  ---
+  duration_ms: 266.342234
+  type: 'test'
+  ...
+# Subtest: flocktree grows clean, the same way twice
+ok 120 - flocktree grows clean, the same way twice
+  ---
+  duration_ms: 102.921506
+  type: 'test'
+  ...
+# Subtest: lurewort grows clean, the same way twice
+ok 121 - lurewort grows clean, the same way twice
+  ---
+  duration_ms: 62.021091
+  type: 'test'
+  ...
+# Subtest: beardmoss grows clean, the same way twice
+ok 122 - beardmoss grows clean, the same way twice
+  ---
+  duration_ms: 312.337293
+  type: 'test'
+  ...
+# Subtest: raftweed grows clean, the same way twice
+ok 123 - raftweed grows clean, the same way twice
+  ---
+  duration_ms: 222.754299
+  type: 'test'
+  ...
+# Subtest: planktide grows clean, the same way twice
+ok 124 - planktide grows clean, the same way twice
+  ---
+  duration_ms: 121.033107
+  type: 'test'
+  ...
+# Subtest: veilcorals grows clean, the same way twice
+ok 125 - veilcorals grows clean, the same way twice
+  ---
+  duration_ms: 120.846532
+  type: 'test'
+  ...
+# Subtest: beadweed grows clean, the same way twice
+ok 126 - beadweed grows clean, the same way twice
+  ---
+  duration_ms: 209.901921
+  type: 'test'
+  ...
+# Subtest: spongecactus grows clean, the same way twice
+ok 127 - spongecactus grows clean, the same way twice
+  ---
+  duration_ms: 164.40642
+  type: 'test'
+  ...
+# Subtest: lanternreed grows clean, the same way twice
+ok 128 - lanternreed grows clean, the same way twice
+  ---
+  duration_ms: 458.14492
+  type: 'test'
+  ...
+# Subtest: inkpalm grows clean, the same way twice
+ok 129 - inkpalm grows clean, the same way twice
+  ---
+  duration_ms: 162.87998
+  type: 'test'
+  ...
+# Subtest: glassdome grows clean, the same way twice
+ok 130 - glassdome grows clean, the same way twice
+  ---
+  duration_ms: 62.811242
+  type: 'test'
+  ...
+# Subtest: toothfall grows clean, the same way twice
+ok 131 - toothfall grows clean, the same way twice
+  ---
+  duration_ms: 208.702263
+  type: 'test'
+  ...
+# Subtest: flamecoral grows clean, the same way twice
+ok 132 - flamecoral grows clean, the same way twice
+  ---
+  duration_ms: 72.005272
+  type: 'test'
+  ...
+# Subtest: huskrider grows clean, the same way twice
+ok 133 - huskrider grows clean, the same way twice
+  ---
+  duration_ms: 174.039243
+  type: 'test'
+  ...
+# Subtest: cupmaw grows clean, the same way twice
+ok 134 - cupmaw grows clean, the same way twice
+  ---
+  duration_ms: 83.672915
+  type: 'test'
+  ...
+# Subtest: inkveil grows clean, the same way twice
+ok 135 - inkveil grows clean, the same way twice
+  ---
+  duration_ms: 54.690571
+  type: 'test'
+  ...
+# Subtest: ringtower grows clean, the same way twice
+ok 136 - ringtower grows clean, the same way twice
+  ---
+  duration_ms: 42.840671
+  type: 'test'
+  ...
+# Subtest: threadcity grows clean, the same way twice
+ok 137 - threadcity grows clean, the same way twice
+  ---
+  duration_ms: 39.583871
+  type: 'test'
+  ...
+# Subtest: hoodlamp grows clean, the same way twice
+ok 138 - hoodlamp grows clean, the same way twice
+  ---
+  duration_ms: 59.559939
+  type: 'test'
+  ...
+# Subtest: paddlefire grows clean, the same way twice
+ok 139 - paddlefire grows clean, the same way twice
+  ---
+  duration_ms: 144.091603
+  type: 'test'
+  ...
+# Subtest: stiltcrown grows clean, the same way twice
+ok 140 - stiltcrown grows clean, the same way twice
+  ---
+  duration_ms: 69.224094
+  type: 'test'
+  ...
+# Subtest: tankstar grows clean, the same way twice
+ok 141 - tankstar grows clean, the same way twice
+  ---
+  duration_ms: 33.720288
+  type: 'test'
+  ...
+# Subtest: batveil grows clean, the same way twice
+ok 142 - batveil grows clean, the same way twice
+  ---
+  duration_ms: 28.197361
+  type: 'test'
+  ...
+# Subtest: pipelure grows clean, the same way twice
+ok 143 - pipelure grows clean, the same way twice
+  ---
+  duration_ms: 35.629721
+  type: 'test'
+  ...
+# Subtest: conebloom grows clean, the same way twice
+ok 144 - conebloom grows clean, the same way twice
+  ---
+  duration_ms: 257.465458
+  type: 'test'
+  ...
+# Subtest: silkpoppy grows clean, the same way twice
+ok 145 - silkpoppy grows clean, the same way twice
+  ---
+  duration_ms: 179.189863
+  type: 'test'
+  ...
+# Subtest: clawbloom grows clean, the same way twice
+ok 146 - clawbloom grows clean, the same way twice
+  ---
+  duration_ms: 304.620385
+  type: 'test'
+  ...
+# Subtest: starpod grows clean, the same way twice
+ok 147 - starpod grows clean, the same way twice
+  ---
+  duration_ms: 144.332901
+  type: 'test'
+  ...
+# Subtest: fractalhead grows clean, the same way twice
+ok 148 - fractalhead grows clean, the same way twice
+  ---
+  duration_ms: 125.948158
+  type: 'test'
+  ...
+# Subtest: gourdling grows clean, the same way twice
+ok 149 - gourdling grows clean, the same way twice
+  ---
+  duration_ms: 133.697431
+  type: 'test'
+  ...
+# Subtest: podrattle grows clean, the same way twice
+ok 150 - podrattle grows clean, the same way twice
+  ---
+  duration_ms: 46.244606
+  type: 'test'
+  ...
+# Subtest: maw grows clean, the same way twice
+ok 151 - maw grows clean, the same way twice
+  ---
+  duration_ms: 110.478634
+  type: 'test'
+  ...
+# Subtest: trunkfruit grows clean, the same way twice
+ok 152 - trunkfruit grows clean, the same way twice
+  ---
+  duration_ms: 158.977655
+  type: 'test'
+  ...
+# Subtest: catkinwood grows clean, the same way twice
+ok 153 - catkinwood grows clean, the same way twice
+  ---
+  duration_ms: 137.90425
+  type: 'test'
+  ...
+# Subtest: wingseed grows clean, the same way twice
+ok 154 - wingseed grows clean, the same way twice
+  ---
+  duration_ms: 57.423456
+  type: 'test'
+  ...
+# Subtest: fanwood grows clean, the same way twice
+ok 155 - fanwood grows clean, the same way twice
+  ---
+  duration_ms: 55.118214
+  type: 'test'
+  ...
+# Subtest: wheelwood grows clean, the same way twice
+ok 156 - wheelwood grows clean, the same way twice
+  ---
+  duration_ms: 102.728186
+  type: 'test'
+  ...
+# Subtest: cranebill grows clean, the same way twice
+ok 157 - cranebill grows clean, the same way twice
+  ---
+  duration_ms: 41.359497
+  type: 'test'
+  ...
+# Subtest: lanternhusk grows clean, the same way twice
+ok 158 - lanternhusk grows clean, the same way twice
+  ---
+  duration_ms: 198.703653
+  type: 'test'
+  ...
+# Subtest: pinwheel grows clean, the same way twice
+ok 159 - pinwheel grows clean, the same way twice
+  ---
+  duration_ms: 255.94695
+  type: 'test'
+  ...
+# Subtest: carrionstar grows clean, the same way twice
+ok 160 - carrionstar grows clean, the same way twice
+  ---
+  duration_ms: 61.835259
+  type: 'test'
+  ...
+# Subtest: parasite grows clean, the same way twice
+ok 161 - parasite grows clean, the same way twice
+  ---
+  duration_ms: 117.089964
+  type: 'test'
+  ...
+# Subtest: umbelcage grows clean, the same way twice
+ok 162 - umbelcage grows clean, the same way twice
+  ---
+  duration_ms: 206.218892
+  type: 'test'
+  ...
+# Subtest: spiralhead grows clean, the same way twice
+ok 163 - spiralhead grows clean, the same way twice
+  ---
+  duration_ms: 63.228149
+  type: 'test'
+  ...
+# Subtest: coilspray grows clean, the same way twice
+ok 164 - coilspray grows clean, the same way twice
+  ---
+  duration_ms: 145.910589
+  type: 'test'
+  ...
+# Subtest: cloudhead grows clean, the same way twice
+ok 165 - cloudhead grows clean, the same way twice
+  ---
+  duration_ms: 281.966148
+  type: 'test'
+  ...
+# Subtest: combhead grows clean, the same way twice
+ok 166 - combhead grows clean, the same way twice
+  ---
+  duration_ms: 30.047177
+  type: 'test'
+  ...
+# Subtest: strapling grows clean, the same way twice
+ok 167 - strapling grows clean, the same way twice
+  ---
+  duration_ms: 183.679695
+  type: 'test'
+  ...
+# Subtest: hornfern grows clean, the same way twice
+ok 168 - hornfern grows clean, the same way twice
+  ---
+  duration_ms: 152.633777
+  type: 'test'
+  ...
+# Subtest: clubtower grows clean, the same way twice
+ok 169 - clubtower grows clean, the same way twice
+  ---
+  duration_ms: 45.65095
+  type: 'test'
+  ...
+# Subtest: umbrellawort grows clean, the same way twice
+ok 170 - umbrellawort grows clean, the same way twice
+  ---
+  duration_ms: 94.808498
+  type: 'test'
+  ...
+# Subtest: raftfern grows clean, the same way twice
+ok 171 - raftfern grows clean, the same way twice
+  ---
+  duration_ms: 44.522261
+  type: 'test'
+  ...
+# Subtest: combweed grows clean, the same way twice
+ok 172 - combweed grows clean, the same way twice
+  ---
+  duration_ms: 171.286054
+  type: 'test'
+  ...
+# Subtest: glowcarpet grows clean, the same way twice
+ok 173 - glowcarpet grows clean, the same way twice
+  ---
+  duration_ms: 162.844963
+  type: 'test'
+  ...
+# Subtest: ruinvine grows clean, the same way twice
+ok 174 - ruinvine grows clean, the same way twice
+  ---
+  duration_ms: 172.381168
+  type: 'test'
+  ...
+# Subtest: stonebloom grows clean, the same way twice
+ok 175 - stonebloom grows clean, the same way twice
+  ---
+  duration_ms: 104.218849
+  type: 'test'
+  ...
+# Subtest: featherreed grows clean, the same way twice
+ok 176 - featherreed grows clean, the same way twice
+  ---
+  duration_ms: 55.632772
+  type: 'test'
+  ...
+# Subtest: bladefan grows clean, the same way twice
+ok 177 - bladefan grows clean, the same way twice
+  ---
+  duration_ms: 13.408094
+  type: 'test'
+  ...
+# Subtest: bubblegrass grows clean, the same way twice
+ok 178 - bubblegrass grows clean, the same way twice
+  ---
+  duration_ms: 25.820727
+  type: 'test'
+  ...
+# Subtest: corkrush grows clean, the same way twice
+ok 179 - corkrush grows clean, the same way twice
+  ---
+  duration_ms: 26.360129
+  type: 'test'
+  ...
+# Subtest: pelt grows clean, the same way twice
+ok 180 - pelt grows clean, the same way twice
+  ---
+  duration_ms: 131.550335
+  type: 'test'
+  ...
+# Subtest: combgrass grows clean, the same way twice
+ok 181 - combgrass grows clean, the same way twice
+  ---
+  duration_ms: 9.11301
+  type: 'test'
+  ...
+# Subtest: domescrub grows clean, the same way twice
+ok 182 - domescrub grows clean, the same way twice
+  ---
+  duration_ms: 494.321147
+  type: 'test'
+  ...
+# Subtest: antlerbush grows clean, the same way twice
+ok 183 - antlerbush grows clean, the same way twice
+  ---
+  duration_ms: 345.577793
+  type: 'test'
+  ...
+# Subtest: ribbonbush grows clean, the same way twice
+ok 184 - ribbonbush grows clean, the same way twice
+  ---
+  duration_ms: 71.388925
+  type: 'test'
+  ...
+# Subtest: fountainbush grows clean, the same way twice
+ok 185 - fountainbush grows clean, the same way twice
+  ---
+  duration_ms: 28.909821
+  type: 'test'
+  ...
+# Subtest: quillbush grows clean, the same way twice
+ok 186 - quillbush grows clean, the same way twice
+  ---
+  duration_ms: 50.720083
+  type: 'test'
+  ...
+# Subtest: pencilbush grows clean, the same way twice
+ok 187 - pencilbush grows clean, the same way twice
+  ---
+  duration_ms: 12.301332
+  type: 'test'
+  ...
+# Subtest: honeymorel grows clean, the same way twice
+ok 188 - honeymorel grows clean, the same way twice
+  ---
+  duration_ms: 187.67438
+  type: 'test'
+  ...
+# Subtest: porecap grows clean, the same way twice
+ok 189 - porecap grows clean, the same way twice
+  ---
+  duration_ms: 56.567433
+  type: 'test'
+  ...
+# Subtest: earfold grows clean, the same way twice
+ok 190 - earfold grows clean, the same way twice
+  ---
+  duration_ms: 23.866732
+  type: 'test'
+  ...
+# Subtest: brainjelly grows clean, the same way twice
+ok 191 - brainjelly grows clean, the same way twice
+  ---
+  duration_ms: 258.257321
+  type: 'test'
+  ...
+# Subtest: weeptooth grows clean, the same way twice
+ok 192 - weeptooth grows clean, the same way twice
+  ---
+  duration_ms: 251.936704
+  type: 'test'
+  ...
+# Subtest: deeptrumpet grows clean, the same way twice
+ok 193 - deeptrumpet grows clean, the same way twice
+  ---
+  duration_ms: 53.831321
+  type: 'test'
+  ...
+# Subtest: tuftglow grows clean, the same way twice
+ok 194 - tuftglow grows clean, the same way twice
+  ---
+  duration_ms: 54.594511
+  type: 'test'
+  ...
+# Subtest: rootlode grows clean, the same way twice
+ok 195 - rootlode grows clean, the same way twice
+  ---
+  duration_ms: 40.218302
+  type: 'test'
+  ...
+# Subtest: fingerdark grows clean, the same way twice
+ok 196 - fingerdark grows clean, the same way twice
+  ---
+  duration_ms: 44.005068
+  type: 'test'
+  ...
+# Subtest: ringwalk grows clean, the same way twice
+ok 197 - ringwalk grows clean, the same way twice
+  ---
+  duration_ms: 73.656871
+  type: 'test'
+  ...
+# Subtest: sailcap grows clean, the same way twice
+ok 198 - sailcap grows clean, the same way twice
+  ---
+  duration_ms: 44.578495
+  type: 'test'
+  ...
+# Subtest: starfall grows clean, the same way twice
+ok 199 - starfall grows clean, the same way twice
+  ---
+  duration_ms: 30.247591
+  type: 'test'
+  ...
+# Subtest: grainfield grows clean, the same way twice
+ok 200 - grainfield grows clean, the same way twice
+  ---
+  duration_ms: 66.16785
+  type: 'test'
+  ...
+# Subtest: orchardball grows clean, the same way twice
+ok 201 - orchardball grows clean, the same way twice
+  ---
+  duration_ms: 232.033693
+  type: 'test'
+  ...
+# Subtest: vinerow grows clean, the same way twice
+ok 202 - vinerow grows clean, the same way twice
+  ---
+  duration_ms: 299.871805
+  type: 'test'
+  ...
+# Subtest: gourdfield grows clean, the same way twice
+ok 203 - gourdfield grows clean, the same way twice
+  ---
+  duration_ms: 71.785333
+  type: 'test'
+  ...
+# Subtest: rootcrop grows clean, the same way twice
+ok 204 - rootcrop grows clean, the same way twice
+  ---
+  duration_ms: 296.869991
+  type: 'test'
+  ...
+# Subtest: hedgewall grows clean, the same way twice
+ok 205 - hedgewall grows clean, the same way twice
+  ---
+  duration_ms: 133.848728
+  type: 'test'
+  ...
+# Subtest: bamboogrove grows clean, the same way twice
+ok 206 - bamboogrove grows clean, the same way twice
+  ---
+  duration_ms: 114.015364
+  type: 'test'
+  ...
+# Subtest: herbpot grows clean, the same way twice
+ok 207 - herbpot grows clean, the same way twice
+  ---
+  duration_ms: 50.898065
+  type: 'test'
+  ...
+# Subtest: razorpalm grows clean, the same way twice
+ok 208 - razorpalm grows clean, the same way twice
+  ---
+  duration_ms: 198.686253
+  type: 'test'
+  ...
+# Subtest: hookthorn grows clean, the same way twice
+ok 209 - hookthorn grows clean, the same way twice
+  ---
+  duration_ms: 241.615685
+  type: 'test'
+  ...
+# Subtest: glassbriar grows clean, the same way twice
+ok 210 - glassbriar grows clean, the same way twice
+  ---
+  duration_ms: 331.698012
+  type: 'test'
+  ...
+# Subtest: ironbark grows clean, the same way twice
+ok 211 - ironbark grows clean, the same way twice
+  ---
+  duration_ms: 1114.62978
+  type: 'test'
+  ...
+# Subtest: sawgrass grows clean, the same way twice
+ok 212 - sawgrass grows clean, the same way twice
+  ---
+  duration_ms: 213.729616
+  type: 'test'
+  ...
+# Subtest: spinegourd grows clean, the same way twice
+ok 213 - spinegourd grows clean, the same way twice
+  ---
+  duration_ms: 95.34379
+  type: 'test'
+  ...
+# Subtest: caltrop grows clean, the same way twice
+ok 214 - caltrop grows clean, the same way twice
+  ---
+  duration_ms: 272.903222
+  type: 'test'
+  ...
+# Subtest: needlefan grows clean, the same way twice
+ok 215 - needlefan grows clean, the same way twice
+  ---
+  duration_ms: 54.408971
+  type: 'test'
+  ...
+# Subtest: spruce grows clean, the same way twice
+ok 216 - spruce grows clean, the same way twice
+  ---
+  duration_ms: 267.20643
+  type: 'test'
+  ...
+# Subtest: birch grows clean, the same way twice
+ok 217 - birch grows clean, the same way twice
+  ---
+  duration_ms: 192.446218
+  type: 'test'
+  ...
+# Subtest: oak grows clean, the same way twice
+ok 218 - oak grows clean, the same way twice
+  ---
+  duration_ms: 532.662649
+  type: 'test'
+  ...
+# Subtest: banyan grows clean, the same way twice
+ok 219 - banyan grows clean, the same way twice
+  ---
+  duration_ms: 69.325436
+  type: 'test'
+  ...
+# Subtest: cherry grows clean, the same way twice
+ok 220 - cherry grows clean, the same way twice
+  ---
+  duration_ms: 128.861322
+  type: 'test'
+  ...
+# Subtest: monkeypuzzle grows clean, the same way twice
+ok 221 - monkeypuzzle grows clean, the same way twice
+  ---
+  duration_ms: 387.187215
+  type: 'test'
+  ...
+# Subtest: dragonblood grows clean, the same way twice
+ok 222 - dragonblood grows clean, the same way twice
+  ---
+  duration_ms: 133.331362
+  type: 'test'
+  ...
+# Subtest: quiver grows clean, the same way twice
+ok 223 - quiver grows clean, the same way twice
+  ---
+  duration_ms: 327.816783
+  type: 'test'
+  ...
+# Subtest: joshua grows clean, the same way twice
+ok 224 - joshua grows clean, the same way twice
+  ---
+  duration_ms: 37.979734
+  type: 'test'
+  ...
+# Subtest: bristlecone grows clean, the same way twice
+ok 225 - bristlecone grows clean, the same way twice
+  ---
+  duration_ms: 71.745089
+  type: 'test'
+  ...
+# Subtest: cypress grows clean, the same way twice
+ok 226 - cypress grows clean, the same way twice
+  ---
+  duration_ms: 68.006022
+  type: 'test'
+  ...
+# Subtest: maple grows clean, the same way twice
+ok 227 - maple grows clean, the same way twice
+  ---
+  duration_ms: 306.818106
+  type: 'test'
+  ...
+# Subtest: snowgum grows clean, the same way twice
+ok 228 - snowgum grows clean, the same way twice
+  ---
+  duration_ms: 210.018838
+  type: 'test'
+  ...
+# Subtest: kauri grows clean, the same way twice
+ok 229 - kauri grows clean, the same way twice
+  ---
+  duration_ms: 361.363544
+  type: 'test'
+  ...
+# Subtest: norfolk grows clean, the same way twice
+ok 230 - norfolk grows clean, the same way twice
+  ---
+  duration_ms: 175.515609
+  type: 'test'
+  ...
+# Subtest: silktree grows clean, the same way twice
+ok 231 - silktree grows clean, the same way twice
+  ---
+  duration_ms: 294.202227
+  type: 'test'
+  ...
+# Subtest: cubebloom grows clean, the same way twice
+ok 232 - cubebloom grows clean, the same way twice
+  ---
+  duration_ms: 118.016143
+  type: 'test'
+  ...
+# Subtest: toruswort grows clean, the same way twice
+ok 233 - toruswort grows clean, the same way twice
+  ---
+  duration_ms: 56.181019
+  type: 'test'
+  ...
+# Subtest: coilspire grows clean, the same way twice
+ok 234 - coilspire grows clean, the same way twice
+  ---
+  duration_ms: 139.413408
+  type: 'test'
+  ...
+# Subtest: orbfield grows clean, the same way twice
+ok 235 - orbfield grows clean, the same way twice
+  ---
+  duration_ms: 42.532364
+  type: 'test'
+  ...
+# Subtest: polybloom grows clean, the same way twice
+ok 236 - polybloom grows clean, the same way twice
+  ---
+  duration_ms: 157.314331
+  type: 'test'
+  ...
+# Subtest: tetrabush grows clean, the same way twice
+ok 237 - tetrabush grows clean, the same way twice
+  ---
+  duration_ms: 225.384851
+  type: 'test'
+  ...
+# Subtest: gridwood grows clean, the same way twice
+ok 238 - gridwood grows clean, the same way twice
+  ---
+  duration_ms: 283.158577
+  type: 'test'
+  ...
+# Subtest: stairtree grows clean, the same way twice
+ok 239 - stairtree grows clean, the same way twice
+  ---
+  duration_ms: 24.105103
+  type: 'test'
+  ...
+# Subtest: prismreed grows clean, the same way twice
+ok 240 - prismreed grows clean, the same way twice
+  ---
+  duration_ms: 51.856026
+  type: 'test'
+  ...
+# Subtest: combtree grows clean, the same way twice
+ok 241 - combtree grows clean, the same way twice
+  ---
+  duration_ms: 57.607944
+  type: 'test'
+  ...
+# Subtest: spongecube grows clean, the same way twice
+ok 242 - spongecube grows clean, the same way twice
+  ---
+  duration_ms: 266.489541
+  type: 'test'
+  ...
+# Subtest: geodome grows clean, the same way twice
+ok 243 - geodome grows clean, the same way twice
+  ---
+  duration_ms: 231.404893
+  type: 'test'
+  ...
+# Subtest: foldfern grows clean, the same way twice
+ok 244 - foldfern grows clean, the same way twice
+  ---
+  duration_ms: 13.259806
+  type: 'test'
+  ...
+# Subtest: blackhole grows clean, the same way twice
+ok 245 - blackhole grows clean, the same way twice
+  ---
+  duration_ms: 110.335385
+  type: 'test'
+  ...
+# Subtest: mobius grows clean, the same way twice
+ok 246 - mobius grows clean, the same way twice
+  ---
+  duration_ms: 34.88312
+  type: 'test'
+  ...
+# Subtest: klein grows clean, the same way twice
+ok 247 - klein grows clean, the same way twice
+  ---
+  duration_ms: 53.856746
+  type: 'test'
+  ...
+# Subtest: knotvine grows clean, the same way twice
+ok 248 - knotvine grows clean, the same way twice
+  ---
+  duration_ms: 29.811905
+  type: 'test'
+  ...
+# Subtest: toroid grows clean, the same way twice
+ok 249 - toroid grows clean, the same way twice
+  ---
+  duration_ms: 36.359284
+  type: 'test'
+  ...
+# Subtest: hyperleaf grows clean, the same way twice
+ok 250 - hyperleaf grows clean, the same way twice
+  ---
+  duration_ms: 84.877866
+  type: 'test'
+  ...
+# Subtest: spirograph grows clean, the same way twice
+ok 251 - spirograph grows clean, the same way twice
+  ---
+  duration_ms: 217.69416
+  type: 'test'
+  ...
+# Subtest: penrose grows clean, the same way twice
+ok 252 - penrose grows clean, the same way twice
+  ---
+  duration_ms: 115.092593
+  type: 'test'
+  ...
+# Subtest: tesseroot grows clean, the same way twice
+ok 253 - tesseroot grows clean, the same way twice
+  ---
+  duration_ms: 199.115655
+  type: 'test'
+  ...
+# Subtest: swellstar grows clean, the same way twice
+ok 254 - swellstar grows clean, the same way twice
+  ---
+  duration_ms: 32.945251
+  type: 'test'
+  ...
+# Subtest: cliffordine grows clean, the same way twice
+ok 255 - cliffordine grows clean, the same way twice
+  ---
+  duration_ms: 110.742117
+  type: 'test'
+  ...
+# Subtest: linkwreath grows clean, the same way twice
+ok 256 - linkwreath grows clean, the same way twice
+  ---
+  duration_ms: 149.523428
+  type: 'test'
+  ...
+# Subtest: kinbluespruce grows clean, the same way twice
+ok 257 - kinbluespruce grows clean, the same way twice
+  ---
+  duration_ms: 545.785454
+  type: 'test'
+  ...
+# Subtest: kinenglishoak grows clean, the same way twice
+ok 258 - kinenglishoak grows clean, the same way twice
+  ---
+  duration_ms: 308.276864
+  type: 'test'
+  ...
+# Subtest: kincoconutpalm grows clean, the same way twice
+ok 259 - kincoconutpalm grows clean, the same way twice
+  ---
+  duration_ms: 110.7869
+  type: 'test'
+  ...
+# Subtest: kintasmaniantreefern grows clean, the same way twice
+ok 260 - kintasmaniantreefern grows clean, the same way twice
+  ---
+  duration_ms: 144.762208
+  type: 'test'
+  ...
+# Subtest: kinafricanbaobab grows clean, the same way twice
+ok 261 - kinafricanbaobab grows clean, the same way twice
+  ---
+  duration_ms: 115.985185
+  type: 'test'
+  ...
+# Subtest: kinweepingwillow grows clean, the same way twice
+ok 262 - kinweepingwillow grows clean, the same way twice
+  ---
+  duration_ms: 315.33531
+  type: 'test'
+  ...
+# Subtest: kinjoshuatree grows clean, the same way twice
+ok 263 - kinjoshuatree grows clean, the same way twice
+  ---
+  duration_ms: 287.250614
+  type: 'test'
+  ...
+# Subtest: kinredmangrove grows clean, the same way twice
+ok 264 - kinredmangrove grows clean, the same way twice
+  ---
+  duration_ms: 197.453618
+  type: 'test'
+  ...
+# Subtest: kinjapanesemaple grows clean, the same way twice
+ok 265 - kinjapanesemaple grows clean, the same way twice
+  ---
+  duration_ms: 250.717453
+  type: 'test'
+  ...
+# Subtest: kinandeanpolylepis grows clean, the same way twice
+ok 266 - kinandeanpolylepis grows clean, the same way twice
+  ---
+  duration_ms: 174.801458
+  type: 'test'
+  ...
+# Subtest: kinblackalder grows clean, the same way twice
+ok 267 - kinblackalder grows clean, the same way twice
+  ---
+  duration_ms: 246.290335
+  type: 'test'
+  ...
+# Subtest: kincorkoak grows clean, the same way twice
+ok 268 - kincorkoak grows clean, the same way twice
+  ---
+  duration_ms: 479.842272
+  type: 'test'
+  ...
+# Subtest: kineuropeanhornbeam grows clean, the same way twice
+ok 269 - kineuropeanhornbeam grows clean, the same way twice
+  ---
+  duration_ms: 342.574862
+  type: 'test'
+  ...
+# Subtest: kinghaftree grows clean, the same way twice
+ok 270 - kinghaftree grows clean, the same way twice
+  ---
+  duration_ms: 251.748418
+  type: 'test'
+  ...
+# Subtest: kingrandidiersbaobab grows clean, the same way twice
+ok 271 - kingrandidiersbaobab grows clean, the same way twice
+  ---
+  duration_ms: 73.121885
+  type: 'test'
+  ...
+# Subtest: kinkapok grows clean, the same way twice
+ok 272 - kinkapok grows clean, the same way twice
+  ---
+  duration_ms: 218.271427
+  type: 'test'
+  ...
+# Subtest: kinmarula grows clean, the same way twice
+ok 273 - kinmarula grows clean, the same way twice
+  ---
+  duration_ms: 215.35435
+  type: 'test'
+  ...
+# Subtest: kinmoretonbayfig grows clean, the same way twice
+ok 274 - kinmoretonbayfig grows clean, the same way twice
+  ---
+  duration_ms: 763.040525
+  type: 'test'
+  ...
+# Subtest: kinmountainbirch grows clean, the same way twice
+ok 275 - kinmountainbirch grows clean, the same way twice
+  ---
+  duration_ms: 265.790843
+  type: 'test'
+  ...
+# Subtest: kincherrybloom grows clean, the same way twice
+ok 276 - kincherrybloom grows clean, the same way twice
+  ---
+  duration_ms: 149.168562
+  type: 'test'
+  ...
+# Subtest: kinchileanfirebush grows clean, the same way twice
+ok 277 - kinchileanfirebush grows clean, the same way twice
+  ---
+  duration_ms: 197.824077
+  type: 'test'
+  ...
+# Subtest: kinhimalayanrhododendron grows clean, the same way twice
+ok 278 - kinhimalayanrhododendron grows clean, the same way twice
+  ---
+  duration_ms: 318.383975
+  type: 'test'
+  ...
+# Subtest: kinsouthernmagnolia grows clean, the same way twice
+ok 279 - kinsouthernmagnolia grows clean, the same way twice
+  ---
+  duration_ms: 195.871482
+  type: 'test'
+  ...
+# Subtest: kinroyalpoinciana grows clean, the same way twice
+ok 280 - kinroyalpoinciana grows clean, the same way twice
+  ---
+  duration_ms: 257.348541
+  type: 'test'
+  ...
+# Subtest: kinbluepaloverde grows clean, the same way twice
+ok 281 - kinbluepaloverde grows clean, the same way twice
+  ---
+  duration_ms: 360.233808
+  type: 'test'
+  ...
+# Subtest: kinpersiansilktree grows clean, the same way twice
+ok 282 - kinpersiansilktree grows clean, the same way twice
+  ---
+  duration_ms: 296.032805
+  type: 'test'
+  ...
+# Subtest: kinblackspruce grows clean, the same way twice
+ok 283 - kinblackspruce grows clean, the same way twice
+  ---
+  duration_ms: 186.569679
+  type: 'test'
+  ...
+# Subtest: kinnorwayspruce grows clean, the same way twice
+ok 284 - kinnorwayspruce grows clean, the same way twice
+  ---
+  duration_ms: 351.254093
+  type: 'test'
+  ...
+# Subtest: kineuropeanlarch grows clean, the same way twice
+ok 285 - kineuropeanlarch grows clean, the same way twice
+  ---
+  duration_ms: 340.870467
+  type: 'test'
+  ...
+# Subtest: kinitalianstonepine grows clean, the same way twice
+ok 286 - kinitalianstonepine grows clean, the same way twice
+  ---
+  duration_ms: 130.1641
+  type: 'test'
+  ...
+# Subtest: kinjapaneseblackpine grows clean, the same way twice
+ok 287 - kinjapaneseblackpine grows clean, the same way twice
+  ---
+  duration_ms: 163.68914
+  type: 'test'
+  ...
+# Subtest: kinscotspine grows clean, the same way twice
+ok 288 - kinscotspine grows clean, the same way twice
+  ---
+  duration_ms: 200.998518
+  type: 'test'
+  ...
+# Subtest: kinparanapine grows clean, the same way twice
+ok 289 - kinparanapine grows clean, the same way twice
+  ---
+  duration_ms: 178.64285
+  type: 'test'
+  ...
+# Subtest: kinacaipalm grows clean, the same way twice
+ok 290 - kinacaipalm grows clean, the same way twice
+  ---
+  duration_ms: 212.082102
+  type: 'test'
+  ...
+# Subtest: kinbismarckpalm grows clean, the same way twice
+ok 291 - kinbismarckpalm grows clean, the same way twice
+  ---
+  duration_ms: 154.523243
+  type: 'test'
+  ...
+# Subtest: kincaliforniafanpalm grows clean, the same way twice
+ok 292 - kincaliforniafanpalm grows clean, the same way twice
+  ---
+  duration_ms: 108.936035
+  type: 'test'
+  ...
+# Subtest: kinchileanwinepalm grows clean, the same way twice
+ok 293 - kinchileanwinepalm grows clean, the same way twice
+  ---
+  duration_ms: 81.546707
+  type: 'test'
+  ...
+# Subtest: kincubanroyalpalm grows clean, the same way twice
+ok 294 - kincubanroyalpalm grows clean, the same way twice
+  ---
+  duration_ms: 86.799274
+  type: 'test'
+  ...
+# Subtest: kinwindmillpalm grows clean, the same way twice
+ok 295 - kinwindmillpalm grows clean, the same way twice
+  ---
+  duration_ms: 29.565134
+  type: 'test'
+  ...
+# Subtest: kinamericansycamore grows clean, the same way twice
+ok 296 - kinamericansycamore grows clean, the same way twice
+  ---
+  duration_ms: 165.753152
+  type: 'test'
+  ...
+# Subtest: kinargantree grows clean, the same way twice
+ok 297 - kinargantree grows clean, the same way twice
+  ---
+  duration_ms: 105.804909
+  type: 'test'
+  ...
+# Subtest: kincabbagetree grows clean, the same way twice
+ok 298 - kincabbagetree grows clean, the same way twice
+  ---
+  duration_ms: 221.274916
+  type: 'test'
+  ...
+# Subtest: kincoastredwood grows clean, the same way twice
+ok 299 - kincoastredwood grows clean, the same way twice
+  ---
+  duration_ms: 281.011014
+  type: 'test'
+  ...
+# Subtest: kindeodarcedar grows clean, the same way twice
+ok 300 - kindeodarcedar grows clean, the same way twice
+  ---
+  duration_ms: 256.407457
+  type: 'test'
+  ...
+# Subtest: kindesertironwood grows clean, the same way twice
+ok 301 - kindesertironwood grows clean, the same way twice
+  ---
+  duration_ms: 308.560948
+  type: 'test'
+  ...
+# Subtest: kindoumpalm grows clean, the same way twice
+ok 302 - kindoumpalm grows clean, the same way twice
+  ---
+  duration_ms: 125.008575
+  type: 'test'
+  ...
+# Subtest: kineasternredbud grows clean, the same way twice
+ok 303 - kineasternredbud grows clean, the same way twice
+  ---
+  duration_ms: 173.990227
+  type: 'test'
+  ...
+# Subtest: kinfevertree grows clean, the same way twice
+ok 304 - kinfevertree grows clean, the same way twice
+  ---
+  duration_ms: 219.723012
+  type: 'test'
+  ...
+# Subtest: kinginkgo grows clean, the same way twice
+ok 305 - kinginkgo grows clean, the same way twice
+  ---
+  duration_ms: 225.712579
+  type: 'test'
+  ...
+# Subtest: kingoldenchaintree grows clean, the same way twice
+ok 306 - kingoldenchaintree grows clean, the same way twice
+  ---
+  duration_ms: 250.595907
+  type: 'test'
+  ...
+# Subtest: kingoldenwattle grows clean, the same way twice
+ok 307 - kingoldenwattle grows clean, the same way twice
+  ---
+  duration_ms: 229.312606
+  type: 'test'
+  ...
+# Subtest: kingreatbasinbristleconepine grows clean, the same way twice
+ok 308 - kingreatbasinbristleconepine grows clean, the same way twice
+  ---
+  duration_ms: 167.67573
+  type: 'test'
+  ...
+# Subtest: kinindianbanyan grows clean, the same way twice
+ok 309 - kinindianbanyan grows clean, the same way twice
+  ---
+  duration_ms: 251.217562
+  type: 'test'
+  ...
+# Subtest: kinlombardy grows clean, the same way twice
+ok 310 - kinlombardy grows clean, the same way twice
+  ---
+  duration_ms: 135.427008
+  type: 'test'
+  ...
+# Subtest: kinlooprootmangrove grows clean, the same way twice
+ok 311 - kinlooprootmangrove grows clean, the same way twice
+  ---
+  duration_ms: 349.661357
+  type: 'test'
+  ...
+# Subtest: kinmediterraneanolive grows clean, the same way twice
+ok 312 - kinmediterraneanolive grows clean, the same way twice
+  ---
+  duration_ms: 397.386459
+  type: 'test'
+  ...
+# Subtest: kinmonkeypuzzle grows clean, the same way twice
+ok 313 - kinmonkeypuzzle grows clean, the same way twice
+  ---
+  duration_ms: 159.325062
+  type: 'test'
+  ...
+# Subtest: kinnorfolkislandpine grows clean, the same way twice
+ok 314 - kinnorfolkislandpine grows clean, the same way twice
+  ---
+  duration_ms: 327.7165
+  type: 'test'
+  ...
+# Subtest: kinpohutukawa grows clean, the same way twice
+ok 315 - kinpohutukawa grows clean, the same way twice
+  ---
+  duration_ms: 217.17372
+  type: 'test'
+  ...
+# Subtest: kinquakingaspen grows clean, the same way twice
+ok 316 - kinquakingaspen grows clean, the same way twice
+  ---
+  duration_ms: 631.130687
+  type: 'test'
+  ...
+# Subtest: kinrainboweucalyptus grows clean, the same way twice
+ok 317 - kinrainboweucalyptus grows clean, the same way twice
+  ---
+  duration_ms: 127.925438
+  type: 'test'
+  ...
+# Subtest: kinredmaple grows clean, the same way twice
+ok 318 - kinredmaple grows clean, the same way twice
+  ---
+  duration_ms: 174.438506
+  type: 'test'
+  ...
+# Subtest: kinseagrape grows clean, the same way twice
+ok 319 - kinseagrape grows clean, the same way twice
+  ---
+  duration_ms: 105.987872
+  type: 'test'
+  ...
+# Subtest: kinsiberianfir grows clean, the same way twice
+ok 320 - kinsiberianfir grows clean, the same way twice
+  ---
+  duration_ms: 301.889534
+  type: 'test'
+  ...
+# Subtest: kinsilverbirch grows clean, the same way twice
+ok 321 - kinsilverbirch grows clean, the same way twice
+  ---
+  duration_ms: 168.874711
+  type: 'test'
+  ...
+# Subtest: kinsilvertreefern grows clean, the same way twice
+ok 322 - kinsilvertreefern grows clean, the same way twice
+  ---
+  duration_ms: 121.064244
+  type: 'test'
+  ...
+# Subtest: kinsnowgum grows clean, the same way twice
+ok 323 - kinsnowgum grows clean, the same way twice
+  ---
+  duration_ms: 128.9368
+  type: 'test'
+  ...
+# Subtest: kinsugarmaple grows clean, the same way twice
+ok 324 - kinsugarmaple grows clean, the same way twice
+  ---
+  duration_ms: 326.759228
+  type: 'test'
+  ...
+# Subtest: kinsweetgum grows clean, the same way twice
+ok 325 - kinsweetgum grows clean, the same way twice
+  ---
+  duration_ms: 152.699308
+  type: 'test'
+  ...
+# Subtest: kintravellerstree grows clean, the same way twice
+ok 326 - kintravellerstree grows clean, the same way twice
+  ---
+  duration_ms: 34.66596
+  type: 'test'
+  ...
+# Subtest: kinappletree grows clean, the same way twice
+ok 327 - kinappletree grows clean, the same way twice
+  ---
+  duration_ms: 166.050238
+  type: 'test'
+  ...
+# Subtest: kinsweetorange grows clean, the same way twice
+ok 328 - kinsweetorange grows clean, the same way twice
+  ---
+  duration_ms: 308.902629
+  type: 'test'
+  ...
+# Subtest: kinamericantuliptree grows clean, the same way twice
+ok 329 - kinamericantuliptree grows clean, the same way twice
+  ---
+  duration_ms: 196.902198
+  type: 'test'
+  ...
+# Subtest: kingoldentrumpettree grows clean, the same way twice
+ok 330 - kingoldentrumpettree grows clean, the same way twice
+  ---
+  duration_ms: 251.969924
+  type: 'test'
+  ...
+# Subtest: kinriverredgum grows clean, the same way twice
+ok 331 - kinriverredgum grows clean, the same way twice
+  ---
+  duration_ms: 242.444258
+  type: 'test'
+  ...
+# Subtest: kinatlascedar grows clean, the same way twice
+ok 332 - kinatlascedar grows clean, the same way twice
+  ---
+  duration_ms: 229.610027
+  type: 'test'
+  ...
+# Subtest: kinbaldcypress grows clean, the same way twice
+ok 333 - kinbaldcypress grows clean, the same way twice
+  ---
+  duration_ms: 281.437127
+  type: 'test'
+  ...
+# Subtest: kindouglasfir grows clean, the same way twice
+ok 334 - kindouglasfir grows clean, the same way twice
+  ---
+  duration_ms: 261.107058
+  type: 'test'
+  ...
+# Subtest: kineasternwhitepine grows clean, the same way twice
+ok 335 - kineasternwhitepine grows clean, the same way twice
+  ---
+  duration_ms: 158.106616
+  type: 'test'
+  ...
+# Subtest: kinitaliancypress grows clean, the same way twice
+ok 336 - kinitaliancypress grows clean, the same way twice
+  ---
+  duration_ms: 275.901601
+  type: 'test'
+  ...
+# Subtest: kinjackpine grows clean, the same way twice
+ok 337 - kinjackpine grows clean, the same way twice
+  ---
+  duration_ms: 183.816709
+  type: 'test'
+  ...
+# Subtest: kinkauri grows clean, the same way twice
+ok 338 - kinkauri grows clean, the same way twice
+  ---
+  duration_ms: 134.373302
+  type: 'test'
+  ...
+# Subtest: kinmexicanweepingpine grows clean, the same way twice
+ok 339 - kinmexicanweepingpine grows clean, the same way twice
+  ---
+  duration_ms: 167.162389
+  type: 'test'
+  ...
+# Subtest: kinmontereycypress grows clean, the same way twice
+ok 340 - kinmontereycypress grows clean, the same way twice
+  ---
+  duration_ms: 157.985136
+  type: 'test'
+  ...
+# Subtest: kinswissstonepine grows clean, the same way twice
+ok 341 - kinswissstonepine grows clean, the same way twice
+  ---
+  duration_ms: 175.537371
+  type: 'test'
+  ...
+# Subtest: kintamarack grows clean, the same way twice
+ok 342 - kintamarack grows clean, the same way twice
+  ---
+  duration_ms: 298.303314
+  type: 'test'
+  ...
+# Subtest: kinbrazilnuttree grows clean, the same way twice
+ok 343 - kinbrazilnuttree grows clean, the same way twice
+  ---
+  duration_ms: 158.982548
+  type: 'test'
+  ...
+# Subtest: kineuropeanbeech grows clean, the same way twice
+ok 344 - kineuropeanbeech grows clean, the same way twice
+  ---
+  duration_ms: 345.670012
+  type: 'test'
+  ...
+# Subtest: kinflattopacacia grows clean, the same way twice
+ok 345 - kinflattopacacia grows clean, the same way twice
+  ---
+  duration_ms: 141.263496
+  type: 'test'
+  ...
+# Subtest: kingoldenash grows clean, the same way twice
+ok 346 - kingoldenash grows clean, the same way twice
+  ---
+  duration_ms: 140.238978
+  type: 'test'
+  ...
+# Subtest: kinguanacaste grows clean, the same way twice
+ok 347 - kinguanacaste grows clean, the same way twice
+  ---
+  duration_ms: 203.156367
+  type: 'test'
+  ...
+# Subtest: kinhimalayanbirch grows clean, the same way twice
+ok 348 - kinhimalayanbirch grows clean, the same way twice
+  ---
+  duration_ms: 297.654406
+  type: 'test'
+  ...
+# Subtest: kinjacaranda grows clean, the same way twice
+ok 349 - kinjacaranda grows clean, the same way twice
+  ---
+  duration_ms: 183.587963
+  type: 'test'
+  ...
+# Subtest: kinlengabeech grows clean, the same way twice
+ok 350 - kinlengabeech grows clean, the same way twice
+  ---
+  duration_ms: 111.894649
+  type: 'test'
+  ...
+# Subtest: kinnorthernredoak grows clean, the same way twice
+ok 351 - kinnorthernredoak grows clean, the same way twice
+  ---
+  duration_ms: 257.841171
+  type: 'test'
+  ...
+# Subtest: kinsilkflosstree grows clean, the same way twice
+ok 352 - kinsilkflosstree grows clean, the same way twice
+  ---
+  duration_ms: 285.735751
+  type: 'test'
+  ...
+# Subtest: kintualang grows clean, the same way twice
+ok 353 - kintualang grows clean, the same way twice
+  ---
+  duration_ms: 149.805468
+  type: 'test'
+  ...
+# Subtest: kincanaryislanddatepalm grows clean, the same way twice
+ok 354 - kincanaryislanddatepalm grows clean, the same way twice
+  ---
+  duration_ms: 208.70497
+  type: 'test'
+  ...
+# Subtest: kindatepalm grows clean, the same way twice
+ok 355 - kindatepalm grows clean, the same way twice
+  ---
+  duration_ms: 102.420821
+  type: 'test'
+  ...
+# Subtest: kinquivertree grows clean, the same way twice
+ok 356 - kinquivertree grows clean, the same way twice
+  ---
+  duration_ms: 357.594254
+  type: 'test'
+  ...
+# Subtest: flytrap grows clean, the same way twice
+ok 357 - flytrap grows clean, the same way twice
+  ---
+  duration_ms: 52.186318
+  type: 'test'
+  ...
+# Subtest: lunger grows clean, the same way twice
+ok 358 - lunger grows clean, the same way twice
+  ---
+  duration_ms: 79.169392
+  type: 'test'
+  ...
+# Subtest: lasher grows clean, the same way twice
+ok 359 - lasher grows clean, the same way twice
+  ---
+  duration_ms: 32.324389
+  type: 'test'
+  ...
+# Subtest: groundmaw grows clean, the same way twice
+ok 360 - groundmaw grows clean, the same way twice
+  ---
+  duration_ms: 20.167998
+  type: 'test'
+  ...
+# Subtest: swarmmouth grows clean, the same way twice
+ok 361 - swarmmouth grows clean, the same way twice
+  ---
+  duration_ms: 275.884419
+  type: 'test'
+  ...
+# Subtest: jawtree grows clean, the same way twice
+ok 362 - jawtree grows clean, the same way twice
+  ---
+  duration_ms: 77.834727
+  type: 'test'
+  ...
+# Subtest: vacuole grows clean, the same way twice
+ok 363 - vacuole grows clean, the same way twice
+  ---
+  duration_ms: 49.045757
+  type: 'test'
+  ...
+# Subtest: netvine grows clean, the same way twice
+ok 364 - netvine grows clean, the same way twice
+  ---
+  duration_ms: 27.867394
+  type: 'test'
+  ...
+# Subtest: frothcoral grows clean, the same way twice
+ok 365 - frothcoral grows clean, the same way twice
+  ---
+  duration_ms: 154.378978
+  type: 'test'
+  ...
+# Subtest: spawnwillow grows clean, the same way twice
+ok 366 - spawnwillow grows clean, the same way twice
+  ---
+  duration_ms: 60.403844
+  type: 'test'
+  ...
+# Subtest: soapbloom grows clean, the same way twice
+ok 367 - soapbloom grows clean, the same way twice
+  ---
+  duration_ms: 70.848356
+  type: 'test'
+  ...
+# Subtest: opalfern grows clean, the same way twice
+ok 368 - opalfern grows clean, the same way twice
+  ---
+  duration_ms: 69.265826
+  type: 'test'
+  ...
+# Subtest: beetleleaf grows clean, the same way twice
+ok 369 - beetleleaf grows clean, the same way twice
+  ---
+  duration_ms: 139.82623
+  type: 'test'
+  ...
+# Subtest: foambush grows clean, the same way twice
+ok 370 - foambush grows clean, the same way twice
+  ---
+  duration_ms: 406.363547
+  type: 'test'
+  ...
+# Subtest: lavaspine grows clean, the same way twice
+ok 371 - lavaspine grows clean, the same way twice
+  ---
+  duration_ms: 58.557505
+  type: 'test'
+  ...
+# Subtest: rimewood grows clean, the same way twice
+ok 372 - rimewood grows clean, the same way twice
+  ---
+  duration_ms: 77.648675
+  type: 'test'
+  ...
+# Subtest: geodepod grows clean, the same way twice
+ok 373 - geodepod grows clean, the same way twice
+  ---
+  duration_ms: 69.32762
+  type: 'test'
+  ...
+# Subtest: gravitywell grows clean, the same way twice
+ok 374 - gravitywell grows clean, the same way twice
+  ---
+  duration_ms: 62.901665
+  type: 'test'
+  ...
+# Subtest: holefruit grows clean, the same way twice
+ok 375 - holefruit grows clean, the same way twice
+  ---
+  duration_ms: 51.373462
+  type: 'test'
+  ...
+# Subtest: singularityvine grows clean, the same way twice
+ok 376 - singularityvine grows clean, the same way twice
+  ---
+  duration_ms: 120.044472
+  type: 'test'
+  ...
+# Subtest: tidalcage grows clean, the same way twice
+ok 377 - tidalcage grows clean, the same way twice
+  ---
+  duration_ms: 25.60775
+  type: 'test'
+  ...
+# Subtest: magmalily grows clean, the same way twice
+ok 378 - magmalily grows clean, the same way twice
+  ---
+  duration_ms: 76.825385
+  type: 'test'
+  ...
+# Subtest: basaltpipe grows clean, the same way twice
+ok 379 - basaltpipe grows clean, the same way twice
+  ---
+  duration_ms: 130.233429
+  type: 'test'
+  ...
+# Subtest: pumiceball grows clean, the same way twice
+ok 380 - pumiceball grows clean, the same way twice
+  ---
+  duration_ms: 146.75221
+  type: 'test'
+  ...
+# Subtest: slagvine grows clean, the same way twice
+ok 381 - slagvine grows clean, the same way twice
+  ---
+  duration_ms: 39.858823
+  type: 'test'
+  ...
+# Subtest: ironfern grows clean, the same way twice
+ok 382 - ironfern grows clean, the same way twice
+  ---
+  duration_ms: 73.965532
+  type: 'test'
+  ...
+# Subtest: geyserhorn grows clean, the same way twice
+ok 383 - geyserhorn grows clean, the same way twice
+  ---
+  duration_ms: 66.967519
+  type: 'test'
+  ...
+# Subtest: lichenrock grows clean, the same way twice
+ok 384 - lichenrock grows clean, the same way twice
+  ---
+  duration_ms: 85.349794
+  type: 'test'
+  ...
+# Subtest: meteorbloom grows clean, the same way twice
+ok 385 - meteorbloom grows clean, the same way twice
+  ---
+  duration_ms: 76.011067
+  type: 'test'
+  ...
+# Subtest: spiralrose grows clean, the same way twice
+ok 386 - spiralrose grows clean, the same way twice
+  ---
+  duration_ms: 110.928146
+  type: 'test'
+  ...
+# Subtest: jellybell grows clean, the same way twice
+ok 387 - jellybell grows clean, the same way twice
+  ---
+  duration_ms: 107.531159
+  type: 'test'
+  ...
+# Subtest: eyebloom grows clean, the same way twice
+ok 388 - eyebloom grows clean, the same way twice
+  ---
+  duration_ms: 64.600404
+  type: 'test'
+  ...
+# Subtest: starburst grows clean, the same way twice
+ok 389 - starburst grows clean, the same way twice
+  ---
+  duration_ms: 63.561565
+  type: 'test'
+  ...
+# Subtest: orchidmask grows clean, the same way twice
+ok 390 - orchidmask grows clean, the same way twice
+  ---
+  duration_ms: 14.032733
+  type: 'test'
+  ...
+# Subtest: lilytower grows clean, the same way twice
+ok 391 - lilytower grows clean, the same way twice
+  ---
+  duration_ms: 40.565307
+  type: 'test'
+  ...
+# Subtest: veilpoppy grows clean, the same way twice
+ok 392 - veilpoppy grows clean, the same way twice
+  ---
+  duration_ms: 45.817088
+  type: 'test'
+  ...
+# Subtest: crownlotus grows clean, the same way twice
+ok 393 - crownlotus grows clean, the same way twice
+  ---
+  duration_ms: 104.522136
+  type: 'test'
+  ...
+# Subtest: sunwheel grows clean, the same way twice
+ok 394 - sunwheel grows clean, the same way twice
+  ---
+  duration_ms: 30.323865
+  type: 'test'
+  ...
+# Subtest: passiontrap grows clean, the same way twice
+ok 395 - passiontrap grows clean, the same way twice
+  ---
+  duration_ms: 62.606473
+  type: 'test'
+  ...
+# Subtest: fringebloom grows clean, the same way twice
+ok 396 - fringebloom grows clean, the same way twice
+  ---
+  duration_ms: 90.002292
+  type: 'test'
+  ...
+# Subtest: cupcluster grows clean, the same way twice
+ok 397 - cupcluster grows clean, the same way twice
+  ---
+  duration_ms: 60.252252
+  type: 'test'
+  ...
+# Subtest: nightbloom grows clean, the same way twice
+ok 398 - nightbloom grows clean, the same way twice
+  ---
+  duration_ms: 43.594294
+  type: 'test'
+  ...
+# Subtest: prismbloom grows clean, the same way twice
+ok 399 - prismbloom grows clean, the same way twice
+  ---
+  duration_ms: 120.942125
+  type: 'test'
+  ...
+# Subtest: netcarpet grows clean, the same way twice
+ok 400 - netcarpet grows clean, the same way twice
+  ---
+  duration_ms: 139.892485
+  type: 'test'
+  ...
+# Subtest: mosscarpet grows clean, the same way twice
+ok 401 - mosscarpet grows clean, the same way twice
+  ---
+  duration_ms: 195.007872
+  type: 'test'
+  ...
+# Subtest: runnerweed grows clean, the same way twice
+ok 402 - runnerweed grows clean, the same way twice
+  ---
+  duration_ms: 102.897726
+  type: 'test'
+  ...
+# Subtest: ringfairy grows clean, the same way twice
+ok 403 - ringfairy grows clean, the same way twice
+  ---
+  duration_ms: 78.492566
+  type: 'test'
+  ...
+# Subtest: flutedanemone grows clean, the same way twice
+ok 404 - flutedanemone grows clean, the same way twice
+  ---
+  duration_ms: 24.441041
+  type: 'test'
+  ...
+# Subtest: discanemone grows clean, the same way twice
+ok 405 - discanemone grows clean, the same way twice
+  ---
+  duration_ms: 68.465281
+  type: 'test'
+  ...
+# Subtest: anemoneflower grows clean, the same way twice
+ok 406 - anemoneflower grows clean, the same way twice
+  ---
+  duration_ms: 33.36929
+  type: 'test'
+  ...
+# Subtest: filamentcup grows clean, the same way twice
+ok 407 - filamentcup grows clean, the same way twice
+  ---
+  duration_ms: 13.764006
+  type: 'test'
+  ...
+# Subtest: coralbloom grows clean, the same way twice
+ok 408 - coralbloom grows clean, the same way twice
+  ---
+  duration_ms: 40.835851
+  type: 'test'
+  ...
+# Subtest: siphoncolony grows clean, the same way twice
+ok 409 - siphoncolony grows clean, the same way twice
+  ---
+  duration_ms: 35.367305
+  type: 'test'
+  ...
+# Subtest: frilledcolumn grows clean, the same way twice
+ok 410 - frilledcolumn grows clean, the same way twice
+  ---
+  duration_ms: 46.192844
+  type: 'test'
+  ...
+# Subtest: bowlcoral grows clean, the same way twice
+ok 411 - bowlcoral grows clean, the same way twice
+  ---
+  duration_ms: 59.778206
+  type: 'test'
+  ...
+# Subtest: petalfungus grows clean, the same way twice
+ok 412 - petalfungus grows clean, the same way twice
+  ---
+  duration_ms: 92.961531
+  type: 'test'
+  ...
+# Subtest: oneleaf grows clean, the same way twice
+ok 413 - oneleaf grows clean, the same way twice
+  ---
+  duration_ms: 10.946221
+  type: 'test'
+  ...
+# Subtest: leafhand grows clean, the same way twice
+ok 414 - leafhand grows clean, the same way twice
+  ---
+  duration_ms: 44.110945
+  type: 'test'
+  ...
+# Subtest: leafswarm grows clean, the same way twice
+ok 415 - leafswarm grows clean, the same way twice
+  ---
+  duration_ms: 50.804115
+  type: 'test'
+  ...
+# Subtest: leaftower grows clean, the same way twice
+ok 416 - leaftower grows clean, the same way twice
+  ---
+  duration_ms: 43.114931
+  type: 'test'
+  ...
+# Subtest: vegpotato grows clean, the same way twice
+ok 417 - vegpotato grows clean, the same way twice
+  ---
+  duration_ms: 87.827261
+  type: 'test'
+  ...
+# Subtest: vegcarrot grows clean, the same way twice
+ok 418 - vegcarrot grows clean, the same way twice
+  ---
+  duration_ms: 206.567965
+  type: 'test'
+  ...
+# Subtest: vegbeetroot grows clean, the same way twice
+ok 419 - vegbeetroot grows clean, the same way twice
+  ---
+  duration_ms: 84.833644
+  type: 'test'
+  ...
+# Subtest: vegradish grows clean, the same way twice
+ok 420 - vegradish grows clean, the same way twice
+  ---
+  duration_ms: 38.439042
+  type: 'test'
+  ...
+# Subtest: vegonion grows clean, the same way twice
+ok 421 - vegonion grows clean, the same way twice
+  ---
+  duration_ms: 61.188757
+  type: 'test'
+  ...
+# Subtest: veggarlic grows clean, the same way twice
+ok 422 - veggarlic grows clean, the same way twice
+  ---
+  duration_ms: 35.345774
+  type: 'test'
+  ...
+# Subtest: vegginger grows clean, the same way twice
+ok 423 - vegginger grows clean, the same way twice
+  ---
+  duration_ms: 41.382935
+  type: 'test'
+  ...
+# Subtest: vegyam grows clean, the same way twice
+ok 424 - vegyam grows clean, the same way twice
+  ---
+  duration_ms: 46.343941
+  type: 'test'
+  ...
+# Subtest: vegcassava grows clean, the same way twice
+ok 425 - vegcassava grows clean, the same way twice
+  ---
+  duration_ms: 95.351861
+  type: 'test'
+  ...
+# Subtest: vegturnip grows clean, the same way twice
+ok 426 - vegturnip grows clean, the same way twice
+  ---
+  duration_ms: 21.003896
+  type: 'test'
+  ...
+# Subtest: vegcabbage grows clean, the same way twice
+ok 427 - vegcabbage grows clean, the same way twice
+  ---
+  duration_ms: 16.450758
+  type: 'test'
+  ...
+# Subtest: veglettuce grows clean, the same way twice
+ok 428 - veglettuce grows clean, the same way twice
+  ---
+  duration_ms: 17.213724
+  type: 'test'
+  ...
+# Subtest: vegbroccoli grows clean, the same way twice
+ok 429 - vegbroccoli grows clean, the same way twice
+  ---
+  duration_ms: 28.099494
+  type: 'test'
+  ...
+# Subtest: vegcauliflower grows clean, the same way twice
+ok 430 - vegcauliflower grows clean, the same way twice
+  ---
+  duration_ms: 60.822692
+  type: 'test'
+  ...
+# Subtest: vegartichoke grows clean, the same way twice
+ok 431 - vegartichoke grows clean, the same way twice
+  ---
+  duration_ms: 32.084493
+  type: 'test'
+  ...
+# Subtest: vegasparagus grows clean, the same way twice
+ok 432 - vegasparagus grows clean, the same way twice
+  ---
+  duration_ms: 41.490065
+  type: 'test'
+  ...
+# Subtest: vegleek grows clean, the same way twice
+ok 433 - vegleek grows clean, the same way twice
+  ---
+  duration_ms: 25.585965
+  type: 'test'
+  ...
+# Subtest: vegcelery grows clean, the same way twice
+ok 434 - vegcelery grows clean, the same way twice
+  ---
+  duration_ms: 36.918255
+  type: 'test'
+  ...
+# Subtest: vegchilli grows clean, the same way twice
+ok 435 - vegchilli grows clean, the same way twice
+  ---
+  duration_ms: 87.16772
+  type: 'test'
+  ...
+# Subtest: vegtomato grows clean, the same way twice
+ok 436 - vegtomato grows clean, the same way twice
+  ---
+  duration_ms: 108.2884
+  type: 'test'
+  ...
+# Subtest: vegaubergine grows clean, the same way twice
+ok 437 - vegaubergine grows clean, the same way twice
+  ---
+  duration_ms: 22.868955
+  type: 'test'
+  ...
+# Subtest: vegpeapod grows clean, the same way twice
+ok 438 - vegpeapod grows clean, the same way twice
+  ---
+  duration_ms: 237.203419
+  type: 'test'
+  ...
+# Subtest: vegcorn grows clean, the same way twice
+ok 439 - vegcorn grows clean, the same way twice
+  ---
+  duration_ms: 62.947515
+  type: 'test'
+  ...
+# Subtest: vegpumpkin grows clean, the same way twice
+ok 440 - vegpumpkin grows clean, the same way twice
+  ---
+  duration_ms: 57.536042
+  type: 'test'
+  ...
+# Subtest: pathmold grows clean, the same way twice
+ok 441 - pathmold grows clean, the same way twice
+  ---
+  duration_ms: 254.097361
+  type: 'test'
+  ...
+# Subtest: volvox grows clean, the same way twice
+ok 442 - volvox grows clean, the same way twice
+  ---
+  duration_ms: 115.217275
+  type: 'test'
+  ...
+# Subtest: floatstrut grows clean, the same way twice
+ok 443 - floatstrut grows clean, the same way twice
+  ---
+  duration_ms: 91.226065
+  type: 'test'
+  ...
+# Subtest: phasearch grows clean, the same way twice
+ok 444 - phasearch grows clean, the same way twice
+  ---
+  duration_ms: 210.593042
+  type: 'test'
+  ...
+# Subtest: gyroidsponge grows clean, the same way twice
+ok 445 - gyroidsponge grows clean, the same way twice
+  ---
+  duration_ms: 413.463574
+  type: 'test'
+  ...
+# Subtest: arilwood grows clean, the same way twice
+ok 446 - arilwood grows clean, the same way twice
+  ---
+  duration_ms: 448.359739
+  type: 'test'
+  ...
+# Subtest: briarrose grows clean, the same way twice
+ok 447 - briarrose grows clean, the same way twice
+  ---
+  duration_ms: 142.612384
+  type: 'test'
+  ...
+# Subtest: waxbloom grows clean, the same way twice
+ok 448 - waxbloom grows clean, the same way twice
+  ---
+  duration_ms: 98.140948
+  type: 'test'
+  ...
+# Subtest: velvetface grows clean, the same way twice
+ok 449 - velvetface grows clean, the same way twice
+  ---
+  duration_ms: 48.986829
+  type: 'test'
+  ...
+# Subtest: columnbloom grows clean, the same way twice
+ok 450 - columnbloom grows clean, the same way twice
+  ---
+  duration_ms: 48.957149
+  type: 'test'
+  ...
+# Subtest: trumpetcrown grows clean, the same way twice
+ok 451 - trumpetcrown grows clean, the same way twice
+  ---
+  duration_ms: 37.254175
+  type: 'test'
+  ...
+# Subtest: wooltuft grows clean, the same way twice
+ok 452 - wooltuft grows clean, the same way twice
+  ---
+  duration_ms: 98.723197
+  type: 'test'
+  ...
+# Subtest: veilfern grows clean, the same way twice
+ok 453 - veilfern grows clean, the same way twice
+  ---
+  duration_ms: 39.556099
+  type: 'test'
+  ...
+# Subtest: forkwhisk grows clean, the same way twice
+ok 454 - forkwhisk grows clean, the same way twice
+  ---
+  duration_ms: 132.219323
+  type: 'test'
+  ...
+# Subtest: starpeat grows clean, the same way twice
+ok 455 - starpeat grows clean, the same way twice
+  ---
+  duration_ms: 169.799778
+  type: 'test'
+  ...
+# Subtest: sporespike grows clean, the same way twice
+ok 456 - sporespike grows clean, the same way twice
+  ---
+  duration_ms: 19.028439
+  type: 'test'
+  ...
+# Subtest: padcactus grows clean, the same way twice
+ok 457 - padcactus grows clean, the same way twice
+  ---
+  duration_ms: 66.503843
+  type: 'test'
+  ...
+# Subtest: caudextree grows clean, the same way twice
+ok 458 - caudextree grows clean, the same way twice
+  ---
+  duration_ms: 82.538528
+  type: 'test'
+  ...
+# Subtest: greaseleaf grows clean, the same way twice
+ok 459 - greaseleaf grows clean, the same way twice
+  ---
+  duration_ms: 44.695247
+  type: 'test'
+  ...
+# Subtest: trapspiral grows clean, the same way twice
+ok 460 - trapspiral grows clean, the same way twice
+  ---
+  duration_ms: 21.348244
+  type: 'test'
+  ...
+# Subtest: splitvine grows clean, the same way twice
+ok 461 - splitvine grows clean, the same way twice
+  ---
+  duration_ms: 55.572434
+  type: 'test'
+  ...
+# Subtest: shellfan grows clean, the same way twice
+ok 462 - shellfan grows clean, the same way twice
+  ---
+  duration_ms: 193.790422
+  type: 'test'
+  ...
+# Subtest: rindveil grows clean, the same way twice
+ok 463 - rindveil grows clean, the same way twice
+  ---
+  duration_ms: 80.452279
+  type: 'test'
+  ...
+# Subtest: sporeshot grows clean, the same way twice
+ok 464 - sporeshot grows clean, the same way twice
+  ---
+  duration_ms: 18.281766
+  type: 'test'
+  ...
+# Subtest: gallstar grows clean, the same way twice
+ok 465 - gallstar grows clean, the same way twice
+  ---
+  duration_ms: 45.471809
+  type: 'test'
+  ...
+# Subtest: bleedgill grows clean, the same way twice
+ok 466 - bleedgill grows clean, the same way twice
+  ---
+  duration_ms: 74.247516
+  type: 'test'
+  ...
+# Subtest: flutesaddle grows clean, the same way twice
+ok 467 - flutesaddle grows clean, the same way twice
+  ---
+  duration_ms: 77.742056
+  type: 'test'
+  ...
+# Subtest: bulbdrift grows clean, the same way twice
+ok 468 - bulbdrift grows clean, the same way twice
+  ---
+  duration_ms: 130.276311
+  type: 'test'
+  ...
+# Subtest: vaultpad grows clean, the same way twice
+ok 469 - vaultpad grows clean, the same way twice
+  ---
+  duration_ms: 51.3355
+  type: 'test'
+  ...
+# Subtest: jadefrill grows clean, the same way twice
+ok 470 - jadefrill grows clean, the same way twice
+  ---
+  duration_ms: 62.280786
+  type: 'test'
+  ...
+# Subtest: blisterwrack grows clean, the same way twice
+ok 471 - blisterwrack grows clean, the same way twice
+  ---
+  duration_ms: 32.047591
+  type: 'test'
+  ...
+# Subtest: chalktuft grows clean, the same way twice
+ok 472 - chalktuft grows clean, the same way twice
+  ---
+  duration_ms: 24.35946
+  type: 'test'
+  ...
+# Subtest: wireplume grows clean, the same way twice
+ok 473 - wireplume grows clean, the same way twice
+  ---
+  duration_ms: 18.501383
+  type: 'test'
+  ...
+# Subtest: discpolyp grows clean, the same way twice
+ok 474 - discpolyp grows clean, the same way twice
+  ---
+  duration_ms: 30.733654
+  type: 'test'
+  ...
+# Subtest: runnerberry grows clean, the same way twice
+ok 475 - runnerberry grows clean, the same way twice
+  ---
+  duration_ms: 51.129554
+  type: 'test'
+  ...
+# Subtest: scalecrown grows clean, the same way twice
+ok 476 - scalecrown grows clean, the same way twice
+  ---
+  duration_ms: 33.062157
+  type: 'test'
+  ...
+# Subtest: jewelrind grows clean, the same way twice
+ok 477 - jewelrind grows clean, the same way twice
+  ---
+  duration_ms: 39.201347
+  type: 'test'
+  ...
+# Subtest: glimmercane grows clean, the same way twice
+ok 478 - glimmercane grows clean, the same way twice
+  ---
+  duration_ms: 138.655768
+  type: 'test'
+  ...
+# Subtest: tuberlode grows clean, the same way twice
+ok 479 - tuberlode grows clean, the same way twice
+  ---
+  duration_ms: 46.781307
+  type: 'test'
+  ...
+# Subtest: rufflehead grows clean, the same way twice
+ok 480 - rufflehead grows clean, the same way twice
+  ---
+  duration_ms: 51.12591
+  type: 'test'
+  ...
+# Subtest: spearplume grows clean, the same way twice
+ok 481 - spearplume grows clean, the same way twice
+  ---
+  duration_ms: 29.77989
+  type: 'test'
+  ...
+# Subtest: emberpod grows clean, the same way twice
+ok 482 - emberpod grows clean, the same way twice
+  ---
+  duration_ms: 88.544988
+  type: 'test'
+  ...
+# Subtest: knuckleflame grows clean, the same way twice
+ok 483 - knuckleflame grows clean, the same way twice
+  ---
+  duration_ms: 47.788853
+  type: 'test'
+  ...
+# Subtest: teadaisy grows clean, the same way twice
+ok 484 - teadaisy grows clean, the same way twice
+  ---
+  duration_ms: 15.401935
+  type: 'test'
+  ...
+# Subtest: fleeceboll grows clean, the same way twice
+ok 485 - fleeceboll grows clean, the same way twice
+  ---
+  duration_ms: 48.960959
+  type: 'test'
+  ...
+# Subtest: cherrybush grows clean, the same way twice
+ok 486 - cherrybush grows clean, the same way twice
+  ---
+  duration_ms: 136.825598
+  type: 'test'
+  ...
+# Subtest: sweetcane grows clean, the same way twice
+ok 487 - sweetcane grows clean, the same way twice
+  ---
+  duration_ms: 51.30209
+  type: 'test'
+  ...
+# Subtest: discspire grows clean, the same way twice
+ok 488 - discspire grows clean, the same way twice
+  ---
+  duration_ms: 17.650168
+  type: 'test'
+  ...
+# Subtest: cupcolony grows clean, the same way twice
+ok 489 - cupcolony grows clean, the same way twice
+  ---
+  duration_ms: 34.883967
+  type: 'test'
+  ...
+# Subtest: furspiral grows clean, the same way twice
+ok 490 - furspiral grows clean, the same way twice
+  ---
+  duration_ms: 23.387683
+  type: 'test'
+  ...
+# Subtest: lobecoat grows clean, the same way twice
+ok 491 - lobecoat grows clean, the same way twice
+  ---
+  duration_ms: 21.56272
+  type: 'test'
+  ...
+# Subtest: ribbonsteppe grows clean, the same way twice
+ok 492 - ribbonsteppe grows clean, the same way twice
+  ---
+  duration_ms: 20.15016
+  type: 'test'
+  ...
+# Subtest: whiskergrass grows clean, the same way twice
+ok 493 - whiskergrass grows clean, the same way twice
+  ---
+  duration_ms: 9.941118
+  type: 'test'
+  ...
+# Subtest: crystalturf grows clean, the same way twice
+ok 494 - crystalturf grows clean, the same way twice
+  ---
+  duration_ms: 4.571383
+  type: 'test'
+  ...
+# Subtest: springblade grows clean, the same way twice
+ok 495 - springblade grows clean, the same way twice
+  ---
+  duration_ms: 7.493468
+  type: 'test'
+  ...
+# Subtest: chimegrass grows clean, the same way twice
+ok 496 - chimegrass grows clean, the same way twice
+  ---
+  duration_ms: 4.04984
+  type: 'test'
+  ...
+# Subtest: sporeplume grows clean, the same way twice
+ok 497 - sporeplume grows clean, the same way twice
+  ---
+  duration_ms: 7.898398
+  type: 'test'
+  ...
+# Subtest: velvetsward grows clean, the same way twice
+ok 498 - velvetsward grows clean, the same way twice
+  ---
+  duration_ms: 19.735018
+  type: 'test'
+  ...
+# Subtest: tussockcrown grows clean, the same way twice
+ok 499 - tussockcrown grows clean, the same way twice
+  ---
+  duration_ms: 7.32803
+  type: 'test'
+  ...
+# Subtest: kelpprairie grows clean, the same way twice
+ok 500 - kelpprairie grows clean, the same way twice
+  ---
+  duration_ms: 6.499019
+  type: 'test'
+  ...
+# Subtest: tendrilmat grows clean, the same way twice
+ok 501 - tendrilmat grows clean, the same way twice
+  ---
+  duration_ms: 16.47209
+  type: 'test'
+  ...
+# Subtest: stargrass grows clean, the same way twice
+ok 502 - stargrass grows clean, the same way twice
+  ---
+  duration_ms: 21.067789
+  type: 'test'
+  ...
+# Subtest: fenplume grows clean, the same way twice
+ok 503 - fenplume grows clean, the same way twice
+  ---
+  duration_ms: 7.67695
+  type: 'test'
+  ...
+# Subtest: fruitavocado grows clean, the same way twice
+ok 504 - fruitavocado grows clean, the same way twice
+  ---
+  duration_ms: 35.039461
+  type: 'test'
+  ...
+# Subtest: fruitpeach grows clean, the same way twice
+ok 505 - fruitpeach grows clean, the same way twice
+  ---
+  duration_ms: 24.046546
+  type: 'test'
+  ...
+# Subtest: fruitwatermelon grows clean, the same way twice
+ok 506 - fruitwatermelon grows clean, the same way twice
+  ---
+  duration_ms: 14.643344
+  type: 'test'
+  ...
+# Subtest: fruitpapaya grows clean, the same way twice
+ok 507 - fruitpapaya grows clean, the same way twice
+  ---
+  duration_ms: 5.779637
+  type: 'test'
+  ...
+# Subtest: fruitjackfruit grows clean, the same way twice
+ok 508 - fruitjackfruit grows clean, the same way twice
+  ---
+  duration_ms: 11.454481
+  type: 'test'
+  ...
+# Subtest: nutcashew grows clean, the same way twice
+ok 509 - nutcashew grows clean, the same way twice
+  ---
+  duration_ms: 43.088169
+  type: 'test'
+  ...
+# Subtest: nutwalnut grows clean, the same way twice
+ok 510 - nutwalnut grows clean, the same way twice
+  ---
+  duration_ms: 29.13138
+  type: 'test'
+  ...
+# Subtest: nutpeanut grows clean, the same way twice
+ok 511 - nutpeanut grows clean, the same way twice
+  ---
+  duration_ms: 6.603792
+  type: 'test'
+  ...
+# Subtest: vegbrussels grows clean, the same way twice
+ok 512 - vegbrussels grows clean, the same way twice
+  ---
+  duration_ms: 6.472194
+  type: 'test'
+  ...
+# Subtest: vegrhubarb grows clean, the same way twice
+ok 513 - vegrhubarb grows clean, the same way twice
+  ---
+  duration_ms: 3.729791
+  type: 'test'
+  ...
+# Subtest: vegcucumber grows clean, the same way twice
+ok 514 - vegcucumber grows clean, the same way twice
+  ---
+  duration_ms: 5.276283
+  type: 'test'
+  ...
+# Subtest: vegokra grows clean, the same way twice
+ok 515 - vegokra grows clean, the same way twice
+  ---
+  duration_ms: 4.039466
+  type: 'test'
+  ...
+# Subtest: vegfennel grows clean, the same way twice
+ok 516 - vegfennel grows clean, the same way twice
+  ---
+  duration_ms: 7.49871
+  type: 'test'
+  ...
+# Subtest: vegtaro grows clean, the same way twice
+ok 517 - vegtaro grows clean, the same way twice
+  ---
+  duration_ms: 3.396376
+  type: 'test'
+  ...
+# Subtest: veglotusroot grows clean, the same way twice
+ok 518 - veglotusroot grows clean, the same way twice
+  ---
+  duration_ms: 7.377358
+  type: 'test'
+  ...
+# Subtest: vegsoybean grows clean, the same way twice
+ok 519 - vegsoybean grows clean, the same way twice
+  ---
+  duration_ms: 22.807321
+  type: 'test'
+  ...
+# Subtest: herblavender grows clean, the same way twice
+ok 520 - herblavender grows clean, the same way twice
+  ---
+  duration_ms: 39.315849
+  type: 'test'
+  ...
+# Subtest: herbrosemary grows clean, the same way twice
+ok 521 - herbrosemary grows clean, the same way twice
+  ---
+  duration_ms: 41.6275
+  type: 'test'
+  ...
+# Subtest: herbbasil grows clean, the same way twice
+ok 522 - herbbasil grows clean, the same way twice
+  ---
+  duration_ms: 11.538996
+  type: 'test'
+  ...
+# Subtest: spicevanilla grows clean, the same way twice
+ok 523 - spicevanilla grows clean, the same way twice
+  ---
+  duration_ms: 6.349679
+  type: 'test'
+  ...
+# Subtest: spicesaffron grows clean, the same way twice
+ok 524 - spicesaffron grows clean, the same way twice
+  ---
+  duration_ms: 4.749291
+  type: 'test'
+  ...
+# Subtest: spicepepper grows clean, the same way twice
+ok 525 - spicepepper grows clean, the same way twice
+  ---
+  duration_ms: 6.050867
+  type: 'test'
+  ...
+# Subtest: cropwheat grows clean, the same way twice
+ok 526 - cropwheat grows clean, the same way twice
+  ---
+  duration_ms: 12.225509
+  type: 'test'
+  ...
+# Subtest: croprice grows clean, the same way twice
+ok 527 - croprice grows clean, the same way twice
+  ---
+  duration_ms: 11.352835
+  type: 'test'
+  ...
+# Subtest: crophops grows clean, the same way twice
+ok 528 - crophops grows clean, the same way twice
+  ---
+  duration_ms: 4.080751
+  type: 'test'
+  ...
+# Subtest: cropsunflower grows clean, the same way twice
+ok 529 - cropsunflower grows clean, the same way twice
+  ---
+  duration_ms: 7.470487
+  type: 'test'
+  ...
+# Subtest: cycadcrown grows clean, the same way twice
+ok 530 - cycadcrown grows clean, the same way twice
+  ---
+  duration_ms: 47.412864
+  type: 'test'
+  ...
+# Subtest: ghostpipe grows clean, the same way twice
+ok 531 - ghostpipe grows clean, the same way twice
+  ---
+  duration_ms: 12.576315
+  type: 'test'
+  ...
+# Subtest: rafflesiacrater grows clean, the same way twice
+ok 532 - rafflesiacrater grows clean, the same way twice
+  ---
+  duration_ms: 18.410812
+  type: 'test'
+  ...
+# Subtest: airtillandsia grows clean, the same way twice
+ok 533 - airtillandsia grows clean, the same way twice
+  ---
+  duration_ms: 8.351475
+  type: 'test'
+  ...
+# Subtest: sugarkelp grows clean, the same way twice
+ok 534 - sugarkelp grows clean, the same way twice
+  ---
+  duration_ms: 9.455102
+  type: 'test'
+  ...
+# Subtest: edelweissstar grows clean, the same way twice
+ok 535 - edelweissstar grows clean, the same way twice
+  ---
+  duration_ms: 18.643072
+  type: 'test'
+  ...
+# Subtest: foxfirecap grows clean, the same way twice
+ok 536 - foxfirecap grows clean, the same way twice
+  ---
+  duration_ms: 6.904573
+  type: 'test'
+  ...
+# Subtest: zeppelincanopy grows clean, the same way twice
+ok 537 - zeppelincanopy grows clean, the same way twice
+  ---
+  duration_ms: 9.046609
+  type: 'test'
+  ...
+# Subtest: thermalsail grows clean, the same way twice
+ok 538 - thermalsail grows clean, the same way twice
+  ---
+  duration_ms: 3.748486
+  type: 'test'
+  ...
+# Subtest: gyrotower grows clean, the same way twice
+ok 539 - gyrotower grows clean, the same way twice
+  ---
+  duration_ms: 3.68631
+  type: 'test'
+  ...
+# Subtest: petaljelly grows clean, the same way twice
+ok 540 - petaljelly grows clean, the same way twice
+  ---
+  duration_ms: 7.831083
+  type: 'test'
+  ...
+# Subtest: maglevshard grows clean, the same way twice
+ok 541 - maglevshard grows clean, the same way twice
+  ---
+  duration_ms: 5.723847
+  type: 'test'
+  ...
+# Subtest: sporenebuloid grows clean, the same way twice
+ok 542 - sporenebuloid grows clean, the same way twice
+  ---
+  duration_ms: 6.715901
+  type: 'test'
+  ...
+# Subtest: chordbloom grows clean, the same way twice
+ok 543 - chordbloom grows clean, the same way twice
+  ---
+  duration_ms: 8.622573
+  type: 'test'
+  ...
+# Subtest: octaveharp grows clean, the same way twice
+ok 544 - octaveharp grows clean, the same way twice
+  ---
+  duration_ms: 4.812988
+  type: 'test'
+  ...
+# Subtest: orbitring grows clean, the same way twice
+ok 545 - orbitring grows clean, the same way twice
+  ---
+  duration_ms: 5.811752
+  type: 'test'
+  ...
+# Subtest: resonancetree grows clean, the same way twice
+ok 546 - resonancetree grows clean, the same way twice
+  ---
+  duration_ms: 6.463343
+  type: 'test'
+  ...
+# Subtest: mitosispod grows clean, the same way twice
+ok 547 - mitosispod grows clean, the same way twice
+  ---
+  duration_ms: 9.106741
+  type: 'test'
+  ...
+# Subtest: cytospire grows clean, the same way twice
+ok 548 - cytospire grows clean, the same way twice
+  ---
+  duration_ms: 8.843473
+  type: 'test'
+  ...
+# Subtest: amoebabloom grows clean, the same way twice
+ok 549 - amoebabloom grows clean, the same way twice
+  ---
+  duration_ms: 2.920583
+  type: 'test'
+  ...
+# Subtest: diatomwheel grows clean, the same way twice
+ok 550 - diatomwheel grows clean, the same way twice
+  ---
+  duration_ms: 3.688506
+  type: 'test'
+  ...
+# Subtest: vacuolepad grows clean, the same way twice
+ok 551 - vacuolepad grows clean, the same way twice
+  ---
+  duration_ms: 3.914721
+  type: 'test'
+  ...
+# Subtest: splashbloom grows clean, the same way twice
+ok 552 - splashbloom grows clean, the same way twice
+  ---
+  duration_ms: 6.113189
+  type: 'test'
+  ...
+# Subtest: chromebloom grows clean, the same way twice
+ok 553 - chromebloom grows clean, the same way twice
+  ---
+  duration_ms: 8.632548
+  type: 'test'
+  ...
+# Subtest: shatterfern grows clean, the same way twice
+ok 554 - shatterfern grows clean, the same way twice
+  ---
+  duration_ms: 5.632751
+  type: 'test'
+  ...
+# Subtest: nerveplexus grows clean, the same way twice
+ok 555 - nerveplexus grows clean, the same way twice
+  ---
+  duration_ms: 10.456031
+  type: 'test'
+  ...
+# Subtest: vasculartree grows clean, the same way twice
+ok 556 - vasculartree grows clean, the same way twice
+  ---
+  duration_ms: 8.388543
+  type: 'test'
+  ...
+# Subtest: alveolisac grows clean, the same way twice
+ok 557 - alveolisac grows clean, the same way twice
+  ---
+  duration_ms: 9.803062
+  type: 'test'
+  ...
+# Subtest: cochleaspire grows clean, the same way twice
+ok 558 - cochleaspire grows clean, the same way twice
+  ---
+  duration_ms: 4.098377
+  type: 'test'
+  ...
+# Subtest: opticstalk grows clean, the same way twice
+ok 559 - opticstalk grows clean, the same way twice
+  ---
+  duration_ms: 9.107226
+  type: 'test'
+  ...
+# Subtest: ovumclutch grows clean, the same way twice
+ok 560 - ovumclutch grows clean, the same way twice
+  ---
+  duration_ms: 5.61963
+  type: 'test'
+  ...
+# Subtest: xenohatch grows clean, the same way twice
+ok 561 - xenohatch grows clean, the same way twice
+  ---
+  duration_ms: 9.540937
+  type: 'test'
+  ...
+# Subtest: sporecannon grows clean, the same way twice
+ok 562 - sporecannon grows clean, the same way twice
+  ---
+  duration_ms: 4.515565
+  type: 'test'
+  ...
+# Subtest: sporeshell grows clean, the same way twice
+ok 563 - sporeshell grows clean, the same way twice
+  ---
+  duration_ms: 4.019577
+  type: 'test'
+  ...
+# Subtest: witchegg grows clean, the same way twice
+ok 564 - witchegg grows clean, the same way twice
+  ---
+  duration_ms: 5.046148
+  type: 'test'
+  ...
+# Subtest: dandelionclock grows clean, the same way twice
+ok 565 - dandelionclock grows clean, the same way twice
+  ---
+  duration_ms: 16.852498
+  type: 'test'
+  ...
+# Subtest: birdofparadise grows clean, the same way twice
+ok 566 - birdofparadise grows clean, the same way twice
+  ---
+  duration_ms: 5.973754
+  type: 'test'
+  ...
+# Subtest: bleedingheart grows clean, the same way twice
+ok 567 - bleedingheart grows clean, the same way twice
+  ---
+  duration_ms: 12.42788
+  type: 'test'
+  ...
+# Subtest: hydrangeacloud grows clean, the same way twice
+ok 568 - hydrangeacloud grows clean, the same way twice
+  ---
+  duration_ms: 24.035731
+  type: 'test'
+  ...
+# Subtest: wisteriadrape grows clean, the same way twice
+ok 569 - wisteriadrape grows clean, the same way twice
+  ---
+  duration_ms: 18.600735
+  type: 'test'
+  ...
+# Subtest: callalily grows clean, the same way twice
+ok 570 - callalily grows clean, the same way twice
+  ---
+  duration_ms: 5.907015
+  type: 'test'
+  ...
+# Subtest: snapdragon grows clean, the same way twice
+ok 571 - snapdragon grows clean, the same way twice
+  ---
+  duration_ms: 11.801058
+  type: 'test'
+  ...
+# Subtest: fuchsiadancer grows clean, the same way twice
+ok 572 - fuchsiadancer grows clean, the same way twice
+  ---
+  duration_ms: 8.91383
+  type: 'test'
+  ...
+# Subtest: columbinespur grows clean, the same way twice
+ok 573 - columbinespur grows clean, the same way twice
+  ---
+  duration_ms: 7.51725
+  type: 'test'
+  ...
+# Subtest: foxglovetower grows clean, the same way twice
+ok 574 - foxglovetower grows clean, the same way twice
+  ---
+  duration_ms: 5.987717
+  type: 'test'
+  ...
+# Subtest: fltulip grows clean, the same way twice
+ok 575 - fltulip grows clean, the same way twice
+  ---
+  duration_ms: 21.226899
+  type: 'test'
+  ...
+# Subtest: fliris grows clean, the same way twice
+ok 576 - fliris grows clean, the same way twice
+  ---
+  duration_ms: 12.677641
+  type: 'test'
+  ...
+# Subtest: flpeony grows clean, the same way twice
+ok 577 - flpeony grows clean, the same way twice
+  ---
+  duration_ms: 43.063479
+  type: 'test'
+  ...
+# Subtest: fldahlia grows clean, the same way twice
+ok 578 - fldahlia grows clean, the same way twice
+  ---
+  duration_ms: 35.377529
+  type: 'test'
+  ...
+# Subtest: flchrysanthemum grows clean, the same way twice
+ok 579 - flchrysanthemum grows clean, the same way twice
+  ---
+  duration_ms: 36.671672
+  type: 'test'
+  ...
+# Subtest: flcamellia grows clean, the same way twice
+ok 580 - flcamellia grows clean, the same way twice
+  ---
+  duration_ms: 27.365048
+  type: 'test'
+  ...
+# Subtest: flmagnolia grows clean, the same way twice
+ok 581 - flmagnolia grows clean, the same way twice
+  ---
+  duration_ms: 48.4301
+  type: 'test'
+  ...
+# Subtest: flhibiscus grows clean, the same way twice
+ok 582 - flhibiscus grows clean, the same way twice
+  ---
+  duration_ms: 30.918704
+  type: 'test'
+  ...
+# Subtest: flmarigold grows clean, the same way twice
+ok 583 - flmarigold grows clean, the same way twice
+  ---
+  duration_ms: 15.240958
+  type: 'test'
+  ...
+# Subtest: flzinnia grows clean, the same way twice
+ok 584 - flzinnia grows clean, the same way twice
+  ---
+  duration_ms: 10.643973
+  type: 'test'
+  ...
+# Subtest: flcosmos grows clean, the same way twice
+ok 585 - flcosmos grows clean, the same way twice
+  ---
+  duration_ms: 20.202146
+  type: 'test'
+  ...
+# Subtest: flanemone grows clean, the same way twice
+ok 586 - flanemone grows clean, the same way twice
+  ---
+  duration_ms: 16.813465
+  type: 'test'
+  ...
+# Subtest: flranunculus grows clean, the same way twice
+ok 587 - flranunculus grows clean, the same way twice
+  ---
+  duration_ms: 34.567622
+  type: 'test'
+  ...
+# Subtest: flfreesia grows clean, the same way twice
+ok 588 - flfreesia grows clean, the same way twice
+  ---
+  duration_ms: 12.929571
+  type: 'test'
+  ...
+# Subtest: flgladiolus grows clean, the same way twice
+ok 589 - flgladiolus grows clean, the same way twice
+  ---
+  duration_ms: 11.502056
+  type: 'test'
+  ...
+# Subtest: fllupine grows clean, the same way twice
+ok 590 - fllupine grows clean, the same way twice
+  ---
+  duration_ms: 20.243838
+  type: 'test'
+  ...
+# Subtest: fldelphinium grows clean, the same way twice
+ok 591 - fldelphinium grows clean, the same way twice
+  ---
+  duration_ms: 16.405167
+  type: 'test'
+  ...
+# Subtest: flhyacinth grows clean, the same way twice
+ok 592 - flhyacinth grows clean, the same way twice
+  ---
+  duration_ms: 22.100624
+  type: 'test'
+  ...
+# Subtest: flbluebell grows clean, the same way twice
+ok 593 - flbluebell grows clean, the same way twice
+  ---
+  duration_ms: 19.589426
+  type: 'test'
+  ...
+# Subtest: flsnowdrop grows clean, the same way twice
+ok 594 - flsnowdrop grows clean, the same way twice
+  ---
+  duration_ms: 11.777769
+  type: 'test'
+  ...
+# Subtest: flamaryllis grows clean, the same way twice
+ok 595 - flamaryllis grows clean, the same way twice
+  ---
+  duration_ms: 43.097119
+  type: 'test'
+  ...
+# Subtest: flstargazer grows clean, the same way twice
+ok 596 - flstargazer grows clean, the same way twice
+  ---
+  duration_ms: 26.935284
+  type: 'test'
+  ...
+# Subtest: fltigerlily grows clean, the same way twice
+ok 597 - fltigerlily grows clean, the same way twice
+  ---
+  duration_ms: 15.414902
+  type: 'test'
+  ...
+# Subtest: flfritillary grows clean, the same way twice
+ok 598 - flfritillary grows clean, the same way twice
+  ---
+  duration_ms: 12.695736
+  type: 'test'
+  ...
+# Subtest: flprotea grows clean, the same way twice
+ok 599 - flprotea grows clean, the same way twice
+  ---
+  duration_ms: 31.050896
+  type: 'test'
+  ...
+# Subtest: flbanksia grows clean, the same way twice
+ok 600 - flbanksia grows clean, the same way twice
+  ---
+  duration_ms: 33.209199
+  type: 'test'
+  ...
+# Subtest: flheliconia grows clean, the same way twice
+ok 601 - flheliconia grows clean, the same way twice
+  ---
+  duration_ms: 16.534937
+  type: 'test'
+  ...
+# Subtest: flginger grows clean, the same way twice
+ok 602 - flginger grows clean, the same way twice
+  ---
+  duration_ms: 24.332497
+  type: 'test'
+  ...
+# Subtest: flplumeria grows clean, the same way twice
+ok 603 - flplumeria grows clean, the same way twice
+  ---
+  duration_ms: 34.105936
+  type: 'test'
+  ...
+# Subtest: flbougainvillea grows clean, the same way twice
+ok 604 - flbougainvillea grows clean, the same way twice
+  ---
+  duration_ms: 50.196277
+  type: 'test'
+  ...
+# Subtest: flmorningglory grows clean, the same way twice
+ok 605 - flmorningglory grows clean, the same way twice
+  ---
+  duration_ms: 18.348645
+  type: 'test'
+  ...
+# Subtest: flmoonflower grows clean, the same way twice
+ok 606 - flmoonflower grows clean, the same way twice
+  ---
+  duration_ms: 10.020721
+  type: 'test'
+  ...
+# Subtest: fldatura grows clean, the same way twice
+ok 607 - fldatura grows clean, the same way twice
+  ---
+  duration_ms: 32.021931
+  type: 'test'
+  ...
+# Subtest: fljasmine grows clean, the same way twice
+ok 608 - fljasmine grows clean, the same way twice
+  ---
+  duration_ms: 20.479173
+  type: 'test'
+  ...
+# Subtest: flgardenia grows clean, the same way twice
+ok 609 - flgardenia grows clean, the same way twice
+  ---
+  duration_ms: 27.515495
+  type: 'test'
+  ...
+# Subtest: flviolet grows clean, the same way twice
+ok 610 - flviolet grows clean, the same way twice
+  ---
+  duration_ms: 17.596733
+  type: 'test'
+  ...
+# Subtest: flpansy grows clean, the same way twice
+ok 611 - flpansy grows clean, the same way twice
+  ---
+  duration_ms: 12.98808
+  type: 'test'
+  ...
+# Subtest: flsweetpea grows clean, the same way twice
+ok 612 - flsweetpea grows clean, the same way twice
+  ---
+  duration_ms: 14.205868
+  type: 'test'
+  ...
+# Subtest: flforgetmenot grows clean, the same way twice
+ok 613 - flforgetmenot grows clean, the same way twice
+  ---
+  duration_ms: 20.938047
+  type: 'test'
+  ...
+# Subtest: flbleedpoppy grows clean, the same way twice
+ok 614 - flbleedpoppy grows clean, the same way twice
+  ---
+  duration_ms: 11.021701
+  type: 'test'
+  ...
+# Subtest: axonweb grows clean, the same way twice
+ok 615 - axonweb grows clean, the same way twice
+  ---
+  duration_ms: 48.539308
+  type: 'test'
+  ...
+# Subtest: capillaryfan grows clean, the same way twice
+ok 616 - capillaryfan grows clean, the same way twice
+  ---
+  duration_ms: 43.189755
+  type: 'test'
+  ...
+# Subtest: myceliumcrown grows clean, the same way twice
+ok 617 - myceliumcrown grows clean, the same way twice
+  ---
+  duration_ms: 40.479543
+  type: 'test'
+  ...
+# Subtest: stranglercage grows clean, the same way twice
+ok 618 - stranglercage grows clean, the same way twice
+  ---
+  duration_ms: 63.321474
+  type: 'test'
+  ...
+# Subtest: heartplexus grows clean, the same way twice
+ok 619 - heartplexus grows clean, the same way twice
+  ---
+  duration_ms: 37.501723
+  type: 'test'
+  ...
+# Subtest: dendritespire grows clean, the same way twice
+ok 620 - dendritespire grows clean, the same way twice
+  ---
+  duration_ms: 24.371683
+  type: 'test'
+  ...
+# Subtest: lymphcluster grows clean, the same way twice
+ok 621 - lymphcluster grows clean, the same way twice
+  ---
+  duration_ms: 25.601422
+  type: 'test'
+  ...
+# Subtest: synapsefan grows clean, the same way twice
+ok 622 - synapsefan grows clean, the same way twice
+  ---
+  duration_ms: 23.797798
+  type: 'test'
+  ...
+# Subtest: rootlantern grows clean, the same way twice
+ok 623 - rootlantern grows clean, the same way twice
+  ---
+  duration_ms: 28.23056
+  type: 'test'
+  ...
+# Subtest: veinumbrella grows clean, the same way twice
+ok 624 - veinumbrella grows clean, the same way twice
+  ---
+  duration_ms: 17.631137
+  type: 'test'
+  ...
+# Subtest: marrowtree grows clean, the same way twice
+ok 625 - marrowtree grows clean, the same way twice
+  ---
+  duration_ms: 26.417744
+  type: 'test'
+  ...
+# Subtest: ganglionbush grows clean, the same way twice
+ok 626 - ganglionbush grows clean, the same way twice
+  ---
+  duration_ms: 26.000173
+  type: 'test'
+  ...
+# Subtest: bronchifern grows clean, the same way twice
+ok 627 - bronchifern grows clean, the same way twice
+  ---
+  duration_ms: 36.82923
+  type: 'test'
+  ...
+# Subtest: arteryarch grows clean, the same way twice
+ok 628 - arteryarch grows clean, the same way twice
+  ---
+  duration_ms: 33.57719
+  type: 'test'
+  ...
+# Subtest: nervecoral grows clean, the same way twice
+ok 629 - nervecoral grows clean, the same way twice
+  ---
+  duration_ms: 16.907474
+  type: 'test'
+  ...
+# Subtest: braincoral grows clean, the same way twice
+ok 630 - braincoral grows clean, the same way twice
+  ---
+  duration_ms: 31.2392
+  type: 'test'
+  ...
+# Subtest: rufflekelp grows clean, the same way twice
+ok 631 - rufflekelp grows clean, the same way twice
+  ---
+  duration_ms: 8.528556
+  type: 'test'
+  ...
+# Subtest: lichenrosette grows clean, the same way twice
+ok 632 - lichenrosette grows clean, the same way twice
+  ---
+  duration_ms: 27.369319
+  type: 'test'
+  ...
+# Subtest: earfungus grows clean, the same way twice
+ok 633 - earfungus grows clean, the same way twice
+  ---
+  duration_ms: 53.591817
+  type: 'test'
+  ...
+# Subtest: gillfan grows clean, the same way twice
+ok 634 - gillfan grows clean, the same way twice
+  ---
+  duration_ms: 37.198825
+  type: 'test'
+  ...
+# Subtest: brainmound grows clean, the same way twice
+ok 635 - brainmound grows clean, the same way twice
+  ---
+  duration_ms: 33.946076
+  type: 'test'
+  ...
+# Subtest: lettucecoral grows clean, the same way twice
+ok 636 - lettucecoral grows clean, the same way twice
+  ---
+  duration_ms: 33.359622
+  type: 'test'
+  ...
+# Subtest: membraneveil grows clean, the same way twice
+ok 637 - membraneveil grows clean, the same way twice
+  ---
+  duration_ms: 10.993948
+  type: 'test'
+  ...
+# Subtest: foldsponge grows clean, the same way twice
+ok 638 - foldsponge grows clean, the same way twice
+  ---
+  duration_ms: 10.620552
+  type: 'test'
+  ...
+# Subtest: ribbongill grows clean, the same way twice
+ok 639 - ribbongill grows clean, the same way twice
+  ---
+  duration_ms: 8.73278
+  type: 'test'
+  ...
+# Subtest: frilllichen grows clean, the same way twice
+ok 640 - frilllichen grows clean, the same way twice
+  ---
+  duration_ms: 15.670773
+  type: 'test'
+  ...
+# Subtest: placentaflora grows clean, the same way twice
+ok 641 - placentaflora grows clean, the same way twice
+  ---
+  duration_ms: 27.136318
+  type: 'test'
+  ...
+# Subtest: villusmat grows clean, the same way twice
+ok 642 - villusmat grows clean, the same way twice
+  ---
+  duration_ms: 11.863827
+  type: 'test'
+  ...
+# Subtest: intestinevine grows clean, the same way twice
+ok 643 - intestinevine grows clean, the same way twice
+  ---
+  duration_ms: 28.039604
+  type: 'test'
+  ...
+# Subtest: craniumcap grows clean, the same way twice
+ok 644 - craniumcap grows clean, the same way twice
+  ---
+  duration_ms: 14.429277
+  type: 'test'
+  ...
+# Subtest: radiolaria grows clean, the same way twice
+ok 645 - radiolaria grows clean, the same way twice
+  ---
+  duration_ms: 18.695317
+  type: 'test'
+  ...
+# Subtest: starurchin grows clean, the same way twice
+ok 646 - starurchin grows clean, the same way twice
+  ---
+  duration_ms: 25.436352
+  type: 'test'
+  ...
+# Subtest: starfruitpod grows clean, the same way twice
+ok 647 - starfruitpod grows clean, the same way twice
+  ---
+  duration_ms: 46.855743
+  type: 'test'
+  ...
+# Subtest: gourdstar grows clean, the same way twice
+ok 648 - gourdstar grows clean, the same way twice
+  ---
+  duration_ms: 33.610614
+  type: 'test'
+  ...
+# Subtest: geodeegg grows clean, the same way twice
+ok 649 - geodeegg grows clean, the same way twice
+  ---
+  duration_ms: 19.279749
+  type: 'test'
+  ...
+# Subtest: prismpod grows clean, the same way twice
+ok 650 - prismpod grows clean, the same way twice
+  ---
+  duration_ms: 39.733852
+  type: 'test'
+  ...
+# Subtest: diatomstar grows clean, the same way twice
+ok 651 - diatomstar grows clean, the same way twice
+  ---
+  duration_ms: 24.070882
+  type: 'test'
+  ...
+# Subtest: sporeurchin grows clean, the same way twice
+ok 652 - sporeurchin grows clean, the same way twice
+  ---
+  duration_ms: 17.267539
+  type: 'test'
+  ...
+# Subtest: helixshell grows clean, the same way twice
+ok 653 - helixshell grows clean, the same way twice
+  ---
+  duration_ms: 34.349834
+  type: 'test'
+  ...
+# Subtest: cactusstar grows clean, the same way twice
+ok 654 - cactusstar grows clean, the same way twice
+  ---
+  duration_ms: 39.891151
+  type: 'test'
+  ...
+# Subtest: ribbedmelon grows clean, the same way twice
+ok 655 - ribbedmelon grows clean, the same way twice
+  ---
+  duration_ms: 39.919143
+  type: 'test'
+  ...
+# Subtest: octapod grows clean, the same way twice
+ok 656 - octapod grows clean, the same way twice
+  ---
+  duration_ms: 28.250881
+  type: 'test'
+  ...
+# Subtest: pentabloom grows clean, the same way twice
+ok 657 - pentabloom grows clean, the same way twice
+  ---
+  duration_ms: 29.94389
+  type: 'test'
+  ...
+# Subtest: crystalegg grows clean, the same way twice
+ok 658 - crystalegg grows clean, the same way twice
+  ---
+  duration_ms: 10.049375
+  type: 'test'
+  ...
+# Subtest: triskelpod grows clean, the same way twice
+ok 659 - triskelpod grows clean, the same way twice
+  ---
+  duration_ms: 38.148469
+  type: 'test'
+  ...
+# Subtest: lanternshell grows clean, the same way twice
+ok 660 - lanternshell grows clean, the same way twice
+  ---
+  duration_ms: 88.877373
+  type: 'test'
+  ...
+# Subtest: sporesphere grows clean, the same way twice
+ok 661 - sporesphere grows clean, the same way twice
+  ---
+  duration_ms: 11.135089
+  type: 'test'
+  ...
+# Subtest: shelltotem grows clean, the same way twice
+ok 662 - shelltotem grows clean, the same way twice
+  ---
+  duration_ms: 49.073613
+  type: 'test'
+  ...
+# Subtest: nebulaegg grows clean, the same way twice
+ok 663 - nebulaegg grows clean, the same way twice
+  ---
+  duration_ms: 13.996044
+  type: 'test'
+  ...
+# Subtest: bivalveflora grows clean, the same way twice
+ok 664 - bivalveflora grows clean, the same way twice
+  ---
+  duration_ms: 32.657726
+  type: 'test'
+  ...
+# Subtest: ammonitebud grows clean, the same way twice
+ok 665 - ammonitebud grows clean, the same way twice
+  ---
+  duration_ms: 15.396668
+  type: 'test'
+  ...
+# Subtest: crownurchin grows clean, the same way twice
+ok 666 - crownurchin grows clean, the same way twice
+  ---
+  duration_ms: 60.569877
+  type: 'test'
+  ...
+# Subtest: flutegourd grows clean, the same way twice
+ok 667 - flutegourd grows clean, the same way twice
+  ---
+  duration_ms: 53.248896
+  type: 'test'
+  ...
+# Subtest: stellacactus grows clean, the same way twice
+ok 668 - stellacactus grows clean, the same way twice
+  ---
+  duration_ms: 82.382465
+  type: 'test'
+  ...
+# Subtest: glassurchin grows clean, the same way twice
+ok 669 - glassurchin grows clean, the same way twice
+  ---
+  duration_ms: 9.028622
+  type: 'test'
+  ...
+# Subtest: hexacoral grows clean, the same way twice
+ok 670 - hexacoral grows clean, the same way twice
+  ---
+  duration_ms: 30.478107
+  type: 'test'
+  ...
+# Subtest: orbcluster grows clean, the same way twice
+ok 671 - orbcluster grows clean, the same way twice
+  ---
+  duration_ms: 12.231434
+  type: 'test'
+  ...
+# Subtest: sporegem grows clean, the same way twice
+ok 672 - sporegem grows clean, the same way twice
+  ---
+  duration_ms: 29.07393
+  type: 'test'
+  ...
+# Subtest: aetherpod grows clean, the same way twice
+ok 673 - aetherpod grows clean, the same way twice
+  ---
+  duration_ms: 36.262019
+  type: 'test'
+  ...
+# Subtest: chrysalispod grows clean, the same way twice
+ok 674 - chrysalispod grows clean, the same way twice
+  ---
+  duration_ms: 35.13525
+  type: 'test'
+  ...
+# Subtest: furyetitree grows clean, the same way twice
+ok 675 - furyetitree grows clean, the same way twice
+  ---
+  duration_ms: 67.714257
+  type: 'test'
+  ...
+# Subtest: furangora grows clean, the same way twice
+ok 676 - furangora grows clean, the same way twice
+  ---
+  duration_ms: 162.008396
+  type: 'test'
+  ...
+# Subtest: furmohair grows clean, the same way twice
+ok 677 - furmohair grows clean, the same way twice
+  ---
+  duration_ms: 36.887897
+  type: 'test'
+  ...
+# Subtest: furlionmane grows clean, the same way twice
+ok 678 - furlionmane grows clean, the same way twice
+  ---
+  duration_ms: 33.45566
+  type: 'test'
+  ...
+# Subtest: furcaterpillar grows clean, the same way twice
+ok 679 - furcaterpillar grows clean, the same way twice
+  ---
+  duration_ms: 65.178121
+  type: 'test'
+  ...
+# Subtest: furpeacock grows clean, the same way twice
+ok 680 - furpeacock grows clean, the same way twice
+  ---
+  duration_ms: 37.765697
+  type: 'test'
+  ...
+# Subtest: furmothplume grows clean, the same way twice
+ok 681 - furmothplume grows clean, the same way twice
+  ---
+  duration_ms: 41.01849
+  type: 'test'
+  ...
+# Subtest: furalpaca grows clean, the same way twice
+ok 682 - furalpaca grows clean, the same way twice
+  ---
+  duration_ms: 53.060301
+  type: 'test'
+  ...
+# Subtest: furpompom grows clean, the same way twice
+ok 683 - furpompom grows clean, the same way twice
+  ---
+  duration_ms: 66.740423
+  type: 'test'
+  ...
+# Subtest: furvelvetcactus grows clean, the same way twice
+ok 684 - furvelvetcactus grows clean, the same way twice
+  ---
+  duration_ms: 113.492821
+  type: 'test'
+  ...
+# Subtest: furshagvine grows clean, the same way twice
+ok 685 - furshagvine grows clean, the same way twice
+  ---
+  duration_ms: 120.814367
+  type: 'test'
+  ...
+# Subtest: furfrostpelt grows clean, the same way twice
+ok 686 - furfrostpelt grows clean, the same way twice
+  ---
+  duration_ms: 154.768807
+  type: 'test'
+  ...
+# Subtest: furglowwhisker grows clean, the same way twice
+ok 687 - furglowwhisker grows clean, the same way twice
+  ---
+  duration_ms: 101.573792
+  type: 'test'
+  ...
+# Subtest: furfleecebulb grows clean, the same way twice
+ok 688 - furfleecebulb grows clean, the same way twice
+  ---
+  duration_ms: 82.349905
+  type: 'test'
+  ...
+# Subtest: furplushcoral grows clean, the same way twice
+ok 689 - furplushcoral grows clean, the same way twice
+  ---
+  duration_ms: 29.324682
+  type: 'test'
+  ...
+# Subtest: furantlervelvet grows clean, the same way twice
+ok 690 - furantlervelvet grows clean, the same way twice
+  ---
+  duration_ms: 45.857072
+  type: 'test'
+  ...
+# Subtest: furfiberoptic grows clean, the same way twice
+ok 691 - furfiberoptic grows clean, the same way twice
+  ---
+  duration_ms: 33.085237
+  type: 'test'
+  ...
+# Subtest: furwoollycloud grows clean, the same way twice
+ok 692 - furwoollycloud grows clean, the same way twice
+  ---
+  duration_ms: 42.103763
+  type: 'test'
+  ...
+# Subtest: furfoxbrush grows clean, the same way twice
+ok 693 - furfoxbrush grows clean, the same way twice
+  ---
+  duration_ms: 107.212973
+  type: 'test'
+  ...
+# Subtest: fursilklantern grows clean, the same way twice
+ok 694 - fursilklantern grows clean, the same way twice
+  ---
+  duration_ms: 55.806071
+  type: 'test'
+  ...
+# Subtest: cosaccretion grows clean, the same way twice
+ok 695 - cosaccretion grows clean, the same way twice
+  ---
+  duration_ms: 22.98992
+  type: 'test'
+  ...
+# Subtest: cosquasar grows clean, the same way twice
+ok 696 - cosquasar grows clean, the same way twice
+  ---
+  duration_ms: 27.180199
+  type: 'test'
+  ...
+# Subtest: coswormhole grows clean, the same way twice
+ok 697 - coswormhole grows clean, the same way twice
+  ---
+  duration_ms: 15.379253
+  type: 'test'
+  ...
+# Subtest: cosnebula grows clean, the same way twice
+ok 698 - cosnebula grows clean, the same way twice
+  ---
+  duration_ms: 10.499895
+  type: 'test'
+  ...
+# Subtest: cossupernova grows clean, the same way twice
+ok 699 - cossupernova grows clean, the same way twice
+  ---
+  duration_ms: 16.98799
+  type: 'test'
+  ...
+# Subtest: cosringplanet grows clean, the same way twice
+ok 700 - cosringplanet grows clean, the same way twice
+  ---
+  duration_ms: 21.240651
+  type: 'test'
+  ...
+# Subtest: coscometbloom grows clean, the same way twice
+ok 701 - coscometbloom grows clean, the same way twice
+  ---
+  duration_ms: 13.697405
+  type: 'test'
+  ...
+# Subtest: cosmagmavent grows clean, the same way twice
+ok 702 - cosmagmavent grows clean, the same way twice
+  ---
+  duration_ms: 24.968458
+  type: 'test'
+  ...
+# Subtest: cosbasaltchimney grows clean, the same way twice
+ok 703 - cosbasaltchimney grows clean, the same way twice
+  ---
+  duration_ms: 24.569224
+  type: 'test'
+  ...
+# Subtest: coscaldera grows clean, the same way twice
+ok 704 - coscaldera grows clean, the same way twice
+  ---
+  duration_ms: 8.876416
+  type: 'test'
+  ...
+# Subtest: coscryogeyser grows clean, the same way twice
+ok 705 - coscryogeyser grows clean, the same way twice
+  ---
+  duration_ms: 12.377253
+  type: 'test'
+  ...
+# Subtest: cosfrostplume grows clean, the same way twice
+ok 706 - cosfrostplume grows clean, the same way twice
+  ---
+  duration_ms: 29.64406
+  type: 'test'
+  ...
+# Subtest: cospenrose grows clean, the same way twice
+ok 707 - cospenrose grows clean, the same way twice
+  ---
+  duration_ms: 15.050301
+  type: 'test'
+  ...
+# Subtest: cosescherstair grows clean, the same way twice
+ok 708 - cosescherstair grows clean, the same way twice
+  ---
+  duration_ms: 15.349753
+  type: 'test'
+  ...
+# Subtest: cosziggurat grows clean, the same way twice
+ok 709 - cosziggurat grows clean, the same way twice
+  ---
+  duration_ms: 6.892187
+  type: 'test'
+  ...
+# Subtest: cosmonolith grows clean, the same way twice
+ok 710 - cosmonolith grows clean, the same way twice
+  ---
+  duration_ms: 4.31255
+  type: 'test'
+  ...
+# Subtest: cospulsar grows clean, the same way twice
+ok 711 - cospulsar grows clean, the same way twice
+  ---
+  duration_ms: 9.785815
+  type: 'test'
+  ...
+# Subtest: cosvoxel grows clean, the same way twice
+ok 712 - cosvoxel grows clean, the same way twice
+  ---
+  duration_ms: 22.915418
+  type: 'test'
+  ...
+# Subtest: cosglitchtree grows clean, the same way twice
+ok 713 - cosglitchtree grows clean, the same way twice
+  ---
+  duration_ms: 10.577099
+  type: 'test'
+  ...
+# Subtest: cosprismslice grows clean, the same way twice
+ok 714 - cosprismslice grows clean, the same way twice
+  ---
+  duration_ms: 24.57801
+  type: 'test'
+  ...
+# Subtest: suralembic grows clean, the same way twice
+ok 715 - suralembic grows clean, the same way twice
+  ---
+  duration_ms: 45.581854
+  type: 'test'
+  ...
+# Subtest: surcondenser grows clean, the same way twice
+ok 716 - surcondenser grows clean, the same way twice
+  ---
+  duration_ms: 54.912152
+  type: 'test'
+  ...
+# Subtest: surretort grows clean, the same way twice
+ok 717 - surretort grows clean, the same way twice
+  ---
+  duration_ms: 25.372427
+  type: 'test'
+  ...
+# Subtest: surmercury grows clean, the same way twice
+ok 718 - surmercury grows clean, the same way twice
+  ---
+  duration_ms: 28.483542
+  type: 'test'
+  ...
+# Subtest: sursiphonflask grows clean, the same way twice
+ok 719 - sursiphonflask grows clean, the same way twice
+  ---
+  duration_ms: 47.206542
+  type: 'test'
+  ...
+# Subtest: surfrenchhorn grows clean, the same way twice
+ok 720 - surfrenchhorn grows clean, the same way twice
+  ---
+  duration_ms: 39.729929
+  type: 'test'
+  ...
+# Subtest: surpipeorgan grows clean, the same way twice
+ok 721 - surpipeorgan grows clean, the same way twice
+  ---
+  duration_ms: 35.481393
+  type: 'test'
+  ...
+# Subtest: surmarimba grows clean, the same way twice
+ok 722 - surmarimba grows clean, the same way twice
+  ---
+  duration_ms: 32.171844
+  type: 'test'
+  ...
+# Subtest: surlyrebloom grows clean, the same way twice
+ok 723 - surlyrebloom grows clean, the same way twice
+  ---
+  duration_ms: 25.543143
+  type: 'test'
+  ...
+# Subtest: surbelltower grows clean, the same way twice
+ok 724 - surbelltower grows clean, the same way twice
+  ---
+  duration_ms: 48.486019
+  type: 'test'
+  ...
+# Subtest: surpagoda grows clean, the same way twice
+ok 725 - surpagoda grows clean, the same way twice
+  ---
+  duration_ms: 17.247671
+  type: 'test'
+  ...
+# Subtest: surcitadel grows clean, the same way twice
+ok 726 - surcitadel grows clean, the same way twice
+  ---
+  duration_ms: 32.477311
+  type: 'test'
+  ...
+# Subtest: surhoneycomb grows clean, the same way twice
+ok 727 - surhoneycomb grows clean, the same way twice
+  ---
+  duration_ms: 20.350197
+  type: 'test'
+  ...
+# Subtest: surterrace grows clean, the same way twice
+ok 728 - surterrace grows clean, the same way twice
+  ---
+  duration_ms: 20.715617
+  type: 'test'
+  ...
+# Subtest: surbelfry grows clean, the same way twice
+ok 729 - surbelfry grows clean, the same way twice
+  ---
+  duration_ms: 22.993689
+  type: 'test'
+  ...
+# Subtest: surhourglass grows clean, the same way twice
+ok 730 - surhourglass grows clean, the same way twice
+  ---
+  duration_ms: 24.544608
+  type: 'test'
+  ...
+# Subtest: surampoule grows clean, the same way twice
+ok 731 - surampoule grows clean, the same way twice
+  ---
+  duration_ms: 46.397757
+  type: 'test'
+  ...
+# Subtest: surtiffany grows clean, the same way twice
+ok 732 - surtiffany grows clean, the same way twice
+  ---
+  duration_ms: 85.268158
+  type: 'test'
+  ...
+# Subtest: surstainedcup grows clean, the same way twice
+ok 733 - surstainedcup grows clean, the same way twice
+  ---
+  duration_ms: 18.949363
+  type: 'test'
+  ...
+# Subtest: surkaleidoscope grows clean, the same way twice
+ok 734 - surkaleidoscope grows clean, the same way twice
+  ---
+  duration_ms: 30.784942
+  type: 'test'
+  ...
+# Subtest: abyribcage grows clean, the same way twice
+ok 735 - abyribcage grows clean, the same way twice
+  ---
+  duration_ms: 23.146711
+  type: 'test'
+  ...
+# Subtest: abyspinecane grows clean, the same way twice
+ok 736 - abyspinecane grows clean, the same way twice
+  ---
+  duration_ms: 28.106606
+  type: 'test'
+  ...
+# Subtest: abymarrowtree grows clean, the same way twice
+ok 737 - abymarrowtree grows clean, the same way twice
+  ---
+  duration_ms: 6.608579
+  type: 'test'
+  ...
+# Subtest: abyskullcup grows clean, the same way twice
+ok 738 - abyskullcup grows clean, the same way twice
+  ---
+  duration_ms: 6.297954
+  type: 'test'
+  ...
+# Subtest: abyctenophore grows clean, the same way twice
+ok 739 - abyctenophore grows clean, the same way twice
+  ---
+  duration_ms: 10.864291
+  type: 'test'
+  ...
+# Subtest: abycombjelly grows clean, the same way twice
+ok 740 - abycombjelly grows clean, the same way twice
+  ---
+  duration_ms: 21.651854
+  type: 'test'
+  ...
+# Subtest: abyprismbell grows clean, the same way twice
+ok 741 - abyprismbell grows clean, the same way twice
+  ---
+  duration_ms: 23.005719
+  type: 'test'
+  ...
+# Subtest: abyciliacrown grows clean, the same way twice
+ok 742 - abyciliacrown grows clean, the same way twice
+  ---
+  duration_ms: 23.041409
+  type: 'test'
+  ...
+# Subtest: abyanglerlure grows clean, the same way twice
+ok 743 - abyanglerlure grows clean, the same way twice
+  ---
+  duration_ms: 13.274845
+  type: 'test'
+  ...
+# Subtest: abytoothmaw grows clean, the same way twice
+ok 744 - abytoothmaw grows clean, the same way twice
+  ---
+  duration_ms: 19.11399
+  type: 'test'
+  ...
+# Subtest: abyfangbasket grows clean, the same way twice
+ok 745 - abyfangbasket grows clean, the same way twice
+  ---
+  duration_ms: 8.023577
+  type: 'test'
+  ...
+# Subtest: abygullettrap grows clean, the same way twice
+ok 746 - abygullettrap grows clean, the same way twice
+  ---
+  duration_ms: 8.682813
+  type: 'test'
+  ...
+# Subtest: abycordyceps grows clean, the same way twice
+ok 747 - abycordyceps grows clean, the same way twice
+  ---
+  duration_ms: 13.888529
+  type: 'test'
+  ...
+# Subtest: abyhuskantler grows clean, the same way twice
+ok 748 - abyhuskantler grows clean, the same way twice
+  ---
+  duration_ms: 30.244376
+  type: 'test'
+  ...
+# Subtest: abychrysalis grows clean, the same way twice
+ok 749 - abychrysalis grows clean, the same way twice
+  ---
+  duration_ms: 15.165632
+  type: 'test'
+  ...
+# Subtest: abysporehorn grows clean, the same way twice
+ok 750 - abysporehorn grows clean, the same way twice
+  ---
+  duration_ms: 10.629094
+  type: 'test'
+  ...
+# Subtest: abysiphon grows clean, the same way twice
+ok 751 - abysiphon grows clean, the same way twice
+  ---
+  duration_ms: 13.633823
+  type: 'test'
+  ...
+# Subtest: abyzooidveil grows clean, the same way twice
+ok 752 - abyzooidveil grows clean, the same way twice
+  ---
+  duration_ms: 6.924774
+  type: 'test'
+  ...
+# Subtest: abynectobell grows clean, the same way twice
+ok 753 - abynectobell grows clean, the same way twice
+  ---
+  duration_ms: 8.916863
+  type: 'test'
+  ...
+# Subtest: abychandelier grows clean, the same way twice
+ok 754 - abychandelier grows clean, the same way twice
+  ---
+  duration_ms: 23.71312
+  type: 'test'
+  ...
+# Subtest: kinxtensegrity grows clean, the same way twice
+ok 755 - kinxtensegrity grows clean, the same way twice
+  ---
+  duration_ms: 51.870413
+  type: 'test'
+  ...
+# Subtest: kinxcabletree grows clean, the same way twice
+ok 756 - kinxcabletree grows clean, the same way twice
+  ---
+  duration_ms: 47.665637
+  type: 'test'
+  ...
+# Subtest: kinxfloatstrut grows clean, the same way twice
+ok 757 - kinxfloatstrut grows clean, the same way twice
+  ---
+  duration_ms: 27.876713
+  type: 'test'
+  ...
+# Subtest: kinxsilkbridge grows clean, the same way twice
+ok 758 - kinxsilkbridge grows clean, the same way twice
+  ---
+  duration_ms: 28.98434
+  type: 'test'
+  ...
+# Subtest: kinxmobius grows clean, the same way twice
+ok 759 - kinxmobius grows clean, the same way twice
+  ---
+  duration_ms: 7.095614
+  type: 'test'
+  ...
+# Subtest: kinxklein grows clean, the same way twice
+ok 760 - kinxklein grows clean, the same way twice
+  ---
+  duration_ms: 8.049556
+  type: 'test'
+  ...
+# Subtest: kinxribbonknot grows clean, the same way twice
+ok 761 - kinxribbonknot grows clean, the same way twice
+  ---
+  duration_ms: 10.32655
+  type: 'test'
+  ...
+# Subtest: kinxtoroidloop grows clean, the same way twice
+ok 762 - kinxtoroidloop grows clean, the same way twice
+  ---
+  duration_ms: 14.209304
+  type: 'test'
+  ...
+# Subtest: kinxorigami grows clean, the same way twice
+ok 763 - kinxorigami grows clean, the same way twice
+  ---
+  duration_ms: 10.627023
+  type: 'test'
+  ...
+# Subtest: kinxmiurafan grows clean, the same way twice
+ok 764 - kinxmiurafan grows clean, the same way twice
+  ---
+  duration_ms: 5.488597
+  type: 'test'
+  ...
+# Subtest: kinxcranebloom grows clean, the same way twice
+ok 765 - kinxcranebloom grows clean, the same way twice
+  ---
+  duration_ms: 7.725973
+  type: 'test'
+  ...
+# Subtest: kinxsolarsail grows clean, the same way twice
+ok 766 - kinxsolarsail grows clean, the same way twice
+  ---
+  duration_ms: 8.711833
+  type: 'test'
+  ...
+# Subtest: kinxorrery grows clean, the same way twice
+ok 767 - kinxorrery grows clean, the same way twice
+  ---
+  duration_ms: 62.152906
+  type: 'test'
+  ...
+# Subtest: kinxgearbush grows clean, the same way twice
+ok 768 - kinxgearbush grows clean, the same way twice
+  ---
+  duration_ms: 56.433372
+  type: 'test'
+  ...
+# Subtest: kinxastrolabe grows clean, the same way twice
+ok 769 - kinxastrolabe grows clean, the same way twice
+  ---
+  duration_ms: 32.984523
+  type: 'test'
+  ...
+# Subtest: kinxpendulum grows clean, the same way twice
+ok 770 - kinxpendulum grows clean, the same way twice
+  ---
+  duration_ms: 21.370466
+  type: 'test'
+  ...
+# Subtest: kinxgothic grows clean, the same way twice
+ok 771 - kinxgothic grows clean, the same way twice
+  ---
+  duration_ms: 72.401654
+  type: 'test'
+  ...
+# Subtest: kinxrosewindow grows clean, the same way twice
+ok 772 - kinxrosewindow grows clean, the same way twice
+  ---
+  duration_ms: 55.903958
+  type: 'test'
+  ...
+# Subtest: kinxbuttress grows clean, the same way twice
+ok 773 - kinxbuttress grows clean, the same way twice
+  ---
+  duration_ms: 44.69861
+  type: 'test'
+  ...
+# Subtest: kinxcathedral grows clean, the same way twice
+ok 774 - kinxcathedral grows clean, the same way twice
+  ---
+  duration_ms: 117.523249
+  type: 'test'
+  ...
+# Subtest: sfspiritwillow grows clean, the same way twice
+ok 775 - sfspiritwillow grows clean, the same way twice
+  ---
+  duration_ms: 60.879226
+  type: 'test'
+  ...
+# Subtest: sfwhipspiral grows clean, the same way twice
+ok 776 - sfwhipspiral grows clean, the same way twice
+  ---
+  duration_ms: 32.129674
+  type: 'test'
+  ...
+# Subtest: sfwoodsprite grows clean, the same way twice
+ok 777 - sfwoodsprite grows clean, the same way twice
+  ---
+  duration_ms: 17.309149
+  type: 'test'
+  ...
+# Subtest: sfshelfstair grows clean, the same way twice
+ok 778 - sfshelfstair grows clean, the same way twice
+  ---
+  duration_ms: 31.299538
+  type: 'test'
+  ...
+# Subtest: sfseaspirit grows clean, the same way twice
+ok 779 - sfseaspirit grows clean, the same way twice
+  ---
+  duration_ms: 60.794815
+  type: 'test'
+  ...
+# Subtest: sfnectarchalice grows clean, the same way twice
+ok 780 - sfnectarchalice grows clean, the same way twice
+  ---
+  duration_ms: 20.793285
+  type: 'test'
+  ...
+# Subtest: sfvenomquill grows clean, the same way twice
+ok 781 - sfvenomquill grows clean, the same way twice
+  ---
+  duration_ms: 19.984585
+  type: 'test'
+  ...
+# Subtest: sfbiowheel grows clean, the same way twice
+ok 782 - sfbiowheel grows clean, the same way twice
+  ---
+  duration_ms: 24.705425
+  type: 'test'
+  ...
+# Subtest: sfwalllung grows clean, the same way twice
+ok 783 - sfwalllung grows clean, the same way twice
+  ---
+  duration_ms: 13.850331
+  type: 'test'
+  ...
+# Subtest: sfpuppetorchid grows clean, the same way twice
+ok 784 - sfpuppetorchid grows clean, the same way twice
+  ---
+  duration_ms: 16.943159
+  type: 'test'
+  ...
+# Subtest: sfsporeglo grows clean, the same way twice
+ok 785 - sfsporeglo grows clean, the same way twice
+  ---
+  duration_ms: 14.53679
+  type: 'test'
+  ...
+# Subtest: sflotusvine grows clean, the same way twice
+ok 786 - sflotusvine grows clean, the same way twice
+  ---
+  duration_ms: 96.751673
+  type: 'test'
+  ...
+# Subtest: sfprismtree grows clean, the same way twice
+ok 787 - sfprismtree grows clean, the same way twice
+  ---
+  duration_ms: 30.527916
+  type: 'test'
+  ...
+# Subtest: sftopiarybloom grows clean, the same way twice
+ok 788 - sftopiarybloom grows clean, the same way twice
+  ---
+  duration_ms: 93.589604
+  type: 'test'
+  ...
+# Subtest: sfmandalalichen grows clean, the same way twice
+ok 789 - sfmandalalichen grows clean, the same way twice
+  ---
+  duration_ms: 12.975506
+  type: 'test'
+  ...
+# Subtest: sfsporetower grows clean, the same way twice
+ok 790 - sfsporetower grows clean, the same way twice
+  ---
+  duration_ms: 51.757805
+  type: 'test'
+  ...
+# Subtest: sfslimevat grows clean, the same way twice
+ok 791 - sfslimevat grows clean, the same way twice
+  ---
+  duration_ms: 12.178965
+  type: 'test'
+  ...
+# Subtest: sfcrystalroot grows clean, the same way twice
+ok 792 - sfcrystalroot grows clean, the same way twice
+  ---
+  duration_ms: 45.230478
+  type: 'test'
+  ...
+# Subtest: sfbloodoil grows clean, the same way twice
+ok 793 - sfbloodoil grows clean, the same way twice
+  ---
+  duration_ms: 7.338934
+  type: 'test'
+  ...
+# Subtest: sfbulbbush grows clean, the same way twice
+ok 794 - sfbulbbush grows clean, the same way twice
+  ---
+  duration_ms: 8.188835
+  type: 'test'
+  ...
+# Subtest: sfcovetree grows clean, the same way twice
+ok 795 - sfcovetree grows clean, the same way twice
+  ---
+  duration_ms: 20.710585
+  type: 'test'
+  ...
+# Subtest: sfanchorpod grows clean, the same way twice
+ok 796 - sfanchorpod grows clean, the same way twice
+  ---
+  duration_ms: 7.090605
+  type: 'test'
+  ...
+# Subtest: sfwalkerhunter grows clean, the same way twice
+ok 797 - sfwalkerhunter grows clean, the same way twice
+  ---
+  duration_ms: 9.534429
+  type: 'test'
+  ...
+# Subtest: sftelvanni grows clean, the same way twice
+ok 798 - sftelvanni grows clean, the same way twice
+  ---
+  duration_ms: 16.403485
+  type: 'test'
+  ...
+# Subtest: phyferrospire grows clean, the same way twice
+ok 799 - phyferrospire grows clean, the same way twice
+  ---
+  duration_ms: 25.438347
+  type: 'test'
+  ...
+# Subtest: phydipolebush grows clean, the same way twice
+ok 800 - phydipolebush grows clean, the same way twice
+  ---
+  duration_ms: 34.321781
+  type: 'test'
+  ...
+# Subtest: phyferrocrown grows clean, the same way twice
+ok 801 - phyferrocrown grows clean, the same way twice
+  ---
+  duration_ms: 27.723796
+  type: 'test'
+  ...
+# Subtest: phymagnetarch grows clean, the same way twice
+ok 802 - phymagnetarch grows clean, the same way twice
+  ---
+  duration_ms: 29.280184
+  type: 'test'
+  ...
+# Subtest: phyenneper grows clean, the same way twice
+ok 803 - phyenneper grows clean, the same way twice
+  ---
+  duration_ms: 16.942624
+  type: 'test'
+  ...
+# Subtest: phycatenoid grows clean, the same way twice
+ok 804 - phycatenoid grows clean, the same way twice
+  ---
+  duration_ms: 9.413896
+  type: 'test'
+  ...
+# Subtest: phygyroid grows clean, the same way twice
+ok 805 - phygyroid grows clean, the same way twice
+  ---
+  duration_ms: 11.171609
+  type: 'test'
+  ...
+# Subtest: physoapcluster grows clean, the same way twice
+ok 806 - physoapcluster grows clean, the same way twice
+  ---
+  duration_ms: 11.973465
+  type: 'test'
+  ...
+# Subtest: phylightning grows clean, the same way twice
+ok 807 - phylightning grows clean, the same way twice
+  ---
+  duration_ms: 15.837902
+  type: 'test'
+  ...
+# Subtest: phyplasmabush grows clean, the same way twice
+ok 808 - phyplasmabush grows clean, the same way twice
+  ---
+  duration_ms: 16.15091
+  type: 'test'
+  ...
+# Subtest: phycoronatree grows clean, the same way twice
+ok 809 - phycoronatree grows clean, the same way twice
+  ---
+  duration_ms: 15.244332
+  type: 'test'
+  ...
+# Subtest: phyarcfern grows clean, the same way twice
+ok 810 - phyarcfern grows clean, the same way twice
+  ---
+  duration_ms: 15.33621
+  type: 'test'
+  ...
+# Subtest: phyfresnel grows clean, the same way twice
+ok 811 - phyfresnel grows clean, the same way twice
+  ---
+  duration_ms: 15.762574
+  type: 'test'
+  ...
+# Subtest: phyprismaltar grows clean, the same way twice
+ok 812 - phyprismaltar grows clean, the same way twice
+  ---
+  duration_ms: 20.889955
+  type: 'test'
+  ...
+# Subtest: phylensbloom grows clean, the same way twice
+ok 813 - phylensbloom grows clean, the same way twice
+  ---
+  duration_ms: 27.730056
+  type: 'test'
+  ...
+# Subtest: phycausticcup grows clean, the same way twice
+ok 814 - phycausticcup grows clean, the same way twice
+  ---
+  duration_ms: 26.658048
+  type: 'test'
+  ...
+# Subtest: phychladni grows clean, the same way twice
+ok 815 - phychladni grows clean, the same way twice
+  ---
+  duration_ms: 15.586097
+  type: 'test'
+  ...
+# Subtest: phycymaticfan grows clean, the same way twice
+ok 816 - phycymaticfan grows clean, the same way twice
+  ---
+  duration_ms: 33.235002
+  type: 'test'
+  ...
+# Subtest: phytuningfork grows clean, the same way twice
+ok 817 - phytuningfork grows clean, the same way twice
+  ---
+  duration_ms: 14.946837
+  type: 'test'
+  ...
+# Subtest: phynodewheel grows clean, the same way twice
+ok 818 - phynodewheel grows clean, the same way twice
+  ---
+  duration_ms: 22.605572
+  type: 'test'
+  ...
+# Subtest: bmsphagnum grows clean, the same way twice
+ok 819 - bmsphagnum grows clean, the same way twice
+  ---
+  duration_ms: 103.962888
+  type: 'test'
+  ...
+# Subtest: bmhornwort grows clean, the same way twice
+ok 820 - bmhornwort grows clean, the same way twice
+  ---
+  duration_ms: 20.895942
+  type: 'test'
+  ...
+# Subtest: bmbeardmoss grows clean, the same way twice
+ok 821 - bmbeardmoss grows clean, the same way twice
+  ---
+  duration_ms: 17.343792
+  type: 'test'
+  ...
+# Subtest: bmliverwort grows clean, the same way twice
+ok 822 - bmliverwort grows clean, the same way twice
+  ---
+  duration_ms: 34.420282
+  type: 'test'
+  ...
+# Subtest: bmcapmoss grows clean, the same way twice
+ok 823 - bmcapmoss grows clean, the same way twice
+  ---
+  duration_ms: 31.882997
+  type: 'test'
+  ...
+# Subtest: bmblisterwrack grows clean, the same way twice
+ok 824 - bmblisterwrack grows clean, the same way twice
+  ---
+  duration_ms: 54.559436
+  type: 'test'
+  ...
+# Subtest: bmcoralline grows clean, the same way twice
+ok 825 - bmcoralline grows clean, the same way twice
+  ---
+  duration_ms: 32.250223
+  type: 'test'
+  ...
+# Subtest: bmsargassum grows clean, the same way twice
+ok 826 - bmsargassum grows clean, the same way twice
+  ---
+  duration_ms: 22.489925
+  type: 'test'
+  ...
+# Subtest: bmdulse grows clean, the same way twice
+ok 827 - bmdulse grows clean, the same way twice
+  ---
+  duration_ms: 8.323345
+  type: 'test'
+  ...
+# Subtest: bmsealettuce grows clean, the same way twice
+ok 828 - bmsealettuce grows clean, the same way twice
+  ---
+  duration_ms: 7.022932
+  type: 'test'
+  ...
+# Subtest: bmbladderwort grows clean, the same way twice
+ok 829 - bmbladderwort grows clean, the same way twice
+  ---
+  duration_ms: 15.96922
+  type: 'test'
+  ...
+# Subtest: bmbutterwort grows clean, the same way twice
+ok 830 - bmbutterwort grows clean, the same way twice
+  ---
+  duration_ms: 21.370311
+  type: 'test'
+  ...
+# Subtest: bmcorkscrew grows clean, the same way twice
+ok 831 - bmcorkscrew grows clean, the same way twice
+  ---
+  duration_ms: 24.68028
+  type: 'test'
+  ...
+# Subtest: bmharpoonsnare grows clean, the same way twice
+ok 832 - bmharpoonsnare grows clean, the same way twice
+  ---
+  duration_ms: 20.742052
+  type: 'test'
+  ...
+# Subtest: bmironjaw grows clean, the same way twice
+ok 833 - bmironjaw grows clean, the same way twice
+  ---
+  duration_ms: 17.415867
+  type: 'test'
+  ...
+# Subtest: bmstaghorn grows clean, the same way twice
+ok 834 - bmstaghorn grows clean, the same way twice
+  ---
+  duration_ms: 30.955092
+  type: 'test'
+  ...
+# Subtest: bmwhiskfern grows clean, the same way twice
+ok 835 - bmwhiskfern grows clean, the same way twice
+  ---
+  duration_ms: 92.340668
+  type: 'test'
+  ...
+# Subtest: bmfilmyfern grows clean, the same way twice
+ok 836 - bmfilmyfern grows clean, the same way twice
+  ---
+  duration_ms: 21.131128
+  type: 'test'
+  ...
+# Subtest: bmscaletree grows clean, the same way twice
+ok 837 - bmscaletree grows clean, the same way twice
+  ---
+  duration_ms: 14.479739
+  type: 'test'
+  ...
+# Subtest: bmadderstongue grows clean, the same way twice
+ok 838 - bmadderstongue grows clean, the same way twice
+  ---
+  duration_ms: 11.800902
+  type: 'test'
+  ...
+# Subtest: bmsamphire grows clean, the same way twice
+ok 839 - bmsamphire grows clean, the same way twice
+  ---
+  duration_ms: 86.077574
+  type: 'test'
+  ...
+# Subtest: bmchamomile grows clean, the same way twice
+ok 840 - bmchamomile grows clean, the same way twice
+  ---
+  duration_ms: 53.44492
+  type: 'test'
+  ...
+# Subtest: bmdillumbel grows clean, the same way twice
+ok 841 - bmdillumbel grows clean, the same way twice
+  ---
+  duration_ms: 23.504977
+  type: 'test'
+  ...
+# Subtest: bmsporemint grows clean, the same way twice
+ok 842 - bmsporemint grows clean, the same way twice
+  ---
+  duration_ms: 42.484004
+  type: 'test'
+  ...
+# Subtest: bmpearlvine grows clean, the same way twice
+ok 843 - bmpearlvine grows clean, the same way twice
+  ---
+  duration_ms: 38.530204
+  type: 'test'
+  ...
+# Subtest: bmwelwitschia grows clean, the same way twice
+ok 844 - bmwelwitschia grows clean, the same way twice
+  ---
+  duration_ms: 15.534111
+  type: 'test'
+  ...
+# Subtest: bmcaudex grows clean, the same way twice
+ok 845 - bmcaudex grows clean, the same way twice
+  ---
+  duration_ms: 30.910361
+  type: 'test'
+  ...
+# Subtest: bmpricklypear grows clean, the same way twice
+ok 846 - bmpricklypear grows clean, the same way twice
+  ---
+  duration_ms: 41.571767
+  type: 'test'
+  ...
+# Subtest: bmlivingstone grows clean, the same way twice
+ok 847 - bmlivingstone grows clean, the same way twice
+  ---
+  duration_ms: 23.473586
+  type: 'test'
+  ...
+# Subtest: bmbolete grows clean, the same way twice
+ok 848 - bmbolete grows clean, the same way twice
+  ---
+  duration_ms: 15.155789
+  type: 'test'
+  ...
+# Subtest: bmtruffle grows clean, the same way twice
+ok 849 - bmtruffle grows clean, the same way twice
+  ---
+  duration_ms: 24.146175
+  type: 'test'
+  ...
+# Subtest: bmcupfungus grows clean, the same way twice
+ok 850 - bmcupfungus grows clean, the same way twice
+  ---
+  duration_ms: 21.599074
+  type: 'test'
+  ...
+# Subtest: bmrusthorn grows clean, the same way twice
+ok 851 - bmrusthorn grows clean, the same way twice
+  ---
+  duration_ms: 18.384335
+  type: 'test'
+  ...
+# Subtest: bmmilkcap grows clean, the same way twice
+ok 852 - bmmilkcap grows clean, the same way twice
+  ---
+  duration_ms: 10.580738
+  type: 'test'
+  ...
+# Subtest: bmelfinsaddle grows clean, the same way twice
+ok 853 - bmelfinsaddle grows clean, the same way twice
+  ---
+  duration_ms: 13.243957
+  type: 'test'
+  ...
+# Subtest: heartcage grows clean, the same way twice
+ok 854 - heartcage grows clean, the same way twice
+  ---
+  duration_ms: 156.521994
+  type: 'test'
+  ...
+# Subtest: surgespire grows clean, the same way twice
+ok 855 - surgespire grows clean, the same way twice
+  ---
+  duration_ms: 90.149423
+  type: 'test'
+  ...
+# Subtest: lacecrown grows clean, the same way twice
+ok 856 - lacecrown grows clean, the same way twice
+  ---
+  duration_ms: 403.650566
+  type: 'test'
+  ...
+# Subtest: ruffmast grows clean, the same way twice
+ok 857 - ruffmast grows clean, the same way twice
+  ---
+  duration_ms: 78.871409
+  type: 'test'
+  ...
+# Subtest: mazevault grows clean, the same way twice
+ok 858 - mazevault grows clean, the same way twice
+  ---
+  duration_ms: 121.862132
+  type: 'test'
+  ...
+# Subtest: phantomquartz grows clean, the same way twice
+ok 859 - phantomquartz grows clean, the same way twice
+  ---
+  duration_ms: 465.430949
+  type: 'test'
+  ...
+# Subtest: scepterstone grows clean, the same way twice
+ok 860 - scepterstone grows clean, the same way twice
+  ---
+  duration_ms: 346.901999
+  type: 'test'
+  ...
+# Subtest: bismuthstair grows clean, the same way twice
+ok 861 - bismuthstair grows clean, the same way twice
+  ---
+  duration_ms: 344.643211
+  type: 'test'
+  ...
+# Subtest: pyritestack grows clean, the same way twice
+ok 862 - pyritestack grows clean, the same way twice
+  ---
+  duration_ms: 486.098083
+  type: 'test'
+  ...
+# Subtest: swordspar grows clean, the same way twice
+ok 863 - swordspar grows clean, the same way twice
+  ---
+  duration_ms: 239.784786
+  type: 'test'
+  ...
+# Subtest: stonerose grows clean, the same way twice
+ok 864 - stonerose grows clean, the same way twice
+  ---
+  duration_ms: 427.8941
+  type: 'test'
+  ...
+# Subtest: needleburst grows clean, the same way twice
+ok 865 - needleburst grows clean, the same way twice
+  ---
+  duration_ms: 345.051384
+  type: 'test'
+  ...
+# Subtest: twinspar grows clean, the same way twice
+ok 866 - twinspar grows clean, the same way twice
+  ---
+  duration_ms: 397.564092
+  type: 'test'
+  ...
+# Subtest: geodeheart grows clean, the same way twice
+ok 867 - geodeheart grows clean, the same way twice
+  ---
+  duration_ms: 335.592865
+  type: 'test'
+  ...
+# Subtest: cathedralgeode grows clean, the same way twice
+ok 868 - cathedralgeode grows clean, the same way twice
+  ---
+  duration_ms: 214.990245
+  type: 'test'
+  ...
+# Subtest: agateslice grows clean, the same way twice
+ok 869 - agateslice grows clean, the same way twice
+  ---
+  duration_ms: 186.52737
+  type: 'test'
+  ...
+# Subtest: dragonegg grows clean, the same way twice
+ok 870 - dragonegg grows clean, the same way twice
+  ---
+  duration_ms: 468.96287
+  type: 'test'
+  ...
+# Subtest: wiresilver grows clean, the same way twice
+ok 871 - wiresilver grows clean, the same way twice
+  ---
+  duration_ms: 230.790195
+  type: 'test'
+  ...
+# Subtest: metalfern grows clean, the same way twice
+ok 872 - metalfern grows clean, the same way twice
+  ---
+  duration_ms: 742.546534
+  type: 'test'
+  ...
+# Subtest: coreburst grows clean, the same way twice
+ok 873 - coreburst grows clean, the same way twice
+  ---
+  duration_ms: 134.862631
+  type: 'test'
+  ...
+# Subtest: quicksilver grows clean, the same way twice
+ok 874 - quicksilver grows clean, the same way twice
+  ---
+  duration_ms: 347.415995
+  type: 'test'
+  ...
+# Subtest: basaltfan grows clean, the same way twice
+ok 875 - basaltfan grows clean, the same way twice
+  ---
+  duration_ms: 198.584046
+  type: 'test'
+  ...
+# Subtest: canyonspire grows clean, the same way twice
+ok 876 - canyonspire grows clean, the same way twice
+  ---
+  duration_ms: 488.010796
+  type: 'test'
+  ...
+# Subtest: hoodoo grows clean, the same way twice
+ok 877 - hoodoo grows clean, the same way twice
+  ---
+  duration_ms: 916.938418
+  type: 'test'
+  ...
+# Subtest: stonearch grows clean, the same way twice
+ok 878 - stonearch grows clean, the same way twice
+  ---
+  duration_ms: 398.645361
+  type: 'test'
+  ...
+# Subtest: pillowlava grows clean, the same way twice
+ok 879 - pillowlava grows clean, the same way twice
+  ---
+  duration_ms: 438.686736
+  type: 'test'
+  ...
+# Subtest: yardang grows clean, the same way twice
+ok 880 - yardang grows clean, the same way twice
+  ---
+  duration_ms: 1196.617565
+  type: 'test'
+  ...
+# Subtest: stromatolite grows clean, the same way twice
+ok 881 - stromatolite grows clean, the same way twice
+  ---
+  duration_ms: 697.928333
+  type: 'test'
+  ...
+# Subtest: dripstone grows clean, the same way twice
+ok 882 - dripstone grows clean, the same way twice
+  ---
+  duration_ms: 906.297485
+  type: 'test'
+  ...
+# Subtest: fossilslab grows clean, the same way twice
+ok 883 - fossilslab grows clean, the same way twice
+  ---
+  duration_ms: 451.207618
+  type: 'test'
+  ...
+# Subtest: starmetal grows clean, the same way twice
+ok 884 - starmetal grows clean, the same way twice
+  ---
+  duration_ms: 212.139515
+  type: 'test'
+  ...
+# Subtest: splashglass grows clean, the same way twice
+ok 885 - splashglass grows clean, the same way twice
+  ---
+  duration_ms: 525.572563
+  type: 'test'
+  ...
+# Subtest: lodestone grows clean, the same way twice
+ok 886 - lodestone grows clean, the same way twice
+  ---
+  duration_ms: 231.612788
+  type: 'test'
+  ...
+# Subtest: heartstone grows clean, the same way twice
+ok 887 - heartstone grows clean, the same way twice
+  ---
+  duration_ms: 269.618141
+  type: 'test'
+  ...
+# Subtest: singcrystal grows clean, the same way twice
+ok 888 - singcrystal grows clean, the same way twice
+  ---
+  duration_ms: 271.585123
+  type: 'test'
+  ...
+# Subtest: gyroidrock grows clean, the same way twice
+ok 889 - gyroidrock grows clean, the same way twice
+  ---
+  duration_ms: 475.763289
+  type: 'test'
+  ...
+# Subtest: singularityore grows clean, the same way twice
+ok 890 - singularityore grows clean, the same way twice
+  ---
+  duration_ms: 804.949485
+  type: 'test'
+  ...
+# Subtest: rootstone grows clean, the same way twice
+ok 891 - rootstone grows clean, the same way twice
+  ---
+  duration_ms: 461.793542
+  type: 'test'
+  ...
+# Subtest: ferrospike grows clean, the same way twice
+ok 892 - ferrospike grows clean, the same way twice
+  ---
+  duration_ms: 168.334632
+  type: 'test'
+  ...
+# Subtest: knotgem grows clean, the same way twice
+ok 893 - knotgem grows clean, the same way twice
+  ---
+  duration_ms: 275.270935
+  type: 'test'
+  ...
+# Subtest: gasmarble grows clean, the same way twice
+ok 894 - gasmarble grows clean, the same way twice
+  ---
+  duration_ms: 401.625413
+  type: 'test'
+  ...
+# Subtest: stormstone grows clean, the same way twice
+ok 895 - stormstone grows clean, the same way twice
+  ---
+  duration_ms: 389.24179
+  type: 'test'
+  ...
+# Subtest: twinpane grows clean, the same way twice
+ok 896 - twinpane grows clean, the same way twice
+  ---
+  duration_ms: 94.779247
+  type: 'test'
+  ...
+# Subtest: twinbrew grows clean, the same way twice
+ok 897 - twinbrew grows clean, the same way twice
+  ---
+  duration_ms: 33.889155
+  type: 'test'
+  ...
+# Subtest: twincane grows clean, the same way twice
+ok 898 - twincane grows clean, the same way twice
+  ---
+  duration_ms: 66.437161
+  type: 'test'
+  ...
+# Subtest: twincork grows clean, the same way twice
+ok 899 - twincork grows clean, the same way twice
+  ---
+  duration_ms: 86.248832
+  type: 'test'
+  ...
+# Subtest: twinraft grows clean, the same way twice
+ok 900 - twinraft grows clean, the same way twice
+  ---
+  duration_ms: 79.905861
+  type: 'test'
+  ...
+# Subtest: twinplatter grows clean, the same way twice
+ok 901 - twinplatter grows clean, the same way twice
+  ---
+  duration_ms: 103.24476
+  type: 'test'
+  ...
+# Subtest: twinbuoy grows clean, the same way twice
+ok 902 - twinbuoy grows clean, the same way twice
+  ---
+  duration_ms: 82.062725
+  type: 'test'
+  ...
+# Subtest: twinwhirl grows clean, the same way twice
+ok 903 - twinwhirl grows clean, the same way twice
+  ---
+  duration_ms: 69.807539
+  type: 'test'
+  ...
+# Subtest: twingulp grows clean, the same way twice
+ok 904 - twingulp grows clean, the same way twice
+  ---
+  duration_ms: 59.50232
+  type: 'test'
+  ...
+# Subtest: twinseam grows clean, the same way twice
+ok 905 - twinseam grows clean, the same way twice
+  ---
+  duration_ms: 74.574399
+  type: 'test'
+  ...
+# Subtest: twinpores grows clean, the same way twice
+ok 906 - twinpores grows clean, the same way twice
+  ---
+  duration_ms: 214.177304
+  type: 'test'
+  ...
+# Subtest: twinvault grows clean, the same way twice
+ok 907 - twinvault grows clean, the same way twice
+  ---
+  duration_ms: 183.612574
+  type: 'test'
+  ...
+# Subtest: twinink grows clean, the same way twice
+ok 908 - twinink grows clean, the same way twice
+  ---
+  duration_ms: 57.513059
+  type: 'test'
+  ...
+# Subtest: twinpads grows clean, the same way twice
+ok 909 - twinpads grows clean, the same way twice
+  ---
+  duration_ms: 364.047182
+  type: 'test'
+  ...
+# Subtest: twinpearls grows clean, the same way twice
+ok 910 - twinpearls grows clean, the same way twice
+  ---
+  duration_ms: 43.006702
+  type: 'test'
+  ...
+# Subtest: twinbutter grows clean, the same way twice
+ok 911 - twinbutter grows clean, the same way twice
+  ---
+  duration_ms: 55.999868
+  type: 'test'
+  ...
+# Subtest: twinyew grows clean, the same way twice
+ok 912 - twinyew grows clean, the same way twice
+  ---
+  duration_ms: 151.266331
+  type: 'test'
+  ...
+# Subtest: twinlarch grows clean, the same way twice
+ok 913 - twinlarch grows clean, the same way twice
+  ---
+  duration_ms: 98.374951
+  type: 'test'
+  ...
+# Subtest: twinforge grows clean, the same way twice
+ok 914 - twinforge grows clean, the same way twice
+  ---
+  duration_ms: 90.452296
+  type: 'test'
+  ...
+# Subtest: twingap grows clean, the same way twice
+ok 915 - twingap grows clean, the same way twice
+  ---
+  duration_ms: 254.656436
+  type: 'test'
+  ...
+# Subtest: glimquat grows clean, the same way twice
+ok 916 - glimquat grows clean, the same way twice
+  ---
+  duration_ms: 1501.143595
+  type: 'test'
+  ...
+# Subtest: vaultpear grows clean, the same way twice
+ok 917 - vaultpear grows clean, the same way twice
+  ---
+  duration_ms: 678.585464
+  type: 'test'
+  ...
+# Subtest: cradlepod grows clean, the same way twice
+ok 918 - cradlepod grows clean, the same way twice
+  ---
+  duration_ms: 630.427647
+  type: 'test'
+  ...
+# Subtest: orrerypod grows clean, the same way twice
+ok 919 - orrerypod grows clean, the same way twice
+  ---
+  duration_ms: 678.854727
+  type: 'test'
+  ...
+# Subtest: roefig grows clean, the same way twice
+ok 920 - roefig grows clean, the same way twice
+  ---
+  duration_ms: 785.350466
+  type: 'test'
+  ...
+# Subtest: terrarind grows clean, the same way twice
+ok 921 - terrarind grows clean, the same way twice
+  ---
+  duration_ms: 759.924887
+  type: 'test'
+  ...
+# Subtest: mazenut grows clean, the same way twice
+ok 922 - mazenut grows clean, the same way twice
+  ---
+  duration_ms: 480.459336
+  type: 'test'
+  ...
+# Subtest: murmurplum grows clean, the same way twice
+ok 923 - murmurplum grows clean, the same way twice
+  ---
+  duration_ms: 574.082247
+  type: 'test'
+  ...
+# Subtest: bloodmango grows clean, the same way twice
+ok 924 - bloodmango grows clean, the same way twice
+  ---
+  duration_ms: 431.432272
+  type: 'test'
+  ...
+# Subtest: snarlfruit grows clean, the same way twice
+ok 925 - snarlfruit grows clean, the same way twice
+  ---
+  duration_ms: 604.748449
+  type: 'test'
+  ...
+# Subtest: graspberry grows clean, the same way twice
+ok 926 - graspberry grows clean, the same way twice
+  ---
+  duration_ms: 690.82841
+  type: 'test'
+  ...
+# Subtest: emberdrupe grows clean, the same way twice
+ok 927 - emberdrupe grows clean, the same way twice
+  ---
+  duration_ms: 1123.218921
+  type: 'test'
+  ...
+# Subtest: lampion grows clean, the same way twice
+ok 928 - lampion grows clean, the same way twice
+  ---
+  duration_ms: 701.354731
+  type: 'test'
+  ...
+# Subtest: voltberry grows clean, the same way twice
+ok 929 - voltberry grows clean, the same way twice
+  ---
+  duration_ms: 387.58572
+  type: 'test'
+  ...
+# Subtest: hexmelon grows clean, the same way twice
+ok 930 - hexmelon grows clean, the same way twice
+  ---
+  duration_ms: 751.987079
+  type: 'test'
+  ...
+# Subtest: helixgourd grows clean, the same way twice
+ok 931 - helixgourd grows clean, the same way twice
+  ---
+  duration_ms: 545.580493
+  type: 'test'
+  ...
+# Subtest: nautilime grows clean, the same way twice
+ok 932 - nautilime grows clean, the same way twice
+  ---
+  duration_ms: 483.190683
+  type: 'test'
+  ...
+# Subtest: gillsimmon grows clean, the same way twice
+ok 933 - gillsimmon grows clean, the same way twice
+  ---
+  duration_ms: 913.576517
+  type: 'test'
+  ...
+# Subtest: nestquince grows clean, the same way twice
+ok 934 - nestquince grows clean, the same way twice
+  ---
+  duration_ms: 990.775534
+  type: 'test'
+  ...
+# Subtest: crescorn grows clean, the same way twice
+ok 935 - crescorn grows clean, the same way twice
+  ---
+  duration_ms: 369.282259
+  type: 'test'
+  ...
+# Subtest: starcarn grows clean, the same way twice
+ok 936 - starcarn grows clean, the same way twice
+  ---
+  duration_ms: 440.090671
+  type: 'test'
+  ...
+# Subtest: wyvernfruit grows clean, the same way twice
+ok 937 - wyvernfruit grows clean, the same way twice
+  ---
+  duration_ms: 617.950562
+  type: 'test'
+  ...
+# Subtest: coronapple grows clean, the same way twice
+ok 938 - coronapple grows clean, the same way twice
+  ---
+  duration_ms: 590.247231
+  type: 'test'
+  ...
+# Subtest: obelime grows clean, the same way twice
+ok 939 - obelime grows clean, the same way twice
+  ---
+  duration_ms: 478.743805
+  type: 'test'
+  ...
+# Subtest: doorwaytree grows clean, the same way twice
+ok 940 - doorwaytree grows clean, the same way twice
+  ---
+  duration_ms: 219.38225
+  type: 'test'
+  ...
+# Subtest: memorywillow grows clean, the same way twice
+ok 941 - memorywillow grows clean, the same way twice
+  ---
+  duration_ms: 114.132266
+  type: 'test'
+  ...
+# Subtest: wandwood grows clean, the same way twice
+ok 942 - wandwood grows clean, the same way twice
+  ---
+  duration_ms: 84.543088
+  type: 'test'
+  ...
+# Subtest: wrongshade grows clean, the same way twice
+ok 943 - wrongshade grows clean, the same way twice
+  ---
+  duration_ms: 397.088693
+  type: 'test'
+  ...
+# Subtest: skyroot grows clean, the same way twice
+ok 944 - skyroot grows clean, the same way twice
+  ---
+  duration_ms: 88.635593
+  type: 'test'
+  ...
+# Subtest: chimetree grows clean, the same way twice
+ok 945 - chimetree grows clean, the same way twice
+  ---
+  duration_ms: 94.155356
+  type: 'test'
+  ...
+# Subtest: worldpear grows clean, the same way twice
+ok 946 - worldpear grows clean, the same way twice
+  ---
+  duration_ms: 93.376772
+  type: 'test'
+  ...
+# Subtest: mandrake grows clean, the same way twice
+ok 947 - mandrake grows clean, the same way twice
+  ---
+  duration_ms: 118.597718
+  type: 'test'
+  ...
+# Subtest: wishlantern grows clean, the same way twice
+ok 948 - wishlantern grows clean, the same way twice
+  ---
+  duration_ms: 66.000877
+  type: 'test'
+  ...
+# Subtest: moonwell grows clean, the same way twice
+ok 949 - moonwell grows clean, the same way twice
+  ---
+  duration_ms: 55.76018
+  type: 'test'
+  ...
+# Subtest: clockthorn grows clean, the same way twice
+ok 950 - clockthorn grows clean, the same way twice
+  ---
+  duration_ms: 64.385586
+  type: 'test'
+  ...
+# Subtest: changeling grows clean, the same way twice
+ok 951 - changeling grows clean, the same way twice
+  ---
+  duration_ms: 269.767816
+  type: 'test'
+  ...
+# Subtest: phoenixfern grows clean, the same way twice
+ok 952 - phoenixfern grows clean, the same way twice
+  ---
+  duration_ms: 98.360983
+  type: 'test'
+  ...
+# Subtest: leafbook grows clean, the same way twice
+ok 953 - leafbook grows clean, the same way twice
+  ---
+  duration_ms: 73.699903
+  type: 'test'
+  ...
+# Subtest: runecap grows clean, the same way twice
+ok 954 - runecap grows clean, the same way twice
+  ---
+  duration_ms: 118.558449
+  type: 'test'
+  ...
+# Subtest: mirrorbloom grows clean, the same way twice
+ok 955 - mirrorbloom grows clean, the same way twice
+  ---
+  duration_ms: 26.321642
+  type: 'test'
+  ...
+# Subtest: stairvine grows clean, the same way twice
+ok 956 - stairvine grows clean, the same way twice
+  ---
+  duration_ms: 49.451941
+  type: 'test'
+  ...
+# Subtest: starbriar grows clean, the same way twice
+ok 957 - starbriar grows clean, the same way twice
+  ---
+  duration_ms: 110.7422
+  type: 'test'
+  ...
+# Subtest: knotwort grows clean, the same way twice
+ok 958 - knotwort grows clean, the same way twice
+  ---
+  duration_ms: 45.017693
+  type: 'test'
+  ...
+# Subtest: puppetvine grows clean, the same way twice
+ok 959 - puppetvine grows clean, the same way twice
+  ---
+  duration_ms: 18.989337
+  type: 'test'
+  ...
+# Subtest: weatherjar grows clean, the same way twice
+ok 960 - weatherjar grows clean, the same way twice
+  ---
+  duration_ms: 64.810249
+  type: 'test'
+  ...
+# Subtest: potiongourd grows clean, the same way twice
+ok 961 - potiongourd grows clean, the same way twice
+  ---
+  duration_ms: 49.089823
+  type: 'test'
+  ...
+# Subtest: firepepper grows clean, the same way twice
+ok 962 - firepepper grows clean, the same way twice
+  ---
+  duration_ms: 85.940171
+  type: 'test'
+  ...
+# Subtest: featherbeet grows clean, the same way twice
+ok 963 - featherbeet grows clean, the same way twice
+  ---
+  duration_ms: 24.490318
+  type: 'test'
+  ...
+# Subtest: phasecabbage grows clean, the same way twice
+ok 964 - phasecabbage grows clean, the same way twice
+  ---
+  duration_ms: 100.933693
+  type: 'test'
+  ...
+# Subtest: quillbark grows clean, the same way twice
+ok 965 - quillbark grows clean, the same way twice
+  ---
+  duration_ms: 106.031913
+  type: 'test'
+  ...
+# Subtest: nailclove grows clean, the same way twice
+ok 966 - nailclove grows clean, the same way twice
+  ---
+  duration_ms: 143.554582
+  type: 'test'
+  ...
+# Subtest: macelantern grows clean, the same way twice
+ok 967 - macelantern grows clean, the same way twice
+  ---
+  duration_ms: 135.477882
+  type: 'test'
+  ...
+# Subtest: aniswheel grows clean, the same way twice
+ok 968 - aniswheel grows clean, the same way twice
+  ---
+  duration_ms: 122.317093
+  type: 'test'
+  ...
+# Subtest: sumactorch grows clean, the same way twice
+ok 969 - sumactorch grows clean, the same way twice
+  ---
+  duration_ms: 171.941815
+  type: 'test'
+  ...
+# Subtest: hearthpod grows clean, the same way twice
+ok 970 - hearthpod grows clean, the same way twice
+  ---
+  duration_ms: 205.363491
+  type: 'test'
+  ...
+# Subtest: frankweep grows clean, the same way twice
+ok 971 - frankweep grows clean, the same way twice
+  ---
+  duration_ms: 163.923255
+  type: 'test'
+  ...
+# Subtest: ambercradle grows clean, the same way twice
+ok 972 - ambercradle grows clean, the same way twice
+  ---
+  duration_ms: 61.77139
+  type: 'test'
+  ...
+# Subtest: liquoriceknot grows clean, the same way twice
+ok 973 - liquoriceknot grows clean, the same way twice
+  ---
+  duration_ms: 98.496458
+  type: 'test'
+  ...
+# Subtest: cardawhip grows clean, the same way twice
+ok 974 - cardawhip grows clean, the same way twice
+  ---
+  duration_ms: 112.330071
+  type: 'test'
+  ...
+# Subtest: carawheel grows clean, the same way twice
+ok 975 - carawheel grows clean, the same way twice
+  ---
+  duration_ms: 283.495085
+  type: 'test'
+  ...
+# Subtest: peppercaster grows clean, the same way twice
+ok 976 - peppercaster grows clean, the same way twice
+  ---
+  duration_ms: 114.790265
+  type: 'test'
+  ...
+# Subtest: fusevine grows clean, the same way twice
+ok 977 - fusevine grows clean, the same way twice
+  ---
+  duration_ms: 342.763826
+  type: 'test'
+  ...
+# Subtest: laurelcrown grows clean, the same way twice
+ok 978 - laurelcrown grows clean, the same way twice
+  ---
+  duration_ms: 66.646645
+  type: 'test'
+  ...
+# Subtest: sagesmoulder grows clean, the same way twice
+ok 979 - sagesmoulder grows clean, the same way twice
+  ---
+  duration_ms: 267.622906
+  type: 'test'
+  ...
+# Subtest: thymecarpet grows clean, the same way twice
+ok 980 - thymecarpet grows clean, the same way twice
+  ---
+  duration_ms: 568.336906
+  type: 'test'
+  ...
+# Subtest: boragefall grows clean, the same way twice
+ok 981 - boragefall grows clean, the same way twice
+  ---
+  duration_ms: 152.639667
+  type: 'test'
+  ...
+# Subtest: roselletea grows clean, the same way twice
+ok 982 - roselletea grows clean, the same way twice
+  ---
+  duration_ms: 132.883959
+  type: 'test'
+  ...
+# Subtest: hennapalm grows clean, the same way twice
+ok 983 - hennapalm grows clean, the same way twice
+  ---
+  duration_ms: 250.803437
+  type: 'test'
+  ...
+# Subtest: indigoline grows clean, the same way twice
+ok 984 - indigoline grows clean, the same way twice
+  ---
+  duration_ms: 130.865934
+  type: 'test'
+  ...
+# Subtest: gelblade grows clean, the same way twice
+ok 985 - gelblade grows clean, the same way twice
+  ---
+  duration_ms: 104.75557
+  type: 'test'
+  ...
+# Subtest: wasabiwell grows clean, the same way twice
+ok 986 - wasabiwell grows clean, the same way twice
+  ---
+  duration_ms: 173.712298
+  type: 'test'
+  ...
+# Subtest: a genome survives JSON
+ok 987 - a genome survives JSON
+  ---
+  duration_ms: 1.47024
+  type: 'test'
+  ...
+# Subtest: evolve keeps what it is told to keep
+ok 988 - evolve keeps what it is told to keep
+  ---
+  duration_ms: 1.178473
+  type: 'test'
+  ...
+# Subtest: any two species cross
+ok 989 - any two species cross
+  ---
+  duration_ms: 800.088991
+  type: 'test'
+  ...
+# Subtest: vary stays a valid species
+ok 990 - vary stays a valid species
+  ---
+  duration_ms: 19.176813
+  type: 'test'
+  ...
+# Subtest: every planet grows a coherent flora
+ok 991 - every planet grows a coherent flora
+  ---
+  duration_ms: 3581.636203
+  type: 'test'
+  ...
+# Subtest: species of any two families cross, many times over
+ok 992 - species of any two families cross, many times over
+  ---
+  duration_ms: 7177.813962
+  type: 'test'
+  ...
+# Subtest: sawn through, 81 families stay whole: no holes, nothing floating but in 5 known kinds, every number a number
+ok 993 - sawn through, 81 families stay whole: no holes, nothing floating but in 5 known kinds, every number a number
+  ---
+  duration_ms: 192516.538542
+  type: 'test'
+  ...
+# Subtest: absent options change nothing, and the plant that is sawn is not touched
+ok 994 - absent options change nothing, and the plant that is sawn is not touched
+  ---
+  duration_ms: 241.167459
+  type: 'test'
+  ...
+# Subtest: the same species shows the same wood at every detail, another shows its own
+ok 995 - the same species shows the same wood at every detail, another shows its own
+  ---
+  duration_ms: 1250.542282
+  type: 'test'
+  ...
+# Subtest: every wood and every heart is sound, whole and broken, by itself
+ok 996 - every wood and every heart is sound, whole and broken, by itself
+  ---
+  duration_ms: 1779.339985
+  type: 'test'
+  ...
+# Subtest: a sawn plant lives on: it sways, ages and turns with the seasons, and can be made lighter
+ok 997 - a sawn plant lives on: it sways, ages and turns with the seasons, and can be made lighter
+  ---
+  duration_ms: 1820.206614
+  type: 'test'
+  ...
+# Subtest: the felled top can fall by itself
+ok 998 - the felled top can fall by itself
+  ---
+  duration_ms: 366.608156
+  type: 'test'
+  ...
+# Subtest: the skeleton is cut too, so a stump stops you and the air over it does not
+ok 999 - the skeleton is cut too, so a stump stops you and the air over it does not
+  ---
+  duration_ms: 180.841397
+  type: 'test'
+  ...
+# Subtest: leaves by height: what grows there goes, the stems stay
+ok 1000 - leaves by height: what grows there goes, the stems stay
+  ---
+  duration_ms: 625.557458
+  type: 'test'
+  ...
+# Subtest: splinters: broken ends of dead branches show their wood
+ok 1001 - splinters: broken ends of dead branches show their wood
+  ---
+  duration_ms: 292.076813
+  type: 'test'
+  ...
+1..1001
+# tests 1001
+# suites 0
+# pass 1001
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 199862.147808

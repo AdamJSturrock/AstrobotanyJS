@@ -1,0 +1,736 @@
+TAP version 13
+# Subtest: sixty-odd phrases find the plant they describe
+ok 1 - sixty-odd phrases find the plant they describe
+  ---
+  duration_ms: 1335.230886
+  type: 'test'
+  ...
+# Subtest: the same words give the same plants, another seed gives others, and links keep them
+ok 2 - the same words give the same plants, another seed gives others, and links keep them
+  ---
+  duration_ms: 68.14713
+  type: 'test'
+  ...
+# Subtest: scores fall, and a page of answers is not one kind over and over
+ok 3 - scores fall, and a page of answers is not one kind over and over
+  ---
+  duration_ms: 49.876817
+  type: 'test'
+  ...
+# Subtest: it says what it did not understand, and does nothing for words it knows nothing of
+ok 4 - it says what it did not understand, and does nothing for words it knows nothing of
+  ---
+  duration_ms: 60.087505
+  type: 'test'
+  ...
+# Subtest: it admits what a kind cannot be
+ok 5 - it admits what a kind cannot be
+  ---
+  duration_ms: 17.257403
+  type: 'test'
+  ...
+# Subtest: not, very, a bit and but change what a word does
+ok 6 - not, very, a bit and but change what a word does
+  ---
+  duration_ms: 67.654055
+  type: 'test'
+  ...
+# Subtest: two plants named together are crossed, body first
+ok 7 - two plants named together are crossed, body first
+  ---
+  duration_ms: 94.198946
+  type: 'test'
+  ...
+# Subtest: made-up names, seasons, night and a choice of families
+ok 8 - made-up names, seasons, night and a choice of families
+  ---
+  duration_ms: 42.230123
+  type: 'test'
+  ...
+# Subtest: every plant asked for by a dial-heavy phrase still grows whole
+ok 9 - every plant asked for by a dial-heavy phrase still grows whole
+  ---
+  duration_ms: 3132.698211
+  type: 'test'
+  ...
+# Subtest: every word of the dictionary reads back
+ok 10 - every word of the dictionary reads back
+  ---
+  duration_ms: 10.939707
+  type: 'test'
+  ...
+# Subtest: the hundred hand-tuned species are all there, with ids of their own
+ok 11 - the hundred hand-tuned species are all there, with ids of their own
+  ---
+  duration_ms: 1.912463
+  type: 'test'
+  ...
+# Subtest: English Oak grows clean as a kin tree, Earthly and alien
+ok 12 - English Oak grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 1063.353314
+  type: 'test'
+  ...
+# Subtest: Silver Birch grows clean as a kin tree, Earthly and alien
+ok 13 - Silver Birch grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 700.286698
+  type: 'test'
+  ...
+# Subtest: Red Maple grows clean as a kin tree, Earthly and alien
+ok 14 - Red Maple grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 583.780495
+  type: 'test'
+  ...
+# Subtest: Blue Spruce grows clean as a kin tree, Earthly and alien
+ok 15 - Blue Spruce grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 490.968614
+  type: 'test'
+  ...
+# Subtest: Golden Ash grows clean as a kin tree, Earthly and alien
+ok 16 - Golden Ash grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 289.781349
+  type: 'test'
+  ...
+# Subtest: Scots Pine grows clean as a kin tree, Earthly and alien
+ok 17 - Scots Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 340.93483
+  type: 'test'
+  ...
+# Subtest: Cherry Bloom grows clean as a kin tree, Earthly and alien
+ok 18 - Cherry Bloom grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 200.23496
+  type: 'test'
+  ...
+# Subtest: Lombardy grows clean as a kin tree, Earthly and alien
+ok 19 - Lombardy grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 277.616212
+  type: 'test'
+  ...
+# Subtest: Weeping Willow grows clean as a kin tree, Earthly and alien
+ok 20 - Weeping Willow grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 124.902078
+  type: 'test'
+  ...
+# Subtest: River Red Gum grows clean as a kin tree, Earthly and alien
+ok 21 - River Red Gum grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 232.230684
+  type: 'test'
+  ...
+# Subtest: Flat-top Acacia grows clean as a kin tree, Earthly and alien
+ok 22 - Flat-top Acacia grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 162.479628
+  type: 'test'
+  ...
+# Subtest: Japanese Maple grows clean as a kin tree, Earthly and alien
+ok 23 - Japanese Maple grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 127.017057
+  type: 'test'
+  ...
+# Subtest: Coconut Palm grows clean as a kin tree, Earthly and alien
+ok 24 - Coconut Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 173.287588
+  type: 'test'
+  ...
+# Subtest: Atlas Cedar grows clean as a kin tree, Earthly and alien
+ok 25 - Atlas Cedar grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 223.719126
+  type: 'test'
+  ...
+# Subtest: Jacaranda grows clean as a kin tree, Earthly and alien
+ok 26 - Jacaranda grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 121.523324
+  type: 'test'
+  ...
+# Subtest: Italian Cypress grows clean as a kin tree, Earthly and alien
+ok 27 - Italian Cypress grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 176.705661
+  type: 'test'
+  ...
+# Subtest: African Baobab grows clean as a kin tree, Earthly and alien
+ok 28 - African Baobab grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 139.381494
+  type: 'test'
+  ...
+# Subtest: Coast Redwood grows clean as a kin tree, Earthly and alien
+ok 29 - Coast Redwood grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 228.30527
+  type: 'test'
+  ...
+# Subtest: Ginkgo grows clean as a kin tree, Earthly and alien
+ok 30 - Ginkgo grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 154.540568
+  type: 'test'
+  ...
+# Subtest: Mediterranean Olive grows clean as a kin tree, Earthly and alien
+ok 31 - Mediterranean Olive grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 164.032414
+  type: 'test'
+  ...
+# Subtest: Monkey Puzzle grows clean as a kin tree, Earthly and alien
+ok 32 - Monkey Puzzle grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 136.556375
+  type: 'test'
+  ...
+# Subtest: Indian Banyan grows clean as a kin tree, Earthly and alien
+ok 33 - Indian Banyan grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 133.681944
+  type: 'test'
+  ...
+# Subtest: Royal Poinciana grows clean as a kin tree, Earthly and alien
+ok 34 - Royal Poinciana grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 154.492648
+  type: 'test'
+  ...
+# Subtest: Bald Cypress grows clean as a kin tree, Earthly and alien
+ok 35 - Bald Cypress grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 259.309383
+  type: 'test'
+  ...
+# Subtest: European Beech grows clean as a kin tree, Earthly and alien
+ok 36 - European Beech grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 150.196779
+  type: 'test'
+  ...
+# Subtest: Italian Stone Pine grows clean as a kin tree, Earthly and alien
+ok 37 - Italian Stone Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 188.263908
+  type: 'test'
+  ...
+# Subtest: Eastern Redbud grows clean as a kin tree, Earthly and alien
+ok 38 - Eastern Redbud grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 133.014347
+  type: 'test'
+  ...
+# Subtest: Joshua Tree grows clean as a kin tree, Earthly and alien
+ok 39 - Joshua Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 154.97939
+  type: 'test'
+  ...
+# Subtest: Red Mangrove grows clean as a kin tree, Earthly and alien
+ok 40 - Red Mangrove grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 138.818043
+  type: 'test'
+  ...
+# Subtest: Bismarck Palm grows clean as a kin tree, Earthly and alien
+ok 41 - Bismarck Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 26.929969
+  type: 'test'
+  ...
+# Subtest: European Larch grows clean as a kin tree, Earthly and alien
+ok 42 - European Larch grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 118.05069
+  type: 'test'
+  ...
+# Subtest: Rainbow Eucalyptus grows clean as a kin tree, Earthly and alien
+ok 43 - Rainbow Eucalyptus grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 73.147657
+  type: 'test'
+  ...
+# Subtest: Quaking Aspen grows clean as a kin tree, Earthly and alien
+ok 44 - Quaking Aspen grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 105.179918
+  type: 'test'
+  ...
+# Subtest: Golden Chain Tree grows clean as a kin tree, Earthly and alien
+ok 45 - Golden Chain Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 81.863725
+  type: 'test'
+  ...
+# Subtest: Kapok grows clean as a kin tree, Earthly and alien
+ok 46 - Kapok grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 137.721486
+  type: 'test'
+  ...
+# Subtest: Norway Spruce grows clean as a kin tree, Earthly and alien
+ok 47 - Norway Spruce grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 130.475238
+  type: 'test'
+  ...
+# Subtest: Douglas Fir grows clean as a kin tree, Earthly and alien
+ok 48 - Douglas Fir grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 203.368708
+  type: 'test'
+  ...
+# Subtest: Black Spruce grows clean as a kin tree, Earthly and alien
+ok 49 - Black Spruce grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 68.020453
+  type: 'test'
+  ...
+# Subtest: Eastern White Pine grows clean as a kin tree, Earthly and alien
+ok 50 - Eastern White Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 112.285178
+  type: 'test'
+  ...
+# Subtest: Japanese Black Pine grows clean as a kin tree, Earthly and alien
+ok 51 - Japanese Black Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 70.485195
+  type: 'test'
+  ...
+# Subtest: Deodar Cedar grows clean as a kin tree, Earthly and alien
+ok 52 - Deodar Cedar grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 152.951552
+  type: 'test'
+  ...
+# Subtest: Canary Island Date Palm grows clean as a kin tree, Earthly and alien
+ok 53 - Canary Island Date Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 72.08562
+  type: 'test'
+  ...
+# Subtest: California Fan Palm grows clean as a kin tree, Earthly and alien
+ok 54 - California Fan Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 81.534627
+  type: 'test'
+  ...
+# Subtest: Cabbage Tree grows clean as a kin tree, Earthly and alien
+ok 55 - Cabbage Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 67.737477
+  type: 'test'
+  ...
+# Subtest: Sugar Maple grows clean as a kin tree, Earthly and alien
+ok 56 - Sugar Maple grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 130.694541
+  type: 'test'
+  ...
+# Subtest: American Sycamore grows clean as a kin tree, Earthly and alien
+ok 57 - American Sycamore grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 93.363183
+  type: 'test'
+  ...
+# Subtest: Northern Red Oak grows clean as a kin tree, Earthly and alien
+ok 58 - Northern Red Oak grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 89.096536
+  type: 'test'
+  ...
+# Subtest: Sweetgum grows clean as a kin tree, Earthly and alien
+ok 59 - Sweetgum grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 79.672789
+  type: 'test'
+  ...
+# Subtest: European Hornbeam grows clean as a kin tree, Earthly and alien
+ok 60 - European Hornbeam grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 104.450587
+  type: 'test'
+  ...
+# Subtest: Southern Magnolia grows clean as a kin tree, Earthly and alien
+ok 61 - Southern Magnolia grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 91.513377
+  type: 'test'
+  ...
+# Subtest: Golden Trumpet Tree grows clean as a kin tree, Earthly and alien
+ok 62 - Golden Trumpet Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 87.916248
+  type: 'test'
+  ...
+# Subtest: Silk Floss Tree grows clean as a kin tree, Earthly and alien
+ok 63 - Silk Floss Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 165.034631
+  type: 'test'
+  ...
+# Subtest: Cork Oak grows clean as a kin tree, Earthly and alien
+ok 64 - Cork Oak grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 122.382305
+  type: 'test'
+  ...
+# Subtest: Marula grows clean as a kin tree, Earthly and alien
+ok 65 - Marula grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 78.411478
+  type: 'test'
+  ...
+# Subtest: Moreton Bay Fig grows clean as a kin tree, Earthly and alien
+ok 66 - Moreton Bay Fig grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 139.823802
+  type: 'test'
+  ...
+# Subtest: Pōhutukawa grows clean as a kin tree, Earthly and alien
+ok 67 - Pōhutukawa grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 79.292439
+  type: 'test'
+  ...
+# Subtest: Norfolk Island Pine grows clean as a kin tree, Earthly and alien
+ok 68 - Norfolk Island Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 98.690552
+  type: 'test'
+  ...
+# Subtest: Grandidier’s Baobab grows clean as a kin tree, Earthly and alien
+ok 69 - Grandidier’s Baobab grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 82.523651
+  type: 'test'
+  ...
+# Subtest: Himalayan Birch grows clean as a kin tree, Earthly and alien
+ok 70 - Himalayan Birch grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 212.948904
+  type: 'test'
+  ...
+# Subtest: Blue Palo Verde grows clean as a kin tree, Earthly and alien
+ok 71 - Blue Palo Verde grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 193.394898
+  type: 'test'
+  ...
+# Subtest: Paraná Pine grows clean as a kin tree, Earthly and alien
+ok 72 - Paraná Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 60.898741
+  type: 'test'
+  ...
+# Subtest: Persian Silk Tree grows clean as a kin tree, Earthly and alien
+ok 73 - Persian Silk Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 115.560706
+  type: 'test'
+  ...
+# Subtest: Windmill Palm grows clean as a kin tree, Earthly and alien
+ok 74 - Windmill Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 36.569987
+  type: 'test'
+  ...
+# Subtest: Fever Tree grows clean as a kin tree, Earthly and alien
+ok 75 - Fever Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 123.667018
+  type: 'test'
+  ...
+# Subtest: American Tulip Tree grows clean as a kin tree, Earthly and alien
+ok 76 - American Tulip Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 85.186428
+  type: 'test'
+  ...
+# Subtest: Cuban Royal Palm grows clean as a kin tree, Earthly and alien
+ok 77 - Cuban Royal Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 39.984915
+  type: 'test'
+  ...
+# Subtest: Tamarack grows clean as a kin tree, Earthly and alien
+ok 78 - Tamarack grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 103.517738
+  type: 'test'
+  ...
+# Subtest: Golden Wattle grows clean as a kin tree, Earthly and alien
+ok 79 - Golden Wattle grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 150.936843
+  type: 'test'
+  ...
+# Subtest: Quiver Tree grows clean as a kin tree, Earthly and alien
+ok 80 - Quiver Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 132.02047
+  type: 'test'
+  ...
+# Subtest: Brazil Nut Tree grows clean as a kin tree, Earthly and alien
+ok 81 - Brazil Nut Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 98.12376
+  type: 'test'
+  ...
+# Subtest: Tasmanian Tree Fern grows clean as a kin tree, Earthly and alien
+ok 82 - Tasmanian Tree Fern grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 50.854283
+  type: 'test'
+  ...
+# Subtest: Chilean Firebush grows clean as a kin tree, Earthly and alien
+ok 83 - Chilean Firebush grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 79.314039
+  type: 'test'
+  ...
+# Subtest: Doum Palm grows clean as a kin tree, Earthly and alien
+ok 84 - Doum Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 70.30241
+  type: 'test'
+  ...
+# Subtest: Snow Gum grows clean as a kin tree, Earthly and alien
+ok 85 - Snow Gum grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 125.177935
+  type: 'test'
+  ...
+# Subtest: Siberian Fir grows clean as a kin tree, Earthly and alien
+ok 86 - Siberian Fir grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 220.542708
+  type: 'test'
+  ...
+# Subtest: Guanacaste grows clean as a kin tree, Earthly and alien
+ok 87 - Guanacaste grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 124.176432
+  type: 'test'
+  ...
+# Subtest: Açaí Palm grows clean as a kin tree, Earthly and alien
+ok 88 - Açaí Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 61.485387
+  type: 'test'
+  ...
+# Subtest: Desert Ironwood grows clean as a kin tree, Earthly and alien
+ok 89 - Desert Ironwood grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 144.533381
+  type: 'test'
+  ...
+# Subtest: Kauri grows clean as a kin tree, Earthly and alien
+ok 90 - Kauri grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 128.444733
+  type: 'test'
+  ...
+# Subtest: Lenga Beech grows clean as a kin tree, Earthly and alien
+ok 91 - Lenga Beech grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 81.392917
+  type: 'test'
+  ...
+# Subtest: Loop-root Mangrove grows clean as a kin tree, Earthly and alien
+ok 92 - Loop-root Mangrove grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 93.646094
+  type: 'test'
+  ...
+# Subtest: Date Palm grows clean as a kin tree, Earthly and alien
+ok 93 - Date Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 53.134453
+  type: 'test'
+  ...
+# Subtest: Jack Pine grows clean as a kin tree, Earthly and alien
+ok 94 - Jack Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 73.735181
+  type: 'test'
+  ...
+# Subtest: Black Alder grows clean as a kin tree, Earthly and alien
+ok 95 - Black Alder grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 78.923327
+  type: 'test'
+  ...
+# Subtest: Tualang grows clean as a kin tree, Earthly and alien
+ok 96 - Tualang grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 90.85483
+  type: 'test'
+  ...
+# Subtest: Great Basin Bristlecone Pine grows clean as a kin tree, Earthly and alien
+ok 97 - Great Basin Bristlecone Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 81.725893
+  type: 'test'
+  ...
+# Subtest: Swiss Stone Pine grows clean as a kin tree, Earthly and alien
+ok 98 - Swiss Stone Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 224.368097
+  type: 'test'
+  ...
+# Subtest: Himalayan Rhododendron grows clean as a kin tree, Earthly and alien
+ok 99 - Himalayan Rhododendron grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 80.622179
+  type: 'test'
+  ...
+# Subtest: Mountain Birch grows clean as a kin tree, Earthly and alien
+ok 100 - Mountain Birch grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 73.47358
+  type: 'test'
+  ...
+# Subtest: Andean Polylepis grows clean as a kin tree, Earthly and alien
+ok 101 - Andean Polylepis grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 111.568459
+  type: 'test'
+  ...
+# Subtest: Silver Tree Fern grows clean as a kin tree, Earthly and alien
+ok 102 - Silver Tree Fern grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 104.847528
+  type: 'test'
+  ...
+# Subtest: Chilean Wine Palm grows clean as a kin tree, Earthly and alien
+ok 103 - Chilean Wine Palm grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 113.110238
+  type: 'test'
+  ...
+# Subtest: Traveller’s Tree grows clean as a kin tree, Earthly and alien
+ok 104 - Traveller’s Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 15.79461
+  type: 'test'
+  ...
+# Subtest: Sea Grape grows clean as a kin tree, Earthly and alien
+ok 105 - Sea Grape grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 76.43312
+  type: 'test'
+  ...
+# Subtest: Argan Tree grows clean as a kin tree, Earthly and alien
+ok 106 - Argan Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 96.2095
+  type: 'test'
+  ...
+# Subtest: Sweet Orange grows clean as a kin tree, Earthly and alien
+ok 107 - Sweet Orange grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 163.006171
+  type: 'test'
+  ...
+# Subtest: Apple Tree grows clean as a kin tree, Earthly and alien
+ok 108 - Apple Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 168.044742
+  type: 'test'
+  ...
+# Subtest: Ghaf Tree grows clean as a kin tree, Earthly and alien
+ok 109 - Ghaf Tree grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 80.397837
+  type: 'test'
+  ...
+# Subtest: Mexican Weeping Pine grows clean as a kin tree, Earthly and alien
+ok 110 - Mexican Weeping Pine grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 103.036784
+  type: 'test'
+  ...
+# Subtest: Monterey Cypress grows clean as a kin tree, Earthly and alien
+ok 111 - Monterey Cypress grows clean as a kin tree, Earthly and alien
+  ---
+  duration_ms: 72.74413
+  type: 'test'
+  ...
+# Subtest: every leaf type grows in every alien version, finite and closed to the eye
+ok 112 - every leaf type grows in every alien version, finite and closed to the eye
+  ---
+  duration_ms: 21.086667
+  type: 'test'
+  ...
+# Subtest: a kin tree moves in the wind, closes for winter and comes back
+ok 113 - a kin tree moves in the wind, closes for winter and comes back
+  ---
+  duration_ms: 205.708062
+  type: 'test'
+  ...
+# Subtest: seeds of one family differ, and the alien dial changes the plant
+ok 114 - seeds of one family differ, and the alien dial changes the plant
+  ---
+  duration_ms: 659.896349
+  type: 'test'
+  ...
+# Subtest: the new genes leave other families as they were
+ok 115 - the new genes leave other families as they were
+  ---
+  duration_ms: 0.517722
+  type: 'test'
+  ...
+# Subtest: a thin film is black at nothing thick and shifts colour with the angle; each thickness has its own
+ok 116 - a thin film is black at nothing thick and shifts colour with the angle; each thickness has its own
+  ---
+  duration_ms: 1.636876
+  type: 'test'
+  ...
+# Subtest: molten light flickers and crawls down in bands, and keeps coming back to its mean
+ok 117 - molten light flickers and crawls down in bands, and keeps coming back to its mean
+  ---
+  duration_ms: 2.547407
+  type: 'test'
+  ...
+# Subtest: frost grains glint only when lined up, and more at a slant than face on
+ok 118 - frost grains glint only when lined up, and more at a slant than face on
+  ---
+  duration_ms: 200.591944
+  type: 'test'
+  ...
+# Subtest: copies of a field beat out of step, and each comes back on its own beat
+ok 119 - copies of a field beat out of step, and each comes back on its own beat
+  ---
+  duration_ms: 848.704829
+  type: 'test'
+  ...
+# Subtest: molten and frost come from the genome; glass alone gets the bright rim
+ok 120 - molten and frost come from the genome; glass alone gets the bright rim
+  ---
+  duration_ms: 0.402937
+  type: 'test'
+  ...
+# Subtest: the shader builds for plants and fields, reads vary only where a field carries it, and reads the detail once
+ok 121 - the shader builds for plants and fields, reads vary only where a field carries it, and reads the detail once
+  ---
+  duration_ms: 2453.905098
+  type: 'test'
+  ...
+1..121
+# tests 121
+# suites 0
+# pass 121
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16542.679592

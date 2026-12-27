@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: the core is free of three.js
+ok 1 - the core is free of three.js
+  ---
+  duration_ms: 5.393535
+  type: 'test'
+  ...
+# Subtest: sixteen liquids, all numbers in range, and what they do when they meet
+ok 2 - sixteen liquids, all numbers in range, and what they do when they meet
+  ---
+  duration_ms: 0.88221
+  type: 'test'
+  ...
+# Subtest: thicker liquids run slower, in the numbers and down a real plant
+ok 3 - thicker liquids run slower, in the numbers and down a real plant
+  ---
+  duration_ms: 200.743092
+  type: 'test'
+  ...
+# Subtest: the same wound bleeds the same drops, and nothing is made or lost
+ok 4 - the same wound bleeds the same drops, and nothing is made or lost
+  ---
+  duration_ms: 715.790387
+  type: 'test'
+  ...
+# Subtest: a wound slows, closes and heals; puddles can be asked about and burnt
+ok 5 - a wound slows, closes and heals; puddles can be asked about and burnt
+  ---
+  duration_ms: 166.425279
+  type: 'test'
+  ...
+# Subtest: every family bleeds something that suits it, always the same
+ok 6 - every family bleeds something that suits it, always the same
+  ---
+  duration_ms: 272.386616
+  type: 'test'
+  ...
+# Subtest: cuts other teams leave become wounds
+ok 7 - cuts other teams leave become wounds
+  ---
+  duration_ms: 0.458591
+  type: 'test'
+  ...
+# Subtest: a sawn trunk bleeds from its widest ends
+ok 8 - a sawn trunk bleeds from its widest ends
+  ---
+  duration_ms: 917.76698
+  type: 'test'
+  ...
+# Subtest: three.js: draws every liquid with sound numbers, and touches nothing until something bleeds
+ok 9 - three.js: draws every liquid with sound numbers, and touches nothing until something bleeds
+  ---
+  duration_ms: 1796.74495
+  type: 'test'
+  ...
+# Subtest: buildRig produces valid normalized bone hierarchies for both limbed and non-limbed families
+ok 10 - buildRig produces valid normalized bone hierarchies for both limbed and non-limbed families
+  ---
+  duration_ms: 882.54468
+  type: 'test'
+  ...
+# Subtest: unwrapUVs and bakePBR generate valid non-NaN UVs and PNG textures
+ok 11 - unwrapUVs and bakePBR generate valid non-NaN UVs and PNG textures
+  ---
+  duration_ms: 199.741312
+  type: 'test'
+  ...
+# Subtest: buildColliders extracts valid trunk and branch capsules
+ok 12 - buildColliders extracts valid trunk and branch capsules
+  ---
+  duration_ms: 133.597904
+  type: 'test'
+  ...
+# Subtest: exportGLB and exportGLTF support skeletal rigs, UV-baked PBR textures and colliders in Node
+ok 13 - exportGLB and exportGLTF support skeletal rigs, UV-baked PBR textures and colliders in Node
+  ---
+  duration_ms: 772.649216
+  type: 'test'
+  ...
+# Subtest: exportFBX, exportOBJ, exportPLY, exportSTL, exportLODBundle and exportEngineKit all produce valid outputs
+ok 14 - exportFBX, exportOBJ, exportPLY, exportSTL, exportLODBundle and exportEngineKit all produce valid outputs
+  ---
+  duration_ms: 977.799907
+  type: 'test'
+  ...
+# Subtest: Three.js runtime createPlantRig, createSkinnedInstances (wind + push) and createRigOverlay work cleanly
+ok 15 - Three.js runtime createPlantRig, createSkinnedInstances (wind + push) and createRigOverlay work cleanly
+  ---
+  duration_ms: 194.8977
+  type: 'test'
+  ...
+# Subtest: local bridge server responds to inspect and export calls and blocks remote origins
+ok 16 - local bridge server responds to inspect and export calls and blocks remote origins
+  ---
+  duration_ms: 362.209867
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4572.624634

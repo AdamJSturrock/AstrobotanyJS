@@ -1,0 +1,3 @@
+test/expansion.test.mjs test/ninja.test.mjs test/twins.test.mjs
+tests exit 0
+exit 0

@@ -1,0 +1,3 @@
+test/earth.test.mjs test/magic.test.mjs test/split.test.mjs
+tests exit 0
+exit 0

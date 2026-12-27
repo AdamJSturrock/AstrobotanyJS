@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: the site build still says which pages it makes
+ok 1 - the site build still says which pages it makes
+  ---
+  duration_ms: 0.616356
+  type: 'test'
+  ...
+# Subtest: every link in the README and docs leads somewhere
+ok 2 - every link in the README and docs leads somewhere
+  ---
+  duration_ms: 19.08595
+  type: 'test'
+  ...
+# Subtest: every doc is in the list of docs and leads back to the README
+ok 3 - every doc is in the list of docs and leads back to the README
+  ---
+  duration_ms: 2.836571
+  type: 'test'
+  ...
+# Subtest: cross and splice give what they gave before breeding was added
+ok 4 - cross and splice give what they gave before breeding was added
+  ---
+  duration_ms: 1857.692528
+  type: 'test'
+  ...
+# Subtest: children of two kinds carry both: one body, the other heads, and colours from each
+ok 5 - children of two kinds carry both: one body, the other heads, and colours from each
+  ---
+  duration_ms: 75.058819
+  type: 'test'
+  ...
+# Subtest: a bred plant keeps its parent body at every distance, whole and in budget
+ok 6 - a bred plant keeps its parent body at every distance, whole and in budget
+  ---
+  duration_ms: 2065.949115
+  type: 'test'
+  ...
+# Subtest: the same lineage, pair and litter are the same children; the next litter is not
+ok 7 - the same lineage, pair and litter are the same children; the next litter is not
+  ---
+  duration_ms: 44.906079
+  type: 'test'
+  ...
+# Subtest: a hidden trait skips a generation and comes back about one time in four
+ok 8 - a hidden trait skips a generation and comes back about one time in four
+  ---
+  duration_ms: 144.67196
+  type: 'test'
+  ...
+# Subtest: matter is half as strong with one parent, whole with two
+ok 9 - matter is half as strong with one parent, whole with two
+  ---
+  duration_ms: 16.418595
+  type: 'test'
+  ...
+# Subtest: grandparent kinds return pure from two hybrids
+ok 10 - grandparent kinds return pure from two hybrids
+  ---
+  duration_ms: 53.74395
+  type: 'test'
+  ...
+# Subtest: kinship is counted and close kin are refused
+ok 11 - kinship is counted and close kin are refused
+  ---
+  duration_ms: 23.180192
+  type: 'test'
+  ...
+# Subtest: rarity is measured, repeatable, and hidden pairs earn the high tiers
+ok 12 - rarity is measured, repeatable, and hidden pairs earn the high tiers
+  ---
+  duration_ms: 65.677788
+  type: 'test'
+  ...
+# Subtest: it saves small, loads to the same tree, and a server catches a forged child
+ok 13 - it saves small, loads to the same tree, and a server catches a forged child
+  ---
+  duration_ms: 286.697691
+  type: 'test'
+  ...
+# Subtest: pruning forgets seedlings but not ancestors, and the book remembers
+ok 14 - pruning forgets seedlings but not ancestors, and the book remembers
+  ---
+  duration_ms: 14.814232
+  type: 'test'
+  ...
+# Subtest: named and grammar plants are turned away with a reason; every trait can be put on
+ok 15 - named and grammar plants are turned away with a reason; every trait can be put on
+  ---
+  duration_ms: 7.082725
+  type: 'test'
+  ...
+# Subtest: every spice is registered late, tagged, named, and says what it releases
+ok 16 - every spice is registered late, tagged, named, and says what it releases
+  ---
+  duration_ms: 5.699973
+  type: 'test'
+  ...
+# Subtest: sound geometry and sensible weight, near and far, and the same outline
+ok 17 - sound geometry and sensible weight, near and far, and the same outline
+  ---
+  duration_ms: 8451.629568
+  type: 'test'
+  ...
+# Subtest: one piece, and the same plant every time
+ok 18 - one piece, and the same plant every time
+  ---
+  duration_ms: 9582.618189
+  type: 'test'
+  ...
+# Subtest: each has leaf, flower or fruit to find, carries light, sways and stays rooted
+ok 19 - each has leaf, flower or fruit to find, carries light, sways and stays rooted
+  ---
+  duration_ms: 1560.510877
+  type: 'test'
+  ...
+# Subtest: every dial a family brings changes the plant
+ok 20 - every dial a family brings changes the plant
+  ---
+  duration_ms: 3375.770717
+  type: 'test'
+  ...
+# Subtest: sawn through at 0.4 they stay whole and above ground, and no family key is undefined
+ok 21 - sawn through at 0.4 they stay whole and above ground, and no family key is undefined
+  ---
+  duration_ms: 58969.796085
+  type: 'test'
+  ...
+# Subtest: a cook finds them by name
+ok 22 - a cook finds them by name
+  ---
+  duration_ms: 127.037276
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 82569.078623

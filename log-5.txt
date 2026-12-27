@@ -1,0 +1,3 @@
+test/colliders-forest.test.mjs test/holes.test.mjs test/seasons.test.mjs
+tests exit 0
+exit 0

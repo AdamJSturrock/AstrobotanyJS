@@ -1,0 +1,114 @@
+TAP version 13
+# Subtest: the index finds what a search of every capsule finds
+ok 1 - the index finds what a search of every capsule finds
+  ---
+  duration_ms: 673.098842
+  type: 'test'
+  ...
+# Subtest: answers reuse the array they are given
+ok 2 - answers reuse the array they are given
+  ---
+  duration_ms: 49.771814
+  type: 'test'
+  ...
+# Subtest: a walker is pushed out of a trunk and stays on its level
+ok 3 - a walker is pushed out of a trunk and stays on its level
+  ---
+  duration_ms: 0.750173
+  type: 'test'
+  ...
+# Subtest: a scene gives the same index as its matrices, instancing and parents respected
+ok 4 - a scene gives the same index as its matrices, instancing and parents respected
+  ---
+  duration_ms: 146.624752
+  type: 'test'
+  ...
+# Subtest: an endless field answers from its numbers alone
+ok 5 - an endless field answers from its numbers alone
+  ---
+  duration_ms: 636.100303
+  type: 'test'
+  ...
+# Subtest: 10,000 plants are quick to ask
+ok 6 - 10,000 plants are quick to ask
+  ---
+  duration_ms: 135.540809
+  type: 'test'
+  ...
+# Subtest: bad questions are refused
+ok 7 - bad questions are refused
+  ---
+  duration_ms: 0.692341
+  type: 'test'
+  ...
+# Subtest: gravitywell hole anchor and stalk tip move together over a beat (within 0.5% of height)
+ok 8 - gravitywell hole anchor and stalk tip move together over a beat (within 0.5% of height)
+  ---
+  duration_ms: 1774.356399
+  type: 'test'
+  ...
+# Subtest: hole radius scales with head during beat, throb, season, age and touch
+ok 9 - hole radius scales with head during beat, throb, season, age and touch
+  ---
+  duration_ms: 29.435534
+  type: 'test'
+  ...
+# Subtest: hole posing matches src/motion.js across touch, water surge, live touch and rootless wandering
+ok 10 - hole posing matches src/motion.js across touch, water surge, live touch and rootless wandering
+  ---
+  duration_ms: 106.318274
+  type: 'test'
+  ...
+# Subtest: createField copies each follow their own instance matrix, wind phase and local touch
+ok 11 - createField copies each follow their own instance matrix, wind phase and local touch
+  ---
+  duration_ms: 13.865985
+  type: 'test'
+  ...
+# Subtest: all singularity families, stock singularity tips and sprouted pods stay anchored over a beat
+ok 12 - all singularity families, stock singularity tips and sprouted pods stay anchored over a beat
+  ---
+  duration_ms: 1194.501662
+  type: 'test'
+  ...
+# Subtest: src/three/lens.js drives holes on the CPU from src/motion.js and world/clock
+ok 13 - src/three/lens.js drives holes on the CPU from src/motion.js and world/clock
+  ---
+  duration_ms: 0.510994
+  type: 'test'
+  ...
+# Subtest: 60 random plants at all four seasons (Flush, Bloom, Spore, Dormant): nothing floats and every position is finite
+not ok 14 - 60 random plants at all four seasons (Flush, Bloom, Spore, Dormant): nothing floats and every position is finite # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 11121.515717
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/seasons.test.mjs:58:1'
+  failureType: 'testCodeFailure'
+  error: 'linkwreath seed=1271 season=0 floats 1 pieces (base 0)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/seasons.test.mjs:71:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: seasons drive leaves, flowers, fruit, spores, palette colour turns and night-bloomers
+ok 15 - seasons drive leaves, flowers, fruit, spores, palette colour turns and night-bloomers
+  ---
+  duration_ms: 465.200495
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 1
+# duration_ms 12180.050697

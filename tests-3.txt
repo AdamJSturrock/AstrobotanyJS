@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: a card plant keeps to its triangles and stands where the plant stands
+ok 1 - a card plant keeps to its triangles and stands where the plant stands
+  ---
+  duration_ms: 5864.634823
+  type: 'test'
+  ...
+# Subtest: the same plant gives the same cards, and the plant itself is not touched
+ok 2 - the same plant gives the same cards, and the plant itself is not touched
+  ---
+  duration_ms: 527.521666
+  type: 'test'
+  ...
+# Subtest: cards look like the plant from every side
+ok 3 - cards look like the plant from every side
+  ---
+  duration_ms: 1224.622726
+  type: 'test'
+  ...
+# Subtest: the atlas: full copies down to one pixel, colour under the holes, stems without holes
+ok 4 - the atlas: full copies down to one pixel, colour under the holes, stems without holes
+  ---
+  duration_ms: 297.022141
+  type: 'test'
+  ...
+# Subtest: cards move with the plant: the same wind near every corner, and none is torn
+ok 5 - cards move with the plant: the same wind near every corner, and none is torn
+  ---
+  duration_ms: 243.102145
+  type: 'test'
+  ...
+# Subtest: a sprout of a card plant is small, a grown one is itself
+ok 6 - a sprout of a card plant is small, a grown one is itself
+  ---
+  duration_ms: 281.718994
+  type: 'test'
+  ...
+# Subtest: one card may hold a whole branch
+ok 7 - one card may hold a whole branch
+  ---
+  duration_ms: 531.447434
+  type: 'test'
+  ...
+# Subtest: what cannot stand as cards says why, and bad options are refused
+ok 8 - what cannot stand as cards says why, and bad options are refused
+  ---
+  duration_ms: 11.337908
+  type: 'test'
+  ...
+# Subtest: GLB: one alpha-tested material with its pictures inside
+ok 9 - GLB: one alpha-tested material with its pictures inside
+  ---
+  duration_ms: 816.869637
+  type: 'test'
+  ...
+# Subtest: GLB: cards on bones and as a loop, and in the LOD bundle
+ok 10 - GLB: cards on bones and as a loop, and in the LOD bundle
+  ---
+  duration_ms: 836.415246
+  type: 'test'
+  ...
+# Subtest: createLOD: cards stand between the meshes and the flat picture
+ok 11 - createLOD: cards stand between the meshes and the flat picture
+  ---
+  duration_ms: 296.170342
+  type: 'test'
+  ...
+# Subtest: grove: thin tissue faces both ways, the swing bound holds, and both ways of drawing plant the same copies
+ok 12 - grove: thin tissue faces both ways, the swing bound holds, and both ways of drawing plant the same copies
+  ---
+  duration_ms: 2820.840775
+  type: 'test'
+  ...
+# Subtest: plants without a recorded skeleton get a true branching one
+ok 13 - plants without a recorded skeleton get a true branching one
+  ---
+  duration_ms: 1451.802574
+  type: 'test'
+  ...
+# Subtest: the Wind clip carries the skin where pose() has it, limb by limb, and closes
+ok 14 - the Wind clip carries the skin where pose() has it, limb by limb, and closes
+  ---
+  duration_ms: 2590.077126
+  type: 'test'
+  ...
+# Subtest: a plant with no limbs still takes the spine, and litter stays on the ground
+ok 15 - a plant with no limbs still takes the spine, and litter stays on the ground
+  ---
+  duration_ms: 245.682218
+  type: 'test'
+  ...
+# Subtest: rigged GLB and FBX of a plant without a recorded skeleton load in three.js
+ok 16 - rigged GLB and FBX of a plant without a recorded skeleton load in three.js
+  ---
+  duration_ms: 861.836217
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11552.284317

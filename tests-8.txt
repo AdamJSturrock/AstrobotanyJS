@@ -1,0 +1,216 @@
+TAP version 13
+# Subtest: all dials2 genes are registered in group skin with safe defaults
+ok 1 - all dials2 genes are registered in group skin with safe defaults
+  ---
+  duration_ms: 6.766301
+  type: 'test'
+  ...
+# Subtest: turing Gray-Scott produces distinct, high-contrast patterns across (turingForm, turingScale) cheaply
+ok 2 - turing Gray-Scott produces distinct, high-contrast patterns across (turingForm, turingScale) cheaply
+  ---
+  duration_ms: 719.824342
+  type: 'test'
+  ...
+# Subtest: turing skin paints ink and glow cleanly on any covering without altering geometry
+ok 3 - turing skin paints ink and glow cleanly on any covering without altering geometry
+  ---
+  duration_ms: 5617.743064
+  type: 'test'
+  ...
+# Subtest: x-ray skin progresses cleanly from opaque through wax and smoked glass to ghost skin
+ok 4 - x-ray skin progresses cleanly from opaque through wax and smoked glass to ghost skin
+  ---
+  duration_ms: 22480.535811
+  type: 'test'
+  ...
+# Subtest: x-ray WebGPU shader guards pow and division against zero and builds cleanly when three is present
+ok 5 - x-ray WebGPU shader guards pow and division against zero and builds cleanly when three is present
+  ---
+  duration_ms: 828.825605
+  type: 'test'
+  ...
+# Subtest: phyllotaxis angle controls branch and spiral divergence accurately
+ok 6 - phyllotaxis angle controls branch and spiral divergence accurately
+  ---
+  duration_ms: 6.264332
+  type: 'test'
+  ...
+# Subtest: phyllotaxis angle transforms silhouettes across forms, covers, organs, growths and roots without floating or slipping
+not ok 7 - phyllotaxis angle transforms silhouettes across forms, covers, organs, growths and roots without floating or slipping # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 6773.708584
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:156:1'
+  failureType: 'testCodeFailure'
+  error: 'netwood/def seed 101 phyllo=90: floating pieces 0 -> 2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:178:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: all three dials2 features compose cleanly together
+not ok 8 - all three dials2 features compose cleanly together # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 4487.31724
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:188:1'
+  failureType: 'testCodeFailure'
+  error: 'netwood/def/def: floating pieces 0 -> 1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:204:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the solid: a point goes to its spoke and back, bent or not
+ok 9 - the solid: a point goes to its spoke and back, bent or not
+  ---
+  duration_ms: 81.175955
+  type: 'test'
+  ...
+# Subtest: one knife stroke: both sides share every point and colour of the cut, and their skins close up again
+ok 10 - one knife stroke: both sides share every point and colour of the cut, and their skins close up again
+  ---
+  duration_ms: 1702.130158
+  type: 'test'
+  ...
+# Subtest: chambers are real: walls lie on the hollow, below the cut, face into it, and only where a cut opened them
+ok 11 - chambers are real: walls lie on the hollow, below the cut, face into it, and only where a cut opened them
+  ---
+  duration_ms: 825.352157
+  type: 'test'
+  ...
+# Subtest: every seed goes to exactly one side of a cut
+ok 12 - every seed goes to exactly one side of a cut
+  ---
+  duration_ms: 146.540696
+  type: 'test'
+  ...
+# Subtest: 24 kinds, on their own shelf, tagged, late, each with a story, its own skins and insides
+ok 13 - 24 kinds, on their own shelf, tagged, late, each with a story, its own skins and insides
+  ---
+  duration_ms: 0.741882
+  type: 'test'
+  ...
+# Subtest: sound geometry for every kind and every way to serve it
+ok 14 - sound geometry for every kind and every way to serve it
+  ---
+  duration_ms: 13451.121937
+  type: 'test'
+  ...
+# Subtest: any skin with any flesh
+ok 15 - any skin with any flesh
+  ---
+  duration_ms: 4105.696713
+  type: 'test'
+  ...
+# Subtest: hero detail stays under 200,000 triangles, and the same fruit grows twice
+ok 16 - hero detail stays under 200,000 triangles, and the same fruit grows twice
+  ---
+  duration_ms: 6361.060537
+  type: 'test'
+  ...
+# Subtest: every dial changes the fruit
+ok 17 - every dial changes the fruit
+  ---
+  duration_ms: 4666.964452
+  type: 'test'
+  ...
+# Subtest: it swells from the ground, glows, keeps its size through the year, and its arms move
+ok 18 - it swells from the ground, glows, keeps its size through the year, and its arms move
+  ---
+  duration_ms: 250.606237
+  type: 'test'
+  ...
+# Subtest: sliceFruit: pieces for any planes, in place, with what a splash needs
+ok 19 - sliceFruit: pieces for any planes, in place, with what a splash needs
+  ---
+  duration_ms: 602.460046
+  type: 'test'
+  ...
+# Subtest: hybrids and the life stages take a larder parent
+ok 20 - hybrids and the life stages take a larder parent
+  ---
+  duration_ms: 1911.114371
+  type: 'test'
+  ...
+# Subtest: bare seeds and worlds still give the plants they gave before
+ok 21 - bare seeds and worlds still give the plants they gave before
+  ---
+  duration_ms: 120.442088
+  type: 'test'
+  ...
+# Subtest: the build holds every file the mod needs and lists every family
+ok 22 - the build holds every file the mod needs and lists every family
+  ---
+  duration_ms: 2039.413603
+  type: 'test'
+  ...
+# Subtest: any number of new families, in new habitats, joins the list by itself
+ok 23 - any number of new families, in new habitats, joins the list by itself
+  ---
+  duration_ms: 825.81575
+  type: 'test'
+  ...
+# Subtest: open, search, place, change, save, load again: the same garden
+ok 24 - open, search, place, change, save, load again: the same garden
+  ---
+  duration_ms: 17558.462727
+  type: 'test'
+  ...
+# Subtest: a player who does not build cannot save; a phone gets the light meshes
+ok 25 - a player who does not build cannot save; a phone gets the light meshes
+  ---
+  duration_ms: 1257.690003
+  type: 'test'
+  ...
+# Subtest: the mesh is the library's own, vertex for vertex
+ok 26 - the mesh is the library's own, vertex for vertex
+  ---
+  duration_ms: 2854.972427
+  type: 'test'
+  ...
+# Subtest: every level of a sample of families is finite, and lighter with distance
+ok 27 - every level of a sample of families is finite, and lighter with distance
+  ---
+  duration_ms: 12965.375627
+  type: 'test'
+  ...
+# Subtest: trunks stop bodies: posts stand in the trunk, turned and sized with the plant
+ok 28 - trunks stop bodies: posts stand in the trunk, turned and sized with the plant
+  ---
+  duration_ms: 1802.799077
+  type: 'test'
+  ...
+# Subtest: the shader compiles, and moves plants as src/motion.js does
+ok 29 - the shader compiles, and moves plants as src/motion.js does # SKIP no Chrome with WebGPU here
+  ---
+  duration_ms: 0.607414
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 2
+# duration_ms 41830.990086

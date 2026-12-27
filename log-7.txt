@@ -1,0 +1,3 @@
+test/describe.test.mjs test/kin.test.mjs test/shade.test.mjs
+tests exit 0
+exit 0

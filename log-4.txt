@@ -1,0 +1,3 @@
+test/climb.test.mjs test/grow.test.mjs test/saw.test.mjs
+tests exit 0
+exit 0

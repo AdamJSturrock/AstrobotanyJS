@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: a ladder has five levels, each lighter than the one before, all clean
+ok 1 - a ladder has five levels, each lighter than the one before, all clean
+  ---
+  duration_ms: 1312.36316
+  type: 'test'
+  ...
+# Subtest: far levels stand where the plant does and keep its size
+ok 2 - far levels stand where the plant does and keep its size
+  ---
+  duration_ms: 287.160519
+  type: 'test'
+  ...
+# Subtest: a hull keeps the light of a plant that glows
+ok 3 - a hull keeps the light of a plant that glows
+  ---
+  duration_ms: 144.225853
+  type: 'test'
+  ...
+# Subtest: the same genome bakes the same ladder
+ok 4 - the same genome bakes the same ladder
+  ---
+  duration_ms: 1248.715151
+  type: 'test'
+  ...
+# Subtest: plants that wander get room, rooted ones none
+ok 5 - plants that wander get room, rooted ones none
+  ---
+  duration_ms: 81.445659
+  type: 'test'
+  ...
+# Subtest: a field builds its draws and places plants as the shaders do
+ok 6 - a field builds its draws and places plants as the shaders do
+  ---
+  duration_ms: 980.71592
+  type: 'test'
+  ...
+# Subtest: the five families are registered, tagged, live in water and say where they came from
+ok 7 - the five families are registered, tagged, live in water and say where they came from
+  ---
+  duration_ms: 1.456611
+  type: 'test'
+  ...
+# Subtest: sound geometry, sensible weight and the same outline at every level of detail
+ok 8 - sound geometry, sensible weight and the same outline at every level of detail
+  ---
+  duration_ms: 6840.027349
+  type: 'test'
+  ...
+# Subtest: one piece, and the same plant every time
+ok 9 - one piece, and the same plant every time
+  ---
+  duration_ms: 3416.879695
+  type: 'test'
+  ...
+# Subtest: every dial a family brings changes the plant
+ok 10 - every dial a family brings changes the plant
+  ---
+  duration_ms: 998.321679
+  type: 'test'
+  ...
+# Subtest: they sway, carry light, grow from the ground and stay rooted
+ok 11 - they sway, carry light, grow from the ground and stay rooted
+  ---
+  duration_ms: 418.725373
+  type: 'test'
+  ...
+# Subtest: bare seeds and worlds still give the plants they gave before these families came
+ok 12 - bare seeds and worlds still give the plants they gave before these families came
+  ---
+  duration_ms: 6.911211
+  type: 'test'
+  ...
+# Subtest: Beer-Lambert absorption curve drops red first, then green, with distance and depth
+ok 13 - Beer-Lambert absorption curve drops red first, then green, with distance and depth
+  ---
+  duration_ms: 1.6497
+  type: 'test'
+  ...
+# Subtest: depth tint shifts smoothly from shallow turquoise through open cerulean to deep blue
+ok 14 - depth tint shifts smoothly from shallow turquoise through open cerulean to deep blue
+  ---
+  duration_ms: 0.650439
+  type: 'test'
+  ...
+# Subtest: radiative transfer preserves near colours, cools reds first, and merges into directional backdrop
+ok 15 - radiative transfer preserves near colours, cools reds first, and merges into directional backdrop
+  ---
+  duration_ms: 0.30919
+  type: 'test'
+  ...
+# Subtest: Snell window matches water-to-air critical angle and refracts sunlight towards zenith
+ok 16 - Snell window matches water-to-air critical angle and refracts sunlight towards zenith
+  ---
+  duration_ms: 0.254793
+  type: 'test'
+  ...
+# Subtest: no underwater animation flashes faster than once a second and ripple map tiles cleanly
+ok 17 - no underwater animation flashes faster than once a second and ripple map tiles cleanly
+  ---
+  duration_ms: 60.087874
+  type: 'test'
+  ...
+# Subtest: underwater shaders compile to WGSL and add zero vertex outputs to plant materials
+ok 18 - underwater shaders compile to WGSL and add zero vertex outputs to plant materials
+  ---
+  duration_ms: 2863.915806
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12290.993249

@@ -1,0 +1,259 @@
+TAP version 13
+# Subtest: pure family registry stays pure while virtual engine families resolve
+ok 1 - pure family registry stays pure while virtual engine families resolve
+  ---
+  duration_ms: 1.289686
+  type: 'test'
+  ...
+# Subtest: every pure family exposes a normalised 6-slot recipe
+ok 2 - every pure family exposes a normalised 6-slot recipe
+  ---
+  duration_ms: 298.573508
+  type: 'test'
+  ...
+# Subtest: chimera compiler splices 300 random pairs cleanly with no errors, floating or budget overruns
+ok 3 - chimera compiler splices 300 random pairs cleanly with no errors, floating or budget overruns
+  ---
+  duration_ms: 59889.919182
+  type: 'test'
+  ...
+# Subtest: chimeras stay under 120k triangles at full detail, are deterministic and survive JSON
+ok 4 - chimeras stay under 120k triangles at full detail, are deterministic and survive JSON
+  ---
+  duration_ms: 3331.48726
+  type: 'test'
+  ...
+# Subtest: body-plan grammar covers all productions, grows clean and survives JSON
+ok 5 - body-plan grammar covers all productions, grows clean and survives JSON
+  ---
+  duration_ms: 10383.573872
+  type: 'test'
+  ...
+# Subtest: name algebra has 40+ morphemes and every named species builds what it says
+ok 6 - name algebra has 40+ morphemes and every named species builds what it says
+  ---
+  duration_ms: 941.984115
+  type: 'test'
+  ...
+# Subtest: vary and evolve work cleanly on chimeras, grammar plants and named species
+ok 7 - vary and evolve work cleanly on chimeras, grammar plants and named species
+  ---
+  duration_ms: 1967.699967
+  type: 'test'
+  ...
+# Subtest: a plain plant is untouched by the matter pass
+ok 8 - a plain plant is untouched by the matter pass
+  ---
+  duration_ms: 3.843712
+  type: 'test'
+  ...
+# Subtest: every dial grows clean, under 15% more triangles at full detail and nearly none at 0.2
+ok 9 - every dial grows clean, under 15% more triangles at full detail and nearly none at 0.2
+  ---
+  duration_ms: 12595.87941
+  type: 'test'
+  ...
+# Subtest: matter rides with what it grows on: moves with it, never comes loose, and comes back to rest
+ok 10 - matter rides with what it grows on: moves with it, never comes loose, and comes back to rest
+  ---
+  duration_ms: 17850.373426
+  type: 'test'
+  ...
+# Subtest: each planet makes its plants of its own matter
+ok 11 - each planet makes its plants of its own matter
+  ---
+  duration_ms: 181.92809
+  type: 'test'
+  ...
+# Subtest: random species draw matter as they draw touch: a few of them, mostly mildly
+ok 12 - random species draw matter as they draw touch: a few of them, mostly mildly
+  ---
+  duration_ms: 199.047293
+  type: 'test'
+  ...
+# Subtest: 200 stacked genomes across all families and hybrids stay finite, joined, within 1.5x budget, and under 2s
+not ok 13 - 200 stacked genomes across all families and hybrids stay finite, joined, within 1.5x budget, and under 2s # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 142755.975584
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/stacking.test.mjs:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    12 stacking failure(s):
+    #11 [basic:orbcluster] seed=4407 detail=0.35 groups=[matter,singularity,colonies,nesting,skins]: 1 floating piece(s) (0.2% of verts, lowest=0.264H)
+    
+    1 !== 0
+    
+    #32 [basic:fossilslab] seed=5184 detail=0.35 groups=[fruit,colonies,skins,singularity,lifeStage]: 2 floating piece(s) (0.2% of verts, lowest=0.424H)
+    
+    2 !== 0
+    
+    #34 [basic:vegcarrot] seed=5258 detail=0.35 groups=[angularity,singularity,lifeStage,nesting]: 1 floating piece(s) (31.4% of verts, lowest=0.020H)
+    
+    1 !== 0
+    
+    #46 [basic:mazenut] seed=5702 detail=0.35 groups=[lifeStage,colonies,matter,nesting]: 6 floating piece(s) (0.3% of verts, lowest=0.328H)
+    
+    6 !== 0
+    
+    #48 [basic:herbbasil] seed=5776 detail=0.35 groups=[nesting,matter,armour]: 3 floating piece(s) (7.6% of verts, lowest=0.133H)
+    
+    3 !== 0
+    
+    #59 [basic:mirrorbloom] seed=6183 detail=0.35 groups=[colonies,singularity,matter,touch,nesting]: 4 floating piece(s) (0.8% of verts, lowest=0.524H)
+    
+    4 !== 0
+    
+    #67 [basic:starbriar] seed=6479 detail=0.35 groups=[skins,angularity,nesting,matter]: 32 floating piece(s) (5.3% of verts, lowest=0.423H)
+    
+    32 !== 0
+    
+    #104 [basic:splashglass] seed=7848 detail=0.35 groups=[angularity,lifeStage,matter,skins,fruit]: 7 floating piece(s) (6.4% of verts, lowest=0.433H)
+    
+    7 !== 0
+    
+    #112 [basic:fenplume] seed=8144 detail=0.35 groups=[fruit,lifeStage,touch,nesting]: 1 floating piece(s) (6.7% of verts, lowest=0.010H)
+    
+    1 !== 0
+    
+    #134 [basic:crystalegg] seed=8958 detail=0.35 groups=[angularity,fruit,colonies,skins,nesting]: 2 floating piece(s) (0.3% of verts, lowest=0.105H)
+    
+    2 !== 0
+    
+    #137 [basic:gridwood] seed=9069 detail=0.35 groups=[skins,matter,lifeStage,singularity,colonies]: 4 floating piece(s) (0.9% of verts, lowest=0.746H)
+    
+    4 !== 0
+    
+    #143 [splice:skerry+jellybell] seed=9291 detail=0.35 groups=[touch,fruit,angularity,skins,armour]: 1 floating piece(s) (0.4% of verts, lowest=0.679H)
+    
+    1 !== 0
+    
+    + actual - expected
+    
+    + [
+    +   '#11 [basic:orbcluster] seed=4407 detail=0.35 groups=[matter,singularity,colonies,nesting,skins]: 1 floating piece(s) (0.2% of verts, lowest=0.264H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#32 [basic:fossilslab] seed=5184 detail=0.35 groups=[fruit,colonies,skins,singularity,lifeStage]: 2 floating piece(s) (0.2% of verts, lowest=0.424H)\n' +
+    +     '\n' +
+    +     '2 !== 0\n',
+    +   '#34 [basic:vegcarrot] seed=5258 detail=0.35 groups=[angularity,singularity,lifeStage,nesting]: 1 floating piece(s) (31.4% of verts, lowest=0.020H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#46 [basic:mazenut] seed=5702 detail=0.35 groups=[lifeStage,colonies,matter,nesting]: 6 floating piece(s) (0.3% of verts, lowest=0.328H)\n' +
+    +     '\n' +
+    +     '6 !== 0\n',
+    +   '#48 [basic:herbbasil] seed=5776 detail=0.35 groups=[nesting,matter,armour]: 3 floating piece(s) (7.6% of verts, lowest=0.133H)\n' +
+    +     '\n' +
+    +     '3 !== 0\n',
+    +   '#59 [basic:mirrorbloom] seed=6183 detail=0.35 groups=[colonies,singularity,matter,touch,nesting]: 4 floating piece(s) (0.8% of verts, lowest=0.524H)\n' +
+    +     '\n' +
+    +     '4 !== 0\n',
+    +   '#67 [basic:starbriar] seed=6479 detail=0.35 groups=[skins,angularity,nesting,matter]: 32 floating piece(s) (5.3% of verts, lowest=0.423H)\n' +
+    +     '\n' +
+    +     '32 !== 0\n',
+    +   '#104 [basic:splashglass] seed=7848 detail=0.35 groups=[angularity,lifeStage,matter,skins,fruit]: 7 floating piece(s) (6.4% of verts, lowest=0.433H)\n' +
+    +     '\n' +
+    +     '7 !== 0\n',
+    +   '#112 [basic:fenplume] seed=8144 detail=0.35 groups=[fruit,lifeStage,touch,nesting]: 1 floating piece(s) (6.7% of verts, lowest=0.010H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#134 [basic:crystalegg] seed=8958 detail=0.35 groups=[angularity,fruit,colonies,skins,nesting]: 2 floating piece(s) (0.3% of verts, lowest=0.105H)\n' +
+    +     '\n' +
+    +     '2 !== 0\n',
+    +   '#137 [basic:gridwood] seed=9069 detail=0.35 groups=[skins,matter,lifeStage,singularity,colonies]: 4 floating piece(s) (0.9% of verts, lowest=0.746H)\n' +
+    +     '\n' +
+    +     '4 !== 0\n',
+    +   '#143 [splice:skerry+jellybell] seed=9291 detail=0.35 groups=[touch,fruit,angularity,skins,armour]: 1 floating piece(s) (0.4% of verts, lowest=0.679H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: |-
+      #11 [basic:orbcluster] seed=4407 detail=0.35 groups=[matter,singularity,colonies,nesting,skins]: 1 floating piece(s) (0.2% of verts, lowest=0.264H)
+      
+      1 !== 0
+      
+    1: |-
+      #32 [basic:fossilslab] seed=5184 detail=0.35 groups=[fruit,colonies,skins,singularity,lifeStage]: 2 floating piece(s) (0.2% of verts, lowest=0.424H)
+      
+      2 !== 0
+      
+    2: |-
+      #34 [basic:vegcarrot] seed=5258 detail=0.35 groups=[angularity,singularity,lifeStage,nesting]: 1 floating piece(s) (31.4% of verts, lowest=0.020H)
+      
+      1 !== 0
+      
+    3: |-
+      #46 [basic:mazenut] seed=5702 detail=0.35 groups=[lifeStage,colonies,matter,nesting]: 6 floating piece(s) (0.3% of verts, lowest=0.328H)
+      
+      6 !== 0
+      
+    4: |-
+      #48 [basic:herbbasil] seed=5776 detail=0.35 groups=[nesting,matter,armour]: 3 floating piece(s) (7.6% of verts, lowest=0.133H)
+      
+      3 !== 0
+      
+    5: |-
+      #59 [basic:mirrorbloom] seed=6183 detail=0.35 groups=[colonies,singularity,matter,touch,nesting]: 4 floating piece(s) (0.8% of verts, lowest=0.524H)
+      
+      4 !== 0
+      
+    6: |-
+      #67 [basic:starbriar] seed=6479 detail=0.35 groups=[skins,angularity,nesting,matter]: 32 floating piece(s) (5.3% of verts, lowest=0.423H)
+      
+      32 !== 0
+      
+    7: |-
+      #104 [basic:splashglass] seed=7848 detail=0.35 groups=[angularity,lifeStage,matter,skins,fruit]: 7 floating piece(s) (6.4% of verts, lowest=0.433H)
+      
+      7 !== 0
+      
+    8: |-
+      #112 [basic:fenplume] seed=8144 detail=0.35 groups=[fruit,lifeStage,touch,nesting]: 1 floating piece(s) (6.7% of verts, lowest=0.010H)
+      
+      1 !== 0
+      
+    9: |-
+      #134 [basic:crystalegg] seed=8958 detail=0.35 groups=[angularity,fruit,colonies,skins,nesting]: 2 floating piece(s) (0.3% of verts, lowest=0.105H)
+      
+      2 !== 0
+      
+    10: |-
+      #137 [basic:gridwood] seed=9069 detail=0.35 groups=[skins,matter,lifeStage,singularity,colonies]: 4 floating piece(s) (0.9% of verts, lowest=0.746H)
+      
+      4 !== 0
+      
+    11: |-
+      #143 [splice:skerry+jellybell] seed=9291 detail=0.35 groups=[touch,fruit,angularity,skins,armour]: 1 floating piece(s) (0.4% of verts, lowest=0.679H)
+      
+      1 !== 0
+      
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/stacking.test.mjs:237:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: full-detail stacked basic and hybrid genomes stay finite, joined, within 1.5x hero budget, and under 2s
+ok 14 - full-detail stacked basic and hybrid genomes stay finite, joined, within 1.5x hero budget, and under 2s # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 20910.46074
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 2
+# duration_ms 164487.30568

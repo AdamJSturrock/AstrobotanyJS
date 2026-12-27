@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: spruces and lattice-barked birches have no broken points at any detail, and take a rig
+ok 1 - spruces and lattice-barked birches have no broken points at any detail, and take a rig
+  ---
+  duration_ms: 7143.775082
+  type: 'test'
+  ...
+# Subtest: a device that keeps up stays at full quality
+ok 2 - a device that keeps up stays at full quality
+  ---
+  duration_ms: 6.773479
+  type: 'test'
+  ...
+# Subtest: one slow plant or one hitch changes nothing
+ok 3 - one slow plant or one hitch changes nothing
+  ---
+  duration_ms: 0.394216
+  type: 'test'
+  ...
+# Subtest: a slow screen steps down in order and ends at Game detail, and is remembered
+ok 4 - a slow screen steps down in order and ends at Game detail, and is remembered
+  ---
+  duration_ms: 0.499813
+  type: 'test'
+  ...
+# Subtest: slow growing alone moves Auto to Game, and quick growing brings it back
+ok 5 - slow growing alone moves Auto to Game, and quick growing brings it back
+  ---
+  duration_ms: 0.212952
+  type: 'test'
+  ...
+# Subtest: it does not swing back and forth for ever
+ok 6 - it does not swing back and forth for ever
+  ---
+  duration_ms: 4.711404
+  type: 'test'
+  ...
+# Subtest: damaged or missing memory is ignored
+ok 7 - damaged or missing memory is ignored
+  ---
+  duration_ms: 0.480907
+  type: 'test'
+  ...
+# Subtest: a voice is plain JSON, the same every time, in its world's scale
+ok 8 - a voice is plain JSON, the same every time, in its world's scale
+  ---
+  duration_ms: 71.595052
+  type: 'test'
+  ...
+# Subtest: size sets pitch, matter sets sound, temperament sets pace
+ok 9 - size sets pitch, matter sets sound, temperament sets pace
+  ---
+  duration_ms: 219.152631
+  type: 'test'
+  ...
+# Subtest: water, age and season change it
+ok 10 - water, age and season change it
+  ---
+  duration_ms: 0.988245
+  type: 'test'
+  ...
+# Subtest: every call is clean: no clipping, no lean, no step at either end, and all about as loud
+ok 11 - every call is clean: no clipping, no lean, no step at either end, and all about as loud
+  ---
+  duration_ms: 2393.871366
+  type: 'test'
+  ...
+# Subtest: the same call is the same sound; takes differ a little; species differ a lot
+ok 12 - the same call is the same sound; takes differ a little; species differ a lot
+  ---
+  duration_ms: 2388.646876
+  type: 'test'
+  ...
+# Subtest: a forest takes turns: few at once, gaps between, headroom, and quiet far away
+ok 13 - a forest takes turns: few at once, gaps between, headroom, and quiet far away
+  ---
+  duration_ms: 1157.056112
+  type: 'test'
+  ...
+# Subtest: a touch hushes a shy plant, an alarm spreads outwards and then all is still
+ok 14 - a touch hushes a shy plant, an alarm spreads outwards and then all is still
+  ---
+  duration_ms: 4.174486
+  type: 'test'
+  ...
+# Subtest: the player is off until started, and says no where there is no sound to be had
+ok 15 - the player is off until started, and says no where there is no sound to be had
+  ---
+  duration_ms: 2.36639
+  type: 'test'
+  ...
+# Subtest: before a press the player asks for no sound at all; after one it starts
+ok 16 - before a press the player asks for no sound at all; after one it starts
+  ---
+  duration_ms: 66.5946
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7734.618107

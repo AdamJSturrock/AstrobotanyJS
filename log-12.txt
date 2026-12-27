@@ -1,0 +1,3 @@
+test/evolve.test.mjs test/motion.test.mjs test/touch.test.mjs
+tests exit 0
+exit 0

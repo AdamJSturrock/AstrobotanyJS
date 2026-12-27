@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: Earth taxonomy hits 100% subtype coverage and no fruit/veg family is mistagged as a black hole
+ok 1 - Earth taxonomy hits 100% subtype coverage and no fruit/veg family is mistagged as a black hole
+  ---
+  duration_ms: 3.558222
+  type: 'test'
+  ...
+# Subtest: stemLength dial visibly scales pineapple, scalecrown, banana and standard skeletons
+ok 2 - stemLength dial visibly scales pineapple, scalecrown, banana and standard skeletons
+  ---
+  duration_ms: 1356.814563
+  type: 'test'
+  ...
+# Subtest: all 28 universal FRUIT_KINDS grow cleanly on diverse host plants
+ok 3 - all 28 universal FRUIT_KINDS grow cleanly on diverse host plants
+  ---
+  duration_ms: 4616.134364
+  type: 'test'
+  ...
+# Subtest: Chimera 2.0 expanded SAFE_PARTS, Graft mode, and recursive hybrid x hybrid all build cleanly
+ok 4 - Chimera 2.0 expanded SAFE_PARTS, Graft mode, and recursive hybrid x hybrid all build cleanly
+  ---
+  duration_ms: 471.771647
+  type: 'test'
+  ...
+# Subtest: all 87 new expansion families grow cleanly and deterministically
+ok 5 - all 87 new expansion families grow cleanly and deterministically
+  ---
+  duration_ms: 996.029979
+  type: 'test'
+  ...
+# Subtest: coilspray hairs stay welded during restless + wave motion and all 10 new flora engines splice cleanly
+ok 6 - coilspray hairs stay welded during restless + wave motion and all 10 new flora engines splice cleanly
+  ---
+  duration_ms: 404.521585
+  type: 'test'
+  ...
+# Subtest: Codex P0/P1 regressions: transactional rollback, glass routing, hybrid inheritance, graft integrity, and hybrid evolution
+ok 7 - Codex P0/P1 regressions: transactional rollback, glass routing, hybrid inheritance, graft integrity, and hybrid evolution
+  ---
+  duration_ms: 263.248474
+  type: 'test'
+  ...
+# Subtest: the same seed throws the same fruit; another seed does not
+ok 8 - the same seed throws the same fruit; another seed does not
+  ---
+  duration_ms: 3.2227
+  type: 'test'
+  ...
+# Subtest: waves are fair: known kinds, in order, bombs late and never in the calm mode, a boss when due
+ok 9 - waves are fair: known kinds, in order, bombs late and never in the calm mode, a boss when due
+  ---
+  duration_ms: 9.146555
+  type: 'test'
+  ...
+# Subtest: every kind in the cast is a real fruit with a liquid, a hint and a note
+ok 10 - every kind in the cast is a real fruit with a liquid, a hint and a note
+  ---
+  duration_ms: 0.242888
+  type: 'test'
+  ...
+# Subtest: what is inside decides what a cut is worth
+ok 11 - what is inside decides what a cut is worth
+  ---
+  duration_ms: 0.557864
+  type: 'test'
+  ...
+# Subtest: chains grow, pay more, and break
+ok 12 - chains grow, pay more, and break
+  ---
+  duration_ms: 0.268852
+  type: 'test'
+  ...
+# Subtest: three hankies: misses and bombs take them, a heart gives one back, the calm mode has none to lose
+ok 13 - three hankies: misses and bombs take them, a heart gives one back, the calm mode has none to lose
+  ---
+  duration_ms: 0.174853
+  type: 'test'
+  ...
+# Subtest: a cut goes where the finger went
+ok 14 - a cut goes where the finger went
+  ---
+  duration_ms: 0.450222
+  type: 'test'
+  ...
+# Subtest: halves share the points between them and open towards the eye
+ok 15 - halves share the points between them and open towards the eye
+  ---
+  duration_ms: 1.067027
+  type: 'test'
+  ...
+# Subtest: the block of colour is the same fruit the knife cuts
+ok 16 - the block of colour is the same fruit the knife cuts
+  ---
+  duration_ms: 1156.296638
+  type: 'test'
+  ...
+# Subtest: a name, its botanical name and an alias find the same twin, every time
+ok 17 - a name, its botanical name and an alias find the same twin, every time
+  ---
+  duration_ms: 51.267204
+  type: 'test'
+  ...
+# Subtest: household names go where a gardener would point
+ok 18 - household names go where a gardener would point
+  ---
+  duration_ms: 69.414579
+  type: 'test'
+  ...
+# Subtest: it is honest about what it does not know
+ok 19 - it is honest about what it does not know
+  ---
+  duration_ms: 57.397047
+  type: 'test'
+  ...
+# Subtest: two species of one genus are cousins, not copies
+ok 20 - two species of one genus are cousins, not copies
+  ---
+  duration_ms: 82.183706
+  type: 'test'
+  ...
+# Subtest: every rule names a family we have, and every plant in the table gets a twin
+ok 21 - every rule names a family we have, and every plant in the table gets a twin
+  ---
+  duration_ms: 555.042088
+  type: 'test'
+  ...
+# Subtest: the search box finds plants by either name
+ok 22 - the search box finds plants by either name
+  ---
+  duration_ms: 28.625185
+  type: 'test'
+  ...
+# Subtest: twenty new families: late, tagged, and clean at game detail
+ok 23 - twenty new families: late, tagged, and clean at game detail
+  ---
+  duration_ms: 2305.096081
+  type: 'test'
+  ...
+# Subtest: the source of the table is named in it and in THIRD_PARTY.md
+ok 24 - the source of the table is named in it and in THIRD_PARTY.md
+  ---
+  duration_ms: 1.314062
+  type: 'test'
+  ...
+# Subtest: describe() finds the twin of an Earth plant it is told of
+ok 25 - describe() finds the twin of an Earth plant it is told of
+  ---
+  duration_ms: 183.860724
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8768.145857

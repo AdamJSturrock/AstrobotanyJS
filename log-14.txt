@@ -1,0 +1,3 @@
+test/field.test.mjs test/onyro.test.mjs test/underwater.test.mjs
+tests exit 0
+exit 0

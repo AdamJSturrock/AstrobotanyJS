@@ -1,0 +1,3 @@
+test/docs.test.mjs test/lineage.test.mjs test/spice.test.mjs
+tests exit 0
+exit 0

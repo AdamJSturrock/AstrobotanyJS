@@ -1,0 +1,185 @@
+TAP version 13
+# Subtest: a limit nobody reaches changes nothing
+ok 1 - a limit nobody reaches changes nothing
+  ---
+  duration_ms: 135.718837
+  type: 'test'
+  ...
+# Subtest: heavy plants come in under the limit, the same way twice, as sound mesh data
+ok 2 - heavy plants come in under the limit, the same way twice, as sound mesh data
+  ---
+  duration_ms: 23179.299621
+  type: 'test'
+  ...
+# Subtest: it reads the same at game size, and surfaces open no new holes
+ok 3 - it reads the same at game size, and surfaces open no new holes
+  ---
+  duration_ms: 7332.780835
+  type: 'test'
+  ...
+# Subtest: it moves like the full plant
+ok 4 - it moves like the full plant
+  ---
+  duration_ms: 1468.405897
+  type: 'test'
+  ...
+# Subtest: the stones are registered as late, on their own shelf, tagged, and say where the borrowed parts came from
+ok 5 - the stones are registered as late, on their own shelf, tagged, and say where the borrowed parts came from
+  ---
+  duration_ms: 2.500462
+  type: 'test'
+  ...
+# Subtest: every crystal habit is a closed solid with flat faces turned outwards
+ok 6 - every crystal habit is a closed solid with flat faces turned outwards
+  ---
+  duration_ms: 43.556354
+  type: 'test'
+  ...
+# Subtest: facets are written flat, each with corners of its own
+ok 7 - facets are written flat, each with corners of its own
+  ---
+  duration_ms: 12.92938
+  type: 'test'
+  ...
+# Subtest: a stone skin is one closed surface, also where it runs into the wall of its box
+ok 8 - a stone skin is one closed surface, also where it runs into the wall of its box
+  ---
+  duration_ms: 170.617839
+  type: 'test'
+  ...
+# Subtest: sound, closed, light enough and the same outline at every level of detail
+ok 9 - sound, closed, light enough and the same outline at every level of detail
+  ---
+  duration_ms: 57506.846441
+  type: 'test'
+  ...
+# Subtest: the same stone every time, and nothing hangs in the air that should not
+ok 10 - the same stone every time, and nothing hangs in the air that should not
+  ---
+  duration_ms: 32375.043199
+  type: 'test'
+  ...
+# Subtest: every dial of a stone changes it
+ok 11 - every dial of a stone changes it
+  ---
+  duration_ms: 34618.981934
+  type: 'test'
+  ...
+# Subtest: stone does not sway, but it carries light, and it can grow from the ground
+ok 12 - stone does not sway, but it carries light, and it can grow from the ground
+  ---
+  duration_ms: 4093.124152
+  type: 'test'
+  ...
+# Subtest: the heartstone beats and the lodestone hangs
+ok 13 - the heartstone beats and the lodestone hangs
+  ---
+  duration_ms: 218.964517
+  type: 'test'
+  ...
+# Subtest: a stone tells what it covers on the ground
+ok 14 - a stone tells what it covers on the ground
+  ---
+  duration_ms: 46.704264
+  type: 'test'
+  ...
+# Subtest: hybrids, frost and moss, and bare seeds and worlds unchanged
+ok 15 - hybrids, frost and moss, and bare seeds and worlds unchanged
+  ---
+  duration_ms: 863.059787
+  type: 'test'
+  ...
+# \# a step: median 0.397 ms, 95% under 0.960 ms
+# Subtest: the core is free of three.js
+ok 16 - the core is free of three.js
+  ---
+  duration_ms: 1.532884
+  type: 'test'
+  ...
+# Subtest: every species does something, always the same, and a game can change it
+ok 17 - every species does something, always the same, and a game can change it
+  ---
+  duration_ms: 448.013154
+  type: 'test'
+  ...
+# Subtest: organs: found on most families, whole, with a place, a size and a worth
+ok 18 - organs: found on most families, whole, with a place, a size and a worth
+  ---
+  duration_ms: 16197.717762
+  type: 'test'
+  ...
+# Subtest: snap: it warns, strikes, and misses who steps back
+ok 19 - snap: it warns, strikes, and misses who steps back
+  ---
+  duration_ms: 23.507095
+  type: 'test'
+  ...
+# Subtest: hide: a walker frightens it, a quiet one gets nearer, and it comes back
+ok 20 - hide: a walker frightens it, a quiet one gets nearer, and it comes back
+  ---
+  duration_ms: 120.364449
+  type: 'test'
+  ...
+# Subtest: alarm: runs from neighbour to neighbour, once each, further ones later, and stops at a gap
+ok 21 - alarm: runs from neighbour to neighbour, once each, further ones later, and stops at a gap
+  ---
+  duration_ms: 61.015025
+  type: 'test'
+  ...
+# Subtest: spit, grab, heal, lure, follow, sleep, defend all happen
+ok 22 - spit, grab, heal, lure, follow, sleep, defend all happen
+  ---
+  duration_ms: 31.050691
+  type: 'test'
+  ...
+# Subtest: picking: comes off once, grows back in time, and gives what its number says
+ok 23 - picking: comes off once, grows back in time, and gives what its number says
+  ---
+  duration_ms: 118.660474
+  type: 'test'
+  ...
+# Subtest: chopping: some blows, it falls away from you, drops what hung on it, and stands again
+ok 24 - chopping: some blows, it falls away from you, drops what hung on it, and stands again
+  ---
+  duration_ms: 16.409583
+  type: 'test'
+  ...
+# Subtest: the same steps give the same story
+ok 25 - the same steps give the same story
+  ---
+  duration_ms: 445.687992
+  type: 'test'
+  ...
+# Subtest: save and restore: small, and the harvest carries on where it was
+ok 26 - save and restore: small, and the harvest carries on where it was
+  ---
+  duration_ms: 77.251993
+  type: 'test'
+  ...
+# Subtest: at rest the pose is all zeros: a plant nobody is near looks as it always did
+ok 27 - at rest the pose is all zeros: a plant nobody is near looks as it always did
+  ---
+  duration_ms: 50.290894
+  type: 'test'
+  ...
+# Subtest: looking for organs leaves the plant as it was
+ok 28 - looking for organs leaves the plant as it was
+  ---
+  duration_ms: 54.200443
+  type: 'test'
+  ...
+# Subtest: 5,000 plants and 8 players in well under a millisecond a step
+ok 29 - 5,000 plants and 8 players in well under a millisecond a step
+  ---
+  duration_ms: 574.741748
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 130805.320662

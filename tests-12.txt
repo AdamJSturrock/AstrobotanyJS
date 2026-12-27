@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: measure scores any grown plant on all novelty traits
+ok 1 - measure scores any grown plant on all novelty traits
+  ---
+  duration_ms: 928.70442
+  type: 'test'
+  ...
+# Subtest: quality rejects empty meshes and accepts healthy plants
+ok 2 - quality rejects empty meshes and accepts healthy plants
+  ---
+  duration_ms: 284.111349
+  type: 'test'
+  ...
+# Subtest: NoveltyArchive populates niches, survives JSON, and drives novelSpecies()
+ok 3 - NoveltyArchive populates niches, survives JSON, and drives novelSpecies()
+  ---
+  duration_ms: 3850.639685
+  type: 'test'
+  ...
+# Subtest: pressuresOf and fitnessOf reflect gravity, star light, wind, heat, cold and gas worlds
+ok 4 - pressuresOf and fitnessOf reflect gravity, star light, wind, heat, cold and gas worlds
+  ---
+  duration_ms: 17.611068
+  type: 'test'
+  ...
+# Subtest: worldFlora evolves deterministic, diverse, clean flora adapted to each planet
+ok 5 - worldFlora evolves deterministic, diverse, clean flora adapted to each planet
+  ---
+  duration_ms: 4241.489472
+  type: 'test'
+  ...
+# Subtest: evolved flora measurably adapts to gravity, star light, heat and wind
+ok 6 - evolved flora measurably adapts to gravity, star light, heat and wind
+  ---
+  duration_ms: 705.701938
+  type: 'test'
+  ...
+# Subtest: evolvePlanet supports mesh-measured phenotype fitness and genomeDistance works
+ok 7 - evolvePlanet supports mesh-measured phenotype fitness and genomeDistance works
+  ---
+  duration_ms: 663.170242
+  type: 'test'
+  ...
+# Subtest: a branch rides the trunk it leaves, so a trunk that swells about its foot carries it
+ok 8 - a branch rides the trunk it leaves, so a trunk that swells about its foot carries it
+  ---
+  duration_ms: 27.354769
+  type: 'test'
+  ...
+# Subtest: a stalk rooted in the ground does not beat while the head on it does, and the beat comes back
+ok 9 - a stalk rooted in the ground does not beat while the head on it does, and the beat comes back
+  ---
+  duration_ms: 14.904028
+  type: 'test'
+  ...
+# Subtest: head() on the brush decides outright
+ok 10 - head() on the brush decides outright
+  ---
+  duration_ms: 5.11034
+  type: 'test'
+  ...
+# Subtest: the families the brief names no longer come apart
+ok 11 - the families the brief names no longer come apart
+  ---
+  duration_ms: 3099.813343
+  type: 'test'
+  ...
+# Subtest: the shader reads what the core now writes
+ok 12 - the shader reads what the core now writes
+  ---
+  duration_ms: 0.86162
+  type: 'test'
+  ...
+# Subtest: a four-dimensional head turns through the fourth dimension and comes back
+ok 13 - a four-dimensional head turns through the fourth dimension and comes back
+  ---
+  duration_ms: 6231.241874
+  type: 'test'
+  ...
+# Subtest: half a turn takes the inner cube of a tesseract outside
+ok 14 - half a turn takes the inner cube of a tesseract outside
+  ---
+  duration_ms: 54.161576
+  type: 'test'
+  ...
+# Subtest: a swellstar ball shrinks to a point and swells back as it turns out of our space
+ok 15 - a swellstar ball shrinks to a point and swells back as it turns out of our space
+  ---
+  duration_ms: 113.179734
+  type: 'test'
+  ...
+# Subtest: four-dimensional heads stay on their stalks while they turn, breathe, beat and sway
+ok 16 - four-dimensional heads stay on their stalks while they turn, breathe, beat and sway
+  ---
+  duration_ms: 2089.938778
+  type: 'test'
+  ...
+# Subtest: only the four-dimensional families carry the hyper gene
+ok 17 - only the four-dimensional families carry the hyper gene
+  ---
+  duration_ms: 6.424017
+  type: 'test'
+  ...
+# Subtest: a touch with no reach, no recovery or a body of no size leaves every point a number
+ok 18 - a touch with no reach, no recovery or a body of no size leaves every point a number
+  ---
+  duration_ms: 282.168842
+  type: 'test'
+  ...
+# Subtest: the shader keeps its powers, roots and divisions off zero
+ok 19 - the shader keeps its powers, roots and divisions off zero
+  ---
+  duration_ms: 0.499194
+  type: 'test'
+  ...
+# Subtest: touch genes: one group, defaults that keep the old flinch, random species mostly mild
+ok 20 - touch genes: one group, defaults that keep the old flinch, random species mostly mild
+  ---
+  duration_ms: 83.360971
+  type: 'test'
+  ...
+# Subtest: the flinch snaps, holds and recovers on time
+ok 21 - the flinch snaps, holds and recovers on time
+  ---
+  duration_ms: 0.316978
+  type: 'test'
+  ...
+# Subtest: a touch makes a plant flinch and it comes back; no touch changes nothing
+ok 22 - a touch makes a plant flinch and it comes back; no touch changes nothing
+  ---
+  duration_ms: 1198.932397
+  type: 'test'
+  ...
+# Subtest: every way of flinching moves the plant
+ok 23 - every way of flinching moves the plant
+  ---
+  duration_ms: 617.438678
+  type: 'test'
+  ...
+# Subtest: a ripple reaches far parts later
+ok 24 - a ripple reaches far parts later
+  ---
+  duration_ms: 602.528443
+  type: 'test'
+  ...
+# Subtest: memory: touched again and again it flinches less
+ok 25 - memory: touched again and again it flinches less
+  ---
+  duration_ms: 66.412433
+  type: 'test'
+  ...
+# Subtest: footsteps startle only plants that sense far
+ok 26 - footsteps startle only plants that sense far
+  ---
+  duration_ms: 232.041286
+  type: 'test'
+  ...
+# Subtest: parts stay on their bodies while flinching, no worse than the old shrink
+ok 27 - parts stay on their bodies while flinching, no worse than the old shrink
+  ---
+  duration_ms: 8765.529985
+  type: 'test'
+  ...
+# Subtest: the shader reads every touch gene
+ok 28 - the shader reads every touch gene
+  ---
+  duration_ms: 5.530448
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12399.040471

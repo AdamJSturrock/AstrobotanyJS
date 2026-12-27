@@ -1,0 +1,3 @@
+test/finite.test.mjs test/pace.test.mjs test/voice.test.mjs
+tests exit 0
+exit 0

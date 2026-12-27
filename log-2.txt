@@ -1,0 +1,3 @@
+test/budget.test.mjs test/geology.test.mjs test/play.test.mjs
+tests exit 0
+exit 0

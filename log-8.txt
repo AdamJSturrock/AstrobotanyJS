@@ -1,0 +1,3 @@
+test/dials2.test.mjs test/larder.test.mjs test/spawn.test.mjs
+tests exit 0
+exit 0

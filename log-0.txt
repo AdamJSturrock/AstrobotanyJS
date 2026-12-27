@@ -1,0 +1,4 @@
+4
+test/fluids.test.mjs test/pipeline.test.mjs
+tests exit 0
+exit 0
