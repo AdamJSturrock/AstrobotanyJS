@@ -153,7 +153,7 @@ export function nest(ctx, m) {
     // The tip is rooted in the shoulder of the mother; the horn winds up and out, and its mouth looks where the light is.
     const y = mul(norm(add(add(mul(e.x, 0.85), mul(e.y, r.range(0.7, 1.15))), mul(e.z, r.range(-0.35, 0.35)))), -1), want = norm(add(e.x, [0, 0.4, 0.5])), z = norm(sub(want, mul(y, dot(want, y)))), x = cross(y, z)
     const d = whorls({ ...form, turns: N, drop: 2.6, off: 0.78, inner: 0.9, nt: K(ctx, 84), nv: K(ctx, 32), even: 0.7, innerRows: 0.3, swell: (t, v, th) => 0.05 * g.ribs * Math.cos(th * 14), flare: lip(N, 0.25 + 0.45 * g.flare) })
-    moved(d, mad(e.p, y, size * 0.45), x, y, z, size); S.add(d, coat(ctx, { ground: q => blend(q.u < 0.5 ? D.skin : D.warm, D.bone, 0.1 + 0.55 * smooth(0.35, 0.85, q.v)), marks: [[1, D.dye]], throat: 1.9, size: ctx.height * 0.3 }), { fields: [out(P2)] })
+    moved(d, mad(e.p, y, size * 0.45), x, y, z, size); S.add(d, coat(ctx, { ground: q => blend(q.u < 0.5 ? D.skin : D.warm, D.bone, 0.1 + 0.55 * smooth(0.35, 0.85, q.v)), marks: [[1, D.dye]], throat: 1.9, size: ctx.height * 0.3 }), { fields: [out(P2)], plain: true })
   }
   S.stand({ yaw: 0.35, tilt: 0.1, roll: 0.16, wide: 0.8 }).write()
 }

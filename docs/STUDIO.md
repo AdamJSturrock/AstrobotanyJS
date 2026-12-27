@@ -41,7 +41,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 ### Field guide (left)
 
 - **Grow / Review / Field** switches mode.
-- **World** chooses a planet: one of the named worlds or a random one. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
+- **World** chooses a planet: one of the 42 named worlds, in groups with a picture of each sky and a search box ("ice", "red", "coral", "storm"), or a random one. Under it stand what the world is, why its plants look as they do and the names of its places. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
 - **Search** finds families by name, by what they answer to on Earth, by habitat or by their description.
 - **Families**, grouped by habitat, each with its picture. Click one to grow it.
 
@@ -74,8 +74,17 @@ The plant's Latin and common names, its family, and what the family is.
 
 A separate box pinned to the bottom right on desktop so actions stay in reach without scrolling the dials panel (which ends above it and scrolls on its own):
 
-- **Grow (and Hybrid)**: **Export 3D…** (opens the Export Studio dialog for rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + PBR textures, USDZ, PLY, STL, Multi-LOD bundles, Sprite Sheets, or Blender/Godot/Unity/Unreal/Three.js Engine Kits, `E`), **Save picture** (PNG of the view), **Keep** (add to the shelf, `K`), **Copy link** (opens this exact plant), and **Copy code** (the JavaScript that grows it).
+- **Grow (and Hybrid)**: **Export 3D…** (opens the Export Studio dialog for rigged or morph-animated GLB/glTF, rigged FBX 7.4, OBJ + PBR textures, USDZ, PLY, STL, Multi-LOD bundles, Sprite Sheets, or Blender/Godot/Unity/Unreal/Three.js Engine Kits, `E`; see [The export panel](#the-export-panel)), **Save picture** (PNG of the view), **Keep** (add to the shelf, `K`), **Copy link** (opens this exact plant), and **Copy code** (the JavaScript that grows it).
 - **Review**: **Save picture** (PNG of the review wall) and **Copy link** (opens this review view).
+
+### The export panel
+
+- **Starting points**: Game ready, Mobile, Film quality and 3D print set the switches, the detail and the format. Change anything after.
+- **Format**: GLB, glTF, FBX, OBJ, USDZ, PLY, STL, a LOD bundle, an engine kit or a sprite sheet.
+- **Include**: a switch for each thing this plant has, from its glow to its voice. A line under a switch says so when the format keeps it in another way (baked in, or as data for your game), and one line at the end names what the format cannot hold.
+- **Size**: detail, the most triangles, and with those switches on, bones and texture size.
+- The bottom bar shows triangles, bones and about how big the file will be, worked out from the plant grown at that detail.
+- What needs more than one file comes as a zip. **Copy link** takes the switches along (`&features=`) once you have changed them.
 
 ### Grow bar (bottom)
 

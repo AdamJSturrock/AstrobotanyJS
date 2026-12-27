@@ -87,7 +87,7 @@ function cut(S, T, tags, fs, read, k, bit) {
 }
 
 /**
- * The pieces of one shell in its own space, any size. add() them, stand() the whole thing on the ground, write() it.
+ * The pieces of one shell in its own space, any size. add() them (plain: true leaves the mesh as it is along a colour edge), stand() the whole thing on the ground, write() it.
  * paint(q) sets the brush of the mesh for a point: q = { u, v, w, p, n, tone: which side of each pigment line (bits), ao, x: how far it stands out }.
  */
 export class Shell {

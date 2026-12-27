@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three hundred alien leaves</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/leaves.html
+     A pressed-specimen book of every leaf in the library. Tap one to turn it in 3D, change its layers, try it on a tree and see its litter.
+     ?leaf=moonstera opens one, &show=tree|ground|leaf, &night=1, &group=magic. -->
+<style>
+:root { color-scheme: light; --paper: #ece4d2; --ink: #2b241a; --line: #cbbfa4 }
+* { box-sizing: border-box } html, body { margin: 0; height: 100%; background: #ece4d2; color: #2b241a; font: 16px/1.4 Georgia, 'Times New Roman', serif }
+button, select { font: inherit; color: inherit; min-height: 44px; border-radius: 10px; border: 1px solid #b9ab8a; background: #f7f1e3; padding: 0 14px; cursor: pointer } button:active { background: #e2d5b6 } button[aria-pressed=true] { background: #2b241a; color: #f7f1e3; border-color: #2b241a } button:focus-visible { outline: 3px solid #3c7a5a; outline-offset: 2px }
+#book header { padding: max(18px, env(safe-area-inset-top)) 18px 6px; max-width: 1500px; margin: auto } h1 { font-size: 27px; line-height: 1.15; margin: 0; font-weight: 600 } #book p { margin: 6px 0 0; max-width: 34rem }
+.row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 18px } .row::-webkit-scrollbar { display: none } .row button { flex: none; white-space: nowrap }
+#groups { position: sticky; top: 0; background: #ece4d2f2; z-index: 2; max-width: 1500px; margin: auto }
+#pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding: 8px 18px max(24px, env(safe-area-inset-bottom)); max-width: 1500px; margin: auto } @media (min-width: 700px) { #pages { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px } }
+.leaf { padding: 0; border: 0; background: #f7f1e3; border-radius: 4px; box-shadow: 0 1px 2px #0003, 0 3px 10px #7a6a4a26; text-align: center; min-height: 0; display: block; overflow: hidden } .leaf canvas { width: 100%; display: block; aspect-ratio: 15 / 18; background: #f7f1e3 } .leaf span { display: block; padding: 3px 5px 8px; font-size: 13px; line-height: 1.2; font-style: italic }
+#hold { position: fixed; inset: 0; background: #11141a; color: #fff; display: none; font-family: system-ui, sans-serif; z-index: 5 } #hold.on { display: block } #hold canvas { position: absolute; inset: 0; touch-action: none; display: block }
+#hold button { background: #10151ce6; border-color: #ffffff40; color: #fff } #hold button[aria-pressed=true] { background: #ffd76a; color: #241a00; border-color: #ffd76a }
+#top { position: absolute; left: 12px; right: 12px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: flex-start; pointer-events: none } #top > * { pointer-events: auto } #title { flex: 1; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 14px #000a; padding-top: 4px } #title b { display: block; font: 600 20px/1.15 Georgia, serif } #title small { font-size: 13px; opacity: .85 }
+#bottom { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#0000, #0009 30%); padding: 18px 0 max(10px, env(safe-area-inset-bottom)) } #bottom .row { padding: 4px 12px } #bottom label { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none } input[type=range] { width: 150px; height: 44px; accent-color: #ffd76a }
+#wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); background: #10151ce6; border-radius: 10px; padding: 10px 16px; display: none }
+#show, .ground #choices { flex-wrap: wrap } .ground #choices label { flex: 1 1 100% } .ground #choices input { flex: 1; width: auto; min-width: 0 }
+@media (max-width: 480px) { #show, .ground #choices { gap: 6px } #show button, .ground #choices button { padding: 0 11px; font-size: 15px } }
+@media (min-width: 900px) { #bottom .row { justify-content: center; flex-wrap: wrap } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="book"><header><h1>Three hundred alien leaves</h1><p>Tap one to hold it. Change its edge, veins, shape or skin, put it on a tree, or let it fall.</p></header><nav id="groups" class="row" aria-label="Chapters"></nav><section id="pages"></section></main>
+<section id="hold" aria-label="One leaf">
+  <div id="top"><button id="close" aria-label="Back to the book">‹ Book</button><div id="title"><b></b><small></small></div><button id="night" aria-pressed="false">Night</button></div>
+  <div id="wait" role="status">Growing…</div>
+  <div id="bottom"><div class="row" id="show" role="group" aria-label="Show it"></div><div class="row" id="choices" role="group" aria-label="Choices"></div><div class="row" id="layers" role="group" aria-label="Layers"></div></div>
+</section>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createPlant, loadLeaves, resolve, setSeason } from '../src/three/index.js'
+import { createLeaf, createLitter } from '../src/three/litter.js'
+
+const L = await loadLeaves(), { LEAVES, LEAF_GROUPS } = L, $ = id => document.getElementById(id), query = new URLSearchParams(location.search), nice = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
+// ---- the book: each leaf is drawn on the processor when it scrolls into view, one at a time, so a phone never stalls
+const paper = [0.92, 0.87, 0.76], queue = []; let busy = false
+const draw = (canvas, spec) => { const w = 150, h = 180, pic = L.leafPicture(L.leafPrint(spec, { level: 1 }), { size: [w, h], back: paper }), g = canvas.getContext('2d'), im = g.createImageData(w, h); for (let i = 0; i < w * h; i++) { im.data[i * 4] = pic.rgb[i * 3]; im.data[i * 4 + 1] = pic.rgb[i * 3 + 1]; im.data[i * 4 + 2] = pic.rgb[i * 3 + 2]; im.data[i * 4 + 3] = 255 } g.putImageData(im, 0, 0) }
+const work = () => { const e = queue.shift(); if (!e) return busy = false; busy = true; if (!e.done && e.near) { e.done = true; draw(e.canvas, e.spec) } setTimeout(work, e.done ? 0 : 0) }
+const seen = new IntersectionObserver(list => { for (const e of list) { const o = e.target.item; o.near = e.isIntersecting; if (o.near && !o.done) queue.push(o) } if (!busy && !$('hold').classList.contains('on')) work() }, { rootMargin: '300px' })
+const book = group => { $('pages').replaceChildren(...Object.values(LEAVES).filter(s => group === 'all' || s.group === group).map(spec => { const b = document.createElement('button'), c = document.createElement('canvas'), t = document.createElement('span'); b.className = 'leaf'; b.dataset.id = spec.id; c.width = 150; c.height = 180; t.textContent = spec.name; b.append(c, t); b.item = { canvas: c, spec }; b.onclick = () => open(spec); seen.observe(b); return b })); for (const b of $('groups').children) b.setAttribute('aria-pressed', b.dataset.id === group) }
+for (const g of ['all', ...LEAF_GROUPS]) { const b = document.createElement('button'); b.textContent = { all: 'All', earth: 'Earth-like', water: 'Water', desert: 'Desert', sky: 'Sky', crystal: 'Crystal', flesh: 'Flesh', magic: 'Magic', machine: 'Machine' }[g]; b.dataset.id = g; b.onclick = () => { book(g); scrollTo({ top: 0 }) }; $('groups').append(b) }
+
+// ---- one leaf in the hand
+let three = null, spec = null, show = 'leaf', layer = 'outline', night = query.get('night') === '1', object = null, litter = null
+async function start() {
+  if (three) return three; const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init(); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; $('hold').prepend(renderer.domElement)
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.01, 90), sun = new THREE.DirectionalLight('#ffe8cc', 3), back = new THREE.DirectionalLight('#bcd4ff', 1.2), sky = new THREE.HemisphereLight('#cfd8f0', '#6a5a48', 1.4), controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = false
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.01; scene.add(sun, sun.target, back, sky)
+  const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending))); const halo = bloom(view.getTextureNode('emissive'), 0.4, 0.5, 0.3); pipeline.outputNode = view.getTextureNode('output').add(halo)
+  const fit = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); look() }; addEventListener('resize', fit)
+  three = { renderer, scene, camera, controls, sun, back, sky, halo, pipeline, fit }; const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix()
+  renderer.setAnimationLoop(() => { if (!$('hold').classList.contains('on')) return; controls.update(); litter?.update(camera); pipeline.render() }); return three
+}
+/** Puts what is shown in the clear part of the screen, between the title and the controls. */
+function look() {
+  if (!object || !three) return; const { camera, controls, sun, back } = three, box = object.userData.box ?? new THREE.Box3().setFromObject(object), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), t = Math.tan(camera.fov * Math.PI / 360), free = 1 - ($('bottom').offsetHeight + 90) / innerHeight, r = Math.max(s.y / free, Math.max(s.x, s.z) / camera.aspect) / 2 / t * 1.12
+  camera.setViewOffset(innerWidth, innerHeight, 0, ($('bottom').offsetHeight - 70) / 2, innerWidth, innerHeight); controls.target.copy(c); const d = show === 'ground' ? [0.25, 1.05, 1] : show === 'tree' ? [0.45, 0.22, 1] : [0.35, 0.28, 1], l = Math.hypot(...d), R = show === 'ground' ? 1.75 : r + s.z * 0.3; camera.position.set(c.x + d[0] / l * R, c.y + d[1] / l * R, c.z + d[2] / l * R); camera.near = R / 60; camera.far = R * 30 + 40; camera.updateProjectionMatrix(); controls.minDistance = R * 0.25; controls.maxDistance = R * 3; controls.maxPolarAngle = show === 'leaf' ? Math.PI : 1.52
+  const k = Math.max(s.y, s.x, s.z, 0.1); sun.position.copy(c).add(new THREE.Vector3(-0.8, 1.3, 1).multiplyScalar(k * 1.6)); sun.target.position.copy(c); back.position.copy(c).add(new THREE.Vector3(1, 0.6, -1.2).multiplyScalar(k)); const q = sun.shadow.camera, e = show === 'ground' ? 3 : k * 0.9; Object.assign(q, { left: -e, right: e, top: e, bottom: -e, near: 0.01, far: k * 6 + 4 }); q.updateProjectionMatrix(); sun.shadow.needsUpdate = true
+}
+function daylight() {
+  const { scene, sun, back, sky, halo } = three; $('night').setAttribute('aria-pressed', night); sun.intensity = night ? 0.35 : 3; sun.color.set(night ? '#9db8ff' : '#ffe8cc'); back.intensity = night ? 0.25 : 1.4; sky.intensity = night ? 0.22 : 1.4; halo.strength.value = night ? 0.7 : 0.25; three.renderer.toneMappingExposure = night ? 1.25 : 1; scene.background = new THREE.Color(night ? '#0a0d18' : '#6f7d78')
+}
+const pause = () => new Promise(r => { $('wait').style.display = 'block'; requestAnimationFrame(() => setTimeout(r, 20)) })
+async function grow({ keep = false } = {}) {
+  await pause(); await start(); const { scene } = three; if (litter) { scene.remove(litter); litter.dispose(); litter = null } if (object) { scene.remove(object); object.geometry?.dispose() }
+  $('title').firstChild.textContent = spec.name; $('title').lastChild.textContent = say(spec)
+  if (show === 'leaf') { object = createLeaf(spec, { size: 1 }); object.castShadow = object.receiveShadow = true; const s = object; s.userData.box = s.geometry.boundingBox.clone() }
+  else if (show === 'tree') { object = createPlant(resolve({ family: 'kinenglishoak', seed: 12, palette: palette(spec), leaf: { ...plain(spec), colours: 'own', scale: 1.5 } }), { detail: 0.75 }); object.userData.box = object.geometry.boundingBox.clone(); const r = Math.max(4, object.userData.box.max.y); litter = createLitter([spec], { size: r * 6, metres: 1.4, depth: 0.8, near: 0, middle: r * 0.6, far: r * 0.8, texture: 512, age: 0.45, patch: 3, most: 120 }); scene.add(litter) }
+  else { object = new THREE.Object3D(); object.userData.box = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 0.1, 0.5)); const one = { ...plain(spec), size: Math.min(0.24, Math.max(0.1, spec.size ?? 0.15)) }; litter = createLitter([one], { size: 24, age, depth: 1, season: frost ? 3 : 1, wetness: wet ? 0.8 : 0, near: 1.6, middle: 2.6, far: 5, glow: 0.8 }); scene.add(litter) }
+  scene.add(object); if (!keep) look(); daylight(); $('wait').style.display = 'none'; document.body.dataset.ready = `${spec.id}:${show}`
+}
+const plain = s => JSON.parse(JSON.stringify(s)), palette = s => { const c = s.colors; return { base: '#2a1d14', stem: '#5a4230', top: c[0], disc: c[1], throat: c[2], rim: c[4], tip: c[2], thread: c[4], glow: c[5], glow2: c[5] } }
+const say = s => [s.compound ? `${s.compound.kind} of ${nice(s.outline).toLowerCase()} leaflets` : nice(s.outline), s.margin?.kind && s.margin.kind !== 'smooth' ? `${s.margin.kind} edge` : null, s.surface, s.size ? `${s.size >= 1 ? s.size + ' m' : Math.round(s.size * 100) + ' cm'} long` : null].filter(Boolean).join(' · ')
+let age = 0.4, wet = false, frost = false
+
+// ---- the layers, each a row of large choices
+const kindOf = v => typeof v === 'string' ? v : v?.kind ?? null
+const C = Object.keys(L.LEAF_COLORS)
+const LAYERS = {
+  outline: ['Shape', L.OUTLINE_NAMES, s => s.outline, (s, v) => { s.outline = v }], margin: ['Edge', Object.keys(L.LEAF_MARGINS), s => kindOf(s.margin) ?? 'smooth', (s, v) => { s.margin = { kind: v, n: { frill: 11, fringe: 34, bead: 12, barb: 11, spiny: 12, torn: 11 }[v] ?? 15, depth: { frill: 0.08, fringe: 0.1, bead: 0.032, scallop: 0.03, step: 0.03 }[v] ?? 0.045 } }],
+  veins: ['Veins', ['feather', 'net', 'arc', 'parallel', 'forked', 'radial', 'river', 'circuit', 'spiral', 'none'], s => kindOf(s.veins) ?? 'feather', (s, v) => { s.veins = { kind: v, n: v === 'parallel' ? 4 : s.veins?.n ?? 8 } }], form: ['Form', Object.keys(L.LEAF_FORMS), s => Array.isArray(s.form) ? s.form[0] : s.form ?? 'flat', (s, v) => { s.form = v }],
+  thick: ['Thickness', ['gauze', 'thin', 'fleshy', 'plump', 'swollen'], s => ['gauze', 'thin', 'fleshy', 'plump', 'swollen'][Math.round((s.thick ?? 0.05) < 0.03 ? 0 : (s.thick ?? 0.05) < 0.15 ? 1 : (s.thick) < 0.45 ? 2 : s.thick < 0.8 ? 3 : 4)], (s, v) => { s.thick = { gauze: 0, thin: 0.08, fleshy: 0.3, plump: 0.6, swollen: 1 }[v] }], surface: ['Skin', Object.keys(L.LEAF_SURFACES), s => s.surface ?? 'matte', (s, v) => { s.surface = v }],
+  colors: ['Colour', C, s => C.find(k => L.LEAF_COLORS[k].join() === s.colors.join()), (s, v) => { s.colors = L.LEAF_COLORS[v] }], pattern: ['Pattern', ['plain', 'edge', 'heart', 'zone', 'stripe', 'splash', 'half', 'tipped', 'fade'], s => kindOf(s.pattern) ?? 'plain', (s, v) => { s.pattern = { kind: v } }],
+  insets: ['Marks', ['none', ...L.LEAF_PATCHES], s => s.insets?.kind ?? 'none', (s, v) => { if (v === 'none') delete s.insets; else s.insets = v === 'eye' ? { kind: v, n: 1, size: 1, most: 4 } : { kind: v, n: 2, size: 0.8 } }], effect: ['Light', ['none', 'veins', 'edge', 'tips', 'drops', 'all over', 'everything'], s => { const e = s.effect ?? {}; return e.body ? 'all over' : e.drops && e.veins ? 'everything' : e.drops ? 'drops' : e.veins > 0.2 ? 'veins' : e.edge ? 'edge' : e.tip ? 'tips' : 'none' }, (s, v) => { s.effect = { none: { veins: 0 }, veins: { veins: 0.9 }, edge: { edge: 0.8 }, tips: { tip: 0.7 }, drops: { drops: 1 }, 'all over': { body: 0.15 }, everything: { veins: 0.8, edge: 0.7, drops: 1 } }[v] }],
+  compound: ['Leaflets', ['one', ...Object.keys(L.LEAF_COMPOUNDS)], s => s.compound?.kind ?? 'one', (s, v) => { if (v === 'one') delete s.compound; else s.compound = { kind: v, n: { ladder: 9, whorl: 7, whorls: 6, spiral: 9, tiled: 7, palm: 7, trefoil: 3, chain: 4, twice: 7, fan: 5, zigzag: 6 }[v] ?? 5 } }],
+}
+const button = (text, on, act, id = text) => { const b = document.createElement('button'); b.textContent = text; b.dataset.id = id; b.setAttribute('aria-pressed', on); b.onclick = act; return b }
+function controls() {
+  $('bottom').classList.toggle('ground', show === 'ground')
+  $('show').replaceChildren(...[['leaf', 'In the hand'], ['tree', 'On a tree'], ['ground', 'On the ground']].map(([k, t]) => button(t, show === k, () => { show = k; grow(); controls() }, k)), button('Surprise me', false, surprise), button('Save', false, save))
+  if (show === 'ground') { const l = document.createElement('label'), r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.05; r.value = age; r.setAttribute('aria-label', 'Age of the litter'); r.onchange = () => { age = +r.value; grow({ keep: true }) }; l.append('Fresh', r, 'Rotten'); $('choices').replaceChildren(l, button('Wet', wet, () => { wet = !wet; grow({ keep: true }); controls() }), button('Frozen', frost, () => { frost = !frost; grow({ keep: true }); controls() }), button('Textures', false, textures)); $('layers').replaceChildren() }
+  else { const [, names, get, set] = LAYERS[layer], now = get(spec); $('choices').replaceChildren(...names.map(n => button(nice(n), n === now, () => { spec = plain(spec); spec.id = 'mine'; if (!spec.name.endsWith(', changed')) spec.name += ', changed'; set(spec, n); grow({ keep: true }); controls() }, n))); $('layers').replaceChildren(...Object.entries(LAYERS).map(([k, v]) => button(v[0], k === layer, () => { layer = k; controls() }, k))) }
+  for (const id of ['choices', 'layers']) { const on = $(id).querySelector('[aria-pressed=true]'); if (on) $(id).scrollLeft = on.offsetLeft - innerWidth / 2 + on.offsetWidth / 2 }
+}
+const any = a => a[Math.floor(Math.random() * a.length)]
+function surprise() { const all = Object.values(LEAVES), a = plain(any(all)), b = any(all), c = any(all); spec = { ...a, id: 'mine', name: `${a.name.split(' ')[0]} ${b.name.split(' ').pop().toLowerCase()}`, margin: b.margin, form: b.form, surface: c.surface, pattern: c.pattern, colors: any(all).colors, effect: b.effect, insets: Math.random() < 0.3 ? c.insets : a.insets }; for (const k in spec) if (spec[k] === undefined) delete spec[k]; grow(); controls() }
+const give = (data, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
+const save = () => give(JSON.stringify(spec, null, 1), `${spec.id}.leaf.json`, 'application/json')
+async function textures() { if (litter?.maps) for (const f of await L.litterPNGs(litter.maps, `${spec.id}-litter`)) { give(f.data, f.name, 'image/png'); await new Promise(r => setTimeout(r, 250)) } }
+function open(s) { spec = s; $('hold').classList.add('on'); document.body.style.overflow = 'hidden'; controls(); grow() }
+$('close').onclick = () => { $('hold').classList.remove('on'); document.body.style.overflow = ''; if (!busy) work() }; $('night').onclick = () => { night = !night; daylight() }; addEventListener('keydown', e => { if (e.key === 'Escape') $('close').click() })
+setSeason(1); book(query.get('group') ?? 'all'); if (query.get('show')) show = query.get('show'); if (query.get('age')) age = +query.get('age'); if (LEAVES[query.get('leaf')]) open(LEAVES[query.get('leaf')])
+document.body.dataset.book = 'ready'
+</script>
+</body>
+</html>

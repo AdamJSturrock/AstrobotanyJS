@@ -1,8 +1,9 @@
 // Families. A family is a way of life with a range of shapes, not one plant.
 export const FAMILIES = new Map()
 export const HABITATS = {
-  canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift', between: 'Half alive', larder: 'Larder',
   stone: 'Rocks and minerals',
+  canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift', between: 'Half alive', larder: 'Larder',
+  magic: 'Magic',
   shell: 'Shells',
 }
 /** Genes every plant may have: [min, max, default, label, group]. A family narrows them with genes: { name: [min, max] }. */
@@ -18,6 +19,10 @@ export const GENES = {
   hover: [0, 1, 0, 'Float', 'move'], roam: [0, 1, 0, 'Wander about', 'move'], roll: [0, 1, 0, 'Tumble', 'move'], spin: [0, 1, 0, 'Spin', 'move'],
   rootReach: [0.2, 2.5, 1, 'Root reach', 'roots'], rootCount: [2, 12, 6, 'Roots', 'roots'], deep: [0, 1.5, 0, 'Depth below ground', 'roots'],
 }
+/** A gene marked `true` in sixth place came after genomes were being shared, and most plants never use it: it is 0 by default and left
+ *  out of a genome while it is 0, so every genome and link stays as it was. Read such a gene with `?? 0`. src/parts/goo-matter.js adds the
+ *  first ten. (Marked in the table itself, so the Studio's page, which has the table and not the code, knows too.) */
+export const rare = k => GENES[k]?.[5] === true
 /** Families a bare seed or a world may land on. Those marked `late` came after seeds were being shared, so they are only grown when
  *  asked for by name: { seed: 7 } and every world's flora stay the plants they always were. */
 export const drawn = () => [...FAMILIES.values()].filter(f => !f.late).map(f => f.id)
