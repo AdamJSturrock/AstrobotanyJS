@@ -1,5 +1,5 @@
 // The editor panel: what the plant is made of, and every dial.
-import { evolve, FAMILIES, FRUIT_KINDS, genesOf, PALETTES, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS } from '../src/index.js'
+import { evolve, FAMILIES, familyOf, FRUIT_KINDS, genesOf, PALETTES, recipeOf, SAFE_PARTS, SLOT_FIELD, SLOT_LABEL, SLOTS } from '../src/index.js'
 import { SEASONS } from '../src/motion.js'
 import { $, button, el, metres, pretty, put, seed, tile } from './dom.js'
 import { bare } from './store.js'
@@ -107,7 +107,7 @@ function drawAfflict(api, fold, slider) {
 
 /** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i), mode?(), hybrid?(), ... } */
 export function drawEditor(api) {
-  const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f)
+  const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = familyOf(G), genes = genesOf(f)
   const isEngine = f.id === 'chimera' || f.id === 'grammar', stock = !f.build || isEngine
   const change = (part, opts) => api.plant({ ...bare(G), ...part }, { frame: false, ...opts })
   const pin = (k, label) => { const b = button('', () => { pins.has(k) ? pins.delete(k) : pins.add(k); b.setAttribute('aria-pressed', String(pins.has(k))) }, { className: 'pin', title: `Hold ${label.toLowerCase()} when growing new species`, 'aria-label': `Hold ${label}`, 'aria-pressed': String(pins.has(k)) }); return b }
