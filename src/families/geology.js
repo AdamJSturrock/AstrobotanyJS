@@ -28,7 +28,7 @@ const DIALS = {
 const RELEASES = { pillowlava: [{ kind: 'embers', amount: 0.6 }], coreburst: [{ kind: 'embers', amount: 0.4 }], basaltfan: [{ kind: 'embers', amount: 0.25 }], lodestone: [{ kind: 'arcs', amount: 0.4 }], stormstone: [{ kind: 'arcs', amount: 0.6 }], canyonspire: [{ kind: 'dust', amount: 0.3 }], hoodoo: [{ kind: 'dust', amount: 0.2 }], yardang: [{ kind: 'dust', amount: 0.4 }] }
 const rock = ({ id, name, echo, about, nouns, height, poster = 101, palettes, build, dials = [], genes = {}, ...rest }) => {
   const g = {}; for (const d of dials) { const [k, lo, hi] = Array.isArray(d) ? d : [d], D = DIALS[k]; g[k] = lo === undefined ? D : [lo, hi, (lo + hi) / 2, D[3], D[4]] }
-  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, palettes, form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, releases: RELEASES[id] ?? [], ...rest })
+  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, ...(palettes ? { palettes } : {}), form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, releases: RELEASES[id] ?? [], ...rest })
 }
 const GEMS = ['gemSize', 'gemCount', 'clarity', 'metal', 'weather', 'coat', 'seams']
 

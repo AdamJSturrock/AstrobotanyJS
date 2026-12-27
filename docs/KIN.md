@@ -1,5 +1,7 @@
 # Kin: Earth's trees, turned alien
 
+[← README](../README.md) · [All docs](README.md)
+
 Every tree here starts as a real one. ProcThreeTree, a procedural tree library for three.js (MIT, see THIRD_PARTY.md; called the source below), grows a hundred Earth species from recipes tuned by hand. Kin grows the same species as AstrobotanyJS plants, so they sway, breathe, signal, flinch and close for winter like everything else in the library. Then a single dial, `alien`, moves them away from Earth: at 0 the tree is lit but recognisable; at 1 nothing on Earth looks like it.
 
 ## How the source grows a tree
