@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A thicket of card plants</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/cards.html
+     Drag to look round, pinch or scroll to move in and out. The same plants three ways: grown in full, as light stems with textured cards
+     (a few hundred triangles each, and they sway), and as flat pictures (two triangles). 1, 2 and 3 switch, N turns day to night. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font: 15px/1.45 system-ui, sans-serif } canvas { display: block; touch-action: none }
+#hud { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); right: 16px; margin: 0; max-width: 34em; text-shadow: 0 1px 3px #000; pointer-events: none; font-variant-numeric: tabular-nums }
+#hud b { font-size: 22px; font-weight: 600; display: block }
+nav { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 12px }
+nav div { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff40 }
+button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; background: #10151ccc; color: #fff; font: inherit; cursor: pointer } button + button { border-left: 1px solid #ffffff30 }
+button[aria-pressed=true] { background: #e8f2df; color: #14200f } button:disabled { opacity: .5 } button:focus-visible { outline: 3px solid #9fd0ff; outline-offset: -3px } #night { border-radius: 10px; border: 1px solid #ffffff40 }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body><p id="hud" role="status">Growing the plants and cutting their cards...</p>
+<nav><div role="group" aria-label="How the plants are drawn"><button data-as="full" disabled>Full</button><button data-as="cards" aria-pressed="true" disabled>Cards</button><button data-as="flat" disabled>Flat</button></div><button id="night">Night</button></nav>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { bakeImpostor, cardPlant, createCardField, createField, createImpostorField, grow } from '../src/three/index.js'
+
+const hud = document.getElementById('hud'), phone = matchMedia('(pointer: coarse)').matches, rest = () => new Promise(r => setTimeout(r))
+const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init()
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200), look = new OrbitControls(camera, renderer.domElement)
+camera.position.set(0, 3.2, phone ? 15 : 12); look.target.set(0, 1.5, 0); look.maxPolarAngle = 1.52; look.minDistance = 1.5; look.maxDistance = 45; look.enableDamping = true; look.autoRotate = true; look.autoRotateSpeed = 0.4; look.addEventListener('start', () => { look.autoRotate = false })
+const sun = new THREE.DirectionalLight('#fff1dc', 3.4), sky = new THREE.HemisphereLight('#a9c4d6', '#4a4030', 1.5); sun.position.set(-18, 28, 16); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 }); scene.add(sun, sky)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#6a6350', roughness: 0.96 })); ground.receiveShadow = true; scene.add(ground)
+let night = false; const dress = () => { const c = new THREE.Color(night ? '#070a14' : '#a8bcc4'); scene.background = c; scene.fog = new THREE.Fog(c, 18, 70); sun.intensity = night ? 0.35 : 3.4; sky.intensity = night ? 0.22 : 1.5; document.getElementById('night').textContent = night ? 'Day' : 'Night' }; dress()
+
+// [family, seed, height in metres it is drawn at, how many, nearest and farthest from the middle]
+const KINDS = [['emberbush', 3, 1.7, 26, 1.5, 13], ['cherrybush', 3, 2.2, 22, 2, 14], ['antlerbush', 3, 1.4, 22, 1, 13], ['coilfern', 3, 1.1, 34, 0.5, 12], ['teadaisy', 3, 1.2, 40, 0.5, 11], ['kincoconutpalm', 3, 7, 14, 17, 26], ['kinsilvertreefern', 3, 5, 10, 16, 24], ['kinjapanesemaple', 3, 3.6, 7, 15, 20]].slice(0, phone ? 6 : 8)
+const all = { full: new THREE.Group(), cards: new THREE.Group(), flat: new THREE.Group() }, sums = { full: 0, cards: 0, flat: 0 }, grown = []; let as = 'cards', bytes = 0, plants = 0
+for (const k in all) { all[k].visible = k === as; scene.add(all[k]) }
+let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647
+for (const [family, seed, tall, many, from, to] of KINDS) {
+  hud.textContent = `Growing the plants and cutting their cards... ${grown.length + 1} of ${KINDS.length}`; await rest()
+  const data = grow({ family, seed }, { detail: phone ? 0.3 : 0.5 }), cards = cardPlant(data, { triangles: 600, atlas: phone ? 512 : 1024 }), n = phone ? Math.ceil(many / 2) : many, size = tall / data.height
+  const places = Array.from({ length: n }, () => { const a = rnd() * Math.PI * 2, r = from + Math.sqrt(rnd()) * (to - from), k = size * (0.8 + rnd() * 0.45); return new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rnd() * Math.PI * 2), new THREE.Vector3(k, k, k)) })
+  const field = createCardField(cards, places); all.cards.add(field); bytes += field.userData.cards.bytes; plants += n
+  sums.cards += cards.triangles * n; sums.full += data.triangles * n; sums.flat += 2 * n; grown.push({ data, places })
+}
+/** The full plants and the flat pictures are only made when someone asks to see them. */
+const made = { cards: true }
+async function show(k) {
+  if (!made[k]) { made[k] = true; hud.textContent = k === 'full' ? 'Sending the full plants to the graphics card...' : 'Taking pictures of the plants...'; await rest(); await rest(); for (const { data, places } of grown) { all[k].add(k === 'full' ? createField(data, places) : createImpostorField(bakeImpostor(renderer, data, { views: phone ? 6 : 8 }), places)); await rest() } }
+  as = k; for (const q in all) all[q].visible = q === k; for (const b of document.querySelectorAll('[data-as]')) b.setAttribute('aria-pressed', b.dataset.as === k); tell()
+}
+const words = { full: 'Every leaf is there', cards: 'Light stems and textured cards, swaying with the wind', flat: 'Flat pictures, for the far distance' }, title = document.createElement('b'), line = document.createElement('span')
+const tell = () => { title.textContent = `${sums[as].toLocaleString('en')} triangles`; line.textContent = `${words[as]}. ${plants} plants${as === 'full' ? '' : `, ${Math.round(sums.full / sums[as])} times lighter`}.`; if (hud.firstChild !== title) hud.replaceChildren(title, line) }
+const buttons = [...document.querySelectorAll('[data-as]')]; for (const b of buttons) { b.disabled = false; b.onclick = () => show(b.dataset.as) }
+const turn = () => { night = !night; dress() }; document.getElementById('night').onclick = turn
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'n') turn(); const b = buttons[+e.key - 1]; if (b) b.click() }); tell()
+renderer.setAnimationLoop(() => { look.update(); renderer.render(scene, camera) }); globalThis.forest = { renderer, scene, camera, look, show, all }
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
+</script>
+</body>
+</html>

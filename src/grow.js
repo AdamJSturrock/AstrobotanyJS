@@ -24,6 +24,7 @@ import { ROLE } from './motion.js'
 import { turing } from './parts/turing.js'
 import { hookPhyllo } from './parts/phyllo.js'
 import { growStructures } from './parts/nest.js'
+import { sawPlant, splinter, trimLeaves } from './saw.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -103,10 +104,11 @@ function lamp(d) {
 
 /** grow(genome, { detail, triangles }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field,
  *  0.05 far. triangles: about the most it may have, 0 for no limit; a heavier plant is made lighter with its look kept (src/core/budget.js).
- *  build(ctx, mesh) replaces the family's body. */
-export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) {
+ *  build(ctx, mesh) replaces the family's body. saw: { height, angle, keep, ... } saws it through (src/saw.js). leaves: { from, to } keeps
+ *  leaves, flowers and fruit between two heights. splinters: true shows alien wood where dead branches snapped. */
+export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false } = {}) {
   hookPhyllo()
-  const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m)
+  const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m); if (splinters) m.breaks = new Set()
   if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
   else if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }
@@ -125,5 +127,9 @@ export function grow(partial, { detail = 1, triangles = 0, build = null } = {}) 
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); return lighten(Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) }), triangles)
+  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
+  if (leaves) e = trimLeaves(e, leaves)
+  if (saw) e = sawPlant(e, { detail, ...saw })
+  return lighten(e, triangles)
 }

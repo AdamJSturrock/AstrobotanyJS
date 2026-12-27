@@ -8,7 +8,11 @@ Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-C
 - `src/kin/species.js`: the hundred hand-tuned species: their recipe numbers, the special cases of its growth code written down as data, and their names, regions and habitats from its catalogue.
 - `src/kin/bark.js`: its bark types, trunk flare and buttresses.
 - `src/kin/build.js`: its leaf shapes and how leaves sit round a shoot.
+- `src/core/cards.js`: the ideas of picture cards for fronds, flowers and whole branches, of fitting a card to its outline in strips, and of inner shade; the rounded normals follow its `src/leaf-rounding.js`.
 - `src/parts/kin-leaves.js`: the simple, toothed and lobed leaf outlines.
+- `src/saw.js`, `src/parts/cut-wood.js`: the saw's options (height, angle, regrowth), and growth rings that centre on an off-centre pith yet follow the outline, with uneven years.
+- `src/pipeline/forest-colliders.js`: the query for nearby capsules over instanced trees.
+- `plugins/spawn/mod/library.js`, `grower.js`, `worker.js`, `trunks.js`, `trunk.js`, `tree.js`: the menu, the worker, the posts in trunks and the frame of the material of our mod for Spawn, from its `plugins/spawn/mod`. `plugins/spawn/generator.js` and `tools/spawn.mjs` follow its `plugins/spawn/generator.js` and `scripts/spawn.js`.
 
 ```
 MIT License
