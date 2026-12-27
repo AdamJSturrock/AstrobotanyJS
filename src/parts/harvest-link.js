@@ -200,7 +200,7 @@ PIECES.set('fruit', kindOf); PIECES.set('seed', kindOf)
 /** What fruit's colours are painted from: the host's palette, or its own. */
 const dressed = (ctx, kind) => ({ ...ctx, g: { ...ctx.g, ...CALM, ...kind.dials }, ...(kind.palette ? { pal: paint(typeof kind.palette === 'string' ? PALETTES[kind.palette] : kind.palette, kind.hue) } : {}) })
 /** growFruit(fruit or seed, { form, detail }) -> mesh data: 'whole', 'halves', 'crosscut', 'wedge', 'cutaway', 'slices' or 'levitate', on a plate. */
-export function growFruit(f, { form = 'whole', detail = 1 } = {}) { const { genome, kind } = kindOf(f.kind ? f : fruitOf(f)); return grow(genome, { detail, build: (ctx, m) => buildLarder({ ...dressed(ctx, kind), genome: { ...ctx.genome, form } }, m, kind) }) }
+export function growFruit(f, { form = 'whole', detail = 1 } = {}) { const { genome, kind } = f.kind && f.kind !== 'fruit' && PIECES.has(f.kind) ? PIECES.get(f.kind)(f) : kindOf(f.kind ? f : fruitOf(f)); return grow(genome, { detail, build: (ctx, m) => buildLarder({ ...dressed(ctx, kind), genome: { ...ctx.genome, form } }, m, kind) }) }
 /** Where a picked fruit was: 16 numbers (column-major) that take sliceFruit()'s space to the plant's, so nothing jumps. piece: what sliceFruit() returned. */
 export function placeOf(f, piece) {
   const { kind } = kindOf(f), a = kind.frame; if (!a) return null; const { axes: b, home: h, units: U } = piece.piece ?? piece, k = kind.S / U, M = [0, 1, 2].map(r => [0, 1, 2].map(c => k * (a.x[r] * b.x[c] + a.y[r] * b.y[c] + a.z[r] * b.z[c]))), t = [0, 1, 2].map(r => a.o[r] - M[r][0] * h[0] - M[r][1] * h[1] - M[r][2] * h[2]); return [M[0][0], M[1][0], M[2][0], 0, M[0][1], M[1][1], M[2][1], 0, M[0][2], M[1][2], M[2][2], 0, ...t, 1]
