@@ -30,7 +30,7 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
   const kinds = new Map(), feet = plants.map((p, i) => {
     const f = footOf(p), s = p.scale ?? 1, g = p.genome ?? p.data?.genome, yaw = p.yaw ?? 0, c = Math.cos(yaw), q = Math.sin(yaw), kind = p.kind ?? g?.family ?? 'plant', gene = g?.genes ?? {}
     if (!kinds.has(kind)) { const r = new Rng('temper:' + kind); kinds.set(kind, { strangles: r.chance(0.3), wander: r.range(0.35, 0.8), dips: r.range(0.35, 0.9), forks: r.range(0.7, 1.3) }) }
-    return { i, kind, temper: kinds.get(kind), x: p.x + (f.at[0] * c + f.at[1] * q) * s, z: p.z + (f.at[1] * c - f.at[0] * q) * s, r: f.r * s, girth: f.girth * s, height: f.height * s, reach: clamp(f.height * s * 1.1, 1.5, 11) * reach * (gene.rootReach ?? 1), count: clamp(Math.round((gene.rootCount ?? 6) * 0.9), 4, most), genome: g, rng: root.fork(i) }
+    return { i, kind, temper: kinds.get(kind), x: p.x + (f.at[0] * c + f.at[1] * q) * s, z: p.z + (f.at[1] * c - f.at[0] * q) * s, r: f.r * s, girth: f.girth * s, height: f.height * s, reach: clamp(f.height * s * 1.1, 1.5, 11) * reach * (gene.rootReach ?? 1), count: clamp(Math.round((gene.rootCount ?? 6) * 0.95), 5, most), genome: g, rng: root.fork(i) }
   })
   // One entry per point along a root. from: the point before it (-1 at a foot).
   const X = [], Y = [], Z = [], R = [], P = [], S = [], from = [], B = [], links = [], runs = [], cell = 0.6, grid = new Map(), key = (i, j) => i * 73856093 ^ j * 19349663
@@ -58,7 +58,7 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
         const p = [0, 1, 2].map(i => mix([X, Y, Z][i][n], [X, Y, Z][i][m], q) + (side[i] * Math.cos(a) + up[i] * Math.sin(a)) * o); w.a += w.hand * Math.min(1.1, ds / o); w.k += w.rate; w.n++; t.s += ds * 1.4; t.along += ds * 1.4
         t.run.push(t.last = put(...p, r, f.i, t.along, t.last, 0)); t.x = p[0]; t.z = p[2]; if (w.k >= w.path.length - 1.01 || t.s >= t.L || w.n > 70) finish(t); continue
       }
-      const out = Math.atan2(t.z - f.z, t.x - f.x); if (t.s > f.r) turn += wrapAngle(out - t.a) * 0.03
+      const out = Math.atan2(t.z - f.z, t.x - f.x); if (t.s > f.r) turn += wrapAngle(out - t.a) * 0.035; t.a0 ??= t.a; turn += clamp(wrapAngle(t.a0 - t.a), -1.4, 1.4) * 0.09
       if (t.aim) { const a = Math.atan2(t.aim.z - t.z, t.aim.x - t.x); turn += wrapAngle(a - t.a) * (0.05 + 0.12 * u) }
       // Who is near? Its own kind draws it in, its own roots and strangers push it away.
       const sense = Math.min(cell * 2, Math.max(0.35, f.girth * 9)); let kin = -1, kd = 9, other = -1, od = 9, own = -1, wd = 9
@@ -68,20 +68,20 @@ export function rootNetwork(plants, terrain = () => 0, { seed = 1, reach = 1, mo
       else if (other >= 0) {
         if (f.temper.strangles && u > 0.2 && t.level < 2) { turn += clamp(toward(other), -1.2, 1.2) * 0.35; if (od < Math.max(ds * 1.2, (r + R[other]) * 1.2) && !t.hold) { const path = [other]; for (let n = other; from[n] > 0 && from[from[n]] >= 0 && path.length < 60; n = from[n]) path.push(from[n]); if (path.length > 6) { t.wind = { path, k: 0, a: rng.range(0, TAU), n: 0, hand: rng.sign(), rate: ds * 0.45 / Math.max(0.03, Math.hypot(X[path[1]] - X[other], Z[path[1]] - Z[other])) }; links.push([t.last, other, 1]) } } }
         else turn -= Math.sign(toward(other) || 1) * 0.3 * (1 - od / sense)
-      } else if (own >= 0 && wd < sense * 0.6) turn -= Math.sign(toward(own) || 1) * 0.16 * (1 - wd / sense)
+      } else if (own >= 0 && wd < sense * 0.6) turn -= Math.sign(toward(own) || 1) * 0.1 * (1 - wd / sense)
       // Rocks: some roots lie over them, some feel their way round.
       let over = -Infinity; for (const k of rocks) {
         const dx = t.x - k.x, dz = t.z - k.z, d = Math.hypot(dx, dz), gap = d - k.r; if (gap > 0.5 + r * 3) continue
         const climbs = (t.rocks ??= new Map()).get(k) ?? t.rocks.set(k, k.h < f.girth * 14 + 0.5 && rng.chance(0.55)).get(k)
         if (climbs) over = Math.max(over, rockTop(k, t.x + Math.cos(t.a) * ds, t.z + Math.sin(t.a) * ds)); else if (gap < r * 2.5 + ds) { const tangent = Math.atan2(dz, dx) + Math.PI / 2 * Math.sign(Math.cos(t.a) * -dz + Math.sin(t.a) * dx || 1), hug = gap < r * 1.05 ? 0.45 : gap > r * 1.6 ? -0.18 : 0; const want = tangent - Math.sign(wrapAngle(tangent - Math.atan2(dz, dx))) * hug; turn += wrapAngle(want - t.a) * 0.75 }
       }
-      t.a += clamp(turn, -0.9, 0.9); t.x += Math.cos(t.a) * ds; t.z += Math.sin(t.a) * ds; t.s += ds; t.along += ds
+      t.a += clamp(turn, -0.55, 0.55); t.x += Math.cos(t.a) * ds; t.z += Math.sin(t.a) * ds; t.s += ds; t.along += ds
       for (const k of rocks) if (!t.rocks?.get(k)) { const dx = t.x - k.x, dz = t.z - k.z, d = Math.hypot(dx, dz) || 1, lim = k.r + r * 0.7; if (d < lim) { t.x = k.x + dx / d * lim; t.z = k.z + dz / d * lim } }
       const g = ground(t.x, t.z), e = t.s / Math.max(f.r * 2.2, f.girth * 6), hump = t.level ? 0 : Math.max(0, 1 - e) ** 2 * f.girth * 1.6, wave = noise(t.s / (f.girth * 26) + t.ph, 3.3, t.ph) * 0.5 + 0.5, under = over > -1e9 ? 0 : smooth(1 - f.temper.dips * 0.62, 1 - f.temper.dips * 0.62 + 0.16, wave) * smooth(1.2, 2.6, e) + smooth(0.86, 1, t.s / t.L) * 0.9
       buried = clamp(under); y = Math.max(g, over) + hump + r * mix(0.42, -1.75, buried)
       t.run.push(t.last = put(t.x, y, t.z, r, f.i, t.along, t.last, buried))
       // Forks: thinner, off to one side, never two together.
-      if (t.level < 3 && t.s > f.girth * 7 && u < 0.8 && t.s - (t.fork ?? 0) > t.L * 0.1 && rng.chance(ds / t.L * 7 * f.temper.forks)) { t.fork = t.s; const s = t.flip = -(t.flip ?? rng.sign()); born.push({ f, a: t.a + s * rng.range(0.5, 1), r0: r * rng.range(0.55, 0.75), L: (t.L - t.s) * rng.range(0.45, 0.8), s: 0, along: t.along, level: t.level + 1, last: t.last, run: [t.last], x: t.x, z: t.z, rng: rng.fork('fork' + t.s.toFixed(3)), ph: rng.range(0, 99) }); R[t.last] *= 1.22 }
+      if (t.level < (f.height > 1.5 ? 3 : 2) && t.s > f.girth * 7 && u < 0.8 && t.s - (t.fork ?? 0) > t.L * 0.1 && rng.chance(ds / t.L * 7 * f.temper.forks)) { t.fork = t.s; const s = t.flip = -(t.flip ?? rng.sign()); born.push({ f, a: t.a + s * rng.range(0.5, 1), r0: r * rng.range(0.55, 0.75), L: (t.L - t.s) * rng.range(0.45, 0.8), s: 0, along: t.along, level: t.level + 1, last: t.last, run: [t.last], x: t.x, z: t.z, rng: rng.fork('fork' + t.s.toFixed(3)), ph: rng.range(0, 99) }); R[t.last] *= 1.22 }
       if (t.s >= t.L) finish(t)
     }
     tips = tips.filter(t => !t.done).concat(born)
