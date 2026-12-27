@@ -220,8 +220,12 @@ function dress(mesh, look, twin = null) {
   }
   const overlayOne = s => layerMaterial(s, use, {}, 'over', { foreign: true, ours: false, instanced: !!mesh.isInstancedMesh })
   if (!foreign && !indirect) {
-    const base = shapeOf(mesh, use, twin), view = new THREE.BufferGeometry(); for (const k in base.attributes) view.setAttribute(k, base.attributes[k]); view.setIndex(base.index); view.boundingBox = base.boundingBox; view.boundingSphere = base.boundingSphere
-    let i = 0; for (const l of use.layers) { if (l.real) { const parts = g.groups.length ? g.groups : [{ start: 0, count: Infinity }]; if (use.shape === 'skin' && !twin) for (const q of parts) view.addGroup(q.start, q.count, i + (g.groups.length ? q.materialIndex : 0)); i += Array.isArray(was.material) ? 3 : 1 } else view.addGroup(0, base.index?.count ?? Infinity, i++) }
+    const base = shapeOf(mesh, use, twin), kept = cages.get(g), key = `view ${use.shape} ${twin ? 'twin' : ''} ${use.layers.map(l => l.real ? 'r' : 'l').join('')} ${Array.isArray(was.material)}`; let view = kept.get(key)
+    if (!view) {
+      kept.set(key, view = new THREE.BufferGeometry()); for (const k in base.attributes) view.setAttribute(k, base.attributes[k]); view.setIndex(base.index); view.boundingBox = base.boundingBox; view.boundingSphere = base.boundingSphere
+      let i = 0; for (const l of use.layers) { if (l.real) { const parts = g.groups.length ? g.groups : [{ start: 0, count: Infinity, materialIndex: 0 }]; if (use.shape === 'skin' && !twin) for (const q of parts) view.addGroup(q.start, q.count, i + q.materialIndex); i += Array.isArray(was.material) ? was.material.length : 1 } else view.addGroup(0, base.index?.count ?? Infinity, i++) }
+      view.addEventListener('dispose', () => g.dispose()) // whoever throws the plant away while it is a hologram throws away the plant
+    }
     mesh.geometry = view; wardrobe.set(view, { of }) // so growing up (setAge) keeps the hologram
   }
   mesh.material = of(ours && (mesh.userData.plant?.age ?? 1) < 1); mesh.castShadow = look.id === 'solid' ? was.castShadow : false

@@ -26,6 +26,7 @@
 - [The larder](LARDER.md): alien fruit you can cut open
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
+- [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks
 - [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet; and soft matter: goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
