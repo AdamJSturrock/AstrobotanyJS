@@ -9,7 +9,7 @@ import { Body, createStage, geometryOf, THREE, volumeTexture } from './stage.js'
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k) }, { sin, cos, hypot, abs, PI, random } = Math, rnd = (a, b) => a + (b - a) * random()
 const kept = (() => { const blank = { best: 0, days: {}, seen: [], met: [], sound: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { return { ...blank, ...JSON.parse(localStorage.getItem('pith') ?? '{}') } } catch { return blank } })(), keep = () => { try { localStorage.setItem('pith', JSON.stringify(kept)) } catch { /* a private window: the best score lasts as long as the page */ } }
 const S = createStage($('stage')), sound = createSound(), hands = createHands(), SCALE = 0.8, Q1 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1)
-sound.set(kept.sound); S.backdrop(new URL('./backdrop.webp', import.meta.url).href)
+sound.set(kept.sound); S.backdrop(new URL('./backdrop.webp', import.meta.url).href); S.beds(new URL('./bed.webp', import.meta.url).href)
 
 // ---------------------------------------------------------------- the crop
 const kinds = {}, wanted = [CAST[0], CAST[1], CAST[2], BOMB, ...CAST.slice(3)], ACROSS = new Set(['glimquat', 'mazenut', 'murmurplum', 'starcarn', 'gillsimmon'])
@@ -30,7 +30,7 @@ const face = {
   build(parts) { const g = Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, geometryOf(m)])), one = n => { const b = new Body(S.scene); b.show(g[n]); return b }; this.parts = { head: one('head'), barrels: [one('barrel'), one('barrel')], stalks: [one('stalk'), one('stalk')], eyes: [one('eye'), one('eye')], lids: [one('lid'), one('lid')] } },
   nose: side => [side * 0.56, -3.62, -0.9],
   update(dt, t) {
-    this.choo = Math.max(0, this.choo - dt * 3.4); this.sore = Math.max(0, this.sore - dt * 1.2); this.next -= dt; if (this.next < 0) { this.next = rnd(1.4, 4.5); this.blink = 1 } this.blink = Math.max(0, this.blink - dt * 5.5); if (!this.parts) return
+    this.choo = Math.max(0, this.choo - dt * 3.4); this.sore = Math.max(0, this.sore - dt * 1.2); this.next -= dt; S.bed.material.uniforms.uTime.value = kept.still ? 0 : t; S.bed.material.uniforms.uGust.value += ((kept.still ? 0 : this.choo) - S.bed.material.uniforms.uGust.value) * Math.min(1, dt * 14); if (this.next < 0) { this.next = rnd(1.4, 4.5); this.blink = 1 } this.blink = Math.max(0, this.blink - dt * 5.5); if (!this.parts) return
     const { head, barrels, stalks, eyes, lids } = this.parts, inn = ease(this.breath), out = this.choo * this.choo, bob = sin(t * 1.5) * 0.04, put = (b, x, y, z, s, q) => b.place(S.camera, V1.set(x, y, z), q ?? Q1.identity(), s, [0, 0, 0]), wide = Math.min(1.12, 0.62 + S.wide * 0.2)
     put(head, 0, -5.62 + bob + 0.22 * inn - 0.42 * out, -1.7, wide * (1 + 0.05 * inn)); head.u.uSwell.value = 0.05 * inn + 0.012 * sin(t * 3)
     for (const [i, b] of barrels.entries()) { const k = i ? 1 : -1; put(b, k * (0.56 + 0.05 * inn), -3.78 + bob + 0.3 * inn - 0.5 * out + 0.03 * sin(t * 2 + i), -0.75, 0.92 + 0.12 * inn + 0.3 * out, Q1.setFromAxisAngle(Z, -k * (0.12 + 0.1 * out))); b.u.uSwell.value = 0.02 + 0.09 * inn + 0.12 * out }
