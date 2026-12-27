@@ -144,7 +144,8 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     const own = `${prefix}${dir}/`
     b.onResolve({ filter: /^split:(table|core)$/ }, a => ({ path: `${own}${a.path.slice(6)}.js`, external: true }))
     b.onResolve({ filter: /[\\/]load\.js$/ }, a => at(join(a.resolveDir, a.path)) === 'studio/load.js' ? { path: abs('studio/load-page.js') } : undefined)
-    b.onResolve({ filter: /[\\/]earth[\\/]index\.js$/ }, a => ({ path: join(a.resolveDir, a.path), sideEffects: false })) // the taxonomy, which no page shows
+    b.onResolve({ filter: /[\\/](earth[\\/]index|engines[\\/](describe|lineage)|voice)\.js$/ }, a => ({ path: join(a.resolveDir, a.path), sideEffects: false })) // the taxonomy and the dictionary: only for a page that asks for them
+    b.onLoad({ filter: /[\\/]src[\\/]families[\\/][\w-]+-atlas\.js$/ }, a => ({ contents: shell(at(a.path)), loader: 'js' })) // their tags, not their plants
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]parts[\\/].*\.js$/ }, a => REAL.has(at(a.path)) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)), loader: 'js' })

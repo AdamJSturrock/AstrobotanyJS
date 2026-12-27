@@ -17,6 +17,8 @@ function room(ac, seconds = 1.3) {
   return b
 }
 
+const HEARD = { touch: ['touch', 1], pulse: ['touch', 0.6], hide: ['touch', 0.8], notice: ['touch', 0.5], release: ['touch', 0.45], lure: ['call', 1], wake: ['call', 0.8], heal: ['call', 0.7], chop: ['alarm', 0.9], mine: ['alarm', 0.6], cut: ['alarm', 0.9], felled: ['alarm', 1], picked: ['alarm', 0.6], harvest: ['alarm', 0.6], snap: ['alarm', 0.8], hit: ['alarm', 0.7], sting: ['alarm', 0.6] }
+
 /**
  * createChorus(audioContext?, { volume = 0.8, limit, density = 1.1, reach = 1, scale, season = 1, room = 0.3, seed = 1 }) -> chorus
  * Silent until start(). Give it your game's own AudioContext to share one, or `output`, a node of yours to play into; or nothing, and it makes one at start().
@@ -84,10 +86,15 @@ export function createChorus(audioContext = null, { volume = 0.8, limit = coarse
     call(plant) { const s = find(plant)[0]; if (on && s) conductor.call(s.id, 'call', ac.currentTime + 0.02) },
     /** Something is wrong: the warning runs outwards from a plant or an [x, y, z], and then the place holds its breath. */
     alarm(from, options) { if (!on) return 0; const s = Array.isArray(from) ? null : find(from)[0]; return conductor.alarm(s ? s.id : from, ac.currentTime + 0.02, options) },
-    /** Events from the rest of the game, { type, plant, at, delay? }: 'alarm' spreads, 'touch' and 'pulse' sound the plant, 'harvest', 'picked', 'hit' and 'cut' make it cry out. Others pass unheard. */
+    /**
+     * Events from the rest of the game, { type, plant, at: [x, y, z], delay? }, as play, ground and fx send them. 'alarm' spreads; touch, pulse, hide, notice
+     * and release are a small sound; lure, wake and heal a call; chopping, picking, snapping and hits a cry. Anything else passes unheard. The plant is the one
+     * you added, or else the nearest voice within 2 m of `at`.
+     */
     hear(e) {
-      if (!on || !e) return; const s = e.plant == null ? null : find(e.plant)[0], t = ac.currentTime + 0.02 + (e.delay ?? 0)
-      if (e.type === 'alarm') conductor.alarm(s ? s.id : e.at, t); else if (s && (e.type === 'touch' || e.type === 'pulse')) conductor.call(s.id, 'touch', t, e.type === 'pulse' ? 0.6 : 1); else if (s && /^(harvest|harvested|picked|hit|cut|chop|sliced)$/.test(e.type)) conductor.call(s.id, 'alarm', t, 0.8)
+      if (!on || !e) return; const t = ac.currentTime + 0.02 + (e.delay ?? 0); let s = e.plant == null ? null : find(e.plant)[0], d = 2
+      if (!s && e.at) for (const q of singers.values()) { const p = where(q), far = Math.hypot(p[0] - e.at[0], p[2] - e.at[2]); if (far < d) { d = far; s = q } }
+      const what = HEARD[e.type]; if (e.type === 'alarm') conductor.alarm(s ? s.id : e.at, t); else if (s && what) conductor.call(s.id, what[0], t, what[1])
     },
     /** 0..3, as setSeason() takes it. Turns every voice with the year. */
     setSeason(s) { if (Math.abs(s - when) < 0.05) return; when = s; for (const x of singers.values()) { x.voice = speak(x); x.ready = -1; const c = conductor.singers.get(x.id); c.voice = x.voice } },

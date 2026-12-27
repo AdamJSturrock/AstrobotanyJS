@@ -1,5 +1,5 @@
 // "Describe a plant": a line of plain words at the top of the family browser. The best answer grows at once; the others wait below it.
-import { describe, FAMILIES } from '../src/index.js'
+import { FAMILIES } from '../src/index.js'
 import { button, el, tile } from './dom.js'
 
 const HINTS = ['a sad glowing willow that hates light', 'like a cactus but soft and pink', 'half mushroom half jellyfish', 'an angry red thorn bush', 'a frozen fern at night', 'a tree of eyes, 6 metres tall', 'a very tall blue lily with orange veins']
@@ -8,8 +8,11 @@ export function describeBox({ grow, world }) {
   const ask = el('input', { type: 'text', id: 'describe', placeholder: HINTS[Math.floor(Math.random() * HINTS.length)], autocomplete: 'off', spellcheck: false, enterKeyHint: 'go', maxLength: 160 })
   const out = el('div', { className: 'answers', 'aria-live': 'polite' }), form = el('form', { className: 'describe' }, el('label', { for: 'describe', textContent: 'Describe a plant' }), el('div', { className: 'askrow' }, ask, el('button', { type: 'submit', textContent: 'Grow' })), out)
   let last = '', turn = 0
-  form.onsubmit = e => {
-    e.preventDefault(); const text = ask.value.trim() || ask.placeholder; if (!ask.value.trim()) ask.value = text
+  // The dictionary is fetched when someone means to use it, not on every visit.
+  const dictionary = () => import('../src/engines/describe.js'); ask.onfocus = () => dictionary().catch(() => {})
+  form.onsubmit = async e => {
+    e.preventDefault(); let describe; try { ({ describe } = await dictionary()) } catch { out.replaceChildren(el('p', { className: 'note', textContent: 'The dictionary did not load. Try again.' })); return }
+    const text = ask.value.trim() || ask.placeholder; if (!ask.value.trim()) ask.value = text
     turn = text === last ? turn + 1 : 0; last = text // the same words again draw other plants
     const w = world(), r = describe(text, { count: 5, seed: turn, families: w ? w.families : null })
     const notes = [...r.mended.map(([a, b]) => `Took “${a}” as “${b}”.`), r.unknown.length ? `Did not know: ${r.unknown.join(', ')}.` : '', r.matches.length ? '' : 'Try a kind of plant, a mood, a colour or a place.'].filter(Boolean).join(' ')

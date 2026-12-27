@@ -17,6 +17,9 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Plants from words](#plants-from-words): `describe`, `readDescription`, `describeWords`
+- [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `TRAITS`, `TIERS`
+- [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
@@ -236,6 +239,95 @@ scene.add(createPlant(speciesOf(w, 7)))
 ```js
 const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
 ```
+
+## Plants from words
+
+### `describe(text, { count = 6, seed = 0, families }) -> { heard, unknown, mended, season, night, matches }`
+
+Plain English in, plants out, best first. It runs offline: a dictionary of about 1,000 words and phrases, and the families' own names, Earth cousins, tags and descriptions. No network, no AI service.
+
+```js
+import { createPlant, describe } from 'astrobotanyjs/three/index'
+
+const answer = describe('a sad glowing willow that hates light')
+scene.add(createPlant(answer.matches[0].genome))
+answer.matches[0].why // ['sad: drooping and slow, its light low, in cool colours, by nature and turned up', ...]
+```
+
+- It reads moods (`sad`, `angry`, `shy`), sizes (`tiny`, `3 m tall`, `as tall as a house`), colours and what is that colour (`a black tree with red flowers`), materials, shape, behaviour, places, age and season.
+- `very`, `a bit`, `not`, `without`, `but`, `loves` and `hates` change what the next word does. `like a cactus but soft` keeps the cactus and changes the rest.
+- Two plants make a cross: `half mushroom half jellyfish`, `a cactus with orchid flowers`.
+- `heard`: `[{ said, as }]`, each word and what it was taken to mean. `unknown`: words it did not understand. `mended`: spelling it corrected, `[typed, taken for]`.
+- `matches`: `[{ genome, family, score, why, but }]`. `but` says what this kind cannot be, for example `purple: this kind keeps most of its own colours`.
+- `season` (0 to 3, or null) and `night` are hints for your scene. They are not in the genome.
+- `seed`: another draw of the same words. `families`: a Set of ids or a test, such as a world's `families`.
+- `describe.names`: push `(name, seed) => genome | null` to answer for exact plant names of your own.
+
+`readDescription(text)` gives only the reading. `describeWords()` lists the dictionary by what the words do.
+
+## Breeding
+
+A layer for games on top of `cross()` and `splice()`, whose results are unchanged. [examples/breed.html](../examples/breed.html) is a whole game of it.
+
+### `createLineage({ seed = 1, limit = 0.3, save }) -> lineage`
+
+```js
+import { createLineage, grow } from 'astrobotanyjs'
+
+const line = createLineage({ seed: 7 })
+const oak = line.found({ family: 'oak', seed: 21 }), bell = line.found({ family: 'veilbell', seed: 44 })
+const { ok, why, children } = line.breed(oak, bell)          // four seedlings
+const mesh = grow(children[0].genome)
+line.rarity(children[0])                                     // { tier: 1, name: 'Uncommon', score, odds, novelty }
+localStorage.garden = JSON.stringify(line)                   // founders, and three numbers for each child
+const again = createLineage({ save: JSON.parse(localStorage.garden) })
+```
+
+- A plant is `{ id, name, latin, genome, traits, secret, kinds, gen, parents, seed, inbred, sports, genotype }`. `genome` is an ordinary genome.
+- Two kinds give a child the body of one, the heads of the other, and colours from each. Two of one kind mix their parts and dials.
+- Each trait has two alleles. `dominant` traits show with one, `half` traits show half as strongly with one, and `recessive` ones need both, so a grandparent's trait can come back. `secret` lists what a plant carries unseen: show it only if your game sells that knowledge.
+- Alleles now and then mutate, and about one child in fifty has a colour of its own (`sports`).
+- `breed(a, b, { count = 4, seed })` refuses parents more closely related than `limit` (brother and sister are 0.25) and says why. Inbred seedlings are smaller and barer. `canBreed(a, b)` and `kinship(a, b)` ask without breeding.
+- `tree(plant, depth)`, `children(plant)`, `keep(plant, on)`, `kept`, `prune()` (forget seedlings nobody kept or bred from), and `book()` (traits and kinds found, plants raised, how many of each rarity).
+
+### `verifyLineage(save, claims = []) -> { ok, wrong }`
+
+For a server. It breeds the saved tree again and compares each `{ id, genome }` a player claims. It fails a refused pairing and a genome its parents and seed do not give. It trusts the founders in the save: check those against your own records.
+
+### `rarityOf({ genome, traits, sports, gen }) -> { tier, name, score, odds, novelty }`
+
+`odds` is how unlikely the traits are together on a wild plant, in halvings. `novelty` (0 to 1) is how unlike ordinary plants the grown plant measures (see `measure()`). It grows the plant once, coarsely. `TIERS` holds the names and the scores that earn them, `TRAITS` the traits: add your own before making a lineage, on the server too.
+
+## Voices
+
+Every species has a voice from its seed and body: size sets the pitch, what it is made of the sound, temperament the rhythm. All plants of one planet share one scale and one slow pulse.
+
+### `createChorus(audioContext?, options) -> chorus` (`astrobotanyjs/three/index`)
+
+```js
+import { createChorus } from 'astrobotanyjs/three/index'
+
+const chorus = createChorus()
+for (const plant of plants) chorus.add(plant)      // from createPlant() or createField(), or { genome, position: [x, y, z] }
+soundButton.onclick = () => chorus.start()         // silent until a press starts it
+// every frame:
+chorus.update(camera)
+// when something happens:
+chorus.touch(plant); chorus.alarm(plant)
+```
+
+- `options`: `volume` 0.8, `limit` voices at once (5 on a phone, 8 elsewhere), `density` 1.1 new calls a second, `reach` 1, `room` 0.3 echo, `scale`, `season`, `seed`, `output` (an audio node of yours).
+- `start()` resolves to false before the visitor has pressed anything. `stop()`, `playing`, `volume`, `setSeason(s)`, `remove(plant)`, `dispose()`.
+- `touch(plant)`: a shy plant gasps and goes quiet, a bold one answers. `alarm(plant or [x, y, z])`: the warning spreads outwards, then everything falls silent. `hear(event)` takes `{ type, plant, at }` events.
+- Voices fade and lose their top with distance, and beyond their reach they cost nothing. Each sound is worked out once on the page's own thread, at most one a frame, and kept.
+
+### `voiceOf(genome, { stage, season = 1, water, scale }) -> voice`
+
+Plain JSON: `kind` (one of `VOICE_KINDS`: hum, chime, click, sing, bubble, whisper, purr, drum), `words` ("hums, and purrs a little"), `hz`, `notes`, `every` seconds between calls, `loud`, `reach` in metres, and the numbers a synth needs. `scaleOf(world or genome)` gives a planet's scale.
+
+### `renderCall(voice, { what = 'call', take = 0, sampleRate }) -> Float32Array`
+
+The sound itself, in plain JS, the same in node and the browser. `what` is `'call'`, `'touch'` or `'alarm'`. `renderChorus([{ voice, at }], { seconds, listener, scale })` renders a whole forest to `{ left, right, sampleRate, events }`. `createConductor()` is the turn-taking alone, for your own audio engine.
 
 ## Plants in three.js
 
@@ -575,6 +667,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
+- [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.

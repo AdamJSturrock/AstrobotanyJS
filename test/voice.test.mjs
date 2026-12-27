@@ -68,3 +68,14 @@ test('a touch hushes a shy plant, an alarm spreads outwards and then all is stil
 test('the player is off until started, and says no where there is no sound to be had', async () => {
   const c = createChorus(); const id = c.add({ genome: of('oak'), position: [0, 0, -3] }); assert.equal(c.playing, false); c.update(); assert.equal(c.voices, 0); assert.equal(await c.start(), false); assert.equal(c.playing, false); assert.equal(c.alarm(id), 0); assert.ok(c.voiceOf(id).hz > 0); assert.throws(() => c.add({}), /genome/); c.dispose()
 })
+
+test('before a press the player asks for no sound at all; after one it starts', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), act = { hasBeenActive: false }; let made = 0
+  const param = () => ({ value: 1, cancelScheduledValues() {}, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} }), node = () => new Proxy({ connect: x => x, disconnect() {}, start() {}, stop() {}, gain: param(), pan: param(), frequency: param(), Q: param(), threshold: param(), ratio: param(), knee: param(), attack: param(), release: param() }, { set: () => true })
+  globalThis.AudioContext = class { constructor() { made++; this.state = 'running'; this.currentTime = 0; this.sampleRate = 48000; this.destination = {} } createBuffer(c, n) { return { getChannelData: () => new Float32Array(n), copyToChannel() {} } } createGain() { return node() } createDynamicsCompressor() { return node() } createConvolver() { return node() } createBufferSource() { return node() } createBiquadFilter() { return node() } createStereoPanner() { return node() } close() {} }
+  Object.defineProperty(globalThis, 'navigator', { value: { userActivation: act }, configurable: true })
+  try {
+    const c = createChorus(), p = { genome: of('starbloom'), position: [0, 0, -2] }; c.add(p); assert.equal(await c.start(), false); assert.equal(made, 0)
+    act.hasBeenActive = true; assert.equal(await c.start(), true); assert.equal(made, 1); c.hear({ type: 'touch', plant: p }); c.update(); c.context.currentTime = 0.2; c.update(); assert.ok(c.voices >= 1); c.stop(); assert.equal(c.playing, false); c.dispose()
+  } finally { delete globalThis.AudioContext; had ? Object.defineProperty(globalThis, 'navigator', had) : delete globalThis.navigator }
+})
