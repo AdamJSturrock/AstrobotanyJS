@@ -18,9 +18,11 @@ import { ROOTS } from '../src/parts/roots.js'
 import { STEMS } from '../src/parts/stems.js'
 import { called, lack, missing } from './load-miss.js'
 import { HOOKS } from '../src/genome.js'
+import { wearLeaves } from '../src/leaf/call.js'
 import { bear, cutJob, forgetFruit } from '../src/parts/harvest-call.js'
 export { simplify } from '../src/ladder.js'
 
+HOOKS.leaf ??= wearLeaves // the leaf library is fetched when a plant first wears a leaf from it
 HOOKS.bear ??= bear // the cutting engine is fetched when a plant first bears, or a fruit is wanted; it then sets its own
 const PARTS = { FORMS, STEMS, COVERS, GROWTHS, ROOTS, ORGANS }, SLOT = { form: 'FORMS', stem: 'STEMS', cover: 'COVERS', growth: 'GROWTHS', roots: 'ROOTS', tip: 'ORGANS' }
 for (const k in TABLE.parts) for (const name in TABLE.parts[k]) { const at = TABLE.parts[k][name]; PARTS[k][name] = () => lack(at) }

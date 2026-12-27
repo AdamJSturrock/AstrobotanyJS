@@ -5,7 +5,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createCinematicDof } from '../src/three/cinema.js'
 import { detailTexture } from '../src/three/detail.js'
-import { clearTouches, clock, release, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
+import { clearTouches, clock, release, setNight, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
 import { CALM, senses, signal, wander } from '../src/motion.js'
 import { causticNet, createUnderwater } from './underwater.js'
 
@@ -144,7 +144,7 @@ export async function createStage(canvas) {
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
     renderer, scene, camera, controls, world, clock, pipeline, sun, underwater, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn }, get inWater() { return inWater },
-    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; if (cinHalo) cinHalo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
+    look(name, over = {}) { look = SCENES[name]; setNight(name === 'Night' ? 1 : 0); Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; if (cinHalo) cinHalo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
     setCinema(next = {}) {
       if ('enabled' in next) cinState.enabled = !!next.enabled
       if (next.preset) cinState.preset = next.preset

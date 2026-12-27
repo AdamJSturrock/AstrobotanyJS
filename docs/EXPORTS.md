@@ -31,6 +31,7 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Lighter copies (`lods`) | no (18) | no (18) | no (18) | no (18) | no (19) | no (19) | no (19) | yes | yes |
 | Light cards (`cards`) | yes (20) | yes (20) | yes (20) | yes (20) | no (21) | no (3) | no (2) | yes (22) | yes (23) |
 | Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
+| Its element (`element`) | data | data | data | data | data | data | data | data | data |
 | Voice (`voice`) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes | yes |
 | Its seed (`seed`) | yes | yes | yes | yes | yes | no (25) | no (25) | yes (26) | yes |
 | Burnt, frozen or ill (`afflict`) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (28) | baked (27) | baked (27) |
@@ -39,6 +40,7 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (29) | baked (29) | yes (26) | yes |
 | **Pictures** | | | | | | | | | |
 | Far-away pictures (`impostor`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
+| Fallen leaves (`litter`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -100,6 +102,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `lods` | Lighter copies. Three levels for near, middle and far | off | about 60% more triangles in all |
 | `cards` | Light cards. Leaves drawn on cards: about a thousand triangles in all, for crowds and phones | off | 4 textures |
 | `saw` | Saw cuts. Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant | off | none |
+| `element` | Its element. What matter is in it: name, formula, weight, light and its rule. How that looks is part of the plant | off | none |
 | `voice` | Voice. The sounds it makes: its call, a touch, an alarm | off | none |
 | `seed` | Its seed. A seed you can hold, as an object of its own beside the plant | off | about 10% more triangles in all, up to 1 more draw call |
 | `afflict` | Burnt, frozen or ill. One moment of it, baked in: charred wood, icicles, whatever has moved in. Half burnt unless you ask for something else | off | about 120% more triangles in all |
@@ -107,8 +110,9 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `behaviours` | Behaviour. What it does when somebody comes near | off | none |
 | `harvest` | Pickable parts. Fruit, heads and leaves as objects of their own, with names and rarity | off | up to 12 more draw calls |
 | `impostor` | Far-away pictures. Eight views on one picture, to draw a distant plant as two triangles | off | 3 textures |
+| `litter` | Fallen leaves. Ground covered with this plant’s own leaves: seamless textures, and real leaves in a scene | off | 6 textures, up to 8 more draw calls |
 
-A switch may carry options in place of `true`: `harvest: { most: 24 }` (at most this many parts), `effects: { most: 160, points: 8 }` (particles in the air, points for each release), `grow: { seconds: 5 }`, `open: { seconds: 2.5 }`, `impostor: { tile: 256 }` (pixels a view), `behaviours: { spit: true, hide: null }` (as `traitsOf`).
+A switch may carry options in place of `true`: `harvest: { most: 24 }` (at most this many parts), `litter: { size: 1024, age: 0.4 }` (pixels a side, and 0 just fallen to 1 rotten), `effects: { most: 160, points: 8 }` (particles in the air, points for each release), `grow: { seconds: 5 }`, `open: { seconds: 2.5 }`, `impostor: { tile: 256 }` (pixels a view), `behaviours: { spit: true, hide: null }` (as `traitsOf`).
 
 When a switch needs a file beside the model, the download is a zip: look at `blob.type`.
 
@@ -131,6 +135,10 @@ Metres, seconds and radians, right-handed, +Y up, the foot at the origin: glTF's
 | `behaviours` | `{ temper, tool, health, regrow, traits: [{ name, reach, ... }] }`, as `traitsOf` |
 | `harvest[]` | `{ id, node, kind, name, at, axis, centre, radius, yield, luck, regrow }`: `node` is the object of that name in the model, whose own origin is where it is attached |
 | `colliders[]` | capsules, in USDZ, PLY and STL downloads. GLB and glTF keep them in `extras.colliders`, the others in `colliders.json` |
+
+## Fallen leaves
+
+`<name>_litter-colour.png`, `-normal`, `-roughness`, `-height`, `-occlusion` and `-glow` are one seamless square of ground covered with this plant's own leaves. Lay them on your terrain under the plant. A plant without leaves has no such switch.
 
 ## Far-away pictures
 

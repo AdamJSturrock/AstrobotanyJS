@@ -49,12 +49,16 @@ export function resolve(partial = {}) {
     ...(partial.bearing || partial.bearing === 0 ? { bearing: partial.bearing } : {}), // what it bears, if asked for (parts/harvest-link.js)
   }
   HOOKS.resolve?.(out, partial)
-  out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out); return out
+  out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out)
+  if (!partial.name && out.infused?.called) out.name = { ...out.name, common: `${out.infused.called} ${out.name.common.replace(/^./, c => c.toLowerCase())}` } // a matter in it goes in front
+  return out
 }
+/** The world a plant comes from, without what an element in it did to that world's lava and gems: its children start plain. */
+export const worldOf = g => { const was = g.infused?.was; if (!was || !g.world) return g.world; if (was.wild) return undefined; const { matter, ...w } = g.world; return was.matter ? { ...w, matter: was.matter } : w }
 /** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth', 'temper']. */
 export function evolve(genome, seed, keep = []) {
   const custom = HOOKS.evolve?.(genome, seed, keep); if (custom) return custom
-  const p = { seed, family: genome.family, ...(genome.edition ? { edition: genome.edition } : {}), genes: {}, world: genome.world }, G = genesOf(familyOf(genome))
+  const p = { seed, family: genome.family, ...(genome.edition ? { edition: genome.edition } : {}), genes: {}, world: worldOf(genome) }, G = genesOf(familyOf(genome))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
   for (const k in G) if (keep.includes(GROUP[G[k].group] ?? 'temper')) p.genes[k] = genome.genes[k]
   return resolve(p)
@@ -68,7 +72,7 @@ export function vary(genome, seed, amount = 0.35) {
 }
 /** Cross two species: each part comes from one parent, numbers blend. */
 export function cross(a, b, seed) {
-  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: a.world ?? b.world }
+  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: worldOf(a) ?? worldOf(b) }
   // A family with its own anatomy reads its parts its own way: it only takes a part it lists itself.
   const kin = p.family === a.family ? a : b; if (kin.edition) p.edition = kin.edition
   const child = familyOf(p), fits = (k, v) => !child.build || k === 'skin' || Object.keys(child[k] ?? {}).includes(v)
