@@ -242,7 +242,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   m.positionNode = Fn((_, builder) => {
     // Culling asks how far points may stray: at rest, give or take swing any way (three reads the spread over normals as the margin).
     if (swing !== null && builder.shaderStage === 'compute') return positionLocal.add(normalLocal.mul(swing))
-    if (ail) ail.vertex(isFall); const now = ownNow, M = copy?.matrix ?? copyMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
+    if (ail) ail.vertex(isFall, play && { ripe: play.ripe(hyper), glow: play.glow() }); const now = ownNow, M = copy?.matrix ?? copyMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
     // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
     const hand = (Tw, w, began, ended) => {
       const h = local(Tw), at = (d, delay) => ss(zone, zone.mul(0.25), d).mul(flinchNode(world.time.sub(began).sub(delay), ended.sub(began))), far = q => h.sub(q).length()
@@ -324,6 +324,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   // WebGPU allows 16 vertex outputs, so the leaf-fall flag, its seed and the growth cut share one.
   // What a plant in play shows (its glow, how ripe this organ is) takes the two places left.
   const vPack = ail ? ail.pack : play ? varying(vec4(isFall, bind.w, play.ripe(hyper), play.glow())) : varying(vec3(isFall, bind.w, growing ? effAge.sub(birth.mul(0.82)) : float(0)))
+  const pick = ail ? ail.ripe : vPack.z, lamp = ail ? ail.glow : vPack.w // for play: how ripe this organ is, and the plant's extra light
   if (growing && !play && !ail) m.maskNode = card ? card.cut.and(vPack.z.greaterThan(0.004)) : vPack.z.greaterThan(0.004)
   else if (card) m.maskNode = card.cut
   if (four?.slice) m.maskNode = m.maskNode ? m.maskNode.and(four.cut(w4)) : four.cut(w4)
@@ -367,7 +368,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   let body = mix(paint, vec3(0.92, 0.96, 1), grain.mul(0.6))
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
-  if (play) body = play.paint(body, vPack.z)
+  if (play) body = play.paint(body, pick)
   if (four) body = four.paint(body, w4)
   const dressed = softSkin(wear, { body, soft, gloss, eye: positionViewDirection, q, W, map, d, now, glass, ao: ink.w }); body = dressed.xyz
   const hurt = ail?.skin({ body, d, big: tri(ail.scale), up: normalGeometry.y, out: skin.w, soft, gloss, pearl, now: nowLit }); if (hurt) ({ body, soft, gloss, pearl } = hurt)
@@ -399,7 +400,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const trail = touchy ? stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y)) : float(0)
   // A touch brightens the light a little; flash makes it flare, or go dark below 0.
   let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
-  if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: vPack.z, glow: vPack.w, edge, body, now: nowLit }).toVar()
+  if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: pick, glow: lamp, edge, body, now: nowLit }).toVar()
   if (hurt) light = light.mul(hurt.dim).add(hurt.light.mul(world.glow.max(0.7))).toVar()
   // A frost grain lined up between the main light and the eye flashes (GLINT): bright enough to bloom, as a hard highlight would.
   const sun = world.sun.div(world.sun.length().max(1e-6)), glint = pow(reflect(positionViewDirection.negate(), faced).dot(cameraViewMatrix.mul(vec4(sun, 0)).xyz).max(1e-4), GLINT.sharp).mul(rim.mul(GLINT.slant).add(1 - GLINT.slant)).mul(grain).mul(1.2)

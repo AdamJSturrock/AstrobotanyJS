@@ -76,9 +76,11 @@ Object.assign(PROBES, {
   voice: Object.fromEntries(FORMATS.map(k => [k, o => ['call', 'touch', 'alarm'].every(w => { const b = o.files.get([...o.files.keys()].find(n => n.endsWith(`_${w}.wav`))); if (!b || text(b.subarray(0, 4)) !== 'RIFF') return false; const v = new DataView(b.buffer, b.byteOffset); let top = 0; for (let i = 44; i < b.length; i += 2) top = Math.max(top, Math.abs(v.getInt16(i, true))); return v.getUint32(40, true) === b.length - 44 && top > 300 }) && o.data?.voice?.kind && 'full'])),
   seed: Object.fromEntries(['glb', 'fbx', 'obj', 'usdz'].map(k => [k, o => { const n = o.scene.getObjectByName('seed'); let c = 0; n?.traverse(m => { if (m.isMesh) c += m.geometry.attributes.position.count }); return c > 50 && o.data?.seed?.code && 'full' }])),
 })
+const sides = o => { let n = 0; o.scene.traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }
+PROBES.afflict = Object.fromEntries(FORMATS.map(k => [k, (o, off) => sides(o) > sides(off) * 1.1 && o.data?.afflict?.strain === 'blight' && 'baked'])) // crystals grown right through it, in the mesh itself
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
 PROBES.hologram = Object.fromEntries(FORMATS.map(k => [k, o => o.data?.hologram?.look === 'voxel' && [...o.files.keys()].some(n => n.endsWith('_hologram.glsl')) && 'baked']))
-const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
+const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' }, afflict: { kind: 'blight', amount: 1 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 
 test('the table in docs/EXPORTS.md is the one the switchboard makes', () => assert.equal(readFileSync(new URL('../docs/EXPORTS.md', import.meta.url), 'utf8'), page(), 'run node tools/exports-table.mjs'))
 
