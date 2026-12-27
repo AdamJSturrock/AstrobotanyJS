@@ -264,12 +264,12 @@ function faceOf(L, off, A, fine, design, { torn = 0, scar = 0, bark = [0.1, 0.08
   const barkAt = (x, y, k, a) => { const f = noise(x * 17 / R + own, y * 17 / R, 1.3), g = noise(x * 6 / R + own, y * 6 / R, 5), t = 0.55 + 0.5 * f + 0.25 * g; return { ink: k < 0.35 ? bark.map((c, i) => mix(design.pale[i] * 0.55, c, k / 0.35)) : bark.map(c => c * clamp(t, 0.3, 1.2)), ao: 0.6 + 0.4 * k, amount: scar ? 0.5 * scar * clamp(f * 2) : 0, glow: design.light, soft: 0.1, gloss: 0.25, pearl: 0, phase: 0.5, along: 1, rough: f } }
   // Splinters: long teeth that stand up from a snapped end.
   const teeth = (x, y) => torn ? torn * (0.42 * max(0, noise(x * 9 / R + own, y * 9 / R, 2)) + 0.75 * max(0, noise(x * 4 / R + own, y * 4 / R, 8) - 0.05) + 0.12 * noise(x * 23 / R, y * 23 / R, own)) : 0
-  const put = (x, y, q, dist, z) => {
+  const put = (x, y, q, dist, z, side = R) => {
     // q: 0 at the heart, 1 where the bark begins; dist: 0 there to 1 at the rim.
     let h, v
     if (dist <= 0) { const a = atan2(y - (centre?.[1] ?? 0), x - (centre?.[0] ?? 0)), e = design.at(q * cos(a), q * sin(a), s), t = teeth(x, y) * smooth(1, 0.8, q); h = (e.lift < 0 ? e.lift * deepest : e.lift) * (1 - torn * 0.4) + t; v = { ...e }; if (torn) { v.ink = v.ink.map((c, i) => mix(c, design.pale[i], clamp(t * 1.6))); v.amount *= 1 - clamp(t * 2) } }
     else { v = barkAt(x, y, dist); h = (0.035 + 0.08 * scar) * sin(PI * clamp(dist * 0.8 + 0.12)) + 0.025 * v.rough * sin(PI * dist) + 0.5 * teeth(x, y) * (1 - dist) }
-    pts.push([x, y]); w.push(z); lift.push(h * R); look.push(v)
+    pts.push([x, y]); w.push(z); lift.push(max(h * R, -0.8 * side - 0.015 * R)); look.push(v) // never deeper than the bark is far, or it comes out at the side
   }
   if (centre && fine >= 3) {
     // Rings with ever more points, so the face is equally fine everywhere, zipped together and to the rim's own points.
@@ -281,13 +281,13 @@ function faceOf(L, off, A, fine, design, { torn = 0, scar = 0, bark = [0.1, 0.08
     const read = (T, a) => { const f = ((a + PI) / TAU * G - 0.5 + G) % G, i = floor(f), t = f - i; return T[i % G] + (T[(i + 1) % G] - T[i % G]) * t }
     const N = max(3, round(fine)), rows = []; for (let i = 0; i <= N; i++) rows.push([i / N * (1 - b), i / N, 0]); const lip = fine > 8 ? [0.18, 0.42, 0.68, 0.9] : [0.45]; for (const k of lip) rows.push([1 - b + b * k, 1, k])
     const starts = [], counts = []
-    rows.forEach(([sh, q, k], i) => { const c = i ? max(6, round(TAU * sh * N)) : 1; starts.push(pts.length); counts.push(c); for (let j = 0; j < c; j++) { const a = -PI + (j + (i % 2) * 0.5) / c * TAU, r = i ? sh * mix(read(calm, a), read(table, a), smooth(0.3, 1, sh)) : 0; put(cx + r * cos(a), cy + r * sin(a), q, k, read(offs, a) * sh * sh) } })
+    rows.forEach(([sh, q, k], i) => { const c = i ? max(6, round(TAU * sh * N)) : 1; starts.push(pts.length); counts.push(c); for (let j = 0; j < c; j++) { const a = -PI + (j + (i % 2) * 0.5) / c * TAU, r = i ? sh * mix(read(calm, a), read(table, a), smooth(0.3, 1, sh)) : 0; put(cx + r * cos(a), cy + r * sin(a), q, k, read(offs, a) * sh * sh, i ? r / sh - r : R) } })
     const rim = pts.length; L.forEach((p, i) => { put(p[0], p[1], 1, 1, off[i]); lift[lift.length - 1] = 0 })
     const zip = (a, na, aa, c, nc, ac) => { let i = 0, j = 0; const A = i => aa(i % na) + (i >= na ? TAU : 0), C = j => ac(j % nc) + (j >= nc ? TAU : 0); while (i < na || j < nc) if (j >= nc || i < na && A(i + 1) + A(i) < C(j + 1) + C(j)) { tris.push(a(i % na), c(j % nc), a((i + 1) % na)); i++ } else { tris.push(a(i % na), c(j % nc), c((j + 1) % nc)); j++ } }
     for (let i = 0; i < counts[1]; i++) tris.push(0, starts[1] + i, starts[1] + (i + 1) % counts[1])
     for (let r = 1; r + 1 < rows.length; r++) zip(i => starts[r] + i, counts[r], i => -PI + (i + (r % 2) * 0.5) / counts[r] * TAU, j => starts[r + 1] + j, counts[r + 1], j => -PI + (j + ((r + 1) % 2) * 0.5) / counts[r + 1] * TAU)
     const z = rows.length - 1; zip(i => starts[z] + i, counts[z], i => -PI + (i + (z % 2) * 0.5) / counts[z] * TAU, j => rim + at(j), L.length, j => ang[at(j)])
-    return { pts, w, lift, look, tris, rim, R, centre }
+    return { pts, w, lift, look, tris, rim, R, centre, deepest }
   }
   // An outline that folds in: rings follow it from the rim inwards.
   let slim = 0; for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length], l = hypot(q[0] - p[0], q[1] - p[1]) || 1, m = [(p[0] + q[0]) / 2 - (q[1] - p[1]) / l * R * 0.12, (p[1] + q[1]) / 2 + (q[0] - p[0]) / l * R * 0.12]; if (inside(L, m[0], m[1])) slim = max(slim, edgeAway(L, m[0], m[1])) }
@@ -295,7 +295,7 @@ function faceOf(L, off, A, fine, design, { torn = 0, scar = 0, bark = [0.1, 0.08
   const c = Q.pts[pole] ?? [0, 0], cx = c[0], cy = c[1], thick = max(deep * b * 1.6, 1e-9), about = L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + hypot(q[0] - p[0], q[1] - p[1]) }, 0), beat = max(1, round(about / (deep * 5))) * TAU / about // the pattern runs along a ribbon again and again
   Q.pts.forEach(([x, y], i) => { const a = lane[i] * beat, e = away[i], dist = i < L.length ? 1 : e < thick ? 1 - e / thick : 0; if (dist > 0) { put(x, y, 1, dist, i < L.length ? off[i] : 0); if (i < L.length) lift[lift.length - 1] = 0; return } const q = 1 - (e - thick) / max(1e-9, deep - thick), v = design.at(q * cos(a), q * sin(a), s); pts.push([x, y]); w.push(0); lift.push((v.lift * min(deepest, 0.6) + teeth(x, y)) * min(R, deep * 1.3)); look.push({ ...v }) })
   for (const t of Q.tris) tris.push(...t)
-  return { pts, w, lift, look, tris, rim: 0, R, centre: c }
+  return { pts, w, lift, look, tris, rim: 0, R, centre: c, deepest }
 }
 
 /** Writes a face into the bench. up: which way it looks. rider(i): the vertex whose motion it takes. Returns the first vertex. */
@@ -348,7 +348,7 @@ function dress(b, d, loops, o, cuts) {
     const holds = flat.find(q => q !== l && q.R > l.R && l.area < 0 !== q.area < 0 && inside(shift(q, l), 0, 0))
     if (l.area < 0 && holds) { l.covered = true; continue } // the inner wall of a hollow stem: the end above closes it
     if (l.R < big * 2e-6) { l.covered = true; continue }
-    const back = l.area < 0, loop = back ? [...l.flat].reverse() : l.flat, nodes = back ? [...l.nodes].reverse() : l.nodes, size = l.R / top, fine = max(size > 0.12 ? 3 : 2, wish(l) * mix(thrift, 1, size > 0.9 ? 0.6 / grand : 0)), room = depthUnder(b, l, up, big)
+    const back = l.area < 0, loop = back ? [...l.flat].reverse() : l.flat, nodes = back ? [...l.nodes].reverse() : l.nodes, size = l.R / top, fine = max(size > 0.12 ? 3 : 2, wish(l) * mix(thrift, 1, size > 0.9 ? 0.6 / grand : 0)), room = min(depthUnder(b, l, up, big), max(l.R * 0.05, l.o[1] - max(0, d.min[1])))
     const bark = [0, 0, 0]; { let k = 0; for (const q of nodes) for (const v of [...q.low, ...q.top].slice(0, 1)) { for (let i = 0; i < 3; i++) bark[i] += (b.a.ink[v * 4 + i] / 255) ** 2; k++ } for (let i = 0; i < 3; i++) bark[i] = bark[i] / max(1, k) * 0.8 }
     const f = faceOf(loop.map(p => [p[0], p[1]]), loop.map(p => p[2]), abs(l.area), fine, design, { torn: o.torn, scar: size > 0.3 ? o.regrow : 0, bark, deepest: clamp(room / (0.62 * l.R) * 0.8, 0.05, 1) }), frame = { o: l.o, x, y, n: up }
     for (const s of ['stump', 'top']) {
@@ -372,7 +372,7 @@ function hollow(b, l, up, x, y) {
   const P = b.a.position, R = l.R, F = l.flat, [ox, oy, oz] = l.o, hid = new Uint8Array(b.n); let far = 0, any = 0; for (const p of F) far = max(far, p[0] * p[0] + p[1] * p[1])
   for (let i = 0; i < b.n; i++) {
     const a = P[i * 3] - ox, c = P[i * 3 + 1] - oy, e = P[i * 3 + 2] - oz, h = abs(a * up[0] + c * up[1] + e * up[2]); if (h > R * 0.75 || a * a + c * c + e * e - h * h > far) continue
-    const u = a * x[0] + c * x[1] + e * x[2], w = a * y[0] + c * y[1] + e * y[2]; if (inside(F, u, w) && edgeAway(F, u, w) > R * 0.035 + h * 0.35) hid[i] = any = 1
+    const u = a * x[0] + c * x[1] + e * x[2], w = a * y[0] + c * y[1] + e * y[2]; if (inside(F, u, w) && edgeAway(F, u, w) > R * 0.03 + h * 0.2) hid[i] = any = 1
   }
   if (any) for (const e of [0, 1, 2]) { const L = b.lists[e], out = []; for (let k = 0; k < L.length; k += 3) if (!(hid[L[k]] && hid[L[k + 1]] && hid[L[k + 2]])) out.push(L[k], L[k + 1], L[k + 2]); b.lists[e] = out }
 }
@@ -397,7 +397,7 @@ function extras(b, cut, f, { design, detail }, side, size) {
   if (design.heart === 'geode') {
     // The largest stand in the middle, the rest lean in from the wall of the bowl.
     const k = round((11 + 12 * detail) * (size > 0.6 ? 1 : 0.6)), col = { low: design.rich, high: design.pale.map((v, i) => mix(v, design.light2[i], 0.6)), tip: design.light2.map(v => mix(v, 1, 0.3)), light: design.light2 }
-    for (let i = 0; i < k; i++) { const e = sqrt((i + 0.25) / k), a = i * 2.39996 + r.range(-0.3, 0.3), q = e * hs * 0.9 * 0.915, u = c[0] + R * q * cos(a), v = c[1] + R * q * sin(a), len = R * hs * mix(1.5, 0.75, e) * r.range(0.7, 1.15), lean = mix(0.1, 0.75, e) * r.range(0.7, 1.2), w = norm([0, 1, 2].map(j => up[j] - (x[j] * cos(a) + y[j] * sin(a)) * lean * (e > 0.55 ? 0.8 : -0.6) + (x[j] * r.range(-1, 1) + y[j] * r.range(-1, 1)) * 0.12)); crystal(b, list, cut.like, at(u, v, -R * 0.3 * smooth(1, 0.35, e) * 0.95), w, R * hs * r.range(0.14, 0.22) * mix(1.2, 0.75, e), len, col, a) }
+    for (let i = 0; i < k; i++) { const e = sqrt((i + 0.25) / k), a = i * 2.39996 + r.range(-0.3, 0.3), q = e * hs * 0.9 * 0.915, u = c[0] + R * q * cos(a), v = c[1] + R * q * sin(a), len = R * hs * mix(1.5, 0.75, e) * r.range(0.7, 1.15), lean = mix(0.1, 0.75, e) * r.range(0.7, 1.2), w = norm([0, 1, 2].map(j => up[j] - (x[j] * cos(a) + y[j] * sin(a)) * lean * (e > 0.55 ? 0.8 : -0.6) + (x[j] * r.range(-1, 1) + y[j] * r.range(-1, 1)) * 0.12)); crystal(b, list, cut.like, at(u, v, -R * 0.285 * smooth(1, 0.35, e) * f.deepest), w, R * hs * r.range(0.14, 0.22) * mix(1.2, 0.75, e), len, col, a) }
   }
   if (design.sap > 0.3 || design.heart === 'pool') {
     // Beads of sap stand on the wood where it bleeds.
@@ -427,12 +427,12 @@ function drip(b, cut, f, { design, detail }) {
   for (let i = 0; i < k; i++) {
     spot += r.range(0.4, 1.6) / k; const e = L[floor((spot % 1) * L.length)], out2 = norm([e[0] - c[0], e[1] - c[1], 0]), out = [0, 1, 2].map(j => x[j] * out2[0] + y[j] * out2[1]), rim = [0, 1, 2].map(j => o[j] + x[j] * e[0] + y[j] * e[1] + n[j] * e[2]), w = R * r.range(0.022, 0.05), len = R * r.range(0.35, 1.7), steps = max(5, round(len / R * 9 + 3)), path = []
     // Up out of the groove, over the lip, down the bark.
-    for (const [q, h] of [[-0.09, -0.03], [-0.06, 0.03], [-0.015, 0.05]]) path.push([[0, 1, 2].map(j => rim[j] + out[j] * q * R + n[j] * h * R), n])
-    for (let s = 1; s <= steps; s++) { const h = len * s / steps, p = [0, 1, 2].map(j => rim[j] + down[j] * h + out[j] * R * 0.9), hit = strike(b.a.position, wall, p, out.map(v => -v), R * 1.9); if (!hit) break; const w = [0, 1, 2].map(j => p[j] - out[j] * hit[0]); if (gap(w, path[path.length - 1][0]) > len / steps * 2 + R * 0.12) break; path.push([w, hit[1]]) }
+    for (const [q, h] of [[-0.13, -0.01], [-0.08, 0.058], [-0.02, 0.06]]) path.push([[0, 1, 2].map(j => rim[j] + out[j] * q * R + n[j] * h * R), n])
+    for (let s = 1; s <= steps; s++) { const h = len * s / steps, p = [0, 1, 2].map(j => rim[j] + down[j] * h + out[j] * R * 0.9), hit = strike(b.a.position, wall, p, out.map(v => -v), R * 1.9); if (!hit) break; const w = [0, 1, 2].map(j => p[j] - out[j] * hit[0]); if (gap(w, path[path.length - 1][0]) > len / steps * 2 + R * 0.12 || w[1] < R * 0.05) break; path.push([w, hit[1]]) }
     if (path.length < 8) continue
     const S = 7, rows = [], m = path.length
     for (let s = 0; s < m; s++) {
-      const [p, nn] = path[s], t = s / (m - 1), g = norm([0, 1, 2].map(j => path[min(m - 1, s + 1)][0][j] - path[max(0, s - 1)][0][j])), a = norm(cross(g, nn)), thick = w * (1.8 - 1.45 * smooth(0, 0.42, t) + 0.95 * Math.exp(-(((t - 0.9) / 0.1) ** 2))) * (s === m - 1 ? 0.3 : s === 0 ? 0.35 : s === 1 ? 0.8 : 1), tall = s < 3 ? 0.45 : 0.9, row = []
+      const [p, nn] = path[s], t = s / (m - 1), g = norm([0, 1, 2].map(j => path[min(m - 1, s + 1)][0][j] - path[max(0, s - 1)][0][j])), a = norm(cross(g, nn)), thick = w * (1.8 - 1.45 * smooth(0, 0.42, t) + 0.95 * Math.exp(-(((t - 0.9) / 0.1) ** 2))) * (s === m - 1 ? 0.3 : s === 0 ? 0.7 : 1), tall = s < 3 ? 0.45 : 0.9, row = []
       for (let q = 0; q < S; q++) { const ph = q / (S - 1) * PI, u = cos(ph), v = sin(ph), j = b.move(b.copy(cut.like), cut.like); b.put(j, [0, 1, 2].map(e => p[e] + a[e] * u * thick + nn[e] * (v * thick * tall - thick * 0.15)), norm([0, 1, 2].map(e => a[e] * u + nn[e] * (v + 0.05)))); b.look(j, { ink: design.light.map(v => v * 0.75 + 0.1), ao: 1, glow: design.light, amount: 0.35 + 0.55 * smooth(0.55, 0.95, t) + 0.3 * smooth(0.3, 0, t), soft: 0.95, gloss: 1, pearl: 0.1 }); row.push(j) }
       rows.push(row)
     }
