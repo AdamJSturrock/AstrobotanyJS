@@ -47,19 +47,41 @@ export function grid(us, vs, pos, { loop = false, flip = false, q = null, closeS
   const s = new Sheet(P, Q, T).shade(weld); s.nu = nu; s.nv = nv; return s
 }
 
-/** Cut every triangle along the line where f (one number a point) crosses zero. Returns { T, side }: side[t] 1 where f is above zero. New points are added to the sheet. */
-function cut(S, T, tags, f, bit, others) {
-  const out = [], tag = [], edge = new Map(), { P, N, Q } = S
-  const mid = (a, b) => {
-    const key = a < b ? a * 4194304 + b : b * 4194304 + a; let i = edge.get(key); if (i !== undefined) return i
-    const t = f[a] / (f[a] - f[b]); i = S.n++; for (let k = 0; k < 3; k++) { P.push(P[a * 3 + k] + (P[b * 3 + k] - P[a * 3 + k]) * t); Q.push(Q[a * 3 + k] + (Q[b * 3 + k] - Q[a * 3 + k]) * t) }
-    const n = [0, 1, 2].map(k => N[a * 3 + k] + (N[b * 3 + k] - N[a * 3 + k]) * t), l = Math.hypot(...n) || 1; N.push(n[0] / l, n[1] / l, n[2] / l)
-    f.push(0); for (const g of others) g.push(g[a] + (g[b] - g[a]) * t); edge.set(key, i); return i
+const EPS = 1e-4, off0 = v => Math.abs(v) < EPS ? EPS : v
+/** A new point of a sheet a share t of the way from a to b; every field is read there afresh. */
+function between(S, a, b, t, fs, read) {
+  const { P, N, Q, X } = S, i = S.n++, n = [0, 0, 0]; for (let k = 0; k < 3; k++) { P.push(P[a * 3 + k] + (P[b * 3 + k] - P[a * 3 + k]) * t); Q.push(Q[a * 3 + k] + (Q[b * 3 + k] - Q[a * 3 + k]) * t); n[k] = N[a * 3 + k] + (N[b * 3 + k] - N[a * 3 + k]) * t }
+  const l = Math.hypot(n[0], n[1], n[2]) || 1; N.push(n[0] / l, n[1] / l, n[2] / l); if (X) X[i] = (X[a] ?? 0) + ((X[b] ?? 0) - (X[a] ?? 0)) * t
+  for (let k = 0; k < fs.length; k++) fs[k].push(off0(read[k](Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]))); return i
+}
+const key = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a
+/** Four triangles for one wherever a pattern's edge passes or comes near, so that edge is drawn twice as finely as the shell itself. */
+function refine(S, T, fs, read, near) {
+  const mid = new Map(), out = []
+  for (let t = 0; t < T.length; t += 3) { const a = T[t], b = T[t + 1], c = T[t + 2]; if (fs.some(f => (f[a] > 0) !== (f[b] > 0) || (f[a] > 0) !== (f[c] > 0) || Math.min(Math.abs(f[a]), Math.abs(f[b]), Math.abs(f[c])) < near)) for (const [x, y] of [[a, b], [b, c], [c, a]]) mid.set(key(x, y), -1) }
+  const half = (a, b) => { const k = key(a, b); let i = mid.get(k); if (i === -1) mid.set(k, i = between(S, Math.min(a, b), Math.max(a, b), 0.5, fs, read)); return i }
+  for (let t = 0; t < T.length; t += 3) {
+    let a = T[t], b = T[t + 1], c = T[t + 2], x = half(a, b), y = half(b, c), z = half(c, a); const n = (x !== undefined) + (y !== undefined) + (z !== undefined)
+    if (n === 3) { out.push(a, x, z, x, b, y, z, y, c, x, y, z); continue } if (!n) { out.push(a, b, c); continue }
+    // Its neighbours are split and it is not: turn it so that the side that stands alone comes last.
+    while (n === 1 ? x === undefined : z !== undefined) { [a, b, c] = [b, c, a]; [x, y, z] = [y, z, x] }
+    n === 1 ? out.push(a, x, c, x, b, c) : out.push(x, b, y, a, x, y, a, y, c)
+  }
+  return out
+}
+/** Cut every triangle along the line where field k crosses zero. tags: one number a triangle, which gets `bit` where the field is above zero. */
+function cut(S, T, tags, fs, read, k, bit) {
+  const out = [], tag = [], edge = new Map(), f = fs[k], { Q } = S, at = (a, b, t) => read[k](Q[a * 3] + (Q[b * 3] - Q[a * 3]) * t, Q[a * 3 + 1] + (Q[b * 3 + 1] - Q[a * 3 + 1]) * t, Q[a * 3 + 2] + (Q[b * 3 + 2] - Q[a * 3 + 2]) * t)
+  const mid = (p, q) => {
+    const id = key(p, q); let i = edge.get(id); if (i !== undefined) return i
+    // The field bends between two points: close in on where it really crosses.
+    const a = Math.min(p, q), b = Math.max(p, q); let lo = 0, hi = 1, fl = f[a], fh = f[b], t = 0.5; for (let n = 0; n < 4; n++) { t = n === 2 ? (lo + hi) / 2 : lo + (hi - lo) * fl / (fl - fh); const v = at(a, b, t); if (v > 0 === fl > 0) { lo = t; fl = v || fl } else { hi = t; fh = v || fh } }
+    edge.set(id, i = between(S, a, b, clamp(t, 0.02, 0.98), fs, read)); return i
   }
   for (let t = 0; t < T.length; t += 3) {
-    const a = T[t], b = T[t + 1], c = T[t + 2], A = f[a] > 0, B = f[b] > 0, C = f[c] > 0, k = tags[t / 3], put = (x, y, z, up) => { out.push(x, y, z); tag.push(up ? k | bit : k) }
+    const a = T[t], b = T[t + 1], c = T[t + 2], A = f[a] > 0, B = f[b] > 0, C = f[c] > 0, g = tags[t / 3], put = (x, y, z, up) => { out.push(x, y, z); tag.push(up ? g | bit : g) }
     if (A === B && B === C) { put(a, b, c, A); continue }
-    const [x, y, z, X] = A !== B && A !== C ? [a, b, c, A] : B !== A && B !== C ? [b, c, a, B] : [c, a, b, C], m = mid(x, y), n = mid(x, z); put(x, m, n, X); put(m, y, z, !X); put(m, z, n, !X)
+    const [x, y, z, U] = A !== B && A !== C ? [a, b, c, A] : B !== A && B !== C ? [b, c, a, B] : [c, a, b, C], m = mid(x, y), n = mid(x, z); put(x, m, n, U); put(m, y, z, !U); put(m, z, n, !U)
   }
   return { T: out, tags: tag }
 }
@@ -96,8 +118,9 @@ export class Shell {
     if (!this.size) this.stand(); this.hollows()
     const { m } = this, list = m.list, fine = this.ctx.detail >= 0.3
     for (const e of this.pieces) {
-      const S = e.sheet, fs = (e.fields ?? []).map(f => { const o = new Array(S.n); for (let i = 0; i < S.n; i++) { const v = f(S.Q[i * 3], S.Q[i * 3 + 1], S.Q[i * 3 + 2]); o[i] = Math.abs(v) < 1e-4 ? 1e-4 : v } return o })
-      let T = S.T, tags = new Array(T.length / 3).fill(0); const sharp = fine || e.drop; if (sharp) fs.forEach((f, i) => { const r = cut(S, T, tags, f, 1 << i, fs.filter(g => g !== f)); T = r.T; tags = r.tags })
+      const S = e.sheet, read = e.fields ?? [], sharp = fine || e.drop, fs = read.map(f => { const o = new Array(S.n); for (let i = 0; i < S.n; i++) o[i] = off0(f(S.Q[i * 3], S.Q[i * 3 + 1], S.Q[i * 3 + 2])); return o })
+      let T = S.T, tags; if (fine && fs.length && !e.plain) T = refine(S, T, fs, read, 0.35 / (S.nv ?? 100)); tags = new Array(T.length / 3).fill(0)
+      if (sharp) read.forEach((_, k) => { const r = cut(S, T, tags, fs, read, k, 1 << k); T = r.T; tags = r.tags })
       m.at().flex(0).glow().bind(e.bind?.[0] ?? 0, e.bind?.[1] ?? 0); if (e.pivot) m.root(e.pivot, e.axis ?? [0, 1, 0], false)
       e.glass ? m.glass() : m.thin(!!e.thin)
       const from = m.n, ids = new Int32Array(S.n * (1 << fs.length)).fill(-1), { P, N, Q } = S, q = { p: null, n: null }, out = m.list

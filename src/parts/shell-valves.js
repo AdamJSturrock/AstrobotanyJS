@@ -43,7 +43,7 @@ export function fan(ctx, m) {
 export function tidebowl(ctx, m) {
   const { g, rng } = ctx, S = new Shell(ctx, m), D = dyes(ctx), n = rng.int(4, 5) + 0.5, half = 1.0, open = mix(0.2, 0.48, g.openness), dye = ctx.fork('dye').rng, C = cords(dye, { long: 3, n: 15, width: 0.4, dash: 0.5, beat: 2 })
   const fold = (u, a) => Math.cos(a * n * Math.PI) * u ** 1.5, edge = a => (1.34 - 0.3 * a * a) * (1 + 0.1 * Math.cos(a * n * Math.PI)), dome = (u, a) => 0.6 * Math.sin(u * 1.9) * (1 - 0.35 * a * a) - 0.1 * u * u
-  const make = mirror => valve({ half, edge, dome, ribs: (u, a) => (0.11 + 0.08 * g.ribs) * fold(u, a) * mirror + 0.012 * Math.cos(a * n * Math.PI * 7) * u, inRibs: 0.95, wall: 0.06, nu: K(ctx, 100), nv: K(ctx, 200), mirror })
+  const make = mirror => valve({ half, edge, dome, ribs: (u, a) => (0.11 + 0.08 * g.ribs) * fold(u, a) * mirror + 0.012 * Math.cos(a * n * Math.PI * 7) * u, inRibs: 0.95, wall: 0.06, nu: K(ctx, 84), nv: K(ctx, 168), mirror })
   const paint = coat(ctx, { ground: q => blend(blend(D.bone, D.skin, 0.35), D.deep, 0.5 * smooth(0.55, 0.0, q.u)), marks: [[1, blend(D.warm, D.skin, 0.4)]], lines: 0.7, line: 16, high: 0.15, throat: 0.25, gloss: 0.4, along: q => q.v })
   const sides = [make(1), make(-1)], L = []
   sides.forEach((s, i) => { const k = i ? -1 : 1, a = open * k; const r = ctx.fork('scales').rng

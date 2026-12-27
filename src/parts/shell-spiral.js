@@ -3,7 +3,8 @@ import { add, blend, clamp, cross, dot, fbm, grid, len, mad, merge, mix, MOUTHS,
 import { band, coat, dyes } from './shell-coat.js'
 import { cords, drops, flames, fronts, script, tents, zigzag } from './shell-pigment.js'
 
-const K = (ctx, n) => ctx.k(n, 8)
+/** Rows and columns. Large grids are kept coarse: the mesh is made finer by itself where a colour ends (refine() in shell-core.js). */
+const K = (ctx, n) => ctx.k(n > 70 ? n * 0.76 : n, 8)
 /** Pigment only on the outside of the wall. */
 export const out = f => (t, v, w) => w > 0.001 ? -1 : f(t, v)
 /** The brush for spines: the colour of the shell at the foot, their own at the tip, a little light in the point. */
@@ -24,7 +25,7 @@ export function tentcone(ctx, m) {
   const { g, rng } = ctx, S = new Shell(ctx, m), D = dyes(ctx), turns = g.whorls, wide = rng.range(0.92, 1.12), dye = ctx.fork('dye').rng, two = dye.range(0.3, 0.45), tent = tents(dye, { long: 3, size: [0.028, 0.11], fill: 1.25, bands: v => 0.2 + band(v, two, 0.06) + band(v, 0.1, 0.05) + band(v, 0.57, 0.04) }), P = (t, v) => { const x = 1 - (1 - t) * turns / 2; return tent(x - Math.floor(x - 1e-6), v) }, Z = zigzag(dye, { long: turns * 1.5, n: 19, teeth: 3.2, deep: 0.05, line: 0.0068 })
   // A cone's whorls hide all but their shoulders, so the outside is one wall from shoulder to foot.
   const mouth = v => v <= 0.62 ? [mix(-0.9, 1, (v / 0.62) ** 0.86) * wide * 0.62 + 0.05 * Math.sin(v / 0.62 * Math.PI), mix(-2.9, 0, (v / 0.62) ** 0.98)] : [mix(1, -0.9, (v - 0.62) / 0.38) * wide * 0.62, Math.sin((v - 0.62) / 0.38 * Math.PI) * 0.1 + (v - 0.62) * 0.55]
-  const sh = whorls({ turns, grow: 1.17, drop: 0.55, off: 0.6 * wide, mouth, wall: 0.06, inner: 0.5, nt: K(ctx, 300), nv: K(ctx, 146), even: 0.6, dense: t => t > 1 - 1.12 / turns ? 6 : 1, innerRows: 0.08, spread: k => Array.from({ length: k + 1 }, (_, i) => { const x = i / k; return x < 0.86 ? x / 0.86 * 0.64 : 0.64 + (x - 0.86) / 0.14 * 0.36 }), swell: (t, v, th) => 0.004 * Math.cos(v * TAU * 40) + (0.02 + 0.09 * g.ribs) * band(v, 0.62, 0.02) * (0.5 + 0.5 * Math.cos(th * 15)) })
+  const sh = whorls({ turns, grow: 1.17, drop: 0.55, off: 0.6 * wide, mouth, wall: 0.06, inner: 0.5, nt: K(ctx, 205), nv: K(ctx, 102), even: 0.6, dense: t => t > 1 - 1.12 / turns ? 6 : 1, innerRows: 0.08, spread: k => Array.from({ length: k + 1 }, (_, i) => { const x = i / k; return x < 0.86 ? x / 0.86 * 0.64 : 0.64 + (x - 0.86) / 0.14 * 0.36 }), swell: (t, v, th) => 0.004 * Math.cos(v * TAU * 40) + (0.02 + 0.09 * g.ribs) * band(v, 0.62, 0.02) * (0.5 + 0.5 * Math.cos(th * 15)) })
   S.add(sh, coat(ctx, { ground: q => blend(D.warm, D.skin, 0.45 + 0.5 * noise(q.u * 60, q.v * 6, 2)), marks: [[1, D.dye], [2, blend(D.dye, D.warm, 0.12)], [4, blend(D.bone, [1, 1, 1], 0.15)]], lines: 0.22, gloss: 0.95, throat: 1.8 }), { fields: [out(Z), out((t, v) => P(t, v) + 0.0105), out(P)] })
   S.stand({ yaw: 0.5, tilt: -0.25, roll: -1.02 }).write()
 }
@@ -45,7 +46,7 @@ export function conch(ctx, m) {
 export function harp(ctx, m) {
   const { g, rng } = ctx, S = new Shell(ctx, m), D = dyes(ctx), turns = g.whorls, n = Math.round(mix(9, 15, g.ribs)), dye = ctx.fork('dye').rng, Z = zigzag(dye, { long: turns * 1.9, n: 12, teeth: 3.4, deep: 0.1, line: 0.0125, sharp: 0.3 }), C = script(dye, { long: turns * 1.6, n: 34, line: 0.27, wander: 0.5 })
   const rib = th => { const f = Math.abs((th * n / TAU % 1 + 1.5) % 1 - 0.5); return smooth(0.17, 0.04, f) }
-  const sh = whorls({ turns, grow: 2.15, drop: 1.05, off: 0.62, mouth: MOUTHS.egg({ tall: 1.62, tip: 0.38, top: 0.1, keel: 0.06, at: 0.66 }), wall: 0.05, inner: 0.7, nt: K(ctx, 500), nv: K(ctx, 150), innerRows: 0.12, even: 0.9,
+  const sh = whorls({ turns, grow: 2.15, drop: 1.05, off: 0.62, mouth: MOUTHS.egg({ tall: 1.62, tip: 0.38, top: 0.1, keel: 0.06, at: 0.66 }), wall: 0.05, inner: 0.7, nt: K(ctx, 370), nv: K(ctx, 108), innerRows: 0.18, even: 0.9,
     swell: (t, v, th) => { const r = rib(th); return r * (0.11 + 0.1 * band(v, 0.655, 0.025)) * smooth(0.18, 0.3, v) * smooth(0.95, 0.75, v) + 0.006 * Math.cos(v * TAU * 40) },
     flare: (t, v) => { const e = smooth(1 - 0.12 / turns, 1, t) ** 2; return [e * (0.1 + 0.5 * g.flare) * smooth(0.25, 0.45, v) * smooth(0.85, 0.65, v), 0, 0] } })
   S.add(sh, coat(ctx, { ground: q => { const r = smooth(0.03, 0.08, q.x); return blend(blend(D.skin, D.bone, 0.12 + 0.2 * Math.sin(q.v * 40)), blend(D.bone, [1, 1, 1], 0.2), r) }, marks: [[1, D.dye], [2, tune(D.warm, -0.04, 1.3)]], lines: 0.25, gloss: 0.95, wear: 0.15, high: 0.2, throat: 1.1, hum: q => 0.35 * band(q.x, 0.13, 0.03) }), { fields: [(t, v, w) => w > 0.001 ? -1 : Math.min(Z(t, v), (0.12 - rib(TAU * turns * (t - 1))) * 0.2), (t, v, w) => w > 0.001 ? -1 : Math.min(C(t, v), (rib(TAU * turns * (t - 1)) - 0.45) * 0.1)] })
@@ -151,7 +152,7 @@ export function nest(ctx, m) {
     const t = 1 - (0.2 + k * 0.137) / turns, e = sh.at(t, 0.665), size = e.s * mix(0.62, 0.5, k / n) * r.range(0.85, 1.12), N = 3.4
     // The tip is rooted in the shoulder of the mother; the horn winds up and out, and its mouth looks where the light is.
     const y = mul(norm(add(add(mul(e.x, 0.85), mul(e.y, r.range(0.7, 1.15))), mul(e.z, r.range(-0.35, 0.35)))), -1), want = norm(add(e.x, [0, 0.4, 0.5])), z = norm(sub(want, mul(y, dot(want, y)))), x = cross(y, z)
-    const d = whorls({ ...form, turns: N, drop: 2.6, off: 0.78, inner: 0.9, nt: K(ctx, 100), nv: K(ctx, 46), even: 0.7, innerRows: 0.3, swell: (t, v, th) => 0.05 * g.ribs * Math.cos(th * 14), flare: lip(N, 0.25 + 0.45 * g.flare) })
+    const d = whorls({ ...form, turns: N, drop: 2.6, off: 0.78, inner: 0.9, nt: K(ctx, 84), nv: K(ctx, 32), even: 0.7, innerRows: 0.3, swell: (t, v, th) => 0.05 * g.ribs * Math.cos(th * 14), flare: lip(N, 0.25 + 0.45 * g.flare) })
     moved(d, mad(e.p, y, size * 0.45), x, y, z, size); S.add(d, coat(ctx, { ground: q => blend(q.u < 0.5 ? D.skin : D.warm, D.bone, 0.1 + 0.55 * smooth(0.35, 0.85, q.v)), marks: [[1, D.dye]], throat: 1.9, size: ctx.height * 0.3 }), { fields: [out(P2)] })
   }
   S.stand({ yaw: 0.35, tilt: 0.1, roll: 0.16, wide: 0.8 }).write()
