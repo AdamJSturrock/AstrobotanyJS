@@ -47,14 +47,14 @@ export function wake(d, info, { pal, S, rng, style }) {
   const n0 = d.count, part = info.part, C = info.centre, turn = rng.range(-0.35, 0.35), N = [Math.cos(turn), 0, Math.sin(turn)], way = [-N[2], 0, N[0]], jag = rng.range(0, 40), P = d.position, I = d.index
   const solidEnd = d.solidCount, thinEnd = solidEnd + d.thinCount, group = t => t < solidEnd ? 0 : t < thinEnd ? 1 : 2, lists = [[], [], []], V = [] // V: { from, side, part }
   const home = new Int32Array(n0 * 2).fill(-1), put = (i, sd, p) => { const k = i * 2 + (sd > 0 ? 1 : 0); if (home[k] < 0) { home[k] = V.length; V.push({ from: i, side: sd, part: p, in: 0 }) } return home[k] }
-  // Loose pieces go whole with the half they are on.
+  // Loose pieces, and twins, which are in two already, go whole with the half they are on.
   const boss = Int32Array.from({ length: n0 }, (_, i) => i), find = i => { while (boss[i] !== i) i = boss[i] = boss[boss[i]]; return i }; for (let t = 0; t < I.length; t += 3) { const a = find(I[t]); boss[find(I[t + 1])] = a; boss[find(I[t + 2])] = a }
   const mean = new Float64Array(n0), many = new Uint32Array(n0); for (let i = 0; i < n0; i++) { const b = find(i); mean[b] += (P[i * 3] - C[0]) * N[0] + (P[i * 3 + 2] - C[2]) * N[2]; many[b]++ }
   const across = (x, y, z) => (x - C[0]) * N[0] + (z - C[2]) * N[2] + noise(y / S * 9 + jag, x / S * 2, z / S * 2) * S * 0.05 + noise(y / S * 31 + jag, 1, x / S * 6) * S * 0.02
   const inner = new Map(), wall = (i, sd) => { const k = i * 2 + (sd > 0 ? 1 : 0); if (!inner.has(k)) { inner.set(k, V.length); V.push({ from: i, side: sd, part: PART.INNER, in: 1 }) } return inner.get(k) }
   for (let t = 0; t < I.length; t += 3) {
     const q = [I[t], I[t + 1], I[t + 2]], p = part[q[0]], L = lists[group(t)]
-    if (p === PART.SHELL) { const m = [0, 1, 2].map(k => (P[q[0] * 3 + k] + P[q[1] * 3 + k] + P[q[2] * 3 + k]) / 3), sd = across(...m) > 0 ? 1 : -1; L.push(...q.map(i => put(i, sd, p))); if (group(t) !== 2) L.push(wall(q[0], sd), wall(q[2], sd), wall(q[1], sd)) }
+    if (p === PART.SHELL && !info.whole) { const m = [0, 1, 2].map(k => (P[q[0] * 3 + k] + P[q[1] * 3 + k] + P[q[2] * 3 + k]) / 3), sd = across(...m) > 0 ? 1 : -1; L.push(...q.map(i => put(i, sd, p))); if (group(t) !== 2) L.push(wall(q[0], sd), wall(q[2], sd), wall(q[1], sd)) }
     else L.push(...q.map(i => put(i, mean[find(i)] > 0 ? 1 : -1, p)))
   }
   const grids = organs({ S, pal, way, side: N, ...style }), n1 = V.length; let total = n1; for (const g of grids) { g.from = total; g.cols = g.loop ? g.nu : g.nu + 1; total += g.cols * (g.nv + 1); for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) { const a = g.from + j * g.cols + i, b = g.from + j * g.cols + (i + 1) % g.cols, c = b + g.cols, e = a + g.cols; g.flip ? lists[0].push(a, b, c, a, c, e) : lists[0].push(a, c, b, a, e, c) } }

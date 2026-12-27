@@ -17,7 +17,7 @@ export const SEED_BODIES = {
 }
 const HOME = {
   canopy: { samara: 3, acorn: 3, lantern: 0.5 }, thicket: { burr: 2.5, acorn: 1.2, lantern: 1 }, meadow: { parachute: 3, drill: 1.8, burr: 0.8 }, bloom: { parachute: 1.2, lantern: 1.4, origami: 1.2, twins: 1 },
-  dryland: { drill: 2.5, burr: 2, flame: 1, geode: 0.8 }, reef: { pearl: 2.6, bladder: 2.6 }, mire: { slime: 2, egg: 1.1, bladder: 1 }, sky: { parachute: 1.8, bladder: 2, samara: 1.2, magnet: 0.8 }, rot: { slime: 2.2, lantern: 2.2, parachute: 0.6 },
+  dryland: { drill: 2.5, burr: 2, flame: 1, geode: 0.8 }, reef: { pearl: 2.1, bladder: 2.5, egg: 0.9, lantern: 0.7, twins: 0.7 }, mire: { slime: 2, egg: 1.1, bladder: 1 }, sky: { parachute: 1.8, bladder: 2, samara: 1.2, magnet: 0.8 }, rot: { slime: 2.2, lantern: 2.2, parachute: 0.6 },
   adrift: { bladder: 1.6, parachute: 1.4, magnet: 1.6 }, between: { egg: 0.9, twins: 1.2, clockwork: 1, magnet: 0.8 }, larder: { egg: 1, lantern: 1.4, acorn: 1.4, slime: 1 }, stone: { geode: 4, magnet: 1.4 }, magic: { lantern: 1.6, twins: 1.4, flame: 1.4, clockwork: 1, origami: 1 },
 }
 // [what to look for in a family's tags, echo and id, kind, how strongly]
@@ -26,7 +26,7 @@ const HINTS = [
   [/thorn|bramble|burr|spike|cact|prickly|bristle|urchin|briar/, 'burr', 2.4], [/fur|yeti|shag|beast|pelt/, 'burr', 2], [/spirals-grids|clock|gear|orrery|armill|machine|sci|solar|cage|kinetic/, 'clockwork', 2.6], [/organs-flesh|lungers|snap-traps|pitcher|tongue|jaw|egg|eye|heart|carrion|womb|brood/, 'egg', 1.7],
   [/mineral|basalt|stone|crystal|geode|lithic|living-stones|obsid|quartz/, 'geode', 3], [/ice-glass/, 'geode', 1], [/kelp|sargassum|wrack|drifter|plankton|jell(y|ies)|float|bladder|water-hyacinth|mangrove|pond/, 'bladder', 2.4],
   [/grass|corkscrew|reeds|grains|bamboo|horsetail|asparagus|welwitschia|drill|spiral|coil/, 'drill', 2], [/root-vegetables|potatoes|truffle/, 'drill', 1.6], [/orchids|beans|peas|gravity|knot|link|mirror|twin|pairs?\b|irises/, 'twins', 2.2], [/lava|ember|fire|flame|ash\b|volcan|solar-animals|eucalypt|protea|poppies|burn/, 'flame', 2.8],
-  [/oaks|nut|acorn|orchard|baobab|figs|emergents|palms|araucaria|armou?r|scale/, 'acorn', 2.2], [/shell|coral|clam|nacre|pearl|lotus|anemone|sea-|seaweed|algae/, 'pearl', 2], [/event-horizons|magnet|polyhedra|gravity-lures|plasma|quantum|star|antenna|orbit|void|spike/, 'magnet', 2],
+  [/oaks|nut|acorn|orchard|baobab|figs|emergents|palms|araucaria|armou?r|scale/, 'acorn', 2.2], [/shell|coral|clam|nacre|pearl|lotus|anemone|sea-|seaweed|algae/, 'pearl', 1.7], [/event-horizons|magnet|polyhedra|gravity-lures|plasma|quantum|star|antenna|orbit|void|spike/, 'magnet', 2],
   [/impossible|polyhedra|fold|origami|tessell|paper|bromeliad|artichoke|fan-palms|pleat|cube|ferns/, 'origami', 2.4], [/slime|sundew|goo|moulds|jelly-fungi|ink|liverwort|ooze|butterwort|stinkhorn|mycelium/, 'slime', 2.4], [/lantern|bell|lamp|berr(y|ies)|gilled|parasol-mush|night|glow|moth|nightshade|tulips|lilies|trumpets/, 'lantern', 2.2],
 ]
 const cache = new Map()

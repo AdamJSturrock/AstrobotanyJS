@@ -70,7 +70,7 @@ function sproutStyle(plant, S, r) {
  * form: 'scatter' a light one, under 400 triangles, for the ground, bags and projectiles, by the thousand.
  */
 export function growSeed(any, { detail = 1, stage = null, time = 0, form = 'hero' } = {}) {
-  const seed = seedOf(any), { plant, size: S } = seed, lite = form === 'scatter', tier = seed.rarity.tier, key = JSON.stringify(plant), known = lite ? null : likeness(key + (detail > 0.6), plant, detail > 0.6 ? 2600 : 900), info = { moves: [], centre: [0, S / 2, 0], low: 0, sink: { drill: 0.95, geode: 0.3, slime: 0.05, magnet: 0.35 }[seed.body] ?? 0.2 }
+  const seed = seedOf(any), { plant, size: S } = seed, lite = form === 'scatter', tier = seed.rarity.tier, key = JSON.stringify(plant), known = lite ? null : likeness(key + (detail > 0.6), plant, detail > 0.6 ? 2600 : 900), info = { whole: seed.body === 'twins', moves: [], centre: [0, S / 2, 0], low: 0, sink: { drill: 0.95, geode: 0.3, slime: 0.05, magnet: 0.35 }[seed.body] ?? 0.2 }
   let s, built = 0, part = null
   const build = (ctx, m) => {
     const parts = [], tag = (from, p) => parts.push([from, p]), k0 = S / 2.8
