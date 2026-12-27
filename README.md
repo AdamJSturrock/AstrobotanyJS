@@ -20,6 +20,8 @@ These run in your browser, on a computer or a phone:
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/play/"><img src="docs/media/tile-garden.jpg" width="49%" alt="Night garden: a small lit figure among glowing plants that react to it"></a>
 <a href="docs/FEATURES.md#rocks-and-minerals"><img src="docs/media/tile-rocks.jpg" width="49%" alt="Alien stones: a geode bowl, an agate cave, agate slices and more"></a>
 <a href="docs/LARDER.md"><img src="docs/media/tile-fruit.jpg" width="49%" alt="Alien fruit cut open: honeycomb, a twisted gourd with a helix inside, a scaled egg"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/world/"><img src="docs/media/tile-world.jpg" width="49%" alt="An alien world: mushroom-shaped rocks and pink trees round a lake under a golden sky"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/holo/"><img src="docs/media/tile-holo.jpg" width="49%" alt="Holograms of a flower, a cut fruit and a shower of embers"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
 </p>
 
@@ -54,9 +56,12 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **300 leaves:** any leafy plant can wear any of them, and drop them | [Leaves](https://adamjsturrock.github.io/AstrobotanyJS/leaves/) | [Leaves](docs/FEATURES.md#leaves-and-litter) |
 | **Life:** plants breathe, sway, glow, flinch, grow up and change with the seasons | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Life](docs/FEATURES.md#life) |
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
+| **Whole worlds:** one number makes a planet you can walk, with its sky, water, weather and forests | [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/) | [Worlds](docs/WORLDS.md) |
 | **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
+| **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 28 born with up to eight | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
 | **Living ground:** 24 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
+| **Holograms:** any plant, stone or fruit as projected light, in 24 looks | [Hologram hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/) | [Holograms](docs/HOLOGRAMS.md) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |
 | **Card plants:** a whole plant in about 600 triangles | [Cards](https://adamjsturrock.github.io/AstrobotanyJS/cards/) | [Card plants](docs/FEATURES.md#card-plants) |
