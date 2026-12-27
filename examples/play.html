@@ -6,7 +6,7 @@
 <meta name="description" content="A tiny game in the browser. Walk a night garden where the plants light your path, watch you, strike, hide and call to each other. Pick their glowing heads and watch them grow back.">
 <meta name="theme-color" content="#070b18">
 <!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/play.html
-     Tap the ground to walk, tap a flower or a fruit to pick it. W A S D and the space bar work too.
+     On a phone walk with the stick and pick with the button. Or tap the ground to walk, tap a flower or a fruit to pick it. W A S D and the space bar work too.
      Everything the plants do comes from src/play (no three.js, runs on a server too); src/three/play.js draws it. -->
 <style>
 :root { --ink: #eef4ff; --dim: #a9b8d6; --glass: #0c1428d9; --line: #ffffff24; --gold: #ffc96b }
@@ -28,6 +28,12 @@ svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColo
 #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 24px 24px max(64px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#070b1800 30%, #070b18e8 78%); gap: 6px } #start h1 { font-size: clamp(38px, 12vw, 62px); line-height: 1; margin: 0; letter-spacing: -0.02em; text-wrap: balance } #start p { margin: 4px 0 16px; color: #cbd7ee; max-width: 330px }
 #go { min-height: 54px; border-radius: 27px; padding: 0 30px; font-size: 18px; background: #f7dc9c; color: #1a1630; border: 0 } #go[disabled] { background: #26304c; color: var(--dim) }
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle, #0000 45%, #ff5a4a99) } @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+/* Thumbs: a stick on the left (a light push tiptoes), a hand on the right that lights up when something is in reach. */
+.pad { position: fixed; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#stick { left: max(18px, env(safe-area-inset-left)); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #0c142866 42%, #0c1428b0); border: 1.5px solid #ffffff3d; box-sizing: border-box } #stick i { position: absolute; inset: 34px; border-radius: 50%; border: 1px dashed #ffffff2e }
+#stick b { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3d2, var(--gold) 55%, #c98a35); box-shadow: 0 3px 14px #0009 } #stick.on { border-color: #ffc96b99 }
+#grab { right: max(22px, env(safe-area-inset-right)); width: 84px; height: 84px; border-radius: 50%; opacity: 0.55; font-size: 17px; transition: opacity 0.2s, background 0.2s } #grab.ripe { opacity: 1; background: #f7dc9c; color: #1a1630; border-color: transparent; box-shadow: 0 0 26px #ffc96b80 }
+@media (pointer: coarse) { #card { margin-bottom: 136px } } @media (pointer: coarse) and (max-height: 430px) { .pad { bottom: 14px } #card { margin-bottom: 0 } }
 @media (min-width: 700px) { #slots div { flex-basis: 44px; max-width: 44px; width: 44px } }
 </style>
 <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
@@ -40,6 +46,7 @@ svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColo
   <button id="creep" aria-pressed="false">Tiptoe</button></div>
 <div id="hint" role="status" hidden></div>
 <div id="book"><div id="card" role="status"><canvas width="128" height="128"></canvas><div><em></em><strong></strong><span></span></div></div><div id="slots" hidden></div></div>
+<div class="pad" id="stick" role="img" aria-label="Walking stick" hidden><i></i><b></b></div><button class="pad" id="grab" hidden>Pick</button>
 <div id="start"><h1>Night garden</h1><p>The plants here know you have come. Pick one bloom from each kind, and mind the ones that bite.</p><button id="go" disabled>Growing plants…</button></div>
 <script type="module">
 import * as THREE from 'three/webgpu'
@@ -194,9 +201,17 @@ function take({ plant, organ }) { walker.yaw = Math.atan2(plant.x - walker.x, pl
 const el = renderer.domElement
 el.addEventListener('pointerdown', e => { if (!started) return; wakeSound(); finger = e.pointerId; el.setPointerCapture(e.pointerId); point(e); tap(); el.dataset.held = '' }); el.addEventListener('pointermove', e => { if (e.pointerId !== finger || walker.want) return; point(e); if (caster.ray.intersectPlane(flat, hit)) { go(hit.x, hit.z); mark.userData.t = 0.4 } }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { finger = null })
 addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = e.key.toLowerCase(); keys.add(k); if (k === ' ' && started) { e.preventDefault(); const a = play.pickable(walker.x, walker.y + 0.6, walker.z, 1.7); if (a) take(a) } }); addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear())
+// The stick: how far the thumb leans sets the pace, and it never stops the other hand from tapping a flower.
+const stick = $('stick'), knob = stick.lastElementChild, lean = { x: 0, z: 0, push: 0, id: null }
+const steer = e => { const b = stick.getBoundingClientRect(), r = b.width / 2 - 12; let x = (e.clientX - b.left - b.width / 2) / r, z = (e.clientY - b.top - b.height / 2) / r; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l } lean.push = Math.min(1, l) < 0.14 ? 0 : Math.min(1, l); lean.x = x; lean.z = z; knob.style.transform = `translate(${x * r}px, ${z * r}px)` }
+const letGo = () => { lean.push = 0; lean.id = null; knob.style.transform = ''; stick.classList.remove('on') }
+stick.addEventListener('pointerdown', e => { if (lean.id !== null) return; e.preventDefault(); wakeSound(); lean.id = e.pointerId; stick.setPointerCapture(e.pointerId); stick.classList.add('on'); steer(e) }); stick.addEventListener('pointermove', e => { if (e.pointerId === lean.id) steer(e) })
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(k, e => { if (e.pointerId === lean.id) letGo() }); addEventListener('blur', letGo); stick.addEventListener('contextmenu', e => e.preventDefault())
+const inReach = () => play.pickable(walker.x, walker.y + 0.6, walker.z, 1.7)
+$('grab').onclick = () => { const a = inReach(); if (a) take(a); else hint('Nothing ripe in reach. Walk up to a flower or a fruit.', null, 2.5) }; let looked = 0
 $('creep').onclick = () => { creep = !creep; $('creep').setAttribute('aria-pressed', creep) }; $('day').onclick = () => { day.to = day.to ? 0 : 1; $('day').setAttribute('aria-pressed', !!day.to); hint(day.to ? 'Morning. The lotuses close and the lights go down.' : 'Night again. The garden lights up.', null, 3.5) }
 $('sound').onclick = () => { quiet = !quiet; $('waves').style.display = quiet ? 'none' : ''; $('sound').setAttribute('aria-pressed', quiet) }
-$('go').onclick = () => { started = true; wakeSound(); for (const n of [0, 2, 4]) tone(n, { wait: n * 0.06 }); $('start').hidden = true; $('top').hidden = $('slots').hidden = false; hint('Tap the ground to walk. Tap a fruit or a flower to pick it.', null, 7) }
+$('go').onclick = () => { started = true; wakeSound(); for (const n of [0, 2, 4]) tone(n, { wait: n * 0.06 }); $('start').hidden = true; $('top').hidden = $('slots').hidden = false; $('stick').hidden = $('grab').hidden = !phone; hint(phone ? 'Walk with the stick: push gently to tiptoe. Pick what glows.' : 'Click the ground to walk, or use W A S D. Click a flower or a fruit to pick it.', null, 7) }
 
 // ---------------------------------------------------------------- one frame
 const eye = new THREE.Vector3(), aimAt = new THREE.Vector3(), held = (...k) => k.some(x => keys.has(x)), players = [{ id: 'you', x: 0, y: 0, z: 0, noise: 1 }], fogs = [new THREE.Color('#1d2052'), new THREE.Color('#d9b7b4')]
@@ -204,18 +219,20 @@ const view = () => { const tall = innerHeight > innerWidth, d = started ? (tall 
 let camX = 0, camZ = 0
 function frame(dt) {
   clockNow += dt; const w = walker; let ix = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), iz = (held('s', 'arrowdown') ? 1 : 0) - (held('w', 'arrowup') ? 1 : 0)
+  if (!ix && !iz && lean.push) { ix = lean.x; iz = lean.z } const hush = creep || (lean.push > 0 && lean.push < 0.5)
   if (ix || iz) w.goal = w.want = null; else if (w.goal) { const dx = w.goal[0] - w.x, dz = w.goal[1] - w.z, d = Math.hypot(dx, dz); if (w.want) { const at = play.place(w.want.plant, w.want.organ.centre); if (Math.hypot(at[0] - w.x, at[2] - w.z) < 1.45) { take(w.want) } } if (w.goal && d < 0.12) { w.goal = null; if (w.want) take(w.want) } else if (w.goal) { ix = dx / d; iz = dz / d } }
   if (!started) ix = iz = 0
-  const l = Math.hypot(ix, iz), top = creep ? 1.25 : 3.3, ease = 1 - Math.exp(-dt * 9), ox = w.x, oz = w.z; w.vx += ((l ? ix / l * top : 0) - w.vx) * ease; w.vz += ((l ? iz / l * top : 0) - w.vz) * ease; w.x += w.vx * dt; w.z += w.vz * dt
+  const l = Math.hypot(ix, iz), top = creep ? 1.25 : lean.push ? (hush ? 1.25 : 1.25 + (lean.push - 0.5) * 4.1) : 3.3, ease = 1 - Math.exp(-dt * 9), ox = w.x, oz = w.z; w.vx += ((l ? ix / l * top : 0) - w.vx) * ease; w.vz += ((l ? iz / l * top : 0) - w.vz) * ease; w.x += w.vx * dt; w.z += w.vz * dt
   // Stems are solid, and the island has an edge.
   play.around(w.x, w.z, 1.4, (p, d) => { const r = p.kind.genome.family === 'foxfirecap' ? 0.2 : 0.42 * Math.min(1, p.scale + 0.3); if (d < r && d > 0.001 && play.standing(p) > 0.5) { w.x += (w.x - p.x) / d * (r - d); w.z += (w.z - p.z) / d * (r - d) } }); const rim = Math.hypot(w.x, w.z); if (rim > R - 2) { w.x *= (R - 2) / rim; w.z *= (R - 2) / rim }
   const wet = Math.hypot(w.x - POND[0], w.z - POND[1]) < POND[2] - 0.3, moved = Math.hypot(w.x - ox, w.z - oz), pace = moved / Math.max(dt, 1e-3); if (w.goal && l && pace < 0.25) { w.stuck = (w.stuck ?? 0) + dt; if (w.stuck > 0.6) { w.goal = null; if (w.want) take(w.want); w.stuck = 0 } } else w.stuck = 0
-  if (l && moved > 1e-4) { let a = Math.atan2(w.vx, w.vz) - w.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); w.yaw += a * (1 - Math.exp(-dt * 11)) } w.walked += moved; if (w.walked > 0.55) { w.walked = 0; step(w.x, w.z, creep ? 0.35 : 0.9) }
+  if (l && moved > 1e-4) { let a = Math.atan2(w.vx, w.vz) - w.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); w.yaw += a * (1 - Math.exp(-dt * 11)) } w.walked += moved; if (w.walked > 0.55) { w.walked = 0; step(w.x, w.z, hush ? 0.35 : 0.9) }
   w.gait += (clamp(pace / 3) - w.gait) * (1 - Math.exp(-dt * 10)); w.stride += moved * 5.2; const sw = Math.sin(w.stride) * w.gait; w.y = ground(w.x, w.z)
-  parts.legs[0].rotation.x = sw * 0.95; parts.legs[1].rotation.x = -sw * 0.95; parts.arms[0].rotation.x = -sw * 0.8; parts.reach = Math.max(0, (parts.reach ?? 0) - dt * 2.2); parts.arms[0].rotation.x -= parts.reach * 1.9; parts.body.position.y = Math.abs(Math.cos(w.stride)) * 0.05 * w.gait + (wet ? -0.06 : 0) + Math.sin(clockNow * 2) * 0.006; parts.body.rotation.x = 0.1 * w.gait + (creep ? 0.16 : 0); parts.lamp.rotation.z = Math.sin(clockNow * 2.3) * 0.12 + sw * 0.2; parts.head.rotation.y = Math.sin(clockNow * 0.7) * 0.22 * (1 - w.gait); const blink = clockNow % 3.7 < 0.12 ? 0.12 : 1; for (const e of parts.eyes) e.scale.y = blink
+  parts.legs[0].rotation.x = sw * 0.95; parts.legs[1].rotation.x = -sw * 0.95; parts.arms[0].rotation.x = -sw * 0.8; parts.reach = Math.max(0, (parts.reach ?? 0) - dt * 2.2); parts.arms[0].rotation.x -= parts.reach * 1.9; parts.body.position.y = Math.abs(Math.cos(w.stride)) * 0.05 * w.gait + (wet ? -0.06 : 0) + Math.sin(clockNow * 2) * 0.006; parts.body.rotation.x = 0.1 * w.gait + (hush && l || creep ? 0.16 : 0); parts.lamp.rotation.z = Math.sin(clockNow * 2.3) * 0.12 + sw * 0.2; parts.head.rotation.y = Math.sin(clockNow * 0.7) * 0.22 * (1 - w.gait); const blink = clockNow % 3.7 < 0.12 ? 0.12 : 1; for (const e of parts.eyes) e.scale.y = blink
   hero.position.set(w.x, w.y, w.z); hero.rotation.y = w.yaw; hero.visible = !(clockNow < w.safe && Math.floor(clockNow * 7) % 2); soft.position.set(w.x, w.y + 0.03, w.z); hero.updateMatrixWorld(true)
+  if (phone && started && clockNow > looked) { looked = clockNow + 0.15; $('grab').classList.toggle('ripe', !!inReach()) }
   // The plants: one step of the game, one of the picture.
-  const you = players[0]; you.x = w.x; you.y = w.y; you.z = w.z; you.noise = creep ? 0.1 : l ? 1 : 0.55; day.now += (day.to - day.now) * (1 - Math.exp(-dt * 1.6)); play.update(dt, started ? players : [], { day: day.to }); layer.update(dt)
+  const you = players[0]; you.x = w.x; you.y = w.y; you.z = w.z; you.noise = hush && (l || creep) ? 0.1 : l ? 1 : 0.55; day.now += (day.to - day.now) * (1 - Math.exp(-dt * 1.6)); play.update(dt, started ? players : [], { day: day.to }); layer.update(dt)
   const k = day.now; dayNode.value = k; horizon.value.copy(HORIZON[0]).lerp(HORIZON[1], k); scene.fog.color.copy(fogs[0]).lerp(fogs[1], k); moon.color.set('#a9bcff').lerp(aimColor.set('#ffe2b8'), k); moon.intensity = 1.1 + 2 * k; fill.intensity = 0.9 + 1.1 * k; fill.color.set('#6f7fe0').lerp(aimColor.set('#ffd9d0'), k); lantern.intensity = 9 - 7 * k; world.glow.value = 1.1 - 0.75 * k
   lantern.position.set(w.x + Math.sin(w.yaw) * 0.45 + Math.cos(w.yaw) * 0.25, w.y + 0.75, w.z + Math.cos(w.yaw) * 0.45 - Math.sin(w.yaw) * 0.25)
   if (mark.visible) { const t = mark.userData.t += dt; mark.scale.setScalar(1 + 0.25 * Math.sin(t * 6) * Math.exp(-t)); mark.material.opacity = clamp(1.6 - t) * 0.9; mark.visible = t < 1.6 && !!w.goal }

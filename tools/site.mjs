@@ -45,7 +45,7 @@ await cp(join(root, 'gallery'), join(out, 'gallery'), { recursive: true }); awai
 await cp(join(root, 'grove'), join(out, 'grove'), { recursive: true, filter: f => !f.endsWith('.js') }); await writeFile(join(out, 'grove/index.html'), (await readFile(join(root, 'grove/index.html'), 'utf8')).replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '')) // meshlets on and off; it grows its plants with the Studio's worker
 await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, outdir: join(out, 'grove'), plugins: [oneThree, plants.page('../studio/')] })
 // Examples people can open from a phone, each bundled whole: they grow their plants on the page.
-for (const name of ['climb', 'impostors', 'play']) {
+for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards']) {
   const src = await readFile(join(root, `examples/${name}.html`), 'utf8'), code = /<script type="module">([\s\S]*?)<\/script>/.exec(src)[1]
   await build({ ...common, stdin: { contents: code, resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: [oneThree] })
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))

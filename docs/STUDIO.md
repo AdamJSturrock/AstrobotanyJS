@@ -65,6 +65,7 @@ The plant's Latin and common names, its family, and what the family is.
 - **Life, Light, Movement**: how the plant lives. Breathing, heartbeat, throb, restlessness, shyness and the rim wave; how its light travels; and, for plants without roots, floating, wandering, tumbling and spinning.
 - **Colour**: palettes, Hue, and the skin's Markings.
 - **Age and season**: Age (sprout to grown), Season (Flush, Bloom, Spore, Dormant and round again), **Watch it grow**, and a button for each season.
+- **Saw**: Whole, Stump, Stump and top, or Top. Then Cut height, Cut angle, the way it Faces, Snapped (splinters in place of a clean cut) and Regrowth. Lowest leaves and Highest leaves strip the plant below or above a height. A dead plant has Splintered branches. The saw stays on while you look at other plants, and exports carry the cut; links do not.
 - Each group has a **pin** that holds the whole group when you grow a new species, and **Re-roll** to redraw that group alone. Each dial and part has its own pin too.
 
 ### Actions dock (bottom right)
