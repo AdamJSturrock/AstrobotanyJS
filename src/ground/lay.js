@@ -6,7 +6,7 @@ import { Tile } from './tile.js'
 /** The parts of a set, in the order of their layers. */
 export const GROUND_SLOTS = ['flat', 'slope', 'low', 'patch', 'litter']
 /** The grain: metres across its tile, how hard it bends the light, how much it darkens and lightens. */
-export const GRAIN = 0.55, GRAIN_BUMP = 2.6, GRAIN_TONE = 0.95
+export const GRAIN = 0.55, GRAIN_BUMP = 1.5, GRAIN_TONE = 0.8
 /** Sizes of the slow noise, in metres across its tile. The middle one is turned, so the two never line up. */
 export const SLOW = 67.3, MIDDLE = 19.7, TURN = [0.8, 0.6]
 let slow = null, grain = null
@@ -17,7 +17,7 @@ export function slowNoise() { if (slow) return slow; const t = new Tile(256, 'sl
 export function grainNoise() {
   if (grain) return grain; const n = 512, t = new Tile(n, 'grain'), w = [t.fbm(6, 4), t.fbm(6, 4)], a = t.cells(74), b = t.cells(41), c = t.cells(13, { warp: w, k: 0.02 }), d = t.cells(37, { warp: w, k: 0.01 }), e = t.cells(30), f = t.fbm(12, 5), g = t.fbm(60, 3), hair = new Float32Array(n * n).fill(0.1), R = t.rng.fork('hair')
   t.scatter(1500, (u, v) => { const s = R.range(-0.5, 0.5), up = R.range(0.15, 0.8), r = R.range(0.0022, 0.0045), p = t.path(u, v, R.next() * 6.3, R.range(0.04, 0.11), 7, () => s * 0.3 + R.range(-0.15, 0.15)); t.strand(p, q => r * (1 - q * 0.75), (i, x) => { hair[i] = Math.max(hair[i], up + Math.sqrt(1 - x * x) * 0.2) }) }, 1)
-  return grain = pack(n, [t.make((u, v, i) => 0.25 + 0.45 * Math.sqrt(clamp(1 - a.d[i] ** 2 * 1.9)) * (0.4 + a.id[i]) + 0.3 * smooth(0.5, 0.2, b.d[i]) * smooth(0.6, 0.9, b.id[i])), hair, t.make((u, v, i) => 0.55 + f[i] * 0.28 + g[i] * 0.1 - 0.4 * (1 - smooth(0.004, 0.035, c.edge[i])) * smooth(-0.3, 0.2, w[0][i]) - 0.16 * (1 - smooth(0.005, 0.05, d.edge[i])) * smooth(0, 0.4, w[1][i])), t.make((u, v, i) => 0.62 + f[i] * 0.12 - 0.55 * (1 - smooth(0.1, 0.12 + 0.2 * e.id[i], e.d[i])))])
+  return grain = pack(n, [t.make((u, v, i) => 0.25 + 0.45 * Math.sqrt(clamp(1 - a.d[i] ** 2 * 1.9)) * (0.4 + a.id[i]) + 0.3 * smooth(0.5, 0.2, b.d[i]) * smooth(0.6, 0.9, b.id[i])), hair, t.make((u, v, i) => 0.55 + f[i] * 0.07 + g[i] * 0.12 - 0.4 * (1 - smooth(0.004, 0.035, c.edge[i])) * smooth(-0.3, 0.2, w[0][i]) - 0.16 * (1 - smooth(0.005, 0.05, d.edge[i])) * smooth(0, 0.4, w[1][i])), t.make((u, v, i) => 0.62 + f[i] * 0.04 + g[i] * 0.05 - 0.55 * (1 - smooth(0.1, 0.12 + 0.2 * e.id[i], e.d[i])))])
 }
 const sample = ({ n, data }, u, v, ch) => { const x = u * n - 0.5, y = v * n - 0.5, i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, w = a => ((a % n) + n) % n, at = (p, q) => data[(w(q) * n + w(p)) * 4 + ch] / 255; return mix(mix(at(i, j), at(i + 1, j), s), mix(at(i, j + 1), at(i + 1, j + 1), s), t) }
 /** Where a layer's two copies are read, so the same spot never comes round again. */
