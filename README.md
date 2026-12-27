@@ -11,7 +11,7 @@
 
 <p align="center"><img src="docs/media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
 
-A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **844 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
+A seed goes in and a plant comes out: trunk, roots, crowns, tendrils, skin, colour and the way it moves. Nothing is modelled by hand and nothing is downloaded. Every seed is a new species, and **881 families** shape what those species can be: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, things that float, things that roll, and things that are half animal.
 
 The plants are alive. Trunks breathe, crowns beat like jellyfish, arms trail in the current, light runs up the stems and out through the roots, and the shy ones flinch when you touch them. All of it happens on the graphics card, so a plant costs nothing to animate.
 
@@ -35,7 +35,7 @@ Games, films and toys set on other worlds usually fill them with recoloured Eart
 
 ## What it can grow
 
-<p align="center"><img src="docs/media/families.jpg" alt="All 844 families, one picture each"></p>
+<p align="center"><img src="docs/media/families.jpg" alt="All 881 families, one picture each"></p>
 
 <p align="center"><strong><a href="https://adamjsturrock.github.io/AstrobotanyJS/gallery/">Browse the gallery</a></strong>: every family and every part in pictures. Pick one to open it in the Studio.</p>
 
@@ -112,6 +112,10 @@ Open the Studio's **Field** to walk through a world's forest or fly over it, or 
 
 `grow(genome, { triangles: 20000 })` cuts a 270,000-triangle tree to 20,000 and keeps its shape, colour, glow and movement. `lighten(meshData, n)` does it to any grown plant, and `createPlant`, `createLOD`, the exporters and the Studio's Export 3D panel take the same limit.
 
+## Card plants for games and phones
+
+`createCards(genome)` turns a plant of 10,000 to 100,000 triangles into about 600: solid stems and textured cards that sway in the wind and glow at night. `createLOD(genome, { cards: true })` uses them at middle distance, and `exportGLB(plant, { cards: true })` writes an ordinary alpha-tested mesh. [Walk a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/cards/).
+
 ## Forests in the distance
 
 Far plants can become flat cards of two triangles, lit by your lights, casting shadows and still glowing at night: `bakeImpostor` with `createImpostorField`, or `createLOD(genome, { impostor: { renderer } })` to fade a plant into its card as it gets small. WebGPU and WebGL 2. [See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/).
@@ -121,6 +125,22 @@ Far plants can become flat cards of two triangles, lit by your lights, casting s
 Species snap, hide, follow, lure, spit, light your path or raise an alarm, drawn from their own anatomy. Pick a head, fruit or pod and it comes off as its own mesh, with a name and a rarity, then grows back. `createPlay` runs the rules, also on a server, and `playLayer` draws them ([docs/API.md](docs/API.md)).
 
 [Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up.
+
+## Describe a plant, breed it, hear it
+
+`describe('a sad glowing willow that hates light')` finds and grows it, offline, and tells you why. Cross any two and their hidden traits, mutations and rarity show in the seedlings, with a family tree and saves small enough to send, that a server can check. Every species has a voice of its own, one scale per planet, silent until you ask. [Try the seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/).
+
+## Seeds
+
+Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`. [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/).
+
+## Saw one through
+
+Any plant, at any height and angle. Every species has its own wood inside: glowing rings, honeycomb, mazes, geodes, wells of light. Lay the top beside the stump, snap it, or let it regrow (`grow(genome, { saw: { share: 0.3, keep: 'both' } })`, or Saw in the Studio). Leaves, flowers and fruit can be kept between two heights, and `forestColliders` tells a game what a player touches among thousands of plants.
+
+## Plants let things go
+
+Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, one draw call. Most plants release nothing, so it matters when one does. For games, `createReleases()` runs the same puffs, clouds and landings on a server, with `dose(point)` for poison or healing. [See one of each](https://adamjsturrock.github.io/AstrobotanyJS/fx/), or turn on Effects under View in the Studio.
 
 ## In Spawn games
 
@@ -157,7 +177,7 @@ const mesh = grow(genome, { detail: 0.2 })  // typed arrays: positions, normals,
 
 A few more things worth knowing:
 
-- `detail` scales every part. Half of the 844 families stay under the first figure and nine in ten under the second:
+- `detail` scales every part. Half of the 881 families stay under the first figure and nine in ten under the second:
 
   | `detail` | For | Triangles, half / nine in ten | Time to grow, half / nine in ten |
   | --- | --- | --- | --- |

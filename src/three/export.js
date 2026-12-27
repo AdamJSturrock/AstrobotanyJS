@@ -3,9 +3,9 @@
 // for Blender, Godot, Unity, Unreal Engine and Three.js.
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { grow, lighten } from '../index.js' // the index, so the families are registered
+import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
-import { bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, engineFiles, unwrapUVs } from '../pipeline/index.js'
+import { bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, unwrapUVs } from '../pipeline/index.js'
 
 // Node has Blob but no FileReader or requestAnimationFrame, which Three's exporters use.
 const base64 = r => typeof Buffer === 'function' ? Buffer.from(r).toString('base64') : btoa(Array.from(new Uint8Array(r), c => String.fromCharCode(c)).join(''))
@@ -243,7 +243,11 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
   }
 
   let mats
-  if (pbr) {
+  if (d.atlas) {
+    // A card plant brings its own places in its atlas, and tangents, so every engine lights its pictures the same way.
+    g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tangent', new THREE.BufferAttribute(upright(d.tangent, nor), 4)); g.setIndex(new THREE.BufferAttribute(d.index, 1))
+    const m = texturedMaterial(d, 'cards', null, pbr.pngs, null); m.alphaTest = CUT; m.side = d.backed ? THREE.FrontSide : THREE.DoubleSide; mats = m
+  } else if (pbr) {
     mats = sorted(g, I, (_a, _b, _c, t) => region(d, t), (name, list) => texturedMaterial(d, name, list, pbr.pngs, VM))
   } else {
     const lit = [], where = new Map()
@@ -305,6 +309,34 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
   return { root, clips }
 }
 
+/** Tangents made square to their normals. */
+const upright = (T, N) => { const o = new Float32Array(T.length); for (let i = 0; i < T.length / 4; i++) { const j = i * 4, k = i * 3, h = T[j] * N[k] + T[j + 1] * N[k + 1] + T[j + 2] * N[k + 2], x = T[j] - N[k] * h, y = T[j + 1] - N[k + 1] * h, z = T[j + 2] - N[k + 2] * h, l = Math.hypot(x, y, z); if (l > 1e-4) { o[j] = x / l; o[j + 1] = y / l; o[j + 2] = z / l } else { const s = Math.abs(N[k]) < 0.9 ? [0, N[k + 2], -N[k + 1]] : [-N[k + 2], 0, N[k]], m = Math.hypot(...s) || 1; o[j] = s[0] / m; o[j + 1] = s[1] / m; o[j + 2] = s[2] / m } o[j + 3] = T[j + 3] } return o }
+/** Where exported cards are cut, and how much their cut-out is raised first: engines average it away in their own smaller copies. */
+const CUT = 0.4, RAISE = 1.5
+/** The atlas of a card plant as the PNGs of a PBR material. */
+async function cardMaps(d) {
+  const { size, levels: [{ ink, face, glow }], lit } = d.atlas, n = size * size * 4, orm = new Uint8Array(n), normal = new Uint8Array(n), base = ink.slice(); for (let i = 3; i < n; i += 4) base[i] = Math.min(255, base[i] * RAISE); let pearl = 0; for (let i = 0; i < d.count; i++) pearl += d.skin[i * 4 + 2] / d.count
+  for (let i = 0; i < n; i += 4) { const x = face[i] / 127.5 - 1, y = face[i + 1] / 127.5 - 1; normal[i] = face[i]; normal[i + 1] = face[i + 1]; normal[i + 2] = Math.round((Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 1) * 127.5); orm[i] = face[i + 2]; orm[i + 1] = Math.round((0.82 - 0.66 * face[i + 3] / 255) * 255); orm[i + 2] = Math.round(pearl * 0.55); normal[i + 3] = orm[i + 3] = 255 }
+  return { pngs: { baseColor: await encodePNG(base, size, size), orm: await encodePNG(orm, size, size), normal: await encodePNG(normal, size, size), emissive: lit ? await encodePNG(glow, size, size) : null } }
+}
+/** Gives every card a back of its own, lit from its own side: most engines turn a two-sided card's facing right round, which darkens crowns. */
+function backed(d) {
+  const n = d.count, P = d.position, I = d.index, face = new Float32Array(n * 3), twice = (A, s) => { if (!A) return A; const o = new A.constructor(n * 2 * s); o.set(A); o.set(A, n * s); return o }
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(k => P[b + k] - P[a + k]), v = [0, 1, 2].map(k => P[c + k] - P[a + k]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of [a, b, c]) for (let k = 0; k < 3; k++) face[i + k] += N[k] }
+  const normal = twice(d.normal, 3), tangent = twice(d.tangent, 4), closed = d.cards.closed * 3, index = new Uint32Array(I.length * 2 - closed); index.set(I.subarray(0, closed))
+  for (let i = 0; i < n; i++) { const j = i * 3, l = Math.hypot(face[j], face[j + 1], face[j + 2]) || 1, h = (normal[j] * face[j] + normal[j + 1] * face[j + 1] + normal[j + 2] * face[j + 2]) / l; for (let k = 0; k < 3; k++) normal[(n + i) * 3 + k] -= 2 * h * face[j + k] / l; tangent[(n + i) * 4 + 3] *= -1 }
+  // Cards may be wound either way: the front is the side their facing is on.
+  for (let t = closed; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], s = [a, b, c].reduce((s, i) => s + d.normal[i * 3] * face[i * 3] + d.normal[i * 3 + 1] * face[i * 3 + 1] + d.normal[i * 3 + 2] * face[i * 3 + 2], 0) < 0; index.set(s ? [a, c, b, n + a, n + b, n + c] : [a, b, c, n + a, n + c, n + b], t * 2 - closed) }
+  const both = Object.fromEntries([['position', 3], ['uv', 2], ['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4]].map(([k, s]) => [k, twice(d[k], s)]))
+  return { ...d, ...both, normal, tangent, index, count: n * 2, thinCount: index.length, triangles: index.length / 3, backed: true }
+}
+/** The bones of the full plant for its card copy: every corner is held like the nearest point of the plant. */
+function borrow(rig, from, to) {
+  const n = to.count, si = new rig.skinIndex.constructor(n * 4), sw = new rig.skinWeight.constructor(n * 4), P = from.position, Q = to.position, every = Math.max(1, Math.floor(from.count / 9000))
+  for (let i = 0; i < n; i++) { let best = 0, e = Infinity; for (let j = 0; j < from.count; j += every) { const x = P[j * 3] - Q[i * 3], y = P[j * 3 + 1] - Q[i * 3 + 1], z = P[j * 3 + 2] - Q[i * 3 + 2], q = x * x + y * y + z * z; if (q < e) { e = q; best = j } } for (let k = 0; k < 4; k++) { si[i * 4 + k] = rig.skinIndex[best * 4 + k]; sw[i * 4 + k] = rig.skinWeight[best * 4 + k] } }
+  return { ...rig, skinIndex: si, skinWeight: sw }
+}
+
 /**
  * exportGLB(plant, options) -> Promise<Blob>.
  * plant: mesh data from grow(), or a genome (grown at options.detail, default 0.3). triangles: about the most it may have (0: no limit).
@@ -315,6 +347,9 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
  * Materials:
  *   - textures: false (default): vertex colours + material groups
  *   - textures: true: automatic UV unwrap + baked PBR PNG textures (BaseColor, Emissive, ORM, optional Normal)
+ *   - cards: true, or cardPlant()'s options and { backs }: light stems and textured cards, one alpha-tested material (alphaMode MASK).
+ *     triangles is then the number of the cards' (600 by default). Each card gets a back of its own, since most engines turn the facing of
+ *     a two-sided surface right round, which darkens crowns: about twice the triangles, no more pixels. backs: false leaves them out. A plant that cannot stand as cards throws (whyNotCards)
  * Extras:
  *   - colliders: true embeds trunk/branch collision capsules in root extras
  */
@@ -333,16 +368,18 @@ export async function exportGLB(plant, {
   textureSize = 1024,
   normalMap = true,
   colliders = false,
+  cards = false,
   ...opts
 } = {}) {
-  const d = lighten(plant.position ? plant : grow(plant, { detail }), triangles)
+  const full = cards || !triangles ? plant.position ? plant : grow(plant, { detail: cards ? Math.max(0.5, detail) : detail }) : null, deck = cards?.deck ?? (plant.atlas ? plant : cards ? cardPlant(full, { triangles: triangles || 600, ...(cards === true ? {} : cards) }) : null)
+  const d = deck ? cards?.backs ?? true ? backed(deck) : deck : full ?? lighten(plant.position ? plant : grow(plant, { detail }), triangles)
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
-  const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
-  const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
+  const bones = rig ? buildRig(deck ? full : d, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
+  const rigAnim = rig && animate && windClip ? bakeRigAnimation(bones, deck ? full : d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
   const baked = !rig && animate ? bakeLoop(d, { ...opts, normals, most: Math.max(8, Math.floor(budget / (d.count * 12 * (normals ? 2 : 1)))) }) : null
-  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
-  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
-  const cols = colliders ? buildColliders(d, { rig: rigData }) : null
+  const unwrapped = textures && !deck ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = deck ? await cardMaps(d) : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const cols = colliders ? buildColliders(deck ? full : d, { rig: bones }) : null
 
   const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols })
   const exporter = new GLTFExporter()
@@ -495,7 +532,8 @@ export async function exportSTL(plant, { detail = 0.3, binary = true } = {}) {
 /**
  * exportLODBundle(genomeOrPlant, options) -> Promise<Blob>.
  * Packs multiple LOD levels as GLBs inside a ZIP along with lods.json (screen thresholds & triangle counts),
- * colliders.json and genome.json. triangles: about the most the first level may have; each further one gets a third of the last.
+ * colliders.json and genome.json. cards: true, or cardPlant()'s options and { backs }: the last level is light stems and textured cards
+ * instead (a plant that cannot stand as cards keeps its mesh, and lods.json says why). triangles: about the most the first level may have; each further one gets a third of the last.
  */
 export async function exportLODBundle(plant, {
   levels = [{ name: 'LOD0', detail: 0.65, screen: 0.35 }, { name: 'LOD1', detail: 0.3, screen: 0.14 }, { name: 'LOD2', detail: 0.1, screen: 0.0 }],
@@ -508,6 +546,7 @@ export async function exportLODBundle(plant, {
   animate = true,
   windClip = true,
   colliders = true,
+  cards = false,
 } = {}) {
   const genome = plant.genome ?? plant
   const stem = safeStem({ genome })
@@ -517,13 +556,19 @@ export async function exportLODBundle(plant, {
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
     // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
-    const d = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail }), lv.triangles ?? triangles)
+    const d = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles)
     if (!topData) topData = d
+    const last = cards && i === levels.length - 1, why = last ? whyNotCards(topData) : null
+    if (last && !why) {
+      const { backs = true, ...how } = cards === true ? {} : cards, deck = cardPlant(topData, how), out = backs ? backed(deck) : deck, file = `${stem}_${lv.name}.glb`
+      const blob = await exportGLB(topData, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), animate, windClip, cards: { ...how, backs, deck } })
+      entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) }); manifest.push({ level: i, name: lv.name, file, screenHeight: lv.screen, triangles: out.triangles, vertices: out.count, textureSize: deck.atlas.size, cards: deck.cards.count, alphaCutoff: CUT }); continue
+    }
     const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
     const blob = await exportGLB(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders })
     const file = `${stem}_${lv.name}.glb`
     entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) })
-    manifest.push({ level: i, name: lv.name, file, detail: lv.detail, screenHeight: lv.screen, triangles: Math.round(d.triangles), vertices: d.count, textureSize: textures ? texSz : 0 })
+    manifest.push({ level: i, name: lv.name, file, detail: lv.detail, screenHeight: lv.screen, triangles: Math.round(d.triangles), vertices: d.count, textureSize: textures ? texSz : 0, ...(why ? { noCards: why } : {}) })
   }
   entries.push({ name: 'lods.json', data: JSON.stringify({ name: topData.genome.name.common, height: topData.height, levels: manifest }, null, 2) })
   if (colliders) {
@@ -565,8 +610,8 @@ export async function exportEngineKit(plant, {
     entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
   }
   if (lods) {
-    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
-    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
+    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made })
+    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made })
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip })
     const b2 = await exportGLB(lod2, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })

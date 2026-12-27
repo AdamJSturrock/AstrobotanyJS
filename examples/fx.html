@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What alien plants let go</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/fx.html
+     One plant of each kind in a row. Drag or use the arrows to walk along it; tap a plant to set it off.
+     ?at=puff starts at one kind (a name of RELEASE_KINDS), ?night=1 at night, ?season=0..3, ?few=5 grows only the first few. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d16; font: 15px/1.4 system-ui, sans-serif; color: #fff } canvas { display: block; touch-action: none }
+header { position: fixed; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); max-width: 34rem; text-shadow: 0 1px 4px #000, 0 0 12px #0008; pointer-events: none } h1 { font-size: 20px; margin: 0 } header p { margin: 4px 0 0; font-size: 14px } header b { font-weight: 600 }
+nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-content: center } nav div { display: flex; gap: 8px; align-items: center; justify-content: center }
+button { font: inherit; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151cd9; color: #fff } button:active { background: #2b3644 } button[aria-pressed=true] { background: #e8edf5; color: #10151c } button:focus-visible, input:focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px }
+#go { background: #ffd76a; color: #241a00; border-color: #ffd76a; font-weight: 600 } label { display: flex; align-items: center; gap: 8px; min-height: 44px; text-shadow: 0 1px 3px #000 } input[type=range] { width: 120px; height: 44px; accent-color: #ffd76a }
+@media (max-width: 480px) { nav div { gap: 6px } button { padding: 0 11px; font-size: 14px } input[type=range] { width: 84px } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<header><h1 id="name">Growing the first plant…</h1><p id="what"></p></header>
+<nav>
+  <div><button id="back" aria-label="Previous plant">‹</button><button id="go">Set it off</button><button id="on" aria-label="Next plant">›</button><label>Wind <input id="wind" type="range" min="0" max="3" step="0.05" value="0.8"></label></div>
+  <div id="seasons" role="group" aria-label="Season"></div>
+  <div><button id="rain" aria-pressed="false">Rain</button><button id="night" aria-pressed="false">Night</button><button id="less" aria-pressed="true">Effects</button></div>
+</nav>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { createEffects, createPlant, resolve, SEASONS, setSeason, world } from '../src/three/index.js'
+
+// Every plant answers four questions: what it lets go, from where, why now, and where it goes.
+const ROW = [
+  { kind: 'puff', family: 'sporemother', name: 'Puffball', from: 'the hole at the top', why: 'it is full, in the season of spores, or something touched it', to: 'up in a jet, then down the wind; it slumps until it is full again', best: 2 },
+  { kind: 'spores', family: 'gillcap', name: 'Mushroom', from: 'the gills under its caps', why: 'spores are ripe', to: 'down, then along the wind; they settle and glow for a while', best: 2 },
+  { kind: 'pollen', family: 'starbloom', name: 'Flower', from: 'the heart of the open bloom', why: 'only while the flower is open', to: 'a warm haze that hangs about it', best: 1 },
+  { kind: 'petals', family: 'cherry', name: 'Blossom tree', from: 'the flowers at its tips', why: 'a gust shakes them loose', to: 'tumbling down, to lie on the ground', best: 1 },
+  { kind: 'seeds', family: 'wingseed', name: 'Winged seeds', from: 'the ends of its twigs', why: 'they are ripe and the wind is up', to: 'spinning down, further in more wind', best: 2 },
+  { kind: 'fluff', family: 'dandelionclock', name: 'Seed clock', from: 'all round its head', why: 'a gust lifts them', to: 'a long way: they hardly fall', best: 2 },
+  { kind: 'scent', family: 'pitcher', name: 'Pitcher', from: 'the lip of each trap', why: 'it is luring; it stops when touched', to: 'scent curls up, nectar drips down', best: 1 },
+  { kind: 'eggs', family: 'staghorn', name: 'Coral', from: 'its polyps', why: 'the one time of year it spawns', to: 'slowly up through the water', best: 2 },
+  { kind: 'bubbles', family: 'kelp', name: 'Kelp', from: 'the tips of its blades', why: 'it is breathing', to: 'straight up, leaning with the current', best: 1 },
+  { kind: 'embers', family: 'lavaspine', name: 'Lava plant', from: 'its glowing cracks', why: 'always, unless it rains', to: 'up on their own heat, until they cool', best: 1 },
+  { kind: 'steam', family: 'geyserhorn', name: 'Steam vent', from: 'its mouths', why: 'the ground is hot', to: 'up, and away on the wind', best: 1 },
+  { kind: 'glitter', family: 'rimewood', name: 'Frost tree', from: 'the edges of its rime', why: 'cold, still air: turn the wind down', to: 'sinking slowly, winking as it turns', best: 3 },
+  { kind: 'arcs', family: 'phyplasmabush', name: 'Charged bush', from: 'tips that stand close', why: 'charge builds up in it', to: 'from tip to tip, with a few sparks', best: 1 },
+  { kind: 'slime', family: 'sacling', name: 'Slime sacs', from: 'the lowest points of what hangs', why: 'it is wet, and wetter in rain', to: 'a drop swells on a string, lets go and splats', best: 1 },
+  { kind: 'dust', family: 'spirewood', name: 'Conifer', from: 'the ends of its boughs', why: 'a gust shakes the pollen out', to: 'off on the wind in a yellow cloud', best: 1 },
+  { kind: 'rot', family: 'oak', genes: { stage: 0.9 }, name: 'Dead tree', from: 'its broken ends and hollows', why: 'it is rotting', to: 'dark spores sink; a few motes rise', best: 1 },
+]
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), GAP = 3.6, row = ROW.slice(0, +(query.get('few') ?? ROW.length))
+const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init()
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.05, 120), sun = new THREE.DirectionalLight('#ffe2c0', 2), sky = new THREE.HemisphereLight('#a9b8e8', '#4d4038', 1)
+sun.position.set(-5, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -2, far: 30 }); sun.shadow.normalBias = 0.03; scene.add(sun, sun.target, sky); scene.background = new THREE.Color(); scene.fog = new THREE.Fog('#000', 14, 42)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95 })); ground.receiveShadow = true; scene.add(ground)
+
+// Light that glows spills over: a pass keeps emissive apart, blended like the rest, and bloom widens it.
+const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending)))
+const halo = bloom(view.getTextureNode('emissive'), 0.45, 0.6, 0.3); pipeline.outputNode = view.getTextureNode('output').add(halo)
+
+// The one call. It starts empty; plants join as they grow.
+const effects = createEffects([], { quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', on: e => { if (e.type === 'release' && e.burst && e.plant === row[at].mesh) flash() } }); scene.add(effects)
+
+let at = Math.max(0, row.findIndex(r => r.kind === query.get('at'))), x = at * GAP, night = false, year = 1.55
+const flash = () => { $('go').textContent = 'Off it goes'; clearTimeout(flash.t); flash.t = setTimeout(() => { $('go').textContent = 'Set it off' }, 1400) }
+const say = () => { const r = row[at], off = Math.abs(year - r.best) % 4, far = Math.min(off, 4 - off); $('name').textContent = r.mesh ? `${r.name}: ${r.mesh.name}` : `${r.name}: growing…`; $('what').innerHTML = `<b>From</b> ${r.from}. <b>Why now</b> ${r.why}. <b>Where to</b> ${r.to}.${far > 0.8 ? ` <b>Best in ${SEASONS[r.best]}.</b>` : ''}` }
+const walk = i => { at = Math.max(0, Math.min(row.length - 1, i)); say() }
+const season = s => { year = s; setSeason(s); for (const b of $('seasons').children) b.setAttribute('aria-pressed', String(Math.abs(+b.value - s) < 0.3)); say() }
+SEASONS.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.value = i; b.onclick = () => season(i); $('seasons').append(b) })
+const light = on => { night = on; $('night').setAttribute('aria-pressed', String(on)); const c = on ? '#0a0e1d' : '#6f6684'; scene.background.set(c); scene.fog.color.set(c); ground.material.color.set(on ? '#20232c' : '#5a4e49'); sun.intensity = on ? 0.45 : 2.3; sun.color.set(on ? '#8fa8ff' : '#ffdcb4'); sky.intensity = on ? 0.3 : 1.1; world.glow.value = on ? 2 : 1.2; halo.strength.value = on ? 0.6 : 0.35 }
+$('back').onclick = () => walk(at - 1); $('on').onclick = () => walk(at + 1); $('go').onclick = () => row[at].mesh && effects.puff(row[at].mesh); $('night').onclick = () => light(!night)
+$('rain').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', String(on)); effects.weather = { rain: on ? 1 : 0 } }
+$('less').onclick = e => { effects.visible = !effects.visible; e.target.setAttribute('aria-pressed', String(effects.visible)) }
+$('wind').oninput = e => { world.strength.value = +e.target.value }; world.strength.value = 0.8
+addEventListener('keydown', e => { if (e.target.matches('input')) return; if (e.key === 'ArrowLeft') walk(at - 1); if (e.key === 'ArrowRight') walk(at + 1); if (e.key === ' ' && !e.target.matches('button')) $('go').click() })
+
+// Drag along the row; a tap sets off the plant under the finger.
+let down = null; const canvas = renderer.domElement
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, from: x, moved: 0 }; canvas.setPointerCapture(e.pointerId) })
+canvas.addEventListener('pointermove', e => { if (!down) return; const d = e.clientX - down.x; down.moved = Math.max(down.moved, Math.abs(d)); if (down.moved > 6) { x = down.from - d / innerWidth * wide(); const i = Math.max(0, Math.min(row.length - 1, Math.round(x / GAP))); if (i !== at) walk(i) } })
+canvas.addEventListener('pointerup', e => { if (down && down.moved <= 6) { const i = Math.round((x + (e.clientX / innerWidth - 0.5) * wide()) / GAP); if (row[i]?.mesh) { walk(i); effects.puff(row[i].mesh) } } down = null }); canvas.addEventListener('pointercancel', () => { down = null })
+const wide = () => 2 * camera.position.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.position.z = Math.max(5.4, 2.9 / camera.aspect / Math.tan(camera.fov * Math.PI / 360) * 0.62); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', fit); fit(); light(query.get('night') === '1'); season(+(query.get('season') ?? 1.55))
+let last = performance.now(); renderer.setAnimationLoop(now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!down || down.moved <= 6) x += (at * GAP - x) * (1 - Math.exp(-dt * 5)); camera.position.x = x; camera.position.y = 1.35; camera.lookAt(x, 0.95, 0); sun.position.x = x - 5; sun.target.position.x = x; pipeline.render() })
+
+// Grow them one by one, the one in view first, so the page answers from the start.
+const breathe = () => new Promise(r => setTimeout(r, 30))
+for (const r of [...row].sort((a, b) => Math.abs(row.indexOf(a) - at) - Math.abs(row.indexOf(b) - at))) {
+  await breathe(); const g = resolve({ family: r.family, seed: r.seed ?? 5 }); Object.assign(g.genes, r.genes); const mesh = createPlant(g, { detail: 0.3 }), b = mesh.geometry.boundingBox, s = 1.9 / Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * 0.72)
+  mesh.scale.setScalar(s); mesh.position.set(row.indexOf(r) * GAP - (b.min.x + b.max.x) / 2 * s, -Math.max(0, b.min.y) * s, 0); r.mesh = mesh; scene.add(mesh); mesh.updateWorldMatrix(true, false); effects.add(mesh)
+  if (mesh.userData.plant.water) { const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.9, 40, 1, true).translate(0, 1.45, 0), new THREE.MeshStandardNodeMaterial({ color: '#2a8fb0', transparent: true, opacity: 0.32, side: THREE.BackSide, depthWrite: false, roughness: 0.2 })); tank.position.x = row.indexOf(r) * GAP; scene.add(tank) }
+  say()
+}
+window.ready = true
+</script>
+</body>
+</html>

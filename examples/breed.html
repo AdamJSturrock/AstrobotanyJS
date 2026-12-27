@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The seed room: breed alien plants</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/breed.html
+     Two parents side by side. Breed them for four seedlings, make a seedling a parent, keep the ones you love. Describe a new parent in
+     plain words at the top. The ear turns the voices on. Everything is kept in this browser as a few hundred bytes. -->
+<style>
+:root { --paper: #efe7d6; --ink: #221b14; --dim: #6d5f4d; --leaf: #2f5d3a; --leaf2: #e9f0d8; --rose: #a8324a; --night: #121a1c; --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif }
+:root { --line: #cbbda3 }
+* { box-sizing: border-box } html { -webkit-text-size-adjust: 100% }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; padding: max(14px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); overflow-x: hidden }
+main { max-width: 760px; margin: 0 auto } button, input { font: inherit; color: inherit } button { cursor: pointer; border: 0; background: none; padding: 0 } button:focus-visible, input:focus-visible { outline: 3px solid #5b8f4a; outline-offset: 2px }
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px } h1 { margin: 0; font: 600 27px/1.1 var(--serif) } h2 { margin: 26px 0 8px; font: 600 20px/1.2 var(--serif) }
+.ear { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; font-size: 15px } .ear[aria-pressed=true] { background: var(--leaf); color: #fff; border-color: var(--leaf) }
+form { display: flex; gap: 8px; margin: 12px 0 4px } form input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbf7ec } form button { min-height: 46px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: var(--paper); font-weight: 600 }
+.said { min-height: 1.4em; margin: 0 0 10px; color: var(--dim); font-size: 14px }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .plate { position: relative; border-radius: 16px; overflow: hidden; background: var(--night); color: #f5efe2; isolation: isolate } .plate canvas { display: block; width: 100%; aspect-ratio: 5 / 6; background: radial-gradient(85% 62% at 50% 62%, #7f9a8c, #3d524c 60%, #26363a) }
+.plate .shot { display: block; width: 100% } .plate .words { padding: 9px 12px 11px } .plate .name { display: block; font: 600 17px/1.2 var(--serif); overflow-wrap: anywhere } .plate .line { display: block; margin-top: 2px; color: #b9b3a3; font-size: 13px; line-height: 1.35 }
+.tier { position: absolute; top: 9px; left: 9px; padding: 3px 9px; border-radius: 99px; background: rgb(10 14 15 / .72); font-size: 12px; font-weight: 600 } .t1 { color: #a9dba0 } .t2 { color: #8ec9ff } .t3 { color: #dcaeff } .t4 { color: #ffc861 } .t5 { color: #ff9d9d }
+.plate.touched { box-shadow: 0 0 0 3px #7fbf6a } .bar { display: flex; gap: 1px; background: #2a3436 } .bar button { flex: 1; min-height: 44px; background: #1b2426; font-size: 14px } .bar button[aria-pressed=true] { background: var(--rose) }
+.breed { display: block; width: 100%; min-height: 56px; margin: 12px 0 4px; border-radius: 16px; background: var(--leaf); color: #fff; font: 600 20px/1 var(--serif) } .breed:disabled { background: #a79f8c; cursor: default } .kin { margin: 0; min-height: 1.4em; color: var(--dim); font-size: 14px; text-align: center }
+.litter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .litter:empty::before { content: 'No seedlings yet. Press Breed.'; grid-column: 1 / -1; padding: 26px 0; text-align: center; color: var(--dim) }
+.waiting canvas { opacity: .25 } .waiting .words { opacity: .7 } .plate canvas { transition: opacity .5s }
+.kept { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px } .kept button { flex: none; width: 82px; text-align: center; font-size: 12px; line-height: 1.2 } .kept img { display: block; width: 82px; height: 98px; object-fit: cover; border-radius: 12px; margin-bottom: 4px; background: var(--night) } .none { color: var(--dim); margin: 0 }
+.tree { overflow-x: auto; padding: 4px 0 8px } .tree ul { display: flex; justify-content: center; margin: 0; padding: 0; list-style: none; width: max-content; min-width: 100% } .tree .gen { display: flex; flex-direction: column; align-items: center; padding: 0 5px } .tree .node { width: 74px; text-align: center; font-size: 11px; line-height: 1.15; color: var(--dim) } .tree .node img, .tree .node i { display: block; width: 58px; height: 68px; margin: 0 auto 3px; object-fit: cover; border-radius: 10px; background: var(--night) } .tree .up { border-bottom: 2px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; position: relative } .tree .up::after { content: ''; position: absolute; left: 50%; bottom: -10px; height: 10px; border-left: 2px solid var(--line) }
+.book { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none } .book li { padding: 5px 11px; border: 1px dashed var(--line); border-radius: 99px; font-size: 14px; color: var(--dim) } .book li.has { border-style: solid; border-color: var(--leaf); background: var(--leaf2); color: var(--ink) }
+.count { color: var(--dim); font-size: 14px; margin: 0 0 8px } .small { color: var(--dim); font-size: 14px; text-decoration: underline; min-height: 44px }
+@media (min-width: 700px) { .litter { grid-template-columns: repeat(4, 1fr) } .pair { gap: 14px; max-width: 560px; margin: 0 auto } .breed { max-width: 560px; margin: 14px auto 4px } }
+@media (prefers-reduced-motion: reduce) { .plate canvas { transition: none } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body><main>
+<header><h1>The seed room</h1><button class="ear" id="ear" aria-pressed="false">Voices off</button></header>
+<form id="ask"><input id="words" aria-label="Describe a new parent" autocomplete="off" spellcheck="false" enterkeyhint="go" maxlength="160" placeholder="a sad glowing willow that hates light"><button>Find</button></form>
+<p class="said" id="said" aria-live="polite">Describe a plant to bring in a new parent.</p>
+<section class="pair" id="pair" aria-label="Parents"></section>
+<button class="breed" id="breed">Breed</button><p class="kin" id="kin" aria-live="polite"></p>
+<h2>Seedlings</h2><section class="litter" id="litter"></section>
+<h2>Kept</h2><section class="kept" id="kept"></section>
+<h2>Family tree</h2><section class="tree" id="tree"></section>
+<h2>Collection</h2><p class="count" id="count"></p><ul class="book" id="book"></ul>
+<button class="small" id="again">Start again with an empty seed room</button>
+</main>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { createChorus, createLineage, createPlant, describe, grow, voiceOf, TIERS } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), KEY = 'astrobotany.seedroom', FIRST = [['oak', 21], ['veilbell', 44]]
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e }, breath = () => new Promise(r => setTimeout(r))
+const params = new URLSearchParams(location.search), phone = matchMedia('(pointer: coarse)').matches, DETAIL = phone ? 0.35 : 0.5
+
+// ---- the line ------------------------------------------------------------------------------------------------------------------------
+let line, parents = [], litter = [], turn = 0, show = null, busy = false
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ line, parents: parents.map(p => p.id), litter: litter.map(p => p.id) })) } catch { /* private window: this visit only */ } }
+function open() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && !params.has('fresh')) { line = createLineage({ save: s.line }); parents = s.parents.map(line.get); litter = s.litter.filter(id => line.plants.has(id)).map(line.get); show = parents[0]; return } } catch { /* an old or broken save: start again */ }
+  line = createLineage({ seed: +(params.get('seed') ?? 0) || Math.floor(Math.random() * 1e9) + 1 }); parents = FIRST.map(([family, seed]) => line.found({ family, seed })); litter = []; show = parents[0]
+}
+
+// ---- drawing: one renderer paints every plate in turn, so a phone keeps one GPU context --------------------------------------------------
+const W = 300, H = 360, renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true }); await renderer.init(); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, W / H, 0.01, 200), key = new THREE.DirectionalLight('#fff0d8', 3.1), rim = new THREE.DirectionalLight('#8fc6ff', 1.7), sky = new THREE.HemisphereLight('#dfeeff', '#6b6a52', 1.9); key.position.set(3, 5, 4); rim.position.set(-4, 3, -5); scene.add(key, rim, sky)
+const bed = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#3d5146', roughness: 1 })); scene.add(bed)
+const plates = new Map() // plant id -> { mesh, canvas, ctx, spin, size }
+const shots = new Map() // plant id -> small picture
+function dress(p, canvas) {
+  const had = plates.get(p.id); if (had) { had.canvas = canvas; had.ctx = canvas.getContext('2d'); had.due = 0; return had }
+  const mesh = createPlant(grow(p.genome, { detail: DETAIL })), box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox), mid = box.getCenter(new THREE.Vector3()), size = Math.max((box.max.y - Math.min(0, box.min.y)) * 1.04, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.22) || 1
+  mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); const s = { mesh, canvas, ctx: canvas.getContext('2d'), mid, size, spin: p.id * 1.7, box }; plates.set(p.id, s); return s
+}
+function paint(p, t) {
+  const s = plates.get(p.id); if (!s?.canvas) return
+  for (const q of plates.values()) q.mesh.visible = q === s
+  const far = s.size * 2.35, a = s.spin + Math.sin(t * 0.17 + s.spin) * 0.5, floor = Math.min(0, s.box.min.y); bed.position.set(s.mid.x, floor - 0.001 * s.size, s.mid.z); bed.scale.setScalar(s.size * 0.62)
+  camera.position.set(s.mid.x + Math.sin(a) * far, s.mid.y + s.size * 0.24, s.mid.z + Math.cos(a) * far); camera.lookAt(s.mid.x, floor + (s.box.max.y - floor) * 0.48, s.mid.z); camera.near = s.size * 0.02; camera.far = s.size * 12; camera.updateProjectionMatrix()
+  renderer.render(scene, camera); s.painted = (s.painted ?? 0) + 1; s.ctx.clearRect(0, 0, W, H); s.ctx.drawImage(renderer.domElement, 0, 0, W, H)
+  if (!shots.has(p.id) && !s.first) s.first = t; else if (!shots.has(p.id) && s.painted > 2) { const c = el('canvas', { width: 120, height: 144 }); const x = c.getContext('2d'); x.fillStyle = '#4a6058'; x.fillRect(0, 0, 120, 144); x.drawImage(s.canvas, 0, 0, 120, 144); shots.set(p.id, c.toDataURL('image/jpeg', 0.8)); pictures() }
+}
+const drop = () => { const live = new Set([...parents, ...litter].map(p => p.id)); for (const [id, s] of plates) if (!live.has(id)) { scene.remove(s.mesh); s.mesh.geometry.dispose(); plates.delete(id) } }
+const seen = new WeakMap(), eye = new IntersectionObserver(es => es.forEach(e => seen.set(e.target, e.isIntersecting)))
+
+// ---- voices: off until the ear is pressed ----------------------------------------------------------------------------------------------------
+const chorus = createChorus(null, { limit: 4, density: 0.6, reach: 3 }), ear = $('ear'), voiced = new Map()
+function seat() { // the six plants on show sit in a half ring round the listener
+  const all = [...parents, ...litter], now = new Set(all.map(p => p.id)); for (const [id, v] of voiced) if (!now.has(id)) { chorus.remove(v); voiced.delete(id) }
+  all.forEach((p, i) => { const a = (i / Math.max(1, all.length - 1) - 0.5) * 2.2, position = [Math.sin(a) * 4, 0, -Math.cos(a) * 4], v = voiced.get(p.id); if (!v) { const n = { genome: p.genome, position }; voiced.set(p.id, n); chorus.add(n) } })
+}
+ear.onclick = async () => { const on = chorus.playing ? (chorus.stop(), false) : await chorus.start(); ear.setAttribute('aria-pressed', String(on)); ear.textContent = on ? 'Voices on' : 'Voices off'; if (on) chorus.call(voiced.get(parents[0].id)) }
+const speak = (p, what) => { const v = voiced.get(p.id); if (v) what === 'touch' ? chorus.touch(v) : chorus.call(v) }
+
+// ---- the page ------------------------------------------------------------------------------------------------------------------------------------
+function plate(p, parent) {
+  const v = voiceOf(p.genome), r = p.rare, canvas = el('canvas', { width: W, height: H }), card = el('article', { className: 'plate' + (plates.has(p.id) ? '' : ' waiting') }), traits = p.traits.map(t => t.name).join(', ')
+  const pic = el('button', { className: 'shot', ariaLabel: `Touch ${p.name}`, onclick: () => { card.classList.add('touched'); setTimeout(() => card.classList.remove('touched'), 350); speak(p, 'touch'); show = p; drawTree() } }, canvas)
+  const keep = el('button', { textContent: line.isKept(p) ? 'Kept' : 'Keep', onclick: () => { const on = line.keep(p, !line.isKept(p)); keep.textContent = on ? 'Kept' : 'Keep'; keep.setAttribute('aria-pressed', String(on)); store(); drawKept() } }); keep.setAttribute('aria-pressed', String(line.isKept(p)))
+  const tier = el('span', { className: `tier t${r?.tier ?? 0}`, textContent: r?.name ?? '' }); if (!r) tier.hidden = true
+  card.append(pic, tier, el('div', { className: 'words' }, el('span', { className: 'name', textContent: p.name }), el('span', { className: 'line', textContent: `${p.genome.height < 1 ? Math.round(p.genome.height * 100) + ' cm' : p.genome.height.toFixed(1) + ' m'}${traits ? ', ' + traits.toLowerCase() : ''}. It ${v.words}.` })), el('div', { className: 'bar' }, keep, parent === undefined ? el('button', { textContent: 'Make parent', onclick: () => marry(p) }) : el('button', { textContent: 'Listen', onclick: async () => { if (!chorus.playing) await ear.onclick(); speak(p) } })))
+  card.dataset.id = p.id; eye.observe(canvas); return { card, canvas, tier }
+}
+/** Put plates on the page at once, then grow each plant and measure its rarity, one at a time, so the page never stops answering. */
+async function lay(box, list, parent) {
+  const run = box.run = (box.run ?? 0) + 1, made = list.map((p, i) => plate(p, parent ? i : undefined)); box.replaceChildren(...made.map(m => m.card))
+  for (const [i, p] of list.entries()) { await breath(); if (box.run !== run) return; dress(p, made[i].canvas); made[i].card.classList.remove('waiting') }
+  for (const [i, p] of list.entries()) { if (p.rare) continue; await breath(); if (box.run !== run) return; p.rare = line.rarity(p); made[i].tier.textContent = p.rare.name; made[i].tier.className = `tier t${p.rare.tier}`; made[i].tier.hidden = false }
+  drawBook(); store()
+}
+function kin() { const c = line.canBreed(...parents); $('breed').disabled = !c.ok || busy; $('kin').textContent = c.why || 'Not related. Good stock.' }
+async function drawParents() { seat(); kin(); drawTree(); await lay($('pair'), parents, true); drop() }
+function marry(p) { // a new parent takes the older one's place, never pairing a plant with itself
+  if (parents.includes(p)) return; parents = turn++ % 2 ? [parents[0], p] : [p, parents[1]]; show = p; store(); drawParents(); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+$('breed').onclick = async () => {
+  if (busy) return; const r = line.breed(...parents); if (!r.ok) return kin(); busy = true; kin(); const old = litter; litter = r.children; show = litter[0]; for (const p of old) if (!line.isKept(p) && !parents.includes(p)) shots.delete(p.id)
+  store(); seat(); drawTree(); await lay($('litter'), litter); drop(); busy = false; kin(); const best = [...litter].sort((a, b) => b.rare.score - a.rare.score)[0]; $('kin').textContent = best.rare.tier > 1 ? `${best.name} is ${best.rare.name.toLowerCase()}.` : $('kin').textContent
+}
+$('ask').onsubmit = e => {
+  e.preventDefault(); const text = $('words').value.trim() || $('words').placeholder, r = describe(text, { count: 1, seed: turn }), m = r.matches[0], lost = r.unknown.length ? ` I did not know ${r.unknown.map(w => `“${w}”`).join(', ')}.` : ''
+  if (!m || m.genome.formula) { $('said').textContent = (m ? 'That is a made-up name: describe the plant instead.' : 'I found nothing in that.') + lost; return }
+  const p = line.found(m.genome); marry(p); $('said').textContent = `${m.genome.name.common}. ${m.why.slice(0, 3).join('. ')}.${m.but.length ? ` But ${m.but[0]}.` : ''}${lost}`
+}
+const small = (p, cls) => { const s = shots.get(p.id); return s ? el('img', { src: s, alt: '' }) : cls === 'i' ? el('i') : el('img', { alt: '' }) }
+function drawKept() { const k = line.kept; $('kept').replaceChildren(...(k.length ? k.map(p => el('button', { onclick: () => marry(p), title: 'Make it a parent' }, small(p), p.name)) : [el('p', { className: 'none', textContent: 'Keep a seedling and it waits here to be a parent.' })])) }
+function drawTree() {
+  if (!show) return; const node = t => el('li', { className: 'gen' }, t.parents.length ? el('ul', { className: 'up' }, ...t.parents.map(node)) : null, el('div', { className: 'node' }, small(t.plant, 'i'), t.plant.name))
+  $('tree').replaceChildren(el('ul', {}, node(line.tree(show, 3))))
+}
+function drawBook() { const b = line.book(), n = b.traits.filter(t => t.found).length; $('count').textContent = `${n} of ${b.traits.length} traits, ${Object.keys(b.kinds).length} kinds, ${b.born} plants raised. ${b.tiers.slice(2).filter(t => t.count).map(t => `${t.count} ${t.name.toLowerCase()}`).join(', ')}`; const open = b.traits.filter(t => t.found || t.how !== 'recessive'), secret = b.traits.length - open.length; $('book').replaceChildren(...open.map(t => el('li', { className: t.found ? 'has' : '', textContent: t.name, title: t.found ? t.say : 'Not seen yet' })), ...(secret ? [el('li', { textContent: `${secret} hidden traits to find` })] : [])) }
+let waiting = 0; const pictures = () => { clearTimeout(waiting); waiting = setTimeout(() => { drawKept(); drawTree() }, 80) }
+$('again').onclick = () => { if (!confirm('Clear every plant kept in this browser?')) return; try { localStorage.removeItem(KEY) } catch {} for (const s of plates.values()) scene.remove(s.mesh); plates.clear(); shots.clear(); location.search = '?fresh' }
+
+open(); if (params.has('fresh')) history.replaceState(null, '', location.pathname)
+drawKept(); drawBook(); let at = 0
+renderer.setAnimationLoop(() => {
+  chorus.update({ at: [0, 1, 0], right: [1, 0, 0] })
+  // Two plates a frame, in turn, and only those on the screen.
+  const t = performance.now() / 1000, up = [...parents, ...litter].filter(p => plates.has(p.id) && (seen.get(plates.get(p.id).canvas) !== false || !(plates.get(p.id).painted > 3))); for (let i = 0; i < Math.min(phone ? 1 : 2, up.length); i++) paint(up[at++ % up.length], t)
+})
+await drawParents(); if (litter.length) await lay($('litter'), litter)
+window.seedroom = { get line() { return line }, get parents() { return parents }, get litter() { return litter }, chorus, TIERS }; document.body.dataset.ready = '1'
+</script>
+</body>
+</html>
