@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu'
 import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
-import { plantMaterials } from './material.js'
+import { fineMaterials, plantMaterials } from './material.js'
+import { addFrames, fineFacts } from './surface.js'
+import { dress, suitOf } from '../surface/index.js'
 import { attachLenses } from './lens.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */
@@ -29,13 +31,18 @@ export const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach,
 const source = new WeakMap()
 export const dataOf = mesh => source.get(mesh) ?? null
 
-/** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update. */
+/** Put a fine surface on a mesh made of d, if its genome or the caller asks for one (src/surface/). wish null or 0 leaves it bare. */
+function wear(m, d, wish = d.genome.surface) {
+  const suit = suitOf(d.genome, wish); if (!suit || !d.rise) return m
+  const g = m.geometry, how = dress(d, suit); addFrames(g, how); m.userData.plant.fine = fineFacts(suit, how); m.material = fineMaterials(); wardrobe.set(g, { of: growing => fineMaterials(growing) }); return m
+}
+/** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update. options.surface: a fine surface (see suitOf). */
 export function createPlant(genome, options) {
   const d = genome.position ? genome : grow(genome, options), m = new THREE.Mesh(toGeometry(d), plantMaterials())
   m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.name = d.genome.name.common
   if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   if (d.lenses?.length) attachLenses(m, d.lenses)
-  source.set(m, d); return m
+  source.set(m, d); return wear(m, d, options?.surface)
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
 export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = wardrobe.get(mesh.geometry)?.of(age < 1) ?? plantMaterials(age < 1) } // one in play keeps the materials of its layer
@@ -46,5 +53,5 @@ export function createField(genome, matrices, options = { detail: 0.2 }) {
   const d = genome.position ? genome : grow(genome, options), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(), matrices.length)
   matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.computeBoundingSphere()
   if (d.lenses?.length && matrices.length) attachLenses(m, d.lenses, matrices)
-  source.set(m, d); return m
+  source.set(m, d); return wear(m, d, options?.surface)
 }

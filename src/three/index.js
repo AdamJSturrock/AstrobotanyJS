@@ -1,6 +1,8 @@
 export { createPlant, createField, dataOf, setAge, toGeometry } from './plant.js'
 export { forestColliders } from './colliders.js'
 export { farMaterial, plantMaterial, plantMaterials, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
+export { fineMaterials } from './material.js'
+export { addFrames, FINE, fineFacts, lookOf, surfaceNodes, surfacesReady } from './surface.js'
 export { createLOD, PlantLOD, LEVELS } from './lod.js'
 export { bakeImpostor, createImpostor, createImpostorField, IMPOSTOR, impostorMaterial, impostorOptions, whyNotImpostor } from './impostor.js'
 export { createCards, createCardField } from './cards.js'

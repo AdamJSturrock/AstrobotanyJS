@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alien skins, close up</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/surfaces.html
+     Every surface of src/surface/ on a ball, a trunk and a leaf, or worn by a real plant. Drag to turn, pinch or scroll to go close.
+     ?skin=barklight starts at one, ?plant=oak&seed=3 shows a plant, ?light=low|high|night, ?off=1 without the surface. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d16; font: 15px/1.4 system-ui, sans-serif; color: #fff } canvas { display: block; touch-action: none }
+header { position: fixed; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); text-shadow: 0 1px 4px #000, 0 0 12px #0008; pointer-events: none; max-width: 34rem } h1 { font-size: 20px; margin: 0 } header p { margin: 2px 0 }
+nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center }
+button, select { font: inherit; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151cd9; color: #fff; max-width: 46vw } button[aria-pressed=true] { background: #ffd76a; color: #241a00 }
+label { display: flex; align-items: center; gap: 8px; min-height: 44px; text-shadow: 0 1px 3px #000 } input { width: 110px } .bare header, .bare nav { display: none }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<header><h1 id="name">Growing…</h1><p id="what"></p></header>
+<nav><button id="back" aria-label="Previous">‹</button><select id="skin" aria-label="Surface"></select><button id="on" aria-label="Next">›</button><button id="light">Low sun</button><button id="kind">On a plant</button><label>Strength <input id="much" type="range" min="0" max="1.5" step="0.05" value="1"></label></nav>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { surfaceSample as sample } from '../src/surface/sample.js'
+import { createPlant, FINE, SURFACE_NAMES, SURFACES, surfacesReady, resolve, world } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), PLANTS = ['oak', 'netwood', 'staghorn', 'pitcher', 'gillcap', 'orchidmask', 'cactus', 'kinacaipalm']
+let renderer; try { renderer = new THREE.WebGPURenderer({ antialias: !query.get('tool') }); await renderer.init() } catch { $('name').textContent = 'This browser can draw neither WebGPU nor WebGL 2, so there is nothing to show.'; throw new Error('no renderer') }
+if (query.get('lite')) FINE.quality = 'lite'
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200), sun = new THREE.DirectionalLight(), rim = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, rim, sky)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95 })); ground.receiveShadow = true; scene.add(ground)
+// A soft studio to reflect, so gloss has something to show: a bright window, a cool wall, a dark floor.
+const room = new THREE.Scene(), wall = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m) }
+room.background = new THREE.Color('#242a36'); wall('#ffe8cc', 9, 3, 5, -6, 5, 5); wall('#9fc4ff', 3, 6, 3, 7, 3, -3); wall('#ffffff', 2, 8, 2, 0, 8, 0); wall('#1a1410', 1, 20, 20, 0, -4, 0)
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture
+const LIGHT = {
+  low: { name: 'Low sun', sun: ['#ffd2a0', 3.6, [-6, 2.1, 3]], rim: ['#8fb0ff', 1.5, [5, 3, -5]], sky: ['#a9b8e8', '#4d4038', 0.5], env: 0.35, bg: '#5b5f70', floor: '#5a5048', glow: 1 },
+  high: { name: 'High sun', sun: ['#fff4e2', 3.4, [-2.5, 7, 4]], rim: ['#bcd4ff', 1, [5, 3, -5]], sky: ['#c9dcff', '#6d6050', 0.8], env: 0.5, bg: '#8e9aa8', floor: '#8a7c6c', glow: 0.8 },
+  night: { name: 'Night', sun: ['#8fa8ff', 0.5, [4, 6, -3]], rim: ['#5f7dff', 0.7, [-5, 3, -4]], sky: ['#1c2850', '#080a12', 0.35], env: 0.07, bg: '#090c18', floor: '#141824', glow: 2.4 },
+}, order = Object.keys(LIGHT)
+let lit = query.get('light') in LIGHT ? query.get('light') : 'low', at = Math.max(0, SURFACE_NAMES.indexOf(query.get('skin') ?? 'barklight')), plantAt = query.get('plant') ? 0 : -1, size = 1
+const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: query.get('tool') ? 0 : 4 }); view.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending)))
+pipeline.outputNode = view.getTextureNode('output').add(bloom(view.getTextureNode('emissive'), 0.35, 0.5, 0.25))
+const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = true; const shown = new THREE.Group(); scene.add(shown)
+function shine() { const L = LIGHT[lit]; for (const [l, k] of [[sun, L.sun], [rim, L.rim]]) { l.color.set(k[0]); l.intensity = k[1]; l.position.set(...k[2]).multiplyScalar(size) } sky.color.set(L.sky[0]); sky.groundColor.set(L.sky[1]); sky.intensity = L.sky[2]; scene.environmentIntensity = L.env; scene.background = new THREE.Color(L.bg); scene.fog = new THREE.Fog(L.bg, size * 8, size * 30); ground.material.color.set(L.floor); world.glow.value = L.glow; world.sun.value.copy(sun.position).normalize(); $('light').textContent = L.name; Object.assign(sun.shadow.camera, { left: -size * 1.3, right: size * 1.3, top: size * 1.3, bottom: -size * 1.3, near: 0.01, far: size * 14 }); sun.shadow.camera.updateProjectionMatrix() }
+
+/** A ball, a trunk and a leaf as mesh data, in one colouring, for the test board. */
+function board(names, gap = 2.5) {
+  const out = new THREE.Group(); names.forEach((id, k) => { const g = resolve({ seed: 5, family: 'oak', palette: query.get('palette') ?? 'Copper dusk', hue: 0 }), HUES = [[0.16, 0.09, 0.2], [0.07, 0.15, 0.17], [0.26, 0.1, 0.05], [0.1, 0.13, 0.05], [0.3, 0.22, 0.14], [0.05, 0.07, 0.2]], VEIN = [[0.15, 1, 0.7], [1, 0.55, 0.12], [0.2, 0.75, 1], [1, 0.25, 0.6]]
+    const m = createPlant(sample(g, HUES[k % 6], VEIN[k % 4]), { surface: query.get('off') ? null : { all: id } }); m.position.x = (k - (names.length - 1) / 2) * gap; out.add(m) }); return out
+}
+let busy = 0
+async function show(aim) {
+  const mine = ++busy; for (const c of [...shown.children]) { shown.remove(c); c.traverse(m => m.geometry?.dispose()) } const id = SURFACE_NAMES[at]
+  const off = query.get('off') ? null : undefined, only = query.get('only')?.split(',')
+  if (plantAt >= 0) { const family = query.get('plant') ?? PLANTS[plantAt % PLANTS.length], m = createPlant({ family, seed: +(query.get('seed') ?? 3) }, { detail: +(query.get('detail') ?? 0.7), surface: off === null ? null : query.get('skin') || $('skin').dataset.used ? { all: id } : true }), d = m.userData.plant; shown.add(m); size = Math.max(d.hi[1], (d.hi[0] - d.lo[0]) / 1.4); orbit.target.set(0, d.hi[1] * 0.5, 0); camera.position.set(size * 0.6, d.hi[1] * 0.6, size * 2.3); $('name').textContent = m.name; const w = d.fine?.wears; $('what').textContent = w ? `Stem ${name(w.stem)}, leaves ${name(w.leaf)}, flowers ${name(w.flower)}, fruit ${name(w.fruit)}` : 'No fine surface' }
+  else { shown.add(board(only ?? [id])); size = 2.2; orbit.target.set(0, 1.05, 0); camera.position.set(0.5, 1.7, 5.6); $('name').textContent = id; $('what').textContent = SURFACES[id].about }
+  if (aim) { orbit.target.set(...aim.at); camera.position.set(...aim.from) } $('skin').value = id; $('kind').textContent = plantAt >= 0 ? 'On a ball' : 'On a plant'; shine(); orbit.update(); await surfacesReady(); return mine === busy
+}
+const name = r => typeof r === 'string' ? r : 'your own'
+for (const id of SURFACE_NAMES) $('skin').append(new Option(id, id)); $('skin').onchange = () => { $('skin').dataset.used = 1; at = SURFACE_NAMES.indexOf($('skin').value); show() }
+const move = k => { $('skin').dataset.used = 1; at = (at + k + SURFACE_NAMES.length) % SURFACE_NAMES.length; show() }; $('back').onclick = () => move(-1); $('on').onclick = () => move(1)
+$('light').onclick = () => { lit = order[(order.indexOf(lit) + 1) % 3]; shine() }; $('kind').onclick = () => { plantAt = plantAt < 0 ? 0 : -1; show() }; $('much').oninput = () => world.fine.value = +$('much').value
+const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 46 : 32; camera.updateProjectionMatrix() }; addEventListener('resize', fit); fit()
+const frame = () => { orbit.update(); pipeline.render() }
+// For tools: step by hand and take pictures.
+window.surfaces = { THREE, scene, camera, orbit, renderer, world, show, shine, shown, frame, board, createPlant, surfacesReady, ground, set: o => { if (o.light) lit = o.light; if (o.skin) at = SURFACE_NAMES.indexOf(o.skin); if ('plant' in o) plantAt = o.plant; if (o.size) size = o.size; shine() }, bare: on => document.body.classList.toggle('bare', on) }
+if (!query.get('tool')) { await show(); renderer.setAnimationLoop(frame) } window.ready = true
+</script>
+</body>
+</html>
