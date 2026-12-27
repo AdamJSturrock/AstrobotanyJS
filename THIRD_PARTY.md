@@ -13,6 +13,7 @@ Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-C
 - `src/parts/geology-kit.js`: the table noise, the beds and joints that run level through a stone, and crystal habits as sets of face normals and distances, cut into facets (`src/rocks/field.js`, `src/rocks/formations.js`, `src/rocks/minerals/crystal.js`).
 - `src/parts/geology-crystal.js`, `src/parts/geology-geode.js` and `src/parts/geology-ore.js`: how crystals crowd on a host, the layers of a broken geode and the branching of native metal (`src/rocks/minerals/geometry.js`).
 - `src/parts/geology-rock.js`: level beds, the arch and the drip columns (`src/rocks/formations.js`), rewritten as distance fields.
+- `src/twins/table.js`: the names, botanical names, sizes, forms, colours and traits of 2,126 plants, boiled down from its catalogues by `tools/earth-table.mjs`.
 - `src/saw.js`, `src/parts/cut-wood.js`: the saw's options (height, angle, regrowth), and growth rings that centre on an off-centre pith yet follow the outline, with uneven years.
 - `src/pipeline/forest-colliders.js`: the query for nearby capsules over instanced trees.
 - `plugins/spawn/mod/library.js`, `grower.js`, `worker.js`, `trunks.js`, `trunk.js`, `tree.js`: the menu, the worker, the posts in trunks and the frame of the material of our mod for Spawn, from its `plugins/spawn/mod`. `plugins/spawn/generator.js` and `tools/spawn.mjs` follow its `plugins/spawn/generator.js` and `scripts/spawn.js`.

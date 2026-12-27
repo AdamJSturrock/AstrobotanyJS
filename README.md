@@ -12,6 +12,7 @@ These run in your browser, on a computer or a phone:
 - **[Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/)**: plant families and parts in pictures
 - **[Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/)**: a tiny game with plants that react to you
 - **[Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/)** and **[seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/)**: plant seeds, breed plants, hear them
+- **[Earth twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/)**: type a plant you know and meet its alien twin
 - **[Vines](https://adamjsturrock.github.io/AstrobotanyJS/climb/)** and **[effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/)**: grow a vine up a ruin, set off spores and embers
 - **[Card plants](https://adamjsturrock.github.io/AstrobotanyJS/cards/)**, **[distant plants](https://adamjsturrock.github.io/AstrobotanyJS/impostors/)** and **[grove](https://adamjsturrock.github.io/AstrobotanyJS/grove/)**: three ways to draw a lot of plants
 
@@ -37,7 +38,8 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 
 | What it does | See it | Read more |
 | --- | --- | --- |
-| **Families:** more than 880 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
+| **Families:** more than 900 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
+| **Earth twins:** name a plant on Earth and meet its alien twin | [Twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/) | [Earth twins](docs/FEATURES.md#earth-twins) |
 | **Life:** plants breathe, sway, glow, flinch, grow up and change with the seasons | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Life](docs/FEATURES.md#life) |
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |

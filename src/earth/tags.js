@@ -700,6 +700,27 @@ export const FAMILY_TAGS = {
 
   // geology.js: rocks and minerals
   ...GEOLOGY_TAGS,
+  // twins.js (20)
+  twinyew: ['yews-junipers'],
+  twinlarch: ['larches'],
+  twinforge: ['cycads'],
+  twingap: ['horsetails', 'marginal-marsh-plants'],
+  twinpane: ['fenestrated-climbers'],
+  twinbrew: ['coffee-tea-crops', 'oil-nut-orchard-crops', 'tropical-tree-fruit'],
+  twincane: ['sugarcane', 'grains-cereals'],
+  twincork: ['corkscrew-plants'],
+  twinraft: ['floating-pond-plants', 'floating-water-ferns'],
+  twinplatter: ['giant-water-platters', 'water-lilies-lotuses'],
+  twinbuoy: ['water-hyacinths'],
+  twinwhirl: ['underwater-pondweeds'],
+  twingulp: ['bladderworts'],
+  twinseam: ['seagrasses'],
+  twinpores: ['boletes'],
+  twinvault: ['truffles'],
+  twinink: ['ink-caps'],
+  twinpads: ['prickly-pears'],
+  twinpearls: ['trailing-bead-succulents'],
+  twinbutter: ['butterworts'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

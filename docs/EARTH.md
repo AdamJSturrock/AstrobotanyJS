@@ -61,3 +61,21 @@ searchEarth('alien rose')       // finds the Roses subtype plus any close text m
 ## Coverage and gaps
 
 Run `node tools/coverage.mjs` after adding or retagging families to refresh [docs/EARTH-COVERAGE.md](EARTH-COVERAGE.md). Today 178 of 180 Earth subtypes have at least one alien twin. The gaps teams closed every fungi and flora gap; two remain in `gaps-other`: mushroom corals and zoanthids, and cotton bolls.
+
+## Twins: any Earth plant by name
+
+`twinOf('English oak')`, `twinOf('Quercus robur')` and `twinOf('rhubarb')` give the alien twin of a plant you know. The page is [examples/twins.html](../examples/twins.html); `node tools/twins.mjs "oak,rhubarb,bladderwrack"` draws twins without a browser. There are hundreds of thousands of plant species, so this is a translator, not a list.
+
+**What it knows.** `src/twins/table.js` holds 2,126 plants boiled down from the catalogues of ProcThreeTree (MIT, see THIRD_PARTY.md) to one line each: names, kind and form, height, leaf colour, flower or fruit colour, bark, spread and a few traits. `src/twins/rules.js` adds about 125 household names it lacks, everyday aliases ("conker", "penny bun"), and the rules. `node tools/earth-table.mjs <ProcThreeTree>` writes the table again.
+
+**How it finds the plant.** The name as given, or its botanical name (sure). Then the genus: `Quercus rugosa` is not in the table, but Quercus is, so it grows as a cousin. Then the common noun at the end of the name: a "Himalayan bee orchid" is read as an orchid. Then spelling, one or two letters out. Then the nearest thing it can say honestly, marked `guess`. `why` always says which.
+
+**How it picks the family.** Flowers, crops, water plants, fungi and the rest go by hand-written rules, from genus, common noun, then form. A tree that has no family of its own goes to the nearest of the hundred kin by leaf form, habit, height and spread, and takes its own leaf. Common names of trees are not trusted (a hard pear is no pear).
+
+**What it keeps and what it turns.** It keeps the plant's size, habit, spread and leaf, and the colour of its flower or fruit, because that is how you know it. It turns the green: each genus has its own pigment, so all oaks there are one colour and all maples another. The dials that make a plant strange (bark, alien leaves, coils, light) are drawn from the genus, then moved a little by the species, so two oaks look like cousins and not copies.
+
+**What it does not know.** Nothing outside the table and rules is looked up. For a genus it has never met, the twin is of the type, not the plant. The colours in `MORE` were chosen by eye.
+
+### Twenty families for the thin types
+
+`src/families/twins.js` (all `late`) gives the types that had one or two answers a stronger one: Hearthyews (yews, junipers), Goldfalls (larches), Crownforges (cycads), Gapreeds (horsetails), Paneleaves (holed climbers), Brewberries (coffee, tea and cacao by the dial `brew`), Syrupcanes (sugar cane), Corkwells (corkscrew plants), Coinrafts (duckweed, water lettuce), Thornplatters (giant water platters), Buoyblooms (water hyacinth), Whirlweeds (hornwort, pondweeds), Gulpfloats (bladderwort), Seamgrass (seagrasses), Pillowpores (boletes), Vaultruffles (truffles), Weepcaps (ink caps), Palmpads (prickly pears), Stringlights (string of pearls) and Buttermires (butterwort).

@@ -2,19 +2,19 @@
 
 [← README](../README.md) · [All docs](README.md)
 
-A **family** is a kind of plant. Every seed gives a new species of it, so each family has endless species. There are more than 880: 844 families of plants and 37 of rocks and minerals.
+A **family** is a kind of plant. Every seed gives a new species of it, so each family has endless species. There are more than 900. At the last count that was 864 families of plants and 37 of rocks and minerals.
 
-<p align="center"><img src="media/families.jpg" alt="The 844 plant families, one picture each"></p>
+<p align="center"><img src="media/families.jpg" alt="844 of the plant families, one picture each"></p>
 
 [Browse the gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) to see them, and pick one to open it in the Studio.
 
 ## By their cousins on Earth
 
-The plants answer to 196 trees, 134 flowers, 84 mushrooms and fungi, 71 corals and anemones, 63 fruit, 50 vegetables, 46 shrubs, 36 climbers, 34 grasses and reeds, 30 cacti and succulents, 26 ferns, 26 carnivores and more. Some count under two. 157 answer to nothing on Earth.
+The plants answer to 199 trees, 134 flowers, 87 mushrooms and fungi, 71 corals and anemones, 64 fruit, 50 vegetables, 46 shrubs, 37 climbers, 36 water plants, 35 grasses and reeds, 32 cacti and succulents, 29 carnivores, 27 ferns and more. Some count under two. 157 answer to nothing on Earth.
 
 Those that answer to something on Earth then do something nothing on Earth does. [Earth's plants, answered](EARTH.md) explains the groups, and [Earth coverage](EARTH-COVERAGE.md) lists the families under each one.
 
-In code, `searchEarth('oak')` finds families by plain words: see [Find a family by its Earth cousin](../AGENTS.md#find-a-family-by-its-earth-cousin).
+In code, `searchEarth('oak')` finds families by plain words: see [Find a family by its Earth cousin](../AGENTS.md#find-a-family-by-its-earth-cousin). `twinOf('English oak')` goes further and gives you a plant: see [Earth twins](FEATURES.md#earth-twins).
 
 ## By kind
 

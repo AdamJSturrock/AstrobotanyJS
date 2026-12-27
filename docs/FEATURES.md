@@ -31,6 +31,17 @@ It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowe
 
 Every key and panel: [The Studio](STUDIO.md).
 
+## Earth twins
+
+Name any plant on Earth and meet the version that lives on another world. Its size, shape and flowers stay, and the rest turns alien. It knows over 2,200 plants by common or botanical name, works out others from their relatives, and says when it is guessing.
+
+```js
+const { twinOf } = await loadTwins()
+scene.add(createPlant(twinOf('English oak').genome))
+```
+
+[Try it](https://adamjsturrock.github.io/AstrobotanyJS/twins/). Details: [Twins](EARTH.md#twins-any-earth-plant-by-name) and the [API](API.md#twins-of-earth-plants).
+
 ## Life
 
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>

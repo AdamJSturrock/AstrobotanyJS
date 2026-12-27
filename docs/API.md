@@ -111,6 +111,26 @@ import { Rng } from 'astrobotanyjs/core/rng'
 const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 ```
 
+## Twins of Earth plants
+
+`const { twinOf, suggestEarth, cousinsOf, earthPlants } = await loadTwins()`
+
+The table of Earth names is about 60 KB zipped, so it is fetched when asked for. In node or a bundle you can also `import` it from `src/twins/index.js`. How it decides is in [EARTH.md](EARTH.md#twins-any-earth-plant-by-name).
+
+### `twinOf(name, { seed = 0, star = 0 }) -> { genome, name, family, familyName, earth, why, confidence, how } | null`
+
+The alien twin of an Earth plant, by common or botanical name. The same name always gives the same twin; `seed` gives another individual of it, `star` (kelvin, 2,500 to 12,000) the colour of leaves under that sun. `why` says in plain words what was matched and what was changed. `how` is `exact`, `latin`, `genus`, `word`, `spelling` or `guess`, and `confidence` runs 0..1: treat a `guess` as one. `earth` is `{ name, latin, kind, height, like, asked }`; `like` names the plant that stood in when yours is not in the table. An empty name gives `null`.
+
+```js
+const { twinOf } = await loadTwins()
+const { genome, why } = twinOf('English oak')
+scene.add(createPlant(genome))
+```
+
+### `suggestEarth(text, n = 8)`, `cousinsOf(name, n = 8)`, `earthPlants()`
+
+Earth names for a search box, best first; plants of the same genus, then of the same family of ours; and everything the table knows. Each is a list of `{ name, latin }`.
+
 ## Growing
 
 ### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters }) -> mesh data`

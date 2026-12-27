@@ -47,7 +47,7 @@ Use three.js's `WebGPURenderer`, not `WebGLRenderer`. It draws with WebGPU, or w
 | 0.5, in a game | 11,400 / 53,000 | 37 / 290 ms |
 | 0.2, fields | 6,700 / 25,000 | 23 / 129 ms |
 
-Half of the 844 plant families stay under the first figure, and nine in ten under the second. They were timed one after another on a server with two busy cores.
+Half of the families stay under the first figure, and nine in ten under the second. They are for the first 844 families, timed one after another on a server with two busy cores.
 
 Below 0.2 most plants hardly get simpler. For less, set a [triangle limit](GAMES.md#set-a-triangle-limit) or use [card plants](GAMES.md#card-plants).
 
