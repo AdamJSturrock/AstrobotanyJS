@@ -1,5 +1,7 @@
 # Astrobotany as a mod for Spawn
 
+[← README](../README.md) · [All docs](README.md)
+
 [Spawn](https://www.spawn.co) is a place to make multiplayer games. A mod is a folder other makers add to their game. Ours lets a player press B (or the Plants button), search every family of the library, and click the ground to place a plant; change its form, colours, seed, height and turn; and take it away again. Plants sway, breathe, beat and glow, and trunks stop players. Builders can save the garden into the game.
 
 ```sh
@@ -10,7 +12,7 @@ node tools/spawn-look.mjs --families netwood,skybell --look night --out out/spaw
 node --test test/spawn.test.mjs     # about two minutes
 ```
 
-The build needs Chrome for the picture sheets, 144 families to a sheet, as many sheets as it takes (six for 881). Without it the cards show each plant's colours. It takes a minute or so.
+The build needs Chrome for the picture sheets, 144 families to a sheet, as many sheets as it takes (six for 925). Without it the cards show each plant's colours. It takes a minute or so.
 
 **Nobody has run this mod on Spawn yet.** See [What is not known](#what-is-not-known).
 
