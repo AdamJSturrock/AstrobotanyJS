@@ -32,8 +32,8 @@ export const KINDS = {
     layer('mote', { share: 0.7, size: 0.016, life: 13, fall: 0.085, drag: 4, speed: 0.12, swirl: 0.4, alpha: 0.95, glow: 0.75, rest: 6 })] },
   puff: { name: 'Spore puff', site: 'mouth', season: [0.1, 0.5, 1, 0.1], when: 'full', stock: 1, refill: 12, thick: 3, does: 'seed', layers: [
     layer('charge', { share: 0.03, size: 0.16, life: 5, fall: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.5, glow: 1, burst: 0 }),
-    layer('smoke', { share: 0.42, size: 0.12, grow: 4.2, life: 7.5, fall: 0.07, drag: 2.6, speed: 3.6, spread: 0.24, swirl: 0.45, alpha: 0.42, tint: [0.72, 0.62, 0.5, 0.45], burst: 1 }),
-    layer('mote', { share: 0.55, size: 0.018, life: 15, fall: 0.15, drag: 2.4, speed: 4.4, spread: 0.36, swirl: 0.55, alpha: 1, glow: 0.8, rest: 8, burst: 0.96 })] },
+    layer('smoke', { share: 0.42, size: 0.11, grow: 4.4, life: 7.5, fall: 0.07, drag: 2.6, speed: 2.5, spread: 0.3, swirl: 0.4, alpha: 0.5, tint: [0.72, 0.62, 0.5, 0.45], burst: 1 }),
+    layer('mote', { share: 0.55, size: 0.018, life: 15, fall: 0.15, drag: 2.4, speed: 3, spread: 0.42, swirl: 0.55, alpha: 1, glow: 0.7, rest: 8, burst: 0.96 })] },
   pollen: { name: 'Pollen', site: 'heart', season: [0.1, 1, 0.12, 0], when: 'open', stock: 0.4, refill: 9, thick: 0.6, does: 'heal', layers: [
     layer('mote', { size: 0.017, life: 9, fall: 0.03, drag: 2.5, speed: 0.32, spread: 0.45, swirl: 0.42, wind: 0.75, alpha: 1, glow: 0.85, rest: 3, burst: 0.4, tint: [1, 0.78, 0.25, 0.4] })] },
   dust: { name: 'Pollen dust and fern spores', site: 'tips', season: [0.7, 1, 0.5, 0], when: 'gust', stock: 0.6, refill: 15, thick: 0.6, does: 'seed', layers: [

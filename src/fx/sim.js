@@ -18,6 +18,8 @@ export function envOf(world, more = {}) {
 }
 /** Wind speed (u/s) at strength 1, and how fast a current runs instead. */
 export const BREEZE = 0.75, CURRENT = 0.3
+/** A drop hangs and swells for this share of its life before it falls. */
+export const HANG = 0.5
 /** How the medium and gravity change a settling speed: water holds things up, rain knocks them down, on a heavy world they drop. */
 export const settling = (fall, env) => (fall > 0 ? fall * num(env.gravity, 1) + (env.water ? 0 : num(env.rain, 0) * 0.55) : fall * Math.sqrt(num(env.gravity, 1)) + (env.water ? 0 : num(env.rain, 0) * 0.12)) * (env.water && fall > 0 ? 0.3 : 1)
 
@@ -67,6 +69,7 @@ export function createReleases({ data = null, genome = data?.genome, height = da
     releases, emitters, clouds, u, get shut() { return shut }, get time() { return time },
     /** Something brushed or trod on it: loose things fly, a full puffball goes off, an open trap closes. */
     touch(strength = 1, who = null) { shaken = Math.max(shaken, strength); by = who; return api },
+    /** The plant has moved: its new matrix. */ place(m) { matrix = m ? [...m] : null; return api },
     stock: kind => slots.find(s => s.r.kind === kind)?.stock ?? 0, level: (i, env) => levelOf(releases[i], env, shut),
     step(dt, env = STILL) {
       const events = [], e0 = { ...STILL, ...env }, wind = num(e0.wind, 1) * (e0.water ? CURRENT : BREEZE) * u, W = [Math.cos(e0.direction) * wind, 0, Math.sin(e0.direction) * wind], floor = (x, z) => typeof e0.ground === 'function' ? e0.ground(x, z) : num(e0.ground, 0); time += dt
@@ -88,7 +91,7 @@ export function createReleases({ data = null, genome = data?.genome, height = da
       shaken = 0
       for (let i = clouds.length - 1; i >= 0; i--) {
         const c = clouds[i], L = c.L, fall = settling(L.fall, e0) * u, t = c.age += dt; for (let a = 0; a < 3; a += 2) c.drift[a] += W[a] * L.wind * dt * Math.min(1, t * Math.max(L.drag, 0.5))
-        const k = thrown(c.v * u, L.drag, t), y = c.from[1] + (L.drag > 0 ? settled(c.v * u * c.dir[1], fall, L.drag, t) : -Math.min(4.9 * num(e0.gravity, 1) * t * t, 1e4)); c.at = [c.from[0] + c.dir[0] * k + c.drift[0], y, c.from[2] + c.dir[2] * k + c.drift[2]]; c.r += u * (0.09 + 0.1 * Math.min(1, num(e0.wind, 1))) * dt
+        const k = thrown(c.v * u, L.drag, t), y = c.from[1] + (L.drag > 0 ? settled(c.v * u * c.dir[1], fall, L.drag, t) : -4.9 * num(e0.gravity, 1) * Math.max(0, t - L.life * HANG) ** 2); c.at = [c.from[0] + c.dir[0] * k + c.drift[0], y, c.from[2] + c.dir[2] * k + c.drift[2]]; c.r += u * (0.09 + 0.1 * Math.min(1, num(e0.wind, 1))) * dt
         const g0 = floor(c.at[0], c.at[2])
         if (y <= g0) { events.push({ type: 'land', kind: c.kind, plant, at: [c.at[0], g0, c.at[2]], r: c.r, amount: c.amount * Math.max(0.3, 1 - t / 40), color: c.color, does: c.does, glow: L.rest }); clouds.splice(i, 1) } else if (t > L.life) clouds.splice(i, 1)
       }
