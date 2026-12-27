@@ -97,7 +97,7 @@ export function growSeed(any, { detail = 1, stage = null, time = 0, form = 'hero
   info.part = Uint8Array.from({ length: d.count }, (_, i) => part(i)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < d.count; i++) if (info.part[i] === PART.SHELL) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d.position[i * 3 + k]); hi[k] = Math.max(hi[k], d.position[i * 3 + k]) }
   if (lo[1] < 1e8) { info.centre = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); info.low = lo[1]; info.wide = Math.max(hi[0] - lo[0], hi[2] - lo[2]) }
   const name = { common: `${plant.name.common} seed`, latin: plant.name.latin }; d.genome = { ...d.genome, name }; d.seed = seed; d.skeleton = null
-  if (lite) { const l = d.triangles > 395 ? lighten(d, 390) : d; return Object.assign(l, { genome: d.genome, seed }) }
+  if (lite) { let l = d; for (let aim = 380; l.triangles > 395 && aim > 100; aim -= 60) l = lighten(d, aim); return Object.assign(l, { genome: d.genome, seed }) }
   if (stage === null) { d.sprout = { ready: false, base: d.position.slice(), baseN: d.normal.slice(), moves: info.moves, centre: info.centre }; return time ? poseSeed(d, { time }) : d }
   const r = new Rng(`seed:${plant.family}:${plant.seed}`).fork('sprout'), pal = s.pal, out = Object.assign(wake(d, info, { pal, S, rng: r, style: sproutStyle(plant, S, r) }), { genome: d.genome, seed })
   poseSeed(out, { stage: 1 }); const all = [d.min, d.max].map(x => [...x]); for (let i = 0; i < out.count * 3; i++) { const v = out.position[i], k = i % 3; if (v < all[0][k]) all[0][k] = v; if (v > all[1][k]) all[1][k] = v } out.min = all[0]; out.max = all[1]

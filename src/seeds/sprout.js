@@ -22,7 +22,7 @@ function organs(o) {
     out.push({ nu: 9, nv: 26, loop: true, at: tubeAt((v, g) => along(path, v * smooth(t0, t0 + 0.42, g)), (v, g) => S * 0.062 * w * smooth(t0, t0 + 0.08, g) * (1 - v) ** 0.45 * (1 + 0.12 * Math.sin(v * 40)) * (0.6 + 0.4 * g)), paint: (u, v) => [lerp3(lerp3(pal.rim, [0.9, 0.86, 0.78], 0.6), pal.tip, v), pal.glow, 0.12 + 0.75 * smooth(0.82, 1, v), 0.7] })
   }
   // The shoot comes up bent like a hook, back first, and straightens with its leaves still shut.
-  const lean = o.lean, spine = (v, g) => { const h = tall * smooth(0.36, 0.95, g), hook = smooth(0.98, 0.62, g) * 0.9, y = h * v, bend = smooth(0.55, 1, v) * hook * tall * 0.24, q = add([0, S * 0.02 + y - bend * 1.1 * v, 0], mul(way, -bend * 1.3)); return add(q, mul(side, Math.sin(v * 2.6) * tall * lean * g)) }
+  const lean = o.lean, spine = (v, g) => { const h = tall * smooth(0.36, 0.95, g), hook = smooth(0.98, 0.62, g) * smooth(0.36, 0.55, g) * 0.9, y = h * v, bend = smooth(0.55, 1, v) * hook * tall * 0.24, q = add([0, S * 0.02 + y - bend * 1.1 * v, 0], mul(way, -bend * 1.3)); return add(q, mul(side, Math.sin(v * 2.6) * tall * lean * g)) }
   out.push({ nu: 14, nv: 32, loop: true, at: tubeAt(spine, (v, g) => girth * (1.25 - 0.45 * v + 0.35 * smooth(0.12, 0, v) + 0.25 * smooth(0.9, 1, v)) * (0.35 + 0.65 * g) * smooth(0.3, 0.42, g) * smooth(1.002, 0.985, v) ** 0.5 + 1e-5), paint: (u, v) => [lerp3(lerp3(pal.stem, pal.top, v), pal.rim, 0.25 + 0.3 * smooth(0.7, 1, v)), pal.glow, 0.1 + 0.35 * smooth(0.75, 1, v) + 0.25 * smooth(0.85, 1, Math.cos(u * TAU * 3)), 0.6] })
   const neck = g => spine(1, g)
   // The bud between them, which is the plant itself.

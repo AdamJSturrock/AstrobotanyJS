@@ -14,7 +14,7 @@ export const RELIEF = {
   smooth: () => () => [0, 0, 0],
   ribs: r => { const n = r.int(7, 15), k = r.range(0.05, 0.1); return (a, v) => { const c = Math.abs(Math.cos(a * n / 2)), e = Math.sin(Math.PI * clamp(v * 1.04 - 0.02)) ** 0.5; return [k * (Math.sqrt(c) - 0.6) * e, smooth(0.3, 0.05, c) * e, c - 0.6] } },
   flutes: r => { const n = r.int(5, 9), tw = r.range(1.5, 4.5) * r.sign(), k = r.range(0.07, 0.13); return (a, v) => { const c = 0.5 + 0.5 * Math.cos(a * n + v * tw * TAU / 2), e = Math.sin(Math.PI * clamp(v)) ** 0.6; return [k * (c ** 0.7 - 0.5) * e, smooth(0.16, 0.0, c) * e, c - 0.5] } },
-  scales: r => { const rows = r.int(6, 10), cols = r.int(8, 13), k = r.range(0.07, 0.12); return (a, v) => { const y = v * rows, j = Math.floor(y), w = y - j, u = fract(a / TAU * cols + (j % 2) * 0.5) - 0.5, arc = 0.5 - 1.1 * u * u, over = w < arc + 0.35, t = over ? w / (arc + 0.35) : (w - arc - 0.35) / Math.max(0.05, 0.65 - arc); return [k * (over ? 1 - t * 0.85 : 0.9 - t * 0.2) - k * 0.5 + (Math.abs(u) < 0.05 ? 0.012 : 0), smooth(0.13, 0.0, Math.abs(w - arc - 0.35)) , over ? 0.35 - t * 0.6 : 0.3] } },
+  scales: r => { const rows = r.int(6, 10), cols = r.int(8, 13), k = r.range(0.07, 0.12); return (a, v) => { const y = v * rows, j = Math.floor(y), w = y - j, u = fract(a / TAU * cols + (j % 2) * 0.5) - 0.5, arc = 0.5 - 1.1 * u * u, over = w < arc + 0.35, t = over ? w / (arc + 0.35) : (w - arc - 0.35) / Math.max(0.05, 0.65 - arc); return [k * (over ? 1 - t * 0.85 : 0.9 - t * 0.2) - k * 0.5 + (Math.abs(u) < 0.05 ? 0.012 : 0), smooth(0.2, 0.03, Math.abs(w - arc - 0.35)) , over ? 0.35 - t * 0.6 : 0.3] } },
   plates: r => { const f = r.range(1.9, 3.1), o = r.range(0, 50), k = r.range(0.05, 0.09); return (a, v, p) => { const [x, y, id] = cells(p[0] * f + o, p[1] * f, p[2] * f), e = y - x; return [k * smooth(0, 0.22, e) - k * 0.5, smooth(0.13, 0.02, e), id * 1.2 - 0.6] } },
   pits: r => { const rows = r.int(9, 13), k = r.range(0.06, 0.1); return (a, v) => { const y = v * rows, j = Math.floor(y), w = y - j - 0.5, m = Math.max(4, Math.round(rows * 1.9 * Math.sin(Math.PI * (j + 0.5) / rows))), u = (fract(a / TAU * m + (j % 2) * 0.5) - 0.5), d = Math.hypot(u, w) * 2; return [-k * round(Math.min(d, 0.78), 0.8), smooth(0.7, 0.2, d) * 0.8, smooth(0.6, 0.95, d) - 0.5] } },
   weave: r => { const n = r.int(9, 13), m = r.int(8, 11), k = 0.07; return (a, v) => { const x = a / TAU * n * 2, y = v * m, i = Math.floor(x), j = Math.floor(y), q = (i + j) % 2, s = Math.sin(Math.PI * fract(x)), t = Math.sin(Math.PI * fract(y)); return [k * (q ? s * 0.6 + t ** 0.4 * 0.4 : t * 0.6 + s ** 0.4 * 0.4) - k * 0.6, smooth(0.35, 0.05, Math.min(s, t)) * 0.8, q ? 0.4 : -0.25] } },
@@ -29,24 +29,33 @@ export const FINISH = { lacquer: [0.18, 0.95, 0.12], horn: [0.5, 0.7, 0.05], met
  * A closed shell. shape(v) -> [radius, y] from foot to tip, squash(a) -> [kx, kz] optional, relief from RELIEF, tint(v, tone, p) -> ink,
  * veins 0..1 light in the grooves, seal: { v, w, h } where the parent's likeness is raised on the front.
  */
-export function shell(s, { shape, relief = RELIEF.smooth(), tint, finish = s.finish, veins = 0.5, seal = null, nu = 120, nv = 84, flat = 1, bow = null, ao = 0.55, glass = false, at = null, mark = true, light = null }) {
-  const { m, ctx, pal } = s, U = s.k(nu, 7), V = s.k(nv, 5), lamp = light ?? pal.glow, close = seal && s.likeness ? 0.55 : 0
+export function shell(s, o) {
+  const base = draw(s, o); if (o.seal && s.likeness) medal(s, o); return base
+}
+function draw(s, { shape, relief = RELIEF.smooth(), tint, finish = s.finish, veins = 0.5, seal = null, nu = 120, nv = 84, flat = 1, bow = null, ao = 0.55, glass = false, at = null, mark = true, light = null }) {
+  const { m, ctx, pal } = s, U = s.k(nu, 7), V = s.k(nv, 5), lamp = light ?? pal.glow, close = 0
   // Columns crowd towards the front when a likeness is carved there.
   const angle = u => Math.PI / 2 + (u - 0.5) * TAU - close * Math.sin((u - 0.5) * TAU), memo = new Map()
   const carved = (a, v) => {
     const key = Math.round(a * 1e4) * 4096 + Math.round(v * 1e3); let q = memo.get(key); if (q) return q
-    const [r, y] = shape(v), k = Math.sin(Math.PI * clamp(v)), p = [Math.cos(a) * r, y, Math.sin(a) * r * flat], l = len(p) || 1; let [h, g, t] = relief(a, v, p), face = 0, edge = 0
-    if (seal && s.likeness) { // the relief gives way to a smooth oval with the plant standing out of it
-      let d = a - Math.PI / 2; d -= Math.round(d / TAU) * TAU; const x = d * r / seal.w, z = (y - seal.y) / seal.h, e = Math.hypot(x, z)
-      if (e < 1.25) { const b = s.likeness(x * 0.76, z * 0.76), room = smooth(1.1, 0.99, e); face = b * smooth(1, 0.88, e); edge = smooth(0.055, 0.015, Math.abs(e - 1.04)); h = mix(h, -0.045 + face * 0.13, room) + edge * 0.028; g = mix(g, 0.35 * smooth(0.3, 0, face), room); t = mix(t, -0.35, room) }
+    const [r, y] = shape(v), k = Math.sin(Math.PI * clamp(v)), p = [Math.cos(a) * r, y, Math.sin(a) * r * flat], l = len(p) || 1; let [h, g, t] = relief(a, v, p)
+    if (seal && s.likeness) { // room for the medal
+      let d = a - Math.PI / 2; d -= Math.round(d / TAU) * TAU; const e = Math.hypot(d * r / seal.w, (y - seal.y) / seal.h), room = smooth(1.2, 1.02, e); h = mix(h, -0.03, room) - 0.06 * smooth(0.98, 0.9, e); g *= 1 - room; t = mix(t, -0.2, room)
     }
-    h *= smooth(0, 0.06, k) * (0.35 + 0.65 * Math.min(1, r)); const n = mul(p, 1 / l); q = { p: mad(p, n, h), g, t, face, edge, h }; if (bow) q.p = bow(q.p, v, a); if (at) q.p = add(q.p, at); memo.set(key, q); return q
+    h *= smooth(0, 0.06, k) * (0.35 + 0.65 * Math.min(1, r)); const n = mul(p, 1 / l); q = { p: mad(p, n, h), g, t }; if (bow) q.p = bow(q.p, v, a); if (at) q.p = add(q.p, at); memo.set(key, q); return q
   }
   return surface(m, U, V, (u, v) => carved(angle(u), v).p, { loop: true, glass, paint: (u, v, p) => {
     const q = carved(angle(u), v), dirt = mix(ao, 1, smooth(0, 0.35, v)) * (1 - q.g * 0.6); let c = tint(v, q.t, p); if (mark) c = ctx.mark(c, s.metres(p), v)
-    c = lerp3(c, mul(c, 0.28), q.g * 0.8); if (q.face > 0 || q.edge > 0) c = lerp3(c, lerp3(lerp3(pal.disc, pal.rim, 0.4), pal.tip, smooth(0.55, 1, q.face)), clamp(smooth(0.05, 0.6, q.face) * 0.8 + q.edge * 0.8))
-    m.ink(c, dirt).skin(finish[0], finish[1], finish[2]).flex(0, v, s.phase); const lit = Math.max(q.face > 0 || q.edge > 0 ? 0 : q.g * veins, q.edge * 0.75, smooth(0.02, 0.3, q.face) * smooth(0.75, 0.35, q.face) * 0.55); m.glow(lamp, lit * s.lit)
+    m.ink(lerp3(c, mul(c, 0.28), q.g * 0.8), dirt).skin(finish[0], finish[1], finish[2]).flex(0, v, s.phase).glow(lamp, q.g * veins * s.lit)
   } })
+}
+
+/** The parent's likeness, struck in relief on an oval that follows the shell, inside a beaded rim. */
+function medal(s, { shape, seal, flat = 1, tint, finish = s.finish }) {
+  const { m, pal } = s, T = Array.from({ length: 161 }, (_, i) => shape(i / 160)), up = T[160][1] > T[0][1] ? 1 : -1
+  const radius = y => { let lo = 0, hi = 160; while (hi - lo > 1) { const k = (lo + hi) >> 1; (T[k][1] - y) * up < 0 ? lo = k : hi = k } const f = clamp((y - T[lo][1]) / (T[hi][1] - T[lo][1] || 1)); return [mix(T[lo][0], T[hi][0], f), (lo + f) / 160] }
+  const at = (u, v) => { const e = v * 1.08, x = Math.sin(u * TAU) * e, z = Math.cos(u * TAU) * e, y = seal.y + z * seal.h, [r, k] = radius(y), a = Math.PI / 2 - x * seal.w / Math.max(0.2, r), p = [Math.cos(a) * r, y, Math.sin(a) * r * flat], face = e < 0.95 ? s.likeness(x * 0.98, z * 0.98) * smooth(0.95, 0.84, e) : 0, rim = smooth(0.055, 0.0, Math.abs(e - 0.985)), n = norm([Math.cos(a), clamp((T[Math.max(0, Math.floor(k * 160) - 2)][0] - T[Math.min(160, Math.floor(k * 160) + 2)][0]) * 3, -0.8, 0.8) * up, Math.sin(a)]); return { p: mad(p, n, 0.012 + face * 0.11 + rim * (0.05 + 0.012 * Math.cos(u * TAU * 40)) - 0.09 * smooth(1.0, 1.08, e)), face, rim, k } }
+  surface(m, s.k(130), s.k(34), (u, v) => at(u, v).p, { loop: true, flip: true, paint: (u, v, p) => { const q = at(u, v), b = smooth(0.1, 0.6, q.face), c = lerp3(mul(tint(q.k, -0.3, p), 0.55), pal.stem, 0.15); m.ink(lerp3(lerp3(c, lerp3(lerp3(pal.disc, pal.rim, 0.5), pal.tip, smooth(0.6, 1, q.face)), b), lerp3(pal.rim, pal.disc, 0.3), q.rim), 0.75 + 0.25 * b).skin(finish[0], Math.max(0.6, finish[1]), finish[2]).glow(pal.glow, Math.max(q.rim * 0.35, (1 - b) * smooth(0.0, 0.25, q.face) * 0.8, (1 - b) * 0.07) * s.lit).flex(0, q.k, s.phase) } })
 }
 
 /** Shell colours: dark foot, saturated middle, pale raised edges. */
@@ -96,7 +105,7 @@ export function crystal(m, p, dir, r, h, { sides = 6, paint = null, slant = 0.2 
 export function halo(s, R, y = 0) {
   s.core = s.m.n; if (s.tier < 4 || s.lite) return; const { m, ctx } = s, r = ctx.fork('halo').rng, c = TIER_LIGHT[s.tier], n = s.tier === 5 ? 14 : 8, tilt = norm([r.range(-0.4, 0.4), 1, r.range(-0.35, 0.35)]), f = frame([0, y, 0], tilt), from = m.n
   for (let i = 0; i < n; i++) { const a = (i + r.range(-0.25, 0.25)) / n * TAU, q = R * r.range(0.96, 1.06), p = add(f.o, add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q))); m.ink(c).skin(0.6, 1, 0.4).glow(c, 1); const z = R * r.range(0.018, 0.045), d = norm(add(f.y, mul(r.dir(), 0.4))); gem(m, p, d, z, 4, 1.7); gem(m, p, mul(d, -1), z, 4, 1.7) }
-  if (s.tier === 5) for (const k of [1, 1.09]) { m.ink(c).skin(0.6, 1, 0.6).glow(lerp3(c, s.pal.glow, k > 1 ? 0.7 : 0.1), 0.8); const N = s.k(72); surface(m, N, 4, (u, v) => { const a = u * TAU, b = -v * TAU, t = R * 0.007, q = R * k + Math.cos(b) * t; return add(f.o, add(mul(f.y, Math.sin(b) * t), add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q)))) }, { loop: true }) }
+  if (s.tier === 5) for (const k of [1, 1.09]) { m.ink(c).skin(0.6, 1, 0.6).glow(lerp3(c, s.pal.glow, k > 1 ? 0.7 : 0.1), 0.8); const N = s.k(72); surface(m, N, 4, (u, v) => { const a = u * TAU, b = v * TAU, t = R * 0.007, q = R * k + Math.cos(b) * t; return add(f.o, add(mul(f.y, Math.sin(b) * t), add(mul(f.x, Math.cos(a) * q), mul(f.z, Math.sin(a) * q)))) }, { loop: true }) }
   s.move(from, { kind: 'turn', o: f.o, y: f.y, rate: 0.25 })
 }
 
@@ -127,4 +136,7 @@ export function fuzz(s, from, n, long) {
 /** A path of n + 1 points: f(t) -> point. */
 export const path = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
 /** Hoop: a closed tube along f(a). */
-export const hoop = (m, n, sides, f, r, opts) => surface(m, n, sides, (u, v) => { const a = u * TAU, p = f(a), y = norm(sub(f(a + 0.01), f(a - 0.01))), x = norm(cross(y, Math.abs(y[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), z = cross(x, y), b = v * TAU, t = typeof r === 'function' ? r(a) : r; return add(p, add(mul(x, Math.cos(b) * t), mul(z, Math.sin(b) * t))) }, { loop: true, ...opts })
+export const hoop = (m, n, sides, f, r, opts) => {
+  const c = f(0), flat = norm(cross(sub(f(2.1), c), sub(f(4.2), c)))
+  return surface(m, n, sides, (u, v) => { const a = u * TAU, p = f(a), y = norm(sub(f(a + 0.01), f(a - 0.01))), x = norm(cross(y, flat)), z = cross(x, y), b = -v * TAU, t = typeof r === 'function' ? r(a) : r; return add(p, add(mul(x, Math.cos(b) * t), mul(z, Math.sin(b) * t))) }, { loop: true, ...opts })
+}

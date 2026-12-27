@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A tray of alien seeds</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/seeds.html
+     Pick a seed, turn it in your hand, plant it, tap to water it, and watch it crack, sprout and become the plant it came from.
+     Every seed has a short code: keep it, send it, and the same plant grows anywhere. ?webgl draws with WebGL2, ?seed= opens a code. -->
+<style>
+  :root { --ink: #f1ede4; --dim: #b3aea3; --line: #ffffff24; --card: #14161bdd; --lit: #ffd48a }
+  * { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c; color: var(--ink); font: 16px/1.45 system-ui, sans-serif } canvas { position: fixed; inset: 0; display: block; touch-action: none; outline: none }
+  header { position: fixed; left: 16px; right: 72px; top: max(12px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 6px #000a } h1 { margin: 0; font: 600 20px/1.25 Georgia, 'Times New Roman', serif } header p { margin: 2px 0 0; color: var(--dim); font-size: 14px }
+  #panel { position: fixed; left: 50%; translate: -50% 0; bottom: max(12px, env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 24px)); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px) } #panel:empty { display: none }
+  h2 { margin: 0; font: 600 22px/1.2 Georgia, 'Times New Roman', serif } .say { margin: 4px 0 10px; color: var(--dim); font-size: 15px } .rank { display: inline-flex; gap: 6px; align-items: center; font-size: 14px } .rank i { width: 9px; height: 9px; border-radius: 2px; rotate: 45deg; background: var(--c); box-shadow: 0 0 8px var(--c) }
+  .row { display: flex; gap: 8px; flex-wrap: wrap } button, input { min-height: 44px; min-width: 44px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff10; color: inherit; font: inherit; padding: 0 16px } button { cursor: pointer; flex: 1 } button:hover { background: #ffffff1f } button:focus-visible, input:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px } button.main { background: var(--lit); color: #1d1608; border-color: transparent; font-weight: 600 } button:disabled { opacity: 0.45; cursor: default }
+  .code { display: flex; gap: 8px; margin: 0 0 10px } .code code { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; background: #0007; font: 15px ui-monospace, Menlo, monospace; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: all; -webkit-user-select: all } .code button { flex: none } input { flex: 1; min-width: 0; width: 0; font: 16px ui-monospace, Menlo, monospace }
+  #light { position: fixed; right: 12px; top: max(10px, env(safe-area-inset-top)); flex: none } #note { min-height: 0; margin: 8px 0 0; color: #ffb4a0; font-size: 14px } #note:empty { display: none } .drops { display: flex; gap: 6px; margin: 0 0 12px } .drops i { flex: 1; height: 6px; border-radius: 3px; background: #ffffff1c } .drops i.on { background: #7cd4ff; box-shadow: 0 0 10px #7cd4ff }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<header><h1 id="title">A tray of seeds</h1><p id="hint">Laying them out...</p></header><button id="light" aria-label="Turn day to night">Night</button><section id="panel" aria-live="polite"></section>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { Fn, color, float, mix, mx_noise_float, positionWorld, screenUV, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
+import { clock, createGermination, createSeed, FAMILIES, grow, readSeed, SEED_BODIES, seedCode, seedOf, world } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches
+const LIGHT = ['#a89c80', '#62ff9d', '#5cb4ff', '#be80ff', '#ffc02e', '#ff5c7a'], ease = t => t * t * (3 - 2 * t), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wait = () => new Promise(r => setTimeout(r)), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+
+// ---- the room
+const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: ask.has('webgl') }); await renderer.init(); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement); const canvas = renderer.domElement; canvas.tabIndex = 0; canvas.setAttribute('aria-label', 'Seeds. Arrow keys choose or turn, Enter picks, plants and waters, Escape goes back.')
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100), night = uniform(0), size = uniform(1), soil = uniform(0), C = c => new THREE.Color(c)
+const room = new THREE.Scene(), softbox = (c, i, p, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(...s), new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); room.add(m) }
+room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: '#3d4048', side: THREE.BackSide }))); softbox('#fff1dc', 9, [-6, 7, 5], [6, 4]); softbox('#cfe0ff', 6, [8, 4, -3], [3, 8]); softbox('#ffffff', 4, [0, 9, 0], [8, 8]); scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture
+scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.4)).length(), a = smoothstep(0.05, 0.9, d); return vec4(mix(mix(color('#7f8488'), color('#31353c'), a), mix(color('#10131d'), color('#04050a'), a), night), 1) })()
+const sun = new THREE.DirectionalLight('#fff0dc', 3), rim = new THREE.DirectionalLight('#a9c8ff', 1.6), lamp = new THREE.PointLight('#fff', 0, 0, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; sun.shadow.radius = 4; scene.add(sun, sun.target, rim, lamp)
+// One floor for a tray of slate and a bed of soil: it fades into the dark round whatever stands on it, at any size.
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; scene.add(floor)
+{ const q = positionWorld.div(size), fine = mx_noise_float(q.mul(38)), wide = mx_noise_float(q.mul(9)), slate = mix(color('#24272e'), color('#343944'), fine.mul(0.3).add(wide.mul(0.5)).add(0.5)), earth = mix(color('#1d120b'), color('#513521'), fine.mul(0.6).add(wide.mul(0.5)).add(0.45).clamp(0, 1)); floor.material.colorNode = mix(slate, earth, soil); floor.material.roughnessNode = mix(float(0.62), float(0.98), soil); floor.material.opacityNode = smoothstep(1, 0.35, positionWorld.xz.length().div(size.mul(2.4))) }
+// A mound to plant in, water that falls, and a ring of rings to say the soil has drunk.
+const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 1 })); { const P = heap.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x); P.setY(i, (0.3 * (1 - r * r) - 0.2 * Math.exp(-r * r * 9)) * (1 + 0.12 * Math.sin(a * 5 + r * 9)) + 0.02 * Math.sin(x * 31) * Math.sin(z * 27)); } heap.geometry.computeVertexNormals(); const n = mx_noise_float(positionWorld.div(size).mul(60)); heap.material.colorNode = mix(color('#1f130b'), color('#5a3a24'), n.mul(0.6).add(0.45).clamp(0, 1)) } heap.receiveShadow = heap.castShadow = true; heap.visible = false; scene.add(heap)
+const DROPS = 26, rain = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 8), new THREE.MeshPhysicalNodeMaterial({ color: '#bfeaff', roughness: 0.05, transparent: true, opacity: 0.8, emissive: '#2a7fa8', emissiveIntensity: 0.5 }), DROPS); rain.visible = false; rain.frustumCulled = false; scene.add(rain); let rainAt = -9
+
+// ---- the tray
+const COLUMNS = 3, ROWS = 3, kinds = [...FAMILIES.keys()]; let tray = [], batch = +(ask.get('tray') ?? Math.floor(Math.random() * 1e6)), focus = 0
+const rng = s => () => (s = (s * 16807 + 11) % 2147483647) / 2147483647
+function clearTray() { for (const m of tray) { scene.remove(m.holder); m.mesh.geometry.dispose() } tray = [] }
+async function fillTray() {
+  clearTray(); const r = rng(batch * 31 + 7), mine = batch, used = new Set(); mode = 'tray'; show(); say('A tray of seeds', 'Laying them out...'); hand = null
+  for (let i = 0; tray.length < COLUMNS * ROWS && i < 60; i++) {
+    const seed = seedOf({ family: kinds[Math.floor(r() * kinds.length)], seed: Math.floor(r() * 1e6) }); if (used.has(seed.body) && i < 40) continue; used.add(seed.body); lay(seed); await wait(); if (mine !== batch || mode !== 'tray') return
+  }
+  say('A tray of seeds', 'Pick one up.')
+}
+const GAP = 0.13, cell = i => new THREE.Vector3((i % COLUMNS - (COLUMNS - 1) / 2) * GAP, 0, (Math.floor(i / COLUMNS) - (ROWS - 1) / 2) * GAP * 1.12)
+function lay(seed) { const mesh = createSeed(seed, { detail: phone ? 0.4 : 0.6 }), holder = new THREE.Group(), i = tray.length; holder.add(mesh); mesh.scale.setScalar(0.085 / seed.size * (0.9 + 0.2 * clamp(seed.size / 0.09))); holder.position.copy(cell(i)); holder.rotation.y = 0.2; scene.add(holder); tray.push({ seed, mesh, holder, i, born: now }); return tray[i] }
+
+// ---- what is going on
+let mode = 'tray', hand = null, life = null, grown = null, turn = 0, tilt = 0, spin = 0, now = 0, watered = 0, stage = 0, view = { at: new THREE.Vector3(), r: 0.6, pitch: 0.95 }, seen = { at: new THREE.Vector3(), r: 0.75, pitch: 0.95, yaw: 0 }, yaw = 0, dragging = null
+const say = (t, h) => { $('title').textContent = t; $('hint').textContent = h }
+const keep = code => { const b = el('button', { textContent: 'Copy' }); b.onclick = async () => { try { await navigator.clipboard.writeText(code); b.textContent = 'Copied' } catch { getSelection().selectAllChildren(b.previousSibling); b.textContent = 'Selected' } setTimeout(() => b.textContent = 'Copy', 1600) }; return el('div', { className: 'code' }, el('code', { textContent: code, title: code }), b) }
+const button = (text, run, main) => { const b = el('button', { textContent: text, className: main ? 'main' : '' }); b.onclick = run; return b }
+const rank = s => { const e = el('span', { className: 'rank' }, ...Array.from({ length: s.rarity.tier }, () => el('i')), s.rarity.name); e.style.setProperty('--c', LIGHT[s.rarity.tier]); return e }
+function show(note = '') {
+  const p = $('panel'); p.replaceChildren(); if (mode === 'tray') { const box = el('input', { placeholder: 'netwood.2n.k3f9', ariaLabel: 'Seed code', autocapitalize: 'off', autocomplete: 'off', spellcheck: false }), go = () => { if (box.value.trim()) openCode(box.value) }; box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go() }; p.append(el('div', { className: 'row' }, box, button('Open code', go)), el('div', { className: 'row', style: 'margin-top:8px' }, button('Another tray', () => { batch++; fillTray() }, true))) }
+  if (mode === 'hand') { const s = hand.seed; p.append(el('h2', { textContent: `${s.plant.name.common} seed` }), rank(s), el('p', { className: 'say', textContent: `${SEED_BODIES[s.body].name}. ${SEED_BODIES[s.body].say}.` }), keep(seedCode(s)), el('div', { className: 'row' }, button('Put back', putBack), button('Plant it', plantIt, true))) }
+  if (mode === 'pot') p.append(el('div', { className: 'drops' }, ...[0, 1, 2, 3].map(i => el('i', { className: i < watered ? 'on' : '' }))), el('div', { className: 'row' }, button('Water it', water, true)))
+  if (mode === 'plant') { const s = life.userData.seed; p.append(el('h2', { textContent: s.plant.name.common }), el('p', { className: 'say', textContent: `${s.plant.name.latin}. ${FAMILIES.get(s.plant.family).name}, ${s.plant.height.toFixed(1)} m tall.` }), keep(seedCode(s)), el('div', { className: 'row' }, button('Watch again', again), button('Next seed', next, true))) }
+  p.append(el('p', { id: 'note', textContent: note }))
+}
+function pick(i) { const q = tray[i]; if (!q || mode !== 'tray') return; hand = q; focus = i; mode = 'hand'; turn = 0.35; tilt = 0; spin = calm ? 0 : 0.35; say('In your hand', 'Drag to turn it over.'); show() }
+function putBack() { hand = null; mode = 'tray'; say('A tray of seeds', 'Pick one up.'); show() }
+function openCode(text) { try { const seed = seedOf(readSeed(text)); if (mode !== 'tray') return; if (tray.length >= COLUMNS * ROWS) { const old = tray.pop(); scene.remove(old.holder); old.mesh.geometry.dispose() } batch += 0.5; lay(seed); pick(tray.length - 1) } catch (e) { show(e.message) } }
+async function plantIt() {
+  const { seed } = hand; mode = 'wait'; show(); say('Into the soil', 'Settling in...'); await wait(); await wait(); life = createGermination(seed, { detail: phone ? 0.5 : 0.7 }); life.rotation.y = 0.35; scene.add(life); for (const q of tray) q.holder.visible = false; heap.visible = true; heap.scale.setScalar(seed.size * 1.7); soil.value = 1; watered = 0; stage = 0; grown = null; mode = 'pot'; yaw = 0; say('Into the soil', 'Tap to water it.'); show()
+  await wait(); await wait(); await new Promise(r => setTimeout(r, 400)); life?.userData.ready(grow(seed.plant, { detail: phone ? 0.5 : 0.8, triangles: phone ? 90000 : 200000 }))
+}
+function water() { if (mode !== 'pot' || watered > 3) return; watered++; rainAt = now; say(['', 'It drinks', 'A root', 'It is coming up', 'Stand back'][watered], watered < 4 ? 'Again.' : ''); show() }
+function again() { stage = 0; watered = 0; grown = null; mode = 'pot'; say('Into the soil', 'Tap to water it.'); show() }
+function next() { scene.remove(life); life.userData.dispose(); life = null; heap.visible = false; soil.value = 0; for (const q of tray) q.holder.visible = true; const old = tray[focus]; batch++; const r = rng(Math.floor(batch * 977 + now * 100)); scene.remove(old.holder); old.mesh.geometry.dispose(); const seed = seedOf({ family: kinds[Math.floor(r() * kinds.length)], seed: Math.floor(r() * 1e6) }), rest = tray; tray = rest.slice(0, focus); const q = lay(seed); tray = [...tray, ...rest.slice(focus + 1)]; q.i = focus; q.holder.position.copy(cell(focus)); hand = null; mode = 'tray'; say('A tray of seeds', 'Pick one up.'); show() }
+
+// ---- hands
+const ray = new THREE.Raycaster(), at = new THREE.Vector2()
+const under = e => { at.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(at, camera); let best = null; for (const q of tray) { const c = q.holder.position.clone().setY(0.045), d = ray.ray.distanceToPoint(c); if (d < GAP * 0.52 && (!best || d < best.d)) best = { d, i: q.i } } return best?.i }
+canvas.onpointerdown = e => { dragging = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId) }
+canvas.onpointermove = e => { if (!dragging) return; const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y; dragging.moved += Math.abs(dx) + Math.abs(dy); dragging.x = e.clientX; dragging.y = e.clientY; if (mode === 'hand') { turn += dx * 0.011; tilt = clamp(tilt + dy * 0.009, -1.3, 1.5); spin = 0 } else if (mode !== 'tray') yaw -= dx * 0.008 }
+canvas.onpointerup = e => { const tap = dragging && dragging.moved < 10; dragging = null; if (!tap) return; if (mode === 'tray') { const i = under(e); if (i !== undefined) pick(i) } else if (mode === 'pot') water() }
+canvas.onpointercancel = () => dragging = null
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && e.key === 'Enter') return; const k = e.key; if (mode === 'tray') { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[k]; if (d) focus = clamp(focus + d, 0, tray.length - 1); if (k === 'Enter') pick(focus) } else if (mode === 'hand') { if (k === 'ArrowLeft') turn -= 0.2; if (k === 'ArrowRight') turn += 0.2; if (k === 'Enter') plantIt(); if (k === 'Escape') putBack() } else if (mode === 'pot' && k === 'Enter') water() })
+const dress = () => { const n = night.value > 0.5; sun.intensity = n ? 0.12 : 3; rim.intensity = n ? 0.35 : 1.6; scene.environmentIntensity = n ? 0.1 : 0.55; world.glow.value = n ? 1.5 : 1; $('light').textContent = n ? 'Day' : 'Night'; $('light').setAttribute('aria-label', n ? 'Turn night to day' : 'Turn day to night') }; $('light').onclick = () => { night.value = night.value > 0.5 ? 0 : 1; dress() }; if (ask.has('night')) night.value = 1; dress()
+const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', fit); fit()
+
+// ---- every frame
+const M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), last = { t: performance.now() }
+function frame(t) {
+  const dt = Math.min(0.05, (t - last.t) / 1000); last.t = t; now += dt; const k = 1 - Math.exp(-dt * 5), tall = camera.aspect < 0.8, low = tall ? 0.17 : 0.1 // the panel hides the foot of the screen: look a little lower than the thing itself
+  if (mode === 'hand') turn += spin * dt
+  for (const q of tray) { // each seed lies in its place, and the chosen one comes up to you
+    const mine = q === hand, home = cell(q.i), up = mine ? 1 : 0; q.lift = (q.lift ?? 0) + (up - (q.lift ?? 0)) * k; const pop = calm ? 1 : ease(clamp((now - q.born) * 2.5)), l = q.lift; q.holder.scale.setScalar(Math.max(1e-3, pop) * (1 + l * 0.75)); q.holder.position.set(home.x * (1 - l), l * 0.32 + (q.i === focus && mode === 'tray' && canvas.matches(':focus-visible') ? 0.01 : 0), home.z * (1 - l)); q.mesh.position.y = mine || l > 0.01 ? -0.045 * l : 0; q.holder.rotation.set(tilt * l, 0.2 + (turn - 0.2) * l, 0); if (l > 0.05 && q.mesh.userData.works) q.mesh.userData.pose({ time: now })
+  }
+  if (mode === 'pot') { const aim = [0, 0.3, 0.52, 0.8, 1][watered]; if (now - rainAt > 0.7) stage = Math.min(aim, stage + dt * 0.16); if (stage >= 1 && watered > 3 && life.userData.plant) { grown = now; mode = 'plant'; say(life.userData.seed.plant.name.common, 'Drag to walk round it.'); show() } }
+  let height = 0; if (life) { let s = stage; if (mode === 'plant') s = 1 + clamp((now - grown) / (calm ? 4 : 11)); life.userData.set(s, now); height = life.userData.height; const wide = 1 - clamp((s - 1) * 3); heap.scale.setScalar(life.userData.seed.size * 1.7 * Math.max(0.001, wide)); heap.visible = wide > 0.01 }
+  // Where the camera wants to be.
+  if (life) { const S = life.userData.seed.size, p = life.userData.plant, w = mode === 'plant' && p ? Math.max(height, (p.userData.plant.radius ?? 0) * 2 * p.scale.x * 0.95) : height * 1.5 + S * 1.5; view.at.set(0, height * 0.46, 0); view.r = w * (tall ? 2.7 / Math.max(0.55, camera.aspect * 1.5) : 2.5); view.pitch = mode === 'plant' ? 0.12 : 0.36; size.value += (Math.max(0.3, w * 1.7) - size.value) * k } else if (hand) { view.at.set(0, 0.32, 0); view.r = tall ? 0.62 : 0.5; view.pitch = 0.22; size.value += (0.3 - size.value) * k } else { view.at.set(0, 0.0, tall ? 0.02 : 0); view.r = tall ? 1.05 : 0.95; view.pitch = 0.92; size.value += (0.3 - size.value) * k }
+  const c = calm ? 1 : 1 - Math.exp(-dt * 4); seen.at.lerp(view.at, c); seen.r *= (view.r / seen.r) ** c; seen.pitch += (view.pitch - seen.pitch) * c; const turnTo = life ? yaw : 0; seen.yaw += (turnTo - seen.yaw) * Math.min(1, c * 2); if (mode === 'plant' && !dragging && !calm) yaw += dt * 0.08
+  camera.position.set(Math.sin(seen.yaw) * Math.cos(seen.pitch) * seen.r, Math.sin(seen.pitch) * seen.r, Math.cos(seen.yaw) * Math.cos(seen.pitch) * seen.r).add(seen.at); camera.lookAt(seen.at); camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * low, innerWidth, innerHeight); camera.near = seen.r * 0.02; camera.far = seen.r * 12; camera.updateProjectionMatrix()
+  const reach = Math.max(0.14, life ? Math.max(height, view.r * 0.22) : hand ? 0.14 : 0.3); sun.target.position.copy(seen.at); sun.position.set(-0.5, 0.95, 0.6).normalize().multiplyScalar(reach * 4).add(seen.at); rim.position.set(0.7, 0.5, -0.8); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.5, far: reach * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = reach * 0.004; floor.scale.setScalar(size.value * 2.4)
+  { // the light of what you look at falls on what is round it
+    const m = life ? (stage >= 1 || mode === 'plant' ? life.userData.plant : life.userData.sprout) : hand?.mesh, l = m?.userData.plant.lamp; if (l) { lamp.color.setRGB(...l.color); const s = m.getWorldScale(V).x; lamp.intensity = l.power * (night.value ? 1.6 : 0.25) * (l.spread * s) ** 2 * 3; lamp.position.fromArray(l.p); m.localToWorld(lamp.position) } else lamp.intensity = 0 }
+  const wet = now - rainAt; rain.visible = wet < 1.1 && !!life; if (rain.visible) { const S = life.userData.seed.size; for (let i = 0; i < DROPS; i++) { const a = i * 2.4, r = S * 1.5 * Math.sqrt((i + 0.5) / DROPS), f = wet * 1.7 - (i * 0.618 % 1) * 0.7, y = S * 5 * (1 - f * f), z = f > 0 && y > 0 ? S * 0.045 * (1 + (i % 3) * 0.3) : 0; M.compose(V.set(Math.cos(a) * r, Math.max(0, y), Math.sin(a) * r), Q.identity(), new THREE.Vector3(z, z * 1.7, z)); rain.setMatrixAt(i, M) } rain.instanceMatrix.needsUpdate = true }
+  renderer.render(scene, camera)
+}
+Object.assign(window, { garden: { pick, plantIt, water, next, putBack, openCode, frame, get mode() { return mode }, get tray() { return tray }, get life() { return life }, get stage() { return stage }, ready: false, clock } })
+if (!ask.has('still')) renderer.setAnimationLoop(frame)
+await fillTray(); if (ask.get('seed')) openCode(ask.get('seed')); window.garden.ready = true
+</script>
+</body>
+</html>
