@@ -24,26 +24,29 @@ export function unit(ctx, m, draw) {
 export function kit(ctx, m, matter) {
   const C = matter.color, S = matter.surface, c = { deep: hex(C.deep), body: hex(C.body), second: hex(C.second), accent: hex(C.accent), glow: hex(C.glow), glow2: hex(C.glow2), white: [0.97, 0.98, 1], black: [0.006, 0.006, 0.01] }
   const rng = ctx.fork('specimen').rng, L = ctx.lit, look = sampler(matter, { soft: 0.07 }), o = new Float64Array(11), far = ctx.detail < 0.4, lit = matter.light.amount
-  const metal = ramp([mul(c.deep, 0.7), c.deep, c.body, blend(c.body, c.accent, 0.7), blend(c.accent, c.white, 0.55)]), gleam = ramp([c.deep, c.body, c.second, c.accent])
+  const metal = ramp([mul(c.deep, 0.8), blend(c.deep, c.body, 0.45), c.body, blend(c.body, c.accent, 0.7), blend(c.accent, c.white, 0.6)]), gleam = ramp([c.deep, c.body, c.second, c.accent])
   const K = { ctx, m, M: matter, c, S, rng, far, lit, L, metal, gleam, d: ctx.detail, k: ctx.k, count: ctx.count }
+
+  /** How far the matter stands out at a point, -1..1: the same cracks and plates mat() paints, for a body's own shape. */
+  K.relief = (p, scale = 1) => look(p[0] * 2 * scale, p[1] * 2 * scale, p[2] * 2 * scale, o)[9]
 
   // ---- Paints: (p, n, t, ao) sets the brush. p in the specimen's space, t along the piece.
   /** The matter itself, structure and all. */
   K.mat = ({ scale = 1, glow = 1, shade = 1, clear = 0, ph = 0, at = [0, 0, 0], gloss, chrome = S.metal > 0.4 ? 1 : 0, dark = 0 } = {}) => (p, n, t = 0, ao = 1) => {
     look((p[0] - at[0]) * 2 * scale, (p[1] - at[1]) * 2 * scale, (p[2] - at[2]) * 2 * scale, o); let q = [o[0], o[1], o[2]]; const up = 0.62 + 0.38 * smooth(-0.9, 0.5, n[1]), lum = q[0] * 0.3 + q[1] * 0.55 + q[2] * 0.15
     if (chrome) { const k = chromeOf(metal, n, Math.sin(p[1] * 23 + n[0] * 5) * 0.8); q = q.map((v, i) => mix(k[i], v, 0.35 + 0.45 * o[10])) }
-    m.ink(q.map(v => v * up * shade * (0.45 + 0.55 * ao) * (1 - dark)), clamp(ao * (0.75 + 0.25 * up))).skin(clear || (S.clarity > 0.5 ? 0.45 : clamp(o[8] * 0.6)), gloss ?? o[5], Math.max(o[7], o[6] * 0.75)).glow(o[4] ? c.glow2 : c.glow, clamp(o[3] * glow) * L); if (!m.b[2]) m.flex(0, t, ph); void lum
+    m.ink(q.map(v => v * up * shade * (0.45 + 0.55 * ao) * (1 - dark)), clamp(ao * (0.75 + 0.25 * up))).skin(clear || (S.clarity > 0.5 ? 0.45 : clamp(o[8] * 0.6)), gloss ?? o[5], Math.max(o[7], o[6] * 0.5)).glow(o[4] ? c.glow2 : c.glow, clamp(o[3] * glow) * L); if (!m.b[2]) m.flex(0, t, ph); void lum
   }
   /** One colour, rubbed pale where it catches the light. */
   K.flat = (col, { gloss = S.gloss, pearl = 0, soft = 0.1, glow = 0, which = 0, ph = 0, rim = 0 } = {}) => (p, n, t = 0, ao = 1) => { const up = 0.6 + 0.4 * smooth(-0.9, 0.5, n[1]), q = typeof col === 'function' ? col(t, p, n) : col, g = typeof glow === 'function' ? glow(t, p, n) : glow; m.ink(q.map(v => v * up * (0.4 + 0.6 * ao)), ao).skin(soft, gloss, pearl).glow(which ? c.glow2 : c.glow, clamp(g) * L); if (!m.b[2]) m.flex(0, t, ph); void rim }
   /** Mirror metal: r a ramp, wave how it ripples. */
-  K.mirror = ({ r = metal, wave = 1, pearl = 0.72, glow = 0, ph = 0, ruled = 0 } = {}) => (p, n, t = 0, ao = 1) => { const g = typeof glow === 'function' ? glow(t, p, n) : glow, q = chromeOf(r, n, Math.sin(p[1] * 27 + n[0] * 5 + p[0] * 9) * wave); m.ink(q.map(v => v * (0.35 + 0.65 * ao) * (ruled ? 0.8 + 0.2 * Math.sin(t * ruled) : 1)), ao).skin(0.02, 0.97, pearl).glow(c.glow, clamp(g) * L); if (!m.b[2]) m.flex(0, t, ph) }
+  K.mirror = ({ r = metal, wave = 1, pearl = 0.45, glow = 0, ph = 0, ruled = 0 } = {}) => (p, n, t = 0, ao = 1) => { const g = typeof glow === 'function' ? glow(t, p, n) : glow, q = chromeOf(r, n, Math.sin(p[1] * 27 + n[0] * 5 + p[0] * 9) * wave); m.ink(q.map(v => v * (0.35 + 0.65 * ao) * (ruled ? 0.8 + 0.2 * Math.sin(t * ruled) : 1)), ao).skin(0.02, 0.97, pearl).glow(c.glow, clamp(g) * L); if (!m.b[2]) m.flex(0, t, ph) }
   /** Clear: glass, water, blown crystal. */
   K.clear = (col = c.accent, { soft = 0.88, pearl = Math.max(0.15, S.pearl), glow = 0, which = 0 } = {}) => (p, n, t = 0) => { const g = typeof glow === 'function' ? glow(t, p, n) : glow; m.ink(typeof col === 'function' ? col(t, p, n) : col, 1).skin(typeof soft === 'function' ? soft(t, p, n) : soft, 1, pearl).glow(which ? c.glow2 : c.glow, clamp(g) * L); if (!m.b[2]) m.flex(0, t, 0) }
   /** Pure light. */
   K.light = (amount = 0.9, which = 0, col = c.accent) => (p, n, t = 0) => { m.ink(typeof col === 'function' ? col(t) : col, 1).skin(0.6, 0.6, 0).glow(which ? c.glow2 : c.glow, clamp(typeof amount === 'function' ? amount(t, p) : amount) * L); if (!m.b[2]) m.flex(0, t, which * 0.4) }
   /** Facets that mirror each other: neighbours differ hard, a few flash. For facets(). */
-  K.facet = ({ clear = 0, glow = 0.25, edge = 0.6, tone = 0, grade = 1, r = gleam, pearl = S.pearl + S.metal * 0.7, gloss = 1 } = {}) => (t, e, f, p) => { const a = (f.i * 0.618 + tone) % 1, flash = a > 0.86 ? 1 : 0, v = clamp(0.12 + 0.62 * a + 0.24 * t * grade); let q = r(v); if (flash) q = blend(q, c.white, 0.55); m.ink(q.map((w, i) => mix(w * (0.72 + 0.4 * a), c.accent[i], e * edge)), 0.7 + 0.3 * t).skin(clear, gloss, pearl).glow(flash ? c.glow2 : c.glow, clamp(((1 - t) ** 2.4 * 0.7 + flash * 0.25 + e * 0.25) * glow) * L); if (!m.b[2]) m.flex(0, t, a) }
+  K.facet = ({ clear = 0, glow = 0.25, edge = 0.6, tone = 0, grade = 1, r = gleam, pearl = Math.max(S.pearl, S.metal * 0.45), gloss = 1 } = {}) => (t, e, f, p) => { const a = (f.i * 0.618 + tone) % 1, flash = a > 0.86 ? 1 : 0, v = clamp(0.12 + 0.62 * a + 0.24 * t * grade); let q = r(v); if (flash) q = blend(q, c.white, 0.55); m.ink(q.map((w, i) => mix(w * (0.72 + 0.4 * a), c.accent[i], e * edge)), 0.7 + 0.3 * t).skin(clear, gloss, pearl).glow(flash ? c.glow2 : c.glow, clamp(((1 - t) ** 2.4 * 0.7 + flash * 0.25 + e * 0.25) * glow) * L); if (!m.b[2]) m.flex(0, t, a) }
 
   // ---- Shapes.
   const open = (root, swing) => { if (swing) m.bind(ALOFT, swing[2] ?? 0); m.at().root(root ?? [0, 0, 0], UP, false).flex(...(swing ? [swing[0], 1, swing[2] ?? 0] : [0])) }, shut = swing => { if (swing) m.bind(0, 0); m.thin(false).glow() }
@@ -67,7 +70,7 @@ export function kit(ctx, m, matter) {
   K.jewel = (faces, F, size, { r = gleam, tone = 0, glow = 0.35, swing, bits = 1, clear = 0.86, edge = 0.05, heart = 1 } = {}) => {
     const own = [], T = far ? 0 : bits; for (const f of faces) { const k = f.pts.length, mid = mul(f.pts.reduce(add, [0, 0, 0]), 1 / k); if (!T || k < 3) { own.push(f); continue } const a = mix(0.2, 0.5, (own.length * 0.618) % 1), cc = add(mid, mul(sub(f.pts[0], mid), a * 0.4)); for (let i = 0; i < k; i++) { const p = f.pts[i], q = f.pts[(i + 1) % k], h = mul(add(p, q), 0.5), n1 = add(cc, mul(sub(h, cc), 0.45)); own.push({ n: f.n, tag: 's', pts: [cc, p, n1] }, { n: f.n, tag: 's', pts: [p, q, n1] }, { n: f.n, tag: 's', pts: [cc, n1, q] }) } }
     facets(m, own.map(f => ({ ...f, pts: f.pts.map(p => mul(p, 0.975)) })), F, size, K.facet({ clear: 0.25, glow, edge: 0, tone, r, grade: heart }), { bevel: 0, grain: 0, skip: '', swing })
-    facets(m, faces, F, size, (t, e, f) => { m.ink(blend(c.accent, c.white, 0.5), 1).skin(clamp(clear + 0.08 - e * 0.75), 1, 0.25).glow(c.glow2, e * 0.12 * L) }, { bevel: edge, grain: 0, skip: '', glass: true, swing })
+    facets(m, faces, F, size, (t, e, f) => { m.ink(blend(e > 0.4 ? c.accent : c.body, c.white, e * 0.6), 1).skin(clamp(clear + 0.1 - e * 0.55), 1, 0.12).glow(c.glow2, e * 0.12 * L) }, { bevel: edge, grain: 0, skip: '', glass: true, swing })
   }
   /** A crystal of a habit, standing at p along d: l its length in half-widths. */
   K.crystal = (habit, p, d, size, l, paint, { sunk = 0.4, hint, rows = 1, glass = false, swing, bevel = 0.09, r = rng } = {}) => { const F = frame(mad(p, norm(d), -size * sunk), norm(d), hint ?? r.dir()), faces = crystal(habit, r, l); facets(m, faces, F, size, paint, { rows: far ? 1 : rows, glass, bevel: far ? 0 : bevel, grain: 0.03, swing, skip: swing ? '' : 'base' }); return { F, faces } }
