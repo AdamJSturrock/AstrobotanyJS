@@ -30,7 +30,7 @@ test('every level carries the sway numbers where the page says, beside the ones 
   for (const l of made.kit.lods) {
     const g = glb(files.get(l.file)), A = g.json.meshes[0].primitives[0].attributes, one = g.get(A.TEXCOORD_1, 2), two = g.get(A.TEXCOORD_2, 2), three = g.get(A.TEXCOORD_3, 2), old = g.get(A._SWAY, 4)
     assert.ok(one.length / 2 === old.length / 4 && one.every((x, i) => x === old[i >> 1 << 2 | i & 1]) && two.every((x, i) => x === old[(i >> 1 << 2) + 2 + (i & 1)]), `${l.file}: the same numbers twice`)
-    assert.ok(Math.max(...one.filter((_, i) => !(i & 1))) > 0.05, 'something sways'); assert.ok(Math.max(...three) > 0.9 && three.every((x, i) => !(i & 1) || x === 0), 'along runs to 1')
+    assert.ok(Math.max(...two.filter((_, i) => !(i & 1))) > 0.05, 'its tendrils swing'); assert.ok(Math.max(...three) > 0.9 && three.every((x, i) => !(i & 1) || x === 0), 'along runs to 1')
   }
 })
 test('only kits carry them: a plain GLB is as it was', need, async () => {

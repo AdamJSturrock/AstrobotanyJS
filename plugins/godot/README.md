@@ -2,7 +2,9 @@
 
 Imports a plant kit from AstrobotanyJS as a scene: levels of detail by distance, collision capsules, shaders with wind, travelling light and glass, and a scatter node that draws hundreds of plants with MultiMesh.
 
-GODOTSTATUS
+![Plants imported by this addon and scattered, in Godot 4.4.1](screenshot.png)
+
+**Run for real** in Godot 4.4.1 on Linux: the import inside the editor (without a window), the scenes, the scatter node, and the picture above in the Forward+ renderer, on a computer without a graphics card. The dock has not been clicked by hand, and frame rates have not been measured. Newer Godots and the Mobile and Compatibility renderers have not been tried.
 
 ## Install
 

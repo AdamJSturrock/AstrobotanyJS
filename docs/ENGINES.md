@@ -19,7 +19,14 @@ One file, the **engine kit** (a `.zip`), and four plugins that read it: [Godot](
 
 ## What was tested
 
-GODOTTABLE
+On 27 December 2026, on Linux without a graphics card:
+
+| | Run in the program itself | Checked in other ways | Not tried |
+| --- | --- | --- | --- |
+| Godot | 4.4.1: import in the editor, levels, capsules, shaders drawn in Forward+, scatter of 300 plants, kits with bones | the wind and light formulas against the library's | clicking through the dock, growing from the dock, Mobile and Compatibility renderers, frame rates, other versions |
+| Blender | 5.3.1 and 5.1.2 as a Python module: import, wind, Cycles picture. In 5.3.1 also growing and kits with bones; the extension passes Blender's own check | the wind of every vertex against the library: within 0.1 mm | clicking in the interface, Eevee, 4.2 to 5.0 |
+| Unity | **not yet run in Unity** | C# compiled against hand-written stand-ins for Unity's classes; kits read by its reader; shader compiled against stand-ins for URP; wind and light formulas against the library's | everything in the editor |
+| Unreal | **not yet run in Unreal** | every class and call looked up in a listing of the 5.6 Python API; kits read by its reader; material code compiled as HLSL; wind and light formulas against the library's | everything in the editor |
 
 ## Get a kit
 
