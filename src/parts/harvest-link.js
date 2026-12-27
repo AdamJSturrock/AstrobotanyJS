@@ -93,6 +93,8 @@ const dialKind = g => { const n = Number(g.genes.fruitKind) || 0; return n < 0.5
 /** The Fruit dial's 28 kinds: [what, inside, noun, group]. */
 const DIAL = Object.fromEntries(Object.entries({ berry: 'berry/locules', drupe: 'drupe/drupe', pome: 'pome/pips', citrus: 'citrus/prism', pod: 'pod/peas', nut: 'nut/kernel', cone: 'cone/scales', aggregate: 'berry/rays', multiple: 'cone/scales', gourd: 'melon/locules', capsule: 'capsule/chambers', trunk: 'melon/roe', banana: 'horn/rays', pineapple: 'cone/scales', apple: 'pome/pips', pear: 'pome/pips', cherry: 'drupe/drupe', mango: 'drupe/drupe', grape: 'berry/roe', strawberry: 'berry/rays', coconut: 'coconut/kernel', dragonfruit: 'dragon/galaxy', durian: 'dragon/comb', pomegranate: 'hip/comb', fig: 'fig/roe', starfruit: 'star/pips', avocado: 'drupe/drupe', chilli: 'horn/locules' }).map(([k, v]) => { const [w, i] = v.split('/'); return [k, [w, i, k === 'multiple' || k === 'pineapple' || k === 'banana' || k === 'chilli' ? 'Fruit' : WHATS[w][0], k === 'multiple' || k === 'pineapple' ? 'fruit' : WHATS[w][1]]] }))
 
+/** What a player picked (the play layer's 'picked' event), as a fruit: the very organ that hung there. For playLayer's `pieces` and createSlicer(). */
+export const pickedFruit = e => fruitOf(e.plant.kind.genome, { organ: e.organ })
 /** Its seed: the one it was given, else its own. */
 export function seedFor(genome) {
   if (genome.kind === 'seed') return genome; const plant = resolve(genome), b = bearingOf(plant), own = plain(plant); if (b?.seed) return typeof b.seed === 'object' ? seedOf(b.seed.kind === 'seed' ? b.seed : b.seed) : seedOf(own, { body: b.seed })
