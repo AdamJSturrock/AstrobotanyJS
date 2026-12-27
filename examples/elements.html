@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The alien periodic table</title>
+<meta name="description" content="Ninety-six elements nobody has dug up, in a table with its own logic. Look at each one, mix them in a crucible, and put them in a plant.">
+<meta name="theme-color" content="#06070f">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/elements.html
+     The elements and their mixes come from src/elements (no three.js); the pictures in the table from tools/elements.mjs. -->
+<style>
+:root { --ink: #f1f3ff; --dim: #a7aecb; --card: #11142699; --line: #ffffff1c; --pop: #ffd98a }
+* { box-sizing: border-box } html, body { margin: 0; background: #06070f; color: var(--ink); font: 16px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+body.open { overflow: hidden } [hidden] { display: none !important }
+button, a.btn, select { min-height: 44px; min-width: 44px; border-radius: 14px; border: 1px solid var(--line); background: #ffffff12; color: var(--ink); font: inherit; font-weight: 600; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none } button:active { transform: scale(0.97) } :focus-visible { outline: 3px solid var(--pop); outline-offset: 2px } .main { background: var(--pop); color: #1c1606; border-color: transparent } select { appearance: none; background: #ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a7aecb' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 34px } select option { background: #11142a }
+header { padding: max(18px, env(safe-area-inset-top)) 16px 6px; max-width: 1560px; margin: auto; display: flex; flex-wrap: wrap; align-items: end; gap: 6px 20px } h1 { margin: 0; font-size: clamp(27px, 7.4vw, 46px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; text-wrap: balance } header p { margin: 0; color: var(--dim); flex: 1 1 260px; max-width: 520px }
+#table { max-width: 1560px; margin: auto; padding: 6px 12px 100px }
+.fam { margin: 10px 0 0 } .fam h2 { margin: 0 2px 3px; font-size: 15px; line-height: 1.25; font-weight: 650; display: flex; gap: 8px; align-items: baseline; white-space: nowrap } .fam h2 span { color: var(--dim); font-weight: 400; font-size: 14px; overflow: hidden; text-overflow: ellipsis } .cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px }
+.cell { position: relative; aspect-ratio: 1; min-width: 0; min-height: 44px; width: 100%; padding: 0; border-radius: 11px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--g) 34%, #0b0d1a); background: #0a0c18 url(elements/table.webp) var(--x) var(--y) / 1600% 600%; box-shadow: 0 0 12px -2px color-mix(in srgb, var(--g) 45%, transparent); display: block; animation: breathe 5s ease-in-out infinite; animation-delay: var(--t) }
+.cell b { position: absolute; left: 5px; bottom: 2px; font-size: 15px; line-height: 1.2; text-shadow: 0 0 5px #000, 0 0 3px #000, 0 1px 2px #000 } .cell i { display: none; position: absolute; right: 6px; top: 3px; font-style: normal; font-size: 12px; color: #ffffffb8; text-shadow: 0 0 4px #000 } .cell.in { outline: 3px solid var(--pop); outline-offset: -1px } .cell:hover { z-index: 2; box-shadow: 0 0 26px 2px color-mix(in srgb, var(--g) 65%, transparent) }
+@keyframes breathe { 50% { box-shadow: 0 0 20px 1px color-mix(in srgb, var(--g) 62%, transparent) } }
+@media (min-width: 900px) { #table { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; padding-bottom: 110px } .fam { margin: 0 } .fam h2 { display: block; text-align: center; font-size: 14px; margin: 6px 0 6px } .fam h2 span { display: none } .cells { grid-template-columns: 1fr; gap: 6px } } @media (min-width: 1200px) { .cell i { display: block } }
+#pot { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 20px; background: #15182ef2; border: 1px solid var(--line); box-shadow: 0 10px 40px #000c; max-width: calc(100vw - 20px) } #pot > span { padding: 0 6px 0 10px; color: var(--dim); font-size: 15px; line-height: 1.25 } .chip { width: 44px; height: 44px; border-radius: 12px; min-width: 44px; aspect-ratio: auto; animation: none } .chip b { font-size: 14px }
+#view { position: fixed; inset: 0; z-index: 5; background: #06070f; display: flex; flex-direction: column; overflow: hidden } #stage { position: relative; flex: 1 1 52%; min-height: 0; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--g, #446) 30%, #070915), #06070f 72%) } #stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; touch-action: none; display: block }
+#stage .top { position: absolute; z-index: 2; inset: max(10px, env(safe-area-inset-top)) 10px auto; display: flex; justify-content: space-between; pointer-events: none } #stage .top > * { pointer-events: auto; background: #0b0d1cb0 } #stage .top div { background: none; display: flex; gap: 8px } #stage .top div button { background: #0b0d1cb0 }
+#busy { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: #0b0d1cc0; color: var(--dim); white-space: nowrap } #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff, var(--g) 26%, transparent 62%) } #flash.go { animation: flash 0.9s ease-out } @keyframes flash { 12% { opacity: 0.95 } 100% { opacity: 0; transform: scale(1.7) } }
+.fly { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px; border-radius: 50%; animation: fly 0.95s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; min-width: 0 } @keyframes fly { from { transform: rotate(var(--a)) translateX(150px) rotate(0) scale(1) } to { transform: rotate(calc(var(--a) + 400deg)) translateX(0) scale(0.25) } }
+#info { flex: 0 1 auto; max-height: 56%; overflow-y: auto; padding: 14px 18px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #0c0f1e } #info h2 { margin: 0; font-size: clamp(25px, 6.6vw, 36px); line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere } #info .sub { color: var(--dim); margin: 2px 0 8px } #info p { margin: 0 0 8px; max-width: 60ch } .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px 14px; margin: 10px 0; padding: 10px 0; border: solid var(--line); border-width: 1px 0 } .facts div { font-size: 14px; color: var(--dim); line-height: 1.3 } .facts b { display: block; color: var(--ink); font-size: 17px; font-weight: 650 }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px } .acts > * { flex: 1 1 auto } label.row { display: grid; grid-template-columns: minmax(84px, auto) 1fr 48px; align-items: center; gap: 10px; min-height: 44px } label.row output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums } input[type=range] { width: 100%; height: 44px; margin: 0; background: none; accent-color: var(--pop) } .meets { display: flex; gap: 8px; align-items: center; margin: 4px 0; padding: 0; border: 0; background: none; font-weight: 400; text-align: left; justify-content: start; min-height: 52px; width: 100%; line-height: 1.3; font-size: 15px } .meets .chip { flex: none }
+#no { max-width: 34em; margin: 12vh auto; padding: 0 24px; font-size: 18px }
+@media (min-width: 900px) { #view { flex-direction: row } #info { flex: 0 0 420px; max-height: none; border: 0; border-left: 1px solid var(--line); padding: 28px 28px } #stage { flex: 1 } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<header><h1>The alien periodic table</h1><p>Tap an element. The endings tell you the family, and each step along a family is stranger than the last.</p></header>
+<main id="table"></main>
+<div id="pot" hidden></div>
+<section id="view" hidden aria-live="polite"><div id="stage"><div class="top"><button id="close">Back to the table</button><div><button id="prev" aria-label="Element before">‹</button><button id="next" aria-label="Element after">›</button></div></div><div id="flash"></div><div id="busy" hidden></div></div><div id="info"></div></section>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { COLUMNS, createPlant, elementAt, elementOf, ELEMENTS, infuse, loreOf, matterFrom, reactionOf, ROWS } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), glowOf = e => matterFrom(e.symbol).color.glow, phone = matchMedia('(pointer: coarse)').matches, sleep = ms => new Promise(r => setTimeout(r, ms))
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+/** An element's picture as a button's background. */
+const face = (n, e) => { n.style.setProperty('--x', (e.col - 1) / 15 * 100 + '%'); n.style.setProperty('--y', (e.row - 1) / 5 * 100 + '%'); n.style.setProperty('--g', glowOf(e)); n.style.setProperty('--t', -((e.number * 1.618) % 5) + 's'); return n }
+const tile = (e, cls = 'cell', on) => { const b = face(el('button', { className: 'cell ' + cls, title: e.name }, el('b', { textContent: e.symbol })), e); b.setAttribute('aria-label', `${e.name}, ${e.family}`); if (cls === 'cell') b.append(el('i', { textContent: e.number })); b.dataset.s = e.symbol; b.onclick = on ?? (() => show(e)); return b }
+for (const c of COLUMNS) $('table').append(el('section', { className: 'fam' }, el('h2', {}, c.name, el('span', { textContent: c.say })), el('div', { className: 'cells' }, ...ROWS.map((_, r) => tile(elementAt(c.id, r + 1))))))
+
+// ---------------------------------------------------------------- the crucible at the bottom: up to three elements
+const pot = new Map(); let mode = null, now = null, plain = { family: 'starbloom', seed: 5 }, amount = 0.6, heat = 0
+function drawPot() {
+  const p = $('pot'); p.hidden = !pot.size; p.replaceChildren(...[...pot.keys()].map(s => tile(elementOf(s), 'chip', () => { pot.delete(s); drawPot() })), el('span', { textContent: pot.size < 2 ? 'Add another to mix' : 'Tap one to take it out' })); if (pot.size > 1) p.append(el('button', { className: 'main', textContent: 'Mix', onclick: () => { heat = 0; mix(true) } }))
+  document.querySelectorAll('#table .cell').forEach(n => n.classList.toggle('in', pot.has(n.dataset.s)))
+}
+const put = e => { if (!pot.has(e.symbol)) { if (pot.size > 2) pot.delete([...pot.keys()][0]); pot.set(e.symbol, pot.size ? 0.4 : 0.6) } drawPot() }
+
+// ---------------------------------------------------------------- the stage, made when it is first needed
+let S = null
+async function stage() {
+  if (S) return S
+  const renderer = new THREE.WebGPURenderer({ antialias: !phone, alpha: true, powerPreference: 'high-performance' }); await renderer.init(); renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.75 : 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; $('stage').prepend(renderer.domElement)
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60), controls = new OrbitControls(camera, renderer.domElement), pivot = new THREE.Group(), key = new THREE.DirectionalLight('#fff3e2', 2.6), rim = new THREE.DirectionalLight('#9db4ff', 1.6), own = new THREE.PointLight('#fff', 0, 6)
+  key.position.set(-3, 5, 4); rim.position.set(4, 3, -4); scene.add(pivot, key, rim, own, new THREE.HemisphereLight('#8fa0d8', '#241c30', 0.7)); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; scene.background = new THREE.Color('#080a16')
+  const post = new THREE.RenderPipeline(renderer), view = pass(scene, camera), color = view.getTextureNode('output'); post.outputNode = color.add(bloom(color, phone ? 0.42 : 0.5, 0.5, 0.75))
+  controls.enableDamping = true; controls.enablePan = false; controls.autoRotate = true; controls.autoRotateSpeed = 1.1; controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.75
+  const size = () => { const r = $('stage').getBoundingClientRect(); if (!r.width) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); fit() }, fit = () => { const m = pivot.children[0]; if (!m) return; const b = m.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), w = Math.hypot(s.x, s.z), t = Math.tan(camera.fov * Math.PI / 360), d = Math.max(s.y * 0.62 / t, w * 0.56 / t / camera.aspect) + w * 0.3, dir = camera.position.clone().sub(controls.target); if (dir.lengthSq() < 1e-6) dir.set(Math.sin(0.5), 0.16, Math.cos(0.5)); controls.target.set(0, (b.min.y + b.max.y) / 2, 0); camera.position.copy(controls.target).addScaledVector(dir.normalize(), d); controls.minDistance = d * 0.4; controls.maxDistance = d * 1.8 }
+  camera.position.set(Math.sin(0.5), 0.16, Math.cos(0.5)); new ResizeObserver(size).observe($('stage'))
+  let born = 0; renderer.setAnimationLoop(t => { if ($('view').hidden) return; const k = Math.min(1, (t - born) / 700), e = 1 - (1 - k) ** 3; pivot.scale.setScalar(Math.max(0.001, e)); controls.update(); post.render() })
+  return S = { renderer, set(mesh, glow) { for (const o of [...pivot.children]) { pivot.remove(o); o.geometry.dispose() } pivot.add(mesh); born = performance.now(); size(); const l = mesh.userData.plant.lamp; own.color.set(glow); own.intensity = l ? l.power * 2.2 : 0; if (l) own.position.fromArray(l.p); $('stage').style.setProperty('--g', glow); scene.background.set(glow).lerp(new THREE.Color('#05060d'), 0.9) } }
+}
+let turn = 0
+/** Grow a genome and put it on the stage; a later wish cancels this one. */
+async function present(genome, glow, detail) {
+  const mine = ++turn, b = $('busy'); b.textContent = 'Growing…'; b.hidden = false; $('view').hidden = false; document.body.classList.add('open'); await sleep(30)
+  try { const s = await stage(); if (mine !== turn) return; const mesh = createPlant(genome, { detail }); if (mine !== turn) return; s.set(mesh, glow); b.hidden = true } catch (e) { console.error(e); b.textContent = 'This browser could not start its 3D graphics.' }
+}
+const fine = phone ? 0.7 : 1, C = k => `${Math.round(k - 273).toLocaleString('en')} °C`, fact = (name, v) => el('div', {}, el('b', { textContent: v }), name)
+const factsOf = M => el('div', { className: 'facts' }, fact('melts', M.physics.melts ? C(M.physics.melts) : 'never'), fact('boils', M.physics.boils ? C(M.physics.boils) : 'never'), fact(M.physics.weight < 0 ? 'weight: it rises' : 'weight, water is 1', String(M.physics.weight).replace('-', '−')), fact('hardness of 10', M.physics.hard), fact('strangeness', M.row), fact('its note', M.physics.hz + ' Hz'))
+
+// ---------------------------------------------------------------- one element
+function show(e) {
+  mode = 'element'; now = e; const M = matterFrom(e.symbol), L = loreOf(e), partner = elementAt(e.mirror, e.row), other = elementAt((e.col + 4) % 16 + 1, e.row)
+  const meets = q => { const b = el('button', { className: 'meets', onclick: () => { pot.clear(); put(e); put(q); heat = 0; mix(true) } }, tile(q, 'chip', x => { x.stopPropagation(); show(q) }), el('span', { textContent: reactionOf(e, q).say })); return b }
+  $('info').replaceChildren(el('h2', { textContent: e.name }), el('p', { className: 'sub', textContent: `${e.symbol}, number ${e.number}. ${e.family}, ${ROWS[e.row - 1].toLowerCase()}. ${e.state}.` }), el('p', { textContent: L.say }), el('p', { textContent: `In a plant: ${L.does}` }),
+    el('div', { className: 'acts' }, el('button', { className: 'main', textContent: 'Put it in a plant', onclick: () => plant() }), el('button', { textContent: 'Add to the crucible', onclick: () => { put(e); close() } })), factsOf(M), el('p', { textContent: `Found: ${L.found}` }), meets(partner), meets(other))
+  $('info').scrollTop = 0; for (const b of ['prev', 'next']) $(b).hidden = false; present({ family: 'elsample', seed: e.number }, M.color.glow, fine)
+}
+// ---------------------------------------------------------------- a mix
+const recipe = () => ({ mix: Object.fromEntries(pot), ...(heat ? { temperature: heat } : {}) })
+const row = (name, value, min, max, step, out, on) => { const o = el('output', { textContent: out(value) }), i = el('input', { type: 'range', min, max, step, value }); i.oninput = () => { o.textContent = out(+i.value) }; i.onchange = () => on(+i.value); return el('label', { className: 'row' }, el('span', { textContent: name }), i, o) }
+async function mix(show3d) {
+  mode = 'mix'; const els = [...pot.keys()].map(elementOf), M = now = matterFrom(recipe()), r = reactionOf(els[0], els[1]), most = Math.max(...els.map(e => e.boils)) * 2.4
+  $('info').replaceChildren(el('h2', { textContent: M.name }), el('p', { className: 'sub', textContent: `${M.formula}. A ${M.kind}, ${M.state}.` }), el('p', { textContent: r.say }), ...els.map(e => row(e.name, pot.get(e.symbol), 0.05, 1, 0.05, v => Math.round(v * 100) + '', v => { pot.set(e.symbol, v); mix() })), row('Heat', heat, 0, Math.round(most), 10, v => v ? Math.round(v - 273) + '°' : 'cool', v => { heat = v; mix() }),
+    el('div', { className: 'acts' }, el('button', { className: 'main', textContent: 'Put it in a plant', onclick: () => plant() }), el('button', { textContent: 'Back to the table', onclick: close })), factsOf(M)); for (const b of ['prev', 'next']) $(b).hidden = true
+  $('stage').style.setProperty('--g', M.color.glow)
+  if (show3d) { $('view').hidden = false; document.body.classList.add('open'); $('info').scrollTop = 0; const fly = els.map((e, i) => { const f = face(el('div', { className: 'cell fly' }), e); f.style.setProperty('--a', i / els.length * 360 + 'deg'); $('stage').append(f); return f }); await sleep(900); fly.forEach(f => f.remove()) }
+  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); present({ family: 'elsample', seed: 1, infused: { ...M.recipe, amount: 1 } }, M.color.glow, fine)
+}
+// ---------------------------------------------------------------- in a plant
+const PLANTS = [['starbloom', 5, 'Starbloom'], ['netwood', 3, 'Net tree'], ['lungtree', 3, 'Lung tree'], ['oak', 4, 'Alien oak'], ['swellstar', 2, 'Swell star'], ['phantomquartz', 101, 'Phantom quartz'], ['dragonegg', 101, 'Dragon egg'], ['elemerald', 101, 'Garden emerald'], ['eltree', 101, 'Element tree']]
+const studio = g => '../index.html#g=' + btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+function plant() {
+  const M = mode === 'plant' ? now.M : matterFrom(mode === 'mix' ? recipe() : now.symbol), from = mode === 'plant' ? now.from : { mode, now }; mode = 'plant'; now = { M, from }; const g = infuse(plain, M, amount), first = elementOf(M.recipe.mix[0][0])
+  const pick = el('select', { onchange: () => { const p = PLANTS[pick.value]; plain = { family: p[0], seed: p[1] }; plant() } }, ...PLANTS.map(([f, , name], i) => el('option', { value: i, textContent: name, selected: f === plain.family }))); pick.setAttribute('aria-label', 'Plant')
+  $('info').replaceChildren(el('h2', { textContent: g.name.common }), el('p', { className: 'sub', textContent: `${M.name} at ${Math.round(amount * 100)}%` }), el('p', { textContent: loreOf(first).does }), row('How much', amount, 0, 1, 0.05, v => Math.round(v * 100) + '%', v => { amount = v; plant() }), el('div', { className: 'acts' }, pick, el('button', { textContent: 'Another one', onclick: () => { plain = { ...plain, seed: 1 + Math.floor(Math.random() * 999) }; plant() } })), el('div', { className: 'acts' }, el('a', { className: 'btn main', textContent: 'Open in the Studio', href: studio(g) }), el('button', { textContent: `Back to ${M.name}`, onclick: () => { mode = from.mode; if (mode === 'mix') mix(); else show(from.now) } })))
+  for (const b of ['prev', 'next']) $(b).hidden = true; present(g, M.color.glow, phone ? 0.45 : 0.7)
+}
+function close() { turn++; $('view').hidden = true; document.body.classList.remove('open'); drawPot() }
+$('close').onclick = close; $('prev').onclick = () => show(ELEMENTS[(now.number + 94) % 96]); $('next').onclick = () => show(ELEMENTS[now.number % 96]); addEventListener('keydown', e => { if ($('view').hidden || e.target.matches('input, select')) return; if (e.key === 'Escape') close(); if (mode === 'element' && e.key === 'ArrowRight') $('next').click(); if (mode === 'element' && e.key === 'ArrowLeft') $('prev').click() })
+if (!navigator.gpu && !document.createElement('canvas').getContext('webgl2')) $('table').before(el('p', { id: 'no', textContent: 'This browser has no 3D graphics (WebGPU or WebGL 2), so you can read the table but not turn the elements round.' }))
+// A link to one: #Cindar, or #Ci+Fz for a mix.
+const asked = decodeURIComponent(location.hash.slice(1)).split('+').map(elementOf).filter(Boolean); if (asked.length === 1) show(asked[0]); else if (asked.length) { asked.slice(0, 3).forEach(put); mix(true) }
+window.elementsPage = { show, mix, plant, put, close, setPlant: p => { plain = p }, setAmount: a => { amount = a }, get busy() { return !$('busy').hidden } }
+</script>
+</body>
+</html>
