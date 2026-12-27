@@ -42,7 +42,8 @@ test('bare seeds, worlds and genomes stay as they were', () => {
   for (const p of ['Ocean world', 'Lava world', 'Gas giant skies']) for (const id of IDS.slice(0, 24)) if (worldOf(PLANETS[p]).families.has(id)) assert.equal(speciesOf(worldOf(PLANETS[p]), 4, { family: id }).family, id)
 })
 
-test('plants that wear none of it are byte for byte what they were', () => {
+// The prints were taken with node 22. Another version rounds the last bit of a sine another way, so it is compared there only.
+test('plants that wear none of it are byte for byte what they were', { skip: !process.version.startsWith('v22.') }, () => {
   // Hashes of what these grew to before soft matter came (commit 129e5a9).
   const want = JSON.parse(readFileSync(new URL('./goo-before.json', import.meta.url), 'utf8'))
   for (const [k, was] of Object.entries(want)) {
