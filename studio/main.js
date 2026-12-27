@@ -20,6 +20,7 @@ const past = [], ahead = [], visited = [], onward = [],
   // How finely a plant is built. Far is the coarse copy a field draws far away: below Field, grow() alone hardly gets simpler.
   DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
+let effects = (() => { try { return !!localStorage.getItem('astrobotany.effects') } catch { return false } })() // what plants let go, off until asked for
 let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
@@ -424,6 +425,7 @@ function tools() {
     paused && button('Step', () => { stage.clock.t += 0.1 }),
     single && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }),
     single && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+    single && button('Effects', () => { effects = !effects; try { localStorage.setItem('astrobotany.effects', effects ? '1' : '') } catch {} stage.effects(effects); tools() }, { 'aria-pressed': String(effects), title: 'What the plant lets go: spores, pollen, seeds, embers, bubbles. Touch it to set it off' }),
     single && button('Bones', () => { showBones = !showBones; refreshOverlay(); tools() }, { 'aria-pressed': String(showBones), title: 'Preview skeletal rig bones' }),
     single && button('Colliders', () => { showColliders = !showColliders; refreshOverlay(); tools() }, { 'aria-pressed': String(showColliders), title: 'Preview trunk & branch collision capsules' }),
     single && button('Cinema', () => { cinemaOn = !cinemaOn; stage.setCinema({ enabled: cinemaOn, preset: cinemaPreset }); syncSpecHud(); tools() }, { 'aria-pressed': String(cinemaOn), title: 'Cinematic depth of field & polygonal bokeh (three-cinematic-dof)' }),
@@ -657,7 +659,7 @@ addEventListener('keydown', e => {
 })
 
 try {
-  stage = await createStage($('view')); stage.scene.add(parentGroup)
+  stage = await createStage($('view')); stage.scene.add(parentGroup); if (effects) stage.effects(true)
   stage.onGlow((v, on) => { if (glowInput && +glowInput.value !== v) glowInput.value = v; if (on !== lights) { lights = on; rememberLights(lights); syncLights() } })
   if (!lights) stage.setLights(false, false)
   stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene)
