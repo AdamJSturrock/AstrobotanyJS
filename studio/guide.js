@@ -78,14 +78,14 @@ export function build(host, api) {
     wide.replaceChildren(...(world ? [el('span', { textContent: `Only what lives on ${world.title}. ` }), button('Show all', () => api.setWorld(null), { className: 'small' })] : [])); wide.hidden = !world
     let out
     if (q.length) out = hits.length ? [grid(hits.map(f => [closeness(f, q), f]).sort((a, b) => a[0] - b[0] || byName(a[1], b[1])).map(x => x[1]).slice(0, 120))] : []
-    else if (state.sort === 'habitat') {
+    else if (state.sort === 'habitat' && !active) {
       const groups = [...Object.entries(HABITATS), ['other', 'Elsewhere']], known = new Set(Object.keys(HABITATS)), of = (h, fs) => fs.filter(f => h === 'other' ? !known.has(f.habitat) : f.habitat === h)
       out = groups.map(([h, title]) => [h, title, of(h, hits).sort(byName)]).filter(g => g[2].length).map(([h, title, fs]) => {
         const all = of(h, pool).length, open = !shut().has(h), id = `group-${h}`, b = button('', () => { open ? shut().add(h) : shut().delete(h); remember(); draw(); list.querySelector(`[data-group="${h}"]`)?.focus() }, { 'aria-expanded': String(open), 'aria-controls': id, 'data-group': h })
         b.append(icon('down'), el('span', { textContent: title }), el('i', { textContent: fs.length === all ? all : `${fs.length} of ${all}` }))
         return el('section', { className: 'group' }, el('h3', {}, b), open ? grid(fs, { id }) : el('div', { id, hidden: true }))
       })
-    } else { const fs = state.sort === 'az' ? [...hits].sort(byName) : [...hits].reverse(); out = []; for (let i = 0; i < fs.length; i += 60) out.push(grid(fs.slice(i, i + 60))) }
+    } else { const fs = state.sort === 'new' ? [...hits].reverse() : [...hits].sort(byName); out = []; for (let i = 0; i < fs.length; i += 60) out.push(grid(fs.slice(i, i + 60))) }
     list.replaceChildren(...(out.length ? out : [el('p', { className: 'hint', textContent: q.length ? `No family goes by “${find.value.trim()}”.` : 'No family matches that. Try fewer filters.' }), q.length ? el('button', { type: 'button', className: 'action', onclick: () => api.describe(find.value.trim()) }, icon('spark'), el('span', {}, el('b', { textContent: `Grow “${find.value.trim()}”` }), el('small', { textContent: 'Read as a description' }))) : ''].filter(Boolean)))
     for (const g of list.querySelectorAll('.families')) late.observe(g)
     things.replaceChildren(); if (q.length) also(find.value)

@@ -23,7 +23,7 @@ export function toggle(label, about, on, set) {
 }
 /** Big picture tiles. items: { id, title, about, pic (a name in studio/thumbs), swatch (css background) }. */
 export function choices(label, items, now, set, { wide = false } = {}) {
-  return el('div', { className: wide ? 'tiles wide' : 'tiles', role: 'group', 'aria-label': label }, ...items.map(o => {
+  return el('div', { className: wide ? `tiles wide ${wide === 'three' ? wide : ''}` : 'tiles', role: 'group', 'aria-label': label }, ...items.map(o => {
     const b = button('', () => set(o.id), { title: o.about ?? o.title, 'aria-pressed': String(o.id === now), 'data-choice': o.id })
     const pic = o.pic ? tile(o.pic, o.title, { width: 96, height: 104 }) : el('span', { className: 'pic swatch', 'aria-hidden': 'true' }); if (o.swatch) pic.style.background = o.swatch
     b.append(pic, el('span', { className: 'cap' }, el('b', { textContent: o.title }), wide && o.about ? el('small', { textContent: o.about }) : null)); return b

@@ -14,7 +14,7 @@ export function planet(host, api) {
 const SKY = { Studio: 'Soft daylight', Night: 'Dark, so it glows', Reef: 'Under water', Dusk: 'A low red sun', Abyssal: 'Deep sea', Microscope: 'A dish in the dark' }
 export function sky(host, api) {
   const w = api.world(), sw = s => `radial-gradient(circle at 34% 30%, ${s.sun[0]} 0 9%, transparent 10%), radial-gradient(120% 60% at 50% 118%, ${s.ground} 60%, transparent 62%), linear-gradient(${s.low}, ${s.sky})`
-  host.replaceChildren(choices('Sky', [...(w ? [{ id: 'World', title: w.title, about: 'Its own sky', swatch: land(w) }] : []), ...Object.entries(SCENES).map(([id, s]) => ({ id, title: id, about: SKY[id], swatch: sw(s) }))], api.scene(), api.setScene, { wide: true }), toggle('Plant lights', 'Everything plants light by themselves', api.lights(), v => api.setLights(v)))
+  host.replaceChildren(choices('Sky', [...(w ? [{ id: 'World', title: w.title, about: 'Its own sky', swatch: land(w) }] : []), ...Object.entries(SCENES).map(([id, s]) => ({ id, title: id, about: SKY[id], swatch: sw(s) }))], api.scene(), api.setScene, { wide: 'three' }), toggle('Plant lights', 'Everything plants light by themselves', api.lights(), v => api.setLights(v)))
 }
 export function wind(host, api) {
   const { stage } = api, paused = stage.clock.rate === 0
