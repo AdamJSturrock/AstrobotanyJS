@@ -7,7 +7,7 @@ import { FIELD_VIEWS } from '../field.js'
 const land = w => `radial-gradient(120% 60% at 50% 118%, ${w.ground} 62%, transparent 64%), linear-gradient(${w.low}, ${w.sky})`
 /** Planets in groups, with what each is and why its plants look as they do (studio/world-picker.js). */
 export function planet(host, api) {
-  const p = worldPicker(api); list = p.node.querySelector('details'); host.replaceChildren(p.node); list.open = true
+  const p = worldPicker(api), list = p.node.querySelector('details'); host.replaceChildren(p.node); list.open = true
   list.addEventListener('toggle', () => { list.open = true }); return p.draw // it has the whole panel, so it never folds
 }
 const SKY = { Studio: 'Soft daylight', Night: 'Dark, so it glows', Reef: 'Under water', Dusk: 'A low red sun', Abyssal: 'Deep sea', Microscope: 'A dish in the dark' }
