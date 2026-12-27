@@ -96,6 +96,8 @@ hook('harvest', {
 })
 hook('impostor', { files: (d, o) => pictureFiles(d, o) })
 
+hook('litter', { files: async (d, { stem, png: _, size = 1024, ...o }) => { const L = await import('../leaf/litter.js'), maps = L.bakeLitter(d, { size, ...o }); return maps ? L.litterPNGs(maps, `${stem}_litter`) : [] } }) // fetched when asked for
+
 hook('saw', { data: (d, place) => ({ height: num(d.saw.height), keep: d.saw.keep, cuts: d.saw.cuts.map(c => ({ side: c.side, ...place(c.centre), normal: vec(c.normal), radius: num(c.radius) })), bodies: (d.saw.bodies ?? []).map(b => ({ falls: vec(b.fall), centre: vec(b.centre), matrix: vec(b.matrix) })) }) })
 
 hook('element', {

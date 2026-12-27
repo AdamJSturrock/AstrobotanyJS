@@ -3,7 +3,7 @@
 //   const litter = createLitter(genome | 'ash-oak' | [...], { size: 40, age: 0.5 }); scene.add(litter); litter.update(camera) once a frame
 // Call await loadLeaves() first when you name leaves of the library or give a genome with `leaf`.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraViewMatrix, Fn, mix, mx_noise_float, normalGeometry, normalLocal, normalMap, normalWorldGeometry, positionGeometry, positionWorld, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, Fn, mix, mx_noise_float, normalGeometry, normalLocal, normalMap, normalWorldGeometry, positionGeometry, positionView, positionWorld, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { bakeLeaves } from '../leaf/draw.js'
 import { bakeLitter, leafLitter, leafMesh } from '../leaf/litter.js'
 import { leafPrint, lookOf } from '../leaf/leaf.js'
@@ -26,8 +26,11 @@ export function litterMaterial(maps, { relief = 1 } = {}) {
   // Two layings of the same picture, one turned by about a radian; the higher one wins where they meet, so leaves never fade through each other.
   const c = Math.cos(1.13), s = Math.sin(1.13), q = vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c))).add(0.37), a = texture(orm, p), b = texture(orm, q), where = mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 0.8), 3)).mul(1.6), k = smoothstep(-0.12, 0.12, where.add(b.z.sub(a.z).mul(1.4))), pick = t => mix(texture(t, p), texture(t, q), k)
   const na = texture(normal, p).xy.mul(2).sub(1), nb0 = texture(normal, q).xy.mul(2).sub(1), nb = vec2(nb0.x.mul(c).add(nb0.y.mul(s)), nb0.y.mul(c).sub(nb0.x.mul(s))), nn = mix(na, nb, k).mul(relief), o = mix(a, b, k)
-  m.colorNode = vec4(pick(colour).xyz, 1); m.roughnessNode = o.y; m.aoNode = o.x; m.emissiveNode = pick(glow).xyz.mul(1.4)
-  m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(nn.x, 0, nn.y.negate())), 0)).xyz.normalize(); m.userData.litter = { maps, dispose() { for (const t of [colour, normal, glow, orm]) t.dispose() } }; return m
+  // Far off a tile is a few pixels wide and would show as an even speckle: there the ground is its mean colour, in slow drifts of light and dark.
+  const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }, mean = map => { const c = [0, 0, 0]; let w = 0; for (let i = 0; i < map.length; i += 4 * 7, w++) for (let k = 0; k < 3; k++) c[k] += lin(map[i + k]); return vec3(...c.map(x => x / w)) }
+  const away = smoothstep(maps.metres * 5, maps.metres * 34, positionView.length()).mul(0.85), slow = mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 2.6), 7)).mul(0.42).add(mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 0.6), 11)).mul(0.3)).add(1)
+  m.colorNode = vec4(mix(pick(colour).xyz, mean(maps.colour).mul(slow), away), 1); m.roughnessNode = mix(o.y, 0.9, away); m.aoNode = o.x; m.emissiveNode = mix(pick(glow).xyz, mean(maps.glow), away).mul(1.4).mul(world.glow).mul(world.light)
+  m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(nn.x, 0, nn.y.negate()).mul(away.oneMinus())), 0)).xyz.normalize(); m.userData.litter = { maps, dispose() { for (const t of [colour, normal, glow, orm]) t.dispose() } }; return m
 }
 
 // A graphics card is only sure to read 16 vertex attributes, and a plant's own mesh with a matrix for each copy goes past that. A leaf on the
