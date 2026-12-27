@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu'
 import { pose, rootless } from '../motion.js'
 import { createField, facts, toGeometry } from './plant.js'
 import { plantMaterial } from './material.js'
+import { fourthIn } from '../dim/warp.js'
 
 /** The farthest any point of a plant moves from rest, in its own frame: some of its points, watched over `seconds`, and a third again. */
 export function swingOf(d, { seconds = 40, looks = 32, points = 1500 } = {}) {
@@ -16,7 +17,7 @@ export function swingOf(d, { seconds = 40, looks = 32, points = 1500 } = {}) {
 }
 
 /** Whether a plant can go through meshlets: it stays where it is planted, and has no lens and no fourth dimension. */
-export const suits = d => !rootless(d.genome.genes) && !d.lenses?.length && !d.genome.genes.hyper && !(d.genome.genes.fall > 0)
+export const suits = d => !rootless(d.genome.genes) && !d.lenses?.length && !d.genome.genes.hyper && !fourthIn(d) && !(d.genome.genes.fall > 0)
 
 /** The pipeline takes only surfaces seen from the front. So thin tissue, seen from both, gets a second set of points facing the other way. */
 export function frontOnly(d) {

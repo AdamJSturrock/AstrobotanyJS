@@ -22,7 +22,7 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js', 'src/leaf/call.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 
@@ -137,7 +137,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const dir = `grow-${hash.digest('hex').slice(0, 10)}`
 
   /** For a page or a worker entry: plants grow in core.js, and what the page reads of the plant code is names and numbers. */
-  const ACTS = new Set(['src/index.js', 'src/genome.js', 'src/engines/index.js', 'src/families/index.js', 'src/families/registry.js', 'src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js'])
+  const ACTS = new Set(['src/index.js', 'src/genome.js', 'src/engines/index.js', 'src/families/index.js', 'src/families/registry.js', 'src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js', 'src/holo/carry.js'])
   const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js', 'src/parts/harvest-table.js']) // they add how a random plant draws its dials, and what the lens needs
   const shell = f => Object.entries(modules[f]).map(([n, v]) => {
     const stub = `() => { throw new Error(${js(`${n} of ${f} is only in the worker`)}) }`
@@ -172,7 +172,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
     // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
     b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: a.path[0] === '/' ? a.path : join(a.resolveDir, a.path), sideEffects: false }))
-    b.onLoad({ filter: /[\\/](studio|grove|src[\\/]three)[\\/][\w-]+\.js$/ }, async a => ({ contents: await direct(await readFile(a.path, 'utf8'), a.path), loader: 'js' }))
+    b.onLoad({ filter: /[\\/](studio|studio[\\/]panels|grove|src[\\/]three)[\\/][\w-]+\.js$/ }, async a => ({ contents: await direct(await readFile(a.path, 'utf8'), a.path), loader: 'js' }))
     // And so for the rest of src/: all but a few files only set up what is their own, so a page (and each piece it asks for later) carries
     // what it calls and no more, though it imports src/index.js. ACTS are the few that change something elsewhere when they are read.
     b.onResolve({ filter: /^(\.\.?)?\/.*\.js$/ }, a => { const f = at(a.path[0] === '/' ? a.path : join(a.resolveDir, a.path)); return a.kind === 'dynamic-import' || !f.startsWith('src/') || f.startsWith('src/three/') || ACTS.has(f) ? undefined : { path: abs(f), sideEffects: false } })

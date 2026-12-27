@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Contact sheets of the hologram looks: tools/holo-shots.sh. ?f=family,.. or pair=family:seed:look,.. (c after the seed: cut open)  looks=a,b  cols w h (of a tile)  d detail  day=1  far=2  t seconds  shown=0..1  color=rrggbb -->
+<meta charset="utf-8"><style>body{margin:0;background:#000;color:#ddd;font:11px sans-serif}</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { createPlant, createField, sliceFruit, clock, world } from '../src/three/index.js'
+import { setHologram, HOLO_LOOKS, hologram } from '../src/three/holo.js'
+const q=new URLSearchParams(location.search), W=+(q.get('w')??200), H=+(q.get('h')??270), cols=+(q.get('cols')??8), _=0; let looks=(q.get('looks')??HOLO_LOOKS.map(l=>l.id).join()).split(','), fams=(q.get('f')??'starbloom').split(','); const day=q.get('day')==='1', far=+(q.get('far')??1), t=+(q.get('t')??3.3), shown=+(q.get('shown')??1)
+window.errs=[]; addEventListener('error',e=>errs.push(e.message)); addEventListener('unhandledrejection',e=>errs.push(String(e.reason?.stack??e.reason))); const ce=console.error, cw=console.warn; console.error=(...a)=>{errs.push(a.map(String).join(' ').slice(0,1500));ce(...a)}; console.warn=(...a)=>{errs.push('W '+a.map(String).join(' ').slice(0,300))}
+const R=new THREE.WebGPURenderer({antialias:true}); await R.init(); R.setPixelRatio(1); R.setSize(W,H); R.toneMapping=THREE.ACESFilmicToneMapping
+const S=new THREE.Scene(), cam=new THREE.PerspectiveCamera(28,W/H,.01,200); S.background=new THREE.Color(day?'#a9bfcf':'#070910')
+const sun=new THREE.DirectionalLight('#fff',day?3:1); sun.position.set(-3,6,4); S.add(sun,new THREE.HemisphereLight('#cde','#543',day?1.5:.4))
+const fl=new THREE.Mesh(new THREE.CircleGeometry(1,64).rotateX(-Math.PI/2),new THREE.MeshStandardNodeMaterial({color:day?'#8b8577':'#12141b',roughness:.9})); S.add(fl)
+hologram.day.value=day?1:0; clock.rate=0; clock.t=t; world.glow.value=day?1:2
+const pl=new THREE.RenderPipeline(R), v=pass(S,cam,{samples:4}); v.setMRT(mrt({output,emissive}).setBlendMode('emissive',new THREE.BlendMode(THREE.MaterialBlending))); pl.outputNode=v.getTextureNode('output').add(bloom(v.getTextureNode('emissive'),day?.2:.4,.6,.35))
+const pair0=q.get('pair')?.split(',').length, o=document.createElement('canvas'), n=looks.length*fams.length; o.width=W*cols; o.height=(H+14)*Math.ceil((pair0??n)/cols); const x=o.getContext('2d'); x.fillStyle='#06070d'; x.fillRect(0,0,o.width,o.height); x.fillStyle='#ddd'; x.font='11px sans-serif'; document.body.append(o); let i=0; window.times={}
+const pair=q.get('pair')?.split(','); for (const F of pair??fams) { const [f,sd,lk]=F.split(':'); if(pair) looks=[lk]; const cut=sd?.endsWith('c'), G={family:f,seed:parseInt(sd??q.get('seed')??3)}, m=createPlant(cut?sliceFruit(G,{cuts:[[.5,0,.85,0]],detail:.4}):G,cut?undefined:{detail:+(q.get('d')??.4)}); m.rotation.y=+(q.get('ry')??0); S.add(m); const b=m.geometry.boundingBox, s=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3()), r=Math.max(s.y*.6,Math.hypot(s.x,s.z)*.5*H/W)*1.12*far; fl.scale.setScalar(r*12); fl.position.y=Math.min(0,b.min.y)-r*.004; cam.position.copy(c).add(new THREE.Vector3(+(q.get('sx')??.4),.16,1).normalize().multiplyScalar(r*(+(q.get('z')??1))/Math.tan(14*Math.PI/180))); cam.near=r/50; cam.far=r*60; cam.updateProjectionMatrix(); if(q.get('ty')) c.y+=s.y*+q.get('ty'); cam.lookAt(c)
+ for (const l of looks) { const t0=performance.now(); try { setHologram(m,l==='none'?null:l,{color:q.get('color')?'#'+q.get('color'):undefined}); if(shown<1){const h=m.userData.holo;h.turn={at:clock.t-shown,seconds:1,from:0,to:1};clock.t+=1e-4} const t1=performance.now(); for(let k=0;k<2;k++) pl.render(); x.drawImage(R.domElement,W*(i%cols),(H+14)*Math.floor(i/cols)+14); times[l]=[Math.round(t1-t0),Math.round(performance.now()-t1)] } catch(e){errs.push(l+' '+e.stack)} x.fillText(pair?HOLO_LOOKS.find(k=>k.id===l).name:l+' '+f,W*(i%cols)+4,(H+14)*Math.floor(i/cols)+11); i++; await new Promise(r=>setTimeout(r)) } setHologram(m,null); S.remove(m) }
+document.title='done'
+</script>
