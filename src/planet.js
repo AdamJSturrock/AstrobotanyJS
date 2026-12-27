@@ -184,8 +184,6 @@ export function speciesOf(planet, seed, partial = {}) {
   // Each species takes about its world's share of every matter, some more, some less, and a few none at all.
   const mr = new Rng(`matter:${w.planet.seed}:${seed}`)
   if (!f.ownMatter) for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
-  return resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
-  for (const k of MATTER) { const lv = (w.matter?.[k] ?? 0) * (f.water ? { wet: 0, bubbly: 1.25 }[k] ?? 1 : k === 'crystal' && f.habitat === 'dryland' ? 1.25 : 1); if (lv > 0.02 && !mr.chance(0.15)) genes[k] = +clamp(Math.max(genes[k] ?? 0, lv * mr.range(0.45, 1.15))).toFixed(3) }
   const grown = resolve({ ...base, name: undefined, palette: w.palettes[r.int(0, w.palettes.length - 1)], hue: Math.round(r.range(-8, 8)), height: +(base.height * w.height).toFixed(2), genes, world: { finish: w.finish, lit: w.lit, seed: w.planet.seed, ...(w.stuff ? { matter: w.stuff } : {}) }, ...partial })
   // planet.elements (true, or how much 0..1): its plants take up the trace elements of its ground.
   return w.planet.elements ? infuseFrom(w.planet, grown, w.planet.elements === true ? undefined : w.planet.elements) : grown

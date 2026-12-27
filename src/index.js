@@ -30,6 +30,7 @@ export { createLineage, noveltyScore, oddsOf, rarityOf, TIERS, TRAITS as BREED_T
 export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChorus, scaleOf, VOICE_KINDS, voiceOf } from './voice.js'
 export * from './play/index.js'
 export { loadLeaves } from './leaf/load.js'
+export { bearingOf, bearsOf, bestCut, fruitOf, growFruit, pickedFruit, placeOf, seedFor } from './parts/harvest-link.js'
 export * from './fluids/index.js'
 export * from './magic.js'
 export { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, FORMAT_NAMES, packFeatures, readFeatures, runFeatures, wire, withFeatures } from './features.js'

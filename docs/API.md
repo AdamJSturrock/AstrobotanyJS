@@ -1381,3 +1381,48 @@ Run the pages from the repository with `npm install`, then `npm run dev`, and op
 **A knife for the screen** (`src/three/slicer.js`, no three.js inside, works with either renderer). `strokePlane(camera, [x0, y0], [x1, y1], [width, height])` turns a finger's stroke in pixels into a world plane, `planeInto(plane, { position, quaternion, scale, pivot })` brings it into the frame `sliceFruit` wants, and `splitCuts(cuts, plane)` gives the cuts of the two new pieces. `measure(points, cuts)` says how much is left of a cloud of skin points, its middle and its radius, `crosses(a, b, centre, r)` how squarely a stroke passes a circle, and `opening(side, eye)` how to turn a half so that its face looks at you.
 
 **No waiting for the knife.** `volumeOf(genome, { size: 44 })` bakes a fruit's inside into a small block of RGBA bytes with its place in metres: use it as a 3D texture and a shader can show any cut in the same frame, chambers included, until the real piece comes back from a worker (`examples/ninja/stage.js` does). `dwellerOf(genome, 'embryo', { n, detail })` is one thing out of a fruit on its own: `embryo`, `planet`, `egg`, `larva`, `sun`, `star`, `pearl`, `sac`, `fang`, `crystal` ... [examples/ninja.html](../examples/ninja.html) is a whole game made this way.
+
+## What a plant bears
+
+Every species has a way to make more of itself, always the same for it: a fruit, vegetable, nut, pod, cone, grain or seed head, or, for those that set none (mosses, ferns, fungi, corals, stones), spores, eggs, polyps, cuttings or crystals. [HARVEST.md](HARVEST.md) lists all of them. Any of it can be held, cut and opened, and is the thing that hangs on the plant.
+
+```js
+import { bearsOf, fruitOf, growFruit, seedFor, sliceFruit } from 'astrobotanyjs'
+
+bearsOf('oak')                                     // { noun: 'Nut', group: 'nut', what, inside: 'kernel', seeds: 'one', fruitless: false, spreads?, ... }: a table, nothing is grown
+const fruit = fruitOf(genome)                      // small JSON: { kind: 'fruit', plant, noun, what, inside, seeds, from }
+growFruit(fruit, { form: 'halves', detail: 0.5 })  // mesh data: 'whole', 'halves', 'crosscut', 'wedge', 'cutaway', 'slices', 'levitate'
+const half = sliceFruit(fruit, { cuts: [[0, 0, 1, 0]], detail: 0.4 })   // any piece of it, as for the larder's fruit
+half.piece.seeds                                   // [{ n, at: [x, y, z], r }]: this plant's own seeds that show in the cut
+sliceFruit({ ...fruit, taken: [0] }, { cuts })     // with seed 0 taken out: its socket stays
+sliceFruit(seedFor(genome), { cuts })              // seeds cut the same way
+```
+
+Where a plant shows its fruit, that organ is measured from its mesh (`from: 'plant'`): same outline, bumps, colours, light and size, with its calyx, stalk and spines cut by the same knife. A berry of beads or a thing that folds back under itself loses its undercuts. Else the species' own is drawn in the plant's colours (`from: 'drawn'`). Growing the plant costs what `grow()` costs, once; keep it in a worker.
+
+`genome.bearing` puts it on the plant. It is absent unless you set it, and then the plant is exactly what it always was:
+
+| `bearing` | |
+|---|---|
+| `0..1` | its own fruit, this many. A plant that shows its own already does not change |
+| `'none'` | nothing |
+| `'random'`, `'wild'` | another plant's: a likely one, or anything at all. `{ draw: 'random', n: 7 }` is the seventh throw |
+| `{ fruit, seed, amount, colours: 'own', seeds }` | `fruit`: a larder id, a family id or a genome. `seed`: one of `SEED_BODIES` or a genome. It takes the host's colours unless `colours: 'own'`. `seeds`: `'own'`, `'none'` or a number |
+
+A family chooses for itself with `defineFamily({ bears: 'pod/peas' })` or `bears: { what, inside, seeds, noun, size, hold, rind }`; otherwise its tags decide. In play, `pickedFruit(event)` is the organ a player picked, and `placeOf(fruit, piece)` the 16 numbers that put it back exactly where it hung.
+
+### The knife
+
+`createSlicer(fruit, { slice })` (three.js) is a fruit under the knife: `slice` is `sliceIn(new Worker(new URL('astrobotanyjs/src/slice-worker.js', import.meta.url), { type: 'module' }))`.
+
+```js
+const s = createSlicer(fruitOf(genome), { slice }); scene.add(s.group); await s.ready
+s.style('best', camera)                    // or 'half', 'across', 'wedge', 'slices'
+s.cutLine([x0, y0], [x1, y1], camera)      // a finger's stroke, in pixels: cuts each piece it crosses, up to `most` (8)
+s.cut([nx, ny, nz, d])                     // a plane of the whole fruit
+s.on('cut', ({ at, normal, juice, glow, pieces }) => splash())
+s.seedAt(raycaster); s.take(n)             // the seed under a finger, and out it comes
+s.reset(); s.update(dt)                    // back together; once a frame
+```
+
+Pieces come coarse first (`detail`) and are drawn again finer (`fine`) once they lie still. `drops: false` leaves the juice to you, `physics: false` the movement (`s.pieces[i].object`). `examples/slice.html` uses all of it.

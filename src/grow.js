@@ -120,6 +120,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
   // Leaves from the library in place of the plant's own (src/leaf/). A genome without `leaf` never comes here.
   let worn = null; if (genome.leaf && genome.leaf !== 'own') { if (!HOOKS.leaf) throw new Error("This genome wears a leaf from the library: await loadLeaves() first"); worn = HOOKS.leaf(ctx, m) }
+  if (genome.bearing) HOOKS.bear?.(ctx, m) // its own fruit, or one it was given (parts/harvest-link.js)
   if (genome.world?.finish) {
     const gloss = family.ownMatter && m.skinA.slice(0, m.n * 4); weather(m, genome.world.finish, genome.height)
     if (gloss) for (let j = 1; j < gloss.length; j += 4) m.skinA[j] = gloss[j] // a soft plant's gloss says which skin is wet: see src/parts/goo-matter.js
