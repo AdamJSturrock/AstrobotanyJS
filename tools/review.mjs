@@ -108,7 +108,7 @@ export function measure(id, { seeds = [1, 2, 3], size = [200, 240], detail = [0.
 /** The slower checks: loose pieces, joints that slide apart with every movement at full strength, and pieces that newly run through each other in a gust or under a hand. */
 export function deeper(id, detail = 0.4) {
   const m = grow({ family: id, seed: posterOf(id) }, { detail }), j = joins(m), t = tears(m, STATES), env = m.water ? WATER : AIR, rest = crossings(m, m.position), fresh = P => { const now = crossings(m, P); let n = 0; for (const k of now.hit) if (!rest.hit.has(k)) n++; return r3(n / max(1, now.looked)) }
-  return { loose: j.floating.length, looseShare: r3(j.floatShare), slip: r3(max(t.worst, t.roots.worst)), slipIn: Object.entries(t.by).sort((a, b) => b[1] - a[1])[0]?.[0], through: r3(rest.hit.size / max(1, rest.looked)), gust: fresh(pose(m, { time: 2.3, env: { ...env, strength: 2.5 } })), hand: fresh(pose(m, { time: IDLE[2], touch: handOn(m) })) }
+  return { loose: j.floating, looseShare: r3(j.floatShare), slip: r3(max(t.worst, t.roots.worst)), slipIn: Object.entries(t.by).sort((a, b) => b[1] - a[1])[0]?.[0], through: r3(rest.hit.size / max(1, rest.looked)), gust: fresh(pose(m, { time: 2.3, env: { ...env, strength: 2.5 } })), hand: fresh(pose(m, { time: IDLE[2], touch: handOn(m) })) }
 }
 
 // ---- Drawing words: a 5x7 font, five bytes a letter, one per column.
