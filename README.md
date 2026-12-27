@@ -23,6 +23,10 @@ These run in your browser, on a computer or a phone:
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/world/"><img src="docs/media/tile-world.jpg" width="49%" alt="An alien world: mushroom-shaped rocks and pink trees round a lake under a golden sky"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/holo/"><img src="docs/media/tile-holo.jpg" width="49%" alt="Holograms of a flower, a cut fruit and a shower of embers"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/elements/"><img src="docs/media/tile-elements.jpg" width="49%" alt="The alien periodic table: rows of glowing invented elements"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/ground/"><img src="docs/media/tile-ground.jpg" width="49%" alt="Alien ground of red moss and rock, with trees whose roots carry light"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/dimensions/"><img src="docs/media/tile-dimensions.jpg" width="49%" alt="Plants born with four or more dimensions"></a>
+<a href="docs/SURFACES.md"><img src="docs/media/tile-surfaces.jpg" width="49%" alt="Plants wearing cracked, scaled and pitted skins with real relief"></a>
 </p>
 
 ## Use it
