@@ -6,7 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
 import { cargo, shaped } from '../pipeline/carry.js'
-import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, kitManifest, unwrapUVs, weightsOf } from '../pipeline/index.js'
+import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, kitColliders, kitManifest, unwrapUVs, weightsOf } from '../pipeline/index.js'
 import { asked, withFeatures } from '../features.js'
 
 // Node has Blob but no FileReader or requestAnimationFrame, which Three's exporters use.
@@ -727,7 +727,7 @@ export async function exportEngineKit(plant, options = {}) {
     { name: 'genome.json', data: JSON.stringify(d.genome, null, 2) },
   ]
   if (colliders) {
-    entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
+    entries.push({ name: 'colliders.json', data: JSON.stringify(kitColliders(d, rigData), null, 2) })
   }
   let levels = null
   if (lods) {

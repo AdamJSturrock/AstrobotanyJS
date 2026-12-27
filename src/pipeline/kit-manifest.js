@@ -1,6 +1,8 @@
 // kit.json: the one page of facts the Godot, Unity, Unreal and Blender plugins read. docs/ENGINES.md describes every field.
 // Adding a field keeps the version; changing what a field means raises it, and the plugins refuse a version they do not know.
 import { CALM } from '../motion.js'
+import { buildColliders } from './colliders.js'
+import { capsulesOf } from './forest-colliders.js'
 
 export const KIT_FORMAT = 'astrobotany-kit', KIT_VERSION = 1
 const num = x => Number.isFinite(x) ? +x.toFixed(5) : 0, vec = v => Array.from(v ?? [0, 0, 0], num)
@@ -25,6 +27,13 @@ export function kitManifest(d, { stem = 'plant', levels = null, files = [], rig 
     glow: Object.fromEntries(RHYTHM.map(k => [k, num(who[k])])),
     materials: { thin: ['tissue'], glass: ['glass'], cards: ['cards'], alphaCutoff: cut },
   }
+}
+
+/** The capsules of a kit. Families that record no limbs would come out as one body as wide as their crown: their limbs are found in the surface. */
+export function kitColliders(d, rig = null) {
+  const list = buildColliders(d, { rig }); if (rig || !list[0].name.includes('Body')) return list
+  const found = capsulesOf(d); if (found[0]?.part === 'body') return list
+  return found.map(({ start, end, radius, part }, i) => { const v = [0, 1, 2].map(k => end[k] - start[k]), l = Math.hypot(...v) || 1e-5; return { name: `UCX_${part === 'limb' ? 'Branch' : 'Trunk'}_${i + 1}`, start, end, center: [0, 1, 2].map(k => (start[k] + end[k]) / 2), radius, height: num(l + radius * 2), axis: v.map(x => num(x / l)), boneIndex: -1 } })
 }
 
 /** whatIsWrong(kit, files) -> a list of plain sentences, empty when the kit is sound. files: the names in the zip. */
