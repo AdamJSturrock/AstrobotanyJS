@@ -70,6 +70,10 @@ createPlant({ family: 'stormstone', seed: 101 })
 
 Some shapes are adapted from ProcThreeTree (MIT). No world grows them by itself yet: ask for one by name.
 
+<p align="center"><img src="media/stones-variety.jpg" alt="Twelve kinds of stone, eight seeds of each, every one a different shape, colour and material"></p>
+
+Each of the 37 kinds grows in seven or eight habits: one great blade, a fan, a ball, a curtain, a wreck. `form` picks one: `grow({ family: 'swordspar', form: 'ball' })`. The seed also draws the crystal, from clear to smoky, metal or opal, and the rock it stands on.
+
 ## Magic plants
 
 <p align="center"><img src="media/magic.jpg" alt="Magic plants: a tree with a doorway to another world, a book tree, a potion vine, a staircase vine and more"></p>
