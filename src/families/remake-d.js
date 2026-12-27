@@ -5,7 +5,7 @@ import * as A from '../parts/remake-d-1.js'
 import * as B from '../parts/remake-d-2.js'
 import * as C from '../parts/remake-d-3.js'
 
-const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], ...over.genes } }) // berries, thorns and plates of the common kind stay off: each has its own
+const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], ...over.genes } }) // what is stuck on any plant at random stays off: each has its own
 
 remake('coscometbloom', { poster: 101, build: A.coscometbloom, genes: { tipSize: [0.9, 1.2], run: [0.6, 1], signal: [0.35, 0.8], train: [1.2, 2.6], spark: [0.2, 0.6], ring: [0, 0.3], sharp: [0.2, 0.6], beat: [0, 0], breath: [0.05, 0.2], restless: [0.7, 1.3], shy: [0.2, 0.8] } })
 remake('phylightning', { poster: 101, build: A.phylightning, genes: { spread: [0, 1, 0.5, 'Thickness of the bolt', 'shape'], run: [0.5, 0.9], signal: [0.8, 1.5], train: [1.5, 3.5], sharp: [0.5, 0.9], spark: [0.5, 1], ring: [0, 0.2], throb: [0.05, 0.2], beat: [0, 0], breath: [0, 0.1], restless: [0.8, 1.6], shy: [0.1, 0.65] } })
