@@ -70,12 +70,12 @@ export function build(host, api) {
     const q = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), pool = [...FAMILIES.values()].filter(f => !world || world.families.has(f.id))
     const pass = (f, skip) => Object.entries(state.on).every(([k, s]) => k === skip || !s.size || [...s].some(v => has(f, k, v))) && q.every(t => tags(f).text.includes(t))
     const hits = pool.filter(f => pass(f)), active = Object.values(state.on).reduce((n, s) => n + s.size, 0), at = quick.scrollLeft
-    quick.replaceChildren(more, ...FACETS.kind[1].map(([v, label]) => chip('kind', v, label))); quick.scrollLeft = at; quick.hidden = !!q.length && !active
+    quick.replaceChildren(more, ...[...FACETS.kind[1]].sort((a, b) => state.on.kind.has(b[0]) - state.on.kind.has(a[0])).map(([v, label]) => chip('kind', v, label))); quick.scrollLeft = at; quick.hidden = !!q.length && !active
     more.setAttribute('aria-expanded', String(state.filters)); more.querySelector('.badge').textContent = active || ''
     // Each chip counts what it would show alongside the others, so a dead end reads 0 before you press it.
     facets.hidden = !state.filters; if (state.filters) facets.replaceChildren(el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Order' }), sort), ...Object.entries(FACETS).map(([k, [title, opts]]) => el('fieldset', {}, el('legend', { textContent: title }), el('div', { className: 'chips' }, ...opts.map(([v, label]) => chip(k, v, label, pool.filter(f => pass(f, k) && has(f, k, v)).length))))))
     count.textContent = q.length || active ? `${hits.length} of ${pool.length} families` : `${pool.length} families`; clear.hidden = !active && !q.length; clear.parentElement.hidden = clear.hidden && state.sort === 'habitat' // the groups carry their own counts
-    wide.replaceChildren(...(world ? [el('span', { textContent: `Only what lives on ${world.title}. ` }), button('Show all', () => api.setWorld(null), { className: 'small' })] : [])); wide.hidden = !world
+    wide.replaceChildren(...(world ? [el('span', { textContent: `Only what lives on ${world.title}. ` }), button('Show all', () => api.setWorld(null), { className: 'small' })] : [])); wide.hidden = !world || active > 0
     let out
     if (q.length) out = hits.length ? [grid(hits.map(f => [closeness(f, q), f]).sort((a, b) => a[0] - b[0] || byName(a[1], b[1])).map(x => x[1]).slice(0, 120))] : []
     else if (state.sort === 'habitat' && !active) {

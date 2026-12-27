@@ -149,7 +149,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     })
     b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
     // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
-    b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
+    b.onResolve({ filter: /[\\/](earth|fx|seeds|planets|ground|elements)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))
     // The tags of every family, as plain data: the file itself collects them from the files that build the plants.

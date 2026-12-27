@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { evolve, FAMILIES, grammarPlant, PLANETS, randomPlanet, resolve, SLOTS, speciesFromName, speciesOf, splice, vary, worldOf } from '../src/index.js'
 import { createPlant, setAge } from '../src/three/plant.js'
-import { createRigOverlay } from '../src/three/rig.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, icon, iconButton, put, say, seed, tile } from './dom.js'
@@ -14,9 +13,6 @@ import { PANELS } from './registry.js'
 import { keep, pins } from './pins.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
-import { exportLink, openExportDialog, setExportFeatures } from './export-ui.js'
-import { readFeatures } from '../src/features.js'
-import { fruitUi } from './fruit.js'
 import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
@@ -25,6 +21,8 @@ const past = [], ahead = [], visited = [], onward = [],
   DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let effects = (() => { try { return !!localStorage.getItem('astrobotany.effects') } catch { return false } })() // what plants let go, off until asked for
+let exporter = null // the export dialog, fetched when it is opened or a link sets its switches
+const exports = () => import('./export-ui.js').then(m => exporter = m)
 let fruits = null // the Plant / Fruit / Seed switch (studio/fruit.js)
 let G = null, D = null, W = null, stage, wall, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), settled = null, base = null, said = ''
@@ -336,12 +334,12 @@ const save = (href, ext, stem) => {
   if (href.startsWith('blob')) setTimeout(() => URL.revokeObjectURL(href), 5000)
 }
 function refreshOverlay() {
-  if (!stage) return
-  if ((showBones || showColliders) && D) stage.setOverlay(createRigOverlay(D, { showBones, showColliders }))
-  else stage.setOverlay(null)
+  if (!stage) return; const d = D, bones = showBones, colliders = showColliders; stage.setOverlay(null)
+  if ((bones || colliders) && d) import('../src/three/rig.js').then(({ createRigOverlay }) => { if (d === D && bones === showBones && colliders === showColliders) stage.setOverlay(createRigOverlay(d, { showBones, showColliders })) }, () => say('The bones did not load. Try again.'))
 }
-function openExport() {
+async function openExport() {
   if (!G) return
+  let openExportDialog; try { ({ openExportDialog } = await exports()) } catch { return say('The export panel did not load. Check the connection and try again.', 5000) }
   openExportDialog({
     genome: G,
     meshData: D,
@@ -362,7 +360,7 @@ function shareUrl() {
     if (scene !== 'Studio' && scene !== 'World') p.set('scene', scene)
     return `${location.origin}${location.pathname}#${p}`
   }
-  const x = exportLink(); return x ? `${location.href}&features=${x}` : location.href // what the export panel was set to goes with it
+  const x = exporter?.exportLink(); return x ? `${location.href}&features=${x}` : location.href // what the export panel was set to goes with it
 }
 const copyLink = () => copy(shareUrl(), 'Link copied')
 const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}${Object.keys(work).length ? ', ' + JSON.stringify(work) : ''}))`, 'Code copied')
@@ -464,9 +462,8 @@ try {
   let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => stage.refit()) })
   for (const id of ['south', 'north']) ro.observe($(id))
   document.addEventListener('visibilitychange', () => pace.settle())
-  fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } })
   stage.onFrame((fps, dt) => {
-    fruits.step()
+    fruits?.step()
     if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; deck.refresh() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; deck.refresh() } }
@@ -474,13 +471,15 @@ try {
   addEventListener('resize', () => deck.relay())
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') }
   // A link can be newer than this copy of the site: say so and grow something it does have.
-  if (start.family && !isHybrid(start) && !FAMILIES.has(start.family)) { say(`This site does not have “${start.family}” yet, so here is another plant`); start = { family: 'skerry', seed: 303 } } if (h.get('scene') in SCENES) setScene(h.get('scene')); if (h.has('features')) setExportFeatures(readFeatures(h.get('features')))
+  if (start.family && !isHybrid(start) && !FAMILIES.has(start.family)) { say(`This site does not have “${start.family}” yet, so here is another plant`); start = { family: 'skerry', seed: 303 } } if (h.get('scene') in SCENES) setScene(h.get('scene')); if (h.has('features')) Promise.all([exports(), import('../src/features.js')]).then(([m, f]) => m.setExportFeatures(f.readFeatures(h.get('features')))).catch(() => {})
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W) } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) }
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar(); await plant(start) }
   else await plant(start)
   window.studio = { stage, wall, plant, setMode, deck, api, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
+  // The fruit, the seed and the knife come once the first plant stands: they are half as much code again as the page.
+  import('./fruit.js').then(({ fruitUi }) => { fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } }); fruits.draw() }).catch(e => console.error(e))
   if (!memory.get('welcome') && !document.hidden) setTimeout(() => api.welcome(), 900)
 } catch (e) {
   console.error(e); document.body.classList.add('broken'); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
