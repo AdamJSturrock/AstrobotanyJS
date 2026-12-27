@@ -60,6 +60,7 @@ const PROBES = {
   relief: { glb: o => o.json.materials.every(m => m.normalTexture) && 'full', fbx: o => /"NormalMap"/.test(text(o.main)) && 'full', obj: o => /map_Bump/.test(mtl(o)) && 'full' },
   wind: { glb: (o, off) => (clip(o, 'Loop') ?? clip(o, 'Wind')) && !off.clips.length && 'full', fbx: moves('Wind').fbx },
   bones: { glb: o => o.json.skins?.length === 1 && 'full', fbx: o => o.scene.getObjectByProperty('isSkinnedMesh', true)?.skeleton.bones.length > 1 && 'full' },
+  fourth: Object.fromEntries(FORMATS.map(k => [k, (o, off) => (o.scene ? o.scene !== off.scene : o.bytes.length > 0) && 'baked'])),
   grow: moves('Grow'), open: moves('Open'), touch: moves('Touch'),
   colliders: Object.fromEntries(FORMATS.map(k => [k, o => { const list = o.files.has('colliders.json') ? JSON.parse(text(o.files.get('colliders.json'))) : o.json?.nodes.find(n => n.extras?.colliders)?.extras.colliders ?? o.data?.colliders; return list?.length && list.every(c => c.radius > 0 && c.axis.length === 3) && 'data' }])),
   lods: { lods: o => { const L = JSON.parse(text(o.files.get('lods.json'))).levels; return L.length > 1 && L.every(l => jsonOf(o.files.get(l.file)).meshes.length) && 'full' }, kit: o => { const L = JSON.parse(text(o.files.get('lods.json') ?? new TextEncoder().encode('{"levels":[]}'))).levels; return L.length === 3 && L[0].triangles > L[2].triangles && L.every(l => jsonOf(o.files.get(l.file)).meshes.length) && 'full' } },

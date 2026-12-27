@@ -1,4 +1,4 @@
-export { createPlant, createField, dataOf, setAge, toGeometry } from './plant.js'
+export { createPlant, createField, dataOf, setAge, setFourth, toGeometry } from './plant.js'
 export { forestColliders } from './colliders.js'
 export { farMaterial, plantMaterial, plantMaterials, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
 export { createLOD, PlantLOD, LEVELS } from './lod.js'

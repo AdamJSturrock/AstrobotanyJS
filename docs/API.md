@@ -1485,6 +1485,15 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
 
+## The fourth dimension
+
+[Plants in four dimensions, and more](DIMENSIONS.md) has every option, what is true mathematics and what is ours.
+
+- `fourth` in a genome: `true`, an amount 0..1, or `{ amount, bend, turn, speed, hold, plane, view, slice, thick, sweep, tint, eye }`. Left out, the plant is what it always was.
+- `setFourth(mesh, { turn, slice, speed })` in three.js moves a live plant; `null` puts it back.
+- `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
+- `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
+
 ## Fruit you can cut open
 
 `sliceFruit(genome, { cuts, detail })` grows the part of a larder fruit in front of any planes, with real chambers and contents; `CUTS`, `INSIDE_NAMES`, `RIND_NAMES` and `PULP_NAMES` list the ways to serve it and what it can be made of. See [LARDER.md](LARDER.md).

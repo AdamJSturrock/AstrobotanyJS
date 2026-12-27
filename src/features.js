@@ -64,6 +64,8 @@ addFeature({ id: 'wind', name: 'Wind and breath', about: 'A loop of swaying, bre
 addFeature({ id: 'bones', name: 'Bones', about: 'A skeleton you can pose, light on the processor', group: 'move', carries: POSES })
 addFeature({ id: 'grow', name: 'Growing', about: 'A clip from sprout to full size', group: 'move', carries: POSES })
 addFeature({ id: 'open', name: 'Opening', about: 'A clip that opens its flowers from closed', group: 'move', carries: POSES })
+addFeature({ id: 'fourth', name: 'Fourth dimension', about: 'Turned through, or sliced by, a direction you cannot point in', group: 'move',
+  carries: Object.fromEntries(FORMATS.map(k => [k, ['baked', ['obj', 'usdz', 'ply', 'stl', 'fbx'].includes(k) ? 'the plant as it looks at that moment' : 'the plant as it looks at that moment; a plant that keeps turning does so in its movement loop']])) })
 addFeature({ id: 'touch', name: 'Touch', about: 'A clip of how it flinches when touched', group: 'move', has: d => Math.abs(d.genome?.genes?.shy ?? 0) > 0.05, carries: POSES })
 
 // What a game needs.
