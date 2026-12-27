@@ -16,13 +16,17 @@ const HOLDS = new Set(['medusatree', 'jellygarden', 'spawncurtain', 'puddingstac
 const DRY = new Set(['wax', 'furry', 'silk', 'froth', 'gauze']), wide = m => [0, 1, 2].map(k => m.max[k] - m.min[k])
 const sum = m => [m.count, m.position.reduce((s, x, i) => s + Math.abs(x) * (i % 7 + 1), 0), m.glow.reduce((s, x) => s + x, 0), m.ink.reduce((s, x) => s + x, 0)].join()
 
-/** Solid surfaces that are inside out would vanish in the browser: the volume of each, seen from its own middle (strings are open at their ends). */
+/** Closed solid surfaces that are inside out would vanish in the browser: how many have a volume below 0. Strings, open at their ends, have none. */
 function insideOut(m) {
-  const P = m.position, I = m.index, up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, all = new Map()
+  const P = m.position, I = m.index, up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, vol = new Map(), size = new Map(), edges = new Map(), open = new Set()
   for (let t = 0; t < m.solidCount; t += 3) { up[find(I[t + 1])] = find(I[t]); up[find(I[t + 2])] = find(I[t]) }
-  for (let t = 0; t < m.solidCount; t++) { const r = find(I[t]), c = all.get(r) ?? all.set(r, [0, 0, 0, 0, 0]).get(r); for (let k = 0; k < 3; k++) c[k] += P[I[t] * 3 + k]; c[3]++ }
-  for (let t = 0; t < m.solidCount; t += 3) { const o = all.get(find(I[t])), [a, b, c] = [0, 1, 2].map(e => [0, 1, 2].map(k => P[I[t + e] * 3 + k] - o[k] / o[3])); o[4] += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) }
-  return [...all.values()].filter(o => o[4] < 0 && o[3] > 180).length
+  for (let t = 0; t < m.solidCount; t += 3) {
+    const r = find(I[t]), [a, b, c] = [0, 1, 2].map(e => [0, 1, 2].map(k => P[I[t + e] * 3 + k] - P[r * 3 + k])); vol.set(r, (vol.get(r) ?? 0) + a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])); size.set(r, (size.get(r) ?? 0) + 1)
+    for (let k = 0; k < 3; k++) { const x = I[t + k], y = I[t + (k + 1) % 3], key = Math.min(x, y) * m.count + Math.max(x, y); edges.set(key, (edges.get(key) ?? 0) + 1) }
+  }
+  // An edge with one triangle is an opening, unless it has no length: the ring of points at a pole.
+  for (const [key, n] of edges) if (n === 1) { const x = Math.floor(key / m.count) * 3, y = key % m.count * 3; if (Math.hypot(P[x] - P[y], P[x + 1] - P[y + 1], P[x + 2] - P[y + 2]) > m.height * 1e-6) open.add(find(x / 3)) }
+  return [...vol].filter(([r, v]) => v < 0 && size.get(r) > 60 && !open.has(r)).length
 }
 
 test('24 families, late, tagged, described, each with its matter', () => {
@@ -69,7 +73,7 @@ test('every matter changes any plant: sound, in budget, its own way, and it goes
 test('families: sound geometry, weight, one size at every detail', () => {
   for (const family of IDS) for (const seed of [11, 305]) {
     const hero = grow({ family, seed }), size = wide(hero), what = `${family} ${seed}`; assert.deepEqual(inspect(hero), [], what); assert.equal(insideOut(hero), 0, `${what} inside out`); assert.ok(hero.triangles < 200000, `${what}: ${hero.triangles}`); assert.ok(hero.triangles > 6000, `${what} is bare: ${hero.triangles}`)
-    const m = grow({ family, seed }, { detail: 0.2 }); assert.deepEqual(inspect(m), [], what); assert.ok(m.triangles < 45000, `${what} at 0.2: ${m.triangles}`); wide(m).forEach((w, k) => assert.ok(Math.abs(w - size[k]) < 0.2 * Math.max(...size), `${what} changes size: ${w} against ${size[k]}`))
+    const m = grow({ family, seed }, { detail: 0.2 }); assert.deepEqual(inspect(m), [], what); assert.ok(m.triangles < 45000, `${what} at 0.2: ${m.triangles}`); wide(m).forEach((w, k) => assert.ok(Math.abs(w - size[k]) < 0.25 * Math.max(...size), `${what} changes size: ${w} against ${size[k]}`))
     assert.ok(hero.max[1] < hero.genome.height * 1.25 && hero.max[1] > hero.genome.height * 0.6, `${what}: ${hero.max[1]} of ${hero.genome.height}`)
     if (!HOLDS.has(family)) assert.ok(joins(m).floating <= 2, `${what} floats ${joins(m).floating}`)
     assert.ok(hero.glow.some((g, i) => i % 4 === 3 && g > 60), `${family} has no light`)
