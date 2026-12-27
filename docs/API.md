@@ -1290,7 +1290,7 @@ Every exporter also takes `features` (see [Features](#features)); `docs/EXPORTS.
 - `exportOBJ(plant, { textures: true, textureSize: 1024, colliders: true })`: `.obj` + `.mtl` + baked PBR PNG maps + `colliders.json` ZIP (or standalone `.obj` when `textures: false, zip: false`).
 - `exportPLY(plant, { binary: true })` / `exportSTL(plant, { binary: true })`: binary PLY (with vertex colours) and STL meshes.
 - `exportLODBundle(plant, { levels, triangles, rig, textures, colliders })`: ZIP of multi-detail GLBs + `lods.json` + `colliders.json` + `genome.json`. With `triangles`, the first level has at most about that many and each further level a third of the one before, all cut from the same plant.
-- `exportEngineKit(plant, { engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs', rig: true, textures: true, lods: false })`: ready-to-import engine ZIP containing the rigged/textured GLB, optional LODs, `colliders.json`, `genome.json`, and engine-specific import scripts and shaders.
+- `exportEngineKit(plant, { engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs' | 'any', rig: true, textures: true, lods: false })`: ready-to-import engine ZIP containing the rigged/textured GLB, optional LODs, `colliders.json`, `genome.json`, and engine-specific import scripts and shaders.
 
 ### Runtime Rig & Contact API (`createPlantRig`, `createRigClip`, `createSkinnedInstances`)
 

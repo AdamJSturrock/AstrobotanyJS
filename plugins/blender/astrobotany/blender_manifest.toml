@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+
+id = "astrobotany"
+version = "1.0.0"
+name = "Astrobotany"
+tagline = "Import alien plants with levels of detail, wind and living light"
+maintainer = "AstrobotanyJS <https://github.com/AdamJSturrock/AstrobotanyJS>"
+type = "add-on"
+website = "https://github.com/AdamJSturrock/AstrobotanyJS"
+tags = ["Import-Export", "Geometry Nodes"]
+blender_version_min = "4.2.0"
+license = ["SPDX:MIT"]
+copyright = ["2026 AstrobotanyJS contributors"]
+
+[permissions]
+files = "Read plant kits, and write a kit when you grow one"
