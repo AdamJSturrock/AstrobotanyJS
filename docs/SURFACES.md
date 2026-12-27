@@ -84,3 +84,7 @@ GLB, glTF, FBX and OBJ carry it in their pictures: colour, normal, roughness, oc
 ## Not covered yet
 
 Plants in `plantField()`, card plants, far cards, and plants handed to `playLayer()` or on fire, frozen or infected are drawn without it.
+
+## Pictures
+
+`node tools/surface-shots.mjs out/surfaces` takes the before and after of eight plants, two large pictures, one by night and one close up, in Chrome. `node tools/surface.mjs --plants oak:3 out.png --zoom 3` draws any plant, bare and dressed, without a browser.

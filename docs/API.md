@@ -153,13 +153,15 @@ Earth names for a search box, best first; plants of the same genus, then of the 
 
 ## Elements
 
-An alien periodic table of 96 elements, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
+An alien periodic table of 128 elements and 32 exotic matters, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
 
-The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Impossible. Weight rises to the third row, falls after it, and the last row falls upwards. Two columns that add up to seventeen lock together into a compound.
+The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Unthinkable. Weight rises to the third row and falls after it; the sixth row falls upwards, the seventh weighs nothing, the eighth far too much. Two columns that add up to seventeen lock together into a compound.
 
-### `ELEMENTS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
+### `ELEMENTS`, `EXOTICS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
 
 An element is plain data: `{ number, symbol, name, column, family, col, row, state, structure, surface, melts, boils, weight, hard, rarity, mirror }`. `loreOf` gives its words: `{ say, does, found, kind }`.
+
+`EXOTICS` hang below the table, numbers 129 to 160: dark matter, antimatter, a time crystal, solid light, a wormhole thread and others. They are not made of atoms, so they have no column. Each has a `kind` in plain words and a `rule` of its own, `{ light, weight, time, near }`. Everything below takes them like any element, and in a plant each does something no element does: it bends the shape, turns the light or copies the plant (`src/parts/exotic-acts.js`).
 
 ```js
 elementOf('Cindar').family        // 'Emberites'
@@ -173,7 +175,8 @@ loreOf('Ci').does                 // what it does to a plant
 ```js
 matterFrom({ mix: { Cindar: 0.7, Fizzix: 0.3 }, purity: 0.9, temperature: 600 }).name
 matterFrom({ mix: { Gildune: 1 }, isotope: 3 })   // the same metal, older, another colour
-matterFrom(42)                                    // any seed is a matter
+matterFrom(42)                                    // any seed is a matter of the first six rows
+matterFrom({ any: 42 })                           // from everything, exotic matters too
 ```
 
 ### `reactionOf(a, b) -> { kind, heat, light, say }`
@@ -199,7 +202,7 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ### Specimens
 
-`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
+`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, up to 160, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
 
 ## Growing
 
@@ -339,7 +342,7 @@ scene.add(litter)
 litter.update(camera)                                        // once a frame; it only works when the camera has moved
 ```
 
-The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then the same leaves with a tenth of the triangles, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves.
+The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves. `near` and `far` say how many metres each reaches; `middle` adds a ring of light real leaves between them.
 
 `age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
 
@@ -1186,6 +1189,28 @@ With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microse
 
 The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
+## Worlds
+
+A whole planet from one seed: land, water, sky, weather and who lives where. [WORLDS.md](WORLDS.md) explains it.
+
+```js
+import { createWorldPlan } from 'astrobotanyjs'          // plain data, no three.js
+import { createWorld } from 'astrobotanyjs/three'
+
+const world = createWorld({ seed: 12, renderer, scene, quality: 'medium' })
+await world.ready(camera)
+renderer.setAnimationLoop(() => { world.update(camera, 1 / 60); renderer.render(scene, camera) })
+```
+
+| Call | Gives |
+| --- | --- |
+| `createWorldPlan({ seed, planet, size = 1024, detail = 1 })` | `{ height, normal, slope, moisture, temperature, biome, water, trail, ground, chunk, species, landmarks, spawn, climate }` |
+| `plan.chunk(cx, cz, level)` | `{ heights, normals, ground, extra, water, instances }`, the same in any order |
+| `chunkMesh(chunk, { west, east, north, south })`, `waterMesh(chunk)`, `stitchChunk` | meshes without cracks; each side takes its neighbour's level |
+| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, height, stats, on, dispose }` |
+| `exportWorldGLB(plan, { x, z, metres, step, triangles, instancing })` | bytes of a GLB: land, liquid, landmarks, plants |
+| `heightsOf`, `heightPNG`, `heightRAW`, `splatOf`, `placements`, `exportWorldKit` | 16 bit heights, ground maps, where every plant stands, and all of it in one ZIP |
+
 ## Fields
 
 A field draws a world's plants by the thousand or the million with nothing stored per plant: a plant is a number, and the graphics card works out its place, species, size, turn, age and the moment of its own rhythm from it each frame. It searches the view in blocks of 16 x 16 plants and draws only what it finds, each plant at the level its size on screen asks for; far away, 4, 16, 64 or 256 plants merge into one wider hull. Needs `WebGPURenderer` on WebGPU.
@@ -1472,6 +1497,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
 - [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
+- [examples/world.html](../examples/world.html): walk a whole world made from one number, by day and night, and download it for an engine. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.

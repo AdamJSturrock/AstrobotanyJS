@@ -33,7 +33,12 @@ export * from './play/index.js'
 export { afflict, createAffliction, createOutbreak, susceptible, AFFLICTIONS, STRAINS as AFFLICTION_STRAINS } from './afflict/index.js'
 export { loadLeaves } from './leaf/load.js'
 export { bearingOf, bearsOf, bestCut, fruitOf, growFruit, pickedFruit, placeOf, seedFor } from './parts/harvest-link.js'
+export { cutJob } from './parts/harvest-call.js'
 export * from './fluids/index.js'
 export * from './magic.js'
 export { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, FORMAT_NAMES, packFeatures, readFeatures, runFeatures, wire, withFeatures } from './features.js'
+<<<<<<< HEAD
 export * from './surface/index.js'
+=======
+export { BIOMES as WORLD_BIOMES, CHUNK as WORLD_CHUNK, chunkMesh, climateOf, createWorldPlan, exportWorldGLB, exportWorldKit, heightPNG, heightRAW, heightsOf, LAYERS as WORLD_LAYERS, placements, ROW as WORLD_ROW, splatOf, stitch as stitchChunk, waterMesh } from './world/index.js'
+>>>>>>> main

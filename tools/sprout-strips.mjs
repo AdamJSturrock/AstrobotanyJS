@@ -13,7 +13,7 @@ const rows = (a.families ?? 'maple:4,starbloom:3,coilfern:3,padcactus:3,tallycor
 for (const row of rows) {
   const [family, n = 3] = row.split(':'), seed = seedOf({ family, seed: +n }, { rarity: 2 }), S = seed.size, d = grow(seed.plant, { detail: +(a.detail ?? 0.25) }), young = d.young = youngOf(d), sprout = growSeed(seed, { detail: 0.4, stage: 0 })
   for (const t of times) {
-    const m = germinate(seed, t, { plant: d, sprout, time: t * 9 }), plan = planOf(t, S, young.full), g = t >= 2 ? { top: young.hi[1], across: Math.max(young.hi[0] - young.lo[0], young.hi[2] - young.lo[2]) } : t > 0.34 ? youngAt(d, t, S, { young }) : {}, v = viewOf(plan, S, g.top, g.across), r = ((v.height * 0.6) ** 6 + (v.across * 0.55 * size[1] / size[0]) ** 6) ** (1 / 6), y = v.height * 0.47
+    const m = germinate(seed, t, { plant: d, sprout, time: t * 9 }), plan = planOf(t, S, young.full), g = t >= 2 ? { top: young.hi[1], across: 2 * Math.max(young.hi[0], -young.lo[0], young.hi[2], -young.lo[2]) } : t > 0.34 ? youngAt(d, t, S, { young }) : {}, v = viewOf(plan, S, g.top, g.across), r = ((v.height * 0.6) ** 6 + (v.across * 0.55 * size[1] / size[0]) ** 6) ** (1 / 6), y = v.height * 0.47
     pics.push(render({ ...m, min: [-r / 2, y - r, -r / 2], max: [r / 2, y + r, r / 2] }, { size, yaw: 0.35, pitch: 0.2, ss: 1 }))
   }
   console.log(`${family} ${n}: ${young.route}, ${d.count} points, ${young.n} bones`)

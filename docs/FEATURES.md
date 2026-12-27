@@ -44,6 +44,16 @@ scene.add(createPlant(twinOf('English oak').genome))
 
 [Try it](https://adamjsturrock.github.io/AstrobotanyJS/twins/). Details: [Twins](EARTH.md#twins-any-earth-plant-by-name) and the [API](API.md#twins-of-earth-plants).
 
+## Deep time, bone and shells
+
+<p align="center"><img src="media/deep-time.jpg" alt="Ten alien answers to prehistoric plants above ten plants of bone"></p>
+
+28 families answer to Earth's lost plants, from the first forked stems to scale trees, giant fungus towers, amber forests and a family tree with its missing links. 23 more are made of living bone, horn, tooth and gristle: rib naves, jaw traps, whistle reeds.
+
+<p align="center"><img src="media/shells.jpg" alt="25 kinds of alien sea shell, four of each"></p>
+
+25 sea shells grow the way real ones do, along a spiral, with patterns laid down at the lip. `shellScatter` and `tideLine` make light ones for a beach.
+
 ## Rocks and minerals
 
 <p align="center"><img src="media/rocks.jpg" alt="All 37 kinds of alien stone, one picture each"></p>
@@ -90,9 +100,12 @@ Details: [Matter](MATTER.md).
 
 ## Alien elements
 
-<p align="center"><img src="media/elements.jpg" alt="The alien periodic table: 96 glowing elements in 16 columns"></p>
+<p align="center"><img src="media/elements.jpg" alt="The alien periodic table: glowing elements in 16 columns"></p>
 
-A periodic table of 96 invented elements in 16 families. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/elements/). Details: [API](API.md#elements).
+A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone.
+
+<p align="center"><img src="media/exotic-matter.jpg" alt="The 32 exotic matters, among them dark matter, a time crystal, solid light and a wormhole thread"></p>
+ [Try it](https://adamjsturrock.github.io/AstrobotanyJS/elements/). Details: [API](API.md#elements).
 
 ## Leaves and litter
 
@@ -276,6 +289,8 @@ createPlant({ family: 'vaultpear', seed: 101 })
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
 
 ## Seeds
+
+<p align="center"><img src="media/seed-to-plant.jpg" alt="Plants growing from seed to adult, each in one unbroken growth"></p>
 
 <p align="center"><img src="media/seeds.jpg" alt="48 alien seeds: shells, pods, wings, lanterns and spiked balls"></p>
 

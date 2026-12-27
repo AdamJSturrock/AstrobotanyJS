@@ -8,7 +8,7 @@ import { bodyFor, growYoung, planOf, ROUTES } from '../src/seeds/young.js'
 const ids = [...FAMILIES.keys()], FRAMES = 120, MOST = 0.14 // of what stands there, in one frame of 120
 
 test('no point jumps between neighbouring frames, and the last frame is the plant', () => {
-  const met = {}
+  const met = {}, bad = []
   for (const family of [...ids.filter((_, i) => i % 15 === 4), 'maple']) {
     const seed = seedOf({ family, seed: 3 }, { rarity: 1 }), d = grow(seed.plant, { detail: 0.12 }), y = youngOf(d), out = bodyFor(d); met[y.route] = 1; let was = null, room = 0, worst = 0, when = 0, light = 0
     for (let i = 0; i <= FRAMES; i++) {
@@ -18,9 +18,10 @@ test('no point jumps between neighbouring frames, and the last frame is the plan
       if (was) for (let j = 0; j < ink.length; j += 4) light = Math.max(light, Math.abs(ink[j] - was.ink[j]))
       was = { now, ink }; room = size
     }
-    assert.ok(worst < MOST, `${family} (${y.route}) moves ${worst.toFixed(3)} at ${when.toFixed(2)}`); assert.ok(light < 40, `${family}: its colour jumps by ${light}`)
+    if (!(worst < MOST)) bad.push(`${family} (${y.route}) moves ${worst.toFixed(3)} at ${when.toFixed(2)}`); if (!(light < 40)) bad.push(`${family}: its colour jumps by ${light}`)
     for (const k of ['position', 'normal', 'ink', 'glow', 'skin']) assert.deepEqual(out[k], d[k], `${family}: ${k} at the end`)
   }
+  assert.deepEqual(bad, [], 'all that jump, not only the first')
   assert.ok(Object.keys(met).length >= 5, `routes met: ${Object.keys(met)}`); for (const r of Object.keys(met)) assert.ok(ROUTES[r])
 })
 
