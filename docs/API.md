@@ -25,7 +25,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
-- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
+- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `germinate`, `youngOf`, `youngAt`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
 - [Play](#play): `createPlay`, `traitsOf`, `harvestOf`, `organIndex`, `RARITY`, `TRAITS`, and for three.js `playLayer`
@@ -104,6 +104,21 @@ The families of habitat `stone` are rocks: grow, place, scatter and age them lik
 ```js
 const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0.9 } }, { detail: 0.5 })
 console.log(footprintOf(rock).r)
+```
+
+### Shells, `shellScatter(kind, { seed, size = 0.06 })`, `tideLine(options)`
+
+The families of habitat `shell` are empty sea shells: horns, fans, chambers, tusks, tests. Grow, place and scatter them like any plant. They share the dials `whorls`, `flare` (the lip), `spines`, `ribs`, `openness`, `nacre` and `glow`, as far as each kind has them. Their light runs along the spiral; nothing sways, except the upper half of `shfan` and the garden in `shtidebowl`. A bare seed or a world never draws one: ask by name.
+
+```js
+scene.add(createPlant({ family: 'shnautilus', seed: 104, genes: { glow: 1, nacre: 0.9 } }))
+```
+
+`shellScatter` gives mesh data of a small light shell of the same kind and colours, under 400 triangles, `size` metres along its largest side. `kind` is a family id or a genome. `tideLine({ seed, length = 20, width = 1.6, count = 300, kinds, size = [0.5, 1.6], height(x, z) })` says where the last tide left them: a wandering line along x, in drifts, larger ones towards +z (the sea). It returns `[{ kind, matrices }]`, each matrix 16 numbers for `Matrix4.fromArray`; `size` multiplies the scatter shell's own size.
+
+```js
+for (const { kind, matrices } of tideLine({ seed: 4, length: 30, height: (x, z) => -0.1 * z }))
+  scene.add(createField(shellScatter(kind), matrices.map(m => new THREE.Matrix4().fromArray(m))))
 ```
 
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
@@ -586,17 +601,20 @@ Small JSON: `{ kind: 'seed', body, plant, size, rarity: { tier, name, score } }`
 The same mesh data `grow()` gives, standing on `y = 0`, so `createPlant`, `createField`, `toGeometry` and `exportGLB` take it. No three.js: it runs in node and in workers.
 
 - `form: 'scatter'` is a light one, under 400 triangles, for the ground, bags and projectiles.
-- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root out by `0.3`, the shoot up like a hook at `0.6`, seed leaves open at `1`. From `1` to `2` what is left behind withers away. The root goes below `y = 0`.
+- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root (or a fungus's threads, or a coral's holdfasts) out by `0.3`, the shell lying open by `0.7`. From `1` to `2` what is left behind crumbles. The root goes below `y = 0`. The shoot is not in this mesh, because the shoot is the plant: see `germinate`.
 - `poseSeed(data, { stage, time })` moves that same mesh to any stage and moment, in place, with no new geometry. A seed made without a `stage` takes only the `time`: a clockwork pod ticks, twins circle, what is in an egg stirs.
+
+### `germinate(seed | genome, t, { detail, plant, sprout, time }) -> mesh data`
+
+Everything that stands there at one moment of a life, in metres, as one mesh: `t` `0` the seed asleep, `0.34` the first shoot, `1` a seedling in its open shell, `2` the grown plant. What comes out of the seed is the real plant's own mesh, folded small. It stretches, uncoils, opens and takes its colour part by part, outwards from the foot, so nothing is ever swapped or faded; at `2` you get `grow(seed.plant)` itself, byte for byte. Use it for pictures and files (`exportGLB(germinate(seed, 0.8))`); in a scene use `createGermination`. Pass `plant` (from `grow`) and `sprout` (from `growSeed` with `stage: 0`) to save work when you ask for many moments.
+
+### `youngOf(plantData) -> bones`, `youngAt(plantData, t, seedSize, { young, time }) -> mesh data`
+
+The two steps under it, without the shell. `youngOf` reads bones from the surface of any finished plant (tens to hundreds of ms, so do it in the worker that grew it) and picks its route: `shoot`, `frond` (uncoils), `pin` (fungi, threads first), `polyp` (corals), `lift` (floaters, a bud that lets go), `crystal` (point by point) or `drop` (goo). `src/seeds/worker.js` grows a plant and does this: post `{ id, genome, options }`, get `{ id, d }` with `d.young`.
 
 ### `handover(plantData, seedData, { age = 0.36 }) -> { age, scale, at, height, then(t) }`
 
-Where the real plant takes over. At stage 1, show the plant at `scale` and `age`, moved by `at` from the seed's foot, and it is exactly as tall as the sprout's stem. `then(0..1)` runs from there to the grown plant in its own size.
-
-```js
-const seed = seedOf({ family: 'maple', seed: 8 }), sprout = growSeed(seed, { stage: 1 }), plant = grow(seed.plant)
-const { age, scale, then } = handover(plant, sprout)
-```
+From before `germinate`, kept for scenes built on it: the age and scale at which the plant, grown the plain way (`setAge`), stands as tall as a sprout of the seed's size. `then(0..1)` runs from there to the grown plant.
 
 ### `seedCode(seed | genome) -> text`, `readSeed(text) -> genome`
 
@@ -612,7 +630,7 @@ Many light seeds of one kind in one draw call per material.
 
 ### `createGermination(seed | genome, { detail, plant }) -> THREE.Group`
 
-A whole life in one object: `group.userData.set(t, time)` with `t` from `0` asleep to `1` sprouted to `2` the grown plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself just before it is needed. `userData.height` is how tall it is now, for your camera.
+A whole life in one object, without a cut: `group.userData.set(t, time)` with `t` from `0` asleep to `1` a seedling to `2` the grown plant. The first shoot, at `0.34`, is already the plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself when the shoot is due. If `data.young` is there (`src/seeds/worker.js` adds it) nothing heavy is left for the page. `userData.height` and `userData.across` are how tall and wide it is now, in metres and without a jump, for your camera. While it grows its points are moved on the CPU, a few ms a frame for a light plant; once grown it costs what any plant does.
 
 ```js
 const life = createGermination({ family: 'maple', seed: 8 }); scene.add(life)
