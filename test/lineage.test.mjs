@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { createLineage, cross, FAMILIES, grow, PALETTES, resolve, splice, TIERS, TRAITS, verifyLineage } from '../src/index.js'
+import { createLineage, cross, FAMILIES, grow, PALETTES, resolve, splice, TIERS, BREED_TRAITS as TRAITS, verifyLineage } from '../src/index.js'
 import { hex, toHex, tune } from '../src/core/color.js'
 
 const bare = ({ name, ...g }) => g

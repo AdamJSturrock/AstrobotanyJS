@@ -19,7 +19,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
 - [Plants from words](#plants-from-words): `describe`, `readDescription`, `describeWords`
-- [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `TRAITS`, `TIERS`
+- [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
@@ -349,7 +349,7 @@ For a server. It breeds the saved tree again and compares each `{ id, genome }` 
 
 ### `rarityOf({ genome, traits, sports, gen }) -> { tier, name, score, odds, novelty }`
 
-`odds` is how unlikely the traits are together on a wild plant, in halvings. `novelty` (0 to 1) is how unlike ordinary plants the grown plant measures (see `measure()`). It grows the plant once, coarsely. `TIERS` holds the names and the scores that earn them, `TRAITS` the traits: add your own before making a lineage, on the server too.
+`odds` is how unlikely the traits are together on a wild plant, in halvings. `novelty` (0 to 1) is how unlike ordinary plants the grown plant measures (see `measure()`). It grows the plant once, coarsely. `TIERS` holds the names and the scores that earn them, `BREED_TRAITS` the traits: add your own before making a lineage, on the server too.
 
 ## Voices
 

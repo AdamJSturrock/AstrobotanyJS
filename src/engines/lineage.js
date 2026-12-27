@@ -16,7 +16,7 @@ const up = (g, k, v) => { if (k in g) g[k] = r3(Math.max(g[k], v)) }
 /**
  * The traits a line can carry. how: 'dominant' shows with one allele, 'half' shows half as strongly with one as with two,
  * 'recessive' only shows with two. wild: how common the allele is among founders. read(genome): how strongly a founder shows it, 0..1.
- * put(genes, strength, plant): turn it on. Add your own: TRAITS.mine = {...}, before any lineage is made, and the same on your server.
+ * put(genes, strength, plant): turn it on. Add your own: TRAITS.mine (BREED_TRAITS from the index) = {...}, before any lineage is made, and the same on your server.
  */
 export const TRAITS = {
   thorned: { name: 'Thorned', say: 'thorns up every stem', how: 'dominant', wild: 0.07, read: g => g.thorns, put: (g, s) => { up(g, 'thorns', s); up(g, 'thornLength', 1.2) } },
