@@ -57,6 +57,8 @@ addFeature({ id: 'textures', name: 'Painted textures', about: 'Colour, light and
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'its colours come as up to 12 plain materials'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'relief', name: 'Fine relief', about: 'A normal map with small bumps', group: 'look', needs: ['textures'], cost: { textures: 1 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'it has no textures here'], ply: ['no', LONE], stl: ['no', PLAIN] } })
+addFeature({ id: 'hologram', name: 'Hologram', about: 'Drawn as projected light, in one of 24 looks', group: 'look',
+  carries: { ...Object.fromEntries(['glb', 'gltf', 'fbx', 'obj', 'usdz', 'lods', 'kit'].map(k => [k, ['baked', 'colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost']])), ply: ['baked', 'its colours and shapes'], stl: ['baked', 'only the looks that are shapes: blocks, sheets, rods, panes'] } })
 
 // How it moves.
 addFeature({ id: 'wind', name: 'Wind and breath', about: 'A loop of swaying, breathing and beating', group: 'move', default: true,

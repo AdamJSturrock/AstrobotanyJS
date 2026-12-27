@@ -31,6 +31,7 @@ export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChoru
 export * from './play/index.js'
 export { afflict, createAffliction, createOutbreak, susceptible, AFFLICTIONS, STRAINS as AFFLICTION_STRAINS } from './afflict/index.js'
 export { loadLeaves } from './leaf/load.js'
+export { bakeHologram, holoKit, lostIn as hologramLost } from './holo/bake.js'
 export { bearingOf, bearsOf, bestCut, fruitOf, growFruit, pickedFruit, placeOf, seedFor } from './parts/harvest-link.js'
 export * from './fluids/index.js'
 export * from './magic.js'

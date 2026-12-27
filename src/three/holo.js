@@ -13,6 +13,7 @@ import {
 import { FAMILIES, grow, resolve } from '../index.js'
 import { burst, coloursOf, ease, holoOf as pickLook, LOOK, LOOKS } from '../holo/looks.js'
 import { cageOf, pointsOf, voxelsOf } from '../holo/geometry.js'
+import { wire } from '../features.js'
 import { detailTexture } from './detail.js'
 import { clock, plantMaterials, world } from './material.js'
 import { dataOf, toGeometry, wardrobe } from './plant.js'
@@ -292,6 +293,7 @@ function takeOff(object, { seconds = 0, from = 'nothing' } = {}) {
   if (age !== undefined && Array.isArray(object.material) && !object.userData.play && OWN.every(k => object.geometry.attributes[k])) object.material = plantMaterials(age < 1)
   return object
 }
+wire('hologram', (plant, v) => { const o = typeof v === 'string' ? { look: v } : v === true ? {} : v; setHologram(plant, o.look ?? 'auto', o) })
 /** What an object is shown as: { look, shown 0..1 } or null. */
 export const hologramOn = object => { const q = object.userData.holo; return q ? { look: q.look, shown: q.shown, color: q.color, strength: q.strength, speed: q.speed } : null }
 /** Change color, strength or speed of a hologram without building it again. */
