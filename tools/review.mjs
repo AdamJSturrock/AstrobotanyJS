@@ -4,11 +4,11 @@
 //   node tools/review.mjs --families a,b,c         only these: new families are scored the same way
 //   node tools/review.mjs --new 1                  only those docs/REVIEW.json does not hold yet     --every 10   a sample
 //   node tools/review.mjs --report 1               put numbers and scores by eye together: docs/REVIEW.json, the worst list and pictures
-//     --notes file    scores by eye, one family a line:  id silhouette colour alien detail motion seeds fix  what is wrong | what to do (the last part may be left out)
+//     --notes file    scores by eye, one family a line:  id silhouette colour alien detail motion seeds fix  what is wrong | what to do
 //                     fix: ok repaint reshape motion seeds replace. They are kept in docs/REVIEW.json, so give only new ones.
-//                     A line "= a b why" says two families look alike.
+//                     The part after | may be left out, or come in a line of its own: "+ id what to do". "= a b why" says two families look alike.
 //   --work /tmp/team/review-work    --sheets /tmp/team/review-sheets    --out /tmp/team/review (…-worst.md, …-worst-1.png, …-best.png)
-//   --seeds 1,2,3   the seeds shown beside the poster seed    --tile 200x240   --detail 0.4,0.3 (poster seed, other seeds; 1,1 when you name families: low detail thins leaves)   --deep 0  skip the slower checks
+//   --seeds 1,2,3   the seeds shown beside the poster seed    --tile 200x240   --detail 0.4,0.3 (poster seed, other seeds; 1,1 when you name families: low detail thins leaves)   --deep 0  skip the slower checks, only  nothing but them
 // A picture and its numbers cost about 1.5 s of one core a family, the slower checks (loose pieces, joints, crossings) about 1 s more.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, inflateSync } from 'node:zlib'
@@ -134,10 +134,12 @@ export function guess(n) {
 }
 /** Lines of "= a b why": families that look alike to the eye. */
 export const readPairs = text => text.split('\n').filter(l => l[0] === '=').map(l => { const [, a, b, ...w] = l.trim().split(/\s+/); return { pair: [a, b], why: w.join(' ') } })
+/** Lines of "+ id what to do": a suggested fix. */
+const readIdeas = text => new Map(text.split('\n').filter(l => l[0] === '+').map(l => { const [, id, ...w] = l.trim().split(/\s+/); return [id, w.join(' ')] }))
 /** Lines of "id 5 4 6 5 5 6 repaint what is wrong" -> { id: { scores, fix, note } }. # starts a comment; a wrong line throws. */
 export function readNotes(text) {
   const out = {}
-  for (const line of text.split('\n')) { if (!line.trim() || '#='.includes(line[0])) continue; const [id, ...w] = line.trim().split(/\s+/), marks = w.slice(0, 6).map(Number), fix = w[6]; if (marks.length < 6 || marks.some(v => !(v >= 1 && v <= 10)) || !FIXES.includes(fix)) throw Error(`review notes, cannot read: ${line}`); const [note, idea] = w.slice(7).join(' ').split('|'); out[id] = { scores: Object.fromEntries(ASPECTS.map((k, i) => [k, marks[i]])), fix, note: note.trim(), ...(idea ? { idea: idea.trim() } : {}) } }
+  for (const line of text.split('\n')) { if (!line.trim() || '#=+'.includes(line[0])) continue; const [id, ...w] = line.trim().split(/\s+/), marks = w.slice(0, 6).map(Number), fix = w[6]; if (marks.length < 6 || marks.some(v => !(v >= 1 && v <= 10)) || !FIXES.includes(fix)) throw Error(`review notes, cannot read: ${line}`); const [note, idea] = w.slice(7).join(' ').split('|'); out[id] = { scores: Object.fromEntries(ASPECTS.map((k, i) => [k, marks[i]])), fix, note: note.trim(), ...(idea ? { idea: idea.trim() } : {}) } }
   return out
 }
 // What a picture's plant is like apart from its colours, which change with every seed: a soft outline, how branched, how tall, how fine.
@@ -151,9 +153,9 @@ export function twins(list) {
 }
 const wrap = (text, n) => { const out = ['']; for (const w of String(text).split(' ')) if ((out[out.length - 1] + ' ' + w).trim().length > n) out.push(w); else out[out.length - 1] = (out[out.length - 1] + ' ' + w).trim(); return out }
 /** A poster of plants with their names, marks and a line of words. */
-export function board(entries, { columns = 3, size = [300, 330], lines = 3 } = {}) {
+export function board(entries, { columns = 3, size = [300, 330], lines = 5 } = {}) {
   const [w, h] = size, foot = 26 + lines * 17, rows = Math.ceil(entries.length / columns), c = canvas(columns * (w + 6) - 6, rows * (h + foot))
-  entries.forEach((e, i) => { const x = i % columns * (w + 6), y = floor(i / columns) * (h + foot); put(c, quick(grow({ family: e.id, seed: e.seed ?? posterOf(e.id) }, { detail: 0.6 }), { size }), x, y); write(c, x + 4, y + h + 5, `${e.rank ? e.rank + '. ' : ''}${e.name}`.slice(0, 20), 2, [255, 214, 120]); write(c, x + w - 40, y + h + 5, e.score.toFixed(1), 2, e.score < 5 ? [255, 120, 100] : [140, 230, 150]); wrap(e.note, floor((w - 6) / 12)).slice(0, lines).forEach((t, k) => write(c, x + 4, y + h + 24 + k * 17, t, 2, [215, 215, 208])) })
+  entries.forEach((e, i) => { const x = i % columns * (w + 6), y = floor(i / columns) * (h + foot); put(c, quick(grow({ family: e.id, seed: e.seed ?? posterOf(e.id) }, { detail: 1 }), { size }), x, y); write(c, x + 4, y + h + 5, `${e.rank ? e.rank + '. ' : ''}${e.name}`.slice(0, 20), 2, [255, 214, 120]); write(c, x + w - 40, y + h + 5, e.score.toFixed(1), 2, e.score < 5 ? [255, 120, 100] : [140, 230, 150]); wrap(e.note, floor((w - 6) / 12)).slice(0, lines).forEach((t, k) => write(c, x + 4, y + h + 24 + k * 17, t, 2, [215, 215, 208])) })
   return c
 }
 
@@ -166,27 +168,28 @@ async function main() {
   const file = id => join(work, id + '.json'), load = id => JSON.parse(readFileSync(file(id), 'utf8')), tiles = id => join(work, 'tiles', id + '.z')
   if (a.report) return report()
   const t0 = performance.now(); let did = 0
-  for (let g = 0; g < ids.length; g += 6) {
+  if (a.deep !== 'only') for (let g = 0; g < ids.length; g += 6) {
     const group = ids.slice(g, g + 6), name = join(sheets, `${a.families || a.new ? 'new-' : ''}${String(g / 6 + 1).padStart(3, '0')}.png`)
     for (const id of group) { if (existsSync(file(id)) && existsSync(tiles(id))) continue; const { numbers, pics } = measure(id, { seeds, size, detail }); writeFileSync(tiles(id), deflateSync(Buffer.concat(pics.map(p => Buffer.from(p.rgb))), { level: 1 })); writeFileSync(file(id), JSON.stringify(numbers)); did++; if (numbers.errors.length) console.log(id, numbers.errors.join('; ')) }
     if (existsSync(name) && !(a.families || a.new)) continue
     png(name, contact(group.map(id => { const raw = inflateSync(readFileSync(tiles(id))), n = size[0] * size[1] * 3; return { numbers: load(id), pics: Array.from({ length: 8 }, (_, k) => ({ width: size[0], height: size[1], rgb: new Uint8Array(raw.buffer, raw.byteOffset + k * n, n) })) } }), size))
     console.log(`${name}  ${group.join(' ')}  ${min(ids.length, g + 6)}/${ids.length}, ${((performance.now() - t0) / 1000 / max(1, did)).toFixed(1)} s a family`)
   }
-  if (a.deep !== '0') for (const [i, id] of ids.entries()) { const n = load(id); if (n.deep) continue; try { n.deep = deeper(id, detail[0]) } catch (e) { n.deep = { error: e.message }; console.log(id, 'checks:', e.message) } writeFileSync(file(id), JSON.stringify(n)); if (i % 20 === 0) console.log(`checks ${i + 1}/${ids.length}, ${((performance.now() - t0) / 60000).toFixed(0)} min`) }
+  if (a.deep !== '0') for (const [i, id] of ids.entries()) { const n = existsSync(file(id)) ? load(id) : null; if (!n || n.deep) continue; try { n.deep = deeper(id, detail[0]) } catch (e) { n.deep = { error: e.message }; console.log(id, 'checks:', e.message) } writeFileSync(file(id), JSON.stringify(n)); if (i % 20 === 0) console.log(`checks ${i + 1}/${ids.length}, ${((performance.now() - t0) / 60000).toFixed(0)} min`) }
   console.log('done')
 
   function report() {
     const have = [...FAMILIES.keys()].filter(id => existsSync(file(id))).map(load), notes = a.notes ? readNotes(readFileSync(a.notes, 'utf8')) : {}; const alike = [...new Map([...(old.alike ?? []), ...(a.notes ? readPairs(readFileSync(a.notes, 'utf8')) : [])].map(p => [p.pair.join(), p])).values()]; for (const p of alike) for (const id of p.pair) if (!FAMILIES.has(id)) throw Error(`review notes: no family ${id}`)
     for (const id in notes) if (!FAMILIES.has(id)) throw Error(`review notes: no family ${id}`); twins(have)
+    const ideas = a.notes ? readIdeas(readFileSync(a.notes, 'utf8')) : new Map()
     for (const n of have) {
-      const seen = notes[n.id] ?? (known.get(n.id)?.by === 'eye' ? known.get(n.id) : null), scores = seen?.scores ?? guess(n), l = n.looks[0], mean = k => r3(n.looks.reduce((s, x) => s + (x[k] ?? 0), 0) / n.looks.length)
-      known.set(n.id, { id: n.id, name: n.name, habitat: n.habitat, score: overall(scores), scores, fix: seen?.fix ?? 'ok', note: seen?.note ?? '', ...(seen?.idea ? { idea: seen.idea } : {}), by: seen ? 'eye' : 'numbers', numbers: { poster: n.seeds[0], triangles: n.triangles, ms: n.ms, fill: mean('fill'), solid: mean('solid'), edge: mean('edge'), light: mean('light'), contrast: mean('contrast'), black: mean('black'), blown: mean('blown'), chroma: mean('chroma'), hues: mean('hues'), texture: mean('texture'), vary: n.vary, duds: n.duds, motion: n.motion?.kind ?? 'broken', idle: n.motion?.idle.most, touch: n.motion?.touch.most, stretch: n.motion?.stretch, twin: n.twin?.id, far: n.twin?.far, ...n.deep, ...(n.errors.length ? { errors: n.errors } : {}) } })
+      const idea = ideas.get(n.id) ?? notes[n.id]?.idea ?? known.get(n.id)?.idea, seen = notes[n.id] ?? (known.get(n.id)?.by === 'eye' ? known.get(n.id) : null), scores = seen?.scores ?? guess(n), l = n.looks[0], mean = k => r3(n.looks.reduce((s, x) => s + (x[k] ?? 0), 0) / n.looks.length)
+      known.set(n.id, { id: n.id, name: n.name, habitat: n.habitat, score: overall(scores), scores, fix: seen?.fix ?? 'ok', note: seen?.note ?? '', ...(idea ? { idea } : {}), by: seen ? 'eye' : 'numbers', numbers: { poster: n.seeds[0], triangles: n.triangles, ms: n.ms, fill: mean('fill'), solid: mean('solid'), edge: mean('edge'), light: mean('light'), contrast: mean('contrast'), black: mean('black'), blown: mean('blown'), chroma: mean('chroma'), hues: mean('hues'), texture: mean('texture'), vary: n.vary, duds: n.duds, motion: n.motion?.kind ?? 'broken', idle: n.motion?.idle.most, touch: n.motion?.touch.most, stretch: n.motion?.stretch, twin: n.twin?.id, far: n.twin?.far, ...n.deep, ...(n.errors.length ? { errors: n.errors } : {}) } })
     }
     const list = [...known.values()].filter(f => FAMILIES.has(f.id)), eye = list.filter(f => f.by === 'eye').length, order = [...list].sort((p, q) => p.score - q.score || p.scores.silhouette - q.scores.silhouette)
     writeFileSync(json, JSON.stringify({ about: 'Every family scored 1 to 10 by tools/review.mjs. by: eye (someone looked at four seeds, three idle moments and a touch) or numbers (guessed from measurements, coarse). Numbers are measured at low detail, times on a busy machine.', aspects: ASPECTS, weight: WEIGHT, alike, families: list }).replace(/\{"id"/g, '\n{"id"') + '\n')
-    const worst = order.filter(f => f.by === 'eye').slice(0, +(a.worst ?? 60)), best = [...order].reverse().filter(f => f.by === 'eye').slice(0, 24), md = [], one = f => `- **${f.name}** (\`${f.id}\`) ${f.score.toFixed(1)}: ${f.note}${f.idea ? ' *Fix: ' + f.idea + '*' : ''} [${ASPECTS.map(k => k.slice(0, 3) + ' ' + f.scores[k]).join(', ')}]`
-    md.push(`# The ${worst.length} weakest plants`, '', `${list.length} families: ${eye} judged by eye, ${list.length - eye} by numbers only (not listed here).`, '')
+    const worst = order.filter(f => f.by === 'eye').slice(0, +(a.worst ?? 60)), best = [...order].reverse().filter(f => f.by === 'eye').slice(0, 24), md = [], one = f => `- ${worst.indexOf(f) + 1}. **${f.name}** (\`${f.id}\`) ${f.score.toFixed(1)}: ${f.note}${f.idea ? ' *Fix: ' + f.idea + '*' : ''} [${ASPECTS.map(k => k.slice(0, 3) + ' ' + f.scores[k]).join(', ')}]`
+    md.push(`# The ${worst.length} weakest plants`, '', `${list.length} families: ${eye} judged by eye, ${list.length - eye} by numbers only (not listed here). The number in front is the plant's place in the pictures ${out.split('/').pop()}-worst-1.png and on; 1 is the weakest.`, '')
     const HEAD = { repaint: 'Repaint: the shape works, the colour or surface does not', reshape: 'Reshape: the outline or structure is weak', motion: 'New motion', seeds: 'Better seed range: some seeds are duds', replace: 'Replace with a new species', ok: 'Weak all round, small repairs' }
     for (const k of ['replace', 'reshape', 'repaint', 'seeds', 'motion', 'ok']) { const w = worst.filter(f => f.fix === k); if (w.length) md.push(`## ${HEAD[k]} (${w.length})`, ...w.map(one), '') }
     const pairs = [], done = new Set(alike.map(p => [...p.pair].sort().join())), say = id => `${FAMILIES.get(id).name} (\`${id}\`)`; for (const n of have) for (const [d, id] of [[n.twin?.far, n.twin?.id], ...(n.twin?.next ?? [])]) { const k = [n.id, id].sort().join(); if (d < +(a.near ?? 0.28) && !done.has(k)) { done.add(k); pairs.push([d, n.id, id]) } }
