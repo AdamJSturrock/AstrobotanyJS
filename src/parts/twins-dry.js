@@ -3,7 +3,7 @@ import { add, aim, bell, blend, clamp, deeper, flat, flower, frame, frames, grip
 
 /** PALMPADS: paddles you can see into, their veins leaded like a window. */
 export function buildPads(ctx, m) {
-  const { g, rng, height: H, pal } = ctx, plan = ctx.once('plan', r => ({ round: r.range(0.72, 1), glass: r.range(0.94, 0.99), rows: r.int(6, 8), panes: r.range(2.4, 3.6), way: r.range(0, 6.28) })), gens = 4, pads = [], half = v => 0.5 * plan.round * Math.sin(Math.PI * clamp(v * 0.93 + 0.055)) ** 0.62 * (0.62 + 0.5 * v), max = Math.round(clamp(g.arms * 1.9, 5, 24))
+  const { g, rng, height: H, pal } = ctx, plan = ctx.once('plan', r => ({ round: r.range(0.72, 1), glass: r.range(0.94, 0.99), rows: r.int(6, 8), panes: r.range(2.4, 3.6), way: 1.07 + r.range(-0.75, 0.75) })), gens = 4, pads = [], half = v => 0.5 * plan.round * Math.sin(Math.PI * clamp(v * 0.93 + 0.055)) ** 0.62 * (0.62 + 0.5 * v), max = Math.round(clamp(g.arms * 1.9, 5, 24))
   const make = (o, d, face, L, gen, flex) => { pads.push({ f: aim(o, d, face), L, gen, flex, phase: (0.3 + pads.length * 0.13) % 1 }) }
   const W = flat(plan.way), S = flat(plan.way + 1.57), feet = Math.round(mix(1, 3, g.spread)), L0 = H * 0.36
   for (let i = 0; i < feet; i++) { const b = (i - (feet - 1) / 2) * 0.8; make([S[0] * b * H * 0.15, -L0 * 0.03, S[2] * b * H * 0.15], add(UP, mul(S, b * 0.55)), add(W, mul(S, rng.range(-0.4, 0.4))), L0 * (i ? 0.85 : 1) * rng.range(0.92, 1.05), 0, 0.05) }

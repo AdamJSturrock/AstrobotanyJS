@@ -9,10 +9,11 @@ import { resolve } from '../genome.js'
 import { inventPalette } from '../core/palette.js'
 import { Rng } from '../core/rng.js'
 import { clamp, mix } from '../core/math.js'
-import { blend, hex, lin2lab, oklch, toHex } from '../core/color.js'
+import { blend, hex, lab2lin, lin2lab, oklch, toHex } from '../core/color.js'
+import { MATTER } from '../parts/matter.js'
 import { starHue } from '../planet.js'
 import { FORMS, KINDS, TABLE } from './table.js'
-import { ALSO, CLANS, MORE, RULES, SORTS } from './rules.js'
+import { ALSO, CLANS, KNOWN, MORE, RULES, SORTS } from './rules.js'
 
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, ' x ').toLowerCase().replace(/[’'‘]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 const one = w => (w.length > 4 && /(ch|sh|ss|x|o)es$/.test(w) ? w.slice(0, -2) : w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w === 'cacti' ? 'cactus' : w === 'fungi' ? 'fungus' : w === 'leaves' ? 'leaf' : w.length > 3 && /[^sui]s$/.test(w) ? w.slice(0, -1) : w)
@@ -31,7 +32,7 @@ function open() {
   list.push(...fruit)
   for (const e of list) { const n = fold(e.name); first(byName, n, e); first(byName, n.replace(/ (fruit|plant|hand|head|bulb|root|tuber|cob|bunch|native form)$/, ''), e); first(byLatin, fold(e.latin), e); first(byLatin, fold(e.latin).split(' ').slice(0, 2).join(' '), e); (byGenus.get(e.genus) ?? byGenus.set(e.genus, []).get(e.genus)).push(e) }
   for (const l of RULES.trim().split('\n')) {
-    const [head, g, w, f] = l.split('|'), [family, dials] = head.split(':'), to = { family, genes: Object.fromEntries((dials ?? '').split(',').filter(Boolean).map(x => { const [k, v] = x.split('='); return [k, +v] })) }
+    const [head, g, w, f] = l.split('|'), [family, dials] = head.split(':'), to = { family, genes: {}, parts: {} }; for (const x of (dials ?? '').split(',').filter(Boolean)) { const [k, v] = x.split('='); if (isNaN(v)) to.parts[k] = v; else to.genes[k] = +v }
     for (const x of (g ?? '').split(' ')) first(genus, x.toLowerCase().replace('-', ' '), to); for (const x of (w ?? '').split(' ')) first(words, fold(x), to); for (const x of (f ?? '').split(' ')) first(forms, x, to)
   }
   // The kin: trees grown from one species each. Their own rows in the table say what they are like, so any other tree finds the nearest.
@@ -124,11 +125,12 @@ function pigment(e, r, own, star) {
   // A dark leaf on Earth is still the darker of two here.
   const L = clamp(lL * 0.8 + 0.12 + dL + (sun ? (sun.L - 0.46) * 0.5 : 0), 0.3, 0.72), foot = wood ? of(wood[0] * 0.5, wood[1], wood[2] + 0.4 * turn) : of(L * 0.42, C * 0.6, h - 12), stem = wood ? toHex(blend(oklch(wood[0], wood[1], wood[2]), oklch(L, C, h - 10), 0.45)) : of(L * 0.82, C, h - 6), leafy = tree && !['bloom', 'raceme', 'silk', 'flame', 'firebush', 'brush', 'magnolia', 'floss', 'redbud', 'wattle', 'tulip'].includes(e.form) && green
   const lit = acc[1] > 0.05 && !green ? aH : h + 150 * side, core = third && !wood ? of(third[0], Math.max(third[1], 0.04), third[2]) : of(aL > 0.6 ? 0.36 : 0.86, 0.13, aH + 45 * side)
-  return { word: sun ? { hue: sun.hue } : word, green, palette: { base: foot, stem, top: of(L + 0.13, C * 1.05, h + 8), disc: of(leafy ? L + 0.2 : aL, leafy ? C : aC, leafy ? h + 22 : aH), throat: core, rim: of(clamp(aL + 0.1, 0.78, 0.94), aC * 0.68, aH + 9 * side), tip: of(0.92, 0.07, aH + 40 * side), thread: of(0.95, 0.03, h + 30), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h + 180 - 25 * side) } }
+  if (e.kind === 'fungus') return { word, green: false, palette: { base: of(lL * 0.45, lC + 0.02, lH), stem: of(lL * 0.88, lC + 0.02, lH + 0.25 * turn), top: of(lL, lC + 0.02, lH + 0.25 * turn), disc: of(aL, aC, aH), throat: of(0.86, 0.1, aH + 45 * side), rim: of(aL + 0.05, aC * 0.95, aH), tip: of(0.94, 0.05, aH + 40 * side), thread: of(0.95, 0.03, lH), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h) } } // a stalk and a cap, no green to turn
+  return { word: sun ? { hue: sun.hue } : word, green, palette: { base: foot, stem, top: of(L + 0.13, C * 1.05, h + 8), disc: of(leafy ? L + 0.2 : aL, leafy ? C : aC, leafy ? h + 22 : aH), throat: core, rim: e.kind === 'fungus' ? of(aL + 0.05, aC * 0.95, aH) : of(clamp(aL + 0.1, 0.78, 0.94), aC * 0.68, aH + 9 * side), tip: of(0.92, 0.07, aH + 40 * side), thread: of(0.95, 0.03, h + 30), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h + 180 - 25 * side) } }
 }
 
 /** A fruit tree shows its fruit: take the colour of the fruit on the table where the table has it. */
-function ripe(e) { if (e.kind === 'produce' || !e.traits.includes('Y')) return e; const f = open().list.find(x => x.kind === 'produce' && fold(x.latin).split(' ').slice(0, 2).join(' ') === fold(e.latin).split(' ').slice(0, 2).join(' ')); return f?.accent ? { ...e, accent: lch(f.leaf)[1] > lch(f.accent)[1] * 1.25 ? f.leaf : f.accent } : e }
+function ripe(e) { if (KNOWN[e.name]) return { ...e, accent: KNOWN[e.name] }; if (e.kind === 'produce' || !e.traits.includes('Y')) return e; const f = open().list.find(x => x.kind === 'produce' && fold(x.latin).split(' ').slice(0, 2).join(' ') === fold(e.latin).split(' ').slice(0, 2).join(' ')); return f?.accent ? { ...e, accent: lch(f.leaf)[1] > lch(f.accent)[1] * 1.25 ? f.leaf : f.accent } : e }
 
 const about = f => f.about.replace(/\s+/g, ' ').split(/(?<=[.!?]) /)[0]
 const a = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s, m = h => (h < 0.1 ? `${Math.max(1, Math.round(h * 100))} cm` : h < 1 ? `${Math.round(h * 20) * 5} cm` : h < 10 ? `${+h.toFixed(1)} m` : `${Math.round(h)} m`)
@@ -148,8 +150,10 @@ export function twinOf(name, { seed = 0, star = 0 } = {}) {
   const G = new Rng('genus:' + (e?.genus ?? to.family) + ':' + to.family), S = new Rng('twin:' + id + ':' + seed), n = 1 + Math.floor(S.next() * 1e6), genes = {}
   const base = resolve({ family: to.family, seed: 1 + Math.floor(G.fork('seed').next() * 1e6) }), mine = resolve({ family: to.family, seed: n })
   for (const [k, [lo, hi]] of Object.entries(f.genes)) if (k in base.genes && lo !== hi) genes[k] = mix(base.genes[k], mine.genes[k], 0.42)
-  const partial = { family: to.family, seed: n, genes, hue: 0, skin: G.fork('skin').chance(0.75) ? 'plain' : base.skin }
+  const partial = { family: to.family, seed: n, genes, hue: 0, skin: base.skin === 'banded' && G.fork('skin').chance(0.3) ? 'banded' : 'plain' }
   for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots']) partial[k] = base[k]
+  // Lava, frost, bubbles and stray fruit are the luck of a random seed. A twin has none: they would hide who it is.
+  for (const k of [...MATTER, 'fruit']) if (!f.genes[k]) genes[k] = 0
   const kept = [], turned = []
   // Size: its own, a little generous, inside what the family can carry.
   const real = e?.height, [lo, hi] = f.height, h = real ? clamp(real * (real < 0.3 ? 1.5 : 1.15) * S.range(0.92, 1.1), lo * (real < 0.3 ? 0.7 : 0.5), hi * 1.1) : mine.height; partial.height = +h.toFixed(2)
@@ -161,8 +165,11 @@ export function twinOf(name, { seed = 0, star = 0 } = {}) {
     if (e?.spread) set('spread', e.spread); if (e?.traits.includes('W') && !o?.traits.includes('W')) genes.droop = Math.max(genes.droop ?? 0, 0.55); if (o && LEAF[e.form] !== undefined && LEAF[o.form] !== undefined && e.form !== o.form) genes.leafType = LEAF[e.form] + 0.5
     if (LEAF[e?.form] !== undefined) kept.push(`${LEAVES[LEAF[e.form]]} leaves`); const shape = [...'WUCPTGRZMS'].find(c => e?.traits.includes(c)); if (shape) kept.push(HABITS[shape])
   } else if (e?.traits.includes('W') && f.genes.droop) genes.droop = Math.max(genes.droop, f.genes.droop[1] * 0.85)
-  Object.assign(genes, to.genes)
-  if (e) { const p = pigment(ripe(e), G.fork('pigment'), S.fork('own'), star); partial.palette = p.palette; const fruit = ripe(e).accent, col = fruit && !p.green ? colourName(fruit) : null; if (col) kept.push(`${col} ${e.kind === 'tree' && !/bloom|raceme|silk|flame/.test(e.form) ? (e.traits.includes('Y') ? 'fruit' : 'leaf tips') : ['fungus', 'reef', 'lichen', 'moss', 'marine'].includes(e.kind) ? 'colouring' : e.kind === 'crop' || e.kind === 'produce' || e.kind === 'berry' ? 'colour' : 'flowers'}`); if (!['fungus', 'reef', 'lichen'].includes(e.kind)) turned.push(star ? `its leaves are the colour that suits a ${star < 4000 ? 'red dwarf' : star < 6500 ? 'yellow sun' : 'blue star'}` : `its green has gone ${p.word}, as in every ${cap(e.genus)} there`) }
+  Object.assign(genes, to.genes); Object.assign(partial, to.parts)
+  if (e) { const p = pigment(ripe(e), G.fork('pigment'), S.fork('own'), star); partial.palette = p.palette
+    // A kin tree mixes its species' Earth green into the palette (src/kin/build.js), and green with violet is grey: ask for enough to land on the colour meant.
+    const own = kin && FAMILIES.get(to.family).kin && open().kin.find(k => k.family === to.family)?.e; if (own?.leaf) { const k = 0.25 + 0.7 * genes.alien, L = hex(own.leaf), T = hex(own.accent ?? own.leaf), un = (key, c) => { const w = lin2lab(hex(p.palette[key])), g = lin2lab(c); p.palette[key] = toHex(lab2lin([0, 1, 2].map(i => (w[i] - g[i] * (1 - k)) / k))) }; un('top', L); un('disc', blend(L, T, 0.5)); un('rim', T) }
+    const fruit = ripe(e).accent, col = fruit && !p.green ? colourName(fruit) : null; if (col) kept.push(`${col} ${e.kind === 'tree' && !/bloom|raceme|silk|flame/.test(e.form) ? (e.traits.includes('Y') ? 'fruit' : 'leaf tips') : ['fungus', 'reef', 'lichen', 'moss', 'marine'].includes(e.kind) ? 'colouring' : e.kind === 'crop' || e.kind === 'produce' || e.kind === 'berry' ? 'colour' : 'flowers'}`); if (!['fungus', 'reef', 'lichen'].includes(e.kind)) turned.push(star ? `its leaves are the colour that suits a ${star < 4000 ? 'red dwarf' : star < 6500 ? 'yellow sun' : 'blue star'}` : `its green has gone ${p.word}, as in every ${cap(e.genus)} there`) }
   else partial.palette = inventPalette(G.fork('pigment'))
   for (const k in genes) genes[k] = +genes[k].toFixed(3)
   const genome = resolve(partial), sure = clamp(hit.sure * (e ? mix(0.6, 1, to.near) : 0.9)), who = hit.rename ? cap(String(name).trim()) : e?.name ?? cap(String(name).trim())

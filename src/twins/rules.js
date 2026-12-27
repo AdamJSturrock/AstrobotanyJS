@@ -1,5 +1,5 @@
 // Which of our families answers to which Earth plant, by hand. A family here is the one a gardener would point at.
-// Every line: family[:dial=value,...] | genera | common words, longest match wins (- stands for a space) | forms of the table (kind/form).
+// Every line: family[:dial=value,form=name,...] | genera | common words, longest match wins (- stands for a space) | forms of the table (kind/form).
 // Trees are not here unless one family is plainly theirs: src/twins/index.js finds a tree's nearest kin by leaf, habit and size.
 export const RULES = `
 fruitapple|Malus|apple crab-apple|produce/apple
@@ -205,7 +205,8 @@ fenplume|Carex Scirpus Luzula Eleocharis|sedge woodrush|marsh/pendula grass/digi
 wooltuft|Eriophorum|cottongrass cotton-grass bog-cotton|herb/cottonGrass
 bamboogrove|Phyllostachys Bambusa Dendrocalamus Fargesia Sasa Chusquea Guadua|bamboo|bamboo/moso bamboo/giant
 twingap|Equisetum|horsetail mares-tail scouring-rush|marsh/horsetail
-coilfern|Dryopteris Polystichum Athyrium Pteridium Osmunda Osmundastrum Blechnum Onoclea Nephrolepis Rumohra Davallia Lophosoria Leptopteris|fern male-fern bracken lady-fern royal-fern|fern/sword fern/lady fern/bracken fern/boston fern/royal
+coilfern:form=bracken|Pteridium|bracken|fern/bracken
+coilfern:form=shuttle,arms=8,spread=0.6|Dryopteris Polystichum Athyrium Osmunda Osmundastrum Blechnum Onoclea Nephrolepis Rumohra Davallia Lophosoria Leptopteris|fern male-fern lady-fern royal-fern|fern/sword fern/lady fern/boston fern/royal
 opalfern|Adiantum Matteuccia|maidenhair maidenhair-fern ostrich-fern|fern/delta fern/pedatum fern/ostrich
 tonguebed|Asplenium Microsorum Phlebodium|harts-tongue birds-nest-fern spleenwort|fern/tongue fern/nest fern/paw fern/blue
 bmfilmyfern|Hymenophyllum Trichomanes|filmy-fern|herb/nzKidney
@@ -220,7 +221,8 @@ bmsphagnum|Sphagnum|sphagnum peat-moss bog-moss|moss/sphagnum
 umbrellawort|Marchantia Lunularia Conocephalum|liverwort|liverwort/marchantia
 sporespike|Anthoceros|land-hornwort|
 gillcap|Laccaria Agaricus Russula Mycena Cortinarius|mushroom field-mushroom button-mushroom deceiver toadstool|fungus/deceiver produce/mushroom
-sailcap|Amanita Macrolepiota Chlorophyllum|fly-agaric parasol-mushroom death-cap destroying-angel|fungus/agaric
+ringwalk|Amanita Marasmius|fly-agaric death-cap destroying-angel fairy-ring|fungus/agaric
+sailcap|Macrolepiota Chlorophyllum|parasol-mushroom|
 tuftglow|Armillaria Hypholoma Flammulina|honey-fungus enoki sulphur-tuft|
 twinpores|Boletus Leccinum Suillus Imleria|porcini cep bolete penny-bun|fungus/bolete
 deeptrumpet|Cantharellus Craterellus|chanterelle girolle horn-of-plenty|fungus/chanterelle
@@ -253,7 +255,7 @@ spongecactus|Schlumbergera Rhipsalis Epiphyllum|christmas-cactus night-blooming-
 kinsilvertreefern|Cyathea Lophosoria Alsophila Sphaeropteris|tree-fern|
 kintasmaniantreefern|Dicksonia||
 catkinwood|||shrub/catkin herb/arctic
-rosette|Espeletia Agave Aloe Haworthiopsis Haworthia Gasteria Furcraea|agave aloe aloe-vera century-plant|succulent/agave succulent/aloe succulent/zebra
+rosette:form=rosetteSingle|Espeletia Agave Aloe Haworthiopsis Haworthia Gasteria Furcraea|agave aloe aloe-vera century-plant|succulent/agave succulent/aloe succulent/zebra
 penrose|Echeveria Sempervivum Aeonium Graptopetalum|echeveria houseleek hens-and-chicks|succulent/echeveria succulent/chicks succulent/aeonium
 mosscarpet|Sedum Hylotelephium Saxifraga Chrysosplenium Sagina|stonecrop sedum saxifrage orpine|flower/orpine herb/saxifrage flower/saxifrage flower/granulata
 bmlivingstone|Lithops Conophytum|living-stones living-stone lithops|succulent/lithops
@@ -263,7 +265,8 @@ hookthorn|Euphorbia-milii Decarya|crown-of-thorns|succulent/milii succulent/deca
 bmwelwitschia|Welwitschia|welwitschia|
 caltrop|Tribulus|caltrop puncture-vine|
 tumbler|Salsola Spinifex|tumbleweed|
-pitcher|Sarracenia Nepenthes Heliamphora Cephalotus|pitcher-plant|carnivorous/pitcher carnivorous/yellowPitcher carnivorous/redPitcher
+pitcher:form=pitcherClump|Sarracenia Heliamphora Cephalotus|pitcher-plant|carnivorous/pitcher
+pitcher:form=pitcherLiana|Nepenthes|monkey-cup|carnivorous/yellowPitcher carnivorous/redPitcher
 lunger|Darlingtonia|cobra-lily|
 flytrap|Dionaea|venus-flytrap venus-fly-trap flytrap|carnivorous/flytrap
 dewlash|Drosera Drosophyllum Byblis|sundew|carnivorous/sundew carnivorous/islandSundew
@@ -451,6 +454,8 @@ Sweet Alyssum|Lobularia maritima|flower|0.15|586|fff||L
 Spanish Bluebell|Hyacinthoides hispanica|flower|0.4|473|78d||
 Rubber Tree|Hevea brasiliensis|tree|22|363|7a4||Dt
 `
+/** Colours to know a plant by that the table does not carry: its stalks, its cap. { accent } takes the place of flower or fruit. */
+export const KNOWN = { Rhubarb: '#d5304a', 'Fly Agaric': '#d3281a', Banana: '#f2c832', 'English Lavender': '#8f74d6', 'Mango': '#f0862e', 'Mediterranean Olive': '#5b5a2e', 'Beetroot': '#a3174f', 'Radish': '#e02d5c', 'Aubergine': '#5a2a86' }
 /** Botanical families and a few orders, for names like "Rosaceae" or "a kind of legume": the Earth plant that stands for them. */
 export const CLANS = { rosaceae: 'Garden Rose', asteraceae: 'Common Sunflower', compositae: 'Common Sunflower', fabaceae: 'Garden Pea', leguminosae: 'Garden Pea', orchidaceae: 'White Moth Orchid', poaceae: 'Meadow Fescue', gramineae: 'Meadow Fescue', liliaceae: 'Martagon Lily', lamiaceae: 'Spearmint', labiatae: 'Spearmint', brassicaceae: 'Cabbage', cruciferae: 'Cabbage', solanaceae: 'Tomato', apiaceae: 'Carrot', umbelliferae: 'Carrot', cucurbitaceae: 'Pumpkin', cactaceae: 'Saguaro', arecaceae: 'Coconut Palm', palmae: 'Coconut Palm', fagaceae: 'English Oak', betulaceae: 'Silver Birch', sapindaceae: 'Sugar Maple', pinaceae: 'Scots Pine', cupressaceae: 'Italian Cypress', taxaceae: 'English Yew', araucariaceae: 'Monkey Puzzle', myrtaceae: 'River Red Gum', malvaceae: 'Hibiscus', moraceae: 'Indian Banyan', rutaceae: 'Sweet Orange', ericaceae: 'Common Heather', ranunculaceae: 'Meadow Buttercup', papaveraceae: 'Common Poppy', iridaceae: 'Yellow Flag Iris', amaryllidaceae: 'Wild Daffodil', asparagaceae: 'English Bluebell', araceae: 'Lords-and-ladies', bromeliaceae: 'Scarlet Bromeliad', musaceae: 'Banana', zingiberaceae: 'Ginger', cyperaceae: 'Papyrus Sedge', juncaceae: 'Soft Rush', nymphaeaceae: 'White Water Lily', droseraceae: 'Venus Flytrap', lentibulariaceae: 'Greater Bladderwort', crassulaceae: 'Jade Plant', euphorbiaceae: 'Poinsettia', geraniaceae: 'Meadow Cranesbill', violaceae: 'Sweet Violet', caryophyllaceae: 'Carnation', campanulaceae: 'Harebell', boraginaceae: 'Borage', oleaceae: 'Mediterranean Olive', rubiaceae: 'Arabica Coffee', salicaceae: 'Weeping Willow', proteaceae: 'King Protea', passifloraceae: 'Passionflower', cycadaceae: 'Sago Palm', equisetaceae: 'Water Horsetail', fucaceae: 'Bladderwrack', boletaceae: 'Porcini' }
 /** Plain kinds of plant as a last resort: a word anywhere in the name -> an Earth plant of that sort. */
