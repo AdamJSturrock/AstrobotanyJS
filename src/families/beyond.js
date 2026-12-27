@@ -8,12 +8,11 @@ import { ROLE } from '../motion.js'
 import { branchN } from '../dim/nd.js'
 import { polytope } from '../dim/polytopes.js'
 import { FIVE } from '../dim/lattice.js'
-import { clifford, hopfFibre } from '../dim/curves.js'
 import { across4, addN, heart4, leaf4, lerpN, mulN, normN, placed, plate4, pod4, sheet4, sideways, space, stalk4, stem4, tuft4 } from '../parts/dim-kit.js'
 
 const CALM4 = { breath: [0, 0], beat: [0, 0], throb: [0, 0], wave: [0, 0], restless: [0, 0.25], shy: [0.2, 0.6], sink: [0, 0], whole: [0, 0.2], tempo: [0.15, 0.35] }
 /** One family of this habitat: what they share is written once. */
-const beyond = ({ id, genes = {}, ...f }) => defineFamily({ id, habitat: 'beyond', late: true, skins: { plain: 1 }, releases: [], height: [1.2, 2.6], ...f, genes: { ...CALM4, run: [0.4, 0.9], signal: [0.15, 0.4], ...genes } })
+export const beyond = ({ id, genes = {}, ...f }) => defineFamily({ id, habitat: 'beyond', late: true, skins: { plain: 1 }, releases: [], height: [1.2, 2.6], ...f, genes: { ...CALM4, run: [0.4, 0.9], signal: [0.15, 0.4], ...genes } })
 
 // 1. A tree whose forks open into the fourth direction as well as our three.
 beyond({
@@ -48,7 +47,7 @@ beyond({
     const { flex, phase } = stalk4(S, [0, O[1] - R * 0.16, 0, 0], { r: 0.034, thin: 0.7, bend: 0.03, roots: 6, reach: 0.22, flex: 0.35, lean: 0 }), K = P.points.map(at), rad = R * 0.05
     for (const [a, b] of P.edges) {
       const A = K[a], B = K[b], q = rng.range(0, 9), bow = [0, 1, 2, 3].map(() => rng.range(-0.05, 0.05) * R)
-      stem4(S, Array.from({ length: 13 }, (_, i) => { const t = i / 12; return addN(lerpN(A, B, t), bow, Math.sin(Math.PI * t)) }), { sides: 7, cap: 'none', r: t => rad * (0.72 + 0.75 * (2 * Math.abs(t - 0.5)) ** 5) , section: (k, t) => 1 + 0.16 * Math.sin(k * 3 + t * 9 + q), paint: (t, k, w) => { const v = Math.sin(k * 3 + t * 9 + q); m.bind(flex, phase).flex(0).skin(0.3, 0.45).ink(blend(S.deep(w, -0.05), pal.base, v < 0 ? -v * 0.4 : 0), 0.8 + 0.2 * v).glow(pal.glow2, v < -0.6 ? 0.45 * S.lit : 0) } })
+      stem4(S, Array.from({ length: 13 }, (_, i) => { const t = i / 12; return addN(lerpN(A, B, t), bow, Math.sin(Math.PI * t)) }), { sides: 7, cap: 'none', r: t => rad * (0.72 + 0.75 * (2 * Math.abs(t - 0.5)) ** 5) , section: (k, t) => 1 + 0.16 * Math.sin(k * 3 + t * 9 + q), paint: (t, k, w) => { const v = Math.sin(k * 3 + t * 9 + q); m.bind(flex, phase).flex(0).skin(0.3, 0.45).ink(blend(S.deep(w, -0.05), pal.base, v < 0 ? -v * 0.4 : 0), 0.8 + 0.2 * v).glow(pal.glow2, 0.18 * smooth(-0.3, -1, v) * S.lit) } })
       const from = m.n, d = normN(addN(B, A, -1)), [x, l] = across4(d), n = ctx.k(6, 3); for (let i = 0; i < n; i++) { const t = (i + 0.6 + rng.range(-0.2, 0.2)) / (n + 0.2), y = i * 2.4 + q, o = normN(addN(addN(mulN(x, Math.cos(y)), l, Math.sin(y)), d, 0.6)), [u, f] = across4(o); leaf4(S, addN(lerpN(A, B, t), o, rad * 0.5), o, u, f, { len: R * 0.2 * rng.range(0.7, 1.2), wid: R * 0.07, curl: 0.3, cup: 0.3, nu: 2, nv: 6, edge: 0.15, vein: 0.3, ph: rng.next(), color: (v, _, w) => blend(S.deep(w, 0.1), pal.leafAt(0.3 + 0.7 * v), 0.4) }) } m.markRole(from, ROLE.LEAF)
     }
     // Twigs from the heart to the eight corners of the far cube, and fruit hanging from its boughs.
@@ -69,7 +68,7 @@ beyond({
     const levels = i => [0, 1, 2, 3, 4].reduce((a, b) => a + (i >> b & 1), 0), flexAt = p => clamp(p[1] / H) ** 2 * 0.4
     for (let i = 0; i < n; i++) for (let a = 0; a < 5; a++) { if (i >> a & 1) continue; const j = i | 1 << a, A = pts[i], B = pts[j], k = levels(i), r0 = H * 0.022 * 0.8 ** k, q = rng.range(0, 9), arch = [0, H * 0.035, 0, 0]
       const line = t => addN(lerpN(A, B, t), arch, Math.sin(Math.PI * t))
-      stem4(S, Array.from({ length: 13 }, (_, x) => line(x / 12)), { sides: 7, cap: 'none', r: t => r0 * (mix(1, 0.8, t) + 0.55 * (2 * Math.abs(t - 0.5)) ** 6), section: (c, t) => 1 + 0.18 * Math.sin(c * 2 + t * 11 + q), paint: (t, c, w, _, p) => { const v = Math.sin(c * 2 + t * 11 + q); m.flex(0).bind(flexAt(p), phase).skin(0.25, 0.55, 0.1).ink(blend(blend(pal.stemAt(0.15 + 0.17 * (k + t)), S.deep(w, -0.12), 0.5), pal.base, v < 0 ? -v * 0.5 : 0), 0.78 + 0.22 * v).glow(pal.glow, v < -0.7 ? 0.4 * S.lit : 0) } })
+      stem4(S, Array.from({ length: 13 }, (_, x) => line(x / 12)), { sides: 7, cap: 'none', r: t => r0 * (mix(1, 0.8, t) + 0.55 * (2 * Math.abs(t - 0.5)) ** 6), section: (c, t) => 1 + 0.18 * Math.sin(c * 2 + t * 11 + q), paint: (t, c, w, _, p) => { const v = Math.sin(c * 2 + t * 11 + q); m.flex(0).bind(flexAt(p), phase).skin(0.25, 0.55, 0.1).ink(blend(blend(pal.stemAt(0.15 + 0.17 * (k + t)), S.deep(w, -0.12), 0.5), pal.base, v < 0 ? -v * 0.5 : 0), 0.78 + 0.22 * v).glow(pal.glow, 0) } })
       const from = m.n, d = normN(addN(B, A, -1)), [x, l] = across4(d), many = ctx.k(5, 3); for (let y = 0; y < many; y++) { const t = (y + 0.7) / (many + 0.4), c = y * 2.4 + q, o = normN(addN(addN(mulN(x, Math.cos(c)), l, Math.sin(c)), d, 0.35)), L = H * 0.05 * g.thornLength * rng.range(0.6, 1.2); m.bind(flexAt(line(t)), phase); stem4(S, [0, 1, 2, 3, 4].map(z => addN(addN(line(t), o, L * z / 4), d, L * 0.35 * (z / 4) ** 2)), { sides: 5, cap: 'none', r: z => r0 * 0.5 * (1 - z) ** 1.2, paint: z => m.flex(0).skin(0.5, 0.75, 0.1).ink(blend(pal.stem, pal.tip, smooth(0.2, 1, z)), 0.8 + 0.2 * z).glow(pal.glow, smooth(0.6, 1, z) * 0.7 * S.lit) }) } m.markRole(from, ROLE.STEM) }
     pts.forEach((p, i) => { const k = levels(i); m.bind(flexAt(p), phase); if (k > 0 && k < 4) { const from = m.n; tuft4(S, p, ctx.k(3, 2), { len: H * 0.075, wid: H * 0.02, curl: 0.35, cup: 0.3, nu: 2, nv: 6, edge: 0.2, color: (v, _, w) => blend(S.deep(w, 0.05), pal.leafAt(0.3 + 0.6 * v), 0.45) }, { up: 0.4 }); m.markRole(from, ROLE.LEAF) } else if (k >= 4) { const from = m.n, big = k === 5 ? 1.7 : 1; for (let y = 0; y < 7; y++) { const a = y / 7 * TAU, o = normN([Math.cos(a), 0.9, Math.sin(a), 0.6 * Math.cos(a * 2)]), [s, l] = across4(o); leaf4(S, p, o, s, l, { len: H * 0.07 * big, wid: H * 0.021 * big, curl: -0.35, cup: 0.35, edge: 0.6, vein: 0.5, nv: 7, color: v => blend(pal.throat, pal.disc, smooth(0, 0.6, v)) }) } heart4(S, addN(p, [0, 1, 0, 0], H * 0.012 * big), H * 0.017 * big); m.markRole(from, ROLE.FLOWER) } })
     const from = m.n; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, l = H * 0.16; m.bind(0, 0); stem4(S, Array.from({ length: 8 }, (_, k) => { const t = k / 7; return [Math.cos(a + t) * l * t, H * 0.035 * (1 - t) ** 2 - H * 0.008 * t, Math.sin(a + t) * l * t, Math.sin(i * 2) * l * 0.4 * t * t] }), { sides: 6, r: t => H * 0.016 * (1 - t) + H * 0.002, cap: 'point', paint: () => m.flex(0).skin(0.2, 0.3).ink(blend(pal.base, pal.stem, 0.4), 0.7).glow() }) } m.markRoot(from, [0, 0, 0])
@@ -126,4 +125,3 @@ beyond({
     heart4(S, O, R * 0.13, { lobes: 6 }); m.markRole(from, ROLE.FLOWER)
   },
 })
-void clifford; void hopfFibre
