@@ -57,6 +57,8 @@ export function createReleases({ data = null, genome = data?.genome, height = da
   emitters ??= data ? emittersOf(data, releases) : []
   const rng = new Rng(`fx:${genome?.family}:${genome?.seed}:${seed}`), g = genome?.genes ?? {}, scale = matrix ? Math.hypot(matrix[0], matrix[1], matrix[2]) : 1, u = unitOf(height * scale)
   const slots = releases.map((r, i) => ({ r, points: emitters.filter(e => e.slot === i), stock: 1, wait: rng.range(1.5, 5), next: 0, on: false, turn: rng.int(0, 99) })).filter(s => s.points.length), clouds = []
+  // How far a touch closes it, and for how long: a trap shuts whatever its genes say.
+  const trap = releases.some(r => r.when === 'luring'), closes = trap ? 1 : clamp((g.shut ?? 0) * 1.2 + (g.shrink ?? 0) * 0.25), reopens = Math.max(trap ? 5 : 0.5, (g.recover ?? 2) * 1.5)
   let shaken = 0, by = null, shut = 0, time = 0
   /** One cloud leaves point e. It moves as the fine particles do, taken together. */
   const cloud = (s, e, amount, burst, events) => {
@@ -73,7 +75,7 @@ export function createReleases({ data = null, genome = data?.genome, height = da
     stock: kind => slots.find(s => s.r.kind === kind)?.stock ?? 0, level: (i, env) => levelOf(releases[i], env, shut),
     step(dt, env = STILL) {
       const events = [], e0 = { ...STILL, ...env }, wind = num(e0.wind, 1) * (e0.water ? CURRENT : BREEZE) * u, W = [Math.cos(e0.direction) * wind, 0, Math.sin(e0.direction) * wind], floor = (x, z) => typeof e0.ground === 'function' ? e0.ground(x, z) : num(e0.ground, 0); time += dt
-      if (shaken) shut = Math.max(shut, clamp((g.shut ?? 0) * 1.2 + (g.shrink ?? 0) * 0.25) * clamp(shaken)); else shut = Math.max(0, shut - dt / Math.max(0.5, (g.recover ?? 2) * 1.5))
+      if (shaken) shut = Math.max(shut, closes * clamp(shaken)); else shut = Math.max(0, shut - dt / reopens)
       for (const s of slots) {
         const { r } = s, level = levelOf(r, e0, shut), loud = level * r.amount; s.stock = r.stock ? Math.min(1, s.stock + dt / r.refill) : 1
         const puffs = r.when === 'full'; let burst = 0

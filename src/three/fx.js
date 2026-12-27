@@ -4,12 +4,13 @@
 // vertex shader (the law is flightOf() below, on numbers, for tests). What a plant does (when it puffs, how full it is) comes from
 // the same simulation a game server runs, src/fx/sim.js. Nothing on screen flashes faster than about once a second.
 import * as THREE from 'three/webgpu'
-import { abs, atan, attribute, cameraPosition, cameraViewMatrix, cos, cross, exp, float, floor, Fn, fract, If, int, ivec2, mix, mrt, normalize, positionGeometry, property, select, sin, smoothstep, textureLoad, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
+import { abs, atan, attribute, cameraPosition, cameraViewMatrix, cos, cross, exp, float, floor, Fn, fract, If, int, ivec2, mix, mrt, normalize, positionGeometry, property, select, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
 import { rootless, senses, season } from '../motion.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, landing, LAYERS, settled, SHAPE, thrown, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
 import { BREEZE, createReleases, CURRENT, envOf, HANG, settling, STILL } from '../fx/sim.js'
+import { detailTexture } from './detail.js'
 import { clock, world } from './material.js'
 
 /** How many plants near the camera may release at once, and how many particles each has. */
@@ -39,7 +40,7 @@ function speciesOf(mesh, each) {
     const room = Math.floor(each * Math.min(1, 0.45 + 0.6 * total) * r.amount / total), K = KINDS[r.kind]
     for (const L of K.layers) {
       // Big soft things need fewer; a drop needs one per place it hangs from.
-      const n = L.shape === SHAPE.charge ? Math.min(points.length, 8) : L.shape === SHAPE.drip ? Math.min(points.length, Math.ceil(room * 0.5), 20) : Math.max(1, Math.round(room * L.share)), kept = Math.round(n * L.burst), gust = r.when === 'gust' ? 1 : 0
+      const n = L.shape === SHAPE.charge ? Math.min(points.length, 8) : L.shape === SHAPE.drip ? Math.min(points.length, Math.ceil(room * 0.5), 20) : Math.max(1, Math.round(room * L.share * (L.shape === SHAPE.haze || L.shape === SHAPE.smoke ? Math.min(1, 190 / Math.max(1, room * L.share)) : 1))), kept = Math.round(n * L.burst), gust = r.when === 'gust' ? 1 : 0
       for (let i = 0; i < n && at < each; i++, at++) {
         const e = points[i % points.length], burst = i < kept, order = burst ? i / kept : (i - kept) / (n - kept), j = at * PER, v = e.v, tint = r.foul ? [0.45, 0.5, 0.12, 0.75] : L.tint, c = e.color
         // The colour of the part it left, made light enough to see in the air, with the kind's own tint.
@@ -73,7 +74,7 @@ function particleMaterial(state, U) {
     const seed = fract(D.x.add(D.y.mul(0.7548777))).toVar(), s2 = fract(seed.mul(17.31).add(0.21)), s3 = fract(seed.mul(41.7).add(0.63)), life = L0.w.mul(s2.mul(0.5).add(0.75)).toVar()
     // When it left: a burst has a moment, the rest come round and round, each a little different every time.
     const b = select(seed.lessThan(0.5), S(4), S(5)), turnN = t.div(life).add(seed.mul(31.7)), key = select(burst, b.x, floor(turnN)).toVar()
-    const tau = select(burst, t.sub(b.x).sub(s3.mul(0.45)), fract(turnN).mul(life)).toVar(), h = fract(sin(vec4(1.0, 2.13, 3.71, 5.17).mul(seed.mul(91.7).add(fract(key.mul(0.13731)).mul(57.3))).add(vec4(0.3, 1.7, 4.1, 2.9))).mul(4375.85)).toVar()
+    const tau = select(burst, t.sub(b.x).sub(float(1).sub(s3).mul(0.8)), fract(turnN).mul(life)).toVar(), h = fract(sin(vec4(1.0, 2.13, 3.71, 5.17).mul(seed.mul(91.7).add(fract(key.mul(0.13731)).mul(57.3))).add(vec4(0.3, 1.7, 4.1, 2.9))).mul(4375.85)).toVar()
     const t0 = t.sub(tau), gust = sin(t0.mul(0.9).add(sin(t0.mul(0.37)).mul(1.7)).sub(S0.x.mul(0.35)).sub(S0.z.mul(0.21))).mul(0.5).add(0.5)
     const seenLevel = select(burst, select(abs(b.z.sub(slot)).lessThan(0.5), b.y, 0).mul(select(tau.greaterThan(0).and(tau.lessThan(life)), 1, 0)), level.mul(select(gusty, smoothstep(h.w.mul(0.8), h.w.mul(0.8).add(0.12), gust), float(1))))
     const isCharge = is(SHAPE.charge), show = select(isCharge, S8.y.mul(level.mul(3).min(1)), smoothstep(C.w, C.w.add(0.07), seenLevel.mul(1.07))).mul(S8.x).toVar()
@@ -86,11 +87,11 @@ function particleMaterial(state, U) {
       const axis = select(rolls, vec3(sin(f).negate(), 0, cos(f).negate()), vec3(cos(a), 0, sin(a))), angle = select(rolls, d.div(r), S6.x.mul(0.2).mul(W(0.47))), yaw = S6.w.mul(2.4).mul(tA.sub(E.w.mul(0.35))), both = v => about(about(v, vec3(0, 1, 0), yaw), axis, angle)
       local.assign(S7.xyz.add(both(local.sub(S7.xyz))).add(o.mul(vec3(world.free, 1, world.free)))); dirL.assign(both(dirL))
     })
-    const start = S0.xyz.add(spun(quat, local.add(jitter).mul(S0.w))).toVar(), out = spun(quat, dirL), size = L0.y.mul(u).mul(U.size).mul(s2.mul(0.7).add(0.65)).toVar()
+    const start = S0.xyz.add(spun(quat, local.add(jitter).mul(S0.w))).toVar(), out = spun(quat, dirL), size = L0.y.mul(u).mul(U.size).mul(h.w.mul(h.w).mul(0.9).add(0.7)).toVar()
 
     // The flight: exact for a thing the air slows, so it can be asked for at any moment (thrown(), settled() and landing() of kinds.js).
     const fall = select(L1.x.greaterThan(0), L1.x.mul(U.gravity).add(float(1).sub(water).mul(U.rain).mul(0.55)).mul(select(water.greaterThan(0.5), 0.3, 1)), L1.x.mul(U.gravity.sqrt()).add(float(1).sub(water).mul(U.rain).mul(0.12))).mul(u).toVar()
-    const drag = L1.y.max(0.01), v = normalize(out.add(h.xyz.sub(0.5).mul(2).mul(L1.w)).add(vec3(0, 1e-4, 0))).mul(L1.z.mul(u).mul(s3.mul(0.8).add(0.55))).mul(select(burst.and(L1.z.lessThan(1)), 3.2, 1)).toVar(), drop = start.y.sub(floorY).max(0), a = v.y.add(fall).div(drag).toVar(), land = select(fall.greaterThan(1e-6), drop.add(a).div(fall.max(1e-6)).max(0), 1e5).toVar()
+    const drag = L1.y.max(0.01), v = normalize(out.add(h.xyz.sub(0.5).mul(2).mul(L1.w)).add(vec3(0, 1e-4, 0))).mul(L1.z.mul(u).mul(select(burst, s3.mul(s3).mul(1.1).add(0.12), s3.mul(0.8).add(0.55)))).mul(select(burst.and(L1.z.lessThan(1)), 3.2, 1)).toVar(), drop = start.y.sub(floorY).max(0), a = v.y.add(fall).div(drag).toVar(), land = select(fall.greaterThan(1e-6), drop.add(a).div(fall.max(1e-6)).max(0), 1e5).toVar()
     for (let i = 0; i < 3; i++) land.assign(select(fall.greaterThan(1e-6), drop.add(a.mul(float(1).sub(exp(drag.mul(land.min(60)).negate())))).div(fall.max(1e-6)).max(0), 1e5))
     const flown = tau.max(0).min(land).toVar(), slow = float(1).sub(exp(drag.mul(flown).negate())), wind = U.wind.mul(L2.y).mul(u).mul(mix(BREEZE, CURRENT, water)).mul(s3.mul(0.6).add(0.7))
     const P = start.add(v.mul(slow.div(drag))).add(vec3(wind.x, 0, wind.z).mul(flown.sub(slow.div(drag)))).toVar(); P.y.assign(start.y.add(a.mul(slow)).sub(fall.mul(flown)))
@@ -123,8 +124,10 @@ function particleMaterial(state, U) {
     })
     If(is(SHAPE.arc), () => { const to = S0.xyz.add(spun(quat, F.yzw.add(push).mul(S0.w))), way = to.sub(start), long = way.length().max(1e-4), Y0 = way.div(long), X0 = normalize(cross(Y0, ray).add(vec3(1e-5, 0, 0))), x = tau.div(0.5); at.assign(start.add(way.mul(corner.y.mul(0.5).add(0.5))).add(X0.mul(corner.x).mul(long).mul(0.3))); uv.assign(corner); fade.assign(smoothstep(0, 0.25, x).mul(float(1).sub(smoothstep(0.3, 1, x)))) })
 
+    // Lying down, it sits on the ground, not half in it. Smoke thins out where it meets the ground: vN.x is how clear of it a corner is.
+    If(is(SHAPE.fluff).or(is(SHAPE.egg)).or(is(SHAPE.crumb)), () => { at.y.addAssign(floorY.add(size.mul(0.9)).sub(P.y).max(0)) })
     const alpha = show.mul(fade).mul(L2.z).mul(U.opacity).mul(select(isCharge, sin(t.mul(1.3).add(seed.mul(9))).mul(0.15).add(0.85), select(is(SHAPE.arc), float(1), thin.mul(near)))).toVar()
-    vA.assign(vec4(uv, shape, seed)); vB.assign(vec4(C.xyz, alpha)); vC.assign(vec4(age, L2.w.mul(bright), down, stretch)); vN.assign(cameraViewMatrix.mul(vec4(normalize(cross(X, Y)), 0)).xyz)
+    vA.assign(vec4(uv, shape, seed)); vB.assign(vec4(C.xyz, alpha)); vC.assign(vec4(age, L2.w.mul(bright), down, stretch)); vN.assign(select(is(SHAPE.smoke), vec3(at.y.sub(floorY).div(size.max(1e-5)), 0, 0), cameraViewMatrix.mul(vec4(normalize(cross(X, Y)), 0)).xyz))
     return select(alpha.lessThan(0.002), vec3(0, -1e5, 0), at) // nothing to see: folded away, no pixels
   })()
 
@@ -133,10 +136,10 @@ function particleMaterial(state, U) {
   const look = Fn(() => {
     const p = vA.xy, shape = vA.z, seed = vA.w, base = vB.xyz, r = p.length(), age = vC.x, down = vC.z, t = world.time, is = k => abs(shape.sub(k)).lessThan(0.5)
     const col = base.toVar(), a = float(0).toVar(), light = base.mul(vC.y).toVar(), N = vec3(p.x, p.y, float(1).sub(r.mul(r)).max(0.04).sqrt()).toVar(), soft = float(1).sub(smoothstep(0.86, 1, r))
-    If(is(SHAPE.mote), () => { a.assign(exp(r.mul(r).mul(-1.9)).mul(0.9).add(exp(r.mul(r).mul(-0.55)).mul(0.22).mul(vC.y)).mul(float(1).sub(smoothstep(2.4, 3.3, r))).min(1)); light.assign(mix(base, vec3(1), exp(r.mul(r).mul(-3)).mul(0.5)).mul(vC.y).mul(1.8)) })
+    If(is(SHAPE.mote), () => { a.assign(exp(r.mul(r).mul(-2.2)).mul(0.95).add(exp(r.mul(r).mul(-0.6)).mul(0.13).mul(vC.y)).mul(float(1).sub(smoothstep(2.4, 3.3, r))).min(1)); light.assign(mix(base, vec3(1), exp(r.mul(r).mul(-3)).mul(0.5)).mul(vC.y).mul(1.8)) })
       .ElseIf(is(SHAPE.smoke), () => {
-        const q = p.mul(2.1).add(seed.mul(37)), n = sin(q.x.mul(1.7).add(sin(q.y.mul(2.3).add(age.mul(3))).mul(1.4))).mul(sin(q.y.mul(1.9).sub(sin(q.x.mul(2.1).sub(age.mul(2))).mul(1.3)))), fine = sin(q.x.mul(5.1).add(q.y.mul(3.3))).mul(sin(q.y.mul(4.7).sub(q.x.mul(2.2))))
-        const body = float(1).sub(r.mul(r)).max(0); a.assign(body.mul(body).mul(n.mul(0.42).add(fine.mul(0.16)).add(0.62)).clamp(0, 1)); N.assign(vec3(p.x.mul(0.8).add(n.mul(0.25)), p.y.mul(0.8).add(0.2), 0.7)); light.assign(base.mul(vC.y))
+        const turn = seed.mul(6.283).add(age.mul(seed.sub(0.5)).mul(1.6)), c = cos(turn), sn = sin(turn), q = vec2(p.x.mul(c).sub(p.y.mul(sn)), p.x.mul(sn).add(p.y.mul(c))).mul(0.17).add(vec2(seed.mul(7.3), seed.mul(3.1).add(age.mul(0.05)))), n = vec2(texture(detailTexture(), q).x, texture(detailTexture(), q.mul(2.7).add(0.37)).x), lump = n.x.mul(0.65).add(n.y.mul(0.35))
+        const body = float(1).sub(r.mul(r)).max(0); a.assign(smoothstep(0.2, 0.95, body.mul(lump.sub(0.18).mul(2.6))).mul(body).mul(smoothstep(0, 0.9, vN.x))); N.assign(vec3(p.x.mul(0.8).add(n.x.sub(0.5)), p.y.mul(0.7).add(0.25).add(n.y.sub(0.5).mul(0.6)), 0.7)); light.assign(base.mul(vC.y))
       })
       .ElseIf(is(SHAPE.petal), () => { const y = p.y.mul(0.5).add(0.5), w = sin(y.pow(0.75).mul(3.0)).mul(0.78).sub(smoothstep(0.9, 1, y).mul(smoothstep(0.35, 0, abs(p.x))).mul(0.25)), x = p.x.div(w.max(0.02)); a.assign(float(1).sub(smoothstep(0.86, 1, abs(x))).mul(smoothstep(0, 0.04, y))); const vein = sin(x.mul(9)).mul(0.06); col.assign(mix(base.mul(0.62), base.mul(1.15).add(0.08), y).mul(vein.add(0.97))); N.assign(vN); light.assign(col.mul(vC.y.add(0.1))) })
       .ElseIf(is(SHAPE.wing), () => { // a key: a heavy seed at one end, one veined blade
@@ -144,8 +147,9 @@ function particleMaterial(state, U) {
         a.assign(blade.mul(0.8).add(nut).min(1)); col.assign(mix(base.mul(float(1.1).sub(vein)), base.mul(0.3), nut)); N.assign(vN); light.assign(col.mul(vC.y.add(0.08)).add(base.mul(nut).mul(0.5)))
       })
       .ElseIf(is(SHAPE.fluff), () => { // a parachute: hairs from one point, a seed hung under it
-        const c = p.sub(vec2(0, 0.12)), q = c.length(), th = atan(c.y, c.x), hair = abs(sin(th.mul(9).add(seed.mul(9)))).pow(3).mul(0.75).add(abs(sin(th.mul(14).add(seed.mul(31)))).pow(5).mul(0.5)), thread = float(1).sub(smoothstep(0.02, 0.055, abs(p.x))).mul(smoothstep(-0.72, -0.66, p.y)).mul(float(1).sub(smoothstep(0, 0.12, p.y))), nut = float(1).sub(smoothstep(0.7, 1, p.sub(vec2(0, -0.8)).div(vec2(0.09, 0.17)).length()))
-        const plume = hair.mul(smoothstep(0.02, 0.14, q)).mul(float(1).sub(smoothstep(0.55, 0.84, q))).add(exp(q.mul(q).mul(-60)).mul(0.8)).add(float(1).sub(smoothstep(0, 0.8, q)).mul(0.13)); a.assign(plume.add(thread.mul(0.6)).add(nut).min(1)); col.assign(mix(base.add(0.12), base.mul(0.25), nut.max(thread.mul(0.5)))); N.assign(vec3(p.x.mul(0.4), 0.5, 0.7)); light.assign(col.mul(vC.y))
+        const c = p.sub(vec2(0, -0.12)), q = c.length(), th = atan(c.x, c.y), wide = float(1.25).add(seed.mul(0.35)), k = th.div(wide), ray = th.mul(11).add(seed.mul(20)), hair = float(1).sub(smoothstep(0.02, 0.05, abs(fract(ray).sub(0.5)).mul(q).div(11 / 6.283 * 1.6))), span = float(1).sub(smoothstep(0.9, 1, abs(k))), tuft = smoothstep(0.62, 0.86, q).mul(float(1).sub(smoothstep(0.86, 1.02, q)))
+        const thread = float(1).sub(smoothstep(0.012, 0.035, abs(p.x))).mul(smoothstep(-0.8, -0.74, p.y)).mul(float(1).sub(smoothstep(-0.14, -0.1, p.y))), nut = float(1).sub(smoothstep(0.7, 1, p.sub(vec2(0, -0.82)).div(vec2(0.055, 0.15)).length()))
+        const plume = span.mul(hair.mul(0.62).mul(float(1).sub(smoothstep(0.8, 1, q))).add(tuft.mul(0.32)).add(float(1).sub(smoothstep(0.2, 1, q)).mul(0.1))); a.assign(plume.add(thread.mul(0.7)).add(nut).min(1)); col.assign(mix(base.add(0.12), base.mul(0.25), nut.max(thread.mul(0.4)))); N.assign(vec3(p.x.mul(0.4), 0.5, 0.7)); light.assign(col.mul(vC.y))
       })
       .ElseIf(is(SHAPE.drip), () => {
         const long = vC.w, y = p.y, bead = p.div(vec2(1, 1)).length(), neck = mix(float(0.16), float(0.85), smoothstep(1.5, 0.3, y).pow(2)).mul(float(1).add(smoothstep(long.sub(0.8), long, y).mul(1.6))), body = select(y.lessThan(0.25), float(1).sub(smoothstep(0.86, 1, bead)), float(1).sub(smoothstep(0.7, 1, abs(p.x).div(neck)))).mul(float(1).sub(smoothstep(long, long.add(0.15), y)))
@@ -153,7 +157,7 @@ function particleMaterial(state, U) {
         a.assign(select(down.greaterThan(0.01), splat, body).mul(0.92)); N.assign(select(down.greaterThan(0.01), vec3(p.x.mul(0.5), 0.8, 0.5), vec3(across.mul(0.9), select(y.lessThan(0.25), y.mul(0.8), float(0.1)), float(1).sub(across.mul(across)).max(0.05).sqrt()))); col.assign(mix(base.mul(1.15), base.mul(0.55), across.abs().mul(0.7))); light.assign(base.mul(vC.y).mul(float(1.1).sub(across.abs().mul(0.6))).add(vec3(shine.mul(0.9).mul(float(1).sub(down)))))
       })
       .ElseIf(is(SHAPE.bubble), () => { const rim = smoothstep(0.62, 0.93, r).mul(soft), spot = exp(p.sub(vec2(-0.38, 0.42)).dot(p.sub(vec2(-0.38, 0.42))).mul(-34)), low = exp(p.sub(vec2(0.35, -0.5)).dot(p.sub(vec2(0.35, -0.5))).mul(-16)).mul(0.35), film = vec3(sin(r.mul(7).add(seed.mul(9))), sin(r.mul(7).add(seed.mul(9)).add(2.1)), sin(r.mul(7).add(seed.mul(9)).add(4.2))).mul(0.22).add(0.85); a.assign(rim.mul(0.6).add(spot).add(low).add(soft.mul(0.07)).min(1)); col.assign(base.mul(film)); light.assign(film.mul(rim.mul(0.16)).mul(base).add(spot.mul(0.8)).add(low.mul(0.2))) })
-      .ElseIf(is(SHAPE.ember), () => { const q = p.div(vec2(1, vC.w)), k = p.x.mul(p.x).add(p.y.mul(p.y).mul(0.55)), core = exp(k.mul(-2.6)), cool = float(1).sub(smoothstep(0.25, 1, age)); a.assign(core.add(exp(k.mul(-0.7)).mul(0.22)).mul(float(1).sub(smoothstep(2.1, 2.9, q.length()))).min(1)); light.assign(mix(base.mul(vec3(1, 0.45, 0.3)), base.add(vec3(0.5, 0.32, 0.12)), cool.mul(core)).mul(vC.y).mul(2.6)); col.assign(vec3(0)) })
+      .ElseIf(is(SHAPE.ember), () => { const q = p.div(vec2(1, vC.w)), k = p.x.mul(p.x).add(p.y.mul(p.y).mul(0.55)), core = exp(k.mul(-2.6)), cool = float(1).sub(smoothstep(0.25, 1, age)); a.assign(core.add(exp(k.mul(-0.7)).mul(0.22)).mul(float(1).sub(smoothstep(2.1, 2.9, q.length()))).min(1)); const warm = smoothstep(-0.05, 0.25, base.x.sub(base.z)); light.assign(mix(base.mul(mix(vec3(0.5, 0.75, 1), vec3(1, 0.45, 0.3), warm)), base.add(mix(vec3(0.35, 0.4, 0.4), vec3(0.5, 0.32, 0.12), warm)), cool.mul(core)).mul(vC.y).mul(2.6)); col.assign(vec3(0)) })
       .ElseIf(is(SHAPE.glint), () => { const x = abs(p.x), y = abs(p.y), star = exp(x.mul(-7).sub(y.mul(1.7))).add(exp(y.mul(-7).sub(x.mul(1.7)))), core = exp(r.mul(r).mul(-6)); a.assign(star.mul(vC.y.mul(0.9).add(0.05)).add(core.mul(0.65)).mul(float(1).sub(smoothstep(2, 2.9, r))).min(1)); light.assign(mix(base, vec3(1), core).mul(vC.y).mul(2.2).add(base.mul(0.12))) })
       .ElseIf(is(SHAPE.arc), () => { const y = p.y, ends = float(1).sub(y.mul(y)), k = seed.mul(50).add(t.mul(1.7)), path = sin(y.mul(7).add(k)).mul(0.24).add(sin(y.mul(17).sub(k.mul(1.6))).mul(0.12)).add(abs(fract(y.mul(4.3).add(seed.mul(9))).sub(0.5)).sub(0.25).mul(0.5)).mul(ends), d = abs(p.x.sub(path)), fork = abs(p.x.add(path.mul(1.4)).sub(y.mul(0.2))), core = exp(d.mul(-34)), halo = exp(d.mul(-7)).mul(0.28); a.assign(core.add(halo).add(exp(fork.mul(-44)).mul(0.4).mul(smoothstep(-0.2, 0.3, y))).mul(smoothstep(0, 0.12, ends.add(0.06))).min(1)); light.assign(mix(base, vec3(1), core).mul(2.6)); col.assign(vec3(0)) })
       .ElseIf(is(SHAPE.haze), () => { const body = float(1).sub(r.mul(r)).max(0), wisp = sin(p.x.mul(6.5).add(sin(p.y.mul(3.1).add(seed.mul(20)).sub(t.mul(0.9))).mul(1.6)).add(seed.mul(31))).mul(0.5).add(0.5); a.assign(body.mul(body).mul(wisp.pow(2).mul(0.85).add(0.15))); light.assign(base.mul(vC.y).mul(1.3)) })

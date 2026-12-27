@@ -66,6 +66,8 @@ export function releaseOf(genome) {
     if (g.crystal > 0.4 && !(g.molten > 0.2)) add({ kind: 'glitter', amount: g.crystal * 0.35 })
     if (g.bubbly > 0.3) add({ kind: 'bubbles', amount: g.bubbly * (water ? 0.5 : 0.35), site: water ? 'polyps' : 'mouth' })
     if (g.wet > 0.45 && !water) add({ kind: 'slime', amount: g.wet * 0.35 })
+    // Out of water a weed or a drifter has nothing to bubble in. Soap and foam do: they are named, or bubbly.
+    if (!water && !(genome.family in BY_NAME) && !f?.releases && !(g.bubbly > 0.3)) out.delete('bubbles')
     // Under water nothing burns, nothing drips and no dust flies; out of it no coral spawns.
     for (const k of water ? ['embers', 'slime', 'nectar', 'glitter', 'dust', 'fluff', 'seeds', 'petals', 'scent', 'steam', 'arcs', 'puff', 'pollen', 'spores'] : ['eggs', 'milt']) out.delete(k)
     // A sprout has nothing to give yet, and an old plant gives less.

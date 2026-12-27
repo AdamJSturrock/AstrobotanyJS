@@ -28,47 +28,48 @@ const layer = (shape, o) => ({ shape: SHAPE[shape], share: 1, size: 0.05, grow: 
  *  thick: how strong a cloud it makes for dose(). does: a hint for games; a species may turn it (releases.js). */
 export const KINDS = {
   spores: { name: 'Spore smoke', site: 'gills', season: [0.05, 0.4, 1, 0], when: 'steady', stock: 0.5, refill: 14, thick: 1, does: 'seed', layers: [
-    layer('smoke', { share: 0.3, size: 0.13, grow: 3.4, life: 9, fall: 0.05, drag: 3, speed: 0.1, swirl: 0.3, alpha: 0.2, tint: [0.75, 0.68, 0.6, 0.35] }),
-    layer('mote', { share: 0.7, size: 0.016, life: 13, fall: 0.085, drag: 4, speed: 0.12, swirl: 0.4, alpha: 0.95, glow: 0.75, rest: 6 })] },
+    layer('smoke', { share: 0.3, size: 0.13, grow: 3.6, life: 9, fall: 0.05, drag: 3, speed: 0.1, swirl: 0.3, alpha: 0.3, tint: [0.75, 0.68, 0.6, 0.35] }),
+    layer('mote', { share: 0.7, size: 0.012, life: 13, fall: 0.085, drag: 4, speed: 0.12, swirl: 0.4, alpha: 0.95, glow: 0.75, rest: 6 })] },
   puff: { name: 'Spore puff', site: 'mouth', season: [0.1, 0.5, 1, 0.1], when: 'full', stock: 1, refill: 12, thick: 3, does: 'seed', layers: [
     layer('charge', { share: 0.03, size: 0.16, life: 5, fall: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.5, glow: 1, burst: 0 }),
-    layer('smoke', { share: 0.42, size: 0.11, grow: 4.4, life: 7.5, fall: 0.07, drag: 2.6, speed: 2.5, spread: 0.3, swirl: 0.4, alpha: 0.5, tint: [0.72, 0.62, 0.5, 0.45], burst: 1 }),
-    layer('mote', { share: 0.55, size: 0.018, life: 15, fall: 0.15, drag: 2.4, speed: 3, spread: 0.42, swirl: 0.55, alpha: 1, glow: 0.7, rest: 8, burst: 0.96 })] },
+    layer('smoke', { share: 0.42, size: 0.11, grow: 4.4, life: 7.5, fall: 0.07, drag: 2.6, speed: 2.5, spread: 0.3, swirl: 0.4, alpha: 0.75, tint: [0.72, 0.62, 0.5, 0.45], burst: 1 }),
+    layer('mote', { share: 0.55, size: 0.013, life: 15, fall: 0.15, drag: 2.4, speed: 3, spread: 0.42, swirl: 0.55, alpha: 1, glow: 0.7, rest: 8, burst: 0.96 })] },
   pollen: { name: 'Pollen', site: 'heart', season: [0.1, 1, 0.12, 0], when: 'open', stock: 0.4, refill: 9, thick: 0.6, does: 'heal', layers: [
-    layer('mote', { size: 0.017, life: 9, fall: 0.03, drag: 2.5, speed: 0.32, spread: 0.45, swirl: 0.42, wind: 0.75, alpha: 1, glow: 0.85, rest: 3, burst: 0.4, tint: [1, 0.78, 0.25, 0.4] })] },
+    layer('mote', { size: 0.009, life: 9, fall: 0.03, drag: 2.5, speed: 0.42, spread: 0.5, swirl: 0.42, wind: 0.6, alpha: 1, glow: 0.7, rest: 3, burst: 0.4, tint: [1, 0.68, 0.14, 0.62] })] },
   dust: { name: 'Pollen dust and fern spores', site: 'tips', season: [0.7, 1, 0.5, 0], when: 'gust', stock: 0.6, refill: 15, thick: 0.6, does: 'seed', layers: [
     layer('smoke', { share: 0.35, size: 0.14, grow: 3.6, life: 7, fall: 0.03, drag: 3, speed: 0.15, swirl: 0.35, wind: 1.1, alpha: 0.16, tint: [0.92, 0.78, 0.36, 0.55], burst: 0.4 }),
     layer('mote', { share: 0.65, size: 0.011, life: 9, fall: 0.06, drag: 4, speed: 0.15, swirl: 0.4, wind: 1.1, alpha: 0.85, glow: 0.35, rest: 2, tint: [0.95, 0.8, 0.35, 0.5], burst: 0.4 })] },
   seeds: { name: 'Winged seeds', site: 'tips', season: [0, 0.12, 1, 0.15], when: 'gust', stock: 0.7, refill: 20, thick: 0, does: 'seed', layers: [
     layer('wing', { size: 0.075, life: 16, fall: 0.42, drag: 3, speed: 0.12, spread: 0.6, swirl: 0.22, wind: 1, alpha: 1, glow: 0.18, rest: 5, burst: 0.35 })] },
   fluff: { name: 'Seed fluff', site: 'heart', season: [0.1, 0.25, 1, 0.1], when: 'gust', stock: 0.6, refill: 18, thick: 0, does: 'seed', layers: [
-    layer('fluff', { size: 0.07, life: 17, fall: 0.07, drag: 5, speed: 0.4, spread: 0.7, swirl: 0.55, wind: 1.15, alpha: 0.95, glow: 0.2, rest: 5, burst: 0.4, tint: [0.96, 0.95, 0.9, 0.7] })] },
+    layer('fluff', { size: 0.062, life: 17, fall: 0.07, drag: 5, speed: 0.4, spread: 0.7, swirl: 0.55, wind: 1.15, alpha: 0.95, glow: 0.2, rest: 5, burst: 0.4, tint: [0.96, 0.95, 0.9, 0.7] })] },
   petals: { name: 'Falling petals', site: 'tips', season: [0.15, 1, 0.3, 0], when: 'gust', stock: 0.5, refill: 16, thick: 0, does: 'calm', layers: [
     layer('petal', { size: 0.05, life: 15, fall: 0.3, drag: 4, speed: 0.1, spread: 0.7, swirl: 0.4, wind: 0.95, alpha: 1, glow: 0.08, rest: 6, burst: 0.35 })] },
   scent: { name: 'Scent', site: 'rim', season: [0.4, 1, 0.7, 0.1], when: 'luring', stock: 0, refill: 0, thick: 0.8, does: 'lure', layers: [
-    layer('haze', { size: 0.17, grow: 2.6, life: 5.5, fall: -0.13, drag: 2, speed: 0.12, spread: 0.3, swirl: 0.25, wind: 0.6, alpha: 0.13, glow: 0.5, burst: 0 })] },
+    layer('haze', { size: 0.1, grow: 2.6, life: 5.5, fall: -0.12, drag: 2, speed: 0.1, spread: 0.3, swirl: 0.22, wind: 0.4, alpha: 0.085, glow: 0.45, burst: 0, tint: [1, 0.85, 0.8, 0.25] }),
+    layer('mote', { share: 0.1, size: 0.007, life: 5, fall: -0.08, drag: 2, speed: 0.1, spread: 0.5, swirl: 0.35, wind: 0.4, alpha: 0.8, glow: 0.8, burst: 0 })] },
   nectar: { name: 'Nectar', site: 'rim', season: [0.6, 1, 0.8, 0.1], when: 'luring', stock: 0, refill: 0, thick: 0, does: 'lure', layers: [
-    layer('drip', { size: 0.02, life: 7, fall: 1, drag: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.95, glow: 0.45, rest: 1.6, burst: 0, tint: [1, 0.66, 0.2, 0.45] })] },
+    layer('drip', { size: 0.026, life: 7, fall: 1, drag: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.95, glow: 0.45, rest: 1.6, burst: 0, tint: [1, 0.66, 0.2, 0.45] })] },
   slime: { name: 'Slime', site: 'drips', season: [0.8, 1, 1, 0.25], when: 'wet', stock: 0, refill: 0, thick: 0, does: 'stick', layers: [
-    layer('drip', { size: 0.03, life: 9, fall: 0.8, drag: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.9, glow: 0.3, rest: 2.4, burst: 0 })] },
+    layer('drip', { size: 0.042, life: 9, fall: 0.8, drag: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 0.9, glow: 0.3, rest: 2.4, burst: 0 })] },
   bubbles: { name: 'Bubbles', site: 'polyps', season: [0.8, 1, 0.6, 0.2], when: 'steady', stock: 0.4, refill: 8, thick: 0, does: 'breathe', layers: [
     layer('bubble', { size: 0.022, grow: 1.5, life: 6, fall: -0.75, drag: 5, speed: 0.12, spread: 0.6, swirl: 0.16, wind: 0.5, alpha: 0.85, glow: 0, burst: 0.4, tint: [0.85, 0.96, 1, 0.8] })] },
   eggs: { name: 'Spawn', site: 'polyps', season: [0, 0.55, 1, 0], when: 'steady', stock: 0.6, refill: 16, thick: 0.5, does: 'seed', layers: [
     layer('egg', { share: 0.75, size: 0.018, life: 13, fall: -0.16, drag: 4, speed: 0.2, spread: 0.5, swirl: 0.4, wind: 0.7, alpha: 1, glow: 0.35, burst: 0.4, tint: [1, 0.55, 0.5, 0.45] }),
     layer('smoke', { share: 0.25, size: 0.12, grow: 3, life: 8, fall: -0.07, drag: 3, speed: 0.12, swirl: 0.3, wind: 0.7, alpha: 0.1, tint: [1, 0.78, 0.72, 0.5], burst: 0.4 })] },
   milt: { name: 'Milt', site: 'mouth', season: [0, 0.5, 1, 0], when: 'steady', stock: 0.8, refill: 14, thick: 0.5, does: 'seed', layers: [
-    layer('smoke', { share: 0.6, size: 0.1, grow: 3.6, life: 9, fall: -0.05, drag: 1.6, speed: 0.75, spread: 0.14, swirl: 0.3, wind: 0.6, alpha: 0.26, tint: [0.95, 0.94, 0.88, 0.65], burst: 0.4 }),
-    layer('mote', { share: 0.4, size: 0.012, life: 10, fall: -0.03, drag: 1.6, speed: 0.85, spread: 0.2, swirl: 0.35, wind: 0.6, alpha: 0.9, glow: 0.5, burst: 0.4 })] },
+    layer('smoke', { share: 0.4, size: 0.055, grow: 4.2, life: 8, fall: -0.05, drag: 1.6, speed: 0.75, spread: 0.12, swirl: 0.25, wind: 0.6, alpha: 0.36, tint: [0.95, 0.94, 0.88, 0.65], burst: 0.4 }),
+    layer('mote', { share: 0.6, size: 0.009, life: 10, fall: -0.03, drag: 1.6, speed: 0.85, spread: 0.2, swirl: 0.35, wind: 0.6, alpha: 0.9, glow: 0.5, burst: 0.4 })] },
   embers: { name: 'Embers', site: 'glow', season: [1, 1, 1, 0.75], when: 'dry', stock: 0.5, refill: 6, thick: 0.6, does: 'burn', layers: [
     layer('ember', { share: 0.72, size: 0.013, life: 3.6, fall: -0.62, drag: 2, speed: 0.55, spread: 0.55, swirl: 0.3, wind: 0.75, alpha: 1, glow: 1, burst: 0.4 }),
-    layer('haze', { share: 0.28, size: 0.2, grow: 2.2, life: 3.2, fall: -0.5, drag: 3, speed: 0.1, swirl: 0.12, wind: 0.5, alpha: 0.07, glow: 0.4, burst: 0 })] },
+    layer('haze', { share: 0.16, size: 0.18, grow: 2.2, life: 3.2, fall: -0.5, drag: 3, speed: 0.1, swirl: 0.12, wind: 0.5, alpha: 0.045, glow: 0.4, burst: 0 })] },
   steam: { name: 'Steam', site: 'mouth', season: [1, 1, 1, 1], when: 'steady', stock: 0.7, refill: 9, thick: 0.4, does: 'burn', layers: [
-    layer('smoke', { size: 0.13, grow: 4.4, life: 6, fall: -0.4, drag: 1.7, speed: 1.3, spread: 0.12, swirl: 0.35, wind: 0.9, alpha: 0.2, tint: [0.95, 0.96, 1, 0.85], burst: 0.35 })] },
+    layer('smoke', { size: 0.09, grow: 5, life: 6, fall: -0.4, drag: 1.7, speed: 1.3, spread: 0.12, swirl: 0.35, wind: 0.9, alpha: 0.45, tint: [0.95, 0.96, 1, 0.85], burst: 0.35 })] },
   glitter: { name: 'Ice glitter', site: 'edges', season: [0.35, 0.3, 0.45, 1], when: 'cold', stock: 0.5, refill: 10, thick: 0.3, does: 'chill', layers: [
-    layer('glint', { size: 0.024, life: 9, fall: 0.09, drag: 4, speed: 0.08, spread: 0.8, swirl: 0.25, wind: 0.8, alpha: 1, glow: 0.8, rest: 2, burst: 0.4, tint: [0.9, 0.96, 1, 0.6] })] },
+    layer('glint', { size: 0.028, life: 9, fall: 0.09, drag: 4, speed: 0.08, spread: 0.8, swirl: 0.25, wind: 0.8, alpha: 1, glow: 0.8, rest: 2, burst: 0.4, tint: [0.9, 0.96, 1, 0.6] })] },
   arcs: { name: 'Arcs', site: 'pairs', season: [0.7, 1, 1, 0.4], when: 'charged', stock: 0.7, refill: 5, thick: 0.6, does: 'shock', layers: [
-    layer('arc', { share: 0.45, size: 0.1, life: 2.6, fall: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 1, glow: 1, burst: 0.4, tint: [0.62, 0.86, 1, 0.5] }),
-    layer('ember', { share: 0.55, size: 0.01, life: 0.9, fall: 0.5, drag: 1.4, speed: 0.9, spread: 0.9, swirl: 0.1, wind: 0.4, alpha: 1, glow: 1, burst: 0.55, tint: [0.7, 0.9, 1, 0.75] })] },
+    layer('arc', { share: 0.6, size: 0.1, life: 2.6, fall: 0, speed: 0, spread: 0, swirl: 0, wind: 0, alpha: 1, glow: 1, burst: 0.4, tint: [0.62, 0.86, 1, 0.5] }),
+    layer('ember', { share: 0.4, size: 0.0055, life: 0.9, fall: 0.5, drag: 1.4, speed: 0.9, spread: 0.9, swirl: 0.1, wind: 0.4, alpha: 1, glow: 1, burst: 0.55, tint: [0.7, 0.9, 1, 0.75] })] },
   rot: { name: 'Rot', site: 'wounds', season: [0.7, 0.9, 1, 0.35], when: 'steady', stock: 0.5, refill: 14, thick: 0.8, does: 'poison', layers: [
     layer('crumb', { share: 0.55, size: 0.013, life: 9, fall: 0.11, drag: 4, speed: 0.12, spread: 0.8, swirl: 0.4, alpha: 0.95, rest: 4, tint: [0.05, 0.045, 0.035, 0.75] }),
     layer('smoke', { share: 0.3, size: 0.12, grow: 3, life: 8, fall: 0.03, drag: 3, speed: 0.08, swirl: 0.3, alpha: 0.13, tint: [0.1, 0.1, 0.06, 0.7] }),
