@@ -6,7 +6,7 @@
 //
 // No three.js here: runs in node, in workers and in the browser. src/three/seeds.js wraps it for a scene.
 import '../families/index.js'
-import { rarityOf, TIERS } from '../engines/lineage.js'
+import { createLineage, rarityOf, TIERS } from '../engines/lineage.js'
 import { Rng } from '../core/rng.js'
 import { lighten } from '../core/budget.js'
 import { grow } from '../grow.js'
@@ -24,7 +24,8 @@ export { poseSeed } from './sprout.js'
 
 /** Remember the last few answers of f by a key. */
 const recent = (f, most) => { const kept = new Map(); return (key, ...a) => { if (kept.has(key)) { const v = kept.get(key); kept.delete(key); kept.set(key, v); return v } const v = f(...a); kept.set(key, v); if (kept.size > most) kept.delete(kept.keys().next().value); return v } }
-const rareOf = recent(genome => { const { tier, name, score } = rarityOf({ genome, traits: [] }); return { tier, name, score } }, 400)
+/** As a lineage would rate it, found in the wild. Named and grammar plants show no heritable traits: only their shape counts. */
+const rareOf = recent(genome => { let wild = { genome, traits: [] }; try { wild = createLineage().found(genome) } catch {} const { tier, name, score } = rarityOf(wild); return { tier, name, score } }, 400)
 
 /**
  * seedOf(genome, { rarity, body }) -> the seed as small JSON. rarity: what a lineage says of this plant (lineage.rarity(id)), or a tier
