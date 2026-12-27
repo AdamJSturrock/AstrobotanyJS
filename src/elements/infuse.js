@@ -47,7 +47,7 @@ const ORE = { Fe: ['ferric', 'blood'], Cu: ['auric', 'song'], S: ['ember', 'spar
 export function traceElements(planet) {
   const p = { temperature: 288, gravity: 1, starTemperature: 5772, surface: 'earth', ...planet }, r = new Rng('trace:' + (p.seed ?? 0)), score = Object.fromEntries(COLUMNS.map(c => [c.id, 0])), why = {}, add = (c, v, w) => { score[c] += v; if (!why[c] || v > why[c][0]) why[c] = [v, w] }
   for (const [el, v] of Object.entries(p.makeup ?? {})) { const o = ORE[el]; if (!o) continue; const rich = clamp(Math.log2(1 + v / { Fe: 0.32, Ni: 0.018, S: 0.0064, Na: 0.0018 }[el] || 1 + v * 2000) * 0.5, 0, 1.6); add(o[0], rich, `its ground is rich in ${el}`); add(o[1], rich * 0.55, `there is ${el} in its ground`) }
-  for (const c of COLUMNS) if (homeOf(c.id) === p.surface) add(c.id, 0.7, `it is a ${p.surface} world`)
+  for (const c of COLUMNS) if (homeOf(c.id) === p.surface) add(c.id, 0.7, `it is ${/^[aeiou]/.test(p.surface) ? 'an' : 'a'} ${p.surface} world`)
   if (p.temperature > 380) add('ember', 1, 'it is hot'); if (p.temperature < 230) add('frost', 1.1, 'it is cold'); if (p.gravity > 1.4) add('grav', p.gravity - 0.6, 'it is heavy'); if (p.gravity < 0.45) add('veil', 0.8, 'it is light'); if (p.starTemperature < 3600) add('noctal', 0.8, 'its star is dim'); if (p.starTemperature > 8000) add('lumen', 1, 'its star is bright'); if ((p.carbide ?? 0) > 0.4) add('glim', 1.2, 'it is a carbon world')
   for (const c in score) score[c] += r.range(0, 0.5)
   const odd = clamp(Math.abs(Math.log2(p.gravity)) * 0.35 + Math.abs(p.temperature - 288) / 500 + Math.abs(Math.log2(p.starTemperature / 5772)) * 0.4), top = Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, 4), most = top[0][1]
