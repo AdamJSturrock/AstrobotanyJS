@@ -13,10 +13,10 @@ const { abs, ceil, floor, hypot, max, min, sqrt } = Math, clamp = (x, a, b) => x
 /** capsulesOf(meshData, { mode, max }) -> [{ start, end, radius, part }] in the plant's own space. mode 'trunk' or 'limbs'. */
 export function capsulesOf(d, { mode = 'limbs', most = 12 } = {}) {
   if (mode !== 'trunk' && mode !== 'limbs') throw new RangeError(`Colliders are 'trunk' or 'limbs', not '${mode}'.`)
-  let m = d
-  // Families that draw their body without a skeleton: find its limbs in the surface.
-  if (!d.skeleton?.length) { const f = findLimbs(d); if (f) m = { ...d, skeleton: f.limbs.filter(l => l.points.length > 1 && l.length > 0).map(l => ({ p: Float32Array.from(l.points.flat()), r: Float32Array.from(l.radii), depth: l.parent < 0 ? 0 : 1, kind: 'stem', length: l.length, r0: l.radii[0] })) } }
-  const list = buildColliders(m, { maxCapsules: most }).map(c => ({ start: c.start, end: c.end, radius: c.radius, part: c.name.includes('Branch') ? 'limb' : c.name.includes('Body') ? 'body' : 'trunk' }))
+  const part = c => c.name.includes('Branch') ? 'limb' : c.name.includes('Body') ? 'body' : 'trunk', read = m => buildColliders(m, { maxCapsules: most }).map(c => ({ start: c.start, end: c.end, radius: c.radius, part: part(c) }))
+  // Some families record no skeleton, or only their twigs, and would come out as one wide body: find the limbs in the surface then.
+  let list = d.skeleton?.length ? read(d) : [{ part: 'body' }]
+  if (list[0].part === 'body') { const f = findLimbs(d); list = read({ ...d, skeleton: f ? f.limbs.filter(l => l.points.length > 1 && l.length > 0).map(l => ({ p: Float32Array.from(l.points.flat()), r: Float32Array.from(l.radii), depth: l.parent < 0 ? 0 : 1, kind: 'stem', length: l.length, r0: l.radii[0] })) : null }) }
   return mode === 'trunk' ? list.filter(c => c.part !== 'limb') : list
 }
 

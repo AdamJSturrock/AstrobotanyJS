@@ -86,16 +86,18 @@ function touches(d, { at, of, all }, big, lift = null) {
   for (const p of all) {
     p.links = []; if (p.role === ROLE.FALL) continue
     const spots = [p.root, [P[p.foot * 3], P[p.foot * 3 + 1], P[p.foot * 3 + 2]]].filter(Boolean), best = new Map(), high = lift && lift[at[p.foot]] > 0, away = lift ? abs(lift[at[p.foot]]) * 0.5 : 0
+    let past = -1
     for (const reach of [1, 2, 4, 9, 18]) {
       for (const [x, y, z] of spots) {
         const a = floor(x / cell), b = floor(y / cell), c = floor(z / cell)
         for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) for (let k = -reach; k <= reach; k++) {
+          if (abs(i) <= past && abs(j) <= past && abs(k) <= past) { k = past; continue } // looked through already
           const l = grid.get(key(a + i, b + j, c + k)); if (!l) continue
-          for (const e of l) { const v = V[e], o = of[v]; if (o === p.id) continue; const over = lift && lift[v] > 0, k = o * 2 + (over ? 1 : 0), s = max(0, hypot(X[e * 3] - x, X[e * 3 + 1] - y, X[e * 3 + 2] - z) - W[e]) + (lift && over !== high ? big * 0.003 + away : 0), was = best.get(k); if (!was || s < was[1]) best.set(k, [v, s]) }
+          for (const e of l) { const v = V[e], o = of[v]; if (o === p.id) continue; const over = lift && lift[v] > 0, k = o * 2 + (over ? 1 : 0), dx = X[e * 3] - x, dy = X[e * 3 + 1] - y, dz = X[e * 3 + 2] - z, s = max(0, sqrt(dx * dx + dy * dy + dz * dz) - W[e]) + (lift && over !== high ? big * 0.003 + away : 0), was = best.get(k); if (!was || s < was[1]) best.set(k, [v, s]) }
         }
       }
       // Far enough once something larger is within what has been looked through.
-      let ok = false; for (const [o, [, s]] of best) if (s < reach * cell && all[o >> 1].size > p.size * 0.7) { ok = true; break } if (ok) break
+      let ok = false; for (const [o, [, s]] of best) if (s < reach * cell && all[o >> 1].size > p.size * 0.7) { ok = true; break } if (ok) break; past = reach
     }
     p.links = [...best].map(([o, [v, s]]) => [o >> 1, v, s]).sort((a, b) => a[2] - b[2] || a[0] - b[0]).slice(0, 14)
   }
@@ -138,14 +140,14 @@ export function sawPlant(d, options = {}) {
   for (let k = 0; k < I.length; k += 3) { const a = at[I[k]], b = at[I[k + 1]], c = at[I[k + 2]]; if (!all[of[a]].cut) continue; const A = lift[a] > 0, B = lift[b] > 0, C = lift[c] > 0; if (A === B) join(up, a, b); if (B === C) join(up, b, c); if (A === C) join(up, a, c) }
   const frag = i => find(up, at[i]), info = new Map(), meta = f => info.get(f)
   for (const p of all) if (p.role !== ROLE.FALL) for (const i of p.verts) { const f = frag(i); let m = info.get(f); if (!m) info.set(f, m = { f, p, above: p.cut ? lift[f] > 0 : null, n: 0, low: Infinity, next: [], cost: Infinity, from: null, stump: false }); m.n++; if (P[i * 3 + 1] < m.low) m.low = P[i * 3 + 1] }
-  // Ways support can travel: over a surface, and from what a piece is rooted on.
+  // Ways support can travel: over a surface, and from what a piece is rooted on. Gaps count squared: many small steps beat one leap.
   const pairs = new Set(); for (let k = 0; k < I.length; k += 3) { if (!all[of[I[k]]].cut) continue; for (let e = 0; e < 3; e++) { const a = frag(I[k + e]), b = frag(I[k + (e + 1) % 3]); if (a < b) pairs.add(a * n + b) } }
   for (const q of pairs) { const a = floor(q / n), b = q % n; meta(a).next.push([b, big * 1e-5]); meta(b).next.push([a, big * 1e-5]) }
   for (const p of all) for (const [, v, s] of p.links) { const a = frag(p.foot), b = frag(v); if (a === b || !info.has(b)) continue; meta(b).next.push([a, s + big * 1e-4]); meta(a).next.push([b, s * 3 + big * 0.02]) }
   const queue = heap(), ground = low + big * 0.012; let lead = null
   if (free) { for (const m of info.values()) if (m.above !== true && (!lead || m.n > lead.n)) lead = m }
   for (const m of info.values()) if (free ? m === lead : m.above !== true && m.low < ground && (!m.p.part || m.p.role === ROLE.TUBER || !m.p.root || m.p.root[1] < ground + big * 0.02 || m.p.size > big * 0.3)) { m.cost = 0; m.stump = true; queue.push(0, m) }
-  while (queue.size) { const [c, m] = queue.pop(); if (c > m.cost || m.done) continue; m.done = true; if (m.from) m.stump = m.from.stump && m.above !== true; for (const [f, s] of m.next) { const q = meta(f); if (!q.done && c + s < q.cost) { q.cost = c + s; q.from = m; queue.push(c + s, q) } } }
+  while (queue.size) { const [c, m] = queue.pop(); if (c > m.cost || m.done) continue; m.done = true; if (m.from) m.stump = m.from.stump && m.above !== true; for (const [f, s] of m.next) { const q = meta(f), t = c + s * s / big + big * 1e-9; if (!q.done && t < q.cost) { q.cost = t; q.from = m; queue.push(t, q) } } }
   // Out of reach of everything: it goes with its own side.
   for (const m of info.values()) if (!m.done) { m.stump = m.above !== null ? !m.above : P[m.p.foot * 3 + 1] < o.height; m.lost = true }
   const side = i => meta(frag(i)).stump, both = o.keep === 'both', wantTop = both || o.keep === 'top', wantStump = o.keep !== 'top'
@@ -236,13 +238,13 @@ function quilt(L, wide) {
     tris.push([ring[(best + ring.length - 1) % ring.length], ring[best], ring[(best + 1) % ring.length]]); ring.splice(best, 1)
   }
   tris.push([...ring])
-  const rimEdge = new Set(L.map((_, i) => { const j = (i + 1) % L.length; return min(i, j) + ',' + max(i, j) })), key = (a, b) => min(a, b) + ',' + max(a, b); let more = true
+  const rimEdge = new Set(L.map((_, i) => { const j = (i + 1) % L.length; return min(i, j) * 1048576 + max(i, j) })), key = (a, b) => a < b ? a * 1048576 + b : b * 1048576 + a; let more = true
   for (let round = 0; round < 20; round++) {
     const byEdge = new Map(); tris.forEach((t, k) => { for (let e = 0; e < 3; e++) { const q = key(t[e], t[(e + 1) % 3]); const l = byEdge.get(q); l ? l.push(k) : byEdge.set(q, [k]) } })
     // Turn an edge when the other way across makes fatter triangles.
-    const dirty = new Set(); for (const [q, l] of byEdge) { if (l.length !== 2 || rimEdge.has(q) || dirty.has(l[0]) || dirty.has(l[1])) continue; const [a, c] = q.split(',').map(Number), s = tris[l[0]], t = tris[l[1]], x = s.find(v => v !== a && v !== c), y = t.find(v => v !== a && v !== c); if (x === y) continue; const ang = (p, u, v) => { const X = [pts[u][0] - pts[p][0], pts[u][1] - pts[p][1]], Y = [pts[v][0] - pts[p][0], pts[v][1] - pts[p][1]]; return abs(atan2(X[0] * Y[1] - X[1] * Y[0], X[0] * Y[0] + X[1] * Y[1])) }; if (ang(x, a, c) + ang(y, a, c) <= PI + 1e-6) continue; const T = turn(x, y, a) > 0 ? [[x, y, a], [y, x, c]] : [[y, x, a], [x, y, c]]; if (turn(...T[0]) <= 0 || turn(...T[1]) <= 0) continue; tris[l[0]] = T[0]; tris[l[1]] = T[1]; dirty.add(l[0]); dirty.add(l[1]) }
+    const dirty = new Set(); for (const [q, l] of byEdge) { if (l.length !== 2 || rimEdge.has(q) || dirty.has(l[0]) || dirty.has(l[1])) continue; const a = floor(q / 1048576), c = q % 1048576, s = tris[l[0]], t = tris[l[1]], x = s.find(v => v !== a && v !== c), y = t.find(v => v !== a && v !== c); if (x === y) continue; const ang = (p, u, v) => { const X = [pts[u][0] - pts[p][0], pts[u][1] - pts[p][1]], Y = [pts[v][0] - pts[p][0], pts[v][1] - pts[p][1]]; return abs(atan2(X[0] * Y[1] - X[1] * Y[0], X[0] * Y[0] + X[1] * Y[1])) }; if (ang(x, a, c) + ang(y, a, c) <= PI + 1e-6) continue; const T = turn(x, y, a) > 0 ? [[x, y, a], [y, x, c]] : [[y, x, a], [x, y, c]]; if (turn(...T[0]) <= 0 || turn(...T[1]) <= 0) continue; tris[l[0]] = T[0]; tris[l[1]] = T[1]; dirty.add(l[0]); dirty.add(l[1]) }
     if (round % 2) { if (!dirty.size && !more) break; continue }
-    const halves = new Map(); for (const [q, l] of byEdge) { if (rimEdge.has(q) || l.length !== 2 || dirty.has(l[0]) || dirty.has(l[1])) continue; const [a, c] = q.split(',').map(Number); if (hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]) > wide * 1.5) { halves.set(q, pts.length); pts.push([(pts[a][0] + pts[c][0]) / 2, (pts[a][1] + pts[c][1]) / 2]) } }
+    const halves = new Map(); for (const [q, l] of byEdge) { if (rimEdge.has(q) || l.length !== 2 || dirty.has(l[0]) || dirty.has(l[1])) continue; const a = floor(q / 1048576), c = q % 1048576; if (hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]) > wide * 1.5) { halves.set(q, pts.length); pts.push([(pts[a][0] + pts[c][0]) / 2, (pts[a][1] + pts[c][1]) / 2]) } }
     more = halves.size > 0
     for (let k = tris.length - 1; k >= 0; k--) {
       const [a, c, e] = tris[k], x = halves.get(key(a, c)), y = halves.get(key(c, e)), z = halves.get(key(e, a)), n = (x !== undefined) + (y !== undefined) + (z !== undefined); if (!n) continue
@@ -366,16 +368,20 @@ function dress(b, d, loops, o, cuts) {
 }
 /** Takes away the skins buried inside a fused stem, just under and over its end, so none shows through a sunken heart. */
 function hollow(b, l, up, x, y) {
-  const P = b.a.position, R = l.R, deep = new Map(), hid = i => { let v = deep.get(i); if (v === undefined) { const q = [P[i * 3] - l.o[0], P[i * 3 + 1] - l.o[1], P[i * 3 + 2] - l.o[2]], h = dot(q, up); v = abs(h) < R * 0.75 && hypot(...q) < R * 6; if (v) { const u = dot(q, x), w = dot(q, y); v = inside(l.flat, u, w) && edgeAway(l.flat, u, w) > R * 0.035 + abs(h) * 0.35 } deep.set(i, v) } return v }
-  for (const e of [0, 1, 2]) b.lists[e] = b.lists[e].filter((_, k, L) => { k -= k % 3; return !(hid(L[k]) && hid(L[k + 1]) && hid(L[k + 2])) })
+  const P = b.a.position, R = l.R, F = l.flat, [ox, oy, oz] = l.o, hid = new Uint8Array(b.n); let far = 0, any = 0; for (const p of F) far = max(far, p[0] * p[0] + p[1] * p[1])
+  for (let i = 0; i < b.n; i++) {
+    const a = P[i * 3] - ox, c = P[i * 3 + 1] - oy, e = P[i * 3 + 2] - oz, h = abs(a * up[0] + c * up[1] + e * up[2]); if (h > R * 0.75 || a * a + c * c + e * e - h * h > far) continue
+    const u = a * x[0] + c * x[1] + e * x[2], w = a * y[0] + c * y[1] + e * y[2]; if (inside(F, u, w) && edgeAway(F, u, w) > R * 0.035 + h * 0.35) hid[i] = any = 1
+  }
+  if (any) for (const e of [0, 1, 2]) { const L = b.lists[e], out = []; for (let k = 0; k < L.length; k += 3) if (!(hid[L[k]] && hid[L[k + 1]] && hid[L[k + 2]])) out.push(L[k], L[k + 1], L[k + 2]); b.lists[e] = out }
 }
 const way3 = o => [o.way[0], 0, o.way[1]]
 
 /** How much flesh lies under the middle of a cut, so a well never comes out at the bottom. */
 function depthUnder(b, l, up, big) {
-  const P = b.a.position, R = l.R; let best = Infinity
+  const P = b.a.position, R = l.R, R2 = R * R * 36, [ox, oy, oz] = l.o; let best = Infinity
   for (const L of b.lists) for (let k = 0; k < L.length; k += 3) {
-    const a = L[k] * 3, c = L[k + 1] * 3, e = L[k + 2] * 3; if (abs(P[a] - l.o[0]) > R * 6 || abs(P[a + 2] - l.o[2]) > R * 6 || abs(P[a + 1] - l.o[1]) > R * 6) continue
+    const a = L[k] * 3, c = L[k + 1] * 3, e = L[k + 2] * 3, dx = P[a] - ox, dy = P[a + 1] - oy, dz = P[a + 2] - oz; if (dx * dx + dy * dy + dz * dz > R2) continue
     // The line straight down from the middle, against this triangle.
     const E1 = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]], E2 = [P[e] - P[a], P[e + 1] - P[a + 1], P[e + 2] - P[a + 2]], q = cross(up, E2), det = dot(E1, q); if (abs(det) < 1e-18) continue
     const T = [l.o[0] - P[a], l.o[1] - P[a + 1], l.o[2] - P[a + 2]], u = dot(T, q) / det; if (u < 0 || u > 1) continue; const r = cross(T, E1), v = dot(up, r) / det; if (v < 0 || u + v > 1) continue
@@ -492,7 +498,7 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
       if (both) { const ahead = -S * 1.2; let least = -R; for (const v of at) if (v[1] - low < o.height * 1.05 && abs(dot(v, F) + ahead) < S * 1.1) least = min(least, dot(v, G)); const aside = order.length > 1 ? S * 1.1 + R * 1.6 + wide * 0.5 + off : S * 1.08 + big * 0.01 - least; spot = [0, 1, 2].map(e => (e === 1 ? 0 : o.mid[e ? 1 : 0]) + F[e] * ahead + G[e] * aside) }
       t = [spot[0], -low, spot[2]]; const back = applied(M, butt); t = t.map((v, e) => v - back[e])
     }
-    out.push({ M, t, matrix: [...M[0], 0, ...M[1], 0, ...M[2], 0, ...t, 1], fall: F, centre: applied(M, butt).map((v, e) => v + t[e]) })
+    out.push({ M, t, matrix: [...M[0], 0, ...M[1], 0, ...M[2], 0, ...t, 1], fall: F, from: [...butt], centre: applied(M, butt).map((v, e) => v + t[e]) })
   })
   b.bodyOf = bodyOf; b.laid = o.lay
   if (!o.lay) return out
@@ -503,6 +509,17 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   }
   for (const c of cuts) if (c.side === 'top' && c.body >= 0) { const { M, t } = out[c.body]; c.centre = applied(M, c.centre).map((v, e) => v + t[e]); c.normal = applied(M, c.normal) }
   return out
+}
+
+/**
+ * fallMatrix(body, t) -> 16 numbers, column-major: how a felled top (saw.bodies[i]) moves from where it grew (t 0) to where it lies
+ * (t 1). It hinges on its cut end, slowly at first and fastest at the end, as a tree falls. For meshes made with lay: false.
+ */
+export function fallMatrix({ matrix: m, from }, t) {
+  const f = clamp(t) ** 2.4, tr = clamp((m[0] + m[5] + m[10] - 1) / 2, -1, 1), a = Math.acos(tr); let k = [m[6] - m[9], m[8] - m[2], m[1] - m[4]]
+  if (hypot(...k) < 1e-6) k = a < 1 ? [0, 1, 0] : [sqrt(max(0, (m[0] + 1) / 2)), sqrt(max(0, (m[5] + 1) / 2)), sqrt(max(0, (m[10] + 1) / 2))]
+  const M = matrixOf(norm(k), a * f), end = [0, 1, 2].map(i => m[i] * from[0] + m[4 + i] * from[1] + m[8 + i] * from[2] + m[12 + i]), g = smooth(0, 1, clamp(t)), c = applied(M, from), at = from.map((v, i) => mix(v, end[i], i === 1 ? f : g) - c[i])
+  return [...M[0], 0, ...M[1], 0, ...M[2], 0, ...at, 1]
 }
 
 // ------------------------------------------------------------ regrowth
@@ -578,7 +595,7 @@ function finish(b, d, saw, { laid = [], keepTop = true, keepStump = true } = {})
   const e = { ...d, ...out, count: n, index, solidCount: lists[0].length, thinCount: lists[1].length, glassCount: lists[2].length, min: lo, max: hi, height, reach, box, triangles: index.length / 3, ...(lenses ? { lenses } : {}) }
   if (d.body) e.body = { ...d.body, c: [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), r: max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 }
   if ('lamp' in d) e.lamp = lampOf(e)
-  if (saw) { e.saw = { height: saw.height, angle: saw.angle, turn: saw.turn, keep: saw.keep, cuts: saw.cuts, bodies: laid.map(({ matrix, fall, centre }) => ({ matrix, fall, centre })) }; if (d.skeleton) e.skeleton = sawLimbs(b, d, laid, keepStump, keepTop, saw.lay !== false) }
+  if (saw) { e.saw = { height: saw.height, angle: saw.angle, turn: saw.turn, keep: saw.keep, cuts: saw.cuts, bodies: laid.map(({ matrix, fall, from, centre }) => ({ matrix, fall, from, centre })) }; if (d.skeleton) e.skeleton = sawLimbs(b, d, laid, keepStump, keepTop, saw.lay !== false) }
   return e
 }
 
