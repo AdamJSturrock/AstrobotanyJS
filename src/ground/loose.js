@@ -68,5 +68,11 @@ export function looseThings(set, lay, { seed = 1, radius = 12, centre = [0, 0], 
     const drift = noise(x * 0.55 + seed, 3.1, z * 0.55) * 0.6 + noise(x * 1.7, 9.2, z * 1.7 + seed) * 0.4, marks = lay.weights(x, z).marks; if (drift < r.range(-0.25, 0.45) || marks[3] > 0.3) continue
     put(slot, it[0], x, z, big); const more = SHAPES[it[0]].bunch ?? (r.chance(0.35) ? 2 : 0); for (let j = 0; j < more; j++) { const b = r.next() * TAU, d = r.range(0.05, 0.22); put(slot, it[0], x + Math.cos(b) * d, z + Math.sin(b) * d, big * r.range(0.1, 0.7)) }
   }
+  // Where two grounds meet, bits of both lie mixed: chips broken off the one, washed over the other.
+  for (let k = 0; k < tries * 0.7; k++) {
+    const a = r.next() * TAU, q = Math.sqrt(r.next()) * 0.92, x = centre[0] + Math.cos(a) * q * radius, z = centre[1] + Math.sin(a) * q * radius, big = r.next() ** 2.4, first = r.chance(0.5), n = r.next(); if (clear?.(x, z)) continue
+    const { w, marks } = lay.weights(x, z, height(x, z), slope(x, z)[1]), top = Object.entries(w).sort((p, q) => q[1] - p[1]); if (marks[3] > 0.3 || !(top[1]?.[1] > 0.24)) continue
+    const from = top[first ? 0 : 1][0], list = GROUNDS[set[from].recipe.kind].loose ?? [], sum = list.reduce((s, e) => s + e[1], 0); let s = 0; const it = list.find(e => (s += e[1]) > n * sum); if (it) put(from, it[0], x, z, big * 0.8)
+  }
   return [...all.values()].map(o => ({ ...o, places: Float32Array.from(o.places) }))
 }

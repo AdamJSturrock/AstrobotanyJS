@@ -22,6 +22,10 @@ export function grainNoise() {
 const sample = ({ n, data }, u, v, ch) => { const x = u * n - 0.5, y = v * n - 0.5, i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, w = a => ((a % n) + n) % n, at = (p, q) => data[(w(q) * n + w(p)) * 4 + ch] / 255; return mix(mix(at(i, j), at(i + 1, j), s), mix(at(i, j + 1), at(i + 1, j + 1), s), t) }
 /** Where a layer's two copies are read, so the same spot never comes round again. */
 export const offsetOf = i => [Math.sin(3.17 * (i + 1.7)) * 43.7, Math.sin(7.31 * (i + 1.7)) * 43.7]
+/** And how far each is turned, radians: a little, so ripples still run one way but no two stretches lie on one grid. */
+export const TWIST = 0.42, twistOf = i => Math.sin(5.13 * (i + 0.6)) * TWIST
+/** World x, z (in tiles) as a copy reads them. */
+export const placeOf = (u, v, i) => { const a = twistOf(i), c = Math.cos(a), s = Math.sin(a), o = offsetOf(i); return [u * c - v * s + o[0], u * s + v * c + o[1]] }
 
 /**
  * layGround(set, { mask, wet, steep, patches, shift }) -> { weights(x, z, y, ny), slotAt(x, z, y, ny), rise(x, z, y, ny) }, for the same options as groundMaterial.
@@ -40,7 +44,7 @@ export function layGround(set, { mask = null, wet = null, steep = [0.16, 0.36], 
     slots, weights, clouds,
     slotAt(x, z, y, ny) { const { w } = weights(x, z, y, ny); return Object.keys(w).reduce((p, q) => w[q] > w[p] ? q : p) },
     rise(x, z, y, ny = 1) {
-      const { w, a, b, marks } = weights(x, z, y, ny), top = Object.entries(w).sort((p, q) => q[1] - p[1]), third = top[2]?.[1] ?? 0, spot = (a * 0.5 + b) * 9, i = Math.floor(spot), swap = smooth(0.05, 0.95, spot - i), at = m => { const u = x / m.metres, v = z / m.metres, h = heights(m), p = offsetOf(i), q = offsetOf(i + 1); return mix(sample(h, u + p[0], v + p[1], 0), sample(h, u + q[0], v + q[1], 0), swap) }
+      const { w, a, b, marks } = weights(x, z, y, ny), top = Object.entries(w).sort((p, q) => q[1] - p[1]), third = top[2]?.[1] ?? 0, spot = (a * 0.5 + b) * 9, i = Math.floor(spot), swap = smooth(0.05, 0.95, spot - i), at = m => { const u = x / m.metres, v = z / m.metres, h = heights(m), p = placeOf(u, v, i), q = placeOf(u, v, i + 1); return mix(sample(h, ...p, 0), sample(h, ...q, 0), swap) }
       const A = set[top[0][0]], ha = at(A), wa = top[0][1] - third, wb = (top[1]?.[1] ?? 0) - third, sum = Math.max(1e-4, wa + wb); let h = (ha - 0.5) * A.relief
       if (wb / sum > 0.01) { const B = set[top[1][0]]; h = mix(h, (at(B) - 0.5) * B.relief, wb / sum) } // heights cross over slowly, so no wall stands where two grounds meet
       return h * smooth(0.6, 0.88, ny) * (1 - clamp(marks[0] * 0.85 + marks[3] * 0.6))
