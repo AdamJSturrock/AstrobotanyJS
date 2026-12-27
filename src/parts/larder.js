@@ -60,11 +60,11 @@ function fruitOf(ctx, kind, faces) {
   if (rot) { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); const n = noise(q.x * 5 / F.U + 3, q.y * 5 / F.U, q.z * 5 / F.U); o.to(T.night, rot * 0.55 * smooth(-0.1, 0.5, n)).glow(T.mould, rot * 0.7 * smooth(0.28, 0.02, abs(n))) } }
   // Chambers darken with depth, and whatever burns in them lights their walls in its own colour.
   { const lamps = (inside.seeds ?? []).filter(s => s.kind === 'sun'), wall = inside.wall, U = F.U; inside.wall = (q, o) => { wall(q, o); const d = smooth(0.03 * U, 0.75 * U, q.deep); o.light(1 - 0.5 * d); o.ao *= 1 - 0.6 * d; o.ga *= 0.72; for (const s of lamps) { const x = s.p[0] - q.x, y = s.p[1] - q.y, z = s.p[2] - q.z, l = hypot(x, y, z), face = q.n ? max(0, (x * q.n[0] + y * q.n[1] + z * q.n[2]) / (l || 1)) : 0.6; o.glow(T.blend([o.r, o.g, o.b], T.glow2, 0.6), (0.25 + 0.65 * face) * Math.exp(-(((l - s.r) / (0.62 * U)) ** 2))) } } }
-  const D = ctx.detail; F.inside = inside; F.carve = carve(shape, inside, { detail: D, faces }); kind.after?.(F); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, [...(rind.bits || rind.fuzz ? [] : kind.bits ?? []), ...(rind.bits ?? [])])]
+  const D = ctx.detail; F.inside = inside; kind.inner?.(F, inside); F.carve = carve(shape, inside, { detail: D, faces }); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, [...(rind.bits || rind.fuzz ? [] : kind.bits ?? []), ...(rind.bits ?? [])])]
   if (rot > 0.05) F.out.push(...bitsOf({ ...F, T: { ...T, skinA: T.mould, accent: T.pale, glow: T.mould, glow2: T.mould }, rng: ctx.fork('mould').rng }, [{ kind: 'hair', n: round(420 * rot), h: 0.09, w: 0.07, lit: 1 }]).filter(b => noise(b.p[0] * 2.3 / F.U + 8, b.p[1] * 2.3 / F.U + plan.seed, b.p[2] * 2.3 / F.U) > 0.12), ...CROWNS.feelers(F, { n: round(2 + 4 * rot), long: 0.35 + 0.35 * rot, lit: 1 }))
   if (rind.fuzz) F.pelt = pelt(F, rind.fuzz, ctx.fork('pelt').rng, D)
   F.D = { T, U: F.U, lit: mix(0.75, 1, ctx.lit), k: (n, least = 3) => max(least, round(n * max(0.36, min(1, D ** 0.5) * (F.busy ?? 1)))), rng: l => new Rng(`${ctx.genome.seed}/${l}`) }
-  return F
+  kind.after?.(F); return F
 }
 
 /** Make the flesh of an inside out of something: the inside keeps its rooms, the pulp says what lies between them. */
@@ -262,6 +262,7 @@ const board = new Map()
  * cuts: [[nx, ny, nz, d], ...] in metres, in the frame of the whole fruit as grow({ ...genome, form: 'whole' }) stands it, foot at the
  * origin: the piece holds every point p with n.p >= d. Pieces stay where they were in the whole fruit. To cut a piece again, give its
  * planes and the new one, once as it is and once with all four numbers turned round. No cuts: the whole fruit.
+ * piece.seeds: the plant's own seeds that show in it, [{ n, at: [x, y, z], r }], for a hand to take out (parts/harvest-link.js).
  * piece: { cuts, centre: [x, y, z], empty: true when nothing is left, skin, flesh, juice, glow: colours, linear, for the splash }
  */
 export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
@@ -270,9 +271,9 @@ export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
   const m = grow(g, { detail, build(ctx, mesh) {
     if (kind.dials) ctx = { ...ctx, g: { ...ctx.g, ...kind.dials } }
     let F = board.get(key); if (!F) { F = fruitOf(ctx, kind, 2.4); F.wide = F.shape.rMax; const [b] = serve(F, 'whole', ctx.g), s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = b.axes.x[c] * s.a[i * W] + b.axes.y[c] * s.a[i * W + 1] + b.axes.z[c] * s.a[i * W + 2]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) } F.S = kind.S ?? unit(F, g.height); F.axes = b.axes; F.home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * F.S); board.set(key, F); if (board.size > 4) board.delete(board.keys().next().value) }
-    const { x, y, z } = F.axes, planes = cuts.map(([a, b, c, d]) => { const l = hypot(a, b, c) || 1, n = [a / l, b / l, c / l]; return [dot(x, n), dot(y, n), dot(z, n), (d / l - dot(n, F.home)) / F.S] }), got = lay(ctx, mesh, F, { pieces: [planes], axes: F.axes }, F.S, F.home), sum = [0, 0, 0]; let area = 0
+    const { x, y, z } = F.axes, planes = cuts.map(([a, b, c, d]) => { const l = hypot(a, b, c) || 1, n = [a / l, b / l, c / l]; return [dot(x, n), dot(y, n), dot(z, n), (d / l - dot(n, F.home)) / F.S] }), seeds = F.D.taken = [], got = lay(ctx, mesh, F, { pieces: [planes], axes: F.axes }, F.S, F.home), sum = [0, 0, 0]; let area = 0
     if (got) for (const s of [got.outs[0].skin, ...got.outs[0].faces]) { const a = s.a, t = s.tris; for (let i = 0; i < t.length; i += 3) { const [p, q, r] = [0, 1, 2].map(k => { const j = t[i + k] * W; return [a[j], a[j + 1], a[j + 2]] }), w = hypot(...cross(sub(q, p), sub(r, p))); area += w; for (let c = 0; c < 3; c++) sum[c] += w * (p[c] + q[c] + r[c]) / 3 } }
-    piece = { cuts, home: F.home, axes: F.axes, units: F.S, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
+    piece = { cuts, seeds, inside: F.name, home: F.home, axes: F.axes, units: F.S, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
   } })
   return Object.assign(m, { piece })
 }

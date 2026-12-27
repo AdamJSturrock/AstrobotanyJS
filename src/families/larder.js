@@ -24,7 +24,7 @@ export const LARDER_DIALS = {
 const CALM = { breath: [0, 0.12], beat: [0, 0], throb: [0, 0.3], tempo: [0.25, 0.6], restless: [0.1, 0.5], run: [0.3, 0.7], ring: [0, 0], spark: [0, 0], dots: [0, 0], signal: [0.15, 0.4], train: [1, 2.5], shy: [0, 0.5], whole: [0, 0], wave: [0, 0], veins: [0, 0], hover: [0, 0], roam: [0, 0], roll: [0, 0], spin: [0, 0] }
 export function larderFamily(k) {
   LARDER.set(k.id, k)
-  return defineFamily({ id: k.id, poster: k.poster, name: k.name, habitat: 'larder', late: true, echo: k.echo, about: k.about, nouns: k.nouns, height: k.height ?? [0.3, 0.7], form: k.form, stem: { smooth: 1 }, skins: { plain: 1 }, palettes: k.palettes, genes: { ...LARDER_DIALS, ...CALM, ...k.genes }, build: (ctx, m) => buildLarder(ctx, m, k) })
+  return defineFamily({ ...(k.group ? { group: k.group } : {}), id: k.id, poster: k.poster, name: k.name, habitat: 'larder', late: true, echo: k.echo, about: k.about, nouns: k.nouns, height: k.height ?? [0.3, 0.7], form: k.form, stem: { smooth: 1 }, skins: { plain: 1 }, palettes: k.palettes, genes: { ...LARDER_DIALS, ...CALM, ...k.genes }, build: (ctx, m) => buildLarder(ctx, m, k) })
 }
 
 export const KINDS = [

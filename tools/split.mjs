@@ -133,7 +133,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const dir = `grow-${hash.digest('hex').slice(0, 10)}`
 
   /** For a page or a worker entry: plants grow in core.js, and what the page reads of the plant code is names and numbers. */
-  const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js']) // they add how a random plant draws its dials, and what the lens needs
+  const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js', 'src/parts/harvest-table.js']) // they add how a random plant draws its dials, and what the lens needs
   const shell = f => Object.entries(modules[f]).map(([n, v]) => {
     const stub = `() => { throw new Error(${js(`${n} of ${f} is only in the worker`)}) }`
     if (typeof v === 'function') return `export const ${n} = ${stub}`

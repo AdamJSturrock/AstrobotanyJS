@@ -55,17 +55,26 @@ kinmediterraneanolive drupe/drupe | kindatepalm drupe/drupe | kinseagrape berry/
 const parse = (text, own) => text.split(/[|\n]/).filter(s => s.trim()).map(s => { const [id, how] = s.trim().split(' '); return [id, { how, own }] })
 const BY_ID = new Map([...parse(OWN, true), ...parse(HAND, false)])
 
+// How many seeds an inside holds: one stone, a few, many, or on the skin. Fruit not named here have a few round the core.
+const SEEDS = { drupe: 'one', kernel: 'one', grains: 'one', pips: 'few', prism: 'few', peas: 'few', locules: 'many', chambers: 'many', scales: 'many', roe: 'many', cob: 'many', rays: 'outside' }
+const SEEDLESS = new Set('fruitbanana fruitpineapple fruitgrape fruitcitrus kinsweetorange vegcucumber fruitfig'.split(' ')) // as growers have them: these spread by shoots and cuttings
+/** How a seedless kind gets about. */
+const SPREADS = { fruit: 'By shoots from its foot', vegetable: 'It splits underground', pod: 'By runners', nut: 'By shoots', cone: 'By layered branches', grain: 'By runners', 'seed head': 'By runners', spores: 'By spores', eggs: 'By eggs', polyps: 'It buds and splits', cuttings: 'Any piece of it roots', crystals: 'It grows from a splinter' }
 const kept = new Map(), readIt = how => { const [what, inside] = how.split('/'); return { what, inside } }
 /**
  * bearsOf(family id) -> { what, inside, noun: 'Fruit' | 'Nut' | 'Spore case' ..., group: 'fruit' | 'vegetable' | 'nut' | 'pod' | 'cone' | 'grain' |
- * 'seed head' | 'spores' | 'eggs' | 'polyps' | 'cuttings' | 'crystals', fruitless, own, size, hold, from: how it was decided }
+ * 'seed head' | 'spores' | 'eggs' | 'polyps' | 'cuttings' | 'crystals', fruitless, own, size, hold, from: how it was decided,
+ * seeds: 'one' | 'few' | 'many' | 'outside' | 'none', spreads: how it gets about without }
  */
 export function bearsOf(id) {
   if (kept.has(id)) return kept.get(id); const f = FAMILIES.get(id); if (!f) throw new Error(`Unknown family "${id}"`)
   const tag = [FAMILY_TAGS[id] ?? f.tags ?? []].flat().find(t => BY_TAG[t]), text = `${id} ${f.name ?? ''} ${f.echo ?? ''} ${(f.nouns ?? []).join(' ')}`.toLowerCase(), word = WORDS.find(([w]) => w.test(text)), hand = BY_ID.get(id)
   const [got, from] = f.bears ? [typeof f.bears === 'string' ? readIt(f.bears) : f.bears, 'itself'] : hand ? [{ ...readIt(hand.how), own: hand.own }, 'hand'] : tag ? [readIt(BY_TAG[tag]), `tag ${tag}`] : word ? [readIt(word[1]), 'its words'] : [readIt(HOME[f.habitat] ?? 'berry'), 'habitat']
   const [noun, group, insides, size, hold] = WHATS[got.what] ?? WHATS.berry, inside = got.inside ?? new Rng('bears:' + id).weighted(insides), out = { what: got.what, inside, noun: got.noun ?? noun, group, fruitless: FRUITLESS.has(group), own: !!got.own, size: got.size ?? size, hold: got.hold ?? hold, from, ...(got.rind ? { rind: got.rind } : {}) }
+  out.seeds = got.seeds ?? (out.fruitless || group === 'vegetable' && !SEEDS[inside] || SEEDLESS.has(id) || group === 'fruit' && !hand && new Rng('seedless:' + id).chance(0.12) ? 'none' : SEEDS[inside] ?? 'few'); if (out.seeds === 'none') out.spreads = SPREADS[group]
   kept.set(id, out); return out
 }
 /** How well a donor's fruit suits a host, 0..1: the same class, the same home. For a random pick that still makes sense. */
 export function suits(host, donor) { const a = bearsOf(host), b = bearsOf(donor); return (a.what === b.what ? 1 : a.group === b.group ? 0.6 : a.fruitless || b.fruitless ? 0 : 0.15) * (FAMILIES.get(host).habitat === FAMILIES.get(donor).habitat ? 1 : 0.6) }
+/** The cut that shows an inside best: 'half' down the middle, or 'across'. */
+export const bestCut = inside => ['prism', 'pips', 'locules', 'chambers', 'rings', 'labyrinth', 'gyroid', 'comb', 'cob', 'roe', 'nautilus'].includes(inside) ? 'across' : 'half'

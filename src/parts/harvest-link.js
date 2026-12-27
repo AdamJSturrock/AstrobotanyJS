@@ -11,7 +11,8 @@
 //
 // genome.bearing (absent: the plant stays as it always was)
 //   0..1  hang its own fruit on it, this many        'none'  it bears nothing        'random' | 'wild'  another plant's fruit, a likely one | anything at all
-//   { fruit: a larder id, a family id or a genome,  seed: a seed body or a genome,  amount: 0..1,  draw: 'random' | 'wild',  n: which throw,  colours: 'own' }
+//   seeds in it: 'own' (as many as suit its kind) | 'none' | a number. They are the plant's real seeds, seedOf(plant): what you take out grows into it
+//   { fruit: a larder id, a family id or a genome,  seed: a seed body or a genome,  amount: 0..1,  draw: 'random' | 'wild',  n: which throw,  colours: 'own',  seeds }
 import { hex } from '../core/color.js'
 import { Paint, solid, Soup, W } from '../core/cut.js'
 import { clamp, dot, GOLDEN, mix, norm, smooth, sub } from '../core/math.js'
@@ -31,26 +32,31 @@ import { bindToHost, drawStalk, FRUIT_BODIES, FRUIT_KINDS, gatherSites } from '.
 import { shapeFor } from './harvest-bodies.js'
 import './harvest-insides.js'
 import { scan } from './harvest-scan.js'
-import { bearsOf, suits, WHATS } from './harvest-table.js'
-import { CROWNS } from './larder-skins.js'
+import { bearsOf, bestCut, suits, WHATS } from './harvest-table.js'
+import { bitsOf } from './larder-skins.js'
 import { RINDS } from './larder-stuff.js'
+import { ball, DWELLERS } from './larder-things.js'
 import { buildLarder, fruitOf as solidOf, LARDER, lay, PIECES, serve, sliceFruit } from './larder.js'
-export { bearsOf, WHATS }
+export { bearsOf, bestCut, WHATS }
 
 const { abs, sin, cos, min, max, floor, round, PI, hypot, sqrt } = Math, bell = x => Math.exp(-x * x)
 /** Keep the last few answers. */
-const keep = most => { const m = new Map(); return (key, make) => { if (m.has(key)) { const v = m.get(key); m.delete(key); m.set(key, v); return v } const v = make(); m.set(key, v); if (m.size > most) m.delete(m.keys().next().value); return v } }
+const stores = []
+/** Forget every plant and fruit kept (the Studio, when a part of one had still to be fetched). */
+export const forgetFruit = () => stores.forEach(m => m.clear())
+const keep = most => { const m = new Map(); stores.push(m); return (key, make) => { if (m.has(key)) { const v = m.get(key); m.delete(key); m.set(key, v); return v } const v = make(); m.set(key, v); if (m.size > most) m.delete(m.keys().next().value); return v } }
 
 /** What genome.bearing asks for: { amount, none, fruit, seed, draw, n, colours }, or null when it asks for nothing. */
 export function bearingOf({ bearing: b } = {}) {
   if (b === undefined || b === null) return null; const o = typeof b === 'object' ? { ...b } : b === 'none' || b === 0 ? { none: true } : typeof b === 'number' ? { amount: b } : b === 'random' || b === 'wild' ? { draw: b } : { fruit: b }
   if (o.fruit === 'none') { o.none = true; delete o.fruit } return { ...o, amount: clamp(o.amount ?? 0.7), n: o.n ?? 1 }
 }
+const larder = id => FAMILIES.get(id)?.habitat === 'larder'
 /** The donor a throw of the dice gives a plant: a larder id or a family id. The same plant, mode and number always give the same one. */
 function draw(plant, mode, n) {
   const r = new Rng(`bearing:${plant.family}:${plant.seed}:${mode}:${n}`), host = bearsOf(plant.family), all = [...FAMILIES.values()].filter(f => f.id !== plant.family).map(f => f.id)
-  if (mode === 'wild') return r.chance(0.5) ? r.pick([...LARDER.keys()]) : r.pick(all.filter(id => !LARDER.has(id)))
-  return r.weighted(Object.fromEntries(all.map(id => [id, LARDER.has(id) ? host.group === 'fruit' ? 0.5 : 0 : max(0, suits(plant.family, id) - 0.3) ** 2])))
+  if (mode === 'wild') return r.chance(0.5) ? r.pick(all.filter(larder)) : r.pick(all.filter(id => !larder(id)))
+  return r.weighted(Object.fromEntries(all.map(id => [id, larder(id) ? host.group === 'fruit' ? 0.5 : 0 : max(0, suits(plant.family, id) - 0.3) ** 2])))
 }
 
 // ---- The plant, grown once for all that is asked of it.
@@ -64,23 +70,24 @@ function bestOrgan(plant) { const all = plant.organs, list = all.filter(o => o.k
  * that very organ, whatever it is, and carries `organ`. data: the plant's mesh data at detail 1, if you have it, saves growing it again.
  * noun: what to call it ('Fruit', 'Nut', 'Spore case'); fruitless: true when the plant sets no fruit, vegetable, nut or pod but spores, eggs, polyps...
  */
-export function fruitOf(genome, { organ = null, data = null } = {}) {
-  if (genome.kind === 'fruit') return genome
-  const plant = resolve(genome), b = bearingOf(plant), t = bearsOf(plant.family), out = { kind: 'fruit', plant, noun: t.noun, group: t.group, fruitless: t.fruitless, what: t.what, inside: t.inside, from: 'drawn' }
+export function fruitOf(genome, { organ = null, data = null, seeds = null } = {}) {
+  if (genome.kind === 'fruit') return seeds === null ? genome : { ...genome, seeds }
+  const plant = resolve(genome), b = bearingOf(plant), t = bearsOf(plant.family), out = { kind: 'fruit', plant, noun: t.noun, group: t.group, fruitless: t.fruitless, what: t.what, inside: t.inside, from: 'drawn', seeds: t.seeds }, count = seeds ?? b?.seeds ?? 'own', made = f => { f.seeds = count === 'own' ? f.fruitless ? 'none' : f.what === t.what && f.inside === t.inside ? t.seeds : HOLDS[f.inside] ?? 'few' : count; return f }
   if (data) grown(JSON.stringify(organ && b ? plant : plain(plant)), () => ({ d: data, organs: harvestOf(data, { most: 60 }) }))
   if (organ) Object.assign(out, { from: 'plant', organ: { at: round3(organ.at), centre: round3(organ.centre), radius: +organ.radius.toFixed(5) } })
   if (organ && organ.kind !== 'fruit' && organ.kind !== undefined) { const like = ORGAN[organ.kind]; if (like) Object.assign(out, { what: like[0], noun: like[1], group: like[2], inside: WHATS[like[0]] && t.what !== like[0] ? new Rng(`organ:${plant.family}:${organ.kind}`).weighted(WHATS[like[0]][2]) : t.inside }) }
-  if (b?.none) return organ ? out : { ...out, none: true }
+  if (b?.none) return organ ? made(out) : { ...out, none: true }
   const from = b?.fruit ?? (b?.draw ? draw(plant, b.draw, b.n) : null)
   if (from) {
-    const hero = typeof from === 'string' ? LARDER.has(from) ? { family: from, seed: LARDER.get(from).poster ?? 1 } : { family: from, seed: plant.seed } : from, id = hero.family; if (!FAMILIES.has(id)) throw new Error(`Unknown fruit "${id}"`)
-    const like = LARDER.has(id) ? { noun: 'Fruit', group: LARDER.get(id).group ?? 'fruit', fruitless: false, what: 'hero', inside: null } : bearsOf(id); return { ...out, noun: like.noun, group: like.group, fruitless: like.fruitless, what: like.what, inside: like.inside, from: 'given', given: hero, ...(b.colours === 'own' ? { colours: 'own' } : {}), ...(organ ? { organ: out.organ } : {}) }
+    const hero = typeof from === 'string' ? larder(from) ? { family: from, seed: FAMILIES.get(from).poster ?? 1 } : { family: from, seed: plant.seed } : from, id = hero.family; if (!FAMILIES.has(id)) throw new Error(`Unknown fruit "${id}"`)
+    const like = larder(id) ? { noun: FAMILIES.get(id).group === 'vegetable' ? 'Vegetable' : 'Fruit', group: FAMILIES.get(id).group ?? 'fruit', fruitless: false, what: 'hero', inside: null } : bearsOf(id); return made({ ...out, noun: like.noun, group: like.group, fruitless: like.fruitless, what: like.what, inside: like.inside, from: 'given', given: hero, ...(b.colours === 'own' ? { colours: 'own' } : {}), ...(organ ? { organ: out.organ } : {}) })
   }
-  if (organ) return out
-  if (t.own) return { ...out, from: 'plant' }
-  if (plant.genes.fruit > 0.01 && !(FAMILIES.get(plant.family).genes?.fruit?.[4] && FAMILIES.get(plant.family).genes.fruit[4] !== 'fruit')) { const k = dialKind(plant), [what, inside, noun, group] = DIAL[k]; return { ...out, from: 'dial', dial: k, what, inside, noun, group, fruitless: false } }
-  return out
+  if (organ) return made(out)
+  if (t.own) return made({ ...out, from: 'plant' })
+  if (plant.genes.fruit > 0.01 && !(FAMILIES.get(plant.family).genes?.fruit?.[4] && FAMILIES.get(plant.family).genes.fruit[4] !== 'fruit')) { const k = dialKind(plant), [what, inside, noun, group] = DIAL[k]; return made({ ...out, from: 'dial', dial: k, what, inside, noun, group, fruitless: false }) }
+  return made(out)
 }
+const HOLDS = { drupe: 'one', kernel: 'one', grains: 'one', locules: 'many', chambers: 'many', scales: 'many', roe: 'many', cob: 'many', rays: 'outside' }
 const round3 = p => p.map(v => +v.toFixed(5)), ORGAN = { head: ['capsule', 'Head', 'seed head'], pod: ['spores', 'Pod', 'pod'], root: ['tuber', 'Root', 'vegetable'], crystal: ['crystal', 'Crystal', 'crystals'], growth: ['bud', 'Bud', 'cuttings'], leaf: ['bud', 'Leaf', 'cuttings'] }
 const dialKind = g => { const n = Number(g.genes.fruitKind) || 0; return n < 0.5 ? new Rng(`grow:${g.family}:${g.seed}`).fork('fruit:kind').pick(FRUIT_KINDS) : FRUIT_KINDS[clamp(round(n) - 1, 0, FRUIT_KINDS.length - 1)] }
 /** The Fruit dial's 28 kinds: [what, inside, noun, group]. */
@@ -130,7 +137,7 @@ const kinds = keep(8)
 function kindOf(f) {
   const key = JSON.stringify(f); return kinds(key, () => {
     if (f.kind === 'seed') { const d = growSeed(f, { detail: 1 }), all = []; for (let t = 0; t < d.index.length; t += 3) all.push(t); const s = scan(d, all, { up: [0, 1, 0] }); if (!s) throw new Error(`Nothing to cut in this ${f.body} seed`); return { genome: resolve(bare(f.plant)), kind: { ...kindOfScan(s, `seed/${f.body}`, SEED_INSIDE[f.body] ?? 'kernel'), dials: { ...CALM, dew: 0.1 } }, key } }
-    const plant = f.plant, t = bearsOf(plant.family), genome = resolve(bare(plant)), done = kind => ({ genome, kind: { dials: CALM, ...kind }, key })
+    const plant = f.plant, t = bearsOf(plant.family), genome = resolve(bare(plant)), done = kind => ({ genome, kind: seeded({ dials: CALM, ...kind }, f), key })
     if (f.from === 'given' && !f.organ) return done(guest(f, plant))
     if (f.from === 'dial') return done({ ...kindOfScan(dialScan(plant, f.dial), `dial/${f.dial}`, f.inside), S: sizeOf(plant, 0.03) * (plant.genes.fruitSize ?? 1) })
     if (f.from === 'plant' || f.organ) {
@@ -142,12 +149,31 @@ function kindOf(f) {
     return done(drawn(plant))
   })
 }
+// ---- The seeds in it: the plant's real ones, in the sockets the inside made for seeds.
+const SEEDY = new Set(['pit', 'seedlet', 'pip', 'pea', 'egg', 'larva', 'stone', 'amber', 'own'])
+/** A light copy of a seed, turned upright, its middle at the origin, in units where it fills a ball of 1. */
+const seedMesh = keep(12), smallSeed = plant => { const seed = seedFor(plant), key = JSON.stringify([seed.plant.family, seed.plant.seed, seed.body, seed.plant.palette, seed.plant.hue, seed.plant.genes]); return seedMesh(key, () => { const d = growSeed(seed, { form: 'scatter' }), c = [0, 1, 2].map(i => (d.min[i] + d.max[i]) / 2); return { d, c, wide: max(d.max[0] - d.min[0], d.max[2] - d.min[2]) / 2, high: (d.max[1] - d.min[1]) / 2 } }) }
+/** Write it into the mesh being made: colours as they are in the seed, a little light so that it reads in the dark of a chamber. */
+function putSeed(D, s, k) { const { m } = D, { d, c } = s, b = m.n, q = (a, i) => (a[i] / 255) ** 2; for (let i = 0; i < d.count; i++) { m.ink([q(d.ink, i * 4), q(d.ink, i * 4 + 1), q(d.ink, i * 4 + 2)], d.ink[i * 4 + 3] / 255).glow([q(d.glow, i * 4), q(d.glow, i * 4 + 1), q(d.glow, i * 4 + 2)], d.glow[i * 4 + 3] / 255).skin(d.skin[i * 4] / 255, d.skin[i * 4 + 1] / 255, d.skin[i * 4 + 2] / 255); m.v((d.position[i * 3] - c[0]) * k, (d.position[i * 3 + 1] - c[1]) * k, (d.position[i * 3 + 2] - c[2]) * k, d.normal[i * 3], d.normal[i * 3 + 1], d.normal[i * 3 + 2]) } for (const t of d.index) m.solid.push(b + t); m.glow() }
+DWELLERS.own = (D, s) => { if (s.gone) return; putSeed(D, s.seed, 0.96 * min(1 / s.seed.wide, (s.long ?? 1) / s.seed.high)); if (s.shell) { const { m, T } = D; m.ink(T.blend(T.pale, T.glow, 0.35)).skin(0.86, 1, 0.25).glow(T.glow, 0.05); ball(m, [0, 0, 0], 1, { nu: D.k(12, 6), nv: D.k(8, 5), glass: true }) } D.taken?.push({ n: s.n, at: [...D.m.f.o], r: D.m.k }) }
+/** Give a kind this fruit's seeds: as many as f.seeds says, the real ones, less those already taken out (f.taken). */
+function seeded(kind, f) {
+  if (f.fruitless) return kind; const count = f.seeds ?? 'few', gone = new Set(f.taken ?? []), after = kind.after, most = typeof count === 'number' ? max(0, round(count)) : { none: 0, outside: 0, one: 1 }[count] ?? 999, own = f.from === 'given' && f.colours === 'own' ? resolve(f.given) : f.plant
+  return { ...kind,
+    inner(F, inside) {
+      const { U, shape, mid } = F, old = inside.seeds ?? []; let seedy = old.filter(s => SEEDY.has(s.kind)); if (!seedy.length && most) { const n = most === 1 ? 1 : typeof count === 'number' ? min(most, 12) : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + F.seed, r = n > 1 ? 0.26 * shape.rMax : 0; seedy.push({ p: [cos(a) * r, mid + (n > 1 ? 0.06 * shape.long * (i % 2 ? 1 : -1) : 0), sin(a) * r], r: n > 1 ? 0.075 * U : 0.17 * min(U, shape.rMax * 1.6), long: 1.4, kind: 'own', axis: norm([cos(a) * 0.3, 1, sin(a) * 0.3]) }) } }
+      if (seedy.length > most) seedy = most ? Array.from({ length: most }, (_, i) => seedy[floor((i + 0.5) * seedy.length / most)]) : []
+      const seed = seedy.length ? smallSeed(own) : null; inside.seeds = [...old.filter(s => !SEEDY.has(s.kind)), ...seedy.map((s, n) => ({ ...s, kind: 'own', shell: s.kind === 'egg', seed, n, gone: gone.has(n) }))]; F.seedless = !seedy.length
+    },
+    after(F) { after?.(F); if (count !== 'outside' || f.from === 'plant' || f.from === 'dial') return; const seed = smallSeed(own); let n = 0; for (const b of bitsOf({ ...F, rng: new Rng('outside:' + kind.id) }, [{ kind: 'hair', n: 46, h: 0.085, top: 0.86 }])) { const i = n++, h = b.small; if (!gone.has(i)) F.out.push({ ...b, draw(D) { putSeed(D, seed, h / max(seed.wide, seed.high)); D.taken?.push({ n: i, at: [...D.m.f.o], r: h * D.m.k }) } }) } },
+  }
+}
 /** A species' own fruit where the plant shows none. */
 const drawn = plant => { const t = bearsOf(plant.family); return { ...shapeFor(plant.family, t.what, t.inside, t.rind), S: sizeOf(plant, t.size) } }
 /** Somebody else's fruit on this plant: its shape and inside, the host's size and, unless asked, the host's colours. */
 function guest(f, plant) {
   const id = f.given.family, own = f.colours === 'own', donor = resolve(f.given), size = S => ({ S: clamp(S, 0.02 * plant.height, 0.07 * plant.height) }), mine = k => own ? { ...k, palette: donor.palette, hue: donor.hue } : k
-  if (LARDER.has(id)) { const k = LARDER.get(id), tone = own ? k.tone : Object.fromEntries(Object.entries(k.tone ?? {}).filter(([, v]) => v?.[0] !== '#')); return mine({ ...k, tone, ...size(0.045 * plant.height) }) }
+  if (larder(id)) { const k = LARDER.get(id) ?? FAMILIES.get(id).build(), tone = own ? k.tone : Object.fromEntries(Object.entries(k.tone ?? {}).filter(([, v]) => v?.[0] !== '#')); return mine({ ...k, tone, ...size(0.045 * plant.height) }) }
   const t = bearsOf(id); if (!t.own) return mine({ ...shapeFor(id, t.what, t.inside, t.rind), ...size(sizeOf(plant, t.size)) })
   const p = plantOf(donor), organ = bestOrgan(p), s = organ && scan(p.d, trisOf(p, organ.id), { at: organ.at }); if (!s) return mine({ ...shapeFor(id, t.what, t.inside), ...size(sizeOf(plant, t.size)) })
   const pal = paint(typeof plant.palette === 'string' ? PALETTES[plant.palette] : plant.palette, plant.hue), k = kindOfScan(s, `${id}/organ`, t.inside, { lean: own ? null : pal.top.map((v, i) => mix(v, pal.disc[i], 0.4)) }); return mine({ ...k, frame: undefined, ...size(sizeOf(plant, t.size)) })

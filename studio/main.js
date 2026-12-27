@@ -13,6 +13,7 @@ import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
 import { openExportDialog } from './export-ui.js'
+import { fruitUi } from './fruit.js'
 import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
@@ -21,6 +22,7 @@ const past = [], ahead = [], visited = [], onward = [],
   DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let effects = (() => { try { return !!localStorage.getItem('astrobotany.effects') } catch { return false } })() // what plants let go, off until asked for
+let fruits = null // the Plant / Fruit / Seed switch (studio/fruit.js)
 let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
@@ -194,7 +196,8 @@ async function present(d, g, name, frame, fade) {
   const mine = ++shown.turn
   if (fade && shown.key) await stage.hold()
   if (mine !== shown.turn || G !== g) return false // another came first, or it is no longer wanted
-  const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
+  if (fruits && fruits.part !== 'plant' && !frame) { D = d; shown.key = same(g); shown.level = name; stats = { triangles: d.triangles, height: d.height }; fruits.refresh(); return true } // its fruit is on show: that changes instead
+  fruits?.leave(); const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
   shown.key = same(g); shown.level = name; pace.settle(); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); return true
 }
 /** A quick draft of a plant that is slow to come. A fast device has the real one before this wakes. */
@@ -235,7 +238,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     console.error(e); say(e.load ? e.message : 'This plant could not grow. Press Space for another.', e.load ? 9000 : 6000)
     if (e.load) { badge('failed'); const g = G; addEventListener('online', () => { if (G === g && !busy) plant(bare(g), { record: false }) }, { once: true }) }
   } finally { busy = false; move = null; document.body.classList.remove('growing') }
-  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
+  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G) + (fruits?.hash() ?? '')); fruits?.draw(); lookAhead() }
 }
 // While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
 let upNext = null, aheadTimer = 0
@@ -606,6 +609,7 @@ function syncLayout() {
 
 // ---- modes
 async function setMode(m, set, family) {
+  fruits?.leave()
   const was = mode; mode = m; document.body.dataset.mode = m; guide.mode()
   if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false) }
   closeMore(); bar(); tools(); drawDock()
@@ -717,7 +721,9 @@ try {
   })
   for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label']) ro.observe($(id))
   document.addEventListener('visibilitychange', () => pace.settle())
+  fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } })
   stage.onFrame((fps, dt) => {
+    fruits.step()
     if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
