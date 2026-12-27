@@ -17,7 +17,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
     pg.add_init_script("Object.defineProperty(navigator, 'gpu', { get: () => undefined })")
-    pg.on('console', lambda m: m.type == 'error' and bad.append(m.text[:300])); pg.on('pageerror', lambda e: bad.append(str(e)[:400]))
+    pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and bad.append(m.text[:300])); pg.on('response', lambda x: x.status >= 400 and 'favicon' not in x.url and bad.append(f'{x.status} {x.url}')); pg.on('pageerror', lambda e: bad.append(str(e)[:400]))
     pg.goto(f'http://localhost:{o.port}/examples/seeds.html?still&webgl&tray=5{"&night" if o.night else ""}', timeout=120000); pg.wait_for_function('window.garden?.ready', timeout=300000)
     # The page's clock is stepped by hand, and only the frames we look at are drawn.
     pg.evaluate("""() => { const r = garden.renderer, draw = r.render.bind(r); let t = performance.now(); window.go = (n, dt = 33) => { r.render = () => {}; for (let i = 0; i < n; i++) garden.frame(t += dt); r.render = draw }; window.show = () => garden.frame(t += 1)
