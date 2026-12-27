@@ -686,7 +686,7 @@ Twenty-five families of folklore plants (habitat `magic`, `src/families/magic.js
 Every one has the dial `spell`, 0..1: where it is in its own magic (asleep to awake, shut to open, whole to ash). A plant has the same vertices at every value of it, so a plain mesh or a GLB shows any moment, and two moments can be blended.
 
 ```js
-import { createPortal, createSpell } from 'astrobotanyjs/three'
+import { createPortal, createSpell } from 'astrobotanyjs/three/index'
 
 const fern = createSpell({ family: 'phoenixfern', seed: 106 })                  // keeps its own rule
 const tree = createSpell({ family: 'doorwaytree', seed: 101, genes: { veil: 0 } }), other = createSpell({ family: 'doorwaytree', seed: 303, genes: { veil: 0 } })
