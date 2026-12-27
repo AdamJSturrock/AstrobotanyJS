@@ -58,7 +58,8 @@ export function ball(ctx, m, f, r, { tall = 1, nu = 40, nv = 28, relief = null, 
   surface(m, exact ? nu : max(6, ctx.k(nu)), exact ? nv : ctx.k(nv, 4), (u, v) => { const d = dir(u, v), k = r * (relief ? relief(d) : 1), s = squash ? squash(d) : 1, p = add(f.o, add(mul(f.x, d[0] * k * s), add(mul(f.y, d[1] * k * tall), mul(f.z, d[2] * k * s)))); return bend ? bend(p, d) : p }, { loop: true, glass, thin, paint: (u, v, p, n) => { const d = dir(u, v); paint(d, relief ? relief(d) : 1, n, p) } })
 }
 /** Everything written since vertex `from`, turned by a round axis k through point c and moved by d: a flower that was drawn level looks up at you. */
-export function tilt(m, from, k, a, c = [0, 0, 0], d = [0, 0, 0]) {
+export function tilt(m, from, k, a, c = [0, 0, 0], d = [0, 0, 0], limbs = m._limbs.length) {
+  for (const l of m._limbs.slice(limbs)) for (const q of l.nodes) q.p = add(add(rotate(sub(q.p, c), k, a), c), d)
   const P = m.posA, N = m.norA, Q = m.rootA, put = (A, j, off) => { const v = rotate([A[j] - (off ? c[0] : 0), A[j + 1] - (off ? c[1] : 0), A[j + 2] - (off ? c[2] : 0)], k, a); for (let i = 0; i < 3; i++) A[j + i] = v[i] + (off ? c[i] + d[i] : 0) }
   for (let i = from; i < m.n; i++) { put(P, i * 3, true); put(N, i * 3, false); put(Q, i * 7, true); put(Q, i * 7 + 3, false) }
 }
