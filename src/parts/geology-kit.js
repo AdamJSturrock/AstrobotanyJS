@@ -30,15 +30,18 @@ export function crackle(x, y, z) {
 }
 /** Flakes: every cell of the stone broke off along its own plane, so the skin is flats and ridges and never a lump. About -1..1. */
 export function flake(x, y, z) {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let a = 9, v = 0
-  for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) {
-    const X = i + dx, Y = j + dy, Z = k + dz, q = Math.imul(X, 7331) + Math.imul(Y, 157) + Math.imul(Z, 4751), ex = X + 0.5 + T[q & N] * 0.45 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.45 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.45 - z, d = ex * ex + ey * ey + ez * ez
+  // Seeds stay near the middle of their cells, so the nearest one is among the eight cells round the point.
+  const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), k = Math.floor(z - 0.5); let a = 9, v = 0
+  for (let e = 0; e < 8; e++) {
+    const X = i + (e & 1), Y = j + (e >> 1 & 1), Z = k + (e >> 2), q = X * 7331 + Y * 157 + Z * 4751, ex = X + 0.5 + T[q & N] * 0.32 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.32 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.32 - z, d = ex * ex + ey * ey + ez * ez
     if (d < a) { a = d; v = T[q + 77 & N] * 0.45 + ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N] }
   }
   return v
 }
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
+/** A low mound of ground round a stone's foot that runs out to nothing at R, never to an edge: h high, o shifts its shape. */
+export const apron = (x, y, z, R, h, o = 0) => (y - h * (1.12 * smooth(R, R * 0.35, Math.hypot(x, z) * (1 + 0.22 * n3(x / R * 2.2 + o, 0, z / R * 2.2))) * (1 + 0.5 * n3(x / R * 4.1, o, z / R * 4.1)) - 0.2)) * 0.8
 /** A plain body with fine relief on it: relief(x, y, z), never more than amp, is only asked for near the skin, where it can show. */
 export const carved = (body, amp, relief) => (x, y, z) => { const d = body(x, y, z); return d > amp || d < -amp ? d : d + relief(x, y, z, d) }
 /** Distance to the segment ab whose radius runs ra to rb. */
@@ -88,7 +91,7 @@ export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true,
   cell /= Math.sqrt(clamp(ctx.detail, 0.12, 1.2)); const pad = cell * 1.6, box = [0, 1, 2].map(a => hi[a] - lo[a] + pad * 2); { const want = box[0] * box[1] * box[2] / cell ** 3, most = 3.2e6; if (want > most) cell *= Math.cbrt(want / most) }
   const sink = floor ? -cell * 0.5 : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
   const o = lo.map(a => a - pad); if (floor) o[1] = Math.max(o[1], sink - cell * 1.37)
-  const [nx, ny, nz] = [0, 1, 2].map(a => Math.ceil((hi[a] + pad - o[a]) / cell) + 2), sy = nx, sz = nx * ny, D = new Float32Array(nx * ny * nz), B = 8, half = (B - 1) * cell / 2, R = half * 1.7321 * lip + cell * 2, live = []
+  const [nx, ny, nz] = [0, 1, 2].map(a => Math.ceil((hi[a] + pad - o[a]) / cell) + 2), sy = nx, sz = nx * ny, D = new Float32Array(nx * ny * nz), B = 4, half = (B - 1) * cell / 2, R = half * 1.7321 * lip + cell * 2, live = []
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
     const mid = F(o[0] + i * cell + half, o[1] + j * cell + half, o[2] + k * cell + half), K = Math.min(nz, k + B), J = Math.min(ny, j + B), I = Math.min(nx, i + B), far = Math.abs(mid) > R
     if (!far) live.push(i, j, k)
