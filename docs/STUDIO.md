@@ -1,5 +1,7 @@
 # The Studio
 
+[← README](../README.md) · [All docs](README.md)
+
 The Studio grows plants in the browser: pick a family, press Space for a new species, turn every dial, and judge dozens of plants side by side. Open it at [adamjsturrock.github.io/AstrobotanyJS](https://adamjsturrock.github.io/AstrobotanyJS/) in a current Chrome, Edge or Safari, or run your own copy with `npm install` and `npm run dev` (then open `http://localhost:5190`).
 
 It has three modes: **Grow**, one plant at a time, **Review**, shelves of plants to compare, and **Field**, a world's plants as a forest that goes on to the horizon.
@@ -39,7 +41,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 ### Field guide (left)
 
 - **Grow / Review / Field** switches mode.
-- **World** chooses a planet: one of the named worlds or a random one. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
+- **World** chooses a planet: one of the 42 named worlds, in groups with a picture of each sky and a search box ("ice", "red", "coral", "storm"), or a random one. Under it stand what the world is, why its plants look as they do and the names of its places. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
 - **Search** finds families by name, by what they answer to on Earth, by habitat or by their description.
 - **Families**, grouped by habitat, each with its picture. Click one to grow it.
 
