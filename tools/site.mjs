@@ -50,6 +50,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
   await build({ ...common, stdin: { contents: code, resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: name === 'twins' ? [oneThree, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
 }
+await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const zip = async f => gzipSync(await readFile(join(out, f))).length / 1024, sum = a => a.reduce((s, x) => s + x, 0), kb = x => `${x.toFixed(0)} KB`
