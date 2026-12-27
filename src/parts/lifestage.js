@@ -18,7 +18,7 @@ const CLOSED_CAP = [[0, 0], [0.55, 0.08], [0.95, 0.35], [1, 0.65], [0.78, 0.95],
 const CLOSED_MUSH = [[0, 0], [0.22, 0.02], [0.65, 0.14], [1, 0.32], [0.92, 0.58], [0.58, 0.85], [0.22, 0.98], [0, 1.02]]
 
 /** Close open solid boundary loops with outward-facing triangle fans (used after branch fractures). */
-function sealSolid(m, t0 = 0, darkInk = [0.16, 0.13, 0.10]) {
+function sealSolid(m, t0 = 0, darkInk = [0.16, 0.13, 0.10], broken = null) {
   const L = m.solid, next = new Map(), count = new Map(), key = (a, b) => a < b ? a * 1e7 + b : b * 1e7 + a
   for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const k = key(L[t + e], L[t + (e + 1) % 3]); count.set(k, (count.get(k) ?? 0) + 1) }
   for (let t = t0; t < L.length; t += 3) for (let e = 0; e < 3; e++) { const a = L[t + e], b = L[t + (e + 1) % 3]; if (count.get(key(a, b)) === 1) next.set(a, b) }
@@ -41,7 +41,7 @@ function sealSolid(m, t0 = 0, darkInk = [0.16, 0.13, 0.10]) {
     for (const [A, w] of [['inkA', 4], ['glowA', 4], ['skinA', 4], ['bindA', 4], ['rootA', 7]]) m[A].set(m[A].slice(s0 * w, s0 * w + w), j * w)
     m.posA.set(c, j * 3); m.norA.set(n, j * 3)
     m.inkA[j * 4] = darkInk[0]; m.inkA[j * 4 + 1] = darkInk[1]; m.inkA[j * 4 + 2] = darkInk[2]; m.inkA[j * 4 + 3] = 0.45
-    m.glowA[j * 4 + 3] = 0; m.roleA[j] = m.roleA[s0]
+    m.glowA[j * 4 + 3] = 0; m.roleA[j] = m.roleA[s0]; if (broken && m.breaks && loop.some(i => broken.has(i))) m.breaks.add(j) // grow()'s splinters option dresses these
     for (let i = 0; i < loop.length; i++) L.push(j, loop[(i + 1) % loop.length], loop[i])
   }
 }
@@ -81,6 +81,7 @@ function compactMesh(m) {
     }
     return out
   }
+  if (m.breaks) m.breaks = new Set([...m.breaks].map(i => remap[i]).filter(i => i >= 0))
   m.rootMeta = rebuild(m.rootMeta, rTag)
   m.fallMeta = rebuild(m.fallMeta, fTag)
 }
@@ -365,7 +366,7 @@ function applyDeath(ctx, m, old, dead, relic) {
           P[v * 3] += N[v * 3] * radJ; P[v * 3 + 1] += jig; P[v * 3 + 2] += N[v * 3 + 2] * radJ
         }
         m.solid = next
-        sealSolid(m, 0, [0.22, 0.18, 0.13])
+        sealSolid(m, 0, [0.22, 0.18, 0.13], border)
         removed = true
       }
     }
