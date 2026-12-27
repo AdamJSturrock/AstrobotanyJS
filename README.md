@@ -16,6 +16,13 @@ These run in your browser, on a computer or a phone:
 - **[Vines](https://adamjsturrock.github.io/AstrobotanyJS/climb/)** and **[effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/)**: grow a vine up a ruin, set off spores and embers
 - **[Card plants](https://adamjsturrock.github.io/AstrobotanyJS/cards/)**, **[distant plants](https://adamjsturrock.github.io/AstrobotanyJS/impostors/)** and **[grove](https://adamjsturrock.github.io/AstrobotanyJS/grove/)**: three ways to draw a lot of plants
 
+<p align="center">
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/play/"><img src="docs/media/tile-garden.jpg" width="49%" alt="Night garden: a small lit figure among glowing plants that react to it"></a>
+<a href="docs/FEATURES.md#rocks-and-minerals"><img src="docs/media/tile-rocks.jpg" width="49%" alt="Alien stones: a geode bowl, an agate cave, agate slices and more"></a>
+<a href="docs/LARDER.md"><img src="docs/media/tile-fruit.jpg" width="49%" alt="Alien fruit cut open: honeycomb, a twisted gourd with a helix inside, a scaled egg"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
+</p>
+
 ## Use it
 
 ```sh
