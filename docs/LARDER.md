@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/fruit.jpg" alt="All 24 alien fruits, cut open"></p>
+
 Twenty-four alien fruits, each a single hero piece on the ground. Inside is real space, not a picture on a flat cut: chambers with walls, seeds in sockets, creatures in gel, crystals, a garden under a hanging sun. The inside is a function of a point, so both sides of any cut match.
 
 ```js
