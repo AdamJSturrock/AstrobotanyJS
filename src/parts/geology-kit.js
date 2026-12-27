@@ -110,13 +110,18 @@ export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true,
     let x = 0, y = 0, z = 0, w = 0; for (let e = 0; e < 24; e += 2) { const s = E[e], t = E[e + 1], A = d[s], Z = d[t]; if (A < 0 === Z < 0) continue; const u = A / (A - Z); x += (s & 1) + ((t & 1) - (s & 1)) * u; y += (s >> 1 & 1) + ((t >> 1 & 1) - (s >> 1 & 1)) * u; z += (s >> 2) + ((t >> 2) - (s >> 2)) * u; w++ }
     V[q] = cellsOf.length; cellsOf.push(q); pts.push(o[0] + (a + x / w) * cell, o[1] + (b + y / w) * cell, o[2] + (c + z / w) * cell)
   }
-  const n = cellsOf.length, P = new Float32Array(pts), Nr = new Float32Array(n * 3), A = new Float32Array(n), h = cell * 0.4, g = [0, 0, 0]
+  let n = cellsOf.length; const P = new Float32Array(pts), Nr = new Float32Array(n * 3), A = new Float32Array(n), h = cell * 0.4, g = [0, 0, 0]
   const grad = (x, y, z) => { const a = F(x + h, y - h, z - h), b = F(x - h, y - h, z + h), c = F(x - h, y + h, z - h), e = F(x + h, y + h, z + h); g[0] = a - b - c + e; g[1] = c - a - b + e; g[2] = b - a - c + e; const l = Math.hypot(g[0], g[1], g[2]) || 1e-9; g[0] /= l; g[1] /= l; g[2] /= l; return l / (4 * h) }
   const coarse = ctx.detail < 0.35
   for (let i = 0; i < n && !coarse; i++) { // onto the true surface
     let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const s = grad(x, y, z), v = clamp(F(x, y, z) / Math.max(s, 0.3), -cell * 0.55, cell * 0.55); x -= g[0] * v; y -= g[1] * v; z -= g[2] * v; P[i * 3] = x; P[i * 3 + 1] = floor && y < 0 ? Math.max(y, sink) : y; P[i * 3 + 2] = z
   }
   const quads = []; for (let i = 0; i < n; i++) { const q = cellsOf[i], a = D[q] < 0; for (const [e, s, t] of [[1, sy, sz], [sy, sz, 1], [sz, 1, sy]]) { if (a === D[q + e] < 0) continue; const b = V[q - s], c = V[q - s - t], w = V[q - t]; if (!(b >= 0 && c >= 0 && w >= 0)) continue; a ? quads.push(i, b, c, w) : quads.push(i, w, c, b) } }
+  { // Crumbs the relief cut loose are dropped: a stone is not dusty with stone.
+    const up = Int32Array.from({ length: n }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, size = new Int32Array(n), to = new Int32Array(n).fill(-1); for (let i = 0; i < quads.length; i += 4) for (let j = 1; j < 4; j++) up[find(quads[i + j])] = find(quads[i])
+    for (let i = 0; i < n; i++) size[find(i)]++; let k = 0; for (let i = 0; i < n; i++) if (size[find(i)] >= 30) { P.copyWithin(k * 3, i * 3, i * 3 + 3); to[i] = k++ }
+    if (k && k < n) { let w = 0; for (let i = 0; i < quads.length; i += 4) if (to[quads[i]] >= 0) { for (let j = 0; j < 4; j++) quads[w + j] = to[quads[i + j]]; w += 4 } quads.length = w; n = k }
+  }
   if (coarse) { // from far away a calm shape reads better than a true one: ease every point halfway towards its neighbours
     const S = new Float32Array(n * 3), C = new Uint8Array(n); for (let i = 0; i < quads.length; i += 4) for (let j = 0; j < 4; j++) { const a = quads[i + j], b = quads[i + (j + 1 & 3)]; for (const [p, r] of [[a, b], [b, a]]) { S[p * 3] += P[r * 3]; S[p * 3 + 1] += P[r * 3 + 1]; S[p * 3 + 2] += P[r * 3 + 2]; C[p]++ } }
     for (let i = 0; i < n; i++) if (C[i]) for (let k = 0; k < 3; k++) if (k !== 1 || !floor || P[i * 3 + 1] > 0) P[i * 3 + k] += (S[i * 3 + k] / C[i] - P[i * 3 + k]) * 0.5

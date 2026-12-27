@@ -77,9 +77,9 @@ test('every dial of a stone changes it', () => {
 
 test('stone does not sway, but it carries light, and it can grow from the ground', () => {
   for (const family of IDS) {
-    const m = grow({ family, seed: 5 }, { detail: 0.2 }), P = m.position; assert.ok(m.glow.some((g, i) => i % 4 === 3 && g > 60), `${family} has no light`)
+    const m = grow({ family, seed: 5, genes: { seams: 0.6 } }, { detail: 0.2 }), P = m.position; assert.ok(m.glow.some((g, i) => i % 4 === 3 && g > 60), `${family} has no light`)
     if (!AIRBORNE.has(family) && family !== 'heartstone') { const q = pose(m, { time: 2.7 }); let far = 0; for (let i = 0; i < q.length; i++) far = Math.max(far, Math.abs(q[i] - P[i])); assert.ok(far < m.height * 1e-3, `${family} moves ${far}`) }
-    const young = pose(m, { time: 0, age: 0.25 }); assert.ok(young.every(Number.isFinite)); let top = 0; for (let i = 1; i < young.length; i += 3) top = Math.max(top, young[i]); assert.ok(AIRBORNE.has(family) || top < m.height * 0.9, `${family} is born full grown`)
+    const young = pose(m, { time: 0, age: 0.25 }); assert.ok(young.every(Number.isFinite)); const area = q => { let sum = 0; for (let t = 0; t < m.index.length; t += 3) { const [a, b, c] = [0, 1, 2].map(e => m.index[t + e] * 3), u = [0, 1, 2].map(k => q[b + k] - q[a + k]), v = [0, 1, 2].map(k => q[c + k] - q[a + k]); sum += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) } return sum }; assert.ok(area(young) < area(P) * 0.6, `${family} is born full grown`)
     // Closing for the winter is for flowers.
     const summer = pose(m, { time: 0, season: 1 }), winter = pose(m, { time: 0, season: 3 }); let shut = 0; for (let i = 0; i < P.length; i++) shut = Math.max(shut, Math.abs(winter[i] - summer[i])); assert.ok(shut < m.height * 0.01, `${family} closes in winter by ${shut}`)
   }
