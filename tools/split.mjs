@@ -18,9 +18,9 @@ import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { build } from 'esbuild'
 
-const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js', COVERS: 'src/parts/covers.js', GROWTHS: 'src/parts/growths.js', ROOTS: 'src/parts/roots.js', ORGANS: 'src/parts/organs.js', FAMILIES: 'src/families/registry.js' }
+const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js', COVERS: 'src/parts/covers.js', GROWTHS: 'src/parts/growths.js', ROOTS: 'src/parts/roots.js', ORGANS: 'src/parts/organs.js', FAMILIES: 'src/families/registry.js', REMADE: 'src/families/editions.js' }
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
-const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
+const LEFT_OUT = f => /^src\/families\/(?!index|registry|editions)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
 const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
@@ -58,9 +58,11 @@ export async function splitPlants(root, common = {}) {
   // The table in place of the family files.
   const missFile = abs('studio/load-miss.js'), index = build => `export * from './registry.js'
 import { FAMILIES, GENES } from './registry.js'
+import { REMADE } from './editions.js'
 import { TABLE } from 'split:table'
 ${build ? `import { lack } from ${js(missFile)}` : `const lack = () => { throw new Error('Plants grow in the worker') }`}
 for (const [f, at] of TABLE.families) FAMILIES.set(f.id, at < 0 ? f : { ...f, build: () => lack(at) })
+for (const [id, f, at] of TABLE.remade) REMADE.set(id, { ...f, build: () => lack(at) })
 Object.assign(GENES, TABLE.genes)
 ${build ? '' : `import { FORMS } from '../core/skeleton.js'
 for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask which forms there are`}`
@@ -81,11 +83,11 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const first = await build({ ...split, entryPoints: [coreFile], plugins: [table(true), lean()] }), inCore = new Set(Object.keys(first.metafile.inputs).filter(f => f.startsWith('src/') && !LEFT_OUT(f) && !ON_CALL.includes(f)))
 
   // The files fetched later: those that define a family the core does not have. A part comes with the smallest of them that has it.
-  const ids = [...regs.FAMILIES.keys()], homeOf = id => last(writers.FAMILIES[id]), entries = [...new Set(ids.map(homeOf)), ...ON_CALL], number = new Map(entries.map((f, i) => [f, i]))
+  const ids = [...regs.FAMILIES.keys()], homeOf = id => last(writers.FAMILIES[id]), again = [...regs.REMADE.keys()].map(id => [id, last(writers.REMADE[id])]), entries = [...new Set([...ids.map(homeOf), ...again.map(a => a[1])]), ...ON_CALL], number = new Map(entries.map((f, i) => [f, i]))
   const reached = new Map(entries.map(f => [f, reach(f)])), parts = {}
   const small = files.filter(f => !inCore.has(f) && inputs[f].bytes < 12000 && !entries.includes(f) && !Object.values(writers).some(w => Object.values(w).some(a => a.includes(f))) && entries.filter(e => reached.get(e).has(f)).length > 4)
   for (const f of small) if ([...reach(f)].every(g => inCore.has(g) || small.includes(g))) inCore.add(f)
-  for (const k in REGISTRIES) if (k !== 'FAMILIES') for (const n in writers[k]) {
+  for (const k in REGISTRIES) if (k !== 'FAMILIES' && k !== 'REMADE') for (const n in writers[k]) {
     const from = last(writers[k][n]); if (inCore.has(from)) continue
     const holder = entries.filter(f => reached.get(f).has(from)).sort((a, b) => reached.get(a).size - reached.get(b).size)[0]
     if (!holder) throw new Error(`tools/split.mjs: ${k}.${n} comes from ${from}, which no family file imports`)
@@ -123,7 +125,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
 
   const drawn = modules['src/parts/fruits-pass.js'], bodies = drawn.FRUIT_KINDS.map(k => number.get(ON_CALL.find(f => Object.values(modules[f]).includes(drawn.FRUIT_BODIES[k]))) ?? -1) // which file draws each kind of fruit
   const families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => [f, made ? number.get(homeOf(f.id)) : -1])
-  const tableText = `export const TABLE = ${parse(plain({ families, genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies }, 'the family table'))}\n`
+  const tableText = `export const TABLE = ${parse(plain({ families, remade: again.map(([id, f]) => { const { build: made, ...over } = regs.REMADE.get(id); return [id, over, number.get(f)] }), genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies }, 'the family table'))}\n`
 
   const by = {}; for (const t of taken) { const [m, ...n] = t.split('$'); (by[files[+m.slice(1)]] ??= []).push(n.join('$')) }
   const coreText = (await build({ ...split, plugins: [table(true), lean(number)], stdin: { resolveDir: root, contents: `export * from ${js(coreFile)}\n${Object.entries(by).map(([f, ns]) => `export { ${ns.map(n => `${n} as ${short(f)}$${n}`).join(', ')} } from ${js(abs(f))}`).join('\n')}` } })).outputFiles[0].contents
@@ -155,7 +157,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     // The tags of every family, as plain data: the file itself collects them from the files that build the plants.
     b.onLoad({ filter: /[\\/]src[\\/]earth[\\/]tags\.js$/ }, async a => { const t = await import(pathToFileURL(a.path).href); return { loader: 'js', contents: Object.entries(t).map(([n, v]) => `export const ${n} = /* @__PURE__ */ ${v instanceof Set ? `new Set(${js([...v])})` : `JSON.parse(${js(JSON.stringify(v))})`}`).join('\n') } })
     // Files of families and flora build plants: a page has the table instead.
-    b.onLoad({ filter: /[\\/]src[\\/](families|flora)[\\/].*\.js$/ }, a => /[\\/]families[\\/](index|registry)\.js$/.test(a.path) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)) || 'export {}', loader: 'js' })
+    b.onLoad({ filter: /[\\/]src[\\/](families|flora)[\\/].*\.js$/ }, a => /[\\/]families[\\/](index|registry|editions)\.js$/.test(a.path) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)) || 'export {}', loader: 'js' })
     b.onLoad({ filter: /[\\/]src[\\/]parts[\\/].*\.js$/ }, a => REAL.has(at(a.path)) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)), loader: 'js' })
   } })
   const worker = prefix => ({ name: 'worker', setup(b) { b.onResolve({ filter: /[\\/]load\.js$/ }, () => ({ path: `${prefix}${dir}/core.js`, external: true })) } })
