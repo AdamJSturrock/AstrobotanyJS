@@ -45,7 +45,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 
 | What it does | See it | Read more |
 | --- | --- | --- |
-| **Families:** more than 900 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
+| **Families:** more than 1,000 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
 | **Earth twins:** name a plant on Earth and meet its alien twin | [Twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/) | [Earth twins](docs/FEATURES.md#earth-twins) |
 | **Rocks and minerals:** geodes, bismuth stairs, canyon spires, storms sealed in crystal | [Stormstone](https://adamjsturrock.github.io/AstrobotanyJS/#family=stormstone&seed=101) | [Rocks](docs/FEATURES.md#rocks-and-minerals) |
 | **Magic plants:** a doorway tree you can walk through, and 24 more with one rule each | [Magic](https://adamjsturrock.github.io/AstrobotanyJS/magic/) | [Magic](docs/FEATURES.md#magic-plants) |
