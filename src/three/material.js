@@ -3,12 +3,17 @@ import { copyMatrixOf } from './instance.js'
 import * as THREE from 'three/webgpu'
 import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
+import { plantSurface } from './surface.js'
+import { fourthKit } from './fourth.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
-import { CALM, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
+import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
 export const clock = { t: 0, rate: 1, last: 0 }
-const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; return clock.t })
+const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; if (dusk.speed) { const n = world.night, g = dusk.to - n.value, k = d * dusk.speed; n.value = Math.abs(g) <= k ? dusk.to : n.value + Math.sign(g) * k; if (n.value === dusk.to) dusk.speed = 0 } return clock.t })
+const dusk = { to: 0, speed: 0 }
+/** Night falls (1) or day breaks (0), over some seconds: leaves with the gene leafFold close or open one by one. */
+export function setNight(to = 1, seconds = 4) { dusk.to = Math.min(1, Math.max(0, to)); if (seconds > 0) dusk.speed = 1 / seconds; else { dusk.speed = 0; world.night.value = dusk.to } }
 /** Ways of looking at a plant. */
 export const VIEWS = { Full: 0, Clay: 1, Light: 2, Outline: 3 }
 /** Footsteps: where something touched the ground, and when. Ground plants light up there and fade. Call step(x, z). */
@@ -17,7 +22,7 @@ export function step(x, z, strength = 1) { steps.array[stepAt].set(x, z, clock.t
 /** Shared knobs. Set .value on any of them at any time. */
 export const world = {
   /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), 
-  /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), time: clockNode,
+  /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), /** Strength of fine surfaces (src/surface/), on plants that wear one. */ fine: uniform(1), time: clockNode,
   /** One of VIEWS. */ view: uniform(0), /** 0 keeps wandering plants on the spot. */ free: uniform(1),
   /** Something near: a hand, a player. xyz in world space, w its strength 0..1. Set it yourself, or use touch() and release(). */ touch: uniform(new THREE.Vector4(0, -999, 0, 0)), /** How far a touch is felt, metres. */ feel: uniform(1),
   /** When the touch began and ended, on clock.t; an end still to come (1e9) while the hand is there. The default plays no flinch: plants follow world.touch as it moves. */ touchTime: uniform(new THREE.Vector2(-1e4, 1e9)),
@@ -26,6 +31,7 @@ export const world = {
   /** The season, set by setSeason(0..4). seasonA = (flush, bloom, spore, dormant), seasonB = (foliage, fruit, ripe, puff). */
   season: uniform(1), open: uniform(1), vigour: uniform(1), light: uniform(1),
   seasonA: uniform(new THREE.Vector4(0, 1, 0, 0)), seasonB: uniform(new THREE.Vector4(1, 1, 0.18, 1)), seasonFall: uniform(0.25),
+  /** 0 day .. 1 night, for plants whose leaves fold (gene leafFold). Move it over some seconds: the leaves go one by one. */ night: uniform(0),
   /** Where the main light comes from, world space: frost glints towards it. */ sun: uniform(new THREE.Vector3(-0.62, 1.15, 0.75).normalize()),
 }
 /** A field's copies may each carry an instanced attribute 'vary' (vec2): x 0..1 how far along its rhythms it is, times seconds,
@@ -120,8 +126,9 @@ const peak = (x, k) => pow(sin(x.mul(6.283)).mul(0.5).add(0.5).max(1e-4), k)
 /** knock() of src/motion.js. */
 const knockNode = x => { const f = x.fract(), k = (a, w) => ss(a, a + w * 0.3, f).mul(float(1).sub(ss(a + w * 0.3, a + w, f))); return k(0, 0.28).max(k(0.24, 0.42).mul(0.7)) }
 /** life() of src/motion.js. Separates birth from sway flex and applies per-role age and seasonal curves (root, tuber, leaf, flower, fruit, spore). */
+const leafHashNode = r => sin(r.x.mul(12.9898).add(r.y.mul(78.233)).add(r.z.mul(37.719)).add(1.23)).mul(43758.5453).fract()
 const leafScaleNode = r => {
-  const lh = sin(r.x.mul(12.9898).add(r.y.mul(78.233)).add(r.z.mul(37.719)).add(1.23)).mul(43758.5453).fract()
+  const lh = leafHashNode(r)
   return world.seasonA.x.mul(lh.mul(0.38).add(0.62)).add(world.seasonA.y).add(world.seasonA.z.mul(ss(0.32, 0.72, lh)).mul(lh.mul(0.45).add(0.45)))
 }
 const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, isLeaf, isFruit, isTuber, isSpore, breath, beat, tempo, age, open, draw, side: across, tall: up, throb, rate, train, alive, t }) => {
@@ -198,9 +205,11 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
  * card: for card plants (cards.js), whose colour, light and facing come from pictures: { ink, glow, gloss, normal, cut } as nodes.
  * play: hooks from src/three/play.js for plants that act and can be picked; without them nothing here changes.
  * ail: hooks from src/three/afflict.js for plants that burn, freeze or are infected; without them nothing here changes.
+ * fine: true for plants that wear a surface of src/surface/ (their geometry has the attributes lay and lie); without it nothing changes.
+ * four: fourthKit() of src/three/fourth.js, for plants that turn or are sliced in four dimensions; without it nothing here changes.
  */
-export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null, card = null, play = null, ail = null) {
-  const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
+export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null, card = null, play = null, ail = null, fine = null, four = null) {
+  const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' && !four ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = card?.ink ?? attribute('ink', 'vec4'), glow = card?.glow ?? attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4'), faced = card?.normal ?? normalView
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
   const root = attribute('root', 'vec4'), part = root.w.greaterThan(0).select(1, 0), box = plant('box', 1), pivot = root.xyz.mul(box), restless = plant('restless', 0), grown = world.age.mul(plant('age', 1)).mul(copy?.age ?? 1), rate = plant('signal', 0.3), tempo = plant('tempo', 0.3), train = plant('train', 2.2), throb = plant('throb', 0), hover = plant('hover', 0), roam = plant('roam', 0), roll = plant('roll', 0), spin = plant('spin', 0), moving = hover.add(roam).add(roll).add(spin)
@@ -236,10 +245,11 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const lit = varyingProperty('float', 'vTouch'), vFallFade = varyingProperty('vec2', 'vFallFade'), vFallU = vFallFade.x, vLeafFade = vFallFade.y, safe = v => v.div(v.length().max(1e-6))
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
+  const w4 = four && varyingProperty('float', 'vFourth')
   m.positionNode = Fn((_, builder) => {
     // Culling asks how far points may stray: at rest, give or take swing any way (three reads the spread over normals as the margin).
     if (swing !== null && builder.shaderStage === 'compute') return positionLocal.add(normalLocal.mul(swing))
-    if (ail) ail.vertex(isFall); const now = ownNow, M = copy?.matrix ?? copyMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
+    if (ail) ail.vertex(isFall, play && { ripe: play.ripe(hyper), glow: play.glow() }); const now = ownNow, M = copy?.matrix ?? copyMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
     // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
     const hand = (Tw, w, began, ended) => {
       const h = local(Tw), at = (d, delay) => ss(zone, zone.mul(0.25), d).mul(flinchNode(world.time.sub(began).sub(delay), ended.sub(began))), far = q => h.sub(q).length()
@@ -282,6 +292,13 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       const turned = (ail ? ail.shape(positionGeometry, pivot, unfold(root.w), part, skin.w) : positionGeometry).add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0))).toVar()
       const axis = unfold(root.w).toVar(), seat = acts ? acts.organ(pivot).toVar() : pivot, wide = acts ? acts.open : null; if (acts) { axis.assign(acts.look(axis)); normalLocal.assign(acts.look(normalLocal)) }
+      // Leaves fold for the night and curl from a touch: foldLeaf() in src/motion.js, in nodes.
+      const folds = dial('leafFold').mul(world.night), curls = touchy ? dial('leafCurl').mul(felt.y) : float(0)
+      If(isLeaf.mul(part).mul(folds.add(curls)).greaterThan(0), () => {
+        const h = leafHashNode(pivot).mul(FOLD.early), down = dial('leafFold').mul(ss(h, h.add(1 - FOLD.early), world.night)).toVar(), l = axis.xz.length(), s = l.greaterThan(1e-4).select(vec3(axis.z.negate(), 0, axis.x).div(l.max(1e-4)), vec3(1, 0, 0)).toVar(), q = turned.sub(pivot).toVar()
+        q.subAssign(s.mul(q.dot(s)).mul(down).mul(FOLD.narrow)); const way = curls.mul(FOLD.curl).mul(skin.w).mul(skin.w).mul(float(1).sub(down.mul(0.5))).sub(down.mul(axis.y.negate().clamp(-1, 1).acos().mul(0.85).min(FOLD.hang))).toVar()
+        turned.assign(pivot.add(turnNode(q, s, way))); normalLocal.assign(turnNode(normalLocal, s, way))
+      })
       dripNode(wear, { at: turned, axis, pivot, part, along: skin.w, own: bind.w, now })
       p.assign(lifeNode({ p: acts ? acts.organ(turned) : turned, r: seat, a: axis, part, still, flex: bind.x, birth, phase0: bind.y, along: skin.w, isRoot, isLeaf, isFruit, isTuber, isSpore, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: effAge, open: wide ? me.open.mul(wide) : me.open, draw: me.draw, side: me.side, tall: me.tall, throb, rate, train, alive: ail ? aliveAmt.mul(ail.alive()) : aliveAmt, t: now }))
       const g = underNode({ stem: rStem, quiet, grows, sheds: pSheds, flex: rFlex, birth: rBirth, beat: pBeat, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: effAge, open: wide ? body.open.mul(wide) : body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, alive: aliveAmt, t: now })
@@ -308,6 +325,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       }
     })
     wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
+    if (four) { const n4 = normalLocal.toVar(); w4.assign(four.warp(p, n4, effAge)); normalLocal.assign(n4) }
     If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0), now)) })
     if (acts) acts.warp(p)
     if (!M) return p
@@ -320,16 +338,20 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   // WebGPU allows 16 vertex outputs, so the leaf-fall flag, its seed and the growth cut share one.
   // What a plant in play shows (its glow, how ripe this organ is) takes the two places left.
   const vPack = ail ? ail.pack : play ? varying(vec4(isFall, bind.w, play.ripe(hyper), play.glow())) : varying(vec3(isFall, bind.w, growing ? effAge.sub(birth.mul(0.82)) : float(0)))
+  const pick = ail ? ail.ripe : vPack.z, lamp = ail ? ail.glow : vPack.w // for play: how ripe this organ is, and the plant's extra light
   if (growing && !play && !ail) m.maskNode = card ? card.cut.and(vPack.z.greaterThan(0.004)) : vPack.z.greaterThan(0.004)
   else if (card) m.maskNode = card.cut
+  if (four?.slice) m.maskNode = m.maskNode ? m.maskNode.and(four.cut(w4)) : four.cut(w4)
 
   // Organ role weights carried to fragment stage for per-plant seasonal colour turn, spots, fruit ripening, frost/ash and leaf fade.
   const vRole = varying(vec4(isLeaf, isFlower, isFruit, isSpore)), vIsFall = ail ? ail.falls : vPack.x, vFallSeed = ail ? bind.w : vPack.y
   const vIsLeaf = vRole.x.add(vIsFall).min(1), vIsFlower = vRole.y, vIsFruit = vRole.z, vIsSpore = vRole.w
 
   // Fine detail, laid on in the plant's own space so it does not swim when the plant moves.
-  const q = positionGeometry.div(height), nrm = normalGeometry.abs().max(1e-4).pow(4), wsum = nrm.x.add(nrm.y).add(nrm.z), W = nrm.div(wsum), map = detailTexture(), tri = k => texture(map, q.zy.mul(k)).mul(W.x).add(texture(map, q.xz.mul(k)).mul(W.y)).add(texture(map, q.xy.mul(k)).mul(W.z))
-  let soft = skin.x, gloss = card?.gloss ?? skin.y, pearl = skin.z; const d = tri(6).toVar(), inked = ink.xyz.mul(ink.xyz), k = world.detail
+  // A plant that wears a surface reads it in its parts' own frames instead, which also frees the two places in the vertex output that need.
+  const skinned = fine ? plantSurface({ factsOf, amount: world.fine, roles: { leaf: vIsLeaf, flower: vIsFlower.add(vIsSpore), fruit: vIsFruit }, face: faced }) : null, skyward = fine ? normalView.dot(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz) : normalGeometry.y
+  const q = fine ? skinned.at.mul(0.055) : positionGeometry.div(height), nrm = (fine ? skinned.lie : normalGeometry).abs().max(1e-4).pow(4), wsum = nrm.x.add(nrm.y).add(nrm.z), W = nrm.div(wsum), map = detailTexture(), tri = k => texture(map, q.zy.mul(k)).mul(W.x).add(texture(map, q.xz.mul(k)).mul(W.y)).add(texture(map, q.xy.mul(k)).mul(W.z))
+  let soft = skin.x, gloss = card?.gloss ?? skin.y, pearl = skin.z; const d = tri(6).toVar(), inked = ink.xyz.mul(ink.xyz), k = world.detail.mul(plant('fine', 1)) // fine: how much fine grain it has yet, below 1 only while it is young
   // A field's copies may turn their colour a little round the wheel (see VARY); seasons turn each palette its own way.
   const raw = varied(v => turnNode(inked, vec3(0.57735), v.y.mul(VARY.hue)), inked), lum = raw.dot(vec3(0.3, 0.55, 0.15))
   // Flush: fresh & pale. Bloom: saturated. Spore: palette-driven hue turn, rusting & spots. Dormant: ashen or frosted.
@@ -346,34 +368,37 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const fadeDry = ss(0.45, 0.05, vLeafFade).mul(vIsLeaf).mul(world.seasonA.z.add(world.seasonA.w).saturate())
   const afterFade = mix(afterFruit, vec3(0.38, 0.28, 0.18).mul(lum.add(0.2)), fadeDry.mul(0.75))
   const dormAsh = vec3(0.88, 0.84, 0.78).mul(lum.mul(0.72)), dormIce = vec3(0.8, 0.89, 0.98).mul(lum.mul(0.55).add(0.35))
-  const dormCol = mix(dormAsh, dormIce, seasonProf.y.mul(normalGeometry.y.saturate().mul(0.45).add(0.55)))
-  const base = mix(afterFade, dormCol, world.seasonA.w.mul(0.78).mul(aliveAmt))
+  const dormCol = mix(dormAsh, dormIce, seasonProf.y.mul(skyward.saturate().mul(0.45).add(0.55)))
+  const plain = mix(afterFade, dormCol, world.seasonA.w.mul(0.78).mul(aliveAmt)), base = fine ? skinned.paint(plain, skyward.saturate(), d.x).toVar() : plain
   // edge: rim kept off 0 for the powers below, whose base must not reach 0 on the graphics card.
   const facing = faced.dot(positionViewDirection).saturate(), rim = float(1).sub(facing), edge = rim.max(1e-4)
-  const tone = d.x.sub(0.5).mul(0.55).add(d.y.sub(0.5).mul(0.22)).add(d.z.mul(0.14)).mul(k).add(1)
+  const tone = fine ? float(1) : d.x.sub(0.5).mul(0.55).add(d.y.sub(0.5).mul(0.22)).add(d.z.mul(0.14)).mul(k).add(1)
   // Pearl shifts hue with the angle, like the inside of a shell. From 0.4 up it turns into a thin film (FILM): where the skin is
   // soft it swirls and flows like soap or oil, where it is hard it is even like a beetle's shell. Each species has its own thickness.
   const shell = vec3(sin(facing.mul(9)), sin(facing.mul(9).add(2.1)), sin(facing.mul(9).add(4.2))).mul(0.3).add(0.85)
   const thick = plant('own', 0).mul(0.618).fract().mul(FILM.to - FILM.from).add(FILM.from).add(d.x.sub(0.5).mul(soft.mul(0.5).add(0.1))).add(sin(now.mul(0.25).add(d.x.mul(8))).mul(soft).mul(0.05)).add(varied(v => v.y.mul(0.06), float(0)))
   const paint = mix(base.mul(tone).mul(mix(vec3(1), shell, pearl)), filmNode(facing, thick).mul(1.1).add(0.06).mul(tone), ss(0.4, 0.95, pearl).mul(0.75))
   // Frost (its gene, plus seasonal frost in Dormant for cool/pale palettes): pale grains glint as small mirrors.
-  const sFrost = world.seasonA.w.mul(seasonProf.y).mul(normalGeometry.y.saturate().mul(0.7).add(0.3)).mul(aliveAmt)
+  const sFrost = world.seasonA.w.mul(seasonProf.y).mul(skyward.saturate().mul(0.7).add(0.3)).mul(aliveAmt)
   const grain = matter('frost').mul(ss(0.55, 0.85, ink.xyz.dot(vec3(0.2, 0.3, 0.5)))).add(sFrost.mul(0.55)).saturate().mul(ss(0.12, 0.3, d.w)).toVar(), seed = d.w.sub(SPECK).div(1 - SPECK).saturate()
   let body = mix(paint, vec3(0.92, 0.96, 1), grain.mul(0.6))
+  if (fine) { const F = skinned.rows; body = mix(body, filmNode(facing, thick.add(skinned.h.mul(0.12))).mul(body.length().mul(1.3).add(0.12)), F[6].x.mul(skinned.on).mul(0.6)).add(plain.length().mul(0.35).add(plain).mul(pow(edge, 2.4)).mul(F[4].z).mul(skinned.on)) } // film colours, then velvet's edge
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
-  if (play) body = play.paint(body, vPack.z)
+  if (play) body = play.paint(body, pick)
+  if (four) body = four.paint(body, w4)
   const dressed = softSkin(wear, { body, soft, gloss, eye: positionViewDirection, q, W, map, d, now, glass, ao: ink.w }); body = dressed.xyz
   const hurt = ail?.skin({ body, d, big: tri(ail.scale), up: normalGeometry.y, out: skin.w, soft, gloss, pearl, now: nowLit }); if (hurt) ({ body, soft, gloss, pearl } = hurt)
   if (hurt) body = body.toVar()
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
-  m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain); m.metalnessNode = pearl.mul(0.55) // keep frost grains non-mirror so they do not strobe while swaying
+  m.aoNode = fine ? ink.w.mul(skinned.shade) : ink.w; m.roughnessNode = mix(fine ? skinned.rough(rough) : rough, 0.4, grain); m.metalnessNode = fine ? pearl.mul(0.55).max(skinned.rows[6].y.mul(skinned.on)) : pearl.mul(0.55) // keep frost grains non-mirror so they do not strobe while swaying
   // A grain tilts its mirror. The two directions across the normal are not normalised, so nothing breaks where it lines up with them.
-  const bumped = bump((hurt ? d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(hurt.smooth).add(hurt.relief) : d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3))).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)).mul(wear.c.w.mul(gloss).oneMinus()), faced).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
+  const bumped = (fine ? skinned.normal : bump((hurt ? d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(hurt.smooth).add(hurt.relief) : d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3))).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)).mul(wear.c.w.mul(gloss).oneMinus()), faced)).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
   m.normalNode = bumped.add(across.mul(cos(turn)).add(cross(bumped, across).mul(sin(turn))).mul(seed.mul(7.3).fract().mul(GLINT.tilt[1]).add(GLINT.tilt[0])).mul(grain)).normalize()
-  m.thicknessColorNode = body.mul(soft).mul(1.25).mul(is(0)); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = soft.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
+  const through = fine ? soft.max(skinned.rows[4].w.mul(skinned.on).mul(0.8)) : soft
+  m.thicknessColorNode = body.mul(through).mul(1.25).mul(is(0)); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = through.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.
   const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo, t: nowLit }), along = bind.x.add(skin.w.mul(0.45))
   const vein = pow(d.z.max(1e-4), 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
@@ -392,8 +417,13 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   // Footsteps light what grows low, for a while.
   const trail = touchy ? stepGlow(positionWorld).mul(smoothstep(world.stepSize.mul(4), 0, positionWorld.y)) : float(0)
   // A touch brightens the light a little; flash makes it flare, or go dark below 0.
-  let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
-  if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: vPack.z, glow: vPack.w, edge, body, now: nowLit }).toVar()
+  let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(fine ? vein.mul(skinned.on.mul(-0.95).add(1)) : vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
+  if (fine) {
+    // The plant's painted light sinks into the relief, its painted veins give way, and the surface brings its own, travelling along the plant. Only some patches are lit.
+    const wave = smoothstep(0.25, 1, sin(along.mul(train).add(d.x.mul(0.5)).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.2).add(0.2), where = smoothstep(0.4, 0.62, d.x.add(skinned.l.mul(0.04))).mul(0.92).add(0.08)
+    light = light.mul(mix(float(1), skinned.h.mul(0.5).add(skinned.l.mul(1.2)).add(0.3), skinned.on.mul(0.85))).add(skinned.glow(plantVector('vein'), body, mix(float(1), wave, world.pulse), where).mul(world.glow).mul(seasonLight).mul(aliveAmt)).toVar()
+  }
+  if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: pick, glow: lamp, edge, body, now: nowLit }).toVar()
   if (hurt) light = light.mul(hurt.dim).add(hurt.light.mul(world.glow.max(0.7))).toVar()
   // A frost grain lined up between the main light and the eye flashes (GLINT): bright enough to bloom, as a hard highlight would.
   const sun = world.sun.div(world.sun.length().max(1e-6)), glint = pow(reflect(positionViewDirection.negate(), faced).dot(cameraViewMatrix.mul(vec4(sun, 0)).xyz).max(1e-4), GLINT.sharp).mul(rim.mul(GLINT.slant).add(1 - GLINT.slant)).mul(grain).mul(1.2)
@@ -441,6 +471,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     // Soft matter keeps its own: jelly shows its front only, so its two walls never fight over the order they are drawn in.
     const plain = mix(xOrigAlpha, xAlpha, xray).saturate(); m.opacityNode = mix(plain, dressed.w.add(glow.w.mul(0.4).mul(wear.c.x.mul(gloss.oneMinus()).greaterThan(0.3).select(0, 1))).saturate().mul(wear.a.y.mul(gloss).greaterThan(0.3).and(frontFacing.not()).select(0, 1)), dressed.w.lessThan(0).select(0, 1))
   }
+  if (four?.slice) m.emissiveNode = m.emissiveNode.add(four.edge(w4, kind === 'solid').mul(world.glow))
   return m
 }
 /**
@@ -466,5 +497,7 @@ export function farMaterial(copy = null) {
   m.emissiveNode = is(1).or(is(3)).select(vec3(0), glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, 0.4, world.pulse)).mul(world.glow).mul(world.light).div(positionView.length().mul(0.0004).add(1)))
   return m
 }
-const sets = []
-export const plantMaterials = (growing = false) => sets[+growing] ??= ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing))
+const sets = [], fines = [], sets4 = {}
+export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing] ??= ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing))
+/** The same three for plants that wear a fine surface, made when the first one does. */
+export const fineMaterials = (growing = false) => fines[+growing] ??= ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true))

@@ -1,6 +1,7 @@
 // Automatic non-overlapping UV unwrapping and PBR texture baking (BaseColor, Emissive, ORM, Normal)
 // for AstrobotanyJS meshes. Pure JS — runs in Node.js and browsers with no external dependencies.
 import { encodePNG } from './png.js'
+import { fineBaker, finish } from '../surface/bake.js'
 
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x
 const toSRGB = x => x <= 0.0031308 ? Math.max(0, x) * 12.92 : 1.055 * Math.pow(Math.min(1, x), 1 / 2.4) - 0.055
@@ -255,6 +256,13 @@ function dilate(maps, mask, size, passes = 4) {
   }
 }
 
+/** How a height's steps along two edges of a triangle become slopes along the picture's u and v (green up): four numbers, and the metres the whole picture would span; or null. */
+function tangents(P, UV, a, b, c, ia, ib, ic) {
+  const u1 = UV[ib * 2] - UV[ia * 2], v1 = UV[ib * 2 + 1] - UV[ia * 2 + 1], u2 = UV[ic * 2] - UV[ia * 2], v2 = UV[ic * 2 + 1] - UV[ia * 2 + 1], det = u1 * v2 - u2 * v1; if (Math.abs(det) < 1e-14) return null
+  const E = [0, 1, 2].map(k => P[b * 3 + k] - P[a * 3 + k]), F = [0, 1, 2].map(k => P[c * 3 + k] - P[a * 3 + k]), T = E.map((e, k) => (e * v2 - F[k] * v1) / det), B = E.map((e, k) => (F[k] * u1 - e * u2) / det), t = Math.hypot(...T) || 1, q = Math.hypot(...B) || 1
+  return [v2 / det / t, -v1 / det / t, -u2 / det / q, u1 / det / q, Math.max(t, q)]
+}
+
 /**
  * bakePBR(meshData, unwrapped, options) -> Promise<{ size, baseColor, emissive, orm, normal, hasEmissive, pngs }>.
  * Rasterizes vertex ink, glow, skin and micro-detail into UV-space PBR texture maps (BaseColor+AO sRGB,
@@ -281,6 +289,7 @@ export async function bakePBR(d, unwrapped, { size = unwrapped.size ?? 1024, nor
   const P = d.position, Ink = d.ink, Glow = d.glow, Skin = d.skin
   const H = Math.max(0.2, d.height || 1)
   let hasEmissive = false
+  const fine = fineBaker(d) // a plant that wears a fine surface (src/surface/) gets its relief, colour and light in the maps
 
   // Note: glTF UV v=0 is top of image (image row 0) when flipY=false, OR standard Three.js DataTexture/Canvas uses flipY=true.
   // In GLTFExporter, DataTexture has flipY=false by default: v=0 maps to y=0 (top row), v=1 maps to y=height-1 (bottom row).
@@ -302,6 +311,7 @@ export async function bakePBR(d, unwrapped, { size = unwrapped.size ?? 1024, nor
     const denom = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     const degenerate = Math.abs(denom) < 1e-6
 
+    const fit = fine && tangents(P, UV, oa, ob, oc, ia, ib, ic)
     // Pre-fetch per-corner linear attributes.
     const inkA = oa * 4, inkB = ob * 4, inkC = oc * 4
     const pA = oa * 3, pB = ob * 3, pC = oc * 3
@@ -363,6 +373,24 @@ export async function bakePBR(d, unwrapped, { size = unwrapped.size ?? 1024, nor
         orm[o + 1] = byte(clamp(0.82 - 0.66 * gloss - gr * 0.03, 0.06, 0.98))
         orm[o + 2] = byte(clamp(0.55 * pearl, 0, 1))
         orm[o + 3] = 255
+
+        if (fine) {
+          const s = fine(oa, ob, oc, w0, w1, w2, fit ? fit[4] / size : 0), up = (d.normal[pA + 1] * w0 + d.normal[pB + 1] * w1 + d.normal[pC + 1] * w2), lit = 0.55 + 0.45 * Math.sin(s.at[0] * 1.3 + 1) * Math.sin(s.at[1] * 0.9) * Math.sin(s.at[2] * 1.3 + 2)
+          const mean = c => ((Ink[inkA + c] / 255) ** 2) * w0 + ((Ink[inkB + c] / 255) ** 2) * w1 + ((Ink[inkC + c] / 255) ** 2) * w2
+          const f = finish(s.recipe, s, { rgb: [mean(0), mean(1), mean(2)], rough: 0.82 - 0.66 * gloss, up, glow: d.vein ?? [0, 0, 0], where: lit }, s.strength), sunk = 1 + (0.3 + s.h * 0.5 + s.l * 1.2 - 1) * 0.85 * Math.min(1, s.strength)
+          for (let c = 0; c < 3; c++) {
+            const own = gStr > 0.02 ? (((Glow[inkA + c] / 255) ** 2) * w0 + ((Glow[inkB + c] / 255) ** 2) * w1 + ((Glow[inkC + c] / 255) ** 2) * w2) * Math.min(1.4, gStr * 1.25) * sunk : 0, light = own + f.light[c]
+            baseColor[o + c] = byte(toSRGB(clamp(f.rgb[c] * (0.45 + 0.55 * ao) * (0.6 + 0.4 * f.ao), 0, 1))); emissive[o + c] = byte(toSRGB(clamp(light, 0, 1))); if (light > 0.004) hasEmissive = true
+          }
+          orm[o] = byte(clamp(ao * f.ao, 0, 1)); orm[o + 1] = byte(clamp(f.rough, 0.06, 0.98)); orm[o + 2] = byte(clamp(Math.max(0.55 * pearl, f.metal), 0, 1))
+          if (normal && fit) {
+            // The slope along the picture's own two directions: how the place in the tile changes along each edge of the triangle.
+            const A = s.corner(oa), B = s.corner(ob), C = s.corner(oc), e1 = s.slope[0] * (B[0] - A[0]) + s.slope[1] * (B[1] - A[1]) + s.slope[2] * (B[2] - A[2]), e2 = s.slope[0] * (C[0] - A[0]) + s.slope[1] * (C[1] - A[1]) + s.slope[2] * (C[2] - A[2])
+            const gx = -(e1 * fit[0] + e2 * fit[1]), gy = -(e1 * fit[2] + e2 * fit[3]), k = 1 / Math.hypot(gx, gy, 1)
+            normal[o] = byte(gx * k * 0.5 + 0.5); normal[o + 1] = byte(gy * k * 0.5 + 0.5); normal[o + 2] = byte(k * 0.5 + 0.5); normal[o + 3] = 255
+          }
+          continue
+        }
 
         // Subtle organic tangent-space normal perturbation.
         if (normal) {

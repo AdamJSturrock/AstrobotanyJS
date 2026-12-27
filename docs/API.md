@@ -15,7 +15,7 @@ There are three ways in:
 The package is not on npm yet: install it with `npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS`. [AGENTS.md](../AGENTS.md) has a whole page that works without a bundler, with its import map.
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
-- [Elements](#elements): `matterFrom`, `infuse`, `ELEMENTS`, `elementOf`, `loreOf`, `reactionOf`, `bakeMatter`, `traceElements`, `infuseFrom`
+- [Elements](#elements): `matterFrom`, `infuse`, `ELEMENTS`, `elementOf`, `loreOf`, `reactionOf`, `bakeMatter`, `traceElements`, `infuseFrom`, `plainOf`
 - [Growing](#growing): `grow`, `lighten`, `stock`
 - [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
@@ -25,6 +25,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
+- [Fine surfaces](#fine-surfaces): `SURFACES`, `SURFACE_NAMES`, `suitOf`, `fineSurfaceOf`, `surfaceFrames`, `tileOf`, `bakeSurface`, and for three.js `world.fine`, `FINE`, `surfacesReady`, `surfaceNodes`, `lookOf`
 - [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `germinate`, `youngOf`, `youngAt`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
@@ -112,6 +113,12 @@ console.log(footprintOf(rock).r)
 
 The families of habitat `shell` are empty sea shells: horns, fans, chambers, tusks, tests. Grow, place and scatter them like any plant. They share the dials `whorls`, `flare` (the lip), `spines`, `ribs`, `openness`, `nacre` and `glow`, as far as each kind has them. Their light runs along the spiral; nothing sways, except the upper half of `shfan` and the garden in `shtidebowl`. A bare seed or a world never draws one: ask by name.
 
+Seeds of one kind differ in form, not only in colour: each kind has 6 to 8 habits (tall, squat, uncoiled, a pair, a heap, a colony on a rock, a mother with young, sawn open, broken, rolled by the sea, overgrown), and neighbouring seeds never share one. Two dials choose instead: `habit` (0 the seed's own, n the nth; their names are in `FAMILIES.get(id).build.habits`) and `stuff`, what it is made of (0 its own, 1 chalk, 2 matte, 3 glaze, 4 pearl, 5 metal, 6 lit, 7 glass).
+
+```js
+scene.add(createPlant({ family: 'shconch', seed: 103, genes: { habit: 5, stuff: 4 } })) // sawn open, in pearl
+```
+
 ```js
 scene.add(createPlant({ family: 'shnautilus', seed: 104, genes: { glow: 1, nacre: 0.9 } }))
 ```
@@ -190,7 +197,7 @@ Seamless PBR maps for any engine: `{ size, colour, normal, glow }` as RGBA8, and
 
 ### `infuse(genome, what, amount = 0.5) -> genome`
 
-Puts a matter into a plant. At 0.2 it shows in the light, tips and rims; at 1 the plant is made of it and grows its crystals, wires, beads or flames. The genome gains one field, `infused: { mix, purity, amount }`; without it a plant is exactly what it was, and `amount` 0 gives the plain genome back. Keep the plain genome: to change the element, infuse that one again. The result is ordinary mesh data, so it goes through every exporter.
+Puts a matter into a plant. At 0.2 it shows in the light, tips and rims; at 1 the plant is made of it and grows its crystals, wires, beads or flames. The genome gains one field, `infused: { mix, purity, amount, called, was }`; without it a plant is exactly what it was, and `amount` 0 gives the plain genome back. Infusing a plant again swaps the matter, it does not pile up. `plainOf(genome)` takes it out: the same plant as before, from a link or a saved file too (`was` keeps the few values that changed). In files it travels as part of the plant's shape and colours; the switch `element` adds its name, formula, physics and rule as data, and `{ element: { textures: 512 } }` its seamless maps. The result is ordinary mesh data, so it goes through every exporter.
 
 ```js
 const g = infuse({ family: 'starbloom', seed: 5 }, 'Mellune', 0.6)
@@ -204,6 +211,22 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 ### Specimens
 
 `elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, up to 160, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
+
+## Second editions
+
+Some families have been drawn again. They keep their id, their name and their first drawing: a genome asks for the new one with `edition: 2`, and without it grows the plant it always was, byte for byte.
+
+```js
+grow({ family: 'caltrop', seed: 8 })               // the first drawing
+grow({ family: 'caltrop', seed: 8, edition: 2 })   // the second, with dials of its own
+```
+
+- `REMADE`: a Map of family id to what its second edition says differently. `REMADE.has(id)` tells whether there is one.
+- `familyOf(genome)`: the family's definition in the edition the genome asks for. Use it in place of `FAMILIES.get(genome.family)` wherever the dials matter: `genesOf(familyOf(genome))`.
+- `remake(id, { build, genes, ... })`: gives a family a second edition. It takes the keys of `defineFamily()`; `genes` takes the place of the old ones, everything else is laid over the first edition.
+- `EDITION.now`: 1. Set it to 2 in `src/families/editions.js` and every remade family shows its second edition unless a genome says `edition: 1`.
+
+`edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions. `edition: 2` does nothing on a family that has only one.
 
 ## Growing
 
@@ -334,6 +357,15 @@ grow({ family: 'kinenglishoak', seed: 12, leaf: { id: 'abyss-moth', size: 1.4, c
 
 In a parts file, `L.leaf(ctx, mesh, frame, size, spec, options)` writes one leaf, with the same frame as `kinLeaf` (it grows along +y, its face towards +z). `L.leafPrint(spec, { level })` gives it alone. Level 0 is for close-ups (typically 9,000 triangles), 1 near (600), 2 middle (60), 3 two triangles; `grow()` picks the level from the detail and the number of leaves.
 
+### Leaves that sleep and curl
+
+Two genes, on any plant with leaves, its own or borrowed: `genes: { leafFold: 1, leafCurl: 1 }`, each 0..1. They are not in a genome unless you ask, and without them nothing changes.
+
+- `leafFold`: leaves hang down and close for the night, one by one. In three.js call `setNight(1)` when night falls and `setNight(0)` at dawn (a second number says over how many seconds), or set `world.night` yourself.
+- `leafCurl`: leaves roll up from the tip where `touch()` or a footstep reaches them, and open again as the plant recovers.
+
+`pose(mesh, { night: 1 })` gives the sleeping plant as numbers, and the Touch clip of an export shows the curl.
+
 ### Leaf litter
 
 ```js
@@ -346,6 +378,8 @@ litter.update(camera)                                        // once a frame; it
 The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves. `near` and `far` say how many metres each reaches; `middle` adds a ring of light real leaves between them.
 
 `age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
+
+A plant can bring its own: `createPlant(genome, { features: { litter: true } })` in a scene, and the same switch adds the textures to every [export](EXPORTS.md).
 
 Without three.js, `L.leafLitter(source, options)` gives the leaves and where they lie, and `L.bakeLitter(source, { size: 1024 })` the maps: colour, normal, height, roughness, occlusion and glow. `await L.litterPNGs(maps)` turns them into PNG files.
 
@@ -592,6 +626,22 @@ The pieces `createPlant` is made of: the geometry with its packed attributes and
 ```js
 const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
 ```
+
+## Fine surfaces
+
+`createPlant(genome, { surface: true })` gives a plant relief and light in its skin; `surface` may also be a field of the genome. Left out, nothing changes. More in [Fine surfaces](SURFACES.md).
+
+| Name | Does |
+| --- | --- |
+| `SURFACES`, `SURFACE_NAMES` | The 24 recipes, plain data, and their names |
+| `suitOf(genome, wish)` | What each part wears: `{ strength, stem, leaf, flower, fruit }`, or null |
+| `fineSurfaceOf(genome)` | The automatic choice |
+| `surfaceFrames(meshData, suit)` | Each vertex's place in its own part's frame, in tiles |
+| `tileOf(recipe, size)` | A recipe's repeating picture: slopes, height, light |
+| `bakeSurface(recipe, { size, base, glow })` | One repeating square as maps |
+| `world.fine`, `FINE` | three.js: strength for all plants; `quality` `'full'` or `'lite'`, picture `size` |
+| `surfacesReady()` | three.js: resolves when the pictures are drawn |
+| `surfaceNodes(...)`, `lookOf(recipe)` | three.js: the relief as TSL nodes for a material of your own |
 
 ## Seeds
 
@@ -882,7 +932,7 @@ renderer.setAnimationLoop(() => { ills.update(clock.getDelta(), { wind: 1, wet: 
 - `why(plant)` says how a plant takes each one, as `susceptible` does.
 - Options: `most` (24) plants afflicted at once, `jumps` (1) how readily it goes to neighbours, `growths` (1), `fire` (1) how much flame and smoke, `quality` as `createEffects`, `light` (true) one lamp that follows the largest fire, `seed`, and `fluids`: anything with `ignite(x, z)`, called where burning leaves land.
 
-Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant drawn by `playLayer` or by meshlets cannot be afflicted yet, a growing one is not cut while it is, and each plant keeps one strain at a time.
+Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant of a `playLayer` can be afflicted too: `adopt` it first. Its flames stay where it grew if it leans or is felled, so call `cure` on `felled`. A plant drawn by meshlets, or one that turns in four dimensions, cannot be afflicted, a growing one is not cut while it is, and each plant keeps one strain at a time.
 
 ### `afflict(genome | meshData, options) -> mesh data`
 
@@ -896,6 +946,8 @@ await exportGLB(createPlant(afflict({ family: 'maple', seed: 5 }, { kind: 'burn'
 - `from`: a point in the plant's own space, `'ground'`, or `{ share: [x, y, z] }` of its box. Left out, fire and infections begin low on the stem and ice comes from the ground.
 - `state`: a `createAffliction()` of the same mesh data, to bake it as it stands. `env` as for `step`.
 - `growths` (1): how many growths, 0 for none. `fine` (1): how finely burnt skin is cut so that its cracks stay sharp; 0 adds no triangles.
+
+On the exports' switchboard it is `features: { afflict: { kind: 'burn', amount: 0.6 } }`, every level of a bundle or kit alike; `createPlant` with that switch leaves a `createAfflictions` layer in `plant.userData.afflict` for you to add to the scene.
 
 The result carries `afflicted: { kind, strain, share, how, why }`. Flames and smoke move, so no file holds them.
 
@@ -1173,6 +1225,28 @@ With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microse
 ### `createForestColliders([{ data, matrices }], options)`, `fieldColliders(field, options)`, `capsulesOf(meshData, { mode, most })`
 
 The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
+
+## Worlds
+
+A whole planet from one seed: land, water, sky, weather and who lives where. [WORLDS.md](WORLDS.md) explains it.
+
+```js
+import { createWorldPlan } from 'astrobotanyjs'          // plain data, no three.js
+import { createWorld } from 'astrobotanyjs/three'
+
+const world = createWorld({ seed: 12, renderer, scene, quality: 'medium' })
+await world.ready(camera)
+renderer.setAnimationLoop(() => { world.update(camera, 1 / 60); renderer.render(scene, camera) })
+```
+
+| Call | Gives |
+| --- | --- |
+| `createWorldPlan({ seed, planet, size = 1024, detail = 1 })` | `{ height, normal, slope, moisture, temperature, biome, water, trail, ground, chunk, species, landmarks, spawn, climate }` |
+| `plan.chunk(cx, cz, level)` | `{ heights, normals, ground, extra, water, instances }`, the same in any order |
+| `chunkMesh(chunk, { west, east, north, south })`, `waterMesh(chunk)`, `stitchChunk` | meshes without cracks; each side takes its neighbour's level |
+| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, height, stats, on, dispose }` |
+| `exportWorldGLB(plan, { x, z, metres, step, triangles, instancing })` | bytes of a GLB: land, liquid, landmarks, plants |
+| `heightsOf`, `heightPNG`, `heightRAW`, `splatOf`, `placements`, `exportWorldKit` | 16 bit heights, ground maps, where every plant stands, and all of it in one ZIP |
 
 ## Fields
 
@@ -1460,9 +1534,19 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
 - [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
+- [examples/world.html](../examples/world.html): walk a whole world made from one number, by day and night, and download it for an engine. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
+
+## The fourth dimension
+
+[Plants in four dimensions, and more](DIMENSIONS.md) has every option, what is true mathematics and what is ours.
+
+- `fourth` in a genome: `true`, an amount 0..1, or `{ amount, bend, turn, speed, hold, plane, view, slice, thick, sweep, tint, eye }`. Left out, the plant is what it always was.
+- `setFourth(mesh, { turn, slice, speed })` in three.js moves a live plant; `null` puts it back.
+- `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
+- `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
 
 ## Fruit you can cut open
 

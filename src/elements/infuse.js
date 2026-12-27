@@ -6,7 +6,7 @@ import { blend, hex, toHex, tune } from '../core/color.js'
 import { PALETTES } from '../core/palette.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES, GENES } from '../families/registry.js'
-import { resolve } from '../genome.js'
+import { resolve, worldOf } from '../genome.js'
 import { matterFrom } from './matter.js'
 import { homeOf } from './lore.js'
 import { COLUMNS, elementAt, elementOf } from './table.js'
@@ -23,19 +23,27 @@ const PUSH = {
 /**
  * infuse(genome, what, amount 0..1) -> a genome with the matter in it. what: an element, a mix, a seed, or what matterFrom() gave.
  * 0.2 shows in the light, the tips and the rims; 0.5 is plain to see; 1 is a plant made of it. Works on any family, stone, fruit or seed.
- * 0 gives the plain genome back. Keep the plain genome: to change the element or the amount, infuse that one again.
+ * 0 gives the plain genome back. A plant that has a matter in it already gets the new one instead: plainOf() takes the old one out first.
  */
 export function infuse(genome, what, amount = 0.5) {
-  const k = clamp(amount); if (!k || what == null) return resolve(genome)
-  const M = matterFrom(what), base = resolve({ ...genome, infused: undefined }), family = FAMILIES.get(base.family), stone = family.habitat === 'stone', own = family.ownElement
+  const base = plainOf(genome), k = clamp(amount); if (!k || what == null) return base
+  const M = matterFrom(what), family = FAMILIES.get(base.family), stone = family.habitat === 'stone', own = family.ownElement
   const now = typeof base.palette === 'string' ? PALETTES[base.palette] : base.palette, palette = {}; for (const c in TURNS) { const from = base.hue ? tune(hex(now[c]), 0, 1, base.hue) : hex(now[c]); palette[c] = toHex(blend(from, hex(M.palette[c]), own ? k : smooth(...TURNS[c], k))) }
   const genes = { ...base.genes }, pushed = new Map()
   if (!stone) for (const [s, share] of M.recipe.mix) for (const [g, [to, how]] of Object.entries(PUSH[elementOf(s).column] ?? PULL[s] ?? {})) { const G = GENES[g] ?? family.genes[g]; if (!G || !(g in genes || GENES[g])) continue; const v = genes[g] ?? 0, w = clamp(how * share * k ** 1.3); pushed.set(g, clamp(mix(pushed.get(g) ?? v, to, w), GENES[g]?.[0] ?? -9, GENES[g]?.[1] ?? 99)) }
   for (const [g, v] of pushed) if (Math.abs(v - (genes[g] ?? 0)) > 0.004) genes[g] = +v.toFixed(3)
   if (M.physics.weight < 0 && !stone && 'droop' in genes) genes.droop = +clamp(genes.droop - k * 0.7, -1, 1).toFixed(3) // it falls upwards: everything on the plant hangs up
   const q = x => +x.toFixed(3), habit = { quartz: 'prism', beryl: 'prism', double: 'prism', spire: 'prism', octa: 'prism', garnet: 'cube', dogtooth: 'needle', plate: 'blade' }[M.habit] ?? M.habit
-  const out = resolve({ ...base, name: undefined, palette, hue: 0, genes, infused: { ...M.recipe, amount: q(k) }, ...(stone ? {} : { world: { ...base.world, matter: { ...base.world?.matter, lava: M.color.glow, gem: M.color.second, habit } } }) })
-  out.name = { ...base.name, common: `${M.name} ${base.name.common.replace(/^./, c => c.toLowerCase())}` }; return out
+  // What it was before, so the matter can be taken out again, from a link or a saved file too: [before, after] for every dial that moved.
+  const was = { palette: base.palette, hue: base.hue, top: palette.top, ...(base.world?.matter ? { matter: base.world.matter } : {}), ...(base.world ? {} : { wild: true }), genes: Object.fromEntries(Object.keys(genes).filter(g => genes[g] !== base.genes[g]).map(g => [g, [base.genes[g] ?? 0, genes[g]]])) }
+  return resolve({ ...base, name: undefined, palette, hue: 0, genes, infused: { ...M.recipe, amount: q(k), called: M.name, was }, ...(stone ? {} : { world: { ...base.world, matter: { ...base.world?.matter, lava: M.color.glow, gem: M.color.second, habit } } }) })
+}
+/** The plant with no matter in it: what infuse() was given. Dials turned since then stay turned, and a palette picked since then stays. */
+export function plainOf(genome) {
+  const { infused, ...g } = genome, was = infused?.was; if (!infused) return resolve(genome); if (!was) return resolve({ ...g, name: undefined })
+  const genes = { ...g.genes }; for (const [k, [before, after]] of Object.entries(was.genes)) genes[k] = genes[k] === after ? before : clamp(before + (genes[k] ?? 0) - after, GENES[k]?.[0] ?? -9, GENES[k]?.[1] ?? 99)
+  const own = g.palette?.top !== was.top, world = worldOf(genome)
+  return resolve({ ...g, name: undefined, genes, world, palette: own ? g.palette : was.palette, hue: own ? g.hue : was.hue + (g.hue ?? 0) })
 }
 
 // Exotic matters push dials of their own; the rest of what they do is in src/parts/exotic-acts.js.

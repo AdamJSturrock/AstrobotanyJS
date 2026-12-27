@@ -6,6 +6,7 @@
 // sway(): what the air or the water does to it. In water everything leans and returns on one slow surge that travels through
 //         the colony, and tendrils follow late, tip last, the way an anemone's arms do. In air the push is one-sided, quicker, smaller.
 import { PALETTES, paint } from './core/palette.js'
+import { fourthIn, warpAll } from './dim/warp.js'
 
 const { sin, cos, pow, max, min, PI } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, fract = x => x - Math.floor(x)
 export const AIR = { water: 0, strength: 1, dir: 0.4, speed: 1 }
@@ -273,6 +274,18 @@ export function flick(rest, T, swing, along, who, H) {
   const l = swing * along * who.shy * who.duck * LEAN, k = swing * pow(along, 1.5) * c * who.coil * CURL, b = swing * pow(along, 1.2) * c * who.bristle * 1.5
   return [0, 1, 2].map(i => away[i] * l + inward[i] * k + out[i] * b)
 }
+// Leaves that fold and curl (genes leafFold and leafCurl, src/parts/kin-leaves.js). hang: how far a leaf turns down for the night, at most, in
+// radians; narrow: how far its halves close; early: how long before the others the first ones go; curl: how far a tip rolls up from a touch.
+export const FOLD = { hang: 1.25, narrow: 0.6, early: 0.45, curl: 3.4 }
+/** One leaf's share of the night: they go one by one. r: its pivot, night 0..1, k: the gene. */
+export const asleep = (r, night, k) => { const h = leafHash(r) * FOLD.early; return k * ss(h, h + 1 - FOLD.early, night) }
+/** A leaf turned about its own foot, down for the night and rolled up from its tip by a touch. p: the vertex, r: the foot, a: the leaf's way
+ *  out, along: 0 at the foot to 1 at the tip, down and up: how far each has gone, 0..1. Everything turns about the foot, so it stays on its twig. */
+export function foldLeaf(p, r, a, along, down, up) {
+  if (!(down > 0 || up > 0)) return p
+  const l = Math.hypot(a[0], a[2]), s = l > 1e-4 ? [-a[2] / l, 0, a[0] / l] : [1, 0, 0], q = [p[0] - r[0], p[1] - r[1], p[2] - r[2]], w = q[0] * s[0] + q[2] * s[2], c = down * FOLD.narrow * w
+  const t = turn([q[0] - s[0] * c, q[1], q[2] - s[2] * c], s, up * FOLD.curl * along * along * (1 - 0.5 * down) - down * min(FOLD.hang, Math.acos(min(1, max(-1, -a[1]))) * 0.85)); return [r[0] + t[0], r[1] + t[1], r[2] + t[2]]
+}
 /** A spine bristles: it turns half way to square out from the stem it is set on. q: the vertex from its pivot, a: its axis,
  *  side: ride.side, from the stem's middle to the pivot. k: the level times shyness. Only a part close to the stem and already
  *  pointing out of it turns, so nothing swings through the stem. */
@@ -390,12 +403,14 @@ export function wobble(p, J, H, t, touch = null, reach = H * 0.3) {
 
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
-export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null } = {}) {
+export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null, night = 0 } = {}) {
+  const four = fourthIn(m) // the whole plant turns through the fourth dimension after it has lived and swayed, before it wanders off (src/dim/warp.js)
   const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = typeof s === 'object' ? s : season(s), { open } = yr, free = rootless(who), B = m.body
   const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0, dead = max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
   const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
   const soft = wobbly(g), hangs = dripping(g)
-  const still = !felt && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
+  const folds = night > 0 ? g.leafFold ?? 0 : 0, curls = felt ? g.leafCurl ?? 0 : 0
+  const still = !felt && !folds && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
   const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who
   const boxK = m.box / 32767
   for (let i = 0; i < m.count; i++) {
@@ -404,7 +419,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     if (fl.role === ROLE.FALL) {
       const j = i * 4, launch = [m.root[j] * boxK, m.root[j + 1] * boxK, m.root[j + 2] * boxK], land = [m.rise[j] * boxK, m.rise[j + 1] * boxK, m.rise[j + 2] * boxK]
       p = fallPose(rest, launch, land, h0, amp, b[j + 3] * q, fl.extra / 14, time, effAge, fl.birth, fallAmt, yr, H, env)
-      if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
+      if (free && !four) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
       P.set(p, i * 3); continue
     }
     if (hangs && time) { const { r, a, part } = pivot(m, i); if (part && a[1] < -0.999) { const s = stretch(time / hangs.period + b[i * 4 + 3] * q) * hangs.amp, k = 1 / Math.sqrt(1 + max(0, s)); p = [r[0] + (p[0] - r[0]) * (1 + (k - 1) * al), r[1] + (p[1] - r[1]) * (1 + s), r[2] + (p[2] - r[2]) * (1 + (k - 1) * al)] } }
@@ -416,6 +431,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
       }
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       if (hy) { const d = turn4(rest, r, hy, time, who, m.eye, B.s); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]] }
+      if (part && role === ROLE.LEAF && (folds || curls)) p = foldLeaf(p, r, a, al, folds && asleep(r, night, folds), curls && felt.near(r, f) * curls)
       if (!felt) p = life(p, r, a, part, f, h0, al, time, who, { age: effAge, open, draw: 1, still: calm, birth, role, extra, yr, alive }, ride)
       else {
         // A part draws in as a whole, as it feels the touch at its pivot; one that rides another follows that body as it feels it
@@ -432,7 +448,8 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     const d = sway(p, f, h0, amp * m.reach * effAge * ampScale, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
     if (soft && time) p = wobble(p, soft * alive, H, time, touch, touch?.feel)
-    if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
+    if (free && !four) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
+  if (four) { warpAll(m, P, four, time, effAge); if (free) for (let i = 0; i < m.count; i++) P.set(carry([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], m.skin[i * 4 + 3] / 255, time, liveWho, B.c, B.r, B.s, follow), i * 3) }
   return P
 }

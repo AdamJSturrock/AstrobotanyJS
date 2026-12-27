@@ -5,6 +5,7 @@ import { Rng } from './core/rng.js'
 import { clamp, mix } from './core/math.js'
 import { inventPalette, MINERALS, PALETTES } from './core/palette.js'
 import { drawn, FAMILIES, GENES, rare } from './families/registry.js'
+import { editionOf, REMADE } from './families/editions.js'
 import { nameSpecies } from './names.js'
 
 export const SKINS = { plain: 3, mottled: 3, banded: 2, spotted: 2, marbled: 2 }
@@ -33,27 +34,33 @@ const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fru
 
 /** A family marked `turns` deals its forms out in turn, so that neighbouring seeds never look alike; its poster seed always shows the first. */
 const turnOf = (family, seed) => { const l = Object.keys(family.form); if (seed === family.poster) return l[0]; const n = Number.isInteger(seed) ? seed : new Rng('turn:' + seed).int(0, 1e6), off = new Rng('turn:' + family.id).int(0, 99); return l[(((n + off) % l.length) + l.length) % l.length] }
+/** The family a genome grows by, in the edition it asks for (src/families/editions.js). */
+export const familyOf = genome => editionOf(FAMILIES.get(genome.family), genome.edition)
 
 export function resolve(partial = {}) {
-  const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), family = FAMILIES.get(partial.family ?? rng.fork('family').pick(drawn())); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${[...FAMILIES.keys()].join(', ')}`)
+  const seed = partial.seed ?? 1, rng = new Rng('species:' + seed), family = editionOf(FAMILIES.get(partial.family ?? rng.fork('family').pick(drawn())), partial.edition); if (!family) throw new Error(`Unknown family "${partial.family}". Known: ${[...FAMILIES.keys()].join(', ')}`)
   const r = rng.fork(family.id), pick = (k, from) => partial[k] ?? r.fork(k).weighted(from), g = {}, G = genesOf(family)
   for (const k in G) { const { min, max, set, default: d } = G[k]; let v = partial.genes?.[k] ?? (set ? r.fork('g:' + k).range(min, max) : TEMPER[k] ? TEMPER[k](r.fork('g:' + k)) : d); g[k] = (WHOLE.has(k) ? Math.round(v) : +v.toFixed(3)) || 0; if (!g[k] && rare(k)) delete g[k] }
   if (family.openGenes && partial.genes) for (const k in partial.genes) if (!(k in g) && typeof partial.genes[k] === 'number') g[k] = +partial.genes[k].toFixed(3) || 0
   const names = family.palettes ?? Object.keys(PALETTES), pr = r.fork('palette')
   const out = {
-    family: family.id, seed, height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
+    family: family.id, seed, ...(family.edition ? { edition: 2 } : partial.edition && REMADE.has(family.id) ? { edition: 1 } : {}), height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
     form: partial.form ?? (family.turns ? turnOf(family, seed) : pick('form', family.form)), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
     palette: partial.palette ?? (family.turns && seed !== family.poster && pr.chance(0.8) ? { ...pr.pick(Object.values(MINERALS)) } : pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: (partial.hue ?? Math.round(r.fork('hue').range(-14, 14))) || 0, genes: g, ...(partial.world ? { world: partial.world } : {}),
-    ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}), ...(partial.leaf ? { leaf: partial.leaf } : {}), ...(partial.infused ? { infused: partial.infused } : {}),
+    ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}), ...(partial.leaf ? { leaf: partial.leaf } : {}), ...(partial.infused ? { infused: partial.infused } : {}), ...(partial.surface ? { surface: partial.surface } : {}), ...(partial.fourth !== undefined && partial.fourth !== null ? { fourth: partial.fourth } : {}),
     ...(partial.bearing || partial.bearing === 0 ? { bearing: partial.bearing } : {}), // what it bears, if asked for (parts/harvest-link.js)
   }
   HOOKS.resolve?.(out, partial)
-  out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out); return out
+  out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out)
+  if (!partial.name && out.infused?.called) out.name = { ...out.name, common: `${out.infused.called} ${out.name.common.replace(/^./, c => c.toLowerCase())}` } // a matter in it goes in front
+  return out
 }
+/** The world a plant comes from, without what an element in it did to that world's lava and gems: its children start plain. */
+export const worldOf = g => { const was = g.infused?.was; if (!was || !g.world) return g.world; if (was.wild) return undefined; const { matter, ...w } = g.world; return was.matter ? { ...w, matter: was.matter } : w }
 /** A new species that keeps some parts of an old one. keep: ['structure', 'crowns', 'cover', 'pigment', 'skin', 'growth', 'temper']. */
 export function evolve(genome, seed, keep = []) {
   const custom = HOOKS.evolve?.(genome, seed, keep); if (custom) return custom
-  const p = { seed, family: genome.family, genes: {}, world: genome.world }, G = genesOf(FAMILIES.get(genome.family))
+  const p = { seed, family: genome.family, ...(genome.edition ? { edition: genome.edition } : {}), genes: {}, world: worldOf(genome), surface: genome.surface }, G = genesOf(familyOf(genome))
   for (const k of keep) for (const f of PARTS[k]) p[f] = genome[f]
   for (const k in G) if (keep.includes(GROUP[G[k].group] ?? 'temper')) p.genes[k] = genome.genes[k]
   return resolve(p)
@@ -61,19 +68,20 @@ export function evolve(genome, seed, keep = []) {
 /** Nudge the numbers of a species. amount 0..1. */
 export function vary(genome, seed, amount = 0.35) {
   const custom = HOOKS.vary?.(genome, seed, amount); if (custom) return custom
-  const r = new Rng('vary:' + seed), G = genesOf(FAMILIES.get(genome.family)), genes = {}
+  const r = new Rng('vary:' + seed), G = genesOf(familyOf(genome)), genes = {}
   for (const k in G) genes[k] = G[k].set ? clamp(genome.genes[k] + r.gauss() * (G[k].max - G[k].min) * amount, G[k].low, G[k].high) : genome.genes[k]
   return resolve({ ...genome, name: undefined, seed, genes, hue: genome.hue + r.gauss() * 40 * amount })
 }
 /** Cross two species: each part comes from one parent, numbers blend. */
 export function cross(a, b, seed) {
-  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: a.world ?? b.world }
+  const r = new Rng('cross:' + seed), p = { seed, family: r.chance(0.5) ? a.family : b.family, genes: {}, world: worldOf(a) ?? worldOf(b), surface: a.surface ?? b.surface }
   // A family with its own anatomy reads its parts its own way: it only takes a part it lists itself.
-  const child = FAMILIES.get(p.family), fits = (k, v) => !child.build || k === 'skin' || Object.keys(child[k] ?? {}).includes(v)
+  const kin = p.family === a.family ? a : b; if (kin.edition) p.edition = kin.edition
+  const child = familyOf(p), fits = (k, v) => !child.build || k === 'skin' || Object.keys(child[k] ?? {}).includes(v)
   for (const k of ['form', 'stem', 'cover', 'tip', 'growth', 'roots', 'skin']) { const v = r.chance(0.5) ? a[k] : b[k]; if (v !== undefined && fits(k, v)) p[k] = v }
   const q = r.chance(0.5) ? a : b; p.palette = q.palette; p.hue = q.hue; if (q.leaf) p.leaf = q.leaf; p.height = mix(a.height, b.height, r.range(0.2, 0.8))
   // Numbers blend, then stay inside what the child's family can grow: the same dial can mean a different thing to another family.
-  const G = genesOf(FAMILIES.get(p.family))
+  const G = genesOf(child)
   for (const k in GENES) if (rare(k) && (a.genes[k] || b.genes[k]) && k in G) p.genes[k] = clamp(mix(a.genes[k] ?? 0, b.genes[k] ?? 0, r.fork(k).next()), G[k].min, G[k].max)
   for (const k in a.genes) if (k in b.genes && k in G && !rare(k)) p.genes[k] = G[k].set ? clamp(mix(a.genes[k], b.genes[k], r.next()), G[k].min, G[k].max) : mix(a.genes[k], b.genes[k], r.next())
   return resolve(p)

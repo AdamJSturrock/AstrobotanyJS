@@ -18,14 +18,16 @@ import { ROOTS } from '../src/parts/roots.js'
 import { STEMS } from '../src/parts/stems.js'
 import { called, lack, missing } from './load-miss.js'
 import { HOOKS } from '../src/genome.js'
+import { wearLeaves } from '../src/leaf/call.js'
 import { bear, cutJob, forgetFruit } from '../src/parts/harvest-call.js'
 export { simplify } from '../src/ladder.js'
 
+HOOKS.leaf ??= wearLeaves // the leaf library is fetched when a plant first wears a leaf from it
 HOOKS.bear ??= bear // the cutting engine is fetched when a plant first bears, or a fruit is wanted; it then sets its own
 const PARTS = { FORMS, STEMS, COVERS, GROWTHS, ROOTS, ORGANS }, SLOT = { form: 'FORMS', stem: 'STEMS', cover: 'COVERS', growth: 'GROWTHS', roots: 'ROOTS', tip: 'ORGANS' }
 for (const k in TABLE.parts) for (const name in TABLE.parts[k]) { const at = TABLE.parts[k][name]; PARTS[k][name] = () => lack(at) }
 const cutter = TABLE.called['src/parts/harvest-call.js']
-const home = new Map(TABLE.families.map(([f, at]) => [f.id, at]))
+const home = new Map(TABLE.families.map(([f, at]) => [f.id, at])), again = new Map(TABLE.remade.map(([id, , at]) => [id, at]))
 
 const wait = ms => new Promise(ok => setTimeout(ok, ms))
 const failed = gone => Object.assign(new Error(gone ? 'The Studio has changed since this page was opened. Reload the page to go on.' : 'This plant did not load. Check the connection and try again.'), { load: true })
@@ -53,7 +55,7 @@ async function bring(files) {
 
 /** The chunks a genome is likely to need: its family, both parents of a hybrid, every part it names, and its fruit. */
 function likely(partial) {
-  const g = resolve(partial), at = new Set([home.get(g.family)])
+  const g = resolve(partial), at = new Set([(g.edition === 2 ? again : home).get(g.family)])
   for (const k in SLOT) at.add(TABLE.parts[SLOT[k]]?.[g[k]])
   const walk = x => { if (typeof x === 'string') { at.add(home.get(x)); for (const k in SLOT) at.add(TABLE.parts[SLOT[k]]?.[x]) } else if (x && typeof x === 'object') Object.values(x).forEach(walk) }
   walk(g.hybrid); walk(g.grammar)

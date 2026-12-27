@@ -7,13 +7,12 @@ import { paint, PALETTES } from './core/palette.js'
 import { PlantMesh } from './core/mesh.js'
 import { lighten } from './core/budget.js'
 import { FORMS } from './core/skeleton.js'
-import { FAMILIES } from './families/registry.js'
 import { STEMS } from './parts/stems.js'
 import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
 import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
-import { HOOKS, resolve } from './genome.js'
+import { familyOf, HOOKS, resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
@@ -111,7 +110,7 @@ function lamp(d) {
  *  afflict: { kind, amount, ... } burns, freezes or infects it (src/afflict). */
 export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false, afflict = null } = {}) {
   hookPhyllo()
-  const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m); if (splinters) m.breaks = new Set()
+  const genome = resolve(partial), family = familyOf(genome), m = new PlantMesh(), ctx = context(genome, family, detail, m); if (splinters) m.breaks = new Set()
   if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
   else if (family.build) family.build(ctx, m)
   else { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.cover(ctx, m, sk); stock.growth(ctx, m, sk); stock.roots(ctx, m, sk); stock.heads(ctx, m, sk) }

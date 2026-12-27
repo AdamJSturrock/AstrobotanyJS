@@ -92,3 +92,20 @@ export function drops(rng, { scale = 10, size = 0.3, uneven = 0.6 } = {}) {
 export function script(rng, { long = 8, n = 12, line = 0.3, wander = 1 } = {}) {
   const z = rng.range(0, 99); return (t, v) => { const T = t * long, h = T * n * 0.35 + wander * 2.4 * fbm(T * 1.4 + z, v * 3.2, 4, 3) + wander * 0.7 * noise(T * 4, v * 9, z), f = Math.abs(h - Math.round(h)); return (line * (0.5 + 0.35 * noise(T * 2, v * 5, z)) - f) / n }
 }
+
+/** Patterns any shell may wear instead of its own, each a field over (t, v), long lip-lengths of growth. dyeOf() gives the one its habit asks for, or null. */
+export const DYES = {
+  bare: () => () => -1,
+  net: (r, long) => fronts(r, { long, calm: 0.22, line: 0.016, cross: 1, speed: 0.9 }),
+  chevrons: (r, long) => zigzag(r, { long, n: r.int(5, 14), teeth: r.range(1.2, 3), deep: r.range(0.08, 0.2), line: 0.017 }),
+  waves: (r, long) => zigzag(r, { long, n: r.int(6, 12), teeth: r.range(0.8, 1.8), deep: r.range(0.1, 0.24), line: 0.02, sharp: 0 }),
+  tents: (r, long) => { const f = tents(r, { long: 3, size: [0.04, 0.17], fill: 1.1 }), k = Math.max(1, long / 3); return (t, v) => { const x = t * k; return 0.013 - Math.abs(f(x - Math.floor(x - 1e-6), v)) } },
+  flames: (r, long) => flames(r, { long, n: r.range(2.2, 5), width: r.range(0.32, 0.55), wave: r.range(0.1, 0.9), tail: r.range(0.7, 1.5) }),
+  cords: (r, long) => cords(r, { long, n: r.int(5, 16), width: r.range(0.25, 0.6), dash: 0 }),
+  dashes: (r, long) => cords(r, { long, n: r.int(8, 14), width: 0.5, dash: r.range(0.5, 0.85), beat: 4 }),
+  drops: (r, long) => { const f = drops(r, { scale: r.range(5, 11), size: r.range(0.34, 0.46) }); return (t, v) => f(t * long, v) },
+  lace: (r, long) => { const f = lace(r, { scale: r.range(4, 7), net: 0.12, uneven: 0.7 }); return (t, v) => f(t * long, v) },
+  bands: (r, long) => { const z = r.range(0, 99), n = r.range(1.4, 3.6), w = r.range(0.25, 0.6); return (t, v) => { const x = t * long * n * 0.5 + 0.4 * noise(t * long, v * 3, z), i = Math.floor(x); return (w * (0.6 + 0.6 * noise(i * 3.7, z, 1)) * 0.5 - Math.abs(x - i - 0.5)) / n } },
+  script: (r, long) => script(r, { long, n: r.int(9, 18), line: 0.28 }),
+}
+export const dyeOf = (ctx, long) => { const k = ctx.by?.dye; return k && k !== 'own' ? DYES[k](ctx.fork('other dye').rng, long) : null }

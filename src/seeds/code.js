@@ -2,7 +2,7 @@
 // A plant whose dials were turned carries only what differs from its family and number:   netwood.2n.<changes>.k3f9
 // Changes are in the Studio's link format (base64url of JSON), with the genes and colours packed first. The check catches a wrong letter.
 import { FAMILIES } from '../families/index.js'
-import { genesOf, resolve } from '../genome.js'
+import { familyOf, genesOf, resolve } from '../genome.js'
 
 const ABC = '0123456789abcdefghijkmnpqrstuvwxyz' // no l and no o: they read as 1 and 0
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0 }
@@ -25,7 +25,7 @@ const openGenes = (text, names) => { const full = Object.fromEntries(Object.entr
 
 /** seedCode(genome or seed) -> text. Every genome has one, and readSeed() gives exactly that genome back. */
 export function seedCode(any) {
-  const g = resolve(any.kind === 'seed' ? any.plant : any), family = FAMILIES.get(g.family), whole = Number.isSafeInteger(g.seed) && g.seed >= 0, roots = Object.fromEntries(['hybrid', 'grammar', 'formula'].filter(k => g[k]).map(k => [k, g[k]])), from = resolve({ family: g.family, seed: g.seed, ...roots }), changes = { ...roots }
+  const g = resolve(any.kind === 'seed' ? any.plant : any), family = familyOf(g), whole = Number.isSafeInteger(g.seed) && g.seed >= 0, roots = Object.fromEntries(['hybrid', 'grammar', 'formula', 'edition'].filter(k => g[k]).map(k => [k, g[k]])), from = resolve({ family: g.family, seed: g.seed, ...roots }), changes = { ...roots }
   for (const k in g) if (k !== 'genes' && k !== 'family' && k !== 'seed' && k !== 'name' && !(k in roots) && !same(g[k], from[k])) changes[k] = k === 'palette' ? packPaint(g[k]) : g[k]
   const genes = Object.fromEntries(Object.entries(g.genes).filter(([k, v]) => v !== from.genes[k])); if (Object.keys(genes).length) changes.genes = packGenes(genes, short(family))
   if (!whole) changes.seed = g.seed
@@ -39,7 +39,7 @@ export function seedCode(any) {
 const open = body => {
   const [family, n, more] = body.split('.'), c = more ? decode(more) : {}; if (c.all) return resolve(c.all)
   const f = FAMILIES.get(family); if (!f) throw new Error(`No plant family "${family}" here. The seed may come from a newer version.`)
-  const { genes, palette, ...rest } = c; return resolve({ family, seed: number(n), ...rest, ...(palette ? { palette: openPaint(palette) } : {}), ...(genes ? { genes: openGenes(genes, short(f)) } : {}) })
+  const { genes, palette, ...rest } = c; return resolve({ family, seed: number(n), ...rest, ...(palette ? { palette: openPaint(palette) } : {}), ...(genes ? { genes: openGenes(genes, short(familyOf({ family, edition: rest.edition }))) } : {}) })
 }
 /** readSeed(text) -> genome. Forgives spaces and capitals round a plain code; also reads a Studio link (…#g=…). Throws, saying what is wrong. */
 export function readSeed(text) {

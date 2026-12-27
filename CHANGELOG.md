@@ -8,6 +8,15 @@ The first release.
 
 ### What it has
 
+- **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
+- **Second editions**: the 60 plainest plants drawn again. `edition: 2` grows the new one; without it nothing changes.
+- **Shells in many shapes**: 6 to 8 ways to grow for each of the 25 kinds. Three kinds (Angelwings, Knotshells, Pagodashells) were redrawn.
+- **Element and leaf panels in the Studio**: put any element into a plant and take it out again, or dress it in any of the 300 leaves.
+- **Whole worlds**: one number makes a planet you can walk, with terrain, water, sky, weather and an ecosystem. Try `/world/`.
+- **A new Studio**: on a phone, five tabs within reach of a thumb and the plant always in sight. One search finds plants, planets, skies and every dial.
+- **Holograms**: 24 looks for anything the library draws. Try `/holo/`.
+- **Four dimensions**: turn or slice any plant through the fourth dimension, and 28 families born with four, five, six or eight. Try `/dimensions/`.
+- **Large fields in WebGL 2**: more than about 1,000 copies of a plant (256 on some phones) no longer ask for more vertex attributes than WebGL 2 allows.
 - **Seeds become their plants**: the first shoot is already the real plant, folded small, and it uncoils, opens and colours in one growth. Nothing is swapped at the end.
 - **Deep time and bone**: 28 alien answers to Earth's lost plants, and 23 plants of living bone, horn and gristle.
 - **Shells**: 25 sea shells with lit mouths and patterns that grow along the lip.

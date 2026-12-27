@@ -5,7 +5,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createCinematicDof } from '../src/three/cinema.js'
 import { detailTexture } from '../src/three/detail.js'
-import { clearTouches, clock, release, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
+import { clearTouches, clock, release, setNight, step, stepGlow, touch, VIEWS, world } from '../src/three/material.js'
 import { CALM, senses, signal, wander } from '../src/motion.js'
 import { causticNet, createUnderwater } from './underwater.js'
 
@@ -113,30 +113,24 @@ export async function createStage(canvas) {
     if (p >= 1) glowFade = null
     emitGlow(v)
   }
-  // The part of the window no panel covers, measured from the panels themselves so nothing sits under them at any width:
-  // a column at a side narrows it, a sheet across the foot (a drawer on a phone) shortens it.
-  const rect = id => {
-    const e = document.getElementById(id); if (!e || e.closest('[inert]') || !e.getClientRects().length) return null
-    const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return null
-    const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null
+  // The part of the window no panel covers.
+  const measure = () => {
+    const w = innerWidth, h = innerHeight, box = id => { const e = document.getElementById(id); return e && e.offsetHeight > 1 ? e : null }
+    // Sides and foot come from the panels' resting place (studio/deck.js), not from where a slide has got to.
+    let { l, r, b } = api.panels?.() ?? { l: 0, r: 0, b: 0 }, t = 0
+    const south = box('south'), north = box('north'), side = l + r > w * 0.25 && w - l - r > 520
+    if (south) b += south.offsetHeight + 10; if (north) t = side ? 12 : north.offsetTop + north.offsetHeight
+    if (h < 480) { t = Math.min(t, 40); b = Math.min(b, h * 0.6) }
+    l = l && l + 8; r = r && r + 8; t += 8; b += 8; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(110, h - t - b) }
   }
-  const clearing = () => {
-    const w = innerWidth, h = innerHeight; let l = 0, r = 0, t = 0, b = 0
-    for (const id of ['guide', 'edit', 'dock']) {
-      const q = rect(id); if (!q || q.top >= h - 2 || q.right <= 2 || q.left >= w - 2) continue
-      if (r > 0 && q.left >= w - r - 4) continue
-      if (q.height > h * 0.4 && q.width < w * 0.65) { if (q.left + q.right < w) l = Math.max(l, q.right); else r = Math.max(r, w - q.left) }
-      else b = Math.max(b, h - q.top)
-    }
-    // The view toolbar counts only while it stands in the top bar (not when folded into an overlay menu on small screens).
-    const toolsEl = document.getElementById('tools'), top = toolsEl && getComputedStyle(toolsEl).position !== 'fixed' ? rect('tools') : null, foot = rect('south')
-    if (top && top.top < h / 2) t = top.bottom
-    if (foot) b = Math.max(b, h - foot.top)
-    // On small screens the header sits above the plant; on wide screens it sits beside it.
-    const name = rect('label')
-    if (!top) { for (const q of [rect('toprow'), rect('open-tools'), name]) if (q) t = Math.max(t, q.bottom) }
-    else if (name && name.width > (w - l - r) * 0.6) { t = Math.max(t, name.bottom) }
-    l = l && l + 8; r = r && r + 8; t += 8; b += 8; return { l, r, t, b, w: Math.max(120, w - l - r), h: Math.max(120, h - t - b) }
+  // The clear space moves from one place to the next over a moment, and the camera keeps the plant as large in it as the hand left it.
+  // held: how far off the camera stands for a plant to fill the space, the number the last fit or slide left it at.
+  let pad = null, slide = null, held = 1; const clearing = () => pad ?? (pad = measure()), span = p => innerHeight / Math.min(p.h, p.w / 1.05), calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const stand = to => { const k = to / held; held = to; if (Math.abs(k - 1) > 1e-4) { camera.position.sub(controls.target).multiplyScalar(k).add(controls.target); controls.maxDistance *= k } }
+  const aimAt = p => camera.setViewOffset(innerWidth, innerHeight, -(p.l - p.r) / 2, (p.b - p.t) / 2, innerWidth, innerHeight)
+  const stepRoom = now => {
+    if (!slide) return; const p = Math.min(1, (now - slide.at) / 280), e = p * p * (3 - 2 * p), { from, to, was } = slide
+    pad = Object.fromEntries(Object.keys(to).map(q => [q, from[q] + (to[q] - from[q]) * e])); stand(was * (span(to) / was) ** e); aimAt(pad); if (p >= 1) slide = null
   }
   const area = () => { const c = clearing(); return { x: c.l, r: c.r, w: Math.max(160, innerWidth - c.l - c.r), h: innerHeight, t: c.t, b: c.b } }
   const free = m => { m.geometry.dispose(); m.parent?.remove(m) }
@@ -150,7 +144,7 @@ export async function createStage(canvas) {
   const seat = c => { const b = c.mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = Math.min(1.34 / s.y, 1.3 / Math.max(s.x, s.z * 0.8)), lift = b.min.y > s.y * 0.12 ? 0.06 - b.min.y * k : 0; c.mesh.scale.setScalar(k); c.mesh.position.set(c.x - m.x * k, c.y + lift, -m.z * k) }
   const api = {
     renderer, scene, camera, controls, world, clock, pipeline, sun, underwater, /** The room's colours as nodes: sky, low, ground. */ room: u, get plant() { return plant }, get wall() { return wall }, get lights() { return lightsOn }, get inWater() { return inWater },
-    look(name, over = {}) { look = SCENES[name]; Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; if (cinHalo) cinHalo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
+    look(name, over = {}) { look = SCENES[name]; setNight(name === 'Night' ? 1 : 0); Object.assign(knobs, over); u.sky.value.set(look.sky); u.low.value.set(look.low); u.ground.value.set(look.ground); u.caustic.value = look.caustic; u.dust.value = wall ? 0 : look.dust; sun.color.set(look.sun[0]); sun.intensity = look.sun[1]; rim.color.set(look.rim[0]); rim.intensity = look.rim[1]; scene.environmentIntensity = look.env; sceneLight(look.glow); halo.strength.value = look.bloom; if (cinHalo) cinHalo.strength.value = look.bloom; renderer.toneMappingExposure = look.exposure; world.medium.value = look.medium; inWater = look === SCENES.Reef; useWaterTint = false; api.view(knobs.view ?? 'Full') },
     setCinema(next = {}) {
       if ('enabled' in next) cinState.enabled = !!next.enabled
       if (next.preset) cinState.preset = next.preset
@@ -216,7 +210,7 @@ export async function createStage(canvas) {
       if (frame) { const d = api.distance(R), dir = api.single ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.45, 0.12, 1).normalize(); api.single = true; controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.minDistance = R * 0.1; controls.maxDistance = d * 3 }
       updateUnderwater()
     },
-    distance: R => { const p = clearing(); return R / Math.tan(camera.fov * Math.PI / 360) * 1.06 * innerHeight / Math.min(p.h, p.w / 1.05) },
+    distance: R => { if (slide) { pad = slide.to; slide = null; aimAt(pad) } held = span(clearing()); return R / Math.tan(camera.fov * Math.PI / 360) * 1.06 * held },
     /** Stand somewhere useful: Front, Side, Above, Below, Close. */
     from(name) { if (!plant) return; const b = plant.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()).add(new THREE.Vector3(...trail)), R = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.46), [x, y, z, k, up] = { Front: [0.02, 0.1, 1, 1, 0], Side: [1, 0.1, 0.02, 1, 0], Above: [0.1, 1, 0.35, 1, 0], Below: [0.35, -0.42, 1, 0.9, 0], Close: [0.45, 0.2, 1, 0.34, 0.3] }[name]; controls.target.copy(c); controls.target.y += s.y * up; camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(x, y, z).normalize(), api.distance(R) * k); controls.autoRotate = false },
 
@@ -232,12 +226,17 @@ export async function createStage(canvas) {
     closeField() { if (!field) return; field = null; syncCinemaOutput(); scene.backgroundNode = roomBackground; scene.fogNode = null; floor.visible = motes.visible = true; controls.enabled = true; sun.castShadow = true; camera.fov = 28; camera.near = 0.02; camera.far = 400; api.single = false; trail.fill(0); api.resize(); syncUnderwater(); if (plant) { scene.add(plant); api.fit(true) } if (overlay) overlay.visible = true },
     get field() { return !!field },
     resize() {
-      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
-      camera.aspect = w / h; const p = clearing(); camera.setViewOffset(w, h, -(p.l - p.r) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix()
+      slide = null; pad = null; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (field) { const p = clearing(); camera.aspect = w / h; camera.setViewOffset(w, h, -(p.l - 4) / 2, (p.b - p.t) / 2, w, h); camera.updateProjectionMatrix(); return } if (wall) { layShelf(); const A = area(); camera.aspect = w / h; camera.fov = 16; camera.setViewOffset(w, h, -(A.x - A.r) / 2, 0, w, h); camera.updateProjectionMatrix(); return }
+      camera.aspect = w / h; const p = clearing(); aimAt(p); if (plant) stand(span(p)); camera.updateProjectionMatrix()
     },
     onFrame(f) { tick = f },
-    /** After the panels move (a drawer opens or closes): find the clear space again and, while growing, fit the plant into it. */
-    refit() { api.resize(); if (!wall && plant) api.fit(true) },
+    /** Tells the stage what the panels cover: () => ({ l, r, b }) in pixels. */
+    panels: null,
+    /** After the panels move: slide the plant into what is left, at the size it had there. now: without the slide. */
+    refit(now = false) {
+      const to = measure(); if (!pad || wall || field || !plant || now || calm.matches) return api.resize()
+      if (Object.keys(to).some(q => Math.abs(to[q] - (slide?.to ?? pad)[q]) > 1)) slide = { from: { ...pad }, to, was: held, at: performance.now() }
+    },
     /** Small picture of what is on screen. */
     async snapshot(size = 160, wide = false) {
       const soft = wide && renderer.getPixelRatio() < ratio(); if (soft) { renderer.setPixelRatio(ratio()); api.resize() } // a saved picture is always at full sharpness
@@ -287,7 +286,7 @@ export async function createStage(canvas) {
   }
   canvas.addEventListener('pointerdown', () => { if (veil.up) { const mine = ++veil.run; film.style.transition = 'opacity 90ms linear'; film.style.opacity = 0; veil.after = 0; setTimeout(() => mine === veil.run && drop(), 120) } }) // a turn of the plant should not drag a ghost behind it
   let last = performance.now(), fps = 60
-  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (fx) fx.visible = fxOn && !wall && !field; if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
+  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); stepRoom(now); if (fx) fx.visible = fxOn && !wall && !field; if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
     controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
     if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.

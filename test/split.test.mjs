@@ -41,6 +41,9 @@ test('a family from every file, and more, in no particular order', async t => {
   assert.ok(some.size >= 80, `${some.size} families`); t.diagnostic(`${some.size} families`)
   for (const id of shuffled(some, 'split order')) await same({ family: id, seed: 11 }, 0.1)
 })
+test('leaves from the library: fetched when a plant first wears one, and then the same plant', async () => {
+  await whole.loadLeaves(); asked = []; for (const leaf of ['moonstera', 'match', { id: 'abyss-moth', size: 1.3, colours: 'own' }]) await same({ family: 'kinredmaple', seed: 5, leaf }); assert.ok(asked.some(f => /^call/.test(f)), `fetched: ${asked.join(' ')}`)
+})
 test('kin trees, epibionts, plants in plants, fruit of every kind, shaped stems and leaf order', async () => {
   for (const id of ids.filter(id => whole.FAMILIES.get(id).kin).filter((_, i) => i % 9 === 0)) await same({ family: id, seed: 4, genes: { alien: 0.8 } })
   for (const [i, id] of ['netwood', 'spruce', 'cordwood', 'hosttower', 'russianforest'].entries()) {
@@ -51,6 +54,9 @@ test('kin trees, epibionts, plants in plants, fruit of every kind, shaped stems 
   }
   for (let k = 0; k <= whole.FRUIT_KINDS.length; k++) await same({ family: ids[k * 7], seed: 5, genes: { fruit: 0.9, fruitKind: k } })
   for (const id of ['parasol', 'weeper', 'tidekelp', 'whip', ...ids.slice(0, 6)].filter(id => whole.FAMILIES.has(id))) await same({ family: id, seed: 8, genes: { facets: 0.7, angles: 0.6, phyllo: 3, turing: 0.8, holeCount: 1 } })
+})
+test('second editions come from their own files, and the page has their dials', async () => {
+  for (const [i, id] of [...whole.REMADE.keys()].entries()) if (i % 6 === 0) { await same({ family: id, seed: 5, edition: 2 }, 0.1); const g = { family: id, seed: 9, edition: 2 }; assert.deepEqual(JSON.parse(JSON.stringify(page.resolve(g))), JSON.parse(JSON.stringify(whole.resolve(g)))) }
 })
 test('two files that give one name to different things: the same one wins', async () => {
   assert.ok(Object.keys(split.losers).length)

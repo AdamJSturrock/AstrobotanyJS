@@ -98,7 +98,7 @@ export function playLayer(play, { pools = 1, bits: sparks = true, bag = null, pi
     object.updateMatrixWorld(true); const levels = object.isLOD ? object.levels.map(l => l.object).filter(o => o.userData.plant && o.geometry?.attributes.hyper) : [object], first = levels[0], kind = kindOf(first, options), out = []
     if (first.isInstancedMesh) for (let i = 0; i < first.count; i++) { first.getMatrixAt(i, M); M.premultiply(first.matrixWorld); out.push(play.add(kind, { ...placeOf(M), data: options.data })) }
     else out.push(play.add(kind, { ...placeOf(object.matrixWorld), data: options.data }))
-    for (const m of levels) { if (m !== first) kindOf(m, options, kind); m.material = materials; m.userData.play = { row: out[0].id }; if (m.isInstancedMesh) m.frustumCulled = false }
+    for (const m of levels) { if (m !== first) kindOf(m, options, kind); m.material = materials; m.userData.play = { row: out[0].id, kit }; if (m.isInstancedMesh) m.frustumCulled = false }
     if (pools) lamps.push(...out); lampsDirty = true; return out
   }
 

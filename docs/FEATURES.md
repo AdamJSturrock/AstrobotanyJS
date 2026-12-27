@@ -54,6 +54,10 @@ scene.add(createPlant(twinOf('English oak').genome))
 
 25 sea shells grow the way real ones do, along a spiral, with patterns laid down at the lip. `shellScatter` and `tideLine` make light ones for a beach.
 
+<p align="center"><img src="media/shells-variety.jpg" alt="Fifteen kinds of shell, eight seeds of each, no two of a kind the same shape"></p>
+
+Each kind grows in 6 to 8 ways: tall, squat, uncoiled, in pairs, in colonies, carrying young, sawn open or worn by the sea. The `habit` dial picks one, and `stuff` picks chalk, pearl, metal or glass.
+
 ## Rocks and minerals
 
 <p align="center"><img src="media/rocks.jpg" alt="All 37 kinds of alien stone, one picture each"></p>
@@ -102,7 +106,7 @@ Details: [Matter](MATTER.md).
 
 <p align="center"><img src="media/elements.jpg" alt="The alien periodic table: glowing elements in 16 columns"></p>
 
-A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone.
+A periodic table of 128 invented elements in 16 families, with 32 exotic matters below it that are not made of atoms. `matterFrom` mixes them into new matter, and `infuse` puts any of it into a plant, a fruit or a stone. In the Studio: Look, then Element.
 
 <p align="center"><img src="media/exotic-matter.jpg" alt="The 32 exotic matters, among them dark matter, a time crystal, solid light and a wormhole thread"></p>
  [Try it](https://adamjsturrock.github.io/AstrobotanyJS/elements/). Details: [API](API.md#elements).
@@ -111,7 +115,21 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/leaves.jpg" alt="A tree wearing leaves from the library, with its fallen leaves around it at night"></p>
 
-300 leaves, most of them alien, and any plant with leaves can wear any of them: `leaf: 'moonstera'`. Litter is made from a plant's own leaves, with seamless textures to download. [Open the book](https://adamjsturrock.github.io/AstrobotanyJS/leaves/). Details: [API](API.md#leaves).
+300 leaves, most of them alien, and any plant with leaves can wear any of them: `leaf: 'moonstera'`. Litter is made from a plant's own leaves, with seamless textures to download. Leaves can also fold at night and curl when touched. [Open the book](https://adamjsturrock.github.io/AstrobotanyJS/leaves/). Details: [API](API.md#leaves).
+
+## Fine surfaces
+
+<p align="center"><img src="media/surfaces.jpg" alt="Alien plants wearing bark, scales and pitted skin with relief"></p>
+
+24 alien surfaces with real bumps and hollows: bark with light in the cracks, lapped armour, velvet, frost feathers. `createPlant(genome, { surface: true })` picks the ones that suit the plant, and textured exports carry them. In the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/): Look, then Surface. Details: [Surfaces](SURFACES.md).
+
+<p align="center"><img src="media/surfaces-night.jpg" alt="The same surfaces at night, with light moving under the skin"></p>
+
+## Second editions
+
+<p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
+
+The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
 
 ## Life
 
@@ -159,6 +177,24 @@ Planets can come from a game or a simulation. The format matches the planets of 
 <p align="center"><img src="media/ground.jpg" alt="Red alien ground with real relief, roots and glowing trees"></p>
 
 24 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
+
+## Whole worlds
+
+<p align="center"><img src="media/whole-worlds.jpg" alt="Eight worlds from eight numbers: snow and arches, a golden lake, a glowing night, a lava sea, rings across the sky"></p>
+
+One number makes a planet you can walk: its star, sky, rivers, stone arches, weather and the forests that suit it. [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/). Details: [Worlds](WORLDS.md).
+
+## Four dimensions and more
+
+<p align="center"><img src="media/dimensions.jpg" alt="28 plants born with four, five, six or eight dimensions"></p>
+
+Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
+
+## Holograms
+
+<p align="center"><img src="media/holograms.jpg" alt="The 24 hologram looks, from projection and x-ray to ink in water and royal gold"></p>
+
+Any plant, stone or fruit as projected light, in 24 looks, with one call. [Visit the hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/). Details: [Holograms](HOLOGRAMS.md).
 
 ## Hybrids
 

@@ -14,6 +14,7 @@
 - [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
 - [Engine plugins](ENGINES.md): plants inside Godot, Unity, Unreal and Blender, and the kit they read
 - [What comes with an export](EXPORTS.md): every feature in every format, and what is in plant.json
+- [Whole worlds](WORLDS.md): land, water, sky and forests from one seed
 - [API](API.md): every function and option
 - [Examples](../examples/): whole pages to copy from
 - [Spawn](SPAWN.md): the mod for Spawn games, not yet tried on Spawn itself
@@ -26,7 +27,10 @@
 - [The larder](LARDER.md): alien fruit you can cut open
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
+- [Dimensions](DIMENSIONS.md): plants in four, five, six and eight dimensions, and any plant turned or sliced through a fourth
+- [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks
 - [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet; and soft matter: goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey
+- [Fine surfaces](SURFACES.md): bark, scales, velvet, ice and 20 more skins, with light in them
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
 
