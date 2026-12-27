@@ -23,6 +23,7 @@ const cardNormal = (m, a, b, e, N, c, ray) => { const P = m.position, at = i => 
 import { hex } from '../src/core/color.js'
 /** A look for a planet: its sky, ground and the colour of its star. */
 export function planetLook(w) {
+  if (w.light) { const sun = hex(w.light.color).map(x => x ** 0.8 * 3 * w.light.power), sky = hex(w.sky), ground = hex(w.ground), dim = Math.max(0, 1 - w.light.power); return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05 * w.light.power + 0.012), bounce: ground.map(x => x * 0.35 * Math.min(1, w.light.power + 0.1)), glow: 0.9 + dim * 0.9, dir: [-0.5, 0.95, 0.65] } }
   const T = w.planet.starTemperature, warm = Math.min(1, Math.max(0, (6500 - T) / 3800)), cool = Math.min(1, Math.max(0, (T - 6500) / 5000)), dim = Math.min(1, Math.max(0, (4200 - T) / 1400))
   const sun = [1 + warm * 0.25 - cool * 0.2, 0.95 - warm * 0.25, 0.88 - warm * 0.5 + cool * 0.25].map(x => x * (3.1 - dim * 1.6)), sky = hex(w.sky), low = hex(w.low), ground = hex(w.ground)
   return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05), bounce: ground.map(x => x * 0.35), glow: 0.9 + dim * 1.4, dir: [-0.5, 0.95, 0.65] }
@@ -64,6 +65,7 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
       col = c3.map((w, i) => { const irid = pearl ? 0.6 + 0.4 * Math.sin(nv * 9 + i * 2.1) : 1, dif = Math.max(0, nl * (1 - soft * 0.35) + soft * 0.35) * sh + soft * back * (0.35 + 0.65 * sh); return w * (1 - pearl * 0.5) * (S.sun[i] * dif / 3.14 * 1.25 + (S.sky[i] * hemi + S.bounce[i] * (1 - hemi)) * ao) + S.sun[i] * sp2 * 0.22 * irid + S.sky[i] * fr * (0.35 + soft * 0.5 + pearl) * ao * irid })
       for (let i = 0; i < 3; i++) { const g = gc[i] * ga * S.glow * yr.light * wave; col[i] += g; hot[k * 3 + i] = g }
     }
+    if (S.air) col = S.air(col, t < 0 ? null : eye.map((v, i) => v + ray[i] * Z[k] / dot(ray, fwd)), ray, Z[k]) // a look may paint its own sky (no point: nothing was hit) and haze what is far
     img.set(col, k * 3)
   }
   // Glass: blended over, no sorting, edges denser than faces.
