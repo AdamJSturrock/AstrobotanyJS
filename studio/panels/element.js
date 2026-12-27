@@ -18,7 +18,7 @@ export function build(host, api) {
   const any = () => { let seed = Math.floor(Math.random() * 1e6); shelf = elementOf(matterFrom({ any: seed }).recipe.mix[0][0]).column; return put(matterFrom({ any: seed }).recipe.mix.slice(0, MOST)) }
 
   if (first) {
-    const M = matterFrom(I); host.append(heading(M.name), note(`${M.formula}. ${mix.length > 1 ? reactionOf(mix[0][0], mix[1][0]).say : loreOf(first).say} ${M.rule?.near ?? loreOf(first).does}`),
+    const M = matterFrom(I); host.append(heading(M.name), note(`${M.formula}. ${mix.length > 1 ? reactionOf(mix[0][0], mix[1][0]).say : `${loreOf(first).say} ${M.rule?.near ?? loreOf(first).does}`}`),
       slider('How much', { min: 0.05, max: 1, step: 0.05, value: I.amount, reset: 0.6, about: 'A trace, or all of it', set: (v, draft) => { amount = v; return put(mix, v, draft) } }),
       ...(mix.length > 1 ? mix.map(([s, v]) => slider(elementOf(s).name, { min: 0.05, max: 0.95, step: 0.05, value: v, set: (w, draft) => share(s, w, draft) })) : []),
       action('undo', 'Take it out', 'The plant as it was', () => put([])))
