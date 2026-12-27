@@ -8,6 +8,9 @@ The first release.
 
 ### What it has
 
+- **The larder**: 24 alien fruits you can cut open, with real chambers inside: crystal halls, sleeping creatures, planets in a pod, a garden under a hanging sun. Seven ways to serve them, 20 insides, 13 skins and 11 kinds of flesh. `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife.
+- **Earth twins**: name any plant on Earth and meet its alien twin, by common or botanical name: `twinOf('English oak')`, `twinOf('Quercus robur')`. It knows over 2,200 plants, works out the rest from genus, common name or spelling, and says when it is guessing. Try it at `/twins/`. Twenty new families fill the gaps, among them yews, larches, cycads, horsetails, monstera, sugar cane, water platters and truffles. The table of Earth plants comes from ProcThreeTree (MIT).
+- **Rocks and minerals**: 37 new families you can grow like plants, among them phantom quartz, geodes you can look into, bismuth stairs, sunburst basalt, canyon spires, fossils, floating lodestones, a stone with a heartbeat and storms sealed in crystal. Try `createPlant({ family: 'stormstone' })`. Some shapes are adapted from ProcThreeTree (MIT).
 - **844 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
 - **New species from old ones**: `evolve` keeps the parts you choose, `vary` nudges the dials, `cross` breeds two. Hybrids spliced from two families, plants from a body-plan grammar, and species grown from a name.
 - **Planets**: eleven named worlds, random ones, or your own numbers. The star, ground, gravity and air decide a world's colours, who lives there, and their shape and pace.
