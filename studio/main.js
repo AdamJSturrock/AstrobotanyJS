@@ -14,7 +14,6 @@ import { review } from './review.js'
 import { fieldView } from './field.js'
 import { exportLink, openExportDialog, setExportFeatures } from './export-ui.js'
 import { readFeatures } from '../src/features.js'
-import { fruitUi } from './fruit.js'
 import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
@@ -722,9 +721,10 @@ try {
   })
   for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label']) ro.observe($(id))
   document.addEventListener('visibilitychange', () => pace.settle())
-  fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } })
+  // The switch and all behind it come once the first plant stands; the cutting engine only when someone asks for a fruit.
+  const wantFruit = async part => { const { fruitUi } = await import('./fruit.js'); fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } }); fruits.draw(); if (part === 'fruit' || part === 'seed') await fruits.show(part) }
   stage.onFrame((fps, dt) => {
-    fruits.step()
+    fruits?.step()
     if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
@@ -738,6 +738,7 @@ try {
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; guide.mode(); bar(); tools(); drawDock(); await plant(start) }
   else await plant(start)
+  wantFruit(h.get('part')).catch(e => console.warn('The fruit switch did not load', e))
   window.studio = { stage, wall, plant, setMode, drawDock, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
 } catch (e) {
   console.error(e); const can = navigator.gpu || document.createElement('canvas').getContext('webgl2')
