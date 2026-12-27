@@ -71,7 +71,7 @@ export function rocky(ctx, host, { scale = 1, strata, crack, lit = 0.9, wear = 0
     let c = host.at(clamp(0.4 + tone + (s - 0.5) * 0.95 + big * 0.42 + grit * 0.09 + n[1] * 0.07))
     if (hue) { const h = hue(p, s); if (h) c = [0, 1, 2].map(i => mix(c[i], h[i], h[3])) }
     if (stain) { const k = smooth(0.12, 0.5, fbm3(x * 5 + 31, y * 2.2, z * 5, 3)) * stain; c = [0, 1, 2].map(i => mix(c[i], pal.stem[i], k)) }
-    const e = smooth(0.12, 0.6, edge) * W; c = [0, 1, 2].map(i => mix(c[i], host.pale[i], e * 0.75))
+    const e = smooth(0.24, 0.8, edge) * W; c = [0, 1, 2].map(i => mix(c[i], host.pale[i], e * 0.6))
     let g = gloss, k = crack ? crack(p) : 0; const dark = 0.3 + 0.7 * ao; c = c.map(v => v * dark * (1 - 0.7 * k))
     if (coat) { const q = smooth(0.62 - coat.k * 0.75, 0.95 - coat.k * 0.55, n[1] + fbm3(x * 9, y * 9, z * 9, 3) * 0.75) * smooth(0.25, 0.7, ao + (coat.moss ? 0.25 : 0)); const cc = coat.at(clamp(0.45 + n3(x * 60, y * 60, z * 60) * 0.55 + edge * 0.2)); c = [0, 1, 2].map(i => mix(c[i], cc[i] * (coat.moss ? 0.45 + 0.55 * ao : 1), q)); g = mix(g, coat.moss ? 0.05 : 0.6, q) }
     m.ink(c, clamp(ao)).skin(soft, clamp(g), pearl).glow(k > 0.5 && k * lit > 0.9 ? pal.glow2 : pal.glow, clamp(k * lit) * ctx.lit)
@@ -192,7 +192,9 @@ export const tie = (m, from) => { if (m.n > from + 1) m.list.push(from, from, m.
  * a facet's rim and 0 inside. rows cuts every face across the axis, for growth lines and colour zones: 1 is the plain face.
  * grain leans every other row a hair, so growth lines catch the light one after another.
  */
-export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null } = {}) {
+export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null } = {}) {
+  if (scale) { // stretched along its own axes: the faces stay flat, their normals turn
+    const [a, b, c] = scale; faces = faces.map(f => ({ ...f, n: norm([f.n[0] / a, f.n[1] / b, f.n[2] / c]), pts: f.pts.map(p => [p[0] * a, p[1] * b, p[2] * c]) })) }
   const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
   let lo = 1e9, hi = -1e9; for (const f of faces) for (const p of f.pts) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1] } const H = hi - lo || 1
   faces.forEach((f, fi) => {
@@ -240,6 +242,15 @@ export function ghosts(ctx, m, faces, F, size, l, n) {
     facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel: 0.05, grain: 0, skip: '' })
   }
 }
+
+/** The colour of polished metal under a sky: bright above, a dark horizon, a glow of the ground below. */
+export const chromeOf = (metal, n, wave = 0) => { const y = n[1] + wave * 0.12; return metal(clamp(y > 0.02 ? 0.42 + 0.58 * smooth(0.05, 0.9, y) : y > -0.22 ? 0.12 + 0.3 * smooth(-0.22, 0.02, y) * 0.6 : 0.3 + 0.25 * smooth(-0.22, -0.7, y))) }
+/** Shards: the box of planes `out` (from hull()) split into the cells of n seeds. -> [{ faces, c }], each convex, all together the whole. */
+export function shatter(rng, out, seeds) {
+  return seeds.map((p, i) => { const pl = [...out]; for (let j = 0; j < seeds.length; j++) if (j !== i) { const q = seeds[j], d = sub(q, p), l = len(d), n = mul(d, 1 / l); if (l < 1e-6) continue; pl.push([n[0], n[1], n[2], dot(n, mul(add(p, q), 0.5)), 'join']) } const faces = solid(pl), pts = faces.flatMap(f => f.pts); return { faces, c: pts.length ? mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length) : p } }).filter(s => s.faces.length > 3)
+}
+/** Planes of a broken block round a middle c, half-sizes r. */
+export const hull = (rng, c, r, cuts = 14, chip = 0.2) => { const a0 = rng.range(0, TAU); return Array.from({ length: cuts }, (_, i) => { const y = clamp(1 - 2 * (i + 0.5) / cuts + rng.range(-0.2, 0.2), -1, 1), s = Math.sqrt(1 - y * y), a = a0 + i * GOLDEN + rng.range(-0.25, 0.25), n = [Math.cos(a) * s, y, Math.sin(a) * s]; return [n[0], n[1], n[2], dot(n, c) + Math.hypot(n[0] * r[0], n[1] * r[1], n[2] * r[2]) * (1 - chip * rng.next()), 'side'] }) }
 
 /** Broken stone round a foot: a few big blocks, more middling ones, many small, thick near the rock and thinning out. */
 export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tint = null, lit = 0, reach = 1.7, from = 0.8, gloss = 0.15, gap = null } = {}) {
