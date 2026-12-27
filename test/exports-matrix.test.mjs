@@ -135,6 +135,14 @@ test('switches: names, links, defaults and what is off', need, async () => {
   assert.ok(featuresFor(PLANT).some(f => f.id === 'effects')); assert.ok(!featuresFor(grow({ family: 'netwood', seed: 25 }, { detail: 0.05 })).some(f => f.id === 'effects' || f.id === 'glass'))
 })
 
+test('the size it will be is told beforehand, near enough to choose by', need, async () => {
+  const { estimateExport, buildRig } = await import('../src/index.js'), bones = buildRig(BIG, { maxBones: 32 }).bones.length
+  for (const [format, features, o = {}] of [['glb', {}], ['glb', { bones: true, wind: true }], ['glb', { wind: true }], ['glb', { grow: true, open: true }], ['glb', { textures: true, relief: true }, { textureSize: 512 }], ['gltf', { bones: true }], ['fbx', { bones: true, wind: true }], ['obj', {}], ['usdz', {}], ['ply', {}], ['stl', {}], ['kit', { textures: true, bones: true, wind: true }, { textureSize: 512 }], ['fbx', { impostor: true }], ['glb', { voice: true }]]) {
+    const f = { ...LOOKS, wind: false, ...features }, real = (await quiet(() => exp[MAKE[format]](BIG, { ...SMALL, maxBones: 32, ...o, features: f }))).size, said = estimateExport(BIG, format, { features: f, bones, ...o }).bytes
+    assert.ok(said > real * 0.6 && said < real * 1.7, `${format} ${Object.keys(features)}: said ${said}, is ${real}`)
+  }
+})
+
 test('a new feature gets into every file with one line and one hook', need, async () => {
   const seed = grow({ family: 'pitcher', seed: 4 }, { detail: 0.04 })
   addFeature({ id: 'testfruit', name: 'Test fruit', about: 'A fruit half beside the plant' }); hook('testfruit', { nodes: () => [{ name: 'half_a', at: [1, 0.5, 0], data: seed }], data: (_d, place) => place([0, 0.1, 0]), files: () => [{ name: 'note.txt', data: 'hello' }] })

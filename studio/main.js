@@ -12,7 +12,8 @@ import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
-import { openExportDialog } from './export-ui.js'
+import { exportLink, openExportDialog, setExportFeatures } from './export-ui.js'
+import { readFeatures } from '../src/features.js'
 import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
@@ -363,7 +364,7 @@ function shareUrl() {
     if (scene !== 'Studio' && scene !== 'World') p.set('scene', scene)
     return `${location.origin}${location.pathname}#${p}`
   }
-  return location.href
+  const x = exportLink(); return x ? `${location.href}&features=${x}` : location.href // what the export panel was set to goes with it
 }
 const copyLink = () => copy(shareUrl(), 'Link copied')
 const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}${Object.keys(work).length ? ', ' + JSON.stringify(work) : ''}))`, 'Code copied')
@@ -723,7 +724,7 @@ try {
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
   })
   let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (compact.matches && innerWidth !== wide) stage.refit(); wide = innerWidth })
-  const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene'))
+  const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') } if (h.get('scene') in SCENES) setScene(h.get('scene')); if (h.has('features')) setExportFeatures(readFeatures(h.get('features')))
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) }
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
