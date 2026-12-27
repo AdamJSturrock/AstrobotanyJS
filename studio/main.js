@@ -663,6 +663,7 @@ try {
   guide = drawGuide({
     mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld,
     pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : mode === 'hybrid' ? (hyb[hyb.active] = id, hyb.active = hyb.active === 'a' ? 'b' : 'a', spliceNow({ frame: false })) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => { const g = familyGenome(id); seeds.delete(id); return plant(g) }) },
+    grow: async (g, { season }) => { if (mode !== 'grow') await setMode('grow'); await plant(g, { frame: true }); if (season !== null) glide = season },
     current: () => mode === 'review' ? wall.family : mode === 'hybrid' ? hyb[hyb.active] : G?.family,
   })
   // Add the Hybrid tab beside Grow and Review while keeping the field guide pure.

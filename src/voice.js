@@ -90,42 +90,45 @@ const TAU = Math.PI * 2, VOWELS = [[320, 800, 2300], [450, 1050, 2400], [680, 11
 /** A band of noise: two poles round hz, q narrow. Returns a function from white noise to the band. */
 function band(hz, q, sr) { const w = TAU * Math.min(hz, sr * 0.45) / sr, a = Math.sin(w) / (2 * q), b0 = a / (1 + a), a1 = -2 * Math.cos(w) / (1 + a), a2 = (1 - a) / (1 + a); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return x => { const y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y } }
 
+// A table of sines and a cheap hiss: the loops below run a hundred thousand times a call, on phones too.
+const SINE = Float32Array.from({ length: 4097 }, (_, i) => Math.sin(i / 4096 * TAU)), sine = x => { x *= 4096 / TAU; const i = Math.floor(x), k = i & 4095; return SINE[k] + (SINE[k + 1] - SINE[k]) * (x - i) }
+const hiss = rng => { let s = rng.int(1, 2 ** 31 - 1); return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s / 2147483648 } }
 function play(out, sr, v, kind, n, level, rng) {
   const a0 = Math.floor(n.at * sr), len = Math.min(out.length - a0, Math.ceil(n.long * sr * RING(kind))); if (len < 8) return
-  const own = kind === v.kind, P = (own ? v.partials : [[1, 1, 1], [2, 0.3, 0.6], [3, 0.12, 0.4]]).filter(p => p[0] * n.hz < sr * 0.44), hz = n.hz, att = Math.max(3 / sr, own ? v.attack : { hum: 1, chime: 0.004, click: 0.001, sing: 0.1, bubble: 0.006, whisper: 0.5, purr: 0.05, drum: 0.002 }[kind]), white = () => rng.next() * 2 - 1
+  const own = kind === v.kind, P = (own ? v.partials : [[1, 1, 1], [2, 0.3, 0.6], [3, 0.12, 0.4]]).filter(p => p[0] * n.hz < sr * 0.44), hz = n.hz, att = Math.max(3 / sr, own ? v.attack : { hum: 1, chime: 0.004, click: 0.001, sing: 0.1, bubble: 0.006, whisper: 0.5, purr: 0.05, drum: 0.002 }[kind]), white = hiss(rng)
   if (kind === 'whisper') { // two or three bands of noise swelling like wind through a stand of reeds
     const bands = P.map(p => [band(hz * p[0], 7 - v.bright * 3, sr), p[1]]), fl = rng.range(5, 11), ph = rng.next() * TAU, dep = 0.25 + v.beatHz * 0.06
-    for (let i = 0; i < len; i++) { const t = i / len, e = Math.sin(Math.PI * t ** 0.8) ** 2 * (1 - dep * (0.5 + 0.5 * Math.sin(TAU * fl * i / sr + ph + Math.sin(i / sr * 3) * 1.5))), w = white(); let s = 0; for (const [f, a] of bands) s += f(w) * a; out[a0 + i] += s * e * level * 3.2 }
+    for (let i = 0; i < len; i++) { const t = i / len, e = sine(Math.PI * t ** 0.8) ** 2 * (1 - dep * (0.5 + 0.5 * sine(TAU * fl * i / sr + ph + sine(i / sr * 3) * 1.5))), w = white(); let s = 0; for (const [f, a] of bands) s += f(w) * a; out[a0 + i] += s * e * level * 3.2 }
     return
   }
   if (kind === 'click') { // dry knocks: a crack of noise and a few short woody rings
-    const nb = band(hz * 3.1, 1.6, sr), ph = P.map(() => 0), d = Math.max(0.006, n.long * 0.42)
-    for (let i = 0; i < Math.min(len, d * 9 * sr | 0); i++) { const t = i / sr, up = Math.min(1, i / (sr * 0.0009)); let s = nb(white()) * Math.exp(-t / 0.004) * 1.5 * (0.4 + v.breath); P.forEach((p, k) => { s += Math.sin(ph[k] += TAU * hz * p[0] / sr) * p[1] * Math.exp(-t / (d * p[2])) }); out[a0 + i] += s * up * level * 0.8 }
+    const nb = band(hz * 3.1, 1.6, sr), ph = P.map(() => 0), d = Math.max(0.006, n.long * 0.42), amp = P.map(p => p[1]), fade = P.map(p => Math.exp(-1 / (sr * d * p[2])))
+    for (let i = 0; i < Math.min(len, d * 9 * sr | 0); i++) { const t = i / sr, up = Math.min(1, i / (sr * 0.0009)); let s = nb(white()) * Math.exp(-t / 0.004) * 1.5 * (0.4 + v.breath); P.forEach((p, k) => { s += sine(ph[k] += TAU * hz * p[0] / sr) * (amp[k] *= fade[k]) }); out[a0 + i] += s * up * level * 0.8 }
     return
   }
   if (kind === 'bubble') { // a blip that rises as the bubble shrinks
     let ph = 0; const rise = rng.range(0.5, 1.3), d = n.long * 0.36
-    for (let i = 0; i < len; i++) { const t = i / sr, up = Math.min(1, t / att), end = Math.min(1, (len - i) / (sr * 0.01)); ph += TAU * hz * (1 + rise * (t / n.long) ** 1.4) / sr; out[a0 + i] += (Math.sin(ph) + 0.12 * Math.sin(ph * 2)) * Math.exp(-t / d) * up * end * level }
+    for (let i = 0; i < len; i++) { const t = i / sr, up = Math.min(1, t / att), end = Math.min(1, (len - i) / (sr * 0.01)); ph += TAU * hz * (1 + rise * (t / n.long) ** 1.4) / sr; out[a0 + i] += (sine(ph) + 0.12 * sine(ph * 2)) * Math.exp(-t / d) * up * end * level }
     return
   }
   if (kind === 'drum') { // a soft skin struck once: the pitch falls into place
-    const ph = P.map(() => 0), nb = band(hz * 4, 1.1, sr), d = n.long * 0.34
-    for (let i = 0; i < len; i++) { const t = i / sr, up = Math.min(1, t / 0.0025), end = Math.min(1, (len - i) / (sr * 0.02)), bend = 1 + 0.55 * Math.exp(-t / 0.018); let s = nb(white()) * Math.exp(-t / 0.007) * (0.5 + v.breath * 2); P.forEach((p, k) => { s += Math.sin(ph[k] += TAU * hz * p[0] * bend / sr) * p[1] * Math.exp(-t / (d * p[2])) }); out[a0 + i] += s * up * end * level }
+    const ph = P.map(() => 0), nb = band(hz * 4, 1.1, sr), d = n.long * 0.34, amp = P.map(p => p[1]), fade = P.map(p => Math.exp(-1 / (sr * d * p[2])))
+    for (let i = 0; i < len; i++) { const t = i / sr, up = Math.min(1, t / 0.0025), end = Math.min(1, (len - i) / (sr * 0.02)), bend = 1 + 0.55 * Math.exp(-t / 0.018); let s = nb(white()) * Math.exp(-t / 0.007) * (0.5 + v.breath * 2); P.forEach((p, k) => { s += sine(ph[k] += TAU * hz * p[0] * bend / sr) * (amp[k] *= fade[k]) }); out[a0 + i] += s * up * end * level }
     return
   }
   if (kind === 'chime') {
-    const ph = P.map(() => rng.next() * 0.3), d = n.long * 0.36, off = v.sheen > 0.15 ? 1 + 0.0016 + v.sheen * 0.002 : 0, ph2 = P.map(() => 0)
-    for (let i = 0; i < len; i++) { const t = i / sr, up = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, t / att)), end = Math.min(1, (len - i) / (sr * 0.12)); let s = 0; P.forEach((p, k) => { const e = p[1] * Math.exp(-t / (d * p[2])); s += Math.sin(ph[k] += TAU * hz * p[0] / sr) * e; if (off) s += Math.sin(ph2[k] += TAU * hz * p[0] * off / sr) * e * 0.6 }); out[a0 + i] += s * up * end * level * 0.75 }
+    const ph = P.map(() => rng.next() * 0.3), d = n.long * 0.36, off = v.sheen > 0.15 ? 1 + 0.0016 + v.sheen * 0.002 : 0, ph2 = P.map(() => 0), amp = P.map(p => p[1]), fade = P.map(p => Math.exp(-1 / (sr * d * p[2])))
+    for (let i = 0; i < len; i++) { const t = i / sr, up = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, t / att)), end = Math.min(1, (len - i) / (sr * 0.12)); let s = 0; P.forEach((p, k) => { const e = amp[k] *= fade[k]; s += sine(ph[k] += TAU * hz * p[0] / sr) * e; if (off) s += sine(ph2[k] += TAU * hz * p[0] * off / sr) * e * 0.6 }); out[a0 + i] += s * up * end * level * 0.75 }
     return
   }
   // Sustained voices: hum, sing, purr.
   const V = VOWELS, vw = v.vowel * (V.length - 1.001), v0 = V[vw | 0], v1 = V[Math.min(V.length - 1, (vw | 0) + 1)], form = [0, 1, 2].map(i => mix(v0[i], v1[i], vw % 1) * (hz > 500 ? 1.25 : 1)), amp = P.map(p => { const x = hz * p[0]; return kind === 'sing' ? p[1] * (0.16 + form.reduce((s, F, i) => s + [1, 0.7, 0.28][i] / (1 + ((x - F) / (110 + F * 0.09)) ** 2), 0) + (p[0] < 1.5 ? 0.35 : 0)) : p[1] })
   const rel = kind === 'hum' ? n.long * 0.4 : kind === 'purr' ? 0.16 : Math.min(0.22, n.long * 0.4), nb = band(hz * (kind === 'sing' ? 3 : 2), 1.4, sr), rate = kind === 'purr' ? 17 + v.bright * 12 : 0, ph = P.map(() => rng.next() * TAU), ph2 = P.map(() => rng.next() * TAU), slow = P.map(() => [rng.range(0.13, 0.5), rng.next() * TAU]), split = kind === 'hum' ? v.beatHz / hz : 0, from = n.from ? n.from / hz : 1
   for (let i = 0; i < len; i++) {
-    const t = i / sr, left = (len - i) / sr, e = smooth(0, att, t) * smooth(0, rel, left), slide = from === 1 ? 1 : from + (1 - from) * smooth(0, 0.11, t), vib = 1 + (own ? v.vibrato.depth : 0) * Math.sin(TAU * v.vibrato.hz * t) * smooth(0.1, 0.5, t)
+    const t = i / sr, left = (len - i) / sr, e = smooth(0, att, t) * smooth(0, rel, left), slide = from === 1 ? 1 : from + (1 - from) * smooth(0, 0.11, t), vib = 1 + (own ? v.vibrato.depth : 0) * sine(TAU * v.vibrato.hz * t) * smooth(0.1, 0.5, t)
     const f = hz * slide * vib / sr * TAU; let s = 0
-    for (let k = 0; k < P.length; k++) { let a = amp[k]; if (kind === 'hum') a *= 0.68 + 0.32 * Math.sin(TAU * slow[k][0] * t + slow[k][1]); s += Math.sin(ph[k] += f * P[k][0]) * a; if (split) s += Math.sin(ph2[k] += f * (P[k][0] + split)) * a * 0.7 }
-    if (rate) s *= (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(TAU * rate * t)) ** 1.5) * (0.7 + 0.3 * Math.exp(-(((t / n.long) % 0.5) * 7)))
+    for (let k = 0; k < P.length; k++) { let a = amp[k]; if (kind === 'hum') a *= 0.68 + 0.32 * sine(TAU * slow[k][0] * t + slow[k][1]); s += sine(ph[k] += f * P[k][0]) * a; if (split) s += sine(ph2[k] += f * (P[k][0] + split)) * a * 0.7 }
+    if (rate) s *= (0.35 + 0.65 * (0.5 + 0.5 * sine(TAU * rate * t)) ** 1.5) * (0.7 + 0.3 * Math.exp(-(((t / n.long) % 0.5) * 7)))
     s += nb(white()) * v.breath * (kind === 'purr' ? 0.8 : 1.6); out[a0 + i] += s * e * level * (kind === 'purr' ? 0.55 : 0.5)
   }
 }

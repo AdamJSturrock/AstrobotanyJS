@@ -23,7 +23,7 @@ function room(ac, seconds = 1.3) {
  * limit: voices at once (5 on a phone, 8 elsewhere). density: new calls a second. reach: how far voices carry, times their own reach.
  */
 export function createChorus(audioContext = null, { volume = 0.8, limit = coarse() ? 5 : 8, density = 1.1, reach = 1, scale = null, season = 1, room: wet = 0.3, seed = 1, output = null } = {}) {
-  let ac = audioContext, own = false, on = false, nodes = null, cam = ears(), next = 0, made = 0, conductor = null, sc = scale, when = season
+  let ac = audioContext, own = false, on = false, nodes = null, cam = ears(), next = 0, made = 0, ready = 0, conductor = null, sc = scale, when = season
   const singers = new Map(), sounds = new Map(), live = new Set(), late = [], MOST = 90
   let ids = 1
   const lead = () => conductor ??= createConductor({ scale: sc ??= scaleOf(singers.values().next().value?.genome), seed, limit, density, reach })
@@ -75,7 +75,7 @@ export function createChorus(audioContext = null, { volume = 0.8, limit = coarse
       const to = now + 0.35; if (to > next + 0.04) { late.push(...conductor.next(next, to, cam)); next = to }
       let may = true
       for (let i = 0; i < late.length; i++) { const e = late[i]; if (now - e.time > 0.9) { late.splice(i--, 1); continue } const was = made, b = sound(e.voice, e.what, e.take, may); if (!b) continue; if (made > was) may = false; late.splice(i--, 1); sing(e, b) }
-      if (may && !late.length) { let best = null, d = 1e9; for (const s of singers.values()) { if (s.ready >= 2) continue; const p = placeVoice(s.voice, conductor.singers.get(s.id).at, cam, reach); if (p.gain > 0 && p.far < d) { d = p.far; best = s } } if (best) { best.ready = (best.ready ?? -1) + 1; if (best.ready < 2) sound(best.voice, best.ready ? 'touch' : 'call', 0, true) } } // get ready while nobody is calling
+      if (may && !late.length && now > ready) { ready = now + 0.2; let best = null, d = 1e9; for (const s of singers.values()) { if (s.ready >= 2) continue; const p = placeVoice(s.voice, conductor.singers.get(s.id).at, cam, reach); if (p.gain > 0 && p.far < d) { d = p.far; best = s } } if (best) { best.ready = (best.ready ?? -1) + 1; if (best.ready < 2) sound(best.voice, best.ready ? 'touch' : 'call', 0, true) } } // get ready while nobody is calling
       for (const n of live) { const s = conductor.singers.get(n.e.id); if (!s) continue; const p = placeVoice(n.e.voice, s.at, cam, reach); n.gain.gain.setTargetAtTime(p.gain * (n.e.loud ?? 1) * 1.1, now, 0.08); n.pan?.pan.setTargetAtTime(p.pan, now, 0.08); n.top.frequency.setTargetAtTime(p.cut, now, 0.08) }
     },
     /** A hand on a plant: a shy one gasps and goes quiet, a bold one answers. */
@@ -84,12 +84,17 @@ export function createChorus(audioContext = null, { volume = 0.8, limit = coarse
     call(plant) { const s = find(plant)[0]; if (on && s) conductor.call(s.id, 'call', ac.currentTime + 0.02) },
     /** Something is wrong: the warning runs outwards from a plant or an [x, y, z], and then the place holds its breath. */
     alarm(from, options) { if (!on) return 0; const s = Array.isArray(from) ? null : find(from)[0]; return conductor.alarm(s ? s.id : from, ac.currentTime + 0.02, options) },
+    /** Events from the rest of the game, { type, plant, at, delay? }: 'alarm' spreads, 'touch' and 'pulse' sound the plant, 'harvest', 'picked', 'hit' and 'cut' make it cry out. Others pass unheard. */
+    hear(e) {
+      if (!on || !e) return; const s = e.plant == null ? null : find(e.plant)[0], t = ac.currentTime + 0.02 + (e.delay ?? 0)
+      if (e.type === 'alarm') conductor.alarm(s ? s.id : e.at, t); else if (s && (e.type === 'touch' || e.type === 'pulse')) conductor.call(s.id, 'touch', t, e.type === 'pulse' ? 0.6 : 1); else if (s && /^(harvest|harvested|picked|hit|cut|chop|sliced)$/.test(e.type)) conductor.call(s.id, 'alarm', t, 0.8)
+    },
     /** 0..3, as setSeason() takes it. Turns every voice with the year. */
     setSeason(s) { if (Math.abs(s - when) < 0.05) return; when = s; for (const x of singers.values()) { x.voice = speak(x); x.ready = -1; const c = conductor.singers.get(x.id); c.voice = x.voice } },
     voiceOf: plant => find(plant)[0]?.voice ?? null,
     dispose() { this.stop(); singers.clear(); sounds.clear(); conductor = null; if (nodes) { const n = nodes; nodes = null; setTimeout(() => { n.limiter.disconnect(); n.hall.disconnect(); n.send.disconnect(); n.out.disconnect(); if (own) ac.close?.() }, 500) } },
   }
   function where(s) { if (!s.mesh.isInstancedMesh) return spotOf(s.mesh); const a = s.mesh.instanceMatrix.array, o = s.i * 16, m = s.mesh.matrixWorld.elements, p = [a[o + 12], a[o + 13], a[o + 14]]; return [0, 1, 2].map(k => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]) }
-  function find(p) { if (typeof p === 'number') return singers.has(p) ? [singers.get(p)] : []; return [...singers.values()].filter(s => s.mesh === p) }
+  function find(p) { if (typeof p === 'number') return singers.has(p) ? [singers.get(p)] : []; return [...singers.values()].filter(s => s.mesh === p || s.mesh.plant === p) }
   return chorus
 }

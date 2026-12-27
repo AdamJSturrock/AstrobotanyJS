@@ -101,7 +101,7 @@ function express(gt, stock, seed, F) {
     // Its body is this parent's own, not just one its kind could have had.
     g = { ...g, form: L.form, stem: L.stem, roots: L.roots, skin: L.skin, ...(coat ? {} : { cover: L.cover }), hybrid: { ...g.hybrid, bred: true }, ...(gift.organ ? { tip: gift.organ } : {}), ...(coat ? { cover: gift.cover } : {}) }
   }
-  const paint = gt.paint.map(k => typeof k === 'number' ? colours(stock[k]) : inventPalette(new Rng(k))), turn = rng.fork('paint').chance(0.5) ? [0, 1] : [1, 0]
+  const paint = gt.paint.map(k => typeof k === 'number' ? colours(stock[k]) : inventPalette(new Rng(k))), turn = rng.fork('paint').chance(lead === 'a' ? 0.85 : lead === 'b' ? 0.15 : 0.5) ? [0, 1] : [1, 0] // whoever gives the heads mostly gives their colour too
   const plant = { palette: gt.paint[0] === gt.paint[1] ? paint[0] : paintFrom(paint[turn[0]], paint[turn[1]]), height: 2 ** ((gt.size[0] + gt.size[1]) / 2 + rng.fork('size').gauss() * 0.09) }, genes = { ...g.genes }, traits = []
   // Matter is inherited trait by trait, so what the blend of dials left behind is cleared first.
   for (const k of ['molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet', 'thorns']) { const G = genesOf(FAMILIES.get(g.family))[k]; if (k in genes && !G?.set) genes[k] = 0 }
