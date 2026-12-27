@@ -28,6 +28,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
 - [Play](#play): `createPlay`, `traitsOf`, `harvestOf`, `organIndex`, `RARITY`, `TRAITS`, and for three.js `playLayer`
+- [Burn, freeze, infect](#burn-freeze-infect): `afflict`, `createAffliction`, `createOutbreak`, `susceptible`, `AFFLICTIONS`, `AFFLICTION_STRAINS`, and for three.js `createAfflictions`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
@@ -133,7 +134,7 @@ Earth names for a search box, best first; plants of the same genus, then of the 
 
 ## Growing
 
-### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters }) -> mesh data`
+### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters, afflict }) -> mesh data`
 
 Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms. `build(ctx, mesh)` draws a body of your own in the species' colours, skin and temperament, in place of the family's (`climb` uses it).
 
@@ -711,6 +712,69 @@ Draws it. Add `layer.group` to the scene and call `layer.update(dt)` after `play
 - `pieces: event => [Object3D, ...]` throws objects of yours in place of the organ on `picked` and `felled`: cut logs, a sliced fruit.
 
 A picked organ leaves a stub and swells back. Each plant is 12 numbers and each organ 4, in two small textures the vertex shader reads, so a plant in play takes no extra vertex buffer or draw call. Plants that are not adopted keep the materials they always had. `setAge` does not cut away unborn parts on an adopted plant.
+
+## Burn, freeze, infect
+
+Any plant can catch fire, freeze or be taken over. It starts where it is touched and runs along the plant's own branches, never through the air between two twigs that only stand close. Fire takes dry, thin parts first: leaves brown, curl, let go and fall, while thick wood chars and glows in its cracks. Ice creeps from the wound or from the ground, stiffens the sway and hangs in icicles. An infection changes the colour behind a living front and grows things of its own. All of it can be put out or healed, and leaves scars. A plant nobody touches is byte for byte the plant it was.
+
+`kind` is `'burn'`, `'freeze'` or `'infect'`. An infection has a `strain`: `'bloom'` (fungal brackets and caps), `'blight'` (crystals), `'void'` (black thorns), `'spores'` (glowing lanterns), `'vines'` or `'slime'`. A strain's name also works as the kind.
+
+### `createAfflictions(plants, options) -> THREE.Group`
+
+From `astrobotanyjs/three/index`. `plants` is a `createPlant` mesh, a `createField`, a group, or an array of them, already standing where they grow; `add()` takes more.
+
+```js
+const ills = createAfflictions(field, { on: e => console.log(e.type, e.why) }); scene.add(ills)
+canvas.onclick = () => { const hit = raycaster.intersectObject(field)[0]; if (hit) ills.start(hit, { kind: 'burn' }) }
+renderer.setAnimationLoop(() => { ills.update(clock.getDelta(), { wind: 1, wet: 0 }); renderer.render(scene, camera) })
+```
+
+- `start(hit, { kind, strain })`, or `start(plant, point, { kind })` with a point in the world or `'ground'`. Returns the plant's host, or `null`.
+- `update(dt, { wind, direction, wet, temperature })` once a frame. `wet` 0..1 is rain: it holds fire back. `temperature` in C thaws ice above 4; leave it out and ice stays.
+- `cure(point, r)` heals round a point, `cure()` everywhere. `reset()` makes every plant whole again.
+- `shatter(hit)` breaks a plant that is frozen through: what grew out from there falls in pieces. `false` where it is not brittle.
+- `hear(event)` takes `{ does: 'burn' | 'chill' | 'poison', at, r }` from effects, fluids or play, and starts what fits.
+- `enabled = false` hides everything and gives the plants their own materials back. `on: false` starts that way. `dispose()` removes it.
+- `why(plant)` says how a plant takes each one, as `susceptible` does.
+- Options: `most` (24) plants afflicted at once, `jumps` (1) how readily it goes to neighbours, `growths` (1), `fire` (1) how much flame and smoke, `quality` as `createEffects`, `light` (true) one lamp that follows the largest fire, `seed`, and `fluids`: anything with `ignite(x, z)`, called where burning leaves land.
+
+Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant drawn by `playLayer` or by meshlets cannot be afflicted yet, a growing one is not cut while it is, and each plant keeps one strain at a time.
+
+### `afflict(genome | meshData, options) -> mesh data`
+
+One moment of it, baked into geometry and colours, so it goes into every file: GLB, FBX, OBJ, USDZ, PLY, STL and the engine kits. The same as `grow(genome, { afflict: options })`.
+
+```js
+await exportGLB(createPlant(afflict({ family: 'maple', seed: 5 }, { kind: 'burn', amount: 0.6 })))
+```
+
+- `kind`, `strain`, `seed`. `amount` (0.5): how far it has got, 0 not begun, 1 as far as this plant lets it.
+- `from`: a point in the plant's own space, `'ground'`, or `{ share: [x, y, z] }` of its box. Left out, fire and infections begin low on the stem and ice comes from the ground.
+- `state`: a `createAffliction()` of the same mesh data, to bake it as it stands. `env` as for `step`.
+- `growths` (1): how many growths, 0 for none. `fine` (1): how finely burnt skin is cut so that its cracks stay sharp; 0 adds no triangles.
+
+The result carries `afflicted: { kind, strain, share, how, why }`. Flames and smoke move, so no file holds them.
+
+### `createAffliction(meshData, { kind, strain, seed = 1, pace = 1, from }) -> affliction`
+
+One plant without three.js, for a server. The same steps give the same plant.
+
+- `start(point | 'ground', { kind, strain, r })` in the plant's own space. `step(dt, env)` returns the events of that step. `cure(point, r)`, `shatter(point, r)`, `regrow(amount)`.
+- `at(vertex)` gives `{ char, fire, ice, sick, gone, scar }`, 0..1 each; `share` the same for the whole plant: `{ burnt, burning, frozen, sick, gone, broken, taken }`. `settled` is true when nothing moves any more.
+- `on(type | '*', f)`. Events are `ignite`, `freeze`, `infect` (with `how` and `why`), `spread`, `ash`, `out`, `thaw`, `sprout`, `taken` (a quarter, half, three quarters, nine tenths), `shatter`, `cure` and `settled`, each `{ type, t, kind, at, patch }`.
+- `toJSON()` saves it; `createAffliction(sameMeshData, { from: json })` goes on from there.
+
+### `createOutbreak({ seed = 1, jumps = 1, play }) -> outbreak`
+
+Many plants without three.js. `add(meshData, { x, y, z, yaw, scale })` gives a host, or pass a plant of a `createPlay()` as the second argument and fire raises its alarm. `start(host, point, options)`, `step(dt, env)`, `cure`, `shatter`, `hear`, `on`, `toJSON` and `restore` work in the world's space. Fire jumps to what its flames reach, further downwind; ice crosses only where plants touch; an infection drifts over as spores. A `jump` event has `plant` and `from`.
+
+### `susceptible(genome) -> { burn, freeze, infect, matter }`
+
+How a species takes each one, and why, read from its matter dials, its age and its family's words. Each answer is `{ how, factor, cap, why }`: how readily it takes, how far it can go, and a sentence to show a player.
+
+```js
+susceptible(resolve({ family: 'lavaspine' })).burn.why // 'It is half molten already: fire only makes its seams burn brighter.'
+```
 
 ## Level of detail
 

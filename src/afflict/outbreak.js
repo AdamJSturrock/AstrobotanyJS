@@ -29,7 +29,7 @@ export function createOutbreak({ seed = 1, jumps = 1, play = null } = {}) {
   function local(h, p) { const m = h.m, q = [p[0] - m[12], p[1] - m[13], p[2] - m[14]], s = h.scale * h.scale || 1; return [0, 1, 2].map(i => (m[i * 4] * q[0] + m[i * 4 + 1] * q[1] + m[i * 4 + 2] * q[2]) / s) }
   function add(data, at = {}) {
     const s = at.scale ?? 1, y = at.yaw ?? 0, m = at.matrix ? Array.from(at.matrix) : [cos(y) * s, 0, -sin(y) * s, 0, 0, s, 0, 0, sin(y) * s, 0, cos(y) * s, 0, at.x ?? 0, at.y ?? 0, at.z ?? 0, 1], scale = hypot(m[0], m[1], m[2])
-    const h = { id: hosts.length, data, m, scale, H: data.height, x: m[12], y: m[13], z: m[14], wide: max(data.max[0] - data.min[0], data.max[2] - data.min[2]) / 2 * scale, tall: data.height * scale, sim: null, inPlay: play && at.kind ? at : null, out: false }; hosts.push(h); return h
+    const h = { id: hosts.length, data, m, scale, H: data.height, x: m[12], y: m[13], z: m[14], wide: max(data.max[0] - data.min[0], data.max[2] - data.min[2]) / 2 * scale, tall: data.height * scale, sim: null, till: { burn: 0, freeze: 0, infect: 0 }, inPlay: play && at.kind ? at : null, out: false }; hosts.push(h); return h
   }
   function simOf(h, o) { if (!h.sim) { h.sim = createAffliction(h.data, { ...o, seed: seed * 1009 + h.id }); h.sim.on('*', e => emit(e, h)) } return h.sim }
   function start(h, at = 'ground', o = {}) { const { kind, strain } = resolveKind(o), sim = simOf(h, { kind, strain }); return sim.start(Array.isArray(at) ? local(h, at) : at, { ...(o.r ? { r: o.r / h.scale } : {}), ...(o.strength ? { strength: o.strength } : {}), kind, strain: strain ?? undefined }) }
@@ -43,9 +43,9 @@ export function createOutbreak({ seed = 1, jumps = 1, play = null } = {}) {
         if (much < 0.03) continue
         for (const o of hosts) {
           if (o === h || o.out) continue; const dx = o.x - h.x, dz = o.z - h.z, d = hypot(dx, dz) || 1e-6, gap = d - h.wide - o.wide, down = (dx * wx + dz * wz) / d, reach = kind === 'burn' ? h.tall * (0.3 + max(0, down) * 0.35) : kind === 'infect' ? h.tall * (0.55 + max(0, down) * 0.6) : h.tall * 0.06; if (gap > reach) continue
-          const have = o.sim ? o.sim.share : null; if (have && (kind === 'burn' ? have.burning + have.burnt : kind === 'freeze' ? have.frozen : have.sick) > 0.004) continue
+          const have = o.sim ? o.sim.share : null; if (have && (kind === 'burn' ? have.burning + have.burnt : kind === 'freeze' ? have.frozen : have.sick) > 0.004 || t < o.till[kind]) continue // it has it, or it has just caught it
           const chance = jumps * (kind === 'burn' ? 0.16 * min(1, much * 4) * (1 + max(-0.7, down)) : kind === 'infect' ? 0.07 * min(1, much * 2) * (1 + max(-0.5, down)) : 0.12 * min(1, much * 2)) * (1 - 0.6 * max(0, gap) / reach); if (dice(h.id, o.id, beat, seed) > chance) continue
-          if (source(h, o.x, o.z, channel) < 0) continue; const from = h.spot, k = max(0, 1 - (o.wide * 0.8) / d), to = [o.x + (from[0] - o.x) * min(1, o.wide / d) * 0.8, max(o.y + o.tall * 0.05, min(o.y + o.tall * 0.8, from[1] + (kind === 'burn' ? o.tall * 0.1 : 0))), o.z + (from[2] - o.z) * min(1, o.wide / d) * 0.8], [patch] = start(o, to, { kind, strain: kind === 'infect' ? h.sim.strain ?? 'bloom' : undefined }); if (patch === undefined) continue
+          if (source(h, o.x, o.z, channel) < 0) continue; const from = h.spot, k = max(0, 1 - (o.wide * 0.8) / d), to = [o.x + (from[0] - o.x) * min(1, o.wide / d) * 0.8, max(o.y + o.tall * 0.05, min(o.y + o.tall * 0.8, from[1] + (kind === 'burn' ? o.tall * 0.1 : 0))), o.z + (from[2] - o.z) * min(1, o.wide / d) * 0.8], [patch] = start(o, to, { kind, strain: kind === 'infect' ? h.sim.strain ?? 'bloom' : undefined }); if (patch === undefined) continue; o.till[kind] = t + 8
           emit({ type: 'jump', t, kind, ...(kind === 'infect' ? { strain: h.sim.strain } : {}), from: h, start: from, world: to, k }, o)
         }
       }
@@ -59,9 +59,9 @@ export function createOutbreak({ seed = 1, jumps = 1, play = null } = {}) {
     shatter: (h, p, r) => h.sim ? h.sim.shatter(local(h, p), r && r / h.scale) : [],
     hear(e, { reach = 0.4 } = {}) { const kind = touchedBy(e); if (!kind || !e.at || e.plant && hosts.includes(e.plant)) return 0; let n = 0; const r = max(e.r ?? 0, reach); for (const h of hosts) { if (h.out || hypot(h.x - e.at[0], h.z - e.at[2]) > h.wide + r) continue; const p = local(h, e.at), D = h.data; if (p[0] < D.min[0] - r || p[0] > D.max[0] + r || p[2] < D.min[2] - r || p[2] > D.max[2] + r || p[1] > D.max[1] + r) continue; if (start(h, e.at, { kind, strain: e.strain, r: r * 0.6 }).length) n++ } return n },
     on(type, f) { if (!calls.has(type)) calls.set(type, new Set()); calls.get(type).add(f); return () => calls.get(type).delete(f) },
-    toJSON: () => ({ v: 1, seed, t, beat, wait, hosts: hosts.flatMap(h => h.sim ? [{ id: h.id, sim: h.sim.toJSON() }] : []) }),
+    toJSON: () => ({ v: 1, seed, t, beat, wait, hosts: hosts.flatMap(h => h.sim ? [{ id: h.id, till: { ...h.till }, sim: h.sim.toJSON() }] : []) }),
     /** Goes on from a saved outbreak: add the same plants in the same order first. */
-    restore(s) { t = s.t; beat = s.beat; wait = s.wait; for (const q of s.hosts) { const h = hosts[q.id]; h.sim = createAffliction(h.data, { from: q.sim }); h.sim.on('*', e => emit(e, h)) } return me },
+    restore(s) { t = s.t; beat = s.beat; wait = s.wait; for (const q of s.hosts) { const h = hosts[q.id]; h.till = { ...q.till }; h.sim = createAffliction(h.data, { from: q.sim }); h.sim.on('*', e => emit(e, h)) } return me },
   }
   return me
 }

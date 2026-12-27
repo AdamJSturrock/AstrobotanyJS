@@ -45,7 +45,7 @@ function speciesOf(mesh, each, given = null) { // given: { releases, emitters } 
         const e = points[i % points.length], burst = i < kept, order = burst ? i / kept : (i - kept) / (n - kept), j = at * PER, v = e.v, tint = r.foul ? [0.45, 0.5, 0.12, 0.75] : L.tint, c = e.color
         // The colour of the part it left, made light enough to see in the air, with the kind's own tint.
         const top = Math.max(c[0], c[1], c[2], 0.02), lift = L.shape === SHAPE.crumb ? 0.5 : Math.min(3.2, 0.75 / top), k = tint?.[3] ?? 0
-        block.set([...e.p, L.id, ...e.dir, e.r, ...c.map((x, a) => Math.min(1, x * lift) * (1 - k) + (tint?.[a] ?? 0) * k), order, pearl(at * 7 + i), 0, slot, (burst ? 1 : 0) + gust * 2, d.bind[v * 4] / 65535, d.bind[v * 4 + 1] / 65535, d.bind[v * 4 + 2] / 65535 * d.reach, d.skin[v * 4 + 3] / 255, d.bind[v * 4 + 3] / 65535, ...(given ? [e.patch, 0, 0] : e.to ?? e.p)], j)
+        block.set([...e.p, L.id, ...e.dir, e.r, ...c.map((x, a) => Math.min(1, x * lift) * (1 - k) + (tint?.[a] ?? 0) * k), order, pearl(at * 7 + i), 0, slot, (burst ? 1 : 0) + gust * 2, d.bind[v * 4] / 65535, d.bind[v * 4 + 1] / 65535, d.bind[v * 4 + 2] / 65535 * d.reach, d.skin[v * 4 + 3] / 255, d.bind[v * 4 + 3] / 65535, ...(given ? [e.patch, e.channel, 0] : e.to ?? e.p)], j)
       }
     }
   })
@@ -70,7 +70,7 @@ function particleMaterial(state, U, gate = null) {
     const A = attribute('fxA', 'vec4'), B = attribute('fxB', 'vec4'), C = attribute('fxC', 'vec4'), D = attribute('fxD', 'vec4'), E = attribute('fxE', 'vec4'), F = attribute('fxF', 'vec4'), corner = positionGeometry.xy
     const row = int(D.y.add(0.5)), S = i => textureLoad(state, ivec2(i, row)), S0 = S(0).toVar(), quat = S(1).toVar(), S2 = S(2).toVar(), S3 = S(3).toVar(), S8 = S(8).toVar(), li = int(A.w.add(0.5)).mul(4), L0 = table.element(li).toVar(), L1 = table.element(li.add(1)).toVar(), L2 = table.element(li.add(2)).toVar(), L3 = table.element(li.add(3)).toVar()
     const t = world.time, u = S2.x, floorY = S2.y, water = S2.z, H = S2.w, shape = L0.x, is = k => abs(shape.sub(k)).lessThan(0.5), slot = D.z
-    const level = gate ? gate(F.y, S(9).x, slot) : select(slot.lessThan(0.5), S3.x, select(slot.lessThan(1.5), S3.y, S3.z)), gusty = D.w.greaterThan(1.5), burst = fract(D.w.mul(0.5)).greaterThan(0.25)
+    const level = gate ? gate(F.y, S(9).x, F.z) : select(slot.lessThan(0.5), S3.x, select(slot.lessThan(1.5), S3.y, S3.z)), gusty = D.w.greaterThan(1.5), burst = fract(D.w.mul(0.5)).greaterThan(0.25)
     const seed = fract(D.x.add(D.y.mul(0.7548777))).toVar(), s2 = fract(seed.mul(17.31).add(0.21)), s3 = fract(seed.mul(41.7).add(0.63)), life = L0.w.mul(s2.mul(0.5).add(0.75)).toVar()
     // When it left: a burst has a moment, the rest come round and round, each a little different every time.
     const b = select(seed.lessThan(0.5), S(4), S(5)), turnN = t.div(life).add(seed.mul(31.7)), key = select(burst, b.x, floor(turnN)).toVar()
