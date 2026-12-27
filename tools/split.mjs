@@ -22,7 +22,7 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 
@@ -69,7 +69,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(build), loader: 'js' }))
   } }), core = { at: './core.js' }; table.at = './table.js'
   const lean = number => ({ name: 'lean', setup(b) { // the core without what is fetched later
-    b.onLoad({ filter: /[\\/]src[\\/](families|parts)[\\/].*\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](families|parts|afflict)[\\/].*\.js$/ }, a => {
       const f = at(a.path); if (LEFT_OUT(f)) return { contents: '', loader: 'js' }; if (!ON_CALL.includes(f)) return
       const names = Object.keys(modules[f]); for (const n of names) if (typeof modules[f][n] !== 'function') throw new Error(`tools/split.mjs: ${n} of ${f} is not a function`)
       return { loader: 'js', contents: `import { called, lack } from ${js(missFile)}\n${names.map(n => `export const ${n} = (...a) => (called.get(${number?.get(f) ?? 0}) ?? lack(${number?.get(f) ?? 0})).${n}(...a)`).join('\n')}` }
@@ -133,7 +133,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const dir = `grow-${hash.digest('hex').slice(0, 10)}`
 
   /** For a page or a worker entry: plants grow in core.js, and what the page reads of the plant code is names and numbers. */
-  const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js']) // they add how a random plant draws its dials, and what the lens needs
+  const REAL = new Set(['src/parts/fruits.js', 'src/parts/matter.js', 'src/parts/singularity.js', 'src/parts/harvest-table.js']) // they add how a random plant draws its dials, and what the lens needs
   const shell = f => Object.entries(modules[f]).map(([n, v]) => {
     const stub = `() => { throw new Error(${js(`${n} of ${f} is only in the worker`)}) }`
     if (typeof v === 'function') return `export const ${n} = ${stub}`
@@ -149,7 +149,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     })
     b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
     // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
-    b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
+    b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters|rig|play)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))
     // The tags of every family, as plain data: the file itself collects them from the files that build the plants.
