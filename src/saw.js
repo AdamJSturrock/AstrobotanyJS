@@ -51,7 +51,7 @@ function weld(d) {
 }
 
 /** The surfaces of a plant: { at, of (piece of each vertex, -1 unused), all: [{ id, verts, role, part, list, lo, hi, size, foot, root }] }. */
-function survey(d) {
+export function survey(d) {
   const { position: P, index: I, root: R, bind: B, count: n } = d, at = weld(d), up = new Int32Array(n).map((_, i) => i), of = new Int32Array(n).fill(-1), used = new Uint8Array(n), list = new Uint8Array(n), box = d.box / 32767
   for (let k = 0; k < I.length; k += 3) { const a = at[I[k]], b = at[I[k + 1]], c = at[I[k + 2]], l = k < d.solidCount ? 1 : k < d.solidCount + d.thinCount ? 2 : 4; join(up, a, b); join(up, a, c); for (let e = 0; e < 3; e++) { used[I[k + e]] = 1; list[at[I[k + e]]] |= l } }
   const all = [], id = new Int32Array(n).fill(-1)
@@ -74,7 +74,7 @@ function survey(d) {
 
 /** What each piece touches where it is rooted: links [piece, vertex there, distance], nearest first. Stems are felt as thick as they are.
  *  lift: how far above the cut each vertex is, when there is one: something set on a stem just over the cut goes with the part over it. */
-function touches(d, { at, of, all }, big, lift = null) {
+export function touches(d, { at, of, all }, big, lift = null) {
   const { position: P, root: R } = d, box = d.box / 32767, cell = big * 0.02, grid = new Map(), key = (x, y, z) => (x * 4099 + y) * 4099 + z, X = [], V = [], W = [], seen = new Set()
   const add = (x, y, z, v, w) => { const k = key(floor(x / cell), floor(y / cell), floor(z / cell)), l = grid.get(k), i = V.length; X.push(x, y, z); V.push(v); W.push(w); l ? l.push(i) : grid.set(k, [i]) }
   for (let i = 0; i < d.count; i++) {
