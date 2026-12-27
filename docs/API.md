@@ -323,7 +323,7 @@ scene.add(litter)
 litter.update(camera)                                        // once a frame; it only works when the camera has moved
 ```
 
-The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then the same leaves with a tenth of the triangles, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves.
+The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves. `near` and `far` say how many metres each reaches; `middle` adds a ring of light real leaves between them.
 
 `age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
 
