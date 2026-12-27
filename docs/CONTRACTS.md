@@ -1,5 +1,7 @@
 # How AstrobotanyJS is put together
 
+[← README](../README.md) · [All docs](README.md)
+
 Metres, seconds, radians, +Y up, the plant's foot at the origin. Colours are linear RGB inside the library, hex in palettes. Nothing under `src/` except `src/three/` imports three.js, so plants grow in node, in workers and in the browser.
 
 ```
