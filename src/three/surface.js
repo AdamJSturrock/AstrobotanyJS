@@ -3,7 +3,7 @@
 // parts' frames (dress()), so there are no UVs and no seams, and mipmaps let the detail go with distance instead of shimmering.
 // src/surface/bake.js runs the same laws on numbers for exports: change both together.
 import * as THREE from 'three/webgpu'
-import { attribute, cross, dFdx, dFdy, dot, float, mix, positionView, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec2, vec3 } from 'three/tsl'
+import { attribute, cross, dFdx, dFdy, dot, float, mix, modelScale, positionView, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec2, vec3 } from 'three/tsl'
 import { ORGANS } from '../surface/dress.js'
 import { recipeOf, tileKey, tileOf } from '../surface/tile.js'
 
@@ -97,6 +97,6 @@ export function plantSurface({ factsOf, amount, roles, face }) {
   const suit = uniform(new THREE.Vector4()).onObjectUpdate((q, self) => { const s = f(q)?.suit; if (s) self.value.fromArray(s) })
   const { leaf, flower, fruit } = roles, look = fruit.greaterThan(0.5).select(suit.w, flower.greaterThan(0.5).select(suit.z, leaf.greaterThan(0.5).select(suit.y, suit.x)))
   const at = lay.xyz.mul(span).toVar()
-  return { at, normal: lie.xyz, ...surfaceNodes({ at, normal: lie.xyz.normalize(), tile: lie.w.mul(tile), look, strength: strength.mul(amount).mul(lay.w), face }), lie: lie.xyz }
+  return { at, normal: lie.xyz, ...surfaceNodes({ at, normal: lie.xyz.normalize(), tile: lie.w.mul(tile).mul(modelScale.x.abs().max(1e-6)), look, strength: strength.mul(amount).mul(lay.w), face }), lie: lie.xyz }
 }
 

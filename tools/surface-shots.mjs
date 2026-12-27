@@ -17,13 +17,13 @@ try {
   const page = await browser.newPage({ viewport: { width: 380, height: 460 } }); await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { get: () => undefined })); page.on('pageerror', e => { console.error('page error:', e.message); process.exitCode = 1 })
   await page.goto(`http://localhost:${PORT}/examples/surfaces.html?tool=1`, { timeout: 240000 }); await page.waitForFunction('window.ready', null, { timeout: 300000 })
   const size = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(300) }
-  /** plants: [family, seed, x, z, size]. at, from: where to look and stand. -> a data URL */
+  /** plants: [family, seed, x, z, size]; size 0 leaves it as tall as it grew, and at and from are then in plant heights. at, from: where to look and stand. -> a data URL */
   const shot = o => page.evaluate(async ({ plants, at, from, light, detail, surface }) => {
-    const S = window.surfaces; S.set({ plant: 0, light, size: Math.max(...plants.map(p => p[4])) }); for (const c of [...S.shown.children]) S.shown.remove(c)
-    for (const [family, seed, x, z, k] of plants) { const m = S.createPlant({ family, seed }, { detail, surface }); m.scale.setScalar(k / m.userData.plant.hi[1]); m.position.set(x, 0, z); S.shown.add(m) }
-    S.orbit.target.set(...at); S.camera.position.set(...from); S.orbit.update(); await S.surfacesReady(); S.frame(); await new Promise(f => setTimeout(f, 50)); S.frame(); return S.renderer.domElement.toDataURL('image/png')
+    const S = window.surfaces; S.set({ plant: 0, light }); let whole = 1; for (const c of [...S.shown.children]) S.shown.remove(c)
+    for (const [family, seed, x, z, k] of plants) { const m = S.createPlant({ family, seed }, { detail, surface }); const tall = m.userData.plant.hi[1]; if (k) m.scale.setScalar(k / tall); else whole = tall; m.position.set(x, 0, z); S.shown.add(m) }
+    S.set({ size: whole * Math.max(1, ...plants.map(p => p[4])) }); S.orbit.target.set(...at).multiplyScalar(whole); S.camera.position.set(...from).multiplyScalar(whole); S.orbit.update(); await S.surfacesReady(); S.frame(); await new Promise(f => setTimeout(f, 50)); S.frame(); return S.renderer.domElement.toDataURL('image/png')
   }, { light: 'low', detail: 0.6, surface: true, ...o })
-  const one = (family, seed, y, z, o = {}) => shot({ plants: [[family, seed, 0, 0, 1]], at: [0, y, 0], from: [z * 0.4, y + 0.12, z], ...o }), save = (name, url) => { writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64')); console.log(join(out, name)) }
+  const one = (family, seed, y, z, o = {}) => shot({ plants: [[family, seed, 0, 0, 0]], at: [0, y, 0], from: [z * 0.4, y + 0.12, z], ...o }), save = (name, url) => { writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64')); console.log(join(out, name)) }
   const rows = []; for (const surface of [null, true]) for (const p of EIGHT) rows.push(await one(...p, { surface }))
   save('before-after.png', await page.evaluate(async ([urls, w, h]) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * 8; c.height = h * 2; for (let i = 0; i < urls.length; i++) { const p = new Image(); p.src = urls[i]; await p.decode(); x.drawImage(p, i % 8 * w, Math.floor(i / 8) * h, w, h) } return c.toDataURL('image/png') }, [rows, 380, 460]))
   await size(780, 1400); save('hero-phone.png', await one('honeymorel', 3, 0.5, 1.25, { detail: 1 }))

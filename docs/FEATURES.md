@@ -160,6 +160,24 @@ Planets can come from a game or a simulation. The format matches the planets of 
 
 24 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
 
+## Whole worlds
+
+<p align="center"><img src="media/whole-worlds.jpg" alt="Eight worlds from eight numbers: snow and arches, a golden lake, a glowing night, a lava sea, rings across the sky"></p>
+
+One number makes a planet you can walk: its star, sky, rivers, stone arches, weather and the forests that suit it. [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/). Details: [Worlds](WORLDS.md).
+
+## Four dimensions and more
+
+<p align="center"><img src="media/dimensions.jpg" alt="28 plants born with four, five, six or eight dimensions"></p>
+
+Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
+
+## Holograms
+
+<p align="center"><img src="media/holograms.jpg" alt="The 24 hologram looks, from projection and x-ray to ink in water and royal gold"></p>
+
+Any plant, stone or fruit as projected light, in 24 looks, with one call. [Visit the hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/). Details: [Holograms](HOLOGRAMS.md).
+
 ## Hybrids
 
 Cross two species, or splice two families into one body: the skeleton of one, the heads of the other. A grammar can also invent whole body plans from a seed. Any plant can be made partly of lava, frost, crystal, sheen, bubbles or wet.
