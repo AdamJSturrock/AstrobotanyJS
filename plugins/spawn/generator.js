@@ -4,7 +4,7 @@
 import { grow } from '../../src/index.js'
 import { resolve } from '../../src/genome.js'
 import { FAMILIES } from '../../src/families/index.js'
-import { hull, simplify } from '../../src/ladder.js'
+import { simplify } from '../../src/ladder.js'
 import { lighten } from '../../src/core/budget.js'
 import { PALETTES } from '../../src/core/palette.js'
 import { CALM, ROLE, pivot, rideOf, season, seasonColor, seasonProfile } from '../../src/motion.js'
@@ -31,10 +31,10 @@ export function recipeOf({ model, variant = 0, colour = 0, seed = 1 }) {
 
 /** Triangles of the five distances, on a computer and on a phone. Spawn asks for level 1 up close and 5 on the horizon. */
 export const LEVELS = { computer: [16000, 6000, 2000], phone: [6000, 3000, 1200] }
-/** The plant at one distance: grown, then lightened, then its points merged, then a hull of 48 triangles that keeps its outline and light. */
+/** The plant at one distance: grown, then lightened, then its points merged on a grid, twice as coarse for the horizon. */
 export function levelOf(genome, level, phone = false, cache = new Map()) {
   const have = k => cache.get(k), keep = (k, d) => (cache.set(k, d), d), T = LEVELS[phone ? 'phone' : 'computer']
-  const make = k => have(k) ?? keep(k, k === 1 ? grow(genome, { detail: phone ? 0.35 : 0.5, triangles: T[0] }) : k === 2 ? grow(genome, { detail: 0.3, triangles: T[1] }) : k === 3 ? lighten(make(2), T[2]) : k === 4 ? simplify(make(3), 18) : hull(make(3), { slices: 5, sides: 7 }))
+  const make = k => have(k) ?? keep(k, k === 1 ? grow(genome, { detail: phone ? 0.35 : 0.5, triangles: T[0] }) : k === 2 ? grow(genome, { detail: 0.4, triangles: T[1] }) : k === 3 ? lighten(make(2), T[2]) : simplify(make(3), k === 4 ? 24 : 11))
   return make(Math.max(1, Math.min(5, Math.round(level) || 1)))
 }
 

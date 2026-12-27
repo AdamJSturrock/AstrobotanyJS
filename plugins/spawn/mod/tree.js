@@ -161,12 +161,12 @@ fn vertex(v: VertexInput, k: Thing) -> VertexOutput {
   c.beat = vec3f(v.bind.x, v.bind.w, t - camera.time); // the copy's own time too, so its light keeps step with its body
   return c;
 }
-// A number for each small cell of the skin, about a pixel wide at any distance: it stays put as the plant moves.
+// A number for each small cell of the skin, about a pixel wide at any distance: it stays put as the plant moves. The steps are the
+// golden ratio's for three directions, which spreads the holes evenly instead of in clumps.
 fn astroGrain(p: vec3f) -> f32 {
-  let wide = max(max(length(dpdx(p)), length(dpdy(p))), 1e-7); let cell = exp2(ceil(log2(wide)));
-  var h = bitcast<vec3u>(vec3i(floor(p / cell))) * vec3u(374761393u, 668265263u, 982451653u);
-  var x = h.x ^ h.y ^ h.z; x = (x ^ (x >> 13u)) * 1274126177u; x = x ^ (x >> 16u);
-  return f32(x & 65535u) / 65536.;
+  let wide = max(max(length(dpdx(p)), length(dpdy(p))), 1e-7); let cell = exp2(round(log2(wide)));
+  let i = vec3u(vec3i(floor(p / cell)) & vec3i(4095));
+  return fract(dot(vec3f(i), vec3f(.8191725, .6710436, .5497005)));
 }
 // Glass (bladders, jelly, clear caps) is drawn as a fine sieve: clear face on, closed at its edges and where it glows. What is
 // inside shows through the holes, and it needs no sorting and no blending.

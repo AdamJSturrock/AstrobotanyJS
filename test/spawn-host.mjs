@@ -49,7 +49,7 @@ export async function openHost(folder, { touch = false, width = 1200, height = 8
   const host = {
     ...G, ...mods, things, store, writes, workers, warnings,
     /** One frame of the game. */ async frame(n = 1) { for (let i = 0; i < n; i++) { for (const f of hooks.frame) f(0, 0.016); mods.library.step(0.016); mods.trunks.step(0.016); for (const t of things) if (t.press) t.press.pressed = false; await new Promise(r => setImmediate(r)) } },
-    /** Frames until test() holds. */ async until(test, frames = 4000) { for (let i = 0; i < frames; i++) { if (test()) return true; await host.frame() } throw new Error('waited too long: ' + test) },
+    /** Frames until test() holds. */ async until(test, seconds = 60) { for (const end = performance.now() + seconds * 1000; performance.now() < end;) { if (test()) return true; await host.frame(); await new Promise(r => setTimeout(r, 2)) } throw new Error('waited too long: ' + test) },
     key: code => { for (const f of hooks.keydown) f({ code }) },
     box: text => [...things].find(t => t.text === text && t.press), says: text => [...things].some(t => typeof t.text === 'string' && t.text.includes(text)),
     async press(text) { const b = typeof text === 'string' ? host.box(text) : text; if (!b) throw new Error('no button ' + text); b.press.pressed = true; await host.frame() },
@@ -67,7 +67,8 @@ async function bundled(entry, globals, source = null) {
   const lib = { 'lib/boxes/fit': 'export const art = (file, i = 0, cols = 1, rows = 1) => `background:url(${file}) ${i % cols}/${cols} ${Math.floor(i / cols)}/${rows};`', 'lib/boxes/listed': 'export const row = (box, make) => { for (const c of box.children) destroy(c); box.children = []; for (let i = 0; i < Math.min(8, box.scroll.rows); i++) { const c = make(i); c.parent = box; box.children.push(c) } }' }
   const made = await build({
     ...(source ? { stdin: { contents: source, resolveDir: root } } : { entryPoints: [entry] }), bundle: true, format: 'esm', write: false, logLevel: 'error',
-    plugins: [{ name: 'spawn', setup(b) { b.onResolve({ filter: /^lib\/boxes\// }, a => ({ path: a.path, namespace: 'lib' })); b.onLoad({ filter: /.*/, namespace: 'lib' }, a => ({ contents: lib[a.path] })) } }],
+    plugins: [{ name: 'spawn', setup(b) { b.onResolve({ filter: /^lib\/boxes\// }, a => ({ path: a.path, namespace: 'lib' })); b.onLoad({ filter: /.*/, namespace: 'lib' }, a => ({ contents: lib[a.path] }))
+      b.onResolve({ filter: /\/generator\.js$/ }, a => ({ path: pathToFileURL(join(a.resolveDir, a.path)).href, external: true })) } }] // 4 MB, the same for everyone: loaded once,
   })
   const slot = `__spawn${Math.random().toString(36).slice(2)}`, dir = mkdtempSync(join(tmpdir(), 'spawn-')), file = join(dir, 'mod.mjs'); globalThis[slot] = globals
   try { writeFileSync(file, `const { ${Object.keys(globals).join(', ')} } = globalThis[${q(slot)}];\n${made.outputFiles[0].text}`); return await import(pathToFileURL(file)) } finally { delete globalThis[slot]; rmSync(dir, { recursive: true, force: true }) }
