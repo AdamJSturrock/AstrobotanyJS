@@ -137,13 +137,15 @@ Earth names for a search box, best first; plants of the same genus, then of the 
 
 ## Elements
 
-An alien periodic table of 96 elements, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
+An alien periodic table of 128 elements and 32 exotic matters, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
 
-The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Impossible. Weight rises to the third row, falls after it, and the last row falls upwards. Two columns that add up to seventeen lock together into a compound.
+The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Unthinkable. Weight rises to the third row and falls after it; the sixth row falls upwards, the seventh weighs nothing, the eighth far too much. Two columns that add up to seventeen lock together into a compound.
 
-### `ELEMENTS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
+### `ELEMENTS`, `EXOTICS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
 
 An element is plain data: `{ number, symbol, name, column, family, col, row, state, structure, surface, melts, boils, weight, hard, rarity, mirror }`. `loreOf` gives its words: `{ say, does, found, kind }`.
+
+`EXOTICS` hang below the table, numbers 129 to 160: dark matter, antimatter, a time crystal, solid light, a wormhole thread and others. They are not made of atoms, so they have no column. Each has a `kind` in plain words and a `rule` of its own, `{ light, weight, time, near }`. Everything below takes them like any element, and in a plant each does something no element does: it bends the shape, turns the light or copies the plant (`src/parts/exotic-acts.js`).
 
 ```js
 elementOf('Cindar').family        // 'Emberites'
@@ -157,7 +159,8 @@ loreOf('Ci').does                 // what it does to a plant
 ```js
 matterFrom({ mix: { Cindar: 0.7, Fizzix: 0.3 }, purity: 0.9, temperature: 600 }).name
 matterFrom({ mix: { Gildune: 1 }, isotope: 3 })   // the same metal, older, another colour
-matterFrom(42)                                    // any seed is a matter
+matterFrom(42)                                    // any seed is a matter of the first six rows
+matterFrom({ any: 42 })                           // from everything, exotic matters too
 ```
 
 ### `reactionOf(a, b) -> { kind, heat, light, say }`
@@ -183,7 +186,7 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ### Specimens
 
-`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
+`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, up to 160, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
 
 ## Growing
 

@@ -42,8 +42,8 @@ function bend(m, warp, k, H, o) {
   const P = m.posA, N = m.norA, R = m.rootA, e = 2e-3, W = p => { const q = [p[0] / H, Math.max(0, p[1]) / H, p[2] / H], w = warp(q, o), low = p[1] < 0 ? p[1] : 0; return [mix(p[0], w[0] * H, k), mix(p[1], w[1] * H + low, k), mix(p[2], w[2] * H, k)] }
   for (let i = 0; i < m.n; i++) {
     const a = i * 3, p = [P[a], P[a + 1], P[a + 2]], n = [N[a], N[a + 1], N[a + 2]], q = W(p), t = Math.abs(n[1]) < 0.9 ? [n[2], 0, -n[0]] : [0, -n[2], n[1]], b = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], h = e * H, u = W([p[0] + t[0] * h, p[1] + t[1] * h, p[2] + t[2] * h]), v = W([p[0] + b[0] * h, p[1] + b[1] * h, p[2] + b[2] * h])
-    const x = u.map((w, c) => w - q[c]), y = v.map((w, c) => w - q[c]), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...z), s = z[0] * n[0] + z[1] * n[1] + z[2] * n[2] < 0 ? -1 : 1
-    if (l > 1e-14) for (let c = 0; c < 3; c++) N[a + c] = z[c] / l * s
+    const x = u.map((w, c) => w - q[c]), y = v.map((w, c) => w - q[c]), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...z) // along, across: their cross is the new normal, however far it turned
+    if (l > 1e-14) for (let c = 0; c < 3; c++) N[a + c] = z[c] / l
     const g = W([R[i * 7], R[i * 7 + 1], R[i * 7 + 2]]); for (let c = 0; c < 3; c++) { P[a + c] = q[c]; R[i * 7 + c] = g[c] }
   }
   for (const l of m._limbs) for (const n of l.nodes) if (n.p) n.p = W(n.p)
