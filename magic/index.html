@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The glade with a door in it: folklore plants and living portals</title>
+<meta name="description" content="A dusk glade in the browser. A tree with a doorway in its trunk opens on another planet: look through, then walk through. Around it, plants with one rule of magic each. Tap them.">
+<meta name="theme-color" content="#0b1026">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/magic.html
+     Drag to look, tap the ground to walk, tap a plant to touch it. The door is createPortal, the plants are createSpell, both in src/three/magic.js. -->
+<style>
+:root { --ink: #f3f1ff; --dim: #b9b8d8; --glass: #10122bd9; --line: #ffffff26; --gold: #ffd58a }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none } [hidden] { display: none !important }
+button { min-width: 44px; min-height: 44px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center }
+button:active { transform: scale(0.95) } button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px } button[aria-pressed=true] { background: #f0dca8; color: #1a1630 }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+#top { position: fixed; inset: max(12px, env(safe-area-inset-top)) 12px auto; display: flex; justify-content: flex-end; pointer-events: none } #top > * { pointer-events: auto }
+#deck { position: fixed; inset: auto 0 0; padding: 0 12px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none } #deck > * { pointer-events: auto }
+#card { display: flex; align-items: center; gap: 6px; width: min(440px, 100%); box-sizing: border-box; padding: 6px; border-radius: 28px; background: var(--glass); border: 1px solid var(--line) } #card div { flex: 1; text-align: center; min-height: 66px; display: flex; flex-direction: column; justify-content: center }
+#card strong { font-size: 17px; line-height: 1.2 } #card span { font-size: 14px; color: var(--dim); line-height: 1.35 } #card button { background: #ffffff12; border: 0 }
+#go { background: #f7dc9c; color: #1a1630; border: 0; padding: 0 24px; min-height: 50px; border-radius: 25px; font-size: 17px }
+#veil { position: fixed; inset: 0; background: #0b1026; display: grid; place-items: center; transition: opacity 0.9s; text-align: center } #veil.gone { opacity: 0; pointer-events: none }
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, #bff3ff 45%, #59c8ff00 100%) }
+@media (prefers-reduced-motion: reduce) { #veil { transition: none } }
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div id="top"><button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<div id="deck"><button id="go">Walk through the door</button>
+  <div id="card"><button id="prev" aria-label="Previous plant"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div role="status"><strong id="name"></strong><span id="rule"></span></div><button id="next" aria-label="Next plant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+<div id="veil"><p id="wait">Growing the glade…</p></div>
+<script type="module" src="magic.js"></script>
+</body>
+</html>
