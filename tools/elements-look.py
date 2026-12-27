@@ -2,7 +2,7 @@
 """Pictures of the element page and the Studio's Element panel in Chrome, for looking at, at phone and desktop size.
   node tools/serve.mjs 5272 &   PORT=5272 python3 tools/elements-look.py out/elements [page|plant|studio ...]
 page: single elements, an exotic with its rule, a mix. plant: a matter in a plant, then the Studio that its link opens. studio: the panel, used.
-Every line printed says what was seen and any error. Needs playwright. WebGL2, since software WebGPU cannot show a canvas."""
+ONLY=Umb,Con+Gl: just those pages. Every line printed says what was seen and any error. Needs playwright. WebGL2, since software WebGPU cannot show a canvas."""
 import os, sys
 from playwright.sync_api import sync_playwright
 out = sys.argv[1]; want = sys.argv[2:] or ['page', 'plant', 'studio']; os.makedirs(out, exist_ok=True); URL = 'http://localhost:%s/' % os.environ.get('PORT', '5272'); LONG = 240000; failed = 0
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     for w, h in [(390, 700), (1200, 800)]:
         if 'page' in want:
-            for at in ['Dreamyx', 'Mellune', 'Umb', 'Uni', 'Sta', 'Trs', 'Con+Gl']: pg = table(b, w, h, at); shot(pg, 'page-' + at, w); pg.context.close()
+            for at in os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ['Dreamyx', 'Mellune', 'Umb', 'Uni', 'Sta', 'Trs', 'Con+Gl']: pg = table(b, w, h, at); shot(pg, 'page-' + at, w); pg.context.close()
         if 'plant' in want:
             pg = table(b, w, h, 'Tic'); pg.evaluate('elementsPage.plant()'); pg.wait_for_function('!elementsPage.busy', timeout=LONG); shot(pg, 'plant-Tic', w); link = pg.evaluate("[...document.querySelectorAll('a')].map(a => a.href).find(h => h.includes('#g='))"); pg.context.close()
             pg = page(b, w, h, link.split('/', 3)[3]); studio(pg, ' && studio.genome.infused'); pg.wait_for_timeout(6000); shot(pg, 'link-Tic', w, pg.evaluate('studio.genome.name.common')); pg.context.close()
