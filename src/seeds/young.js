@@ -66,7 +66,14 @@ export function youngOf(d) {
   for (let w = 0; w < n; w++) { const b = find(w); let k = num.get(b); if (k === undefined) { k = pieces.length; num.set(b, k); pieces.push({ list: [], birth: 9, low: 1e9, first: w, tall: 0 }) } const q = pieces[k]; pieceOf[w] = k; q.list.push(w); q.birth = min(q.birth, birth[w]); q.low = min(q.low, X[w * 3 + 1]) }
   for (const q of pieces) q.root = role[q.first] === ROLE.ROOT ? 1 : 0, q.ground = q.birth <= 0.04 && q.low <= lowest + size * 0.025 && !part[q.first]
   if (!pieces.some(q => q.ground)) { let best = null; for (const q of pieces) if (!best || q.birth - best.birth < -1e-3 || Math.abs(q.birth - best.birth) < 1e-3 && q.list.length > best.list.length) best = q; best.ground = true }
-  const order = pieces.map((_, i) => i).sort((a, b) => pieces[b].ground - pieces[a].ground || pieces[a].root - pieces[b].root || pieces[a].birth - pieces[b].birth || a - b), stands = new Uint8Array(pieces.length)
+  // One that stands on legs starts with the body they carry, not with one leg: the legs then grow down out of it.
+  const feet = pieces.filter(q => q.ground), off = (q, low) => { let x = 0, z = 0, c = 0; for (const v of q.list) if (X[v * 3 + 1] <= low) { x += X[v * 3]; z += X[v * 3 + 2]; c++ } return hypot(x, z) / max(1, c) }
+  if (feet.length && feet.every(q => off(q, q.low + size * 0.03) > size * 0.09)) {
+    let best = null, top = -1e9; for (const q of pieces) { if (part[q.first] || q.root || q.birth > 0.3 || q.list.length < 24) continue; const s = Math.log(q.list.length) * 0.06 - off(q, 1e9) / size * 2 - max(0, q.low - lowest) / size * 0.5; if (s > top) { top = s; best = q } }
+    if (best) { for (const q of feet) q.ground = false; best.ground = true }
+  }
+  for (const q of pieces) q.lead = q.ground ? off(q, q.low + size * 0.03) / size - Math.log(q.list.length) * 0.02 : 0 // the stoutest stem in the middle leads
+  const order = pieces.map((_, i) => i).sort((a, b) => pieces[b].ground - pieces[a].ground || pieces[a].root - pieces[b].root || pieces[a].lead - pieces[b].lead || pieces[a].birth - pieces[b].birth || a - b), stands = new Uint8Array(pieces.length)
   // A grid to ask what is near a point.
   const G = 40, gs = size / G * 1.0001, gx = v => clamp(floor((X[v * 3] - d.min[0]) / gs), 0, G - 1), gy = v => clamp(floor((X[v * 3 + 1] - d.min[1]) / gs), 0, G - 1), gz = v => clamp(floor((X[v * 3 + 2] - d.min[2]) / gs), 0, G - 1), cs = new Int32Array(G * G * G + 1), where = new Int32Array(n)
   for (let w = 0; w < n; w++) { where[w] = (gx(w) * G + gy(w)) * G + gz(w); cs[where[w] + 1]++ } for (let i = 0; i < G * G * G; i++) cs[i + 1] += cs[i]; const cf = cs.slice(), inCell = new Int32Array(n); for (let w = 0; w < n; w++) inCell[cf[where[w]]++] = w
@@ -113,7 +120,7 @@ export function youngOf(d) {
   // In the order they were born, but nothing before what it hangs from: what touches nothing yet waits for the next round.
   let left = order; for (const most of [0.012, 0.03, 0.07, 0.16, 1e9]) while (left.length) { const wait = left.filter(k => !seat(k, most < 1 ? most * size : most)), moved = wait.length < left.length; left = wait; if (!moved) break }
   // Parents always come first in the list: a ring's parent has a lower level, a piece is seated after what it hangs from.
-  const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, size }
+  const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, low: floats ? lowest : min(0, lowest), size }
   y.falls = falling ? falls : null; const most = pieces.reduce((m, q) => max(m, q.far), 1e-9); let far = 1e-9; for (const B of bones) if (B.role !== ROLE.FALL) far = max(far, B.D); const unit = (v, or) => { const l = hypot(...v); return l > 1e-9 ? v.map(x => x / l) : or }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], turn = (d.genome.seed * 0.618 || 0) % 1 * 6.283, over = [cos(turn), 0, sin(turn)]
   for (let i = 0; i < M; i++) {
     const B = bones[i], q = pieces[B.piece], p = bones[B.p], from = B.joint ? B.q : p.c, dir = unit([0, 1, 2].map(k => B.c[k] - from[k]), p ? p.dir : [0, 1, 0]); B.dir = dir
@@ -176,7 +183,7 @@ export function growYoung(d, y, plan, out, time = 0) {
     // Where it is: on from the ring before it, or at the spot its piece hangs from.
     const C = y.mid, cx = C[j], cy = C[j + 1], cz = C[j + 2]
     if (joint) {
-      const hx = y.hinge[j], hy = y.hinge[j + 1], hz = y.hinge[j + 2]; let X = hx * spread, Y = hy, Z = hz * spread
+      const hx = y.hinge[j], hy = y.hinge[j + 1], hz = y.hinge[j + 2]; let X = hx * spread, Y = y.low + (hy - y.low) * spread, Z = hz * spread
       if (p >= 0) { const put = (q, a) => { const o = q * 9, r = q * 3, ex = hx - C[r], ey = hy - C[r + 1], ez = hz - C[r + 2]; return T[r + a] + M[o + a * 3] * ex + M[o + a * 3 + 1] * ey + M[o + a * 3 + 2] * ez }, q = y.seatB[i], v = y.seatW[i]; X = put(p, 0); Y = put(p, 1); Z = put(p, 2); if (q >= 0 && v < 1) { X = mix(put(q, 0), X, v); Y = mix(put(q, 1), Y, v); Z = mix(put(q, 2), Z, v) } }
       const ex = cx - hx, ey = cy - hy, ez = cz - hz; T[j] = X + M[m] * ex + M[m + 1] * ey + M[m + 2] * ez; T[j + 1] = Y + M[m + 3] * ex + M[m + 4] * ey + M[m + 5] * ez; T[j + 2] = Z + M[m + 6] * ex + M[m + 7] * ey + M[m + 8] * ez
     } else {
