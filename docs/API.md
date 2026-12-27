@@ -1,5 +1,7 @@
 # API
 
+[← README](../README.md) · [All docs](README.md)
+
 Every function AstrobotanyJS exports, with its options and a one-line example. Units are metres, seconds and radians, +Y is up, and a plant's foot stands at the origin.
 
 There are three ways in:

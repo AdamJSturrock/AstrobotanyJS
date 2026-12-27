@@ -1,5 +1,7 @@
 # Astrobotany as a mod for Spawn
 
+[← README](../README.md) · [All docs](README.md)
+
 [Spawn](https://www.spawn.co) is a place to make multiplayer games. A mod is a folder other makers add to their game. Ours lets a player press B (or the Plants button), search every family of the library, and click the ground to place a plant; change its form, colours, seed, height and turn; and take it away again. Plants sway, breathe, beat and glow, and trunks stop players. Builders can save the garden into the game.
 
 ```sh

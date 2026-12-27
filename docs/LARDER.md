@@ -1,5 +1,7 @@
 # The larder: fruit you can cut open
 
+[← README](../README.md) · [All docs](README.md)
+
 Twenty-four alien fruits, each a single hero piece on the ground. Inside is real space, not a picture on a flat cut: chambers with walls, seeds in sockets, creatures in gel, crystals, a garden under a hanging sun. The inside is a function of a point, so both sides of any cut match.
 
 ```js
