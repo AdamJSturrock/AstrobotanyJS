@@ -112,6 +112,10 @@ Open the Studio's **Field** to walk through a world's forest or fly over it, or 
 
 `grow(genome, { triangles: 20000 })` cuts a 270,000-triangle tree to 20,000 and keeps its shape, colour, glow and movement. `lighten(meshData, n)` does it to any grown plant, and `createPlant`, `createLOD`, the exporters and the Studio's Export 3D panel take the same limit.
 
+## Card plants for games and phones
+
+`createCards(genome)` turns a plant of 10,000 to 100,000 triangles into about 600: solid stems and textured cards that sway in the wind and glow at night. `createLOD(genome, { cards: true })` uses them at middle distance, and `exportGLB(plant, { cards: true })` writes an ordinary alpha-tested mesh. [Walk a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/cards/).
+
 ## Forests in the distance
 
 Far plants can become flat cards of two triangles, lit by your lights, casting shadows and still glowing at night: `bakeImpostor` with `createImpostorField`, or `createLOD(genome, { impostor: { renderer } })` to fade a plant into its card as it gets small. WebGPU and WebGL 2. [See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/).

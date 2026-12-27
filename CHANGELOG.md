@@ -33,6 +33,7 @@ The first release.
 - **Plants from words** (`describe`, and a box in the Studio), **breeding** (`createLineage`, `rarityOf`) and **voices** (`voiceOf`, `createChorus`), with a page (`/breed/`).
 - **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`).
 - **Sawn plants** with alien wood inside (`grow(genome, { saw })`, `sawPlant`), splintered branches on dead ones, leaves by height, and colliders for forests (`forestColliders`).
+- **Card plants** (`createCards`, `cardPlant`, a `cards` level in `createLOD`, `cards` in GLB and LOD bundles): about 600 triangles, with a page (`/cards/`).
 - **Effects** (`createEffects`, `createReleases`): spores, pollen, seeds, embers, bubbles, arcs and more, each from the part of the plant that makes it, with a page (`/fx/`) and a switch in the Studio.
 - **A mod for [Spawn](https://www.spawn.co)** (`npm run build:spawn`), not yet tried on Spawn itself. See [docs/SPAWN.md](docs/SPAWN.md).
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.

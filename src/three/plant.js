@@ -38,7 +38,9 @@ export function createPlant(genome, options) {
   source.set(m, d); return m
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
-export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = plantMaterials(age < 1) } // one in play keeps the materials of its layer
+export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = wardrobe.get(mesh.geometry)?.of(age < 1) ?? plantMaterials(age < 1) } // one in play keeps the materials of its layer
+/** Plants with materials of their own (card plants), by their geometry, which clones and copies share. */
+export const wardrobe = new WeakMap()
 /** Many of one species in one draw call. matrices: array of THREE.Matrix4. */
 export function createField(genome, matrices, options = { detail: 0.2 }) {
   const d = genome.position ? genome : grow(genome, options), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(), matrices.length)
