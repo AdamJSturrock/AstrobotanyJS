@@ -79,7 +79,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !==
 for (const one of (query.get('plant') ?? '').split(';').filter(Boolean)) { const [family, x, y, z, seed] = one.split(','); plant([+x, +y, +z], { family, seed: +(seed ?? 7), grown: query.has('grown') }) }
 if (!vines.length) say('Tap the wall, the rock, the pillar or the tree to plant a vine. Drag to look round.')
 let last = performance.now()
-renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const v of vines) if (v.age < 1) { v.age = Math.min(1, v.age + dt / 9); setAge(v.mesh, v.age) } controls.update(); renderer.render(scene, camera) })
+renderer.setAnimationLoop(now => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; for (const v of vines) if (v.age < 1) { v.age = Math.min(1, v.age + dt / 9); setAge(v.mesh, v.age) } controls.update(); renderer.render(scene, camera) })
 addEventListener('resize', frame); globalThis.demo = { scene, camera, controls, vines, plant, ruin, renderer }
 </script>
 </body>

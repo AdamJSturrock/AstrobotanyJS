@@ -9,7 +9,7 @@ export function describeBox({ grow, world }) {
   const out = el('div', { className: 'answers', 'aria-live': 'polite' }), form = el('form', { className: 'describe' }, el('label', { for: 'describe', textContent: 'Describe a plant' }), el('div', { className: 'askrow' }, ask, el('button', { type: 'submit', textContent: 'Grow' })), out)
   let last = '', turn = 0
   // The dictionary is fetched when someone means to use it, not on every visit.
-  const dictionary = () => import('../src/engines/describe.js'); ask.onfocus = () => dictionary().catch(() => {})
+  const dictionary = async () => { const [d, t] = await Promise.all([import('../src/engines/describe.js'), import('../src/twins/index.js')]); if (!d.describe.names.includes(t.twinName)) d.describe.names.push(t.twinName); return d }; ask // Earth plants by name come with it.onfocus = () => dictionary().catch(() => {})
   form.onsubmit = async e => {
     e.preventDefault(); let describe; try { ({ describe } = await dictionary()) } catch { out.replaceChildren(el('p', { className: 'note', textContent: 'The dictionary did not load. Try again.' })); return }
     const text = ask.value.trim() || ask.placeholder; if (!ask.value.trim()) ask.value = text

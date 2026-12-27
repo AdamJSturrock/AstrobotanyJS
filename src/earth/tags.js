@@ -13,6 +13,7 @@ import { KINETIC_ATLAS_TAGS } from '../families/kinetic-atlas.js'
 import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
+import { GEOLOGY_TAGS } from '../families/geology.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -697,6 +698,29 @@ export const FAMILY_TAGS = {
   ruffmast: ['reef-shell-crawlers', 'plate-lettuce-corals'],
   mazevault: ['brain-boulder-corals', 'branching-corals'],
 
+  // geology.js: rocks and minerals
+  ...GEOLOGY_TAGS,
+  // twins.js (20)
+  twinyew: ['yews-junipers'],
+  twinlarch: ['larches'],
+  twinforge: ['cycads'],
+  twingap: ['horsetails', 'marginal-marsh-plants'],
+  twinpane: ['fenestrated-climbers'],
+  twinbrew: ['coffee-tea-crops', 'oil-nut-orchard-crops', 'tropical-tree-fruit'],
+  twincane: ['sugarcane', 'grains-cereals'],
+  twincork: ['corkscrew-plants'],
+  twinraft: ['floating-pond-plants', 'floating-water-ferns'],
+  twinplatter: ['giant-water-platters', 'water-lilies-lotuses'],
+  twinbuoy: ['water-hyacinths'],
+  twinwhirl: ['underwater-pondweeds'],
+  twingulp: ['bladderworts'],
+  twinseam: ['seagrasses'],
+  twinpores: ['boletes'],
+  twinvault: ['truffles'],
+  twinink: ['ink-caps'],
+  twinpads: ['prickly-pears'],
+  twinpearls: ['trailing-bead-succulents'],
+  twinbutter: ['butterworts'],
   // larder.js (24): single fruits, cut open
   glimquat: ['apples-citrus-orchard'],
   vaultpear: ['apples-citrus-orchard'],
