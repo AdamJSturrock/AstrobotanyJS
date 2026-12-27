@@ -50,19 +50,23 @@ async function start() {
     const d = $('dial'); if (view === 'turn') { d.min = 0; d.max = 360; d.step = 1; d.value = Math.round(turn / DEG) } else { d.min = -1; d.max = 1; d.step = 0.005; d.value = slice } said() }
   const said = () => { $('much').textContent = view === 'turn' ? `${Math.round(turn / DEG) % 361}°` : slice < -0.98 || slice > 0.98 ? 'gone' : slice.toFixed(2) }
   const put = () => { if (mesh) setFourth(mesh, { view, turn, slice, speed: 0, sweep: 0 }) }
+  // Stand where the whole plant, at its widest turn, fits between the words and the panel.
+  function frame(m) {
+    const q = m.userData.plant, h = q.height, wide = 2.1 * Math.max(q.hi[0], -q.lo[0], q.hi[2], -q.lo[2], q.fourth.far), tan = Math.tan(15 * DEG), side = innerWidth >= 900, top = side ? 0 : $('about').getBoundingClientRect().bottom, end = side ? innerHeight : $('panel').getBoundingClientRect().top, free = Math.max(0.25, (end - top) / innerHeight), far = Math.max(h * 1.16 / free, wide / camera.aspect) / 2 / tan
+    const lift = (0.5 - (top + end) / 2 / innerHeight) * 2 * far * tan; controls.target.set(0, h * 0.5 - lift, 0); camera.position.set(0, h * 0.5 - lift + far * 0.12, far); controls.minDistance = far * 0.3; controls.maxDistance = far * 3
+  }
   async function show(id) {
     if (busy) return; busy = true; const f = FAMILIES.get(id); $('pick').value = id; $('name').textContent = f.name; $('about').textContent = 'Growing...'; await new Promise(r => setTimeout(r, 30))
     try {
       own4 = f.habitat === 'beyond'; const m = createPlant({ family: id, seed: f.poster ?? 1, ...(own4 ? {} : { fourth: { amount: 0.65 } }) }, { detail: phone ? 0.5 : 0.8 }); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() } mesh = m; scene.add(m)
       const first = fourthIn({ genome: m.userData.plant.genome, body: { fourth: m.userData.plant.fourth.o } }); if (!ask.has('view')) view = first.view; turn = 0; slice = 0
-      const h = m.userData.plant.height, wide = Math.max(m.userData.plant.hi[0], -m.userData.plant.lo[0], m.userData.plant.hi[2]) * 2, tall = innerHeight > innerWidth, far = Math.max(h * 1.25, wide * (tall ? 1.05 : 0.8) / camera.aspect * 1.1) / 2 / Math.tan(15 * DEG); controls.target.set(0, h * (tall ? 0.4 : 0.5), 0); camera.position.set(0, h * 0.62, far * (tall ? 1.42 : 1.12)); controls.minDistance = far * 0.3; controls.maxDistance = far * 3
-      $('about').textContent = f.about
+      $('about').textContent = f.about; frame(m)
     } finally { busy = false } put(); draw()
   }
   $('dial').oninput = () => { moving = false; $('play').ariaPressed = false; $('play').textContent = 'Still'; if (view === 'turn') turn = $('dial').value * DEG; else slice = +$('dial').value; put(); said() }
   for (const v of ['turn', 'slice']) $(v).onclick = () => { view = v; put(); draw() }
   $('play').onclick = () => { moving = !moving; draw() }; $('pick').onchange = () => show($('pick').value); const step = k => show(all[(all.findIndex(f => f.id === $('pick').value) + k + all.length) % all.length].id); $('next').onclick = () => step(1); $('prev').onclick = () => step(-1)
-  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', size); size()
+  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', () => { size(); if (mesh) frame(mesh) }); size()
   if (ask.get('view') === 'slice') view = 'slice'; const asked = ask.get('plant'); await show(FAMILIES.has(asked) ? asked : 'dmtwin'); if (ask.has('view')) view = ask.get('view') === 'slice' ? 'slice' : 'turn'; if (ask.has('turn')) turn = +ask.get('turn') * DEG; if (ask.has('slice')) slice = +ask.get('slice'); put(); draw()
   let last = 0, phase = 0; renderer.setAnimationLoop(t => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t; controls.update()
