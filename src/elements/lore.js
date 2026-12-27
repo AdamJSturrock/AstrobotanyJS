@@ -1,5 +1,5 @@
 // What each element is like, and what it does to living things, in plain words. Kept apart from table.js so plants can grow without it.
-import { COLUMNS, elementOf, ELEMENTS } from './table.js'
+import { columnOf, elementOf, ELEMENTS, EXOTICS } from './table.js'
 const WORDS = {
   Ci: ['A coal that never finishes. It has been warm since before there were hands to warm.', 'Bark cracks into dark plates, with embers in the gaps.'],
   Sl: ['Thick, slow and always about to drip. It folds over itself like dough.', 'Stems sag, and hang with soft hot drops.'],
@@ -96,13 +96,77 @@ const WORDS = {
   Hz: ['Flat sheets of colour lying on the air, one over the next.', 'Mist lies round it in thin floors.'],
   Ae: ['Curtains with no window.', 'Light hangs from the branches in curtains.'],
   Gh: ['A cloth over something. Take the cloth away and there is no something.', 'The plant goes pale and thin, and you can put a hand through it.'],
+  Kd: ['Fire that takes the heat out of things. It burns downwards, and leaves frost.', 'Flames hang from it, and there is ice under them.'],
+  Nv: ['A fire that has not been lit yet. You can see where it is going to be.', 'It smoulders a day ahead of itself.'],
+  Ss: ['A spark that stands still while the room goes past. It only ever turns square corners.', 'Its veins run in straight lines and right angles.'],
+  Tk: ['Sparks that have started to tell each other things.', 'Leaves on one side know what touched the other.'],
+  Ng: ['Lamps for seeing the dark with. It is brightest where you are not.', 'It opens at night and lights nothing else.'],
+  Fs: ['Cloth, woven out of beams. It is warm and weighs nothing.', 'Petals are woven, over and under.'],
+  Mi: ['It spreads. Leave it on a stone and in the morning there is less stone.', 'Gold creeps up the stem a finger a day.'],
+  Ao: ['Gold that ripples like a curtain and has set that way.', 'Leaves ruffle into thin bright walls.'],
+  Mh: ['Metal that walks. Not far, and not when anyone is looking.', 'It has moved a little to the left.'],
+  Fg: ['It makes smaller ones of itself, and they do too.', 'Every twig is the whole tree again.'],
+  Kn: ['It joins things. Two of anything, left on it overnight, have one pulse.', 'Grown side by side, two plants become one.'],
+  Eo: ['A heart with more rooms than it needs, one above another.', 'It has one pulse for each year it has lived.'],
+  Fo: ['It is losing the middle of what it was going to say.', 'Bits of it are missing, and nothing falls down.'],
+  Ph: ['The plan of something, drawn in the air, with a few parts already filled in.', 'You can see the outline of next spring.'],
+  By: ['Crystal that never quite set. It leans, and sighs.', 'Its thorns are glass, and droop.'],
+  Wx: ['A city, by the look of it. The lights are on in the towers.', 'Crystal towers grow along its branches.'],
+  Wp: ['Strings that nobody has to touch.', 'Its stems hum when someone leaves.'],
+  Om: ['Every note there is, stacked, each one a flower.', 'Each ring of petals has its own chord.'],
+  Sk: ['A sea that stands on its edge. Mind the spray.', 'Rain runs sideways round it.'],
+  Ov: ['Water that has found a way to fall for ever.', 'Sap goes round and round and never needs the ground.'],
+  Bu: ['Ice with a fire in it. Neither will give way.', 'It is too cold to touch, and it blisters.'],
+  Ha: ['Something went off, and it was so cold that the bang stayed where it was.', 'A bud that burst once is still bursting.'],
+  Sf: ['A skin that passes through itself without a mark.', 'Petals pass through petals.'],
+  Aw: ['Every ring in it goes through every other ring, once.', 'Each loop of the vine is linked with all the rest.'],
+  Sz: ['Stones on their way round something. There is nothing in the middle that anyone can find.', 'Dust and seeds swing past it and are thrown a mile.'],
+  Lt: ['The last place things fall. The ground has gone up to meet it.', 'It draws itself out to one fine point.'],
+  Lo: ['It is under there. It has been feeling about for the edge.', 'Dark tendrils come out when the lamp is moved away.'],
+  Yo: ['A tear in the air, with a night in it that is not ours.', 'There are stars on the inside of its petals.'],
+  Tn: ['Frame inside frame, each a little less there than the last.', 'It gets thinner until you cannot say where it stops.'],
+  Ed: ['A hole in nothing much. A red light is on at the far end.', 'It has a hollow that goes back further than the plant does.'],
+  Dm: ['Mountains, very far off, and about a hand high.', 'Low hills of mist stand round it.'],
+  So: ['Two plumes that go up together and never touch.', 'It breathes out light on cold mornings.'],
+  Umb: ['There is something here. Watch the small lights behind it bend, and you will see how big.', 'It goes dark, and the world behind it leans.'],
+  Con: ['Our kind of matter, the other way round. It must never be put down.', 'Its colours turn to their opposites, and it spits light.'],
+  Lif: ['Push it away and it comes closer. It would like to go up.', 'It stretches upwards, and pebbles rise off it.'],
+  Tic: ['It repeats in time as a crystal repeats in space. It has done so since before you came in.', 'It grows in steps, a quarter turn at each.'],
+  Str: ['Glossy, pink and catching.', 'It is turning, tile by tile, from one side.'],
+  Pon: ['A drop of dead star. The floor is doing its best.', 'It is pressed down, short and thick, as if it carried the sky.'],
+  Fal: ['Rooms of better nothing, growing into ours.', 'Round patches of it obey other rules, and are other colours.'],
+  Bea: ['Light that you can lean a ladder on.', 'Straight beams stand out of it, and cross.'],
+  Skn: ['It hit the sand, and both of them stopped.', 'White forks stand all over it, quite still.'],
+  Cre: ['A liquid with no friction at all, and so no patience with bowls.', 'Drops climb it and leave from the top.'],
+  Fro: ['What the world looks like if you go in close enough.', 'Its skin is full of small handles and doors.'],
+  Gho: ['It is standing in the same place as something else.', 'There are two of it, a little apart, and you can see through one.'],
+  Ins: ['The outside is a hand wide. The inside takes a while to cross.', 'Lit windows open in it, and there are rooms behind them.'],
+  Met: ['It has no eyes, and it knows where you are.', 'It is all mirror, and feels about with thin arms.'],
+  Rec: ['You can crush it, sit on it, melt it. In the morning it is folded properly again.', 'Whatever is bent creases back into planes.'],
+  Rez: ['A shout, set hard.', 'Ripples run down it and stay.'],
+  Fol: ['A map of a large place, folded until the ends met.', 'It pleats itself, to save going the long way.'],
+  Rev: ['Everything about it is right except which side it is on.', 'Its left half is its right half in other colours.'],
+  May: ['It is probably here.', 'It is scattered about, and settles down when watched.'],
+  Nig: ['A flame of pure dark, and under it a bright shadow.', 'It goes black, and lights the ground from below.'],
+  Noe: ['Glass that has been thinking, by the creases.', 'Bright thoughts run through it in a maze.'],
+  Mot: ['A cloud that is halfway through becoming a box, or the other way round.', 'Small bright grains stand about it in ranks.'],
+  Tor: ['Fire tied in a knot, so that it cannot get out.', 'It winds itself up like a spring.'],
+  Mon: ['All its lines go out, and none come home.', 'Every hair on it is combed one way.'],
+  Thr: ['Two mouths and one very thin throat.', 'What goes in at one joint comes out at another.'],
+  Twi: ['Two pieces of one thing. Turn this one, and that one has turned.', 'It bears in pairs, and both halves of a pair are the same to a hair.'],
+  Soo: ['The wake is in front. By the time you see it, it has been.', 'It throws rings ahead of its tips, and blooms before the bud.'],
+  Uni: ['So cold that all of it is doing the same thing.', 'It is all one colour and one movement.'],
+  Sta: ['A crack left over from the start, straight as a rule and thinner than thin.', 'Bright lines go through it from side to side, dead straight.'],
+  Trs: ['Three kinds that will not be parted. Pull, and there are six.', 'It fruits in threes: a red, a green and a blue.'],
+  Loo: ['It grows out of its own mouth. Nobody planted it.', 'It is its own seed.'],
+  Fir: ['What there was before there were things.', 'It grows a little of everything.'],
   Fi: ['The first breath anything ever took. It has not been let out.', 'Seeds that have waited a thousand years wake up.'],
 }
-const WHERE = ['In almost any ground', 'Where the ground is young', 'Under bright skies', 'Deep, and rarely alone', 'Where nobody has been for a long time', 'Once, so far']
-const HOME = { ember: ['lava', 'near young hot stars'], spark: ['gas', 'under storms that do not end'], lumen: ['desert', 'round white and blue stars'], auric: ['desert', 'in old river beds under yellow stars'], ferric: ['rock', 'in iron-rich ground'], blood: ['jungle', 'where the iron is wet'], memory: ['earth', 'where something has lived for very long'], glim: ['rock', 'in carbon worlds and cooled lava'], song: ['desert', 'in thin air over hollow ground'], tide: ['ocean', 'on worlds with large moons'], frost: ['ice', 'far from any star'], knot: ['rock', 'where two worlds have hit each other'], grav: ['rock', 'on heavy worlds'], noctal: ['rock', 'round red dwarfs, on the side that never turns'], void: ['ice', 'where there used to be a star'], veil: ['gas', 'high in cold, thick air'] }
+const WHERE = ['In almost any ground', 'Where the ground is young', 'Under bright skies', 'Deep, and rarely alone', 'Where nobody has been for a long time', 'Once, so far', 'Not quite here', 'Nobody has said']
+const HOME = { ember: ['lava', 'near young hot stars'], spark: ['gas', 'under storms that do not end'], lumen: ['desert', 'round white and blue stars'], auric: ['desert', 'in old river beds under yellow stars'], ferric: ['rock', 'in iron-rich ground'], blood: ['jungle', 'where the iron is wet'], memory: ['earth', 'where something has lived for very long'], glim: ['rock', 'in carbon worlds and cooled lava'], song: ['desert', 'in thin air over hollow ground'], tide: ['ocean', 'on worlds with large moons'], frost: ['ice', 'far from any star'], knot: ['rock', 'where two worlds have hit each other'], grav: ['rock', 'on heavy worlds'], noctal: ['rock', 'round red dwarfs, on the side that never turns'], void: ['ice', 'where there used to be a star'], veil: ['gas', 'high in cold, thick air'], exotic: ['rock', 'where it was least expected'] }
 /** loreOf(element) -> { say, does, found, kind }: its character, what it does to a plant, where it is found, and what its column is like. */
-export function loreOf(q) { const e = elementOf(q); if (!e) return null; const [say, does] = WORDS[e.symbol]; return { say, does, found: `${WHERE[e.row - 1]}, ${HOME[e.column][1]}.`, kind: COLUMNS[e.col - 1].say } }
+export function loreOf(q) { const e = elementOf(q); if (!e) return null; const [say, does] = WORDS[e.symbol]; return { say, does, found: `${WHERE[e.row - 1]}, ${HOME[e.column][1]}.`, kind: columnOf(e).say, ...(e.rule ? { rule: e.rule } : {}) } }
 /** The world surface each column is commonest on. */
 export const homeOf = q => HOME[elementOf(q)?.column ?? q]?.[0]
 /** Elements without words: none, or a test fails. */
-export const wordless = () => ELEMENTS.filter(e => !WORDS[e.symbol]).map(e => e.symbol)
+export const wordless = () => [...ELEMENTS, ...EXOTICS].filter(e => !WORDS[e.symbol]).map(e => e.symbol)
