@@ -108,7 +108,7 @@ export function youngOf(d) {
     for (const v of L) local[v] = 1e18; for (const v of base) { local[v] = 0; heap.push(0, v) }
     while (heap.n) { const v = heap.pop(); if (D[v] >= 0) continue; const l = local[v]; D[v] = d0 + l; far = max(far, l); for (let e = start[v]; e < start[v + 1]; e++) { const w = near[e]; if (D[w] >= 0) continue; const m = l + away(v, w); if (m < local[w]) { local[w] = m; heap.push(m, w) } } }
     // Rings: equal steps along it, each ring one connected patch.
-    const levels = clamp(Math.round(far / (size * (q.up || q.ground ? 0.026 : 0.032))), 1, 48), leafy = part[q.first] && far > size * 0.03, K = L.length < 9 || rigid ? 1 : max(levels, leafy ? 4 : 1), step = max(1e-9, far / K * 1.00001), lv = v => floor(local[v] / step); q.from = bones.length; q.step = step; q.far = far
+    const levels = clamp(Math.round(far / (size * 0.032)), 1, 44), leafy = part[q.first] && far > size * 0.03, K = L.length < 9 || rigid ? 1 : max(levels, leafy ? 4 : 1), step = max(1e-9, far / K * 1.00001), lv = v => floor(local[v] / step); q.from = bones.length; q.step = step; q.far = far
     for (const v of L) boss[v] = v; for (const v of L) for (let e = start[v]; e < start[v + 1]; e++) { const w = near[e]; if (w > v && lv(w) === lv(v)) { const a = find(v), b = find(w); if (a !== b) boss[b] = a } }
     if (q.ground && q.up) { let a = -1; for (const v of L) if (!lv(v)) { if (a < 0) a = find(v); else boss[find(v)] = a } } // a foot with toes is one ring
     const mid = q.ground && on < 0 ? base.reduce((s, v) => { const p = pt(v); return [s[0] + p[0] / base.length, s[1] + p[1] / base.length, s[2] + p[2] / base.length] }, [0, 0, 0]) : on >= 0 ? pt(on) : pt(own)
