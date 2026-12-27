@@ -21,7 +21,7 @@ Everybody has a way to make more of itself; not everybody has a fruit. 393 famil
 | cuttings | 18 |
 
 Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outside 35.
-92 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
+85 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
 
 ## To look at again
 
@@ -94,7 +94,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | kingrandidiersbaobab | Grandidier’s Baobab (Adansonia grandidieri) | Fruit (pearpod) | drupe | one | half | tag baobabs-bottle-trees |
 | kinkapok | Kapok (Ceiba pentandra) | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
 | kinmoretonbayfig | Moreton Bay Fig (Ficus macrophylla) | Fruit (fig) | comb | few | across | tag banyans-figs |
-| kincherrybloom | Cherry Bloom (Prunus serrulata) | Fruit (drupe) | drupe | one | half | hand, on the plant |
+| kincherrybloom | Cherry Bloom (Prunus serrulata) | Fruit (drupe) | drupe | one | half | hand |
 | kinchileanfirebush | Chilean Firebush (Embothrium coccineum) | Pod (pod) | planets | few | half | tag flowering-trees |
 | kinhimalayanrhododendron | Himalayan Rhododendron (Rhododendron arboreum) | Pod (pod) | peas | few | half | tag flowering-trees |
 | kinsouthernmagnolia | Southern Magnolia (Magnolia grandiflora) | Pod (pod) | planets | few | half | tag flowering-trees |
@@ -192,7 +192,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | spanbridge | living root bridges and strangler archways | Fruit (drupe) | drupe | one | half | tag ginkgos-ancient-trees |
 | sacling | milkweed and bladder campion | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
 | emberbush | heathers and berry shrubs | Berry (berry) | roe | many | across | tag berry-heath-shrubs |
-| puffbush | mimosa, smoke bush and bottlebrush | Spore case (spores) | gleba |  | half | hand, on the plant |
+| puffbush | mimosa, smoke bush and bottlebrush | Spore case (spores) | gleba |  | half | hand |
 | thornknot | brambles and crown of thorns | Berry (berry) | roe | many | across | tag thorny-brambles |
 | fanleaf | gunnera, hostas and caladiums | Berry (berry) | roe | many | across | tag broadleaf-foliage-bushes |
 | starpod | star anise and chloranthus | Seed pod (capsule) | chambers | many | across | hand, on the plant |
@@ -227,7 +227,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | kinpohutukawa | Pōhutukawa (Metrosideros excelsa) | Seed pod (capsule) | chambers | many | across | tag eucalypts-gums |
 | kinsnowgum | Snow Gum (Eucalyptus pauciflora) | Seed pod (capsule) | comb | few | across | tag eucalypts-gums |
 | kinappletree | Apple Tree (Malus domestica) | Fruit (pome) | pips | few | across | hand, on the plant |
-| kinsweetorange | Sweet Orange (Citrus × sinensis) | Fruit (citrus) | prism | none: by shoots from its foot | across | hand, on the plant |
+| kinsweetorange | Sweet Orange (Citrus × sinensis) | Fruit (citrus) | prism | none: by shoots from its foot | across | hand |
 | kinatlascedar | Atlas Cedar (Cedrus atlantica) | Cone (cone) | scales | many | half | tag cedars |
 | kinitaliancypress | Italian Cypress (Cupressus sempervirens) | Cone (cone) | scales | many | half | tag cypresses-redwoods |
 | kinmontereycypress | Monterey Cypress (Hesperocyparis macrocarpa) | Cone (cone) | scales | many | half | tag cypresses-redwoods |
@@ -314,7 +314,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | vegcauliflower | cauliflower | Vegetable (cabbage) | labyrinth | none: it splits underground | across | hand, on the plant |
 | vegasparagus | asparagus | Vegetable (stalk) | rings | none: it splits underground | across | hand, on the plant |
 | vegleek | leek | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
-| vegcelery | celery | Vegetable (stalk) | comb | none: it splits underground | across | hand, on the plant |
+| vegcelery | celery | Vegetable (stalk) | comb | none: it splits underground | across | hand |
 | vegtomato | tomato | Vegetable (berry) | locules | many | across | hand, on the plant |
 | vegpeapod | peapod | Vegetable (pod) | peas | few | half | hand, on the plant |
 | vegcorn | corn | Vegetable (cob) | cob | many | across | hand, on the plant |
@@ -340,8 +340,8 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | fruitwatermelon | watermelon and sweet melon | Fruit (melon) | locules | many | across | hand, on the plant |
 | nutpeanut | peanut and groundnut | Pod (pod) | peas | few | half | hand, on the plant |
 | vegbrussels | Brussels sprouts | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
-| vegrhubarb | rhubarb | Vegetable (stalk) | comb | none: it splits underground | across | hand, on the plant |
-| vegokra | okra | Vegetable (horn) | chambers | many | across | hand, on the plant |
+| vegrhubarb | rhubarb | Vegetable (stalk) | comb | none: it splits underground | across | hand |
+| vegokra | okra | Vegetable (horn) | chambers | many | across | hand |
 | vegfennel | fennel bulb | Vegetable (bulb) | layers | none: it splits underground | half | hand, on the plant |
 | vegsoybean | soybean and edamame | Vegetable (pod) | peas | few | half | hand, on the plant |
 | herblavender | lavender | Seed head (head) | chambers | many | across | hand |
@@ -352,7 +352,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | dandelionclock | dandelion clock and parachute seeds | Seed head (head) | rays | outside | half | tag pompoms |
 | gourdstar | turban squash and fluted gourds | Fruit (star) | locules | many | across | hand, on the plant |
 | ribbedmelon | cantaloupe and horned kiwano melon | Fruit (melon) | locules | many | across | hand, on the plant |
-| furangora | alpine vegetable sheep dressed in long angora silk | Berry (berry) | roe | many | across | hand, on the plant |
+| furangora | alpine vegetable sheep dressed in long angora silk | Berry (berry) | roe | many | across | hand |
 | furmohair | vegetable sheep cushion of tight spiralling mohair curls | Berry (berry) | roe | many | across | tag cushion-scrub |
 | furpompom | cottongrass and allium pompom bush of plush velvet puffs | Seed head (head) | rays | outside | half | tag pompoms |
 | furfoxbrush | foxtail grass and pampas plume shaped like a bushy fox tail | Grain (grain) | grains | one | half | tag plume-saw-grasses |
