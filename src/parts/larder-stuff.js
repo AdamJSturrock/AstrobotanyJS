@@ -16,7 +16,7 @@
 import { clamp, mix, smooth, TAU } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { Paint, Soup } from '../core/cut.js'
-import { ball, cord, crystal } from './larder-things.js'
+import { ball, cord, crystal, fang } from './larder-things.js'
 
 const { abs, sin, cos, min, max, floor, round, PI, hypot } = Math, frac = x => x - floor(x), bell = x => Math.exp(-x * x)
 export const RINDS = {
@@ -25,9 +25,9 @@ export const RINDS = {
   /** Peach down: a short dense nap, pale at its tips, no shine at all. */
   velvet: { keep: 0.5, fuzz: { n: 21000, h: 0.075, w: 0.014, rows: 1, lie: 0.55 }, paint(F, q, o) { o.set(F.T.skinA, 0.9, 0).to(F.T.skinB, 0.5) } },
   /** Long silk, combed down from the crown. */
-  fur: { keep: 0.35, fuzz: { n: 5200, h: 0.34, w: 0.017, rows: 4, lie: 1.05 }, paint(F, q, o) { o.gloss = 0.1; o.soft = 0.6; o.to(F.T.skinA, 0.7) } },
-  /** Spines in rosettes, each on its own pale cushion. */
-  spines: { keep: 0.5, relief: [{ kind: 'warts', f: 3.8, h: 0.045 }], bits: [{ kind: 'thorn', n: 190, h: 0.3, w: 0.075, curl: 0.12, lit: 0.5 }], paint(F, q, o, k) { o.to(F.T.accent, 0.55 * smooth(0.5, 1, k)); o.gloss = 0.5 } },
+  fur: { keep: 0.35, fuzz: { n: 5200, h: 0.34, w: 0.017, rows: 4, lie: 1.05 }, paint(F, q, o) { o.set(F.T.skinA, 0.6, 0.1).to(F.T.skinB, 0.25) } },
+  /** Spines in rosettes along sharp ribs: one long and hooked, a ring of short ones, a tuft of pale wool under them. */
+  spines: { keep: 0.25, relief: [{ kind: 'ribs', n: 12, h: 0.11, sharp: 0.9 }], bits: [{ kind: 'rosette', n: 210, h: 0.4, star: 12, place: 0, top: 0.93 }], paint(F, q, o, k) { const { T } = F, n = noise(q.x * 9 / F.U, q.y * 9 / F.U, q.z * 9 / F.U); o.set(T.blend(T.skinA, T.skinB, 0.25 + 0.75 * k), 0.4, 0.35).light(0.85 + 0.45 * n).to(T.skinC, 0.6 * smooth(0.72, 1, k)).glow(T.glow, 0.2 * smooth(0.05, 0, k)); o.ao = mix(0.4, 1, k); o.pearl = 0 } },
   /** Blown glass. */
   glass: { keep: 0.55, clear: true, paint(F, q, o) { const e = o.ao; o.to(F.T.glow, 0.35).to(F.T.pale, 0.2); o.soft = 0.97; o.gloss = 1; o.pearl = 0.3; o.ao = 1; o.ga = 0.05 + 0.25 * (1 - e) } },
   /** Old hide, cracked down to the flesh. */
@@ -85,6 +85,7 @@ export const RIND_NAMES = Object.keys(RINDS), PULP_NAMES = Object.keys(PULPS)
 /** Single things on the skin that only a rind needs. h: size in units. */
 export const RIND_BITS = {
   bubble(D, h, r) { const { m, T } = D, s = h * r.range(0.35, 1.25); m.skin(0.6, 0.9).ink(T.glow2).glow(T.glow2, 0.6 * D.lit); ball(m, [0, s * 0.25, 0], s * 0.22, { nu: 6, nv: 4 }); m.ink(T.blend(T.glow, T.pale, 0.4)).skin(0.85, 1, 0.45).glow(T.glow, 0.08); ball(m, [0, s * 0.35, 0], s, { nu: D.k(11, 6), nv: D.k(8, 4), glass: true }) },
+  rosette(D, h, r) { const { m, T } = D, s = h * r.range(0.75, 1.15), paint = t => m.ink(T.blend(T.night, T.accent, smooth(0.05, 0.75, t)), 0.6 + 0.4 * t).skin(0.4, 0.8, 0.1).glow(T.glow2, 0.55 * smooth(0.72, 1, t) * D.lit); m.ink(T.pith).skin(0.9, 0.05).glow(); ball(m, [0, 0, 0], s * 0.13, { nu: D.k(7, 5), nv: 4, tall: 0.6 }); fang(m, s * 0.055, s, { sides: 5, rows: D.k(5, 3), curl: r.range(-0.35, 0.35), paint }); const n = 5, a0 = r.range(0, 6); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, f = { ...m.f }, W = v => [0, 1, 2].map(e => f.x[e] * v[0] + f.y[e] * v[1] + f.z[e] * v[2]), d = r.range(0.25, 0.6), l = hypot(1, d); m.f = { o: f.o, y: W([cos(a) / l, d / l, sin(a) / l]), x: W([-cos(a) * d / l, 1 / l, -sin(a) * d / l]), z: W([sin(a), 0, -cos(a)]) }; fang(m, s * 0.032, s * r.range(0.32, 0.55), { sides: 4, rows: 3, curl: 0.3, paint }); m.f = f } },
   barnacle(D, h, r) { const { m, T } = D, s = h * r.range(0.6, 1.3), n = D.k(10, 6), c = [0.74, 0.7, 0.62]; cord(m, [[0, -0.2 * s, 0], [0, 0.4 * s, 0], [0, 0.85 * s, 0]], t => s * (1 - 0.55 * t), { sides: n, round: false, bump: (t, a) => 1 + 0.14 * cos(a * 5), paint: (t, a) => m.ink(T.blend(T.dust, c, 0.3 + 0.7 * t), 0.6 + 0.4 * t).skin(0.1, 0.15).glow() }); m.ink(T.night).glow(T.glow2, 0.75 * D.lit).skin(0.4, 0.8); ball(m, [0, 0.8 * s, 0], s * 0.36, { nu: n, nv: 5, tall: 0.45 }) },
   grain(D, h, r) { const { m, T } = D, s = h * r.range(0.5, 1.3), a = r.range(0, 6); crystal(m, s * 0.42, s, { spinBy: a, sides: 5, lean: [r.range(-0.5, 0.5), r.range(-0.5, 0.5)], paint: (t, f) => m.ink(T.blend([0.62, 0.58, 0.5], T.glow, 0.25 + 0.4 * abs(sin(f * 2 + a)))).skin(0.4, 0.9, 0.2).glow(T.glow, 0.2 * (1 - t) * D.lit) }) },
   /** A tuft of crystals out of one root, the tallest in the middle. */
