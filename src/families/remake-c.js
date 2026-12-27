@@ -3,6 +3,7 @@
 import { remake } from './editions.js'
 import * as A from '../parts/remake-c-1.js'
 import * as B from '../parts/remake-c-2.js'
+import * as D from '../parts/remake-c-3.js'
 
 /** Dials that would paint over, or hang things on, what is drawn here; and a quiet body unless a plant says otherwise. */
 const calm = { breath: [0, 0.15], beat: [0, 0], throb: [0, 0], restless: [0.4, 1], shy: [0, 0.6], wave: [0, 0.2], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], thorns: [0, 0], fruit: [0, 0], plating: [0, 0], iridescence: [0, 0] }
@@ -35,4 +36,19 @@ again('sfanchorpod', {
 })
 again('bivalveflora', {
   poster: 1, build: B.bivalveflora, genes: { clams: [1, 5, 3, 'Clams', 'shape'], flutes: [4, 8, 6, 'Flutes', 'shape'], gape: [0.75, 1.5, 1.1, 'Gape', 'shape'], fan: [0.75, 1.12, 1, 'Broad fan', 'shape'], deep: [0.75, 1.35, 1, 'Depth', 'shape'], stem_: [0.22, 0.48, 0.34, 'Stem', 'shape'], pearl: [0.8, 1.25, 1, 'Pearl', 'tips'], breath: [0.05, 0.25], ring: [0.2, 0.6], run: [0.2, 0.5], spark: [0.2, 0.5], wave: [0.3, 0.7], restless: [0.5, 1.1] },
+})
+again('rosette', {
+  poster: 1, build: D.rosette, height: [0.6, 2], genes: { habit: [0, 2.99, 0, 'Giant with mast, mound, tree', 'shape'], many: [0.85, 1.2, 1, 'Leaves', 'cover'], fat: [0.75, 1.35, 1, 'Fat leaves', 'cover'], open: [0.1, 1, 0.55, 'Open', 'shape'], cupped: [0.2, 1.4, 0.8, 'Cupped', 'shape'], teeth: [0, 1.4, 0.7, 'Teeth', 'cover'], tiers_: [9, 18, 13, 'Tiers of flowers', 'tips'], crowned: [0.25, 0.6, 0.42, 'Share in flower', 'tips'], arms_: [0.6, 1.4, 1, 'Reach of the flowers', 'tips'], boughs: [3, 5, 4, 'Boughs', 'shape'], run: [0.3, 0.6], signal: [0.2, 0.5], train: [2, 5], spark: [0.1, 0.4], restless: [0.3, 0.8] },
+})
+again('surbelltower', {
+  poster: 1, build: D.surbelltower, genes: { bells: [13, 27, 20, 'Bells', 'tips'], octave: [0, 1, 0.6, 'Notes in a turn', 'shape'], big: [0.85, 1.3, 1, 'Great bell', 'tips'], taper: [0, 1, 0.5, 'How soon they shrink', 'shape'], reach_: [0.75, 1.35, 1, 'Reach', 'shape'], wound: [0.6, 1.5, 1, 'Winding', 'shape'], stout: [0.8, 1.3, 1, 'Stoutness', 'shape'], run: [0.4, 0.8], signal: [0.3, 0.7], train: [2, 4], spark: [0.1, 0.4], restless: [0.9, 1.5] },
+})
+again('sfslimevat', {
+  poster: 1, build: D.sfslimevat, genes: { legs: [5, 9, 7, 'Roots', 'shape'], wide: [0.8, 1.22, 1, 'Wide bag', 'shape'], tall: [0.75, 1.3, 1, 'Tall bag', 'shape'], stride: [0.95, 1.5, 1.2, 'Stride', 'shape'], stout: [0.75, 1.3, 1, 'Stout roots', 'shape'], full: [-0.1, 0.62, 0.35, 'How full', 'shape'], mouth: [0.5, 1.5, 1, 'Mouth', 'shape'], caught: [3, 9, 6, 'Things caught', 'tips'], drips: [4, 11, 7, 'Drips', 'tips'], breath: [0.1, 0.35], run: [0.2, 0.5], spark: [0.1, 0.4], signal: [0.2, 0.5], restless: [0.5, 1.1] },
+})
+again('sfnectarchalice', {
+  poster: 1, build: D.sfnectarchalice, genes: { cups: [1, 4, 2, 'Cups', 'shape'], flutes: [5, 9, 7, 'Flutes', 'shape'], fluted: [0.6, 1.5, 1, 'Depth of the flutes', 'shape'], wide: [0.75, 1.25, 1, 'Wide cups', 'shape'], look: [0.6, 1.15, 0.85, 'Bowed to the light', 'shape'], hood: [0.6, 1.3, 1, 'Hood', 'shape'], leaves: [7, 13, 10, 'Leaves', 'cover'], dew: [0.7, 1.2, 1, 'Dew', 'tips'], run: [0.4, 0.8], signal: [-0.6, -0.25], train: [1.5, 3], spark: [0.1, 0.4], restless: [0.4, 1] },
+})
+again('splashbloom', {
+  poster: 1, build: D.splashbloom, genes: { ribbons: [4, 8, 6, 'Ribbons', 'shape'], turn: [0.3, 2.3, 1.2, 'Turn', 'shape'], flare_: [0.14, 0.36, 0.24, 'Flare', 'shape'], broad: [0.7, 1.4, 1, 'Broad ribbons', 'shape'], roll_: [0, 1.3, 0.6, 'Twist', 'shape'], over: [0.3, 1.4, 0.8, 'Tips falling over', 'shape'], jet: [0, 0.8, 0.5, 'Jet', 'shape'], pool: [0.8, 1.25, 1, 'Pool', 'shape'], breath: [0, 0.1], run: [0.4, 0.8], signal: [0.3, 0.7], train: [1, 2.5], spark: [0.1, 0.3], restless: [0.6, 1.2] },
 })
