@@ -296,7 +296,7 @@ export function readDescription(text) {
     if (lx && lx[1] > 1) { add(wet(LEX.get(lx[0]), said(i, lx[1]))); i += lx[1] - 1; continue }
     const isIdle = IDLE.has(t) && !lx
     const pairN = two && !isIdle && !IDLE.has(w[i + 1]) && twoWord(two)
-    if (pairN) { noun({ said: said(i, 2), words: two, both: true }); i++; continue }
+    if (pairN) { if (lx && lx[0] === t && LEX.get(t) !== 'fleshy') add(wet(LEX.get(t), t)); noun({ said: said(i, 2), words: two, both: true }); i++; continue }
     if (lx && !(t === 'full' && w[i + 1] === 'of')) { add(wet(LEX.get(t), said(i, 1))); continue }
     if (t === 'full') continue
     if (isIdle || num !== null) continue
@@ -313,7 +313,7 @@ export function readDescription(text) {
     if (fix && fix !== t) { w[i] = fix; i--; mended.push([t, fix]); continue }
     unknown.push(t)
   }
-  function twoWord([a, b]) { return !LEX.has(a) && !Object.hasOwn(COLOURS, a) && INDEX.pairs.has(a + ' ' + b) }
+  function twoWord([a, b]) { return !Object.hasOwn(COLOURS, a) && INDEX.pairs.has(a + ' ' + b) }
   function noun(e) {
     const strong = e.words.every(x => (INDEX.seen.get(x)?.best ?? 0) >= 0.6)
     const h = { ...e, noun: true, k, deny: no, but, link, strong, as: no ? 'kept out' : strong ? 'a kind of plant' : 'found in what the families say about themselves' }
