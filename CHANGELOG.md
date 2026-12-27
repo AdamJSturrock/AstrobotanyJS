@@ -9,7 +9,7 @@ The first release.
 ### What it has
 
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 60 plainest plants drawn again. `edition: 2` grows the new one; without it nothing changes.
+- **Second editions**: the 60 plainest plants drawn again. These 60 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Shells in many shapes**: 6 to 8 ways to grow for each of the 25 kinds. Three kinds (Angelwings, Knotshells, Pagodashells) were redrawn.
 - **Element and leaf panels in the Studio**: put any element into a plant and take it out again, or dress it in any of the 300 leaves.
 - **Whole worlds**: one number makes a planet you can walk, with terrain, water, sky, weather and an ecosystem. Try `/world/`.
