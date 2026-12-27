@@ -74,7 +74,7 @@ export const metal = (s, tier = s.tier) => { const [c, a, b, d] = METAL[tier]; s
  * (none on a common seed, five on a mythic one), twice round so one row always faces you.
  */
 export function collar(s, { o = [0, 1, 0], y = [0, 1, 0], r = 0.3, thick = r * 0.2, stones = 0.1 }) {
-  const { m, ctx } = s, f = frame(o, y, [0, 0, 1]), at = (a, q, h) => add(add(o, mul(f.y, h)), add(mul(f.x, Math.sin(a) * q), mul(f.z, Math.cos(a) * q))), n = s.k(30, 5), k = s.sides(8)
+  const { m, ctx } = s, f = frame(o, y, [0, 0, 1]), at = (a, q, h) => add(add(o, mul(f.y, h)), add(mul(f.x, Math.sin(a) * q), mul(f.z, Math.cos(a) * q))), n = s.k(r > 0.6 ? 72 : 30, 5), k = s.sides(8)
   metal(s); const rope = s.tier >= 2 ? 0.16 : 0.05
   surface(m, n, k, (u, v) => { const a = u * TAU, b = -v * TAU, t = thick * (1 + rope * Math.cos(a * 12 + b * 2)); return at(a, r + Math.cos(b) * t, Math.sin(b) * t) }, { loop: true })
   if (s.lite) { if (s.tier) { m.ink(TIER_LIGHT[s.tier]).skin(0.5, 1, 0.2).glow(TIER_LIGHT[s.tier], 1); for (const q of [0, Math.PI]) { const p = at(q, r + thick * 0.7, 0); turned(m, p, sub(p, o), stones * 1.3, [[0.9, 0], [0, 1]], { sides: 3 }) } } return }
