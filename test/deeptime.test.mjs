@@ -54,5 +54,5 @@ test('sawn through, nothing is left in the air; crossed with others they still g
 })
 
 test('words find them', () => {
-  for (const [text, id] of [['a stegosaurus-age cycadeoidea', 'dtcycadeoidea'], ['lepidodendron', 'dtlepidodendron'], ['prototaxites', 'dtprototaxites'], ['amber tree with sleeping seeds', 'dtamberwood']]) assert.ok(find(text, { count: 6 }).matches.some(m => m.family === id), text)
+  for (const [text, id] of [['a stegosaurus-age cycadeoidea', 'dtcycadeoidea'], ['lepidodendron', 'dtlepidodendron'], ['prototaxites', 'dtprototaxites'], ['an antler', 'boantler'], ['a backbone vine', 'bovertevine']]) assert.ok(find(text, { count: 6 }).matches.some(m => m.family === id), text)
 })
