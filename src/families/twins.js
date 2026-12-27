@@ -92,7 +92,7 @@ twin({
 })
 twin({
   id: 'twinvault', poster: 103, name: 'Vaultruffles', habitat: 'rot', echo: 'truffles',
-  about: 'A black, warty boulder that has had enough of being underground. It hauls itself up on its roots and opens like a geode: marbled flesh, veins of light, and a hoard of gems in the hollow.',
+  about: 'A black, warty boulder that has had enough of being underground. It hauls itself up on its roots and opens like a geode: marbled flesh, cords of light, and a hoard of gems in the hollow.',
   height: [0.2, 0.9], nouns: ['vault', 'truffle', 'hoard', 'geode', 'purse', 'strongbox'],
   genes: { arms: [1, 4], gape: [0.75, 1.15, 1, 'How far it opens', 'shape'], tipSize: [0.8, 1.4], spark: [0.3, 1], run: [0, 0.5], shy: [0.2, 0.8], restless: [0, 0.1] },
   build: buildVault,
@@ -106,8 +106,8 @@ twin({
 })
 twin({
   id: 'twinpads', poster: 101, name: 'Palmpads', habitat: 'dryland', echo: 'prickly pears and paddle cacti',
-  about: 'Paddle upon paddle, spined at every crossing. The young pads are clear enough to see into: the flesh is leaded into panes like a church window, and each pane keeps some of the day for the night.',
-  height: [0.5, 2.4], nouns: ['pad', 'paddle', 'pane', 'opuntia', 'chapel', 'palm'],
+  about: 'Paddle upon paddle, spined at every crossing. The skins are clear enough to see into, and in every pad stands a small tree of light, forked out to the edge, that keeps some of the day for the night.',
+  height: [0.5, 2.4], nouns: ['pad', 'paddle', 'lantern', 'opuntia', 'chapel', 'palm'],
   genes: { arms: [5, 10], spread: [0, 1], tipSize: [0.8, 1.3], bristle: [0.2, 0.7], spark: [0.2, 0.7], run: [0.2, 0.6], shy: [0, 0.4], restless: [0, 0.1] },
   build: buildPads,
 })
