@@ -1,6 +1,7 @@
 // Beyond three dimensions: the mathematics against known numbers, the switch that turns any plant, and the families.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { FAMILIES, grow, pose, resolve } from '../src/index.js'
 import * as D from '../src/dim/index.js'
 import { field, warpAt, turnAt } from '../src/dim/warp.js'
@@ -97,4 +98,39 @@ test('the families: late, written up, whole at every moment, on the ground, alik
     for (const turn of [0.7, 1.5, 2.6, 4]) { const e = D.still4(d, { turn, view: 'turn' }); if (e.min[1] < -d.height * 0.2) bad.push(`${f.id} sinks to ${(e.min[1] / d.height).toFixed(2)} at ${turn}`); if (Math.max(...e.max, ...e.min.map(v => -v)) > d.box * 2.2) bad.push(`${f.id} grows to ${(Math.max(...e.max, ...e.min.map(v => -v)) / d.box).toFixed(2)} at ${turn}`) }
   }
   assert.deepEqual(bad, [])
+})
+
+const three = await import('three/webgpu'), pinned = three.REVISION === '187'
+test('three.js: only a switched-on plant carries the attributes and the shader; the switch goes on, moves and comes off', { skip: !pinned && 'three is not the pinned version' }, async () => {
+  globalThis.document ??= { createElementNS: () => ({ style: {}, addEventListener() {}, getContext: () => null }), createElement: () => ({ style: {}, getContext: () => null }) }; globalThis.self ??= globalThis
+  const { createPlant, setFourth, plantMaterials } = await import('../src/three/index.js')
+  const build = mesh => { const r = new three.WebGPURenderer({ canvas: document.createElementNS() }), scene = new three.Scene(), camera = new three.PerspectiveCamera(); Object.assign(r, { hasFeature: () => false, _initialized: true, _bindings: { getSharedBindGroup: g => g } }); r.backend.device = { features: new Set(), limits: {} }; scene.add(new three.DirectionalLight(0xffffff, 3))
+    return mesh.material.map(material => { const b = new three.WGSLNodeBuilder(mesh, r); Object.assign(b, { scene, camera, material }); b.context.material = material; b.lightsNode = r.lighting.getNode(scene, camera); b.lightsNode.setLights(scene.children.filter(o => o.isLight)); b.build(); return b.vertexShader + b.fragmentShader }) }
+  const p = createPlant({ family: 'oak', seed: 3 }, { detail: 0.1 }); assert.equal(p.geometry.attributes.limb4, undefined); assert.equal(p.userData.plant.fourth, undefined); assert.equal(p.material, plantMaterials()); assert.ok(build(p).every(s => !s.includes('limb4')))
+  assert.equal(setFourth(p, { turn: 1 }), true); assert.ok(p.geometry.attributes.limb4); const out = build(p); assert.ok(out.every(s => s.includes('limb4') && s.includes('lean4'))); assert.ok(out.every(s => (s.match(/@location\( \d+ \) \w+ : /g) ?? []).length < 60))
+  for (const s of out) { const v = s.slice(0, s.indexOf('fn main')), outs = [...new Set([...v.matchAll(/@location\( ?(\d+) ?\)[^;,]*? (v\w+|nodeVarying\d+) :/g)].map(m => m[2]))]; assert.ok(outs.length <= 16, `${outs.length} outputs`) }
+  const wide = p.geometry.boundingSphere.radius; assert.equal(setFourth(p, { slice: 0.3 }), true); assert.ok(build(p).every(s => s.includes('discard'))); assert.equal(p.userData.plant.fourth.o.view, 'slice')
+  for (const turn of [0.8, 2, 4]) { const e = D.still4(grow({ family: 'oak', seed: 3 }, { detail: 0.1 }), { amount: 0.6, turn }), c = p.geometry.boundingSphere.center; let far = 0; for (let i = 0; i < e.count; i++) far = Math.max(far, Math.hypot(e.position[i * 3] - c.x, e.position[i * 3 + 1] - c.y, e.position[i * 3 + 2] - c.z)); assert.ok(far <= wide, `outside its bounds at ${turn}: ${far.toFixed(2)} of ${wide.toFixed(2)}`) }
+  assert.equal(setFourth(p, null), true); assert.equal(p.material, plantMaterials()); assert.equal(p.userData.plant.fourth, undefined)
+  const q = createPlant({ family: 'dmtwin', seed: 18 }, { detail: 0.1 }); assert.ok(q.userData.plant.fourth.o.own && q.geometry.attributes.limb4)
+})
+
+test('the shader does the same sum as the CPU: its own nodes, run on numbers', () => {
+  // Stand-ins for three's nodes: numbers and short lists with the methods the shader uses.
+  const lift = v => v instanceof V ? v : new V(v), zip = (a, b, f) => { a = lift(a).v; b = lift(b).v; return new V(Array.isArray(a) || Array.isArray(b) ? Array.from({ length: Math.max(a.length ?? 0, b.length ?? 0) }, (_, i) => f(a[i] ?? a, b[i] ?? b)) : f(a, b)) }
+  class V { constructor(v) { this.v = v } get x() { return new V(this.v[0]) } get y() { return new V(this.v[1]) } get z() { return new V(this.v[2]) } get w() { return new V(this.v[3]) } get xyz() { return new V(this.v.slice(0, 3)) }
+    add(b) { return zip(this, b, (p, q) => p + q) } sub(b) { return zip(this, b, (p, q) => p - q) } mul(b) { return zip(this, b, (p, q) => p * q) } div(b) { return zip(this, b, (p, q) => p / q) } max(b) { return zip(this, b, Math.max) } min(b) { return zip(this, b, Math.min) } pow(b) { return zip(this, b, (p, q) => p ** q) } map(f) { return new V(Array.isArray(this.v) ? this.v.map(f) : f(this.v)) }
+    abs() { return this.map(Math.abs) } sqrt() { return this.map(Math.sqrt) } negate() { return this.map(x => -x) } saturate() { return this.map(x => Math.min(1, Math.max(0, x))) } clamp(a, b) { return this.map(x => Math.min(b, Math.max(a, x))) } oneMinus() { return this.map(x => 1 - x) } dot(b) { return new V(this.v.reduce((s, x, i) => s + x * b.v[i], 0)) } length() { return new V(Math.hypot(...this.v)) } normalize() { return this.div(this.length()) }
+    lessThan(b) { return new V(this.v < lift(b).v) } greaterThan(b) { return new V(this.v > lift(b).v) } select(a, b) { return lift(this.v ? a : b) } toVar() { return new V(Array.isArray(this.v) ? [...this.v] : this.v) } assign(b) { this.v = lift(b).v } mulAssign(b) { this.v = this.mul(b).v } }
+  const src = readFileSync(new URL('../src/three/fourth.js', import.meta.url), 'utf8'), names = /import \{ ([^}]*) \} from 'three\/tsl'/.exec(src)[1].split(', ')
+  let vertex = {}, facts = {}; const f1 = f => a => lift(a).map(f), T = { atan: (a, b) => new V(Math.atan2(a.v, b.v)), attribute: n => ({ get xyz() { return new V(vertex[n].slice(0, 3)) }, get w() { return new V(vertex[n][3]) } }), cos: f1(Math.cos), sin: f1(Math.sin), cross: (a, b) => new V([a.v[1] * b.v[2] - a.v[2] * b.v[1], a.v[2] * b.v[0] - a.v[0] * b.v[2], a.v[0] * b.v[1] - a.v[1] * b.v[0]]), faceDirection: new V(1), float: a => new V(lift(a).v), mix: (a, b, t) => a.add(b.sub(a).mul(t)), smoothstep: (a, b, x) => { const t = lift(x).sub(a).div(b - a).saturate(); return t.mul(t).mul(t.mul(-2).add(3)) }, vec3: (a, b, c) => new V([a, b, c].map(q => lift(q).v)),
+    uniform: d => { const u = new V(d?.isVector3 ? d.toArray() : d); u.onObjectUpdate = f => { const self = { value: { fromArray: a => { u.v = [...a] } } }, get = () => { const r = f({}, self); if (typeof r === 'number') u.v = r }; live.push(get); return u }; return u } }, live = []
+  const fourthKit = new Function(...names, 'THREE', 'turnAt', `${src.slice(src.indexOf('export function fourthKit')).replace('export ', '')}; return fourthKit`)(...names.map(n => T[n] ?? assert.fail(`the test has no ${n}`)), { Vector3: class { constructor(...a) { this.a = a; this.isVector3 = true } toArray() { return this.a } } }, turnAt)
+  for (const g of [{ family: 'oak', seed: 3, fourth: { turn: 2.1 } }, { family: 'oak', seed: 3, fourth: { turn: 0.7, slice: 0.2 } }, { family: 'dmcage', seed: 2, fourth: { turn: 1.2, speed: 0 } }, { family: 'dmswell', seed: 11, fourth: { turn: 0.5, speed: 0 } }]) {
+    const d = grow(g, { detail: 0.1 }), o = D.fourthIn(d), l = D.lift4(d, o), clock = { t: 0 }; facts = { fourth: { o, L: l.L, far: l.far, wide: l.wide }, own: d.body.s, box: d.box, vein: d.vein }; live.length = 0
+    const kit = fourthKit(o.view, clock, () => facts), q = turnAt(o, l.L, 0, d.body.s, l.far, l.wide), out = new Float32Array(8); for (const get of live) get()
+    for (let i = 0; i < d.count; i += 41) { const j = i * 3, at = (A, k = 1) => [A[j] * k, A[j + 1] * k, A[j + 2] * k], r = l.round[i]
+      vertex = { limb4: [...at(l.along, 0.5 + 0.5 * r), (l.ball?.[i] ? -1 : 1) * l.rho[i] / d.box], lean4: [...at(l.lean, 0.25), l.w[i] / d.box / 2] }
+      const p = new V(at(d.position)), n = new V(at(d.normal)), w = kit.warp(p, n, 1); warpAt(...at(d.position), ...at(d.normal), l.w[i], ...at(l.lean), ...at(l.along), l.rho[i], r, l.ball?.[i], q, out)
+      for (let k = 0; k < 3; k++) { near(p.v[k], out[k], d.box * 2e-4, `${g.family} ${i} position`); near(n.v[k], out[3 + k], 0.02, `${g.family} ${i} normal`) } near(w.v, out[6], d.box * 1e-4, `${g.family} w`) } }
 })
