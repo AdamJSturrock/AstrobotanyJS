@@ -1,6 +1,5 @@
 export { createPlant, createField, dataOf, setAge, setFourth, toGeometry } from './plant.js'
 export { forestColliders } from './colliders.js'
-export { farMaterial, plantMaterial, plantMaterials, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
 export { fineMaterials } from './material.js'
 export { addFrames, FINE, fineFacts, lookOf, surfaceNodes, surfacesReady } from './surface.js'
 export { farMaterial, plantMaterial, plantMaterials, setNight, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
