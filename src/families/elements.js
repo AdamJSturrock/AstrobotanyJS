@@ -11,6 +11,7 @@ import { sow } from '../parts/element-motifs.js'
 import { HEROES } from '../parts/element-heroes.js'
 import { SAMPLES } from '../parts/element-samples.js'
 import '../parts/element-samples2.js'
+import '../parts/element-exotics.js'
 
 const ALL = ELEMENTS.length + EXOTICS.length
 const STILL = Object.fromEntries(['breath', 'beat', 'throb', 'restless', 'wave', 'shy', 'coil', 'shut', 'sink', 'bristle', 'whole', 'veins', 'molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet', 'fruit', 'dots'].map(k => [k, [0, 0]]))
