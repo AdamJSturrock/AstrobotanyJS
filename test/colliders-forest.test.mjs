@@ -12,7 +12,7 @@ const kinds = ['oak', 'netwood', 'plumepalm', 'kinappletree'].map(family => grow
 const spots = (n, wide) => Array.from({ length: n }, () => new THREE.Matrix4().compose(new THREE.Vector3((rnd() - 0.5) * wide, rnd() * 3, (rnd() - 0.5) * wide), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.3, rnd() * 6.3, (rnd() - 0.5) * 0.3)), new THREE.Vector3(0.6 + rnd(), 0.6 + rnd(), 0.6 + rnd())))
 const flat = (c, x, z) => { const ux = c.end[0] - c.start[0], uz = c.end[2] - c.start[2], l = ux * ux + uz * uz, t = l ? Math.min(1, Math.max(0, ((x - c.start[0]) * ux + (z - c.start[2]) * uz) / l)) : 0; return Math.hypot(x - c.start[0] - ux * t, z - c.start[2] - uz * t) }
 /** Every capsule of every copy, the slow way. */
-function all(list) { const v = new THREE.Vector3(), out = []; list.forEach(({ data, matrices }, plant) => matrices.forEach((m, copy) => { const k = m.getMaxScaleOnAxis(); for (const c of capsulesOf(data)) out.push({ plant, copy, start: v.fromArray(c.start).applyMatrix4(m).toArray(), end: v.fromArray(c.end).applyMatrix4(m).toArray(), radius: c.radius * k }) })); return out.filter(c => c.radius >= 0.03) }
+function all(list) { const v = new THREE.Vector3(), out = []; list.forEach(({ data, matrices }, plant) => { const caps = capsulesOf(data); matrices.forEach((m, copy) => { const k = m.getMaxScaleOnAxis(); for (const c of caps) out.push({ plant, copy, start: v.fromArray(c.start).applyMatrix4(m).toArray(), end: v.fromArray(c.end).applyMatrix4(m).toArray(), radius: c.radius * k }) }) }); return out.filter(c => c.radius >= 0.03) }
 const names = list => list.map(c => `${c.plant}/${c.copy}`).sort() // as many entries as capsules
 
 test('the index finds what a search of every capsule finds', () => {
