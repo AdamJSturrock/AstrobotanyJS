@@ -80,6 +80,7 @@ export const COMPOUNDS = {
   fan: (n, o) => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1) - 0.5) * (o.spread ?? 2.2); return { v: 0.3, turn: a, size: 0.74 * (1 - 0.12 * abs(a)), lift: i & 1 ? 0.05 : 0 } }),
 }
 
+const keepPrint = (key, out) => { if (cache.size > 900) cache.clear(); cache.set(key, out); return out }
 /** A whole leaf as a print: stalk, blade or leaflets, trimmings. Leaf space: the stalk leaves [0, 0, 0] along +y, the leaf is 1 long. */
 export function leafPrint(spec, { level = 0, variant = 0, look = lookOf(spec.colors), age = 0, dry = 0, face = 0 } = {}) {
   const key = `${level}|${variant}|${age}|${dry}|${face}|${lookKey(look)}|${keyOf(spec)}`; let out = cache.get(key); if (out) return out
@@ -89,7 +90,7 @@ export function leafPrint(spec, { level = 0, variant = 0, look = lookOf(spec.col
     const B = single(spec, level, variant, look, state), k = 1 - stalk
     if (B.P.centre && !face) { // a shield hangs from its middle: the stalk comes up from behind and the blade looks along it
       const c = B.bend(B.P.centre[0], B.P.centre[1], 0, 0, 1, B.P.centre[0]), T = 0.75, y = [0, cos(PI / 2 - T) * -1 + 0, sin(PI / 2 - T) + 0], z = norm([0, sin(T) + 0.15, cos(T)]), Y = norm(mad([0, 1, 0], z, -z[1])), X = cross(Y, z), size = min(k * 1.25, 1), top = [0, max(stalk, 0.32), 0.06], o = [0, 1, 2].map(i => top[i] - (X[i] * c[0] + Y[i] * c[1] + z[i] * c[2]) * size)
-      out.add(B, { o, x: X, y: Y, z }, size, 0.5, 1); if (!B.P.hole) cane(out, [[0, 0, 0], [0, top[1] * 0.5, -0.02], [0, top[1] * 0.85, 0.02], mad(top, z, 0.004)], t => R * (1.5 - 0.6 * t), sides, wood(0.5)); else cane(out, [[0, 0, 0], [0, top[1] * 0.35, -0.03], mad(o, Y, B.P.low * size + 0.02 * size)], t => R * (1.4 - 0.5 * t), sides, wood(0.5))
+      out.add(B, { o, x: X, y: Y, z }, size, 0.5, 1); if (level > 2) return keepPrint(key, out); if (!B.P.hole) cane(out, [[0, 0, 0], [0, top[1] * 0.5, -0.02], [0, top[1] * 0.85, 0.02], mad(top, z, 0.004)], t => R * (1.5 - 0.6 * t), sides, wood(0.5)); else cane(out, Array.from({ length: 7 }, (_, i) => { const t = i / 6, u = 1 - t, e = mad(o, Y, B.P.low * size + 0.02 * size); return [0, 1, 2].map(k => 2 * u * t * [0, e[1] * 1.05, e[2] * 0.1][k] + t * t * e[k]) }), t => R * (1.4 - 0.5 * t), sides, wood(0.5))
     } else {
       out.add(B, { ...ORIGIN, o: [0, stalk, 0] }, k, stalk * 0.6, 1)
       const p0 = B.P.centre ? mad([0, stalk, 0], [0, 1, 0], B.P.low * k + 0.01) : [0, stalk + 0.03 * k, -0.006]
@@ -105,7 +106,7 @@ export function leafPrint(spec, { level = 0, variant = 0, look = lookOf(spec.col
     })
     if (level < 3) { const k = level ? 5 : 12; cane(out, Array.from({ length: k }, (_, i) => { const v = i / (k - 1), y = mix(-stalk / (1 - stalk || 1), reach * max(...list.map(e => e.v)), v); return at(y).p }), t => R * (1.6 - 1.15 * t) * 0.8, sides, wood(0.8)) }
   }
-  if (cache.size > 900) cache.clear(); cache.set(key, out); return out
+  return keepPrint(key, out)
 }
 
 /** The level a leaf needs at a plant's detail. */

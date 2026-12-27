@@ -48,3 +48,31 @@ export function lightUp(C, { sun = [-0.5, 0.6, 0.65], power = [3, 2.85, 2.6], sk
   for (let i = 0; i < acc.length; i++) out[i] = enc(acc[i]) * 255
   return { width: W, height: H, rgb: out }
 }
+
+const VIEWS = { front: [0.3, -0.2, 'day'], back: [Math.PI + 0.35, 0.15, 'day'], edge: [Math.PI / 2 - 0.2, 0.12, 'day'], lit: [0.25, -0.12, 'lit'], night: [0.3, -0.2, 'night'] }
+const LIGHT = { day: {}, lit: { sun: [0.3, 0.75, 0.35], power: [0.7, 0.68, 0.66], sky: [0.2, 0.22, 0.26], back: [0.5, 0.52, 0.55], through: 1.7, glow: 1 }, night: { sun: [0.5, 0.6, 0.6], power: [0.2, 0.25, 0.42], sky: [0.05, 0.065, 0.13], back: [0.008, 0.01, 0.02], glow: 1.5 } }
+/** A picture of one print: { width, height, rgb }. view: front, back, edge, lit (the sun behind it), night, or [yaw, pitch, light]. back: linear colour of the paper. */
+export function leafPicture(q, { view = 'front', size = [150, 190], back } = {}) {
+  const [yaw, pitch, L] = Array.isArray(view) ? view : VIEWS[view], c = Math.cos(yaw), s = Math.sin(yaw), C = Math.cos(pitch), S = Math.sin(pitch), R = [[c, 0, s], [s * S, C, -c * S], [-s * C, S, c * C]], lo = [1e9, 1e9], hi = [-1e9, -1e9]
+  for (let i = 0; i < q.n; i++) for (let r = 0; r < 2; r++) { const v = R[r][0] * q.pos[i * 3] + R[r][1] * q.pos[i * 3 + 1] + R[r][2] * q.pos[i * 3 + 2]; if (v < lo[r]) lo[r] = v; if (v > hi[r]) hi[r] = v }
+  const W = size[0] * 2, H = size[1] * 2, k = min(W * 0.9 / max(hi[0] - lo[0], 0.05), H * 0.92 / max(hi[1] - lo[1], 0.05)), K = canvas(W, H)
+  drawPrint(K, q, [R[0][0] * k, R[0][1] * k, R[0][2] * k, W / 2 - (lo[0] + hi[0]) / 2 * k, -R[1][0] * k, -R[1][1] * k, -R[1][2] * k, H / 2 + (lo[1] + hi[1]) / 2 * k, R[2][0] * k, R[2][1] * k, R[2][2] * k, 0])
+  const light = LIGHT[L], sun = light.sun ?? [-0.5, 0.6, 0.65]; return lightUp(K, { ...light, ...(back ? { back } : {}), sun: [sun[0], -sun[1], sun[2]] })
+}
+
+/**
+ * Baked leaves for two triangles each: bakeLeaves([{ print, id }], { size: 1024 }) -> { size, columns, rows, colour (RGBA, sRGB, alpha cut out), normal, glow (sRGB),
+ * roughness, cells: [{ id, uv: [u0, v0, u1, v1], box: [x0, y0, x1, y1] (leaf space) }] }. Colours run past the edge of each leaf, so smaller mip levels stay clean.
+ */
+export function bakeLeaves(list, { size = 1024 } = {}) {
+  const n = list.length, columns = ceil(Math.sqrt(n)), rows = ceil(n / columns), w = floor(size / columns), h = floor(size / rows), N = size * size, out = { size, columns, rows, colour: new Uint8Array(N * 4), normal: new Uint8Array(N * 4), glow: new Uint8Array(N * 4), roughness: new Uint8Array(N).fill(200), cells: [] }, byte = x => max(0, min(255, Math.round(x * 255))), srgb = x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055
+  list.forEach(({ print: q, id }, m) => {
+    const lo = [1e9, 1e9], hi = [-1e9, -1e9]; for (let i = 0; i < q.n; i++) for (let r = 0; r < 2; r++) { const v = q.pos[i * 3 + r]; if (v < lo[r]) lo[r] = v; if (v > hi[r]) hi[r] = v }
+    const C = canvas(w, h), pad = 3, kx = (w - pad * 2) / (hi[0] - lo[0] || 1), ky = (h - pad * 2) / (hi[1] - lo[1] || 1); drawPrint(C, q, [kx, 0, 0, pad - lo[0] * kx, 0, -ky, 0, h - pad + lo[1] * ky, 0, 0, w, 0])
+    const X = (m % columns) * w, Y = floor(m / columns) * h; let todo = []; const seen = new Int32Array(w * h).fill(-1); for (let i = 0; i < w * h; i++) if (C.id[i]) { seen[i] = i; todo.push(i) }
+    while (todo.length) { const next = []; for (const i of todo) { const x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && seen[j] < 0) { seen[j] = seen[i]; next.push(j) } } todo = next }
+    for (let i = 0; i < w * h; i++) { const s = max(0, seen[i]), o = (Y + floor(i / w)) * size + X + i % w, nx = C.nor[s * 3], ny = -C.nor[s * 3 + 1], nz = max(0.15, C.nor[s * 3 + 2]), l = hypot(nx, ny, nz); for (let k = 0; k < 3; k++) { out.colour[o * 4 + k] = byte(srgb(min(1, C.ink[s * 3 + k] * (0.7 + 0.3 * C.ao[s])))); out.glow[o * 4 + k] = byte(srgb(min(1, C.glow[s * 3 + k]))) } out.colour[o * 4 + 3] = C.id[i] ? 255 : 0; out.normal[o * 4] = byte(nx / l * 0.5 + 0.5); out.normal[o * 4 + 1] = byte(ny / l * 0.5 + 0.5); out.normal[o * 4 + 2] = byte(nz / l * 0.5 + 0.5); out.normal[o * 4 + 3] = out.glow[o * 4 + 3] = 255; out.roughness[o] = byte(max(0.1, 0.95 - C.skin[s * 3 + 1] * 0.75)) }
+    out.cells.push({ id, uv: [(X + pad) / size, 1 - (Y + h - pad) / size, (X + w - pad) / size, 1 - (Y + pad) / size], box: [lo[0], lo[1], hi[0], hi[1]] })
+  })
+  return out
+}

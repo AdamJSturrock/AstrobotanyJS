@@ -129,7 +129,9 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
     if (c.side) s -= c.side * dv * 0.75 * t
     if (V.kind === 'forked' && level < 2) { const a = veins[c.cell], w = (veins[c.cell + 1] ?? 1) - a, k = clamp((t - (V.fork ?? 0.42)) / (1 - (V.fork ?? 0.42)), 0.04, 1) ** 0.8, q = (s - a) / w, H = P.wrap || c.s < 0.5; const f = H ? (q < 0.5 ? q * k : mix(0.5 * k, 1, (q - 0.5) * 2)) : (q > 0.5 ? 1 - (1 - q) * k : mix(0, 1 - 0.5 * k, q * 2)); s = a + w * f }
     if (P.radial ? V.kind === 'spiral' : 0) return ((s + (V.turn ?? 0.14) * (t - 1)) % 1 + 1) % 1
-    if (V.kind === 'arc') s -= half * pitch * amp * 1.4 * b; else if (V.kind === 'river') s += half * pitch * 0.5 * sin(t * 11 + c.cell * 2.1) * b * amp; else if (V.kind === 'circuit') s += half * pitch * (t < 0.333 ? 0 : t < 0.67 ? -0.55 * ((c.cell & 1) ? 1 : 0.6) : 0); else if (V.kind === 'spiral') s -= half * pitch * 1.5 * b * amp
+    // Each vein has a course of its own; what lies between two veins follows both, so a vein never smears over its neighbours.
+    const course = j => V.kind === 'arc' ? -pitch * amp * 1.4 * b : V.kind === 'spiral' ? -pitch * 1.5 * b * amp : V.kind === 'river' ? pitch * 0.55 * (sin(t * 11 + j * 2.1) + 0.4 * sin(t * 23 + j * 5.3)) * b * amp : V.kind === 'circuit' && t > 0.333 && t < 0.67 ? -pitch * 0.55 * ((j & 1) ? 1 : 0.55) : 0
+    s += half * mix(course(c.cell), course(c.cell + 1), c.q)
     return clamp(s, 0, 1)
   }
   // ---- colour
@@ -189,7 +191,7 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
         if (new Set(loop).size < loop.length) continue
         let X = 0, Y = 0, RX = 0, TT = 0, SS = 0; for (const v of loop) { const o = VX[v]; X += o.x; Y += o.y; RX += o.rx; TT += o.t; SS += o.s } const n = loop.length; X /= n; Y /= n; RX /= n; TT /= n; SS /= n
         const near = min(...loop.map((v, i) => { const a = VX[v], b = VX[loop[(i + 1) % n]], l = hypot(b.x - a.x, b.y - a.y) || 1e-6; return abs((b.x - a.x) * (a.y - Y) - (b.y - a.y) * (a.x - X)) / l })), roundness = ins.round ?? (ins.kind === 'eye' || ins.kind === 'lamp' ? 1 : 0.6), C0 = VX[loop[0]], girth = loop.reduce((s, v, i) => { const a = VX[v], b = VX[loop[(i + 1) % n]]; return s + hypot(a.x - b.x, a.y - b.y) }, 0)
-        if (near > girth * 0.05) found.push({ near, make() {
+        if (near > girth * 0.035) found.push({ near, make() {
         for (let i = ca; i < cb; i++) for (let q = ra; q < rb; q++) gone[i % nC * nR + q] = 1
         // Rings are drawn towards an even circle, whatever shape the cells have; height and place in the blade stay those of the surface there.
         const ang = loop.map(v => Math.atan2(VX[v].y - Y, VX[v].x - X)); for (let i = 1; i < n; i++) ang[i] += TAU * round((ang[i - 1] - ang[i]) / TAU); const turn = ang[n - 1] > ang[0] ? 1 : -1, mean = ang.reduce((s, a, i) => s + a - turn * TAU * i / n, 0) / n

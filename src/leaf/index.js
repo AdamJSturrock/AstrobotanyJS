@@ -5,3 +5,4 @@ export { COMPOUNDS as LEAF_COMPOUNDS, leaf, leafPrint, levelOf, lookOf, lookOfPl
 export { leafOf, wantedLeaf } from './match.js'
 export { findLeaves, swapLeaves } from './swap.js'
 export { bakeLitter, leafLitter, leafMesh, leavesOf, LITTER_STAGES, litterPNGs, wither } from './litter.js'
+export { bakeLeaves, leafPicture } from './draw.js'

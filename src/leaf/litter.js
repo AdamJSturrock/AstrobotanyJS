@@ -76,7 +76,7 @@ const BY_SEASON = [{ age: -0.25, frost: 0 }, { age: 0, frost: 0 }, { age: 0.1, f
 const options = o => { const s = BY_SEASON[round(o.season ?? 1) & 3] ?? BY_SEASON[1]; return { seed: 1, depth: 1, wetness: 0, spread: 0.45, ...o, age: clamp((o.age ?? 0.4) + s.age), frost: o.frost ?? s.frost, glow: o.glow ?? 0.6 } }
 /** States drawn for one litter, richest first in the middle of its age. */
 function kindsOf(source, o, level) {
-  const src = sources(source, { level }), r = new Rng('kinds:' + o.seed), out = []; if (!src.length) return out
+  const src = sources(source, { level, variants: asList(source).length > 1 ? 1 : 2 }), r = new Rng('kinds:' + o.seed), out = []; if (!src.length) return out
   const states = [...new Set([-1, -0.35, 0, 0.35, 1].map(k => stageAt(o.age + k * o.spread)))]
   for (const s of src) for (const st of states) { const S = LITTER_STAGES[st], away = abs(ORDER.indexOf(st) / 4 - o.age); out.push({ id: `${s.id}, ${st}`, stage: st, size: s.size, weight: Math.exp(-away * away * 14), print: wither(s.print, { ...S, frost: o.frost, wet: o.wetness, glow: S.rot ? o.glow * 0.4 : S.dry > 0.8 ? o.glow * 0.7 : o.glow, seed: `${o.seed}:${s.id}:${st}:${r.next()}` }) }) }
   return out
@@ -89,7 +89,7 @@ export function leafMesh(print, { size = 1, name = 'Leaf', sway = 0, still = tru
 }
 
 /**
- * leafLitter(source, options) -> { kinds: [{ id, stage, size, data, matrices, count }], maps, depth, area }
+ * leafLitter(source, options) -> { kinds: [{ id, stage, size, print, data, light (a lighter copy), matrices, count }], maps, depth, area }
  * source: a genome, grown mesh data, a leaf name, a leaf spec, or a list of them. Lengths in metres.
  * area 4 (a square that side, about the origin), depth 1 (layers of leaves: 0.3 a few, 1 covered, 2 deep), age 0..1, season 0..3, wetness 0..1, frost 0..1, glow 0..1,
  * height(x, z) the ground, heaps [{ x, z, r, h }] trunks and rocks that catch leaves, most 4000 leaves, level 1, bake: { size: 512 } or false for no maps.
@@ -112,7 +112,8 @@ export function leafLitter(source, opts = {}) {
     list[k].push(X[0] * size * flip, X[1] * size * flip, X[2] * size * flip, 0, Y[0] * size, Y[1] * size, Y[2] * size, 0, Z[0] * size * flip, Z[1] * size * flip, Z[2] * size * flip, 0, x, y, z, 1)
     const R = ceil(size * 0.3 / cell); for (let u = -R; u <= R; u++) for (let v = -R; v <= R; v++) if (u * u + v * v <= R * R + 1) { const q = at(x + u * cell, z + v * cell); pile[q] = max(pile[q], rest + size * 0.045) }
   }
-  const out = kinds.map((k, i) => ({ id: k.id, stage: k.stage, size: k.size, data: leafMesh(k.print, { name: k.id }), matrices: Float32Array.from(list[i]), count: list[i].length / 16 })).filter(k => k.count)
+  const lights = o.light === false || level > 1 ? [] : kindsOf(source, o, 2) // the same leaves with a tenth of the triangles, for the ring beyond
+  const out = kinds.map((k, i) => ({ id: k.id, stage: k.stage, size: k.size, print: k.print, data: leafMesh(k.print, { name: k.id }), light: lights[i] ? leafMesh(lights[i].print, { name: k.id }) : null, matrices: Float32Array.from(list[i]), count: list[i].length / 16 })).filter(k => k.count)
   return { kinds: out, maps: o.bake === false ? null : bakeLitter(source, { ...opts, ...(o.bake ?? {}) }), depth: o.depth, area }
 }
 
