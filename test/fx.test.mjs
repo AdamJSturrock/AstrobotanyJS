@@ -85,3 +85,9 @@ test('the three.js side builds, follows a puff, and counts its draw calls', asyn
   const full = fx.blocks.find(p => p?.mesh === a); for (let i = 0; i < 300 && full.sim.stock('puff') < 0.95; i++) frame(); heard.length = 0; const y = a.scale.y; fx.puff(a); frame(); assert.ok(heard.some(e => e.type === 'release' && e.burst && e.plant === a)); frame(); assert.ok(a.scale.y < y, 'it slumps'); for (let i = 0; i < 250; i++) frame(); assert.ok(fx.landed.length > 0)
   assert.ok(fx.geometry.attributes.fxA.data.array.every(Number.isFinite)); fx.remove(a); assert.ok(Math.abs(a.scale.y - 1) < 1e-9, 'and gets its size back'); assert.equal(fx.stats.plants, 200); fx.dispose()
 })
+
+test('effects made before their plants ask for no copies, not for endless ones', async () => {
+  const { createEffects } = await import('../src/three/index.js')
+  const fx = createEffects([]); assert.equal(fx.geometry.instanceCount, 0); assert.ok(fx.geometry.attributes.fxA, 'its numbers have a place from the start')
+  fx.level('low'); assert.equal(fx.geometry.instanceCount, 0); fx.dispose()
+})
