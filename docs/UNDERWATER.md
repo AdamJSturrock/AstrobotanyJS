@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [All docs](README.md)
 
-<p align="center"><img src="media/live-adrift.jpg" alt="A plant adrift under water"></p>
+<p align="center"><img src="media/underwater.jpg" alt="A jelly-like plant adrift under water"></p>
 
 `studio/underwater.js` brings the under-water look from [Asteria](https://github.com/AdamJSturrock/asteria) (MIT) into AstrobotanyJS's Studio **Reef** view, ocean planets in Grow/Hybrid mode, and ocean worlds (or the Reef scene) in the **Field**.
 
