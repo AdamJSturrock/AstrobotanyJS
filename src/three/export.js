@@ -6,7 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
 import { cargo, shaped } from '../pipeline/carry.js'
-import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, unwrapUVs, weightsOf } from '../pipeline/index.js'
+import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, kitManifest, unwrapUVs, weightsOf } from '../pipeline/index.js'
 import { asked, withFeatures } from '../features.js'
 
 // Node has Blob but no FileReader or requestAnimationFrame, which Three's exporters use.
@@ -282,7 +282,7 @@ const toZ = new THREE.Vector3(0, 0, 1)
 
 /** Build a Three.js scene graph + AnimationClips for GLTFExporter (morph targets, skeletal rig, or static; vertex colours or baked PBR textures).
  *  acts: bakeActs()'s other movements. extra: cargo()'s data, separate objects and the organs to split off. */
-function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null, acts = [], extra = null, finish = false, glow = false } = {}) {
+function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null, acts = [], extra = null, finish = false, glow = false, engine = false } = {}) {
   const paint = d.atlas ? null : paints(d, unwrapped, { pbr, finish, glow }), split = extra?.organs?.length ? apart(d, unwrapped, extra.organs) : null
   const loops = baked && !rig ? [...baked.frames, ...baked.grow.frames] : [], F = loops.length ? baked.frames.length : 0, shapes = loops.length + acts.reduce((s, a) => s + a.frames.length, 0), names = []
 
@@ -308,6 +308,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
       g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(VM ? remap(rig.skinWeight, VM, 4) : rig.skinWeight, 4))
     }
     let mats
+    if (engine) swayUVs(g, d, VM)
     if (d.atlas) {
       // A card plant brings its own places in its atlas, and tangents, so every engine lights its pictures the same way.
       g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tangent', new THREE.BufferAttribute(upright(d.tangent, nor), 4)); g.setIndex(new THREE.BufferAttribute(d.index, 1))
@@ -371,6 +372,14 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
     ...(extra?.data ? { astrobotany: extra.data } : {}),
   }
   return { root, clips }
+}
+
+/** What a wind shader needs, in the extra UV sets every engine can read (custom attributes are lost in most): kit.json says which number is where. */
+function swayUVs(g, d, VM) {
+  const n = VM ? VM.length : d.count, B = d.bind, sets = [new Uint16Array(n * 2), new Uint16Array(n * 2), new Uint16Array(n * 2)]
+  for (let i = 0; i < n; i++) { const j = (VM ? VM[i] : i) * 4; sets[0][i * 2] = B[j]; sets[0][i * 2 + 1] = B[j + 1]; sets[1][i * 2] = B[j + 2]; sets[1][i * 2 + 1] = B[j + 3]; sets[2][i * 2] = d.skin[j + 3] * 257 }
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(n * 2), 2, true)) // the sets must count up from 0
+  sets.forEach((a, k) => g.setAttribute(`uv${k + 1}`, new THREE.BufferAttribute(a, 2, true)))
 }
 
 /** Tangents made square to their normals. */
@@ -453,6 +462,7 @@ async function glb(plant, {
   cards = false,
   features = null,
   format = 'glb',
+  engine = false, // true: the sway numbers also go into UV sets 1 to 3, for an engine's wind shader
   ...opts
 } = {}) {
   if (cards && asked(features, 'cards') && whyNotCards(plant.position ? plant : plant = grow(plant, { detail: Math.max(0.5, detail) }))) cards = false // switched on for a plant that cannot: it stays a mesh
@@ -467,7 +477,7 @@ async function glb(plant, {
   const cols = colliders ? buildColliders(deck ? full : d, { rig: bones }) : null
   const acts = bakeActs(d, features, { budget }), extra = await cargo(deck ? full : d, { features, rig: bones, stem, format: binary ? format : 'gltf' }); if (deck) extra.organs = null // cards are drawn whole
 
-  const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols, acts, extra, finish: asked(features, 'finish'), glow: asked(features, 'glow') })
+  const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols, acts, extra, finish: asked(features, 'finish'), glow: asked(features, 'glow'), engine })
   const exporter = new GLTFExporter()
   if (pbr) exporter.register(pngTexturePlugin)
   const out = await exporter.parseAsync(root, { binary, animations: clips })
@@ -680,13 +690,16 @@ export async function exportLODBundle(plant, options = {}) {
   if (extra) entries.push(...extra.files)
   return new Blob([buildZip(entries)], { type: 'application/zip' })
 }
+/** The names of the clips in a GLB. */
+const clipsIn = async blob => { const b = await blob.arrayBuffer(), n = new DataView(b).getUint32(12, true); return (JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))).animations ?? []).map(a => a.name) }
 /** What a coarser level keeps of the switches: how it looks and that it moves. What there is to pick or to play is on the first level. */
 const lighter = features => features && Object.fromEntries(Object.entries(features).filter(([id]) => ['glow', 'glass', 'pearl', 'finish', 'relief', 'wind'].includes(id)))
 
 /**
  * exportEngineKit(plant, options) -> Promise<Blob>.
- * Produces a ready-to-import ZIP kit for engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs'.
- * Includes the rigged + UV-baked GLB (plus optional LODs), colliders.json, genome.json, and engine-native scripts/shaders.
+ * Produces a ready-to-import ZIP kit for engine: 'blender' | 'godot' | 'unity' | 'unreal' | 'threejs' | 'any'.
+ * Includes the rigged + UV-baked GLB (plus optional LODs), kit.json (what the engine plugins in plugins/ read, see docs/ENGINES.md),
+ * colliders.json, genome.json, and engine-native scripts/shaders. engine 'any': the files alone, for the plugins.
  */
 export async function exportEngineKit(plant, options = {}) {
   const {
@@ -708,7 +721,7 @@ export async function exportEngineKit(plant, options = {}) {
   const d = shaped(lighten(plant.position ? plant : grow(plant, { detail }), triangles), features)
   const stem = safeStem(d)
   const rigData = rig ? buildRig(d, { maxBones }) : null
-  const { blob: mainBlob, extra } = await glb(d, { rig, maxBones, textures, textureSize, normalMap, animate, windClip, colliders, features, format: 'kit' })
+  const { blob: mainBlob, extra } = await glb(d, { rig, maxBones, textures, textureSize, normalMap, animate, windClip, colliders, features, format: 'kit', engine: true })
   const entries = [
     { name: `${stem}.glb`, data: new Uint8Array(await mainBlob.arrayBuffer()) },
     { name: 'genome.json', data: JSON.stringify(d.genome, null, 2) },
@@ -716,20 +729,23 @@ export async function exportEngineKit(plant, options = {}) {
   if (colliders) {
     entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
   }
+  let levels = null
   if (lods) {
     const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made })
     const lod2 = deck ? null : triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made })
-    const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip, features: far })
-    const { blob: b2, d: last } = await glb(lod2 ?? d, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far, ...(deck ? { cards: asCards } : {}) })
+    const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip, features: far, engine: true })
+    const { blob: b2, d: last } = await glb(lod2 ?? d, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far, engine: true, ...(deck ? { cards: asCards } : {}) })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })
     entries.push({ name: `${stem}_LOD2.glb`, data: new Uint8Array(await b2.arrayBuffer()) })
-    entries.push({ name: 'lods.json', data: JSON.stringify({ levels: [{ file: `${stem}.glb`, screenHeight: 0.35, triangles: Math.round(d.triangles) }, { file: `${stem}_LOD1.glb`, screenHeight: 0.14, triangles: Math.round(lod1.triangles) }, { file: `${stem}_LOD2.glb`, screenHeight: 0, triangles: Math.round((lod2 ?? last).triangles), ...(deck ? { cards: true, alphaCutoff: CUT } : {}) }] }, null, 2) })
+    levels = [{ file: `${stem}.glb`, screenHeight: 0.35, triangles: Math.round(d.triangles) }, { file: `${stem}_LOD1.glb`, screenHeight: 0.14, triangles: Math.round(lod1.triangles) }, { file: `${stem}_LOD2.glb`, screenHeight: 0, triangles: Math.round((lod2 ?? last).triangles), ...(deck ? { cards: true, alphaCutoff: CUT } : {}) }]
+    entries.push({ name: 'lods.json', data: JSON.stringify({ levels }, null, 2) })
   }
   // Without a set of levels, the card copy comes as a file of its own.
-  if (asCards && !lods && !whyNotCards(d)) entries.push({ name: `${stem}_cards.glb`, data: new Uint8Array(await (await exportGLB(d, { rig, maxBones, animate, windClip, cards: asCards, features: far })).arrayBuffer()) })
+  if (asCards && !lods && !whyNotCards(d)) entries.push({ name: `${stem}_cards.glb`, data: new Uint8Array(await (await exportGLB(d, { rig, maxBones, animate, windClip, cards: asCards, features: far, engine: true })).arrayBuffer()) })
   if (extra.data) entries.push({ name: 'plant.json', data: JSON.stringify(extra.data, null, 2) })
   entries.push(...extra.files)
-  for (const f of engineFiles(engine, { stem, hasRig: rig, hasColliders: colliders, data: extra.data, pictures: extra.files.length > 0 })) entries.push(f)
+  entries.push({ name: 'kit.json', data: JSON.stringify(kitManifest(d, { stem, levels, files: entries.map(e => e.name), rig: rigData, clips: await clipsIn(mainBlob), textures, cut: CUT }), null, 2) })
+  if (engine !== 'any') for (const f of engineFiles(engine, { stem, hasRig: rig, hasColliders: colliders, data: extra.data, pictures: extra.files.length > 0 })) entries.push(f)
   return new Blob([buildZip(entries)], { type: 'application/zip' })
 }
 
