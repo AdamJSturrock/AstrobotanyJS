@@ -8,8 +8,9 @@
 //
 // The method is Ryan Brucks, "Octahedral Impostors" (shaderbits.com, 2018). ProcThreeTree's src/impostor.js and Onyro Tools'
 // recipes/impostors.js (both MIT) were read for how others solve it; no code is taken from either.
+import { copyMatrixOf } from './instance.js'
 import * as THREE from 'three/webgpu'
-import { cameraFar, cameraNear, cameraPosition, cameraWorldMatrix, cross, Discard, float, Fn, instancedBufferAttribute, instancedDynamicBufferAttribute, interleavedGradientNoise, ivec2, mat4, mix, modelViewMatrix, modelWorldMatrixInverse, normalView, outputStruct, positionGeometry, positionView, positionWorld, property, screenCoordinate, sin, cos, texture, textureLoad, uniform, uv, varyingProperty, vec2, vec3, vec4, viewZToLogarithmicDepth, viewZToOrthographicDepth, viewZToPerspectiveDepth, viewZToReversedOrthographicDepth, viewZToReversedPerspectiveDepth } from 'three/tsl'
+import { cameraFar, cameraNear, cameraPosition, cameraWorldMatrix, cross, Discard, float, Fn, interleavedGradientNoise, ivec2, mix, modelViewMatrix, modelWorldMatrixInverse, normalView, outputStruct, positionGeometry, positionView, positionWorld, property, screenCoordinate, sin, cos, texture, textureLoad, uniform, uv, varyingProperty, vec2, vec3, vec4, viewZToLogarithmicDepth, viewZToOrthographicDepth, viewZToPerspectiveDepth, viewZToReversedOrthographicDepth, viewZToReversedPerspectiveDepth } from 'three/tsl'
 import { grow } from '../index.js' // the index, so the families are registered
 import { CALM, knock, rootless, signal } from '../motion.js'
 import { facts, toGeometry } from './plant.js'
@@ -189,12 +190,6 @@ function dataOf(mesh) {
 // Found by scoring cards against their plants from eight sides (tree, flower, mushroom, coral, glass and glowing).
 const STEPS = 2, DOUBT = 20, AGREE = [0.2, 0.55]
 
-/** The matrix of the copy being drawn, when an InstancedMesh draws it, as plantMaterial reads it: columns that view the buffer three.js binds anyway. */
-const copyMatrix = builder => {
-  const M = builder.object?.isInstancedMesh && builder.object.instanceMatrix; if (!M?.isInstancedBufferAttribute) return null
-  builder.objectSpecific = true; const f = M.usage === THREE.DynamicDrawUsage ? instancedDynamicBufferAttribute : instancedBufferAttribute
-  return mat4(...[0, 4, 8, 12].map(o => f(new THREE.InterleavedBufferAttribute(M, 4, o))))
-}
 const nodeEncode = d => { const s = d.x.abs().add(d.y).add(d.z.abs()), x = d.x.div(s), z = d.z.div(s); return vec2(x.add(z), x.sub(z)).mul(0.5).add(0.5) }
 const nodeDecode = g => { const a = g.mul(2).sub(1), x = a.x.add(a.y).mul(0.5), z = a.x.sub(a.y).mul(0.5); return vec3(x, float(1).sub(x.abs()).sub(z.abs()).max(0), z).normalize() }
 const nodeRight = d => d.y.abs().greaterThan(0.99999).select(vec3(1, 0, 0), vec3(d.z, 0, d.x.negate()).div(d.xz.length().max(1e-5)))
@@ -223,7 +218,7 @@ export function impostorMaterial(k, copy = null) {
 
   /** The card's corner. */
   m.positionNode = Fn((_, builder) => {
-    const M = copy ? copy.matrix.toVar() : copyMatrix(builder), into = v => { if (!M) return v; const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, x = cross(b, c); return vec3(x.dot(v), cross(c, a).dot(v), cross(a, b).dot(v)).div(a.dot(x)) }
+    const M = copy ? copy.matrix.toVar() : copyMatrixOf(builder, { few: false }), into = v => { if (!M) return v; const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, x = cross(b, c); return vec3(x.dot(v), cross(c, a).dot(v), cross(a, b).dot(v)).div(a.dot(x)) }
     const flat = builder.camera.isOrthographicCamera, world4 = flat ? vec4(cameraWorldMatrix.element(2).xyz, 0) : vec4(cameraPosition, 1), near = modelWorldMatrixInverse.mul(world4).xyz
     const eye = (flat ? into(near) : into(M ? near.sub(M.element(3).xyz) : near).sub(centre)).toVar(), away = eye.length().max(1e-6).toVar(), f = eye.div(away).toVar(), right = nodeRight(f).toVar(), up = cross(f, right)
     const tall = drum.y.mul(f.y.mul(f.y).oneMinus().max(0).sqrt()).add(drum.x.mul(f.y.abs())), grown = flat ? 1.02 : float(1).div(float(1).sub(float(k.deep).div(away.max(k.deep * 1.25)))).mul(1.02)

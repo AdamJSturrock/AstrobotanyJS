@@ -14,6 +14,7 @@
 - [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
 - [Engine plugins](ENGINES.md): plants inside Godot, Unity, Unreal and Blender, and the kit they read
 - [What comes with an export](EXPORTS.md): every feature in every format, and what is in plant.json
+- [Whole worlds](WORLDS.md): land, water, sky and forests from one seed
 - [API](API.md): every function and option
 - [Examples](../examples/): whole pages to copy from
 - [Spawn](SPAWN.md): the mod for Spawn games, not yet tried on Spawn itself
