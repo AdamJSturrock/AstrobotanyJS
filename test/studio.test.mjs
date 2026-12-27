@@ -42,3 +42,6 @@ test('the search finds planets, skies, settings and things to do in plain words'
   assert.deepEqual(first('night'), ['Night']); assert.deepEqual(first('dark'), ['Night']); assert.deepEqual(first('underwater'), ['Reef']); assert.deepEqual(first('ice moon'), ['Ice moon']); assert.deepEqual(first('undo'), ['Undo']); assert.ok(first('colour', 2).includes('Colour')); assert.ok(first('color', 2).includes('Colour')); assert.ok(first('chop', 2).includes('Cut')); assert.ok(first('taller', 2).includes('Height')); assert.ok(first('glb', 3).includes('3D file')); assert.ok(look('sound', api).some(t => t.title === 'Effects')); assert.deepEqual(look('qqqq', api), [])
   look('dark', api)[0].go(); look('ice moon', api)[0].go(); assert.deepEqual(calls, ['Night', 'Ice moon'])
 })
+test('no panel sets a name nobody declared', () => { // a strict module only notices when it runs
+  for (const f of readdirSync(new URL('../studio/panels/', import.meta.url))) { const text = read(`panels/${f}`); for (const [, name] of text.matchAll(/; ([a-z]\w*) = [^=]/g)) assert.match(text, new RegExp(`\\b(let|const|var)\\b[^;\\n]*\\b${name}\\b *[,=;\\n]`), `${f}: ${name}`) }
+})
