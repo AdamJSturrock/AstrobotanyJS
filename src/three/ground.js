@@ -1,14 +1,14 @@
 // Living ground in three.js: one material that lays several baked grounds over a terrain by slope, height, wetness and noise, reads what plants
 // do to the soil, and shines where light runs through the roots; and the roots themselves. TSL, so WebGPU and WebGL2 alike.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, Fn, If, int, ivec2, Loop, mix, normalWorldGeometry, positionWorld, property, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl'
-import { bakeGround, groundSet, rootNetwork } from '../ground/index.js'
+import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, Fn, If, int, ivec2, mix, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, property, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
+import { bakeGround, GROUNDS, groundSet, layGround, looseMesh, rootNetwork } from '../ground/index.js'
+import { GROUND_SLOTS, grainNoise, MIDDLE, SLOW, slowNoise, TURN } from '../ground/lay.js'
 import { hex } from '../core/color.js'
 import { detailTexture } from './detail.js'
 import { clock, stepGlow, world } from './material.js'
 
-/** The parts of a set, in the order of their layers. */
-export const GROUND_SLOTS = ['flat', 'slope', 'low', 'patch', 'litter']
+export { GROUND_SLOTS }
 const SLOTS = 4, NEVER = -1e4, toView = v => cameraViewMatrix.mul(vec4(v, 0)).xyz.normalize()
 
 /** Baked maps -> three texture arrays, one layer each: colour + height, normal xy + roughness + shade, glow + metal. */
@@ -30,83 +30,118 @@ function pulses(net) {
   }
 }
 
+/** The slow noise and the grain as textures, made once. */
+let noises = null
+const noiseTextures = () => noises ??= [slowNoise(), grainNoise()].map(({ n, data }) => { const t = new THREE.DataTexture(data, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t })
+const picture = (data, n, nearest) => { const t = new THREE.DataTexture(data, n, n); if (nearest) t.minFilter = t.magFilter = THREE.NearestFilter; else { t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true } t.needsUpdate = true; return t }
+
 /**
  * groundMaterial(set, options) -> MeshStandardNodeMaterial, for any terrain mesh with normals (world up is +Y; the mesh may be moved, turned and sized).
  * set: { flat, slope, low, patch, litter } of maps from bakeGround, or one map alone; slope, low, patch and litter may be missing.
- * options: mask (from groundMask), roots (from createRoots, so the ground shines with them), wet: { level, fade } (metres: below level the low ground lies),
- * steep [0.16, 0.36] (where slopes begin and are full, 1 - normal.y), patches (0..1, how much of the flat they cover), parallax (0 off, 1 full: for strong devices), steps (light up under footsteps), relief (1).
+ * options: mask (from groundMask), roots (from createRoots, so the ground shines with them), stains (from groundStains, for what is spilt),
+ * wet: { level, fade } (metres: below level the low ground lies), steep [0.16, 0.36] (where slopes begin and are full, 1 - normal.y),
+ * patches (0..1, how much of the flat they cover), displace (0..1: how much of the relief really stands up; needs vertices about `step` metres apart
+ * near the camera, and a mesh may say its own in mesh.userData.displace), step (0.06), steps (light up under footsteps), relief (1).
+ * Once a frame call material.userData.ground.update(camera): the relief stands up round it, and spills painted since are fetched.
  */
-export function groundMaterial(set, { mask = null, roots = null, wet = null, steep = [0.16, 0.36], patches = 0.4, parallax = 0, steps = false, relief = 1.4, anisotropy = 8 } = {}) {
+export function groundMaterial(set, { mask = null, roots = null, stains = null, wet = null, steep = [0.16, 0.36], patches = 0.4, displace = 0, step = 0.06, steps = false, relief = 1, anisotropy = 8 } = {}) {
   if (set.colour) set = { flat: set }
-  const slots = GROUND_SLOTS.filter(k => set[k]), list = slots.map(k => set[k]), layer = k => slots.indexOf(k), tex = groundTextures(list, { anisotropy }), detail = detailTexture(), m = new THREE.MeshStandardNodeMaterial()
-  const facts = uniformArray(list.map(q => new THREE.Vector4(1 / q.metres, q.relief, q.recipe.pulse ?? 0, q.recipe.soft ?? 0)), 'vec4'), c = set.flat.recipe.colours, lin = (h, k = 1) => new THREE.Vector3(...hex(h).map(x => x * k)), blendOf = (a, b, t) => new THREE.Vector3().lerpVectors(lin(a), lin(b), t)
-  const u = m.userData.ground = { wetLevel: uniform(wet?.level ?? -1e6), wetFade: uniform(wet?.fade ?? 0.35), steep: uniform(new THREE.Vector2(...steep)), patches: uniform(patches), relief: uniform(relief), parallax: uniform(parallax), glow: uniform(1), soil: uniform(blendOf(c.rockDark, c.bark, 0.5).multiplyScalar(0.55)), thread: uniform(blendOf(c.bone, c.glow, 0.35)), pulse: uniform(lin(c.glow)), worn: uniform(blendOf(c.rockPale, c.rock, 0.4)), textures: tex, slots }
-  const ink = property('vec4', 'groundInk'), face = property('vec3', 'groundFace'), rest = property('vec3', 'groundRest'), light = property('vec3', 'groundLight'), at = (map, uv, l, dx, dy) => texture(map, uv).depth(l).grad(dx, dy)
+  const slots = GROUND_SLOTS.filter(k => set[k]), list = slots.map(k => set[k]), layer = k => slots.indexOf(k), tex = groundTextures(list, { anisotropy }), [noise, grain] = noiseTextures(), m = new THREE.MeshStandardNodeMaterial(), n = list[0].size
+  const facts = uniformArray(list.map(q => new THREE.Vector4(1 / q.metres, q.relief, q.recipe.pulse ?? 0, q.recipe.soft ?? 0)), 'vec4'), feel = uniformArray(list.map(q => new THREE.Vector4(...(GROUNDS[q.recipe.kind].grain ?? [0.5, 0, 0, 0]))), 'vec4')
+  // What each ground looks like from far away: its mean colour, light and roughness.
+  const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }, mean = list.map(q => { const o = [0, 0, 0, 0, 0, 0, 0]; let k = 0; for (let i = 0; i < n * n; i += 13, k++) { for (let c = 0; c < 3; c++) { o[c] += lin(q.colour[i * 4 + c]); o[4 + c] += lin(q.glow[i * 4 + c]) } o[3] += q.roughness[i] / 255 } return o.map(x => x / k) }), farInk = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(0, 4))), 'vec4'), farLit = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(4), 0)), 'vec4')
+  const c = set.flat.recipe.colours, col3 = (h, k = 1) => new THREE.Vector3(...hex(h).map(x => x * k)), blendOf = (a, b, t) => new THREE.Vector3().lerpVectors(col3(a), col3(b), t)
+  const u = m.userData.ground = { wetLevel: uniform(wet?.level ?? -1e6), wetFade: uniform(wet?.fade ?? 0.35), steep: uniform(new THREE.Vector2(...steep)), patches: uniform(patches), relief: uniform(relief), displace: uniform(displace), rain: uniform(0), eye: uniform(new THREE.Vector3()), glow: uniform(1), soil: uniform(blendOf(c.rockDark, c.bark, 0.5).multiplyScalar(0.5)), thread: uniform(blendOf(c.bone, c.glow, 0.35)), pulse: uniform(col3(c.glow)), worn: uniform(blendOf(c.rockPale, c.rock, 0.5)), textures: tex, slots, ...(({ weights, slotAt, rise }) => ({ weights, slotAt, rise: (...a) => rise(...a) * u.displace.value }))(layGround(set, { mask, wet, steep, patches, blur: step * 0.8 })) }
+  const ink = property('vec4', 'groundInk'), face = property('vec3', 'groundFace'), rest = property('vec3', 'groundRest'), light = property('vec3', 'groundLight'), at = (map, uv, l, dx, dy) => texture(map, uv).depth(l).grad(dx, dy), base = varyingProperty('float', 'vGroundY')
+  if (mask) u.mask = picture(mask.data, mask.res); if (mask && roots) u.near = picture(mask.near, mask.res, true); if (stains) { u.dye = picture(stains.dye, stains.res); u.film = picture(stains.film, stains.res); } let spilt = stains?.version
+  u.update = camera => { if (camera) u.eye.value.setFromMatrixPosition(camera.matrixWorld); if (stains && spilt !== stains.version) { spilt = stains.version; u.dye.needsUpdate = u.film.needsUpdate = true } }
+  const inside = (P, o) => { const q = P.xz.sub(vec2(o.x0, o.z0)).div(o.size), e = q.sub(0.5).abs(); return [q, smoothstep(0.5, 0.47, e.x.max(e.y))] }
 
-  m.colorNode = Fn(() => {
-    const P = positionWorld.toVar(), N = normalWorldGeometry.normalize().toVar(), away = cameraPosition.sub(P).length().toVar(), eye = cameraPosition.sub(P).div(away).toVar(), dPx = dFdx(P).toVar(), dPy = dFdy(P).toVar()
-    // Slow noise at two sizes, off one another's grid, decides who lies where and keeps the eye from finding the repeat.
-    const slow = texture(detail, P.xz.div(41.3)).x.toVar(), mid = texture(detail, vec2(P.x.mul(0.8).sub(P.z.mul(0.6)), P.x.mul(0.6).add(P.z.mul(0.8))).div(11.7)).x.toVar(), cloud = slow.mul(0.62).add(mid.mul(0.38)).toVar(), fuzzy = mid.sub(0.5)
-    const marks = (mask ? (() => { const t = new THREE.DataTexture(mask.data, mask.res, mask.res); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; u.mask = t; const q = P.xz.sub(vec2(mask.x0, mask.z0)).div(mask.size), edge = q.sub(0.5).abs(), inside = smoothstep(0.5, 0.47, edge.x.max(edge.y)); return texture(t, q).mul(inside) })() : vec4(0)).toVar()
-    // How much of each layer. What is above another takes its share first.
-    const w = GROUND_SLOTS.map(() => float(0).toVar()), left = float(1).toVar(), take = (k, amount) => { const l = layer(k); if (l < 0) return; const a = amount.clamp().mul(left).toVar(); w[l].assign(a); left.subAssign(a) }
-    take('slope', smoothstep(u.steep.x, u.steep.y, float(1).sub(N.y).add(fuzzy.mul(0.14))))
-    take('litter', smoothstep(0.1, 0.55, marks.y.add(fuzzy.mul(0.5))))
-    take('low', smoothstep(u.wetLevel.add(u.wetFade), u.wetLevel.sub(u.wetFade), P.y.add(fuzzy.mul(u.wetFade).mul(3))))
-    take('patch', smoothstep(0.035, -0.035, cloud.sub(mix(0.3, 0.66, u.patches))).mul(marks.w.oneMinus()))
-    w[layer('flat')].assign(left)
+  // Which two layers show at a point, and how strongly: the law of layGround (src/ground/lay.js), in nodes.
+  const choose = (P, y, ny, vertex) => {
+    const read = (map, uv) => vertex ? texture(map, uv).level(0) : texture(map, uv), slow = read(noise, P.xz.div(SLOW)).toVar(), mid = read(noise, vec2(P.x.mul(TURN[0]).sub(P.z.mul(TURN[1])), P.x.mul(TURN[1]).add(P.z.mul(TURN[0]))).div(MIDDLE)).toVar(), fuzzy = mid.y.sub(0.5), cloud = slow.x.mul(0.62).add(mid.y.mul(0.38)).toVar()
+    const marks = vec4(0).toVar(); if (mask) { const [q, on] = inside(P, mask); marks.assign(read(u.mask, q).mul(on)) }
+    const w = slots.map(() => float(0).toVar()), left = float(1).toVar(), take = (k, amount) => { const l = layer(k); if (l < 0) return; const a = amount.clamp().mul(left).toVar(); w[l].assign(a); left.subAssign(a) }
+    take('slope', smoothstep(u.steep.x, u.steep.y, float(1).sub(ny).add(fuzzy.mul(0.2)))); take('litter', smoothstep(0.12, 0.6, marks.y.add(fuzzy.mul(0.6)))); take('low', smoothstep(u.wetLevel.add(u.wetFade), u.wetLevel.sub(u.wetFade), y.add(fuzzy.mul(u.wetFade).mul(3)))); take('patch', smoothstep(0.03, -0.03, mix(0.78, 0.34, u.patches).sub(cloud)).mul(marks.w.oneMinus())); w[layer('flat')].assign(left)
     // The two strongest are drawn. The third's share is taken off both, so nothing jumps where they change places.
     const a = int(0).toVar(), b = int(0).toVar(), wa = float(-1).toVar(), wb = float(-1).toVar(), wc = float(0).toVar()
     slots.forEach((_, i) => { If(w[i].greaterThan(wa), () => { wc.assign(wb.max(0)); wb.assign(wa); b.assign(a); wa.assign(w[i]); a.assign(int(i)) }).ElseIf(w[i].greaterThan(wb), () => { wc.assign(wb.max(0)); wb.assign(w[i]); b.assign(int(i)) }).ElseIf(w[i].greaterThan(wc), () => { wc.assign(w[i]) }) })
-    wa.subAssign(wc); wb.assign(wb.max(0).sub(wc).max(0)); const sum = wa.add(wb).max(1e-4)
+    wa.subAssign(wc); wb.assign(wb.max(0).sub(wc).max(0)); const sum = wa.add(wb).max(1e-4), spot = slow.x.mul(0.5).add(mid.y).mul(9).toVar(), i0 = spot.floor(), off = i => sin(vec2(3.17, 7.31).mul(i.add(1.7))).mul(43.7)
+    return { a, b, wa: wa.div(sum).toVar(), wb: wb.div(sum).toVar(), slow, mid, cloud, marks, o0: off(i0).toVar(), o1: off(i0.add(1)).toVar(), swap: smoothstep(0.35, 0.65, spot.sub(i0)).toVar() }
+  }
+  const won = (wa, ha, wb, hb) => { const a = wa.add(ha.mul(0.6)), b = wb.add(hb.mul(0.6)), top = a.max(b).sub(0.13), ka = a.sub(top).max(0), kb = b.sub(top).max(0); return kb.div(ka.add(kb)).mul(smoothstep(0.01, 0.08, wb)) }
 
+  // The large relief is real: vertices stand up by it, so mounds hide what is behind them and plates throw shadows. It sinks back with distance, on cliffs, on paths and at the foot of plants.
+  const share = uniform(1).onObjectUpdate(({ object }) => object?.userData.displace ?? 1)
+  m.positionNode = Fn(() => {
+    const p = positionGeometry, W = modelWorldMatrix.mul(vec4(p, 1)).xyz.toVar(), N = modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz.normalize().toVar(), rise = float(0).toVar(); base.assign(W.y)
+    const amount = u.displace.mul(share).mul(smoothstep(24, 13, u.eye.xz.sub(W.xz).length())).mul(smoothstep(0.6, 0.88, N.y)).toVar()
+    If(amount.greaterThan(0.001), () => { const L = choose(W, W.y, N.y, true), high = l => { const f = facts.element(l), uv = W.xz.mul(f.x), lod = f.x.mul(step * n * 0.8).max(1).log2(), h = o => texture(tex.colour, uv.add(o)).depth(l).level(lod).w; return [mix(h(L.o0), h(L.o1), L.swap).toVar(), f.y] }, [ha, ra] = high(L.a), [hb, rb] = high(L.b); rise.assign(mix(ha.sub(0.5).mul(ra), hb.sub(0.5).mul(rb), won(L.wa, ha, L.wb, hb)).mul(amount).mul(L.marks.x.mul(0.85).add(L.marks.w.mul(0.6)).clamp().oneMinus())) })
+    return p.add(modelWorldMatrixInverse.mul(vec4(0, rise, 0, 0)).xyz)
+  })()
+
+  m.colorNode = Fn(() => {
+    const P = positionWorld.toVar(), N = normalWorldGeometry.normalize().toVar(), away = cameraPosition.sub(P).length().toVar(), dPx = dFdx(P).toVar(), dPy = dFdy(P).toVar(), t = world.time
+    const L = choose(P, base, N.y, false), { slow, mid, cloud, marks } = L, sunward = world.sun.xz.div(world.sun.y.max(0.15)).toVar()
     // One layer: from above, twice where its two offsets meet (so the same spot never comes round again), and from both sides on cliffs.
-    const side = N.abs().pow(5).toVar(); side.divAssign(side.x.add(side.y).add(side.z)); const near = smoothstep(7, 2, away).mul(u.parallax).toVar()
-    const layerAt = l => {
-      const f = facts.element(l), k = f.x.toVar(), C = vec4(0).toVar(), G = vec4(0).toVar(), S = vec2(0).toVar(), n = vec3(0).toVar(), dx = dPx.mul(k), dy = dPy.mul(k)
-      const spot = slow.mul(0.5).add(mid).mul(9).toVar(), i0 = spot.floor(), part = spot.sub(i0).toVar(), off = i => sin(vec2(3.17, 7.31).mul(i.add(1.7))).mul(43.7), uv = P.xz.mul(k).toVar()
+    const side = N.abs().pow(5).toVar(); side.divAssign(side.x.add(side.y).add(side.z))
+    const layerAt = (l, shadows) => {
+      const f = facts.element(l), k = f.x.toVar(), C = vec4(0).toVar(), G = vec4(0).toVar(), S = vec2(0).toVar(), n = vec3(0).toVar(), dx = dPx.mul(k), dy = dPy.mul(k), uv = P.xz.mul(k).toVar(), dark = float(0).toVar()
       const add = (uv, dx, dy, weight, turn) => { const c = at(tex.colour, uv, l, dx, dy).toVar(), q = at(tex.normal, uv, l, dx, dy).toVar(), g = at(tex.glow, uv, l, dx, dy), t = q.xy.mul(2).sub(1).mul(u.relief).toVar(); C.addAssign(c.mul(weight)); G.addAssign(g.mul(weight)); S.addAssign(q.zw.mul(weight)); n.addAssign(turn(t, t.dot(t).oneMinus().max(0.05).sqrt()).mul(weight)) }
-      const flat = (t, z) => vec3(t.x.add(N.x), z.mul(N.y.abs()), N.z.sub(t.y))
+      const flat = (t, z) => vec3(t.x.add(N.x), z.mul(N.y.abs()), N.z.sub(t.y)), flip = v => vec2(v.x, v.y.negate())
       If(side.y.greaterThan(0.02), () => {
-        const swap = smoothstep(0.35, 0.65, part).toVar(), dxz = dx.xz.toVar(), dyz = dy.xz.toVar(), o0 = off(i0).toVar(), o1 = off(i0.add(1)).toVar()
-        // Close by, strong devices look down into the relief: step along the line of sight until it goes under the surface.
-        If(near.greaterThan(0.01), () => { const o = part.lessThan(0.5).select(o0, o1), run = eye.xz.div(eye.y.max(0.22)).mul(f.y).mul(k).mul(near).negate().div(12).toVar(), deep = float(0).toVar(), q = uv.toVar(), seen = float(0).toVar(), was = float(0).toVar(); Loop(12, () => { const h = at(tex.colour, q.add(o), l, dxz, dyz).w.oneMinus(); If(seen.lessThan(0.5), () => { If(h.lessThanEqual(deep), () => { const over = deep.sub(h), before = was.max(1e-3); q.subAssign(run.mul(over.div(over.add(before)))); seen.assign(1) }).Else(() => { was.assign(h.sub(deep)); q.addAssign(run); deep.addAssign(1 / 12) }) }) }); uv.assign(q) })
-        If(swap.lessThan(0.99), () => add(uv.add(o0), dxz, dyz, side.y.mul(swap.oneMinus()), flat)); If(swap.greaterThan(0.01), () => add(uv.add(o1), dxz, dyz, side.y.mul(swap), flat))
+        const dxz = dx.xz.toVar(), dyz = dy.xz.toVar(); If(L.swap.lessThan(0.99), () => add(uv.add(L.o0), dxz, dyz, side.y.mul(L.swap.oneMinus()), flat)); If(L.swap.greaterThan(0.01), () => add(uv.add(L.o1), dxz, dyz, side.y.mul(L.swap), flat))
+        // Small things shade what lies behind them: three looks towards the sun through the heights.
+        if (shadows) If(away.lessThan(18), () => { const o = L.swap.lessThan(0.5).select(L.o0, L.o1), h0 = C.w.mul(f.y).toVar(); for (const d of [0.012, 0.035, 0.09]) dark.assign(dark.max(at(tex.colour, uv.add(o).add(sunward.mul(k).mul(d)), l, dxz, dyz).w.mul(f.y).sub(h0).sub(d).div(0.012 + d * 0.35).clamp())); dark.mulAssign(smoothstep(18, 9, away).mul(side.y)) })
       })
-      const flip = v => vec2(v.x, v.y.negate())
       If(side.x.greaterThan(0.02), () => add(flip(P.zy.mul(k)), flip(dx.zy), flip(dy.zy), side.x, (t, z) => vec3(z.mul(N.x), t.y.add(N.y), t.x.add(N.z))))
       If(side.z.greaterThan(0.02), () => add(flip(P.xy.mul(k)), flip(dx.xy), flip(dy.xy), side.z, (t, z) => vec3(t.x.add(N.x), t.y.add(N.y), z.mul(N.z))))
-      return { C, G, S, n, f }
+      return { C, G, S, n, f, dark }
     }
-    const A = layerAt(a), n = A.n, C = A.C, G = A.G, S = A.S, pulse = A.f.z.toVar(), soft = A.f.w.toVar()
-    If(wb.div(sum).greaterThan(0.01), () => { const B = layerAt(b), ha = wa.div(sum).add(C.w.mul(0.45)), hb = wb.div(sum).add(B.C.w.mul(0.45)), top = ha.max(hb).sub(0.16), ka = ha.sub(top).max(0), kb = hb.sub(top).max(0), t = kb.div(ka.add(kb)).mul(smoothstep(0.01, 0.08, wb.div(sum))).toVar(); C.assign(mix(C, B.C, t)); G.assign(mix(G, B.G, t)); S.assign(mix(S, B.S, t)); n.assign(mix(n, B.n, t)); pulse.assign(mix(pulse, B.f.z, t)); soft.assign(mix(soft, B.f.w, t)) })
+    const A = layerAt(L.a, true), n = A.n, C = A.C, G = A.G, S = A.S, pulse = A.f.z.toVar(), soft = A.f.w.toVar(), touch = feel.element(L.a).toVar(), plain = farInk.element(L.a).toVar(), hum = farLit.element(L.a).xyz.toVar()
+    If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)) })
+    const col = C.xyz.toVar(), rough = S.x.toVar(), shade = S.y.toVar()
 
-    const col = C.xyz.toVar(), rough = S.x.toVar(), shade = S.y.toVar(), t = world.time
-    // Broad light and dark, and a drift of hue, so a plain is not one colour to the horizon.
-    col.mulAssign(slow.sub(0.5).mul(1.1).add(mid.sub(0.5).mul(0.5)).add(1).clamp(0.55, 1.5)); col.assign(mix(col, col.mul(vec3(1.1, 1, 0.88)), smoothstep(0.42, 0.62, slow)))
-    // Up close the surface has a grain finer than its map.
-    const g = texture(detail, P.xz.mul(5.3)).toVar(); If(away.lessThan(3.5), () => { const k = smoothstep(3.5, 1, away); col.mulAssign(g.x.sub(0.5).mul(0.5).mul(k).add(1)); n.addAssign(vec3(g.x.sub(0.48), 0, g.y.sub(0.5).mul(0.3)).mul(0.22).mul(k)) })
+    // Up close: sand, fibre, crackle or pores finer than the map, as this ground asks. Still water has none.
+    const near = smoothstep(7, 1.5, away).mul(smoothstep(0.07, 0.3, rough)).toVar(), gx = dPx.xz.div(0.55), gy = dPy.xz.div(0.55), gu = P.xz.add(P.y.mul(vec2(0.7, 0.4))).div(0.55)
+    If(near.greaterThan(0.01), () => { const e = 1.5 / 512, tap = q => texture(grain, q).grad(gx, gy).dot(touch), g = tap(gu).toVar(), tilt = vec2(tap(gu.add(vec2(e, 0))), tap(gu.add(vec2(0, e)))).sub(g).toVar(), all = touch.x.add(touch.y).add(touch.z).add(touch.w).max(0.001); n.subAssign(vec3(tilt.x, 0, tilt.y).mul(1.5).mul(near)); col.mulAssign(g.div(all).sub(0.5).mul(all.min(1)).mul(near).mul(0.75).add(1)); rough.addAssign(g.sub(0.5).mul(near).mul(0.12)) })
+    // From afar: the ground's own mean, moved by weather-sized light and dark, so no pattern climbs the hills.
+    const far = smoothstep(11, 58, away).toVar(); col.assign(mix(col, plain.xyz, far.mul(0.86))); rough.assign(mix(rough, plain.w.max(0.5), far)); n.assign(mix(n.normalize(), N, far.mul(0.8))); shade.assign(mix(shade, 0.92, far))
+    const drift = slow.x.sub(0.5).mul(1.5).add(slow.y.sub(0.5).mul(1.1)).add(mid.x.sub(0.5).mul(0.55)).toVar(); col.mulAssign(drift.mul(0.62).add(1).clamp(0.62, 1.45)); col.assign(mix(col.mul(vec3(0.93, 0.98, 1.08)), col.mul(vec3(1.08, 1.0, 0.9)), smoothstep(0.3, 0.7, mid.x.mul(0.5).add(slow.y.mul(0.5)))))
+    col.mulAssign(A.dark.mul(0.5).oneMinus()); shade.mulAssign(A.dark.mul(0.25).oneMinus())
     // It breathes: slow swells lean the light and warm the colour.
-    const swell = sin(t.mul(0.9).add(cloud.mul(38))).mul(soft); n.addAssign(vec3(swell, 0, sin(t.mul(0.75).add(mid.mul(31))).mul(soft)).mul(0.05)); col.mulAssign(swell.mul(0.07).add(1))
-    const lit = G.xyz.mul(mix(1, sin(t.mul(0.8).sub(cloud.mul(44))).mul(0.5).add(0.5).pow(2).mul(1.35).add(0.3), pulse)).toVar()
+    const swell = sin(t.mul(0.9).add(cloud.mul(38))).mul(soft); n.addAssign(vec3(swell, 0, sin(t.mul(0.75).add(mid.y.mul(31))).mul(soft)).mul(0.035)); col.mulAssign(swell.mul(0.05).add(1))
+    const lit = mix(G.xyz, hum, far.mul(0.86)).mul(mix(1, sin(t.mul(0.8).sub(cloud.mul(44))).mul(0.5).add(0.5).pow(2).mul(1.2).add(0.35), pulse)).toVar()
     if (mask) {
-      const soil = marks.x.toVar(), crumbs = texture(detail, P.xz.mul(0.62)).toVar(), cracks = smoothstep(0.2, 0.04, crumbs.y).mul(smoothstep(0.35, 0.8, soil)).mul(smoothstep(24, 9, away)).toVar(), lifted = smoothstep(0.1, 0.75, soil.add(crumbs.x.sub(0.5).mul(0.7))).toVar()
-      col.assign(mix(col, u.soil.mul(crumbs.x.mul(0.9).add(0.55)).mul(C.w.mul(0.6).add(0.6)), lifted.mul(0.72))); col.mulAssign(cracks.mul(0.7).oneMinus()); shade.mulAssign(cracks.mul(0.5).oneMinus()); rough.assign(mix(rough, 0.92, lifted.mul(0.8))); lit.mulAssign(lifted.mul(0.8).oneMinus()); G.w.mulAssign(lifted.oneMinus())
+      const crumbs = texture(grain, P.xz.div(1.7)).toVar(), lifted = smoothstep(0.18, 0.8, marks.x.add(crumbs.z.sub(0.55).mul(0.8))).toVar()
+      col.assign(mix(col, u.soil.mul(crumbs.z.mul(1.2).add(0.3)).mul(C.w.mul(0.5).add(0.65)), lifted.mul(0.72))); rough.assign(mix(rough, 0.92, lifted.mul(0.85))); lit.mulAssign(lifted.mul(0.8).oneMinus()); G.w.mulAssign(lifted.oneMinus())
       // Threads: fine lines out of the roots, wet where they run.
-      const veins = smoothstep(0.45, 0.95, texture(detail, P.xz.mul(0.83)).z).max(smoothstep(0.55, 1, texture(detail, P.zx.mul(0.37)).z).mul(0.8)).mul(smoothstep(0.08, 0.7, marks.z)).mul(smoothstep(30, 8, away)).toVar()
-      col.assign(mix(col, u.thread, veins.mul(0.55))); rough.assign(mix(rough, 0.18, smoothstep(0.35, 0.95, marks.z).mul(0.55))); lit.addAssign(u.pulse.mul(veins).mul(sin(t.mul(1.1).sub(mid.mul(30))).mul(0.5).add(0.5)).mul(0.14))
+      const veins = texture(noise, P.xz.div(3.9)).z.max(texture(noise, P.zx.div(7.3)).z.mul(0.8)).mul(smoothstep(0.15, 0.75, marks.z)).mul(smoothstep(24, 6, away)).toVar()
+      col.assign(mix(col, u.thread, veins.mul(0.4))); rough.assign(mix(rough, 0.24, smoothstep(0.45, 1, marks.z).mul(0.45))); lit.addAssign(u.pulse.mul(veins).mul(sin(t.mul(1.1).sub(mid.x.mul(30))).mul(0.5).add(0.5)).mul(0.08))
       // Where feet go the ground is pressed flat, pale and dull.
-      const worn = marks.w.toVar(); col.assign(mix(col, u.worn.mul(crumbs.x.mul(0.5).add(0.72)), worn.mul(0.42))); rough.assign(mix(rough, 0.88, worn.mul(0.8))); n.assign(mix(n, N, worn.mul(0.6))); lit.mulAssign(worn.oneMinus())
-      if (roots) { const p = new THREE.DataTexture(mask.near, mask.res, mask.res); p.minFilter = p.magFilter = THREE.NearestFilter; p.needsUpdate = true; u.near = p; const q = P.xz.sub(vec2(mask.x0, mask.z0)).div(mask.size).mul(mask.res), id = textureLoad(p, ivec2(q.floor().clamp(0, mask.res - 1))).toVar(), node = id.x.mul(255).add(id.y.mul(65280)).add(0.5).floor(), beam = roots.light.at(node).mul(id.z.pow(3)); lit.addAssign(u.pulse.mul(beam).mul(veins.mul(2.2).add(0.32))) }
+      const worn = marks.w.toVar(); col.assign(mix(col, u.worn.mul(crumbs.x.mul(0.5).add(0.62)), worn.mul(0.5))); rough.assign(mix(rough, 0.9, worn.mul(0.8))); n.assign(mix(n, N, worn.mul(0.45))); lit.mulAssign(worn.oneMinus())
+      if (roots) { const q = P.xz.sub(vec2(mask.x0, mask.z0)).div(mask.size).mul(mask.res), id = textureLoad(u.near, ivec2(q.floor().clamp(0, mask.res - 1))).toVar(), node = id.x.mul(255).add(id.y.mul(65280)).add(0.5).floor(), beam = roots.light.at(node).mul(id.z.pow(3)); lit.addAssign(u.pulse.mul(beam).mul(veins.mul(2.2).add(0.3))) }
     }
+    // Rain and spills: water darkens and smooths, and fills the lows first; dye takes hold where the ground is low and shows its grain through.
+    const damp = u.rain.toVar(); if (stains) {
+      const [q, on] = inside(P, stains), d = texture(u.dye, q).toVar(), f = texture(u.film, q).toVar(); d.w.mulAssign(on); f.x.mulAssign(on); const need = C.w.mul(0.75).mul(d.w.oneMinus()), hold = smoothstep(need, need.add(0.22), d.w).mul(smoothstep(0, 0.12, d.w)).toVar(), dye = d.xyz.mul(d.xyz)
+      col.assign(mix(col, dye.mul(shade.mul(0.35).add(0.65)), hold.mul(0.93))); const pool = f.x.mul(smoothstep(C.w.sub(0.25), C.w.add(0.1), f.x.mul(0.8).add(f.w))).toVar(); col.mulAssign(pool.mul(0.3).oneMinus()); rough.assign(mix(rough, f.y, pool)); G.w.mulAssign(hold.oneMinus()); n.assign(mix(n.normalize(), N, pool.mul(smoothstep(0, 0.3, f.w)).mul(0.92))); lit.assign(mix(lit, dye.mul(f.z).mul(2), hold)); shade.assign(mix(shade, 1, pool.mul(f.w)))
+    }
+    const film = damp.mul(smoothstep(0.75, 0.2, C.w.add(damp.oneMinus().mul(0.5)))).toVar(); col.mulAssign(damp.mul(0.35).add(film.mul(0.25)).oneMinus()); rough.assign(mix(rough.mul(damp.mul(0.35).oneMinus()), 0.03, film)); n.assign(mix(n.normalize(), N, film.mul(0.9)))
     if (steps) lit.addAssign(u.pulse.mul(stepGlow(P)).mul(0.5))
-    // Far off, details finer than a pixel would sparkle: lay them flat and let roughness say it instead.
-    const far = smoothstep(9, 55, away); n.assign(mix(n.normalize(), N, far.mul(0.75))); rough.assign(mix(rough, rough.max(0.62), far)); shade.assign(mix(shade, 1, far.mul(0.4)))
-    face.assign(n.normalize()); rest.assign(vec3(rough.clamp(0.04, 1), shade, G.w)); light.assign(lit); return ink.assign(vec4(col.max(0), 1))
+    face.assign(n.normalize()); rest.assign(vec3(rough.clamp(0.03, 1), shade, G.w)); light.assign(lit); return ink.assign(vec4(col.max(0), 1))
   })()
   m.normalNode = toView(face); m.roughnessNode = rest.x; m.aoNode = rest.y; m.metalnessNode = rest.z; m.emissiveNode = light.mul(u.glow).mul(world.glow).mul(1.5)
-  const free = m.dispose.bind(m); m.dispose = () => { tex.dispose(); u.mask?.dispose(); u.near?.dispose(); free() }
+  const free = m.dispose.bind(m); m.dispose = () => { tex.dispose(); for (const k of ['mask', 'near', 'dye', 'film']) u[k]?.dispose(); free() }
   return m
+}
+
+/** createLoose(looseThings(...), { shadows = true }) -> THREE.Group: chips, pebbles, tufts and the rest, one instanced draw for each shape. */
+export function createLoose(things, { shadows = true } = {}) {
+  const group = new THREE.Group(); group.name = 'loose things'
+  const make = thin => { const m = new THREE.MeshStandardNodeMaterial({ side: thin ? THREE.DoubleSide : THREE.FrontSide }), light = attribute('light', 'vec2'); m.colorNode = vec4(attribute('ink', 'vec3').mul(thin ? 1 : normalWorld.y.mul(0.2).add(0.86)), 1); m.roughnessNode = light.y; m.emissiveNode = attribute('ink', 'vec3').mul(light.x).mul(world.glow).mul(1.8); return m }, solid = make(false), sheet = make(true)
+  for (const o of things) { const d = looseMesh(o.shape, o.recipe, o.variant), g = new THREE.BufferGeometry(), a = (k, v, s) => g.setAttribute(k, new THREE.BufferAttribute(v, s)); a('position', d.position, 3); a('normal', d.normal, 3); a('ink', d.colour, 3); a('light', d.light, 2); g.setIndex(new THREE.BufferAttribute(d.index, 1)); const mesh = new THREE.InstancedMesh(g, d.thin ? sheet : solid, o.places.length / 16); mesh.instanceMatrix.array.set(o.places); mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.name = o.shape; mesh.computeBoundingSphere(); group.add(mesh) }
+  return Object.assign(group, { dispose() { for (const q of group.children) { q.geometry.dispose(); q.dispose() } solid.dispose(); sheet.dispose(); group.removeFromParent() } })
 }
 
 /**

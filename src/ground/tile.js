@@ -93,7 +93,7 @@ export class Tile {
    * Rain: drops run down h, dig where they are quick and lay down what they carry where they slow. Leaves rills, fans and softened ledges.
    * Worked out on a 256 grid whatever the size, so every size wears alike. Changes h; -> where water ran, 0..1.
    */
-  erode(h, { drops = 9000, tall = 40, life = 42, dig = 0.28, lay = 0.3, carry = 3.5 } = {}) {
+  erode(h, { drops = 9000, tall = 15, life = 42, dig = 0.28, lay = 0.3, carry = 3.5 } = {}) {
     const n = this.n, m = Math.min(256, n), z = new Float32Array(m * m), ran = new Float32Array(m * m), q = n / m, r = this.rng.fork('rain' + this.seed()); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let s = 0, c = 0; for (let j = Math.floor(y * q); j < Math.floor((y + 1) * q); j++) for (let i = Math.floor(x * q); i < Math.floor((x + 1) * q); i++) { s += h[j * n + i]; c++ } z[y * m + x] = s / c * tall }
     const was = z.slice(), M = m - 1, pow2 = (m & M) === 0, w = pow2 ? a => a & M : a => wrap(a, m)
     for (let k = 0; k < drops; k++) {
