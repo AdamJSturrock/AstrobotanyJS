@@ -13,7 +13,7 @@ import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
 import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
-import { resolve } from './genome.js'
+import { HOOKS, resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
@@ -115,13 +115,15 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   const fruitFrom = m.n
   fruits(fruitBoost > 0 ? { ...ctx, g: { ...ctx.g, fruit: fruitBoost } } : ctx, m)
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
+  // Leaves from the library in place of the plant's own (src/leaf/). A genome without `leaf` never comes here.
+  let worn = null; if (genome.leaf && genome.leaf !== 'own') { if (!HOOKS.leaf) throw new Error("This genome wears a leaf from the library: await loadLeaves() first"); worn = HOOKS.leaf(ctx, m) }
   if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   sproutSingularities(ctx, m)
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(worn ? { worn } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
   if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
   if (leaves) e = trimLeaves(e, leaves)
   if (saw) e = sawPlant(e, { detail, ...saw })
