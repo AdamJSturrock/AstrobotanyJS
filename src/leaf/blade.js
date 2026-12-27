@@ -136,12 +136,13 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   }
   // ---- colour
   const w2 = look, sk0 = S.skin, dust = [0.78, 0.86, 0.9], cellOdd = j => pat.kind === 'stripe' ? (j % 2) : pat.kind === 'splash' ? (h1(j * 5.3 + variant * 9.1) < (pat.share ?? 0.35) ? 1 : 0) : pat.kind === 'half' ? (((veins[j] + veins[j + 1]) / 2 < 0.5) ? 1 : 0) : pat.kind === 'tipped' ? (abs((veins[j] + veins[j + 1]) / 2 - 0.5) < (pat.at ?? 0.22) + (h1(j + variant) - 0.5) * 0.06 ? 1 : 0) : 0
-  const paint = o => { // o: { t, y, q, cell, vein 0..1, band 0..1, edge, under }
+  // Lighter levels have no thin lines beside a vein, so its colour would run across the blade: there a vein is only a tint.
+  const veinShow = [1, 0.62, 0.22][min(level, 2)], paint = o => { if (o.vein && level) o = { ...o, vein: o.vein * (o.rib ? min(1, veinShow * 1.4) : veinShow) }; // o: { t, y, q, cell, vein 0..1, band 0..1, edge, under }
     const tone = 0.8 + 0.3 * smooth(0, 1, o.y) + (h1(o.cell * 3.3 + variant) - 0.5) * 0.07, near = o.vein ? 0 : (1 - smooth(0, 0.3, min(o.q, 1 - o.q))) * 0.12 + (1 - smooth(0, 0.16, o.t)) * 0.16
     let c = mix3(w2.a, w2.b, o.band); if (pat.kind === 'fade') c = mix3(w2.a, w2.b, smooth(pat.from ?? 0.2, pat.to ?? 0.95, pat.across ? o.t : o.y)); if (w2.young && age < 0) c = mix3(c, w2.young, -age)
     c = scale3(c, tone * (1 - near)); if (o.under) c = mix3(c, w2.under, spec.colorsUnder ?? 0.85)
     if (S.bloom) c = mix3(c, [0.9, 0.85, 0.95], S.bloom * smooth(0.6, 1, o.t)); if (S.dust) c = mix3(c, dust, S.dust * (0.6 + 0.4 * o.y)); if (S.dark) c = scale3(c, S.dark)
-    let g = fx.body ?? 0, gc = w2.glow; if (o.vein) { c = mix3(c, w2.vein, o.vein * (V.show ?? 0.85)); g += (fx.veins ?? 0.06) * o.vein * (1 - 0.35 * o.t) } if (o.edge) { c = mix3(c, w2.edge, 0.9); g += (fx.edge ?? 0) * 1 }
+    let g = fx.body ?? 0, gc = w2.glow; if (o.vein) { c = mix3(c, w2.vein, o.vein * (V.show ?? 0.85)); g += (fx.veins ?? 0.06) * o.vein * (1 - 0.35 * o.t) * veinShow } if (o.edge) { c = mix3(c, w2.edge, 0.9); g += (fx.edge ?? 0) * (thick > 0.03 ? 0.35 : 1) }
     if (o.band && fx.band) g += fx.band; if (fx.tip) g += fx.tip * smooth(0.55, 1, o.y) * (o.vein ? 1 : 0.35)
     if (dry) { const dead = age > 1 ? [0.07, 0.045, 0.03] : [0.34, 0.19, 0.08], k = clamp(dry * (0.75 + 0.4 * (noise(o.cell * 0.9, o.t * 3, variant * 5) + 0.4))); c = mix3(c, scale3(dead, 0.7 + 0.6 * h1(o.cell + variant * 3)), k); g *= 1 - dry }
     return { c, g: clamp(g), gc, sk: dry ? [sk0[0] * (1 - 0.6 * dry), sk0[1] * (1 - 0.8 * dry), sk0[2] * (1 - dry)] : sk0 }
