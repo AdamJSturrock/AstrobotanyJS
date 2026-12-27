@@ -16,6 +16,8 @@ Object.assign(GENES, {
   leafType: [0, 13, 0, 'Leaf: simple, lobed, toothed, palmate, compound, pinnate, needle, scale, frond, blade, peltate, heart, fan', 'leaf'],
   leafAlien: [0, 8, 0, 'Alien leaf: none, translucent, veined, frilled, beaded, tendrils, crystal, eyed', 'leaf'],
   leafAmount: [0, 1, 0.5, 'How alien the leaf', 'leaf'], leafScale: [0.4, 2.5, 1, 'Leaf size', 'leaf'],
+  // Rare (src/families/registry.js): not in a genome unless it asks. Any plant's leaves take them, its own or borrowed ones; the law is foldLeaf() in src/motion.js.
+  leafFold: [0, 1, 0, 'Leaves fold for the night', 'leaf', true], leafCurl: [0, 1, 0, 'Leaves curl at a touch', 'leaf', true],
 })
 const pick = (list, v) => list[clamp(Math.floor(v ?? 0), 0, list.length - 1)]
 /** Leaf options from a plant's genes, drawn once per plant so every leaf on it matches. over: anything to pin. */

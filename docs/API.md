@@ -333,6 +333,15 @@ grow({ family: 'kinenglishoak', seed: 12, leaf: { id: 'abyss-moth', size: 1.4, c
 
 In a parts file, `L.leaf(ctx, mesh, frame, size, spec, options)` writes one leaf, with the same frame as `kinLeaf` (it grows along +y, its face towards +z). `L.leafPrint(spec, { level })` gives it alone. Level 0 is for close-ups (typically 9,000 triangles), 1 near (600), 2 middle (60), 3 two triangles; `grow()` picks the level from the detail and the number of leaves.
 
+### Leaves that sleep and curl
+
+Two genes, on any plant with leaves, its own or borrowed: `genes: { leafFold: 1, leafCurl: 1 }`, each 0..1. They are not in a genome unless you ask, and without them nothing changes.
+
+- `leafFold`: leaves hang down and close for the night, one by one. In three.js call `setNight(1)` when night falls and `setNight(0)` at dawn (a second number says over how many seconds), or set `world.night` yourself.
+- `leafCurl`: leaves roll up from the tip where `touch()` or a footstep reaches them, and open again as the plant recovers.
+
+`pose(mesh, { night: 1 })` gives the sleeping plant as numbers, and the Touch clip of an export shows the curl.
+
 ### Leaf litter
 
 ```js
@@ -345,6 +354,8 @@ litter.update(camera)                                        // once a frame; it
 The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves. `near` and `far` say how many metres each reaches; `middle` adds a ring of light real leaves between them.
 
 `age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
+
+A plant can bring its own: `createPlant(genome, { features: { litter: true } })` in a scene, and the same switch adds the textures to every [export](EXPORTS.md).
 
 Without three.js, `L.leafLitter(source, options)` gives the leaves and where they lie, and `L.bakeLitter(source, { size: 1024 })` the maps: colour, normal, height, roughness, occlusion and glow. `await L.litterPNGs(maps)` turns them into PNG files.
 

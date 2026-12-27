@@ -147,7 +147,7 @@ const WORDS = {
   Fol: ['A map of a large place, folded until the ends met.', 'It pleats itself, to save going the long way.'],
   Rev: ['Everything about it is right except which side it is on.', 'Its left half is its right half in other colours.'],
   May: ['It is probably here.', 'It is scattered about, and settles down when watched.'],
-  Nig: ['A flame of pure dark, and under it a bright shadow.', 'It goes black, and lights the ground from below.'],
+  Glm: ['A flame of pure dark, and under it a bright shadow.', 'It goes black, and lights the ground from below.'],
   Noe: ['Glass that has been thinking, by the creases.', 'Bright thoughts run through it in a maze.'],
   Mot: ['A cloud that is halfway through becoming a box, or the other way round.', 'Small bright grains stand about it in ranks.'],
   Tor: ['Fire tied in a knot, so that it cannot get out.', 'It winds itself up like a spring.'],
