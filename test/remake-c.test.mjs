@@ -1,0 +1,43 @@
+// Second editions: fourteen abstract plants drawn again behind `edition: 2`. The old drawing must stay what it was, the new one must be sound:
+// within its budget, in one piece, different from seed to seed, and the same whether its code is loaded whole or fetched.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { test } from 'node:test'
+import { EDITION, FAMILIES, familyOf, genesOf, grow, pose, readSeed, REMADE, resolve, sawPlant, seedCode, cross, vary, evolve } from '../src/index.js'
+import { joins } from '../tools/joins.mjs'
+
+const IDS = 'phyplasmabush orbcluster hexacoral sfbulbbush rosette sfanchorpod phyarcfern phynodewheel bivalveflora surbelltower sfslimevat phycoronatree sfnectarchalice splashbloom'.split(' ')
+/** Old plants at seed 7, detail 0.2, as they were before there were editions (main at 3243a4f). */
+const WAS = {}
+const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
+
+test('every one of the fourteen has a second edition, and no family has gone', () => { for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id) } })
+test('without `edition` the old plant grows, byte for byte', () => {
+  for (const id of IDS) { const d = grow({ family: id, seed: 7 }, { detail: 0.2 }); assert.ok(!('edition' in d.genome)); assert.equal(print(d), WAS[id], id) }
+})
+test('one line turns them all over, and the old ones can still be asked for', () => {
+  try { EDITION.now = 2; assert.equal(resolve({ family: 'rosette', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'rosette', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'rosette', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.rosette) } finally { EDITION.now = 1 }
+})
+test('a second edition is a plain genome: links, seed codes, children and dials', () => {
+  for (const id of ['phyarcfern', 'rosette', 'bivalveflora']) {
+    const g = resolve({ family: id, seed: 12, edition: 2 }); assert.equal(g.edition, 2); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.deepEqual(readSeed(seedCode(g)), g)
+    assert.equal(g.height > 0 && familyOf(g).id, id); assert.equal(evolve(g, 5, ['structure']).edition, 2); assert.equal(vary(g, 5).edition, 2); assert.equal(cross(g, resolve({ family: id, seed: 4, edition: 2 }), 9).edition, 2)
+    for (const k in REMADE.get(id).genes) assert.ok(k in genesOf(familyOf(g)), `${id} ${k}`)
+  }
+})
+test('sound, whole, light enough, alive, and in one piece when sawn', () => {
+  const heavy = [], loose = [], deep = [], still = []
+  IDS.forEach((id, i) => {
+    const seed = 1 + i % 5, d = grow({ family: id, seed, edition: 2 }, { detail: 0.2 }); for (const k of ['position', 'normal']) assert.ok(d[k].every(Number.isFinite), `${id}: ${k}`)
+    if (d.index.length / 3 > 45000) heavy.push(id); if (d.min[1] < -0.16 * d.height) deep.push(`${id} ${(d.min[1] / d.height).toFixed(2)}`)
+    const P = pose(d, { time: 0.4 }), Q = pose(d, { time: 2.1 }); let far = 0; for (let j = 0; j < P.length; j++) far = Math.max(far, Math.abs(P[j] - Q[j])); if (!(far > d.height * 0.002)) still.push(id)
+    if (d.genome.genes.hover > 0) return
+    const e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) return
+    const was = joins(d), now = joins({ ...e, height: d.height }); if (now.floating > was.floating && now.floatShare > was.floatShare + 0.01) loose.push(`${id} ${now.floating - was.floating}`)
+  })
+  assert.deepEqual({ heavy, loose, deep, still }, { heavy: [], loose: [], deep: [], still: [] })
+})
+test('at full detail none is over 200,000 triangles', () => { for (const id of ['orbcluster', 'rosette', 'sfanchorpod', 'bivalveflora', 'sfnectarchalice', 'splashbloom']) for (const seed of [2, 5]) { const n = grow({ family: id, seed, edition: 2 }).index.length / 3; assert.ok(n < 200000, `${id} ${seed}: ${n}`) } })
+test('seeds differ in outline, not only in colour', () => {
+  for (const id of IDS) { const seen = new Set(); for (let seed = 1; seed <= 6; seed++) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.12 }), h = d.height, w = (d.max[0] - d.min[0]) / h, z = (d.max[2] - d.min[2]) / h; seen.add(`${Math.round(w * 12)} ${Math.round(z * 12)} ${Math.round(d.index.length / 3000)}`) } assert.ok(seen.size >= 4, `${id}: ${seen.size} shapes in six seeds`) }
+})
