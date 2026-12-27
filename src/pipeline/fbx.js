@@ -322,6 +322,8 @@ export function buildFBX(d, { name = d.genome?.name?.common || 'Plant', rig = nu
     lines.push(`  C: "OO",${texIds.emissive.vid},${texIds.emissive.tex}`)
     for (const id of matIds) lines.push(`  C: "OP",${texIds.emissive.tex},${id},"EmissiveColor"`)
   }
+  // No Phong slot takes this picture, but one left loose stops three's FBXLoader reading the file at all.
+  if (texIds.orm) lines.push(`  C: "OO",${texIds.orm.vid},${texIds.orm.tex}`)
   if (texIds.normal) {
     lines.push(`  C: "OO",${texIds.normal.vid},${texIds.normal.tex}`)
     for (const id of matIds) lines.push(`  C: "OP",${texIds.normal.tex},${id},"NormalMap"`)

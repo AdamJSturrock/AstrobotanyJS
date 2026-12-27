@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu'
 import { grow } from '../index.js' // the index, so the families are registered
 import { createPlant, setAge } from './plant.js'
 import { world } from './material.js'
+import { runFeatures } from '../features.js'
 import { bakeImpostor, createImpostor } from './impostor.js'
 
 /** Levels used when none are given: detail, and the share of the view's height (0..1) the plant must fill to get it. */
@@ -50,9 +51,10 @@ export class PlantLOD extends THREE.LOD {
  * fade: 0.25, ...bakeImpostor's options } to bake one here, or { impostor, screen, fade } with one baked before; screen is the share of
  * the view below which the card takes over, fade how early it starts to fade in over the mesh. Levels that would only show below it are
  * not grown. A plant that cannot be a card (whyNotImpostor) throws.
+ * features: the switchboard (src/features.js): what is off is off on every level, effects and the like once for the whole plant.
  * A level that is not at least 15% lighter than the one before it is left out, since it would cost memory and save nothing.
  */
-export function createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor = null } = {}) {
+export function createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor = null, features = null } = {}) {
   if (impostor && !impostor.impostor && !impostor.renderer) throw new Error('An impostor level is baked by the graphics card: pass { impostor: { renderer } }, or a baked one as { impostor: { impostor } }.')
   const flat = impostor ? impostor.screen ?? 0.08 : 0; let above = Infinity
   const lod = new PlantLOD(), kept = []
@@ -66,11 +68,11 @@ export function createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1,
   if (impostor) kept[kept.length - 1].screen = Math.max(kept[kept.length - 1].screen, flat)
   else if (cull > 0) kept[kept.length - 1].screen = Math.max(kept[kept.length - 1].screen, cull)
   const top = kept[0].d, size = Math.max(top.max[1] - top.min[1], top.max[0] - top.min[0], top.max[2] - top.min[2])
-  kept.forEach(({ d, screen }, i) => { const m = createPlant(d); m.name = `${d.genome.name.common} ${i}`; lod.addLevel(m, i); lod.levels[i].screen = screen })
+  kept.forEach(({ d, screen }, i) => { const m = createPlant(d, { features: features && Object.fromEntries(Object.entries(features).filter(([, v]) => v === false)) }); m.name = `${d.genome.name.common} ${i}`; lod.addLevel(m, i); lod.levels[i].screen = screen })
   if (impostor) {
     const { impostor: ready, renderer, screen, fade = 0.25, ...how } = impostor, baked = ready ?? bakeImpostor(renderer, top, how), card = createImpostor(baked)
     lod.addLevel(card, kept.length); lod.levels[kept.length].screen = cull; Object.assign(lod, { card: kept.length, fade: Math.max(1e-3, fade), impostor: baked })
   }
   if (cull > 0) { const none = new THREE.Object3D(); none.name = 'hidden'; lod.addLevel(none, lod.levels.length); lod.levels[lod.levels.length - 1].screen = 0 }
-  Object.assign(lod, { size, hysteresis, name: top.genome.name.common }); return lod
+  Object.assign(lod, { size, hysteresis, name: top.genome.name.common }); return runFeatures(lod, top, features)
 }

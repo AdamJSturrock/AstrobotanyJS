@@ -75,7 +75,7 @@ addFeature({ id: 'behaviours', name: 'Behaviour', about: 'What it does when some
 addFeature({ id: 'harvest', name: 'Pickable parts', about: 'Fruit, heads and leaves as objects of their own, with names and rarity', group: 'game', cost: { draws: 12 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: 'full', ply: ['baked', 'they stay in the one mesh, with a list beside it'], stl: ['baked', 'they stay in the one mesh, with a list beside it'], lods: ['full', 'on the finest level'] } })
 addFeature({ id: 'impostor', name: 'Far-away pictures', about: 'Eight views on one picture, to draw a distant plant as two triangles', group: 'pictures', cost: { textures: 3 },
-  carries: Object.fromEntries(FORMATS.map(k => [k, 'full'])) })
+  carries: Object.fromEntries(FORMATS.map(k => [k, k === 'lods' || k === 'kit' ? 'full' : ['full', 'as pictures beside the file, in a zip']])) })
 
 // ---- the options object
 
@@ -106,6 +106,8 @@ export function dress(d, features) {
   if (off('pearl') && d.skin) { const s = d.skin.slice(); for (let i = 2; i < s.length; i += 4) s[i] = 0; own().skin = s }
   // What was clear becomes thin: still there, and still drawn from both sides.
   if (off('glass') && d.glassCount) { own().thinCount = (d.thinCount ?? 0) + d.glassCount; o.glassCount = 0 }
+  // Held still, it does not sway either: the third of its four sway numbers is how far.
+  if (off('wind') && d.bind) { const b = d.bind.slice(); for (let i = 2; i < b.length; i += 4) b[i] = 0; own().bind = b }
   return o
 }
 /** The rhythms of a plant that a switch stills: wind also stops its breath, its beat and its wandering. */

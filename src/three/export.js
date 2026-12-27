@@ -132,6 +132,9 @@ function groups(colours, k, near, start = colours) {
   for (let pass = 0; pass < 4; pass++) { const sum = centres.map(() => [0, 0, 0, 0]); for (const c of colours) { const s = sum[nearest(centres, c)]; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; s[3]++ } sum.forEach((s, i) => { if (s[3]) centres[i] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]] }) }
   return { centres, of: c => nearest(centres, c) }
 }
+/** How a triangle of a USDZ shines: not at all, brightly, or faintly when its glow was asked for by name. */
+const shine = (d, t, a, b, c, glow) => region(d, t) === 'glass' ? '' : hot(d, a, b, c) ? ' light' : glow && d.glow[a * 4 + 3] + d.glow[b * 4 + 3] + d.glow[c * 4 + 3] > 60 ? ' glimmer' : ''
+const shining = (d, kind, list, how) => how === 'glimmer' ? painted(d, `glimmer 1 ${kind}`, list, null) : material(d, kind, list, !!how)
 const nearest = (list, c) => { let best = 0, bd = Infinity; list.forEach((q, i) => { const e = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2 + (q[2] - c[2]) ** 2; if (e < bd) { bd = e; best = i } }); return best }
 const mean = (d, list, A, k, scale = 255, vm = null) => { let s = 0; for (const v of list) { const o = vm ? vm[v] : v; s += A[o * 4 + k] / scale } return s / list.length }
 
@@ -150,8 +153,8 @@ function material(d, name, list, light = false, vm = null) {
 function finished(m, d, name, list, vm = null) {
   const M = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(M, m); M.name = m.name; const gloss = mean(d, list, d.skin, 1, 255, vm), pearl = mean(d, list, d.skin, 2, 255, vm)
   if (gloss > 0.35) { M.clearcoat = Math.min(1, (gloss - 0.35) * 1.6); M.clearcoatRoughness = 0.12 }
-  if (pearl > 0.08) { M.iridescence = Math.min(1, pearl * 1.6); M.iridescenceIOR = 1.45; M.iridescenceThicknessRange = [160, 520]; if (!baked.has(m)) M.metalness = m.metalness * 0.4 }
-  if (name === 'glass') { M.transmission = 0.85; M.ior = 1.24; M.thickness = d.height * 0.02; M.opacity = Math.max(m.opacity, 0.7); M.attenuationDistance = d.height * 0.25; M.attenuationColor.setRGB(...[0, 1, 2].map(k => 0.35 + 0.65 * mean(d, list, d.ink, k, 255, vm))) }
+  if (pearl > 0.08) { M.iridescence = Math.min(1, pearl * 1.6); M.iridescenceIOR = 1.45; if ('iridescenceThicknessMinimum' in M) { M.iridescenceThicknessMinimum = 160; M.iridescenceThicknessMaximum = 520 } else M.iridescenceThicknessRange = [160, 520]; if (!baked.has(m)) M.metalness = m.metalness * 0.4 }
+  if (name.endsWith('glass')) { M.transmission = 0.85; M.ior = 1.24; M.thickness = d.height * 0.02; M.opacity = Math.max(m.opacity, 0.7); M.attenuationDistance = d.height * 0.25; M.attenuationColor.setRGB(...[0, 1, 2].map(k => 0.35 + 0.65 * mean(d, list, d.ink, k, 255, vm))) }
   if (m.emissive.r + m.emissive.g + m.emissive.b > 0 || baked.get(m)?.emissive) M.emissiveIntensity = 2.5
   if (baked.has(m)) baked.set(M, baked.get(m)); return M
 }
@@ -247,30 +250,36 @@ function threeSkeleton(rig) {
 }
 
 /** What each triangle is painted with: { key(t), make(name) }. Worked out once for the whole plant, so its parts share its materials. */
-function paints(d, unwrapped, { pbr = null, finish = false } = {}) {
+function paints(d, unwrapped, { pbr = null, finish = false, glow = false } = {}) {
   const VM = unwrapped?.vertexMap ?? null, I = unwrapped ? unwrapped.index : d.index, lists = new Map(), made = new Map(), names = new Array(I.length / 3)
   let key = t => region(d, t)
   if (!pbr) {
-    const lit = [], where = new Map()
+    const lit = [], where = new Map(), dim = [], faint = new Map()
     for (let t = 0; t < I.length; t += 3) {
       const a = VM ? VM[I[t]] : I[t], b = VM ? VM[I[t + 1]] : I[t + 1], c = VM ? VM[I[t + 2]] : I[t + 2]
       if (region(d, t) !== 'glass' && hot(d, a, b, c)) { where.set(t, lit.length); lit.push(hue(d, a, b, c)) }
+      // Asked for its glow, a plant keeps the faint part of it too: a second set of materials, as bright as that part is.
+      else if (glow && d.glow[a * 4 + 3] + d.glow[b * 4 + 3] + d.glow[c * 4 + 3] > 60) { faint.set(t, dim.length); dim.push(hue(d, a, b, c)) }
     }
-    const glows = groups(lit, 3, 0.3)
-    key = t => where.has(t) ? `light ${glows.of(lit[where.get(t)]) + 1}${region(d, t) === 'tissue' ? ' tissue' : ''}` : region(d, t)
+    const glows = groups(lit, 3, 0.3), glims = groups(dim, 3, 0.3)
+    key = t => faint.has(t) ? `glimmer ${glims.of(dim[faint.get(t)]) + 1} ${region(d, t)}` : where.has(t) ? `light ${glows.of(lit[where.get(t)]) + 1}${region(d, t) === 'tissue' ? ' tissue' : ''}` : region(d, t)
   }
   // Pearl gets a material of its own, so the rest of the plant does not shimmer with it.
   const pearly = finish && (t => { let s = 0; for (let k = 0; k < 3; k++) s += d.skin[(VM ? VM[I[t + k]] : I[t + k]) * 4 + 2]; return s > 230 })
-  for (let t = 0; t < I.length; t += 3) { let k = key(t); if (pearly && !k.startsWith('light') && k !== 'glass' && pearly(t)) k += ' pearl'; names[t / 3] = k; let l = lists.get(k); if (!l) lists.set(k, l = []); l.push(I[t], I[t + 1], I[t + 2]) }
-  const make = name => { let m = made.get(name); if (!m) { const list = lists.get(name), plain = name.replace(' pearl', ''); m = pbr ? texturedMaterial(d, plain, list, pbr.pngs, VM) : material(d, plain, list, name.startsWith('light'), VM); if (finish) m = finished(m, d, plain, list, VM); m.name = name; made.set(name, m) } return m }
+  for (let t = 0; t < I.length; t += 3) { let k = key(t); if (pearly && !k.startsWith('light') && !k.includes('glass') && pearly(t)) k += ' pearl'; names[t / 3] = k; let l = lists.get(k); if (!l) lists.set(k, l = []); l.push(I[t], I[t + 1], I[t + 2]) }
+  const make = name => { let m = made.get(name); if (!m) { const list = lists.get(name), plain = name.replace(' pearl', ''); m = pbr ? texturedMaterial(d, plain, list, pbr.pngs, VM) : painted(d, plain, list, VM); if (finish) m = finished(m, d, plain, list, VM); m.name = name; made.set(name, m) } return m }
   return { key: t => names[t / 3], make, names: [...lists.keys()] }
+}
+function painted(d, name, list, vm) {
+  if (!name.startsWith('glimmer')) return material(d, name, list, name.startsWith('light'), vm)
+  const m = material(d, name.split(' ')[2], list, false, vm); m.emissive.setRGB(...[0, 1, 2].map(k => { let s = 0; for (const v of list) { const o = vm ? vm[v] : v; s += (d.glow[o * 4 + k] / 255) ** 2 * d.glow[o * 4 + 3] / 255 } return Math.min(1, s / list.length * 1.4) }), THREE.LinearSRGBColorSpace); return m
 }
 const toZ = new THREE.Vector3(0, 0, 1)
 
 /** Build a Three.js scene graph + AnimationClips for GLTFExporter (morph targets, skeletal rig, or static; vertex colours or baked PBR textures).
  *  acts: bakeActs()'s other movements. extra: cargo()'s data, separate objects and the organs to split off. */
-function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null, acts = [], extra = null, finish = false } = {}) {
-  const paint = paints(d, unwrapped, { pbr, finish }), split = extra?.organs?.length ? apart(d, unwrapped, extra.organs) : null
+function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null, acts = [], extra = null, finish = false, glow = false } = {}) {
+  const paint = paints(d, unwrapped, { pbr, finish, glow }), split = extra?.organs?.length ? apart(d, unwrapped, extra.organs) : null
   const loops = baked && !rig ? [...baked.frames, ...baked.grow.frames] : [], F = loops.length ? baked.frames.length : 0, shapes = loops.length + acts.reduce((s, a) => s + a.frames.length, 0), names = []
 
   /** One object: the whole plant, or a part of it standing at its own pivot. */
@@ -409,7 +418,7 @@ async function glb(plant, {
   const cols = colliders ? buildColliders(d, { rig: rigData }) : null
   const acts = bakeActs(d, features, { budget }), extra = await cargo(d, { features, rig: rigData, stem, format: binary ? format : 'gltf' })
 
-  const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols, acts, extra, finish: asked(features, 'finish') })
+  const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols, acts, extra, finish: asked(features, 'finish'), glow: asked(features, 'glow') })
   const exporter = new GLTFExporter()
   if (pbr) exporter.register(pngTexturePlugin)
   const out = await exporter.parseAsync(root, { binary, animations: clips })
@@ -432,7 +441,7 @@ export async function exportOBJ(plant, options = {}) {
   const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
   const extra = await cargo(d, { features, stem, format: 'obj' }), split = extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
   // Asked for its look, the model gets a material for each kind of surface: clear, lit, thin. Else it is one material, or none.
-  const paint = features && ['glow', 'glass', 'pearl'].some(id => asked(features, id)) ? paints(d, unwrapped, { pbr }) : null, matOf = name => `${stem}_${name.replace(/ /g, '_')}`
+  const paint = features && ['glow', 'glass', 'pearl'].some(id => asked(features, id)) ? paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }) : null, matOf = name => `${stem}_${name.replace(/ /g, '_')}`
 
   const lines = [`# AstrobotanyJS OBJ export — ${d.genome.name.common} (${d.genome.name.latin})`]
   if (textures || paint || extra.nodes.length) lines.push(`mtllib ${stem}.mtl`)
@@ -459,7 +468,7 @@ export async function exportOBJ(plant, options = {}) {
   for (const { organ, view } of split?.organs ?? []) put(`pick_${organ.id}_${organ.kind}`, d, view, key)
   for (const n of extra.nodes) { const p = paints(n.data, null); for (const name of p.names) own.push([`${n.name}_${name.replace(/ /g, '_')}`, p.make(name)]); put(n.name, { ...n.data, position: n.data.position.map((x, i) => x + n.at[i % 3]) }, null, t => `${n.name}_${p.key(t).replace(/ /g, '_')}`) }
   const objText = lines.join('\n') + '\n'
-  if (!zip && !paint && !own.length && !extra.data && !extra.files.length) return new Blob([objText], { type: 'text/plain;charset=utf-8' })
+  if (!zip && !paint && !asked(features, 'colliders') && !own.length && !extra.data && !extra.files.length) return new Blob([objText], { type: 'text/plain;charset=utf-8' })
 
   const entries = [{ name: `${stem}.obj`, data: objText }]
   if (pbr || paint || own.length) {
@@ -511,7 +520,7 @@ export async function exportFBX(plant, options = {}) {
   const extra = await cargo(d, { features, rig: rigData, stem, format: 'fbx' }), split = extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
   let more = null
   if (features) {
-    const paint = paints(d, unwrapped, { pbr }), plain = p => p.names.map(n => { const m = p.make(n); return { name: n, opacity: m.opacity, emissive: [m.emissive.r, m.emissive.g, m.emissive.b], metalness: pbr ? 0.55 * mean(d, [0], d.skin, 2) : m.metalness, roughness: pbr ? 0.6 : m.roughness } })
+    const paint = paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }), plain = p => p.names.map(n => { const m = p.make(n); return { name: n, opacity: m.opacity, emissive: [m.emissive.r, m.emissive.g, m.emissive.b], metalness: pbr ? 0.55 * mean(d, [0], d.skin, 2) : m.metalness, roughness: pbr ? 0.6 : m.roughness } })
     more = {
       materials: plain(paint), materialOf: t => paint.names.indexOf(paint.key(t)), acts: bakeActs(d, features, { budget }),
       clip: rigData && asked(features, 'wind') ? bakeRigAnimation(rigData, d, { seconds, fps, strength: windStrength, stretch }) : null,
@@ -522,7 +531,7 @@ export async function exportFBX(plant, options = {}) {
     if (extra.data) extra.data.clips = [...(more.clip ? [more.clip.name] : []), ...more.acts.map(a => a.name)]
   }
   const fbxText = buildFBX(d, { name: d.genome.name.common, rig: rigData, unwrapped: split ? split.body : unwrapped, textures: texNames, more })
-  if (!zip && !extra.data && !extra.files.length) return new Blob([fbxText], { type: 'application/octet-stream' })
+  if (!zip && !asked(features, 'colliders') && !extra.data && !extra.files.length) return new Blob([fbxText], { type: 'application/octet-stream' })
 
   const entries = [{ name: `${stem}.fbx`, data: fbxText }]
   if (pbr) {
@@ -682,24 +691,25 @@ export async function exportUSDZ(plant, { detail = 0.3, time = null, colors = 12
   const d0 = still(plant, { detail, triangles, features }), extra = await cargo(d0, { features, stem: safeStem(d0), format: 'usdz' }), d = twoSided(time == null ? d0 : { ...d0, position: pose(d0, { time }) }), I = d.index, col = tint(d)
   const tri = (a, b, c) => [0, 1, 2].map(k => (col[a * 3 + k] + col[b * 3 + k] + col[c * 3 + k]) / 3), cs = []; for (let t = 0; t < I.length; t += 3) cs.push(tri(I[t], I[t + 1], I[t + 2]))
   const order = cs.map((c, i) => [c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, i]).sort((p, q) => p[0] - q[0]), pal = groups(cs, colors, 1e-3, Array.from({ length: colors }, (_, i) => cs[order[Math.floor((i + 0.5) * order.length / colors)][1]]))
-  if (extra.organs?.length || extra.nodes.length || asked(features, 'finish')) return packed(await usdParts(d, { colours: cs, pal, extra, finish: asked(features, 'finish') }), `${safeStem(d)}.usdz`, extra)
+  if (extra.organs?.length || extra.nodes.length || asked(features, 'finish')) return packed(await usdParts(d, { colours: cs, pal, extra, finish: asked(features, 'finish'), glow: asked(features, 'glow') }), `${safeStem(d)}.usdz`, extra)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(unit(d.normal), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  const mats = sorted(g, I, (a, b, c, t) => `${region(d, t)} ${pal.of(cs[t / 3])}${region(d, t) !== 'glass' && hot(d, a, b, c) ? ' light' : ''}`, (name, list) => {
-    const [kind, k, light] = name.split(' '), m = material(d, kind, list, !!light); m.vertexColors = false; m.side = THREE.FrontSide; m.color.setRGB(...pal.centres[+k], THREE.LinearSRGBColorSpace); return m
+  const mats = sorted(g, I, (a, b, c, t) => `${region(d, t)} ${pal.of(cs[t / 3])}${shine(d, t, a, b, c, asked(features, 'glow'))}`, (name, list) => {
+    const [kind, k, light] = name.split(' '), m = shining(d, kind, list, light); m.vertexColors = false; m.side = THREE.FrontSide; m.color.setRGB(...pal.centres[+k], THREE.LinearSRGBColorSpace); return m
   })
   const mesh = new THREE.Mesh(g, mats), root = new THREE.Group(); mesh.name = 'plant'; root.name = d.genome.name.common; root.add(mesh)
   return packed(new Blob([await new USDZExporter().parseAsync(root)], { type: 'model/vnd.usdz+zip' }), `${safeStem(d)}.usdz`, extra)
 }
 /** The same plant with its organs, and other objects, as objects of their own at their own pivots. */
-async function usdParts(d, { colours, pal, extra, finish }) {
+async function usdParts(d, { colours, pal, extra, finish, glow }) {
   const { USDZExporter } = await import('three/addons/exporters/USDZExporter.js'), root = new THREE.Group(), made = new Map(); root.name = d.genome.name.common
-  const lists = new Map(), names = colours.map((c, i) => { const t = i * 3, [a, b, e] = [d.index[t], d.index[t + 1], d.index[t + 2]], k = `${region(d, t)} ${pal.of(c)}${region(d, t) !== 'glass' && hot(d, a, b, e) ? ' light' : ''}`; if (!lists.has(k)) lists.set(k, []); lists.get(k).push(a, b, e); return k })
-  const paint = name => { let m = made.get(name); if (!m) { const [kind, k, light] = name.split(' '), list = lists.get(name); m = material(d, kind, list, !!light); if (finish) m = finished(m, d, kind, list); m.vertexColors = false; m.side = THREE.FrontSide; m.color.setRGB(...pal.centres[+k], THREE.LinearSRGBColorSpace); made.set(name, m) } return m }
+  const lists = new Map(), names = colours.map((c, i) => { const t = i * 3, [a, b, e] = [d.index[t], d.index[t + 1], d.index[t + 2]], k = `${region(d, t)} ${pal.of(c)}${shine(d, t, a, b, e, glow)}`; if (!lists.has(k)) lists.set(k, []); lists.get(k).push(a, b, e); return k })
+  const paint = name => { let m = made.get(name); if (!m) { const [kind, k, light] = name.split(' '), list = lists.get(name); m = shining(d, kind, list, light); if (finish) m = finished(m, d, kind, list); m.vertexColors = false; m.side = THREE.FrontSide; m.color.setRGB(...pal.centres[+k], THREE.LinearSRGBColorSpace); made.set(name, m) } return m }
   const add = (name, view, at) => { const VM = view.vertexMap, g = new THREE.BufferGeometry(), P = remap(d.position, VM, 3); for (let i = 0; i < P.length; i++) P[i] -= at[i % 3]; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(unit(remap(d.normal, VM, 3)), 3)); const m = new THREE.Mesh(g, sorted(g, view.index, (_a, _b, _c, t) => names[view.from[t / 3] / 3], paint)); m.name = name; m.position.set(...at); root.add(m) }
   // Back faces belong to the organ of the vertex they were copied from.
   const of = extra.organs?.organOf, all = of && new Uint8Array(d.count); if (all) { all.set(of); d.twins.forEach((v, i) => { all[of.length + i] = of[v] }) }
   const split = all ? apart(d, null, Object.defineProperty([...extra.organs], 'organOf', { value: all })) : { body: part(d, null, () => true), organs: [] }
   add('plant', split.body, [0, 0, 0]); for (const { organ, view } of split.organs) add(`pick_${organ.id}_${organ.kind}`, view, organ.at)
   for (const n of extra.nodes) { const e = twoSided(n.data), p = paints(e, null), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(e.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(unit(e.normal), 3)); const ink = { ...e }, m = new THREE.Mesh(g, sorted(g, e.index, (_a, _b, _c, t) => p.key(t), k => { const q = p.make(k).clone(); q.vertexColors = false; q.side = THREE.FrontSide; let c = [0, 0, 0], w = 0; for (let t = 0; t < ink.index.length; t += 3) if (p.key(t) === k) { for (let b = 0; b < 3; b++) c[b] += (ink.ink[ink.index[t] * 4 + b] / 255) ** 2; w++ } q.color.setRGB(...c.map(x => x / w), THREE.LinearSRGBColorSpace); return q })); m.name = n.name; m.position.set(...n.at); root.add(m) }
+  root.updateMatrixWorld(true) // the exporter reads matrices as they are
   return new Blob([await new USDZExporter().parseAsync(root)], { type: 'model/vnd.usdz+zip' })
 }

@@ -3,6 +3,7 @@ import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
 import { plantMaterials } from './material.js'
 import { attachLenses } from './lens.js'
+import { dress, runFeatures, stilled } from '../features.js'
 
 /** Mesh data from grow() (or a worker) -> BufferGeometry with up to three groups: solid, thin, glass. */
 export function toGeometry(d) {
@@ -25,20 +26,25 @@ export function toGeometry(d) {
 /** What the plant materials read from mesh.userData.plant, from mesh data. */
 export const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach, water: d.water ? 1 : 0, triangles: d.triangles, box: d.box, eye: d.eye || 1, age: 1, vein: d.vein, lamp: d.lamp, centre: d.body.c, radius: d.body.r, own: d.body.s, lo: d.min, hi: d.max, ...Object.fromEntries([...TEMPERAMENT, 'veins'].map(k => [k, d.genome.genes[k]])) })
 
-/** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update. */
+/** What a feature that is off stills in a plant that is drawn: the mesh and its genome stay as they are. */
+const calm = (m, features) => { for (const k of stilled(features)) m.userData.plant[k] = 0 }
+/** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update.
+ *  options.features: the switchboard, { effects: true, glow: false } (src/features.js). What a switch adds is in userData, by its name. */
 export function createPlant(genome, options) {
-  const d = genome.position ? genome : grow(genome, options), m = new THREE.Mesh(toGeometry(d), plantMaterials())
+  const features = options?.features, d = dress(genome.position ? genome : grow(genome, options), features), m = new THREE.Mesh(toGeometry(d), plantMaterials())
   m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.name = d.genome.name.common
   if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   if (d.lenses?.length) attachLenses(m, d.lenses)
+  if (features) { calm(m, features); runFeatures(m, d, features) }
   return m
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
 export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play) mesh.material = plantMaterials(age < 1) } // one in play keeps the materials of its layer
 /** Many of one species in one draw call. matrices: array of THREE.Matrix4. */
 export function createField(genome, matrices, options = { detail: 0.2 }) {
-  const d = genome.position ? genome : grow(genome, options), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(), matrices.length)
+  const features = options?.features, d = dress(genome.position ? genome : grow(genome, options), features), m = new THREE.InstancedMesh(toGeometry(d), plantMaterials(), matrices.length)
   matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.computeBoundingSphere()
   if (d.lenses?.length && matrices.length) attachLenses(m, d.lenses, matrices)
+  if (features) { calm(m, features); runFeatures(m, d, features) }
   return m
 }
