@@ -1,4 +1,4 @@
-// Second editions: thirty plants drawn again. The old drawing must stay what it was, the new one must be sound:
+// Second editions: thirty plants drawn again behind `edition: 2`. The old drawing must stay what it was, the new one must be sound:
 // within its budget, in one piece, different from seed to seed, and the same whether its code is loaded whole or fetched.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -13,12 +13,11 @@ const print = d => { const h = createHash('sha256'); for (const k of ['position'
 
 test('every one of the thirty has a second edition, and no family has gone', () => { for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id) } })
 // The prints were taken on Node 22; other versions round the last digit of some sums their own way.
-test('with `edition: 1` the old plant grows, byte for byte', { skip: !process.version.startsWith('v22.') }, () => {
-  for (const id of IDS) { const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(print(d), WAS[id], id) }
+test('without `edition` the old plant grows, byte for byte', { skip: !process.version.startsWith('v22.') }, () => {
+  for (const id of IDS) { const d = grow({ family: id, seed: 7 }, { detail: 0.2 }); assert.ok(!('edition' in d.genome)); assert.equal(print(d), WAS[id], id) }
 })
-test('the new drawing is what grows, one line turns them all back, and the old ones can still be asked for', () => {
-  assert.equal(EDITION.now, 2); assert.equal(resolve({ family: 'caltrop', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'caltrop', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'caltrop', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.caltrop)
-  try { EDITION.now = 1; assert.ok(!('edition' in resolve({ family: 'caltrop', seed: 3 }))); assert.equal(resolve({ family: 'caltrop', seed: 3, edition: 2 }).edition, 2) } finally { EDITION.now = 2 }
+test('one line turns them all over, and the old ones can still be asked for', () => {
+  try { EDITION.now = 2; assert.equal(resolve({ family: 'caltrop', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'caltrop', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'caltrop', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.caltrop) } finally { EDITION.now = 1 }
 })
 test('a second edition is a plain genome: links, seed codes, children and dials', () => {
   for (const id of ['cosmonolith', 'spicesaffron', 'diatomwheel']) {

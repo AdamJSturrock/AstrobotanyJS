@@ -1,10 +1,10 @@
 // Second editions. A family drawn again keeps its id, its name and its old drawing: remake(id, { build, genes, ... }) lays a second
-// definition over the first, and that is what grows. A genome with `edition: 1` grows the plant it always was, byte for
+// definition over the first, and a genome with `edition: 2` grows that one. A genome without it grows the plant it always was, byte for
 // byte. The same seed keeps its colours and its height, so old and new can stand side by side.
 //
-// EDITION.now is the edition a genome gets when it names none. Set to 1, every plant is its first drawing unless it says `edition: 2`.
+// To show every remade plant by default, set EDITION.now to 2. That is the whole switch: `edition: 1` then asks for the old drawing.
 // Plain data and small, so the page knows the dials of a second edition before its code has been fetched (tools/split.mjs).
-export const EDITION = { now: 2 }
+export const EDITION = { now: 1 }
 /** id -> what the second edition says differently: any key of defineFamily(), genes and build above all. */
 export const REMADE = new Map()
 export const remake = (id, over) => { REMADE.set(id, over); return over }
