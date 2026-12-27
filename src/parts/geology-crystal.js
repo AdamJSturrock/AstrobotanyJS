@@ -1,16 +1,17 @@
 // Crystals with true habits, growing from the rock that made them. The habits come from geology-kit.js.
 // How crystals crowd on a host (tallest in the middle, sunk a little, leaning out with the surface) follows the layouts of
 // ProcThreeTree's src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md.
-import { add, blend, block, clamp, crystal, cross, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, tie, tune, UP } from './geology-kit.js'
+import { add, blend, block, clamp, crystal, cross, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, tune, UP } from './geology-kit.js'
 
 /** The host rock of a specimen: a few broken blocks fused into one low mass, R wide, h high, with seams that may be lit. */
-export function matrix(ctx, m, { R, h, host, seams = ctx.g.seams ?? 0, blocks = 4, sharp = 0.75, tall = 0.6, cell = 0.03, c = [0, 0, 0], strata = 0, keep, look = {}, dig } = {}) {
+export function matrix(ctx, m, { R, h, host, seams = ctx.g.seams ?? 0, blocks = 4, sharp = 0.75, tall = 0.6, cell = 0.03, c = [0, 0, 0], strata = 0, keep, look = {}, dig, own = null, box = null, low = 0.5 } = {}) {
   const rng = ctx.fork('matrix' + c[0].toFixed(3)).rng, H = ctx.height, a0 = rng.range(0, TAU), parts = [block(rng, [c[0], c[1] + h * 0.12, c[2]], [R * 0.72, h * 0.88, R * 0.66], { sharp })], o = rng.range(0, 40)
   for (let i = 1; i < blocks; i++) { const a = a0 + i * 2.2 + rng.range(-0.3, 0.3), q = R * rng.range(0.42, 0.62), s = rng.range(0.42, 0.62); parts.push(block(rng, [c[0] + Math.cos(a) * q, c[1] + h * tall * s * 0.3, c[2] + Math.sin(a) * q], [R * s, h * tall * rng.range(0.7, 1), R * s * rng.range(0.7, 1)], { sharp })) }
+  if (own) parts.splice(0, parts.length, ...own)
   const f = 1 / R, k = R * 0.05, w = R * (0.03 + 0.03 * (1 - sharp)), crack = (x, y, z) => Math.abs(n3(x * f * 1.7 + o, y * f * 1.1, z * f * 1.7) + 0.28 * n3(x * f * 6, y * f * 6 + o, z * f * 6))
   const field = (x, y, z) => { let d = parts[0](x, y, z); for (let i = 1; i < parts.length; i++) d = smin(d, parts[i](x, y, z), k); if (d > R * 0.16 || d < -R * 0.16) return dig ? dig(d, x, y, z) : d; d += (n3(x * f * 1.6 + o, y * f * 1.6, z * f * 1.6) + n3(x * f * 14, y * f * 14, z * f * 14 + o) * 0.16) * w + flake(x * f * 3.1 + o, y * f * 3.6, z * f * 3.1) * R * mix(0.03, 0.075, sharp) + flake(x * f * 8 + o, y * f * 9, z * f * 8) * R * mix(0.006, 0.02, sharp); if (strata) d += Math.sin(y * f * 26 + n3(x * f * 2, y * f, z * f * 2) * 2) * R * 0.008 * strata; const q = crack(x, y, z); d += R * 0.035 * (1 - smooth(0, 0.075, q)); return dig ? dig(d, x, y, z) : d }
   const paint = rocky(ctx, host, { scale: H / R * 0.55, crack: p => (1 - smooth(0.008, 0.05, crack(...p))) * smooth(0.02, 0.4, seams), lit: seams * 1.1, ...look }), ext = R * 1.35
-  const s = stone(ctx, m, field, { lo: [c[0] - ext, 0, c[2] - ext], hi: [c[0] + ext, c[1] + h * 1.25, c[2] + ext], cell: R * cell * 1.15, paint, lip: 1.9 }); s.field = field; return s
+  const s = stone(ctx, m, field, { lo: box?.lo ?? [c[0] - ext, 0, c[2] - ext], hi: box?.hi ?? [c[0] + ext, c[1] + h * 1.25, c[2] + ext], cell: R * cell * 1.15, paint, lip: 1.9, low }); s.field = field; return s
 }
 /** Crystals standing on a stone: one leads, the rest lean out from it and shrink. each(i, t, base) may change { l, size, d }. */
 export function cluster(ctx, m, s, { n, tall, slim = [0.09, 0.16], fan = 0.6, habit = 'quartz', spread = 0.62, R, look, clear, ghost = 0, rows = 6, each, leaders = 1, drop = 0.75, broken = 0.08, c = [0, 0], sunk = 0.9 }) {
@@ -35,7 +36,7 @@ const many = ctx => ctx.g.gemCount ?? 1, fat = ctx => ctx.g.gemSize ?? 1
 /** Phantom quartz: clear prisms with their own younger selves standing lit inside them. */
 export function phantomquartz(ctx, m) {
   const { g, pal, height: H } = ctx, R = H * 0.34, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'slate', 'marl']))), s = matrix(ctx, m, { R, h: H * 0.2, host })
-  const clear = g.clarity > 0.3, big = gemLook(ctx, { lit: 0.5, metal: g.metal * 0.6 })
+  const clear = through(ctx, 0.3), big = gemLook(ctx, { lit: 0.5, metal: g.metal * 0.6 })
   cluster(ctx, m, s, { n: Math.round(17 * many(ctx)) + 4, tall: H, slim: [0.075 * fat(ctx), 0.125 * fat(ctx)], fan: 0.75, R, look: big, clear, ghost: clear ? 3 : 0, rows: 9 })
   druse(ctx, m, spots(ctx.fork('d').rng, s, ctx.count(80 * many(ctx)), R * 0.06, (p, n) => n[1] > 0.2 && p[1] > H * 0.03), gemLook(ctx, { clarity: 0.4, lit: 0.35, tipLit: 0.3 }), { size: R * 0.075 })
   scree(ctx, m, host, { R, size: 0.05, tint: gemOf(ctx).at(0.62) })
@@ -43,7 +44,7 @@ export function phantomquartz(ctx, m) {
 
 /** Sceptres: a slender stem that stopped, and years later a far bigger crystal grew on its head. */
 export function scepterstone(ctx, m) {
-  const { g, pal, height: H } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['iron', 'marl', 'basalt']))), s = matrix(ctx, m, { R, h: H * 0.17, host }), rng = ctx.rng, clear = g.clarity > 0.3
+  const { g, pal, height: H } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['iron', 'marl', 'basalt']))), s = matrix(ctx, m, { R, h: H * 0.17, host }), rng = ctx.rng, clear = through(ctx, 0.3)
   const stem = gemLook(ctx, { a: gemOf(ctx).at(0.2), b: gemOf(ctx).at(0.42, 25), c: gemOf(ctx).at(0.62, 15), clarity: g.clarity, lit: 0.2, metal: g.metal * 0.5 }), head = gemLook(ctx, { a: gemOf(ctx).at(0.45), lit: 0.25, veil: 0, metal: g.metal * 0.5 }), k = fat(ctx), n = Math.max(3, Math.round(7 * many(ctx)))
   cluster(ctx, m, s, { n, tall: H * 0.68, slim: [0.045, 0.06], fan: 0.85, R, look: stem, rows: 7, drop: 0.6, broken: 0, each: (i, t, o) => { o.habit = 'beryl' } }).forEach((e, i) => {
     const top = mad(e.F.o, e.F.y, e.l * e.size), S = e.size * rng.range(2.5, 3.2) * k * (i ? 1 : 1.12), l = rng.range(1.75, 2.15), F = { ...e.F, o: mad(top, e.F.y, S * l * 0.42) }, faces = crystal('double', rng, l)
@@ -115,7 +116,7 @@ export function pyritestack(ctx, m) {
 
 /** Swordspar: great flat blades in a sheaf, ruled down their length, thrown up from a split block. */
 export function swordspar(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'iron', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.16, host, sharp: 0.95 }), clear = g.clarity > 0.55, look = gemLook(ctx, { clarity: g.clarity * 0.8, metal: g.metal * 0.8, lit: 0.45, tipLit: 0.15, bands: 7, tone: 0.2 }), k = fat(ctx), way = rng.range(0, TAU), side = [Math.cos(way), 0, Math.sin(way)], cross1 = [-side[2], 0, side[0]], n = Math.round(20 * many(ctx)) + 6
+  const { g, pal, height: H, rng } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'iron', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.16, host, sharp: 0.95 }), clear = through(ctx, 0.55), look = gemLook(ctx, { clarity: g.clarity * 0.8, metal: g.metal * 0.8, lit: 0.45, tipLit: 0.15, bands: 7, tone: 0.2 }), k = fat(ctx), way = rng.range(0, TAU), side = [Math.cos(way), 0, Math.sin(way)], cross1 = [-side[2], 0, side[0]], n = Math.round(20 * many(ctx)) + 6
   for (let i = 0; i < n; i++) {
     const t = i / Math.max(1, n - 1), q = rng.range(-1, 1) * Math.sqrt(t), z = rng.range(-1, 1) * t, d = norm(add(add(mul(side, q * 0.85), mul(cross1, z * 0.4)), [0, mix(1, 0.62, Math.abs(q) ** 1.5), 0])), L = H * (i ? mix(0.95, 0.24, t ** 0.75) * rng.range(0.75, 1.05) : 1), S = L * rng.range(0.055, 0.095) * k, p = add(mul(side, q * R * 0.5), mul(cross1, z * R * 0.45))
     let y = 0; for (let h = H * 0.3; h > 0; h -= H * 0.01) if (s.field(p[0], h, p[2]) < 0) { y = h; break }
@@ -168,7 +169,7 @@ const HAIR = l => [[1, 0, 0, 0.8, 'side'], [-0.5, 0, 0.866, 0.8, 'side'], [-0.5,
 
 /** Twins: two crystals that share one plane (a fishtail), or six round one axis (a star). */
 export function twinspar(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, kind = ctx.once('kind', r => r.pick(['fishtail', 'star', 'fishtail', 'star'])), R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['marl', 'sand', 'basalt']))), s = matrix(ctx, m, { R, h: H * 0.17, host }), clear = g.clarity > 0.35, look = gemLook(ctx, { lit: 0.4, metal: g.metal * 0.6 }), k = fat(ctx), n = Math.max(1, Math.round(4 * many(ctx)))
+  const { g, pal, height: H, rng } = ctx, kind = ctx.once('kind', r => r.pick(['fishtail', 'star', 'fishtail', 'star'])), R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['marl', 'sand', 'basalt']))), s = matrix(ctx, m, { R, h: H * 0.17, host }), clear = through(ctx, 0.35), look = gemLook(ctx, { lit: 0.4, metal: g.metal * 0.6 }), k = fat(ctx), n = Math.max(1, Math.round(4 * many(ctx)))
   const tail = (p, d, L, S, spin) => { // two blades leaning apart from one seam, the notch between them open at the top
     const F0 = frame(p, d), x = rotate(F0.x, F0.y, spin), l = L / S; for (const e of [-1, 1]) { const y = norm(add(F0.y, mul(x, e * 0.24))), z = cross(x, F0.y), F = { o: mad(p, x, e * S * 0.1), y, z, x: cross(y, z) }, pl = [[0, 0, 1, 0.34, 'side'], [0, 0, -1, 0.34, 'side'], ...[[1, 0.72], [-1, 0.72], [1, -0.72], [-1, -0.72]].map(([a, b]) => { const q = Math.hypot(a, b); return [a / q, 0, b / q, a * e > 0 ? 0.92 : 0.5, 'side'] }), [-e * 0.62, 0.785, 0, l * 0.66, 'tip'], [e * 0.86, 0.51, 0, l * 0.5 + 0.55, 'tip'], [0, -1, 0, 0, 'base']], faces = solid(pl); facets(m, faces, F, S, look, { rows: ctx.detail < 0.4 ? 1 : 10, glass: clear }); if (clear) facets(m, faces.map(f => ({ ...f, pts: f.pts.map(q => [q[0] * 0.4, q[1] * 0.8 + 0.05, q[2] * 0.4]) })), F, S, u => m.ink(pal.tip).skin(0.5, 0.8).glow(pal.glow, clamp(0.9 - 0.7 * u) * ctx.lit), { bevel: 0, grain: 0, skip: '' }) }
     // The seam itself burns.

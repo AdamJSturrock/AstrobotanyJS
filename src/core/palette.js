@@ -29,6 +29,19 @@ export const PALETTES = {
   'Void bloom': P('#030308', '#0f0d24', '#251c52', '#3b2f8f', '#f0f4ff', '#5be0ff', '#a8f4ff', '#d9fbff', '#4fd8ff', '#b06bff'),
 }
 
+/** Minerals: what stones wear. Kept apart from PALETTES, whose list every other plant draws from. gem: the main crystal, gem2: the
+ *  second colour of the ones that grew in two ages, rock: what they sit in, glow, glow2. The ten plant colours follow from those. */
+const S = (gem, gem2, rock, glow, glow2) => { const g = hex(gem), q = hex(gem2), r = hex(rock), h = c => toHex(c); return { base: h(tune(r, -0.16, 0.9)), stem: rock, top: h(tune(g, -0.14, 1)), disc: gem, throat: gem2, rim: h(tune(g, 0.16, 0.6)), tip: h(tune(g, 0.36, 0.22)), thread: h(tune(q, 0.3, 0.2)), glow, glow2, gem, gem2 } }
+export const MINERALS = {
+  Ruby: S('#c4163a', '#ff8a7a', '#4a4650', '#ff3d5e', '#ffd0a0'), Emerald: S('#0f8f56', '#d9f2a0', '#5a5348', '#43ffa0', '#f3ffb0'), Sapphire: S('#1c3fb8', '#8fc4ff', '#6b6660', '#4f8bff', '#d8f0ff'), Citrine: S('#e0951a', '#fff0b0', '#5b4a3c', '#ffc14a', '#fff2c0'),
+  Smoky: S('#5a4636', '#d8c4a6', '#8d8478', '#ffb878', '#ffe8c8'), Milk: S('#e6e2da', '#b9c8d8', '#6e5a4c', '#dfeaff', '#ffd9b0'), Jet: S('#1d1c22', '#c9b48a', '#a89c8c', '#ff7a3a', '#ffe0a0'), Watermelon: S('#d8447c', '#3f9a58', '#c9c0b0', '#ff7ab0', '#a8ff9a'),
+  Fluorite: S('#5fae8c', '#7a55b8', '#5c5a66', '#7dffd0', '#c79bff'), Azurite: S('#1f4fc0', '#2f9a74', '#a8794c', '#5a9cff', '#6affc0'), Malachite: S('#1d7a50', '#a6dcb0', '#6a4a34', '#6affa8', '#e6ffc8'), Sulphur: S('#e6cf2e', '#fff7a8', '#54504e', '#fff04a', '#ffb03a'),
+  Vanadinite: S('#c2401a', '#f0b04a', '#d8ccb8', '#ff6a2a', '#ffd06a'), Celestine: S('#a9c9e6', '#f2ead8', '#b8a488', '#bfe4ff', '#fff0d0'), Rhodonite: S('#d8648a', '#33262c', '#2c282c', '#ff8ab8', '#ffd0dc'), Garnet: S('#6e1428', '#c8603a', '#8a8f94', '#ff4a4a', '#ffb070'),
+  Peridot: S('#93b32c', '#e8f0a8', '#2c2a2c', '#d2ff4a', '#fff6a0'), Turquoise: S('#3fb0ae', '#8a5a36', '#7a5236', '#6afff0', '#ffd09a'), Orpiment: S('#e8791e', '#c22a20', '#3a3430', '#ffa03a', '#ff5a3a'), Selenite: S('#efdcb4', '#fff8ea', '#9a6a48', '#fff0c0', '#ffc890'),
+  Opal: S('#dfe6ea', '#f08a9a', '#5a4030', '#8af0ff', '#ffb0e0'), Hematite: S('#4a3c42', '#a83a2c', '#6e3226', '#ff6a4a', '#c8d8ff'), Kunzite: S('#d9a8d8', '#f8e8f0', '#6a6a72', '#ffb8f0', '#c8d0ff'), Cinnabar: S('#b81e1e', '#e8e0d4', '#8a8078', '#ff4030', '#ffe0c0'),
+  Aurora: S('#28c0a0', '#e04ab0', '#1a1c2c', '#4affd8', '#ff7af0'), Ember: S('#ffb030', '#d02a18', '#141214', '#ff7a1a', '#ffe06a'), Abyss: S('#10204a', '#35d0e8', '#0e1016', '#35e8ff', '#a0f4ff'), Ghost: S('#f4f6fa', '#c8d4f0', '#c4c8d0', '#d0e8ff', '#ffffff'),
+}
+
 /** An invented palette: two hues that argue, one accent that lights up. */
 export function inventPalette(rng) {
   const h = rng.range(0, 360), gap = rng.pick([28, 60, 110, 150, 180, 210]) * rng.sign(), h2 = h + gap, h3 = h2 + rng.pick([40, 90, 160, 200]), dark = rng.range(0.16, 0.3), pale = rng.chance(0.45), C = rng.range(0.09, 0.19), o = (L, c, a) => toHex(oklch(L, c, a))

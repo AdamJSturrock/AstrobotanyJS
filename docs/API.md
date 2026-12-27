@@ -100,6 +100,8 @@ for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 
 The families of habitat `stone` are rocks: grow, place, scatter and age them like any plant. They share the dials `gemSize`, `gemCount`, `clarity`, `metal`, `weather`, `coat` (below 0 frost, above 0 moss, bare in between) and `seams` (light in the cracks), as far as each kind has them. A bare seed or a world never draws one: ask by name.
 
+Every family of stone grows in seven or eight habits: a swordspar is one great blade, a fan, a ball, two crossed, a curtain, a wreck, a heap of jackstraws or the sheaf it was first drawn as. The seed deals them out in turn (`turns: true` in the family, so neighbouring seeds never share one), and `form` asks for one by name: `grow({ family: 'swordspar', seed: 7, form: 'ball' })`. `Object.keys(FAMILIES.get('swordspar').form)` lists them; `'single'` is the first one, and what the poster seed shows. The seed also draws what the crystals are made of (clear, milky, smoky, frosted, pearly, waxy, dull, metal, glowing, zoned, banded, with inclusions, coated, opal, inky), how stout and how many they are, their age (fresh, worn, chipped, half buried) and one of the `MINERALS` palettes. `node tools/variety.mjs --families swordspar --out out/swordspar.png` puts eight seeds side by side, in colour and as grey outlines, with a number for how far apart the outlines are.
+
 `footprintOf` says what a stone covers on the ground, for roots, paths and spacing: `{ r, h, reach }` in metres of the plant's own space, `reach[i]` how far it goes at bearing `i / sides * 2 * Math.PI` (`Math.atan2(z, x)`).
 
 ```js
