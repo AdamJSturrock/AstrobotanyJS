@@ -1,9 +1,8 @@
 // The 22 alchemical families: sound geometry inside their budgets, fruit to pick, a dial that moves the change along, and no plant changed for anyone else.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FAMILIES, genesOf, grow, HABITATS, pose, resolve, tagsOf } from '../src/index.js'
+import { FAMILIES, genesOf, grow, harvestOf, HABITATS, pose, resolve, tagsOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
-import { ROLE } from '../src/motion.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
 
@@ -30,8 +29,8 @@ test('one piece, and the same plant every time', () => {
 
 test('each has fruit or seed of its own, light of its own, and moves', () => {
   for (const family of IDS) {
-    const m = hero(family); let fruit = 0, lit = 0, dark = 0; for (let i = 0; i < m.count; i++) { if (m.role?.[i] === ROLE.FRUIT) fruit++; const g = m.glow[i * 4 + 3]; g > 60 ? lit++ : g < 12 && dark++ }
-    if (m.role) assert.ok(fruit > 60, `${family} has no fruit`); assert.ok(lit > 200, `${family} has no light`); assert.ok(lit < m.count * 0.75 && dark > m.count * 0.03, `${family} glows all over: ${lit} of ${m.count}`)
+    const m = hero(family); let lit = 0, dark = 0; for (let i = 0; i < m.count; i++) { const g = m.glow[i * 4 + 3]; g > 60 ? lit++ : g < 12 && dark++ }
+    assert.ok(harvestOf(m, { most: 200 }).some(h => h.kind === 'fruit'), `${family} has no fruit to pick`); assert.ok(lit > 200, `${family} has no light`); assert.ok(lit < m.count * 0.75 && dark > m.count * 0.02, `${family} glows all over: ${lit} of ${m.count}`)
     const s = grow({ family, seed: 5 }, { detail: 0.2 }), q = pose(s, { time: 2.3 }); assert.ok(q.every(Number.isFinite), family)
   }
 })

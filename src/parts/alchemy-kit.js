@@ -181,7 +181,7 @@ export function bed(ctx, m, R, height, paint, { sides = 48, rows = 10, c = [0, 0
 }
 /** Low growth over a bed: n blades in tufts, out to R, standing on height y(x, z). */
 export function tufts(ctx, m, n, R, { from: r0 = 0, y = 0, size, c0, c1, edge = c1, shape = LEAF.lance, wide = 0.4, light, all = 0 } = {}) {
-  const q = ctx.fork('tufts').rng, start = m.n; for (let i = 0, k = ctx.count(n); i < k; i++) { const a = i * GOLDEN, d = mix(r0, R, sqrt((i + 0.5) / k)) * q.range(0.94, 1.06), s = size * q.range(0.6, 1.3), h = typeof y === 'function' ? y(cos(a) * d, sin(a) * d, d / R) : y; for (let j = 0; j < 3; j++) { const b = a + j * 2.1 + q.next(); leaf(ctx, m, polar(a, d, h), norm(polar(b, 0.75, 1)), UP, s * (1 - j * 0.15), { shape, wide, cup: 0.4, curl: 0.8, nu: 2, nv: 4, c0, c1, edge, light, all, stem: [0, 0.4], phase: q.next(), flex: 0.12 }) } }
+  const q = ctx.fork('tufts').rng, start = m.n; for (let i = 0, k = ctx.count(n); i < k; i++) { const a = i * GOLDEN, d = mix(r0, R, sqrt((i + 0.5) / k)) * q.range(0.94, 1.06), s = size * q.range(0.6, 1.3), h = typeof y === 'function' ? y(cos(a) * d, sin(a) * d, min(1, d / R)) : y; for (let j = 0; j < 3; j++) { const b = a + j * 2.1 + q.next(); leaf(ctx, m, polar(a, d, h), norm(polar(b, 0.75, 1)), UP, s * (1 - j * 0.15), { shape, wide, cup: 0.4, curl: 0.8, nu: 2, nv: 4, c0, c1, edge, light, all, stem: [0, 0.4], phase: q.next(), flex: 0.12 }) } }
   m.markRole(start, ROLE.LEAF)
 }
 /** Roots over the ground from a trunk of radius r: n of them, reaching far. */

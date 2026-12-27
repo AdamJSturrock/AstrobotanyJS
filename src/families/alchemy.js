@@ -11,7 +11,7 @@ import * as blooms from '../parts/alchemy-blooms.js'
 import * as wonders from '../parts/alchemy-wonders.js'
 
 const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0], fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], spark: [0, 0], restless: [0, 0.25] }
-const alchemy = (id, name, echo, about, rest) => defineFamily({ id, name, echo, about, habitat: 'magic', late: true, skins: { plain: 1 }, ...rest, genes: { ...still, work: [0.7, 0.92, 0.8, 'The work', 'magic', 0, 1], ...rest.genes } })
+const alchemy = (id, name, echo, about, rest) => defineFamily({ id, name, echo, about, habitat: 'magic', late: true, skins: { plain: 1 }, ...rest, genes: { ...still, work: [0.58, 0.98, 0.8, 'The work', 'magic', 0, 1], ...rest.genes } })
 
 alchemy('retorttree', 'Retort trees', 'stills, sugar maples and strangler figs', 'It boils its own sap over a fire it keeps in its roots. Brown goes into the flask, amber climbs, and what drips out of the necks into the waiting cups is clear and gives light.', {
   poster: 101, height: [3, 6], nouns: ['retort', 'still', 'distiller', 'boiler', 'cauldron'], palettes: ['Copper dusk', 'Verdigris', 'Hot spring', 'Kelp forge', 'Bruised plum', 'Deep lagoon'], releases: [{ kind: 'embers', amount: 0.35 }],
