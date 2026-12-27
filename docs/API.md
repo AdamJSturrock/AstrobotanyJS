@@ -15,7 +15,7 @@ There are three ways in:
 The package is not on npm yet: install it with `npm install three@0.187.0 github:AdamJSturrock/AstrobotanyJS`. [AGENTS.md](../AGENTS.md) has a whole page that works without a bundler, with its import map.
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
-- [Elements](#elements): `matterFrom`, `infuse`, `ELEMENTS`, `elementOf`, `loreOf`, `reactionOf`, `bakeMatter`, `traceElements`, `infuseFrom`
+- [Elements](#elements): `matterFrom`, `infuse`, `ELEMENTS`, `elementOf`, `loreOf`, `reactionOf`, `bakeMatter`, `traceElements`, `infuseFrom`, `plainOf`
 - [Growing](#growing): `grow`, `lighten`, `stock`
 - [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
@@ -188,7 +188,7 @@ Seamless PBR maps for any engine: `{ size, colour, normal, glow }` as RGBA8, and
 
 ### `infuse(genome, what, amount = 0.5) -> genome`
 
-Puts a matter into a plant. At 0.2 it shows in the light, tips and rims; at 1 the plant is made of it and grows its crystals, wires, beads or flames. The genome gains one field, `infused: { mix, purity, amount }`; without it a plant is exactly what it was, and `amount` 0 gives the plain genome back. Keep the plain genome: to change the element, infuse that one again. The result is ordinary mesh data, so it goes through every exporter.
+Puts a matter into a plant. At 0.2 it shows in the light, tips and rims; at 1 the plant is made of it and grows its crystals, wires, beads or flames. The genome gains one field, `infused: { mix, purity, amount, called, was }`; without it a plant is exactly what it was, and `amount` 0 gives the plain genome back. Infusing a plant again swaps the matter, it does not pile up. `plainOf(genome)` takes it out: the same plant as before, from a link or a saved file too (`was` keeps the few values that changed). In files it travels as part of the plant's shape and colours; the switch `element` adds its name, formula, physics and rule as data, and `{ element: { textures: 512 } }` its seamless maps. The result is ordinary mesh data, so it goes through every exporter.
 
 ```js
 const g = infuse({ family: 'starbloom', seed: 5 }, 'Mellune', 0.6)

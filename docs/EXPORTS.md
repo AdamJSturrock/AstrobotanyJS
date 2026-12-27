@@ -29,6 +29,7 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Lighter copies (`lods`) | no (13) | no (13) | no (13) | no (13) | no (14) | no (14) | no (14) | yes | yes |
 | Light cards (`cards`) | yes (15) | yes (15) | yes (15) | yes (15) | no (16) | no (3) | no (2) | yes (17) | yes (18) |
 | Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
+| Its element (`element`) | data | data | data | data | data | data | data | data | data |
 | Voice (`voice`) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes | yes |
 | Its seed (`seed`) | yes | yes | yes | yes | yes | no (20) | no (20) | yes (21) | yes |
 | Effects (`effects`) | data | data | data | data | data | data | data | data | data |
@@ -88,6 +89,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `lods` | Lighter copies. Three levels for near, middle and far | off | about 60% more triangles in all |
 | `cards` | Light cards. Leaves drawn on cards: about a thousand triangles in all, for crowds and phones | off | 4 textures |
 | `saw` | Saw cuts. Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant | off | none |
+| `element` | Its element. What matter is in it: name, formula, weight, light and its rule. How that looks is part of the plant | off | none |
 | `voice` | Voice. The sounds it makes: its call, a touch, an alarm | off | none |
 | `seed` | Its seed. A seed you can hold, as an object of its own beside the plant | off | about 10% more triangles in all, up to 1 more draw call |
 | `effects` | Effects. Spores, embers, bubbles and drips: where they start and how they move | off | up to 1 more draw call |

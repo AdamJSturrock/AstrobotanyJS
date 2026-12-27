@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { featuresFor, hook } from '../src/pipeline/carry.js'
-import { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, grow, packFeatures, readFeatures, withFeatures } from '../src/index.js'
+import { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, grow, infuse, packFeatures, readFeatures, withFeatures } from '../src/index.js'
 import { page } from '../tools/exports-table.mjs'
 
 const THREE = await import('three/webgpu').catch(() => null), need = { skip: !THREE && 'three is not installed' }
@@ -25,7 +25,7 @@ const jsonOf = b => { const v = new DataView(b.buffer, b.byteOffset); return v.g
 const whole = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
 
 const PLANT = grow({ family: 'sporecannon', seed: 3 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch; the second is large enough to make lighter
-const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN }
+const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN, element: grow(infuse({ family: 'pitcher', seed: 4 }, { mix: { Mellune: 0.6, Umb: 0.4 } }, 0.7), { detail: 0.08 }) }
 const MAKE = { glb: 'exportGLB', gltf: 'exportGLTF', fbx: 'exportFBX', obj: 'exportOBJ', usdz: 'exportUSDZ', ply: 'exportPLY', stl: 'exportSTL', lods: 'exportLODBundle', kit: 'exportEngineKit' }
 const SMALL = { textures: false, colliders: false, textureSize: 64, maxBones: 12, rig: false, normalMap: false, levels: [{ name: 'LOD0', detail: 0.12, screen: 0.3 }, { name: 'LOD1', detail: 0.06, screen: 0 }], engine: 'godot', detail: 0.12 }
 /** Export and read back: { files, main (its bytes), json, scene, clips, data }. */
@@ -72,6 +72,7 @@ const cut = json => json.materials.length === 1 && json.materials[0].alphaMode =
 Object.assign(PROBES, {
   cards: { glb: o => cut(o.json) && 'full', fbx: o => /"TransparentColor"$/m.test(text(o.main)) && png(o.files.get([...o.files.keys()].find(n => n.endsWith('_baseColor.png')))) && 'full', obj: o => /^map_d /m.test(mtl(o)) && o.scene.children[0].geometry.attributes.uv && 'full', lods: o => { const L = JSON.parse(text(o.files.get('lods.json'))).levels.at(-1); return L.cards > 0 && cut(jsonOf(o.files.get(L.file))) && 'full' }, kit: o => { const n = [...o.files.keys()].find(n => n.endsWith('_cards.glb')); return n && cut(jsonOf(o.files.get(n))) && 'full' } },
   saw: Object.fromEntries(FORMATS.map(k => [k, o => o.data?.saw?.cuts.length && o.data.saw.cuts.every(c => c.radius > 0 && Math.abs(Math.hypot(...c.normal) - 1) < 1e-3) && 'data'])),
+  element: Object.fromEntries(FORMATS.map(k => [k, o => { const e = o.data?.element; return e?.name && e.formula && e.mix.length === 2 && Math.abs(e.mix[0].share + e.mix[1].share - 1) < 1e-6 && e.physics.melts > 0 && e.rule?.light && e.mix.every(x => x.does) && 'data' }])),
   voice: Object.fromEntries(FORMATS.map(k => [k, o => ['call', 'touch', 'alarm'].every(w => { const b = o.files.get([...o.files.keys()].find(n => n.endsWith(`_${w}.wav`))); if (!b || text(b.subarray(0, 4)) !== 'RIFF') return false; const v = new DataView(b.buffer, b.byteOffset); let top = 0; for (let i = 44; i < b.length; i += 2) top = Math.max(top, Math.abs(v.getInt16(i, true))); return v.getUint32(40, true) === b.length - 44 && top > 300 }) && o.data?.voice?.kind && 'full'])),
   seed: Object.fromEntries(['glb', 'fbx', 'obj', 'usdz'].map(k => [k, o => { const n = o.scene.getObjectByName('seed'); let c = 0; n?.traverse(m => { if (m.isMesh) c += m.geometry.attributes.position.count }); return c > 50 && o.data?.seed?.code && 'full' }])),
 })

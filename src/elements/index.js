@@ -2,4 +2,4 @@
 export { columnOf, COLUMNS, elementAt, elementOf, ELEMENTS, EXOTICS, ROWS } from './table.js'
 export { bakeMatter, CUTS, matterFrom, reactionOf, recipeOf as mixOf, sampler, STATES, STRUCTURES } from './matter.js'
 export { loreOf } from './lore.js'
-export { infuse, infuseFrom, traceElements } from './infuse.js'
+export { infuse, infuseFrom, plainOf, traceElements } from './infuse.js'
