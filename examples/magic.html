@@ -108,7 +108,7 @@ let sounds = null; $('sound').onclick = () => {
 }
 
 // ---------------------------------------------------------------- each frame
-const post = new THREE.RenderPipeline(renderer), shot = pass(here.scene, camera), lit = shot.getTextureNode(); post.outputNode = lit.add(bloom(lit, 0.42, 0.55, 0.82)); const plain = query.has('plain'), lamp = V(), lampLight = new THREE.PointLight('#ffd58a', 5, 6, 1.6), lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#fff0c0' })); dusk.scene.add(lampLight, lampBall)
+const post = new THREE.RenderPipeline(renderer), shot = pass(here.scene, camera), lit = shot.getTextureNode(); post.outputNode = lit.add(bloom(lit.min(1.3), 0.3, 0.5, 0.85)); const plain = query.has('plain'), lamp = V(), lampLight = new THREE.PointLight('#ffd58a', 5, 6, 1.6), lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#fff0c0' })); dusk.scene.add(lampLight, lampBall)
 const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 62 : 50; camera.updateProjectionMatrix() }; addEventListener('resize', fit); fit()
 let T = 0; function frame(dt) {
   T += dt; const go = V((keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), 0, (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0)); if (go.lengthSq()) { go.applyAxisAngle(V(0, 1, 0), me.yaw).multiplyScalar(1.2); me.to.copy(me.at).add(go); me.yawTo = me.pitchTo = null; through = null }

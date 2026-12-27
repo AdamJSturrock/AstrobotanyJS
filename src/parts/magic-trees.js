@@ -61,7 +61,7 @@ export function doorway(ctx, m) {
   }
   m.markRole(leafFrom, ROLE.LEAF)
   const seedFrom = m.n, lamps = []
-  tips.forEach((l, i) => { if (i % 2 || lamps.length > 13) return; const e = l.nodes.at(-1), h = H * rng.range(0.04, 0.13), b = [e.flex, e.phase], end = add(e.p, [0, -h, 0]); cord(ctx, m, [e.p, add(e.p, [H * 0.004, -h * 0.5, 0]), end], H * 0.0011, { color: pal.thread, bind: b, sides: 4, flex: h * 0.35, phase: e.phase }); const s = H * rng.range(0.008, 0.013); orb(ctx, m, end, s, { tall: 1.5, nu: 8, nv: 7, bind: b, flex: { p: e.p, amount: h * 0.35, phase: e.phase }, paint: (d, p, h2) => m.skin(0.9, 0.7).ink(pal.tip, 1).glow(pal.glow2, 0.75 + 0.25 * h2) }); lamps.push(end) })
+  tips.forEach((l, i) => { if (i % 2 || lamps.length > 13) return; const e = l.nodes.at(-1), h = H * rng.range(0.04, 0.13), b = [e.flex, e.phase], end = add(e.p, [0, -h, 0]); cord(ctx, m, [e.p, add(e.p, [H * 0.004, -h * 0.5, 0]), end], H * 0.0011, { color: pal.thread, bind: b, sides: 4, flex: h * 0.35, phase: e.phase }); const s = H * rng.range(0.008, 0.013); orb(ctx, m, end, s, { tall: 1.5, nu: 8, nv: 7, bind: b, flex: { p: e.p, amount: h * 0.35, phase: e.phase }, paint: (d, p, h2) => m.skin(0.9, 0.7).ink(pal.tip, 1).glow(lerp(pal.glow2, [1, 1, 1], 0.35), 0.5 + 0.2 * h2) }); lamps.push(end) })
   m.markRole(seedFrom, ROLE.FRUIT)
   // The lip of the doorway: a bright inlay, and letters cut into both faces of the wood.
   const lip = Array.from({ length: 49 }, (_, i) => open(clamp(i / 48, 0.004, 0.996)))
