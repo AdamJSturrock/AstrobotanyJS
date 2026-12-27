@@ -13,7 +13,7 @@ export function mandala(ctx, m) {
    * colour of the film and half a step round from the last, with fruiting cups where the rings meet. cup: how far it closes like a bowl.
    */
   const disc = (F, R, on, key, { cup = 0.12, rings = 5, fold = n, hold = null } = {}) => {
-    const lift = r => cup * R * (r / R) ** 2, lp = (a, r, y) => add(F.o, add(mul(F.x, cos(a) * r), add(mul(F.y, y), mul(F.z, sin(a) * r)))), fine = clamp(sqrt(R / (H * 0.24)), 0.55, 1.2), N = ctx.k(round(fold * 15 * fine), fold * 6), V = ctx.k(round(26 * fine), 8), fork = (a, v) => { let e = 0; for (const [k, w, s] of [[1, 0.5, 0.35], [2, 0.3, 0.62], [4, 0.2, 0.82]]) e += w * smooth(s, s + 0.2, v) * (1 - abs(cos(a * fold * k / 2 + 0.6 * k + key)) ** 0.6); return e }
+    const lift = r => cup * R * (r / R) ** 2, lp = (a, r, y) => add(F.o, add(mul(F.x, cos(a) * r), add(mul(F.y, y), mul(F.z, sin(a) * r)))), fine = clamp(sqrt(R / (H * 0.24)) * (way === 3 ? 0.86 : 1), 0.55, 1.2), N = ctx.k(round(fold * 15 * fine), fold * 6), V = ctx.k(round(26 * fine), 8), fork = (a, v) => { let e = 0; for (const [k, w, s] of [[1, 0.5, 0.35], [2, 0.3, 0.62], [4, 0.2, 0.82]]) e += w * smooth(s, s + 0.2, v) * (1 - abs(cos(a * fold * k / 2 + 0.6 * k + key)) ** 0.6); return e }
     // A holdfast: how a lichen that is leafy sits on its host.
     if (hold) feeler(ctx, m, [hold, lerp(hold, F.o, 0.5), mad(F.o, F.y, 0.03 * R)], { r: H * 0.024, tip: max(0.8, R * 0.1 / (H * 0.024)), mid: 0.8, sides: 9, on, amount: 0, ink: t => rock(0.3 + 0.4 * t), lit: () => 0 })
     m.at(F).root([0, 0, 0], UP, true).bind(on.flex, on.phase)
