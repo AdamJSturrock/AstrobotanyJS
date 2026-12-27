@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The hall of light: alien plants as holograms</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/holo.html
+     Swipe sideways for the next exhibit, up or down for the next look; tap to let it materialise again.
+     ?at=2 starts at one exhibit, ?look=gold in one look, ?day=1 by daylight. The whole feature is one call: setHologram(object, look). -->
+<style>
+:root { color-scheme: dark; --ink: #eef1f8; --dim: #aab3c8 } html, body { margin: 0; height: 100%; overflow: hidden; background: #06070d; font: 16px/1.4 system-ui, sans-serif; color: var(--ink) } canvas { display: block; touch-action: none; outline: none }
+header { position: fixed; left: max(20px, env(safe-area-inset-left)); right: 20px; top: max(16px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 6px #000c } h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.01em; margin: 0; font-weight: 650; text-wrap: balance } header p { margin: 6px 0 0; max-width: 32ch } #who { color: var(--dim); font-size: 14px }
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 28px 0 max(14px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: linear-gradient(#0000, #04050acc 40%) }
+#looks { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain } #looks::-webkit-scrollbar { display: none }
+button { font: inherit; color: inherit; min-height: 44px; min-width: 44px; border-radius: 12px; border: 1px solid #ffffff2b; background: #141826e6; padding: 0 14px; white-space: nowrap; cursor: pointer } button:active { background: #27304a } button[aria-pressed=true] { background: var(--ink); color: #0b0e18; border-color: var(--ink) } button:focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px } #looks button { flex: none; scroll-snap-align: center; font-size: 15px }
+.row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 0 16px } #go { flex: 0 1 200px; font-weight: 600; background: #f2c879; border-color: #f2c879; color: #241803 } #go:active { background: #ffdf9f }
+#colours { display: flex; gap: 0 } #colours button { padding: 0; border: 0; background: none; display: grid; place-items: center } #colours i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffffff40; box-sizing: border-box } #colours [aria-pressed=true] i { border-color: #fff; box-shadow: 0 0 0 3px #ffffff40 }
+#no { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center }
+body.day { --dim: #dfe5ee } body.day header { text-shadow: 0 1px 8px #1c2a38cc, 0 0 2px #1c2a38 }
+@media (min-width: 900px) { header { left: 48px; top: 40px } h1 { font-size: 40px } #looks { flex-wrap: wrap; justify-content: center; max-width: 1180px; margin: 0 auto } #looks button { min-height: 38px; font-size: 14px } footer { grid-template-columns: 1fr 1fr; gap: 14px 20px; padding-bottom: 28px } #looks { grid-column: 1 / -1 } .row { padding: 0; justify-content: flex-start } .row:has(#colours) { justify-content: flex-end } #go { flex-basis: 170px } }
+@media (max-height: 520px) { h1 { font-size: 20px } header p { font-size: 14px } footer { gap: 6px } }
+</style>
+</head>
+<body>
+<header><h1 id="look">The hall of light</h1><p id="about"></p><p id="who">Growing the first exhibit…</p></header>
+<footer>
+  <div id="looks" role="group" aria-label="Looks"></div>
+  <div class="row"><div id="colours" role="group" aria-label="Colour"></div></div>
+  <div class="row"><button id="back" aria-label="Previous exhibit">‹</button><button id="go">Materialise</button><button id="on" aria-label="Next exhibit">›</button><button id="day" aria-pressed="false">Day</button></div>
+</footer>
+<script type="module" src="holo.js"></script>
+</body>
+</html>

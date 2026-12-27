@@ -1,0 +1,1 @@
+var c=e=>{let{name:t,...o}=e;return o},n=e=>JSON.stringify(c(e)),r=e=>btoa(unescape(encodeURIComponent(n(e)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),p=e=>JSON.parse(decodeURIComponent(escape(atob(e.replace(/-/g,"+").replace(/_/g,"/")))));export{c as a,r as b,p as c};
