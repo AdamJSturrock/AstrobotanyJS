@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What do alien plants bleed?</title>
+<meta name="description" content="Tap a plant and watch what runs out of it: sap that sets into gems, honey on a string, liquid metal, living lava, light that climbs.">
+<meta name="theme-color" content="#0b1020">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/bleed.html
+     Everything the liquids do comes from src/fluids (no three.js, runs on a server too); src/three/fluids.js draws it. -->
+<style>
+:root { --ink: #f2f6ff; --dim: #b9c5de; --glass: #0c1428d9; --line: #ffffff26; --gold: #ffd27a }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+#world canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none } [hidden] { display: none !important }
+.pill, button { min-height: 44px; min-width: 44px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px }
+button { cursor: pointer; flex: none } button:active { transform: scale(0.96) } button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px } button[aria-pressed=true] { background: #f3e2b4; color: #1a1630; border-color: transparent }
+svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+#top { position: fixed; inset: max(12px, env(safe-area-inset-top)) 12px auto 12px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none } #top > * { pointer-events: auto }
+#who { flex: 1; min-width: 0; pointer-events: none; text-shadow: 0 1px 10px #000c, 0 0 2px #000a } #who h1 { margin: 0; font-size: 21px; line-height: 1.15; letter-spacing: -0.01em } #who p { margin: 3px 0 0; font-size: 15px; line-height: 1.35; color: #e6edfb; max-width: 34em } #who b { color: var(--tint, #fff); filter: brightness(1.35) saturate(0.9) }
+#low { position: fixed; inset: auto 0 0 0; padding: 26px 0 max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; pointer-events: none } #low > * { pointer-events: auto }
+#say { align-self: center; pointer-events: none; text-align: center; margin: 0 16px; padding: 8px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); font-size: 15px; max-width: 340px; transition: opacity 0.4s }
+#row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px; scrollbar-width: none; scroll-snap-type: x proximity } #row::-webkit-scrollbar { display: none } #row button { scroll-snap-align: center; padding: 0 14px 0 9px } #row i { width: 24px; height: 24px; border-radius: 50% 50% 50% 50% / 62% 62% 40% 40%; background: radial-gradient(circle at 34% 34%, #fffc 0 9%, #fff0 22%), var(--c); box-shadow: inset 0 -3px 5px #0004 }
+#tools { display: flex; gap: 8px; justify-content: center; padding: 0 12px } #next { background: #f7dc9c; color: #1a1630; border: 0; padding: 0 22px }
+@media (min-width: 900px) { #row { justify-content: center; flex-wrap: wrap } #who h1 { font-size: 26px } #who p { font-size: 16px } }
+@media (max-height: 480px) { #low { flex-direction: row-reverse; align-items: center; padding-top: 0 } #say { display: none } #row { flex: 1 } #tools { padding: 0 0 0 12px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="world"></div>
+<div id="top"><div id="who"><h1>Growing a plant</h1><p></p></div><button id="day" aria-label="Day or night" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/></svg></button></div>
+<div id="low"><div id="say" role="status">Tap the plant to cut it</div><div id="row" role="group" aria-label="Liquids to try"></div><div id="tools"><button id="wash">Heal it</button><button id="next">Next plant</button></div></div>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { color, Fn, mix, normalWorld, pass, positionWorld, smoothstep, sin, uniform, vec3, mx_noise_float } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { bloodOf, createPlant, grow, LIQUIDS, LIQUID_IDS, resolve } from '../src/three/index.js'
+import { clock, world } from '../src/three/material.js'
+import { createFluids } from '../src/three/fluids.js'
+
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), still = query.has('still'), phone = matchMedia('(pointer: coarse)').matches || innerWidth < 700
+// One plant for each kind of blood, each bleeding its own. Seeds chosen by eye.
+const CAST = [['porecap', 0], ['bleedgill', 0], ['maw', 0], ['toruswort', 0], ['lavaspine', 0], ['sunwheel', 0], ['sporecannon', 0], ['callalily', 0], ['leaftower', 0], ['furspiral', 0], ['fractalhead', 0], ['fingerdark', 0], ['heartbulb', 0], ['swellstar', 0], ['knuckleflame', 0], ['kincoastredwood', 0]]
+const posters = await fetch(new URL('../studio/posters.json', document.baseURI)).then(r => r.json()).catch(() => ({}))
+
+const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init(); let ratio = Math.min(devicePixelRatio, phone ? 2 : 1.75); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; $('world').append(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200), size = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', size); size()
+const night = uniform(1), unit = uniform(1), sky = { top: new THREE.Color(), low: new THREE.Color(), ground: new THREE.Color(), key: new THREE.Color() }, SKY = [{ top: '#5f8fd0', low: '#f3dfc8', ground: '#6a5546', key: '#fff0d8' }, { top: '#0c1440', low: '#3a3f86', ground: '#141226', key: '#a8bcff' }]
+const pair = (a, b) => mix(color(a), color(b), night)
+scene.backgroundNode = Fn(() => { const y = positionWorld.sub(camera.position).normalize().y; return mix(pair('#dcc7b4', '#2b2b5e'), pair('#7fa6cf', '#080b22'), smoothstep(-0.05, 0.5, normalWorld.y.abs().mul(0).add(y))) })()
+const soil = new THREE.MeshStandardNodeMaterial(), q = positionWorld.xz.div(unit), grain = mx_noise_float(vec3(q.x.mul(9), 0, q.y.mul(9))).mul(0.5).add(mx_noise_float(vec3(q.x.mul(31), 3, q.y.mul(31))).mul(0.32)).add(mx_noise_float(vec3(q.x.mul(2.2), 7, q.y.mul(2.2))).mul(0.6)), far = smoothstep(1.1, 4.2, q.length())
+soil.colorNode = mix(mix(color('#4a3a33'), color('#a98f7a'), grain.mul(0.5).add(0.5)).mul(mix(1, 0.42, night)), pair('#dcc7b4', '#2b2b5e'), far); soil.emissiveNode = pair('#dcc7b4', '#2b2b5e').mul(far).mul(mix(0.35, 0.55, night)); soil.roughnessNode = grain.mul(0.12).add(0.86)
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; scene.add(floor); void sin
+const sun = new THREE.DirectionalLight('#fff0d8', 3), fill = new THREE.HemisphereLight('#cfe0ff', '#6a5546', 1), back = new THREE.DirectionalLight('#8fb0ff', 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, fill, back)
+const fluids = createFluids({ quality: query.get('quality') ?? (phone ? 'medium' : 'high') })
+
+let mesh = null, H = 1, at = 0, pick = null, told = 0, blood = null, yaw = 0.5, tilt = 0.1, zoom = 1, spinV = 0; const mid = new THREE.Vector3()
+function show(i) {
+  at = (i + CAST.length) % CAST.length; const [family, own] = CAST[at], seed = own || (posters[family]?.seed ?? posters[family] ?? 5), d = grow(resolve({ family, seed }), { detail: phone ? 0.4 : 0.55 }); fluids.clear(); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() }
+  mesh = createPlant(d); scene.add(mesh); const w = Math.max(d.max[0] - d.min[0], d.max[2] - d.min[2]); H = Math.max(d.height, w * 0.7); unit.value = H; floor.scale.setScalar(H * 5); mid.set((d.max[0] + d.min[0]) / 2, d.height * 0.47, (d.max[2] + d.min[2]) / 2); mesh.userData.wide = w; mesh.userData.tall = d.height
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -H; sun.shadow.camera.right = sun.shadow.camera.top = H; sun.shadow.camera.far = H * 8; sun.shadow.camera.near = H * 0.1; sun.shadow.camera.updateProjectionMatrix(); yaw = 0.35; tilt = 0.12; zoom = 1; pick = null; chips(); words()
+}
+function words() { const g = mesh.userData.plant.genome; blood = bloodOf(g, pick ? { liquid: pick } : {}); const own = bloodOf(g); $('who').style.setProperty('--tint', blood.color); const h = $('who').querySelector('h1'), p = $('who').querySelector('p'); h.textContent = g.name.common; p.textContent = ''; const b = document.createElement('b'); b.textContent = (pick && pick !== own.liquid ? 'Trying ' : 'Bleeds ') + LIQUIDS[blood.liquid].name.toLowerCase() + '. '; p.append(b, pick && pick !== own.liquid ? LIQUIDS[pick].say : own.why) }
+function chips() {
+  const own = bloodOf(mesh.userData.plant.genome).liquid, row = $('row'); row.textContent = ''; for (const id of [own, ...LIQUID_IDS.filter(k => k !== own)]) { const b = document.createElement('button'), i = document.createElement('i'), c = bloodOf(mesh.userData.plant.genome, { liquid: id }); i.style.setProperty('--c', c.color); b.append(i, LIQUIDS[id].name); b.dataset.id = id; b.setAttribute('aria-pressed', id === (pick ?? own)); b.onclick = () => { pick = id === own ? null : id; for (const o of row.children) o.setAttribute('aria-pressed', o === b); fluids.clear(mesh); words(); say(LIQUIDS[id].say); if (last) cut(...last) }; row.append(b) } row.scrollLeft = 0
+}
+const say = (text, seconds = 5) => { $('say').textContent = text; $('say').style.opacity = 1; told = seconds }
+let last = null
+function cut(point, normal) { if (!fluids.wound(mesh, point, normal, { size: 1, depth: 0.7, ...(pick ? { liquid: pick } : {}) })) return; last = [point.clone(), normal.clone()]; if (told <= 0 || $('say').textContent.startsWith('Tap')) $('say').style.opacity = 0; navigator.vibrate?.(8) }
+
+// ---- Hands: a tap cuts, a drag turns, two fingers or the wheel come closer.
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), el = renderer.domElement, fingers = new Map(); let moved = 0, pinch = 0
+const tap = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); let h = fluids.hit(mesh, ray.ray); for (const [dx, dy] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) { if (h) break; ndc.set((x + dx) / innerWidth * 2 - 1, 1 - (y + dy) / innerHeight * 2); ray.setFromCamera(ndc, camera); h = fluids.hit(mesh, ray.ray) } if (h) cut(h.point, h.normal); return h }
+el.addEventListener('pointerdown', e => { fingers.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (fingers.size === 1) moved = 0; pinch = 0 })
+el.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; if (fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = Math.min(1.5, Math.max(0.3, zoom * pinch / d)); pinch = d; moved = 99; return } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { yaw -= dx * 0.008; spinV = -dx * 0.008; tilt = Math.min(1.1, Math.max(-0.02, tilt + dy * 0.005)) } })
+for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, e => { if (fingers.size === 1 && moved <= 8 && k === 'pointerup') tap(e.clientX, e.clientY); fingers.delete(e.pointerId); pinch = 0 })
+el.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(1.5, Math.max(0.3, zoom * Math.exp(e.deltaY * 0.001))) }, { passive: false })
+$('next').onclick = () => { last = null; show(at + 1); say('Tap the plant to cut it') }; $('wash').onclick = () => { last = null; fluids.clear(mesh); say('Good as new. Tap to cut it again.') }; let dark = query.get('look') !== 'day', nowNight = dark ? 1 : 0; const lit = () => $('day').setAttribute('aria-pressed', !dark); $('day').onclick = () => { dark = !dark; lit() }; lit()
+
+const pipeline = new THREE.RenderPipeline(renderer), pic = pass(scene, camera), shine = pic.getTextureNode(); pipeline.outputNode = shine.add(bloom(shine, 0.32, 0.5, 0.85)); let fancy = query.get('bloom') !== '0'
+const C = new THREE.Color(), blend = (a, b, k, out) => out.set(a).lerp(C.set(b), k), draw = () => fancy ? pipeline.render() : renderer.render(scene, camera)
+function frame(dt) {
+  nowNight += ((dark ? 1 : 0) - nowNight) * (1 - Math.exp(-dt * 3)); const k = night.value = nowNight; for (const c in sky) blend(SKY[0][c], SKY[1][c], k, sky[c]); fluids.light({ ...sky, night: k }); world.glow.value = 0.35 + 0.75 * k
+  blend('#fff0d8', '#9db4ff', k, sun.color); sun.intensity = 3.4 - 1.9 * k; blend('#d5e4ff', '#4a55a8', k, fill.color); fill.intensity = 1.35 - 0.45 * k; back.intensity = 0.7 + 0.5 * k; sun.position.copy(world.sun.value).multiplyScalar(H * 3).add(mid); sun.target.position.copy(mid); back.position.set(2.2, 1.1, -2.4).multiplyScalar(H)
+  if (!fingers.size) { yaw += spinV; spinV *= Math.exp(-dt * 4) } const tall = innerHeight > innerWidth, t = Math.tan(camera.fov * Math.PI / 360), free = tall ? 0.66 : 0.8, need = Math.max(mesh.userData.tall * 0.62 / t / free, mesh.userData.wide * 0.56 / t / camera.aspect) * zoom
+  camera.position.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)).multiplyScalar(need).add(mid); camera.position.y = Math.max(camera.position.y, H * 0.03); camera.lookAt(mid); camera.setViewOffset(innerWidth, innerHeight, 0, tall ? innerHeight * 0.045 : innerHeight * 0.04, innerWidth, innerHeight)
+  fluids.update(dt); if (told > 0 && (told -= dt) <= 0) $('say').style.opacity = 0
+}
+show(Math.max(0, CAST.findIndex(c => c[0] === query.get('plant')))); if (query.get('plant') && !CAST.some(c => c[0] === query.get('plant'))) { CAST.unshift([query.get('plant'), +(query.get('seed') ?? 0)]); show(0) } told = 1e9; frame(0.001); draw()
+let before = performance.now(), slow = 0, seen = 0
+if (still) window.lab = { THREE, fluids, tap, cut, show, scene, camera, renderer, frame, draw, clock, step(s, fps = 30) { for (let i = 0; i < s * fps; i++) { clock.t += 1 / fps; frame(1 / fps) } }, get mesh() { return mesh }, set pick(id) { pick = id; fluids.clear(mesh); words() }, set dark(v) { dark = v; nowNight = v ? 1 : 0 }, view(y, t, z) { yaw = y; tilt = t; zoom = z }, mid, CAST } // for tests: time only moves when asked
+else renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - before) / 1000), ms = now - before; before = now; if (document.hidden) return; frame(dt); draw(); if (++seen > 40 && ms < 400) { slow += (ms - slow) * 0.05; if (slow > 24 && seen > 110) { seen = 40; slow = 0; if (fancy) fancy = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); size() } } } })
+window.ready = 1
+</script>
+</body>
+</html>
