@@ -68,7 +68,7 @@ function chips() {
 }
 const say = (text, seconds = 5) => { $('say').textContent = text; $('say').style.opacity = 1; told = seconds }
 let last = null
-function cut(point, normal) { if (!fluids.wound(mesh, point, normal, { size: 1, depth: 0.7, ...(pick ? { liquid: pick } : {}) })) return; last = [point.clone(), normal.clone()]; if (told <= 0 || $('say').textContent.startsWith('Tap')) $('say').style.opacity = 0; navigator.vibrate?.(8) }
+function cut(point, normal) { if (!fluids.wound(mesh, point, normal, { size: 1.5, depth: 0.8, ...(pick ? { liquid: pick } : {}) })) return; last = [point.clone(), normal.clone()]; if (told <= 0 || $('say').textContent.startsWith('Tap')) $('say').style.opacity = 0; navigator.vibrate?.(8) }
 
 // ---- Hands: a tap cuts, a drag turns, two fingers or the wheel come closer.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), el = renderer.domElement, fingers = new Map(); let moved = 0, pinch = 0
@@ -84,7 +84,7 @@ const C = new THREE.Color(), blend = (a, b, k, out) => out.set(a).lerp(C.set(b),
 function frame(dt) {
   nowNight += ((dark ? 1 : 0) - nowNight) * (1 - Math.exp(-dt * 3)); const k = night.value = nowNight; for (const c in sky) blend(SKY[0][c], SKY[1][c], k, sky[c]); fluids.light({ ...sky, night: k }); world.glow.value = 0.35 + 0.75 * k
   blend('#fff0d8', '#9db4ff', k, sun.color); sun.intensity = 3.4 - 1.9 * k; blend('#d5e4ff', '#4a55a8', k, fill.color); fill.intensity = 1.35 - 0.45 * k; back.intensity = 0.7 + 0.5 * k; sun.position.copy(world.sun.value).multiplyScalar(H * 3).add(mid); sun.target.position.copy(mid); back.position.set(2.2, 1.1, -2.4).multiplyScalar(H)
-  if (!fingers.size) { yaw += spinV; spinV *= Math.exp(-dt * 4) } const tall = innerHeight > innerWidth, t = Math.tan(camera.fov * Math.PI / 360), free = tall ? 0.57 : 0.78, need = Math.max(mesh.userData.tall * 0.62 / t / free, mesh.userData.wide * 0.56 / t / camera.aspect) * zoom
+  if (!fingers.size) { yaw += spinV; spinV *= Math.exp(-dt * 4) } const tall = innerHeight > innerWidth, t = Math.tan(camera.fov * Math.PI / 360), free = tall ? 0.57 : 0.7, need = Math.max(mesh.userData.tall * 0.62 / t / free, mesh.userData.wide * 0.56 / t / camera.aspect) * zoom
   camera.position.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)).multiplyScalar(need).add(mid); camera.position.y = Math.max(camera.position.y, H * 0.03); camera.lookAt(mid); camera.setViewOffset(innerWidth, innerHeight, 0, tall ? innerHeight * 0.045 : innerHeight * 0.04, innerWidth, innerHeight)
   fluids.update(dt); if (told > 0 && (told -= dt) <= 0) $('say').style.opacity = 0
 }

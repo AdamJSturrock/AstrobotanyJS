@@ -50,8 +50,8 @@ liquid('lava', 'Living lava', 'White hot where it breaks through, black where it
   { viscosity: 120, tension: 0.35, density: 2600, yield: 30, string: 0.3, gloss: 0.35, glow: 1, soak: 0, corrosion: 0.7, stick: 0.3, heat: 900, mixes: 'melt', does: ['burn', 'ignite'], ground: 'bakes it to glass', near: 'scorches them', set: 'crust', clot: 22 },
   { bead: 1.5, film: 0.5, runs: 2, width: 1.05, head: 1.45, rest: 1.35, rough: 0.35, crust: 1, smoke: 0.35, ember: 1 }, { L: [0.68, 0.76], C: [0.19, 0.22], h: 42, pull: 0.9 })
 liquid('plasma', 'Plasma', 'Lighter than air. It climbs the plant as threads of light and lifts off the tips.',
-  { viscosity: 0.0002, tension: 0.01, density: 0.2, clarity: 0.85, gloss: 0.2, glow: 1, evaporate: 60, soak: 0, corrosion: 0.2, heat: 300, mixes: 'gas', does: ['shock', 'ignite'], ground: 'never reaches it', near: 'jumps to the next plant', set: 'crust', clot: 11 },
-  { bead: 0.95, film: 0.16, runs: 5, width: 0.42, head: 1.1, rest: 0, rise: 1, haze: 1 }, { L: [0.8, 0.88], C: [0.12, 0.19], h: null, pull: 0 })
+  { viscosity: 0.0002, tension: 0.01, density: 0.2, clarity: 0.3, gloss: 0.2, glow: 1, evaporate: 16, soak: 0, corrosion: 0.2, heat: 300, mixes: 'gas', does: ['shock', 'ignite'], ground: 'never reaches it', near: 'jumps to the next plant', set: 'crust', clot: 11 },
+  { bead: 1.15, film: 0.2, runs: 5, width: 0.5, head: 1.1, rest: 0, rise: 1, haze: 1 }, { L: [0.8, 0.88], C: [0.12, 0.19], h: null, pull: 0 })
 liquid('ink', 'Ink', 'Thin as water and black as night. It feathers out through the soil in fine fingers.',
   { viscosity: 0.002, tension: 0.04, density: 1040, gloss: 0.85, sheen: 0.25, evaporate: 0.5, soak: 0.6, does: ['stain', 'poison'], ground: 'dyes it for good', near: 'hides them from the light', set: 'dry', clot: 11 },
   { bead: 0.8, film: 0.12, runs: 5, width: 0.5, head: 1, rest: 0.16, rough: 1.6, splash: 0.5, feather: 1 }, { L: [0.16, 0.24], C: [0.05, 0.12], h: 285, pull: 0.72 })
