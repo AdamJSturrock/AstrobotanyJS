@@ -1,6 +1,7 @@
 // Families of team groundcover: carpets that creep and fuse, reef flesh that opens and breathes, and plants that are only
 // leaves. Bodies that lie on the ground or stack against each other share continuous stem or crown roots so nothing slips
 // when the plant breathes, throbs, beats or sways.
+// 5 to 13 were inspired by pieces of the same names in Onyro Tools by Anthony Kyriazis (https://github.com/Onyro/onyro-tools).
 import { defineFamily } from './registry.js'
 import { add, clamp, cross, curve, dirToWorld, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, rotate, smooth, sub, TAU, toWorld } from '../core/math.js'
 import { fbm } from '../core/noise.js'

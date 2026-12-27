@@ -25,7 +25,7 @@ The first release.
 - **Groves** (`createGrove`): many copies of a few plants through three.js's own meshlet pipeline, drawn as instanced copies where a device cannot, with a page (`/grove/`) that measures both ways on yours.
 - **A lighter first visit.** The Studio fetches about 700 KB before its first plant instead of 3.6 MB, and the rest of the families' code when a plant needs it.
 - **Better skeletons.** Trees, bushes and corals get bones along their real branches instead of one chain up the middle, and the Wind clip in downloads follows the live plant more closely.
-- **Five families from [Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT): Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults. They grow when asked for by name, so seeds and worlds made before them keep their plants.
+- **Five families from [Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT): Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults. They grow when asked for by name, so seeds and worlds made before them keep their plants. Nine older families are now credited to him as their inspiration (see [THIRD_PARTY.md](THIRD_PARTY.md)).
 - **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
 - **Flat cards for distant plants** (`bakeImpostor`, `createImpostorField`, and an `impostor` level for `createLOD` and `plantField`), with a page (`/impostors/`).
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
