@@ -16,6 +16,7 @@ export { createFluids, FLUID_LEVELS, fluidSky } from './fluids.js'
 export { archOutline, createPortal, createSpell, Portal, Spell } from './magic.js'
 export { crosses, measure, opening, planeInto, splitCuts, strokePlane } from './slicer.js'
 export { climbOn, forgetSurface, surfaceOf } from './climb.js'
+export { createLoose, createRoots, groundFor, groundMaterial, groundTextures, rootMaterial, GROUND_SLOTS } from './ground.js'
 export { createGermination, createSeed, createSeedScatter } from './seeds.js'
 export { createChorus } from './voice.js'
 // Downloads (exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ, exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop) live in ./export.js, so exporters load only when asked for.

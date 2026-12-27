@@ -1,0 +1,5 @@
+// The alien periodic table and what can be made with it. Three-free. See docs/API.md, 'Elements'.
+export { columnOf, COLUMNS, elementAt, elementOf, ELEMENTS, ROWS } from './table.js'
+export { bakeMatter, CUTS, matterFrom, reactionOf, recipeOf, sampler, STATES, STRUCTURES } from './matter.js'
+export { loreOf } from './lore.js'
+export { infuse, infuseFrom, traceElements } from './infuse.js'

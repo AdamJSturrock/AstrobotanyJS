@@ -14,6 +14,7 @@ import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 import { GEOLOGY_TAGS } from '../families/geology.js'
+import { ELEMENT_TAGS } from '../families/elements.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -691,6 +692,30 @@ export const FAMILY_TAGS = {
   // Sparse-Biomes & Earth-Lineage Booster Atlas (35 families)
   ...BIOMES_ATLAS_TAGS,
 
+  // alchemy.js (22)
+  retorttree: ['banyans-figs', 'ice-glass-iridescence'],
+  athanor: ['baobabs-bottle-trees', 'stone-basalt-lava'],
+  mercuryreed: ['reeds-rushes-sedges', 'horsetails'],
+  salamandercactus: ['columnar-cacti', 'night-climbing-cacti'],
+  ouroborosvine: ['stranglers-parasitic-vines', 'bones-shells-moults'],
+  greenlion: ['daisies', 'lungers-jaws'],
+  peacocktail: ['fan-palms', 'solar-animals'],
+  goldvine: ['lianas-jungle-vines', 'grapes-vine-fruit'],
+  sevenmetals: ['fruit-nut-trees', 'mineral-crystals'],
+  triaprima: ['banyans-figs', 'mineral-crystals'],
+  philosophersfruit: ['thorny-brambles', 'pomegranates'],
+  vitriolfern: ['woodland-ferns', 'mineral-crystals'],
+  homunculuspod: ['lantern-berries', 'organs-flesh'],
+  dewcatcher: ['webs-whips', 'architectural-shrubs'],
+  alembicorchid: ['orchids', 'ice-glass-iridescence'],
+  caduceus: ['lianas-jungle-vines', 'spirals-grids-tessellations'],
+  sandglass: ['melons-gourds', 'squashes-gourds-veg'],
+  cinnabarrose: ['roses', 'rose-bushes'],
+  prismlily: ['lilies', 'ice-glass-iridescence'],
+  volatilebush: ['broadleaf-foliage-bushes', 'sky-drifters'],
+  sigillichen: ['lichens', 'spirals-grids-tessellations'],
+  elixirspring: ['water-lilies-lotuses', 'giant-water-platters'],
+
   // onyro.js (5)
   heartcage: ['sponges', 'sea-anemones'],
   surgespire: ['plate-lettuce-corals'],
@@ -700,6 +725,7 @@ export const FAMILY_TAGS = {
 
   // geology.js: rocks and minerals
   ...GEOLOGY_TAGS,
+  ...ELEMENT_TAGS,
   // twins.js (20)
   twinyew: ['yews-junipers'],
   twinlarch: ['larches'],
@@ -797,6 +823,31 @@ export const FAMILY_TAGS = {
   indigoline: ['fibre-crops', 'beans-pods-legumes'],
   gelblade: ['rosette-succulents', 'chamomile-tea-herbs'],
   wasabiwell: ['gingers-turmeric', 'root-vegetables-bulbs'],
+  // goo.js (24)
+  medusatree: ['stalked-jellies-siphonophores', 'organs-flesh'],
+  jellygarden: ['stalked-jellies-siphonophores', 'mushroom-corals-zoanthids'],
+  spawncurtain: ['sea-pens-sea-lilies', 'organs-flesh'],
+  slimereef: ['sponges', 'plate-lettuce-corals'],
+  spongepump: ['sponges'],
+  tarbubbler: ['pits-lures', 'bones-shells-moults'],
+  honeytree: ['rainforest-emergents', 'lianas-jungle-vines'],
+  goofountain: ['slime-moulds', 'impossible-surfaces'],
+  lathertree: ['hedges-topiary', 'proteas-bromeliads'],
+  mouldcity: ['slime-moulds'],
+  waxcathedral: ['coral-fungi', 'cordyceps-clubs'],
+  puddingstack: ['jelly-fungi'],
+  mucusnet: ['webs-whips', 'sundews'],
+  silkloom: ['webs-whips', 'spirals-grids-tessellations'],
+  gasjelly: ['sky-drifters', 'sargassum-drifters'],
+  syruplamp: ['sky-drifters', 'webs-whips'],
+  cloudloaf: ['sky-drifters'],
+  membranekite: ['sky-drifters', 'ice-glass-iridescence'],
+  dropletshoal: ['sky-drifters', 'gravity-lures'],
+  smokewillow: ['willows-weepers', 'air-plants-epiphytes'],
+  slushspire: ['ice-glass-iridescence', 'cushion-scrub'],
+  frostgel: ['ice-glass-iridescence', 'living-stones'],
+  meltglass: ['pitcher-plants', 'stone-basalt-lava'],
+  splashcrown: ['lilies', 'ice-glass-iridescence'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
