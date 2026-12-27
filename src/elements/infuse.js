@@ -30,12 +30,18 @@ export function infuse(genome, what, amount = 0.5) {
   const M = matterFrom(what), base = resolve({ ...genome, infused: undefined }), family = FAMILIES.get(base.family), stone = family.habitat === 'stone', own = family.ownElement
   const now = typeof base.palette === 'string' ? PALETTES[base.palette] : base.palette, palette = {}; for (const c in TURNS) { const from = base.hue ? tune(hex(now[c]), 0, 1, base.hue) : hex(now[c]); palette[c] = toHex(blend(from, hex(M.palette[c]), own ? k : smooth(...TURNS[c], k))) }
   const genes = { ...base.genes }, pushed = new Map()
-  if (!stone) for (const [s, share] of M.recipe.mix) for (const [g, [to, how]] of Object.entries(PUSH[elementOf(s).column])) { const G = GENES[g] ?? family.genes[g]; if (!G || !(g in genes || GENES[g])) continue; const v = genes[g] ?? 0, w = clamp(how * share * k ** 1.3); pushed.set(g, clamp(mix(pushed.get(g) ?? v, to, w), GENES[g]?.[0] ?? -9, GENES[g]?.[1] ?? 99)) }
+  if (!stone) for (const [s, share] of M.recipe.mix) for (const [g, [to, how]] of Object.entries(PUSH[elementOf(s).column] ?? PULL[s] ?? {})) { const G = GENES[g] ?? family.genes[g]; if (!G || !(g in genes || GENES[g])) continue; const v = genes[g] ?? 0, w = clamp(how * share * k ** 1.3); pushed.set(g, clamp(mix(pushed.get(g) ?? v, to, w), GENES[g]?.[0] ?? -9, GENES[g]?.[1] ?? 99)) }
   for (const [g, v] of pushed) if (Math.abs(v - (genes[g] ?? 0)) > 0.004) genes[g] = +v.toFixed(3)
   if (M.physics.weight < 0 && !stone && 'droop' in genes) genes.droop = +clamp(genes.droop - k * 0.7, -1, 1).toFixed(3) // it falls upwards: everything on the plant hangs up
   const q = x => +x.toFixed(3), habit = { quartz: 'prism', beryl: 'prism', double: 'prism', spire: 'prism', octa: 'prism', garnet: 'cube', dogtooth: 'needle', plate: 'blade' }[M.habit] ?? M.habit
   const out = resolve({ ...base, name: undefined, palette, hue: 0, genes, infused: { ...M.recipe, amount: q(k) }, ...(stone ? {} : { world: { ...base.world, matter: { ...base.world?.matter, lava: M.color.glow, gem: M.color.second, habit } } }) })
   out.name = { ...base.name, common: `${M.name} ${base.name.common.replace(/^./, c => c.toLowerCase())}` }; return out
+}
+
+// Exotic matters push dials of their own; the rest of what they do is in src/parts/exotic-acts.js.
+const PULL = {
+  Umb: { ring: [0.6, 0.6] }, Con: { signal: [-0.9, 0.9], spark: [0.9, 0.7] }, Lif: { droop: [-0.9, 0.8] }, Tic: { ring: [1, 0.9], sharp: [1, 0.9], tempo: [0.5, 0.8], throb: [0.7, 0.6] }, Pon: { droop: [1, 0.7], restless: [0, 1], breath: [0, 1] }, Bea: { run: [1, 0.8], sharp: [1, 0.8] }, Skn: { restless: [0, 1], spark: [0.9, 0.7] }, Cre: { wet: [0.6, 0.7], signal: [0.5, 0.6] }, Fro: { bubbly: [0.35, 0.6], restless: [0.9, 0.5] },
+  Gho: { xray: [0.3, 0.6] }, Met: { restless: [1.2, 0.6], shy: [-0.8, 0.8] }, Rec: { recover: [1, 0.8] }, Rez: { ring: [1, 0.9], wave: [1, 0.8], train: [7, 0.8] }, Fol: { iridescence: [0.3, 0.6] }, Noe: { dots: [1, 0.8], veins: [1, 0.8], memory: [1, 1] }, Mot: { dots: [1, 0.8], spark: [1, 0.6] }, Tor: { curl: [1.4, 0.7], run: [1, 0.8] }, Mon: { bristle: [1, 0.9] }, Soo: { signal: [-1.2, 0.9], run: [1, 0.8] }, Uni: { restless: [0, 1], breath: [0.8, 0.8], beat: [0, 1] }, Loo: { ring: [1, 0.8], coil: [0.9, 0.7] }, Fir: { run: [0.9, 0.7], iridescence: [0.4, 0.5] },
 }
 
 // Which columns a world's ground is rich in, by the pigments of src/planet.js.

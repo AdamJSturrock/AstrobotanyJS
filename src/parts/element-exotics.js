@@ -1,24 +1,22 @@
 // A specimen for each of the thirty-two exotic matters. None is a thing you could buy: no jars, no plain balls, no signs.
 // The same rules as element-samples.js. What they do to a plant is in exotic-acts.js.
 import { SAMPLES } from './element-samples.js'
+import { BOX, CHIP, torusKnot } from './element-exotics-kit.js'
 import { chromeOf } from './geology-kit.js'
 import { add, blend, clamp, cross, dot, frame, GOLDEN, len, line, mad, mix, mul, n3, norm, polar, ramp, rotate, smooth, sub, TAU, tune, UP, V, wireOf } from './element-kit.js'
 
 const FACE = norm([Math.cos(1.05), 0.1, Math.sin(1.05)]), SIDE = norm(cross(UP, FACE)), O = [0, 0, 0], sm = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 const flat = (at, x, y, z = 0) => add(at, add(add(mul(SIDE, x), [0, y, 0]), mul(FACE, z))), mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 const seg = (x, y, z, a, b, ra, rb) => { const u = sub(b, a), v = [x - a[0], y - a[1], z - a[2]], t = clamp(dot(u, v) / (dot(u, u) || 1e-9)); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - mix(ra, rb, t) }
-/** A box, a broken chip, and planes given without care for their length. */
-export const BOX = (a, b = a, c = a) => [[1, 0, 0, a, 's'], [-1, 0, 0, a, 's'], [0, 1, 0, b, 's'], [0, -1, 0, b, 's'], [0, 0, 1, c, 's'], [0, 0, -1, c, 's']]
-export const CHIP = r => Array.from({ length: 10 }, (_, j) => { const y = 1 - 2 * (j + 0.5) / 10, a = j * GOLDEN + r.range(0, 1), q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q, r.range(0.68, 1), 's'] })
+/** Planes given without care for their length. */
 const loose = list => list.map(([x, y, z, q]) => { const k = Math.hypot(x, y, z); return [x / k, y / k, z / k, q / k, 's'] })
-export const torusKnot = (p, q, n, R, r, at, F) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, w = R + r * Math.cos(q * a); return add(at, add(add(mul(F.x, Math.cos(p * a) * w), mul(F.z, Math.sin(p * a) * w)), mul(F.y, r * Math.sin(q * a)))) })
 const STONE = (K, p, n, e, ao, a = [0.13, 0.14, 0.17], b = [0.5, 0.51, 0.56]) => blend(a, b, clamp(0.35 + 0.4 * n3(p[0] * 20, p[1] * 20, p[2] * 20) + e * 0.4 + 0.12 * n[1])).map(v => v * (0.45 + 0.55 * ao))
 const grit = (x, y, z, k = 1) => n3(x * 11, y * 11, z * 11) * 0.018 * k + n3(x * 26, y * 26, z * 26) * 0.006 * k
 
 Object.assign(SAMPLES, {
   /** A net of small lights, bent round something that is not there. */
   Umb(K) {
-    const L = [[flat(V(0, 0.57, 0), -0.05, 0), 0.23], [flat(V(0, 0.26, 0), 0.25, 0), 0.12]], N = 15, bent = p => { let q = p; for (const [c, r] of L) { const d = sub(q, c), l = len(d) || 1e-6; q = add(c, mul(d, Math.sqrt(l * l + r * r) / l)) } return q }, at = (x, y) => bent(flat(V(0, 0.5, 0), x, y, 1e-4)), off = i => (i / (N - 1) - 0.5) * 0.98
+    const L = [[flat(V(0, 0.605, 0), -0.085, 0), 0.23], [flat(V(0, 0.26, 0), 0.25, 0), 0.12]], N = 15, bent = p => { let q = p; for (const [c, r] of L) { const d = sub(q, c), l = len(d) || 1e-6; q = add(c, mul(d, Math.sqrt(l * l + r * r) / l)) } return q }, at = (x, y) => bent(flat(V(0, 0.5, 0), x, y, 1e-4)), off = i => (i / (N - 1) - 0.5) * 0.98
     for (const w of [0, 1]) for (let i = 0; i < N; i++) K.rope(line(K.k(64, 32), t => { const u = (t - 0.5) * 0.98; return w ? at(off(i), u) : at(u, off(i)) }), 0.0032, K.light((t, p) => clamp(0.22 + 0.8 * Math.max(...L.map(([c, r]) => smooth(r * 1.7, r, len(sub(p, c)))))), w, K.c.accent), { sides: 4, cap: 'none' })
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) K.ball(at(off(i), off(j)), (i * 7 + j * 3) % 5 ? 0.0055 : 0.0105, K.light(1, 1, K.c.white), { sides: 5 })
     K.grains(80, i => { const [c, r] = L[i % 3 ? 0 : 1], a = i * GOLDEN; return { p: add(c, add(add(mul(SIDE, Math.cos(a) * r * 1.02), mul(UP, Math.sin(a) * r * 1.02)), mul(FACE, 0.02 * K.rng.gauss()))), d: add(mul(SIDE, -Math.sin(a)), mul(UP, Math.cos(a))), l: 5, s: 0.0034 } }, K.light(1, 0, K.c.white))
@@ -26,7 +24,7 @@ Object.assign(SAMPLES, {
   /** White fire between six black claws. They are not allowed to touch it. */
   Con(K) {
     const c = V(0, 0.57, 0)
-    for (let i = 0; i < 6; i++) { const e = i % 2, o = polar(i / 6 * TAU + 0.5, 1); K.rope(line(20, t => add(mul(o, e ? 0.04 + 0.42 * Math.sin(t * 1.9) - 0.17 * t * t : 0.05 + 0.4 * Math.sin(t * 2.0) - 0.17 * t * t), V(0, e ? 1.0 - 0.36 * t ** 1.6 : 0.5 * t ** 1.5, 0))), t => 0.036 * (1 - t) ** 0.8 + 0.0015, K.flat(K.c.black, { gloss: 1, pearl: 0.3, glow: t => smooth(0.75, 1, t) * 0.8 }), { sides: 7, cap: 'point' }) }
+    for (let i = 0; i < 6; i++) { const e = i % 2, o = polar(i / 6 * TAU + 0.5, 1); K.rope(line(20, t => add(mul(o, e ? 0.04 + 0.42 * Math.sin(t * 1.9) - 0.17 * t * t : 0.05 + 0.4 * Math.sin(t * 2.0) - 0.17 * t * t), V(0, e ? 1.0 - 0.36 * t ** 1.6 : 0.5 * t ** 1.5, 0))), t => 0.036 * (1 - t) ** 0.8 + 0.0015, K.flat(mul(K.c.second, 0.35), { gloss: 1, pearl: 0.3, glow: t => 0.06 + smooth(0.7, 1, t) * 0.9 }), { sides: 7, cap: 'point' }) }
     for (let i = 0; i < 90; i++) { const d = K.rng.dir(), l = 0.06 + 0.17 * K.rng.next() ** 1.5; K.lick(mad(c, d, 0.015), d, l, 0.02, K.light(t => 1 - 0.6 * t, i % 3 ? 0 : 1, t => blend(K.c.white, K.c.second, t)), { ph: i, sides: 5, sway: 0.25 }) }
     K.grains(50, () => { const d = K.rng.dir(); return { p: mad(c, d, 0.24 + 0.16 * K.rng.next()), d, l: 4, s: 0.0035 } }, K.light(1, 0, K.c.white), { swing: [0.02] })
   },
@@ -140,8 +138,8 @@ Object.assign(SAMPLES, {
   },
   /** Glass, creased by thinking. */
   Noe(K) {
-    const c = V(0, 0.47, 0), g = (x, y, z) => n3(x * 6.2 + 1.3 * n3(x * 5, y * 5, z * 5), y * 6.2 + 1.3 * n3(y * 5 + 7, z * 5, x * 5), z * 6.2 + 1.3 * n3(z * 5 + 3, x * 5, y * 5))
-    K.blob((x, y, z) => { const q = Math.hypot(x / 1.05, (y - 0.47) / 1.08, z / 0.92) + 0.045 * n3(x * 3, y * 3, z * 3); return Math.abs(q - 0.4) > 0.13 ? q - 0.4 : (q - 0.36 - 0.07 * smooth(0, 0.22, Math.abs(g(x, y, z)))) * 0.7 }, V(-0.5, 0, -0.5), V(0.5, 0.99, 0.5), 0.0195, (p, n, t, ao) => { const k = Math.abs(g(...p)), deep = smooth(0.09, 0.01, k); K.m.ink(blend(blend(K.c.body, K.c.second, deep * 0.8), K.c.accent, smooth(0.15, 0.4, k) * 0.45), 0.5 + 0.5 * ao).skin(0.62, 1, 0.3).flex(0, clamp(k * 2.5), n3(p[0] * 4, p[1] * 4, p[2] * 4) * 0.5 + 0.5).glow(deep > 0.8 ? K.c.glow2 : K.c.glow, clamp(deep * 1.05 + 0.03) * K.L) }, { root: c, lip: 1.8, floor: true })
+    const c = V(0, 0.47, 0), g = (x, y, z) => n3(x * 8.2 + 1.3 * n3(x * 5, y * 5, z * 5), y * 8.2 + 1.3 * n3(y * 5 + 7, z * 5, x * 5), z * 8.2 + 1.3 * n3(z * 5 + 3, x * 5, y * 5))
+    K.blob((x, y, z) => { const q = Math.hypot(x / 1.05, (y - 0.47) / 1.08, z / 0.92) + 0.045 * n3(x * 3, y * 3, z * 3); return Math.abs(q - 0.38) > 0.16 ? q - 0.4 : (q - 0.32 - 0.12 * smooth(0, 0.2, Math.abs(g(x, y, z)))) * 0.7 }, V(-0.5, 0, -0.5), V(0.5, 0.99, 0.5), 0.0195, (p, n, t, ao) => { const k = Math.abs(g(...p)), deep = smooth(0.09, 0.01, k); K.m.ink(blend(blend(K.c.body, K.c.second, deep * 0.8), K.c.accent, smooth(0.15, 0.4, k) * 0.45), 0.5 + 0.5 * ao).skin(0.62, 1, 0.3).flex(0, clamp(k * 2.5), n3(p[0] * 4, p[1] * 4, p[2] * 4) * 0.5 + 0.5).glow(deep > 0.8 ? K.c.glow2 : K.c.glow, clamp(deep * 1.05 + 0.03) * K.L) }, { root: c, lip: 1.8, floor: true })
   },
   /** Dust, on its way from being one thing to being another. */
   Mot(K) {
@@ -191,7 +189,7 @@ Object.assign(SAMPLES, {
   /** Always three, whatever you do. */
   Trs(K) {
     const C = [K.c.body, K.c.second, K.c.accent], P = Array.from({ length: 9 }, (_, i) => polar(i * GOLDEN, 0.27 * Math.sin(Math.PI * (0.18 + 0.68 * i / 8)), 0.12 + 0.76 * i / 8))
-    P.forEach((p, i) => { const F = frame(p, K.rng.dir()), s = 0.075 + 0.035 * ((i * 0.618) % 1), sp = i % 3 === 2 ? 1.9 : 1.05, sw = [0.014, 1, i / 9], q = [0, 1, 2].map(j => add(p, add(mul(F.x, Math.cos(j / 3 * TAU) * s * sp), mul(F.z, Math.sin(j / 3 * TAU) * s * sp)))); q.forEach((o, j) => { K.ball(o, s * 0.72, (P2, n) => { const g = n3(P2[0] * 16, P2[1] * 16, P2[2] * 16); K.m.ink(blend(C[j], K.c.white, 0.15 + 0.25 * g), 1).skin(0.6, 1, 0.1).glow(C[j], clamp(0.35 + 0.3 * g) * K.L) }, { sides: 20, shape: l => 1 + 0.16 * n3(l[0] * 2.4 + i, l[1] * 2.4 + j, l[2] * 2.4) - 0.1 * Math.abs(dot(l, F.x)), swing: sw }); for (const w of [1, -1]) K.rope(line(14, t => add(mix3(o, q[(j + 1) % 3], t), mul(F.y, w * 0.016 * Math.sin(t * TAU * 2)))), t => 0.011 + 0.014 * (2 * Math.abs(t - 0.5)) ** 3, K.light(0.75, 0, t => blend(blend(C[j], C[(j + 1) % 3], t), K.c.white, 0.3)), { sides: 6, swing: sw }) }) })
+    P.forEach((p, i) => { const F = frame(p, K.rng.dir()), s = 0.075 + 0.035 * ((i * 0.618) % 1), sp = i % 3 === 2 ? 1.9 : 1.05, sw = [0.014, 1, i / 9], q = [0, 1, 2].map(j => add(p, add(mul(F.x, Math.cos(j / 3 * TAU) * s * sp), mul(F.z, Math.sin(j / 3 * TAU) * s * sp)))); q.forEach((o, j) => { const out = norm(sub(o, p)), side = cross(F.y, out); K.rope(line(16, t => add(p, add(mul(out, s * sp * (0.25 + 1.5 * Math.sin(t * 2.2))), add(mul(side, s * 1.5 * (t - 0.15) ** 1.4 * (t > 0.15 ? 1 : 0) || 0), mul(F.y, s * 0.3 * Math.sin(t * 5 + j)))))), t => s * 0.62 * Math.sin(Math.PI * (0.16 + 0.84 * t)) ** 0.8 * (1 - 0.45 * t) + 0.001, (P2, n, t) => { const g = n3(P2[0] * 18, P2[1] * 18, P2[2] * 18); K.m.ink(blend(C[j], K.c.white, 0.1 + 0.25 * g + 0.25 * t), 1).skin(0.6, 1, 0.1).glow(C[j], clamp(0.3 + 0.3 * g + 0.35 * t) * K.L) }, { sides: 14, cap: 'point', swing: sw }); for (const w of [1, -1]) K.rope(line(14, t => add(mix3(o, q[(j + 1) % 3], t), mul(F.y, w * 0.016 * Math.sin(t * TAU * 2)))), t => 0.011 + 0.014 * (2 * Math.abs(t - 0.5)) ** 3, K.light(0.75, 0, t => blend(blend(C[j], C[(j + 1) % 3], t), K.c.white, 0.3)), { sides: 6, swing: sw }) }) })
     for (let i = 0; i < 9; i++) K.rope(line(14, t => mix3(P[i], P[(i + 4) % 9], t)), t => 0.004 + 0.018 * (2 * Math.abs(t - 0.5)) ** 6, K.light(0.4, i & 1, K.c.white), { sides: 5 })
   },
   /** It grows out of its own mouth, and has never not. */
