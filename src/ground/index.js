@@ -38,7 +38,7 @@ export function groundOf(planet, { seed = 1, kind, role, not = [], colours, ...r
   if (kind && !GROUNDS[kind]) throw new RangeError(`Unknown ground "${kind}". Kinds: ${Object.keys(GROUNDS).join(', ')}`)
   const at = {}; for (const [id, k] of Object.entries(GROUNDS)) if ((role ? k.role.includes(role) : !k.role.includes('litter')) && !not.includes(id)) { const v = k.fits(f); if (v > 0.12) at[id] = v ** 1.6 * (role && k.role[0] === role ? 1.6 : 1) }
   const picked = Object.keys(at).length ? r.weighted(at) : r.pick(['basalttiles', 'lichenpave', 'bonegravel', 'hoarfrost', 'combcrust'].filter(id => !not.includes(id)).slice(0, 2)), id = kind ?? picked, K = GROUNDS[id], c = coloursOf(w, f, new Rng('ground colours:' + (w.planet.seed ?? 0)))
-  return { kind: id, name: K.name, about: K.about, seed, size: K.size, relief: K.relief, pulse: K.pulse, soft: K.soft, fire: clamp(f.molten), frost: f.cold * 0.35, dust: w.finish.dust * 0.4, wet: f.wet * 0.35, ...rest, colours: { ...c, ...colours } }
+  return { kind: id, name: K.name, about: K.about, seed, size: K.size, relief: K.relief, pulse: K.pulse, soft: K.soft, wind: K.wind, film: K.film, fire: clamp(f.molten), frost: f.cold * 0.35, dust: w.finish.dust * 0.4, wet: f.wet * 0.35, ...rest, colours: { ...c, ...colours } }
 }
 /** Four grounds that belong together, and the litter that gathers under plants: what lies flat, on slopes, in hollows and in patches. */
 export function groundSet(planet, { seed = 1, ...kinds } = {}) {
