@@ -1,7 +1,6 @@
-// The field guide: every family, found by habitat, kind and behaviour.
-import { FAMILIES, HABITATS, PLANETS } from '../src/index.js'
-import { $, button, el, tile } from './dom.js'
-import { describeBox } from './describe-box.js'
+// The list of families, found by name, habitat, kind and behaviour, under the Studio's one search box (studio/search.js finds the rest).
+import { FAMILIES, HABITATS } from '../src/index.js'
+import { $, button, el, icon, tile } from './dom.js'
 
 // Kinds and behaviours, read from what each family already says about itself: its habitat, its Earth cousin (echo), its
 // nouns, its own words and the genes it pins. One table, so a new family files itself without anyone touching the Studio.
@@ -30,7 +29,7 @@ export const DOES = {
   hunts: ['Hunts', hunts],
   drifts: ['Drifts', f => roams(f) || /\b(drift\w*|floats?|floating)\b/i.test(f.about ?? '')],
 }
-const FACETS = { habitat: ['Habitat', Object.entries(HABITATS)], kind: ['Kind', Object.entries(KINDS).map(([k, [t]]) => [k, t])], does: ['Behaviour', Object.entries(DOES).map(([k, [t]]) => [k, t])] }
+const FACETS = { kind: ['Kind', Object.entries(KINDS).map(([k, [t]]) => [k, t])], does: ['Behaviour', Object.entries(DOES).map(([k, [t]]) => [k, t])], habitat: ['Habitat', Object.entries(HABITATS)] }
 const SORTS = [['habitat', 'By habitat'], ['az', 'A to Z'], ['new', 'Newest first']]
 const tagged = new Map()
 /** A family's kinds, behaviours and the words search looks through. */
@@ -43,63 +42,79 @@ export const tags = f => {
 }
 const has = (f, facet, v) => facet === 'habitat' ? f.habitat === v : tags(f)[facet === 'kind' ? 'kinds' : 'does'].includes(v)
 const byName = (a, b) => a.name.localeCompare(b.name)
+/** How well a name answers the words: the whole name, its start, a word of it, or only its description. */
+export const closeness = (f, q) => { const n = f.name.toLowerCase(), t = q.join(' '); return n === t || f.id === t ? 0 : n.startsWith(t) || f.id.startsWith(t) ? 1 : q.every(w => new RegExp(`\\b${w.replace(/\W/g, '\\$&')}`).test(n)) ? 2 : (f.nouns ?? []).some(x => x.toLowerCase().startsWith(t)) || (f.echo ?? '').toLowerCase().includes(t) ? 3 : 4 }
 
 // Sort, closed groups and whether the filters are open are remembered; the filters themselves start clear each visit.
 const KEY = 'astrobotany.guide', saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } })()
-const state = { sort: SORTS.some(s => s[0] === saved.sort) ? saved.sort : 'habitat', closed: new Set(saved.closed ?? []), filters: !!saved.filters, on: { habitat: new Set(), kind: new Set(), does: new Set() } }
-const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: state.sort, closed: [...state.closed], filters: state.filters })) } catch { /* private: forget */ } }
+const state = { sort: SORTS.some(s => s[0] === saved.sort) ? saved.sort : 'habitat', closed: new Set(saved.closed ?? []), filters: false, words: '', on: { habitat: new Set(), kind: new Set(), does: new Set() } }
+const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: state.sort, closed: [...state.closed] })) } catch { /* private: forget */ } }
 
-export function drawGuide({ mode, setMode, pick, current, world, setWorld, grow }) {
-  const root = $('guide'), list = el('div', { className: 'list' }), facets = el('div', { className: 'facets' }), badge = el('span', { className: 'badge' }), count = el('span', { 'aria-live': 'polite' })
-  const find = el('input', { type: 'search', id: 'find', placeholder: `Search ${FAMILIES.size} families`, autocomplete: 'off', spellcheck: false, title: 'Name, Earth cousin, kind, habitat or behaviour' })
+/** The Plants panel. */
+export function build(host, api) {
+  const list = el('div', { className: 'list' }), things = el('div', { className: 'things' }), facets = el('div', { className: 'facets' }), quick = el('div', { className: 'chips strip', role: 'group', 'aria-label': 'Kind' }), count = el('span', { 'aria-live': 'polite' })
+  const find = el('input', { type: 'search', id: 'find', value: state.words, placeholder: `Search ${FAMILIES.size} plants and everything else`, autocomplete: 'off', spellcheck: false, enterKeyHint: 'search' })
   const sort = el('select', { id: 'sort', onchange: () => { state.sort = sort.value; remember(); draw() } }, ...SORTS.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === state.sort })))
-  const filters = el('details', { className: 'filters', open: state.filters }, el('summary', {}, el('span', { textContent: 'Filters' }), badge), facets); filters.ontoggle = () => { state.filters = filters.open; remember() }
-  const clear = button('Clear', () => { find.value = ''; peek.clear(); Object.values(state.on).forEach(s => s.clear()); draw(); find.focus() }, { title: 'Clear the search and every filter' })
-  const fold = button('', () => { const hs = shown(); const shut = hs.every(h => groupsShut().has(h)); hs.forEach(h => shut ? groupsShut().delete(h) : groupsShut().add(h)); if (!find.value.trim()) remember(); draw(); fold.focus() })
+  const more = el('button', { type: 'button', className: 'small', 'aria-expanded': String(state.filters), onclick: () => { state.filters = !state.filters; draw() } }, icon('dials'), el('span', { textContent: 'Filter' }), el('i', { className: 'badge' }))
+  const clear = button('Clear', () => { find.value = state.words = ''; peek.clear(); Object.values(state.on).forEach(s => s.clear()); draw(); find.focus() }, { className: 'small', title: 'Clear the search and every filter' })
+  const wide = el('p', { className: 'where' })
   // While searching, groups open and close apart from the ones you keep closed, so a search never hides what it found.
-  const peek = new Set(), groupsShut = () => find.value.trim() ? peek : state.closed
-  let shown = () => []
+  const peek = new Set(), shut = () => find.value.trim() ? peek : state.closed
+  let world = api.world(), search = null, turn = 0
+  // With a thousand families, a group's tiles are made when it comes near the window, and the list keeps its length meanwhile.
+  const late = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { late.unobserve(e.target); e.target.fill?.() } }, { root: host, rootMargin: '500px 0px' })
+  const grid = (fs, props = {}) => { const g = el('div', { className: 'families', ...props }); g.style.setProperty('--n', fs.length); g.fill = () => { g.fill = null; g.classList.add('full'); g.append(...fs.map(card)); mark(g) }; return g }
+  const chip = (k, v, label, n) => { const on = state.on[k].has(v), b = button(label, () => { on ? state.on[k].delete(v) : state.on[k].add(v); draw(); host.querySelector(`[data-chip="${k}:${v}"]`)?.focus() }, { 'aria-pressed': String(on), 'data-chip': `${k}:${v}`, className: n === 0 && !on ? 'zero' : null }); if (n != null) b.append(el('i', { textContent: n })); return b }
   const draw = () => {
-    const w = world(), q = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), pool = [...FAMILIES.values()].filter(f => !w || w.families.has(f.id))
+    world = api.world(); late.disconnect(); state.words = find.value
+    const q = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), pool = [...FAMILIES.values()].filter(f => !world || world.families.has(f.id))
     const pass = (f, skip) => Object.entries(state.on).every(([k, s]) => k === skip || !s.size || [...s].some(v => has(f, k, v))) && q.every(t => tags(f).text.includes(t))
-    const hits = pool.filter(f => pass(f)), active = Object.values(state.on).reduce((n, s) => n + s.size, 0)
+    const hits = pool.filter(f => pass(f)), active = Object.values(state.on).reduce((n, s) => n + s.size, 0), at = quick.scrollLeft
+    quick.replaceChildren(more, ...FACETS.kind[1].map(([v, label]) => chip('kind', v, label))); quick.scrollLeft = at; quick.hidden = !!q.length && !active
+    more.setAttribute('aria-expanded', String(state.filters)); more.querySelector('.badge').textContent = active || ''
     // Each chip counts what it would show alongside the others, so a dead end reads 0 before you press it.
-    facets.replaceChildren(...Object.entries(FACETS).map(([k, [title, opts]]) => el('fieldset', {}, el('legend', { textContent: title }), el('div', { className: 'chips' }, ...opts.map(([v, label]) => {
-      const n = pool.filter(f => pass(f, k) && has(f, k, v)).length, on = state.on[k].has(v), b = button(label, () => { on ? state.on[k].delete(v) : state.on[k].add(v); draw(); facets.querySelector(`[data-chip="${k}:${v}"]`)?.focus() }, { 'aria-pressed': String(on), 'data-chip': `${k}:${v}`, className: n || on ? null : 'zero' })
-      b.append(el('i', { textContent: n })); return b
-    })))))
-    badge.textContent = active || ''; count.textContent = hits.length === pool.length ? `All ${pool.length} families` : `${hits.length} of ${pool.length} families`; clear.hidden = !active && !q.length
+    facets.hidden = !state.filters; if (state.filters) facets.replaceChildren(el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Order' }), sort), ...Object.entries(FACETS).map(([k, [title, opts]]) => el('fieldset', {}, el('legend', { textContent: title }), el('div', { className: 'chips' }, ...opts.map(([v, label]) => chip(k, v, label, pool.filter(f => pass(f, k) && has(f, k, v)).length))))))
+    count.textContent = q.length || active ? `${hits.length} of ${pool.length} families` : `${pool.length} families`; clear.hidden = !active && !q.length
+    wide.replaceChildren(...(world ? [el('span', { textContent: `Only what lives on ${world.title}. ` }), button('Show all', () => api.setWorld(null), { className: 'small' })] : [])); wide.hidden = !world
     let out
-    if (state.sort === 'habitat') {
+    if (q.length) out = hits.length ? [grid(hits.map(f => [closeness(f, q), f]).sort((a, b) => a[0] - b[0] || byName(a[1], b[1])).map(x => x[1]).slice(0, 120))] : []
+    else if (state.sort === 'habitat') {
       const groups = [...Object.entries(HABITATS), ['other', 'Elsewhere']], known = new Set(Object.keys(HABITATS)), of = (h, fs) => fs.filter(f => h === 'other' ? !known.has(f.habitat) : f.habitat === h)
-      const live = groups.map(([h, title]) => [h, title, of(h, hits).sort(byName)]).filter(g => g[2].length); shown = () => live.map(g => g[0])
-      out = live.map(([h, title, fs]) => {
-        const all = of(h, pool).length, open = !groupsShut().has(h), id = `group-${h}`, b = button('', () => { open ? groupsShut().add(h) : groupsShut().delete(h); if (!q.length) remember(); draw(); list.querySelector(`[data-group="${h}"]`)?.focus() }, { 'aria-expanded': String(open), 'aria-controls': id, 'data-group': h })
-        b.append(el('span', { textContent: title }), el('span', { className: 'n', textContent: fs.length === all ? all : `${fs.length} of ${all}`, title: `${fs.length} shown of ${all} ${title.toLowerCase()} families` }))
-        return el('section', { className: 'group' }, el('h2', {}, b), el('div', { className: 'families', id, hidden: !open }, open ? fs.map(card) : []))
+      out = groups.map(([h, title]) => [h, title, of(h, hits).sort(byName)]).filter(g => g[2].length).map(([h, title, fs]) => {
+        const all = of(h, pool).length, open = !shut().has(h), id = `group-${h}`, b = button('', () => { open ? shut().add(h) : shut().delete(h); remember(); draw(); list.querySelector(`[data-group="${h}"]`)?.focus() }, { 'aria-expanded': String(open), 'aria-controls': id, 'data-group': h })
+        b.append(icon('down'), el('span', { textContent: title }), el('i', { textContent: fs.length === all ? all : `${fs.length} of ${all}` }))
+        return el('section', { className: 'group' }, el('h3', {}, b), open ? grid(fs, { id }) : el('div', { id, hidden: true }))
       })
-      fold.hidden = !live.length; fold.textContent = live.every(g => groupsShut().has(g[0])) ? 'Open all' : 'Close all'
-    } else { shown = () => []; fold.hidden = true; out = hits.length ? [el('div', { className: 'families' }, (state.sort === 'az' ? [...hits].sort(byName) : [...hits].reverse()).map(card))] : [] }
-    list.replaceChildren(...(out.length ? out : [el('p', { className: 'none', textContent: 'No family matches that. Try fewer filters.' })])); mark()
+    } else { const fs = state.sort === 'az' ? [...hits].sort(byName) : [...hits].reverse(); out = []; for (let i = 0; i < fs.length; i += 60) out.push(grid(fs.slice(i, i + 60))) }
+    list.replaceChildren(...(out.length ? out : [el('p', { className: 'hint', textContent: q.length ? `No family goes by “${find.value.trim()}”.` : 'No family matches that. Try fewer filters.' }), q.length ? el('button', { type: 'button', className: 'action', onclick: () => api.describe(find.value.trim()) }, icon('spark'), el('span', {}, el('b', { textContent: `Grow “${find.value.trim()}”` }), el('small', { textContent: 'Read as a description' }))) : ''].filter(Boolean)))
+    for (const g of list.querySelectorAll('.families')) late.observe(g)
+    things.replaceChildren(); if (q.length) also(find.value)
   }
-  const card = f => {
-    const k = tags(f), echo = f.echo ?? '', what = [...k.kinds.map(x => KINDS[x][0]), ...k.does.map(x => DOES[x][0])].join(', ')
-    const b = button('', () => pick(f.id), { title: `${f.name}. ${!echo || echo.startsWith('nothing') ? 'No cousin on Earth' : `On Earth: ${echo}`}.${what ? ` ${what}.` : ''}`, 'data-family': f.id })
-    b.append(tile(`family-${f.id}`, f.name, { width: 72, height: 84 }), el('span', { className: 'nm', textContent: f.name }))
-    return b
+  /** Planets, settings and things to do that answer the same words. */
+  const also = async words => {
+    const mine = ++turn; try { search ??= await import('./search.js') } catch { return } if (mine !== turn) return
+    const found = search.look(words, api); things.replaceChildren(...found.map(t => el('button', { type: 'button', className: 'thing', onclick: () => t.go() }, icon(t.icon), el('span', {}, el('b', { textContent: t.title }), el('small', { textContent: t.about })))))
   }
-  const mark = () => root.querySelectorAll('[data-family]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.family === current())))
-  find.oninput = () => { if (!find.value.trim()) peek.clear(); draw() }
-  find.onkeydown = e => { if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; peek.clear(); draw() } }
-  const choose = el('select', { 'aria-label': 'World', onchange: () => { const v = choose.value; setWorld(v === 'any' ? null : v === 'random' ? { random: Math.floor(Math.random() * 1e6) } : v); draw() } }, el('option', { value: 'any', textContent: 'Any world' }), ...Object.keys(PLANETS).map(n => el('option', { value: n, textContent: n })), el('option', { value: 'random', textContent: 'A random planet' }))
-  const about = el('p', { className: 'world' })
-  const showWorld = () => { const w = world(); choose.value = !w ? 'any' : PLANETS[w.name] ? w.name : 'random'; about.textContent = w ? `${w.title}: ${w.pigments.join(', ')}. ${w.families.size} families grow here.` : 'Every family, any colours.' }
-  root.replaceChildren(
-    el('div', { className: 'sheethead' }, el('h2', { textContent: 'Families' }), button('Close', null, { className: 'close', 'data-close': 'guide', 'aria-label': 'Close families' })),
-    el('h1', { textContent: 'AstrobotanyJS' }), el('div', { className: 'switch', role: 'tablist', 'aria-label': 'Mode' }, ...[['grow', 'Grow'], ['review', 'Review'], ['field', 'Field']].map(([m, t]) => button(t, () => setMode(m), { role: 'tab', 'aria-selected': String(mode() === m), 'data-mode': m }))), el('div', { className: 'worldpick' }, choose, about),
-    ...(grow ? [describeBox({ grow, world })] : []),
-    el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search families by name, Earth cousin, kind, habitat or behaviour' }), find, el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Sort' }), sort), filters),
-    el('div', { className: 'found' }, count, el('span', { className: 'acts' }, clear, fold)), list)
-  showWorld(); draw()
-  return { mark, draw: () => { showWorld(); draw() }, search: () => find.focus(), mode: () => root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode()))) }
+  const card = f => { const b = button('', () => { find.blur(); api.pick(f.id) }, { 'data-family': f.id }); b.append(tile(`family-${f.id}`, f.name, { width: 108, height: 126 }), el('span', { className: 'nm', textContent: f.name })); return b }
+  const mark = (root = list) => { const now = api.family(); for (const b of root.querySelectorAll('[data-family]')) b.setAttribute('aria-pressed', String(b.dataset.family === now)); api.markParents(root) }
+  find.oninput = () => { if (!find.value.trim()) peek.clear(); draw() }; find.onfocus = () => { api.roomToType(); import('./search.js').then(m => { search = m }, () => {}) }
+  find.onkeydown = e => { if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; peek.clear(); draw() } if (e.key === 'Enter') { e.preventDefault(); (things.querySelector('button') && !list.querySelector('[data-family]') ? things.querySelector('button') : list.querySelector('[data-family]') ?? things.querySelector('button'))?.click() } }
+  host.replaceChildren(el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search plants, planets, settings and things to do' }), icon('find'), find), quick, facets, wide, things, el('div', { className: 'found' }, count, clear), list)
+  if (matchMedia('(hover: hover)').matches) preview(list)
+  draw()
+  return { refresh: () => world !== api.world() ? draw() : mark(), leave: () => { late.disconnect(); $('peek')?.remove() }, focus: () => { find.focus(); find.select() } }
+}
+
+/** With a mouse: a bigger picture beside the panel, with what the family is. */
+function preview(list) {
+  let wait = 0; const hide = () => { clearTimeout(wait); $('peek')?.classList.remove('on') }
+  list.addEventListener('pointerover', e => {
+    const b = e.pointerType === 'mouse' && e.target.closest('[data-family]'); clearTimeout(wait); if (!b) return hide()
+    wait = setTimeout(() => {
+      const f = FAMILIES.get(b.dataset.family), k = tags(f), p = $('peek') ?? document.body.appendChild(el('div', { id: 'peek', 'aria-hidden': 'true' })), echo = f.echo ?? ''
+      p.replaceChildren(tile(`family-${f.id}`, f.name, { width: 216, height: 252 }), el('b', { textContent: f.name }), el('p', { textContent: f.about }), el('small', { textContent: [echo && !echo.startsWith('nothing') ? `On Earth: ${echo}` : 'Nothing like it on Earth', ...k.does.map(x => DOES[x][0].toLowerCase())].join(' · ') }))
+      const r = b.getBoundingClientRect(), side = $('guide').getBoundingClientRect(); p.style.left = `${side.right + 10}px`; p.style.top = `${Math.max(12, Math.min(innerHeight - 430, r.top - 60))}px`; p.classList.add('on')
+    }, $('peek')?.classList.contains('on') ? 60 : 320)
+  })
+  list.addEventListener('pointerleave', hide); list.addEventListener('click', hide)
 }
