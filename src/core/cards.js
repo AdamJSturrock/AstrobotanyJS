@@ -100,6 +100,7 @@ let pool = 0, floats = [], ints = null
 const buffers = n => { if (n > pool) { pool = ceil(n * 1.3); floats = Array.from({ length: 4 }, () => new Float32Array(pool)); ints = new Int32Array(pool) } return [...floats.map(a => a.subarray(0, n)), ints.subarray(0, n)] }
 /** Draws triangles from square on into a tile: which triangle is in front at every sample, where on it, and how deep. */
 function shoot(d, tris, view, scale, w, h) {
+  const clear = (d.solidCount + d.thinCount) / 3, deep = d.box * 4 // clear skin lies behind all else, so what is inside it shows
   const P = d.position, I = d.index, W = w * S, H = h * S, { o, u, v, n, lo } = view, k = scale * S, [Z, U, V, back, T] = buffers(W * H); Z.fill(-1e9); back.fill(1e9); T.fill(-1)
   const ou = dot(o, u) + lo[0], ov = dot(o, v) + lo[1], on = dot(o, n), pad = GUTTER * S
   for (let q = 0; q < tris.length; q++) {
@@ -115,11 +116,12 @@ function shoot(d, tris, view, scale, w, h) {
       for (let x = x0; x <= x1; x++) {
         const X = x + 0.5, e = ((bx - X) * (cy - Y) - (by - Y) * (cx - X)) * s; if (e < 0) continue
         const f = ((cx - X) * (ay - Y) - (cy - Y) * (ax - X)) * s; if (f < 0 || e + f > 1) continue
-        const z = az * e + bz * f + cz * (1 - e - f), j = y * W + x; if (z < back[j]) back[j] = z
-        if (z > Z[j]) { Z[j] = z; T[j] = tris[q]; U[j] = e; V[j] = f }
+        let z = az * e + bz * f + cz * (1 - e - f); const j = y * W + x; if (z < back[j]) back[j] = z
+        if (tris[q] >= clear) z -= deep; if (z > Z[j]) { Z[j] = z; T[j] = tris[q]; U[j] = e; V[j] = f }
       }
     }
   }
+  if (clear < d.index.length / 3) for (let j = 0; j < Z.length; j++) if (T[j] >= clear) Z[j] += deep
   return { W, H, Z, T, U, V, back }
 }
 
@@ -281,7 +283,9 @@ export function cardPlant(d, options = {}) {
   const bodies = []; let used = 0; const room = o.triangles * o.solid; for (const p of [...want].sort((a, b) => b.worth - a.worth || a.id - b.id)) if (used + p.least <= room) { bodies.push(p); used += p.least; p.body = true }
   // Knobs, scales and spots that hardly stand out from a stem are painted on it: a card for them would lie inside the stem.
   for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 1.5) { p.painted = p.size < h.girth * big * 0.75; (h.paint ??= []).push(p) } }
-  const leafage = pieces.filter(p => !p.body && !(p.painted && p.on >= 0))
+  // What glows inside a clear stem would be shut in by a solid one: it is painted on it as well.
+  for (const h of bodies) if (h.list === 2 && sqrt(h.a.spread[1]) < big * 0.08) for (const p of pieces) if (!p.body && !p.painted && p.list !== 2 && p.role !== ROLE.FALL && [0, 1, 2].every(k => p.lo[k] > h.lo[k] - big * 0.004 && p.hi[k] < h.hi[k] + big * 0.004)) { p.painted = true; (h.paint ??= []).push(p) }
+  const leafage = pieces.filter(p => !p.body && !(p.painted))
   // With hardly any leafage the stems may have everything.
   const share = leafage.reduce((s, p) => s + p.seen, 0) / seen, solidRoom = share < 0.02 ? o.triangles : max(used, min(room * 1.4, o.triangles * (1 - share)))
 
@@ -296,7 +300,8 @@ export function cardPlant(d, options = {}) {
   while (spent < leafRoom) {
     let best = null; for (const g of groups) { if (g.whole || g.fall) continue; g.e ??= errorOf(g.m); if (!best || g.e > best.e) best = g } if (!best) break
     if (best.units.length === 1) {
-      const u = best.units[0], loose = u.top.kids.map(makeUnit); if (branchy && best.apart !== true && u.top.size < big * 0.3 || !loose.length) { best.whole = true; continue }
+      const u = best.units[0], loose = u.top.kids.map(makeUnit); // A whole branch stays on one card unless it curls too much to lie on one.
+      const curl = sqrt(best.a.spread[2]); if (!loose.length || branchy && !(curl > big * 0.022 && curl > sqrt(best.a.spread[1]) * 0.3)) { best.whole = true; continue }
       best.units = [{ top: u.top, parts: [u.top], m: u.top.m, at: u.top.a.at }, ...loose]
     }
     const cut = halve(best.units, best.a); if (!cut) { best.whole = true; continue }
@@ -364,9 +369,9 @@ export function cardPlant(d, options = {}) {
   const solidTris = out.index.length / 3
   for (const j of jobs) {
     const { g, s, tile: { view: { u, v, lo: l }, x: tx, y: ty } } = j, n = j.n, first = count, follow = g.follow ??= mover(d, g, big, I)
-    const round = j.leafy * o.rounded
+    const round = j.leafy * o.rounded, sole = g.units.every(q => q.parts.every(p => p.lo[1] > -big * 0.012)) ? big * 0.003 : -1e9 // what lies on the ground stays on it
     for (let i = 0; i <= s.K; i++) for (let r = 0; r < s.rows; r++) {
-      const X = s.knots[i], Y = s.low[i] + (s.high[i] - s.low[i]) * r / (s.rows - 1), Z = s.z[i * s.rows + r], a = X + l[0], b = Y + l[1], p = [0, 1, 2].map(k => u[k] * a + v[k] * b + n[k] * Z)
+      const X = s.knots[i], Y = s.low[i] + (s.high[i] - s.low[i]) * r / (s.rows - 1), Z = s.z[i * s.rows + r], a = X + l[0], b = Y + l[1], p = [0, 1, 2].map(k => u[k] * a + v[k] * b + n[k] * Z); p[1] = max(p[1], sole)
       let N = n; if (round) { const c = [0, 1, 2].map(k => (p[k] - middle[k]) / reach[k]), f = hypot(...c); if (f > 0.02) { const away = unit(c.map((x, k) => x / f / reach[k])); N = unit(n.map((x, k) => x * (1 - round) + away[k] * round * (dot(away, n) < 0 && !j.second ? 0.5 : 1)), n) } }
       out.position.push(...p); out.normal.push(...N); out.uv.push((tx + GUTTER + X * scale) / A, (ty + GUTTER + Y * scale) / A); out.tangent.push(...u, 1); follow(p, out); count++
     }
