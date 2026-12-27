@@ -42,7 +42,10 @@ const $ = id => document.getElementById(id), query = new URLSearchParams(locatio
 // One plant for each kind of blood, each bleeding its own. Seeds chosen by eye.
 const CAST = [['porecap', 5], ['bleedgill', 5], ['maw', 964], ['toruswort', 964], ['lavaspine', 962], ['sunwheel', 4], ['sporecannon', 5], ['callalily', 5], ['leaftower', 4], ['furspiral', 5], ['fractalhead', 964], ['fingerdark', 5], ['heartbulb', 5], ['swellstar', 5], ['knuckleflame', 5], ['kincoastredwood', 964]]
 
-const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init(); let ratio = Math.min(devicePixelRatio, phone ? 2 : 1.75); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; $('world').append(renderer.domElement)
+// Say so in words if this browser cannot draw it.
+const sorry = () => { $('who').querySelector('h1').textContent = 'This page needs 3D graphics'; $('who').querySelector('p').textContent = 'Your browser has neither WebGPU nor WebGL 2, or they are switched off. Try a current Chrome, Safari, Edge or Firefox.'; $('low').hidden = $('day').hidden = true }
+if (!navigator.gpu && !document.createElement('canvas').getContext('webgl2')) { sorry(); throw new Error('No WebGPU and no WebGL 2') }
+const renderer = new THREE.WebGPURenderer({ antialias: true }); try { await renderer.init() } catch (e) { sorry(); throw e } let ratio = Math.min(devicePixelRatio, phone ? 2 : 1.75); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; $('world').append(renderer.domElement)
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200), size = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', size); size()
 const night = uniform(1), unit = uniform(1), sky = { top: new THREE.Color(), low: new THREE.Color(), ground: new THREE.Color(), key: new THREE.Color() }, SKY = [{ top: '#5f8fd0', low: '#f3dfc8', ground: '#6a5546', key: '#fff0d8' }, { top: '#0c1440', low: '#3a3f86', ground: '#141226', key: '#a8bcff' }]
 const pair = (a, b) => mix(color(a), color(b), night)
