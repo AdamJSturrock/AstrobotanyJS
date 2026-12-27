@@ -29,6 +29,8 @@ The first release.
 - **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
 - **Flat cards for distant plants** (`bakeImpostor`, `createImpostorField`, and an `impostor` level for `createLOD` and `plantField`), with a page (`/impostors/`).
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
+- **Plants that play** (`createPlay`, `traitsOf`, `harvestOf`, `playLayer`): they react to players, and can be picked, chopped and regrown. With a small game, the Night garden (`/play/`).
+- **A mod for [Spawn](https://www.spawn.co)** (`npm run build:spawn`), not yet tried on Spawn itself. See [docs/SPAWN.md](docs/SPAWN.md).
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
 - **Tests on GitHub** for every push and pull request, on Node 22 and 24.
 
