@@ -91,7 +91,8 @@ export function bitsOf(F, list) {
   for (const b of list) {
     const c = [0]; for (let i = 0; i < 64; i++) c.push(c[i] + shape.radius((i + 0.5) / 64) + 0.02); let turn = 0
     for (let i = 0; i < b.n; i++) {
-      const w = (i + 0.5) / b.n * c[64]; let k = 0; while (c[k + 1] < w && k < 63) k++; let t = (k + (w - c[k]) / (c[k + 1] - c[k])) / 64, u = frac(i * GOLDEN / TAU + rng.range(-0.01, 0.01)); if (b.star) u = (floor(rng.next() * b.star) + 0.5) / b.star + (b.twist ?? 0) * t; if (t < 0.03 || t > (b.top ?? 0.95)) continue
+      const w = (i + 0.5) / b.n * c[64]; let k = 0; while (c[k + 1] < w && k < 63) k++; let t = (k + (w - c[k]) / (c[k + 1] - c[k])) / 64, u = frac(i * GOLDEN / TAU + rng.range(-0.01, 0.01)); if (b.star) u = (floor(rng.next() * b.star) + (b.place ?? 0.5)) / b.star + (b.twist ?? 0) * t; if (t < 0.03 || t > (b.top ?? 0.95)) continue
+      if (b.where && !b.where(F, shape.at(u, t, 1, 0), t)) continue
       const p = shape.at(u, t), e = 0.004, a = shape.at(u + e, t, 1, 0), z = shape.at(u - e, t, 1, 0), v = shape.at(u, min(1, t + e), 1, 0), y = shape.at(u, t - e, 1, 0); let n = norm([(v[1] - y[1]) * (a[2] - z[2]) - (v[2] - y[2]) * (a[1] - z[1]), (v[2] - y[2]) * (a[0] - z[0]) - (v[0] - y[0]) * (a[2] - z[2]), (v[0] - y[0]) * (a[1] - z[1]) - (v[1] - y[1]) * (a[0] - z[0])]); if (!(hypot(...n) > 0.5)) continue
       const h = b.h * U * rng.range(0.75, 1.2) * (b.taper ? 0.45 + 0.55 * sin(PI * t) : 1), way = rng.range(0, TAU), ph = rng.next()
       out.push({ p, n, skin: true, small: h, draw(D) { const { m } = D, r = (b.w ?? 0.2) * h
