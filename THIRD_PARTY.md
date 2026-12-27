@@ -1,0 +1,72 @@
+# Third-party code and data
+
+## ProcThreeTree
+
+Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-Coder/ProcThreeTree), under the MIT licence below:
+
+- `src/kin/tree.js`: the limb centre line and radius taper, the crown loop (trunk, main limbs, forks, shoots) and its per-species habits (palms, fan palms, tree ferns, araucarias, rosettes, forked aloes, mangrove stilts, banyan props, coastal cypress).
+- `src/kin/species.js`: the hundred hand-tuned species: their recipe numbers, the special cases of its growth code written down as data, and their names, regions and habitats from its catalogue.
+- `src/kin/bark.js`: its bark types, trunk flare and buttresses.
+- `src/kin/build.js`: its leaf shapes and how leaves sit round a shoot.
+- `src/parts/kin-leaves.js`: the simple, toothed and lobed leaf outlines.
+
+```
+MIT License
+
+Copyright (c) 2026 SamG-Coder and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Onyro Tools
+
+Five families are derived from Onyro Tools (https://github.com/Onyro/onyro-tools) by Anthony Kyriazis, who sent it to us, under the MIT licence below. The generators were rewritten for our mesh, genes and movement; none of its images, fonts, logo or other vendored files are included.
+
+Nine older families in `src/families/groundcover.js` were inspired by his pieces of the same names, with code of our own: Flutedanemones, Discanemones, Anemoneblooms, Filamentcups, Coralblooms, Siphoncolonies, Frilledcolumns, Bowlcorals and Petalfungi.
+
+- `src/families/onyro.js`: Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults.
+- `src/parts/onyro-cage.js`: the caged trunk, from `hybrid/reef-lattice.js` (Tideglass).
+- `src/parts/onyro-crowns.js`: the oral discs and sail crowns, from `hybrid/oral-disc.js` and `hybrid/tideglass.js`.
+- `src/parts/onyro-wave.js`: the wave of pleated folds, from `alien-sheets/spire.js` and `alien-sheets/blocks.js` (Wave spire).
+- `src/parts/onyro-lace.js`: the braided trunk and the net, from `components/lbundle.js` and `components/dendrite-cards.js` (Coral tree).
+- `src/parts/onyro-studio.js`: fluted stems, ruffled fins, the folded crown and its polyps, from `coral-studio/geometry.js` (Coral Studio).
+
+```
+The MIT License
+
+Copyright (c) 2026 Onyro (Anthony Kyriazis)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
