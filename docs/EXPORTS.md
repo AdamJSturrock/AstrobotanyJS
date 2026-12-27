@@ -80,7 +80,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `pearl` | Pearly sheen. Shifting colour, like the inside of a shell | on | none |
 | `finish` | Rich materials. Real glass, pearl, wet shine and brighter light, for programs that know them | off | none |
 | `textures` | Painted textures. Colour, light and shine as pictures, with a UV map | off | 4 textures |
-| `surface` | Fine surfaces. Bark, scales, velvet, ice and more, with relief and light in the skin | off | 1 texture |
+| `surface` | Fine surfaces. Bark, scales, velvet, ice and more, with relief and light in the skin (needs `textures`) | off | 1 texture |
 | `relief` | Fine relief. A normal map with small bumps (needs `textures`) | off | 1 texture |
 | `wind` | Wind and breath. A loop of swaying, breathing and beating | on | none |
 | `bones` | Bones. A skeleton you can pose, light on the processor | off | none |

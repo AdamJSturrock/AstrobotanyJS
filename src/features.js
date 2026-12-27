@@ -55,7 +55,7 @@ addFeature({ id: 'finish', name: 'Rich materials', about: 'Real glass, pearl, we
   carries: { ...TREE, fbx: ['no', 'its materials are too old for this'], obj: ['no', 'its materials are too old for this'], usdz: ['baked', 'only the wet shine'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'textures', name: 'Painted textures', about: 'Colour, light and shine as pictures, with a UV map', group: 'look', cost: { textures: 4 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'its colours come as up to 12 plain materials'], ply: ['no', LONE], stl: ['no', PLAIN] } })
-addFeature({ id: 'surface', name: 'Fine surfaces', about: 'Bark, scales, velvet, ice and more, with relief and light in the skin', group: 'look', has: d => !!d.genome?.surface, cost: { textures: 1 },
+addFeature({ id: 'surface', name: 'Fine surfaces', about: 'Bark, scales, velvet, ice and more, with relief and light in the skin', group: 'look', needs: ['textures'], has: d => !!d.genome?.surface, cost: { textures: 1 },
   carries: { ...Object.fromEntries(Object.keys(TREE).map(k => [k, ['baked', 'in its painted textures']])), fbx: ['baked', 'in its painted textures'], obj: ['baked', 'in its painted textures'], usdz: ['no', 'it has no textures here'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'relief', name: 'Fine relief', about: 'A normal map with small bumps', group: 'look', needs: ['textures'], cost: { textures: 1 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'it has no textures here'], ply: ['no', LONE], stl: ['no', PLAIN] } })
