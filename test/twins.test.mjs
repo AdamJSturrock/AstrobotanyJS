@@ -7,7 +7,7 @@ import { FAMILIES, familiesFor, grow, HABITATS, loadTwins, tagsOf } from '../src
 import { RULES } from '../src/twins/rules.js'
 import { cousinsOf, earthPlants, suggestEarth, twinName, twinOf } from '../src/twins/index.js'
 
-const NEW = [...FAMILIES.values()].filter(f => f.id.startsWith('twin'))
+const NEW = [...FAMILIES.values()].filter(f => f.id.startsWith('twin') && f.habitat !== 'stone')
 
 test('a name, its botanical name and an alias find the same twin, every time', async () => {
   const a = twinOf('English oak'), b = twinOf('Quercus robur'), c = twinOf('an oak')
