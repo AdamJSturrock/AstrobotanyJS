@@ -1,6 +1,6 @@
 # AstrobotanyJS
 
-> Alien plants for three.js, grown from a seed: more than 900 families of trees, corals, flowers, grasses, mushrooms, rocks and stranger things that breathe, sway and glow by themselves. Plain JavaScript modules, MIT licence, no models or textures to download.
+> Alien plants for three.js, grown from a seed: more than 1,000 families of trees, corals, flowers, grasses, mushrooms, rocks and stranger things that breathe, sway and glow by themselves. Plain JavaScript modules, MIT licence, no models or textures to download.
 
 Made for games, films, toys and web pages set on other worlds. A genome (a small JSON object such as `{ "family": "netwood", "seed": 25 }`) becomes a mesh; the same genome always grows the same plant. Draws with three.js 0.187's `WebGPURenderer`, on WebGPU or WebGL 2. The core has no dependencies and also runs in node and in workers.
 
