@@ -12,3 +12,4 @@ export { CUTS, INSIDE_NAMES, PULP_NAMES, RIND_NAMES, sliceFruit } from './parts/
 export * from './engines/index.js'
 export * from './earth/index.js'
 export * from './pipeline/index.js'
+export * from './play/index.js'
