@@ -91,8 +91,8 @@ export const DWELLERS = {
   },
   /** A fat ringed grub, tucked up. */
   larva(D, s) {
-    const { m, T } = D, n = D.k(26), rings = 7, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = -1.9 + t * 3.8; return [sin(a) * 0.52, 0.52 * cos(a) - 0.15, 0.12 * sin(t * 5)] }), w = t => 0.4 * sin(PI * (0.1 + 0.84 * t)) ** 0.55 * (0.86 + 0.14 * abs(sin(t * rings * PI)))
-    cord(m, pts, w, { sides: D.k(12), paint: (t, a) => { const g = smooth(0.35, 0, abs(sin(t * rings * PI))); m.ink(T.blend(T.pale, T.glow, 0.25 + 0.4 * g), 1 - 0.35 * g).skin(0.85, 0.8, 0.1).glow(T.glow, (0.12 + 0.35 * g) * D.lit) } })
+    const { m, T } = D, n = D.k(20, 9), rings = 5, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = -1.9 + t * 3.8; return [sin(a) * 0.52, 0.52 * cos(a) - 0.15, 0.12 * sin(t * 5)] }), w = t => 0.4 * sin(PI * (0.1 + 0.84 * t)) ** 0.55 * (0.86 + 0.14 * abs(sin(t * rings * PI)))
+    cord(m, pts, w, { sides: D.k(9, 5), paint: (t, a) => { const g = smooth(0.35, 0, abs(sin(t * rings * PI))); m.ink(T.blend(T.pale, T.glow, 0.25 + 0.4 * g), 1 - 0.35 * g).skin(0.85, 0.8, 0.1).glow(T.glow, (0.12 + 0.35 * g) * D.lit) } })
     m.ink(T.night).skin(0.1, 1).glow(); const e = pts[n]; ball(m, [e[0], e[1] - 0.05, e[2]], 0.2, { nu: D.k(9, 5), nv: D.k(6, 4), paint: v => m.ink(T.blend(T.seed, T.night, v)) })
   },
   /** Air caught in jelly. */
@@ -105,6 +105,6 @@ export const DWELLERS = {
     ball(m, [0, 0, 0], 0.8, { nu: D.k(26), nv: D.k(18), shape: (v, a) => { const h = PI * v, n = noise(sin(h) * cos(a) * 3 + 5, cos(h) * 3, sin(h) * sin(a) * 3); s.h = n; return 1 + 0.06 * n }, paint: () => m.ink(T.ink(T.glow2, 0.5)).skin(0.3, 0.2).glow(T.blend(T.blend(T.glow, T.glow2, smooth(-0.3, 0.05, s.h)), hot, smooth(0, 0.4, s.h)), 0.5 + 0.5 * smooth(-0.35, 0.2, s.h)) })
   },
   /** One juice sac, plump at the wall and drawn to a thread at the core. */
-  sac(D, s) { const { m, T } = D, c = s.color; ball(m, [0, 0, 0], 1, { nu: D.k(7, 5), nv: D.k(7, 4), tall: s.long ?? 2, shape: v => 0.45 + 0.75 * v ** 0.8 * (1.35 - v * 0.55), paint: v => m.ink(T.blend(c, T.white, 0.22 * v), mix(0.6, 1, v)).skin(0.92, 1, 0.12).glow(c, 0.26 * (1 - v) ** 2 * D.lit) }) },
+  sac(D, s) { const { m, T } = D, c = s.color; ball(m, [0, 0, 0], 1, { nu: D.k(7, 4), nv: D.k(6, 4), tall: s.long ?? 2, shape: v => 0.45 + 0.75 * v ** 0.8 * (1.35 - v * 0.55), paint: v => m.ink(T.blend(c, T.white, 0.22 * v), mix(0.6, 1, v)).skin(0.92, 1, 0.12).glow(c, 0.26 * (1 - v) ** 2 * D.lit) }) },
 }
 export { clamp, floor, mix, sqrt }
