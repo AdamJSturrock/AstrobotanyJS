@@ -11,10 +11,13 @@ export { carry, life, pose, wander, sway, season, AIR, CALM, SEASONS, WATER } fr
 export { PLANETS, PIGMENTS, pigmentsOf, randomPlanet, speciesOf, worldOf } from './planet.js'
 export { DETAILS, fieldSpecies, hull, ladder, simplify, strays } from './ladder.js'
 export { FRUIT_BODIES, FRUIT_KINDS, resolveFruitKind } from './parts/fruits.js'
+export { CUTS, INSIDE_NAMES, PULP_NAMES, RIND_NAMES, sliceFruit } from './parts/larder.js'
 export * from './engines/index.js'
 export * from './earth/index.js'
 export * from './pipeline/index.js'
 export { footprintOf } from './geology.js'
+/** The alien twins of Earth's plants by name (src/twins/index.js), fetched when asked for: const { twinOf, suggestEarth, cousinsOf } = await loadTwins() */
+export const loadTwins = () => import('./twins/index.js')
 export { growSeed, handover, poseSeed, readSeed, SEED_BODIES, seedBody, seedCode, seedOdds, seedOf } from './seeds/index.js'
 export * from './fx/index.js'
 export { describe, describeWords, readDescription } from './engines/describe.js'

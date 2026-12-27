@@ -14,7 +14,7 @@ Ideas should be original — inspired by real biology, mathematics, geology or y
 
 ## Want to build it?
 
-Before writing code, read **[docs/CONTRACTS.md](docs/CONTRACTS.md)** — it is short and explains the coordinate system, part registries, mesh brush, motion, touch and art rules. You will also want to keep **[src/families/registry.js](src/families/registry.js)** open for `defineFamily`, `GENES` and `HABITATS`, and look at **[src/families/netwood.js](src/families/netwood.js)** as a finished family to copy from (or **[src/families/adrift.js](src/families/adrift.js)** for families with a custom `build(ctx, m)`).
+New here? [docs/ADD-A-FAMILY.md](docs/ADD-A-FAMILY.md) gets a first small family growing. Before writing code for a real one, read **[docs/CONTRACTS.md](docs/CONTRACTS.md)** — it is short and explains the coordinate system, part registries, mesh brush, motion, touch and art rules. You will also want to keep **[src/families/registry.js](src/families/registry.js)** open for `defineFamily`, `GENES` and `HABITATS`, and look at **[src/families/netwood.js](src/families/netwood.js)** as a finished family to copy from (or **[src/families/adrift.js](src/families/adrift.js)** for families with a custom `build(ctx, m)`).
 
 ### Step by step: adding a new family
 
@@ -32,7 +32,7 @@ Before writing code, read **[docs/CONTRACTS.md](docs/CONTRACTS.md)** — it is s
 
 3. **Create your family file (and any custom parts).**
    Add a module under `src/families/` (for example `src/families/myplant.js`) that calls `defineFamily({ ... })`, using [src/families/netwood.js](src/families/netwood.js) as a template:
-   - Give it a unique `id`, a plural `name`, a `habitat` from `HABITATS`, an `echo`, a plain-English `about`, a `height` range in metres, `nouns` for generated common names, and ranges for `genes` (either from `GENES` in `src/families/registry.js`, or extra family-specific genes as `[min, max, default, label, group]`).
+   - Give it a unique `id`, a plural `name`, a `habitat` from `HABITATS`, an `echo`, a plain-English `about`, a `height` range in metres, `nouns` for generated common names, `late: true` so old seeds keep their plants, and ranges for `genes` (either from `GENES` in `src/families/registry.js`, or extra family-specific genes as `[min, max, default, label, group]`).
    - Add `water: true` if it lives underwater in a current.
    - Give it its own anatomy: register new reusable parts in `FORMS` (`src/core/skeleton.js`), `STEMS` (`src/parts/stems.js`), `COVERS` (`src/parts/covers.js`), `GROWTHS` (`src/parts/growths.js`) or `ORGANS` (`src/parts/organs.js`) from a parts file under `src/parts/`, or supply a custom `build(ctx, m)` on the family (you can still call helpers on `stock` from `src/grow.js`). Reusable parts have global names and must work on any family, because `cross()` mixes parts between species.
    - Build geometry in metres (`+Y` up, foot at `[0, 0, 0]`) with `surface`, `tube` and `turned` (`src/core/shapes.js`), `crown()` (`src/parts/crown.js`) for cups and discs, `implicit` and `limbField` (`src/core/implicit.js`) for melted, porous or netted flesh, and the sticky brush on `PlantMesh` (`src/core/mesh.js`).
