@@ -122,6 +122,10 @@ Species snap, hide, follow, lure, spit, light your path or raise an alarm, drawn
 
 [Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up.
 
+## Plants let things go
+
+Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, one draw call. Most plants release nothing, so it matters when one does. For games, `createReleases()` runs the same puffs, clouds and landings on a server, with `dose(point)` for poison or healing. [See one of each](https://adamjsturrock.github.io/AstrobotanyJS/fx/), or turn on Effects under View in the Studio.
+
 ## In Spawn games
 
 `npm run build:spawn` makes a mod for [Spawn](https://www.spawn.co): search every family, click the ground to plant it, and change its form, colours, seed, height and turn. Plants sway and glow, and trunks stop players. It has not been tried on Spawn itself yet: [docs/SPAWN.md](docs/SPAWN.md) has the steps. The menu is adapted from TreeGen by SamG-Coder (MIT).
