@@ -3,7 +3,7 @@
 import { Rng } from '../core/rng.js'
 import { add, clamp, dist, frame, len, mix, norm, steer } from '../core/math.js'
 import { blend as blendRgb, hex, toHex } from '../core/color.js'
-import { PALETTES } from '../core/palette.js'
+import { paint, PALETTES } from '../core/palette.js'
 import { FORMS } from '../core/skeleton.js'
 import { FAMILIES, GENES } from '../families/registry.js'
 import { STEMS } from '../parts/stems.js'
@@ -861,13 +861,14 @@ export function buildChimera(ctx, m) {
             if (!sockets.length) fallbackReason = 'no-sockets'
             else {
               let graftCount = 0, graftedCover = null
+              const lent = bred && hyb.coat ? { pal: paint(hyb.coat, 0) } : {} // what the other parent gives wears that parent's colours
               const R = clamp(ctx.height * (ORGAN_SCALE[organName] ?? 0.13) * (ctx.g.tipSize ?? 1) * 0.85, ctx.height * 0.04, ctx.height * 0.24)
               const graftRole = organName.startsWith('fruit_') ? ROLE.FRUIT : ROLE.FLOWER
               for (let i = 0; i < sockets.length; i++) {
                 if (m.triangles > finalCap * 0.92) break
                 const s = sockets[i], from = m.n, gSnap = snapMesh(m)
                 const dir = norm(steer(s.dir, [0, 1, 0], 0.4))
-                const oCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.35), headRes: 0.65, lenses: [] }).fork('graft' + i)
+                const oCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.35), headRes: 0.65, lenses: [], ...lent }).fork('graft' + i)
                 m.at().bind(s.flex, s.phase).flex(0).glow()
                 ORGANS[organName](oCtx, m, frame(s.p, dir), R, { p: s.p, dir, r: R * 0.25, flex: s.flex, phase: s.phase, t: 0.9, depth: 1 })
                 if (m.triangles > finalCap || m.n <= from) { rewindMesh(m, gSnap); if (m.triangles > finalCap) break; continue }
@@ -882,7 +883,7 @@ export function buildChimera(ctx, m) {
                 const cSnap = snapMesh(m)
                 try {
                   const hostSk = { limbs: m._limbs.slice(0, Math.min(8, m._limbs.length)), tips: [], height: ctx.height }
-                  const cCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.22), g: { ...ctx.g, coverDensity: Math.min(ctx.g.coverDensity ?? 0.65, 0.5) }, lenses: [] }).fork('graftCover')
+                  const cCtx = deriveCtx(ctx, { detail: Math.min(ctx.detail, 0.22), g: { ...ctx.g, coverDensity: Math.min(ctx.g.coverDensity ?? 0.65, 0.5) }, lenses: [], ...lent }).fork('graftCover')
                   m.at().flex(0).glow()
                   COVERS[donorCover](cCtx, m, hostSk)
                   if (m.triangles <= finalCap * 0.95 && m.n > cSnap.n) { graftedCover = donorCover; graftCount++ }
