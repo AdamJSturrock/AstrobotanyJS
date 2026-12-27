@@ -58,7 +58,7 @@ import './surreal-atlas.js'
 import './abyssal-atlas.js'
 import './kinetic-atlas.js'
 import './scifi-atlas.js'
+import './alchemy.js' // late, so its place in the list changes nothing
 import './physics-atlas.js'
 import './biomes-atlas.js'
 import './onyro.js'
-import './alchemy.js'

@@ -33,7 +33,7 @@ export const metal = (ctx, name) => METALS[name].map(h => own(ctx, h))
 export const sheen = (M, n, k = 1) => { const y = clamp(n[1] + n[0] * 0.2, -1, 1), band = bump(y - 0.42, 0.27), low = bump(y + 0.72, 0.3), dark = bump(y + 0.16, 0.2); return lerp(lerp(lerp(M[1], M[0], dark * 0.92), M[1], low), M[2], clamp(band * 0.95 + low * 0.18 + 0.12 * smooth(0.7, 1, y)) * k) }
 
 /** The same metal beaten and rubbed: broad soft light, for leaves, where bands would turn into stripes. */
-export const satin = (M, n) => { const y = n[1] + n[0] * 0.25; return lerp(lerp(M[0], M[1], smooth(-0.75, 0.45, y)), M[2], 0.6 * smooth(0.3, 1.05, y)) }
+export const satin = (M, n) => { const y = n[1] + n[0] * 0.25; return lerp(lerp(M[0], M[1], smooth(-0.75, 0.45, y)), M[2], 0.8 * smooth(0.25, 1.0, y)) }
 
 /** Bark or skin along nodes [{ p, r, flex, phase }]: ridges that wind and break, dark in the furrows, light in them if lit. tone(t, groove, p) paints it another way. */
 export function limb(ctx, m, nodes, { sides = 14, dense = 2, ridges = 6, deep = 0.2, twist = 0.6, flare = 0, lobes = 5, dark, pale, lit = 0, light, cap = 'point', gloss = 0.3, tone = null, depth = 0, shape = null } = {}) {
@@ -116,20 +116,23 @@ export function collar(ctx, m, p, axis, r, M, { tall = 0.5, claws = 0, reach = n
 }
 
 /** Half-widths of leaves along their length. */
-export const LEAF = { lens: v => sin(PI * v ** 0.8) * 0.5, lance: v => sin(PI * v ** 0.55) * 0.36 * (1 - v * 0.25), heart: v => 0.62 * sin(PI * clamp(v * 0.94 + 0.06) ** 0.52) ** 0.8, strap: v => 0.3 * smooth(-0.1, 0.18, v) * (1 - v ** 5) ** 0.7, oak: v => sin(PI * v ** 0.7) * 0.56 * (0.58 + 0.42 * abs(cos(v * PI * 3.5)) ** 0.7), spoon: v => 0.07 + 0.5 * smooth(0.35, 0.75, v) * sqrt(max(0, 1 - smooth(0.7, 1.001, v) ** 1.6)), petal: v => 0.1 + 0.52 * smooth(0, 0.7, v) * sqrt(max(0, 1 - max(0, (v - 0.66) / 0.34) ** 2.4)), saw: v => sin(PI * v ** 0.65) * 0.44 * (0.72 + 0.28 * (1 - (v * 9 % 1))) }
-/** One leaf from p along dir, its face towards face. A keeled blade that arches as it goes: curl is the turn in radians from foot to tip, cup how deep the fold is, wave how frilled the edge. */
-export function leaf(ctx, m, p, dir, face, L, { shape = LEAF.lens, wide = 0.7, cup = 0.3, curl = 0.5, wave = 0, ribs = 5, c0, c1, edge = c1, vein = 0, rim = 0, all = 0, light = c1, stem = [0.4, 0.4], flex = 0.1, phase = 0, soft = 0.6, gloss = 0.5, pearl = 0, nu = 4, nv = 7, metal: M = null, thick = 0, along = 0, dimple = 0, tone = null } = {}) {
-  const f = frame(p, dir), zz = sub(face, mul(f.y, dot(face, f.y))), z = len(zz) > 1e-4 ? norm(zz) : f.z, x = cross(f.y, z), cu = max(2, round(ctx.k(nu, 2) / 2) * 2), cv = ctx.k(nv, 3), W = wide * L
+export const LEAF = { lens: v => sin(PI * v ** 0.8) * 0.5, lance: v => sin(PI * v ** 0.55) * 0.36 * (1 - v * 0.25), heart: v => 0.62 * sin(PI * v ** 0.47) ** 0.72, strap: v => 0.3 * smooth(-0.1, 0.18, v) * (1 - v ** 5) ** 0.7, oak: v => sin(PI * v ** 0.7) * 0.56 * (0.58 + 0.42 * abs(cos(v * PI * 3.5)) ** 0.7), spoon: v => 0.07 + 0.5 * smooth(0.35, 0.75, v) * sqrt(max(0, 1 - smooth(0.7, 1.001, v) ** 1.6)), petal: v => 0.1 + 0.52 * smooth(0, 0.7, v) * sqrt(max(0, 1 - max(0, (v - 0.66) / 0.34) ** 2.4)), saw: v => sin(PI * v ** 0.65) * 0.44 * (0.72 + 0.28 * (1 - (v * 9 % 1))) }
+/** One leaf from p along dir; gives back spot(u 0..1 across, v 0..1 along), a point on it.  its face towards face. A keeled blade that arches as it goes: curl is the turn in radians from foot to tip, cup how deep the fold is, wave how frilled the edge. */
+export function leaf(ctx, m, p, dir, face, L, { shape = LEAF.lens, wide = 0.7, cup = 0.3, curl = 0.5, wave = 0, ribs = 5, c0, c1, edge = c1, vein = 0, rim = 0, all = 0, light = c1, stem = [0.4, 0.4], flex = 0.1, phase = 0, soft = 0.6, gloss = 0.5, pearl = 0, nu = 4, nv = 7, metal: M = null, thick = 0, along = 0, dimple = 0, tone = null, hem = null } = {}) {
+  const f = frame(p, dir), zz = sub(face, mul(f.y, dot(face, f.y))), z = len(zz) > 1e-4 ? norm(zz) : f.z, x = cross(f.y, z), cu = max(2, round(ctx.k(nu, 2) / 2) * 2), cv = ctx.k(nv, 3), W = wide * L, fineRibs = clamp((cv / max(ribs, 0.01) - 2.6) / 2) // side veins only where the blade is fine enough to draw them sharp
   hold(m, p, f.y); m.bind(stem[0], stem[1])
   const spine = v => { const a = curl * v; return abs(curl) > 1e-3 ? [L * sin(a) / curl, -L * (1 - cos(a)) / curl, a] : [L * v, 0, 0] }
-  const face_ = (under) => surface(m, cu, cv, (u, v) => {
-    const s = u * 2 - 1, h = shape(clamp(v, 0.004, 0.999)) * W * (v >= 1 ? 0.04 : 1), [Y, Z, a] = spine(v), up = cup * h * s * s * 0.9 + wave * L * 0.06 * sin(v * 15 + s * 2.4 + phase * 9) * s * s + dimple * L * 0.03 * sin(v * ribs * PI * 2) * (1 - s * s) - (under ? thick * L * (1 - s * s * 0.9) * sin(PI * clamp(v * 0.9 + 0.08)) : 0)
+  const spot = (u, v, under = false) => {
+    const s = u * 2 - 1, h = shape(clamp(v, 0.004, 0.999)) * W * (v >= 1 ? 0.04 : 1), [Y, Z, a] = spine(v), up = cup * h * s * s * 0.9 + wave * L * 0.06 * sin(v * 15 + s * 2.4 + phase * 9) * s * s + dimple * L * 0.055 * noise(s * 1.7 + phase * 31, v * 4.3, phase * 17) * (1 - s * s) - (under ? thick * L * (1 - s * s * 0.9) * sin(PI * clamp(v * 0.9 + 0.08)) : 0)
     return add(p, add(mul(x, s * h * (1 - 0.18 * cup)), add(mul(f.y, Y + sin(a) * up), mul(z, Z + cos(a) * up))))
-  }, { thin: !thick, flip: !under, paint: (u, v, q, n) => {
-    const s = abs(u * 2 - 1), mid = 1 - smooth(0, 0.24, s), side = abs(sin((v * ribs - s * 0.7) * PI)) ** 10 * (1 - s * 0.6); m.skin(soft, gloss, pearl).flex(flex * L, max(along, v), phase)
+  }, face_ = under => surface(m, cu, cv, (u, v) => spot(u, v, under), { thin: !thick, flip: !under, paint: (u, v, q, n) => {
+    const s = abs(u * 2 - 1), mid = 1 - smooth(0, 0.24, s), side = abs(sin((v * ribs - s * 0.7) * PI)) ** 10 * (1 - s * 0.6) * fineRibs; m.skin(soft, gloss, pearl).flex(flex * L, max(along, v), phase)
     if (tone) m.ink(tone(v, s, mid, side, dot(n, z) < 0 && !under ? mul(n, -1) : n), 0.5 + 0.5 * clamp(v + s * 0.5)); else if (M) m.ink(sheen(M, dot(n, z) < 0 && !under ? mul(n, -1) : n), 0.5 + 0.5 * clamp(v + s * 0.5)); else m.ink(lerp(lerp(c0, c1, clamp(v * 0.75 + s * 0.3)), edge, smooth(0.7, 1, s) * 0.8), 0.45 + 0.55 * clamp(v + s * 0.4))
     m.glow(light, lum(ctx, clamp((mid * 0.6 + side * 0.5) * vein + smooth(0.62, 1, s) * rim + all)))
   } }); face_(false); if (thick) face_(true)
+  // A rolled edge of another matter, from half way up one side round the tip and down the other: { M, r (of L), from }.
+  if (hem && ctx.detail > 0.35) { const n = ctx.k(13, 6), E = []; for (let i = -n; i <= n; i++) { const t = 1 - (1 - (hem.from ?? 0.4)) * (abs(i) / n) ** 1.3; E.push(spot(i < 0 ? 0 : i > 0 ? 1 : 0.5, min(t, 0.985))) } cord(ctx, m, E, t => hem.r * L * (0.35 + 0.65 * sin(PI * t)), { metal: hem.M, bind: stem, flex: flex * L, phase, along: [1, 1], sides: 5, soft: 0, gloss: 1 }) }
+  return spot
 }
 
 /** A crystal with flat faces: a prism of n sides that ends in a chisel. skew leans its end, so a crop of them does not look machined. */
@@ -137,7 +140,7 @@ export function crystal(ctx, m, p, dir, L, r, { n = 6, tip = 0.35, skew = 0.25, 
   const f = frame(p, dir), top = add(mad(p, f.y, L), add(mul(f.x, r * skew * sin(seed * 7)), mul(f.z, r * skew * cos(seed * 5)))), ring = (k, y, lean) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5 * sin(seed)) / n * TAU + seed, q = r * k * (1 + 0.16 * sin(i * 2.3 + seed * 3)); return add(mad(p, f.y, y + lean * r * cos(a + seed)), add(mul(f.x, cos(a) * q), mul(f.z, sin(a) * q * flat))) }), A = ring(foot, 0, 0), B = ring(1, L * (1 - tip), skew)
   stand(m, p, f.y, true, bind, flex); glass ? m.glass() : m.thin(false); m.skin(soft, gloss, pearl)
   const put = (list, cs) => { const v = norm(cross(sub(list[1], list[0]), sub(list[2], list[0]))), i = list.map((q, k) => { const [c, g] = cs[k]; m.ink(c, 1).glow(light, g ? lum(ctx, g) : 0); return m.v(...q, ...v) }); list.length > 3 ? m.quad(...i) : m.tri(...i) }
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = 0.86 + 0.14 * sin(i * 2.1 + seed), a = [dim(c0, k), glow * 0.9], b = [dim(c1, k), glow * 0.55]; put([A[j], A[i], B[i], B[j]], [a, a, b, b]); put([B[j], B[i], top], [b, b, [dim(c2, k), glow]]) }
+  const heel = mad(p, f.y, -r * 0.25); for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = 0.86 + 0.14 * sin(i * 2.1 + seed), a = [dim(c0, k), glow * 0.9], b = [dim(c1, k), glow * 0.55]; put([A[j], A[i], B[i], B[j]], [a, a, b, b]); put([B[j], B[i], top], [b, b, [dim(c2, k), glow]]); put([A[i], A[j], heel], [a, a, a]) }
   m.thin(false)
 }
 

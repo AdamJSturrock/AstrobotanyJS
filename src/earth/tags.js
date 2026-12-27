@@ -690,6 +690,30 @@ export const FAMILY_TAGS = {
   // Sparse-Biomes & Earth-Lineage Booster Atlas (35 families)
   ...BIOMES_ATLAS_TAGS,
 
+  // alchemy.js (22)
+  retorttree: ['banyans-figs', 'ice-glass-iridescence'],
+  athanor: ['baobabs-bottle-trees', 'stone-basalt-lava'],
+  mercuryreed: ['reeds-rushes-sedges', 'horsetails'],
+  salamandercactus: ['columnar-cacti', 'night-climbing-cacti'],
+  ouroborosvine: ['stranglers-parasitic-vines', 'bones-shells-moults'],
+  greenlion: ['daisies', 'lungers-jaws'],
+  peacocktail: ['fan-palms', 'solar-animals'],
+  goldvine: ['lianas-jungle-vines', 'grapes-vine-fruit'],
+  sevenmetals: ['fruit-nut-trees', 'mineral-crystals'],
+  triaprima: ['banyans-figs', 'mineral-crystals'],
+  philosophersfruit: ['thorny-brambles', 'pomegranates'],
+  vitriolfern: ['woodland-ferns', 'mineral-crystals'],
+  homunculuspod: ['lantern-berries', 'organs-flesh'],
+  dewcatcher: ['webs-whips', 'architectural-shrubs'],
+  alembicorchid: ['orchids', 'ice-glass-iridescence'],
+  caduceus: ['lianas-jungle-vines', 'spirals-grids-tessellations'],
+  sandglass: ['melons-gourds', 'squashes-gourds-veg'],
+  cinnabarrose: ['roses', 'rose-bushes'],
+  prismlily: ['lilies', 'ice-glass-iridescence'],
+  volatilebush: ['broadleaf-foliage-bushes', 'sky-drifters'],
+  sigillichen: ['lichens', 'spirals-grids-tessellations'],
+  elixirspring: ['water-lilies-lotuses', 'giant-water-platters'],
+
   // onyro.js (5)
   heartcage: ['sponges', 'sea-anemones'],
   surgespire: ['plate-lettuce-corals'],
