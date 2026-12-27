@@ -773,6 +773,30 @@ export const FAMILY_TAGS = {
   firepepper: ['chillies-peppers', 'nightshades-peppers'],
   featherbeet: ['root-vegetables-bulbs', 'sky-drifters'],
   phasecabbage: ['brassicas-heads', 'leafy-greens'],
+
+  // spice.js (22)
+  quillbark: ['spice-pods-stars', 'flowering-trees'],
+  nailclove: ['spice-pods-stars', 'flowering-trees'],
+  macelantern: ['spice-pods-stars', 'tropical-tree-fruit'],
+  aniswheel: ['spice-pods-stars'],
+  sumactorch: ['spice-pods-stars', 'architectural-shrubs'],
+  hearthpod: ['spice-pods-stars', 'flowering-shrubs'],
+  frankweep: ['spice-pods-stars', 'acacias-savanna-trees'],
+  ambercradle: ['pines-spruces-firs', 'spice-pods-stars'],
+  liquoriceknot: ['gingers-turmeric', 'beans-pods-legumes'],
+  cardawhip: ['spice-pods-stars', 'gingers-turmeric'],
+  carawheel: ['umbel-herbs'],
+  peppercaster: ['spice-pods-stars'],
+  fusevine: ['spice-pods-stars', 'lianas-jungle-vines'],
+  laurelcrown: ['mint-basil-culinary'],
+  sagesmoulder: ['mint-basil-culinary'],
+  thymecarpet: ['mint-basil-culinary', 'ground-creepers'],
+  boragefall: ['chamomile-tea-herbs'],
+  roselletea: ['chamomile-tea-herbs', 'hibiscus-mallows'],
+  hennapalm: ['fibre-crops', 'flowering-shrubs'],
+  indigoline: ['fibre-crops', 'beans-pods-legumes'],
+  gelblade: ['rosette-succulents', 'chamomile-tea-herbs'],
+  wasabiwell: ['gingers-turmeric', 'root-vegetables-bulbs'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
