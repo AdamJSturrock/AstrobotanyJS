@@ -1,6 +1,7 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
+import { copyMatrixOf } from './instance.js'
 import * as THREE from 'three/webgpu'
-import { vec2, attribute, buffer, If, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, Loop, mat4, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
 import { CALM, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
@@ -98,18 +99,6 @@ export function release() { if (holding) { holding = false; world.touchTime.valu
 /** Forget every touch at once, as when a new plant takes the stage. */
 export function clearTouches() { holding = false; world.touch.value.w = 0; world.touchTime.value.set(-1e4, 1e9); for (const v of echoes.array) v.w = 0; busy.fill(-1) }
 
-/**
- * The matrix of the copy being drawn, when an InstancedMesh draws it; null for a lone plant. Decided per object as the shader is
- * built, the way three.js reads instance matrices, so a plant is posed in its own frame and only then turned, sized and placed.
- */
-const instanceMatrixOf = builder => {
-  const o = builder.object, M = o?.isInstancedMesh && o.instanceMatrix?.isInstancedBufferAttribute ? o.instanceMatrix : null; if (!M) return null
-  builder.objectSpecific = true; const n = Math.max(M.count, 1)
-  if (n * 64 <= builder.getUniformBufferLimit()) return buffer(M.array, 'mat4', n).element(instanceIndex)
-  // Columns that view the same buffer three.js binds for the instances, so the copy takes no extra vertex buffer.
-  const f = M.usage === THREE.DynamicDrawUsage ? instancedDynamicBufferAttribute : instancedBufferAttribute
-  return mat4(...[0, 4, 8, 12].map(o => f(new THREE.InterleavedBufferAttribute(M, 4, o))))
-}
 /** A point in a copy's own frame: the inverse of an affine matrix, from its columns. */
 const intoCopy = (M, p) => { const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, r0 = cross(b, c), r1 = cross(c, a), r2 = cross(a, b), q = p.sub(M.element(3).xyz), det = a.dot(r0); return vec3(r0.dot(q), r1.dot(q), r2.dot(q)).div(det.abs().max(1e-12).mul(det.lessThan(0).select(-1, 1))) }
 
@@ -250,7 +239,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   m.positionNode = Fn((_, builder) => {
     // Culling asks how far points may stray: at rest, give or take swing any way (three reads the spread over normals as the margin).
     if (swing !== null && builder.shaderStage === 'compute') return positionLocal.add(normalLocal.mul(swing))
-    if (ail) ail.vertex(isFall); const now = ownNow, M = copy?.matrix ?? instanceMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
+    if (ail) ail.vertex(isFall); const now = ownNow, M = copy?.matrix ?? copyMatrixOf(builder), local = v => { const q = modelWorldMatrixInverse.mul(vec4(v, 1)).xyz; return M ? intoCopy(M, q) : q }
     // One hand: its level where the vertex rests, at its pivot, at the pivot of the body it rides, and for the whole plant at its height.
     const hand = (Tw, w, began, ended) => {
       const h = local(Tw), at = (d, delay) => ss(zone, zone.mul(0.25), d).mul(flinchNode(world.time.sub(began).sub(delay), ended.sub(began))), far = q => h.sub(q).length()
@@ -464,7 +453,7 @@ export function farMaterial(copy = null) {
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0)), grown = world.age.mul(plant('age', 1)).mul(copy?.age ?? 1)
   const now = copy ? world.time.add(copy.phase) : world.time
   m.positionNode = Fn((_, builder) => {
-    const M = copy?.matrix ?? instanceMatrixOf(builder), p = positionGeometry.add(swayNode(positionGeometry, bind, skin.w, height, reach.mul(grown), water, float(0), now))
+    const M = copy?.matrix ?? copyMatrixOf(builder), p = positionGeometry.add(swayNode(positionGeometry, bind, skin.w, height, reach.mul(grown), water, float(0), now))
     if (!M) return p
     if (copy) normalLocal.assign(transformNormal(normalLocal, M))
     return M.mul(vec4(p, 1)).xyz

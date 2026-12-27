@@ -59,12 +59,27 @@ export function diamonds(a, s, n, tall, { wind = 1, sharp = 1.3 } = {}) {
   return { h: clamp(e * sharp) ** 0.55, eye: smooth(0.21, 0.1, Math.hypot(across * 1.15, (up - 0.12) * 1)), u: across, v: up, id: chance(Math.floor(p), Math.floor(q)) }
 }
 
+/** Where a fin is thinner than the grid, a triangle can fold over and face inwards. Its corners are eased towards their neighbours and take
+ *  the normal of the triangles round them, until none is left or five rounds are done. P, N: three numbers a point, I: triangles from point `from`. */
+export function unfold(P, N, I, from = 0, count = P.length / 3) {
+  const face = (a, b, c) => { const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] }
+  for (let round = 0; round < 5; round++) {
+    const bad = new Uint8Array(count); let any = 0
+    for (let t = 0; t < I.length; t += 3) { const q = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], f = face(...q); let s = 0; for (const v of q) s += f[0] * N[v] + f[1] * N[v + 1] + f[2] * N[v + 2]; if (s < 0) { any++; for (const v of q) bad[v / 3 - from] = 1 } }
+    if (!any) return
+    const S = new Float64Array(count * 3), C = new Uint16Array(count), Q = new Float64Array(count * 3), ease = () => { for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e] - from; if (!bad[a]) continue; for (const d of [1, 2]) { const b = I[t + (e + d) % 3] * 3; for (let k = 0; k < 3; k++) S[a * 3 + k] += P[b + k]; C[a]++ } } }
+    ease(); for (let i = 0; i < count; i++) if (bad[i]) for (let k = 0; k < 3; k++) P[(i + from) * 3 + k] += (S[i * 3 + k] / C[i] - P[(i + from) * 3 + k]) * 0.6
+    for (let t = 0; t < I.length; t += 3) { const q = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3]; if (!bad[q[0] / 3 - from] && !bad[q[1] / 3 - from] && !bad[q[2] / 3 - from]) continue; const f = face(...q); for (const v of q) for (let k = 0; k < 3; k++) Q[v - from * 3 + k] += f[k] }
+    for (let i = 0; i < count; i++) if (bad[i]) { const l = Math.hypot(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]); if (l > 0) for (let k = 0; k < 3; k++) N[(i + from) * 3 + k] = Q[i * 3 + k] / l }
+  }
+}
+
 /** Cut a shape once out of a distance field f(x, y, z) in its own unit space. The same key gives the same mould all over a plant.
  *  thin: its struts are too fine to be cut coarsely, so from afar it stays nearly as fine. */
 export function mould(ctx, key, f, { lo, hi, cell = 0.05, ao = 1, lip = 1.5, thin = false }) {
   return ctx.once('mould:' + key, () => {
     const s = new PlantMesh(), A = [], E = [], d = thin ? Math.max(0.6, ctx.detail) : Math.max(0.2, ctx.detail), got = stone({ detail: d, height: hi[1] - lo[1] }, s, f, { lo, hi, cell: cell * d ** -0.3, floor: false, ao, lip, paint: (p, n, dark, edge) => { A.push(dark); E.push(edge) } })
-    return { P: got.P, N: got.N, A, E, n: got.n, I: s.solid.slice() }
+    const I = s.solid.slice(); unfold(got.P, got.N, I); return { P: got.P, N: got.N, A, E, n: got.n, I }
   })
 }
 /**

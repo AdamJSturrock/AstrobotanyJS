@@ -48,9 +48,10 @@ await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, o
 // Examples people can open from a phone, each bundled whole: they grow their plants on the page.
 for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards', 'twins', 'bleed', 'magic', 'ninja', 'leaves', 'elements', 'ground', 'slice', 'afflict']) {
   const src = await readFile(join(root, `examples/${name}.html`), 'utf8'), code = /<script type="module">([\s\S]*?)<\/script>/.exec(src)[1]
-  await build({ ...common, stdin: { contents: code, resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: name === 'twins' ? [oneThree, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
+  await build({ ...common, stdin: { contents: code.replace('../src/slice-worker.js', './slice-worker.js'), resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: name === 'twins' ? [oneThree, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
   // An example with a folder of its own (examples/<name>/): its pictures, and its worker as a second file beside the page's script.
+  if (name === 'slice') await build({ ...common, entryPoints: { 'slice-worker': join(root, 'src/slice-worker.js') }, outdir: join(out, name) }) // it cuts off the main thread; the page asks for it beside itself
   const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); if (existsSync(join(own, 'worker.js'))) await build({ ...common, entryPoints: { worker: join(own, 'worker.js') }, outdir: join(out, name) }) }
 }
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
@@ -58,9 +59,15 @@ await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recu
 
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
 
+const statics = k => { const seen = new Set(), go = f => { if (!seen.has(f)) { seen.add(f); for (const i of page.metafile.outputs[f].imports) if (i.kind === 'import-statement' && !i.external) go(i.path) } }; go(k); return [...seen] }
+if (process.env.SIZES) await writeFile(process.env.SIZES, JSON.stringify(page.metafile)) // the whole account, for a closer look
+if (process.env.SIZES) for (const [what, meta] of [['page', page.metafile], ['worker', plants.coreMeta]]) { // SIZES=<file>: the largest files of the first download, in KB before gzip
+  const by = {}, first = what === 'page' && statics(Object.keys(meta.outputs).find(k => k.endsWith('studio/main.js'))); for (const [k, o] of Object.entries(meta.outputs)) if (!first || first.includes(k)) for (const [f, i] of Object.entries(o.inputs)) by[f] = (by[f] ?? 0) + i.bytesInOutput / 1024
+  console.log(`${what}: ${Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 50).map(([f, v]) => `${f.replace(/^.*node_modules\//, '')} ${v.toFixed(0)}`).join(', ')}`)
+}
+
 const files = async d => (await readdir(d, { recursive: true, withFileTypes: true })).filter(e => e.isFile() && e.name.endsWith('.js')).length
 const zip = async f => gzipSync(await readFile(join(out, f))).length / 1024, sum = a => a.reduce((s, x) => s + x, 0), kb = x => `${x.toFixed(0)} KB`
-const statics = k => { const seen = new Set(), go = f => { if (!seen.has(f)) { seen.add(f); for (const i of page.metafile.outputs[f].imports) if (i.kind === 'import-statement' && !i.external) go(i.path) } }; go(k); return [...seen] }
 const main = sum(await Promise.all(statics(Object.keys(page.metafile.outputs).find(k => k.endsWith('studio/main.js'))).map(f => zip(relative(out, resolve(f)))))), table = await zip(early('table.js')), core = await zip(early('core.js')) + await zip('studio/grower.js')
 const sizes = await Promise.all(plants.chunks.map(async c => sum(await Promise.all(c.map(f => zip(early(f))))))), first = sum(await Promise.all((plants.chunkOf[opens] ?? []).map(f => zip(early(f)))))
 console.log(`site in ${relative(root, out)}: ${await files(out)} script files, gzipped: page ${kb(main)}, family table ${kb(table)}, worker ${kb(core)}, a family's code ${kb(Math.min(...sizes))} to ${kb(Math.max(...sizes))}; ${kb(main + table + core + first)} to the first plant`)

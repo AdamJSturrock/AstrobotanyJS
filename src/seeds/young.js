@@ -102,7 +102,7 @@ export function youngOf(d) {
     }
     stands[k] = 1
     if (on >= 0 && base.length > 1) { let wide = 0; for (let i = 0; i < L.length; i += max(1, floor(L.length / 60))) wide = max(wide, away(own, L[i])); base = base.filter(v => away(own, v) < wide * 0.2) } // one end, not both
-    if (!base.length || base.length > L.length * 0.3 && L.length > 12 && !(q.ground && q.up)) base = [own]; q.on = on
+    if (!base.length || base.length > L.length * 0.3 && L.length > 12 && !(q.ground && q.up)) base = [own]; q.on = on; q.loose = on >= 0 && gap > size * 0.05 ? 1 : 0
     // How far each of its points is from its base, over the skin.
     if (on >= 0) q.ground = false; const d0 = on >= 0 ? D[on] + gap : q.ground ? hypot(X[own * 3], X[own * 3 + 2]) * 0.8 : hypot(...pt(own)); let far = 0
     for (const v of L) local[v] = 1e18; for (const v of base) { local[v] = 0; heap.push(0, v) }
@@ -121,7 +121,7 @@ export function youngOf(d) {
   // In the order they were born, but nothing before what it hangs from: what touches nothing yet waits for the next round.
   let left = order; for (const most of [0.012, 0.03, 0.07, 0.16, 1e9]) while (left.length) { const wait = left.filter(k => !seat(k, most < 1 ? most * size : most)), moved = wait.length < left.length; left = wait; if (!moved) break }
   // Parents always come first in the list: a ring's parent has a lower level, a piece is seated after what it hangs from.
-  const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, low: floats ? lowest : min(0, lowest), size }
+  const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), loose: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, low: floats ? lowest : 0, size }
   y.falls = falling ? falls : null; const most = pieces.reduce((m, q) => max(m, q.far), 1e-9); let far = 1e-9; for (const B of bones) if (B.role !== ROLE.FALL) far = max(far, B.D); const unit = (v, or) => { const l = hypot(...v); return l > 1e-9 ? v.map(x => x / l) : or }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], turn = (d.genome.seed * 0.618 || 0) % 1 * 6.283, over = [cos(turn), 0, sin(turn)]
   for (let i = 0; i < M; i++) {
     // A foot is broad and flat: which way its first rings run is told by the ring above them.
@@ -132,7 +132,7 @@ export function youngOf(d) {
     }
     // kind 0 stem, 1 leaf or other part, 2 flower or fruit, 3 root
     y.kind[i] = B.piece === order[0] ? 0 : B.role === ROLE.ROOT ? 3 : B.role === ROLE.FLOWER || B.role === ROLE.FRUIT || B.role === ROLE.SPORE ? 2 : B.part ? 1 : 0
-    let b = min(1, B.D / far); if (y.kind[i] === 2) b = min(1, b + (B.role === ROLE.FLOWER ? 0.02 : 0.1)); if (y.kind[i] === 3) b = min(1, b + 0.12); if (rigid) b = (1 - q.far / most) * 0.8 + b * 0.2; if (p) b = max(b, y.birth[B.p])
+    let b = min(1, B.D / far); if (y.kind[i] === 2) b = min(1, b + (B.role === ROLE.FLOWER ? 0.02 : 0.1)); if (y.kind[i] === 3) b = min(1, b + 0.12); if (rigid) b = (1 - q.far / most) * 0.8 + b * 0.2; if (q.loose) { b = max(b, 0.75); y.loose[i] = 1 } if (p) b = max(b, y.birth[B.p])
     y.parent[i] = B.p; y.other[i] = B.p2; y.joint[i] = B.joint; y.birth[i] = b; y.fold[i] = B.joint ? 0 : B.part ? q.step / q.far * 0.42 : q.step / far; y.hug[i] = B.joint ? q.hug : 0
     y.mid.set(B.c, i * 3); y.hinge.set(B.q, i * 3); y.dir.set(dir, i * 3); y.axis.set(q.axis, i * 3); y.lean.set(q.lean, i * 3)
   }
@@ -147,8 +147,8 @@ export function youngOf(d) {
   return y
 }
 
-/** How much room a plant needs in the picture: its height, or its width if it lies low. */
-const reachOf = (lo, hi, floats) => max(hi[1] - (floats ? lo[1] : 0), max(hi[0] - lo[0], hi[2] - lo[2]) * 0.6, 1e-6)
+/** How much room a plant needs in the picture: its height, or its width if it lies low, or its depth if most of it is under ground. */
+const reachOf = (lo, hi, floats) => max(hi[1] - (floats ? lo[1] : 0), floats ? 0 : lo[1] * -0.6, max(hi[0] - lo[0], hi[2] - lo[2]) * 0.6, 1e-6)
 /** Out, a little past, and back: 0 at 0 and 1 at 1, still at both ends. */
 const spring = t => 1 - (1 - ss(0, 1, t)) * cos(t * 2.5)
 /** Growth comes in pulses, never backwards. */
@@ -160,7 +160,7 @@ const pulse = (u, n = 7) => u + 0.28 * sin(2 * PI * n * u) / (-2 * PI * n)
  * its own life (breath, beat, drifting) has woken, rise: how far a floater has let go, sunk: how deep in the shell its foot still is }
  */
 export function planOf(t, S, full) {
-  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.4, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.1, u) + 1e-4
+  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.4, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.2, u) + 1e-4
   return { u, g, way, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), way)) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
 }
 
@@ -170,13 +170,14 @@ export function planOf(t, S, full) {
  */
 export function growYoung(d, y, plan, out, time = 0) {
   const { g, u } = plan, N = d.count, P = d.position, Q = d.normal, st = out.stride ?? 4, O = out.position, V = out.normal
-  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: y.hi[1], across: max(y.hi[0] - y.lo[0], y.hi[2] - y.lo[2]) } }
-  const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n)
-  const slender = 0.15 + 0.85 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
+  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: y.hi[1], across: 2 * max(y.hi[0], -y.lo[0], y.hi[2], -y.lo[2]) } }
+  const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n), flare = y.flare ??= new Float64Array(n * 3)
+  const slender = 0.15 + 0.85 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = (y.route === 'crystal' ? 0.4 : 0.75) * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
   for (let i = 0; i < n; i++) {
     const j = i * 3, m = i * 9, p = y.parent[i], b = y.birth[i], x = clamp((g - b * (1 - w)) / w), kind = y.kind[i], joint = y.joint[i], e = spring(x), soft = ss(0, 1, x)
     // How long and how thick this ring is now, against what it will be.
     let s, c; if (kind === 0 || kind === 3) { s = y.route === 'crystal' ? R.low ** (1 - e) : mix(R.low, 1, e); c = y.route === 'crystal' ? s * mix(0.7, 1, soft) : mix(R.slim, 1, soft) * slender } else { const o = ss(0.25, 1, x); s = mix(kind === 2 ? R.head : R.head * 0.4, 1, e) * big; c = s * mix(R.hug ? 0.55 : 0.3, 1, o) }
+    if (y.loose[i]) { s *= soft; c *= soft; s += 1e-4; c += 1e-4 } // what hangs in the air by itself is not seen before it is due
     // Which way it faces: coiled along its length, and laid against its stem where it starts.
     const shut = (1 - soft) * cos(x * 2.3), an = joint ? y.hug[i] * R.hug * shut + (kind && x > 0 ? 0.09 * sin(time * 9 + i * 2.4) * x * (1 - x) * (1 - x) * 6 : 0) : y.fold[i] * (kind === 1 || kind === 2 ? leaf : bend) * shut, A = joint ? y.lean : y.axis, ax = A[j], ay = A[j + 1], az = A[j + 2], cs = cos(an), sn = sin(an), k = 1 - cs
     const r0 = cs + ax * ax * k, r1 = ax * ay * k - az * sn, r2 = ax * az * k + ay * sn, r3 = ay * ax * k + az * sn, r4 = cs + ay * ay * k, r5 = ay * az * k - ax * sn, r6 = az * ax * k - ay * sn, r7 = az * ay * k + ax * sn, r8 = cs + az * az * k
@@ -184,6 +185,8 @@ export function growYoung(d, y, plan, out, time = 0) {
     else { J[m] = r0; J[m + 1] = r1; J[m + 2] = r2; J[m + 3] = r3; J[m + 4] = r4; J[m + 5] = r5; J[m + 6] = r6; J[m + 7] = r7; J[m + 8] = r8 }
     const dx = y.dir[j], dy = y.dir[j + 1], dz = y.dir[j + 2], l = s - c, ln = c / s - 1
     for (let a = 0; a < 3; a++) { const h = J[m + a * 3], q = J[m + a * 3 + 1], z = J[m + a * 3 + 2], o = h * dx + q * dy + z * dz; M[m + a * 3] = h * c + o * l * dx; M[m + a * 3 + 1] = q * c + o * l * dy; M[m + a * 3 + 2] = z * c + o * l * dz; K[m + a * 3] = h + o * ln * dx; K[m + a * 3 + 1] = q + o * ln * dy; K[m + a * 3 + 2] = z + o * ln * dz }
+    // A ring thicker or thinner than the last tilts the skin between them: its light must follow that slope.
+    const thick = joint || p < 0 ? 0 : (c - sizes[p]) / (hypot(y.mid[j] - y.mid[p * 3], y.mid[j + 1] - y.mid[p * 3 + 1], y.mid[j + 2] - y.mid[p * 3 + 2]) + 1e-9) / s; for (let a = 0; a < 3; a++) flare[j + a] = (J[m + a * 3] * dx + J[m + a * 3 + 1] * dy + J[m + a * 3 + 2] * dz) * thick
     // Where it is: on from the ring before it, or at the spot its piece hangs from.
     const C = y.mid, cx = C[j], cy = C[j + 1], cz = C[j + 2]
     if (joint) {
@@ -208,6 +211,7 @@ export function growYoung(d, y, plan, out, time = 0) {
     let X = T[a3] + M[a9] * ex + M[a9 + 1] * ey + M[a9 + 2] * ez, Y = T[a3 + 1] + M[a9 + 3] * ex + M[a9 + 4] * ey + M[a9 + 5] * ez, Z = T[a3 + 2] + M[a9 + 6] * ex + M[a9 + 7] * ey + M[a9 + 8] * ez, r = ripe[a], l = lamp[a]
     let nx = K[a9] * qx + K[a9 + 1] * qy + K[a9 + 2] * qz, ny = K[a9 + 3] * qx + K[a9 + 4] * qy + K[a9 + 5] * qz, nz = K[a9 + 6] * qx + K[a9 + 7] * qy + K[a9 + 8] * qz
     if (t < 1) { const b = B[i], b3 = b * 3, b9 = b * 9, v = 1 - t; ex = px - MID[b3]; ey = py - MID[b3 + 1]; ez = pz - MID[b3 + 2]; X = X * t + v * (T[b3] + M[b9] * ex + M[b9 + 1] * ey + M[b9 + 2] * ez); Y = Y * t + v * (T[b3 + 1] + M[b9 + 3] * ex + M[b9 + 4] * ey + M[b9 + 5] * ez); Z = Z * t + v * (T[b3 + 2] + M[b9 + 6] * ex + M[b9 + 7] * ey + M[b9 + 8] * ez); nx = nx * t + v * (K[b9] * qx + K[b9 + 1] * qy + K[b9 + 2] * qz); ny = ny * t + v * (K[b9 + 3] * qx + K[b9 + 4] * qy + K[b9 + 5] * qz); nz = nz * t + v * (K[b9 + 6] * qx + K[b9 + 7] * qy + K[b9 + 8] * qz); r = r * t + ripe[b] * v; l = l * t + lamp[b] * v }
+    { const k = max(a, B[i]) * 3, dx = y.dir[k], dy = y.dir[k + 1], dz = y.dir[k + 2], off = ex * qx + ey * qy + ez * qz - (ex * dx + ey * dy + ez * dz) * (qx * dx + qy * dy + qz * dz); nx -= flare[k] * off; ny -= flare[k + 1] * off; nz -= flare[k + 2] * off }
     const len = 1 / (sqrt(nx * nx + ny * ny + nz * nz) || 1); O[j] = X; O[j + 1] = Y; O[j + 2] = Z; V[j] = nx * len; V[j + 1] = ny * len; V[j + 2] = nz * len
     if (Y > hi) hi = Y; if (Y < lo) lo = Y; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z
     const q = i * 4, o = i * st, c = (1 - r) * 0.55, own = glow[q + 3] * (0.35 + 0.65 * r * r) * (1 + l * 0.8), add = l * 105, f = add / (own + add + 1); I[o] = ink[q] + (pale[0] - ink[q]) * c; I[o + 1] = ink[q + 1] + (pale[1] - ink[q + 1]) * c; I[o + 2] = ink[q + 2] + (pale[2] - ink[q + 2]) * c; I[o + 3] = ink[q + 3]
@@ -218,11 +222,11 @@ export function growYoung(d, y, plan, out, time = 0) {
       for (let c = 0; c < 3; c++) out.hyper[k + c] = d.hyper[q + c] * h; out.hyper[k + 3] = Math.round((e >> 2) * h) * 4 + (e & 3)
     }
   }
-  const scale = plan.reach / reachOf([x0, lo, z0], [x1, hi, z1], y.floats); return { scale, at: [0, plan.sunk - (y.floats ? lo * scale * (1 - plan.rise) : 0), 0], top: (hi - (y.floats ? lo * (1 - plan.rise) : 0)) * scale + plan.sunk, across: max(x1 - x0, z1 - z0) * scale }
+  const scale = plan.reach / reachOf([x0, lo, z0], [x1, hi, z1], y.floats); return { scale, at: [0, plan.sunk - (y.floats ? lo * scale * (1 - plan.rise) : 0), 0], top: (hi - (y.floats ? lo * (1 - plan.rise) : 0)) * scale + plan.sunk, across: 2 * max(x1, -x0, z1, -z0, 0) * scale }
 }
 
-/** What a camera should keep in view, in metres: { height, across }. The shell counts while the shoot is small, and is let go gently. */
-export function viewOf(plan, S, top = 0, across = 0) { const shell = S * (1 - ss(0, 0.55, plan.u)), both = (a, b) => (a ** 4 + b ** 4) ** 0.25; return { height: both(max(0, top), shell), across: both(across, shell) } }
+/** What a camera should keep in view, in metres: { height, across }. The shell counts until the shoot has outgrown it, so nothing it says ever shrinks as the shell is left behind. */
+export function viewOf(plan, S, top = 0, across = 0) { const shell = S * (1 - ss(0.5, 1, plan.u)), both = (a, b) => (a ** 4 + b ** 4) ** 0.25; return { height: both(max(0, top), shell), across: both(across, shell) } }
 
 /** Room for a youth's moving parts: arrays like the plant's own, for growYoung() to write to. */
 export const bodyFor = d => ({ position: new Float32Array(d.position.length), normal: new d.normal.constructor(d.normal.length), ink: new Uint8Array(d.count * 4), glow: new Uint8Array(d.count * 4), skin: new Uint8Array(d.count * 4), stride: 4 })
