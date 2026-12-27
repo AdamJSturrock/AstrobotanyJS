@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/dimensions.jpg" alt="28 plants born with four, five, six or eight dimensions"></p>
+
 Our space has three directions: across, up and away. Mathematics has no trouble with a fourth, a fifth or an eighth. You cannot point in them, but you can work out exactly what a plant with more directions would look like when its shadow falls into our space, or when our space cuts through it.
 
 There are two things to try:

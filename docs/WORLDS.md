@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/whole-worlds.jpg" alt="Eight worlds from eight numbers"></p>
+
 `createWorld({ seed })` makes an alien world you can walk: its land, water, sky, weather and an ecosystem of the library's plants and stones. Everything comes from one planet (`src/planet.js`), so it belongs together: the star colours the light and the leaves, the air and the heat decide what can lie about as a liquid, and the ground's elements colour the rock, the sand and the plants' trim.
 
 A planet with places of its own ([PLANETS.md](PLANETS.md)) keeps its written sky, sea, weather and cast here: `createWorld({ planet: 'Tar moon' })`. A bare seed draws either a plain planet or one of those kinds in its own colours.
