@@ -17,7 +17,7 @@ const tap = (l, A, x, y, k) => { const X = x * l.size - 0.5, Y = y * l.size - 0.
 const inCard = (m, a, b, e, u, v, q) => { const [x, y] = uvOf(m, a, b, e, u, v, q), l = m.atlas.levels[m.level ?? 0]; return tap(l, l.ink, x, y, 3) >= 0.5 }
 const cardAt = (m, a, b, e, u, v, q) => { const [x, y] = uvOf(m, a, b, e, u, v, q), l = m.atlas.levels[m.level ?? 0], of = (A, k) => tap(l, A, x, y, k); return { ink: [0, 1, 2].map(k => linear(of(l.ink, k))), glow: [0, 1, 2].map(k => linear(of(l.glow, k))), x: of(l.face, 0) * 2 - 1, y: of(l.face, 1) * 2 - 1, ao: of(l.face, 2), gloss: of(l.face, 3) } }
 /** Seen from behind, a card's facing is mirrored in the card, not turned round. */
-const cardNormal = (m, a, b, e, N, c, ray) => { const P = m.position, at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], sub = (p, q) => p.map((x, i) => x - q[i]), p = at(a), T = [0, 1, 2].map(k => m.tangent[a * 4 + k]); let G = norm(cross(sub(at(b), p), sub(at(e), p))); if (dot(G, N) < 0) G = G.map(x => -x); const V = cross(N, T), z = Math.sqrt(Math.max(0, 1 - c.x * c.x - c.y * c.y)); let n = norm([0, 1, 2].map(k => T[k] * c.x + V[k] * c.y + N[k] * z)); if (dot(G, ray) > 0) { const h = 2 * dot(n, G); n = n.map((x, k) => x - h * G[k]) } return n }
+const cardNormal = (m, a, b, e, N, c, ray) => { const P = m.position, at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], sub = (p, q) => p.map((x, i) => x - q[i]), p = at(a), T = [0, 1, 2].map(k => m.tangent[a * 4 + k]); let G = norm(cross(sub(at(b), p), sub(at(e), p))); if (dot(G, N) < 0) G = G.map(x => -x); const V = cross(N, T), z = Math.sqrt(Math.max(0, 1 - c.x * c.x - c.y * c.y)); let n = norm([0, 1, 2].map(k => T[k] * c.x + V[k] * c.y + N[k] * z)); if (dot(G, ray) > 0) { const h = 2 * dot(n, G); n = n.map((x, k) => x - h * G[k]) } const off = Math.max(0, dot(n, ray) + 0.15); return norm(n.map((x, k) => x - ray[k] * off)) } // and never away from the eye
 
 /** Draw one plant. opts: size [w, h], look, yaw, pitch, time, zoom, target [x, y, z] as fractions of the bounds, ss supersampling. */
 import { hex } from '../src/core/color.js'
@@ -67,8 +67,9 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
     img.set(col, k * 3)
   }
   // Glass: blended over, no sorting, edges denser than faces.
+  const through = new Uint8Array(W * H)
   if (clear0 < I.length) fill(view, W, H, (x, y, t, a, b, e, u, v, q) => {
-    const z = 1 / (u / view[a * 3 + 2] + v / view[b * 3 + 2] + q / view[e * 3 + 2]), k = y * W + x; if (z >= Z[k] || z <= 0) return
+    const z = 1 / (u / view[a * 3 + 2] + v / view[b * 3 + 2] + q / view[e * 3 + 2]), k = y * W + x; if (z >= Z[k] || z <= 0) return; through[k] = 1
     const m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d, N = norm([0, 1, 2].map(j => m(mesh.normal, 3, j, 1))), ray = norm([0, 1, 2].map(i => fwd[i] * F + right[i] * (x - W / 2) - up[i] * (y - H / 2))), nv = Math.abs(dot(N, ray)), r = 1 - nv, ga = m(mesh.glow, 4, 3), o = Math.min(1, 0.75 - 0.65 * m(mesh.skin, 4, 0) + r ** 2.2 * 0.7 + ga * 0.5), sp = Math.pow(Math.max(0, dot(N, norm(L.map((w, i) => w - ray[i])))), 90) * 1.6
     for (let i = 0; i < 3; i++) { const c = m(mesh.ink, 4, i) ** 2, g = m(mesh.glow, 4, i) ** 2 * ga * S.glow; img[k * 3 + i] = img[k * 3 + i] * (1 - o) + o * (c * (S.sun[i] * 0.22 + S.sky[i]) + S.sky[i] * r ** 3) + g + S.sun[i] * sp * 0.3; hot[k * 3 + i] += g }
   }, clear0, I.length)
@@ -79,7 +80,7 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   for (let pass = 0; pass < 3; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(B.length), r = 3 + pass * 3; for (let y = 0; y < qh; y++) for (let x = 0; x < qw; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = -r; j <= r; j++) { const X = Math.min(qw - 1, Math.max(0, x + dx * j)), Y = Math.min(qh - 1, Math.max(0, y + dy * j)); s += B[(Y * qw + X) * 3 + i] } o[(y * qw + x) * 3 + i] = s / (2 * r + 1) } B = o }
   const out = new Uint8Array(size[0] * size[1] * 3), aces = x => Math.min(1, Math.max(0, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14))), enc = x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055
   for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = 0; j < ss; j++) for (let l = 0; l < ss; l++) s += aces(img[((y * ss + j) * W + x * ss + l) * 3 + i] * 0.85 + B[(Math.min(qh - 1, (y * ss) >> 2) * qw + Math.min(qw - 1, (x * ss) >> 2)) * 3 + i] * 0.8); out[(y * size[0] + x) * 3 + i] = enc(s / ss / ss) * 255 }
-  const cover = new Float32Array(size[0] * size[1]); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (T[y * W + x] >= 0) cover[Math.floor(y / ss) * size[0] + Math.floor(x / ss)] += 1 / ss / ss
+  const cover = new Float32Array(size[0] * size[1]); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (T[y * W + x] >= 0 || through[y * W + x]) cover[Math.floor(y / ss) * size[0] + Math.floor(x / ss)] += 1 / ss / ss
   return { width: size[0], height: size[1], rgb: out, cover }
 }
 

@@ -95,9 +95,12 @@ function halve(units, axes) {
 
 // ------------------------------------------------ pictures
 
+let pool = 0, floats = [], ints = null
+/** Buffers for one shot, used again by the next. */
+const buffers = n => { if (n > pool) { pool = ceil(n * 1.3); floats = Array.from({ length: 4 }, () => new Float32Array(pool)); ints = new Int32Array(pool) } return [...floats.map(a => a.subarray(0, n)), ints.subarray(0, n)] }
 /** Draws triangles from square on into a tile: which triangle is in front at every sample, where on it, and how deep. */
 function shoot(d, tris, view, scale, w, h) {
-  const P = d.position, I = d.index, W = w * S, H = h * S, { o, u, v, n, lo } = view, k = scale * S, Z = new Float32Array(W * H).fill(-1e9), T = new Int32Array(W * H).fill(-1), U = new Float32Array(W * H), V = new Float32Array(W * H), back = new Float32Array(W * H).fill(1e9)
+  const P = d.position, I = d.index, W = w * S, H = h * S, { o, u, v, n, lo } = view, k = scale * S, [Z, U, V, back, T] = buffers(W * H); Z.fill(-1e9); back.fill(1e9); T.fill(-1)
   const ou = dot(o, u) + lo[0], ov = dot(o, v) + lo[1], on = dot(o, n), pad = GUTTER * S
   for (let q = 0; q < tris.length; q++) {
     const t = tris[q] * 3, a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3
@@ -201,12 +204,12 @@ function pack(tiles, size, most) {
 const COLS = 48
 /** The outline and depth of a picture, coarsely: for each of COLS steps along it, how far it reaches each way, and its depth there in three rows. */
 function outline(shot, scale) {
-  const { W, H, Z, T, back } = shot, k = scale * S, pad = GUTTER * S, n = min(COLS, max(4, W - pad * 2)), step = (W - pad * 2) / n, lo = new Float32Array(n).fill(1e9), hi = new Float32Array(n).fill(-1e9), pts = [], every = max(1, floor(sqrt(W * H / 6000)))
+  const { W, H, Z, T, back } = shot, k = scale * S, pad = GUTTER * S, n = min(COLS, max(4, W - pad * 2)), step = (W - pad * 2) / n, lo = new Float32Array(n).fill(1e9), hi = new Float32Array(n).fill(-1e9), pts = [], every = max(1, floor(sqrt(W * H / 500)))
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const j = y * W + x; if (T[j] < 0) continue; const c = clamp(floor((x - pad) / step), 0, n - 1), Y = (y + 0.5 - pad) / k; if (Y < lo[c]) lo[c] = Y; if (Y > hi[c]) hi[c] = Y
     if (x % every === 0 && y % every === 0) pts.push((x + 0.5 - pad) / k, Y, (Z[j] + back[j]) / 2)
   }
-  return { n, len: (W - pad * 2) / k, high: (H - pad * 2) / k, edge: (GUTTER - 1) / scale, lo, hi, pts }
+  return { n, len: (W - pad * 2) / k, high: (H - pad * 2) / k, edge: (GUTTER - 1) / scale, lo, hi, pts: Float64Array.from(pts) }
 }
 /** A strip of K stretches round an outline, bent to its depth in `rows` rows (2 or 3): { knots, low, high, z, cost, waste, bend }. */
 function strip(o, K, rows) {
@@ -224,14 +227,14 @@ function strip(o, K, rows) {
   const sx = o.len / K * 0.6, wide = max(...high) - min(...low), sy = max(1e-9, wide / (rows - 1) * 0.6)
   for (let i = 0; i <= K; i++) for (let r = 0; r < rows; r++) {
     const X = knots[i], Y = low[i] + (high[i] - low[i]) * r / (rows - 1); let w = 0, x = 0, y = 0, zz = 0, xx = 0, yy = 0, xy = 0, xz = 0, yz = 0
-    for (let q = 0; q < P.length; q += 3) { const a = (P[q] - X) / sx, b = (P[q + 1] - Y) / sy, e = a * a + b * b; if (e > 12) continue; const g = Math.exp(-e / 2); w += g; x += a * g; y += b * g; zz += P[q + 2] * g; xx += a * a * g; yy += b * b * g; xy += a * b * g; xz += a * P[q + 2] * g; yz += b * P[q + 2] * g }
+    for (let q = 0; q < P.length; q += 3) { const a = (P[q] - X) / sx, b = (P[q + 1] - Y) / sy, e = a * a + b * b; if (e > 9) continue; const g = 1 / (1 + e * e); w += g; x += a * g; y += b * g; zz += P[q + 2] * g; xx += a * a * g; yy += b * b * g; xy += a * b * g; xz += a * P[q + 2] * g; yz += b * P[q + 2] * g }
     if (!(w > 1e-9)) { z[i * rows + r] = P.length ? (zl + zh) / 2 : 0; continue }
     x /= w; y /= w; zz /= w; xx = xx / w - x * x + 0.05; yy = yy / w - y * y + 0.05; xy = xy / w - x * y; xz = xz / w - x * zz; yz = yz / w - y * zz; const D = xx * yy - xy * xy, gx = (xz * yy - yz * xy) / D, gy = (yz * xx - xz * xy) / D
     z[i * rows + r] = clamp(zz - gx * x - gy * y, zl, zh)
   }
   // What this strip gets wrong: empty card that is drawn for nothing, and depth it does not follow.
   let area = 0, full = 0; for (let i = 0; i < K; i++) area += (high[i] - low[i] + high[i + 1] - low[i + 1]) / 2 * o.len / K; for (let c = 0; c < o.n; c++) if (o.hi[c] > o.lo[c]) full += (o.hi[c] - o.lo[c]) * step
-  let bend = 0, m = 0; for (let q = 0; q < P.length; q += 9) { const i = min(K - 1, floor(P[q] / o.len * K)), t = P[q] / o.len * K - i, l = low[i] * (1 - t) + low[i + 1] * t, h = high[i] * (1 - t) + high[i + 1] * t, s = clamp((P[q + 1] - l) / max(1e-9, h - l)) * (rows - 1), r = min(rows - 2, floor(s)), f = s - r, at = k => z[k * rows + r] * (1 - f) + z[k * rows + r + 1] * f; bend += (P[q + 2] - at(i) * (1 - t) - at(i + 1) * t) ** 2; m++ }
+  let bend = 0, m = 0; for (let q = 0; q < P.length; q += 6) { const i = min(K - 1, floor(P[q] / o.len * K)), t = P[q] / o.len * K - i, l = low[i] * (1 - t) + low[i + 1] * t, h = high[i] * (1 - t) + high[i + 1] * t, s = clamp((P[q + 1] - l) / max(1e-9, h - l)) * (rows - 1), r = min(rows - 2, floor(s)), f = s - r, at = k => z[k * rows + r] * (1 - f) + z[k * rows + r + 1] * f; bend += (P[q + 2] - at(i) * (1 - t) - at(i + 1) * t) ** 2; m++ }
   return { K, rows, knots, low, high, z, cost: K * 2 * (rows - 1), waste: max(0, area - full), bend: m ? bend / m : 0, area }
 }
 
@@ -277,7 +280,7 @@ export function cardPlant(d, options = {}) {
   for (const p of want) { const long = p.size / big; p.least = p.list === 1 ? 24 : max(8, round((p.girth > 0.02 ? 6 : 4) * (1 + long * 12))); p.worth = p.seen / p.least }
   const bodies = []; let used = 0; const room = o.triangles * o.solid; for (const p of [...want].sort((a, b) => b.worth - a.worth || a.id - b.id)) if (used + p.least <= room) { bodies.push(p); used += p.least; p.body = true }
   // Knobs, scales and spots that hardly stand out from a stem are painted on it: a card for them would lie inside the stem.
-  for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 0.75) { p.painted = true; (h.paint ??= []).push(p) } }
+  for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 1.5) { p.painted = p.size < h.girth * big * 0.75; (h.paint ??= []).push(p) } }
   const leafage = pieces.filter(p => !p.body && !(p.painted && p.on >= 0))
   // With hardly any leafage the stems may have everything.
   const share = leafage.reduce((s, p) => s + p.seen, 0) / seen, solidRoom = share < 0.02 ? o.triangles : max(used, min(room * 1.4, o.triangles * (1 - share)))
@@ -313,12 +316,13 @@ export function cardPlant(d, options = {}) {
     const q = { id, tris, fine, view: { o: [0, 0, 0], u, v, n, lo: l }, wide: h[0] - l[0], high: h[1] - l[1] }; tiles.push(q); return q
   }
   for (const g of groups) {
-    const { at, axes: [e1, , e3], spread } = g.a, tris = []; for (const u of g.units) for (const p of u.parts) for (const t of p.t) tris.push(t); if (!tris.length) continue
+    const { at, axes: [e1, , e3], spread } = g.a, tris = g.units.flatMap(u => u.parts.flatMap(p => p.t)); if (!tris.length) continue
     // A card faces out of the crown. A round group has no thin side of its own, so it takes the way out.
     const out = [(at[0] - middle[0]) / reach[0], (at[1] - middle[1]) / reach[1], (at[2] - middle[2]) / reach[2]]; let n = e3
     if (many && spread[2] > spread[1] * 0.45) { const q = dot(out, e1), a = out.map((x, k) => x - q * e1[k]); if (hypot(...a) > 0.25) n = unit(a) }
     if (dot(n, out) < 0 || abs(dot(n, out)) < 0.05 && n[1] < 0) n = n.map(x => -x)
-    jobs.push({ g, n, tile: tile(tris, n, e1, tiles.length) }); if (g.two) jobs.push({ g, n: cross(e1, n), tile: tile(tris, cross(e1, n), e1, tiles.length), second: true })
+    if (!g.two) { jobs.push({ g, n, tile: tile(tris, n, e1, tiles.length) }); continue }
+    const side = cross(e1, n); jobs.push({ g, n, tile: tile(tris, n, e1, tiles.length) }, { g, n: side, tile: tile(tris, side, e1, tiles.length), second: true })
   }
   // A body is seen from the sides that most of its light copy faces; each of its triangles takes the picture it faces.
   const seenAll = bodies.reduce((s, p) => s + sqrt(p.seen * p.least), 0) || 1, solids = []
@@ -342,9 +346,10 @@ export function cardPlant(d, options = {}) {
   const fits = (j, K, rows) => (j.fit ??= {})[K * 2 + rows - 2] ??= strip(j.o, K, rows), wrong = (j, s) => s.waste * 0.35 + sqrt(s.bend) * sqrt(s.area) * 1.3
   let left = o.triangles - solids.reduce((s, b) => s + b.m.triangles, 0)
   for (const j of jobs) { j.s = fits(j, 1, 2); left -= 2 }
-  for (;;) {
+  const order = [...jobs].sort((a, b) => wrong(b, b.s) - wrong(a, a.s) || a.tile.id - b.tile.id)
+  while (left > 1) {
     let best = null, gain = 0
-    for (const j of jobs) { j.next ??= (() => { let b = null, top = 0; const now = wrong(j, j.s); for (const [K, r] of [[1, 3], [2, 2], [2, 3], [3, 2], [3, 3], [4, 2], [4, 3], [5, 2], [6, 2], [6, 3], [8, 2]]) { const c = K * 2 * (r - 1); if (c <= j.s.cost) continue; const s = fits(j, K, r), g = (now - wrong(j, s)) / (c - j.s.cost); if (g > top) { top = g; b = s } } return { s: b, g: top } })(); if (j.next.s && j.next.s.cost - j.s.cost <= left && j.next.g > gain) { gain = j.next.g; best = j } }
+    for (const j of order) { if (!j.next && wrong(j, j.s) / 2 <= gain) continue; j.next ??= (() => { let b = null, top = 0; const now = wrong(j, j.s); for (const [K, r] of [[1, 3], [2, 2], [2, 3], [3, 2], [3, 3], [4, 2], [4, 3], [5, 2], [6, 2], [6, 3], [8, 2]]) { const c = K * 2 * (r - 1); if (c <= j.s.cost || c > j.s.cost * 3) continue; const s = fits(j, K, r), g = (now - wrong(j, s)) / (c - j.s.cost); if (g > top) { top = g; b = s } } return { s: b, g: top } })(); if (j.next.s && j.next.s.cost - j.s.cost <= left && j.next.g > gain) { gain = j.next.g; best = j } }
     if (!best || gain < big * big * 1e-7) break
     left -= best.next.s.cost - best.s.cost; best.s = best.next.s; best.next = null
   }
