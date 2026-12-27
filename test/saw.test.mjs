@@ -1,8 +1,8 @@
 // The saw: every closed stem gets an end, nothing is left hanging, and a plant that is not sawn is the plant it always was.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { capsulesOf, FAMILIES, fallMatrix, grow, lighten, pose, rootless, sawPlant, trimLeaves, HEARTS, WOODS } from '../src/index.js'
-import { rideOf, riseFlags, ROLE } from '../src/motion.js'
+import { capsulesOf, FAMILIES, fallMatrix, grow, lighten, pose, sawPlant, trimLeaves, HEARTS, WOODS } from '../src/index.js'
+import { rideOf, riseFlags, ROLE, rootless } from '../src/motion.js'
 import { joins } from '../tools/joins.mjs'
 
 const sample = [...FAMILIES.keys()].filter((_, i) => i % 12 === 3), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l) }

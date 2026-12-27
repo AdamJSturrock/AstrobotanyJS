@@ -177,7 +177,8 @@ export function sawPlant(d, options = {}) {
   const bodies = wantTop ? settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, { ...o, big, free, both, way, mid }, cuts) : []
   Object.assign(b, { side: i => of[i] < 0 || all[of[i]].role === ROLE.FALL ? null : side(i), level: p => p[1] - level(p[0], p[2]) })
   if (wantStump && o.regrow > 0) sprout(b, d, cuts.filter(c => c.side === 'stump'), o, design, big)
-  return finish(b, d, { ...o, cuts: cuts.map(({ centre, normal, radius, side, body }) => ({ centre, normal, radius, side, ...(body === undefined ? {} : { body }) })), bodies }, { keepTop: wantTop, keepStump: wantStump, laid: bodies })
+  const { detail, ...asked } = options, e = finish(b, d, { ...o, cuts: cuts.map(({ centre, normal, radius, side, body }) => ({ centre, normal, radius, side, ...(body === undefined ? {} : { body }) })), bodies }, { keepTop: wantTop, keepStump: wantStump, laid: bodies })
+  e.made = { ...d.made, saw: asked }; return e // so other levels of detail can be grown the same way
 }
 const severed = info => { for (const m of info.values()) if (!m.stump) return true; return false }
 
@@ -640,7 +641,7 @@ export function trimLeaves(d, { from = -Infinity, to = Infinity, share = false, 
   if (!gone.includes(1) || !gone.includes(0)) return d
   const b = new Bench(d); for (let k = 0; k < d.index.length; k += 3) if (!gone[of[d.index[k]]]) b.lists[k < d.solidCount ? 0 : k < d.solidCount + d.thinCount ? 1 : 2].push(d.index[k], d.index[k + 1], d.index[k + 2])
   // A plant keeps its own height and swing.
-  const e = finish(b, d, null); if (e.height < d.height) { const s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = round(e.bind[i * 4 + 2] * s); e.height = d.height; e.reach = d.reach } return e
+  const e = finish(b, d, null); if (e.height < d.height) { const s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = round(e.bind[i * 4 + 2] * s); e.height = d.height; e.reach = d.reach } e.made = { ...d.made, leaves: { from, to, share, soft } }; return e
 }
 
 // ------------------------------------------------------------ broken branches
@@ -659,5 +660,5 @@ export function splinter(d, breaks, { detail = 1 } = {}) {
     const bark = [0, 1, 2].map(j => ring.reduce((s, i) => s + (d.ink[i * 4 + j] / 255) ** 2, 0) / ring.length * 0.8), f = faceOf(L.map(p => [p[0], p[1]]), L.map(p => p[2]), A, clamp(R / big * 1400, 5, 30) * detail ** 0.5, design, { torn: 1.5, bark, deepest: 0.35 }), at = lay(b, f, { o, x, y, n }, 1, ring[0], b.lists[0], false); ring.forEach((i, k) => b.move(at + f.rim + k, i)); ends.push({ centre: o, normal: n, radius: R }); made++
   }
   if (!made) return d
-  const e = finish(b, d, null), s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = min(65535, round(e.bind[i * 4 + 2] * s)); e.height = d.height; e.reach = d.reach; e.breaks = ends; return e
+  const e = finish(b, d, null), s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = min(65535, round(e.bind[i * 4 + 2] * s)); e.height = d.height; e.reach = d.reach; e.breaks = ends; e.made = { ...d.made, splinters: true }; return e
 }

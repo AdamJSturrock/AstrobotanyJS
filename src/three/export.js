@@ -517,7 +517,7 @@ export async function exportLODBundle(plant, {
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
     // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
-    const d = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail }), lv.triangles ?? triangles)
+    const d = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles)
     if (!topData) topData = d
     const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
     const blob = await exportGLB(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders })
@@ -565,8 +565,8 @@ export async function exportEngineKit(plant, {
     entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
   }
   if (lods) {
-    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
-    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
+    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made })
+    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made })
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip })
     const b2 = await exportGLB(lod2, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })

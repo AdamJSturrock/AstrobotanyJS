@@ -166,7 +166,9 @@ const pace = createPace({
   },
 })
 const level = () => detail === 'Auto' ? pace.level : detail
-const same = g => JSON.stringify(bare(g))
+// What has been done to the plant on show: { saw, leaves, splinters }, grow()'s own options. Kept while you look at other plants.
+let work = {}
+const same = g => JSON.stringify(bare(g)) + (Object.keys(work).length ? JSON.stringify(work) : '')
 const shown = { key: null, level: null, turn: 0 } // what stands on the floor now
 
 // Plants grown lately, newest last, so Back, Undo and a plant grown ahead of time come at once. Plants on their way are shared too.
@@ -175,7 +177,7 @@ const keepMesh = (k, d) => { kept.delete(k); kept.set(k, d); let points = 0; for
 function meshFor(g, name, via = growSoon) {
   const k = `${name}|${same(g)}`, hit = kept.get(k); if (hit) { keepMesh(k, hit); return Promise.resolve(hit) }
   if (making.has(k)) return making.get(k)
-  const p = via(g, DETAIL[name]).then(d => { keepMesh(k, d); pace.grew(d.ms, name); return d }).finally(() => making.delete(k))
+  const p = via(g, { ...DETAIL[name], ...work }).then(d => { keepMesh(k, d); pace.grew(d.ms, name); return d }).finally(() => making.delete(k))
   making.set(k, p); return p
 }
 const triangles = n => n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(Math.round(n))
@@ -217,7 +219,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     let next = { frame, draft }
     while (next) {
       const want = next, g = G, name = level(); queued = null
-      if (want.draft) { const d = await growNow(g, { detail: Math.min(DETAIL.Draft.detail, DETAIL[name].detail) }); await present(d, g, 'Draft', want.frame, 0) || G === g || (queued ??= want) }
+      if (want.draft) { const d = await growNow(g, { detail: Math.min(DETAIL.Draft.detail, DETAIL[name].detail), ...work }); await present(d, g, 'Draft', want.frame, 0) || G === g || (queued ??= want) }
       else {
         glimpse(g, want.frame)
         const d = await Promise.race([meshFor(g, name), new Promise(ok => { move = () => ok(null) })]); move = null
@@ -312,6 +314,7 @@ const panel = () => { if (mode === 'grow' || mode === 'hybrid') drawEditor(edito
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
   stage: () => G?.genes.stage ?? 0.4, fallen: () => G?.genes.fallen ?? 0, setStage(v, draft = false, fallen) { const prev = G?.genes.fallen ?? 0, genes = { ...G.genes, stage: v }; if (fallen !== undefined) genes.fallen = fallen; plant({ ...bare(G), genes }, { frame: fallen !== undefined && fallen !== prev, record: !draft, draft }) },
+  work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
   mode: () => mode, hybrid: () => hyb,
   pickSide(side) { hyb.active = side; panel(); markParents() },
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
@@ -342,8 +345,8 @@ function openExport() {
   openExportDialog({
     genome: G,
     meshData: D,
-    detailName: level(),
-    growNow,
+    detailName: level(), made: work,
+    growNow: (g, options) => growNow(g, { ...options, ...work }),
     stage,
     save,
     overlayState: () => ({ bones: showBones, colliders: showColliders }),
@@ -362,7 +365,7 @@ function shareUrl() {
   return location.href
 }
 const copyLink = () => copy(shareUrl(), 'Link copied')
-const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}))`, 'Code copied')
+const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}${Object.keys(work).length ? ', ' + JSON.stringify(work) : ''}))`, 'Code copied')
 function drawDock() {
   const run = fn => () => { if (isOpen('dock')) drawer(null, false); fn() }
   const items = mode === 'review'
