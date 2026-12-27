@@ -69,6 +69,7 @@ function bender(F, P, L0) {
 }
 
 /** Colour of a spot by what lies there. look: linear colours { a, b, vein, edge, under, glow, young }. */
+const MIDDLE = { mids: 1, rows: 3, sides: true, tol: 0.006, node: 2 } // leaflets of a compound leaf on a book page
 const LEVELS = [{ mids: 3, rows: 5, sides: true, tol: 0.0014, node: 1 }, { mids: 0, rows: 1, sides: false, tol: 0.016, node: 4 }, { mids: 0, rows: 0, sides: false, tol: 0.055, node: 99 }]
 
 export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, curlUp = 0 } = {}) {
@@ -76,7 +77,7 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   if (variant) { F.arch = (F.arch ?? 0) * (0.8 + 0.4 * rnd(1)) + (rnd(2) - 0.5) * 0.2; F.twist = (F.twist ?? 0) + (rnd(3) - 0.5) * 0.35; if (F.fold) F.fold *= 0.8 + 0.4 * rnd(4) }
   if (dry) { F.curl = (F.curl ?? 0) + dry * (rnd(5) - 0.25) * 1.8; F.wave = (F.wave ?? 0) + dry * 0.05; F.waves = F.waves ?? 2.3; F.twist = (F.twist ?? 0) + dry * (rnd(6) - 0.5) * 1.6; F.cup = (F.cup ?? 0) + dry * (rnd(7) - 0.3) * 0.9 }
   const S = SURFACES[spec.surface] ?? SURFACES.matte, V = { kind: 'feather', n: 7, raise: 1, ...(typeof spec.veins === 'string' ? { kind: spec.veins } : spec.veins) }, M = { kind: 'smooth', n: 12, depth: 0.05, ...(typeof spec.margin === 'string' ? { kind: spec.margin } : spec.margin) }, pat = { kind: 'plain', ...(typeof spec.pattern === 'string' ? { kind: spec.pattern } : spec.pattern) }, ins = spec.insets ?? null, fx = spec.effect ?? {}
-  const bend = bender(F, P), Q = LEVELS[min(level, 2)], thick = clamp((spec.thick ?? 0.05) + (S.fat ? 0.35 : 0)) * 0.16
+  const bend = bender(F, P), Q = !level && spec.small ? MIDDLE : LEVELS[min(level, 2)], thick = clamp((spec.thick ?? 0.05) + (S.fat ? 0.35 : 0)) * 0.16
   if (level >= 3) return kite(P, out, bend, spec, look, S, fx)
   const facet = !!(F.facet || S.facet), shell = level === 0 ? thick > 0.004 : level === 1 && thick > 0.075, parallel = V.kind === 'parallel', veined = !parallel && V.kind !== 'none', wrap = P.wrap
   // ---- columns
