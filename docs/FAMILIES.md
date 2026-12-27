@@ -54,7 +54,7 @@ scene.add(createPlant({ family: 'geodeheart', seed: 101 }, { detail: 0.5 }))
 
 ## Shells
 
-Twenty-five empty sea shells, each with a mouth you can look into and light travelling along its spiral. Their patterns are laid one line at a time along the lip, as an animal lays them, and cut into the mesh as clean edges. Ask by name:
+Twenty-five empty sea shells, each with a mouth you can look into and light travelling along its spiral. Their patterns are laid one line at a time along the lip, as an animal lays them, and cut into the mesh as clean edges. Every kind grows in 6 to 8 different ways, so its seeds differ in outline and not just in colour. Ask by name:
 
 ```js
 scene.add(createPlant({ family: 'shtentcone', seed: 103 }))

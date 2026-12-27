@@ -110,6 +110,12 @@ console.log(footprintOf(rock).r)
 
 The families of habitat `shell` are empty sea shells: horns, fans, chambers, tusks, tests. Grow, place and scatter them like any plant. They share the dials `whorls`, `flare` (the lip), `spines`, `ribs`, `openness`, `nacre` and `glow`, as far as each kind has them. Their light runs along the spiral; nothing sways, except the upper half of `shfan` and the garden in `shtidebowl`. A bare seed or a world never draws one: ask by name.
 
+Seeds of one kind differ in form, not only in colour: each kind has 6 to 8 habits (tall, squat, uncoiled, a pair, a heap, a colony on a rock, a mother with young, sawn open, broken, rolled by the sea, overgrown), and neighbouring seeds never share one. Two dials choose instead: `habit` (0 the seed's own, n the nth; their names are in `FAMILIES.get(id).build.habits`) and `stuff`, what it is made of (0 its own, 1 chalk, 2 matte, 3 glaze, 4 pearl, 5 metal, 6 lit, 7 glass).
+
+```js
+scene.add(createPlant({ family: 'shconch', seed: 103, genes: { habit: 5, stuff: 4 } })) // sawn open, in pearl
+```
+
 ```js
 scene.add(createPlant({ family: 'shnautilus', seed: 104, genes: { glow: 1, nacre: 0.9 } }))
 ```
