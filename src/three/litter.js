@@ -3,7 +3,7 @@
 //   const litter = createLitter(genome | 'ash-oak' | [...], { size: 40, age: 0.5 }); scene.add(litter); litter.update(camera) once a frame
 // Call await loadLeaves() first when you name leaves of the library or give a genome with `leaf`.
 import * as THREE from 'three/webgpu'
-import { attribute, float, mix, mx_noise_float, normalMap, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, mix, mx_noise_float, normalMap, normalWorldGeometry, positionWorld, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { bakeLeaves } from '../leaf/draw.js'
 import { bakeLitter, leafLitter, leafMesh } from '../leaf/litter.js'
 import { leafPrint, lookOf } from '../leaf/leaf.js'
@@ -26,7 +26,7 @@ export function litterMaterial(maps, { relief = 1 } = {}) {
   const c = Math.cos(1.13), s = Math.sin(1.13), q = vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c))).add(0.37), a = texture(orm, p), b = texture(orm, q), where = mx_noise_float(vec3(positionWorld.xz.div(maps.metres * 0.8), 3)).mul(1.6), k = smoothstep(-0.12, 0.12, where.add(b.z.sub(a.z).mul(1.4))), pick = t => mix(texture(t, p), texture(t, q), k)
   const na = texture(normal, p).xy.mul(2).sub(1), nb0 = texture(normal, q).xy.mul(2).sub(1), nb = vec2(nb0.x.mul(c).add(nb0.y.mul(s)), nb0.y.mul(c).sub(nb0.x.mul(s))), nn = mix(na, nb, k).mul(relief), o = mix(a, b, k)
   m.colorNode = vec4(pick(colour).xyz, 1); m.roughnessNode = o.y; m.aoNode = o.x; m.emissiveNode = pick(glow).xyz.mul(1.4)
-  m.normalNode = vec3(nn.x, float(1), nn.y.negate()).normalize().transformNormalToView(); m.userData.litter = { maps, dispose() { for (const t of [colour, normal, glow, orm]) t.dispose() } }; return m
+  m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(nn.x, 0, nn.y.negate())), 0)).xyz.normalize(); m.userData.litter = { maps, dispose() { for (const t of [colour, normal, glow, orm]) t.dispose() } }; return m
 }
 
 /** Two-triangle leaves from a baked atlas, one draw call. */
