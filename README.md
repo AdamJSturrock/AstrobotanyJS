@@ -16,6 +16,13 @@ These run in your browser, on a computer or a phone:
 - **[Vines](https://adamjsturrock.github.io/AstrobotanyJS/climb/)** and **[effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/)**: grow a vine up a ruin, set off spores and embers
 - **[Card plants](https://adamjsturrock.github.io/AstrobotanyJS/cards/)**, **[distant plants](https://adamjsturrock.github.io/AstrobotanyJS/impostors/)** and **[grove](https://adamjsturrock.github.io/AstrobotanyJS/grove/)**: three ways to draw a lot of plants
 
+<p align="center">
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/play/"><img src="docs/media/tile-garden.jpg" width="49%" alt="Night garden: a small lit figure among glowing plants that react to it"></a>
+<a href="docs/FEATURES.md#rocks-and-minerals"><img src="docs/media/tile-rocks.jpg" width="49%" alt="Alien stones: a geode bowl, an agate cave, agate slices and more"></a>
+<a href="docs/LARDER.md"><img src="docs/media/tile-fruit.jpg" width="49%" alt="Alien fruit cut open: honeycomb, a twisted gourd with a helix inside, a scaled egg"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
+</p>
+
 ## Use it
 
 ```sh
@@ -41,8 +48,10 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Families:** more than 900 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
 | **Earth twins:** name a plant on Earth and meet its alien twin | [Twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/) | [Earth twins](docs/FEATURES.md#earth-twins) |
 | **Rocks and minerals:** geodes, bismuth stairs, canyon spires, storms sealed in crystal | [Stormstone](https://adamjsturrock.github.io/AstrobotanyJS/#family=stormstone&seed=101) | [Rocks](docs/FEATURES.md#rocks-and-minerals) |
+| **Magic plants:** a doorway tree you can walk through, and 24 more with one rule each | [Magic](https://adamjsturrock.github.io/AstrobotanyJS/magic/) | [Magic](docs/FEATURES.md#magic-plants) |
 | **Life:** plants breathe, sway, glow, flinch, grow up and change with the seasons | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Life](docs/FEATURES.md#life) |
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
+| **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |
@@ -50,6 +59,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Impostors:** far plants as flat pictures of two triangles | [Impostors](https://adamjsturrock.github.io/AstrobotanyJS/impostors/) | [Impostors](docs/FEATURES.md#impostors) |
 | **Vines:** click a wall, rock or tree and a vine climbs it | [Climb](https://adamjsturrock.github.io/AstrobotanyJS/climb/) | [Vines](docs/FEATURES.md#vines) |
 | **Play:** plants snap, hide, follow and spit, and can be picked | [Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/) | [Play](docs/FEATURES.md#play) |
+| **Bleeding:** cut a plant and it bleeds one of 16 liquids | [Bleed](https://adamjsturrock.github.io/AstrobotanyJS/bleed/) | [Bleeding](docs/FEATURES.md#bleeding) |
 | **Effects:** spores, pollen, embers and bubbles | [Effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/) | [Effects](docs/FEATURES.md#effects) |
 | **Colliders:** find the trunks and limbs a player touches | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Colliders](docs/FEATURES.md#colliders) |
 | **Plants from words:** describe a plant and get it | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Words](docs/FEATURES.md#plants-from-words) |
@@ -57,7 +67,9 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Voices:** every species has its own sound | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Voices](docs/FEATURES.md#voices) |
 | **Seeds:** hold one, plant it, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
+| **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |
+| **Switches:** turn any feature on or off, and see what each file format carries | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Switches](docs/EXPORTS.md) |
 | **Export:** Blender, Godot, Unity, Unreal and common 3D files | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Export](docs/EXPORT.md) |
 | **Spawn mod:** plants for Spawn games, not yet tried on Spawn itself | None yet | [Spawn](docs/SPAWN.md) |
 

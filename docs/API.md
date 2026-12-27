@@ -19,7 +19,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
-- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`, `biomesOf`, `biomeAt`, `biomeMix`, `speciesIn`, `sceneOf`, `planetGroups`
 - [Plants from words](#plants-from-words): `describe`, `readDescription`, `describeWords`
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
@@ -321,10 +321,19 @@ scene.add(createPlant(speciesOf(w, 7)))
 
 ### `randomPlanet(seed)`, `pigmentsOf(planet)`, `PLANETS`, `PIGMENTS`
 
-`randomPlanet` makes any kind of planet round any kind of star. `pigmentsOf` lists up to three elements the ground is rich in. `PLANETS` holds eleven named worlds to start from; `PIGMENTS` the elements that colour living things.
+`randomPlanet` makes any kind of planet round any kind of star. `pigmentsOf` lists up to three elements the ground is rich in. `PLANETS` holds 42 named worlds to start from ([PLANETS.md](PLANETS.md) lists them); `randomPlanet(seed, { wild: true })` draws one of the stranger types and nudges its numbers and colours; `PIGMENTS` the elements that colour living things.
 
 ```js
 const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
+```
+
+### `biomesOf(planet)`, `biomeAt(planet, place)`, `speciesIn(planet, biome, seed)`, `sceneOf(planet)`
+
+The places of a world and what is known about it: see [PLANETS.md](PLANETS.md). `planet` is a name, a planet or `worldOf(planet)`. `biomeMix(planet, place, n = 3)` gives soft borders, `planetGroups()` the named planets sorted for a list.
+
+```js
+const here = biomeAt('Tar moon', { height: 0.02, shore: 1 }); console.log(here.name, here.landmark.about)
+scene.add(createPlant(speciesIn('Tar moon', here, 7)))
 ```
 
 ## Plants from words
@@ -713,6 +722,122 @@ Draws it. Add `layer.group` to the scene and call `layer.update(dt)` after `play
 
 A picked organ leaves a stub and swells back. Each plant is 12 numbers and each organ 4, in two small textures the vertex shader reads, so a plant in play takes no extra vertex buffer or draw call. Plants that are not adopted keep the materials they always had. `setAge` does not cut away unborn parts on an adopted plant.
 
+## Bleeding
+
+What a plant bleeds when it is cut, bitten, picked or sawn: sixteen liquids, each with its own way of running, dripping, landing and setting. `src/fluids/` has no
+three.js in it and draws nothing, so a server can run it; `src/three/fluids.js` draws it. Nothing happens, and no plant or material changes, until something is wounded.
+Live: [examples/bleed.html](../examples/bleed.html).
+
+```js
+import { createFluids } from 'astrobotanyjs/three/fluids'
+const fluids = createFluids()
+const hit = fluids.hit(plant, raycaster.ray)                 // or any point and normal in world space
+if (hit) fluids.wound(plant, hit.point, hit.normal)          // it bleeds what its species bleeds
+// each frame
+fluids.update(dt)
+```
+
+### `createFluids({ quality = 'medium', gravity = 1, planet, seed = 1, ground, stain, listen, on }) -> fluids`
+
+`quality`: `'low' | 'medium' | 'high'` (`FLUID_LEVELS`). `ground(x, z)`: height of the ground, in the plant's own space. `stain(x, z, r, rgb, liquid)`: called for every
+drop and puddle in world space, to paint your own ground mask. `listen: { play, group: layer.group }`, or `fluids.listen(play, layer.group)` later, bleeds what a game picks, chops and fells.
+
+| | |
+| --- | --- |
+| `wound(mesh, point, normal, { size = 1, depth = 0.6, liquid, color, amount = 1, instance })` | World space. `instance`: which copy of a `createField()`. Returns the wound, or null if no plant is near. |
+| `cuts(mesh, meshData)` | Opens every end that is already cut: `saw.cuts`, `breaks` and `piece.cuts` in the mesh data. |
+| `hit(mesh, ray)` | `{ point, normal, distance }` or null, faster than a Raycaster on a fine mesh. |
+| `on(type or '*', f)`, `at(x, z)`, `ignite(x, z)` | Events and what lies on the ground, in world space. |
+| `light({ top, low, ground, key, power, night })` | The sky liquids mirror (`fluidSky`). Set it to your own; `power: 0` leaves it to an environment map. `night` 0..1 lets their own light through. |
+| `clear(mesh)`, `dispose()` | Wash one plant or all of them. |
+
+Cost per bleeding plant: one draw for all that runs and falls, one for each kind of puddle, one for smoke if there is any. The plant's own motion carries it, so blood stays on a leaf that sways. It does not follow a plant that `play` leans or topples.
+
+### `bloodOf(genome, { planet, liquid }) -> { liquid, name, color, deep, light, glow, pressure, amount, why }`
+
+What a species bleeds, from its way of life, habitat, matter genes, temperament and palette, and from its planet's metals. Always the same for the same genome. `why` is one plain sentence.
+`liquid` asks for this plant's version of another one. `genome.world.blood = { liquid, color }` settles it yourself.
+
+### `LIQUIDS`, `LIQUID_IDS`, `speedOf(liquid, gravity)`, `beadOf(size)`, `meet(a, b)`
+
+`water sap latex haem oil acid slime goop jelly honey tar metal lava plasma ink froth`. Each has `viscosity` (Pa s), `tension` (N/m), `density` (kg/m3), `yield` (Pa: below it a heap keeps its shape), `string`,
+`clarity`, `gloss`, `sheen`, `glow`, `metal`, `evaporate`, `soak`, `corrosion`, `stick`, `slip`, `heat`, `mixes`, `does`, `ground`, `near`, `set`, `clot`, and `shape`, how it looks in drops. Spread one and change it to make your own, and pass the object as `liquid`.
+`meet('oil', 'water')` gives `{ how: 'floats', top: 'oil', say }`; others mix, sink or react (`fire`, `steam`, `gas`, `curd`).
+
+### `createBleeding(meshData, { seed = 1, gravity = 1, blood, planet, plant, ground, most }) -> bleeding`
+
+The simulation alone, in the plant's own space, stepped at 60 Hz whatever `dt` you give it: the same calls give the same drops everywhere. `wound(point, normal, options)`, `step(dt) -> events`, `on(type, f)`,
+`at(x, z) -> { liquid, depth, slip, stick, heat, corrosion, does, fire } | null`, `ignite(x, z)`, `ledger()` (millilitres: `bled = onPlant + falling + onGround + gone`), `busy`, `clear()`.
+
+Events are `{ type, t, plant, at: [x, y, z], liquid, color, does, amount (ml), r (m), ... }`: `bleed` (a new wound), `drip` (a drop landed; `on: 'plant'` if lower down on it), `puddle` (a new one, or a quarter wider), `corrode` (`depth`), `clot`, `scar`, `burn`, `steam`.
+`does` is any of `slip stick burn poison shock ignite feed heal stain seed`.
+
+### `woundsOf(meshData, most = 6) -> [{ point, normal, size, depth, from, color? }]`
+
+The open ends a plant already has, widest first, ready for `wound()`.
+## Magic plants and portals
+
+Twenty-five families of folklore plants (habitat `magic`, `src/families/magic.js`), each with one rule you can see at work, and doorways that open on another place. The rules and the geometry of doorways (`src/magic.js`) need no three.js; `src/three/magic.js` draws them, on WebGPU and WebGL2. The families are `late`: no bare seed and no planet draws one, you ask by name.
+
+Every one has the dial `spell`, 0..1: where it is in its own magic (asleep to awake, shut to open, whole to ash). A plant has the same vertices at every value of it, so a plain mesh or a GLB shows any moment, and two moments can be blended.
+
+import { createPortal, createSpell } from 'astrobotanyjs/three/index'
+
+const fern = createSpell({ family: 'phoenixfern', seed: 106 })                  // keeps its own rule
+const tree = createSpell({ family: 'doorwaytree', seed: 101, genes: { veil: 0 } }), other = createSpell({ family: 'doorwaytree', seed: 303, genes: { veil: 0 } })
+glade.add(fern.mesh, tree.mesh); farGlade.add(other.mesh)                        // two scenes
+const door = createPortal(tree.body, other.body, { scene: farGlade, onEnter: e => { e.portal.carry(camera, e.matrix); scene = farGlade } })
+
+function frame(dt) {
+  for (const e of fern.update(dt, { camera, hand })) console.log(e.what, e.at)   // hand: a Vector3 while somebody touches, else null
+  door.update(renderer, glade, camera, dt)                                       // before you draw
+  renderer.render(glade, camera)
+}
+
+### createPortal(doorway, exit, options)
+
+A live view of another place through the exact shape of an opening, from the right angle, under a swirling surface with a bright rim.
+
+- `doorway`: a `doorwaytree`, or a `moonwell` (its pool is an opening too), from `createPlant` or `createSpell`; or any Object3D with `options.outline`, `[[x, y], ...]` in its own xy plane with +z looking out. `archOutline(width, height, point)` makes one.
+- `exit`: another doorway, any Object3D or Matrix4 whose +z looks out of the far end, or a camera for the view it has. Left out, the arch shows a painted place with its own moon and ridges that slide as you move.
+- `options`: `scene` (where the exit stands; default the scene given to `update`), `look` (a painted place), `color`, `near` and `far` (metres: live inside `near`, a kept picture beyond `far`, blended between), `live` (pictures a second while near, 60), `rest` (seconds between kept pictures, 3), `size` (longest side of the live picture, 1024), `scale` (share of the screen's pixels, 0.75), `motes`, `shaft`, `light` (0 for no point light), `open`, `onEnter`, `onHum(level 0..1)`.
+
+`update(renderer, scene, camera, dt, traveller = camera)` goes before your own render. When the traveller crosses the opening it calls `onEnter({ portal, matrix, from, at, traveller })` and returns the event `{ type: 'portal', what: 'enter', plant, at, from, matrix }`; `carry(object, matrix)` moves anything to the same spot at the other end. `open()` starts with a burst, `close()` shuts it, `stats` counts pictures and pixels. Only the part of the screen the opening covers is drawn, so a small doorway costs a small picture. A doorway is one bounce deep: seen through another one, it is not drawn. A camera with reversed depth is not supported.
+
+### createSpell(plant, options)
+
+`spell.mesh` goes in your scene, `spell.say` is the rule in words. `spell.update(dt, { camera, hand, sun, lights, neighbours })` runs it and returns `{ type: 'spell', rule, what, plant, at, ... }` events; `spell.touch()` touches it once. `options`: `detail` (0.35), `states` (data for `statesOf(genome, rule)` in that order, grown in a worker; else one state is grown every now and then on the page), `mirror` (a live reflection, mirrorbloom only), `portal` (options for `createPortal` with `exit`).
+
+| Family | Rule | Reads | Events |
+| --- | --- | --- | --- |
+| `mandrake` | sleeps in the soil, stands up when pulled, digs back in | hand | wake, sleep |
+| `wishlantern` | opens only when unwatched | camera | wish |
+| `moonwell` | its pool holds another sky | | |
+| `doorwaytree` | the arch is a way through | | portal |
+| `memorywillow` | leaves play back the lights that passed | lights | keep |
+| `potiongourd` | two colours that never finish mixing | | |
+| `wandwood` | wands swing to the nearest magic | neighbours | |
+| `clockthorn` | its year turns as you walk round it | camera | |
+| `changeling` | wears its neighbours' leaves and colours | neighbours | |
+| `phoenixfern` | burns to ash, grows out of the coal | hand | burn, ash, rise |
+| `wrongshade` | its shadow falls towards the sun | sun | |
+| `skyroot` | hangs from a floating stone, dew falls up | | |
+| `leafbook` | books open and letters lift off as you lean in | camera, hand | |
+| `runecap` | each touch lights a letter; the closed ring opens the ground | hand | letter, open, close |
+| `mirrorbloom` | turns to you and shows you under another sky | camera | |
+| `stairvine` | unfolds step after step | camera | |
+| `starbriar` | shaken, its stars fall and rise again | hand | fall |
+| `chimetree` | every note is a ring of light | | note `{ hz, loud }` |
+| `knotwort` | ties itself | hand | loose, tight |
+| `puppetvine` | makes a dead flower dance, faster when you move | hand, camera | |
+| `weatherjar` | five jars, five weathers | | |
+| `worldpear` | the tree is inside its own pears | | |
+| `firepepper` | ripe ones breathe fire | hand | flame |
+| `featherbeet` | strains at its roots | camera, hand | |
+| `phasecabbage` | a moon waxes in its heart | | |
+
+Grown data carries `mesh.body.magic = { rule, ... }` with the points a game needs in the plant's own space: `outline` and `o, x, y, z` of an opening, `bells`, `caps`, `steps` (`{ at, r }`, to stand on), `stars`, `gourds`, `jars`, `fires`. On a server: `createRule(data).step(dt, { eye, look, hand, sun, lights })` in the plant's own space, `mimic(genome, neighbours)` for a changeling's new genome, and `throughDoor(entrance, exit)`, `crossedDoor(entrance, outline, a, b)`, `clipAt`, `cropView` for doorways, on 16-number matrices.
+
 ## Level of detail
 
 ### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor }) -> PlantLOD`
@@ -1046,8 +1171,11 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/bleed.html](../examples/bleed.html): tap a plant and watch it bleed. Every liquid on every plant, day and night.
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
+- [examples/magic.html](../examples/magic.html): a dusk glade for a phone. A doorway tree opens on another planet: look through it, walk through it. Around it, plants that keep their rule when tapped (`createPortal`, `createSpell`).
+- [examples/ninja.html](../examples/ninja.html): Pith & Fury, an arcade game for one finger. Alien fruit flies, you cut it exactly where you swiped, and what lives inside gets out.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
@@ -1059,3 +1187,7 @@ Run the pages from the repository with `npm install`, then `npm run dev`, and op
 ## Fruit you can cut open
 
 `sliceFruit(genome, { cuts, detail })` grows the part of a larder fruit in front of any planes, with real chambers and contents; `CUTS`, `INSIDE_NAMES`, `RIND_NAMES` and `PULP_NAMES` list the ways to serve it and what it can be made of. See [LARDER.md](LARDER.md).
+
+**A knife for the screen** (`src/three/slicer.js`, no three.js inside, works with either renderer). `strokePlane(camera, [x0, y0], [x1, y1], [width, height])` turns a finger's stroke in pixels into a world plane, `planeInto(plane, { position, quaternion, scale, pivot })` brings it into the frame `sliceFruit` wants, and `splitCuts(cuts, plane)` gives the cuts of the two new pieces. `measure(points, cuts)` says how much is left of a cloud of skin points, its middle and its radius, `crosses(a, b, centre, r)` how squarely a stroke passes a circle, and `opening(side, eye)` how to turn a half so that its face looks at you.
+
+**No waiting for the knife.** `volumeOf(genome, { size: 44 })` bakes a fruit's inside into a small block of RGBA bytes with its place in metres: use it as a 3D texture and a shader can show any cut in the same frame, chambers included, until the real piece comes back from a worker (`examples/ninja/stage.js` does). `dwellerOf(genome, 'embryo', { n, detail })` is one thing out of a fruit on its own: `embryo`, `planet`, `egg`, `larva`, `sun`, `star`, `pearl`, `sac`, `fang`, `crystal` ... [examples/ninja.html](../examples/ninja.html) is a whole game made this way.
