@@ -6,7 +6,6 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FAMILIES, grow } from '../src/index.js'
-import { joins } from './joins.mjs'
 import { quick } from './quick.mjs'
 import { canvas, put, write } from './review.mjs'
 import { png } from './raster.mjs'
@@ -19,6 +18,15 @@ export function outline({ width: w, height: h, cover }) {
 }
 /** How different two outlines are: 0 the same, 1 nothing shared. Seen in a mirror counts as the same. */
 export function outlinesApart(a, b) { const N = 40, d = flip => { let both = 0, any = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = a[j * N + i], q = b[j * N + (flip ? N - 1 - i : i)]; both += p & q; any += p | q } return 1 - both / Math.max(1, any) }; return Math.min(d(false), d(true)) }
+/** Pieces that touch neither the ground nor anything that does. Every surface is sampled into small cells, so long flat faces count too
+ *  (joins.mjs looks at corners and the middle of edges, which is enough for plants). -> { floating, share } */
+export function loose(m) {
+  const P = m.position, I = m.index, up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
+  for (let t = 0; t < I.length; t += 3) { join(I[t], I[t + 1]); join(I[t], I[t + 2]) }
+  const c = Math.max(...[0, 1, 2].map(k => m.max[k] - m.min[k])) / 90, cells = new Map(), low = new Set()
+  for (let t = 0; t < I.length; t += 3) { const [a, b, d] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], l = Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[d], P[a + 1] - P[d + 1], P[a + 2] - P[d + 2]), Math.hypot(P[d] - P[b], P[d + 1] - P[b + 1], P[d + 2] - P[b + 2])), n = Math.max(1, Math.ceil(l / c * 1.2)); for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const u = i / n, v = j / n, w = 1 - u - v, y = P[a + 1] * w + P[b + 1] * u + P[d + 1] * v; if (y < c) low.add(I[t]); const k = (Math.floor((P[a] * w + P[b] * u + P[d] * v) / c) + 200) * 160000 + (Math.floor(y / c) + 200) * 400 + Math.floor((P[a + 2] * w + P[b + 2] * u + P[d + 2] * v) / c) + 200, e = cells.get(k); e === undefined ? cells.set(k, I[t]) : join(e, I[t]) } }
+  const ok = new Set([...low].map(find)), bad = new Map(); for (let i = 0; i < m.count; i++) { const r = find(i); if (!ok.has(r)) bad.set(r, (bad.get(r) ?? 0) + 1) } return { floating: bad.size, share: [...bad.values()].reduce((a, b) => a + b, 0) / m.count }
+}
 export function variety(family, seeds, { detail = 0.3, size = [160, 160], form } = {}) {
   const meshes = seeds.map(seed => grow({ family, seed, ...(form ? { form } : {}) }, { detail })), pics = meshes.map(m => quick(m, { size })), shapes = pics.map(outline), pairs = shapes.flatMap((a, i) => shapes.slice(i + 1).map((b, j) => [outlinesApart(a, b), i, i + 1 + j])).sort((a, b) => a[0] - b[0])
   return { family, seeds, meshes, pics, least: pairs[0], mean: pairs.reduce((s, p) => s + p[0], 0) / pairs.length }
@@ -33,7 +41,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       const v = variety(id, seeds, { size, detail: +(a.detail ?? 0.3), form: a.form }), y = i * row; let x = write(c, 4, y + 5, FAMILIES.get(id).name, 3, [255, 214, 120]); write(c, x + 14, y + 9, `${id}  outlines apart: least ${v.least[0].toFixed(2)} mean ${v.mean.toFixed(2)}`, 2)
       v.pics.forEach((p, j) => { put(c, p, j * (w + 2), y + 26); write(c, j * (w + 2) + 4, y + 29, v.meshes[j].genome.form === 'single' ? 'first' : v.meshes[j].genome.form, 1, [255, 255, 255]); if (grey) put(c, { ...p, rgb: Uint8Array.from({ length: w * h * 3 }, (_, q) => p.cover[Math.floor(q / 3)] > 0.5 ? 70 : 205) }, j * (w + 2), y + 28 + h) })
       console.log(`${id}: least ${v.least[0].toFixed(3)} (seeds ${seeds[v.least[1]]} ${seeds[v.least[2]]}) mean ${v.mean.toFixed(3)}`)
-      if (a.check) v.meshes.forEach((m, j) => { const n = joins(m), G = m.genome.height; console.log(`  ${seeds[j]} ${m.genome.form.padEnd(9)} ${String(m.triangles).padStart(6)} tris, height ${(m.height / G).toFixed(2)}, wide ${((m.max[0] - m.min[0]) / G).toFixed(2)}, low ${(m.min[1] / G).toFixed(3)}${n.floating ? `  FLOATS ${n.floating} (${(n.floatShare * 100).toFixed(1)}%)` : ''}`) })
+      if (a.check) v.meshes.forEach((m, j) => { const n = loose(m), G = m.genome.height; console.log(`  ${seeds[j]} ${m.genome.form.padEnd(9)} ${String(m.triangles).padStart(6)} tris, height ${(m.height / G).toFixed(2)}, wide ${((m.max[0] - m.min[0]) / G).toFixed(2)}, low ${(m.min[1] / G).toFixed(3)}${n.floating ? `  FLOATS ${n.floating} (${(n.share * 100).toFixed(1)}%)` : ''}`) })
     })
     const file = ids.length > per ? `${out}-${k / per + 1}.png` : `${out}.png`; png(file, c); console.log(`wrote ${file}`)
   }

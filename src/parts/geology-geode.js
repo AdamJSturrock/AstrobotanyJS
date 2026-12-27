@@ -1,7 +1,7 @@
 // Stones with something inside: geodes broken open, a cathedral, sawn agate and a dragon's egg.
 // The layers of a broken rim (rind, bands, then crystals that point at the middle) follow the geode of ProcThreeTree's
 // src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md. The bodies are our fields.
-import { add, blend, clamp, crackle, cross, crystal, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
+import { add, asWas, blend, clamp, crackle, cross, crystal, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
 
 /** The bands of agate of this plant, by depth 0 rind .. 1 cavity: sharp layers of a few related colours with white and dark lines between. */
 export const agate = ctx => ctx.once('agate', r => {
@@ -10,26 +10,28 @@ export const agate = ctx => ctx.once('agate', r => {
 })
 
 /** A hollow nodule: c middle, r its half-sizes, cuts [normal, distance] the plane it broke along, wall its thickness (part of the smallest r). */
-function hollow(ctx, m, { c, r, wall = 0.27, cuts, host, cell = 0.034, seed = 0, lit = 0.5, rough = 1, floor = true, pool = null, waves = 0.12 }) {
+export function hollow(ctx, m, { c, r, wall = 0.27, cuts, host, cell = 0.034, seed = 0, lit = 0.5, rough = 1, floor = true, pool = null, waves = 0.12, lean = null, pear = 0, fine = 1 }) {
   const S = Math.min(...r), f = 1 / S, o = seed * 9.7, bands = agate(ctx), pal = ctx.pal, k = [r[0] / S, r[1] / S, r[2] / S]
-  const round = (x, y, z) => { const a = (x - c[0]) / k[0], b = (y - c[1]) / k[1], d = (z - c[2]) / k[2]; return (Math.hypot(a, b, d) + n3(a * f * 1.7 + o, b * f * 1.7, d * f * 1.7) * S * waves) }
-  const outer = (x, y, z) => round(x, y, z) - S, inner = (x, y, z) => round(x, y, z) - S * (1 - wall)
+  const plain = (x, y, z) => { const a = (x - c[0]) / k[0], b = (y - c[1]) / k[1], d = (z - c[2]) / k[2]; return (Math.hypot(a, b, d) + n3(a * f * 1.7 + o, b * f * 1.7, d * f * 1.7) * S * waves) }
+  // lean pushes it over, pear makes its foot (above 0) or its head the fatter end.
+  const round = lean || pear ? (x, y, z) => { const v = y - c[1], q = 1 - pear * clamp(v / r[1], -1, 1); return plain(c[0] + (x - c[0] - (lean ? lean[0] * v : 0)) / q, y, c[2] + (z - c[2] - (lean ? lean[1] * v : 0)) / q) } : plain, ease = pear ? y => Math.min(1, 1 - pear * clamp((y - c[1]) / r[1], -1, 1)) : () => 1
+  const outer = (x, y, z) => (round(x, y, z) - S) * ease(y), inner = (x, y, z) => (round(x, y, z) - S * (1 - wall)) * ease(y)
   const [n, at] = cuts, cut = (x, y, z) => (x - c[0]) * n[0] + (y - c[1]) * n[1] + (z - c[2]) * n[2] - at
   const field = (x, y, z) => { const a = outer(x, y, z); if (a > S * 0.12) return a; const i = inner(x, y, z), skin = a < -S * 0.12 ? a : a + (n3(x * f * 9 + o, y * f * 9, z * f * 9) * 0.012 + flake(x * f * 3.4, y * f * 3.4 + o, z * f * 3.4) * 0.055) * S * rough; return Math.max(skin, cut(x, y, z), -i) }
   const rind = rocky(ctx, host, { scale: ctx.height / S * 0.6 })
   const s = stone(ctx, m, field, {
-    lo: [0, 1, 2].map(i => c[i] - r[i] * 1.18), hi: [0, 1, 2].map(i => c[i] + r[i] * 1.18), cell: S * cell, lip: 1.8, floor, paint: (p, n, ao, edge) => {
+    lo: [0, 1, 2].map(i => c[i] - r[i] * (i === 1 ? 1.18 : 1.18 * (1 + Math.abs(pear)) + (lean ? Math.abs(lean[i / 2]) * r[1] / r[i] : 0))), hi: [0, 1, 2].map(i => c[i] + r[i] * (i === 1 ? 1.18 : 1.18 * (1 + Math.abs(pear)) + (lean ? Math.abs(lean[i / 2]) * r[1] / r[i] : 0))), cell: S * cell, lip: 1.8, floor, paint: (p, n, ao, edge) => {
       const a = outer(...p), i = inner(...p), t = -a / (S * wall)
       if (t < 0.1 + 0.03 * n3(p[0] * f * 8, p[1] * f * 8, p[2] * f * 8)) return rind(p, n, ao, edge)
       m.ink(gemOf(ctx).at(0.17), 0.2 + 0.3 * ao).skin(0.4, 0.8, ctx.g.metal * 0.4).glow(pal.glow, lit * 0.1 * ctx.lit)
     },
   })
-  const h = { ...s, field, inner, outer, cut, S, c }; brim(ctx, m, h, n, at, bands, lit, host); return h
+  const h = { ...s, field, inner, outer, cut, S, c, ...(lean || pear || fine < 1 || Math.max(...r) > S * 2.1 ? { r } : {}) }; brim(ctx, m, h, n, at, bands, lit, host, fine); return h
 }
 /** The broken brim of a hollow: a plate of agate whose rows follow its bands, so every band is as sharp as a drawn line. */
-function brim(ctx, m, { S, c, inner, outer }, n, at, bands, lit, host) {
-  const F = frame(mad(c, n, at), n), NA = ctx.k(168, 40), NR = ctx.k(30, 9), from = m.n, zero = (f, d, hi) => { let a = 0, b = hi; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; f(...mad(F.o, d, q)) < 0 ? a = q : b = q } return (a + b) / 2 }
-  const rays = Array.from({ length: NA }, (_, i) => { const a = i / NA * TAU, d = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a))), far = S * 2.4; return [d, zero(outer, d, far) * 0.985, zero(inner, d, far)] })
+function brim(ctx, m, { S, c, inner, outer, r = [S, S, S] }, n, at, bands, lit, host, fine = 1) {
+  const F = frame(mad(c, n, at), n), NA = ctx.k(168 * fine, fine < 1 ? 20 : 40), NR = ctx.k(30 * fine, fine < 1 ? 6 : 9), from = m.n, zero = (f, d, hi) => { let a = 0, b = hi; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; f(...mad(F.o, d, q)) < 0 ? a = q : b = q } return (a + b) / 2 }
+  const rays = Array.from({ length: NA }, (_, i) => { const a = i / NA * TAU, d = add(mul(F.x, Math.cos(a)), mul(F.z, Math.sin(a))), far = S * 2.4 * (Math.max(...r) > S * 2 ? Math.max(...r) / S / 1.6 : 1); return [d, zero(outer, d, far) * 0.985, zero(inner, d, far)] })
   m.at().root(c, UP, false).flex(0); const bump = (p, k) => n3(p[0] / S * k, p[1] / S * k, p[2] / S * k)
   for (let j = -1; j <= NR + 1; j++) for (let i = 0; i < NA; i++) {
     const t = clamp(j / NR), [d, ro, ri] = rays[i], p = mad(F.o, d, mix(ro, ri * 0.985, t) + (j < 0 ? S * 0.02 : 0)), y = S * (j < 0 || j > NR ? -0.06 : 0.012 + 0.022 * bump(p, 5) + 0.018 * Math.sin(t * Math.PI)), q = mad(p, n, y), w = clamp(t + bump(p, 4) * 0.045), rind = smooth(0.09, 0.05, t + bump(p, 9) * 0.03), col = bands(w), e = 0.12
@@ -40,7 +42,7 @@ function brim(ctx, m, { S, c, inner, outer }, n, at, bands, lit, host) {
   for (let j = 0; j < NR + 2; j++) for (let i = 0; i < NA; i++) { const a = from + j * NA + i, b = from + j * NA + (i + 1) % NA; up ? m.quad(a, b, b + NA, a + NA) : m.quad(a, a + NA, b + NA, b) }
 }
 /** Crystals that line a hollow and point into it. */
-function lining(ctx, m, h, { n, size, look, l = [1.7, 2.6], habit = 'quartz', to = h.c, key = 'lining', up = 0 }) {
+export function lining(ctx, m, h, { n, size, look, l = [1.7, 2.6], habit = 'quartz', to = h.c, key = 'lining', up = 0 }) {
   const rng = ctx.fork(key).rng, list = spots(rng, h, ctx.count(n), size * (ctx.detail < 0.5 ? 1.4 : 0.8), (p) => Math.abs(h.inner(...p)) < h.S * 0.04 && h.cut(...p) < -h.S * 0.03)
   for (const e of list) { const k = size * rng.range(0.45, 1.15) * (rng.chance(0.08) ? 1.5 : 1), d = norm(add(add(norm(sub(to, e.p)), mul(rng.dir(), 0.38)), [0, up, 0])); facets(m, crystal(habit, rng, rng.range(...l)), frame(mad(e.p, d, -k * 0.6), d, rng.dir()), k, look, { bevel: ctx.detail < 0.6 ? 0 : 0.13, grain: 0 }) }
 }
@@ -119,7 +121,7 @@ export function dragonegg(ctx, m) {
   s.S = R; s.inner = inside; s.cut = (x, y, z) => -bite(x, y, z)
   lining(ctx, m, s, { n: 170 * g.gemCount, size: R * 0.075, look: gemLook(ctx, { lit: lit * 0.6, clarity: g.clarity, tipLit: 0.2 }), to: mad(c, n, R * 0.3), l: [1.4, 2.2] })
   // What is in the egg: a curled ember, ribbed like something with a spine.
-  const heart = mad(c, n, R * 0.3), F0 = frame(heart, n, UP), parts = ctx.k(20, 9), from = m.n
+  const heart = asWas(ctx) ? mad(c, n, R * 0.3) : add(mad(c, n, R * 0.12), [0, -R * 0.26, 0]), F0 = frame(heart, n, UP), parts = ctx.k(20, 9), from = m.n
   for (let i = 0; i < parts; i++) { const t = i / (parts - 1), a = t * 4.6 + 0.4, q = R * mix(0.42, 0.12, t), p = add(heart, add(mul(F0.x, Math.cos(a) * q), mul(F0.z, Math.sin(a) * q))), r = R * (0.17 * Math.sin(Math.PI * clamp(0.12 + 0.86 * (1 - t))) + 0.02), d = norm(add(mul(F0.x, -Math.sin(a)), mul(F0.z, Math.cos(a)))); facets(m, crystal('double', rng, 1.35), frame(p, d, F0.y), r, (u, e) => m.ink(blend(pal.tip, G.at(0.7), t)).skin(0.7, 0.9).glow(i % 2 ? pal.glow : pal.glow2, (0.55 + 0.35 * Math.abs(u - 0.5) + e * 0.3) * Math.max(0.6, lit) * ctx.lit), { bevel: 0.1, grain: 0 }) }
   tie(m, from); scree(ctx, m, host, { R: R * 0.8, size: 0.085, tint: metal(0.7), n: 60, from: 0.35, reach: 1.7, lit: 0 })
 }

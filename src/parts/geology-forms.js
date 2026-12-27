@@ -2,7 +2,7 @@
 // where it grew and what happened since: each family lists its own habits in geology-forms-*.js, and the seed deals them out in turn
 // (see `turns` in src/genome.js). Here is what they share: arrangements of crystals, the rock they sit on, and rock as a field.
 import { matrix } from './geology-crystal.js'
-import { add, apron, asWas, beds, block, capsule, clamp, coatOf, cross, crystal, dot, facets, flake, frame, gemLook, gemOf, ghosts, GOLDEN, HABITS, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, UP } from './geology-kit.js'
+import { add, apron, asWas, beds, block, capsule, clamp, coatOf, cross, crystal, dot, facets, flake, frame, gemLook, gemOf, ghosts, GOLDEN, HABITS, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, UP, blend, crackle } from './geology-kit.js'
 import { layered } from './geology-rock.js'
 
 export const at = (a, q, y = 0) => [Math.cos(a) * q, y, Math.sin(a) * q]
@@ -37,7 +37,7 @@ export const grown = (first, forms, hosts) => (ctx, m) => {
 function drift(K) {
   const { m, ctx, rng, H } = K, P = m.posA; let R = 0; for (let i = 0; i < m.n; i += 3) if (P[i * 3 + 1] < H * 0.2) R = Math.max(R, Math.hypot(P[i * 3], P[i * 3 + 2])); if (!R) return
   R = Math.min(R, H * 1.1); const h = Math.min(H * 0.12, R * 0.2), o = rng.range(0, 50), sand = hostOf(ctx, rng.pick(['sand', 'ash', 'chalk', 'ochre', 'coal'])), a = rng.range(0, TAU)
-  stone(ctx, m, (x, y, z) => { const q = Math.hypot(x - Math.cos(a) * R * 0.2, z - Math.sin(a) * R * 0.2); if (q > R * 1.7) return H * 0.1; return apron(x - Math.cos(a) * R * 0.2, y, z - Math.sin(a) * R * 0.2, R * 1.3, h, o) + Math.sin((x * Math.cos(a) + z * Math.sin(a)) / H * 46 + 4 * n3(x / H * 3, 0, z / H * 3)) * H * 0.004 }, { lo: [-R * 1.6, 0, -R * 1.6], hi: [R * 1.6, h * 2.2, R * 1.6], cell: R * 0.045, lip: 1.7, paint: rocky(ctx, sand, { scale: 1.6, gloss: 0.08, tone: 0.1 }) })
+  stone(ctx, m, (x, y, z) => { const q = Math.hypot(x - Math.cos(a) * R * 0.2, z - Math.sin(a) * R * 0.2); if (q > R * 1.7) return H * 0.1; return apron(x - Math.cos(a) * R * 0.2, y, z - Math.sin(a) * R * 0.2, R * 1.12, h, o) + Math.sin((x * Math.cos(a) + z * Math.sin(a)) / H * 46 + 4 * n3(x / H * 3, 0, z / H * 3)) * H * 0.004 }, { lo: [-R * 1.6, 0, -R * 1.6], hi: [R * 1.6, h * 2.2, R * 1.6], cell: R * 0.045, lip: 1.7, paint: rocky(ctx, sand, { scale: 1.6, gloss: 0.08, tone: 0.1 }) })
 }
 
 // ---- The rock they sit on.
@@ -53,7 +53,7 @@ export function bed(K, kind, { R, h, look = {}, ...o } = {}) {
   else if (kind === 'ring') q = { own: Array.from({ length: 11 }, (_, i) => B(at(i / 11 * TAU, R * 0.78, h * 0.15), [R * 0.3, h * rng.range(0.5, 1), R * 0.3], sharp)), box: span(R * 1.35, h * 1.3, R * 1.35) }
   else if (kind === 'wall') { const a = o.way ?? 0, c = Math.cos(a), s = Math.sin(a), w = o.deep ?? R * 0.35; q = { own: [-0.62, 0, 0.6].map((u, i) => { const b = B([0, h * 0.42, 0], [R * 0.52, h * [0.5, 0.58, 0.46][i], w], sharp, { cuts: 15, chip: 0.2 }); return (x, y, z) => b(x * c + z * s - u * R, y, -x * s + z * c) }), box: span(R * 1.4, h * 1.15, R * 1.4) } }
   const s = matrix(ctx, m, { R, h, host, sharp, cell: 0.03 * Math.max(1, (q.own ? 1 : 1)), look, ...q, ...o }); s.top = h * 1.4
-  s.y = (x, z) => { for (let y = s.top; y > 0; y -= H * 0.008) if (s.field(x, y, z) < 0) return y; return 0 }; return s
+  s.y = (x, z) => { for (let y = s.top; y > 0; y -= H * 0.008) if (s.field(x, y, z) < 0) return Math.max(0, y - H * 0.012); return 0 }; return s
 }
 export const anyBed = (K, list = ['lump', 'slab', 'boulder', 'cobble', 'shards']) => K.ctx.once('bed', r => r.pick(list))
 
@@ -65,7 +65,7 @@ export function spar(K, e, look, { rows = 7, clear = K.clear, ghost = 0, sunk = 
   if (floor) pl.push([-F.x[1], -F.y[1], -F.z[1], (F.o[1] + H * 0.004) / w, 'base'])
   const faces = solid(pl); if (faces.length < 4) return null; if (ghost && ctx.detail > 0.15) ghosts(ctx, m, faces, F, w, l, ghost)
   if (inner) facets(m, solid([...Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU), 0, Math.sin(i / 6 * TAU), inner, 'side']), [0, 1, 0, l * (snap || 1) * 0.8, 'tip'], ...(floor ? [[-F.x[1], -F.y[1], -F.z[1], F.o[1] / w, 'base']] : []), [0, -1, 0, 0, 'base']]), F, w, u => m.ink(K.pal.tip).skin(0.5, 0.8).glow(K.pal.glow, clamp(0.85 * (1 - u) + 0.12) * K.lit * ctx.lit), { bevel: 0, grain: 0, rows: K.far ? 1 : 4 })
-  facets(m, faces, F, w, look, { rows: K.far ? 1 : rows, glass: clear, bevel: K.far ? 0 : K.age === 'worn' ? bevel * 2.2 : bevel, skip }); return { F, l, w, d, tip: mad(F.o, d, l * w) }
+  facets(m, faces, F, w, look, { rows: K.far ? Math.max(1, Math.ceil(e.L / H / 0.26)) : rows, glass: clear, bevel: K.far ? 0 : K.age === 'worn' ? bevel * 2.2 : bevel, skip }); return { F, l, w, d, tip: mad(F.o, d, l * w) }
 }
 /** Loose crystals lying on the ground round something. */
 export function litter(K, n, R, w, look, { l = [3, 6], habit = 'quartz', from = 0.7 } = {}) { const r = K.rng; for (let i = 0; i < n; i++) { const a = r.range(0, TAU), q = R * r.range(from, 1.5), k = w * r.range(0.5, 1.1), b = r.range(0, TAU); spar(K, { p: at(a, q, k * 0.55), d: leaning(b, 1.57 - r.range(0, 0.08)), L: k * r.range(...l), w: k, habit, snap: r.chance(0.5) ? 0.7 : 0 }, look, { rows: 4, sunk: 0 }) } }
@@ -88,7 +88,7 @@ export const LAY = {
   /** Dozens of small ones over a wide low ground. */
   carpet: (K, { w, n = 60, R = K.H, y = G0, L = K.H * 0.4, tilt = 0.35 }) => { const o = K.rng.range(0, 40), out = []; for (let i = 0; i < n * 3 && out.length < n; i++) { const r = K.rng, p = at(i * GOLDEN, R * Math.sqrt((i + 0.5) / n / 1.05)); if (Math.hypot(p[0], p[2]) > R) break; p[1] = y(p[0], p[2]); if (y !== G0 && p[1] <= 0) continue; const k = 0.45 + 0.55 * smooth(-0.3, 0.6, n3(p[0] / R * 2.4 + o, 0, p[2] / R * 2.4)) * r.range(0.6, 1); out.push({ p, d: leaning(r.range(0, TAU), r.range(0, tilt)), L: L * k, w: w * r.range(0.7, 1.2) * k, t: 1 - k }) } return out },
   /** Fallen lengths across each other like jackstraws, each with one end on the ground. */
-  jack: (K, { w, n = 7, L = K.H * 1.3 }) => Array.from({ length: n }, (_, i) => { const r = K.rng, a = i * 2.2 + r.range(-0.4, 0.4), l = L * r.range(0.6, 1), b = i < 3 ? 1.5 : 1.57 - Math.asin(clamp(w * (2 + i * 0.7) / l * 2)), p = at(a + Math.PI, l * r.range(0.35, 0.5)); p[1] = w * 0.5; return { p: add(p, at(a + 1.57, r.range(-1, 1) * w * 2)), d: leaning(a, b), L: l, w: w * r.range(0.7, 1.1), t: i / n } }),
+  jack: (K, { w, n = 7, L = K.H * 1.3 }) => Array.from({ length: n }, (_, i) => { const r = K.rng, a = i * 2.2 + r.range(-0.4, 0.4), l = L * r.range(0.6, 1), b = i < 3 ? 1.5 : 1.57 - Math.asin(clamp(w * (2 + i * 0.7) / l * 2)), p = at(a + Math.PI, l * r.range(0.35, 0.5)); p[1] = w * 0.2; return { p: add(p, at(a + 1.57, r.range(-1, 1) * w * 2)), d: leaning(a, Math.max(b, 1.05)), L: l, w: w * r.range(0.7, 1.1), t: i / n } }),
   /** Two fans foot to foot, narrow in the waist, as a sheaf of corn is tied. */
   sheaf: (K, { w, n = 40, L = K.H, open = 0.62 }) => Array.from({ length: n * 2 }, (_, i) => { const r = K.rng, up = i < n, t = Math.sqrt(((i % n) + 0.5) / n), a = i * GOLDEN, b = open * t, d = leaning(a, b); return { p: [at(a, L * 0.03 * t)[0], L * 0.48, at(a, L * 0.03 * t)[2]], d: up ? d : [d[0], -d[1], d[2]], L: L * 0.52 / Math.max(0.6, Math.cos(b)) * r.range(0.88, 1), w: w * r.range(0.8, 1.2), t } }),
   /** A winding stair, each one started from the last. */
@@ -114,4 +114,4 @@ export function massif(K, body, { X = K.H * 0.7, Z = X, top = K.H * 1.04, cell =
 export const pillar = (x0, z0, h, r, prof = () => 1, lean = [0, 0], ribs = 0) => (x, y, z) => { const u = clamp(y / h), dx = x - x0 - lean[0] * y, dz = z - z0 - lean[1] * y, a = ribs ? 1 + 0.09 * Math.sin(Math.atan2(dz, dx) * ribs + y / r) : 1; return Math.max((Math.hypot(dx, dz) - r * prof(u) * a) * 0.85, y - h) }
 /** Crystals that come out of a rock where it lets them. */
 export function sprout(K, s, n, size, ok = () => true, o = {}) { const look = K.look({ lit: 0.5, tipLit: 0.3, ...o.look }); for (const e of spots(K.rng, s, K.ctx.count(Math.round(n * (K.g.gemCount ?? 1))), size * 1.4, ok)) { const k = size * (K.g.gemSize ?? 1) * K.rng.range(0.4, 1.1); facets(K.m, crystal(o.habit ?? 'quartz', K.rng, K.rng.range(...(o.l ?? [1.8, 3.4]))), frame(mad(e.p, e.n, -k * 0.5), norm(add(e.n, mul(K.rng.dir(), 0.45))), K.rng.dir()), k, look, { bevel: 0, grain: 0 }) } }
-export { add, apron, asWas, block, capsule, clamp, coatOf, cross, crystal, dot, facets, flake, frame, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, tie, UP }
+export { blend, crackle, add, apron, asWas, block, capsule, clamp, coatOf, cross, crystal, dot, facets, flake, frame, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, tie, UP }

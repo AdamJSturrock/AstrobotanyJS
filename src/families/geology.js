@@ -9,6 +9,8 @@ import * as O from '../parts/geology-ore.js'
 import * as R from '../parts/geology-rock.js'
 import { grown } from '../parts/geology-forms.js'
 import * as FC from '../parts/geology-forms-crystal.js'
+import * as FG from '../parts/geology-forms-geode.js'
+import * as FO from '../parts/geology-forms-ore.js'
 
 /** Which shelves of the field guide each kind answers to (src/earth/tags.js). */
 const M = 'mineral-crystals', B = 'stone-basalt-lava', P = 'polyhedra-solids', I = 'ice-glass-iridescence'
@@ -56,24 +58,24 @@ rock({ id: 'twinspar', name: 'Twinspars', echo: 'swallowtail gypsum and star twi
 
 // ---- Hollow stones
 const BANDS = { bands: [0, 1, 0.5, 'Agate bands', 'shape'] }
-rock({ id: 'geodeheart', name: 'Geode hearts', echo: 'amethyst geodes', height: [0.4, 2], build: G.geodeheart, dials: GEMS, genes: BANDS, nouns: ['geode', 'heart', 'hollow', 'cradle', 'pool'],
+rock({ id: 'geodeheart', name: 'Geode hearts', echo: 'amethyst geodes', height: [0.4, 2], ...habits(G.geodeheart, FG.GEODE), dials: GEMS, genes: BANDS, nouns: ['geode', 'heart', 'hollow', 'cradle', 'pool'],
   about: 'An ugly round stone, broken once. Inside: a rind, a dozen bands of agate, then a room walled with crystal and lit from its own floor. Some lie open as a pair of halves, some hold a pool with an island in it.' })
-rock({ id: 'cathedralgeode', name: 'Cathedral geodes', echo: 'the amethyst cathedrals of Uruguay', height: [1.6, 5], build: G.cathedralgeode, dials: GEMS, genes: BANDS, nouns: ['cathedral', 'chapel', 'vault', 'nave', 'shrine'],
+rock({ id: 'cathedralgeode', name: 'Cathedral geodes', echo: 'the amethyst cathedrals of Uruguay', height: [1.6, 5], ...habits(G.cathedralgeode, FG.CATHEDRAL), dials: GEMS, genes: BANDS, nouns: ['cathedral', 'chapel', 'vault', 'nave', 'shrine'],
   about: 'A hollow stone as tall as a door, standing on end. A chandelier of longer crystal hangs from the vault, and another grows from the floor to meet it.' })
-rock({ id: 'agateslice', name: 'Agate slices', echo: 'sawn and polished agate', height: [0.4, 2.2], build: G.agateslice, dials: GEMS, nouns: ['agate', 'slice', 'window', 'fortress', 'pane'],
+rock({ id: 'agateslice', name: 'Agate slices', echo: 'sawn and polished agate', height: [0.4, 2.2], ...habits(G.agateslice, FG.AGATE), dials: GEMS, nouns: ['agate', 'slice', 'window', 'fortress', 'pane'],
   about: 'Nobody sawed them. The rock parts into sheets by itself, each one thin enough to glow, banded like the plan of a fortress round a small bright courtyard of teeth.' })
-rock({ id: 'dragonegg', name: 'Dragon eggs', echo: 'septarian nodules, called dragon stones', height: [0.35, 1.8], build: G.dragonegg, dials: ['gemSize', ['gemCount', 0.6, 1.5], 'clarity', ['metal', 0.3, 1], 'weather', 'coat', 'seams'], nouns: ['egg', 'dragon', 'clutch', 'nodule', 'shell'],
+rock({ id: 'dragonegg', name: 'Dragon eggs', echo: 'septarian nodules, called dragon stones', height: [0.35, 1.8], ...habits(G.dragonegg, FG.EGG), dials: ['gemSize', ['gemCount', 0.6, 1.5], 'clarity', ['metal', 0.3, 1], 'weather', 'coat', 'seams'], nouns: ['egg', 'dragon', 'clutch', 'nodule', 'shell'],
   about: 'Mud that dried into plates, with walls of metal between them. A window has broken in the side. Something ribbed is curled up in there, and it is warm.' })
 
 // ---- Ores and metals
 const METAL = ['gemSize', 'gemCount', ['metal', 0.3, 1], 'weather', 'coat', 'seams'], FLOAT = { restless: [0.4, 0.9] }
-rock({ id: 'wiresilver', name: 'Wire silvers', echo: 'native silver wires of Kongsberg', height: [0.3, 1.8], build: O.wiresilver, dials: METAL, nouns: ['wire', 'horn', 'tendril', 'curl', 'spring'],
+rock({ id: 'wiresilver', name: 'Wire silvers', echo: 'native silver wires of Kongsberg', height: [0.3, 1.8], ...habits(O.wiresilver, FO.WIRE), dials: METAL, nouns: ['wire', 'horn', 'tendril', 'curl', 'spring'],
   about: 'Pure metal squeezed out of dark rock in ruled ribbons, as slowly as a hair grows. It curls like the horns of a ram, and the root of every wire is still hot.' })
-rock({ id: 'metalfern', name: 'Metal ferns', echo: 'dendrites of native gold and copper', height: [0.3, 1.8], build: O.metalfern, dials: METAL, nouns: ['fern', 'frond', 'feather', 'filigree', 'leaf'],
+rock({ id: 'metalfern', name: 'Metal ferns', echo: 'dendrites of native gold and copper', height: [0.3, 1.8], ...habits(O.metalfern, FO.FERN), dials: METAL, nouns: ['fern', 'frond', 'feather', 'filigree', 'leaf'],
   about: 'Gold that thinks it is a fern. It branches at one angle only, over and over, into flat leaves of crystal that ring when the wind finds them.' })
-rock({ id: 'coreburst', name: 'Corebursts', echo: 'breccia and ore veins', height: [0.5, 3], build: O.coreburst, dials: [...METAL, 'clarity'], nouns: ['core', 'burst', 'furnace', 'breach', 'ember'],
+rock({ id: 'coreburst', name: 'Corebursts', echo: 'breccia and ore veins', height: [0.5, 3], ...habits(O.coreburst, FO.CORE), dials: [...METAL, 'clarity'], nouns: ['core', 'burst', 'furnace', 'breach', 'ember'],
   about: 'A block of ore that burst and then thought better of it. The shards have drawn a hand apart and stopped there, held off by the light in the middle.' })
-rock({ id: 'quicksilver', name: 'Quicksilvers', echo: 'native mercury on cinnabar', height: [0.4, 2], build: O.quicksilver, dials: METAL, genes: FLOAT, nouns: ['mercury', 'quicksilver', 'bead', 'mirror', 'well'],
+rock({ id: 'quicksilver', name: 'Quicksilvers', echo: 'native mercury on cinnabar', height: [0.4, 2], ...habits(O.quicksilver, FO.MERCURY), dials: METAL, genes: FLOAT, nouns: ['mercury', 'quicksilver', 'bead', 'mirror', 'well'],
   about: 'A spring of metal that never set. It fills its bowl, climbs out of it in a string of beads, and at the top the beads let go of the ground.' })
 
 // ---- Rocks and ground
