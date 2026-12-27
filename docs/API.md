@@ -16,7 +16,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Growing](#growing): `grow`, `lighten`, `stock`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
-- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Planets](#planets): `worldOf`, `speciesOf`, `softSpeciesOf`, `softFor`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
@@ -227,6 +227,15 @@ One species of that world, in its colours and proportions. `partial` pins anythi
 
 ```js
 scene.add(createPlant(speciesOf(w, 7)))
+```
+
+### `softFor(planet | world) -> { families, matter }`, `softSpeciesOf(planet | world, seed, { wear = 0, ...partial }) -> genome`
+
+The soft plants (goo, jelly, slime, honey, wax, froth, silk, liquid metal, gauze) that suit a world. A world never grows them unasked. With `wear` above 0 you get one of its ordinary plants dressed in a matter that suits it, that far. The ten matter dials work on any plant: see [MATTER.md](MATTER.md#soft-matter).
+
+```js
+scene.add(createPlant(softSpeciesOf(PLANETS['Ocean world'], 7)))
+scene.add(createPlant({ family: 'netwood', seed: 25, genes: { honey: 1 } }))
 ```
 
 ### `randomPlanet(seed)`, `pigmentsOf(planet)`, `PLANETS`, `PIGMENTS`

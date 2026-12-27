@@ -70,3 +70,63 @@ node tools/sheet.mjs --family starbloom --seed 5 --set '{"genes":{"molten":0.8}}
 node tools/sheet.mjs --family lungtree --seed 3 --set '{"genes":{"frost":1}}' --zoom 3 --target 0.5,0.6,0.5 --out out/frost.png
 node --test test/matter.test.mjs
 ```
+
+# Soft matter
+
+Ten more things any plant can be made of. They are dials of the group `matter` too, but they came after genomes were being shared, so they are left out of a genome while they are 0: a plant that does not ask for one is the same plant, byte for byte, and pays nothing.
+
+```js
+createPlant({ family: 'netwood', seed: 25, genes: { honey: 1 } })
+createPlant({ family: 'rosette', seed: 7, genes: { slime: 0.5 } })   // half a dial covers it in patches
+createPlant({ family: 'honeytree', seed: 102 })                      // a family that is made of it
+```
+
+| Dial | Skin | What grows on it | How it moves |
+| --- | --- | --- | --- |
+| `goo` | Lumpy, opaque, deep gloss, one strong colour of the palette | Fat drips, strings between limbs, a puddle | Drips stretch for 9 s and let go; the shine creeps down |
+| `jelly` | Clear: deepest in the middle, bright at the edge | Bubbles and lit seeds held inside | Wobbles when touched and takes about three seconds to settle |
+| `furry` | Matt, pale at the edges | Locks of hair, combed down and downwind | With the skin it grows from |
+| `slime` | The plant's own colour under an oily green film | Skins stretched between limbs, thin strings, long drips | Drips every 7 s |
+| `wax` | Warm, matt, light soaks in | Runs down every side that end in beads, stubs, a pool | Hardly at all |
+| `froth` | White, made of tiny bubbles | Heaps of larger bubbles, a drift round the foot | A slight shiver |
+| `silk` | Pale, with a sheen across fine threads | Threads wound round limbs, fans and sheets of them strung across | With what it is tied to |
+| `mercury` | Mirrors a sky and a horizon | Beads on the skin and on the ground, heavy drips | Drips every 5 s; ripples when touched |
+| `gauze` | Smoke: fades out at its edges, drifts | Wisps that leave the tips downwind | Wisps stream |
+| `honey` | Amber, gold at the edge and brown in the middle | Long threads, ropes that coil on the ground, a pool | Drips every 15 s |
+
+Several can be worn at once. Wet ones and dry ones share a plant well (`froth` with `goo` is slush and syrup).
+
+## Rules for a family of your own
+
+`src/families/goo.js` has 24 families made of soft matter. Such a family sets `ownMatter: true` and gives itself the dial; then nothing is scattered over it, and it paints by one rule: **wet skin has a gloss of 1, dry skin a gloss under 0.3**, and anything between keeps the ordinary look. `PAINTS` in `src/parts/goo-parts.js` does it for you. A `soft` near 1 makes jelly clearer. Gauze fades out by the baked shade: `ink(colour, 0)` cannot be seen.
+
+- `goo-parts.js`: `drip`, `strand` (a string, thick where it is held), `skinOf` (a film over four spots), `pool`, `bead`.
+- `goo-body.js`: `chain` and `lump` make limbs, `flesh` melts them into one body and carves it, `bell`, `urn`, `torus`, `frill`, `thread`, `lamp`.
+
+## Drips
+
+Grown data carries `drips` when it has any: `[{ p, dir, r, role: 'drip', color, phase, period, long }]`, in the plant's own space. `p` is the low end at rest. A drip is a part whose axis points straight down; it stretches by up to `long` and lets go when `(time / period + phase) % 1` is `letGo` (0.86). Start a falling drop at `p + dir * long` then. `stretch`, `dripping` and `wobble` in `src/motion.js` are the law; `src/three/goo-skin.js` repeats it.
+
+## Worlds
+
+A world never grows the 24 by itself. Ask for them:
+
+```js
+import { PLANETS, softFor, softSpeciesOf, worldOf } from 'astrobotanyjs'
+
+const world = worldOf(PLANETS['Ocean world'])
+softFor(world)                          // { families: { medusatree: 3, ... }, matter: { jelly: 3, ... } }
+softSpeciesOf(world, 7)                 // one of its soft plants, in its colours
+softSpeciesOf(world, 7, { wear: 0.9 })  // one of its ordinary plants, dressed in a matter that suits it
+```
+
+## Light, cost and limits
+
+The laws are in `src/parts/goo-light.js` on numbers (the offline renderer uses them) and in `src/three/goo-skin.js` for the graphics card. Everything is painted into the colour, so the scene's lights carry it and no environment map is needed: the window in goo and the horizon in liquid metal are painted, they do not mirror your scene. There are no new attributes and no new outputs of the vertex stage. A plant without soft matter takes the short side of one branch per pixel and two per vertex.
+
+Dressing a plant adds up to 64,000 triangles at detail 1 (90,000 for fur) and stays under 45,000 in all at detail 0.2. A plant of clear jelly is drawn unsorted, front faces only, so thin parts behind one another may show in the wrong order.
+
+```sh
+node tools/sheet.mjs --family netwood --seed 25 --set '{"genes":{"honey":1}}' --out out/honey.png
+node --test test/goo.test.mjs
+```
