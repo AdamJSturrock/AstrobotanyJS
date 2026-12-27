@@ -13,10 +13,10 @@ import { grow } from '../grow.js'
 import { resolve } from '../genome.js'
 import { pose, riseFlags, rootless } from '../motion.js'
 import { FAMILIES } from '../families/registry.js'
+import { FAMILY_TAGS } from '../earth/tags.js'
 import { BODIES } from './bodies.js'
-import { clamp, FINISH, gem, metal, mix, noise, smooth, TIER_LIGHT, turned, mad } from './kit.js'
-import { SEED_BODIES, seedBody, seedOdds } from './choose.js'
-import { seedCode } from './code.js'
+import { clamp, FINISH, gem, mad, metal, mix, TIER_LIGHT, turned } from './kit.js'
+import { SEED_BODIES, seedBody } from './choose.js'
 import { PART, poseSeed, wake } from './sprout.js'
 export { SEED_BODIES, seedBody, seedOdds } from './choose.js'
 export { readSeed, seedCode } from './code.js'
@@ -58,8 +58,8 @@ function relief(d) {
 
 /** What a seedling of this plant looks like: its seed leaves, and how tall it stands when the real plant takes over. */
 function sproutStyle(plant, S, r) {
-  const f = FAMILIES.get(plant.family), h = f.habitat, kind = plant.genes.crystal > 0.4 || h === 'stone' ? 'shard' : r.weighted({ meadow: { blade: 3, round: 1 }, canopy: { needle: 1, round: 2, heart: 1.5 }, reef: { paddle: 3, round: 1 }, rot: { paddle: 1, round: 2 }, dryland: { shard: 1.5, round: 2 }, mire: { heart: 2, paddle: 1 }, sky: { blade: 1, paddle: 1.4 } }[h] ?? { round: 2, heart: 2, paddle: 1 })
-  return { kind, leaves: kind === 'blade' ? r.int(1, 3) : kind === 'needle' ? r.int(5, 8) : r.pick([2, 2, 2, 3]), tall: S * r.range(1.75, 2.3), girth: S * r.range(0.05, 0.075), lean: r.range(-0.05, 0.05) }
+  const f = FAMILIES.get(plant.family), h = f.habitat, kind = plant.genes.crystal > 0.4 || h === 'stone' ? 'shard' : /pines|cedars|cypress|araucaria|larch|yew|ancient/.test((FAMILY_TAGS[f.id] ?? []).join(' ')) ? 'needle' : r.weighted({ meadow: { blade: 3, round: 1 }, canopy: { round: 2, heart: 1.5, paddle: 0.6 }, reef: { paddle: 3, round: 1 }, rot: { paddle: 1, round: 2 }, dryland: { shard: 1.5, round: 2 }, mire: { heart: 2, paddle: 1 }, sky: { blade: 1, paddle: 1.4 } }[h] ?? { round: 2, heart: 2, paddle: 1 })
+  return { kind, leaves: kind === 'blade' ? r.int(1, 3) : kind === 'needle' ? r.int(5, 8) : r.pick([2, 2, 2, 3]), tall: S * r.range(1.35, 1.8), girth: S * r.range(0.034, 0.05), lean: r.range(0.04, 0.09) * r.sign() }
 }
 
 /**
@@ -116,4 +116,3 @@ export function handover(plant, sprout, { age = 0.36 } = {}) {
   const floats = rootless(who) || lo > plant.height * 0.02, foot = floats ? lo : 0, tall = sprout.sprout.tall + sprout.sprout.S * 0.02, scale = tall / Math.max(1e-6, hi - foot), at0 = -foot * scale
   return { age, scale, at: [0, at0, 0], height: tall, then(t) { const u = clamp(t), e = u * u * (3 - 2 * u); return { age: mix(age, 1, e), scale: scale ** (1 - e), at: [0, at0 * (1 - e), 0] } } }
 }
-void noise; void smooth; void seedCode; void seedOdds
