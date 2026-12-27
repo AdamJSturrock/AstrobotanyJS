@@ -61,7 +61,9 @@ export function tents(rng, { long = 3, speed = 0.62, size = [0.03, 0.2], fill = 
 /** Lines that all turn together: zigzags with uneven teeth. n lines across the lip, teeth along it, sharp 0 waves .. 1 zigzags. */
 export function zigzag(rng, { long = 8, n = 9, teeth = 1.1, deep = 0.1, line = 0.018, sharp = 0.9 } = {}) {
   const z = rng.range(0, 99), saw = x => { const f = x - Math.floor(x), a = 0.36 + 0.28 * noise(Math.floor(x) * 3.3, z, 1), k = f < a ? f / a : (1 - f) / (1 - a); return mix(0.5 - 0.5 * Math.cos(k * Math.PI), k, sharp) }
-  return (t, v) => { const T = t * long, y = v + (saw(T * teeth + 1.1 * fbm(T * 0.7, v * 1.6 + z, 2, 2)) - 0.5) * deep * (1 + 0.8 * noise(T * 0.8, v * 3, z)), k = y * n + 0.5 * noise(T * 0.45, y * 2.4 + z, 5), i = Math.round(k), w = line * (0.75 + 0.7 * noise(T * 2.2, i * 7.7, z)); return w - Math.abs(k - i) / n }
+  const at = (T, v) => { const y = v + (saw(T * teeth + 1.1 * fbm(T * 0.7, v * 1.6 + z, 2, 2)) - 0.5) * deep * (1 + 0.8 * noise(T * 0.8, v * 3, z)); return y * n + 0.5 * noise(T * 0.45, y * 2.4 + z, 5) }
+  // A line that runs steeply is measured across itself, so it stays as wide as the rest.
+  return (t, v) => { const T = t * long, k = at(T, v), i = Math.round(k), w = line * (0.75 + 0.7 * noise(T * 2.2, i * 7.7, z)); return w - Math.abs(k - i) / Math.max(n, Math.min(n * 6, Math.hypot(n, (at(T + 0.004, v) - at(T - 0.004, v)) / 0.008))) }
 }
 
 /** Flames: broad at the shoulder, running down to a tail. n for each lip-length of growth. */
