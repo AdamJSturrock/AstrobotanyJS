@@ -1,8 +1,11 @@
 // Seeds in a scene: one to hold, one that germinates into its real plant, and light ones by the thousand. Data from src/seeds/.
 import * as THREE from 'three/webgpu'
 import { grow } from '../grow.js'
-import { growSeed, handover, poseSeed, seedOf } from '../seeds/index.js'
-import { createField, createPlant, setAge } from './plant.js'
+import { wander } from '../motion.js'
+import { growSeed, poseSeed, seedOf } from '../seeds/index.js'
+import { growYoung, planOf, youngOf } from '../seeds/young.js'
+import { clock } from './material.js'
+import { createField, createPlant } from './plant.js'
 
 /** Copy a posed seed's points to its geometry. */
 const send = m => { const { position, normal } = m.geometry.attributes; position.needsUpdate = normal.needsUpdate = true }
@@ -21,26 +24,49 @@ export function createSeed(any, options = {}) {
 /** createSeedScatter(seed or genome, matrices) -> InstancedMesh of light seeds of one kind: under 400 triangles each, one draw call per material. */
 export const createSeedScatter = (any, matrices) => { const d = growSeed(any, { form: 'scatter' }), m = createField(d, matrices); m.userData.seed = d.seed; m.name = d.genome.name.common; return m }
 
+/** What of a plant's own life waits until it is grown: its pivots are where they will be, not where they are yet. */
+const WAITS = ['breath', 'beat', 'throb', 'wave', 'shy', 'hover', 'roam']
+
 /**
- * createGermination(seed or genome, { detail, plant }) -> a Group whose set(t, time) runs a whole life:
- *   0 asleep .. 1 seed leaves open (the sprout), 1 .. 2 the real plant grows from exactly there to full size.
- * plant: mesh data from grow(seed.plant), if a worker has made it; else it is grown here, when first needed. group.userData: seed, sprout
- * (the seed's mesh), plant (the plant's mesh, once there is one), height (of what stands there now), set(), ready(data), dispose().
+ * createGermination(seed or genome, { detail, plant }) -> a Group whose set(t, time) runs a whole life, without a cut:
+ *   0 asleep .. 0.34 the root is down and the first shoot lifts .. 1 a seedling stands in its shell .. 2 grown.
+ * The shoot is the real plant from the start: its own mesh, folded up small, which stretches, uncoils and opens part by part (src/seeds/young.js).
+ * plant: mesh data from grow(seed.plant), if a worker has made it; else it is grown here, when first needed. Its bones are worked out with
+ * it: let the worker do that too with data.young = youngOf(data). group.userData: seed, sprout (the seed's mesh: shell, root, light), plant
+ * (the plant's mesh, once there is one), height (of what stands there now) and reach (how much room it wants in the picture), both in metres
+ * and without a jump, set(), ready(data), dispose().
  */
 export function createGermination(any, { detail = 1, plant = null } = {}) {
-  const seed = seedOf(any), group = new THREE.Group(), sprout = createSeed(seed, { detail, stage: 0 }), u = group.userData, S = seed.size; group.add(sprout); group.name = sprout.name; let over = null, full = null
-  const ready = data => { if (u.plant) return; full = data; over = handover(data, sprout.userData.data); u.over = over; u.plant = createPlant(data); u.plant.visible = false; group.add(u.plant) }
+  const seed = seedOf(any), group = new THREE.Group(), sprout = createSeed(seed, { detail, stage: 0 }), u = group.userData, S = seed.size; group.add(sprout); group.name = sprout.name
+  let full = null, young = null, out = null, own = null, done = false, turns = null; const about = new THREE.Vector3(), mid = new THREE.Vector3()
+  const ready = data => {
+    if (u.plant) return; full = data; young = data.young ?? youngOf(data)
+    const m = u.plant = createPlant({ ...data, position: data.position.slice(), normal: data.normal.slice(), young: undefined }), A = m.geometry.attributes, C = A.ink.data.array, R = A.root.data.array
+    out = { position: A.position.array, normal: A.normal.array, ink: C, glow: C.subarray(4), skin: C.subarray(8), stride: 12, ...(data.genome.genes.hyper && data.hyper ? { root: R, hyper: R.subarray(12), wide: 16 } : {}) }
+    for (const b of [A.position, A.normal, A.ink.data]) b.setUsage(THREE.DynamicDrawUsage)
+    own = { ...m.userData.plant, culled: m.frustumCulled }; m.visible = false; group.add(m); done = false
+  }
   if (plant) ready(plant)
-  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
   Object.assign(u, {
-    seed, sprout, plant: u.plant ?? null, ready, t: 0, height: S,
+    seed, sprout, plant: u.plant ?? null, ready, t: 0, height: S, reach: S,
     set(t, time = 0) {
-      u.t = t; if (t > 0.86 && !u.plant) ready(grow(seed.plant, { detail })); const g = Math.min(t, 1), then = Math.min(1, Math.max(0, t - 1))
-      sprout.visible = then < 0.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 1 + then * 2, time })
-      if (u.plant) { // it swells inside the shoot, reaches the shoot's own height at 1, and goes on from there
-        const o = over.then(then), k = t < 1 ? smooth(0.86, 1, t) : 1; u.plant.visible = k > 0; if (k > 0) { u.plant.scale.setScalar(Math.max(1e-6, o.scale * k)); u.plant.position.set(0, o.at[1] * k, 0); setAge(u.plant, o.age) }
+      u.t = t; const lift = t > 0.34; if (lift && !u.plant) ready(grow(seed.plant, { detail }))
+      sprout.visible = t < 1.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 2 * t - 1, time })
+      const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4), rest = 1 - Math.min(1, plan.u / 0.4), husk = S * rest * rest * (3 - 2 * rest)
+      u.reach = plan.reach + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
+      if (m) {
+        m.visible = lift; if (!lift || done && plan.u >= 1) return group
+        const { scale, at } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end
+        for (const b of [A.position, A.normal, A.ink.data]) b.needsUpdate = true; if (out.root) A.root.data.needsUpdate = true
+        for (const k of WAITS) f[k] = own[k] * plan.live; f.reach = own.reach * (0.4 + 0.6 * plan.g); m.frustumCulled = end ? own.culled : false; m.scale.setScalar(scale); m.position.set(...at); m.quaternion.identity()
+        for (const c of m.children) c.visible = plan.u > 0.7
+        // One that spins or tumbles keeps its beat with the world's clock, so while it is young it is turned back by as much, less and less.
+        if (!end && (own.spin || own.roll)) {
+          const w = wander(clock.t, own, own.radius, own.own), a = own.spin ? own.spin * 2.4 * clock.t : w.angle; if (own.spin) about.set(0, 1, 0); else about.fromArray(w.axis); if (plan.live <= 0 || turns === null) turns = Math.round(a / (2 * Math.PI)); const k = 1 - plan.live
+          m.quaternion.setFromAxisAngle(about, -(a - turns * 2 * Math.PI) * k); mid.fromArray(own.centre); m.position.add(mid.clone().sub(mid.applyQuaternion(m.quaternion)).multiplyScalar(scale)); if (own.roll) m.position.addScaledVector(mid.fromArray(w.o), -k * scale)
+        }
       }
-      const d = sprout.userData.data; u.height = then > 0 && full ? over.height + (full.height - over.height) * smooth(0, 1, then) : S + (d.sprout.tall * 1.35 - S) * smooth(0.45, 0.95, g); return group
+      return group
     },
     dispose() { for (const m of [sprout, u.plant]) if (m) m.geometry.dispose() },
   })

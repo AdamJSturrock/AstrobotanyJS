@@ -17,7 +17,7 @@ export * from './pipeline/index.js'
 export { footprintOf } from './geology.js'
 /** The alien twins of Earth's plants by name (src/twins/index.js), fetched when asked for: const { twinOf, suggestEarth, cousinsOf } = await loadTwins() */
 export const loadTwins = () => import('./twins/index.js')
-export { growSeed, handover, poseSeed, readSeed, SEED_BODIES, seedBody, seedCode, seedOdds, seedOf } from './seeds/index.js'
+export { germinate, growSeed, handover, poseSeed, readSeed, SEED_BODIES, seedBody, seedCode, seedOdds, seedOf, youngAt, youngOf } from './seeds/index.js'
 export * from './fx/index.js'
 export { describe, describeWords, readDescription } from './engines/describe.js'
 export { createLineage, noveltyScore, oddsOf, rarityOf, TIERS, TRAITS as BREED_TRAITS, verifyLineage } from './engines/lineage.js'
