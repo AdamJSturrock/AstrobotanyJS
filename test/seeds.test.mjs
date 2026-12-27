@@ -61,3 +61,12 @@ test('handover: the plant starts exactly as tall as the sprout, in its place, an
     let s = from; for (let t = 0.05; t <= 1; t += 0.05) { const q = o.then(t); assert.ok(q.age >= s.age && (o.scale > 1 || q.scale >= s.scale - 1e-9), family); s = q }
   }
 })
+
+test('in three.js: a seed, a scatter and a whole germination, with no GPU needed to build them', async () => {
+  const THREE = await import('three/webgpu'), { createGermination, createSeed, createSeedScatter } = await import('../src/three/index.js')
+  const m = createSeed(seedOf({ family: 'netwood', seed: 3 }, { body: 'clockwork', rarity: 1 }), { detail: 0.3 }); assert.ok(m.userData.works); const at = m.geometry.attributes.position, v = at.version; m.userData.pose({ time: 2 }); assert.ok(at.version > v)
+  const s = createSeedScatter(seedOf({ family: 'maple', seed: 2 }, { rarity: 0 }), [new THREE.Matrix4(), new THREE.Matrix4()]); assert.ok(s.isInstancedMesh && s.count === 2 && s.userData.plant.triangles < 400)
+  const seed = seedOf({ family: 'maple', seed: 2 }, { rarity: 0 }), g = createGermination(seed, { detail: 0.2, plant: grow(seed.plant, { detail: 0.1 }) }), u = g.userData; let tall = 0
+  for (const t of [0, 0.4, 0.8, 1, 1.2, 1.6, 2]) { u.set(t, t); assert.ok(u.height >= tall - 1e-9, `height at ${t}`); tall = u.height; assert.equal(u.plant.visible, t > 0.86); assert.equal(u.sprout.visible, t < 1.5) }
+  assert.equal(u.plant.scale.x, 1); assert.equal(u.plant.userData.plant.age, 1); u.dispose()
+})
