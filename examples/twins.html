@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twins: name any plant on Earth, meet its alien twin</title>
+<meta name="description" content="Type an Earth plant, from English oak to bladderwrack, and watch its alien twin grow.">
+<meta name="theme-color" content="#14181c">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/twins.html
+     #plant=rhubarb opens on a plant, &seed=2 another individual of it, &star=3000 under another sun. -->
+<style>
+:root { color-scheme: dark; --ink: #f6f1e6; --dim: #c6c3b8; --line: rgb(246 241 230 / .16); --lit: #ffd36b; --card: rgb(20 24 28 / .9) }
+* { box-sizing: border-box; margin: 0 } html, body { height: 100%; overflow: hidden; background: #14181c; color: var(--ink); font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif }
+canvas { position: fixed; inset: 0; display: block; touch-action: none } [hidden] { display: none !important }
+#ask { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); max-width: 460px }
+#ask label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#name { width: 100%; min-height: 52px; padding: 0 56px 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 18px } #name::placeholder { color: var(--dim) }
+#dice { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 11px; background: none; color: var(--ink); font-size: 20px }
+#list { list-style: none; margin-top: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgb(20 24 28 / .97); max-height: 48vh; overflow: auto }
+#list li { display: flex; flex-wrap: wrap; column-gap: 10px; align-items: baseline; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer } #list li[aria-selected=true], #list li:hover { background: rgb(246 241 230 / .12) } #list i { color: var(--dim); font-size: 14px }
+#card { position: fixed; z-index: 1; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); max-width: 460px; max-height: 46vh; overflow: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card) }
+h1 { font: italic 600 27px/1.12 'Iowan Old Style', Palatino, Georgia, serif; text-wrap: balance } #of { margin-top: 2px; color: var(--dim) } #sure { color: var(--lit) }
+#why { margin-top: 8px } #why[data-short] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden } #more { min-height: 32px; border: 0; padding: 0; background: none; color: var(--lit); font: inherit }
+.row { display: flex; gap: 8px; margin-top: 10px } .row > * { flex: 1 1 auto }
+.b, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: rgb(246 241 230 / .08); color: var(--ink); font: 600 15px/1.2 inherit; font-family: inherit; text-decoration: none; display: grid; place-items: center; text-align: center } select { font-size: 16px; font-weight: 400; flex: 1 1 0; min-width: 0 } .main { background: var(--ink); color: #14181c }
+h2 { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--dim) } #kin { display: flex; gap: 8px; margin: 6px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none } #kin::-webkit-scrollbar { display: none } #kin button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; background: none; color: var(--ink); font: inherit; font-size: 15px; white-space: nowrap }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px }
+@media (min-width: 900px) { #card { max-height: calc(100vh - 100px); width: 420px } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<form id="ask" role="search" autocomplete="off">
+<label for="name">A plant on Earth</label><input id="name" type="text" inputmode="search" enterkeyhint="go" placeholder="Name any plant on Earth" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocapitalize="off" spellcheck="false">
+<button id="dice" type="button" aria-label="Surprise me" title="Surprise me">⚄</button>
+<ul id="list" role="listbox" aria-label="Plants on Earth" hidden></ul>
+</form>
+<section id="card">
+<h1 id="twin" role="status">Opening the herbarium</h1><p id="of"></p><p id="why" data-short></p><button id="more" type="button" hidden>More</button>
+<div class="row"><button class="b" id="again" type="button" disabled>Grow another</button><select id="star" aria-label="Which sun it grows under"><option value="0">Its own world</option><option value="2900">A red dwarf</option><option value="5772">A yellow sun</option><option value="10500">A blue star</option></select></div>
+<div class="row"><a class="b main" id="studio" href="../">Open in the Studio</a><button class="b" id="share" type="button">Share</button></div>
+<div id="cousins" hidden><h2>Its cousins</h2><div id="kin"></div></div>
+</section>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createPlant, setAge } from '../src/three/plant.js'
+import { world } from '../src/three/material.js'
+import { cousinsOf, earthPlants, suggestEarth, twinOf } from '../src/twins/index.js'
+import { encode } from '../studio/store.js'
+
+const $ = id => document.getElementById(id), box = $('name'), list = $('list'), say = t => { $('twin').textContent = t }
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// A stage: ground, sun and a sky that is air or water.
+const renderer = new THREE.WebGPURenderer({ antialias: true })
+try { await renderer.init() } catch (e) { say('This browser cannot draw the plants. Try a current version of Chrome, Edge or Safari.'); throw e }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 400), controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = false; controls.maxPolarAngle = Math.PI * 0.53; controls.autoRotate = !calm; controls.autoRotateSpeed = 0.5
+const sun = new THREE.DirectionalLight('#fff0da', 3.3), sky = new THREE.HemisphereLight('#cdd8e4', '#5b5148', 1.35); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; scene.add(sun, sun.target, sky)
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 1 })); floor.receiveShadow = true; scene.add(floor); scene.background = new THREE.Color(); scene.fog = new THREE.Fog('#000', 1, 2)
+const AIR = ['#8d8a80', '#6d665a'], SEA = ['#1b6e8a', '#28535a']
+let plant = null, born = 0, asked = 0, now = null, size = 1
+
+/** Stand back far enough to see it all in the part of the screen the search box and the card leave free. */
+function look(fresh) {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h
+  const wide = w >= 900, card = $('card').getBoundingClientRect(), top = 74, low = wide ? 24 : Math.min(h - card.top + 8, h * 0.52), left = wide ? card.right + 16 : 0, free = Math.max(160, h - top - low), across = w - left
+  camera.setViewOffset(w, h, -left / 2, (low - top) / 2, w, h); camera.updateProjectionMatrix()
+  if (!plant || !fresh) return
+  const p = plant.userData.plant, b = [0, 1, 2].map(i => (p.lo[i] + p.hi[i]) / 2), tall = p.hi[1] - Math.min(0, p.lo[1]), r = Math.max(p.hi[0], -p.lo[0], p.hi[2], -p.lo[2]), t = Math.tan(camera.fov * Math.PI / 360), far = Math.max(tall * 1.12 / 2 / t * h / free, r * 1.9 / 2 / t * h / across) + r * 0.6; size = Math.max(tall, r * 2)
+  controls.target.set(b[0] * 0.4, tall / 2, b[2] * 0.4); camera.position.set(Math.sin(0.5) * far, tall / 2 + far * 0.14, Math.cos(0.5) * far); controls.minDistance = far * 0.25; controls.maxDistance = far * 2.2; camera.near = far / 200; camera.far = far * 40; camera.updateProjectionMatrix(); controls.update()
+  floor.scale.setScalar(far * 14); scene.fog.near = far * 1.6; scene.fog.far = far * 9; const s = size * 0.9; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.01, far: size * 6 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = size * 0.003; sun.target.position.set(0, tall / 2, 0); sun.position.set(-size * 1.4, size * 2.4, size * 1.5)
+}
+
+// Plants grow in the Studio's worker, which fetches a family's code when it is first needed.
+let worker = null, turn = 0; const waiting = new Map()
+const grow = (genome, options) => new Promise((ok, no) => { if (!worker) { worker = new Worker(new URL('../studio/grower.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => { const j = waiting.get(data.id); waiting.delete(data.id); data.error ? j?.no(new Error(data.load ? data.error : 'It would not grow. Try another plant.')) : j?.ok(data.d) }; worker.onerror = () => { for (const j of waiting.values()) j.no(new Error('Plants cannot grow just now. Reload the page.')); waiting.clear(); worker.terminate(); worker = null } } const id = ++turn; waiting.set(id, { ok, no }); worker.postMessage({ id, genome, options }) })
+
+const SURE = t => t.how === 'guess' ? 'a guess' : t.confidence >= 0.9 ? 'a sure match' : t.confidence >= 0.7 ? 'a close match' : 'a loose match'
+async function meet(name, seed = 0, push = true) {
+  const t = twinOf(name, { seed, star: +$('star').value }); if (!t) return
+  const mine = ++asked; now = { name, seed, t }; shut(); box.value = t.earth.name; box.blur(); say(t.name); $('of').innerHTML = ''; const of = document.createElement('span'); of.textContent = `the ${t.earth.name} of another world: `; const sure = document.createElement('span'); sure.id = 'sure'; sure.textContent = SURE(t); $('of').append(of, sure)
+  $('why').textContent = t.why; $('why').dataset.short = ''; $('more').hidden = false; $('more').textContent = 'More'; $('again').disabled = false; $('studio').href = '../#g=' + encode(t.genome)
+  const kin = cousinsOf(name, 10); $('cousins').hidden = !kin.length; $('kin').replaceChildren(...kin.map(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k.name; b.title = k.latin; b.onclick = () => meet(k.name); return b })); $('kin').scrollLeft = 0
+  const h = new URLSearchParams({ plant: t.earth.asked, ...(seed ? { seed } : {}), ...(+$('star').value ? { star: $('star').value } : {}) }); if (push) history.pushState(null, '', '#' + h); else history.replaceState(null, '', '#' + h)
+  document.title = `${t.name}, the alien twin of ${t.earth.name}`
+  try {
+    const d = await grow(t.genome, { detail: Math.min(innerWidth, innerHeight) < 600 ? 0.6 : 0.85 }); if (mine !== asked) return
+    if (plant) { scene.remove(plant); plant.geometry.dispose() } plant = createPlant(d); if (!calm) setAge(plant, 0.02); born = performance.now(); scene.add(plant)
+    const c = d.water ? SEA : AIR; scene.background.set(c[0]); scene.fog.color.set(c[0]); floor.material.color.set(c[1]); world.sun?.value?.copy?.(sun.position); look(true)
+  } catch (e) { if (mine === asked) $('why').textContent = e.message }
+}
+renderer.setAnimationLoop(() => { if (plant && !calm) { const a = Math.min(1, (performance.now() - born) / 4200); if (plant.userData.plant.age < 1) setAge(plant, a < 1 ? 0.02 + 0.98 * a : 1) } controls.update(); renderer.render(scene, camera) })
+
+// The search box: suggestions as you type, arrows and Enter, and any name at all is worth a try.
+let picks = [], at = -1
+const shut = () => { list.hidden = true; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); at = -1 }
+const mark = i => { at = i; [...list.children].forEach((li, k) => li.setAttribute('aria-selected', k === i)); if (i >= 0) { box.setAttribute('aria-activedescendant', 's' + i); list.children[i].scrollIntoView({ block: 'nearest' }) } else box.removeAttribute('aria-activedescendant') }
+box.oninput = () => { picks = suggestEarth(box.value, 8); list.replaceChildren(...picks.map((p, i) => { const li = document.createElement('li'); li.id = 's' + i; li.role = 'option'; li.setAttribute('aria-selected', 'false'); li.append(p.name); if (p.latin !== p.name) { const l = document.createElement('i'); l.textContent = p.latin; li.append(l) } li.onpointerdown = e => e.preventDefault(); li.onclick = () => meet(p.name); return li })); at = -1; list.hidden = !picks.length; box.setAttribute('aria-expanded', String(!!picks.length)) }
+box.onkeydown = e => { if (list.hidden && e.key !== 'Enter') return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark((at + (e.key === 'ArrowDown' ? 1 : -1) + picks.length + (at < 0 && e.key === 'ArrowUp' ? 1 : 0)) % picks.length) } else if (e.key === 'Escape') shut() }
+box.onfocus = () => box.select(); box.onblur = () => setTimeout(shut, 150)
+$('ask').onsubmit = e => { e.preventDefault(); const n = at >= 0 ? picks[at].name : box.value.trim(); if (n) meet(n) }
+$('dice').onclick = () => { const all = earthPlants().filter(p => p.kind !== 'produce' && p.name !== p.latin); meet(all[Math.floor(Math.random() * all.length)].name) }
+$('again').onclick = () => meet(now.name, now.seed + 1); $('star').onchange = () => now && meet(now.name, now.seed)
+$('more').onclick = () => { const open = 'short' in $('why').dataset; if (open) delete $('why').dataset.short; else $('why').dataset.short = ''; $('more').textContent = open ? 'Less' : 'More'; look() }
+$('share').onclick = async () => { const text = `${now.t.name}, the alien twin of ${now.t.earth.name}`; try { if (navigator.share) await navigator.share({ title: text, url: location.href }); else { await navigator.clipboard.writeText(location.href); $('share').textContent = 'Link copied'; setTimeout(() => { $('share').textContent = 'Share' }, 1800) } } catch {} }
+const read = () => { const h = new URLSearchParams(location.hash.slice(1)); $('star').value = [...$('star').options].some(o => o.value === h.get('star')) ? h.get('star') : '0'; return meet(h.get('plant') || 'English oak', +h.get('seed') || 0, false) }
+addEventListener('popstate', read); addEventListener('resize', () => look(true))
+renderer.setSize(innerWidth, innerHeight); await read(); window.ready = true
+</script>
+</body>
+</html>

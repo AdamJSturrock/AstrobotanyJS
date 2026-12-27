@@ -11,3 +11,5 @@ export { FRUIT_BODIES, FRUIT_KINDS, resolveFruitKind } from './parts/fruits.js'
 export * from './engines/index.js'
 export * from './earth/index.js'
 export * from './pipeline/index.js'
+/** The alien twins of Earth's plants by name (src/twins/index.js), fetched when asked for: const { twinOf, suggestEarth, cousinsOf } = await loadTwins() */
+export const loadTwins = () => import('./twins/index.js')
