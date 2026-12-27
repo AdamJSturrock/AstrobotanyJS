@@ -9,6 +9,7 @@
 // Hooks run only for features that are switched on. docs/EXPORTS.md is made from what they do, and test/exports-matrix.test.mjs checks it.
 import { standing } from '../dim/warp.js'
 import { asked, carriedBy, dress, FEATURES, FORMATS } from '../features.js'
+import { afflictMesh } from '../afflict/bake.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, SHAPE, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
@@ -95,7 +96,12 @@ hook('harvest', {
 })
 hook('impostor', { files: (d, o) => pictureFiles(d, o) })
 
+hook('litter', { files: async (d, { stem, png: _, size = 1024, ...o }) => { const L = await import('../leaf/litter.js'), maps = L.bakeLitter(d, { size, ...o }); return maps ? L.litterPNGs(maps, `${stem}_litter`) : [] } }) // fetched when asked for
+
 hook('saw', { data: (d, place) => ({ height: num(d.saw.height), keep: d.saw.keep, cuts: d.saw.cuts.map(c => ({ side: c.side, ...place(c.centre), normal: vec(c.normal), radius: num(c.radius) })), bodies: (d.saw.bodies ?? []).map(b => ({ falls: vec(b.fall), centre: vec(b.centre), matrix: vec(b.matrix) })) }) })
+
+// features: { afflict: true | { kind, strain, amount, from } }. A plant that is burnt, frozen or ill already goes as it is.
+hook('afflict', { mesh: (d, o) => d.afflicted ? d : afflictMesh(d, o), data: d => { const { kind, strain, how, why, share } = d.afflicted ?? {}; return kind && { kind, ...(strain && { strain }), how, why, share: Object.fromEntries(Object.entries(share).map(([k, v]) => [k, num(v)])) } } })
 
 /** Sound as a 16-bit WAV file, one channel. */
 function wav(S, rate) {

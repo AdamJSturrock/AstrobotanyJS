@@ -20,35 +20,26 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Fine relief (`relief`) | yes | yes | yes | yes | no (10) | no (3) | no (2) | yes | yes |
 | Hologram (`hologram`) | baked (11) | baked (11) | baked (11) | baked (11) | baked (11) | baked (12) | baked (13) | baked (11) | baked (11) |
 | **Movement** | | | | | | | | | |
-| Wind and breath (`wind`) | yes | yes | yes (11) | no (12) | no (12) | no (12) | no (12) | yes | yes |
-| Bones (`bones`) | yes | yes | yes | no (12) | no (12) | no (12) | no (12) | yes | yes |
-| Growing (`grow`) | yes | yes | yes | no (12) | no (12) | no (12) | no (12) | yes | yes |
-| Opening (`open`) | yes | yes | yes | no (12) | no (12) | no (12) | no (12) | yes | yes |
-| Fourth dimension (`fourth`) | baked (13) | baked (13) | baked (14) | baked (14) | baked (14) | baked (14) | baked (14) | baked (13) | baked (13) |
-| Touch (`touch`) | yes | yes | yes | no (12) | no (12) | no (12) | no (12) | yes | yes |
-| **For your game** | | | | | | | | | |
-| Collision shapes (`colliders`) | data | data | data | data | data | data | data | data | data |
-| Lighter copies (`lods`) | no (15) | no (15) | no (15) | no (15) | no (16) | no (16) | no (16) | yes | yes |
-| Light cards (`cards`) | yes (17) | yes (17) | yes (17) | yes (17) | no (18) | no (3) | no (2) | yes (19) | yes (20) |
-| Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
-| Voice (`voice`) | yes (21) | yes (21) | yes (21) | yes (21) | yes (21) | yes (21) | yes (21) | yes | yes |
-| Its seed (`seed`) | yes | yes | yes | yes | yes | no (22) | no (22) | yes (23) | yes |
-| Effects (`effects`) | data | data | data | data | data | data | data | data | data |
-| Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (24) | baked (24) | yes (23) | yes |
-| **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes | yes |
 | Wind and breath (`wind`) | yes | yes | yes (14) | no (15) | no (15) | no (15) | no (15) | yes | yes |
 | Bones (`bones`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
 | Growing (`grow`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
 | Opening (`open`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
+| Fourth dimension (`fourth`) | baked (16) | baked (16) | baked (17) | baked (17) | baked (17) | baked (17) | baked (17) | baked (16) | baked (16) |
 | Touch (`touch`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Lighter copies (`lods`) | no (16) | no (16) | no (16) | no (16) | no (17) | no (17) | no (17) | yes | yes |
-| Light cards (`cards`) | yes (18) | yes (18) | yes (18) | yes (18) | no (19) | no (3) | no (2) | yes (20) | yes (21) |
-| Voice (`voice`) | yes (22) | yes (22) | yes (22) | yes (22) | yes (22) | yes (22) | yes (22) | yes | yes |
-| Its seed (`seed`) | yes | yes | yes | yes | yes | no (23) | no (23) | yes (24) | yes |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (25) | baked (25) | yes (24) | yes |
-| Far-away pictures (`impostor`) | yes (26) | yes (26) | yes (26) | yes (26) | yes (26) | yes (26) | yes (26) | yes | yes |
+| **For your game** | | | | | | | | | |
+| Collision shapes (`colliders`) | data | data | data | data | data | data | data | data | data |
+| Lighter copies (`lods`) | no (18) | no (18) | no (18) | no (18) | no (19) | no (19) | no (19) | yes | yes |
+| Light cards (`cards`) | yes (20) | yes (20) | yes (20) | yes (20) | no (21) | no (3) | no (2) | yes (22) | yes (23) |
+| Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
+| Voice (`voice`) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes | yes |
+| Its seed (`seed`) | yes | yes | yes | yes | yes | no (25) | no (25) | yes (26) | yes |
+| Burnt, frozen or ill (`afflict`) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (28) | baked (27) | baked (27) |
+| Effects (`effects`) | data | data | data | data | data | data | data | data | data |
+| Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
+| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (29) | baked (29) | yes (26) | yes |
+| **Pictures** | | | | | | | | | |
+| Far-away pictures (`impostor`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
+| Fallen leaves (`litter`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -60,37 +51,26 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 8. Only the wet shine.
 9. Its colours come as up to 12 plain materials.
 10. It has no textures here.
-11. As bones, so switch those on too.
-12. A still model.
-13. The plant as it looks at that moment; a plant that keeps turning does so in its movement loop.
-14. The plant as it looks at that moment.
-15. One file holds one level: take the LOD bundle.
-16. One file holds one level.
-17. The whole file is the card copy.
-18. Its pictures need a graphics program to write.
-19. As the last level.
-20. As the last level, or a file of its own.
-21. As sound files beside the file, in a zip.
-22. It holds one mesh.
-23. On the finest level.
-24. They stay in the one mesh, with a list beside it.
-25. As pictures beside the file, in a zip.
 11. Colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost.
 12. Its colours and shapes.
 13. Only the looks that are shapes: blocks, sheets, rods, panes.
 14. As bones, so switch those on too.
 15. A still model.
-16. One file holds one level: take the LOD bundle.
-17. One file holds one level.
-18. The whole file is the card copy.
-19. Its pictures need a graphics program to write.
-20. As the last level.
-21. As the last level, or a file of its own.
-22. As sound files beside the file, in a zip.
-23. It holds one mesh.
-24. On the finest level.
-25. They stay in the one mesh, with a list beside it.
-26. As pictures beside the file, in a zip.
+16. The plant as it looks at that moment; a plant that keeps turning does so in its movement loop.
+17. The plant as it looks at that moment.
+18. One file holds one level: take the LOD bundle.
+19. One file holds one level.
+20. The whole file is the card copy.
+21. Its pictures need a graphics program to write.
+22. As the last level.
+23. As the last level, or a file of its own.
+24. As sound files beside the file, in a zip.
+25. It holds one mesh.
+26. On the finest level.
+27. The moment you choose; flames and smoke stay behind.
+28. Only its shape: curled leaves and what has grown.
+29. They stay in the one mesh, with a list beside it.
+30. As pictures beside the file, in a zip.
 
 **Not tested in the real programs.** The files are read back with three.js only. Nobody has yet opened them in Unity, Unreal, Godot or Blender for this table, and the scripts in the engine kits (particles, pickable parts, far-away pictures) were written from those engines' documentation and have not been run. Tell us what you find.
 
@@ -123,12 +103,14 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `saw` | Saw cuts. Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant | off | none |
 | `voice` | Voice. The sounds it makes: its call, a touch, an alarm | off | none |
 | `seed` | Its seed. A seed you can hold, as an object of its own beside the plant | off | about 10% more triangles in all, up to 1 more draw call |
+| `afflict` | Burnt, frozen or ill. One moment of it, baked in: charred wood, icicles, whatever has moved in. Half burnt unless you ask for something else | off | about 120% more triangles in all |
 | `effects` | Effects. Spores, embers, bubbles and drips: where they start and how they move | off | up to 1 more draw call |
 | `behaviours` | Behaviour. What it does when somebody comes near | off | none |
 | `harvest` | Pickable parts. Fruit, heads and leaves as objects of their own, with names and rarity | off | up to 12 more draw calls |
 | `impostor` | Far-away pictures. Eight views on one picture, to draw a distant plant as two triangles | off | 3 textures |
+| `litter` | Fallen leaves. Ground covered with this plant’s own leaves: seamless textures, and real leaves in a scene | off | 6 textures, up to 8 more draw calls |
 
-A switch may carry options in place of `true`: `harvest: { most: 24 }` (at most this many parts), `effects: { most: 160, points: 8 }` (particles in the air, points for each release), `grow: { seconds: 5 }`, `open: { seconds: 2.5 }`, `impostor: { tile: 256 }` (pixels a view), `behaviours: { spit: true, hide: null }` (as `traitsOf`).
+A switch may carry options in place of `true`: `harvest: { most: 24 }` (at most this many parts), `litter: { size: 1024, age: 0.4 }` (pixels a side, and 0 just fallen to 1 rotten), `effects: { most: 160, points: 8 }` (particles in the air, points for each release), `grow: { seconds: 5 }`, `open: { seconds: 2.5 }`, `impostor: { tile: 256 }` (pixels a view), `behaviours: { spit: true, hide: null }` (as `traitsOf`).
 
 When a switch needs a file beside the model, the download is a zip: look at `blob.type`.
 
@@ -151,6 +133,10 @@ Metres, seconds and radians, right-handed, +Y up, the foot at the origin: glTF's
 | `behaviours` | `{ temper, tool, health, regrow, traits: [{ name, reach, ... }] }`, as `traitsOf` |
 | `harvest[]` | `{ id, node, kind, name, at, axis, centre, radius, yield, luck, regrow }`: `node` is the object of that name in the model, whose own origin is where it is attached |
 | `colliders[]` | capsules, in USDZ, PLY and STL downloads. GLB and glTF keep them in `extras.colliders`, the others in `colliders.json` |
+
+## Fallen leaves
+
+`<name>_litter-colour.png`, `-normal`, `-roughness`, `-height`, `-occlusion` and `-glow` are one seamless square of ground covered with this plant's own leaves. Lay them on your terrain under the plant. A plant without leaves has no such switch.
 
 ## Far-away pictures
 
