@@ -30,7 +30,7 @@ import { Rng } from '../src/core/rng.js'
 import { fbm } from '../src/core/noise.js'
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), hud = $('hud'), say = (title, text = '') => { hud.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), text) }, pause = () => new Promise(r => setTimeout(r)), on = (k, d) => query.has(k) ? query.get(k) !== '0' : d
-const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init()
+const renderer = new THREE.WebGPURenderer({ antialias: true }); try { await renderer.init() } catch (e) { say('This browser cannot draw the ground', 'It needs WebGPU or WebGL 2. Try a newer browser, or turn on hardware acceleration.'); throw e }
 const strong = renderer.backend.isWebGPUBackend && !matchMedia('(pointer: coarse)').matches, size = +(query.get('size') ?? 512), RES = strong ? 1024 : 512
 renderer.setPixelRatio(Math.min(devicePixelRatio, strong ? 2 : 1.5)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement)
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 400), controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.485; controls.minDistance = 1; controls.maxDistance = 40

@@ -82,7 +82,7 @@ function checkRow(id, name, label, checked, onChange) {
  * openExportDialog({ genome, meshData, detailName, growNow, stage, save, overlayState, toggleOverlay })
  * Opens the native modal Export Studio dialog.
  */
-export function openExportDialog({ genome, meshData, detailName, growNow, stage, save, overlayState, toggleOverlay }) {
+export function openExportDialog({ genome, made = {}, meshData, detailName, growNow, stage, save, overlayState, toggleOverlay }) {
   const dialog = $('export-dialog')
   if (!dialog || !genome) return
   wireClosedByFallback(dialog)
@@ -161,7 +161,7 @@ export function openExportDialog({ genome, meshData, detailName, growNow, stage,
       else if (t.id === 'usdz') { blob = await exp.exportUSDZ(d, { detail: detailVal }); ext = 'usdz' }
       else if (t.id === 'ply') { blob = await exp.exportPLY(d, { detail: detailVal }); ext = 'ply' }
       else if (t.id === 'stl') { blob = await exp.exportSTL(d, { detail: detailVal }); ext = 'stl' }
-      else if (t.id === 'lods') { blob = await growing(() => exp.exportLODBundle(genome, common)); ext = 'zip'; stem = `${genome.name.latin}-lods` }
+      else if (t.id === 'lods') { blob = await growing(() => exp.exportLODBundle({ genome, made }, common)); ext = 'zip'; stem = `${genome.name.latin}-lods` }
       else if (t.engine) { blob = await (state.lods ? growing : run => run())(() => exp.exportEngineKit(d, { ...common, engine: t.engine, lods: state.lods })); ext = 'zip'; stem = `${genome.name.latin}-${t.engine}-kit` }
 
       if (blob) {

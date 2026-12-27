@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night garden: alien plants that notice you</title>
+<meta name="description" content="A tiny game in the browser. Walk a night garden where the plants light your path, watch you, strike, hide and call to each other. Pick their glowing heads and watch them grow back.">
+<meta name="theme-color" content="#070b18">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/play.html
+     On a phone walk with the stick and pick with the button. Or tap the ground to walk, tap a flower or a fruit to pick it. W A S D and the space bar work too.
+     Everything the plants do comes from src/play (no three.js, runs on a server too); src/three/play.js draws it. -->
+<style>
+:root { --ink: #eef4ff; --dim: #a9b8d6; --glass: #0c1428d9; --line: #ffffff24; --gold: #ffc96b }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #070b18; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+canvas#stage, #world canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none } [hidden] { display: none !important }
+.top { position: fixed; inset: max(12px, env(safe-area-inset-top)) 12px auto 12px; display: flex; align-items: center; gap: 8px; pointer-events: none } .top > * { pointer-events: auto }
+.pill, button { min-height: 44px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px }
+button { min-width: 44px; cursor: pointer; padding: 0 12px } button:active { transform: scale(0.95) } button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px } button[aria-pressed=true] { background: #f0dca8; color: #1a1630; border-color: transparent }
+svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round } .gap { flex: 1; pointer-events: none }
+#hearts svg { width: 18px; height: 18px; fill: #ff8a7a; stroke: none } #hearts { gap: 4px } #hearts svg.gone { fill: #ffffff2e }
+#book { position: fixed; inset: auto 0 0 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none }
+#slots { display: flex; justify-content: center; width: max-content; gap: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 5px; max-width: 100%; box-sizing: border-box }
+#slots div { flex: 1 1 36px; min-width: 0; max-width: 36px; aspect-ratio: 1; border-radius: 13px; background: #ffffff0d; position: relative; display: grid; place-items: center } #slots canvas { width: 94%; height: 94%; filter: brightness(0) invert(0.55); opacity: 0.5; transition: filter 0.6s, opacity 0.6s }
+#slots div.got { background: #ffffff1c; box-shadow: inset 0 0 0 1.5px var(--tint) } #slots div.got canvas { filter: none; opacity: 1 } #slots b { position: absolute; right: -3px; top: -5px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 11px; line-height: 16px; text-align: center; background: var(--ink); color: #0c1428 }
+#slots div.new { animation: pop 0.6s } @keyframes pop { 40% { transform: scale(1.35) translateY(-6px) } }
+#card { display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line); max-width: 350px; opacity: 0; transform: translateY(14px) scale(0.97); transition: opacity 0.25s, transform 0.25s } #card.on { opacity: 1; transform: none }
+#card canvas { width: 60px; height: 60px; border-radius: 14px; background: radial-gradient(circle, #ffffff22, #ffffff08) } #card strong { display: block; font-size: 17px; line-height: 1.2 } #card em { font-style: normal; font-weight: 700; font-size: 13px } #card span { display: block; font-size: 14px; color: var(--dim); line-height: 1.3 }
+#hint { position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); width: max-content; max-width: min(330px, calc(100vw - 32px)); text-align: center; padding: 9px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); box-sizing: border-box; transition: opacity 0.4s; pointer-events: none }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 24px 24px max(64px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#070b1800 30%, #070b18e8 78%); gap: 6px } #start h1 { font-size: clamp(38px, 12vw, 62px); line-height: 1; margin: 0; letter-spacing: -0.02em; text-wrap: balance } #start p { margin: 4px 0 16px; color: #cbd7ee; max-width: 330px }
+#go { min-height: 54px; border-radius: 27px; padding: 0 30px; font-size: 18px; background: #f7dc9c; color: #1a1630; border: 0 } #go[disabled] { background: #26304c; color: var(--dim) }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle, #0000 45%, #ff5a4a99) } @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+/* Thumbs: a stick on the left (a light push tiptoes), a hand on the right that lights up when something is in reach. */
+.pad { position: fixed; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#stick { left: max(18px, env(safe-area-inset-left)); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #0c142866 42%, #0c1428b0); border: 1.5px solid #ffffff3d; box-sizing: border-box } #stick i { position: absolute; inset: 34px; border-radius: 50%; border: 1px dashed #ffffff2e }
+#stick b { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3d2, var(--gold) 55%, #c98a35); box-shadow: 0 3px 14px #0009 } #stick.on { border-color: #ffc96b99 }
+#grab { right: max(22px, env(safe-area-inset-right)); width: 84px; height: 84px; border-radius: 50%; opacity: 0.55; font-size: 17px; transition: opacity 0.2s, background 0.2s } #grab.ripe { opacity: 1; background: #f7dc9c; color: #1a1630; border-color: transparent; box-shadow: 0 0 26px #ffc96b80 }
+@media (pointer: coarse) { #card { margin-bottom: 136px } } @media (pointer: coarse) and (max-height: 430px) { .pad { bottom: 14px } #card { margin-bottom: 0 } }
+@media (min-width: 700px) { #slots div { flex-basis: 44px; max-width: 44px; width: 44px } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="world"></div><div id="hurt"></div>
+<div class="top" id="top" hidden><div class="pill" id="hearts" role="img" aria-label="Health"></div><div class="gap"></div>
+  <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+  <button id="day" aria-label="Day or night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg></button>
+  <button id="creep" aria-pressed="false">Tiptoe</button></div>
+<div id="hint" role="status" hidden></div>
+<div id="book"><div id="card" role="status"><canvas width="128" height="128"></canvas><div><em></em><strong></strong><span></span></div></div><div id="slots" hidden></div></div>
+<div class="pad" id="stick" role="img" aria-label="Walking stick" hidden><i></i><b></b></div><button class="pad" id="grab" hidden>Pick</button>
+<div id="start"><h1>Night garden</h1><p>The plants here know you have come. Pick one bloom from each kind, and mind the ones that bite.</p><button id="go" disabled>Growing plants…</button></div>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { cameraPosition, color, float, Fn, instanceIndex, mix, pass, positionGeometry, positionLocal, positionWorld, sin, cos, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, vertexColor } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { clock, createField, createPlay, grow, playLayer, RARITY_COLORS, step, stepGlow, TRAITS, world } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), phone = matchMedia('(pointer: coarse)').matches, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, between = (a, b) => a + (b - a) * rnd()
+const renderer = new THREE.WebGPURenderer({ antialias: !phone, powerPreference: 'high-performance' }); await renderer.init()
+let ratio = Math.min(devicePixelRatio, phone ? 1.5 : 2); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('world').append(renderer.domElement); renderer.domElement.id = 'stage'
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.1, 260)
+
+// ---------------------------------------------------------------- the island
+const R = 20, POND = [5.4, -3.2, 2.7], PATH = [[0, 13], [0.4, 9], [-0.4, 5], [-2, 1], [-1.6, -3], [0.6, -7], [0.4, -12]], SIDE = [[-1.6, -3], [2, -6.6], [6, -8.4], [9.5, -8]]
+const toPath = (x, z) => { let d = 1e9; for (const line of [PATH, SIDE]) for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], bx = line[i][0] - ax, bz = line[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)); d = Math.min(d, Math.hypot(x - ax - bx * t, z - az - bz * t)) } return d + Math.sin(x * 1.7 + z) * 0.12 }
+const ground = (x, z) => { const r = Math.hypot(x, z), p = Math.hypot(x - POND[0], z - POND[1]); return (Math.sin(x * 0.35 + 1) * Math.cos(z * 0.31) * 0.35 + Math.sin(x * 0.9 + z * 0.7) * 0.08) * smooth(0.6, 3, toPath(x, z)) * smooth(POND[2], POND[2] + 2, p) - 0.55 * smooth(POND[2] + 0.5, POND[2] - 0.8, p) + 0.5 * smooth(13, 18, r) - 5 * smooth(R - 1.2, R + 3, r) ** 2 }
+const day = { now: 0, to: 0 }, dayNode = uniform(0)
+{
+  const g = new THREE.RingGeometry(0.01, R + 3, 96, 60).rotateX(-Math.PI / 2), P = g.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), moss = new THREE.Color('#1f5a50'), deep = new THREE.Color('#123044'), sand = new THREE.Color('#8f7a8a'), rock = new THREE.Color('#2a2348')
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), n = Math.sin(x * 0.8 + 2) * Math.sin(z * 0.7) + Math.sin(x * 2.1 - z * 1.7) * 0.4, r = Math.hypot(x, z); P.setY(i, ground(x, z)); c.copy(moss).lerp(deep, smooth(-0.6, 0.9, n)).lerp(sand, smooth(1.05, 0.45, toPath(x, z)) * 0.75).lerp(sand, smooth(POND[2] + 0.7, POND[2] + 0.1, Math.hypot(x - POND[0], z - POND[1])) * 0.6).lerp(rock, smooth(R - 1.6, R + 0.6, r)); c.toArray(C, i * 3) }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals()
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), w = positionWorld.xz, grain = sin(w.x.mul(9.1).add(sin(w.y.mul(7.3)))).mul(sin(w.y.mul(8.7).add(sin(w.x.mul(6.1)).mul(1.4)))).mul(0.09).add(1)
+  m.colorNode = vertexColor().mul(grain).mul(mix(vec3(1), vec3(1.5, 1.2, 1.25), dayNode)); m.emissiveNode = color('#5df2d6').mul(stepGlow(positionWorld)).mul(0.55); scene.add(new THREE.Mesh(g, m))
+  // The pond: dark water with rings of light, and the sky's glow at a low angle.
+  const p = new THREE.Mesh(new THREE.CircleGeometry(POND[2] + 0.25, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ transparent: true })), q = positionGeometry.xz.length(), rings = sin(q.mul(9).sub(time.mul(1.3))).mul(0.5).add(0.5).pow(8).mul(smoothstep(POND[2], 0.4, q)), low = float(1).sub(cameraPosition.sub(positionWorld).normalize().y).pow(2.5)
+  p.material.colorNode = vec4(mix(vec3(0.01, 0.045, 0.085), vec3(0.09, 0.38, 0.5), dayNode).add(vec3(0.24, 0.3, 0.55).mul(low).mul(0.7)).add(vec3(0.5, 0.28, 0.5).mul(rings).mul(0.35)), 0.93); p.position.set(POND[0], -0.16, POND[1]); scene.add(p)
+  // Tufts of blades, one draw: they bend in the wind and away from the walker.
+  const blade = new THREE.BufferGeometry(), v = [], uvs = [], idx = []; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, l = 0.7 + (i * 37 % 10) / 18, dx = Math.cos(a), dz = Math.sin(a), k = v.length / 3; v.push(-dz * 0.05, 0, dx * 0.05, dz * 0.05, 0, -dx * 0.05, dx * 0.16 * l + -dz * 0.03, 0.55 * l, dz * 0.16 * l + dx * 0.03, dx * 0.42 * l, 0.95 * l, dz * 0.42 * l); uvs.push(0, 0, 1, 0, 0.5, 0.6, 0.5, 1); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3) }
+  blade.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); blade.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); blade.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); blade.setIndex(idx)
+  const N = phone ? 700 : 1100, tufts = new THREE.InstancedMesh(blade, new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.9 }), N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), tint = new THREE.Color()
+  for (let i = 0, t = 0; i < N && t < 9000; t++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (R - 1.5), x = Math.cos(a) * r, z = Math.sin(a) * r; if (toPath(x, z) < 0.85 || Math.hypot(x - POND[0], z - POND[1]) < POND[2] + 0.35 || Math.sin(x * 0.8) * Math.sin(z * 0.9 + 1) < rnd() * 1.1 - 0.75) continue; const k = between(0.25, 0.62); tufts.setMatrixAt(i, M.compose(new THREE.Vector3(x, ground(x, z) - 0.02, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.283), new THREE.Vector3(k, k * between(0.8, 1.4), k))); tufts.setColorAt(i++, tint.set(['#2f8a78', '#2a6f86', '#5a4a92', '#3c9a70'][Math.floor(rnd() * 4)])) }
+  tufts.material.colorNode = mix(vec3(0.25), vec3(1.25), uv().y); tufts.material.positionNode = positionLocal.add(vec3(sin(time.mul(1.6).add(instanceIndex.toFloat())).mul(0.06), 0, cos(time.mul(1.3).add(instanceIndex.toFloat().mul(1.7))).mul(0.06)).mul(uv().y)); tufts.material.emissiveNode = color('#5df2d6').mul(stepGlow(positionWorld)).mul(uv().y).mul(0.5); scene.add(tufts)
+}
+
+// ---------------------------------------------------------------- the sky
+const HORIZON = [new THREE.Color('#2b2a63'), new THREE.Color('#f3b9a2')], horizon = uniform(HORIZON[0].clone())
+{
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 20), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, depthWrite: false })), d = positionGeometry.normalize(), h = d.y
+  const night = mix(horizon, vec3(0.006, 0.012, 0.045), smoothstep(-0.05, 0.62, h)), noon = mix(horizon, vec3(0.13, 0.36, 0.56), smoothstep(-0.05, 0.6, h)), veil = sin(d.x.mul(5).add(sin(d.z.mul(4)))).mul(sin(d.y.mul(9).add(d.x.mul(3)))).mul(0.5).add(0.5).pow(3).mul(smoothstep(0, 0.3, h))
+  const cell = d.mul(70), f = cell.fract().sub(0.5), id = cell.floor(), hash = sin(id.dot(vec3(12.99, 78.23, 37.72))).mul(43758.55).fract(), star = smoothstep(0.17, 0.02, f.length()).mul(smoothstep(0.965, 0.985, hash)).mul(sin(time.mul(1.4).add(hash.mul(900))).mul(0.3).add(0.8))
+  dome.material.colorNode = vec4(mix(night.add(vec3(0.3, 0.1, 0.42).mul(veil).mul(0.35)).add(star.mul(vec3(1.3, 1.35, 1.6))), noon, dayNode), 1); dome.renderOrder = -2; scene.add(dome)
+  const planet = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(17, 40, 28), new THREE.MeshBasicNodeMaterial({ fog: false })), n = positionGeometry.div(17), lit = smoothstep(-0.25, 0.9, n.dot(vec3(-0.65, 0.5, 0.58).normalize())), bands = sin(n.y.mul(16).add(sin(n.x.mul(5)).mul(0.7))).mul(0.5).add(0.5)
+  ball.material.colorNode = vec4(mix(horizon.mul(0.35), mix(vec3(0.95, 0.42, 0.42), vec3(1, 0.74, 0.5), bands), lit.mul(mix(float(0.95), float(0.55), dayNode))).add(horizon.mul(dayNode).mul(0.45)), 1)
+  const ring = new THREE.Mesh(new THREE.RingGeometry(22, 33, 72), new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false })), rr = positionGeometry.xy.length(); ring.material.colorNode = vec4(vec3(1, 0.78, 0.66), sin(rr.mul(3.1)).mul(0.3).add(0.6).mul(smoothstep(22, 23, rr)).mul(smoothstep(33, 31, rr)).mul(mix(float(0.55), float(0.3), dayNode))); ring.rotation.set(1.25, 0.25, 0)
+  planet.add(ball, ring); planet.position.set(-30, 30, -150); planet.rotation.z = 0.35; scene.add(planet)
+}
+scene.fog = new THREE.Fog(HORIZON[0], 16, 58)
+const moon = new THREE.DirectionalLight('#a9bcff', 1.1), fill = new THREE.HemisphereLight('#6f7fe0', '#1d3a44', 0.9); moon.position.set(-8, 14, 7); scene.add(moon, moon.target, fill)
+
+// ---------------------------------------------------------------- the explorer: a small suit, a lit visor, a jar for what is found
+const walker = { x: 0, z: 10.5, y: 0, yaw: Math.PI, vx: 0, vz: 0, goal: null, want: null, hearts: 4, safe: 0, walked: 0, stride: 0, gait: 0 }, hero = new THREE.Group(), jar = new THREE.Object3D(), parts = {}
+{
+  const suit = new THREE.MeshStandardNodeMaterial({ color: '#fff6ea', roughness: 0.55, emissive: '#7a6660', emissiveIntensity: 0.5 }), trim = new THREE.MeshStandardNodeMaterial({ color: '#ff8f5c', roughness: 0.5 }), dark = new THREE.MeshStandardNodeMaterial({ color: '#10162c', roughness: 0.18 }), lampM = new THREE.MeshStandardNodeMaterial({ color: '#ffe3a8', emissive: '#ffc566', emissiveIntensity: 3 }), eyeM = new THREE.MeshBasicNodeMaterial({ color: '#9ff5ff' })
+  const add = (g, m, x, y, z, up = hero) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); up.add(o); return o }, body = parts.body = new THREE.Group(); hero.add(body)
+  add(new THREE.CapsuleGeometry(0.155, 0.13, 6, 16), suit, 0, 0.35, 0, body); add(new THREE.TorusGeometry(0.15, 0.028, 8, 20).rotateX(Math.PI / 2), trim, 0, 0.46, 0, body)
+  const head = parts.head = new THREE.Group(); head.position.y = 0.63; body.add(head); add(new THREE.SphereGeometry(0.205, 24, 18), suit, 0, 0, 0, head); const visor = add(new THREE.SphereGeometry(0.19, 24, 16), dark, 0, 0.005, 0.045, head); visor.scale.set(0.9, 0.72, 0.95); for (const k of [-1, 1]) { const e = add(new THREE.CapsuleGeometry(0.016, 0.032, 4, 8), eyeM, 0.06 * k, 0.01, 0.222, head); (parts.eyes ??= []).push(e) }
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), trim, 0.09, 0.24, -0.03, head).rotation.z = -0.25; add(new THREE.SphereGeometry(0.032, 10, 8), lampM, 0.108, 0.31, -0.03, head)
+  for (const k of [-1, 1]) { const leg = new THREE.Group(); leg.position.set(0.075 * k, 0.24, 0); body.add(leg); add(new THREE.CapsuleGeometry(0.052, 0.1, 4, 10), suit, 0, -0.08, 0, leg); add(new THREE.SphereGeometry(0.066, 12, 8), trim, 0, -0.18, 0.018, leg).scale.set(0.95, 0.65, 1.25); (parts.legs ??= []).push(leg); const arm = new THREE.Group(); arm.position.set(0.165 * k, 0.44, 0); body.add(arm); add(new THREE.CapsuleGeometry(0.04, 0.12, 4, 8), suit, 0.02 * k, -0.07, 0, arm); add(new THREE.SphereGeometry(0.047, 10, 8), trim, 0.03 * k, -0.16, 0, arm); (parts.arms ??= []).push(arm) }
+  parts.arms[1].rotation.x = -1.35; const lamp = parts.lamp = new THREE.Group(); lamp.position.set(0.21, 0.36, 0.26); body.add(lamp); add(new THREE.OctahedronGeometry(0.075, 1), lampM, 0, -0.06, 0, lamp); add(new THREE.TorusGeometry(0.075, 0.011, 6, 16), trim, 0, 0.01, 0, lamp)
+  const pack = new THREE.Group(); pack.position.set(0, 0.42, -0.2); body.add(pack); const glass = new THREE.MeshPhysicalNodeMaterial({ color: '#bfeaff', transparent: true, opacity: 0.5, roughness: 0.05 }), glowM = parts.jam = new THREE.MeshBasicNodeMaterial({ color: '#8affd8' }); add(new THREE.CapsuleGeometry(0.1, 0.12, 6, 14), glass, 0, 0, 0, pack); parts.jamMesh = add(new THREE.CapsuleGeometry(0.075, 0.1, 5, 12), glowM, 0, -0.01, 0, pack); parts.jamMesh.scale.setScalar(0.01); add(new THREE.CylinderGeometry(0.105, 0.105, 0.04, 14), trim, 0, 0.17, 0, pack); jar.position.set(0, 0.05, 0); pack.add(jar)
+  hero.scale.setScalar(1.25); scene.add(hero)
+}
+const lantern = new THREE.PointLight('#ffc27a', 9, 9, 1.6); scene.add(lantern)
+const soft = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })); { const k = uv().sub(0.5).length().mul(2); soft.material.colorNode = vec4(vec3(0.01, 0.01, 0.04), smoothstep(0.55, 0.05, k).mul(0.6)); scene.add(soft) }
+const mark = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.26, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: '#ffd992', transparent: true, depthWrite: false })); mark.visible = false; scene.add(mark)
+// Fireflies: placed once, they wander in the vertex shader.
+{ const n = 90, g = new THREE.IcosahedronGeometry(0.022, 0), m = new THREE.MeshBasicNodeMaterial({ fog: false }), f = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), k = instanceIndex.toFloat(); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 17, x = Math.cos(a) * r, z = Math.sin(a) * r; f.setMatrixAt(i, M.makeTranslation(x, ground(x, z) + between(0.5, 2.8), z)) } m.positionNode = positionLocal.add(vec3(sin(time.mul(0.35).add(k)), sin(time.mul(0.6).add(k.mul(2.1))).mul(0.5), cos(time.mul(0.3).add(k.mul(1.3))))); m.colorNode = vec4(mix(vec3(1.6, 1.1, 0.4), vec3(0.4, 1.4, 1.2), k.mul(0.37).fract()).mul(sin(time.mul(1.1).add(k.mul(5))).mul(0.5).add(0.6)).mul(float(1).sub(dayNode.mul(0.75))), 1); f.frustumCulled = false; scene.add(f) }
+
+// ---------------------------------------------------------------- the plants
+const play = createPlay({ seed: 'night garden', capacity: 256 }), layer = playLayer(play, { ground, bag: () => jar.getWorldPosition(new THREE.Vector3()) }); scene.add(layer.group)
+// near: how the species stands on the island. say: one line for the card. note: its voice.
+const CAST = [
+  { id: 'foxfirecap', seed: 6, size: 0.62, say: 'Lights your way, then fades behind you.', note: 0, traits: { light: { reach: 3.6, glow: 0.85, fade: 2 }, alarm: { reach: 0, spread: 3.2, speed: 9, hops: 16, rest: 1 }, lure: null, spit: null }, most: 4, spots: () => { const o = []; for (const line of [PATH, SIDE]) for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], l = Math.hypot(bx - ax, bz - az); for (let t = 0.6; t < l; t += 1.75) for (const k of [-1, 1]) { const u = t / l, j = k * between(1.05, 1.5), x = ax + (bx - ax) * u - (bz - az) / l * j, z = az + (bz - az) * u + (bx - ax) / l * j; if (z < 10.4 && toPath(x, z) > 0.8 && Math.hypot(x - POND[0], z - POND[1]) > POND[2] + 0.4 && rnd() < 0.8) o.push([x, z, between(0.7, 1.2)]) } } return o } },
+  { id: 'emberpod', seed: 4, size: 1.5, say: 'Heavy with fruit. It is back in a minute.', note: 2, traits: { light: { reach: 4, glow: 0.9 }, alarm: null }, most: 10, spots: () => [[-2.9, 6.6, 1.05], [3.6, -11.4, 1.1], [-2.7, -11.8, 1], [-8.6, 0.6, 0.95]] },
+  { id: 'eyebloom', seed: 4, size: 1.35, say: 'Turns to watch wherever you go.', note: 4, traits: { follow: { reach: 7, lean: 0.24, turn: 1.1 }, light: null, alarm: null }, most: 4, spots: () => [[3.2, 6.2, 1.1], [4.5, 4.6, 0.85], [4.2, 7.6, 0.8], [6, 6.3, 1.2], [2.6, 2.6, 0.9]] },
+  { id: 'lurewort', seed: 3, size: 1.25, say: 'Dangles a sweet light to bring you closer.', note: 5, traits: { lure: { reach: 6 }, light: null, snap: null }, most: 8, spots: () => [[-5.4, 3.6, 1.1], [-7, 5.4, 0.85], [-4.8, 8.6, 0.8]] },
+  { id: 'anemone', seed: 8, size: 1.1, say: 'Shy. Tiptoe, or it folds into the ground.', note: 7, traits: { hide: { reach: 3, rest: 1.6 }, light: null, alarm: null, spit: null }, most: 3, spots: () => [[8.2, 1.8, 1], [9.6, 2.9, 0.8], [7.3, 3.6, 0.7], [10, 0.7, 0.9], [-10, 6.4, 0.9]] },
+  { id: 'crownlotus', seed: 7, size: 1.5, say: 'Gives strength at night, sleeps by day.', note: 9, traits: { heal: { reach: 2.4, store: 3, refill: 30 }, sleep: { when: 'day' }, light: { reach: 6, glow: 0.7 }, alarm: null }, most: 3, spots: () => [[POND[0] - 1.7, POND[1] + 1.5, 0.9], [POND[0] + 0.7, POND[1] - 0.4, 1.15], [POND[0] + 1.6, POND[1] + 1.6, 0.75]] },
+  { id: 'jellybell', seed: 5, size: 1.6, say: 'One calls out, and the whole grove answers.', note: 12, traits: { alarm: { reach: 2.1, spread: 3.4, speed: 5, hops: 12, rest: 7 }, light: null }, most: 3, spots: () => { const o = []; for (let i = 0; i < 60 && o.length < 15; i++) { const x = between(-12, -3.6), z = between(-9.5, -2.2); if (toPath(x, z) > 1.5 && o.every(q => Math.hypot(q[0] - x, q[1] - z) > 1.7)) o.push([x, z, between(0.75, 1.25)]) } return o } },
+  { id: 'lunger', seed: 2, size: 1.75, say: 'Draws back, then strikes. Dodge when it rears.', note: 3, traits: { snap: { reach: 2, ready: 0.65, hold: 1.1, rest: 2.6, damage: 1 }, follow: { reach: 6, lean: 0.12, turn: 0.7 }, light: null, grab: null, spit: null }, most: 6, spots: () => [[2.6, -9.4, 1], [-1.4, -9.2, 0.95], [-1.1, -13.8, 1.1]] },
+  { id: 'sporecannon', seed: 5, size: 1.15, say: 'Swells up, then fires. Keep moving.', note: 10, traits: { spit: { reach: 6.5, ready: 0.8, rest: 4.2, shots: 4, speed: 5 }, light: null, follow: null }, most: 6, spots: () => [[10.6, -9.6, 1], [11.6, -6.8, 0.8], [8, -10.8, 0.85]] },
+]
+const breathe = () => new Promise(r => setTimeout(r)), M4 = new THREE.Matrix4(), YAW = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
+function plant(d, height, spots, floor = -9) { const k = height / d.height; const f = createField(d, spots.map(([x, z, q = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, Math.max(floor, ground(x, z)), z), YAW.setFromAxisAngle(UP, rnd() * 6.283), new THREE.Vector3(k * q, k * q, k * q)))); f.castShadow = f.receiveShadow = false; scene.add(f); return f }
+const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w > h ? 40 : 50; camera.updateProjectionMatrix() }; size(); addEventListener('resize', size)
+
+let triangles = 0
+for (const [i, c] of CAST.entries()) {
+  const d = grow({ family: c.id, seed: c.seed }, { detail: c.id === 'foxfirecap' ? 0.12 : 0.25, triangles: c.id === 'jellybell' ? 2600 : 4200 }), spots = c.spots(), f = plant(d, c.size, spots, c.id === 'crownlotus' ? -0.24 : -9)
+  c.plants = layer.adopt(f, { traits: c.traits, most: c.most, data: c }); c.got = 0; triangles += d.triangles * spots.length; c.name = d.genome.name.common; $('go').textContent = `Growing plants… ${i + 1} of ${CAST.length + 1}`; await breathe()
+}
+{ // Tall coral trees round the rim: they answer the alarm, nothing else.
+  const d = grow({ family: 'netwood', seed: 8 }, { detail: 0.1, triangles: 3200 }), spots = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 6.283 + 0.55 + between(-0.12, 0.12), r = between(16.2, 17.8); return [Math.cos(a) * r, Math.sin(a) * r, between(0.75, 1.25)] }).filter(([x, z]) => !(z > 11 && Math.abs(x) < 8)); layer.adopt(plant(d, 6.5, spots), { most: 0, traits: { light: { reach: 7, glow: 0.8 }, alarm: { reach: 0, spread: 7, hops: 12, rest: 1 }, lure: null, spit: null, follow: null, snap: null, grab: null, hide: null, heal: null } }); triangles += d.triangles * spots.length
+}
+
+// A picture of each kind's best organ for the tray, drawn once.
+async function portraits() {
+  const T = new THREE.RenderTarget(128, 128), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); T.texture.colorSpace = THREE.SRGBColorSpace; sc.add(new THREE.HemisphereLight('#fff', '#8893c0', 2.6)); const l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(-2, 3, 4); sc.add(l); cam.position.set(1.2, 1.5, 3.7); cam.lookAt(0, 0, 0)
+  for (const c of CAST) {
+    const o = layer.pieceOf(c.plants[0].kind, c.plants[0].kind.organs[0], 0.95); sc.add(o); renderer.setRenderTarget(T); renderer.setClearColor(0, 0); renderer.render(sc, cam); renderer.setRenderTarget(null); const px = await renderer.readRenderTargetPixelsAsync(T, 0, 0, 128, 128); sc.remove(o)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), im = x.createImageData(128, 128), flip = !renderer.backend.isWebGPUBackend, row = px.length / 128; for (let y = 0; y < 128; y++) for (let k = 0; k < 512; k++) { let v = px[(flip ? 119 - y : y) * row + k]; if (k % 4 < 3) v = Math.min(255, 255 * (v / 255) ** 0.8); im.data[y * 512 + k] = v } x.putImageData(im, 0, 0); c.picture = cv
+    const slot = document.createElement('div'); slot.append(cv); slot.title = c.name; $('slots').append(slot); c.slot = slot
+  }
+  T.dispose()
+}
+try { await portraits() } catch (e) { console.error(e) }
+
+// ---------------------------------------------------------------- sound: soft plucks on one scale, so everything that happens sounds well together
+let audio = null, quiet = false; const SCALE = [0, 2, 4, 7, 9]
+function tone(n, { wait = 0, long = 0.7, loud = 0.12, type = 'sine', drop = 0 } = {}) {
+  if (!audio || quiet) return; const t = audio.currentTime + wait, o = audio.createOscillator(), g = audio.createGain(), f = 196 * 2 ** ((Math.floor(n / 5) * 12 + SCALE[((n % 5) + 5) % 5]) / 12); o.type = type; o.frequency.setValueAtTime(f, t); if (drop) o.frequency.exponentialRampToValueAtTime(f * drop, t + long); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0004, t + long); o.connect(g).connect(audio.out); o.start(t); o.stop(t + long + 0.05)
+}
+function wakeSound() { if (audio) return; try { audio = new AudioContext(); audio.out = audio.createGain(); const d = audio.createDelay(1), f = audio.createGain(); d.delayTime.value = 0.31; f.gain.value = 0.34; audio.out.connect(audio.destination); audio.out.connect(d); d.connect(f).connect(d); f.connect(audio.destination) } catch { audio = null } }
+
+// ---------------------------------------------------------------- what happens
+let hintUntil = 0, cardTimer = 0, told = new Set(), clockNow = 0, won = false, shaken = 0
+const hint = (text, once = null, seconds = 5) => { if (once && told.has(once)) return; if (once) told.add(once); $('hint').textContent = text; $('hint').hidden = false; $('hint').style.opacity = 1; hintUntil = clockNow + seconds }
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 8a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 3.500-3 7-10 13z"/></svg>'; $('hearts').innerHTML = HEART.repeat(4)
+const hearts = () => { [...$('hearts').children].forEach((h, i) => h.classList.toggle('gone', i >= walker.hearts)); $('hearts').setAttribute('aria-label', `${walker.hearts} of 4 hearts`) }
+function hurt(from, line) {
+  if (clockNow < walker.safe) return; walker.safe = clockNow + 1.4; walker.hearts--; hearts(); shaken = 1; $('hurt').animate([{ opacity: 1 }, { opacity: 0 }], 600); tone(-4, { type: 'triangle', drop: 0.5, long: 0.5, loud: 0.25 }); navigator.vibrate?.(60)
+  const dx = walker.x - from.x, dz = walker.z - from.z, l = Math.hypot(dx, dz) || 1; walker.vx = dx / l * 7; walker.vz = dz / l * 7; walker.goal = walker.want = null
+  if (walker.hearts <= 0) { walker.hearts = 4; Object.assign(walker, { x: 0, z: 10.5, vx: 0, vz: 0, yaw: Math.PI, safe: clockNow + 3 }); setTimeout(hearts, 600); hint('You dozed off and woke at the gate. Your jar is safe.', null, 5) } else if (line) hint(line, line)
+}
+let jam = new THREE.Color('#8affd8')
+play.on('picked', e => {
+  const c = e.plant.data; tone(c.note, { loud: 0.18 }); tone(c.note + 2, { wait: 0.07 }); for (let i = 0; i < e.tier; i++) tone(c.note + 4 + i * 2, { wait: 0.16 + i * 0.09 }); jam.lerp(e.plant.kind.vein, 0.35)
+})
+layer.onBag = e => {
+  const c = e.plant.data, first = !c.got; c.got += e.count; c.best = Math.max(c.best ?? 0, e.tier); tone(c.note + 5, { loud: 0.1, long: 1 }); if (c.slot) { c.slot.classList.add('got'); c.slot.style.setProperty('--tint', RARITY_COLORS[c.best]); c.slot.classList.remove('new'); void c.slot.offsetWidth; c.slot.classList.add('new'); c.slot.querySelector('b')?.remove(); c.slot.insertAdjacentHTML('beforeend', `<b>${c.got}</b>`) }
+  const total = CAST.reduce((n, k) => n + k.got, 0); parts.jamMesh.scale.setScalar(Math.min(1, 0.35 + total / 24)); parts.jam.color.copy(jam).multiplyScalar(1.4)
+  const card = $('card'), pic = card.querySelector('canvas'), x = pic.getContext('2d'); x.clearRect(0, 0, 128, 128); if (c.picture) x.drawImage(c.picture, 0, 0); card.querySelector('strong').textContent = e.name; const em = card.querySelector('em'); em.textContent = `${first ? 'New · ' : ''}${e.rarity[0].toUpperCase()}${e.rarity.slice(1)}${e.count > 1 ? ` · ${e.count}` : ''}`; em.style.color = RARITY_COLORS[e.tier]; card.querySelector('span').textContent = c.say; card.classList.add('on'); clearTimeout(cardTimer); cardTimer = setTimeout(() => card.classList.remove('on'), first ? 4200 : 2200)
+  if (!won && CAST.every(k => k.got)) { won = true; setTimeout(() => { hint('All nine found. The garden knows you now.', null, 9); for (let i = 0; i < 12; i++) tone(i, { wait: i * 0.09, loud: 0.12, long: 1.4 }); play.alarm(nearest(), 'you', 'joy'); for (const p of play.plants) layer.burst([p.x, p.y + p.kind.height * p.scale, p.z], RARITY_COLORS[4], 1, { speed: 1, life: 2.4, fall: -0.4, size: 0.06 }) }, 900) } else if (first && !won) { const left = CAST.filter(k => !k.got).length; if (left < 8) hint(`${left} ${left === 1 ? 'kind' : 'kinds'} left to find.`, null, 3) }
+}
+play.on('snap', e => { tone(-2, { type: 'triangle', drop: 0.6, long: 0.25, loud: 0.2 }); if (e.hit) hurt(e.plant, 'It rears up before it strikes. Step back then.') })
+play.on('hit', e => hurt(e.plant, 'Spores fly where you stand. Keep moving.'))
+play.on('ready', e => { tone(-5, { type: 'triangle', drop: 1.6, long: e.seconds, loud: 0.12 }) }); play.on('spit', () => { for (let i = 0; i < 3; i++) tone(8 - i, { wait: i * 0.05, long: 0.2 }) })
+play.on('alarm', e => { if (e.plant.data?.id === 'jellybell' || e.hops === 0) tone(8 + e.hops, { loud: 0.09, long: 1.1 }) }); play.on('light', e => tone(e.plant.id % 5, { loud: 0.025, long: 0.9 }))
+play.on('heal', () => { if (walker.hearts < 4) { walker.hearts++; hearts(); tone(6); tone(8, { wait: 0.1 }) } }); play.on('hide', e => { tone(6, { drop: 0.5, long: 0.3, loud: 0.07 }); if (e.by && e.plant.d < 4) hint('It is shy. Turn on Tiptoe and come slowly.', 'hide') }); play.on('lure', () => { tone(9, { loud: 0.05, long: 1.6 }); tone(11, { wait: 0.3, loud: 0.05, long: 1.6 }) }); play.on('regrown', e => { if (Math.hypot(e.at[0] - walker.x, e.at[2] - walker.z) < 9) tone((e.plant.data?.note ?? 0) + 5, { loud: 0.05 }) })
+const nearest = () => play.plants.reduce((a, b) => Math.hypot(a.x - walker.x, a.z - walker.z) < Math.hypot(b.x - walker.x, b.z - walker.z) ? a : b)
+
+// ---------------------------------------------------------------- hands
+const caster = new THREE.Raycaster(), ndc = new THREE.Vector2(), flat = new THREE.Plane(UP, 0), hit = new THREE.Vector3(), keys = new Set(); let started = false, finger = null, creep = false
+const point = e => { const b = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); caster.setFromCamera(ndc, camera) }
+function go(x, z, want = null) { const r = Math.hypot(x, z), k = Math.min(1, (R - 2.2) / r); walker.goal = [x * k, z * k]; walker.want = want; if (!want) { mark.position.set(x * k, ground(x * k, z * k) + 0.05, z * k); mark.userData.t = 0; mark.visible = true } }
+function tap() {
+  const a = layer.aim(caster); if (a?.organ && a.d < 26) { const at = play.place(a.plant, a.organ.centre), dx = at[0] - walker.x, dz = at[2] - walker.z, l = Math.hypot(dx, dz); if (l < 1.7) { take(a); return } const k = Math.max(0, l - 1.15) / l; go(walker.x + dx * k, walker.z + dz * k, a); return }
+  if (caster.ray.intersectPlane(flat, hit)) go(hit.x, hit.z)
+}
+function take({ plant, organ }) { walker.yaw = Math.atan2(plant.x - walker.x, plant.z - walker.z); walker.want = walker.goal = null; parts.reach = 1; const e = play.pick(plant, organ, 'you'); if (!e) hint(play.pose[plant.id * 12 + 2] > 0.6 ? 'It is hiding. Step away and wait.' : 'Not ripe yet.', null, 2.5) }
+const el = renderer.domElement
+el.addEventListener('pointerdown', e => { if (!started) return; wakeSound(); finger = e.pointerId; el.setPointerCapture(e.pointerId); point(e); tap(); el.dataset.held = '' }); el.addEventListener('pointermove', e => { if (e.pointerId !== finger || walker.want) return; point(e); if (caster.ray.intersectPlane(flat, hit)) { go(hit.x, hit.z); mark.userData.t = 0.4 } }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { finger = null })
+addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = e.key.toLowerCase(); keys.add(k); if (k === ' ' && started) { e.preventDefault(); const a = play.pickable(walker.x, walker.y + 0.6, walker.z, 1.7); if (a) take(a) } }); addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear())
+// The stick: how far the thumb leans sets the pace, and it never stops the other hand from tapping a flower.
+const stick = $('stick'), knob = stick.lastElementChild, lean = { x: 0, z: 0, push: 0, id: null }
+const steer = e => { const b = stick.getBoundingClientRect(), r = b.width / 2 - 12; let x = (e.clientX - b.left - b.width / 2) / r, z = (e.clientY - b.top - b.height / 2) / r; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l } lean.push = Math.min(1, l) < 0.14 ? 0 : Math.min(1, l); lean.x = x; lean.z = z; knob.style.transform = `translate(${x * r}px, ${z * r}px)` }
+const letGo = () => { lean.push = 0; lean.id = null; knob.style.transform = ''; stick.classList.remove('on') }
+stick.addEventListener('pointerdown', e => { if (lean.id !== null) return; e.preventDefault(); wakeSound(); lean.id = e.pointerId; stick.setPointerCapture(e.pointerId); stick.classList.add('on'); steer(e) }); stick.addEventListener('pointermove', e => { if (e.pointerId === lean.id) steer(e) })
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(k, e => { if (e.pointerId === lean.id) letGo() }); addEventListener('blur', letGo); stick.addEventListener('contextmenu', e => e.preventDefault())
+const inReach = () => play.pickable(walker.x, walker.y + 0.6, walker.z, 1.7)
+$('grab').onclick = () => { const a = inReach(); if (a) take(a); else hint('Nothing ripe in reach. Walk up to a flower or a fruit.', null, 2.5) }; let looked = 0
+$('creep').onclick = () => { creep = !creep; $('creep').setAttribute('aria-pressed', creep) }; $('day').onclick = () => { day.to = day.to ? 0 : 1; $('day').setAttribute('aria-pressed', !!day.to); hint(day.to ? 'Morning. The lotuses close and the lights go down.' : 'Night again. The garden lights up.', null, 3.5) }
+$('sound').onclick = () => { quiet = !quiet; $('waves').style.display = quiet ? 'none' : ''; $('sound').setAttribute('aria-pressed', quiet) }
+$('go').onclick = () => { started = true; wakeSound(); for (const n of [0, 2, 4]) tone(n, { wait: n * 0.06 }); $('start').hidden = true; $('top').hidden = $('slots').hidden = false; $('stick').hidden = $('grab').hidden = !phone; hint(phone ? 'Walk with the stick: push gently to tiptoe. Pick what glows.' : 'Click the ground to walk, or use W A S D. Click a flower or a fruit to pick it.', null, 7) }
+
+// ---------------------------------------------------------------- one frame
+const eye = new THREE.Vector3(), aimAt = new THREE.Vector3(), held = (...k) => k.some(x => keys.has(x)), players = [{ id: 'you', x: 0, y: 0, z: 0, noise: 1 }], fogs = [new THREE.Color('#1d2052'), new THREE.Color('#d9b7b4')]
+const view = () => { const tall = innerHeight > innerWidth, d = started ? (tall ? 7.6 : 7.2) : 9.5; return [d, started ? (tall ? 4.4 : 3.7) : 3.6] }
+let camX = 0, camZ = 0
+function frame(dt) {
+  clockNow += dt; const w = walker; let ix = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), iz = (held('s', 'arrowdown') ? 1 : 0) - (held('w', 'arrowup') ? 1 : 0)
+  if (!ix && !iz && lean.push) { ix = lean.x; iz = lean.z } const hush = creep || (lean.push > 0 && lean.push < 0.5)
+  if (ix || iz) w.goal = w.want = null; else if (w.goal) { const dx = w.goal[0] - w.x, dz = w.goal[1] - w.z, d = Math.hypot(dx, dz); if (w.want) { const at = play.place(w.want.plant, w.want.organ.centre); if (Math.hypot(at[0] - w.x, at[2] - w.z) < 1.45) { take(w.want) } } if (w.goal && d < 0.12) { w.goal = null; if (w.want) take(w.want) } else if (w.goal) { ix = dx / d; iz = dz / d } }
+  if (!started) ix = iz = 0
+  const l = Math.hypot(ix, iz), top = creep ? 1.25 : lean.push ? (hush ? 1.25 : 1.25 + (lean.push - 0.5) * 4.1) : 3.3, ease = 1 - Math.exp(-dt * 9), ox = w.x, oz = w.z; w.vx += ((l ? ix / l * top : 0) - w.vx) * ease; w.vz += ((l ? iz / l * top : 0) - w.vz) * ease; w.x += w.vx * dt; w.z += w.vz * dt
+  // Stems are solid, and the island has an edge.
+  play.around(w.x, w.z, 1.4, (p, d) => { const r = p.kind.genome.family === 'foxfirecap' ? 0.2 : 0.42 * Math.min(1, p.scale + 0.3); if (d < r && d > 0.001 && play.standing(p) > 0.5) { w.x += (w.x - p.x) / d * (r - d); w.z += (w.z - p.z) / d * (r - d) } }); const rim = Math.hypot(w.x, w.z); if (rim > R - 2) { w.x *= (R - 2) / rim; w.z *= (R - 2) / rim }
+  const wet = Math.hypot(w.x - POND[0], w.z - POND[1]) < POND[2] - 0.3, moved = Math.hypot(w.x - ox, w.z - oz), pace = moved / Math.max(dt, 1e-3); if (w.goal && l && pace < 0.25) { w.stuck = (w.stuck ?? 0) + dt; if (w.stuck > 0.6) { w.goal = null; if (w.want) take(w.want); w.stuck = 0 } } else w.stuck = 0
+  if (l && moved > 1e-4) { let a = Math.atan2(w.vx, w.vz) - w.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); w.yaw += a * (1 - Math.exp(-dt * 11)) } w.walked += moved; if (w.walked > 0.55) { w.walked = 0; step(w.x, w.z, hush ? 0.35 : 0.9) }
+  w.gait += (clamp(pace / 3) - w.gait) * (1 - Math.exp(-dt * 10)); w.stride += moved * 5.2; const sw = Math.sin(w.stride) * w.gait; w.y = ground(w.x, w.z)
+  parts.legs[0].rotation.x = sw * 0.95; parts.legs[1].rotation.x = -sw * 0.95; parts.arms[0].rotation.x = -sw * 0.8; parts.reach = Math.max(0, (parts.reach ?? 0) - dt * 2.2); parts.arms[0].rotation.x -= parts.reach * 1.9; parts.body.position.y = Math.abs(Math.cos(w.stride)) * 0.05 * w.gait + (wet ? -0.06 : 0) + Math.sin(clockNow * 2) * 0.006; parts.body.rotation.x = 0.1 * w.gait + (hush && l || creep ? 0.16 : 0); parts.lamp.rotation.z = Math.sin(clockNow * 2.3) * 0.12 + sw * 0.2; parts.head.rotation.y = Math.sin(clockNow * 0.7) * 0.22 * (1 - w.gait); const blink = clockNow % 3.7 < 0.12 ? 0.12 : 1; for (const e of parts.eyes) e.scale.y = blink
+  hero.position.set(w.x, w.y, w.z); hero.rotation.y = w.yaw; hero.visible = !(clockNow < w.safe && Math.floor(clockNow * 7) % 2); soft.position.set(w.x, w.y + 0.03, w.z); hero.updateMatrixWorld(true)
+  if (phone && started && clockNow > looked) { looked = clockNow + 0.15; $('grab').classList.toggle('ripe', !!inReach()) }
+  // The plants: one step of the game, one of the picture.
+  const you = players[0]; you.x = w.x; you.y = w.y; you.z = w.z; you.noise = hush && (l || creep) ? 0.1 : l ? 1 : 0.55; day.now += (day.to - day.now) * (1 - Math.exp(-dt * 1.6)); play.update(dt, started ? players : [], { day: day.to }); layer.update(dt)
+  const k = day.now; dayNode.value = k; horizon.value.copy(HORIZON[0]).lerp(HORIZON[1], k); scene.fog.color.copy(fogs[0]).lerp(fogs[1], k); moon.color.set('#a9bcff').lerp(aimColor.set('#ffe2b8'), k); moon.intensity = 1.1 + 2 * k; fill.intensity = 0.9 + 1.1 * k; fill.color.set('#6f7fe0').lerp(aimColor.set('#ffd9d0'), k); lantern.intensity = 9 - 7 * k; world.glow.value = 1.1 - 0.75 * k
+  lantern.position.set(w.x + Math.sin(w.yaw) * 0.45 + Math.cos(w.yaw) * 0.25, w.y + 0.75, w.z + Math.cos(w.yaw) * 0.45 - Math.sin(w.yaw) * 0.25)
+  if (mark.visible) { const t = mark.userData.t += dt; mark.scale.setScalar(1 + 0.25 * Math.sin(t * 6) * Math.exp(-t)); mark.material.opacity = clamp(1.6 - t) * 0.9; mark.visible = t < 1.6 && !!w.goal }
+  const [back, up] = view(), f = 1 - Math.exp(-dt * 3.2); camX += (w.x * 0.92 - camX) * f; camZ += (w.z - camZ) * f; shaken = Math.max(0, shaken - dt * 2.4); const j = shaken * 0.12 * Math.sin(clockNow * 50); eye.set(camX + j + (started ? 0 : 1.2), ground(w.x, w.z) + up, camZ + back); camera.position.lerp(eye, clockNow < 0.1 ? 1 : f * 1.4); aimAt.set(camX * 0.98, 1.25 + j, camZ - (started ? 2.4 : 5)); camera.lookAt(aimAt)
+  if (hintUntil && clockNow > hintUntil) { $('hint').style.opacity = 0; hintUntil = 0 }
+}
+const aimColor = new THREE.Color()
+
+// Light that spreads, on machines that can afford it: the first seconds decide, and a phone that struggles also draws fewer pixels.
+const pipeline = new THREE.RenderPipeline(renderer), pic = pass(scene, camera), shine = pic.getTextureNode(); pipeline.outputNode = shine.add(bloom(shine, 0.42, 0.55, 0.78)); let fancy = query.get('bloom') !== '0'
+const draw = () => fancy ? pipeline.render() : renderer.render(scene, camera)
+frame(0.001); draw(); $('go').disabled = false; $('go').textContent = 'Walk in'
+let last = performance.now(), slow = 0, seen = 0
+if (query.has('still')) window.game = { play, layer, walker, day, CAST, go, take, triangles, renderer, scene, frame, draw, step(sec) { for (let i = 0; i < sec * 30; i++) frame(1 / 30); clock.t = play.time } } // for tests: time only moves when asked
+else renderer.setAnimationLoop(now => {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), ms = now - last; last = now; if (document.hidden) return; frame(dt); draw()
+  if (++seen > 40 && ms < 400) { slow += (ms - slow) * 0.05; if (slow > 24 && seen > 110) { seen = 40; slow = 0; if (fancy) fancy = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); size() } } }
+})
+// The garden is kept between visits, and what you picked grew back while you were away.
+if (!query.has('still')) { const KEY = 'astrobotany.nightgarden.1'; try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.garden.plants.length < 999 && o.count === play.plants.length) play.restore(o.garden, (Date.now() - o.at) / 1000) } catch { localStorage.removeItem(KEY) } const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), count: play.plants.length, garden: play.save() })) } catch { /* private window: nothing is kept */ } }; addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => document.hidden && keep()) }
+window.ready = 1
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 export { buildRig, bakeRigAnimation } from './rig.js'
 export { unwrapUVs, bakePBR } from './bake.js'
 export { buildColliders } from './colliders.js'
+export { capsulesOf, createForestColliders, fieldColliders } from './forest-colliders.js'
 export { buildFBX } from './fbx.js'
 export { encodePNG, crc32 } from './png.js'
 export { buildZip } from './zip.js'

@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **Rocks and minerals**: 37 new families you can grow like plants, among them phantom quartz, geodes you can look into, bismuth stairs, sunburst basalt, canyon spires, fossils, floating lodestones, a stone with a heartbeat and storms sealed in crystal. Try `createPlant({ family: 'stormstone' })`. Some shapes are adapted from ProcThreeTree (MIT).
 - **844 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
 - **New species from old ones**: `evolve` keeps the parts you choose, `vary` nudges the dials, `cross` breeds two. Hybrids spliced from two families, plants from a body-plan grammar, and species grown from a name.
 - **Planets**: eleven named worlds, random ones, or your own numbers. The star, ground, gravity and air decide a world's colours, who lives there, and their shape and pace.
@@ -29,6 +30,13 @@ The first release.
 - **Vines for your own scene** (`climbOn`, `climb`), with a page to try them on (`/climb/`).
 - **Flat cards for distant plants** (`bakeImpostor`, `createImpostorField`, and an `impostor` level for `createLOD` and `plantField`), with a page (`/impostors/`).
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
+- **Plants that play** (`createPlay`, `traitsOf`, `harvestOf`, `playLayer`): they react to players, and can be picked, chopped and regrown. With a small game, the Night garden (`/play/`).
+- **Plants from words** (`describe`, and a box in the Studio), **breeding** (`createLineage`, `rarityOf`) and **voices** (`voiceOf`, `createChorus`), with a page (`/breed/`).
+- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`).
+- **Sawn plants** with alien wood inside (`grow(genome, { saw })`, `sawPlant`), splintered branches on dead ones, leaves by height, and colliders for forests (`forestColliders`).
+- **Card plants** (`createCards`, `cardPlant`, a `cards` level in `createLOD`, `cards` in GLB and LOD bundles): about 600 triangles, with a page (`/cards/`).
+- **Effects** (`createEffects`, `createReleases`): spores, pollen, seeds, embers, bubbles, arcs and more, each from the part of the plant that makes it, with a page (`/fx/`) and a switch in the Studio.
+- **A mod for [Spawn](https://www.spawn.co)** (`npm run build:spawn`), not yet tried on Spawn itself. See [docs/SPAWN.md](docs/SPAWN.md).
 - **A guide for AI agents**, [AGENTS.md](AGENTS.md), and `llms.txt` on the site.
 - **Tests on GitHub** for every push and pull request, on Node 22 and 24.
 
