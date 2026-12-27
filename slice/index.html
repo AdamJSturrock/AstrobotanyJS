@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Slice an alien fruit</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/slice.html
+     Swipe across the fruit to cut it along that very line, as often as you like. Two fingers turn and zoom (a mouse: start beside the fruit).
+     Tap a seed inside to take it out, plant it, and watch it grow into the plant the fruit came from.
+     ?plant=vegtomato&seed=4 opens one plant's fruit, &cut=best|half|across|wedge|slices cuts it, &night dims the room, &webgl draws with WebGL2. -->
+<style>
+  :root { --ink: #f4efe6; --dim: #b9b3a8; --line: #ffffff26; --card: #14161bd9; --lit: #ffd48a }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent } html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e12; color: var(--ink); font: 16px/1.4 system-ui, sans-serif; overscroll-behavior: none } canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block } #trail { pointer-events: none }
+  header { position: fixed; left: 16px; right: 76px; top: max(14px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 8px #000c } h1 { margin: 0; font: 600 24px/1.15 Georgia, 'Times New Roman', serif; text-wrap: balance } #sub { margin: 4px 0 0; color: var(--dim); font-size: 15px }
+  button, select, input { min-height: 44px; min-width: 44px; border-radius: 14px; border: 1px solid var(--line); background: #ffffff14; color: inherit; font: inherit; padding: 0 14px } button { cursor: pointer } button:active { background: #ffffff30 } button.main { background: var(--lit); color: #1c1408; border-color: transparent; font-weight: 600 } button:focus-visible, input:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px } button[aria-pressed=true] { background: var(--ink); color: #14161b }
+  #night { position: fixed; right: 14px; top: max(12px, env(safe-area-inset-top)) } footer { position: fixed; left: 50%; translate: -50% 0; bottom: max(12px, env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 20px)); display: grid; gap: 8px } .bar { display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); backdrop-filter: blur(14px) } .bar > * { flex: 1; padding: 0 6px; white-space: nowrap } #cuts button { border-color: transparent; background: none; font-size: 15px } #cuts button:active { background: #ffffff30 }
+  #card { position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 128px); width: min(420px, calc(100vw - 24px)); padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); backdrop-filter: blur(14px) } #card p { margin: 2px 0 10px; color: var(--dim) } #card b { font: 600 19px Georgia, serif } #card div { display: flex; gap: 8px } #card button { flex: 1 } [hidden] { display: none !important }
+  #pick { position: fixed; inset: 0; background: #0b0d11f2; padding: max(14px, env(safe-area-inset-top)) 14px 14px; display: grid; grid-template-rows: auto 1fr; gap: 12px; z-index: 5 } #pick form { display: flex; gap: 8px } #pick input { flex: 1; min-width: 0 } #list { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start } #list button { text-align: left; padding: 8px 12px; min-height: 56px } #list small { display: block; color: var(--dim) }
+  body.planting #cuts, body.planting #next, body.planting #choose { display: none } @media (max-height: 520px) { h1 { font-size: 19px } #card { bottom: 74px } footer { grid-auto-flow: column; width: calc(100vw - 20px) } }
+</style>
+</head>
+<body>
+<header><h1 id="name">Something ripe</h1><p id="sub" role="status">Fetching it from the larder...</p></header>
+<button id="night" aria-pressed="false">Night</button>
+<section id="card" hidden></section>
+<footer><div class="bar" id="cuts" role="group" aria-label="Set cuts"><button data-cut="best">Best cut</button><button data-cut="half">Half</button><button data-cut="across">Across</button><button data-cut="wedge">Wedge</button><button data-cut="slices">Slices</button></div>
+<div class="bar"><button id="choose">Plants</button><button id="whole">Whole again</button><button id="next" class="main">Next</button></div></footer>
+<section id="pick" hidden aria-label="Choose a plant"><form><input id="find" type="search" placeholder="Tomato, oak, coral..." aria-label="Search plants" autocomplete="off"><button type="button" id="shut">Close</button></form><div id="list"></div></section>
+<script type="module" src="slice.js"></script>
+</body>
+</html>
