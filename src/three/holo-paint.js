@@ -77,12 +77,12 @@ export const PAINT = {
 
   sheets(S, { count, thick }) {
     const g = S.v.mul(count), f = fract(g), w = fwidth(g), far = smoothstep(0.25, 0.7, w), top = smoothstep(0.1, 0, abs(f.sub(thick)).sub(w.mul(0.8))), hue = S.v
-    const c = mix(mix(S.deep, S.color, smoothstep(0, 0.6, hue)), S.accent, smoothstep(0.65, 1.05, hue)), side = S.front, wall = c.mul(lit(S).mul(0.5).add(0.18)).mul(S.ao.mul(0.5).add(0.5)), cap = c.mul(1.15).add(S.accent.mul(0.06))
-    add(S, mix(cap, wall, side).add(mix(c, S.accent, 0.5).mul(top).mul(side).mul(0.9))); const p = fract(S.T.mul(0.11)).mul(1.4).sub(0.2), d = S.v.sub(p); add(S, S.accent.mul(exp(d.mul(d).mul(-700))).mul(0.6))
+    const c = mix(mix(S.deep, S.color, smoothstep(0, 0.6, hue)), S.accent, smoothstep(0.75, 1.3, hue)), side = S.front, wall = c.mul(pow(lit(S), 1.6).mul(0.55).add(0.06)).mul(S.ao.mul(0.5).add(0.5)), cap = c.mul(1.15).add(S.accent.mul(0.06))
+    add(S, mix(cap, wall, side).add(mix(c, S.accent, 0.5).mul(top).mul(side).mul(0.55))); const p = fract(S.T.mul(0.11)).mul(1.4).sub(0.2), d = S.v.sub(p); add(S, S.accent.mul(exp(d.mul(d).mul(-700))).mul(0.6))
   },
   spots(S) {
     const r = S.holo.xy.length(), size = S.spot, soft = sat(size.mul(0.5).mul(r.oneMinus()).add(0.4)), near = S.near, k = pow(lit(S).max(1e-4), 1.4)
-    const c = mix(mix(S.deep, S.color, smoothstep(0.05, 0.6, near)), S.accent, smoothstep(0.62, 1, near)); add(S, c.mul(k.mul(1.1).add(0.25)).mul(S.front.mul(0.75).add(0.25)).mul(S.crowd)); const p = fract(S.T.mul(0.09)).mul(1.4).sub(0.2), d = S.v.sub(p); add(S, S.accent.mul(exp(d.mul(d).mul(-900))).mul(0.9)); S.C = S.C.mul(soft); S.A = S.A.mul(soft)
+    const c = mix(mix(S.deep, S.color, smoothstep(0.05, 0.6, near)), S.accent, smoothstep(0.75, 1.1, near)); add(S, c.mul(k.mul(0.95).add(0.1)).mul(S.front.mul(0.75).add(0.25)).mul(S.crowd)); const p = fract(S.T.mul(0.09)).mul(1.4).sub(0.2), d = S.v.sub(p); add(S, S.accent.mul(exp(d.mul(d).mul(-900))).mul(0.9)); S.C = S.C.mul(soft); S.A = S.A.mul(soft)
   },
 
   // -- seen through
@@ -92,24 +92,24 @@ export const PAINT = {
 
   // -- drawn
   paper(S, { cover }) { S.C = S.deep.mul(mix(0.72, 1.12, lit(S))).mul(cover); S.A = float(cover) },
-  hatch(S, { px }) { const t = lit(S).mul(S.ao), at = S.scr.x.add(S.scr.y).div(dpr.mul(px)), at2 = S.scr.x.sub(S.scr.y).div(dpr.mul(px)); const a = smoothstep(0.42, 0.3, abs(fract(at).sub(0.5))).oneMinus(), b = smoothstep(0.42, 0.3, abs(fract(at2).sub(0.5))).oneMinus(); add(S, S.color.mul(a.mul(smoothstep(0.52, 0.34, t)).add(b.mul(smoothstep(0.34, 0.2, t)))).mul(0.3)) },
+  hatch(S, { px }) { const t = lit(S).mul(S.ao).mul(0.85), at = S.scr.x.add(S.scr.y).div(dpr.mul(px)), at2 = S.scr.x.sub(S.scr.y).div(dpr.mul(px)); const a = smoothstep(0.42, 0.3, abs(fract(at).sub(0.5))).oneMinus(), b = smoothstep(0.42, 0.3, abs(fract(at2).sub(0.5))).oneMinus(); add(S, S.color.mul(a.mul(smoothstep(0.52, 0.34, t)).add(b.mul(smoothstep(0.34, 0.2, t)))).mul(0.3)) },
   /** A drawn line where the surface turns away. Its width is taken from how fast it turns, so it stays a line on thick and thin limbs. */
   outline(S, { width, gain }) { const w = fwidth(S.facing).max(1e-5), a = smoothstep(width + 0.06, width - 0.02, S.facing.sub(w.mul(0.6))), fat = smoothstep(0.5, 0.2, w); const k = a.mul(fat.mul(0.55).add(0.45)); S.C = mix(S.C, S.color.mul(gain), k); S.A = max(S.A, k) },
   mesh(S, { px, gain }) { const l = max(fine(S.P.y, S.unit, px, 1), max(fine(S.P.x, S.unit, px, 1).mul(S.wide.x), fine(S.P.z, S.unit, px, 1).mul(S.wide.z))); add(S, S.color.mul(l).mul(gain).mul(S.facing.mul(0.6).add(0.25))) },
   terrain(S, { step: every, major }) {
     const h = S.P.y.div(S.height).add(S.detail(1.4, float(0)).x.sub(0.5).mul(0.07)).add(S.detail(4, float(0)).y.sub(0.5).mul(0.016)), g = h.div(every), k = sat(h), shade = pow(lit(S).max(1e-4), 1.3).mul(0.75).add(0.36)
     const tint = mix(mix(vec3(0.3, 0.47, 0.33), vec3(0.72, 0.68, 0.36), smoothstep(0.05, 0.38, k)), mix(vec3(0.66, 0.38, 0.2), vec3(0.93, 0.92, 0.88), smoothstep(0.66, 0.95, k)), smoothstep(0.34, 0.68, k))
-    const flat = mix(S.deep.mul(0.9), tint, 0.78).mul(shade).mul(S.ao.mul(0.5).add(0.5)), a = line(g, 1).mul(0.55), b = line(g.div(major), 2).mul(0.95), river = smoothstep(0.9, 0.97, S.detail(2.1, float(0)).z); S.C = mix(mix(mix(flat, vec3(0.13, 0.34, 0.52), river.mul(0.8)), S.color.mul(0.5), a), S.accent.mul(0.75), b); S.A = float(1)
+    const flat = mix(S.deep.mul(0.7), tint, 0.86).mul(shade).mul(0.72).mul(S.ao.mul(0.5).add(0.5)), a = line(g, 1).mul(0.55), b = line(g.div(major), 2).mul(0.95), river = smoothstep(0.9, 0.97, S.detail(2.1, float(0)).z); S.C = mix(mix(mix(flat, vec3(0.13, 0.34, 0.52), river.mul(0.8)), S.color.mul(0.5), a), S.accent.mul(0.75), b); S.A = float(1)
   },
   engrave(S, { px }) {
     // Tone as a banknote makes it: lines that follow the form and grow wider in the light.
-    const t = pow(lit(S).max(1e-4), 1.8).mul(S.ao).mul(lumOf(S.body).max(1e-4).pow(0.35).mul(0.7).add(0.5)), l = log2(S.unitC.mul(dpr).mul(px)), s = pow(float(2), floor(l.add(0.5))), g = S.P.y.add(S.n.x.mul(S.n.x).mul(s).mul(5)).div(s), w = fwidth(g), d = abs(fract(g).sub(0.5)).mul(2), k = sat(t.mul(1.25).add(0.04)), on = smoothstep(k.add(w), k.sub(w), d), ink = mix(on, k, smoothstep(0.35, 0.7, w))
-    S.C = mix(S.deep.mul(t.mul(1.6).add(0.25)), mix(S.color, S.accent, t.mul(t)).mul(t.mul(1.1).add(0.3)), ink); S.A = float(1)
+    const t = pow(lit(S).max(1e-4), 1.8).mul(S.ao).mul(lumOf(S.body).max(1e-4).pow(0.35).mul(0.7).add(0.5)), l = log2(S.unitC.mul(dpr).mul(px)), s = pow(float(2), floor(l.add(0.5))), g = S.P.y.add(S.n.x.mul(S.n.x).mul(s).mul(5)).div(s), w = fwidth(g), d = abs(fract(g).sub(0.5)).mul(2), k = sat(t.mul(1.05).add(0.05)).min(0.8), on = smoothstep(k.add(w), k.sub(w), d), ink = mix(on, k, smoothstep(0.35, 0.7, w))
+    S.C = mix(S.deep.mul(t.mul(1.3).add(0.3)), mix(S.color, S.accent, t.mul(t).mul(0.6)).mul(t.mul(0.75).add(0.16)), ink); S.A = float(1)
   },
   sheen(S, { gain }) { const h = normalize(vec3(-0.35, 0.55, 0.75)), k = pow(sat(dot(S.n, h)), 26).add(pow(S.rim.max(1e-4), 4).mul(0.55)), band = fract(S.T.mul(0.07)).mul(1.8).sub(0.4), d = S.v.add(S.Vo.x.mul(0.2)).sub(band); add(S, S.accent.mul(k.mul(0.9).add(exp(d.mul(d).mul(-260)).mul(0.4).mul(lit(S)))).mul(gain)) },
 
   // -- foils
-  foil(S, { bands, keep }) { const t = dot(S.n, vec3(0.5, 0.8, 0.2)).mul(0.55).add(S.v.mul(bands)).add(dot(S.Vo, vec3(0.9, 0.3, 0.6)).mul(1.1)).add(S.detail(3, float(0)).x.mul(0.12)), r = spectrum(t), top = max(max(S.body.x, S.body.y), S.body.z).max(0.03), own = S.body.div(top).mul(top.sqrt().mul(0.75).add(0.25)), gloss = pow(sat(dot(S.n, normalize(vec3(-0.3, 0.7, 0.64)))), 18); S.C = mix(r.mul(0.85).add(0.12), own.mul(r.mul(0.9).add(0.5)), keep).mul(lit(S).mul(0.75).add(0.4)).add(gloss.mul(0.7)); S.A = float(1) },
+  foil(S, { bands, keep }) { const t = dot(S.n, vec3(0.5, 0.8, 0.2)).mul(0.55).add(S.v.mul(bands)).add(dot(S.Vo, vec3(0.9, 0.3, 0.6)).mul(1.1)).add(S.detail(3, float(0)).x.mul(0.12)), r = spectrum(t), top = max(max(S.body.x, S.body.y), S.body.z).max(0.03), own = S.body.div(top).mul(top.sqrt().mul(0.75).add(0.25)), gloss = pow(sat(dot(S.n, normalize(vec3(-0.3, 0.7, 0.64)))), 18); S.C = mix(pow(r, 1.5).mul(0.8).add(0.04), own.mul(r.mul(0.9).add(0.35)), keep).mul(lit(S).mul(0.85).add(0.12)).add(gloss.mul(0.4)); S.A = float(1) },
   /** Four-pointed glints that come and go over seconds, each at its own time. */
   stars(S, { cells, gain }) { const g = vec2(dot(S.P, S.right), dot(S.P, S.up)).div(S.height).mul(cells * 0.5), c = floor(g), h = hash2(c.x.add(S.seed), c.y), p = fract(g).sub(0.5).sub(vec2(hash1(h.mul(9)), hash1(h.mul(17))).sub(0.5).mul(0.5)), tw = pow(sin(S.T.mul(h.mul(0.5).add(0.5)).add(h.mul(40))).mul(0.5).add(0.5), 12), a = abs(p), s = tw.mul(0.34).add(0.02), star = sat(s.sub(a.x.add(a.y)).div(s)).mul(0.6).add(sat(s.sub(a.x.mul(a.y).mul(90).add(a.x).add(a.y)).div(s))); add(S, S.accent.add(vec3(1)).mul(0.5).mul(star).mul(tw).mul(step(0.62, h)).mul(gain).mul(S.front)) },
   grating(S, { rings, waves, turn }) {
@@ -130,11 +130,11 @@ export const PAINT = {
   needles(S, { gain }) {
     const q = S.P.div(S.height), rot = a => vec2(dot(q, S.right).mul(Math.cos(a)).add(q.y.mul(Math.sin(a))), q.y.mul(Math.cos(a)).sub(dot(q, S.right).mul(Math.sin(a)))), m = detailTexture()
     let k = float(0); for (const [a, s] of [[0.35, 5], [1.45, 6.5], [2.5, 5.6]]) { const p = rot(a); k = max(k, pow(abs(texture(m, p.mul(vec2(s * 2.6, s * 0.42))).x.sub(0.5).mul(2)).oneMinus().max(1e-4), 9)) }
-    const up = sat(S.N.y.mul(0.5).add(0.5)), where = smoothstep(0.15, 0.8, S.rim.mul(0.7).add(up.mul(0.5)).add(S.path.mul(0.25))); add(S, mix(S.color, S.accent, S.rim).mul(k).mul(where).mul(gain)); add(S, vec3(1).mul(pow(up, 3)).mul(S.ao).mul(0.12))
+    const up = sat(S.N.y.mul(0.5).add(0.5)), where = smoothstep(0.15, 0.8, S.rim.mul(0.7).add(up.mul(0.5)).add(S.path.mul(0.25))); add(S, mix(S.color, S.accent, S.rim.mul(1.3).clamp(0, 1)).mul(k).mul(where).mul(gain)); add(S, vec3(1).mul(pow(up, 3)).mul(S.ao).mul(0.12))
   },
   wisps(S, { scale, gain }) { const a = S.detail(scale * 0.3, S.T.mul(0.006)), b = S.detail(scale * 0.55, a.x.mul(0.45).add(S.T.mul(0.01))), f = pow(abs(b.x.sub(0.5).mul(2)).oneMinus().max(1e-4), 5), body = smoothstep(0.25, 0.75, b.y.mul(0.5).add(a.x.mul(0.5))), out = S.grown; const c = mix(S.color, S.accent, smoothstep(0.35, 0.7, a.x)); add(S, c.mul(f.mul(1).add(body.mul(0.24)).add(pow(S.rim.max(1e-4), 2).mul(out > 0 ? 0 : 0.6))).mul(gain).mul(out > 0 ? smoothstep(0.05, 0.7, S.facing) : lit(S).mul(0.6).add(0.55))); S.A = S.A.mul(out > 0 ? f.mul(0.6).add(0.05).mul(S.facing) : body.mul(0.8).add(0.5)) },
   pings(S, { every, gain, px }) {
-    const r = S.P.length().div(S.big), t = fract(S.T.div(every)).mul(1.5), front = t.sub(r), back = exp(front.mul(-5)).mul(step(0, front)), edge = exp(front.mul(front).mul(-2600)), l = fine(S.P.y, S.unit, px, 1.2)
+    const r = S.P.length().div(S.big), t = fract(S.T.div(every)).mul(1.5), front = t.sub(r), back = exp(front.mul(-5)).mul(step(0, front)), edge = exp(front.mul(front).mul(-2600)), l = fine(S.P.length(), S.unit, px, 1.2)
     add(S, S.color.mul(back).mul(l.mul(0.9).add(0.1)).mul(gain).mul(lit(S).mul(0.7).add(0.3))); add(S, S.accent.mul(edge).mul(gain).mul(0.8)); add(S, S.color.mul(l).mul(0.055))
   },
 

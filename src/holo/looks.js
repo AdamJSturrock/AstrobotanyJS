@@ -4,9 +4,11 @@
 //           'points' dots taken from the surface, 'voxels' little cubes (src/holo/geometry.js makes the last three)
 //   layers  what is drawn, in order. 'inside': the far side, faint, at this strength. 'depth': nothing to see, but what lies behind
 //           the front is hidden from here on, so limbs do not turn into mush. 'face': the picture. 'real': the plant itself.
+//           'line': an ink line that many pixels wide round every limb. 'hull': the same behind it all, a border round the whole.
 //           Any may carry shift (pixels sideways), late (seconds in the past), grow (metres per metre of height, outward), tint.
 //   paint   the picture, from large to fine: [name, numbers]. The names are the painters in src/three/holo-paint.js.
 //   cover   how much of what is behind is dimmed, 0..1: light alone cannot be seen against a bright sky
+//   emit    how much of it counts as light, for scenes that bloom, 0..1 (1): paper, foil and gold do not glow
 //   enter   how it appears: rise (a plane climbs), grow (along the stems from the root), cells (in flakes), drop (piece by piece)
 //   glitch  how hard its rare bursts are, 0 none. See burst() below for how rare.
 //   own     it keeps its own colours; the others take the colour of the plant (holoOf)
@@ -32,30 +34,30 @@ export const LOOKS = [
   }),
   L('slices', 'Slices', 'Cut into thin sheets that float over each other', {
     color: '#ff9d6e', accent: '#ffe9c4', deep: '#3a0d2e', cover: 0.7, enter: 'rise', base: { dial: 1 },
-    paint: [['sheets', { count: 34, thick: 0.42 }]], flat: { rim: 0.5, fill: 0.5, alpha: 0.85, bands: 34 },
+    paint: [['sheets', { count: 40, thick: 0.46 }]], flat: { rim: 0.5, fill: 0.5, alpha: 0.85, bands: 40 },
   }),
   L('points', 'Point cloud', 'A cloud of measured points, coloured by how near they are', {
     shape: 'points', color: '#ffb45e', accent: '#fff3d6', deep: '#3f5bff', layers: [{ face: 1 }], cover: 0.6, enter: 'cells', points: 26000, base: { grid: 1 },
-    paint: [['spots', { px: 3.1 }]],
+    paint: [['spots', { px: 1.75 }]],
   }),
   L('xray', 'X-ray', 'Sap paths, bones of light and a beating heart, seen right through', {
     color: '#a9d4ff', accent: '#ff5a4d', deep: '#0a1a33', layers: [{ face: 1 }], cover: 0.1, enter: 'grow',
-    paint: [['film', { edge: 0.5, core: 0.5 }], ['sap', { gain: 1.2 }], ['heart', { gain: 1.6 }]], flat: { rim: 0.9, fill: 0.08, alpha: 0.3 },
+    paint: [['film', { edge: 0.75, core: 0.75 }], ['sap', { gain: 1.9 }], ['heart', { gain: 3.4 }]], flat: { rim: 0.9, fill: 0.08, alpha: 0.3 },
   }),
   L('blueprint', 'Blueprint', 'A drawing of itself, measured and labelled', {
-    color: '#eaf4ff', accent: '#ffd166', deep: '#123f9c', layers: [{ hull: 1.5 }, { depth: 1 }, { face: 1 }], cover: 0.86, enter: 'rise', own: true, base: { grid: 1 }, callouts: true,
-    paint: [['paper', { cover: 0.9 }], ['hatch', { px: 7 }], ['outline', { width: 0.3, gain: 1.15 }]], flat: { rim: 1, fill: 0.35, alpha: 0.9 },
+    color: '#eaf4ff', accent: '#ffd166', deep: '#0b3390', emit: 0.25, layers: [{ depth: 1 }, { face: 1 }, { line: 1.3 }], cover: 0.86, enter: 'rise', own: true, base: { grid: 1 }, callouts: true,
+    paint: [['paper', { cover: 0.9 }], ['hatch', { px: 7 }], ['outline', { width: 0.16, gain: 0.9 }]], flat: { rim: 1, fill: 0.35, alpha: 0.9 },
   }),
   L('ghost', 'Ghost', 'Hardly there: it only bends the light behind it', {
     color: '#e6f2ff', accent: '#c9b8ff', deep: '#8fa9c9', layers: [{ depth: 1 }, { face: 1 }], cover: 1, enter: 'cells',
-    paint: [['refract', { bend: 0.05, veil: 0.1 }], ['rim', { power: 3.4, gain: 0.7 }], ['breath', { gain: 0.22 }]], flat: { rim: 0.8, fill: 0.03, alpha: 0.2 },
+    paint: [['refract', { bend: 0.05, veil: 0.1 }], ['rim', { power: 2.6, gain: 0.8 }], ['breath', { gain: 0.3 }]], flat: { rim: 0.8, fill: 0.03, alpha: 0.2 },
   }),
   L('sticker', 'Foil sticker', 'Punched out of rainbow foil, with a white border', {
-    color: '#ffffff', accent: '#ffe08a', deep: '#5a4a86', layers: [{ hull: 5 }, { depth: 1 }, { face: 1 }], cover: 1, own: true, enter: 'cells',
+    color: '#ffffff', accent: '#ffe08a', deep: '#5a4a86', emit: 0.12, layers: [{ hull: 4.5 }, { depth: 1 }, { face: 1 }], cover: 1, own: true, enter: 'cells',
     paint: [['foil', { bands: 2.2, keep: 0.55 }], ['stars', { cells: 46, gain: 1.4 }]], flat: { rim: 0.4, fill: 0.9, alpha: 1, rainbow: 1 },
   }),
   L('security', 'Security foil', 'One picture from the left, another from the right', {
-    color: '#c7ffe6', accent: '#ff9ee8', deep: '#1c2230', cover: 0.96, own: true,
+    color: '#c7ffe6', accent: '#ff9ee8', deep: '#1c2230', cover: 0.96, own: true, emit: 0.35,
     paint: [['grating', { rings: 26, waves: 9, turn: 5 }], ['rim', { power: 3.5, gain: 0.45 }]], flat: { rim: 0.4, fill: 0.7, alpha: 1, rainbow: 1 },
   }),
   L('broken', 'Broken signal', 'A bad line: the picture tears and its colours part', {
@@ -68,10 +70,10 @@ export const LOOKS = [
   }),
   L('frost', 'Frost light', 'Needles of ice light, grown from every edge', {
     color: '#bfe6ff', accent: '#b79bff', deep: '#0d2550', cover: 0.62, enter: 'grow',
-    paint: [['form', { low: 0.06, high: 0.34 }], ['needles', { gain: 1.25 }], ['stars', { cells: 60, gain: 1.1 }], ['rim', { power: 1.8, gain: 0.6 }]], flat: { rim: 1, fill: 0.3, alpha: 0.75 },
+    paint: [['form', { low: 0.03, high: 0.17 }], ['needles', { gain: 0.95 }], ['stars', { cells: 60, gain: 1.1 }], ['rim', { power: 1.8, gain: 0.6 }]], flat: { rim: 1, fill: 0.3, alpha: 0.75 },
   }),
   L('map', 'Survey map', 'Height lines and tints, like a map of a mountain', {
-    color: '#2c3a36', accent: '#c4552d', deep: '#efe6cf', cover: 0.97, own: true, base: { grid: 1 },
+    color: '#2c3a36', accent: '#c4552d', deep: '#efe6cf', cover: 0.97, own: true, emit: 0, base: { grid: 1 },
     paint: [['terrain', { step: 0.02, major: 5 }]], flat: { rim: 0, fill: 1, alpha: 1, bands: 12 },
   }),
   L('sonar', 'Sonar', 'Dark, until a pulse from the root shows what is there', {
@@ -99,20 +101,20 @@ export const LOOKS = [
     paint: [['form', { low: 0.03, high: 0.2 }], ['mesh', { px: 15, gain: 0.7 }], ['rim', { power: 2.4, gain: 0.8 }], ['plane', { gain: 2.2 }]],
   }),
   L('solid', 'Solid light', 'Light gone hard: white inside, colour where it ends', {
-    color: '#ff5fb0', accent: '#fff6fb', deep: '#6a1bff', layers: [{ hull: 7, soft: 1 }, { depth: 1 }, { face: 1 }], cover: 0.98, enter: 'grow', base: { ring: 1 },
-    paint: [['core', { white: 0.95 }]], flat: { rim: 0.2, fill: 1, alpha: 1 },
+    color: '#ff5fb0', accent: '#fff6fb', deep: '#6a1bff', emit: 0.55, layers: [{ hull: 5, soft: 1 }, { depth: 1 }, { face: 1 }], cover: 0.98, enter: 'grow', base: { ring: 1 },
+    paint: [['core', { white: 0.8 }]], flat: { rim: 0.2, fill: 1, alpha: 1 },
   }),
   L('dark', 'Dark hologram', 'Made of shadow, for bright places: it takes light away', {
-    color: '#ff8a4c', accent: '#8fe9ff', deep: '#0b0d18', layers: [{ inside: 0.3 }, { depth: 1 }, { face: 1 }], cover: 0.9, own: true, glitch: 0.35, base: { dial: 1, dark: 1 },
-    paint: [['smoke', { cover: 0.82 }], ['mesh', { px: 22, gain: 0.35 }], ['outline', { width: 0.2, gain: 1.1 }]], flat: { rim: 0.9, fill: 0.03, alpha: 0.9 },
+    color: '#ff8a4c', accent: '#8fe9ff', deep: '#0b0d18', emit: 0.6, layers: [{ depth: 1 }, { face: 1 }, { line: 1.2 }], cover: 0.9, own: true, glitch: 0.35, base: { dial: 1, dark: 1 },
+    paint: [['smoke', { cover: 0.82 }], ['mesh', { px: 26, gain: 0.16 }]], flat: { rim: 0.9, fill: 0.03, alpha: 0.9 },
   }),
   L('gold', 'Royal gold', 'Engraved like a banknote, in gold on wine red', {
-    color: '#ffc95c', accent: '#fff3c9', deep: '#33060f', cover: 0.97, own: true, base: { dial: 1 },
-    paint: [['engrave', { px: 5.5 }], ['sheen', { gain: 1.1 }]], flat: { rim: 0.7, fill: 0.5, alpha: 1 },
+    color: '#ffc95c', accent: '#fff3c9', deep: '#4a0716', cover: 0.97, own: true, emit: 0.3, base: { dial: 1 },
+    paint: [['engrave', { px: 6 }], ['sheen', { gain: 0.55 }]], flat: { rim: 0.7, fill: 0.5, alpha: 1 },
   }),
   L('quantum', 'Two at once', 'Two seeds of the same kind share one place; neither has won', {
     color: '#74f3ff', accent: '#ff74d4', deep: '#0c0f3a', layers: [{ depth: 1 }, { face: 1 }], cover: 0.4, twin: true, enter: 'cells', base: { ring: 1 },
-    paint: [['form', { low: 0.04, high: 0.42 }], ['fringes', { waves: 30, gain: 0.8 }], ['rim', { power: 2, gain: 1 }]],
+    paint: [['form', { low: 0.04, high: 0.42 }], ['fringes', { waves: 30, gain: 0.7 }], ['rim', { power: 2, gain: 0.9 }]],
   }),
 ]
 export const LOOK = Object.fromEntries(LOOKS.map(l => [l.id, l]))

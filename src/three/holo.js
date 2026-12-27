@@ -47,9 +47,9 @@ function pixel(o) {
   const scale = modelScale.y.abs().max(1e-6), pixelAt = z => z.abs().mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)), axis = k => normalize(vec3(modelViewMatrix.element(0)[k], modelViewMatrix.element(1)[k], modelViewMatrix.element(2)[k]))
   const unitW = pixelAt(positionView.z).toVar(), unit = unitW.div(scale), unitC = o.instanced ? unit : pixelAt(modelViewMatrix.mul(vec4(0, height.mul(0.5), 0, 1)).z).div(scale), facing = n.dot(V).abs().clamp(0, 1).toVar(), bind = ours ? attribute('bind', 'vec4') : null, skin = ours ? attribute('skin', 'vec4') : null, root = ours ? attribute('root', 'vec4') : null
   const v = P.y.sub(lo.y).div(hi.y.sub(lo.y).max(1e-6)), NN = N.mul(N).oneMinus(), cache = new Map(), holo = look.shape === 'skin' || o.plain ? null : attribute('holo', 'vec4')
-  const S = {
-    look, C: vec3(0), A: float(look.cover), T, P, N, n, W: positionWorld, V, eye, ray, Vo: ray.negate(), height, big: num('big', 1), v, unit, unitW, unitC, facing, rim: facing.oneMinus(), front: step(0, faceDirection), holo,
-    color: vec('color', [0.5, 0.8, 1]), accent: vec('accent', [1, 0.9, 0.7]), deep: vec('deep', [0.02, 0.1, 0.2]), seed: num('seed'), slip: num('slip'), heart: vec('heart', [0, 0.5, 0]), right: axis('x'), up: axis('y'),
+  const swap = !!o.other, S = {
+    look, other: swap, C: vec3(0), A: float(look.cover), T, P, N, n, W: positionWorld, V, eye, ray, Vo: ray.negate(), height, big: num('big', 1), v, unit, unitW, unitC, facing, rim: facing.oneMinus(), front: step(0, faceDirection), holo,
+    color: vec(swap ? 'accent' : 'color', [0.5, 0.8, 1]), accent: vec(swap ? 'color' : 'accent', [1, 0.9, 0.7]), deep: vec('deep', [0.02, 0.1, 0.2]), seed: num('seed'), slip: num('slip'), heart: vec('heart', [0, 0.5, 0]), right: axis('x'), up: axis('y'),
     ao: ours ? attribute('ink', 'vec4').w : float(1), body: o.body ?? float(0.5).mul(vec3(1)), light: o.light ?? vec3(0), path: ours ? varying(bind.x.add(skin.w.mul(0.45)).add(P.y.div(height).mul(0.35))) : v, stem: ours ? varying(select(root.w.greaterThan(0), float(0.3), float(1))) : float(1), wide: vec3(NN.x, NN.y, NN.z), scr: screenCoordinate.xy,
     grown: layer.grow ?? 0, spot: varyingProperty('float', 'vSpot'), crowd: varyingProperty('float', 'vCrowd'), near: varyingProperty('float', 'vNear'),
     text: [0, 1, 2, 3].map(i => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, self) => { const t = fact(object)?._text; if (t) self.value.copy(t[i]) })),
@@ -64,8 +64,8 @@ function pixel(o) {
 }
 /** How far a place is from burning: below 0 it is gone. The fire eats and lets up as it wanders, so there is always some of each. */
 const burnAt = S => S.detail(2.1, float(0)).x.mul(0.75).add(S.detail(5.5, float(0)).y.mul(0.2)).sub(0.36).sub(sin(S.v.mul(5).sub(S.T.mul(0.35))).mul(0.1)).sub(S.v.mul(0.06)).toVar()
-/** Which of two seeds a place belongs to, 0..1. Places flip one by one, each over a second or two. */
-const chance = S => { const c = floor(S.P.div(S.height).mul(11)), h = hash2(c.x.add(c.z.mul(7.3)), c.y), s = sin(S.T.mul(0.45).add(h.mul(9)).add(S.v.mul(3))); return smoothstep(-0.12, 0.12, s) }
+/** Which of two seeds a place belongs to, 0..1, in drifting patches. Each place changes over seconds. */
+const chance = S => { const d = tri(S.P.div(S.height), S.N, 1.6, float(0)); return smoothstep(-0.16, 0.16, sin(S.T.mul(0.4).add(d.x.mul(11)).add(S.v.mul(2.5)))) }
 
 /** true where this layer draws anything: the look's own gaps, and what has not appeared yet. null when it always draws. */
 function maskOf(S, layer, o) {
@@ -73,7 +73,6 @@ function maskOf(S, layer, o) {
   if (look.id === 'slices') { const g = S.v.mul(look.paint[0][1].count), w = g.fwidth(); and(g.fract().lessThan(look.paint[0][1].thick).or(w.greaterThan(0.5))) }
   if (look.holes) and(S.burn().greaterThan(0))
   if (look.scan) and(S.above.greaterThan(0))
-  if (look.twin) and(o.other ? chance(S).lessThan(0.5) : chance(S).greaterThanEqual(0.5))
   and(shown.greaterThanEqual(1).or(arrival(S).lessThan(shown.mul(1.12)))); return keep
 }
 /** When each place appears, 0 first .. 1 last. */
@@ -95,6 +94,7 @@ function paint(S, layer = {}) {
   const shown = num('shown', 1), front = arrival(S).sub(shown.mul(1.12)), edge = select(shown.lessThan(1), smoothstep(-0.07, 0, front).pow(2), float(0)) // the bright brink of what is just appearing
   C = C.add(S.accent.mul(edge).mul(1.6)); A = max(A, edge.mul(0.8))
   if (layer.tint) C = C.mul(vec3(...layer.tint))
+  if (S.look.twin) { const w = S.other ? chance(S).oneMinus() : chance(S); C = C.mul(mix(0.16, 1.1, w)); A = A.mul(mix(0.2, 1, w)) } // the one that is not there now still shows, faintly
   if (layer.dashed) { const k = step(0.45, line3(S)); C = C.mul(k); A = A.mul(k) }
   const k = (layer.face ?? layer.inside ?? 1), day = hologram.day.mul(num('byDay', 1)), power = num('strength', 1), cover = mix(A, max(A, A.mul(0.35).add(0.55)), day).mul(k)
   return vec4(C.mul(k).mul(hologram.gain).mul(power).mul(day.mul(0.25).add(1)), cover.mul(power.clamp(0, 1)))
@@ -126,15 +126,16 @@ function layerMaterial(source, look, layer, i, o) {
     const S = pixel({ look, layer, ...o, body: source.colorNode ? inkOf(o) : null, light: o.ours ? glowOf() : null }), mask = maskOf(S, layer, o)
     m.positionNode = moved(source.positionNode, look, layer, S); m.maskNode = source.maskNode && o.masked ? source.maskNode.and(mask) : mask
     if (look.shape === 'points') m.vertexNode = spots(S, look)
-    else if (layer.hull || layer.shift) m.vertexNode = nudged(layer, look)
+    else if (layer.hull || layer.line || layer.shift) m.vertexNode = nudged(layer, look)
     if (layer.depth) { m.colorWrite = false; m.depthWrite = true; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 2; m.colorNode = vec4(0, 0, 0, 1) } else if (layer.hull) {
-      put(m, vec4((layer.soft ? S.color.mul(0.5) : vec3(0.92)).mul(num('strength', 1)), layer.soft ? 0.12 : 1))
-    } else put(m, paint(S, layer))
+      put(m, vec4((layer.soft ? S.color.mul(0.5) : vec3(0.92)).mul(num('strength', 1)), layer.soft ? 0.12 : 1), look.emit)
+    } else if (layer.line) put(m, vec4(S.color.mul(num('strength', 1)), 1), look.emit)
+    else put(m, paint(S, layer), look.emit)
   }
   kept.set(key, m); return m
 }
 /** The light goes out as the picture and, for a scene that blooms, as emission. */
-const put = (m, node) => { const c = node.toVar(); m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = c.xyz; m.outputNode = c }
+const put = (m, node, emit = 1) => { const c = node.toVar(); m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = c.xyz.mul(emit); m.outputNode = c }
 const inkOf = ({ ours, body }) => { if (!ours) return body ?? null; const a = attribute('ink', 'vec4').xyz; return a.mul(a) }
 const glowOf = () => { const g = attribute('glow', 'vec4'); return g.xyz.mul(g.xyz).mul(g.w) }
 
@@ -155,8 +156,10 @@ function moved(own, look, layer, S) {
 }
 /** A few pixels outward (hull) or sideways (shift) on the screen, whatever the distance. */
 const nudged = (layer, look) => Fn(() => {
-  const p = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(positionLocal, 1))).toVar(), px = dpr.mul(2).div(screenSize)
-  if (layer.hull) { const n = cameraProjectionMatrix.mul(vec4(transformNormalToView(normalLocal), 0)).xy, d = n.div(n.length().max(1e-5)); p.xy.addAssign(d.mul(px).mul(layer.hull).mul(p.w)) }
+  const at = modelViewMatrix.mul(vec4(positionLocal, 1)).toVar(), p = cameraProjectionMatrix.mul(at).toVar(), px = dpr.mul(2).div(screenSize), wide = layer.hull ?? layer.line
+  // A line stands a little further away than its limb, so the limb covers it but the leaves behind do not.
+  if (layer.line) { const q = cameraProjectionMatrix.mul(vec4(at.x, at.y, at.z.sub(num('big', 1).mul(modelScale.y.abs()).mul(0.012)), 1)); p.assign(vec4(p.xy.div(p.w).mul(q.w), q.z, q.w)) }
+  if (wide) { const n = cameraProjectionMatrix.mul(vec4(transformNormalToView(normalLocal), 0)).xy, d = n.div(n.length().max(1e-5)); p.xy.addAssign(d.mul(px).mul(wide).mul(p.w)) }
   if (layer.shift) p.x.addAssign(px.x.mul(layer.shift).mul(num('burst').mul(look.glitch * 2).add(1)).mul(p.w)); return p
 })()
 /** Points: squares turned to the eye, a few pixels wide, thinning out as the plant gets small so they never clot. */
@@ -359,8 +362,8 @@ function callouts(object, box, genome, height) {
   bar(x - t / 2, lo, x + t / 2, lo + tall); for (const y of [lo, lo + tall]) bar(x - size * 0.022, y - t / 2, x + size * 0.022, y + t / 2)
   for (let y = every; y < tall * 0.97; y += every) { bar(x - size * 0.012, lo + y - t / 2, x, lo + y + t / 2); words(say(y), x + size * 0.016, lo + y, h * 0.72, 0.55) } words(say(tall), x + size * 0.03, lo + tall, h)
   const y = lo - size * 0.045; bar(-w, y - t / 2, w, y + t / 2); for (const q of [-w, w]) bar(q - t / 2, y - size * 0.018, q + t / 2, y + size * 0.018); words(say(w * 2), -h * 1.6, y - h * 0.9, h)
-  // Leaders: a dot on the plant, a slanted line drawn in small steps, a word.
-  const lead = (px, py, tx, ty, text, small) => { const n = 26; for (let i = 0; i < n; i++) { const a = i / n; bar(px + (tx - px) * a - t * 0.45, py + (ty - py) * a - t * 0.45, px + (tx - px) * (a + 1 / n) + t * 0.45, py + (ty - py) * (a + 1 / n) + t * 0.45, 1) } bar(px - t * 2, py - t * 2, px + t * 2, py + t * 2, 1); const end = tx - text.length * h * 0.6 - h * 0.2; bar(end, ty - t / 2, tx, ty + t / 2, 1); words(text, tx - h * 0.2, ty + h * 0.62, h, 1, false); if (small) words(small, tx - h * 0.2, ty - h * 0.5, h * 0.7, 0.55, false) }
+  // Leaders: a dot on the plant, a slanted line, a word.
+  const lead = (px, py, tx, ty, text, small) => { const l = Math.hypot(tx - px, ty - py) || 1, ux = -(ty - py) / l * t / 2, uy = (tx - px) / l * t / 2, n = P.length / 3; P.push(px - ux, py - uy, 0, tx - ux, ty - uy, 0, px + ux, py + uy, 0, tx + ux, ty + uy, 0); U.push(-1, -1, -1, -1, -1, -1, -1, -1); K.push(1, 1, 1, 1); I.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); bar(px - t * 2, py - t * 2, px + t * 2, py + t * 2, 1); const end = tx - text.length * h * 0.6 - h * 0.2; bar(end, ty - t / 2, tx, ty + t / 2, 1); words(text, tx - h * 0.2, ty + h * 0.62, h, 1, false); if (small) words(small, tx - h * 0.2, ty - h * 0.5, h * 0.7, 0.55, false) }
   const c = object.userData.plant?.centre ?? [0, lo + tall / 2, 0]; lead(0, lo + tall * 0.95, -w * 0.62, lo + tall * 1.07, (genome?.name?.common ?? object.name ?? 'Specimen').slice(0, 22), genome ? `${genome.family} no. ${genome.seed}`.slice(0, 30) : ''); lead(0, Math.min(c[1], lo + tall * 0.7), -w * 1.06, lo + tall * 0.42, 'heart', say(c[1] - lo)); lead(0, lo + tall * 0.03, -w * 0.9, lo + tall * 0.14, 'root')
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I)
   const m = lightBlend(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })), f = facts3(), k = varying(attribute('kind', 'float')), right = vec3(modelViewMatrix.element(0).x, 0, modelViewMatrix.element(2).x).normalize()
