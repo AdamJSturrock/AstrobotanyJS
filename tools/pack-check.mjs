@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Is the npm package fit to publish?   node tools/pack-check.mjs   (npm runs it before every publish)
-// Packs it, installs the tarball in an empty folder as a stranger would, and runs every JavaScript block of README.md and
-// AGENTS.md there, so the first code people copy is code that works. Publishes nothing. Needs the network, for three.js.
+// Packs it, installs the tarball in an empty folder as a stranger would, and runs every JavaScript block of the README,
+// AGENTS.md and the guides in docs/ there, so the first code people copy is code that works. Publishes nothing. Needs the network, for three.js.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,7 +28,7 @@ try {
 Object.assign(globalThis, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), renderer: { backend: {}, getDrawingBufferSize() {}, setAnimationLoop() {} } })
 process.on('exit', code => { if (!code && process.argv[2] === 'adds' && !scene.children.length) { console.error('nothing was added to the scene'); process.exitCode = 1 } })\n`)
   let n = 0
-  for (const doc of ['README.md', 'AGENTS.md']) for (const [, code] of read(doc).matchAll(/^```js\n([\s\S]*?)^```/gm)) {
+  for (const doc of ['README.md', 'AGENTS.md', 'docs/GETTING-STARTED.md', 'docs/GAMES.md', 'docs/EXPORT.md']) for (const [, code] of read(doc).matchAll(/^```js\n([\s\S]*?)^```/gm)) {
     const file = `block${++n}.mjs`; writeFileSync(join(app, file), code)
     try { run(process.execPath, ['--import', './given.mjs', file, code.includes('scene.add') ? 'adds' : 'plain'], app) } catch (e) { bad.push(`${doc}, the block starting "${code.split('\n')[0]}": ${(e.stderr || e.message).trim().split('\n').slice(0, 6).join('\n    ')}`) }
   }
