@@ -54,21 +54,24 @@ test('open, search, place, change, save, load again: the same garden', async () 
     const again = await openHost(folder, { saved: h.store })
     const back = again.having('mods/astrobotany/placed').map(told); back.forEach(t => { t.size = +t.size.y.toFixed(3) }); assert.deepEqual(back, garden)
     assert.deepEqual(again.mesh(again.having(tree)[0], 3), h.mesh(placed()[0], 3), 'and grows the same mesh')
-    again.close()
+    await again.close()
+    assert.equal([...h.things].filter(t => t.style && !t.parent).length, 3, 'on screen: the menu, the bar and a note, and no stray boxes')
     // Take one away and close
     await h.press('Done'); await h.press('Remove a plant'); await h.click(-5, -6); assert.equal(placed().length, 1)
     h.key('KeyB'); await h.frame(2); assert.ok(h.box('Plants (B)')); assert.equal(h.mainCamera.eye.look.locked, true)
     assert.deepEqual(h.warnings, [])
-  } finally { h.close() }
+  } finally { await h.close() }
 })
 
 test('a player who does not build cannot save; a phone gets the light meshes', async () => {
   const h = await openHost(folder, { touch: true, width: 390, height: 800, builds: false })
   try {
     await h.frame(); await h.press('Plants'); await h.frame(); assert.ok(h.box('Remove a plant')); assert.equal(h.box('Save to game'), undefined)
+    await h.press([...h.things].find(t => t.press && t.children[1]?.text === 'Mirrorpomes')); await h.frame() // a plant of one form
+    assert.equal([...h.things].filter(t => t.style && !t.parent).length, 3); assert.ok(![...h.things].some(t => t.text === 'Form'))
     const t = h.spawn({ at: [1, 0, 0, 0], passable: true, 'mods/astrobotany/tree': { model: numberOf('netwood'), seed: 25 } })
     assert.ok(h.mesh(t, 1).length / 3 <= LEVELS.phone[0] * 1.02)
-  } finally { h.close() }
+  } finally { await h.close() }
 })
 
 test('the mesh is the library\'s own, vertex for vertex', async () => {
@@ -79,7 +82,7 @@ test('the mesh is the library\'s own, vertex for vertex', async () => {
     for (let k = 0; k < rows.length; k += 97) { const i = d.index[k], r = rows[k]; assert.equal(r.length, STRIDE); for (let c = 0; c < 3; c++) { assert.equal(r[c], d.position[i * 3 + c]); assert.ok(Math.abs(r[7 + c] - d.ink[i * 4 + c] / 255) < 1e-6 || d.rise[i * 4 + 3] !== 0) } assert.ok(Math.abs(r[14] - d.glow[i * 4 + 3] / 255) < 1e-6) }
     assert.equal(Object.values(h.tree.attributes).reduce((s, x) => s + (x === 'float32x3' ? 3 : 4), 3), STRIDE, 'as many numbers as the attributes take')
     assert.equal(h.mesh({ 'mods/astrobotany/tree': { model: 5, variant: 0, colour: 0, seed: 1 } }, 1).length, 0, 'an unknown number draws nothing')
-  } finally { h.close() }
+  } finally { await h.close() }
 })
 
 test('every level of a sample of families is finite, and lighter with distance', () => {
@@ -100,7 +103,7 @@ test('trunks stop bodies: posts stand in the trunk, turned and sized with the pl
     const [a] = h.trunks.postsOf([[1, 0, 0, 1, 3, 0, 0.2]], { x: 0, y: 0, z: 0 }, 2, Math.PI / 2); assert.ok(Math.abs(a[0]) < 1e-9 && Math.abs(a[2] + 2) < 1e-9 && a[3] === 0.4)
     h.destroy(t); await h.frame(20); assert.equal(posts().length, 0)
     assert.ok(trunks(levelOf(recipeOf({ model: numberOf('netwood'), seed: 3 }), 2)).length)
-  } finally { h.close() }
+  } finally { await h.close() }
 })
 
 // These two need Chrome with a software graphics card; without one they are skipped, and say so.
@@ -145,5 +148,5 @@ fn four(o: u32) -> vec4f { return vec4f(feed[o], feed[o + 1], feed[o + 2], feed[
       t.diagnostic(`${family} at ${time} s: worst ${(worst * 100).toFixed(2)}%, mean ${(sum / d.count * 100).toFixed(3)}% of its size`)
       assert.ok(worst < 0.02 && sum / d.count < 0.004, `${family} at ${time}`)
     }
-  } finally { h.close(); await card.close() }
+  } finally { await h.close(); await card.close() }
 })

@@ -57,7 +57,7 @@ export async function openHost(folder, { touch = false, width = 1200, height = 8
     async click(x, z) { await host.point(x, z); pointer.down = true; await host.frame(); pointer.down = false; await host.frame() },
     /** What the engine would draw for a thing at a level: rows of numbers, as m.vertex() was given them. */
     mesh(thing, lod) { const out = []; mods.tree.mesh({ vertex: (...v) => out.push(v) }, lod, thing); return out },
-    close() { console.warn = quiet },
+    async close() { await Promise.all(workers.map(w => w.ready)); await new Promise(r => setImmediate(r)); console.warn = quiet },
   }
   return host
 }

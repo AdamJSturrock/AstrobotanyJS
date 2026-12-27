@@ -45,5 +45,5 @@ try {
     for (let i = 0; i < raw.length; i++) { const v = raw[i], m = v < 0.6 ? v : 0.6 + 0.4 * (1 - Math.exp(-(v - 0.6) / 0.4)); rgb[i] = Math.round(255 * Math.min(1, m) ** (1 / 2.2)) }
     pics.push({ width: W, height: H, rgb }); console.log(`${family} seed ${seed} level ${lod}: ${d.triangles} triangles, ${(bytes.length / d.count)} bytes a vertex`)
   }
-} finally { await card.close(); host.close() }
+} finally { await card.close(); await host.close() }
 const out = a.out ?? 'out/spawn.png'; mkdirSync(dirname(out), { recursive: true }); png(out, sheet(pics, Math.min(+(a.columns ?? 4), pics.length))); console.log('wrote ' + out)

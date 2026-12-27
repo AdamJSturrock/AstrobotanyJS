@@ -71,9 +71,9 @@ function hold(m) {
   if (bar) destroy(bar.box);
   const name = label("", "font-weight:700;font-size:15px;text-align:center;"), info = label("", "opacity:.7;font-size:12px;text-align:center;");
   const step = (word) => { const less = button("−", "width:38px;padding:0;"), value = label("", "min-width:74px;text-align:center;font-size:13px;"), more = button("+", "width:38px;padding:0;"); return { less, value, more, box: group("display:flex;flex-direction:column;align-items:center;gap:3px;", [label(word, "opacity:.6;font-size:11px;"), group("display:flex;align-items:center;gap:3px;", [less, value, more])]) }; };
-  const form = step("Form"), colour = step("Colours"), seed = step("Seed"), size = step("Height"), turn = step("Turn"), place = button("Place", "min-width:92px;", MAIN), stop = button("Done", "min-width:72px;");
+  const form = m.forms.length ? step("Form") : null, colour = step("Colours"), seed = step("Seed"), size = step("Height"), turn = step("Turn"), place = button("Place", "min-width:92px;", MAIN), stop = button("Done", "min-width:72px;");
   const left = ui && canvas.width >= 700 ? ui.width : 0;
-  const hud = spawn({ hover: {}, style: `pointer-events:auto;max-width:96%;padding:10px 14px;border-radius:14px;${BACK}display:flex;flex-direction:column;gap:8px;`, children: [name, info, group("display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end;", [...(m.forms.length ? [form.box] : []), colour.box, seed.box, size.box, turn.box, place, stop])] });
+  const hud = spawn({ hover: {}, style: `pointer-events:auto;max-width:96%;padding:10px 14px;border-radius:14px;${BACK}display:flex;flex-direction:column;gap:8px;`, children: [name, info, group("display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end;", [...(form ? [form.box] : []), colour.box, seed.box, size.box, turn.box, place, stop])] });
   bar = { name, info, form, colour, seed, size, turn, place, stop, hud, box: group(`position:absolute;z-index:910;left:${left}px;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;`, [hud]) };
   if (ghost) destroy(ghost);
   ghost = null; // it comes once the worker has grown it, so the game never waits
@@ -84,7 +84,7 @@ function words_() {
   if (!bar) return;
   const tall = (kindOf(asks())?.height ?? chosen.height) * set.scale;
   bar.name.text = chosen.name; bar.info.text = chosen.echo ? "Answers to " + chosen.echo : "";
-  bar.form.value.text = set.variant ? Big(chosen.forms[set.variant - 1]) : "Its own"; bar.colour.value.text = colours[set.colour]; bar.seed.value.text = String(set.seed);
+  if (bar.form) bar.form.value.text = set.variant ? Big(chosen.forms[set.variant - 1]) : "Its own"; bar.colour.value.text = colours[set.colour]; bar.seed.value.text = String(set.seed);
   bar.size.value.text = tall >= 1 ? tall.toFixed(1) + " m" : Math.round(tall * 100) + " cm"; bar.turn.value.text = Math.round(set.turn * 180 / Math.PI) % 360 + "°";
 }
 // The field that turns the player's view with the mouse, wherever this game keeps it on its camera
@@ -162,7 +162,7 @@ export function step(dt) {
   const pressed = !pointer.down && !!held && !held.out && Math.hypot(pointer.x - held.x, pointer.y - held.y) < 6; if (!pointer.down) held = null;
   if (chosen) {
     const by = (s) => (s.more.press.pressed ? 1 : 0) - (s.less.press.pressed ? 1 : 0), n = chosen.forms.length + 1;
-    const a = n > 1 ? by(bar.form) : 0, h = by(bar.colour), b = by(bar.seed), c = by(bar.size), d = by(bar.turn);
+    const a = bar.form ? by(bar.form) : 0, h = by(bar.colour), b = by(bar.seed), c = by(bar.size), d = by(bar.turn);
     if (a || h || b || c || d) { set.variant = (set.variant + a + n) % n; set.colour = (set.colour + h + colours.length) % colours.length; set.seed = Math.max(1, Math.min(65535, set.seed + b)); set.scale = Math.max(.1, Math.min(6, set.scale * 1.1 ** c)); set.turn = (set.turn + d * Math.PI / 12 + 6.2832) % 6.2832; words_(); }
     // The plant in hand changes only when the worker has the next one ready.
     const f = ghost?.["mods/astrobotany/tree"], key = keyOf(asks());
