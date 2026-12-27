@@ -7,7 +7,7 @@
 //   randomItem({ seed, ...the same })   any plant's, a different plant every seed, the same for the same seed
 //
 // An item: { id, name, noun, kind, organ, family, seed, taste {8 numbers}, tastes [the main ones], texture, scent, heat -1..1, glow 0..1, colour (a word),
-//   colours { skin, flesh, juice, glow }, rarity { tier 0..5, name }, poison 0..1, safe: 'raw' | 'cooked' | 'never', cutting, cooking, inside, body, liquid, plant? }
+//   colours { skin, flesh, juice, glow }, rarity { tier 0..5, name }, poison 0..1, safe: 'raw' | 'cooked' | 'never', cutting, cooking, inside, body, liquid, bleeds (a liquid of src/fluids, or 'juice'), plant? }
 // plant: only when the plant is not simply its family and seed (a tuned or bred one); it is small JSON and may be saved, sent and put in links.
 import '../families/index.js'
 import { FAMILY_TAGS } from '../earth/tags.js'
@@ -41,7 +41,7 @@ const plain = g => JSON.stringify({ ...g, name: undefined }), made = new Map()
 function make(genome, { organ, kind, noun }) {
   const f = FAMILIES.get(genome.family), larder = f.habitat === 'larder', b = larder ? null : bearsOf(f.id), blood = larder ? null : bloodOf(genome), inside = organ === 'fruit' ? larder ? null : b.inside : null, own = plain(genome) === plain(resolve({ family: f.id, seed: genome.seed }))
   const given = organ === 'fruit' && typeof genome.bearing === 'object' && genome.bearing?.fruit, body = organ === 'seed' ? seedBody(genome) : undefined, name = genome.name?.common ?? f.name; if (body === 'egg' && kind === 'seed') kind = 'egg'
-  return { id: `${f.id}/${organ}/${genome.seed}${own ? '' : '*'}`, name: larder && organ === 'fruit' ? name : `${name} ${(organ === 'sap' ? blood.name : organ === 'seed' && body ? SEED_BODIES[body].name : noun).toLowerCase()}`, noun, kind, organ, family: f.id, seed: genome.seed, ...factsOf(genome, { kind, organ, inside, blood }), ...(inside ? { inside } : {}), ...(body ? { body } : {}), ...(organ === 'sap' ? { liquid: blood.liquid } : {}), ...(given ? { given: given.family ?? given } : {}), ...(own ? {} : { plant: { ...genome } }) }
+  return { id: `${f.id}/${organ}/${genome.seed}${own ? '' : '*'}`, name: larder && organ === 'fruit' ? name : `${name} ${(organ === 'sap' ? blood.name : organ === 'seed' && body ? SEED_BODIES[body].name : noun).toLowerCase()}`, noun, kind, organ, family: f.id, seed: genome.seed, ...factsOf(genome, { kind, organ, inside, blood }), ...(inside ? { inside } : {}), ...(body ? { body } : {}), ...(organ === 'sap' ? { liquid: blood.liquid } : {}), bleeds: blood?.liquid ?? 'juice', ...(given ? { given: given.family ?? given } : {}), ...(own ? {} : { plant: { ...genome } }) }
 }
 /** Everything a plant gives, its main thing first. */
 export function itemsOf(genome) { const g = resolve(genome.organ ? plantOf(genome) : genome); return organsOf(g.family).filter(p => !(p.organ === 'fruit' && (g.bearing === 'none' || g.bearing === 0))).map(p => make(g, p)) }
