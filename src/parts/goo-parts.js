@@ -38,8 +38,8 @@ export function strand(ctx, m, a, b, r, paint, { sag = 0.18, sides = 5, seg = 10
   const fr = path.map((p, i) => frame(p, sub(path[Math.min(n, i + 1)], path[Math.max(0, i - 1)]))); let x = fr[0].x
   for (const f of fr) { x = norm(sub(x, mul(f.y, dot(x, f.y)))); f.x = x; f.z = cross(x, f.y) } // carried along, so it does not twist
   m.at()
-  surface(m, sides, n + 2, (u, v) => { const i = Math.round(v * (n + 2)), e = i === 0 || i === n + 2, f = fr[clamp(i - 1, 0, n)], w = f === fr[clamp(i - 1, 0, n)] ? clamp(i - 1, 0, n) / n : 0, k = Math.abs(2 * w - 1), R = e ? 0 : r * (thin + (1 - thin) * k ** 3.2 + bead * Math.exp(-(((w - 0.5) * 9) ** 2))), t = u * TAU; return add(f.o, add(mul(f.x, Math.cos(t) * R), mul(f.z, Math.sin(t) * R))) }, {
-    loop: true, glass, paint(u, v, p) { const w = clamp((v * (n + 2) - 1) / n); m.root(p, UP, false).bind(mix(a.flex ?? 0, b.flex ?? 0, w), mix(a.phase ?? 0, b.phase ?? 0, w)).flex(0); paint(m, 1 - Math.abs(2 * w - 1)) },
+  surface(m, sides, n, (u, v) => { const f = fr[Math.round(v * n)], R = r * (thin + (1 - thin) * Math.abs(2 * v - 1) ** 3.2 + bead * Math.exp(-(((v - 0.5) * 9) ** 2))), t = u * TAU; return add(f.o, add(mul(f.x, Math.cos(t) * R), mul(f.z, Math.sin(t) * R))) }, { // open at its ends, which are inside what holds it
+    loop: true, glass, paint(u, v, p) { const w = v; m.root(p, UP, false).bind(mix(a.flex ?? 0, b.flex ?? 0, w), mix(a.phase ?? 0, b.phase ?? 0, w)).flex(0); paint(m, 1 - Math.abs(2 * w - 1)) },
   }); return from
 }
 /** A skin stretched over four spots a b (top) and c d (below a and b), pulled in at its free edges as a soap film is. */

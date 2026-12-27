@@ -696,6 +696,32 @@ export const FAMILY_TAGS = {
   lacecrown: ['sea-fans-whips', 'desert-rosette-trees'],
   ruffmast: ['reef-shell-crawlers', 'plate-lettuce-corals'],
   mazevault: ['brain-boulder-corals', 'branching-corals'],
+
+  // goo.js (24)
+  medusatree: ['stalked-jellies-siphonophores', 'organs-flesh'],
+  jellygarden: ['stalked-jellies-siphonophores', 'mushroom-corals-zoanthids'],
+  spawncurtain: ['sea-pens-sea-lilies', 'organs-flesh'],
+  slimereef: ['sponges', 'plate-lettuce-corals'],
+  spongepump: ['sponges'],
+  tarbubbler: ['pits-lures', 'bones-shells-moults'],
+  honeytree: ['broadleaves', 'lianas-jungle-vines'],
+  goofountain: ['slime-moulds', 'impossible-surfaces'],
+  lathertree: ['hedges-topiary', 'proteas-bromeliads'],
+  mouldcity: ['slime-moulds'],
+  waxcathedral: ['coral-fungi', 'cordyceps-clubs'],
+  puddingstack: ['jelly-fungi'],
+  mucusnet: ['webs-whips', 'sundews'],
+  silkloom: ['webs-whips', 'spirals-grids-tessellations'],
+  gasjelly: ['sky-drifters', 'sargassum-drifters'],
+  syruplamp: ['sky-drifters', 'webs-whips'],
+  cloudloaf: ['sky-drifters'],
+  membranekite: ['sky-drifters', 'ice-glass-iridescence'],
+  dropletshoal: ['sky-drifters', 'gravity-lures'],
+  smokewillow: ['broadleaves', 'air-plants-epiphytes'],
+  slushspire: ['ice-glass-iridescence', 'cushion-scrub'],
+  frostgel: ['ice-glass-iridescence', 'living-stones'],
+  meltglass: ['pitcher-plants', 'stone-basalt-lava'],
+  splashcrown: ['lilies', 'ice-glass-iridescence'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

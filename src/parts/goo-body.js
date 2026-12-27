@@ -22,6 +22,9 @@ export const lump = (p, r, flex = 0, phase = 0) => ({ nodes: [{ p, r, flex, phas
  * square). shape(d, x, y, z) carves it. paint(p, n, w) sets the brush; w = { t, r, flex, phase, d, axis } of the limb there.
  */
 export function flesh(ctx, m, limbs, { res = 90, blend = 0.8, shape, cut = true, glass = false, paint }) {
+  // Where the grid is coarse, thin limbs are drawn as thick as it can hold, so nothing comes loose from what it hangs by.
+  const lo0 = [1e9, 1e9, 1e9], hi0 = [-1e9, -1e9, -1e9]; for (const l of limbs) for (const q of l.nodes) for (let k = 0; k < 3; k++) { lo0[k] = Math.min(lo0[k], q.p[k] - q.r); hi0[k] = Math.max(hi0[k], q.p[k] + q.r) }
+  const least = Math.max(...[0, 1, 2].map(k => hi0[k] - lo0[k])) / (res * Math.max(0.42, Math.sqrt(ctx.detail))) * 0.62; limbs = limbs.map(l => l.nodes.some(q => q.r < least) ? { ...l, nodes: l.nodes.map(q => q.r < least ? { ...q, r: least } : q) } : l)
   const f = limbField({ limbs }, { blend, shape, cut }), long = Math.max(...[0, 1, 2].map(k => f.max[k] - f.min[k])), cell = long / (res * Math.max(0.42, Math.sqrt(ctx.detail)))
   const lo = f.min.map(x => x - cell), hi = f.max.map(x => x + cell); m.at().flex(0).glow(); m.glass(glass); m.recordLimbs(limbs.filter(l => l.nodes.length > 2)); const from = m.n
   implicit(m, { near: f.near, min: lo, max: hi, cell, limit: 2.6e6, write(x, y, z, nx, ny, nz) { const w = f.where(x, y, z); m.root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase); paint([x, y, z], [nx, ny, nz], w) } })

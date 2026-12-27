@@ -57,12 +57,12 @@ export function softMatter(ctx, m) {
 }
 
 /** How thick the body is at a vertex: a stem's own radius, else a share of the plant. */
-export const girthOf = (m, H) => { const P = m.posA, R = m.rootA; return v => R[v * 7 + 6] ? H * 0.012 : clamp(Math.hypot(P[v * 3] - R[v * 7], P[v * 3 + 1] - R[v * 7 + 1], P[v * 3 + 2] - R[v * 7 + 2]), H * 0.003, H * 0.05) }
+export const girthOf = (m, H, least = 0.003) => { const P = m.posA, R = m.rootA; return v => R[v * 7 + 6] ? H * 0.012 : clamp(Math.hypot(P[v * 3] - R[v * 7], P[v * 3 + 1] - R[v * 7 + 1], P[v * 3 + 2] - R[v * 7 + 2]), H * least, H * 0.05) }
 
 /** Lumps, runs and folds. The height of each is a function of the place alone, so shells, joints and seams move together, and its slope
  *  turns the normals. A thin skin barely moves: it has nothing to swell with. */
 function swell(ctx, m, d, s, kind) {
-  const H = ctx.height, P = m.posA, N = m.norA, [a, b, c] = s.o, girth = girthOf(m, H), k = 1 / H
+  const H = ctx.height, P = m.posA, N = m.norA, [a, b, c] = s.o, girth = girthOf(m, H, 0), k = 1 / H
   const lumps = d.goo * 0.75, runs = d.wax * 0.3, puffs = d.froth * 0.85, slack = d.honey * 0.5 + d.jelly * 0.3 + d.mercury * 0.2, wound = d.silk * 0.09; if (!(lumps + runs + puffs + slack + wound)) return
   const height = (x, y, z) => {
     let h = 0; x *= k; y *= k; z *= k
@@ -73,11 +73,13 @@ function swell(ctx, m, d, s, kind) {
     if (wound) h += wound * Math.sin((y * 150 + noise(x * 9 + a, y * 9, z * 9) * 9))
     return h
   }
-  const e = H * 0.0035
+  // How fine the skin is drawn at each vertex: its shortest edge. A thread is drawn finer than a petal, and may swell no more than that.
+  const fine = new Float32Array(m.n).fill(H * 0.02); for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) for (let k = 0; k < 3; k++) { const p = L[t + k], q = L[t + (k + 1) % 3], l = Math.hypot(P[p * 3] - P[q * 3], P[p * 3 + 1] - P[q * 3 + 1], P[p * 3 + 2] - P[q * 3 + 2]); if (l > 1e-7) { if (l < fine[p]) fine[p] = l; if (l < fine[q]) fine[q] = l } }
+  const e = H * 0.006 // wide enough that a coarse mesh is not shaded finer than it is
   for (let i = 0; i < m.n; i++) {
-    const j = i * 3, x = P[j], y = P[j + 1], z = P[j + 2], n = [N[j], N[j + 1], N[j + 2]], g = girth(i) * (kind[i] === 1 ? 0.12 : 1)
-    const low = smooth(0, H * 0.02, y), h = height(x, y, z), t = norm(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), q = cross(n, t)
-    const u = (height(x + t[0] * e, y + t[1] * e, z + t[2] * e) - h) * g / e, v = (height(x + q[0] * e, y + q[1] * e, z + q[2] * e) - h) * g / e, slope = 1 / Math.max(1, Math.hypot(u, v) / 1.3)
+    const j = i * 3, x = P[j], y = P[j + 1], z = P[j + 2], n = [N[j], N[j + 1], N[j + 2]], g = Math.min(girth(i), fine[i] * (m.rootA[i * 7 + 6] ? 0.9 : 6)) * (kind[i] === 1 ? 0.12 : 1)
+    const low = smooth(0, H * 0.02, y), part = m.rootA[i * 7 + 6], raw = height(x, y, z), h = Math.max(part ? 0 : -0.4, raw), t = norm(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), q = cross(n, t)
+    const u = (height(x + t[0] * e, y + t[1] * e, z + t[2] * e) - raw) * g / e, v = (height(x + q[0] * e, y + q[1] * e, z + q[2] * e) - raw) * g / e, slope = raw < h ? 0 : 1 / Math.max(1, Math.hypot(u, v) / 1.1)
     const out = h * g * (0.4 + 0.6 * low), sag = (lumps + d.honey * 0.4) * g * 0.35 * Math.max(0, h) * low
     P[j] = x + n[0] * out; P[j + 1] = Math.max(Math.min(y, 0), y + n[1] * out - sag); P[j + 2] = z + n[2] * out
     const w = norm([n[0] - (t[0] * u + q[0] * v) * slope, n[1] - (t[1] * u + q[1] * v) * slope, n[2] - (t[2] * u + q[2] * v) * slope]); N[j] = w[0]; N[j + 1] = w[1]; N[j + 2] = w[2]
