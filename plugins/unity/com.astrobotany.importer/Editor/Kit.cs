@@ -103,6 +103,11 @@ namespace Astrobotany.Editor
                     var path = $"{dir}/{kit.lods[i].file}"; var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                     if (model == null) throw new KitException($"{kit.lods[i].file} did not import. Is the package glTFast (com.unity.cloud.gltfast) installed?");
                     var level = UnityEngine.Object.Instantiate(model, root.transform); level.name = $"LOD{i}";
+                    if (kit.moves == "shapes") // the wind shader does what the baked loop would
+                    {
+                        foreach (var a in level.GetComponentsInChildren<Animation>(true)) UnityEngine.Object.DestroyImmediate(a);
+                        foreach (var a in level.GetComponentsInChildren<Animator>(true)) UnityEngine.Object.DestroyImmediate(a);
+                    }
                     var renderers = level.GetComponentsInChildren<Renderer>(true); var made = new Dictionary<string, Material>();
                     var pictures = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Texture2D>().ToArray();
                     foreach (var r in renderers) r.sharedMaterials = r.sharedMaterials.Select(m => Dress(m, kit, kit.lods[i], i, pictures, shader, dir, made)).ToArray();
@@ -113,7 +118,7 @@ namespace Astrobotany.Editor
                 var group = root.AddComponent<LODGroup>(); group.SetLODs(levels.ToArray()); group.RecalculateBounds();
                 Collide(root.transform, kit, dir);
                 var plant = root.AddComponent<AstrobotanyPlant>();
-                plant.species = kit.latin; plant.family = kit.family; plant.seed = kit.seed; plant.height = kit.height; plant.windInShader = kit.moves == "shader"; plant.Apply();
+                plant.species = kit.latin; plant.family = kit.family; plant.seed = kit.seed; plant.height = kit.height; plant.windInShader = kit.moves != "bones"; plant.Apply();
                 var prefab = $"{dir}/{kit.stem}.prefab"; PrefabUtility.SaveAsPrefabAsset(root, prefab); AssetDatabase.SaveAssets();
                 Debug.Log($"Astrobotany: made {prefab}" + (far != null ? $" and {far} for terrain details" : ""));
                 return prefab;

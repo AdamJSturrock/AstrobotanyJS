@@ -146,12 +146,14 @@ static func _level(dir: String, kit: Dictionary, lod: Dictionary, i: int) -> Nod
 	state.handle_binary_image = GLTFState.HANDLE_BINARY_DISCARD_TEXTURES # they are files already
 	var doc := GLTFDocument.new()
 	var bytes := FileAccess.get_file_as_bytes(dir.path_join(str(lod["file"]) + ".bytes"))
+	if kit["moves"] == "shapes":
+		bytes = _without_shapes(bytes)
 	if bytes.is_empty() or doc.append_from_buffer(bytes, "", state, GENERATE_TANGENTS) != OK:
 		return null
 	var grown := doc.generate_scene(state)
 	if grown == null:
 		return null
-	var shader_moves: bool = kit["moves"] == "shader"
+	var shader_moves: bool = kit["moves"] != "bones"
 	var maps := {}
 	var holder := Node3D.new()
 	for node in grown.find_children("*", "", true, false) + [grown]:
@@ -173,14 +175,47 @@ static func _level(dir: String, kit: Dictionary, lod: Dictionary, i: int) -> Nod
 			m.mesh = mesh
 			m.transform = _within(node, grown)
 			holder.add_child(m)
+		elif node is ImporterMeshInstance3D: # what the editor gets: not for drawing, so a real one takes its place
+			var m := MeshInstance3D.new()
+			m.mesh = mesh
+			m.skin = node.skin
+			m.skeleton = node.skeleton_path
+			m.transform = node.transform
+			var its: StringName = node.name
+			node.replace_by(m)
+			node.free()
+			m.name = its
 		elif node is MeshInstance3D:
 			node.mesh = mesh
 	if shader_moves:
 		grown.free()
 		return holder
-	# A skeleton or shape keys: the imported tree stays as it is, with its clips.
+	# A skeleton: the imported tree stays as it is, with its clips.
 	holder.free()
 	return grown
+
+## Takes the shape keys and clips out of a GLB. A kit exported without bones brings its loop as shape keys: heavy, and the wind does that here.
+static func _without_shapes(bytes: PackedByteArray) -> PackedByteArray:
+	if bytes.size() < 28:
+		return bytes
+	var length := bytes.decode_u32(12)
+	var page = JSON.parse_string(bytes.slice(20, 20 + length).get_string_from_utf8())
+	if typeof(page) != TYPE_DICTIONARY:
+		return bytes
+	page.erase("animations")
+	for mesh: Dictionary in page.get("meshes", []):
+		mesh.erase("weights")
+		for part: Dictionary in mesh["primitives"]:
+			part.erase("targets")
+	var text := JSON.stringify(page, "", false, true).to_utf8_buffer()
+	while text.size() % 4 != 0:
+		text.append(32)
+	var out := bytes.slice(0, 20)
+	out.encode_u32(8, bytes.size() - length + text.size())
+	out.encode_u32(12, text.size())
+	out.append_array(text)
+	out.append_array(bytes.slice(20 + length))
+	return out
 
 static func _within(node: Node, top: Node) -> Transform3D:
 	var t := Transform3D.IDENTITY

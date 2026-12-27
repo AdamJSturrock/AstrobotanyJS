@@ -59,7 +59,7 @@ Kits made for one engine also hold that engine's loose scripts. The plugins igno
 | `height`, `reach`, `bounds` | metres. Right-handed, +Y up, the foot at the origin |
 | `lods` | nearest first: `file`, `triangles`, `screenHeight` (used while the plant is taller than this share of the screen), `until` (the same as a distance in metres, for a 60 degree view; 0: to the end), and on card levels `cards` and `alphaCutoff` |
 | `colliders`, `genome`, `plant`, `cards` | file names, or `null` |
-| `moves` | `shader` (the engine's wind shader), `bones` or `shapes` (the clips in the GLB) |
+| `moves` | `shader` (the engine's wind shader), `bones` (a skeleton with a clip) or `shapes` (a baked loop as shape keys: the plugins take it out and use the wind shader) |
 | `clips` | their names |
 | `vertex` | which UV set holds which number, see below |
 | `wind` | `water` (1 in water, 0 in air), `swing`, `restless`, `wave`, `signal` |

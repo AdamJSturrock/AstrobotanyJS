@@ -21,4 +21,4 @@ Imports a plant kit from AstrobotanyJS: a collection for every level of detail, 
 - **Scatter**: select a mesh, then the Astrobotany tab in the sidebar (N) > Scatter on the active object. The copies are instances; all the dials are on the modifier.
 - **Grow inside Blender**: with [Node.js](https://nodejs.org) and a copy of AstrobotanyJS (`npm install` run in it once), set its folder in the add-on's preferences and use Grow a plant. Blender waits while it grows, ten to thirty seconds.
 
-A kit with bones or shape keys keeps its own clips instead of the wind modifier. What does not come along: breathing, beating heads and flinching; for those export a GLB with its loop.
+A kit with bones keeps its own clip instead of the wind modifier; a baked loop is left out, since the modifier does that work. What does not come along: breathing, beating heads and flinching; for those export a GLB with its loop.

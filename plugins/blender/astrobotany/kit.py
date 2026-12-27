@@ -42,6 +42,24 @@ def read_kit(path):
     return kit
 
 
+def without_shapes(file):
+    """Takes the shape keys and clips out of a GLB. A kit exported without bones brings its loop as shape keys: heavy, and the wind does that here."""
+    with open(file, "rb") as f:
+        b = f.read()
+    n = int.from_bytes(b[12:16], "little")
+    page = json.loads(b[20:20 + n])
+    page.pop("animations", None)
+    for mesh in page.get("meshes", []):
+        mesh.pop("weights", None)
+        for part in mesh["primitives"]:
+            part.pop("targets", None)
+    text = json.dumps(page, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = b[20 + n:]
+    with open(file, "wb") as f:
+        f.write(b[:8] + (20 + len(text) + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b[16:20] + text + rest)
+
+
 def import_zip(context, path, wind=True, levels=True, colliders=True):
     """Brings a kit into the scene. Returns its collection."""
     kit = read_kit(path)
@@ -51,6 +69,8 @@ def import_zip(context, path, wind=True, levels=True, colliders=True):
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path) as z:
         for i, lod in enumerate(kit["lods"][: None if levels else 1]):
             file = z.extract(lod["file"], folder)
+            if wind and kit["moves"] == "shapes":
+                without_shapes(file)
             level = bpy.data.collections.new(f"{kit['name']} LOD{i}")
             level["astrobotany_level"], level["triangles"], level["until"] = i, lod["triangles"], lod["until"]
             top.children.link(level)
@@ -63,7 +83,7 @@ def import_zip(context, path, wind=True, levels=True, colliders=True):
                     _numbers(o.data)
                     for m in o.data.materials:
                         _dress(m, kit)
-                    if wind and kit["moves"] == "shader":
+                    if wind and kit["moves"] != "bones":
                         _blow(o, kit)
             level.hide_viewport = level.hide_render = i > 0  # one level at a time; the others wait in the outliner
         if colliders and kit.get("colliders"):

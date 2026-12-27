@@ -55,8 +55,8 @@ def import_kit(path, again=True):
             if not again:
                 return None
             _assets.delete_directory(home)
-        if kit["moves"] != "shader":
-            raise kits.KitError("This kit moves by bones or shape keys. For Unreal, export it without bones: the material does the wind.")
+        if kit["moves"] == "bones":
+            raise kits.KitError("This kit has bones. For Unreal, export it without them: the material does the wind.")
         if not kit.get("textures"):
             raise kits.KitError("This kit has no pictures. For Unreal, export it with painted textures.")
         levels = [_level(kit, lod, i, os.path.join(files, lod["file"]), f"{home}/LOD{i}", name) for i, lod in enumerate(kit["lods"])]

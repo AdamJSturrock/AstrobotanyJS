@@ -12,6 +12,24 @@ class KitError(Exception):
     """Something about a kit that the person can fix, in plain words."""
 
 
+def without_shapes(file):
+    """Takes the shape keys and clips out of a GLB. A kit exported without bones brings its loop as shape keys: heavy, and the wind does that here."""
+    with open(file, "rb") as f:
+        b = f.read()
+    n = int.from_bytes(b[12:16], "little")
+    page = json.loads(b[20:20 + n])
+    page.pop("animations", None)
+    for mesh in page.get("meshes", []):
+        mesh.pop("weights", None)
+        for part in mesh["primitives"]:
+            part.pop("targets", None)
+    text = json.dumps(page, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = b[20 + n:]
+    with open(file, "wb") as f:
+        f.write(b[:8] + (20 + len(text) + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b[16:20] + text + rest)
+
+
 def unpack(path, folder):
     """Checks a kit and unpacks it to folder/<stem>. Returns (kit, capsules, that folder)."""
     try:
@@ -33,6 +51,8 @@ def unpack(path, folder):
                 if "/" in lod["file"] or "\\" in lod["file"] or lod["file"] not in names:
                     raise KitError(f"{lod['file']} is missing from the kit.")
                 z.extract(lod["file"], home)
+                if kit.get("moves") == "shapes":
+                    without_shapes(os.path.join(home, lod["file"]))
             shapes = json.loads(z.read(kit["colliders"])) if kit.get("colliders") in names else []
             return kit, shapes, home
     except (zipfile.BadZipFile, OSError, ValueError) as e:
@@ -59,7 +79,7 @@ def parameters(kit):
     """Every material parameter that comes from the kit."""
     w, g = kit["wind"], kit["glow"]
     return {"height": kit["height"], "swing": w["swing"], "water": w["water"], "restless": w["restless"], "wave": w["wave"], "signalSpeed": w["signal"],
-            "strength": 1.0 if kit["moves"] == "shader" else 0.0, "run": g["run"], "dots": g["dots"], "ring": g["ring"], "spark": g["spark"],
+            "strength": 0.0 if kit["moves"] == "bones" else 1.0, "run": g["run"], "dots": g["dots"], "ring": g["ring"], "spark": g["spark"],
             "train": g["train"], "sharp": g["sharp"], "throb": g["throb"], "tempo": g["tempo"]}
 
 

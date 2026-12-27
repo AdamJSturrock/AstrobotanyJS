@@ -19,4 +19,4 @@ Imports a plant kit from AstrobotanyJS as a static mesh with its levels of detai
 - **Python**: `import astrobotany; astrobotany.import_kit(r"C:/kits/skybell.zip")`.
 - **Grow inside Unreal**: `astrobotany.grow("skybell", 7, r"C:/AstrobotanyJS")`. Needs [Node.js](https://nodejs.org) and a copy of AstrobotanyJS with `npm install` run in it once. The editor waits while it grows.
 
-Kits with bones are refused for now: the wind here is in the material. Leave Nanite off for these meshes, or check that wind still moves them.
+Kits with bones are refused for now: the wind here is in the material. A baked loop in the kit is left out for the same reason. Leave Nanite off for these meshes, or check that wind still moves them.
