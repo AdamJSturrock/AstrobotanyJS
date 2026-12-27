@@ -1,7 +1,7 @@
 // Living ground in three.js: one material that lays several baked grounds over a terrain by slope, height, wetness and noise, reads what plants
 // do to the soil, and shines where light runs through the roots; and the roots themselves. TSL, so WebGPU and WebGL2 alike.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, Fn, If, int, ivec2, mix, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, property, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, Fn, If, int, ivec2, mix, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalViewGeometry, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, property, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
 import { bakeGround, GROUNDS, groundSet, layGround, looseMesh, rootNetwork } from '../ground/index.js'
 import { GROUND_SLOTS, grainNoise, MIDDLE, SLOW, slowNoise, TURN } from '../ground/lay.js'
 import { hex } from '../core/color.js'
@@ -40,18 +40,18 @@ const picture = (data, n, nearest) => { const t = new THREE.DataTexture(data, n,
  * set: { flat, slope, low, patch, litter } of maps from bakeGround, or one map alone; slope, low, patch and litter may be missing.
  * options: mask (from groundMask), roots (from createRoots, so the ground shines with them), stains (from groundStains, for what is spilt),
  * wet: { level, fade } (metres: below level the low ground lies), steep [0.16, 0.36] (where slopes begin and are full, 1 - normal.y),
- * patches (0..1, how much of the flat they cover), displace (0..1: how much of the relief really stands up; needs vertices about `step` metres apart
+ * patches (0..1, how much of the flat they cover), shift [0, 0] (metres: another part of the endless pattern), displace (0..1: how much of the relief really stands up; needs vertices about `step` metres apart
  * near the camera, and a mesh may say its own in mesh.userData.displace), step (0.06), steps (light up under footsteps), relief (1).
  * Once a frame call material.userData.ground.update(camera): the relief stands up round it, and spills painted since are fetched.
  */
-export function groundMaterial(set, { mask = null, roots = null, stains = null, wet = null, steep = [0.16, 0.36], patches = 0.4, displace = 0, step = 0.06, steps = false, relief = 1, anisotropy = 8 } = {}) {
+export function groundMaterial(set, { mask = null, roots = null, stains = null, wet = null, steep = [0.16, 0.36], patches = 0.4, shift = [0, 0], displace = 0, step = 0.06, steps = false, relief = 1, anisotropy = 8 } = {}) {
   if (set.colour) set = { flat: set }
   const slots = GROUND_SLOTS.filter(k => set[k]), list = slots.map(k => set[k]), layer = k => slots.indexOf(k), tex = groundTextures(list, { anisotropy }), [noise, grain] = noiseTextures(), m = new THREE.MeshStandardNodeMaterial(), n = list[0].size
   const facts = uniformArray(list.map(q => new THREE.Vector4(1 / q.metres, q.relief, q.recipe.pulse ?? 0, q.recipe.soft ?? 0)), 'vec4'), feel = uniformArray(list.map(q => new THREE.Vector4(...(GROUNDS[q.recipe.kind].grain ?? [0.5, 0, 0, 0]))), 'vec4')
   // What each ground looks like from far away: its mean colour, light and roughness.
   const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }, mean = list.map(q => { const o = [0, 0, 0, 0, 0, 0, 0]; let k = 0; for (let i = 0; i < n * n; i += 13, k++) { for (let c = 0; c < 3; c++) { o[c] += lin(q.colour[i * 4 + c]); o[4 + c] += lin(q.glow[i * 4 + c]) } o[3] += q.roughness[i] / 255 } return o.map(x => x / k) }), farInk = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(0, 4))), 'vec4'), farLit = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(4), 0)), 'vec4')
   const c = set.flat.recipe.colours, col3 = (h, k = 1) => new THREE.Vector3(...hex(h).map(x => x * k)), blendOf = (a, b, t) => new THREE.Vector3().lerpVectors(col3(a), col3(b), t)
-  const u = m.userData.ground = { wetLevel: uniform(wet?.level ?? -1e6), wetFade: uniform(wet?.fade ?? 0.35), steep: uniform(new THREE.Vector2(...steep)), patches: uniform(patches), relief: uniform(relief), displace: uniform(displace), rain: uniform(0), eye: uniform(new THREE.Vector3()), glow: uniform(1), soil: uniform(blendOf(c.rockDark, c.bark, 0.5).multiplyScalar(0.5)), thread: uniform(blendOf(c.bone, c.glow, 0.35)), pulse: uniform(col3(c.glow)), worn: uniform(blendOf(c.rockPale, c.rock, 0.5)), textures: tex, slots, ...(({ weights, slotAt, rise }) => ({ weights, slotAt, rise: (...a) => rise(...a) * u.displace.value }))(layGround(set, { mask, wet, steep, patches, blur: step * 0.8 })) }
+  const u = m.userData.ground = { wetLevel: uniform(wet?.level ?? -1e6), wetFade: uniform(wet?.fade ?? 0.35), steep: uniform(new THREE.Vector2(...steep)), patches: uniform(patches), relief: uniform(relief), displace: uniform(displace), rain: uniform(0), eye: uniform(new THREE.Vector3()), glow: uniform(1), soil: uniform(blendOf(c.rockDark, c.bark, 0.5).multiplyScalar(0.5)), thread: uniform(blendOf(c.bone, c.glow, 0.35)), pulse: uniform(col3(c.glow)), worn: uniform(blendOf(c.rockPale, c.rock, 0.5)), textures: tex, slots, ...(({ weights, slotAt, rise }) => ({ weights, slotAt, rise: (...a) => rise(...a) * u.displace.value }))(layGround(set, { mask, wet, steep, patches, shift, blur: step * 0.8 })) }
   const ink = property('vec4', 'groundInk'), face = property('vec3', 'groundFace'), rest = property('vec3', 'groundRest'), light = property('vec3', 'groundLight'), at = (map, uv, l, dx, dy) => texture(map, uv).depth(l).grad(dx, dy), base = varyingProperty('float', 'vGroundY')
   if (mask) u.mask = picture(mask.data, mask.res); if (mask && roots) u.near = picture(mask.near, mask.res, true); if (stains) { u.dye = picture(stains.dye, stains.res); u.film = picture(stains.film, stains.res); } let spilt = stains?.version
   u.update = camera => { if (camera) u.eye.value.setFromMatrixPosition(camera.matrixWorld); if (stains && spilt !== stains.version) { spilt = stains.version; u.dye.needsUpdate = u.film.needsUpdate = true } }
@@ -59,15 +59,15 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
 
   // Which two layers show at a point, and how strongly: the law of layGround (src/ground/lay.js), in nodes.
   const choose = (P, y, ny, vertex) => {
-    const read = (map, uv) => vertex ? texture(map, uv).level(0) : texture(map, uv), slow = read(noise, P.xz.div(SLOW)).toVar(), mid = read(noise, vec2(P.x.mul(TURN[0]).sub(P.z.mul(TURN[1])), P.x.mul(TURN[1]).add(P.z.mul(TURN[0]))).div(MIDDLE)).toVar(), fuzzy = mid.y.sub(0.5), cloud = slow.x.mul(0.62).add(mid.y.mul(0.38)).toVar()
+    const read = (map, uv) => vertex ? texture(map, uv).level(0) : texture(map, uv), Q = P.xz.add(vec2(...shift)).toVar(), slow = read(noise, Q.div(SLOW)).toVar(), mid = read(noise, vec2(Q.x.mul(TURN[0]).sub(Q.y.mul(TURN[1])), Q.x.mul(TURN[1]).add(Q.y.mul(TURN[0]))).div(MIDDLE)).toVar(), fuzzy = mid.y.sub(0.5), cloud = slow.x.mul(0.62).add(mid.y.mul(0.38)).toVar()
     const marks = vec4(0).toVar(); if (mask) { const [q, on] = inside(P, mask); marks.assign(read(u.mask, q).mul(on)) }
     const w = slots.map(() => float(0).toVar()), left = float(1).toVar(), take = (k, amount) => { const l = layer(k); if (l < 0) return; const a = amount.clamp().mul(left).toVar(); w[l].assign(a); left.subAssign(a) }
-    take('slope', smoothstep(u.steep.x, u.steep.y, float(1).sub(ny).add(fuzzy.mul(0.2)))); take('litter', smoothstep(0.12, 0.6, marks.y.add(fuzzy.mul(0.6)))); take('low', smoothstep(u.wetLevel.add(u.wetFade), u.wetLevel.sub(u.wetFade), y.add(fuzzy.mul(u.wetFade).mul(3)))); take('patch', smoothstep(0.03, -0.03, mix(0.78, 0.34, u.patches).sub(cloud)).mul(marks.w.oneMinus())); w[layer('flat')].assign(left)
+    take('slope', smoothstep(u.steep.x, u.steep.y, float(1).sub(ny).add(fuzzy.mul(0.2)))); take('litter', smoothstep(0.12, 0.6, marks.y.add(fuzzy.mul(0.6)))); take('low', smoothstep(u.wetLevel.add(u.wetFade), u.wetLevel.sub(u.wetFade), y.add(fuzzy.mul(u.wetFade).mul(3)))); take('patch', smoothstep(0.055, -0.055, mix(0.8, 0.34, u.patches).sub(cloud)).mul(marks.w.oneMinus())); w[layer('flat')].assign(left)
     // The two strongest are drawn. The third's share is taken off both, so nothing jumps where they change places.
     const a = int(0).toVar(), b = int(0).toVar(), wa = float(-1).toVar(), wb = float(-1).toVar(), wc = float(0).toVar()
     slots.forEach((_, i) => { If(w[i].greaterThan(wa), () => { wc.assign(wb.max(0)); wb.assign(wa); b.assign(a); wa.assign(w[i]); a.assign(int(i)) }).ElseIf(w[i].greaterThan(wb), () => { wc.assign(wb.max(0)); wb.assign(w[i]); b.assign(int(i)) }).ElseIf(w[i].greaterThan(wc), () => { wc.assign(w[i]) }) })
     wa.subAssign(wc); wb.assign(wb.max(0).sub(wc).max(0)); const sum = wa.add(wb).max(1e-4), spot = slow.x.mul(0.5).add(mid.y).mul(9).toVar(), i0 = spot.floor(), off = i => sin(vec2(3.17, 7.31).mul(i.add(1.7))).mul(43.7)
-    return { a, b, wa: wa.div(sum).toVar(), wb: wb.div(sum).toVar(), slow, mid, cloud, marks, o0: off(i0).toVar(), o1: off(i0.add(1)).toVar(), swap: smoothstep(0.35, 0.65, spot.sub(i0)).toVar() }
+    return { a, b, wa: wa.div(sum).toVar(), wb: wb.div(sum).toVar(), slow, mid, cloud, marks, o0: off(i0).toVar(), o1: off(i0.add(1)).toVar(), swap: smoothstep(vertex ? 0.05 : 0.3, vertex ? 0.95 : 0.7, spot.sub(i0)).toVar() }
   }
   const won = (wa, ha, wb, hb) => { const a = wa.add(ha.mul(0.6)), b = wb.add(hb.mul(0.6)), top = a.max(b).sub(0.13), ka = a.sub(top).max(0), kb = b.sub(top).max(0); return kb.div(ka.add(kb)).mul(smoothstep(0.01, 0.08, wb)) }
 
@@ -76,7 +76,7 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
   m.positionNode = Fn(() => {
     const p = positionGeometry, W = modelWorldMatrix.mul(vec4(p, 1)).xyz.toVar(), N = modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz.normalize().toVar(), rise = float(0).toVar(); base.assign(W.y)
     const amount = u.displace.mul(share).mul(smoothstep(24, 13, u.eye.xz.sub(W.xz).length())).mul(smoothstep(0.6, 0.88, N.y)).toVar()
-    If(amount.greaterThan(0.001), () => { const L = choose(W, W.y, N.y, true), high = l => { const f = facts.element(l), uv = W.xz.mul(f.x), lod = f.x.mul(step * n * 0.8).max(1).log2(), h = o => texture(tex.colour, uv.add(o)).depth(l).level(lod).w; return [mix(h(L.o0), h(L.o1), L.swap).toVar(), f.y] }, [ha, ra] = high(L.a), [hb, rb] = high(L.b); rise.assign(mix(ha.sub(0.5).mul(ra), hb.sub(0.5).mul(rb), won(L.wa, ha, L.wb, hb)).mul(amount).mul(L.marks.x.mul(0.85).add(L.marks.w.mul(0.6)).clamp().oneMinus())) })
+    If(amount.greaterThan(0.001), () => { const L = choose(W, W.y, N.y, true), high = l => { const f = facts.element(l), uv = W.xz.mul(f.x), lod = f.x.mul(step * n * 0.8).max(1).log2(), h = o => texture(tex.colour, uv.add(o)).depth(l).level(lod).w; return [mix(h(L.o0), h(L.o1), L.swap).toVar(), f.y] }, [ha, ra] = high(L.a), [hb, rb] = high(L.b); rise.assign(mix(ha.sub(0.5).mul(ra), hb.sub(0.5).mul(rb), L.wb).mul(amount).mul(L.marks.x.mul(0.85).add(L.marks.w.mul(0.6)).clamp().oneMinus())) })
     return p.add(modelWorldMatrixInverse.mul(vec4(0, rise, 0, 0)).xyz)
   })()
 
@@ -90,9 +90,9 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
       const add = (uv, dx, dy, weight, turn) => { const c = at(tex.colour, uv, l, dx, dy).toVar(), q = at(tex.normal, uv, l, dx, dy).toVar(), g = at(tex.glow, uv, l, dx, dy), t = q.xy.mul(2).sub(1).mul(u.relief).toVar(); C.addAssign(c.mul(weight)); G.addAssign(g.mul(weight)); S.addAssign(q.zw.mul(weight)); n.addAssign(turn(t, t.dot(t).oneMinus().max(0.05).sqrt()).mul(weight)) }
       const flat = (t, z) => vec3(t.x.add(N.x), z.mul(N.y.abs()), N.z.sub(t.y)), flip = v => vec2(v.x, v.y.negate())
       If(side.y.greaterThan(0.02), () => {
-        const dxz = dx.xz.toVar(), dyz = dy.xz.toVar(); If(L.swap.lessThan(0.99), () => add(uv.add(L.o0), dxz, dyz, side.y.mul(L.swap.oneMinus()), flat)); If(L.swap.greaterThan(0.01), () => add(uv.add(L.o1), dxz, dyz, side.y.mul(L.swap), flat))
+        const dxz = dx.xz.toVar(), dyz = dy.xz.toVar(); If(L.swap.lessThan(0.01), () => add(uv.add(L.o0), dxz, dyz, side.y, flat)).ElseIf(L.swap.greaterThan(0.99), () => add(uv.add(L.o1), dxz, dyz, side.y, flat)).Else(() => { const k = won(L.swap.oneMinus(), at(tex.colour, uv.add(L.o0), l, dxz, dyz).w, L.swap, at(tex.colour, uv.add(L.o1), l, dxz, dyz).w).toVar(); add(uv.add(L.o0), dxz, dyz, side.y.mul(k.oneMinus()), flat); add(uv.add(L.o1), dxz, dyz, side.y.mul(k), flat) })
         // Small things shade what lies behind them: three looks towards the sun through the heights.
-        if (shadows) If(away.lessThan(18), () => { const o = L.swap.lessThan(0.5).select(L.o0, L.o1), h0 = C.w.mul(f.y).toVar(); for (const d of [0.012, 0.035, 0.09]) dark.assign(dark.max(at(tex.colour, uv.add(o).add(sunward.mul(k).mul(d)), l, dxz, dyz).w.mul(f.y).sub(h0).sub(d).div(0.012 + d * 0.35).clamp())); dark.mulAssign(smoothstep(18, 9, away).mul(side.y)) })
+        if (shadows) If(away.lessThan(18), () => { const o = L.swap.lessThan(0.5).select(L.o0, L.o1), h0 = C.w.mul(f.y).toVar(); for (const d of [0.012, 0.035, 0.09]) dark.assign(dark.max(at(tex.colour, uv.add(o).add(sunward.mul(k).mul(d)), l, dxz, dyz).w.mul(f.y).sub(h0).sub(d).div(0.012 + d * 0.35).clamp())); dark.mulAssign(smoothstep(18, 9, away).mul(side.y).mul(L.swap.sub(0.5).abs().mul(2))) })
       })
       If(side.x.greaterThan(0.02), () => add(flip(P.zy.mul(k)), flip(dx.zy), flip(dy.zy), side.x, (t, z) => vec3(z.mul(N.x), t.y.add(N.y), t.x.add(N.z))))
       If(side.z.greaterThan(0.02), () => add(flip(P.xy.mul(k)), flip(dx.xy), flip(dy.xy), side.z, (t, z) => vec3(t.x.add(N.x), t.y.add(N.y), z.mul(N.z))))
@@ -114,7 +114,7 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
     const lit = mix(G.xyz, hum, far.mul(0.86)).mul(mix(1, sin(t.mul(0.8).sub(cloud.mul(44))).mul(0.5).add(0.5).pow(2).mul(1.2).add(0.35), pulse)).toVar()
     if (mask) {
       const crumbs = texture(grain, P.xz.div(1.7)).toVar(), lifted = smoothstep(0.18, 0.8, marks.x.add(crumbs.z.sub(0.55).mul(0.8))).toVar()
-      col.assign(mix(col, u.soil.mul(crumbs.z.mul(1.2).add(0.3)).mul(C.w.mul(0.5).add(0.65)), lifted.mul(0.72))); rough.assign(mix(rough, 0.92, lifted.mul(0.85))); lit.mulAssign(lifted.mul(0.8).oneMinus()); G.w.mulAssign(lifted.oneMinus())
+      col.assign(mix(col, mix(plain.xyz.mul(0.5), u.soil, 0.4).mul(crumbs.z.mul(1.2).add(0.3)).mul(C.w.mul(0.5).add(0.65)), lifted.mul(0.6))); rough.assign(mix(rough, 0.9, lifted.mul(0.7))); lit.mulAssign(lifted.mul(0.8).oneMinus()); G.w.mulAssign(lifted.oneMinus())
       // Threads: fine lines out of the roots, wet where they run.
       const veins = texture(noise, P.xz.div(3.9)).z.max(texture(noise, P.zx.div(7.3)).z.mul(0.8)).mul(smoothstep(0.15, 0.75, marks.z)).mul(smoothstep(24, 6, away)).toVar()
       col.assign(mix(col, u.thread, veins.mul(0.4))); rough.assign(mix(rough, 0.24, smoothstep(0.45, 1, marks.z).mul(0.45))); lit.addAssign(u.pulse.mul(veins).mul(sin(t.mul(1.1).sub(mid.x.mul(30))).mul(0.5).add(0.5)).mul(0.08))
@@ -139,7 +139,7 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
 /** createLoose(looseThings(...), { shadows = true }) -> THREE.Group: chips, pebbles, tufts and the rest, one instanced draw for each shape. */
 export function createLoose(things, { shadows = true } = {}) {
   const group = new THREE.Group(); group.name = 'loose things'
-  const make = thin => { const m = new THREE.MeshStandardNodeMaterial({ side: thin ? THREE.DoubleSide : THREE.FrontSide }), light = attribute('light', 'vec2'); m.colorNode = vec4(attribute('ink', 'vec3').mul(thin ? 1 : normalWorld.y.mul(0.2).add(0.86)), 1); m.roughnessNode = light.y; m.emissiveNode = attribute('ink', 'vec3').mul(light.x).mul(world.glow).mul(1.8); return m }, solid = make(false), sheet = make(true)
+  const make = thin => { const m = new THREE.MeshStandardNodeMaterial({ side: thin ? THREE.DoubleSide : THREE.FrontSide }), light = attribute('light', 'vec2'); m.colorNode = vec4(attribute('ink', 'vec3').mul(thin ? 1 : normalWorld.y.mul(0.2).add(0.86)), 1); if (thin) m.normalNode = normalViewGeometry; m.roughnessNode = light.y; m.emissiveNode = attribute('ink', 'vec3').mul(light.x).mul(world.glow).mul(1.8); return m }, solid = make(false), sheet = make(true)
   for (const o of things) { const d = looseMesh(o.shape, o.recipe, o.variant), g = new THREE.BufferGeometry(), a = (k, v, s) => g.setAttribute(k, new THREE.BufferAttribute(v, s)); a('position', d.position, 3); a('normal', d.normal, 3); a('ink', d.colour, 3); a('light', d.light, 2); g.setIndex(new THREE.BufferAttribute(d.index, 1)); const mesh = new THREE.InstancedMesh(g, d.thin ? sheet : solid, o.places.length / 16); mesh.instanceMatrix.array.set(o.places); mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.name = o.shape; mesh.computeBoundingSphere(); group.add(mesh) }
   return Object.assign(group, { dispose() { for (const q of group.children) { q.geometry.dispose(); q.dispose() } solid.dispose(); sheet.dispose(); group.removeFromParent() } })
 }

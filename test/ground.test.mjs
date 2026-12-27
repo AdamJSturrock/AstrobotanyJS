@@ -1,7 +1,7 @@
 // Ground: seamless tiles, the same every time, honest files, and roots that really join the plants they say they join.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bakeGround, groundFacts, groundMask, groundOf, groundPNGs, groundSet, groundZip, GROUNDS, PLANETS, rootNetwork, worldOf } from '../src/index.js'
+import { bakeGround, groundFacts, groundMask, groundOf, groundPNGs, groundSet, groundStains, groundZip, GROUNDS, layGround, looseMesh, looseThings, PLANETS, rootNetwork, worldOf } from '../src/index.js'
 
 const kinds = Object.keys(GROUNDS), w = worldOf(PLANETS['Second Earth']), N = 96
 const baked = Object.fromEntries(kinds.map(kind => [kind, bakeGround(groundOf(w, { kind, seed: 4 }), { size: N })]))
@@ -61,3 +61,21 @@ test('plants mark the ground: soil and litter at the foot, threads on roots, wea
   assert.ok(m.at(f.x, f.z)[0] > 0.6); assert.ok(m.lift(f.x, f.z) > 0.01); assert.ok(m.at(0, -8)[3] > 0.6); assert.ok(m.lift(0, -8) < 0); assert.ok(m.at(11, 11)[0] < 0.1)
   const r = net.runs.find(q => !q.level).nodes[8]; assert.ok(m.at(net.position.x[r], net.position.z[r])[2] > 0.3)
 })
+
+const set = Object.fromEntries(Object.entries(groundSet(w, { seed: 3 })).map(([k, r]) => [k, bakeGround(r, { size: 64 })]))
+test('ground is laid by slope, wetness and patches, and its relief stands within its size', () => {
+  const lay = layGround(set, { wet: { level: -1, fade: 0.1 }, patches: 0.5 }), seen = {}
+  for (let i = 0; i < 400; i++) { const x = i * 3.7 % 97, z = i * 7.1 % 89, a = lay.weights(x, z, 0, 1), sum = Object.values(a.w).reduce((s, v) => s + v, 0); assert.ok(Math.abs(sum - 1) < 1e-6); seen[lay.slotAt(x, z, 0, 1)] = 1; assert.ok(Math.abs(lay.rise(x, z, 0, 1)) <= Math.max(...Object.values(set).map(m => m.relief)) / 2) }
+  assert.ok(seen.flat && seen.patch); assert.equal(lay.slotAt(3, 4, 0, 0.3), 'slope'); assert.equal(lay.slotAt(3, 4, -3, 1), 'low'); assert.equal(Math.abs(lay.rise(3, 4, 0, 0.3)), 0)
+})
+test('loose things are light, whole, and lie on the ground they belong to', () => {
+  const lay = layGround(set, {}), list = looseThings(set, lay, { radius: 6, seed: 2, height: hill }), again = looseThings(set, lay, { radius: 6, seed: 2, height: hill }); assert.deepEqual(list, again); let tris = 0, n = 0
+  for (const o of list) { const m = looseMesh(o.shape, o.recipe, o.variant), k = m.position.length / 3; assert.ok(m.position.every(Number.isFinite) && m.normal.every(Number.isFinite), o.shape); assert.ok(m.index.every(i => i < k)); assert.ok(m.triangles < 700, `${o.shape} ${m.triangles}`); for (let i = 0; i < o.places.length; i += 16) { const [x, y, z] = o.places.subarray(i + 12, i + 15); assert.ok(Math.abs(y - hill(x, z)) < 0.6, o.shape); assert.ok(GROUNDS[set[o.slot].recipe.kind].loose.some(q => q[0] === o.shape)); n++; tris += m.triangles } }
+  assert.ok(n > 60, `${n} things`); assert.ok(tris / n < 200, `${tris / n} triangles each`)
+  for (const k of kinds) for (const [shape] of GROUNDS[k].loose) assert.ok(looseMesh(shape, baked[k].recipe).triangles > 0)
+})
+test('spills dye, wet and dry', () => {
+  const s = groundStains({ size: 10, res: 100 }); s.splat(1, 2, 1, { color: '#ff0000', wet: 0.8, rough: 0.1, glow: 0.5, thick: 0.01 }); const p = s.at(1, 2); assert.equal(s.version, 1); assert.ok(p.amount > 0.95 && p.color[0] > 0.95 && p.color[1] < 0.02 && Math.abs(p.wet - 0.8) < 0.01 && Math.abs(p.rough - 0.1) < 0.01 && Math.abs(p.thick - 0.01) < 0.001); assert.equal(s.at(4, 4).amount, 0); assert.equal(s.at(99, 0).amount, 0)
+  for (let i = 0; i < 1000; i++) s.dry(0.02, { wet: 0.02, stain: 0.01 }); assert.ok(Math.abs(s.at(1, 2).wet - 0.4) < 0.02, `${s.at(1, 2).wet}`); assert.ok(Math.abs(s.at(1, 2).amount - 0.8) < 0.02); s.splat(1, 2, 1, { color: [0, 0, 1], amount: 1 }); assert.ok(s.at(1, 2).color[2] > 0.3); assert.equal(s.clear().at(1, 2).amount, 0)
+})
+test('loose things face outwards', () => { for (const k of ['pebble', 'bead', 'chip', 'shard', 'puff']) { const m = looseMesh(k, baked.goo.recipe, 2), n = m.position.length / 3, c = [0, 0, 0]; for (let i = 0; i < n * 3; i++) c[i % 3] += m.position[i] / n; let out = 0; for (let i = 0; i < n; i++) out += [0, 1, 2].reduce((s, q) => s + (m.position[i * 3 + q] - c[q]) * m.normal[i * 3 + q], 0) > 0 ? 1 : 0; assert.ok(out / n > 0.9, `${k} ${out / n}`) } })

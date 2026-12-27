@@ -22,28 +22,26 @@ const sample = ({ n, data }, u, v, ch) => { const x = u * n - 0.5, y = v * n - 0
 export const offsetOf = i => [Math.sin(3.17 * (i + 1.7)) * 43.7, Math.sin(7.31 * (i + 1.7)) * 43.7]
 
 /**
- * layGround(set, { mask, wet, steep, patches }) -> { weights(x, z, y, ny), slotAt(x, z, y, ny), rise(x, z, y, ny) }, for the same options as groundMaterial.
+ * layGround(set, { mask, wet, steep, patches, shift }) -> { weights(x, z, y, ny), slotAt(x, z, y, ny), rise(x, z, y, ny) }, for the same options as groundMaterial.
  * y and ny are your terrain's height and the upward part of its normal there. rise: metres the drawn surface stands over (or under) it when displaced.
  */
-export function layGround(set, { mask = null, wet = null, steep = [0.16, 0.36], patches = 0.4, blur = 0.05 } = {}) {
+export function layGround(set, { mask = null, wet = null, steep = [0.16, 0.36], patches = 0.4, shift = [0, 0], blur = 0.05 } = {}) {
   const slots = GROUND_SLOTS.filter(k => set[k]), noise = slowNoise(), soft = new Map()
-  const clouds = (x, z) => { const a = sample(noise, x / SLOW, z / SLOW, 0), b = sample(noise, (x * TURN[0] - z * TURN[1]) / MIDDLE, (x * TURN[1] + z * TURN[0]) / MIDDLE, 1); return [a, b] }
+  const clouds = (x, z) => { x += shift[0]; z += shift[1]; const a = sample(noise, x / SLOW, z / SLOW, 0), b = sample(noise, (x * TURN[0] - z * TURN[1]) / MIDDLE, (x * TURN[1] + z * TURN[0]) / MIDDLE, 1); return [a, b] }
   // Heights as the vertices see them: averaged over about a vertex's reach.
   const heights = m => { if (soft.has(m)) return soft.get(m); const k = Math.max(1, Math.round(m.size * blur / m.metres)), n = Math.floor(m.size / k), d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) s += m.height[(y * k + j) * m.size + x * k + i]; d[(y * n + x) * 4] = s / k / k } const o = { n, data: d }; soft.set(m, o); return o }
   function weights(x, z, y = 0, ny = 1) {
     const [a, b] = clouds(x, z), fuzzy = b - 0.5, marks = mask ? mask.at(x, z) : [0, 0, 0, 0], w = {}; let left = 1; const take = (k, v) => { if (!set[k]) return; w[k] = clamp(v) * left; left -= w[k] }
-    take('slope', smooth(steep[0], steep[1], 1 - ny + fuzzy * 0.2)); take('litter', smooth(0.12, 0.6, marks[1] + fuzzy * 0.6)); const level = wet?.level ?? -1e6, fade = wet?.fade ?? 0.35; take('low', smooth(level + fade, level - fade, y + fuzzy * fade * 3)); take('patch', smooth(0.03, -0.03, mix(0.78, 0.34, patches) - (a * 0.62 + b * 0.38)) * (1 - marks[3])); w.flat = left; return { w, a, b, marks }
+    take('slope', smooth(steep[0], steep[1], 1 - ny + fuzzy * 0.2)); take('litter', smooth(0.12, 0.6, marks[1] + fuzzy * 0.6)); const level = wet?.level ?? -1e6, fade = wet?.fade ?? 0.35; take('low', smooth(level + fade, level - fade, y + fuzzy * fade * 3)); take('patch', smooth(0.055, -0.055, mix(0.8, 0.34, patches) - (a * 0.62 + b * 0.38)) * (1 - marks[3])); w.flat = left; return { w, a, b, marks }
   }
   return {
     slots, weights, clouds,
     slotAt(x, z, y, ny) { const { w } = weights(x, z, y, ny); return Object.keys(w).reduce((p, q) => w[q] > w[p] ? q : p) },
     rise(x, z, y, ny = 1) {
-      const { w, a, b, marks } = weights(x, z, y, ny), top = Object.entries(w).sort((p, q) => q[1] - p[1]), third = top[2]?.[1] ?? 0, spot = (a * 0.5 + b) * 9, i = Math.floor(spot), swap = smooth(0.35, 0.65, spot - i), at = m => { const u = x / m.metres, v = z / m.metres, h = heights(m), p = offsetOf(i), q = offsetOf(i + 1); return mix(sample(h, u + p[0], v + p[1], 0), sample(h, u + q[0], v + q[1], 0), swap) }
+      const { w, a, b, marks } = weights(x, z, y, ny), top = Object.entries(w).sort((p, q) => q[1] - p[1]), third = top[2]?.[1] ?? 0, spot = (a * 0.5 + b) * 9, i = Math.floor(spot), swap = smooth(0.05, 0.95, spot - i), at = m => { const u = x / m.metres, v = z / m.metres, h = heights(m), p = offsetOf(i), q = offsetOf(i + 1); return mix(sample(h, u + p[0], v + p[1], 0), sample(h, u + q[0], v + q[1], 0), swap) }
       const A = set[top[0][0]], ha = at(A), wa = top[0][1] - third, wb = (top[1]?.[1] ?? 0) - third, sum = Math.max(1e-4, wa + wb); let h = (ha - 0.5) * A.relief
-      if (wb / sum > 0.01) { const B = set[top[1][0]], hb = at(B), t = meet(wa / sum, ha, wb / sum, hb); h = mix(h, (hb - 0.5) * B.relief, t) }
+      if (wb / sum > 0.01) { const B = set[top[1][0]]; h = mix(h, (at(B) - 0.5) * B.relief, wb / sum) } // heights cross over slowly, so no wall stands where two grounds meet
       return h * smooth(0.6, 0.88, ny) * (1 - clamp(marks[0] * 0.85 + marks[3] * 0.6))
     },
   }
 }
-/** How far the second ground has won over the first: what stands higher shows first, so their edges lock into each other. */
-export const meet = (wa, ha, wb, hb) => { const a = wa + ha * 0.6, b = wb + hb * 0.6, top = Math.max(a, b) - 0.13, ka = Math.max(0, a - top), kb = Math.max(0, b - top); return kb / (ka + kb) * smooth(0.01, 0.08, wb) }
