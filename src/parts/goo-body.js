@@ -1,7 +1,7 @@
 // The kit the soft families are grown with (src/families/goo.js): melted bodies, bells, bags, folds, lamps, sheets of string.
 // The single drips, strings and pools are in goo-parts.js, the colours in goo-matter.js.
 import { add, clamp, cross, curve, dist, dot, frame, mad, mix, mul, norm, smooth, sub, TAU } from '../core/math.js'
-import { implicit, limbField } from '../core/implicit.js'
+import { implicit } from '../core/implicit.js'
 import { fbm, noise } from '../core/noise.js'
 import { surface, tube, turned } from '../core/shapes.js'
 import { BALL, BALL4, PAINTS } from './goo-parts.js'
@@ -18,6 +18,36 @@ export function chain(points, r, { n = 8, flex = () => 0, phase = 0 } = {}) {
 /** A ball for flesh(). */
 export const lump = (p, r, flex = 0, phase = 0) => ({ nodes: [{ p, r, flex, phase, t: 0 }, { p: [p[0], p[1] + r * 0.02, p[2]], r, flex, phase, t: 1 }], dir: [0, 1, 0] })
 /**
+ * limbField() of src/core/implicit.js, the same law, laid out for hundreds of limbs: numbers in one flat array, and the limbs near a spot
+ * looked up once for each small box of space instead of once for each point.
+ */
+function field(limbs, blend, shape, cut, box) {
+  const S = [], F = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
+  for (const l of limbs) for (let i = 0; i < l.nodes.length; i++) {
+    const b = l.nodes[i], a = l.nodes[i - 1]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], b.p[k] - b.r); hi[k] = Math.max(hi[k], b.p[k] + b.r) } if (!a) continue
+    const x = b.p[0] - a.p[0], y = b.p[1] - a.p[1], z = b.p[2] - a.p[2], q = x * x + y * y + z * z || 1e-9
+    S.push(a.p[0], a.p[1], a.p[2], x, y, z, 1 / q, a.r, b.r - a.r, blend * (a.r + b.r) * 0.5, a.p[0] + x / 2, a.p[1] + y / 2, a.p[2] + z / 2, Math.sqrt(q) / 2 + Math.max(a.r, b.r)); F.push(a, b)
+  }
+  const A = Float64Array.from(S), W = 14, N = A.length / W; if (cut) lo[1] = Math.max(lo[1], 0)
+  const gather = (x, y, z, R) => { const o = []; for (let i = 0; i < N; i++) { const j = i * W, u = A[j + 10] - x, v = A[j + 11] - y, w = A[j + 12] - z, r = R + A[j + 13]; if (u * u + v * v + w * w < r * r) o.push(j) } return o }
+  let T = 0; const one = (j, x, y, z) => { const px = x - A[j], py = y - A[j + 1], pz = z - A[j + 2], dx = A[j + 3], dy = A[j + 4], dz = A[j + 5]; let t = (px * dx + py * dy + pz * dz) * A[j + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t; T = t; const u = px - dx * t, v = py - dy * t, w = pz - dz * t; return Math.sqrt(u * u + v * v + w * w) - A[j + 7] - A[j + 8] * t }
+  const rooms = new Map(), big = Math.max(...F.map(q => q.r)), at = v => Math.floor(v / box)
+  return {
+    min: lo, max: hi,
+    near(X, Y, Z, R) {
+      const L = Int32Array.from(gather(X, Y, Z, R)), n = L.length; if (!n) return null
+      return (x, y, z) => { let d = 1e3; for (let i = 0; i < n; i++) { const j = L[i], e = one(j, x, y, z), k = A[j + 9], g = d - e; if (g >= k) d = e; else if (g > -k) { const h = (k - (g < 0 ? -g : g)) / k; d = (g > 0 ? e : d) - h * h * k * 0.25 } } if (shape) d = shape(d, x, y, z); return cut && d < -y ? -y : d }
+    },
+    where(x, y, z) {
+      const i = at(x), j = at(y), k = at(z), key = (i + 512) * 1048576 + (j + 512) * 1024 + k + 512; let L = rooms.get(key); if (!L) { L = gather((i + 0.5) * box, (j + 0.5) * box, (k + 0.5) * box, box * 0.87 + big * 1.2); if (!L.length) L = gather(x, y, z, 1e9); rooms.set(key, L) }
+      let best = 1e9; const E = [], U = []; for (const s of L) { const e = one(s, x, y, z); E.push(e); U.push(T); if (e < best) best = e }
+      const o = { t: 0, r: 0, flex: 0, phase: 0, d: best, axis: [0, 0, 0] }; let sum = 0
+      for (let q = 0; q < L.length; q++) { const s = L[q], ra = A[s + 7]; if (E[q] >= best + ra * 0.8 && E[q] > best) continue; const w = Math.exp(-(E[q] - best) / (ra * 0.22 + 1e-9)); if (w < 0.02) continue; const a = F[s / W * 2], b = F[s / W * 2 + 1], u = U[q]; sum += w; o.t += w * (a.t + (b.t - a.t) * u); o.r += w * (a.r + (b.r - a.r) * u); o.flex += w * (a.flex + (b.flex - a.flex) * u); o.phase += w * (a.phase + (b.phase - a.phase) * u); for (let c = 0; c < 3; c++) o.axis[c] += w * (A[s + c] + A[s + 3 + c] * u) }
+      o.t /= sum; o.r /= sum; o.flex /= sum; o.phase /= sum; o.axis[0] /= sum; o.axis[1] /= sum; o.axis[2] /= sum; return o
+    },
+  }
+}
+/**
  * One melted body from limbs, flowing together where they meet. res: cells across its longest side at detail 1 (triangles go with its
  * square). shape(d, x, y, z) carves it. paint(p, n, w) sets the brush; w = { t, r, flex, phase, d, axis } of the limb there.
  */
@@ -25,7 +55,7 @@ export function flesh(ctx, m, limbs, { res = 90, blend = 0.8, shape, cut = true,
   // Where the grid is coarse, thin limbs are drawn as thick as it can hold, so nothing comes loose from what it hangs by.
   const lo0 = [1e9, 1e9, 1e9], hi0 = [-1e9, -1e9, -1e9]; for (const l of limbs) for (const q of l.nodes) for (let k = 0; k < 3; k++) { lo0[k] = Math.min(lo0[k], q.p[k] - q.r); hi0[k] = Math.max(hi0[k], q.p[k] + q.r) }
   const least = Math.max(...[0, 1, 2].map(k => hi0[k] - lo0[k])) / (res * Math.max(0.42, Math.sqrt(ctx.detail))) * 0.62; limbs = limbs.map(l => l.nodes.some(q => q.r < least) ? { ...l, nodes: l.nodes.map(q => q.r < least ? { ...q, r: least } : q) } : l)
-  const f = limbField({ limbs }, { blend, shape, cut }), long = Math.max(...[0, 1, 2].map(k => f.max[k] - f.min[k])), cell = long / (res * Math.max(0.42, Math.sqrt(ctx.detail)))
+  const f = field(limbs, blend, shape, cut, least * 9), long = Math.max(...[0, 1, 2].map(k => f.max[k] - f.min[k])), cell = long / (res * Math.max(0.42, Math.sqrt(ctx.detail)))
   const lo = f.min.map(x => x - cell), hi = f.max.map(x => x + cell); m.at().flex(0).glow(); m.glass(glass); m.recordLimbs(limbs.filter(l => l.nodes.length > 2)); const from = m.n
   implicit(m, { near: f.near, min: lo, max: hi, cell, limit: 2.6e6, write(x, y, z, nx, ny, nz) { const w = f.where(x, y, z); m.root(w.axis, [0, 1, 0], false).bind(w.flex, w.phase); paint([x, y, z], [nx, ny, nz], w) } })
   m.glass(false).glow(); return from
