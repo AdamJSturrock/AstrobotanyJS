@@ -18,7 +18,7 @@ const { min, max, sqrt, exp, sin, cos, hypot, floor, PI } = Math, clamp = (x, a 
  * roots: what goes down first ('tap' a root that drinks, 'web' white threads over the soil, 'hold' stubby holdfasts, 'none').
  */
 export const ROUTES = {
-  shoot: { bend: 2.1, hug: 0.8, window: 0.42, low: 0.045, slim: 0.2, head: 0.34, roots: 'tap' },
+  shoot: { bend: 2.1, hug: 0.8, window: 0.5, low: 0.045, slim: 0.2, head: 0.5, roots: 'tap' },
   frond: { bend: 5.2, hug: 0.55, window: 0.4, low: 0.07, slim: 0.24, head: 0.3, roots: 'tap' },
   pin: { bend: 0.7, hug: 0.75, window: 0.5, low: 0.1, slim: 0.42, head: 0.3, roots: 'web' }, // fungi: threads first, then pins
   polyp: { bend: 0.5, hug: 0.5, window: 0.5, low: 0.08, slim: 0.4, head: 0.4, roots: 'hold' }, // corals and their like: a knob that branches
@@ -86,7 +86,7 @@ export function youngOf(d) {
   // Puts piece k where it hangs from what already stands, if that is no further than most. False if it touches nothing yet.
   const seat = (k, most) => {
     const q = pieces[k], L = q.list; let base = []
-    if (q.ground) { const y = q.low + size * 0.012; for (const v of L) if (X[v * 3 + 1] <= y) base.push(v) }
+    if (q.ground) { let top = q.low; for (const v of L) top = max(top, X[v * 3 + 1]); q.up = top - q.low > size * 0.14; const y = q.low + size * (q.up ? 0.035 : 0.012); for (const v of L) if (X[v * 3 + 1] <= y) base.push(v) }
     else { // the end that was born first; for a part, the end nearest its pivot
       const i = first[q.first] * 4, r = [d.root[i] * box, d.root[i + 1] * box, d.root[i + 2] * box]; if (part[q.first]) { let lo = 1e9, hi = 0; for (const v of L) { const e = hypot(X[v * 3] - r[0], X[v * 3 + 1] - r[1], X[v * 3 + 2] - r[2]); local[v] = e; lo = min(lo, e); hi = max(hi, e) } for (const v of L) if (local[v] <= lo + (hi - lo) * 0.06) base.push(v) }
       else for (const v of L) if (birth[v] <= q.birth + 0.004) base.push(v)
@@ -102,7 +102,7 @@ export function youngOf(d) {
     }
     stands[k] = 1
     if (on >= 0 && base.length > 1) { let wide = 0; for (let i = 0; i < L.length; i += max(1, floor(L.length / 60))) wide = max(wide, away(own, L[i])); base = base.filter(v => away(own, v) < wide * 0.2) } // one end, not both
-    if (!base.length || base.length > L.length * 0.3 && L.length > 12) base = [own]; q.on = on
+    if (!base.length || base.length > L.length * 0.3 && L.length > 12 && !(q.ground && q.up)) base = [own]; q.on = on
     // How far each of its points is from its base, over the skin.
     if (on >= 0) q.ground = false; const d0 = on >= 0 ? D[on] + gap : q.ground ? hypot(X[own * 3], X[own * 3 + 2]) * 0.8 : hypot(...pt(own)); let far = 0
     for (const v of L) local[v] = 1e18; for (const v of base) { local[v] = 0; heap.push(0, v) }
@@ -110,6 +110,7 @@ export function youngOf(d) {
     // Rings: equal steps along it, each ring one connected patch.
     const levels = clamp(Math.round(far / (size * 0.032)), 1, 44), leafy = part[q.first] && far > size * 0.03, K = L.length < 9 || rigid ? 1 : max(levels, leafy ? 4 : 1), step = max(1e-9, far / K * 1.00001), lv = v => floor(local[v] / step); q.from = bones.length; q.step = step; q.far = far
     for (const v of L) boss[v] = v; for (const v of L) for (let e = start[v]; e < start[v + 1]; e++) { const w = near[e]; if (w > v && lv(w) === lv(v)) { const a = find(v), b = find(w); if (a !== b) boss[b] = a } }
+    if (q.ground && q.up) { let a = -1; for (const v of L) if (!lv(v)) { if (a < 0) a = find(v); else boss[find(v)] = a } } // a foot with toes is one ring
     const mid = q.ground && on < 0 ? base.reduce((s, v) => { const p = pt(v); return [s[0] + p[0] / base.length, s[1] + p[1] / base.length, s[2] + p[2] / base.length] }, [0, 0, 0]) : on >= 0 ? pt(on) : pt(own)
     L.sort((a, b) => local[a] - local[b])
     for (const v of L) { const b = find(v); if (node[b] < 0) { node[b] = bones.length; bones.push({ p: -1, p2: -1, c: [0, 0, 0], q: mid, joint: 0, D: 0, piece: k, role: role[v], part: part[v], n: 0, votes: new Map(), level: lv(v) }) } const B = bones[node[v] = node[b]]; B.n++; B.D += D[v]; for (let j = 0; j < 3; j++) B.c[j] += X[v * 3 + j] }
@@ -123,7 +124,9 @@ export function youngOf(d) {
   const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, low: floats ? lowest : min(0, lowest), size }
   y.falls = falling ? falls : null; const most = pieces.reduce((m, q) => max(m, q.far), 1e-9); let far = 1e-9; for (const B of bones) if (B.role !== ROLE.FALL) far = max(far, B.D); const unit = (v, or) => { const l = hypot(...v); return l > 1e-9 ? v.map(x => x / l) : or }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], turn = (d.genome.seed * 0.618 || 0) % 1 * 6.283, over = [cos(turn), 0, sin(turn)]
   for (let i = 0; i < M; i++) {
-    const B = bones[i], q = pieces[B.piece], p = bones[B.p], from = B.joint ? B.q : p.c, dir = unit([0, 1, 2].map(k => B.c[k] - from[k]), p ? p.dir : [0, 1, 0]); B.dir = dir
+    // A foot is broad and flat: which way its first rings run is told by the ring above them.
+    const B = bones[i], q = pieces[B.piece], p = bones[B.p], from = B.joint || B.level < 2 ? B.q : p.c; let past = B; if (B.level < 2) for (let k = q.from; k < M && bones[k].piece === B.piece; k++) if (bones[k].level === 2) { past = bones[k]; break }
+    const dir = unit([0, 1, 2].map(k => past.c[k] - from[k]), p ? p.dir : [0, 1, 0]); B.dir = dir
     if (!q.axis) { // one hinge line for a whole piece, so it coils like a spring and not like a knot. The further from the trunk, the less it folds
       const L = q.list, tip = pt(L[L.length - 1]), whole = unit([0, 1, 2].map(k => tip[k] - B.q[k]), dir), along = p ? p.dir : [0, 1, 0], c = cross(whole, along), l = hypot(...c); q.axis = l > 0.12 ? c.map(x => x / l) : over; q.deep = p ? (pieces[p.piece].deep ?? 0) + 1 : 0; q.hug = p && l > 0.05 ? min(1.7, Math.atan2(l, whole[0] * along[0] + whole[1] * along[1] + whole[2] * along[2])) / (0.6 + 0.4 * q.deep) : 0; q.lean = l > 1e-6 ? c.map(x => x / l) : over
     }
@@ -139,7 +142,8 @@ export function youngOf(d) {
   for (const q of pieces) if (q.on >= 0) { const i = first[q.on]; for (let b = q.from; b < M && bones[b].piece === pieceOf[q.list[0]]; b++) if (y.joint[b]) { y.parent[b] = y.a[i]; y.seatB[b] = y.b[i]; y.seatW[b] = y.w[i] } }
   // Where two ways round meet: a net or a ring, which must not coil or it would tear. Neighbours that part only a step below do not count.
   const climb = (i, k) => { while (k-- && i >= 0 && !bones[i].joint) i = bones[i].p; return i }; let loops = 0; for (const B of bones) if (B.p2 >= 0) { const a = [0, 1, 2, 3, 4].map(k => climb(B.p, k)), b = [0, 1, 2, 3, 4].map(k => climb(B.p2, k)); if (!a.some(v => b.includes(v))) loops++; else if (bones[B.p2].D > bones[B.p].D - 1e-9) y.other[bones.indexOf(B)] = -1 }
-  y.loops = loops / M; y.route = route; y.full = reachOf(d.min, d.max, floats)
+  y.loops = loops / M; y.route = route; y.lo = [1e9, 1e9, 1e9]; y.hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < N; i++) if (!falls[i]) for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < y.lo[k]) y.lo[k] = v; if (v > y.hi[k]) y.hi[k] = v } // without its fallen leaves, which are not there while it grows
+  y.full = reachOf(y.lo, y.hi, floats)
   return y
 }
 
@@ -148,7 +152,7 @@ const reachOf = (lo, hi, floats) => max(hi[1] - (floats ? lo[1] : 0), max(hi[0] 
 /** Out, a little past, and back: 0 at 0 and 1 at 1, still at both ends. */
 const spring = t => 1 - (1 - ss(0, 1, t)) * cos(t * 2.5)
 /** Growth comes in pulses, never backwards. */
-const pulse = (u, n = 7) => u + 0.38 * sin(2 * PI * n * u) / (-2 * PI * n)
+const pulse = (u, n = 7) => u + 0.28 * sin(2 * PI * n * u) / (-2 * PI * n)
 
 /**
  * The plan of a life. t as createGermination takes it: the shoot starts at 0.34, the seedling stands at 1, the plant is grown at 2.
@@ -156,7 +160,7 @@ const pulse = (u, n = 7) => u + 0.38 * sin(2 * PI * n * u) / (-2 * PI * n)
  * its own life (breath, beat, drifting) has woken, rise: how far a floater has let go, sunk: how deep in the shell its foot still is }
  */
 export function planOf(t, S, full) {
-  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.2, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.1, u) + 1e-4
+  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.4, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.1, u) + 1e-4
   return { u, g, way, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), way)) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
 }
 
@@ -166,13 +170,13 @@ export function planOf(t, S, full) {
  */
 export function growYoung(d, y, plan, out, time = 0) {
   const { g, u } = plan, N = d.count, P = d.position, Q = d.normal, st = out.stride ?? 4, O = out.position, V = out.normal
-  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: d.max[1], across: max(d.max[0] - d.min[0], d.max[2] - d.min[2]) } }
+  if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: y.hi[1], across: max(y.hi[0] - y.lo[0], y.hi[2] - y.lo[2]) } }
   const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n)
-  const slender = 0.34 + 0.66 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
+  const slender = 0.15 + 0.85 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
   for (let i = 0; i < n; i++) {
     const j = i * 3, m = i * 9, p = y.parent[i], b = y.birth[i], x = clamp((g - b * (1 - w)) / w), kind = y.kind[i], joint = y.joint[i], e = spring(x), soft = ss(0, 1, x)
     // How long and how thick this ring is now, against what it will be.
-    let s, c; if (kind === 0 || kind === 3) { s = y.route === 'crystal' ? R.low ** (1 - e) : mix(R.low, 1, e); c = y.route === 'crystal' ? s * mix(0.7, 1, soft) : mix(R.slim, 1, soft) * slender } else { const o = ss(0.25, 1, x); s = mix(kind === 2 ? R.head : R.head * 0.4, 1, e) * big; c = s * mix(R.hug ? 0.45 : 0.3, 1, o) }
+    let s, c; if (kind === 0 || kind === 3) { s = y.route === 'crystal' ? R.low ** (1 - e) : mix(R.low, 1, e); c = y.route === 'crystal' ? s * mix(0.7, 1, soft) : mix(R.slim, 1, soft) * slender } else { const o = ss(0.25, 1, x); s = mix(kind === 2 ? R.head : R.head * 0.4, 1, e) * big; c = s * mix(R.hug ? 0.55 : 0.3, 1, o) }
     // Which way it faces: coiled along its length, and laid against its stem where it starts.
     const shut = (1 - soft) * cos(x * 2.3), an = joint ? y.hug[i] * R.hug * shut + (kind && x > 0 ? 0.09 * sin(time * 9 + i * 2.4) * x * (1 - x) * (1 - x) * 6 : 0) : y.fold[i] * (kind === 1 || kind === 2 ? leaf : bend) * shut, A = joint ? y.lean : y.axis, ax = A[j], ay = A[j + 1], az = A[j + 2], cs = cos(an), sn = sin(an), k = 1 - cs
     const r0 = cs + ax * ax * k, r1 = ax * ay * k - az * sn, r2 = ax * az * k + ay * sn, r3 = ay * ax * k + az * sn, r4 = cs + ay * ay * k, r5 = ay * az * k - ax * sn, r6 = az * ax * k - ay * sn, r7 = az * ay * k + ax * sn, r8 = cs + az * az * k
@@ -217,13 +221,16 @@ export function growYoung(d, y, plan, out, time = 0) {
   const scale = plan.reach / reachOf([x0, lo, z0], [x1, hi, z1], y.floats); return { scale, at: [0, plan.sunk - (y.floats ? lo * scale * (1 - plan.rise) : 0), 0], top: (hi - (y.floats ? lo * (1 - plan.rise) : 0)) * scale + plan.sunk, across: max(x1 - x0, z1 - z0) * scale }
 }
 
+/** What a camera should keep in view, in metres: { height, across }. The shell counts while the shoot is small, and is let go gently. */
+export function viewOf(plan, S, top = 0, across = 0) { const shell = S * (1 - ss(0, 0.55, plan.u)), both = (a, b) => (a ** 4 + b ** 4) ** 0.25; return { height: both(max(0, top), shell), across: both(across, shell) } }
+
 /** Room for a youth's moving parts: arrays like the plant's own, for growYoung() to write to. */
 export const bodyFor = d => ({ position: new Float32Array(d.position.length), normal: new d.normal.constructor(d.normal.length), ink: new Uint8Array(d.count * 4), glow: new Uint8Array(d.count * 4), skin: new Uint8Array(d.count * 4), stride: 4 })
 /** The plant at one moment t (0.34..2) of its germination as mesh data of its own, in metres, for pictures and files. S: the seed's size. */
 export function youngAt(d, t, S, { young = youngOf(d), time = 0 } = {}) {
-  const out = bodyFor(d), plan = planOf(t, S, young.full), { scale, at, across } = growYoung(d, young, plan, out, time), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = out.position
+  const out = bodyFor(d), plan = planOf(t, S, young.full), { scale, at, across, top } = growYoung(d, young, plan, out, time), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = out.position
   for (let i = 0; i < P.length; i++) { const k = i % 3, v = P[i] = P[i] * scale + at[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
-  return still({ ...d, ...out, across, min: lo, max: hi, height: max(1e-6, hi[1]), plan }, plan.u < 1)
+  return still({ ...d, ...out, across, top, min: lo, max: hi, height: max(1e-6, hi[1]), plan }, plan.u < 1)
 }
 /** A body caught half way does not breathe or beat about the places it will one day have: hold it still. */
 function still(d, yes) {

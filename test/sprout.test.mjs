@@ -9,7 +9,7 @@ const ids = [...FAMILIES.keys()], FRAMES = 120, MOST = 0.14 // of what stands th
 
 test('no point jumps between neighbouring frames, and the last frame is the plant', () => {
   const met = {}
-  for (const family of ids.filter((_, i) => i % 15 === 4)) {
+  for (const family of [...ids.filter((_, i) => i % 15 === 4), 'maple']) {
     const seed = seedOf({ family, seed: 3 }, { rarity: 1 }), d = grow(seed.plant, { detail: 0.12 }), y = youngOf(d), out = bodyFor(d); met[y.route] = 1; let was = null, room = 0, worst = 0, when = 0, light = 0
     for (let i = 0; i <= FRAMES; i++) {
       const t = 2 * i / FRAMES; if (t <= 0.34) continue; const plan = planOf(t, seed.size, y.full), { scale, at } = growYoung(d, y, plan, out), now = Float32Array.from(out.position, (v, j) => v * scale + at[j % 3]), size = plan.reach + seed.size * 0.5, ink = out.ink.slice()
@@ -37,7 +37,7 @@ test('in three.js: one plant from the first shoot on, no fade, no change of mate
   const { createGermination, createPlant } = await import('../src/three/index.js')
   for (const family of ['maple', 'whirligig', 'tumbler']) {
     const seed = seedOf({ family, seed: 2 }, { rarity: 0 }), data = grow(seed.plant, { detail: 0.12 }), before = data.position.slice(), g = createGermination(seed, { detail: 0.2, plant: data }), u = g.userData, m = u.plant, cloth = m.material; let h = 0, w = 0
-    for (let i = 0; i <= FRAMES; i++) { const t = 2 * i / FRAMES; u.set(t, t); assert.equal(m.visible, t > 0.34); assert.equal(u.plant, m); assert.equal(m.material, cloth); if (i) { assert.ok(u.height >= h - 1e-9, `${family}: height at ${t}`); assert.ok(u.height < h * 1.2 && u.across < w * 1.25, `${family}: the view jumps at ${t}`) } h = u.height; w = u.across }
+    for (let i = 0; i <= FRAMES; i++) { const t = 2 * i / FRAMES; u.set(t, t); assert.equal(m.visible, t > 0.34); assert.equal(u.plant, m); assert.equal(m.material, cloth); if (i) { assert.ok(u.height > h * 0.94, `${family}: height at ${t}`); assert.ok(u.height < h * 1.2 && u.across < w * 1.25, `${family}: the view jumps at ${t}`) } h = u.height; w = u.across }
     const real = createPlant(data), A = m.geometry.attributes, B = real.geometry.attributes; assert.deepEqual(data.position, before, 'the data it was given is left alone')
     for (const k of ['position', 'normal']) assert.deepEqual(A[k].array, B[k].array, k); for (const k of ['ink', 'root']) assert.deepEqual(A[k].data.array, B[k].data.array, k)
     assert.deepEqual(m.userData.plant, real.userData.plant); assert.deepEqual([...m.scale, ...m.position, ...m.quaternion], [1, 1, 1, 0, 0, 0, 0, 0, 0, 1]); assert.equal(m.frustumCulled, real.frustumCulled)

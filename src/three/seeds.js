@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu'
 import { grow } from '../grow.js'
 import { wander } from '../motion.js'
 import { growSeed, poseSeed, seedOf } from '../seeds/index.js'
-import { growYoung, planOf, youngOf } from '../seeds/young.js'
+import { growYoung, planOf, viewOf, youngOf } from '../seeds/young.js'
 import { clock } from './material.js'
 import { createField, createPlant } from './plant.js'
 
@@ -38,7 +38,7 @@ const WAITS = ['breath', 'beat', 'throb', 'wave', 'shy', 'hover', 'roam']
  */
 export function createGermination(any, { detail = 1, plant = null } = {}) {
   const seed = seedOf(any), group = new THREE.Group(), sprout = createSeed(seed, { detail, stage: 0 }), u = group.userData, S = seed.size; group.add(sprout); group.name = sprout.name
-  let wide = 0, full = null, young = null, out = null, own = null, done = false, turns = null; const about = new THREE.Vector3(), mid = new THREE.Vector3()
+  let full = null, young = null, out = null, own = null, done = false, turns = null; const about = new THREE.Vector3(), mid = new THREE.Vector3()
   const ready = data => {
     if (u.plant) return; full = data; young = data.young ?? youngOf(data)
     const m = u.plant = createPlant({ ...data, position: data.position.slice(), normal: data.normal.slice(), young: undefined }), A = m.geometry.attributes, C = A.ink.data.array, R = A.root.data.array
@@ -52,11 +52,11 @@ export function createGermination(any, { detail = 1, plant = null } = {}) {
     set(t, time = 0) {
       u.t = t; const lift = t > 0.34; if (lift && !u.plant) ready(grow(seed.plant, { detail }))
       sprout.visible = t < 1.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 2 * t - 1, time })
-      const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4), rest = 1 - Math.min(1, plan.u / 0.4), husk = S * rest * rest * (3 - 2 * rest)
-      u.across = (plan.u > 0 ? wide : 0) + husk; u.height = plan.u >= 1 && full ? full.height : S * ((full?.height ?? S * 4) / S) ** plan.way
+      const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4)
+      if (plan.u <= 0 || !u.plant) { const v = viewOf(plan, S); u.height = v.height; u.across = v.across }
       if (m) {
         m.visible = lift; if (!lift || done && plan.u >= 1) return group
-        const { scale, at, across } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end; wide = across; u.across = across + husk
+        const { scale, at, top, across } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end; Object.assign(u, viewOf(plan, S, top, across))
         for (const b of [A.position, A.normal, A.ink.data]) b.needsUpdate = true; if (out.root) A.root.data.needsUpdate = true
         for (const k of WAITS) if (own[k]) f[k] = own[k] * plan.live; f.reach = own.reach * (0.4 + 0.6 * plan.g); m.frustumCulled = end ? own.culled : false; m.scale.setScalar(scale); m.position.set(...at); m.quaternion.identity()
         for (const c of m.children) c.visible = plan.u > 0.7
