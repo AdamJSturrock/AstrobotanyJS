@@ -13,7 +13,7 @@ import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
 import { openExportDialog } from './export-ui.js'
-import { isAudioOn, playPlantChord, setAudio } from './audio.js'
+import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
 const past = [], ahead = [], visited = [], onward = [], 
@@ -233,7 +233,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     console.error(e); say(e.load ? e.message : 'This plant could not grow. Press Space for another.', e.load ? 9000 : 6000)
     if (e.load) { badge('failed'); const g = G; addEventListener('online', () => { if (G === g && !busy) plant(bare(g), { record: false }) }, { once: true }) }
   } finally { busy = false; move = null; document.body.classList.remove('growing') }
-  syncSpecHud(); if (!last) { label(); playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
+  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
 }
 // While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
 let upNext = null, aheadTimer = 0
@@ -428,7 +428,7 @@ function tools() {
     single && button('Cinema', () => { cinemaOn = !cinemaOn; stage.setCinema({ enabled: cinemaOn, preset: cinemaPreset }); syncSpecHud(); tools() }, { 'aria-pressed': String(cinemaOn), title: 'Cinematic depth of field & polygonal bokeh (three-cinematic-dof)' }),
     single && cinemaOn && pick('Lens', Object.keys(CINEMA_PRESETS), cinemaPreset, v => { cinemaPreset = v; stage.setCinema({ enabled: true, preset: v }); syncSpecHud() }),
     single && button('HUD', () => { hudOn = !hudOn; syncSpecHud(); tools() }, { 'aria-pressed': String(hudOn), title: 'Specimen telemetry overlay' }),
-    single && button('Chords', () => { setAudio(!isAudioOn()); if (isAudioOn() && G) playPlantChord(G); tools() }, { 'aria-pressed': String(isAudioOn()), title: 'Harmonic orbital-chord voice' }),
+    single && button('Voice', () => { setAudio(!isAudioOn()); if (isAudioOn() && G) playPlantVoice(G); tools() }, { 'aria-pressed': String(isAudioOn()), title: 'Hear this species: it hums, chimes, clicks or sings from its own seed and body' }),
   )
   put($('tools'),
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'View' }), button('Close', () => toggleTools(false), { className: 'close', 'aria-label': 'Close view menu' })),
@@ -665,6 +665,7 @@ try {
   guide = drawGuide({
     mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld,
     pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : mode === 'hybrid' ? (hyb[hyb.active] = id, hyb.active = hyb.active === 'a' ? 'b' : 'a', spliceNow({ frame: false })) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => { const g = familyGenome(id); seeds.delete(id); return plant(g) }) },
+    grow: async (g, { season }) => { if (mode !== 'grow') await setMode('grow'); await plant(g, { frame: true }); if (season !== null) glide = season },
     current: () => mode === 'review' ? wall.family : mode === 'hybrid' ? hyb[hyb.active] : G?.family,
   })
   // Add the Hybrid tab beside Grow and Review while keeping the field guide pure.

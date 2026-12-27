@@ -35,7 +35,7 @@ def('gentle', 'gentle,friendly,kind,soft,harmless,thornless,tender,harmless,swee
 def('timid', 'shy,timid,bashful,nervous,anxious,afraid,scared,frightened,sensitive,cowardly,touch me not,flinching,closes,closing,closes up,closes when touched,folds up,folds when touched,shuts,shrinks,hides', 'flinching and closing up when anyone comes near', { p: 3, g: { shy: 1.7, whole: 0.6, shut: 0.85, shrink: 1, duck: 1, coil: 0.5, snap: 0.9, recover: 8, sense: 0.95, flash: -0.5 }, near: 'sensitive mimosa', pal: ['Salt rose', 'Bruised plum'], not: 'bold' })
 def('bold', 'brave,bold,fearless,confident,curious,nosy,proud', 'upright, and reaching towards whoever comes near', { g: { shy: -0.8, flash: 1, sense: 0.9, shrink: 0 }, s: { droop: -1, tipSize: 0.7 }, not: 'timid' })
 def('regal', 'regal,royal,noble,majestic,elegant,graceful,stately,imperial,queenly,kingly,luxurious,fancy,beautiful,pretty,gorgeous,lovely', 'poised and richly coloured', { g: { iridescence: 0.35, run: 0.6, ring: 0.7, restless: 0.12, tempo: 0.2 }, s: { droop: 0.2, tipSize: 0.8 }, near: 'lotus lily orchid chandelier crown cathedral', pal: ['Bruised plum', 'Copper dusk', 'Night orchid'] })
-def('magical', 'magical,magic,mystical,mysterious,enchanted,fairy,fairytale,fantasy,otherworldly,mystic,witchy,wizard,dreamy,dreamlike,ethereal,surreal', 'full of small moving lights, with a sheen', { g: { spark: 0.85, dots: 0.8, veins: 0.6, iridescence: 0.5, run: 0.7 }, near: 'star lantern halo', pal: ['Ultraviolet', 'Night orchid', 'Void bloom'] })
+def('magical', 'magical,magic,mystical,mysterious,enchanted,fairy,fairytale,fantasy,otherworldly,mystic,witchy,wizard,dreamy,dreamlike,ethereal,surreal', 'full of small moving lights, with a sheen', { g: { spark: 0.85, dots: 0.8, veins: 0.6, iridescence: 0.5, run: 0.7 }, near: 'star lantern halo spell enchanted fairy', hab: { magic: 2.5 }, pal: ['Ultraviolet', 'Night orchid', 'Void bloom'] })
 def('strange', 'weird,strange,alien,bizarre,odd,unusual,unearthly,crazy,unique,impossible,extraterrestrial', 'one with no cousin on Earth', { g: { alien: 0.95 }, near: 'nothing', hab: { between: 1, adrift: 0.5 } })
 def('cute', 'cute,adorable,chubby,plump,cuddly,kawaii', 'small, round and soft', { size: -1, g: { thorns: 0, bubbly: 0.2, breath: 0.6 }, s: { girth: 0.8, tipSize: 1 }, near: 'puffball pompom round', pal: ['Salt rose', 'Sea glass', 'Coral noon'] })
 def('lonely', 'lonely,alone,solitary,single,lone,isolated', 'one stem and one head', { g: {}, s: { arms: -1, tiers: -1, tipCount: -1 }, near: 'solitary single' })
@@ -56,18 +56,25 @@ def('vivid', 'colourful,colorful,vivid,vibrant,neon,psychedelic,garish,saturated
 def('nocturnal', 'nocturnal,night,night blooming,moonlit,moon,moonlight,evening', 'a thing of the night, lit from inside', { p: 2, night: true, g: { run: 0.85, veins: 0.6 }, near: 'night moon', pal: ['Night orchid', 'Void bloom', 'Deep lagoon'] })
 
 // What it is made of
-def('glassy', 'glass,glassy,transparent,see through,translucent,clear,crystal clear,jelly,jellylike,gelatinous,x ray', 'clear enough to see into', { p: 3, g: { xray: 0.7, wet: 0.3 }, near: 'glass translucent clear jelly', pal: ['Sea glass', 'Glacier vein', 'Pearl moth'] })
+def('glassy', 'glass,glassy,transparent,see through,translucent,clear,crystal clear,jelly,jellylike,gelatinous,x ray', 'clear enough to see into', { p: 3, g: { xray: 0.7, wet: 0.3, jelly: 0.35 }, near: 'glass translucent clear jelly', pal: ['Sea glass', 'Glacier vein', 'Pearl moth'] })
 def('crystal', 'crystal,crystals,crystalline,gem,gems,gemstone,jewel,jewelled,jeweled,diamond,quartz,amethyst,mineral,geode', 'cut faces and crystals growing out of it', { p: 3, g: { crystal: 0.85, facets: 0.6 }, near: 'crystal quartz geode mineral bismuth', pal: ['Ultraviolet', 'Glacier vein', 'Cobalt fire'] })
 def('icy', 'ice,icy,frozen,frost,frosty,frosted,snow,snowy,rime,icicle,icicles,glacial,cold,freezing,arctic,polar,wintry,chilly', 'rimed with frost and ice', { p: 3, g: { frost: 0.85, crystal: 0.15 }, near: 'frost ice snow arctic', pal: ['Glacier vein', 'Pearl moth', 'Ink and milk'], not: 'fiery' })
 def('fiery', 'fire,fiery,flame,flames,flaming,burning,burnt,lava,magma,molten,volcanic,volcano,ember,embers,hot,inferno,hell,hellish,infernal', 'a black crust split over running lava', { p: 3, g: { molten: 0.85, run: 0.8, throb: 0.4 }, near: 'lava fire ember volcanic furnace', hab: { dryland: 0.6 }, pal: ['Ember reef', 'Blood moon', 'Sulphur vent'], not: 'icy' })
-def('wet', 'wet,slimy,dripping,dewy,moist,slippery,sticky,gooey,oozing,goo,slime,soaked,damp,glistening', 'a wet skin hung with drops', { p: 3, g: { wet: 0.9 }, near: 'dew slime wet drip', hab: { mire: 1 }, not: 'dry' })
+def('wet', 'wet,dripping,dewy,moist,slippery,soaked,damp,glistening', 'a wet skin hung with drops', { p: 3, g: { wet: 0.9 }, near: 'dew slime wet drip', hab: { mire: 1 }, not: 'dry' })
 def('dry', 'dry,dusty,parched,thirsty,arid,withering heat', 'dry and matt, from the drylands', { p: 2, g: { wet: 0 }, hab: { dryland: 1.5 }, pal: ['Dust lily', 'Copper dusk', 'Kelp forge'], not: 'wet' })
 def('bubbly', 'bubble,bubbles,bubbly,foamy,foam,frothy,fizzy,soapy', 'covered in bubbles', { p: 3, g: { bubbly: 0.9 }, near: 'bubble foam froth', pal: ['Sea glass', 'Hot spring', 'Deep lagoon'] })
 def('pearly', 'iridescent,pearl,pearly,opal,opalescent,opaline,rainbow,oily,holographic,shimmering,shimmery,mother of pearl,nacre,prismatic,shiny,polished,glossy', 'an oil-film sheen that turns with the light', { p: 3, g: { iridescence: 0.95, wet: 0.25 }, near: 'iridescent opal pearl rainbow', pal: ['Pearl moth', 'Sea glass', 'Ultraviolet'] })
 def('metal', 'metal,metallic,steel,iron,chrome,armoured,armored,armour,armor,plated,silver plated', 'armour plates with a hard shine', { p: 3, g: { plating: 0.9, iridescence: 0.35, sharpness: 0.5 }, near: 'metal armour chrome plate', pal: ['Ink and milk', 'Copper dusk'] })
-def('stony', 'stone,stony,rock,rocky,marble,granite,concrete,petrified,fossil,fossilised,fossilized', 'more stone than plant', { p: 3, g: { facets: 0.35, wet: 0 }, near: 'stone rock mineral basalt fossil', hab: { dryland: 0.6 }, pal: ['Dust lily', 'Ink and milk', 'Kelp forge'] })
+// Soft matter. A dial that this version has not got is passed over, so these words work with whichever materials are there.
+def('goo', 'goo,gooey,gloopy,oozing,ooze,gunge,sticky', 'running with goo', { p: 3, g: { goo: 0.9, wet: 0.6 }, near: 'goo ooze slime glue', hab: { mire: 0.6 }, pal: ['Toxic lime', 'Royal rot', 'Hot spring'], not: 'dry' })
+def('slime', 'slime,slimy', 'coated in slime', { p: 3, g: { slime: 0.9, wet: 0.9 }, near: 'slime mould', hab: { mire: 0.8, rot: 0.4 }, pal: ['Toxic lime', 'Kelp forge'], not: 'dry' })
+def('honeyed', 'honeyed,honey coated,syrupy,treacly,caramel,resinous,sap covered,covered in honey,dripping with honey', 'dripping with honey', { p: 3, g: { honey: 0.9, wet: 0.5 }, near: 'honey resin nectar amber', pal: ['Mango shade', 'Sulphur vent'] })
+def('waxy', 'wax,waxy,waxen,melted,melting,candle wax', 'soft wax that has run and set', { p: 3, g: { wax: 0.9 }, near: 'wax candle', pal: ['Dust lily', 'Pearl moth'] })
+def('mercurial', 'mercury,quicksilver,liquid metal,molten silver', 'running with liquid metal', { p: 3, g: { mercury: 0.9, iridescence: 0.5 }, near: 'mercury chrome metal', pal: ['Ink and milk', 'Glacier vein'] })
+def('webbed', 'cobwebbed,cobwebs,webbed,gauze,shrouded,draped in silk', 'wrapped in webs of silk', { p: 3, g: { gauze: 0.8, silk: 0.7 }, near: 'web silk veil', pal: ['Pearl moth', 'Ink and milk'] })
+def('stony', 'stone,stony,rock,rocky,marble,granite,concrete,petrified,fossil,fossilised,fossilized', 'more stone than plant', { p: 3, g: { facets: 0.35, wet: 0 }, near: 'stone rock mineral basalt fossil', hab: { stone: 2.5, dryland: 0.6 }, pal: ['Dust lily', 'Ink and milk', 'Kelp forge'] })
 def('bony', 'bone,bones,bony,skeletal,skeleton,skull,ribs,ribcage', 'bare as bone', { p: 3, g: { plating: 0.3, leafAmount: 0.1 }, near: 'bone skull rib skeleton', pal: ['Dust lily', 'Pearl moth', 'Ink and milk'] })
-def('furry', 'furry,fur,hairy,fluffy,fuzzy,woolly,wooly,velvet,velvety,hair,shaggy,downy,feathery,feathers,feather,feathered,plumed', 'a coat of fur, down or plumes', { p: 3, near: 'fur wool velvet hair fleece feather plume down', s: { coverDensity: 1, coverLength: 0.7 }, pal: ['Salt rose', 'Dust lily', 'Bruised plum'] })
+def('furry', 'furry,fur,hairy,fluffy,fuzzy,woolly,wooly,velvet,velvety,hair,shaggy,downy,feathery,feathers,feather,feathered,plumed', 'a coat of fur, down or plumes', { p: 3, g: { furry: 0.85 }, near: 'fur wool velvet hair fleece feather plume down', s: { coverDensity: 1, coverLength: 0.7 }, pal: ['Salt rose', 'Dust lily', 'Bruised plum'] })
 def('silky', 'silk,silky,lace,lacy,delicate,fragile,paper,papery,gauzy,wispy,veil,veiled,dainty,fine', 'thin and light as cloth', { p: 2, g: { thorns: 0, plating: 0, wave: 0.7 }, s: { girth: -0.9 }, near: 'veil lace silk gossamer thread', pal: ['Pearl moth', 'Salt rose', 'Sea glass'] })
 def('fleshy', 'flesh,fleshy,meat,meaty,organic,organ,organs,guts,visceral,gory,intestines,lung,lungs,heart,brain', 'more animal than plant: it breathes and beats', { p: 3, g: { beat: 0.8, throb: 0.6, breath: 0.7, wet: 0.55, veins: 0.6 }, near: 'flesh organ lung heart gut brain animal', pal: ['Blood moon', 'Salt rose', 'Ember reef'] })
 def('rotten', 'rotten,rotting,rot,mouldy,moldy,decaying,decayed,decay,putrid,festering', 'far gone, patched with mould', { p: 3, g: { turing: 0.55, stage: 0.8, wet: 0.45 }, near: 'rot mould slime stinkhorn', hab: { rot: 1.5 }, pal: ['Royal rot', 'Kelp forge'] })
@@ -493,14 +500,19 @@ export function describe(text, { count = 6, seed = 0, families = null } = {}) {
   }
   // A made-up name grows as itself.
   const coined = read.heard.filter(h => h.made); if (coined.length) { const g = speciesFromName(coined[0].made, seed || undefined), m = made({ ...FAMILIES.get('chimera'), id: undefined, height: [0.7, 11] }, g, null, `${coined[0].made}: grown from its name`); m.genome.formula = g.formula; m.score = 1; out.matches.unshift(m) }
+  // Another module may know a plant by its exact name (the alien twin of an English oak): its answer comes first, dressed like the rest.
+  for (const h of nouns) for (const name of describe.names) { const g = !plans.length && name(h.said, seed), f = g && FAMILIES.get(g.family); if (f && allow(f.id) && !out.matches.some(m => m.family === f.id)) { const r = ranked.find(x => x.f === f); out.matches.unshift({ ...made(f, resolve(g), r), score: 1 }); break } }
   // No more than two of what is really one kind, so a page of answers is a page of different plants.
   const taken = new Map()
   for (const r of ranked) {
     if (out.matches.length >= count) break
+    if (out.matches.some(m => m.family === r.f.id)) continue
     const kin = clean(r.f.echo).split(/[(,]/)[0]; if ((taken.get(kin) ?? 0) >= 2) continue; taken.set(kin, (taken.get(kin) ?? 0) + 1)
     out.matches.push(made(r.f, resolve({ family: r.f.id, seed: seedFor(r.f) }), r))
   }
   return out
 }
+/** Functions (name, seed) => genome | null that know plants by exact name. Push yours. */
+describe.names = []
 /** Words the dictionary knows, by what they do: for help pages and tests. */
 export const describeWords = () => { const o = {}; for (const [w, id] of LEX) if (!w.startsWith('~')) (o[CONCEPTS[id].as] ??= []).push(w); return o }
