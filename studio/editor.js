@@ -71,6 +71,25 @@ function drawHybridWorkbench(api, G) {
   )
 }
 
+/** Sawing the plant through, and leaves by height. These are done to the plant, not part of its species. */
+function drawSaw(api, fold, slider) {
+  const w = api.work(), s = w.saw, L = w.leaves ?? {}, base = { share: 0.35, angle: 0.25, turn: 0.45 }, deg = Math.PI / 180, saw = (part, draft) => api.setWork({ saw: { ...base, ...api.work().saw, ...part } }, draft)
+  const leaves = (part, draft) => { const n = { from: 0, to: 1, share: true, ...api.work().leaves, ...part }; api.setWork({ leaves: n.from > 0 || n.to < 1 ? n : null }, draft) }
+  const mode = (label, keep, title) => button(label, () => keep ? saw({ keep }) : api.setWork({ saw: null }), { 'aria-pressed': String(keep ? s?.keep === keep : !s), title })
+  return fold('Saw', null,
+    el('div', { className: 'chips', role: 'group', 'aria-label': 'Saw' }, mode('Whole', null, 'Put the plant back together'), mode('Stump', 'stump', 'Saw it through and look at the wood'), mode('Stump and top', 'both', 'Lay the felled top beside its stump'), mode('Top', 'top', 'Only what came off')),
+    ...(s ? [
+      slider('Cut height', 0.03, 0.95, s.share, 0.01, (v, draft) => saw({ share: v }, draft), { reset: 0.35 }),
+      slider('Cut angle', -50, 50, Math.round(s.angle / deg), 1, (v, draft) => saw({ angle: +(v * deg).toFixed(3) }, draft), { reset: 14 }),
+      slider('Faces', 0, 360, Math.round(s.turn / deg), 1, (v, draft) => saw({ turn: +(v * deg).toFixed(3) }, draft), { reset: 26 }),
+      slider('Snapped', 0, 1, s.torn ?? 0, 0.01, (v, draft) => saw({ torn: v }, draft), { reset: 0 }),
+      ...(s.keep === 'top' ? [] : [slider('Regrowth', 0, 1, s.regrow ?? 0, 0.01, (v, draft) => saw({ regrow: v }, draft), { reset: 0 })]),
+    ] : []),
+    slider('Lowest leaves', 0, 1, L.from ?? 0, 0.01, (v, draft) => leaves({ from: v }, draft), { reset: 0 }),
+    slider('Highest leaves', 0, 1, L.to ?? 1, 0.01, (v, draft) => leaves({ to: v }, draft), { reset: 1 }),
+    api.stage() > 0.7 ? el('div', { className: 'row' }, button('Splintered branches', () => api.setWork({ splinters: !api.work().splinters }), { 'aria-pressed': String(!!w.splinters), title: 'Show the wood where dead branches snapped' })) : null)
+}
+
 /** api: { genome(), plant(genome, opts), stats(), age(), setAge(v), sprout(), season(), setSeason(v), glide(i), mode?(), hybrid?(), ... } */
 export function drawEditor(api) {
   const root = $('dials'), pane = $('edit'), top = pane.scrollTop, G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f)
@@ -115,6 +134,7 @@ export function drawEditor(api) {
         button('Dead', () => api.setStage(0.88, false), { 'aria-pressed': String(api.stage() >= 0.78 && api.stage() < 0.94) }),
         button('Relic', () => api.setStage(1, false), { 'aria-pressed': String(api.stage() >= 0.94) }),
         button('Fallen', () => api.setStage(Math.max(0.86, api.stage()), false, api.fallen() > 0.5 ? 0 : 1), { 'aria-pressed': String(api.fallen() > 0.5) }),
-      )))
+      )),
+    api.work ? drawSaw(api, fold, slider) : null)
   pane.scrollTop = top
 }
