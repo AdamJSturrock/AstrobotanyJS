@@ -23,6 +23,7 @@
     "dev": "node tools/serve.mjs 5190",
     "bridge": "node tools/bridge.mjs 47832",
     "site": "node tools/site.mjs",
+    "build:spawn": "node tools/spawn.mjs",
     "publish-site": "./tools/publish-site.sh",
     "check": "node tools/check.mjs",
     "smoke": "node tools/smoke.mjs",
