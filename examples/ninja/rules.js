@@ -71,7 +71,7 @@ export function waveOf(seed, n, { calm = false } = {}) {
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 /** Times the points for the chain you are on. */
 export const worth = chain => chain < 3 ? 1 : chain < 6 ? 2 : chain < 10 ? 3 : 4
-const CHEERS = [[3, 'Juicy'], [5, 'Obscene'], [8, 'Unhygienic'], [12, 'Call a mop'], [18, 'Bless you!']]
+const CHEERS = [[3, 'Juicy'], [5, 'Outrageous'], [8, 'Unhygienic'], [12, 'Call a mop'], [18, 'Bless you!']]
 export const cheer = chain => CHEERS.filter(c => chain === c[0])[0]?.[1] ?? null
 
 /**
