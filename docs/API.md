@@ -37,6 +37,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
 - [Features](#features): `FEATURES`, `addFeature`, `packFeatures`, `readFeatures`, `estimateExport`, and `hook` for what goes into files
+- [Ground and roots](#ground-and-roots): `groundOf`, `groundSet`, `bakeGround`, `groundZip`, `layGround`, `looseThings`, `groundStains`, `rootNetwork`, `groundMask`, and for three.js `groundMaterial`, `createLoose`, `createRoots`, `groundFor`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -1174,6 +1175,83 @@ const file = await exportGLB(genome, { features })
 ```js
 addFeature({ id: 'price', name: 'Price', about: 'What a shop asks for it', group: 'game' })
 hook('price', { data: d => ({ coins: Math.round(d.height * 100) }) })
+## Ground and roots
+
+Ground a planet grows for itself: seamless textures from its chemistry, a material that lays them over a terrain, roots that join its plants, and soil that shows where plants stand. Everything but the last three functions is free of three.js. Try it in [examples/ground.html](../examples/ground.html).
+
+### `groundOf(planet | world, { seed = 1, kind, role }) -> recipe`
+
+What this world's ground is made of: `{ kind, name, size, relief, colours, frost, dust, wet, ... }`, plain JSON. Without `kind` the planet chooses, by its water, heat, cold, carbon and pigments; `role` limits the choice to `'flat'`, `'slope'`, `'low'`, `'patch'` or `'litter'`. `size` is the metres one tile covers and `relief` the metres from its lowest to its highest point; any field can be set, and `colours` takes single hex colours (`{ glow: '#ff8800' }`).
+
+`GROUNDS` holds the kinds: `glowclay`, `crystalsand`, `breathmoss`, `slimefilm`, `emberash`, `veinflesh`, `lumice`, `combcrust`, `fungalmat`, `metalscale`, `bonegravel`, `tar`, `saltpolygon`, `biosilt`, `peat`, `coralrubble`, `scalehide`, `glassshingle`, `lichenpave`, `hoarfrost`, `rootcarpet`, `sporedust`, `goo`, `basalttiles` and `litter`.
+
+### `bakeGround(recipe, { size = 512 }) -> maps`
+
+The maps, painted on the CPU: `colour`, `normal`, `glow` (RGBA bytes) and `roughness`, `height`, `occlusion`, `metal` (one byte a pixel). All repeat without a seam, and the same recipe gives the same bytes. Colour and glow are sRGB; normals are OpenGL style (green up). A 512 pixel tile takes a fraction of a second to a few seconds, so bake in a worker where a pause would show: `new Worker(import.meta.resolve('astrobotanyjs/ground/worker'), { type: 'module' })` takes `{ id, recipe, size }` and answers `{ id, maps }`.
+
+### `groundPNGs(maps) -> Promise<[{ name, data }]>`, `groundZip(maps | [maps]) -> Promise<Uint8Array>`
+
+The maps as PNG files, or as one zip with their recipes and a note on how to load them.
+
+import { bakeGround, groundOf, groundZip, PLANETS } from 'astrobotanyjs'
+const zip = await groundZip(bakeGround(groundOf(PLANETS['Lava world'], { kind: 'glowclay' }), { size: 1024 }))
+
+### `groundSet(planet | world, { seed = 1, flat, slope, low, patch }) -> { flat, slope, low, patch, litter }`
+
+Five recipes that belong together, no two alike: what lies flat, on slopes, in wet hollows and in patches, and the fallen leaves under plants. Name a kind to fix a part.
+
+### `rootNetwork(plants, terrain, { seed = 1, reach = 1, most = 9, speed = 4 }) -> network`
+
+Roots that spread from each plant's own foot, in its girth and colours, over your terrain. They dip under and come back up, lie over rocks or go round them, fork and thin out, join roots of their own kind, and shun the others or wind round them, by kind.
+
+- `plants`: `[{ x, z, scale, yaw, data }]` with `data` from `grow` (or `genome`; `kind` to say who is whose neighbour, else the family).
+- `terrain`: `(x, z) => height`, or `{ height, rocks: [{ x, z, r, h, y }] }` with rocks as half ellipsoids `r` wide and `h` high.
+- `network.neighbours(plant)`: the plants its roots lead to, `[{ plant, distance }]`, near ones first.
+- `network.pulse(plant)`: light sets out. Returns `{ arrive, events }`, one event per plant reached, `{ type: 'pulse', plant, at: [x, y, z], by, delay }`, `delay` in seconds. `network.on(f)` hears them too.
+- `network.settle(mask.lift)`: raises the roots with soil that `groundMask` lifted. Once, before you make meshes.
+- `network.meshes({ level = 0, chunk = 12 })`: light meshes as typed arrays, one per square of ground, at level 0 (close), 1 or 2 (far).
+
+### `groundMask(plants, network, { size = 40, centre = [0, 0], res = 512, paths = [] }) -> mask`
+
+What plants do to the soil, as a picture: red where it is lifted and cracked round trunks and over buried roots, green for litter, blue for threads along the roots, alpha for paths worn by feet (`paths: [[[x, z], ...]]`). `mask.lift(x, z)` is how far the ground rises there: add it to your terrain. `mask.at(x, z)` reads the four values.
+
+### `layGround(set, { mask, wet, steep, patches, shift }) -> { weights, slotAt, rise }`
+
+Which ground lies where, on the CPU, by the same law the material draws with: `slotAt(x, z, y, ny)` says which part of the set shows, `rise(x, z, y, ny)` how many metres the raised relief stands over your terrain. `y` and `ny` are the terrain's height and the upward part of its normal.
+
+### `looseThings(set, lay, { seed = 1, radius = 12, centre, height, density = 1, clear }) -> [{ shape, variant, recipe, places }]`
+
+Chips, pebbles, crystals, tufts, twigs, shells, bones, caps, leaves: what lies about on each kind of ground, gathered in drifts and set on its surface. `looseMesh(shape, recipe, variant)` is one of them as typed arrays. `clear(x, z) => true` keeps a spot free.
+
+### `groundStains({ size = 40, centre = [0, 0], res = 512 }) -> stains`
+
+What has been spilt. `stains.splat(x, z, radius, { color, amount, wet, rough, glow, thick })` paints a pool; `stains.dry(seconds, { wet = 0.02, stain = 0 })` lets it dry; `stains.at(x, z)` reads it. To paint yourself, write the bytes of `stains.dye` (square root of the linear colour, amount) and `stains.film` (wetness, roughness, glow, thickness with 255 as 5 cm) and add 1 to `stains.version`.
+
+### `groundMaterial(set, options) -> THREE.MeshStandardNodeMaterial`
+
+One material for any terrain mesh with normals, by world position (no UVs needed). `set` is `{ flat, slope, low, patch, litter }` of maps baked at one size; all but `flat` may be missing. It lets the higher ground show first where two meet, projects cliffs from the side, shows no repeat, adds grain close up and settles to calm colours far away. Call `material.userData.ground.update(camera)` once a frame.
+
+- `displace` (0): 1 makes the relief really stand up, with silhouettes and shadows. The mesh needs vertices about `step` (0.06) metres apart near the camera; set `mesh.userData.displace = 0` on meshes that should stay as they are.
+- `wet: { level, fade }`: below `level` metres the `low` ground lies. `steep: [0.16, 0.36]`: where slopes begin and are full, as 1 minus the normal's y. `patches` (0.4): 0 to 1. `shift: [x, z]`: another part of the endless pattern.
+- `mask` from `groundMask`; `roots` from `createRoots`, so the soil shines with them; `stains` from `groundStains`; `steps: true` lights up under `step(x, z)`.
+- `material.userData.ground` holds the knobs as uniforms (`rain` 0 to 1 wets everything, `glow`, `relief`, `patches`, ...) and `rise(x, z, y, ny)`, to set things on the drawn surface.
+
+Still water and wet skins mirror `scene.environment`: give the scene one, or they look black.
+
+### `createLoose(looseThings(...), { shadows = true }) -> THREE.Group`
+
+The loose things as instances, one draw for each shape and variant.
+
+`groundFor(planet, { size, seed })` bakes a whole set in one call, on the thread you call it from.
+
+### `createRoots(network, { chunk = 12, shadows = true }) -> THREE.Group`
+
+The network with three levels of detail. `roots.touch(plant | { x, z })` sends light out along the roots; `roots.update()`, once a frame, also starts one at every `touch()` of the shared world and calls `roots.onArrive(event)` as the light gets to each neighbour.
+
+import { createRoots, groundFor, groundMask, groundMaterial, rootNetwork } from 'astrobotanyjs/three/index'
+const net = rootNetwork(plants, { height, rocks }), mask = groundMask(plants, net), roots = createRoots(net.settle(mask.lift))
+const terrain = new THREE.Mesh(geometry, groundMaterial(groundFor('Red dwarf jungle'), { mask, roots }))
+scene.add(terrain, roots); roots.touch(0)
 ```
 
 ## Downloads
@@ -1283,6 +1361,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
 - [examples/leaves.html](../examples/leaves.html): the book of all three hundred leaves. Tap one to turn it, change each layer, put it on a tree or let it fall. Works on a phone.
 - [examples/bleed.html](../examples/bleed.html): tap a plant and watch it bleed. Every liquid on every plant, day and night.
+- [examples/ground.html](../examples/ground.html): a patch of any planet with its own ground and roots. Tap a plant and its neighbours light up; download the textures. Works on a phone.
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/magic.html](../examples/magic.html): a dusk glade for a phone. A doorway tree opens on another planet: look through it, walk through it. Around it, plants that keep their rule when tapped (`createPortal`, `createSpell`).
