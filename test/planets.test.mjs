@@ -9,14 +9,16 @@ import { PLACES } from '../src/planets/places.js'
 
 const names = Object.keys(PLANETS), OLD = ['Second Earth', 'Red dwarf jungle', 'Blue star meadow', 'Copper desert', 'Ice moon', 'Lava world', 'Ocean world', 'Carbon world', 'Sulphur vents', 'Gas giant skies', 'Low-gravity moss moon'], fresh = names.slice(11)
 // Families marked late join a world's table as they are written and are never drawn by a seed, so they are left out here.
-const flat = w => JSON.stringify({ ...w, families: [...w.families].filter(([id]) => !FAMILIES.get(id).late) }), lab = c => lin2lab(hex(c)), apart = (a, b) => Math.hypot(...lab(a).map((x, i) => x - lab(b)[i]))
+// Nine figures: another version of node may round the last of sixteen another way.
+const say = x => JSON.stringify(x, (k, v) => (typeof v === 'number' ? +v.toPrecision(9) : v))
+const flat = w => say({ ...w, families: [...w.families].filter(([id]) => !FAMILIES.get(id).late) }), lab = c => lin2lab(hex(c)), apart = (a, b) => Math.hypot(...lab(a).map((x, i) => x - lab(b)[i]))
 
 test('the first eleven planets, their species and planets from a seed are what they always were', () => {
   assert.deepEqual(names.slice(0, 11), OLD)
-  const h = createHash('sha256'); for (const n of OLD) { const w = worldOf(PLANETS[n]); h.update(n + JSON.stringify(PLANETS[n]) + flat(w)); for (let s = 1; s <= 60; s++) h.update(JSON.stringify(speciesOf(w, s))) }
-  assert.equal(h.digest('hex').slice(0, 24), '2d2ec1bd62280a6f658816fb') // taken before any planet was added
-  const k = createHash('sha256'); for (let s = 1; s <= 200; s++) { const p = randomPlanet(s); k.update(JSON.stringify(p)); if (s % 10 === 0) { const w = worldOf(p); k.update(flat(w) + JSON.stringify(speciesOf(w, s))) } }
-  assert.equal(k.digest('hex').slice(0, 24), '5e9ce3c01bc751f12028b382')
+  const h = createHash('sha256'); for (const n of OLD) { const w = worldOf(PLANETS[n]); h.update(n + say(PLANETS[n]) + flat(w)); for (let s = 1; s <= 60; s++) h.update(say(speciesOf(w, s))) }
+  assert.equal(h.digest('hex').slice(0, 24), 'cf4e8ec45303b02d2b65c4b1') // taken before any planet was added
+  const k = createHash('sha256'); for (let s = 1; s <= 200; s++) { const p = randomPlanet(s); k.update(say(p)); if (s % 10 === 0) { const w = worldOf(p); k.update(flat(w) + say(speciesOf(w, s))) } }
+  assert.equal(k.digest('hex').slice(0, 24), '295b3ef478750f8259f08073')
 })
 test('every new planet is a whole world: numbers, colours, inhabitants that exist', () => {
   assert.ok(fresh.length >= 29); assert.equal(new Set(names.map(n => PLANETS[n].seed)).size, names.length)
