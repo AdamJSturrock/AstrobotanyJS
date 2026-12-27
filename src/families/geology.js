@@ -11,6 +11,7 @@ import { grown } from '../parts/geology-forms.js'
 import * as FC from '../parts/geology-forms-crystal.js'
 import * as FG from '../parts/geology-forms-geode.js'
 import * as FO from '../parts/geology-forms-ore.js'
+import * as FR from '../parts/geology-forms-rock.js'
 
 /** Which shelves of the field guide each kind answers to (src/earth/tags.js). */
 const M = 'mineral-crystals', B = 'stone-basalt-lava', P = 'polyhedra-solids', I = 'ice-glass-iridescence'
@@ -81,27 +82,27 @@ rock({ id: 'quicksilver', name: 'Quicksilvers', echo: 'native mercury on cinnaba
 // ---- Rocks and ground
 const LAND = ['gemSize', 'gemCount', 'weather', 'coat', 'seams'], size = (k, label) => ({ [k]: [...DIALS[k].slice(0, 3), label, DIALS[k][4]] })
 const land = o => rock({ dials: LAND, ...o, genes: { ...size('gemSize', 'Thickness'), ...size('gemCount', 'Pieces'), ...o.genes } })
-land({ id: 'basaltfan', name: 'Sunburst basalts', echo: 'the radiating columns of Svartifoss and Alcantara', height: [1, 7], build: R.basaltfan, nouns: ['basalt', 'organ', 'sunburst', 'fan', 'choir'],
+land({ id: 'basaltfan', name: 'Sunburst basalts', echo: 'the radiating columns of Svartifoss and Alcantara', height: [1, 7], ...habits(R.basaltfan, FR.BASALT), nouns: ['basalt', 'organ', 'sunburst', 'fan', 'choir'],
   about: 'Six-sided columns that cooled towards one hot point and stand round it like the rays of a star. The point has not finished cooling.' })
-land({ id: 'canyonspire', name: 'Canyon spires', echo: 'the buttes and spires of Monument Valley', height: [2, 12], build: R.canyonspire, nouns: ['spire', 'butte', 'canyon', 'tower', 'mesa'],
+land({ id: 'canyonspire', name: 'Canyon spires', echo: 'the buttes and spires of Monument Valley', height: [2, 12], ...habits(R.canyonspire, FR.CANYON), nouns: ['spire', 'butte', 'canyon', 'tower', 'mesa'],
   about: 'Towers cut from one layered plateau: a band on one is the same band on the next, across the empty air between them. Some of the bands are lit.' })
-land({ id: 'hoodoo', name: 'Hoodoos', echo: 'the hoodoos of Bryce Canyon and Cappadocia', height: [1.4, 7], build: R.hoodoo, nouns: ['hoodoo', 'sentinel', 'mushroom', 'chimney', 'elder'],
+land({ id: 'hoodoo', name: 'Hoodoos', echo: 'the hoodoos of Bryce Canyon and Cappadocia', height: [1.4, 7], ...habits(R.hoodoo, FR.HOODOO), nouns: ['hoodoo', 'sentinel', 'mushroom', 'chimney', 'elder'],
   about: 'Soft pillars worn to necks, each still carrying the hard dark boulder that kept the rain off. A little light leaks out where stone sits on stone.' })
-land({ id: 'stonearch', name: 'Stone arches', echo: 'the sandstone arches of Utah', height: [2, 10], build: R.stonearch, nouns: ['arch', 'gate', 'bridge', 'window', 'span'],
+land({ id: 'stonearch', name: 'Stone arches', echo: 'the sandstone arches of Utah', height: [2, 10], ...habits(R.stonearch, FR.ARCH), nouns: ['arch', 'gate', 'bridge', 'window', 'span'],
   about: 'A wall of beds with its middle gone, wide enough to walk through. Lit teeth of crystal hang under the crown, where the last of the water came down.' })
-land({ id: 'pillowlava', name: 'Pillow lavas', echo: 'pillow basalts of the deep sea floor', height: [0.6, 3.2], build: R.pillowlava, nouns: ['pillow', 'lava', 'furnace', 'crust', 'hearth'],
+land({ id: 'pillowlava', name: 'Pillow lavas', echo: 'pillow basalts of the deep sea floor', height: [0.6, 3.2], ...habits(R.pillowlava, FR.LAVA), nouns: ['pillow', 'lava', 'furnace', 'crust', 'hearth'],
   about: 'Skins of black glass that split as they swelled, still molten in the cracks. One tube has just opened at the front and is letting its fire out over the ground.' })
-land({ id: 'yardang', name: 'Yardangs', echo: 'wind-carved yardangs of the Lut desert', height: [0.8, 5], build: R.yardang, nouns: ['yardang', 'hull', 'keel', 'prow', 'fleet'],
+land({ id: 'yardang', name: 'Yardangs', echo: 'wind-carved yardangs of the Lut desert', height: [0.8, 5], ...habits(R.yardang, FR.YARD), nouns: ['yardang', 'hull', 'keel', 'prow', 'fleet'],
   about: 'Hulls of rock the wind has been sailing for a million years, blunt at the prow, long behind, all pointing the same way.' })
-land({ id: 'stromatolite', name: 'Stromatolites', echo: 'the living stromatolites of Shark Bay', height: [0.4, 2], build: R.stromatolite, nouns: ['stromatolite', 'cushion', 'elder', 'reef', 'loaf'],
+land({ id: 'stromatolite', name: 'Stromatolites', echo: 'the living stromatolites of Shark Bay', height: [0.4, 2], ...habits(R.stromatolite, FR.STROMA), nouns: ['stromatolite', 'cushion', 'elder', 'reef', 'loaf'],
   about: 'Stone laid down film by film by something alive, a hair a year. One head has broken, and its pages show, each a different summer, warmer towards the middle.' })
-land({ id: 'dripstone', name: 'Dripstones', echo: 'stalactites, stalagmites, flowstone and cave pearls', height: [1, 5], build: R.dripstone, nouns: ['dripstone', 'cavern', 'grotto', 'organ', 'icicle'],
+land({ id: 'dripstone', name: 'Dripstones', echo: 'stalactites, stalagmites, flowstone and cave pearls', height: [1, 5], ...habits(R.dripstone, FR.DRIP), nouns: ['dripstone', 'cavern', 'grotto', 'organ', 'icicle'],
   about: 'A corner of a cave that came outside. Everything that hangs is waiting for what stands under it, and a few pairs have met. Pearls lie in their nests on the floor.' })
-land({ id: 'fossilslab', name: 'Fossil slabs', echo: 'the slabs of the Burgess Shale and Solnhofen', height: [0.6, 3], build: R.fossilslab, nouns: ['fossil', 'slab', 'relic', 'page', 'elder'],
+land({ id: 'fossilslab', name: 'Fossil slabs', echo: 'the slabs of the Burgess Shale and Solnhofen', height: [0.6, 3], ...habits(R.fossilslab, FR.FOSSIL), nouns: ['fossil', 'slab', 'relic', 'page', 'elder'],
   about: 'A sheet of old sea floor standing on its edge. On it: a coiled thing with a fringe of arms, or a long back with too many ribs, or seven arms round one mouth. The ends of its limbs are still lit.' })
-rock({ id: 'starmetal', name: 'Star metals', echo: 'iron meteorites and their Widmanstätten lattice', height: [0.4, 2.4], build: R.starmetal, dials: METAL, nouns: ['meteor', 'starfall', 'iron', 'anvil', 'visitor'],
+rock({ id: 'starmetal', name: 'Star metals', echo: 'iron meteorites and their Widmanstätten lattice', height: [0.4, 2.4], ...habits(R.starmetal, FR.STAR), dials: METAL, nouns: ['meteor', 'starfall', 'iron', 'anvil', 'visitor'],
   about: 'A lump of fallen iron, thumbed all over by the air it came through. One side is sawn flat and shows the lattice inside: laths of two metals crossing at sixty degrees, which take a million years to cool that way.' })
-rock({ id: 'splashglass', name: 'Splash glasses', echo: 'tektites and impact glass', height: [0.5, 3], build: R.splashglass, dials: GEMS.filter(k => k !== 'weather' && k !== 'coat').concat('coat'), genes: FLOAT, nouns: ['splash', 'crown', 'tektite', 'instant', 'glass'],
+rock({ id: 'splashglass', name: 'Splash glasses', echo: 'tektites and impact glass', height: [0.5, 3], ...habits(R.splashglass, FR.SPLASH), dials: GEMS.filter(k => k !== 'weather' && k !== 'coat').concat('coat'), genes: FLOAT, nouns: ['splash', 'crown', 'tektite', 'instant', 'glass'],
   about: 'The moment the ground was thrown up as liquid, which was also the moment it set: a crown of glass with a bead on every prong, and drops that never came down.' })
 
 // ---- Stones nothing on Earth answers to
