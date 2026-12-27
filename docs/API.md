@@ -14,15 +14,23 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
 - [Growing](#growing): `grow`, `lighten`, `stock`
+- [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Plants from words](#plants-from-words): `describe`, `readDescription`, `describeWords`
+- [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
+- [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
+- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
+- [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
 - [Play](#play): `createPlay`, `traitsOf`, `harvestOf`, `organIndex`, `RARITY`, `TRAITS`, and for three.js `playLayer`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
+- [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
+- [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
@@ -81,6 +89,17 @@ Temperament is genes too (group `life`, `light`, `move`): `breath`, `beat`, `tem
 for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 ```
 
+### Rocks and minerals, `footprintOf(meshData, { sides = 24, low = 0.12 })`
+
+The families of habitat `stone` are rocks: grow, place, scatter and age them like any plant. They share the dials `gemSize`, `gemCount`, `clarity`, `metal`, `weather`, `coat` (below 0 frost, above 0 moss, bare in between) and `seams` (light in the cracks), as far as each kind has them. A bare seed or a world never draws one: ask by name.
+
+`footprintOf` says what a stone covers on the ground, for roots, paths and spacing: `{ r, h, reach }` in metres of the plant's own space, `reach[i]` how far it goes at bearing `i / sides * 2 * Math.PI` (`Math.atan2(z, x)`).
+
+```js
+const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0.9 } }, { detail: 0.5 })
+console.log(footprintOf(rock).r)
+```
+
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
 
 `SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).
@@ -92,7 +111,7 @@ const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 
 ## Growing
 
-### `grow(genome, { detail = 1, triangles = 0, build }) -> mesh data`
+### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters }) -> mesh data`
 
 Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms. `build(ctx, mesh)` draws a body of your own in the species' colours, skin and temperament, in place of the family's (`climb` uses it).
 
@@ -136,6 +155,53 @@ The stock build steps, for a family's own `build(ctx, mesh)`: `stock.skeleton(ct
 ```js
 defineFamily({ id: 'mine', name: 'Mine', habitat: 'meadow', build(ctx, m) { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.heads(ctx, m, sk) } })
 ```
+
+## Sawing
+
+Any plant of any family can be sawn through. What stands above the cut goes, every stem that was cut gets a new end, and the end shows the wood of that species: rings, combs, mazes, nautilus chambers, citrus segments or agate round a well, a geode, a star, a pool of sap, a lotus or a coil, in the plant's own colours and always the same for the same seed. The ends are real relief, not textures, so they export, light and glow like the rest.
+
+```js
+import { createPlant, grow } from 'astrobotanyjs/three/index'
+scene.add(createPlant({ family: 'maple', seed: 6 }, { saw: { share: 0.3, angle: 0.25 } }))                  // a stump
+scene.add(createPlant({ family: 'maple', seed: 6 }, { saw: { height: 0.8, keep: 'both', regrow: 0.6 } }))   // the felled top beside it, and new shoots
+```
+
+### `sawPlant(meshData, options) -> mesh data`
+
+The same on a finished plant, for a game that cuts what is already there; `grow(genome, { saw: options })` calls it. No three.js, the input is not changed, and a plant the saw misses comes back as it was. It takes about as long as growing the plant, so call it in a worker or at game detail.
+
+| Option | |
+| --- | --- |
+| `height`, `share` | Where, in metres above the ground, or 0..1 of the way up (0.35) |
+| `angle`, `turn` | How far the cut slants, in radians up to 1.2 (0), and which way the slanted face looks, from +z towards +x (0.45) |
+| `keep` | `'stump'` (default), `'top'` or `'both'`. The top is laid on the ground, resting on its limbs |
+| `lay` | `false` leaves the top in the air where it grew, for a game that lets it fall |
+| `regrow` | 0..1: a glowing rim and young shoots from under it. Each species has fiddleheads, spears, fans or lanterns |
+| `torn` | 0..1: snapped, with splinters, instead of a clean cut |
+| `wood`, `heart` | Pin the anatomy to one of `WOODS`, `HEARTS` |
+| `detail` | How fine the ends are, as in `grow` |
+
+Leaves, flowers and fruit are never cut: they go with the stem that holds them, and so does a branch that hangs below the cut from above it. Rootless plants come apart where they float. The skeleton is cut as well, so bones and collision capsules follow.
+
+The result carries `saw: { height, angle, turn, keep, cuts, bodies }`. `cuts` are the ends, `{ centre, normal, radius, side, body? }`, for sap, sparks and hit points. `bodies` are the separate pieces of the top, `{ matrix, fall, from, centre }`: `matrix` (16 numbers, column-major) takes a piece from where it grew to where it lies.
+
+### `fallMatrix(body, t) -> 16 numbers`
+
+The way from there to the ground, `t` 0..1: it hinges on the cut and gathers speed. For a top made with `lay: false`.
+
+```js
+const cut = { height: 0.8, angle: 0.2 }, stump = createPlant(sawPlant(data, cut)), off = sawPlant(data, { ...cut, keep: 'top', lay: false }), top = createPlant(off), [body] = off.saw.bodies
+top.matrixAutoUpdate = false
+function frame(t) { top.matrix.fromArray(fallMatrix(body, t)) }   // t from 0 to 1 over a second or two
+```
+
+### `trimLeaves(meshData, { from, to, share = false, soft = 0.35 }) -> mesh data`
+
+Takes away the leaves, flowers, fruit and cover rooted below `from` or above `to`, in metres, or as shares of the height with `share: true`. Stems and roots stay. `soft` varies the edge a little so that it does not look clipped. `grow(genome, { leaves: { from: 0.4, share: true } })` does the same.
+
+### `grow(genome, { splinters: true })`
+
+A dead or relic plant (`stage` above about 0.7) snaps some of its branches. With `splinters` their ends show the species' wood, torn, and the mesh data carries `breaks: [{ centre, normal, radius }]`. Not every dead plant has a broken branch.
 
 ## Climbing
 
@@ -238,6 +304,95 @@ scene.add(createPlant(speciesOf(w, 7)))
 const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
 ```
 
+## Plants from words
+
+### `describe(text, { count = 6, seed = 0, families }) -> { heard, unknown, mended, season, night, matches }`
+
+Plain English in, plants out, best first. It runs offline: a dictionary of about 1,000 words and phrases, and the families' own names, Earth cousins, tags and descriptions. No network, no AI service.
+
+```js
+import { createPlant, describe } from 'astrobotanyjs/three/index'
+
+const answer = describe('a sad glowing willow that hates light')
+scene.add(createPlant(answer.matches[0].genome))
+answer.matches[0].why // ['sad: drooping and slow, its light low, in cool colours, by nature and turned up', ...]
+```
+
+- It reads moods (`sad`, `angry`, `shy`), sizes (`tiny`, `3 m tall`, `as tall as a house`), colours and what is that colour (`a black tree with red flowers`), materials, shape, behaviour, places, age and season.
+- `very`, `a bit`, `not`, `without`, `but`, `loves` and `hates` change what the next word does. `like a cactus but soft` keeps the cactus and changes the rest.
+- Two plants make a cross: `half mushroom half jellyfish`, `a cactus with orchid flowers`.
+- `heard`: `[{ said, as }]`, each word and what it was taken to mean. `unknown`: words it did not understand. `mended`: spelling it corrected, `[typed, taken for]`.
+- `matches`: `[{ genome, family, score, why, but }]`. `but` says what this kind cannot be, for example `purple: this kind keeps most of its own colours`.
+- `season` (0 to 3, or null) and `night` are hints for your scene. They are not in the genome.
+- `seed`: another draw of the same words. `families`: a Set of ids or a test, such as a world's `families`.
+- `describe.names`: push `(name, seed) => genome | null` to answer for exact plant names of your own.
+
+`readDescription(text)` gives only the reading. `describeWords()` lists the dictionary by what the words do.
+
+## Breeding
+
+A layer for games on top of `cross()` and `splice()`, whose results are unchanged. [examples/breed.html](../examples/breed.html) is a whole game of it.
+
+### `createLineage({ seed = 1, limit = 0.3, save }) -> lineage`
+
+```js
+import { createLineage, grow } from 'astrobotanyjs'
+
+const line = createLineage({ seed: 7 })
+const oak = line.found({ family: 'oak', seed: 21 }), bell = line.found({ family: 'veilbell', seed: 44 })
+const { ok, why, children } = line.breed(oak, bell)          // four seedlings
+const mesh = grow(children[0].genome)
+line.rarity(children[0])                                     // { tier: 1, name: 'Uncommon', score, odds, novelty }
+localStorage.garden = JSON.stringify(line)                   // founders, and three numbers for each child
+const again = createLineage({ save: JSON.parse(localStorage.garden) })
+```
+
+- A plant is `{ id, name, latin, genome, traits, secret, kinds, gen, parents, seed, inbred, sports, genotype }`. `genome` is an ordinary genome.
+- Two kinds give a child the body of one, the heads of the other, and colours from each. Two of one kind mix their parts and dials.
+- Each trait has two alleles. `dominant` traits show with one, `half` traits show half as strongly with one, and `recessive` ones need both, so a grandparent's trait can come back. `secret` lists what a plant carries unseen: show it only if your game sells that knowledge.
+- Alleles now and then mutate, and about one child in fifty has a colour of its own (`sports`).
+- `breed(a, b, { count = 4, seed })` refuses parents more closely related than `limit` (brother and sister are 0.25) and says why. Inbred seedlings are smaller and barer. `canBreed(a, b)` and `kinship(a, b)` ask without breeding.
+- `tree(plant, depth)`, `children(plant)`, `keep(plant, on)`, `kept`, `prune()` (forget seedlings nobody kept or bred from), and `book()` (traits and kinds found, plants raised, how many of each rarity).
+
+### `verifyLineage(save, claims = []) -> { ok, wrong }`
+
+For a server. It breeds the saved tree again and compares each `{ id, genome }` a player claims. It fails a refused pairing and a genome its parents and seed do not give. It trusts the founders in the save: check those against your own records.
+
+### `rarityOf({ genome, traits, sports, gen }) -> { tier, name, score, odds, novelty }`
+
+`odds` is how unlikely the traits are together on a wild plant, in halvings. `novelty` (0 to 1) is how unlike ordinary plants the grown plant measures (see `measure()`). It grows the plant once, coarsely. `TIERS` holds the names and the scores that earn them, `BREED_TRAITS` the traits: add your own before making a lineage, on the server too.
+
+## Voices
+
+Every species has a voice from its seed and body: size sets the pitch, what it is made of the sound, temperament the rhythm. All plants of one planet share one scale and one slow pulse.
+
+### `createChorus(audioContext?, options) -> chorus` (`astrobotanyjs/three/index`)
+
+```js
+import { createChorus } from 'astrobotanyjs/three/index'
+
+const chorus = createChorus()
+for (const plant of plants) chorus.add(plant)      // from createPlant() or createField(), or { genome, position: [x, y, z] }
+soundButton.onclick = () => chorus.start()         // silent until a press starts it
+// every frame:
+chorus.update(camera)
+// when something happens:
+chorus.touch(plant); chorus.alarm(plant)
+```
+
+- `options`: `volume` 0.8, `limit` voices at once (5 on a phone, 8 elsewhere), `density` 1.1 new calls a second, `reach` 1, `room` 0.3 echo, `scale`, `season`, `seed`, `output` (an audio node of yours).
+- `start()` resolves to false before the visitor has pressed anything. `stop()`, `playing`, `volume`, `setSeason(s)`, `remove(plant)`, `dispose()`.
+- `touch(plant)`: a shy plant gasps and goes quiet, a bold one answers. `alarm(plant or [x, y, z])`: the warning spreads outwards, then everything falls silent. `hear(event)` takes `{ type, plant, at }` events.
+- Voices fade and lose their top with distance, and beyond their reach they cost nothing. Each sound is worked out once on the page's own thread, at most one a frame, and kept.
+
+### `voiceOf(genome, { stage, season = 1, water, scale }) -> voice`
+
+Plain JSON: `kind` (one of `VOICE_KINDS`: hum, chime, click, sing, bubble, whisper, purr, drum), `words` ("hums, and purrs a little"), `hz`, `notes`, `every` seconds between calls, `loud`, `reach` in metres, and the numbers a synth needs. `scaleOf(world or genome)` gives a planet's scale.
+
+### `renderCall(voice, { what = 'call', take = 0, sampleRate }) -> Float32Array`
+
+The sound itself, in plain JS, the same in node and the browser. `what` is `'call'`, `'touch'` or `'alarm'`. `renderChorus([{ voice, at }], { seconds, listener, scale })` renders a whole forest to `{ left, right, sampleRate, events }`. `createConductor()` is the turn-taking alone, for your own audio engine.
+
 ## Plants in three.js
 
 Use these with three's `WebGPURenderer`. Plants move by themselves: there is nothing to update each frame.
@@ -272,6 +427,52 @@ The pieces `createPlant` is made of: the geometry with its packed attributes and
 
 ```js
 const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
+```
+
+## Seeds
+
+Every plant sets a seed: a small object with its parent's colours, patterns and matter, that grows back into exactly that plant. Sixteen kinds (`SEED_BODIES`), chosen by how the plant would spread: glass samara, lit parachute, hooked burr, clockwork pod, egg, geode nut, float bladder, spiral drill, twin seeds, flame seed, armoured acorn, pearl in a shell, lodestone star, folded seed, slime drop, little lantern. Two things tell a sharp eye what will grow. The parent's likeness is on or in every hero seed, made from the plant's own mesh: struck in relief on a medal, or standing inside, the size of a thumbnail. And the collar shows how rare it is: its metal, and as many lit stones as its tier, none for Common and five for Mythic.
+
+### `seedOf(genome, { rarity, body }) -> seed`
+
+Small JSON: `{ kind: 'seed', body, plant, size, rarity: { tier, name, score } }`. `plant` is the whole genome, `size` is metres across. `rarity` takes a tier `0..5` or what `lineage.rarity(plant)` gave; left out, it is measured as a lineage would rate the plant found in the wild, which grows it coarsely once (tens to hundreds of ms), so pass it when you make many. `body` asks for another kind. `seedBody(genome)` is the kind alone, and `seedOdds(genome)` how well each kind suits.
+
+### `growSeed(seed | genome, { detail = 1, stage, time, form = 'hero' }) -> mesh data`
+
+The same mesh data `grow()` gives, standing on `y = 0`, so `createPlant`, `createField`, `toGeometry` and `exportGLB` take it. No three.js: it runs in node and in workers.
+
+- `form: 'scatter'` is a light one, under 400 triangles, for the ground, bags and projectiles.
+- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root out by `0.3`, the shoot up like a hook at `0.6`, seed leaves open at `1`. From `1` to `2` what is left behind withers away. The root goes below `y = 0`.
+- `poseSeed(data, { stage, time })` moves that same mesh to any stage and moment, in place, with no new geometry. A seed made without a `stage` takes only the `time`: a clockwork pod ticks, twins circle, what is in an egg stirs.
+
+### `handover(plantData, seedData, { age = 0.36 }) -> { age, scale, at, height, then(t) }`
+
+Where the real plant takes over. At stage 1, show the plant at `scale` and `age`, moved by `at` from the seed's foot, and it is exactly as tall as the sprout's stem. `then(0..1)` runs from there to the grown plant in its own size.
+
+```js
+const seed = seedOf({ family: 'maple', seed: 8 }), sprout = growSeed(seed, { stage: 1 }), plant = grow(seed.plant)
+const { age, scale, then } = handover(plant, sprout)
+```
+
+### `seedCode(seed | genome) -> text`, `readSeed(text) -> genome`
+
+A seed as a line to say, send or print: `netwood.2n.k3f9` is family, number and check. A plant whose dials were turned, a bred one or one from another world carries its changes in between, and its code is longer. `readSeed` gives the same genome back, forgives capitals and spaces in a plain code, takes a Studio link (`#g=...`) as well, and throws in plain words when a letter is wrong. The code holds the plant, not the seed's rarity or a body you asked for.
+
+### `createSeed(seed | genome, { detail, stage }) -> THREE.Mesh`
+
+From `astrobotanyjs/three`. Its light runs by itself. `mesh.userData.pose({ stage, time })` moves it; call that each frame only if `mesh.userData.works` (it has moving parts) or while it germinates. `mesh.userData.seed` is its JSON.
+
+### `createSeedScatter(seed | genome, matrices) -> THREE.InstancedMesh`
+
+Many light seeds of one kind in one draw call per material.
+
+### `createGermination(seed | genome, { detail, plant }) -> THREE.Group`
+
+A whole life in one object: `group.userData.set(t, time)` with `t` from `0` asleep to `1` sprouted to `2` the grown plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself just before it is needed. `userData.height` is how tall it is now, for your camera.
+
+```js
+const life = createGermination({ family: 'maple', seed: 8 }); scene.add(life)
+let t = 0; renderer.setAnimationLoop(ms => { life.userData.set(t = Math.min(2, t + 0.002), ms / 1000); renderer.render(scene, camera) })
 ```
 
 ## The shared world
@@ -329,6 +530,83 @@ step(player.position.x, player.position.z)
 world.view.value = VIEWS.Clay
 ```
 
+## Effects
+
+What plants let go: spore smoke, pollen, winged seeds, scent, bubbles, embers, ice glitter, arcs, slime, rot. Nothing is drawn until you ask for it.
+
+### `createEffects(plants, options) -> THREE.Mesh`
+
+One call. Give it a plant, a field, a `PlantLOD`, a group or an array of any of these, and add what it returns to your scene. It is one draw call for all of them, works in WebGPU and WebGL2, and updates itself: it follows each plant's sway, its age, the season, the wind and any `touch()`.
+
+```js
+const effects = createEffects([puffball, field], { on: e => { if (e.type === 'land' && e.does === 'poison') hurtNear(e.at, e.r) } })
+scene.add(effects)
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `quality` | `'medium'` | `low`, `medium`, `high` or `ultra` (`EFFECT_LEVELS`): how many plants near the camera release at once (14, 28, 48, 80) and how many particles each has (56, 120, 220, 360; up to four times that when there are few plants). `.level(name)` changes it |
+| `amount`, `size` | 1, 1 | How many particles, and how big |
+| `weather` | `{}` | `{ rain, cold, wind, direction, gravity, ground }`, or `envOf(worldOf(planet))`. What you leave out follows the shared `world`. `ground` is a height or `(x, z) => height`, taken where each plant stands. Set `.weather` again at any time |
+| `on` | | Called with every event (below). The object also dispatches `release`, `cease` and `land` |
+| `sag` | true | A puffball that has gone off slumps until it is full again. This scales a lone plant's mesh; `false` leaves it alone |
+| `reach` | | How far away plants still release, metres. By default nine heights, at least 14 m |
+
+- `.add(plants)`, `.remove(plants)`, `.follow(plants)` (these and nothing else). `.dispose()` when done.
+- `.puff(plant)` sets one off; `.touch(x, y, z)` sets off what is near. The library's own `touch()` is felt without this.
+- `.dose(x, y, z)` tells how thick each effect is at a point: `{ poison: 0.4 }`.
+- `.landed` holds the last 64 landings, `{ at, r, color, kind, does, amount, glow, t }`, for ground that answers.
+
+If you gather glow for bloom in a pass of its own, tell that pass to blend it, or the edges of soft particles are cut off: `pass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending)))`.
+
+### `releaseOf(genome) -> [{ kind, site, amount, season, when, stock, refill, does }]`
+
+What a species lets go, at most three things, strongest first. About a third of families give `[]` and many more only a little. It is decided by the plant: what it answers to on Earth, what it is made of (`molten`, `frost`, `wet`, `bubbly`, `crystal`), and its life stage (a sprout gives nothing, a dead plant only rots). A family can say it outright: `defineFamily({ ..., releases: [{ kind: 'slime', amount: 0.6, does: 'heal' }] })`, or `releases: []` for nothing.
+
+| Kind | From (`site`) | Why now (`when`, season) | Where it goes |
+| --- | --- | --- | --- |
+| `spores` | under the caps (`gills`) | Spore season | Down, then along the wind; settles and glows |
+| `puff` | the hole on top (`mouth`) | Full, or touched, or hit by rain | Up in a jet, then down the wind. Uses up its stock |
+| `pollen` | the middle of the flower (`heart`) | Only while it is open | Hangs about the flower |
+| `dust` | tips, or the backs of fronds (`underleaf`) | A gust, in Flush and Bloom | Off on the wind |
+| `seeds`, `fluff`, `petals` | tips, or all round a head | A gust, in their season | Spinning, floating, tumbling to the ground |
+| `scent`, `nectar` | the lip of a trap (`rim`) | While it lures; stops when shut | Curls up; drips down |
+| `eggs`, `milt` | polyps; the mouths of sponges and tubes | Spore season, under water | Slowly up |
+| `bubbles` | polyps and blade tips | Under water (soap and foam plants: in air) | Up |
+| `embers` | glowing cracks (`glow`) | Always, less in rain | Up, until they cool |
+| `steam` | vents (`mouth`) | Always | Up and away |
+| `glitter` | sharp edges (`edges`) | Cold, still air | Sinks, winking slowly |
+| `arcs` | tips that stand close (`pairs`) | Charged | Across the gap |
+| `slime` | the lowest points of what hangs (`drips`) | Wet, more in rain | Swells on a string, falls, splats |
+| `rot` | broken ends and hollows (`wounds`) | Old or dead | Dark spores sink, a few motes rise |
+
+`does` is a hint for games, drawn once per species: `seed`, `poison`, `heal`, `sleep`, `lure`, `burn`, `chill`, `shock`, `stick`, `calm` or `breathe`.
+
+### `emittersOf(meshData) -> [{ kind, slot, p, dir, r, role, color, v }]`
+
+The points it leaves from, read from the finished body, in the plant's own space (metres). `color` is the linear colour of the part there, `v` the vertex it follows, `slot` which release it belongs to. `emittersAt(meshData, site, n = 24)` finds any place on any plant, for spitting, sound or spells (`SITE_IDS` lists them).
+
+```js
+const [mouth] = emittersAt(meshData, 'mouth', 1)
+spit(mouth.p, mouth.dir)
+```
+
+### `createReleases({ data, plant, matrix, seed }) -> releases`
+
+The same thing as a game sees it, with no three.js: a small stepped simulation for a server. `createEffects` runs it too, so what is drawn is what the game knows. The same steps give the same events.
+
+```js
+const puffball = createReleases({ data: grow({ family: 'sporemother', seed: 5 }, { detail: 0.1 }), plant: 'puffball-12' })
+puffball.touch(1, 'player-3')
+for (const e of puffball.step(0.1, envOf(worldOf(PLANETS['Second Earth']), { season: 2 }))) console.log(e.type, e.kind, e.at, e.does)
+const poison = puffball.dose([1, 1.5, 0]).poison ?? 0
+```
+
+- `.step(dt, env)` returns events, each with `{ type, kind, plant, at, color, does, amount, r }`: `release` (`burst: true` and `by` for a puff or a shake, `false` when a steady one starts), `cease` (it stopped: a trap shut, a season turned) and `land` (a cloud settled; `glow` is how many seconds it lies there lit). Step about ten times a second.
+- `env`: `{ season, wind, direction, gravity, rain, cold, water, ground }`. `envOf(world, more)` makes one from a planet, `STILL` holds the defaults. `levelOf(release, env, shut)` tells how much of a release there is, 0..1.
+- `.stock(kind)` 0 empty .. 1 full, `.clouds` what is in the air, `.place(matrix)` when the plant has moved.
+
+Nothing here flashes: every light fades in and out over at least half a second, and an arc comes back to the same spot no more often than about every two seconds.
 ## Play
 
 Plants that notice players, and things to pick off them. The rules (`src/play/`) are plain state machines without three.js, so they run in the page, in a worker or on a game server in node, and the same steps give the same result everywhere. `playLayer` draws what they decide.
@@ -475,6 +753,7 @@ One plant grown at a few details, drawn at the one that suits its size on screen
 - `levels`: `[{ detail, screen, triangles }]`, finest first (`triangles` is `grow`'s limit, optional). `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
 - `cull`: below this share of the view the plant is not drawn at all (0 never).
 - `impostor`: a last level that is one flat card with pictures of the plant (see [Impostors](#impostors)). `{ renderer, screen: 0.08, fade: 0.25, ...bake options }` bakes one, `{ impostor, screen, fade }` uses one baked before. The card takes over below `screen` and fades in over the mesh from a `fade` share above it. Off unless you ask. While the plant is younger than 1 it stays a mesh. `lod.impostor.dispose()` frees the pictures.
+- `cards`: a level of [card plants](#card-plants) between the meshes and the impostor: `true`, or `{ screen: 0.2, ...cardPlant options }`. A plant that cannot stand as cards gets a mesh of as many triangles there, and `lod.noCards` says why.
 - `hysteresis`: how far past a threshold the size must go before the level changes, so plants at the edge do not flicker.
 
 ```js
@@ -488,6 +767,36 @@ A `THREE.LOD` that chooses by size on screen, so it holds for any field of view,
 ### `LEVELS`
 
 The default levels: details 0.5, 0.2 and 0.06, used above a quarter, above 8% and below that of the view's height.
+
+## Card plants
+
+A grown plant as a few hundred textured triangles, for the middle distance and for phones. The main stems stay solid; leaves, fronds, flowers and arms become cards, each with a picture of its own part of the plant, trimmed to its outline and bent to its depth. It is standing geometry: right from any side, one draw call, one alpha-tested material.
+
+### `cardPlant(meshData, { triangles = 600, atlas = 1024, span = 'spray', solid = 0.4, rounded = 0.5, shade = 0.35 }) -> mesh data`
+
+Needs no three.js, canvas or graphics card, so it runs in node and in a worker. The same plant always gives the same bytes. Give it a plant at detail 0.5 or so.
+
+- `triangles`: the most there may be, from 60. 250 reads well at a tenth of the screen, 600 at 40%, 1,200 close by. A few plants of very large, frilled bodies stay above it.
+- `atlas`: pixels a side, 128 to 4096. 512 suits phones.
+- `span`: `'branch'` gives one card a whole branch or frond with all it carries, with fewer solid stems. It suits shrubs at 100 to 300 triangles. `'spray'` cuts leafage where that shows least.
+- `solid`: the share of the triangles for stems. `rounded` (0..1): how far light falls on a crown as on one round mass. `shade` (0..1): how much darker a crown is inside.
+
+The result is mesh data like `grow()`'s, with the same motion attributes, plus `uv`, `tangent`, `atlas` (`{ size, levels: [{ size, ink, face, glow }], lit }`, RGBA bytes with their smaller copies) and `cards` (`{ count, solid, closed, leaf, scale, ms }`). `whyNotCards(meshData)` returns null, or why a plant cannot: mostly glass or jelly, see-through skin, a lens, or four dimensions. `cardPlant` throws with that reason.
+
+### `createCards(plant, options) -> THREE.Mesh`
+
+`plant` is a genome, mesh data, or finished data from `cardPlant()`. It uses the plant materials, so wind, seasons, touch, night and `setAge` work as for `createPlant`. `createCardField(plant, matrices, options)` draws many in one call. `mesh.userData.cards.dispose()` frees the textures.
+
+```js
+const data = cardPlant(grow({ family: 'emberbush', seed: 3 }, { detail: 0.5 }), { triangles: 600 })
+scene.add(createCards(data), createCardField(data, places))
+```
+
+For other engines: `exportGLB(plant, { cards: { triangles: 600 } })` writes stems and cards as one material with `alphaMode: MASK` and its PNGs. Each card gets a back of its own there, so a crown is lit right from behind; that is up to twice the triangles, or `backs: false`. `exportLODBundle(plant, { cards: true })` makes the last level cards.
+
+`node tools/cards.mjs --families cherrybush,emberbush --out out/cards.png` draws plants beside their cards and measures them.
+
+What it cannot do: a leaf shows one side's colours on both, glass becomes solid, and a group of leaves sways as one.
 
 ## Impostors
 
@@ -548,6 +857,30 @@ const spots = layoutWorld([{ radius: 3, height: 9, share: 1 }, { radius: 0.3, he
 ### `layerOf(height, tallest) -> 0 | 1 | 2`
 
 Which layer a plant of that height stands in, next to the tallest in the area: 0 tall (3 m and up), 1 middle, 2 low (under 0.8 m). Among small plants only, the tallest of them stand in for trees.
+
+## Forest colliders
+
+### `forestColliders(objects, options) -> { query, touching, push, count, copies, objects }`
+
+What a player can walk into: the trunks and thick limbs of everything `createPlant`, `createField`, `createLOD` or `plantWorld` made, as capsules in world space, from an index built once. Copies share their shapes, instance matrices and parents are respected, and neither the camera nor the level of detail needs a rebuild.
+
+```js
+import { forestColliders, plantWorld } from 'astrobotanyjs/three/index'
+const forest = plantWorld('Second Earth', 60), solid = forestColliders(forest), near = [], feet = [0, 0.9, 0]
+solid.push(feet, 0.35)                            // moves a ball out of what it is in, keeping its height
+for (const c of solid.query(0, 0, 2, near)) { }   // { plant, copy, part, start, end, radius } within 2 m, seen from above
+```
+
+- `query(x, z, radius, out)` looks from above, `touching(x, y, z, radius, out)` in space. Both fill and return `out` and reuse the objects in it, so a call each frame makes no garbage. `plant` is a place in `objects`, `copy` the instance.
+- `push([x, y, z], radius, { level = true })` changes the point and says whether it moved.
+- Options: `mode` `'limbs'` (default) or `'trunk'`, `most` (12 capsules a plant), `least` (0.03: stems thinner than this many metres are walked through), `cell` (metres a grid square, chosen for you).
+- A `plantField` is passed alone: `forestColliders(field, { ground: (x, z) => height })`. Its plants follow from their numbers, so millions need no index and no memory. Plants that wander are left out.
+
+With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microseconds and the index under a second to build, in node on a busy two-core machine.
+
+### `createForestColliders([{ data, matrices }], options)`, `fieldColliders(field, options)`, `capsulesOf(meshData, { mode, most })`
+
+The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
 ## Fields
 
@@ -713,8 +1046,12 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
 - [examples/bleed.html](../examples/bleed.html): tap a plant and watch it bleed. Every liquid on every plant, day and night.
+- [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
+- [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
+- [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
+- [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.

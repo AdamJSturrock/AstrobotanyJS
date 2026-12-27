@@ -55,7 +55,7 @@ export async function createStage(canvas) {
   const feel = at => { if (!plant || wall) return release(); const q = plant.userData.plant; if (plant.geometry.boundingBox.distanceToPoint(at) < world.feel.value * senses({ ...CALM, ...q })) { touch(at.x, at.y, at.z, 1, plant); moved = performance.now() } else release() }
   canvas.addEventListener('pointermove', e => { aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(aim, camera); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(hit).negate(), controls.target); if (ray.ray.intersectPlane(plane, hit)) feel(hit); if (!wall && ray.ray.intersectPlane(level, foot) && performance.now() - lastStep > 110 && foot.distanceTo(lastFoot) > world.stepSize.value * 0.5) { step(foot.x, foot.z); lastFoot.copy(foot); lastStep = performance.now() } }); canvas.addEventListener('pointerleave', release)
 
-  const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }))
+  const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending))) // glow blends as its picture does
   const halo = bloom(view.getTextureNode('emissive'), 0.5, 0.75, 0.28), plainOut = view.getTextureNode('output').add(halo)
   pipeline.outputNode = plainOut
 
@@ -65,7 +65,7 @@ export async function createStage(canvas) {
   const syncCinemaOutput = () => {
     const active = cinState.enabled && !wall && !field
     if (active && !cinDof) {
-      cinView = pass(scene, camera, { samples: 0 }); cinView.setMRT(mrt({ output, emissive }))
+      cinView = pass(scene, camera, { samples: 0 }); cinView.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending)))
       cinHalo = bloom(cinView.getTextureNode('emissive'), halo.strength.value, 0.75, 0.28)
       cinDof = createCinematicDof(cinView.getTextureNode('output'), cinView.getViewZNode(), camera, { preset: cinState.preset, fStop: cinState.fStop, halfResolution: true, kernelRadius: 5 })
       cinOut = vec4(cinDof.node.rgb.add(cinHalo.rgb), 1)
@@ -81,7 +81,7 @@ export async function createStage(canvas) {
 
   // Review shelves: every plant at the same size on its own place, lit alike.
   const shelf = { group: new THREE.Group(), cells: [], cols: 4, w: 1.5, h: 1.95, y: 0, goal: 0, boards: [] }, boardMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); boardMat.colorNode = vec4(u.ground.mul(texture(map, positionWorld.xz.mul(0.5)).x.mul(0.5).add(0.7)), 1); scene.add(shelf.group); shelf.group.visible = false
-  const trail = [0, 0, 0]; let plant = null, overlay = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
+  const trail = [0, 0, 0]; let plant = null, fx = null, fxOn = false, overlay = null, tick = null, look = SCENES.Studio, wall = false, onWall = null, knobs = {}, field = null, roomBackground = scene.backgroundNode
   // Under-water atmosphere for Reef and ocean planets (depth tint, absorption, shafts, Snell's window, particles).
   const underwater = createUnderwater(scene, { mode: 'studio', airBackground: roomBackground, clock: world.time })
   const uwSunDir = new THREE.Vector3(-0.36, 0.84, 0.41).normalize(), uwTint = new THREE.Color(1, 1, 1)
@@ -199,9 +199,11 @@ export async function createStage(canvas) {
     get fading() { return veil.up },
     /** ratio: share of the screen's own sharpness. shadow: shadow map size. */
     quality({ ratio: share = 1, shadow = 2048 } = {}) { sharp = share; if (sun.shadow.mapSize.x !== shadow) sun.shadow.mapSize.set(shadow, shadow); if (renderer.getPixelRatio() !== soften()) { renderer.setPixelRatio(soften()); api.resize() } },
+    /** What the plant lets go: spores, pollen, embers (src/three/fx.js). Fetched the first time it is wanted. */
+    async effects(on) { fxOn = on; if (on && !fx) { const { createEffects } = await import('../src/three/fx.js'); fx ??= createEffects([], { quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high' }); if (plant) fx.follow(plant); scene.add(fx) } },
     /** Put a plant on the floor. frame: move the camera to fit it. */
     show(mesh, frame = true) {
-      if (plant) free(plant)
+      fx?.follow(mesh); if (plant) free(plant)
       plant = mesh; clearTouches(); if (!wall) scene.add(mesh); world.feel.value = mesh.userData.plant.height * 0.3; world.stepSize.value = Math.max(0.12, mesh.userData.plant.height * 0.12); u.vein.value.setRGB(...(mesh.userData.plant.vein ?? [0.5, 1, 0.9]))
       if (frame) { const t = new THREE.Vector3(...trail); for (const v of [camera.position, controls.target]) v.sub(t); trail.fill(0) }
       if (!wall) api.fit(frame)
@@ -284,7 +286,7 @@ export async function createStage(canvas) {
   }
   canvas.addEventListener('pointerdown', () => { if (veil.up) { const mine = ++veil.run; film.style.transition = 'opacity 90ms linear'; film.style.opacity = 0; veil.after = 0; setTimeout(() => mine === veil.run && drop(), 120) } }) // a turn of the plant should not drag a ghost behind it
   let last = performance.now(), fps = 60
-  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
+  renderer.setAnimationLoop(now => { const dt = now - last; last = now; fps += (1000 / Math.max(1, dt) - fps) * 0.05; stepLights(now); if (fx) fx.visible = fxOn && !wall && !field; if (field) { field(Math.min(0.1, dt / 1000), fps); pipeline.render(); return } if (wall) { drawWall(); tick?.(fps); pipeline.render(); return }
     controls.update(); if (now - moved > 1500) release() // a hand that rests is harmless
     if (plant) { const q = plant.userData.plant, l = q.lamp, w = wander(clock.t, { ...CALM, ...q }, q.radius, q.own).o
       // Keep up with a plant that wanders: camera, sun and aim move by as much as it did.

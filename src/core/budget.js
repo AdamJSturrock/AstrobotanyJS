@@ -31,7 +31,7 @@ function cheapest(cost, n) {
 }
 
 /** Triangles with surface, and which vertices are one point of one surface although they were written twice (seams, poles, flat faces). */
-function weld(d) {
+export function weld(d) {
   const { position: P, index: I, root: R } = d, n = d.count, q = 4194304 / d.box, T = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), slot = new Int32Array(T).fill(-1), at = new Int32Array(n)
   for (let i = 0; i < n; i++) {
     const x = Math.round(P[i * 3] * q), y = Math.round(P[i * 3 + 1] * q), z = Math.round(P[i * 3 + 2] * q)
@@ -58,7 +58,7 @@ function weld(d) {
 }
 
 /** Joined surfaces: of[point] is its piece. Pieces with their box, area, foot (where they grow from) and kind. */
-function piecesOf(d, w) {
+export function piecesOf(d, w) {
   const { position: P, root: R, skin: S, bind: B, rise } = d, { tri, list, point } = w, n = d.count, up = Int32Array.from(point), q = d.box / 32767
   for (let k = 0; k < tri.length; k += 3) { const a = root(up, point[tri[k]]); for (const j of [k + 1, k + 2]) { const b = root(up, point[tri[j]]); if (a !== b) up[b] = a } }
   const of = new Int32Array(n).fill(-1), all = [], id = new Int32Array(n).fill(-1)
@@ -77,7 +77,7 @@ function piecesOf(d, w) {
 }
 
 /** Which other piece each piece sits on, and at which of its points: the owner of the nearest point to its foot, clearly larger ones first. */
-function hosts(d, of, all, reach) {
+export function hosts(d, of, all, reach) {
   const P = d.position, cell = reach / 2, grid = new Map(), key = (x, y, z) => (x * 4099 + y) * 4099 + z
   for (let i = 0; i < d.count; i++) { if (of[i] < 0) continue; const k = key(Math.floor(P[i * 3] / cell), Math.floor(P[i * 3 + 1] / cell), Math.floor(P[i * 3 + 2] / cell)); const l = grid.get(k); l ? l.push(i) : grid.set(k, [i]) }
   for (const p of all) {
@@ -97,7 +97,7 @@ function hosts(d, of, all, reach) {
 /** Where the plant is looked at from, as [yaw, pitch], and how many points across. */
 const VIEWS = [...Array.from({ length: 8 }, (_, i) => [i / 8 * Math.PI * 2 + 0.2, 0.12]), ...Array.from({ length: 3 }, (_, i) => [i / 3 * Math.PI * 2, 0.75])], PIXELS = 190
 /** Looks at the plant from all round and counts how often each piece is the one in front, as its `seen`. */
-function look(d, w, of, all, px = PIXELS) {
+export function look(d, w, of, all, px = PIXELS) {
   const P = d.position, n = d.count, { tri, list } = w, seen = new Float64Array(all.length), mid = [0, 1, 2].map(a => (d.min[a] + d.max[a]) / 2), R = Math.hypot(...[0, 1, 2].map(a => d.max[a] - d.min[a])) / 2 || 1, V = new Float32Array(n * 3), Z = new Float32Array(px * px), W = new Int32Array(px * px), k = px / 2 / R
   for (const [yaw, pitch] of VIEWS) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch)
@@ -279,9 +279,10 @@ function unitsOf(all, keep, big, climb) {
 
 /**
  * lighten(meshData, triangles) -> mesh data with at most about that many triangles, or the same object if it has no more already.
- * The result is mesh data like grow()'s, for everything that takes it.
+ * The result is mesh data like grow()'s, for everything that takes it. hard: rather lose shape than stay above the budget (cards.js,
+ * whose stems carry a picture of what they lose).
  */
-export function lighten(d, triangles) {
+export function lighten(d, triangles, hard = false) {
   if (!(triangles > 0) || d.triangles <= triangles || !d.rise) return d
   const w = weld(d); if (!w.list.length) return d
   const { of, all } = piecesOf(d, w), H = d.height, big = Math.max(H, d.max[0] - d.min[0], d.max[2] - d.min[2]), keep = new Uint8Array(all.length).fill(1), n = d.count
@@ -353,8 +354,8 @@ export function lighten(d, triangles) {
   // Fold as far as it does not show. If that is not enough, thin a little more by what is really left, let folds show a little more,
   // and so on. A shape that will not go further (a lattice, say) stays above the budget rather than fall to pieces.
   sweep()
-  for (const [limit, room, even] of [[0.008, 1.3, false], [0.012, 1.1, true], [0.016, 0.98, true], [0.02, 0]]) {
-    if (w.list.length > triangles) fold(e, w, of, all, triangles, weight, limit); if (w.list.length <= triangles || !room) break
+  for (const [limit, room, even] of [[0.008, 1.3, false], [0.012, 1.1, true], [0.016, 0.98, true], [0.02, 0], ...(hard ? [[0.05, 0], [0.12, 0]] : [])]) {
+    if (w.list.length > triangles) fold(e, w, of, all, triangles, weight, limit); if (w.list.length <= triangles) break; if (!room) continue
     for (const p of all) p.live = 0
     for (let t = 0; t < w.list.length; t++) all[of[w.tri[t * 3]]].live++
     for (const climb of [4, 12, 1e9]) { thin(3, climb, room, even); if (sweep() <= triangles * room) break }

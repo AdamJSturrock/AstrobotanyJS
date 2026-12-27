@@ -38,7 +38,7 @@ const held = (...k) => k.some(x => keys.has(x)); let yaw = 0, walked = 0, frame 
 world.feel.value = 1.6
 
 renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now
   yaw += ((held('a', 'arrowleft') ? 1 : 0) - (held('d', 'arrowright') ? 1 : 0)) * 2 * dt
   const go = ((held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0)) * 4 * dt
   player.position.x -= Math.sin(yaw) * go; player.position.z -= Math.cos(yaw) * go; player.rotation.y = yaw
