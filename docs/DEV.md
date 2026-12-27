@@ -1,5 +1,7 @@
 # Development & Verification Guide
 
+[← README](../README.md) · [All docs](README.md)
+
 ## Setup
 
 Install dev dependencies (`esbuild`, `three`, and `playwright-core`):
@@ -29,13 +31,26 @@ On GitHub, [.github/workflows/test.yml](../.github/workflows/test.yml) runs ever
 
 Seven tests are marked `todo`: they report known gaps (loose pieces in some mixes of dials, and in some young or seasonal plants) without failing the run.
 
+## Looking at plants without a browser
+
+`tools/sheet.mjs` draws plants on the CPU, with shadows, light through tissue and glow, so you can judge them anywhere:
+
+```sh
+node tools/sheet.mjs --family netwood --seeds 1-8 --out out/netwood.png      # eight species
+node tools/sheet.mjs --family skybell --seed 3 --look night --times 0,1,2,3 --out out/move.png
+```
+
+## The docs
+
+The README is the overview. Depth goes in `docs/`, and [docs/README.md](README.md) lists every file there. A new feature needs a row in the README's table and a section in [FEATURES.md](FEATURES.md). `node --test test/docs.test.mjs` checks that every link and heading exists, that links to the live site match a page the site build makes, and that no doc is missing from the list.
+
 ## Checking the npm package
 
 ```sh
 npm run pack-check
 ```
 
-It packs the library, installs the tarball in an empty folder and runs every JavaScript block of README.md and AGENTS.md there. npm runs it before a publish too. For a new version, change it in `package.json` and `package-lock.json` and give it a heading in [CHANGELOG.md](../CHANGELOG.md).
+It packs the library, installs the tarball in an empty folder and runs every JavaScript block of README.md, AGENTS.md, docs/GETTING-STARTED.md, docs/GAMES.md and docs/EXPORT.md there. npm runs it before a publish too. For a new version, change it in `package.json` and `package-lock.json` and give it a heading in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Building and serving the Studio locally
 
@@ -46,6 +61,8 @@ npm run dev
 # Build the bundled static site into out/site/
 node tools/site.mjs
 ```
+
+The live site follows `main`: every push that passes the tests is published by itself.
 
 ### How the built site loads plants
 
