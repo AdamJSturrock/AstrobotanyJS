@@ -180,6 +180,9 @@ export function twinOf(name, { seed = 0, star = 0 } = {}) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), list = l => (l.length < 2 ? l[0] ?? '' : l.slice(0, -1).join(', ') + ' and ' + l.at(-1))
 function colourName(c) { const [L, C, H] = lch(c); if (C < 0.035) return L > 0.85 ? 'white' : L > 0.5 ? 'pale' : 'dark'; const n = [[20, 'pink'], [38, 'red'], [58, L < 0.55 ? 'brown' : 'orange'], [85, L < 0.55 ? 'brown' : L > 0.88 && C < 0.09 ? 'cream' : 'golden'], [112, L > 0.9 && C < 0.09 ? 'cream' : 'yellow'], [160, 'green'], [215, 'teal'], [285, 'blue'], [320, 'purple'], [345, 'violet pink'], [361, 'pink']].find(([h]) => H < h)[1]; return n === 'pink' && L < 0.6 && C > 0.15 ? 'crimson' : n }
 
+/** For describe() (src/engines/describe.js): describe.names.push(twinName) and an Earth plant named in a description finds its twin. null unless we are sure of the plant. */
+export const twinName = (text, seed = 0) => { const t = twinOf(text, { seed }); return t && t.how !== 'guess' && t.how !== 'spelling' && t.confidence >= 0.7 ? t.genome : null }
+
 /** Earth names that start with or contain the text, best first: [{ name, latin }]. For a search box. */
 export function suggestEarth(text, n = 8) {
   const B = open(), q = fold(text); if (!q) return []

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { drawn } from '../src/families/registry.js'
 import { FAMILIES, familiesFor, grow, HABITATS, loadTwins, tagsOf } from '../src/index.js'
 import { RULES } from '../src/twins/rules.js'
-import { cousinsOf, earthPlants, suggestEarth, twinOf } from '../src/twins/index.js'
+import { cousinsOf, earthPlants, suggestEarth, twinName, twinOf } from '../src/twins/index.js'
 
 const NEW = [...FAMILIES.values()].filter(f => f.id.startsWith('twin'))
 
@@ -25,7 +25,7 @@ test('household names go where a gardener would point', () => {
 test('it is honest about what it does not know', () => {
   const genus = twinOf('Quercus rugosa'), word = twinOf('zanzibar moon orchid'), typo = twinOf('sunflwoer'), guess = twinOf('moonberry'), lost = twinOf('xyzzy')
   assert.equal(genus.how, 'genus'); assert.match(genus.family, /oak/); assert.match(genus.why, /not in the table/); assert.equal(word.how, 'word'); assert.equal(typo.how, 'spelling'); assert.equal(typo.earth.name, 'Common Sunflower')
-  assert.equal(guess.how, 'guess'); assert.equal(lost.how, 'guess'); assert.ok(lost.confidence < 0.1 && guess.confidence < 0.5 && word.confidence < twinOf('daffodil').confidence); assert.match(lost.why, /nobody here knows xyzzy/i)
+  assert.equal(guess.how, 'guess'); assert.equal(lost.how, 'guess'); assert.ok(lost.confidence < 0.1 && guess.confidence < 0.5 && word.confidence < twinOf('daffodil').confidence); assert.match(lost.why, /nobody here knows xyzzy/i); assert.equal(twinName('xyzzy'), null); assert.equal(twinName('rhubarb').family, 'vegrhubarb')
 })
 
 test('two species of one genus are cousins, not copies', () => {
