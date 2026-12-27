@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { grow } from '../src/index.js'
 import { quick } from '../tools/quick.mjs'
 import { render } from '../tools/raster.mjs'
-import { apart, ASPECTS, contact, crossings, deeper, guess, look, measure, overall, readNotes, twins } from '../tools/review.mjs'
+import { apart, ASPECTS, contact, crossings, deeper, guess, look, measure, overall, readNotes, readPairs, twins } from '../tools/review.mjs'
 
 test('quick pictures are the same pictures', () => {
   for (const [family, seed] of [['sporeshell', 1], ['chainlord', 1]]) { // stone and shell, and glass with glow
@@ -32,7 +32,7 @@ test('crossings finds a sheet pushed through another', () => {
   const a = two(0), b = two(0.5); assert.ok(crossings(a, a.position).hit.size > 0); assert.equal(crossings(b, b.position).hit.size, 0)
 })
 test('scores by eye: read strictly, weighed with the weakest side', () => {
-  const n = readNotes('# a comment\nnetwood 8 8 9 8 8 8 ok Strong trunk.\n'); assert.equal(n.netwood.note, 'Strong trunk.'); assert.equal(n.netwood.scores.alien, 9)
+  const n = readNotes('# a comment\nnetwood 8 8 9 8 8 8 ok Strong trunk.\n'); assert.equal(n.netwood.note, 'Strong trunk.'); assert.equal(n.netwood.scores.alien, 9); assert.deepEqual(readPairs('= a b same trunk\nnetwood 1'), [{ pair: ['a', 'b'], why: 'same trunk' }]); assert.equal(readNotes('netwood 8 8 9 8 8 8 ok Bare. | Add leaves.').netwood.idea, 'Add leaves.')
   for (const bad of ['netwood 8 8 9', 'netwood 8 8 9 8 8 11 ok x', 'netwood 8 8 9 8 8 8 perhaps x']) assert.throws(() => readNotes(bad))
   const s = v => Object.fromEntries(ASPECTS.map((k, i) => [k, v[i]])); assert.equal(overall(s([7, 7, 7, 7, 7, 7])), 7); assert.ok(overall(s([7, 2, 7, 7, 7, 7])) < 5.9)
 })
