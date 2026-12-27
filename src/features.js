@@ -55,6 +55,8 @@ addFeature({ id: 'finish', name: 'Rich materials', about: 'Real glass, pearl, we
   carries: { ...TREE, fbx: ['no', 'its materials are too old for this'], obj: ['no', 'its materials are too old for this'], usdz: ['baked', 'only the wet shine'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'textures', name: 'Painted textures', about: 'Colour, light and shine as pictures, with a UV map', group: 'look', cost: { textures: 4 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'its colours come as up to 12 plain materials'], ply: ['no', LONE], stl: ['no', PLAIN] } })
+addFeature({ id: 'surface', name: 'Fine surfaces', about: 'Bark, scales, velvet, ice and more, with relief and light in the skin', group: 'look', needs: ['textures'], has: d => !!d.genome?.surface, cost: { textures: 1 },
+  carries: { ...Object.fromEntries(Object.keys(TREE).map(k => [k, ['baked', 'in its painted textures']])), fbx: ['baked', 'in its painted textures'], obj: ['baked', 'in its painted textures'], usdz: ['no', 'it has no textures here'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'relief', name: 'Fine relief', about: 'A normal map with small bumps', group: 'look', needs: ['textures'], cost: { textures: 1 },
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: ['no', 'it has no textures here'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'hologram', name: 'Hologram', about: 'Drawn as projected light, in one of 24 looks', group: 'look',
@@ -106,6 +108,7 @@ export function withFeatures(options = {}) {
   const f = options.features; if (!f) return options; check(f); const o = { ...options }, put = (id, name) => { const v = asked(f, id); if (v !== undefined) o[name] = v }
   put('bones', 'rig'); put('textures', 'textures'); put('relief', 'normalMap'); put('colliders', 'colliders'); put('lods', 'lods')
   if (f.cards !== undefined && f.cards !== null) o.cards = f.cards
+  if (asked(f, 'surface') && asked(f, 'textures') === undefined) o.textures ??= true // it lives in them
   const wind = asked(f, 'wind'); if (wind !== undefined) { o.windClip = wind; o.animate = wind }
   return o
 }
@@ -120,6 +123,7 @@ export function dress(d, features) {
   if (!features) return d; check(features); let o = d; const off = id => asked(features, id) === false, own = () => o === d ? o = { ...d } : o
   if (off('glow') && d.glow) own().glow = new d.glow.constructor(d.glow.length)
   if (off('pearl') && d.skin) { const s = d.skin.slice(); for (let i = 2; i < s.length; i += 4) s[i] = 0; own().skin = s }
+  { const v = asked(features, 'surface'), g = d.genome; if (v !== undefined && g && !!v !== !!g.surface) { const { surface, ...bare } = g; own().genome = v ? { ...g, surface: features.surface } : bare } }
   // What was clear becomes thin: still there, and still drawn from both sides.
   if (off('glass') && d.glassCount) { own().thinCount = (d.thinCount ?? 0) + d.glassCount; o.glassCount = 0 }
   // Held still, it does not sway either: the third of its four sway numbers is how far.

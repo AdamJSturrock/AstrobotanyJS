@@ -17,30 +17,31 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Pearly sheen (`pearl`) | baked (4) | baked (4) | baked (5) | baked (5) | baked (6) | no (3) | no (2) | baked (6) | baked (4) |
 | Rich materials (`finish`) | yes | yes | no (7) | no (7) | baked (8) | no (3) | no (2) | yes | yes |
 | Painted textures (`textures`) | yes | yes | yes | yes | no (9) | no (3) | no (2) | yes | yes |
-| Fine relief (`relief`) | yes | yes | yes | yes | no (10) | no (3) | no (2) | yes | yes |
-| Hologram (`hologram`) | baked (11) | baked (11) | baked (11) | baked (11) | baked (11) | baked (12) | baked (13) | baked (11) | baked (11) |
+| Fine surfaces (`surface`) | baked (10) | baked (10) | baked (10) | baked (10) | no (11) | no (3) | no (2) | baked (10) | baked (10) |
+| Fine relief (`relief`) | yes | yes | yes | yes | no (11) | no (3) | no (2) | yes | yes |
+| Hologram (`hologram`) | baked (12) | baked (12) | baked (12) | baked (12) | baked (12) | baked (13) | baked (14) | baked (12) | baked (12) |
 | **Movement** | | | | | | | | | |
-| Wind and breath (`wind`) | yes | yes | yes (14) | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Bones (`bones`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Growing (`grow`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Opening (`open`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
-| Fourth dimension (`fourth`) | baked (16) | baked (16) | baked (17) | baked (17) | baked (17) | baked (17) | baked (17) | baked (16) | baked (16) |
-| Touch (`touch`) | yes | yes | yes | no (15) | no (15) | no (15) | no (15) | yes | yes |
+| Wind and breath (`wind`) | yes | yes | yes (15) | no (16) | no (16) | no (16) | no (16) | yes | yes |
+| Bones (`bones`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
+| Growing (`grow`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
+| Opening (`open`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
+| Fourth dimension (`fourth`) | baked (17) | baked (17) | baked (18) | baked (18) | baked (18) | baked (18) | baked (18) | baked (17) | baked (17) |
+| Touch (`touch`) | yes | yes | yes | no (16) | no (16) | no (16) | no (16) | yes | yes |
 | **For your game** | | | | | | | | | |
 | Collision shapes (`colliders`) | data | data | data | data | data | data | data | data | data |
-| Lighter copies (`lods`) | no (18) | no (18) | no (18) | no (18) | no (19) | no (19) | no (19) | yes | yes |
-| Light cards (`cards`) | yes (20) | yes (20) | yes (20) | yes (20) | no (21) | no (3) | no (2) | yes (22) | yes (23) |
+| Lighter copies (`lods`) | no (19) | no (19) | no (19) | no (19) | no (20) | no (20) | no (20) | yes | yes |
+| Light cards (`cards`) | yes (21) | yes (21) | yes (21) | yes (21) | no (22) | no (3) | no (2) | yes (23) | yes (24) |
 | Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
 | Its element (`element`) | data | data | data | data | data | data | data | data | data |
-| Voice (`voice`) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes (24) | yes | yes |
-| Its seed (`seed`) | yes | yes | yes | yes | yes | no (25) | no (25) | yes (26) | yes |
-| Burnt, frozen or ill (`afflict`) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (27) | baked (28) | baked (27) | baked (27) |
+| Voice (`voice`) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes (25) | yes | yes |
+| Its seed (`seed`) | yes | yes | yes | yes | yes | no (26) | no (26) | yes (27) | yes |
+| Burnt, frozen or ill (`afflict`) | baked (28) | baked (28) | baked (28) | baked (28) | baked (28) | baked (28) | baked (29) | baked (28) | baked (28) |
 | Effects (`effects`) | data | data | data | data | data | data | data | data | data |
 | Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (29) | baked (29) | yes (26) | yes |
+| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (30) | baked (30) | yes (27) | yes |
 | **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
-| Fallen leaves (`litter`) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes (30) | yes | yes |
+| Far-away pictures (`impostor`) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes | yes |
+| Fallen leaves (`litter`) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes (31) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -51,27 +52,28 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 7. Its materials are too old for this.
 8. Only the wet shine.
 9. Its colours come as up to 12 plain materials.
-10. It has no textures here.
-11. Colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost.
-12. Its colours and shapes.
-13. Only the looks that are shapes: blocks, sheets, rods, panes.
-14. As bones, so switch those on too.
-15. A still model.
-16. The plant as it looks at that moment; a plant that keeps turning does so in its movement loop.
-17. The plant as it looks at that moment.
-18. One file holds one level: take the LOD bundle.
-19. One file holds one level.
-20. The whole file is the card copy.
-21. Its pictures need a graphics program to write.
-22. As the last level.
-23. As the last level, or a file of its own.
-24. As sound files beside the file, in a zip.
-25. It holds one mesh.
-26. On the finest level.
-27. The moment you choose; flames and smoke stay behind.
-28. Only its shape: curled leaves and what has grown.
-29. They stay in the one mesh, with a list beside it.
-30. As pictures beside the file, in a zip.
+10. In its painted textures.
+11. It has no textures here.
+12. Colour, light and see-through; blocks, sheets and rods as real shapes. What moves or follows the eye is lost.
+13. Its colours and shapes.
+14. Only the looks that are shapes: blocks, sheets, rods, panes.
+15. As bones, so switch those on too.
+16. A still model.
+17. The plant as it looks at that moment; a plant that keeps turning does so in its movement loop.
+18. The plant as it looks at that moment.
+19. One file holds one level: take the LOD bundle.
+20. One file holds one level.
+21. The whole file is the card copy.
+22. Its pictures need a graphics program to write.
+23. As the last level.
+24. As the last level, or a file of its own.
+25. As sound files beside the file, in a zip.
+26. It holds one mesh.
+27. On the finest level.
+28. The moment you choose; flames and smoke stay behind.
+29. Only its shape: curled leaves and what has grown.
+30. They stay in the one mesh, with a list beside it.
+31. As pictures beside the file, in a zip.
 
 **Not tested in the real programs.** The files are read back with three.js only. Nobody has yet opened them in Unity, Unreal, Godot or Blender for this table, and the scripts in the engine kits (particles, pickable parts, far-away pictures) were written from those engines' documentation and have not been run. Tell us what you find.
 
@@ -90,6 +92,7 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `pearl` | Pearly sheen. Shifting colour, like the inside of a shell | on | none |
 | `finish` | Rich materials. Real glass, pearl, wet shine and brighter light, for programs that know them | off | none |
 | `textures` | Painted textures. Colour, light and shine as pictures, with a UV map | off | 4 textures |
+| `surface` | Fine surfaces. Bark, scales, velvet, ice and more, with relief and light in the skin (needs `textures`) | off | 1 texture |
 | `relief` | Fine relief. A normal map with small bumps (needs `textures`) | off | 1 texture |
 | `hologram` | Hologram. Drawn as projected light, in one of 24 looks | off | none |
 | `wind` | Wind and breath. A loop of swaying, breathing and beating | on | none |

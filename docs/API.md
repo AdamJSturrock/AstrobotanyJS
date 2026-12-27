@@ -25,6 +25,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
+- [Fine surfaces](#fine-surfaces): `SURFACES`, `SURFACE_NAMES`, `suitOf`, `fineSurfaceOf`, `surfaceFrames`, `tileOf`, `bakeSurface`, and for three.js `world.fine`, `FINE`, `surfacesReady`, `surfaceNodes`, `lookOf`
 - [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `germinate`, `youngOf`, `youngAt`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
@@ -607,6 +608,22 @@ The pieces `createPlant` is made of: the geometry with its packed attributes and
 ```js
 const box = toGeometry(grow(genome, { detail: 0.2 })).boundingBox   // e.g. for physics, without making a mesh
 ```
+
+## Fine surfaces
+
+`createPlant(genome, { surface: true })` gives a plant relief and light in its skin; `surface` may also be a field of the genome. Left out, nothing changes. More in [Fine surfaces](SURFACES.md).
+
+| Name | Does |
+| --- | --- |
+| `SURFACES`, `SURFACE_NAMES` | The 24 recipes, plain data, and their names |
+| `suitOf(genome, wish)` | What each part wears: `{ strength, stem, leaf, flower, fruit }`, or null |
+| `fineSurfaceOf(genome)` | The automatic choice |
+| `surfaceFrames(meshData, suit)` | Each vertex's place in its own part's frame, in tiles |
+| `tileOf(recipe, size)` | A recipe's repeating picture: slopes, height, light |
+| `bakeSurface(recipe, { size, base, glow })` | One repeating square as maps |
+| `world.fine`, `FINE` | three.js: strength for all plants; `quality` `'full'` or `'lite'`, picture `size` |
+| `surfacesReady()` | three.js: resolves when the pictures are drawn |
+| `surfaceNodes(...)`, `lookOf(recipe)` | three.js: the relief as TSL nodes for a material of your own |
 
 ## Seeds
 

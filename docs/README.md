@@ -30,6 +30,7 @@
 - [Dimensions](DIMENSIONS.md): plants in four, five, six and eight dimensions, and any plant turned or sliced through a fourth
 - [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks
 - [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet; and soft matter: goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey
+- [Fine surfaces](SURFACES.md): bark, scales, velvet, ice and 20 more skins, with light in them
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
 

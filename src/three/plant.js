@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu'
 import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
-import { plantMaterials } from './material.js'
+import { fineMaterials, plantMaterials } from './material.js'
+import { addFrames, fineFacts } from './surface.js'
+import { suitOf } from '../surface/choose.js'
+import { dress as frames } from '../surface/dress.js'
 import { attachLenses } from './lens.js'
 import { fourthAttributes, fourthFacts } from './fourth.js'
 import { fourthIn, fourthOf, lift4 } from '../dim/warp.js'
@@ -36,17 +39,23 @@ export const facts = d => ({ genome: d.genome, height: d.height, reach: d.reach,
 const source = new WeakMap()
 export const dataOf = mesh => source.get(mesh) ?? null
 
+/** Put a fine surface on a mesh made of d, if its genome or the caller asks for one (src/surface/). wish null or 0 leaves it bare. */
+function wear(m, d, wish = d.genome.surface) {
+  const suit = suitOf(d.genome, wish); if (!suit || !d.rise || m.userData.plant.fourth) return m // one turning in four dimensions keeps those materials
+  const g = m.geometry, how = frames(d, suit); addFrames(g, how); m.userData.plant.wears = fineFacts(suit, how); m.material = fineMaterials(); wardrobe.set(g, { of: growing => fineMaterials(growing) }); return m
+}
 /** What a feature that is off stills in a plant that is drawn: the mesh and its genome stay as they are. */
 const calm = (m, features) => { for (const k of stilled(features)) m.userData.plant[k] = 0 }
 /** createPlant({ seed: 7 }) -> Mesh. Also takes finished mesh data. It moves by itself: nothing to update.
- *  options.features: the switchboard, { effects: true, glow: false } (src/features.js). What a switch adds is in userData, by its name. */
+ *  options.features: the switchboard, { effects: true, glow: false } (src/features.js). What a switch adds is in userData, by its name.
+ *  options.surface: a fine surface, true or see suitOf(); left out, what its genome asks for. */
 export function createPlant(genome, options) {
   const features = options?.features, d = dress(genome.position ? genome : grow(genome, options), features), m = new THREE.Mesh(toGeometry(d), plantMaterials(false, fourthIn(d)?.view))
   m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.name = d.genome.name.common
   if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   if (d.lenses?.length) attachLenses(m, d.lenses)
   source.set(m, d); if (features) { calm(m, features); runFeatures(m, d, features) }
-  return m
+  return wear(m, d, options?.surface)
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
 export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.userData.play && !mesh.userData.ail) mesh.material = wardrobe.get(mesh.geometry)?.of(age < 1) ?? plantMaterials(age < 1, mesh.userData.plant.fourth?.o.view) } // one in play, or afflicted, keeps the materials of its layer
@@ -56,7 +65,7 @@ export function setAge(mesh, age) { mesh.userData.plant.age = age; if (!mesh.use
  */
 export function setFourth(mesh, change) {
   const d = source.get(mesh), facts = mesh.userData.plant; if (!d || mesh.userData.play || mesh.userData.ail || wardrobe.get(mesh.geometry)) return false
-  if (!change) { delete facts.fourth; mesh.material = plantMaterials(facts.age < 1); return true }
+  if (!change) { delete facts.fourth; mesh.material = wardrobe.get(mesh.geometry)?.of(facts.age < 1) ?? plantMaterials(facts.age < 1); return true }
   const now = facts.fourth?.o, o = fourthOf({ ...now, ...(change === true ? {} : change), ...(change.slice != null && !change.view ? { view: 'slice' } : {}) }, d.body?.fourth); if (!o) return setFourth(mesh, null)
   if (!mesh.geometry.attributes.limb4 || (!o.own && now && (now.amount !== o.amount || now.bend !== o.bend)) || !now) {
     const e = { ...d, genome: { ...d.genome, fourth: o } }; fourthAttributes(mesh.geometry, d, o); facts.fourth = { o, ...(({ L, far, wide }) => ({ L, far, wide }))(lift4(d, o)) }; mesh.geometry.boundingSphere.set(new THREE.Vector3(0, d.height * 0.5, 0), roomOf(e))
@@ -73,5 +82,5 @@ export function createField(genome, matrices, options = { detail: 0.2 }) {
   matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.userData.plant = facts(d); m.computeBoundingSphere()
   if (d.lenses?.length && matrices.length) attachLenses(m, d.lenses, matrices)
   source.set(m, d); if (features) { calm(m, features); runFeatures(m, d, features) }
-  return m
+  return wear(m, d, options?.surface)
 }

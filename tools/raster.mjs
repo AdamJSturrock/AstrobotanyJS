@@ -1,6 +1,7 @@
 // Offline renderer: z-buffer, sun shadows, light through soft tissue, glow with bloom. No browser, no GPU.
 import { deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
+import { fineBaker, finish } from '../src/surface/bake.js'
 import { softLight } from '../src/parts/goo-light.js'
 import { SOFT } from '../src/parts/goo-matter.js'
 import { AIR, CALM, WATER, carry, life, pose, rootless, season as year, signal, sway, wander } from '../src/motion.js'
@@ -21,6 +22,8 @@ const cardAt = (m, a, b, e, u, v, q) => { const [x, y] = uvOf(m, a, b, e, u, v, 
 /** Seen from behind, a card's facing is mirrored in the card, not turned round. */
 const cardNormal = (m, a, b, e, N, c, ray) => { const P = m.position, at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], sub = (p, q) => p.map((x, i) => x - q[i]), p = at(a), T = [0, 1, 2].map(k => m.tangent[a * 4 + k]); let G = norm(cross(sub(at(b), p), sub(at(e), p))); if (dot(G, N) < 0) G = G.map(x => -x); const V = cross(N, T), z = Math.sqrt(Math.max(0, 1 - c.x * c.x - c.y * c.y)); let n = norm([0, 1, 2].map(k => T[k] * c.x + V[k] * c.y + N[k] * z)); if (dot(G, ray) > 0) { const h = 2 * dot(n, G); n = n.map((x, k) => x - h * G[k]) } const off = Math.max(0, dot(n, ray) + 0.15); return norm(n.map((x, k) => x - ray[k] * off)) } // and never away from the eye
 
+/** The parts of a surface that are lit: soft patches, about as the shader has them. */
+const patch = p => { const v = Math.sin(p[0] * 2.3 + Math.sin(p[1] * 1.1) * 1.3) * Math.sin(p[1] * 1.7 + 1) + Math.sin(p[2] * 2.1 + p[1] * 0.6) * 0.6, t = Math.min(1, Math.max(0, (v + 0.35) / 0.8)); return 0.08 + 0.92 * t * t * (3 - 2 * t) }
 /** Draw one plant. opts: size [w, h], look, yaw, pitch, time, zoom, target [x, y, z] as fractions of the bounds, ss supersampling,
  *  shade shadow map size (400 is plenty for a small tile and much faster), placed vertices you have posed yourself. */
 import { hex } from '../src/core/color.js'
@@ -55,6 +58,8 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   const lit = (x, y, z, bias) => { const s = sp(x, y, z); let k = 0; for (const [i, j] of [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]) { const X = Math.round(s[0] + i), Y = Math.round(s[1] + j); k += X < 0 || Y < 0 || X >= SM || Y >= SM || sm[Y * SM + X] < s[2] + bias ? 1 : 0 } return k / 5 }
   const Z = new Float32Array(W * H).fill(1e9), T = new Int32Array(W * H).fill(-1), U = new Float32Array(W * H * 2)
   fill(view, W, H, (x, y, t, a, b, e, u, v, q) => { const z = 1 / (u / view[a * 3 + 2] + v / view[b * 3 + 2] + q / view[e * 3 + 2]), k = y * W + x; if (z < Z[k] && z > 0) { Z[k] = z; T[k] = t; U[k * 2] = u; U[k * 2 + 1] = v } })
+  // A plant that wears a fine surface: its relief bends the normal, and its colour, gloss and light come from the same height.
+  const fine = fineBaker(mesh, { size: 512 }), relief = (s, a, b, e, N) => { const at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], o = at(a), E = at(b).map((v, i) => v - o[i]), F2 = at(e).map((v, i) => v - o[i]), G = cross(E, F2), g2 = dot(G, G); if (g2 < 1e-22) return N; const A = s.corner(a), e1 = dot(s.slope, s.corner(b).map((v, i) => v - A[i])), e2 = dot(s.slope, s.corner(e).map((v, i) => v - A[i])), p = cross(F2, G), q = cross(G, E); return norm(N.map((v, i) => v - (e1 * p[i] + e2 * q[i]) / g2)) }
   const img = new Float32Array(W * H * 3), hot = new Float32Array(W * H * 3), bias = SR / SM * 5
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x, ray = norm([0, 1, 2].map(i => fwd[i] * F + right[i] * (x - W / 2) - up[i] * (y - H / 2))); let col, t = T[k]
@@ -64,12 +69,13 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
     } else {
       const a = I[t], b = I[t + 1], e = I[t + 2], z = Z[k], u = U[k * 2] * z / view[a * 3 + 2], v = U[k * 2 + 1] * z / view[b * 3 + 2], q = 1 - u - v, m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d
       const card = mesh.atlas && cardAt(mesh, a, b, e, u, v, q, view[a * 3 + 2] / F); let N = norm([m(mesh.normal, 3, 0, 1), m(mesh.normal, 3, 1, 1), m(mesh.normal, 3, 2, 1)]); const p = eye.map((w, i) => w + ray[i] * z / dot(ray, fwd)); if (card) N = cardNormal(mesh, a, b, e, N, card, ray); else if (dot(N, ray) > 0.05 && t >= mesh.solidCount) N = N.map(w => -w)
+      const S1 = fine && fine(a, b, e, u, v, q, z / F), N0 = N; if (S1) N = relief(S1, a, b, e, N)
       let raw = card ? card.ink : [0, 1, 2].map(j => m(mesh.ink, 4, j) ** 2)
       if (wears && !card) raw = softLight(wears, { c: raw, facing: Math.max(0, -dot(N, ray)), gloss: m(mesh.skin, 4, 1), soft: m(mesh.skin, 4, 0), ...mirrored(N, ray), q: p.map(x => x / tall), t: time ?? 0 }).c
-      const grey = raw[0] * 0.3 + raw[1] * 0.55 + raw[2] * 0.15, c3 = raw.map((w, j) => grey * [1.1, 1, 0.84][j] * 0.8 + (w - grey * [1.1, 1, 0.84][j] * 0.8) * yr.life), ao = card ? card.ao : m(mesh.ink, 4, 3), soft = m(mesh.skin, 4, 0), gloss = card ? card.gloss : m(mesh.skin, 4, 1), pearl = m(mesh.skin, 4, 2), ga = card ? 1 : m(mesh.glow, 4, 3), wave = time === null || !ga ? 1 : signal(m(mesh.bind, 4, 0, 65535), m(mesh.skin, 4, 3), mesh.bind[a * 4 + 3] / 65535, time, who), gc = card ? card.glow : [0, 1, 2].map(j => m(mesh.glow, 4, j) ** 2)
+      const grey = raw[0] * 0.3 + raw[1] * 0.55 + raw[2] * 0.15, c4 = raw.map((w, j) => grey * [1.1, 1, 0.84][j] * 0.8 + (w - grey * [1.1, 1, 0.84][j] * 0.8) * yr.life), ao0 = card ? card.ao : m(mesh.ink, 4, 3), soft0 = m(mesh.skin, 4, 0), gloss0 = card ? card.gloss : m(mesh.skin, 4, 1), pearl = m(mesh.skin, 4, 2), F1 = S1 && finish(S1.recipe, S1, { rgb: c4, rough: 0.82 - 0.66 * gloss0, up: N0[1], glow: mesh.vein, where: patch(S1.at) }, S1.strength), c3 = F1 ? F1.rgb : c4, ao = F1 ? ao0 * F1.ao : ao0, soft = F1 ? Math.max(soft0, S1.recipe.clear * 0.8 * Math.min(1, S1.strength)) : soft0, gloss = F1 ? Math.max(0, Math.min(1, (0.82 - F1.rough) / 0.7)) : gloss0, ga = card ? 1 : m(mesh.glow, 4, 3), wave = time === null || !ga ? 1 : signal(m(mesh.bind, 4, 0, 65535), m(mesh.skin, 4, 3), mesh.bind[a * 4 + 3] / 65535, time, who), gc = card ? card.glow : [0, 1, 2].map(j => m(mesh.glow, 4, j) ** 2)
       const nl = dot(N, L), sh = lit(p[0] + N[0] * bias, p[1] + N[1] * bias, p[2] + N[2] * bias, bias * 0.4), nv = Math.max(0, -dot(N, ray)), fr = (1 - nv) ** 4, h = norm(L.map((w, i) => w - ray[i])), sp2 = Math.pow(Math.max(0, dot(N, h)), 8 + gloss * 120) * gloss * (0.6 + gloss * 2) * sh, hemi = 0.5 + 0.5 * N[1], back = Math.max(0, -nl) * 0.55 + Math.max(0, dot(ray, L)) ** 3 * 0.5
       col = c3.map((w, i) => { const irid = pearl ? 0.6 + 0.4 * Math.sin(nv * 9 + i * 2.1) : 1, dif = Math.max(0, nl * (1 - soft * 0.35) + soft * 0.35) * sh + soft * back * (0.35 + 0.65 * sh); return w * (1 - pearl * 0.5) * (S.sun[i] * dif / 3.14 * 1.25 + (S.sky[i] * hemi + S.bounce[i] * (1 - hemi)) * ao) + S.sun[i] * sp2 * 0.22 * irid + S.sky[i] * fr * (0.35 + soft * 0.5 + pearl) * ao * irid })
-      for (let i = 0; i < 3; i++) { const g = gc[i] * ga * S.glow * yr.light * wave; col[i] += g; hot[k * 3 + i] = g }
+      for (let i = 0; i < 3; i++) { const g = (gc[i] * ga * wave * (F1 ? 1 + (S1.h * 0.5 + S1.l * 1.2 - 0.7) * 0.85 * Math.min(1, S1.strength) : 1) + (F1 ? F1.light[i] : 0)) * S.glow * yr.light; col[i] += g; hot[k * 3 + i] = g }
     }
     if (S.air) col = S.air(col, t < 0 ? null : eye.map((v, i) => v + ray[i] * Z[k] / dot(ray, fwd)), ray, Z[k]) // a look may paint its own sky (no point: nothing was hit) and haze what is far
     img.set(col, k * 3)
