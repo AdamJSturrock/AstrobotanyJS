@@ -3,6 +3,8 @@
 // late: these came after seeds were already being shared, so a bare seed or a world's own draw never lands on them (see registry.js).
 import { defineFamily } from './registry.js'
 import { buildBrew, buildCane, buildCork, buildPane } from '../parts/twins-leafy.js'
+import { buildButter, buildPads, buildPearls } from '../parts/twins-dry.js'
+import { buildInk, buildPores, buildVault } from '../parts/twins-fungi.js'
 import { buildBuoy, buildGulp, buildPlatter, buildRaft, buildSeam, buildWhirl } from '../parts/twins-water.js'
 
 const calm = { breath: [0, 0.25], beat: [0, 0], throb: [0, 0] }
@@ -78,4 +80,46 @@ twin({
   height: [0.5, 1.9], nouns: ['seam', 'eelgrass', 'ribbon', 'meadow', 'selvedge', 'stream'],
   genes: { arms: [4, 8], spread: [0.2, 1], coverDensity: [0.8, 1.4], coverLength: [0.8, 1.3], tipSize: [0.8, 1.3], wave: [0.3, 0.9], run: [0.5, 1], signal: [0.2, 0.7], train: [1, 3], shy: [0.2, 1] },
   build: buildSeam,
+})
+twin({
+  id: 'twinpores', poster: 102, name: 'Pillowpores', habitat: 'rot', echo: 'boletes and porcini',
+  about: 'A bun on a fat netted belly, baked and cracked, with light in the cracks. Look up from underneath: the pores are rooms, hundreds of them, and most have a lamp on.',
+  height: [0.25, 1.1], nouns: ['pillow', 'bun', 'loaf', 'lodge', 'porcini', 'tenement'],
+  genes: { arms: [2, 5], girth: [0.1, 0.15], spread: [0.2, 1], tipSize: [0.85, 1.2], spark: [0.3, 0.9], run: [0, 0.5], shy: [0, 0.4], restless: [0, 0.2] },
+  build: buildPores,
+})
+twin({
+  id: 'twinvault', poster: 103, name: 'Vaultruffles', habitat: 'rot', echo: 'truffles',
+  about: 'A black, warty boulder that has had enough of being underground. It hauls itself up on its roots and opens like a geode: marbled flesh, veins of light, and a hoard of gems in the hollow.',
+  height: [0.2, 0.9], nouns: ['vault', 'truffle', 'hoard', 'geode', 'purse', 'strongbox'],
+  genes: { arms: [1, 4], gape: [0.75, 1.15, 1, 'How far it opens', 'shape'], tipSize: [0.8, 1.4], spark: [0.3, 1], run: [0, 0.5], shy: [0.2, 0.8], restless: [0, 0.1] },
+  build: buildVault,
+})
+twin({
+  id: 'twinink', poster: 104, name: 'Weepcaps', habitat: 'rot', echo: 'shaggy ink caps',
+  about: 'Tall shaggy bells that turn to ink from the rim up. The ink runs down in threads and gathers in a black pool at their feet, and the pool, whatever the weather, has stars in it.',
+  height: [0.3, 1.3], nouns: ['ink', 'bell', 'quill', 'lawyer', 'midnight', 'weeper'],
+  genes: { arms: [3, 6], girth: [0.04, 0.06], spread: [0.2, 1], coverDensity: [0.8, 1.3], tipSize: [0.85, 1.25], spark: [0.4, 1], run: [0.2, 0.6], signal: [-0.5, -0.1], shy: [0.1, 0.8] },
+  build: buildInk,
+})
+twin({
+  id: 'twinpads', poster: 101, name: 'Palmpads', habitat: 'dryland', echo: 'prickly pears and paddle cacti',
+  about: 'Paddle upon paddle, spined at every crossing. The young pads are clear enough to see into: the flesh is leaded into panes like a church window, and each pane keeps some of the day for the night.',
+  height: [0.5, 2.4], nouns: ['pad', 'paddle', 'pane', 'opuntia', 'chapel', 'palm'],
+  genes: { arms: [5, 10], spread: [0, 1], tipSize: [0.8, 1.3], bristle: [0.2, 0.7], spark: [0.2, 0.7], run: [0.2, 0.6], shy: [0, 0.4], restless: [0, 0.1] },
+  build: buildPads,
+})
+twin({
+  id: 'twinpearls', poster: 102, name: 'Stringlights', habitat: 'dryland', echo: 'string of pearls and other trailing succulents',
+  about: 'A bare crook that lets down curtains of pearls. On Earth each pea has a dull green window in its side. Here somebody is at home behind every one.',
+  height: [0.6, 2], nouns: ['pearl', 'string', 'curtain', 'rosary', 'lamp', 'crook'],
+  genes: { arms: [3, 8], spread: [0.2, 1], coverDensity: [0.8, 1.3], coverLength: [0.8, 1.25], tipSize: [0.8, 1.25], dots: [0.3, 0.9], run: [0.3, 0.8], signal: [0.15, 0.5], shy: [0, 0.6] },
+  build: buildPearls,
+})
+twin({
+  id: 'twinbutter', poster: 103, name: 'Buttermires', habitat: 'mire', echo: 'butterwort',
+  about: 'Leaves like warm butter, rolled at the edge round a pool, and out of the pool a forest of hairs, each lifting one drop with a spark in it. The flowers stand well out of reach: it does not want to eat its postman.',
+  height: [0.2, 0.8], nouns: ['butter', 'mire', 'dew', 'grease', 'spur', 'larder'],
+  genes: { arms: [2, 7], coverDensity: [0.75, 1.25], coverLength: [0.85, 1.15], tipSize: [0.8, 1.3], spark: [0.4, 1], run: [0.1, 0.5], shy: [0.3, 1.2], shut: [0.1, 0.4], coil: [0, 0.3] },
+  build: buildButter,
 })
