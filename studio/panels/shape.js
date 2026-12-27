@@ -1,6 +1,6 @@
 // Shape: the parts a plant is built of and every dial of its body, plus its age and the saw. Dials come from the family's own genes,
 // so a new gene shows up by itself: in the panel that names its group (studio/panels.js), or under Alien when none does.
-import { evolve, FAMILIES, FRUIT_KINDS, genesOf, SAFE_PARTS } from '../../src/index.js'
+import { evolve, FAMILIES, familyOf, FRUIT_KINDS, genesOf, SAFE_PARTS } from '../../src/index.js'
 import { action, chips, choices, heading, holdPin, note, slider } from '../controls.js'
 import { el, icon, metres, pretty, seed } from '../dom.js'
 import { PART, partPic } from '../parts.js'
@@ -16,7 +16,7 @@ const spoken = (k, g) => { const [name, list] = String(g.label ?? pretty(k)).spl
 const NAMED = () => new Set([...PANELS.values()].flatMap(p => p.genes ?? []))
 
 function shop(api) {
-  const G = api.genome(), f = FAMILIES.get(G.family), genes = genesOf(f), isEngine = f.id === 'chimera' || f.id === 'grammar', stock = !f.build || isEngine
+  const G = api.genome(), f = familyOf(G), genes = genesOf(f), isEngine = f.id === 'chimera' || f.id === 'grammar', stock = !f.build || isEngine
   const usable = k => k === 'skin' || stock || (k === 'roots' && Object.keys(f.roots).some(r => r !== 'none'))
   const options = (k, table) => isEngine && SAFE_PARTS[k] ? SAFE_PARTS[k].filter(o => o in table) : Object.keys(table)
   /** Draw one group again and leave the rest of the plant. */

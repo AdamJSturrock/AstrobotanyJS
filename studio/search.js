@@ -1,5 +1,5 @@
 // The rest of the one search box: planets, skies, settings, single dials and things to do, in the words people use for them.
-import { FAMILIES, genesOf, PLANETS } from '../src/index.js'
+import { FAMILIES, familyOf, genesOf, PLANETS } from '../src/index.js'
 import { SCENES } from './stage.js'
 import { GROUPS, panelFor, PANELS, showsIn } from './registry.js'
 
@@ -16,7 +16,7 @@ function things(api) {
     add('New plant', 'Another of this family', 'dice', 'seed random roll next species surprise', () => api.act('new')); add('Surprise me', 'Any plant at all', 'spark', 'random anything dice', () => api.act('surprise')); add('Small change', 'The same plant, nudged', 'vary', 'vary variation mutate', () => api.act('vary'))
     add('Undo', 'Take back the last change', 'undo', '', () => api.act('undo')); add('Redo', 'Do it again', 'redo', '', () => api.act('redo')); add('Keep this plant', 'It waits under Yours', 'heart', 'keep shelf save', () => api.keepPlant())
     add('Copy link', 'Opens this exact plant', 'link', 'share', api.copyLink); add('Save picture', 'What you see now', 'picture', 'png image', api.savePicture); add('More file formats', 'FBX, USDZ, print, Unity, Unreal', 'download', 'export file 3d', api.openExport)
-    const seen = new Set(), f = FAMILIES.get(api.genome().family), genes = genesOf(f)
+    const seen = new Set(), f = familyOf(api.genome()), genes = genesOf(f)
     for (const [k, g] of Object.entries(genes)) { const p = panelFor(g.group), title = String(g.label ?? k).split(': ')[0]; if (!p || seen.has(title + p.id) || (f.build && !g.set && ['shape', 'tips', 'cover', 'growth', 'roots'].includes(g.group))) continue; seen.add(title + p.id); add(title, `${GROUPS[p.group].title}, ${p.title}`, GROUPS[p.group].icon, `${k} dial setting`, () => api.open(p.id, { dial: k })) }
     add('Height', 'Shape, Body', 'shape', 'tall size metres', () => api.open('body', { dial: 'height' }), 1); add('Hue', 'Look, Colour', 'look', 'colour tint', () => api.open('colour', { dial: 'hue' }))
   }

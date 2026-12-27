@@ -210,6 +210,22 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 `elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, up to 160, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
 
+## Second editions
+
+Some families have been drawn again. They keep their id, their name and their first drawing: a genome asks for the new one with `edition: 2`, and without it grows the plant it always was, byte for byte.
+
+```js
+grow({ family: 'caltrop', seed: 8 })               // the first drawing
+grow({ family: 'caltrop', seed: 8, edition: 2 })   // the second, with dials of its own
+```
+
+- `REMADE`: a Map of family id to what its second edition says differently. `REMADE.has(id)` tells whether there is one.
+- `familyOf(genome)`: the family's definition in the edition the genome asks for. Use it in place of `FAMILIES.get(genome.family)` wherever the dials matter: `genesOf(familyOf(genome))`.
+- `remake(id, { build, genes, ... })`: gives a family a second edition. It takes the keys of `defineFamily()`; `genes` takes the place of the old ones, everything else is laid over the first edition.
+- `EDITION.now`: 1. Set it to 2 in `src/families/editions.js` and every remade family shows its second edition unless a genome says `edition: 1`.
+
+`edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions. `edition: 2` does nothing on a family that has only one.
+
 ## Growing
 
 ### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters, afflict }) -> mesh data`
