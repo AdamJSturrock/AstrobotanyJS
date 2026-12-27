@@ -16,7 +16,7 @@ export const WAY = n => [0, 0, 0, 'How it grew (0 its own)', 'shape', 0, n]
 export function metal(tint, sky = [0.8, 0.88, 1], { rough = 0.15, dark = 0.05 } = {}) {
   return (n, wave = 0) => {
     const y = n[1] + wave * 0.18 + 0.28 * (n[0] * FACE[0] + n[2] * FACE[2]), low = smooth(-0.75, -0.2, y) * smooth(0.12, -0.12, y), line = Math.exp(-(((y - 0.2) / (0.1 + rough * 0.2)) ** 2)), up = smooth(0.32, 1, y), side = n[0] * SIDE[0] + n[2] * SIDE[2] + wave * 0.08, lamp = smooth(-0.75, 0, n[1]) * (exp(-(((side - 0.42) / (0.1 + rough * 0.2)) ** 2)) + 0.55 * exp(-(((side + 0.66) / (0.07 + rough * 0.2)) ** 2))) // a window to the right, a narrow one to the left
-    const v = [0, 1, 2].map(i => tint[i] * (dark + 0.3 * low + 0.6 * line + 0.5 * up + 0.7 * lamp) + sky[i] * (0.15 * line * line + 0.42 * up * up + 0.6 * lamp * lamp) * (1 - rough * 0.6))
+    const v = [0, 1, 2].map(i => tint[i] * (dark + 0.34 * low + 0.85 * line + 0.55 * up + 1.0 * lamp) + sky[i] * (0.4 * line ** 4 + 0.45 * up * up + 0.75 * lamp ** 3) * (1 - rough * 0.6))
     return v.map(x => clamp(x))
   }
 }
