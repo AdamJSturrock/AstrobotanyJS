@@ -51,10 +51,10 @@ test('the two halves of a blade meet on the midrib: no open edge inside a plain 
 
 test('any plant with leaves can wear any leaf, the same way every time, and nothing else on it changes', () => {
   for (const [family, leaf] of [['kinenglishoak', 'moonstera'], ['rosette', 'dagger-agave'], ['velvetface', 'rose-window'], ['kincoconutpalm', 'random'], ['maple', 'match']]) {
-    const a = grow({ family, seed: 101, leaf }, { detail: 0.3 }), b = grow({ family, seed: 101, leaf }, { detail: 0.3 }), own = grow({ family, seed: 101 }, { detail: 0.3 }); assert.ok(a.leaves.count > 2, `${family}: ${a.leaves.count}`); assert.ok(same(a, b)); assert.ok(!same(a, own)); assert.ok(a.position.every(Number.isFinite)); assert.equal(a.genome.leaf, leaf); assert.ok(a.height > own.height * 0.6 && a.height < own.height * 1.6, family)
+    const a = grow({ family, seed: 101, leaf }, { detail: 0.3 }), b = grow({ family, seed: 101, leaf }, { detail: 0.3 }), own = grow({ family, seed: 101 }, { detail: 0.3 }); assert.ok(a.worn.count > 2, `${family}: ${a.worn.count}`); assert.ok(same(a, b)); assert.ok(!same(a, own)); assert.ok(a.position.every(Number.isFinite)); assert.equal(a.genome.leaf, leaf); assert.ok(a.height > own.height * 0.6 && a.height < own.height * 1.6, family)
   }
   assert.throws(() => grow({ family: 'maple', seed: 1, leaf: 'no such leaf' }, { detail: 0.1 }), /Unknown leaf/)
-  const mine = grow({ family: 'maple', seed: 1, leaf: { outline: 'moth', veins: 'net', colors: L.LEAF_COLORS.abyss, colours: 'own' } }, { detail: 0.2 }); assert.ok(mine.leaves.count > 2)
+  const mine = grow({ family: 'maple', seed: 1, leaf: { outline: 'moth', veins: 'net', colors: L.LEAF_COLORS.abyss, colours: 'own' } }, { detail: 0.2 }); assert.ok(mine.worn.count > 2)
 })
 
 test('leafOf answers for a plant: always the same, by where it lives, and not one leaf for all', () => {
