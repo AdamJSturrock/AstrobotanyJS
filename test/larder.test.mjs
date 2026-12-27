@@ -58,7 +58,7 @@ test('any skin with any flesh', () => {
 })
 
 test('hero detail stays under 200,000 triangles, and the same fruit grows twice', () => {
-  for (const [family, form] of [['glimquat', 'crosscut'], ['starcarn', 'levitate'], ['roefig', 'halves'], ['obelime', 'slices']]) { const g = { family, seed: 7, form }, m = grow(g); assert.ok(m.triangles < 200000, `${family} ${form}: ${m.triangles}`); assert.deepEqual(inspect(m), [], family) }
+  for (const [family, form] of [['glimquat', 'crosscut'], ['starcarn', 'levitate'], ['roefig', 'halves'], ['obelime', 'slices'], ['hexmelon', 'halves']]) { const g = { family, seed: 7, form }, m = grow(g); assert.ok(m.triangles < 200000, `${family} ${form}: ${m.triangles}`); assert.deepEqual(inspect(m), [], family) }
   const g = { family: 'wyvernfruit', seed: 4 }; assert.equal(dig(grow(g, { detail: 0.3 })), dig(grow(g, { detail: 0.3 })))
 })
 

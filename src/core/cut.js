@@ -103,6 +103,18 @@ export function solid({ outline, core, section = null, relief = null, bend = 0 }
   return shape
 }
 
+/** Halve the edges want() names, in every triangle that has them. */
+const halve = (tris, want, make) => {
+  const cut = new Map(), out = [], mid = (i, j) => { const l = min(i, j), g = max(i, j), key = l * 4194304 + g; let v = cut.get(key); if (v === undefined) cut.set(key, v = want(l, g) ? make(l, g) : -1); return v }
+  for (let t = 0; t < tris.length; t += 3) {
+    const A = tris[t], B = tris[t + 1], C = tris[t + 2], ab = mid(A, B), bc = mid(B, C), ca = mid(C, A), n = (ab >= 0) + (bc >= 0) + (ca >= 0); if (!n) { out.push(A, B, C); continue }
+    if (n === 3) { out.push(A, ab, ca, ab, B, bc, ca, bc, C, ab, bc, ca); continue }
+    if (n === 1) { ab >= 0 ? out.push(A, ab, C, ab, B, C) : bc >= 0 ? out.push(B, bc, A, bc, C, A) : out.push(C, ca, B, ca, A, B); continue }
+    if (ab < 0) out.push(C, ca, bc, ca, A, bc, A, B, bc); else if (bc < 0) out.push(A, ab, ca, ab, B, ca, B, C, ca); else out.push(B, bc, ab, bc, C, ab, C, A, ab)
+  }
+  return out
+}
+
 /** Two planes are one knife stroke if they are the same plane, whichever side they keep: both halves then share its lattice. */
 const stroke = pl => { const [x, y, z, d] = pl, flip = abs(x) > 1e-9 ? x < 0 : abs(y) > 1e-9 ? y < 0 : z < 0, k = flip ? -1 : 1; return { n: [x * k, y * k, z * k], d: d * k, key: [x * k, y * k, z * k, d * k].map(v => v.toFixed(6)).join() } }
 
@@ -125,12 +137,19 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
   const empty = p => { shape.look(p, q); let c = inside.cavity ? inside.cavity(p, q) : 9; const s = socket(q); if (s < c) c = s; const r = rind - q.e; return r > c ? r : c }
 
   // The skin, whole: a closed grid.
-  const nu = max(28, round((inside.nu ?? 184) * fine * min(1.15, max(0.6, shape.rMax / U)))), nv = max(18, round(nu * 0.62 * min(2.1, max(0.8, shape.long / shape.rMax / 2)))), skin = new Soup(nu * (nv + 1) + 8)
+  const nu = max(28, round((inside.nu ?? 168) * fine * min(1.15, max(0.6, shape.rMax / U)))), nv = max(18, round(nu * 0.62 * min(2.1, max(0.8, shape.long / shape.rMax / 2)))), skin = new Soup(nu * (nv + 1) + 8)
   {
     const P = new Float64Array(nu * (nv + 1) * 3), H = new Float64Array(nu * (nv + 1))
     for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const u = i / nu, t = j / nv, h = shape.relief ? shape.relief(u, t) : 0, p = shape.skin(u, t, h), k = j * nu + i; H[k] = h; P[k * 3] = p[0]; P[k * 3 + 1] = p[1]; P[k * 3 + 2] = p[2] }
     for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const k = j * nu + i; o.set([1, 1, 1]); shape.look([P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], q); q.u = i / nu; q.t = j / nv; q.s = 1; q.e = 0; q.h = H[k]; inside.skin(q, o); o.along = 0.3 + 0.4 * q.t; skin.put(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], 0, j ? 1 : -1, 0, o) }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * nu + i, b = j * nu + (i + 1) % nu, c = b + nu, d = a + nu; if (!j) skin.tris.push(0, d, c); else if (j === nv - 1) skin.tris.push(a, nv * nu, b); else skin.tris.push(a, c, b, a, d, c) } // one point at each pole, so the skin is closed
+    // Finer where its colour changes, so that markings have clean edges and not the steps of the grid.
+    const uv = new Map(), place = i => uv.get(i) ?? [(i % nu) / nu, floor(i / nu) / nv], pole = i => i < nu || (i >= nv * nu && i < (nv + 1) * nu), a = () => skin.a, step = (i, j) => { let s = 0; for (let c = 6; c < 9; c++) s += abs(sqrt(a()[i * W + c]) - sqrt(a()[j * W + c])); return s + 0.6 * abs(a()[i * W + 13] - a()[j * W + 13]) }, wide = (i, j) => hypot(a()[i * W] - a()[j * W], a()[i * W + 1] - a()[j * W + 1], a()[i * W + 2] - a()[j * W + 2])
+    let room = skin.tris.length / 3 * (inside.sharpen ?? 0.3); for (let pass = 0; pass < 2 && detail > 0.25; pass++) {
+      const score = new Map(), T = skin.tris; for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const i = T[t + k], j = T[t + (k + 1) % 3], key = min(i, j) * 4194304 + max(i, j); if (!score.has(key)) score.set(key, pole(i) || pole(j) || wide(i, j) < 0.009 * U / fine ? 0 : max(0, step(i, j) - 0.1)) }
+      const all = [...score.values()].filter(v => v > 0); if (!all.length || room < 50) break; let from = 0; const most = room / 2.2 * (pass ? 1 : 0.6); if (all.length > most) { all.sort((x, y) => y - x); from = all[floor(most)] }
+      skin.tris = halve(T, (i, j) => score.get(i * 4194304 + j) > from, (i, j) => { room -= 2; const [u0, t0] = place(i), [u1, t1] = place(j), d = u1 - u0, u = (u0 + (d - round(d)) / 2 + 1) % 1, t = (t0 + t1) / 2, h = shape.relief ? shape.relief(u, t) : 0, p = shape.skin(u, t, h); o.set([1, 1, 1]); shape.look(p, q); q.u = u; q.t = t; q.s = 1; q.e = 0; q.h = h; inside.skin(q, o); o.along = 0.3 + 0.4 * t; const v = skin.put(p[0], p[1], p[2], 0, 1, 0, o); uv.set(v, [u, t]); return v })
+    }
     skin.shade()
     for (const j of [0, nv]) { let x = 0, y = 0, z = 0; const near = j ? nv - 1 : 1; for (let i = 0; i < nu; i++) { const k = (near * nu + i) * W; x += skin.a[k + 3]; y += skin.a[k + 4]; z += skin.a[k + 5] } const l = hypot(x, y, z) || 1; for (let i = 0; i < nu; i++) { const k = (j * nu + i) * W; skin.a[k + 3] = x / l; skin.a[k + 4] = y / l; skin.a[k + 5] = z / l } }
   }
@@ -195,18 +214,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
       }
       return [up, down]
     }
-    /** Halve the edges want() names, in every triangle that has them. */
-    const refine = (tris, want, make) => {
-      const cut = new Map(), out = [], mid = (i, j) => { const l = min(i, j), g = max(i, j), key = l * 4194304 + g; let v = cut.get(key); if (v === undefined) cut.set(key, v = want(l, g) ? make(l, g) : -1); return v }
-      for (let t = 0; t < tris.length; t += 3) {
-        const A = tris[t], B = tris[t + 1], C = tris[t + 2], ab = mid(A, B), bc = mid(B, C), ca = mid(C, A), n = (ab >= 0) + (bc >= 0) + (ca >= 0); if (!n) { out.push(A, B, C); continue }
-        if (n === 3) { out.push(A, ab, ca, ab, B, bc, ca, bc, C, ab, bc, ca); continue }
-        if (n === 1) { ab >= 0 ? out.push(A, ab, C, ab, B, C) : bc >= 0 ? out.push(B, bc, A, bc, C, A) : out.push(C, ca, B, ca, A, B); continue }
-        if (ab < 0) out.push(C, ca, bc, ca, A, bc, A, B, bc); else if (bc < 0) out.push(A, ab, ca, ab, B, ca, B, C, ca); else out.push(B, bc, ab, bc, C, ab, C, A, ab)
-      }
-      return out
-    }
-    tris = split(tris, (i, j) => V[i] / (V[i] - V[j]), false)[0]
+    const refine = halve; tris = split(tris, (i, j) => V[i] / (V[i] - V[j]), false)[0]
     const most = 34000 * detail / faces // about how many triangles a face may have
     // Chambers: finer near their rims, then moved onto them.
     const len = (i, j) => hypot(X[i] - X[j], Y[i] - Y[j]), value = i => V[i] = empty(real(X[i], Y[i])), hollow = !!inside.cavity || seeds.length > 0
@@ -232,7 +240,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
   }
 
   // The empty space, on a grid shared by every piece of this fruit.
-  const g = U * 2 / (inside.grid ?? 60) / min(1, max(0.42, detail ** 0.42)), D = [0, 1, 2].map(c => ceil((hi[c] - lo[c]) / g) + 3), at0 = lo.map(v => v - g * 1.31), nodes = D[0] * D[1] * D[2]; let field = null
+  const g = U * 2 / (0.86 * (inside.grid ?? 60)) / min(1, max(0.4, detail ** 0.55)), D = [0, 1, 2].map(c => ceil((hi[c] - lo[c]) / g) + 3), at0 = lo.map(v => v - g * 1.31), nodes = D[0] * D[1] * D[2]; let field = null
   const node = (i, j, k) => (k * D[1] + j) * D[0] + i, spot = [0, 0, 0], valueAt = i => { const v = field[i]; if (v === v) return v; const x = i % D[0], r = (i - x) / D[0], y = r % D[1], z = (r - y) / D[1]; spot[0] = at0[0] + x * g; spot[1] = at0[1] + y * g; spot[2] = at0[2] + z * g; return field[i] = empty(spot) }
 
   const front = (planes, p, m = 0) => { for (const [x, y, z, d] of planes) if (p[0] * x + p[1] * y + p[2] * z - d < m) return false; return true }
@@ -312,6 +320,6 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
   /** Only the points those triangles use. */
   function tidy(S, tris = S.tris) { const map = new Int32Array(S.n).fill(-1), T = tris.slice(), N = new Soup(max(8, S.n)); for (let t = 0; t < T.length; t++) { const v = T[t]; if (map[v] < 0) { map[v] = N.add(); N.a.set(S.a.subarray(v * W, v * W + W), map[v] * W) } T[t] = map[v] } N.tris = T; return N }
 
-  return { shape, skin, piece, pieces, empty, seeds, lo, hi, unit: U, grid: g, face, q }
+  return { shape, skin, piece, /** Cut another surface that sits on the skin (scales, strips of bark) with the same planes. */ trim: (S, planes) => { const B = new Soup(S.n + 256); B.a.set(S.a.subarray(0, S.n * W)); B.n = S.n; return tidy(B, clip(B, S.tris, planes)) }, pieces, empty, seeds, lo, hi, unit: U, grid: g, face, q }
 }
 export { noise, smooth as ease }
