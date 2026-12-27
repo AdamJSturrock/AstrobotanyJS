@@ -9,6 +9,7 @@ import { kelpprairie, ribbonsteppe, sporeplume, tendrilmat, velvetsward } from '
 import { bmtruffle, sporecannon, sporenebuloid, vegfennel } from '../parts/remake-a-3.js'
 import { capillaryfan, fruitwatermelon, nervecoral, rafflesiacrater, sfwalllung } from '../parts/remake-a-4.js'
 import { bleedingheart, cosziggurat, orbfield, vegokra } from '../parts/remake-a-5.js'
+import { diatomwheel, fltigerlily, spicesaffron, strapling } from '../parts/remake-a-6.js'
 
 /** Quiet unless a plant says otherwise: no swelling or beating that would pull stone and glass about. */
 const calm = { breath: [0, 0.15], beat: [0, 0], throb: [0, 0], restless: [0.05, 0.35], shy: [0, 0.6], wave: [0, 0.2],
@@ -118,4 +119,20 @@ again('orbfield', {
 again('cosziggurat', {
   poster: 1, palettes: ['Verdigris', 'Copper dusk', 'Deep lagoon', 'Sulphur vent', 'Night orchid', 'Jade smoke', 'Mango shade'],
   genes: { tiers_: [4, 6, 5, 'Steps', 'shape'], wide: [0.92, 1.1, 1, 'Width', 'shape'], green: [0.8, 1.2, 1, 'Growth on the steps', 'cover'], trunks: [6, 9, 8, 'Trunks', 'shape'], run: [0.5, 0.9], signal: [-0.6, -0.3], train: [2, 4], spark: [0, 0.3], restless: [0.1, 0.4] }, build: cosziggurat,
+})
+again('strapling', {
+  poster: 1, height: [0.8, 1.9],
+  genes: { bowl: [0.9, 1.1, 1, 'Saucer', 'shape'], ribbons: [5, 8, 6, 'Ribbons', 'shape'], reach: [0.88, 1.12], curl: [0.8, 1.3], cones: [4, 6, 5, 'Cones', 'tips'], cone: [0.9, 1.2, 1.05, 'Cone size', 'tips'], wave: [0.3, 0.7], tempo: [0.1, 0.25], run: [0.4, 0.8], signal: [0.15, 0.4], spark: [0.1, 0.4], restless: [0.3, 0.8] }, build: strapling,
+})
+again('diatomwheel', {
+  poster: 1, height: [0.8, 2.2],
+  genes: { wheel: [0.95, 1.1, 1.02, 'Wheel size', 'shape'], brood: [1, 3, 2, 'Small wheels', 'shape'], ring: [0.3, 0.7], run: [0.2, 0.6], spark: [0.2, 0.5], signal: [0.2, 0.5], restless: [0.2, 0.5] }, build: diatomwheel,
+})
+again('fltigerlily', {
+  poster: 1, height: [0.9, 2.1],
+  genes: { blooms: [4, 6, 5, 'Flowers', 'tips'], tip: [0.92, 1.12, 1.02, 'Flower size', 'tips'], throwBack: [0.85, 1.12, 1, 'Petals thrown back', 'tips'], leafy: [0.8, 1.2, 1, 'Leaves', 'cover'], spark: [0.1, 0.4], run: [0.3, 0.7], ring: [0, 0.4], signal: [0.2, 0.5], restless: [0.2, 0.6] }, build: fltigerlily,
+})
+again('spicesaffron', {
+  poster: 1, height: [0.4, 0.95], palettes: ['Night orchid', 'Ultraviolet', 'Bruised plum', 'Void bloom', 'Cobalt fire', 'Blood moon', 'Deep lagoon'],
+  genes: { tip: [0.92, 1.1, 1, 'Flower size', 'tips'], open: [0.85, 1.15, 1, 'How open', 'tips'], threads: [0.9, 1.15, 1, 'Length of the threads', 'tips'], curl: [0.75, 1.25], second: [0, 1, 0.6, 'More flowers', 'tips'], run: [0.4, 0.8], signal: [0.3, 0.7], train: [1.5, 3], spark: [0.1, 0.4], restless: [0.3, 0.8] }, build: spicesaffron,
 })
