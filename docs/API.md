@@ -17,7 +17,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
-- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
+- [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`, `biomesOf`, `biomeAt`, `biomeMix`, `speciesIn`, `sceneOf`, `planetGroups`
 - [Plants from words](#plants-from-words): `describe`, `readDescription`, `describeWords`
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
@@ -298,10 +298,19 @@ scene.add(createPlant(speciesOf(w, 7)))
 
 ### `randomPlanet(seed)`, `pigmentsOf(planet)`, `PLANETS`, `PIGMENTS`
 
-`randomPlanet` makes any kind of planet round any kind of star. `pigmentsOf` lists up to three elements the ground is rich in. `PLANETS` holds eleven named worlds to start from; `PIGMENTS` the elements that colour living things.
+`randomPlanet` makes any kind of planet round any kind of star. `pigmentsOf` lists up to three elements the ground is rich in. `PLANETS` holds 42 named worlds to start from ([PLANETS.md](PLANETS.md) lists them); `randomPlanet(seed, { wild: true })` draws one of the stranger types and nudges its numbers and colours; `PIGMENTS` the elements that colour living things.
 
 ```js
 const w = worldOf(randomPlanet(42)); console.log(w.surface, w.pigments)
+```
+
+### `biomesOf(planet)`, `biomeAt(planet, place)`, `speciesIn(planet, biome, seed)`, `sceneOf(planet)`
+
+The places of a world and what is known about it: see [PLANETS.md](PLANETS.md). `planet` is a name, a planet or `worldOf(planet)`. `biomeMix(planet, place, n = 3)` gives soft borders, `planetGroups()` the named planets sorted for a list.
+
+```js
+const here = biomeAt('Tar moon', { height: 0.02, shore: 1 }); console.log(here.name, here.landmark.about)
+scene.add(createPlant(speciesIn('Tar moon', here, 7)))
 ```
 
 ## Plants from words

@@ -33,7 +33,7 @@ export const FACTS = {
   'Sulphur vents': { group: 'harsh', about: 'Yellow crusts round boiling springs.', star: star('#ffd9ae', 1.5, 0.8), sky: sky('#8d7a3a', '#d8c26a', '#0e0c06', 0.6), liquid: { id: 'acid', name: 'Acid springs', color: '#c9e84a', deep: '#3d6b12', glow: 0.12, clear: 0.5, waves: 0.5 }, weather: ['mist', 'ash', 'clear'], day: 52, land: 'pillars', chemistry: 'Hydrogen sulphide in, sulphur out', rock: 'native sulphur on basalt',
     why: 'They breathe sulphur the way ours breathe oxygen, and store what they cannot use as yellow needles.' },
   'Gas giant skies': { group: 'skies', about: 'There is no ground. There is no bottom.', star: star('#f2f4ff', 0.4, 0.5), sky: sky('#b28a58', '#ecd0a0', '#17100c', 0.6), liquid: { ...L.cloud }, weather: ['clear', 'spores', 'storm'], day: 10, land: 'skyisles', chemistry: 'Hydrogen for lift, ammonia for food', rock: 'none',
-    why: 'Everything that sinks is crushed, so everything alive is a balloon or a sail.' },
+    why: 'Everything that sinks is crushed, so everything alive is a balloon or a sail, with skin thin enough to let the faint light right through.' },
   'Low-gravity moss moon': { group: 'gentle', about: 'A small green-grey moon where moss grows taller than you.', star: star('#ffd2a8', 1.2, 0.6), sky: sky('#141826', '#46505e', '#04050a', 0.1, 0.7), liquid: { ...L.ice, name: 'Frozen pools' }, weather: ['clear', 'mist'], day: 110, land: 'craters', chemistry: 'Thin air, nickel in the dust', rock: 'nickel-iron rubble',
     why: 'With a sixth of our weight to carry, even moss can stand up tall. There is no wind to knock it down.' },
 

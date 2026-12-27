@@ -39,7 +39,7 @@ Keys do nothing while you type in a box or a menu, or while Cmd or Ctrl is held.
 ### Field guide (left)
 
 - **Grow / Review / Field** switches mode.
-- **World** chooses a planet: one of the named worlds or a random one. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
+- **World** chooses a planet: one of the 42 named worlds, in groups with a picture of each sky and a search box ("ice", "red", "coral", "storm"), or a random one. Under it stand what the world is, why its plants look as they do and the names of its places. Everything you grow then comes from that world, in its colours and under its sky, and the guide shows only the families that live there. "Any world" goes back to every family in any colours.
 - **Search** finds families by name, by what they answer to on Earth, by habitat or by their description.
 - **Families**, grouped by habitat, each with its picture. Click one to grow it.
 
