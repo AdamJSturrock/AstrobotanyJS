@@ -26,7 +26,7 @@ export function fourthKit(view, clock, factsOf) {
     let m = now.get(four); if (!m || m.at !== clock.t || m.o !== four.o) { m = { at: clock.t, o: four.o, ...turnAt(four.o, four.L, clock.t, q.own, four.far, four.wide), L: four.L, tint: four.o.tint }; if (now.size > 64) now.clear(); now.set(four, m) } return m
   }
   const num = (get, d) => uniform(d).onObjectUpdate(f => { const h = here(f); return h ? get(h) : d }), vec = (get, d) => uniform(new THREE.Vector3(...d)).onObjectUpdate((f, self) => { const h = here(f); if (h) self.value.fromArray(get(h)) })
-  const c = num(h => h.c, 1), s = num(h => h.s, 0), E = num(h => h.E, 1e6), S = num(h => h.S, 0), Yc = num(h => h.Y, 0), T = num(h => h.T, 1), L = num(h => h.L, 1), tint = num(h => h.tint, 0), e = vec(h => h.e, [1, 0, 0]), b = vec(h => h.b, [0, 1, 0]), box = uniform(1).onObjectUpdate(f => factsOf(f)?.box ?? 1), vein = uniform(new THREE.Vector3(0.4, 0.9, 1)).onObjectUpdate((f, self) => { const v = factsOf(f)?.vein; if (v) self.value.fromArray(v) })
+  const c = num(h => h.c, 1), s = num(h => h.s, 0), E = num(h => h.E, 1e6), S = num(h => h.S, 0), high = num(h => h.Y, 0), T = num(h => h.T, 1), L = num(h => h.L, 1), tint = num(h => h.tint, 0), e = vec(h => h.e, [1, 0, 0]), b = vec(h => h.b, [0, 1, 0]), box = uniform(1).onObjectUpdate(f => factsOf(f)?.box ?? 1), vein = uniform(new THREE.Vector3(0.4, 0.9, 1)).onObjectUpdate((f, self) => { const v = factsOf(f)?.vein; if (v) self.value.fromArray(v) })
   const slice = view === 'slice', limb = attribute('limb4', 'vec4'), lean = attribute('lean4', 'vec4')
   const gone = w => w.sub(S).abs().div(T)
   return {
@@ -34,8 +34,8 @@ export function fourthKit(view, clock, factsOf) {
     /** Moves p and n (both toVar) and returns w. */
     warp(p, n, grown) {
       const rho = limb.w.abs().mul(box).mul(grown).toVar(), ball = limb.w.lessThan(0), G = lean.xyz.mul(4), W = lean.w.mul(box).mul(2), len = limb.xyz.length().max(1e-4), t = limb.xyz.div(len).toVar(), k = len.sub(0.5).mul(2).saturate()
-      const a = p.sub(n.mul(rho)).toVar(), xe = a.dot(e), m = xe.mul(c.sub(1)).sub(W.mul(s)), wt = xe.mul(s).add(W.mul(c)).toVar(), Q = E.div(E.add(W).sub(wt).max(E.mul(0.3))).toVar(), h = Q.mul(Q).div(E).negate(), at = a.add(e.mul(m)).sub(vec3(0, Yc, 0)).toVar()
-      const J = v => { const x = v.dot(e), g = G.dot(v); return v.add(e.mul(x.mul(c.sub(1)).sub(g.mul(s)))).mul(Q).add(at.mul(h.mul(g.sub(x.mul(s)).sub(g.mul(c))))) }
+      const a = p.sub(n.mul(rho)).toVar(), h0 = a.y.div(high.mul(0.5).max(1e-6)).saturate().toVar(), Yc = high.mul(h0).mul(h0).mul(h0.mul(-2).add(3)).toVar(), dY = high.greaterThan(0).select(h0.mul(h0.oneMinus()).mul(12), float(0)), xe = a.dot(e), m = xe.mul(c.sub(1)).sub(W.mul(s)), wt = xe.mul(s).add(W.mul(c)).toVar(), Q = E.div(E.add(W).sub(wt).max(E.mul(0.3))).toVar(), h = Q.mul(Q).div(E).negate(), at = a.add(e.mul(m)).sub(vec3(0, Yc, 0)).toVar()
+      const J = v => { const x = v.dot(e), g = G.dot(v); return v.add(e.mul(x.mul(c.sub(1)).sub(g.mul(s)))).sub(vec3(0, dY.mul(v.y), 0)).mul(Q).add(vec3(0, dY.mul(v.y), 0)).add(at.mul(h.mul(g.sub(x.mul(s)).sub(g.mul(c))))) }
       const j = J(t).toVar(), te = t.dot(e), f = t.sub(e.mul(te)).add(b.mul(t.dot(b).lessThan(0).select(-0.1, 0.1))).normalize().toVar()
       const turn = atan(j.dot(e), j.dot(f).max(1e-4)).sub(atan(te, t.dot(f).max(1e-4))).toVar(), C = cos(turn), Z = sin(turn), ne = n.dot(e), nf = n.dot(f)
       const M = ball.select(n, n.add(e.mul(ne.mul(C).add(nf.mul(Z)).sub(ne))).add(f.mul(nf.mul(C).sub(ne.mul(Z)).sub(nf)))).toVar(), R = rho.mul(Q).toVar()

@@ -37,6 +37,12 @@ export function field(x, y, z, L, amount, bend, s, out) {
 }
 
 const lifted = new WeakMap()
+/** The smallest eigenvalue of the symmetric matrix [[a, d, f], [d, b, e], [f, e, c]]: how little a cloud of points spreads its thinnest way. */
+function least(a, b, c, d, e, f) {
+  const m = (a + b + c) / 3, p = sqrt(((a - m) ** 2 + (b - m) ** 2 + (c - m) ** 2 + 2 * (d * d + e * e + f * f)) / 6); if (p < 1e-15) return m
+  const A = (a - m) / p, B = (b - m) / p, C = (c - m) / p, D = d / p, E = e / p, F = f / p, r = (A * (B * C - E * E) - D * (D * C - E * F) + F * (D * E - B * F)) / 2
+  return m + 2 * p * cos(Math.acos(clamp(r, -1, 1)) / 3 + 2 * PI / 3)
+}
 /**
  * lift4(meshData, fourth) -> { w, lean, along, rho, round, L }: the fourth coordinate of every vertex (at the limb's middle), how
  * w changes from there (3 a vertex), which way the limb runs (3), how thick it is (rho) and how much it is a limb at all (round:
@@ -64,6 +70,11 @@ export function lift4(d, o) {
       let x = N[j + 1] * B[j + 2] - N[j + 2] * B[j + 1], y = N[j + 2] * B[j] - N[j] * B[j + 2], z = N[j] * B[j + 1] - N[j + 1] * B[j], l = hypot(x, y, z)
       if (l < 1e-12) { x = 0; y = 1; z = 0; l = 1 } if (y < 0) l = -l; along[j] = x / l; along[j + 1] = y / l; along[j + 2] = z / l
     }
+    // A piece is no thicker than it is across at its thinnest: a gently curved solid leaf bends like a fat limb, but is none.
+    const up = Int32Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }; for (let t = 0; t < I.length; t += 3) { const a = top(I[t]); up[top(I[t + 1])] = a; up[top(I[t + 2])] = a }
+    const S = new Map(); for (let i = 0; i < n; i++) { const k = top(i), j = i * 3; let q = S.get(k); if (!q) S.set(k, q = new Float64Array(10)); const x = P[j], y = P[j + 1], z = P[j + 2]; q[0]++; q[1] += x; q[2] += y; q[3] += z; q[4] += x * x; q[5] += y * y; q[6] += z * z; q[7] += x * y; q[8] += y * z; q[9] += x * z }
+    for (const [k, q] of S) { const m = q[0], x = q[1] / m, y = q[2] / m, z = q[3] / m; S.set(k, 1.25 * sqrt(3 * max(0, least(q[4] / m - x * x, q[5] / m - y * y, q[6] / m - z * z, q[7] / m - x * y, q[8] / m - y * z, q[9] / m - x * z)))) }
+    for (let i = 0; i < n; i++) rho[i] = min(rho[i], S.get(top(i)))
     // Neighbours agree on how thick the limb is, so ribs and warts do not come loose from it.
     for (let pass = 0; pass < 2; pass++) {
       sum.fill(0); num.fill(0); for (let t = 0; t < I.length; t += 3) for (let c = 0; c < 3; c++) { const a = I[t + c], b = I[t + (c + 1) % 3]; sum[a] += rho[b]; num[a]++; sum[b] += rho[a]; num[b]++ }
@@ -115,10 +126,12 @@ export function turnAt(o, L, t = 0, s = 0, far = L * 0.5, wide = L) {
  * [x, y, z, nx, ny, nz, w', gone] where gone is how far it is out of our space in slice view (1 and more: cut away).
  */
 export function warpAt(px, py, pz, nx, ny, nz, W, gx, gy, gz, tx, ty, tz, r, k, ball, q, out) {
-  const { c, s, e, b, E, Y } = q, ex = e[0], ey = e[1], ez = e[2], ax = px - nx * r, ay = py - ny * r, az = pz - nz * r
+  const { c, s, e, b, E } = q, ex = e[0], ey = e[1], ez = e[2], ax = px - nx * r, ay = py - ny * r, az = pz - nz * r
+  // The eye looks level at the head, and at the ground for what lies on the ground, so roots never sink when they come near in w.
+  const h0 = clamp(ay / (q.Y * 0.5 || 1)), Y = q.Y * h0 * h0 * (3 - 2 * h0), dY = q.Y ? 12 * h0 * (1 - h0) : 0
   const xe = ax * ex + ay * ey + az * ez, m = xe * (c - 1) - W * s, wt = xe * s + W * c, den = max(E + W - wt, E * 0.3), Q = E / den, h = -Q * Q / E, qx = ax + ex * m, qy = ay + ey * m - Y, qz = az + ez * m // seen from straight above the point at height Y on the axis
   // J v: how a small step v from here is seen.
-  const J = (x, y, z) => { const v = x * ex + y * ey + z * ez, g = gx * x + gy * y + gz * z, u = (c - 1) * v - s * g, d = h * (g - s * v - c * g); return [Q * (x + ex * u) + qx * d, Q * (y + ey * u) + qy * d, Q * (z + ez * u) + qz * d] }
+  const J = (x, y, z) => { const v = x * ex + y * ey + z * ez, g = gx * x + gy * y + gz * z, u = (c - 1) * v - s * g, d = h * (g - s * v - c * g); return [Q * (x + ex * u) + qx * d, Q * (y + ey * u - dY * y) + dY * y + qy * d, Q * (z + ez * u) + qz * d] }
   // The limb runs from t to J t. Turn its skin with it, in the plane that holds the limb and e, so a limb that flips passes through its side.
   const j = J(tx, ty, tz), te = tx * ex + ty * ey + tz * ez, up = (tx * b[0] + ty * b[1] + tz * b[2]) < 0 ? -0.1 : 0.1
   let fx = tx - ex * te + b[0] * up, fy = ty - ey * te + b[1] * up, fz = tz - ez * te + b[2] * up; const fl = hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl

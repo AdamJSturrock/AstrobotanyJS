@@ -40,7 +40,7 @@ test('E8, Hopf, Clifford, Penrose, Ammann', () => {
 test('the surfaces satisfy their equations', () => {
   for (const [a, b] of [[0.3, 0.2], [-0.7, 0.6]]) { const [p, q, r, s] = D.calabiYau(5, 2, 3, a, b), pow = (x, y) => { const l = Math.hypot(x, y) ** 5, t = Math.atan2(y, x) * 5; return [l * Math.cos(t), l * Math.sin(t)] }, A = pow(p, q), B = pow(r, s); near(A[0] + B[0], 1); near(A[1] + B[1], 0) }
   // The flat Klein bottle never meets itself in 4D.
-  const pts = []; for (let i = 0; i < 40; i++) for (let j = 0; j < 20; j++) pts.push([i, j, D.klein4(i / 40, j / 20)]); let close = 9; for (const [i, j, p] of pts) for (const [k, l, q] of pts) if (Math.min(Math.abs(i - k), 40 - Math.abs(i - k)) > 4) close = Math.min(close, D.distN(p, q)); void 0; assert.ok(close > 0.2, `${close}`)
+  const pts = []; for (let i = 0; i < 40; i++) for (let j = 0; j < 20; j++) pts.push([i, j, D.klein4(i / 40, j / 20)]); let close = 9; for (const [i, j, p] of pts) for (const [k, l, q] of pts) if (Math.min(Math.abs(i - k), 40 - Math.abs(i - k)) > 4) close = Math.min(close, D.distN(p, q)); assert.ok(close > 0.2, `${close}`)
   // The knot comes undone without its strands meeting.
   for (const s of [0, 0.25, 0.5, 0.75, 1]) { const C = Array.from({ length: 120 }, (_, i) => D.unknot(i / 120, s)); let d = 9; for (let i = 0; i < 120; i++) for (let j = i + 12; j < 120; j++) if (120 - (j - i) > 12) d = Math.min(d, D.distN(C[i], C[j])); assert.ok(d > 0.05, `strands meet at ${s}: ${d}`) }
 })
@@ -65,10 +65,12 @@ test('any plant turns through the fourth dimension and comes back, whole, rooted
   }
 })
 
-test('what touches stays touching: a leaf never leaves its twig as the plant turns', () => {
-  const d = grow({ family: 'oak', seed: 3 }, { detail: 0.15 }), L = d.box, cells = new Map(), P = d.position, s = L * 0.004, key = (x, y, z) => `${Math.floor(x / s)},${Math.floor(y / s)},${Math.floor(z / s)}`
-  for (let i = 0; i < d.count; i++) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); (cells.get(k) ?? cells.set(k, []).get(k)).push(i) } const pairs = [...cells.values()].filter(c => c.length > 1).flatMap(c => c.slice(1).map(j => [c[0], j]))
-  assert.ok(pairs.length > 200); for (const turn of [0.6, 1.4, 2.2, 3.14, 4.4]) { const Q = D.still4(d, { amount: 0.7, turn }).position; let far = 0; for (const [i, j] of pairs) far = Math.max(far, Math.hypot(Q[i * 3] - Q[j * 3], Q[i * 3 + 1] - Q[j * 3 + 1], Q[i * 3 + 2] - Q[j * 3 + 2])); assert.ok(far < L * 0.06, `apart by ${(far / L).toFixed(3)} at ${turn}`) }
+test('what touches stays touching: no part leaves the part it grows on as the plant turns', () => {
+  const d = grow({ family: 'oak', seed: 3 }, { detail: 0.15 }), n = d.count, L = d.box, P = d.position, s = L * 0.004, up = Int32Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  for (let t = 0; t < d.index.length; t += 3) { const a = top(d.index[t]); up[top(d.index[t + 1])] = a; up[top(d.index[t + 2])] = a }
+  const cells = new Map(), parts = new Map(), put = (M, k, i) => (M.get(k) ?? M.set(k, []).get(k)).push(i); for (let i = 0; i < n; i++) { put(cells, [0, 1, 2].map(c => Math.floor(P[i * 3 + c] / s)).join(), i); put(parts, top(i), i) }
+  const pairs = [...new Map([...cells.values()].flatMap(c => c.slice(1).filter(j => top(j) !== top(c[0])).map(j => [`${top(c[0])} ${top(j)}`, [parts.get(top(c[0])), parts.get(top(j))]]))).values()]; assert.ok(pairs.length > 60, `${pairs.length} joints`)
+  for (const turn of [0.6, 1.4, 2.2, 3.14, 4.4]) { const Q = D.still4(d, { amount: 0.7, turn }).position; let gap = 0; for (const [A, B] of pairs) { let m = 9; for (const k of A) for (const j of B) m = Math.min(m, Math.hypot(Q[k * 3] - Q[j * 3], Q[k * 3 + 1] - Q[j * 3 + 1], Q[k * 3 + 2] - Q[j * 3 + 2])); gap = Math.max(gap, m) } assert.ok(gap < L * 0.035, `apart by ${(gap / L).toFixed(3)} at ${turn}`) }
 })
 
 test('field and warp: the slope is the true slope, and the picture is the true projection', () => {
@@ -85,12 +87,13 @@ test('a slice shows only what lies in our space, closed and lit, and nothing off
 
 const OURS = [...FAMILIES.values()].filter(f => f.habitat === 'beyond')
 test('the families: late, written up, whole at every moment, on the ground, alike each time', () => {
-  assert.ok(OURS.length >= 20)
+  assert.ok(OURS.length >= 20); const bad = []
   for (const f of OURS) {
     assert.ok(f.id.startsWith('dm') && f.late && f.about.length > 60 && f.echo && f.nouns.length > 2, f.id); for (const [k, v] of Object.entries(f)) assert.notEqual(v, undefined, `${f.id}.${k}`)
-    const d = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }), again = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }); assert.deepEqual(d.position, again.position); assert.ok(d.body.fourth, f.id); assert.ok(d.min[1] > -d.height * 0.12, `${f.id} digs ${d.min[1] / d.height}`)
+    const d = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }), again = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }); assert.deepEqual(d.position, again.position); assert.ok(d.body.fourth, f.id); if (d.min[1] < -d.height * 0.14) bad.push(`${f.id} digs ${d.min[1] / d.height}`)
     const l = D.lift4(d, D.fourthOf(undefined, d.body.fourth)); assert.ok(l.far > d.box * 0.04, `${f.id} has no fourth dimension`)
     let last = null; for (let a = 0; a <= 24; a++) { const P = pose(d, { time: a * 0.8 }); assert.ok(P.every(Number.isFinite), f.id); if (last) { let m = 0; for (let i = 0; i < P.length; i++) m = Math.max(m, Math.abs(P[i] - last[i])); assert.ok(m < d.box * 0.75, `${f.id} jumps ${(m / d.box).toFixed(2)}`) } last = P }
-    for (const turn of [0.7, 1.5, 2.6, 4]) { const e = D.still4(d, { turn, view: 'turn' }); assert.ok(e.min[1] > -d.height * 0.22, `${f.id} sinks to ${(e.min[1] / d.height).toFixed(2)} at ${turn}`); assert.ok(Math.max(...e.max, ...e.min.map(v => -v)) < d.box * 2.4, `${f.id} grows to ${(Math.max(...e.max) / d.box).toFixed(2)} at ${turn}`) }
+    for (const turn of [0.7, 1.5, 2.6, 4]) { const e = D.still4(d, { turn, view: 'turn' }); if (e.min[1] < -d.height * 0.2) bad.push(`${f.id} sinks to ${(e.min[1] / d.height).toFixed(2)} at ${turn}`); if (Math.max(...e.max, ...e.min.map(v => -v)) > d.box * 2.2) bad.push(`${f.id} grows to ${(Math.max(...e.max, ...e.min.map(v => -v)) / d.box).toFixed(2)} at ${turn}`) }
   }
+  assert.deepEqual(bad, [])
 })

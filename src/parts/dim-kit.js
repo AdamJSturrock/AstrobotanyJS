@@ -15,7 +15,7 @@ export function space(ctx, m, { Y = ctx.height * 0.6, R = ctx.height * 0.3, eye 
   const pal = ctx.pal, deep = ramp([blend(pal.base, pal.stem, 0.5), pal.stem, pal.top, pal.disc, pal.rim]), S = {
     ctx, m, Y, R, E, pal, lit: ctx.lit,
     /** How large a thing at depth w looks. */ size: w => E / Math.max(E * 0.3, E - w),
-    /** Where a 4D point is seen at rest, with the w that goes with it. */ see(p) { const s = S.size(p[3]); return [p[0] * s, Y + (p[1] - Y) * s, p[2] * s, p[3] * s] },
+    /** Where a 4D point is seen at rest, with the w that goes with it. */ see(p) { const s = S.size(p[3]), c = Y * smooth(0, Y * 0.5, p[1]); return [p[0] * s, c + (p[1] - c) * s, p[2] * s, p[3] * s] },
     /** Colour by depth: far off in w 0 .. near 1, through the palette's cool to its bright end. */ deep: (w, d = 0) => deep(clamp(0.5 + 0.42 * w / R + d)),
   }
   return S

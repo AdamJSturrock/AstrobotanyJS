@@ -43,7 +43,7 @@ beyond({
   about: 'An orchard trained round a cube of four dimensions: sixteen corners, thirty-two boughs. The small cube of boughs is the same size as the big one, only further off in the fourth direction, and as it turns the two change places.',
   nouns: ['cage', 'orchard', 'trellis', 'cube'], genes: { fruits: [0.4, 1, 0.8, 'Fruit', 'tips'], tipSize: [0.8, 1.3] },
   build(ctx, m) {
-    const { g, rng, height: H, pal } = ctx, R = H * 0.33, O = [0, H * 0.62, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 2.5 }), P = polytope(8), tw = rng.range(0.2, 0.55), c = Math.cos(tw), s = Math.sin(tw), at = placed(O, R * 1.02, [[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, 0], [0, 0, 0, 1]])
+    const { g, rng, height: H, pal } = ctx, R = H * 0.31, O = [0, H * 0.66, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 2.7 }), P = polytope(8), tw = rng.range(0.2, 0.55), c = Math.cos(tw), s = Math.sin(tw), at = placed(O, R * 1.02, [[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, 0], [0, 0, 0, 1]])
     const { flex, phase } = stalk4(S, [0, O[1] - R * 0.16, 0, 0], { r: 0.034, thin: 0.7, bend: 0.03, roots: 6, reach: 0.22, flex: 0.35, lean: 0 }), K = P.points.map(at), rad = R * 0.05
     for (const [a, b] of P.edges) {
       const A = K[a], B = K[b], q = rng.range(0, 9), bow = [0, 1, 2, 3].map(() => rng.range(-0.05, 0.05) * R)
@@ -81,8 +81,8 @@ beyond({
   about: 'A seed head with a hundred and twenty chambers, each a perfect twelve-sided seed. They are all the same size and shape in four dimensions; the small ones at the heart are only further away.',
   nouns: ['seedhead', 'pomegranate', 'comb', 'chamber'], genes: { openness: [0.35, 0.7, 0.5, 'How far open', 'tips'], tipSize: [0.85, 1.15] },
   build(ctx, m) {
-    const { g, rng, height: H, pal } = ctx, R = H * 0.27 * g.tipSize, O = [0, H * 0.66, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 1.75, speed: 0.22, tint: 0.45 }), P = polytope(120), M = sideways(rng), at = placed(O, R, M)
-    const { flex, phase } = stalk4(S, [0, O[1] - R * 0.7, 0, 0], { r: 0.034, thin: 0.75, bend: 0.07, roots: 6, flex: 0.45, lean: 0 }), top = mix(0.5, -0.15, g.openness), from = m.n
+    const { g, rng, height: H, pal } = ctx, R = H * 0.27 * g.tipSize, O = [0, H * 0.7, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 1.9, speed: 0.22, tint: 0.45 }), P = polytope(120), M = sideways(rng), at = placed(O, R, M)
+    const { flex, phase } = stalk4(S, [0, O[1] - R * 0.7, 0, 0], { r: 0.034, thin: 0.75, bend: 0.07, roots: 6, reach: 0.12, flex: 0.45, lean: 0 }), top = mix(0.5, -0.15, g.openness), from = m.n
     m.bind(flex, phase)
     P.cells.forEach((cell, i) => { const c = P.middles[i]; if (c[1] > top + 0.12 * Math.sin(c[0] * 7 + c[2] * 5)) return
       const C = at(c), set = new Set(cell), faces = P.faces.filter(f => f.every(v => set.has(v))), hue = 0.5 + 0.5 * Math.sin(i * 2.4)
