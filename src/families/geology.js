@@ -2,6 +2,7 @@
 // ProcThreeTree (MIT, Copyright (c) 2026 SamG-Coder and contributors); which part came from where is said there and in THIRD_PARTY.md.
 // late: a bare seed or a world's own draw never lands on these (see registry.js).
 import { defineFamily } from './registry.js'
+import * as A from '../parts/geology-alien.js'
 import * as C from '../parts/geology-crystal.js'
 import * as G from '../parts/geology-geode.js'
 import * as O from '../parts/geology-ore.js'
@@ -85,3 +86,25 @@ rock({ id: 'starmetal', name: 'Star metals', echo: 'iron meteorites and their Wi
   about: 'A lump of fallen iron, thumbed all over by the air it came through. One side is sawn flat and shows the lattice inside: laths of two metals crossing at sixty degrees, which take a million years to cool that way.' })
 rock({ id: 'splashglass', name: 'Splash glasses', echo: 'tektites and impact glass', height: [0.5, 3], build: R.splashglass, dials: GEMS, genes: FLOAT, nouns: ['splash', 'crown', 'tektite', 'instant', 'glass'],
   about: 'The moment the ground was thrown up as liquid, which was also the moment it set: a crown of glass with a bead on every prong, and drops that never came down.' })
+
+// ---- Stones nothing on Earth answers to
+rock({ id: 'lodestone', name: 'Lodestones', echo: 'magnetite', height: [0.8, 4], build: A.lodestone, dials: METAL, genes: { ...FLOAT, spark: [0, 0.4] }, nouns: ['lodestone', 'magnet', 'anchor', 'moon', 'compass'],
+  about: 'A black block that hangs over the dish it wore in the ground, with a ring of its own splinters going round it. You can see the lines it holds itself up by.' })
+rock({ id: 'heartstone', name: 'Heartstones', echo: 'cracked mudstone, and a heart', height: [0.4, 2.4], build: A.heartstone, dials: [...METAL.filter(k => k[0] !== 'metal'), 'clarity'], genes: { throb: [0.45, 0.9], breath: [0.25, 0.6], tempo: [0.35, 0.75], run: [0.5, 1] }, nouns: ['heart', 'pulse', 'heartstone', 'drum', 'engine'],
+  about: 'Plates of rock riding on something that swells. Put a hand on it: two knocks and a rest, and the light goes out along the cracks with every beat.' })
+rock({ id: 'singcrystal', name: 'Singing crystals', echo: 'organ pipes and glass harps', height: [0.8, 4.5], build: A.singcrystal, dials: GEMS, genes: { run: [0.85, 1], signal: [0.35, 0.8], train: [1.2, 2.6], sharp: [0.4, 0.8], spark: [0, 0] }, nouns: ['choir', 'chime', 'organ', 'harp', 'song'],
+  about: 'A spiral stair of tall prisms, each cut to its own note. Light runs up them one after another, and where it passes the crystal hums.' })
+rock({ id: 'gyroidrock', name: 'Labyrinth stones', echo: 'pumice, and the wings of green butterflies', height: [0.5, 3], build: A.gyroidrock, dials: LAND, genes: { ...size('gemSize', 'Pore size'), ...size('gemCount', 'Rubble') }, nouns: ['labyrinth', 'maze', 'gyroid', 'warren', 'sponge'],
+  about: 'A stone that is all doorway. One wall that never crosses itself parts two mazes that never meet, and only one of them has the lights on.' })
+rock({ id: 'singularityore', name: 'Singularity ores', echo: 'nothing in any collection', height: [0.8, 3.5], build: A.singularityore, dials: ['gemSize', ['gemCount', 0.6, 1.5], 'weather', 'coat', 'seams'], genes: { ...FLOAT, signal: [0.3, 0.7], run: [0.6, 1] }, nouns: ['singularity', 'maw', 'well', 'claw', 'drain'],
+  about: 'A hole the size of an orange, held in a claw of rock that used to stand straight. The gravel round it is going in, one pebble at a time, and each one stretches to a thread first.' })
+rock({ id: 'rootstone', name: 'Rootstones', echo: 'fig roots over a boulder', height: [0.6, 3.5], build: A.rootstone, dials: GEMS.filter(k => k !== 'metal'), nouns: ['rootstone', 'walker', 'golem', 'boulder', 'elder'],
+  about: 'Rock that stood up. It has roots and holds the ground with them, it draws light up through them, and it carries its crystals the way a bush carries leaves.' })
+rock({ id: 'ferrospike', name: 'Ferrospikes', echo: 'ferrofluid over a magnet', height: [0.3, 1.8], build: A.ferrospike, dials: ['gemSize', 'gemCount', ['metal', 0.3, 1], 'seams', 'coat', 'weather'], nouns: ['spike', 'urchin', 'thorn', 'crown', 'mine'],
+  about: 'Black liquid metal standing up along the lines of a magnet nobody has found. Every spike flows into the next at its foot, and carries a spark at its point.' })
+rock({ id: 'knotgem', name: 'Knot gems', echo: 'penetration twins and Borromean rings', height: [0.4, 2.4], build: A.knotgem, dials: GEMS, nouns: ['knot', 'riddle', 'lock', 'link', 'puzzle'],
+  about: 'Crystal frames grown through one another. They cannot be taken apart, and they cannot have been put together.' })
+rock({ id: 'gasmarble', name: 'Gas marbles', echo: 'agate marbles and Jupiter', height: [0.4, 2.2], build: A.gasmarble, dials: GEMS, nouns: ['marble', 'planet', 'world', 'orb', 'jupiter'],
+  about: 'Whole striped planets the size of a head, each with its own great storm, sealed under clear glass and lying in the rock like eggs in a nest.' })
+rock({ id: 'stormstone', name: 'Storm stones', echo: 'thunderstones, which were said to fall with lightning', height: [0.6, 3], build: A.stormstone, dials: GEMS, genes: { spark: [0.3, 0.7], run: [0.3, 0.7] }, nouns: ['storm', 'thunder', 'tempest', 'cloud', 'weather'],
+  about: 'Weather that was caught young. A cloud turns under a dome of clear stone, and it has never run out of lightning.' })
