@@ -57,6 +57,11 @@ export function ball(ctx, m, f, r, { tall = 1, nu = 40, nv = 28, relief = null, 
   const dir = (u, v) => { const g = mix(from, to, v) * PI, s = sin(g); return [cos(u * TAU) * s, -cos(g), sin(u * TAU) * s] }
   surface(m, exact ? nu : max(6, ctx.k(nu)), exact ? nv : ctx.k(nv, 4), (u, v) => { const d = dir(u, v), k = r * (relief ? relief(d) : 1), s = squash ? squash(d) : 1, p = add(f.o, add(mul(f.x, d[0] * k * s), add(mul(f.y, d[1] * k * tall), mul(f.z, d[2] * k * s)))); return bend ? bend(p, d) : p }, { loop: true, glass, thin, paint: (u, v, p, n) => { const d = dir(u, v); paint(d, relief ? relief(d) : 1, n, p) } })
 }
+/** Everything written since vertex `from`, turned by a round axis k through point c and moved by d: a flower that was drawn level looks up at you. */
+export function tilt(m, from, k, a, c = [0, 0, 0], d = [0, 0, 0]) {
+  const P = m.posA, N = m.norA, Q = m.rootA, put = (A, j, off) => { const v = rotate([A[j] - (off ? c[0] : 0), A[j + 1] - (off ? c[1] : 0), A[j + 2] - (off ? c[2] : 0)], k, a); for (let i = 0; i < 3; i++) A[j + i] = v[i] + (off ? c[i] + d[i] : 0) }
+  for (let i = from; i < m.n; i++) { put(P, i * 3, true); put(N, i * 3, false); put(Q, i * 7, true); put(Q, i * 7 + 3, false) }
+}
 /** A tube through points with bind, colour and light by t; stem false makes it a part of what it hangs from. */
 export function vine(ctx, m, pts, r, { ink, light = 0, glow, sides = 6, bind = [0, 0.3], sway = 0, along = [0, 1], phase = 0.3, soft = 0.4, gloss = 0.5, cap = 'point', stem = false, section, glass = false, flat: fl = 1, ao = 1, pearl = 0, role } = {}) {
   const F = frames(pts), from = m.n, N = pts.length - 1, B = typeof bind === 'function' ? bind : () => bind; stand(m, pts[0], F[0].y, B(0), !stem)
