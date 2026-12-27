@@ -40,6 +40,7 @@ Some of the families of each kind:
 | Strange matter | Frothcorals, Spawnwillows hung with lit frogspawn, Soapblooms, Opalferns, Shellbushes, Foambushes, Emberspines, Rimewoods of rime ice, Geodepods, Magmalilies (obsidian petals cracked over molten cores and dripping lava), Basaltpipes venting plumes of glowing gas, Pumiceballs lit with fire inside their holes, Slagvines beaded with molten drops, Ironferns of rusted iron throwing sparks, Geyserhorns ringed with mineral terraces, Lichenrocks blooming with stone flowers, Meteorblooms bursting from cracked iron meteorites; any species can be made of lava, frost, crystal, sheen, bubbles or wet |
 | Singularities | Plants grown round miniature black holes that bend light into Einstein rings: Gravitywells with veined lensing hoods, Holefruits (orchard trees hung with multi-coloured singularities), Singularity vines beaded with touching accretion discs, Tidalcages (ribbed armillary cages cradling event horizons) |
 | Rocks and minerals | Geode hearts, Dragon eggs, Bismuth stairs, Swordspars, Stone roses, Agate slices, Metal ferns, Sunburst basalts, Canyon spires, Hoodoos, Pillow lavas, Stromatolites, Dripstones, Lodestones, Heartstones that beat, Singing crystals, Ferrospikes, Storm stones and more |
+| Shells | Steepleshells, Tentcloth cones, Dawn conches, Harpshells, Combshells, Pagodashells, Stairshells, Sunshells, Motherwhorls, Pearl fans, Tidebowls with a garden in them, Angelwings, Lantern nautiluses, Fernseams, Night eggs, Organ tusks, Troth horns, Glass boats, Moonpennies, Lamp urchins and more |
 
 ## Rocks and minerals
 
@@ -50,6 +51,16 @@ scene.add(createPlant({ family: 'geodeheart', seed: 101 }, { detail: 0.5 }))
 ```
 
 [Open this one in the Studio](https://adamjsturrock.github.io/AstrobotanyJS/#seed=101&family=geodeheart). The dials and `footprintOf`, which says how much ground a stone covers, are in the [API](API.md#rocks-and-minerals-footprintofmeshdata--sides--24-low--012-).
+
+## Shells
+
+Twenty-five empty sea shells, each with a mouth you can look into and light travelling along its spiral. Their patterns are laid one line at a time along the lip, as an animal lays them, and cut into the mesh as clean edges. Ask by name:
+
+```js
+scene.add(createPlant({ family: 'shtentcone', seed: 103 }))
+```
+
+For a beach there are light ones and a tide line to put them on: see the [API](API.md#shells-shellscatterkind--seed-size--006--tidelineoptions).
 
 ## Where some come from
 
