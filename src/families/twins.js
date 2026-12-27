@@ -7,6 +7,8 @@ import { buildButter, buildPads, buildPearls } from '../parts/twins-dry.js'
 import { buildInk, buildPores, buildVault } from '../parts/twins-fungi.js'
 import { buildBuoy, buildGulp, buildPlatter, buildRaft, buildSeam, buildWhirl } from '../parts/twins-water.js'
 
+import { buildForge, buildGap, buildLarch, buildYew } from '../parts/twins-wood.js'
+
 const calm = { breath: [0, 0.25], beat: [0, 0], throb: [0, 0] }
 const twin = f => defineFamily({ late: true, skins: { plain: 5, mottled: 1 }, ...f, genes: { ...calm, ...f.genes } })
 
@@ -122,4 +124,32 @@ twin({
   height: [0.2, 0.8], nouns: ['butter', 'mire', 'dew', 'grease', 'spur', 'larder'],
   genes: { arms: [2, 7], coverDensity: [0.75, 1.25], coverLength: [0.85, 1.15], tipSize: [0.8, 1.3], spark: [0.4, 1], run: [0.1, 0.5], shy: [0.3, 1.2], shut: [0.1, 0.4], coil: [0, 0.3] },
   build: buildButter,
+})
+twin({
+  id: 'twinyew', poster: 101, name: 'Hearthyews', habitat: 'canopy', echo: 'yews and junipers',
+  about: 'A churchyard tree, so old that its trunk has become a ring of trunks with a doorway in it and a fire kept inside. Its arils are cups of clear jelly round a dark seed, and they are lighter than air: they stand up on their threads instead of hanging.',
+  height: [3, 9], nouns: ['yew', 'hearth', 'aril', 'porch', 'warden', 'sexton'],
+  genes: { arms: [5, 9], girth: [0.055, 0.09], spread: [0.3, 1], hollow: [0, 1, 0.6, 'Hollow', 'shape'], spire: [0, 0.35, 0, 'Drawn up like a juniper', 'shape', 0, 1], coverDensity: [0.8, 1.25], coverLength: [0.85, 1.25], tipSize: [0.8, 1.4], spark: [0.2, 0.8], run: [0.1, 0.5], shy: [0, 0.5], restless: [0, 0.2] },
+  build: buildYew,
+})
+twin({
+  id: 'twinlarch', poster: 104, name: 'Goldfalls', habitat: 'canopy', echo: 'larches and tamaracks',
+  about: 'The one conifer that sheds, and it cannot bear to let go. Every spur opens a star of soft needles round a lamp, and the needles it drops knit into gold chains and hang from the boughs.',
+  height: [5, 16], nouns: ['larch', 'chain', 'tamarack', 'gilt', 'fall', 'bough'],
+  genes: { arms: [5, 9], girth: [0.022, 0.034], spread: [0.2, 1], droop: [0, 0.8], hang: [0, 1], coverDensity: [0.8, 1.3], coverLength: [0.85, 1.25], tipSize: [0.8, 1.3], spark: [0.2, 0.8], run: [0.2, 0.6], shy: [0, 0.5], restless: [0, 0.3] },
+  build: buildLarch,
+})
+twin({
+  id: 'twinforge', poster: 102, name: 'Crownforges', habitat: 'dryland', echo: 'cycads and sago palms',
+  about: 'Older than flowers and still running hot. A stump in scale armour, a crown of stiff bright blades, and in the middle a cone whose scales have come unscrewed, so you can see it is a furnace.',
+  height: [0.9, 3.4], nouns: ['forge', 'crown', 'cycad', 'anvil', 'ember', 'sago'],
+  genes: { arms: [5, 9], girth: [0.075, 0.12], stemLength: [0.2, 1.8], droop: [-0.6, 0.8], coverLength: [0.85, 1.12], tipSize: [0.8, 1.35], throb: [0, 0.4], run: [0.2, 0.7], shy: [0, 0.4], bristle: [0.1, 0.5], restless: [0, 0.1] },
+  build: buildForge,
+})
+twin({
+  id: 'twingap', poster: 103, name: 'Gapreeds', habitat: 'mire', echo: 'horsetails',
+  about: 'Pull a horsetail and it comes apart at the joints. This one already has: every length floats a finger above the last, carried on a rod of light, with a ruff of black teeth and a whorl of jointed spokes at each gap.',
+  height: [0.7, 3], nouns: ['gap', 'horsetail', 'pipe', 'whorl', 'telescope', 'rush'],
+  genes: { arms: [5, 11], girth: [0.032, 0.05], spread: [0.2, 1], droop: [0, 1], gap: [0.2, 1, 0.6, 'Gaps', 'shape'], coverDensity: [0.8, 1.3], coverLength: [0.7, 1.3], tipSize: [0.8, 1.3], run: [0.5, 1], signal: [0.3, 0.8], train: [2, 5], shy: [0.1, 0.7] },
+  build: buildGap,
 })
