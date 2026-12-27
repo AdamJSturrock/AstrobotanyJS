@@ -12,11 +12,17 @@ const WAS = { phyplasmabush: '92ad1acabf51', orbcluster: '25d85607d997', hexacor
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 
 test('every one of the fourteen has a second edition, and no family has gone', () => { for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id) } })
-test('without `edition` the old plant grows, byte for byte', { skip: !process.version.startsWith('v22.') }, () => {
-  for (const id of IDS) { const d = grow({ family: id, seed: 7 }, { detail: 0.2 }); assert.ok(!('edition' in d.genome)); assert.equal(print(d), WAS[id], id) }
+test('with `edition: 1` the old plant grows, byte for byte', { skip: !process.version.startsWith('v22.') }, () => {
+  for (const id of IDS) { const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(print(d), WAS[id], id) }
 })
-test('one line turns them all over, and the old ones can still be asked for', () => {
-  try { EDITION.now = 2; assert.equal(resolve({ family: 'rosette', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'rosette', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'rosette', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.rosette) } finally { EDITION.now = 1 }
+test('one line turns them all over, either way, and both drawings can always be asked for', () => {
+  const was = EDITION.now
+  try {
+    for (const now of [1, 2]) {
+      EDITION.now = now; assert.equal(resolve({ family: 'rosette', seed: 3 }).edition ?? 1, now); assert.equal(resolve({ family: 'rosette', seed: 3, edition: 2 }).edition, 2)
+      assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(grow({ family: 'rosette', seed: 7, edition: 1 }, { detail: 0.1 }).index.length === grow({ family: 'rosette', seed: 7, edition: 2 }, { detail: 0.1 }).index.length, false)
+    }
+  } finally { EDITION.now = was }
 })
 test('a second edition is a plain genome: links, seed codes, children and dials', () => {
   for (const id of ['phyarcfern', 'rosette', 'bivalveflora']) {
