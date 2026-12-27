@@ -66,8 +66,8 @@ export function surfaceNodes({ at, normal, tile, look, strength, face, lite = FI
   const px = dFdx(positionView).toVar(), py = dFdy(positionView).toVar(), ax = dFdx(at).toVar(), ay = dFdy(at).toVar(), r1 = cross(py, face).toVar(), r2 = cross(face, px).toVar(), det = dot(px, r1).toVar(), sharp = det.abs().max(1e-14), side = det.sign()
   const V = positionViewDirection, nv = face.dot(V).max(0.3), across = V.sub(face.mul(face.dot(V))), drift = ax.mul(across.dot(r1)).add(ay.mul(across.dot(r2))).mul(side).div(sharp).div(nv).toVar() // tiles moved for a metre of depth
   // Close to the eye hollows slide behind ridges; further off that would only blur.
-  const near = float(1).sub(smoothstep(0.004, 0.02, ax.abs().add(ay.abs()).length())).toVar(), safe = drift.mul(tile).clamp(-3, 3)
-  const seen = lite ? at : at.sub(safe.mul(float(1).sub(threeSides(at, W, P[0].x, true).h)).mul(P[1].y.mul(P[1].x)).mul(near).mul(strength)).toVar()
+  const near = float(1).sub(smoothstep(0.004, 0.02, ax.abs().add(ay.abs()).length())).toVar(), safe = drift.mul(tile).clamp(-3, 3).mul(strength.min(1))
+  const seen = lite ? at : at.sub(safe.mul(float(1).sub(threeSides(at, W, P[0].x, true).h)).mul(P[1].y.mul(P[1].x)).mul(near)).toVar()
   const big = threeSides(seen, W, P[0].x), small = lite ? null : threeSides(seen.mul(P[0].z), W, P[0].y), h = big.h.toVar(), fine = lite ? float(0) : small.h.sub(0.55).mul(P[0].w)
   const pool = smoothstep(P[1].z.add(0.12), P[1].z.sub(0.06), h).mul(P[1].z.greaterThan(0).select(1, 0)).toVar()
   const slope = (lite ? big.slope.mul(P[1].x) : big.slope.mul(P[1].x).add(small.slope.mul(P[0].w))).mul(strength).mul(float(1).sub(pool.mul(0.9))), dx = slope.dot(ax).mul(tile), dy = slope.dot(ay).mul(tile)
