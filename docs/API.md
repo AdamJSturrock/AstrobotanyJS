@@ -880,7 +880,7 @@ renderer.setAnimationLoop(() => { ills.update(clock.getDelta(), { wind: 1, wet: 
 - `why(plant)` says how a plant takes each one, as `susceptible` does.
 - Options: `most` (24) plants afflicted at once, `jumps` (1) how readily it goes to neighbours, `growths` (1), `fire` (1) how much flame and smoke, `quality` as `createEffects`, `light` (true) one lamp that follows the largest fire, `seed`, and `fluids`: anything with `ignite(x, z)`, called where burning leaves land.
 
-Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant drawn by `playLayer` or by meshlets cannot be afflicted yet, a growing one is not cut while it is, and each plant keeps one strain at a time.
+Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant of a `playLayer` can be afflicted too: `adopt` it first. Its flames stay where it grew if it leans or is felled, so call `cure` on `felled`. A plant drawn by meshlets, or one that turns in four dimensions, cannot be afflicted, a growing one is not cut while it is, and each plant keeps one strain at a time.
 
 ### `afflict(genome | meshData, options) -> mesh data`
 
@@ -894,6 +894,8 @@ await exportGLB(createPlant(afflict({ family: 'maple', seed: 5 }, { kind: 'burn'
 - `from`: a point in the plant's own space, `'ground'`, or `{ share: [x, y, z] }` of its box. Left out, fire and infections begin low on the stem and ice comes from the ground.
 - `state`: a `createAffliction()` of the same mesh data, to bake it as it stands. `env` as for `step`.
 - `growths` (1): how many growths, 0 for none. `fine` (1): how finely burnt skin is cut so that its cracks stay sharp; 0 adds no triangles.
+
+On the exports' switchboard it is `features: { afflict: { kind: 'burn', amount: 0.6 } }`, every level of a bundle or kit alike; `createPlant` with that switch leaves a `createAfflictions` layer in `plant.userData.afflict` for you to add to the scene.
 
 The result carries `afflicted: { kind, strain, share, how, why }`. Flames and smoke move, so no file holds them.
 
@@ -1484,6 +1486,15 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
+
+## The fourth dimension
+
+[Plants in four dimensions, and more](DIMENSIONS.md) has every option, what is true mathematics and what is ours.
+
+- `fourth` in a genome: `true`, an amount 0..1, or `{ amount, bend, turn, speed, hold, plane, view, slice, thick, sweep, tint, eye }`. Left out, the plant is what it always was.
+- `setFourth(mesh, { turn, slice, speed })` in three.js moves a live plant; `null` puts it back.
+- `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
+- `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
 
 ## Fruit you can cut open
 

@@ -133,7 +133,7 @@ Object.assign(SAMPLES, {
     for (const s of [1, -1]) for (let i = 0; i < 5; i++) K.ring(mad(c, ax, s * (0.12 + 0.075 * i)), ax, 0.125 * Math.sin(Math.PI * (0.22 + 0.15 * i)), 0.0016, K.light(0.5), { sides: 3, n: 40 })
   },
   /** A black flame. The light under it is its shadow. */
-  Nig(K) {
+  Glm(K) {
     for (let i = 0; i < 9; i++) { const a = i * GOLDEN, q = 0.16 * Math.sqrt(i / 9), l = mix(0.95, 0.38, (i / 9) ** 0.7); K.lick(polar(a, q, 0.015), norm(add(UP, polar(a, q * 1.4))), l, 0.085 * (0.5 + 0.5 * l), K.flat((t, q2, n) => blend(K.c.black, K.c.body, 0.5 + 0.3 * n[1]), { gloss: 0.02 }), { ph: a, sway: 0.2, sides: 14 }) }
     K.sheet(K.k(110, 60), 16, (u, v) => { const a = u * TAU, x = Math.max(0, Math.cos(a - 1.05)); return polar(a, (0.17 + 0.33 * x ** 1.2 * (0.62 + 0.38 * Math.sin(a * 11 + 1.5 * Math.sin(a * 5))) + 0.03 * Math.sin(a * 6)) * v, 0.006 - 0.003 * v) }, (p, n, v) => K.m.ink(blend(K.c.white, K.c.accent, v), 1).skin(0.6, 0.3).flex(0, v, 0).glow(K.c.glow, clamp(1.05 - 0.75 * v * v) * K.L), { loop: true, thin: true, flip: true }); K.grains(46, () => ({ p: polar(1.05 + K.rng.gauss() * 0.9, 0.12 + 0.34 * K.rng.next(), 0.02 + 0.5 * K.rng.next() ** 2), s: 0.004 + 0.008 * K.rng.next() }), K.flat(K.c.black, { gloss: 0 }), { swing: [0.05] })
   },

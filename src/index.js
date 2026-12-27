@@ -32,9 +32,14 @@ export { callNotes, createConductor, noteOf, placeVoice, renderCall, renderChoru
 export * from './play/index.js'
 export { afflict, createAffliction, createOutbreak, susceptible, AFFLICTIONS, STRAINS as AFFLICTION_STRAINS } from './afflict/index.js'
 export { loadLeaves } from './leaf/load.js'
+/** Holograms without three.js (src/holo/index.js), fetched when asked for: const { bakeHologram, holoOf, lostIn } = await loadHolograms() */
+export const loadHolograms = () => import('./holo/index.js')
 export { bearingOf, bearsOf, bestCut, fruitOf, growFruit, pickedFruit, placeOf, seedFor } from './parts/harvest-link.js'
 export { cutJob } from './parts/harvest-call.js'
 export * from './fluids/index.js'
 export * from './magic.js'
 export { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, FORMAT_NAMES, packFeatures, readFeatures, runFeatures, wire, withFeatures } from './features.js'
 export { BIOMES as WORLD_BIOMES, CHUNK as WORLD_CHUNK, chunkMesh, climateOf, createWorldPlan, exportWorldGLB, exportWorldKit, heightPNG, heightRAW, heightsOf, LAYERS as WORLD_LAYERS, placements, ROW as WORLD_ROW, splatOf, stitch as stitchChunk, waterMesh } from './world/index.js'
+// Plants in four dimensions and more: turn or slice any plant (still4, FOURTH); the rest of the mathematics comes when asked for.
+export { FOURTH, still4 } from './dim/warp.js'
+export const loadDimensions = () => import('./dim/index.js')

@@ -3,7 +3,7 @@ export const FAMILIES = new Map()
 export const HABITATS = {
   stone: 'Rocks and minerals', deeptime: 'Deep time', bone: 'Bone and shell',
   canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift', between: 'Half alive', larder: 'Larder',
-  magic: 'Magic',
+  magic: 'Magic', beyond: 'Beyond three dimensions',
   shell: 'Shells',
 }
 /** Genes every plant may have: [min, max, default, label, group]. A family narrows them with genes: { name: [min, max] }. */

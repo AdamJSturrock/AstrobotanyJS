@@ -11,7 +11,7 @@ plant is not the same mesh from first shoot to last frame.
 import argparse, io, os, subprocess, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
-a = argparse.ArgumentParser(); a.add_argument('--port', type=int, default=5377); a.add_argument('--code', default='heartplexus.3.hwqg'); a.add_argument('--out', default='out/sprout-page'); a.add_argument('--size', default='390x844'); a.add_argument('--stops', default='0,.3,.45,.58,.72,.86,1,1.15,1.3,1.5,1.75,2'); a.add_argument('--film', type=int, default=0); a.add_argument('--night', type=int, default=0)
+a = argparse.ArgumentParser(); a.add_argument('--port', type=int, default=5377); a.add_argument('--code', default='heartplexus.3.hwqg'); a.add_argument('--out', default='out/sprout-page'); a.add_argument('--size', default='390x844'); a.add_argument('--stops', default='0,.3,.45,.58,.72,.9,1.1,1.3,1.6,1.78,1.9,2'); a.add_argument('--film', type=int, default=0); a.add_argument('--night', type=int, default=0)
 o = a.parse_args(); w, h = map(int, o.size.split('x')); os.makedirs(os.path.dirname(o.out) or '.', exist_ok=True); bad = []
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
