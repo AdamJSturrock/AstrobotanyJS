@@ -154,7 +154,7 @@ async function present(d, g, name, frame, fade) {
 function glimpse(g, frame) {
   const name = level(), touch = matchMedia('(pointer: coarse)').matches
   if (name === 'Field' || name === 'Far' || shown.key === same(g) || kept.has(`${name}|${same(g)}`)) return
-  const go = via => meshFor(g, 'Draft', via).then(async d => { if (G === g && shown.key !== same(g) && await present(d, g, 'Draft', frame, 300)) badge('draft') }, () => {})
+  const go = via => meshFor(g, 'Draft', via).then(async d => { if (G === g && shown.key !== same(g) && !kept.has(`${name}|${same(g)}`) && await present(d, g, 'Draft', frame, 300)) badge('draft') }, () => {})
   // With no second worker free, a slow device drafts on the first, ahead of the full plant.
   if (aside.ready ? pace.light && !aside.idle : pace.light || touch) return void go(growNow)
   if (pace.light) go(growAside); else setTimeout(() => { if (G === g && shown.key !== same(g) && aside.idle) go(growAside) }, 220)
