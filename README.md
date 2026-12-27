@@ -74,7 +74,7 @@ You do not need to write code: share a strange plant in a [plant idea issue](htt
 
 ## Thanks
 
-- **[ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree)** by SamG-Coder (MIT), a procedural tree library for three.js. The twins of Earth's trees start from its species recipes and the way it grows trunks, branches and leaves. [How we use it](docs/KIN.md).
+- **[ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree)** by SamG-Coder (MIT), a procedural tree library for three.js. The twins of Earth's trees start from its species recipes and the way it grows trunks, branches and leaves, and our table of Earth plants comes from it. [How we use it](docs/KIN.md).
 - **[Onyro Tools](https://github.com/Onyro/onyro-tools)** by Anthony Kyriazis (MIT). Heartcages, Surgespires, Lacecrowns, Ruffmasts and Mazevaults grow from it, and his beautiful reef creatures inspired a few others. Thank you, Anthony!
 - **TreeGen** by SamG-Coder (MIT). The Spawn mod's menu is adapted from it.
 
