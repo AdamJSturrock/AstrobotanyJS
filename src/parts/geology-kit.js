@@ -91,11 +91,11 @@ const ALOFT = 0.4
 // buried it is and how sharp the edge under it.
 /**
  * f(x, y, z) -> signed distance, near enough (steep fields: raise lip). lo, hi: the box. cell: grid size at detail 1.
- * paint(p, n, ao, edge) sets the brush. Returns { P, N, A, n }: the points, for things that grow on them.
+ * low: how far under the ground its floor lies, in cells. whole: pieces the relief cut off from the ground are dropped. paint(p, n, ao, edge) sets the brush. Returns { P, N, A, n }: the points, for things that grow on them.
  */
-export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, swing = null }) {
+export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, swing = null, whole = false, low = 0.5 }) {
   cell /= clamp(ctx.detail, 0.12, 1.2) ** 0.4; const pad = cell * 1.6, box = [0, 1, 2].map(a => hi[a] - lo[a] + pad * 2); { const want = box[0] * box[1] * box[2] / cell ** 3, most = 3.2e6; if (want > most) cell *= Math.cbrt(want / most) }
-  const sink = floor ? -cell * 0.5 : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
+  const sink = floor ? -cell * low : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
   const o = lo.map(a => a - pad); if (floor) o[1] = Math.max(o[1], sink - cell * 0.75) // a row of the grid lies just inside the floor, so ground as thin as paper is found too
   const [nx, ny, nz] = [0, 1, 2].map(a => Math.ceil((hi[a] + pad - o[a]) / cell) + 2), sy = nx, sz = nx * ny, D = new Float32Array(nx * ny * nz), B = 4, half = (B - 1) * cell / 2, R = half * 1.7321 * lip + cell * 2, live = []
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
@@ -122,7 +122,7 @@ export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true,
   const quads = []; for (let i = 0; i < n; i++) { const q = cellsOf[i], a = D[q] < 0; for (const [e, s, t] of [[1, sy, sz], [sy, sz, 1], [sz, 1, sy]]) { if (a === D[q + e] < 0) continue; const b = V[q - s], c = V[q - s - t], w = V[q - t]; if (!(b >= 0 && c >= 0 && w >= 0)) continue; a ? quads.push(i, b, c, w) : quads.push(i, w, c, b) } }
   { // Crumbs the relief cut loose are dropped: a stone is not dusty with stone.
     const up = Int32Array.from({ length: n }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, size = new Int32Array(n), to = new Int32Array(n).fill(-1); for (let i = 0; i < quads.length; i += 4) for (let j = 1; j < 4; j++) up[find(quads[i + j])] = find(quads[i])
-    for (let i = 0; i < n; i++) size[find(i)]++; let k = 0; for (let i = 0; i < n; i++) if (size[find(i)] >= 30) { P.copyWithin(k * 3, i * 3, i * 3 + 3); to[i] = k++ }
+    for (let i = 0; i < n; i++) size[find(i)]++; if (whole) { const foot = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) { const r = find(i); foot[r] = Math.min(foot[r], P[i * 3 + 1]) } for (let i = 0; i < n; i++) if (foot[i] < 1e9 && foot[i] > cell * 1.5) size[i] = 0 } let k = 0; for (let i = 0; i < n; i++) if (size[find(i)] >= 30) { P.copyWithin(k * 3, i * 3, i * 3 + 3); to[i] = k++ }
     if (k && k < n) { let w = 0; for (let i = 0; i < quads.length; i += 4) if (to[quads[i]] >= 0) { for (let j = 0; j < 4; j++) quads[w + j] = to[quads[i + j]]; w += 4 } quads.length = w; n = k }
   }
   if (coarse) { // from far away a calm shape reads better than a true one: ease every point halfway towards its neighbours
@@ -282,10 +282,10 @@ export function gem(ctx, m, p, d, size, l, look, { habit = 'quartz', rng = ctx.r
   facets(m, faces, F, size, look, { rows: ctx.detail < 0.4 ? 1 : rows, glass: clear, bevel: ctx.detail < 0.3 ? 0 : bevel }); return { F, faces, l, size }
 }
 /** Earlier selves of a crystal, seen inside it: n ghosts, the innermost lit. */
-export function ghosts(ctx, m, faces, F, size, l, n, bevel = 0.05) {
+export function ghosts(ctx, m, faces, F, size, l, n, bevel = 0.05, least = -1e9) {
   const { pal } = ctx
   for (let g = 0; g < n; g++) {
-    const k = mix(0.8, 0.36, n > 1 ? g / (n - 1) : 1), last = g === n - 1, ink = blend(tune(pal.disc, -0.1, 1.4), pal.tip, 0.25 + 0.6 * g / Math.max(1, n)), S = faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0] * k * 0.86, p[1] * k + (f.tag === 'base' ? 0 : 0), p[2] * k * 0.86]) }))
+    const k = mix(0.8, 0.36, n > 1 ? g / (n - 1) : 1), last = g === n - 1, ink = blend(tune(pal.disc, -0.1, 1.4), pal.tip, 0.25 + 0.6 * g / Math.max(1, n)), S = faces.map(f => ({ ...f, pts: f.pts.map(p => [p[0] * k * 0.86, p[1] * k + (f.tag === 'base' ? 0 : 0), p[2] * k * 0.86]) })); if (least > -1e8 && S.some(f => f.pts.some(p => F.o[1] + size * (p[0] * F.x[1] + p[1] * F.y[1] + p[2] * F.z[1]) < least))) continue
     facets(m, S, F, size, (t, e) => m.ink(ink, 1).skin(last ? 0.5 : 0.82, 0.8, 0).glow(last ? pal.glow2 : pal.glow, clamp((last ? 0.16 + 0.5 * (1 - t) ** 1.5 : 0.03 + 0.12 * t ** 4) + e * (last ? 0.3 : 0.16)) * ctx.lit), { glass: !last, bevel, grain: 0, skip: '' })
   }
 }
@@ -300,12 +300,12 @@ export function shatter(rng, out, seeds) {
 export const hull = (rng, c, r, cuts = 14, chip = 0.2) => { const a0 = rng.range(0, TAU); return Array.from({ length: cuts }, (_, i) => { const y = clamp(1 - 2 * (i + 0.5) / cuts + rng.range(-0.2, 0.2), -1, 1), s = Math.sqrt(1 - y * y), a = a0 + i * GOLDEN + rng.range(-0.25, 0.25), n = [Math.cos(a) * s, y, Math.sin(a) * s]; return [n[0], n[1], n[2], dot(n, c) + Math.hypot(n[0] * r[0], n[1] * r[1], n[2] * r[2]) * (1 - chip * rng.next()), 'side'] }) }
 
 /** Broken stone round a foot: a few big blocks, more middling ones, many small, thick near the rock and thinning out. */
-export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tint = null, lit = 0, reach = 1.7, from = 0.8, gloss = 0.15 } = {}) {
+export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tint = null, lit = 0, reach = 1.7, from = 0.8, gloss = 0.15, sit = [0.12, 0.4], edge = 1 } = {}) {
   const own = ctx.fork('scree').rng, rng = own, H = ctx.height, coat = coatOf(ctx), N = Math.round(n), some = Math.max(N * 0.36, N * ctx.detail), a0 = rng.range(0, TAU), side = rng.range(0, TAU); let far = 0
   for (let i = 0; i < Math.min(N, some); i++) { // the big ones come first, and only small ones are left out at a distance
-    const big = i < N * 0.1 ? 1 : i < N * 0.36 ? 0.55 : 0.27, a = a0 + i * GOLDEN + rng.range(-0.5, 0.5), thick = 0.75 + 0.35 * Math.cos(a - side), q0 = mix(from, reach, rng.next() ** 1.7) * thick * R, q = big < 0.3 ? Math.min(q0, far) : q0, s = H * size * big * rng.range(0.7, 1.25)
+    const big = i < N * 0.1 ? 1 : i < N * 0.36 ? 0.55 : 0.27, a = a0 + i * GOLDEN + rng.range(-0.5, 0.5), thick = 0.75 + 0.35 * Math.cos(a - side), q0 = mix(from, reach, rng.next() ** 1.7) * thick * R, q = big < 0.3 ? Math.min(q0, far * edge) : q0, s = H * size * big * rng.range(0.7, 1.25)
     far = Math.max(far, q)
-    const p = [c[0] + Math.cos(a) * q, s * rng.range(0.12, 0.4), c[2] + Math.sin(a) * q], tone = rng.range(0.15, 0.85), gemmy = tint && rng.chance(0.22), col = gemmy ? tint : host.at(tone), F = frame(p, norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)])), faces = solid(HABITS.chip(rng))
+    const p = [c[0] + Math.cos(a) * q, s * rng.range(...sit), c[2] + Math.sin(a) * q], tone = rng.range(0.15, 0.85), gemmy = tint && rng.chance(0.22), col = gemmy ? tint : host.at(tone), F = frame(p, norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)])), faces = solid(HABITS.chip(rng))
     facets(m, faces, F, s, (t, e, f) => { const up = f.n[1], k = coat && up > 0.35 ? coat.k * 0.8 : 0, v = (0.72 + 0.36 * ((f.i * 0.618 + tone) % 1)) * (0.45 + 0.55 * smooth(-0.4, 0.5, up)); m.ink([0, 1, 2].map(j => mix(mix(col[j] * v, host.pale[j], e * 0.3), k ? coat.at(0.5)[j] : 0, k)), 0.45 + 0.55 * t).skin(gemmy ? 0.5 : 0.04, gemmy ? 1 : gloss, 0).glow(ctx.pal.glow, (gemmy ? 0.35 : lit * (1 - t)) * ctx.lit) }, { bevel: s > H * 0.018 && ctx.detail > 0.4 ? 0.07 : 0, skip: '' })
   }
 }

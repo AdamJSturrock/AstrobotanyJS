@@ -121,7 +121,7 @@ export function dragonegg(ctx, m) {
   s.S = R; s.inner = inside; s.cut = (x, y, z) => -bite(x, y, z)
   lining(ctx, m, s, { n: 170 * g.gemCount, size: R * 0.075, look: gemLook(ctx, { lit: lit * 0.6, clarity: g.clarity, tipLit: 0.2 }), to: mad(c, n, R * 0.3), l: [1.4, 2.2] })
   // It lies on a stalk of crystal (the poster's egg was drawn before anybody asked what held it).
-  if (!asWas(ctx)) gem(ctx, m, add(mad(c, n, R * 0.3), [0, -R * 1.02, 0]), UP, R * 0.09, 11, gemLook(ctx, { lit: 0.7 }), { rng: ctx.fork('stalk').rng, rows: 4 })
+  if (!asWas(ctx)) gem(ctx, m, add(mad(c, n, R * 0.3), [0, -R * 1.3, 0]), UP, R * 0.09, 14.5, gemLook(ctx, { lit: 0.7 }), { rng: ctx.fork('stalk').rng, rows: 4 })
   // What is in the egg: a curled ember, ribbed like something with a spine.
   const heart = mad(c, n, R * 0.3), F0 = frame(heart, n, UP), parts = ctx.k(20, 9), from = m.n
   for (let i = 0; i < parts; i++) { const t = i / (parts - 1), a = t * 4.6 + 0.4, q = R * mix(0.42, 0.12, t), p = add(heart, add(mul(F0.x, Math.cos(a) * q), mul(F0.z, Math.sin(a) * q))), r = R * (0.17 * Math.sin(Math.PI * clamp(0.12 + 0.86 * (1 - t))) + 0.02), d = norm(add(mul(F0.x, -Math.sin(a)), mul(F0.z, Math.cos(a)))); facets(m, crystal('double', rng, 1.35), frame(p, d, F0.y), r, (u, e) => m.ink(blend(pal.tip, G.at(0.7), t)).skin(0.7, 0.9).glow(i % 2 ? pal.glow : pal.glow2, (0.55 + 0.35 * Math.abs(u - 0.5) + e * 0.3) * Math.max(0.6, lit) * ctx.lit), { bevel: 0.1, grain: 0 }) }

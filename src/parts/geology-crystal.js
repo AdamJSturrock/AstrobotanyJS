@@ -4,14 +4,14 @@
 import { add, blend, block, clamp, crystal, cross, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, tune, UP } from './geology-kit.js'
 
 /** The host rock of a specimen: a few broken blocks fused into one low mass, R wide, h high, with seams that may be lit. */
-export function matrix(ctx, m, { R, h, host, seams = ctx.g.seams ?? 0, blocks = 4, sharp = 0.75, tall = 0.6, cell = 0.03, c = [0, 0, 0], strata = 0, keep, look = {}, dig, own = null, box = null } = {}) {
+export function matrix(ctx, m, { R, h, host, seams = ctx.g.seams ?? 0, blocks = 4, sharp = 0.75, tall = 0.6, cell = 0.03, c = [0, 0, 0], strata = 0, keep, look = {}, dig, own = null, box = null, low = 0.5 } = {}) {
   const rng = ctx.fork('matrix' + c[0].toFixed(3)).rng, H = ctx.height, a0 = rng.range(0, TAU), parts = [block(rng, [c[0], c[1] + h * 0.12, c[2]], [R * 0.72, h * 0.88, R * 0.66], { sharp })], o = rng.range(0, 40)
   for (let i = 1; i < blocks; i++) { const a = a0 + i * 2.2 + rng.range(-0.3, 0.3), q = R * rng.range(0.42, 0.62), s = rng.range(0.42, 0.62); parts.push(block(rng, [c[0] + Math.cos(a) * q, c[1] + h * tall * s * 0.3, c[2] + Math.sin(a) * q], [R * s, h * tall * rng.range(0.7, 1), R * s * rng.range(0.7, 1)], { sharp })) }
   if (own) parts.splice(0, parts.length, ...own)
   const f = 1 / R, k = R * 0.05, w = R * (0.03 + 0.03 * (1 - sharp)), crack = (x, y, z) => Math.abs(n3(x * f * 1.7 + o, y * f * 1.1, z * f * 1.7) + 0.28 * n3(x * f * 6, y * f * 6 + o, z * f * 6))
   const field = (x, y, z) => { let d = parts[0](x, y, z); for (let i = 1; i < parts.length; i++) d = smin(d, parts[i](x, y, z), k); if (d > R * 0.16 || d < -R * 0.16) return dig ? dig(d, x, y, z) : d; d += (n3(x * f * 1.6 + o, y * f * 1.6, z * f * 1.6) + n3(x * f * 14, y * f * 14, z * f * 14 + o) * 0.16) * w + flake(x * f * 3.1 + o, y * f * 3.6, z * f * 3.1) * R * mix(0.03, 0.075, sharp) + flake(x * f * 8 + o, y * f * 9, z * f * 8) * R * mix(0.006, 0.02, sharp); if (strata) d += Math.sin(y * f * 26 + n3(x * f * 2, y * f, z * f * 2) * 2) * R * 0.008 * strata; const q = crack(x, y, z); d += R * 0.035 * (1 - smooth(0, 0.075, q)); return dig ? dig(d, x, y, z) : d }
   const paint = rocky(ctx, host, { scale: H / R * 0.55, crack: p => (1 - smooth(0.008, 0.05, crack(...p))) * smooth(0.02, 0.4, seams), lit: seams * 1.1, ...look }), ext = R * 1.35
-  const s = stone(ctx, m, field, { lo: box?.lo ?? [c[0] - ext, 0, c[2] - ext], hi: box?.hi ?? [c[0] + ext, c[1] + h * 1.25, c[2] + ext], cell: R * cell * 1.15, paint, lip: 1.9 }); s.field = field; return s
+  const s = stone(ctx, m, field, { lo: box?.lo ?? [c[0] - ext, 0, c[2] - ext], hi: box?.hi ?? [c[0] + ext, c[1] + h * 1.25, c[2] + ext], cell: R * cell * 1.15, paint, lip: 1.9, low }); s.field = field; return s
 }
 /** Crystals standing on a stone: one leads, the rest lean out from it and shrink. each(i, t, base) may change { l, size, d }. */
 export function cluster(ctx, m, s, { n, tall, slim = [0.09, 0.16], fan = 0.6, habit = 'quartz', spread = 0.62, R, look, clear, ghost = 0, rows = 6, each, leaders = 1, drop = 0.75, broken = 0.08, c = [0, 0], sunk = 0.9 }) {
