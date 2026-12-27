@@ -7,7 +7,7 @@
 // designer (MIT, see THIRD_PARTY.md); the shapes and the mesh here are our own.
 import { clamp, mix, smooth, TAU } from '../core/math.js'
 
-const { PI, sin, cos, hypot, abs, max, min, sqrt, exp, atan2, floor } = Math
+const { PI, sin, cos, hypot, abs, max, min, sqrt, exp, atan2, floor, round } = Math
 const mirror = half => [...half, ...half.slice(0, -1).reverse().slice(0, half[0][0] === 0 ? -1 : undefined).map(p => [-p[0], p[1], p[2] ?? 0])]
 /** A curve through points; marked points (third number) are corners. */
 export function curve2(pts, step = 0.02) {
@@ -46,7 +46,7 @@ const palm = (lobes, sinus, prof, { at = [0, 0], base = 0.02, all = false } = {}
 const pinn = (n, tip, sinus, prof, { from = 0.06, to = 0.9, end = 0.1, ribs = true } = {}) => () => {
   const r = [[0, 0, 0]], R = [], ys = i => mix(from, to, i / n), S = i => [sinus(i / n), ys(i), 1]
   for (let i = 0; i < n; i++) { const v = (i + 0.5) / n, T = tip(v); r.push(...lobe(S(i), T, S(i + 1), prof, 10)); if (ribs) for (const s of [1, -1]) R.push([[0, mix(ys(i), ys(i + 1), 0.4)], [T[0] * 0.95 * s, mix(mix(ys(i), ys(i + 1), 0.5), T[1], 0.95)]]) }
-  const E = S(n); r.push(E, [E[0] * 0.8, mix(E[1], to + end, 0.55), 0], [0, to + end, 2]); return { rim: mirror(r), ribs: [[[0, 0], [0, to + end * 0.95]], ...R] }
+  const E = S(n), T = [0, to + end]; r.push(...lobe(E, T, [-E[0], E[1]], prof === 'blunt' || prof === 'oval' ? 'oval' : 'leaf', 12).slice(0, 13)); return { rim: mirror(r), ribs: [[[0, 0], [0, to + end * 0.95]], ...R] }
 }
 /** A strap of half-width w(v) along a line. */
 const strap = (line, w, o = {}) => () => {
@@ -73,9 +73,9 @@ export const OUTLINES = {
   // lobed
   maple: palm([[2.05, 0.46], [1.0, 0.86], [0, 1]], 0.55, u => (u < 0.42 ? 1 + 0.15 * u : u < 0.56 ? mix(1.06, 1.18, (u - 0.42) / 0.14) : u < 0.62 ? mix(1.18, 0.6, (u - 0.56) / 0.06) : 0.6 * (1 - u) / 0.38) * 0.96), acer: palm([[2.3, 0.4], [1.6, 0.68], [0.85, 0.9], [0, 1]], 0.27, 'leaf'), vine: palm([[2.35, 0.5], [1.15, 0.76], [0, 0.95]], 0.72, 'leaf'), hand: palm([[1.9, 0.55], [1.15, 0.82], [0.55, 0.96], [0, 1]], 0.34, 'oval', { base: 0.05 }),
   trefoil: palm([[1.75, 0.62], [0, 0.95]], 0.52, 'oval', { base: 0.03 }), tulip: half([[0, 0], [0.22, 0], [0.42, 0.16, 2], [0.27, 0.42, 1], [0.34, 0.6], [0.36, 0.9, 2], [0.14, 0.82], [0, 0.78, 1]], [[[0, 0], [0, 0.72]], [[0, 0.08], [0.34, 0.16]], [[0, 0.08], [-0.34, 0.16]], [[0, 0.4], [0.31, 0.82]], [[0, 0.4], [-0.31, 0.82]]]),
-  oak: pinn(4, v => [0.2 + 0.2 * S1(v * 0.8 + 0.12), 0.17 + v * 0.8], v => 0.06 + 0.1 * S1(v), 'blunt', { from: 0.08, to: 0.86, end: 0.14 }), redoak: pinn(4, v => [0.26 + 0.2 * S1(v), 0.24 + v * 0.84], v => 0.05 + 0.07 * S1(v), 'claw', { from: 0.1, to: 0.8, end: 0.2 }), holly: pinn(5, v => [0.33 * S1(v * 0.7 + 0.2) + 0.03, 0.1 + v * 0.9], v => 0.2 * S1(v * 0.8 + 0.12), 'claw', { from: 0.04, to: 0.88, end: 0.12, ribs: false }),
+  oak: pinn(4, v => [0.2 + 0.2 * S1(v * 0.8 + 0.12), 0.17 + v * 0.8], v => 0.09 + 0.11 * S1(v), 'blunt', { from: 0.08, to: 0.86, end: 0.14 }), redoak: pinn(4, v => [0.26 + 0.2 * S1(v), 0.24 + v * 0.84], v => 0.08 + 0.09 * S1(v), 'claw', { from: 0.1, to: 0.8, end: 0.2 }), holly: pinn(5, v => [0.33 * S1(v * 0.7 + 0.2) + 0.03, 0.1 + v * 0.9], v => 0.2 * S1(v * 0.8 + 0.12), 'claw', { from: 0.04, to: 0.88, end: 0.12, ribs: false }),
   dandelion: pinn(6, v => [0.09 + 0.25 * v ** 0.8, 0.05 + v * 0.8], v => 0.035 + 0.06 * v, 'claw', { from: 0.12, to: 0.78, end: 0.22 }), fern: pinn(11, v => [0.36 * (1 - v) ** 0.6 * (0.55 + 0.45 * smooth(0, 0.25, v)) + 0.02, 0.1 + v * 0.92], () => 0.028, 'leaf', { from: 0.04, to: 0.94, end: 0.06 }), feather: pinn(20, v => [0.2 * S1(v ** 0.75) ** 0.6 + 0.02, 0.2 + v * 0.86], v => 0.02, 'blunt', { from: 0.1, to: 0.93, end: 0.07 }),
-  monstera: () => { const L = pinn(6, v => [0.18 + 0.32 * S1(v ** 0.8 * 0.85 + 0.12) ** 0.8, -0.02 + v * 0.94 + 0.05], v => 0.17 + 0.07 * S1(v), 'blunt', { from: -0.1, to: 0.84, end: 0.16 })(); L.rim[0] = [0, 0, 0]; L.ribs = L.ribs.map(r => [[r[0][0], max(0.01, r[0][1])], r[1]]); return L },
+  monstera: () => { const L = pinn(6, v => [0.18 + 0.32 * S1(v ** 0.8 * 0.85 + 0.12) ** 0.8, -0.02 + v * 0.94 + 0.05], v => 0.2 + 0.09 * S1(v), 'blunt', { from: -0.1, to: 0.84, end: 0.16 })(); L.rim[0] = [0, 0, 0]; L.ribs = L.ribs.map(r => [[r[0][0], max(0.01, r[0][1])], r[1]]); return L },
   comb: () => { const rim = [[0, 0, 0], [0.05, 0.1, 0], [0.05, 0.5, 0], [0.04, 0.9, 0], [0, 1, 2]], ribs = [MID], n = 9; for (let i = 0; i < n; i++) { const y = mix(0.92, 0.1, i / n), l = 0.12 + 0.36 * S1((i + 0.7) / n) ** 0.7, d = 0.8 / n; rim.push(...lobe([-0.05, y, 1], [-l, y + 0.03], [-0.05, y - d, 1], 'blunt', 5)); ribs.push([[0, y - d * 0.5], [-l * 0.93, y + 0.025]]) } return { rim, ribs } },
   fishtail: half([[0, 0], [0.1, 0.25], [0.34, 0.72], [0.46, 0.84, 2], [0.36, 0.82, 1], [0.33, 0.93, 2], [0.22, 0.86, 1], [0.17, 0.99, 2], [0.07, 0.89, 1], [0, 1, 2]], [[[0, 0], [0, 0.93]], [[0, 0], [0.2, 0.42], [0.42, 0.79]], [[0, 0], [-0.2, 0.42], [-0.42, 0.79]], [[0, 0.1], [0.12, 0.5], [0.29, 0.88]], [[0, 0.1], [-0.12, 0.5], [-0.29, 0.88]], [[0, 0.2], [0.06, 0.6], [0.15, 0.94]], [[0, 0.2], [-0.06, 0.6], [-0.15, 0.94]]]), ginkgo: () => { const half2 = [[0, 0, 0], [0.12, 0.1, 0], [0.33, 0.31, 0], [0.56, 0.56, 1]]; for (let i = 1; i <= 14; i++) { const a = 0.78 * (1 - i / 14), r = 0.85 + 0.1 * sin(i * 1.9) * 0.2 - 0.24 * smooth(11, 14, i); half2.push([sin(a) * r, cos(a) * r, i === 14 ? 1 : 0]) } half2[half2.length - 1][0] = 0; return { rim: mirror([...curve2(half2.slice(0, 4)).slice(0, -1), ...half2.slice(3)]), ribs: [[[0, 0]]], radial: true } },
   camel: half([[0, 0], [0.16, -0.05], [0.44, 0.1], [0.48, 0.5], [0.34, 0.9], [0.16, 0.97], [0.05, 0.8], [0, 0.66, 1]], [[[0, 0], [0, 0.6]], [[0, 0], [0.2, 0.45], [0.25, 0.88]], [[0, 0], [-0.2, 0.45], [-0.25, 0.88]]]), split: half([[0, 0], [0.13, 0.12], [0.26, 0.45], [0.34, 0.8], [0.36, 1, 2], [0.2, 0.75], [0.05, 0.45], [0, 0.36, 1]], [[[0, 0], [0, 0.3]], [[0, 0], [0.16, 0.45], [0.33, 0.94]], [[0, 0], [-0.16, 0.45], [-0.33, 0.94]]]),
@@ -135,6 +135,8 @@ function walkOf(ribs, hole) {
   const walk = [], seen = new Set(), go = (a, dir) => { walk.push(a); seen.add(a); const kids = [...next[a] ?? []].filter(b => !seen.has(b)).map(b => { const d = [P[b][0] - P[a][0], P[b][1] - P[a][1]]; return { b, d, a: atan2(dir[0] * d[1] - dir[1] * d[0], dir[0] * d[0] + dir[1] * d[1]) } }).sort((x, y) => x.a - y.a); for (const k of kids) if (!seen.has(k.b)) { go(k.b, k.d); walk.push(a) } }
   go(0, [0, 1]); return { P, walk }
 }
+/** The rib spots that lie on one rib, in order: the thick round veins under a blade follow them. */
+const along = (P, line) => { const out = []; let len = 0; for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = hypot(dx, dy); if (L > 1e-6) P.forEach((p, id) => { const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L / L; if (t > -0.02 && t < 1.02 && abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / L < 0.004) out.push([len + t * L, id]) }); len += L } return out.sort((a, b) => a[0] - b[0]).map(e => e[1]).filter((id, i, A) => A.indexOf(id) === i) }
 const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1] } return a / 2 }
 
 const cache = new Map()
@@ -144,7 +146,7 @@ export function pattern(name, bend = {}) {
   const base = (OUTLINES[name] ?? OUTLINES.egg)(), w = warp(bend); let rim = base.rim.map(w), ribs = base.ribs.map(r => r.map(w))
   if (area(rim) < 0) throw new Error(`leaf outline ${name} runs the wrong way`)
   // Even steps along the margin, marks kept.
-  const fine = []; for (let i = 0; i < rim.length; i++) { const a = rim[i], b = rim[(i + 1) % rim.length], n = max(1, Math.round(hypot(b[0] - a[0], b[1] - a[1]) / 0.022)); if (hypot(b[0] - a[0], b[1] - a[1]) < 1e-5) { b[2] = max(a[2], b[2]); continue } for (let k = 0; k < n; k++) fine.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n), k ? 0 : a[2]]) }
+  const fine = []; for (let i = 0; i < rim.length; i++) { const a = rim[i], b = rim[(i + 1) % rim.length], n = max(1, Math.round(hypot(b[0] - a[0], b[1] - a[1]) / 0.013)); if (hypot(b[0] - a[0], b[1] - a[1]) < 1e-5) { b[2] = max(a[2], b[2]); continue } for (let k = 0; k < n; k++) fine.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n), k ? 0 : a[2]]) }
   fine.push([fine[0][0], fine[0][1], fine[0][2]]); rim = fine
   const { P, walk } = walkOf(ribs, base.hole), W = base.hole ? [...walk, walk[0]] : walk, N = rim.length, M = W.length
   const dir = W.map((a, j) => { const p = P[W[max(0, j - 1)]], q = P[W[min(M - 1, j + 1)]], up = j && P[a] ? [q[0] - p[0], q[1] - p[1]] : [0, 1]; return up })
@@ -155,11 +157,14 @@ export function pattern(name, bend = {}) {
     const A = i && j ? cost[k - M - 1] : Infinity, B = i ? cost[k - M] : Infinity, C = j ? cost[k - 1] : Infinity, m = min(A, B, C); cost[k] = d + (i + j ? m : 0); from[k] = A <= m ? 0 : B <= m ? 1 : 2
   }
   const pairs = []; for (let i = N - 1, j = M - 1; ;) { pairs.push([i, j]); if (!i && !j) break; const f = from[i * M + j]; if (f !== 2) i--; if (f !== 1) j-- } pairs.reverse()
-  const K = pairs.length, o = { name, K, P, wrap: !!base.wrap, hole: !!base.hole, radial: !!base.radial || (base.wrap && M === 1), centre: base.centre ? w([...base.centre, 0]) : null, rx: new Float64Array(K), ry: new Float64Array(K), bx: new Float64Array(K), by: new Float64Array(K), nx: new Float64Array(K), ny: new Float64Array(K), s: new Float64Array(K), id: new Int32Array(K), mark: new Uint8Array(K), bend: new Float64Array(K) }
+  const K = pairs.length, o = { name, K, P, wrap: !!base.wrap, hole: !!base.hole, lines: base.hole ? [] : ribs.map(r => along(P, r)), radial: !!base.radial || (base.wrap && M === 1), centre: base.centre ? w([...base.centre, 0]) : null, rx: new Float64Array(K), ry: new Float64Array(K), w: new Float64Array(K), walk: W, bx: new Float64Array(K), by: new Float64Array(K), nx: new Float64Array(K), ny: new Float64Array(K), s: new Float64Array(K), id: new Int32Array(K), mark: new Uint8Array(K), bend: new Float64Array(K) }
+  // Time warping moves in jerks; averaged over a short stretch the feet of the veins glide along the rib. Averages of a rising row still rise.
+  const foot = pairs.map(p => p[1]), R0 = 7; for (let pass = 0; pass < 3; pass++) { const sum = [0]; for (let k = 0; k < K; k++) sum.push(sum[k] + foot[k]); for (let k = 0; k < K; k++) { const h = min(R0, k, K - 1 - k); foot[k] = (sum[k + h + 1] - sum[k - h]) / (2 * h + 1) } }
+  const onRib = v => { const a = min(M - 1, floor(v)), b = min(M - 1, a + 1), f = v - a, p = P[W[a]], q = P[W[b]]; return [mix(p[0], q[0], f), mix(p[1], q[1], f)] }
   let len = 0
   for (let k = 0; k < K; k++) {
-    const [i, j] = pairs[k], b = rim[i], r = P[W[j]], p = rim[i ? i - 1 : base.wrap ? N - 2 : 0], q = rim[i < N - 1 ? i + 1 : base.wrap ? 1 : N - 1], d1 = [b[0] - p[0], b[1] - p[1]], d2 = [q[0] - b[0], q[1] - b[1]], u1 = hypot(...d1) || 1, u2 = hypot(...d2) || 1, tx = d1[0] / u1 + d2[0] / u2, ty = d1[1] / u1 + d2[1] / u2, tl = hypot(tx, ty) || 1
-    o.bx[k] = b[0]; o.by[k] = b[1]; o.rx[k] = r[0]; o.ry[k] = r[1]; o.nx[k] = ty / tl; o.ny[k] = -tx / tl; o.id[k] = W[j]; o.mark[k] = k && pairs[k - 1][0] === i ? 0 : b[2]
+    const [i] = pairs[k], j = round(foot[k]), b = rim[i], r = onRib(foot[k]), p = rim[i ? i - 1 : base.wrap ? N - 2 : 0], q = rim[i < N - 1 ? i + 1 : base.wrap ? 1 : N - 1], d1 = [b[0] - p[0], b[1] - p[1]], d2 = [q[0] - b[0], q[1] - b[1]], u1 = hypot(...d1) || 1, u2 = hypot(...d2) || 1, tx = d1[0] / u1 + d2[0] / u2, ty = d1[1] / u1 + d2[1] / u2, tl = hypot(tx, ty) || 1
+    o.bx[k] = b[0]; o.by[k] = b[1]; o.rx[k] = r[0]; o.ry[k] = r[1]; o.nx[k] = ty / tl; o.ny[k] = -tx / tl; o.id[k] = W[j]; o.w[k] = foot[k]; o.mark[k] = k && pairs[k - 1][0] === i ? 0 : b[2]
     o.bend[k] = (d1[0] * d2[1] - d1[1] * d2[0]) / u1 / u2 // below 0 the margin turns inwards
     if (k) len += hypot(o.bx[k] - o.bx[k - 1], o.by[k] - o.by[k - 1]) + 0.35 * hypot(o.rx[k] - o.rx[k - 1], o.ry[k] - o.ry[k - 1]) + 1e-4; o.s[k] = len
   }
@@ -171,8 +176,15 @@ export function pattern(name, bend = {}) {
 export function station(o, s) {
   let a = 0, b = o.K - 1; while (b - a > 1) { const m = (a + b) >> 1; o.s[m] <= s ? a = m : b = m }
   const f = clamp((s - o.s[a]) / (o.s[b] - o.s[a] || 1)), g = A => A[a] + (A[b] - A[a]) * f
-  return { rx: g(o.rx), ry: g(o.ry), bx: g(o.bx), by: g(o.by), nx: g(o.nx), ny: g(o.ny), id: f < 0.5 ? o.id[a] : o.id[b], bend: min(o.bend[a], o.bend[b]) }
+  return { rx: g(o.rx), ry: g(o.ry), bx: g(o.bx), by: g(o.by), nx: g(o.nx), ny: g(o.ny), w: g(o.w), bend: min(o.bend[a], o.bend[b]) }
 }
+/** The spots of the rib walk a mesh keeps: every fork and end, and every `step`th between. -> walk places */
+export function feet(o, step) {
+  const M = o.walk.length, times = new Map(); o.walk.forEach(id => times.set(id, (times.get(id) ?? 0) + 1)); const next = (j, d) => o.walk[j + d]
+  return o.walk.map((id, j) => j).filter(j => { if (j === 0 || j === M - 1) return true; const id = o.walk[j], ends = next(j, -1) === next(j, 1), fork = times.get(id) > 2; return ends || fork || id % step === 0 })
+}
+/** Where along s the feet of the veins pass a place on the rib walk. */
+export function whereFoot(o, j) { let a = 0, b = o.K - 1; while (b - a > 1) { const m = (a + b) >> 1; o.w[m] <= j ? a = m : b = m } return o.s[a] + (o.s[b] - o.s[a]) * clamp((j - o.w[a]) / (o.w[b] - o.w[a] || 1)) }
 /** The stations a leaf needs to keep its shape, to within `tol` of its length (Douglas and Peucker). */
 export function simple(o, tol) {
   const keep = new Uint8Array(o.K); keep[0] = keep[o.K - 1] = 1

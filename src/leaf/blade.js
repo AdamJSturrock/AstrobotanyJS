@@ -5,7 +5,7 @@
 //   blade(spec, level, variant, look) -> Print   level 0 book page, 1 near, 2 middle, 3 four corners (two triangles)
 import { clamp, cross, mix, norm, smooth, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
-import { pattern, simple, station } from './outline.js'
+import { feet, pattern, simple, station, whereFoot } from './outline.js'
 
 const { PI, sin, cos, hypot, abs, max, min, sqrt, floor, round } = Math
 export const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
@@ -29,7 +29,7 @@ export class Print {
 /** What the surface is: soft, gloss, pearl of the three materials, how it changes the colour, and what stands on it. */
 export const SURFACES = {
   matte: { skin: [0.5, 0.18, 0] }, waxy: { skin: [0.5, 0.72, 0] }, velvet: { skin: [0.35, 0.05, 0.12], bloom: 0.22, hairs: 1, hair: 0.018 }, hairy: { skin: [0.45, 0.12, 0], hairs: 1, hair: 0.05 }, prickly: { skin: [0.35, 0.45, 0], thorns: 1 },
-  scaly: { skin: [0.25, 0.65, 0.18], scales: 1 }, glassy: { skin: [0.72, 1, 0.12], glass: 1 }, metallic: { skin: [0.05, 0.95, 0.42], dark: 0.8 }, wet: { skin: [0.6, 1, 0.05], dark: 0.82, dew: 1 }, powdery: { skin: [0.4, 0.06, 0], dust: 0.4 },
+  scaly: { skin: [0.25, 0.65, 0.18], scales: 1 }, glassy: { skin: [0.72, 1, 0.12], glass: 1 }, metallic: { skin: [0.05, 0.95, 0.42], dark: 0.8 }, wet: { skin: [0.6, 1, 0], dark: 0.82, dew: 1 }, powdery: { skin: [0.4, 0.06, 0], dust: 0.4 },
   crystalline: { skin: [0.75, 1, 0.5], facet: 1, frost: 1 }, leathery: { skin: [0.12, 0.5, 0], dark: 0.88, pit: 1 }, jelly: { skin: [0.66, 0.95, 0.08], glass: 1, fat: 1 }, silk: { skin: [0.55, 0.55, 0.38] }, gauze: { skin: [0.98, 0.35, 0.16] },
 }
 /** Named three-dimensional forms; a spec may give one of these names, numbers of its own, or [name, numbers]. */
@@ -69,7 +69,7 @@ function bender(F, P, L0) {
 }
 
 /** Colour of a spot by what lies there. look: linear colours { a, b, vein, edge, under, glow, young }. */
-const LEVELS = [{ mids: 3, rows: 5, sides: true, tol: 0.0035, node: 1 }, { mids: 1, rows: 2, sides: false, tol: 0.012, node: 2 }, { mids: 0, rows: 0, sides: false, tol: 0.045, node: 5 }]
+const LEVELS = [{ mids: 3, rows: 5, sides: true, tol: 0.0014, node: 1 }, { mids: 1, rows: 2, sides: false, tol: 0.012, node: 2 }, { mids: 0, rows: 0, sides: false, tol: 0.045, node: 5 }]
 
 export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, curlUp = 0 } = {}) {
   const P = pattern(spec.outline ?? 'egg', spec.bend), F0 = formOf(spec.form), F = { ...F0 }, out = new Print(), rnd = k => h1(variant * 17.3 + k * 3.71 + (spec.id?.length ?? 0))
@@ -86,10 +86,11 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   const cols = [], put = (s, cell, q, v, side = 0, off = 0) => cols.push({ s, cell, q, v, side, off }), nCells = veins.length - 1, dv = 0.007 * (V.wide ?? 1) / P.length, keep = simple(P, Q.tol), teeth = MARGINS[M.kind], crisp = Q.sides || pat.kind === 'stripe' || pat.kind === 'splash' || pat.kind === 'half'
   const toothN = level > 1 || !teeth ? 0 : max(1, round(M.n * 2 / nCells))
   const fwd = s => { const a = station(P, max(0, s - 0.004)), b = station(P, min(1, s + 0.004)); return P.wrap ? true : (b.by - a.by) * 1 + 0.4 * ((b.bx - a.bx) * (a.bx > 0 ? -1 : 1)) >= 0 === true ? s < 0.5 || P.name === 'comb' ? true : true : false }
+  const supple = (F.helix || F.snake || F.wave || (F.twist ?? 0) > 2 || F.hook || abs(F.curl ?? 0) > 1 ? 0.011 : abs(F.arch ?? 0) > 0.6 || F.twist || F.cup ? 0.03 : 0.08) * (level === 0 ? 1 : level === 1 ? 2.6 : 6) // a blade that bends needs more columns along it
   for (let j = 0; j < nCells; j++) {
     const a = veins[j], b = veins[j + 1], w = b - a, d = min(dv, w * 0.14), vis = j === 0 && !wrap ? 0 : 1
     put(a, j, 0, vis); if (crisp) put(a + d, j, d / w, 0, 1)
-    const inner = []; const need = ins && level < 2 ? max(3, Q.mids) : F.puff || F.pleat ? max(Q.mids, 1) : Q.mids, band = ['edge', 'heart', 'zone'].includes(pat.kind), mids = max(need, V.kind === 'forked' && level < 2 ? 3 : 0, band ? (level ? 1 : 5) : 0, ins && !level ? 5 : 0), count = M.kind === 'frill' && level < 2 ? max(mids, level ? 3 : 7) : mids
+    const inner = []; const need = ins && level < 2 ? max(3, Q.mids) : F.puff || F.pleat ? max(Q.mids, 1) : Q.mids, band = ['edge', 'heart', 'zone'].includes(pat.kind), mids = max(need, V.kind === 'forked' && level < 2 ? 3 : 0, band ? (level ? 1 : 5) : 0, ins && !level ? 5 : 0, Math.ceil(w / supple) - 1), count = M.kind === 'frill' && level < 2 ? max(mids, level ? 3 : 7) : mids
     for (let k = 1; k <= count; k++) inner.push([a + w * k / (count + 1), 0, k / (count + 1)])
     if (toothN) { const right = fwd((a + b) / 2) && (a + b) / 2 < 0.5 || P.wrap; for (let k = 0; k < toothN; k++) for (const [x, r] of teeth) { const q = (k + (right ? x : 1 - x)) / toothN, z = clamp(q, 0.012, 0.988); inner.push([a + w * z, r * (M.kind === 'torn' ? 0.5 + 0.8 * h1(j * 7 + k + x * 13 + variant) : 1), q, 1]) } }
     for (let k = 0; k < P.K; k++) if (keep[k] && P.s[k] > a + w * 0.06 && P.s[k] < b - w * 0.06) inner.push([P.s[k], null, (P.s[k] - a) / w, 2])
@@ -99,6 +100,9 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
     if (crisp) put(b - d, j, 1 - d / w, 0, -1)
   }
   if (!wrap) put(1, nCells - 1, 1, 0)
+  // Both halves of the leaf must touch every kept spot of the rib, or a hair crack opens between them: add the columns that are missing.
+  const keptFeet = P.hole || P.P.length < 2 ? [0] : feet(P, Q.node), footOf = s => { const w = station(P, s).w; let a = 0; for (let i = 1; i < keptFeet.length; i++) if (abs(keptFeet[i] - w) < abs(keptFeet[a] - w)) a = i; return a }
+  if (keptFeet.length > 1) { for (let i = 0; i < cols.length; i++) cols[i].foot = footOf(cols[i].s); for (let i = 0; i < cols.length - 1; i++) { const a = cols[i], b = cols[i + 1]; if (b.foot - a.foot > 1) { const s = clamp(whereFoot(P, keptFeet[a.foot + 1]), a.s + 1e-6, b.s - 1e-6), C = a.cell, w = (veins[C + 1] ?? 1) - veins[C]; cols.splice(i + 1, 0, { s, cell: C, q: clamp((s - veins[C]) / (w || 1), 0.001, 0.999), v: 0, side: 0, off: a.off === null || b.off === null ? null : (a.off + b.off) / 2, foot: a.foot + 1 }) } } }
   // A tooth column knows its reach; a column between teeth takes what its neighbours give.
   for (let i = 0; i < cols.length; i++) if (cols[i].off === null) { let a = i, b = i; while (a > 0 && cols[a].off === null) a--; while (b < cols.length - 1 && cols[b].off === null) b++; const f = (cols[i].s - cols[a].s) / (cols[b].s - cols[a].s || 1); cols[i].off = mix(cols[a].off ?? 0, cols[b].off ?? 0, f) }
   // ---- rows. te(col): where the colour band ends in this column; bands grow uneven from cell to cell, as real variegation does
@@ -158,21 +162,21 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
     const p = [A.rx + (bx - A.rx) * t, A.ry + (by - A.ry) * t], side = P.radial || P.hole ? Math.sign(p[0]) || 1 : c.s < 0.5 ? 1 : -1
     return { x: p[0], y: p[1], rx: A.rx, t, s: c.s, q: c.q, cell: c.cell, side, ...extra }
   }
-  for (let i = 0; i < nC; i++) { const c = cols[i], A = rimAt(c.s), l = hypot(A.bx - A.rx, A.by - A.ry), b = rimAt(min(1, c.s + 0.01)); local.push({ l, id: A.id }); let t = 0; T.push(rows.map((r, j) => { const v = r.rib || r.hole ? 0 : r.rim ? 1 : clamp(r.f(c, l), t + 1e-3, 0.996); return t = max(v, r.rim ? 1 : t) })) }
+  for (let i = 0; i < nC; i++) { const c = cols[i], A = rimAt(c.s), l = hypot(A.bx - A.rx, A.by - A.ry), b = rimAt(min(1, c.s + 0.01)); local.push({ l }); let t = 0; T.push(rows.map((r, j) => { const v = r.rib || r.hole ? 0 : r.rim ? 1 : clamp(r.f(c, l), t + 1e-3, 0.996); return t = max(v, r.rim ? 1 : t) })) }
   const wide = c => { const a = rimAt(veins[c.cell]), b = rimAt(min(1, veins[c.cell + 1])); return min(0.4, hypot(a.bx - b.bx, a.by - b.by)) }, cellW = Array.from({ length: nCells }, (_, j) => wide({ cell: j }))
   const push = o => { VX.push(o); return VX.length - 1 }
   for (let i = 0; i < nC; i++) for (let j = 0; j < nR; j++) {
     const c = cols[i], r = rows[j], t = T[i][j]
-    if (r.rib) { const id = local[i].id, k = byId.get(id); if (k !== undefined) { grid[i * nR] = k; continue } const p = P.P[id], y = p[1]; const o = { x: p[0], y, rx: p[0], t: 0, s: c.s, q: 0.5, cell: c.cell, side: 1, rib: 1, vein: V.kind === 'none' ? 0.35 : 1, band: pat.kind === 'edge' || pat.kind === 'zone' ? 0 : pat.kind === 'heart' ? 0 : 0 }; o.w = cellW[c.cell]; const v = push(o); byId.set(id, v); grid[i * nR] = v; continue }
+    if (r.rib) { const id = keptFeet.length > 1 ? P.walk[keptFeet[c.foot]] : P.walk[0], k = byId.get(id); if (k !== undefined) { grid[i * nR] = k; continue } const p = P.P[id], y = p[1]; const o = { x: p[0], y, rx: p[0], t: 0, s: c.s, q: 0.5, cell: c.cell, side: 1, rib: 1, vein: V.kind === 'none' ? 0.35 : 1, band: pat.kind === 'edge' || pat.kind === 'zone' ? 0 : pat.kind === 'heart' ? 0 : 0 }; o.w = cellW[c.cell]; const v = push(o); byId.set(id, v); grid[i * nR] = v; continue }
     const V1 = spot(c, r, t), odd = cellOdd(c.cell), forkV = V.kind === 'forked' && level < 2 && abs(c.q - 0.5) < 0.02 && t > (V.fork ?? 0.42) ? 0.8 : 0
-    V1.vein = r.hole ? 0 : max(veined && c.v ? (r.edge ? 0 : t > 0.93 ? 0 : 1 - 0.45 * t) : 0, forkV, (r.rung && (V.full || h1(c.cell * 7.7 + r.no * 3.3 + variant) < 0.72) && !r.edge ? (V.full ? 0.7 : 0.4) : 0), r.line ? 0.85 : 0, r.sh ? (V.show === 0 ? 0 : 0.0) : 0)
+    V1.vein = r.hole ? 0 : max(veined && c.v ? (r.edge ? 0 : t > 0.93 ? 0 : 1 - 0.45 * t) : 0, forkV, (r.rung && (V.full || h1(c.cell * 7.7 + r.no * 3.3 + variant) < 0.72) && !r.edge ? (V.full ? 0.7 : 0.26) : 0), r.line ? 0.85 : 0, r.sh ? (V.show === 0 ? 0 : 0.0) : 0)
     V1.band = pat.kind === 'edge' ? (t > te(c) ? 1 : 0) : pat.kind === 'heart' ? (t > te(c) ? 0 : 1) : pat.kind === 'zone' ? (t > te(c) && t < te2(c) ? 1 : 0) : odd; if (r.band !== undefined && r.hard) V1.band = pat.kind === 'heart' ? 1 - r.band : r.band === 1 ? 1 : 0
     V1.edge = r.edge ? 1 : 0; V1.step = r.step; V1.w = cellW[c.cell]; V1.rim = r.rim || r.hole ? 1 : 0; if (r.hole) V1.x = V1.rx; grid[i * nR + j] = push(V1)
   }
   const tris = [], tri = (a, b, c) => { if (a !== b && b !== c && a !== c) tris.push(a, b, c) }, G = (i, j) => grid[(i % nC) * nR + j], span = wrap ? nC : nC - 1, gone = new Uint8Array(nC * nR), rimsIn = []
   // ---- patches: holes, windows, eyes, spots, blisters. A patch lies between two side veins and two rows
   if (ins && level < 2) {
-    const start = cols.map((c, i) => i).filter(i => cols[i].q === 0), many = ins.n ?? 2, r0 = rows.findIndex(r => !r.rib && !r.sh && !r.hole), r1 = rows.findIndex((r, j) => j > r0 && (r.edge !== undefined || r.rim)) - 1
+    const found = [], start = cols.map((c, i) => i).filter(i => cols[i].q === 0), many = ins.n ?? 2, r0 = rows.findIndex(r => !r.rib && !r.sh && !r.hole), r1 = rows.findIndex((r, j) => j > r0 && (r.edge !== undefined || r.rim)) - 1
     for (let j = 0; j < start.length; j++) {
       if ((j === 0 || j === start.length - 1) && !wrap) continue
       const ca = start[j] + (crisp ? 1 : 0), cb = (start[j + 1] ?? nC) - (crisp ? 1 : 0), L = local[start[j]].l; if (cb - ca < 3 || L < (ins.least ?? 0.09)) continue
@@ -182,19 +186,26 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
         const ra = r0 + floor((r1 - r0) * k / m) + (ins.shift && j & 1 ? 1 : 0), rb = min(r1, r0 + floor((r1 - r0) * (k + 1) / m) + (ins.shift && j & 1 ? 1 : 0)); if (rb - ra < 1) continue
         const loop = []; for (let i = ca; i < cb; i++) loop.push(G(i, ra)); for (let q = ra; q < rb; q++) loop.push(G(cb, q)); for (let i = cb; i > ca; i--) loop.push(G(i, rb)); for (let q = rb; q > ra; q--) loop.push(G(ca, q))
         if (new Set(loop).size < loop.length) continue
-        for (let i = ca; i < cb; i++) for (let q = ra; q < rb; q++) gone[i % nC * nR + q] = 1
         let X = 0, Y = 0, RX = 0, TT = 0, SS = 0; for (const v of loop) { const o = VX[v]; X += o.x; Y += o.y; RX += o.rx; TT += o.t; SS += o.s } const n = loop.length; X /= n; Y /= n; RX /= n; TT /= n; SS /= n
-        const near = min(...loop.map((v, i) => { const a = VX[v], b = VX[loop[(i + 1) % n]], l = hypot(b.x - a.x, b.y - a.y) || 1e-6; return abs((b.x - a.x) * (a.y - Y) - (b.y - a.y) * (a.x - X)) / l })), roundness = ins.round ?? 0.6, C0 = VX[loop[0]]
-        const ring = (k, add) => loop.map(v => { const o = VX[v], d = hypot(o.x - X, o.y - Y) || 1e-6, f = k * mix(0.86, near / d, roundness); return push({ ...o, x: X + (o.x - X) * f, y: Y + (o.y - Y) * f, rx: RX + (o.rx - RX) * f, t: TT + (o.t - TT) * f, s: SS + (o.s - SS) * f, q: mix(0.5, o.q, f), vein: 0, edge: 0, rim: 0, w: 0, step: C0.step, flatW: 1, ...add }) })
-        const sew = (A, B) => { for (let i = 0; i < n; i++) { const j2 = (i + 1) % n; tri(A[i], A[j2], B[j2]); tri(A[i], B[j2], B[i]) } }, cap = (A, add) => { const o = VX[A[0]], c = push({ ...o, x: X, y: Y, rx: RX, t: TT, s: SS, q: 0.5, ...add }); for (let i = 0; i < n; i++) tri(A[i], A[(i + 1) % n], c) }
+        const near = min(...loop.map((v, i) => { const a = VX[v], b = VX[loop[(i + 1) % n]], l = hypot(b.x - a.x, b.y - a.y) || 1e-6; return abs((b.x - a.x) * (a.y - Y) - (b.y - a.y) * (a.x - X)) / l })), roundness = ins.round ?? (ins.kind === 'eye' || ins.kind === 'lamp' ? 1 : 0.6), C0 = VX[loop[0]], girth = loop.reduce((s, v, i) => { const a = VX[v], b = VX[loop[(i + 1) % n]]; return s + hypot(a.x - b.x, a.y - b.y) }, 0)
+        if (near > girth * 0.05) found.push({ near, make() {
+        for (let i = ca; i < cb; i++) for (let q = ra; q < rb; q++) gone[i % nC * nR + q] = 1
+        // Rings are drawn towards an even circle, whatever shape the cells have; height and place in the blade stay those of the surface there.
+        const ang = loop.map(v => Math.atan2(VX[v].y - Y, VX[v].x - X)); for (let i = 1; i < n; i++) ang[i] += TAU * round((ang[i - 1] - ang[i]) / TAU); const turn = ang[n - 1] > ang[0] ? 1 : -1, mean = ang.reduce((s, a, i) => s + a - turn * TAU * i / n, 0) / n
+        const ray = A => { let i = 0; const u = ((A - ang[0]) * turn % TAU + TAU) % TAU; while (i < n - 1 && (ang[i + 1] - ang[0]) * turn <= u) i++; const a = VX[loop[i]], b = VX[loop[(i + 1) % n]], u0 = (ang[i] - ang[0]) * turn, u1 = i < n - 1 ? (ang[i + 1] - ang[0]) * turn : TAU, g = clamp((u - u0) / (u1 - u0 || 1)); return { x: mix(a.x, b.x, g), y: mix(a.y, b.y, g), rx: mix(a.rx, b.rx, g), t: mix(a.t, b.t, g), s: mix(a.s, b.s, g), q: mix(a.q, b.q, g) } }
+        const ring = (k, add) => loop.map((v, i) => { const A = mix(ang[i], mean + turn * TAU * i / n, roundness * 0.8), o = ray(A), d = hypot(o.x - X, o.y - Y) || 1e-6, rr = k * mix(0.86 * d, near * 0.98, roundness), f = rr / d; return push({ ...VX[v], x: X + cos(A) * rr, y: Y + sin(A) * rr, rx: RX + (o.rx - RX) * f, t: TT + (o.t - TT) * f, s: SS + (o.s - SS) * f, q: mix(0.5, o.q, f), vein: 0, edge: 0, rim: 0, step: C0.step, ...add }) })
+        const sew = (A, B) => { for (let i = 0; i < n; i++) { const j2 = (i + 1) % n; tri(A[i], B[j2], A[j2]); tri(A[i], B[i], B[j2]) } }, cap = (A, add) => { const o = VX[A[0]], c = push({ ...o, x: X, y: Y, rx: RX, t: TT, s: SS, q: 0.5, ...add }); for (let i = 0; i < n; i++) tri(A[(i + 1) % n], A[i], c) }
         const z = ins.size ?? 0.8, steps = PATCH[ins.kind]?.(z, look, ins) ?? PATCH.spot(z, look, ins); let prev = loop; for (const st of steps.rings) { const R = ring(st[0], st[1]); sew(prev, R); prev = R } if (steps.cap) cap(prev, steps.cap); else rimsIn.push(prev)
+        } })
       }
     }
+    // The roomiest cells come first, so a pair of eyes sits in the two widest places of a wing.
+    if (ins.most) found.sort((a, b) => b.near - a.near).length = min(found.length, ins.most); for (const p of found) p.make()
   }
   for (let i = 0; i < span; i++) for (let j = 0; j < nR - 1; j++) { if (gone[i % nC * nR + j]) continue; const a = G(i, j), b = G(i, j + 1), c = G(i + 1, j + 1), d = G(i + 1, j); tri(a, b, c); tri(a, c, d) }
   // ---- into space. A shell gets a second skin below, thinning to nothing at the margin and round holes
   const deep = o => o.rim ? 0 : thick * sqrt(max(0, 1 - o.t ** (S.fat || thick > 0.05 ? 3.2 : 9))) * (P.hole ? sqrt(max(0, 1 - (1 - o.t) ** 4)) : 1) * (spec.balloon ? 1 : 1)
-  const place = (o, dz) => bend(o.x, o.y, (o.flatW ? 0 : relief(o, o.w ?? 0.1)) + (o.z ?? 0) + dz, o.t, o.side, o.rx)
+  const place = (o, dz) => bend(o.x, o.y, relief(o, o.w ?? 0.1) + (o.z ?? 0) + dz, o.t, o.side, o.rx)
   const layer = (sign, under) => {
     const pos = VX.map(o => place(o, sign * deep(o) - (under && o.vein ? 0.008 * o.vein * (V.raise || 0.4) * (o.rib ? 1.5 : 1) : 0))), nor = VX.map(() => [0, 0, 0]), I = under ? tris.map((_, i) => tris[i - i % 3 + [0, 2, 1][i % 3]]) : tris, list = S.glass && !facet ? out.glass : shell ? out.solid : out.thin
     for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [pos[I[i]], pos[I[i + 1]], pos[I[i + 2]]], n = cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]); for (const k of [I[i], I[i + 1], I[i + 2]]) for (let q = 0; q < 3; q++) nor[k][q] += n[q] }
@@ -208,7 +219,7 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   const top = layer(shell ? 1 : 0, false); if (shell) layer(-1, true)
   // Places for what sits on a blade: margin spots with their outward side, and spots on the face.
   out.rims = []; for (let i = 0; i < nC; i++) { const c = cols[i], a = VX[G(i, nR - 1)], b = top[G(i, nR - 1)], d = top[G(i, max(0, nR - 3))]; out.rims.push({ p: b.p, n: b.n, d: norm([b.p[0] - d.p[0], b.p[1] - d.p[1], b.p[2] - d.p[2]]), s: c.s, vein: c.v, off: c.off ?? 0, mark: marks.some(m => abs(m - c.s) < 1e-6), y: a.y, l: local[i].l }) }
-  out.faces = VX.map((o, i) => ({ p: top[i].p, n: top[i].n, o })).filter(f => f.o.t > 0 && !f.o.rim); out.ribs = [...byId.values()].map(i => ({ p: top[i].p, n: top[i].n, o: VX[i] })); out.P = P; out.bend = bend; return out
+  out.faces = VX.map((o, i) => ({ p: top[i].p, n: top[i].n, o })).filter(f => f.o.t > 0 && !f.o.rim); out.ribs = [...byId.values()].map(i => ({ p: top[i].p, n: top[i].n, o: VX[i] })); out.lines = P.lines.map(l => l.map(id => byId.get(id)).filter(i => i !== undefined).map(i => ({ p: top[i].p, n: top[i].n }))); out.P = P; out.bend = bend; return out
 }
 const PATCH = { // rings from outside in: [size, what the ring is]; cap: what fills the middle, none for a hole
   hole: (z, w) => ({ rings: [[z * 1.06, {}], [z, { rim: 1, c: mix3(w.a, w.edge, 0.75) }]] }),
