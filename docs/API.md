@@ -1142,6 +1142,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/magic.html](../examples/magic.html): a dusk glade for a phone. A doorway tree opens on another planet: look through it, walk through it. Around it, plants that keep their rule when tapped (`createPortal`, `createSpell`).
+- [examples/ninja.html](../examples/ninja.html): Pith & Fury, an arcade game for one finger. Alien fruit flies, you cut it exactly where you swiped, and what lives inside gets out.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
@@ -1153,3 +1154,7 @@ Run the pages from the repository with `npm install`, then `npm run dev`, and op
 ## Fruit you can cut open
 
 `sliceFruit(genome, { cuts, detail })` grows the part of a larder fruit in front of any planes, with real chambers and contents; `CUTS`, `INSIDE_NAMES`, `RIND_NAMES` and `PULP_NAMES` list the ways to serve it and what it can be made of. See [LARDER.md](LARDER.md).
+
+**A knife for the screen** (`src/three/slicer.js`, no three.js inside, works with either renderer). `strokePlane(camera, [x0, y0], [x1, y1], [width, height])` turns a finger's stroke in pixels into a world plane, `planeInto(plane, { position, quaternion, scale, pivot })` brings it into the frame `sliceFruit` wants, and `splitCuts(cuts, plane)` gives the cuts of the two new pieces. `measure(points, cuts)` says how much is left of a cloud of skin points, its middle and its radius, `crosses(a, b, centre, r)` how squarely a stroke passes a circle, and `opening(side, eye)` how to turn a half so that its face looks at you.
+
+**No waiting for the knife.** `volumeOf(genome, { size: 44 })` bakes a fruit's inside into a small block of RGBA bytes with its place in metres: use it as a 3D texture and a shader can show any cut in the same frame, chambers included, until the real piece comes back from a worker (`examples/ninja/stage.js` does). `dwellerOf(genome, 'embryo', { n, detail })` is one thing out of a fruit on its own: `embryo`, `planet`, `egg`, `larva`, `sun`, `star`, `pearl`, `sac`, `fang`, `crystal` ... [examples/ninja.html](../examples/ninja.html) is a whole game made this way.
