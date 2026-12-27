@@ -8,7 +8,7 @@
 // than a daisy's, but not fifty times bigger, and the wind is slower down among the small plants.
 
 /** Shapes the graphics card can draw. */
-export const SHAPE = { smoke: 0, mote: 1, petal: 2, wing: 3, fluff: 4, drip: 5, bubble: 6, ember: 7, glint: 8, arc: 9, haze: 10, egg: 11, charge: 12, crumb: 13 }
+export const SHAPE = { smoke: 0, mote: 1, petal: 2, wing: 3, fluff: 4, drip: 5, bubble: 6, ember: 7, glint: 8, arc: 9, haze: 10, egg: 11, charge: 12, crumb: 13, flame: 14 }
 
 /**
  * One layer: how one sort of particle of a release looks and moves.
@@ -63,6 +63,11 @@ export const KINDS = {
   embers: { name: 'Embers', site: 'glow', season: [1, 1, 1, 0.75], when: 'dry', stock: 0.5, refill: 6, thick: 0.6, does: 'burn', layers: [
     layer('ember', { share: 0.72, size: 0.013, life: 3.6, fall: -0.62, drag: 2, speed: 0.55, spread: 0.55, swirl: 0.3, wind: 0.75, alpha: 1, glow: 1, burst: 0.4 }),
     layer('haze', { share: 0.16, size: 0.18, grow: 2.2, life: 3.2, fall: -0.5, drag: 3, speed: 0.1, swirl: 0.12, wind: 0.5, alpha: 0.045, glow: 0.4, burst: 0 })] },
+  // What a plant on fire gives off (src/afflict): no plant does so by itself.
+  flame: { name: 'Flames', site: 'tips', season: [1, 1, 1, 1], when: 'steady', stock: 0, refill: 0, thick: 1, does: 'burn', layers: [
+    layer('flame', { size: 0.17, grow: 0.42, life: 1.05, fall: -0.95, drag: 2.6, speed: 0.16, spread: 0.5, swirl: 0.09, wind: 0.5, alpha: 0.95, glow: 1, burst: 0 })] },
+  soot: { name: 'Black smoke', site: 'tips', season: [1, 1, 1, 1], when: 'steady', stock: 0, refill: 0, thick: 1, does: 'poison', layers: [
+    layer('smoke', { size: 0.15, grow: 4.2, life: 5.5, fall: -0.62, drag: 2, speed: 0.2, spread: 0.4, swirl: 0.4, wind: 1.1, alpha: 0.42, burst: 0, tint: [0.055, 0.05, 0.055, 0.9] })] },
   steam: { name: 'Steam', site: 'mouth', season: [1, 1, 1, 1], when: 'steady', stock: 0.7, refill: 9, thick: 0.4, does: 'burn', layers: [
     layer('smoke', { size: 0.09, grow: 5, life: 6, fall: -0.4, drag: 1.7, speed: 1.3, spread: 0.12, swirl: 0.35, wind: 0.9, alpha: 0.45, tint: [0.95, 0.96, 1, 0.85], burst: 0.35 })] },
   glitter: { name: 'Ice glitter', site: 'edges', season: [0.35, 0.3, 0.45, 1], when: 'cold', stock: 0.5, refill: 10, thick: 0.3, does: 'chill', layers: [

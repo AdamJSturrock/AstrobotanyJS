@@ -26,10 +26,10 @@ export function paintSkin(s, g, ink, glow, amount, soft, gloss, pearl, strain = 
     soft = mix(soft, T.soft, on); gloss = mix(gloss, T.gloss, on); pearl *= 1 - on * 0.8
   }
   if (s.char > 0.004 || s.fire > 0.004) {
-    const c = s.char + jag * ramp(0, 0.2, s.char) * (1 - ramp(0.8, 1, s.char)), dry = ramp(0.03, 0.3, c), black = ramp(0.36, 0.48, c), ash = ramp(0.72, 1, c) * ramp(0.42, 0.72, g.n) * (0.35 + 0.65 * ramp(-0.2, 0.8, g.up)), lum = I[0] * 0.3 + I[1] * 0.55 + I[2] * 0.15
-    I = blend(I, L.dry.map(x => x * (0.35 + lum * 1.6)), dry * 0.85); I = blend(I, blend(L.char, L.sheen, ramp(0.35, 1, g.crack) * 0.8), black); I = blend(I, L.ash, ash * 0.62 * (1 - s.fire * 0.6))
+    const c = s.char + jag * ramp(0, 0.2, s.char) * (1 - ramp(0.8, 1, s.char)), dry = ramp(0.03, 0.3, c), black = ramp(0.36, 0.48, c), ash = ramp(0.72, 1, c) * ramp(0.5, 0.74, g.n) * ramp(0.1, 0.4, g.crack) * (0.35 + 0.65 * ramp(-0.2, 0.8, g.up)), lum = I[0] * 0.3 + I[1] * 0.55 + I[2] * 0.15
+    I = blend(I, L.dry.map(x => x * (0.35 + lum * 1.6)), dry * 0.85); I = blend(I, blend(L.char.map(x => x * ramp(-0.1, 0.25, g.crack)), L.sheen, ramp(0.25, 0.8, g.crack) * (0.35 + 0.65 * g.n)), black); I = blend(I, L.ash, ash * 0.62 * (1 - s.fire * 0.6))
     // Light: a thin burning line where brown turns black, and coals down in the cracks for as long as it burns.
-    const line = ramp(0.27, 0.37, c) * (1 - ramp(0.42, 0.56, c)) * ramp(0.04, 0.3, s.fire), coal = black * (1 - ramp(0.08, 0.26, g.crack)) * ramp(0.03, 0.4, s.fire), hot = clamp(line * 0.95 + coal * (0.3 + 0.6 * s.fire)), keep = 1 - Math.max(black, dry * 0.7)
+    const line = ramp(0.27, 0.37, c) * (1 - ramp(0.42, 0.56, c)) * ramp(0.04, 0.3, s.fire), coal = black * (1 - ramp(0.05, 0.19, g.crack)) * ramp(0.03, 0.4, s.fire), hot = clamp(line * 0.95 + coal * (0.3 + 0.6 * s.fire)), keep = 1 - Math.max(black, dry * 0.7)
     if (hot > 0.02) G = heatColor(hot * (0.55 + s.fire * 0.6)); A = Math.max(A * keep, hot); soft = mix(soft, 0.02, black); gloss = mix(gloss * (1 - dry * 0.8), 0.24, black * (1 - ash)); pearl *= 1 - dry
   }
   if (s.ice > 0.004) {
