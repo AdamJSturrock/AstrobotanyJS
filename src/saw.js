@@ -135,6 +135,7 @@ function settings(d, o) {
  * the saw misses comes back as it was.
  */
 export function sawPlant(d, options = {}) {
+  if (d.body?.fourth?.own) return d // a body with four coordinates has no one cut across it that our saw could make
   if (FAMILIES.get(d.genome?.family)?.habitat === 'larder') return d // a fruit has no stem to saw: its own knife is sliceFruit()
   const o = settings(d, options); if (!d.count || !d.rise || o.height >= d.max[1]) return d
   const { position: P, index: I } = d, map = survey(d), { at, of, all } = map, n = d.count, big = max(d.max[1], d.max[0] - d.min[0], d.max[2] - d.min[2]), free = rootless(d.genome?.genes ?? {}) || d.min[1] > d.max[1] * 0.05
