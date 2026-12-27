@@ -40,12 +40,13 @@ const lifted = new WeakMap()
 /**
  * lift4(meshData, fourth) -> { w, lean, along, rho, round, L }: the fourth coordinate of every vertex (at the limb's middle), how
  * w changes from there (3 a vertex), which way the limb runs (3), how thick it is (rho) and how much it is a limb at all (round:
- * 1 a stem or bead, 0 a leaf). Limbs are found from the surface alone: where it bends round tightly there is a middle line
+ * 1 a stem or bead, 0 a leaf). null for a thinned-out sample of a plant. Limbs are found from the surface alone: where it bends round tightly there is a middle line
  * under it, one bend radius down. Works on any mesh data; kept until the plant or its lean changes.
  */
 export function lift4(d, o) {
   const own = !!(o.own && d.hyper), key = own ? 'own' : `${o.amount} ${o.bend}`, had = lifted.get(d); if (had?.key === key) return had
   const n = d.count, P = d.position, N = d.normal, I = d.index, L = sizeOf(d), most = L * 0.13
+  if (had?.key === 'none' || !had && (!I || P.length < n * 3 || N.length !== P.length || I.some(i => i >= n))) { lifted.set(d, { key: 'none' }); return null } // a sample of a plant, not a plant: nothing to read limbs from
   let base = had?.base
   if (!base) {
     // The tightest bend at each vertex, over its edges: k = (n1 - n0).(p1 - p0) / |p1 - p0|^2, and the way it bends.
@@ -102,10 +103,10 @@ export function angleAt(o, t) {
 }
 /** Everything about this moment that is the same for every vertex. s: the plant's own number. */
 export function turnAt(o, L, t = 0, s = 0, far = L * 0.5, wide = L) {
-  let a = angleAt(o, t); const f = o.plane === 'xw' ? 0 : o.plane === 'zw' ? PI / 2 : s + (o.speed ? t * 0.07 : 0), up = o.plane === 'yw'
+  let a = angleAt(o, t); const f = o.plane === 'xw' ? 0 : o.plane === 'zw' ? PI / 2 : s + (o.speed && !o.loop ? t * 0.07 : 0), up = o.plane === 'yw'
   if (up) a = 1.05 * sin(a) // turned right over, its height would point into the ground
   // slice -1..1 runs from just off one side of the plant to just off the other, however it is turned.
-  const T = o.T || max(0.02, o.thick) * L, c = cos(a), n = sin(a), S = (o.view === 'slice' ? clamp(o.slice + (o.sweep ? o.sweep * sin(t * 0.35) : 0), -1, 1) : 0) * (min(far * abs(c) + wide * abs(n), hypot(far, wide)) + T)
+  const T = o.T || max(0.02, o.thick) * L, c = cos(a), n = sin(a), S = (o.view === 'slice' ? clamp(o.slice + (o.sweep ? o.sweep * sin(t * (o.loop ? 2 * PI / o.loop : 0.35)) : 0), -1, 1) : 0) * (min(far * abs(c) + wide * abs(n), hypot(far, wide)) + T)
   return { c, s: n, e: up ? [0, 1, 0] : [cos(f), 0, sin(f)], b: up ? [cos(s), 0, sin(s)] : [0, 1, 0], E: o.E || (o.eye > 0 ? o.eye * L : 1e6 * L), Y: o.Y ?? (o.centre || 0) * L, slice: o.view === 'slice' ? 1 : 0, S, T, angle: a }
 }
 
@@ -139,9 +140,12 @@ export function warpAt(px, py, pz, nx, ny, nz, W, gx, gy, gz, tx, ty, tz, r, k, 
 /** Colour by depth in w, so the eye can read it: deep (far off in w) goes cool and dim, near goes warm and bright. */
 export const depthTint = (col, w, L, k) => { const d = clamp(w / (L * 0.5), -1, 1) * k, g = col[0] * 0.3 + col[1] * 0.55 + col[2] * 0.15; return d < 0 ? [col[0] * (1 + d * 0.62), col[1] * (1 + d * 0.42), col[2] * (1 + d * 0.22) - g * d * 0.22] : [col[0] * (1 + d * 0.32) + g * d * 0.16, col[1] * (1 + d * 0.16) + g * d * 0.06, col[2] * (1 - d * 0.12)] }
 
+/** The same turning, fitted to a clip of `seconds`: a whole number of turns, so the clip has no seam. For exporters. */
+export function loopFourth(d, seconds) { const o = fourthIn(d); return !o || !(o.speed || o.sweep) ? d : { ...d, genome: { ...d.genome, fourth: { ...o, loop: seconds, speed: o.speed && Math.sign(o.speed) * max(1, Math.round(abs(o.speed) * seconds / 2 / PI)) * 2 * PI / seconds } } } }
+
 /** Move posed points (pose() calls this): P is changed in place. */
 export function warpAll(d, P, o, t = 0, age = 1) {
-  const l = lift4(d, o), q = turnAt(o, l.L, t, d.body?.s ?? 0, l.far, l.wide), out = new Float32Array(8), N = d.normal; if (q.s === 0 && q.c === 1 && !q.slice && !l.ball) return P
+  const l = lift4(d, o); if (!l) return P; const q = turnAt(o, l.L, t, d.body?.s ?? 0, l.far, l.wide), out = new Float32Array(8), N = d.normal; if (q.s === 0 && q.c === 1 && !q.slice && !l.ball) return P
   for (let i = 0; i < d.count; i++) { const j = i * 3; warpAt(P[j], P[j + 1], P[j + 2], N[j], N[j + 1], N[j + 2], l.w[i], l.lean[j], l.lean[j + 1], l.lean[j + 2], l.along[j], l.along[j + 1], l.along[j + 2], l.rho[i] * age, l.round[i], l.ball?.[i], q, out); P[j] = out[0]; P[j + 1] = out[1]; P[j + 2] = out[2] }
   return P
 }
@@ -176,6 +180,13 @@ function turnOver(e, d, l, q) {
   for (let i = 0; i < d.count; i++) if (done[i]) for (let k = 0; k < 3; k++) e.normal[i * 3 + k] *= -1
 }
 const rebox = (e, was) => { const k = was / e.box; for (const name of ['root', 'ride', 'rise']) if (e[name]) { const A = e[name] = e[name].slice(); for (let i = 0; i < e.count; i++) for (let c = 0; c < 3; c++) A[i * 4 + c] = Math.round(A[i * 4 + c] * k) } }
+
+/** A plant as a file should hold it: turned or sliced as far as it is set. One that keeps turning stays as it grew, for its clip to turn. */
+export function standing(d, change = null) {
+  if (change === false) d = { ...d, genome: { ...d.genome, fourth: false } }
+  if (change) d = { ...d, genome: { ...d.genome, fourth: change === true ? d.genome.fourth ?? { turn: 0.9 } : change } }
+  const o = fourthIn(d); return !o || (o.view === 'turn' && (o.speed || !(o.turn % (2 * PI)))) ? d : still4(d)
+}
 
 const FOURS = [['position', 3], ['normal', 3], ['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4]]
 /** Cut the triangles where gone passes 1, with new corners on the cut. */

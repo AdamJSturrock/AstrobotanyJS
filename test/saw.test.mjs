@@ -24,8 +24,8 @@ function holes(e) {
 }
 
 // Known gap: in these a few pieces of the felled top come to rest a little off the rest of it. A new name here is a fault.
-// dragonegg and cradlepod: what sleeps inside hangs in a hollow, so its cut half hangs there too.
-const known = ['cushionmoss', 'pockback', 'runnerweed', 'callalily', 'dragonegg', 'cradlepod']
+// dragonegg: what sleeps inside hangs in a hollow, so its cut half hangs there too.
+const known = ['cushionmoss', 'pockback', 'runnerweed', 'callalily', 'dragonegg']
 test(`sawn through, ${sample.length} families stay whole: no holes, nothing floating but in ${known.length} known kinds, every number a number`, () => {
   let cut = 0; const open = [], loose = [], sunk = []
   for (const family of sample) {

@@ -14,6 +14,7 @@ import { grow } from '../index.js' // the index, so the families are registered
 import { CALM, knock, rootless, signal } from '../motion.js'
 import { facts, toGeometry } from './plant.js'
 import { clock, plantMaterial, world } from './material.js'
+import { fourthIn } from '../dim/warp.js'
 
 // ------------------------------------------------ the parts that need no graphics card
 
@@ -42,7 +43,7 @@ export function whyNotImpostor(d) {
   const genes = { ...CALM, ...d.genome?.genes, ...Object.fromEntries(['hover', 'roam', 'roll', 'spin', 'hyper'].filter(k => d[k] !== undefined).map(k => [k, d[k]])) }
   if (rootless(genes)) return 'it floats, wanders or spins, and a card stays where it is put'
   if (d.lenses?.length) return 'it carries a lens, which bends what is behind it'
-  if (genes.hyper > 0) return 'it turns through the fourth dimension, so no picture of it stays true'
+  if (genes.hyper > 0 || d.fourth || d.body && fourthIn(d)) return 'it turns through the fourth dimension, so no picture of it stays true'
   return null
 }
 

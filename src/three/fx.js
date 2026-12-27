@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu'
 import { abs, atan, attribute, cameraPosition, cameraViewMatrix, cos, cross, exp, float, floor, Fn, fract, If, int, ivec2, mix, mrt, normalize, positionGeometry, property, select, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
 import { rootless, senses, season } from '../motion.js'
+import { wire } from '../features.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, landing, LAYERS, settled, SHAPE, thrown, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
@@ -17,7 +18,7 @@ import { clock, world } from './material.js'
 export const EFFECT_LEVELS = { low: { plants: 14, each: 56 }, medium: { plants: 28, each: 120 }, high: { plants: 48, each: 220 }, ultra: { plants: 80, each: 360 } }
 const COLS = 10, PER = 24 // texels per plant; numbers per particle
 /** How much bigger than its body a shape's square is, for the halo round it. */
-const HALO = [1, 3.4, 1, 1, 1, 1.2, 1.05, 3, 3, 1, 1, 1.1, 1, 1.2]
+const HALO = [1, 3.4, 1, 1, 1, 1.2, 1.05, 3, 3, 1, 1, 1.1, 1, 1.2, 1]
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // ---- What a mesh is made of, for anatomy.js
@@ -31,21 +32,21 @@ function dataOf(mesh) {
 }
 const kindsOf = new WeakMap()
 /** One species' part of the work: its releases, its points, and a block of particles to stamp out for each of its plants. */
-function speciesOf(mesh, each) {
-  const g = mesh.geometry, old = kindsOf.get(g); if (old?.each === each) return old
-  const q = mesh.userData.plant, releases = releaseOf(q.genome), s = { each, releases, height: q.height, emitters: [], block: null, used: 0 }; kindsOf.set(g, s); if (!releases.length) return s
-  const d = dataOf(mesh); s.emitters = emittersOf(d, releases); const block = new Float32Array(each * PER), total = releases.reduce((a, r) => a + r.amount, 0), pearl = i => (i * 0.61803398875 + 0.137) % 1; let at = 0
+function speciesOf(mesh, each, given = null) { // given: { releases, emitters } from somebody else, such as a fire (src/three/afflict.js)
+  const g = mesh.geometry, old = given ? given.built : kindsOf.get(g); if (old?.each === each) return old
+  const q = mesh.userData.plant, releases = given?.releases ?? releaseOf(q.genome), s = { each, releases, height: q.height, emitters: [], block: null, used: 0 }; if (given) given.built = s; else kindsOf.set(g, s); if (!releases.length) return s
+  const d = dataOf(mesh); s.emitters = given?.emitters ?? emittersOf(d, releases); const block = new Float32Array(each * PER), total = releases.reduce((a, r) => a + r.amount, 0), pearl = i => (i * 0.61803398875 + 0.137) % 1; let at = 0
   releases.forEach((r, slot) => {
     const points = s.emitters.filter(e => e.slot === slot); if (!points.length) return
     const room = Math.floor(each * Math.min(1, 0.45 + 0.6 * total) * r.amount / total), K = KINDS[r.kind]
     for (const L of K.layers) {
       // Big soft things need fewer; a drop needs one per place it hangs from.
-      const n = L.shape === SHAPE.charge ? Math.min(points.length, 8) : L.shape === SHAPE.drip ? Math.min(points.length, Math.ceil(room * 0.5), 20) : Math.max(1, Math.round(room * L.share * (L.shape === SHAPE.haze || L.shape === SHAPE.smoke ? Math.min(1, 190 / Math.max(1, room * L.share)) : 1))), kept = Math.round(n * L.burst), gust = r.when === 'gust' ? 1 : 0
+      const n = L.shape === SHAPE.charge ? Math.min(points.length, 8) : L.shape === SHAPE.drip ? Math.min(points.length, Math.ceil(room * 0.5), 20) : Math.max(1, Math.round(room * L.share * (L.shape === SHAPE.haze || L.shape === SHAPE.smoke ? Math.min(1, 190 / Math.max(1, room * L.share)) : 1))), kept = given ? 0 : Math.round(n * L.burst), gust = r.when === 'gust' ? 1 : 0
       for (let i = 0; i < n && at < each; i++, at++) {
         const e = points[i % points.length], burst = i < kept, order = burst ? i / kept : (i - kept) / (n - kept), j = at * PER, v = e.v, tint = r.foul ? [0.45, 0.5, 0.12, 0.75] : L.tint, c = e.color
         // The colour of the part it left, made light enough to see in the air, with the kind's own tint.
         const top = Math.max(c[0], c[1], c[2], 0.02), lift = L.shape === SHAPE.crumb ? 0.5 : Math.min(3.2, 0.75 / top), k = tint?.[3] ?? 0
-        block.set([...e.p, L.id, ...e.dir, e.r, ...c.map((x, a) => Math.min(1, x * lift) * (1 - k) + (tint?.[a] ?? 0) * k), order, pearl(at * 7 + i), 0, slot, (burst ? 1 : 0) + gust * 2, d.bind[v * 4] / 65535, d.bind[v * 4 + 1] / 65535, d.bind[v * 4 + 2] / 65535 * d.reach, d.skin[v * 4 + 3] / 255, d.bind[v * 4 + 3] / 65535, ...(e.to ?? e.p)], j)
+        block.set([...e.p, L.id, ...e.dir, e.r, ...c.map((x, a) => Math.min(1, x * lift) * (1 - k) + (tint?.[a] ?? 0) * k), order, pearl(at * 7 + i), 0, slot, (burst ? 1 : 0) + gust * 2, d.bind[v * 4] / 65535, d.bind[v * 4 + 1] / 65535, d.bind[v * 4 + 2] / 65535 * d.reach, d.skin[v * 4 + 3] / 255, d.bind[v * 4 + 3] / 65535, ...(given ? [e.patch, e.channel, 0] : e.to ?? e.p)], j)
       }
     }
   })
@@ -63,14 +64,14 @@ const swayAt = (p, E, phase, T, H, water) => { // sway() of src/motion.js withou
 const spun = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2))
 const about = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
 
-function particleMaterial(state, U) {
+function particleMaterial(state, U, gate = null) {
   const m = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), table = uniformArray(LAYERS.flatMap(L => [new THREE.Vector4(L.shape, L.size, L.grow, L.life), new THREE.Vector4(L.fall, L.drag, L.speed, L.spread), new THREE.Vector4(L.swirl, L.wind, L.alpha, L.glow), new THREE.Vector4(L.rest, HALO[L.shape], 0, 0)]), 'vec4')
   const vA = varyingProperty('vec4', 'fxA_'), vB = varyingProperty('vec4', 'fxB_'), vC = varyingProperty('vec4', 'fxC_'), vN = varyingProperty('vec3', 'fxN_') // uv, shape, seed | colour, alpha | age 0..1, glow, landed, stretch
   m.positionNode = Fn(() => {
     const A = attribute('fxA', 'vec4'), B = attribute('fxB', 'vec4'), C = attribute('fxC', 'vec4'), D = attribute('fxD', 'vec4'), E = attribute('fxE', 'vec4'), F = attribute('fxF', 'vec4'), corner = positionGeometry.xy
     const row = int(D.y.add(0.5)), S = i => textureLoad(state, ivec2(i, row)), S0 = S(0).toVar(), quat = S(1).toVar(), S2 = S(2).toVar(), S3 = S(3).toVar(), S8 = S(8).toVar(), li = int(A.w.add(0.5)).mul(4), L0 = table.element(li).toVar(), L1 = table.element(li.add(1)).toVar(), L2 = table.element(li.add(2)).toVar(), L3 = table.element(li.add(3)).toVar()
     const t = world.time, u = S2.x, floorY = S2.y, water = S2.z, H = S2.w, shape = L0.x, is = k => abs(shape.sub(k)).lessThan(0.5), slot = D.z
-    const level = select(slot.lessThan(0.5), S3.x, select(slot.lessThan(1.5), S3.y, S3.z)), gusty = D.w.greaterThan(1.5), burst = fract(D.w.mul(0.5)).greaterThan(0.25)
+    const level = gate ? gate(F.y, S(9).x, F.z) : select(slot.lessThan(0.5), S3.x, select(slot.lessThan(1.5), S3.y, S3.z)), gusty = D.w.greaterThan(1.5), burst = fract(D.w.mul(0.5)).greaterThan(0.25)
     const seed = fract(D.x.add(D.y.mul(0.7548777))).toVar(), s2 = fract(seed.mul(17.31).add(0.21)), s3 = fract(seed.mul(41.7).add(0.63)), life = L0.w.mul(s2.mul(0.5).add(0.75)).toVar()
     // When it left: a burst has a moment, the rest come round and round, each a little different every time.
     const b = select(seed.lessThan(0.5), S(4), S(5)), turnN = t.div(life).add(seed.mul(31.7)), key = select(burst, b.x, floor(turnN)).toVar()
@@ -107,6 +108,7 @@ function particleMaterial(state, U) {
     If(is(SHAPE.petal), () => { const s = seed.mul(6.283), roll = flown.mul(s2.mul(1.6).add(1.1)).add(s), dive = sin(flown.mul(1.7).add(s)).mul(0.7), tip = mix(roll, floor(roll.div(3.1416).add(0.5)).mul(3.1416), down); X.assign(vec3(cos(s), 0, sin(s))); const side = vec3(sin(s).negate(), 0, cos(s)); Y.assign(side.mul(cos(tip)).add(vec3(0, 1, 0).mul(sin(tip)))); X.assign(normalize(X.add(vec3(0, dive.mul(float(1).sub(down)), 0)))); flat.assign(1) })
     If(is(SHAPE.wing), () => { const th = flown.mul(s2.mul(3).add(7)).add(seed.mul(6.283)), lean = mix(0.32, 0, down); X.assign(vec3(cos(th), lean, sin(th)).normalize()); Y.assign(normalize(vec3(sin(th).negate(), 0.25, cos(th)))); flat.assign(1) })
     If(is(SHAPE.ember), () => { const go = v.mul(exp(drag.mul(flown).negate())).add(vec3(wind.x, fall.negate(), wind.z)), g = go.sub(ray.mul(go.dot(ray))); Y.assign(normalize(g.add(vec3(0, 1e-4, 0)))); X.assign(normalize(cross(Y, ray))); stretch.assign(go.length().div(u).mul(0.55).add(1).min(2.6)); bright.assign(sin(flown.mul(5).add(seed.mul(40))).mul(0.15).add(0.85)) })
+    if (gate) If(is(SHAPE.flame), () => { const g = vec3(wind.x.mul(0.35), u, wind.z.mul(0.35)), f = g.sub(ray.mul(g.dot(ray))); Y.assign(normalize(f.add(vec3(0, 1e-4, 0)))); X.assign(normalize(cross(Y, ray))); stretch.assign(s2.mul(0.5).add(1.45)) })
     If(is(SHAPE.glint), () => { bright.assign(sin(flown.mul(s2.mul(1.6).add(1.4)).add(seed.mul(40))).mul(0.5).add(0.5).pow(6).mul(0.9).add(0.1)) })
     const quad = corner.mul(L3.y).toVar(), at = P.toVar(), uv = corner.mul(L3.y).toVar()
     // Too small to see, it would sparkle: hold it at a pixel or so and thin it out instead. And nothing fills the eye.
@@ -136,12 +138,17 @@ function particleMaterial(state, U) {
   const look = Fn(() => {
     const p = vA.xy, shape = vA.z, seed = vA.w, base = vB.xyz, r = p.length(), age = vC.x, down = vC.z, t = world.time, is = k => abs(shape.sub(k)).lessThan(0.5)
     const col = base.toVar(), a = float(0).toVar(), light = base.mul(vC.y).toVar(), N = vec3(p.x, p.y, float(1).sub(r.mul(r)).max(0.04).sqrt()).toVar(), soft = float(1).sub(smoothstep(0.86, 1, r))
-    If(is(SHAPE.mote), () => { a.assign(exp(r.mul(r).mul(-2.2)).mul(0.95).add(exp(r.mul(r).mul(-0.6)).mul(0.13).mul(vC.y)).mul(float(1).sub(smoothstep(2.4, 3.3, r))).min(1)); light.assign(mix(base, vec3(1), exp(r.mul(r).mul(-3)).mul(0.5)).mul(vC.y).mul(1.8)) })
+    const kinds = If(is(SHAPE.mote), () => { a.assign(exp(r.mul(r).mul(-2.2)).mul(0.95).add(exp(r.mul(r).mul(-0.6)).mul(0.13).mul(vC.y)).mul(float(1).sub(smoothstep(2.4, 3.3, r))).min(1)); light.assign(mix(base, vec3(1), exp(r.mul(r).mul(-3)).mul(0.5)).mul(vC.y).mul(1.8)) })
       .ElseIf(is(SHAPE.smoke), () => {
         const turn = seed.mul(6.283).add(age.mul(seed.sub(0.5)).mul(1.6)), c = cos(turn), sn = sin(turn), q = vec2(p.x.mul(c).sub(p.y.mul(sn)), p.x.mul(sn).add(p.y.mul(c))).mul(0.17).add(vec2(seed.mul(7.3), seed.mul(3.1).add(age.mul(0.05)))), n = vec2(texture(detailTexture(), q).x, texture(detailTexture(), q.mul(2.7).add(0.37)).x), lump = n.x.mul(0.65).add(n.y.mul(0.35))
         const body = float(1).sub(r.mul(r)).max(0); a.assign(smoothstep(0.2, 0.95, body.mul(lump.sub(0.18).mul(2.6))).mul(body).mul(smoothstep(0, 0.9, vN.x))); N.assign(vec3(p.x.mul(0.8).add(n.x.sub(0.5)), p.y.mul(0.7).add(0.25).add(n.y.sub(0.5).mul(0.6)), 0.7)); light.assign(base.mul(vC.y))
       })
-      .ElseIf(is(SHAPE.petal), () => { const y = p.y.mul(0.5).add(0.5), w = sin(y.pow(0.75).mul(3.0)).mul(0.78).sub(smoothstep(0.9, 1, y).mul(smoothstep(0.35, 0, abs(p.x))).mul(0.25)), x = p.x.div(w.max(0.02)); a.assign(float(1).sub(smoothstep(0.86, 1, abs(x))).mul(smoothstep(0, 0.04, y))); const vein = sin(x.mul(9)).mul(0.06); col.assign(mix(base.mul(0.62), base.mul(1.15).add(0.08), y).mul(vein.add(0.97))); N.assign(vN); light.assign(col.mul(vC.y.add(0.1))) })
+    if (gate) kinds.ElseIf(is(SHAPE.flame), () => { // a tongue: round below, torn to threads above, whitest low in its middle
+        const y = p.y.mul(0.5).add(0.5), lick = texture(detailTexture(), vec2(p.x.mul(0.16).add(seed.mul(7.1)), p.y.mul(0.13).sub(t.mul(0.34)).add(seed.mul(3.7)))).x, fine = texture(detailTexture(), vec2(p.x.mul(0.4).add(seed.mul(2.3)), p.y.mul(0.27).sub(t.mul(0.55)))).x, x = p.x.add(lick.sub(0.5).mul(y.add(0.12)).mul(2.1))
+        const w = y.mul(2.6).min(1).pow(0.7).mul(float(1).sub(y).max(0).pow(0.9)).mul(1.1).add(0.02), body = float(1).sub(abs(x).div(w)).max(0), dense = body.mul(1.5).sub(fine.sub(0.22).mul(y.mul(1.9).add(0.6))).sub(age.mul(0.5)).clamp(0, 1).mul(smoothstep(0, 0.4, y)).toVar()
+        a.assign(smoothstep(0.02, 0.55, dense).mul(0.92)); const heat = dense.mul(float(1.25).sub(y.mul(0.75))).mul(float(1).sub(age.mul(0.4))); light.assign(mix(mix(vec3(0.42, 0.028, 0.004), vec3(1, 0.24, 0.025), smoothstep(0.08, 0.45, heat)), vec3(1, 0.7, 0.24), smoothstep(0.5, 1, heat)).mul(heat.mul(1.6).add(0.75))); col.assign(vec3(0))
+      })
+    kinds.ElseIf(is(SHAPE.petal), () => { const y = p.y.mul(0.5).add(0.5), w = sin(y.pow(0.75).mul(3.0)).mul(0.78).sub(smoothstep(0.9, 1, y).mul(smoothstep(0.35, 0, abs(p.x))).mul(0.25)), x = p.x.div(w.max(0.02)); a.assign(float(1).sub(smoothstep(0.86, 1, abs(x))).mul(smoothstep(0, 0.04, y))); const vein = sin(x.mul(9)).mul(0.06); col.assign(mix(base.mul(0.62), base.mul(1.15).add(0.08), y).mul(vein.add(0.97))); N.assign(vN); light.assign(col.mul(vC.y.add(0.1))) })
       .ElseIf(is(SHAPE.wing), () => { // a key: a heavy seed at one end, one veined blade
         const x = p.x.mul(0.5).add(0.5), w = smoothstep(0.02, 0.35, x).mul(float(1).sub(smoothstep(0.78, 1, x))).mul(0.42).add(0.05), y = p.y.sub(x.mul(0.28).sub(0.1)), blade = float(1).sub(smoothstep(w.mul(0.86), w, abs(y))).mul(smoothstep(0, 0.05, x)), nut = float(1).sub(smoothstep(0.75, 1, p.sub(vec2(-0.76, -0.1)).div(vec2(0.22, 0.17)).length())), vein = smoothstep(0.55, 1, sin(y.mul(46).add(x.mul(9)))).mul(0.22)
         a.assign(blade.mul(0.8).add(nut).min(1)); col.assign(mix(base.mul(float(1.1).sub(vein)), base.mul(0.3), nut)); N.assign(vN); light.assign(col.mul(vC.y.add(0.08)).add(base.mul(nut).mul(0.5)))
@@ -199,7 +206,7 @@ const box = new THREE.Vector3(), eye = new THREE.Vector3(), here = new THREE.Vec
  * .touch(x, y, z, strength) shakes what is near (the library's own touch() is felt by itself); .puff(plant) sets one off;
  * .dose(x, y, z) -> { poison: 0.4 }; .landed: the last 64 landings [{ at, r, color, glow, t }], for a ground that answers.
  */
-export function createEffects(plants, { quality = 'medium', amount = 1, size = 1, weather = {}, on = null, sag = true, reach = null, seed = 0 } = {}) { return new Effects(plants, { quality, amount, size, weather, on, sag, reach, seed }) }
+export function createEffects(plants, { quality = 'medium', amount = 1, size = 1, weather = {}, on = null, sag = true, reach = null, seed = 0, source = null, gate = null } = {}) { return new Effects(plants, { quality, amount, size, weather, on, sag, reach, seed, source, gate }) }
 
 export class Effects extends THREE.Mesh {
   constructor(plants, o) {
@@ -215,7 +222,7 @@ export class Effects extends THREE.Mesh {
   level(name) {
     const L = EFFECT_LEVELS[name] ?? EFFECT_LEVELS.medium; this.quality = EFFECT_LEVELS[name] ? name : 'medium'; this.rows = L.plants; this.budget = L.plants * L.each; this.each = 0
     this.state?.dispose(); this.data = new Float32Array(COLS * this.rows * 4); this.state = new THREE.DataTexture(this.data, COLS, this.rows, THREE.RGBAFormat, THREE.FloatType); this.state.needsUpdate = true
-    this.material?.dispose?.(); this.material = particleMaterial(this.state, this.uniforms); this.blocks = new Array(this.rows).fill(null); for (const p of this.plants) p.row = -1; if (this.plants.length) this.room(); return this
+    this.material?.dispose?.(); this.material = particleMaterial(this.state, this.uniforms, this.o.gate); this.blocks = new Array(this.rows).fill(null); for (const p of this.plants) p.row = -1; if (this.plants.length) this.room(); return this
   }
   /** Fewer plants, more particles for each: a lone plant gets up to four times a forest plant's share. */
   room() {
@@ -244,7 +251,7 @@ export class Effects extends THREE.Mesh {
   env(p = null) { const w = this.weather ?? {}, medium = world.medium.value; return { ...STILL, season: world.season.value, wind: world.strength.value, direction: world.direction.value, ...w, ...(w.planet || w.surface ? envOf(w) : {}), water: medium < 0 ? !!p?.mesh.userData.plant.water : medium > 0.5 } }
   /** Give plant p a row and stamp its particles in. */
   enter(p, row) {
-    p.kind ??= speciesOf(p.mesh, this.each); if (!p.kind.block) { p.row = -2; return }
+    p.kind ??= speciesOf(p.mesh, this.each, this.o.source ? p.given : null); if (!p.kind.block) { p.row = -2; return }
     const { block } = p.kind, a = this.buffer.array, from = row * this.each * PER; a.set(block, from); for (let i = 0; i < this.each; i++) a[from + i * PER + 13] = row
     this.buffer.addUpdateRange(from, this.each * PER); this.buffer.needsUpdate = true; this.geometry.instanceCount = Math.max(this.geometry.instanceCount, row * this.each + p.kind.used)
     const T = this.data, r = row * COLS * 4, q = p.mesh.userData.plant; p.row = row; this.blocks[row] = p; p.fade = 0; p.flip = 0
@@ -257,7 +264,8 @@ export class Effects extends THREE.Mesh {
     eye.setFromMatrixPosition(camera.matrixWorld)
     for (const p of this.plants) {
       this.matrixOf(p); const q = p.mesh.userData.plant; here.setFromMatrixPosition(M); size.setFromMatrixScale(M); p.scale = Math.cbrt(Math.abs(size.x * size.y * size.z)) || 1; here.y += q.height * p.scale * 0.5; p.far = here.distanceTo(eye); p.reach = this.o.reach ?? Math.max(14, q.height * p.scale * 9)
-      if (p.kind === undefined || p.kind === null) { if (p.gives === undefined) p.gives = releaseOf(q.genome).length > 0 } p.want = p.gives !== false && p.row !== -2 && p.far < p.reach && p.holder.visible !== false
+      if (this.o.source) { const given = this.o.source(p); if (given !== p.given) { this.leave(p); p.kind = p.sim = null; p.row = -1; p.given = given } p.gives = !!given } // somebody else says what it gives off now
+      else if (p.kind === undefined || p.kind === null) { if (p.gives === undefined) p.gives = releaseOf(q.genome).length > 0 } p.want = p.gives !== false && p.row !== -2 && p.far < p.reach && p.holder.visible !== false
     }
     const near = this.plants.filter(p => p.want).sort((a, b) => a.far * (a.row >= 0 ? 0.85 : 1) / a.reach ** 0.4 - b.far * (b.row >= 0 ? 0.85 : 1) / b.reach ** 0.4).slice(0, this.live), chosen = new Set(near)
     for (const p of this.plants) p.chosen = chosen.has(p)
@@ -287,7 +295,7 @@ export class Effects extends THREE.Mesh {
       for (let left = Math.min(dt, 6); left > 1e-6; left -= 0.125) for (const ev of S.step(Math.min(left, 0.125), { ...env, ground: floor, season: env.season })) this.tell(ev, p, r, grown)
       p.kind.releases.forEach((x, i) => { T[r + 12 + i] = S.level(i, env) * Math.min(1, (0.35 + 0.65 * x.amount) * this.o.amount) * grown })
       const full = p.kind.releases.find(x => x.when === 'full'), held = full ? S.stock(full.kind) : 1
-      T[r + 32] = p.fade * smooth(p.reach, p.reach * 0.7, p.far); T[r + 33] = full ? held ** 3 * 0.9 : 0; T[r + 34] = q.own ?? 0
+      T[r + 32] = p.fade * smooth(p.reach, p.reach * 0.7, p.far); T[r + 33] = full ? held ** 3 * 0.9 : 0; T[r + 34] = q.own ?? 0; if (p.given) T[r + 36] = p.given.slot
       if (full && this.o.sag && p.index < 0 && p.holder === p.mesh) { p.base ??= p.mesh.scale.clone(); const k = (1 - smooth(0, 1, held)) * 0.16; p.mesh.scale.set(p.base.x * (1 + k * 0.3), p.base.y * (1 - k), p.base.z * (1 + k * 0.3)) }
       p.year = year
     }
@@ -312,3 +320,6 @@ export class Effects extends THREE.Mesh {
   dispose() { for (const p of this.plants) this.leave(p); this.plants = []; this.geometry.dispose(); this.material.dispose(); this.state.dispose(); this.removeFromParent() }
 }
 const holdsPlants = x => { let any = false; x.traverse(o => { any ||= !!o.userData.plant }); return any }
+
+// The switch `effects` on a plant, a field or a LOD: { effects: true } or createEffects()'s options.
+wire('effects', (plant, options) => { const fx = createEffects(plant, options === true ? {} : options); plant.add(fx); plant.userData.effects = fx })
