@@ -1,0 +1,45 @@
+# Docs
+
+[← README](../README.md)
+
+## Start here
+
+- [Getting started](GETTING-STARTED.md): install, first plants, detail, seasons
+- [Feature tour](FEATURES.md): what it can do, with pictures and links to try
+- [The Studio](STUDIO.md): every panel, key and link
+
+## Build with it
+
+- [Plants in games](GAMES.md): many plants, light plants, plants that react
+- [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
+- [API](API.md): every function and option
+- [Examples](../examples/): whole pages to copy from
+- [Spawn](SPAWN.md): the mod for Spawn games, not yet tried on Spawn itself
+
+## The plants
+
+- [Families](FAMILIES.md): the kinds of plant and rock
+- [Earth's plants, answered](EARTH.md): how families match plants on Earth
+- [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
+- [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet
+- [Pairing engines](PAIRING.md): hybrids and invented body plans
+- [Kin](KIN.md): Earth's trees, turned alien
+
+## How it is made
+
+- [How it works](HOW-IT-WORKS.md): from seed to moving plant
+- [How AstrobotanyJS is put together](CONTRACTS.md): parts, rules and the mesh brush
+- [Under water](UNDERWATER.md): the Studio's under-water look
+- [The trailer](TRAILER.md): how it is filmed
+
+## Add to it
+
+- [Add a family](ADD-A-FAMILY.md): a first plant of your own, step by step
+- [Contributing](../CONTRIBUTING.md): checks before a pull request, and reporting bugs
+- [Development](DEV.md): tests, the site build and the npm package
+
+## Also
+
+- [Guide for AI coding agents](../AGENTS.md)
+- [Changes](../CHANGELOG.md)
+- [Third-party code](../THIRD_PARTY.md) and [licence](../LICENSE)

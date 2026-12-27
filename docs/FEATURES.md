@@ -1,0 +1,183 @@
+# Feature tour
+
+[← README](../README.md) · [All docs](README.md)
+
+What AstrobotanyJS can do, one section each, with a link to try it and a link to the details.
+
+<!-- A new feature: add a section here (what it does in two to five short sentences, how to try it, where the details are)
+     and one row to the table in README.md that points at it. Practical advice for games goes in GAMES.md, options in API.md. -->
+
+<p align="center"><img src="media/hero-day.jpg" alt="The same kind of row by day: a two-tiered parasol tree, a coral tree with anemone crowns, a giant puffball, striped anemones, pitcher plants, netted stinkhorns, an orchid, a glowing shrub, a hedgehog bush and glass fingers"></a></p>
+
+## Why it exists
+
+Games, films and toys set on other worlds usually fill them with recoloured Earth plants, or with a handful of alien plants modelled one at a time. Neither feels like a real ecosystem.
+
+AstrobotanyJS has an alien answer to every group of Earth's plants, from palms and orchids to mosses and kelp, plus corals and fungi. Give it a planet and it grows that planet's plants with one coherent look. The [family list](FAMILIES.md) shows what there is.
+
+## The Studio
+
+<p align="center"><img src="media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
+
+**[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone.
+
+- **Grow:** pick a family from the field guide, then press **Space** for a new species. Every part has a picture, every dial can be typed, held with its pin or re-rolled by group, and Undo goes back a hundred steps. Watch a plant grow from a sprout, step through its seasons, stand a person beside it for scale, or look at it as clay, as light alone or as a silhouette.
+- **Field:** a world's plants as a forest, from walking among them to flying kilometres above, each plant in its own rhythm.
+- **Review:** shelves of live plants drawn at the same size and in the same light, so you can compare dozens at once: one of every family, 96 of one family, variations of the plant you are editing, crosses, hybrids, or a whole planet's flora.
+- **Worlds:** choose a planet and everything you grow comes from that world, under its own sky.
+- **Export:** download the plant for Blender, Godot, Unity, Unreal Engine or three.js. See [Export](EXPORT.md).
+
+It draws with WebGPU, or WebGL 2 where there is none. On a slower device it lowers sharpness, shadows and detail until it runs smoothly, and the badge under the plant's name says which detail you are looking at. It loads about 0.7 MB for its first plant, then fetches each family's code the first time you grow it.
+
+Every key and panel: [The Studio](STUDIO.md).
+
+## Life
+
+<p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
+
+Trunks breathe, crowns beat like jellyfish, arms trail in the current, and light runs up the stems and out through the roots. The graphics card does all of it, so there is nothing to update each frame.
+
+Each plant carries a temperament as part of its genome:
+
+| | |
+| --- | --- |
+| **Breathing, heartbeat, throb** | Stems swell as a wave climbs them, heads squeeze like a jellyfish, whole bodies knock twice and rest |
+| **Restless, rim wave** | Arms search by themselves; a wave runs round every rim like a crowd in a stadium |
+| **Touch** | A touched plant flinches: tips shrink, curl up, close or bristle, the trunk ducks away, or the whole plant sinks into the ground, and its light flares or goes dark. Bold ones lean in instead. Each snaps fast or wilts slowly and recovers in its own time; some pass the flinch along as a wave, feel your footsteps, or learn that you are harmless |
+| **Light** | Pulses run outwards along every stem, root and arm, as soft waves or darting sparks, in either direction; rims light in turn; lamps wink; veins glow under the skin |
+| **Float, wander, tumble, spin** | Plants without roots drift, bob and tilt, roll across the ground, or turn like rotors, with their arms trailing |
+| **Age and season** | A plant grows from a sprout in front of you, and opens, blooms, spores and closes through four seasons |
+| **Water or air** | In water everything surges together and arms follow late; in air the push is one-sided and quicker |
+
+Ground plants also remember where something walked: footsteps light up and fade behind you.
+
+Ground plants also remember where something walked: footsteps light up and fade behind you.
+
+<p align="center"><img src="media/live-glass.jpg" width="49%" alt="A glass-stemmed tree at night with light climbing its vessels and racing out through a web of roots"> <img src="media/live-adrift.jpg" width="49%" alt="Live views: a floating island at dusk, a sky jelly under water, a creature of arms in every direction and a lung tree standing on stilts with its roots shown below ground"></p>
+
+Wind, glow, touch, age and season are set for all plants at once through `world`: see [The shared world](API.md#the-shared-world).
+
+## Worlds
+
+<p align="center"><img src="media/worlds.jpg" alt="Six planets, six random species each: a second Earth under a blue sky, a red dwarf jungle under a red sky, a blue star meadow, a copper desert, a frosted ice moon and a lava world with embers at the feet of every plant"></p>
+
+A planet is a few numbers: its type (earth, jungle, ocean, desert, ice, lava, rock, gas, cloud), temperature, gravity, the temperature of its star, the elements of its ground and its air. From those the planet decides:
+
+- **Colour.** Plants show the colours their star does not feed them, from near black and plum under a red dwarf to silver and violet under a blue star. The ground adds pigments: copper greens, cobalt blues, chromium emeralds, manganese roses, iron rusts, sulphur yellows, carbon blacks. Six palettes per world keep everything on it related.
+- **Who lives there.** Gas giants hold only floaters, oceans are mostly reef, deserts favour succulents and tumblers, lava worlds favour fungi and stranger things.
+- **Shape and pace.** Low gravity grows tall and spindly, high gravity squat and drooping; cold worlds move slowly; dim worlds glow more.
+- **Weather.** Frost on every upward face on ice worlds, dust on deserts, soot and embers on lava worlds, salt crusts, wet or mineral shine.
+
+Planets can come from a game or a simulation. The format matches the planets of [Asteria](https://github.com/AdamJSturrock/asteria), which builds worlds from the periodic table.
+
+[See the Ice moon in the Studio](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon). In code: [Planets](API.md#planets).
+
+## Hybrids
+
+Cross two species, or splice two families into one body: the skeleton of one, the heads of the other. A grammar can also invent whole body plans from a seed. Any plant can be made partly of lava, frost, crystal, sheen, bubbles or wet.
+
+Try it in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/). Details: [Pairing engines](PAIRING.md) and [Matter](MATTER.md).
+
+## Fields
+
+<p align="center"><img src="media/field.jpg" alt="A forest of one world's alien plants seen from 300 metres up, stands and clearings rolling away to a hazy horizon"></p>
+
+A world's plants can cover the ground to the horizon. In a field a plant is just a number, and the graphics card works out the rest from it, so millions of plants cost no memory. Neighbours never breathe or pulse in step.
+
+[Walk through one or fly over it](https://adamjsturrock.github.io/AstrobotanyJS/#field). Details: [Plants in games](GAMES.md#fields).
+
+## Triangle limit
+
+Say how many triangles a plant may have: `grow(genome, { triangles: 20000 })` cuts a 270,000-triangle tree to 20,000 and keeps its shape, colour, glow and movement. The Studio's Export 3D panel takes the same limit.
+
+Details: [Plants in games](GAMES.md#set-a-triangle-limit).
+
+## Card plants
+
+`createCards(genome)` turns a plant of 10,000 to 100,000 triangles into about 600: solid stems and textured cards that sway in the wind and glow at night. They suit phones and the middle distance.
+
+[Walk a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/cards/). Details: [Plants in games](GAMES.md#card-plants).
+
+## Impostors
+
+A far plant can become one flat picture of two triangles. It is lit by your lights, casts a shadow and still glows at night.
+
+[See a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/impostors/). Details: [Plants in games](GAMES.md#impostors).
+
+## Groves
+
+`createGrove` draws many full-detail copies of a few plants, for woods seen from inside. On WebGPU it can use three.js's own meshlets, which draw only the pieces you can see.
+
+[Compare both ways on your device](https://adamjsturrock.github.io/AstrobotanyJS/grove/). Details: [Grove](API.md#grove).
+
+## Vines
+
+`climbOn` plants a vine where you click. It creeps up walls, rocks, pillars and trunks, turns corners, crosses small gaps, hangs where the wall ends, and grows with `setAge`. Eight kinds are made to climb, and any other plant can.
+
+```js
+const vine = climbOn(wall, { genome: { family: 'wallvine', seed: 7 }, hit })   // hit: what a Raycaster returned
+```
+
+[Try it](https://adamjsturrock.github.io/AstrobotanyJS/climb/): tap the ruin. Without three.js, in node or a worker, use `climb()`. Details: [Climbing](API.md#climbing).
+
+## Play
+
+Species snap, hide, follow, lure, spit, light your path or raise an alarm, depending on their own anatomy. Pick a head, fruit or pod and it comes off as its own mesh, with a name and a rarity, then grows back.
+
+[Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up. Details: [Plants in games](GAMES.md#plants-that-play).
+
+## Effects
+
+Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, in one draw call. Most plants release nothing, so it matters when one does.
+
+[See one of each](https://adamjsturrock.github.io/AstrobotanyJS/fx/), or turn on Effects under View in the Studio. Details: [Plants in games](GAMES.md#effects).
+
+## Colliders
+
+`forestColliders` tells a game which trunks and limbs a player touches among thousands of plants. The Studio's **Colliders** button shows the shapes on one plant.
+
+Details: [Plants in games](GAMES.md#colliders).
+
+## Plants from words
+
+`describe('a sad glowing willow that hates light')` finds a plant that fits, and tells you why. It works offline, with no AI service.
+
+Try it in the [seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) or the Studio. Details: [Plants from words](API.md#plants-from-words).
+
+## Breeding
+
+Cross any two plants. Their hidden traits, mutations and rarity show in the seedlings, with a family tree. Saves are small enough to send, and a server can check them.
+
+[Try the seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/). Details: [Breeding](API.md#breeding).
+
+## Voices
+
+Every species has a voice of its own, and all plants of one planet share a scale. Nothing makes a sound until you ask.
+
+Hear them in the [seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/). Details: [Voices](API.md#voices).
+
+## Seeds
+
+Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
+
+[Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/). Details: [Seeds](API.md#seeds).
+
+## Sawing
+
+Saw through any plant, at any height and angle. Every species has its own wood inside: glowing rings, honeycomb, mazes, geodes, wells of light. Lay the top beside the stump, snap it, or let it regrow.
+
+```js
+grow(genome, { saw: { share: 0.3, keep: 'both' } })
+```
+
+You can also keep leaves, flowers and fruit only between two heights. Try **Saw** in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/). Details: [Sawing](API.md#sawing).
+
+## Export
+
+Every family can be downloaded for other tools, with bones or baked movement. Details: [Export](EXPORT.md).
+
+## Spawn mod
+
+`npm run build:spawn` makes a mod for [Spawn](https://www.spawn.co): search every family, click the ground to plant it, and change its form, colours, seed, height and turn. Plants sway and glow, and trunks stop players.
+
+**It has not been tried on Spawn itself yet.** The steps, and what is not known: [Spawn](SPAWN.md). The menu is adapted from TreeGen by SamG-Coder (MIT).
