@@ -77,7 +77,7 @@ function drawSaw(api, fold, slider) {
   const leaves = (part, draft) => { const n = { from: 0, to: 1, share: true, ...api.work().leaves, ...part }; api.setWork({ leaves: n.from > 0 || n.to < 1 ? n : null }, draft) }
   const mode = (label, keep, title) => button(label, () => keep ? saw({ keep }) : api.setWork({ saw: null }), { 'aria-pressed': String(keep ? s?.keep === keep : !s), title })
   return fold('Saw', null,
-    el('div', { className: 'row', role: 'group', 'aria-label': 'Saw' }, mode('Whole', null, 'Put the plant back together'), mode('Stump', 'stump', 'Saw it through and look at the wood'), mode('Stump and top', 'both', 'Lay the felled top beside its stump'), mode('Top', 'top', 'Only what came off')),
+    el('div', { className: 'chips', role: 'group', 'aria-label': 'Saw' }, mode('Whole', null, 'Put the plant back together'), mode('Stump', 'stump', 'Saw it through and look at the wood'), mode('Stump and top', 'both', 'Lay the felled top beside its stump'), mode('Top', 'top', 'Only what came off')),
     ...(s ? [
       slider('Cut height', 0.03, 0.95, s.share, 0.01, (v, draft) => saw({ share: v }, draft), { reset: 0.35 }),
       slider('Cut angle', -50, 50, Math.round(s.angle / deg), 1, (v, draft) => saw({ angle: +(v * deg).toFixed(3) }, draft), { reset: 14 }),
