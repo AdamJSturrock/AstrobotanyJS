@@ -12,7 +12,7 @@ node tools/spawn-look.mjs --families netwood,skybell --look night --out out/spaw
 node --test test/spawn.test.mjs     # about two minutes
 ```
 
-The build needs Chrome for the picture sheets, 144 families to a sheet, as many sheets as it takes (six for 1,059). Without it the cards show each plant's colours. It takes a minute or so.
+The build needs Chrome for the picture sheets, 144 families to a sheet, as many sheets as it takes (six for 1,163). Without it the cards show each plant's colours. It takes a minute or so.
 
 **Nobody has run this mod on Spawn yet.** See [What is not known](#what-is-not-known).
 

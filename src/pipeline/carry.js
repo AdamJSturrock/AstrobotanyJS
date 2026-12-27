@@ -7,7 +7,9 @@
 //   mesh(meshData, options)          the plant changed before it is written
 //
 // Hooks run only for features that are switched on. docs/EXPORTS.md is made from what they do, and test/exports-matrix.test.mjs checks it.
+import { standing } from '../dim/warp.js'
 import { asked, carriedBy, dress, FEATURES, FORMATS } from '../features.js'
+import { afflictMesh } from '../afflict/bake.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, SHAPE, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
@@ -45,6 +47,7 @@ export function placer(d, rig = null) {
 
 /** Lays every switched-on feature's `mesh` hook, and what is switched off, over the plant. */
 export function shaped(d, features) {
+  d = standing(d, asked(features, 'fourth') === false ? false : features?.fourth) // a plant turned or sliced in 4D leaves as it looks
   if (!features) return d; let o = dress(d, features); for (const [id, h] of HOOKS) if (h.mesh && asked(features, id) && has(id, o)) o = h.mesh(o, optionsOf(features[id])) ?? o; return o
 }
 /** Formats that have no place of their own for the capsules: the others keep them in extras or in colliders.json. */
@@ -94,6 +97,9 @@ hook('harvest', {
 hook('impostor', { files: (d, o) => pictureFiles(d, o) })
 
 hook('saw', { data: (d, place) => ({ height: num(d.saw.height), keep: d.saw.keep, cuts: d.saw.cuts.map(c => ({ side: c.side, ...place(c.centre), normal: vec(c.normal), radius: num(c.radius) })), bodies: (d.saw.bodies ?? []).map(b => ({ falls: vec(b.fall), centre: vec(b.centre), matrix: vec(b.matrix) })) }) })
+
+// features: { afflict: true | { kind, strain, amount, from } }. A plant that is burnt, frozen or ill already goes as it is.
+hook('afflict', { mesh: (d, o) => d.afflicted ? d : afflictMesh(d, o), data: d => { const { kind, strain, how, why, share } = d.afflicted ?? {}; return kind && { kind, ...(strain && { strain }), how, why, share: Object.fromEntries(Object.entries(share).map(([k, v]) => [k, num(v)])) } } })
 
 /** Sound as a 16-bit WAV file, one channel. */
 function wav(S, rate) {

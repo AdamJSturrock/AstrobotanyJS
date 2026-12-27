@@ -4,6 +4,7 @@ const KIND = ['lucens', 'abyssi', 'pendula', 'errans', 'vitrea', 'noctis', 'cine
 const FIRST = ['Moon', 'Glass', 'Tide', 'Ghost', 'Ember', 'Star', 'Salt', 'Velvet', 'Dusk', 'Hollow', 'Widow', 'Siren', 'Frost', 'Lantern', 'Silk', 'Witch', 'Comet', 'Dream', 'Thunder', 'Honey', 'Shadow', 'Mirror', 'Storm', 'Saint', 'Fever', 'Whisper', 'Iron', 'Milk', 'Bone', 'Candle', 'Opal', 'Raven']
 const LAST = { canopy: ['wood', 'crown', 'bough', 'spire', 'mast'], thicket: ['bush', 'thorn', 'bramble', 'tangle', 'knot'], meadow: ['grass', 'reed', 'moss', 'fern', 'sedge'], bloom: ['bloom', 'lily', 'cup', 'star', 'bell'], dryland: ['rib', 'rosette', 'urn', 'stone', 'spine'], reef: ['coral', 'fan', 'polyp', 'anemone', 'kelp'], mire: ['snare', 'pitcher', 'jaw', 'dew', 'lash'], sky: ['drifter', 'vine', 'float', 'kite', 'veil'], between: ['thing', 'hide', 'limb', 'husk', 'stir'], adrift: ['drifter', 'wanderer', 'float', 'stray', 'nomad'], larder: ['fruit', 'pome', 'drupe', 'pod', 'berry'], rot: ['cap', 'veil', 'lantern', 'shelf', 'spore'],
   stone: ['stone', 'rock', 'spar', 'ore', 'gem'],
+  shell: ['shell', 'whorl', 'conch', 'horn', 'spire'],
 }
 import { FAMILIES } from './families/registry.js'
 /** { latin, common } from the genome's seed. */

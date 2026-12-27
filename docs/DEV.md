@@ -40,6 +40,15 @@ node tools/sheet.mjs --family netwood --seeds 1-8 --out out/netwood.png      # e
 node tools/sheet.mjs --family skybell --seed 3 --look night --times 0,1,2,3 --out out/move.png
 ```
 
+`tools/review.mjs` scores families: four seeds, three moments of idle motion and one touch each, numbers, contact sheets, and a list of the weakest. The scores so far, all by eye, are in [docs/REVIEW.json](REVIEW.json):
+
+```sh
+node tools/review.mjs --families netwood,skybell --work out/review --sheets out/review      # measure and draw
+node tools/review.mjs --report 1 --work out/review --notes out/notes.txt --out out/review    # merge your scores in
+```
+
+`tools/sprout-strips.mjs` draws film strips from seed to grown plant the same way, one row a family. `tools/sprout-page.py` plays the seed page in Chrome and photographs or films it.
+
 ## The docs
 
 The README is the overview. Depth goes in `docs/`, and [docs/README.md](README.md) lists every file there. A new feature needs a row in the README's table and a section in [FEATURES.md](FEATURES.md). `node --test test/docs.test.mjs` checks that every link and heading exists, that links to the live site match a page the site build makes, and that no doc is missing from the list.

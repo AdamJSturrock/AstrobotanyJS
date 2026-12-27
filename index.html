@@ -1,38 +1,38 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AstrobotanyJS</title>
 <meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
-<meta name="theme-color" content="#4a443c">
+<meta name="theme-color" content="#171412">
 <link rel="stylesheet" href="studio/studio.css">
 <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.webgpu.js", "three/webgpu": "./node_modules/three/build/three.webgpu.js", "three/tsl": "./node_modules/three/build/three.tsl.js", "three/addons/": "./node_modules/three/examples/jsm/", "three-cinematic-dof": "./node_modules/three-cinematic-dof/LensBlurNode.js", "three-cinematic-dof/quality": "./node_modules/three-cinematic-dof/quality.js" } }</script>
 </head>
 <body data-mode="grow">
+<img id="first" alt="" hidden>
 <canvas id="view" role="img" aria-label="The plant. Drag to turn it; pinch or scroll to come closer."></canvas>
-<div id="wall" aria-label="Plants to review"></div>
-<nav id="guide" aria-label="Field guide"></nav>
-<div id="north">
+<div id="wall" aria-label="Plants side by side"></div>
+<header id="north">
 <div id="toprow">
-<header id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p><button type="button" id="detail" data-state="grow" title="How finely the plant is built. Press to change it."><i></i><span>Growing</span><small></small></button></header>
-<button type="button" id="open-tools" aria-controls="tools" aria-expanded="false">View</button>
+<div id="label"><p class="latin" id="latin">Growing</p><p class="common" id="common"></p><p class="about" id="about"></p><button type="button" id="detail" data-state="grow" title="How finely the plant is built. Press to change it."><i></i><span>Growing</span><small></small></button></div>
+<div id="corner" role="group" aria-label="This plant"></div>
 </div>
-<div id="tools" role="toolbar" aria-label="View"></div>
-</div>
-<div id="south">
-<section id="shelf" aria-label="Kept plants"></section>
+</header>
+<nav id="guide" aria-label="Find"></nav>
+<main id="south">
 <section id="bar" aria-label="Grow"></section>
-<section id="reviewbar" aria-label="Review"></section>
-<section id="fieldbar" aria-label="Field"></section>
-<div id="dockslot"></div>
-<div id="drawers" role="group" aria-label="Panels"><button type="button" id="open-guide" aria-controls="guide" aria-expanded="false">Families</button><button type="button" id="open-edit" aria-controls="edit" aria-expanded="false">Dials</button><button type="button" id="open-dock" aria-controls="dock" aria-expanded="false">Actions</button></div>
-</div>
-<div id="side">
-<aside id="edit" aria-label="Edit the plant"><div class="sheethead"><h2>Dials</h2><button type="button" class="close" data-close="edit">Close</button></div><div id="dials"></div></aside>
-<aside id="dock" aria-label="Plant actions"></aside>
-</div>
+<section id="reviewbar" aria-label="Side by side"></section>
+<section id="fieldbar" aria-label="Forest"></section>
+</main>
+<aside id="edit" aria-label="Settings"></aside>
+<nav id="tabs" aria-label="Panels"></nav>
 <dialog id="export-dialog" closedby="any" aria-labelledby="export-title"></dialog>
+<section id="sorry" role="alert" hidden></section>
 <p id="note" role="status"></p>
+<script>
+// Something to look at while the page loads: the picture of the plant the address asks for, or of the first one.
+{ let f = 'skerry'; const h = new URLSearchParams(location.hash.slice(1)); try { f = h.get('g') ? JSON.parse(decodeURIComponent(escape(atob(h.get('g').replace(/-/g, '+').replace(/_/g, '/'))))).family : h.get('family') || f } catch {} const p = document.getElementById('first'); if (/^\w+$/.test(f) && !h.has('review') && !h.has('field')) { p.onload = () => { p.hidden = false }; p.src = `studio/thumbs/family-${f}.webp` } }
+</script>
 <script type="module" src="studio/main.js"></script>
 </body>
 </html>

@@ -8,9 +8,17 @@ The first release.
 
 ### What it has
 
-- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) and specimens of alien elements (25).
+- **Whole worlds**: one number makes a planet you can walk, with terrain, water, sky, weather and an ecosystem. Try `/world/`.
+- **A new Studio**: on a phone, five tabs within reach of a thumb and the plant always in sight. One search finds plants, planets, skies and every dial.
+- **Holograms**: 24 looks for anything the library draws. Try `/holo/`.
+- **Four dimensions**: turn or slice any plant through the fourth dimension, and 28 families born with four, five, six or eight. Try `/dimensions/`.
+- **Large fields in WebGL 2**: more than about 1,000 copies of a plant (256 on some phones) no longer ask for more vertex attributes than WebGL 2 allows.
+- **Seeds become their plants**: the first shoot is already the real plant, folded small, and it uncoils, opens and colours in one growth. Nothing is swapped at the end.
+- **Deep time and bone**: 28 alien answers to Earth's lost plants, and 23 plants of living bone, horn and gristle.
+- **Shells**: 25 sea shells with lit mouths and patterns that grow along the lip.
+- **More than 1,000 families.** New today on top of the rest: goo and jelly (24), alchemy (22), alien vegetables (16) specimens of alien elements (25), deep time (28), bone (23) and shells (25).
 - **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
-- **Alien elements**: a periodic table of 96, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
+- **Alien elements**: a periodic table of 128 with 32 exotic matters, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
 - **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
 - **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
 - **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
@@ -48,7 +56,7 @@ The first release.
 - **A limit on triangles** (`grow(genome, { triangles })`, `lighten`, and in the exporters and the Studio's Export 3D panel): a heavy tree at a tenth of its weight, still the same tree.
 - **Plants that play** (`createPlay`, `traitsOf`, `harvestOf`, `playLayer`): they react to players, and can be picked, chopped and regrown. With a small game, the Night garden (`/play/`).
 - **Plants from words** (`describe`, and a box in the Studio), **breeding** (`createLineage`, `rarityOf`) and **voices** (`voiceOf`, `createChorus`), with a page (`/breed/`).
-- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`).
+- **Seeds** (`seedOf`, `growSeed`, `seedCode`, `createGermination`) for every family, with a page (`/seeds/`). The first shoot out of the shell is already the real plant: it uncoils, opens and colours in one growth, with no cut and no fade. `germinate(seed, t)` gives any moment of it as a mesh.
 - **Sawn plants** with alien wood inside (`grow(genome, { saw })`, `sawPlant`), splintered branches on dead ones, leaves by height, and colliders for forests (`forestColliders`).
 - **Card plants** (`createCards`, `cardPlant`, a `cards` level in `createLOD`, `cards` in GLB and LOD bundles): about 600 triangles, with a page (`/cards/`).
 - **Effects** (`createEffects`, `createReleases`): spores, pollen, seeds, embers, bubbles, arcs and more, each from the part of the plant that makes it, with a page (`/fx/`) and a switch in the Studio.

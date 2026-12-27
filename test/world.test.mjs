@@ -1,0 +1,89 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { inflateSync } from 'node:zlib'
+import '../src/index.js'
+import { chunkMesh, CHUNK, createWorldPlan, exportWorldGLB, heightPNG, heightRAW, heightsOf, placements, ROW, splatOf, turnOf, waterMesh } from '../src/world/index.js'
+
+const SEEDS = [7, 11, 6], plans = new Map(), planOf = seed => plans.get(seed) ?? plans.set(seed, createWorldPlan({ seed, size: 512 })).get(seed)
+const same = (a, b) => { assert.equal(a.length, b.length); for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return i; return -1 }
+const squares = p => { const x = Math.floor(p.spawn.x / CHUNK), z = Math.floor(p.spawn.z / CHUNK); return [[x, z, 0], [x + 1, z, 0], [x - 1, z - 1, 0], [x >> 1, z >> 1, 1], [x >> 2, z >> 2, 2], [-1, 0, 4]] }
+
+test('one seed, one world: the same numbers every time', () => {
+  for (const seed of SEEDS) {
+    const a = planOf(seed), b = createWorldPlan({ seed, size: 512 }); assert.deepEqual(a.planet, b.planet); assert.deepEqual(a.spawn, b.spawn); assert.deepEqual(a.species.map(s => s.genome), b.species.map(s => s.genome)); assert.deepEqual(a.landmarks.map(m => [m.kind, m.x, m.z]), b.landmarks.map(m => [m.kind, m.x, m.z]))
+    for (let i = 0; i < 200; i++) { const x = Math.sin(i * 7.1) * 300, z = Math.cos(i * 3.3) * 300; assert.equal(a.height(x, z), b.height(x, z)); assert.equal(a.water(x, z), b.water(x, z)); assert.equal(a.moisture(x, z), b.moisture(x, z)) }
+  }
+  assert.notDeepEqual(planOf(7).planet, planOf(11).planet)
+})
+
+test('chunks do not depend on the order they are asked in', () => {
+  for (const seed of SEEDS) {
+    const list = squares(planOf(seed)), a = createWorldPlan({ seed, size: 512 }), b = createWorldPlan({ seed, size: 512 }), A = list.map(c => a.chunk(...c)), B = [...list].reverse().map(c => b.chunk(...c)).reverse()
+    A.forEach((c, i) => { for (const k of ['heights', 'normals', 'ground', 'extra', 'instances']) assert.equal(same(c[k], B[i][k]), -1, `seed ${seed} chunk ${list[i]} ${k}`); assert.equal(!!c.water, !!B[i].water); if (c.water) assert.equal(same(c.water.depth, B[i].water.depth), -1) })
+  }
+})
+
+test('a wide chunk holds the plants of the four it covers, each exactly once', () => {
+  for (const seed of SEEDS) {
+    const p = planOf(seed), x = Math.floor(p.spawn.x / CHUNK / 2), z = Math.floor(p.spawn.z / CHUNK / 2), key = W => { const out = []; for (let o = 0; o < W.length; o += ROW) out.push([...W.subarray(o, o + ROW)].join()); return out }
+    const big = key(p.chunk(x, z, 1).instances).sort(), small = [[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([a, b]) => key(p.chunk(x * 2 + a, z * 2 + b, 0).instances)).sort(); assert.ok(big.length > 5, 'something grows at the arrival'); assert.deepEqual(big, small); assert.equal(new Set(big).size, big.length)
+  }
+})
+
+test('no cracks: a fine chunk meets its coarse neighbour on one line', () => {
+  for (const seed of SEEDS) {
+    const p = planOf(seed), n = 33
+    // Same level: shared edges are the same points.
+    const a = chunkMesh(p.chunk(0, 0, 0, { plants: false })), b = chunkMesh(p.chunk(1, 0, 0, { plants: false })), c = chunkMesh(p.chunk(0, 1, 0, { plants: false }))
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { assert.equal(a.position[(i * n + 32) * 3 + k], b.position[i * n * 3 + k]); assert.equal(a.position[(32 * n + i) * 3 + k], c.position[i * 3 + k]) }
+    // One, two and three levels apart, on all four sides of a coarse chunk at (0, 0).
+    for (const d of [1, 2, 3]) {
+      const L = chunkMesh(p.chunk(0, 0, d, { plants: false })), w = 2 ** d, line = (at, t) => { const f = t * 32, i = Math.min(31, Math.floor(f)), u = f - i; return L.position[at(i) * 3 + 1] * (1 - u) + L.position[at(i + 1) * 3 + 1] * u }
+      for (let q = 0; q < w; q++) for (const [cx, cz, side, mine, theirs] of [[-1, q, 'east', i => i * n + 32, i => i * n], [w, q, 'west', i => i * n, i => i * n + 32], [q, -1, 'south', i => 32 * n + i, i => i], [q, w, 'north', i => i, i => 32 * n + i]]) {
+        const f = chunkMesh(p.chunk(cx, cz, 0, { plants: false }), { [side]: d }); let worst = 0; for (let i = 0; i < n; i++) worst = Math.max(worst, Math.abs(f.position[mine(i) * 3 + 1] - line(theirs, (q + i / 32) / w))); assert.ok(worst < 2e-5 * 300, `seed ${seed}, ${d} levels apart, ${side}: ${worst} m`)
+      }
+    }
+  }
+})
+
+test('plants stand on the ground, not in the water and not on the trail', () => {
+  for (const seed of SEEDS) {
+    const p = planOf(seed), W = p.instances(p.spawn.x - 90, p.spawn.z - 90, p.spawn.x + 90, p.spawn.z + 90); let n = 0, wet = 0; const far = new Set(p.elders.filter(e => e.isle).map(e => e.x))
+    for (let o = 0; o < W.length; o += ROW) { const s = p.species[W[o + 7]], x = W[o], y = W[o + 1], z = W[o + 2], h = p.height(x, z), foot = s.foot * W[o + 4] / s.scale; if (p.elders.some(e => e.isle && Math.abs(e.x - x) < 1e-3)) continue; n++
+      assert.ok(y <= h + 1e-3, `${s.family} floats ${(y - h).toFixed(3)} m`); assert.ok(y > h - foot * 2.2 - 0.2, `${s.family} is buried ${(h - y).toFixed(2)} m, foot ${foot}`)
+      if (s.role !== 'shore' && s.layer !== 3) { const l = p.water(x, z); if (l !== null && l > h + 0.06) wet++; assert.ok(p.trail(x, z) < 0.6, `${s.family} on the trail`) } }
+    assert.ok(n > 30, `seed ${seed}: ${n} plants round the arrival`); assert.equal(wet, 0)
+  }
+})
+
+test('trees keep apart, and the clearing you arrive in is open', () => {
+  const p = planOf(7), W = p.instances(-200, -200, 200, 200, [0]); assert.ok(W.length / ROW > 40)
+  for (let a = 0; a < W.length; a += ROW) for (let b = a + ROW; b < W.length; b += ROW) assert.ok(Math.hypot(W[a] - W[b], W[a + 2] - W[b + 2]) > 1.2, 'two trees in one place')
+  const { x, z, yaw } = p.spawn, near = p.instances(x + Math.cos(yaw) * 7 - 5, z + Math.sin(yaw) * 7 - 5, x + Math.cos(yaw) * 7 + 5, z + Math.sin(yaw) * 7 + 5, [0]); assert.equal(near.length, 0)
+})
+
+test('water lies over the ground it covers and runs downhill', () => {
+  for (const seed of [7, 11]) { const p = planOf(seed); for (const r of p.rivers) for (let i = 1; i < r.length; i++) assert.ok(r[i].level <= r[i - 1].level + 1e-3, 'a river climbs'); for (const l of p.lakes) assert.ok(Number.isFinite(l.level)) }
+  let any = 0; for (const seed of [7, 11, 6]) { const p = planOf(seed); for (let i = -4; i < 4; i++) { const w = waterMesh(p.chunk(i, i, 1, { plants: false })); if (w) { any++; assert.ok(w.position.every(Number.isFinite)); assert.ok(Math.max(...w.data.filter((_, k) => k % 3 === 0)) > 0) } } } assert.ok(any > 0)
+})
+
+test('heights survive the PNG and RAW files, splat maps have what the plan says', async () => {
+  const p = planOf(7), h = heightsOf(p, { size: 65, metres: 128 }), raw = heightRAW(h), png = await heightPNG(h), v = new DataView(raw.buffer), k = (h.max - h.min) / 65535; assert.equal(raw.length, 65 * 65 * 2)
+  h.heights.forEach((y, i) => assert.ok(Math.abs(h.min + v.getUint16(i * 2, true) * k - y) <= k))
+  const d = new DataView(png.buffer); assert.equal(d.getUint32(16), 65); assert.equal(png[24], 16); assert.equal(png[25], 0); const len = d.getUint32(33), px = inflateSync(png.subarray(41, 41 + len)); assert.equal(px.length, (65 * 2 + 1) * 65)
+  for (let j = 0; j < 65; j++) { let a = 0, b = 0; for (let i = 0; i < 65; i++) { const o = j * 131 + 1 + i * 2; a = a + px[o] & 255; b = b + px[o + 1] & 255; assert.equal(a << 8 | b, v.getUint16((j * 65 + i) * 2, true)) } }
+  const s = splatOf(p, { size: 16, metres: 64 }); assert.equal(s.splat.length, 1024); const g = p.ground(-32 + 2, -32 + 2, undefined, undefined, false); assert.equal(s.splat[0], Math.round(g[0] * 255))
+})
+
+test('a square of world as GLB reads back: land, plants and where they stand', () => {
+  const p = planOf(7)
+  for (const instancing of ['nodes', 'gpu']) {
+    const b = exportWorldGLB(p, { metres: 32, step: 1, triangles: 200, detail: 0.08, layers: [0, 1, 3], instancing }), v = new DataView(b.buffer, b.byteOffset), n = v.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))); assert.equal(v.getUint32(0, true), 0x46546C67); assert.equal(v.getUint32(8, true), b.length); assert.equal(v.getUint32(20 + n, true) + 28 + n, b.length)
+    for (const a of j.accessors) { const w = j.bufferViews[a.bufferView], size = { 5126: 4, 5125: 4, 5123: 2 }[a.componentType] * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; assert.ok(a.count * size <= w.byteLength); assert.equal(w.byteOffset % 4, 0) }
+    const c = j.nodes[0].extras.counts, L = j.nodes.find(q => q.name.startsWith('Land')), acc = j.accessors[j.meshes[L.mesh].primitives[0].attributes.POSITION], at = 28 + n + j.bufferViews[acc.bufferView].byteOffset, x = v.getFloat32(at, true), y = v.getFloat32(at + 4, true), z = v.getFloat32(at + 8, true); assert.ok(Math.abs(p.height(x, z) - y) < 1e-3)
+    const plants = instancing === 'nodes' ? j.nodes.filter(q => q.translation) : j.nodes.filter(q => q.extensions); assert.ok(plants.length); if (instancing === 'nodes') { assert.equal(plants.length, c.plants); for (const q of plants) assert.ok(q.translation[1] <= p.height(q.translation[0], q.translation[2]) + 60 && Math.abs(Math.hypot(...q.rotation) - 1) < 1e-5) } else assert.equal(plants.reduce((s, q) => s + j.accessors[q.extensions.EXT_mesh_gpu_instancing.attributes.TRANSLATION].count, 0), c.plants)
+  }
+  const J = placements(p, { metres: 64 }); assert.equal(J.columns.length, 7); assert.ok(J.species.some(s => s.at.length)); assert.ok(JSON.stringify(J).length > 100); const q = turnOf(1, 0, 0); assert.ok(Math.abs(q[1] - Math.sin(0.5)) < 1e-9)
+})
+
+test('names and sizes that make no sense are refused in plain words', () => { assert.throws(() => createWorldPlan({ planet: 'Nowhere' }), /Unknown planet/); assert.throws(() => createWorldPlan({ size: 10 }), /256 to 8192/) })

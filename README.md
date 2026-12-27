@@ -20,6 +20,8 @@ These run in your browser, on a computer or a phone:
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/play/"><img src="docs/media/tile-garden.jpg" width="49%" alt="Night garden: a small lit figure among glowing plants that react to it"></a>
 <a href="docs/FEATURES.md#rocks-and-minerals"><img src="docs/media/tile-rocks.jpg" width="49%" alt="Alien stones: a geode bowl, an agate cave, agate slices and more"></a>
 <a href="docs/LARDER.md"><img src="docs/media/tile-fruit.jpg" width="49%" alt="Alien fruit cut open: honeycomb, a twisted gourd with a helix inside, a scaled egg"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/world/"><img src="docs/media/tile-world.jpg" width="49%" alt="An alien world: mushroom-shaped rocks and pink trees round a lake under a golden sky"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/holo/"><img src="docs/media/tile-holo.jpg" width="49%" alt="Holograms of a flower, a cut fruit and a shower of embers"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
 </p>
 
@@ -47,15 +49,19 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | --- | --- | --- |
 | **Families:** more than 1,000 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
 | **Earth twins:** name a plant on Earth and meet its alien twin | [Twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/) | [Earth twins](docs/FEATURES.md#earth-twins) |
+| **Deep time, bone and shells:** alien answers to Earth's lost plants, plants of living bone, and 25 sea shells | [Amber tree](https://adamjsturrock.github.io/AstrobotanyJS/#family=dtamberwood&seed=6) | [Deep time](docs/FEATURES.md#deep-time-bone-and-shells) |
 | **Rocks and minerals:** geodes, bismuth stairs, canyon spires, storms sealed in crystal | [Stormstone](https://adamjsturrock.github.io/AstrobotanyJS/#family=stormstone&seed=101) | [Rocks](docs/FEATURES.md#rocks-and-minerals) |
 | **Magic plants:** a doorway tree you can walk through, and 24 more with one rule each | [Magic](https://adamjsturrock.github.io/AstrobotanyJS/magic/) | [Magic](docs/FEATURES.md#magic-plants) |
-| **Alien elements:** a periodic table of invented matter you can mix and put into a plant | [Elements](https://adamjsturrock.github.io/AstrobotanyJS/elements/) | [Elements](docs/FEATURES.md#alien-elements) |
+| **Alien elements:** 128 invented elements and 32 exotic matters to mix and put into a plant | [Elements](https://adamjsturrock.github.io/AstrobotanyJS/elements/) | [Elements](docs/FEATURES.md#alien-elements) |
 | **300 leaves:** any leafy plant can wear any of them, and drop them | [Leaves](https://adamjsturrock.github.io/AstrobotanyJS/leaves/) | [Leaves](docs/FEATURES.md#leaves-and-litter) |
 | **Life:** plants breathe, sway, glow, flinch, grow up and change with the seasons | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Life](docs/FEATURES.md#life) |
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
+| **Whole worlds:** one number makes a planet you can walk, with its sky, water, weather and forests | [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/) | [Worlds](docs/WORLDS.md) |
 | **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
+| **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 28 born with up to eight | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
 | **Living ground:** 24 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
+| **Holograms:** any plant, stone or fruit as projected light, in 24 looks | [Hologram hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/) | [Holograms](docs/HOLOGRAMS.md) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |
 | **Card plants:** a whole plant in about 600 triangles | [Cards](https://adamjsturrock.github.io/AstrobotanyJS/cards/) | [Card plants](docs/FEATURES.md#card-plants) |
@@ -69,7 +75,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Plants from words:** describe a plant and get it | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Words](docs/FEATURES.md#plants-from-words) |
 | **Breeding:** cross plants, with hidden traits and rarity | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Breeding](docs/FEATURES.md#breeding) |
 | **Voices:** every species has its own sound | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Voices](docs/FEATURES.md#voices) |
-| **Seeds:** hold one, plant it, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
+| **Seeds:** hold one, watch it become its plant, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
 | **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
 | **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |

@@ -14,6 +14,9 @@ import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 import { GEOLOGY_TAGS } from '../families/geology.js'
+import { SHELL_TAGS } from '../families/shells.js'
+import { DEEPTIME_TAGS } from '../families/deeptime.js'
+import { BONE_TAGS } from '../families/bone.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -767,6 +770,13 @@ export const FAMILY_TAGS = {
   reefcumber: ['squashes-gourds-veg'],
   nestgarlic: ['root-vegetables-bulbs'],
   mirrorgourd: ['squashes-gourds-veg'],
+
+  // shells.js: sea shells
+  ...SHELL_TAGS,
+  // deeptime.js: extinct body plans
+  ...DEEPTIME_TAGS,
+  // bone.js: bone, horn, tooth and gristle
+  ...BONE_TAGS,
   // twins.js (20)
   twinyew: ['yews-junipers'],
   twinlarch: ['larches'],
@@ -889,6 +899,35 @@ export const FAMILY_TAGS = {
   frostgel: ['ice-glass-iridescence', 'living-stones'],
   meltglass: ['pitcher-plants', 'stone-basalt-lava'],
   splashcrown: ['lilies', 'ice-glass-iridescence'],
+  // beyond three dimensions (src/families/beyond*.js)
+  dmtree: ['oaks-beeches', 'spirals-grids-tessellations'],
+  dmcage: ['apples-citrus-orchard', 'polyhedra-solids'],
+  dmthorn: ['acacias-savanna-trees', 'polyhedra-solids'],
+  dmhead: ['pomegranates', 'water-lilies-lotuses', 'polyhedra-solids'],
+  dmclock: ['pompoms', 'gliding-rolling-seeds', 'polyhedra-solids'],
+  dmbloom: ['pompoms', 'polyhedra-solids'],
+  dmlily: ['lilies', 'polyhedra-solids'],
+  dmvine: ['lianas-jungle-vines', 'impossible-surfaces'],
+  dmhopf: ['umbels', 'impossible-surfaces'],
+  dmpitcher: ['pitcher-plants', 'impossible-surfaces'],
+  dmswell: ['fruit-nut-trees', 'gravity-lures'],
+  dmfern: ['woodland-ferns', 'polyhedra-solids'],
+  dmmandala: ['daisies', 'spirals-grids-tessellations'],
+  dmrose: ['roses', 'impossible-surfaces'],
+  dmtile: ['rosette-succulents', 'spirals-grids-tessellations'],
+  dmcactus: ['columnar-cacti', 'mineral-crystals', 'spirals-grids-tessellations'],
+  dmknot: ['lianas-jungle-vines', 'impossible-surfaces'],
+  dmtwin: ['birches-alders-poplars', 'fan-palms', 'polyhedra-solids'],
+  dmring: ['parasol-mushrooms', 'impossible-surfaces'],
+  dmcone: ['artichokes-stem-veg', 'spirals-grids-tessellations'],
+  dmorchid: ['orchids', 'impossible-surfaces'],
+  dmmorel: ['morels', 'spirals-grids-tessellations'],
+  dmlantern: ['lantern-pod-flowers', 'polyhedra-solids'],
+  dmmaze: ['hedges-topiary', 'spirals-grids-tessellations'],
+  dmwhirl: ['trumpets', 'impossible-surfaces'],
+  dmmeadow: ['daisies', 'turf-lawns', 'polyhedra-solids'],
+  dmcross: ['prickly-pears', 'polyhedra-solids'],
+  dmwillow: ['willows-weepers', 'polyhedra-solids'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

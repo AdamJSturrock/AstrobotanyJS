@@ -5,12 +5,15 @@ import { defineFamily } from './registry.js'
 import { paint } from '../core/palette.js'
 import { toHex } from '../core/color.js'
 import { matterFrom } from '../elements/matter.js'
-import { elementOf, ELEMENTS } from '../elements/table.js'
+import { elementOf, ELEMENTS, EXOTICS } from '../elements/table.js'
 import { kit, unit } from '../parts/element-kit.js'
 import { sow } from '../parts/element-motifs.js'
 import { HEROES } from '../parts/element-heroes.js'
 import { SAMPLES } from '../parts/element-samples.js'
+import '../parts/element-samples2.js'
+import '../parts/element-exotics.js'
 
+const ALL = ELEMENTS.length + EXOTICS.length
 const STILL = Object.fromEntries(['breath', 'beat', 'throb', 'restless', 'wave', 'shy', 'coil', 'shut', 'sink', 'bristle', 'whole', 'veins', 'molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet', 'fruit', 'dots'].map(k => [k, [0, 0]]))
 // Their Earth cousins are in src/earth/tags.js, with everyone else's.
 const piece = ({ id, tags: _, genes = {}, light = {}, ...rest }) => { return defineFamily({ id, habitat: 'stone', late: true, poster: 101, form: { single: 1 }, skins: { plain: 1 }, releases: [], ownElement: true, genes: { ...STILL, run: [0.3, 0.7], ring: [0, 0.3], spark: [0, 0.4], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3], ...light, ...genes }, ...rest }) }
@@ -24,9 +27,9 @@ export function ownMatter(ctx, { gloss = 0.9, metal = 0, clarity = 0, pearl = 0.
 }
 
 piece({ id: 'elsample', name: 'Element samples', echo: 'the element cabinet of a museum', height: [0.3, 1.2], nouns: ['sample', 'element', 'specimen'], tags: ['mineral-crystals', 'polyhedra-solids'], genes: { hyper: [0.4, 0.4, 0.4, 'Turn through 4D', 'move'] },
-  about: 'One piece of one element of the alien periodic table, in the shape it takes when nobody is looking. The seed picks which of the ninety-six. Mix in a second element, and it grows on the first.',
+  about: 'One piece of one element of the alien periodic table, in the shape it takes when nobody is looking. The seed picks which of the hundred and sixty. Mix in a second element, and it grows on the first.',
   build(ctx, m) {
-    const M = madeOf(ctx, matterFrom(ELEMENTS[(((ctx.genome.seed | 0) - 1) % 96 + 96) % 96].symbol)), [[first], ...more] = M.recipe.mix
+    const M = madeOf(ctx, matterFrom(elementOf((((ctx.genome.seed | 0) - 1) % ALL + ALL) % ALL + 1).symbol)), [[first], ...more] = M.recipe.mix
     unit(ctx, m, () => { SAMPLES[first](kit(ctx, m, M)); for (const [s, share] of more) sow(ctx, m, { ...matterFrom(s), habit: M.habit }, elementOf(s), Math.round(5 + share * 38), 0.05 + share * 0.07) })
   } })
 
@@ -40,8 +43,8 @@ const HERO = [
     about: 'Twenty-two boat-shaped stones that settled round one round one. It opens in the morning, by about the width of a hair.' },
   { id: 'elrose', draw: 'rose', name: 'Rose-cut domes', echo: 'rose-cut garnets, and beetles', height: [0.3, 1.6], nouns: ['dome', 'carapace', 'beetle', 'garnet', 'shield'], palettes: ['Blood moon', 'Ember reef', 'Copper dusk', 'Bruised plum', 'Kelp forge'], own: { clarity: 0.6, gloss: 1, body: 'disc', second: 'top' },
     about: 'Domes of three-sided facets on a skin of rough rock. From above, a jewel. From below, something that might get up and walk off.' },
-  { id: 'elstar', draw: 'star', name: 'Star-cut gems', echo: 'a star that somebody cut from one stone', height: [0.5, 2.6], nouns: ['star', 'beacon', 'compass', 'herald', 'fragment'], palettes: ['Sulphur vent', 'Glacier vein', 'Void bloom', 'Hot spring', 'Ultraviolet'], own: { clarity: 0.7, gloss: 1, body: 'disc', second: 'tip' }, tags: ['mineral-crystals', 'polyhedra-solids'],
-    about: 'One stone with five points, hanging over the chips that came off it. The chips have not given up on being stars either.' },
+  { id: 'elstar', draw: 'star', name: 'Twenty-point gems', echo: 'a stellated crystal, if one could grow', height: [0.5, 2.6], nouns: ['star', 'beacon', 'compass', 'herald', 'fragment'], palettes: ['Sulphur vent', 'Glacier vein', 'Void bloom', 'Hot spring', 'Ultraviolet'], own: { clarity: 0.7, gloss: 1, body: 'disc', second: 'tip' }, tags: ['mineral-crystals', 'polyhedra-solids'],
+    about: 'One stone that grew a point out of every face, long and short, and then let go of the ground. The chips that came off are trying to do the same.' },
   { id: 'elwire', draw: 'wire', name: 'Living wires', echo: 'native silver wire, and birds’ nests', height: [0.3, 1.6], nouns: ['wire', 'nest', 'tangle', 'brood', 'spool'], palettes: ['Copper dusk', 'Ink and milk', 'Mango shade', 'Deep lagoon', 'Pearl moth'], own: { metal: 0.9, gloss: 0.95, body: 'top', second: 'glow' }, tags: ['mineral-crystals', 'weaves-meshes'],
     about: 'Metal that grows as wire and cannot keep still. It has wound itself a nest, and there is something warm in it.' },
   { id: 'ellotus', draw: 'lotus', name: 'Metal lotuses', echo: 'the sacred lotus, in beaten metal', height: [0.3, 1.6], nouns: ['lotus', 'chalice', 'bronze', 'altar', 'throne'], palettes: ['Copper dusk', 'Mango shade', 'Pearl moth', 'Cobalt fire', 'Verdigris', 'Salt rose'], own: { metal: 0.9, gloss: 0.97, body: 'disc', second: 'top' }, tags: ['mineral-crystals', 'flowers-inflorescences'],
@@ -54,8 +57,8 @@ const HERO = [
     about: 'A block sawn through, with the element still running in it like a river seen from the air. The metal is what it leaves on its banks.' },
   { id: 'elriven', draw: 'riven', name: 'Riven ores', echo: 'a split geode, and pulled honey', height: [0.4, 2.2], nouns: ['rift', 'bond', 'halves', 'tether', 'promise'], palettes: ['Ember reef', 'Mango shade', 'Hot spring', 'Bruised plum', 'Cobalt fire'], own: { metal: 0.5, gloss: 1, body: 'disc', second: 'throat' }, tags: ['stone-basalt-lava', 'mineral-crystals'],
     about: 'A boulder that has been pulled in two, and an element that will not let go of either half.' },
-  { id: 'elblown', draw: 'blown', name: 'Blown gases', echo: 'studio glass, and gas in a jar', height: [0.4, 2.2], nouns: ['flask', 'vapour', 'breath', 'carafe', 'choir'], palettes: ['Sea glass', 'Ultraviolet', 'Pearl moth', 'Hot spring', 'Night orchid', 'Coral noon'], own: { clarity: 0.95, gloss: 1, pearl: 0.4, body: 'disc', second: 'top' }, tags: ['ice-glass-iridescence', 'mineral-crystals'],
-    about: 'Gases that blew their own glass and moved in. Each one chose its shape. They do not visit each other.' },
+  { id: 'elblown', draw: 'blown', name: 'Blown gases', echo: 'glass sponges, siphonophores and soap foam', height: [0.4, 2.2], nouns: ['flask', 'vapour', 'breath', 'carafe', 'choir'], palettes: ['Sea glass', 'Ultraviolet', 'Pearl moth', 'Hot spring', 'Night orchid', 'Coral noon'], own: { clarity: 0.95, gloss: 1, pearl: 0.4, body: 'disc', second: 'top' }, tags: ['ice-glass-iridescence', 'mineral-crystals'],
+    about: 'Gases that blew their own glass, one room out of another, and moved in. Each keeps to its room, and leans on the wall to look at the next.' },
   { id: 'elneon', draw: 'neon', name: 'Noble gas flowers', echo: 'neon signs, and lilies', height: [0.5, 2.6], nouns: ['neon', 'lily', 'sign', 'nightlight', 'argent'], palettes: ['Ultraviolet', 'Hot spring', 'Void bloom', 'Toxic lime', 'Bruised plum', 'Cobalt fire'], own: { clarity: 0.9, gloss: 1, body: 'glow', second: 'glow2' }, tags: ['ice-glass-iridescence', 'flowers-inflorescences'],
     about: 'A gas too proud to join with anything, which has therefore had to be its own flower. The petals are drawn, not filled in.' },
   { id: 'elplasma', draw: 'plasma', name: 'Plasma cages', echo: 'plasma globes and tokamaks', height: [0.4, 2.4], nouns: ['cage', 'plasma', 'furnace', 'captive', 'lantern'], palettes: ['Ultraviolet', 'Ember reef', 'Void bloom', 'Hot spring', 'Sulphur vent'], own: { clarity: 0.6, gloss: 0.9, body: 'glow', second: 'glow2' }, tags: ['stone-basalt-lava', 'mineral-crystals'],
@@ -73,7 +76,7 @@ const HERO = [
   { id: 'elwater', draw: 'water', name: 'Water-heart crystals', echo: 'enhydro quartz with a moving bubble', height: [0.4, 2.2], nouns: ['aquarium', 'heart', 'level', 'cistern', 'droplet'], palettes: ['Sea glass', 'Deep lagoon', 'Glacier vein', 'Hot spring', 'Night orchid'], own: { clarity: 0.95, gloss: 1, body: 'stem', second: 'disc' }, tags: ['mineral-crystals', 'ice-glass-iridescence'],
     about: 'A clear crystal with an old sea sealed in it. Tip it and the water stays level. Something small swims up to the glass to see who did that.' },
   { id: 'elneedle', draw: 'needle', name: 'Needle-star spheres', echo: 'rutile stars in quartz', height: [0.4, 2], nouns: ['sphere', 'needle', 'aster', 'oracle', 'sunburst'], palettes: ['Mango shade', 'Glacier vein', 'Copper dusk', 'Sulphur vent', 'Sea glass'], own: { metal: 0.6, clarity: 0.9, gloss: 1, body: 'disc', second: 'rim' }, tags: ['mineral-crystals', 'ice-glass-iridescence'],
-    about: 'Six sprays of metal needles came first, round one flat seed. The clear ball grew later, carefully, and did not bend one of them.' },
+    about: 'Six sprays of metal needles came first, round one flat seed. The clear stone grew later, carefully, and did not bend one of them. The rock has nearly let it go.' },
   { id: 'elfrost', draw: 'frost', name: 'Cold levitators', echo: 'a superconductor floating over a magnet', height: [0.4, 2], nouns: ['levitator', 'rime', 'hush', 'plinth', 'winter'], palettes: ['Glacier vein', 'Sea glass', 'Void bloom', 'Night orchid', 'Pearl moth'], own: { clarity: 0.7, gloss: 1, body: 'top', second: 'disc' }, tags: ['ice-glass-iridescence', 'gravity-lures'],
     about: 'So cold that it has let go of the ground. It hangs over its ring of light with its ice standing up on it, and a push sends it round for a week.' },
   { id: 'elbowl', draw: 'bowl', name: 'Standing songs', echo: 'singing bowls and standing waves', height: [0.6, 3], nouns: ['song', 'chord', 'resonance', 'carillon', 'overtone'], palettes: ['Verdigris', 'Deep lagoon', 'Ultraviolet', 'Coral noon', 'Hot spring', 'Jade smoke'], own: { metal: 0.6, clarity: 0.3, gloss: 1, body: 'top', second: 'disc' }, tags: ['mineral-crystals', 'spirals-helices'],

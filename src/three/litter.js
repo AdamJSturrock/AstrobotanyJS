@@ -59,10 +59,10 @@ function boards(atlas, most) {
 
 /**
  * createLitter(source, options) -> Group with update(camera), dispose(), and .maps (what bakeLitter gives, for litterPNGs or team ground's material).
- * Everything leafLitter takes, and: size 40 (metres of ground, 0 for none: lay the maps on your own), near 1.3, middle 3, far 8 (metres to which full leaves,
- * light leaves and two-triangle leaves reach), patch (metres that repeat, turned), height(x, z) the ground's height, texture 1024.
+ * Everything leafLitter takes, and: size 40 (metres of ground, 0 for none: lay the maps on your own), near 1.6, middle (as near, so none), far 8 (metres to which full
+ * leaves, light leaves and two-triangle leaves reach; the baked picture of a two-triangle leaf looks finer than a light leaf, so light ones are only for very curled leaves), patch (metres that repeat, turned), height(x, z) the ground's height, texture 1024.
  */
-export function createLitter(source, { size = 40, near = 1.3, middle = 3, far = 8, patch, texture: pixels = 1024, segments = 1, shadows = true, ...options } = {}) {
+export function createLitter(source, { size = 40, near = 1.6, middle = near, far = 8, patch, texture: pixels = 1024, segments = 1, shadows = true, ...options } = {}) {
   const group = new THREE.Group(), height = options.height ?? (() => 0), maps = bakeLitter(source, { size: pixels, ...options, ...(options.bake ?? {}) }); if (!maps) return Object.assign(group, { maps: null, update() {}, dispose() {} })
   const area = patch ?? Math.min(4, maps.metres * 1.6), sheet = leafLitter(source, { most: 900, ...options, heaps: [], height: undefined, area, bake: false }), heaped = options.heaps?.length ? leafLitter(source, { most: 1500, depth: 0.12, ...options, area: size || 12, bake: false, within: (x, z) => options.heaps.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 2.6) }) : null
   if (size) { const g = new THREE.PlaneGeometry(size, size, segments, segments).rotateX(-Math.PI / 2); if (segments > 1) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals() } const ground = new THREE.Mesh(g, litterMaterial(maps)); ground.receiveShadow = true; ground.name = 'Leaf litter'; group.add(ground); group.ground = ground }
