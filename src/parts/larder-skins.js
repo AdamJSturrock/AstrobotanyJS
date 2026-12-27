@@ -49,7 +49,7 @@ export function skinOf(F, look) {
     o.to(T.skinA, 0.82 * (1 - k) ** 1.3).to(T.skinC, (0.25 + 0.6 * tips) * smooth(0.7, 1, k)).light(0.9 + 0.35 * n); o.ao = mix(0.5, 1, k); o.pearl = pearl
     if (bands) { const b = sin(q.t * bands * TAU + 2.2 * noise(x * 3, y * 3, z * 3)); o.to(T.skinC, 0.75 * smooth(0.35, 0.75, b)).to(T.under, 0.6 * bell((b - 0.3) / 0.14)) }
     if (spots) { const [a, , id] = cells(x * 8.5 + seed, y * 8.5, z * 8.5); const s = smooth(0.34, 0.24, a) * (id < spots ? 1 : 0); o.to(T.accent, 0.85 * s).glow(T.glow2, 0.4 * s * lit) }
-    if (veins) { const v = max(smooth(0.06, 0.008, abs(noise(x * 3.2 + seed, y * 2, z * 3.2))), 0.7 * smooth(0.05, 0.008, abs(noise(x * 6, y * 4 + seed, z * 6)))); o.to(T.vein, 0.7 * v * veins).glow(T.glow, 0.55 * v * veins) }
+    if (veins) { const v = max(smooth(0.12, 0.03, abs(noise(x * 2.4 + seed, y * 1.6, z * 2.4))), 0.6 * smooth(0.1, 0.03, abs(noise(x * 6, y * 4 + seed, z * 6)))); o.to(T.vein, 0.7 * v * veins).glow(T.glow, 0.55 * v * veins) }
     o.glow(T.glow, lit * (1 - k) ** 2.2 * (0.45 + 0.55 * smooth(-0.3, 0.4, noise(x * 4, y * 4, z * 4 + seed))) * (1 - 0.7 * green))
     if (green) { o.to(T.unripe, 0.72 * green * (0.75 + 0.5 * n)); o.gloss = mix(o.gloss, 0.35, green) }
     if (rot > 0) { const r = smooth(0.42 - rot * 0.55, 0.62 - rot * 0.4, fbm(x * 1.7 + 8, y * 1.7 + seed, z * 1.7, 4) + 0.42), ring = bell((r - 0.45) / 0.16); o.to(T.night, 0.72 * r).to(T.mould, 0.85 * smooth(0.55, 1, r)).glow(T.mould, rot * (0.8 * ring + 0.22 * smooth(0.6, 1, r))); o.light(1 - 0.25 * rot); o.gloss = mix(o.gloss, 0.1, r) }

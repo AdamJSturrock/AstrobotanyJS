@@ -13,6 +13,8 @@ import { add, clamp, cross, dot, GOLDEN, mix, norm, smooth, sub, TAU } from '../
 import { noise } from '../core/noise.js'
 import { Rng } from '../core/rng.js'
 import { FORMS } from '../core/skeleton.js'
+import { resolve } from '../genome.js'
+import { grow } from '../grow.js'
 import { ROLE } from '../motion.js'
 import { INSIDES, rind as rindLine } from './larder-insides.js'
 import { bitsOf, CROWNS, reliefOf, sectionOf, skinOf } from './larder-skins.js'
@@ -36,7 +38,7 @@ function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
   // Rich, not chalky, whatever the palette: flesh and light keep their chroma, skins stay darker than what they hide and never share
   // its hue, chambers fall away into the dark. tone.light: how light the flesh is (0.62).
   const lch = c => { const [L, a, b] = lin2lab(c); return [L, hypot(a, b), Math.atan2(b, a) * 180 / PI] }, rich = (c, lo, hi, least, turn = 0) => { const [L, C, h] = lch(c); return oklch(clamp(L, lo, hi), max(C, C < 0.012 ? 0.04 : least), h + turn) }, apart = (a, b) => ((lch(a)[2] - lch(b)[2] + 540) % 360 + 360) % 360 - 180, L = tone.light ?? (tone.flesh?.[0] === '#' ? clamp(lch(T.flesh)[0], 0.3, 0.78) : 0.62)
-  T.flesh = rich(T.flesh, L - 0.05, L + 0.05, L < 0.4 ? 0.05 : 0.11); const gap = apart(T.skinB, T.flesh), turn = abs(gap) < 70 ? (gap < 0 ? -1 : 1) * (tone.turn ?? 125) - gap : 0, g2 = apart(T.glow2, T.flesh), hot = abs(g2) < 50 ? 160 - g2 : 0
+  T.flesh = rich(T.flesh, L - 0.05, L + 0.05, L < 0.4 ? 0.05 : 0.11); const gap = apart(T.skinB, T.flesh), turn = abs(gap) < 70 ? (gap < 0 ? -1 : 1) * (tone.turn ?? 125) - gap : 0, g2 = apart(T.glow2, T.flesh), hot = !tone.glow2 && abs(g2) < 50 ? 160 - g2 : 0
   T.skinA = rich(T.skinA, 0.14, 0.3, 0.07, turn); T.skinB = rich(T.skinB, 0.24, tone.coat ? 0.62 : 0.46, 0.09, turn); T.skinC = rich(T.skinC, 0.38, 0.74, 0.1, turn); T.blush = rich(T.blush, 0.45, 0.62, 0.17); T.leaf = rich(T.leaf, 0.3, 0.55, 0.11)
   T.deep = rich(T.deep, 0.2, 0.32, L < 0.4 ? 0.05 : 0.11); T.vein = rich(T.vein, 0.5, 0.72, 0.16); T.glow = rich(T.glow, 0.62, 0.78, 0.17); T.glow2 = rich(T.glow2, 0.68, 0.82, 0.17, hot); T.disc = rich(T.disc, 0.5, 0.7, 0.15); T.body = rich(T.body, 0.5, 0.66, 0.14, hot); T.accent = rich(T.accent, 0.6, 0.82, 0.12)
   T.pale = rich(mixLab(T.flesh, [1, 1, 1], 0.4), 0.74, 0.84, 0.06); T.pith = young(rich(mixLab(T.flesh, [1, 1, 1], 0.55), 0.8, 0.9, 0.04), 0.3); T.under = tune(T.skinB, -0.06, 1.25); T.night = tune(pal.base, -0.1, 0.9); T.juice = mixLab(tune(T.flesh, -0.08, 1.5), T.glow, 0.3); T.dust = [0.36, 0.29, 0.21]; T.soil = [0.075, 0.05, 0.034]; T.mould = tune(T.glow, 0.02, 0.9, 40); T.cork = [0.24, 0.14, 0.08]
@@ -47,7 +49,7 @@ function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
 function fruitOf(ctx, kind, faces) {
   const { g } = ctx, plan = ctx.once('larder', r => ({ inside: r.weighted(kind.inside), rind: r.fork('rind').weighted(kind.rind ?? { wax: 1 }), pulp: r.fork('pulp').weighted(kind.pulp ?? { none: 1 }), seed: r.range(0, 60), girth: r.range(0.94, 1.07), bend: r.range(0.75, 1.2) })), name = g.inside >= 1 ? INSIDE_NAMES[clamp(round(g.inside), 1, INSIDE_NAMES.length) - 1] : plan.inside, rindName = g.rind >= 1 ? RIND_NAMES[clamp(round(g.rind), 1, RIND_NAMES.length) - 1] : plan.rind, rind = RINDS[rindName], pulpName = g.pulp >= 1 ? PULP_NAMES[clamp(round(g.pulp), 1, PULP_NAMES.length) - 1] : plan.pulp, pulp = PULPS[pulpName]
   const ripe = g.ripe, rot = smooth(0.64, 1, ripe), T = tones(ctx.pal, { ...kind.tone, ...kind.tones?.[name] }, ripe), shape = solid({ outline: kind.outline.map(([r, y]) => [r * plan.girth, y]), core: kind.core, section: sectionOf(kind.section), bend: (kind.bend ?? 0) * plan.bend })
-  const F = { T, shape, U: shape.size, mid: (kind.core[0] + kind.core[1]) / 2, ripe, rot, grime: g.grime, seed: plan.seed, size: g.innards * mix(0.82, 1, smooth(0, 0.4, ripe)), rng: ctx.fork('inside').rng, kind, name, rind, pulp, rindName, pulpName }
+  const F = { T, shape, U: shape.size, mid: (kind.core[0] + kind.core[1]) / 2, ripe, rot, grime: g.grime, seed: plan.seed, size: g.innards * mix(0.82, 1, smooth(0, 0.4, ripe)), rng: ctx.fork('inside').rng, thin: pulp && !pulp.clear ? 0.87 : 1, kind, name, rind, pulp, rindName, pulpName }
   const mine = (kind.relief ?? []).map(l => ({ ...l, h: l.h * (rind.keep ?? 1) })), rel = reliefOf(shape, [...mine, ...(rind.relief ?? [])], { wrinkle: rot * 0.8 + (kind.wrinkle ?? 0), lump: kind.lump ?? 0.03, seed: plan.seed }); F.pattern = rel.pattern; const rindOf = rind.relief?.length ? reliefOf(shape, rind.relief).pattern : F.pattern
   shape.relief = rind.vessels ? (u, t) => { const p = shape.at(u, t, 1, 0); return rel.relief(u, t) + rind.vessels * F.U * vessels(F, ...p) } : rel.relief
   const inside = INSIDES[name](F); { const skin = skinOf(F, kind.skin ?? {}); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)) } }
@@ -189,7 +191,7 @@ function comb(m, F, outs, fr, S, way, hold) {
 /** Slime over the skin: a clear layer, thickest where it has run to, and what hangs from it. */
 function coat(ctx, m, F, outs, fr, S, pour, hold, way, home) {
   const { T, U, D, rind: { coat: { thick, drip } } } = F, r = ctx.fork('coat').rng, spots = []
-  for (const o of outs) { const s = o.skin, a = s.a; for (let i = 0; i < s.n; i++) { const j = i * W, w = [a[j], a[j + 1], a[j + 2]], n = way([a[j + 3], a[j + 4], a[j + 5]]), k = noise(w[0] * 2.3 / U + 4, w[1] * 2.3 / U, w[2] * 2.3 / U), run = smooth(-0.2, 0.35, k - 0.35 * n[1]), h = U * thick * (0.12 + 1.6 * run) * smooth(0.005 * U, 0.06 * U, o.near(w)); for (let c = 0; c < 3; c++) a[j + c] += a[j + 3 + c] * h - (c === 1 && home ? 0 : 0); if (n[1] < -0.25 && run > 0.5 && o.near(w) > 0.05 * U) spots.push(toFrame(fr, [a[j], a[j + 1], a[j + 2]], S)); a.set([...T.blend(T.glow, T.pale, 0.35), 1, ...T.glow, 0.06 + 0.16 * run, 0.9, 1, 0.2], j + 6) } s.tris.length && s.shade(); pour(s, m.clear) }
+  for (const o of outs) { const s = o.skin, a = s.a; for (let i = 0; i < s.n; i++) { const j = i * W, w = [a[j], a[j + 1], a[j + 2]], n = way([a[j + 3], a[j + 4], a[j + 5]]), k = noise(w[0] * 2.3 / U + 4, w[1] * 2.3 / U, w[2] * 2.3 / U), run = smooth(-0.2, 0.35, k - 0.35 * n[1]), h = U * thick * (0.12 + 1.6 * run) * smooth(0.005 * U, 0.06 * U, o.near(w)); for (let c = 0; c < 3; c++) a[j + c] += a[j + 3 + c] * h - (c === 1 && home ? 0 : 0); if (n[1] < -0.25 && run > 0.5 && o.near(w) > 0.05 * U) spots.push(toFrame(fr, [a[j], a[j + 1], a[j + 2]], S)); a.set([...T.blend(T.glow, T.pale, 0.35), 1, ...T.glow, 0.02 + 0.07 * run, 0.93, 1, 0.2], j + 6) } s.tris.length && s.shade(); pour(s, m.clear) }
   m.at(); m.held = true; hold(); for (let i = 0; i < drip && spots.length; i++) { const p = r.pick(spots), l = min(p[1] * 0.96, U * S * r.range(0.1, 0.45)), w = U * S * r.range(0.016, 0.034); if (l < w) continue; m.ink(T.blend(T.glow, T.pale, 0.35)).skin(0.85, 1, 0.2); cord(m, [0, 0.25, 0.5, 0.75, 0.9, 1].map(t => [p[0], p[1] + w * 0.6 - l * t, p[2]]), t => w * (0.3 + 1.1 * (1 - t) ** 4 + 0.75 * smooth(0.6, 0.95, t)), { sides: D.k(8, 5), glass: true, paint: t => m.glow(T.glow, (0.08 + 0.25 * t) * D.lit) }) }
 }
 
@@ -197,10 +199,10 @@ function coat(ctx, m, F, outs, fr, S, pour, hold, way, home) {
 function strings(ctx, m, F, laid, S) {
   const { T, U, D } = F, r = ctx.fork('strings').rng, W0 = U * S, edge = l => l.outs.flatMap(o => o.lips ? Array.from({ length: Math.ceil(o.lips.n / 10) }, (_, i) => { const a = o.lips.a, j = min(o.lips.n - 1, i * 10 + 2) * W; return toFrame(l.fr, [a[j], a[j + 1], a[j + 2]], S) }) : [])
   for (let b = 0; b < laid.length - 1; b++) {
-    const A = edge(laid[b]), B = edge(laid[b + 1]); if (!A.length || !B.length) continue; const pairs = []; for (let i = 0; i < 260; i++) { const p = r.pick(A), q = r.pick(B); pairs.push([hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) + 0.35 * abs(p[1] - q[1]) + (min(p[1], q[1]) < 0.25 * W0 ? W0 : 0), p, q]) } pairs.sort((x, y) => x[0] - y[0])
-    const used = []; let made = 0; for (const [, p, q] of pairs) { const l = hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (made > 8 || l > 1.9 * W0) break; if (l < 0.06 * W0 || used.some(u => hypot(p[0] - u[0], p[1] - u[1], p[2] - u[2]) < 0.1 * W0)) continue; used.push(p); made++
-      const sag = min(l * r.range(0.12, 0.4), min(p[1], q[1]) * 0.8), w = W0 * r.range(0.016, 0.034), on = t => [0, 1, 2].map(c => mix(p[c], q[c], t) - (c === 1 ? sag * 4 * t * (1 - t) : 0)), n = D.k(18, 8), from = m.n; m.at().root([0, 0, 0], [0, 1, 0], false).bind(0, 0.3).flex(0).ink(T.flesh).skin(0.9, 1, 0.15); m.held = true; const first = m.v(0, 0, 0, 0, 1, 0)
-      cord(m, Array.from({ length: n + 1 }, (_, i) => on(i / n)), t => w * (0.22 + 1.5 * abs(2 * t - 1) ** 5 + 0.25 * max(0, sin(t * 21 + made)) ** 6), { sides: D.k(7, 5), paint: t => m.ink(T.blend(T.flesh, T.pale, 0.3 * sin(t * PI))).glow(T.glow, (0.1 + 0.4 * sin(t * PI)) * D.lit) }); m.at(); m.solid.push(first, first, m.n - 1); m.markRole(from, ROLE.TUBER) }
+    const A = edge(laid[b]), B = edge(laid[b + 1]); if (!A.length || !B.length) continue; const pairs = []; for (let i = 0; i < 260; i++) { const p = r.pick(A), q = r.pick(B); pairs.push([hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) + 0.6 * abs(p[1] - q[1]) - 0.7 * ((p[0] + q[0]) * 0.479 + (p[2] + q[2]) * 0.878) - 0.5 * (p[1] + q[1]), p, q]) } pairs.sort((x, y) => x[0] - y[0])
+    const used = []; let made = 0; for (const [, p, q] of pairs) { const l = hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (made > 10) break; if (l < 0.2 * W0 || l > 1.7 * W0 || used.some(u => hypot(p[0] - u[0], p[1] - u[1], p[2] - u[2]) < 0.1 * W0)) continue; used.push(p); made++
+      const sag = min(l * r.range(0.05, 0.28), min(p[1], q[1]) * 0.8), w = W0 * r.range(0.016, 0.034), on = t => [0, 1, 2].map(c => mix(p[c], q[c], t) - (c === 1 ? sag * 4 * t * (1 - t) : 0)), n = D.k(18, 8), from = m.n; m.at().root([0, 0, 0], [0, 1, 0], false).bind(0, 0.3).flex(0).ink(T.flesh).skin(0.9, 1, 0.15); m.held = true; const first = m.v(0, 0, 0, 0, 1, 0)
+      cord(m, Array.from({ length: n + 1 }, (_, i) => on(i / n)), t => w * (0.2 + 1.9 * abs(2 * t - 1) ** 6 + 0.35 * Math.exp(-(((t - 0.55) / 0.05) ** 2))), { sides: D.k(7, 5), paint: t => m.ink(T.blend(T.flesh, T.pale, 0.3 * sin(t * PI))).glow(T.glow, (0.1 + 0.4 * sin(t * PI)) * D.lit) }); m.at(); m.solid.push(first, first, m.n - 1); m.markRole(from, ROLE.TUBER) }
   }
 }
 
@@ -246,4 +248,26 @@ export function buildLarder(ctx, m, kind) {
   if (style === 'levitate') { const a = bodies[0].a; F.high = abs(bodies[0].float) * a[1] + F.wide * 0.9 + 0.3 * F.U }
   const laid = bodies.map(b => lay(ctx, m, F, b, S)).filter(Boolean); if (F.pulp?.strings) strings(ctx, m, F, laid, S); if (style === 'levitate') beams(ctx, m, F, bodies, S)
 }
-export { fruitOf, lay, stand, tones, unit }
+
+// The last few fruits under the knife, so that every further cut of the same one costs only its own piece.
+const board = new Map()
+/**
+ * sliceFruit(genome, { cuts, detail }) -> what grow() gives, for the part of a fruit in front of every plane, plus `piece`.
+ * cuts: [[nx, ny, nz, d], ...] in metres, in the frame of the whole fruit as grow({ ...genome, form: 'whole' }) stands it, foot at the
+ * origin: the piece holds every point p with n.p >= d. Pieces stay where they were in the whole fruit. To cut a piece again, give its
+ * planes and the new one, once as it is and once with all four numbers turned round. No cuts: the whole fruit.
+ * piece: { cuts, centre: [x, y, z], empty: true when nothing is left, skin, flesh, juice, glow: colours, linear, for the splash }
+ */
+export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
+  const g = resolve({ ...genome, form: 'whole' }), kind = LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit. Known: ${[...LARDER.keys()].join(', ')}`)
+  const key = JSON.stringify([g, detail]); let piece = null
+  const m = grow(g, { detail, build(ctx, mesh) {
+    let F = board.get(key); if (!F) { F = fruitOf(ctx, kind, 2.4); F.wide = F.shape.rMax; const [b] = serve(F, 'whole', ctx.g), s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = b.axes.x[c] * s.a[i * W] + b.axes.y[c] * s.a[i * W + 1] + b.axes.z[c] * s.a[i * W + 2]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) } F.S = unit(F, g.height); F.axes = b.axes; F.home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * F.S); board.set(key, F); if (board.size > 4) board.delete(board.keys().next().value) }
+    const { x, y, z } = F.axes, planes = cuts.map(([a, b, c, d]) => { const l = hypot(a, b, c) || 1, n = [a / l, b / l, c / l]; return [dot(x, n), dot(y, n), dot(z, n), (d / l - dot(n, F.home)) / F.S] }), got = lay(ctx, mesh, F, { pieces: [planes], axes: F.axes }, F.S, F.home), sum = [0, 0, 0]; let area = 0
+    if (got) for (const s of [got.outs[0].skin, ...got.outs[0].faces]) { const a = s.a, t = s.tris; for (let i = 0; i < t.length; i += 3) { const [p, q, r] = [0, 1, 2].map(k => { const j = t[i + k] * W; return [a[j], a[j + 1], a[j + 2]] }), w = hypot(...cross(sub(q, p), sub(r, p))); area += w; for (let c = 0; c < 3; c++) sum[c] += w * (p[c] + q[c] + r[c]) / 3 } }
+    piece = { cuts, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
+  } })
+  return Object.assign(m, { piece })
+}
+/** Every larder kind by id, for sliceFruit(). */
+export const LARDER = new Map()

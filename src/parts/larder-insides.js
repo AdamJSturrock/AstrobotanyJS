@@ -12,7 +12,8 @@
 //   })
 //
 // Everything is asked for as points BEFORE the fruit is bent: q.x, q.y, q.z, and q.u (round), q.t (foot to crown), q.s (0 core .. 1 skin),
-// q.e (distance to the skin). It never knows where the knife goes, so both halves always match. F: { shape, T (tones), rng, size (the
+// q.e (distance to the skin). It never knows where the knife goes, so both halves always match. F: { shape, T (tones), rng, thin (chambers shrink by this when
+// the flesh is made of something worth seeing), size (the
 // "size of contents" dial), U, mid (middle of the core), ripe }. Keep walls between chambers over 0.045 thick, or the net loses them.
 // Which cut shows an inside best is up to the kind (its `form` weights).
 import { add, clamp, cross, dist, GOLDEN, mix, norm, smooth, sub, TAU } from '../core/math.js'
@@ -51,7 +52,7 @@ const veins = (q, f = 5) => { const a = abs(noise(q.x * f + 7, q.y * f, q.z * f)
 
 // 1. A geode: agate bands, then a hall of crystals with light in their roots.
 INSIDES.geode = F => {
-  const { T, rng, U } = F, s0 = 0.66, cavity = hollow(s0, 0.09 * U, 2.6 / U), grown = [], hot = rng.range(0, 9)
+  const { T, rng, U } = F, s0 = 0.66 * F.thin, cavity = hollow(s0, 0.09 * U, 2.6 / U), grown = [], hot = rng.range(0, 9)
   sow(F, 520, (u, t, i) => { const w0 = wallAt(F, u, t, s0), n = w0.n, p = settle(F, cavity, w0.p, n), big = smooth(-0.1, 0.5, noise(p[0] * 2.4 + hot, p[1] * 2.4, p[2] * 2.4)) , h = U * F.size * mix(0.13, 0.5, big * rng.range(0.3, 1) ** 1.6), r = h * rng.range(0.13, 0.2) + U * 0.02, d = lean(rng, n, 0.55), a = rng.range(0, 6), clear = i % 6 === 0; if (rng.chance(0.12)) return
     grown.push({ p: add(p, n.map(v => -v * U * 0.05)), n: d, draw(D, room) { const { m } = D, H = min(h, room); if (H < h * 0.35) return; const w = r * (0.5 + 0.5 * H / h); crystal(m, w, H, { spinBy: a, sides: 6, point: 0.3, glass: clear, paint: (v, f) => { const face = 0.72 + 0.28 * sin(f * 2.4 + a); m.ink(T.ink(T.blend(T.blend(T.glow, T.vein, 0.3 + 0.4 * big), T.pale, 0.3 * v * v * face), 0.2 + 0.8 * face)).skin(clear ? 0.5 : 0.45, 1, 0.3).glow(T.blend(T.glow, T.glow2, big), (0.5 * (1 - v) ** 2 + 0.03) * D.lit) } }) } }) })
   return { cavity, grown, rind: 0.07, flesh(q, o) { const w = q.c * 24 / U + 1.6 * noise(q.x * 2.4 + 3, q.y * 2.4, q.z * 2.4), b = 0.5 + 0.5 * sin(w), k = floor(w / TAU); o.set(T.blend(T.deep, T.flesh, 0.5 + 0.5 * sin(k * 2.3)), 0.6, 0.95).to(T.pale, 0.85 * smooth(0.7, 0.97, b)).to(T.vein, 0.8 * smooth(0.22, 0.04, b)); o.pearl = 0.25; o.h = 0.006 * b * U; o.glow(T.glow, 0.75 * smooth(0.07, 0, q.c / U) + 0.16 * smooth(0.9, 1, b)); rind(F, q, o, 0.06) },
@@ -60,7 +61,7 @@ INSIDES.geode = F => {
 
 // 2. Something asleep in a clear gel, on its cord.
 INSIDES.embryo = F => {
-  const { T, U, mid, shape } = F, s0 = 0.72, r = min(shape.rMax * 0.7, U * 0.7) * F.size, at = [0, mid, -r * 0.2], q0 = shape.lie(at[0], at[1], at[2], {}), R = min(r, (s0 - q0.s) * span(q0) * 1.02), bubbles = pack(F, F.rng.fork('b'), s0, 60, () => U * F.rng.range(0.02, 0.05), 1.5).filter(b => dist(b.p, at) > R * 0.95).slice(0, 14)
+  const { T, U, mid, shape } = F, s0 = 0.72 * F.thin, r = min(shape.rMax * 0.7, U * 0.7) * F.size, at = [0, mid, -r * 0.2], q0 = shape.lie(at[0], at[1], at[2], {}), R = min(r, (s0 - q0.s) * span(q0) * 1.02), bubbles = pack(F, F.rng.fork('b'), s0, 60, () => U * F.rng.range(0.02, 0.05), 1.5).filter(b => dist(b.p, at) > R * 0.95).slice(0, 14)
   const cordAt = wallAt(F, 0.72, 0.16, s0)
   return { cavity: hollow(s0), rind: 0.07, seeds: [{ p: at, r: R, kind: 'embryo', free: true, axis: [0, 1, 0] }, ...bubbles.map(b => ({ ...b, kind: 'pearl', free: true }))],
     grown: [{ p: cordAt.p, n: cordAt.n, hold: at, draw(D) { const { m } = D, to = add(at, [R * 0.2, -R * 0.45, R * 0.12]), a = D.local(cordAt.p), b = D.local(to), k = D.dir([0, 0, 1]); const pts = Array.from({ length: 19 }, (_, i) => { const t = i / 18, w = sin(t * 9) * 0.07 * U * sin(t * PI); return [0, 1, 2].map(c => mix(a[c], b[c], t) + k[c] * w + (c === 0 ? cos(t * 9) * 0.05 * U * sin(t * PI) : 0)) }); cord(m, pts, t => U * (0.035 + 0.03 * bell(t / 0.12)), { sides: D.k(8), bump: (t, a) => 1 + 0.16 * sin(a * 2 + t * 40), paint: (t, a) => m.ink(T.blend(T.flesh, T.vein, 0.5 + 0.5 * sin(a * 2 + t * 40))).skin(0.8, 0.9).glow(T.glow, 0.3 + 0.3 * sin(t * 24)) }) } }],
@@ -71,7 +72,7 @@ INSIDES.embryo = F => {
 
 // 3. A hold full of glass eggs.
 INSIDES.roe = F => {
-  const { T, rng, U } = F, s0 = 0.77, r = min(F.shape.rMax, U) * 0.15 * F.size, eggs = pack(F, rng, s0, 9000, (k) => r * mix(1.25, 0.5, k ** 0.45) * rng.range(0.94, 1.06), 0.97)
+  const { T, rng, U } = F, s0 = 0.77 * F.thin, r = min(F.shape.rMax, U) * 0.15 * F.size, eggs = pack(F, rng, s0, 9000, (k) => r * mix(1.25, 0.5, k ** 0.45) * rng.range(0.94, 1.06), 0.97)
   return { cavity: hollow(s0, 0.03 * U, 5 / U), rind: 0.07, seeds: eggs.map((e, i) => ({ ...e, kind: 'egg', free: true, axis: rng.dir(), hue: rng.chance(0.16) ? 150 : rng.range(-22, 22), yolk: rng.range(0.4, 0.58) })),
     flesh(q, o) { meat(F, q, o); o.to(T.pale, 0.7 * smooth(0.03, 0.005, q.c / U)); edge(F, q, o, 0.35); rind(F, q, o) }, wall(q, o) { const [a] = cells(q.x * 7 / U, q.y * 7 / U, q.z * 7 / U); o.set(T.deep, 0.8, 0.9).to(T.vein, smooth(0.2, 0.6, a)).glow(T.glow, 0.4 * smooth(0.45, 0.1, a) + 0.05); o.h = -0.03 * U * smooth(0.45, 0.1, a); o.ao = 0.65 } }
 }
@@ -81,7 +82,7 @@ INSIDES.planets = F => {
   const { T, rng, U, shape } = F, long = shape.long / shape.rMax > 2.9, list = [], q = {}
   if (long) { let y = shape.yLo + 0.16 * shape.long; while (y < shape.yHi - 0.12 * shape.long) { shape.lie(0, y, 0, q); const r = shape.radius(q.t) * 0.66; list.push({ p: [0, y + r * 0.4, -r * 0.12], r }); y += r * 2.12 + 0.05 * U } }
   else { const R = shape.rMax, n = 6; list.push({ p: [0, F.mid, -0.03 * R], r: R * 0.27 }); for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.3, r = R * (i % 2 ? 0.19 : 0.235), u = 0, d = R * 0.545, y = F.mid + sin(a) * d * min(1.25, shape.long / 2 / R); list.push({ p: [cos(a) * d, y, -0.03 * R], r }) } for (let i = 0; i < 5; i++) for (const k of [1, -1]) { const a = i / 5 * TAU + k; list.push({ p: [cos(a) * R * 0.36, F.mid + sin(a) * R * 0.36, k * R * 0.5], r: R * 0.17 }) } }
-  const k = 0.05 * U
+  const k = 0.05 * U; for (let i = list.length; i--;) { const b = list[i]; shape.lie(...b.p, q); b.r = min(b.r, q.e - 0.08 * U); if (b.r < 0.07 * U) list.splice(i, 1) } // lobes and stars leave less room
   return { cavity: (p, q) => { let c = 9; for (const b of list) { const d = hypot(q.x - b.p[0], q.y - b.p[1], q.z - b.p[2]) - b.r; c = d < c - k ? d : c < d - k ? c : min(c, d) } return c }, rind: 0.05,
     seeds: list.map((b, i) => ({ p: b.p, r: b.r * 0.72 * min(1.25, F.size), kind: 'planet', free: true, axis: lean(rng, [0, 1, 0], 0.5), i })),
     flesh(q, o) { meat(F, q, o); o.to(T.pale, 0.8 * bell((q.c / U - 0.035) / 0.01)); edge(F, q, o, 0.7, 0.03 * U); rind(F, q, o) },
@@ -90,7 +91,7 @@ INSIDES.planets = F => {
 
 // 5. A garden with its own weather: reef, meadow, and a sun on a string.
 INSIDES.world = F => {
-  const { T, rng, U, shape } = F, s0 = 0.79, base = F.mid - 0.2 * shape.long, o0 = rng.range(0, 40), land = (x, z) => base + U * (0.17 * fbm(x * 1.9 / U + o0, 3, z * 1.9 / U, 3) + 0.09 * smooth(0, 0.7, -z / U)), dome = hollow(s0), grown = [], q = {}, R = shape.rMax * s0, up = [0, 1, 0], sunAt = [0.12 * U, F.mid + shape.long * 0.2, -0.12 * U]
+  const { T, rng, U, shape } = F, s0 = 0.79 * F.thin, base = F.mid - 0.2 * shape.long, o0 = rng.range(0, 40), land = (x, z) => base + U * (0.17 * fbm(x * 1.9 / U + o0, 3, z * 1.9 / U, 3) + 0.09 * smooth(0, 0.7, -z / U)), dome = hollow(s0), grown = [], q = {}, R = shape.rMax * s0, up = [0, 1, 0], sunAt = [0.12 * U, F.mid + shape.long * 0.2, -0.12 * U]
   const spots = []; for (let i = 0; i < 420 && spots.length < 105; i++) { const a = rng.range(0, TAU), d = sqrt(rng.next()) * R, x = cos(a) * d, z = sin(a) * d, y = land(x, z); shape.lie(x, y, z, q); if (q.s > s0 - 0.04) continue; const r = U * rng.range(0.045, 0.11); if (spots.some(p => hypot(p.x - x, p.z - z) < (p.r + r) * 0.62)) continue; spots.push({ x, z, y, r }) }
   const KINDS = {
     bush(D, h) { const { m } = D, go = (p, d, l, r, k) => { const e = add(p, d.map(v => v * l)), c = k > 1 ? T.glow2 : T.disc; cord(m, [p, add(p, d.map((v, i) => v * l * 0.5 + (i === 1 ? 0.02 * h : 0))), e], t => r * (1 - 0.3 * t), { sides: D.k(6, 4), paint: t => m.ink(T.blend(T.deep, c, (k + t) / 3)).skin(0.5, 0.5).glow(c, 0.6 * max(0, (k + t) / 3 - 0.5) * D.lit) }); if (k < 2) for (let i = 0; i < 3; i++) go(e, lean(rng2, d, 0.75), l * 0.72, r * 0.68, k + 1) }, rng2 = D.rng('bush'); go([0, 0, 0], up, h * 0.4, h * 0.09, 0) },
@@ -149,7 +150,7 @@ INSIDES.heart = F => {
 
 // 10. All throat: rings of teeth and a tongue.
 INSIDES.maw = F => {
-  const { T, rng, U, shape } = F, s0 = 0.76, grown = [], rows = 7, cavity = hollow(s0, 0.05 * U, 3 / U)
+  const { T, rng, U, shape } = F, s0 = 0.76 * F.thin, grown = [], rows = 7, cavity = hollow(s0, 0.05 * U, 3 / U)
   for (let j = 0; j < rows; j++) { const t = mix(0.14, 0.88, j / (rows - 1)), n = round(17 * max(0.45, shape.radius(t) / shape.rMax)); for (let i = 0; i < n; i++) { const w0 = wallAt(F, (i + (j % 2) * 0.5) / n, t, s0), N = w0.n, p = settle(F, cavity, w0.p, N), h = U * F.size * rng.range(0.2, 0.33) * (j % 2 ? 0.7 : 1), d = norm([N[0], N[1] - 0.35, N[2]]); grown.push({ p: add(p, N.map(v => -v * 0.03 * U)), n: d, draw(D, room) { const { m } = D, H = min(h, room * 1.05); if (H < h * 0.3) return; D.turn([0, 1, 0], () => { m.skin(0.7, 0.9).ink(T.vein).glow(T.glow, 0.25); ball(m, [0, 0, 0], h * 0.27, { nu: D.k(9, 5), nv: 5, tall: 0.75, paint: v => m.ink(T.blend(T.deep, T.flesh, v)).glow(T.glow, 0.3 * (1 - v) * D.lit) }); fang(m, h * 0.17, H, { sides: D.k(8, 5), rows: D.k(7, 4), curl: -0.55, paint: t => m.ink(T.blend(T.blend(T.pale, T.glow2, 0.35), T.white, smooth(0, 0.35, t)), mix(0.7, 1, t)).skin(0.4, 1, 0.15).glow(T.glow2, 0.3 * (1 - t) ** 2 * D.lit) }) }) } }) } }
   const root = wallAt(F, 0.75, 0.05, s0), L = shape.long * 0.55
   grown.push({ p: root.p, n: [0, 1, 0], hold: [root.p[0], root.p[1] + L * 0.5, root.p[2] - 0.05 * U], draw(D) { const { m } = D, n = D.k(30), pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return D.local([root.p[0] + sin(t * 4.2) * 0.2 * U * t, root.p[1] + L * t * (1 - 0.12 * t), root.p[2] - 0.08 * U + 0.16 * U * t * t]) }); cord(m, pts, t => 0.14 * U * (1 - 0.72 * t) * smooth(-0.3, 0.1, t), { sides: D.k(14), paint: (t, a) => { const c = 0.5 + 0.5 * sin(t * 60) * cos(a * 3); m.ink(T.blend(T.vein, T.glow2, c * 0.6)).skin(0.85, 1).glow(T.glow2, (0.1 + 0.55 * c * smooth(0.2, 0.9, t)) * D.lit).flex(0.05 * U, t, 0.3) }, bump: (t, a) => 1 + 0.08 * sin(t * 60) * cos(a * 3) }); m.flex(0) } })
@@ -159,7 +160,7 @@ INSIDES.maw = F => {
 
 // 11. Lined with arms that all reach for the middle.
 INSIDES.arms = F => {
-  const { T, rng, U, mid } = F, s0 = 0.77, grown = [], cavity = hollow(s0, 0.03 * U, 4 / U)
+  const { T, rng, U, mid } = F, s0 = 0.77 * F.thin, grown = [], cavity = hollow(s0, 0.03 * U, 4 / U)
   sow(F, 62, (u, t, i) => { if (rng.chance(0.1)) return; const w0 = wallAt(F, u, t, s0), n = w0.n, p = settle(F, cavity, w0.p, n), l = U * F.size * rng.range(0.42, 0.78), w = l * rng.range(0.085, 0.12), wind = rng.range(0, TAU), curl = rng.range(1.6, 4.2) * rng.sign(), sway = rng.next()
     grown.push({ p: add(p, n.map(v => -v * 0.02 * U)), n: lean(rng, n, 0.35), draw(D, room) { const { m } = D, L = min(l, room * 1.5); if (L < l * 0.35) return; const k = D.k(22, 9); let x = 0, y = 0, z = 0; const pts = [[0, 0, 0]]; for (let j = 1; j <= k; j++) { const s = j / k, a = curl * s ** 2.2; x += sin(a) * cos(wind) * L / k; z += sin(a) * sin(wind) * L / k; y += cos(a) * L / k; pts.push([x, y, z]) } cord(m, pts, s => w * (1 - 0.86 * s) * (1 + 0.8 * bell(s / 0.12)), { sides: D.k(9, 5), bump: (s, a) => 1 + 0.12 * smooth(0.3, 1, cos(a - wind)) * sin(s * 70), paint: (s, a) => { const cup = smooth(0.2, 0.9, cos(a - wind + PI)) , d = smooth(0.2, 1, sin(s * 70)); m.ink(T.blend(T.blend(T.deep, T.flesh, 0.3 + 0.7 * s), T.pale, 0.5 * d * cup), mix(0.6, 1, s)).skin(0.85, 0.95, 0.15).glow(s > 0.8 ? T.glow2 : T.glow, (0.85 * smooth(0.72, 1, s) + 0.5 * cup * d) * D.lit).flex(0.08 * U, s, sway) } }); m.flex(0) } }) })
   return { grown, rind: 0.06, cavity, seeds: [{ p: [0, mid, -0.05 * U], r: 0.15 * U * F.size, kind: 'pearl', free: true, axis: [0, 1, 0] }], flesh(q, o) { meat(F, q, o); edge(F, q, o, 0.35); rind(F, q, o) }, wall(q, o) { const n = noise(q.x * 7 / U, q.y * 7 / U, q.z * 7 / U); o.set(T.deep, 0.8, 1).to(T.vein, 0.6 + n).light(0.8).glow(T.glow, 0.1 + 0.25 * smooth(0, 0.6, n)); o.h = 0.02 * U * n; o.ao = 0.65 } }
@@ -212,7 +213,7 @@ INSIDES.galaxy = F => {
 
 // 17. A lamp hung on threads in an empty hall.
 INSIDES.lantern = F => {
-  const { T, rng, U, shape, mid } = F, s0 = 0.79, r = 0.25 * min(U, shape.rMax * 1.1) * F.size, at = [0, mid, -r * 0.1], grown = []
+  const { T, rng, U, shape, mid } = F, s0 = 0.79 * F.thin, r = 0.25 * min(U, shape.rMax * 1.1) * F.size, at = [0, mid, -r * 0.1], grown = []
   sow(F, 74, (u, t) => { const { p, n } = wallAt(F, u, t, s0), d = norm(sub(p, at)), end = add(at, d.map(v => v * r * 0.72)), k = rng.range(0, 6), beads = rng.int(1, 3); if (rng.chance(0.15)) return; grown.push({ p: add(p, n.map(v => -v * 0.01 * U)), n, draw(D) { const { m } = D, a = D.local(p), b = D.local(end), c = [0, 1, 2].map(i => mix(a[i], b[i], 0.5) + sin(k + i) * 0.04 * U), pts = [a, c, b], on = s => [0, 1, 2].map(i => (1 - s) ** 2 * a[i] + 2 * s * (1 - s) * c[i] + s * s * b[i]); cord(m, Array.from({ length: 9 }, (_, i) => on(i / 8)), s => U * (0.006 + 0.03 * bell(s / 0.09) + 0.02 * bell((1 - s) / 0.1)), { sides: 5, paint: s => m.ink(T.blend(T.flesh, T.pale, s)).skin(0.9, 0.7).glow(T.blend(T.glow, T.glow2, s), (0.2 + 0.7 * s * s) * D.lit) }); m.skin(0.4, 1, 0.4); for (let i = 0; i < beads; i++) { const s = 0.25 + 0.2 * i; m.ink(T.pale).glow(T.glow2, 0.7 * D.lit); ball(m, on(s), U * (0.02 - 0.004 * i), { nu: D.k(7, 4), nv: D.k(5, 3) }) } } }) })
   return { grown, rind: 0.05, cavity: hollow(s0), seeds: [{ p: at, r, kind: 'sun', free: true, axis: [0, 1, 0] }], flesh(q, o) { meat(F, q, o); edge(F, q, o, 0.55); rind(F, q, o) }, wall(q, o) { const [a, b] = cells(q.x * 5.5 / U, q.y * 5.5 / U, q.z * 5.5 / U), w = smooth(0.13, 0.02, b - a), d = hypot(q.x - at[0], q.y - at[1], q.z - at[2]) / U; o.set(T.deep, 0.85, 0.7).to(T.flesh, 0.7 * w).glow(T.blend(T.glow, T.glow2, 0.4), 0.12 + 0.35 * w + 0.35 * bell(d / 0.55)); o.h = 0.03 * U * w; o.ao = 0.85 } }
 }
@@ -240,7 +241,7 @@ INSIDES.comb = F => {
 
 // 20. The plan of the thing itself: two strands, and the rungs between.
 INSIDES.helix = F => {
-  const { T, U, shape, mid } = F, s0 = 0.79, R = 0.34 * min(shape.rMax, U) * F.size, H = shape.long * 0.31, turns = 1.35 * max(1, H / R / 2.2), z0 = -R * 0.5, on = (t, k) => { const a = t * turns * TAU + k * PI, w = R * (0.5 + 0.5 * sin(PI * clamp(t * 0.9 + 0.05))); return [cos(a) * w, mid + (t * 2 - 1) * H, z0 + sin(a) * w] }, bottom = shape.at(0.75, 0.04, s0, 0), top = shape.at(0.75, 0.96, s0, 0)
+  const { T, U, shape, mid } = F, s0 = 0.79 * F.thin, R = 0.34 * min(shape.rMax, U) * F.size, H = shape.long * 0.31, turns = 1.35 * max(1, H / R / 2.2), z0 = -R * 0.5, on = (t, k) => { const a = t * turns * TAU + k * PI, w = R * (0.5 + 0.5 * sin(PI * clamp(t * 0.9 + 0.05))); return [cos(a) * w, mid + (t * 2 - 1) * H, z0 + sin(a) * w] }, bottom = shape.at(0.75, 0.04, s0, 0), top = shape.at(0.75, 0.96, s0, 0)
   const grown = [{ p: [0, mid, z0], n: [0, 1, 0], hold: [0, mid, z0], draw(D) { const { m } = D, n = D.k(80, 24); for (const k of [0, 1]) { const pts = [D.local(bottom), ...Array.from({ length: n + 1 }, (_, i) => D.local(on(i / n, k))), D.local(top)]; cord(m, pts, t => R * (0.13 - 0.05 * abs(2 * t - 1)), { sides: D.k(11, 6), bump: (t, a) => 1 + 0.13 * sin(a * 2 + t * 90), paint: (t, a) => { const g = 0.5 + 0.5 * sin(a * 2 + t * 90); m.ink(T.blend(k ? T.flesh : T.disc, T.pale, g * 0.7)).skin(0.7, 0.95, 0.35).glow(k ? T.glow : T.glow2, (0.15 + 0.5 * (1 - g)) * D.lit) } }) }
     const rungs = round(turns * 9); for (let i = 1; i < rungs; i++) { const t = i / rungs, a = D.local(on(t, 0)), b = D.local(on(t, 1)), c = T.rainbow((i * 0.27) % 1), e = T.rainbow((i * 0.27 + 0.5) % 1); cord(m, [0, 0.25, 0.5, 0.75, 1].map(k => a.map((v, j) => mix(v, b[j], k))), k => R * 0.05 * (0.75 + 0.5 * abs(2 * k - 1)), { sides: D.k(7, 5), round: false, paint: k => m.ink(T.blend(k < 0.5 ? c : e, T.white, 0.2)).skin(0.7, 1).glow(k < 0.5 ? c : e, 0.7 * D.lit) }); m.skin(0.4, 1, 0.5).ink(T.white).glow(T.pale, 0.9 * D.lit); ball(m, a.map((v, j) => (v + b[j]) / 2), R * 0.075, { nu: D.k(8, 5), nv: D.k(6, 4) }) } } }]
   const dust = pack(F, F.rng.fork('dust'), s0, 160, () => U * F.rng.range(0.008, 0.02), 2.5).filter(d => hypot(d.p[0], d.p[2] - z0) > R * 1.25).slice(0, 60)

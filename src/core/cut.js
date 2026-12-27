@@ -249,7 +249,8 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
     // Flood the chambers the cuts opened, through all the pieces that stay together.
     if (start.length || (all && (inside.cavity || seeds.length))) {
       if (!field) field = new Float32Array(nodes).fill(NaN)
-      const visit = i => { if (seen.has(i)) return; const x = i % D[0], r = (i - x) / D[0], y = r % D[1], z = (r - y) / D[1]; if (x < 1 || y < 1 || z < 1 || x > D[0] - 2 || y > D[1] - 2 || z > D[2] - 2) return; const p = [at0[0] + x * g, at0[1] + y * g, at0[2] + z * g]; let ok = false; for (const l of list) if (front(l, p, -g * 1.75)) { ok = true; break } if (!ok || !(valueAt(i) < 0)) return; seen.add(i); stack.push(i) }
+      const inPiece = (x, y, z) => { for (const l of list) { let ok = true; for (const c of l) if (c[0] * x + c[1] * y + c[2] * z - c[3] < -g * 1.75) { ok = false; break } if (ok) return true } return false }
+      const visit = i => { if (seen.has(i)) return; const x = i % D[0], r = (i - x) / D[0], y = r % D[1], z = (r - y) / D[1]; if (x < 1 || y < 1 || z < 1 || x > D[0] - 2 || y > D[1] - 2 || z > D[2] - 2) return; if (field[i] >= 0 || !inPiece(at0[0] + x * g, at0[1] + y * g, at0[2] + z * g) || !(valueAt(i) < 0)) return; seen.add(i); stack.push(i) }
       for (const [x, y, f] of start) { const p = f.real(x, y), i = floor((p[0] - at0[0]) / g), j = floor((p[1] - at0[1]) / g), k = floor((p[2] - at0[2]) / g); for (let c = 0; c < 8; c++) visit(node(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))) }
       if (all) for (let k = 1; k < D[2] - 1; k += 2) for (let j = 1; j < D[1] - 1; j += 2) for (let i = 1; i < D[0] - 1; i += 2) visit(node(i, j, k)) // clear skin: every chamber shows
       const steps = [1, -1, D[0], -D[0], D[0] * D[1], -D[0] * D[1]]; while (stack.length) { const i = stack.pop(); for (const s of steps) visit(i + s) }

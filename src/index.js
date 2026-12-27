@@ -8,6 +8,7 @@ export { carry, life, pose, wander, sway, season, AIR, CALM, SEASONS, WATER } fr
 export { PLANETS, PIGMENTS, pigmentsOf, randomPlanet, speciesOf, worldOf } from './planet.js'
 export { DETAILS, fieldSpecies, hull, ladder, simplify, strays } from './ladder.js'
 export { FRUIT_BODIES, FRUIT_KINDS, resolveFruitKind } from './parts/fruits.js'
+export { CUTS, INSIDE_NAMES, PULP_NAMES, RIND_NAMES, sliceFruit } from './parts/larder.js'
 export * from './engines/index.js'
 export * from './earth/index.js'
 export * from './pipeline/index.js'
