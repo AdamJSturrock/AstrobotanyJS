@@ -9,6 +9,9 @@ Parts of AstrobotanyJS are derived from ProcThreeTree (https://github.com/SamG-C
 - `src/kin/bark.js`: its bark types, trunk flare and buttresses.
 - `src/kin/build.js`: its leaf shapes and how leaves sit round a shoot.
 - `src/parts/kin-leaves.js`: the simple, toothed and lobed leaf outlines.
+- `src/parts/geology-kit.js`: the table noise, the beds and joints that run level through a stone, and crystal habits as sets of face normals and distances, cut into facets (`src/rocks/field.js`, `src/rocks/formations.js`, `src/rocks/minerals/crystal.js`).
+- `src/parts/geology-crystal.js`, `src/parts/geology-geode.js` and `src/parts/geology-ore.js`: how crystals crowd on a host, the layers of a broken geode and the branching of native metal (`src/rocks/minerals/geometry.js`).
+- `src/parts/geology-rock.js`: level beds, the arch and the drip columns (`src/rocks/formations.js`), rewritten as distance fields.
 
 ```
 MIT License

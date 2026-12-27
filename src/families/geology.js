@@ -8,6 +8,15 @@ import * as G from '../parts/geology-geode.js'
 import * as O from '../parts/geology-ore.js'
 import * as R from '../parts/geology-rock.js'
 
+/** Which shelves of the field guide each kind answers to (src/earth/tags.js). */
+const M = 'mineral-crystals', B = 'stone-basalt-lava', P = 'polyhedra-solids', I = 'ice-glass-iridescence'
+export const GEOLOGY_TAGS = {
+  phantomquartz: [M], scepterstone: [M], bismuthstair: [M, P], pyritestack: [M, P], swordspar: [M], stonerose: [M], needleburst: [M], twinspar: [M, P],
+  geodeheart: [M], cathedralgeode: [M], agateslice: [M], dragonegg: [M, B], wiresilver: [M], metalfern: [M], coreburst: [B, M], quicksilver: [B, I],
+  basaltfan: [B], canyonspire: [B], hoodoo: [B], stonearch: [B], pillowlava: [B], yardang: [B], stromatolite: [B], dripstone: [B], fossilslab: [B], starmetal: [B, M], splashglass: [I, B],
+  lodestone: [B, 'gravity-lures'], heartstone: [B, 'organs-flesh'], singcrystal: [M], gyroidrock: [B, 'impossible-surfaces'], singularityore: ['event-horizons', B], rootstone: [B, M], ferrospike: [B], knotgem: [M, 'impossible-surfaces'], gasmarble: [M, I], stormstone: [M, I],
+}
+
 // Stone does not breathe, beat, flinch or sway, and is not made of any other matter unless somebody asks for it.
 const STILL = { breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0], wave: [0, 0], shy: [0, 0], coil: [0, 0], shut: [0, 0], sink: [0, 0], bristle: [0, 0], whole: [0, 0], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.3], dots: [0, 0], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3] }
 const DIALS = {
@@ -15,9 +24,11 @@ const DIALS = {
   weather: [0.1, 1, 0.5, 'Weathering', 'shape'], coat: [-1, 1, 0, 'Frost or moss', 'cover'], seams: [0, 1, 0.5, 'Light in the cracks', 'light'],
 }
 /** One kind of stone: its dials are the names in `dials`, or [name, min, max] to narrow one. */
+// What drifts off a stone, for the effects that read `releases`: most give nothing off at all.
+const RELEASES = { pillowlava: [{ kind: 'embers', amount: 0.6 }], coreburst: [{ kind: 'embers', amount: 0.4 }], basaltfan: [{ kind: 'embers', amount: 0.25 }], lodestone: [{ kind: 'arcs', amount: 0.4 }], stormstone: [{ kind: 'arcs', amount: 0.6 }], canyonspire: [{ kind: 'dust', amount: 0.3 }], hoodoo: [{ kind: 'dust', amount: 0.2 }], yardang: [{ kind: 'dust', amount: 0.4 }] }
 const rock = ({ id, name, echo, about, nouns, height, poster = 101, palettes, build, dials = [], genes = {}, ...rest }) => {
   const g = {}; for (const d of dials) { const [k, lo, hi] = Array.isArray(d) ? d : [d], D = DIALS[k]; g[k] = lo === undefined ? D : [lo, hi, (lo + hi) / 2, D[3], D[4]] }
-  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, palettes, form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, ...rest })
+  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, palettes, form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, releases: RELEASES[id] ?? [], ...rest })
 }
 const GEMS = ['gemSize', 'gemCount', 'clarity', 'metal', 'weather', 'coat', 'seams']
 
@@ -84,7 +95,7 @@ land({ id: 'fossilslab', name: 'Fossil slabs', echo: 'the slabs of the Burgess S
   about: 'A sheet of old sea floor standing on its edge. On it: a coiled thing with a fringe of arms, or a long back with too many ribs, or seven arms round one mouth. The ends of its limbs are still lit.' })
 rock({ id: 'starmetal', name: 'Star metals', echo: 'iron meteorites and their Widmanstätten lattice', height: [0.4, 2.4], build: R.starmetal, dials: METAL, nouns: ['meteor', 'starfall', 'iron', 'anvil', 'visitor'],
   about: 'A lump of fallen iron, thumbed all over by the air it came through. One side is sawn flat and shows the lattice inside: laths of two metals crossing at sixty degrees, which take a million years to cool that way.' })
-rock({ id: 'splashglass', name: 'Splash glasses', echo: 'tektites and impact glass', height: [0.5, 3], build: R.splashglass, dials: GEMS, genes: FLOAT, nouns: ['splash', 'crown', 'tektite', 'instant', 'glass'],
+rock({ id: 'splashglass', name: 'Splash glasses', echo: 'tektites and impact glass', height: [0.5, 3], build: R.splashglass, dials: GEMS.filter(k => k !== 'weather' && k !== 'coat').concat('coat'), genes: FLOAT, nouns: ['splash', 'crown', 'tektite', 'instant', 'glass'],
   about: 'The moment the ground was thrown up as liquid, which was also the moment it set: a crown of glass with a bead on every prong, and drops that never came down.' })
 
 // ---- Stones nothing on Earth answers to
@@ -100,7 +111,7 @@ rock({ id: 'singularityore', name: 'Singularity ores', echo: 'nothing in any col
   about: 'A hole the size of an orange, held in a claw of rock that used to stand straight. The gravel round it is going in, one pebble at a time, and each one stretches to a thread first.' })
 rock({ id: 'rootstone', name: 'Rootstones', echo: 'fig roots over a boulder', height: [0.6, 3.5], build: A.rootstone, dials: GEMS.filter(k => k !== 'metal'), nouns: ['rootstone', 'walker', 'golem', 'boulder', 'elder'],
   about: 'Rock that stood up. It has roots and holds the ground with them, it draws light up through them, and it carries its crystals the way a bush carries leaves.' })
-rock({ id: 'ferrospike', name: 'Ferrospikes', echo: 'ferrofluid over a magnet', height: [0.3, 1.8], build: A.ferrospike, dials: ['gemSize', 'gemCount', ['metal', 0.3, 1], 'seams', 'coat', 'weather'], nouns: ['spike', 'urchin', 'thorn', 'crown', 'mine'],
+rock({ id: 'ferrospike', name: 'Ferrospikes', echo: 'ferrofluid over a magnet', height: [0.3, 1.8], build: A.ferrospike, dials: ['gemSize', 'gemCount', ['metal', 0.3, 1], 'seams', 'coat'], nouns: ['spike', 'urchin', 'thorn', 'crown', 'mine'],
   about: 'Black liquid metal standing up along the lines of a magnet nobody has found. Every spike flows into the next at its foot, and carries a spark at its point.' })
 rock({ id: 'knotgem', name: 'Knot gems', echo: 'penetration twins and Borromean rings', height: [0.4, 2.4], build: A.knotgem, dials: GEMS, nouns: ['knot', 'riddle', 'lock', 'link', 'puzzle'],
   about: 'Crystal frames grown through one another. They cannot be taken apart, and they cannot have been put together.' })

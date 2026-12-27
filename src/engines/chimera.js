@@ -105,6 +105,7 @@ const HABITAT_DEFAULTS = {
   rot: { form: { single: 2, clump: 2, vase: 2, parasol: 1 }, stem: { flesh: 2, ringed: 2, glass: 2, fluted: 1 }, cover: { baubles: 2, beads: 2, bare: 2 }, tip: { lantern: 3, parasol: 2, armillary: 2, orbit: 1 }, growth: { none: 4, tubes: 1, streamers: 1 }, roots: { web: 3, loops: 2, sprawl: 1 } },
   adrift: { form: { umbrella: 3, weeping: 2, single: 1 }, stem: { glass: 3, flesh: 2, whip: 1 }, cover: { tendrils: 3, curtain: 2, baubles: 1 }, tip: { lantern: 3, orbit: 2, armillary: 2, crown: 1 }, growth: { streamers: 3, plumes: 2 }, roots: { none: 4, loops: 1 } },
   between: { form: { helix: 2, vase: 2, single: 2, tiers: 1 }, stem: { glass: 2, ribbed: 2, lattice: 2, sinew: 1 }, cover: { rungs: 2, beads: 2, spines: 1, bare: 1 }, tip: { armillary: 2, orbit: 2, sac: 2, lantern: 2 }, growth: { tubes: 2, streamers: 2, none: 2 }, roots: { web: 3, loops: 2, sprawl: 1 } },
+  stone: { form: { single: 3, clump: 2 }, stem: { ribbed: 2, glass: 2, fluted: 2 }, cover: { bare: 3, spines: 2, scaleblades: 1 }, tip: { shard: 4, cone: 1 }, growth: { none: 5 }, roots: { none: 3, buttress: 1 } },
 }
 
 const recipeCache = new Map()

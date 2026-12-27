@@ -3,7 +3,7 @@
 // plane at a crystal's own angle, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md.
 import { tube } from '../core/shapes.js'
 import { matrix } from './geology-crystal.js'
-import { add, blend, chromeOf, clamp, coatOf, cross, crystal, dot, facets, frame, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, rotate, scree, shatter, smin, smooth, solid, spots, stone, sub, TAU, UP } from './geology-kit.js'
+import { add, blend, chromeOf, clamp, coatOf, cross, crystal, dot, facets, frame, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, rotate, scree, shatter, smin, smooth, solid, spots, stone, sub, TAU, tie, UP } from './geology-kit.js'
 
 /** Wire silver: ruled ribbons of native metal pushed out of dark rock, curling like rams' horns. */
 export function wiresilver(ctx, m) {
@@ -30,14 +30,14 @@ export function metalfern(ctx, m) {
   // One arm is a string of spindle-shaped crystals, each growing from the shoulder of the last.
   const arm = (p, d, nrm, L, w, depth) => {
     const step = w * 3.4, n = Math.max(2, Math.round(L / step * fine)), st = L / n
-    for (let i = 0; i < n; i++) { const u = i / n, k = w * mix(1, 0.4, u) * rng.range(0.85, 1.15), q = mad(p, d, st * i); facets(m, crystal('octa', rng), { o: mad(q, d, st * 0.5), y: d, z: nrm, x: cross(d, nrm) }, 1, look((i * 0.37 + depth * 0.2) % 1), { bevel: 0, grain: 0, skip: '', scale: [k * 1.3, st * 0.95, k * 0.5] }) }
+    for (let i = 0; i < n; i++) { const u = i / n, k = w * mix(1, 0.4, u) * rng.range(0.85, 1.15), q = mad(p, d, st * i); facets(m, crystal('octa', rng), { o: mad(q, d, st * 0.5), y: d, z: nrm, x: cross(d, nrm) }, 1, look((i * 0.37 + depth * 0.2) % 1), { bevel: 0, grain: 0, skip: '', tied: false, scale: [k * 1.3, st * 0.95, k * 0.5] }) }
     // The end of an arm is a small lit crystal.
-    facets(m, crystal('octa', rng, 1), { o: mad(p, d, L), y: d, z: nrm, x: cross(d, nrm) }, 1, (t, e) => m.ink(blend(metal(0.9), pal.tip, 0.4)).skin(0.4, 1, 0.2).glow(pal.glow2, (0.35 + 0.5 * e) * (0.3 + 0.7 * g.seams) * ctx.lit), { bevel: 0, grain: 0, skip: '', scale: [w * 0.55, w * 0.95, w * 0.4] })
+    facets(m, crystal('octa', rng, 1), { o: mad(p, d, L), y: d, z: nrm, x: cross(d, nrm) }, 1, (t, e) => m.ink(blend(metal(0.9), pal.tip, 0.4)).skin(0.4, 1, 0.2).glow(pal.glow2, (0.35 + 0.5 * e) * (0.3 + 0.7 * g.seams) * ctx.lit), { bevel: 0, grain: 0, skip: '', tied: false, scale: [w * 0.55, w * 0.95, w * 0.4] })
     if (depth < 2) { const nb = depth ? Math.round(4 * fine) : Math.round(9 * fine); for (let i = 1; i <= nb; i++) for (const e of [-1, 1]) { const u = (i - 0.35 + (e > 0 ? 0.25 : 0)) / (nb + 0.8), side = norm(add(mul(d, 0.5), mul(cross(nrm, d), e * 0.866))), l = L * (depth ? 0.17 : 0.42) * Math.sin(Math.PI * mix(0.3, 0.96, u)) ** 0.8 * rng.range(0.85, 1.1); if (l > w * 2.5) arm(mad(p, d, L * u), side, nrm, l, w * 0.62, depth + 1) } }
   }
   for (let i = 0; i < N; i++) {
     const a = turn + i * GOLDEN, t = i / N, q = i ? R * rng.range(0.25, 0.6) : 0, x = Math.cos(a) * q, z = Math.sin(a) * q, L = H * (i ? mix(0.72, 0.4, t) * rng.range(0.85, 1.1) : 0.84); let y = 0; for (let h = H * 0.4; h > 0; h -= H * 0.01) if (s.field(x, h, z) < 0) { y = h; break }
-    const d = norm([Math.cos(a) * (i ? 0.45 : 0.06), 1, Math.sin(a) * (i ? 0.45 : 0.06)]), face = norm(add([Math.cos(1.05), 0.1, Math.sin(1.05)], mul(rng.dir(), i ? 0.9 : 0.25))), nrm = norm(sub(face, mul(d, dot(face, d)))); arm([x, y - H * 0.02, z], d, nrm, i ? L : H - y, H * 0.02 * g.gemSize * (i ? 0.8 : 1), 0)
+    const d = norm([Math.cos(a) * (i ? 0.45 : 0.06), 1, Math.sin(a) * (i ? 0.45 : 0.06)]), face = norm(add([Math.cos(1.05), 0.1, Math.sin(1.05)], mul(rng.dir(), i ? 0.9 : 0.25))), nrm = norm(sub(face, mul(d, dot(face, d)))), from = m.n; arm([x, y - H * 0.02, z], d, nrm, i ? L : H - y, H * 0.02 * g.gemSize * (i ? 0.8 : 1), 0); tie(m, from)
   }
   scree(ctx, m, host, { R, size: 0.05, tint: metal(0.7) })
 }
@@ -56,7 +56,7 @@ export function coreburst(ctx, m) {
     // Each big face is broken again into smaller planes: chips along its edges and a dent or two.
     facets(m, faces, frame([0, 0, 0]), 1, (t, e, f, p) => {
       const q = len(sub(p, c)) / S, join = f.tag === 'join', heat = join ? smooth(1.02, 0.55, q) : 0, up = f.n[1], face = (f.i * 0.618 + tone) % 1, grain = n3(p[0] / S * 9, p[1] / S * 9, p[2] / S * 9), metalFace = vein && !join && face > 0.45, k = coat && up > 0.3 && !join ? coat.k : 0
-      let col = metalFace ? metal(0.35 + 0.4 * face + 0.3 * up) : host.at(clamp(0.24 + 0.3 * face + 0.16 * up + grain * 0.2 + (join ? -0.08 : 0.06))); col = col.map((v, j) => mix(mix(v, host.pale[j], e * 0.42), G.at(0.34)[j], heat * 0.7)); if (k) col = col.map((v, j) => mix(v, coat.at(0.5 + grain * 0.4)[j], k * 0.85))
+      let col = metalFace ? metal(0.35 + 0.4 * face + 0.3 * up) : host.at(clamp(0.24 + 0.3 * face + 0.16 * up + grain * 0.2 + (join ? -0.08 : 0.06))); col = col.map((v, j) => mix(mix(v, host.pale[j], e * mix(0.15, 0.6, g.weather)), G.at(0.34)[j], heat * 0.7)); if (k) col = col.map((v, j) => mix(v, coat.at(0.5 + grain * 0.4)[j], k * 0.85))
       m.flex(0, clamp(1.2 - q), 0).ink(col, 0.55 + 0.45 * smooth(0.4, 1, q)).skin(0.05, metalFace ? 0.95 : join ? 0.75 : 0.3, metalFace ? 0.3 + 0.6 * g.metal : 0).glow(q < 0.8 ? pal.glow2 : pal.glow, clamp(heat * lit * 0.62 + (join ? e * lit * 0.4 * smooth(1.25, 0.8, q) : 0)) * ctx.lit)
     }, { rows: ctx.detail < 0.4 ? 1 : 5, grain: 0, bevel: S * 0.035, skip: '' })
   })
@@ -75,7 +75,7 @@ export function quicksilver(ctx, m) {
   const flow = (x, y, z) => { const q = Math.hypot(x, z), flat = Math.max((Math.hypot(x, (y - pool) * 4.5, z) - R * 0.52) / 2.2, -(1e3)); let d = flat; for (const [p, r] of pour) d = smin(d, Math.hypot(x - p[0], y - p[1], z - p[2]) - r, k); for (const [a, b, r] of links) { const u = sub(b, a), v = [x - a[0], y - a[1], z - a[2]], t = clamp(dot(u, v) / (dot(u, u) || 1e-9)); d = smin(d, Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - r, k * 0.8) } return d + Math.sin(q / R * 34) * H * 0.0022 * smooth(R * 0.55, R * 0.1, q) * smooth(H * 0.05, 0, Math.abs(y - pool)) }
   const chrome = (p, n, ao) => m.ink(chromeOf(metal, n, Math.sin(p[1] / H * 31 + n[0] * 4)), 0.4 + 0.6 * ao).skin(0.02, 1, 0.45 + 0.5 * g.metal).glow(pal.glow2, smooth(0.5, 0.1, ao) * g.seams * 0.7 * ctx.lit)
   stone(ctx, m, flow, { lo: [-R * 0.56, H * 0.08, -R * 0.56], hi: [R * 0.56, H, R * 0.56], cell: R * 0.038, floor: false, paint: chrome, lip: 1.5, root: [0, 0, 0] })
-  const drops = spots(ctx.fork('d').rng, s, ctx.count(Math.round(26 * g.gemCount)) + 4, R * 0.09, (p, n) => n[1] > 0.4 && Math.hypot(p[0], p[2]) > R * 0.5), ball = (c, r, sq, swing) => { const nu = ctx.sides(r > H * 0.03 ? 24 : 12), nv = Math.max(5, Math.round(nu * 0.5)), b = m.n; m.at().root(c, UP, false).flex(...(swing ?? [0])); for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const a = i / nu * TAU, v = j / nv * Math.PI, n = [Math.cos(a) * Math.sin(v), -Math.cos(v), Math.sin(a) * Math.sin(v)]; chrome(add(c, mul(n, r)), n, 0.4 + 0.6 * smooth(-0.9, 0.1, n[1])); m.v(c[0] + n[0] * r, c[1] + n[1] * r * sq, c[2] + n[2] * r, ...norm([n[0], n[1] / sq, n[2]])) } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = b + j * nu + i, B2 = b + j * nu + (i + 1) % nu; m.quad(A, A + nu, B2 + nu, B2) } }
+  const drops = spots(ctx.fork('d').rng, s, ctx.count(Math.round(26 * g.gemCount)) + 4, R * 0.09, (p, n) => n[1] > 0.4 && Math.hypot(p[0], p[2]) > R * 0.5), ball = (c, r, sq, swing) => { const nu = ctx.sides(r > H * 0.03 ? 24 : 12), nv = Math.max(5, Math.round(nu * 0.5)), b = m.n; if (swing) m.bind(0.4, swing[2]); m.at().root(c, UP, false).flex(...(swing ?? [0])); for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const a = i / nu * TAU, v = j / nv * Math.PI, n = [Math.cos(a) * Math.sin(v), -Math.cos(v), Math.sin(a) * Math.sin(v)]; chrome(add(c, mul(n, r)), n, 0.4 + 0.6 * smooth(-0.9, 0.1, n[1])); m.v(c[0] + n[0] * r, c[1] + n[1] * r * sq, c[2] + n[2] * r, ...norm([n[0], n[1] / sq, n[2]])) } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = b + j * nu + i, B2 = b + j * nu + (i + 1) % nu; m.quad(A, A + nu, B2 + nu, B2) } m.bind(0, 0) }
   for (const e of drops) { const r = R * rng.range(0.018, 0.06) * g.gemSize; ball(mad(e.p, e.n, r * 0.55), r, 0.8) }
   for (let i = 0; i < 7; i++) { const a = i * GOLDEN + sway, q = R * rng.range(0.98, 1.4), r = H * rng.range(0.012, 0.038) * g.gemSize; ball([Math.cos(a) * q, r * 0.68, Math.sin(a) * q], r, 0.75) }
   // Drops that have let go hang round the head of the column, each turning on its own slow loop.

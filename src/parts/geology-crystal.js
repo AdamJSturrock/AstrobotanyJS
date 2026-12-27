@@ -36,7 +36,7 @@ const many = ctx => ctx.g.gemCount ?? 1, fat = ctx => ctx.g.gemSize ?? 1
 export function phantomquartz(ctx, m) {
   const { g, pal, height: H } = ctx, R = H * 0.34, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'slate', 'marl']))), s = matrix(ctx, m, { R, h: H * 0.2, host })
   const clear = g.clarity > 0.3, big = gemLook(ctx, { lit: 0.5, metal: g.metal * 0.6 })
-  cluster(ctx, m, s, { n: Math.round(ctx.count(17 * many(ctx)) + 4), tall: H, slim: [0.075 * fat(ctx), 0.125 * fat(ctx)], fan: 0.75, R, look: big, clear, ghost: clear ? 3 : 0, rows: 9 })
+  cluster(ctx, m, s, { n: Math.round(17 * many(ctx)) + 4, tall: H, slim: [0.075 * fat(ctx), 0.125 * fat(ctx)], fan: 0.75, R, look: big, clear, ghost: clear ? 3 : 0, rows: 9 })
   druse(ctx, m, spots(ctx.fork('d').rng, s, ctx.count(80 * many(ctx)), R * 0.06, (p, n) => n[1] > 0.2 && p[1] > H * 0.03), gemLook(ctx, { clarity: 0.4, lit: 0.35, tipLit: 0.3 }), { size: R * 0.075 })
   scree(ctx, m, host, { R, size: 0.05, tint: gemOf(ctx).at(0.62) })
 }
@@ -62,19 +62,15 @@ export function hopperCube(ctx, m, c, ax, s, film, { steps = 5, depth = 0.55, ri
     const N0 = mul(ax[fc >> 1], fc & 1 ? -1 : 1), n = norm(N0), u = ax[((fc >> 1) + 1) % 3], v = ax[((fc >> 1) + 2) % 3], at = (a, b, h) => add(c, add(mul(N0, s * h), add(mul(u, s * a), mul(v, s * b))))
     m.at().root(c, UP, false).flex(0)
     const quad = (p, q, r, t, nn, ink, ao, glow, e = 0) => { const b = m.n; [p, q, r, t].forEach((w, i) => { m.ink(i > 1 ? ink.map(x => x * 0.8) : ink, ao).skin(0.05, 0.95, 0.35 + 0.55 * (ctx.g.metal ?? 0.8)).glow(glow > 0.5 ? pal.glow2 : pal.glow, glow * ctx.lit); m.v(...w, ...nn) }); dot(cross(sub(q, p), sub(r, p)), nn) > 0 ? m.quad(b, b + 1, b + 2, b + 3) : m.quad(b, b + 3, b + 2, b + 1) }
-    let r = 1, h = 1; const dr = (1 - 0.12) / steps
-    for (let i = 0; i < steps; i++) {
-      const w = i ? dr : rim, r2 = Math.max(0.1, r - w), h2 = h - depth / steps * (1 + 0.25 * i), col = film(fc * 0.13 + i / steps), sh = 0.92 - 0.1 * i, deep = i === steps - 1
-      for (let k = 0; k < 4; k++) {
-        const C = [[1, 1], [-1, 1], [-1, -1], [1, -1]], [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4], side = norm(sub(at((a0 + a1) / 2, (b0 + b1) / 2, 0), c))
-        // Each arm of a terrace stands a little lower than the one before it: the step runs round in a spiral.
-        const y = h - depth / steps * 0.16 * k, y2 = h2
-        quad(at(a0 * r, b0 * r, y), at(a1 * r, b1 * r, y), at(a1 * r2, b1 * r2, y), at(a0 * r2, b0 * r2, y), n, col.map(x => x * (0.85 + 0.15 * (k & 1))), sh, i ? 0 : 0.03)
-        quad(at(a0 * r2, b0 * r2, y), at(a1 * r2, b1 * r2, y), at(a1 * r2, b1 * r2, y2), at(a0 * r2, b0 * r2, y2), mul(side, -1), film(fc * 0.13 + i / steps + 0.18).map(x => x * 0.62), sh * 0.7, deep ? lit * 0.5 : 0)
-        if (k) { const p = [a0, b0]; quad(at(p[0] * r, p[1] * r, y + depth / steps * 0.16), at(p[0] * r2, p[1] * r2, y + depth / steps * 0.16), at(p[0] * r2, p[1] * r2, y), at(p[0] * r, p[1] * r, y), norm(sub(at(a1, b1, 0), at(a0, b0, 0))), col, sh, 0) }
-      }
-      r = r2; h = h2
+    // Terraces: arm k of step i lies at level(i, k), each arm a little lower than the one before, so the step runs round in a spiral.
+    const dr = (1 - 0.12 - rim) / (steps - 0.5), R = i => i ? Math.max(0.1, 1 - rim - dr * (i - 1)) : 1, level = (i, k) => 1 - depth / steps * i * (1 + 0.12 * i) - (i && i < steps ? depth / steps * 0.16 * k : 0), C = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+    for (let i = 0; i < steps; i++) for (let k = 0; k < 4; k++) {
+      const r = R(i), r2 = R(i + 1), [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4], side = norm(sub(at((a0 + a1) / 2, (b0 + b1) / 2, 0), c)), y = level(i, k), y2 = level(i + 1, k), col = film(fc * 0.13 + i / steps), sh = 0.92 - 0.1 * i
+      quad(at(a0 * r, b0 * r, y), at(a1 * r, b1 * r, y), at(a1 * r2, b1 * r2, y), at(a0 * r2, b0 * r2, y), n, col.map(x => x * (0.85 + 0.15 * (k & 1))), sh, i ? 0 : 0.03)
+      quad(at(a0 * r2, b0 * r2, y), at(a1 * r2, b1 * r2, y), at(a1 * r2, b1 * r2, y2), at(a0 * r2, b0 * r2, y2), mul(side, -1), film(fc * 0.13 + i / steps + 0.18).map(x => x * 0.62), sh * 0.7, i === steps - 1 ? lit * 0.5 : 0)
+      const up = level(i, (k + 3) % 4); if (Math.abs(up - y) > 1e-9) quad(at(a0 * r, b0 * r, Math.max(up, y)), at(a0 * r2, b0 * r2, Math.max(up, y)), at(a0 * r2, b0 * r2, Math.min(up, y)), at(a0 * r, b0 * r, Math.min(up, y)), mul(norm(sub(at(a1, b1, 0), at(a0, b0, 0))), k ? 1 : -1), col, sh, 0)
     }
+    const r = R(steps), h = level(steps, 0)
     quad(at(r, r, h), at(-r, r, h), at(-r, -r, h), at(r, -r, h), n, film(0.9), 0.5, lit)
   }
   tie(m, from); m.glow()
@@ -119,7 +115,7 @@ export function pyritestack(ctx, m) {
 
 /** Swordspar: great flat blades in a sheaf, ruled down their length, thrown up from a split block. */
 export function swordspar(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'iron', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.16, host, sharp: 0.95 }), clear = g.clarity > 0.55, look = gemLook(ctx, { clarity: g.clarity * 0.8, metal: g.metal * 0.8, lit: 0.45, tipLit: 0.15, bands: 7, tone: 0.2 }), k = fat(ctx), way = rng.range(0, TAU), side = [Math.cos(way), 0, Math.sin(way)], cross1 = [-side[2], 0, side[0]], n = Math.round(ctx.count(20 * many(ctx)) + 6)
+  const { g, pal, height: H, rng } = ctx, R = H * 0.3, host = hostOf(ctx, ctx.once('host', r => r.pick(['basalt', 'iron', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.16, host, sharp: 0.95 }), clear = g.clarity > 0.55, look = gemLook(ctx, { clarity: g.clarity * 0.8, metal: g.metal * 0.8, lit: 0.45, tipLit: 0.15, bands: 7, tone: 0.2 }), k = fat(ctx), way = rng.range(0, TAU), side = [Math.cos(way), 0, Math.sin(way)], cross1 = [-side[2], 0, side[0]], n = Math.round(20 * many(ctx)) + 6
   for (let i = 0; i < n; i++) {
     const t = i / Math.max(1, n - 1), q = rng.range(-1, 1) * Math.sqrt(t), z = rng.range(-1, 1) * t, d = norm(add(add(mul(side, q * 0.85), mul(cross1, z * 0.4)), [0, mix(1, 0.62, Math.abs(q) ** 1.5), 0])), L = H * (i ? mix(0.95, 0.24, t ** 0.75) * rng.range(0.75, 1.05) : 1), S = L * rng.range(0.055, 0.095) * k, p = add(mul(side, q * R * 0.5), mul(cross1, z * R * 0.45))
     let y = 0; for (let h = H * 0.3; h > 0; h -= H * 0.01) if (s.field(p[0], h, p[2]) < 0) { y = h; break }
