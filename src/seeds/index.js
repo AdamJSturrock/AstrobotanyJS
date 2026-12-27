@@ -25,7 +25,7 @@ export { poseSeed } from './sprout.js'
 /** Remember the last few answers of f by a key. */
 const recent = (f, most) => { const kept = new Map(); return (key, ...a) => { if (kept.has(key)) { const v = kept.get(key); kept.delete(key); kept.set(key, v); return v } const v = f(...a); kept.set(key, v); if (kept.size > most) kept.delete(kept.keys().next().value); return v } }
 /** As a lineage would rate it, found in the wild. Named and grammar plants show no heritable traits: only their shape counts. */
-const rareOf = recent(genome => { let wild = { genome, traits: [] }; try { wild = createLineage().found(genome) } catch {} const { tier, name, score } = rarityOf(wild); return { tier, name, score } }, 400)
+const rareOf = /* @__PURE__ */ recent(genome => { let wild = { genome, traits: [] }; try { wild = createLineage().found(genome) } catch {} const { tier, name, score } = rarityOf(wild); return { tier, name, score } }, 400)
 
 /**
  * seedOf(genome, { rarity, body }) -> the seed as small JSON. rarity: what a lineage says of this plant (lineage.rarity(id)), or a tier
@@ -42,7 +42,7 @@ export function seedOf(genome, { rarity = null, body = null } = {}) {
 const PINNED = { breath: 0, beat: 0, wave: 0, whole: 0, shrink: 0, coil: 0, shut: 0, duck: 0, sink: 0, bristle: 0, hover: 0, roam: 0, roll: 0, spin: 0, hyper: 0, thorns: 0, barbs: 0, hooks: 0, plating: 0, sharpness: 0, fruit: 0, stage: 0.4, fallen: 0, fall: 0, deep: 0, holeCount: 0, nestDepth: 0, epibiont: 0, square: 0, facets: 0, angles: 0, steps: 0, alien: 0, xray: 0 }
 
 /** The parent, coarse and light, for the likeness on or in its seed. */
-const likeness = recent((plant, triangles) => { const d = grow({ ...plant, genes: { ...plant.genes, holeCount: 0, fallen: 0, fall: 0 } }, { detail: 0.12 }); return { mini: lighten(d, triangles), relief: relief(d) } }, 24)
+const likeness = /* @__PURE__ */ recent((plant, triangles) => { const d = grow({ ...plant, genes: { ...plant.genes, holeCount: 0, fallen: 0, fall: 0 } }, { detail: 0.12 }); return { mini: lighten(d, triangles), relief: relief(d) } }, 24)
 /** Its crown seen from the front, as a height field: (x, y) in -1..1 -> 0..1. */
 function relief(d) {
   const n = 72, Z = new Float32Array(n * n).fill(-1e9), P = d.position, w = Math.max(d.max[0] - d.min[0], 1e-6), h = d.max[1] - Math.max(0, d.min[1]), half = Math.max(w / 2, Math.min(h, w * 1.7) / 2) * 1.04, cx = (d.max[0] + d.min[0]) / 2, cy = d.max[1] - Math.min(h, half * 2) / 2, depth = d.max[2] - d.min[2] || 1

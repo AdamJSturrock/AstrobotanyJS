@@ -16,7 +16,7 @@ const up = (g, k, v) => { if (k in g) g[k] = r3(Math.max(g[k], v)) }
 /**
  * The traits a line can carry. how: 'dominant' shows with one allele, 'half' shows half as strongly with one as with two,
  * 'recessive' only shows with two. wild: how common the allele is among founders. read(genome): how strongly a founder shows it, 0..1.
- * put(genes, strength, plant): turn it on. Add your own: TRAITS.mine = {...}, before any lineage is made, and the same on your server.
+ * put(genes, strength, plant): turn it on. Add your own: TRAITS.mine (BREED_TRAITS from the index) = {...}, before any lineage is made, and the same on your server.
  */
 export const TRAITS = {
   thorned: { name: 'Thorned', say: 'thorns up every stem', how: 'dominant', wild: 0.07, read: g => g.thorns, put: (g, s) => { up(g, 'thorns', s); up(g, 'thornLength', 1.2) } },
@@ -29,8 +29,8 @@ export const TRAITS = {
   pearl: { name: 'Pearl', say: 'an oil-film sheen', how: 'half', wild: 0.04, read: g => g.iridescence, put: (g, s) => up(g, 'iridescence', s) },
   bubbly: { name: 'Froth', say: 'a coat of bubbles', how: 'half', wild: 0.025, read: g => g.bubbly, put: (g, s) => up(g, 'bubbly', s) },
   dewy: { name: 'Dew', say: 'wet, and hung with drops', how: 'half', wild: 0.04, read: g => g.wet, put: (g, s) => up(g, 'wet', s) },
-  ghost: { name: 'Ghost', say: 'no colour but its light', how: 'recessive', wild: 0.07, read: () => 0, put: (g, s, p) => { p.palette = bleach(p.palette) } },
-  ink: { name: 'Ink', say: 'black to the tips, lit from inside', how: 'recessive', wild: 0.07, read: () => 0, put: (g, s, p) => { p.palette = ink(p.palette); up(g, 'veins', 0.7); up(g, 'run', 0.8) } },
+  ghost: { name: 'Ghost', say: 'no colour but its light', how: 'recessive', wild: 0.07, read: () => 0, put: (g, s, p) => { p.palette = bleach(p.palette); if (p.coat) p.coat = bleach(p.coat) } },
+  ink: { name: 'Ink', say: 'black to the tips, lit from inside', how: 'recessive', wild: 0.07, read: () => 0, put: (g, s, p) => { p.palette = ink(p.palette); if (p.coat) p.coat = ink(p.coat); up(g, 'veins', 0.7); up(g, 'run', 0.8) } },
   dwarf: { name: 'Dwarf', say: 'half the size, all the plant', how: 'recessive', wild: 0.1, read: () => 0, put: (g, s, p) => { p.height *= 0.5; up(g, 'tipSize', 1.15) } },
   giant: { name: 'Giant', say: 'half as big again', how: 'recessive', wild: 0.08, read: () => 0, put: (g, s, p) => { p.height *= 1.55 } },
   maze: { name: 'Maze skin', say: 'a labyrinth drawn on its skin', how: 'recessive', wild: 0.08, read: g => (g.turing ?? 0) > 0.3 ? g.turing : 0, put: (g, s) => up(g, 'turing', 0.85) },
@@ -82,8 +82,8 @@ const LENT = new Map()
 function lends(id) {
   if (!LENT.has(id)) {
     const r = recipeOf(id), top = k => Object.entries(r.slots[k]).filter(([n]) => n !== 'none' && n !== 'bare').sort((a, b) => b[1] - a[1])[0], own = (k, sure) => { const t = top(k); return t && (r.explicitSlots[k] || t[1] >= sure) ? t[0] : null }
-    const o = { organ: own('organ', 8), cover: own('covering', 9), growth: own('growth', 8) }, mark = r.explicitSlots.covering && Object.keys(r.slots.covering).length === 1 && !!o.cover // a kind that always wears the same coat is known by it: a weeper by its curtain
-    LENT.set(id, { ...o, mark, worth: mark ? 0.1 : o.organ ? 1 : o.cover ? 0.4 : 0.12 })
+    const o = { organ: own('organ', 10), cover: own('covering', 12), growth: own('growth', 10) }, mark = r.explicitSlots.covering && Object.keys(r.slots.covering).length === 1 && !!o.cover && !/^(leafy|shoots|buds|vinery)$/.test(o.cover) // a kind that always wears the same coat is known by it: a weeper by its curtain
+    LENT.set(id, { ...o, mark, worth: mark ? 0.08 : o.organ ? 1 : o.cover ? 0.35 : 0.05 })
   }
   return LENT.get(id)
 }
@@ -101,8 +101,10 @@ function express(gt, stock, seed, F) {
     // Its body is this parent's own, not just one its kind could have had.
     g = { ...g, form: L.form, stem: L.stem, roots: L.roots, skin: L.skin, ...(coat ? {} : { cover: L.cover }), hybrid: { ...g.hybrid, bred: true }, ...(gift.organ ? { tip: gift.organ } : {}), ...(coat ? { cover: gift.cover } : {}) }
   }
-  const paint = gt.paint.map(k => typeof k === 'number' ? colours(stock[k]) : inventPalette(new Rng(k))), turn = rng.fork('paint').chance(0.5) ? [0, 1] : [1, 0]
-  const plant = { palette: gt.paint[0] === gt.paint[1] ? paint[0] : paintFrom(paint[turn[0]], paint[turn[1]]), height: 2 ** ((gt.size[0] + gt.size[1]) / 2 + rng.fork('size').gauss() * 0.09) }, genes = { ...g.genes }, traits = []
+  const paint = gt.paint.map(k => typeof k === 'number' ? colours(stock[k]) : inventPalette(new Rng(k))), turn = rng.fork('paint').chance(lead === 'a' ? 0.85 : lead === 'b' ? 0.15 : 0.5) ? [0, 1] : [1, 0] // whoever gives the heads mostly gives their colour too
+  // Where the body is a parent's own build, it wears one parent's colours and what is grafted on wears the other's (hybrid.coat). Elsewhere one palette holds both.
+  const two = gt.paint[0] !== gt.paint[1], grafts = lead && FAMILIES.get(g.hybrid.slots.skeleton === 'a' ? A.family : B.family).build
+  const plant = { palette: !two ? paint[0] : grafts ? paint[turn[0]] : paintFrom(paint[turn[0]], paint[turn[1]]), coat: two && grafts ? paint[turn[1]] : null, height: 2 ** ((gt.size[0] + gt.size[1]) / 2 + rng.fork('size').gauss() * 0.09) }, genes = { ...g.genes }, traits = []
   // Matter is inherited trait by trait, so what the blend of dials left behind is cleared first.
   for (const k of ['molten', 'frost', 'crystal', 'iridescence', 'bubbly', 'wet', 'thorns']) { const G = genesOf(FAMILIES.get(g.family))[k]; if (k in genes && !G?.set) genes[k] = 0 }
   const seen = Object.entries(TRAITS).map(([id, t]) => [id, t, show(t, gt.traits[id])]).filter(x => x[2] > 0.08), has = id => seen.some(x => x[0] === id)
@@ -114,7 +116,7 @@ function express(gt, stock, seed, F) {
   const vigour = 1 - F * 0.9 + (A.family !== B.family && !F ? 0.08 : 0)
   if (F > 0.05) for (const k of ['coverDensity', 'tipCount', 'restless', 'run']) if (k in genes && genesOf(FAMILIES.get(g.family))[k]) genes[k] = r3(genes[k] * (1 - F * 0.8))
   const fam = FAMILIES.get(g.family), [lo, hi] = g.hybrid ? [0.3, 14] : [fam.height[0] * 0.4, fam.height[1] * 1.6]
-  const out = resolve({ ...g, name: undefined, seed, palette: plant.palette, hue: 0, height: +clamp(plant.height * vigour, lo, hi).toFixed(2), genes })
+  const out = resolve({ ...g, ...(plant.coat ? { hybrid: { ...g.hybrid, coat: plant.coat } } : {}), name: undefined, seed, palette: plant.palette, hue: 0, height: +clamp(plant.height * vigour, lo, hi).toFixed(2), genes })
   return { genome: out, traits }
 }
 

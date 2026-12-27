@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { createLineage, cross, FAMILIES, grow, PALETTES, resolve, splice, TIERS, TRAITS, verifyLineage } from '../src/index.js'
+import { createLineage, cross, FAMILIES, grow, PALETTES, resolve, splice, TIERS, BREED_TRAITS as TRAITS, verifyLineage } from '../src/index.js'
 import { hex, toHex, tune } from '../src/core/color.js'
 
 const bare = ({ name, ...g }) => g
@@ -25,7 +25,7 @@ test('children of two kinds carry both: one body, the other heads, and colours f
       const lo = Math.min(A.genome.height, B.genome.height), hi = Math.max(A.genome.height, B.genome.height); assert.ok(c.genome.height >= lo * 0.4 && c.genome.height <= hi * 1.7)
       assert.deepEqual(bare(resolve(JSON.parse(JSON.stringify(c.genome)))), bare(c.genome)) // a plain genome: links and exports keep it
       // Stems from one parent's palette, heads from the other's (or a new colour altogether).
-      if (!c.traits.some(t => t.id === 'ghost' || t.id === 'ink') && !c.sports.length) assert.deepEqual(new Set([[A, B].findIndex(p => coat(p).stem === c.genome.palette.stem), [A, B].findIndex(p => coat(p).disc === c.genome.palette.disc)]), new Set([0, 1]))
+      if (!c.traits.some(t => t.id === 'ghost' || t.id === 'ink') && !c.sports.length) assert.deepEqual(new Set([[A, B].findIndex(p => coat(p).stem === c.genome.palette.stem), [A, B].findIndex(p => coat(p).disc === (c.genome.hybrid?.coat ?? c.genome.palette).disc)]), new Set([0, 1]))
     }
     assert.ok(new Set(children.map(c => JSON.stringify(c.genome))).size === 4)
   }

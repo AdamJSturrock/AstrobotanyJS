@@ -1,51 +1,32 @@
-// Opt-in Web Audio API Harmonic Voice for AstrobotanyJS (inspired by @syntonate Orbital Chords).
-// Transposes exoplanet resonant-chain integer ratios (Kepler-60 3:4:5, TRAPPIST-1 2:3:4:6:9, Jupiter 1:2:4, etc.)
-// into warm ethereal sine/triangle overtone chords when growing or touching plants. Muted by default.
-import { RESONANCE_CHAINS } from '../src/parts/sky-exotic.js'
+// The Studio's sound: the plant on show, in its own voice (src/voice.js). Off until the Voice button is pressed.
+import { createChorus } from '../src/three/voice.js'
+import { world } from '../src/three/material.js'
 
-const CHAINS = Object.values(RESONANCE_CHAINS)
-let ctx = null, enabled = false
-
-function ensureCtx() {
-  if (!ctx && typeof AudioContext !== 'undefined') ctx = new AudioContext()
-  if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
-  return ctx
-}
+let chorus = null, enabled = false, timer = 0, held = false
+const HERE = { at: [0, 1.2, 5], right: [1, 0, 0] }
 
 export function isAudioOn() { return enabled }
 
+/** Must be called from a press, as the button does. */
 export function setAudio(on) {
   enabled = !!on
-  if (enabled) ensureCtx()
+  if (enabled) {
+    chorus ??= createChorus(null, { volume: 0.7, limit: 4, density: 0.7 })
+    chorus.start().then(ok => { if (!ok) enabled = false })
+    clearInterval(timer); timer = setInterval(() => { // a slow tick is enough for one plant that stays where it is
+      if (document.hidden) return
+      const hand = world.touch.value.w > 0.2; if (hand && !held && shown) chorus.touch(shown); held = hand
+      chorus.setSeason(world.season.value); chorus.update(HERE)
+    }, 120)
+  } else { clearInterval(timer); chorus?.stop() }
   return enabled
 }
 
-/** Play a soft resonant chord derived from a genome's seed and family (no-op unless audio is enabled). */
-export function playPlantChord(genome, { gentle = false } = {}) {
+let shown = null
+/** The plant on show speaks, and goes on speaking now and then while it is there. Does nothing while the sound is off. */
+export function playPlantVoice(genome) {
   if (!enabled || !genome) return
-  const ac = ensureCtx(); if (!ac) return
-  const now = ac.currentTime
-  const seed = Math.abs(Math.floor(genome.seed || 1))
-  const chain = CHAINS[seed % CHAINS.length]
-  // Base fundamental tuned between C3 (130.8 Hz) and G3 (196 Hz) scaled gently by plant height
-  const baseHz = 130.81 * (1 + (seed % 7) * 0.08) * Math.max(0.75, Math.min(1.4, 2.5 / Math.max(0.5, genome.height || 2)))
-  const master = ac.createGain()
-  master.gain.setValueAtTime(0.0001, now)
-  master.gain.exponentialRampToValueAtTime(gentle ? 0.045 : 0.085, now + 0.14)
-  master.gain.exponentialRampToValueAtTime(0.0001, now + (gentle ? 1.8 : 3.2))
-  master.connect(ac.destination)
-
-  const ratios = chain.ratios.slice(0, 5)
-  const r0 = ratios[0] || 1
-  for (let i = 0; i < ratios.length; i++) {
-    let freq = baseHz * (ratios[i] / r0)
-    while (freq > 1100) freq *= 0.5
-    const osc = ac.createOscillator(), g = ac.createGain()
-    osc.type = i % 2 === 0 ? 'sine' : 'triangle'
-    osc.frequency.setValueAtTime(freq, now)
-    g.gain.setValueAtTime(1 / (ratios.length * (1 + i * 0.35)), now)
-    osc.connect(g).connect(master)
-    osc.start(now + i * 0.045)
-    osc.stop(now + (gentle ? 1.9 : 3.3))
-  }
+  if (shown) chorus.remove(shown)
+  shown = { genome, position: [0, 0, 0] }; chorus.add(shown)
+  const say = n => { if (!enabled) return; if (chorus.playing) chorus.call(shown); else if (n) setTimeout(() => say(n - 1), 150) }; say(8) // the first press may still be waking the speakers
 }

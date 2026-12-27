@@ -64,8 +64,8 @@ export const shades = (s, { dark = 0.3, lift = 0.35, from = s.pal.base, mid = s.
   return (v, tone) => { const c = v < 0.5 ? lerp3(lo, mid, smooth(0, 0.5, v)) : lerp3(mid, hi, smooth(0.5, 1, v)); return tone > 0 ? lerp3(c, edge, tone * lift) : mul(c, 1 + tone * 0.7) }
 }
 
-export const TIER_LIGHT = ['#8d8470', '#62ff9d', '#4aa8ff', '#b46bff', '#ffc02e', '#ff4d6d'].map(hex)
-const METAL = [['#4a3d2c', 0.15, 0.35, 0], ['#9a5a33', 0.05, 0.75, 0.15], ['#b9c4cc', 0.05, 0.9, 0.35], ['#4b3a63', 0.05, 0.95, 0.8], ['#e2a52b', 0.05, 0.95, 0.3], ['#fff1df', 0.1, 1, 1]].map(([c, ...f]) => [hex(c), ...f])
+export const TIER_LIGHT = /* @__PURE__ */ ['#8d8470', '#62ff9d', '#4aa8ff', '#b46bff', '#ffc02e', '#ff4d6d'].map(hex)
+const METAL = /* @__PURE__ */ [['#4a3d2c', 0.15, 0.35, 0], ['#9a5a33', 0.05, 0.75, 0.15], ['#b9c4cc', 0.05, 0.9, 0.35], ['#4b3a63', 0.05, 0.95, 0.8], ['#e2a52b', 0.05, 0.95, 0.3], ['#fff1df', 0.1, 1, 1]].map(([c, ...f]) => [hex(c), ...f])
 /** The metal of its rank: bark, copper, silver, violet steel, gold, opal. */
 export const metal = (s, tier = s.tier) => { const [c, a, b, d] = METAL[tier]; s.m.ink(c, 0.9).skin(a, b, d).glow(); return s.m }
 
