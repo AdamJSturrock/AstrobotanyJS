@@ -25,7 +25,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Breeding](#breeding): `createLineage`, `verifyLineage`, `rarityOf`, `BREED_TRAITS`, `TIERS`
 - [Voices](#voices): `voiceOf`, `renderCall`, `scaleOf`, `createConductor`, `renderChorus`, and for the browser `createChorus`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
-- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
+- [Seeds](#seeds): `seedOf`, `growSeed`, `poseSeed`, `germinate`, `youngOf`, `youngAt`, `handover`, `seedCode`, `readSeed`, `seedBody`, `seedOdds`, `SEED_BODIES`, and for three.js `createSeed`, `createSeedScatter`, `createGermination`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
 - [Play](#play): `createPlay`, `traitsOf`, `harvestOf`, `organIndex`, `RARITY`, `TRAITS`, and for three.js `playLayer`
@@ -106,6 +106,21 @@ const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0
 console.log(footprintOf(rock).r)
 ```
 
+### Shells, `shellScatter(kind, { seed, size = 0.06 })`, `tideLine(options)`
+
+The families of habitat `shell` are empty sea shells: horns, fans, chambers, tusks, tests. Grow, place and scatter them like any plant. They share the dials `whorls`, `flare` (the lip), `spines`, `ribs`, `openness`, `nacre` and `glow`, as far as each kind has them. Their light runs along the spiral; nothing sways, except the upper half of `shfan` and the garden in `shtidebowl`. A bare seed or a world never draws one: ask by name.
+
+```js
+scene.add(createPlant({ family: 'shnautilus', seed: 104, genes: { glow: 1, nacre: 0.9 } }))
+```
+
+`shellScatter` gives mesh data of a small light shell of the same kind and colours, under 400 triangles, `size` metres along its largest side. `kind` is a family id or a genome. `tideLine({ seed, length = 20, width = 1.6, count = 300, kinds, size = [0.5, 1.6], height(x, z) })` says where the last tide left them: a wandering line along x, in drifts, larger ones towards +z (the sea). It returns `[{ kind, matrices }]`, each matrix 16 numbers for `Matrix4.fromArray`; `size` multiplies the scatter shell's own size.
+
+```js
+for (const { kind, matrices } of tideLine({ seed: 4, length: 30, height: (x, z) => -0.1 * z }))
+  scene.add(createField(shellScatter(kind), matrices.map(m => new THREE.Matrix4().fromArray(m))))
+```
+
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
 
 `SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).
@@ -137,13 +152,15 @@ Earth names for a search box, best first; plants of the same genus, then of the 
 
 ## Elements
 
-An alien periodic table of 96 elements, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
+An alien periodic table of 128 elements and 32 exotic matters, a generator that mixes them into any number of matters, and a way to put a matter into any plant, stone, fruit or seed. No three.js. Try it on [examples/elements.html](../examples/elements.html).
 
-The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Impossible. Weight rises to the third row, falls after it, and the last row falls upwards. Two columns that add up to seventeen lock together into a compound.
+The table has its own logic, so a neighbour can be guessed. The **column** (16 of them) says how a matter bonds and shines, and gives the names their ending: every `-ix` is a spark. The **row** (`ROWS`) says how strange it is, from Plain to Unthinkable. Weight rises to the third row and falls after it; the sixth row falls upwards, the seventh weighs nothing, the eighth far too much. Two columns that add up to seventeen lock together into a compound.
 
-### `ELEMENTS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
+### `ELEMENTS`, `EXOTICS`, `COLUMNS`, `ROWS`, `elementOf(name | symbol | number)`, `elementAt(column, row)`, `loreOf(element)`
 
 An element is plain data: `{ number, symbol, name, column, family, col, row, state, structure, surface, melts, boils, weight, hard, rarity, mirror }`. `loreOf` gives its words: `{ say, does, found, kind }`.
+
+`EXOTICS` hang below the table, numbers 129 to 160: dark matter, antimatter, a time crystal, solid light, a wormhole thread and others. They are not made of atoms, so they have no column. Each has a `kind` in plain words and a `rule` of its own, `{ light, weight, time, near }`. Everything below takes them like any element, and in a plant each does something no element does: it bends the shape, turns the light or copies the plant (`src/parts/exotic-acts.js`).
 
 ```js
 elementOf('Cindar').family        // 'Emberites'
@@ -157,7 +174,8 @@ loreOf('Ci').does                 // what it does to a plant
 ```js
 matterFrom({ mix: { Cindar: 0.7, Fizzix: 0.3 }, purity: 0.9, temperature: 600 }).name
 matterFrom({ mix: { Gildune: 1 }, isotope: 3 })   // the same metal, older, another colour
-matterFrom(42)                                    // any seed is a matter
+matterFrom(42)                                    // any seed is a matter of the first six rows
+matterFrom({ any: 42 })                           // from everything, exotic matters too
 ```
 
 ### `reactionOf(a, b) -> { kind, heat, light, say }`
@@ -183,7 +201,7 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ### Specimens
 
-`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
+`elsample` shows any element: `grow({ family: 'elsample', seed: 40 })` is number 40, up to 160, and `infused: { mix: { Fx: 0.7, Hr: 0.3 } }` grows the second on the first. The hero pieces are `elbrilliant`, `elemerald`, `elmarquise`, `elrose`, `elstar`, `elwire`, `ellotus`, `elmirror`, `ellace`, `elvein`, `elriven`, `elblown`, `elneon`, `elplasma`, `elingots`, `eltwins`, `elshadow`, `elisotope`, `elopal`, `elwater`, `elneedle`, `elfrost`, `elbowl` and `eltree`; each can be infused with any matter. All are habitat `stone`, and grown only when asked for by name.
 
 ## Growing
 
@@ -323,7 +341,7 @@ scene.add(litter)
 litter.update(camera)                                        // once a frame; it only works when the camera has moved
 ```
 
-The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then the same leaves with a tenth of the triangles, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves.
+The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves. `near` and `far` say how many metres each reaches; `middle` adds a ring of light real leaves between them.
 
 `age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
 
@@ -586,17 +604,20 @@ Small JSON: `{ kind: 'seed', body, plant, size, rarity: { tier, name, score } }`
 The same mesh data `grow()` gives, standing on `y = 0`, so `createPlant`, `createField`, `toGeometry` and `exportGLB` take it. No three.js: it runs in node and in workers.
 
 - `form: 'scatter'` is a light one, under 400 triangles, for the ground, bags and projectiles.
-- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root out by `0.3`, the shoot up like a hook at `0.6`, seed leaves open at `1`. From `1` to `2` what is left behind withers away. The root goes below `y = 0`.
+- `stage` makes one that can germinate: `0` asleep, light in the crack from `0.05`, the root (or a fungus's threads, or a coral's holdfasts) out by `0.3`, the shell lying open by `0.7`. From `1` to `2` what is left behind crumbles. The root goes below `y = 0`. The shoot is not in this mesh, because the shoot is the plant: see `germinate`.
 - `poseSeed(data, { stage, time })` moves that same mesh to any stage and moment, in place, with no new geometry. A seed made without a `stage` takes only the `time`: a clockwork pod ticks, twins circle, what is in an egg stirs.
+
+### `germinate(seed | genome, t, { detail, plant, sprout, time }) -> mesh data`
+
+Everything that stands there at one moment of a life, in metres, as one mesh: `t` `0` the seed asleep, `0.34` the first shoot, `1` a seedling in its open shell, `2` the grown plant. What comes out of the seed is the real plant's own mesh, folded small. It stretches, uncoils, opens and takes its colour part by part, outwards from the foot, so nothing is ever swapped or faded; at `2` you get `grow(seed.plant)` itself, byte for byte. Use it for pictures and files (`exportGLB(germinate(seed, 0.8))`); in a scene use `createGermination`. Pass `plant` (from `grow`) and `sprout` (from `growSeed` with `stage: 0`) to save work when you ask for many moments.
+
+### `youngOf(plantData) -> bones`, `youngAt(plantData, t, seedSize, { young, time }) -> mesh data`
+
+The two steps under it, without the shell. `youngOf` reads bones from the surface of any finished plant (tens to hundreds of ms, so do it in the worker that grew it) and picks its route: `shoot`, `frond` (uncoils), `pin` (fungi, threads first), `polyp` (corals), `lift` (floaters, a bud that lets go), `crystal` (point by point) or `drop` (goo). `src/seeds/worker.js` grows a plant and does this: post `{ id, genome, options }`, get `{ id, d }` with `d.young`.
 
 ### `handover(plantData, seedData, { age = 0.36 }) -> { age, scale, at, height, then(t) }`
 
-Where the real plant takes over. At stage 1, show the plant at `scale` and `age`, moved by `at` from the seed's foot, and it is exactly as tall as the sprout's stem. `then(0..1)` runs from there to the grown plant in its own size.
-
-```js
-const seed = seedOf({ family: 'maple', seed: 8 }), sprout = growSeed(seed, { stage: 1 }), plant = grow(seed.plant)
-const { age, scale, then } = handover(plant, sprout)
-```
+From before `germinate`, kept for scenes built on it: the age and scale at which the plant, grown the plain way (`setAge`), stands as tall as a sprout of the seed's size. `then(0..1)` runs from there to the grown plant.
 
 ### `seedCode(seed | genome) -> text`, `readSeed(text) -> genome`
 
@@ -612,7 +633,7 @@ Many light seeds of one kind in one draw call per material.
 
 ### `createGermination(seed | genome, { detail, plant }) -> THREE.Group`
 
-A whole life in one object: `group.userData.set(t, time)` with `t` from `0` asleep to `1` sprouted to `2` the grown plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself just before it is needed. `userData.height` is how tall it is now, for your camera.
+A whole life in one object, without a cut: `group.userData.set(t, time)` with `t` from `0` asleep to `1` a seedling to `2` the grown plant. The first shoot, at `0.34`, is already the plant. Give it `plant` (mesh data) or call `userData.ready(data)` when your worker has grown it; otherwise it grows the plant itself when the shoot is due. If `data.young` is there (`src/seeds/worker.js` adds it) nothing heavy is left for the page. `userData.height` and `userData.across` are how tall and wide it is now, in metres and without a jump, for your camera. While it grows its points are moved on the CPU, a few ms a frame for a light plant; once grown it costs what any plant does.
 
 ```js
 const life = createGermination({ family: 'maple', seed: 8 }); scene.add(life)
@@ -1151,6 +1172,28 @@ With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microse
 
 The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
+## Worlds
+
+A whole planet from one seed: land, water, sky, weather and who lives where. [WORLDS.md](WORLDS.md) explains it.
+
+```js
+import { createWorldPlan } from 'astrobotanyjs'          // plain data, no three.js
+import { createWorld } from 'astrobotanyjs/three'
+
+const world = createWorld({ seed: 12, renderer, scene, quality: 'medium' })
+await world.ready(camera)
+renderer.setAnimationLoop(() => { world.update(camera, 1 / 60); renderer.render(scene, camera) })
+```
+
+| Call | Gives |
+| --- | --- |
+| `createWorldPlan({ seed, planet, size = 1024, detail = 1 })` | `{ height, normal, slope, moisture, temperature, biome, water, trail, ground, chunk, species, landmarks, spawn, climate }` |
+| `plan.chunk(cx, cz, level)` | `{ heights, normals, ground, extra, water, instances }`, the same in any order |
+| `chunkMesh(chunk, { west, east, north, south })`, `waterMesh(chunk)`, `stitchChunk` | meshes without cracks; each side takes its neighbour's level |
+| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, height, stats, on, dispose }` |
+| `exportWorldGLB(plan, { x, z, metres, step, triangles, instancing })` | bytes of a GLB: land, liquid, landmarks, plants |
+| `heightsOf`, `heightPNG`, `heightRAW`, `splatOf`, `placements`, `exportWorldKit` | 16 bit heights, ground maps, where every plant stands, and all of it in one ZIP |
+
 ## Fields
 
 A field draws a world's plants by the thousand or the million with nothing stored per plant: a plant is a number, and the graphics card works out its place, species, size, turn, age and the moment of its own rhythm from it each frame. It searches the view in blocks of 16 x 16 plants and draws only what it finds, each plant at the level its size on screen asks for; far away, 4, 16, 64 or 256 plants merge into one wider hull. Needs `WebGPURenderer` on WebGPU.
@@ -1437,9 +1480,19 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
 - [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
+- [examples/world.html](../examples/world.html): walk a whole world made from one number, by day and night, and download it for an engine. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
+
+## The fourth dimension
+
+[Plants in four dimensions, and more](DIMENSIONS.md) has every option, what is true mathematics and what is ours.
+
+- `fourth` in a genome: `true`, an amount 0..1, or `{ amount, bend, turn, speed, hold, plane, view, slice, thick, sweep, tint, eye }`. Left out, the plant is what it always was.
+- `setFourth(mesh, { turn, slice, speed })` in three.js moves a live plant; `null` puts it back.
+- `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
+- `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
 
 ## Fruit you can cut open
 

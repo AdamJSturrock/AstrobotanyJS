@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alien worlds: walk one from a seed</title>
+<meta name="description" content="Every number is a whole world: its star, sky, rivers, stone arches and the forests that suit it. Walk it in the browser, on a phone too, and send the link.">
+<meta name="theme-color" content="#0b1020">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/world.html
+     ?seed=12 opens that world, &time=0.8 sets the hour (0 midnight, 0.5 noon), &quality=low|medium|high, &weather=rain, &off=turf,weather leaves parts out,
+     &webgl draws with WebGL2, &clean hides the buttons, for pictures (tools/world-shots.mjs), &settle waits for every plant. On a phone walk with the stick and look round by dragging. On a computer: W A S D and drag, Shift to run. -->
+<style>
+:root { --ink: #f3f6ff; --dim: #b9c5de; --glass: #0c1428c9; --line: #ffffff26; --gold: #ffd58a }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
+canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none } [hidden] { display: none !important }
+button, select { min-height: 44px; min-width: 44px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 600; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer }
+button:active { transform: scale(0.96) } button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.top { position: fixed; inset: max(12px, env(safe-area-inset-top)) 12px auto; display: flex; gap: 8px; align-items: flex-start; pointer-events: none } .top > * { pointer-events: auto } .gap { flex: 1 }
+#name { pointer-events: none; text-shadow: 0 1px 6px #0009; min-width: 0 } #name b { display: block; font-size: 20px; line-height: 1.15 } #name span { font-size: 13px; color: #e6ecfa; display: block; max-width: 210px }
+#next { white-space: nowrap; flex: none; background: #ffe2a6; color: #221a38; border-color: transparent }
+#panel { position: fixed; right: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 54px); width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 16px; border-radius: 22px; background: #0c1428ee; border: 1px solid var(--line); display: grid; gap: 14px; max-height: calc(100vh - 90px); overflow: auto }
+#panel label { display: grid; gap: 6px; font-weight: 600; font-size: 14px } #panel input[type=range] { width: 100%; accent-color: var(--gold); height: 28px; margin: 0 } #panel select { width: 100% }
+#parts { display: flex; flex-wrap: wrap; gap: 6px } #parts button { padding: 0 12px; font-size: 14px; min-height: 44px } button[aria-pressed=true] { background: #ffe2a6; color: #221a38; border-color: transparent } #facts { font-size: 13px; color: var(--dim) }
+#stick { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 18px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #0c142855 42%, #0c142899); border: 1.5px solid #ffffff3d; box-sizing: border-box; touch-action: none; -webkit-touch-callout: none } #stick b { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3d2, var(--gold) 55%, #c98a35); box-shadow: 0 3px 14px #0009 }
+#say { position: fixed; left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 22px); transform: translateX(-50%); padding: 9px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); max-width: min(340px, calc(100vw - 32px)); width: max-content; box-sizing: border-box; text-align: center; transition: opacity 0.5s; pointer-events: none } @media (pointer: coarse) { #say { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 160px) } }
+#veil { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b1020; transition: opacity 0.9s; text-align: center; padding: 24px } #veil.off { opacity: 0; pointer-events: none } #veil b { font-size: 26px } #veil i { display: block; width: 220px; height: 6px; border-radius: 3px; background: #ffffff1f; overflow: hidden } #veil i::after { content: ''; display: block; height: 100%; width: calc(var(--done, 0) * 100%); background: var(--gold) }
+.clean > :not(canvas) { display: none !important }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="top"><div id="name"><b></b><span></span></div><div class="gap"></div>
+  <button id="next"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/></svg>New world</button>
+  <button id="hour" aria-label="Day or night"><svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg></button>
+  <button id="more" aria-label="Settings" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button></div>
+<div id="panel" hidden>
+  <label>Time of day<input id="time" type="range" min="0" max="1" step="0.005"></label>
+  <label>Weather<select id="weather"></select></label>
+  <label>Quality<select id="quality"><option value="low">Light, for phones</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+  <div id="parts" role="group" aria-label="Parts of the world"></div>
+  <button id="share">Copy link to this world</button><button id="save">Download for a game engine</button>
+  <div id="facts"></div>
+</div>
+<div id="stick" role="img" aria-label="Walking stick" hidden><b></b></div>
+<div id="say" role="status" hidden></div>
+<div id="veil"><b>Making a world</b><i></i></div>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { createWorld, exportWorldKit } from '../src/three/index.js'
+
+const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), veil = $('veil')
+const stop = text => { veil.classList.remove('off'); veil.innerHTML = '<b></b>'; veil.firstChild.textContent = text; throw new Error(text) }
+const canvas = document.createElement('canvas'); if (!navigator.gpu && !document.createElement('canvas').getContext('webgl2')) stop('This browser has neither WebGPU nor WebGL 2, so it cannot draw a world.')
+let renderer; try { renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: ask.has('webgl') }); await renderer.init() } catch { stop('The graphics card did not start, so this world cannot be drawn. Reload the page to try again.') }
+document.body.prepend(canvas); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; if (ask.has('clean')) document.body.classList.add('clean')
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.12, 3200), eye = { yaw: 0, tilt: 0.03, x: 0, z: 0, y: 0, high: 0 }
+let world = null, seed = clamp(Math.round(+ask.get('seed') || 0), 0, 1e9) || 1 + Math.floor(Math.random() * 99999), quality = ask.get('quality') ?? (touch ? 'low' : 'medium'), hour = ask.has('time') ? +ask.get('time') : 0.36, goal = hour, sharp = 1, pipeline = null, busy = false
+const off = new Set((ask.get('off') ?? '').split(',').filter(Boolean)), WORDS = { clear: 'Clear', rain: 'Rain', storm: 'Storm', mist: 'Mist', snow: 'Snow', ash: 'Falling ash', embers: 'Embers', dust: 'Dust', spores: 'Spores' }, PARTS = { terrain: 'Land', water: 'Water', sky: 'Sky', plants: 'Plants', rocks: 'Stones', turf: 'Grass', weather: 'Weather' }
+const KIND = { earth: 'mild world', jungle: 'jungle world', ocean: 'island world', desert: 'desert world', ice: 'ice world', lava: 'lava world', rock: 'bare world', gas: 'world of islands in cloud', neptune: 'world of islands in cloud', cloud: 'world of islands in cloud' }
+
+const link = () => { const u = new URL(location.href); u.search = ''; u.searchParams.set('seed', seed); if (Math.abs(goal - 0.36) > 0.01) u.searchParams.set('time', goal.toFixed(3)); if (off.size) u.searchParams.set('off', [...off].join()); return u.href }
+let hush; const say = (text, s = 5) => { $('say').textContent = text; $('say').hidden = false; $('say').style.opacity = 1; clearTimeout(hush); hush = setTimeout(() => { $('say').style.opacity = 0 }, s * 1000) }
+function fit() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'low' ? 1.4 : 2) * sharp); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix() }
+addEventListener('resize', fit)
+
+async function open(n, { keep = false } = {}) {
+  if (busy) return; busy = true; seed = n; veil.classList.remove('off'); veil.style.setProperty('--done', 0.05); $('name').querySelector('b').textContent = ''; await new Promise(r => setTimeout(r, 60))
+  world?.dispose(); pipeline = null; renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFShadowMap; fit()
+  const weather = keep ? world.weather : ask.get('weather') ?? 'clear', plan = keep ? world.plan : null; window.eye = eye; world = createWorld({ seed, plan, renderer, scene, quality, time: hour, weather, parts: Object.fromEntries([...off].map(k => [k, false])) }); window.world = world
+  const p = world.plan, s = p.spawn; if (!keep) { Object.assign(eye, { x: s.x, z: s.z, yaw: s.yaw, tilt: 0.04, y: s.y, high: 0 }); if (ask.has('turn')) eye.yaw += +ask.get('turn'); if (ask.has('up')) eye.high = +ask.get('up'); if (ask.has('ahead')) { eye.x += Math.cos(s.yaw) * +ask.get('ahead'); eye.z += Math.sin(s.yaw) * +ask.get('ahead') } if (ask.has('tilt')) eye.tilt = +ask.get('tilt') } stand(0)
+  await world.ready(camera, d => veil.style.setProperty('--done', 0.1 + d * 0.9)); if (ask.has('clean') || ask.has('settle')) await world.settle(camera)
+  if (quality !== 'low') { pipeline = new THREE.RenderPipeline(renderer); const view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive })); pipeline.outputNode = view.getTextureNode('output').add(bloom(view.getTextureNode('emissive'), 0.5, 0.55, 0)) }
+  $('name').querySelector('b').textContent = p.name; const star = p.planet.starTemperature, l = p.climate.liquid; $('name').querySelector('span').textContent = p.planet.type ? p.about : `A ${KIND[p.planet.surface] ?? 'strange world'} under a ${star < 3700 ? 'red' : star < 5200 ? 'orange' : star < 6500 ? 'yellow' : star < 8500 ? 'white' : 'blue'} star`
+  $('weather').replaceChildren(...p.climate.weather.map(w => new Option(WORDS[w], w))); $('weather').value = world.weather; $('quality').value = quality; $('time').value = goal
+  $('parts').replaceChildren(...Object.entries(PARTS).filter(([k]) => world.parts[k] || off.has(k)).map(([k, name]) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', !off.has(k)); b.onclick = () => { if (off.has(k)) { off.delete(k); if (world.parts[k]) world.show(k, true); else open(seed, { keep: true }) } else { off.add(k); world.show(k, false) } b.setAttribute('aria-pressed', !off.has(k)); history.replaceState(null, '', link()) }; return b }))
+  history.replaceState(null, '', ask.has('clean') ? location.href : link()); veil.classList.add('off'); busy = false; if (!keep) say(touch ? 'Walk with the stick, drag to look round.' : 'W A S D to walk, drag to look round, Shift to run.', 6)
+}
+
+// ---------------------------------------------------------------- walking
+const keys = new Set(), lean = { x: 0, z: 0, push: 0, id: null }, stick = $('stick'), knob = stick.lastElementChild; stick.hidden = !touch
+/** Puts the eye over the ground it stands on, or over the water it wades in. */
+function stand(dt) { const p = world.plan, g = p.height(eye.x, eye.z), w = p.water(eye.x, eye.z), y = Math.max(g, w === null ? -1e9 : w - 0.5); eye.y = dt ? eye.y + (y - eye.y) * (1 - Math.exp(-dt * 9)) : y; camera.position.set(eye.x, eye.y + 1.75 + eye.high, eye.z); camera.lookAt(eye.x + Math.cos(eye.yaw) * Math.cos(eye.tilt), camera.position.y + Math.sin(eye.tilt), eye.z + Math.sin(eye.yaw) * Math.cos(eye.tilt)) }
+function walk(dt) {
+  let f = -lean.z * lean.push, s = lean.x * lean.push; if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1; if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1; if (keys.has('ArrowLeft')) eye.yaw -= dt * 1.6; if (keys.has('ArrowRight')) eye.yaw += dt * 1.6
+  const l = Math.hypot(f, s); if (l < 0.05) return; const v = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 14 : 5.2) * Math.min(1, l) * dt / l, x = eye.x + (Math.cos(eye.yaw) * f - Math.sin(eye.yaw) * s) * v, z = eye.z + (Math.sin(eye.yaw) * f + Math.cos(eye.yaw) * s) * v, p = world.plan, half = p.size / 2 - 12
+  // Cliffs and deep liquid stop you; along them you slide.
+  const can = (a, b) => { const h = p.height(a, b), w = p.water(a, b), d = Math.hypot(a - eye.x, b - eye.z) || 1e-6; return Math.abs(a) < half && Math.abs(b) < half && (h - p.height(eye.x, eye.z)) / d < 1.7 && !(w !== null && w - h > (p.climate.liquid.kind === 'lava' ? 0.05 : p.climate.liquid.frozen ? 1e9 : 1.3)) }
+  if (can(x, z)) { eye.x = x; eye.z = z } else if (can(x, eye.z)) eye.x = x; else if (can(eye.x, z)) eye.z = z
+}
+const steer = e => { const b = stick.getBoundingClientRect(), r = b.width / 2 - 12; let x = (e.clientX - b.left - b.width / 2) / r, z = (e.clientY - b.top - b.height / 2) / r; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l } lean.push = l < 0.12 ? 0 : 1; lean.x = x; lean.z = z; knob.style.transform = `translate(${x * r}px, ${z * r}px)` }
+const letGo = () => { lean.push = 0; lean.id = null; knob.style.transform = '' }
+stick.addEventListener('pointerdown', e => { if (lean.id !== null) return; e.preventDefault(); lean.id = e.pointerId; stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => { if (e.pointerId === lean.id) steer(e) }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(k, e => { if (e.pointerId === lean.id) letGo() }); stick.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { letGo(); keys.clear() })
+let drag = null; canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); $('panel').hidden = true; $('more').setAttribute('aria-expanded', false) }); canvas.addEventListener('pointermove', e => { if (drag?.id !== e.pointerId) return; const k = 0.0042 * camera.fov / 55; eye.yaw -= (e.clientX - drag.x) * k; eye.tilt = clamp(eye.tilt + (e.clientY - drag.y) * k, -1.2, 1.3); drag.x = e.clientX; drag.y = e.clientY }); for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = null })
+addEventListener('keydown', e => { if (e.target.closest?.('input, select')) return; keys.add(e.code) }); addEventListener('keyup', e => keys.delete(e.code))
+
+// ---------------------------------------------------------------- the buttons
+$('next').onclick = () => open(1 + Math.floor(Math.random() * 99999)); $('hour').onclick = () => { goal = Math.sin((goal - 0.25) * Math.PI * 2) > 0 ? 0.93 : 0.36; $('time').value = goal; history.replaceState(null, '', link()) }
+$('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-expanded', !p.hidden); if (!p.hidden) facts() }; $('time').oninput = e => { goal = hour = +e.target.value; world.setTime(hour) }; $('time').onchange = () => history.replaceState(null, '', link())
+$('weather').onchange = e => world.setWeather(e.target.value); $('quality').onchange = e => { quality = e.target.value; sharp = 1; open(seed, { keep: true }) }
+$('share').onclick = async () => { try { await navigator.clipboard.writeText(link()); say('Link copied.') } catch { say(link(), 12) } }
+$('save').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Packing…'; await new Promise(r => setTimeout(r, 60)); try { const z = await exportWorldKit(world.plan), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z], { type: 'application/zip' })); a.download = `world-${seed}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); say('Saved: a GLB of the land round the arrival, heights, ground maps and every plant’s place.') } catch (x) { console.error(x); say('That did not work. Try again with a smaller quality.') } b.disabled = false; b.textContent = 'Download for a game engine' }
+const facts = () => { const s = world.stats(), p = world.plan; $('facts').textContent = `World ${seed}. ${p.landmarks.length} landmarks, ${s.plants.species} species, ${s.plants.copies.toLocaleString('en')} plants in view. ${Math.round((s.plants.triangles + s.land.triangles + s.land.water + s.turf + s.landmarks) / 1000).toLocaleString('en')} thousand triangles, ${renderer.info.render.drawCalls} draws.` }
+
+await open(seed)
+let last = performance.now(), slow = 0, frames = 0, settled = 0
+renderer.setAnimationLoop(() => {
+  const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t; if (busy) return
+  if (Math.abs(hour - goal) > 0.001) { const d = ((goal - hour + 1.5) % 1) - 0.5; hour += d * (1 - Math.exp(-dt * 1.4)); world.setTime(hour) } // night falls, it is not switched on
+  walk(dt); stand(dt); world.update(camera, dt); if (pipeline) pipeline.render(); else renderer.render(scene, camera)
+  // A phone that cannot keep up gets fewer pixels, not fewer frames. Only judged once the plants have grown.
+  if (!world.stats().toGrow) { slow = slow * 0.95 + dt * 0.05; if (++frames % 90 === 0 && !ask.has('clean')) { if (slow > 1 / 36 && sharp > 0.6) { sharp *= 0.85; fit() } else if (slow < 1 / 57 && sharp < 1) { sharp = Math.min(1, sharp * 1.1); fit() } } if (++settled === 12) { window.done = { ...world.stats(), draws: renderer.info.render.drawCalls, tris: renderer.info.render.triangles } } }
+})
+</script>
+</body>
+</html>

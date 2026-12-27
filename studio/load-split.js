@@ -17,12 +17,14 @@ import { ORGANS } from '../src/parts/organs.js'
 import { ROOTS } from '../src/parts/roots.js'
 import { STEMS } from '../src/parts/stems.js'
 import { called, lack, missing } from './load-miss.js'
-import { forgetFruit } from '../src/parts/harvest-link.js'
-import { cutJob } from '../src/slice-worker.js'
+import { HOOKS } from '../src/genome.js'
+import { bear, cutJob, forgetFruit } from '../src/parts/harvest-call.js'
 export { simplify } from '../src/ladder.js'
 
+HOOKS.bear ??= bear // the cutting engine is fetched when a plant first bears, or a fruit is wanted; it then sets its own
 const PARTS = { FORMS, STEMS, COVERS, GROWTHS, ROOTS, ORGANS }, SLOT = { form: 'FORMS', stem: 'STEMS', cover: 'COVERS', growth: 'GROWTHS', roots: 'ROOTS', tip: 'ORGANS' }
 for (const k in TABLE.parts) for (const name in TABLE.parts[k]) { const at = TABLE.parts[k][name]; PARTS[k][name] = () => lack(at) }
+const cutter = TABLE.called['src/parts/harvest-call.js']
 const home = new Map(TABLE.families.map(([f, at]) => [f.id, at])), again = new Map(TABLE.remade.map(([id, , at]) => [id, at]))
 
 const wait = ms => new Promise(ok => setTimeout(ok, ms))
@@ -68,8 +70,10 @@ function attempt(genome, options) {
 export async function growWhenLoaded(genome, options) { await Promise.all(likely(genome).map(load)); return growing(() => { const t = performance.now(), d = attempt(genome, options); return { d, ms: performance.now() - t } }) }
 /** A cut fruit, once the code of its plant is here (see load.js). */
 export async function cutWhenLoaded(job) {
+  await load(cutter)
+ 
   const g = job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; await Promise.all(likely(g).map(load))
-  return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
+  return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
 }
 export async function growing(run) { for (;;) { try { return await run() } catch (e) { if (!e?.missing) throw e; await Promise.all(e.missing.map(load)) } } }
 export { attempt as grow }
