@@ -105,6 +105,6 @@ export const DWELLERS = {
     ball(m, [0, 0, 0], 0.8, { nu: D.k(26), nv: D.k(18), shape: (v, a) => { const h = PI * v, n = noise(sin(h) * cos(a) * 3 + 5, cos(h) * 3, sin(h) * sin(a) * 3); s.h = n; return 1 + 0.06 * n }, paint: () => m.ink(T.ink(T.glow2, 0.5)).skin(0.3, 0.2).glow(T.blend(T.blend(T.glow, T.glow2, smooth(-0.3, 0.05, s.h)), hot, smooth(0, 0.4, s.h)), 0.5 + 0.5 * smooth(-0.35, 0.2, s.h)) })
   },
   /** One juice sac, plump at the wall and drawn to a thread at the core. */
-  sac(D, s) { const { m, T } = D, c = s.color; ball(m, [0, 0, 0], 1, { nu: D.k(7, 5), nv: D.k(7, 4), tall: s.long ?? 2, shape: v => 0.45 + 0.75 * v ** 0.8 * (1.35 - v * 0.55), paint: v => m.ink(T.blend(c, T.white, 0.22 * v), mix(0.6, 1, v)).skin(0.92, 1, 0.12).glow(c, (0.3 - 0.16 * v) * D.lit) }) },
+  sac(D, s) { const { m, T } = D, c = s.color; ball(m, [0, 0, 0], 1, { nu: D.k(7, 5), nv: D.k(7, 4), tall: s.long ?? 2, shape: v => 0.45 + 0.75 * v ** 0.8 * (1.35 - v * 0.55), paint: v => m.ink(T.blend(c, T.white, 0.22 * v), mix(0.6, 1, v)).skin(0.92, 1, 0.12).glow(c, 0.26 * (1 - v) ** 2 * D.lit) }) },
 }
 export { clamp, floor, mix, sqrt }

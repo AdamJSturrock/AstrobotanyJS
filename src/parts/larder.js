@@ -17,7 +17,7 @@ import { resolve } from '../genome.js'
 import { grow } from '../grow.js'
 import { ROLE } from '../motion.js'
 import { INSIDES, rind as rindLine } from './larder-insides.js'
-import { bitsOf, CROWNS, reliefOf, sectionOf, skinOf } from './larder-skins.js'
+import { bitsOf, CROWNS, reliefOf, sectionOf, skinOf, wearOf } from './larder-skins.js'
 import { PULP_NAMES, PULPS, RIND_NAMES, RINDS, vessels } from './larder-stuff.js'
 import { ball, cord, DWELLERS } from './larder-things.js'
 
@@ -38,7 +38,7 @@ function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
   // Rich, not chalky, whatever the palette: flesh and light keep their chroma, skins stay darker than what they hide and never share
   // its hue, chambers fall away into the dark. tone.light: how light the flesh is (0.62).
   const lch = c => { const [L, a, b] = lin2lab(c); return [L, hypot(a, b), Math.atan2(b, a) * 180 / PI] }, rich = (c, lo, hi, least, turn = 0) => { const [L, C, h] = lch(c); return oklch(clamp(L, lo, hi), max(C, C < 0.012 ? 0.04 : least), h + turn) }, apart = (a, b) => ((lch(a)[2] - lch(b)[2] + 540) % 360 + 360) % 360 - 180, L = tone.light ?? (tone.flesh?.[0] === '#' ? clamp(lch(T.flesh)[0], 0.3, 0.78) : 0.62)
-  T.flesh = rich(T.flesh, L - 0.05, L + 0.05, L < 0.4 ? 0.05 : 0.11); const gap = apart(T.skinB, T.flesh), turn = abs(gap) < 70 ? (gap < 0 ? -1 : 1) * (tone.turn ?? 125) - gap : 0, g2 = apart(T.glow2, T.flesh), hot = !tone.glow2 && abs(g2) < 50 ? 160 - g2 : 0
+  T.flesh = rich(T.flesh, L - 0.05, L + 0.05, L < 0.4 ? 0.05 : 0.11); const gap = apart(T.skinB, T.flesh), turn = !tone.coat && abs(gap) < 70 ? (gap < 0 ? -1 : 1) * (tone.turn ?? 125) - gap : 0, g2 = apart(T.glow2, T.flesh), hot = !tone.glow2 && abs(g2) < 50 ? 160 - g2 : 0
   T.skinA = rich(T.skinA, 0.14, 0.3, 0.07, turn); T.skinB = rich(T.skinB, 0.24, tone.coat ? 0.62 : 0.46, 0.09, turn); T.skinC = rich(T.skinC, 0.38, 0.74, 0.1, turn); T.blush = rich(T.blush, 0.45, 0.62, 0.17); T.leaf = rich(T.leaf, 0.3, 0.55, 0.11)
   T.deep = rich(T.deep, 0.2, 0.32, L < 0.4 ? 0.05 : 0.11); T.vein = rich(T.vein, 0.5, 0.72, 0.16); T.glow = rich(T.glow, 0.62, 0.78, 0.17); T.glow2 = rich(T.glow2, 0.68, 0.82, 0.17, hot); T.disc = rich(T.disc, 0.5, 0.7, 0.15); T.body = rich(T.body, 0.5, 0.66, 0.14, hot); T.accent = rich(T.accent, 0.6, 0.82, 0.12)
   T.pale = rich(mixLab(T.flesh, [1, 1, 1], 0.4), 0.74, 0.84, 0.06); T.pith = young(rich(mixLab(T.flesh, [1, 1, 1], 0.55), 0.8, 0.9, 0.04), 0.3); T.under = tune(T.skinB, -0.06, 1.25); T.night = tune(pal.base, -0.1, 0.9); T.juice = mixLab(tune(T.flesh, -0.08, 1.5), T.glow, 0.3); T.dust = [0.36, 0.29, 0.21]; T.soil = [0.075, 0.05, 0.034]; T.mould = tune(T.glow, 0.02, 0.9, 40); T.cork = [0.24, 0.14, 0.08]
@@ -52,12 +52,12 @@ function fruitOf(ctx, kind, faces) {
   const F = { T, shape, U: shape.size, mid: (kind.core[0] + kind.core[1]) / 2, ripe, rot, grime: g.grime, seed: plan.seed, size: g.innards * mix(0.82, 1, smooth(0, 0.4, ripe)), rng: ctx.fork('inside').rng, thin: pulp && !pulp.clear ? 0.87 : 1, kind, name, rind, pulp, rindName, pulpName }
   const mine = (kind.relief ?? []).map(l => ({ ...l, h: l.h * (rind.keep ?? 1) })), rel = reliefOf(shape, [...mine, ...(rind.relief ?? [])], { wrinkle: rot * 0.8 + (kind.wrinkle ?? 0), lump: kind.lump ?? 0.03, seed: plan.seed }); F.pattern = rel.pattern; const rindOf = rind.relief?.length ? reliefOf(shape, rind.relief).pattern : F.pattern
   shape.relief = rind.vessels ? (u, t) => { const p = shape.at(u, t, 1, 0); return rel.relief(u, t) + rind.vessels * F.U * vessels(F, ...p) } : rel.relief
-  const inside = INSIDES[name](F); { const skin = skinOf(F, kind.skin ?? {}); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)) } }
+  const inside = INSIDES[name](F); { const skin = skinOf(F, kind.skin ?? {}), wear = wearOf(F); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)); wear?.(q, o) } }
   stuff(F, inside, pulp, ctx); inside.lipInk = (q, o) => o.set(T.blend(T.under, T.pith, 0.25), 0.5, 0.8).glow(T.glow, 0.1)
   // Overripe flesh browns and shines from the core; the dirt never gets inside.
   if (rot) { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); const n = noise(q.x * 5 / F.U + 3, q.y * 5 / F.U, q.z * 5 / F.U); o.to(T.night, rot * 0.55 * smooth(-0.1, 0.5, n)).glow(T.mould, rot * 0.7 * smooth(0.28, 0.02, abs(n))) } }
   // Chambers darken with depth, and whatever burns in them lights their walls in its own colour.
-  { const lamps = (inside.seeds ?? []).filter(s => s.kind === 'sun'), wall = inside.wall, U = F.U; inside.wall = (q, o) => { wall(q, o); const d = smooth(0.03 * U, 0.75 * U, q.deep); o.light(1 - 0.5 * d); o.ao *= 1 - 0.6 * d; for (const s of lamps) { const x = s.p[0] - q.x, y = s.p[1] - q.y, z = s.p[2] - q.z, l = hypot(x, y, z), face = q.n ? max(0, (x * q.n[0] + y * q.n[1] + z * q.n[2]) / (l || 1)) : 0.6; o.glow(T.blend([o.r, o.g, o.b], T.glow2, 0.6), (0.25 + 0.65 * face) * Math.exp(-(((l - s.r) / (0.62 * U)) ** 2))) } } }
+  { const lamps = (inside.seeds ?? []).filter(s => s.kind === 'sun'), wall = inside.wall, U = F.U; inside.wall = (q, o) => { wall(q, o); const d = smooth(0.03 * U, 0.75 * U, q.deep); o.light(1 - 0.5 * d); o.ao *= 1 - 0.6 * d; o.ga *= 0.72; for (const s of lamps) { const x = s.p[0] - q.x, y = s.p[1] - q.y, z = s.p[2] - q.z, l = hypot(x, y, z), face = q.n ? max(0, (x * q.n[0] + y * q.n[1] + z * q.n[2]) / (l || 1)) : 0.6; o.glow(T.blend([o.r, o.g, o.b], T.glow2, 0.6), (0.25 + 0.65 * face) * Math.exp(-(((l - s.r) / (0.62 * U)) ** 2))) } } }
   const D = ctx.detail; F.inside = inside; F.carve = carve(shape, inside, { detail: D, faces }); F.rng = ctx.fork('crown').rng; F.out = [...CROWNS[kind.crown?.kind ?? 'stalk'](F, kind.crown), ...(kind.crown2 ? CROWNS[kind.crown2.kind](F, kind.crown2) : []), ...bitsOf(F, [...(rind.bits || rind.fuzz ? [] : kind.bits ?? []), ...(rind.bits ?? [])])]
   if (rot > 0.05) F.out.push(...bitsOf({ ...F, T: { ...T, skinA: T.mould, accent: T.pale, glow: T.mould, glow2: T.mould }, rng: ctx.fork('mould').rng }, [{ kind: 'hair', n: round(420 * rot), h: 0.09, w: 0.07, lit: 1 }]).filter(b => noise(b.p[0] * 2.3 / F.U + 8, b.p[1] * 2.3 / F.U + plan.seed, b.p[2] * 2.3 / F.U) > 0.12), ...CROWNS.feelers(F, { n: round(2 + 4 * rot), long: 0.35 + 0.35 * rot, lit: 1 }))
   if (rind.fuzz) F.pelt = pelt(F, rind.fuzz, ctx.fork('pelt').rng, D)
@@ -151,8 +151,8 @@ function lay(ctx, m, F, body, S, home = null) {
   const cut = !uncut || !!rind.clear, room = (w, d) => { let l = 9; for (const o of outs) for (const [a, b, c, e, gh] of o.planes) { if (gh) continue; const v = -(d[0] * a + d[1] * b + d[2] * c); if (v > 0.02) l = min(l, (w[0] * a + w[1] * b + w[2] * c - e) / v) } return max(0, l) + 0.05 * F.U }, many = body.pieces.length > 1
   if (cut) {
     const near = (w, r) => outs.some(o => o.held(w, -1e-6) && o.near(w) < r), open = w => outs[0].open(w), own = w => outs.some(o => o.held(w, 0))
-    const list = F.carve.seeds.filter(s => { const w = shape.bow(s.p); return own(w) && (near(w, s.r * 1.02) || open(w)) }); F.busy = clamp(sqrt(260 / max(1, list.length)), 0.55, 1)
-    for (const s of list) put(s.p, s.axis ?? [0, 1, 0], s.r, D => DWELLERS[s.kind](D, s))
+    const list = F.carve.seeds.filter(s => { const w = shape.bow(s.p); return own(w) && (near(w, s.r * 1.02) || open(w)) }), thin = ctx.detail < 0.35 && list.length > 160; F.busy = clamp(sqrt(260 / max(1, list.length)), 0.55, 1)
+    for (const [i, s] of list.entries()) if (!thin || i % 2 === 0 || !s.free) put(s.p, s.axis ?? [0, 1, 0], s.r, D => DWELLERS[s.kind](D, s))
     F.busy = 1; const grown = (inside.grown ?? []).filter(s => { const w = shape.bow(s.hold ?? s.p); if (!own(w)) return false; if (s.close) return near(w, s.close); const e = shape.bow(add(s.p, s.n.map(v => v * 0.055 * F.U))); return s.hold ? open(w) : open(e) || open(w) }); F.busy = clamp(sqrt(240 / max(1, grown.length)), 0.6, 1)
     for (const s of grown) put(s.p, s.n, 1, D => s.draw(D, s.hold || many ? 9 : room(shape.bow(s.p), shape.turn(s.p, s.n)))); F.busy = 1
   }
@@ -163,6 +163,8 @@ function lay(ctx, m, F, body, S, home = null) {
   if (rind.clear) for (const o of outs) { if (uncut && o.walls) { for (let i = 0; i < o.walls.n; i++) { o.walls.a[i * W + 14] = 0.8; o.walls.a[i * W + 13] *= 0.5 } pour(o.walls, m.clear) } pour(o.skin, m.clear) }
   if (rind.coat) coat(ctx, m, F, outs, fr, S, pour, hold, way, home)
   dewdrops(ctx, m, F, outs, put)
+  // It stands on whatever sticks out of it: spines, horns, a crown.
+  if (!home && body.float === undefined) { let low = 0; for (let i = first + 1; i < m.n; i++) low = min(low, m.posA[i * 3 + 1]); if (low < 0) { for (let i = first + 1; i < m.n; i++) m.posA[i * 3 + 1] -= low; o[1] -= low } }
   if (!home) juice(ctx, m, F, outs, body, fr, S, pivot, hold, far, top, way)
   if (sway) for (let i = first + 1; i < m.n; i++) if (m.bindA[i * 4 + 2] === 0) { m.bindA[i * 4 + 2] = sway[0]; m.skinA[i * 4 + 3] = 1; m.bindA[i * 4 + 3] = sway[1] }
   m.at(); m.glow().flex(0); m.solid.push(first, first, m.n - 1); m.markRole(from, ROLE.TUBER); return { outs, fr }
@@ -180,8 +182,9 @@ function comb(m, F, outs, fr, S, way, hold) {
   const { T, pelt: { list, rows, lie }, U, D } = F; m.at(); m.held = true; hold(); m.thin(true)
   for (const e of list) {
     const o = outs.find(o => o.held(e.w, 0)); if (!o || o.near(e.w) < 0.012 * U) continue; const p = toFrame(fr, e.w, S), n = way(e.n), d = way(e.d), s = way(e.s), b = m.n
+    const dust = (F.grime * 0.75 + F.rot * 0.3) * (0.4 + 0.8 * e.k)
     for (let j = 0; j <= rows; j++) { const t = j / rows, a = lie * t ** 0.7, q = [0, 1, 2].map(c => p[c] + (n[c] * cos(a * 0.75) * t + d[c] * sin(a) * t * 1.05 + s[c] * 0.12 * sin(t * 5 + e.ph * 6) * t * (rows > 1 ? 1 : 0)) * e.h * S), w = e.r * S * (1 - t) ** 0.7; if (q[1] < 0) q[1] = 0.0004 * S
-      m.ink(rows > 1 ? T.blend(T.blend(T.skinA, T.skinB, 0.35 + 0.65 * t), T.accent, 0.75 * t * t * (0.3 + e.k)) : T.blend(T.skinB, T.accent, t * (0.45 + 0.4 * e.k)), 0.45 + 0.55 * t).skin(0.85, rows > 1 ? 0.45 : 0.05, 0).glow(T.glow, rows > 1 ? 0.35 * smooth(0.8, 1, t) * e.k * D.lit : 0).flex(e.h * S * 0.16 * (rows > 1 ? 1 : 0.2), t, e.ph)
+      m.ink(T.blend(rows > 1 ? T.blend(T.blend(T.skinA, T.skinB, 0.35 + 0.65 * t), T.accent, 0.75 * t * t * (0.3 + e.k)) : T.blend(T.skinB, T.accent, t * (0.45 + 0.4 * e.k)), T.dust, dust), 0.45 + 0.55 * t).skin(0.85, rows > 1 ? 0.45 : 0.05, 0).glow(T.glow, rows > 1 ? 0.35 * smooth(0.8, 1, t) * e.k * D.lit : 0).flex(e.h * S * 0.16 * (rows > 1 ? 1 : 0.2), t, e.ph)
       if (j < rows) { m.v(q[0] - s[0] * w, q[1] - s[1] * w, q[2] - s[2] * w, ...n); m.v(q[0] + s[0] * w, q[1] + s[1] * w, q[2] + s[2] * w, ...n) } else m.v(...q, ...n) }
     for (let j = 0; j < rows; j++) { const a = b + j * 2; j < rows - 1 ? m.quad(a, a + 1, a + 3, a + 2) : m.tri(a, a + 1, a + 2) }
   }
@@ -208,11 +211,11 @@ function strings(ctx, m, F, laid, S) {
 
 /** Dew: small clear lenses on the skin, in loose groups. */
 function dewdrops(ctx, m, F, outs, put) {
-  if (F.pelt || F.rind.coat) return
   const { shape, U, T } = F, g = ctx.g.dew, r = ctx.fork('dew').rng, n = round(ctx.count(150) * g); if (g < 0.02) return
+  const lift = (F.pelt ? F.rind.fuzz.h * 0.55 * (F.pelt.rows > 1 ? 0.5 : 1) : F.rind.coat ? F.rind.coat.thick : 0) * U // on the hair, on the slime
   for (let i = 0; i < n; i++) { const u = r.next(), t = r.range(0.1, 0.97), p = shape.at(u, t), w = shape.bow(p), s = U * (r.chance(0.15) ? r.range(0.02, 0.032) : r.range(0.006, 0.016)), o = outs.find(o => o.held(w, 0)), e = 0.006, k = noise(p[0] * 2.4, p[1] * 2.4, p[2] * 2.4 + 5); if (!o || o.near(w) < 0.04 * U || k < -0.1) continue
     const a = shape.at(u + e, t), b = shape.at(u - e, t), c = shape.at(u, min(1, t + e)), d = shape.at(u, t - e); let N = norm(cross(sub(c, d), sub(a, b))); if (dot(N, sub(p, [0, shape.coreAt(t), 0])) < 0) N = N.map(v => -v)
-    put(p, N, 1, D => { m.ink(T.white).skin(0.96, 1, 0.1).glow(T.glow, 0.05); ball(m, [0, s * 0.18, 0], s, { nu: D.k(9, 6), nv: D.k(6, 4), tall: 0.62, glass: true }) }) }
+    put(p, N, 1, D => { m.ink(T.white).skin(0.96, 1, 0.1).glow(T.glow, 0.05); ball(m, [0, s * 0.18 + lift, 0], s, { nu: D.k(9, 6), nv: D.k(6, 4), tall: 0.62, glass: true }) }) }
 }
 
 /** Juice: a lit puddle under what was cut, beads thrown about it, and drips hanging from the lowest edge of the cut. */
@@ -241,7 +244,7 @@ function beams(ctx, m, F, bodies, S) {
 }
 
 const unit = (F, H) => H / (2 * F.U)
-const FACES = { whole: 1, halves: 2, crosscut: 2, wedge: 2.4, cutaway: 1.5, slices: 5, levitate: 5.5 }
+const FACES = { whole: 1, halves: 2, crosscut: 2, wedge: 2.4, cutaway: 1.5, slices: 5, levitate: 5 }
 /** A larder family's build(). kind: an entry of KINDS. */
 export function buildLarder(ctx, m, kind) {
   const style = CUTS.includes(ctx.genome.form) ? ctx.genome.form : 'halves', F = fruitOf(ctx, kind, FACES[style]), S = unit(F, ctx.height); F.wide = F.shape.rMax * (1 - 0.3 * 0); const bodies = serve(F, style, ctx.g)
@@ -271,3 +274,4 @@ export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
 }
 /** Every larder kind by id, for sliceFruit(). */
 export const LARDER = new Map()
+export { fruitOf }

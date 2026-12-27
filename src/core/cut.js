@@ -33,7 +33,7 @@ export class Soup {
     a[j + 6] = o.r; a[j + 7] = o.g; a[j + 8] = o.b; a[j + 9] = o.ao; a[j + 10] = o.gr; a[j + 11] = o.gg; a[j + 12] = o.gb; a[j + 13] = o.ga; a[j + 14] = o.soft; a[j + 15] = o.gloss; a[j + 16] = o.pearl; a[j + 17] = o.along; return i
   }
   /** A point a share k of the way from i to j. */
-  between(i, j, k) { const n = this.add(), a = this.a; for (let c = 0; c < W; c++) a[n * W + c] = a[i * W + c] + (a[j * W + c] - a[i * W + c]) * k; return n }
+  between(i, j, k) { const n = this.add(), a = this.a; for (let c = 0; c < W; c++) a[n * W + c] = a[i * W + c] + (a[j * W + c] - a[i * W + c]) * k; const q = n * W, l = hypot(a[q + 3], a[q + 4], a[q + 5]); if (l > 1e-4) { a[q + 3] /= l; a[q + 4] /= l; a[q + 5] /= l } else { a[q + 3] = a[i * W + 3]; a[q + 4] = a[i * W + 4]; a[q + 5] = a[i * W + 5] } return n }
   /** Normals from the triangles. Existing ones are kept where a point has no triangle. */
   shade(from = 0) {
     const a = this.a, T = this.tris, N = new Float64Array((this.n - from) * 3)
@@ -169,7 +169,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
     let x0 = 9, x1 = -9, yy0 = 9, yy1 = -9; for (const l of L) for (const v of l) { x0 = min(x0, v.x); x1 = max(x1, v.x); yy0 = min(yy0, v.y); yy1 = max(yy1, v.y) }
     let area = 0; for (const l of L) for (let i = 0; i < l.length; i++) { const a = l[i], b = l[(i + 1) % l.length]; area += (a.x * b.y - b.x * a.y) / 2 }
     // Lattice: rows of even triangles, coarse here, finer below where something happens.
-    const h = max(sqrt(abs(area)) / (62 * fine * sqrt(faces)), U * 0.012), hy = h * 0.8660254, ox = round(x0 / h) - 2, oy = round(yy0 / hy) - 2, NX = ceil((x1 - x0) / h) + 6, NY = ceil((yy1 - yy0) / hy) + 5, gx = (i, j) => (ox + i + ((oy + j) & 1) * 0.5) * h, gy = j => (oy + j) * hy
+    const h = max(sqrt(abs(area) * faces) / (88 * fine), U * 0.012), hy = h * 0.8660254, ox = round(x0 / h) - 2, oy = round(yy0 / hy) - 2, NX = ceil((x1 - x0) / h) + 6, NY = ceil((yy1 - yy0) / hy) + 5, gx = (i, j) => (ox + i + ((oy + j) & 1) * 0.5) * h, gy = j => (oy + j) * hy
     const near = new Float32Array(NX * NY).fill(h * 1.5), px = new Float32Array(NX * NY), py = new Float32Array(NX * NY), ins = new Uint8Array(NX * NY)
     for (const l of L) for (let i = 0; i < l.length; i++) {
       const a = l[i], b = l[(i + 1) % l.length], dx = b.x - a.x, dy = b.y - a.y, ll = dx * dx + dy * dy || 1e-12, j0 = max(0, floor((min(a.y, b.y) - h * 1.5) / hy) - oy), j1 = min(NY - 1, ceil((max(a.y, b.y) + h * 1.5) / hy) - oy)
@@ -207,11 +207,12 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
       return out
     }
     tris = split(tris, (i, j) => V[i] / (V[i] - V[j]), false)[0]
+    const most = 34000 * detail / faces // about how many triangles a face may have
     // Chambers: finer near their rims, then moved onto them.
     const len = (i, j) => hypot(X[i] - X[j], Y[i] - Y[j]), value = i => V[i] = empty(real(X[i], Y[i])), hollow = !!inside.cavity || seeds.length > 0
     if (hollow) {
       for (let i = 0; i < X.length; i++) value(i)
-      const fineAt = h * 0.42; for (let pass = 0; pass < 2; pass++) tris = refine(tris, (i, j) => { const l = len(i, j); return l > fineAt * 1.25 && min(abs(V[i]), abs(V[j])) < l * 0.75 }, (i, j) => { const v = add((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, 0, fix[i] && fix[j] ? 1 : 0); value(v); return v })
+      const fineAt = h * 0.42; for (let pass = 0; pass < 2 && tris.length / 3 < most * (pass ? 0.5 : 0.8); pass++) tris = refine(tris, (i, j) => { const l = len(i, j); return l > fineAt * 1.25 && min(abs(V[i]), abs(V[j])) < l * 0.75 }, (i, j) => { const v = add((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, 0, fix[i] && fix[j] ? 1 : 0); value(v); return v })
       const span = new Float32Array(X.length).fill(9); for (let t = 0; t < tris.length; t += 3) for (const [i, j] of [[tris[t], tris[t + 1]], [tris[t + 1], tris[t + 2]], [tris[t + 2], tris[t]]]) { const l = len(i, j); if (l < span[i]) span[i] = l; if (l < span[j]) span[j] = l }
       for (let i = 0; i < span.length; i++) { if (fix[i] || span[i] > 8 || abs(V[i]) > span[i] * 0.45) continue; const e = span[i] * 0.12, x = X[i], y = Y[i], v = V[i], dx = (empty(real(x + e, y)) - v) / e, dy = (empty(real(x, y + e)) - v) / e, g = dx * dx + dy * dy; if (g < 0.02) continue; let k = v / g; const far = abs(k) * sqrt(g); if (far > span[i] * 0.42) continue; X[i] = x - dx * k; Y[i] = y - dy * k; const w = empty(real(X[i], Y[i])); if (abs(w) < span[i] * 0.12) { V[i] = 0; fix[i] = 1 } else { X[i] = x; Y[i] = y } }
       const [up, down] = split(tris, (i, j) => { let a = 0, b = 1, fa = V[i], fb = V[j], k = fa / (fa - fb); for (let n = 0; n < 3; n++) { const v = empty(real(X[i] + (X[j] - X[i]) * k, Y[i] + (Y[j] - Y[i]) * k)); if (v === 0) break; if ((v > 0) === (fa > 0)) { a = k; fa = v } else { b = k; fb = v } k = min(b - (b - a) * 0.08, max(a + (b - a) * 0.08, a + (b - a) * fa / (fa - fb))) } return k }, true); tris = up; res.open = down
@@ -221,7 +222,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
     for (let t = 0; t < tris.length; t++) C[tris[t]] ??= sees(tris[t])
     const root = Math.sqrt, apart = (a, b) => abs(root(a.r) - root(b.r)) + abs(root(a.g) - root(b.g)) + abs(root(a.b) - root(b.b)) + 0.8 * abs(a.ga - b.ga) + abs(a.h - b.h) * 6 / U
     // The edges with the greatest change are halved first, as far as the budget goes.
-    const most = 34000 * detail / faces; for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       const least = h * (pass ? 0.34 : 0.5), score = new Map(); let room = (most - tris.length / 3) / 2.2; if (room < 50) break
       for (let t = 0; t < tris.length; t += 3) for (let k = 0; k < 3; k++) { const i = tris[t + k], j = tris[t + (k + 1) % 3], key = min(i, j) * 4194304 + max(i, j); if (score.has(key)) continue; const v = apart(C[i], C[j]); score.set(key, v > (pass ? 0.12 : 0.08) && len(i, j) > least ? v : 0) }
       const all = [...score.values()].filter(v => v > 0); if (!all.length) break; let from = 0; if (all.length > room) { all.sort((a, b) => b - a); from = all[floor(room)] }
@@ -231,7 +232,7 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
   }
 
   // The empty space, on a grid shared by every piece of this fruit.
-  const g = U * 2 / (inside.grid ?? 60) / Math.min(1, max(0.55, detail ** 0.3)), D = [0, 1, 2].map(c => ceil((hi[c] - lo[c]) / g) + 3), at0 = lo.map(v => v - g * 1.31), nodes = D[0] * D[1] * D[2]; let field = null
+  const g = U * 2 / (inside.grid ?? 60) / min(1, max(0.42, detail ** 0.42)), D = [0, 1, 2].map(c => ceil((hi[c] - lo[c]) / g) + 3), at0 = lo.map(v => v - g * 1.31), nodes = D[0] * D[1] * D[2]; let field = null
   const node = (i, j, k) => (k * D[1] + j) * D[0] + i, spot = [0, 0, 0], valueAt = i => { const v = field[i]; if (v === v) return v; const x = i % D[0], r = (i - x) / D[0], y = r % D[1], z = (r - y) / D[1]; spot[0] = at0[0] + x * g; spot[1] = at0[1] + y * g; spot[2] = at0[2] + z * g; return field[i] = empty(spot) }
 
   const front = (planes, p, m = 0) => { for (const [x, y, z, d] of planes) if (p[0] * x + p[1] * y + p[2] * z - d < m) return false; return true }
@@ -281,9 +282,9 @@ export function carve(shape, inside, { detail = 1, faces = 1 } = {}) {
         const c = l[k], d = c.n[0] * up[0] + c.n[1] * up[1] + c.n[2] * up[2]; let s = c.n.map((v, j) => v - up[j] * d); const ll = hypot(...s) || 1; s = s.map(v => v / ll)
         o.set(c.c, 0.4, 0.5); shape.look(c.p, q); inside.lipInk?.(q, o); o.along = 0.7
         const nm = (a, b) => { const v = s.map((x, j) => x * a + up[j] * b), l = hypot(...v); return v.map(x => x / l) }, pt = (a, b, n) => lips.put(c.p[0] + s[0] * a * w + up[0] * b * w, c.p[1] + s[1] * a * w + up[1] * b * w, c.p[2] + s[2] * a * w + up[2] * b * w, ...n, o)
-        ring.push([pt(0.04, -0.3, nm(1, 0)), pt(0.02, 0.1, nm(0.8, 0.6)), pt(-0.32, 0.3, nm(0, 1)), pt(-0.9, 0.16, nm(-0.5, 0.85)), pt(-1.25, -0.25, nm(-0.7, 0.7))])
+        ring.push(detail < 0.35 ? [pt(0.04, -0.3, nm(1, 0)), pt(-0.32, 0.3, nm(0, 1)), pt(-1.25, -0.25, nm(-0.7, 0.7))] : [pt(0.04, -0.3, nm(1, 0)), pt(0.02, 0.1, nm(0.8, 0.6)), pt(-0.32, 0.3, nm(0, 1)), pt(-0.9, 0.16, nm(-0.5, 0.85)), pt(-1.25, -0.25, nm(-0.7, 0.7))])
       }
-      for (let k = 0; k < m; k++) { const a = ring[k], b = ring[(k + 1) % m]; for (let j = 0; j < 4; j++) same ? T.push(a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]) : T.push(a[j], b[j + 1], b[j], a[j], a[j + 1], b[j + 1]) }
+      for (let k = 0; k < m; k++) { const a = ring[k], b = ring[(k + 1) % m]; for (let j = 0; j < a.length - 1; j++) same ? T.push(a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]) : T.push(a[j], b[j + 1], b[j], a[j], a[j + 1], b[j + 1]) }
       for (const v of clip(lips, T, others)) lips.tris.push(v)
     }
   }

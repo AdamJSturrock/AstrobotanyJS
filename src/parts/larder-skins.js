@@ -42,7 +42,7 @@ export function reliefOf(shape, list, { wrinkle = 0, lump = 0.02, seed = 0 } = {
 
 /** Paint for the skin. look: { lit: light in the hollows 0..1, spots, blush, gloss, soft, pearl, bands, tips }. */
 export function skinOf(F, look) {
-  const { T, U, pattern, ripe, seed, grime, rot } = F, green = smooth(0.4, 0.05, ripe), { lit = 0.3, spots = 0, blush = 0.6, gloss = 0.6, soft = 0.45, pearl = 0, bands = 0, tips = 0, flip = false, veins = 0 } = look
+  const { T, U, pattern, ripe, seed } = F, green = smooth(0.4, 0.05, ripe), { lit = 0.3, spots = 0, blush = 0.6, gloss = 0.6, soft = 0.45, pearl = 0, bands = 0, tips = 0, flip = false, veins = 0 } = look
   return (q, o) => {
     const k0 = pattern(q.u, q.t), k = flip ? 1 - k0 : k0, x = q.x / U, y = q.y / U, z = q.z / U, n = fbm(x * 2.1 + seed, y * 2.1, z * 2.1, 3), sun = smooth(-0.6, 0.7, x * 0.5 + z * 0.6 + n * 1.3)
     o.set(T.skinB, soft, gloss).to(T.skinA, smooth(0.45, 0.02, q.t) * 0.75).to(T.skinC, 0.65 * smooth(0.5, 1, q.t)).to(T.blush, blush * sun * 0.9)
@@ -52,6 +52,13 @@ export function skinOf(F, look) {
     if (veins) { const v = max(smooth(0.12, 0.03, abs(noise(x * 2.4 + seed, y * 1.6, z * 2.4))), 0.6 * smooth(0.1, 0.03, abs(noise(x * 6, y * 4 + seed, z * 6)))); o.to(T.vein, 0.7 * v * veins).glow(T.glow, 0.55 * v * veins) }
     o.glow(T.glow, lit * (1 - k) ** 2.2 * (0.45 + 0.55 * smooth(-0.3, 0.4, noise(x * 4, y * 4, z * 4 + seed))) * (1 - 0.7 * green))
     if (green) { o.to(T.unripe, 0.72 * green * (0.75 + 0.5 * n)); o.gloss = mix(o.gloss, 0.35, green) }
+  }
+}
+/** What time and weather do to any skin, whatever it is made of: mould that eats in and glows, dust, then soil in the hollows. */
+export function wearOf(F) {
+  const { T, U, pattern, seed, grime, rot } = F; if (!(rot > 0 || grime > 0)) return null
+  return (q, o) => {
+    const k = pattern(q.u, q.t), x = q.x / U, y = q.y / U, z = q.z / U
     if (rot > 0) { const r = smooth(0.42 - rot * 0.55, 0.62 - rot * 0.4, fbm(x * 1.7 + 8, y * 1.7 + seed, z * 1.7, 4) + 0.42), ring = bell((r - 0.45) / 0.16); o.to(T.night, 0.72 * r).to(T.mould, 0.85 * smooth(0.55, 1, r)).glow(T.mould, rot * (0.8 * ring + 0.22 * smooth(0.6, 1, r))); o.light(1 - 0.25 * rot); o.gloss = mix(o.gloss, 0.1, r) }
     if (grime > 0) { const low = smooth(0.7, -0.5, y), d = clamp(grime * (0.55 + 0.9 * (1 - k) + 0.7 * low + 1.2 * noise(x * 7, y * 7, z * 7)) - 0.15 * (1 - grime)), c = smooth(0.35, 0.7, d); o.to(T.dust, 0.62 * smooth(0, 0.6, d)).to(T.soil, c); o.gloss *= 1 - 0.85 * d; o.ga *= 1 - 0.8 * c; o.soft *= 1 - 0.5 * d; o.pearl *= 1 - d }
   }
