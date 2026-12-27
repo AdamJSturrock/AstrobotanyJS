@@ -56,6 +56,20 @@ createPlant({ family: 'stormstone', seed: 101 })
 
 Some shapes are adapted from ProcThreeTree (MIT). No world grows them by itself yet: ask for one by name.
 
+## Magic plants
+
+<p align="center"><img src="media/magic.jpg" alt="Magic plants: a tree with a doorway to another world, a book tree, a potion vine, a staircase vine and more"></p>
+
+25 families from folklore and fantasy, each with one rule you can see: a root that wakes when it is pulled, lanterns that open when nobody looks, a fern that burns and comes back. `createSpell(plant)` runs a plant's rule, and `createPortal` turns the doorway tree's arch into a live view of another place that you can walk through.
+
+[Try it](https://adamjsturrock.github.io/AstrobotanyJS/magic/). Details: [API](API.md#magic-plants-and-portals).
+
+## Spices, herbs and resins
+
+<p align="center"><img src="media/spices.jpg" alt="Alien spice plants in a row, among them burning quills, a caged nutmeg and a pine holding a drop of amber"></p>
+
+22 families answer to cinnamon, clove, nutmeg, star anise, sage, thyme, frankincense, amber, henna, indigo, aloe, hibiscus tea and more. Find them by their Earth name, or with `createPlant({ family: 'ambercradle', seed: 101 })`.
+
 ## Life
 
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
@@ -162,6 +176,20 @@ Species snap, hide, follow, lure, spit, light your path or raise an alarm, depen
 Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, in one draw call. Most plants release nothing, so it matters when one does.
 
 [See one of each](https://adamjsturrock.github.io/AstrobotanyJS/fx/), or turn on Effects under View in the Studio. Details: [Plants in games](GAMES.md#effects).
+
+## Bleeding
+
+<p align="center"><img src="media/bleeding.jpg" alt="A wounded alien plant bleeding along its skin and dripping into a puddle"></p>
+
+Cut a plant and it bleeds what its species would: sap that sets into gems, honey on a string, liquid metal, living lava, light that climbs. There are 16 liquids, each with its own way of running, dripping and landing. Wounds clot and leave scars.
+
+[Try it](https://adamjsturrock.github.io/AstrobotanyJS/bleed/). Details: [API](API.md#bleeding).
+
+## Pith & Fury
+
+<p align="center"><img src="media/pith-and-fury.jpg" alt="Alien fruit cut in the air, their insides showing"></p>
+
+A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
 
 ## Colliders
 
