@@ -9,7 +9,9 @@ import { frostGel, meltGlass, slushSpire, splashCrown } from '../parts/goo-heat.
 import { cloudLoaf, dropletShoal, gasJelly, membraneKite, smokeWillow, syrupLamp } from '../parts/goo-sky.js'
 import { jellyGarden, medusaTree, slimeReef, spawnCurtain, spongePump } from '../parts/goo-reef.js'
 
-const soft = (id, name, habitat, make, o) => defineFamily({ id, name, habitat, late: true, ownMatter: true, skins: { plain: 1 }, ...o, build: (ctx, m) => make(ctx, m, softLook(ctx)) })
+/** Nothing else grows on them: no fruit, thorns, plates or rime of the kinds any plant may draw. */
+const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0] }
+const soft = (id, name, habitat, make, o) => defineFamily({ id, name, habitat, late: true, ownMatter: true, skins: { plain: 1 }, ...o, genes: { ...BARE, ...o.genes }, build: (ctx, m) => make(ctx, m, softLook(ctx)) })
 
 // ---- Reef
 soft('medusatree', 'Medusa trees', 'reef', medusaTree, {

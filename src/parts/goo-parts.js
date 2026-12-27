@@ -25,7 +25,7 @@ export const PAINTS = {
  * still body. r: radius of the bead, root: of the flare it leaves by (in r), long: metres. Adds itself to ctx.drips. Returns its first vertex.
  */
 export function drip(ctx, m, at, r, long, paint, { sides = 7, color = [1, 1, 1], neck = 0.2, root = 0.7, phase = ctx.rng.next(), glass = false } = {}) {
-  const L = long / r, b = Math.min(L * 0.5, 2.1), pro = [[0, -0.5], [root, -0.15], [Math.max(neck * 1.6, root * 0.55), 0.28], [neck * 1.5, Math.min(0.8, L * 0.3)], [neck, (L - b) * 0.55 + 0.2], [neck * 1.25, L - b], [0.72, L - b * 0.62], [1, L - b * 0.36], [0.76, L - b * 0.13], [0, L]]
+  const L = long / r, b = Math.min(L * 0.5, 2.1), pro = [[0, -0.5], [root, -0.15], [Math.max(neck * 1.6, root * 0.55), 0.28], [neck * 1.5, Math.min(0.8, L * 0.3)], [neck, (L - b) * 0.55 + 0.2], [neck * 1.25, L - b], ...(sides > 9 ? [[0.36, L - b * 0.84], [0.62, L - b * 0.7], [0.86, L - b * 0.55], [0.985, L - b * 0.42], [0.98, L - b * 0.28], [0.82, L - b * 0.15], [0.52, L - b * 0.055], [0.26, L - b * 0.012]] : [[0.72, L - b * 0.62], [1, L - b * 0.36], [0.76, L - b * 0.13]]), [0, L]]
   const from = m.n; m.at(); m.root(at.p, DOWN, true); m.part = 1; m.head(false).bind(at.flex ?? 0, at.phase ?? 0)
   const f = turned.length && frame(at.p, DOWN), k = pro.length - 1; m.held = true
   turned(m, at.p, DOWN, r, pro, { sides, glass, paint: v => { const h = clamp(pro[Math.round(v * k)][1] / L); paint(m, h); m.flex(r * 1.1, h, phase) } }); m.held = false; void f
