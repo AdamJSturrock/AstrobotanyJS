@@ -28,7 +28,7 @@ function whole(genome, detail, then) {
 export function volumeOf(genome, { size = 44 } = {}) {
   let out; whole(genome, 0.05, ({ F, S, home, x, y, z, lo, hi, to }) => {
     const { inside, shape, T } = F, step = max(...[0, 1, 2].map(c => hi[c] - lo[c])) / (size - 3), dims = [0, 1, 2].map(c => ceil((hi[c] - lo[c]) / step) + 3), at = [0, 1, 2].map(c => (lo[c] + hi[c]) / 2 - (dims[c] - 1) / 2 * step), data = new Uint8Array(dims[0] * dims[1] * dims[2] * 4), q = {}, o = new Paint(), n = [0, 0, 0], e = step * 0.6
-    const back = v => [0, 1, 2].map(i => [x, y, z][i][0] * v[0] + [x, y, z][i][1] * v[1] + [x, y, z][i][2] * v[2]), seeds = F.carve.seeds.map(s => ({ s, w: shape.bow(s.p) })), sinks = seeds.filter(({ s }) => s.r > step * 0.8)
+    const back = v => [0, 1, 2].map(i => [x, y, z][i][0] * v[0] + [x, y, z][i][1] * v[1] + [x, y, z][i][2] * v[2]), seeds = F.carve.seeds.map(s => ({ s, w: shape.bow(s.p) })), sinks = seeds.filter(({ s }) => s.r > step * 0.8 && s.kind !== 'embryo') // a curled creature is no ball: its hollow is shown empty
     for (let k = 0, i = 0; k < dims[2]; k++) for (let j = 0; j < dims[1]; j++) for (let l = 0; l < dims[0]; l++, i += 4) {
       const p = back([at[0] + l * step, at[1] + j * step, at[2] + k * step]); const c = F.carve.empty(p); Object.assign(q, F.carve.q); const outside = q.s > 1; if (outside) { // just outside: the skin's own colour, so the edge of a cut does not fade to black
         data[i + 3] = 255; if (q.e < -4 * step) continue; q.s = 0.999; q.e = 0.002; o.set(T.under, 0.5, 0.5) } else if (c >= -step * 0.25) { q.p = p; q.c = max(0, c); o.set([1, 1, 1]); inside.flesh(q, o) } else if (c > -step * 3) {
