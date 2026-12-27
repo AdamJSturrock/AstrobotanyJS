@@ -267,7 +267,7 @@ const board = new Map()
  * origin: the piece holds every point p with n.p >= d. Pieces stay where they were in the whole fruit. To cut a piece again, give its
  * planes and the new one, once as it is and once with all four numbers turned round. No cuts: the whole fruit.
  * piece.seeds: the plant's own seeds that show in it, [{ n, at: [x, y, z], r }], for a hand to take out (parts/harvest-link.js).
- * piece: { cuts, centre: [x, y, z], empty: true when nothing is left, skin, flesh, juice, glow: colours, linear, for the splash }
+ * piece: { cuts, middle: [x, y, z] of the whole fruit's flesh, centre: [x, y, z] of this piece, empty: true when nothing is left, skin, flesh, juice, glow: colours, linear, for the splash }
  */
 export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
   const own = PIECES.get(genome.kind)?.(genome), g = own?.genome ?? resolve({ ...genome, form: 'whole' }), kind = own?.kind ?? LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit. Known: ${[...LARDER.keys()].join(', ')}`)
@@ -277,7 +277,7 @@ export function sliceFruit(genome, { cuts = [], detail = 0.4 } = {}) {
     let F = board.get(key); if (!F) { F = fruitOf(ctx, kind, 2.4); F.wide = F.shape.rMax; const [b] = serve(F, 'whole', ctx.g), s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = b.axes.x[c] * s.a[i * W] + b.axes.y[c] * s.a[i * W + 1] + b.axes.z[c] * s.a[i * W + 2]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) } F.S = kind.S ?? unit(F, g.height); F.axes = b.axes; F.home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * F.S); board.set(key, F); if (board.size > 4) board.delete(board.keys().next().value) }
     const { x, y, z } = F.axes, planes = cuts.map(([a, b, c, d]) => { const l = hypot(a, b, c) || 1, n = [a / l, b / l, c / l]; return [dot(x, n), dot(y, n), dot(z, n), (d / l - dot(n, F.home)) / F.S] }), seeds = F.D.taken = [], got = lay(ctx, mesh, F, { pieces: [planes], axes: F.axes }, F.S, F.home), sum = [0, 0, 0]; let area = 0
     if (got) for (const s of [got.outs[0].skin, ...got.outs[0].faces]) { const a = s.a, t = s.tris; for (let i = 0; i < t.length; i += 3) { const [p, q, r] = [0, 1, 2].map(k => { const j = t[i + k] * W; return [a[j], a[j + 1], a[j + 2]] }), w = hypot(...cross(sub(q, p), sub(r, p))); area += w; for (let c = 0; c < 3; c++) sum[c] += w * (p[c] + q[c] + r[c]) / 3 } }
-    piece = { cuts, seeds, inside: F.name, home: F.home, axes: F.axes, units: F.S, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
+    piece = { cuts, seeds, inside: F.name, middle: toFrame({ ...F.axes, o: F.home }, F.shape.bow([0, F.mid, 0]), F.S), home: F.home, axes: F.axes, units: F.S, centre: area ? toFrame({ ...F.axes, o: F.home }, sum.map(v => v / area), F.S) : [0, 0, 0], empty: !area, skin: F.T.skinB, flesh: F.T.flesh, juice: F.T.juice, glow: F.T.glow }
   } })
   return Object.assign(m, { piece })
 }

@@ -36,7 +36,7 @@ test('fruit, vegetable, nut, seed and spore case all cut, and both halves match'
 })
 
 test('a fruit holds the seeds of its own plant, as many as asked, and they come out', () => {
-  const f = fruitOf({ family: 'fruitpeach', seed: 1 }); assert.equal(f.seeds, 'one'); const cuts = d => { const c = d.piece.centre; return [[0, 0, 1, c[2]]] }, w = sliceFruit(f, { detail: 0.08 }), halves = [cuts(w), cuts(w).map(p => p.map(v => -v))].map(c => sliceFruit(f, { detail: 0.08, cuts: c })), n = halves.reduce((s, d) => s + d.piece.seeds.length, 0); assert.equal(n, 1, 'one stone, in one half')
+  const f = fruitOf({ family: 'fruitpeach', seed: 1 }); assert.equal(f.seeds, 'one'); const cuts = d => { const c = d.piece.middle; return [[0, 0, 1, c[2] + 1e-4]] }, w = sliceFruit(f, { detail: 0.08 }), halves = [cuts(w), cuts(w).map(p => p.map(v => -v))].map(c => sliceFruit(f, { detail: 0.08, cuts: c })), n = halves.reduce((s, d) => s + d.piece.seeds.length, 0); assert.equal(n, 1, 'one stone, in one half')
   const none = { ...f, taken: [0] }; assert.equal([cuts(w), cuts(w).map(p => p.map(v => -v))].reduce((s, c) => s + sliceFruit(none, { detail: 0.08, cuts: c }).piece.seeds.length, 0), 0, 'taken out')
   assert.equal(fruitOf({ family: 'fruitpeach', seed: 1 }, { seeds: 'none' }).seeds, 'none'); assert.equal(seedFor({ family: 'fruitpeach', seed: 1 }).plant.family, 'fruitpeach')
 })

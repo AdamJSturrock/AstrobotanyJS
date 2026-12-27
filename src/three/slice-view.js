@@ -79,7 +79,7 @@ export function createSlicer(fruit, { slice, detail = 0.16, fine = 0.5, most = 8
       return (await Promise.all(hits.map(p => part(p, planeInto(plane, frame(p)), eye)))).filter(Boolean).flat() },
     /** A set cut of the whole fruit. best: the name of the cut that shows this inside best (bestCut(inside)). */
     async style(name, camera = null) {
-      if (pieces.length !== 1 || pieces[0].cuts.length) await api.reset(); if (!whole) return []; if (name === 'best') name = api.best; const c = box.getCenter(V()), h = box.max.y - box.min.y, e = eyeOf(camera) ?? V(0.3, 0, 1), side = V(e.z, 0, -e.x).normalize(), at = (n, p) => [n.x, n.y, n.z, n.dot(p)], o = V(...whole.piece.centre)
+      if (pieces.length !== 1 || pieces[0].cuts.length) await api.reset(); if (!whole) return []; if (name === 'best') name = api.best; const c = box.getCenter(V()), h = box.max.y - box.min.y, e = eyeOf(camera) ?? V(0.3, 0, 1), side = V(e.z, 0, -e.x).normalize(), at = (n, p) => [n.x, n.y, n.z, n.dot(p) + size * 1e-3], o = V(...whole.piece.middle)
       const ax = whole.piece.axes, up = ax ? V(...ax.y) : UP, cross = up.clone(), down = V().crossVectors(up, V().crossVectors(side, up)).normalize(), length = (() => { let a = 1e9, b = -1e9; for (let i = 0; i < points.length; i += 3) { const t = up.dot(V(points[i], points[i + 1], points[i + 2])); a = Math.min(a, t); b = Math.max(b, t) } return [a, b] })()
       const face = V().crossVectors(up, down).normalize()
       if (name === 'half') return api.cut(at(face.lengthSq() ? face : side, o), camera); if (name === 'across') return api.cut(at(cross, o), camera); if (name === 'wedge') { await api.cut(at(face, o), camera); return api.cutPiece(pieces[0], at(down, o), camera) }

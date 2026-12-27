@@ -1,29 +1,33 @@
 # What every plant bears
 
-Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 844 families, and the larder's 24 fruit and 16 vegetables besides.
-Everybody has a way to make more of itself; not everybody has a fruit. 349 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
+[Back to the README](../README.md)
+
+Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 901 families, and the larder's 24 fruit and 16 vegetables besides.
+Everybody has a way to make more of itself; not everybody has a fruit. 393 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
 
 | Class | Families |
 |---|---|
-| pod | 175 |
-| spores | 148 |
-| fruit | 121 |
-| crystals | 73 |
+| pod | 177 |
+| spores | 153 |
+| fruit | 126 |
+| crystals | 110 |
 | eggs | 66 |
-| cone | 57 |
-| vegetable | 52 |
+| cone | 59 |
+| vegetable | 55 |
 | polyps | 46 |
 | seed head | 36 |
 | nut | 28 |
-| grain | 26 |
-| cuttings | 16 |
+| grain | 27 |
+| cuttings | 18 |
 
-Seeds inside: not a seed plant 349, many 196, few 127, one 81, seedless 56, outside 35.
+Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outside 35.
 92 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
 
 ## To look at again
 
-Nothing: every match was chosen by hand, by the family, or by its botanical tag, and sits well with its habitat.
+| Family | Bears | Why |
+|---|---|---|
+| twinseam | Grain | a reef plant with a land fruit |
 
 ## Canopy
 
@@ -173,6 +177,9 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | bmbeardmoss | old mans beard hanging moss | Spore case (spores) | gills |  | half | tag hanging-mosses |
 | bmstaghorn | staghorn epiphyte fern | Spore case (spores) | gleba |  | half | tag staghorn-epiphyte-ferns |
 | bmscaletree | lepidodendron prehistoric giant clubmoss scale tree | Spore case (spores) | scales |  | half | tag clubmosses |
+| twinpane | Swiss cheese plants and other holed climbers | Cob (cob) | cob | many | across | tag fenestrated-climbers |
+| twinyew | yews and junipers | Berry (berry) | drupe | one | half | tag yews-junipers |
+| twinlarch | larches and tamaracks | Cone (cone) | scales | many | half | tag larches |
 
 ## Thicket
 
@@ -250,6 +257,7 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | sfvenomquill | spiny globe cactus and glass sea urchin | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
 | bmharpoonsnare | sundew whip-snare and harpoon carnivore | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | bmwhiskfern | psilotum ancient whisk fern | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
+| twinbrew | coffee, tea and cacao | Fruit (drupe) | core | few | half | tag coffee-tea-crops |
 
 ## Meadow
 
@@ -551,6 +559,9 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | bmcaudex | desert rose caudex bottle succulent | Cutting (bud) | layers |  | half | tag jade-caudex-succulents |
 | bmpricklypear | opuntia prickly-pear paddle cactus | Fruit (dragon) | galaxy | few | half | tag prickly-pears |
 | bmlivingstone | lithops living-stone pebble succulent | Seed pod (capsule) | chambers | many | across | tag living-stones |
+| twinpads | prickly pears and paddle cacti | Fruit (dragon) | roe | many | across | tag prickly-pears |
+| twinpearls | string of pearls and other trailing succulents | Cutting (bud) | helix |  | half | tag trailing-bead-succulents |
+| twinforge | cycads and sago palms | Cone (cone) | scales | many | half | tag cycads |
 
 ## Reef
 
@@ -637,6 +648,8 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | lacecrown | gorgonian sea fans and dragon trees | Polyp (polyp) | roe |  | across | tag sea-fans-whips |
 | ruffmast | ruffled sea slugs and winged spindle trees | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
 | mazevault | brain corals and table corals | Polyp (polyp) | labyrinth |  | across | tag brain-boulder-corals |
+| twinwhirl | pondweeds, hornwort and water milfoil | Cutting (bud) | layers |  | half | tag underwater-pondweeds |
+| twinseam | seagrasses and eelgrass | Grain (grain) | grains | one | half | tag seagrasses |
 
 ## Mire
 
@@ -692,6 +705,14 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | bmcorkscrew | genlisea corkscrew trap plant | Seed pod (capsule) | helix | few | half | tag corkscrew-plants |
 | bmfilmyfern | filmy lace fern with translucent fronds | Spore case (spores) | gleba |  | half | tag filmy-climbing-ferns |
 | bmsamphire | samphire glasswort salt-marsh herb | Cutting (bud) | layers |  | half | tag samphire-marsh-herbs |
+| twincane | sugar cane | Stalk (stalk) | comb | none: it splits underground | across | tag sugarcane |
+| twincork | corkscrew plants (Genlisea) | Seed pod (capsule) | helix | few | half | tag corkscrew-plants |
+| twinraft | duckweed, water lettuce and floating ferns | Berry (berry) | roe | many | across | tag floating-pond-plants |
+| twinplatter | giant water platters (Victoria) | Fruit (dragon) | roe | none: by shoots from its foot | across | tag giant-water-platters |
+| twinbuoy | water hyacinth | Float (float) | arms |  | half | tag water-hyacinths |
+| twingulp | bladderwort | Float (float) | maw |  | half | tag bladderworts |
+| twinbutter | butterwort | Seed pod (capsule) | chambers | many | across | tag butterworts |
+| twingap | horsetails | Spore case (spores) | scales |  | half | tag horsetails |
 
 ## Sky
 
@@ -808,6 +829,9 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | bmrusthorn | cedar-apple rust gall with spore horns | Spore case (spores) | core |  | half | tag rusts-smuts |
 | bmmilkcap | lactarius funnel milkcap weeping latex | Spore case (spores) | gills |  | half | tag milkcaps |
 | bmelfinsaddle | helvella fluted elfin-saddle fungus | Spore case (spores) | labyrinth |  | across | tag elfin-saddles |
+| twinpores | boletes and porcini | Spore case (spores) | gyroid |  | across | tag boletes |
+| twinvault | truffles | Tuber (tuber) | labyrinth | none: it splits underground | across | tag truffles |
+| twinink | shaggy ink caps | Spore case (spores) | gills |  | half | tag ink-caps |
 
 ## Adrift
 
@@ -923,3 +947,45 @@ Nothing: every match was chosen by hand, by the family, or by its botanical tag,
 | sfwalkerhunter | nothing: a three-legged stilt-root roaming whip-carnivore | Egg (eggs) | maw |  | half | tag lungers-jaws |
 | phygyroid | nothing: a rising gyroid and Scherk minimal-surface tower | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | bmironjaw | venus flytrap with metallic snap jaws | Seed pod (capsule) | roe | many | across | tag snap-traps |
+
+## Rocks and minerals
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| phantomquartz | phantom quartz and Herkimer diamonds | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| scepterstone | scepter amethysts | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| bismuthstair | hopper crystals of bismuth | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| pyritestack | pyrite cubes of Navajun | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| swordspar | kyanite, stibnite and the giant selenites of Naica | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| stonerose | desert roses and iron roses | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| needleburst | natrolite and mesolite sprays | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| twinspar | swallowtail gypsum and star twins of cerussite | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| geodeheart | amethyst geodes | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| cathedralgeode | the amethyst cathedrals of Uruguay | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| agateslice | sawn and polished agate | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| dragonegg | septarian nodules, called dragon stones | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| wiresilver | native silver wires of Kongsberg | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| metalfern | dendrites of native gold and copper | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| coreburst | breccia and ore veins | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| quicksilver | native mercury on cinnabar | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| basaltfan | the radiating columns of Svartifoss and Alcantara | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| canyonspire | the buttes and spires of Monument Valley | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| hoodoo | the hoodoos of Bryce Canyon and Cappadocia | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| stonearch | the sandstone arches of Utah | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| pillowlava | pillow basalts of the deep sea floor | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| yardang | wind-carved yardangs of the Lut desert | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| stromatolite | the living stromatolites of Shark Bay | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| dripstone | stalactites, stalagmites, flowstone and cave pearls | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| fossilslab | the slabs of the Burgess Shale and Solnhofen | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| starmetal | iron meteorites and their Widmanstätten lattice | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| splashglass | tektites and impact glass | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| lodestone | magnetite | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| heartstone | cracked mudstone, and a heart | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| singcrystal | organ pipes and glass harps | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| gyroidrock | pumice, and the wings of green butterflies | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| singularityore | nothing in any collection | Spark (spark) | galaxy |  | half | tag event-horizons |
+| rootstone | fig roots over a boulder | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| ferrospike | ferrofluid over a magnet | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| knotgem | penetration twins and Borromean rings | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| gasmarble | agate marbles and Jupiter | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| stormstone | thunderstones, which were said to fall with lightning | Crystal (crystal) | geode |  | half | tag mineral-crystals |

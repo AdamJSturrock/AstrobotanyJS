@@ -12,6 +12,8 @@ export const doubt = ({ f, b }) => b.from === 'hand' || b.from === 'itself' ? ''
 const weak = all.filter(e => doubt(e)), larder = [...FAMILIES.values()].filter(f => f.habitat === 'larder'), veg = larder.filter(f => f.group === 'vegetable').length
 const text = `# What every plant bears
 
+[Back to the README](../README.md)
+
 Made by \`node tools/harvest.mjs\` from src/parts/harvest-table.js: do not edit by hand. ${all.length} families, and the larder's ${larder.length - veg} fruit and ${veg} vegetables besides.
 Everybody has a way to make more of itself; not everybody has a fruit. ${all.filter(e => e.b.fruitless).length} families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
 

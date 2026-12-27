@@ -22,6 +22,7 @@
 - [Earth's plants, answered](EARTH.md): how families match plants on Earth
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
+- [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
