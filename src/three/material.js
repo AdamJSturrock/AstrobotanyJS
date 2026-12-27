@@ -373,13 +373,13 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
   if (play) body = play.paint(body, vPack.z)
-  const dressed = softSkin(wear, { body, soft, gloss, facing, normal: normalView, eye: positionViewDirection, q, W, map, d, now, glass, ao: ink.w }); body = dressed.xyz
+  const dressed = softSkin(wear, { body, soft, gloss, eye: positionViewDirection, q, W, map, d, now, glass, ao: ink.w }); body = dressed.xyz
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
   m.aoNode = ink.w; m.roughnessNode = mix(rough, 0.4, grain); m.metalnessNode = pearl.mul(0.55) // keep frost grains non-mirror so they do not strobe while swaying
   // A grain tilts its mirror. The two directions across the normal are not normalised, so nothing breaks where it lines up with them.
-  const bumped = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)), faced).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
+  const bumped = bump(d.x.mul(0.5).add(d.y.mul(0.35)).sub(d.z.mul(0.3)).mul(height).mul(0.0035).mul(k).mul(float(1).sub(pearl)).mul(wear.c.w.mul(gloss).oneMinus()), faced).toVar(), across = cross(bumped, vec3(0.31, 0.95, 0.07)), turn = seed.mul(43.98)
   m.normalNode = bumped.add(across.mul(cos(turn)).add(cross(bumped, across).mul(sin(turn))).mul(seed.mul(7.3).fract().mul(GLINT.tilt[1]).add(GLINT.tilt[0])).mul(grain)).normalize()
   m.thicknessColorNode = body.mul(soft).mul(1.25).mul(is(0)); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = soft.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.

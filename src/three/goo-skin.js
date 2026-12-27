@@ -2,14 +2,14 @@
 // both together. Nothing here is an attribute or a new output of the vertex stage: four numbers-of-four per plant say what it wears, and
 // a plant that wears nothing takes the short side of one branch.
 import * as THREE from 'three/webgpu'
-import { abs, cameraViewMatrix, cos, float, Fn, If, mix, pow, reflect, sin, texture, uniform, vec3, vec4 } from 'three/tsl'
+import { abs, cameraViewMatrix, cos, float, Fn, frontFacing, If, mix, normalViewGeometry, pow, reflect, sin, texture, uniform, vec3, vec4 } from 'three/tsl'
 import { dripping, letGo, wobbly } from '../motion.js'
 
 const four = read => uniform(new THREE.Vector4()).onObjectUpdate(({ object, material }, self) => { read((object?.userData.plant ?? material?.userData?.plant)?.genome?.genes, self.value) })
-/** What the plant being drawn wears. a: goo jelly furry slime. b: wax froth silk mercury. c: gauze honey any -. d: wobble, drip length, one over its period, drips or not. */
+/** What the plant being drawn wears. a: goo jelly furry slime. b: wax froth silk mercury. c: gauze honey any wet (how far wet matter smooths the fine bumps out of the skin). d: wobble, drip length, one over its period, drips or not. */
 export const worn = () => ({
   a: four((g, v) => v.set(g?.goo ?? 0, g?.jelly ?? 0, g?.furry ?? 0, g?.slime ?? 0)), b: four((g, v) => v.set(g?.wax ?? 0, g?.froth ?? 0, g?.silk ?? 0, g?.mercury ?? 0)),
-  c: four((g, v) => v.set(g?.gauze ?? 0, g?.honey ?? 0, ['goo', 'jelly', 'furry', 'slime', 'wax', 'froth', 'silk', 'mercury', 'gauze', 'honey'].some(k => g?.[k] > 0) ? 1 : 0, 0)),
+  c: four((g, v) => v.set(g?.gauze ?? 0, g?.honey ?? 0, ['goo', 'jelly', 'furry', 'slime', 'wax', 'froth', 'silk', 'mercury', 'gauze', 'honey'].some(k => g?.[k] > 0) ? 1 : 0, Math.min(1, (g?.goo ?? 0) + (g?.honey ?? 0) + (g?.jelly ?? 0) + (g?.mercury ?? 0) + (g?.slime ?? 0)))),
   d: four((g, v) => { const d = dripping(g); v.set(wobbly(g), d?.amp ?? 0, d ? 1 / d.period : 0, d ? 1 : 0) }),
 })
 const ss = (a, b, x) => { const t = x.sub(a).div(float(b).sub(a)).saturate(); return t.mul(t).mul(float(3).sub(t.mul(2))) }
@@ -36,11 +36,13 @@ const windowsNode = v => { const s = v.z.add(1.2).max(0), a = ss(0.2, 0.12, abs(
 const mirrorNode = (up, bend) => { const u = up.add(bend.mul(0.12)), sky = mix(float(1.25), float(0.2), pow(u.max(1e-4), 0.55)), low = mix(float(0.035), float(0.34), pow(u.negate().max(1e-4), 1.4)); return mix(low, sky, ss(-0.11, 0.11, u)) }
 /**
  * The skin's colour (rgb) and how opaque it is on the glass list (a, below 0: leave it be). map, W: the detail texture and the weights of
- * its three planes, q: the place in plant heights, d: the detail there, normal and eye: view space.
+ * its three planes, q: the place in plant heights, d: the detail there, eye: view space.
  */
-export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map, d, now, glass, ao }) {
+export function softSkin(w, { body, soft, gloss, eye, q, W, map, d, now, glass, ao }) {
   const read = (p, k) => texture(map, p.zy.mul(k)).mul(W.x).add(texture(map, p.xz.mul(k)).mul(W.y)).add(texture(map, p.xy.mul(k)).mul(W.z))
   const heavy = d => {
+    // The smooth normal, not the bumped one: that comes from screen derivatives, and would break a reflection into blocks.
+    const normal = normalViewGeometry.mul(frontFacing.select(1, -1)).normalize(), facing = normal.dot(eye).saturate()
     const wet = ss(0.62, 0.86, gloss), dry = ss(0.3, 0.4, gloss).oneMinus(), edge = facing.oneMinus(), e = edge.max(1e-4)
     const goo = w.a.x.mul(wet), jelly = w.a.y.mul(wet), slime = w.a.w.mul(wet), honey = w.c.y.mul(wet), metal = w.b.w.mul(wet), coat = goo.add(honey).add(slime.mul(0.8)).add(jelly.mul(0.7)).min(1)
     const fur = w.a.z.mul(dry), wax = w.b.x.mul(dry), froth = w.b.y.mul(dry), silk = w.b.z.mul(dry), gauze = w.c.x.mul(dry)
@@ -49,7 +51,7 @@ export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map,
     let c = body.mul(mix(float(1), mix(float(1.35), float(0.8), facing), goo))
     c = mix(c, c.mul(mix(float(1.25), float(0.85), facing)).add(vec3(1.5, 0.95, 0.2).mul(pow(e, 1.6)).mul(0.75)), honey)
     c = mix(c, c.mul(cos(facing.mul(1.6).add(q.y.mul(5)).mul(6.283)).mul(0.175).add(0.975)).add(vec3(0.35, 1, 0.45).mul(edge.mul(edge)).mul(0.5)), slime)
-    const inner = read(q.sub(vec3(v.x, v.y, 0).mul(0.028)), 1.7).w, bubble = ss(0.2, 0.34, inner).mul(ss(0.75, 0.45, inner)).mul(facing)
+    const inner = read(q.sub(vec3(v.x, v.y, 0).mul(0.028)), 0.9).w, bubble = ss(0.2, 0.34, inner).mul(ss(0.75, 0.45, inner)).mul(facing)
     c = mix(c, pow(c.max(1e-4), vec3(mix(float(0.55), float(1.2), facing))).mul(1.15).add(pow(e, 2.5).mul(0.4)).add(bubble.mul(0.5)), jelly)
     c = mix(c, body.mul(mirrorNode(up, flow.mul(2))).mul(mix(vec3(1.15, 0.98, 0.84), vec3(0.86, 0.98, 1.16), ss(-0.05, 0.05, up))).mul(1.25), metal)
     c = mix(c, vec3(1.6), windowsNode(v).mul(coat.add(metal).min(1)).mul(0.85))
