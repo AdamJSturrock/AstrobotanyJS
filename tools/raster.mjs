@@ -79,7 +79,8 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   for (let pass = 0; pass < 3; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(B.length), r = 3 + pass * 3; for (let y = 0; y < qh; y++) for (let x = 0; x < qw; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = -r; j <= r; j++) { const X = Math.min(qw - 1, Math.max(0, x + dx * j)), Y = Math.min(qh - 1, Math.max(0, y + dy * j)); s += B[(Y * qw + X) * 3 + i] } o[(y * qw + x) * 3 + i] = s / (2 * r + 1) } B = o }
   const out = new Uint8Array(size[0] * size[1] * 3), aces = x => Math.min(1, Math.max(0, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14))), enc = x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055
   for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) for (let i = 0; i < 3; i++) { let s = 0; for (let j = 0; j < ss; j++) for (let l = 0; l < ss; l++) s += aces(img[((y * ss + j) * W + x * ss + l) * 3 + i] * 0.85 + B[(Math.min(qh - 1, (y * ss) >> 2) * qw + Math.min(qw - 1, (x * ss) >> 2)) * 3 + i] * 0.8); out[(y * size[0] + x) * 3 + i] = enc(s / ss / ss) * 255 }
-  return { width: size[0], height: size[1], rgb: out }
+  const cover = new Float32Array(size[0] * size[1]); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (T[y * W + x] >= 0) cover[Math.floor(y / ss) * size[0] + Math.floor(x / ss)] += 1 / ss / ss
+  return { width: size[0], height: size[1], rgb: out, cover }
 }
 
 const PI = Math.PI, B_CRIT = 2.5980762, SIN_01 = Math.sin(0.1)

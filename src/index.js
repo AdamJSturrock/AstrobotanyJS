@@ -3,6 +3,7 @@ export { resolve, evolve, vary, cross, genesOf, SKINS, PARTS } from './genome.js
 export { grow, stock } from './grow.js'
 export { barkOf, climb, climbSurface, CLIMBERS } from './climb.js'
 export { lighten } from './core/budget.js'
+export { CARDS, cardPlant, whyNotCards } from './core/cards.js'
 export { PALETTES, inventPalette } from './core/palette.js'
 export { carry, life, pose, wander, sway, season, AIR, CALM, SEASONS, WATER } from './motion.js'
 export { PLANETS, PIGMENTS, pigmentsOf, randomPlanet, speciesOf, worldOf } from './planet.js'

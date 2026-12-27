@@ -279,9 +279,10 @@ function unitsOf(all, keep, big, climb) {
 
 /**
  * lighten(meshData, triangles) -> mesh data with at most about that many triangles, or the same object if it has no more already.
- * The result is mesh data like grow()'s, for everything that takes it.
+ * The result is mesh data like grow()'s, for everything that takes it. hard: rather lose shape than stay above the budget (cards.js,
+ * whose stems carry a picture of what they lose).
  */
-export function lighten(d, triangles) {
+export function lighten(d, triangles, hard = false) {
   if (!(triangles > 0) || d.triangles <= triangles || !d.rise) return d
   const w = weld(d); if (!w.list.length) return d
   const { of, all } = piecesOf(d, w), H = d.height, big = Math.max(H, d.max[0] - d.min[0], d.max[2] - d.min[2]), keep = new Uint8Array(all.length).fill(1), n = d.count
@@ -353,8 +354,8 @@ export function lighten(d, triangles) {
   // Fold as far as it does not show. If that is not enough, thin a little more by what is really left, let folds show a little more,
   // and so on. A shape that will not go further (a lattice, say) stays above the budget rather than fall to pieces.
   sweep()
-  for (const [limit, room, even] of [[0.008, 1.3, false], [0.012, 1.1, true], [0.016, 0.98, true], [0.02, 0]]) {
-    if (w.list.length > triangles) fold(e, w, of, all, triangles, weight, limit); if (w.list.length <= triangles || !room) break
+  for (const [limit, room, even] of [[0.008, 1.3, false], [0.012, 1.1, true], [0.016, 0.98, true], [0.02, 0], ...(hard ? [[0.05, 0], [0.12, 0]] : [])]) {
+    if (w.list.length > triangles) fold(e, w, of, all, triangles, weight, limit); if (w.list.length <= triangles) break; if (!room) continue
     for (const p of all) p.live = 0
     for (let t = 0; t < w.list.length; t++) all[of[w.tri[t * 3]]].live++
     for (const climb of [4, 12, 1e9]) { thin(3, climb, room, even); if (sweep() <= triangles * room) break }

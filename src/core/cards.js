@@ -206,7 +206,7 @@ function outline(shot, scale) {
     const j = y * W + x; if (T[j] < 0) continue; const c = clamp(floor((x - pad) / step), 0, n - 1), Y = (y + 0.5 - pad) / k; if (Y < lo[c]) lo[c] = Y; if (Y > hi[c]) hi[c] = Y
     if (x % every === 0 && y % every === 0) pts.push((x + 0.5 - pad) / k, Y, (Z[j] + back[j]) / 2)
   }
-  return { n, len: (W - pad * 2) / k, lo, hi, pts }
+  return { n, len: (W - pad * 2) / k, high: (H - pad * 2) / k, edge: (GUTTER - 1) / scale, lo, hi, pts }
 }
 /** A strip of K stretches round an outline, bent to its depth in `rows` rows (2 or 3): { knots, low, high, z, cost, waste, bend }. */
 function strip(o, K, rows) {
@@ -218,6 +218,7 @@ function strip(o, K, rows) {
     if (o.hi[c] < o.lo[c]) continue
     for (const x of [c * step, (c + 1) * step]) { const i = min(K - 1, floor(x / o.len * K)), t = clamp((x - knots[i]) / (knots[i + 1] - knots[i])), s = t * t + (1 - t) * (1 - t); let e = o.hi[c] - (high[i] * (1 - t) + high[i + 1] * t); if (e > 0) { high[i] += e * (1 - t) / s; high[i + 1] += e * t / s } e = low[i] * (1 - t) + low[i + 1] * t - o.lo[c]; if (e > 0) { low[i] -= e * (1 - t) / s; low[i + 1] -= e * t / s } }
   }
+  for (let i = 0; i <= K; i++) { low[i] = max(low[i], -o.edge); high[i] = min(high[i], o.high + o.edge) } // never past its own picture
   // Depth at every corner: the least-squares plane of what lies near it, pulled to the mean where little does.
   const z = new Float64Array((K + 1) * rows), P = o.pts; let zl = 1e9, zh = -1e9; for (let q = 2; q < P.length; q += 3) { if (P[q] < zl) zl = P[q]; if (P[q] > zh) zh = P[q] }
   const sx = o.len / K * 0.6, wide = max(...high) - min(...low), sy = max(1e-9, wide / (rows - 1) * 0.6)
@@ -272,19 +273,21 @@ export function cardPlant(d, options = {}) {
 
   // ---- 1. bodies: stems and trunks thick enough to see round, and large shapes that no flat card could be.
   const least = branchy ? 0.013 : 0.0065, want = pieces.filter(p => p.role !== ROLE.FALL && (
-    p.list !== 1 && p.girth > least && p.size > big * 0.05 && p.seen > seen * 0.008 || p.seen > seen * 0.045 && p.flat > 0.22 || p.role === ROLE.ROOT && p.seen > seen * 0.03))
+    p.list !== 1 && p.girth > least && p.size > big * 0.05 && p.seen > seen * 0.008 || p.seen > seen * 0.045 && p.flat > 0.22 || p.list === 1 && p.seen > seen * 0.02 && p.flat > 0.1 && p.t.length > 60 && !p.kids.length && sqrt(p.a.spread[2]) > big * 0.02 || p.role === ROLE.ROOT && p.seen > seen * 0.03))
   for (const p of want) { const long = p.size / big; p.least = p.list === 1 ? 24 : max(8, round((p.girth > 0.02 ? 6 : 4) * (1 + long * 12))); p.worth = p.seen / p.least }
   const bodies = []; let used = 0; const room = o.triangles * o.solid; for (const p of [...want].sort((a, b) => b.worth - a.worth || a.id - b.id)) if (used + p.least <= room) { bodies.push(p); used += p.least; p.body = true }
-  const leafage = pieces.filter(p => !p.body)
+  // Knobs, scales and spots that hardly stand out from a stem are painted on it: a card for them would lie inside the stem.
+  for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 0.75) { p.painted = true; (h.paint ??= []).push(p) } }
+  const leafage = pieces.filter(p => !p.body && !(p.painted && p.on >= 0))
   // With hardly any leafage the stems may have everything.
   const share = leafage.reduce((s, p) => s + p.seen, 0) / seen, solidRoom = share < 0.02 ? o.triangles : max(used, min(room * 1.4, o.triangles * (1 - share)))
 
   // ---- 2. groups. A unit is a piece with all that grows from it; one that is too large for a card falls apart into its own parts.
-  for (const p of leafage) { const h = p.on >= 0 ? all[p.on] : null; if (h && !h.body && h.m[0] > 0 && h.role !== ROLE.FALL && p.role !== ROLE.FALL) { h.kids.push(p); p.held = true } }
+  for (const p of leafage) { const h = p.on >= 0 ? all[p.on] : null; if (h && !h.body && !h.painted && h.m[0] > 0 && h.role !== ROLE.FALL && p.role !== ROLE.FALL) { h.kids.push(p); p.held = true } }
   const makeUnit = top => { const parts = [], go = p => { parts.push(p); p.kids.forEach(go) }; go(top); const m = sumOf(parts), k = m[0] || 1; return { top, parts, m, at: [m[1] / k, m[2] / k, m[3] / k] } }
   const groupsOf = (units, fall) => units.length ? [{ units, m: sumOf(units), fall }] : [], tops = leafage.filter(p => !p.held)
   const groups = [...groupsOf(tops.filter(p => p.role !== ROLE.FALL).map(makeUnit), false), ...groupsOf(tops.filter(p => p.role === ROLE.FALL).map(makeUnit), true)]
-  const thick = g => { const { spread: [a, b, c], axes } = g.a, r = sqrt(c / (b || 1e-30)); return !g.fall && sqrt(c) > big * 0.011 && r > (abs(axes[2][1]) > 0.75 ? 0.2 : 0.36) && a > 0 }
+  const thick = g => { const { spread: [a, b, c], axes } = g.a, r = sqrt(c / (b || 1e-30)); const level = abs(axes[2][1]) > 0.75; return !g.fall && sqrt(c) > big * (level ? 0.005 : 0.011) && r > (level ? 0.1 : 0.36) && a > 0 }
   const price = g => (g.a ??= axesOf(g.m), g.two ??= thick(g), g.fall ? 4 : g.two ? 9 : 6)
   let spent = groups.reduce((s, g) => s + price(g), 0); const leafRoom = o.triangles - solidRoom
   while (spent < leafRoom) {
@@ -320,10 +323,11 @@ export function cardPlant(d, options = {}) {
   // A body is seen from the sides that most of its light copy faces; each of its triangles takes the picture it faces.
   const seenAll = bodies.reduce((s, p) => s + sqrt(p.seen * p.least), 0) || 1, solids = []
   for (const p of bodies) {
-    const full = only(d, p.t), m = lighten(full, max(p.least, solidRoom * sqrt(p.seen * p.least) / seenAll)), T = m.index.length / 3, [e1, e2, e3] = p.a.axes, ways = [e2, e2.map(x => -x), e3, e3.map(x => -x), e1, e1.map(x => -x)], face = [], take = new Float64Array(6)
+    const full = only(d, p.t), m = lighten(full, max(p.least, solidRoom * sqrt(p.seen * p.least) / seenAll), true), T = m.index.length / 3, [e1, e2, e3] = p.a.axes, ways = [e2, e2.map(x => -x), e3, e3.map(x => -x), e1, e1.map(x => -x)], face = [], take = new Float64Array(6)
     for (let t = 0; t < T; t++) { const [a, b, c] = [0, 1, 2].map(k => m.index[t * 3 + k] * 3), N = cross([0, 1, 2].map(k => m.position[b + k] - m.position[a + k]), [0, 1, 2].map(k => m.position[c + k] - m.position[a + k])); face.push(N); let q = 0; ways.forEach((x, i) => { if (dot(x, N) > dot(ways[q], N)) q = i }); take[q] += hypot(...N) }
     const sum = take.reduce((a, b) => a + b, 0) || 1, use = ways.map((x, i) => i).filter(i => take[i] > sum * (i > 3 ? 0.07 : 0.03)), pics = new Map()
-    for (const i of use) pics.set(i, tile(p.t, ways[i], i > 3 ? e2 : e1, tiles.length, p.size > big * 0.2 ? 0.8 : 0.6))
+    const own = p.paint ? p.t.concat(...p.paint.map(q => q.t)) : p.t
+    for (const i of use) pics.set(i, tile(own, ways[i], i > 3 ? e2 : e1, tiles.length, p.size > big * 0.2 ? 0.8 : 0.6))
     solids.push({ p, m, pics, pick: face.map(N => use.reduce((q, i) => dot(ways[i], N) > dot(ways[q], N) ? i : q, use[0])) })
   }
   // Pictures need not be finer than the mesh is ever seen as cards: the whole atlas high for the whole plant.
