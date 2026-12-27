@@ -5,6 +5,7 @@ import { remake } from './editions.js'
 import { WAY } from '../parts/remake-e-kit.js'
 import * as A from '../parts/remake-e-1.js'
 import * as B from '../parts/remake-e-2.js'
+import * as C from '../parts/remake-e-3.js'
 
 /** Nothing that swells or swallows what is drawn here, and no skins or thorns on top. */
 const calm = { breath: [0, 0.15], beat: [0, 0], throb: [0, 0], restless: [0.3, 0.9], shy: [0.1, 0.6], wave: [0, 0.2], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], iridescence: [0, 0], wet: [0, 0], thorns: [0, 0], plating: [0, 0], fruit: [0, 0], run: [0.4, 0.8], signal: [0.2, 0.5], train: [1.5, 3.5], spark: [0, 0.3] }
@@ -16,3 +17,6 @@ again('phytuningfork', 6, { build: A.forkwood, genes: { arms: [5, 8, 6, 'Roots',
 again('physoapcluster', 6, { build: B.plateau, genes: { bubbles: [0.85, 1.15, 1, 'Size of the bubbles', 'shape'], seedlings: [0.4, 1, 0.7, 'Seedlings inside', 'cover'], breath: [0.1, 0.3], ring: [0.2, 0.5] } })
 again('coscryogeyser', 6, { build: B.geyser, genes: { jets: [15, 26, 20, 'Jets', 'shape'], icicles: [0.6, 1.4, 1, 'Icicles', 'shape'], ferns: [0.7, 1.4, 1, 'Frost ferns', 'cover'], run: [0.6, 1], signal: [0.3, 0.7], spark: [0.1, 0.4], restless: [0.2, 0.6] } })
 again('zeppelincanopy', 6, { build: B.airship, genes: { hover: [0.45, 0.9], roam: [0.15, 0.55], gores: [11, 16, 13, 'Gores', 'shape'], vines: [6, 12, 9, 'Hanging vines', 'cover'], breath: [0, 0], run: [0.35, 0.85], spark: [0.2, 0.6], ring: [0.2, 0.5], restless: [0.5, 1.1] } })
+again('shelltotem', 7, { build: C.totem, genes: { sides: [5, 8.49, 7, 'Sides', 'shape'], wide: [0.85, 1.15, 1, 'Width', 'shape'], crust: [0.3, 1.2, 0.8, 'Barnacles', 'cover'], run: [0.5, 0.9], ring: [0.1, 0.4] } })
+again('helixshell', 7, { build: C.conches, genes: { size_: [0.88, 1.12, 1, 'Size of the conches', 'shape'], run: [0.6, 1], signal: [0.3, 0.7], train: [2.5, 6] } })
+again('starurchin', 7, { build: C.spinestar, genes: { spines: [0.75, 1.25, 1, 'Length of the spines', 'shape'], feet: [0.2, 1, 0.6, 'Tube feet', 'cover'], run: [0.4, 0.8], spark: [0.2, 0.5], bristle: [0.2, 0.7] } })
