@@ -15,6 +15,7 @@ test('the regular solids of 4D have the corners, edges, faces and cells they mus
   }
   assert.equal(D.polytope(120).cells.every(c => c.length === 20), true); assert.equal(D.polytope(24).cells.every(c => c.length === 6), true); assert.equal(D.polytope(600).near.every(n => n.length === 12), true)
   for (const [n, v, e] of [[5, 32, 80], [6, 64, 192]]) { const c = D.cube(n); assert.deepEqual([c.points.length, c.edges.length], [v, e]) }
+  const rooms = Array.from({ length: 256 }, (_, k) => D.hilbert(k, 4, 2)); assert.equal(new Set(rooms.map(String)).size, 256, 'every room once'); for (let k = 1; k < 256; k++) assert.equal(rooms[k].reduce((s, v, i) => s + Math.abs(v - rooms[k - 1][i]), 0), 1, 'by the next door')
   assert.equal(D.simplex(5).edges.length, 15); assert.equal(D.orthoplex(5).edges.length, 40)
 })
 
@@ -87,7 +88,7 @@ test('a slice shows only what lies in our space, closed and lit, and nothing off
 
 const OURS = [...FAMILIES.values()].filter(f => f.habitat === 'beyond')
 test('the families: late, written up, whole at every moment, on the ground, alike each time', () => {
-  assert.ok(OURS.length >= 20); const bad = []
+  assert.equal(OURS.length, 28); const bad = []
   for (const f of OURS) {
     assert.ok(f.id.startsWith('dm') && f.late && f.about.length > 60 && f.echo && f.nouns.length > 2, f.id); for (const [k, v] of Object.entries(f)) assert.notEqual(v, undefined, `${f.id}.${k}`)
     const d = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }), again = grow({ family: f.id, seed: f.poster }, { detail: 0.12 }); assert.deepEqual(d.position, again.position); assert.ok(d.body.fourth, f.id); if (d.min[1] < -d.height * 0.14) bad.push(`${f.id} digs ${d.min[1] / d.height}`)

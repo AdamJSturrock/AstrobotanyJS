@@ -58,3 +58,12 @@ export function juliaQ(p, c, most = 11) {
   for (; i < most && m < 16; i++) { dz = 2 * sqrt(m) * dz; const x = a * a - b * b - d * d - e * e + c[0], k = 2 * a; b = k * b + c[1]; d = k * d + c[2]; e = k * e + c[3]; a = x; m = a * a + b * b + d * d + e * e }
   const l = sqrt(m); return { steps: i, far: i >= most ? -0.001 : 0.5 * l * Math.log(l) / dz }
 }
+
+/** The Hilbert curve through a grid of (2^bits)^n rooms: the k-th room it visits, as n whole numbers. Each step goes to a room next door,
+ *  and every room is visited once (Skilling's method, 2004). */
+export function hilbert(k, n, bits) {
+  const X = Array(n).fill(0); for (let b = 0; b < n * bits; b++) if (k >> (n * bits - 1 - b) & 1) X[b % n] |= 1 << (bits - 1 - Math.floor(b / n))
+  const N = 2 << (bits - 1); let t = X[n - 1] >> 1; for (let i = n - 1; i > 0; i--) X[i] ^= X[i - 1]; X[0] ^= t
+  for (let Q = 2; Q !== N; Q <<= 1) for (let i = n - 1, P = Q - 1; i >= 0; i--) { if (X[i] & Q) X[0] ^= P; else { t = (X[0] ^ X[i]) & P; X[0] ^= t; X[i] ^= t } }
+  return X
+}

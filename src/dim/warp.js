@@ -80,13 +80,14 @@ export function lift4(d, o) {
       sum.fill(0); num.fill(0); for (let t = 0; t < I.length; t += 3) for (let c = 0; c < 3; c++) { const a = I[t + c], b = I[t + (c + 1) % 3]; sum[a] += rho[b]; num[a]++; sum[b] += rho[a]; num[b]++ }
       for (let i = 0; i < n; i++) if (num[i]) rho[i] = (rho[i] + sum[i] / num[i]) / 2
     }
-    base = { along, rho, round }
+    base = { along, rho, round, piece: Int32Array.from({ length: n }, (_, i) => top(i)) }
   }
   const w = new Float32Array(n), lean = new Float32Array(n * 3), ball = own ? new Uint8Array(n) : null, { rho } = base
   if (own) {
     // A family's own w, written with mesh.hyper(w): how it changes is read off the triangles, in each vertex's own tangent plane.
     const k = d.box / 8191, C = new Float32Array(n * 6), R = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) { const h = d.hyper[i * 4 + 3], mode = h & 3; w[i] = mode ? (h >> 2) * k : 0; ball[i] = mode === 2 ? 1 : 0; if (ball[i]) { const j = i * 4, q = d.box / 32767; rho[i] = base.rho[i] = hypot(d.hyper[j] * q, d.hyper[j + 1] * q, d.hyper[j + 2] * q); base.round[i] = 1 } }
+    adopt(d, w, base.piece)
     const edge = (a, b) => { const i = a * 3, j = b * 3, x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], l = x * x + y * y + z * z; if (l < 1e-16) return; const u = 1 / l, h = (w[b] - w[a]) * u; for (const [v] of [[a], [b]]) { const c = v * 6, r = v * 3; C[c] += x * x * u; C[c + 1] += y * y * u; C[c + 2] += z * z * u; C[c + 3] += x * y * u; C[c + 4] += y * z * u; C[c + 5] += x * z * u; R[r] += x * h; R[r + 1] += y * h; R[r + 2] += z * h } }
     for (let t = 0; t < I.length; t += 3) { edge(I[t], I[t + 1]); edge(I[t + 1], I[t + 2]); edge(I[t + 2], I[t]) }
     for (let i = 0; i < n; i++) {
@@ -105,6 +106,16 @@ export function lift4(d, o) {
   }
   let far = 0, wide = 0; for (let i = 0; i < n; i++) { far = max(far, abs(w[i])); wide = max(wide, hypot(P[i * 3], P[i * 3 + 2])) }
   const out = { key, base, w, lean, ...base, ball, L, far, wide }; lifted.set(d, out); return out
+}
+
+/** Parts that others grew on a four-dimensional plant (fruit, frost, moss) know no w: each piece takes that of the skin it hangs from. */
+function adopt(d, w, piece) {
+  const n = d.count, P = d.position, lost = new Map(); for (let i = 0; i < n; i++) if (!(d.hyper[i * 4 + 3] & 3) && !lost.has(piece[i])) lost.set(piece[i], i); if (!lost.size) return
+  const s = d.box * 0.04, cells = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, k = d.box / 32767; for (let i = 0; i < n; i++) if (d.hyper[i * 4 + 3] & 3) { const c = key(Math.floor(P[i * 3] / s), Math.floor(P[i * 3 + 1] / s), Math.floor(P[i * 3 + 2] / s)); (cells.get(c) ?? cells.set(c, []).get(c)).push(i) }
+  for (const [p, i] of lost) { const r = [0, 1, 2].map(c => d.root ? d.root[i * 4 + c] * k : P[i * 3 + c]), at = r.map(v => Math.floor(v / s)); let best = Infinity, v = 0
+    for (let ring = 0; ring < 6 && best === Infinity; ring++) for (let x = -ring; x <= ring; x++) for (let y = -ring; y <= ring; y++) for (let z = -ring; z <= ring; z++) for (const j of max(abs(x), abs(y), abs(z)) < ring ? [] : cells.get(key(at[0] + x, at[1] + y, at[2] + z)) ?? []) { const q = (P[j * 3] - r[0]) ** 2 + (P[j * 3 + 1] - r[1]) ** 2 + (P[j * 3 + 2] - r[2]) ** 2; if (q < best) { best = q; v = w[j] } }
+    lost.set(p, v) }
+  for (let i = 0; i < n; i++) if (!(d.hyper[i * 4 + 3] & 3)) w[i] = lost.get(piece[i])
 }
 
 /** How far round the turn is at time t. hold: the share of each turn spent resting as the plant that grew. */

@@ -10,7 +10,7 @@ import { polytope } from '../dim/polytopes.js'
 import { FIVE } from '../dim/lattice.js'
 import { across4, addN, heart4, leaf4, lerpN, mulN, normN, placed, plate4, pod4, sheet4, sideways, space, stalk4, stem4, tuft4 } from '../parts/dim-kit.js'
 
-const CALM4 = { breath: [0, 0], beat: [0, 0], throb: [0, 0], wave: [0, 0], restless: [0, 0.25], shy: [0.2, 0.6], sink: [0, 0], whole: [0, 0.2], tempo: [0.15, 0.35] }
+const CALM4 = { breath: [0, 0], beat: [0, 0], throb: [0, 0], wave: [0, 0], restless: [0, 0.25], shy: [0.2, 0.6], sink: [0, 0], whole: [0, 0.2], tempo: [0.15, 0.35], fruit: [0, 0] }
 /** One family of this habitat: what they share is written once. */
 export const beyond = ({ id, genes = {}, ...f }) => defineFamily({ id, habitat: 'beyond', late: true, skins: { plain: 1 }, releases: [], height: [1.2, 2.6], ...f, genes: { ...CALM4, run: [0.4, 0.9], signal: [0.15, 0.4], ...genes } })
 
