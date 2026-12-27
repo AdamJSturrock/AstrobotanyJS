@@ -185,7 +185,7 @@ export function chimes(ctx, m) {
   G.done(); for (const l of G.limbs) wood(ctx, m, l.nodes, { sides: l.depth ? 8 : 18, dense: 2, ridges: l.depth ? 4 : 7, deep: 0.24, twist: 2, flare: l.depth ? 0 : 0.9, dark, pale, lit: l.depth ? 0.1 : 0.35, light: pal.glow2, depth: l.depth }); feet(ctx, m, { n: 6, r0: r * 1.25, reach: H * 0.22 })
   const from = m.n, bells = [], r2 = ctx.fork('leaf').rng, metal = own(ctx, '#c98a3a', pal.disc, 0.45), deep = own(ctx, '#4a1f12', pal.base, 0.5), verd = own(ctx, '#3fa08a', pal.rim, 0.4)
   hooks.forEach(({ l, t }, i) => {
-    const e = l.nodes.at(-1), b = [e.flex, e.phase], R = H * mix(0.082, 0.032, i / (n - 1)) * g.tipSize, h = R * 2.1, hang = R * rng.range(0.5, 1.3), top = add(e.p, [0, -hang, 0]), ph = rng.next(), swing = hang * 0.7, F = { p: e.p, amount: swing, phase: ph }, col = lerp(pal.glow, pal.glow2, i / (n - 1))
+    const e = l.nodes.at(-1), b = [e.flex, e.phase], R = min(H * mix(0.082, 0.032, i / (n - 1)) * g.tipSize, max(H * 0.02, (e.p[1] - H * 0.07) / 3.1)), h = R * 2.1, hang = R * rng.range(0.4, 0.95), top = add(e.p, [0, -hang, 0]), ph = rng.next(), swing = hang * 0.7, F = { p: e.p, amount: swing, phase: ph }, col = lerp(pal.glow, pal.glow2, i / (n - 1))
     cord(ctx, m, [e.p, mad(e.p, UP, -hang * 0.5), top], R * 0.045, { color: pale, bind: b, sides: 5, flex: swing, phase: ph })
     // The bell: shoulder, waist, a mouth cut into lobes, drawn out and back in again so it has a lit inside.
     const prof = v => v < 0.12 ? mix(0.04, 0.4, Math.sqrt(v / 0.12)) : mix(0.4, plan.waist, smooth(0.12, 0.6, v)) + plan.flare * 0.5 * smooth(0.55, 1, v) ** 2, lip = (a, v) => 1 + plan.frill * smooth(0.7, 1, v) * cos(a * plan.lobes)

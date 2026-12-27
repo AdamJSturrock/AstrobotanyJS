@@ -696,6 +696,33 @@ export const FAMILY_TAGS = {
   lacecrown: ['sea-fans-whips', 'desert-rosette-trees'],
   ruffmast: ['reef-shell-crawlers', 'plate-lettuce-corals'],
   mazevault: ['brain-boulder-corals', 'branching-corals'],
+
+  // magic.js (25)
+  doorwaytree: ['banyans-figs', 'impossible-surfaces'],
+  memorywillow: ['willows-weepers'],
+  wandwood: ['flowering-trees', 'alpine-krummholz'],
+  wrongshade: ['acacias-savanna-trees', 'impossible-surfaces'],
+  skyroot: ['air-plants-epiphytes', 'sky-drifters'],
+  chimetree: ['flowering-trees', 'bell-flowers'],
+  worldpear: ['fruit-nut-trees', 'apples-citrus-orchard'],
+  mandrake: ['root-vegetables-bulbs', 'spice-pods-stars'],
+  wishlantern: ['lantern-pod-flowers', 'bell-flowers'],
+  moonwell: ['water-lilies-lotuses', 'giant-water-platters'],
+  clockthorn: ['thorny-brambles', 'rose-bushes'],
+  changeling: ['broadleaf-foliage-bushes', 'stranglers-parasitic-vines'],
+  phoenixfern: ['woodland-ferns'],
+  leafbook: ['architectural-shrubs', 'flowering-shrubs'],
+  runecap: ['mycelium-fairy-rings', 'gilled-mushrooms'],
+  mirrorbloom: ['daisies', 'mineral-crystals'],
+  stairvine: ['lianas-jungle-vines', 'impossible-surfaces'],
+  starbriar: ['thorny-brambles', 'rose-bushes'],
+  knotwort: ['lianas-jungle-vines', 'impossible-surfaces'],
+  puppetvine: ['orchids', 'webs-whips'],
+  weatherjar: ['pitcher-plants', 'ice-glass-iridescence'],
+  potiongourd: ['melons-gourds', 'squashes-gourds-veg'],
+  firepepper: ['chillies-peppers', 'nightshades-peppers'],
+  featherbeet: ['root-vegetables-bulbs', 'sky-drifters'],
+  phasecabbage: ['brassicas-heads', 'leafy-greens'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */
