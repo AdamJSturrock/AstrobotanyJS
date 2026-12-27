@@ -21,6 +21,7 @@ export * from './pipeline/index.js'
 export { bakeGround, groundFacts, groundMask, groundOf, groundPNGs, groundSet, groundStains, groundZip, GROUNDS, layGround, looseMesh, looseThings, rootNetwork } from './ground/index.js'
 export { footprintOf } from './geology.js'
 export * from './elements/index.js'
+export { shellScatter, tideLine } from './shells.js'
 /** The alien twins of Earth's plants by name (src/twins/index.js), fetched when asked for: const { twinOf, suggestEarth, cousinsOf } = await loadTwins() */
 export const loadTwins = () => import('./twins/index.js')
 export { germinate, growSeed, handover, poseSeed, readSeed, SEED_BODIES, seedBody, seedCode, seedOdds, seedOf, youngAt, youngOf } from './seeds/index.js'

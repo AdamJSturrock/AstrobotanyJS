@@ -106,6 +106,21 @@ const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0
 console.log(footprintOf(rock).r)
 ```
 
+### Shells, `shellScatter(kind, { seed, size = 0.06 })`, `tideLine(options)`
+
+The families of habitat `shell` are empty sea shells: horns, fans, chambers, tusks, tests. Grow, place and scatter them like any plant. They share the dials `whorls`, `flare` (the lip), `spines`, `ribs`, `openness`, `nacre` and `glow`, as far as each kind has them. Their light runs along the spiral; nothing sways, except the upper half of `shfan` and the garden in `shtidebowl`. A bare seed or a world never draws one: ask by name.
+
+```js
+scene.add(createPlant({ family: 'shnautilus', seed: 104, genes: { glow: 1, nacre: 0.9 } }))
+```
+
+`shellScatter` gives mesh data of a small light shell of the same kind and colours, under 400 triangles, `size` metres along its largest side. `kind` is a family id or a genome. `tideLine({ seed, length = 20, width = 1.6, count = 300, kinds, size = [0.5, 1.6], height(x, z) })` says where the last tide left them: a wandering line along x, in drifts, larger ones towards +z (the sea). It returns `[{ kind, matrices }]`, each matrix 16 numbers for `Matrix4.fromArray`; `size` multiplies the scatter shell's own size.
+
+```js
+for (const { kind, matrices } of tideLine({ seed: 4, length: 30, height: (x, z) => -0.1 * z }))
+  scene.add(createField(shellScatter(kind), matrices.map(m => new THREE.Matrix4().fromArray(m))))
+```
+
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
 
 `SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).

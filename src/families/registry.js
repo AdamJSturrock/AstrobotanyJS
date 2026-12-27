@@ -4,6 +4,7 @@ export const HABITATS = {
   stone: 'Rocks and minerals',
   canopy: 'Canopy', thicket: 'Thicket', meadow: 'Meadow', bloom: 'Bloom', dryland: 'Dryland', reef: 'Reef', mire: 'Mire', sky: 'Sky', rot: 'Underglow', adrift: 'Adrift', between: 'Half alive', larder: 'Larder',
   magic: 'Magic',
+  shell: 'Shells',
 }
 /** Genes every plant may have: [min, max, default, label, group]. A family narrows them with genes: { name: [min, max] }. */
 export const GENES = {
