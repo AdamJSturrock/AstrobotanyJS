@@ -6,7 +6,7 @@ import { GROUPS, PANELS, panelsOf, showsIn } from './registry.js'
 
 const KEY = 'astrobotany.deck', calm = matchMedia('(prefers-reduced-motion: reduce)')
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
-const WIDTH = { left: [230, 300, 460], right: [280, 336, 520] } // least, first, most
+const WIDTH = { left: [230, 320, 460], right: [280, 336, 520] } // least, first, most
 
 /** onRoom(slow): the clear space for the plant has changed; slow while it is being dragged. */
 export function createDeck({ api, small, side, onRoom }) {
@@ -54,12 +54,13 @@ export function createDeck({ api, small, side, onRoom }) {
   function fillFrame(f) {
     const g = groupOf(f), all = list(g); if (!all.length) { live[f.name]?.leave?.(); live[f.name] = null; f.host.replaceChildren(el('p', { className: 'hint', textContent: api.mode() === 'field' ? 'Leave the forest to change one plant.' : 'Open a plant to change it.' })); chipsFor(f); return }
     const p = all.find(x => x.id === S.on[g]) ?? all[0], now = live[f.name]
+    if (!api.genome() && p.modes !== 'all') { f.host.classList.add('waiting'); return chipsFor(f) } // the first plant is on its way
     const done = now?.panel === p ? (now.stale ? refreshFrame(f) : null) : mount(f, p); chipsFor(f); return done
   }
   const refreshFrame = f => { const l = live[f.name]; if (!l?.ready) return; if (!seen(f)) { l.stale = true; return } l.stale = false; return l.refresh ? l.refresh() : mount(f, l.panel, true) }
 
   // ---- heights of the sheet: the tabs under it and the row of buttons on top of it are never covered
-  const foot = () => tabs.offsetHeight, heights = () => { const h = innerHeight, t = foot(), most = h - t - Math.max(96, h * 0.16); return h < 480 ? { low: most, half: most, tall: h - t - 8 } : { low: Math.min(190, most), half: Math.round(h / 2 - t), tall: most } }
+  const foot = () => tabs.offsetHeight, heights = () => { const h = innerHeight, t = foot(), most = h - t - Math.max(140, h * 0.2); return h < 480 ? { low: most, half: most, tall: h - t - 8 } : { low: Math.min(190, most), half: Math.round(h / 2 - t), tall: most } }
   const LEVELS = ['low', 'half', 'tall'], SAY = { low: 'low', half: 'half', tall: 'tall' }
   function place(px, glide = true) { root.classList.toggle('dragging', !glide); root.style.setProperty('--sheet', `${Math.round(px)}px`) }
   function lay(quick = false) {

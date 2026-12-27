@@ -53,11 +53,11 @@ const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: 
 /** The Plants panel. */
 export function build(host, api) {
   const list = el('div', { className: 'list' }), things = el('div', { className: 'things' }), facets = el('div', { className: 'facets' }), quick = el('div', { className: 'chips strip', role: 'group', 'aria-label': 'Kind' }), count = el('span', { 'aria-live': 'polite' })
-  const find = el('input', { type: 'search', id: 'find', value: state.words, placeholder: `Search ${FAMILIES.size} plants and everything else`, autocomplete: 'off', spellcheck: false, enterKeyHint: 'search' })
+  const find = el('input', { type: 'search', id: 'find', value: state.words, placeholder: 'Search plants, planets, dials', autocomplete: 'off', spellcheck: false, enterKeyHint: 'search' })
   const sort = el('select', { id: 'sort', onchange: () => { state.sort = sort.value; remember(); draw() } }, ...SORTS.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === state.sort })))
   const more = el('button', { type: 'button', className: 'small', 'aria-expanded': String(state.filters), onclick: () => { state.filters = !state.filters; draw() } }, icon('dials'), el('span', { textContent: 'Filter' }), el('i', { className: 'badge' }))
   const clear = button('Clear', () => { find.value = state.words = ''; peek.clear(); Object.values(state.on).forEach(s => s.clear()); draw(); find.focus() }, { className: 'small', title: 'Clear the search and every filter' })
-  const wide = el('p', { className: 'where' })
+  const wide = el('p', { className: 'where' }), found = el('div', { className: 'found' }, count, clear)
   // While searching, groups open and close apart from the ones you keep closed, so a search never hides what it found.
   const peek = new Set(), shut = () => find.value.trim() ? peek : state.closed
   let world = api.world(), search = null, turn = 0
@@ -74,7 +74,7 @@ export function build(host, api) {
     more.setAttribute('aria-expanded', String(state.filters)); more.querySelector('.badge').textContent = active || ''
     // Each chip counts what it would show alongside the others, so a dead end reads 0 before you press it.
     facets.hidden = !state.filters; if (state.filters) facets.replaceChildren(el('div', { className: 'sortrow' }, el('label', { for: 'sort', textContent: 'Order' }), sort), ...Object.entries(FACETS).map(([k, [title, opts]]) => el('fieldset', {}, el('legend', { textContent: title }), el('div', { className: 'chips' }, ...opts.map(([v, label]) => chip(k, v, label, pool.filter(f => pass(f, k) && has(f, k, v)).length))))))
-    count.textContent = q.length || active ? `${hits.length} of ${pool.length} families` : `${pool.length} families`; clear.hidden = !active && !q.length
+    count.textContent = q.length || active ? `${hits.length} of ${pool.length} families` : `${pool.length} families`; clear.hidden = !active && !q.length; clear.parentElement.hidden = clear.hidden && state.sort === 'habitat' // the groups carry their own counts
     wide.replaceChildren(...(world ? [el('span', { textContent: `Only what lives on ${world.title}. ` }), button('Show all', () => api.setWorld(null), { className: 'small' })] : [])); wide.hidden = !world
     let out
     if (q.length) out = hits.length ? [grid(hits.map(f => [closeness(f, q), f]).sort((a, b) => a[0] - b[0] || byName(a[1], b[1])).map(x => x[1]).slice(0, 120))] : []
@@ -99,7 +99,7 @@ export function build(host, api) {
   const mark = (root = list) => { const now = api.family(); for (const b of root.querySelectorAll('[data-family]')) b.setAttribute('aria-pressed', String(b.dataset.family === now)); api.markParents(root) }
   find.oninput = () => { if (!find.value.trim()) peek.clear(); draw() }; find.onfocus = () => { api.roomToType(); import('./search.js').then(m => { search = m }, () => {}) }
   find.onkeydown = e => { if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; peek.clear(); draw() } if (e.key === 'Enter') { e.preventDefault(); (things.querySelector('button') && !list.querySelector('[data-family]') ? things.querySelector('button') : list.querySelector('[data-family]') ?? things.querySelector('button'))?.click() } }
-  host.replaceChildren(el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search plants, planets, settings and things to do' }), icon('find'), find), quick, facets, wide, things, el('div', { className: 'found' }, count, clear), list)
+  host.replaceChildren(el('div', { className: 'find', role: 'search' }, el('label', { className: 'sr', for: 'find', textContent: 'Search plants, planets, settings and things to do' }), icon('find'), find), quick, facets, wide, things, found, list)
   if (matchMedia('(hover: hover)').matches) preview(list)
   draw()
   return { refresh: () => world !== api.world() ? draw() : mark(), leave: () => { late.disconnect(); $('peek')?.remove() }, focus: () => { find.focus(); find.select() } }

@@ -37,7 +37,7 @@ function shop(api) {
 export const kit = shop
 const fill = (host, ...kids) => { const list = kids.flat().filter(Boolean); host.replaceChildren(...(list.length ? list : [note('This family has nothing to change here. Try another panel, or another plant.')])) }
 
-export const body = (host, api) => { const s = shop(api), now = api.stats(); fill(host, action('vary', 'Small change', 'The same plant, a little different', () => api.act('vary')), s.group('shape', { title: 'Body', first: [slider('Height', { min: 0.2, max: 40, value: s.G.height, step: 0.1, about: `${metres(now.height)} as it stands`, pin: 'height', key: 'height', set: (v, draft) => api.change({ height: v }, { frame: true, draft }) })] }), s.group('structure')) }
+export const body = (host, api) => { const s = shop(api), now = api.stats(); fill(host, s.group('shape', { title: 'Body', first: [slider('Height', { min: 0.2, max: 40, value: s.G.height, step: 0.1, about: `${metres(now.height)} as it stands`, pin: 'height', key: 'height', set: (v, draft) => api.change({ height: v }, { frame: true, draft }) })] }), s.group('structure'), action('vary', 'Small change', 'The same plant, a little different', () => api.act('vary'), { className: 'action narrow' })) }
 export const heads = (host, api) => fill(host, shop(api).group('tips'))
 export const covering = (host, api) => { const s = shop(api); fill(host, s.group('cover'), s.group('leaf'), s.group('armour')) }
 export const fruit = (host, api) => fill(host, shop(api).group('fruit'))

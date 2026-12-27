@@ -114,7 +114,7 @@ const pace = createPace({
   store: { get: () => localStorage.getItem('astrobotany.pace'), set: v => localStorage.setItem('astrobotany.pace', v) },
   onChange: p => {
     stage?.quality(p.look); const now = level()
-    if (detail === 'Auto' && shown.level && LEVELS.includes(shown.level) && shown.level !== now) { say(now === 'Game' ? 'Game detail from here on, to keep this device smooth. View has the others.' : 'This device keeps up well: back to Hero detail.', 4200); if (!busy && mode === 'grow') plant(bare(G), { record: false, frame: false }) }
+    if (detail === 'Auto' && shown.level && LEVELS.includes(shown.level) && shown.level !== now) { say(now === 'Game' ? 'Game detail from here on, to keep this device smooth. Look, Detail has the others.' : 'This device keeps up well: back to Hero detail.', 4200); if (!busy && mode === 'grow') plant(bare(G), { record: false, frame: false }) }
     deck?.refresh()
   },
 })
@@ -147,6 +147,7 @@ async function present(d, g, name, frame, fade) {
   if (fade && shown.key) await stage.hold()
   if (mine !== shown.turn || G !== g) return false // another came first, or it is no longer wanted
   const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
+  $('first')?.classList.add('gone')
   shown.key = same(g); shown.level = name; pace.settle(); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); return true
 }
 /** A quick draft of a plant that is slow to come. A fast device has the real one before this wakes. */
@@ -375,12 +376,12 @@ function setWorld(v) {
 // ---- the row under the plant: what you reach for all the time
 const ACTS = { new: () => newSpecies(), surprise: () => anything(), vary: () => another(), undo: () => step(past, ahead), redo: () => step(ahead, past), grammar: () => growSurprise() }
 function bar() {
-  const act = (id, name, text, title, props = {}) => iconButton(name, text, ACTS[id], { title, 'aria-label': text || title.replace(/ \(.*/, ''), ...props })
+  const act = (id, name, text, title, props = {}) => iconButton(name, text, ACTS[id], { title, 'aria-label': title.replace(/ \(.*/, ''), ...props })
   const see = iconButton('compare', '', null, { className: 'quiet do-compare', title: 'Hold to see it as it was before (C)', 'aria-label': 'Hold to see it as it was before' })
   see.onpointerdown = e => { see.setPointerCapture(e.pointerId); compare(true) }; see.onpointerup = see.onpointercancel = see.onblur = () => compare(false); see.oncontextmenu = e => e.preventDefault()
   see.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); compare(true) } }; see.onkeyup = () => compare(false)
   put($('bar'), el('div', { className: 'cluster' }, act('undo', 'undo', '', 'Undo (Z)', { className: 'quiet do-undo' }), act('redo', 'redo', '', 'Redo (Shift Z)', { className: 'quiet do-redo' }), see),
-    el('div', { className: 'cluster' }, act('vary', 'vary', 'Small change', 'Small change: the same plant, nudged (V)', { className: 'vary' }), act('surprise', 'spark', 'Surprise me', 'Surprise me: any plant at all (A)', { className: 'surprise' }), act('new', 'dice', mode === 'hybrid' ? 'New mix' : 'New plant', mode === 'hybrid' ? 'New mix: the same two families, another seed (Space)' : 'New plant: another of this family (Space)', { className: 'main' })))
+    el('div', { className: 'cluster' }, act('vary', 'vary', 'Small change', 'Small change: the same plant, nudged (V)', { className: 'vary' }), act('surprise', 'spark', compact.matches && innerWidth < 480 ? 'Surprise' : 'Surprise me', 'Surprise me: any plant at all (A)', { className: 'surprise' }), act('new', 'dice', innerWidth < 480 ? 'New' : mode === 'hybrid' ? 'New mix' : 'New plant', mode === 'hybrid' ? 'New mix: the same two families, another seed (Space)' : 'New plant: another of this family (Space)', { className: 'main' })))
   syncNav()
 }
 async function keepPlant() { if (!G) return; shelf.unshift({ g: bare(G), name: G.name.common, pic: await stage.snapshot() }); shelf.length = Math.min(shelf.length, 24); store(); label(); say('Kept. It waits under Find, Yours') }
@@ -471,7 +472,7 @@ try {
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar(); await plant(start) }
   else await plant(start)
   window.studio = { stage, wall, plant, setMode, deck, api, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
-  $('first')?.remove(); if (!memory.get('welcome') && !document.hidden) setTimeout(() => api.welcome(), 900)
+  if (!memory.get('welcome') && !document.hidden) setTimeout(() => api.welcome(), 900)
 } catch (e) {
   console.error(e); document.body.classList.add('broken'); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
   put($('sorry'), el('h1', { textContent: 'This browser cannot draw the plants' }), el('p', { textContent: navigator.gpu || gl ? 'The 3D part did not start. Close other tabs with 3D in them, then reload.' : 'It has neither WebGPU nor WebGL 2 switched on. A current Chrome, Edge, Firefox or Safari has one of them; if this is one, look for “hardware acceleration” in its settings.' }), el('div', { className: 'row' }, button('Reload', () => location.reload(), { className: 'main' }), el('a', { href: 'gallery/', textContent: 'See the picture gallery' }))); $('sorry').hidden = false
