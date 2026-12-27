@@ -1,16 +1,13 @@
 // More plants from beyond three dimensions: rings, surfaces, lattices and slices. See beyond.js.
 import { beyond } from './beyond.js'
-import { clamp, mix, norm, smooth, TAU } from '../core/math.js'
+import { clamp, mix, smooth, TAU } from '../core/math.js'
 import { blend } from '../core/color.js'
 import { fbm } from '../core/noise.js'
 import { surface } from '../core/shapes.js'
-import { implicit } from '../core/implicit.js'
 import { ROLE } from '../motion.js'
-import { branchN, dotN } from '../dim/nd.js'
-import { coxeterPlane, rootsE8 } from '../dim/polytopes.js'
-import { across as acrossOf, ammannTiles, cornersOf, FIVE, penroseTiles, seen, SIX } from '../dim/lattice.js'
-import { calabiYau, clifford, hopfFibre, juliaQ, klein, unknot } from '../dim/curves.js'
-import { across4, addN, heart4, leaf4, lerpN, mulN, normN, placed, plate4, pod4, sheet4, sideways, space, stalk4, stem4, tuft4 } from '../parts/dim-kit.js'
+import { branchN } from '../dim/nd.js'
+import { clifford, hopfFibre, klein } from '../dim/curves.js'
+import { across4, addN, heart4, leaf4, lerpN, mulN, normN, placed, pod4, sheet4, space, stalk4, stem4, tuft4 } from '../parts/dim-kit.js'
 
 // 7. The 5-cell: five corners, every one next to every other. As a lily.
 beyond({
@@ -36,14 +33,14 @@ beyond({
   about: 'One vine that never ends, wound over a ring that is perfectly flat, like rolled paper that never creases. Such a ring needs four dimensions; as it turns, the wreath rolls through its own hole.',
   nouns: ['vine', 'wreath', 'garland', 'coil'], genes: { tipSize: [0.8, 1.2], leafiness: [0.6, 1.3, 1, 'Leaves', 'cover'] },
   build(ctx, m) {
-    const { g, rng, height: H, pal } = ctx, R = H * 0.42, O = [0, H * 0.58, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 1.65, speed: 0.28 }), [p, q] = rng.pick([[2, 5], [3, 5], [3, 4], [2, 7]]), at0 = placed(O, R * 0.95), off = rng.next(), line = t => at0(clifford((p * t + off) % 1, (q * t) % 1, 0.86)), N = 260
+    const { g, rng, height: H, pal } = ctx, R = H * 0.42, O = [0, H * 0.58, 0, 0], S = space(ctx, m, { Y: O[1], R, eye: 1.65, speed: 0.28 }), [p, q] = rng.pick([[3, 7], [4, 7], [3, 8], [4, 9]]), at0 = placed(O, R * 0.95), off = rng.next(), line = t => at0(clifford((p * t + off) % 1, (q * t) % 1, 0.86)), N = 340
     // It hangs from one shoot that climbs to it from the ground, lifting into w as it goes.
     let low = 0; for (let i = 0; i < N; i++) if (S.see(line(i / N))[1] < S.see(line(low / N))[1]) low = i
-    const join = line(low / N), { flex, phase } = stalk4(S, join, { r: 0.021, thin: 0.8, bend: 0.05, roots: 6, reach: 0.2, flex: 0.35, lean: 0 }), rad = H * 0.0145
+    const join = line(low / N), { flex, phase } = stalk4(S, join, { r: 0.021, thin: 0.8, bend: 0.05, roots: 6, reach: 0.2, flex: 0.35, lean: 0 }), rad = H * 0.0115
     stem4(S, Array.from({ length: N + 1 }, (_, i) => line(i / N)), { sides: 7, cap: 'none', root: S.see(join), r: () => rad, section: (c, t) => 1 + 0.2 * Math.sin(c * 2 + t * 130), paint: (t, c, w) => { const v = Math.sin(c * 2 + t * 130); m.flex(0).bind(flex, phase).skin(0.35, 0.5).ink(blend(blend(S.deep(w), pal.stemAt(0.6), 0.35), pal.base, v < 0 ? -v * 0.5 : 0), 0.8 + 0.2 * v).glow(pal.glow, 0.12 * smooth(-0.2, -1, v) * S.lit) } })
-    const n = ctx.count(64 * g.leafiness); for (let i = 0; i < n; i++) { const t = (i + rng.range(-0.2, 0.2)) / n, b = line((t + 1) % 1), d = normN(addN(line((t + 1.004) % 1), b, -1)), [x, l] = across4(d), a = i * 2.4, o = normN(addN(addN(mulN(x, Math.cos(a)), l, Math.sin(a)), d, 0.5)), [s, f] = across4(o), from = m.n; m.bind(flex, phase)
+    const n = ctx.count(118 * g.leafiness); for (let i = 0; i < n; i++) { const t = (i + rng.range(-0.2, 0.2)) / n, b = line((t + 1) % 1), d = normN(addN(line((t + 1.004) % 1), b, -1)), [x, l] = across4(d), a = i * 2.4, o = normN(addN(addN(mulN(x, Math.cos(a)), l, Math.sin(a)), d, 0.5)), [s, f] = across4(o), from = m.n; m.bind(flex, phase)
       if (i % 5 === 2) { for (let k = 0; k < 8; k++) { const c = k / 8 * TAU, e = normN(addN(addN(mulN(s, Math.cos(c)), f, Math.sin(c)), o, 0.35)), [s2, f2] = across4(e, o); leaf4(S, addN(b, o, rad * 1.6), e, s2, f2, { len: H * 0.085 * g.tipSize, wid: H * 0.02 * g.tipSize, curl: 0.25, cup: 0.2, nu: 4, nv: 6, edge: 0.35, vein: 0.4, color: v => blend(pal.throat, pal.disc, smooth(0.05, 0.5, v)) }) } for (let k = 0; k < 16; k++) { const c = k / 16 * TAU, e = normN(addN(addN(mulN(s, Math.cos(c)), f, Math.sin(c)), o, 0.75)); stem4(S, [0, 1, 2, 3].map(z => addN(addN(b, o, rad * 1.7), e, H * 0.045 * z / 3)), { sides: 3, r: () => H * 0.0016, paint: z => m.flex(0).skin(0.7, 0.5).ink(pal.threadAt(z), 0.9).glow(pal.glow, z * 0.8 * S.lit) }) } heart4(S, addN(b, o, rad * 2), H * 0.012); m.markRole(from, ROLE.FLOWER) }
-      else { for (const k of [-0.55, 0, 0.55]) { const e = normN(addN(o, s, k)), [s2, f2] = across4(e, f); leaf4(S, addN(b, o, rad * 0.7), e, s2, f2, { len: H * 0.1 * (1 - 0.25 * Math.abs(k)), wid: H * 0.024, curl: 0.25, cup: 0.3, nu: 4, nv: 7, ph: rng.next(), edge: 0.08, vein: 0.3, color: (v, _, w) => blend(pal.leafAt(0.15 + 0.55 * v), S.deep(w, 0.05), 0.5) }) } m.markRole(from, ROLE.LEAF) } }
+      else { for (const k of [-0.55, 0, 0.55]) { const e = normN(addN(o, s, k)), [s2, f2] = across4(e, f); leaf4(S, addN(b, o, rad * 0.7), e, s2, f2, { len: H * 0.115 * (1 - 0.25 * Math.abs(k)), wid: H * 0.027, curl: 0.25, cup: 0.3, nu: 4, nv: 7, ph: rng.next(), edge: 0.08, vein: 0.3, color: (v, _, w) => blend(pal.leafAt(0.15 + 0.55 * v), S.deep(w, 0.05), 0.5) }) } m.markRole(from, ROLE.LEAF) } }
     const f = m.n; for (let i = 0; i < 14; i++) { const t0 = rng.next(), b = line(t0), d = normN(addN(line((t0 + 0.004) % 1), b, -1)), [x, l] = across4(d), o = normN(addN(x, l, rng.range(-1, 1))), k = rng.range(4, 7); stem4(S, Array.from({ length: 22 }, (_, z) => { const t = z / 21, c = t * TAU * k * t, h = H * 0.016 * (1 - 0.4 * t); return addN(addN(addN(b, o, H * 0.12 * t), l, h * Math.sin(c)), d, h * (Math.cos(c) - 1)) }), { sides: 4, r: z => H * 0.003 * (1 - 0.6 * z), paint: z => m.flex(H * 0.02, z, t0).skin(0.6, 0.5).ink(pal.threadAt(z), 0.9).glow(pal.glow2, 0.3 * z * S.lit) }) } m.markRole(f, ROLE.LEAF)
   },
 })
@@ -63,7 +60,7 @@ beyond({
       for (let k = 0; k < 5; k++) { const t = low + (k + 0.5) / 5, p = ring(t), o = normN(addN(p, O, -1)); for (let z = 0; z < 3; z++) { const [s, l] = across4(o), a = z * 2.1, e = normN(addN(addN(o, s, 0.5 * Math.cos(a)), l, 0.5 * Math.sin(a))); stem4(S, [0, 1, 2, 3].map(q => addN(p, e, R * 0.13 * q / 3)), { sides: 4, r: q => R * (0.006 + 0.012 * smooth(0.7, 1, q)), paint: q => m.flex(0).skin(0.7, 0.6).ink(blend(pal.thread, pal.glow, q * 0.4), 0.9).glow(pal.glow, 0.8 * q * S.lit) }) } }
     }
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, o = normN([Math.cos(a), -0.15, Math.sin(a), 0.4 * Math.sin(a * 3)]), [s, l] = across4(o); leaf4(S, base, o, s, l, { len: R * 0.4, wid: R * 0.09, curl: -0.4, cup: 0.3, edge: 0.15, color: v => pal.backAt(v) }) } heart4(S, base, R * 0.07); m.markRole(from, ROLE.FLOWER)
-    const f = m.n; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, o = normN([Math.cos(a), 1.1, Math.sin(a), 0.6 * Math.cos(i * 2)]), [s, l] = across4(o); m.bind(0.02, phase); leaf4(S, [0, H * 0.02, 0, 0], o, s, l, { len: H * 0.42, wid: H * 0.022, curl: -0.5, cup: 0.5, nv: 14, edge: 0.08, vein: 0.25, color: (v, _, w) => blend(pal.leafAt(0.1 + 0.6 * v), S.deep(w), 0.35) }) } m.markRole(f, ROLE.LEAF)
+    const f = m.n; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, o = normN([Math.cos(a), 1.1, Math.sin(a), 0.16 * Math.cos(i * 2)]), [s, l] = across4(o); m.bind(0.02, phase); leaf4(S, [0, H * 0.02, 0, 0], o, s, l, { len: H * 0.34, wid: H * 0.024, curl: -0.5, cup: 0.5, nv: 14, edge: 0.08, vein: 0.25, color: (v, _, w) => blend(pal.leafAt(0.1 + 0.6 * v), S.deep(w), 0.35) }) } m.markRole(f, ROLE.LEAF)
   },
 })
 
@@ -79,7 +76,7 @@ beyond({
       const foot = at(klein(0.75, 0)), low = [O[0], O[1] - R * 0.96, O[2], O[3]], { flex, phase } = stalk4(S, low, { r: 0.02 * big + 0.006, thin: 0.8, bend: 0.1, roots: i ? 0 : 6, flex: 0.3, lean: 0 }), from = m.n; void foot; m.bind(flex, phase)
       const nu = ctx.k(44, 24), nv = ctx.k(76, 40), q = rng.range(0, 9), skin = (glass, lo, hi) => sheet4(S, nu, Math.round(nv * (hi - lo)), (u, v) => { const t = lo + (hi - lo) * v, p = klein(t, u), rib = 1 + 0.02 * Math.sin(u * TAU * 9); return at([p[0] * rib, p[1], p[2] * rib, p[3]]) }, { loop: true, thin: !glass, glass, root: low, paint: (u, v, w) => { const t = lo + (hi - lo) * v, vein = Math.abs(Math.sin(u * TAU * 4.5 + 0.8 * fbm(u * 6, t * 12, q, 2))) ** 9, blot = smooth(0.05, 0.4, fbm(Math.cos(u * TAU) * 2.4 + q, t * 9, Math.sin(u * TAU) * 2.4, 3)); m.flex(0).skin(glass ? 0.62 : 0.6, 0.85, 0.2).ink(blend(blend(blend(pal.stem, pal.disc, smooth(0.55, 0.95, Math.abs(t - 0.5) * 2)), S.deep(w, 0.1), 0.3), pal.throat, clamp(blot * 0.6 + vein * 0.7)), 0.85).glow(pal.glow, (0.04 + 0.35 * vein) * S.lit) } })
       // The belly is clear enough to see the neck go down inside it.
-      skin(true, 0, 0.5); skin(false, 0.5, 1)
+      skin(false, 0, 0.5); skin(true, 0.5, 1)
       const drops = Array.from({ length: 5 }, (_, k) => at([mix(-0.1, 0.2, rng.next()), -0.72 + 0.05 * k, rng.range(-0.12, 0.12), 0])); for (const p of drops) heart4(S, p, R * rng.range(0.03, 0.06), { lobes: 3 }); m.markRole(from, ROLE.FLOWER)
       const f = m.n; for (let k = 0; k < 4; k++) { const b = way + k * 1.7 + i, o = normN([Math.cos(b), 0.8, Math.sin(b), 0.5 * Math.sin(k * 2.2)]), [x, l] = across4(o); m.bind(0.02, phase); leaf4(S, [0, H * 0.015, 0, 0], o, x, l, { len: H * 0.34 * mix(1, 0.7, i / 2), wid: H * 0.035, curl: -0.4, cup: 0.35, nv: 11, edge: 0.1, vein: 0.35, wave: 0.05, ph: k / 4, color: (v, _, w) => blend(pal.leafAt(0.1 + 0.6 * v), S.deep(w), 0.35) }) } m.markRole(f, ROLE.LEAF)
     }
@@ -123,4 +120,3 @@ beyond({
     stalk4(S, [0, H * 0.04, 0, 0], { r: 0.045, thin: 0.9, bend: 0, roots: 7, reach: 0.22, flex: 0.02, lean: 0 })
   },
 })
-export { acrossOf, ammannTiles, calabiYau, cornersOf, coxeterPlane, dotN, FIVE, implicit, juliaQ, norm, penroseTiles, plate4, rootsE8, seen, SIX, sideways, unknot }

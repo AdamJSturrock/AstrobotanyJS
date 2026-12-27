@@ -25,7 +25,7 @@ export const clifford = (a, b, tilt = PI / 4) => [cos(tilt) * cos(a * TAU), sin(
 export function klein(u, v) {
   const a = u * TAU, b = v * TAU, n = a < PI
   // The classic bottle (Robert Israel's form), rescaled.
-  const R = 4 * (1 - cos(a) / 2), X = n ? 6 * cos(a) * (1 + sin(a)) + R * cos(a) * cos(b) : 6 * cos(a) * (1 + sin(a)) + R * cos(b + PI), Y = n ? 16 * sin(a) + R * sin(a) * cos(b) : 16 * sin(a), Z = R * sin(b)
+  const R = 3.7 * (1 - 0.7 * cos(a)), X = n ? 6 * cos(a) * (1 + sin(a)) + R * cos(a) * cos(b) : 6 * cos(a) * (1 + sin(a)) + R * cos(b + PI), Y = n ? 16 * sin(a) + R * sin(a) * cos(b) : 16 * sin(a), Z = R * sin(b)
   return [X / 17, Y / 17, Z / 17, 0.42 * sin(a) * cos(a / 2)]
 }
 /** The figure-8 Klein bottle in four dimensions, with no bend it does not need: it never meets itself. */
