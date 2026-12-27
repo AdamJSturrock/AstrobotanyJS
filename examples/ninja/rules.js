@@ -46,7 +46,7 @@ export const LIQUIDS = {
 }
 export const BOSS_EVERY = 8
 /** What the big one is made of, outside in. hits: cuts each coat takes. */
-export const BOSS_COATS = [['coronapple', 3], ['nestquince', 3], ['bloodmango', 3], ['voltberry', 3], ['emberdrupe', 1]]
+export const BOSS_COATS = [['coronapple', 4], ['nestquince', 4], ['bloodmango', 3], ['voltberry', 4], ['emberdrupe', 1]]
 
 /** Wave n (from 1) of a run: { fresh: a kind never seen before or null, kinds, launches, boss, end }. A launch: { at, kind, side: which nostril,
  *  aim: -1..1 of half the width where it hangs, top: how high, turn, tilt, luck: a number of its own }. Pure. */
