@@ -3,6 +3,7 @@
 // late: a bare seed or a world's own draw never lands on these (see registry.js).
 import { defineFamily } from './registry.js'
 import * as C from '../parts/geology-crystal.js'
+import * as G from '../parts/geology-geode.js'
 
 // Stone does not breathe, beat, flinch or sway, and is not made of any other matter unless somebody asks for it.
 const STILL = { breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0], wave: [0, 0], shy: [0, 0], coil: [0, 0], shut: [0, 0], sink: [0, 0], bristle: [0, 0], whole: [0, 0], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.3], dots: [0, 0], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3] }
@@ -34,3 +35,14 @@ rock({ id: 'needleburst', name: 'Needlebursts', echo: 'natrolite and mesolite sp
   about: 'Hundreds of crystal hairs from one seed, so fine they look soft. They would go through a glove. Every ninth one carries a spark at its point.' })
 rock({ id: 'twinspar', name: 'Twinspars', echo: 'swallowtail gypsum and star twins of cerussite', height: [0.4, 2.4], build: C.twinspar, dials: GEMS, nouns: ['twin', 'fishtail', 'star', 'snowflake', 'pair'],
   about: 'Crystals that grew as one another: two halves leaning apart from a burning seam like the tail of a fish, or six arms round one axis like a snowflake the size of a door.' })
+
+// ---- Hollow stones
+const BANDS = { bands: [0, 1, 0.5, 'Agate bands', 'shape'] }
+rock({ id: 'geodeheart', name: 'Geode hearts', echo: 'amethyst geodes', height: [0.4, 2], build: G.geodeheart, dials: GEMS, genes: BANDS, nouns: ['geode', 'heart', 'hollow', 'cradle', 'pool'],
+  about: 'An ugly round stone, broken once. Inside: a rind, a dozen bands of agate, then a room walled with crystal and lit from its own floor. Some lie open as a pair of halves, some hold a pool with an island in it.' })
+rock({ id: 'cathedralgeode', name: 'Cathedral geodes', echo: 'the amethyst cathedrals of Uruguay', height: [1.6, 5], build: G.cathedralgeode, dials: GEMS, genes: BANDS, nouns: ['cathedral', 'chapel', 'vault', 'nave', 'shrine'],
+  about: 'A hollow stone as tall as a door, standing on end. A chandelier of longer crystal hangs from the vault, and another grows from the floor to meet it.' })
+rock({ id: 'agateslice', name: 'Agate slices', echo: 'sawn and polished agate', height: [0.4, 2.2], build: G.agateslice, dials: GEMS, nouns: ['agate', 'slice', 'window', 'fortress', 'pane'],
+  about: 'Nobody sawed them. The rock parts into sheets by itself, each one thin enough to glow, banded like the plan of a fortress round a small bright courtyard of teeth.' })
+rock({ id: 'dragonegg', name: 'Dragon eggs', echo: 'septarian nodules, called dragon stones', height: [0.35, 1.8], build: G.dragonegg, dials: ['gemSize', ['gemCount', 0.6, 1.5], 'clarity', ['metal', 0.3, 1], 'weather', 'coat', 'seams'], nouns: ['egg', 'dragon', 'clutch', 'nodule', 'shell'],
+  about: 'Mud that dried into plates, with walls of metal between them. A window has broken in the side. Something ribbed is curled up in there, and it is warm.' })

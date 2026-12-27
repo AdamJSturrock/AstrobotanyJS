@@ -39,6 +39,8 @@ export function flake(x, y, z) {
 }
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
+/** A plain body with fine relief on it: relief(x, y, z), never more than amp, is only asked for near the skin, where it can show. */
+export const carved = (body, amp, relief) => (x, y, z) => { const d = body(x, y, z); return d > amp || d < -amp ? d : d + relief(x, y, z, d) }
 /** Distance to the segment ab whose radius runs ra to rb. */
 export const capsule = (x, y, z, a, b, ra, rb) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = clamp((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz || 1e-9)); return Math.hypot(px - ux * t, py - uy * t, pz - uz * t) - ra - (rb - ra) * t }
 /** Hard and soft beds of a layered stone, 0..1: they stand out and weather back at one level all round. id: the bed's own number. */
@@ -82,7 +84,7 @@ export function rocky(ctx, host, { scale = 1, strata, crack, lit = 0.9, wear = 0
  * f(x, y, z) -> signed distance, near enough (steep fields: raise lip). lo, hi: the box. cell: grid size at detail 1.
  * paint(p, n, ao, edge) sets the brush. Returns { P, N, A, n }: the points, for things that grow on them.
  */
-export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, flip = false }) {
+export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true, ao = 1, glass = false, root = null, swing = null }) {
   cell /= Math.sqrt(clamp(ctx.detail, 0.12, 1.2)); const pad = cell * 1.6, box = [0, 1, 2].map(a => hi[a] - lo[a] + pad * 2); { const want = box[0] * box[1] * box[2] / cell ** 3, most = 3.2e6; if (want > most) cell *= Math.cbrt(want / most) }
   const sink = floor ? -cell * 0.5 : -1e9, F = floor ? (x, y, z) => Math.max(f(x, y, z), sink - y) : f
   const o = lo.map(a => a - pad); if (floor) o[1] = Math.max(o[1], sink - cell * 1.37)
@@ -102,7 +104,7 @@ export function stone(ctx, m, f, { lo, hi, cell, paint, lip = 1.5, floor = true,
   }
   const n = cellsOf.length, P = new Float32Array(pts), Nr = new Float32Array(n * 3), A = new Float32Array(n), h = cell * 0.4, g = [0, 0, 0]
   const grad = (x, y, z) => { const a = F(x + h, y - h, z - h), b = F(x - h, y - h, z + h), c = F(x - h, y + h, z - h), e = F(x + h, y + h, z + h); g[0] = a - b - c + e; g[1] = c - a - b + e; g[2] = b - a - c + e; const l = Math.hypot(g[0], g[1], g[2]) || 1e-9; g[0] /= l; g[1] /= l; g[2] /= l; return l / (4 * h) }
-  const base = m.n, list = m.list; glass ? m.glass() : m.thin(false); m.at().flex(0); if (root) m.root(root, UP, false)
+  const base = m.n, list = m.list; glass ? m.glass() : m.thin(false); m.at().flex(...(swing ?? [0])); if (root) m.root(root, UP, false)
   for (let i = 0; i < n; i++) {
     let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]
     let s = grad(x, y, z), v = clamp(F(x, y, z) / Math.max(s, 0.3), -cell * 0.55, cell * 0.55); x -= g[0] * v; y -= g[1] * v; z -= g[2] * v; if (floor && y < 0) y = Math.max(y, sink)
@@ -190,8 +192,8 @@ export const tie = (m, from) => { if (m.n > from + 1) m.list.push(from, from, m.
  * a facet's rim and 0 inside. rows cuts every face across the axis, for growth lines and colour zones: 1 is the plain face.
  * grain leans every other row a hair, so growth lines catch the light one after another.
  */
-export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05 } = {}) {
-  const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); glass ? m.glass() : m.thin(false)
+export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null } = {}) {
+  const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
   let lo = 1e9, hi = -1e9; for (const f of faces) for (const p of f.pts) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1] } const H = hi - lo || 1
   faces.forEach((f, fi) => {
     if (f.tag === skip) return
@@ -220,7 +222,7 @@ export function gemLook(ctx, { a = gemOf(ctx).at(0.3), b = gemOf(ctx).at(0.56), 
     // Neighbouring faces differ in shade, as they do when each mirrors another part of the sky.
     const face = 0.8 + 0.4 * ((f.i * 0.618 + tone) % 1), band = bands ? 0.72 + 0.28 * Math.sin((t + tone) * bands) : 1, k = R(clamp(t + (face - 1) * 0.3)), v = face * band * mix(0.55, 1, smooth(0, 0.35, t)), q = e * edge
     m.ink([0, 1, 2].map(i => mix(k[i] * v, line[i], q)), 0.55 + 0.45 * smooth(0, 0.3, t)).skin(clamp(0.12 + clarity * 0.8 - q * 0.3 - veil * (1 - t) * (1 - t) * 0.5), gloss, metal)
-    const deep = (1 - t) ** 2.6 * lit * 0.75, high = t ** 5 * tipLit; m.glow(deep > high ? g1 : g2, clamp(Math.max(deep, high) + q * 0.12 * (lit > 0 ? 1 : 0)) * L)
+    if (!m.b[2]) m.flex(0, t, tone); const deep = (1 - t) ** 2.6 * lit * 0.75, high = t ** 5 * tipLit; m.glow(deep > high ? g1 : g2, clamp(Math.max(deep, high) + q * 0.12 * (lit > 0 ? 1 : 0)) * L)
   }
 }
 
