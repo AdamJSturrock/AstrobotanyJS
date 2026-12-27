@@ -170,7 +170,7 @@ const pace = createPace({
   },
 })
 const level = () => detail === 'Auto' ? pace.level : detail
-// What has been done to the plant on show: { saw, leaves, splinters }, grow()'s own options. Kept while you look at other plants.
+// What has been done to the plant on show: { saw, leaves, splinters, afflict }, grow()'s own options. Kept while you look at other plants.
 let work = {}
 const same = g => JSON.stringify(bare(g)) + (Object.keys(work).length ? JSON.stringify(work) : '')
 const shown = { key: null, level: null, turn: 0 } // what stands on the floor now
@@ -319,7 +319,7 @@ const panel = () => { if (mode === 'grow' || mode === 'hybrid') drawEditor(edito
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
   stage: () => G?.genes.stage ?? 0.4, fallen: () => G?.genes.fallen ?? 0, setStage(v, draft = false, fallen) { const prev = G?.genes.fallen ?? 0, genes = { ...G.genes, stage: v }; if (fallen !== undefined) genes.fallen = fallen; plant({ ...bare(G), genes }, { frame: fallen !== undefined && fallen !== prev, record: !draft, draft }) },
-  work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
+  why: () => D?.afflicted?.why, work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
   mode: () => mode, hybrid: () => hyb,
   pickSide(side) { hyb.active = side; panel(); markParents() },
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
