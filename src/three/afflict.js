@@ -100,7 +100,8 @@ export class Afflictions extends THREE.Group {
   add(...list) {
     for (const x of list.flat(9)) {
       if (!x?.userData?.plant || !x.geometry?.attributes.bind) { if (x?.children?.length && !x.isLight && this.takes(x)) { x.traverse(o => { if (o.userData.plant) this.add(o) }); continue } if (x?.isObject3D) super.add(x); continue }
-      if (this.targets.has(x)) continue; const d = dataOf(x); if (!d) throw new Error('createAfflictions: this plant was not made by createPlant() or createField()'); x.updateMatrixWorld(true); const hosts = [], n = x.isInstancedMesh ? x.count : 1
+      if (this.targets.has(x) || x.userData.plant.fourth) continue; // one that turns in four dimensions has a material of its own, and is left alone
+       const d = dataOf(x); if (!d) throw new Error('createAfflictions: this plant was not made by createPlant() or createField()'); x.updateMatrixWorld(true); const hosts = [], n = x.isInstancedMesh ? x.count : 1
       for (let i = 0; i < n; i++) { if (x.isInstancedMesh) { x.getMatrixAt(i, M); M.premultiply(x.matrixWorld) } else M.copy(x.matrixWorld); hosts.push(Object.assign(this.outbreak.add(d, { matrix: M.elements }), { mesh: x, index: i, slot: 0 })) }
       this.targets.set(x, { mesh: x, d, hosts, first: this.rows, own: x.material, growth: new Map(), ready: false }); this.rows += n
     } return this

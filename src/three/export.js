@@ -4,7 +4,9 @@
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
+import '../holo/carry.js'
 import { CALM, pose } from '../motion.js'
+import { loopFourth } from '../dim/warp.js'
 import { cargo, shaped } from '../pipeline/carry.js'
 import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, kitColliders, kitManifest, unwrapUVs, weightsOf } from '../pipeline/index.js'
 import { asked, withFeatures } from '../features.js'
@@ -74,7 +76,7 @@ function turn(d, P, rest) {
  * bakeLoop(meshData, options) -> { seconds, frames, normals, grow, genes }: the plant's movement as a seamless loop of poses.
  */
 export function bakeLoop(d, options = {}) {
-  const { L, frames, genes, state } = plan(d, options), m = { ...d, genome: { ...d.genome, genes } }, W = L * fade
+  const { L, frames, genes, state } = plan(d, options), m = loopFourth({ ...d, genome: { ...d.genome, genes } }, L), W = L * fade
   const at = t => { const P = pose(m, { ...state, time: t }), s = smooth((t - L + W) / W); if (s > 0) { const Q = pose(m, { ...state, time: t - L }); for (let i = 0; i < P.length; i++) P[i] += (Q[i] - P[i]) * s } return P }
   const list = Array.from({ length: frames }, (_, k) => at(k * L / frames))
   const G = options.grow ?? 0, n = G ? Math.min(24, Math.max(8, Math.round(G * 2))) : 0, sprouting = Array.from({ length: n }, (_, j) => pose(m, { ...state, age: 0.02 + 0.98 * j / n, time: (j / n - 1) * G }))
@@ -622,7 +624,7 @@ export async function exportPLY(plant, { detail = 0.3, binary = true, triangles 
 /** The plant a still format writes. */
 /** A lighter copy, burnt, frozen or ill like the finest one, so it does not heal as it moves away. */
 const alike = (d, features) => features?.afflict ? shaped(d, { afflict: features.afflict }) : d
-const still = (plant, { detail, triangles, features }) => { const d = plant.position ? plant : grow(plant, { detail }); return features || triangles ? shaped(lighten(d, triangles), features) : d }
+const still = (plant, { detail, triangles, features }) => { const d = plant.position ? plant : grow(plant, { detail }); return features || triangles || d.genome.fourth ? shaped(lighten(d, triangles), features) : d }
 
 /** exportSTL(plant, { detail = 0.3, binary = true }) -> Promise<Blob>: watertight triangle mesh for 3D printing / CAD. */
 export async function exportSTL(plant, { detail = 0.3, binary = true, triangles = 0, features = null } = {}) {

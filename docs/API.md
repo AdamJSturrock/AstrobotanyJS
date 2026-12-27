@@ -880,7 +880,7 @@ renderer.setAnimationLoop(() => { ills.update(clock.getDelta(), { wind: 1, wet: 
 - `why(plant)` says how a plant takes each one, as `susceptible` does.
 - Options: `most` (24) plants afflicted at once, `jumps` (1) how readily it goes to neighbours, `growths` (1), `fire` (1) how much flame and smoke, `quality` as `createEffects`, `light` (true) one lamp that follows the largest fire, `seed`, and `fluids`: anything with `ignite(x, z)`, called where burning leaves land.
 
-Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant of a `playLayer` can be afflicted too: `adopt` it first. Its flames stay where it grew if it leans or is felled, so call `cure` on `felled`. A plant drawn by meshlets cannot be afflicted, a growing one is not cut while it is, and each plant keeps one strain at a time.
+Until the first `start` no texture, material or attribute is made. That start makes one texture of 0.8 MB (32 KB for each of `most` plants), and a species touched since then costs one more draw call per kind of growth. Flames, smoke, embers, spores and glitter are one draw call for everything. The first touch of a species reads its mesh, which takes a moment for a detailed plant. A plant of a `playLayer` can be afflicted too: `adopt` it first. Its flames stay where it grew if it leans or is felled, so call `cure` on `felled`. A plant drawn by meshlets, or one that turns in four dimensions, cannot be afflicted, a growing one is not cut while it is, and each plant keeps one strain at a time.
 
 ### `afflict(genome | meshData, options) -> mesh data`
 
@@ -1174,6 +1174,28 @@ With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microse
 
 The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
+## Worlds
+
+A whole planet from one seed: land, water, sky, weather and who lives where. [WORLDS.md](WORLDS.md) explains it.
+
+```js
+import { createWorldPlan } from 'astrobotanyjs'          // plain data, no three.js
+import { createWorld } from 'astrobotanyjs/three'
+
+const world = createWorld({ seed: 12, renderer, scene, quality: 'medium' })
+await world.ready(camera)
+renderer.setAnimationLoop(() => { world.update(camera, 1 / 60); renderer.render(scene, camera) })
+```
+
+| Call | Gives |
+| --- | --- |
+| `createWorldPlan({ seed, planet, size = 1024, detail = 1 })` | `{ height, normal, slope, moisture, temperature, biome, water, trail, ground, chunk, species, landmarks, spawn, climate }` |
+| `plan.chunk(cx, cz, level)` | `{ heights, normals, ground, extra, water, instances }`, the same in any order |
+| `chunkMesh(chunk, { west, east, north, south })`, `waterMesh(chunk)`, `stitchChunk` | meshes without cracks; each side takes its neighbour's level |
+| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, height, stats, on, dispose }` |
+| `exportWorldGLB(plan, { x, z, metres, step, triangles, instancing })` | bytes of a GLB: land, liquid, landmarks, plants |
+| `heightsOf`, `heightPNG`, `heightRAW`, `splatOf`, `placements`, `exportWorldKit` | 16 bit heights, ground maps, where every plant stands, and all of it in one ZIP |
+
 ## Fields
 
 A field draws a world's plants by the thousand or the million with nothing stored per plant: a plant is a number, and the graphics card works out its place, species, size, turn, age and the moment of its own rhythm from it each frame. It searches the view in blocks of 16 x 16 plants and draws only what it finds, each plant at the level its size on screen asks for; far away, 4, 16, 64 or 256 plants merge into one wider hull. Needs `WebGPURenderer` on WebGPU.
@@ -1460,9 +1482,19 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/seeds.html](../examples/seeds.html): a tray of seeds. Pick one, turn it in your hand, plant it, water it, and watch it become its plant; keep its code. Works on a phone.
 - [examples/breed.html](../examples/breed.html): breed plants, keep the ones you love, find hidden traits and hear their voices. Works on a phone.
 - [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
+- [examples/world.html](../examples/world.html): walk a whole world made from one number, by day and night, and download it for an engine. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.
+
+## The fourth dimension
+
+[Plants in four dimensions, and more](DIMENSIONS.md) has every option, what is true mathematics and what is ours.
+
+- `fourth` in a genome: `true`, an amount 0..1, or `{ amount, bend, turn, speed, hold, plane, view, slice, thick, sweep, tint, eye }`. Left out, the plant is what it always was.
+- `setFourth(mesh, { turn, slice, speed })` in three.js moves a live plant; `null` puts it back.
+- `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
+- `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
 
 ## Fruit you can cut open
 
