@@ -94,7 +94,7 @@ export function moonwell(ctx, m) {
   // The whole flower leans on its foot, so the pool can be seen into from the shore.
   const ta = PI / 2, tilt = 0.24, axis = [sin(ta), 0, -cos(ta)], bent = p => rotate(p, axis, tilt * smooth(0, rim, p[1])); move(m, 0, bent, n2 => rotate(n2, axis, tilt)); const poolAt = bent([0, yw, 0]), poolUp = rotate(UP, axis, tilt)
   const lf = m.n; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + rng.range(-0.2, 0.2), c = polar(a, R * rng.range(1.4, 1.75)), s = R * rng.range(0.34, 0.52), notch = a + PI; hold(m, add(c, [0, 0, 0]), UP); m.bind(0, 0.3); surface(m, ctx.sides(38), 7, (u, v) => { const b = notch + 0.16 + u * (TAU - 0.32), q = s * v; return [c[0] + cos(b) * q, H * 0.03 + H * 0.05 * smooth(0.8, 1, v) + H * 0.012 * cos(b * 9) * v, c[2] + sin(b) * q] }, { thin: true, paint: (u, v) => { const vn = abs(sin(u * 18 * PI)) ** 10; m.flex(0).skin(0.6, 0.7).ink(lerp(lerp(rich(pal.stem, 0.32), rich(pal.top, 0.5), v), rich(pal.rim, 0.7), vn * 0.3 + smooth(0.9, 1, v) * 0.5), 0.6 + 0.4 * v).glow(light, (vn * 0.25 * v + smooth(0.93, 1, v) * 0.35) * ctx.lit) } }) } m.markRole(lf, ROLE.LEAF)
-  ctx.body = { magic: { rule: 'pool', centre: poolAt, normal: poolUp, x: [1, 0, 0], r: q0, moon: [moon[0], moon[1], mr], light, night, neb, seed: o } }
+  ctx.body = { magic: { rule: 'pool', o: poolAt, x: [1, 0, 0], y: cross(poolUp, [1, 0, 0]), z: poolUp, outline: Array.from({ length: 49 }, (_, i) => [cos(i / 48 * TAU) * q0, sin(i / 48 * TAU) * q0]), width: q0 * 2, tall: q0 * 2, thick: H * 0.012, place: { low: neb[1], high: night, sun: [1, 0.97, 0.88], land: night, haze: neb[0], x: moon[0] / 2, y: 0.5 + moon[1] / 2, r: mr / 2, seed: o }, r: q0, moon: [moon[0], moon[1], mr], light, night, neb, seed: o } }
 }
 
 /** One flower of the clock at time x: 0 bud, .25 open, .5 full, .7 dropping, .85 a hip, 1 a dry skull and bud again. Same vertices at any x. */
@@ -247,5 +247,5 @@ export function mirror(ctx, m) {
   hold(m, c, mul(face, -1)); surface(m, ctx.sides(30), 7, (u, v) => { const t = u * TAU, q = R * mix(1, 0.12, v ** 1.3); return add(mad(c, face, -R * (0.02 + 0.4 * v)), add(mul(x, cos(t) * q), mul(y, sin(t) * q))) }, { loop: true, paint: (u, v) => m.bind(...b).flex(0).skin(0.2, 0.9).ink(lerp(silver, steel, v), 0.8).glow(light, 0.3 * bump(v - 0.35, 0.05)) })
   m.markRole(from, ROLE.FLOWER)
   const lf = m.n, nl = Math.round(7 * g.coverDensity) + 3; for (let i = 0; i < nl; i++) { const t = mix(0.03, 0.6, i / nl), q = stem.at(t), t2 = i * GOLDEN; blade(ctx, m, q.p, norm(add(polar(t2, 1), [0, 0.9, 0])), UP, H * mix(0.3, 0.13, i / nl) * g.coverLength, { shape: LEAF.lance, wide: 0.42, cup: 0.8, curl: 0.95, nu: 4, nv: 12, c0: dim(steel, 0.8), c1: lerp(steel, silver, 0.6), edge: silver, vein: 0.5, rim: 0.3, light, soft: 0.3, gloss: 1, pearl: 0.35, stem: [q.flex, q.phase], phase: rng.next() }) } m.markRole(lf, ROLE.LEAF)
-  ctx.body = { magic: { rule: 'mirror', centre: mad(c, face, R * 0.13), normal: face, up: y, r: R * 0.92, place, light } }
+  ctx.body = { magic: { rule: 'mirror', o: mad(c, face, R * 0.14), x, y, z: face, r: R * 0.92, place, light } }
 }

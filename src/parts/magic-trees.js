@@ -82,7 +82,7 @@ export function doorway(ctx, m) {
       const k = [0, 1, 2].map(i => clamp(c[i] * (1 - e) + light[i] * (e + f * 0.6))); m.ink(dim(k, 0.45), 1).glow(k, clamp(c[3] + e * 0.4 + f * 0.3))
     } })
   }
-  ctx.body = { magic: { rule: 'portal', outline: outline.map(p => [p[0], p[1]]), centre: [0, T * 0.5, 0], normal: [0, 0, 1], width: W, tall: T, thick: R * 0.24, place, light, lamps } }
+  ctx.body = { magic: { rule: 'portal', o: [0, 0, 0], x: [1, 0, 0], y: UP, z: [0, 0, 1], outline: outline.map(p => [p[0], p[1]]), width: W, tall: T, thick: R * 0.24, place, light, lamps } }
   void roomy
 }
 
@@ -118,18 +118,18 @@ export function wands(ctx, m) {
   G.done(); for (const l of G.limbs) wood(ctx, m, l.nodes, { sides: l.depth ? 8 : 16, dense: 1.8, ridges: 5, deep: 0.3, twist: 2.6, flare: l.depth ? 0 : 0.8, dark, pale: lerp(pale, bone, 0.4), lit: 0.3, light: pal.glow, depth: l.depth })
   feet(ctx, m, { n: 6, r0: r * 1.3, reach: H * 0.22 })
   // Wands: a carved grip, a long clean taper, a splinter of light at the end.
-  const ends = [], r2 = ctx.fork('wands').rng, plan = ctx.once('wand', q => ({ knots: q.int(2, 4), spiral: q.range(1.5, 4), gem: q.pick(['ember', 'drop', 'star']) }))
+  const ends = [], bases = [], r2 = ctx.fork('wands').rng, plan = ctx.once('wand', q => ({ knots: q.int(2, 4), spiral: q.range(1.5, 4), gem: q.pick(['ember', 'drop', 'star']) }))
   for (const l of tips) for (let k = 0; k < 2; k++) {
     const q = k ? G.at(l, r2.range(0.5, 0.8)) : { ...l.nodes.at(-1), dir: l.dir }, L = H * r2.range(0.2, 0.3) * (k ? 0.75 : 1) * g.coverLength, d = norm(add(to, mul(r2.dir(), 0.16))), w = H * 0.0085, start = norm(add(q.dir, d)), P = Array.from({ length: 17 }, (_, i) => { const t = i / 16; return add(add(q.p, mul(start, L * 0.12 * sin(min(1, t * 3) * PI / 2))), mul(d, L * smooth(0, 1, t) * 0.3 + L * t * 0.7)) }), b = [0.8, q.phase]
     hold(m, q.p, start); m.bind(...b).skin(0.25, 0.75)
     tube(m, P, { sides: ctx.sides(9), keepRoot: true, cap: 'point', radius: t => w * (mix(1, 0.22, t) + 0.75 * bump(t - 0.06, 0.045) + (t < 0.3 ? 0.38 * abs(sin(t * plan.knots * 10.5)) ** 3 : 0) + 0.3 * bump(t - 0.33, 0.02)), section: (a, t) => 1 + (t < 0.33 ? 0.2 * sin(a * 3 + t * plan.spiral * 40) : 0.05 * sin(a * 2 + t * 20)), paint: (t, a) => { const s = t < 0.33 ? 0.5 + 0.5 * sin(a * 3 + t * plan.spiral * 40) : 1; m.flex(L * 0.05, t, q.phase).ink(lerp(lerp(dark, bone, 0.25 + 0.6 * s), bone, smooth(0.3, 0.6, t)), 0.6 + 0.4 * s).glow(pal.glow, (t < 0.33 ? (1 - s) ** 3 * 0.8 : smooth(0.62, 1, t) * 0.85) * ctx.lit) } })
-    const e = P.at(-1); ends.push(e); star(ctx, m, mad(e, d, w * 0.6), H * 0.014, { face: to, up: UP, color: pal.tip, light: pal.glow, bind: b, flex: { p: q.p, amount: L * 0.05, phase: q.phase }, spin: r2.range(0, 1) })
+    const e = P.at(-1); ends.push(e); bases.push(q.p); star(ctx, m, mad(e, d, w * 0.6), H * 0.014, { face: to, up: UP, color: pal.tip, light: pal.glow, bind: b, flex: { p: q.p, amount: L * 0.05, phase: q.phase }, spin: r2.range(0, 1) })
   }
   // A few leaves, so it is a tree and not a rack.
   const from = m.n; for (const l of G.limbs.filter(q => q.depth)) for (let i = 0, n = ctx.count(5 * g.coverDensity); i < n; i++) { const q = G.at(l, r2.range(0.3, 1)), d = norm(add(r2.dir(), add(q.dir, [0, 0.3, 0]))); blade(ctx, m, q.p, d, UP, H * r2.range(0.03, 0.05), { shape: LEAF.spoon, wide: 0.8, c0: pal.stem, c1: pal.disc, edge: pal.rim, vein: 0.35, stem: [q.flex ?? 0.6, q.phase], phase: r2.next(), nv: 6 }) } m.markRole(from, ROLE.LEAF)
   // Sparks between neighbours.
   const r3 = ctx.fork('sparks').rng, used = new Set(); let made = 0
-  for (let i = 0; i < ends.length && made < 9; i++) { let b = -1, d = H * 0.24; ends.forEach((e, j) => { const l = dist(e, ends[i]); if (j !== i && l < d && l > H * 0.04 && !used.has(j) && !used.has(i)) { d = l; b = j } }); if (b < 0) continue; used.add(i); used.add(b); made++; bolt(ctx, m, ends[i], ends[b], H * 0.0021, { rng: r3, light: pal.glow, color: pal.tip, bind: [0.8, 0.4] }) }
+  for (let i = 0; i < ends.length && made < 9; i++) { let b = -1, d = H * 0.24; bases.forEach((e, j) => { const l = dist(e, bases[i]); if (j !== i && l < d && l > H * 0.05 && !used.has(j) && !used.has(i)) { d = l; b = j } }); if (b < 0) continue; used.add(i); used.add(b); made++; bolt(ctx, m, ends[i], ends[b], H * 0.0021, { rng: r3, light: pal.glow, color: pal.tip, bind: [0.8, 0.4] }) }
   ctx.body = { magic: { rule: 'point', aim: [cos(aim), 0, sin(aim)], ends, light: pal.glow } }
 }
 
@@ -172,7 +172,7 @@ export function skyroot(ctx, m) {
   m.markRole(from, ROLE.LEAF)
   // Blossoms that open to the ground, and dew that falls up.
   const ff = m.n; tips.forEach((l, i) => { if (i % 2) return; const e = l.nodes.at(-1), b = [e.flex, e.phase], s = H * 0.026; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i, d = norm(add(polar(a, 0.9), [0, -0.75, 0])); blade(ctx, m, e.p, d, UP, s, { shape: LEAF.spoon, wide: 0.9, curl: 0.7, c0: pal.throat, c1: pal.rim, edge: pal.tip, vein: 0.3, rim: 0.25, light: pal.glow2, stem: b, phase: 0.3, nv: 6 }) } star(ctx, m, add(e.p, [0, -s * 0.35, 0]), s * 0.4, { face: [0, -1, 0], up: [1, 0, 0], light: pal.glow2, bind: b }) }); m.markRole(ff, ROLE.FLOWER)
-  for (let i = 0, k = ctx.count(34); i < k; i++) { const u = (i + r2.next()) / k, a = r2.range(0, TAU), q = H * r2.range(0.05, 0.27), s = H * 0.0046 * (1.4 - u) * r2.range(0.7, 1.2); orb(ctx, m, [cos(a) * q, H * u, sin(a) * q], s, { tall: 1.7, nu: 7, nv: 6, axis: UP, bind: [0.4, r2.next()], paint: (d, p, h) => m.skin(0.9, 0.95).ink(pal.tip, 1).glow(pal.glow, 0.45 + 0.35 * h) }) }
+  for (let i = 0, k = ctx.count(34); i < k; i++) { const u = ((i + r2.next()) / k + g.spell) % 1, a = r2.range(0, TAU), q = H * r2.range(0.05, 0.27), s = H * 0.0046 * (1.4 - u) * r2.range(0.7, 1.2) * Math.sqrt(sin(PI * clamp(u * 0.96 + 0.02))); orb(ctx, m, [cos(a) * q, H * u, sin(a) * q], s, { tall: 1.7, nu: 7, nv: 6, axis: UP, bind: [0.4, r2.next()], paint: (d, p, h) => m.skin(0.9, 0.95).ink(pal.tip, 1).glow(pal.glow, 0.45 + 0.35 * h) }) }
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, s = R * rng.range(0.1, 0.24); islet(ctx, m, polar(a, R * rng.range(1.45, 2), y0 + R * rng.range(-0.7, 0.5)), s, { seed: i * 7, bind: b0, tall: 0.9 }) }
   ctx.body = { c: [0, H * 0.5, 0], magic: { rule: 'fall', stone: [0, y0, 0] } }
 }
@@ -192,7 +192,7 @@ export function chimes(ctx, m) {
     for (const inside of [0, 1]) { hold(m, e.p, [0, -1, 0]); m.bind(...b); surface(m, ctx.sides(plan.lobes * 5), ctx.k(20, 8), (u, v) => { const a = u * TAU, q = prof(v) * R * lip(a, v) * (inside ? 0.93 : 1), y = v * h * (1 + 0.05 * smooth(0.8, 1, v) * cos(a * plan.lobes)); return [top[0] + cos(a) * q, top[1] - y - (inside ? 0.02 * R * (1 - v) : 0), top[2] + sin(a) * q] }, { loop: true, flip: !!inside === false, paint: (u, v, p) => { const a = u * TAU, band = bump(v - 0.62, 0.025) + bump(v - 0.7, 0.012) + bump(v - 0.16, 0.02), f = fbm(p[0] / R * 2, p[1] / R * 2, p[2] / R * 2, 3); m.flex(swing, 1, ph).skin(0.35, 0.95, 0.25); if (inside) m.ink(lerp(deep, col, 0.5 * v), 0.6).glow(col, 0.25 + 0.75 * smooth(0.2, 1, v)); else m.ink(lerp(lerp(deep, metal, 0.35 + 0.65 * v), verd, clamp(f * 1.6 + 0.12) * 0.75), 0.75 + 0.25 * v).glow(col, clamp(band * 0.9 + smooth(0.95, 1, v)) * ctx.lit) } }) }
     const cl = add(top, [0, -h * 1.02, 0]); cord(ctx, m, [add(top, [0, -h * 0.2, 0]), cl], R * 0.04, { color: metal, bind: b, flex: 0, sides: 4 }); for (let v = m.n - 1; v >= 0 && m.rootA[v * 7 + 1] !== e.p[1]; v--) { m.bindA[v * 4 + 2] = swing; m.skinA[v * 4 + 3] = 1; m.bindA[v * 4 + 3] = ph } orb(ctx, m, cl, R * 0.17, { tall: 1.4, nu: 9, nv: 7, bind: b, flex: F, paint: () => m.skin(0.9, 0.8).ink(pal.tip, 1).glow(col, 1) })
     // Notes, one below the other, wider and fainter as they go.
-    const loud = g.spell, k = 3; for (let j = 0; j < k; j++) { const u = (j + 0.35 + loud * 0.65) / k, q = R * mix(0.9, 1.9, u), w = R * 0.05 * (1 - u * 0.55), drop = min(h * 1.07, cl[1] - H * 0.012), y = cl[1] - drop * (0.12 + u * 0.86), wob = 2 + (i % 5), pts = Array.from({ length: 37 }, (_, s) => { const a = s / 36 * TAU; return [cl[0] + cos(a) * q, y + R * 0.1 * sin(a * wob + j * 2) * (0.5 + u), cl[2] + sin(a) * q] }); cord(ctx, m, pts, w, { color: dim(col, 0.6), light: col, glow: mix(0.95, 0.35, u), sides: 4, bind: b, cap: 'none', soft: 1 }) }
+    const k = 3; for (let j = 0; j < k; j++) { const u = (j / k + g.spell + i * 0.37) % 1, soft = Math.sqrt(sin(PI * clamp(u * 0.96 + 0.02))), drop = min(h * 1.07, cl[1] - H * 0.012), q = R * mix(0.75, 1.95, u), w = R * 0.055 * (1 - u * 0.45) * soft, y = cl[1] - drop * (0.08 + u * 0.9), wob = 2 + (i % 5), pts = Array.from({ length: 37 }, (_, s) => { const a = s / 36 * TAU; return [cl[0] + cos(a) * q, y + R * 0.1 * sin(a * wob + j * 2) * (0.5 + u), cl[2] + sin(a) * q] }); cord(ctx, m, pts, w, { color: dim(col, 0.6), light: col, glow: mix(1, 0.4, u) * soft, sides: 4, bind: b, cap: 'none', soft: 1 }) }
     bells.push({ at: [top[0], top[1] - h, top[2]], r: R, hz: Math.round(220 * 2 ** (i / (n - 1) * 2)), color: col })
     void t
   })

@@ -117,18 +117,24 @@ export function bolt(ctx, m, a, b, r, { rng = ctx.rng, light, color, bind = [0.7
   draw(P, r); for (let i = 0; i < forks; i++) { const k = rng.int(2, n - 2), q = P[k], e = add(q, add(mul(d, rng.range(0.12, 0.3)), mul(rng.dir(), L * 0.2))); draw([q, add(lerp(q, e, 0.5), mul(rng.dir(), L * 0.05)), e], r * 0.55) }
 }
 
-/** A far-off place painted on a window: sky, stars, a great moon with a ring, ridges in haze and a lit shore. u -0.5..0.5 across, v 0..1 up.
- *  look: { low, high, sun, land, haze, x, y (the moon), r, seed }. Returns [r, g, b, light]. src/three/magic.js paints the same scene in the shader. */
-export function vista(look, u, v) {
-  const s = look.seed, dx = u - look.x, dy = v - look.y, d = Math.hypot(dx, dy) / look.r, sky = lerp(look.low, look.high, smooth(0.25, 0.95, v)); let c = add(sky, mul(look.sun, 0.55 * exp(-d * d * 0.32))), g = 0.62
-  const cloud = smooth(0.05, 0.5, fbm(u * 3.2 + s, v * 7.5, s, 4)) * smooth(0.3, 0.5, v); c = lerp(c, add(mul(look.sun, 0.5), mul(look.low, 0.5)), cloud * 0.55)
-  const n = noise(u * 46 + s, v * 46, 3.1), tw = smooth(0.62, 0.8, n) * smooth(0.5, 0.8, v) * (1 - cloud); c = add(c, mul([1, 1, 1], tw)); g += tw * 0.35
-  if (d < 1) { const l = clamp(0.55 + 0.6 * (dx + dy * 0.8) / look.r), cr = noise(dx / look.r * 3 + s, dy / look.r * 3, 7); c = lerp(mul(look.sun, 0.42), look.sun, clamp(l + cr * 0.35)); g = 0.95 }
-  const q = Math.hypot(dx, (dy + dx * 0.32) / 0.2) / look.r, ring = smooth(1.5, 1.6, q) * (1 - smooth(2.05, 2.15, q)) * (0.55 + 0.45 * sin(q * 38)); if (!(d < 1 && dy + dx * 0.32 > 0)) c = lerp(c, look.sun, ring * 0.7)
-  for (let i = 0; i < 4; i++) { const y = 0.47 - i * 0.095 + 0.085 * (1.2 - i * 0.18) * noise(u * (3 + i * 2.6) + s + i * 7, i, s) + 0.028 * noise(u * (17 + i * 9) + s, i * 3, 1) * (i ? 1 : 0.6); if (v < y) { const h = i / 3; c = lerp(lerp(look.haze, look.low, 0.35), look.land, 0.25 + 0.75 * h); c = add(c, mul(look.sun, 0.16 * bump((v - y) / 0.012, 1))); g = mix(0.55, 0.3, h) } }
-  if (v < 0.17) { const w = bump(u - look.x * (0.5 + v), 0.09 + (0.17 - v) * 0.5) * (0.6 + 0.4 * sin(v * 210 + noise(u * 9, v * 40, s) * 5)); c = add(lerp(mul(look.low, 0.3), look.land, 0.5), mul(look.sun, w * 0.8)); g = 0.4 + 0.4 * w }
-  return [...c.map(x => clamp(x)), clamp(g)]
+/** A far-off place painted on a window, in layers: 0 the sky with its great ringed moon and stars, 1..4 ridges in haze, near ones darker, 5 a lit shore.
+ *  look: { low, high, sun, land, haze, x, y (the moon), r, seed }; u -0.5..0.5 across, v 0..1 up. Returns [r, g, b, light], or null where the layer is empty. */
+export const VISTA_LAYERS = 6
+export function vistaLayer(look, k, u, v) {
+  const s = look.seed, dx = u - look.x, dy = v - look.y; if (k === 0) {
+    const d = Math.hypot(dx, dy) / look.r, sky = lerp(look.low, look.high, smooth(0.25, 0.95, v)); let c = add(sky, mul(look.sun, 0.55 * exp(-d * d * 0.32))), g = 0.62
+    const cloud = smooth(0.05, 0.5, fbm(u * 3.2 + s, v * 7.5, s, 4)) * smooth(0.3, 0.5, v); c = lerp(c, add(mul(look.sun, 0.5), mul(look.low, 0.5)), cloud * 0.55)
+    const tw = smooth(0.62, 0.8, noise(u * 46 + s, v * 46, 3.1)) * smooth(0.5, 0.8, v) * (1 - cloud); c = add(c, [tw, tw, tw]); g += tw * 0.35
+    if (d < 1) { const l = clamp(0.55 + 0.6 * (dx + dy * 0.8) / look.r), cr = noise(dx / look.r * 3 + s, dy / look.r * 3, 7); c = lerp(mul(look.sun, 0.42), look.sun, clamp(l + cr * 0.35)); g = 0.95 }
+    const q = Math.hypot(dx, (dy + dx * 0.32) / 0.2) / look.r, ring = smooth(1.5, 1.6, q) * (1 - smooth(2.05, 2.15, q)) * (0.55 + 0.45 * sin(q * 38)); if (!(d < 1 && dy + dx * 0.32 > 0)) c = lerp(c, look.sun, ring * 0.7)
+    return [...c.map(x => clamp(x)), clamp(g)]
+  }
+  if (k === 5) { if (v >= 0.17) return null; const w = bump(u - look.x * (0.5 + v), 0.09 + (0.17 - v) * 0.5) * (0.6 + 0.4 * sin(v * 210 + noise(u * 9, v * 40, s) * 5)); return [...add(lerp(mul(look.low, 0.3), look.land, 0.5), mul(look.sun, w * 0.8)).map(x => clamp(x)), 0.4 + 0.4 * w] }
+  const i = k - 1, y = 0.47 - i * 0.095 + 0.085 * (1.2 - i * 0.18) * noise(u * (3 + i * 2.6) + s + i * 7, i, s) + 0.028 * noise(u * (17 + i * 9) + s, i * 3, 1) * (i ? 1 : 0.6); if (v >= y) return null
+  const h = i / 3; return [...add(lerp(lerp(look.haze, look.low, 0.35), look.land, 0.25 + 0.75 * h), mul(look.sun, 0.16 * bump((v - y) / 0.012, 1))).map(x => clamp(x)), mix(0.55, 0.3, h)]
 }
+/** The whole picture, for a plain mesh. src/three/magic.js lays the same layers one behind the other, so they slide as you move. */
+export function vista(look, u, v) { for (let k = VISTA_LAYERS - 1; k > 0; k--) { const c = vistaLayer(look, k, u, v); if (c) return c } return vistaLayer(look, 0, u, v) }
 /** The place a plant's window looks at, from its own seed and colours. */
 export const placeOf = (ctx, r) => { const { pal } = ctx, t = r.int(0, 3), P = [['#ff8a52', '#2a1450', '#ffd9a0', '#120a1e', '#c4527a'], ['#4fe0c8', '#0b2350', '#fff2c4', '#04161c', '#2f8f9a'], ['#ffb84a', '#5a1a3a', '#fff0c0', '#1d0a10', '#d0603a'], ['#7fc4ff', '#160f46', '#ffe6f4', '#080a20', '#6a6ad0']][t]; return { low: own(ctx, P[0], pal.glow, 0.15), high: own(ctx, P[1]), sun: own(ctx, P[2]), land: own(ctx, P[3]), haze: own(ctx, P[4], pal.glow2, 0.15), x: r.range(-0.22, 0.22), y: r.range(0.62, 0.78), r: r.range(0.1, 0.17), seed: +r.range(0, 60).toFixed(2) } }
 

@@ -8,7 +8,7 @@ import * as trees from '../parts/magic-trees.js'
 import * as herbs from '../parts/magic-herbs.js'
 import * as odd from '../parts/magic-odd.js'
 
-const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0.3], fruit: [0, 0] }
+const still = { beat: [0, 0], throb: [0, 0], roll: [0, 0], roam: [0, 0], breath: [0, 0], fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0] }
 const magic = (id, name, echo, about, rest) => defineFamily({ id, name, echo, about, habitat: 'magic', late: true, skins: { plain: 5, mottled: 1 }, ...rest, genes: { ...still, spell: [0.6, 1, 0.8, 'Spell', 'magic', 0, 1], ...rest.genes } })
 
 magic('doorwaytree', 'Doorway trees', 'fairy doors, wishing gates and holed oaks', 'Two braided trunks cross over an empty arch and go on as one crown. The arch does not show what is behind the tree: it shows somewhere else, and you can walk through.', {
