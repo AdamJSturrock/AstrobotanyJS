@@ -1,0 +1,16 @@
+// Second editions of the weakest abstract plants (docs: src/families/editions.js). Same ids, same names, new drawings: the builds are in
+// src/parts/remake-d-*.js. Each must be alive first and show the physics or the mathematics of its name at first sight.
+import { remake as again } from './editions.js'
+import * as A from '../parts/remake-d-1.js'
+import * as B from '../parts/remake-d-2.js'
+
+const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], ...over.genes } }) // berries, thorns and plates of the common kind stay off: each has its own
+
+remake('coscometbloom', { poster: 101, build: A.coscometbloom, genes: { tipSize: [0.9, 1.2], run: [0.6, 1], signal: [0.35, 0.8], train: [1.2, 2.6], spark: [0.2, 0.6], ring: [0, 0.3], sharp: [0.2, 0.6], beat: [0, 0], breath: [0.05, 0.2], restless: [0.7, 1.3], shy: [0.2, 0.8] } })
+remake('phylightning', { poster: 101, build: A.phylightning, genes: { spread: [0, 1, 0.5, 'Thickness of the bolt', 'shape'], run: [0.5, 0.9], signal: [0.8, 1.5], train: [1.5, 3.5], sharp: [0.5, 0.9], spark: [0.5, 1], ring: [0, 0.2], throb: [0.05, 0.2], beat: [0, 0], breath: [0, 0.1], restless: [0.8, 1.6], shy: [0.1, 0.65] } })
+remake('cosglitchtree', { poster: 101, build: A.cosglitchtree, genes: { hyper: [1.6, 3, 2.2, 'Pace of the tearing', 'move'], tear: [0.7, 1.3, 1, 'How badly torn', 'shape'], run: [0.3, 0.7], signal: [0.6, 1.3], train: [2, 5], sharp: [0.6, 1], spark: [0.6, 1], dots: [0.3, 0.8], beat: [0, 0], breath: [0, 0], restless: [0.3, 0.8], shy: [0.1, 0.7] } })
+remake('kinxorigami', { poster: 101, build: A.kinxorigami, palettes: ['Cobalt fire', 'Mango shade', 'Hot spring', 'Ultraviolet', 'Copper dusk', 'Blood moon', 'Deep lagoon', 'Coral noon'], genes: { run: [0.3, 0.8], signal: [0.2, 0.6], train: [1, 3], spark: [0.2, 0.6], ring: [0.2, 0.5], beat: [0.1, 0.3], tempo: [0.1, 0.25], breath: [0, 0.1], restless: [0.4, 0.9], shy: [0.2, 0.9], shut: [0.3, 0.9] } })
+remake('foambush', { poster: 101, build: B.foambush, height: [0.6, 1.8], genes: { arms: [4, 6, 5, 'Vents', 'shape'], spread: [0, 1], foam: [0.8, 1.15, 1, 'Foam', 'shape'], breath: [0.4, 0.8], throb: [0.1, 0.3], beat: [0, 0], tempo: [0.1, 0.28], run: [0.3, 0.7], signal: [0.15, 0.4], spark: [0.3, 0.7], ring: [0.1, 0.4], restless: [0.6, 1.2], shy: [0.2, 0.9] } })
+remake('cactusstar', { poster: 101, build: B.cactusstar, genes: { points: [5, 8, 6, 'Points of the star', 'shape'], sharp0: [0, 1, 0.5, 'Sharpness of the ribs', 'shape'], twist0: [-0.5, 0.5, 0, 'Twist', 'shape'], breath: [0.1, 0.3], beat: [0, 0], throb: [0, 0.1], run: [0.4, 0.8], signal: [0.15, 0.4], spark: [0.6, 1], ring: [0.1, 0.4], restless: [0.2, 0.6], shy: [0.1, 0.7], bristle: [0.4, 1] } })
+remake('phychladni', { poster: 101, build: B.phychladni, genes: { spread: [0, 1], run: [0.2, 0.6], ring: [0.5, 1], signal: [0.4, 1], train: [1.5, 4], spark: [0.3, 0.7], breath: [0, 0.1], beat: [0, 0], throb: [0.1, 0.3], tempo: [0.5, 0.9], restless: [0.5, 1.1], shy: [0.1, 0.65] } })
+remake('sfbloodoil', { poster: 101, build: B.sfbloodoil, genes: { joints: [9, 13, 11, 'Bladders', 'shape'], breath: [0.06, 0.2], beat: [0, 0], throb: [0.3, 0.6], restless: [0.4, 0.9], wave: [0.2, 0.5], run: [0.5, 0.9], signal: [0.2, 0.5], train: [1, 2.5], ring: [0.1, 0.4], spark: [0.2, 0.5], shy: [0.15, 0.7] } })
