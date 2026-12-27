@@ -5,6 +5,8 @@ import { defineFamily } from './registry.js'
 import * as F from '../parts/shell-forms.js'
 import * as W from '../parts/shell-spiral.js'
 import * as V from '../parts/shell-valves.js'
+import { grown, MATTER_NAMES } from '../parts/shell-habits.js'
+import { LIVES } from './shell-lives.js'
 
 /** Which shelves of the field guide each kind answers to (src/earth/tags.js). */
 const S = 'bones-shells-moults', R = 'reef-shell-crawlers', G = 'ice-glass-iridescence', T = 'spirals-grids-tessellations'
@@ -20,9 +22,11 @@ const DIALS = {
   nacre: [0.3, 1, 0.7, 'Mother-of-pearl', 'cover'], glow: [0.45, 1, 0.7, 'Inner light', 'light'],
 }
 /** One kind of shell: every one has nacre and glow; `dials` names the others, a name or [name, min, max]. */
-const shell = ({ dials = [], genes = {}, ...rest }) => {
+const shell = ({ dials = [], genes = {}, build, ...rest }) => {
   const g = {}; for (const d of [...dials, 'nacre', 'glow']) { const [k, lo, hi] = Array.isArray(d) ? d : [d], D = DIALS[k]; g[k] = lo === undefined ? D : [lo, hi, (lo + hi) / 2, D[3], D[4]] }
-  return defineFamily({ habitat: 'shell', late: true, water: true, form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, releases: [], ...rest })
+  // Two more dials choose instead of measuring: 0 leaves it to the seed.
+  const life = LIVES[rest.id]; g.habit = [0, 0, 0, 'How it grew (0 its own)', 'shape', 0, life.habits.length]; g.stuff = [0, 0, 0, 'Made of (0 its own)', 'cover', 0, MATTER_NAMES.length]
+  return defineFamily({ build: grown(build, life.habits, life), habitat: 'shell', late: true, water: true, form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, releases: [], ...rest })
 }
 
 // ---- Shells that wind
