@@ -5,6 +5,8 @@ import { Tile } from './tile.js'
 
 /** The parts of a set, in the order of their layers. */
 export const GROUND_SLOTS = ['flat', 'slope', 'low', 'patch', 'litter']
+/** The grain: metres across its tile, how hard it bends the light, how much it darkens and lightens. */
+export const GRAIN = 0.55, GRAIN_BUMP = 2.6, GRAIN_TONE = 0.95
 /** Sizes of the slow noise, in metres across its tile. The middle one is turned, so the two never line up. */
 export const SLOW = 67.3, MIDDLE = 19.7, TURN = [0.8, 0.6]
 let slow = null, grain = null

@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu'
 import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, Fn, If, int, ivec2, mix, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalViewGeometry, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, property, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
 import { bakeGround, GROUNDS, groundSet, layGround, looseMesh, rootNetwork } from '../ground/index.js'
-import { GROUND_SLOTS, grainNoise, MIDDLE, SLOW, slowNoise, TURN } from '../ground/lay.js'
+import { GRAIN, GRAIN_BUMP, GRAIN_TONE, GROUND_SLOTS, grainNoise, MIDDLE, SLOW, slowNoise, TURN } from '../ground/lay.js'
 import { hex } from '../core/color.js'
 import { detailTexture } from './detail.js'
 import { clock, stepGlow, world } from './material.js'
@@ -94,17 +94,20 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
         // Small things shade what lies behind them: three looks towards the sun through the heights.
         if (shadows) If(away.lessThan(18), () => { const o = L.swap.lessThan(0.5).select(L.o0, L.o1), h0 = C.w.mul(f.y).toVar(); for (const d of [0.012, 0.035, 0.09]) dark.assign(dark.max(at(tex.colour, uv.add(o).add(sunward.mul(k).mul(d)), l, dxz, dyz).w.mul(f.y).sub(h0).sub(d).div(0.012 + d * 0.35).clamp())); dark.mulAssign(smoothstep(18, 9, away).mul(side.y).mul(L.swap.sub(0.5).abs().mul(2))) })
       })
-      If(side.x.greaterThan(0.02), () => add(flip(P.zy.mul(k)), flip(dx.zy), flip(dy.zy), side.x, (t, z) => vec3(z.mul(N.x), t.y.add(N.y), t.x.add(N.z))))
-      If(side.z.greaterThan(0.02), () => add(flip(P.xy.mul(k)), flip(dx.xy), flip(dy.xy), side.z, (t, z) => vec3(t.x.add(N.x), t.y.add(N.y), z.mul(N.z))))
+      // Cliffs shift about by the same offsets, or the eye would count the same stain along a whole wall.
+      const wall = (q, dx, dy, w, turn) => If(w.greaterThan(0.02), () => { const uv = q.toVar(), gx = dx.toVar(), gy = dy.toVar(); If(L.swap.lessThan(0.99), () => add(uv.add(L.o0), gx, gy, w.mul(L.swap.oneMinus()), turn)); If(L.swap.greaterThan(0.01), () => add(uv.add(L.o1), gx, gy, w.mul(L.swap), turn)) })
+      wall(flip(P.zy.mul(k)), flip(dx.zy), flip(dy.zy), side.x, (t, z) => vec3(z.mul(N.x), t.y.add(N.y), t.x.add(N.z)))
+      wall(flip(P.xy.mul(k)), flip(dx.xy), flip(dy.xy), side.z, (t, z) => vec3(t.x.add(N.x), t.y.add(N.y), z.mul(N.z)))
       return { C, G, S, n, f, dark }
     }
     const A = layerAt(L.a, true), n = A.n, C = A.C, G = A.G, S = A.S, pulse = A.f.z.toVar(), soft = A.f.w.toVar(), touch = feel.element(L.a).toVar(), plain = farInk.element(L.a).toVar(), hum = farLit.element(L.a).xyz.toVar()
     If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)) })
     const col = C.xyz.toVar(), rough = S.x.toVar(), shade = S.y.toVar()
 
-    // Up close: sand, fibre, crackle or pores finer than the map, as this ground asks. Still water has none.
-    const near = smoothstep(7, 1.5, away).mul(smoothstep(0.07, 0.3, rough)).toVar(), gx = dPx.xz.div(0.55), gy = dPy.xz.div(0.55), gu = P.xz.add(P.y.mul(vec2(0.7, 0.4))).div(0.55)
-    If(near.greaterThan(0.01), () => { const e = 1.5 / 512, tap = q => texture(grain, q).grad(gx, gy).dot(touch), g = tap(gu).toVar(), tilt = vec2(tap(gu.add(vec2(e, 0))), tap(gu.add(vec2(0, e)))).sub(g).toVar(), all = touch.x.add(touch.y).add(touch.z).add(touch.w).max(0.001); n.subAssign(vec3(tilt.x, 0, tilt.y).mul(1.5).mul(near)); col.mulAssign(g.div(all).sub(0.5).mul(all.min(1)).mul(near).mul(0.75).add(1)); rough.addAssign(g.sub(0.5).mul(near).mul(0.12)) })
+    // Up close: sand, fibre, crackle or pores finer than the map, as this ground asks, at two sizes: one for a stride away, one for a hand. Still water has none.
+    const near = smoothstep(9, 2.5, away).mul(smoothstep(0.07, 0.3, rough)).toVar(), all = touch.x.add(touch.y).add(touch.z).add(touch.w).max(0.001).toVar()
+    If(near.greaterThan(0.01), () => { const tilt = vec2(0).toVar(), tone = float(0).toVar(), Q = P.xz.add(P.y.mul(vec2(0.7, 0.4))).toVar(); for (const [size, turn, much] of [[GRAIN * 3.7, 0.6, 0.5], [GRAIN, 0, 1]]) { const c = Math.cos(turn), s = Math.sin(turn), spin = v => vec2(v.x.mul(c).sub(v.y.mul(s)), v.x.mul(s).add(v.y.mul(c))).div(size), uv = spin(Q).toVar(), gx = spin(dPx.xz).toVar(), gy = spin(dPy.xz).toVar(), e = 2 / 512, tap = q => texture(grain, q).grad(gx, gy).dot(touch), raw = texture(grain, uv).grad(gx, gy).toVar(), g = raw.dot(touch).toVar(), d = vec2(tap(uv.add(vec2(e, 0))), tap(uv.add(vec2(0, e)))).sub(g).toVar(); tilt.addAssign(vec2(d.x.mul(c).add(d.y.mul(s)), d.y.mul(c).sub(d.x.mul(s))).mul(much)); tone.addAssign(g.div(all).sub(0.5).mul(much)); if (much === 1) rough.assign(mix(rough, 0.12, smoothstep(0.8, 0.95, raw.x).mul(touch.x).mul(near).mul(0.75))) } // the odd grain is a tiny mirror: sand and snow glitter
+      n.assign(n.normalize().sub(vec3(tilt.x, 0, tilt.y).mul(GRAIN_BUMP).mul(near))); col.mulAssign(tone.mul(all.min(1)).mul(near).mul(GRAIN_TONE).add(1).clamp(0.35, 1.8)); rough.addAssign(tone.mul(near).mul(0.12)) })
     // From afar: the ground's own mean, moved by weather-sized light and dark, so no pattern climbs the hills.
     const far = smoothstep(11, 58, away).toVar(); col.assign(mix(col, plain.xyz, far.mul(0.86))); rough.assign(mix(rough, plain.w.max(0.5), far)); n.assign(mix(n.normalize(), N, far.mul(0.8))); shade.assign(mix(shade, 0.92, far))
     const drift = slow.x.sub(0.5).mul(1.5).add(slow.y.sub(0.5).mul(1.1)).add(mid.x.sub(0.5).mul(0.55)).toVar(); col.mulAssign(drift.mul(0.62).add(1).clamp(0.62, 1.45)); col.assign(mix(col.mul(vec3(0.93, 0.98, 1.08)), col.mul(vec3(1.08, 1.0, 0.9)), smoothstep(0.3, 0.7, mid.x.mul(0.5).add(slow.y.mul(0.5)))))
