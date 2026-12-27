@@ -2,7 +2,7 @@
 // A picture of every planet: one group of plants from one of its biomes, on its own ground, under its own sky. No browser.
 //   node tools/planets.mjs --out out/planets.png            the new planets, one tile each
 //   --only "Tar moon,Living planet" | --all 1 (the first eleven too)   --biome 0 (which of its places)   --seed 1   --tile 480x400   --columns 6
-//   --ss 2 (smoothness)   --detail 0.5   --each out/dir (one file per planet)
+//   --ss 2 (smoothness)   --detail 0.5   --each out/dir (one file per planet)   --most 5 (plants)
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { biomesOf, grow, PLANETS, sceneOf, speciesIn, worldOf } from '../src/index.js'
@@ -71,10 +71,10 @@ function airOf(w, scene, biome, yaw, sunDir) {
 }
 
 const SPOTS = { tall: [[-0.95, -1.5, 3.5], [1.5, -2.5, 3]], landmark: [[-0.95, -1.5, 3.5]], middle: [[1.12, -0.3, 1.95], [-1.95, 0.1, 1.6], [0.2, -1.6, 1.9]], low: [[0.12, 0.75, 1.05], [-1.0, 1.0, 0.8], [1.75, 0.9, 0.8], [-0.35, -0.3, 1]], ground: [[0.75, 1.5, 0.3], [-0.5, 1.6, 0.27], [-1.7, 1.5, 0.3], [1.5, 1.75, 0.28], [0.1, 1.9, 0.22]], stone: [[2.15, -0.7, 1.1]] }
-export function portrait(name, { biome = 0, seed = 1, size = [480, 400], ss = 1, detail = 0.4 } = {}) {
+export function portrait(name, { biome = 0, seed = 1, size = [480, 400], ss = 1, detail = 0.4, most = 99 } = {}) {
   const w = worldOf(PLANETS[name]), scene = sceneOf(name), b = biomesOf(name)[biome], r = new Rng(`portrait:${name}:${biome}:${seed}`), yaw = 0, land = landOf(w, scene, r), items = [{ d: land.d, x: 0, z: 0 }], seen = {}
   for (const [layer, spots] of Object.entries(SPOTS)) { if (layer === 'landmark') continue; const l = b.layers.find(q => q.name === layer), ids = Object.keys(l?.families ?? b.stones)
-    spots.forEach(([x, z, tall], i) => { if (!ids.length) return; const family = ids[i % ids.length], g = speciesIn(name, b, seed * 100 + i, { layer, family }), d = seen[family + i] ??= grow(g, { detail: layer === 'ground' ? detail * 0.6 : detail }), wide = max(d.max[0] - d.min[0], d.max[2] - d.min[2]), k = min(tall / max(0.05, d.max[1]), tall * 1.15 / wide), X = x + r.range(-0.1, 0.1), Z = z + r.range(-0.1, 0.1); items.push({ d, x: X, y: land.shape(X, Z) - 0.02 - (w.surface === 'gas' ? 0 : 0), z: Z, yaw: r.range(0, 6.28), scale: k }) }) }
+    spots.forEach(([x, z, tall], i) => { if (!ids.length || items.length > most) return; const family = ids[i % ids.length], g = speciesIn(name, b, seed * 100 + i, { layer, family }), d = seen[family + i] ??= grow(g, { detail: layer === 'ground' ? detail * 0.6 : detail }), wide = max(d.max[0] - d.min[0], d.max[2] - d.min[2]), k = min(tall / max(0.05, d.max[1]), tall * 1.15 / wide), X = x + r.range(-0.1, 0.1), Z = z + r.range(-0.1, 0.1); items.push({ d, x: X, y: land.shape(X, Z) - 0.02 - (w.surface === 'gas' ? 0 : 0), z: Z, yaw: r.range(0, 6.28), scale: k }) }) }
   const m = gather(items); m.min = [-2.35, 0, -1.9]; m.max = [2.35, 3.3, 1.9]
   const look = planetLook(w), dusk = 1 - b.sky.dark * 0.45; look.dir = [-0.62, 0.8, 0.5]; look.sun = look.sun.map(x => x * dusk); look.sky = mixv(hex(scene.sky.zenith), hex(b.sky.tint), 0.5).map((x, i) => (x * 0.62 + 0.05) * (0.3 + 0.7 * min(1, (w.light?.power ?? 1) + 0.05)) * dusk + 0.015); look.air = airOf(w, scene, b, yaw)
   return render(m, { size, look, yaw, pitch: 0.075, ss, zoom: 1.12, target: [0.5, 0.47, 0.5] })
@@ -83,6 +83,6 @@ export function portrait(name, { biome = 0, seed = 1, size = [480, 400], ss = 1,
 if (process.argv[1]?.endsWith('planets.mjs')) {
   const a = {}; for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].slice(2)] = process.argv[i + 1]
   const names = a.only ? a.only.split(',') : Object.keys(PLANETS).slice(a.all ? 0 : 11), size = (a.tile ?? '480x400').split('x').map(Number)
-  const pics = names.map(n => { const t = performance.now(), p = portrait(n, { biome: +(a.biome ?? 0), seed: +(a.seed ?? 1), size, ss: +(a.ss ?? 1), detail: +(a.detail ?? 0.4) }); if (a.each) { mkdirSync(a.each, { recursive: true }); png(join(a.each, n.replace(/ /g, '-').toLowerCase() + '.png'), p) } console.log(n, Math.round(performance.now() - t) + ' ms'); return p })
+  const pics = names.map(n => { const t = performance.now(), p = portrait(n, { biome: +(a.biome ?? 0), seed: +(a.seed ?? 1), size, ss: +(a.ss ?? 1), detail: +(a.detail ?? 0.4), most: +(a.most ?? 99) }); if (a.each) { mkdirSync(a.each, { recursive: true }); png(join(a.each, n.replace(/ /g, '-').toLowerCase() + '.png'), p) } console.log(n, Math.round(performance.now() - t) + ' ms'); return p })
   const out = a.out ?? 'out/planets.png', s = sheet(pics, min(+(a.columns ?? 6), pics.length)); mkdirSync(dirname(out), { recursive: true }); png(out, s); console.log(`wrote ${out} ${s.width}x${s.height}`)
 }
