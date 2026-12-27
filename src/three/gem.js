@@ -50,7 +50,7 @@ export function gemMaterial(growing = false) {
     const rows = texture(map, vec2(id.mul(0.37), P.y.mul(0.11).add(own))).x, wave = f => P.y.mul(f).add(rows.mul(f).mul(0.9)).add(id), ruled = f => { const fine = smoothstep(0.55, 0.16, px.mul(f)), c = wave(f).mul(6.283); return c.cos().mul(fine) }
     const calm = smoothstep(0.32, 0.62, rows), side = ruled(3.1).mul(0.4).add(ruled(7.7).mul(0.45)).add(ruled(17).mul(0.3)).mul(calm.mul(0.75).add(0.25)).mul(wall)
     const ring = P.xz.length().mul(5).add(P.y.mul(1.7)).add(rows.mul(2)), steps = smoothstep(0.42, 0.5, ring.fract()).sub(0.5).mul(smoothstep(0.35, 0.1, px.mul(6))).mul(wall.oneMinus())
-    const spot = texture(map, face.mul(0.42).add(id)), pit = smoothstep(0.62, 0.8, spot.w).mul(0.5), tilt = side.mul(0.085).toVar(), wob = spot.x.sub(0.5).mul(0.1)
+    const spot = texture(map, face.mul(0.42).add(id)), pit = smoothstep(0.8, 0.95, spot.w).mul(0.35), matt = smoothstep(0.65, 0.2, IB.w), tilt = side.mul(0.085).mul(matt.mul(0.8).add(0.2)).toVar(), wob = spot.x.sub(0.5).mul(0.1)
     const nl = n.add(vec3(0, 1, 0).mul(tilt)).add(t.mul(wob.add(steps.mul(0.1)))).add(b.mul(spot.y.sub(0.5).mul(0.06).add(pit.mul(0.25)))).normalize().toVar()
     // The rim of a facet is ground round: it leans towards the next facet, and catches the light as a line.
     const e1 = dFdx(rim), e2 = dFdy(rim), lean = T.mul(e1.div(X1.length().max(1e-20))).add(S.mul(e2.sub(e1.mul(X2.dot(T).div(X1.length().max(1e-20)))).div(X2.dot(S).abs().max(1e-20)).mul(sign(X2.dot(S))))).toVar(), edge = smoothstep(0.25, 1, rim).toVar()
@@ -82,7 +82,7 @@ export function gemMaterial(growing = false) {
     c.addAssign(mix(flat, vec3(1), 0.45).mul(veil).mul(0.42))
     const s1 = sheet(at(0.3), 0.21).toVar(), s2 = sheet(at(0.68), 0.27).toVar(), cloud = smoothstep(0.42, 0.72, s1.x).mul(0.6).add(smoothstep(0.45, 0.75, s2.x).mul(0.6)).toVar()
     // Bubbles and grains that flash.
-    const seeds = smoothstep(0.7, 0.95, s1.w).mul(0.5).add(smoothstep(0.74, 0.97, s2.w)).mul(IB.y); c.addAssign(vec3(0.9).mul(seeds))
+    const seeds = smoothstep(0.84, 0.98, s1.w).mul(0.4).add(smoothstep(0.86, 0.99, s2.w).mul(0.7)).mul(IB.y); c.addAssign(vec3(0.9).mul(seeds))
     if (!lite) { // needles: long, straight, crossing at one angle
       const n1 = at(0.22), n2 = at(0.55), hair = (p, k) => { const u = vec2(p.x.add(p.z.mul(0.6)).add(p.y.mul(k)).mul(1.7), p.y.mul(0.09).add(own.mul(5))), v = texture(map, u).z; return smoothstep(0.86, 0.98, v) }
       const needles = hair(n1, 0.32).add(hair(n2, -0.4).mul(0.8)).min(1).mul(IN.w).toVar(); c.assign(mix(c, mix(vec3(0.95, 0.68, 0.25), vec3(0.09, 0.05, 0.04), f1.greaterThan(0.6).select(1, 0)).mul(0.8), needles.mul(0.85)))
@@ -91,7 +91,7 @@ export function gemMaterial(growing = false) {
     const milk = float(1).sub(skin.x.mul(1.05).min(1)).mul(0.45).add(IN.y.mul(deep.mul(-0.9).exp().oneMinus().mul(0.75).add(0.25))).add(cloud.mul(IN.y.mul(0.5).add(0.1))).saturate().toVar(); c.assign(mix(c, base.mul(cloud.mul(0.35).add(0.82)).add(flat.mul(0.05)), milk))
     // Shimmer: sheets a wave apart, their colour from the angle.
     const play = out(D).dot(V).add(s1.x.mul(0.6)).add(own).add(s2.x.mul(0.5)), rainbow = vec3(play.mul(9).cos(), play.mul(9).add(2.1).cos(), play.mul(9).add(4.2).cos()).mul(0.5).add(0.5); c.assign(mix(c, rainbow.mul(rainbow).mul(0.95).add(base.mul(0.3)), IB.z.mul(smoothstep(0.36, 0.66, s1.y.mul(0.5).add(s2.x.mul(0.6)))).mul(0.6)))
-    c.addAssign(flat.mul(0.55).add(0.4).mul(smoothstep(0.55, 1, rim).pow(2)).mul(spot.x.mul(0.5).add(0.2))); c.mulAssign(steps.mul(0.12).add(1)).mulAssign(side.mul(0.07).add(1)).mulAssign(pit.mul(-0.35).add(1))
+    c.addAssign(flat.mul(0.55).add(0.4).mul(smoothstep(0.55, 1, rim).pow(2)).mul(spot.x.mul(0.5).add(0.2))); c.mulAssign(steps.mul(0.12).add(1)).mulAssign(side.mul(0.07).mul(matt).add(1)).mulAssign(pit.mul(-0.35).add(1))
     // Its own light sits in the middle of it, seen past the facets.
     const core = D.xz.length().max(1e-3), miss = O.x.mul(D.z).sub(O.z.mul(D.x)).abs().div(core).div(wide), heart = miss.mul(miss).mul(-3.2).exp().mul(1.5).add(0.25), lamp = glow.xyz.mul(glow.xyz).mul(glow.w).mul(heart).mul(cloud.mul(0.6).add(0.7)).add(glow.xyz.mul(glow.xyz).mul(ghosts).mul(glow.w).mul(0.9))
     kN.assign(nv); kL.assign(lamp); kR.assign(IB.w.add(spot.x.sub(0.5).mul(0.05)).add(pit.mul(0.15)).add(milk.mul(0.06)).clamp(0.03, 1))
@@ -107,10 +107,10 @@ const smooth = (a, b, x) => smoothstep(a, b, x)
 export function rockMaterial(growing = false) {
   const m = plantMaterial('solid', growing), lite = FINE.quality === 'lite', map = detailTexture()
   const ink = attribute('ink', 'vec4'), skin = attribute('skin', 'vec4'), height = fact('height', 1), kind = four('rock') // [row of the look, tiles in its height, how grown over, own number]
-const kN = property('vec3', 'rockNormal'), kR = property('float', 'rockRough'), kM = property('float', 'rockMetal'), kA = property('float', 'rockShade')
+const kN = property('vec3', 'rockNormal'), kR = property('float', 'rockRough'), kM = property('float', 'rockMetal'), kA = property('float', 'rockShade'), kL = property('vec3', 'rockLight')
   m.colorNode = Fn(() => {
-  const metal = smooth(0.22, 0.5, skin.z), polish = smooth(0.1, 0.3, skin.x).max(smooth(0.72, 0.95, skin.y).mul(0.75)), rough = float(1).sub(metal).mul(polish.oneMinus()).toVar(), at = positionGeometry.div(height).mul(kind.y).toVar(), nG = normalGeometry.normalize()
-  const S = surfaceNodes({ at, normal: nG, tile: height.div(kind.y).mul(modelScale.x.abs().max(1e-6)), look: kind.x, strength: rough.mul(0.96).add(0.04).mul(world.fine), face: normalViewGeometry, lite })
+  const metal = smooth(0.12, 0.3, skin.z), polish = smooth(0.1, 0.3, skin.x).max(smooth(0.72, 0.95, skin.y).mul(0.75)), rough = float(1).sub(metal).mul(polish.oneMinus()).toVar(), at = positionGeometry.div(height).mul(kind.y).toVar(), nG = normalGeometry.normalize()
+  const S = surfaceNodes({ at, normal: nG, tile: height.div(kind.y).mul(modelScale.x.abs().max(1e-6)), look: kind.x, strength: rough.mul(0.98).add(0.02).mul(world.fine), face: normalViewGeometry, lite })
   const q = positionGeometry.div(height), W0 = nG.abs().pow(5), W = W0.div(W0.x.add(W0.y).add(W0.z)), tri = k => texture(map, q.zy.mul(k)).mul(W.x).add(texture(map, q.xz.mul(k)).mul(W.y)).add(texture(map, q.xy.mul(k)).mul(W.z)), d = tri(2.3).toVar(), base = ink.xyz.mul(ink.xyz).toVar(), up = nG.y, V = positionViewDirection
   // Rock: every grain its own shade, pale where it broke last, dark in the cracks, now and then a vein; dust and lichen settle on what faces up.
   const g = S.l, vein = smooth(0.86, 0.97, g), grain = g.min(0.82).div(0.82), lum = base.dot(vec3(0.3, 0.55, 0.15)), crest = smooth(0.55, 0.95, S.h), deep = smooth(0.42, 0.08, S.h)
@@ -118,15 +118,17 @@ const kN = property('vec3', 'rockNormal'), kR = property('float', 'rockRough'), 
   const settle = smooth(0.35, 0.85, up.add(d.x.sub(0.5).mul(0.9))), dust = settle.mul(smooth(0.6, 0.25, S.h).mul(0.6).add(0.12)), lichen = smooth(0.62, 0.7, d.x.add(d.y.sub(0.5).mul(0.35))).mul(smooth(0.0, 0.6, up)).mul(kind.z)
   rock = mix(rock, vec3(0.42, 0.37, 0.3).mul(lum.mul(0.8).add(0.35)), dust.mul(0.5)); rock = mix(rock, mix(vec3(0.34, 0.36, 0.2), vec3(0.62, 0.42, 0.12), smooth(0.4, 0.6, d.z)).mul(d.y.mul(0.5).add(0.5)), lichen.mul(0.75))
   // Metal: films of tarnish that run and pool, thickest in the hollows, and the bare metal where hands and wind have been.
-  const facing = normalViewGeometry.dot(V).saturate(), film = d.x.mul(2.2).add(d.y.mul(0.7)).add(facing.mul(0.9)).add(q.y.mul(1.3)).add(kind.w.mul(3)), hue = vec3(film.mul(6.283).cos(), film.mul(6.283).add(2.2).cos(), film.mul(6.283).add(4.3).cos()).mul(0.5).add(0.5), tarnish = smooth(0.38, 0.72, d.x.add(ink.w.oneMinus().mul(0.35))).mul(0.55)
-  const ore = mix(base.mul(1.15), base.mul(hue.mul(1.25).add(0.25)), tarnish), shell = base.mul(d.x.sub(0.5).mul(0.16).add(1))
+  const facing = normalViewGeometry.dot(V).saturate(), film = d.x.mul(1.1).add(facing.mul(0.8)).add(q.y.mul(0.9)).add(kind.w.mul(3)), hue = vec3(film.mul(6.283).cos(), film.mul(6.283).add(2.2).cos(), film.mul(6.283).add(4.3).cos()).mul(0.5).add(0.5), tarnish = smooth(0.42, 0.8, d.x.add(ink.w.oneMinus().mul(0.4))).mul(0.5)
+  const lum2 = base.dot(vec3(0.3, 0.55, 0.15)), pure = base.mul(float(0.42).div(lum2.max(0.05)).clamp(1, 2.2)), ore = mix(pure, pure.mul(0.35).add(hue.mul(lum2.mul(0.5).add(0.12))), tarnish), shell = base.mul(d.x.sub(0.5).mul(0.16).add(1))
   const color = mix(mix(shell, rock, rough), ore, metal).max(0).toVar(), clay = float(1).sub(world.view.sub(VIEWS.Clay).abs().min(1)), dark = world.view.greaterThan(VIEWS.Clay + 0.5)
-  kN.assign(S.normal); kA.assign(ink.w.mul(mix(float(1), deep.mul(-0.55).add(1), rough)))
+  kN.assign(mix(normalViewGeometry, S.normal, rough).normalize()); kA.assign(ink.w.mul(mix(float(1), deep.mul(-0.55).add(1), rough)))
   kR.assign(mix(mix(mix(float(0.75), float(0.1), skin.y), S.rough(float(0.85)).sub(vein.mul(0.25)).sub(smooth(0.7, 0.8, grain).mul(0.12)), rough), mix(float(0.16), float(0.42), tarnish.mul(1.3).add(d.z.sub(0.5).mul(0.3)).saturate()), metal).clamp(0.05, 1))
+  // Metal is nothing but what it mirrors, and most scenes give it little: it gets the same bright room as the crystals.
+  kL.assign(color.mul(roomNode(reflect(V.negate(), normalViewGeometry), UPV(), SUNV())).mul(metal).mul(tarnish.mul(-0.6).add(1)).mul(ink.w).mul(0.3).mul(dark.select(float(0), clay.oneMinus())))
   kM.assign(metal.mul(tarnish.mul(-0.35).add(1)).mul(0.95))
   return vec4(mix(select(dark, vec3(0), color), vec3(0.42), clay), 1)
   })()
-  m.normalNode = kN; m.roughnessNode = kR; m.metalnessNode = kM; m.aoNode = kA
+  m.normalNode = kN; m.roughnessNode = kR; m.metalnessNode = kM; m.aoNode = kA; { const own = m.emissiveNode; m.emissiveNode = own ? own.add(kL.mul(world.light)) : kL.mul(world.light) }
   for (const k of ['thicknessColorNode', 'thicknessDistortionNode', 'thicknessAmbientNode', 'thicknessAttenuationNode', 'thicknessPowerNode', 'thicknessScaleNode']) m[k] = null
   m.name = 'rock'; return m
 }

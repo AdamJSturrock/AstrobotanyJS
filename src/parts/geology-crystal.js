@@ -96,12 +96,12 @@ export function pyritestack(ctx, m) {
   const { g, pal, height: H, rng } = ctx, R = H * 0.55, host = hostOf(ctx, ctx.once('host', r => r.pick(['lime', 'marl', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.26, host, blocks: 5, seams: 0.2 }), k = fat(ctx)
   const metal = 0.25 + 0.75 * g.metal, gold = metalOf(ctx), list = []
   const cube = (c, S, ax, dent) => {
-    const from = m.n, rows = Math.max(3, Math.round((ctx.detail < 0.4 ? 6 : 30) * Math.sqrt(S / (H * 0.25))))
+    const from = m.n, rows = Math.max(3, Math.round((ctx.detail < 0.4 ? 6 : 38) * Math.sqrt(S / (H * 0.25)))), cut = [-1]; for (let i = 0; i < rows; i++) cut.push(cut[i] + 0.35 + (i * 0.618 % 1) ** 2 * 2); for (let i = 0; i <= rows; i++) cut[i] = (cut[i] + 1) / (cut[rows] + 1) * 2 - 1 // no two lands as wide
     for (let f = 0; f < 6; f++) {
       const a = f >> 1, n = mul(ax[a], f & 1 ? -1 : 1), u = ax[(a + 1) % 3], v = ax[(a + 2) % 3]; m.at().root(c, UP, false).flex(0); if (n[1] < -0.9 && c[1] < S * 1.2) continue
       for (let i = 0; i < rows; i++) {
         // A groove and a land: two strips a hair apart, leaning opposite ways.
-        const y0 = -1 + 2 * i / rows, y1 = -1 + 2 * (i + 1) / rows, lean = (i % 2 ? 1 : -1) * 0.13, nn = norm(add(n, mul(v, lean))), b = m.n, tone = 0.42 + 0.1 * ((i * 0.618) % 1) + 0.16 * ((f * 0.618) % 1) + 0.2 * n[1]
+        const y0 = cut[i], y1 = cut[i + 1], lean = (i % 2 ? 1 : -1) * (0.02 + 0.1 * (i * 0.755 % 1) ** 2), nn = norm(add(n, mul(v, lean))), b = m.n, tone = 0.5 + 0.05 * ((i * 0.618) % 1) + 0.16 * ((f * 0.618) % 1) + 0.2 * n[1]
         for (const [x, y] of [[-1, y0], [1, y0], [1, y1], [-1, y1]]) { const p = add(c, mul(add(n, add(mul(u, x), mul(v, y))), S)), low = 1 - smooth(0, S * 0.5, s.field(...p)), e = Math.max(Math.abs(y) > 0.99 ? 1 : 0, 0); let near = 0; for (const q of list) if (q.c !== c) { const w = sub(p, q.c), d = Math.max(...q.ax.map(t => Math.abs(dot(w, t)))) - q.s; near = Math.max(near, 1 - smooth(-S * 0.04, S * 0.16, d)) } m.ink(gold(clamp(tone + e * 0.2)).map(w => w * (1 - 0.45 * Math.max(near, low))), 1 - 0.5 * Math.max(near, low)).skin(0.03, 0.9, metal).glow(pal.glow2, near * (0.2 + 0.8 * g.seams) * ctx.lit); m.v(...p, ...nn) }
         const w = [0, 1, 2, 3].map(j => b + j), A = add(c, 0), P = m.posA, t = i2 => [P[i2 * 3], P[i2 * 3 + 1], P[i2 * 3 + 2]]; dot(cross(sub(t(b + 1), t(b)), sub(t(b + 2), t(b))), n) > 0 ? m.quad(...w) : m.quad(w[0], w[3], w[2], w[1])
       }
