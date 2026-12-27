@@ -85,3 +85,8 @@ export function chord(ctx, m, a, b, r, { ink, lit = null, glow = ctx.pal.glow, o
   const N = ctx.k(n, 4), pts = Array.from({ length: N + 1 }, (_, i) => { const u = i / N, p = lerp(a, b, u); p[1] -= sag * sin(PI * u); return p }), F = frames(pts); m.at().bind(on.flex, on.phase).skin(...skin)
   tube(m, F, { keepRoot: true, sides: ctx.sides(sides), cap: 'none', square: 0, facets: 0, radius: t => r * (1 + (bead ? bead(t) : 0)), paint: t => { const g = lit ? lit(t) : 0; m.root(a, F[0].y, true).flex(amount, sin(PI * t), phase).ink(ink(t), 1).glow(glow, clamp(g) * ctx.lit) } }); m.flex(0).glow()
 }
+/** The same line with its points evenly spaced, n + 1 of them, so a share of its count is a share of its length. */
+export function even(pts, n) {
+  const line = curve(pts, max(n * 3, pts.length * 6)), L = [0]; for (let i = 1; i < line.length; i++) L.push(L[i - 1] + dist(line[i], line[i - 1]))
+  let k = 0; return Array.from({ length: n + 1 }, (_, i) => { const at = L.at(-1) * i / n; while (k < line.length - 2 && L[k + 1] < at) k++; return lerp(line[k], line[k + 1], clamp((at - L[k]) / (L[k + 1] - L[k] || 1))) })
+}
