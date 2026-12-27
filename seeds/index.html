@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A tray of alien seeds</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/seeds.html
+     Pick a seed, turn it in your hand, plant it, tap to water it, and watch it crack, sprout and become the plant it came from.
+     Every seed has a short code: keep it, send it, and the same plant grows anywhere. ?webgl draws with WebGL2, ?seed= opens a code. -->
+<style>
+  :root { --ink: #f1ede4; --dim: #b3aea3; --line: #ffffff24; --card: #14161bdd; --lit: #ffd48a }
+  * { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c; color: var(--ink); font: 16px/1.45 system-ui, sans-serif } canvas { position: fixed; inset: 0; display: block; touch-action: none; outline: none }
+  header { position: fixed; left: 16px; right: 72px; top: max(12px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 6px #000a } h1 { margin: 0; font: 600 20px/1.25 Georgia, 'Times New Roman', serif } header p { margin: 2px 0 0; color: var(--dim); font-size: 14px }
+  #panel { position: fixed; left: 50%; translate: -50% 0; bottom: max(12px, env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 24px)); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px) } #panel:empty { display: none }
+  h2 { margin: 0; font: 600 22px/1.2 Georgia, 'Times New Roman', serif } .say { margin: 4px 0 10px; color: var(--dim); font-size: 15px } .rank { display: inline-flex; gap: 6px; align-items: center; font-size: 14px } .rank i { width: 9px; height: 9px; border-radius: 2px; rotate: 45deg; background: var(--c); box-shadow: 0 0 8px var(--c) }
+  .row { display: flex; gap: 8px; flex-wrap: wrap } button, input { min-height: 44px; min-width: 44px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff10; color: inherit; font: inherit; padding: 0 16px } button { cursor: pointer; flex: 1 } button:hover { background: #ffffff1f } button:focus-visible, input:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px } button.main { background: var(--lit); color: #1d1608; border-color: transparent; font-weight: 600 } button:disabled { opacity: 0.45; cursor: default }
+  .code { display: flex; gap: 8px; margin: 0 0 10px } .code code { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; background: #0007; font: 15px ui-monospace, Menlo, monospace; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: all; -webkit-user-select: all } .code button { flex: none } input { flex: 1; min-width: 0; width: 0; font: 16px ui-monospace, Menlo, monospace }
+  #light { position: fixed; right: 12px; top: max(10px, env(safe-area-inset-top)); flex: none } #note { min-height: 0; margin: 8px 0 0; color: #ffb4a0; font-size: 14px } #note:empty { display: none } .drops { display: flex; gap: 6px; margin: 0 0 12px } .drops i { flex: 1; height: 6px; border-radius: 3px; background: #ffffff1c } .drops i.on { background: #7cd4ff; box-shadow: 0 0 10px #7cd4ff }
+</style>
+</head>
+<body>
+<header><h1 id="title">A tray of seeds</h1><p id="hint">Laying them out...</p></header><button id="light" aria-label="Turn day to night">Night</button><section id="panel" aria-live="polite"></section>
+<script type="module" src="seeds.js"></script>
+</body>
+</html>

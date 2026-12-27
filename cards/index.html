@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A thicket of card plants</title>
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/cards.html
+     Drag to look round, pinch or scroll to move in and out. The same plants three ways: grown in full, as light stems with textured cards
+     (a few hundred triangles each, and they sway), and as flat pictures (two triangles). 1, 2 and 3 switch, N turns day to night. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font: 15px/1.45 system-ui, sans-serif } canvas { display: block; touch-action: none }
+#hud { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); right: 16px; margin: 0; max-width: 34em; text-shadow: 0 1px 3px #000; pointer-events: none; font-variant-numeric: tabular-nums }
+#hud b { font-size: 22px; font-weight: 600; display: block }
+nav { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 12px }
+nav div { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff40 }
+button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; background: #10151ccc; color: #fff; font: inherit; cursor: pointer } button + button { border-left: 1px solid #ffffff30 }
+button[aria-pressed=true] { background: #e8f2df; color: #14200f } button:disabled { opacity: .5 } button:focus-visible { outline: 3px solid #9fd0ff; outline-offset: -3px } #night { border-radius: 10px; border: 1px solid #ffffff40 }
+</style>
+</head>
+<body><p id="hud" role="status">Growing the plants and cutting their cards...</p>
+<nav><div role="group" aria-label="How the plants are drawn"><button data-as="full" disabled>Full</button><button data-as="cards" aria-pressed="true" disabled>Cards</button><button data-as="flat" disabled>Flat</button></div><button id="night">Night</button></nav>
+<script type="module" src="cards.js"></script>
+</body>
+</html>
