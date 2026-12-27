@@ -73,7 +73,7 @@ export function createAffliction(d, options = {}) {
       }
       // ---- Ice. Runs quickest where it is thin and wet, thickens behind, and holds until it is thawed.
       if (i0 > 0) {
-        const melt = hot * (0.05 + thin[k] * 0.06) + S[j + FIRE] * 0.8 + (H2.how === 'quenches' ? 0.045 : 0), grow = kind === 'freeze' || env.temperature < 0 ? (0.1 + 0.16 * thin[k]) * H2.factor * cold * (1 + wet * 0.7) : 0
+        const melt = hot * (0.05 + thin[k] * 0.06) + S[j + FIRE] * 0.8 + (H2.how === 'quenches' ? 0.045 : 0), grow = env.temperature > 4 ? 0 : kind === 'freeze' || env.temperature < 0 ? (0.1 + 0.16 * thin[k]) * H2.factor * cold * (1 + wet * 0.7) : 0
         S[j + ICE] = clamp(i0 + (i0 < H2.cap ? grow * dt : 0) - melt * dt, 0, 1); if (i0 >= 0.5 && S[j + ICE] < 0.12 && melt > grow) { S[j + SCAR] = max(S[j + SCAR], 0.35 * leaf[k] + 0.1); S[j + CHAR] = max(S[j + CHAR], 0.26 * leaf[k]); emit('thaw', k); wake(k) }
         if (i0 > 0.3 && grow > melt * 0.6) for (let e = first[k]; e < first[k + 1]; e++) { const m = to[e], b = m * STATE; if (S[b + BROKEN] || S[b + ICE] > i0) continue; if (S[b + ICE] === 0) wake(m); S[b + ICE] = min(i0, S[b + ICE] + dt * 0.55 * H2.factor * cold * (0.6 + 0.4 * thin[m]) * (0.5 + luck[m]) * (i0 - 0.3) / clamp(long[e], 0.6, 1.7)) }
         if (i0 < 0.55 && S[j + ICE] >= 0.55) emit('spread', k, { ice: true })
@@ -107,7 +107,8 @@ export function createAffliction(d, options = {}) {
     /** Goes up whenever state changed. */ get version() { return version }, get time() { return t }, get settled() { return !live.length }, get share() { return share() },
     /** Events of the last step. */ get events() { return last },
     step(dt, env = {}) {
-      last = []; if (!live.length) { t += dt; return last } const e = { ...CALM_AIR, ...env }; spare += min(dt, 1); let guard = 24
+      last = []; const e = { ...CALM_AIR, ...env }; if (e.temperature > 4 && !live.length && share().frozen > 0.001) for (let k = 0; k < N; k++) if (S[k * STATE + ICE] > 0) wake(k) // it has turned warm
+      if (!live.length) { t += dt; return last } spare += min(dt, 1); let guard = 24
       while (spare >= TICK - 1e-9 && guard--) { spare -= TICK; tick(e) }
       const now = share().taken; for (const mark of [0.25, 0.5, 0.75, 0.9]) if (wasShare < mark && now >= mark) emit('taken', -1, { share: mark }); wasShare = max(wasShare, now)
       if (!live.length && !said.done) { said.done = 1; emit('settled', -1, { share: now }) } return last

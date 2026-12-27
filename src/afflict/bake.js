@@ -1,8 +1,6 @@
 // An affliction frozen in one moment, as ordinary mesh data: colours, curled leaves, what is gone, and what has grown. So it goes through
 // every export (GLB, FBX, OBJ, USDZ, PLY, STL, LODs, kits) and any other tool that takes a plant.
-import { grow } from '../grow.js'
-import { ROLE } from '../motion.js'
-import { pivot } from '../motion.js'
+import { pivot, ROLE } from '../motion.js'
 import { growthsOf, grownAt } from './growth.js'
 import { STRAINS } from './kinds.js'
 import { networkOf } from './network.js'
@@ -13,13 +11,13 @@ const { hypot, max, min, round, sqrt } = Math
 const LISTS = [['position', 3], ['normal', 3], ['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4], ['hyper', 4]]
 
 /**
- * afflict(genome | meshData, { kind, strain, amount = 0.5, from, seed, detail, env, growths = 1 }) -> new mesh data; the input is not changed.
+ * afflictMesh(meshData, { kind, strain, amount = 0.5, from, seed, env, growths = 1, fine = 1 }) -> new mesh data; the input is not changed.
  *   amount 0..1: how far it has got, 0 just begun, 1 as far as this plant lets it. from: a point in the plant's own space (metres), 'ground', or fractions
  *   { share: [x, y, z] } of its box; left out, fire and sickness begin low on the stem and ice comes from the ground. state: a createAffliction() of the same
  *   mesh to bake as it stands, instead of amount. growths: how many growths, 0 for none. fine: how finely burnt and sick skin is cut so its cracks are sharp, 0 leaves the triangles as they are. Carries afflicted: { kind, strain, amount, share, how, why }.
  */
-export function afflict(what, options = {}) {
-  const d = what.position ? what : grow(what, { detail: options.detail ?? 1, triangles: options.triangles ?? 0 }), { amount = 0.5, from = null, env = {}, growths = 1, fine = 1 } = options
+export function afflictMesh(d, options = {}) {
+  const { amount = 0.5, from = null, env = {}, growths = 1, fine = 1 } = options
   if (!options.state && !(amount > 0) || !d.count) return d
   const net = networkOf(d), a = options.state ?? played(d, options, amount, from, env); return bakeState(d, a, net, { growths, fine })
 }

@@ -22,7 +22,7 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 
@@ -69,7 +69,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(build), loader: 'js' }))
   } }), core = { at: './core.js' }; table.at = './table.js'
   const lean = number => ({ name: 'lean', setup(b) { // the core without what is fetched later
-    b.onLoad({ filter: /[\\/]src[\\/](families|parts)[\\/].*\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](families|parts|afflict)[\\/].*\.js$/ }, a => {
       const f = at(a.path); if (LEFT_OUT(f)) return { contents: '', loader: 'js' }; if (!ON_CALL.includes(f)) return
       const names = Object.keys(modules[f]); for (const n of names) if (typeof modules[f][n] !== 'function') throw new Error(`tools/split.mjs: ${n} of ${f} is not a function`)
       return { loader: 'js', contents: `import { called, lack } from ${js(missFile)}\n${names.map(n => `export const ${n} = (...a) => (called.get(${number?.get(f) ?? 0}) ?? lack(${number?.get(f) ?? 0})).${n}(...a)`).join('\n')}` }

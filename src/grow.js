@@ -24,6 +24,7 @@ import { turing } from './parts/turing.js'
 import { hookPhyllo } from './parts/phyllo.js'
 import { growStructures } from './parts/nest.js'
 import { sawPlant, splinter, trimLeaves } from './saw.js'
+import { afflictMesh } from './afflict/bake.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -103,8 +104,9 @@ function lamp(d) {
 /** grow(genome, { detail, triangles }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field,
  *  0.05 far. triangles: about the most it may have, 0 for no limit; a heavier plant is made lighter with its look kept (src/core/budget.js).
  *  build(ctx, mesh) replaces the family's body. saw: { height, angle, keep, ... } saws it through (src/saw.js). leaves: { from, to } keeps
- *  leaves, flowers and fruit between two heights. splinters: true shows alien wood where dead branches snapped. */
-export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false } = {}) {
+ *  leaves, flowers and fruit between two heights. splinters: true shows alien wood where dead branches snapped.
+ *  afflict: { kind, amount, ... } burns, freezes or infects it (src/afflict). */
+export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false, afflict = null } = {}) {
   hookPhyllo()
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m); if (splinters) m.breaks = new Set()
   if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
@@ -125,5 +127,6 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
   if (leaves) e = trimLeaves(e, leaves)
   if (saw) e = sawPlant(e, { detail, ...saw })
+  if (afflict) e = afflictMesh(e, afflict)
   return lighten(e, triangles)
 }

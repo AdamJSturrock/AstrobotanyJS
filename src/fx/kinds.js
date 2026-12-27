@@ -65,7 +65,7 @@ export const KINDS = {
     layer('haze', { share: 0.16, size: 0.18, grow: 2.2, life: 3.2, fall: -0.5, drag: 3, speed: 0.1, swirl: 0.12, wind: 0.5, alpha: 0.045, glow: 0.4, burst: 0 })] },
   // What a plant on fire gives off (src/afflict): no plant does so by itself.
   flame: { name: 'Flames', site: 'tips', season: [1, 1, 1, 1], when: 'steady', stock: 0, refill: 0, thick: 1, does: 'burn', layers: [
-    layer('flame', { size: 0.17, grow: 0.42, life: 1.05, fall: -0.95, drag: 2.6, speed: 0.16, spread: 0.5, swirl: 0.09, wind: 0.5, alpha: 0.95, glow: 1, burst: 0 })] },
+    layer('flame', { size: 0.25, grow: 0.5, life: 0.95, fall: -0.95, drag: 2.6, speed: 0.16, spread: 0.5, swirl: 0.09, wind: 0.5, alpha: 0.95, glow: 1, burst: 0 })] },
   soot: { name: 'Black smoke', site: 'tips', season: [1, 1, 1, 1], when: 'steady', stock: 0, refill: 0, thick: 1, does: 'poison', layers: [
     layer('smoke', { size: 0.15, grow: 4.2, life: 5.5, fall: -0.62, drag: 2, speed: 0.2, spread: 0.4, swirl: 0.4, wind: 1.1, alpha: 0.42, burst: 0, tint: [0.055, 0.05, 0.055, 0.9] })] },
   steam: { name: 'Steam', site: 'mouth', season: [1, 1, 1, 1], when: 'steady', stock: 0.7, refill: 9, thick: 0.4, does: 'burn', layers: [
