@@ -20,7 +20,7 @@ export function kit(ctx, m, hosts = HOSTS) {
     n: (x, least = 1) => Math.max(least, Math.round(x * K.many)), look: o => gemLook(ctx, { metal: (g.metal ?? 0) * 0.6, ...o }),
     metal: () => metalOf(ctx),
     /** Broken stone and small crystals about the foot. */
-    rubble(R, o = {}) { scree(ctx, m, K.host, { R, size: 0.05 * ctx.once('scree', r => r.range(0.6, 1.5)), n: 34 * ctx.once('much', r => r.pick([0.25, 0.7, 1, 1.5])), tint: K.G.at(0.62), ...o }) },
+    rubble(R, o = {}) { scree(ctx, m, K.host, { R, size: 0.05 * ctx.once('scree', r => r.range(0.6, 1.5)) * Math.sqrt(g.gemSize ?? 1), tint: K.G.at(0.62), lit: 0.12 * (g.seams ?? 0), reach: 1.55 + 0.35 * (g.weather ?? 0.5), ...o, ...(o.n ? { n: o.n * (g.gemCount ?? 1) } : { n: 34 * ctx.once('much', r => r.pick([0.4, 0.7, 1, 1.5])) * (g.gemCount ?? 1) }) }) },
     crust(s, look, n, size, o = {}) { druse(K, s, look, n, size, o) },
   }
   return K
@@ -96,14 +96,16 @@ export const LAY = {
 }
 /** A solid lump with flat faces, round enough for a core or a pebble. sq flattens it. */
 export function nut(K, c, r, look, { faces = 20, sq = 1, glass = false, y = UP, floor = true } = {}) { const F = frame(c, y); const pl = Array.from({ length: faces }, (_, i) => { const y = 1 - 2 * (i + 0.5) / faces, s = Math.sqrt(1 - y * y), a = i * GOLDEN, v = norm([Math.cos(a) * s, y / sq, Math.sin(a) * s]); return [...v, Math.hypot(v[0], v[1] * sq, v[2]) * K.rng.range(0.93, 1), 'side'] }); if (floor) pl.push([-F.x[1], -F.y[1], -F.z[1], (c[1] + K.H * 0.004) / r, 'base']); facets(K.m, solid(pl), F, r, look, { bevel: K.far ? 0 : 0.07, glass, skip: '', safe: true }) }
-export const coal = (K, k = 1) => () => K.m.ink(K.pal.tip).skin(0.6, 0.8).glow(K.pal.glow2, (0.3 + 0.6 * K.lit) * k * K.ctx.lit)
+export const coal = (K, k = 1) => () => K.m.ink(K.pal.tip).skin(0.35 + 0.35 * (K.g.clarity ?? 0.7), 0.8, 0.5 * (K.g.metal ?? 0)).glow(K.pal.glow2, (0.3 + 0.6 * K.lit) * k * K.ctx.lit)
 
 // ---- Rock as a field: a body, and the relief every weathered stone has: beds that stand out, flakes and grit.
 /** body(x, y, z) -> distance. X, Z the half-width of the box. freq: beds in the height, 0 for a stone without. more(p, n, ao, e) paints over. */
 export function massif(K, body, { X = K.H * 0.7, Z = X, top = K.H * 1.04, cell = 0.018, freq = 15, ledge = 0.034, rough = 0.014, tilt = [0, 0], paint = {}, plain = false, host = K.host, more = null, lip = 1.8, floor = true, glass = false } = {}) {
   const { ctx, m, H } = K, o = ctx.once('relief', r => r.range(0, 60)), seed = ctx.once('beds', r => r.int(0, 60)), W = ctx.g.weather ?? 0.5, flk = rough * (K.age === 'worn' ? 0.35 : 1.15), q = p => (p[1] + p[0] * tilt[0] + p[2] * tilt[1]) * freq / H + n3(p[0] / H * 3, p[1] / H * 2, p[2] / H * 3) * 0.4
-  const f = (x, y, z) => { let d = body(x, y, z); if (Math.abs(d) > H * 0.05) return d * 0.88; if (freq && ledge) d -= (beds((y + x * tilt[0] + z * tilt[1]) * freq / H + n3(x / H * 3, y / H * 2, z / H * 3) * 0.4, seed) - 0.5) * H * ledge; return d * 0.88 + flake(x / H * 9 + o, y / H * 8, z / H * 9) * H * flk + n3(x / H * 27, y / H * 13, z / H * 27) * H * 0.0032 * (0.5 + W) }
-  const skin = plain || !freq ? rocky(ctx, host, { scale: 1.2, gloss: 0.2, ...paint }) : layered(ctx, host, q, { wear: 0.7, gloss: 0.12, mixIn: ctx.once('loud', r => r.range(0.25, 0.85)), ...paint })
+  // Thickness: the whole body a little fuller or leaner. Light in the cracks: fine veins that open past the middle of the dial.
+  const full = H * 0.045 * ((ctx.g.gemSize ?? 1) - 1), seams = ctx.g.seams ?? 0, veins = { crack: p => (1 - smooth(0.01, 0.045, Math.abs(n3(p[0] / H * 5 + o, p[1] / H * 3.4, p[2] / H * 5) + 0.3 * n3(p[0] / H * 14, p[1] / H * 14 + o, p[2] / H * 14)))) * smooth(0.35, 1, seams), lit: 0.9 * seams }
+  const f = (x, y, z) => { let d = body(x, y, z) - full; if (Math.abs(d) > H * 0.05) return d * 0.88; if (freq && ledge) d -= (beds((y + x * tilt[0] + z * tilt[1]) * freq / H + n3(x / H * 3, y / H * 2, z / H * 3) * 0.4, seed) - 0.5) * H * ledge; return d * 0.88 + flake(x / H * 9 + o, y / H * 8, z / H * 9) * H * flk + n3(x / H * 27, y / H * 13, z / H * 27) * H * 0.0032 * (0.5 + W) }
+  const skin = plain || !freq ? rocky(ctx, host, { scale: 1.2, gloss: 0.2, ...veins, ...paint }) : layered(ctx, host, q, { wear: 0.7, gloss: 0.12, mixIn: ctx.once('loud', r => r.range(0.25, 0.85)), ...veins, ...paint })
   const s = stone(ctx, m, f, { lo: [-X, 0, -Z], hi: [X, top, Z], cell: H * cell, lip, floor, glass, paint: more ? (p, n, ao, e) => { skin(p, n, ao, e); more(p, n, ao, e) } : skin }); s.field = f; s.top = top; s.y = (x, z) => { for (let y = top; y > 0; y -= H * 0.008) if (f(x, y, z) < 0) return y; return 0 }; return s
 }
 /** A pillar as a field: foot [x, z], h tall, r wide, prof(u) its width along the height, lean per metre, corners 0 round or n-sided. */
