@@ -76,7 +76,7 @@ export function rocky(ctx, host, { scale = 1, strata, crack, lit = 0.9, wear = 0
     if (stain) { const k = smooth(0.12, 0.5, fbm3(x * 5 + 31, y * 2.2, z * 5, 3)) * stain; c = [0, 1, 2].map(i => mix(c[i], pal.stem[i], k)) }
     const e = smooth(0.24, 0.8, edge) * W; c = [0, 1, 2].map(i => mix(c[i], host.pale[i], e * 0.6))
     let g = gloss, k = crack ? crack(p) : 0; const dark = 0.3 + 0.7 * ao; c = c.map(v => v * dark * (1 - 0.7 * k))
-    if (coat) { const q = smooth(0.62 - coat.k * 0.75, 0.95 - coat.k * 0.55, n[1] + fbm3(x * 9, y * 9, z * 9, 3) * 0.75) * smooth(0.25, 0.7, ao + (coat.moss ? 0.25 : 0)); const cc = coat.at(clamp(0.45 + n3(x * 60, y * 60, z * 60) * 0.55 + edge * 0.2)); c = [0, 1, 2].map(i => mix(c[i], cc[i] * (coat.moss ? 0.45 + 0.55 * ao : 1), q)); g = mix(g, coat.moss ? 0.05 : 0.6, q) }
+    if (coat) { const q = smooth(0.66 - coat.k * 0.42, 0.98 - coat.k * 0.36, n[1] + fbm3(x * 9, y * 9, z * 9, 3) * 0.75) * smooth(0.25, 0.7, ao + (coat.moss ? 0.25 : 0)); const cc = coat.at(clamp(0.45 + n3(x * 60, y * 60, z * 60) * 0.55 + edge * 0.2)); c = [0, 1, 2].map(i => mix(c[i], cc[i] * (coat.moss ? 0.45 + 0.55 * ao : 1), q)); g = mix(g, coat.moss ? 0.05 : 0.6, q) }
     m.ink(c, clamp(ao)).skin(soft, clamp(g), pearl).glow(k > 0.5 && k * lit > 0.9 ? pal.glow2 : pal.glow, clamp(k * lit) * ctx.lit)
   }
 }

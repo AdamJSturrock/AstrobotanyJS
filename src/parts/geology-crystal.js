@@ -129,18 +129,18 @@ export function swordspar(ctx, m) {
 
 /** Stone roses: thin plates standing on edge through one another like petals, a coal in the heart of each. */
 export function stonerose(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, host = hostOf(ctx, ctx.once('host', r => r.pick(['sand', 'iron', 'lime']))), k = fat(ctx), metal = g.metal, R0 = H * 0.42, kind = ctx.once('kind', r => r.pick(['petal', 'petal', 'plate'])), roses = [[[0, H * 0.5, 0], H * 0.5, UP]]
-  const n = Math.round(3 * many(ctx)); for (let i = 0; i < n; i++) { const a = rng.range(0, 1) + i * GOLDEN, r = H * rng.range(0.2, 0.32), q = R0 * rng.range(0.95, 1.25); roses.push([[Math.cos(a) * q, r * 0.75, Math.sin(a) * q], r, norm([Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6])]) }
+  const { g, pal, height: H, rng } = ctx, host = hostOf(ctx, ctx.once('host', r => r.pick(['sand', 'iron', 'lime']))), k = fat(ctx), metal = g.metal, R0 = H * 0.42, kind = ctx.once('kind', r => r.pick(['petal', 'petal', 'plate'])), face = 1.05 + rng.range(-0.3, 0.3), roses = [[[0, H * 0.5, 0], H * 0.5, norm([Math.cos(face) * 0.75, 0.62, Math.sin(face) * 0.75])]]
+  const n = Math.round(3 * many(ctx)); for (let i = 0; i < n; i++) { const a = rng.range(0, 1) + i * GOLDEN, r = H * rng.range(0.2, 0.32), q = R0 * rng.range(0.95, 1.25); roses.push([[Math.cos(a) * q, r * 0.75, Math.sin(a) * q], r, norm([Math.cos(a) * 0.6 + Math.cos(face) * 0.5, 0.8, Math.sin(a) * 0.6 + Math.sin(face) * 0.5])]) }
   const look = gemLook(ctx, { a: mix3(host.dark, gemOf(ctx).at(0.3), 0.7), b: mix3(host.body, gemOf(ctx).at(0.55), 0.6), c: mix3(host.pale, gemOf(ctx).at(0.75), 0.4), clarity: g.clarity * 0.5, metal: metal * 0.8, gloss: 0.25 + 0.7 * metal, lit: 0, edge: 0.7, line: mix3(host.pale, pal.tip, 0.6) })
   const s = matrix(ctx, m, { R: H * 0.36, h: H * 0.24, host, sharp: 0.3 })
   roses.forEach(([c, r, up], ri) => {
     const F0 = frame(c, up), N = ctx.count(Math.round(ri ? 24 : 44)) + 8
     for (let i = 0; i < N; i++) {
       // Petals further out lie flatter and are larger, as in a rose.
-      const t = (i + 0.5) / N, a = i * GOLDEN, tilt = mix(0.12, 1.75, t ** 0.8), rad = add(mul(F0.x, Math.cos(a)), mul(F0.z, Math.sin(a))), d = norm(add(mul(F0.y, Math.cos(tilt)), mul(rad, Math.sin(tilt)))), S = r * mix(0.3, 0.56, t) * k * rng.range(0.85, 1.15), face = norm(add(mul(rad, Math.cos(tilt) + 0.25), mul(F0.y, -Math.sin(tilt)))), nn = rotate(face, d, rng.range(-0.5, 0.5)), p = mad(mad(c, d, r * mix(0.42, 0.6, t)), rad, 0)
+      const t = (i + 0.5) / N, a = i * GOLDEN, tilt = mix(0.2, 1.7, t ** 0.75), rad = add(mul(F0.x, Math.cos(a)), mul(F0.z, Math.sin(a))), d = norm(add(mul(F0.y, Math.cos(tilt)), mul(rad, Math.sin(tilt)))), S = r * mix(0.2, 0.56, t ** 0.7) * k * rng.range(0.85, 1.15), face = norm(add(mul(rad, Math.cos(tilt) + 0.25), mul(F0.y, -Math.sin(tilt)))), nn = rotate(face, d, rng.range(-0.5, 0.5)), p = mad(mad(c, d, r * mix(0.42, 0.6, t)), rad, 0)
       if (p[1] - S < -H * 0.2) continue
       const z = norm(sub(nn, mul(d, dot(nn, d)))), F = { o: p, y: d, z, x: cross(d, z) }
-      facets(m, crystal(kind, rng, 0.07), F, S, (u, e, f, q) => { look(u, e, f, q); const out = clamp(len(sub(m.world(q), c)) / r); m.glow(ctx.pal.glow, clamp((1 - smooth(0.12, 0.62, out)) * (0.35 + 0.75 * g.seams)) * ctx.lit) }, { bevel: ctx.detail < 0.35 ? 0 : 0.05, grain: 0, skip: '' })
+      facets(m, crystal(kind, rng, 0.07), F, S, (u, e, f, q) => { look(u, e, f, q); const out = clamp(len(sub(m.world(q), c)) / r); m.glow(ctx.pal.glow, clamp((1 - smooth(0.2, 0.78, out)) * (0.35 + 0.75 * g.seams)) * ctx.lit) }, { bevel: ctx.detail < 0.35 ? 0 : 0.05, grain: 0, skip: '' })
     }
     facets(m, solid(ctxSphere), { o: c, x: F0.x, y: F0.y, z: F0.z }, r * 0.3, () => m.ink(pal.tip).skin(0.6, 0.6).glow(pal.glow2, (0.3 + 0.7 * g.seams) * ctx.lit), { bevel: 0, skip: '' })
   })
@@ -181,7 +181,7 @@ export function twinspar(ctx, m) {
   for (let i = 0; i < n; i++) {
     const a = i * GOLDEN + 0.6, q = i ? R * rng.range(0.4, 0.75) : 0, x = Math.cos(a) * q, z = Math.sin(a) * q, L = H * (i ? rng.range(0.32, 0.6) : 1); let y = 0; for (let h = H * 0.35; h > 0; h -= H * 0.01) if (s.field(x, h, z) < 0) { y = h; break }
     const d = norm([Math.cos(a) * (i ? 0.5 : 0.05), 1, Math.sin(a) * (i ? 0.5 : 0.05)])
-    if (kind === 'fishtail') tail([x, y - H * 0.02, z], d, (L - y) * 1.0, L * 0.17 * k, rng.range(0, TAU)); else { const r = (L - (i ? 0 : y)) * 0.52, c = mad([x, y, z], d, r * 0.86); star(c, norm(add(cross(d, rng.dir()), mul(rng.dir(), 0.2))), r) }
+    if (kind === 'fishtail') tail([x, y - H * 0.02, z], d, (L - y) * 1.0, L * 0.17 * k, rng.range(0, TAU)); else { const r = (L - (i ? 0 : y)) * 0.52, c = mad([x, y, z], d, r * 0.86); { const f = 1.05 + rng.range(-0.45, 0.45) + (i ? (i % 2 ? 0.7 : -0.7) : 0), v = [Math.cos(f), 0.12, Math.sin(f)]; star(c, norm(sub(v, mul(d, dot(v, d)))), r) } }
   }
   druse(ctx, m, spots(ctx.fork('d').rng, s, ctx.count(70), R * 0.07, (p, q) => q[1] > 0.1 && p[1] > H * 0.02), look, { size: R * 0.07 }); scree(ctx, m, host, { R, size: 0.045, tint: gemOf(ctx).at(0.62) })
 }

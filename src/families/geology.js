@@ -18,7 +18,7 @@ export const GEOLOGY_TAGS = {
 }
 
 // Stone does not breathe, beat, flinch or sway, and is not made of any other matter unless somebody asks for it.
-const STILL = { breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0], wave: [0, 0], shy: [0, 0], coil: [0, 0], shut: [0, 0], sink: [0, 0], bristle: [0, 0], whole: [0, 0], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.3], dots: [0, 0], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3] }
+const STILL = { breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0], wave: [0, 0], shy: [0, 0], coil: [0, 0], shut: [0, 0], sink: [0, 0], bristle: [0, 0], whole: [0, 0], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], fruit: [0, 0], run: [0.4, 0.9], ring: [0, 0], spark: [0, 0.3], dots: [0, 0], signal: [0.12, 0.4], train: [1, 3], sharp: [0, 0.5], tempo: [0.12, 0.3] }
 const DIALS = {
   gemSize: [0.75, 1.3, 1, 'Crystal size', 'shape'], gemCount: [0.6, 1.5, 1, 'Crystals', 'shape'], clarity: [0.3, 1, 0.75, 'Clarity', 'cover'], metal: [0, 0.35, 0.1, 'Metal and pearl', 'cover'],
   weather: [0.1, 1, 0.5, 'Weathering', 'shape'], coat: [-1, 1, 0, 'Frost or moss', 'cover'], seams: [0, 1, 0.5, 'Light in the cracks', 'light'],
