@@ -22,7 +22,7 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js', 'src/leaf/call.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 

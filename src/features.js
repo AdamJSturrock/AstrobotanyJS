@@ -8,7 +8,7 @@
 //
 // A new feature is one line: addFeature({ id, name, about, group, cost, needs, carries }). What it puts in a file is one more line in
 // src/pipeline/carry.js, and what it does in a scene one in its own src/three file (wire).
-import { TEMPERAMENT } from './motion.js'
+import { riseFlags, ROLE, TEMPERAMENT } from './motion.js'
 
 /** The formats a plant can leave in, in the order of the table in docs/EXPORTS.md. */
 export const FORMATS = ['glb', 'gltf', 'fbx', 'obj', 'usdz', 'ply', 'stl', 'lods', 'kit']
@@ -64,7 +64,7 @@ addFeature({ id: 'wind', name: 'Wind and breath', about: 'A loop of swaying, bre
 addFeature({ id: 'bones', name: 'Bones', about: 'A skeleton you can pose, light on the processor', group: 'move', carries: POSES })
 addFeature({ id: 'grow', name: 'Growing', about: 'A clip from sprout to full size', group: 'move', carries: POSES })
 addFeature({ id: 'open', name: 'Opening', about: 'A clip that opens its flowers from closed', group: 'move', carries: POSES })
-addFeature({ id: 'touch', name: 'Touch', about: 'A clip of how it flinches when touched', group: 'move', has: d => Math.abs(d.genome?.genes?.shy ?? 0) > 0.05, carries: POSES })
+addFeature({ id: 'touch', name: 'Touch', about: 'A clip of how it flinches when touched', group: 'move', has: d => Math.abs(d.genome?.genes?.shy ?? 0) > 0.05 || d.genome?.genes?.leafCurl > 0, carries: POSES })
 
 // What a game needs.
 addFeature({ id: 'colliders', name: 'Collision shapes', about: 'Capsules round the trunk and thick limbs', group: 'game', carries: beside })
@@ -82,6 +82,8 @@ addFeature({ id: 'harvest', name: 'Pickable parts', about: 'Fruit, heads and lea
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: 'full', ply: ['baked', 'they stay in the one mesh, with a list beside it'], stl: ['baked', 'they stay in the one mesh, with a list beside it'], lods: ['full', 'on the finest level'] } })
 addFeature({ id: 'impostor', name: 'Far-away pictures', about: 'Eight views on one picture, to draw a distant plant as two triangles', group: 'pictures', cost: { textures: 3 },
   carries: Object.fromEntries(FORMATS.map(k => [k, k === 'lods' || k === 'kit' ? 'full' : ['full', 'as pictures beside the file, in a zip']])) })
+addFeature({ id: 'litter', name: 'Fallen leaves', about: 'Ground covered with this plant’s own leaves: seamless textures, and real leaves in a scene', group: 'pictures', cost: { textures: 6, draws: 8 },
+  has: d => { for (let i = 3; i < (d.rise?.length ?? 0); i += 4) if (riseFlags(d.rise[i]).role === ROLE.LEAF) return true; return false }, carries: Object.fromEntries(FORMATS.map(k => [k, k === 'lods' || k === 'kit' ? 'full' : ['full', 'as pictures beside the file, in a zip']])) })
 
 // ---- the options object
 

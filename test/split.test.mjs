@@ -41,6 +41,9 @@ test('a family from every file, and more, in no particular order', async t => {
   assert.ok(some.size >= 80, `${some.size} families`); t.diagnostic(`${some.size} families`)
   for (const id of shuffled(some, 'split order')) await same({ family: id, seed: 11 }, 0.1)
 })
+test('leaves from the library: fetched when a plant first wears one, and then the same plant', async () => {
+  await whole.loadLeaves(); asked = []; for (const leaf of ['moonstera', 'match', { id: 'abyss-moth', size: 1.3, colours: 'own' }]) await same({ family: 'kinredmaple', seed: 5, leaf }); assert.ok(asked.some(f => /^call/.test(f)), `fetched: ${asked.join(' ')}`)
+})
 test('kin trees, epibionts, plants in plants, fruit of every kind, shaped stems and leaf order', async () => {
   for (const id of ids.filter(id => whole.FAMILIES.get(id).kin).filter((_, i) => i % 9 === 0)) await same({ family: id, seed: 4, genes: { alien: 0.8 } })
   for (const [i, id] of ['netwood', 'spruce', 'cordwood', 'hosttower', 'russianforest'].entries()) {

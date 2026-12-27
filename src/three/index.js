@@ -1,6 +1,6 @@
 export { createPlant, createField, dataOf, setAge, toGeometry } from './plant.js'
 export { forestColliders } from './colliders.js'
-export { farMaterial, plantMaterial, plantMaterials, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
+export { farMaterial, plantMaterial, plantMaterials, setNight, setSeason, step, stepGlow, clock, VIEWS, world } from './material.js'
 export { createLOD, PlantLOD, LEVELS } from './lod.js'
 export { bakeImpostor, createImpostor, createImpostorField, IMPOSTOR, impostorMaterial, impostorOptions, whyNotImpostor } from './impostor.js'
 export { createCards, createCardField } from './cards.js'
@@ -22,3 +22,4 @@ export { createChorus } from './voice.js'
 export { createSlicer, sliceIn } from './slice-view.js'
 // Downloads (exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ, exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop) live in ./export.js, so exporters load only when asked for.
 export * from '../index.js'
+import './litter-wire.js'

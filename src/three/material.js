@@ -4,11 +4,14 @@ import * as THREE from 'three/webgpu'
 import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
-import { CALM, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
+import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
 export const clock = { t: 0, rate: 1, last: 0 }
-const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; return clock.t })
+const clockNode = uniform(0).onRenderUpdate(frame => { const d = Math.min(0.1, Math.max(0, frame.time - clock.last)); clock.last = frame.time; clock.t += d * clock.rate; if (dusk.speed) { const n = world.night, g = dusk.to - n.value, k = d * dusk.speed; n.value = Math.abs(g) <= k ? dusk.to : n.value + Math.sign(g) * k; if (n.value === dusk.to) dusk.speed = 0 } return clock.t })
+const dusk = { to: 0, speed: 0 }
+/** Night falls (1) or day breaks (0), over some seconds: leaves with the gene leafFold close or open one by one. */
+export function setNight(to = 1, seconds = 4) { dusk.to = Math.min(1, Math.max(0, to)); if (seconds > 0) dusk.speed = 1 / seconds; else { dusk.speed = 0; world.night.value = dusk.to } }
 /** Ways of looking at a plant. */
 export const VIEWS = { Full: 0, Clay: 1, Light: 2, Outline: 3 }
 /** Footsteps: where something touched the ground, and when. Ground plants light up there and fade. Call step(x, z). */
@@ -26,6 +29,7 @@ export const world = {
   /** The season, set by setSeason(0..4). seasonA = (flush, bloom, spore, dormant), seasonB = (foliage, fruit, ripe, puff). */
   season: uniform(1), open: uniform(1), vigour: uniform(1), light: uniform(1),
   seasonA: uniform(new THREE.Vector4(0, 1, 0, 0)), seasonB: uniform(new THREE.Vector4(1, 1, 0.18, 1)), seasonFall: uniform(0.25),
+  /** 0 day .. 1 night, for plants whose leaves fold (gene leafFold). Move it over some seconds: the leaves go one by one. */ night: uniform(0),
   /** Where the main light comes from, world space: frost glints towards it. */ sun: uniform(new THREE.Vector3(-0.62, 1.15, 0.75).normalize()),
 }
 /** A field's copies may each carry an instanced attribute 'vary' (vec2): x 0..1 how far along its rhythms it is, times seconds,
@@ -120,8 +124,9 @@ const peak = (x, k) => pow(sin(x.mul(6.283)).mul(0.5).add(0.5).max(1e-4), k)
 /** knock() of src/motion.js. */
 const knockNode = x => { const f = x.fract(), k = (a, w) => ss(a, a + w * 0.3, f).mul(float(1).sub(ss(a + w * 0.3, a + w, f))); return k(0, 0.28).max(k(0.24, 0.42).mul(0.7)) }
 /** life() of src/motion.js. Separates birth from sway flex and applies per-role age and seasonal curves (root, tuber, leaf, flower, fruit, spore). */
+const leafHashNode = r => sin(r.x.mul(12.9898).add(r.y.mul(78.233)).add(r.z.mul(37.719)).add(1.23)).mul(43758.5453).fract()
 const leafScaleNode = r => {
-  const lh = sin(r.x.mul(12.9898).add(r.y.mul(78.233)).add(r.z.mul(37.719)).add(1.23)).mul(43758.5453).fract()
+  const lh = leafHashNode(r)
   return world.seasonA.x.mul(lh.mul(0.38).add(0.62)).add(world.seasonA.y).add(world.seasonA.z.mul(ss(0.32, 0.72, lh)).mul(lh.mul(0.45).add(0.45)))
 }
 const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, isLeaf, isFruit, isTuber, isSpore, breath, beat, tempo, age, open, draw, side: across, tall: up, throb, rate, train, alive, t }) => {
@@ -282,6 +287,13 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       const turned = (ail ? ail.shape(positionGeometry, pivot, unfold(root.w), part, skin.w) : positionGeometry).add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0))).toVar()
       const axis = unfold(root.w).toVar(), seat = acts ? acts.organ(pivot).toVar() : pivot, wide = acts ? acts.open : null; if (acts) { axis.assign(acts.look(axis)); normalLocal.assign(acts.look(normalLocal)) }
+      // Leaves fold for the night and curl from a touch: foldLeaf() in src/motion.js, in nodes.
+      const folds = dial('leafFold').mul(world.night), curls = touchy ? dial('leafCurl').mul(felt.y) : float(0)
+      If(isLeaf.mul(part).mul(folds.add(curls)).greaterThan(0), () => {
+        const h = leafHashNode(pivot).mul(FOLD.early), down = dial('leafFold').mul(ss(h, h.add(1 - FOLD.early), world.night)).toVar(), l = axis.xz.length(), s = l.greaterThan(1e-4).select(vec3(axis.z.negate(), 0, axis.x).div(l.max(1e-4)), vec3(1, 0, 0)).toVar(), q = turned.sub(pivot).toVar()
+        q.subAssign(s.mul(q.dot(s)).mul(down).mul(FOLD.narrow)); const way = curls.mul(FOLD.curl).mul(skin.w).mul(skin.w).mul(float(1).sub(down.mul(0.5))).sub(down.mul(axis.y.negate().clamp(-1, 1).acos().mul(0.85).min(FOLD.hang))).toVar()
+        turned.assign(pivot.add(turnNode(q, s, way))); normalLocal.assign(turnNode(normalLocal, s, way))
+      })
       dripNode(wear, { at: turned, axis, pivot, part, along: skin.w, own: bind.w, now })
       p.assign(lifeNode({ p: acts ? acts.organ(turned) : turned, r: seat, a: axis, part, still, flex: bind.x, birth, phase0: bind.y, along: skin.w, isRoot, isLeaf, isFruit, isTuber, isSpore, breath: plant('breath', 0), beat: plant('beat', 0), tempo, age: effAge, open: wide ? me.open.mul(wide) : me.open, draw: me.draw, side: me.side, tall: me.tall, throb, rate, train, alive: ail ? aliveAmt.mul(ail.alive()) : aliveAmt, t: now }))
       const g = underNode({ stem: rStem, quiet, grows, sheds: pSheds, flex: rFlex, birth: rBirth, beat: pBeat, breath: plant('breath', 0), pulse: plant('beat', 0), tempo, age: effAge, open: wide ? body.open.mul(wide) : body.open, draw: body.draw, side: body.side, tall: body.tall, throb, rate, train, alive: aliveAmt, t: now })
