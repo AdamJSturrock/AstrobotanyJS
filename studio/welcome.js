@@ -9,7 +9,9 @@ const STEPS = () => [
 ]
 export function welcome(done) {
   $('hint')?.remove(); let i = 0; const steps = STEPS(), box = el('section', { id: 'hint', 'aria-label': 'First steps', 'aria-live': 'polite' })
-  const end = () => { box.remove(); document.querySelectorAll('.pointed').forEach(e => e.classList.remove('pointed')); done?.() }
+  const end = () => { box.remove(); removeEventListener('click', opened, true); document.querySelectorAll('.pointed').forEach(e => e.classList.remove('pointed')); done?.() }
+  // Opening a panel is the third hint already taken: the card must not lie over it.
+  const opened = e => { if (e.target.closest?.('#tabs button')) end() }; addEventListener('click', opened, true)
   const draw = () => {
     const [title, text, at] = steps[i]; document.querySelectorAll('.pointed').forEach(e => e.classList.remove('pointed')); if (at) document.querySelector(at)?.classList.add('pointed')
     box.replaceChildren(el('b', { textContent: title }), el('p', { textContent: text }), el('div', { className: 'row' }, el('span', { className: 'dots', 'aria-label': `Step ${i + 1} of ${steps.length}` }, ...steps.map((_, k) => el('i', { className: k === i ? 'on' : null }))), i < steps.length - 1 ? button('Skip', end) : null, button(i < steps.length - 1 ? 'Next' : 'Start', () => ++i < steps.length ? draw() : end(), { className: 'main' })))

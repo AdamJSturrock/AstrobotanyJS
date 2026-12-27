@@ -34,6 +34,7 @@ One box, at the top of Find (`/` from anywhere). It finds families by name, by w
 - **Cut** saws the plant through. The cut stays on while you look at other plants and goes into pictures and 3D files; links carry the whole plant.
 - **Detail**: Auto, Hero, Game, Field or Far. Auto grows Hero plants on any device that keeps up. One that does not first gives up some sharpness, then shadow size, then grows Game plants (`studio/pace.js` decides from measured frame and growing times, and remembers for two weeks). Saved pictures are always at full sharpness.
 - **Afflict** burns, freezes or infects the plant, and cures it. Like a cut it goes into 3D files, not into links.
+- **Element** puts one of the 128 alien elements or 32 exotic matters into the plant, or a mix of up to three, a trace or all of it, and takes it out again. It goes into links and 3D files.
 - **Planet**: 42 named worlds, in groups with a picture of each sky and a search box ("ice", "red", "coral", "storm"), or a random one, with what the world is, why its plants look as they do and the names of its places. Everything you grow then comes from that world, in its colours and under its sky, and Find shows only the families that live there.
 
 ## The export panel
