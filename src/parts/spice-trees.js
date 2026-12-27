@@ -33,7 +33,7 @@ export function quillbark(ctx, m) {
     fruit(m, () => sheet(m, half * 2, rows, (p, v) => { const q = p * 2 - 1, j = round(v * rows), [x, z] = seat(q, j), rag = v === 1 ? 0.035 * L * sin(q * 9 + i) * sin(q * 23 + i * 2) : 0; return [x * smooth(-0.25, 0.35, v), v * L + rag, z + L * 0.16 * v * v * (1 + g.spread)] }, H * 0.0055, {
       paint: (p, v, side) => { const q = abs(p * 2 - 1), grain = 0.5 + 0.5 * noise(p * 22 + i, v * 3, i), hot = smooth(0.5, 0.95, q) * smooth(0.05, 0.6, v)
         m.flex(H * 0.03, v, s.phase).skin(side > 0 ? 0.45 : 0.15, side > 0 ? 0.5 : 0.2).ink(side > 0 ? C.inner(0.12 + 0.45 * v + 0.3 * grain * q) : side < 0 ? C.bark(0.15 + 0.5 * grain + 0.25 * v) : C.inner(0.95), mix(0.45, 1, smooth(0, 0.3, v))).glow(C.hot(v * 0.8), (hot * (side < 0 ? 1.3 : 0.3) + (side === 0 ? 0.7 * smooth(0.6, 1, v) * (0.3 + q) : 0)) * g.kiln * ctx.lit) } }))
-    if (i % 3 === 1) { on(m, s); wisp(ctx, m, mad(f.o, f.y, L * 0.98), H * 0.17, { tint: C.hot(0.7), seed: i, phase: s.phase, lean: mul(d, 0.4), pin: () => m.anchor(f.o, f.y) }) }
+    if (i % 3 === 1) { on(m, s); wisp(ctx, m, add(mad(f.o, f.y, L * 0.95), mul(f.z, L * 0.145 * (1 + g.spread))), H * 0.17, { tint: C.hot(0.7), seed: i, phase: s.phase, lean: mul(d, 0.4), pin: () => m.anchor(f.o, f.y) }) }
   }
   // The crown: a leaf of three long veins, in pairs, the newest still red.
   const B = boughs(ctx, m, T, max(5, round(6 * g.coverDensity)), { from: 0.72, to: 1, long: 0.27, open: 0.95, rise: 0.7, r: 0.5, tip: 0.12, ink: t => C.bark(0.3 + 0.4 * t) })
@@ -66,7 +66,7 @@ export function nailclove(ctx, m) {
   }
   ends.forEach((e, i) => { const n = i ? 3 : 5, f = frame(e.s.p, e.d), R = H * 0.052 * g.tipSize * e.k, open = rng.range(0.3, 1) * g.crack
     fruit(m, () => { for (let j = 0; j < n; j++) { const a = j / n * TAU + i, d = splay(f, a, i ? 0.42 : 0.5), k = rng.range(0.82, 1.1); clove(ctx, m, frame(e.s.p, norm(d)), R * k, C, { open, s: e.s, sway: H * 0.02 }) } if (!i) clove(ctx, m, frame(e.s.p, e.d), R * 1.25, C, { open: 1, s: e.s, sway: H * 0.02 }) })
-    if (i % 2 === 0) { on(m, e.s); wisp(ctx, m, mad(e.s.p, e.d, R * 2.4), H * 0.16, { tint: C.hot(0.6), seed: i, phase: e.s.phase, light: 0.4, pin: () => m.anchor(e.s.p, e.d) }) } })
+    if (i % 2 === 0) { on(m, e.s); const up = i ? norm(splay(f, i, 0.42)) : e.d; wisp(ctx, m, mad(e.s.p, up, R * (i ? 1.95 : 2.7)), H * 0.16, { tint: C.hot(0.6), seed: i, phase: e.s.phase, light: 0.4, pin: () => m.anchor(e.s.p, e.d) }) } })
 }
 
 /** 3. Macelantern: a nutmeg fruit split in two, and the red lace round its seed that will not stay in. */
@@ -82,7 +82,7 @@ export function macelantern(ctx, m) {
   spots.forEach(({ b, t, k }, i) => fruit(m, () => {
     const s = b.at(t), R = H * 0.098 * g.tipSize * k, L = H * mix(0.05, 0.14, rng.next()), sw = H * 0.05, base = mad(s.p, UP, -L), yaw = rng.range(-0.7, 0.7) + (i % 2 ? PI : 0), f = { o: base, x: norm(flat(yaw)), y: [0, -1, 0], z: null }; f.z = cross(f.x, f.y)
     const pin = () => m.anchor(s.p, f.y), hold = v => m.flex(sw, mix(0.4, 1, v), s.phase)
-    on(m, s); cord(ctx, m, reach(s.p, [0, -1, 0], L + R * 0.12, 5), () => R * 0.075, { ink: C.husk(0.1), sway: sw, along: [0, 0.4], phase: s.phase, cap: 'none' })
+    on(m, s); cord(ctx, m, reach(s.p, [0, -1, 0], L + R * 0.42, 5), () => R * 0.075, { ink: C.husk(0.1), sway: sw, along: [0, 0.4], phase: s.phase, cap: 'none' })
     const Y = v => 0.06 + 2.25 * (0.5 - 0.5 * cos(PI * v ** 0.92)), Q = v => sin(PI * v ** 0.92) ** 0.72 * (1 - 0.14 * cos(PI * v)), gape = mix(0.24, 0.78, g.gape) * rng.range(0.9, 1.1)
     for (const q of [0, 1]) { on(m, s); m.at(f, R); pin(); const c = cos(gape * (q ? 0.8 : 1)), e = sin(gape * (q ? 0.8 : 1)), z = q ? -1 : 1
       sheet(m, ctx.k(18, 8), ctx.k(14, 7), (u, v) => { const a = (u - 0.5) * PI * 0.985, rr = Q(v) * (1 + 0.03 * cos(a * 7)), x = rr * cos(a) + 0.02, y = Y(v), w = rr * sin(a); return [z * (x * c + y * e), y * c - x * e * 0.35 + 0.02, z * w] }, (u, v) => 0.24 * (0.55 + 0.45 * sin(PI * v)), { taper: 0.8, paint: (u, v, sd) => { const spot = noise(u * 9 + i, v * 9, q * 5) + 0.7 * noise(u * 30, v * 34, q * 5 + i); hold(v).skin(sd > 0 ? 0.4 : 0.6, sd > 0 ? 0.55 : 0.45).ink(sd > 0 ? C.husk(clamp(0.12 + 0.7 * v + 0.2 * spot)) : C.flesh(sd ? 0.25 + 0.5 * v : 0.85), sd < 0 ? 0.62 + 0.3 * v : 1).glow(C.hot(0.6), sd < 0 ? 0.06 * ctx.lit : 0) } }) }
