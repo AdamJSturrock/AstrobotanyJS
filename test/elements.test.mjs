@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { bakeMatter, COLUMNS, elementAt, elementOf, ELEMENTS, EXOTICS, FAMILIES, grow, infuse, infuseFrom, loreOf, matterFrom, PLANETS, reactionOf, resolve, ROWS, speciesOf, STATES, STRUCTURES, tagsOf, traceElements } from '../src/index.js'
+import { bakeMatter, COLUMNS, elementAt, elementOf, ELEMENTS, evolve, EXOTICS, FAMILIES, grow, infuse, infuseFrom, loreOf, matterFrom, plainOf, PLANETS, reactionOf, resolve, ROWS, speciesOf, STATES, STRUCTURES, tagsOf, traceElements } from '../src/index.js'
 import { wordless } from '../src/elements/lore.js'
 import { ELEMENT_PIECES } from '../src/families/elements.js'
 import { gemCut } from '../src/parts/element-kit.js'
@@ -43,6 +43,10 @@ test('a plant without an element is the plant it always was; with one it changes
   }
 })
 
+test('a matter comes out again: the plant as it was, in every family', () => {
+  const J = JSON.stringify; for (const family of FAMILIES.keys()) { const p = resolve({ family, seed: 3 }), g = JSON.parse(J(infuse(p, { mix: { Umb: 0.6, Hr: 0.4 } }, 0.8))); assert.equal(J(plainOf(g)), J(p), family); assert.equal(J(infuse(g, 'Gl')), J(infuse(p, 'Gl')), `${family}: a second one takes the place of the first`); const { name, ...bare } = g; assert.deepEqual(resolve(bare).name, name) }
+  const g = infuse({ family: 'starbloom', seed: 5 }, 'Gl', 0.8); assert.deepEqual(evolve(g, 9), evolve(plainOf(g), 9), 'its children start plain'); assert.equal(plainOf({ ...g, palette: 'Void bloom', hue: 7 }).palette, 'Void bloom'); assert.equal(plainOf({ ...g, hue: 9 }).hue, plainOf(g).hue + 9)
+})
 test('every element and exotic matter goes into a plant soundly', () => { for (const e of ALL) { const m = grow(infuse({ family: 'starbloom', seed: 1 + e.number % 5 }, e, 0.9), { detail: 0.3 }); assert.deepEqual(inspect(m), [], e.name) } })
 
 test('worlds: trace elements are the same each time, and plants take them up only when asked', () => {

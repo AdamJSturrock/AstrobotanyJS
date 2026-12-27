@@ -156,7 +156,7 @@ const WORDS = {
   Twi: ['Two pieces of one thing. Turn this one, and that one has turned.', 'It bears in pairs, and both halves of a pair are the same to a hair.'],
   Soo: ['The wake is in front. By the time you see it, it has been.', 'It throws rings ahead of its tips, and blooms before the bud.'],
   Uni: ['So cold that all of it is doing the same thing.', 'It is all one colour and one movement.'],
-  Sta: ['A crack left over from the start, straight as a rule and thinner than thin.', 'Bright lines go through it from side to side, dead straight.'],
+  Sta: ['A crack left over from the start, thinner than thin. It has not stopped whipping.', 'Bright lines go through it from side to side, dead straight.'],
   Trs: ['Three kinds that will not be parted. Pull, and there are six.', 'It fruits in threes: a red, a green and a blue.'],
   Loo: ['It grows out of its own mouth. Nobody planted it.', 'It is its own seed.'],
   Fir: ['What there was before there were things.', 'It grows a little of everything.'],

@@ -100,6 +100,18 @@ hook('litter', { files: async (d, { stem, png: _, size = 1024, ...o }) => { cons
 
 hook('saw', { data: (d, place) => ({ height: num(d.saw.height), keep: d.saw.keep, cuts: d.saw.cuts.map(c => ({ side: c.side, ...place(c.centre), normal: vec(c.normal), radius: num(c.radius) })), bodies: (d.saw.bodies ?? []).map(b => ({ falls: vec(b.fall), centre: vec(b.centre), matrix: vec(b.matrix) })) }) })
 
+hook('element', {
+  data: async d => {
+    const { elementOf, loreOf, matterFrom } = await import('../elements/index.js'), I = d.genome.infused, M = matterFrom(I)
+    return { name: M.name, formula: M.formula, kind: M.kind, amount: num(I.amount ?? 0.5), purity: M.recipe.purity, mix: M.recipe.mix.map(([s, share]) => { const e = elementOf(s); return { symbol: s, name: e.name, number: e.number, column: e.column, share: num(share), does: loreOf(e).does } }), state: M.state, physics: M.physics, light: M.light, colours: M.color, surface: M.surface, rarity: M.rarity, ...(M.rule ? { rule: M.rule } : {}) }
+  },
+  // Off unless asked for: { element: { textures: 512 } } puts the matter's seamless maps beside the file, for the ground it stands on.
+  files: async (d, { stem, png, textures = 0 }) => {
+    if (!textures) return []; const { bakeMatter, matterFrom } = await import('../elements/index.js'), n = Math.max(32, Math.min(2048, textures | 0)), T = bakeMatter(matterFrom(d.genome.infused), { size: n })
+    const orm = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { orm[i * 4] = T.occlusion[i]; orm[i * 4 + 1] = T.roughness[i]; orm[i * 4 + 2] = T.metal[i]; orm[i * 4 + 3] = 255 }
+    return Promise.all(Object.entries({ colour: T.colour, normal: T.normal, glow: T.glow, orm }).map(async ([k, v]) => ({ name: `${stem}_matter_${k}.png`, data: await png(v, n, n) })))
+  },
+})
 // features: { afflict: true | { kind, strain, amount, from } }. A plant that is burnt, frozen or ill already goes as it is.
 hook('afflict', { mesh: (d, o) => d.afflicted ? d : afflictMesh(d, o), data: d => { const { kind, strain, how, why, share } = d.afflicted ?? {}; return kind && { kind, ...(strain && { strain }), how, why, share: Object.fromEntries(Object.entries(share).map(([k, v]) => [k, num(v)])) } } })
 

@@ -30,6 +30,7 @@ addPanel({ id: 'fourth', group: 'look', title: '4th dimension', about: 'Turn it 
 addPanel({ id: 'camera', group: 'look', title: 'Camera', about: 'Where you stand, and through which lens', keywords: 'view angle front side above below close zoom turn rotate blur depth of field cinema', build: from(look, 'camera') })
 addPanel({ id: 'detail', group: 'look', title: 'Detail', about: 'How finely it is built and drawn', keywords: 'quality triangles hero game performance clay outline speed', modes: 'all', build: from(look, 'detail') })
 addPanel({ id: 'alive', group: 'look', title: 'Effects', about: 'Spores, pollen and its voice', keywords: 'effects particles spores pollen embers sound voice audio music', build: from(look, 'alive') })
+addPanel({ id: 'element', group: 'look', title: 'Element', about: 'An alien element or exotic matter in the plant', keywords: 'element elements periodic table exotic matter metal gold crystal plasma mix infuse alloy mineral ore', build: from(() => import('./panels/element.js')) })
 
 addPanel({ id: 'planet', group: 'world', title: 'Planet', about: 'Grow what lives on another world', keywords: 'planets worlds ice lava ocean desert moon random', modes: 'all', build: from(world, 'planet') })
 addPanel({ id: 'sky', group: 'world', title: 'Sky', about: 'Day, night, under water', keywords: 'scene scenes night day dark dusk reef underwater studio background light microscope', modes: 'all', build: from(world, 'sky') })
