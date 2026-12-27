@@ -460,7 +460,7 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   const verts = order.map(() => []); for (let i = 0; i < b.n; i++) if (bodyOf[i] >= 0) verts[bodyOf[i]].push(i)
   const stumps = cuts.filter(c => c.side === 'stump' || !both).sort((a, c) => c.radius - a.radius), wide = stumps.length ? max(...stumps.map(c => hypot(c.centre[0] - o.mid[0], c.centre[2] - o.mid[1]) + c.radius)) : 0, r = new Rng('felled:' + (d.genome?.seed ?? 1)), out = []
   const foot = both ? (() => { let m = 0; for (const c of stumps) m = max(m, hypot(c.centre[0] - o.mid[0], c.centre[2] - o.mid[1]) + c.radius); for (const L of [b.lists[0]]) for (const i of L) if (bodyOf[i] < 0 && P[i * 3 + 1] > o.height * 0.3) { const q = hypot(P[i * 3] - o.mid[0], P[i * 3 + 2] - o.mid[1]); if (q > m && q < m * 1.6) m = q } return m })() : 0
-  const fall = o.turn + PI * 0.64, soft = i => { const q = roleOf(b.a, i); return q === ROLE.LEAF || q === ROLE.SPORE }
+  const fall = o.turn + PI * 0.64, soft = i => { const q = roleOf(b.a, i); return q === ROLE.LEAF || q === ROLE.SPORE }, box = d.box / 32767, thick = i => { const R = b.a.root, j = i * 4; return R[j + 3] > 0 ? 0 : hypot(P[i * 3] - R[j] * box, P[i * 3 + 1] - R[j + 1] * box, P[i * 3 + 2] - R[j + 2] * box) }
   order.forEach((_, k) => {
     const V = verts[k]; if (!V.length) return
     const cut = cuts.filter(c => c.side === 'top' && c.body === k).sort((a, c) => c.radius - a.radius)[0], mid = [0, 0, 0]; for (const i of V) for (let e = 0; e < 3; e++) mid[e] += P[i * 3 + e] / V.length
@@ -470,7 +470,7 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
     else {
       const a = fall + (k ? r.range(-0.5, 0.5) : 0); F = [sin(a), 0, cos(a)]; const G = [F[2], 0, -F[0]]
       let axis = [mid[0] - butt[0], mid[1] - butt[1], mid[2] - butt[2]]; axis = hypot(...axis) > big * 0.01 ? norm(axis) : [0, 1, 0]
-      M = matrixOf(...turnOf(axis, F)); const hard = V.filter(i => !soft(i)), feel = hard.length > V.length * 0.1 ? hard : V, step = max(1, floor(feel.length / 30000))
+      M = matrixOf(...turnOf(axis, F)); const hard = V.filter(i => !soft(i)), all = hard.length > V.length * 0.1 ? hard : V, stout = cut ? all.filter(i => thick(i) > cut.radius * 0.14) : [], feel = stout.length > 60 ? stout : all, step = max(1, floor(feel.length / 30000))
       // It rolls and tips until the ground holds it on both sides of its weight.
       for (let round = 0; round < 6; round++) {
         const w = round % 2 ? G : F, bins = new Map(); let lo = Infinity, hi = -Infinity, c = 0, n = 0; const pts = []
@@ -478,10 +478,14 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
         c /= n; const span = (hi - lo) / 160 || 1; for (const p of pts) { const g = floor((p[0] - lo) / span), e = bins.get(g); if (!e || p[1] < e[1]) bins.set(g, p) }
         const hull = []; for (const p of [...bins.values()].sort((x, y) => x[0] - y[0])) { while (hull.length > 1) { const [x, y] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((y[0] - x[0]) * (p[1] - x[1]) - (y[1] - x[1]) * (p[0] - x[0]) <= 0) hull.pop(); else break } hull.push(p) }
         let e = 0; while (e < hull.length - 2 && hull[e + 1][0] < c) e++; const x = hull[e], y = hull[e + 1]; if (!y) break
-        const tip = atan2(y[1] - x[1], y[0] - x[0]); if (abs(tip) < 1e-4) continue
+        let tip = atan2(y[1] - x[1], y[0] - x[0])
+        // A spreading crown would stand itself up again: felled, it stays down.
+        if (w === F) { const v = applied(M, axis), high = atan2(v[1], dot(v, F)); tip = high - clamp(high - tip, -0.35, 0.35) }
+        if (abs(tip) < 1e-4) continue
         M = after(matrixOf(cross(w, [0, 1, 0]), -clamp(tip, -0.9, 0.9)), M)
       }
-      let low = Infinity; for (const i of feel) low = min(low, applied(M, [P[i * 3] - butt[0], P[i * 3 + 1] - butt[1], P[i * 3 + 2] - butt[2]])[1])
+      // Its limbs carry it; twigs and leaves under them give way, up to a point.
+      const lowest = [feel, all].map(L => { let v = Infinity, w = -Infinity; for (const i of L) { const y = applied(M, [P[i * 3] - butt[0], P[i * 3 + 1] - butt[1], P[i * 3 + 2] - butt[2]])[1]; v = min(v, y); w = max(w, y) } return [v, w] }), low = min(lowest[0][0], lowest[1][0] + (lowest[1][1] - lowest[1][0]) * 0.18)
       const R = cut?.radius ?? big * 0.02, S = foot || R, off = dot([butt[0] - o.mid[0], 0, butt[2] - o.mid[1]], G), at = feel.filter((_, q) => q % step === 0).map(i => applied(M, [P[i * 3] - butt[0], P[i * 3 + 1] - butt[1], P[i * 3 + 2] - butt[2]]))
       // Beside the stump when that stays, its new end a little in front, and as far aside as its branches need. Else where it stood.
       let spot = [butt[0], 0, butt[2]]
@@ -495,7 +499,7 @@ function settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, o, cut
   for (let i = 0; i < b.n; i++) {
     const k = bodyOf[i]; if (k < 0) continue; const { M, t } = out[k], p = applied(M, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), n = applied(M, [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); for (let e = 0; e < 3; e++) { P[i * 3 + e] = p[e] + t[e]; N[i * 3 + e] = n[e] }
     // Leaves underneath are pressed flat.
-    if (!free && P[i * 3 + 1] < 0) P[i * 3 + 1] = big * 0.002 * (1 - Math.exp(P[i * 3 + 1] / big * 20))
+    if (!free && P[i * 3 + 1] < 0) P[i * 3 + 1] = big * 0.012 * (1 - Math.exp(P[i * 3 + 1] / big * 12))
   }
   for (const c of cuts) if (c.side === 'top' && c.body >= 0) { const { M, t } = out[c.body]; c.centre = applied(M, c.centre).map((v, e) => v + t[e]); c.normal = applied(M, c.normal) }
   return out
@@ -627,7 +631,7 @@ export function trimLeaves(d, { from = -Infinity, to = Infinity, share = false, 
 /** splinter(meshData, breaks): alien wood on the ends of snapped branches. breaks: the middle vertex of each seal (grow() knows them). */
 export function splinter(d, breaks, { detail = 1 } = {}) {
   const I = d.index, P = d.position, seal = new Map(breaks.map(i => [i, []])); if (!breaks.length) return d
-  const b = new Bench(d), design = anatomy(d.genome), big = bigOf(d); let made = 0
+  const b = new Bench(d), design = anatomy(d.genome), big = bigOf(d), ends = []; let made = 0
   for (let k = 0; k < I.length; k += 3) { const v = [I[k], I[k + 1], I[k + 2]], e = v.findIndex(i => seal.has(i)); if (e >= 0 && k < d.solidCount) seal.get(v[e]).push([v[(e + 1) % 3], v[(e + 2) % 3]]); else b.lists[k < d.solidCount ? 0 : k < d.solidCount + d.thinCount ? 1 : 2].push(...v) }
   for (const [hub, edges] of seal) {
     if (edges.length < 3) { for (const [a, c] of edges) b.lists[0].push(hub, a, c); continue }
@@ -635,8 +639,8 @@ export function splinter(d, breaks, { detail = 1 } = {}) {
     const o = [0, 1, 2].map(j => ring.reduce((s, i) => s + P[i * 3 + j], 0) / ring.length); let n = [0, 0, 0]; ring.forEach((i, k) => { const q = ring[(k + 1) % ring.length], c = cross([0, 1, 2].map(j => P[i * 3 + j] - o[j]), [0, 1, 2].map(j => P[q * 3 + j] - o[j])); n = n.map((v, j) => v + c[j]) })
     if (hypot(...n) < 1e-14 || ring.length !== edges.length) { for (const [x, y] of edges) b.lists[0].push(hub, x, y); continue }
     n = norm(n); const x = norm(cross(abs(n[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1], n)), y = cross(n, x), L = ring.map(i => { const v = [0, 1, 2].map(j => P[i * 3 + j] - o[j]); return [dot(v, x), dot(v, y), dot(v, n)] }), A = abs(areaOf(L)), R = sqrt(A / PI); if (!(R > 0)) { for (const [q, r] of edges) b.lists[0].push(hub, q, r); continue }
-    const bark = [0, 1, 2].map(j => ring.reduce((s, i) => s + (d.ink[i * 4 + j] / 255) ** 2, 0) / ring.length * 0.8), f = faceOf(L.map(p => [p[0], p[1]]), L.map(p => p[2]), A, clamp(R / big * 1400, 5, 30) * detail ** 0.5, design, { torn: 1.5, bark, deepest: 0.35 }), at = lay(b, f, { o, x, y, n }, 1, ring[0], b.lists[0], false); ring.forEach((i, k) => b.move(at + f.rim + k, i)); made++
+    const bark = [0, 1, 2].map(j => ring.reduce((s, i) => s + (d.ink[i * 4 + j] / 255) ** 2, 0) / ring.length * 0.8), f = faceOf(L.map(p => [p[0], p[1]]), L.map(p => p[2]), A, clamp(R / big * 1400, 5, 30) * detail ** 0.5, design, { torn: 1.5, bark, deepest: 0.35 }), at = lay(b, f, { o, x, y, n }, 1, ring[0], b.lists[0], false); ring.forEach((i, k) => b.move(at + f.rim + k, i)); ends.push({ centre: o, normal: n, radius: R }); made++
   }
   if (!made) return d
-  const e = finish(b, d, null), s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = min(65535, round(e.bind[i * 4 + 2] * s)); e.height = d.height; e.reach = d.reach; return e
+  const e = finish(b, d, null), s = e.reach / d.reach; for (let i = 0; i < e.count; i++) if (roleOf(e, i) !== ROLE.FALL) e.bind[i * 4 + 2] = min(65535, round(e.bind[i * 4 + 2] * s)); e.height = d.height; e.reach = d.reach; e.breaks = ends; return e
 }
