@@ -122,7 +122,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const chunks = entries.map(f => [...needs(entryOf[f])].map(name))
 
   const drawn = modules['src/parts/fruits-pass.js'], bodies = drawn.FRUIT_KINDS.map(k => number.get(ON_CALL.find(f => Object.values(modules[f]).includes(drawn.FRUIT_BODIES[k]))) ?? -1) // which file draws each kind of fruit
-  const families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => [f, made ? number.get(homeOf(f.id)) : -1])
+  const families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => [Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)), made ? number.get(homeOf(f.id)) : -1]) // a key set to undefined says no more than one left out
   const tableText = `export const TABLE = ${parse(plain({ families, genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies }, 'the family table'))}\n`
 
   const by = {}; for (const t of taken) { const [m, ...n] = t.split('$'); (by[files[+m.slice(1)]] ??= []).push(n.join('$')) }
