@@ -7,7 +7,7 @@ import os, sys
 from playwright.sync_api import sync_playwright
 out = sys.argv[1]; want = sys.argv[2:] or ['page', 'plant', 'studio']; os.makedirs(out, exist_ok=True); URL = 'http://localhost:%s/' % os.environ.get('PORT', '5272'); LONG = 240000; failed = 0
 def page(b, w, h, path):
-    c = b.new_context(viewport={'width': w, 'height': h}, has_touch=w < 500); c.add_init_script("Object.defineProperty(navigator, 'gpu', { get: () => undefined })"); pg = c.new_page(); pg.bad = []
+    c = b.new_context(viewport={'width': w, 'height': h}, has_touch=w < 500); c.add_init_script("Object.defineProperty(navigator, 'gpu', { get: () => undefined })"); pg = c.new_page(); pg.set_default_timeout(LONG); pg.bad = []
     pg.on('pageerror', lambda e: pg.bad.append(str(e)[:300])); pg.on('response', lambda r: pg.bad.append('%d %s' % (r.status, r.url)) if r.status >= 400 else None); pg.goto(URL + path, wait_until='commit', timeout=LONG); return pg
 def shot(pg, name, w, said=''):
     global failed
@@ -23,7 +23,7 @@ with sync_playwright() as p:
             pg = table(b, w, h, 'Tic'); pg.evaluate('elementsPage.plant()'); pg.wait_for_function('!elementsPage.busy', timeout=LONG); shot(pg, 'plant-Tic', w); link = pg.evaluate("[...document.querySelectorAll('a')].map(a => a.href).find(h => h.includes('#g='))"); pg.context.close()
             pg = page(b, w, h, link.split('/', 3)[3]); studio(pg, ' && studio.genome.infused'); pg.wait_for_timeout(6000); shot(pg, 'link-Tic', w, pg.evaluate('studio.genome.name.common')); pg.context.close()
         if 'studio' in want:
-            pg = page(b, w, h, 'index.html#family=starbloom&seed=5'); studio(pg); pg.wait_for_timeout(5000); plain = pg.evaluate('JSON.stringify(studio.genome)'); pg.evaluate("studio.api.open('element')"); pg.wait_for_selector('[data-choice="exotic"]', timeout=LONG); shot(pg, 'studio-open', w)
+            pg = page(b, w, h, 'index.html#family=starbloom&seed=5'); studio(pg); pg.wait_for_timeout(5000); plain = pg.evaluate('JSON.stringify(studio.genome)'); pg.evaluate("[...document.querySelectorAll('#hint button')].find(b => b.textContent === 'Skip')?.click()"); pg.evaluate("studio.api.open('element')"); pg.wait_for_selector('[data-choice="exotic"]', timeout=LONG); shot(pg, 'studio-open', w)
             pg.click('[data-choice="exotic"]'); pg.click('[data-choice="129"]'); studio(pg, ' && studio.genome.infused'); pg.wait_for_timeout(5000); shot(pg, 'studio-Umb', w)
             pg.click('.switchrow:has-text("Mix")'); pg.click('[data-choice="auric"]'); pg.click('[data-choice="4"]'); studio(pg, ' && studio.genome.infused?.mix.length === 2'); pg.wait_for_timeout(5000); shot(pg, 'studio-mix', w, pg.evaluate('studio.genome.name.common'))
             pg.click('.action:has-text("Take it out")'); studio(pg, ' && !studio.genome.infused'); pg.wait_for_timeout(5000); same = pg.evaluate('JSON.stringify(studio.genome)') == plain; failed += not same; shot(pg, 'studio-out', w, 'the plant as it was' if same else 'NOT the plant as it was'); pg.context.close()
