@@ -203,6 +203,56 @@ Takes away the leaves, flowers, fruit and cover rooted below `from` or above `to
 
 A dead or relic plant (`stage` above about 0.7) snaps some of its branches. With `splinters` their ends show the species' wood, torn, and the mesh data carries `breaks: [{ centre, normal, radius }]`. Not every dead plant has a broken branch.
 
+## Leaves
+
+One engine draws every kind of leaf, a library names three hundred of them, and any plant can wear any of them. Nothing of this loads until you ask, and a genome without `leaf` grows exactly the plant it always did.
+
+```js
+import { grow, loadLeaves } from 'astrobotanyjs'
+const L = await loadLeaves()                                           // once; then grow() knows the names, in this thread or worker
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'moonstera' })         // a leaf by name, in the plant's own colours
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'random' })            // drawn with the plant's seed; 'random:9' with yours
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'match' })             // the leaf that suits the species: L.leafOf(genome) -> { id, spec, why }
+grow({ family: 'kinenglishoak', seed: 12, leaf: { id: 'abyss-moth', size: 1.4, colours: 'own' } }) // larger, in the leaf's own colours
+```
+
+`leaf` is part of the genome, so it is saved and shared with it; `'own'`, or leaving it out, turns it off. The mesh carries `worn: { id, count, level }`: how many leaves were swapped, 0 when the plant has none (most corals, fungi and stones). The swapped leaves are ordinary geometry, so every download has them.
+
+**A leaf is plain JSON** made of layers that do not depend on each other. Leave any out.
+
+| Layer | What it says |
+| --- | --- |
+| `outline` | One of `L.OUTLINE_NAMES` (73): `egg`, `maple`, `monstera`, `ginkgo`, `ring`, `moth`, `snowflake`, `coil`... |
+| `bend` | Changes any outline: `tip` (a drip tip), `notch`, `heart` (a hollow base), `uneven`, `skew`, `taper`, `slim`, `sweep` |
+| `margin` | `{ kind, n, depth }`, kinds in `L.LEAF_MARGINS`: `saw`, `double`, `scallop`, `spiny`, `barb`, `torn`, `step`, `flame`, `wave`, `frill`, `fringe`, `bead` |
+| `veins` | `{ kind, n }`: `feather`, `net`, `arc`, `parallel`, `forked`, `radial`, `spiral`, `river`, `circuit`, `none` |
+| `form` | A name in `L.LEAF_FORMS` (37), numbers of your own (`{ fold, cup, arch, curl, hook, twist, roll, wave, pleat, puff, cone, terrace, helix... }`), or `[name, numbers]` |
+| `thick` | 0 gauze to 1 swollen |
+| `surface` | `matte waxy velvet hairy prickly scaly glassy metallic wet powdery crystalline leathery jelly silk gauze` |
+| `colors` | Seven hex colours: blade, second colour, veins, margin, underside, light, young leaf |
+| `pattern` | `edge heart zone stripe splash half tipped fade`: where the second colour lies |
+| `insets` | `{ kind, n, size }` between the veins: `hole window eye spot lamp blister pit` |
+| `effect` | Light in `veins`, `edge`, `tip`, `body` (0..1), and `drops` |
+| `tip` | What the tip runs out into: `tendril`, `awn`, `lamp` |
+| `compound` | Leaflets: `{ kind, n }`: `pairs ladder zigzag palm trefoil whorl whorls spiral tiled chain twice fan` |
+
+In a parts file, `L.leaf(ctx, mesh, frame, size, spec, options)` writes one leaf, with the same frame as `kinLeaf` (it grows along +y, its face towards +z). `L.leafPrint(spec, { level })` gives it alone. Level 0 is for close-ups (typically 9,000 triangles), 1 near (600), 2 middle (60), 3 two triangles; `grow()` picks the level from the detail and the number of leaves.
+
+### Leaf litter
+
+```js
+import { createLitter } from 'astrobotanyjs/three/litter'    // or src/three/litter.js
+const litter = createLitter({ family: 'maple', seed: 101 }, { size: 40, age: 0.4, wetness: 0 })
+scene.add(litter)
+litter.update(camera)                                        // once a frame; it only works when the camera has moved
+```
+
+The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then the same leaves with a tenth of the triangles, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves.
+
+`age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
+
+Without three.js, `L.leafLitter(source, options)` gives the leaves and where they lie, and `L.bakeLitter(source, { size: 1024 })` the maps: colour, normal, height, roughness, occlusion and glow. `await L.litterPNGs(maps)` turns them into PNG files.
+
 ## Climbing
 
 Vines that creep up what is already in your scene: walls, rocks, pillars, trunks. They follow corners and curves, reach across small gaps, come out from under ledges and hang where the surface ends. They are plants like any other: they sway, glow, flinch, export, and grow up the wall with `setAge`.
@@ -991,6 +1041,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/leaves.html](../examples/leaves.html): the book of all three hundred leaves. Tap one to turn it, change each layer, put it on a tree or let it fall. Works on a phone.
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
