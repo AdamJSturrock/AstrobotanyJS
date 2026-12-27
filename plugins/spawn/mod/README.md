@@ -10,7 +10,7 @@ Press B, or the Plants button. Search ("oak", "jelly", "vine") or pick a shelf, 
 
     tree: { at: [1, 0, 0, -10], size: [1, 1, 1], passable: true, mods/astrobotany/tree: { model: EXAMPLE, seed: 25 } }
 
-- `model`: the number from `mods/astrobotany/models.md`. `variant`: its form, 0 for what the seed gives. `colour`: a set of colours, 0 for its own. `seed`: any number up to 65,535.
+- `model`: the number from `mods/astrobotany/models.md`. `variant`: its form, 0 for what the seed gives. `colour`: a set of colours, 0 for its own. `seed`: any whole number.
 - `size` scales it: `[2, 2, 2]` is twice as tall. Keep `passable: true` on plants. The mod stops players at the trunk.
 - Use a few seeds for each kind in a forest. Plants with the same numbers share their shape, which keeps it fast.
 - A thing with a `wind` field `{ x, z }` in meters a second sets the breeze.

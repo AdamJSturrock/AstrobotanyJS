@@ -10,7 +10,7 @@ node tools/spawn-look.mjs --families netwood,skybell --look night --out out/spaw
 node --test test/spawn.test.mjs     # about two minutes
 ```
 
-The build needs Chrome for the six picture sheets. Without it the cards show each plant's colours. It takes a minute or so.
+The build needs Chrome for the picture sheets, 144 families to a sheet, as many sheets as it takes (six for 844). Without it the cards show each plant's colours. It takes a minute or so.
 
 **Nobody has run this mod on Spawn yet.** See [What is not known](#what-is-not-known).
 
@@ -28,7 +28,7 @@ You need a computer for steps 3 to 5. Everything else works on a phone. Spawn's 
 6. **Try it:** place ten plants, walk into a trunk, save, reload, and open the game on a phone.
 7. **Publish it as a mod.** Ask Savi or the agent: "publish mods/astrobotany as a mod". (That mods are published, and that every file in the folder goes along, is confirmed. The exact button or words are not on a public page.) `mod.json` says `"visibility": "private"`, so nobody else sees it at first. Change that to `"public"` when you are happy. (Public, unlisted and private exist: confirmed. The exact spelling of `private` in the file is inferred; TreeGen's says `public`.)
 
-After adding families, run the build again and save. New families are in the list by themselves; one without a thumbnail yet shows its colours. Gardens already saved keep their plants: a family's number is made from its id, so do not rename ids.
+After adding families, run the build again and save. New families, and new habitats as shelves, are in the list by themselves, however many there are; one without a thumbnail yet shows its colours. Gardens already saved keep their plants: a family's number is made from its id, so do not rename ids.
 
 ## How it is built
 
@@ -60,6 +60,6 @@ Checked here: the built mod runs in a fake of Spawn from menu to reload; its mes
 
 - Whether Spawn takes a script of 4.4 MB (`generator.js`, 1.7 MB zipped). We found no stated limit. If it refuses, the generator has to be cut up the way `tools/split.mjs` does for the site.
 - How it looks in Spawn's light. The strength of the glow against its exposure and bloom is a guess: `glow` in `settings.js` turns it up or down.
-- Whether nine attributes a vertex are fine (TreeGen uses five), and how fast a full garden runs on a real phone.
+- Whether ten attributes a vertex are fine (TreeGen uses five), and how fast a full garden runs on a real phone.
 - When Spawn changes from one level to the next, and whether that can be seen.
 - Whether another mod or the game already uses the B key.

@@ -44,7 +44,7 @@ function filter() {
   ui.list.scroll.rows = Math.ceil(list.length / 3); ui.list.scroll.y = 0;
   row(ui.list, (r) => spawn({ style: "display:flex;gap:8px;padding-bottom:8px;", children: [0, 1, 2].map((k) => list[3 * r + k] ? card(list[3 * r + k], wide) : spawn({ style: "flex:1 1 0;" })) }));
 }
-const chip = (on) => INK + "padding:6px 11px;border-radius:99px;white-space:nowrap;cursor:pointer;font-size:13px;" + (on ? "background:#3fe0c5;color:#04211d;font-weight:700;" : "background:#ffffff14;&:hover{background:#ffffff28}");
+const chip = (on) => INK + (canvas.width < 700 ? "padding:5px 9px;font-size:12px;" : "padding:6px 11px;font-size:13px;") + "border-radius:99px;white-space:nowrap;cursor:pointer;" + (on ? "background:#3fe0c5;color:#04211d;font-weight:700;" : "background:#ffffff14;&:hover{background:#ffffff28}");
 
 function build() {
   const width = Math.min(430, canvas.width), phone = canvas.width < 700;
@@ -163,7 +163,7 @@ export function step(dt) {
   if (chosen) {
     const by = (s) => (s.more.press.pressed ? 1 : 0) - (s.less.press.pressed ? 1 : 0), n = chosen.forms.length + 1;
     const a = bar.form ? by(bar.form) : 0, h = by(bar.colour), b = by(bar.seed), c = by(bar.size), d = by(bar.turn);
-    if (a || h || b || c || d) { set.variant = (set.variant + a + n) % n; set.colour = (set.colour + h + colours.length) % colours.length; set.seed = Math.max(1, Math.min(65535, set.seed + b)); set.scale = Math.max(.1, Math.min(6, set.scale * 1.1 ** c)); set.turn = (set.turn + d * Math.PI / 12 + 6.2832) % 6.2832; words_(); }
+    if (a || h || b || c || d) { set.variant = (set.variant + a + n) % n; set.colour = (set.colour + h + colours.length) % colours.length; set.seed = Math.max(1, Math.min(4294967295, set.seed + b)); set.scale = Math.max(.1, Math.min(6, set.scale * 1.1 ** c)); set.turn = (set.turn + d * Math.PI / 12 + 6.2832) % 6.2832; words_(); }
     // The plant in hand changes only when the worker has the next one ready.
     const f = ghost?.["mods/astrobotany/tree"], key = keyOf(asks());
     if (!f || keyOf(f) !== key) {

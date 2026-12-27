@@ -23,16 +23,15 @@ export const COLUMNS = 12, CELLS = 144, CELL = [144, 168]
 const HOME = 'mods/astrobotany/'
 
 /** Everything the menu knows of every family, in the library's order. forms: ask the generator whether a family's choices change it. */
-export function rowsOf({ forms = true } = {}) {
+export function rowsOf({ forms = true, families = [...FAMILIES.values()] } = {}) {
   const posters = JSON.parse(readFileSync(join(root, 'studio/posters.json'))), dull = new Set('and the of a an in with to for from that or on its their by at as is are some many other others like nothing'.split(' ')), seen = new Map()
-  return [...FAMILIES.values()].map((f, i) => {
+  return families.map((f, i) => {
     const seed = posters[f.id] ?? f.poster ?? 25, id = numberOf(f.id), g = resolve({ family: f.id, seed })
     if (seen.has(id)) throw new Error(`tools/spawn.mjs: ${f.id} and ${seen.get(id)} have the same number. Give one another id.`)
-    if (seed > 65535) throw new Error(`tools/spawn.mjs: ${f.id}: a Spawn seed goes up to 65535`)
     seen.set(id, f.id)
     let own = formsOf(f)?.options ?? []
     // Some families name a choice they do not draw (a tree with a build of its own): no Form for those.
-    if (own.length && forms && f.build) { const [a, b] = own.map(v => grow({ family: f.id, seed, [formsOf(f).key]: v }, { detail: 0.05 })); if (a.count === b.count && a.position.every((v, k) => v === b.position[k])) own = [] }
+    if (own.length && forms && f.build) { const [a, b] = own.slice(0, 2).map(v => grow({ family: f.id, seed, [formsOf(f).key]: v }, { detail: 0.05 })); if (a.count === b.count && a.position.every((v, k) => v === b.position[k])) own = [] }
     const tags = tagsOf(f.id).map(t => LEAF_SUBTYPES.get(t)).filter(Boolean), said = [f.name, f.id, f.echo, ...(f.nouns ?? []), HABITATS[f.habitat], ...tags.flatMap(t => [t.name, ...(t.keywords ?? []), ...(t.examples ?? []), t.group?.name])]
     const words = [...new Set(said.join(' ').toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 1 && !dull.has(w)))]
     const pal = typeof g.palette === 'string' ? PALETTES[g.palette] : g.palette
@@ -58,7 +57,7 @@ export const catalog = text.split("\\n").map((line, i) => { const [id, name, ech
 /** The families' thumbnails, CELLS to a sheet, drawn by Chrome: [Buffer of webp]. A family with no picture yet leaves its cell clear. */
 async function sheetsOf(rows, chrome) {
   const { chromium } = await import('playwright-core'), at = chrome ?? process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync)
-  const browser = await chromium.launch({ ...(at ? { executablePath: at } : { channel: 'chrome' }), args: process.getuid?.() === 0 ? ['--no-sandbox'] : [] }), out = []
+  const browser = await chromium.launch({ ...(at ? { executablePath: at } : { channel: 'chrome' }), timeout: 120000, args: process.getuid?.() === 0 ? ['--no-sandbox'] : [] }), out = []
   try {
     const page = await browser.newPage()
     for (let s = 0; s * CELLS < rows.length; s++) {

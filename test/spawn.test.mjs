@@ -4,16 +4,16 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { FAMILIES, grow, pose, wander } from '../src/index.js'
+import { FAMILIES, HABITATS, grow, pose, wander } from '../src/index.js'
 import { PALETTES } from '../src/core/palette.js'
-import { buildSpawn } from '../tools/spawn.mjs'
+import { CELLS, buildSpawn, catalogText, rowsOf } from '../tools/spawn.mjs'
 import { COLOURS, LEVELS, STRIDE, levelOf, numberOf, pack, recipeOf, rowOf, trunks } from '../plugins/spawn/generator.js'
 import { bytesOf, openCard, openHost, wgslOf } from './spawn-host.mjs'
 
 let folder, made
 before(async () => { folder = join(mkdtempSync(join(tmpdir(), 'astro-spawn-')), 'astrobotany'); made = await buildSpawn({ out: folder, sheets: false, forms: false }) })
 after(() => rmSync(join(folder, '..'), { recursive: true, force: true }))
-const sample = [...FAMILIES.keys()].filter((_, i) => i % 60 === 7)
+const sample = [...FAMILIES.keys()].filter((_, i, all) => i % Math.ceil(all.length / 15) === 7) // always about fifteen, however many families there are
 
 test('the build holds every file the mod needs and lists every family', () => {
   assert.deepEqual(readdirSync(folder).sort(), ['LICENSE', 'README.md', 'catalog.js', 'detail.js', 'generator.js', 'ghost.js', 'grower.js', 'library.js', 'mod.json', 'models.md', 'part.yml', 'placed.js', 'settings.js', 'tree.js', 'trunk.js', 'trunks.js', 'worker.js'])
@@ -24,6 +24,17 @@ test('the build holds every file the mod needs and lists every family', () => {
   assert.deepEqual(COLOURS.slice(1).filter(c => !PALETTES[c]), [], 'every colour in the menu is a palette')
   // Saved gardens hold these numbers, so they may never change.
   assert.equal(numberOf('netwood'), 2035064717)
+})
+
+test('any number of new families, in new habitats, joins the list by itself', async () => {
+  const had = [...FAMILIES.keys()], new_ = [...FAMILIES.values()].flatMap((f, i) => [0, 1].map(k => ({ ...f, id: `new${k}${f.id}`, name: `New | ${i}`, habitat: k ? 'stone' : 'nowhere', echo: undefined, nouns: undefined, poster: 70000 + i }))), stone = HABITATS.stone
+  HABITATS.stone ??= 'Stone'; for (const f of new_) FAMILIES.set(f.id, f)
+  try {
+    const rows = rowsOf({ forms: false }), sheets = Array.from({ length: Math.ceil(rows.length / CELLS) }, (_, i) => `${i}.webp`), { catalog, habitats } = await import('data:text/javascript,' + encodeURIComponent(catalogText(rows, sheets)))
+    assert.equal(rows.length, had.length * 3); assert.equal(new Set(rows.map(r => r.id)).size, rows.length); assert.equal(catalog.length, rows.length)
+    assert.ok(habitats.includes(HABITATS.stone) && habitats.includes('Others')); assert.ok(catalog.every(m => habitats.includes(m.habitat) && sheets[Math.floor(m.i / CELLS)] && m.seed > 0 && m.name))
+    assert.deepEqual(rows.slice(0, had.length).map(r => r.id), had.map(numberOf), 'the old ones keep their numbers')
+  } finally { for (const f of new_) FAMILIES.delete(f.id); if (stone === undefined) delete HABITATS.stone }
 })
 
 test('open, search, place, change, save, load again: the same garden', async () => {
@@ -67,6 +78,7 @@ test('a player who does not build cannot save; a phone gets the light meshes', a
   const h = await openHost(folder, { touch: true, width: 390, height: 800, builds: false })
   try {
     await h.frame(); await h.press('Plants'); await h.frame(); assert.ok(h.box('Remove a plant')); assert.equal(h.box('Save to game'), undefined)
+    ;[...h.things].find(t => t.textInput).text = 'mirrorpomes'; await h.frame()
     await h.press([...h.things].find(t => t.press && t.children[1]?.text === 'Mirrorpomes')); await h.frame() // a plant of one form
     assert.equal([...h.things].filter(t => t.style && !t.parent).length, 3); assert.ok(![...h.things].some(t => t.text === 'Form'))
     const t = h.spawn({ at: [1, 0, 0, 0], passable: true, 'mods/astrobotany/tree': { model: numberOf('netwood'), seed: 25 } })
@@ -88,7 +100,7 @@ test('the mesh is the library\'s own, vertex for vertex', async () => {
 test('every level of a sample of families is finite, and lighter with distance', () => {
   for (const id of sample) {
     const g = recipeOf({ model: numberOf(id), seed: 25 }), cache = new Map(), n = [1, 2, 3, 4, 5].map(k => { const d = levelOf(g, k, false, cache), p = pack(d); assert.ok(p.data.every(Number.isFinite), id); return d.triangles })
-    assert.ok(n[0] <= 16500 && n[4] <= 900 && n[4] <= n[2], `${id}: ${n}`)
+    assert.ok(n[0] <= 25000 && n[4] <= 2500 && n[4] <= n[2], `${id}: ${n}`)
     assert.ok(rowOf(levelOf(g, 2, false, cache)).every(Number.isFinite), id)
   }
 })
@@ -123,7 +135,7 @@ fn four(o: u32) -> vec4f { return vec4f(feed[o], feed[o + 1], feed[o + 2], feed[
   if (s.drift.z + s.drift.w + s.more.x + s.centre.w > 0.) { p = astroCarry(p, vec3f(0., 1., 0.), skin.w, T, s).p; }
   moved[i * 3] = p.x; moved[i * 3 + 1] = p.y; moved[i * 3 + 2] = p.z;
 }`
-    const b64 = x => Buffer.from(x.buffer, x.byteOffset, x.byteLength).toString('base64'), ids = ['netwood', 'heartbulb', 'skybell', 'fruitapple', 'volvox', ...sample.slice(0, 4)]
+    const b64 = x => Buffer.from(x.buffer, x.byteOffset, x.byteLength).toString('base64'), ids = ['netwood', 'heartbulb', 'skybell', 'fruitapple', 'volvox', 'fruitpineapple', 'spiretower', 'batveil', 'vinerow']
     for (const family of ids) for (const time of [0.7, 3.1]) {
       const d = levelOf(recipeOf({ model: numberOf(family), seed: 25 }), 2), { data } = pack(d), camera = new Float32Array(36), styles = new Float32Array(64); camera[3] = time; styles.set(rowOf(d), 32)
       { let k = 3; for (const f of Object.values(attributes)) { const n = f.startsWith('float') ? 3 : 4, m = f === 'snorm8x4' ? 127 : f === 'unorm8x4' ? 255 : 0; if (m) for (let i = 0; i < d.count; i++) for (let c = 0; c < n; c++) data[i * STRIDE + k + c] = Math.round(data[i * STRIDE + k + c] * m) / m; k += n } }

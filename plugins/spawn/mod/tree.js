@@ -4,7 +4,7 @@
 import { levelOf, pack, recipeOf, STRIDE } from "./generator.js";
 import { styles, want, made, tidy, wind, keyOf } from "./grower.js";
 import { pictures } from "./detail.js";
-export const schema = { model: "u32", variant: "u8", colour: "u8", seed: "u16", grown: "u16" };
+export const schema = { model: "u32", variant: "u8", colour: "u8", seed: "u32", grown: "u16" };
 export const starts = { seed: 1 };
 export const local = ["grown"]; // this device's row of numbers, 0 while they are worked out
 export const pointerEvents = "none"; // the pointer goes through to the ground, so plants can be placed under and behind each other
