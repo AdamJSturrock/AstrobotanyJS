@@ -27,14 +27,16 @@ export const BODIES = {
     collar(s, { o: [0, 0.5, 0], r: 0.27, thick: 0.075, stones: 0.085 }); halo(s, 1.35, 0.1)
   },
   parachute(s) {
-    const { m, r, pal } = s, n = s.lite ? 11 : s.count(r.int(46, 72)), neck = r.range(1.0, 1.7), fan = r.range(1.15, 1.65), droop = r.range(-0.15, 0.5), feather = r.chance(0.6), tiers = r.chance(0.35) ? 2 : 1
+    const { m, r, pal } = s, bristles = r.int(46, 72), neck = r.range(1.0, 1.7), fan = r.range(1.15, 1.65), droop = r.range(-0.15, 0.5), veil = !s.lite && r.chance(0.4), feather = !veil && r.chance(0.6), tiers = r.chance(0.35) ? 2 : 1
     s.hull(); shell(s, { shape: v => { const a = Math.sin(Math.PI * v) ** 0.75; return [0.52 * a * (0.55 + 0.75 * v * (1.5 - v)), v * 2 - 1.5] }, relief: pick(r, ['ribs', 'flutes', 'scales']), tint: shades(s), veins: 0.8, seal: { y: -0.35, w: 0.3, h: 0.44 }, nu: 110, nv: 90 })
+    const n = s.lite ? 11 : veil ? 22 : s.count(bristles)
     s.loose(); collar(s, { o: [0, 0.42, 0], r: 0.2, thick: 0.065, stones: 0.08 })
     const top = [0.06, 0.4 + neck, 0], stalk = t => [0.06 * t + Math.sin(t * 4) * 0.05, 0.4 + neck * t, Math.cos(t * 3) * 0.05 - 0.05]
     tube(m, path(s.k(16), stalk), { radius: t => 0.05 - 0.018 * t + 0.05 * smooth(0.9, 1, t), sides: s.sides(8), paint: t => m.ink(lerp3(pal.top, pal.rim, t)).skin(0.5, 0.7).glow(pal.glow, t * 0.6 * s.lit).flex(0.03 * t, t) })
     if (!s.lite) m.ink(pal.tip).skin(0.7, 0.9, 0.2).glow(pal.glow, 0.9), turned(m, add(top, [0, -0.02, 0]), [0, 1, 0], 0.12, [[0.6, 0], [1, 0.4], [0.7, 0.9], [0, 1.15]], { sides: s.sides(12) })
+    if (veil) { const w = r.int(9, 14), ph = r.next(); surface(m, s.k(110), s.k(30), (u, v) => { const a = u * TAU, e = v * 1.42, sc = 1 + 0.07 * Math.cos(a * w) * v * v, R = fan * 1.02; return [Math.cos(a) * Math.sin(e) * R * sc + top[0], top[1] + 0.18 + (Math.cos(e) * 0.72 - 0.06 * Math.cos(a * w) * v * v) * R * 0.95, Math.sin(a) * Math.sin(e) * R * sc] }, { loop: true, glass: true, paint: (u, v) => { const x = Math.abs(((u * w) % 1 + 1) % 1 - 0.5) * 2, rib = smooth(0.86, 1, x), ring = smooth(0.12, 0.02, Math.abs(v * 5 - Math.round(v * 5))) * 0.4, hem = smooth(0.93, 1, v); m.ink(lerp3(lerp3(pal.disc, pal.rim, v), pal.tip, rib * 0.7)).skin(mix(0.93, 0.5, Math.max(rib, hem)), 1, 0.7).glow(lerp3(pal.glow2, pal.glow, v), (0.05 + Math.max(rib * 0.6, ring, hem) * 0.8) * s.lit).flex(0.12 * v, v, ph) } }) }
     for (let k = 0; k < tiers; k++) for (let i = 0; i < n / tiers; i++) {
-      const c = 1 - (i + 0.5) / (n / tiers) * (0.86 - k * 0.2), el = Math.acos(clamp(c, -1, 1)), az = i * 2.39996 + k, dir = [Math.sin(el) * Math.cos(az), Math.cos(el) * 0.8 + 0.12, Math.sin(el) * Math.sin(az)], l = fan * r.range(0.9, 1.06) * (1 - k * 0.35), ph = r.next(), o = add(top, [0, k * -0.25, 0])
+      const c = veil ? 0.17 : 1 - (i + 0.5) / (n / tiers) * (0.86 - k * 0.2), el = Math.acos(clamp(c, -1, 1)), az = i * 2.39996 + k, dir = [Math.sin(el) * Math.cos(az), Math.cos(el) * 0.8 + 0.12, Math.sin(el) * Math.sin(az)], l = fan * r.range(0.9, 1.06) * (1 - k * 0.35), ph = r.next(), o = add(top, [0, k * -0.25, 0])
       const at = t => add(o, add(mul(dir, l * t), [0, (0.25 - droop * t) * t * t * l * 0.7, 0])), hue = pal.threadAt(0.4 + 0.5 * r.next()), tint = lerp3(pal.disc, hue, 0.7)
       tube(m, path(s.lite ? 1 : s.k(9), at), { radius: t => (s.lite ? 0.03 : 0.013) * (1 - t * 0.55), sides: 3, cap: 'none', paint: t => m.ink(lerp3(pal.top, tint, t)).skin(0.85, 0.7, 0.4).glow(lerp3(pal.glow2, pal.glow, t), (0.12 + 0.75 * t * t) * s.lit).flex(0.2 * t, t, ph) })
       if (s.lite) continue
@@ -84,19 +86,23 @@ export const BODIES = {
     collar(s, { o: [0, H * 0.93, 0], r: 0.27, thick: 0.07, stones: 0.09 }); halo(s, 1.45)
   },
   egg(s) {
-    const { m, r, pal } = s, H = r.range(1.2, 1.45), cupTo = r.range(0.34, 0.46), fingers = r.int(5, 8), ph = r.range(0, 9), warm = lerp3(pal.disc, pal.glow, 0.3)
+    const { m, r, pal } = s, form = r.weighted({ egg: 3, gourd: 2, point: 2, squat: 2 }), hold = r.weighted({ claws: 3, cords: 2.5, scales: 2 }), curled = r.chance(0.55), H = { egg: 1.32, gourd: 1.35, point: 1.5, squat: 0.92 }[form] * r.range(0.93, 1.1), cupTo = r.range(0.32, 0.46), fingers = r.int(5, 9), ph = r.range(0, 9), warm = lerp3(pal.disc, pal.glow, 0.3), deep = hold === 'claws' ? 0.13 : 0.02
     s.hull(); // clear skin over the thing inside, held in a leathery cup whose veins climb it
-    const shape = egg(0.95, H), edge = a => cupTo + 0.13 * Math.sin(a * fingers + ph) + 0.05 * Math.sin(a * fingers * 2.7 + 1)
+    const round = egg(form === 'squat' ? 1.12 : 0.95, H, form === 'point' ? 0.3 : 0.42), shape = v => { const [q, y] = round(v); return form === 'gourd' ? [q * (1 - 0.34 * Math.exp(-(((v - 0.66) / 0.09) ** 2)) - 0.12 * smooth(0.6, 0.8, v)), y] : form === 'point' ? [q * (1 - 0.35 * smooth(0.5, 0.95, v)), y] : [q, y] }, edge = a => cupTo + deep * Math.sin(a * fingers + ph) + deep * 0.4 * Math.sin(a * fingers * 2.7 + 1)
     const lace = (a, v) => { const x = a * fingers / TAU + Math.sin(v * 9 + a) * 0.13, w = Math.abs(x - Math.floor(x) - 0.5), up = smooth(1, 0.3, v); return Math.max(smooth(0.09 * up + 0.015, 0, w), smooth(0.05, 0.0, Math.abs(noise(Math.cos(a) * 3, v * 7, Math.sin(a) * 3))) * 0.6 * up) }
     shell(s, { shape, glass: true, mark: false, tint: (v, t, p) => { const w = lace(Math.atan2(p[2], p[0]), v); return lerp3(lerp3(warm, pal.rim, v), pal.stem, w) }, finish: [0.86, 1, 0.35], nu: 90, nv: 64 })
     if (!s.lite) { const b = m.n; surface(m, s.k(96), s.k(30), (u, v) => { const a = u * TAU, t = v * edge(a), [q, y] = shape(t), n = 1.035 + 0.05 * Math.sin(Math.PI * v) + 0.03 * noise(Math.cos(a) * 5, t * 14, Math.sin(a) * 5); return [Math.cos(a) * q * n, y * n, Math.sin(a) * q * n] }, { loop: true, paint: (u, v) => { const w = Math.abs(noise(u * 0 + Math.cos(u * TAU) * 6, v * 4, Math.sin(u * TAU) * 6)); m.ink(lerp3(lerp3(pal.base, pal.stem, v), pal.top, smooth(0.8, 1, v))).skin(0.35, 0.85, 0.15).glow(pal.glow, (smooth(0.07, 0, w) * 0.6 + smooth(0.93, 1, v) * 0.7) * s.lit) } }) ; void b }
     else { m.ink(pal.stem).skin(0.3, 0.8); turned(m, [0, -H * 1.02, 0], [0, 1, 0], 1, [[0, 0], [0.8, 0.3], [0.98, 0.8]], { sides: 7 }) }
+    const onShell = (a, v, k) => { const [q, y] = shape(v); return [Math.cos(a) * q * k, y * (1 + (k - 1) * 0.5), Math.sin(a) * q * k] }
+    if (!s.lite && hold === 'cords') for (const q of [1, -1]) for (let i = 0; i < fingers; i++) tube(m, path(s.k(44), t => onShell(i / fingers * TAU + q * t * 2.6 + ph, mix(0.12, 0.93, t), 1.03)), { radius: t => 0.05 * (1 - t * 0.45), sides: s.sides(6), cap: 'none', paint: (t, a) => m.ink(lerp3(lerp3(pal.base, pal.stem, 0.6), pal.top, t)).skin(0.35, 0.85, 0.15).glow(pal.glow, 0.5 * smooth(0.7, 1, Math.cos(a)) * s.lit) })
+    if (!s.lite && hold === 'scales') for (let j = 0; j < 4; j++) for (let i = 0; i < fingers + 2; i++) { const a = (i + (j % 2) / 2) / (fingers + 2) * TAU + ph, v0 = 0.16 + j * 0.085, w = Math.PI / (fingers + 2) * 1.08; surface(m, s.k(7), s.k(10), (u, v) => { const x = (u - 0.5) * 2, k = Math.sqrt(Math.max(0, 1 - v * v)); return onShell(a + x * w * (k * 0.98 + 0.02), v0 + v * 0.17, 1.045 + 0.05 * v + 0.05 * (1 - x * x) * (1 - v)) }, { paint: (u, v) => { const e = smooth(0.7, 1, v); m.ink(lerp3(lerp3(pal.base, pal.stem, 0.35 + v * 0.65), pal.rim, e * 0.7)).skin(...FINISH.lacquer).glow(pal.glow, e * 0.55 * s.lit) } }) }
     // Something curled round itself: a tail, a spine of lights, and the parent's crown for a head.
     const from = m.n, C = t => { const a = -2.2 + t * 4.6, q = 0.52 - 0.12 * t; return [Math.cos(a) * q * 0.9, Math.sin(a) * q * 1.15 - 0.12, Math.sin(t * 5) * 0.12] }
-    m.skin(0.7, 0.8, 0.1); tube(m, path(s.k(34, 6), C), { radius: t => 0.03 + 0.17 * Math.sin(Math.PI * clamp(t * 0.8 + 0.08)) ** 1.4, sides: s.sides(12), paint: (t, a) => { const rib = 0.5 + 0.5 * Math.sin(t * 60); m.ink(lerp3(lerp3(pal.top, pal.disc, t), pal.tip, rib * 0.35)).glow(pal.glow2, (0.25 + 0.5 * rib * smooth(0.6, 1, Math.cos(a))) * s.lit) } })
-    if (!s.lite) { for (let i = 0; i < 9; i++) { const t = 0.12 + i * 0.085, p = C(t), o = norm([p[0], p[1] + 0.12, 0]); m.ink(white).skin(0.6, 1).glow(pal.glow, 1); turned(m, mad(p, o, 0.12), o, 0.035, [[0.8, 0], [1, 0.6], [0, 1.6]], { sides: 6 }) } m.ink(pal.glow2).glow(pal.glow2, 1).skin(0.8, 0.9); turned(m, [0.02, -0.3, 0], [0, 1, 0], 0.13, [[0, 0], [0.8, 0.4], [1, 1], [0.6, 1.6], [0, 2]], { sides: 12 }) }
-    s.embryo(from); miniature(s, [0, -0.55, 0], 1.25, { glow: 0.45, wide: 0.95, curl: 0.5 }); s.move(from, { kind: 'stir', o: [0, -0.1, 0], y: [0, 0, 1], rate: r.range(0.7, 1.3) })
-    s.loose(); collar(s, { o: [0, H * 0.965, 0], r: 0.24, thick: 0.065, stones: 0.09 }); halo(s, 1.4)
+    if (curled || s.lite) { m.skin(0.7, 0.8, 0.1); tube(m, path(s.k(34, 6), C), { radius: t => 0.03 + 0.17 * Math.sin(Math.PI * clamp(t * 0.8 + 0.08)) ** 1.4, sides: s.sides(12), paint: (t, a) => { const rib = 0.5 + 0.5 * Math.sin(t * 60); m.ink(lerp3(lerp3(pal.top, pal.disc, t), pal.tip, rib * 0.35)).glow(pal.glow2, (0.25 + 0.5 * rib * smooth(0.6, 1, Math.cos(a))) * s.lit) } })
+    if (!s.lite) for (let i = 0; i < 9; i++) { const t = 0.12 + i * 0.085, p = C(t), o = norm([p[0], p[1] + 0.12, 0]); m.ink(white).skin(0.6, 1).glow(pal.glow, 1); turned(m, mad(p, o, 0.12), o, 0.035, [[0.8, 0], [1, 0.6], [0, 1.6]], { sides: 6 }) } }
+    if (!s.lite) { m.ink(pal.glow2).glow(pal.glow2, 1).skin(0.8, 0.9); turned(m, [0.02, -0.3, 0], [0, 1, 0], 0.13, [[0, 0], [0.8, 0.4], [1, 1], [0.6, 1.6], [0, 2]], { sides: 12 }) }
+    s.embryo(from); curled ? miniature(s, [0, -0.55, 0], 1.25 * H / 1.32, { glow: 0.45, wide: 0.95, curl: 0.5 }) : miniature(s, [0, -H * 0.62, 0], H * 1.3, { glow: 0.45, wide: 1.15 }); s.move(from, { kind: 'stir', o: [0, -0.1, 0], y: [0, 0, 1], rate: r.range(0.7, 1.3) })
+    s.loose(); collar(s, { o: [0, H * (form === 'point' ? 0.985 : 0.965), 0], r: form === 'point' ? 0.17 : 0.24, thick: 0.065, stones: 0.09 }); halo(s, 1.4)
   },
   // ---- by rolling, through stone and shell
   geode(s) {
@@ -116,8 +122,8 @@ export const BODIES = {
   },
   // ---- by water
   bladder(s) {
-    const { m, r, pal } = s, ribs = r.int(6, 11), H = r.range(0.95, 1.25), more = s.lite ? 0 : r.int(2, 5), tails = s.lite ? 3 : r.int(4, 7), skinC = lerp3(pal.disc, pal.rim, 0.4)
-    const bubble = (R, h, o, k, n) => shell(s, { shape: v => { const a = Math.PI * v; return [R * Math.sin(a) ** 0.95 * (0.92 + 0.2 * v), -Math.cos(a) * h] }, at: o, glass: true, mark: false, relief: (a, v) => { const c = Math.abs(Math.cos(a * n / 2)); return [0.07 * (Math.sqrt(c) - 0.6) * Math.sin(Math.PI * v), smooth(0.12, 0.02, c), 0] }, veins: 0.9, tint: (v, t) => lerp3(skinC, pal.glow, 0.15 + 0.3 * v), finish: [0.93, 1, 0.55], nu: k, nv: k * 0.6 })
+    const { m, r, pal } = s, ribs = r.int(6, 11), H = r.range(0.72, 1.45), pear = r.range(0, 0.5), more = s.lite ? 0 : r.int(2, 5), tails = s.lite ? 3 : r.int(4, 7), skinC = lerp3(pal.disc, pal.rim, 0.4)
+    const bubble = (R, h, o, k, n) => shell(s, { shape: v => { const a = Math.PI * v; return [R * Math.sin(a) ** 0.95 * (0.92 + 0.2 * v) * (1 - pear * smooth(0.55, 0.0, v)), -Math.cos(a) * h] }, at: o, glass: true, mark: false, relief: (a, v) => { const c = Math.abs(Math.cos(a * n / 2)); return [0.07 * (Math.sqrt(c) - 0.6) * Math.sin(Math.PI * v), smooth(0.12, 0.02, c), 0] }, veins: 0.9, tint: (v, t) => lerp3(skinC, pal.glow, 0.15 + 0.3 * v), finish: [0.93, 1, 0.55], nu: k, nv: k * 0.6 })
     const keel = [0, -H - 0.55, 0]
     s.hull(); shell(s, { shape: nut(0.42, 0.55, 0), at: keel, relief: pick(r, ['scales', 'brain', 'ribs', 'plates']), tint: shades(s, { dark: 0.5 }), veins: 0.8, nu: 90, nv: 60 }); bubble(1.05, H, [0, 0.15, 0], 110, ribs)
     s.loose(); collar(s, { o: [0, -H + 0.02, 0], r: 0.3, thick: 0.085, stones: 0.095 })
@@ -129,8 +135,8 @@ export const BODIES = {
   },
   // ---- into the ground
   drill(s) {
-    const { m, r, pal } = s, turns = r.range(2.6, 4.2), starts = r.pick([1, 2, 2, 3]), long = r.range(1.9, 2.5), coil = r.range(2.2, 4), tall = r.range(1.5, 2.2), sg = r.sign()
-    s.hull(); shell(s, { shape: v => [0.62 * Math.sin(Math.min(1, v * 1.12) * Math.PI / 2) ** 0.8 * Math.sqrt(Math.max(0, 1 - smooth(0.86, 1.0, v) ** 2)) + 0.002, (v - 1) * long], nu: 90, nv: 150, veins: 0.9, finish: FINISH.metal,
+    const { m, r, pal } = s, turns = r.range(2.6, 4.2), starts = r.pick([1, 2, 2, 3]), long = r.range(1.5, 2.5), wide = r.range(0.55, 0.85), coil = r.range(2.2, 4), tall = r.range(1.5, 2.2), sg = r.sign()
+    s.hull(); shell(s, { shape: v => [wide * Math.sin(Math.min(1, v * 1.12) * Math.PI / 2) ** 0.8 * Math.sqrt(Math.max(0, 1 - smooth(0.86, 1.0, v) ** 2)) + 0.002, (v - 1) * long], nu: 90, nv: 150, veins: 0.9, finish: FINISH.metal,
       relief: (a, v) => { const x = (a * sg * starts / TAU + v * turns * starts), f = x - Math.floor(x), k = smooth(0, 0.08, v) * smooth(1, 0.88, v), w = f < 0.2 ? 1 - f / 0.2 : (f - 0.2) / 0.8; return [k * (0.32 * w ** 1.7 - 0.1), smooth(0.24, 0.04, Math.abs(f - 0.2)) * k, w * 1.3 - 0.6] }, tint: shades(s, { dark: 0.2, mid: pal.top, lift: 0.75 }) })
     s.loose(); collar(s, { o: [0, 0.02, 0], r: 0.36, thick: 0.1, stones: 0.11 })
     if (!s.lite) { m.ink(pal.stem).skin(...FINISH.lacquer).glow(); turned(m, [0, -0.03, 0], [0, 1, 0], 1, [[0.36, 0], [0.33, 0.12], [0.16, 0.22], [0.1, 0.3]], { sides: s.sides(20) }) }
@@ -156,7 +162,7 @@ export const BODIES = {
       const t0 = i / 6, z = r.range(-0.24, 0.24), a = [-0.5 + t0 * 0.9, 0.26 - 0.5 * t0 + r.range(-0.1, 0.1), z], b = [a[0] * 0.3 + 0.1, a[1] - 0.35, z * 0.6], w = r.range(0.08, 0.2), n = r.int(2, 4)
       m.ink(white).skin(0.8, 1, 0.3); tube(m, path(s.k(18, 3), t => add(lerp3(a, b, t), [Math.sin(t * n * Math.PI) * w * 0.4, 0, Math.cos(t * n * Math.PI) * w * 0.5])), { radius: t => 0.013 + 0.01 * Math.sin(Math.PI * t), sides: 4, cap: 'none', paint: t => m.glow(lerp3(pal.glow, pal.glow2, t), 1) })
     }
-    s.move(from, { kind: 'turn', o: [0, 0, 0], y: [0, 0, 1], rate: -0.35 }); miniature(s, [0.02, -0.34, 0.3], 0.72, { glow: 0.8, wide: 0.6 }); collar(s, { o: [0, 0, 0], y: [0, 0.0001, 1], r: 1.42, thick: 0.05, stones: 0.1 }); halo(s, 1.62)
+    s.move(from, { kind: 'turn', o: [0, 0, 0], y: [0, 0, 1], rate: -0.35 }); miniature(s, [0.02, -0.34, 0.3], 0.72, { glow: 0.8, wide: 0.6 }); collar(s, { o: [0, 0, 0], y: [0, 0.0001, 1], r: 1.26, thick: 0.034, stones: 0.1 }); halo(s, 1.5)
   },
   // ---- through fire
   flame(s) {
@@ -174,7 +180,7 @@ export const BODIES = {
   },
   // ---- by being buried and forgotten
   acorn(s) {
-    const { m, r, pal } = s, H = r.range(1.05, 1.5), tip = r.range(0.2, 0.5), rim = r.range(0.56, 0.66), rows = r.int(4, 6), cols = s.lite ? 6 : r.int(11, 16), kind = r.pick(['smooth', 'ribs', 'flutes', 'rings', 'smooth'])
+    const { m, r, pal } = s, H = r.range(0.85, 1.6), tip = r.range(0.15, 0.6), rim = r.range(0.56, 0.66), rows = r.int(4, 6), cols = s.lite ? 6 : r.int(11, 16), kind = r.pick(['smooth', 'ribs', 'flutes', 'rings', 'smooth'])
     const nutShape = v => { const a = Math.PI * v; return [0.86 * Math.sin(a) ** 0.62 * (1 - 0.12 * (1 - v)), Math.cos(a) * -H - tip * smooth(0.34, 0, v) ** 1.5] }, top = nutShape(rim)[1], R = nutShape(rim)[0]
     s.hull(); shell(s, { shape: nutShape, relief: RELIEF[kind](r), tint: shades(s, { from: pal.stem, mid: pal.top, to: pal.disc, lift: 0.3 }), finish: r.chance(0.5) ? FINISH.lacquer : FINISH.jade, veins: 0.65, seal: { y: -H * 0.38, w: 0.4, h: 0.42 }, nu: 130, nv: 96, ao: 0.8 })
     s.loose(); const dome = t => { const e = 1 - t; return [R * 1.17 * Math.cos(t * Math.PI / 2) ** 0.75, top - 0.12 + (H - top + 0.36) * Math.sin(t * Math.PI / 2) ** 1.1] }
@@ -240,7 +246,7 @@ export const BODIES = {
   // ---- by sliding
   slime(s) {
     const { m, r, pal } = s, H = r.range(1.0, 1.35), lean = r.range(-0.3, 0.3), foot = r.range(1.05, 1.35), o = r.range(0, 40), goo = tune(lerp3(pal.disc, pal.glow, 0.4), -0.08, 1.35), n = s.lite ? 0 : r.int(9, 16), lobes = r.int(4, 7), drips = s.lite ? 0 : r.int(4, 7)
-    const at = (u, v) => { const a = u * TAU, t = v, skirt = smooth(0.26, 0, t), q = (foot * skirt * (1 + 0.16 * Math.sin(a * lobes + o) + 0.06 * Math.sin(a * 9 + o * 3)) + (1 - skirt) * 0.98 * Math.sqrt(Math.max(0, 1 - smooth(0.05, 1.12, t) ** 2.4)) * (1 - 0.72 * smooth(0.8, 1, t))) * (1 + 0.05 * noise(Math.cos(a) * 2 + o, t * 4, Math.sin(a) * 2)), y = t < 0.1 ? t * 1.3 : 0.13 + (t - 0.1) / 0.9 * (H * 1.5) + 0.32 * smooth(0.88, 1, t); return [Math.cos(a) * q * smooth(-0.001, 0.04, t) + lean * t * t, y - H * 0.7, Math.sin(a) * q * smooth(-0.001, 0.04, t)] }
+    const at = (u, v) => { const a = u * TAU, w = clamp((v - 0.16) / 0.84), k = smooth(0.16, 0.02, v), sag = 1 + 0.13 * Math.sin(a + o) * (1 - w) + 0.05 * noise(Math.cos(a) * 2 + o, v * 4, Math.sin(a) * 2), q = mix((0.6 + 0.4 * Math.cos(w * Math.PI / 2)) * Math.cos(w * Math.PI / 2) ** 0.62 * 1.02 * sag, foot * (1.05 + 0.17 * Math.sin(a * lobes + o) + 0.06 * Math.sin(a * 9 + o * 3)) * Math.min(1, v / 0.05), k), y = v < 0.16 ? 0.16 * smooth(0, 0.16, v) : 0.16 + H * 1.55 * Math.sin(w * Math.PI / 2); return [Math.cos(a) * q + lean * w * w, y - H * 0.7, Math.sin(a) * q] }
     s.hull(); surface(m, s.k(110, 9), s.k(80, 7), at, { loop: true, glass: true, paint: (u, v, p) => { const w = noise(p[0] * 2 + o, p[1] * 2, p[2] * 2); m.ink(lerp3(lerp3(pal.top, goo, smooth(0, 0.5, v)), pal.rim, smooth(0.6, 1, v) * 0.6)).skin(0.78 + 0.14 * w, 1, 0.3).glow(pal.glow, (0.1 + 0.3 * smooth(0.12, 0, v) + 0.35 * smooth(0.9, 1, v) + 0.1 * w) * s.lit).flex(0.05 * v, v, 0.2) } })
     s.loose(); const beadAt = (p, q, c, g, glass) => surface(m, s.k(18, 5), s.k(12, 3), (u, v) => { const a = u * TAU, e = Math.PI * v; return add(p, [Math.cos(a) * Math.sin(e) * q, -Math.cos(e) * q, Math.sin(a) * Math.sin(e) * q]) }, { loop: true, glass, paint: () => m.ink(c).skin(glass ? 0.95 : 0.5, 1, glass ? 0.8 : 0.1).glow(pal.glow, g).flex(0.03, 0.6, 0.2) })
     for (let i = 0; i < n; i++) { const t = r.range(0.2, 0.9), a = r.range(0, TAU), q = r.range(0.2, 0.7) * (1 - t * 0.35), z = r.range(0.035, 0.12); beadAt([Math.cos(a) * q + lean * t * t, t * H * 1.5 - H * 0.6, Math.sin(a) * q], z, pal.tip, 0.35, true) }
@@ -248,11 +254,11 @@ export const BODIES = {
     // A dark kernel hangs in it, and over the kernel the parent, half dissolved.
     const k0 = [lean * 0.1, -H * 0.36, 0]; m.flex(0); shell(s, { shape: nut(0.36, 0.3, 0.0), at: k0, relief: RELIEF.brain(r), tint: shades(s, { dark: 0.6 }), veins: 1.1, nu: 60, nv: 40, finish: FINISH.lacquer })
     miniature(s, add(k0, [0, 0.16, 0]), H * 1.05, { glow: 0.55, wide: 1.1 })
-    collar(s, { o: [lean * 0.93, H * 0.72, 0], y: [lean, 1, 0], r: 0.36, thick: 0.075, stones: 0.1 }); halo(s, 1.6)
+    collar(s, { o: [lean * 0.7, H * 0.72 + 0.1, 0], y: [lean * 0.5, 1, 0], r: 0.4, thick: 0.07, stones: 0.1 }); halo(s, 1.6)
   },
   // ---- by being followed
   lantern(s) {
-    const { m, r, pal } = s, n = s.lite ? 5 : r.int(5, 8), H = r.range(1.1, 1.45), point = r.range(0.25, 0.6), fat = r.range(0.85, 1.05), lace = r.range(5, 9), form = v => { const a = Math.PI * v; return [fat * Math.sin(a) ** 0.72 * (1.12 - 0.3 * v) * (0.86 + 0.14 * smooth(0, 0.25, v)), -Math.cos(a) * H - point * smooth(0.2, 0, v) ** 1.6] }, fold = (a, v) => 1 - 0.13 * Math.abs(Math.sin(a * n / 2)) ** 0.7 * Math.sin(Math.PI * v), glow = lerp3(pal.glow, white, 0.15)
+    const { m, r, pal } = s, n = s.lite ? 5 : r.int(5, 8), H = r.range(0.72, 1.4), point = r.range(0.05, 0.6), fat = r.range(0.85, 1.2), lace = r.range(5, 9), waist = r.chance(0.4) ? r.range(0.25, 0.42) : 0, low = r.range(-0.45, 0.35), form = v => { const a = Math.PI * v; return [fat * Math.sin(a) ** 0.72 * (1 - waist * Math.exp(-(((v - 0.52) / 0.13) ** 2))) * (1 + low * (0.5 - v)) * (0.86 + 0.14 * smooth(0, 0.25, v)), -Math.cos(a) * H - point * smooth(0.2, 0, v) ** 1.6] }, crease = r.range(0.06, 0.26), fold = (a, v) => 1 - crease * Math.abs(Math.sin(a * n / 2)) ** 0.7 * Math.sin(Math.PI * v), glow = lerp3(pal.glow, white, 0.15)
     // Papery panels eaten to lace between the ribs, with the light showing through.
     s.hull(); surface(m, s.k(n * 18, 10), s.k(80, 5), (u, v) => { const a = u * TAU, [q, y] = form(v), k = fold(a, v); return [Math.cos(a) * q * k, y, Math.sin(a) * q * k] }, { loop: true, thin: false, glass: true, paint: (u, v, p) => { const a = u * TAU, [c1, c2] = cells(Math.cos(a) * lace * 0.8 + 3, v * lace * 1.2, Math.sin(a) * lace * 0.8), net = smooth(0.2, 0.03, c2 - c1); m.ink(lerp3(tune(pal.disc, -0.05, 1.2), pal.stem, net * 0.9)).skin(mix(0.96, 0.0, net), 0.7, 0.3).glow(lerp3(glow, pal.disc, 0.4), mix(0.2, 0.05, net) * s.lit * Math.sin(Math.PI * clamp(v))).flex(0, v) } })
     s.loose(); if (!s.lite) { for (let i = 0; i < n; i++) { const a = i / n * TAU; tube(m, path(s.k(40), t => { const v = mix(0.004, 0.996, t), [q, y] = form(v), k = 1.015; return [Math.cos(a) * q * k, y, Math.sin(a) * q * k] }), { radius: t => 0.02 + 0.03 * Math.sin(Math.PI * t), sides: s.sides(6), cap: 'none', paint: t => m.ink(lerp3(pal.base, pal.top, 0.3 + 0.7 * t)).skin(0.2, 0.8, 0.2).glow() }) }
