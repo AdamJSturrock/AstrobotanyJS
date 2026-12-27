@@ -57,7 +57,7 @@ export function bell(ctx, m, f, R, { tall = 0.75, lobes = 12, scallop = 0.09, ri
 /** A closed skin of revolution in a frame, along +y: profile [[r, y], ...], k(a, v) times the radius. Solid or glass. */
 export function urn(ctx, m, profile, { k = null, bend = null, sides = 28, seg = 26, glass = false, thin = false, paint, amount = 0, phase = 0 }) {
   const N = ctx.k(seg), pr = curve(profile.map(p => [...p, 0]), N), from = m.n
-  surface(m, Math.max(5, ctx.k(sides)), N, (u, v) => { const [r, y] = pr[Math.round(v * N)], a = u * TAU, q = Math.max(0, r) * (k ? k(a, v) : 1), b = bend ? bend(v) : null; return [Math.cos(a) * q + (b ? b[0] : 0), y + (b ? b[1] : 0), Math.sin(a) * q + (b ? b[2] : 0)] }, { loop: true, glass, thin, paint: (u, v, p, n) => { paint(m, v, u * TAU, p, n); m.flex(amount, v, phase) } }); return from
+  surface(m, Math.max(5, ctx.k(sides)), N, (u, v) => { const [r, y] = pr[Math.round(v * N)], a = u * TAU, q = Math.max(0, r) * (k ? k(a, v) : 1), b = bend ? bend(v, y) : null; return [Math.cos(a) * q + (b ? b[0] : 0), y + (b ? b[1] : 0), Math.sin(a) * q + (b ? b[2] : 0)] }, { loop: true, glass, thin, paint: (u, v, p, n) => { paint(m, v, u * TAU, p, n); m.flex(amount, v, phase) } }); return from
 }
 /** A round lamp: a clear skin of jelly or honey with something lit in it. */
 export function lamp(ctx, m, c, r, s, { kind = 'jelly', core = 0.45, glow = 0.8, color = null, sides = 10 } = {}) {
