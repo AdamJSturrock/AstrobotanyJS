@@ -93,7 +93,7 @@ export function pagoda(ctx, m) {
   const mouth = v => { const a = TAU * v + Math.PI; return [Math.cos(a) * 0.95, Math.sin(a) * 1.05] }
   // Most columns sit on the roof, which is far wider than the storey under it.
   const spread = k => Array.from({ length: k + 1 }, (_, i) => { const x = i / k; return x < 0.3 ? x / 0.3 * 0.56 : x > 0.85 ? 0.7 + (x - 0.85) / 0.15 * 0.3 : 0.56 + (x - 0.3) / 0.55 * 0.14 })
-  const sh = whorls({ turns, grow: 1.42, drop: 3.9, off: 0.86, mouth, spread, wall: 0.08, inner: 0.9, nt: K(ctx, 700), nv: K(ctx, 96), innerRows: 0.1, even: 0.5, swell: (t, v, th) => 0.05 * g.ribs * Math.cos(th * n * 3) * smooth(0.3, 0.42, v) * smooth(0.56, 0.5, v),
+  const sh = whorls({ turns, grow: 1.42, drop: 3.9, off: 0.86, mouth, spread, wall: 0.08, hollow: 0.2, inner: 0.9, nt: K(ctx, 700), nv: K(ctx, 96), innerRows: 0.1, even: 0.5, swell: (t, v, th) => 0.05 * g.ribs * Math.cos(th * n * 3) * smooth(0.3, 0.42, v) * smooth(0.56, 0.5, v),
     flare: (t, v, w) => { const th = TAU * turns * (t - 1), k = band(v, 0.63, 0.026), e = point(th); return [k * roof * (0.62 + (0.25 + 0.5 * g.spines) * e), k * (R + 0.55 * e * g.spines) * roof * 0.55, 0] } })
   S.add(sh, coat(ctx, { ground: q => { const k = band(q.v, 0.63, 0.03), under = q.v < 0.63; return blend(blend(D.bone, D.skin, 0.25), under ? tune(D.warm, 0, 1.2) : D.skin, k) }, marks: [[1, q => blend(D.dye, D.warm, 0.2)]], throat: 1.4, hum: q => 0.9 * band(q.v, 0.63, 0.006) + (q.v < 0.6 ? 0.35 * band(q.v, 0.585, 0.02) : 0), wear: 0.1, gloss: 0.7, soft: 0.3 }), { fields: [(t, v, w) => w > 0.001 || v < 0.63 || v > 0.8 ? -1 : P(t * turns * 6, v * 8)] })
   S.stand({ yaw: 0.2, tilt: 0.05, roll: 0.04 }).write()

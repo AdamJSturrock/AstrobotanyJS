@@ -69,7 +69,7 @@ function cut(S, T, tags, f, bit, others) {
  * paint(q) sets the brush of the mesh for a point: q = { u, v, w, p, n, tone: which side of each pigment line (bits), ao, x: how far it stands out }.
  */
 export class Shell {
-  constructor(ctx, m) { this.ctx = ctx; this.m = m; this.pieces = [] }
+  constructor(ctx, m) { this.ctx = ctx; this.m = m; this.pieces = []; ctx.lit = Math.max(ctx.lit, 0.62 * (ctx.genome?.world?.lit ?? 1)) } // light is what these are about: none is born dark
   add(sheet, paint, o = {}) { this.pieces.push({ sheet, paint, ...o }); return sheet }
   /** Turn it (yaw about up, tilt back, roll sideways: applied roll, tilt, yaw), rest it on the ground sunk by a share of its height, and make it fit the plant's height. */
   stand({ yaw = 0, tilt = 0, roll = 0, sunk = 0.02, fit = 1, wide = 0.62 } = {}) {
@@ -97,15 +97,15 @@ export class Shell {
     const { m } = this, list = m.list, fine = this.ctx.detail >= 0.3
     for (const e of this.pieces) {
       const S = e.sheet, fs = (e.fields ?? []).map(f => { const o = new Array(S.n); for (let i = 0; i < S.n; i++) { const v = f(S.Q[i * 3], S.Q[i * 3 + 1], S.Q[i * 3 + 2]); o[i] = Math.abs(v) < 1e-4 ? 1e-4 : v } return o })
-      let T = S.T, tags = new Array(T.length / 3).fill(0); if (fine) fs.forEach((f, i) => { const r = cut(S, T, tags, f, 1 << i, fs.filter(g => g !== f)); T = r.T; tags = r.tags })
+      let T = S.T, tags = new Array(T.length / 3).fill(0); const sharp = fine || e.drop; if (sharp) fs.forEach((f, i) => { const r = cut(S, T, tags, f, 1 << i, fs.filter(g => g !== f)); T = r.T; tags = r.tags })
       m.at().flex(0).glow().bind(e.bind?.[0] ?? 0, e.bind?.[1] ?? 0); if (e.pivot) m.root(e.pivot, e.axis ?? [0, 1, 0], false)
       e.glass ? m.glass() : m.thin(!!e.thin)
-      const from = m.n, ids = new Map(), { P, N, Q } = S, q = { p: null, n: null }, out = m.list
+      const from = m.n, ids = new Int32Array(S.n * (1 << fs.length)).fill(-1), { P, N, Q } = S, q = { p: null, n: null }, out = m.list
       const put = (i, tone) => {
-        const key = i * 16 + tone; let k = ids.get(key); if (k !== undefined) return k
+        const key = (i << fs.length) + tone; let k = ids[key]; if (k >= 0) return k
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]
-        q.u = Q[i * 3]; q.v = Q[i * 3 + 1]; q.w = Q[i * 3 + 2]; q.p = [x, y, z]; q.n = [a, b, c]; q.i = i; q.tone = fine ? tone : fs.reduce((s, f, j) => s | (f[i] > 0 ? 1 << j : 0), 0); q.ao = this.open(x, y, z, a, b, c) * (0.62 + 0.38 * smooth(-0.01, 0.07, y / this.ctx.height)); if (S.X) q.x = S.X[i] ?? 0
-        e.paint(q); if (e.sway) m.flex(e.sway[0] * this.ctx.height, e.sway[1](q), e.sway[2] ?? 0); ids.set(key, k = m.v(x, y, z, a, b, c)); return k
+        q.u = Q[i * 3]; q.v = Q[i * 3 + 1]; q.w = Q[i * 3 + 2]; q.p = [x, y, z]; q.n = [a, b, c]; q.i = i; q.tone = sharp ? tone : fs.reduce((s, f, j) => s | (f[i] > 0 ? 1 << j : 0), 0); q.ao = this.open(x, y, z, a, b, c) * (0.62 + 0.38 * smooth(-0.01, 0.07, y / this.ctx.height)); if (S.X) q.x = S.X[i] ?? 0
+        e.paint(q); if (e.sway) m.flex(e.sway[0] * this.ctx.height, e.sway[1](q), e.sway[2] ?? 0); return ids[key] = m.v(x, y, z, a, b, c)
       }
       for (let t = 0; t < T.length; t += 3) { const g = tags[t / 3]; if (e.drop && g & e.drop) continue; const a = put(T[t], g), b = put(T[t + 1], g), c = put(T[t + 2], g); out.push(a, b, c) }
       if (e.role !== undefined) m.markRole(from, e.role); if (m.n > from + 1 && !e.loose) out.push(from, from, m.n - 1) // one piece, whatever the cuts made of it
@@ -128,11 +128,11 @@ export const MOUTHS = {
  *   turns, grow (how many times wider after each turn), drop (slide along the axis over the radius), off (how far the mouth stands from the axis),
  *   mouth(v, t) -> [out, up] unit outline, shape(t) -> extra scale, swell(t, v, th) -> relief, outward, in units of the mouth,
  *   flare(t, v) -> [out, up, forward] added to the mouth, wall: thickness, inner: turns of inside you can look down, bead: how round the lip is,
- *   nt, nv: rows and columns, dense(t) -> more rows here, place(t) -> { o, x, y, z, s } instead of the spiral (tubes that wander), through: how much of the relief shows inside, single: one skin with no inside, for glass
+ *   nt, nv: rows and columns, dense(t) -> more rows here, place(t) -> { o, x, y, z, s } instead of the spiral (tubes that wander), through and hollow: how much of the relief and of the flare the inside follows, single: one skin with no inside, for glass
  * Returns the sheet with X (relief) and at(t, v) -> { p, n, s, th }: points to grow things on.
  */
 export function whorls(o) {
-  const { turns = 5, grow = 2, drop = 1.4, off = 0.9, mouth, shape = () => 1, swell = () => 0, flare = null, wall = 0.05, inner = 0.8, bead = 0.6, nt = 300, nv = 120, dense = () => 1, place = null, from = 0, slide = null, even = 0.5, spread = null, through = 0.2 } = o
+  const { turns = 5, grow = 2, drop = 1.4, off = 0.9, mouth, shape = () => 1, swell = () => 0, flare = null, wall = 0.05, inner = 0.8, bead = 0.6, nt = 300, nv = 120, dense = () => 1, place = null, from = 0, slide = null, even = 0.5, spread = null, through = 0.2, hollow = 1 } = o
   const spiral = t => { const th = TAU * turns * (t - 1), s = grow ** (turns * (t - 1)) * shape(t), c = Math.cos(th), k = Math.sin(th), x = [c, 0, k], r = off * s, y = slide ? slide(t, s) : -drop * s; return { o: [c * r, y, k * r], x, y: [0, 1, 0], z: [-k, 0, c], s, th } }, at0 = place ?? spiral
   const N = 400, W = [0]; for (let i = 0; i < N; i++) { const t = mix(from, 1, (i + 0.5) / N), s = at0(t).s; W.push(W[i] + s ** even * dense(t)) }
   const T = []; for (let j = 0, i = 0; j <= nt; j++) { const w = j / nt * W[N]; while (i < N - 1 && W[i + 1] < w) i++; T.push(mix(from, 1, (i + (w - W[i]) / (W[i + 1] - W[i])) / N)) }
@@ -144,7 +144,7 @@ export function whorls(o) {
   const point = (t, v, h = 0, push = 0, cap = 0, keep = null) => {
     let f = frames.get(t); if (!f) frames.set(t, f = at0(t)); if (cap) return mad(f.o, f.z, 0)
     const [a, b] = mouth(v % 1, t), l = Math.hypot(a, b) || 1, wl = typeof wall === 'function' ? wall(t, v) : wall, rel = swell(t, v % 1, f.th); if (keep) keep.push(rel)
-    let k = 1 + rel * (1 - h * (1 - through)) / l - wl * h / l, A = a * k, B = b * k, C = push * wl; if (flare) { const e = flare(t, v % 1); A += e[0]; B += e[1]; C += e[2] }
+    let k = 1 + rel * (1 - h * (1 - through)) / l - wl * h / l, A = a * k, B = b * k, C = push * wl; if (flare) { const e = flare(t, v % 1), q = 1 - h * (1 - hollow); A += e[0] * q; B += e[1] * q; C += e[2] * q }
     const s = f.s; return [f.o[0] + (f.x[0] * A + f.y[0] * B + f.z[0] * C) * s, f.o[1] + (f.x[1] * A + f.y[1] * B + f.z[1] * C) * s, f.o[2] + (f.x[2] * A + f.y[2] * B + f.z[2] * C) * s]
   }
   const S = grid(rows.map((_, j) => j), V, (u, v, j) => { const r = rows[j]; if (r.cap) { X.push(0); return point(r.t, v, r.h, 0, 1) } return point(r.t, v, r.h, r.push ?? 0, 0, X) }, { loop: true, q: (u, v, j) => [rows[j].t, v, rows[j].w], closeStart: true, closeEnd: !o.single, flip: !o.flip })

@@ -17,7 +17,7 @@ export const SHELL_TAGS = {
 const STILL = { breath: [0, 0], beat: [0, 0], throb: [0, 0], restless: [0, 0], wave: [0, 0], shy: [0, 0], coil: [0, 0], shut: [0, 0], sink: [0, 0], bristle: [0, 0], whole: [0, 0], veins: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], iridescence: [0, 0], bubbly: [0, 0], wet: [0, 0], fruit: [0, 0], run: [0.35, 0.7], ring: [0, 0], spark: [0, 0], dots: [0, 0], signal: [0.12, 0.35], train: [3, 8], sharp: [0, 0.4], tempo: [0.12, 0.3] }
 const DIALS = {
   whorls: [2, 14, 6, 'Whorls', 'shape'], flare: [0, 1, 0.5, 'Flared lip', 'shape'], spines: [0, 1, 0.5, 'Spines', 'shape'], ribs: [0, 1, 0.5, 'Ribs', 'shape'], openness: [0, 1, 0.5, 'Openness', 'shape'],
-  nacre: [0.3, 1, 0.7, 'Mother-of-pearl', 'cover'], glow: [0.3, 1, 0.65, 'Inner light', 'light'],
+  nacre: [0.3, 1, 0.7, 'Mother-of-pearl', 'cover'], glow: [0.45, 1, 0.7, 'Inner light', 'light'],
 }
 /** One kind of shell: every one has nacre and glow; `dials` names the others, a name or [name, min, max]. */
 const shell = ({ dials = [], genes = {}, ...rest }) => {
