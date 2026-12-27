@@ -1,9 +1,9 @@
 // Second drawings of abstract plants: a comet that flowers, lightning kept in glass, a plant whose picture has torn, a tower of folded paper.
-import { abs, add, arc, barkOf, blade, blend, brick, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, fbm3, feeler, floor, FR, frame, frames, GOLDEN, hump, hypot, lay, lerp, lump, mad, max, min, mix, mul, n3, norm, OUTLINES, paper, PI, pod, ramp, rich, ring, ROLE, rotate, round, runners, shade, SIDE, sin, slide, smooth, sqrt, still, strip, sub, surface, TAU, trunk, UP } from './remake-d-kit.js'
+import { abs, add, arc, barkOf, blade, blend, brick, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, fbm3, feeler, floor, FR, frame, frames, GOLDEN, habit, hump, hypot, lay, lerp, lump, mad, max, min, mix, mul, n3, norm, OUTLINES, paper, PI, pod, ramp, rich, ring, ROLE, rotate, round, runners, shade, SIDE, sin, slide, smooth, sqrt, still, strip, sub, surface, TAU, trunk, UP } from './remake-d-kit.js'
 
 /** Comet Plume: dark ice on a bent stem, its breath blown back round it into two tails: a broad curved one of dust, a straight one of ions. */
 export function coscometbloom(ctx, m) {
-  const { g, rng, pal, height: H } = ctx, kind = rng.pick(['rise', 'arch', 'dive', 'train']), s = rng.sign(), low = ctx.detail < 0.45, wood = ramp([shade(rich(pal.base, 0.24, 1.3), 0.85), rich(pal.stem, 0.4, 1.3), rich(pal.top, 0.56, 1.25)]), bark = barkOf(rng.range(0, 40), { ridges: 5, wind: 1.6, scale: 1.7 / H })
+  const { g, rng, pal, height: H } = ctx, kind = habit(ctx, ['rise', 'arch', 'dive', 'train']), s = rng.sign(), low = ctx.detail < 0.45, wood = ramp([shade(rich(pal.base, 0.24, 1.3), 0.85), rich(pal.stem, 0.4, 1.3), rich(pal.top, 0.56, 1.25)]), bark = barkOf(rng.range(0, 40), { ridges: 5, wind: 1.6, scale: 1.7 / H })
   const dust = ramp([rich(pal.tip, 0.93, 1.2), rich(pal.glow2, 0.78, 1.35), rich(blend(pal.disc, pal.glow2, 0.5), 0.64, 1.45), rich(pal.stem, 0.44, 1.3)]), ion = ramp([rich(pal.tip, 0.93, 1.1), rich(pal.glow, 0.74, 1.4), rich(pal.glow, 0.58, 1.5), rich(pal.stem, 0.42, 1.4)]), ice = ramp([shade(rich(pal.base, 0.18, 1.1), 0.6), rich(pal.stem, 0.32, 1), rich(pal.rim, 0.7, 0.9)])
   /** One comet at C, r its heart, the wind along A, its tails L long, dropping to the side B as they go. */
   const comet = (C, A, B, r, L, on, key) => {
@@ -29,7 +29,7 @@ export function coscometbloom(ctx, m) {
 
 /** Fulgurite Bolt: it struck sand and stayed. Out of a crust of melted grains stand blades of dark glass, each bent the way its bolt went, and the discharge forks through them from foot to edge. */
 export function phylightning(ctx, m) {
-  const { g, rng, pal, height: H } = ctx, kind = rng.pick(['spire', 'fan', 'arch', 'cascade']), low = ctx.detail < 0.45, s = rng.sign(), o = rng.range(0, 60), up = p => 0.4 * clamp(p[1] / H) ** 1.5
+  const { g, rng, pal, height: H } = ctx, kind = habit(ctx, ['spire', 'fan', 'arch', 'cascade']), low = ctx.detail < 0.45, s = rng.sign(), o = rng.range(0, 60), up = p => 0.4 * clamp(p[1] / H) ** 1.5
   const sand = ramp([shade(rich(pal.base, 0.24, 1), 0.8), rich(blend(pal.stem, [0.5, 0.33, 0.16], 0.6), 0.46, 1.05), rich(blend(pal.rim, [0.8, 0.6, 0.35], 0.55), 0.74, 0.95)]), hot = ramp([rich(pal.tip, 0.97, 0.9), rich(pal.glow, 0.86, 1.25), rich(pal.glow, 0.74, 1.45)]), glass = ramp([shade(rich(pal.base, 0.16, 1.5), 0.6), rich(pal.stem, 0.28, 1.6), rich(blend(pal.stem, pal.glow, 0.35), 0.42, 1.6), rich(blend(pal.glow2, pal.glow, 0.4), 0.62, 1.5)])
   /** One blade: along the kinks of its own bolt from a to b, half W wide, its face to nn. */
   const blade1 = (a, b, W, nn, key, kinks = 7) => {
@@ -67,7 +67,7 @@ export function phylightning(ctx, m) {
 
 /** Databend Spire: a plant like others, but its picture has torn: bands of it have slid aside, their colours out of step, and slide back. */
 export function cosglitchtree(ctx, m) {
-  const { g, rng, pal, height: H } = ctx, kind = rng.pick(['cone', 'fountain', 'bloom']), low = ctx.detail < 0.45, o = rng.range(0, 60), leafC = ramp([shade(rich(pal.base, 0.24, 1.4), 0.9), rich(pal.stem, 0.42, 1.45), rich(pal.top, 0.58, 1.4), rich(blend(pal.top, pal.disc, 0.7), 0.74, 1.35)]), flame = ramp([rich(pal.glow2, 0.46, 1.5), rich(pal.disc, 0.64, 1.5), rich(pal.rim, 0.82, 1.3)]), wood = ramp([shade(rich(pal.base, 0.2, 1.4), 0.8), rich(pal.stem, 0.38, 1.4), rich(pal.top, 0.54, 1.3)]), CY = [0.02, 0.85, 1], MG = [1, 0.03, 0.55], YL = [1, 0.85, 0.05]
+  const { g, rng, pal, height: H } = ctx, kind = habit(ctx, ['cone', 'fountain', 'bloom']), low = ctx.detail < 0.45, o = rng.range(0, 60), leafC = ramp([shade(rich(pal.base, 0.24, 1.4), 0.9), rich(pal.stem, 0.42, 1.45), rich(pal.top, 0.58, 1.4), rich(blend(pal.top, pal.disc, 0.7), 0.74, 1.35)]), flame = ramp([rich(pal.glow2, 0.46, 1.5), rich(pal.disc, 0.64, 1.5), rich(pal.rim, 0.82, 1.3)]), wood = ramp([shade(rich(pal.base, 0.2, 1.4), 0.8), rich(pal.stem, 0.38, 1.4), rich(pal.top, 0.54, 1.3)]), CY = [0.02, 0.85, 1], MG = [1, 0.03, 0.55], YL = [1, 0.85, 0.05]
   const lean = rng.range(-0.05, 0.05) * H, spine = y => lay(lean * sin(y / H * 2.6), y, 0.012 * H * sin(y / H * 5)), up = y => 0.3 * clamp(y / H) ** 1.5
   // Where it is cut, and how far each band has slid.
   const cuts = [], band = []; { let y = H * 0.07; while (y < H * 1.15) { cuts.push(y); y += H * (rng.chance(0.55) ? rng.range(0.014, 0.035) : rng.range(0.05, 0.11)) } } for (let i = 0; i <= cuts.length; i++) { const wild = i && rng.chance(0.42), thin = i && i < cuts.length && cuts[i] - cuts[i - 1] < H * 0.036; band.push({ off: i ? rng.sign() * H * (wild ? rng.range(0.035, thin ? 0.15 : 0.085) : rng.range(0, 0.013)) * g.tear : 0, w: i ? rng.sign() * H * (wild ? rng.range(0.015, 0.05) : rng.range(0, 0.008)) : 0, swap: wild && rng.chance(0.55) ? rng.int(1, 2) : 0, lines: thin && rng.chance(0.4), wild }) }
@@ -101,7 +101,7 @@ export function cosglitchtree(ctx, m) {
 
 /** Foldspire: one sheet, folded: a twisted column that could be pressed flat, pleated fans for leaves, and paper lanterns lit from inside. */
 export function kinxorigami(ctx, m) {
-  const { g, rng, pal, height: H } = ctx, kind = rng.pick(['tiers', 'lotus', 'stair']), low = ctx.detail < 0.45, th = H * 0.004, sheet = ramp([rich(pal.stem, 0.36, 1.4), rich(pal.top, 0.52, 1.4), rich(blend(pal.disc, pal.top, 0.35), 0.66, 1.35), rich(pal.disc, 0.78, 1.25)]), other = ramp([rich(pal.glow2, 0.5, 1.5), rich(pal.glow2, 0.68, 1.4), rich(pal.glow, 0.8, 1.2)]), white = rich(pal.rim, 0.9, 0.7), up = y => 0.34 * clamp(y / H) ** 1.5
+  const { g, rng, pal, height: H } = ctx, kind = habit(ctx, ['tiers', 'lotus', 'stair']), low = ctx.detail < 0.45, th = H * 0.004, sheet = ramp([rich(pal.stem, 0.36, 1.4), rich(pal.top, 0.52, 1.4), rich(blend(pal.disc, pal.top, 0.35), 0.66, 1.35), rich(pal.disc, 0.78, 1.25)]), other = ramp([rich(pal.glow2, 0.5, 1.5), rich(pal.glow2, 0.68, 1.4), rich(pal.glow, 0.8, 1.2)]), white = rich(pal.rim, 0.9, 0.7), up = y => 0.34 * clamp(y / H) ** 1.5
   const tone = (f, k) => 0.12 * (chance(f, k) - 0.5)
   /** A column of twisted rings, the fold a can makes when it is wrung: n sides, rings [[y, r, turn]]. */
   const wrung = (c, rings, n, col, lit, brush, axis = UP) => { const F = frame(c, axis), V = [], faces = []; for (const [y, r, a] of rings) for (let i = 0; i < n; i++) { const t = a + i / n * TAU; V.push(add(mad(F.o, F.y, y), add(mul(F.x, cos(t) * r), mul(F.z, sin(t) * r)))) } for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c2 = a + n, d = b + n; rings[j + 1][2] > rings[j][2] ? faces.push([a, c2, b], [b, c2, d]) : faces.push([a, d, b], [a, c2, d]) } paper(ctx, m, V, faces, { th, front: (p, f) => col(p, f), back: () => white, lit, brush, worn: white }) }

@@ -51,3 +51,5 @@ export function paper(ctx, m, V, faces, { th, front, back, lit = null, glow = ct
   }); m.at().flex(0).glow()
 }
 export const { sqrt } = Math
+/** One habit of a list for this plant, in turns: neighbouring seeds never grow the same one. */
+export const habit = (ctx, list) => list[Math.abs(Math.floor(Number(ctx.genome.seed) || 0) + ctx.genome.family.length) % list.length]

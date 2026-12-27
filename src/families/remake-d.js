@@ -3,6 +3,7 @@
 import { remake as again } from './editions.js'
 import * as A from '../parts/remake-d-1.js'
 import * as B from '../parts/remake-d-2.js'
+import * as C from '../parts/remake-d-3.js'
 
 const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], ...over.genes } }) // berries, thorns and plates of the common kind stay off: each has its own
 
@@ -14,3 +15,8 @@ remake('foambush', { poster: 101, build: B.foambush, height: [0.6, 1.8], genes: 
 remake('cactusstar', { poster: 101, build: B.cactusstar, genes: { points: [5, 8, 6, 'Points of the star', 'shape'], sharp0: [0, 1, 0.5, 'Sharpness of the ribs', 'shape'], twist0: [-0.5, 0.5, 0, 'Twist', 'shape'], breath: [0.1, 0.3], beat: [0, 0], throb: [0, 0.1], run: [0.4, 0.8], signal: [0.15, 0.4], spark: [0.6, 1], ring: [0.1, 0.4], restless: [0.2, 0.6], shy: [0.1, 0.7], bristle: [0.4, 1] } })
 remake('phychladni', { poster: 101, build: B.phychladni, genes: { spread: [0, 1], run: [0.2, 0.6], ring: [0.5, 1], signal: [0.4, 1], train: [1.5, 4], spark: [0.3, 0.7], breath: [0, 0.1], beat: [0, 0], throb: [0.1, 0.3], tempo: [0.5, 0.9], restless: [0.5, 1.1], shy: [0.1, 0.65] } })
 remake('sfbloodoil', { poster: 101, build: B.sfbloodoil, genes: { joints: [9, 13, 11, 'Bladders', 'shape'], breath: [0.06, 0.2], beat: [0, 0], throb: [0.3, 0.6], restless: [0.4, 0.9], wave: [0.2, 0.5], run: [0.5, 0.9], signal: [0.2, 0.5], train: [1, 2.5], ring: [0.1, 0.4], spark: [0.2, 0.5], shy: [0.15, 0.7] } })
+remake('crownurchin', { poster: 101, build: C.crownurchin, genes: { spikes: [0.85, 1.15, 1, 'Length of the spines', 'shape'], run: [0.4, 0.8], ring: [0.3, 0.7], signal: [0.3, 0.7], train: [1.5, 3], spark: [0.3, 0.7], breath: [0, 0.1], beat: [0, 0.1], throb: [0.05, 0.2], restless: [0.8, 1.5], shy: [0.2, 0.9], bristle: [0.4, 1] } })
+remake('coscaldera', { poster: 101, build: C.coscaldera, genes: { tipSize: [0.92, 1.1], run: [0.4, 0.8], signal: [0.2, 0.5], train: [1.5, 3], spark: [0.5, 1], ring: [0, 0.3], throb: [0.1, 0.3], tempo: [0.1, 0.25], breath: [0, 0.05], beat: [0, 0], restless: [0.8, 1.5], shy: [0, 0.4] } })
+remake('kinxpendulum', { poster: 101, build: C.kinxpendulum, genes: { hyper: [2.4, 3.6, 3, 'Pace of the swing', 'move'], run: [0.3, 0.7], signal: [0.4, 0.8], train: [1, 2.5], ring: [0.2, 0.5], spark: [0.2, 0.6], beat: [0, 0], throb: [0, 0], breath: [0, 0.05], restless: [0.2, 0.5], shy: [0.05, 0.45] } })
+remake('phycausticcup', { poster: 101, build: C.phycausticcup, genes: { deep: [0.75, 1.2, 1, 'Depth of the cup', 'shape'], run: [0.3, 0.7], ring: [0.3, 0.7], signal: [0.3, 0.8], train: [1.5, 3], spark: [0.3, 0.8], beat: [0, 0], throb: [0.05, 0.2], breath: [0, 0.15], restless: [0.4, 0.9], shy: [0.1, 0.65], shut: [0.2, 0.6] } })
+remake('kinxklein', { poster: 101, build: C.kinxklein, genes: { run: [0.7, 1], signal: [0.4, 0.9], train: [2, 4], sharp: [0.3, 0.7], ring: [0.1, 0.3], spark: [0.2, 0.6], beat: [0, 0], throb: [0, 0.1], breath: [0, 0.08], restless: [0.3, 0.8], shy: [0.05, 0.45] } })
