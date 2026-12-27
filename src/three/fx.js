@@ -222,7 +222,7 @@ export class Effects extends THREE.Mesh {
   level(name) {
     const L = EFFECT_LEVELS[name] ?? EFFECT_LEVELS.medium; this.quality = EFFECT_LEVELS[name] ? name : 'medium'; this.rows = L.plants; this.budget = L.plants * L.each; this.each = 0
     this.state?.dispose(); this.data = new Float32Array(COLS * this.rows * 4); this.state = new THREE.DataTexture(this.data, COLS, this.rows, THREE.RGBAFormat, THREE.FloatType); this.state.needsUpdate = true
-    this.material?.dispose?.(); this.material = particleMaterial(this.state, this.uniforms, this.o.gate); this.blocks = new Array(this.rows).fill(null); for (const p of this.plants) p.row = -1; if (this.plants.length) this.room(); return this
+    this.material?.dispose?.(); this.material = particleMaterial(this.state, this.uniforms, this.o.gate); this.blocks = new Array(this.rows).fill(null); for (const p of this.plants) p.row = -1; this.room(); return this // even with no plant yet: a mesh without its numbers would ask WebGPU for endless copies
   }
   /** Fewer plants, more particles for each: a lone plant gets up to four times a forest plant's share. */
   room() {
