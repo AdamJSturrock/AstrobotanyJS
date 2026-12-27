@@ -19,6 +19,7 @@ import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
 import { matter } from './parts/matter.js'
 import { softMatter } from './parts/goo-matter.js'
+import { soak } from './parts/element-soak.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
 import { ROLE } from './motion.js'
 import { turing } from './parts/turing.js'
@@ -125,6 +126,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   }
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
+  if (genome.infused) soak(ctx, m) // an element of the alien table in it (src/elements/infuse.js)
   sproutSingularities(ctx, m)
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)

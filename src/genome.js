@@ -42,6 +42,7 @@ export function resolve(partial = {}) {
     form: pick('form', family.form), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
     palette: partial.palette ?? (pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: (partial.hue ?? Math.round(r.fork('hue').range(-14, 14))) || 0, genes: g, ...(partial.world ? { world: partial.world } : {}),
     ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}), ...(partial.leaf ? { leaf: partial.leaf } : {}),
+    ...(partial.infused ? { infused: partial.infused } : {}), ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}),
   }
   HOOKS.resolve?.(out, partial)
   out.name = partial.name ?? HOOKS.name?.(out) ?? nameSpecies(out); return out
