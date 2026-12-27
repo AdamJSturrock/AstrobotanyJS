@@ -24,7 +24,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
-- [Ground and roots](#ground-and-roots): `groundOf`, `groundSet`, `bakeGround`, `groundZip`, `rootNetwork`, `groundMask`, and for three.js `groundMaterial`, `createRoots`, `groundFor`
+- [Ground and roots](#ground-and-roots): `groundOf`, `groundSet`, `bakeGround`, `groundZip`, `layGround`, `looseThings`, `groundStains`, `rootNetwork`, `groundMask`, and for three.js `groundMaterial`, `createLoose`, `createRoots`, `groundFor`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -514,14 +514,32 @@ Roots that spread from each plant's own foot, in its girth and colours, over you
 
 What plants do to the soil, as a picture: red where it is lifted and cracked round trunks and over buried roots, green for litter, blue for threads along the roots, alpha for paths worn by feet (`paths: [[[x, z], ...]]`). `mask.lift(x, z)` is how far the ground rises there: add it to your terrain. `mask.at(x, z)` reads the four values.
 
-### `groundMaterial(set, { mask, roots, wet, steep, patches, parallax, steps, relief }) -> THREE.MeshStandardNodeMaterial`
+### `layGround(set, { mask, wet, steep, patches, shift }) -> { weights, slotAt, rise }`
 
-One material for any terrain mesh with normals, by world position (no UVs needed). `set` is `{ flat, slope, low, patch, litter }` of maps baked at one size; all but `flat` may be missing. It blends them by height where they meet, projects cliffs from the side, never shows the same spot twice in a row, and goes calm with distance.
+Which ground lies where, on the CPU, by the same law the material draws with: `slotAt(x, z, y, ny)` says which part of the set shows, `rise(x, z, y, ny)` how many metres the raised relief stands over your terrain. `y` and `ny` are the terrain's height and the upward part of its normal.
 
-- `wet: { level, fade }`: below `level` metres the `low` ground lies. `steep: [0.16, 0.36]`: where slopes begin and are full, as 1 minus the normal's y. `patches`: 0 to 1.
-- `parallax`: 1 looks down into the relief close by. For strong devices.
-- `mask` from `groundMask`; `roots` from `createRoots`, so the soil shines with them; `steps: true` lights up under `step(x, z)`. `relief` (1.4): how strongly the bumps take the light.
-- Knobs to turn later are uniforms in `material.userData.ground`.
+### `looseThings(set, lay, { seed = 1, radius = 12, centre, height, density = 1, clear }) -> [{ shape, variant, recipe, places }]`
+
+Chips, pebbles, crystals, tufts, twigs, shells, bones, caps, leaves: what lies about on each kind of ground, gathered in drifts and set on its surface. `looseMesh(shape, recipe, variant)` is one of them as typed arrays. `clear(x, z) => true` keeps a spot free.
+
+### `groundStains({ size = 40, centre = [0, 0], res = 512 }) -> stains`
+
+What has been spilt. `stains.splat(x, z, radius, { color, amount, wet, rough, glow, thick })` paints a pool; `stains.dry(seconds, { wet = 0.02, stain = 0 })` lets it dry; `stains.at(x, z)` reads it. To paint yourself, write the bytes of `stains.dye` (square root of the linear colour, amount) and `stains.film` (wetness, roughness, glow, thickness with 255 as 5 cm) and add 1 to `stains.version`.
+
+### `groundMaterial(set, options) -> THREE.MeshStandardNodeMaterial`
+
+One material for any terrain mesh with normals, by world position (no UVs needed). `set` is `{ flat, slope, low, patch, litter }` of maps baked at one size; all but `flat` may be missing. It lets the higher ground show first where two meet, projects cliffs from the side, shows no repeat, adds grain close up and settles to calm colours far away. Call `material.userData.ground.update(camera)` once a frame.
+
+- `displace` (0): 1 makes the relief really stand up, with silhouettes and shadows. The mesh needs vertices about `step` (0.06) metres apart near the camera; set `mesh.userData.displace = 0` on meshes that should stay as they are.
+- `wet: { level, fade }`: below `level` metres the `low` ground lies. `steep: [0.16, 0.36]`: where slopes begin and are full, as 1 minus the normal's y. `patches` (0.4): 0 to 1. `shift: [x, z]`: another part of the endless pattern.
+- `mask` from `groundMask`; `roots` from `createRoots`, so the soil shines with them; `stains` from `groundStains`; `steps: true` lights up under `step(x, z)`.
+- `material.userData.ground` holds the knobs as uniforms (`rain` 0 to 1 wets everything, `glow`, `relief`, `patches`, ...) and `rise(x, z, y, ny)`, to set things on the drawn surface.
+
+Still water and wet skins mirror `scene.environment`: give the scene one, or they look black.
+
+### `createLoose(looseThings(...), { shadows = true }) -> THREE.Group`
+
+The loose things as instances, one draw for each shape and variant.
 
 `groundFor(planet, { size, seed })` bakes a whole set in one call, on the thread you call it from.
 
