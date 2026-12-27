@@ -228,7 +228,7 @@ export function fieldLayout({ species, cells = [4096, 4096], spacing = 6, centre
     const id = (Math.imul(cz, W) + cx) >>> 0, key = (id + salt) >>> 0, r = k => hashCpu((Math.imul(key, 6) + k) >>> 0), growth = coverCpu(cx, cz)
     const pick = lumpyCpu(cx, cz, STANDS, seed + 71) * 0.75 + hashCpu((key ^ 0x5bd1e995) >>> 0) * 0.25; let ladder = 0; for (let i = 0; i + 1 < ladders.length; i++) if (pick > upper[i]) ladder++
     const scale = (0.8 + 0.4 * r(3)) * (0.62 + 0.38 * growth) * (0.88 + 0.22 * lumpyCpu(cx, cz, 32, 37))
-    return { x: corner[0] + cx * spacing + (r(0) - 0.5) * spacing * STRAY, z: corner[1] + cz * spacing + (r(1) - 0.5) * spacing * STRAY, ladder, height: ladders[ladder].height * scale, grows: hashCpu((key ^ 0x9e3779b9) >>> 0) < growth }
+    return { x: corner[0] + cx * spacing + (r(0) - 0.5) * spacing * STRAY, z: corner[1] + cz * spacing + (r(1) - 0.5) * spacing * STRAY, ladder, height: ladders[ladder].height * scale, turn: r(2) * Math.PI * 2, grows: hashCpu((key ^ 0x9e3779b9) >>> 0) < growth }
   }
   const cellAt = (x, z) => [Math.floor((x - corner[0]) / spacing + 0.5), Math.floor((z - corner[1]) / spacing + 0.5)]
   return { W, D, ladders, shareOf, total, salt, upper, corner, plantAt, cellAt }

@@ -13,13 +13,14 @@ import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
 import { openExportDialog } from './export-ui.js'
-import { isAudioOn, playPlantChord, setAudio } from './audio.js'
+import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
 const past = [], ahead = [], visited = [], onward = [], 
   // How finely a plant is built. Far is the coarse copy a field draws far away: below Field, grow() alone hardly gets simpler.
   DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
+let effects = (() => { try { return !!localStorage.getItem('astrobotany.effects') } catch { return false } })() // what plants let go, off until asked for
 let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
@@ -166,7 +167,9 @@ const pace = createPace({
   },
 })
 const level = () => detail === 'Auto' ? pace.level : detail
-const same = g => JSON.stringify(bare(g))
+// What has been done to the plant on show: { saw, leaves, splinters }, grow()'s own options. Kept while you look at other plants.
+let work = {}
+const same = g => JSON.stringify(bare(g)) + (Object.keys(work).length ? JSON.stringify(work) : '')
 const shown = { key: null, level: null, turn: 0 } // what stands on the floor now
 
 // Plants grown lately, newest last, so Back, Undo and a plant grown ahead of time come at once. Plants on their way are shared too.
@@ -175,7 +178,7 @@ const keepMesh = (k, d) => { kept.delete(k); kept.set(k, d); let points = 0; for
 function meshFor(g, name, via = growSoon) {
   const k = `${name}|${same(g)}`, hit = kept.get(k); if (hit) { keepMesh(k, hit); return Promise.resolve(hit) }
   if (making.has(k)) return making.get(k)
-  const p = via(g, DETAIL[name]).then(d => { keepMesh(k, d); pace.grew(d.ms, name); return d }).finally(() => making.delete(k))
+  const p = via(g, { ...DETAIL[name], ...work }).then(d => { keepMesh(k, d); pace.grew(d.ms, name); return d }).finally(() => making.delete(k))
   making.set(k, p); return p
 }
 const triangles = n => n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(Math.round(n))
@@ -217,7 +220,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     let next = { frame, draft }
     while (next) {
       const want = next, g = G, name = level(); queued = null
-      if (want.draft) { const d = await growNow(g, { detail: Math.min(DETAIL.Draft.detail, DETAIL[name].detail) }); await present(d, g, 'Draft', want.frame, 0) || G === g || (queued ??= want) }
+      if (want.draft) { const d = await growNow(g, { detail: Math.min(DETAIL.Draft.detail, DETAIL[name].detail), ...work }); await present(d, g, 'Draft', want.frame, 0) || G === g || (queued ??= want) }
       else {
         glimpse(g, want.frame)
         const d = await Promise.race([meshFor(g, name), new Promise(ok => { move = () => ok(null) })]); move = null
@@ -232,7 +235,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     console.error(e); say(e.load ? e.message : 'This plant could not grow. Press Space for another.', e.load ? 9000 : 6000)
     if (e.load) { badge('failed'); const g = G; addEventListener('online', () => { if (G === g && !busy) plant(bare(g), { record: false }) }, { once: true }) }
   } finally { busy = false; move = null; document.body.classList.remove('growing') }
-  syncSpecHud(); if (!last) { label(); playPlantChord(G, { gentle: true }); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
+  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
 }
 // While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
 let upNext = null, aheadTimer = 0
@@ -312,6 +315,7 @@ const panel = () => { if (mode === 'grow' || mode === 'hybrid') drawEditor(edito
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
   stage: () => G?.genes.stage ?? 0.4, fallen: () => G?.genes.fallen ?? 0, setStage(v, draft = false, fallen) { const prev = G?.genes.fallen ?? 0, genes = { ...G.genes, stage: v }; if (fallen !== undefined) genes.fallen = fallen; plant({ ...bare(G), genes }, { frame: fallen !== undefined && fallen !== prev, record: !draft, draft }) },
+  work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
   mode: () => mode, hybrid: () => hyb,
   pickSide(side) { hyb.active = side; panel(); markParents() },
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
@@ -342,8 +346,8 @@ function openExport() {
   openExportDialog({
     genome: G,
     meshData: D,
-    detailName: level(),
-    growNow,
+    detailName: level(), made: work,
+    growNow: (g, options) => growNow(g, { ...options, ...work }),
     stage,
     save,
     overlayState: () => ({ bones: showBones, colliders: showColliders }),
@@ -362,7 +366,7 @@ function shareUrl() {
   return location.href
 }
 const copyLink = () => copy(shareUrl(), 'Link copied')
-const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}))`, 'Code copied')
+const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}${Object.keys(work).length ? ', ' + JSON.stringify(work) : ''}))`, 'Code copied')
 function drawDock() {
   const run = fn => () => { if (isOpen('dock')) drawer(null, false); fn() }
   const items = mode === 'review'
@@ -421,12 +425,13 @@ function tools() {
     paused && button('Step', () => { stage.clock.t += 0.1 }),
     single && button('Turn', () => { stage.controls.autoRotate = !stage.controls.autoRotate; tools() }, { 'aria-pressed': String(stage.controls.autoRotate) }),
     single && button('Person', () => { figure = !figure; stage.figure(figure); tools() }, { 'aria-pressed': String(figure), title: 'Stand a 1.8 m person beside it' }),
+    single && button('Effects', () => { effects = !effects; try { localStorage.setItem('astrobotany.effects', effects ? '1' : '') } catch {} stage.effects(effects); tools() }, { 'aria-pressed': String(effects), title: 'What the plant lets go: spores, pollen, seeds, embers, bubbles. Touch it to set it off' }),
     single && button('Bones', () => { showBones = !showBones; refreshOverlay(); tools() }, { 'aria-pressed': String(showBones), title: 'Preview skeletal rig bones' }),
     single && button('Colliders', () => { showColliders = !showColliders; refreshOverlay(); tools() }, { 'aria-pressed': String(showColliders), title: 'Preview trunk & branch collision capsules' }),
     single && button('Cinema', () => { cinemaOn = !cinemaOn; stage.setCinema({ enabled: cinemaOn, preset: cinemaPreset }); syncSpecHud(); tools() }, { 'aria-pressed': String(cinemaOn), title: 'Cinematic depth of field & polygonal bokeh (three-cinematic-dof)' }),
     single && cinemaOn && pick('Lens', Object.keys(CINEMA_PRESETS), cinemaPreset, v => { cinemaPreset = v; stage.setCinema({ enabled: true, preset: v }); syncSpecHud() }),
     single && button('HUD', () => { hudOn = !hudOn; syncSpecHud(); tools() }, { 'aria-pressed': String(hudOn), title: 'Specimen telemetry overlay' }),
-    single && button('Chords', () => { setAudio(!isAudioOn()); if (isAudioOn() && G) playPlantChord(G); tools() }, { 'aria-pressed': String(isAudioOn()), title: 'Harmonic orbital-chord voice' }),
+    single && button('Voice', () => { setAudio(!isAudioOn()); if (isAudioOn() && G) playPlantVoice(G); tools() }, { 'aria-pressed': String(isAudioOn()), title: 'Hear this species: it hums, chimes, clicks or sings from its own seed and body' }),
   )
   put($('tools'),
     el('div', { className: 'sheethead' }, el('h2', { textContent: 'View' }), button('Close', () => toggleTools(false), { className: 'close', 'aria-label': 'Close view menu' })),
@@ -654,7 +659,7 @@ addEventListener('keydown', e => {
 })
 
 try {
-  stage = await createStage($('view')); stage.scene.add(parentGroup)
+  stage = await createStage($('view')); stage.scene.add(parentGroup); if (effects) stage.effects(true)
   stage.onGlow((v, on) => { if (glowInput && +glowInput.value !== v) glowInput.value = v; if (on !== lights) { lights = on; rememberLights(lights); syncLights() } })
   if (!lights) stage.setLights(false, false)
   stage.look(scene); stage.restyle = () => scene === 'World' && W ? stage.planet(W) : stage.look(scene)
@@ -663,6 +668,7 @@ try {
   guide = drawGuide({
     mode: () => mode, setMode: m => setMode(m), world: () => W, setWorld,
     pick: id => { if (compact.matches) drawer(null, false); return mode === 'review' ? wall.show('family', id).then(() => guide.mark()) : mode === 'hybrid' ? (hyb[hyb.active] = id, hyb.active = hyb.active === 'a' ? 'b' : 'a', spliceNow({ frame: false })) : (mode === 'field' ? setMode('grow') : Promise.resolve()).then(() => { const g = familyGenome(id); seeds.delete(id); return plant(g) }) },
+    grow: async (g, { season }) => { if (mode !== 'grow') await setMode('grow'); await plant(g, { frame: true }); if (season !== null) glide = season },
     current: () => mode === 'review' ? wall.family : mode === 'hybrid' ? hyb[hyb.active] : G?.family,
   })
   // Add the Hybrid tab beside Grow and Review while keeping the field guide pure.

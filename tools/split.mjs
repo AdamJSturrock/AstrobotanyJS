@@ -144,9 +144,18 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     const own = `${prefix}${dir}/`
     b.onResolve({ filter: /^split:(table|core)$/ }, a => ({ path: `${own}${a.path.slice(6)}.js`, external: true }))
     b.onResolve({ filter: /[\\/]load\.js$/ }, a => at(join(a.resolveDir, a.path)) === 'studio/load.js' ? { path: abs('studio/load-page.js') } : undefined)
-    b.onResolve({ filter: /[\\/]earth[\\/]index\.js$/ }, a => ({ path: join(a.resolveDir, a.path), sideEffects: false })) // the taxonomy, which no page shows
+    b.onResolve({ filter: /[\\/](earth[\\/]index|engines[\\/](describe|lineage)|voice)\.js$/ }, a => { // the taxonomy and the dictionary: only for a page that asks for them by file, not through src/index.js
+      const f = at(join(a.resolveDir, a.path)), through = at(a.importer) === 'src/index.js' && /earth|describe/.test(f); return { path: abs(f), sideEffects: false, ...(through ? { namespace: 'left-out' } : {}) }
+    })
+    b.onLoad({ filter: /./, namespace: 'left-out' }, a => ({ contents: shell(at(a.path)), loader: 'js' }))
+    // Effects, seeds and the Earth tags they choose by: a page only carries what it uses of them, and the Studio asks for them later.
+    b.onResolve({ filter: /[\\/](earth|fx|seeds)[\\/][\w-]+\.js$|[\\/](tags|fx|seeds|emitters)\.js$/ }, a => a.kind === 'dynamic-import' ? undefined : ({ path: join(a.resolveDir, a.path), sideEffects: false }))
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))
+    // The tags of every family, as plain data: the file itself collects them from the files that build the plants.
+    b.onLoad({ filter: /[\\/]src[\\/]earth[\\/]tags\.js$/ }, async a => { const t = await import(pathToFileURL(a.path).href); return { loader: 'js', contents: Object.entries(t).map(([n, v]) => `export const ${n} = /* @__PURE__ */ ${v instanceof Set ? `new Set(${js([...v])})` : `JSON.parse(${js(JSON.stringify(v))})`}`).join('\n') } })
+    // Files of families and flora build plants: a page has the table instead.
+    b.onLoad({ filter: /[\\/]src[\\/](families|flora)[\\/].*\.js$/ }, a => /[\\/]families[\\/](index|registry)\.js$/.test(a.path) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)) || 'export {}', loader: 'js' })
     b.onLoad({ filter: /[\\/]src[\\/]parts[\\/].*\.js$/ }, a => REAL.has(at(a.path)) || !modules[at(a.path)] ? undefined : { contents: shell(at(a.path)), loader: 'js' })
   } })
   const worker = prefix => ({ name: 'worker', setup(b) { b.onResolve({ filter: /[\\/]load\.js$/ }, () => ({ path: `${prefix}${dir}/core.js`, external: true })) } })

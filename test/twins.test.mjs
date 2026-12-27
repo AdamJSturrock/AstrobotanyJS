@@ -56,3 +56,8 @@ test('twenty new families: late, tagged, and clean at game detail', () => {
 test('the source of the table is named in it and in THIRD_PARTY.md', () => {
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'); assert.match(read('src/twins/table.js'), /ProcThreeTree[\s\S]*MIT/); assert.match(read('THIRD_PARTY.md'), /src\/twins\/table\.js/)
 })
+
+test('describe() finds the twin of an Earth plant it is told of', async () => {
+  const { describe } = await import('../src/engines/describe.js'); describe.names.push(twinName)
+  try { for (const [said, f] of [['an oak', 'kinenglishoak'], ['a red rhubarb', 'vegrhubarb'], ['monstera', 'twinpane']]) assert.equal(describe(said, { count: 3 }).matches[0].family, f, said) } finally { describe.names.pop() }
+})
