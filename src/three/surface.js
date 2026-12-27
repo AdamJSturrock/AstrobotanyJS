@@ -38,7 +38,7 @@ export function lookOf(r) {
   put(4, q.rough[0], q.rough[1], q.sheen, q.clear); put(5, L.core, L.halo, L.deep, L.run); put(6, q.film, q.metal, L.tint, 0); return at
 }
 /** What a mesh carries for its materials: the row of each organ's surface, the strength, and the measures of its coordinates. */
-export const fineFacts = (suit, dressed) => ({ suit: ORGANS.map(k => lookOf(suit[k])), strength: suit.strength, span: dressed.span, tile: dressed.tile, wears: suit })
+export const fineFacts = (suit, dressed) => ({ suit: ORGANS.map(k => lookOf(suit[k])), strength: suit.strength, span: dressed.span, tile: dressed.tile, suitOf: suit })
 /** Put dress()'s numbers on a geometry: one more vertex buffer. */
 export function addFrames(g, dressed) {
   const n = dressed.lay.length / 4, o = new Int16Array(n * 8); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { o[i * 8 + c] = dressed.lay[i * 4 + c]; o[i * 8 + 4 + c] = dressed.lie[i * 4 + c] }
@@ -93,7 +93,7 @@ export function surfaceNodes({ at, normal, tile, look, strength, face, lite = FI
 }
 /** What a plant's material needs: its attributes read, its organ's row chosen, the strength knob applied. factsOf: how the material finds a mesh's facts; world: the shared knobs. */
 export function plantSurface({ factsOf, amount, roles, face }) {
-  const f = q => factsOf(q)?.fine, lay = attribute('lay', 'vec4'), lie = attribute('lie', 'vec4'), of = (key, was) => uniform(was).onObjectUpdate(q => f(q)?.[key] ?? was), span = of('span', 1), tile = of('tile', 0.1), strength = of('strength', 0)
+  const f = q => factsOf(q)?.wears, lay = attribute('lay', 'vec4'), lie = attribute('lie', 'vec4'), of = (key, was) => uniform(was).onObjectUpdate(q => f(q)?.[key] ?? was), span = of('span', 1), tile = of('tile', 0.1), strength = of('strength', 0)
   const suit = uniform(new THREE.Vector4()).onObjectUpdate((q, self) => { const s = f(q)?.suit; if (s) self.value.fromArray(s) })
   const { leaf, flower, fruit } = roles, look = fruit.greaterThan(0.5).select(suit.w, flower.greaterThan(0.5).select(suit.z, leaf.greaterThan(0.5).select(suit.y, suit.x)))
   const at = lay.xyz.mul(span).toVar()

@@ -150,18 +150,18 @@ export function youngOf(d) {
 /** How much room a plant needs in the picture: its height, or its width if it lies low, or its depth if most of it is under ground. */
 const reachOf = (lo, hi, floats) => max(hi[1] - (floats ? lo[1] : 0), floats ? 0 : lo[1] * -0.6, max(hi[0] - lo[0], hi[2] - lo[2]) * 0.6, 1e-6)
 /** Out, a little past, and back: 0 at 0 and 1 at 1, still at both ends. */
-const spring = t => 1 - (1 - ss(0, 1, t)) * cos(t * 2.5)
+const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - ss(0, 1, t)) * cos(t * 2.5)
 /** Growth comes in pulses, never backwards. */
 const pulse = (u, n = 7) => u + 0.28 * sin(2 * PI * n * u) / (-2 * PI * n)
 
 /**
  * The plan of a life. t as createGermination takes it: the shoot starts at 0.34, the seedling stands at 1, the plant is grown at 2.
  * S: the seed's size. -> { u how far along, way the same as sizes go (by equal shares, not equal metres), g how much of the plant is there, reach: how tall (or wide) it stands in metres, live: how much of
- * its own life (breath, beat, drifting) has woken, rise: how far a floater has let go, sunk: how deep in the shell its foot still is }
+ * its own life (breath, beat, drifting) has woken, rise: how far a floater has let go, hue: how much of its colour is in, fine: how much of its fine grain, sunk: how deep in the shell its foot still is }
  */
 export function planOf(t, S, full) {
   const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.4, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.2, u) + 1e-4
-  return { u, g, way, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), way)) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
+  return { u, g, way, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), way)) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), hue: ss(0.22, 0.62, u), fine: ss(0.35, 0.95, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
 }
 
 /**
@@ -171,12 +171,12 @@ export function planOf(t, S, full) {
 export function growYoung(d, y, plan, out, time = 0) {
   const { g, u } = plan, N = d.count, P = d.position, Q = d.normal, st = out.stride ?? 4, O = out.position, V = out.normal
   if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: y.hi[1], across: 2 * max(y.hi[0], -y.lo[0], y.hi[2], -y.lo[2]) } }
-  const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n), flare = y.flare ??= new Float64Array(n * 3)
-  const slender = 0.15 + 0.85 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = (y.route === 'crystal' ? 0.4 : 0.75) * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
+  const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), hue = y.hue ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n), flare = y.flare ??= new Float64Array(n * 3)
+  const slender = 0.15 + 0.85 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = (y.route === 'crystal' ? 0.4 : 0.75) * (1 - ss(0.36, 0.64, u)), flourish = 0.8 * ss(0.85, 0.92, u) * (1 - ss(0.93, 1, u)), run = (u - 0.74) * 8 - 0.2, last = 0.95 * ss(0.74, 0.78, u) * (1 - ss(0.9, 0.97, u)) // the finale: light runs up, then the heads take it and open
   for (let i = 0; i < n; i++) {
     const j = i * 3, m = i * 9, p = y.parent[i], b = y.birth[i], x = clamp((g - b * (1 - w)) / w), kind = y.kind[i], joint = y.joint[i], e = spring(x), soft = ss(0, 1, x)
     // How long and how thick this ring is now, against what it will be.
-    let s, c; if (kind === 0 || kind === 3) { s = y.route === 'crystal' ? R.low ** (1 - e) : mix(R.low, 1, e); c = y.route === 'crystal' ? s * mix(0.7, 1, soft) : mix(R.slim, 1, soft) * slender } else { const o = ss(0.25, 1, x); s = mix(kind === 2 ? R.head : R.head * 0.4, 1, e) * big; c = s * mix(R.hug ? 0.55 : 0.3, 1, o) }
+    let s, c; if (kind === 0 || kind === 3) { s = y.route === 'crystal' ? R.low ** (1 - e) : mix(R.low, 1, e); c = y.route === 'crystal' ? s * mix(0.7, 1, soft) : mix(R.slim, 1, soft) * slender } else { const o = ss(0.25, 1, x); s = mix(kind === 2 ? R.head : R.head * 0.4, 1, e) * big; c = s * mix(R.hug ? 0.55 : 0.3, 1, o); if (kind === 2 && R.hug) { const at = 0.82 + 0.06 * (i * 0.618 % 1), full = spring((u - at) / 0.12); s *= mix(0.88, 1, full); c *= mix(0.7, 1, full) } } // heads wait half shut for the finale
     if (y.loose[i]) { s *= soft; c *= soft; s += 1e-4; c += 1e-4 } // what hangs in the air by itself is not seen before it is due
     // Which way it faces: coiled along its length, and laid against its stem where it starts.
     const shut = (1 - soft) * cos(x * 2.3), an = joint ? y.hug[i] * R.hug * shut + (kind && x > 0 ? 0.09 * sin(time * 9 + i * 2.4) * x * (1 - x) * (1 - x) * 6 : 0) : y.fold[i] * (kind === 1 || kind === 2 ? leaf : bend) * shut, A = joint ? y.lean : y.axis, ax = A[j], ay = A[j + 1], az = A[j + 2], cs = cos(an), sn = sin(an), k = 1 - cs
@@ -197,7 +197,7 @@ export function growYoung(d, y, plan, out, time = 0) {
       const go = (q, a) => { const o = q * 9 + a * 3, r = q * 3; return T[r + a] + (J[o] * (cx - C[r]) + J[o + 1] * (cy - C[r + 1]) + J[o + 2] * (cz - C[r + 2])) * s }, q = y.other[i]
       for (let a = 0; a < 3; a++) T[j + a] = q >= 0 && q < i ? (go(p, a) + go(q, a)) / 2 : go(p, a)
     }
-    sizes[i] = c; ripe[i] = ss(0.05, 0.85, x); lamp[i] = beam * exp(-(((b - front) / 0.16) ** 2)) + (kind === 2 ? flourish : flourish * 0.4)
+    sizes[i] = c; ripe[i] = ss(0.05, 0.85, x); hue[i] = max(ripe[i], plan.hue); lamp[i] = beam * exp(-(((b - front) / 0.16) ** 2)) + last * exp(-(((b - run) / 0.15) ** 2)) + (kind === 2 ? flourish : flourish * 0.35)
   }
   // The skin follows its rings. What is young is pale and lets light through; its own light wakes as it ripens, led by a glow that
   // climbs from the seed to the crown.
@@ -208,13 +208,13 @@ export function growYoung(d, y, plan, out, time = 0) {
     const j = i * 3, px = P[j], py = P[j + 1], pz = P[j + 2], qx = Q[j], qy = Q[j + 1], qz = Q[j + 2], a = A[i], a3 = a * 3, a9 = a * 9, t = W[i]
     if (loose && loose[i]) { const r = i * 4; O[j] = px * lie; O[j + 1] = py * lie; O[j + 2] = pz * lie; V[j] = qx; V[j + 1] = qy; V[j + 2] = qz; const o = i * st; for (let c = 0; c < 4; c++) { I[o + c] = ink[r + c]; G[o + c] = glow[r + c]; S[o + c] = skin[r + c] } continue }
     let ex = px - MID[a3], ey = py - MID[a3 + 1], ez = pz - MID[a3 + 2]
-    let X = T[a3] + M[a9] * ex + M[a9 + 1] * ey + M[a9 + 2] * ez, Y = T[a3 + 1] + M[a9 + 3] * ex + M[a9 + 4] * ey + M[a9 + 5] * ez, Z = T[a3 + 2] + M[a9 + 6] * ex + M[a9 + 7] * ey + M[a9 + 8] * ez, r = ripe[a], l = lamp[a]
+    let X = T[a3] + M[a9] * ex + M[a9 + 1] * ey + M[a9 + 2] * ez, Y = T[a3 + 1] + M[a9 + 3] * ex + M[a9 + 4] * ey + M[a9 + 5] * ez, Z = T[a3 + 2] + M[a9 + 6] * ex + M[a9 + 7] * ey + M[a9 + 8] * ez, r = ripe[a], h = hue[a], l = lamp[a]
     let nx = K[a9] * qx + K[a9 + 1] * qy + K[a9 + 2] * qz, ny = K[a9 + 3] * qx + K[a9 + 4] * qy + K[a9 + 5] * qz, nz = K[a9 + 6] * qx + K[a9 + 7] * qy + K[a9 + 8] * qz
-    if (t < 1) { const b = B[i], b3 = b * 3, b9 = b * 9, v = 1 - t; ex = px - MID[b3]; ey = py - MID[b3 + 1]; ez = pz - MID[b3 + 2]; X = X * t + v * (T[b3] + M[b9] * ex + M[b9 + 1] * ey + M[b9 + 2] * ez); Y = Y * t + v * (T[b3 + 1] + M[b9 + 3] * ex + M[b9 + 4] * ey + M[b9 + 5] * ez); Z = Z * t + v * (T[b3 + 2] + M[b9 + 6] * ex + M[b9 + 7] * ey + M[b9 + 8] * ez); nx = nx * t + v * (K[b9] * qx + K[b9 + 1] * qy + K[b9 + 2] * qz); ny = ny * t + v * (K[b9 + 3] * qx + K[b9 + 4] * qy + K[b9 + 5] * qz); nz = nz * t + v * (K[b9 + 6] * qx + K[b9 + 7] * qy + K[b9 + 8] * qz); r = r * t + ripe[b] * v; l = l * t + lamp[b] * v }
+    if (t < 1) { const b = B[i], b3 = b * 3, b9 = b * 9, v = 1 - t; ex = px - MID[b3]; ey = py - MID[b3 + 1]; ez = pz - MID[b3 + 2]; X = X * t + v * (T[b3] + M[b9] * ex + M[b9 + 1] * ey + M[b9 + 2] * ez); Y = Y * t + v * (T[b3 + 1] + M[b9 + 3] * ex + M[b9 + 4] * ey + M[b9 + 5] * ez); Z = Z * t + v * (T[b3 + 2] + M[b9 + 6] * ex + M[b9 + 7] * ey + M[b9 + 8] * ez); nx = nx * t + v * (K[b9] * qx + K[b9 + 1] * qy + K[b9 + 2] * qz); ny = ny * t + v * (K[b9 + 3] * qx + K[b9 + 4] * qy + K[b9 + 5] * qz); nz = nz * t + v * (K[b9 + 6] * qx + K[b9 + 7] * qy + K[b9 + 8] * qz); r = r * t + ripe[b] * v; h = h * t + hue[b] * v; l = l * t + lamp[b] * v }
     { const k = max(a, B[i]) * 3, dx = y.dir[k], dy = y.dir[k + 1], dz = y.dir[k + 2], off = ex * qx + ey * qy + ez * qz - (ex * dx + ey * dy + ez * dz) * (qx * dx + qy * dy + qz * dz); nx -= flare[k] * off; ny -= flare[k + 1] * off; nz -= flare[k + 2] * off }
     const len = 1 / (sqrt(nx * nx + ny * ny + nz * nz) || 1); O[j] = X; O[j + 1] = Y; O[j + 2] = Z; V[j] = nx * len; V[j + 1] = ny * len; V[j + 2] = nz * len
     if (Y > hi) hi = Y; if (Y < lo) lo = Y; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z
-    const q = i * 4, o = i * st, c = (1 - r) * 0.55, own = glow[q + 3] * (0.35 + 0.65 * r * r) * (1 + l * 0.8), add = l * 105, f = add / (own + add + 1); I[o] = ink[q] + (pale[0] - ink[q]) * c; I[o + 1] = ink[q + 1] + (pale[1] - ink[q + 1]) * c; I[o + 2] = ink[q + 2] + (pale[2] - ink[q + 2]) * c; I[o + 3] = ink[q + 3]
+    const q = i * 4, o = i * st, c = (1 - h) * 0.55, own = glow[q + 3] * (0.35 + 0.65 * r * r) * (1 + l * 0.8), add = l * 105, f = add / (own + add + 1); I[o] = ink[q] + (pale[0] - ink[q]) * c; I[o + 1] = ink[q + 1] + (pale[1] - ink[q + 1]) * c; I[o + 2] = ink[q + 2] + (pale[2] - ink[q + 2]) * c; I[o + 3] = ink[q + 3]
     G[o] = glow[q] + (light[0] - glow[q]) * f; G[o + 1] = glow[q + 1] + (light[1] - glow[q + 1]) * f; G[o + 2] = glow[q + 2] + (light[2] - glow[q + 2]) * f; G[o + 3] = min(255, own + add); S[o] = min(255, skin[q] + (1 - r) * 90); S[o + 1] = skin[q + 1]; S[o + 2] = skin[q + 2]; S[o + 3] = skin[q + 3]
     if (deep && (d.hyper[q + 3] & 3)) { // what turns through four dimensions turns about its own pivot, at its own size
       const k = i * wide, h = y.size2[a], c = d.root; ex = c[q] * land - MID[a3]; ey = c[q + 1] * land - MID[a3 + 1]; ez = c[q + 2] * land - MID[a3 + 2]; const e = d.hyper[q + 3]

@@ -50,6 +50,6 @@ test('exports: relief, gloss and light go into the maps, and a bare plant bakes 
 test('three.js: a dressed plant gets its own materials and one more buffer; a bare one shares the old', async () => {
   const { createPlant, FINE, plantMaterials, fineMaterials, setAge } = await import('../src/three/index.js'); Object.assign(FINE, { now: true, size: 32 })
   const bare = createPlant({ family: 'gillcap', seed: 3 }, { detail: 0.2 }), worn = createPlant({ family: 'gillcap', seed: 3 }, { detail: 0.2, surface: { stem: 'horn', strength: 0.8 } })
-  assert.equal(bare.material, plantMaterials()); assert.ok(!bare.geometry.attributes.lay && !bare.userData.plant.fine); assert.equal(worn.material, fineMaterials()); assert.equal(worn.userData.plant.fine.strength, 0.8); assert.ok(worn.geometry.attributes.lay && worn.geometry.attributes.lie)
+  assert.equal(bare.material, plantMaterials()); assert.ok(!bare.geometry.attributes.lay && !bare.userData.plant.wears); assert.equal(worn.material, fineMaterials()); assert.equal(worn.userData.plant.wears.strength, 0.8); assert.ok(worn.geometry.attributes.lay && worn.geometry.attributes.lie)
   setAge(worn, 0.5); assert.equal(worn.material, fineMaterials(true)); assert.equal(createPlant({ family: 'gillcap', seed: 3, surface: true }, { detail: 0.2, surface: null }).material, plantMaterials())
 })

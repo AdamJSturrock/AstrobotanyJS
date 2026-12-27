@@ -83,7 +83,7 @@ GLB, glTF, FBX and OBJ carry it in their pictures: colour, normal, roughness, oc
 
 ## Not covered yet
 
-Plants in `plantField()`, card plants, far cards, and plants handed to `playLayer()` or on fire, frozen or infected are drawn without it.
+Plants in `plantField()`, card plants, far cards, and plants handed to `playLayer()` those on fire, frozen or infected, and those turning in the fourth dimension are drawn without it.
 
 ## Pictures
 
