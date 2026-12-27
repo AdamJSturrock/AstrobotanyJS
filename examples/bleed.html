@@ -40,8 +40,7 @@ import { createFluids } from '../src/three/fluids.js'
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), still = query.has('still'), phone = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 // One plant for each kind of blood, each bleeding its own. Seeds chosen by eye.
-const CAST = [['porecap', 0], ['bleedgill', 0], ['maw', 0], ['toruswort', 0], ['lavaspine', 0], ['sunwheel', 0], ['sporecannon', 0], ['callalily', 0], ['leaftower', 0], ['furspiral', 0], ['fractalhead', 0], ['fingerdark', 0], ['heartbulb', 0], ['swellstar', 0], ['knuckleflame', 0], ['kincoastredwood', 0]]
-const posters = await fetch(new URL('../studio/posters.json', document.baseURI)).then(r => r.json()).catch(() => ({}))
+const CAST = [['porecap', 5], ['bleedgill', 5], ['maw', 964], ['toruswort', 964], ['lavaspine', 962], ['sunwheel', 4], ['sporecannon', 5], ['callalily', 5], ['leaftower', 4], ['furspiral', 5], ['fractalhead', 964], ['fingerdark', 5], ['heartbulb', 5], ['swellstar', 5], ['knuckleflame', 5], ['kincoastredwood', 964]]
 
 const renderer = new THREE.WebGPURenderer({ antialias: true }); await renderer.init(); let ratio = Math.min(devicePixelRatio, phone ? 2 : 1.75); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; $('world').append(renderer.domElement)
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200), size = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) }; addEventListener('resize', size); size()
@@ -56,7 +55,7 @@ const fluids = createFluids({ quality: query.get('quality') ?? (phone ? 'medium'
 
 let mesh = null, H = 1, at = 0, pick = null, told = 0, blood = null, yaw = 0.5, tilt = 0.1, zoom = 1, spinV = 0; const mid = new THREE.Vector3()
 function show(i) {
-  at = (i + CAST.length) % CAST.length; const [family, own] = CAST[at], seed = own || (posters[family]?.seed ?? posters[family] ?? 5), d = grow(resolve({ family, seed }), { detail: phone ? 0.4 : 0.55 }); fluids.clear(); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() }
+  at = (i + CAST.length) % CAST.length; const [family, seed] = CAST[at], d = grow(resolve({ family, seed }), { detail: phone ? 0.4 : 0.55 }); fluids.clear(); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() }
   mesh = createPlant(d); scene.add(mesh); const w = Math.max(d.max[0] - d.min[0], d.max[2] - d.min[2]); H = Math.max(d.height, w * 0.7); unit.value = H; floor.scale.setScalar(H * 5); mid.set((d.max[0] + d.min[0]) / 2, d.height * 0.47, (d.max[2] + d.min[2]) / 2); mesh.userData.wide = w; mesh.userData.tall = d.height
   sun.shadow.camera.left = sun.shadow.camera.bottom = -H; sun.shadow.camera.right = sun.shadow.camera.top = H; sun.shadow.camera.far = H * 8; sun.shadow.camera.near = H * 0.1; sun.shadow.camera.updateProjectionMatrix(); yaw = 0.35; tilt = 0.12; zoom = 1; pick = null; chips(); words()
 }
@@ -86,7 +85,7 @@ function frame(dt) {
   camera.position.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)).multiplyScalar(need).add(mid); camera.position.y = Math.max(camera.position.y, H * 0.03); camera.lookAt(mid); camera.setViewOffset(innerWidth, innerHeight, 0, tall ? innerHeight * 0.045 : innerHeight * 0.04, innerWidth, innerHeight)
   fluids.update(dt); if (told > 0 && (told -= dt) <= 0) $('say').style.opacity = 0
 }
-show(Math.max(0, CAST.findIndex(c => c[0] === query.get('plant')))); if (query.get('plant') && !CAST.some(c => c[0] === query.get('plant'))) { CAST.unshift([query.get('plant'), +(query.get('seed') ?? 0)]); show(0) } told = 1e9; frame(0.001); draw()
+show(Math.max(0, CAST.findIndex(c => c[0] === query.get('plant')))); if (query.get('plant') && !CAST.some(c => c[0] === query.get('plant'))) { CAST.unshift([query.get('plant'), +(query.get('seed') ?? 5)]); show(0) } told = 1e9; frame(0.001); draw()
 let before = performance.now(), slow = 0, seen = 0
 if (still) window.lab = { THREE, fluids, tap, cut, show, scene, camera, renderer, frame, draw, clock, step(s, fps = 30) { for (let i = 0; i < s * fps; i++) { clock.t += 1 / fps; frame(1 / fps) } }, get mesh() { return mesh }, set pick(id) { pick = id; fluids.clear(mesh); words() }, set dark(v) { dark = v; nowNight = v ? 1 : 0 }, view(y, t, z) { yaw = y; tilt = t; zoom = z }, mid, CAST } // for tests: time only moves when asked
 else renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - before) / 1000), ms = now - before; before = now; if (document.hidden) return; frame(dt); draw(); if (++seen > 40 && ms < 400) { slow += (ms - slow) * 0.05; if (slow > 24 && seen > 110) { seen = 40; slow = 0; if (fancy) fancy = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); size() } } } })

@@ -112,9 +112,16 @@ class Bleeder extends THREE.Group {
     if (open && bead > B * 0.06) { // the head: long behind, round in front, heavier the thicker the liquid
       const fat = X.head * bead, high = bead * (0.55 + 0.35 * min(1, X.head - 0.4)) * (l.viscosity > 1 ? 1.15 : 0.9), rows = 10; for (let q = 1; q <= rows; q++) { const x = q / rows * (1 + 1 / tail) - 1, a = x < 0 ? smooth(-1, 0.05, x) : sqrt(max(0, 1 - (x * tail) ** 2)), u = max(trailTo + 0.02 * q, r.s / ds + x * bead * tail / ds); put(u, x < 0 ? 1 : a, x < 0 ? 1 : a, fat * a * (x < 0 ? 0.35 + 0.65 * a : 1), high * a) }
     }
-    if (r.done && r.end === 'lip' && !X.rise) { this.frame(r, path.n - 1, F); const v = hv(path.n - 1); void v; for (const k of [0.6, 0.3]) this.dome({ ...F, p: F.p.map((q, c) => q + F.d[c] * (1 - k) * 0.5 - F.n[c] * B * 0.05 * (1 - k)) }, r.wide * k * 0.6, B * 0.1 * k, r.wide, 0.3, 0, 1, 0) }
+    if (r.done && r.end === 'lip' && !X.rise) { this.frame(r, path.n - 1, F); for (const k of [0.6, 0.3]) this.dome({ ...F, p: F.p.map((q, c) => q + F.d[c] * (1 - k) * 0.5 - F.n[c] * B * 0.05 * (1 - k)) }, r.wide * k * 0.6, B * 0.1 * k, r.wide, 0.3, 0, 1, 0) }
     this.frame(r, max(end, r.done ? 0 : r.s / ds + bead / ds), F); S.point(...F.p.map((v, k) => v - F.n[k] * B * 0.04), 0.1, 0, 1, 0); S.close()
     if (r.done && r.end !== 'ground' && !X.rise) this.hang(r)
+  }
+  /** Bubbles you can see from the side: froth heaps them on a trickle and on the ground; on tar a few slow ones swell and burst. */
+  bubble(p, n, R, seed, l, blood) { const life = (this.sim.time * (l.shape.foam ? 0.13 : 0.22) + seed * 7.7) % 1, k = smooth(0, l.shape.foam ? 0.25 : 0.8, life) * smooth(1, 0.965, life); if (R * k < this.sim.bead * 0.07) return; this.lump(p.map((v, c) => v - n[c] * R * k * (l.shape.foam ? 0.5 : 1.05)), n, R * k, { flat: 0, paint: this.colours(l, blood), rows: 6 }) }
+  drawFroth() {
+    const { sim } = this, B = sim.bead, F = this.F ??= { p: [0, 0, 0], n: [0, 0, 0], s: [0, 0, 0], d: [0, 0, 0], l: 0, r: 0 }, any = q => { const v = sin(q * 91.7) * 43758.5; return v - Math.floor(v) }
+    for (const r of sim.runs) { if (!r.l.shape.foam || r.w.heal > 0.6 || !r.s) continue; const n = min(34, Math.ceil(r.s / B * 2.4)), dry = 1 - r.w.clot * 0.6; for (let i = 0; i < n; i++) { const a = any(i + r.seed), b = any(i * 3.1 + r.seed), c = any(i * 7.3 + r.seed); if (a > dry) continue; const u = (i + b) / n * min(r.path.n - 1, r.s / r.path.step); this.frame(r, u, F); const x = (c - 0.5) * r.wide * 1.5, h = B * (0.75 - abs(c - 0.5) * 0.7); this.bubble(F.p.map((v, e) => v + F.s[e] * x + F.n[e] * h), norm(F.n.map((v, e) => v + F.s[e] * (c - 0.5))), B * (0.22 + 0.62 * b ** 3), a, r.l, r.w.blood) } }
+    for (const p of sim.pools.values()) { const X = p.l.shape; if (!(X.foam || X.blister) || !p.volume || !p.mid) continue; const n = X.foam ? 30 : 5; for (let i = 0; i < n; i++) { const a = any(i + p.x * 9) * 6.2832, b = any(i * 3.7 + 2), c = any(i * 5.9 + 4), d = p.r * sqrt(b) * 0.9, x = p.mid[0] + cos(a) * d, z = p.mid[1] + sin(a) * d, y = p.depth(x, z); if (y > p.rest * 0.35) this.bubble([x, (this.fluids.ground?.(x, z) ?? 0) + min(y, p.rest) * 0.9, z], [0, 1, 0], B * (X.foam ? 0.28 + 0.7 * c ** 2 : 0.7 + 0.6 * c), c, p.l, p.blood) } }
   }
   /** What hangs from a lip: a drop that swells, sags and necks, or a thread that holds. */
   hang(r) {
@@ -126,8 +133,8 @@ class Bleeder extends THREE.Group {
     for (let q = 0; q <= rows; q++) { const u = q / rows, neck = 0.75 - 0.3 * fill, a = ice > 1 ? mix(0.85, 0.12, u ** 0.8) * (u > 0.97 ? 0.6 : 1) : u < 0.55 ? mix(mix(0.9, neck, smooth(0, 0.3, u)), 1, smooth(0.15, 0.55, u)) : sqrt(max(0.0004, 1 - ((u - 0.55) / 0.45) ** 2)), s = R * a * (0.85 + 0.12 * fill); S.ring((c, P, i) => { P[i] = x + UNIT[c][0] * s + sway * u; P[i + 1] = y + R * 0.2 - u * (long + R * 0.2); P[i + 2] = z + UNIT[c][1] * s }, a * R / B * 1.7, dry, hot) } S.point(x + sway, y - long, z, 0.5, dry, hot); S.close()
   }
   /** A round lump: at p, standing along n, R its radius, with a wobble and a flattened foot. */
-  lump(p, n, R, { flat = 0, wob = 0, seed = 0, paint, tilt = 0, jelly = 0, stretch = 0, heat = 1, dry = 0 }) {
-    const S = this.skin, B = this.sim.bead, up = norm(n), a = norm(Math.abs(up[1]) < 0.9 ? cross([0, 1, 0], up) : cross([1, 0, 0], up)), b = cross(up, a), t = this.sim.time, tall = (1 - flat * 0.55) * (1 + wob * 0.32) * (1 + stretch), broad = (1 + flat * 0.42) * (1 - wob * 0.16) / sqrt(1 + stretch), lift = R * tall * (1 - flat * 0.12), rows = 10; S.strip(paint)
+  lump(p, n, R, { flat = 0, wob = 0, seed = 0, paint, tilt = 0, jelly = 0, stretch = 0, heat = 1, dry = 0, rows = 10 }) {
+    const S = this.skin, B = this.sim.bead, up = norm(n), a = norm(Math.abs(up[1]) < 0.9 ? cross([0, 1, 0], up) : cross([1, 0, 0], up)), b = cross(up, a), t = this.sim.time, tall = (1 - flat * 0.55) * (1 + wob * 0.32) * (1 + stretch), broad = (1 + flat * 0.42) * (1 - wob * 0.16) / sqrt(1 + stretch), lift = R * tall * (1 - flat * 0.12); S.strip(paint)
     const lean = wob * 0.25 * R + tilt; for (let q = 0; q <= rows; q++) { const th = q / rows * Math.PI, e = jelly ? 0.72 : 1, c = Math.sign(cos(th)) * abs(cos(th)) ** e, s = max(0, sin(th)) ** e, y = -c * R * tall + lift, k = R * s * broad, f = (y / (2 * R * tall)) ** 2 * lean; if (q === 0 || q === rows) { S.point(p[0] + up[0] * y + a[0] * f, p[1] + up[1] * y + a[1] * f, p[2] + up[2] * y + a[2] * f, R / B, dry, heat); continue }
       S.ring((j, P, i) => { const [u, v] = UNIT[j], w = k * (1 + (jelly ? 0.075 * sin(j / K * 6.2832 * 3 + seed * 3) + 0.05 * sin(j / K * 6.2832 * 2 + seed) + wob * 0.16 * cos(j / K * 6.2832 * 2 + seed + t) : 0)); for (let m = 0; m < 3; m++) P[i + m] = p[m] + up[m] * y + a[m] * (u * w + f) + b[m] * v * w }, R / B * s * 1.4, dry, heat) } S.close()
   }
@@ -207,9 +214,9 @@ class Bleeder extends THREE.Group {
     g.instanceCount = n; this.smoke.visible = n > 0; for (const k of ['spot', 'tint', 'kind']) g.attributes[k].needsUpdate = true
   }
   update(dt) {
-    const { sim, skin } = this, steps = sim.step(dt); void steps; this.carry(); skin.begin(); for (const w of sim.wounds) { this.drawWound(w); if (w.l.shape.web) this.drawWebs(w) } for (const r of sim.runs) this.drawRun(r); for (const d of sim.drops) this.drawDrop(d); const seen = this.colours; void seen
+    const { sim, skin } = this; sim.step(dt); this.carry(); skin.begin(); for (const w of sim.wounds) { this.drawWound(w); if (w.l.shape.web) this.drawWebs(w) } for (const r of sim.runs) this.drawRun(r); for (const d of sim.drops) this.drawDrop(d)
     for (const b of sim.balls) { const X = b.w.l.shape, R = radiusOf(b.vol), big = clamp(R / (sim.bead * 4.2)), y = (this.fluids.ground?.(b.x, b.z) ?? 0) + b.y - R * (X.roll ? 0.06 : 0.12); this.lump([b.x, y, b.z], [0, 1, 0], R, { flat: X.roll ? 0.1 + big * 0.75 : 0.5, wob: b.wob, seed: b.seed, paint: this.colours(b.w.l, b.w.blood), jelly: X.wobble }) }
-    for (const r of sim.ropes) this.drawRope(r); for (const s of sim.splashes) this.drawCrown(s); skin.end(); this.drawPools(); this.fumes(dt); this.drawPuffs(dt)
+    this.drawFroth(); for (const r of sim.ropes) this.drawRope(r); for (const s of sim.splashes) this.drawCrown(s); skin.end(); this.drawPools(); this.fumes(dt); this.drawPuffs(dt)
   }
   dispose() { this.skin.geometry.dispose(); this.smoke.geometry.dispose(); for (const m of this.pools.values()) { m.geometry.dispose(); m.material.dispose(); m.userData.map.dispose() } this.removeFromParent() }
 }
