@@ -28,9 +28,9 @@ export class Print {
 
 /** What the surface is: soft, gloss, pearl of the three materials, how it changes the colour, and what stands on it. */
 export const SURFACES = {
-  matte: { skin: [0.5, 0.18, 0] }, waxy: { skin: [0.5, 0.72, 0] }, velvet: { skin: [0.35, 0.05, 0.12], bloom: 0.22, hairs: 1, hair: 0.018 }, hairy: { skin: [0.45, 0.12, 0], hairs: 1, hair: 0.05 }, prickly: { skin: [0.35, 0.45, 0], thorns: 1 },
-  scaly: { skin: [0.25, 0.65, 0.18], scales: 1 }, glassy: { skin: [0.72, 1, 0.12], glass: 1 }, metallic: { skin: [0.05, 0.95, 0.42], dark: 0.8 }, wet: { skin: [0.6, 1, 0], dark: 0.82, dew: 1 }, powdery: { skin: [0.4, 0.06, 0], dust: 0.4 },
-  crystalline: { skin: [0.75, 1, 0.5], facet: 1, frost: 1 }, leathery: { skin: [0.12, 0.5, 0], dark: 0.88, pit: 1 }, jelly: { skin: [0.66, 0.95, 0.08], glass: 1, fat: 1 }, silk: { skin: [0.55, 0.55, 0.38] }, gauze: { skin: [0.98, 0.35, 0.16] },
+  matte: { skin: [0.5, 0.18, 0] }, waxy: { skin: [0.5, 0.42, 0] }, velvet: { skin: [0.35, 0.05, 0.12], bloom: 0.22, hairs: 1, hair: 0.018 }, hairy: { skin: [0.45, 0.12, 0], hairs: 1, hair: 0.05 }, prickly: { skin: [0.35, 0.45, 0], thorns: 1 },
+  scaly: { skin: [0.25, 0.5, 0.18], scales: 1 }, glassy: { skin: [0.72, 1, 0.12], glass: 1 }, metallic: { skin: [0.05, 0.8, 0.42], dark: 0.8 }, wet: { skin: [0.6, 0.6, 0], dark: 0.82, dew: 1 }, powdery: { skin: [0.4, 0.06, 0], dust: 0.4 },
+  crystalline: { skin: [0.75, 1, 0.5], facet: 1, frost: 1 }, leathery: { skin: [0.12, 0.34, 0], dark: 0.88, pit: 1 }, jelly: { skin: [0.66, 0.7, 0.08], glass: 1, fat: 1 }, silk: { skin: [0.55, 0.55, 0.38] }, gauze: { skin: [0.98, 0.35, 0.16] },
 }
 /** Named three-dimensional forms; a spec may give one of these names, numbers of its own, or [name, numbers]. */
 export const FORMS3 = {
@@ -222,7 +222,7 @@ export function blade(spec, level = 0, variant = 0, look, { age = 0, dry = 0, cu
   const top = layer(shell ? 1 : 0, false); if (shell) layer(-1, true)
   // Places for what sits on a blade: margin spots with their outward side, and spots on the face.
   out.rims = []; for (let i = 0; i < nC; i++) { const c = cols[i], a = VX[G(i, nR - 1)], b = top[G(i, nR - 1)], d = top[G(i, max(0, nR - 3))]; out.rims.push({ p: b.p, n: b.n, d: norm([b.p[0] - d.p[0], b.p[1] - d.p[1], b.p[2] - d.p[2]]), s: c.s, vein: c.v, off: c.off ?? 0, mark: marks.some(m => abs(m - c.s) < 1e-6), y: a.y, l: local[i].l }) }
-  out.faces = VX.map((o, i) => ({ p: top[i].p, n: top[i].n, o })).filter(f => f.o.t > 0 && !f.o.rim); out.ribs = [...byId.values()].map(i => ({ p: top[i].p, n: top[i].n, o: VX[i] })); out.lines = P.lines.map(l => l.map(id => byId.get(id)).filter(i => i !== undefined).map(i => ({ p: top[i].p, n: top[i].n }))); out.P = P; out.bend = bend; return out
+  out.faces = VX.map((o, i) => ({ p: top[i].p, n: top[i].n, o })).filter(f => f.o.t > 0 && !f.o.rim && hypot(...f.n) > 0.5); out.ribs = [...byId.values()].map(i => ({ p: top[i].p, n: top[i].n, o: VX[i] })); out.lines = P.lines.map(l => l.map(id => byId.get(id)).filter(i => i !== undefined).map(i => ({ p: top[i].p, n: top[i].n }))); out.P = P; out.bend = bend; return out
 }
 const PATCH = { // rings from outside in: [size, what the ring is]; cap: what fills the middle, none for a hole
   hole: (z, w) => ({ rings: [[z * 1.06, {}], [z, { rim: 1, c: mix3(w.a, w.edge, 0.75) }]] }),
@@ -231,6 +231,7 @@ const PATCH = { // rings from outside in: [size, what the ring is]; cap: what fi
   spot: (z, w) => ({ rings: [[z * 1.03, {}], [z * 0.97, { c: w.b }]], cap: { c: mix3(w.b, w.edge, 0.3) } }),
   lamp: (z, w) => ({ rings: [[z * 1.0, {}], [z * 0.95, { c: w.b, z: 0.006 }], [z * 0.62, { c: w.glow, g: 0.6, z: 0.022, sk: [0.9, 1, 0], see: 1 }]], cap: { c: mix3(w.glow, [1, 1, 1], 0.4), g: 0.95, z: 0.03, sk: [0.9, 1, 0], see: 1 } }),
   blister: (z, w) => ({ rings: [[z * 1.02, {}], [z * 0.96, { c: mix3(w.a, w.b, 0.6), z: 0.012 }], [z * 0.6, { c: w.b, z: 0.04, sk: [0.6, 0.9, 0.1] }]], cap: { c: mix3(w.b, [1, 1, 1], 0.25), z: 0.05, sk: [0.6, 0.95, 0.1] } }),
+  bubble: (z, w) => ({ rings: [[z * 1.03, {}], [z, { c: w.edge, z: 0.01 }], [z * 0.92, { c: mix3(w.b, w.glow, 0.4), g: 0.12, z: 0.05, sk: [0.95, 0.7, 0.3], see: 1 }], [z * 0.6, { c: mix3(w.b, w.glow, 0.6), g: 0.25, z: 0.085, sk: [0.95, 0.7, 0.3], see: 1 }]], cap: { c: mix3(w.glow, [1, 1, 1], 0.3), g: 0.4, z: 0.1, sk: [0.95, 0.7, 0.3], see: 1 } }),
   pit: (z, w) => ({ rings: [[z * 1.05, {}], [z, { c: mix3(w.a, w.edge, 0.6), z: 0.004 }], [z * 0.8, { c: scale3(w.a, 0.4), z: -0.02 }]], cap: { c: scale3(w.a, 0.18), z: -0.035 } }),
 }
 export const PATCHES = Object.keys(PATCH)
