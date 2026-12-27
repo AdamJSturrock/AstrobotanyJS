@@ -24,7 +24,7 @@
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
-- [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet
+- [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet; and soft matter: goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
 
