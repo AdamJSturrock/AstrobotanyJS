@@ -96,7 +96,7 @@ export function write(ctx, m, strokes, p, x, y, n, s, { color, light, glow = 1, 
     const P = line.map(q => add(p, add(mul(x, q[0] * s), mul(y, q[1] * s)))), base = m.n, w = thick * s
     // A three-sided ridge: two slopes meeting in a crest, closed at both ends by its own taper.
     P.forEach((q, i) => { const d = norm(sub(P[min(P.length - 1, i + 1)], P[max(0, i - 1)])), side = norm(cross(n, d)), k = i === 0 || i === P.length - 1 ? 0.35 : 1, a = mad(mad(q, side, w * k), n, w * 0.05), b = mad(mad(q, side, -w * k), n, w * 0.05), c = mad(q, n, w * (0.6 + lift) * k); const n1 = norm(add(side, mul(n, 0.8))), n2 = norm(add(mul(side, -1), mul(n, 0.8))); m.v(...a, ...n1); m.v(...c, ...n); m.v(...b, ...n2) })
-    for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k, b = a + 1; m.quad(a, a + 3, b + 3, b) }
+    for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k, b = a + 1; m.quad(a, b, b + 3, a + 3) }
   }
 }
 
