@@ -152,12 +152,12 @@ const pulse = (u, n = 7) => u + 0.38 * sin(2 * PI * n * u) / (-2 * PI * n)
 
 /**
  * The plan of a life. t as createGermination takes it: the shoot starts at 0.34, the seedling stands at 1, the plant is grown at 2.
- * S: the seed's size. -> { u how far along, g how much of the plant is there, reach: how tall (or wide) it stands in metres, live: how much of
+ * S: the seed's size. -> { u how far along, way the same as sizes go (by equal shares, not equal metres), g how much of the plant is there, reach: how tall (or wide) it stands in metres, live: how much of
  * its own life (breath, beat, drifting) has woken, rise: how far a floater has let go, sunk: how deep in the shell its foot still is }
  */
 export function planOf(t, S, full) {
-  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.2, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, out = ss(0, 0.1, u) + 1e-4
-  return { u, g, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), mix(u, k, 0.75))) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
+  const u = clamp((t - 0.34) / 1.66), v = pulse(u), g = u >= 1 ? 1 : 1 - (1 - v) ** 1.32, small = S * 0.2, k = u < 1 ? 1 - (1 - u) ** 1.35 : 1, way = mix(u, k, 0.75), out = ss(0, 0.1, u) + 1e-4
+  return { u, g, way, reach: u >= 1 ? full : Math.exp(mix(Math.log(small), Math.log(full), way)) * out, live: ss(0.78, 1, u), rise: ss(0.42, 0.85, u), sunk: S * 0.24 * (1 - ss(0.1, 0.45, u)) }
 }
 
 /**

@@ -53,7 +53,7 @@ export function createGermination(any, { detail = 1, plant = null } = {}) {
       u.t = t; const lift = t > 0.34; if (lift && !u.plant) ready(grow(seed.plant, { detail }))
       sprout.visible = t < 1.5; if (sprout.visible) sprout.userData.pose({ stage: t < 1 ? t : 2 * t - 1, time })
       const m = u.plant, plan = planOf(t, S, young?.full ?? S * 4), rest = 1 - Math.min(1, plan.u / 0.4), husk = S * rest * rest * (3 - 2 * rest)
-      u.across = (plan.u > 0 ? wide : 0) + husk; u.height = plan.u >= 1 && full ? full.height : (full ? plan.reach * (1 + (full.height / young.full - 1) * plan.u) : plan.reach) + husk
+      u.across = (plan.u > 0 ? wide : 0) + husk; u.height = plan.u >= 1 && full ? full.height : S * ((full?.height ?? S * 4) / S) ** plan.way
       if (m) {
         m.visible = lift; if (!lift || done && plan.u >= 1) return group
         const { scale, at, across } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end; wide = across; u.across = across + husk
