@@ -14,7 +14,9 @@ import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 import { GEOLOGY_TAGS } from '../families/geology.js'
-import { ELEMENT_TAGS } from '../families/elements.js'
+import { SHELL_TAGS } from '../families/shells.js'
+import { DEEPTIME_TAGS } from '../families/deeptime.js'
+import { BONE_TAGS } from '../families/bone.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -725,7 +727,56 @@ export const FAMILY_TAGS = {
 
   // geology.js: rocks and minerals
   ...GEOLOGY_TAGS,
-  ...ELEMENT_TAGS,
+  // elements.js (25): specimens of the alien elements
+  elsample: ['mineral-crystals', 'polyhedra-solids'],
+  elbrilliant: ['mineral-crystals'],
+  elemerald: ['mineral-crystals'],
+  elmarquise: ['mineral-crystals', 'daisies'],
+  elrose: ['mineral-crystals'],
+  elstar: ['mineral-crystals', 'polyhedra-solids'],
+  elwire: ['mineral-crystals', 'webs-whips'],
+  ellotus: ['mineral-crystals', 'lilies'],
+  elmirror: ['mineral-crystals'],
+  ellace: ['mineral-crystals', 'webs-whips', 'gravity-lures'],
+  elvein: ['mineral-crystals', 'stone-basalt-lava'],
+  elriven: ['stone-basalt-lava', 'mineral-crystals'],
+  elblown: ['ice-glass-iridescence', 'mineral-crystals'],
+  elneon: ['ice-glass-iridescence', 'daisies'],
+  elplasma: ['stone-basalt-lava', 'mineral-crystals'],
+  elingots: ['mineral-crystals', 'gravity-lures'],
+  eltwins: ['mineral-crystals', 'gravity-lures'],
+  elshadow: ['stone-basalt-lava', 'mineral-crystals'],
+  elisotope: ['mineral-crystals', 'polyhedra-solids'],
+  elopal: ['mineral-crystals', 'spirals-grids-tessellations'],
+  elwater: ['mineral-crystals', 'ice-glass-iridescence'],
+  elneedle: ['mineral-crystals', 'ice-glass-iridescence'],
+  elfrost: ['ice-glass-iridescence', 'gravity-lures'],
+  elbowl: ['mineral-crystals', 'spirals-grids-tessellations'],
+  eltree: ['mineral-crystals', 'polyhedra-solids'],
+  // larder-veg.js (16): alien vegetables
+  worldonion: ['root-vegetables-bulbs'],
+  lampcorn: ['grains-cereals'],
+  pulseroot: ['root-vegetables-bulbs'],
+  galaxycole: ['brassicas-heads'],
+  emberchoke: ['artichokes-stem-veg'],
+  tempestkin: ['squashes-gourds-veg'],
+  spirecauli: ['brassicas-heads'],
+  magmabeet: ['root-vegetables-bulbs'],
+  argusspud: ['root-vegetables-bulbs'],
+  helixcelery: ['artichokes-stem-veg'],
+  anglerneep: ['root-vegetables-bulbs'],
+  gulletpepper: ['nightshades-peppers', 'chillies-peppers'],
+  hivemorel: ['cup-fungi'],
+  reefcumber: ['squashes-gourds-veg'],
+  nestgarlic: ['root-vegetables-bulbs'],
+  mirrorgourd: ['squashes-gourds-veg'],
+
+  // shells.js: sea shells
+  ...SHELL_TAGS,
+  // deeptime.js: extinct body plans
+  ...DEEPTIME_TAGS,
+  // bone.js: bone, horn, tooth and gristle
+  ...BONE_TAGS,
   // twins.js (20)
   twinyew: ['yews-junipers'],
   twinlarch: ['larches'],

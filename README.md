@@ -45,31 +45,38 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 
 | What it does | See it | Read more |
 | --- | --- | --- |
-| **Families:** more than 900 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
+| **Families:** more than 1,000 kinds of plant and rock, each with endless species | [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/) | [Families](docs/FAMILIES.md) |
 | **Earth twins:** name a plant on Earth and meet its alien twin | [Twins](https://adamjsturrock.github.io/AstrobotanyJS/twins/) | [Earth twins](docs/FEATURES.md#earth-twins) |
+| **Deep time, bone and shells:** alien answers to Earth's lost plants, plants of living bone, and 25 sea shells | [Amber tree](https://adamjsturrock.github.io/AstrobotanyJS/#family=dtamberwood&seed=6) | [Deep time](docs/FEATURES.md#deep-time-bone-and-shells) |
 | **Rocks and minerals:** geodes, bismuth stairs, canyon spires, storms sealed in crystal | [Stormstone](https://adamjsturrock.github.io/AstrobotanyJS/#family=stormstone&seed=101) | [Rocks](docs/FEATURES.md#rocks-and-minerals) |
 | **Magic plants:** a doorway tree you can walk through, and 24 more with one rule each | [Magic](https://adamjsturrock.github.io/AstrobotanyJS/magic/) | [Magic](docs/FEATURES.md#magic-plants) |
+| **Alien elements:** 128 invented elements and 32 exotic matters to mix and put into a plant | [Elements](https://adamjsturrock.github.io/AstrobotanyJS/elements/) | [Elements](docs/FEATURES.md#alien-elements) |
+| **300 leaves:** any leafy plant can wear any of them, and drop them | [Leaves](https://adamjsturrock.github.io/AstrobotanyJS/leaves/) | [Leaves](docs/FEATURES.md#leaves-and-litter) |
 | **Life:** plants breathe, sway, glow, flinch, grow up and change with the seasons | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Life](docs/FEATURES.md#life) |
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
 | **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
+| **Living ground:** 24 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |
 | **Card plants:** a whole plant in about 600 triangles | [Cards](https://adamjsturrock.github.io/AstrobotanyJS/cards/) | [Card plants](docs/FEATURES.md#card-plants) |
 | **Impostors:** far plants as flat pictures of two triangles | [Impostors](https://adamjsturrock.github.io/AstrobotanyJS/impostors/) | [Impostors](docs/FEATURES.md#impostors) |
 | **Vines:** click a wall, rock or tree and a vine climbs it | [Climb](https://adamjsturrock.github.io/AstrobotanyJS/climb/) | [Vines](docs/FEATURES.md#vines) |
 | **Play:** plants snap, hide, follow and spit, and can be picked | [Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/) | [Play](docs/FEATURES.md#play) |
+| **Burn, freeze, infect:** it spreads along the branches and can be cured | [Try it](https://adamjsturrock.github.io/AstrobotanyJS/afflict/) | [Afflictions](docs/FEATURES.md#burn-freeze-infect) |
 | **Bleeding:** cut a plant and it bleeds one of 16 liquids | [Bleed](https://adamjsturrock.github.io/AstrobotanyJS/bleed/) | [Bleeding](docs/FEATURES.md#bleeding) |
 | **Effects:** spores, pollen, embers and bubbles | [Effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/) | [Effects](docs/FEATURES.md#effects) |
 | **Colliders:** find the trunks and limbs a player touches | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Colliders](docs/FEATURES.md#colliders) |
 | **Plants from words:** describe a plant and get it | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Words](docs/FEATURES.md#plants-from-words) |
 | **Breeding:** cross plants, with hidden traits and rarity | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Breeding](docs/FEATURES.md#breeding) |
 | **Voices:** every species has its own sound | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Voices](docs/FEATURES.md#voices) |
-| **Seeds:** hold one, plant it, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
+| **Seeds:** hold one, watch it become its plant, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
+| **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
 | **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |
 | **Switches:** turn any feature on or off, and see what each file format carries | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Switches](docs/EXPORTS.md) |
+| **Engine plugins:** Godot and Blender, plus Unity and Unreal ones not yet run in their editors | None yet | [Engines](docs/ENGINES.md) |
 | **Export:** Blender, Godot, Unity, Unreal and common 3D files | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Export](docs/EXPORT.md) |
 | **Spawn mod:** plants for Spawn games, not yet tried on Spawn itself | None yet | [Spawn](docs/SPAWN.md) |
 

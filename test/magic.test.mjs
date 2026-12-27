@@ -5,7 +5,7 @@ import { clipAt, createRule, cropView, crossedDoor, doorMath, FAMILIES, grow, HA
 import { drawn } from '../src/families/registry.js'
 import { inspect } from '../tools/check.mjs'
 
-const KINDS = [...FAMILIES.values()].filter(f => f.habitat === 'magic'), near = (a, b, e = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < e)
+const KINDS = [...FAMILIES.values()].filter(f => f.habitat === 'magic' && !f.genes.work), near = (a, b, e = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < e)
 /** The share of what is seen of the solid skin that is seen from behind, from three sides: the browser would leave holes there. */
 function fromBehind(m) {
   const P = m.position, I = m.index, S = 140, r = Math.max(...[0, 1, 2].map(k => m.max[k] - m.min[k])) / 2, c = [0, 1, 2].map(k => (m.max[k] + m.min[k]) / 2); let bad = 0, all = 0

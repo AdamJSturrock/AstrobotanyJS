@@ -1,19 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { bakeMatter, COLUMNS, elementAt, elementOf, ELEMENTS, FAMILIES, grow, infuse, infuseFrom, loreOf, matterFrom, PLANETS, reactionOf, resolve, ROWS, speciesOf, STATES, STRUCTURES, tagsOf, traceElements } from '../src/index.js'
+import { bakeMatter, COLUMNS, elementAt, elementOf, ELEMENTS, EXOTICS, FAMILIES, grow, infuse, infuseFrom, loreOf, matterFrom, PLANETS, reactionOf, resolve, ROWS, speciesOf, STATES, STRUCTURES, tagsOf, traceElements } from '../src/index.js'
 import { wordless } from '../src/elements/lore.js'
 import { ELEMENT_PIECES } from '../src/families/elements.js'
 import { gemCut } from '../src/parts/element-kit.js'
 import { SAMPLES } from '../src/parts/element-samples.js'
+import { MOTIFS } from '../src/parts/element-motifs.js'
+import { ACTS } from '../src/parts/exotic-acts.js'
 import { inspect } from '../tools/check.mjs'
 
-const same = (a, b) => ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'index'].every(k => Buffer.from(a[k].buffer, a[k].byteOffset, a[k].byteLength).equals(Buffer.from(b[k].buffer, b[k].byteOffset, b[k].byteLength)))
+const ALL = [...ELEMENTS, ...EXOTICS], same = (a, b) => ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'index'].every(k => Buffer.from(a[k].buffer, a[k].byteOffset, a[k].byteLength).equals(Buffer.from(b[k].buffer, b[k].byteOffset, b[k].byteLength)))
 const changed = (a, b) => { let n = 0; const N = Math.min(a.count, b.count); for (let i = 0; i < N; i++) if (Math.abs(a.ink[i * 4] - b.ink[i * 4]) + Math.abs(a.ink[i * 4 + 1] - b.ink[i * 4 + 1]) + Math.abs(a.ink[i * 4 + 2] - b.ink[i * 4 + 2]) > 24) n++; return n / N }
 
 test('the table is whole, and its rules hold', () => {
-  assert.equal(ELEMENTS.length, COLUMNS.length * ROWS.length); assert.equal(new Set(ELEMENTS.map(e => e.symbol)).size, ELEMENTS.length); assert.equal(new Set(ELEMENTS.map(e => e.name)).size, ELEMENTS.length); assert.deepEqual(wordless(), [])
-  for (const e of ELEMENTS) { assert.ok(e.name.endsWith(COLUMNS[e.col - 1].end), `${e.name} has its family's ending`); assert.equal(e.col + e.mirror, 17); assert.ok(STATES.includes(e.state) && STRUCTURES.includes(e.structure), e.name); assert.ok(SAMPLES[e.symbol], `${e.name} has a specimen`); assert.equal(elementOf(e.name), e); assert.equal(elementOf(e.number), e); assert.equal(elementAt(e.column, e.row), e); if (e.row === 6) assert.ok(e.weight < 0, `${e.name} falls upwards`); const L = loreOf(e); assert.ok(L.say && L.does && L.found, e.name) }
+  assert.equal(ELEMENTS.length, COLUMNS.length * ROWS.length); assert.equal(ALL.length, 160); assert.equal(new Set(ALL.map(e => e.symbol)).size, 160); assert.equal(new Set(ALL.map(e => e.name)).size, 160); assert.deepEqual(wordless(), [])
+  for (const e of ELEMENTS) { assert.ok(e.name.endsWith(COLUMNS[e.col - 1].end), `${e.name} has its family's ending`); assert.equal(e.col + e.mirror, 17); assert.ok(STATES.includes(e.state) && STRUCTURES.includes(e.structure), e.name); assert.ok(SAMPLES[e.symbol], `${e.name} has a specimen`); assert.equal(elementOf(e.name), e); assert.equal(elementOf(e.number), e); assert.equal(elementAt(e.column, e.row), e); if (e.row === 6) assert.ok(e.weight < 0, `${e.name} falls upwards`); if (e.row === 7) assert.ok(Math.abs(e.weight) < 0.01, `${e.name} weighs nothing`); const L = loreOf(e); assert.ok(L.say && L.does && L.found, e.name) }
+  for (const e of EXOTICS) { assert.equal(elementOf(e.number), e); assert.ok(e.name.endsWith('on'), e.name); assert.ok(SAMPLES[e.symbol] && MOTIFS[e.part] && ACTS[e.symbol]?.paint, `${e.name} has a specimen, something it grows and an effect`); for (const k of ['light', 'weight', 'time', 'near']) assert.ok(e.rule[k], `${e.name} ${k}`); assert.equal(matterFrom(e.symbol).exotic, e.symbol) } assert.equal(new Set(EXOTICS.map(e => e.part)).size, 32); assert.equal(reactionOf('Con', 'Gl').kind, 'annihilate')
   assert.equal(reactionOf('Ci', elementAt('veil', 1)).kind, 'lock'); assert.equal(reactionOf('Ci', 'Ci').kind, 'isotope'); assert.deepEqual(reactionOf('Ci', 'Fz'), reactionOf('Fz', 'Ci'))
 })
 
@@ -21,6 +24,7 @@ test('a recipe always makes the same matter, in plain data, with a name by rule'
   const names = new Set(), kinds = new Set(), forms = new Set()
   for (let s = 1; s <= 300; s++) { const m = matterFrom(s); assert.deepEqual(JSON.parse(JSON.stringify(m)), m); assert.deepEqual(matterFrom(m.recipe), m); assert.deepEqual(matterFrom(m), m); assert.ok(STRUCTURES.includes(m.structure.kind) && STATES.includes(m.state)); for (const c of Object.values(m.color)) assert.match(c, /^#[0-9a-f]{6}$/); for (const v of Object.values(m.surface)) assert.ok(v >= 0 && v <= 1); names.add(m.name); kinds.add(m.kind); forms.add(m.structure.kind) }
   assert.ok(names.size > 280, `${names.size} names of 300`); assert.ok(kinds.size >= 7, [...kinds].join()); assert.ok(forms.size >= 14, [...forms].join())
+  assert.ok(Array.from({ length: 80 }, (_, i) => matterFrom({ any: i })).some(m => m.exotic)); assert.deepEqual(matterFrom(5).recipe, { mix: [['Px', 0.845], ['Ml', 0.155]], purity: 0.663 }, 'a bare seed is the matter it was before the table grew')
   assert.equal(matterFrom({ mix: { Cindar: 1 } }).name, 'Cindar'); assert.equal(matterFrom({ mix: { Ci: 0.95, Fz: 0.05 } }).name, 'Sparked Cindar'); assert.throws(() => matterFrom({ mix: { Unknown: 1 } }), /Unknown element/)
   const gild = matterFrom('Gl').physics; assert.equal(matterFrom({ mix: { Gl: 1 }, temperature: gild.melts + 200 }).state, 'liquid'); assert.equal(matterFrom({ mix: { Gl: 1 }, temperature: gild.boils * 1.3 }).state, 'gas')
 })
@@ -39,7 +43,7 @@ test('a plant without an element is the plant it always was; with one it changes
   }
 })
 
-test('every element goes into a plant soundly', () => { for (const e of ELEMENTS) { const m = grow(infuse({ family: 'starbloom', seed: 1 + e.number % 5 }, e, 0.9), { detail: 0.3 }); assert.deepEqual(inspect(m), [], e.name) } })
+test('every element and exotic matter goes into a plant soundly', () => { for (const e of ALL) { const m = grow(infuse({ family: 'starbloom', seed: 1 + e.number % 5 }, e, 0.9), { detail: 0.3 }); assert.deepEqual(inspect(m), [], e.name) } })
 
 test('worlds: trace elements are the same each time, and plants take them up only when asked', () => {
   for (const [name, p] of Object.entries(PLANETS)) { const t = traceElements(p); assert.deepEqual(t, traceElements(p)); assert.ok(t.length >= 3 && t.every(x => elementOf(x.element) && x.share > 0), name); assert.ok(!speciesOf(p, 3).infused); const g = speciesOf({ ...p, elements: true }, 3); assert.ok(g.infused?.mix.length, name); assert.equal(g.family, speciesOf(p, 3).family) }
@@ -47,7 +51,7 @@ test('worlds: trace elements are the same each time, and plants take them up onl
 })
 
 test('specimens: every element and every hero piece is sound, light enough, and the same each time', () => {
-  for (const e of ELEMENTS) { const m = grow({ family: 'elsample', seed: e.number }, { detail: 0.3 }); assert.deepEqual(inspect(m), [], e.name); assert.ok(m.triangles < 45000, `${e.name} ${m.triangles}`) }
+  for (const e of ALL) { const m = grow({ family: 'elsample', seed: e.number }, { detail: 0.3 }); assert.deepEqual(inspect(m), [], e.name); assert.ok(m.triangles < 45000, `${e.name} ${m.triangles}`) }
   for (const id of ELEMENT_PIECES) { const f = FAMILIES.get(id); assert.ok(f.late && f.about && f.echo && f.nouns.length && tagsOf(id).length, id); const m = grow({ family: id, seed: 7 }, { detail: 0.3 }); assert.deepEqual(inspect(m), [], id); assert.ok(same(m, grow({ family: id, seed: 7 }, { detail: 0.3 })), id); if (id !== 'elsample') assert.ok(!same(m, grow(infuse({ family: id, seed: 7 }, 'Rr', 1), { detail: 0.3 })), `${id} can be made of an element`) }
   for (const c of ['brilliant', 'emerald', 'marquise', 'rose', 'star', 'pear', 'cushion', 'trillion', 'briolette']) assert.ok(gemCut(c).length >= 20, c); assert.ok(existsSync(new URL('../examples/elements/table.webp', import.meta.url)))
 })

@@ -5,34 +5,39 @@
 import { clamp, mix, smooth } from '../core/math.js'
 import { hex, lab2lin, oklch, toHex } from '../core/color.js'
 import { Rng } from '../core/rng.js'
-import { COLUMNS, elementOf, ELEMENTS, ROWS } from './table.js'
+import { columnOf, elementOf, ELEMENTS, EXOTICS, ROWS } from './table.js'
 
 export const STATES = ['solid', 'metal', 'crystal', 'liquid', 'goo', 'gas', 'dust', 'plasma', 'field']
 export const STRUCTURES = ['plain', 'grain', 'swirl', 'lamellae', 'dendrites', 'zoning', 'bands', 'needles', 'star', 'opal', 'inclusions', 'cells', 'flow', 'frostedge', 'shards', 'liquidcore']
+const FIRST = ELEMENTS.slice(0, 96) // what a bare seed draws from: seeds were shared before the last two rows were found
 export const CUTS = ['brilliant', 'emerald', 'marquise', 'rose', 'star', 'pear', 'cushion', 'trillion', 'briolette', 'cabochon']
-const HABIT = { ember: 'garnet', spark: 'needle', lumen: 'double', auric: 'octa', ferric: 'cube', blood: 'garnet', memory: 'plate', glim: 'quartz', song: 'beryl', tide: 'dogtooth', frost: 'blade', knot: 'octa', grav: 'cube', noctal: 'spire', void: 'cube', veil: 'plate' }
+const HABIT = { ember: 'garnet', spark: 'needle', lumen: 'double', auric: 'octa', ferric: 'cube', blood: 'garnet', memory: 'plate', glim: 'quartz', song: 'beryl', tide: 'dogtooth', frost: 'blade', knot: 'octa', grav: 'cube', noctal: 'spire', void: 'cube', veil: 'plate', exotic: 'double' }
 const labOf = ([L, C, h]) => [L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)], lchOf = ([L, a, b]) => [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]
 const round = (x, n = 3) => +x.toFixed(n) || 0
 
 /** How two elements take to each other. kind: isotope, blend, lock, alloy, swirl, quarrel or wonder; heat -1 cold .. 1 violent. */
 export function reactionOf(p, q) {
   const a = elementOf(p), b = elementOf(q), d = Math.abs(a.col - b.col), odd = Math.min(a.row, b.row), r = new Rng(`react:${[a.symbol, b.symbol].sort().join()}`)
+  // Exotic matters do not bond. Each does to whatever it meets the one thing it does.
+  if (!a.col || !b.col) { const [x, y] = a.col ? [b, a] : [a, b], kind = a === b ? 'isotope' : { Con: 'annihilate', Str: 'convert', Fal: 'undo', Nig: 'undo', May: 'undo' }[x.symbol] ?? 'bend'; return { kind, heat: { isotope: 0, annihilate: 1, convert: 0.4, undo: -0.5, bend: 0.1 }[kind], light: round({ isotope: 0.3, annihilate: 1, convert: 0.4, undo: 0.2, bend: 0.5 }[kind] * r.range(0.85, 1)), say: a === b ? `${x.name} with itself. It does not notice.` : `${x.name} meets ${y.name}. ${x.rule.near}` } }
   const kind = a === b ? 'isotope' : a.col + b.col === 17 ? 'lock' : odd >= 5 ? 'wonder' : d === 0 ? 'blend' : d <= 2 ? 'alloy' : d <= 7 ? 'swirl' : 'quarrel'
   const heat = { isotope: 0, blend: 0.05, lock: 0.9, alloy: 0.15, swirl: 0.3, quarrel: 0.7, wonder: 0.55 }[kind] + (a.col > 9 && b.col > 9 ? -0.4 : 0), [x, y] = a.number < b.number ? [a, b] : [b, a]
   const say = { isotope: `${x.name} with itself: the same, but older, and another colour.`, blend: `${x.name} and ${y.name} are family. They mix evenly and set in layers.`, lock: `${x.name} and ${y.name} stand in columns that add up to seventeen. They lock together, with a flash.`, alloy: `${x.name} and ${y.name} are near neighbours. They set in fine crossed plates.`, swirl: `${x.name} and ${y.name} never quite agree. They stay in swirls, with light where they meet.`, quarrel: `${x.name} throws ${y.name} out as fast as it goes in. What is left is full of splinters.`, wonder: `${x.name} and ${y.name} are both too strange to say. Stand back.` }[kind]
   return { kind, heat: round(clamp(heat, -1, 1)), light: round({ isotope: 0.1, blend: 0.1, lock: 0.8, alloy: 0.15, swirl: 0.35, quarrel: 0.6, wonder: 0.7 }[kind] + r.range(0, 0.15)), say }
 }
 // What a pair sets into, by how they take to each other.
-const SETS = { blend: ['zoning', 'bands', 'opal'], lock: ['star', 'opal', 'zoning', 'needles'], alloy: ['lamellae', 'dendrites', 'needles'], swirl: ['swirl', 'swirl', 'liquidcore', 'cells', 'dendrites'], quarrel: ['shards', 'inclusions', 'needles', 'cells'], wonder: ['opal', 'star', 'liquidcore', 'shards'], isotope: [] }
-const TAIL = { blend: 'ite', lock: 'ide', alloy: 'al', swirl: 'mar', quarrel: 'clast', wonder: 'mere' }
+const SETS = { blend: ['zoning', 'bands', 'opal'], lock: ['star', 'opal', 'zoning', 'needles'], alloy: ['lamellae', 'dendrites', 'needles'], swirl: ['swirl', 'swirl', 'liquidcore', 'cells', 'dendrites'], quarrel: ['shards', 'inclusions', 'needles', 'cells'], wonder: ['opal', 'star', 'liquidcore', 'shards'], isotope: [], annihilate: ['dendrites', 'shards'], convert: ['shards', 'lamellae'], undo: ['inclusions', 'cells'], bend: ['swirl', 'opal', 'liquidcore'] }
+const TAIL = { blend: 'ite', lock: 'ide', alloy: 'al', swirl: 'mar', quarrel: 'clast', wonder: 'mere', annihilate: 'flash', convert: 'spread', undo: 'less', bend: 'warp' }
 // A trace of an element turns the other into a gem variety, named by the trace's column.
-const TRACE = { ember: 'Smoked', spark: 'Sparked', lumen: 'Lit', auric: 'Gilded', ferric: 'Iron', blood: 'Blooded', memory: 'Remembered', glim: 'Clear', song: 'Singing', tide: 'Tidal', frost: 'Frosted', knot: 'Knotted', grav: 'Heavy', noctal: 'Dusk', void: 'Hollow', veil: 'Veiled' }
+const TRACE = { ember: 'Smoked', spark: 'Sparked', lumen: 'Lit', auric: 'Gilded', ferric: 'Iron', blood: 'Blooded', memory: 'Remembered', glim: 'Clear', song: 'Singing', tide: 'Tidal', frost: 'Frosted', knot: 'Knotted', grav: 'Heavy', noctal: 'Dusk', void: 'Hollow', veil: 'Veiled', exotic: 'Uncanny' }
 const join = (a, b) => a.replace(/[aeiou]+$/, '') + 'o' + b.toLowerCase()
 
 /** A recipe in one form: { mix: [[symbol, share], ...] largest first, shares adding to 1, purity, state, temperature, isotope, seed }. */
 export function recipeOf(what) {
-  if (typeof what === 'number') { // a bare seed is a recipe of its own: mostly two elements, now and then one or three
-    const r = new Rng('matter:' + what), n = r.weighted({ 1: 1, 2: 6, 3: 2 }) | 0, el = () => r.pick(ELEMENTS.filter(e => r.chance([1, 0.9, 0.8, 0.6, 0.45, 0.3][e.row - 1]))), mixed = {}
+  if (what?.any !== undefined) { // from everything there is, the far rows and the exotic matters too
+    const r = new Rng('any matter:' + what.any), el = () => r.chance(0.2) ? r.pick(EXOTICS) : r.pick(ELEMENTS.filter(e => r.chance([1, 0.9, 0.8, 0.6, 0.5, 0.4, 0.35, 0.3][e.row - 1]))), mixed = {}; for (let i = 0, n = r.weighted({ 1: 1, 2: 6, 3: 2 }) | 0; i < n; i++) mixed[el().symbol] = [r.range(0.5, 0.95), r.range(0.05, 0.45), r.range(0.05, 0.2)][i]; what = { mix: mixed, purity: r.range(0.6, 1) }
+  } else if (typeof what === 'number') { // a bare seed is a recipe of its own: mostly two elements, now and then one or three
+    const r = new Rng('matter:' + what), n = r.weighted({ 1: 1, 2: 6, 3: 2 }) | 0, el = () => r.pick(FIRST.filter(e => r.chance([1, 0.9, 0.8, 0.6, 0.45, 0.3][e.row - 1]))), mixed = {}
     for (let i = 0; i < n; i++) mixed[el().symbol] = [r.range(0.5, 0.95), r.range(0.05, 0.45), r.range(0.05, 0.2)][i]
     what = { mix: mixed, purity: r.range(0.6, 1), ...(n === 1 ? { isotope: r.int(1, 9) } : {}) }
   } else if (typeof what === 'string' || what?.symbol) what = { mix: { [elementOf(what)?.symbol ?? what]: 1 } }
@@ -46,7 +51,7 @@ export function recipeOf(what) {
 }
 
 /**
- * matterFrom('Cindar' | { mix: { Cindar: 0.7, Fizzix: 0.3 }, purity 0..1, state, temperature (K), isotope 1.., seed } | 42) -> matter, plain JSON:
+ * matterFrom('Cindar' | 42 | { any: 42 } | { mix: { Cindar: 0.7, Fizzix: 0.3 }, purity 0..1, state, temperature (K), isotope 1.., seed } | 42) -> matter, plain JSON:
  *   name, formula, kind ('element' | 'isotope' | 'variety' | 'alloy' | 'compound' ...), state, recipe (give it back to get the same matter)
  *   color { deep, body, second, accent, glow, glow2 } hex   surface { gloss, metal, clarity, pearl, soft } 0..1
  *   structure { kind, scale, contrast, turn, lit }   light { amount, run, ring, spark, dots, signal, train }   habit, cut
@@ -54,19 +59,21 @@ export function recipeOf(what) {
  *   rarity 0..5, strange 1..6, spread (where it goes in a plant), parts (what it grows there), palette (ten colours for a genome)
  */
 export function matterFrom(what) {
-  const recipe = recipeOf(what), els = recipe.mix.map(([s, v]) => ({ e: elementOf(s), v })), [A, B] = els, a = A.e, b = B?.e, key = JSON.stringify(recipe), r = new Rng('matter:' + key), C = COLUMNS[a.col - 1]
-  const re = b ? reactionOf(a, b) : null, trace = b && B.v < 0.12, kind = !b ? recipe.isotope ? 'isotope' : 'element' : trace ? 'variety' : { lock: 'compound', alloy: 'alloy', blend: 'solid solution', swirl: 'marble', quarrel: 'breccia', wonder: 'wonder' }[re.kind]
+  const recipe = recipeOf(what), els = recipe.mix.map(([s, v]) => ({ e: elementOf(s), v })), [A, B] = els, a = A.e, b = B?.e, key = JSON.stringify(recipe), r = new Rng('matter:' + key), C = columnOf(a), odd = els.find(x => !x.e.col)
+  const re = b ? reactionOf(a, b) : null, trace = b && B.v < 0.12, kind = !b ? recipe.isotope ? 'isotope' : a.col ? 'element' : 'exotic matter' : trace ? 'variety' : { lock: 'compound', alloy: 'alloy', blend: 'solid solution', swirl: 'marble', quarrel: 'breccia', wonder: 'wonder', annihilate: 'flash', convert: 'conversion', undo: 'absence', bend: 'exotic' }[re.kind]
   // Numbers blend by share, and a reaction adds its own: compounds are harder and hotter than either parent.
   const avg = f => els.reduce((s, x) => s + f(x.e) * x.v, 0), lock = re?.kind === 'lock' && !trace, melts = Math.round(avg(e => e.melts) * (lock ? 1.5 : re?.kind === 'alloy' ? 0.85 : 1)), boils = Math.round(avg(e => e.boils) * (lock ? 1.6 : 1)), T = recipe.temperature
   let state = recipe.state ?? (lock ? 'crystal' : re?.kind === 'swirl' && B.v > 0.3 && b.state !== 'metal' ? b.state === 'gas' ? 'crystal' : b.state : a.state)
-  if (T !== undefined && !recipe.state) state = T > boils * 2.2 ? 'plasma' : T > boils ? 'gas' : T > melts ? (a.state === 'metal' ? 'liquid' : 'goo') : ['gas', 'liquid', 'goo'].includes(a.state) && T < melts * 0.7 ? 'crystal' : state
-  const heat = T === undefined ? 0 : smooth(melts * 0.55, melts * 1.6, T), cold = T === undefined ? 0 : smooth(melts * 0.4, melts * 0.05, T)
+  if (T !== undefined && melts > 0 && !recipe.state) state = T > boils * 2.2 ? 'plasma' : T > boils ? 'gas' : T > melts ? (a.state === 'metal' ? 'liquid' : 'goo') : ['gas', 'liquid', 'goo'].includes(a.state) && T < melts * 0.7 ? 'crystal' : state
+  const heat = T === undefined || !melts ? 0 : smooth(melts * 0.55, melts * 1.6, T), cold = T === undefined || !melts ? 0 : smooth(melts * 0.4, melts * 0.05, T)
   // Colour. The first element keeps the body, the second takes the second phase; a lock makes a colour neither had, between the two on the wheel.
   const body0 = labOf(a.body), iso = recipe.isotope ? (recipe.isotope * 47) % 360 * 0.6 : 0, turn = ([L, c, h], dh, dl = 0) => [clamp(L + dl, 0.03, 1), c, h + dh], tint = (lab, e, k) => { const q = labOf(e.body); return [0, 1, 2].map(i => mix(lab[i], q[i], k)) }
   let body = lchOf(!b ? body0 : trace ? tint(body0, b, 0.25) : lock ? [mix(body0[0], labOf(b.body)[0], 0.5), 0, 0] : re.kind === 'blend' ? tint(body0, b, B.v) : tint(body0, b, B.v * 0.15)), second = b ? trace ? b.second : b.body : a.second, accent = a.accent, glow = a.glow, glow2 = b ? b.glow : a.second[0] > 0.55 && a.second[1] > 0.08 ? a.second : a.glow
   if (lock) { const h1 = a.glow[2], h2 = b.glow[2], half = h1 + (((h2 - h1 + 540) % 360) - 180) / 2; body = [clamp(body[0], 0.42, 0.78), 0.17, half]; second = a.body; accent = [0.94, 0.05, half + 30]; glow = [0.86, 0.17, half + 20]; glow2 = b.glow }
   if (re?.kind === 'wonder') { second = [0.72, 0.18, b.glow[2]]; accent = [0.9, 0.1, a.glow[2] + 120]; glow2 = [0.85, 0.17, a.glow[2] + 180] }
   if (els[2]) accent = els[2].e.glow
+  if (re?.kind === 'annihilate') { glow = [0.97, 0.07, a.glow[2]]; glow2 = [0.9, 0.17, b.glow[2]] }
+  if (re?.kind === 'convert' && a.symbol === 'Str') second = b.body
   if (iso) { body = turn(body, iso, -0.04 * (recipe.isotope % 3)); second = turn(second, iso * 0.7); glow = turn(glow, iso) }
   if (b && !trace && Math.abs(body[0] - second[0]) < 0.14 && Math.abs(((body[2] - second[2] + 540) % 360) - 180) < 40) second = [second[0] > 0.55 ? second[0] - 0.3 : second[0] + 0.3, second[1], second[2] + 30] // two phases that look alike would not read as two
   const dirt = 1 - recipe.purity; body = [body[0] * (1 - dirt * 0.15), body[1] * (1 - dirt * 0.4), body[2]]
@@ -76,7 +83,7 @@ export function matterFrom(what) {
   for (const k of ['gloss', 'metal', 'clarity', 'pearl', 'soft']) s[k] = avg(e => e.surface[k])
   if (lock) { s.clarity = Math.max(s.clarity, 0.55); s.gloss = 1; s.metal *= 0.5 } if (re?.kind === 'wonder') s.pearl = Math.max(s.pearl, 0.45)
   s.clarity *= 1 - dirt * 0.8; s.gloss *= 1 - dirt * 0.5; if (state === 'crystal' && s.metal < 0.3) s.clarity = Math.max(s.clarity, 0.35); if (state === 'metal') s.clarity *= 0.3; if (state === 'liquid' || state === 'goo') s.gloss = Math.max(s.gloss, 0.85); if (state === 'dust') s.gloss *= 0.4; if (cold) s.gloss *= 1 - cold * 0.4
-  const lit = clamp(avg(e => e.lit) * (1 - dirt * 0.4) + (re && !trace ? re.light * 0.35 : 0) + heat * 0.4), light = { amount: lit }; for (const k of ['run', 'ring', 'spark', 'dots', 'signal', 'train']) light[k] = round(avg(e => COLUMNS[e.col - 1].light[k] ?? 0))
+  const lit = clamp(avg(e => e.lit) * (1 - dirt * 0.4) + (re && !trace ? re.light * 0.35 : 0) + heat * 0.4), light = { amount: lit }; for (const k of ['run', 'ring', 'spark', 'dots', 'signal', 'train']) light[k] = round(avg(e => columnOf(e).light[k] ?? 0))
   const structure = { kind: !b ? recipe.isotope && r.chance(0.5) ? 'zoning' : a.structure : trace ? (a.structure === 'plain' ? 'inclusions' : a.structure) : r.pick(SETS[re.kind]), scale: round(r.range(0.75, 1.35) * (b ? 1 : 1)), contrast: round(clamp(b ? 0.5 + B.v : 0.7)), turn: round(r.range(0, 6.28)), share: round(b ? clamp(B.v, 0.12, 0.5) : 0.35), lit: round(clamp(lit * (re && !trace ? 0.6 + re.light * 0.6 : 0.8))) }
   if (dirt > 0.35 && structure.kind === 'plain') structure.kind = 'inclusions'
   const number = Math.round(els.reduce((n, x) => n + x.e.number * x.v * 2.3, 11)) + (recipe.isotope ?? 0)
@@ -87,8 +94,9 @@ export function matterFrom(what) {
   return {
     name, formula, kind, state, recipe, ...(re ? { reaction: re.kind, heat: re.heat } : {}),
     color: { deep: h(deep), body: h(body), second: h(second), accent: h(accent), glow: h(glow), glow2: h(glow2) }, surface: Object.fromEntries(Object.entries(s).map(([k, v]) => [k, round(clamp(v))])), structure, light: { ...light, amount: round(light.amount) },
-    habit: lock ? HABIT[b.column] : HABIT[a.column], cut: r.pick(CUTS), parts: [...new Set(els.map(x => COLUMNS[x.e.col - 1].part))], spread: [...new Set(els.map(x => COLUMNS[x.e.col - 1].spread))],
-    physics: { melts, boils, weight, hard, flow: round(clamp({ gas: 0, plasma: 0, liquid: 0.12, dust: 0.35, goo: 0.6 }[state] ?? 1)), hz: Math.round(55 * 2 ** ((number * 7 % 48) / 12)), charge: round(clamp((8.5 - avg(e => e.col)) / 7.5, -1, 1)) },
+    habit: lock ? HABIT[b.column] : HABIT[a.column], cut: r.pick(CUTS), parts: [...new Set(els.map(x => columnOf(x.e).part))], spread: [...new Set(els.map(x => columnOf(x.e).spread))],
+    physics: { melts, boils, weight, hard, flow: round(clamp({ gas: 0, plasma: 0, liquid: 0.12, dust: 0.35, goo: 0.6 }[state] ?? 1)), hz: Math.round(55 * 2 ** ((number * 7 % 48) / 12)), charge: round(clamp((8.5 - avg(e => e.col || 8.5)) / 7.5, -1, 1)) },
+    ...(odd ? { rule: odd.e.rule, exotic: odd.e.symbol } : {}),
     rarity: Math.min(5, Math.max(...els.map(x => x.e.rarity)) + (lock ? 1 : 0)), strange, row: ROWS[strange - 1],
     palette: { base: h(deep), stem: h([mix(deep[0], body[0], 0.6), body[1], body[2]]), top: h(body), disc: h([clamp(Math.max(body[0], second[0]) + 0.02), second[1], second[2]]), throat: h(second), rim: h(accent), tip: h([Math.max(0.88, accent[0]), accent[1] * 0.7, accent[2]]), thread: h([0.96, 0.03, glow[2]]), glow: h(glow), glow2: h(glow2) },
   }
