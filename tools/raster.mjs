@@ -19,7 +19,8 @@ const cardAt = (m, a, b, e, u, v, q) => { const [x, y] = uvOf(m, a, b, e, u, v, 
 /** Seen from behind, a card's facing is mirrored in the card, not turned round. */
 const cardNormal = (m, a, b, e, N, c, ray) => { const P = m.position, at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], sub = (p, q) => p.map((x, i) => x - q[i]), p = at(a), T = [0, 1, 2].map(k => m.tangent[a * 4 + k]); let G = norm(cross(sub(at(b), p), sub(at(e), p))); if (dot(G, N) < 0) G = G.map(x => -x); const V = cross(N, T), z = Math.sqrt(Math.max(0, 1 - c.x * c.x - c.y * c.y)); let n = norm([0, 1, 2].map(k => T[k] * c.x + V[k] * c.y + N[k] * z)); if (dot(G, ray) > 0) { const h = 2 * dot(n, G); n = n.map((x, k) => x - h * G[k]) } const off = Math.max(0, dot(n, ray) + 0.15); return norm(n.map((x, k) => x - ray[k] * off)) } // and never away from the eye
 
-/** Draw one plant. opts: size [w, h], look, yaw, pitch, time, zoom, target [x, y, z] as fractions of the bounds, ss supersampling. */
+/** Draw one plant. opts: size [w, h], look, yaw, pitch, time, zoom, target [x, y, z] as fractions of the bounds, ss supersampling,
+ *  shade shadow map size (400 is plenty for a small tile and much faster), placed vertices you have posed yourself. */
 import { hex } from '../src/core/color.js'
 /** A look for a planet: its sky, ground and the colour of its star. */
 export function planetLook(w) {
@@ -27,8 +28,8 @@ export function planetLook(w) {
   const sun = [1 + warm * 0.25 - cool * 0.2, 0.95 - warm * 0.25, 0.88 - warm * 0.5 + cool * 0.25].map(x => x * (3.1 - dim * 1.6)), sky = hex(w.sky), low = hex(w.low), ground = hex(w.ground)
   return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05), bounce: ground.map(x => x * 0.35), glow: 0.9 + dim * 1.4, dir: [-0.5, 0.95, 0.65] }
 }
-export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2 } = {}) {
-  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position
+export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2, shade = 1100, placed = null } = {}) {
+  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = placed ?? (posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position)
   const holes = poseLenses(mesh, who, yr, time, age, posed), lo = [...mesh.min], hi = [...mesh.max]
   for (const h of holes) { const pad = h.r * Math.min(h.discOut, 3.1); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], a === 1 ? Math.max(0, h.p[a] - pad) : h.p[a] - pad); hi[a] = Math.max(hi[a], h.p[a] + pad) } }
   const c = target ? [0, 1, 2].map(a => lo[a] + (hi[a] - lo[a]) * target[a]) : [0, 1, 2].map(a => (lo[a] + hi[a]) / 2)
@@ -36,7 +37,7 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   const fwd = norm([-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd), fov = 0.5, D = rad / Math.tan(fov / 2) * 1.04, eye = c.map((x, i) => x - fwd[i] * D), F = H / 2 / Math.tan(fov / 2)
   const L = norm([0, 1, 2].map(i => right[i] * S.dir[0] + [0, 1, 0][i] * S.dir[1] - fwd[i] * S.dir[2]))
   // Shadow map along L.
-  const lx = norm(cross(L, [0.1, 0.2, 1])), ly = cross(L, lx), SR = Math.hypot(mesh.max[0] - mesh.min[0], mesh.max[1] - mesh.min[1], mesh.max[2] - mesh.min[2]) / 2 * 1.5, SM = 1100, sm = new Float32Array(SM * SM).fill(-1e9), mid = [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
+  const lx = norm(cross(L, [0.1, 0.2, 1])), ly = cross(L, lx), SR = Math.hypot(mesh.max[0] - mesh.min[0], mesh.max[1] - mesh.min[1], mesh.max[2] - mesh.min[2]) / 2 * 1.5, SM = shade, sm = new Float32Array(SM * SM).fill(-1e9), mid = [0, 1, 2].map(a => (mesh.min[a] + mesh.max[a]) / 2)
   const sp = (x, y, z) => { x -= mid[0]; y -= mid[1]; z -= mid[2]; return [(x * lx[0] + y * lx[1] + z * lx[2]) / SR * SM / 2 + SM / 2, (x * ly[0] + y * ly[1] + z * ly[2]) / SR * SM / 2 + SM / 2, x * L[0] + y * L[1] + z * L[2]] }
   const I = mesh.index, shadow = new Float32Array(n * 3), view = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; shadow.set(sp(x, y, z), i * 3); const d = [x - eye[0], y - eye[1], z - eye[2]], w = dot(d, fwd); view[i * 3] = W / 2 + dot(d, right) / w * F; view[i * 3 + 1] = H / 2 - dot(d, up) / w * F; view[i * 3 + 2] = w }
