@@ -2,25 +2,25 @@
 
 [Back to the README](../README.md)
 
-Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 901 families, and the larder's 24 fruit and 16 vegetables besides.
-Everybody has a way to make more of itself; not everybody has a fruit. 393 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
+Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 948 families, and the larder's 24 fruit and 16 vegetables besides.
+Everybody has a way to make more of itself; not everybody has a fruit. 396 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
 
 | Class | Families |
 |---|---|
-| pod | 177 |
-| spores | 153 |
-| fruit | 126 |
+| pod | 190 |
+| spores | 155 |
+| fruit | 142 |
 | crystals | 110 |
 | eggs | 66 |
-| cone | 59 |
-| vegetable | 55 |
+| cone | 60 |
+| vegetable | 60 |
 | polyps | 46 |
-| seed head | 36 |
-| nut | 28 |
+| seed head | 44 |
+| nut | 29 |
 | grain | 27 |
-| cuttings | 18 |
+| cuttings | 19 |
 
-Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outside 35.
+Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outside 39.
 85 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
 
 ## To look at again
@@ -28,6 +28,48 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | Family | Bears | Why |
 |---|---|---|
 | twinseam | Grain | a reef plant with a land fruit |
+
+## Rocks and minerals
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| phantomquartz | phantom quartz and Herkimer diamonds | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| scepterstone | scepter amethysts | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| bismuthstair | hopper crystals of bismuth | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| pyritestack | pyrite cubes of Navajun | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| swordspar | kyanite, stibnite and the giant selenites of Naica | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| stonerose | desert roses and iron roses | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| needleburst | natrolite and mesolite sprays | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| twinspar | swallowtail gypsum and star twins of cerussite | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| geodeheart | amethyst geodes | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| cathedralgeode | the amethyst cathedrals of Uruguay | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| agateslice | sawn and polished agate | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| dragonegg | septarian nodules, called dragon stones | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| wiresilver | native silver wires of Kongsberg | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| metalfern | dendrites of native gold and copper | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| coreburst | breccia and ore veins | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| quicksilver | native mercury on cinnabar | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| basaltfan | the radiating columns of Svartifoss and Alcantara | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| canyonspire | the buttes and spires of Monument Valley | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| hoodoo | the hoodoos of Bryce Canyon and Cappadocia | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| stonearch | the sandstone arches of Utah | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| pillowlava | pillow basalts of the deep sea floor | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| yardang | wind-carved yardangs of the Lut desert | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| stromatolite | the living stromatolites of Shark Bay | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| dripstone | stalactites, stalagmites, flowstone and cave pearls | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| fossilslab | the slabs of the Burgess Shale and Solnhofen | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| starmetal | iron meteorites and their Widmanstätten lattice | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| splashglass | tektites and impact glass | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| lodestone | magnetite | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| heartstone | cracked mudstone, and a heart | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| singcrystal | organ pipes and glass harps | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| gyroidrock | pumice, and the wings of green butterflies | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| singularityore | nothing in any collection | Spark (spark) | galaxy |  | half | tag event-horizons |
+| rootstone | fig roots over a boulder | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| ferrospike | ferrofluid over a magnet | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| knotgem | penetration twins and Borromean rings | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| gasmarble | agate marbles and Jupiter | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| stormstone | thunderstones, which were said to fall with lightning | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 
 ## Canopy
 
@@ -180,6 +222,10 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | twinpane | Swiss cheese plants and other holed climbers | Cob (cob) | cob | many | across | tag fenestrated-climbers |
 | twinyew | yews and junipers | Berry (berry) | drupe | one | half | tag yews-junipers |
 | twinlarch | larches and tamaracks | Cone (cone) | scales | many | half | tag larches |
+| quillbark | cinnamon and cassia | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| nailclove | cloves | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
+| macelantern | nutmeg and mace | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| ambercradle | amber and the pines that made it | Cone (cone) | scales | many | half | tag pines-spruces-firs |
 
 ## Thicket
 
@@ -258,6 +304,11 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | bmharpoonsnare | sundew whip-snare and harpoon carnivore | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | bmwhiskfern | psilotum ancient whisk fern | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
 | twinbrew | coffee, tea and cacao | Fruit (drupe) | core | few | half | tag coffee-tea-crops |
+| aniswheel | star anise | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
+| hearthpod | annatto, the lipstick tree | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| cardawhip | cardamom | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| fusevine | long pepper and betel | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| indigoline | indigo and woad | Seed pod (capsule) | roe | many | across | tag fibre-crops |
 
 ## Meadow
 
@@ -364,6 +415,11 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | bmchamomile | chamomile tea herb cushion | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
 | bmdillumbel | dill and fennel compound umbel herb | Seed head (head) | rays | outside | half | tag umbel-herbs |
 | bmsporemint | square-stemmed tiered-whorl mint herb | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
+| liquoriceknot | liquorice root | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
+| carawheel | caraway, cumin and coriander | Seed head (head) | rays | outside | half | tag umbel-herbs |
+| peppercaster | poppy seed | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
+| thymecarpet | creeping thyme | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
+| boragefall | borage, the starflower | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
 
 ## Bloom
 
@@ -468,6 +524,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | phyenneper | nothing: an iridescent Enneper minimal-surface blossom | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | phylensbloom | nothing: a ring of tilted crystal lenses focusing a central core | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | phycymaticfan | nothing: a fan of overlapping Chladni standing-wave discs | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| roselletea | hibiscus tea, roselle and rooibos | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
 
 ## Dryland
 
@@ -562,6 +619,12 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | twinpads | prickly pears and paddle cacti | Fruit (dragon) | roe | many | across | tag prickly-pears |
 | twinpearls | string of pearls and other trailing succulents | Cutting (bud) | helix |  | half | tag trailing-bead-succulents |
 | twinforge | cycads and sago palms | Cone (cone) | scales | many | half | tag cycads |
+| sumactorch | sumac | Fruit (star) | pips | none: by shoots from its foot | across | tag spice-pods-stars |
+| frankweep | frankincense and myrrh | Fruit (star) | pips | few | across | tag spice-pods-stars |
+| laurelcrown | bay laurel | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
+| sagesmoulder | sage | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
+| hennapalm | henna | Seed pod (capsule) | chambers | many | across | tag fibre-crops |
+| gelblade | aloe vera and bitter aloes | Cutting (bud) | layers |  | half | tag rosette-succulents |
 
 ## Reef
 
@@ -713,6 +776,7 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | twingulp | bladderwort | Float (float) | maw |  | half | tag bladderworts |
 | twinbutter | butterwort | Seed pod (capsule) | chambers | many | across | tag butterworts |
 | twingap | horsetails | Spore case (spores) | scales |  | half | tag horsetails |
+| wasabiwell | wasabi and horseradish | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
 
 ## Sky
 
@@ -948,44 +1012,32 @@ Seeds inside: not a seed plant 393, many 202, few 129, one 83, seedless 59, outs
 | phygyroid | nothing: a rising gyroid and Scherk minimal-surface tower | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | bmironjaw | venus flytrap with metallic snap jaws | Seed pod (capsule) | roe | many | across | tag snap-traps |
 
-## Rocks and minerals
+## Magic
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
-| phantomquartz | phantom quartz and Herkimer diamonds | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| scepterstone | scepter amethysts | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| bismuthstair | hopper crystals of bismuth | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| pyritestack | pyrite cubes of Navajun | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| swordspar | kyanite, stibnite and the giant selenites of Naica | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| stonerose | desert roses and iron roses | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| needleburst | natrolite and mesolite sprays | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| twinspar | swallowtail gypsum and star twins of cerussite | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| geodeheart | amethyst geodes | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| cathedralgeode | the amethyst cathedrals of Uruguay | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| agateslice | sawn and polished agate | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| dragonegg | septarian nodules, called dragon stones | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| wiresilver | native silver wires of Kongsberg | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| metalfern | dendrites of native gold and copper | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| coreburst | breccia and ore veins | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| quicksilver | native mercury on cinnabar | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| basaltfan | the radiating columns of Svartifoss and Alcantara | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| canyonspire | the buttes and spires of Monument Valley | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| hoodoo | the hoodoos of Bryce Canyon and Cappadocia | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| stonearch | the sandstone arches of Utah | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| pillowlava | pillow basalts of the deep sea floor | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| yardang | wind-carved yardangs of the Lut desert | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| stromatolite | the living stromatolites of Shark Bay | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| dripstone | stalactites, stalagmites, flowstone and cave pearls | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| fossilslab | the slabs of the Burgess Shale and Solnhofen | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| starmetal | iron meteorites and their Widmanstätten lattice | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| splashglass | tektites and impact glass | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
-| lodestone | magnetite | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| heartstone | cracked mudstone, and a heart | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| singcrystal | organ pipes and glass harps | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| gyroidrock | pumice, and the wings of green butterflies | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| singularityore | nothing in any collection | Spark (spark) | galaxy |  | half | tag event-horizons |
-| rootstone | fig roots over a boulder | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| ferrospike | ferrofluid over a magnet | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
-| knotgem | penetration twins and Borromean rings | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| gasmarble | agate marbles and Jupiter | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| stormstone | thunderstones, which were said to fall with lightning | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| doorwaytree | fairy doors, wishing gates and holed oaks | Fruit (fig) | roe | many | across | tag banyans-figs |
+| memorywillow | weeping willows and will-o'-the-wisps | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
+| wandwood | dowsing hazel, rowan and witch-hazel | Pod (pod) | peas | few | half | tag flowering-trees |
+| wrongshade | umbrella pines, sundials and the man without a shadow | Pod (pod) | peas | few | half | tag acacias-savanna-trees |
+| skyroot | air plants, stalactites and the hanged tree of old card packs | Seed pod (capsule) | roe | many | across | tag air-plants-epiphytes |
+| chimetree | bell heathers, wind chimes and singing trees | Pod (pod) | planets | few | half | tag flowering-trees |
+| worldpear | pear orchards and ships in bottles | Nut (nut) | kernel | one | half | tag fruit-nut-trees |
+| mandrake | the mandrake of the old herbals, and forked ginseng | Root (root) | rings | none: it splits underground | across | tag root-vegetables-bulbs |
+| wishlantern | Chinese lanterns, moonflowers and evening primrose | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
+| moonwell | giant water lilies and wishing wells | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
+| clockthorn | flower clocks, sundials and the winter-flowering thorn | Berry (berry) | roe | many | across | tag thorny-brambles |
+| changeling | mistletoe, grafted trees and children swapped in the cradle | Berry (berry) | roe | many | across | tag broadleaf-foliage-bushes |
+| phoenixfern | fire-following ferns, bracken and the firebird | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| leafbook | paper mulberry, birch-bark letters and herbals | Berry (berry) | locules | many | across | tag architectural-shrubs |
+| runecap | fairy rings and ink caps | Spore case (spores) | gleba |  | half | tag mycelium-fairy-rings |
+| mirrorbloom | sunflowers, honesty and scrying glasses | Seed head (head) | rays | outside | half | tag daisies |
+| stairvine | the beanstalk, spiral staircases and strangler figs | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| starbriar | dog roses, brambles and star maps | Berry (berry) | roe | many | across | tag thorny-brambles |
+| knotwort | lovers' knots, strangler vines and the knot nobody could untie | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| puppetvine | marionettes, bat flowers and dancing maidens | Seed pod (capsule) | gleba | few | half | tag orchids |
+| weatherjar | bell jars, pitcher plants and storm glasses | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
+| potiongourd | bottle gourds, calabashes and alchemists' shelves | Fruit (melon) | locules | many | across | tag melons-gourds |
+| firepepper | chillies, dragons and sword swallowers | Pod (horn) | locules | many | across | tag chillies-peppers |
+| featherbeet | beetroot, tethered balloons and the enormous turnip | Root (root) | rings | none: it splits underground | across | tag root-vegetables-bulbs |
+| phasecabbage | savoy cabbages and moon gardens | Head (cabbage) | layers | none: it splits underground | half | tag brassicas-heads |
