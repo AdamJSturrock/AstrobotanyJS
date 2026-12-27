@@ -12,10 +12,11 @@ const check = s => small(hash(s) % 34 ** 4).padStart(4, '0')
 // The same two lines as encode() and decode() in studio/store.js, so a Studio link's #g= part reads here too.
 const encode = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const decode = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))))
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), plain = g => { const { name, ...rest } = g; return rest }
+const steady = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, steady(x[k])])) : x // the order of keys says nothing
+const same = (a, b) => JSON.stringify(steady(a)) === JSON.stringify(steady(b)), plain = g => { const { name, ...rest } = g; return rest }
 
 const PAINT = ['base', 'stem', 'top', 'disc', 'throat', 'rim', 'tip', 'thread', 'glow', 'glow2'], HEX = /^#[0-9a-f]{6}$/i
-const packPaint = p => typeof p === 'object' && p && same(Object.keys(p), PAINT) && PAINT.every(k => HEX.test(p[k])) ? '#' + PAINT.map(k => p[k].slice(1)).join('') : p
+const packPaint = p => typeof p === 'object' && p && Object.keys(p).join() === PAINT.join() && PAINT.every(k => HEX.test(p[k])) ? '#' + PAINT.map(k => p[k].slice(1)).join('') : p
 const openPaint = p => typeof p === 'string' && p[0] === '#' ? Object.fromEntries(PAINT.map((k, i) => [k, '#' + p.slice(1 + i * 6, 7 + i * 6)])) : p
 /** Two letters for a gene's name, or the whole name where two genes of the family would share them. */
 const short = family => { const by = new Map(), out = {}; for (const k of Object.keys(genesOf(family))) { const s = small(hash(k) % 1156).padStart(2, '0'); by.set(s, by.has(s) ? null : k) } for (const [s, k] of by) if (k) out[k] = s; return out }
@@ -24,8 +25,8 @@ const openGenes = (text, names) => { const full = Object.fromEntries(Object.entr
 
 /** seedCode(genome or seed) -> text. Every genome has one, and readSeed() gives exactly that genome back. */
 export function seedCode(any) {
-  const g = resolve(any.kind === 'seed' ? any.plant : any), family = FAMILIES.get(g.family), whole = Number.isSafeInteger(g.seed) && g.seed >= 0, from = resolve({ family: g.family, seed: g.seed }), changes = {}
-  for (const k in g) if (k !== 'genes' && k !== 'family' && k !== 'seed' && k !== 'name' && !same(g[k], from[k])) changes[k] = k === 'palette' ? packPaint(g[k]) : g[k]
+  const g = resolve(any.kind === 'seed' ? any.plant : any), family = FAMILIES.get(g.family), whole = Number.isSafeInteger(g.seed) && g.seed >= 0, roots = Object.fromEntries(['hybrid', 'grammar', 'formula'].filter(k => g[k]).map(k => [k, g[k]])), from = resolve({ family: g.family, seed: g.seed, ...roots }), changes = { ...roots }
+  for (const k in g) if (k !== 'genes' && k !== 'family' && k !== 'seed' && k !== 'name' && !(k in roots) && !same(g[k], from[k])) changes[k] = k === 'palette' ? packPaint(g[k]) : g[k]
   const genes = Object.fromEntries(Object.entries(g.genes).filter(([k, v]) => v !== from.genes[k])); if (Object.keys(genes).length) changes.genes = packGenes(genes, short(family))
   if (!whole) changes.seed = g.seed
   let body = `${g.family}.${whole ? small(g.seed) : '0'}`; const more = Object.keys(changes).length ? '.' + encode(changes) : ''

@@ -2,7 +2,7 @@
 // the plant without a jump. The whole list of families is walked with the light form; the full form is sampled.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cross, evolve, FAMILIES, grow, growSeed, handover, poseSeed, readSeed, resolve, seedBody, seedCode, seedOf, SEED_BODIES, splice, vary } from '../src/index.js'
+import { createLineage, cross, evolve, FAMILIES, grow, growSeed, handover, poseSeed, readSeed, resolve, seedBody, seedCode, seedOf, SEED_BODIES, splice, vary } from '../src/index.js'
 import { pose, riseFlags } from '../src/motion.js'
 
 const ids = [...FAMILIES.keys()], bodies = Object.keys(SEED_BODIES)
@@ -38,6 +38,8 @@ test('a code brings the genome back exactly, and a wrong letter is caught', () =
   for (const g of [...some, vary(a, 5), evolve(b, 77, ['crowns', 'pigment']), cross(a, b, 12), splice(a, b, 4), resolve({ family: 'netwood', seed: 'words' }), resolve({ family: 'netwood', seed: 4, height: 9, genes: { arms: 9 }, name: { latin: 'Mia mea', common: 'Mine' } })]) {
     const code = seedCode(g), back = readSeed(code); assert.deepEqual(JSON.parse(JSON.stringify(back)), JSON.parse(JSON.stringify(g)), code)
   }
+  const line = createLineage(), kid = line.breed(line.found(a), line.found(b), { count: 1 }).children[0].genome, bred = seedCode(kid); assert.deepEqual(readSeed(bred), kid); assert.ok(bred.length < 1300, `a bred plant: ${bred.length}`)
+  sound(growSeed(seedOf(kid, { rarity: 1 }), { detail: 0.3 }), 'the seed of a bred plant')
   const plain = seedCode(some[2]); assert.ok(plain.length < 34, plain); assert.deepEqual(readSeed(` ${plain.toUpperCase()} `), some[2]); assert.ok(seedCode(vary(a, 5)).length < 700, 'a varied plant still has a short code')
   let caught = 0, tried = 0; for (let i = 0; i < plain.length; i++) for (const c of 'a7') if (plain[i] !== c && plain[i] !== '.') { tried++; try { readSeed(plain.slice(0, i) + c + plain.slice(i + 1)) } catch { caught++ } }
   assert.equal(caught, tried); assert.throws(() => readSeed('hello'), /seed code/)
