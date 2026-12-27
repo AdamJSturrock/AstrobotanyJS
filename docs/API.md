@@ -80,6 +80,17 @@ Temperament is genes too (group `life`, `light`, `move`): `breath`, `beat`, `tem
 for (const [id, f] of FAMILIES) console.log(id, f.name, HABITATS[f.habitat])
 ```
 
+### Rocks and minerals, `footprintOf(meshData, { sides = 24, low = 0.12 })`
+
+The families of habitat `stone` are rocks: grow, place, scatter and age them like any plant. They share the dials `gemSize`, `gemCount`, `clarity`, `metal`, `weather`, `coat` (below 0 frost, above 0 moss, bare in between) and `seams` (light in the cracks), as far as each kind has them. A bare seed or a world never draws one: ask by name.
+
+`footprintOf` says what a stone covers on the ground, for roots, paths and spacing: `{ r, h, reach }` in metres of the plant's own space, `reach[i]` how far it goes at bearing `i / sides * 2 * Math.PI` (`Math.atan2(z, x)`).
+
+```js
+const rock = grow({ family: 'geodeheart', seed: 101, genes: { seams: 1, coat: -0.9 } }, { detail: 0.5 })
+console.log(footprintOf(rock).r)
+```
+
 ### `SKINS`, `PARTS`, `PALETTES`, `inventPalette(rng)`
 
 `SKINS`: the markings (`plain`, `mottled`, `banded`, `spotted`, `marbled`) with their weights. `PARTS`: which genome fields each `evolve` group holds. `PALETTES`: named palettes of ten hex colours (`base`, `stem`, `top`, `disc`, `throat`, `rim`, `tip`, `thread`, `glow`, `glow2`). `inventPalette` makes a new one from an `Rng` (`src/core/rng.js`).

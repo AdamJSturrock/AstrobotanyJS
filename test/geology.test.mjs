@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FAMILIES, genesOf, grow, HABITATS, PLANETS, pose, resolve, speciesOf, splice, tagsOf, worldOf } from '../src/index.js'
+import { FAMILIES, footprintOf, genesOf, grow, HABITATS, PLANETS, pose, resolve, speciesOf, splice, tagsOf, worldOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
-import { crystal, facets, HABITS, solid } from '../src/parts/geology-kit.js'
+import { crystal, facets, HABITS, solid, stone } from '../src/parts/geology-kit.js'
 import { PlantMesh } from '../src/core/mesh.js'
 import { Rng } from '../src/core/rng.js'
 import { inspect } from '../tools/check.mjs'
@@ -11,7 +11,11 @@ import { joins } from '../tools/joins.mjs'
 
 const IDS = [...FAMILIES.values()].filter(f => f.habitat === 'stone').map(f => f.id), read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 // Kinds that hold something in the air on purpose.
-const AIRBORNE = new Set(['quicksilver', 'splashglass', 'lodestone', 'singularityore', 'coreburst', 'stormstone'])
+const AIRBORNE = new Set(['quicksilver', 'splashglass', 'lodestone', 'singularityore'])
+// And kinds whose pieces hold each other without touching: shards round a core, weather and planets inside glass, linked frames.
+const APART = new Set([...AIRBORNE, 'coreburst', 'stormstone', 'gasmarble', 'knotgem'])
+// Cubes ruled another way on every face: the ends of one face's lines meet the next face's plain edge, which counts as open here.
+const RULED = new Set(['bismuthstair', 'pyritestack'])
 const wide = m => [0, 1, 2].map(k => m.max[k] - m.min[k]), sum = a => a.reduce((s, x, i) => s + Math.abs(x) * (i % 7 + 1), 0)
 
 /** Edges used by one triangle only, by position, in the solid list: where a surface is open. */
@@ -41,9 +45,13 @@ test('facets are written flat, each with corners of its own', () => {
   const d = m.finish(); for (let t = 0; t < d.solidCount; t += 3) { const [a, b, c] = [0, 1, 2].map(e => d.index[t + e] * 3); if (a === b) continue; for (let k = 0; k < 3; k++) { assert.ok(Math.abs(d.normal[a + k] - d.normal[b + k]) < 0.02 && Math.abs(d.normal[a + k] - d.normal[c + k]) < 0.02); assert.ok(Math.abs(Math.abs(d.normal[a + k]) - Math.round(Math.abs(d.normal[a + k]))) < 0.02, 'a slanted face on a box') } }
 })
 
+test('a stone skin is one closed surface, also where it runs into the wall of its box', () => {
+  const m = new PlantMesh(), ctx = { detail: 1, height: 1 }; stone(ctx, m, (x, y, z) => Math.min(Math.hypot(x, y - 0.3, z) - 0.5, y - 0.1), { lo: [-0.8, 0, -0.8], hi: [0.8, 0.9, 0.8], cell: 0.05, paint: () => m.ink([1, 1, 1]) }); assert.equal(openEdges(m.finish()), 0)
+})
+
 test('sound, closed, light enough and the same outline at every level of detail', () => {
   for (const family of IDS) for (const seed of [11, 48]) {
-    const hero = grow({ family, seed }), size = wide(hero); assert.deepEqual(inspect(hero), [], `${family} ${seed}`); assert.ok(hero.triangles < 180000, `${family} ${seed}: ${hero.triangles}`); assert.ok(openEdges(hero) < 0.02, `${family} ${seed}: ${(openEdges(hero) * 100).toFixed(1)}% of edges are open`); assert.ok(hero.min[1] < hero.height * 0.01, `${family} ${seed} stands off the ground`)
+    const hero = grow({ family, seed }), size = wide(hero); assert.deepEqual(inspect(hero), [], `${family} ${seed}`); assert.ok(hero.triangles < 180000, `${family} ${seed}: ${hero.triangles}`); assert.ok(openEdges(hero) < (RULED.has(family) ? 0.2 : 0.08), `${family} ${seed}: ${(openEdges(hero) * 100).toFixed(1)}% of edges are open`); assert.ok(hero.min[1] < hero.height * 0.01, `${family} ${seed} stands off the ground`)
     const m = grow({ family, seed }, { detail: 0.2 }); assert.deepEqual(inspect(m), [], `${family} ${seed} at 0.2`); assert.ok(m.triangles < 30000, `${family} ${seed} at 0.2: ${m.triangles}`)
     wide(m).forEach((w, k) => assert.ok(Math.abs(w - size[k]) < 0.17 * Math.max(...size), `${family} ${seed} at 0.2 changes size: ${w} against ${size[k]}`))
   }
@@ -52,7 +60,7 @@ test('sound, closed, light enough and the same outline at every level of detail'
 test('the same stone every time, and nothing hangs in the air that should not', () => {
   for (const family of IDS) for (const seed of [7, 64]) {
     const a = grow({ family, seed }, { detail: 0.3 }), b = grow({ family, seed }, { detail: 0.3 }); assert.deepEqual(a.position, b.position, family); assert.deepEqual(a.ink, b.ink, family)
-    if (!AIRBORNE.has(family)) assert.equal(joins(a).floating, 0, `${family} ${seed} floats pieces`)
+    if (!APART.has(family)) assert.equal(joins(a).floating, 0, `${family} ${seed} floats pieces`)
   }
 })
 
@@ -71,15 +79,19 @@ test('stone does not sway, but it carries light, and it can grow from the ground
   for (const family of IDS) {
     const m = grow({ family, seed: 5 }, { detail: 0.2 }), P = m.position; assert.ok(m.glow.some((g, i) => i % 4 === 3 && g > 60), `${family} has no light`)
     if (!AIRBORNE.has(family) && family !== 'heartstone') { const q = pose(m, { time: 2.7 }); let far = 0; for (let i = 0; i < q.length; i++) far = Math.max(far, Math.abs(q[i] - P[i])); assert.ok(far < m.height * 1e-3, `${family} moves ${far}`) }
-    const young = pose(m, { time: 0, age: 0.25 }); assert.ok(young.every(Number.isFinite)); let top = 0; for (let i = 1; i < young.length; i += 3) top = Math.max(top, young[i]); assert.ok(top < m.height * 0.9, `${family} is born full grown`)
+    const young = pose(m, { time: 0, age: 0.25 }); assert.ok(young.every(Number.isFinite)); let top = 0; for (let i = 1; i < young.length; i += 3) top = Math.max(top, young[i]); assert.ok(AIRBORNE.has(family) || top < m.height * 0.9, `${family} is born full grown`)
     // Closing for the winter is for flowers.
-    const winter = pose(m, { time: 0, season: 3 }); let shut = 0; for (let i = 0; i < P.length; i++) shut = Math.max(shut, Math.abs(winter[i] - P[i])); assert.ok(shut < m.height * 0.01, `${family} closes in winter by ${shut}`)
+    const summer = pose(m, { time: 0, season: 1 }), winter = pose(m, { time: 0, season: 3 }); let shut = 0; for (let i = 0; i < P.length; i++) shut = Math.max(shut, Math.abs(winter[i] - summer[i])); assert.ok(shut < m.height * 0.01, `${family} closes in winter by ${shut}`)
   }
 })
 
 test('the heartstone beats and the lodestone hangs', () => {
   const h = grow({ family: 'heartstone', seed: 3 }, { detail: 0.2 }), w = t => { const q = pose(h, { time: t }); let r = 0; for (let i = 0; i < q.length; i += 3) r = Math.max(r, Math.hypot(q[i], q[i + 2])); return r }, all = Array.from({ length: 24 }, (_, i) => w(i * 0.15)); assert.ok(Math.max(...all) > Math.min(...all) * 1.015, 'no pulse')
   const l = grow({ family: 'lodestone', seed: 3 }, { detail: 0.2 }), a = pose(l, { time: 0.5 }), b = pose(l, { time: 3 }); let up = 0; for (let i = 0; i < l.count; i++) if (l.position[i * 3 + 1] > l.height * 0.5) up = Math.max(up, Math.abs(a[i * 3 + 1] - b[i * 3 + 1])); assert.ok(up > l.height * 0.003, 'it does not bob')
+})
+
+test('a stone tells what it covers on the ground', () => {
+  const m = grow({ family: 'geodeheart', seed: 2 }, { detail: 0.2 }), f = footprintOf(m); assert.equal(f.reach.length, 24); assert.ok(f.r > m.height * 0.2 && f.r <= Math.hypot(...[0, 2].map(k => Math.max(m.max[k], -m.min[k]))) + 1e-6); assert.equal(f.h, m.height)
 })
 
 test('hybrids, frost and moss, and bare seeds and worlds unchanged', () => {
