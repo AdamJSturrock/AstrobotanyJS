@@ -20,7 +20,7 @@ export function pod(ctx, m, p, d, r, l, { ribs = 6, deep = 0.22, sides = 12, row
   if (on) m.bind(on.flex, on.phase)
   m.at(f).root([0, 0, 0], UP, true).skin(...skin)
   const seam = (a, v) => { const w = ribs ? abs(cos((a + twist * v) * ribs / 2)) : 1; return smooth(0, 0.5, w) }
-  surface(m, S, V, (u, v) => { const a = u * TAU, q = v ** (0.5 / fat), R = r * (mix(tail, nose, v) * (1 - sin(PI * q)) + sin(PI * q) ** 0.72) * (1 - deep * (1 - seam(a, v)) * sin(PI * q)) * (1 + warts * n3(cos(a) * 3 + p[0] * 40, v * 6, sin(a) * 3)); return [cos(a) * R, (v * 2 - 1) * l, sin(a) * R] },
+  surface(m, S, V, (u, v) => { const a = u * TAU, q = v ** (0.5 / fat), R = v === 0 || v === 1 ? 0 : r * (mix(tail, nose, v) * (1 - sin(PI * q)) + sin(PI * q) ** 0.72) * (1 - deep * (1 - seam(a, v)) * sin(PI * q)) * (1 + warts * n3(cos(a) * 3 + p[0] * 40, v * 6, sin(a) * 3)); return [cos(a) * R, (v * 2 - 1) * l, sin(a) * R] },
     { loop: true, paint: (u, v) => { const e = seam(u * TAU, v); m.flex(flex, along, phase).ink(ink(e, v), 0.45 + 0.55 * e).glow(glow, clamp((1 - e) * lit * sin(PI * clamp(v)) ** 0.5) * ctx.lit) } })
   m.at().flex(0).glow()
 }
