@@ -70,6 +70,10 @@ createPlant({ family: 'stormstone', seed: 101 })
 
 Some shapes are adapted from ProcThreeTree (MIT). No world grows them by itself yet: ask for one by name.
 
+<p align="center"><img src="media/stones-variety.jpg" alt="Twelve kinds of stone, eight seeds of each, every one a different shape, colour and material"></p>
+
+Each of the 37 kinds grows in seven or eight habits: one great blade, a fan, a ball, a curtain, a wreck. `form` picks one: `grow({ family: 'swordspar', form: 'ball' })`. The seed also draws the crystal, from clear to smoky, metal or opal, and the rock it stands on.
+
 ## Magic plants
 
 <p align="center"><img src="media/magic.jpg" alt="Magic plants: a tree with a doorway to another world, a book tree, a potion vine, a staircase vine and more"></p>
@@ -129,7 +133,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
 
-The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
+The 60 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
