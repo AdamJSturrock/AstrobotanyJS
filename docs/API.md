@@ -14,6 +14,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 
 - [Species](#species): `resolve`, `evolve`, `vary`, `cross`, `genesOf`, `FAMILIES`, `HABITATS`, `defineFamily`, `SKINS`, `PARTS`, `PALETTES`, `inventPalette`
 - [Growing](#growing): `grow`, `lighten`, `stock`
+- [Sawing](#sawing): `sawPlant`, `fallMatrix`, `trimLeaves`, `WOODS`, `HEARTS`
 - [Climbing](#climbing): `climb`, `climbSurface`, `barkOf`, `CLIMBERS`, and for three.js `climbOn`, `surfaceOf`, `forgetSurface`
 - [Motion](#motion): `pose`, `life`, `sway`, `wander`, `carry`, `season`, `AIR`, `WATER`, `CALM`, `SEASONS`
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
@@ -28,6 +29,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
+- [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
@@ -97,7 +99,7 @@ const genome = resolve({ seed: 4, palette: inventPalette(new Rng('mine')) })
 
 ## Growing
 
-### `grow(genome, { detail = 1, triangles = 0, build }) -> mesh data`
+### `grow(genome, { detail = 1, triangles = 0, build, saw, leaves, splinters }) -> mesh data`
 
 Grows a plant: typed arrays, no three.js. `detail` scales every part: `1` for close-ups, `0.5` in a game, `0.2` for fields, `0.06` far away. Most plants grow in 10 to 300 ms. `build(ctx, mesh)` draws a body of your own in the species' colours, skin and temperament, in place of the family's (`climb` uses it).
 
@@ -141,6 +143,53 @@ The stock build steps, for a family's own `build(ctx, mesh)`: `stock.skeleton(ct
 ```js
 defineFamily({ id: 'mine', name: 'Mine', habitat: 'meadow', build(ctx, m) { const sk = stock.skeleton(ctx); stock.stem(ctx, m, sk); stock.heads(ctx, m, sk) } })
 ```
+
+## Sawing
+
+Any plant of any family can be sawn through. What stands above the cut goes, every stem that was cut gets a new end, and the end shows the wood of that species: rings, combs, mazes, nautilus chambers, citrus segments or agate round a well, a geode, a star, a pool of sap, a lotus or a coil, in the plant's own colours and always the same for the same seed. The ends are real relief, not textures, so they export, light and glow like the rest.
+
+```js
+import { createPlant, grow } from 'astrobotanyjs/three/index'
+scene.add(createPlant({ family: 'maple', seed: 6 }, { saw: { share: 0.3, angle: 0.25 } }))                  // a stump
+scene.add(createPlant({ family: 'maple', seed: 6 }, { saw: { height: 0.8, keep: 'both', regrow: 0.6 } }))   // the felled top beside it, and new shoots
+```
+
+### `sawPlant(meshData, options) -> mesh data`
+
+The same on a finished plant, for a game that cuts what is already there; `grow(genome, { saw: options })` calls it. No three.js, the input is not changed, and a plant the saw misses comes back as it was. It takes about as long as growing the plant, so call it in a worker or at game detail.
+
+| Option | |
+| --- | --- |
+| `height`, `share` | Where, in metres above the ground, or 0..1 of the way up (0.35) |
+| `angle`, `turn` | How far the cut slants, in radians up to 1.2 (0), and which way the slanted face looks, from +z towards +x (0.45) |
+| `keep` | `'stump'` (default), `'top'` or `'both'`. The top is laid on the ground, resting on its limbs |
+| `lay` | `false` leaves the top in the air where it grew, for a game that lets it fall |
+| `regrow` | 0..1: a glowing rim and young shoots from under it. Each species has fiddleheads, spears, fans or lanterns |
+| `torn` | 0..1: snapped, with splinters, instead of a clean cut |
+| `wood`, `heart` | Pin the anatomy to one of `WOODS`, `HEARTS` |
+| `detail` | How fine the ends are, as in `grow` |
+
+Leaves, flowers and fruit are never cut: they go with the stem that holds them, and so does a branch that hangs below the cut from above it. Rootless plants come apart where they float. The skeleton is cut as well, so bones and collision capsules follow.
+
+The result carries `saw: { height, angle, turn, keep, cuts, bodies }`. `cuts` are the ends, `{ centre, normal, radius, side, body? }`, for sap, sparks and hit points. `bodies` are the separate pieces of the top, `{ matrix, fall, from, centre }`: `matrix` (16 numbers, column-major) takes a piece from where it grew to where it lies.
+
+### `fallMatrix(body, t) -> 16 numbers`
+
+The way from there to the ground, `t` 0..1: it hinges on the cut and gathers speed. For a top made with `lay: false`.
+
+```js
+const cut = { height: 0.8, angle: 0.2 }, stump = createPlant(sawPlant(data, cut)), off = sawPlant(data, { ...cut, keep: 'top', lay: false }), top = createPlant(off), [body] = off.saw.bodies
+top.matrixAutoUpdate = false
+function frame(t) { top.matrix.fromArray(fallMatrix(body, t)) }   // t from 0 to 1 over a second or two
+```
+
+### `trimLeaves(meshData, { from, to, share = false, soft = 0.35 }) -> mesh data`
+
+Takes away the leaves, flowers, fruit and cover rooted below `from` or above `to`, in metres, or as shares of the height with `share: true`. Stems and roots stay. `soft` varies the edge a little so that it does not look clipped. `grow(genome, { leaves: { from: 0.4, share: true } })` does the same.
+
+### `grow(genome, { splinters: true })`
+
+A dead or relic plant (`stage` above about 0.7) snaps some of its branches. With `splinters` their ends show the species' wood, torn, and the mesh data carries `breaks: [{ centre, normal, radius }]`. Not every dead plant has a broken branch.
 
 ## Climbing
 
@@ -711,6 +760,30 @@ const spots = layoutWorld([{ radius: 3, height: 9, share: 1 }, { radius: 0.3, he
 ### `layerOf(height, tallest) -> 0 | 1 | 2`
 
 Which layer a plant of that height stands in, next to the tallest in the area: 0 tall (3 m and up), 1 middle, 2 low (under 0.8 m). Among small plants only, the tallest of them stand in for trees.
+
+## Forest colliders
+
+### `forestColliders(objects, options) -> { query, touching, push, count, copies, objects }`
+
+What a player can walk into: the trunks and thick limbs of everything `createPlant`, `createField`, `createLOD` or `plantWorld` made, as capsules in world space, from an index built once. Copies share their shapes, instance matrices and parents are respected, and neither the camera nor the level of detail needs a rebuild.
+
+```js
+import { forestColliders, plantWorld } from 'astrobotanyjs/three/index'
+const forest = plantWorld('Second Earth', 60), solid = forestColliders(forest), near = [], feet = [0, 0.9, 0]
+solid.push(feet, 0.35)                            // moves a ball out of what it is in, keeping its height
+for (const c of solid.query(0, 0, 2, near)) { }   // { plant, copy, part, start, end, radius } within 2 m, seen from above
+```
+
+- `query(x, z, radius, out)` looks from above, `touching(x, y, z, radius, out)` in space. Both fill and return `out` and reuse the objects in it, so a call each frame makes no garbage. `plant` is a place in `objects`, `copy` the instance.
+- `push([x, y, z], radius, { level = true })` changes the point and says whether it moved.
+- Options: `mode` `'limbs'` (default) or `'trunk'`, `most` (12 capsules a plant), `least` (0.03: stems thinner than this many metres are walked through), `cell` (metres a grid square, chosen for you).
+- A `plantField` is passed alone: `forestColliders(field, { ground: (x, z) => height })`. Its plants follow from their numbers, so millions need no index and no memory. Plants that wander are left out.
+
+With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microseconds and the index under a second to build, in node on a busy two-core machine.
+
+### `createForestColliders([{ data, matrices }], options)`, `fieldColliders(field, options)`, `capsulesOf(meshData, { mode, most })`
+
+The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
 ## Fields
 
