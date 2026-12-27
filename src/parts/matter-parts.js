@@ -60,7 +60,7 @@ const shells = K => SHELLS[K] ??= Array.from({ length: K + 1 }, (_, k) => { cons
  *  along), which part only as the plant's own seams do. Crystals are big and rigid and never lean.
  *  fit(q, ext, gap) -> how far a part reaching ext from q.p must shrink to keep gap clear: 1 whole, 0 no room at all.
  *  Parts once placed join the map, so later ones keep clear of them too. Arrays are read fresh: the mesh grows as parts are added. */
-function roomOf(m, H) {
+export function roomOf(m, H) {
   const id = [], keys = new Map(), cell = H * 0.03, grid = new Map(), key3 = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0
   // A cell keeps its part and stem vertices apart, and knows when they all share one pivot, so a search skips what cannot matter.
   const put = i => { const P = m.posA, h = key3(Math.floor(P[i * 3] / cell), Math.floor(P[i * 3 + 1] / cell), Math.floor(P[i * 3 + 2] / cell)); let c = grid.get(h); if (!c) grid.set(h, c = { own: id[i], mixed: false, part: [], stem: [] }); else if (c.own !== id[i]) c.mixed = true; (m.rootA[i * 7 + 6] ? c.part : c.stem).push(i) }
