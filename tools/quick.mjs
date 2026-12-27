@@ -1,7 +1,8 @@
 // The offline renderer's fast little sister, for thousands of small tiles: the same camera, sun, shadow, soft light, glass and glow as
 // render() in raster.mjs, worked out on plain numbers instead of small arrays, so a 200x240 tile costs a fifth to a tenth as much.
-// Light that runs is worked out per vertex. Card plants and black holes are left to render().
+// Light that runs is worked out per vertex. Card plants, black holes and soft matter (goo, honey, liquid metal ...) are left to render().
 import { CALM, pose, season as year, signal } from '../src/motion.js'
+import { SOFT } from '../src/parts/goo-matter.js'
 import { render } from './raster.mjs'
 
 const { min, max, sqrt, pow, ceil, floor, abs } = Math, W0 = 1.5 // W0: how far past the plant's own radius the shadow map reaches
@@ -12,7 +13,7 @@ const aces = x => min(1, max(0, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) +
 
 /** One small studio picture. placed: vertices you have posed yourself; time: the moment its light is drawn at (null: steady light). */
 export function quick(mesh, { size = [200, 240], yaw = 0.5, pitch = 0.12, time = null, placed = null, ss = 2, zoom = 1 } = {}) {
-  if (mesh.atlas || mesh.lenses?.length) return render(mesh, { size, yaw, pitch, time, placed, ss, zoom, shade: 440 })
+  if (mesh.atlas || mesh.lenses?.length || SOFT.some(k => mesh.genome.genes[k])) return render(mesh, { size, yaw, pitch, time, placed, ss, zoom, shade: 440 })
   const W = size[0] * ss, H = size[1] * ss, n = mesh.count, I = mesh.index, who = { ...CALM, ...mesh.genome.genes }, yr = year(1), P = placed ?? (time === null ? mesh.position : pose(mesh, { time }))
   const lo = mesh.min, hi = mesh.max, c = [0, 1, 2].map(a => (lo[a] + hi[a]) / 2), ext = [0, 1, 2].map(a => hi[a] - lo[a]), rad = max(ext[1] / 2 * 1.12, Math.hypot(ext[0], ext[2]) / 2 * 0.98 * size[1] / size[0]) / zoom
   const f = norm([-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), D = rad / Math.tan(0.25) * 1.04, eye = c.map((x, i) => x - f[i] * D), F = H / 2 / Math.tan(0.25)

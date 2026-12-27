@@ -12,7 +12,8 @@ import { drawGuide } from './guide.js'
 import { drawEditor, keep, pins } from './editor.js'
 import { review } from './review.js'
 import { fieldView } from './field.js'
-import { openExportDialog } from './export-ui.js'
+import { exportLink, openExportDialog, setExportFeatures } from './export-ui.js'
+import { readFeatures } from '../src/features.js'
 import { isAudioOn, playPlantVoice, setAudio } from './audio.js'
 import { CINEMA_PRESETS } from '../src/three/cinema.js'
 
@@ -21,6 +22,7 @@ const past = [], ahead = [], visited = [], onward = [],
   DETAIL = { Hero: { detail: 1 }, Game: { detail: 0.5 }, Field: { detail: 0.2 }, Far: { detail: 0.3, cut: 30 }, Draft: { detail: 0.35 } }, LEVELS = ['Hero', 'Game', 'Field', 'Far']
 const shelf = (() => { try { return JSON.parse(localStorage.getItem('astrobotany.shelf')) ?? [] } catch { return [] } })()
 let effects = (() => { try { return !!localStorage.getItem('astrobotany.effects') } catch { return false } })() // what plants let go, off until asked for
+let fruits = null // the Plant / Fruit / Seed switch (studio/fruit.js)
 let G = null, D = null, W = null, stage, wall, guide, field, mode = 'grow', scene = 'Studio', view = 'Full', detail = (() => { try { const v = localStorage.getItem('astrobotany.detail'); return v === 'Hero' || v === 'Game' ? v : 'Auto' } catch { return 'Auto' } })(), figure = false, showBones = false, showColliders = false, hudOn = false, cinemaOn = false, cinemaPreset = 'Portrait', stats = { triangles: 0, height: 1 }, busy = false, queued = null, age = 1, year = 1, growing = 0, glide = null, moreOpen = false
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), lightsBtn = null, glowInput = null
 
@@ -167,7 +169,7 @@ const pace = createPace({
   },
 })
 const level = () => detail === 'Auto' ? pace.level : detail
-// What has been done to the plant on show: { saw, leaves, splinters }, grow()'s own options. Kept while you look at other plants.
+// What has been done to the plant on show: { saw, leaves, splinters, afflict }, grow()'s own options. Kept while you look at other plants.
 let work = {}
 const same = g => JSON.stringify(bare(g)) + (Object.keys(work).length ? JSON.stringify(work) : '')
 const shown = { key: null, level: null, turn: 0 } // what stands on the floor now
@@ -194,7 +196,8 @@ async function present(d, g, name, frame, fade) {
   const mine = ++shown.turn
   if (fade && shown.key) await stage.hold()
   if (mine !== shown.turn || G !== g) return false // another came first, or it is no longer wanted
-  const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
+  if (fruits && fruits.part !== 'plant' && !frame) { D = d; shown.key = same(g); shown.level = name; stats = { triangles: d.triangles, height: d.height }; fruits.refresh(); return true } // its fruit is on show: that changes instead
+  fruits?.leave(); const m = createPlant(d); setAge(m, age); D = d; stage.show(m, frame); if (fade) stage.lift(fade)
   shown.key = same(g); shown.level = name; pace.settle(); refreshOverlay(); stats = { triangles: d.triangles, height: d.height }; updateParents(); return true
 }
 /** A quick draft of a plant that is slow to come. A fast device has the real one before this wakes. */
@@ -235,7 +238,7 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
     console.error(e); say(e.load ? e.message : 'This plant could not grow. Press Space for another.', e.load ? 9000 : 6000)
     if (e.load) { badge('failed'); const g = G; addEventListener('online', () => { if (G === g && !busy) plant(bare(g), { record: false }) }, { once: true }) }
   } finally { busy = false; move = null; document.body.classList.remove('growing') }
-  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G)); lookAhead() }
+  syncSpecHud(); if (!last) { label(); playPlantVoice(G); panel(); guide.mark(); markParents(); history.replaceState(null, '', '#g=' + encode(G) + (fruits?.hash() ?? '')); fruits?.draw(); lookAhead() }
 }
 // While you look at one plant the next "New species" grows in the background, so pressing it shows it at once.
 let upNext = null, aheadTimer = 0
@@ -315,7 +318,7 @@ const panel = () => { if (mode === 'grow' || mode === 'hybrid') drawEditor(edito
 const editorApi = {
   genome: () => G, plant, stats: () => stats, age: () => age, setAge(v) { age = v; growing = 0; setAge(stage.plant, v) }, sprout() { growing = 1; age = 0.02; setAge(stage.plant, age) }, season: () => year, setSeason(v) { year = v; glide = null; setSeason(v) }, glide(i) { glide = i },
   stage: () => G?.genes.stage ?? 0.4, fallen: () => G?.genes.fallen ?? 0, setStage(v, draft = false, fallen) { const prev = G?.genes.fallen ?? 0, genes = { ...G.genes, stage: v }; if (fallen !== undefined) genes.fallen = fallen; plant({ ...bare(G), genes }, { frame: fallen !== undefined && fallen !== prev, record: !draft, draft }) },
-  work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
+  why: () => D?.afflicted?.why, work: () => work, setWork(next, draft = false) { const was = !!work.saw; work = Object.fromEntries(Object.entries({ ...work, ...next }).filter(([, v]) => v)); plant(bare(G), { frame: !draft && was !== !!work.saw, record: false, draft }) },
   mode: () => mode, hybrid: () => hyb,
   pickSide(side) { hyb.active = side; panel(); markParents() },
   setSlot(slot, side) { hyb.slots[slot] = side; spliceNow({ frame: false }) },
@@ -363,7 +366,7 @@ function shareUrl() {
     if (scene !== 'Studio' && scene !== 'World') p.set('scene', scene)
     return `${location.origin}${location.pathname}#${p}`
   }
-  return location.href
+  const x = exportLink(); return x ? `${location.href}&features=${x}` : location.href // what the export panel was set to goes with it
 }
 const copyLink = () => copy(shareUrl(), 'Link copied')
 const copyCode = () => G && copy(`import { createPlant } from 'astrobotanyjs/three/index'\n\nscene.add(createPlant(${JSON.stringify(bare(G))}${Object.keys(work).length ? ', ' + JSON.stringify(work) : ''}))`, 'Code copied')
@@ -606,6 +609,7 @@ function syncLayout() {
 
 // ---- modes
 async function setMode(m, set, family) {
+  fruits?.leave()
   const was = mode; mode = m; document.body.dataset.mode = m; guide.mode()
   if (compact.matches) { drawer(null, false); if (isOpen('tools')) toggleTools(false) }
   closeMore(); bar(); tools(); drawDock()
@@ -717,7 +721,10 @@ try {
   })
   for (const id of ['guide', 'edit', 'dock', 'tools', 'south', 'label']) ro.observe($(id))
   document.addEventListener('visibilitychange', () => pace.settle())
+  // The switch and all behind it come once the first plant stands; the cutting engine only when someone asks for a fruit.
+  const wantFruit = async part => { const { fruitUi } = await import('./fruit.js'); fruits = fruitUi({ stage, genome: () => G, plant, back: async () => { if (D) { const m = createPlant(D); setAge(m, age); stage.show(m, true); refreshOverlay() } } }); fruits.draw(); if (part === 'fruit' || part === 'seed') await fruits.show(part) }
   stage.onFrame((fps, dt) => {
+    fruits?.step()
     if (!busy && !cinemaOn && !stage.fading && !document.hidden && (mode === 'grow' || mode === 'hybrid')) pace.frame(dt); else pace.settle()
     if (growing) { age = Math.min(1, age + 0.0035); setAge(stage.plant, age); if (age >= 1) { growing = 0; panel() } }
     if (glide !== null) { const d = ((glide - year) % 4 + 6) % 4 - 2; year = (year + Math.sign(d) * Math.min(Math.abs(d), 0.012) + 4) % 4; setSeason(year); if (Math.abs(d) < 0.013) { glide = null; panel() } }
@@ -725,12 +732,13 @@ try {
   let wide = innerWidth; addEventListener('resize', () => { stage.resize(); if (compact.matches && innerWidth !== wide) stage.refit(); wide = innerWidth })
   const h = new URLSearchParams(location.hash.slice(1)); let start = { family: 'skerry', seed: 303 }; try { if (h.get('g')) start = decode(h.get('g')); else if (h.get('seed')) start = { family: h.get('family') ?? undefined, seed: +h.get('seed') } } catch { say('That link is damaged, so here is another plant') }
   // A link can be newer than this copy of the site: say so and grow something it does have.
-  if (start.family && !isHybrid(start) && !FAMILIES.has(start.family)) { say(`This site does not have “${start.family}” yet, so here is another plant`); start = { family: 'skerry', seed: 303 } } if (h.get('scene') in SCENES) setScene(h.get('scene'))
+  if (start.family && !isHybrid(start) && !FAMILIES.has(start.family)) { say(`This site does not have “${start.family}” yet, so here is another plant`); start = { family: 'skerry', seed: 303 } } if (h.get('scene') in SCENES) setScene(h.get('scene')); if (h.has('features')) setExportFeatures(readFeatures(h.get('features')))
   const wn = h.get('world'); if (wn) { const v = wn.startsWith('random:') ? { random: +wn.slice(7) } : PLANETS[wn] ? wn : null; if (v) { const p = typeof v === 'string' ? PLANETS[v] : randomPlanet(v.random); W = worldOf(p); W.name = wn; W.title = typeof v === 'string' ? v : `Planet ${v.random}`; scene = 'World'; stage.planet(W); guide.draw(); tools() } }
   if (h.has('review')) { G = resolve(start); await setMode('review', h.get('review') || 'all', h.get('family') ?? undefined) }
   else if (h.has('field')) { G = resolve(start); await setMode('field'); const v = h.get('field'); if (v) field.look(v) }
   else if (isHybrid(start)) { syncHybrid(start); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; guide.mode(); bar(); tools(); drawDock(); await plant(start) }
   else await plant(start)
+  wantFruit(h.get('part')).catch(e => console.warn('The fruit switch did not load', e))
   window.studio = { stage, wall, plant, setMode, drawDock, field, splice: splicePair, surprise: growSurprise, fromName: growFromName, get genome() { return G }, get mode() { return mode } }
 } catch (e) {
   console.error(e); const can = navigator.gpu || document.createElement('canvas').getContext('webgl2')

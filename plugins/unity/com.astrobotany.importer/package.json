@@ -1,0 +1,17 @@
+{
+  "name": "com.astrobotany.importer",
+  "version": "1.0.0",
+  "displayName": "Astrobotany",
+  "description": "Imports alien plants grown by AstrobotanyJS: levels of detail, wind, glow, collision, terrain trees and details.",
+  "unity": "2022.3",
+  "documentationUrl": "https://github.com/AdamJSturrock/AstrobotanyJS/blob/main/docs/ENGINES.md",
+  "licensesUrl": "https://github.com/AdamJSturrock/AstrobotanyJS/blob/main/LICENSE",
+  "dependencies": {
+    "com.unity.cloud.gltfast": "6.9.0",
+    "com.unity.render-pipelines.universal": "14.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0"
+  },
+  "keywords": ["plants", "vegetation", "procedural", "gltf", "alien"],
+  "author": { "name": "AstrobotanyJS", "url": "https://github.com/AdamJSturrock/AstrobotanyJS" }
+}

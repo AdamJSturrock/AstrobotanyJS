@@ -2,9 +2,12 @@
 // The built site (tools/split.mjs) puts load-split.js in this file's place in the worker, where a family's code is fetched the
 // first time a plant needs it, and load-page.js on the page, which has no plant code of its own.
 import { grow } from '../src/index.js'
+import { cutJob } from '../src/parts/harvest-call.js'
 export { simplify } from '../src/ladder.js'
 
 /** { d: what grow() returns, ms: how long that took }, once the code this plant needs is here. The wait for it is not counted. */
 export const growWhenLoaded = async (genome, options) => { const t = performance.now(), d = grow(genome, options); return { d, ms: performance.now() - t } }
+/** A fruit, vegetable or seed of a plant, or a piece of one: src/slice-worker.js says what a job is. */
+export const cutWhenLoaded = async job => { const t = performance.now(), d = cutJob(job); return { d, ms: performance.now() - t } }
 /** Runs a job that calls grow() itself, such as an export with several levels of detail. */
 export const growing = async run => run()

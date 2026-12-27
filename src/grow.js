@@ -13,17 +13,20 @@ import { COVERS } from './parts/covers.js'
 import { GROWTHS } from './parts/growths.js'
 import { deepRoots, ROOTS } from './parts/roots.js'
 import { ORGANS } from './parts/organs.js'
-import { resolve } from './genome.js'
+import { HOOKS, resolve } from './genome.js'
 import { armour } from './parts/armour.js'
 import { fruits } from './parts/fruits.js'
 import { lifestage } from './parts/lifestage.js'
 import { matter } from './parts/matter.js'
+import { softMatter } from './parts/goo-matter.js'
+import { soak } from './parts/element-soak.js'
 import { packLenses, sproutSingularities } from './parts/singularity.js'
 import { ROLE } from './motion.js'
 import { turing } from './parts/turing.js'
 import { hookPhyllo } from './parts/phyllo.js'
 import { growStructures } from './parts/nest.js'
 import { sawPlant, splinter, trimLeaves } from './saw.js'
+import { afflictMesh } from './afflict/bake.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -52,6 +55,7 @@ function context(genome, family, detail, mesh) {
     /** Occlusion where the plant meets the ground. */ ground: p => 0.5 + 0.5 * smooth(0, H * 0.06, p[1]),
     mark: MARKS[genome.skin](skin.range(0, 99), pal, H),
     lenses: [],
+    /** Where it drips: see drip() in src/parts/goo-parts.js. */ drips: [],
     fork: label => ({ ...ctx, rng: base.fork(label) }),
   }
   return ctx
@@ -103,8 +107,9 @@ function lamp(d) {
 /** grow(genome, { detail, triangles }) -> { genome, position, normal, ink, glow, skin, bind, index, ... }. detail 1 hero, 0.5 game, 0.2 field,
  *  0.05 far. triangles: about the most it may have, 0 for no limit; a heavier plant is made lighter with its look kept (src/core/budget.js).
  *  build(ctx, mesh) replaces the family's body. saw: { height, angle, keep, ... } saws it through (src/saw.js). leaves: { from, to } keeps
- *  leaves, flowers and fruit between two heights. splinters: true shows alien wood where dead branches snapped. */
-export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false } = {}) {
+ *  leaves, flowers and fruit between two heights. splinters: true shows alien wood where dead branches snapped.
+ *  afflict: { kind, amount, ... } burns, freezes or infects it (src/afflict). */
+export function grow(partial, { detail = 1, triangles = 0, build = null, saw = null, leaves = null, splinters = false, afflict = null } = {}) {
   hookPhyllo()
   const genome = resolve(partial), family = FAMILIES.get(genome.family), m = new PlantMesh(), ctx = context(genome, family, detail, m); if (splinters) m.breaks = new Set()
   if (build) build(ctx, m) // a body of your own on this species' colours, skin and temperament (src/climb.js)
@@ -115,15 +120,24 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   const fruitFrom = m.n
   fruits(fruitBoost > 0 ? { ...ctx, g: { ...ctx.g, fruit: fruitBoost } } : ctx, m)
   if (m.n > fruitFrom) m.markRole(fruitFrom, ROLE.FRUIT)
-  if (genome.world?.finish) weather(m, genome.world.finish, genome.height)
+  // Leaves from the library in place of the plant's own (src/leaf/). A genome without `leaf` never comes here.
+  let worn = null; if (genome.leaf && genome.leaf !== 'own') { if (!HOOKS.leaf) throw new Error("This genome wears a leaf from the library: await loadLeaves() first"); worn = HOOKS.leaf(ctx, m) }
+  if (genome.bearing) HOOKS.bear?.(ctx, m) // its own fruit, or one it was given (parts/harvest-link.js)
+  if (genome.world?.finish) {
+    const gloss = family.ownMatter && m.skinA.slice(0, m.n * 4); weather(m, genome.world.finish, genome.height)
+    if (gloss) for (let j = 1; j < gloss.length; j += 4) m.skinA[j] = gloss[j] // a soft plant's gloss says which skin is wet: see src/parts/goo-matter.js
+  }
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
+  softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
+  if (genome.infused) soak(ctx, m) // an element of the alien table in it (src/elements/infuse.js)
   sproutSingularities(ctx, m)
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(worn ? { worn } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
   if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
   if (leaves) e = trimLeaves(e, leaves)
   if (saw) e = sawPlant(e, { detail, ...saw })
+  if (afflict) e = afflictMesh(e, afflict)
   return lighten(e, triangles)
 }

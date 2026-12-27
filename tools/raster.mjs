@@ -1,6 +1,8 @@
 // Offline renderer: z-buffer, sun shadows, light through soft tissue, glow with bloom. No browser, no GPU.
 import { deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
+import { softLight } from '../src/parts/goo-light.js'
+import { SOFT } from '../src/parts/goo-matter.js'
 import { AIR, CALM, WATER, carry, life, pose, rootless, season as year, signal, sway, wander } from '../src/motion.js'
 
 const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l) }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -31,6 +33,7 @@ export function planetLook(w) {
 }
 export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2, shade = 1100, placed = null } = {}) {
   const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = placed ?? (posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position)
+  const wears = SOFT.some(k => mesh.genome.genes[k]) ? mesh.genome.genes : null, tall = mesh.height, mirrored = (N, ray) => { const d = 2 * dot(N, ray), r = ray.map((x, i) => x - N[i] * d); return { up: r[1], v: [dot(r, right), dot(r, up), -dot(r, fwd)] } }
   const holes = poseLenses(mesh, who, yr, time, age, posed), lo = [...mesh.min], hi = [...mesh.max]
   for (const h of holes) { const pad = h.r * Math.min(h.discOut, 3.1); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], a === 1 ? Math.max(0, h.p[a] - pad) : h.p[a] - pad); hi[a] = Math.max(hi[a], h.p[a] + pad) } }
   const c = target ? [0, 1, 2].map(a => lo[a] + (hi[a] - lo[a]) * target[a]) : [0, 1, 2].map(a => (lo[a] + hi[a]) / 2)
@@ -61,7 +64,9 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
     } else {
       const a = I[t], b = I[t + 1], e = I[t + 2], z = Z[k], u = U[k * 2] * z / view[a * 3 + 2], v = U[k * 2 + 1] * z / view[b * 3 + 2], q = 1 - u - v, m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d
       const card = mesh.atlas && cardAt(mesh, a, b, e, u, v, q, view[a * 3 + 2] / F); let N = norm([m(mesh.normal, 3, 0, 1), m(mesh.normal, 3, 1, 1), m(mesh.normal, 3, 2, 1)]); const p = eye.map((w, i) => w + ray[i] * z / dot(ray, fwd)); if (card) N = cardNormal(mesh, a, b, e, N, card, ray); else if (dot(N, ray) > 0.05 && t >= mesh.solidCount) N = N.map(w => -w)
-      const raw = card ? card.ink : [0, 1, 2].map(j => m(mesh.ink, 4, j) ** 2), grey = raw[0] * 0.3 + raw[1] * 0.55 + raw[2] * 0.15, c3 = raw.map((w, j) => grey * [1.1, 1, 0.84][j] * 0.8 + (w - grey * [1.1, 1, 0.84][j] * 0.8) * yr.life), ao = card ? card.ao : m(mesh.ink, 4, 3), soft = m(mesh.skin, 4, 0), gloss = card ? card.gloss : m(mesh.skin, 4, 1), pearl = m(mesh.skin, 4, 2), ga = card ? 1 : m(mesh.glow, 4, 3), wave = time === null || !ga ? 1 : signal(m(mesh.bind, 4, 0, 65535), m(mesh.skin, 4, 3), mesh.bind[a * 4 + 3] / 65535, time, who), gc = card ? card.glow : [0, 1, 2].map(j => m(mesh.glow, 4, j) ** 2)
+      let raw = card ? card.ink : [0, 1, 2].map(j => m(mesh.ink, 4, j) ** 2)
+      if (wears && !card) raw = softLight(wears, { c: raw, facing: Math.max(0, -dot(N, ray)), gloss: m(mesh.skin, 4, 1), soft: m(mesh.skin, 4, 0), ...mirrored(N, ray), q: p.map(x => x / tall), t: time ?? 0 }).c
+      const grey = raw[0] * 0.3 + raw[1] * 0.55 + raw[2] * 0.15, c3 = raw.map((w, j) => grey * [1.1, 1, 0.84][j] * 0.8 + (w - grey * [1.1, 1, 0.84][j] * 0.8) * yr.life), ao = card ? card.ao : m(mesh.ink, 4, 3), soft = m(mesh.skin, 4, 0), gloss = card ? card.gloss : m(mesh.skin, 4, 1), pearl = m(mesh.skin, 4, 2), ga = card ? 1 : m(mesh.glow, 4, 3), wave = time === null || !ga ? 1 : signal(m(mesh.bind, 4, 0, 65535), m(mesh.skin, 4, 3), mesh.bind[a * 4 + 3] / 65535, time, who), gc = card ? card.glow : [0, 1, 2].map(j => m(mesh.glow, 4, j) ** 2)
       const nl = dot(N, L), sh = lit(p[0] + N[0] * bias, p[1] + N[1] * bias, p[2] + N[2] * bias, bias * 0.4), nv = Math.max(0, -dot(N, ray)), fr = (1 - nv) ** 4, h = norm(L.map((w, i) => w - ray[i])), sp2 = Math.pow(Math.max(0, dot(N, h)), 8 + gloss * 120) * gloss * (0.6 + gloss * 2) * sh, hemi = 0.5 + 0.5 * N[1], back = Math.max(0, -nl) * 0.55 + Math.max(0, dot(ray, L)) ** 3 * 0.5
       col = c3.map((w, i) => { const irid = pearl ? 0.6 + 0.4 * Math.sin(nv * 9 + i * 2.1) : 1, dif = Math.max(0, nl * (1 - soft * 0.35) + soft * 0.35) * sh + soft * back * (0.35 + 0.65 * sh); return w * (1 - pearl * 0.5) * (S.sun[i] * dif / 3.14 * 1.25 + (S.sky[i] * hemi + S.bounce[i] * (1 - hemi)) * ao) + S.sun[i] * sp2 * 0.22 * irid + S.sky[i] * fr * (0.35 + soft * 0.5 + pearl) * ao * irid })
       for (let i = 0; i < 3; i++) { const g = gc[i] * ga * S.glow * yr.light * wave; col[i] += g; hot[k * 3 + i] = g }
@@ -74,6 +79,7 @@ export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pi
   if (clear0 < I.length) fill(view, W, H, (x, y, t, a, b, e, u, v, q) => {
     const z = 1 / (u / view[a * 3 + 2] + v / view[b * 3 + 2] + q / view[e * 3 + 2]), k = y * W + x; if (z >= Z[k] || z <= 0) return; through[k] = 1
     const m = (A, w, j, d = 255) => (A[a * w + j] * u + A[b * w + j] * v + A[e * w + j] * q) / d, N = norm([0, 1, 2].map(j => m(mesh.normal, 3, j, 1))), ray = norm([0, 1, 2].map(i => fwd[i] * F + right[i] * (x - W / 2) - up[i] * (y - H / 2))), nv = Math.abs(dot(N, ray)), r = 1 - nv, ga = m(mesh.glow, 4, 3), o = Math.min(1, 0.75 - 0.65 * m(mesh.skin, 4, 0) + r ** 2.2 * 0.7 + ga * 0.5), sp = Math.pow(Math.max(0, dot(N, norm(L.map((w, i) => w - ray[i])))), 90) * 1.6
+    let worn = null; if (wears) { const flip = dot(N, ray) > 0, M = flip ? N.map(x => -x) : N, P2 = eye.map((x, i) => x + ray[i] * z / dot(ray, fwd)); worn = softLight(wears, { c: [0, 1, 2].map(j => m(mesh.ink, 4, j) ** 2), facing: nv, gloss: m(mesh.skin, 4, 1), soft: m(mesh.skin, 4, 0), ...mirrored(M, ray), q: P2.map(x => x / tall), t: time ?? 0, glass: true, ao: m(mesh.ink, 4, 3) }); if (worn.alpha === null) worn = null; else { if (worn.front && flip) return; const l = Math.max(0, dot(M, L)) * 0.22 + 0.16, w = Math.min(1, worn.alpha + (worn.fades ? 0 : ga * 0.4)); for (let i = 0; i < 3; i++) { const g = m(mesh.glow, 4, i) ** 2 * ga * S.glow * (worn.fades ? w : 1); img[k * 3 + i] = img[k * 3 + i] * (1 - w) + w * (worn.c[i] * (S.sun[i] * l + S.sky[i] * 0.75)) + g; hot[k * 3 + i] += g } return } }
     for (let i = 0; i < 3; i++) { const c = m(mesh.ink, 4, i) ** 2, g = m(mesh.glow, 4, i) ** 2 * ga * S.glow; img[k * 3 + i] = img[k * 3 + i] * (1 - o) + o * (c * (S.sun[i] * 0.22 + S.sky[i]) + S.sky[i] * r ** 3) + g + S.sun[i] * sp * 0.3; hot[k * 3 + i] += g }
   }, clear0, I.length)
   // Gravitational lenses, photon rings and accretion discs (matches src/three/lens.js 4-layer stack).

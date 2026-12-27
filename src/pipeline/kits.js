@@ -1,6 +1,8 @@
 // Engine-ready import scripts, shaders and setup guides bundled inside exportEngineKit() ZIP archives.
 // Supports Blender, Godot 4.5+, Unity 6 (URP/Built-in), Unreal Engine 5 and Three.js.
 
+import { dataFiles } from './kit-data.js'
+
 const safeId = s => String(s || 'AstrobotanyPlant').replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1')
 
 function blenderFiles(stem, hasRig, hasColliders) {
@@ -322,8 +324,9 @@ ${hasRig ? '2. The model contains a SkinnedMesh, Skeleton, Wind clip and extras.
   ]
 }
 
-/** engineFiles(engine, { stem, hasRig, hasColliders }) -> Array<{ name, data }>. */
-export function engineFiles(engine, { stem = 'plant', hasRig = true, hasColliders = true } = {}) {
+/** engineFiles(engine, { stem, hasRig, hasColliders, data, pictures }) -> Array<{ name, data }>. data: the plant.json of cargo(), pictures: far-away pictures come too. */
+export function engineFiles(engine, { stem = 'plant', hasRig = true, hasColliders = true, data = null, pictures = false } = {}) {
+  if (data || pictures) return [...engineFiles(engine, { stem, hasRig, hasColliders }), ...dataFiles(engine, { stem, data, pictures })]
   switch (engine) {
     case 'blender': return blenderFiles(stem, hasRig, hasColliders)
     case 'godot': return godotFiles(stem, hasRig, hasColliders)

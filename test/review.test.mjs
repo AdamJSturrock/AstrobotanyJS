@@ -7,7 +7,7 @@ import { render } from '../tools/raster.mjs'
 import { apart, ASPECTS, contact, crossings, deeper, guess, look, measure, overall, readNotes, readPairs, twins } from '../tools/review.mjs'
 
 test('quick pictures are the same pictures', () => {
-  for (const [family, seed] of [['sporeshell', 1], ['chainlord', 1]]) { // stone and shell, and glass with glow
+  for (const [family, seed] of [['sporeshell', 1], ['chainlord', 1], ['syruplamp', 1]]) { // shell, glass with glow, and goo
     const m = grow({ family, seed }, { detail: 0.3 }), size = [100, 120], a = render(m, { size }), b = quick(m, { size }); let s = 0, c = 0
     for (let i = 0; i < a.rgb.length; i++) s += Math.abs(a.rgb[i] - b.rgb[i]); for (let i = 0; i < a.cover.length; i++) c += Math.abs(a.cover[i] - b.cover[i])
     assert.ok(s / a.rgb.length < 1.5, `${family} differs by ${s / a.rgb.length}`); assert.ok(c / a.cover.length < 0.005)

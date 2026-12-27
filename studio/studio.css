@@ -101,8 +101,17 @@ dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); ove
 .exp-radio label, .exp-check label { cursor: pointer; font-size: 14px; line-height: 1.3 }
 .exp-sub { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--line) }
 .exp-sub-lbl { font-size: 12px; color: var(--dim) }
-.exp-status { padding: 8px 10px; border-radius: 8px; background: rgb(0 0 0 / .28); color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums }
-.exp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px }
+.exp-group .exp-sub:first-of-type { border-top: 0; padding-top: 0; margin-top: 0 }
+.exp-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px } .exp-presets button { min-height: 44px; padding: 6px 8px; border-radius: 10px; background: var(--lift); font-weight: 600; font-size: 14px; line-height: 1.2 } .exp-presets button:hover { background: rgb(255 255 255 / .2) } .exp-presets button[aria-pressed=true] { background: var(--a); color: #14110f }
+.exp-include { gap: 0 } .exp-include h3 { margin: 10px 0 2px; font: 600 12px/1.3 inherit; font-size: 12px; font-weight: 600; color: var(--dim) } .exp-include h3:first-of-type { margin-top: 2px }
+.exp-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 6px 0; cursor: pointer; border-top: 1px solid rgb(255 255 255 / .06) } .exp-include h3 + .exp-switch { border-top: 0 }
+.exp-what { min-width: 0; display: flex; flex-direction: column; gap: 1px } .exp-what b { font-size: 15px; font-weight: 600; line-height: 1.25 } .exp-what small { font-size: 13px; line-height: 1.3; color: var(--dim) }
+.exp-switch input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: rgb(255 255 255 / .18); cursor: pointer; transition: background .15s } .exp-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s } .exp-switch input:checked { background: var(--a) } .exp-switch input:checked::after { transform: translateX(18px); background: #14110f }
+.exp-switch input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+@media (prefers-reduced-motion: reduce) { .exp-switch input, .exp-switch input::after { transition: none } }
+.exp-note { margin: 8px 0 2px; font-size: 13px; line-height: 1.35; color: var(--dim) } .exp-note.loud { color: var(--ink) }
+.exp-status { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 22px; min-height: 40px; align-items: center; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums } .exp-status span { display: flex; flex-direction: column } .exp-status small { font-size: 12px } .exp-status b { font-size: 16px; font-weight: 600; color: var(--ink) }
+.exp-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -20px -20px; padding: 8px 20px max(14px, env(safe-area-inset-bottom)); background: rgb(28 24 21); border-top: 1px solid var(--line) }
 .exp-foot-right { display: flex; gap: 8px; margin-inline-start: auto }
 .exp-foot button { min-height: 40px; padding: 8px 14px; border-radius: 8px; font-weight: 600 }
 .exp-foot button.ghost { background: var(--lift) } .exp-foot button.ghost:hover { background: rgb(255 255 255 / .2) }
@@ -111,6 +120,9 @@ dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); ove
 @media (max-width: 700px) {
   #export-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom) }
   .exp-radio, .exp-check { min-height: 44px }
+  .exp-field select, #export-dialog .close { min-height: 44px }
+  .exp-presets { grid-template-columns: 1fr 1fr }
+  .exp-form { padding: 14px 16px 16px } #export-dialog header { padding: 14px 16px 10px } .exp-foot { margin: 0 -16px -16px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)) }
   .exp-foot button { min-height: 44px }
 }
 
@@ -310,6 +322,14 @@ dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); ove
 .answers .row { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: thin } .answer .pic { position: relative; display: block; width: 100%; aspect-ratio: 6 / 7; border-radius: 6px; overflow: hidden } .answer .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover } .answer { flex: none; width: 72px; min-width: 0; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 8px; background: rgb(0 0 0 / .22) } .answer[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--a) } .answer span:last-child { max-width: 100%; font-size: 11px; line-height: 1.15; text-align: center; overflow-wrap: anywhere } .answers p { color: var(--dim); font-size: 12px; line-height: 1.35; margin: 4px 0 } .answers .note { color: var(--b) }
 @media (pointer: coarse) { .askrow input { font-size: 16px; min-height: 44px } .askrow button { min-height: 44px } }
 
+/* Plant / Fruit / Seed, and the knife (fruit.js) */
+#bears { display: flex; gap: 6px; align-items: center; padding: 0 12px; pointer-events: none; flex-wrap: wrap } #bears > * { pointer-events: auto } #bears[hidden], #knife[hidden], #bearmenu[hidden], #seedcard[hidden] { display: none }
+#bears .seg { display: flex; padding: 3px; border-radius: 13px; background: var(--pane); border: 1px solid var(--line) } #bears button { min-height: 38px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 14px } #bears .seg button { background: none; border: 0 } #bears .seg button[aria-pressed=true] { background: var(--ink); color: #191713 }
+#knife { display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: var(--pane); border: 1px solid var(--line); max-width: 100%; overflow-x: auto; scrollbar-width: none; pointer-events: auto; align-self: center } #knife button { flex: none; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 11px; font-size: 15px } #knife button[aria-pressed=true] { background: var(--ink); color: #191713 }
+#bearmenu, #seedcard { position: fixed; z-index: 8; display: grid; gap: 6px; padding: 12px; border-radius: 16px; background: rgb(30 27 24 / .97); border: 1px solid var(--line); box-shadow: 0 18px 50px rgb(0 0 0 / .5) } #bearmenu { left: calc(var(--left, 0px) + 20px); top: 150px; width: 300px; max-height: calc(100dvh - 190px); overflow: auto } #bearmenu button { min-height: 44px; text-align: left; padding: 0 12px; border-radius: 10px } #bearmenu p { margin: 2px 4px; font-size: 13px; color: var(--dim) } .menuhead { display: flex; align-items: center; justify-content: space-between; font-size: 16px }
+.fruits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px } #bearmenu .fruits button { display: grid; gap: 4px; padding: 6px; text-align: center; font-size: 12px; white-space: normal } .fruits .pic { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden } .fruits .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+#seedcard { left: 50%; translate: -50% 0; bottom: 150px; width: min(320px, calc(100vw - 24px)) } #seedcard button { min-height: 44px }
+@media (max-width: 900px) { #bears { padding: 0 2px } #bears button { min-height: 44px; padding: 0 12px } #bearmenu { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); max-height: 70dvh } }
 /* Choosing a world (studio/world-picker.js) */
 .wp > summary { display: flex; align-items: center; gap: 10px; padding: 6px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; list-style: none } .wp > summary::-webkit-details-marker { display: none } .wp > summary::after { content: '▾'; margin-left: auto; padding: 0 6px; color: var(--dim) } .wp[open] > summary::after { content: '▴' }
 .wp-sky { display: block; flex: none; width: 52px; height: 40px; border-radius: 7px } .wp-now, .wp-text { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.25 } .wp-now small, .wp-text small { color: var(--dim); font-size: 12px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }

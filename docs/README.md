@@ -12,6 +12,8 @@
 
 - [Plants in games](GAMES.md): many plants, light plants, plants that react
 - [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
+- [Engine plugins](ENGINES.md): plants inside Godot, Unity, Unreal and Blender, and the kit they read
+- [What comes with an export](EXPORTS.md): every feature in every format, and what is in plant.json
 - [API](API.md): every function and option
 - [Examples](../examples/): whole pages to copy from
 - [Spawn](SPAWN.md): the mod for Spawn games, not yet tried on Spawn itself
@@ -22,8 +24,9 @@
 - [Earth's plants, answered](EARTH.md): how families match plants on Earth
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
+- [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
-- [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet
+- [Matter](MATTER.md): lava, frost, crystal, sheen, bubbles and wet; and soft matter: goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey
 - [Pairing engines](PAIRING.md): hybrids and invented body plans
 - [Kin](KIN.md): Earth's trees, turned alien
 
