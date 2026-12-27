@@ -1,6 +1,6 @@
 // The fourth dimension: turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. Off,
 // the plant is as it grew and nothing of this is loaded. One line in studio/panels.js puts it in the Studio:
-// addPanel({ id: 'fourth', group: 'look', title: 'Fourth dimension', about: 'Turn it through a direction you cannot point in', keywords: '4d 5d dimension tesseract hypercube hyper slice turn inside out impossible math', build: from(() => import('./panels/fourth.js')) })
+// addPanel({ id: 'fourth', group: 'look', title: '4th dimension', about: 'Turn it through a direction you cannot point in', keywords: '4d 5d dimension tesseract hypercube hyper slice turn inside out impossible math', build: from(() => import('./panels/fourth.js')) })
 import { chips, note, slider, toggle } from '../controls.js'
 import { fourthIn, FOURTH } from '../../src/dim/warp.js'
 import { setFourth } from '../../src/three/plant.js'
