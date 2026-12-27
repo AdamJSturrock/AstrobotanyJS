@@ -137,7 +137,7 @@ export const BODIES = {
   drill(s) {
     const { m, r, pal } = s, turns = r.range(2.6, 4.2), starts = r.pick([1, 2, 2, 3]), long = r.range(1.5, 2.5), wide = r.range(0.55, 0.85), coil = r.range(2.2, 4), tall = r.range(1.5, 2.2), sg = r.sign()
     s.hull(); shell(s, { shape: v => [wide * Math.sin(Math.min(1, v * 1.12) * Math.PI / 2) ** 0.8 * Math.sqrt(Math.max(0, 1 - smooth(0.86, 1.0, v) ** 2)) + 0.002, (v - 1) * long], nu: 90, nv: 150, veins: 0.9, finish: FINISH.metal,
-      relief: (a, v) => { const x = (a * sg * starts / TAU + v * turns * starts), f = x - Math.floor(x), k = smooth(0, 0.08, v) * smooth(1, 0.88, v), w = f < 0.2 ? 1 - f / 0.2 : (f - 0.2) / 0.8; return [k * (0.32 * w ** 1.7 - 0.1), smooth(0.24, 0.04, Math.abs(f - 0.2)) * k, w * 1.3 - 0.6] }, tint: shades(s, { dark: 0.2, mid: pal.top, lift: 0.75 }) })
+      relief: (a, v) => { const x = (a * sg * starts / TAU + v * turns * starts), f = x - Math.floor(x), k = smooth(0, 0.08, v) * smooth(1, 0.88, v), w = f < 0.2 ? 1 - f / 0.2 : (f - 0.2) / 0.8; return [k * (0.32 * w ** 1.7 - 0.1), smooth(0.11, 0.02, Math.abs(f - 0.2)) * k, w * 1.3 - 0.6] }, tint: shades(s, { dark: 0.2, mid: pal.top, lift: 0.75 }) })
     s.loose(); collar(s, { o: [0, 0.02, 0], r: 0.36, thick: 0.1, stones: 0.11 })
     if (!s.lite) { m.ink(pal.stem).skin(...FINISH.lacquer).glow(); turned(m, [0, -0.03, 0], [0, 1, 0], 1, [[0.36, 0], [0.33, 0.12], [0.16, 0.22], [0.1, 0.3]], { sides: s.sides(20) }) }
     // The awn: a spring that winds and unwinds with the damp, then a plume to catch the wind.
