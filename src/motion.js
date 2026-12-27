@@ -379,13 +379,13 @@ export function stretch(x) { const u = fract(x); return u < letGo ? (u / letGo) 
 /** How much a plant wobbles, 0..1: jelly most, froth and wax hardly. */
 export const wobbly = g => g ? min(1, max(g.jelly ?? 0, 0.55 * (g.goo ?? 0), 0.5 * (g.mercury ?? 0), 0.35 * (g.slime ?? 0), 0.3 * (g.honey ?? 0), 0.4 * (g.gauze ?? 0), 0.2 * (g.froth ?? 0))) : 0
 /** A knock, tau seconds after it: rings and settles in about three seconds, under one and a half swings a second. */
-export const ringing = tau => tau > 0 ? sin(tau * 8.6) * Math.exp(-tau * 1.25) * min(1, tau * 10) : 0
+export const ringing = tau => tau > 0 ? sin(tau * 8.6) * Math.exp(-tau * 1.05) * min(1, tau * 10) : 0
 /** Where a wobbling body's point p is at time t: it always shivers a little, and a touch rings through it from where it landed, and
  *  again when the hand lets go. A smooth function of the place, still at the ground, so nothing comes apart. */
 export function wobble(p, J, H, t, touch = null, reach = H * 0.3) {
   const y = max(0, p[1]) / H, up = y * (2 - min(1, y)) * J * H; let a = 0, x = 0, z = 0
   if (touch?.at) { const [tx, ty, tz] = touch.at, dx = p[0] - tx, dy = p[1] - ty, dz = p[2] - tz, l = Math.hypot(dx, dy, dz), late = l / H * 0.35, w = (touch.w ?? 1) * ss(reach * 4, reach * 0.4, l), h = Math.hypot(tx, tz) + 1e-6; a = w * (ringing(t - (touch.began ?? -1e4) - late) + 0.7 * ringing(t - (touch.ended ?? 1e9) - late)); x = -tx / h * a; z = -tz / h * a }
-  return [p[0] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (x * 0.05 + 0.006 * sin(t * 2.3 + y * 7)), p[1] * (1 + a * J * 0.11) + up * 0.004 * sin(t * 3.1 + p[0] / H * 9), p[2] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (z * 0.05 + 0.006 * sin(t * 1.9 + y * 6 + 1.7))]
+  return [p[0] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (x * 0.085 + 0.006 * sin(t * 2.3 + y * 7)), p[1] * (1 + a * J * 0.11) + up * 0.004 * sin(t * 3.1 + p[0] / H * 9), p[2] * (1 - a * J * 0.09 * min(1, y * 4)) + up * (z * 0.085 + 0.006 * sin(t * 1.9 + y * 6 + 1.7))]
 }
 
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering

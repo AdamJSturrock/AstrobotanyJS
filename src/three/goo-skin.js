@@ -14,7 +14,7 @@ export const worn = () => ({
 })
 const ss = (a, b, x) => { const t = x.sub(a).div(float(b).sub(a)).saturate(); return t.mul(t).mul(float(3).sub(t.mul(2))) }
 const stretchNode = x => { const u = x.fract(); return u.lessThan(letGo).select(pow(u.div(letGo).max(1e-5), 1.7), float(1).sub(ss(letGo, 0.93, u)).sub(sin(ss(letGo + 0.03, 1, u).mul(Math.PI)).mul(0.16))) }
-const ringNode = tau => tau.greaterThan(0).select(sin(tau.mul(8.6)).mul(tau.max(0).mul(-1.25).exp()).mul(tau.mul(10).saturate()), float(0))
+const ringNode = tau => tau.greaterThan(0).select(sin(tau.mul(8.6)).mul(tau.max(0).mul(-1.05).exp()).mul(tau.mul(10).saturate()), float(0))
 
 /** A hanging drip stretches about its root before anything else moves it. at: position (a var), axis, pivot, part, along, own: the drip's rhythm. */
 export function dripNode(w, { at, axis, pivot, part, along, own, now }) {
@@ -28,7 +28,7 @@ export function wobbleNode(w, { at, height, alive, now, T, strength, times, cloc
   If(w.d.x.greaterThan(0), () => {
     const J = w.d.x.mul(alive), y = at.y.max(0).div(height), up = y.mul(float(2).sub(y.min(1))).mul(J).mul(height), p = at.toVar(), l = p.sub(T).length(), late = l.div(height).mul(0.35)
     const a = strength.mul(ss(reach.mul(4), reach.mul(0.4), l)).mul(ringNode(clock.sub(times.x).sub(late)).add(ringNode(clock.sub(times.y).sub(late)).mul(0.7))).toVar(), h = T.xz.length().add(1e-6), near = y.mul(4).min(1), side = a.mul(J).mul(0.09).mul(near).oneMinus()
-    at.assign(vec3(p.x.mul(side).add(up.mul(T.x.negate().div(h).mul(a).mul(0.05).add(sin(now.mul(2.3).add(y.mul(7))).mul(0.006)))), p.y.mul(a.mul(J).mul(0.11).add(1)).add(up.mul(0.004).mul(sin(now.mul(3.1).add(p.x.div(height).mul(9))))), p.z.mul(side).add(up.mul(T.z.negate().div(h).mul(a).mul(0.05).add(sin(now.mul(1.9).add(y.mul(6)).add(1.7)).mul(0.006))))))
+    at.assign(vec3(p.x.mul(side).add(up.mul(T.x.negate().div(h).mul(a).mul(0.085).add(sin(now.mul(2.3).add(y.mul(7))).mul(0.006)))), p.y.mul(a.mul(J).mul(0.11).add(1)).add(up.mul(0.004).mul(sin(now.mul(3.1).add(p.x.div(height).mul(9))))), p.z.mul(side).add(up.mul(T.z.negate().div(h).mul(a).mul(0.085).add(sin(now.mul(1.9).add(y.mul(6)).add(1.7)).mul(0.006))))))
   })
 }
 
