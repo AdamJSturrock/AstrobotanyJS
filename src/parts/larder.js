@@ -54,6 +54,8 @@ function fruitOf(ctx, kind, faces) {
   shape.relief = rind.vessels ? (u, t) => { const p = shape.at(u, t, 1, 0); return rel.relief(u, t) + rind.vessels * F.U * vessels(F, ...p) } : rel.relief
   const inside = INSIDES[name](F); { const skin = skinOf(F, kind.skin ?? {}), wear = wearOf(F); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)); wear?.(q, o) } }
   stuff(F, inside, pulp, ctx); inside.lipInk = (q, o) => o.set(T.blend(T.under, T.pith, 0.25), 0.5, 0.8).glow(T.glow, 0.1)
+  // A flat face that shines all at once is a white face: keep its gloss down and its surface a little uneven.
+  { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); o.gloss = min(o.gloss, 0.55); o.h += 0.004 * F.U * noise(q.x * 24 / F.U, q.y * 24 / F.U, q.z * 24 / F.U) } }
   // Overripe flesh browns and shines from the core; the dirt never gets inside.
   if (rot) { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); const n = noise(q.x * 5 / F.U + 3, q.y * 5 / F.U, q.z * 5 / F.U); o.to(T.night, rot * 0.55 * smooth(-0.1, 0.5, n)).glow(T.mould, rot * 0.7 * smooth(0.28, 0.02, abs(n))) } }
   // Chambers darken with depth, and whatever burns in them lights their walls in its own colour.
@@ -118,7 +120,7 @@ function serve(F, style, g) {
     if (style === 'slices') return Array.from({ length: n }, (_, i) => { const e = i / (n - 1) * 2 - 1, a = tip(i ? 0.42 : 0.5), up = i === n - 1 ? norm(add(tip(0.3), right.map(v => v * 0.9))) : a, room = (long ? 0.85 : 0.5) * w + gap * 0.5; return { pieces: [slab(n - 1 - i)], axes: stand(up.map(v => v), right), x: e * (n - 1) / 2 * room, z: e * 0.95 * w } }).map((b, i) => ({ ...b, axes: i === 0 ? stand(tip(0.42).map(v => -v), right) : b.axes }))
     // Hung one over the other, each leaning to show its face, the lower ones nearer.
     const a = norm([eye[0], 0.62, eye[2]]), dir = norm([-eye[0] * 0.3, 1, -eye[2] * 0.3]), step = (long ? 0.95 : 0.66) * w + gap * 0.9
-    return Array.from({ length: n }, (_, i) => ({ pieces: [slab(i)], axes: stand(add(a, right.map(v => v * 0.12 * (i % 2 ? 1 : -1))), right), float: (i - (n - 1) / 2) * step, a: dir, side: right.map(v => v * w * 0.12 * (i % 2 ? 1 : -1)), i, n, w }))
+    return Array.from({ length: n }, (_, i) => ({ pieces: [slab(i)], axes: stand(add(a, right.map(v => v * 0.05 * (i % 2 ? 1 : -1))), right), float: (i - (n - 1) / 2) * step, a: dir, side: right.map(v => v * w * 0.12 * (i % 2 ? 1 : -1)), i, n, w }))
   }
   const up = kind.lie ? norm(add(right, [0, 0.12, 0])) : norm([0.05, 1, 0.08]); return [{ pieces: [[]], axes: stand(up, kind.lie ? add(eye, [0, 0.5, 0]) : eye), x: 0, z: 0 }]
 }
@@ -141,7 +143,8 @@ function lay(ctx, m, F, body, S, home = null) {
   for (const o of outs) { if (!rind.clear) pour(o.skin, m.solid); for (const f of o.faces) pour(f, m.solid); if (!(uncut && rind.clear)) pour(o.walls, m.solid); pour(o.lips, m.solid) }
   D.m = m
   const put = (p, n, scale, draw) => set(shape.bow(p), shape.turn(p, n), scale, draw, p), set = (w, n, scale, draw, p = [0, 0, 0]) => {
-    const at = toFrame(fr, w, S), dir = norm(way(n)), fx = norm(abs(dir[1]) < 0.95 ? cross([0, 1, 0], dir) : cross([0, 0, 1], dir)), f = { o: at, x: fx, y: dir, z: cross(fx, dir) }; m.at(f, S * scale); hold(); m.flex(0, 0.4, 0.3).glow().skin(0.4, 0.5)
+    const at = toFrame(fr, w, S), dir = norm(way(n)), fx = norm(way(abs(n[1]) < 0.95 ? cross([0, 1, 0], n) : cross([0, 0, 1], n))), // turned with the fruit, so a thing lies in it the same way in any piece
+      f = { o: at, x: fx, y: dir, z: cross(fx, dir) }; m.at(f, S * scale); hold(); m.flex(0, 0.4, 0.3).glow().skin(0.4, 0.5)
     const into = v => { const d = [0, 1, 2].map(c => v[c]); return [dot(m.f.x, d), dot(m.f.y, d), dot(m.f.z, d)] }
     D.local = q => into(sub(toFrame(fr, shape.bow(q), S), at)).map(v => v / S / scale); D.dir = v => into(way(shape.turn(p, v)))
     D.turn = (v, fn) => { const keep = m.f, d = way(shape.turn(p, v)); let X = sub(d, dir.map(c => c * dot(d, dir))); if (hypot(...X) > 1e-3) { X = norm(X); m.f = { o: at, x: X, y: dir, z: cross(X, dir) } } fn(); m.f = keep }
@@ -154,7 +157,7 @@ function lay(ctx, m, F, body, S, home = null) {
     const list = F.carve.seeds.filter(s => { const w = shape.bow(s.p); return own(w) && (near(w, s.r * 1.02) || open(w)) }), thin = ctx.detail < 0.35 && list.length > 160; F.busy = clamp(sqrt(260 / max(1, list.length)), 0.55, 1)
     for (const [i, s] of list.entries()) if (!thin || i % 2 === 0 || !s.free) put(s.p, s.axis ?? [0, 1, 0], s.r, D => DWELLERS[s.kind](D, s))
     F.busy = 1; const grown = (inside.grown ?? []).filter(s => { const w = shape.bow(s.hold ?? s.p); if (!own(w)) return false; if (s.close) return near(w, s.close); const e = shape.bow(add(s.p, s.n.map(v => v * 0.055 * F.U))); return s.hold ? open(w) : open(e) || open(w) }); F.busy = clamp(sqrt(240 / max(1, grown.length)), 0.6, 1)
-    for (const s of grown) put(s.p, s.n, 1, D => s.draw(D, s.hold || many ? 9 : room(shape.bow(s.p), shape.turn(s.p, s.n)))); F.busy = 1
+    const some = ctx.detail < 0.35 && grown.length > 60; for (const [i, s] of grown.entries()) if (!some || s.hold || i % 2 === 0) put(s.p, s.n, 1, D => s.draw(D, s.hold || many ? 9 : room(shape.bow(s.p), shape.turn(s.p, s.n)))); F.busy = 1
   }
   if (pulp?.tufts && !uncut) tufts(ctx, F, outs, pulp.tufts, set)
   let nth = 0; for (const s of F.out) { if (s.skin && ctx.detail < 0.3 && nth++ % 2) continue; const w = shape.bow(s.p), o = outs.find(o => o.held(w, 0)); if (!o || (s.skin && (o.near(w) < min(0.03 * F.U + 0.2 * s.small, 0.12 * F.U)))) continue; const at = toFrame(fr, w, S); if (s.skin && !home && at[1] < s.small * S * 1.1 && way(shape.turn(s.p, s.n))[1] < -0.1) continue; put(s.p, s.n, 1, s.draw) }
