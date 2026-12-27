@@ -25,7 +25,7 @@ export function noiseMaps() {
   return made = { soft: tex(soft, 'world noise'), relief: tex(relief, 'world relief') }
 }
 
-const V = () => new THREE.Vector3(), C = h => new THREE.Color(h)
+const V = () => new THREE.Vector3(), C = h => new THREE.Color(h), ink = h => { const c = C(h); return vec3(c.r, c.g, c.b) }, axis = v => vec3(v.x, v.y, v.z)
 /** What every part of a drawn world reads about its light, set once a frame by setDay(). */
 export function createAir(climate) {
   const k = climate.sky, u = {
@@ -81,24 +81,24 @@ export function createSky(air) {
     const p = d.mul(74).toVar(), cell = p.floor().toVar(), a = rnd(cell), b = rnd(cell.add(17.3)), c = rnd(cell.add(41.9)), at = vec3(a, b, c).mul(0.7).add(0.15), near = p.sub(cell).sub(at).length()
     const band = texture(soft, vec2(d.x.mul(0.5).add(d.z.mul(0.3)), d.y.mul(0.6).sub(d.z.mul(0.4)))).x, bright = a.mul(b).mul(1.35).pow(5).mul(3).add(0.05), dot = smoothstep(0.12, 0.02, near).mul(c.greaterThan(0.45).select(1, 0)).mul(bright)
     const haze = band.sub(0.45).max(0).pow(1.5).mul(0.5); sky.addAssign(mix(vec3(0.75, 0.85, 1), vec3(1, 0.82, 0.62), b).mul(dot.mul(2.2)).add(vec3(0.35, 0.3, 0.55).mul(haze)).mul(dark).mul(above).mul(k.stars))
-    if (climate.rings) { const q = d.dot(vec3(ringPole)).toVar(), s = texture(soft, vec2(q.mul(2.6), 0.31)).y.mul(0.7).add(texture(soft, vec2(q.mul(11), 0.77)).x.mul(0.5)), on = smoothstep(0.02, 0.05, q).mul(smoothstep(0.3, 0.24, q)).mul(smoothstep(0.3, 0.62, s)).mul(above); sky.assign(mix(sky, vec3(C(climate.rings.color)).mul(u.day.mul(0.75).add(0.3)), on.mul(0.62))) }
+    if (climate.rings) { const q = d.dot(axis(ringPole)).toVar(), s = texture(soft, vec2(q.mul(2.6), 0.31)).y.mul(0.7).add(texture(soft, vec2(q.mul(11), 0.77)).x.mul(0.5)), on = smoothstep(0.02, 0.05, q).mul(smoothstep(0.3, 0.24, q)).mul(smoothstep(0.3, 0.62, s)).mul(above); sky.assign(mix(sky, ink(climate.rings.color).mul(u.day.mul(0.75).add(0.3)), on.mul(0.62))) }
     // The star, and its companion if it has one.
     const sun = (dir, color, size, power) => { const s = d.dot(dir).toVar(), r = float(Math.cos(0.024 * size)); return color.mul(smoothstep(r.sub(0.00012 * size), r.add(0.00006), s).mul(5).add(s.max(0).pow(420 / size).mul(0.6)).mul(power)) }
     sky.addAssign(sun(u.sun, u.sunColor, climate.star.size, smoothstep(-0.05, 0.02, u.sun.y).mul(u.storm.oneMinus())))
-    const two = climate.star.second; if (two) { const o = u.sun.add(vec3(two.apart, two.apart * 0.35, -two.apart * 0.5)).normalize(); sky.addAssign(sun(o, vec3(C(two.color)), two.size * climate.star.size, smoothstep(-0.05, 0.02, o.y).mul(u.storm.oneMinus()).mul(0.8))) }
+    const two = climate.star.second; if (two) { const o = u.sun.add(vec3(two.apart, two.apart * 0.35, -two.apart * 0.5)).normalize(); sky.addAssign(sun(o, ink(two.color), two.size * climate.star.size, smoothstep(-0.05, 0.02, o.y).mul(u.storm.oneMinus()).mul(0.8))) }
     for (const q of moons) {
-      const x = d.dot(vec3(q.x)).div(q.size).toVar(), y = d.dot(vec3(q.y)).div(q.size).toVar(), front = d.dot(vec3(q.d)).greaterThan(0), r2 = x.mul(x).add(y.mul(y)).toVar(), z = float(1).sub(r2).max(0).sqrt(), n = vec3(q.x).mul(x).add(vec3(q.y).mul(y)).sub(vec3(q.d).mul(z))
+      const x = d.dot(axis(q.x)).div(q.size).toVar(), y = d.dot(axis(q.y)).div(q.size).toVar(), front = d.dot(axis(q.d)).greaterThan(0), r2 = x.mul(x).add(y.mul(y)).toVar(), z = float(1).sub(r2).max(0).sqrt(), n = axis(q.x).mul(x).add(axis(q.y).mul(y)).sub(axis(q.d).mul(z))
       const lit = n.dot(u.sun).mul(1.2).add(0.12).clamp(0.03, 1), bands = q.bands > 0.5 ? texture(soft, vec2(x.mul(0.05).add(q.seed), y.mul(0.42).add(texture(soft, vec2(x, y).mul(0.2)).x.mul(0.06)))).x : texture(soft, vec2(x, y).mul(0.24).add(q.seed)).z.mul(0.55).add(texture(soft, vec2(x, y).mul(0.55).add(q.seed)).x.mul(0.5))
-      const disc = smoothstep(1, 0.97, r2).mul(front.select(1, 0)).mul(smoothstep(-0.01, 0.06, up)), face = vec3(C(q.color)).mul(bands.mul(1.1).add(0.35)).mul(lit).toVar(), veil = mix(0.42, 1, dark)
+      const disc = smoothstep(1, 0.97, r2).mul(front.select(1, 0)).mul(smoothstep(-0.01, 0.06, up)), face = ink(q.color).mul(bands.mul(1.1).add(0.35)).mul(lit).toVar(), veil = mix(0.42, 1, dark)
       sky.assign(mix(sky, q.hole ? vec3(0.002) : face.mul(mix(0.75, 1.1, dark)).add(sky.mul(veil.oneMinus().mul(0.9))), disc))
-      if (q.ringed) { const e = vec2(x, y.mul(3.4)).length(), ring = smoothstep(1.32, 1.4, e).mul(smoothstep(2.25, 2.1, e)).mul(texture(soft, vec2(e.mul(0.9), 0.5)).y.mul(1.3).add(0.05).min(1)).mul(front.select(1, 0)).mul(y.lessThan(0).or(r2.greaterThan(1)).select(1, 0)).mul(smoothstep(-0.01, 0.06, up)); sky.assign(mix(sky, (q.hole ? vec3(3, 1.5, 0.6) : vec3(C(q.color)).mul(0.9).add(0.12)).mul(mix(0.8, 1, dark)), ring.mul(0.75))) }
+      if (q.ringed) { const e = vec2(x, y.mul(3.4)).length(), ring = smoothstep(1.32, 1.4, e).mul(smoothstep(2.25, 2.1, e)).mul(texture(soft, vec2(e.mul(0.9), 0.5)).y.mul(1.3).add(0.05).min(1)).mul(front.select(1, 0)).mul(y.lessThan(0).or(r2.greaterThan(1)).select(1, 0)).mul(smoothstep(-0.01, 0.06, up)); sky.assign(mix(sky, (q.hole ? vec3(3, 1.5, 0.6) : ink(q.color).mul(0.9).add(0.12)).mul(mix(0.8, 1, dark)), ring.mul(0.75))) }
     }
-    if (climate.aurora) { const q = d.xz.div(up.max(0.02).add(0.22)).toVar(), t = u.time.mul(0.006), w = texture(soft, q.mul(0.07).add(vec2(t, 0))).x, e = texture(soft, vec2(q.x.mul(0.05).add(w.mul(0.22)), q.y.mul(0.13).sub(t))).z, rays = texture(soft, vec2(q.x.mul(0.9).add(w), 0.2).add(vec2(t.mul(2), 0))).y, on = e.sub(0.72).max(0).mul(3.4).mul(rays.mul(0.8).add(0.35)).mul(smoothstep(0.06, 0.3, up)).mul(smoothstep(1, 0.45, up)).mul(night); sky.addAssign(mix(vec3(C(climate.aurora.color)), vec3(C(climate.aurora.color2)), smoothstep(0.2, 0.7, up)).mul(on).mul(climate.aurora.power * 1.5)) }
+    if (climate.aurora) { const q = d.xz.div(up.max(0.02).add(0.22)).toVar(), t = u.time.mul(0.006), w = texture(soft, q.mul(0.07).add(vec2(t, 0))).x, e = texture(soft, vec2(q.x.mul(0.05).add(w.mul(0.22)), q.y.mul(0.13).sub(t))).z, rays = texture(soft, vec2(q.x.mul(0.9).add(w), 0.2).add(vec2(t.mul(2), 0))).y, on = e.sub(0.72).max(0).mul(3.4).mul(rays.mul(0.8).add(0.35)).mul(smoothstep(0.06, 0.3, up)).mul(smoothstep(1, 0.45, up)).mul(night); sky.addAssign(mix(ink(climate.aurora.color), ink(climate.aurora.color2), smoothstep(0.2, 0.7, up)).mul(on).mul(climate.aurora.power * 1.5)) }
     // Clouds on a flat ceiling, thicker towards the horizon. Lit from the star's side.
     if (k.clouds > 0.02 || k.airless < 0.4) {
       const q = d.xz.div(up.max(0).add(0.09)).mul(k.high ? 0.052 : 0.085).add(u.wind.mul(u.time.mul(0.0016))).toVar(), warp = texture(soft, q.mul(0.6)).xy.sub(0.5).mul(0.16)
       const thick = o => texture(soft, q.add(warp).add(o).mul(k.high ? vec2(1, 2.2) : vec2(1))).x.mul(0.62).add(texture(soft, q.add(o).mul(3.1).add(warp)).y.mul(0.38)), n = thick(vec2(0)).toVar(), s = thick(u.sun.xz.mul(0.035)), edge = u.clouds.mul(0.42).oneMinus().mul(0.72).toVar()
-      const cover = smoothstep(edge, edge.add(0.2), n).mul(smoothstep(0.01, 0.16, up)).toVar(), lit = n.sub(s).mul(3.4).add(0.62).clamp(0.12, 1.25), base = mix(u.horizon.mul(0.62), vec3(C(k.cloudColor)).mul(u.sunColor.mul(0.35).add(0.65)), u.day.mul(u.storm.mul(0.75).oneMinus())).toVar()
+      const cover = smoothstep(edge, edge.add(0.2), n).mul(smoothstep(0.01, 0.16, up)).toVar(), lit = n.sub(s).mul(3.4).add(0.62).clamp(0.12, 1.25), base = mix(u.horizon.mul(0.62), ink(k.cloudColor).mul(u.sunColor.mul(0.35).add(0.65)), u.day.mul(u.storm.mul(0.75).oneMinus())).toVar()
       base.assign(mix(base.mul(0.5), base.mul(1.12), lit)); base.addAssign(u.glow.mul(u.dusk).mul(lit).mul(0.7)); base.addAssign(u.sunColor.mul(d.dot(u.sun).max(0).pow(16)).mul(cover.oneMinus()).mul(u.light).mul(0.5)); sky.assign(mix(sky, base, cover.mul(0.9)))
     }
     return vec4(sky, 1)

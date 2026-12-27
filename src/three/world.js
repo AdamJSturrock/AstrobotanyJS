@@ -61,13 +61,13 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
       const t = performance.now(), c = camera ?? { position: new THREE.Vector3(P.spawn.x, P.spawn.y + 1.7, P.spawn.z) }; if (land) for (let most = 0, left; (left = land.update(c, 14)) > 0;) { most = Math.max(most, left); step?.(1 - left / most); await new Promise(r => setTimeout(r)) } firstMs = performance.now() - t; return world
     },
     /** Grows the next species. Returns how many are still to come. update() does it for you, one at a time, unless told `grow: false`. */
-    growNext() { const s = queue.shift(); if (s) { life.add(s); heard.grown.forEach(f => f(s, queue.length)) } return queue.length },
+    growNext(live = false) { const s = queue.shift(); if (s) { life.add(s, live); heard.grown.forEach(f => f(s, queue.length)) } return queue.length },
     /** Finishes everything at once for this camera: for a picture or a test, not for a game. */
     async settle(camera) { await world.ready(camera); while (queue.length) { world.growNext(); await new Promise(r => setTimeout(r)) } for (let i = 0; i < 3; i++) { world.update(camera, 9, { grow: false }); life?.update(camera, 9, 1e9); turf?.bake(1e9) } return world },
     /** Once a frame, before rendering. */
     update(camera, dt = 1 / 60, { grow = true } = {}) {
       const ease = 1 - Math.exp(-dt * 0.9); sky = { storm: sky.storm + (goal.storm - sky.storm) * ease, wind: sky.wind + (goal.wind - sky.wind) * ease }; air.setDay(now, sky.storm); flora.strength.value = climate.wind.speed * sky.wind; flora.direction.value = climate.wind.angle
-      if (land) { land.update(camera, 5); } if (grow && queue.length && ++wait > 3) { world.growNext(); wait = 0 } life?.update(camera, dt); if (turf) { turf.bake(queue.length ? 2 : 5); turf.update(camera) }
+      if (land) { land.update(camera, 5); } if (grow && queue.length && ++wait > 3) { world.growNext(true); wait = 0 } life?.update(camera, dt); if (turf) { turf.bake(queue.length ? 2 : 5); turf.update(camera) }
       if (out.sky) { out.sky.position.copy(camera.position); out.sky.scale.setScalar(camera.far * 0.94) }
       // Shadows follow you in whole steps of their own pixels, so their edges do not crawl.
       const s = sunLight.shadow.camera.right * 2 / (q.map || 1) * 8, p = camera.position, x = Math.round(p.x / s) * s, y = Math.round(p.y / s) * s, z = Math.round(p.z / s) * s; sunLight.target.position.set(x, y, z); sunLight.position.normalize().multiplyScalar(200).add(sunLight.target.position); sunLight.target.updateMatrixWorld()

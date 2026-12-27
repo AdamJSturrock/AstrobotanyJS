@@ -67,7 +67,7 @@ addEventListener('resize', fit)
 
 async function open(n, { keep = false } = {}) {
   if (busy) return; busy = true; seed = n; veil.classList.remove('off'); veil.style.setProperty('--done', 0.05); $('name').querySelector('b').textContent = ''; await new Promise(r => setTimeout(r, 60))
-  world?.dispose(); pipeline = null; renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; fit()
+  world?.dispose(); pipeline = null; renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFShadowMap; fit()
   const weather = keep ? world.weather : ask.get('weather') ?? 'clear', plan = keep ? world.plan : null; world = createWorld({ seed, plan, renderer, scene, quality, time: hour, weather, parts: Object.fromEntries([...off].map(k => [k, false])) }); window.world = world
   const p = world.plan, s = p.spawn; if (!keep) { Object.assign(eye, { x: s.x, z: s.z, yaw: s.yaw, tilt: 0.04, y: s.y, high: 0 }); if (ask.has('turn')) eye.yaw += +ask.get('turn'); if (ask.has('up')) eye.high = +ask.get('up'); if (ask.has('ahead')) { eye.x += Math.cos(s.yaw) * +ask.get('ahead'); eye.z += Math.sin(s.yaw) * +ask.get('ahead') } if (ask.has('tilt')) eye.tilt = +ask.get('tilt') } stand(0)
   await world.ready(camera, d => veil.style.setProperty('--done', 0.1 + d * 0.9))

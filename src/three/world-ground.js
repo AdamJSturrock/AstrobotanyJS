@@ -2,16 +2,16 @@
 // to its coarser neighbour (src/world/plan.js). What the ground is made of comes with each point; the exact line between two
 // kinds is drawn per pixel by the height of the stones in them, so moss fills the cracks first and snow lies on the ledges.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, mix, normalWorld, positionWorld, property, reflect, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, mix, normalWorldGeometry, positionWorld, property, reflect, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl'
 import { chunkMesh, CHUNK, QUADS, stitch, waterMesh } from '../world/plan.js'
 import { noiseMaps } from './world-air.js'
 
-const col = h => vec3(new THREE.Color(h))
+const col = h => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b) }
 /** The land's material, for chunks, arches and islands alike. maps: team ground's baked sets { flat, slope, low, patch }, each { size, colour, normal, ... }. */
 export function landMaterial(air, { maps = null } = {}) {
   const { uniforms: u, climate } = air, { soft, relief } = noiseMaps(), c = climate.colours, m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 })
   const plug = maps && Object.fromEntries(['flat', 'slope', 'low'].filter(k => maps[k]).map(k => [k, pictures(maps[k])]))
-  const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = normalWorld
+  const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = normalWorldGeometry
   // Two scales a turn apart, so the picture never lines up with itself; the far one also carries the colour of whole hillsides.
   const rough = property('float', 'landRough'), light = property('float', 'landLight'), facing = property('vec3', 'landFacing')
   const xz = P.xz, seen = Fn(() => {
@@ -61,7 +61,7 @@ export function liquidMaterial(air) {
       return vec4(mix(col('#170a08').mul(b.y.add(0.4)), col(L.color).mul(heat.mul(2.2).add(0.35)), heat.max(shore.mul(0.55))).add(col('#ffd890').mul(heat.pow(5)).mul(1.4)), 1)
     }
     // Ripples: two pictures of broken ground sliding over each other, along the current where there is one.
-    const go = run.mul(1.3).add(wind.mul(0.35)).toVar(), w1 = texture(relief, xz.sub(go.mul(t)).div(9.1)).xy.mul(2).sub(1), w2 = texture(relief, vec2(xz.y.negate(), xz.x).sub(vec2(go.y.negate(), go.x).mul(t.mul(0.72))).div(4.3)).xy.mul(2).sub(1), calm = float(L.waves * 0.16).mul(running.mul(0.8).add(0.75)).mul(smoothstep(260, 10, far).mul(0.85).add(0.15))
+    const go = run.mul(1.3).add(wind.mul(0.35)).toVar(), w1 = texture(relief, xz.sub(go.mul(t)).div(9.1)).xy.mul(2).sub(1), w2 = texture(relief, vec2(xz.y.negate(), xz.x).sub(vec2(go.y.negate(), go.x).mul(t.mul(0.72))).div(4.3)).xy.mul(2).sub(1), calm = float(L.waves * 0.1).mul(running.mul(0.9).add(0.7)).mul(smoothstep(150, 6, far).mul(0.88).add(0.12))
     const nrm = vec3(w1.x.add(w2.y).mul(calm), 1, w1.y.sub(w2.x).mul(calm)).normalize().toVar(), face = v.dot(nrm).max(0.02).toVar(), fres = float(1).sub(face).pow(5).mul(L.mirror ? 0.4 : 0.94).add(L.mirror ? 0.58 : 0.05).toVar()
     const r = reflect(v.negate(), nrm).toVar(), mirror = skyAt(vec3(r.x, r.y.abs(), r.z)).toVar(), glint = r.dot(u.sun).max(0).pow(L.frozen ? 90 : 260).mul(u.light).mul(L.frozen ? 0.8 : 3)
     // What you see down through it: the way the light goes is longer when you look along the water.
