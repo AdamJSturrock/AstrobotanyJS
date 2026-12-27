@@ -11,6 +11,7 @@
   "files": [
     "src",
     "docs/API.md",
+    "!docs/README.md",
     "AGENTS.md",
     "CHANGELOG.md",
     "README.md",

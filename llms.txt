@@ -1,6 +1,6 @@
 # AstrobotanyJS
 
-> Alien plants for three.js, grown from a seed: 881 families of trees, corals, flowers, grasses, mushrooms and stranger things that breathe, sway and glow by themselves. Plain JavaScript modules, MIT licence, no models or textures to download.
+> Alien plants for three.js, grown from a seed: more than 900 families of trees, corals, flowers, grasses, mushrooms, rocks and stranger things that breathe, sway and glow by themselves. Plain JavaScript modules, MIT licence, no models or textures to download.
 
 Made for games, films, toys and web pages set on other worlds. A genome (a small JSON object such as `{ "family": "netwood", "seed": 25 }`) becomes a mesh; the same genome always grows the same plant. Draws with three.js 0.187's `WebGPURenderer`, on WebGPU or WebGL 2. The core has no dependencies and also runs in node and in workers.
 
@@ -16,14 +16,21 @@ If you write code with it, read the guide for agents first: it has a whole worki
 
 - [Guide for AI agents](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/AGENTS.md): short, every snippet tested
 - [API](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/API.md): every function and option
-- [README](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/README.md): what it grows and how it works
-- [How plants are built](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/CONTRACTS.md): for writing a new family
+- [README](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/README.md): the overview, with every feature in one table
+- [Getting started](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/GETTING-STARTED.md): install, first plants, detail, seasons
+- [Feature tour](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/FEATURES.md): each feature in a few sentences
+- [Plants in games](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/GAMES.md): many plants, light plants, plants that react
+- [Export](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/EXPORT.md): GLB, FBX, OBJ, USDZ and engine kits
+- [How it works](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/HOW-IT-WORKS.md): from seed to moving plant
+- [Add a family](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/ADD-A-FAMILY.md) and [how plants are built](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/CONTRACTS.md): for writing a new one
+- [Families](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/FAMILIES.md): the kinds of plant and rock
 - [Earth's plants, answered](https://raw.githubusercontent.com/AdamJSturrock/AstrobotanyJS/main/docs/EARTH.md): which family answers to which Earth plant
 
 ## Try it
 
 - [The Studio](https://adamjsturrock.github.io/AstrobotanyJS/): grow, change, compare and download plants in the browser. A plant's link holds its whole genome after `#g=`
-- [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/): a picture of every family and part
+- [Gallery](https://adamjsturrock.github.io/AstrobotanyJS/gallery/): families and parts in pictures
+- Small pages, each showing one feature: [alien twins of Earth plants](https://adamjsturrock.github.io/AstrobotanyJS/twins/), [plants that play](https://adamjsturrock.github.io/AstrobotanyJS/play/), [seeds](https://adamjsturrock.github.io/AstrobotanyJS/seeds/), [breeding and voices](https://adamjsturrock.github.io/AstrobotanyJS/breed/), [effects](https://adamjsturrock.github.io/AstrobotanyJS/fx/), [vines](https://adamjsturrock.github.io/AstrobotanyJS/climb/), [card plants](https://adamjsturrock.github.io/AstrobotanyJS/cards/), [impostors](https://adamjsturrock.github.io/AstrobotanyJS/impostors/), [groves](https://adamjsturrock.github.io/AstrobotanyJS/grove/)
 
 ## Optional
 
