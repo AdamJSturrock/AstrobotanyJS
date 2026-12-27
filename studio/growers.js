@@ -23,6 +23,8 @@ const own = make(), pool = [], most = Math.max(2, Math.min(4, (navigator.hardwar
 export const growNow = (genome, options) => send(own, genome, options)
 /** On the second worker, starting it if need be. */
 export const growAside = (genome, options) => send(side ??= make(), genome, options)
+/** A fruit or seed, whole or in pieces (src/slice-worker.js says what a job is). */
+export const cutSoon = job => growSoon(null, { job })
 /** On whichever of the two is free, the first when neither is. */
 export const growSoon = (genome, options) => own.jobs.size && side && !side.jobs.size ? growAside(genome, options) : growNow(genome, options)
 /** Whether the second worker has started, and whether it has nothing to do. */

@@ -1,6 +1,7 @@
 // Runtime skeletal rigs, wind animation clips, interactive branch push/contact, and viewport overlays for three.js.
 import * as THREE from 'three/webgpu'
 import { grow } from '../index.js'
+import { wire } from '../features.js'
 import { bakeRigAnimation, buildColliders, buildRig } from '../pipeline/index.js'
 
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x
@@ -320,3 +321,6 @@ export function createRigOverlay(d, { maxBones = 64, showBones = true, showColli
   group.dispose = () => { for (const x of disposables) x.dispose?.() }
   return group
 }
+
+// The switch `colliders`: capsules in the plant's own space, in plant.userData.colliders.
+wire('colliders', (plant, _options, d) => { plant.userData.colliders = buildColliders(d) })

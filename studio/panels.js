@@ -17,6 +17,7 @@ addPanel({ id: 'strange', group: 'shape', title: 'Alien', about: 'Square limbs, 
 addPanel({ id: 'life', group: 'shape', title: 'Behaviour', about: 'How it breathes, moves and feels a touch', keywords: 'animate animation move breathing heartbeat shy touch float', genes: ['life', 'touch', 'move'], build: from(shape, 'behaviour') })
 addPanel({ id: 'age', group: 'shape', title: 'Age', about: 'Sprout, grown, dead or fallen', keywords: 'grow sprout old dead relic fallen life stage time lapse', genes: ['stage'], build: from(shape, 'age') })
 addPanel({ id: 'saw', group: 'shape', title: 'Cut', about: 'Saw it through and see the wood', keywords: 'saw chop fell slice trim stump log wood prune leaves', build: from(shape, 'saw') })
+addPanel({ id: 'afflict', group: 'shape', title: 'Afflict', about: 'Burn it, freeze it, let something move in', keywords: 'burn fire ice freeze infect fungus disease void slime cure heal', build: from(() => import('./panels/afflict.js')) })
 addPanel({ id: 'mix', group: 'shape', title: 'Mix two', about: 'Cross two families, or invent one by name', keywords: 'hybrid splice cross breed combine merge chimera frostlamp name surprise grammar', build: from(() => import('./panels/mix.js')) })
 
 addPanel({ id: 'colour', group: 'look', title: 'Colour', about: 'Palettes, hue and markings', keywords: 'color paint palette hue tint red green blue purple pattern stripes spots skin', genes: ['skin', 'colour'], build: from(look, 'colour') })

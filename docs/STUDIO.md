@@ -11,7 +11,7 @@ Everything is in five groups, the same on a phone and on a desktop:
 | Group | Panels |
 | --- | --- |
 | **Find** | Plants (every family, with the search), Describe (your own words), Yours (kept and lately seen), Side by side (dozens to compare) |
-| **Shape** | Body, Heads, Leaves, Fruit, Growths, Alien, Behaviour, Age, Cut, Mix two |
+| **Shape** | Body, Heads, Leaves, Fruit, Growths, Alien, Behaviour, Age, Cut, Afflict (burn, freeze, infect), Mix two |
 | **Look** | Colour, Glow, Matter, Season, Camera, Detail, Effects |
 | **World** | Planet, Sky, Wind, Scale, Forest |
 | **Share** | 3D file, Link, Picture, Inside (bones, colliders, figures) |
@@ -33,7 +33,19 @@ One box, at the top of Find (`/` from anywhere). It finds families by name, by w
 - **Mix two** crosses two families part by part, grafts whole bodies, or invents a species from a name (`Frostlamp`). To choose a parent press its card, then any family.
 - **Cut** saws the plant through. The cut stays on while you look at other plants and goes into pictures and 3D files; links carry the whole plant.
 - **Detail**: Auto, Hero, Game, Field or Far. Auto grows Hero plants on any device that keeps up. One that does not first gives up some sharpness, then shadow size, then grows Game plants (`studio/pace.js` decides from measured frame and growing times, and remembers for two weeks). Saved pictures are always at full sharpness.
-- **Planet**: everything you grow then comes from that world, in its colours and under its sky, and Find shows only the families that live there.
+- **Afflict** burns, freezes or infects the plant, and cures it. Like a cut it goes into 3D files, not into links.
+- **Planet**: 42 named worlds, in groups with a picture of each sky and a search box ("ice", "red", "coral", "storm"), or a random one, with what the world is, why its plants look as they do and the names of its places. Everything you grow then comes from that world, in its colours and under its sky, and Find shows only the families that live there.
+
+## The export panel
+
+**Share, 3D file** saves a GLB at one press. **More formats** (`E`) opens the whole panel:
+
+- **Starting points**: Game ready, Mobile, Film quality and 3D print set the switches, the detail and the format. Change anything after.
+- **Format**: GLB, glTF, FBX, OBJ, USDZ, PLY, STL, a LOD bundle, an engine kit or a sprite sheet.
+- **Include**: a switch for each thing this plant has, from its glow to its voice. A line under a switch says so when the format keeps it in another way (baked in, or as data for your game), and one line at the end names what the format cannot hold.
+- **Size**: detail, the most triangles, and with those switches on, bones and texture size.
+- The bottom bar shows triangles, bones and about how big the file will be, worked out from the plant grown at that detail.
+- What needs more than one file comes as a zip. **Copy link** takes the switches along (`&features=`) once you have changed them.
 
 ## Keyboard
 

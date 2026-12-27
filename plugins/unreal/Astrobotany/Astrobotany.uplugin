@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"FriendlyName": "Astrobotany",
+	"Description": "Imports alien plants grown by AstrobotanyJS: levels of detail, wind, glow, collision and foliage types. Python only, nothing to compile.",
+	"Category": "Importers",
+	"CreatedBy": "AstrobotanyJS",
+	"CreatedByURL": "https://github.com/AdamJSturrock/AstrobotanyJS",
+	"DocsURL": "https://github.com/AdamJSturrock/AstrobotanyJS/blob/main/docs/ENGINES.md",
+	"CanContainContent": true,
+	"IsBetaVersion": true,
+	"Installed": false,
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "Interchange", "Enabled": true }
+	]
+}

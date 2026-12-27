@@ -18,6 +18,7 @@ const ICONS = {
   look: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.5.4-2.6 2-2.6H18a3 3 0 0 0 3-3.2C20.7 7 16.9 3 12 3Z"/><circle cx="8" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>',
   world: '<circle cx="12" cy="12" r="6"/><path d="M6.7 15.2C4 17 2.3 18.6 2.7 19.4c.7 1.3 6.3-.9 11.9-4.8S24 6.5 23.3 5.2c-.4-.8-2.7-.4-5.7.8" transform="translate(-1)"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+  leaf: '<path d="M5 19C4 10 9 4 20 4c0 11-6 16-15 15ZM5 19c3-5 6-8 10-10"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.8" cy="8.8" r="1.4"/><circle cx="15.2" cy="8.8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.8" cy="15.2" r="1.4"/><circle cx="15.2" cy="15.2" r="1.4"/></g>',
   spark: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9ZM19 16v4M17 18h4"/>',
   vary: '<path d="M4 8c3-4 5 4 8 0s5 4 8 0M4 16c3-4 5 4 8 0s5 4 8 0"/>',

@@ -24,7 +24,7 @@ const ASKS = [
   ['a ghostly white orchid', /orchid/, g => g.genes.xray > 0.3 && hue(g.palette.disc)[0] > 0.8],
   ['floating jellyfish balloons', /jelly|siphon/, g => ['adrift', 'sky', 'reef'].includes(FAMILIES.get(g.family).habitat)],
   ['a dead tree', /tree|wood|pine|oak/, g => g.genes.stage > 0.85],
-  ['a crystal rose, purple and silver', /rose/, g => g.genes.crystal > 0.6],
+  ['a crystal rose, purple and silver', /rose/, g => g.genes.crystal > 0.6 || g.family === 'stonerose'],
   ['a fluffy orange thing with eyes', /fur|wool|plume|feather|fleece|hair|velvet/],
   ['striped green and yellow grass, not tall', /grass|reed|sedge/, g => g.skin === 'banded'],
   ['a rainbow coral with tentacles', /coral|anemone|polyp/, g => g.genes.iridescence > 0.6],

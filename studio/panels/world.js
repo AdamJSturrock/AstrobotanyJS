@@ -1,15 +1,14 @@
 // World: the planet a plant comes from, the sky over it, wind and time, a person for scale, and the forest.
-import { PLANETS, worldOf } from '../../src/index.js'
 import { action, chips, choices, heading, note, slider, toggle } from '../controls.js'
+import { worldPicker } from '../world-picker.js'
 import { SCENES } from '../stage.js'
 import { FIELD_VIEWS } from '../field.js'
 
-const seen = new Map(), looks = n => { if (!seen.has(n)) { const w = worldOf(PLANETS[n]); seen.set(n, { sky: w.sky, low: w.low, ground: w.ground, count: w.families.size }) } return seen.get(n) }
 const land = w => `radial-gradient(120% 60% at 50% 118%, ${w.ground} 62%, transparent 64%), linear-gradient(${w.low}, ${w.sky})`
+/** Planets in groups, with what each is and why its plants look as they do (studio/world-picker.js). */
 export function planet(host, api) {
-  const w = api.world(), names = Object.keys(PLANETS), now = !w ? 'any' : PLANETS[w.name] ? w.name : 'random'
-  const about = w ? `${w.title}: ${w.families.size} families live here, in ${w.pigments.slice(0, 2).join(' and ')}.` : 'Every family grows, in any colours.'
-  host.replaceChildren(note(about), choices('Planets', [{ id: 'any', title: 'Any world', about: 'Every family', swatch: 'conic-gradient(from 40deg, #7fe0cf, #c06a5a, #6d7bad, #c9b26b, #7fe0cf)' }, { id: 'random', title: now === 'random' ? w.title : 'A new planet', about: 'One nobody has seen', swatch: now === 'random' ? land(w) : 'radial-gradient(circle at 50% 50%, #f4efe6 0 7%, transparent 8%), radial-gradient(circle at 30% 35%, #7fe0cf55, transparent 60%), #14182a' }, ...names.map(n => { const l = looks(n); return { id: n, title: n, about: `${l.count} families`, swatch: land(l) } })], now, id => api.setWorld(id === 'any' ? null : id === 'random' ? { random: Math.floor(Math.random() * 1e6) } : id), { wide: true }))
+  const p = worldPicker(api); list = p.node.querySelector('details'); host.replaceChildren(p.node); list.open = true
+  list.addEventListener('toggle', () => { list.open = true }); return p.draw // it has the whole panel, so it never folds
 }
 const SKY = { Studio: 'Soft daylight', Night: 'Dark, so it glows', Reef: 'Under water', Dusk: 'A low red sun', Abyssal: 'Deep sea', Microscope: 'A dish in the dark' }
 export function sky(host, api) {
