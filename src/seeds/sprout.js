@@ -24,7 +24,7 @@ function organs({ S, pal, way, side, roots, rng }) {
     const sway = rng.range(-0.3, 0.3), P = (r, y, s = 0) => add(add(mul(dir, S * r * k), mul(across, S * s)), [0, S * y, 0])
     const path = web ? [P(0, 0.16), P(0.16, 0.12), P(0.36, 0.02, sway * 0.3), P(0.62, 0.012, -sway * 0.4), P(0.9, 0.014, sway * 0.7), P(1.2, 0.004, sway * 0.2), P(1.4, -0.02, -sway * 0.3)]
       : hold ? [P(0, 0.12), P(0.12, 0.13), P(0.24, 0.07), P(0.3, -0.03), P(0.32, -0.12)] : [P(0, 0.2), P(0.13, 0.22), P(0.27, 0.12), P(0.33, -0.06), P(0.3, -0.45, sway * 0.3), P(0.42, -0.95, -sway * 0.4)]
-    out.push({ nu: 8, nv: web ? 22 : 24, loop: true, at: tubeAt((v, g) => { const p = along(path, v * smooth(t0, t0 + go, g)); if (!web && p[1] > 0) p[1] *= 1 - smooth(0.42, 0.85, g) * 1.08; return p }, (v, g) => S * 0.024 * w * smooth(t0, t0 + 0.08, g) * (1 - v) ** 0.5 * (1 + 0.1 * Math.sin(v * 40)) * (0.6 + 0.4 * g) * smooth(1, web ? 0.9 : 0.62, g) + 1e-6, side), paint: (u, v) => [lerp3(lerp3(pal.stem, [0.9, 0.86, 0.78], web ? 0.75 : 0.5), pal.tip, v * 0.6), pal.glow, 0.1 + 0.8 * smooth(0.8, 1, v), 0.75] })
+    out.push({ nu: 8, nv: web ? 22 : 24, loop: true, at: tubeAt((v, g) => { const p = along(path, v * smooth(t0, t0 + go, g)); if (!web && p[1] > 0) p[1] *= 1 - smooth(0.42, 0.85, g) * 1.08; return p }, (v, g) => S * 0.019 * w * smooth(t0, t0 + 0.08, g) * (1 - v) ** 0.5 * (1 + 0.1 * Math.sin(v * 40)) * (0.6 + 0.4 * g) * smooth(1, web ? 0.9 : 0.62, g) + 1e-6, side), paint: (u, v) => [lerp3(lerp3(pal.stem, [0.9, 0.86, 0.78], web ? 0.75 : 0.5), pal.tip, v * 0.6), pal.glow, 0.1 + 0.8 * smooth(0.8, 1, v), 0.75] })
   }
   return out
 }
