@@ -11,24 +11,23 @@ import { recipeOf, tileKey, tileOf } from '../surface/tile.js'
  *  size: pixels a tile (512, or 256 when lite). now: true draws the pictures at once instead of a few milliseconds later. */
 export const FINE = { quality: 'full', size: 0, now: false }
 const PHONE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent ?? ''); if (PHONE) FINE.quality = 'lite'
-const ROWS = 7, LOOKS = 48, table = uniformArray(Array.from({ length: LOOKS * ROWS }, () => new THREE.Vector4()), 'vec4')
-const looks = new Map(), layers = new Map(), waiting = [], slots = []; let shelf = null, room = 0, timer = null, settle = []
-const still = n => { const a = new Uint8Array(n); for (let i = 0; i < n; i += 4) { a[i] = a[i + 1] = 127.5; a[i + 2] = 160 } return a }
+const ROWS = 7, LOOKS = 48, LAYERS = 32, table = uniformArray(Array.from({ length: LOOKS * ROWS }, () => new THREE.Vector4()), 'vec4')
+const looks = new Map(), layers = new Map(), waiting = []; let shelf = null, base = null, live = false, timer = null, settle = []
 
-/** The shared pictures: they start blank (a smooth surface) and fill in. It doubles when it runs out of layers. */
-function makeRoom(want) {
-  if (want <= room) return; const size = FINE.size ||= FINE.quality === 'lite' ? 256 : 512, was = shelf, n = size * size * 4; room = Math.max(want, room ? room * 2 : 6)
-  const data = still(n * room); if (was) data.set(was.image.data); shelf = new THREE.DataArrayTexture(data, size, size, room)
-  Object.assign(shelf, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: FINE.quality === 'lite' ? 2 : 4, needsUpdate: true, name: 'fine surfaces' })
-  for (const s of slots) s.value = shelf; was?.dispose()
+/** The shared pictures: they start blank (a smooth surface) and fill in one by one. Its room is fixed: a texture that grew under finished
+ *  materials would leave some of them reading the old one. */
+function shelfOf() {
+  if (shelf) return shelf; const size = FINE.size ||= FINE.quality === 'lite' ? 256 : 512, data = new Uint8Array(size * size * 4 * LAYERS); for (let i = 0; i < data.length; i += 4) { data[i] = data[i + 1] = 127.5; data[i + 2] = 160 }
+  shelf = new THREE.DataArrayTexture(data, size, size, LAYERS)
+  Object.assign(shelf, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: FINE.quality === 'lite' ? 2 : 4, needsUpdate: true, name: 'fine surfaces' }); base = texture(shelf); shelf.onUpdate = () => { live = true }; return shelf
 }
-function draw() { const [r, at] = waiting.shift(), n = FINE.size; shelf.image.data.set(tileOf(r, n).data, at * n * n * 4); if (room === shelf.image.depth) shelf.addLayerUpdate(at); shelf.needsUpdate = true }
+function draw() { const [r, at] = waiting.shift(), n = FINE.size; shelf.image.data.set(tileOf(r, n).data, at * n * n * 4); if (live) shelf.addLayerUpdate(at); shelf.needsUpdate = true } // once the whole is on the card, only the new layer goes
 function next() { timer = null; if (waiting.length) draw(); if (waiting.length) timer = setTimeout(next, 4); else { const all = settle; settle = []; all.forEach(f => f()) } }
 /** Resolves when every surface asked for so far has its picture. */
 export const surfacesReady = () => waiting.length ? new Promise(f => settle.push(f)) : Promise.resolve()
 function layerOf(r) {
   const key = tileKey(r); let at = layers.get(key); if (at !== undefined) return at
-  at = layers.size; makeRoom(at + 1); layers.set(key, at); waiting.push([r, at]); if (FINE.now) draw(); else timer ??= setTimeout(next, 0); return at
+  at = layers.size; shelfOf(); if (at >= LAYERS) { console.warn(`More than ${LAYERS} different shapes of surface at once: reusing the first`); return 0 } layers.set(key, at); waiting.push([r, at]); if (FINE.now) draw(); else timer ??= setTimeout(next, 0); return at
 }
 /** The row of the table that holds a recipe: made when first asked for, shared by every plant that wears it. */
 export function lookOf(r) {
@@ -50,7 +49,7 @@ const turn = (v, a) => { const k = vec3(0.57735), c = a.cos(), s = a.sin(); retu
 const shiny = c => c.dot(vec3(0.3, 0.55, 0.15))
 /** One picture read from three sides and joined where it stands highest, so two readings lock together instead of ghosting. */
 function threeSides(at, W, layer, flat = false) {
-  makeRoom(1); const read = uv => { const t = texture(shelf, uv).depth(layer); slots.push(t); return t.toVar() }
+  shelfOf(); const read = uv => base.sample(uv).depth(layer).toVar()
   const a = read(at.zy.add(vec2(0.37, 0))), b = read(at.xz.add(vec2(0, 0.61))), c = read(at.xy), raw = vec3(a.z, b.z, c.z).mul(0.5).add(W.mul(2)).sub(W.x.max(W.y).max(W.z).mul(2).sub(0.1)).max(0).mul(W.greaterThan(0.02).select(vec3(1), vec3(0))).add(W.mul(1e-3)), w = raw.div(raw.x.add(raw.y).add(raw.z)).toVar()
   const h = w.dot(vec3(a.z, b.z, c.z)), l = w.dot(vec3(a.w, b.w, c.w)); if (flat) return { h, l }
   const s = t => { const v = t.xy.mul(2).sub(1); return v.mul(v.abs()).mul(2) }, A = s(a).mul(w.x), B = s(b).mul(w.y), C = s(c).mul(w.z)

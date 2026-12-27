@@ -405,7 +405,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   let light = plantVector('vein').mul(trail).mul(1.1).add(hot.mul(glow.w).mul(mix(1, beat, world.pulse)).mul(mix(1, lava, heat)).mul(sporeBoost).mul(fallGlowMul)).add(fruitGlow).add(plantVector('vein').mul(vein)).mul(world.glow).mul(seasonLight).mul(aliveAmt).mul(touchy ? lit.mul(flash).mul(flash.greaterThan(0).select(6.25, 1)).add(1).max(0) : 1).toVar()
   if (fine) {
     // The plant's painted light sinks into the relief, and the surface brings its own, travelling along the plant. Only some patches are lit.
-    const wave = smoothstep(0.25, 1, sin(along.mul(train).add(d.x.mul(0.5)).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.2), where = smoothstep(0.4, 0.62, d.x.add(skinned.l.mul(0.04))).mul(0.92).add(0.08)
+    const wave = smoothstep(0.25, 1, sin(along.mul(train).add(d.x.mul(0.5)).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.2).add(0.2), where = smoothstep(0.4, 0.62, d.x.add(skinned.l.mul(0.04))).mul(0.92).add(0.08)
     light = light.mul(mix(float(1), skinned.h.mul(0.5).add(skinned.l.mul(1.2)).add(0.3), skinned.on.mul(0.85))).add(skinned.glow(plantVector('vein'), body, mix(float(1), wave, world.pulse), where).mul(world.glow).mul(seasonLight).mul(aliveAmt)).toVar()
   }
   if (play) light = play.light(light, plantVector('vein').mul(world.glow), { ripe: vPack.z, glow: vPack.w, edge, body, now: nowLit }).toVar()

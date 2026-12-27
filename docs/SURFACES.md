@@ -73,7 +73,7 @@ material.colorNode = s.paint(base, up)
 
 ## Cost
 
-One more vertex buffer (16 bytes a vertex), and one shared picture array: 1.4 MB for each surface in use at 512 pixels. On phones the lighter version is chosen by itself: 256 pixels, no close-up layer, no depth. Set `FINE.quality = 'lite'` before the first plant to ask for it. The pictures are drawn in the background after the plant appears; `await surfacesReady()` waits for them.
+One more vertex buffer (16 bytes a vertex), and one shared picture array for all surfaces and all plants: 45 MB of graphics memory at 512 pixels, 11 MB at 256, only once the first plant wears one. On phones the lighter version is chosen by itself: 256 pixels, no close-up layer, no depth. Set `FINE.quality = 'lite'` before the first plant to ask for it. The pictures are drawn in the background after the plant appears; `await surfacesReady()` waits for them.
 
 ## Exports
 
