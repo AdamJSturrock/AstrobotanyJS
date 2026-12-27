@@ -1,6 +1,6 @@
 // The first plants on land and the first trees: bare forks, stems in hot springs, fungus towers, and the poles of the coal age.
 import { crackle } from './geology-kit.js'
-import { add, bead, blade, blend, chance, clamp, cross, curve, diamonds, dist, fbm, fbm3, frame, frond, GOLDEN, ground, hump, lathe, lerp, limbPath, mad, mix, mul, n3, norm, OUTLINES, perp, polar, ramp, ROLE, rotate, shade, smooth, sub, TAU, trunk, tune, turned, UP } from './deep-kit.js'
+import { add, bead, blade, blend, chance, clamp, cross, curve, diamonds, dist, fbm, fbm3, frame, frond, GOLDEN, ground, hump, lathe, lerp, limbPath, mad, mix, mul, n3, norm, OUTLINES, perp, polar, ramp, ROLE, rotate, shade, smooth, sub, TAU, trunk, table, tune, turned, UP } from './deep-kit.js'
 
 /** Equal forks, again and again, as the first land plants grew. tip(ctx, end) ends every arm. Returns the ends { p, d, r, flex, phase, level }. */
 export function forks(ctx, m, { p = [0, 0, 0], d = UP, L, r, levels = 3, spread = 0.5, keep = 0.8, thin = 0.78, rise = 0.5, wander = 0.08, flat = 0.4, phase = 0.3, from = 0, to = 1, look, node = null, foot = true, uneven = 0 }) {
@@ -28,8 +28,8 @@ export function cooksonia(ctx, m) {
       const R = H * 0.042 * g.tipSize * c.rng.range(0.7, 1.25) * (n > 9 ? 0.85 : 1), from = m.n; m.bind(e.flex, e.phase)
       const cupF = frame(mad(e.p, e.d, R * 0.35), norm(add(e.d, [0, 0.35, 0]))), ph = c.rng.next()
       lathe(c, m, cupF, R, PROF, { sides: 22, rows: 26, section: (a, v) => 1 + 0.05 * smooth(0.25, 0.6, v) * Math.sin(a * plan.notch + ph * 6), lift: (a, v, r) => plan.cup === 'kidney' ? 0.28 * r * Math.cos(a) ** 2 * smooth(0.1, 0.5, v) : 0, paint: (v, a) => { const inside = smooth(rimAt - 0.04, rimAt + 0.1, v), rim = hump(v, rimAt, 0.08); m.skin(0.7, 0.6, 0.12).ink(lerp(lerp(pal.backAt(0.25 + v * 1.1), pal.throat, inside), pal.rim, rim * 0.85), mix(0.75 + 0.4 * v, 0.55, inside)).glow(pal.glow2, (inside * 0.45 + rim * 0.35) * ctx.lit) } })
-      const seat = { trumpet: 0.78, bowl: 0.62, kidney: 0.62, tulip: 1.15 }[plan.cup], k = c.count(9)
-      for (let j = 0; j < k; j++) { const rr = Math.sqrt((j + 0.5) / k) * 0.6, b = j * GOLDEN, w = mad(add(cupF.o, add(mul(cupF.x, Math.cos(b) * rr * R), mul(cupF.z, Math.sin(b) * rr * R))), cupF.y, (seat + 0.18 * (1 - rr) - 0.18) * R); bead(c, m, w, add(cupF.y, mul(sub(w, cupF.o), 0.4)), R * c.rng.range(0.13, 0.2), { sides: 6, ink: v => lerp(pal.nubAt(v), pal.tip, 0.5), lit: 0.85, glow: pal.glow, skin: [0.8, 0.6, 0] }) }
+      const floor = { trumpet: [[0, 0.5], [0.2, 0.55], [0.45, 0.95], [0.8, 1.38]], bowl: [[0, 0.22], [0.5, 0.35], [0.82, 0.75]], kidney: [[0, 0.32], [0.35, 0.36], [0.7, 0.5]], tulip: [[0, 0.28], [0.35, 0.35], [0.6, 0.75]] }[plan.cup], k = c.count(9)
+      for (let j = 0; j < k; j++) { const rr = Math.sqrt((j + 0.5) / k) * 0.6, b = j * GOLDEN, w = mad(add(cupF.o, add(mul(cupF.x, Math.cos(b) * rr * R), mul(cupF.z, Math.sin(b) * rr * R))), cupF.y, (table(floor, rr) + (plan.cup === 'kidney' ? 0.28 * rr * Math.cos(b) ** 2 : 0) - 0.05) * R); bead(c, m, w, add(cupF.y, mul(sub(w, cupF.o), 0.4)), R * c.rng.range(0.13, 0.2), { sides: 6, ink: v => lerp(pal.nubAt(v), pal.tip, 0.5), lit: 0.85, glow: pal.glow, skin: [0.8, 0.6, 0] }) }
       m.markRole(from, ROLE.FLOWER)
     }
   }
@@ -63,7 +63,7 @@ export function asteroxylon(ctx, m) {
   const { g, rng, pal, height: H } = ctx, plan = ctx.once('plan', r => ({ points: r.int(4, 7), kinds: r.weighted({ sweep: 2, tuft: 2, arch: 1.5 }), wind: r.range(0.15, 0.4) })), n = Math.round(g.arms), leaf = ramp([shade(pal.base, 0.8), pal.stem, pal.top, pal.disc, pal.rim]), core = ramp([pal.throat, pal.disc, pal.tip])
   const shag = (c, limb, L, r0, k) => {
     const N = c.count(k), step = 1 / N
-    for (let i = 0; i < N; i++) { const t = 0.02 + i * step * 0.95, a = i * GOLDEN, q = limb.at(t, a), l = r0 * mix(1.75, 1.15, t) * g.coverLength * c.rng.range(0.8, 1.2); m.bind(q.flex, q.phase); blade(c, m, frame(mad(q.p, q.n, -r0 * 0.08), norm(add(mul(q.n, 1), mul(q.y, 0.25))), cross(q.y, q.n)), l, l * 0.27, { shape: OUTLINES.tongue, bend: -1.1, cup: 0.5, nu: 2, nv: 5, ink: (x, v) => leaf(clamp(0.12 + 0.5 * t + 0.42 * v - 0.1 * Math.abs(x))), lit: (x, v) => 0.6 * smooth(0.75, 1, v), glow: pal.glow, amount: l * 0.12, phase: t * 3 + i * 0.13 % 1, ao: 0.65, skin: [0.6, 0.35, 0] }) }
+    for (let i = 0; i < N; i++) { const t = 0.05 + i * step * 0.92, a = i * GOLDEN, q = limb.at(t, a), l = r0 * mix(1.75, 1.15, t) * g.coverLength * c.rng.range(0.8, 1.2); m.bind(q.flex, q.phase); blade(c, m, frame(mad(q.p, q.n, -r0 * 0.08), norm(add(mul(q.n, 1), mul(q.y, 0.25))), cross(q.y, q.n)), l, l * 0.27, { shape: OUTLINES.tongue, bend: -1.1, cup: 0.5, nu: 2, nv: 5, ink: (x, v) => leaf(clamp(0.12 + 0.5 * t + 0.42 * v - 0.1 * Math.abs(x))), lit: (x, v) => 0.6 * smooth(0.75, 1, v), glow: pal.glow, amount: l * 0.12, phase: t * 3 + i * 0.13 % 1, ao: 0.65, skin: [0.6, 0.35, 0] }) }
   }
   const cut = (c, q, R) => { // the open end: rind, pale pith, and a lit star
     m.bind(q.flex, q.phase); const from = m.n, k = plan.points, seat = frame(q.p, q.d)
@@ -86,7 +86,7 @@ export function prototaxites(ctx, m) {
     const r = c.rng, o = r.range(0, 60), W = H * 0.05, pts = limbPath(r, p, d, L, { rise: lying ? 0 : 0.25, wander: lying ? 0.04 : 0.14, n: 10 }), swell = r.range(0.2, 0.75)
     // Long plates of matted thread, split where the tower swelled: cells stretched up and down, and fine fibre on every plate.
     const bark = (a, s, t) => { const x = Math.cos(a) * 1.0, z = Math.sin(a), y = s / W, k = plan.flutes * 0.42, q = crackle(x * k + o + 0.35 * n3(x * 3, y * 0.6, z * 3), y * 0.2 + 0.25 * n3(x * 4 + o, y * 0.3, z * 4), z * k), e = smooth(0.02, 0.3, q[0]), id = q[1]; return clamp(e * (0.62 + 0.18 * id) + 0.3 * e * n3(x * 13 + o, y * 0.45, z * 13)) }
-    const rad = t => R * (1 + (lying ? 0 : 0.75) * Math.exp(-t * 8) + 0.3 * hump(t, swell, 0.17) - 0.24 * t + 0.1 * Math.sin(t * 9 + o)), limb = trunk(c, m, pts, { r: rad, h: bark, depth: 0.17, sides: 110, rows: 150, foot: !lying, ink, lit: (h, t) => smooth(0.16, 0.0, h) * (0.25 + g.seams * 0.75) * smooth(0.0, 0.3, t), glow: pal.glow, flex: t => lying ? 0 : 0.22 * t * t, phase: ph, skin: [0.15, 0.22, 0.04], cap: 'none', ao: 0.8 })
+    const rad = t => R * (1 + (lying ? 0 : 0.75) * Math.exp(-t * 8) + 0.3 * hump(t, swell, 0.17) - 0.24 * t + 0.1 * Math.sin(t * 9 + o)), limb = trunk(c, m, pts, { r: rad, h: bark, depth: 0.17, sides: Math.round((ctx.detail < 0.4 ? 0.7 : 1) * mix(60, 100, clamp(L / H))), rows: Math.round(mix(60, 140, clamp(L / H))), foot: !lying, ink, lit: (h, t) => smooth(0.16, 0.0, h) * (0.25 + g.seams * 0.75) * smooth(0.0, 0.3, t), glow: pal.glow, flex: t => lying ? 0 : 0.22 * t * t, phase: ph, skin: [0.15, 0.22, 0.04], cap: 'none', ao: 0.8 })
     // The broken top: walls within walls, each snapped at its own height, light standing between them.
     for (const [t, sgn] of lying ? [[1, 1], [0, -1]] : [[1, 1]]) {
       const e = limb.at(t), K = plan.rings, F = frame(e.o, mul(e.y, sgn), e.n), rr = rad(t), steps = K * 8; m.bind(e.flex, ph)

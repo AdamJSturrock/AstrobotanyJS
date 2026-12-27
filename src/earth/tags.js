@@ -15,6 +15,7 @@ import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 import { GEOLOGY_TAGS } from '../families/geology.js'
 import { DEEPTIME_TAGS } from '../families/deeptime.js'
+import { BONE_TAGS } from '../families/bone.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -704,6 +705,8 @@ export const FAMILY_TAGS = {
 
   // deeptime.js: extinct body plans
   ...DEEPTIME_TAGS,
+  // bone.js: bone, horn, tooth and gristle
+  ...BONE_TAGS,
   // twins.js (20)
   twinyew: ['yews-junipers'],
   twinlarch: ['larches'],

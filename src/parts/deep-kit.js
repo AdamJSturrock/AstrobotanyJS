@@ -1,6 +1,6 @@
 // Tools for the plants of deep time and the plants of bone: trunks whose bark is real relief, moulds that are cut once and cast many
 // times, leaves with veins that stand up, and fronds. Colour is always read from the same height the relief is made of.
-import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU, toWorld } from '../core/math.js'
+import { add, clamp, cross, curve, dist, dot, frame, GOLDEN, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, table, TAU, toWorld } from '../core/math.js'
 import { blend, hex, ramp, tune } from '../core/color.js'
 import { PlantMesh } from '../core/mesh.js'
 import { fbm, noise } from '../core/noise.js'
@@ -8,7 +8,7 @@ import { frames, PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { capsule, fbm3, n3, smax, smin, spots, stone } from './geology-kit.js'
 import { ROLE } from '../motion.js'
 
-export { add, blend, capsule, clamp, cross, curve, dist, dot, fbm, fbm3, frame, frames, GOLDEN, hex, lerp, mad, mix, mul, n3, noise, norm, perp, PlantMesh, PROFILES, ramp, ROLE, rotate, smax, smin, smooth, spots, stone, sub, surface, TAU, toWorld, tube, tune, turned }
+export { add, blend, capsule, clamp, cross, curve, dist, dot, fbm, fbm3, frame, frames, GOLDEN, hex, lerp, mad, mix, mul, n3, noise, norm, perp, PlantMesh, PROFILES, ramp, ROLE, rotate, smax, smin, smooth, spots, stone, sub, surface, table, TAU, toWorld, tube, tune, turned }
 export const UP = [0, 1, 0]
 export const polar = (a, r = 1, y = 0) => [Math.cos(a) * r, y, Math.sin(a) * r]
 /** 0..1..0 over t, with its top at c. */
@@ -62,7 +62,7 @@ export function diamonds(a, s, n, tall, { wind = 1, sharp = 1.3 } = {}) {
 /** Cut a shape once out of a distance field f(x, y, z) in its own unit space. The same key gives the same mould all over a plant. */
 export function mould(ctx, key, f, { lo, hi, cell = 0.05, ao = 1, lip = 1.5 }) {
   return ctx.once('mould:' + key, () => {
-    const s = new PlantMesh(), A = [], E = [], got = stone({ detail: Math.max(0.2, ctx.detail), height: hi[1] - lo[1] }, s, f, { lo, hi, cell, floor: false, ao, lip, paint: (p, n, dark, edge) => { A.push(dark); E.push(edge) } })
+    const s = new PlantMesh(), A = [], E = [], got = stone({ detail: Math.max(0.2, ctx.detail), height: hi[1] - lo[1] }, s, f, { lo, hi, cell: cell * Math.max(0.15, ctx.detail) ** -0.3, floor: false, ao, lip, paint: (p, n, dark, edge) => { A.push(dark); E.push(edge) } })
     return { P: got.P, N: got.N, A, E, n: got.n, I: s.solid.slice() }
   })
 }
