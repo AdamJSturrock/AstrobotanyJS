@@ -180,9 +180,9 @@ function particleMaterial(state, U) {
 }
 
 /** Where one particle is at time t, on numbers: the same law as the shader, without its eddies. L: a layer of LAYERS. from, dir: where
- *  it left and which way; u: releaseUnit(height); rnd 0..1 its own number. Returns { at, land (seconds until it comes down), down, gone }. */
-export function flightOf(L, from, dir, t, { env = STILL, u = 1, rnd = 0.5 } = {}) {
-  const drag = Math.max(L.drag, 0.01), v = L.speed * u * (0.55 + 0.8 * rnd), fall = settling(L.fall, env) * u, floorY = typeof env.ground === 'function' ? env.ground(from[0], from[2]) : env.ground ?? 0, land = landing(Math.max(0, from[1] - floorY), v * dir[1], fall, drag)
+ *  it left and which way; u: releaseUnit(height); rnd 0..1 its own number; burst: thrown by a puff or a touch. Returns { at, land (seconds until it comes down), down, gone }. */
+export function flightOf(L, from, dir, t, { env = STILL, u = 1, rnd = 0.5, burst = false } = {}) {
+  const drag = Math.max(L.drag, 0.01), v = L.speed * u * (burst ? (rnd * rnd * 1.1 + 0.12) * (L.speed < 1 ? 3.2 : 1) : 0.55 + 0.8 * rnd), fall = settling(L.fall, env) * u, floorY = typeof env.ground === 'function' ? env.ground(from[0], from[2]) : env.ground ?? 0, land = landing(Math.max(0, from[1] - floorY), v * dir[1], fall, drag)
   const f = Math.min(Math.max(t, 0), land), go = thrown(1, drag, f), blow = (env.wind ?? 1) * L.wind * u * (env.water ? CURRENT : BREEZE) * (0.7 + 0.6 * rnd) * (f - go), life = L.life
   return { at: [from[0] + dir[0] * v * go + Math.cos(env.direction ?? 0.4) * blow, from[1] + settled(v * dir[1], fall, drag, f), from[2] + dir[2] * v * go + Math.sin(env.direction ?? 0.4) * blow], land, down: t >= land, gone: t > Math.min(life, land + L.rest) }
 }
