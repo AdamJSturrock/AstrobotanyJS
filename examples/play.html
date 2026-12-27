@@ -248,7 +248,7 @@ frame(0.001); draw(); $('go').disabled = false; $('go').textContent = 'Walk in'
 let last = performance.now(), slow = 0, seen = 0
 if (query.has('still')) window.game = { play, layer, walker, day, CAST, go, take, triangles, renderer, scene, frame, draw, step(sec) { for (let i = 0; i < sec * 30; i++) frame(1 / 30); clock.t = play.time } } // for tests: time only moves when asked
 else renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.05, (now - last) / 1000), ms = now - last; last = now; if (document.hidden) return; frame(dt); draw()
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), ms = now - last; last = now; if (document.hidden) return; frame(dt); draw()
   if (++seen > 40 && ms < 400) { slow += (ms - slow) * 0.05; if (slow > 24 && seen > 110) { seen = 40; slow = 0; if (fancy) fancy = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); size() } } }
 })
 // The garden is kept between visits, and what you picked grew back while you were away.
