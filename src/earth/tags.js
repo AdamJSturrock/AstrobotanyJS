@@ -14,6 +14,7 @@ import { SCIFI_ATLAS_TAGS } from '../families/scifi-atlas.js'
 import { PHYSICS_ATLAS_TAGS } from '../families/physics-atlas.js'
 import { BIOMES_ATLAS_TAGS } from '../families/biomes-atlas.js'
 import { GEOLOGY_TAGS } from '../families/geology.js'
+import { ELEMENT_TAGS } from '../families/elements.js'
 
 export const NO_EARTH_COUSIN = 'no-earth-cousin'
 
@@ -700,6 +701,7 @@ export const FAMILY_TAGS = {
 
   // geology.js: rocks and minerals
   ...GEOLOGY_TAGS,
+  ...ELEMENT_TAGS,
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

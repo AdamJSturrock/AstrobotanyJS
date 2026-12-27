@@ -15,7 +15,7 @@ const DOWN = [0, -1, 0], UP = [0, 1, 0]
 
 /** Every triangle of the plant as it stands, with an area table to pick points on its surface fairly. Long slivers are left out:
  *  their normals say little about the surface, and tools/joins.mjs cannot see what touches them. */
-function surfaceOf(m, H) {
+export function surfaceOf(m, H) {
   const lists = [m.solid, m.veil, m.clear], T = (m.solid.length + m.veil.length + m.clear.length) / 3, tri = new Uint32Array(T * 3), kind = new Uint8Array(T), cdf = new Float64Array(T), P = m.posA, long = (H * 0.2) ** 2; let t = 0, sum = 0
   lists.forEach((L, k) => { for (let a = 0; a < L.length; a += 3, t++) {
     const A = L[a] * 3, B = L[a + 1] * 3, C = L[a + 2] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2]
@@ -25,7 +25,7 @@ function surfaceOf(m, H) {
   return { T, tri, kind, cdf, sum }
 }
 /** A point on the surface: { p, n, v host vertex, along, kind }. Thin surfaces turn their normal towards `face` (they show both sides). */
-function pick(m, sf, rng, face) {
+export function pick(m, sf, rng, face) {
   const u = rng.next() * sf.sum; let lo = 0, hi = sf.T - 1; while (lo < hi) { const c = (lo + hi) >> 1; if (sf.cdf[c] < u) lo = c + 1; else hi = c }
   const t = lo, a = sf.tri[t * 3], b = sf.tri[t * 3 + 1], c = sf.tri[t * 3 + 2], r1 = Math.sqrt(rng.next()), r2 = rng.next(), w = [1 - r1, r1 * (1 - r2), r1 * r2], P = m.posA, N = m.norA, v = [a, b, c]
   const p = [0, 1, 2].map(k => P[a * 3 + k] * w[0] + P[b * 3 + k] * w[1] + P[c * 3 + k] * w[2]); let n = norm([0, 1, 2].map(k => N[a * 3 + k] * w[0] + N[b * 3 + k] * w[1] + N[c * 3 + k] * w[2]))
@@ -41,7 +41,7 @@ function pick(m, sf, rng, face) {
 }
 /** Give the vertices written since `from` the motion of the spot q grows from (its host vertex, at the spot's own along). swing > 0:
  *  a part hanging from a still stem also sways by itself, from 0 at the spot to its full swing at `length` away, with its own rhythm. */
-function stick(m, q, from, swing = 0, length = 1, phase = 0) {
+export function stick(m, q, from, swing = 0, length = 1, phase = 0) {
   const R = m.rootA, B = m.bindA, S = m.skinA, P = m.posA, v = q.v, p0 = q.p, own = swing > 0 && !R[v * 7 + 6] && !B[v * 4 + 2] && q.along < 0.004
   for (let i = from; i < m.n; i++) {
     if (q.skin) { R[i * 7] = P[i * 3]; R[i * 7 + 1] = P[i * 3 + 1]; R[i * 7 + 2] = P[i * 3 + 2]; R[i * 7 + 3] = 0; R[i * 7 + 4] = 1; R[i * 7 + 5] = 0; R[i * 7 + 6] = 0 }
