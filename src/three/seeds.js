@@ -58,7 +58,7 @@ export function createGermination(any, { detail = 1, plant = null } = {}) {
         m.visible = lift; if (!lift || done && plan.u >= 1) return group
         const { scale, at, top, across } = growYoung(full, young, plan, out, time), A = m.geometry.attributes, f = m.userData.plant, end = plan.u >= 1; done = end; Object.assign(u, viewOf(plan, S, top, across))
         for (const b of [A.position, A.normal, A.ink.data]) b.needsUpdate = true; if (out.root) A.root.data.needsUpdate = true
-        for (const k of WAITS) if (own[k]) f[k] = own[k] * plan.live; f.reach = own.reach * (0.4 + 0.6 * plan.g); m.frustumCulled = end ? own.culled : false; m.scale.setScalar(scale); m.position.set(...at); m.quaternion.identity()
+        for (const k of WAITS) if (own[k]) f[k] = own[k] * plan.live; if (end) delete f.fine; else f.fine = plan.fine; f.reach = own.reach * (0.4 + 0.6 * plan.g); m.frustumCulled = end ? own.culled : false; m.scale.setScalar(scale); m.position.set(...at); m.quaternion.identity()
         for (const c of m.children) c.visible = plan.u > 0.7
         // One that spins or tumbles keeps its beat with the world's clock, so while it is young it is turned back by as much, less and less.
         if (!end && (own.spin || own.roll)) {
