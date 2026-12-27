@@ -70,6 +70,12 @@ addFeature({ id: 'touch', name: 'Touch', about: 'A clip of how it flinches when 
 addFeature({ id: 'colliders', name: 'Collision shapes', about: 'Capsules round the trunk and thick limbs', group: 'game', carries: beside })
 addFeature({ id: 'lods', name: 'Lighter copies', about: 'Three levels for near, middle and far', group: 'game', cost: { triangles: 0.6 },
   carries: { glb: ['no', 'one file holds one level: take the LOD bundle'], gltf: ['no', 'one file holds one level: take the LOD bundle'], fbx: ['no', 'one file holds one level: take the LOD bundle'], obj: ['no', 'one file holds one level: take the LOD bundle'], usdz: ['no', 'one file holds one level'], ply: ['no', 'one file holds one level'], stl: ['no', 'one file holds one level'], lods: 'full', kit: 'full' } })
+addFeature({ id: 'cards', name: 'Light cards', about: 'Leaves drawn on cards: about a thousand triangles in all, for crowds and phones', group: 'game', cost: { textures: 4 },
+  carries: { glb: ['full', 'the whole file is the card copy'], gltf: ['full', 'the whole file is the card copy'], fbx: ['full', 'the whole file is the card copy'], obj: ['full', 'the whole file is the card copy'], usdz: ['no', 'its pictures need a graphics program to write'], ply: ['no', LONE], stl: ['no', PLAIN], lods: ['full', 'as the last level'], kit: ['full', 'as the last level, or a file of its own'] } })
+addFeature({ id: 'saw', name: 'Saw cuts', about: 'Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant', group: 'game', has: d => !!d.saw?.cuts?.length, carries: beside })
+addFeature({ id: 'voice', name: 'Voice', about: 'The sounds it makes: its call, a touch, an alarm', group: 'game', carries: Object.fromEntries(FORMATS.map(k => [k, k === 'lods' || k === 'kit' ? 'full' : ['full', 'as sound files beside the file, in a zip']])) })
+addFeature({ id: 'seed', name: 'Its seed', about: 'A seed you can hold, as an object of its own beside the plant', group: 'game', cost: { triangles: 0.1, draws: 1 },
+  carries: { ...TREE, fbx: 'full', obj: 'full', usdz: 'full', ply: ['no', 'it holds one mesh'], stl: ['no', 'it holds one mesh'], lods: ['full', 'on the finest level'] } })
 addFeature({ id: 'effects', name: 'Effects', about: 'Spores, embers, bubbles and drips: where they start and how they move', group: 'game', cost: { draws: 1 }, carries: beside })
 addFeature({ id: 'behaviours', name: 'Behaviour', about: 'What it does when somebody comes near', group: 'game', carries: beside })
 addFeature({ id: 'harvest', name: 'Pickable parts', about: 'Fruit, heads and leaves as objects of their own, with names and rarity', group: 'game', cost: { draws: 12 },
@@ -90,6 +96,7 @@ function check(features) { for (const id in features) if (!FEATURES.has(id)) thr
 export function withFeatures(options = {}) {
   const f = options.features; if (!f) return options; check(f); const o = { ...options }, put = (id, name) => { const v = asked(f, id); if (v !== undefined) o[name] = v }
   put('bones', 'rig'); put('textures', 'textures'); put('relief', 'normalMap'); put('colliders', 'colliders'); put('lods', 'lods')
+  if (f.cards !== undefined && f.cards !== null) o.cards = f.cards
   const wind = asked(f, 'wind'); if (wind !== undefined) { o.windClip = wind; o.animate = wind }
   return o
 }

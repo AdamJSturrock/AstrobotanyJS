@@ -338,6 +338,7 @@ export function buildFBX(d, { name = d.genome?.name?.common || 'Plant', rig = nu
       lines.push(`  C: "OO",${e.modelId},${e.clusterId}`)
     }
   }
+  if (more?.cutout && texIds.baseColor) for (const id of matIds) lines.push(`  C: "OP",${texIds.baseColor.tex},${id},"TransparentColor"`) // its alpha cuts the cards out
   for (const [a, b, slot] of extra) lines.push(`  C: "${slot ? 'OP' : 'OO'}",${a},${b}${slot ? `,"${slot}"` : ''}`)
   lines.push('}')
   // Indented with tabs, as Autodesk writes it. three's FBXLoader reads nothing else, and trips over certain letters at certain places in

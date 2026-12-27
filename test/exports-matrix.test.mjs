@@ -3,7 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { addFeature, asked, carriedBy, dress, FEATURES, featuresFor, featuresOf, FORMATS, grow, hook, packFeatures, readFeatures, withFeatures } from '../src/index.js'
+import { featuresFor, hook } from '../src/pipeline/carry.js'
+import { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, grow, packFeatures, readFeatures, withFeatures } from '../src/index.js'
 import { page } from '../tools/exports-table.mjs'
 
 const THREE = await import('three/webgpu').catch(() => null), need = { skip: !THREE && 'three is not installed' }
@@ -24,11 +25,12 @@ const jsonOf = b => { const v = new DataView(b.buffer, b.byteOffset); return v.g
 const whole = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
 
 const PLANT = grow({ family: 'sporecannon', seed: 3 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch; the second is large enough to make lighter
+const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN }
 const MAKE = { glb: 'exportGLB', gltf: 'exportGLTF', fbx: 'exportFBX', obj: 'exportOBJ', usdz: 'exportUSDZ', ply: 'exportPLY', stl: 'exportSTL', lods: 'exportLODBundle', kit: 'exportEngineKit' }
 const SMALL = { textures: false, colliders: false, textureSize: 64, maxBones: 12, rig: false, normalMap: false, levels: [{ name: 'LOD0', detail: 0.12, screen: 0.3 }, { name: 'LOD1', detail: 0.06, screen: 0 }], engine: 'godot', detail: 0.12 }
 /** Export and read back: { files, main (its bytes), json, scene, clips, data }. */
 async function read(format, features, options = {}, plant = PLANT) {
-  const blob = await exp[MAKE[format]](format === 'lods' ? plant.genome : plant, { ...SMALL, ...options, features }), bytes = new Uint8Array(await blob.arrayBuffer()), zipped = blob.type === 'application/zip', files = zipped ? unzip(bytes) : new Map()
+  const blob = await exp[MAKE[format]](format === 'lods' && !plant.saw ? plant.genome : plant, { ...SMALL, ...options, features }), bytes = new Uint8Array(await blob.arrayBuffer()), zipped = blob.type === 'application/zip', files = zipped ? unzip(bytes) : new Map()
   const ends = { lods: '_LOD0.glb', kit: '.glb', glb: '.glb', gltf: '.gltf', fbx: '.fbx', obj: '.obj', usdz: '.usdz', ply: '.ply', stl: '.stl' }[format], main = zipped ? files.get([...files.keys()].find(n => n.endsWith(ends) && !/_LOD[12]\.glb$/.test(n.replace('_LOD0', '')))) : bytes
   const o = { format, files, main, zipped, bytes, json: null, scene: null, clips: [], data: files.has('plant.json') ? JSON.parse(text(files.get('plant.json'))) : null }
   if (['glb', 'gltf', 'lods', 'kit'].includes(format)) { o.json = jsonOf(main); if (!options.textures) { const g = await new GLTFLoader().parseAsync(format === 'gltf' ? text(main) : whole(main), ''); o.scene = g.scene; o.clips = g.animations } o.data = o.json.nodes.find(n => n.extras?.astrobotany)?.extras.astrobotany ?? o.data }
@@ -66,6 +68,13 @@ const PROBES = {
   harvest: Object.fromEntries(FORMATS.map(k => [k, o => { const list = o.data?.harvest; if (!list?.length || !list.every(h => h.name)) return false; if (k === 'ply' || k === 'stl') return 'baked'; const n = names(o); return list.every(h => n.includes(h.node)) && 'full' }])),
   impostor: Object.fromEntries(FORMATS.map(k => [k, o => { const f = end => o.files.get([...o.files.keys()].find(n => n.endsWith(end))); const i = f('_far.json') && JSON.parse(text(f('_far.json'))); return i && i.views.length === 8 && ['_far_colour.png', '_far_normal.png', '_far_glow.png'].every(n => png(f(n))?.join() === '256,128') && 'full' }])),
 }
+const cut = json => json.materials.length === 1 && json.materials[0].alphaMode === 'MASK' && json.images.length >= 3
+Object.assign(PROBES, {
+  cards: { glb: o => cut(o.json) && 'full', fbx: o => /"TransparentColor"$/m.test(text(o.main)) && png(o.files.get([...o.files.keys()].find(n => n.endsWith('_baseColor.png')))) && 'full', obj: o => /^map_d /m.test(mtl(o)) && o.scene.children[0].geometry.attributes.uv && 'full', lods: o => { const L = JSON.parse(text(o.files.get('lods.json'))).levels.at(-1); return L.cards > 0 && cut(jsonOf(o.files.get(L.file))) && 'full' }, kit: o => { const n = [...o.files.keys()].find(n => n.endsWith('_cards.glb')); return n && cut(jsonOf(o.files.get(n))) && 'full' } },
+  saw: Object.fromEntries(FORMATS.map(k => [k, o => o.data?.saw?.cuts.length && o.data.saw.cuts.every(c => c.radius > 0 && Math.abs(Math.hypot(...c.normal) - 1) < 1e-3) && 'data'])),
+  voice: Object.fromEntries(FORMATS.map(k => [k, o => ['call', 'touch', 'alarm'].every(w => { const b = o.files.get([...o.files.keys()].find(n => n.endsWith(`_${w}.wav`))); if (!b || text(b.subarray(0, 4)) !== 'RIFF') return false; const v = new DataView(b.buffer, b.byteOffset); let top = 0; for (let i = 44; i < b.length; i += 2) top = Math.max(top, Math.abs(v.getInt16(i, true))); return v.getUint32(40, true) === b.length - 44 && top > 300 }) && o.data?.voice?.kind && 'full'])),
+  seed: Object.fromEntries(['glb', 'fbx', 'obj', 'usdz'].map(k => [k, o => { const n = o.scene.getObjectByName('seed'); let c = 0; n?.traverse(m => { if (m.isMesh) c += m.geometry.attributes.position.count }); return c > 50 && o.data?.seed?.code && 'full' }])),
+})
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
 const WITH = { impostor: { tile: 64 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 
@@ -74,7 +83,7 @@ test('the table in docs/EXPORTS.md is the one the switchboard makes', () => asse
 for (const format of FORMATS) test(`${format}: every feature is held as the table says`, need, async () => {
   for (const { id, needs } of FEATURES.values()) {
     if (!PROBES[id]) assert.fail(`${id} has no check here: add one to PROBES, so the table stays true`)
-    const base = { ...LOOKS, wind: false, ...Object.fromEntries(needs.map(n => [n, true])), ...BASE[format]?.[id] }, tex = needs.includes('textures') || id === 'textures' ? { textures: true } : format === 'kit' && id === 'lods' ? { triangles: 6000 } : {}, plant = tex.triangles ? BIG : PLANT // told to read(): three's loaders cannot open pictures here
+    const base = { ...LOOKS, wind: false, ...Object.fromEntries(needs.map(n => [n, true])), ...BASE[format]?.[id] }, tex = needs.includes('textures') || id === 'textures' || id === 'cards' ? { textures: true } : format === 'kit' && id === 'lods' ? { triangles: 6000 } : {}, plant = OF[id] ?? (tex.triangles ? BIG : PLANT) // told to read(): three's loaders cannot open pictures here
     const on = await quiet(() => read(format, { ...base, [id]: WITH[id] ?? true }, tex, plant)), off = await quiet(() => read(format, { ...base, [id]: false }, tex, plant)), { how } = carriedBy(id, format)
     if (how === 'no') { assert.ok(same(on, off), `${format} cannot hold ${id}, so the switch must change nothing`); continue }
     if (!(format === 'lods' && id === 'lods')) assert.ok(!same(on, off), `${format}: ${id} on and off give the same file`)

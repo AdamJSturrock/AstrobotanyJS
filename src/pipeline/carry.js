@@ -12,6 +12,7 @@ import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, SHAPE, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
 import { harvestOf } from '../play/harvest.js'
+import { renderCall, rateOf, voiceOf } from '../voice.js'
 import { traitsOf } from '../play/traits.js'
 import { buildColliders } from './colliders.js'
 import { encodePNG } from './png.js'
@@ -59,8 +60,8 @@ export async function cargo(d, { features = null, rig = null, stem = 'plant', fo
   const place = placer(d, rig), on = [...FEATURES.keys()].filter(id => asked(features, id) && has(id, d) && carriedBy(id, format).how !== 'no'), said = {}
   for (const id of on) {
     const h = HOOKS.get(id), o = optionsOf(features[id]); if (!h || id === 'colliders' && !LONELY.has(format)) continue
-    if (h.data) { const v = h.data(d, place, { ...o, rig }); if (v !== null && v !== undefined) said[id] = v }
-    if (h.nodes) out.nodes.push(...h.nodes(d, o).map(n => ({ feature: id, ...n, ...place(n.at ?? [0, 0, 0], n.v) })))
+    if (h.data) { const v = await h.data(d, place, { ...o, rig }); if (v !== null && v !== undefined) said[id] = v }
+    if (h.nodes) out.nodes.push(...(await h.nodes(d, o)).map(n => ({ feature: id, ...n, ...place(n.at ?? [0, 0, 0], n.v) })))
     if (h.files) out.files.push(...await h.files(d, { ...o, stem, png: encodePNG }))
     if (h.organs) out.organs = h.organs(d, o)
   }
@@ -91,3 +92,22 @@ hook('harvest', {
   data: (d, place, o) => picked(d, o).map(h => ({ id: h.id, node: `pick_${h.id}_${h.kind}`, kind: h.kind, name: h.name, ...place(h.at), centre: vec(h.centre), radius: num(h.radius), axis: vec(h.axis), yield: h.yield, luck: h.luck, regrow: h.regrow })),
 })
 hook('impostor', { files: (d, o) => pictureFiles(d, o) })
+
+hook('saw', { data: (d, place) => ({ height: num(d.saw.height), keep: d.saw.keep, cuts: d.saw.cuts.map(c => ({ side: c.side, ...place(c.centre), normal: vec(c.normal), radius: num(c.radius) })), bodies: (d.saw.bodies ?? []).map(b => ({ falls: vec(b.fall), centre: vec(b.centre), matrix: vec(b.matrix) })) }) })
+
+/** Sound as a 16-bit WAV file, one channel. */
+function wav(S, rate) {
+  const b = new Uint8Array(44 + S.length * 2), v = new DataView(b.buffer), say = (at, s) => { for (let i = 0; i < s.length; i++) b[at + i] = s.charCodeAt(i) }
+  say(0, 'RIFF'); v.setUint32(4, 36 + S.length * 2, true); say(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); say(36, 'data'); v.setUint32(40, S.length * 2, true)
+  for (let i = 0; i < S.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, S[i])) * 32767, true); return b
+}
+const CALLS = ['call', 'touch', 'alarm']
+hook('voice', {
+  data: d => { const v = voiceOf(d.genome); return { kind: v.kind, words: v.words, hz: num(v.hz), every: v.every, loud: num(v.loud), reach: num(v.reach), files: CALLS } },
+  files: (d, { stem }) => { const v = voiceOf(d.genome); return CALLS.map(what => ({ name: `${stem}_${what}.wav`, data: wav(renderCall(v, { what }), rateOf(v)) })) },
+})
+hook('seed', {
+  // Loaded when asked for: how a seed is made is not something every page needs.
+  nodes: async (d, { detail = 0.4 } = {}) => { const { growSeed } = await import('../seeds/index.js'), s = growSeed(d.genome, { detail }), wide = Math.max(d.max[0], 0) + (s.max[0] - s.min[0]); return [{ name: 'seed', at: [wide, -s.min[1], 0], data: s }] },
+  data: async d => { const { seedCode, seedOf } = await import('../seeds/index.js'), { body, size, rarity } = seedOf(d.genome); return { node: 'seed', body, size, rarity, code: seedCode(d.genome) } },
+})

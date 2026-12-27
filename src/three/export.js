@@ -3,9 +3,10 @@
 // for Blender, Godot, Unity, Unreal Engine and Three.js.
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { grow, lighten } from '../index.js' // the index, so the families are registered
+import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
 import { CALM, pose } from '../motion.js'
-import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, cargo, engineFiles, shaped, unwrapUVs, weightsOf } from '../pipeline/index.js'
+import { cargo, shaped } from '../pipeline/carry.js'
+import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, unwrapUVs, weightsOf } from '../pipeline/index.js'
 import { asked, withFeatures } from '../features.js'
 
 // Node has Blob but no FileReader or requestAnimationFrame, which Three's exporters use.
@@ -147,6 +148,9 @@ function material(d, name, list, light = false, vm = null) {
   return m
 }
 
+// The switchboard's own hooks, for features that live outside the library.
+export { hook } from '../pipeline/carry.js'
+
 /** The richer materials of today's viewers, over the plain one: older ones read what they know and leave the rest.
  *  Clear parts bend and tint light (transmission, over the plain see-through), pearl shifts its colour as you turn (iridescence), what is
  *  wet has a clear coat, and light may be brighter than white. */
@@ -279,7 +283,7 @@ const toZ = new THREE.Vector3(0, 0, 1)
 /** Build a Three.js scene graph + AnimationClips for GLTFExporter (morph targets, skeletal rig, or static; vertex colours or baked PBR textures).
  *  acts: bakeActs()'s other movements. extra: cargo()'s data, separate objects and the organs to split off. */
 function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = null, pbr = null, colliders = null, acts = [], extra = null, finish = false, glow = false } = {}) {
-  const paint = paints(d, unwrapped, { pbr, finish, glow }), split = extra?.organs?.length ? apart(d, unwrapped, extra.organs) : null
+  const paint = d.atlas ? null : paints(d, unwrapped, { pbr, finish, glow }), split = extra?.organs?.length ? apart(d, unwrapped, extra.organs) : null
   const loops = baked && !rig ? [...baked.frames, ...baked.grow.frames] : [], F = loops.length ? baked.frames.length : 0, shapes = loops.length + acts.reduce((s, a) => s + a.frames.length, 0), names = []
 
   /** One object: the whole plant, or a part of it standing at its own pivot. */
@@ -303,7 +307,12 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(VM ? remap(rig.skinIndex, VM, 4) : rig.skinIndex, 4))
       g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(VM ? remap(rig.skinWeight, VM, 4) : rig.skinWeight, 4))
     }
-    const mats = sorted(g, I, (_a, _b, _c, t) => paint.key(from ? from[t / 3] : t), n => paint.make(n))
+    let mats
+    if (d.atlas) {
+      // A card plant brings its own places in its atlas, and tangents, so every engine lights its pictures the same way.
+      g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tangent', new THREE.BufferAttribute(upright(d.tangent, nor), 4)); g.setIndex(new THREE.BufferAttribute(d.index, 1))
+      const m = texturedMaterial(d, 'cards', null, pbr.pngs, null); m.alphaTest = CUT; m.side = d.backed ? THREE.FrontSide : THREE.DoubleSide; mats = m
+    } else mats = sorted(g, I, (_a, _b, _c, t) => paint.key(from ? from[t / 3] : t), n => paint.make(n))
     if (shapes) {
       g.morphAttributes.position = loops.map((P0, k) => {
         const P = VM ? remap(P0, VM, 3) : P0
@@ -364,6 +373,40 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
   return { root, clips }
 }
 
+/** Tangents made square to their normals. */
+const upright = (T, N) => { const o = new Float32Array(T.length); for (let i = 0; i < T.length / 4; i++) { const j = i * 4, k = i * 3, h = T[j] * N[k] + T[j + 1] * N[k + 1] + T[j + 2] * N[k + 2], x = T[j] - N[k] * h, y = T[j + 1] - N[k + 1] * h, z = T[j + 2] - N[k + 2] * h, l = Math.hypot(x, y, z); if (l > 1e-4) { o[j] = x / l; o[j + 1] = y / l; o[j + 2] = z / l } else { const s = Math.abs(N[k]) < 0.9 ? [0, N[k + 2], -N[k + 1]] : [-N[k + 2], 0, N[k]], m = Math.hypot(...s) || 1; o[j] = s[0] / m; o[j + 1] = s[1] / m; o[j + 2] = s[2] / m } o[j + 3] = T[j + 3] } return o }
+/** Where exported cards are cut, and how much their cut-out is raised first: engines average it away in their own smaller copies. */
+const CUT = 0.4, RAISE = 1.5
+/** The atlas of a card plant as the PNGs of a PBR material. */
+async function cardMaps(d) {
+  const { size, levels: [{ ink, face, glow }], lit } = d.atlas, n = size * size * 4, orm = new Uint8Array(n), normal = new Uint8Array(n), base = ink.slice(); for (let i = 3; i < n; i += 4) base[i] = Math.min(255, base[i] * RAISE); let pearl = 0; for (let i = 0; i < d.count; i++) pearl += d.skin[i * 4 + 2] / d.count
+  for (let i = 0; i < n; i += 4) { const x = face[i] / 127.5 - 1, y = face[i + 1] / 127.5 - 1; normal[i] = face[i]; normal[i + 1] = face[i + 1]; normal[i + 2] = Math.round((Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 1) * 127.5); orm[i] = face[i + 2]; orm[i + 1] = Math.round((0.82 - 0.66 * face[i + 3] / 255) * 255); orm[i + 2] = Math.round(pearl * 0.55); normal[i + 3] = orm[i + 3] = 255 }
+  return { pngs: { baseColor: await encodePNG(base, size, size), orm: await encodePNG(orm, size, size), normal: await encodePNG(normal, size, size), emissive: lit ? await encodePNG(glow, size, size) : null } }
+}
+/** Gives every card a back of its own, lit from its own side: most engines turn a two-sided card's facing right round, which darkens crowns. */
+function backed(d) {
+  const n = d.count, P = d.position, I = d.index, face = new Float32Array(n * 3), twice = (A, s) => { if (!A) return A; const o = new A.constructor(n * 2 * s); o.set(A); o.set(A, n * s); return o }
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(k => P[b + k] - P[a + k]), v = [0, 1, 2].map(k => P[c + k] - P[a + k]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of [a, b, c]) for (let k = 0; k < 3; k++) face[i + k] += N[k] }
+  const normal = twice(d.normal, 3), tangent = twice(d.tangent, 4), closed = d.cards.closed * 3, index = new Uint32Array(I.length * 2 - closed); index.set(I.subarray(0, closed))
+  for (let i = 0; i < n; i++) { const j = i * 3, l = Math.hypot(face[j], face[j + 1], face[j + 2]) || 1, h = (normal[j] * face[j] + normal[j + 1] * face[j + 1] + normal[j + 2] * face[j + 2]) / l; for (let k = 0; k < 3; k++) normal[(n + i) * 3 + k] -= 2 * h * face[j + k] / l; tangent[(n + i) * 4 + 3] *= -1 }
+  // Cards may be wound either way: the front is the side their facing is on.
+  for (let t = closed; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], s = [a, b, c].reduce((s, i) => s + d.normal[i * 3] * face[i * 3] + d.normal[i * 3 + 1] * face[i * 3 + 1] + d.normal[i * 3 + 2] * face[i * 3 + 2], 0) < 0; index.set(s ? [a, c, b, n + a, n + b, n + c] : [a, b, c, n + a, n + c, n + b], t * 2 - closed) }
+  const both = Object.fromEntries([['position', 3], ['uv', 2], ['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4]].map(([k, s]) => [k, twice(d[k], s)]))
+  return { ...d, ...both, normal, tangent, index, count: n * 2, thinCount: index.length, triangles: index.length / 3, backed: true }
+}
+/** A plant's card copy for the formats written as text: { d, full, pbr, view }, the view as unwrapUVs() gives it (its v runs up). Null when it cannot. */
+async function decked(plant, { cards, triangles = 0, detail = 0.3, features = null }) {
+  if (!cards && !plant.atlas) return null; const full = plant.atlas ? null : shaped(plant.position ? plant : grow(plant, { detail: Math.max(0.5, detail) }), features); if (full && whyNotCards(full)) return null
+  const { backs = true, ...how } = typeof cards === 'object' ? cards : {}, deck = full ? cardPlant(full, { triangles: triangles || 600, ...how }) : plant, d = backs ? backed(deck) : deck
+  return { d, full: full ?? d, pbr: await cardMaps(d), view: { count: d.count, index: d.index, uv: d.uv.map((x, i) => i % 2 ? 1 - x : x), vertexMap: Int32Array.from({ length: d.count }, (_, i) => i) } }
+}
+/** The bones of the full plant for its card copy: every corner is held like the nearest point of the plant. */
+function borrow(rig, from, to) {
+  const n = to.count, si = new rig.skinIndex.constructor(n * 4), sw = new rig.skinWeight.constructor(n * 4), P = from.position, Q = to.position, every = Math.max(1, Math.floor(from.count / 9000))
+  for (let i = 0; i < n; i++) { let best = 0, e = Infinity; for (let j = 0; j < from.count; j += every) { const x = P[j * 3] - Q[i * 3], y = P[j * 3 + 1] - Q[i * 3 + 1], z = P[j * 3 + 2] - Q[i * 3 + 2], q = x * x + y * y + z * z; if (q < e) { e = q; best = j } } for (let k = 0; k < 4; k++) { si[i * 4 + k] = rig.skinIndex[best * 4 + k]; sw[i * 4 + k] = rig.skinWeight[best * 4 + k] } }
+  return { ...rig, skinIndex: si, skinWeight: sw }
+}
+
 /** A model and what goes beside it. One file stays one file; a data file or pictures make it a zip. */
 function packed(blob, name, { data = null, files = [] } = {}) {
   const more = [...(data ? [{ name: 'plant.json', data: JSON.stringify(data, null, 2) }] : []), ...files]; if (!more.length) return blob
@@ -380,6 +423,9 @@ function packed(blob, name, { data = null, files = [] } = {}) {
  * Materials:
  *   - textures: false (default): vertex colours + material groups
  *   - textures: true: automatic UV unwrap + baked PBR PNG textures (BaseColor, Emissive, ORM, optional Normal)
+ *   - cards: true, or cardPlant()'s options and { backs }: light stems and textured cards, one alpha-tested material (alphaMode MASK).
+ *     triangles is then the number of the cards' (600 by default). Each card gets a back of its own, since most engines turn the facing of
+ *     a two-sided surface right round, which darkens crowns: about twice the triangles, no more pixels. backs: false leaves them out. A plant that cannot stand as cards throws (whyNotCards)
  * Extras:
  *   - colliders: true embeds trunk/branch collision capsules in root extras
  *   - features: the switchboard (src/features.js), { effects: true, harvest: true, glow: false, ... }. What the file can hold goes in it;
@@ -404,19 +450,22 @@ async function glb(plant, {
   textureSize = 1024,
   normalMap = true,
   colliders = false,
+  cards = false,
   features = null,
   format = 'glb',
   ...opts
 } = {}) {
-  const d = lighten(shaped(plant.position ? plant : grow(plant, { detail }), features), triangles), stem = safeStem(d)
+  if (cards && asked(features, 'cards') && whyNotCards(plant.position ? plant : plant = grow(plant, { detail: Math.max(0.5, detail) }))) cards = false // switched on for a plant that cannot: it stays a mesh
+  const full = shaped(plant.position ? plant : grow(plant, { detail: cards ? Math.max(0.5, detail) : detail }), features), deck = cards?.deck ?? (plant.atlas ? plant : cards ? cardPlant(full, { triangles: triangles || 600, ...(cards === true ? {} : cards) }) : null)
+  const d = deck ? cards?.backs ?? true ? backed(deck) : deck : lighten(full, triangles), stem = safeStem(d)
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
-  const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
-  const rigAnim = rig && animate && windClip ? bakeRigAnimation(rigData, d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
+  const bones = rig ? buildRig(deck ? full : d, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
+  const rigAnim = rig && animate && windClip ? bakeRigAnimation(bones, deck ? full : d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
   const baked = !rig && animate ? bakeLoop(d, { ...opts, normals, most: Math.max(8, Math.floor(budget / (d.count * 12 * (normals ? 2 : 1)))) }) : null
-  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
-  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
-  const cols = colliders ? buildColliders(d, { rig: rigData }) : null
-  const acts = bakeActs(d, features, { budget }), extra = await cargo(d, { features, rig: rigData, stem, format: binary ? format : 'gltf' })
+  const unwrapped = textures && !deck ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = deck ? await cardMaps(d) : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const cols = colliders ? buildColliders(deck ? full : d, { rig: bones }) : null
+  const acts = bakeActs(d, features, { budget }), extra = await cargo(deck ? full : d, { features, rig: bones, stem, format: binary ? format : 'gltf' }); if (deck) extra.organs = null // cards are drawn whole
 
   const { root, clips } = buildScene(d, { baked, rig: rigData, rigAnim, unwrapped, pbr, colliders: cols, acts, extra, finish: asked(features, 'finish'), glow: asked(features, 'glow') })
   const exporter = new GLTFExporter()
@@ -434,17 +483,17 @@ export const exportGLTF = (plant, options) => exportGLB(plant, { ...options, bin
  * With textures: true (default) or zip: true returns a .zip Blob containing .obj, .mtl, baked PBR PNG maps and optional colliders.json.
  */
 export async function exportOBJ(plant, options = {}) {
-  const { detail = 0.3, triangles = 0, textures = true, textureSize = 1024, normalMap = true, colliders = true, features = null, zip = textures } = withFeatures(options)
-  const d = shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features)
+  const { detail = 0.3, triangles = 0, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, zip = textures } = withFeatures(options)
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features)
   const stem = safeStem(d)
-  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
-  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
-  const extra = await cargo(d, { features, stem, format: 'obj' }), split = extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
+  const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = deck ? deck.pbr : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const extra = await cargo(deck?.full ?? d, { features, stem, format: 'obj' }), split = !deck && extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
   // Asked for its look, the model gets a material for each kind of surface: clear, lit, thin. Else it is one material, or none.
-  const paint = features && ['glow', 'glass', 'pearl'].some(id => asked(features, id)) ? paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }) : null, matOf = name => `${stem}_${name.replace(/ /g, '_')}`
+  const paint = !deck && features && ['glow', 'glass', 'pearl'].some(id => asked(features, id)) ? paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }) : null, matOf = name => `${stem}_${name.replace(/ /g, '_')}`
 
   const lines = [`# AstrobotanyJS OBJ export — ${d.genome.name.common} (${d.genome.name.latin})`]
-  if (textures || paint || extra.nodes.length) lines.push(`mtllib ${stem}.mtl`)
+  if (pbr || paint || extra.nodes.length) lines.push(`mtllib ${stem}.mtl`)
   const f = n => Number.isFinite(n) ? +n.toFixed(5) : 0
   let base = 1
   const put = (name, m, view, key) => {
@@ -457,7 +506,7 @@ export async function exportOBJ(plant, options = {}) {
     }
     if (uv) for (let i = 0; i < count; i++) lines.push(`vt ${f(uv[i * 2])} ${f(uv[i * 2 + 1])}`)
     for (let i = 0; i < count; i++) lines.push(`vn ${f(nor[i * 3])} ${f(nor[i * 3 + 1])} ${f(nor[i * 3 + 2])}`)
-    if (textures && !paint && uv) lines.push(`usemtl ${stem}_mat`)
+    if (pbr && !paint && uv) lines.push(`usemtl ${stem}_mat`)
     let last = null
     const face = t => { const a = I[t] + base, b = I[t + 1] + base, c = I[t + 2] + base; lines.push(uv ? `f ${a}/${a}/${a} ${b}/${b}/${b} ${c}/${c}/${c}` : `f ${a}//${a} ${b}//${b} ${c}//${c}`) }
     if (key) { const by = new Map(); for (let t = 0; t < I.length; t += 3) { const k = key(view?.from ? view.from[t / 3] : t); if (!by.has(k)) by.set(k, []); by.get(k).push(t) } for (const [k, list] of by) { if (k !== last) lines.push(`usemtl ${k}`); last = k; for (const t of list) face(t) } } else for (let t = 0; t < I.length; t += 3) face(t)
@@ -468,7 +517,7 @@ export async function exportOBJ(plant, options = {}) {
   for (const { organ, view } of split?.organs ?? []) put(`pick_${organ.id}_${organ.kind}`, d, view, key)
   for (const n of extra.nodes) { const p = paints(n.data, null); for (const name of p.names) own.push([`${n.name}_${name.replace(/ /g, '_')}`, p.make(name)]); put(n.name, { ...n.data, position: n.data.position.map((x, i) => x + n.at[i % 3]) }, null, t => `${n.name}_${p.key(t).replace(/ /g, '_')}`) }
   const objText = lines.join('\n') + '\n'
-  if (!zip && !paint && !asked(features, 'colliders') && !own.length && !extra.data && !extra.files.length) return new Blob([objText], { type: 'text/plain;charset=utf-8' })
+  if (!zip && !deck && !paint && !asked(features, 'colliders') && !own.length && !extra.data && !extra.files.length) return new Blob([objText], { type: 'text/plain;charset=utf-8' })
 
   const entries = [{ name: `${stem}.obj`, data: objText }]
   if (pbr || paint || own.length) {
@@ -480,7 +529,7 @@ export async function exportOBJ(plant, options = {}) {
       'Ns 48.0',
       `d ${m && m.opacity < 1 ? f(m.opacity) : '1.0'}`,
       'illum 2',
-      ...(painted ? [`map_Kd ${stem}_baseColor.png`,
+      ...(painted ? [`map_Kd ${stem}_baseColor.png`, ...(deck ? [`map_d -imfchan m ${stem}_baseColor.png`] : []),
         ...(pbr.pngs.emissive ? ['Ke 1.0 1.0 1.0', `map_Ke ${stem}_emissive.png`] : []),
         ...(pbr.pngs.normal ? [`map_Bump -bm 1.0 ${stem}_normal.png`] : []),
         `map_Pr ${stem}_orm.png`] : [...(m.emissive.r + m.emissive.g + m.emissive.b > 0 ? [`Ke ${f(m.emissive.r)} ${f(m.emissive.g)} ${f(m.emissive.b)}`] : []), `Pr ${f(m.roughness)}`, `Pm ${f(m.metalness)}`]),
@@ -494,7 +543,7 @@ export async function exportOBJ(plant, options = {}) {
     if (pbr.pngs.emissive) entries.push({ name: `${stem}_emissive.png`, data: pbr.pngs.emissive })
     if (pbr.pngs.normal) entries.push({ name: `${stem}_normal.png`, data: pbr.pngs.normal })
   }
-  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d), null, 2) })
+  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(deck?.full ?? d), null, 2) })
   if (extra.data) entries.push({ name: 'plant.json', data: JSON.stringify(extra.data, null, 2) })
   return new Blob([buildZip([...entries, ...extra.files])], { type: 'application/zip' })
 }
@@ -505,25 +554,25 @@ export async function exportOBJ(plant, options = {}) {
  * When textures: true or zip: true, returns a ZIP containing .fbx + PBR PNG maps + colliders.json.
  */
 export async function exportFBX(plant, options = {}) {
-  const { detail = 0.3, triangles = 0, rig = true, maxBones = 64, includeRoots = false, textures = true, textureSize = 1024, normalMap = true, colliders = true, features = null, seconds = 6, fps = 12, windStrength = 1, stretch, budget = 8e6, zip = textures } = withFeatures(options)
-  const d = shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features)
+  const { detail = 0.3, triangles = 0, rig = true, maxBones = 64, includeRoots = false, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, seconds = 6, fps = 12, windStrength = 1, stretch, budget = 8e6, zip = textures } = withFeatures(options)
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features), full = deck?.full ?? d
   const stem = safeStem(d)
-  const rigData = rig ? buildRig(d, { maxBones, includeRoots }) : null
-  const unwrapped = textures ? unwrapUVs(d, { size: textureSize }) : null
-  const pbr = textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
+  const bones = rig ? buildRig(full, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
+  const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null
+  const pbr = deck ? deck.pbr : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
   const texNames = pbr ? {
     baseColor: `${stem}_baseColor.png`,
     emissive: pbr.pngs.emissive ? `${stem}_emissive.png` : null,
     orm: `${stem}_orm.png`,
     normal: pbr.pngs.normal ? `${stem}_normal.png` : null,
   } : null
-  const extra = await cargo(d, { features, rig: rigData, stem, format: 'fbx' }), split = extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
+  const extra = await cargo(full, { features, rig: bones, stem, format: 'fbx' }), split = !deck && extra.organs?.length ? apart(d, unwrapped, extra.organs) : null
   let more = null
-  if (features) {
-    const paint = paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }), plain = p => p.names.map(n => { const m = p.make(n); return { name: n, opacity: m.opacity, emissive: [m.emissive.r, m.emissive.g, m.emissive.b], metalness: pbr ? 0.55 * mean(d, [0], d.skin, 2) : m.metalness, roughness: pbr ? 0.6 : m.roughness } })
+  if (features || deck) {
+    const paint = deck ? { names: ['cards'], key: () => 'cards', make: () => new THREE.MeshStandardMaterial({ roughness: 0.7 }) } : paints(d, unwrapped, { pbr, glow: asked(features, 'glow') }), plain = p => p.names.map(n => { const m = p.make(n); return { name: n, opacity: m.opacity, emissive: [m.emissive.r, m.emissive.g, m.emissive.b], metalness: pbr ? 0.55 * mean(d, [0], d.skin, 2) : m.metalness, roughness: pbr ? 0.6 : m.roughness } })
     more = {
       materials: plain(paint), materialOf: t => paint.names.indexOf(paint.key(t)), acts: bakeActs(d, features, { budget }),
-      clip: rigData && asked(features, 'wind') ? bakeRigAnimation(rigData, d, { seconds, fps, strength: windStrength, stretch }) : null,
+      cutout: !!deck, clip: rigData && asked(features, 'wind') ? bakeRigAnimation(bones, full, { seconds, fps, strength: windStrength, stretch }) : null,
       parts: split ? split.organs.map(({ organ, view }) => ({ name: `pick_${organ.id}_${organ.kind}`, view, at: organ.at, ...extra.data?.harvest?.find(h => h.id === organ.id), ...{ name: `pick_${organ.id}_${organ.kind}` } })) : [],
       nodes: extra.nodes.map(n => { const p = paints(n.data, null); return { ...n, materials: plain(p), materialOf: t => p.names.indexOf(p.key(t)) } }),
       empties: extra.data?.effects?.emitters ?? [],
@@ -531,7 +580,7 @@ export async function exportFBX(plant, options = {}) {
     if (extra.data) extra.data.clips = [...(more.clip ? [more.clip.name] : []), ...more.acts.map(a => a.name)]
   }
   const fbxText = buildFBX(d, { name: d.genome.name.common, rig: rigData, unwrapped: split ? split.body : unwrapped, textures: texNames, more })
-  if (!zip && !asked(features, 'colliders') && !extra.data && !extra.files.length) return new Blob([fbxText], { type: 'application/octet-stream' })
+  if (!zip && !deck && !asked(features, 'colliders') && !extra.data && !extra.files.length) return new Blob([fbxText], { type: 'application/octet-stream' })
 
   const entries = [{ name: `${stem}.fbx`, data: fbxText }]
   if (pbr) {
@@ -540,7 +589,7 @@ export async function exportFBX(plant, options = {}) {
     if (pbr.pngs.emissive) entries.push({ name: `${stem}_emissive.png`, data: pbr.pngs.emissive })
     if (pbr.pngs.normal) entries.push({ name: `${stem}_normal.png`, data: pbr.pngs.normal })
   }
-  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
+  if (colliders) entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(full, { rig: bones }), null, 2) })
   if (extra.data) entries.push({ name: 'plant.json', data: JSON.stringify(extra.data, null, 2) })
   return new Blob([buildZip([...entries, ...extra.files])], { type: 'application/zip' })
 }
@@ -579,7 +628,8 @@ export async function exportSTL(plant, { detail = 0.3, binary = true, triangles 
 /**
  * exportLODBundle(genomeOrPlant, options) -> Promise<Blob>.
  * Packs multiple LOD levels as GLBs inside a ZIP along with lods.json (screen thresholds & triangle counts),
- * colliders.json and genome.json. triangles: about the most the first level may have; each further one gets a third of the last.
+ * colliders.json and genome.json. cards: true, or cardPlant()'s options and { backs }: the last level is light stems and textured cards
+ * instead (a plant that cannot stand as cards keeps its mesh, and lods.json says why). triangles: about the most the first level may have; each further one gets a third of the last.
  */
 export async function exportLODBundle(plant, options = {}) {
   const {
@@ -593,6 +643,7 @@ export async function exportLODBundle(plant, options = {}) {
   animate = true,
   windClip = true,
   colliders = true,
+  cards = false,
   features = null,
   } = withFeatures(options)
   const genome = plant.genome ?? plant, far = lighter(features)
@@ -604,14 +655,20 @@ export async function exportLODBundle(plant, options = {}) {
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
     // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
-    const d0 = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail }), lv.triangles ?? triangles), d = i ? d0 : shaped(d0, features)
+    const d0 = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles), d = i ? d0 : shaped(d0, features)
     if (!topData) topData = d
+    const last = cards && i === levels.length - 1, why = last ? whyNotCards(topData) : null
+    if (last && !why) {
+      const { backs = true, ...how } = cards === true ? {} : cards, deck = cardPlant(topData, how), out = backs ? backed(deck) : deck, file = `${stem}_${lv.name}.glb`
+      const blob = await exportGLB(topData, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), animate, windClip, cards: { ...how, backs, deck } })
+      entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) }); manifest.push({ level: i, name: lv.name, file, screenHeight: lv.screen, triangles: out.triangles, vertices: out.count, textureSize: deck.atlas.size, cards: deck.cards.count, alphaCutoff: CUT }); continue
+    }
     const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
     const { blob, extra: own } = await glb(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders, features: i ? far : features, format: 'lods' })
     if (!i) extra = own
     const file = `${stem}_${lv.name}.glb`
     entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) })
-    manifest.push({ level: i, name: lv.name, file, detail: lv.detail, screenHeight: lv.screen, triangles: Math.round(d.triangles), vertices: d.count, textureSize: textures ? texSz : 0 })
+    manifest.push({ level: i, name: lv.name, file, detail: lv.detail, screenHeight: lv.screen, triangles: Math.round(d.triangles), vertices: d.count, textureSize: textures ? texSz : 0, ...(why ? { noCards: why } : {}) })
   }
   entries.push({ name: 'lods.json', data: JSON.stringify({ name: topData.genome.name.common, height: topData.height, levels: manifest }, null, 2) })
   if (colliders) {
@@ -645,6 +702,7 @@ export async function exportEngineKit(plant, options = {}) {
   windClip = true,
   colliders = true,
   lods = false,
+  cards: asCards = false,
   features = null,
   } = withFeatures(options), far = lighter(features)
   const d = shaped(lighten(plant.position ? plant : grow(plant, { detail }), triangles), features)
@@ -659,14 +717,16 @@ export async function exportEngineKit(plant, options = {}) {
     entries.push({ name: 'colliders.json', data: JSON.stringify(buildColliders(d, { rig: rigData }), null, 2) })
   }
   if (lods) {
-    const lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45) })
-    const lod2 = triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18) })
+    const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3) : grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made })
+    const lod2 = deck ? null : triangles ? lighten(d, triangles / 9) : grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made })
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip, features: far })
-    const b2 = await exportGLB(lod2, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far })
+    const { blob: b2, d: last } = await glb(lod2 ?? d, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far, ...(deck ? { cards: asCards } : {}) })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })
     entries.push({ name: `${stem}_LOD2.glb`, data: new Uint8Array(await b2.arrayBuffer()) })
-    entries.push({ name: 'lods.json', data: JSON.stringify({ levels: [{ file: `${stem}.glb`, screenHeight: 0.35, triangles: Math.round(d.triangles) }, { file: `${stem}_LOD1.glb`, screenHeight: 0.14, triangles: Math.round(lod1.triangles) }, { file: `${stem}_LOD2.glb`, screenHeight: 0, triangles: Math.round(lod2.triangles) }] }, null, 2) })
+    entries.push({ name: 'lods.json', data: JSON.stringify({ levels: [{ file: `${stem}.glb`, screenHeight: 0.35, triangles: Math.round(d.triangles) }, { file: `${stem}_LOD1.glb`, screenHeight: 0.14, triangles: Math.round(lod1.triangles) }, { file: `${stem}_LOD2.glb`, screenHeight: 0, triangles: Math.round((lod2 ?? last).triangles), ...(deck ? { cards: true, alphaCutoff: CUT } : {}) }] }, null, 2) })
   }
+  // Without a set of levels, the card copy comes as a file of its own.
+  if (asCards && !lods && !whyNotCards(d)) entries.push({ name: `${stem}_cards.glb`, data: new Uint8Array(await (await exportGLB(d, { rig, maxBones, animate, windClip, cards: asCards, features: far })).arrayBuffer()) })
   if (extra.data) entries.push({ name: 'plant.json', data: JSON.stringify(extra.data, null, 2) })
   entries.push(...extra.files)
   for (const f of engineFiles(engine, { stem, hasRig: rig, hasColliders: colliders, data: extra.data, pictures: extra.files.length > 0 })) entries.push(f)

@@ -25,11 +25,15 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | **For your game** | | | | | | | | | |
 | Collision shapes (`colliders`) | data | data | data | data | data | data | data | data | data |
 | Lighter copies (`lods`) | no (13) | no (13) | no (13) | no (13) | no (14) | no (14) | no (14) | yes | yes |
+| Light cards (`cards`) | yes (15) | yes (15) | yes (15) | yes (15) | no (16) | no (3) | no (2) | yes (17) | yes (18) |
+| Saw cuts (`saw`) | data | data | data | data | data | data | data | data | data |
+| Voice (`voice`) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes (19) | yes | yes |
+| Its seed (`seed`) | yes | yes | yes | yes | yes | no (20) | no (20) | yes (21) | yes |
 | Effects (`effects`) | data | data | data | data | data | data | data | data | data |
 | Behaviour (`behaviours`) | data | data | data | data | data | data | data | data | data |
-| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (15) | baked (15) | yes (16) | yes |
+| Pickable parts (`harvest`) | yes | yes | yes | yes | yes | baked (22) | baked (22) | yes (21) | yes |
 | **Pictures** | | | | | | | | | |
-| Far-away pictures (`impostor`) | yes (17) | yes (17) | yes (17) | yes (17) | yes (17) | yes (17) | yes (17) | yes | yes |
+| Far-away pictures (`impostor`) | yes (23) | yes (23) | yes (23) | yes (23) | yes (23) | yes (23) | yes (23) | yes | yes |
 
 1. The light is added to its colours.
 2. It holds only the shape.
@@ -45,9 +49,15 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 12. A still model.
 13. One file holds one level: take the LOD bundle.
 14. One file holds one level.
-15. They stay in the one mesh, with a list beside it.
-16. On the finest level.
-17. As pictures beside the file, in a zip.
+15. The whole file is the card copy.
+16. Its pictures need a graphics program to write.
+17. As the last level.
+18. As the last level, or a file of its own.
+19. As sound files beside the file, in a zip.
+20. It holds one mesh.
+21. On the finest level.
+22. They stay in the one mesh, with a list beside it.
+23. As pictures beside the file, in a zip.
 
 **Not tested in the real programs.** The files are read back with three.js only. Nobody has yet opened them in Unity, Unreal, Godot or Blender for this table, and the scripts in the engine kits (particles, pickable parts, far-away pictures) were written from those engines' documentation and have not been run. Tell us what you find.
 
@@ -74,6 +84,10 @@ const file = await exportGLB({ family: 'sporecannon', seed: 3 }, { features: { b
 | `touch` | Touch. A clip of how it flinches when touched | off | none |
 | `colliders` | Collision shapes. Capsules round the trunk and thick limbs | off | none |
 | `lods` | Lighter copies. Three levels for near, middle and far | off | about 60% more triangles in all |
+| `cards` | Light cards. Leaves drawn on cards: about a thousand triangles in all, for crowds and phones | off | 4 textures |
+| `saw` | Saw cuts. Where it was sawn, how wide, and how the top falls. The cut itself is part of the plant | off | none |
+| `voice` | Voice. The sounds it makes: its call, a touch, an alarm | off | none |
+| `seed` | Its seed. A seed you can hold, as an object of its own beside the plant | off | about 10% more triangles in all, up to 1 more draw call |
 | `effects` | Effects. Spores, embers, bubbles and drips: where they start and how they move | off | up to 1 more draw call |
 | `behaviours` | Behaviour. What it does when somebody comes near | off | none |
 | `harvest` | Pickable parts. Fruit, heads and leaves as objects of their own, with names and rarity | off | up to 12 more draw calls |
