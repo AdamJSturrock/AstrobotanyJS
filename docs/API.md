@@ -712,6 +712,60 @@ Draws it. Add `layer.group` to the scene and call `layer.update(dt)` after `play
 
 A picked organ leaves a stub and swells back. Each plant is 12 numbers and each organ 4, in two small textures the vertex shader reads, so a plant in play takes no extra vertex buffer or draw call. Plants that are not adopted keep the materials they always had. `setAge` does not cut away unborn parts on an adopted plant.
 
+## Bleeding
+
+What a plant bleeds when it is cut, bitten, picked or sawn: sixteen liquids, each with its own way of running, dripping, landing and setting. `src/fluids/` has no
+three.js in it and draws nothing, so a server can run it; `src/three/fluids.js` draws it. Nothing happens, and no plant or material changes, until something is wounded.
+Live: [examples/bleed.html](../examples/bleed.html).
+
+```js
+import { createFluids } from 'astrobotanyjs/three/fluids'
+const fluids = createFluids()
+const hit = fluids.hit(plant, raycaster.ray)                 // or any point and normal in world space
+if (hit) fluids.wound(plant, hit.point, hit.normal)          // it bleeds what its species bleeds
+// each frame
+fluids.update(dt)
+```
+
+### `createFluids({ quality = 'medium', gravity = 1, planet, seed = 1, ground, stain, listen, on }) -> fluids`
+
+`quality`: `'low' | 'medium' | 'high'` (`FLUID_LEVELS`). `ground(x, z)`: height of the ground, in the plant's own space. `stain(x, z, r, rgb, liquid)`: called for every
+drop and puddle in world space, to paint your own ground mask. `listen: { play, group: layer.group }`, or `fluids.listen(play, layer.group)` later, bleeds what a game picks, chops and fells.
+
+| | |
+| --- | --- |
+| `wound(mesh, point, normal, { size = 1, depth = 0.6, liquid, color, amount = 1, instance })` | World space. `instance`: which copy of a `createField()`. Returns the wound, or null if no plant is near. |
+| `cuts(mesh, meshData)` | Opens every end that is already cut: `saw.cuts`, `breaks` and `piece.cuts` in the mesh data. |
+| `hit(mesh, ray)` | `{ point, normal, distance }` or null, faster than a Raycaster on a fine mesh. |
+| `on(type or '*', f)`, `at(x, z)`, `ignite(x, z)` | Events and what lies on the ground, in world space. |
+| `light({ top, low, ground, key, power, night })` | The sky liquids mirror (`fluidSky`). Set it to your own; `power: 0` leaves it to an environment map. `night` 0..1 lets their own light through. |
+| `clear(mesh)`, `dispose()` | Wash one plant or all of them. |
+
+Cost per bleeding plant: one draw for all that runs and falls, one for each kind of puddle, one for smoke if there is any. The plant's own motion carries it, so blood stays on a leaf that sways. It does not follow a plant that `play` leans or topples.
+
+### `bloodOf(genome, { planet, liquid }) -> { liquid, name, color, deep, light, glow, pressure, amount, why }`
+
+What a species bleeds, from its way of life, habitat, matter genes, temperament and palette, and from its planet's metals. Always the same for the same genome. `why` is one plain sentence.
+`liquid` asks for this plant's version of another one. `genome.world.blood = { liquid, color }` settles it yourself.
+
+### `LIQUIDS`, `LIQUID_IDS`, `speedOf(liquid, gravity)`, `beadOf(size)`, `meet(a, b)`
+
+`water sap latex haem oil acid slime goop jelly honey tar metal lava plasma ink froth`. Each has `viscosity` (Pa s), `tension` (N/m), `density` (kg/m3), `yield` (Pa: below it a heap keeps its shape), `string`,
+`clarity`, `gloss`, `sheen`, `glow`, `metal`, `evaporate`, `soak`, `corrosion`, `stick`, `slip`, `heat`, `mixes`, `does`, `ground`, `near`, `set`, `clot`, and `shape`, how it looks in drops. Spread one and change it to make your own, and pass the object as `liquid`.
+`meet('oil', 'water')` gives `{ how: 'floats', top: 'oil', say }`; others mix, sink or react (`fire`, `steam`, `gas`, `curd`).
+
+### `createBleeding(meshData, { seed = 1, gravity = 1, blood, planet, plant, ground, most }) -> bleeding`
+
+The simulation alone, in the plant's own space, stepped at 60 Hz whatever `dt` you give it: the same calls give the same drops everywhere. `wound(point, normal, options)`, `step(dt) -> events`, `on(type, f)`,
+`at(x, z) -> { liquid, depth, slip, stick, heat, corrosion, does, fire } | null`, `ignite(x, z)`, `ledger()` (millilitres: `bled = onPlant + falling + onGround + gone`), `busy`, `clear()`.
+
+Events are `{ type, t, plant, at: [x, y, z], liquid, color, does, amount (ml), r (m), ... }`: `bleed` (a new wound), `drip` (a drop landed; `on: 'plant'` if lower down on it), `puddle` (a new one, or a quarter wider), `corrode` (`depth`), `clot`, `scar`, `burn`, `steam`.
+`does` is any of `slip stick burn poison shock ignite feed heal stain seed`.
+
+### `woundsOf(meshData, most = 6) -> [{ point, normal, size, depth, from, color? }]`
+
+The open ends a plant already has, widest first, ready for `wound()`.
+
 ## Level of detail
 
 ### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor }) -> PlantLOD`
@@ -1013,6 +1067,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/bleed.html](../examples/bleed.html): tap a plant and watch it bleed. Every liquid on every plant, day and night.
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
