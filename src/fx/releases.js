@@ -55,7 +55,7 @@ const TURNS = { spores: { seed: 5, poison: 3, heal: 1, sleep: 1 }, puff: { seed:
 export function releaseOf(genome) {
   const f = FAMILIES.get(genome.family), g = genome.genes ?? {}, stage = g.stage ?? 0.4, water = !!f?.water, out = new Map()
   const add = r => { if (KINDS[r.kind] && r.amount > 0 && !(out.get(r.kind)?.amount >= r.amount)) out.set(r.kind, r) }
-  const dead = Math.max(ramp(0.72, 0.86, stage), (g.fallen ?? 0) * 0.85)
+  const dead = Math.max(ramp(0.72, 0.86, stage), Math.min(1, g.fallen ?? 0) * 0.85)
   if (dead < 0.5) {
     if (f?.releases) f.releases.forEach(add)
     else if (genome.family in BY_NAME) read(BY_NAME[genome.family]).forEach(add)

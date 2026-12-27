@@ -19,6 +19,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Planets](#planets): `worldOf`, `speciesOf`, `randomPlanet`, `pigmentsOf`, `PLANETS`, `PIGMENTS`
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
+- [Effects](#effects): `createEffects`, `EFFECT_LEVELS`, `releaseOf`, `emittersOf`, `emittersAt`, `SITE_IDS`, `createReleases`, `envOf`, `levelOf`, `STILL`, `RELEASE_KINDS`, `releaseUnit`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
@@ -328,6 +329,84 @@ step(player.position.x, player.position.z)
 world.view.value = VIEWS.Clay
 ```
 
+## Effects
+
+What plants let go: spore smoke, pollen, winged seeds, scent, bubbles, embers, ice glitter, arcs, slime, rot. Nothing is drawn until you ask for it.
+
+### `createEffects(plants, options) -> THREE.Mesh`
+
+One call. Give it a plant, a field, a `PlantLOD`, a group or an array of any of these, and add what it returns to your scene. It is one draw call for all of them, works in WebGPU and WebGL2, and updates itself: it follows each plant's sway, its age, the season, the wind and any `touch()`.
+
+```js
+const effects = createEffects([puffball, field], { on: e => { if (e.type === 'land' && e.does === 'poison') hurtNear(e.at, e.r) } })
+scene.add(effects)
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `quality` | `'medium'` | `low`, `medium`, `high` or `ultra` (`EFFECT_LEVELS`): how many plants near the camera release at once (14, 28, 48, 80) and how many particles each has (56, 120, 220, 360; up to four times that when there are few plants). `.level(name)` changes it |
+| `amount`, `size` | 1, 1 | How many particles, and how big |
+| `weather` | `{}` | `{ rain, cold, wind, direction, gravity, ground }`, or `envOf(worldOf(planet))`. What you leave out follows the shared `world`. `ground` is a height or `(x, z) => height`, taken where each plant stands. Set `.weather` again at any time |
+| `on` | | Called with every event (below). The object also dispatches `release`, `cease` and `land` |
+| `sag` | true | A puffball that has gone off slumps until it is full again. This scales a lone plant's mesh; `false` leaves it alone |
+| `reach` | | How far away plants still release, metres. By default nine heights, at least 14 m |
+
+- `.add(plants)`, `.remove(plants)`, `.follow(plants)` (these and nothing else). `.dispose()` when done.
+- `.puff(plant)` sets one off; `.touch(x, y, z)` sets off what is near. The library's own `touch()` is felt without this.
+- `.dose(x, y, z)` tells how thick each effect is at a point: `{ poison: 0.4 }`.
+- `.landed` holds the last 64 landings, `{ at, r, color, kind, does, amount, glow, t }`, for ground that answers.
+
+If you gather glow for bloom in a pass of its own, tell that pass to blend it, or the edges of soft particles are cut off: `pass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending)))`.
+
+### `releaseOf(genome) -> [{ kind, site, amount, season, when, stock, refill, does }]`
+
+What a species lets go, at most three things, strongest first. About a third of families give `[]` and many more only a little. It is decided by the plant: what it answers to on Earth, what it is made of (`molten`, `frost`, `wet`, `bubbly`, `crystal`), and its life stage (a sprout gives nothing, a dead plant only rots). A family can say it outright: `defineFamily({ ..., releases: [{ kind: 'slime', amount: 0.6, does: 'heal' }] })`, or `releases: []` for nothing.
+
+| Kind | From (`site`) | Why now (`when`, season) | Where it goes |
+| --- | --- | --- | --- |
+| `spores` | under the caps (`gills`) | Spore season | Down, then along the wind; settles and glows |
+| `puff` | the hole on top (`mouth`) | Full, or touched, or hit by rain | Up in a jet, then down the wind. Uses up its stock |
+| `pollen` | the middle of the flower (`heart`) | Only while it is open | Hangs about the flower |
+| `dust` | tips, or the backs of fronds (`underleaf`) | A gust, in Flush and Bloom | Off on the wind |
+| `seeds`, `fluff`, `petals` | tips, or all round a head | A gust, in their season | Spinning, floating, tumbling to the ground |
+| `scent`, `nectar` | the lip of a trap (`rim`) | While it lures; stops when shut | Curls up; drips down |
+| `eggs`, `milt` | polyps; the mouths of sponges and tubes | Spore season, under water | Slowly up |
+| `bubbles` | polyps and blade tips | Under water (soap and foam plants: in air) | Up |
+| `embers` | glowing cracks (`glow`) | Always, less in rain | Up, until they cool |
+| `steam` | vents (`mouth`) | Always | Up and away |
+| `glitter` | sharp edges (`edges`) | Cold, still air | Sinks, winking slowly |
+| `arcs` | tips that stand close (`pairs`) | Charged | Across the gap |
+| `slime` | the lowest points of what hangs (`drips`) | Wet, more in rain | Swells on a string, falls, splats |
+| `rot` | broken ends and hollows (`wounds`) | Old or dead | Dark spores sink, a few motes rise |
+
+`does` is a hint for games, drawn once per species: `seed`, `poison`, `heal`, `sleep`, `lure`, `burn`, `chill`, `shock`, `stick`, `calm` or `breathe`.
+
+### `emittersOf(meshData) -> [{ kind, slot, p, dir, r, role, color, v }]`
+
+The points it leaves from, read from the finished body, in the plant's own space (metres). `color` is the linear colour of the part there, `v` the vertex it follows, `slot` which release it belongs to. `emittersAt(meshData, site, n = 24)` finds any place on any plant, for spitting, sound or spells (`SITE_IDS` lists them).
+
+```js
+const [mouth] = emittersAt(meshData, 'mouth', 1)
+spit(mouth.p, mouth.dir)
+```
+
+### `createReleases({ data, plant, matrix, seed }) -> releases`
+
+The same thing as a game sees it, with no three.js: a small stepped simulation for a server. `createEffects` runs it too, so what is drawn is what the game knows. The same steps give the same events.
+
+```js
+const puffball = createReleases({ data: grow({ family: 'sporemother', seed: 5 }, { detail: 0.1 }), plant: 'puffball-12' })
+puffball.touch(1, 'player-3')
+for (const e of puffball.step(0.1, envOf(worldOf(PLANETS['Second Earth']), { season: 2 }))) console.log(e.type, e.kind, e.at, e.does)
+const poison = puffball.dose([1, 1.5, 0]).poison ?? 0
+```
+
+- `.step(dt, env)` returns events, each with `{ type, kind, plant, at, color, does, amount, r }`: `release` (`burst: true` and `by` for a puff or a shake, `false` when a steady one starts), `cease` (it stopped: a trap shut, a season turned) and `land` (a cloud settled; `glow` is how many seconds it lies there lit). Step about ten times a second.
+- `env`: `{ season, wind, direction, gravity, rain, cold, water, ground }`. `envOf(world, more)` makes one from a planet, `STILL` holds the defaults. `levelOf(release, env, shut)` tells how much of a release there is, 0..1.
+- `.stock(kind)` 0 empty .. 1 full, `.clouds` what is in the air, `.place(matrix)` when the plant has moved.
+
+Nothing here flashes: every light fades in and out over at least half a second, and an arc comes back to the same spot no more often than about every two seconds.
+
 ## Level of detail
 
 ### `createLOD(genome, { levels = LEVELS, cull = 0, hysteresis = 0.1, impostor }) -> PlantLOD`
@@ -574,6 +653,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 

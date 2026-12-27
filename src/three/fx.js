@@ -171,7 +171,7 @@ function particleMaterial(state, U) {
   // A pass that also gathers light for bloom (mrt({ output, emissive })) must be told how much of a pixel is ours, or the whole
   // square glows. If that pass does not blend its light (setBlendMode('emissive', ...)), thin edges are left out instead.
   const setup = m.setup; m.setup = function (builder) {
-    const now = builder.renderer.getMRT(), glows = now?.has('emissive'), blends = glows && now.getBlendMode('emissive').blending !== THREE.NoBlending
+    const now = builder.renderer.getMRT(), glows = now?.has('emissive'), blends = glows && now.getBlendMode?.('emissive').blending !== THREE.NoBlending
     m.colorNode = glows && !blends ? Fn(() => { drawn.a.lessThan(0.06).discard(); return drawn })() : drawn
     m.mrtNode = glows ? mrt({ emissive: blends ? vec4(vLight, drawn.a) : vec4(vLight.mul(drawn.a), 1) }) : null
     return setup.call(this, builder)
@@ -259,7 +259,7 @@ export class Effects extends THREE.Mesh {
       this.matrixOf(p); const q = p.mesh.userData.plant; here.setFromMatrixPosition(M); size.setFromMatrixScale(M); p.scale = Math.cbrt(Math.abs(size.x * size.y * size.z)) || 1; here.y += q.height * p.scale * 0.5; p.far = here.distanceTo(eye); p.reach = this.o.reach ?? Math.max(14, q.height * p.scale * 9)
       if (p.kind === undefined || p.kind === null) { if (p.gives === undefined) p.gives = releaseOf(q.genome).length > 0 } p.want = p.gives !== false && p.row !== -2 && p.far < p.reach && p.holder.visible !== false
     }
-    const near = this.plants.filter(p => p.want).sort((a, b) => a.far * (a.row >= 0 ? 0.85 : 1) / a.reach - b.far * (b.row >= 0 ? 0.85 : 1) / b.reach).slice(0, this.live), chosen = new Set(near)
+    const near = this.plants.filter(p => p.want).sort((a, b) => a.far * (a.row >= 0 ? 0.85 : 1) / a.reach ** 0.4 - b.far * (b.row >= 0 ? 0.85 : 1) / b.reach ** 0.4).slice(0, this.live), chosen = new Set(near)
     for (const p of this.plants) p.chosen = chosen.has(p)
     let fresh = 0; for (const p of near) if (p.row < 0 && fresh < 3) { const row = this.blocks.findIndex((b, i) => i < this.live && !b); if (row < 0) break; this.enter(p, row); fresh++ }
     this.sorted = fresh === 3 ? -1 : clock.t
