@@ -44,7 +44,7 @@ function brim(ctx, m, { S, c, inner, outer, r = [S, S, S] }, n, at, bands, lit, 
 /** Crystals that line a hollow and point into it. */
 export function lining(ctx, m, h, { n, size, look, l = [1.7, 2.6], habit = 'quartz', to = h.c, key = 'lining', up = 0 }) {
   const rng = ctx.fork(key).rng, list = spots(rng, h, ctx.count(n), size * (ctx.detail < 0.5 ? 1.4 : 0.8), (p) => Math.abs(h.inner(...p)) < h.S * 0.04 && h.cut(...p) < -h.S * 0.03)
-  for (const e of list) { const k = size * rng.range(0.45, 1.15) * (rng.chance(0.08) ? 1.5 : 1), d = norm(add(add(norm(sub(to, e.p)), mul(rng.dir(), 0.38)), [0, up, 0])); facets(m, crystal(habit, rng, rng.range(...l)), frame(mad(e.p, d, -k * 0.6), d, rng.dir()), k, look, { bevel: ctx.detail < 0.6 ? 0 : 0.13, grain: 0 }) }
+  for (const e of list) { const k = size * rng.range(0.45, 1.15) * (rng.chance(0.08) ? 1.5 : 1), d = norm(add(add(norm(sub(to, e.p)), mul(rng.dir(), 0.38)), [0, up, 0])); facets(m, crystal(habit, rng, rng.range(...l)), frame(mad(e.p, d, -k * 0.6), d, rng.dir()), k, look, { bevel: ctx.detail < 0.6 ? 0 : 0.13, grain: 0, safe: !asWas(ctx) }) }
 }
 // Which way a specimen opens: towards where it is mostly looked at from.
 const front = (rng, up, w = 0.5) => { const a = 1.05 + rng.range(-w, w), s = Math.sqrt(1 - up * up); return [Math.cos(a) * s, up, Math.sin(a) * s] }

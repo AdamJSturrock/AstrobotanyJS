@@ -60,7 +60,7 @@ export const HEART = {
 
 // ---- Singing crystals: every prism its own note, and a rod of light in it
 function note(K, e, i, n, o = {}) { const { G, H, m, pal, lit, ctx, clear } = K, t = i / Math.max(1, n - 1), dh = (t - 0.5) * ctx.once('scale', r => r.pick([20, 70, 160, 300])), ph = t * 0.9, c1 = G.at(0.36, dh), c2 = G.at(0.58, dh), c3 = G.at(0.84, dh), hb = ctx.once('pipe', r => r.pick(['quartz', 'beryl', 'spire', 'cube', 'double'])), habit = o.habit ?? (hb === 'cube' ? 'spire' : hb); const metal = ctx.once('bell', r => r.chance(0.18)), M = metal ? K.metal() : null
-  return spar(K, { ...e, habit }, (y, ed, u) => { const face = 0.82 + 0.36 * ((u.i * 0.618 + t) % 1), col = M ? M(0.35 + 0.3 * face + 0.2 * y) : y < 0.5 ? blend(c1, c2, y * 2) : blend(c2, c3, y * 2 - 1), node = Math.sin(y * Math.PI * (2 + i % 5)) ** 2; m.flex(0, y, ph).ink(col.map((v, j) => mix(v * face, pal.tip[j], ed * 0.55))).skin(metal ? 0.05 : clamp(0.2 + 0.72 * (K.g.clarity ?? 0.6) - ed * 0.25), 1, metal ? 0.8 : (K.g.metal ?? 0) * 0.6).glow(y > 0.85 ? pal.glow2 : pal.glow, clamp((1 - y) ** 4 * 0.5 + ed * 0.12 + smooth(0.9, 1, y) * 0.4 + node * 0.2) * lit * ctx.lit) }, { rows: K.far ? 4 : 10, inner: clear ? 0.3 : 0, clear, ...o }) }
+  return spar(K, { ...e, whole: true, habit }, (y, ed, u) => { const face = 0.82 + 0.36 * ((u.i * 0.618 + t) % 1), col = M ? M(0.35 + 0.3 * face + 0.2 * y) : y < 0.5 ? blend(c1, c2, y * 2) : blend(c2, c3, y * 2 - 1), node = Math.sin(y * Math.PI * (2 + i % 5)) ** 2; m.flex(0, y, ph).ink(col.map((v, j) => mix(v * face, pal.tip[j], ed * 0.55))).skin(metal ? 0.05 : clamp(0.2 + 0.72 * (K.g.clarity ?? 0.6) - ed * 0.25), 1, metal ? 0.8 : (K.g.metal ?? 0) * 0.6).glow(y > 0.85 ? pal.glow2 : pal.glow, clamp((1 - y) ** 4 * 0.5 + ed * 0.12 + smooth(0.9, 1, y) * 0.4 + node * 0.2) * lit * ctx.lit) }, { rows: K.far ? 4 : 10, inner: clear ? 0.3 : 0, clear, ...o }) }
 export const SING = {
   panpipe(K) { const { H } = K, n = K.n(12, 8), w = K.FACE + 1.57, W = H * 0.5, k = K.rng.sign(), p = K.rng.range(0.6, 1.4); bed(K, 'ridge', { R: H * 0.56, h: H * 0.12, way: w }); for (let i = 0; i < n; i++) { const t = i / (n - 1); note(K, { p: at(w, k * (t * 2 - 1) * W), d: UP, L: H * mix(1, 0.22, t ** p), w: W / n * 0.92, hint: at(w, 1) }, i, n) } K.rubble(H * 0.5) },
   henge(K) { // a ring one walks into
@@ -89,7 +89,7 @@ export const MAZE = {
   ring(K) { const { H } = K, sn = seen(K), t = H * 0.14 * Math.sqrt(K.fat), R = H * 0.5 - t; maze(K, (x, y, z) => { const [u, v] = sn(x, z); return Math.hypot(Math.hypot(u, y - H * 0.49) - R, v) - t }, { X: H * 0.62, size: 0.27 }) },
   cliff(K) { const { H } = K, sn = seen(K), o = K.rng.range(0, 40), W = H * K.rng.range(0.75, 1.05); maze(K, (x, y, z) => { const [u, v] = sn(x, z); return smax(Math.max(Math.abs(u) - W * (1 - 0.2 * y / H), y - H * (0.85 + 0.25 * n3(u / H * 3 + o, 0, 0))), Math.abs(v) - H * mix(0.24, 0.12, y / H), H * 0.04) * 0.9 }, { X: W * 1.15 }) },
   brain(K) { // low lobes, each its own warren
-    const { H } = K, n = K.n(6, 4), l = Array.from({ length: n }, (_, i) => { const r = H * (i ? K.rng.range(0.28, 0.48) : 0.62); return L2(at(i * GOLDEN, i ? H * 0.52 : 0, r * 0.45), r, i ? 1 : 0.95) }); maze(K, blendAll(K, l, 0.02), { X: H * 1.05, size: 0.3 }) },
+    const { H } = K, n = K.n(6, 4), l = Array.from({ length: n }, (_, i) => { const r = H * (i ? K.rng.range(0.28, 0.48) : 0.62); return L2(at(i * GOLDEN, i ? H * 0.52 : 0, r * 0.45), r, i ? 1 : 0.95) }); maze(K, blendAll(K, l, 0.02), { X: H * 1.05, size: 0.42, o: { cell: 0.0215 } }) },
 }
 
 // ---- Singularities

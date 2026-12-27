@@ -299,7 +299,7 @@ export function blendPalette(palA, palB, t) {
   if (!B || t <= 0.02) return typeof palA === 'string' ? palA : { ...A }
   if (t >= 0.98) return typeof palB === 'string' ? palB : { ...B }
   const out = {}
-  for (const k of Object.keys(A)) out[k] = toHex(blendRgb(hex(A[k]), hex(B[k]), t))
+  for (const k of Object.keys(A)) out[k] = toHex(blendRgb(hex(A[k]), hex(B[k] ?? B.disc), t))
   return out
 }
 

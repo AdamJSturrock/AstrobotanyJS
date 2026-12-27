@@ -217,7 +217,7 @@ export const tie = (m, from) => { if (m.n > from + 1) m.list.push(from, from, m.
  * a facet's rim and 0 inside. rows cuts every face across the axis, for growth lines and colour zones: 1 is the plain face.
  * grain leans every other row a hair, so growth lines catch the light one after another.
  */
-export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null, tied = true } = {}) {
+export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null, tied = true, safe = false } = {}) {
   if (scale) { // stretched along its own axes: the faces stay flat, their normals turn
     const [a, b, c] = scale; faces = faces.map(f => ({ ...f, n: norm([f.n[0] / a, f.n[1] / b, f.n[2] / c]), pts: f.pts.map(p => [p[0] * a, p[1] * b, p[2] * c]) })) }
   const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.bind(ALOFT, swing[2]).at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
@@ -228,6 +228,8 @@ export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass 
     // Pull every corner in along its own bisector: a rim of even width round the face.
     const small = Math.min(...pts.map((p, i) => { const q = pts[(i + 1) % k], e = norm(sub(q, p)); return len(sub(sub(c, p), mul(e, dot(sub(c, p), e)))) })), w = Math.min(bevel, small * 0.4)
     const inn = pts.map((p, i) => { const a = norm(sub(pts[(i + k - 1) % k], p)), b = norm(sub(pts[(i + 1) % k], p)), s = add(a, b), l = len(s); if (l < 1e-3 || !bevel) return p; const si = Math.sqrt(Math.max(1e-3, (1 - dot(a, b)) / 2)); return mad(p, mul(s, 1 / l), Math.min(w / si, len(sub(c, p)) * 0.7)) })
+    // On a sliver the pulled-in corners cross over each other: there the rim is drawn thinner, or left out.
+    if (safe && bevel) for (const back of [0.25, 0]) { const over = inn.some((p, i) => i > 0 && i + 1 < k && dot(cross(sub(p, inn[0]), sub(inn[i + 1], inn[0])), n) < 0) || inn.some((p, i) => { const j = (i + 1) % k; return dot(cross(sub(pts[j], pts[i]), sub(p, pts[i])), n) < -1e-9 }); if (!over) break; inn.forEach((p, i) => { inn[i] = back ? add(pts[i], mul(sub(p, pts[i]), back)) : pts[i] }) }
     const cut = (poly, edges) => {
       for (let r = 0; r < rows; r++) {
         const y0 = lo + H * r / rows, y1 = lo + H * (r + 1) / rows; let q = poly; if (rows > 1) { if (r) q = clip(q, 0, -1, 0, -y0); if (r < rows - 1 && q.length > 2) q = clip(q, 0, 1, 0, y1) } if (q.length < 3) continue
