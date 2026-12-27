@@ -15,7 +15,7 @@
 //   { fruit: a larder id, a family id or a genome,  seed: a seed body or a genome,  amount: 0..1,  draw: 'random' | 'wild',  n: which throw,  colours: 'own',  seeds }
 import { hex } from '../core/color.js'
 import { Paint, solid, Soup, W } from '../core/cut.js'
-import { clamp, dot, GOLDEN, mix, norm, smooth, sub } from '../core/math.js'
+import { clamp, cross, dot, GOLDEN, mix, norm, smooth, sub } from '../core/math.js'
 import { cells, fbm, noise } from '../core/noise.js'
 import { PlantMesh } from '../core/mesh.js'
 import { paint, PALETTES } from '../core/palette.js'
@@ -31,7 +31,7 @@ import { growSeed, SEED_BODIES, seedOdds, seedOf } from '../seeds/index.js'
 import { bindToHost, drawStalk, FRUIT_BODIES, FRUIT_KINDS, gatherSites } from './fruits-pass.js'
 import { shapeFor } from './harvest-bodies.js'
 import './harvest-insides.js'
-import { scan } from './harvest-scan.js'
+import { piecesOf, scan } from './harvest-scan.js'
 import { bearsOf, bestCut, suits, WHATS } from './harvest-table.js'
 import { bitsOf } from './larder-skins.js'
 import { RINDS } from './larder-stuff.js'
@@ -62,9 +62,22 @@ function draw(plant, mode, n) {
 // ---- The plant, grown once for all that is asked of it.
 const grown = keep(5), plain = g => { const { bearing, name, ...rest } = g; return rest }, plantOf = (g, bearing = false) => { const p = bearing ? g : plain(g); return grown(JSON.stringify(p), () => { const d = grow(p, { detail: 1 }); return { d, organs: harvestOf(d, { most: 60 }) } }) }
 const trisOf = ({ d, organs }, id) => { const out = [], of = organs.organOf; for (let t = 0; t < d.index.length; t += 3) if (of[d.index[t]] === id && of[d.index[t + 1]] === id && of[d.index[t + 2]] === id) out.push(t); return out }
-/** The organ that is this plant's fruit: the ripest-looking bulky one. */
-function bestOrgan(plant) { const all = plant.organs, list = all.filter(o => o.kind === 'fruit'), some = list.length ? list : all.filter(o => o.kind !== 'leaf'); return [...(some.length ? some : all)].sort((a, b) => b.want - a.want || b.radius - a.radius)[0] ?? null }
-
+// Fruit made of many beads: no one piece of them is the fruit, so these go by what the play layer calls an organ.
+const BEADS = new Set('fruitgrape fruitraspberry fruitpineapple cropwheat croprice grainfield herbpot runnerberry kinseagrape spicepepper crophops vegbroccoli vegcauliflower furangora'.split(' '))
+/** This plant's fruit as a scan: the roundest closed piece of it of some size, of which there are most, with whatever small things sit on it. */
+function ownFruit(plant, id) {
+  const { d } = plant, all = [], P = d.position, I = d.index, size = p => hypot(...sub(p.hi, p.lo)), tall = hypot(...sub(d.max, d.min)); if (!BEADS.has(id)) {
+    for (let t = 0; t < I.length; t += 3) all.push(t); const pieces = piecesOf(d, all).filter(p => p.volume > 0).slice(0, 700), round = p => { const s = [0, 0, 0]; for (const t of p.tris) { const v = c => { const i = I[t + c] * 3; return [P[i], P[i + 1], P[i + 2]] }, a = v(0), n = cross(sub(v(1), a), sub(v(2), a)); for (let c = 0; c < 3; c++) s[c] += n[c] / 2 } return hypot(...s) > p.area * 0.06 ? 0 : 113.1 * p.volume ** 2 / p.area ** 3 } // 1 for a ball, near 0 for a leaf; open shells are out
+    const good = pieces.filter(p => size(p) > tall * 0.03 && size(p) < tall * 0.75).map(p => ({ p, k: round(p) })).filter(o => o.k > 0.16), like = o => good.filter(q => size(q.p) > size(o.p) * 0.5 && size(q.p) < size(o.p) * 2).length; let best = null, top = 0; for (const o of good.slice(0, 160)) { const k = o.k ** 0.7 * sqrt(size(o.p) / tall) * (0.6 + 0.4 * min(1, like(o) / 4)) * (o.p.c[1] < d.max[1] * 0.02 ? 0.7 : 1); if (k > top) { top = k; best = o.p } }
+    if (best) { const r = size(best), e = r * 0.07, on = pieces.filter(p => p === best || size(p) < r * 1.35 && [0, 1, 2].every(k => p.hi[k] > best.lo[k] - e && p.lo[k] < best.hi[k] + e && p.lo[k] > best.lo[k] - r * 0.75 && p.hi[k] < best.hi[k] + r * 0.75) && !(p.volume > best.volume * 0.35 && round(p) > 0.16)), tris = on.flatMap(p => p.tris), s = scan(d, tris, { at: [(best.lo[0] + best.hi[0]) / 2, best.hi[1] + r, (best.lo[2] + best.hi[2]) / 2], body: 0.6 }); if (s) return s }
+  }
+  const o = bestOrgan(plant); return o && scan(d, trisOf(plant, o.id), { at: o.at })
+}
+/** The organ that is this plant's fruit: of the likeliest dozen the one that is most of all a solid body, not leaves round a small one. */
+function bestOrgan(plant) {
+  const all = plant.organs, list = all.filter(o => o.kind === 'fruit'), some = (list.length ? list : all.filter(o => o.kind !== 'leaf')), from = [...(some.length ? some : all)].sort((a, b) => b.want - a.want || b.radius - a.radius).slice(0, 14); let best = null, top = 0, big = Math.max(...from.map(o => o.radius))
+  for (const o of from) { const p = piecesOf(plant.d, trisOf(plant, o.id))[0]; if (!p) continue; const k = p.volume / (4.19 * o.radius ** 3) * (0.35 + 0.65 * o.radius / big); if (k > top * 1.02) { top = k; best = o } } return best ?? from[0] ?? null
+}
 /**
  * fruitOf(genome, { organ, data }) -> what this plant bears, as small JSON. With `organ` (one of harvestOf()'s, or { at, centre, radius }) it is
  * that very organ, whatever it is, and carries `organ`. data: the plant's mesh data at detail 1, if you have it, saves growing it again.
@@ -145,7 +158,7 @@ function kindOf(f) {
     if (f.from === 'plant' || f.organ) {
       const p = plantOf(plant, !!(f.organ && plant.bearing !== undefined)), bears = p.d.body?.bears, hung = f.organ && bears?.find(b => hypot(...sub(b.c, f.organ.centre)) < b.r * 0.8)
       if (hung) { const kind = f.from === 'given' ? guest(f, plant) : drawn(plant); return done({ ...kind, S: hung.S, frame: hung.frame }) } // it is one that the bearing pass hung there: known exactly, no need to measure
-      const organ = f.organ ? p.organs.reduce((a, o) => { const d = hypot(...sub(o.centre, f.organ.centre)); return d < a.d ? { o, d } : a }, { o: null, d: Infinity }).o : bestOrgan(p), s = organ && scan(p.d, trisOf(p, organ.id), { at: organ.at })
+      const organ = f.organ && p.organs.reduce((a, o) => { const d = hypot(...sub(o.centre, f.organ.centre)); return d < a.d ? { o, d } : a }, { o: null, d: Infinity }).o, s = organ ? scan(p.d, trisOf(p, organ.id), { at: organ.at }) : ownFruit(p, plant.family)
       if (s) return done(kindOfScan(s, `${plant.family}/organ`, f.inside))
     }
     return done(drawn(plant))
@@ -177,7 +190,7 @@ function guest(f, plant) {
   const id = f.given.family, own = f.colours === 'own', donor = resolve(f.given), size = S => ({ S: clamp(S, 0.02 * plant.height, 0.07 * plant.height) }), mine = k => own ? { ...k, palette: donor.palette, hue: donor.hue } : k
   if (larder(id)) { const k = LARDER.get(id) ?? FAMILIES.get(id).build(), tone = own ? k.tone : Object.fromEntries(Object.entries(k.tone ?? {}).filter(([, v]) => v?.[0] !== '#')); return mine({ ...k, tone, ...size(0.045 * plant.height) }) }
   const t = bearsOf(id); if (!t.own) return mine({ ...shapeFor(id, t.what, t.inside, t.rind), ...size(sizeOf(plant, t.size)) })
-  const p = plantOf(donor), organ = bestOrgan(p), s = organ && scan(p.d, trisOf(p, organ.id), { at: organ.at }); if (!s) return mine({ ...shapeFor(id, t.what, t.inside), ...size(sizeOf(plant, t.size)) })
+  const s = ownFruit(plantOf(donor), id); if (!s) return mine({ ...shapeFor(id, t.what, t.inside), ...size(sizeOf(plant, t.size)) })
   const pal = paint(typeof plant.palette === 'string' ? PALETTES[plant.palette] : plant.palette, plant.hue), k = kindOfScan(s, `${id}/organ`, t.inside, { lean: own ? null : pal.top.map((v, i) => mix(v, pal.disc[i], 0.4)) }); return mine({ ...k, frame: undefined, ...size(sizeOf(plant, t.size)) })
 }
 /** The Fruit dial's bodies, drawn once, large and fine, and measured. */

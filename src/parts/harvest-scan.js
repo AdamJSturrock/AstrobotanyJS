@@ -12,7 +12,7 @@ const { abs, atan2, floor, hypot, max, min, sin, cos, PI, sqrt } = Math
 export const NU = 160, NY = 112
 
 /** The connected pieces of some triangles, bulkiest first: [{ tris (offsets into index), volume, area, thick, lo, hi, c }]. */
-function piecesOf(d, tris) {
+export function piecesOf(d, tris) {
   const up = new Map(), find = a => { let r = a; while (up.get(r) !== r) r = up.get(r); while (up.get(a) !== r) { const b = up.get(a); up.set(a, r); a = b } return r }, I = d.index, P = d.position, at = new Map(), q = 1 / (max(d.height, 0.01) * 2e-5)
   // Seams are drawn with two points at one place: the same piece.
   const key = v => `${Math.round(P[v * 3] * q)},${Math.round(P[v * 3 + 1] * q)},${Math.round(P[v * 3 + 2] * q)}`, own = v => { if (up.has(v)) return; up.set(v, v); const k = key(v), o = at.get(k); if (o === undefined) at.set(k, v); else up.set(v, find(o)) }
