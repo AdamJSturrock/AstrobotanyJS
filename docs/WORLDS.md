@@ -86,4 +86,13 @@ exportWorldKit(plan)   // a ZIP: height.png (16 bit), height.raw, splat.png, ext
 
 ## What it costs
 
-`quality` is `'low'`, `'medium'`, `'high'` or your own numbers (`WORLD_QUALITY`). COSTS
+`quality` is `'low'`, `'medium'`, `'high'` or your own numbers (`WORLD_QUALITY`). Drawn from the arrival with every plant grown, over a handful of seeds:
+
+| Quality | Triangles drawn | Draws |
+| --- | --- | --- |
+| `low`, upright phone screen, world 2 | 293,000, before grass was added to this setting | 71 |
+| `medium` | 196,000 to 520,000 | 81 to 109 |
+
+Making one takes, in processor time on one server core: 0.5 to 0.7 s for the plan, about 0.1 s for each 36 chunks, and 2.4 to 6 s to grow its 13 species, which happens one species at a time while you walk. Speed on a real phone has not been measured. The page lowers its own resolution when frames come slowly.
+
+`node tools/world-shots.mjs` takes pictures of worlds and walks one with the thumb stick; it needs Chrome but no graphics card.
