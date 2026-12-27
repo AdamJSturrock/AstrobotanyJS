@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **Earth twins**: name any plant on Earth and meet its alien twin, by common or botanical name: `twinOf('English oak')`, `twinOf('Quercus robur')`. It knows over 2,200 plants, works out the rest from genus, common name or spelling, and says when it is guessing. Try it at `/twins/`. Twenty new families fill the gaps, among them yews, larches, cycads, horsetails, monstera, sugar cane, water platters and truffles. The table of Earth plants comes from ProcThreeTree (MIT).
 - **Rocks and minerals**: 37 new families you can grow like plants, among them phantom quartz, geodes you can look into, bismuth stairs, sunburst basalt, canyon spires, fossils, floating lodestones, a stone with a heartbeat and storms sealed in crystal. Try `createPlant({ family: 'stormstone' })`. Some shapes are adapted from ProcThreeTree (MIT).
 - **844 families** of alien plants, each with endless species: trees, corals, flowers, grasses, mushrooms, climbers, carnivores, fruit, vegetables, things that float and things that are half animal. A species is a small JSON genome, and anything left out of it is drawn from the seed.
 - **New species from old ones**: `evolve` keeps the parts you choose, `vary` nudges the dials, `cross` breeds two. Hybrids spliced from two families, plants from a body-plan grammar, and species grown from a name.
