@@ -7,7 +7,7 @@ import { add, blend, chromeOf, clamp, coatOf, cross, crystal, dot, facets, frame
 
 /** Wire silver: ruled ribbons of native metal pushed out of dark rock, curling like rams' horns. */
 export function wiresilver(ctx, m) {
-  const { g, pal, height: H, rng } = ctx, R = H * 0.42, host = hostOf(ctx, ctx.once('host', r => r.pick(['char', 'basalt', 'slate']))), metal = metalOf(ctx, { silver: 4, gold: 2.5, copper: 2, rose: 1 }), s = matrix(ctx, m, { R, h: H * 0.3, host, sharp: 0.9 }), n = Math.round(ctx.count(20 * g.gemCount)) + 4
+  const { g, pal, height: H, rng } = ctx, R = H * 0.42, host = hostOf(ctx, ctx.once('host', r => r.pick(['char', 'basalt', 'slate']))), metal = metalOf(ctx, { silver: 4, gold: 2.5, copper: 2, rose: 1 }), s = matrix(ctx, m, { R, h: H * 0.3, host, sharp: 0.9 }), n = Math.round(20 * g.gemCount) + 4
   const list = spots(rng, s, n, R * 0.1, (p, q) => q[1] > 0.35 && Math.hypot(p[0], p[2]) < R * 0.8).sort((a, b) => Math.hypot(a.p[0], a.p[2]) - Math.hypot(b.p[0], b.p[2]))
   list.forEach((e, i) => {
     const t = i / Math.max(1, list.length - 1), L = H * mix(1.75, 0.5, t ** 0.6) * rng.range(0.8, 1.1), w = H * mix(0.03, 0.013, t) * g.gemSize * rng.range(0.8, 1.2), turns = rng.range(1.3, 2.1) * mix(1, 0.7, t), K = ctx.k(56, 18), out = norm([e.p[0] + rng.range(-0.1, 0.1) * R, 0.0001, e.p[2] + rng.range(-0.1, 0.1) * R]), ax = norm(add(cross(UP, out), mul(rng.dir(), 0.25))), pts = []
