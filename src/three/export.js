@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
+import '../holo/carry.js'
 import { CALM, pose } from '../motion.js'
 import { cargo, shaped } from '../pipeline/carry.js'
 import { bakeActs, bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, buildZip, encodePNG, engineFiles, kitColliders, kitManifest, unwrapUVs, weightsOf } from '../pipeline/index.js'

@@ -79,7 +79,7 @@ function maskOf(S, layer, o) {
 function arrival(S) {
   const speck = tri(S.P.div(S.height), S.N, 4, float(0)), how = S.look.enter
   if (how === 'grow') return S.path.div(num('far', 1.8)).clamp(0, 1).mul(0.92).add(speck.x.mul(0.08))
-  if (how === 'cells') return speck.x.sub(0.25).mul(1.5).clamp(0, 1).mul(0.6).add(speck.y.mul(0.25)).add(S.v.mul(0.15)).clamp(0, 1)
+  if (how === 'cells') return speck.x.sub(0.25).mul(1.5).clamp(0, 1).mul(0.6).add(speck.y.mul(0.25)).add(S.v.mul(0.15)).sub(0.15).mul(1.8).clamp(0, 1) // spread out, so it takes the whole time
   return S.v.mul(0.94).add(speck.y.mul(0.06)).clamp(0, 1)
 }
 
@@ -150,7 +150,7 @@ function moved(own, look, layer, S) {
     if (layer.grow) { const w = sin(P.y.mul(9).div(S.height).add(S.T.mul(0.5))).mul(0.3).add(0.8); at.addAssign(normalLocal.normalize().mul(S.height).mul(layer.grow).mul(w)); at.y.addAssign(S.height.mul(layer.grow * 0.4)) }
     if (layer.drift) { const bend = P.y.div(S.height).max(0), a = S.T.mul(0.35), s = float(layer.drift).mul(0.024).mul(S.height); at.addAssign(vec3(cos(world.direction).mul(s).mul(bend).mul(sin(a).mul(0.3).add(1)), 0, sin(world.direction).mul(s).mul(bend)).add(S.right.mul(s).mul(bend.mul(0.7).add(0.25)))) }
     if (tears) { const on = num('burst').mul(num('glitch')), row = floor(P.y.div(S.height).mul(18)), h = hash2(row, num('burstSeed')), slow = look.id === 'broken' ? step(0.9, hash2(row, S.slip)).mul(0.35) : float(0); at.addAssign(S.right.mul(h.sub(0.5).mul(step(0.62, hash1(h.mul(91)))).mul(on).add(slow.mul(hash1(h.mul(33)).sub(0.5))).mul(0.16).mul(S.height))) }
-    if (drops) { const t = num('shown', 1).mul(1.25).sub(look.shape === 'voxels' ? S.holo.z : S.holo.w.mul(0.6).add(S.v.mul(0.4))).div(0.25).clamp(0, 1), k = pow(t.oneMinus(), 2); at.addAssign(look.shape === 'voxels' ? vec3(0, k.mul(S.height).mul(0.45), 0) : normalGeometry.mul(k).mul(S.height).mul(0.3)) }
+    if (drops) { const t = num('shown', 1).mul(1.25).sub(look.shape === 'voxels' ? S.holo.z : S.holo.w.mul(0.6).add(S.v.mul(0.4))).div(0.25).clamp(0, 1), k = pow(t.oneMinus(), 2); at.addAssign(look.shape === 'voxels' ? vec3(0, k.mul(S.height).mul(0.45), 0) : normalGeometry.mul(k).mul(S.height).mul(0.07)) }
     return at
   })()
 }

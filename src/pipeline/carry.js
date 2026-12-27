@@ -11,8 +11,6 @@ import { asked, carriedBy, dress, FEATURES, FORMATS } from '../features.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, SHAPE, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
-import { bakeHologram, holoKit } from '../holo/bake.js'
-import { holoOf } from '../holo/looks.js'
 import { harvestOf } from '../play/harvest.js'
 import { renderCall, rateOf, voiceOf } from '../voice.js'
 import { traitsOf } from '../play/traits.js'
@@ -104,12 +102,6 @@ function wav(S, rate) {
   for (let i = 0; i < S.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, S[i])) * 32767, true); return b
 }
 const CALLS = ['call', 'touch', 'alarm']
-const lookFor = (d, look) => look ?? d.hologram?.look ?? holoOf(d.genome).look
-hook('hologram', {
-  mesh: (d, { look, color = null, strength } = {}) => d.hologram ? d : bakeHologram(d, lookFor(d, look), { color, strength }),
-  data: (d, _place, { look }) => d.hologram ?? { look: lookFor(d, look) },
-  files: (d, { look, color = null, stem }) => holoKit(lookFor(d, look), { color, height: d.height }).map(f => ({ ...f, name: `${stem}_${f.name}` })),
-})
 hook('voice', {
   data: d => { const v = voiceOf(d.genome); return { kind: v.kind, words: v.words, hz: num(v.hz), every: v.every, loud: num(v.loud), reach: num(v.reach), files: CALLS } },
   files: (d, { stem }) => { const v = voiceOf(d.genome); return CALLS.map(what => ({ name: `${stem}_${what}.wav`, data: wav(renderCall(v, { what }), rateOf(v)) })) },

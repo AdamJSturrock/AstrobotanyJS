@@ -18,7 +18,7 @@ export function build(host, api) {
   const l = HOLO_LOOKS.find(k => k.id === on.look), suits = genome && holoOf(genome).look
   host.replaceChildren(
     action('light', on.look ? 'Switch it off' : 'Suit it to this plant', on.look ? 'Back to the plant itself' : HOLO_LOOKS.find(k => k.id === suits)?.about ?? '', () => pick(on.look ? null : suits)),
-    choices('Looks', HOLO_LOOKS.map(k => ({ id: k.id, title: k.name, about: k.about, pic: `holo-${k.id}` })), on.look, id => pick(id === on.look ? null : id)))
+    choices('Looks', HOLO_LOOKS.map(k => ({ id: k.id, title: k.name, about: k.about, swatch: `url(studio/holo/${k.id}.webp) center / cover` })), on.look, id => pick(id === on.look ? null : id)))
   if (!l) return
   host.append(note(l.about + '.'), action('play', 'Materialise', 'Watch it come in again', () => materialise(stage.plant, 2.6)),
     chips('Colour', COLOURS, on.color, c => { on.color = c; wear(0); redo() }), slider('Strength', { min: 0.1, max: 1.5, value: on.strength, reset: 1, about: 'How bright and how solid', set: v => { on.strength = v; tuneHologram(stage.plant, { strength: v }) } }))

@@ -69,7 +69,7 @@ More: `materialise(object, seconds, to)` lets it come in again (`to` 1) or fade 
 | `createField` (instanced) | All 24. No base, no callouts, no second seed, no rising sparks: those belong to one plant |
 | `PlantLOD` | Every level that is a mesh, all looks |
 | Card plants, impostors | As an overlay on their pictures. Looks that need edges, points or blocks use a grid of lines instead |
-| `plantField` (thousands to millions, WebGPU) | The same overlay path. Not seen running yet: the machine it was written on has no WebGPU picture |
+| `plantField` (thousands to millions, WebGPU) | The same overlay path. Not tried yet |
 | Ground, water, any other three.js mesh | An overlay: the material runs as always and the hologram takes the place of its picture. Meshes of more than 60,000 triangles get lines instead of edges, points and blocks |
 
 For a material it cannot reach, `hologramNode(look, { position, normal, body })` returns the light and cover as one TSL `vec4`, to use as the last step. Blend it with `OneFactor` and `OneMinusSrcAlphaFactor`.
@@ -93,4 +93,4 @@ import { exportGLB } from 'astrobotanyjs/three/export'
 await exportGLB(plant, { features: { hologram: { look: 'voxel' } } }) // or bakeHologram(meshData, 'voxel', { color }) for the mesh itself
 ```
 
-What is a shape stays a shape: `voxel` goes out as blocks, `lattice` as thin rods, `slices` as separate sheets, `stained` as flat panes. The rest becomes colour, emission and see-through. What is lost, always: light at the edges that follows the eye, and every movement of the light (the plant itself still sways). `hologramLost(look)` lists what each look loses. Beside the file come `hologram.json` with every number of the look and `hologram.glsl`, a short shader with rim, scan lines and body, to rebuild the core of it in an engine. That shader has not been tried inside an engine. In clear looks, light on see-through parts is only kept with `textures: true`. STL holds only shape, so there only the four looks above change anything.
+What is a shape stays a shape: `voxel` goes out as blocks, `lattice` as thin rods, `slices` as separate sheets, `stained` as flat panes. The rest becomes colour, emission and see-through. What is lost, always: light at the edges that follows the eye, and every movement of the light (the plant itself still sways). `lostIn(look)` lists what each look loses (`const { bakeHologram, lostIn } = await loadHolograms()`). Beside the file come `hologram.json` with every number of the look and `hologram.glsl`, a short shader with rim, scan lines and body, to rebuild the core of it in an engine. That shader has not been tried inside an engine. In clear looks, light on see-through parts is only kept with `textures: true`. STL holds only shape, so there only the four looks above change anything.
