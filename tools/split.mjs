@@ -144,6 +144,7 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
     const own = `${prefix}${dir}/`
     b.onResolve({ filter: /^split:(table|core)$/ }, a => ({ path: `${own}${a.path.slice(6)}.js`, external: true }))
     b.onResolve({ filter: /[\\/]load\.js$/ }, a => at(join(a.resolveDir, a.path)) === 'studio/load.js' ? { path: abs('studio/load-page.js') } : undefined)
+    b.onResolve({ filter: /[\\/](earth[\\/]|\.[\\/])tags\.js$|[\\/]seeds([\\/]index)?\.js$/ }, a => ({ path: join(a.resolveDir, a.path), sideEffects: false })) // seeds, and the tags they choose by: only for a page that uses them
     b.onResolve({ filter: /[\\/]earth[\\/]index\.js$/ }, a => ({ path: join(a.resolveDir, a.path), sideEffects: false })) // the taxonomy, which no page shows
     b.onLoad({ filter: /[\\/]src[\\/]families[\\/]index\.js$/ }, () => ({ contents: index(false), loader: 'js' }))
     b.onLoad({ filter: /[\\/]src[\\/]grow\.js$/ }, () => ({ contents: `export { grow, stock } from ${js(abs('studio/load-page.js'))}`, loader: 'js' }))

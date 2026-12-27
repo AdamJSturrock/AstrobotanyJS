@@ -10,5 +10,6 @@ export { alienTurf } from './turf.js'
 export { createEffects, EFFECT_LEVELS } from './fx.js'
 export { playLayer } from './play.js'
 export { climbOn, forgetSurface, surfaceOf } from './climb.js'
+export { createGermination, createSeed, createSeedScatter } from './seeds.js'
 // Downloads (exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ, exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop) live in ./export.js, so exporters load only when asked for.
 export * from '../index.js'
