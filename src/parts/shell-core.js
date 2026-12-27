@@ -55,6 +55,8 @@ function between(S, a, b, t, fs, read) {
   for (let k = 0; k < fs.length; k++) fs[k].push(off0(read[k] ? read[k](Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]) : C[i])); return i
 }
 const key = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a
+/** Share of the triangles a pattern's edge passes through or comes near. */
+const edges = (T, fs, near) => { let n = 0; for (let t = 0; t < T.length; t += 3) { const a = T[t], b = T[t + 1], c = T[t + 2]; if (fs.some(f => (f[a] > 0) !== (f[b] > 0) || (f[a] > 0) !== (f[c] > 0) || Math.min(Math.abs(f[a]), Math.abs(f[b]), Math.abs(f[c])) < near)) n++ } return n / (T.length / 3) * 1.25 }
 /** Four triangles for one wherever a pattern's edge passes or comes near, so that edge is drawn twice as finely as the shell itself. */
 function refine(S, T, fs, read, near) {
   const mid = new Map(), out = []
@@ -134,10 +136,10 @@ export class Shell {
   }
   write() {
     if (!this.size) this.stand(); if (this.ctx.gather) return this.ctx.gather.push(this); this.hollows()
-    const { m } = this, list = m.list, fine = this.ctx.detail >= 0.3
+    const { m } = this, list = m.list, fine = this.ctx.detail >= 0.3; let room = (this.limit ?? 0) - this.pieces.reduce((s, e) => s + e.sheet.T.length / 3, 0) // triangles left for finer colour edges
     for (const e of this.pieces) {
       const S = e.sheet, read = [...e.fields ?? []], own = read.length, sharp = fine || e.drop, seam = []; if (S.C) read.push(null); const gone = S.C ? 1 << own : 0, fs = read.map(f => { if (!f) return S.C.slice(); const o = new Array(S.n); for (let i = 0; i < S.n; i++) o[i] = off0(f(S.Q[i * 3], S.Q[i * 3 + 1], S.Q[i * 3 + 2])); return o })
-      let T = S.T, tags; if (fine && fs.length && !e.plain) T = refine(S, T, fs, read, 0.35 / (S.nv ?? 100)); tags = new Array(T.length / 3).fill(0)
+      let T = S.T, tags; if (fine && fs.length && !e.plain) { const near = 0.35 / (S.nv ?? 100), more = this.limit ? T.length / 3 * 3 * edges(T, fs, near) : 0; if (!this.limit || room > more) { T = refine(S, T, fs, read, near); room -= more } } tags = new Array(T.length / 3).fill(0)
       if (sharp || gone) read.forEach((f, k) => { if (!sharp && f) return; const r = cut(S, T, tags, fs, read, k, 1 << k, f ? null : seam); T = r.T; tags = r.tags })
       m.at().flex(0).glow().bind(e.bind?.[0] ?? 0, e.bind?.[1] ?? 0); if (e.pivot) m.root(e.pivot, e.axis ?? [0, 1, 0], false)
       e.glass ? m.glass() : m.thin(!!e.thin)

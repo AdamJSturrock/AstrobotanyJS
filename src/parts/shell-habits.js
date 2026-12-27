@@ -26,7 +26,7 @@ export const MATTER_NAMES = Object.keys(MATTERS).slice(1)
 
 /** Another ctx for one of several shells: its own draws, its own size, a coarser mesh when there are many. */
 function child(ctx, key, by, share, height) {
-  const k = 1 / Math.sqrt(share), wrap = c => ({ ...c, by, height, matter: by.matter, g: dials(ctx.g, by.g), k: (n, min = 3) => ctx.k(n * k, min), sides: n => Math.max(4, ctx.sides(Math.max(5, n * Math.max(0.55, k)))), fork: l => wrap(ctx.fork(key + l)) })
+  const k = 1 / Math.sqrt(share), wrap = c => ({ ...c, by, height, part: 1 / share, matter: by.matter, g: dials(ctx.g, by.g), k: (n, min = 3) => ctx.k(n * k, min), sides: n => Math.max(4, ctx.sides(Math.max(5, n * Math.max(0.55, k)))), fork: l => wrap(ctx.fork(key + l)) })
   return key ? wrap({ ...ctx, rng: ctx.fork(key + 'body').rng }) : wrap(ctx)
 }
 /** Dials pulled towards what the habit wants; whorls are multiplied. */
@@ -39,10 +39,11 @@ function settle(S, { o = [0, 0, 0], up = [0, 1, 0], yaw = 0, k = 1 }) {
   S.box = null; return S
 }
 const box = S => { if (S.box) return S.box; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const e of S.pieces) { const { P } = e.sheet; for (let i = 0; i < P.length; i++) { const a = i % 3; if (P[i] < lo[a]) lo[a] = P[i]; if (P[i] > hi[a]) hi[a] = P[i] } } return S.box = { lo, hi, w: [0, 1, 2].map(a => hi[a] - lo[a]) } }
-/** Places on the outside of a shell, at least `gap` apart, that ok(p, n) likes. */
+/** Places on the outside of a shell, at least `gap` apart, that ok(p, n) likes. Looked for from fixed points round it, so they stay where they are at every level of detail. */
 function places(S, rng, n, gap, ok) {
-  const out = [], L = S.pieces.filter(e => !e.glass && !e.loose && e.sheet.n > 200); if (!L.length) return out; const total = L.reduce((s, e) => s + e.sheet.n, 0)
-  for (let t = 0; t < n * 60 && out.length < n; t++) { let i = Math.floor(rng.next() * total), e = L[0]; for (const q of L) { if (i < q.sheet.n) { e = q; break } i -= q.sheet.n } const { P, N, Q, C } = e.sheet; if (Q[i * 3 + 2] > 0.001 || C?.[i] > -0.02) continue; const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; if (ok(p, q) && out.every(o => Math.hypot(o.p[0] - p[0], o.p[1] - p[1], o.p[2] - p[2]) > gap)) out.push({ p, n: q }) }
+  const out = [], b = box(S), c = [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2), L = []
+  for (const e of S.pieces) { if (e.glass && e.loose || e.sheet.n < 60) continue; const { P, N, Q, C } = e.sheet, step = Math.max(1, Math.floor(e.sheet.n / 5000)); for (let i = 0; i < e.sheet.n; i += step) { if (Q[i * 3 + 2] > 0.001 || C?.[i] > -0.02) continue; const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; if (ok(p, q)) L.push({ p, n: q }) } }
+  for (let t = 0; t < n * 5 && out.length < n; t++) { const d = rng.dir(), from = [0, 1, 2].map(a => c[a] + d[a] * b.w[a] * 0.62); let best = 1e9, at = null; for (const e of L) { const x = (e.p[0] - from[0]) ** 2 + (e.p[1] - from[1]) ** 2 + (e.p[2] - from[2]) ** 2; if (x < best) { best = x; at = e } } if (at && out.every(o => Math.hypot(o.p[0] - at.p[0], o.p[1] - at.p[1], o.p[2] - at.p[2]) > gap)) out.push(at) }
   return out
 }
 
@@ -76,7 +77,7 @@ const CUTS = {
   /** Down the axis, as a museum does it, and turned a little to the eye. */
   sawn: (ctx, lo, hi, by) => { const r = ctx.fork('saw').rng; if (by.saw === 'flat') return p => p[1]; const a = by.saw ?? r.range(0.05, 0.5), n = [Math.sin(a), 0, Math.cos(a)]; return p => p[0] * n[0] + p[2] * n[2] },
   /** One or two bites, with an edge that broke. */
-  bite: (ctx, lo, hi, by) => { const r = ctx.fork('bite').rng, R = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, c = [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), z = r.range(0, 99), B = Array.from({ length: r.int(1, 2) }, (_, i) => { const a = (by.biteAt ?? 0.2) + r.range(-0.5, 0.5) + i * 2.2, y = r.range(-0.35, 0.45) - i * 0.3; return { o: [c[0] + Math.sin(a) * (hi[0] - lo[0]) * 0.46, c[1] + y * (hi[1] - lo[1]) * 0.5, c[2] + Math.cos(a) * (hi[2] - lo[2]) * 0.46], r: R * r.range(0.36, 0.52) * (i ? 0.6 : 1) } }); return p => { let f = -1e9; for (const b of B) { const d = b.r * (1 + 0.32 * noise(p[0] * 2.6 / R + z, p[1] * 2.6 / R, p[2] * 2.6 / R) + 0.12 * noise(p[0] * 8 / R, p[1] * 8 / R + z, p[2] * 8 / R)) - Math.hypot(p[0] - b.o[0], p[1] - b.o[1], p[2] - b.o[2]); if (d > f) f = d } return f } },
+  bite: (ctx, lo, hi, by) => { const r = ctx.fork('bite').rng, R = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, c = [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), z = r.range(0, 99), B = Array.from({ length: r.int(1, 2) }, (_, i) => { const a = (by.biteAt ?? 0.2) + r.range(-0.5, 0.5) + i * 2.2, y = (by.biteY ?? 0) + r.range(-0.35, 0.45) - i * 0.3; return { o: [c[0] + Math.sin(a) * (hi[0] - lo[0]) * 0.46, c[1] + y * (hi[1] - lo[1]) * 0.5, c[2] + Math.cos(a) * (hi[2] - lo[2]) * 0.46], r: R * r.range(0.36, 0.52) * (i ? 0.6 : 1) } }); return p => { let f = -1e9; for (const b of B) { const d = b.r * (1 + 0.32 * noise(p[0] * 2.6 / R + z, p[1] * 2.6 / R, p[2] * 2.6 / R) + 0.12 * noise(p[0] * 8 / R, p[1] * 8 / R + z, p[2] * 8 / R)) - Math.hypot(p[0] - b.o[0], p[1] - b.o[1], p[2] - b.o[2]); if (d > f) f = d } return f } },
   /** Rolled by the sea: the thin parts are gone and what is left is round. */
   worn: (ctx, lo, hi, by) => { const r = ctx.fork('sea').rng, R = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, c = [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), z = r.range(0, 99), d = norm([r.range(0.2, 1), r.range(-0.5, 0.9), r.range(0.1, 1)]), off = r.range(0.16, 0.42) * R; return p => { const x = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], w = 0.36 * R * noise(x[0] * 1.8 / R + z, x[1] * 1.8 / R, x[2] * 1.8 / R); return Math.max(dot(x, d) - off + w, noise(x[0] * 2.7 / R + z, x[1] * 2.7 / R, x[2] * 2.7 / R + 9) * R * 0.5 - R * 0.27) } },
 }
@@ -87,7 +88,8 @@ const flip = S => { for (const e of S.pieces) { const { P, N, T } = e.sheet; for
 function one(ctx, draw, key, by, { share = 1, size = 1 } = {}) {
   const box = [], c = child(ctx, key, by, share, ctx.height * size * (by.size ?? 1)); c.gather = box; if (by.cut) c.cut = (lo, hi) => CUTS[by.cut](c, lo, hi, by)
   draw(c, ctx.mesh); const S = box[0]; if (by.hand === -1) flip(S)
-  const look = MATTERS[by.matter]?.(c); for (const e of S.pieces) { if (look && !e.glass && !e.bare) { const own = e.paint; e.paint = q => { own(q); look(c.mesh, q) }; if (by.matter === 'glass' && !e.loose) e.glass = true } if (e.cutEdge === undefined) e.cutEdge = blend(dyes(c).bone, [1, 1, 1], 0.35) }
+  const look = MATTERS[by.matter]?.(c); for (const e of S.pieces) { if (by.cut && !e.glass) e.thin = true // a cut wall is seen from both sides
+    if (look && !e.glass && !e.bare) { const own = e.paint; e.paint = q => { own(q); look(c.mesh, q) }; if (by.matter === 'glass' && !e.loose) e.glass = true } if (e.cutEdge === undefined) e.cutEdge = blend(dyes(c).bone, [1, 1, 1], 0.35) }
   return S
 }
 
@@ -95,7 +97,7 @@ function one(ctx, draw, key, by, { share = 1, size = 1 } = {}) {
 const GROUPS = {
   pair(ctx, M, make, r, by) {
     const k = r.range(0.62, 0.9), A = make('', { ...by, size: 1 }, { share: 1.7 }), B = make('b', { ...by, size: 1, hand: r.chance(0.5) ? -1 : 1 }, { share: 2.2, size: k }), a = box(A), b = box(B), d = (a.w[0] + b.w[0]) * (by.close ?? 0.4)
-    settle(A, { yaw: r.range(-0.2, 0.3), o: [-d * 0.5, 0, 0] }); settle(B, { yaw: r.range(0.3, 1.3), up: [r.range(-0.25, 0.05), 1, 0], o: [d * 0.5, 0, a.w[2] * r.range(0.05, 0.28)] }); M.push(A, B)
+    settle(A, { yaw: r.range(-0.2, 0.3), o: [-d * 0.5, 0, 0] }); settle(B, { yaw: r.range(0.3, 1.3), up: [r.range(-0.25, 0.05), 1, 0], o: [d * 0.5, 0, a.w[2] * r.range(0.05, 0.28)] }); for (const q of [A, B]) settle(q, { o: [0, Math.max(0, -box(q).lo[1] - ctx.height * 0.04), 0] }); M.push(A, B)
   },
   heap(ctx, M, make, r, by) {
     const n = r.int(3, 5); let top = 0; for (let i = 0; i < n; i++) { const S = make('h' + i, { ...by, drop: (by.drop ?? 1) * r.range(0.8, 1.25), hand: r.chance(0.25) ? -1 : 1 }, { share: n * 0.8, size: [0.85, 0.7, 0.62, 0.5, 0.4][i] }), b = box(S), a = i * 2.3 + r.range(-0.3, 0.3), d = i ? ctx.height * [0, 0.5, 0.52, 0.12, 0.7][i] : 0, up = i === 3 ? top * 0.55 : 0; settle(S, { yaw: r.range(0, TAU), up: [r.range(-0.3, 0.3), 1, r.range(-0.3, 0.3)], o: [Math.cos(a) * d, 0, Math.sin(a) * d] }); const lo = box(S).lo[1]; settle(S, { o: [0, up - lo - b.w[1] * 0.04, 0] }); top = Math.max(top, box(S).hi[1]); M.push(S) }
@@ -122,7 +124,7 @@ export function grown(draw, habits, { of = {}, wear = ['own'] } = {}) {
     const i = g.habit >= 1 ? Math.min(N, Math.round(g.habit)) - 1 : ((n % N) + N) % N, own = r.weighted({ own: 3, ...of }), dyed = wear[((Math.floor(n / N) + n) % wear.length + wear.length) % wear.length], loose = {}
     const h = habits[i]; for (const k in h) loose[k] = Array.isArray(h[k]) && typeof h[k][0] === 'number' && h[k].length === 2 ? r.range(...h[k]) : h[k]
     const by = { size: 1, ...loose }; by.matter = g.stuff >= 1 ? MATTER_NAMES[Math.min(MATTER_NAMES.length, Math.round(g.stuff)) - 1] : h.of ?? (first ? 'own' : own); by.dye = h.dye ?? (first ? 'own' : dyed); if (!first) by.size *= r.range(0.72, 1.3)
-    const M = new Shell(ctx, m), set = []; M.size = 1; const make = (key, b, o) => one(ctx, draw, key, b, o), rock = (R, H, z) => mound(ctx, M, R, H, z)
+    const M = new Shell(ctx, m), set = []; M.size = 1; if (!first) M.limit = 200000 * clamp(ctx.detail * 1.25, 0.25, 1); const make = (key, b, o) => one(ctx, draw, key, b, o), rock = (R, H, z) => mound(ctx, M, R, H, z)
     if (by.group) GROUPS[by.group](ctx, set, make, ctx.fork('company').rng, by, rock); else set.push(make('', by))
     for (const S of set) M.pieces.push(...S.pieces); if (set.grown) overgrow(ctx, M, ...set.grown, ctx.height * by.size)
     M.write()

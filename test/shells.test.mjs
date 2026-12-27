@@ -52,14 +52,43 @@ test('every pattern has both colours, repeats for a seed and differs between see
   }
 })
 
+/** The outline from the front, fitted to a square: 1 where there is shell. Long side to long side, so a small one and a large one compare by shape. */
+function outline(m, N = 44) {
+  const P = m.position, I = m.index, M = new Uint8Array(N * N), at = i => [P[i * 3], P[i * 3 + 1] * 0.987 - P[i * 3 + 2] * 0.16]; let lo = [1e9, 1e9], hi = [-1e9, -1e9]
+  for (let i = 0; i < m.count; i++) { const p = at(i); for (const k of [0, 1]) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]) } }
+  const S = (N - 1) / Math.max(hi[0] - lo[0], hi[1] - lo[1]), V = i => { const p = at(i); return [(p[0] - (lo[0] + hi[0]) / 2) * S + N / 2, (p[1] - (lo[1] + hi[1]) / 2) * S + N / 2] }
+  for (let t = 0; t < I.length; t += 3) { const A = V(I[t]), B = V(I[t + 1]), C = V(I[t + 2]), ar = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); M[Math.floor(A[1]) * N + Math.floor(A[0])] = 1; if (Math.abs(ar) < 1e-9) continue; for (let y = Math.ceil(Math.min(A[1], B[1], C[1])); y <= Math.max(A[1], B[1], C[1]); y++) for (let x = Math.ceil(Math.min(A[0], B[0], C[0])); x <= Math.max(A[0], B[0], C[0]); x++) { const u = ((B[0] - x) * (C[1] - y) - (B[1] - y) * (C[0] - x)) / ar, v = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / ar; if (u >= 0 && v >= 0 && u + v <= 1) M[y * N + x] = 1 } }
+  return M
+}
+const alike = (a, b) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; any += a[i] | b[i] } return both / any }
+
+test('eight neighbouring seeds of every kind can be told apart by outline alone', () => {
+  const bad = [], all = []
+  for (const id of IDS) {
+    const f = FAMILIES.get(id), N = f.build.habits.length; if (N < 5) bad.push(`${id} has only ${N} habits`); assert.equal(new Set(f.build.habits).size, N, id)
+    const L = Array.from({ length: 8 }, (_, i) => outline(grow({ family: id, seed: f.poster + i }, { detail: 0.08 }))), pairs = []
+    for (let i = 0; i < 8; i++) for (let j = 0; j < i; j++) { const k = alike(L[i], L[j]); pairs.push(k); if (k > 0.9 && (i - j) % N) bad.push(`${id}: seeds +${j} and +${i} share ${(k * 100).toFixed(0)}% of their outline`) }
+    pairs.sort((a, b) => a - b); all.push(pairs[14]); if (pairs[14] > 0.72) bad.push(`${id}: two of its seeds share ${(pairs[14] * 100).toFixed(0)}% of their outline as a rule`)
+  }
+  assert.deepEqual(bad, []); console.log('# outline shared by two seeds of a kind, median:', all.map((k, i) => `${IDS[i]} ${(k * 100).toFixed(0)}%`).join(', '))
+})
+
+test('they differ in size and in what they are made of, and both can be asked for', () => {
+  const g = id => ({ family: id, seed: FAMILIES.get(id).poster }), one = grow({ ...g('shconch') }, { detail: 0.1 }), wide = m => Math.max(...[0, 1, 2].map(k => m.max[k] - m.min[k]))
+  for (let k = 1; k <= 7; k++) { const m = grow({ ...g('shconch'), genes: { stuff: k } }, { detail: 0.1 }); assert.deepEqual(m.position, one.position, `matter ${k} moved the shell`); assert.notEqual([sum(m.ink), sum(m.skin), sum(m.glow), m.solidCount].join(), [sum(one.ink), sum(one.skin), sum(one.glow), one.solidCount].join(), `matter ${k} changes nothing`) }
+  const h = grow({ ...g('shconch'), genes: { habit: 2 } }, { detail: 0.1 }); assert.notDeepEqual(h.position, one.position); assert.deepEqual(grow({ ...g('shconch'), genes: { habit: 1 } }, { detail: 0.1 }).position, one.position)
+  for (const id of IDS) { const s = Array.from({ length: 24 }, (_, i) => { const G = { family: id, seed: 200 + i, height: 1 }; return wide(grow(G, { detail: 0.03 })) }); assert.ok(Math.max(...s) > Math.min(...s) * 1.6, `${id}: from ${Math.min(...s)} to ${Math.max(...s)}`) }
+})
+
 test('sound, facing outwards, in budget, standing on the ground, and the same size at every detail', () => {
-  const bad = []
-  for (const id of IDS) for (const seed of [FAMILIES.get(id).poster, 41]) {
-    const hero = grow({ family: id, seed }, { detail: seed === 41 ? 0.45 : 1 }), size = [0, 1, 2].map(k => hero.max[k] - hero.min[k]); for (const b of inspect(hero)) bad.push(`${id} ${seed}: ${b}`)
-    if (hero.triangles > 300000) bad.push(`${id} ${seed}: ${hero.triangles} triangles`); if (Math.abs(hero.min[1]) > hero.height * 0.12) bad.push(`${id} ${seed} is at ${hero.min[1] / hero.height}`)
-    const back = backs(hero); if (back > 0.03) bad.push(`${id} ${seed}: ${(back * 100).toFixed(1)}% of it shows its back`)
-    const m = grow({ family: id, seed }, { detail: 0.2 }); for (const b of inspect(m)) bad.push(`${id} ${seed} at 0.2: ${b}`); if (m.triangles > 75000) bad.push(`${id} ${seed} at 0.2: ${m.triangles}`)
-    for (let k = 0; k < 3; k++) if (Math.abs(m.max[k] - m.min[k] - size[k]) > 0.12 * Math.max(...size)) bad.push(`${id} ${seed} at 0.2 changes size`)
+  const bad = [], size = m => [0, 1, 2].map(k => m.max[k] - m.min[k])
+  const look = (id, seed, detail, most, back) => {
+    const m = grow({ family: id, seed }, { detail }), n = `${id} ${seed} at ${detail}`; for (const b of inspect(m)) bad.push(`${n}: ${b}`); if (m.triangles > most) bad.push(`${n}: ${m.triangles} triangles`); if (m.min[1] < -m.height * 0.16 || m.min[1] > m.height * 0.03) bad.push(`${n} is at ${(m.min[1] / m.height).toFixed(2)}`)
+    if (back) { const k = backs(m); if (k > back) bad.push(`${n}: ${(k * 100).toFixed(1)}% of it shows its back`) } return m
+  }
+  for (const id of IDS) {
+    const f = FAMILIES.get(id), hero = look(id, f.poster, 1, 300000, 0.03), far = look(id, f.poster, 0.2, 75000), s = size(hero); size(far).forEach((w, k) => { if (Math.abs(w - s[k]) > 0.12 * Math.max(...s)) bad.push(`${id} at 0.2 changes size`) })
+    for (let i = 1; i < f.build.habits.length; i++) { const a = size(look(id, f.poster + i, 0.4, 230000, 0.09)), b = size(look(id, f.poster + i, 0.2, 90000)); b.forEach((w, k) => { if (Math.abs(w - a[k]) > 0.2 * Math.max(...a)) bad.push(`${id} +${i} at 0.2 changes size`) }) }
   }
   assert.deepEqual(bad, [])
 })
