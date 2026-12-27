@@ -253,7 +253,7 @@ function only(d, tris) {
  * cardPlant(meshData, options) -> mesh data of the same plant as light stems and textured cards, with { uv, atlas, cards } besides.
  * options: see CARDS. atlas: { size, levels: [{ size, ink, face, glow }], lit }: RGBA bytes, first the full size, then its smaller
  * copies. ink: sRGB colour and cut-out (at half); face: facing across the card (x, y), occlusion, gloss; glow: sRGB light.
- * cards: { count, solid (triangles of stems), leaf (triangles of cards), scale (pixels a metre), ms }.
+ * cards: { count, solid (triangles of stems), closed (how many of those, first in the index, have an inside nobody sees), leaf (triangles of cards), scale (pixels a metre), ms }.
  * Throws with the reason when a plant cannot stand as cards; ask whyNotCards first if any plant may come.
  */
 export function cardPlant(d, options = {}) {
@@ -362,11 +362,11 @@ export function cardPlant(d, options = {}) {
   // ---- 5. the mesh.
   const out = { position: [], normal: [], uv: [], ink: [], glow: [], skin: [], bind: [], root: [], ride: [], rise: [], tangent: [], index: [] }, A = o.atlas; let count = 0
   const copy = (from, v, names) => { for (const [name, s] of names) for (let k = 0; k < s; k++) out[name].push(from[name][v * s + k]) }, KEEP = [['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4]]
-  for (const { m, pics, pick } of solids) {
+  for (const { m, pics, pick } of solids.sort((a, b) => (a.p.list === 1) - (b.p.list === 1))) { // closed ones first: they need no backs
     const made = new Map()
     pick.forEach((way, t) => { const q = pics.get(way), { u, v, lo: l } = q.view; for (let k = 0; k < 3; k++) { const i = m.index[t * 3 + k], key = i * 8 + way; let n = made.get(key); if (n === undefined) { made.set(key, n = count++); const p = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]]; out.position.push(...p); out.normal.push(m.normal[i * 3], m.normal[i * 3 + 1], m.normal[i * 3 + 2]); out.uv.push((q.x + clamp((dot(p, u) - l[0]) * q.k + GUTTER, 0.5, q.w - 0.5)) / A, (q.y + clamp((dot(p, v) - l[1]) * q.k + GUTTER, 0.5, q.h - 0.5)) / A); out.tangent.push(...u, 1); copy(m, i, KEEP) } out.index.push(n) } })
   }
-  const solidTris = out.index.length / 3
+  const solidTris = out.index.length / 3, closed = solids.reduce((s, { p, m }) => s + (p.list === 1 ? 0 : m.triangles), 0)
   for (const j of jobs) {
     const { g, s, tile: { view: { u, v, lo: l }, x: tx, y: ty } } = j, n = j.n, first = count, follow = g.follow ??= mover(d, g, big, I)
     const round = j.leafy * o.rounded, sole = g.units.every(q => q.parts.every(p => p.lo[1] > -big * 0.012)) ? big * 0.003 : -1e9 // what lies on the ground stays on it
@@ -382,7 +382,7 @@ export function cardPlant(d, options = {}) {
   return {
     ...d, lenses: undefined, count, position: Float32Array.from(out.position), normal: Float32Array.from(out.normal), uv: Float32Array.from(out.uv), tangent: Float32Array.from(out.tangent), ink: Uint8Array.from(out.ink), glow: Uint8Array.from(out.glow), skin: Uint8Array.from(out.skin),
     bind: Uint16Array.from(out.bind), root: Int16Array.from(out.root), ride: Int16Array.from(out.ride), rise: Int16Array.from(out.rise), hyper: null, index, solidCount: 0, thinCount: index.length, glassCount: 0, min: lowest, max: highest, triangles: index.length / 3,
-    atlas: { size: o.atlas, levels, lit: atlas.lit }, cards: { count: jobs.length, groups: groups.length, solid: solidTris, leaf: index.length / 3 - solidTris, scale, ms: performance.now() - began },
+    atlas: { size: o.atlas, levels, lit: atlas.lit }, cards: { count: jobs.length, groups: groups.length, solid: solidTris, closed, leaf: index.length / 3 - solidTris, scale, ms: performance.now() - began },
   }
 }
 

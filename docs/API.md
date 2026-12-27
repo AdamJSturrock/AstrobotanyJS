@@ -20,6 +20,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Plants in three.js](#plants-in-threejs): `createPlant`, `createField`, `setAge`, `toGeometry`, `plantMaterial`, `plantMaterials`
 - [The shared world](#the-shared-world): `world`, `clock`, `setSeason`, `step`, `stepGlow`, `VIEWS`
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
+- [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
@@ -337,6 +338,7 @@ One plant grown at a few details, drawn at the one that suits its size on screen
 - `levels`: `[{ detail, screen, triangles }]`, finest first (`triangles` is `grow`'s limit, optional). `screen` is the share of the view's height (0..1) the plant must fill to get that level. A level may bring finished mesh data as `{ data, screen }` instead of a detail. A level not at least 15% lighter than the one before it is left out.
 - `cull`: below this share of the view the plant is not drawn at all (0 never).
 - `impostor`: a last level that is one flat card with pictures of the plant (see [Impostors](#impostors)). `{ renderer, screen: 0.08, fade: 0.25, ...bake options }` bakes one, `{ impostor, screen, fade }` uses one baked before. The card takes over below `screen` and fades in over the mesh from a `fade` share above it. Off unless you ask. While the plant is younger than 1 it stays a mesh. `lod.impostor.dispose()` frees the pictures.
+- `cards`: a level of [card plants](#card-plants) between the meshes and the impostor: `true`, or `{ screen: 0.2, ...cardPlant options }`. A plant that cannot stand as cards gets a mesh of as many triangles there, and `lod.noCards` says why.
 - `hysteresis`: how far past a threshold the size must go before the level changes, so plants at the edge do not flicker.
 
 ```js
@@ -350,6 +352,36 @@ A `THREE.LOD` that chooses by size on screen, so it holds for any field of view,
 ### `LEVELS`
 
 The default levels: details 0.5, 0.2 and 0.06, used above a quarter, above 8% and below that of the view's height.
+
+## Card plants
+
+A grown plant as a few hundred textured triangles, for the middle distance and for phones. The main stems stay solid; leaves, fronds, flowers and arms become cards, each with a picture of its own part of the plant, trimmed to its outline and bent to its depth. It is standing geometry: right from any side, one draw call, one alpha-tested material.
+
+### `cardPlant(meshData, { triangles = 600, atlas = 1024, span = 'spray', solid = 0.4, rounded = 0.5, shade = 0.35 }) -> mesh data`
+
+Needs no three.js, canvas or graphics card, so it runs in node and in a worker. The same plant always gives the same bytes. Give it a plant at detail 0.5 or so.
+
+- `triangles`: the most there may be, from 60. 250 reads well at a tenth of the screen, 600 at 40%, 1,200 close by. A few plants of very large, frilled bodies stay above it.
+- `atlas`: pixels a side, 128 to 4096. 512 suits phones.
+- `span`: `'branch'` gives one card a whole branch or frond with all it carries, with fewer solid stems. It suits shrubs at 100 to 300 triangles. `'spray'` cuts leafage where that shows least.
+- `solid`: the share of the triangles for stems. `rounded` (0..1): how far light falls on a crown as on one round mass. `shade` (0..1): how much darker a crown is inside.
+
+The result is mesh data like `grow()`'s, with the same motion attributes, plus `uv`, `tangent`, `atlas` (`{ size, levels: [{ size, ink, face, glow }], lit }`, RGBA bytes with their smaller copies) and `cards` (`{ count, solid, closed, leaf, scale, ms }`). `whyNotCards(meshData)` returns null, or why a plant cannot: mostly glass or jelly, see-through skin, a lens, or four dimensions. `cardPlant` throws with that reason.
+
+### `createCards(plant, options) -> THREE.Mesh`
+
+`plant` is a genome, mesh data, or finished data from `cardPlant()`. It uses the plant materials, so wind, seasons, touch, night and `setAge` work as for `createPlant`. `createCardField(plant, matrices, options)` draws many in one call. `mesh.userData.cards.dispose()` frees the textures.
+
+```js
+const data = cardPlant(grow({ family: 'emberbush', seed: 3 }, { detail: 0.5 }), { triangles: 600 })
+scene.add(createCards(data), createCardField(data, places))
+```
+
+For other engines: `exportGLB(plant, { cards: { triangles: 600 } })` writes stems and cards as one material with `alphaMode: MASK` and its PNGs. Each card gets a back of its own there, so a crown is lit right from behind; that is up to twice the triangles, or `backs: false`. `exportLODBundle(plant, { cards: true })` makes the last level cards.
+
+`node tools/cards.mjs --families cherrybush,emberbush --out out/cards.png` draws plants beside their cards and measures them.
+
+What it cannot do: a leaf shows one side's colours on both, glass becomes solid, and a group of leaves sways as one.
 
 ## Impostors
 
@@ -575,6 +607,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
 - [examples/impostors.html](../examples/impostors.html): twelve hundred plants, nearly all of them cards, by day and night.
+- [examples/cards.html](../examples/cards.html): a thicket drawn in full, as cards and as flat pictures, with live triangle counts. Works on a phone.
 - [examples/grow-glb.mjs](../examples/grow-glb.mjs): grow plants in node and write moving GLB files.
 
 Run the pages from the repository with `npm install`, then `npm run dev`, and open `http://localhost:5190/examples/planet-field.html`. Run the script with `node examples/grow-glb.mjs`.

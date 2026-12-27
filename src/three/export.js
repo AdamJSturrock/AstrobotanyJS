@@ -246,7 +246,7 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
   if (d.atlas) {
     // A card plant brings its own places in its atlas, and tangents, so every engine lights its pictures the same way.
     g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tangent', new THREE.BufferAttribute(upright(d.tangent, nor), 4)); g.setIndex(new THREE.BufferAttribute(d.index, 1))
-    const m = texturedMaterial(d, 'cards', null, pbr.pngs, null); m.alphaTest = 0.5; m.side = d.backed ? THREE.FrontSide : THREE.DoubleSide; mats = m
+    const m = texturedMaterial(d, 'cards', null, pbr.pngs, null); m.alphaTest = CUT; m.side = d.backed ? THREE.FrontSide : THREE.DoubleSide; mats = m
   } else if (pbr) {
     mats = sorted(g, I, (_a, _b, _c, t) => region(d, t), (name, list) => texturedMaterial(d, name, list, pbr.pngs, VM))
   } else {
@@ -311,20 +311,22 @@ function buildScene(d, { baked = null, rig = null, rigAnim = null, unwrapped = n
 
 /** Tangents made square to their normals. */
 const upright = (T, N) => { const o = new Float32Array(T.length); for (let i = 0; i < T.length / 4; i++) { const j = i * 4, k = i * 3, h = T[j] * N[k] + T[j + 1] * N[k + 1] + T[j + 2] * N[k + 2], x = T[j] - N[k] * h, y = T[j + 1] - N[k + 1] * h, z = T[j + 2] - N[k + 2] * h, l = Math.hypot(x, y, z); if (l > 1e-4) { o[j] = x / l; o[j + 1] = y / l; o[j + 2] = z / l } else { const s = Math.abs(N[k]) < 0.9 ? [0, N[k + 2], -N[k + 1]] : [-N[k + 2], 0, N[k]], m = Math.hypot(...s) || 1; o[j] = s[0] / m; o[j + 1] = s[1] / m; o[j + 2] = s[2] / m } o[j + 3] = T[j + 3] } return o }
+/** Where exported cards are cut, and how much their cut-out is raised first: engines average it away in their own smaller copies. */
+const CUT = 0.4, RAISE = 1.5
 /** The atlas of a card plant as the PNGs of a PBR material. */
 async function cardMaps(d) {
-  const { size, levels: [{ ink, face, glow }], lit } = d.atlas, n = size * size * 4, orm = new Uint8Array(n), normal = new Uint8Array(n); let pearl = 0; for (let i = 0; i < d.count; i++) pearl += d.skin[i * 4 + 2] / d.count
+  const { size, levels: [{ ink, face, glow }], lit } = d.atlas, n = size * size * 4, orm = new Uint8Array(n), normal = new Uint8Array(n), base = ink.slice(); for (let i = 3; i < n; i += 4) base[i] = Math.min(255, base[i] * RAISE); let pearl = 0; for (let i = 0; i < d.count; i++) pearl += d.skin[i * 4 + 2] / d.count
   for (let i = 0; i < n; i += 4) { const x = face[i] / 127.5 - 1, y = face[i + 1] / 127.5 - 1; normal[i] = face[i]; normal[i + 1] = face[i + 1]; normal[i + 2] = Math.round((Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 1) * 127.5); orm[i] = face[i + 2]; orm[i + 1] = Math.round((0.82 - 0.66 * face[i + 3] / 255) * 255); orm[i + 2] = Math.round(pearl * 0.55); normal[i + 3] = orm[i + 3] = 255 }
-  return { pngs: { baseColor: await encodePNG(ink, size, size), orm: await encodePNG(orm, size, size), normal: await encodePNG(normal, size, size), emissive: lit ? await encodePNG(glow, size, size) : null } }
+  return { pngs: { baseColor: await encodePNG(base, size, size), orm: await encodePNG(orm, size, size), normal: await encodePNG(normal, size, size), emissive: lit ? await encodePNG(glow, size, size) : null } }
 }
 /** Gives every card a back of its own, lit from its own side: most engines turn a two-sided card's facing right round, which darkens crowns. */
 function backed(d) {
   const n = d.count, P = d.position, I = d.index, face = new Float32Array(n * 3), twice = (A, s) => { if (!A) return A; const o = new A.constructor(n * 2 * s); o.set(A); o.set(A, n * s); return o }
   for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(k => P[b + k] - P[a + k]), v = [0, 1, 2].map(k => P[c + k] - P[a + k]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of [a, b, c]) for (let k = 0; k < 3; k++) face[i + k] += N[k] }
-  const normal = twice(d.normal, 3), tangent = twice(d.tangent, 4), index = new Uint32Array(I.length * 2)
+  const normal = twice(d.normal, 3), tangent = twice(d.tangent, 4), closed = d.cards.closed * 3, index = new Uint32Array(I.length * 2 - closed); index.set(I.subarray(0, closed))
   for (let i = 0; i < n; i++) { const j = i * 3, l = Math.hypot(face[j], face[j + 1], face[j + 2]) || 1, h = (normal[j] * face[j] + normal[j + 1] * face[j + 1] + normal[j + 2] * face[j + 2]) / l; for (let k = 0; k < 3; k++) normal[(n + i) * 3 + k] -= 2 * h * face[j + k] / l; tangent[(n + i) * 4 + 3] *= -1 }
   // Cards may be wound either way: the front is the side their facing is on.
-  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], s = [a, b, c].reduce((s, i) => s + d.normal[i * 3] * face[i * 3] + d.normal[i * 3 + 1] * face[i * 3 + 1] + d.normal[i * 3 + 2] * face[i * 3 + 2], 0) < 0; index.set(s ? [a, c, b, n + a, n + b, n + c] : [a, b, c, n + a, n + c, n + b], t * 2) }
+  for (let t = closed; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], s = [a, b, c].reduce((s, i) => s + d.normal[i * 3] * face[i * 3] + d.normal[i * 3 + 1] * face[i * 3 + 1] + d.normal[i * 3 + 2] * face[i * 3 + 2], 0) < 0; index.set(s ? [a, c, b, n + a, n + b, n + c] : [a, b, c, n + a, n + c, n + b], t * 2 - closed) }
   const both = Object.fromEntries([['position', 3], ['uv', 2], ['ink', 4], ['glow', 4], ['skin', 4], ['bind', 4], ['root', 4], ['ride', 4], ['rise', 4]].map(([k, s]) => [k, twice(d[k], s)]))
   return { ...d, ...both, normal, tangent, index, count: n * 2, thinCount: index.length, triangles: index.length / 3, backed: true }
 }
@@ -346,8 +348,8 @@ function borrow(rig, from, to) {
  *   - textures: false (default): vertex colours + material groups
  *   - textures: true: automatic UV unwrap + baked PBR PNG textures (BaseColor, Emissive, ORM, optional Normal)
  *   - cards: true, or cardPlant()'s options and { backs }: light stems and textured cards, one alpha-tested material (alphaMode MASK).
- *     triangles is then the number of the cards' (600 by default). backs: true gives each card a back of its own, twice the triangles but
- *     lit right in engines that turn a two-sided surface's facing round. A plant that cannot stand as cards throws (whyNotCards)
+ *     triangles is then the number of the cards' (600 by default). Each card gets a back of its own, since most engines turn the facing of
+ *     a two-sided surface right round, which darkens crowns: about twice the triangles, no more pixels. backs: false leaves them out. A plant that cannot stand as cards throws (whyNotCards)
  * Extras:
  *   - colliders: true embeds trunk/branch collision capsules in root extras
  */
@@ -370,7 +372,7 @@ export async function exportGLB(plant, {
   ...opts
 } = {}) {
   const full = cards || !triangles ? plant.position ? plant : grow(plant, { detail: cards ? Math.max(0.5, detail) : detail }) : null, deck = cards?.deck ?? (plant.atlas ? plant : cards ? cardPlant(full, { triangles: triangles || 600, ...(cards === true ? {} : cards) }) : null)
-  const d = deck ? cards?.backs ? backed(deck) : deck : full ?? lighten(plant.position ? plant : grow(plant, { detail }), triangles)
+  const d = deck ? cards?.backs ?? true ? backed(deck) : deck : full ?? lighten(plant.position ? plant : grow(plant, { detail }), triangles)
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
   const bones = rig ? buildRig(deck ? full : d, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
   const rigAnim = rig && animate && windClip ? bakeRigAnimation(bones, deck ? full : d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
@@ -558,9 +560,9 @@ export async function exportLODBundle(plant, {
     if (!topData) topData = d
     const last = cards && i === levels.length - 1, why = last ? whyNotCards(topData) : null
     if (last && !why) {
-      const { backs, ...how } = cards === true ? {} : cards, deck = cardPlant(topData, how), out = backs ? backed(deck) : deck, file = `${stem}_${lv.name}.glb`
+      const { backs = true, ...how } = cards === true ? {} : cards, deck = cardPlant(topData, how), out = backs ? backed(deck) : deck, file = `${stem}_${lv.name}.glb`
       const blob = await exportGLB(topData, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), animate, windClip, cards: { ...how, backs, deck } })
-      entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) }); manifest.push({ level: i, name: lv.name, file, screenHeight: lv.screen, triangles: out.triangles, vertices: out.count, textureSize: deck.atlas.size, cards: deck.cards.count, alphaCutoff: 0.5 }); continue
+      entries.push({ name: file, data: new Uint8Array(await blob.arrayBuffer()) }); manifest.push({ level: i, name: lv.name, file, screenHeight: lv.screen, triangles: out.triangles, vertices: out.count, textureSize: deck.atlas.size, cards: deck.cards.count, alphaCutoff: CUT }); continue
     }
     const texSz = Math.max(256, Math.round(textureSize / Math.pow(2, Math.min(2, i))))
     const blob = await exportGLB(d, { rig, maxBones: Math.max(8, Math.round(maxBones / Math.pow(2, i))), textures, textureSize: texSz, normalMap, animate, windClip, colliders: i === 0 && colliders })

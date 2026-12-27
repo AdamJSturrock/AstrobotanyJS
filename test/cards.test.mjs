@@ -70,19 +70,19 @@ test('what cannot stand as cards says why, and bad options are refused', () => {
 
 const read = async blob => { const b = Buffer.from(await blob.arrayBuffer()), n = b.readUInt32LE(12); return { json: JSON.parse(b.subarray(20, 20 + n)), bin: b.subarray(28 + n), size: b.length } }
 test('GLB: one alpha-tested material with its pictures inside', async () => {
-  const { exportGLB } = await import('../src/three/export.js'), d = bush(), { json, bin } = await read(await exportGLB(d, { cards: { triangles: 500, atlas: 256 }, animate: false })), [m] = json.materials
-  assert.equal(json.materials.length, 1); assert.equal(m.alphaMode, 'MASK'); assert.equal(m.alphaCutoff ?? 0.5, 0.5); assert.equal(m.doubleSided, true)
+  const { exportGLB } = await import('../src/three/export.js'), d = bush(), { json, bin } = await read(await exportGLB(d, { cards: { triangles: 500, atlas: 256, backs: false }, animate: false })), [m] = json.materials
+  assert.equal(json.materials.length, 1); assert.equal(m.alphaMode, 'MASK'); assert.ok(Math.abs(m.alphaCutoff - 0.4) < 1e-6); assert.equal(m.doubleSided, true)
   assert.ok(m.pbrMetallicRoughness.baseColorTexture && m.pbrMetallicRoughness.metallicRoughnessTexture && m.normalTexture && m.occlusionTexture)
   for (const i of json.images) { const v = json.bufferViews[i.bufferView]; assert.equal(bin.readUInt32BE(v.byteOffset ?? 0), 0x89504e47, 'a PNG') }
   const p = json.meshes[0].primitives[0]; for (const k of ['POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0']) assert.ok(k in p.attributes, k); assert.equal(p.attributes.COLOR_0, undefined); assert.ok(json.accessors[p.indices].count / 3 <= 520)
-  const { json: two } = await read(await exportGLB(d, { cards: { triangles: 500, atlas: 256, backs: true }, animate: false })); assert.ok(!two.materials[0].doubleSided); assert.equal(two.accessors[two.meshes[0].primitives[0].indices].count, json.accessors[p.indices].count * 2)
+  const { json: two } = await read(await exportGLB(d, { cards: { triangles: 500, atlas: 256 }, animate: false })); assert.ok(!two.materials[0].doubleSided); const n = two.accessors[two.meshes[0].primitives[0].indices].count, one = json.accessors[p.indices].count; assert.ok(n > one * 1.3 && n < one * 2, 'closed stems need no backs')
 })
 test('GLB: cards on bones and as a loop, and in the LOD bundle', async () => {
   const { exportGLB, exportLODBundle } = await import('../src/three/export.js'), d = bush(), { json } = await read(await exportGLB(d, { cards: { triangles: 300, atlas: 128 }, rig: true, maxBones: 16 }))
   assert.ok(json.skins[0].joints.length > 1); assert.ok('WEIGHTS_0' in json.meshes[0].primitives[0].attributes); assert.equal(json.animations[0].name, 'Wind')
   const { json: loop } = await read(await exportGLB(d, { cards: { triangles: 300, atlas: 128 }, frames: 6 })); assert.equal(loop.animations[0].name, 'Loop'); assert.equal(loop.meshes[0].primitives[0].targets.length, 6)
   const zip = Buffer.from(await (await exportLODBundle(d, { levels: [{ name: 'LOD0', detail: 0.2, screen: 0.3 }, { name: 'LOD1', screen: 0, detail: 0.1 }], textures: false, animate: false, cards: { triangles: 300, atlas: 128 } })).arrayBuffer()).toString('latin1')
-  assert.match(zip, /"alphaCutoff": 0\.5/)
+  assert.match(zip, /"alphaCutoff": 0\.4/)
 })
 test('createLOD: cards stand between the meshes and the flat picture', async () => {
   const { createLOD, setAge } = await import('../src/three/index.js'), d = bush(), lod = createLOD(d.genome, { levels: [{ data: d, screen: 0 }], cards: { screen: 0.2, triangles: 300, atlas: 128 } })
