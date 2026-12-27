@@ -12,9 +12,9 @@ import { world as flora } from './material.js'
 /** How much a world may cost. mesh: weight of plants close by. near: how soon the light copies take over. reach: how far plants stand. cards:
  *  size of the far pictures. split: how soon the land gets finer. shadows: 0 none, 1 near plants, 2 and further ones. turf: 0 none, 0.6 near, 1 all. */
 export const WORLD_QUALITY = {
-  low: { mesh: 0.5, near: 0.6, reach: 0.6, cards: 0.7, blend: 1, deep: false, split: 1.1, shadows: 0, map: 0, turf: 0, drops: 1500 },
-  medium: { mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, blend: 3, deep: false, split: 1.3, shadows: 1, map: 1024, turf: 0.6, drops: 3000 },
-  high: { mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, blend: 3, deep: true, split: 1.7, shadows: 2, map: 2048, turf: 1, drops: 6000 },
+  low: { mesh: 0.5, near: 0.6, reach: 0.6, cards: 0.7, blend: 1, deep: false, split: 0.75, shadows: 0, map: 0, turf: 0, drops: 1500 },
+  medium: { mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, blend: 3, deep: false, split: 1.05, shadows: 1, map: 1024, turf: 0.6, drops: 3000 },
+  high: { mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, blend: 3, deep: true, split: 1.6, shadows: 2, map: 2048, turf: 1, drops: 6000 },
 }
 const PARTS = ['terrain', 'water', 'sky', 'plants', 'rocks', 'turf', 'weather']
 
@@ -62,6 +62,8 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     },
     /** Grows the next species. Returns how many are still to come. update() does it for you, one at a time, unless told `grow: false`. */
     growNext() { const s = queue.shift(); if (s) { life.add(s); heard.grown.forEach(f => f(s, queue.length)) } return queue.length },
+    /** Finishes everything at once for this camera: for a picture or a test, not for a game. */
+    async settle(camera) { await world.ready(camera); while (queue.length) { world.growNext(); await new Promise(r => setTimeout(r)) } for (let i = 0; i < 3; i++) { world.update(camera, 9, { grow: false }); life?.update(camera, 9, 1e9); turf?.bake(1e9) } return world },
     /** Once a frame, before rendering. */
     update(camera, dt = 1 / 60, { grow = true } = {}) {
       const ease = 1 - Math.exp(-dt * 0.9); sky = { storm: sky.storm + (goal.storm - sky.storm) * ease, wind: sky.wind + (goal.wind - sky.wind) * ease }; air.setDay(now, sky.storm); flora.strength.value = climate.wind.speed * sky.wind; flora.direction.value = climate.wind.angle
