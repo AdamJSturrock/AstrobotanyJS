@@ -89,7 +89,7 @@ export function fruitdragonfruit(ctx, m) {
   // Fruit: one to an arm while there is crop. A coat of scales, green at the tips and lit, over red leather.
   const fruit = (q, R, open, key) => {
     const D = open ? norm(add(F0, [0, 0.12, 0])) : norm(add([0, -1, 0], mul(q.e, 0.35))), b = q.end, c = open ? add(b, add(mul(F0, R * 0.25), [0, -R * 0.98, 0])) : mad(b, D, R * 1.1), f = frame(c, D), ph = chance(key, 3), amt = R * 0.14, on = q.on; m.bind(on.flex, on.phase)
-    feeler(ctx, m, [b, lerp(b, c, 0.5), c], { r: th * 0.3, tip: 1, sides: 6, ink: () => green(0.6), on, amount: amt, phase: ph }); m.bind(on.flex, on.phase)
+    feeler(ctx, m, [b, lerp(b, mad(c, D, open ? -R * 0.7 : 0), 0.5), mad(c, D, open ? -R * 0.7 : 0)], { r: th * 0.3, tip: 1, sides: 6, ink: () => green(0.6), on, amount: amt, phase: ph }); m.bind(on.flex, on.phase)
     if (!open) pod(ctx, m, c, D, R * 0.92, R * 1.24, { ribs: 6, deep: 0.05, sides: 24, rows: 16, fat: 0.52, tail: 0.25, ink: (e, v) => red(0.25 + 0.4 * v + 0.2 * e), lit: 0.15, flex: amt, along: 0.6, phase: ph, skin: [0.45, 0.75, 0.05] })
     else { // cut by its own ripeness: leather, a lit rind, white flesh, black seeds
       lathe(ctx, m, f, R, [[0, -0.92], [0.5, -0.8], [0.88, -0.42], [1.02, 0.02], [1.06, 0.2], [1.0, 0.27], [0.9, 0.2], [0.84, 0.08], [0.55, 0.02], [0, 0.0]], { sides: 36, rows: 30, smoothIt: true, paint: v => { const s = smooth(0.6, 0.68, v), w = smooth(0.7, 0.78, v); m.skin(0.6, 0.85).flex(amt / R, 0.6, ph).ink(w > 0.02 ? lerp(red(0.75), blend(rich(pal.tip, 0.9, 0.7), red(0.8), 0.45 * smooth(0.9, 0.76, v)), w) : red(0.3 + 0.6 * v), 1).glow(w > 0.5 ? pal.tip : pal.glow2, clamp(hump(v, 0.7, 0.05) * 0.9 + w * 0.16) * ctx.lit) } })
