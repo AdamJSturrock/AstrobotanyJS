@@ -1,5 +1,5 @@
-// Seeds: every family sets one, it is sound, it is the same every time, its code brings the plant back, and the sprout hands over to
-// the plant without a jump. The whole list of families is walked with the light form; the full form is sampled.
+// Seeds: every family sets one, it is sound, it is the same every time, and its code brings the plant back. How
+// it grows into the plant is in test/sprout.test.mjs. The whole list of families is walked with the light form; the full form is sampled.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createLineage, cross, evolve, FAMILIES, grow, growSeed, handover, poseSeed, readSeed, resolve, seedBody, seedCode, seedOf, SEED_BODIES, splice, vary } from '../src/index.js'
@@ -46,12 +46,12 @@ test('a code brings the genome back exactly, and a wrong letter is caught', () =
   const link = 'https://example.org/#g=' + Buffer.from(JSON.stringify({ family: 'netwood', seed: 5 })).toString('base64url'); assert.deepEqual(readSeed(link), resolve({ family: 'netwood', seed: 5 }))
 })
 
-test('germination: sound at every stage, folded away at 0, root below ground and leaves up at 1', () => {
+test('germination: sound at every stage, folded away at 0, root below ground at 1', () => {
   for (const body of ['acorn', 'egg', 'samara', 'drill', 'origami', 'twins']) {
     const seed = seedOf({ family: 'maple', seed: 4 }, { body, rarity: 3 }), asleep = growSeed(seed, { detail: 0.4 }), d = growSeed(seed, { detail: 0.4, stage: 0 }), S = seed.size
     sound(d, body); const a = box(asleep), b = box(d); for (let k = 0; k < 3; k++) assert.ok(Math.abs(a.lo[k] - b.lo[k]) < S * 0.02 && Math.abs(a.hi[k] - b.hi[k]) < S * 0.02, `${body}: asleep it looks like any other seed`)
     let last = null; for (let i = 0; i <= 40; i++) { poseSeed(d, { stage: i / 20 }); sound(d, `${body} at ${i / 20}`); if (last) { let most = 0; for (let j = 0; j < last.length; j++) most = Math.max(most, Math.abs(last[j] - d.position[j])); assert.ok(most < S * 0.75, `${body} jumps ${(most / S).toFixed(2)} at ${i / 20}`) } last = d.position.slice() }
-    poseSeed(d, { stage: 1 }); const c = box(d); assert.ok(c.lo[1] < -S * 0.5, 'root'); assert.ok(c.hi[1] > d.sprout.tall, 'leaves'); assert.ok(c.lo[1] >= d.min[1] - 1e-6 && c.hi[1] <= d.max[1] + 1e-6, 'bounds')
+    poseSeed(d, { stage: 1 }); const c = box(d); assert.ok(c.lo[1] < -S * 0.5, 'root'); assert.ok(c.lo[1] >= d.min[1] - 1e-6 && c.hi[1] <= d.max[1] + 1e-6, 'bounds')
   }
 })
 
@@ -69,6 +69,6 @@ test('in three.js: a seed, a scatter and a whole germination, with no GPU needed
   const m = createSeed(seedOf({ family: 'netwood', seed: 3 }, { body: 'clockwork', rarity: 1 }), { detail: 0.3 }); assert.ok(m.userData.works); const at = m.geometry.attributes.position, v = at.version; m.userData.pose({ time: 2 }); assert.ok(at.version > v)
   const s = createSeedScatter(seedOf({ family: 'maple', seed: 2 }, { rarity: 0 }), [new THREE.Matrix4(), new THREE.Matrix4()]); assert.ok(s.isInstancedMesh && s.count === 2 && s.userData.plant.triangles < 400)
   const seed = seedOf({ family: 'maple', seed: 2 }, { rarity: 0 }), g = createGermination(seed, { detail: 0.2, plant: grow(seed.plant, { detail: 0.1 }) }), u = g.userData; let tall = 0
-  for (const t of [0, 0.4, 0.8, 1, 1.2, 1.6, 2]) { u.set(t, t); assert.ok(u.height >= tall - 1e-9, `height at ${t}`); tall = u.height; assert.equal(u.plant.visible, t > 0.86); assert.equal(u.sprout.visible, t < 1.5) }
+  for (const t of [0, 0.4, 0.8, 1, 1.2, 1.6, 2]) { u.set(t, t); assert.ok(u.height >= tall - 1e-9, `height at ${t}`); tall = u.height; assert.equal(u.plant.visible, t > 0.34); assert.equal(u.sprout.visible, t < 1.5) }
   assert.equal(u.plant.scale.x, 1); assert.equal(u.plant.userData.plant.age, 1); u.dispose()
 })

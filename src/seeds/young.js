@@ -64,19 +64,20 @@ export function youngOf(d) {
   // Pieces: what hangs together. Each starts somewhere (its base) and all but the first few start on another piece.
   const pieceOf = new Int32Array(n), pieces = [], num = new Map()
   for (let w = 0; w < n; w++) { const b = find(w); let k = num.get(b); if (k === undefined) { k = pieces.length; num.set(b, k); pieces.push({ list: [], birth: 9, low: 1e9, first: w, tall: 0 }) } const q = pieces[k]; pieceOf[w] = k; q.list.push(w); q.birth = min(q.birth, birth[w]); q.low = min(q.low, X[w * 3 + 1]) }
-  for (const q of pieces) q.ground = q.birth <= 0.04 && q.low <= lowest + size * 0.025 && !part[q.first]
+  for (const q of pieces) q.root = role[q.first] === ROLE.ROOT ? 1 : 0, q.ground = q.birth <= 0.04 && q.low <= lowest + size * 0.025 && !part[q.first]
   if (!pieces.some(q => q.ground)) { let best = null; for (const q of pieces) if (!best || q.birth - best.birth < -1e-3 || Math.abs(q.birth - best.birth) < 1e-3 && q.list.length > best.list.length) best = q; best.ground = true }
-  const order = pieces.map((_, i) => i).sort((a, b) => pieces[b].ground - pieces[a].ground || pieces[a].birth - pieces[b].birth || a - b), rank = new Int32Array(pieces.length); order.forEach((k, i) => rank[k] = i)
+  const order = pieces.map((_, i) => i).sort((a, b) => pieces[b].ground - pieces[a].ground || pieces[a].root - pieces[b].root || pieces[a].birth - pieces[b].birth || a - b), stands = new Uint8Array(pieces.length)
   // A grid to ask what is near a point.
   const G = 40, gs = size / G * 1.0001, gx = v => clamp(floor((X[v * 3] - d.min[0]) / gs), 0, G - 1), gy = v => clamp(floor((X[v * 3 + 1] - d.min[1]) / gs), 0, G - 1), gz = v => clamp(floor((X[v * 3 + 2] - d.min[2]) / gs), 0, G - 1), cs = new Int32Array(G * G * G + 1), where = new Int32Array(n)
   for (let w = 0; w < n; w++) { where[w] = (gx(w) * G + gy(w)) * G + gz(w); cs[where[w] + 1]++ } for (let i = 0; i < G * G * G; i++) cs[i + 1] += cs[i]; const cf = cs.slice(), inCell = new Int32Array(n); for (let w = 0; w < n; w++) inCell[cf[where[w]]++] = w
-  const nearest = (w, k) => { let best = -1, bd = 1e18; const x = gx(w), y = gy(w), z = gz(w), mine = rank[k]; for (let r = 0; r < G; r++) { if (best >= 0 && (r - 1) * gs > sqrt(bd)) break
-    for (let i = max(0, x - r); i <= min(G - 1, x + r); i++) for (let j = max(0, y - r); j <= min(G - 1, y + r); j++) { const edge = i === x - r || i === x + r || j === y - r || j === y + r; for (let l = z - r; l <= z + r; l += edge ? 1 : max(1, 2 * r)) { if (l < 0 || l >= G) continue; const c = (i * G + j) * G + l; for (let q = cs[c]; q < cs[c + 1]; q++) { const v = inCell[q]; if (rank[pieceOf[v]] >= mine) continue; const e = (X[v * 3] - X[w * 3]) ** 2 + (X[v * 3 + 1] - X[w * 3 + 1]) ** 2 + (X[v * 3 + 2] - X[w * 3 + 2]) ** 2; if (e < bd) { bd = e; best = v } } } }
-    if (r > 14 && best < 0) break } return [best, sqrt(bd)] }
+  const nearest = (w, most) => { let best = -1, bd = most * most; const x = gx(w), y = gy(w), z = gz(w); for (let r = 0; r < G; r++) { if ((r - 1) * gs > sqrt(bd)) break
+    for (let i = max(0, x - r); i <= min(G - 1, x + r); i++) for (let j = max(0, y - r); j <= min(G - 1, y + r); j++) { const edge = i === x - r || i === x + r || j === y - r || j === y + r; for (let l = z - r; l <= z + r; l += edge ? 1 : max(1, 2 * r)) { if (l < 0 || l >= G) continue; const c = (i * G + j) * G + l; for (let q = cs[c]; q < cs[c + 1]; q++) { const v = inCell[q]; if (!stands[pieceOf[v]]) continue; const e = (X[v * 3] - X[w * 3]) ** 2 + (X[v * 3 + 1] - X[w * 3 + 1]) ** 2 + (X[v * 3 + 2] - X[w * 3 + 2]) ** 2; if (e < bd) { bd = e; best = v } } } }
+    } return [best, sqrt(bd)] }
   const route = routeOf(d.genome, floats), rigid = route === 'crystal'
   const D = new Float32Array(n).fill(-1), local = new Float32Array(n), node = new Int32Array(n).fill(-1), up = new Int32Array(n).fill(-1), heap = walker(), bones = [], box = d.box / 32767 // bones: { p parent, p2, c middle, q joint, joint (starts a piece), D, piece, role, len }
   const pt = v => [X[v * 3], X[v * 3 + 1], X[v * 3 + 2]], away = (a, b) => hypot(X[a * 3] - X[b * 3], X[a * 3 + 1] - X[b * 3 + 1], X[a * 3 + 2] - X[b * 3 + 2])
-  for (const k of order) {
+  // Puts piece k where it hangs from what already stands, if that is no further than most. False if it touches nothing yet.
+  const seat = (k, most) => {
     const q = pieces[k], L = q.list; let base = []
     if (q.ground) { const y = q.low + size * 0.012; for (const v of L) if (X[v * 3 + 1] <= y) base.push(v) }
     else { // the end that was born first; for a part, the end nearest its pivot
@@ -84,10 +85,17 @@ export function youngOf(d) {
       else for (const v of L) if (birth[v] <= q.birth + 0.004) base.push(v)
     }
     let own = -1, on = -1, gap = 1e9
-    if (rank[k]) { const step = max(1, floor(base.length / 14)); for (let i = 0; i < base.length; i += step) { const [v, e] = nearest(base[i], k); if (v >= 0 && e < gap) { gap = e; own = base[i]; on = v } } }
+    if (bones.length) { const step = max(1, floor(base.length / 14)); for (let i = 0; i < base.length; i += step) { const [v, e] = nearest(base[i], min(gap, most)); if (v >= 0 && e < gap) { gap = e; own = base[i]; on = v } } }
+    // Born first at the wrong end, as some builders have it: then the end that touches is its base.
+    if (bones.length && gap > size * 0.015) { const step = max(1, floor(L.length / 36)); let g2 = min(most, gap * 0.5), o2 = -1, w2 = -1; for (let i = 0; i < L.length; i += step) { const [v, e] = nearest(L[i], g2); if (v >= 0 && e < g2) { g2 = e; o2 = v; w2 = L[i] } } if (o2 >= 0) { gap = g2; on = o2; own = w2; base = [own] } }
     if (q.ground && on >= 0 && gap > size * 0.03) on = -1 // stands by itself; one that touches what stood there first grew out of it
-    if (q.ground && on < 0) { own = base[0]; gap = 0 } else if (on < 0) { own = base[0]; gap = 0 }
-    if (base.length > L.length * 0.3 && L.length > 12) base = [own]; q.on = on
+    if (on < 0 && !q.ground && most < 1e9) return false
+    if (on < 0) { // it starts on the ground, at the middle of its foot
+      const m = [0, 1, 2].map(j => base.reduce((s, v) => s + X[v * 3 + j], 0) / base.length); let e = 1e18; for (const v of base) { const l = hypot(X[v * 3] - m[0], X[v * 3 + 1] - m[1], X[v * 3 + 2] - m[2]); if (l < e) { e = l; own = v } } gap = 0
+    }
+    stands[k] = 1
+    if (on >= 0 && base.length > 1) { let wide = 0; for (let i = 0; i < L.length; i += max(1, floor(L.length / 60))) wide = max(wide, away(own, L[i])); base = base.filter(v => away(own, v) < wide * 0.2) } // one end, not both
+    if (!base.length || base.length > L.length * 0.3 && L.length > 12) base = [own]; q.on = on
     // How far each of its points is from its base, over the skin.
     if (on >= 0) q.ground = false; const d0 = on >= 0 ? D[on] + gap : q.ground ? hypot(X[own * 3], X[own * 3 + 2]) * 0.8 : hypot(...pt(own)); let far = 0
     for (const v of L) local[v] = 1e18; for (const v of base) { local[v] = 0; heap.push(0, v) }
@@ -100,17 +108,20 @@ export function youngOf(d) {
     for (const v of L) { const b = find(v); if (node[b] < 0) { node[b] = bones.length; bones.push({ p: -1, p2: -1, c: [0, 0, 0], q: mid, joint: 0, D: 0, piece: k, role: role[v], part: part[v], n: 0, votes: new Map(), level: lv(v) }) } const B = bones[node[v] = node[b]]; B.n++; B.D += D[v]; for (let j = 0; j < 3; j++) B.c[j] += X[v * 3 + j] }
     for (const v of L) { let best = -1, top = local[v]; for (let e = start[v]; e < start[v + 1]; e++) { const w = near[e]; if (local[w] > top) { top = local[w]; best = w } if (node[w] !== node[v] && lv(w) < lv(v)) { const V = bones[node[v]].votes; V.set(node[w], (V.get(node[w]) ?? 0) + 1) } } up[v] = best }
     for (let b = q.from; b < bones.length; b++) { const B = bones[b]; for (let j = 0; j < 3; j++) B.c[j] /= B.n; B.D /= B.n; const v = [...B.votes].sort((x, y) => y[1] - x[1]); B.votes = null; if (v.length) { B.p = v[0][0]; if (v.length > 1) B.p2 = v[1][0] } else { B.joint = 1; B.p = on >= 0 ? node[on] : -1 } }
+    return true
   }
-  // Parents always come first in the list: a ring's parent has a lower level, a piece's parent a lower rank.
+  // In the order they were born, but nothing before what it hangs from: what touches nothing yet waits for the next round.
+  let left = order; for (const most of [0.012, 0.03, 0.07, 0.16, 1e9]) while (left.length) { const wait = left.filter(k => !seat(k, most < 1 ? most * size : most)), moved = wait.length < left.length; left = wait; if (!moved) break }
+  // Parents always come first in the list: a ring's parent has a lower level, a piece is seated after what it hangs from.
   const M = bones.length, y = { n: M, parent: new Int32Array(M), other: new Int32Array(M), joint: new Uint8Array(M), mid: new Float32Array(M * 3), hinge: new Float32Array(M * 3), dir: new Float32Array(M * 3), axis: new Float32Array(M * 3), fold: new Float32Array(M), lean: new Float32Array(M * 3), seatB: new Int32Array(M).fill(-1), seatW: new Float32Array(M).fill(1), hug: new Float32Array(M), birth: new Float32Array(M), kind: new Uint8Array(M), a: new Uint32Array(N), b: new Uint32Array(N), w: new Float32Array(N), floats, size }
   y.falls = falling ? falls : null; const most = pieces.reduce((m, q) => max(m, q.far), 1e-9); let far = 1e-9; for (const B of bones) if (B.role !== ROLE.FALL) far = max(far, B.D); const unit = (v, or) => { const l = hypot(...v); return l > 1e-9 ? v.map(x => x / l) : or }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], turn = (d.genome.seed * 0.618 || 0) % 1 * 6.283, over = [cos(turn), 0, sin(turn)]
   for (let i = 0; i < M; i++) {
     const B = bones[i], q = pieces[B.piece], p = bones[B.p], from = B.joint ? B.q : p.c, dir = unit([0, 1, 2].map(k => B.c[k] - from[k]), p ? p.dir : [0, 1, 0]); B.dir = dir
-    if (!q.axis) { // one hinge line for a whole piece, so it coils like a spring and not like a knot
-      const L = q.list, tip = pt(L[L.length - 1]), whole = unit([0, 1, 2].map(k => tip[k] - B.q[k]), dir), along = p ? p.dir : [0, 1, 0], c = cross(whole, along), l = hypot(...c); q.axis = l > 0.12 ? c.map(x => x / l) : over; q.hug = p && l > 0.05 ? Math.atan2(l, whole[0] * along[0] + whole[1] * along[1] + whole[2] * along[2]) : 0; q.lean = l > 1e-6 ? c.map(x => x / l) : over
+    if (!q.axis) { // one hinge line for a whole piece, so it coils like a spring and not like a knot. The further from the trunk, the less it folds
+      const L = q.list, tip = pt(L[L.length - 1]), whole = unit([0, 1, 2].map(k => tip[k] - B.q[k]), dir), along = p ? p.dir : [0, 1, 0], c = cross(whole, along), l = hypot(...c); q.axis = l > 0.12 ? c.map(x => x / l) : over; q.deep = p ? (pieces[p.piece].deep ?? 0) + 1 : 0; q.hug = p && l > 0.05 ? min(1.7, Math.atan2(l, whole[0] * along[0] + whole[1] * along[1] + whole[2] * along[2])) / (0.6 + 0.4 * q.deep) : 0; q.lean = l > 1e-6 ? c.map(x => x / l) : over
     }
     // kind 0 stem, 1 leaf or other part, 2 flower or fruit, 3 root
-    y.kind[i] = B.role === ROLE.ROOT ? 3 : B.role === ROLE.FLOWER || B.role === ROLE.FRUIT || B.role === ROLE.SPORE ? 2 : B.part ? 1 : 0
+    y.kind[i] = B.piece === order[0] ? 0 : B.role === ROLE.ROOT ? 3 : B.role === ROLE.FLOWER || B.role === ROLE.FRUIT || B.role === ROLE.SPORE ? 2 : B.part ? 1 : 0
     let b = min(1, B.D / far); if (y.kind[i] === 2) b = min(1, b + (B.role === ROLE.FLOWER ? 0.02 : 0.1)); if (y.kind[i] === 3) b = min(1, b + 0.12); if (rigid) b = (1 - q.far / most) * 0.8 + b * 0.2; if (p) b = max(b, y.birth[B.p])
     y.parent[i] = B.p; y.other[i] = B.p2; y.joint[i] = B.joint; y.birth[i] = b; y.fold[i] = B.joint ? 0 : B.part ? q.step / q.far * 0.42 : q.step / far; y.hug[i] = B.joint ? q.hug : 0
     y.mid.set(B.c, i * 3); y.hinge.set(B.q, i * 3); y.dir.set(dir, i * 3); y.axis.set(q.axis, i * 3); y.lean.set(q.lean, i * 3)
@@ -130,7 +141,7 @@ const reachOf = (lo, hi, floats) => max(hi[1] - (floats ? lo[1] : 0), max(hi[0] 
 /** Out, a little past, and back: 0 at 0 and 1 at 1, still at both ends. */
 const spring = t => 1 - (1 - ss(0, 1, t)) * cos(t * 2.5)
 /** Growth comes in pulses, never backwards. */
-const pulse = (u, n = 7) => u + 0.55 * sin(2 * PI * n * u) / (-2 * PI * n)
+const pulse = (u, n = 7) => u + 0.38 * sin(2 * PI * n * u) / (-2 * PI * n)
 
 /**
  * The plan of a life. t as createGermination takes it: the shoot starts at 0.34, the seedling stands at 1, the plant is grown at 2.
@@ -150,7 +161,7 @@ export function growYoung(d, y, plan, out, time = 0) {
   const { g, u } = plan, N = d.count, P = d.position, Q = d.normal, st = out.stride ?? 4, O = out.position, V = out.normal
   if (u >= 1) { O.set(P); V.set(Q); for (const k of ['ink', 'glow', 'skin']) { const A = d[k], B = out[k]; if (st === 4) B.set(A); else for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) B[i * st + c] = A[i * 4 + c] } if (out.root && d.hyper) for (let i = 0; i < N; i++) for (let c = 0; c < 4; c++) { out.root[i * out.wide + c] = d.root[i * 4 + c]; out.hyper[i * out.wide + c] = d.hyper[i * 4 + c] } return { scale: 1, at: [0, 0, 0], top: d.max[1] } }
   const R = ROUTES[y.route], n = y.n, w = R.window, bend = R.bend * (y.loops > 0.03 ? 0.2 : 1), leaf = min(1, R.bend / 2) * 5, T = y.T ??= new Float64Array(n * 3), M = y.M ??= new Float64Array(n * 9), K = y.K ??= new Float64Array(n * 9), J = y.J ??= new Float64Array(n * 9), ripe = y.ripe ??= new Float32Array(n), lamp = y.lamp ??= new Float32Array(n), sizes = y.size2 ??= new Float32Array(n)
-  const slender = 0.34 + 0.66 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = mix(0.12, 1, ss(0, 1, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
+  const slender = 0.34 + 0.66 * ss(0, 1, g), big = 1 + 0.7 * (1 - g) ** 1.5, spread = y.route === 'crystal' ? R.low ** (1 - ss(0, 0.95, g)) : mix(R.low, 1, ss(0, 0.95, g)), front = u * 1.35 - 0.12, beam = 0.75 * (1 - ss(0.75, 1, u)), flourish = 0.7 * ss(0.8, 0.9, u) * (1 - ss(0.9, 1, u))
   for (let i = 0; i < n; i++) {
     const j = i * 3, m = i * 9, p = y.parent[i], b = y.birth[i], x = clamp((g - b * (1 - w)) / w), kind = y.kind[i], joint = y.joint[i], e = spring(x), soft = ss(0, 1, x)
     // How long and how thick this ring is now, against what it will be.
