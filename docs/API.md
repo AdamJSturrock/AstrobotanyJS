@@ -36,6 +36,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
+- [Features](#features): `FEATURES`, `addFeature`, `packFeatures`, `readFeatures`, `estimateExport`, and `hook` for what goes into files
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -225,6 +226,56 @@ Takes away the leaves, flowers, fruit and cover rooted below `from` or above `to
 ### `grow(genome, { splinters: true })`
 
 A dead or relic plant (`stage` above about 0.7) snaps some of its branches. With `splinters` their ends show the species' wood, torn, and the mesh data carries `breaks: [{ centre, normal, radius }]`. Not every dead plant has a broken branch.
+
+## Leaves
+
+One engine draws every kind of leaf, a library names three hundred of them, and any plant can wear any of them. Nothing of this loads until you ask, and a genome without `leaf` grows exactly the plant it always did.
+
+```js
+import { grow, loadLeaves } from 'astrobotanyjs'
+const L = await loadLeaves()                                           // once; then grow() knows the names, in this thread or worker
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'moonstera' })         // a leaf by name, in the plant's own colours
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'random' })            // drawn with the plant's seed; 'random:9' with yours
+grow({ family: 'kinenglishoak', seed: 12, leaf: 'match' })             // the leaf that suits the species: L.leafOf(genome) -> { id, spec, why }
+grow({ family: 'kinenglishoak', seed: 12, leaf: { id: 'abyss-moth', size: 1.4, colours: 'own' } }) // larger, in the leaf's own colours
+```
+
+`leaf` is part of the genome, so it is saved and shared with it; `'own'`, or leaving it out, turns it off. The mesh carries `worn: { id, count, level }`: how many leaves were swapped, 0 when the plant has none (most corals, fungi and stones). The swapped leaves are ordinary geometry, so every download has them.
+
+**A leaf is plain JSON** made of layers that do not depend on each other. Leave any out.
+
+| Layer | What it says |
+| --- | --- |
+| `outline` | One of `L.OUTLINE_NAMES` (73): `egg`, `maple`, `monstera`, `ginkgo`, `ring`, `moth`, `snowflake`, `coil`... |
+| `bend` | Changes any outline: `tip` (a drip tip), `notch`, `heart` (a hollow base), `uneven`, `skew`, `taper`, `slim`, `sweep` |
+| `margin` | `{ kind, n, depth }`, kinds in `L.LEAF_MARGINS`: `saw`, `double`, `scallop`, `spiny`, `barb`, `torn`, `step`, `flame`, `wave`, `frill`, `fringe`, `bead` |
+| `veins` | `{ kind, n }`: `feather`, `net`, `arc`, `parallel`, `forked`, `radial`, `spiral`, `river`, `circuit`, `none` |
+| `form` | A name in `L.LEAF_FORMS` (37), numbers of your own (`{ fold, cup, arch, curl, hook, twist, roll, wave, pleat, puff, cone, terrace, helix... }`), or `[name, numbers]` |
+| `thick` | 0 gauze to 1 swollen |
+| `surface` | `matte waxy velvet hairy prickly scaly glassy metallic wet powdery crystalline leathery jelly silk gauze` |
+| `colors` | Seven hex colours: blade, second colour, veins, margin, underside, light, young leaf |
+| `pattern` | `edge heart zone stripe splash half tipped fade`: where the second colour lies |
+| `insets` | `{ kind, n, size }` between the veins: `hole window eye spot lamp blister pit` |
+| `effect` | Light in `veins`, `edge`, `tip`, `body` (0..1), and `drops` |
+| `tip` | What the tip runs out into: `tendril`, `awn`, `lamp` |
+| `compound` | Leaflets: `{ kind, n }`: `pairs ladder zigzag palm trefoil whorl whorls spiral tiled chain twice fan` |
+
+In a parts file, `L.leaf(ctx, mesh, frame, size, spec, options)` writes one leaf, with the same frame as `kinLeaf` (it grows along +y, its face towards +z). `L.leafPrint(spec, { level })` gives it alone. Level 0 is for close-ups (typically 9,000 triangles), 1 near (600), 2 middle (60), 3 two triangles; `grow()` picks the level from the detail and the number of leaves.
+
+### Leaf litter
+
+```js
+import { createLitter } from 'astrobotanyjs/three/litter'    // or src/three/litter.js
+const litter = createLitter({ family: 'maple', seed: 101 }, { size: 40, age: 0.4, wetness: 0 })
+scene.add(litter)
+litter.update(camera)                                        // once a frame; it only works when the camera has moved
+```
+
+The source is a genome (its own leaves, or the one it wears), a leaf name, a leaf of your own, or a list. Near the camera lie real leaves, then the same leaves with a tenth of the triangles, then two triangles each with a baked picture, and beyond them a seamless texture made of the same leaves.
+
+`age` runs from fresh (0) over dry (0.5) to rotten (1), `season` 0..3 shifts it and frosts it in Dormant, and `wetness`, `frost`, `glow` and `depth` (layers of leaves) are dials too. `heaps: [{ x, z, r, h }]` piles leaves against trunks and rocks, `height: (x, z) => y` follows your terrain, and `size: 0` leaves the ground to you.
+
+Without three.js, `L.leafLitter(source, options)` gives the leaves and where they lie, and `L.bakeLitter(source, { size: 1024 })` the maps: colour, normal, height, roughness, occlusion and glow. `await L.litterPNGs(maps)` turns them into PNG files.
 
 ## Climbing
 
@@ -1099,6 +1150,36 @@ await renderer.compileAsync(scene, camera)                       // cuts the pla
 
 Cutting a plant into clusters takes roughly half as long again as growing it, so this suits woods that stay, not one plant that keeps changing. The plants still sway; each species is culled with room for the farthest it moves. `suitsMeshlets(data)` says whether a plant can take part: not those that wander, drop leaves, bend light or turn through four dimensions. Try it with `npm run dev` at `/grove/`.
 
+## Features
+
+Everything a plant can have beyond its shape has a switch: effects, bones, pickable parts, a voice. One object sets them, for a plant on screen and for every export:
+
+```js
+const features = { effects: true, harvest: true, glow: false }
+scene.add(createPlant(genome, { features }))
+const file = await exportGLB(genome, { features })
+```
+
+- A switch you leave out keeps what that call does without it. `true` turns it on, `false` off, and an object turns it on with options (`harvest: { most: 24 }`). An unknown name throws.
+- [docs/EXPORTS.md](EXPORTS.md) lists every switch, its rough cost, and what each format makes of it: as itself, baked, as data, or not at all, with the reason. A test reads the files back and holds the table to it.
+- `createPlant`, `createField` and `createLOD` read it too. What is off costs nothing: the glow is gone from the mesh, `wind: false` holds the plant still, and its genome is never changed. What is on lands in `userData`: `effects` (the `createEffects` object, already added), `traits`, `harvest`, `colliders`. Switches that only mean something in a file (`bones`, `textures`, `grow` and so on) do nothing in a scene and say so once.
+- When a feature needs a file beside the model (pictures, sounds, a data file for USDZ or STL), the exporter answers with a zip: look at `blob.type`.
+
+| Function | What it does |
+| --- | --- |
+| `FEATURES` | A `Map` of every feature: `{ id, name, about, group, default, cost, needs, carries, has }` |
+| `featuresOf(features)` | The whole set, with the defaults filled in |
+| `carriedBy(id, format)` | `{ how: 'full', 'baked', 'data' or 'no', why }`. Formats: `FORMATS` |
+| `packFeatures(features)`, `readFeatures(text)` | A few letters for a link (`-glow,effects`), and back. Names it does not know are left out |
+| `estimateExport(meshData, format, options)` | `{ triangles, bones, bytes }` before anything is made. Usually within a third of the real size |
+
+**Adding one.** `addFeature({ id, name, about, group, cost, needs, carries })` gives it a name and a switch. Then `hook(id, { has, data, nodes, files, mesh })`, from `astrobotanyjs/three/export`, says what it puts in a file, once for all formats: `data(meshData, place)` returns JSON for `plant.json` and the GLB's extras (`place(point)` finds the bone that carries a point), `nodes(meshData)` separate objects `[{ name, at, data }]`, `files(meshData, { stem, png })` pictures and the like, `mesh(meshData)` the plant changed before it is written. `wire(id, (object, value, meshData) => {})` says what it does in a scene.
+
+```js
+addFeature({ id: 'price', name: 'Price', about: 'What a shop asks for it', group: 'game' })
+hook('price', { data: d => ({ coins: Math.round(d.height * 100) }) })
+```
+
 ## Downloads
 
 ```js
@@ -1128,6 +1209,8 @@ const rigged = await exportGLB({ family: 'netwood', seed: 25 }, {
 ```
 
 ### `exportFBX`, `exportOBJ`, `exportPLY`, `exportSTL`, `exportLODBundle`, `exportEngineKit`
+
+Every exporter also takes `features` (see [Features](#features)); `docs/EXPORTS.md` says what each format holds.
 
 - `exportFBX(plant, { rig: true, maxBones: 64, textures: true, colliders: true })`: ASCII FBX 7.4 with skeletal rig (`LimbNode` + `Skin` + `Cluster`) and optional PBR texture ZIP.
 - `exportOBJ(plant, { textures: true, textureSize: 1024, colliders: true })`: `.obj` + `.mtl` + baked PBR PNG maps + `colliders.json` ZIP (or standalone `.obj` when `textures: false, zip: false`).
@@ -1202,6 +1285,7 @@ const { seconds, frames } = bakeLoop(grow(genome, { detail: 0.2 }), { frames: 30
 - The Studio's **Field** ([studio/field.js](../studio/field.js)): a world's species as fields of `plantField`, from walking height to kilometres up.
 - [examples/game-lod.html](../examples/game-lod.html): walk among fifty plants drawn with `createLOD`, with footsteps and touch.
 - [examples/climb.html](../examples/climb.html): tap a ruin, a rock, a pillar or a tree to plant a vine that grows up it, with `climbOn`. Works on a phone.
+- [examples/leaves.html](../examples/leaves.html): the book of all three hundred leaves. Tap one to turn it, change each layer, put it on a tree or let it fall. Works on a phone.
 - [examples/bleed.html](../examples/bleed.html): tap a plant and watch it bleed. Every liquid on every plant, day and night.
 - [examples/fx.html](../examples/fx.html): one plant of each kind that lets something go, in a row. Tap one to set it off; wind, rain and seasons to play with. Works on a phone.
 - [examples/play.html](../examples/play.html): a small game for a phone. Walk a night garden whose plants light your path, watch, lure, strike, hide and call to each other, and pick what they bear with `createPlay` and `playLayer`.

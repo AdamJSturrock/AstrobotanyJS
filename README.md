@@ -69,6 +69,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
 | **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |
+| **Switches:** turn any feature on or off, and see what each file format carries | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Switches](docs/EXPORTS.md) |
 | **Export:** Blender, Godot, Unity, Unreal and common 3D files | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Export](docs/EXPORT.md) |
 | **Spawn mod:** plants for Spawn games, not yet tried on Spawn itself | None yet | [Spawn](docs/SPAWN.md) |
 

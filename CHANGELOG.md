@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **Switches and exports**: The features can be turned on or off by name, for a plant, a field or a file. GLB and FBX now carry Grow, Open and Touch clips, and [docs/EXPORTS.md](docs/EXPORTS.md) shows what every format can hold, checked by a test.
 - **Magic plants and portals**: 25 folklore and fantasy families, each with one rule you can see, and `createPortal`, which turns a tree's arch into a live view of another place that you can walk through. Try `/magic/`.
 - **Bleeding**: cut a plant and it bleeds one of 16 liquids, with trickles, drips, puddles, clots and scars. Try `/bleed/`.
 - **42 planets and 199 biomes**: 31 new planets from real or possible physics, named places on every planet, and a plain reason why its plants look the way they do. The first 11 are unchanged.

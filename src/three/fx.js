@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu'
 import { abs, atan, attribute, cameraPosition, cameraViewMatrix, cos, cross, exp, float, floor, Fn, fract, If, int, ivec2, mix, mrt, normalize, positionGeometry, property, select, sin, smoothstep, texture, textureLoad, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl'
 import { rootless, senses, season } from '../motion.js'
+import { wire } from '../features.js'
 import { emittersOf } from '../fx/anatomy.js'
 import { KINDS, landing, LAYERS, settled, SHAPE, thrown, unitOf } from '../fx/kinds.js'
 import { releaseOf } from '../fx/releases.js'
@@ -319,3 +320,6 @@ export class Effects extends THREE.Mesh {
   dispose() { for (const p of this.plants) this.leave(p); this.plants = []; this.geometry.dispose(); this.material.dispose(); this.state.dispose(); this.removeFromParent() }
 }
 const holdsPlants = x => { let any = false; x.traverse(o => { any ||= !!o.userData.plant }); return any }
+
+// The switch `effects` on a plant, a field or a LOD: { effects: true } or createEffects()'s options.
+wire('effects', (plant, options) => { const fx = createEffects(plant, options === true ? {} : options); plant.add(fx); plant.userData.effects = fx })

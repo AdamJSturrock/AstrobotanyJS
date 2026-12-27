@@ -101,8 +101,17 @@ dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); ove
 .exp-radio label, .exp-check label { cursor: pointer; font-size: 14px; line-height: 1.3 }
 .exp-sub { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--line) }
 .exp-sub-lbl { font-size: 12px; color: var(--dim) }
-.exp-status { padding: 8px 10px; border-radius: 8px; background: rgb(0 0 0 / .28); color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums }
-.exp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px }
+.exp-group .exp-sub:first-of-type { border-top: 0; padding-top: 0; margin-top: 0 }
+.exp-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px } .exp-presets button { min-height: 44px; padding: 6px 8px; border-radius: 10px; background: var(--lift); font-weight: 600; font-size: 14px; line-height: 1.2 } .exp-presets button:hover { background: rgb(255 255 255 / .2) } .exp-presets button[aria-pressed=true] { background: var(--a); color: #14110f }
+.exp-include { gap: 0 } .exp-include h3 { margin: 10px 0 2px; font: 600 12px/1.3 inherit; font-size: 12px; font-weight: 600; color: var(--dim) } .exp-include h3:first-of-type { margin-top: 2px }
+.exp-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 6px 0; cursor: pointer; border-top: 1px solid rgb(255 255 255 / .06) } .exp-include h3 + .exp-switch { border-top: 0 }
+.exp-what { min-width: 0; display: flex; flex-direction: column; gap: 1px } .exp-what b { font-size: 15px; font-weight: 600; line-height: 1.25 } .exp-what small { font-size: 13px; line-height: 1.3; color: var(--dim) }
+.exp-switch input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: rgb(255 255 255 / .18); cursor: pointer; transition: background .15s } .exp-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s } .exp-switch input:checked { background: var(--a) } .exp-switch input:checked::after { transform: translateX(18px); background: #14110f }
+.exp-switch input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+@media (prefers-reduced-motion: reduce) { .exp-switch input, .exp-switch input::after { transition: none } }
+.exp-note { margin: 8px 0 2px; font-size: 13px; line-height: 1.35; color: var(--dim) } .exp-note.loud { color: var(--ink) }
+.exp-status { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 22px; min-height: 40px; align-items: center; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums } .exp-status span { display: flex; flex-direction: column } .exp-status small { font-size: 12px } .exp-status b { font-size: 16px; font-weight: 600; color: var(--ink) }
+.exp-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -20px -20px; padding: 8px 20px max(14px, env(safe-area-inset-bottom)); background: rgb(28 24 21); border-top: 1px solid var(--line) }
 .exp-foot-right { display: flex; gap: 8px; margin-inline-start: auto }
 .exp-foot button { min-height: 40px; padding: 8px 14px; border-radius: 8px; font-weight: 600 }
 .exp-foot button.ghost { background: var(--lift) } .exp-foot button.ghost:hover { background: rgb(255 255 255 / .2) }
@@ -111,6 +120,9 @@ dialog::backdrop { background: rgb(0 0 0 / .58); backdrop-filter: blur(3px); ove
 @media (max-width: 700px) {
   #export-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom) }
   .exp-radio, .exp-check { min-height: 44px }
+  .exp-field select, #export-dialog .close { min-height: 44px }
+  .exp-presets { grid-template-columns: 1fr 1fr }
+  .exp-form { padding: 14px 16px 16px } #export-dialog header { padding: 14px 16px 10px } .exp-foot { margin: 0 -16px -16px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)) }
   .exp-foot button { min-height: 44px }
 }
 
