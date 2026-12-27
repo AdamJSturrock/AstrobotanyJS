@@ -33,7 +33,37 @@ function shingles(f, fx, fy, { long = 1.75, wide = 0.66, point = 2, jitter = 0.3
   return o
 }
 
+/** Flats at every slant, each running on until it meets the next: edges and no steps. n across, slant how steep. */
+function chipped(f, n, slant) {
+  const N = f.n, r = Array.from({ length: n * n }, () => [f.rng.next(), f.rng.next(), f.rng.next() * 0.4, (f.rng.next() - 0.5) * 2 * slant, (f.rng.next() - 0.5) * 2 * slant]), w = (a, m) => ((a % m) + m) % m, o = new Float32Array(f.N)
+  for (let y = 0, q = 0; y < N; y++) for (let x = 0; x < N; x++, q++) { const u = (x + 0.5) / N * n, v = (y + 0.5) / N * n, i = Math.floor(u), j = Math.floor(v); let least = 9; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const c = r[w(j + b, n) * n + w(i + a, n)], dx = i + a + c[0] - u, dy = j + b + c[1] - v, h = c[2] + dx * c[3] + dy * c[4] + (dx * dx + dy * dy) * 0.55; if (h < least) least = h } o[q] = least } return f.level(o, 0.001)
+}
+
 export const PATTERNS = {
+  /** Broken rock: flats at every slant that run on until they meet, the same again smaller on each, a few long cracks, a healed vein or two. */
+  fracture(f, { across = 4, veins = 2 } = {}) {
+    const A = chipped(f, across, 1.1), B = chipped(f, across * 2 + 1, 1), C = chipped(f, across * 6 + 1, 1), D = chipped(f, across * 15, 1), wx = f.noise(5), wy = f.noise(5), grain = f.cells(90, 90), fine = f.cells(38, 38), crack = f.cells(3, 3, { bend: [wx, wy, 0.12] }), rough = busy(f, 0.5, 3), line = new Float32Array(f.N)
+    for (let k = 0; k < veins; k++) f.line(line, riser(f, (k + 0.4) / veins, f.rng.range(0.003, 0.01), 0.16).map(([u, v, r]) => k % 2 ? [v, u, r] : [u, v, r]), 1.2)
+    const h = f.level(f.make(i => A[i] * 0.62 + B[i] * 0.3 + C[i] * 0.09 * (0.4 + rough[i]) + D[i] * 0.03 * rough[i] - (1 - ease(0, 0.03, crack.edge[i])) * 0.12 * (crack.id[i] > 0.4 ? 1 : 0))); return { h: f.make(i => mix(h[i], 0.75, ease(0.2, 0.7, line[i]) * 0.4)), l: f.make(i => Math.max(0.16 + 0.3 * grain.id[i] + 0.28 * fine.id[i], ease(0.25, 0.6, line[i]))) }
+  },
+  /** Beds: each its own thickness and hardness, its front edge broken in small flats, its top stepping back. v runs across them. */
+  bedded(f, { beds = 11 } = {}) {
+    const wave = f.fbm(2, 3, 3), flat = chipped(f, 9, 1.2), broke = f.cells(14, 9, { bend: [f.noise(7), f.noise(7), 0.02] }), small = f.cells(38, 30), grain = f.cells(80, 80), r = Array.from({ length: beds }, () => [f.rng.next(), f.rng.next(), f.rng.range(0.5, 1.6)]), sum = r.reduce((a, b) => a + b[2], 0), top = []; let at = 0; for (const b of r) { top.push(at / sum); at += b[2] } top.push(1)
+    const of = v => { let k = 0; while (k < beds - 1 && v >= top[k + 1]) k++; return [k, (v - top[k]) / (top[k + 1] - top[k])] }, H = new Float32Array(f.N), l = new Float32Array(f.N), n = f.n
+    for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const v = (((y + 0.5) / n + wave[i] * 0.022) % 1 + 1) % 1, [k, t] = of(v), [hard, shade] = r[k]; H[i] = hard * 0.55 + ease(0, 0.12, t) * ease(1, 0.8, t) * 0.18 + (broke.id[i] * 3.7 % 1) * 0.07 + flat[i] * 0.3 + small.id[i] * 0.07; l[i] = 0.1 + shade * 0.42 + grain.id[i] * 0.26 }
+    return { h: f.level(H), l }
+  },
+  /** Grains of three minerals grown tight against each other, each broken flat its own way. */
+  graincut(f, { grains = 30 } = {}) {
+    const big = f.cells(grains, grains, { bend: [f.noise(18), f.noise(18), 0.008] }), fine = f.cells(grains * 3, grains * 3), slab = chipped(f, 5, 1.1), h = f.make(i => { const a = big.id[i] * 40; return (big.id[i] * 3.7 % 1) * 0.3 + (big.px[i] * Math.cos(a) + big.py[i] * Math.sin(a)) * 0.45 + slab[i] * 1.1 - (1 - ease(0, 0.08, big.edge[i])) * 0.12 })
+    return { h: f.level(h), l: f.make(i => { const k = big.id[i]; return k > 0.8 ? 0.05 : k > 0.42 ? 0.6 + fine.id[i] * 0.2 : 0.3 + fine.id[i] * 0.22 }) }
+  },
+  /** Lava that cooled full of gas: round pits of every size on broken flats. */
+  scoria(f, { pits = 260 } = {}) {
+    const c = chipped(f, 5, 1.1), d = chipped(f, 17, 1), grain = f.cells(70, 70), H = f.make(i => 0.35 + c[i] * 0.55 + d[i] * 0.12), busyAt = busy(f, 0.6)
+    for (const [u, v] of f.scatter(pits, 4)) { const at = busyAt[Math.floor(v * f.n) * f.n + Math.floor(u * f.n)]; if (at < 0.25) continue; const r = mix(0.004, 0.022, f.rng.next() ** 3); f.stamp(u, v, r, (i, x, y) => { H[i] -= (1 - x * x - y * y) ** 0.5 * mix(0.12, 0.42, r / 0.022) }, f.rng.range(0, 6), f.rng.range(0.6, 1)) }
+    return { h: f.level(H), l: f.make(i => 0.2 + grain.id[i] * 0.35) }
+  },
   /** Skin: slack folds, creases where it bends, pores of two sizes that gather in fields. */
   pored(f, { pores = 70 } = {}) {
     const field = busy(f, 0.42), soft = f.fbm(3, 3, 3), wx = f.noise(4), wy = f.noise(4), c = f.cells(7, 7, { bend: [wx, wy, 0.05] }), h = f.make(i => 0.62 + soft[i] * 0.2 - (1 - ease(0, 0.16, c.edge[i])) * 0.12 * (0.25 + field[i])), l = new Float32Array(f.N)

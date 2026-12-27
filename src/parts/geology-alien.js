@@ -2,7 +2,7 @@
 import { tube } from '../core/shapes.js'
 import { matrix } from './geology-crystal.js'
 import { recordLens } from './singularity.js'
-import { add, apron, blend, block, capsule, clamp, crackle, cross, crystal, dot, facets, fbm3, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, shatter, smax, smin, smooth, solid, spots, stone, sub, TAU, through, UP } from './geology-kit.js'
+import { add, apron, blend, block, capsule, clamp, crackle, cross, crystal, dot, facets, fbm3, chips as flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, hull, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, shatter, smax, smin, smooth, solid, spots, stone, sub, TAU, through, UP } from './geology-kit.js'
 
 /** A smooth ball written by hand: rows from the south pole up. col(d, u, v) sets the brush. */
 function ball(ctx, m, c, r, col, { sides = 24, rows, swing = [0], sq = 1, glass = false, y = UP } = {}) {

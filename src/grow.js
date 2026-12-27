@@ -133,7 +133,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(worn ? { worn } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(worn ? { worn } : {}), ...(m.gems ? { gems: m.gems, rims: Uint8Array.from({ length: d.count }, (_, i) => m.rims[i] ?? 0), rock: m.rock, matter: m.matter, tip: ctx.pal.tip } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
   if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
   if (leaves) e = trimLeaves(e, leaves)
   if (saw) e = sawPlant(e, { detail, ...saw })

@@ -4,6 +4,7 @@
 // https://github.com/SamG-Coder/ProcThreeTree, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md.
 //
 // Stone is written as stem, never as a part: parts close for the season and beat, stone does neither.
+import { outlineOf } from '../gem.js'
 import { add, clamp, cross, dot, frame, GOLDEN, len, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
 import { hex, tune, blend, lin2lab, oklch, ramp } from '../core/color.js'
 
@@ -38,6 +39,15 @@ export function flake(x, y, z) {
   }
   return v
 }
+/** Chips: the same broken flats, but each runs on until it meets the next, so the stone has edges and never a step. About -1..1. */
+export function chips(x, y, z) {
+  const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), k = Math.floor(z - 0.5); let v = -9
+  for (let e = 0; e < 8; e++) {
+    const X = i + (e & 1), Y = j + (e >> 1 & 1), Z = k + (e >> 2), q = X * 7331 + Y * 157 + Z * 4751, ex = X + 0.5 + T[q & N] * 0.32 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.32 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.32 - z
+    const w = T[q + 77 & N] * 0.4 + (ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N]) * 1.15 - (ex * ex + ey * ey + ez * ez) * 0.55; if (w > v) v = w
+  }
+  return v * 1.25
+}
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
 /** A low mound of ground round a stone's foot that runs out to nothing at R, never to an edge: h high, o shifts its shape. */
@@ -56,6 +66,7 @@ const HOSTS = { basalt: ['#16171c', '#34363d', '#6f7278', 0.22], slate: ['#141c2
 /** The poster seed of a stone keeps the look it was first shown in; stones of other seeds, and only stones, vary in what they are made of. */
 export const asWas = ctx => !ctx.family?.turns || ctx.genome.seed === ctx.family.poster
 export function hostOf(ctx, name) {
+  if (ctx.mesh?.gems) ctx.mesh.rock ??= name
   const [d, b, p, k] = HOSTS[name], pal = ctx.pal, dark = blend(hex(d), pal.base, k), body = blend(hex(b), pal.stem, k), pale = blend(hex(p), pal.rim, k)
   return { dark, body, pale, at: ramp([dark, body, pale]), vein: pal.glow }
 }
@@ -220,7 +231,7 @@ export const tie = (m, from) => { if (m.n > from + 1) m.list.push(from, from, m.
 export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass = false, root = null, skip = 'base', grain = 0.05, swing = null, scale = null, tied = true, safe = false } = {}) {
   if (scale) { // stretched along its own axes: the faces stay flat, their normals turn
     const [a, b, c] = scale; faces = faces.map(f => ({ ...f, n: norm([f.n[0] / a, f.n[1] / b, f.n[2] / c]), pts: f.pts.map(p => [p[0] * a, p[1] * b, p[2] * c]) })) }
-  const at = m.list, from = m.n; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.bind(ALOFT, swing[2]).at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
+  const at = m.list, from = m.n, rims = look.gem && m.gems ? m.rims : null; m.at(F, size).root(root ?? [0, 0, 0], UP, false).flex(0); if (swing) m.bind(ALOFT, swing[2]).at(F, size).root(root ?? [0, 0, 0], UP, false).flex(swing[0] / size, swing[1], swing[2]); glass ? m.glass() : m.thin(false)
   let lo = 1e9, hi = -1e9; for (const f of faces) for (const p of f.pts) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1] } const H = hi - lo || 1
   faces.forEach((f, fi) => {
     if (f.tag === skip) return
@@ -234,25 +245,28 @@ export function facets(m, faces, F, size, look, { rows = 1, bevel = 0.09, glass 
       for (let r = 0; r < rows; r++) {
         const y0 = lo + H * r / rows, y1 = lo + H * (r + 1) / rows; let q = poly; if (rows > 1) { if (r) q = clip(q, 0, -1, 0, -y0); if (r < rows - 1 && q.length > 2) q = clip(q, 0, 1, 0, y1) } if (q.length < 3) continue
         const nn = rows > 1 && f.tag === 'side' && grain ? norm(add(n, [0, (r % 2 ? 1 : -1) * grain, 0])) : n, b = m.n
-        for (const p of q) { look((p[1] - lo) / H, edges ? edges(p) : 0, f, p, r); m.v(p[0], p[1], p[2], nn[0], nn[1], nn[2]) }
+        for (const p of q) { look((p[1] - lo) / H, edges ? edges(p) : 0, f, p, r); m.v(p[0], p[1], p[2], nn[0], nn[1], nn[2]); if (rims) rims[m.n - 1] = edges ? Math.round(clamp(edges(p)) * 255) : 0 }
         for (let i = 1; i + 1 < q.length; i++) m.tri(b, b + i, b + i + 1)
       }
     }
     cut(inn, null)
     if (bevel) for (let i = 0; i < k; i++) { const j = (i + 1) % k, a = pts[i], b = pts[j], e = norm(sub(b, a)), out = cross(e, n); cut([a, b, inn[j], inn[i]], p => clamp(1 + dot(sub(p, a), out) / w)) }
   })
+  if (rims) m.gems.push({ from, to: m.n, o: F.o, x: F.x, y: F.y, z: F.z, size, own: (m.gems.length * 0.618) % 1, ...outlineOf(faces) })
   if (tied) tie(m, from); if (swing) m.bind(0, 0); m.list = at; m.at().glow()
 }
 
 /** What the crystals of this plant are made of: [see-through, how much light passes, gloss, metal and pearl, light of its own]. */
 const MATTERS = { clear: [1, 0.95, 1, 0, 1], milky: [0, 0.55, 0.75, 0.05, 0.8], smoky: [1, 0.75, 1, 0, 0.7], frosted: [0, 0.6, 0.08, 0, 0.9], pearly: [0, 0.3, 0.8, 0.75, 0.4], waxy: [0, 0.45, 0.45, 0, 0.35], dull: [0, 0.03, 0.12, 0, 0.12], metal: [0, 0.02, 0.95, 0.75, 0.1], glow: [0, 0.7, 0.8, 0, 2.2], zoned: [1, 0.85, 1, 0, 0.7], banded: [0, 0.6, 1, 0, 0.5], included: [1, 0.85, 1, 0, 0.7], coated: [0, 0.35, 0.7, 0, 0.5], opal: [0, 0.65, 1, 0.35, 0.6], inky: [0, 0.12, 1, 0.1, 0.35] }
 const DRAW = { clear: 3, milky: 1.6, smoky: 1.2, frosted: 1.2, pearly: 1.1, waxy: 0.9, dull: 0.9, metal: 1, glow: 0.8, zoned: 2, banded: 1.2, included: 1.4, coated: 1.2, opal: 0.7, inky: 0.8 }
-export const matterOf = (ctx, table = DRAW) => ctx.once('matter', r => { const id = r.weighted(table), [through, soft, gloss, pearl, own] = MATTERS[id]; return { id, through, soft, gloss, pearl, own, crust: hex(r.pick(['#a8481c', '#efe6d8', '#6e5a2c', '#3f7a68', '#1c1a1e'])), o: r.range(0, 60) } })
+export const matterOf = (ctx, table = DRAW) => ctx.once('matter', r => { const id = r.weighted(table); if (ctx.mesh?.gems) ctx.mesh.matter = id; const [through, soft, gloss, pearl, own] = MATTERS[id]; return { id, through, soft, gloss, pearl, own, crust: hex(r.pick(['#a8481c', '#efe6d8', '#6e5a2c', '#3f7a68', '#1c1a1e'])), o: r.range(0, 60) } })
 /** Whether this plant's crystals are drawn as glass you can look into. */
 export const through = (ctx, least = 0.3) => (ctx.g.clarity ?? 0.6) > (asWas(ctx) ? least : 0.4) && (asWas(ctx) || !!matterOf(ctx).through)
+/** Mark a look as that of a crystal one can see into: src/three/gem.js draws those. */
+const seen = (look, clear = true) => Object.assign(look, { gem: clear })
 function variedLook(ctx, { a, b, c, clarity, metal, lit, tipLit, edge, bands, tone, gloss, line, veil }) {
   const m = ctx.mesh, M = matterOf(ctx), G = gemOf(ctx), pal = ctx.pal, coat = coatOf(ctx), W = ctx.g.weather ?? 0.5, seams = ctx.g.seams ?? 0.5, ore = M.id === 'metal' ? metalOf(ctx) : null, R = ramp([tune(a, 0, 1.1), b, b, c]), two = pal.gem2 ? pal.gem2 : G.at(0.6, 140), R2 = ramp([tune(two, -0.1, 1.1), two, tune(two, 0.12, 0.8)]), L = ctx.lit * M.own * (0.35 + 1.1 * seams), soft0 = M.soft * (0.45 + 0.65 * clarity), dark = M.id === 'inky' ? 0.22 : M.id === 'smoky' ? 0.55 : 1
-  return (t, e, f, p, r) => {
+  return seen((t, e, f, p, r) => {
     const face = 0.8 + 0.4 * ((f.i * 0.618 + tone) % 1), band = bands ? 0.72 + 0.28 * Math.sin((t + tone) * bands) : 1, w = m.world(p), H = ctx.height, n = n3(w[0] / H * 23 + M.o, w[1] / H * 23, w[2] / H * 23); let k = R(clamp(t + (face - 1) * 0.3)), s = soft0, g = gloss * M.gloss, pe = M.pearl + metal * (1 - M.pearl), q = e * edge * mix(0.45, 1.25, W)
     if (M.id === 'zoned') { const z = smooth(0.42, 0.58, t + n * 0.05); k = [0, 1, 2].map(i => mix(k[i], R2(t)[i], z)) } else if (M.id === 'banded') { const z = smooth(-0.35, 0.35, Math.sin((t * 2.6 + tone) * TAU)); k = [0, 1, 2].map(i => mix(k[i], R2(0.6)[i], z)) } else if (M.id === 'opal') k = oklch(0.62 + 0.18 * face * t, 0.13, G.h + 300 * (n3(w[0] / H * 5 + M.o, w[1] / H * 5, w[2] / H * 5) + 0.35 * face)) ; else if (ore) k = ore(clamp(0.18 + 0.62 * (face - 0.6) + 0.25 * t + 0.1 * n)); else if (M.id === 'included') { const z = smooth(0.12, 0.42, n); k = k.map((x, i) => mix(x, i === 2 ? two[2] * 0.4 : two[i] * 0.6, z)); s *= 1 - 0.6 * z }
     const v = face * band * mix(0.55, 1, smooth(0, 0.35, t)) * dark; k = [0, 1, 2].map(i => mix(k[i] * v, line[i], q * (M.id === 'dull' ? 0.35 : 1)))
@@ -260,19 +274,19 @@ function variedLook(ctx, { a, b, c, clarity, metal, lit, tipLit, edge, bands, to
     if (coat) { const up = m.worldDir(f.n)[1], z = smooth(0.35, 0.75, up + n * 0.5) * coat.k; if (z > 0.01) { const cc = coat.at(clamp(0.5 + n * 0.5)); k = [0, 1, 2].map(i => mix(k[i], cc[i], z)); s *= 1 - z * 0.7; g = mix(g, coat.moss ? 0.05 : 0.5, z) } }
     m.ink(k, 0.55 + 0.45 * smooth(0, 0.3, t)).skin(clamp(s - q * 0.25 - veil * (1 - t) * (1 - t) * 0.4), clamp(g * (1.1 - 0.35 * W)), clamp(pe)); if (!m.b[2]) m.flex(0, t, tone)
     const deep = (1 - t) ** 2.2 * lit * 0.75 + (M.id === 'glow' ? 0.16 : 0), high = t ** 5 * tipLit; m.glow(deep > high ? pal.glow : pal.glow2, clamp(Math.max(deep, high) + q * 0.12) * L)
-  }
+  }, M.id !== 'metal')
 }
 
 /** How a gem of this plant looks. o: a, b, c the colours at root, body and tip; clarity 0 stone .. 1 clear; metal; lit light at its root; tipLit at its tip; edge how bright its edges. */
 export function gemLook(ctx, { a = gemOf(ctx).at(0.3), b = gemOf(ctx).at(0.56), c = gemOf(ctx).at(0.8), clarity = ctx.g.clarity ?? 0.5, metal = 0, lit = 0.4, tipLit = 0.08, edge = 0.6, bands = 0, tone = 0, gloss = 1, line = ctx.pal.tip, veil = 0.3 } = {}) {
   if (!asWas(ctx)) return variedLook(ctx, { a, b, c, clarity, metal, lit, tipLit, edge, bands, tone, gloss, line, veil })
   const m = ctx.mesh, R = ramp([tune(a, 0, 1.1), b, b, c]), g1 = ctx.pal.glow, g2 = ctx.pal.glow2, L = ctx.lit
-  return (t, e, f, p, r) => {
+  return seen((t, e, f, p, r) => {
     // Neighbouring faces differ in shade, as they do when each mirrors another part of the sky.
     const face = 0.8 + 0.4 * ((f.i * 0.618 + tone) % 1), band = bands ? 0.72 + 0.28 * Math.sin((t + tone) * bands) : 1, k = R(clamp(t + (face - 1) * 0.3)), v = face * band * mix(0.55, 1, smooth(0, 0.35, t)), q = e * edge
     m.ink([0, 1, 2].map(i => mix(k[i] * v, line[i], q)), 0.55 + 0.45 * smooth(0, 0.3, t)).skin(clamp(0.12 + clarity * 0.8 - q * 0.3 - veil * (1 - t) * (1 - t) * 0.5), gloss, metal)
     if (!m.b[2]) m.flex(0, t, tone); const deep = (1 - t) ** 2.6 * lit * 0.75, high = t ** 5 * tipLit; m.glow(deep > high ? g1 : g2, clamp(Math.max(deep, high) + q * 0.12 * (lit > 0 ? 1 : 0)) * L)
-  }
+  }, metal < 0.4)
 }
 
 /** Set one crystal in the ground or a wall: it stands at p along d, sunk a little. Clear ones hold a lit ghost of themselves. */
