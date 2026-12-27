@@ -26,7 +26,7 @@ test('sound, whole, on the ground, light enough, the same every time and the sam
   }
 })
 
-test('no duds: seeds differ in shape, and every kind moves without tearing itself apart', () => {
+test('no duds: seeds differ in shape, and none is thrown about by the wind', () => {
   for (const family of IDS) {
     const shape = s => { const m = grow({ family, seed: s }, { detail: 0.12 }), n = 8, out = new Float32Array(n * 2), P = m.position; for (let i = 0; i < m.count; i++) { const k = Math.min(n - 1, Math.max(0, Math.floor(P[i * 3 + 1] / m.height * n))); out[k * 2] = Math.max(out[k * 2], Math.hypot(P[i * 3], P[i * 3 + 2]) / m.height); out[k * 2 + 1] += 1 / m.count } return { out, m } }
     const [a, b, c] = [3, 4, 5].map(shape), gap = (p, q) => p.out.reduce((s, x, i) => s + Math.abs(x - q.out[i]), 0); assert.ok(Math.max(gap(a, b), gap(b, c), gap(a, c)) > 0.25, `${family}: three seeds look alike, ${[gap(a, b), gap(b, c), gap(a, c)]}`)
