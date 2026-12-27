@@ -83,6 +83,33 @@ export class Tile {
       }
     }
   }
+  /** A field as deviations from its mean: 1 is a common bump, 2 a strong one. So thresholds mean the same in every kind. */
+  even(a) { let m = 0, v = 0; for (let i = 0; i < this.N; i++) m += a[i]; m /= this.N; for (let i = 0; i < this.N; i++) v += (a[i] - m) ** 2; const k = 1 / Math.max(1e-9, Math.sqrt(v / this.N)), o = new Float32Array(this.N); for (let i = 0; i < this.N; i++) o[i] = (a[i] - m) * k; return o }
+  /** What stands out and what lies low at three sizes: edges (fine), stones and cracks (mid), mounds and hollows (wide). As deviations. */
+  forms(h = this.h) { const less = r => { const b = this.blur(h, r); for (let i = 0; i < this.N; i++) b[i] = h[i] - b[i]; return this.even(b) }; return { fine: less(0.0035), mid: less(0.014), wide: less(0.06) } }
+  /** Sediment: soft stuff fills the lows up to a wavy level, k soft where it laps the sides. Changes h; -> how deep it lies, 0..1. level: number or field over the local mean. */
+  fill(h, level, { r = 0.07, k = 0.05, seat = this.blur(h, r) } = {}) { const deep = new Float32Array(this.N); for (let i = 0; i < this.N; i++) { const s = seat[i] + (level.length ? level[i] : level), q = clamp(0.5 + (s - h[i]) / (2 * k)); h[i] = h[i] * (1 - q) + s * q + k * q * (1 - q); deep[i] = q } return deep }
+  /**
+   * Rain: drops run down h, dig where they are quick and lay down what they carry where they slow. Leaves rills, fans and softened ledges.
+   * Worked out on a 256 grid whatever the size, so every size wears alike. Changes h; -> where water ran, 0..1.
+   */
+  erode(h, { drops = 9000, tall = 40, life = 42, dig = 0.28, lay = 0.3, carry = 3.5 } = {}) {
+    const n = this.n, m = Math.min(256, n), z = new Float32Array(m * m), ran = new Float32Array(m * m), q = n / m, r = this.rng.fork('rain' + this.seed()); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let s = 0, c = 0; for (let j = Math.floor(y * q); j < Math.floor((y + 1) * q); j++) for (let i = Math.floor(x * q); i < Math.floor((x + 1) * q); i++) { s += h[j * n + i]; c++ } z[y * m + x] = s / c * tall }
+    const was = z.slice(), M = m - 1, pow2 = (m & M) === 0, w = pow2 ? a => a & M : a => wrap(a, m)
+    for (let k = 0; k < drops; k++) {
+      let x = r.next() * m, y = r.next() * m, dx = 0, dy = 0, v = 1, water = 1, load = 0
+      for (let s = 0; s < life; s++) {
+        const i = Math.floor(x), j = Math.floor(y), u = x - i, t = y - j, a = w(j) * m + w(i), b = w(j) * m + w(i + 1), c = w(j + 1) * m + w(i), d = w(j + 1) * m + w(i + 1), gx = (z[b] - z[a]) * (1 - t) + (z[d] - z[c]) * t, gy = (z[c] - z[a]) * (1 - u) + (z[d] - z[b]) * u, h0 = (z[a] * (1 - u) + z[b] * u) * (1 - t) + (z[c] * (1 - u) + z[d] * u) * t
+        dx = dx * 0.12 - gx * 0.88; dy = dy * 0.12 - gy * 0.88; const l = Math.hypot(dx, dy); if (l < 1e-5) break; dx /= l; dy /= l; x += dx; y += dy
+        const X = Math.floor(x), Y = Math.floor(y), U = x - X, T = y - Y, h1 = (z[w(Y) * m + w(X)] * (1 - U) + z[w(Y) * m + w(X + 1)] * U) * (1 - T) + (z[w(Y + 1) * m + w(X)] * (1 - U) + z[w(Y + 1) * m + w(X + 1)] * U) * T, fall = h0 - h1, room = Math.max(fall, 0.012) * v * water * carry; let e
+        if (load > room || fall < 0) { e = fall < 0 ? Math.min(load, -fall) : (load - room) * lay; load -= e } else { e = -Math.min((room - load) * dig, fall); load -= e }
+        z[a] += e * (1 - u) * (1 - t); z[b] += e * u * (1 - t); z[c] += e * (1 - u) * t; z[d] += e * u * t; ran[a] += water; v = Math.sqrt(Math.max(0, v * v + fall * 3)); water *= 0.965
+      }
+    }
+    for (let i = 0; i < z.length; i++) { z[i] = (z[i] - was[i]) / tall; ran[i] = 1 - Math.exp(-ran[i] * m * m / drops / 26) }
+    const up = a => { const o = new Float32Array(this.N); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const X = (x + 0.5) / q - 0.5, Y = (y + 0.5) / q - 0.5, j = Math.floor(X), k = Math.floor(Y), u = X - j, v = Y - k, p = a[w(k) * m + w(j)], b = a[w(k) * m + w(j + 1)], c = a[w(k + 1) * m + w(j)], d = a[w(k + 1) * m + w(j + 1)]; o[i] = (p + (b - p) * u) * (1 - v) + (c + (d - c) * u) * v } return o }
+    const cut = up(z), wet = this.blur(up(ran), 0.004); for (let i = 0; i < this.N; i++) h[i] += cut[i]; return wet
+  }
   /** Colour one pixel. */
   ink(i, c, t = 1) { const a = this.rgb, j = i * 3; for (let k = 0; k < 3; k++) a[j + k] += (c[k] - a[j + k]) * t }
   shade(i, s) { const a = this.rgb, j = i * 3; a[j] *= s; a[j + 1] *= s; a[j + 2] *= s }
