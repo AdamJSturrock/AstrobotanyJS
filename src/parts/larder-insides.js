@@ -24,10 +24,10 @@ const bell = x => exp(-x * x), span = q => q.s < 0.97 ? q.e / (1 - q.s) : 1, fra
 export const INSIDES = {}
 
 /** The rind every fruit has under its skin: a pale pith, then a thin deep line. */
-const rind = (F, q, o, pith = 0.1) => { const { T } = F, e = q.e + 0.012 * noise(q.u * 40, q.t * 20, 1); o.to(T.pith, 0.95 * smooth(pith, pith * 0.62, e)); o.to(T.under, smooth(0.045, 0.026, e)); if (e < 0.05) { o.ga *= smooth(0.015, 0.05, e); o.soft = min(o.soft, 0.5) } return o }
+const rind = (F, q, o, pith = 0.075) => { const { T } = F, e = q.e + 0.012 * noise(q.u * 40, q.t * 20, 1); o.to(T.pith, 0.95 * smooth(pith, pith * 0.62, e)); o.to(T.under, smooth(0.045, 0.026, e)); if (e < 0.05) { o.ga *= smooth(0.015, 0.05, e); o.soft = min(o.soft, 0.5) } return o }
 /** Plain flesh: fibres from the core, wetter and deeper towards the chambers. */
 const meat = (F, q, o, { a = F.T.flesh, b = F.T.deep, fibre = 1 } = {}) => {
-  const n = noise(q.u * 46, q.t * 30, q.s * 1.6), cloud = fbm(q.x * 2.2 + 4, q.y * 2.2, q.z * 2.2, 2); o.set(a, 0.72, 0.62).to(b, 0.75 * smooth(0.22, 0, q.c) + 0.35 * smooth(0, 0.35, cloud)).to(F.T.pale, 0.24 * fibre * smooth(0.1, 0.6, n)); o.h = 0.006 * fibre * n * F.U; return o
+  const n = noise(q.u * 46, q.t * 30, q.s * 1.6), cloud = fbm(q.x * 2.2 + 4, q.y * 2.2, q.z * 2.2, 2); o.set(a, 0.6, 0.7).to(b, 0.85 * smooth(0.2 * F.U, 0, q.c) + 0.4 * smooth(0, 0.35, cloud)).to(F.T.pale, 0.16 * fibre * smooth(0.1, 0.6, n)); o.h = 0.006 * fibre * n * F.U; return o
 }
 /** A lit edge round every chamber. */
 const edge = (F, q, o, k = 0.5, w = 0.035) => o.to(F.T.pale, 0.55 * smooth(w * 0.7, 0, q.c)).glow(F.T.glow, k * smooth(w, 0, q.c))
@@ -50,21 +50,21 @@ const veins = (q, f = 5) => { const a = abs(noise(q.x * f + 7, q.y * f, q.z * f)
 // 1. A geode: agate bands, then a hall of crystals with light in their roots.
 INSIDES.geode = F => {
   const { T, rng, U } = F, s0 = 0.66, cavity = hollow(s0, 0.09 * U, 2.6 / U), grown = [], hot = rng.range(0, 9)
-  sow(F, 300, (u, t, i) => { const w0 = wallAt(F, u, t, s0), n = w0.n, p = settle(F, cavity, w0.p, n), big = smooth(-0.1, 0.5, noise(p[0] * 2.4 + hot, p[1] * 2.4, p[2] * 2.4)) , h = U * F.size * mix(0.1, 0.46, big * rng.range(0.4, 1) ** 1.4), r = h * rng.range(0.15, 0.24) + U * 0.014, d = lean(rng, n, 0.55), a = rng.range(0, 6), clear = i % 6 === 0; if (rng.chance(0.12)) return
+  sow(F, 520, (u, t, i) => { const w0 = wallAt(F, u, t, s0), n = w0.n, p = settle(F, cavity, w0.p, n), big = smooth(-0.1, 0.5, noise(p[0] * 2.4 + hot, p[1] * 2.4, p[2] * 2.4)) , h = U * F.size * mix(0.13, 0.5, big * rng.range(0.3, 1) ** 1.6), r = h * rng.range(0.13, 0.2) + U * 0.02, d = lean(rng, n, 0.55), a = rng.range(0, 6), clear = i % 6 === 0; if (rng.chance(0.12)) return
     grown.push({ p: add(p, n.map(v => -v * U * 0.05)), n: d, draw(D, room) { const { m } = D, H = min(h, room); if (H < h * 0.35) return; const w = r * (0.5 + 0.5 * H / h); crystal(m, w, H, { spinBy: a, sides: 6, point: 0.3, glass: clear, paint: (v, f) => { const face = 0.72 + 0.28 * sin(f * 2.4 + a); m.ink(T.ink(T.blend(T.blend(T.glow, T.vein, 0.3 + 0.4 * big), T.pale, 0.45 * v * v * face), 0.35 + 0.65 * face)).skin(clear ? 0.5 : 0.45, 1, 0.3).glow(T.blend(T.glow, T.glow2, big), (0.5 * (1 - v) ** 2 + 0.03) * D.lit) } }) } }) })
-  return { cavity, grown, rind: 0.07, flesh(q, o) { const w = q.c * 24 / U + 1.6 * noise(q.x * 2.4 + 3, q.y * 2.4, q.z * 2.4), b = 0.5 + 0.5 * sin(w), k = floor(w / TAU); o.set(T.blend(T.deep, T.flesh, 0.5 + 0.5 * sin(k * 2.3)), 0.6, 0.95).to(T.pale, 0.85 * smooth(0.7, 0.97, b)).to(T.vein, 0.8 * smooth(0.22, 0.04, b)); o.pearl = 0.25; o.h = 0.006 * b * U; o.glow(T.glow, 0.75 * smooth(0.07, 0, q.c / U) + 0.16 * smooth(0.9, 1, b)); rind(F, q, o, 0.07) },
+  return { cavity, grown, rind: 0.07, flesh(q, o) { const w = q.c * 24 / U + 1.6 * noise(q.x * 2.4 + 3, q.y * 2.4, q.z * 2.4), b = 0.5 + 0.5 * sin(w), k = floor(w / TAU); o.set(T.blend(T.deep, T.flesh, 0.5 + 0.5 * sin(k * 2.3)), 0.6, 0.95).to(T.pale, 0.85 * smooth(0.7, 0.97, b)).to(T.vein, 0.8 * smooth(0.22, 0.04, b)); o.pearl = 0.25; o.h = 0.006 * b * U; o.glow(T.glow, 0.75 * smooth(0.07, 0, q.c / U) + 0.16 * smooth(0.9, 1, b)); rind(F, q, o, 0.06) },
     wall(q, o) { o.set(T.deep, 0.5, 0.8).to(T.vein, 0.4).light(0.45).glow(T.glow, 0.16 + 0.24 * noise(q.x * 6, q.y * 6, q.z * 6)); o.ao = 0.6 } }
 }
 
 // 2. Something asleep in a clear gel, on its cord.
 INSIDES.embryo = F => {
-  const { T, U, mid, shape } = F, s0 = 0.72, r = min(shape.rMax * 0.66, U * 0.62) * F.size, at = [0, mid, -r * 0.2], q0 = shape.lie(at[0], at[1], at[2], {}), R = min(r, (s0 - q0.s) * span(q0) * 1.3), bubbles = pack(F, F.rng.fork('b'), s0, 60, () => U * F.rng.range(0.02, 0.05), 1.5).filter(b => dist(b.p, at) > R * 0.95).slice(0, 14)
+  const { T, U, mid, shape } = F, s0 = 0.72, r = min(shape.rMax * 0.7, U * 0.7) * F.size, at = [0, mid, -r * 0.2], q0 = shape.lie(at[0], at[1], at[2], {}), R = min(r, (s0 - q0.s) * span(q0) * 1.02), bubbles = pack(F, F.rng.fork('b'), s0, 60, () => U * F.rng.range(0.02, 0.05), 1.5).filter(b => dist(b.p, at) > R * 0.95).slice(0, 14)
   const cordAt = wallAt(F, 0.72, 0.16, s0)
   return { cavity: hollow(s0), rind: 0.07, seeds: [{ p: at, r: R, kind: 'embryo', free: true, axis: [0, 1, 0] }, ...bubbles.map(b => ({ ...b, kind: 'pearl', free: true }))],
     grown: [{ p: cordAt.p, n: cordAt.n, hold: at, draw(D) { const { m } = D, to = add(at, [R * 0.2, -R * 0.45, R * 0.12]), a = D.local(cordAt.p), b = D.local(to), k = D.dir([0, 0, 1]); const pts = Array.from({ length: 19 }, (_, i) => { const t = i / 18, w = sin(t * 9) * 0.07 * U * sin(t * PI); return [0, 1, 2].map(c => mix(a[c], b[c], t) + k[c] * w + (c === 0 ? cos(t * 9) * 0.05 * U * sin(t * PI) : 0)) }); cord(m, pts, t => U * (0.035 + 0.03 * bell(t / 0.12)), { sides: D.k(8), bump: (t, a) => 1 + 0.16 * sin(a * 2 + t * 40), paint: (t, a) => m.ink(T.blend(T.flesh, T.vein, 0.5 + 0.5 * sin(a * 2 + t * 40))).skin(0.8, 0.9).glow(T.glow, 0.3 + 0.3 * sin(t * 24)) }) } }],
     flesh(q, o) { meat(F, q, o); const l = q.c / U; o.to(T.pale, 0.8 * bell((l - 0.05) / 0.012)); o.glow(T.glow, 0.4 * smooth(0.03, 0, l)); rind(F, q, o) },
-    wall(q, o) { const v = veins(q, 3.4 / U); o.set(T.deep, 0.8, 0.9).to(T.vein, 0.7 * v).glow(T.glow, 0.12 + 0.75 * v); o.h = 0.018 * U * v; o.ao = 0.75 },
-    gel: { paint(q, o, deep) { o.set(T.blend(T.glow, T.pale, 0.4), 0.97, 1).glow(T.glow, 0.05 + 0.2 * smooth(0.06, 0, deep / U)); o.pearl = 0.15 } } }
+    wall(q, o) { const v = veins(q, 3.4 / U); o.set(T.deep, 0.6, 0.9).to(T.night, 0.55).to(T.vein, 0.7 * v).glow(T.glow, 0.05 + 0.6 * v); o.h = 0.018 * U * v; o.ao = 0.75 },
+    gel: { paint(q, o, deep) { o.set(T.ink(T.glow, 0.45), 1, 1).glow(T.glow, 0.02 + 0.22 * smooth(0.06, 0, deep / U)); o.pearl = 0.15 } } }
 }
 
 // 3. A hold full of glass eggs.

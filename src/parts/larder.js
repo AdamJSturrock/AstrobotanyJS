@@ -29,7 +29,7 @@ for (const c of CUTS) FORMS[c] ??= (rng, g) => FORMS.single(rng, g)
 function tones(pal, tone = {}, ripe = 0.5, lit = 1) {
   const at = (v, d) => { v ??= d; return typeof v === 'string' ? pal[v] : tune(pal[v[0]], v[1] ?? 0, v[2] ?? 1, v[3] ?? 0) }, [a, b, c] = tone.skin ?? ['base', 'stem', 'top'], raw = smooth(0.42, 0.08, ripe), over = smooth(0.62, 1, ripe), green = oklch(0.66, 0.13, 128), young = (c, k) => raw ? mixLab(c, green, raw * k) : over ? tune(c, -0.1 * over, 1 + 0.1 * over, 14 * over) : c
   const rt = c => c.map(Math.sqrt), blend = (a, b, k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; const f = i => { const x = sqrt(a[i]), v = x + (sqrt(b[i]) - x) * k; return v * v }; return [f(0), f(1), f(2)] }
-  const T = { blend, rt, shift: (c, d) => d ? tune(c, 0, 1, d) : c, ink: (c, k) => c.map(v => v * k), rainbow: k => bow[((round(k * 36) % 36) + 36) % 36], skinA: at(a), skinB: at(b), skinC: at(c), blush: at(tone.blush, 'disc'), flesh: young(at(tone.flesh, 'disc'), 0.5), deep: young(at(tone.deep, ['disc', -0.22, 1.2]), 0.4), vein: at(tone.vein, 'glow2'), accent: at(tone.accent, 'rim'), seed: at(tone.seed, 'base'), leaf: at(tone.leaf, 'top'), disc: at(tone.disc, 'disc'), tip: pal.tip, glow: at(tone.glow, 'glow'), glow2: at(tone.glow2, 'glow2'), unripe: green, white: [1, 1, 1] }, bow = Array.from({ length: 36 }, (_, i) => oklch(0.74, 0.17, i * 10))
+  const T = { blend, rt, shift: (c, d) => d ? tune(c, 0, 1, d) : c, ink: (c, k) => c.map(v => v * k), rainbow: k => bow[((round(k * 36) % 36) + 36) % 36], skinA: at(a), skinB: at(b), skinC: at(c), blush: at(tone.blush, 'disc'), flesh: young(at(tone.flesh, 'disc'), 0.5), deep: young(at(tone.deep, ['disc', -0.3, 1.25]), 0.4), body: at(tone.body, 'glow2'), vein: at(tone.vein, 'glow2'), accent: at(tone.accent, 'rim'), seed: at(tone.seed, 'base'), leaf: at(tone.leaf, 'top'), disc: at(tone.disc, 'disc'), tip: pal.tip, glow: at(tone.glow, 'glow'), glow2: at(tone.glow2, 'glow2'), unripe: green, white: [1, 1, 1] }, bow = Array.from({ length: 36 }, (_, i) => oklch(0.74, 0.17, i * 10))
   T.pale = mixLab(pal.rim, [1, 1, 1], 0.45); T.pith = young(mixLab(T.pale, T.flesh, 0.16), 0.3); T.under = tune(T.skinB, -0.06, 1.25); T.night = tune(pal.base, -0.1, 0.9); T.juice = mixLab(tune(T.flesh, -0.08, 1.5), T.glow, 0.3); T.dust = [0.36, 0.29, 0.21]; T.soil = [0.075, 0.05, 0.034]; T.mould = tune(T.glow, 0.02, 0.9, 40); T.cork = [0.24, 0.14, 0.08]
   for (const k in T) if (Array.isArray(T[k])) T[k] = T[k].map(v => max(v, 0.0008)); return T
 }
@@ -59,12 +59,12 @@ function serve(F, style, g) {
   const roll = (up, a, n) => { const s = cross(n, up); return up.map((v, i) => v * cos(a) + s[i] * sin(a)) }, z0 = k * 1.5 * w, y0 = shape.yLo + L * (0.5 + k * 0.8), mid = shape.bow([0, (kind.cutY ?? 0) * L + y0, 0]), across = planeAt(shape.turn([0, (kind.cutY ?? 0) * L + y0, 0], [0, 1, 0]), mid), along = [0, 0, 1, z0]
   const faceUp = (n, a, spin = 0) => { const up = roll(norm(cross(n, right)), spin, n); return up } // the direction of the crown on a face that looks along n
   if (style === 'halves') {
-    const lie = long ? 1.18 : 0, a = tip(0.52), b = tip(0.86), half = w * (long ? 0.55 : 1), at = long ? 0.62 * w + gap * 0.5 : half + gap * 0.5
+    const lie = long ? 1.18 : 0, a = tip(0.52), b = tip(0.86), at = long ? 0.62 * w + gap * 0.5 : 0.8 * w + gap * 0.5
     // +z half shows its back: turn it round so its face looks out.
     const A = faceUp(a, 0, long ? lie : 0.16), B = faceUp(b, 0, long ? lie - 0.22 : -0.5)
-    return [{ pieces: [[[-0, -0, -1, -z0]]], axes: stand(A, a), x: long ? 0 : -at, z: long ? -at : -0.12 * w }, { pieces: [[along]], axes: stand(B, b.map(v => -v)), x: long ? 0.12 * w : at, z: long ? at * 1.25 : 0.22 * w }]
+    return [{ pieces: [[[-0, -0, -1, -z0]]], axes: stand(A, a), x: long ? 0 : -at, z: long ? -at : -0.55 * w }, { pieces: [[along]], axes: stand(B, b.map(v => -v)), x: long ? 0.12 * w : at, z: long ? at * 1.25 : 0.65 * w + gap * 0.4 }]
   }
-  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: -(w + gap * 0.5) * 0.98, z: -0.1 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: (w + gap * 0.5) * 0.98, z: 0.25 * w }; return [base, top] }
+  if (style === 'crosscut') { const a = tip(1.0), b = tip(0.34); const base = { pieces: [[back(across)]], axes: stand(a, right), x: (0.72 * w + gap * 0.5), z: 0.75 * w }, top = { pieces: [[across]], axes: stand(b.map(v => -v), right), x: -(0.72 * w + gap * 0.5), z: -0.5 * w }; return [base, top] }
   if (style === 'wedge' || style === 'cutaway') {
     const px = [1, 0, 0, k * 1.2 * w], pz = [0, 0, 1, k * 1.2 * w], py = [0, 1, 0, y0 - 0.06 * L], turn = norm([-1 * 0.72, 0, 1]), up = kind.lie ? [0.25, 1, 0] : [0, 1, 0], out = norm(add(eye.map((v, i) => v * 0.72), right.map(v => v * 0.02)))
     // The open quarter (+x, +z) looks at the eye.
