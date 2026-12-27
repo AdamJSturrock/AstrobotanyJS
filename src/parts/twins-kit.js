@@ -35,8 +35,8 @@ export const on = (m, s) => m.bind(s.flex, s.phase).flex(0).glow()
  * A leaf or petal along +y of f, face to +z, L long. w(v, side) half width as a share of L. curl bends it back, away from its face;
  * fold: V along the midrib; cup: edges up; ruffle: waves in the margin. colour(v, x) with x -1..1; lit: how much its veins shine, edge: its rim.
  */
-export function leaf(ctx, m, f, L, { w = v => 0.3 * bell(v), curl = 0.6, start = 0, fold = 0.2, cup = 0, ruffle = 0, waves = 4, veins = 7, nu = 4, nv = 9, colour, lit = 0.25, edge = 0, sway = 0.12, phase = 0.3, along = [0, 1], soft = 0.7, gloss = 0.5, pearl = 0, vein = 'side', glow, shade = 0.5, rib = 0.2, glass = false } = {}) {
-  const { pal } = ctx, G = glow ?? pal.glow, cu = ctx.k(nu, 2), cv = ctx.k(nv, 3); m.at(f, L)
+export function leaf(ctx, m, f, L, { w = v => 0.3 * bell(v), curl = 0.6, start = 0, fold = 0.2, cup = 0, ruffle = 0, waves = 4, veins = 7, nu = 4, nv = 9, colour, lit = 0.25, edge = 0, sway = 0.12, phase = 0.3, along = [0, 1], soft = 0.7, gloss = 0.5, pearl = 0, vein = 'side', glow, shade = 0.5, rib = 0.2, glass = false, pin } = {}) {
+  const { pal } = ctx, G = glow ?? pal.glow, cu = ctx.k(nu, 2), cv = ctx.k(nv, 3); m.at(f, L); pin?.()
   surface(m, cu, cv, (u, v) => {
     const x = u * 2 - 1, ax = Math.abs(x), a = start + curl * v, s = Math.abs(curl) < 1e-3 ? v : (Math.sin(a) - Math.sin(start)) / curl, d = Math.abs(curl) < 1e-3 ? 0 : (Math.cos(start) - Math.cos(a)) / curl, W = w(v, Math.sign(x) || 1) + 0.002
     const h = ax * W * fold + ax * ax * W * cup + ruffle * ax * ax * Math.sin(v * waves * TAU + (x > 0 ? 1.3 : 0)) * 0.12 * smooth(0, 0.25, v)
@@ -67,19 +67,19 @@ export function flower(ctx, m, f, R, { rings, eye = 0.16, colour, heart, phase =
 }
 
 /** A clear bead with a lit seed in it, on spot s, along d. */
-export function lamp(ctx, m, p, d, r, { shell, seed, light = 0.9, sway = 0, phase = 0.3, along = [0, 0], profile = PROFILES.ball, clear = 0.85, sides = 12, kernel = 0.42, glow } = {}) {
-  const { pal } = ctx, f = frame(p, d), c = mad(p, f.y, r * 0.95), k = profile === PROFILES.ball ? 1 : 1.2
+export function lamp(ctx, m, p, d, r, { shell, seed, light = 0.9, sway = 0, phase = 0.3, along = [0, 0], profile = PROFILES.ball, clear = 0.85, sides = 12, kernel = 0.42, glow, pin } = {}) {
+  const { pal } = ctx, f = frame(p, d), c = mad(p, f.y, r * 0.95), k = profile === PROFILES.ball ? 1 : 1.2; pin ??= () => m.anchor(p, f.y)
   m.at(); m.root(p, f.y)
-  turned(m, mad(c, f.y, -r * kernel), f.y, r * kernel, PROFILES.ball, { sides: ctx.sides(8), paint: v => { m.anchor(p, f.y); m.flex(sway, along[1], phase).skin(0.6, 0.6).ink(seed ?? pal.tip).glow(glow ?? pal.glow, light * ctx.lit) } })
-  turned(m, p, f.y, r * (1 / k + (k - 1)), profile, { glass: true, sides: ctx.sides(sides), paint: v => { m.anchor(p, f.y); m.flex(sway, mix(along[0], along[1], Math.min(1, v * 2)), phase).skin(clear, 0.95, 0.35).ink(shell ?? pal.rim).glow(glow ?? pal.glow, 0.06 * ctx.lit) } })
+  turned(m, mad(c, f.y, -r * kernel), f.y, r * kernel, PROFILES.ball, { sides: ctx.sides(8), paint: v => { pin(); m.flex(sway, along[1], phase).skin(0.6, 0.6).ink(seed ?? pal.tip).glow(glow ?? pal.glow, light * ctx.lit) } })
+  turned(m, p, f.y, r * (1 / k + (k - 1)), profile, { glass: true, sides: ctx.sides(sides), paint: v => { pin(); m.flex(sway, mix(along[0], along[1], Math.min(1, v * 2)), phase).skin(clear, 0.95, 0.35).ink(shell ?? pal.rim).glow(glow ?? pal.glow, 0.06 * ctx.lit) } })
   m.at()
 }
 /** A string hanging (or trailing) from spot s, with beads along it. pts in world space. bead(i, p, dir, k 0..1) draws one. */
-export function string(ctx, m, s, pts, { r = 0.002, sway = 0.1, beads = 0, bead, colour, lit = 0.15, from = 0.1 } = {}) {
-  const N = pts.length - 1, F = frames(pts), { pal } = ctx
+export function string(ctx, m, s, pts, { r = 0.002, sway = 0.1, beads = 0, bead, colour, lit = 0.15, from = 0.1, pin } = {}) {
+  const N = pts.length - 1, F = frames(pts), { pal } = ctx; pin ??= () => m.anchor(pts[0], F[0].y) // pin: the pivot of the body it hangs from, when that body closes for the season
   m.at(); m.bind(s.flex, s.phase); m.root(pts[0], F[0].y)
-  tube(m, F, { keepRoot: true, sides: 4, cap: 'point', radius: t => r * (1 - 0.5 * t), paint: t => m.anchor(pts[0], F[0].y).flex(sway, t, s.phase).skin(0.5, 0.5).ink(colour ?? pal.threadAt(t)).glow(pal.glow, lit * ctx.lit) })
-  if (bead) for (let i = 0; i < beads; i++) { const k = mix(from, 1, beads > 1 ? i / (beads - 1) : 1), f = Math.min(k * N, N - 1e-4), j = Math.floor(f), u = f - j, p = [0, 1, 2].map(c => mix(pts[j][c], pts[j + 1][c], u)); bead(i, p, F[j].y, k, { sway, along: [k, k], phase: s.phase, anchor: () => m.anchor(pts[0], F[0].y) }) }
+  tube(m, F, { keepRoot: true, sides: 4, cap: 'point', radius: t => r * (1 - 0.5 * t), paint: t => pin().flex(sway, t, s.phase).skin(0.5, 0.5).ink(colour ?? pal.threadAt(t)).glow(pal.glow, lit * ctx.lit) })
+  if (bead) for (let i = 0; i < beads; i++) { const k = mix(from, 1, beads > 1 ? i / (beads - 1) : 1), f = Math.min(k * N, N - 1e-4), j = Math.floor(f), u = f - j, p = [0, 1, 2].map(c => mix(pts[j][c], pts[j + 1][c], u)); bead(i, p, F[j].y, k, { sway, along: [k, k], phase: s.phase, anchor: pin }) }
   m.at()
 }
 /** Small turned beads and spines on a string or stem: share: () => sets the brush's pivot and sway. */

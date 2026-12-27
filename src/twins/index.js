@@ -124,7 +124,7 @@ function pigment(e, r, own, star) {
   // A dark leaf on Earth is still the darker of two here.
   const L = clamp(lL * 0.8 + 0.12 + dL + (sun ? (sun.L - 0.46) * 0.5 : 0), 0.3, 0.72), foot = wood ? of(wood[0] * 0.5, wood[1], wood[2] + 0.4 * turn) : of(L * 0.42, C * 0.6, h - 12), stem = wood ? toHex(blend(oklch(wood[0], wood[1], wood[2]), oklch(L, C, h - 10), 0.45)) : of(L * 0.82, C, h - 6), leafy = tree && !['bloom', 'raceme', 'silk', 'flame', 'firebush', 'brush', 'magnolia', 'floss', 'redbud', 'wattle', 'tulip'].includes(e.form) && green
   const lit = acc[1] > 0.05 && !green ? aH : h + 150 * side, core = third && !wood ? of(third[0], Math.max(third[1], 0.04), third[2]) : of(aL > 0.6 ? 0.36 : 0.86, 0.13, aH + 45 * side)
-  return { word: sun ? { hue: sun.hue } : word, green, palette: { base: foot, stem, top: of(L + 0.13, C * 1.05, h + 8), disc: of(leafy ? L + 0.2 : aL, leafy ? C : aC, leafy ? h + 22 : aH), throat: core, rim: of(clamp(aL + 0.13, 0.8, 0.95), aC * 0.5, aH + 14 * side), tip: of(0.92, 0.07, aH + 40 * side), thread: of(0.95, 0.03, h + 30), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h + 180 - 25 * side) } }
+  return { word: sun ? { hue: sun.hue } : word, green, palette: { base: foot, stem, top: of(L + 0.13, C * 1.05, h + 8), disc: of(leafy ? L + 0.2 : aL, leafy ? C : aC, leafy ? h + 22 : aH), throat: core, rim: of(clamp(aL + 0.1, 0.78, 0.94), aC * 0.68, aH + 9 * side), tip: of(0.92, 0.07, aH + 40 * side), thread: of(0.95, 0.03, h + 30), glow: of(0.87, 0.15, lit), glow2: of(0.85, 0.15, h + 180 - 25 * side) } }
 }
 
 /** A fruit tree shows its fruit: take the colour of the fruit on the table where the table has it. */

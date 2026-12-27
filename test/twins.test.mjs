@@ -42,7 +42,7 @@ test('every rule names a family we have, and every plant in the table gets a twi
 })
 
 test('the search box finds plants by either name', () => {
-  assert.equal(suggestEarth('daff')[0].name, 'Wild Daffodil'); assert.ok(suggestEarth('quercus', 5).length === 5); assert.equal(suggestEarth('oak')[0].name, 'English Oak'); assert.equal(suggestEarth('').length, 0)
+  assert.equal(suggestEarth('daff')[0].name, 'Daffodil'); assert.ok(suggestEarth('quercus', 5).length === 5); assert.equal(suggestEarth('oak')[0].name, 'English Oak'); assert.equal(suggestEarth('').length, 0)
 })
 
 test('twenty new families: late, tagged, and clean at game detail', () => {

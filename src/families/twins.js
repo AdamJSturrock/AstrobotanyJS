@@ -101,7 +101,7 @@ twin({
   id: 'twinink', poster: 104, name: 'Weepcaps', habitat: 'rot', echo: 'shaggy ink caps',
   about: 'Tall shaggy bells that turn to ink from the rim up. The ink runs down in threads and gathers in a black pool at their feet, and the pool, whatever the weather, has stars in it.',
   height: [0.3, 1.3], nouns: ['ink', 'bell', 'quill', 'lawyer', 'midnight', 'weeper'],
-  genes: { arms: [3, 6], girth: [0.04, 0.06], spread: [0.2, 1], coverDensity: [0.8, 1.3], tipSize: [0.85, 1.25], spark: [0.4, 1], run: [0.2, 0.6], signal: [-0.5, -0.1], shy: [0.1, 0.8] },
+  genes: { breath: [0, 0], arms: [3, 6], girth: [0.04, 0.06], spread: [0.2, 1], coverDensity: [0.8, 1.3], tipSize: [0.85, 1.25], spark: [0.4, 1], run: [0.2, 0.6], signal: [-0.5, -0.1], shy: [0.1, 0.8] },
   build: buildInk,
 })
 twin({
