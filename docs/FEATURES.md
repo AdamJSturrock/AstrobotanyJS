@@ -33,6 +33,8 @@ Every key and panel: [The Studio](STUDIO.md).
 
 ## Earth twins
 
+<p align="center"><img src="media/twins.jpg" alt="Alien twins of twenty Earth plants, from rhubarb to string of pearls, each with its Earth name"></p>
+
 Name any plant on Earth and meet the version that lives on another world. Its size, shape and flowers stay, and the rest turns alien. It knows over 2,200 plants by common or botanical name, works out others from their relatives, and says when it is guessing.
 
 ```js
@@ -43,6 +45,8 @@ scene.add(createPlant(twinOf('English oak').genome))
 [Try it](https://adamjsturrock.github.io/AstrobotanyJS/twins/). Details: [Twins](EARTH.md#twins-any-earth-plant-by-name) and the [API](API.md#twins-of-earth-plants).
 
 ## Rocks and minerals
+
+<p align="center"><img src="media/rocks.jpg" alt="All 37 kinds of alien stone, one picture each"></p>
 
 37 kinds of alien stone grow the way plants do: geodes you can look into, bismuth stairs, sunburst basalt, canyon spires, fossils, floating lodestones, a stone with a heartbeat and storms sealed in crystal.
 
@@ -115,6 +119,8 @@ Details: [Plants in games](GAMES.md#set-a-triangle-limit).
 
 ## Card plants
 
+<p align="center"><img src="media/cards.jpg" alt="Four plants in full and as 600-triangle cards, hard to tell apart"></p>
+
 `createCards(genome)` turns a plant of 10,000 to 100,000 triangles into about 600: solid stems and textured cards that sway in the wind and glow at night. They suit phones and the middle distance.
 
 [Walk a forest of them](https://adamjsturrock.github.io/AstrobotanyJS/cards/). Details: [Plants in games](GAMES.md#card-plants).
@@ -143,11 +149,15 @@ const vine = climbOn(wall, { genome: { family: 'wallvine', seed: 7 }, hit })   /
 
 ## Play
 
+<p align="center"><img src="media/night-garden.jpg" alt="Six moments of the night garden game, by night and by day"></p>
+
 Species snap, hide, follow, lure, spit, light your path or raise an alarm, depending on their own anatomy. Pick a head, fruit or pod and it comes off as its own mesh, with a name and a rarity, then grows back.
 
 [Play the Night garden](https://adamjsturrock.github.io/AstrobotanyJS/play/): a tiny game for your phone. Walk with the thumb stick, pick what glows, and step back when something rears up. Details: [Plants in games](GAMES.md#plants-that-play).
 
 ## Effects
+
+<p align="center"><img src="media/effects.jpg" alt="Fifteen plants letting go of spores, seeds, smoke, sparks and bubbles"></p>
 
 Spore smoke from under the caps, pollen from open flowers, embers from lava cracks, bubbles from kelp: `scene.add(createEffects(plants))`, in one draw call. Most plants release nothing, so it matters when one does.
 
@@ -179,6 +189,8 @@ Hear them in the [seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed
 
 ## Fruit to cut open
 
+<p align="center"><img src="media/fruit.jpg" alt="All 24 alien fruits, cut open"></p>
+
 24 alien fruits, each with real space inside: crystal halls, sleeping creatures, planets in a pod, a garden under a hanging sun. There are seven ways to serve them, 20 insides, 13 skins and 11 kinds of flesh.
 
 ```js
@@ -189,11 +201,15 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 ## Seeds
 
+<p align="center"><img src="media/seeds.jpg" alt="48 alien seeds: shells, pods, wings, lanterns and spiked balls"></p>
+
 Every plant sets a seed: sixteen kinds, from glass wings to clockwork pods, each carrying a tiny likeness of its parent. Plant it, water it, and it grows back into exactly that plant. Seeds have short codes you can send to a friend: `readSeed('heartplexus.9n93.v8z1')`.
 
 [Open a tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/). Details: [Seeds](API.md#seeds).
 
 ## Sawing
+
+<p align="center"><img src="media/saw.jpg" alt="Eight sawn plants, each showing its own alien wood"></p>
 
 Saw through any plant, at any height and angle. Every species has its own wood inside: glowing rings, honeycomb, mazes, geodes, wells of light. Lay the top beside the stump, snap it, or let it regrow.
 
