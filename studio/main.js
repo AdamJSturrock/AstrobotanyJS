@@ -308,7 +308,7 @@ const api = {
   setBlend(v, draft) { hyb.blend = v; spliceNow({ draft, record: !draft }) }, setHybridMode(x) { hyb.mode = x === 'graft' ? 'graft' : 'slots'; spliceNow() }, swapParents() { [hyb.a, hyb.b] = [hyb.b, hyb.a]; spliceNow() },
   randomPair() { const a = pickPartner(null); splicePair(a, pickPartner(a)) }, resplice: () => spliceNow({ frame: true }), surprise: growSurprise, fromName: growFromName,
   // Light, camera and drawing
-  scene: () => scene, setScene, lights: () => lights, setLights, togglePause, view: () => view, setView(v) { view = v; stage.view(v); deck.refresh() },
+  scene: () => scene, setScene: s => setScene(s), lights: () => lights, setLights, togglePause, view: () => view, setView(v) { view = v; stage.view(v); deck.refresh() },
   detail: () => detail, setDetail(v) { detail = v; memory.set('detail', v); if (mode === 'grow' || mode === 'hybrid') plant(bare(G), { record: false, frame: false }); deck.refresh() },
   cinema: () => ({ on: cinemaOn, preset: cinemaPreset, presets: Object.keys(CINEMA_PRESETS) }), setCinema(on, preset) { cinemaOn = on; if (preset) cinemaPreset = preset; stage.setCinema({ enabled: on, preset: cinemaPreset }); syncSpecHud(); deck.refresh() },
   effects: () => effects, setEffects(on) { effects = on; memory.set('effects', on ? '1' : ''); stage.effects(on).catch(() => say('Effects did not load. Try again.')) }, voice: isAudioOn, setVoice(on) { setAudio(on); if (on && G) playPlantVoice(G) },
