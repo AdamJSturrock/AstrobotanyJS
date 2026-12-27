@@ -59,7 +59,7 @@ export function bead(m, c, r, paint, { sides = 8, rings = BALL, dir = UP, squash
 
 /** Grow them over a plant. */
 export function addSoft(ctx, m, d, s) {
-  const H = ctx.height, T0 = m.triangles, D = ctx.detail, cap = 44000 + (300000 - 44000) * clamp((D - 0.2) / 0.8), budget = Math.max(0, Math.min((T0 * 0.6 + 9000) * Math.min(1, D * 1.1), 64000, cap - T0)); if (budget < 60) return
+  const H = ctx.height, T0 = m.triangles, D = ctx.detail, cap = 44000 + (300000 - 44000) * clamp((D - 0.2) / 0.8), budget = Math.max(0, Math.min((T0 * (0.6 + 0.5 * d.furry) + 9000 + 26000 * d.furry) * Math.min(1, D * 1.1), 64000 + 26000 * d.furry, cap - T0)); if (budget < 60) return
   const want = { goo: d.goo, honey: d.honey, wax: d.wax, slime: d.slime * 0.8, mercury: d.mercury * 0.5, jelly: d.jelly * 0.35, froth: d.froth * 1.5, furry: d.furry * 2.4, silk: d.silk * 1.1, gauze: d.gauze * 0.7 }, total = Math.max(1.2, Object.values(want).reduce((a, b) => a + b, 0)), allot = k => budget * want[k] / total
   const sf = surfaceOf(m, H); if (!(sf.sum > 0)) return
   const P = m.posA, N = m.norA, rng = ctx.fork('soft:parts').rng, c2 = { ...ctx, rng }, water = ctx.water, sides = Math.max(4, ctx.sides(7))
@@ -94,7 +94,7 @@ export function addSoft(ctx, m, d, s) {
     m.at(); surface(m, n, L + 2, (u, v) => {
       const i = Math.round(v * (L + 2)), j = clamp(i - 1, 0, L), a = path[j], y = norm(sub(path[Math.min(L, j + 1)].p, path[Math.max(0, j - 1)].p)), up = norm(sub(a.n, mul(y, dot(a.n, y)))), x = cross(y, up), r = i === 0 || i === L + 2 ? 0 : radius(j / L), t = u * TAU
       return add(mad(a.p, up, r * (1 - sink) - r * 0.2), add(mul(x, Math.cos(t) * r), mul(up, Math.sin(t) * r * flat)))
-    }, { loop: true, flip: true, paint: (u, v) => paint(m, clamp((v * (L + 2) - 1) / L)) })
+    }, { loop: true, paint: (u, v) => paint(m, clamp((v * (L + 2) - 1) / L)) })
     const r = m.rootA, b = m.bindA, k = m.skinA, p = m.posA
     for (let i = base; i < m.n; i++) { const j = clamp(Math.floor((i - base) / n) - 1, 0, L), v = path[j].v, skin = Math.abs(r[v * 7] - p[v * 3]) + Math.abs(r[v * 7 + 1] - p[v * 3 + 1]) + Math.abs(r[v * 7 + 2] - p[v * 3 + 2]) < 1e-6; for (let c = 0; c < 7; c++) r[i * 7 + c] = r[v * 7 + c]; if (skin) for (let c = 0; c < 3; c++) r[i * 7 + c] = p[i * 3 + c]; for (let c = 0; c < 4; c++) b[i * 4 + c] = b[v * 4 + c]; k[i * 4 + 3] = k[v * 4 + 3] }
     return true
@@ -189,13 +189,13 @@ export function addSoft(ctx, m, d, s) {
   }
   if (want.furry) {
     // Hair, in locks: it leaves along the skin's normal, then lies down and falls. Shaded by the skin's normal, so a coat reads as one.
-    const w = allot('furry'), long = H * (0.02 + 0.026 * d.furry), seg = D > 0.6 ? 3 : 2, lay = norm([ctx.drift[0], 0, ctx.drift[2]]), wide = 1 / Math.sqrt(Math.max(0.12, Math.min(1, D)))
+    const w = allot('furry'), long = H * (0.024 + 0.026 * d.furry), seg = D > 0.6 ? 3 : 2, lay = norm([ctx.drift[0], 0, ctx.drift[2]]), wide = 1 / Math.sqrt(Math.max(0.12, Math.min(1, D)))
     m.thin(true); scatter(w, null, q => has('furry', q), (q, f) => {
       const g = clamp(girth(q.v) * 2.6, H * 0.008, long), n = q.kind === 1 && rng.chance(0.5) ? mul(q.n, -1) : q.n, fr = frame(q.p, n), swirl = noise(q.p[0] * 6 / H + s.o[0], q.p[1] * 6 / H, q.p[2] * 6 / H) * 3, comb = norm(add(add(mul(fr.x, Math.cos(swirl) * 0.35), mul(fr.z, Math.sin(swirl) * 0.35)), add(mul(DOWN, 0.75), mul(lay, 0.25)))), tone = rng.range(-0.18, 0.2)
       for (let h = 0; h < 4; h++) {
-        const L = g * rng.range(0.65, 1.25), r = L * 0.045 * wide, a = rng.range(0, TAU), o = mad(mad(q.p, fr.x, Math.cos(a) * g * 0.16), fr.z, Math.sin(a) * g * 0.16), side2 = norm(cross(n, add(comb, mul(rng.dir(), 0.4)))), base = m.n
+        const L = g * rng.range(0.65, 1.25), r = L * 0.085 * wide, a = rng.range(0, TAU), o = mad(mad(q.p, fr.x, Math.cos(a) * g * 0.16), fr.z, Math.sin(a) * g * 0.16), side2 = norm(cross(n, add(comb, mul(rng.dir(), 0.4)))), base = m.n
         let p = mad(o, n, -L * 0.06), dir = norm(add(n, mul(rng.dir(), 0.35)))
-        for (let i = 0; i <= seg; i++) { const u = i / seg, k = r * (1 - u) ** 0.7, nn = norm(add(mul(n, 1), mul(dir, 0.25))); m.ink(mixc(mul(s.fur, 0.4), s.furTip, clamp(u ** 1.2 * (0.9 + tone))), 0.45 + 0.55 * u).skin(0.5, 0.06, 0).glow(); if (i < seg) m.v(p[0] + side2[0] * k, p[1] + side2[1] * k, p[2] + side2[2] * k, ...nn); if (i < seg) m.v(p[0] - side2[0] * k, p[1] - side2[1] * k, p[2] - side2[2] * k, ...nn); else m.v(...p, ...nn); p = mad(p, dir, L / seg); dir = norm(add(dir, mul(comb, 0.55 + 0.25 * u))) }
+        for (let i = 0; i <= seg; i++) { const u = i / seg, k = r * (1 - u) ** 0.7, nn = norm(add(mul(n, 1), mul(dir, 0.25))); m.ink(mixc(mul(s.fur, 0.75), s.furTip, clamp(u ** 1.2 * (0.9 + tone))), 0.45 + 0.55 * u).skin(0.5, 0.06, 0).glow(); if (i < seg) m.v(p[0] + side2[0] * k, p[1] + side2[1] * k, p[2] + side2[2] * k, ...nn); if (i < seg) m.v(p[0] - side2[0] * k, p[1] - side2[1] * k, p[2] - side2[2] * k, ...nn); else m.v(...p, ...nn); p = mad(p, dir, L / seg); dir = norm(add(dir, mul(comb, 0.55 + 0.25 * u))) }
         for (let i = 0; i < seg - 1; i++) m.quad(base + i * 2, base + i * 2 + 1, base + i * 2 + 3, base + i * 2 + 2); m.tri(base + seg * 2 - 2, base + seg * 2 - 1, base + seg * 2)
       }
       stick(m, q, f)
@@ -214,7 +214,7 @@ export function addSoft(ctx, m, d, s) {
     const w = allot('gauze'), wind = norm([ctx.drift[0], water ? 0.5 : 0.25, ctx.drift[2]]), nv = ctx.k(9)
     scatter(w, UP, q => has('gauze', q) * smooth(0.1, 0.5, q.p[1] / H), (q, f) => {
       const L = H * rng.range(0.07, 0.2) * d.gauze, W = L * rng.range(0.12, 0.3), dir0 = norm(add(q.n, mul(wind, 0.6))), x = perp(dir0), ph = rng.next(); let p = mad(q.p, q.n, -girth(q.v) * 0.3), dir = dir0; const row = []; for (let i = 0; i <= nv; i++) { row.push(p); p = mad(p, dir, L / nv); dir = norm(add(dir, add(mul(wind, 0.16), mul(x, 0.22 * Math.sin(i * 0.9 + ph * 6))))) }
-      surface(m, 3, nv, (u, v) => { const c = row[Math.round(v * nv)], k = W * (0.12 + 0.88 * smooth(0, 0.7, v)) * (u - 0.5) * 2; return add(c, add(mul(x, k), mul(wind, W * 0.35 * Math.sin(u * 5 + v * 7 + ph * 6) * v))) }, { glass: true, paint: (u, v) => m.ink(mixc(s.gauzeDeep, s.gauze, 0.4 + 0.6 * v), 1).skin(mix(0.8, 1, v), 0, 0).glow(ctx.pal.glow, 0.05 * (1 - v)) })
+      surface(m, 3, nv, (u, v) => { const c = row[Math.round(v * nv)], k = W * (0.12 + 0.88 * smooth(0, 0.7, v)) * (u - 0.5) * 2; return add(c, add(mul(x, k), mul(wind, W * 0.35 * Math.sin(u * 5 + v * 7 + ph * 6) * v))) }, { glass: true, paint: (u, v) => m.ink(mixc(s.gauzeDeep, s.gauze, 0.4 + 0.6 * v), 0.75 * (u > 0.1 && u < 0.9 ? 1 : 0) * smooth(1, 0.45, v) * smooth(0, 0.15, v)).skin(0.95, 0, 0).glow(ctx.pal.glow, 0.05 * (1 - v)) })
       const b = B(), own = still(q.v), swing = L * 0.28; stick(m, q, f); if (own) { const n = m.n - f; for (let i = 0; i < n; i++) { const v = Math.floor(i / 4) / nv; b === m.bindA; m.bindA[(f + i) * 4 + 2] = swing; m.bindA[(f + i) * 4 + 3] = ph; m.skinA[(f + i) * 4 + 3] = v } }
     })
   }

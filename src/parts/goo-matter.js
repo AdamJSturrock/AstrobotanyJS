@@ -34,7 +34,7 @@ export function softLook(ctx) {
     goo: own('goo') ?? oklch(0.68, 0.21, h), gooDeep: oklch(0.36, 0.17, h - 14),
     jelly: own('jelly') ?? oklch(0.72, 0.19, h2), jellyDeep: oklch(0.42, 0.19, h2 + 16), seed: oklch(0.32, 0.12, h + 20),
     fur: own('furry') ?? tune(pal.stem, 0.06, 1.15), furTip: tune(blend(pal.disc, pal.rim, 0.5), 0.02, 1.1),
-    slime: own('slime') ?? oklch(0.74, 0.17, mix(128, h, 0.25)), wax: own('wax') ?? oklch(0.87, 0.07, h2), waxDeep: oklch(0.66, 0.12, h2 - 10),
+    slime: own('slime') ?? oklch(0.74, 0.17, mix(128, h, 0.25)), wax: own('wax') ?? blend(oklch(0.88, 0.08, h2), oklch(0.93, 0.06, 80), 0.5), waxDeep: blend(oklch(0.7, 0.12, h2 - 10), oklch(0.78, 0.09, 65), 0.45),
     froth: own('froth') ?? oklch(0.965, 0.018, h), frothDeep: oklch(0.7, 0.07, h), silk: own('silk') ?? oklch(0.93, 0.035, 85), silkDeep: oklch(0.7, 0.06, h2),
     metal: own('mercury') ?? [0.74, 0.77, 0.82], gauze: own('gauze') ?? oklch(0.82, 0.06, h), gauzeDeep: oklch(0.5, 0.1, h2),
     honey: own('honey') ?? [1, 0.56, 0.055], honeyDeep: [0.42, 0.1, 0.004], o: [r.range(0, 99), r.range(0, 99), r.range(0, 99)], h,
@@ -63,11 +63,11 @@ export const girthOf = (m, H) => { const P = m.posA, R = m.rootA; return v => R[
  *  turns the normals. A thin skin barely moves: it has nothing to swell with. */
 function swell(ctx, m, d, s, kind) {
   const H = ctx.height, P = m.posA, N = m.norA, [a, b, c] = s.o, girth = girthOf(m, H), k = 1 / H
-  const lumps = d.goo * 0.75, runs = d.wax * 0.5, puffs = d.froth * 0.85, slack = d.honey * 0.5 + d.jelly * 0.3 + d.mercury * 0.35, wound = d.silk * 0.22; if (!(lumps + runs + puffs + slack + wound)) return
+  const lumps = d.goo * 0.75, runs = d.wax * 0.3, puffs = d.froth * 0.85, slack = d.honey * 0.5 + d.jelly * 0.3 + d.mercury * 0.2, wound = d.silk * 0.09; if (!(lumps + runs + puffs + slack + wound)) return
   const height = (x, y, z) => {
     let h = 0; x *= k; y *= k; z *= k
     if (lumps) { const n = noise(x * 17 + a, y * 10 + b, z * 17 + c); h += lumps * (0.35 + 0.75 * n + 0.3 * noise(x * 37 + b, y * 19, z * 37 + a)) }
-    if (runs) { const n = 1 - Math.abs(noise(x * 44 + a, y * 4.5 + b, z * 44 + c)); h += runs * (n * n * n * 1.7 - 0.15) }
+    if (runs) { const n = 1 - Math.abs(noise(x * 30 + a, y * 4 + b, z * 30 + c)); h += runs * (n * n * n * 1.7 - 0.15) }
     if (puffs) { const [f1] = cells(x * 24 + a, y * 24 + b, z * 24 + c); h += puffs * (1 - f1 * f1 * 1.5) }
     if (slack) h += slack * (0.4 + 0.8 * noise(x * 11 + c, y * 7 + a, z * 11 + b))
     if (wound) h += wound * Math.sin((y * 150 + noise(x * 9 + a, y * 9, z * 9) * 9))
@@ -93,7 +93,7 @@ function repaint(ctx, m, d, s, kind) {
     const n = 0.5 + 0.5 * noise(p[0] * 13 / H + s.o[2], p[1] * 9 / H + s.o[0], p[2] * 13 / H + s.o[1]), at = (k, q) => d[k] ? coverAt(d[k], s, H, p, q) * Math.min(1, d[k] * 2.5) : 0, lum = clamp((I[j] * 0.3 + I[j + 1] * 0.55 + I[j + 2] * 0.15) * 2.2)
     let c
     if ((c = at('wax', 1))) { to(I, j, s.ramp.wax((0.25 + 0.6 * n + 0.35 * p[1] / H)), c * 0.92); S[j] = mix(S[j], 0.95, c); S[j + 1] = mix(S[j + 1], 0.24, c); S[j + 2] *= 1 - c; G[j + 3] *= 1 - c * 0.55 }
-    if ((c = at('furry', 2))) { to(I, j, s.fur.map(x => x * (0.28 + 0.4 * n)), c * 0.9); S[j] = mix(S[j], 0.25, c); S[j + 1] = mix(S[j + 1], 0.04, c); S[j + 2] *= 1 - c; G[j + 3] *= 1 - c * 0.8 }
+    if ((c = at('furry', 2))) { to(I, j, s.fur.map((x, q) => mix(x, s.furTip[q], 0.25 + 0.3 * n) * (0.45 + 0.4 * n)), c * 0.9); S[j] = mix(S[j], 0.25, c); S[j + 1] = mix(S[j + 1], 0.04, c); S[j + 2] *= 1 - c; G[j + 3] *= 1 - c * 0.8 }
     if ((c = at('silk', 3))) { to(I, j, s.ramp.silk((0.35 + 0.7 * n)), c * 0.88); S[j] = mix(S[j], 0.6, c); S[j + 1] = mix(S[j + 1], 0.28, c); S[j + 2] = mix(S[j + 2], 0.12, c); G[j + 3] *= 1 - c * 0.6 }
     if ((c = at('froth', 4))) { to(I, j, s.ramp.froth((0.45 + 0.4 * n + 0.35 * ny)), c * 0.95); S[j] = mix(S[j], 0.85, c); S[j + 1] = mix(S[j + 1], 0.12, c); S[j + 2] = mix(S[j + 2], 0.05, c); G[j + 3] *= 1 - c * 0.85 }
     if ((c = at('honey', 5))) { to(I, j, s.ramp.honey((n * 0.75 + 0.25 * (1 - lum))), c * 0.97); S[j] = mix(S[j], 0.9, c); S[j + 1] = mix(S[j + 1], 1, c); S[j + 2] *= 1 - c; G[j + 3] *= 1 - c * 0.7 }

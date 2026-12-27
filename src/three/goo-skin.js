@@ -33,12 +33,12 @@ export function wobbleNode(w, { at, height, alive, now, T, strength, times, cloc
 }
 
 const windowsNode = v => { const s = v.z.add(1.2).max(0), a = ss(0.2, 0.12, abs(v.x.add(0.42).add(v.y.mul(0.12)))).mul(ss(0.26, 0.18, abs(v.y.sub(0.52)))), b = ss(0.07, 0.03, abs(v.x.sub(0.72))).mul(ss(0.42, 0.3, abs(v.y.sub(0.2)))); return a.add(b.mul(0.7)).min(1).mul(s.mul(3).min(1)) }
-const mirrorNode = (up, bend) => { const u = up.add(bend.mul(0.12)), sky = mix(float(1.25), float(0.2), pow(u.max(1e-4), 0.55)), low = mix(float(0.035), float(0.34), pow(u.negate().max(1e-4), 1.4)); return mix(low, sky, ss(-0.035, 0.035, u)) }
+const mirrorNode = (up, bend) => { const u = up.add(bend.mul(0.12)), sky = mix(float(1.25), float(0.2), pow(u.max(1e-4), 0.55)), low = mix(float(0.035), float(0.34), pow(u.negate().max(1e-4), 1.4)); return mix(low, sky, ss(-0.11, 0.11, u)) }
 /**
  * The skin's colour (rgb) and how opaque it is on the glass list (a, below 0: leave it be). map, W: the detail texture and the weights of
  * its three planes, q: the place in plant heights, d: the detail there, normal and eye: view space.
  */
-export function softSkin(w, { body, gloss, facing, normal, eye, q, W, map, d, now, glass }) {
+export function softSkin(w, { body, soft, gloss, facing, normal, eye, q, W, map, d, now, glass, ao }) {
   const read = (p, k) => texture(map, p.zy.mul(k)).mul(W.x).add(texture(map, p.xz.mul(k)).mul(W.y)).add(texture(map, p.xy.mul(k)).mul(W.z))
   const heavy = () => {
     const wet = ss(0.62, 0.86, gloss), dry = ss(0.3, 0.4, gloss).oneMinus(), edge = facing.oneMinus(), e = edge.max(1e-4)
@@ -51,7 +51,7 @@ export function softSkin(w, { body, gloss, facing, normal, eye, q, W, map, d, no
     c = mix(c, c.mul(cos(facing.mul(1.6).add(q.y.mul(5)).mul(6.283)).mul(0.175).add(0.975)).add(vec3(0.35, 1, 0.45).mul(edge.mul(edge)).mul(0.5)), slime)
     const inner = read(q.sub(vec3(v.x, v.y, 0).mul(0.028)), 1.7).w, bubble = ss(0.2, 0.34, inner).mul(ss(0.75, 0.45, inner)).mul(facing)
     c = mix(c, pow(c.max(1e-4), vec3(mix(float(0.55), float(1.2), facing))).mul(1.15).add(pow(e, 2.5).mul(0.4)).add(bubble.mul(0.5)), jelly)
-    c = mix(c, body.mul(mirrorNode(up, flow.mul(2))).mul(vec3(0.97, 1, 1.06)).mul(1.25), metal)
+    c = mix(c, body.mul(mirrorNode(up, flow.mul(2))).mul(mix(vec3(1.15, 0.98, 0.84), vec3(0.86, 0.98, 1.16), ss(-0.05, 0.05, up))).mul(1.25), metal)
     c = mix(c, vec3(1.6), windowsNode(v).mul(coat.add(metal).min(1)).mul(0.85))
     const cells = read(q, 6.5), fine = ss(0, 0.45, cells.y)
     c = mix(c, c.mul(mix(float(0.62), float(1.08), fine)).mul(vec3(cos(cells.x.mul(25)), cos(cells.x.mul(25).add(2.1)), cos(cells.x.mul(25).add(4.2))).mul(0.07).add(1)).add(ss(0.7, 1, cells.y).mul(0.1)), froth)
@@ -59,7 +59,7 @@ export function softSkin(w, { body, gloss, facing, normal, eye, q, W, map, d, no
     c = mix(c, c.mul(edge.mul(edge).mul(0.9).add(1)).add(edge.mul(0.05)), fur)
     c = mix(c, c.mul(edge.mul(0.3).add(0.92)).add(vec3(0.1, 0.045, 0.01).mul(edge)), wax)
     // Seen through: jelly is deepest in its middle, gauze is thinnest at its edges, which is how smoke differs from glass.
-    const smoke = read(q.sub(vec3(0, now.mul(0.02), 0)), 1.6), thick = mix(float(0.3), float(0.72), facing.mul(facing)).add(bubble.mul(0.25)).add(pow(e, 4).mul(0.3)), thin = pow(facing.max(1e-4), 1.7).mul(mix(float(0.1), float(0.62), ss(0.25, 0.75, smoke.x)))
+    const smoke = read(q.sub(vec3(0, now.mul(0.02), 0)), 1.6), thick = mix(float(0.3), float(0.72), facing.mul(facing)).mul(mix(float(1.05), float(0.4), ss(0.87, 0.98, soft))).add(bubble.mul(0.25)).add(pow(e, 4).mul(0.3)), thin = pow(facing.max(1e-4), 1.7).mul(mix(float(0.1), float(0.62), ss(0.25, 0.75, smoke.x))).mul(ao)
     return vec4(c, glass ? mix(mix(float(-1), thick, jelly.greaterThan(0.001).select(1, 0)), thin, gauze.greaterThan(0.001).select(1, 0)) : float(-1))
   }
   return w.c.z.greaterThan(0).select(heavy(), vec4(body, -1)).toVar()

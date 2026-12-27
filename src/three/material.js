@@ -367,7 +367,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   let body = mix(paint, vec3(0.92, 0.96, 1), grain.mul(0.6))
   // Bubbles and crystal: a bright rim where the surface turns away, and just inside it the light split into faint colours.
   if (glass) body = mix(mix(body, body.mul(0.6).add(filmNode(facing, soft.mul(0.4).add(0.9)).mul(0.55)), rim.mul(gloss).mul(0.3)), vec3(1), pow(edge, 3).mul(gloss).mul(0.55))
-  const dressed = softSkin(wear, { body, gloss, facing, normal: normalView, eye: positionViewDirection, q, W, map, d, now, glass }); body = dressed.xyz
+  const dressed = softSkin(wear, { body, soft, gloss, facing, normal: normalView, eye: positionViewDirection, q, W, map, d, now, glass, ao: ink.w }); body = dressed.xyz
   const is = v => float(1).sub(world.view.sub(v).abs().min(1)), clay = is(1), outline = is(3) // views as weights, not branches, so the detail is read once
   m.colorNode = vec4(mix(mix(body, body.mul(0.75).add(0.25), pow(edge, 3).mul(soft).mul(0.45)).mul(float(1).sub(is(2)).sub(outline)), vec3(0.42), clay), 1)
   const rough = mix(0.82, glass ? 0.05 : 0.16, gloss).add(d.x.sub(0.5).mul(0.25).mul(k)).clamp(0.06, 1)
