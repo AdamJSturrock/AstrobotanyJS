@@ -1,5 +1,7 @@
 # Planets and their places
 
+[← README](../README.md) · [All docs](README.md)
+
 A planet decides what its plants look like; its biomes decide which of them you meet where. There are 42 named planets with 199 places between them. All of this is plain JSON and needs no three.js.
 
 ```js
@@ -72,7 +74,7 @@ The first eleven planets have no `look`, and neither has any planet made from a 
 
 | Planet | Star | Heat, weight, air | Liquid | Why its plants look like that | Places |
 | --- | --- | --- | --- | --- | --- |
-| **Twilight ring**<br>One side always burns, one side always freezes. Life has the thin ring of sunset in between. | 3,000 K; no days | 11 °C, 1.15 g, 1.4 bar, N2 | Meltwater | The sun sits on the horizon and never moves, so every leaf is a sail turned sideways to it. Weak red light makes them drink all of it: they look almost black, with lit orange edges. | Sunset orchard, Burning edge, Long shadow, Melt rivers, Night ice |
+| **Twilight ring**<br>One side always burns, one side always freezes. Life has the thin ring of sunset in between. | 3,000 K; no days | 11 °C, 1.15 g, 1.4 bar, N2 | Meltwater | The sun sits on the horizon and never moves, so every leaf is a sail turned sideways to it. Weak red light makes them drink all of it: they look almost black, with lit orange edges. Their own light is teal, the one colour that sun does not have. | Sunset orchard, Burning edge, Long shadow, Melt rivers, Night ice |
 | **Sunless world**<br>A planet thrown out by its star, drifting in the dark. Its own heat keeps it warm; its own life lights it. | none; no days | 3 °C, 1.25 g, 60 bar, H2 | Black water | There is nothing to photosynthesise, so bodies have no colour at all. Light is only for talking: to lure, to warn, to be found by pollinators. | Lantern fields, Warm vents, Black lakes, Crystal root halls, Quiet heights |
 | **Double-star meadow**<br>A white sun and a red one. Everything has two shadows. | 8,200 K and a red one; day 27 h | 18 °C, 0.85 g, 1.1 bar, N2 | Water | Plants carry two kinds of leaf, one for each sun: gold ones throw back what the red star gives, violet ones what the white one does. | Two-shadow meadow, Gold wood, Violet marsh, Red-noon ridge |
 | **Pulsar planet**<br>The dead star it circles sweeps a beam across the ground forty times a minute. | 12,000 K; day 9 h | -37 °C, 1.7 g, 0.4 bar, CO2 | none | Radiation would shred a soft leaf, so plants wear metal, and live on the current each sweep of the beam drives through it. They flash in time with it. | Flash plain, Lightning wood, Iron arches, Shadow craters |
