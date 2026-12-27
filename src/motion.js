@@ -6,6 +6,7 @@
 // sway(): what the air or the water does to it. In water everything leans and returns on one slow surge that travels through
 //         the colony, and tendrils follow late, tip last, the way an anemone's arms do. In air the push is one-sided, quicker, smaller.
 import { PALETTES, paint } from './core/palette.js'
+import { fourthIn, warpAll } from './dim/warp.js'
 
 const { sin, cos, pow, max, min, PI } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, fract = x => x - Math.floor(x)
 export const AIR = { water: 0, strength: 1, dir: 0.4, speed: 1 }
@@ -403,6 +404,7 @@ export function wobble(p, J, H, t, touch = null, reach = H * 0.3) {
 /** Pose a whole mesh on the CPU (offline pictures, GLB export). state: { time, age, season, env, follow, touch }: follow keeps a wandering
  *  plant in the middle; touch (see touching()) makes it flinch. */
 export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATER : AIR, follow = true, touch = null, night = 0 } = {}) {
+  const four = fourthIn(m) // the whole plant turns through the fourth dimension after it has lived and swayed, before it wanders off (src/dim/warp.js)
   const P = new Float32Array(m.position.length), b = m.bind, q = 1 / 65535, g = m.genome.genes, who = { ...CALM, ...g }, yr = typeof s === 'object' ? s : season(s), { open } = yr, free = rootless(who), B = m.body
   const stage = g?.stage ?? 0.4, fallenV = g?.fallen ?? 0, dead = max(ss(0.72, 0.86, stage), ss(0.3, 0.9, fallenV)), alive = 1 - dead, effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage)), fallAmt = dead > 0.5 ? 0 : (g?.fall ?? 0)
   const felt = touch && touching(m, who, touch, time), turns = who.hyper && m.hyper, hasFall = fallAmt > 0 && time !== 0
@@ -417,7 +419,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     if (fl.role === ROLE.FALL) {
       const j = i * 4, launch = [m.root[j] * boxK, m.root[j + 1] * boxK, m.root[j + 2] * boxK], land = [m.rise[j] * boxK, m.rise[j + 1] * boxK, m.rise[j + 2] * boxK]
       p = fallPose(rest, launch, land, h0, amp, b[j + 3] * q, fl.extra / 14, time, effAge, fl.birth, fallAmt, yr, H, env)
-      if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
+      if (free && !four) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow)
       P.set(p, i * 3); continue
     }
     if (hangs && time) { const { r, a, part } = pivot(m, i); if (part && a[1] < -0.999) { const s = stretch(time / hangs.period + b[i * 4 + 3] * q) * hangs.amp, k = 1 / Math.sqrt(1 + max(0, s)); p = [r[0] + (p[0] - r[0]) * (1 + (k - 1) * al), r[1] + (p[1] - r[1]) * (1 + s), r[2] + (p[2] - r[2]) * (1 + (k - 1) * al)] } }
@@ -446,7 +448,8 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     const d = sway(p, f, h0, amp * m.reach * effAge * ampScale, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
     if (soft && time) p = wobble(p, soft * alive, H, time, touch, touch?.feel)
-    if (free) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
+    if (free && !four) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
+  if (four) { warpAll(m, P, four, time, effAge); if (free) for (let i = 0; i < m.count; i++) P.set(carry([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], m.skin[i * 4 + 3] / 255, time, liveWho, B.c, B.r, B.s, follow), i * 3) }
   return P
 }

@@ -1,5 +1,5 @@
 // Burn, freeze, infect: done to the plant on show, not part of its species. Healthy, it is not there at all; the worker fetches the
-// code the first time it is asked for. For the panels of team/studio (studio/panels.js, controls.js); until those land, editor.js draws the same.
+// code the first time it is asked for. Listed in studio/panels.js.
 import { action, chips, note, slider } from '../controls.js'
 const KINDS = [['', 'Healthy', 'The plant as it was'], ['burn', 'Burn', 'Set it alight'], ['freeze', 'Freeze', 'Let ice creep up from the ground'], ['infect', 'Infect', 'Let something else move in']]
 const STRAINS = [['bloom', 'Fungus'], ['blight', 'Crystal'], ['void', 'Void'], ['spores', 'Spores'], ['vines', 'Vines'], ['slime', 'Slime']]

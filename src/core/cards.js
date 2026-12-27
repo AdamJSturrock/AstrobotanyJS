@@ -15,6 +15,7 @@
 // inner shade are ProcThreeTree's (MIT, Copyright (c) 2026 SamG-Coder and contributors: src/plants/patch-cards.js, frond-cards.js,
 // src/impostor-outline.js, src/leaf-rounding.js, src/foliage.js). There each species has its own drawing; here any mesh is read instead,
 // so the code is new, except the rounded normals, which follow leaf-rounding.js.
+import { fourthIn } from '../dim/warp.js'
 import { CALM, ROLE } from '../motion.js'
 import { hosts, lighten, look, piecesOf, weld } from './budget.js'
 

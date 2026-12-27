@@ -1,7 +1,6 @@
 // The leaf library: put any of its leaves on the plant on show. Its own leaves are one tap away, and then nothing of this is in the plant.
 // The names and the code that draws the little pictures come when the panel opens; the worker fetches its part when a plant first wears one.
-// In studio/panels.js:
-//   addPanel({ id: 'leaves', group: 'shape', title: 'Leaf library', about: '300 leaves for any plant', keywords: 'leaf leaves foliage swap replace glass crystal metal feather moth eye fern maple fold night curl touch', build: from(() => import('./panels/leaves.js')) })
+// Listed in studio/panels.js.
 import { action, chips, note, slider, toggle } from '../controls.js'
 import { button, el } from '../dom.js'
 
