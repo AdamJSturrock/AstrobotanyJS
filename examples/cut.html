@@ -31,6 +31,7 @@ import { emissive, mix, mrt, output, pass, screenUV, smoothstep, uniform, vec2, 
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { FOODS } from '../src/knife/foods.js'
 import { MATTERS, MATTER_IDS, SHOWN } from '../src/knife/matters.js'
+import { cutText } from '../src/knife/slices.js'
 import { createCutSound } from '../src/knife/sound.js'
 import { createGovernor, showStats } from '../src/three/governor.js'
 import { createCutting } from '../src/three/knife.js'
@@ -63,8 +64,11 @@ async function choose(what, seed) {
 const LET_BE = /^(cradlepod|hexmelon|coronapple|wyvernfruit)$/, any = async () => { const { randomItem } = await import('../src/pantry/index.js'); let i; for (let n = 0; n < 40; n++) { i = randomItem({ seed: Math.floor(Math.random() * 1e9), kind: ['fruit', 'vegetable', 'nut', 'egg', 'grain', 'mushroom', 'root', 'crystal', 'spice'] }); if (i.organ === 'fruit' && !LET_BE.test(i.family) && i.inside !== 'embryo') break } return i }, surprise = async () => { for (let n = 0; n < 3; n++) if (await choose(await any()) !== false) return }; $('any').onclick = surprise
 function dress() {
   const m = cutting.matter; $('name').textContent = m.name; $('say').textContent = m.say; glow.value.set(m.light); rim.color.set('#9cc4ff').lerp(new THREE.Color(m.light), 0.35); scene.environment?.dispose(); scene.environment = cutting.environment(renderer); scene.environmentIntensity = 0.8; for (const b of $('row').children) { const on = b.dataset.id === m.id && (!m.item || m.item.id === FOODS[m.id]?.of); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) } lamp.color.set(m.flow?.hot ? '#ff7a2a' : m.colours[2])
-  const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href }); $('go').replaceChildren(...(m.item ? [...(m.item.safe === 'never' ? [] : [link('Cook with it', `${here('kitchen')}?from=${m.item.id}`)]), link('Where it grew', `${here('pantry')}#i=${m.item.id}`)] : []))
+  const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href }); $('go').replaceChildren(...(m.item ? [...(m.item.safe === 'never' ? [] : [Object.assign(link('Cook with it', `${here('kitchen')}?from=${m.item.id}`), { id: 'cook' })]), link('Where it grew', `${here('pantry')}#i=${m.item.id}`)] : [])); carry()
 }
+/** What was cut goes along to the kitchen: these very slices. */
+function carry() { const t = cutting.tale, a = $('cook'); if (!t || !a) return; a.textContent = t.at.length > 1 ? `Cook with your ${t.at.length} slices` : 'Cook with your slice'; a.href = `${here('kitchen')}?from=${t.item}&cut=${cutText(t)}` }
+cutting.on('free', carry)
 const sound = createCutSound().join(cutting); $('sound').onclick = () => { sound.on ? sound.stop() : sound.start(); $('sound').setAttribute('aria-pressed', sound.on) }
 // A tap in the hand for what the blade feels, as strong as the hand is quick. Phones that cannot, do not.
 let felt = 0; const BUZZ = { touch: f => 4, give: f => 8 + 12 * f, slip: f => 6 + 14 * f, layer: f => 5, grain: f => f > 0.45 ? 2 : 0, through: f => 12 + 18 * f, snap: f => [10, 25, 14] }; for (const [k, f] of Object.entries(BUZZ)) cutting.on(k, e => { const v = f(e.force), t = performance.now(); if (!v || !fingers.size && k !== 'snap' || k === 'grain' && t - felt < 70) return; felt = t; try { navigator.vibrate?.(v) } catch { /* not here */ } })

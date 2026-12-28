@@ -34,3 +34,14 @@ test('a real thing is cut into slices that are the thing', async () => {
 })
 test('a quick hand weighs more', () => { const cut = v => run({ dent: 0.08, drag: 0.6 }, t => Math.max(0, 1.2 - t * v), 8).all.find(e => e.type === 'give'); assert.ok(cut(2.4).force > cut(0.3).force + 0.1) })
 test('the edge waits over a slice that is not ready', () => { const b = createBlade({}); b.wait = true; b.press(0); for (let i = 0; i < 120; i++) assert.equal(b.step(1 / 60).length, 0); assert.ok(b.y > 1); b.wait = false; let n = 0; for (let i = 0; i < 300; i++) n += b.step(1 / 60).filter(e => e.type === 'through').length; assert.equal(n, 1) })
+test('the board keeps to its budget, whatever lies on it', async () => {
+  const { itemOf } = await import('../src/pantry/index.js'), { cutJob } = await import('../src/parts/harvest-call.js'), { layThing } = await import('../src/three/knife-thing.js'), B = 30000, t = await layThing(itemOf('caviargrape/fruit/102'), { grow: async j => cutJob(j), slice: 0.2, detail: 0.1, budget: B, rng: () => 0.5 })
+  const p = await t.pair(1); assert.ok(t.uncut.triangles <= B * 0.8, `${t.uncut.triangles}`); assert.ok(p.rest.triangles + 5 * p.slice.triangles <= B * 1.06, `${p.rest.triangles} and ${p.slice.triangles}`); let fresh = 0; for (const v of p.slice.attributes.face.array) fresh += v; assert.ok(fresh > 30, 'its inside still shows'); assert.ok(p.slice.left > t.places[1] - 0.06 && p.slice.right < t.places[0] + 0.2); t.dispose()
+})
+test('the slices go to the kitchen as they were cut', async () => {
+  const { itemOf } = await import('../src/pantry/index.js'), { cutJob } = await import('../src/parts/harvest-call.js'), { layThing } = await import('../src/three/knife-thing.js'), { cutText, lieAlong, lieOf, planesOf, readCut } = await import('../src/knife/slices.js')
+  for (const e of [[1, 2, 1], [1, 1, 2], [1, 1, 1]]) { const l = lieOf(e); assert.deepEqual(lieAlong('xyz'[l.x.indexOf(1)]), l) }
+  // The planes in the link are the planes the board was cut along, in the thing's own metres.
+  for (const id of ['chocolatebark/fruit/101', 'vegcarrot/fruit/2']) { const jobs = [], t = await layThing(itemOf(id), { grow: async j => { jobs.push(j.cuts); return cutJob(j) }, slice: 0.2, detail: 0.05, rng: () => 0.5 }); await t.pair(0); await t.pair(1); const told = readCut(id, cutText({ item: id, axis: t.axis, at: t.places.map(t.told) })); assert.equal(told.at.length, t.places.length); for (const i of [0, 1]) planesOf(told, i).forEach((p, k) => p.forEach((v, c) => near(v, jobs[2 + 2 * i][k][c], 6e-6, `${id} slice ${i}`))); t.dispose() }
+  for (const bad of ['', 'y', 'q.12', 'y.12.13', 'y.a', 'xy.12', 'y..4', null, 'y.' + Array.from({ length: 15 }, (_, i) => 99 - i).join('.')]) assert.equal(readCut('a', bad), null, String(bad)); assert.deepEqual(readCut('a', 'x.20.-30.c'), { item: 'a', axis: 'x', at: [0.0002, -0.0003], curl: true })
+})
