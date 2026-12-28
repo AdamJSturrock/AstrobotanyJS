@@ -196,3 +196,11 @@ test('a seed keeps its world: people have sent links to these arrivals', () => {
   const known = {"8":[-244.2,-48.6,4.42,"arch"],"15":[87.9,181.1,4.81,"arch"],"16":[-200.5,-79.5,2.46,"columns"],"22":[42.5,28.8,2.46,"ring"]}
   for (const s in known) { const p = createWorldPlan({ seed: +s }), [x, z, yaw, mark] = known[s]; assert.ok(Math.hypot(p.spawn.x - x, p.spawn.z - z) < 0.2 && Math.abs(p.spawn.yaw - yaw) < 0.02, `world ${s} now begins at ${p.spawn.x.toFixed(1)}, ${p.spawn.z.toFixed(1)}`); assert.equal(p.landmarks.find(m => m.first)?.kind ?? null, mark) }
 })
+
+test('glass by a lake keeps its bells: clear plants are drawn after the water, and at mid distance on a phone glass is solid', async () => {
+  globalThis.self ??= globalThis; const [{ createWorldPlants }, { WORLD_QUALITY }, { createAir }] = await Promise.all(['world-plants', 'world', 'world-air'].map(f => import(`../src/three/${f}.js`))), { readFileSync } = await import('node:fs')
+  const p = createWorldPlan({ seed: 16, size: 512, detail: 0.5 }), life = createWorldPlants(p, { renderer: null, quality: { ...WORLD_QUALITY.low }, air: createAir(p.climate), crew: null }), s = p.species.find(q => q.family === 'klein'), k = life.add(s, work(life.jobOf(s)))
+  const water = +/n\.water\.renderOrder = ([\d.]+)/.exec(readFileSync(new URL('../src/three/world-ground.js', import.meta.url), 'utf8'))[1]
+  assert.ok(k.data.index.length > k.data.solidCount + k.data.thinCount, 'it has glass'); for (const c of k.all) if (c) assert.ok(c.mesh.renderOrder > water, `drawn at ${c.mesh.renderOrder}, the water at ${water}`)
+  assert.equal(k.near.mesh.material[2].transparent, true); assert.equal(k.middle.mesh.material[2].transparent, false); life.dispose()
+})
