@@ -39,17 +39,17 @@ export function flake(x, y, z) {
   }
   return v
 }
-/** A chip bows out before it is too far off to be looked at, or the stone would be cut there. */
-const fade = d => { d = Math.abs(d) - 0.68; return d > 0 ? d * d * 42 : 0 }
 /** Chips: the same broken flats, but each runs on until it meets the next, so the stone has edges and never a step. About -1..1. */
 export function chips(x, y, z) {
-  const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), k = Math.floor(z - 0.5); let v = -9
-  for (let e = 0; e < 8; e++) {
-    const X = i + (e & 1), Y = j + (e >> 1 & 1), Z = k + (e >> 2), q = X * 7331 + Y * 157 + Z * 4751, ex = X + 0.5 + T[q & N] * 0.32 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.32 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.32 - z
-    const w = T[q + 77 & N] * 0.4 + (ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N]) * 1.15 - (ex * ex + ey * ey + ez * ez) * 0.55 - fade(X + 0.5 - x) - fade(Y + 0.5 - y) - fade(Z + 0.5 - z); if (w > v) v = w
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let v = -9
+  for (let c = 0; c < 27; c++) { // the middle first, so most of the others can be passed over
+    const e = ORDER[c], X = i + e[0], Y = j + e[1], Z = k + e[2], dx = X + 0.5 - x, dy = Y + 0.5 - y, dz = Z + 0.5 - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), near = Math.max(0, d - 0.55); if (0.4 + (d + 0.55) * 1.45 - near * near * 0.8 < v) continue
+    const q = X * 7331 + Y * 157 + Z * 4751, ex = dx + T[q & N] * 0.32, ey = dy + T[q + 9973 & N] * 0.32, ez = dz + T[q + 31337 & N] * 0.32, o = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) - 1.22 // it bows out before it is too far off to be looked at, or the stone would be cut there
+    const w = T[q + 77 & N] * 0.35 + ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N] - (ex * ex + ey * ey + ez * ez) * 0.8 - (o > 0 ? o * o * 30 : 0); if (w > v) v = w
   }
-  return v * 1.25 - 0.22 // as much stands out as goes in
+  return v * 1.65 - 0.27 // as much stands out as goes in
 }
+const ORDER = Array.from({ length: 27 }, (_, c) => [c % 3 - 1, Math.floor(c / 3) % 3 - 1, Math.floor(c / 9) - 1]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
 /** A low mound of ground round a stone's foot that runs out to nothing at R, never to an edge: h high, o shifts its shape. */
