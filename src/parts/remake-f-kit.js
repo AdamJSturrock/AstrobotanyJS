@@ -26,3 +26,5 @@ export function gem(ctx, m, p, d, r, l, look, { habit = 'quartz', on = still, ro
 }
 /** Play of colour: a point's own patch of an opal, one colour to a grain, and how near its border it is. list: the colours. -> [colour, edge 0..1] */
 export const opal = (x, y, z, list) => { const [a, b, id] = cells(x, y, z), k = Math.floor(id * 997) % list.length; return [list[k], smooth(0.02, 0.16, b - a)] }
+/** A plant that floats or spins as a whole: what sits on it trails only a little behind, or it would come off its rim. k: how much of its trailing is left. */
+export const stiff = (m, k = 0.1) => { for (let i = 0; i < m.n; i++) m.skinA[i * 4 + 3] *= k }
