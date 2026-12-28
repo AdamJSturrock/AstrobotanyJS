@@ -7,7 +7,7 @@ One thing on a board, close up, and a slow blade. Draw a finger down and the mat
 ![Six matters under the knife: soap that curls, honeycomb with strings, glass over a molten core, jelly with creatures in it, kinetic sand, and chocolate over a blue liquid](media/knife.jpg)
 
 ```js
-import { createCutting } from 'astrobotanyjs/src/three/knife.js'
+import { createCutting } from 'astrobotanyjs/three/knife'
 
 const c = createCutting({ matter: 'honeycomb', seed: 1 })
 scene.add(c.group); scene.environment = c.environment(renderer)

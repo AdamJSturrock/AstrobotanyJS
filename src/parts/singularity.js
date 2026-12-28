@@ -6,6 +6,7 @@ import {
   AIR, bristle, CALM, carry, cower, flinch, flick, life, lift, pivot,
   recoil, rideOf, ROLE, rootless, season, senses, sway, touching, wander, WATER,
 } from '../motion.js'
+import { movesOf, stir } from '../moves.js'
 import {
   add, clamp, cross, curve, dist, dot, frame, len, lerp, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU,
 } from '../core/math.js'
@@ -333,6 +334,7 @@ export function prepareLens(h) {
   }
 }
 
+const _stir = [0, 0, 0]
 // Module-level scratch state reused by poseLens so per-frame updates do not allocate wrappers.
 const _lifeOpt = { age: 1, open: 1, draw: 1, side: 1, tall: 1, body: null, still: 0, birth: 0, role: 0, yr: null, alive: 1 }
 const _liveWho = { ...CALM }
@@ -452,6 +454,7 @@ function posePoint(rest, prep, al, H, reach, lo, hi, centre, radius, ownSeed, wh
     px = cw[0]; py = cw[1]; pz = cw[2]
   }
 
+  if (state.moves && time) { const v = stir(rest, null, null, state.moves, H, time, _stir), e = alive * age; px += v[0] * e; py += v[1] * e; pz += v[2] * e } // its kind's own movement carries the hole along
   outPlant[0] = px; outPlant[1] = py; outPlant[2] = pz
   if (!outFinal) return
 
@@ -491,7 +494,7 @@ export function poseLens(prep, plant, who, state, mat, mo, out) {
   const radius = plant.radius ?? plant.body?.r ?? 1
   const ownSeed = plant.own ?? plant.body?.s ?? 0
 
-  let sx = 0, sy = 0, sz = 0, instScale = 1
+  let sx = 0, sy = 0, sz = 0, instScale = 1; state.moves = movesOf(plant.genome)
   if (mat) {
     const cx = prep.p[0], cy = prep.p[1], cz = prep.p[2]
     sx = mat[mo] * cx + mat[mo + 4] * cy + mat[mo + 8] * cz + mat[mo + 12] - cx
@@ -573,7 +576,7 @@ export function poseLenses(m, { time = 0, age = 1, season: s = 1, env = m.water 
   const effAge = age * (0.24 + 0.76 * ss(0, 0.35, stage))
   const felt = touch ? touching(m, who, touch, time) : null
   const plant = {
-    height: m.height, reach: m.reach, lo: m.min, hi: m.max,
+    genome: m.genome, height: m.height, reach: m.reach, lo: m.min, hi: m.max,
     centre: m.body.c, radius: m.body.r, own: m.body.s,
   }
   const state = { time, age: effAge, open, yr, alive, env, free: null, follow, felt, touch: null }
