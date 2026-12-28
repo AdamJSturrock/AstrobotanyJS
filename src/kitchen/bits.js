@@ -61,6 +61,19 @@ const spin90 = b => { const T = A => { const o = new Float32Array(A.length); for
 /** A wedge laid on its back: its thin edge up. */
 const lean = b => { const T = A => { const o = new Float32Array(A.length); for (let i = 0; i < A.length; i += 3) { o[i] = A[i + 1]; o[i + 1] = -A[i]; o[i + 2] = A[i + 2] } return o }; return { ...b, P: T(b.P), N: T(b.N) } }
 
+/**
+ * A fillet: close flesh drawn off a fruit in one long pull of the knife, with the pale lines that run through it and its skin along one edge.
+ * The colours are the item's; the shape is ours, because a fruit with a hollow or a stone in it falls apart cut this thin.
+ */
+export function fillet(any, { long = 0.055, wide = 0.026, thick = 0.005, seed = 1, nx = 26, nz = 12 } = {}) {
+  const h = hues(any), deep = tune(h.flesh.c, -0.05, 1.3), pale = tune(h.flesh.light, 0.13, 0.42), P = [], C = [], tri = [], at = (s, t, top) => { const e = max(abs(s) ** 6, abs(t) ** 6), z = t * wide / 2 * (1 - 0.3 * abs(s) ** 5) * (1 + 0.06 * noise(s * 2 + seed, 1, 3)); return [s * long / 2 * (1 - 0.05 * t * t), (top ? 1 : -1) * thick / 2 * (1 - 0.55 * e), z] }
+  const say = (s, t, side) => { const w = noise(s * 2.2 + seed, t * 1.7, seed * 3) * 0.5, q = abs(cos(PI * (s * 3.4 + 1.5 * abs(t + 0.12) + w))), line = smooth(0.9, 0.99, q) * (0.55 + 0.45 * smooth(-1, 0.4, t)), grain = 0.5 + 0.5 * noise(s * 30 + seed, t * 9, 2), c = blend(blend(deep, h.flesh.c, 0.25 + 0.5 * grain), pale, max(line, 0.35 * smooth(0.55, 1, abs(t)))), k = smooth(0.86, 0.93, t) * (side ? 1 : 0.85), o = blend(c, h.skin.c, k); C.push(o[0], o[1], o[2], 1, h.glow.c[0], h.glow.c[1], h.glow.c[2], 0.05 + 0.1 * line, 0.8, 0.95, 0) }
+  for (const top of [true, false]) { const base = P.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const s = i / nx * 2 - 1, t = j / nz * 2 - 1; P.push(...at(s, t, top)); say(s, t, 0) } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; top ? tri.push(a, c, b, b, c, d) : tri.push(a, b, c, b, d, c) } }
+  const rim = []; for (let i = 0; i < nx; i++) rim.push([i / nx * 2 - 1, -1]); for (let j = 0; j < nz; j++) rim.push([1, j / nz * 2 - 1]); for (let i = nx; i > 0; i--) rim.push([i / nx * 2 - 1, 1]); for (let j = nz; j > 0; j--) rim.push([-1, j / nz * 2 - 1])
+  const base = P.length / 3, n = rim.length; for (const [s, t] of rim) for (const top of [true, false]) { P.push(...at(s, t, top)); say(s, t, 1) } for (let i = 0; i < n; i++) { const a = base + i * 2, b = base + (i + 1) % n * 2; tri.push(a, b, a + 1, b, b + 1, a + 1) }
+  const b = { P: Float32Array.from(P), C: Float32Array.from(C), solid: tri, thin: [], glass: [] }; return { ...b, N: normals(b.P, b) }
+}
+
 // ---- Cooking: what heat, smoke, sugar and time do to a surface. Each returns a new bit.
 const paintWith = (b, f) => { const C = Float32Array.from(b.C), c = [0, 0, 0]; for (let i = 0, j = 0; i < C.length; i += S, j += 3) { c[0] = b.P[j]; c[1] = b.P[j + 1]; c[2] = b.P[j + 2]; f(C.subarray(i, i + S), c, [b.N[j], b.N[j + 1], b.N[j + 2]]) } return { ...b, C } }
 const toward = (C, c, k) => { for (let i = 0; i < 3; i++) C[i] += (c[i] - C[i]) * k }
