@@ -17,7 +17,7 @@ import { bakeGround } from '../ground/bake.js'
 import { groundOf } from '../ground/index.js'
 import { fallSheet } from './fall.js'
 
-/** What each level of quality spends. low is for phones: about 830,000 triangles in the whole place, moss included, of which what lies behind you is not drawn. */
+/** What each level of quality spends. low is for phones: about 1.1 million triangles in a whole gorge and 1.5 million in a reef, cover included; what lies behind you is not drawn. */
 export const GORGE_QUALITY = {
   low: { cell: 0.3, plants: 0.5, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, hero: 7000, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, skin: 256, dpr: 1.25 },
   medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, hero: 12000, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, skin: 512, dpr: 1.5 },
