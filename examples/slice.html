@@ -24,7 +24,7 @@
 <button id="night" aria-pressed="false">Night</button>
 <section id="card" hidden></section>
 <footer><div class="bar" id="cuts" role="group" aria-label="Set cuts"><button data-cut="best">Best cut</button><button data-cut="half">Half</button><button data-cut="across">Across</button><button data-cut="wedge">Wedge</button><button data-cut="slices">Slices</button></div>
-<div class="bar"><button id="choose">Plants</button><button id="whole">Whole again</button><button id="next" class="main">Next</button></div></footer>
+<div class="bar"><button id="choose">Plants</button><button id="whole">Whole again</button><button id="slow">Slow knife</button><button id="next" class="main">Next</button></div></footer>
 <section id="pick" hidden aria-label="Choose a plant"><form><input id="find" type="search" placeholder="Tomato, oak, coral..." aria-label="Search plants" autocomplete="off"><button type="button" id="shut">Close</button></form><div id="list"></div></section>
 <script type="module">
 import * as THREE from 'three/webgpu'
@@ -49,6 +49,7 @@ const DECK = 'lampcorn tempestkin fruitpeach worldonion oak vegtomato galaxycole
 let genome = null, view = null, first = true, turn = { yaw: 0.35, pitch: 0.42, far: 1 }, turning = { yaw: 0.35, pitch: 0.42, far: 1 }, focus = { y: 0.42, r: 1 }, look = { y: 0.42, r: 1 }, at = 0, germ = null, planted = null, run = 0, idle = 0
 const say = (name, sub) => { if (name) $('name').textContent = name; if (sub !== undefined) $('sub').textContent = sub }, card = html => { $('card').hidden = !html; $('card').innerHTML = html ?? '' }
 const text = f => { const seeds = { one: 'one great seed', few: 'a few seeds', many: 'packed with seeds', outside: 'seeds on its skin', none: 'seedless' }[f?.seeds] ?? (typeof f?.seeds === 'number' ? `${f.seeds} seeds` : ''); return seeds && !f.fruitless ? `, ${seeds}` : '' }
+$('slow').onclick = () => { if (genome) location.href = `${location.pathname.endsWith('.html') ? 'cut.html' : '../cut/'}?item=${genome.family}/fruit/${genome.seed}` } // the same fruit, close up, under a slow blade
 async function open(g, cut = null) {
   const mine = ++run; genome = resolve(g); const hero = FAMILIES.get(genome.family).habitat === 'larder'; unplant(); card(); const old = view; say(genome.name.common, 'Fetching it from the larder...')
   const next = createSlicer(hero ? genome : { of: genome }, { slice, detail: phone ? 0.14 : 0.2, fine: phone ? 0.4 : 0.7 }); view = next; try { await next.ready } catch (e) { console.error(e); if (mine === run) say(null, 'This one would not come. Press Next.'); return } if (mine !== run) return next.dispose()
