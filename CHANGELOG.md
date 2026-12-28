@@ -8,6 +8,8 @@ The first release.
 
 ### What it has
 
+- **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
 - **Plants that grow food**: twelve new families, from noodle vines to candyfloss, with nine new insides. A gene `keeps` holds a plant's fruit open in every season.
 - **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
 - **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
@@ -39,7 +41,7 @@ The first release.
 - **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
 - **Alien elements**: a periodic table of 128 with 32 exotic matters, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
 - **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
-- **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
+- **Living ground**: 35 alien grounds and root networks that carry light between plants. Try `/ground/`.
 - **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
 - **Burn, freeze, infect**: it spreads along the branches and to neighbours, and can be cured. Try `/afflict/`.
 - **Engine plugins**: Godot and Blender, run and tested; Unity and Unreal, written but not yet run in their editors. See [docs/ENGINES.md](docs/ENGINES.md).

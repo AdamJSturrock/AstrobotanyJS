@@ -17,9 +17,9 @@ import { bakeGround } from '../ground/bake.js'
 import { groundOf } from '../ground/index.js'
 import { fallSheet } from './fall.js'
 
-/** What each level of quality spends. low is for phones: about 830,000 triangles in the whole place, moss included, of which what lies behind you is not drawn. */
+/** What each level of quality spends. low is for phones: about 1.1 million triangles in a whole gorge and 1.5 million in a reef, cover included; what lies behind you is not drawn. */
 export const GORGE_QUALITY = {
-  low: { cell: 0.3, plants: 0.55, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, hero: 7000, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, skin: 256, dpr: 1.25 },
+  low: { cell: 0.3, plants: 0.5, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, hero: 7000, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, skin: 256, dpr: 1.25 },
   medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, hero: 12000, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, skin: 512, dpr: 1.5 },
   high: { cell: 0.18, plants: 1.15, moss: 140000, shoots: 7, detail: 1, triangles: 4500, hero: 24000, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, skin: 512, dpr: 2 },
 }
@@ -42,7 +42,7 @@ export function growSkins(plan, size = 256) {
 export function growCarpets(plan, rock, q, eye) {
   const C = plan.colours, seed = plan.seed; if (plan.medium === 'air') return [{ kind: 'moss', sites: mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, C.moss], lit: 0.965 }]
   const shoal = (p, k) => smooth(-0.12, 0.12, noise(p[0] * 0.55 + k, p[1] * 0.55, p[2] * 0.55) + 0.45 * noise(p[0] * 1.7, p[1] * 1.7 + k, p[2] * 1.7)), full = Math.round(q.moss * 0.75)
-  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed, size: [0.04, 0.095], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
+  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed, size: q.shoots > 5 ? [0.04, 0.095] : [0.045, 0.1], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 6 ? 3 : q.shoots > 5 ? 2 : 1, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
     { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 4.6, seed: seed + 1, size: [0.05, 0.115], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
     { kind: 'turf', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed: seed + 2, size: [0.05, 0.13], cover: (p, n) => (1 - shoal(p, seed)) * (0.55 + 0.45 * n[1]) }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, blend(C.leaf, C.moss, 0.4)], lit: 0.99 }]
 }
@@ -101,9 +101,9 @@ export function bigPlants(plan, rock, { quality = 1, triangles = 3200, hero = tr
     const R = { ...SPOTS[spot], ...(plan.medium === 'water' && WET[spot]) }, q = r.fork(spot), kinds = draw(spot, R.kinds + more), want = Math.round(R.n * quality ** 0.7 * plan.long / 30), sites = []
     for (const o of surfaceSites(rock, r.fork(spot + 'sites'), 900, (p, n) => n[1] > R.ny[0] && n[1] < R.ny[1] && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < 0.8 ? 0.25 + smooth(-28, -5, p[2]) : 0)) { if (sites.length >= want) break; const d = near(o.p); if (d < 1.15 || (R.path && d > R.path) || heroes.some(q => Math.hypot(q[0] - o.p[0], q[2] - o.p[2]) < (R.off ?? 1.1)) || stood.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1], q[2] - o.p[2]) < R.gap)) continue; stood.push(o.p); sites.push(o) }
     kinds.forEach((family, j) => {
-      const mine = sites.filter((_, i) => i % kinds.length === j), d = mine.length ? make(family, k++, triangles * R.tris, triangles < 2000 ? 0.16 : 0.26) : null; if (!d) return; const w = wide(d), M = [], T = []
-      for (const { p, n } of mine) { const a = q.range(0, 6.28), reach = near(p), s = Math.min(q.range(...R.tall) / d.height, Math.max(0.3, reach * 0.42) / w), up = R.up < 0 ? [n[0] * 0.15, -1, n[2] * 0.15] : n.map((v, i) => v * (1 - R.up) + (i === 1 ? R.up : 0)); M.push(...matrixOf(p.map((v, i) => v - n[i] * 0.05), up, spot === 'wall' ? [n[0], 0.2, n[2]] : [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) }
-      sets.push({ kind: family, spot, mesh: simple(d), matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true })
+      const mine = sites.filter((_, i) => i % kinds.length === j), d = mine.length ? make(family, k++, triangles * R.tris, triangles < 2000 ? 0.16 : 0.26) : null; if (!d) return; const w = wide(d), M = [], T = [], mesh = simple(d); mine.length = Math.ceil(mine.length * Math.min(1, triangles * R.tris * 1.3 / mesh.triangles)) // a kind that cannot be thinned stands fewer times
+      for (const { p, n } of mine) { const a = q.range(0, 6.28), reach = near(p), t = q.range(...R.tall), s = Math.min(t / d.height, t * 0.8 / w, Math.max(0.3, reach * 0.42) / w), up = R.up < 0 ? [n[0] * 0.15, -1, n[2] * 0.15] : n.map((v, i) => v * (1 - R.up) + (i === 1 ? R.up : 0)); M.push(...matrixOf(p.map((v, i) => v - n[i] * 0.05), up, spot === 'wall' ? [n[0], 0.2, n[2]] : [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) }
+      sets.push({ kind: family, spot, mesh, matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true })
     })
   } return sets
 }

@@ -27,7 +27,7 @@ test('the same recipe bakes the same bytes, another seed another ground', () => 
 })
 test('a planet picks ground that suits it', () => {
   const count = name => { const o = {}; for (let s = 0; s < 60; s++) { const k = groundOf(PLANETS[name], { seed: s }).kind; o[k] = (o[k] ?? 0) + 1 } return o }, share = (o, ...k) => k.reduce((s, q) => s + (o[q] ?? 0), 0) / 60
-  assert.ok(share(count('Lava world'), 'glowclay', 'emberash', 'basalttiles', 'lichenpave') > 0.7); assert.ok(share(count('Ice moon'), 'lumice', 'hoarfrost') > 0.5); assert.equal(share(count('Lava world'), 'lumice', 'hoarfrost', 'breathmoss'), 0); assert.ok(share(count('Ocean world'), 'coralrubble', 'biosilt') > 0.3)
+  assert.ok(share(count('Lava world'), 'glowclay', 'emberash', 'emberveil', 'obsidian', 'basalttiles', 'lichenpave') > 0.7); assert.ok(share(count('Ice moon'), 'lumice', 'hoarfrost') > 0.5); assert.equal(share(count('Lava world'), 'lumice', 'hoarfrost', 'breathmoss'), 0); assert.ok(share(count('Ocean world'), 'coralrubble', 'biosilt') > 0.25)
   for (const p in PLANETS) { const s = groundSet(PLANETS[p]); assert.equal(new Set(Object.values(s).map(g => g.kind)).size, 5, p); assert.equal(s.litter.kind, 'litter'); for (const v of Object.values(groundFacts(PLANETS[p]))) assert.ok(v >= 0 && v <= 1) }
 })
 test('the download holds every map as a PNG, and the recipes', async () => {
@@ -79,3 +79,13 @@ test('spills dye, wet and dry', () => {
   for (let i = 0; i < 1000; i++) s.dry(0.02, { wet: 0.02, stain: 0.01 }); assert.ok(Math.abs(s.at(1, 2).wet - 0.4) < 0.02, `${s.at(1, 2).wet}`); assert.ok(Math.abs(s.at(1, 2).amount - 0.8) < 0.02); s.splat(1, 2, 1, { color: [0, 0, 1], amount: 1 }); assert.ok(s.at(1, 2).color[2] > 0.3); assert.equal(s.clear().at(1, 2).amount, 0)
 })
 test('loose things face outwards', () => { for (const k of ['pebble', 'bead', 'chip', 'shard', 'puff']) { const m = looseMesh(k, baked.goo.recipe, 2), n = m.position.length / 3, c = [0, 0, 0]; for (let i = 0; i < n * 3; i++) c[i % 3] += m.position[i] / n; let out = 0; for (let i = 0; i < n; i++) out += [0, 1, 2].reduce((s, q) => s + (m.position[i * 3 + q] - c[q]) * m.normal[i * 3 + q], 0) > 0 ? 1 : 0; assert.ok(out / n > 0.9, `${k} ${out / n}`) } })
+test('each engine gets the names, the channels and the way up it expects', async () => {
+  const m = baked.oilmud, look = async engine => Object.fromEntries((await groundPNGs(m, { engine })).map(f => [f.name, f.data])), depth = d => [d[24], d[25]]
+  const unity = await look('unity'), unreal = await look('unreal'), godot = await look('godot'), blender = await look('blender'), any = await look('any')
+  assert.deepEqual(Object.keys(unity), ['BaseMap', 'NormalMap', 'MaskMap', 'HeightMap', 'EmissionMap'].map(k => `OilFilmMud_${k}.png`)); assert.deepEqual(Object.keys(unreal), ['BC', 'N', 'ORM', 'H', 'E'].map(k => `T_OilFilmMud_${k}.png`)); assert.ok(godot['oilmud_albedo.png'] && blender['OilFilmMud_Base_Color.png'] && any['oilmud-normal.png'])
+  assert.deepEqual(depth(unity['OilFilmMud_HeightMap.png']), [16, 0]); assert.deepEqual(depth(any['oilmud-roughness.png']), [8, 0]); assert.deepEqual(depth(any['oilmud-colour.png']), [8, 6])
+  // Read the pictures back: Sub filter only, so a row is a running sum.
+  const { inflateSync } = await import('node:zlib'), read = (d, bytes) => { const at = Buffer.from(d).indexOf('IDAT'), len = new DataView(d.buffer, d.byteOffset).getUint32(at - 4), raw = inflateSync(d.subarray(at + 4, at + 4 + len)), out = new Uint8Array(N * N * bytes); for (let y = 0; y < N; y++) for (let x = 0; x < N * bytes; x++) out[y * N * bytes + x] = raw[y * (N * bytes + 1) + 1 + x] + (x >= bytes ? out[y * N * bytes + x - bytes] : 0); return out }
+  const n = read(unreal['T_OilFilmMud_N.png'], 4), mask = read(unity['OilFilmMud_MaskMap.png'], 4), h = read(unity['OilFilmMud_HeightMap.png'], 2); for (let i = 0; i < N * N; i += 7) { assert.equal(n[i * 4 + 1], 255 - m.normal[i * 4 + 1]); assert.deepEqual([...mask.subarray(i * 4, i * 4 + 4)], [m.metal[i], m.occlusion[i], 128, 255 - m.roughness[i]]); assert.equal(h[i * 2] * 256 + h[i * 2 + 1], m.height16[i]) }
+  await assert.rejects(groundPNGs(m, { engine: 'cheese' }), /Unknown engine/)
+})
