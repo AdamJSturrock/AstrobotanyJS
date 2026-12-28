@@ -117,3 +117,20 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## GroundsJS
+
+`src/ground/press.js` is adapted from GroundsJS (https://github.com/maxliebscher/GroundsJS), Copyright 2026 Max Liebscher, under the Apache License, Version 2.0 ([its text](src/ground/LICENSE-APACHE-2.0.txt)). It follows `src/reactive/field.js`, `stamp.js`, `terrain.js` and `history.js`: the hash and noise, the sole and its tread, broken edges, the rim raised from the volume pressed down, the slide of steep sides, the grid that wraps as a ring, and pages that keep what left it. The file was changed: its head says what is new. None of its shaders, textures, films or pictures are used. Its NOTICE:
+
+```
+GroundsJS
+Copyright 2026 Max Liebscher
+https://github.com/maxliebscher/GroundsJS
+
+This product includes GroundsJS by Max Liebscher.
+
+The launch example includes Inter Tight.
+Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
+SIL Open Font License, Version 1.1 (examples/launch/type/OFL.txt).
+The npm package does not include the font.
+```

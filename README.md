@@ -66,6 +66,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 38 born with four to 32 | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
 | **Living ground:** 35 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
+| **Ground that gives way:** footprints in all 35 grounds, each with its own answer: fire under ash, plates that tip, moss that springs back | [Footprints](https://adamjsturrock.github.io/AstrobotanyJS/press/) | [Press](docs/PRESS.md) |
 | **Holograms:** any plant, stone or fruit as projected light, in 24 looks | [Hologram hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/) | [Holograms](docs/HOLOGRAMS.md) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |

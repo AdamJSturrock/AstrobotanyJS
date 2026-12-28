@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Ground that answers</title>
+<meta name="description" content="Twelve alien grounds in a row, and all of them feel you. Ash that opens on fire, mud that lights up, plates that crack and tip. Draw a finger over them.">
+<meta name="theme-color" content="#0d0f16"><link rel="icon" href="data:,">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/press.html
+     Put a finger on the ground: it gives, and the walker comes. Hold near the top to go on, or use W A S D. Left alone it walks by itself.
+     ?at=goo begins on that ground, ?who=foot|paw|wheel|pad, ?night, ?beds=goo,tar,litter lays other grounds (any of the 35), ?few for a weak phone, ?stats writes frames a second along the foot, &step=1..5 keeps one step of the
+     governor (src/three/governor.js), &webgl draws with WebGL2, &bloom=0 leaves the glow out, &still stops the clock (press.tick(1 / 60) moves it on). -->
+<style>
+  :root { --ink: #f4f0ea; --dim: #c3c2cc; --line: #ffffff24; --lit: #ffd09a } * { box-sizing: border-box; -webkit-tap-highlight-color: transparent } html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f16; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", Quicksand, Nunito, system-ui, sans-serif; overscroll-behavior: none; user-select: none; -webkit-user-select: none } canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block }
+  header { position: fixed; left: 20px; right: 20px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px + var(--stats, 0px)); pointer-events: none; text-shadow: 0 1px 10px #000c, 0 0 26px #000a; z-index: 1 } h1 { margin: 0; font-size: 27px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em } #say { margin: 5px 0 0; max-width: 340px; min-height: 42px; color: var(--dim); font-size: 15px } header { transition: opacity 0.25s } header.off { opacity: 0 }
+  button { min-height: 48px; min-width: 48px; border-radius: 24px; border: 1px solid var(--line); background: #14161fcc; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0 16px } button:active { transform: scale(0.96) } button:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px } button[aria-pressed=true] { background: var(--lit); color: #23140a; border-color: transparent }
+  #tools { position: fixed; right: 14px; top: max(14px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; z-index: 2 } #tools button { padding: 0 } svg { width: 24px; height: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 130px 0 calc(max(12px, env(safe-area-inset-bottom)) + var(--stats, 0px)); pointer-events: none; background: linear-gradient(#0d0f1600, #0d0f16cc 70%) } #row { pointer-events: auto; position: relative; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; scroll-snap-type: x proximity } #row::-webkit-scrollbar { display: none } #row button { flex: none; scroll-snap-align: center; min-height: 44px } #row button i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -2px; background: var(--c) }
+  #hint { position: fixed; left: 50%; translate: -50% 0; top: calc(max(14px, env(safe-area-inset-top)) + 4px); padding: 8px 16px; border-radius: 18px; background: #14161fcc; transition: opacity 0.5s; pointer-events: none; white-space: nowrap } #hint.off { opacity: 0 }
+</style>
+</head>
+<body>
+<header><h1 id="name">Ground that answers</h1><p id="say" role="status"></p></header>
+<div id="tools">
+  <button id="who" aria-label="Who walks: claws. Change"><svg viewBox="0 0 24 24"></svg></button>
+  <button id="night" aria-label="Night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
+  <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+</div>
+<div id="hint">Waking the ground…</div>
+<nav><div id="row" role="group" aria-label="Go to a ground"></div></nav>
+<script type="module" src="press.js"></script>
+</body>
+</html>
