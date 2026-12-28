@@ -5,7 +5,8 @@
 <title>Plants in four dimensions</title>
 <!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/dimensions.html
      Pick a plant and drag the slider: the plant turns, or is sliced, through a fourth direction. Any plant of the library can do it.
-     ?webgl draws with WebGL2, ?plant=dmtwin opens one, &view=slice, &turn=90 (degrees), &slice=-1..1, &still stops the clock. -->
+     ?webgl draws with WebGL2, ?plant=dmtwin opens one, &view=slice, &turn=90 (degrees), &slice=-1..1, &still stops the clock.
+     ?fold=24 opens the third view, bodies of 8 to 32 dimensions, with &seed=7 for one of them. -->
 <style>
   :root { --ink: #f2eee6; --dim: #b9b4aa; --line: #ffffff26; --card: #0e1118e8; --lit: #8fe9ff }
   * { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0c14; color: var(--ink); font: 16px/1.45 system-ui, sans-serif } canvas { position: fixed; inset: 0; display: block; touch-action: none; outline: none }
@@ -14,6 +15,7 @@
   #why { margin: 0 0 8px; font-size: 15px; min-height: 2.9em } .row { display: flex; gap: 8px } button, select { min-height: 44px; min-width: 44px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff12; color: inherit; font: inherit; padding: 0 14px } button { cursor: pointer } button[aria-pressed=true] { background: var(--lit); color: #06222a; border-color: transparent; font-weight: 600 }
   select { flex: 1; min-width: 0; appearance: none; text-overflow: ellipsis } select option, select optgroup { color: #111 } :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px } .seg { flex: 1 }
   label.dial { display: grid; grid-template-columns: 1fr auto; font-size: 14px; color: var(--dim); margin: 6px 0 10px } label.dial output { color: var(--ink); font-variant-numeric: tabular-nums } input[type=range] { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--lit); touch-action: pan-y }
+  [hidden] { display: none !important } #dims { margin-bottom: 8px } #dims button { flex: 1; padding: 0 } #hold { flex: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none } #another { background: var(--lit); color: #06222a; border-color: transparent; font-weight: 600; flex: 1 }
   @media (min-width: 900px) { #panel { left: 24px; translate: 0 0; bottom: 24px } h1 { font-size: 34px } header { left: 28px; top: 24px } }
 </style>
 </head>
@@ -21,9 +23,14 @@
 <header><h1 id="name">Plants in four dimensions</h1><p id="about">Growing the first one...</p></header>
 <section id="panel">
   <p id="why" aria-live="polite"></p>
-  <label class="dial" for="dial"><span id="what">Turned through the fourth dimension</span><output id="much" for="dial">0°</output><input id="dial" type="range" min="0" max="360" step="1" value="0"></label>
-  <div class="row" style="margin-bottom:8px"><button class="seg" id="turn" aria-pressed="true">Turn</button><button class="seg" id="slice" aria-pressed="false">Slice</button><button class="seg" id="play" aria-pressed="true">Moving</button></div>
-  <div class="row"><button id="prev" aria-label="Plant before">‹</button><select id="pick" aria-label="Choose a plant"></select><button id="next" aria-label="Next plant">›</button></div>
+  <div class="row" style="margin-bottom:8px"><button class="seg" id="turn" aria-pressed="true">Turn</button><button class="seg" id="slice" aria-pressed="false">Slice</button><button class="seg" id="fold" aria-pressed="false">8 to 32</button></div>
+  <div id="folds" hidden>
+    <div class="row" id="dims" role="group" aria-label="How many dimensions"></div>
+    <div class="row" style="margin-bottom:8px"><button id="another">Invent another</button><button id="hold">Hold front view</button></div>
+    <div class="row"><button class="seg" id="grown">Grow a plant on it</button></div>
+  </div>
+  <div id="fourth"><label class="dial" for="dial"><span id="what">Turned through the fourth dimension</span><output id="much" for="dial">0°</output><input id="dial" type="range" min="0" max="360" step="1" value="0"></label>
+  <div class="row"><button id="play" aria-pressed="true">Moving</button><button id="prev" aria-label="Plant before">‹</button><select id="pick" aria-label="Choose a plant"></select><button id="next" aria-label="Next plant">›</button></div></div>
 </section>
 <script type="module" src="dimensions.js"></script>
 </body>
