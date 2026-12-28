@@ -10,7 +10,7 @@ const BUILD = [[3, words(`sacling sporemother gutvine skybell skerry veilcage or
   axonweb geodeegg lanternshell nebulaegg cosaccretion cosquasar cosringplanet suralembic surretort abyribcage abyhuskantler kinxtensegrity kinxgothic kinxcathedral sfwoodsprite sfwalkerhunter sftelvanni phylensbloom twinpearls stairvine knotwort
   puppetvine weatherjar potiongourd ambercradle liquoriceknot thymecarpet laurelcrown indigoline tarbubbler goofountain waxcathedral mouldcity mucusnet silkloom meltglass splashcrown retorttree athanor mercuryreed ouroborosvine triaprima philosophersfruit homunculuspod
   dewcatcher caduceus sandglass dtghostline boantler bovertevine boribnave bojawtrap bohornspiral bobaleengate bochimebone boscrimshaw dmcage dmthorn dmvine dmhopf dmpitcher dmknot dmlantern dmmaze dmwhirl dmtwin folantern
-  chainlord starcreep planktide flutedanemone frilledcolumn gyroidsponge abyctenophore abyprismbell abyanglerlure abyzooidveil abychandelier abynectobell sfseaspirit sfcovetree heartcage ruffmast twinbuoy medusatree spawncurtain spongepump dttribrachidium dtarchaeocyath moonwell heartbulb pumiceball`)],
+  chainlord starcreep planktide flutedanemone frilledcolumn gyroidsponge abyctenophore abyprismbell abyanglerlure abyzooidveil abychandelier abynectobell sfseaspirit sfcovetree heartcage ruffmast twinbuoy medusatree spawncurtain spongepump dttribrachidium dtarchaeocyath heartbulb pumiceball`)],
 [2, words(`fractalhead hoodlamp batveil bosuture toruswort netwood inkveil geyserhorn bubblegrass carrionstar pelt geodome furcaterpillar sfprismtree sfsporetower sfsporeglo sfpuppetorchid surhoneycomb abycordyceps doorwaytree chimetree  
   fusevine puddingstack slushspire frostgel sigillichen bohipchalice dmring dmtile dmcross smokewillow
   staghorn organpipe anemone softree seapen veilcorals raftfern hyperleaf coralbloom surgespire mazevault jellygarden slimereef dtcharnia dtdickinsonia dtprototaxites brainjelly flamecoral quillbush starbriar`)]]
@@ -35,7 +35,7 @@ export const ALIENS = Object.fromEntries(Object.entries({
   sky: 'petaljelly sfwoodsprite batveil klein trapspiral toruswort dmlantern nebulaegg skybell folantern starcreep orbweaver abyprismbell mobius veilcage',
   },
   herb: {
-    lush: 'heartbulb lurewort twinpearls thymecarpet orbweaver lanternshell veilcage moonwell flutedanemone coralbloom toruswort dttribrachidium knotwort weatherjar maw starcreep sandglass dmpitcher petaljelly homunculuspod klein abyprismbell cupmaw liquoriceknot trapspiral bosuture spongepump',
+    lush: 'heartbulb lurewort twinpearls thymecarpet orbweaver lanternshell veilcage flutedanemone coralbloom toruswort dttribrachidium knotwort weatherjar maw starcreep sandglass dmpitcher petaljelly homunculuspod klein abyprismbell cupmaw liquoriceknot trapspiral bosuture spongepump',
     dry: 'geodeegg spinegourd bosuture bubblegrass thymecarpet lanternshell carrionstar mobius sandglass dmthorn toroid cubebloom boscrimshaw bohornspiral dtarchaeocyath folantern tidalcage',
     cold: 'lanternshell bubblegrass pelt axonweb orbweaver veilcage bosuture frostgel geodeegg nebulaegg folantern dmvine klein cosringplanet splashcrown meltglass flutedanemone',
     fire: 'pumiceball spinegourd geodeegg lanternshell geyserhorn thymecarpet maw furcaterpillar moult ribvault bohornspiral hookthorn gutvine athanor',
