@@ -20,4 +20,6 @@ export function grainOf(rgb, { mean, power, scale }) { const c = rgb.map((v, e) 
 export function lifted(rgb, least) { const l = lumOf(rgb); if (l >= least) return rgb; const k = Math.min(4, least / Math.max(l, 1e-4)), c = rgb.map(v => v * k), short = least - lumOf(c); return short > 0 ? c.map(v => v + short) : c }
 /** Least light of a world's soil, sand, green and rock. */
 export const LEAST = 0.065
+/** A world of lava is meant to be dark: its light comes out of the ground. */
+export const leastOf = climate => climate.liquid?.kind === 'lava' ? 0.028 : LEAST
 export { lin as linearOf }

@@ -6,7 +6,7 @@ import '../index.js' // so the families are registered
 import { attachLenses } from './lens.js'
 import { facts, toGeometry } from './plant.js'
 import { bakeImpostor, impostorMaterial, whyNotImpostor } from './impostor.js'
-import { attribute, cameraViewMatrix, cos, float, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, cos, float, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, positionView, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { noiseMaps } from './world-air.js'
 import { farMaterial, plantMaterial, world as flora } from './material.js'
 import { rand2 } from '../world/noise2.js'
@@ -33,6 +33,8 @@ function filmed(m) { const skin = attribute('skin', 'vec4'), facing = normalView
 function weathered(m, air) {
   // Darker where it leaves the ground: light does not get in between a foot and the earth.
   const { wet, snowed } = air.uniforms, low = varying(mix(0.38, 1, smoothstep(-0.02, 0.42, positionGeometry.y.mul(attribute('stand', 'vec4').w))), 'vLow'), up = normalViewGeometry.dot(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), white = smoothstep(0.2, 0.72, up).mul(snowed).toVar(), ink = vec4(m.colorNode).mul(vec4(low, low, low, 1)); m.colorNode = vec4(mix(ink.xyz.mul(wet.mul(0.3).oneMinus()), vec3(0.86, 0.91, 0.95), white), ink.w)
+  // Light that comes through a skin is for plants near by: a wood of them against the sun would be one white sheet.
+  if (m.thicknessColorNode) m.thicknessColorNode = m.thicknessColorNode.mul(mix(1, 0.3, smoothstep(9, 34, positionView.length())))
   if (m.roughnessNode) m.roughnessNode = mix(m.roughnessNode.mul(wet.mul(0.5).oneMinus()), 0.8, white); return m
 }
 

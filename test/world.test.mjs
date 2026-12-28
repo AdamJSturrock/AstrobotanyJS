@@ -160,14 +160,14 @@ test('the ground darkens under what stands on it', async () => {
 })
 
 test('in forty worlds no ground along the trails is a black hole or a blank, dry or wet', async () => {
-  const { groundSet, bakeGround } = await import('../src/ground/index.js'), { grainOf, LEAST, lifted, linearOf, lumOf, toneOf } = await import('../src/ground/tone.js'), { hex } = await import('../src/core/color.js'), baked = new Map(), low = []
+  const { groundSet, bakeGround } = await import('../src/ground/index.js'), { grainOf, leastOf, lifted, linearOf, lumOf, toneOf } = await import('../src/ground/tone.js'), { hex } = await import('../src/core/color.js'), baked = new Map(), low = []
   for (let seed = 1; seed <= 40; seed++) {
-    const p = createWorldPlan({ seed, size: 512, detail: 0.5 }), c = p.climate.colours, set = groundSet(p.planet, { seed }), seen = h => lifted(hex(h), LEAST), wear = { flat: seen(c.soil), low: seen(c.sand), patch: seen(c.green), slope: seen(c.rock) }, look = {}
+    const p = createWorldPlan({ seed, size: 512, detail: 0.5 }), c = p.climate.colours, set = groundSet(p.planet, { seed }), seen = h => lifted(hex(h), leastOf(p.climate)), wear = { flat: seen(c.soil), low: seen(c.sand), patch: seen(c.green), slope: seen(c.rock) }, look = {}
     // Every ground in its world's colour, spot by spot: how light it is on the whole, and how much of it stands out from that.
     for (const k in wear) { const id = JSON.stringify(set[k]), m = baked.get(id) ?? baked.set(id, bakeGround(set[k], { size: 64 })).get(id), t = toneOf(m, k === 'low' ? 0.7 : undefined); let a = 0, b = 0, n = 0; for (let j = 0; j < m.colour.length; j += 20, n++) { const g = grainOf([linearOf(m.colour[j]), linearOf(m.colour[j + 1]), linearOf(m.colour[j + 2])], t), o = m.occlusion[j >> 2] / 255, l = lumOf(g.map((v, e) => v * wear[k][e])) * (0.35 + 0.65 * o * o); a += l; b += l * l } a /= n; look[k] = [a, Math.sqrt(Math.max(0, b / n - a * a)) / a] }
     for (const line of p.trails) for (let i = 0; i < line.length - 2; i += 3) { const q = line[i], to = line[i + 2], l = Math.hypot(to.x - q.x, to.z - q.z) || 1; for (const d of [2, 5, 9, 14]) {
       const x = q.x + (to.x - q.x) / l * d, z = q.z + (to.z - q.z) / l * d, W = p.water(x, z), h = p.height(x, z); if (W !== null && W > h) continue; const G = p.ground(x, z, h, p.slope(x, z), false), k = G[0] > 0.6 ? 'slope' : Math.max((G[2] - 0.62) / 0.38, (G[4] - 0.8) * 4) > 0.5 ? 'low' : G[1] > 0.55 ? 'patch' : 'flat', [light, spread] = look[k], all = light * (1 - 0.34 * G[4]) * (0.5 + 0.5 * G[7])
-      if (all < 0.018 || all > 0.95 || spread < 0.25 || spread > 1.15) low.push(`${seed} ${k} ${set[k].kind}: light ${all.toFixed(3)}, spread ${spread.toFixed(2)}, wet ${G[4].toFixed(2)}`) } }
+      if (all < (p.climate.liquid?.kind === 'lava' ? 0.009 : 0.018) || all > 0.95 || spread < 0.25 || spread > 1.15) low.push(`${seed} ${k} ${set[k].kind}: light ${all.toFixed(3)}, spread ${spread.toFixed(2)}, wet ${G[4].toFixed(2)}`) } }
   }
   assert.deepEqual([...new Set(low)].slice(0, 12), [])
 })

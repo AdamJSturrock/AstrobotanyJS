@@ -6,7 +6,7 @@ import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, If, int, m
 import { chunkMesh, CHUNK, QUADS, stitch, waterMesh } from '../world/plan.js'
 import { noiseMaps } from './world-air.js'
 import { groundTextures } from './ground.js'
-import { LEAST, lifted, LOW, toneOf } from '../ground/tone.js'
+import { LEAST, leastOf, lifted, LOW, toneOf } from '../ground/tone.js'
 
 const col = h => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b) }
 /** Metres across the picture of what touches the ground near you (world-contact.js). */
@@ -32,7 +32,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
   const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = copies ? varying(copies.matrix.mul(vec4(normalGeometry, 0)).xyz.normalize(), 'vStoneUp') : normalWorldGeometry
   // Two scales a turn apart, so the picture never lines up with itself; the far one also carries the colour of whole hillsides.
   const rough = property('float', 'landRough'), light = property('float', 'landLight'), shine = property('vec3', 'landShine'), facing = property('vec3', 'landFacing')
-  const xz = P.xz, seen = Fn(() => {
+  const least = leastOf(climate), xz = P.xz, seen = Fn(() => {
     const near = cameraPosition.sub(P).length().toVar(), up = n.y.clamp(0, 1).toVar(), steep = smoothstep(0.86, 0.62, up).toVar(), turn = v => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))), turned = turn(xz).toVar()
     const gx = P.dFdx().toVar(), gy = P.dFdy().toVar(), look = (t, q, dx, dy, k) => t.sample(q.div(k)).grad(dx.div(k), dy.div(k)), R = texture(relief)
     const a = texture(soft, xz.div(7.3)).toVar(), b = texture(soft, turned.div(61)).toVar(), wide = texture(soft, turned.yx.div(290)).x.toVar(), wx = n.x.abs().div(n.x.abs().add(n.z.abs()).max(0.001)).toVar()
@@ -58,23 +58,23 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     }
     // Rock in beds, each with its own shade, bent by the land's own slow noise.
     const bed = P.y.div(19).add(b.x.mul(0.55)).add(wide.mul(0.8)).toVar(), beds = texture(soft, vec2(bed, 0.37)).x.mul(0.65).add(texture(soft, vec2(bed.mul(3.7), 0.71)).y.mul(0.45)).toVar()
-    const rock = mix(seenIn(c.rock2), seenIn(c.rock), smoothstep(0.36, 0.68, beds)).mul(side.w.mul(0.75).add(0.45)).toVar(), calmer = (x, k) => mix(x, x.mul(k).add((1 - k) * 0.55), close)
-    const ground = seenIn(c.soil).mul(mix(a.x.mul(0.7).add(flat.w.mul(0.55)).add(0.2), a.x.mul(0.3).add(0.85), close)).mul(wide.mul(0.7).add(0.65)).toVar()
-    const sand = seenIn(c.sand).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85)).toVar(), sandy = over(G.z, 0.5, 1.5).toVar(); sandy.assign(sandy.max(cover(2, smoothstep(0.62, 1, G.z).max(smoothstep(0.8, 1, E.x).mul(0.8))))); ground.assign(mix(ground, sand, sandy))
+    const rock = mix(seenIn(c.rock2, least), seenIn(c.rock, least), smoothstep(0.36, 0.68, beds)).mul(side.w.mul(0.75).add(0.45)).toVar(), calmer = (x, k) => mix(x, x.mul(k).add((1 - k) * 0.55), close)
+    const ground = seenIn(c.soil, least).mul(mix(a.x.mul(0.7).add(flat.w.mul(0.55)).add(0.2), a.x.mul(0.3).add(0.85), close)).mul(wide.mul(0.7).add(0.65)).toVar()
+    const sand = seenIn(c.sand, least).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85)).toVar(), sandy = over(G.z, 0.5, 1.5).toVar(); sandy.assign(sandy.max(cover(2, smoothstep(0.62, 1, G.z).max(smoothstep(0.8, 1, E.x).mul(0.8))))); ground.assign(mix(ground, sand, sandy))
     // Green in two kinds that keep to their own patches, darker where it is deep, and thick where things stand together.
-    const lush = G.y.add(feet.y.mul(0.35).mul(G.y.mul(2).min(1))).clamp().toVar(), moss = mix(seenIn(c.green), seenIn(c.green2), smoothstep(0.38, 0.66, b.x.mul(0.7).add(a.x.mul(0.3)))).mul(calmer(a.y.mul(0.75).add(0.55), 0.4)).mul(wide.mul(0.5).add(0.75)).toVar()
+    const lush = G.y.add(feet.y.mul(0.35).mul(G.y.mul(2).min(1))).clamp().toVar(), moss = mix(seenIn(c.green, least), seenIn(c.green2, least), smoothstep(0.38, 0.66, b.x.mul(0.7).add(a.x.mul(0.3)))).mul(calmer(a.y.mul(0.75).add(0.55), 0.4)).mul(wide.mul(0.5).add(0.75)).toVar()
     const mossy = over(lush, 0.7, 1.25).toVar(); mossy.assign(mix(mossy, cover(3, lush.mul(1.05).sub(a.x.oneMinus().mul(0.35))).max(over(lush, 0.7).mul(0.35)), close.mul(on[3]))); ground.assign(mix(ground, moss, mossy))
     const leaf = smoothstep(0.95, 0.62, E.w.add(a.x.sub(0.5).mul(0.7))).mul(E.y.oneMinus()).mul(G.z.oneMinus()).add(feet.y.mul(0.3)).toVar(), leafy = cover(4, leaf).toVar(); ground.assign(mix(ground, mean[4].max(0.03), leafy.mul(0.85)))
     // A trail is the same ground, trodden: paler, its lumps worn down.
-    const worn = over(E.y, 0.45, 1.4).toVar(); ground.assign(mix(ground, seenIn(c.soil).mul(1.25).add(seenIn(c.sand).mul(0.3)).mul(calmer(a.x.mul(0.35).add(0.75), 0.6)), worn.mul(0.8))); tilt.mulAssign(worn.mul(0.35).oneMinus())
+    const worn = over(E.y, 0.45, 1.4).toVar(); ground.assign(mix(ground, seenIn(c.soil, least).mul(1.25).add(seenIn(c.sand, least).mul(0.3)).mul(calmer(a.x.mul(0.35).add(0.75), 0.6)), worn.mul(0.8))); tilt.mulAssign(worn.mul(0.35).oneMinus())
     ground.mulAssign(mix(vec3(1), grain.mul(mix(1, 0.75, worn)).add(worn.mul(0.25)).mul(1.16), close)) // a little lighter near by, for the shade its crevices take away
     const stone = over(G.x.max(steep.mul(0.9)), 0.8, 0.9).toVar(), snow = over(G.w.max(u.snowed.mul(smoothstep(0.5, 0.85, up)).mul(E.x.oneMinus())).mul(up.mul(0.35).add(0.72)), 0.75, 0.85).toVar()
     // Rock close by has its own baked ground, seen from the side where it is steep.
     if (sets) If(close.mul(on[1]).mul(stone).greaterThan(0.02), () => {
       const across = steep.greaterThan(0.35).toVar(), east = wx.greaterThan(0.5).toVar(), pick = v => across.select(east.select(vec2(v.z, v.y.negate()), vec2(v.x, v.y.negate())), v.xz), q = pick(P).toVar(), dx = pick(gx).toVar(), dy = pick(gy).toVar(), C = get(ink, 1, q, dx, dy).toVar(), t = get(bump, 1, q, dx, dy).toVar(), e = t.xy.mul(2).sub(1).toVar()
-      rock.assign(mix(rock, mix(seenIn(c.rock2), seenIn(c.rock), smoothstep(0.3, 0.7, beds)).mul(share(C, 1)).mul(beds.mul(0.6).add(0.72)), close)); wall.assign(across.select(east.select(vec3(0, e.y, e.x), vec3(e.x, e.y, 0)), vec3(e.x, 0, e.y.negate())).mul(stone).mul(close)); feel.assign(mix(feel, t.zw, stone)); tilt.mulAssign(stone.oneMinus()); dark.mulAssign(stone.oneMinus())
+      rock.assign(mix(rock, mix(seenIn(c.rock2, least), seenIn(c.rock, least), smoothstep(0.3, 0.7, beds)).mul(share(C, 1)).mul(beds.mul(0.6).add(0.72)), close)); wall.assign(across.select(east.select(vec3(0, e.y, e.x), vec3(e.x, e.y, 0)), vec3(e.x, 0, e.y.negate())).mul(stone).mul(close)); feel.assign(mix(feel, t.zw, stone)); tilt.mulAssign(stone.oneMinus()); dark.mulAssign(stone.oneMinus())
     })
-    if (copies) rock.assign(rock.mul(1.35).add(seenIn(c.soil).mul(0.18))) // small stones are paler than the cliff they broke from, and dusty
+    if (copies) rock.assign(rock.mul(1.35).add(seenIn(c.soil, least).mul(0.18))) // small stones are paler than the cliff they broke from, and dusty
     ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
     const wet = E.x.max(u.wet.mul(smoothstep(0.75, 0.35, h).mul(0.55).add(0.35))).mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.66, wet)); ground.mulAssign(mix(0.5, 1, E.w))
     // Up close: grains finer than the baked pictures, at two sizes, one for a stride away and one for a hand.
