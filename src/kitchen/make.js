@@ -11,7 +11,7 @@ export const FACE = norm([sin(0.5), 0.75, cos(0.5)]) // where a guest sits: pict
 export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
   /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
-  cut(slot, how, o) { const b = cut(this.items[slot], how, o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
+  cut(slot, how, o) { const b = cut(this.items[slot], how, this.fine < 0.5 ? { ...o, detail: (o.detail ?? 0.16) * (0.3 + this.fine) } : o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** A fillet of what lies in a slot, in the dish's colours. */
   fillet(slot, o) { const b = fillet(this.items[slot], o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
