@@ -24,8 +24,8 @@ function unzip(b) {
 const jsonOf = b => { const v = new DataView(b.buffer, b.byteOffset); return v.getUint32(0, true) === 0x46546c67 ? JSON.parse(text(b.subarray(20, 20 + v.getUint32(12, true)))) : JSON.parse(text(b)) }
 const whole = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
 
-const PLANT = grow({ family: 'sporecannon', seed: 3 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch; the second is large enough to make lighter
-const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN, litter: LEAFY, element: grow(infuse({ family: 'pitcher', seed: 4 }, { mix: { Mellune: 0.6, Umb: 0.4 } }, 0.7), { detail: 0.08 }) }
+const PLANT = grow({ family: 'sporecannon', seed: 3, edition: 1 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch (in its first edition: the second has no glass); the second is large enough to make lighter
+const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { gems: grow({ family: 'swordspar', seed: 3 }, { detail: 0.08 }), cards: LEAFY, saw: SAWN, litter: LEAFY, element: grow(infuse({ family: 'pitcher', seed: 4 }, { mix: { Mellune: 0.6, Umb: 0.4 } }, 0.7), { detail: 0.08 }) }
 const MAKE = { glb: 'exportGLB', gltf: 'exportGLTF', fbx: 'exportFBX', obj: 'exportOBJ', usdz: 'exportUSDZ', ply: 'exportPLY', stl: 'exportSTL', lods: 'exportLODBundle', kit: 'exportEngineKit' }
 const SMALL = { textures: false, colliders: false, textureSize: 64, maxBones: 12, rig: false, normalMap: false, levels: [{ name: 'LOD0', detail: 0.12, screen: 0.3 }, { name: 'LOD1', detail: 0.06, screen: 0 }], engine: 'godot', detail: 0.12 }
 /** Export and read back: { files, main (its bytes), json, scene, clips, data }. */
@@ -82,6 +82,7 @@ Object.assign(PROBES, {
 const sides = o => { let n = 0; o.scene.traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }
 PROBES.afflict = Object.fromEntries(FORMATS.map(k => [k, (o, off) => sides(o) > sides(off) * 1.1 && o.data?.afflict?.strain === 'blight' && 'baked'])) // crystals grown right through it, in the mesh itself
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
+PROBES.gems = {} // only a scene has it: files of a stone are the same with it and without
 PROBES.hologram = Object.fromEntries(FORMATS.map(k => [k, o => o.data?.hologram?.look === 'voxel' && [...o.files.keys()].some(n => n.endsWith('_hologram.glsl')) && 'baked']))
 const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' }, afflict: { kind: 'blight', amount: 1 }, litter: { size: 64 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 

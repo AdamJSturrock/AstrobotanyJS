@@ -226,7 +226,7 @@ function dress(mesh, look, twin = null) {
     const base = shapeOf(mesh, use, twin), kept = cages.get(g), key = `view ${use.shape} ${twin ? 'twin' : ''} ${use.layers.map(l => l.real ? 'r' : 'l').join('')} ${Array.isArray(was.material)}`; let view = kept.get(key)
     if (!view) {
       kept.set(key, view = new THREE.BufferGeometry()); for (const k in base.attributes) view.setAttribute(k, base.attributes[k]); view.setIndex(base.index); view.boundingBox = base.boundingBox; view.boundingSphere = base.boundingSphere
-      let i = 0; for (const l of use.layers) { if (l.real) { const parts = g.groups.length ? g.groups : [{ start: 0, count: Infinity, materialIndex: 0 }]; if (use.shape === 'skin' && !twin) for (const q of parts) view.addGroup(q.start, q.count, i + q.materialIndex); i += Array.isArray(was.material) ? was.material.length : 1 } else view.addGroup(0, base.index?.count ?? Infinity, i++) }
+      let i = 0; for (const l of use.layers) { if (l.real) { const parts = g.groups.length ? g.groups : [{ start: 0, count: Infinity, materialIndex: 0 }]; if (use.shape === 'skin' && !twin) for (const q of parts) view.addGroup(q.start, q.count, i + (q.materialIndex === 'gem' ? 0 : q.materialIndex)); i += Array.isArray(was.material) ? was.material.length : 1 } else view.addGroup(0, base.index?.count ?? Infinity, i++) }
       view.addEventListener('dispose', () => g.dispose()) // whoever throws the plant away while it is a hologram throws away the plant
     }
     mesh.geometry = view; wardrobe.set(view, { of }) // so growing up (setAge) keeps the hologram
@@ -297,7 +297,7 @@ function takeOff(object, { seconds = 0, from = 'nothing' } = {}) {
   }
   const age = object.userData.plant?.age; undress(object)
   // It may have grown up, or been made young, while it was a hologram.
-  if (age !== undefined && Array.isArray(object.material) && !object.userData.play && OWN.every(k => object.geometry.attributes[k])) object.material = plantMaterials(age < 1)
+  if (age !== undefined && Array.isArray(object.material) && !object.userData.play && OWN.every(k => object.geometry.attributes[k])) object.material = wardrobe.get(object.geometry)?.of(age < 1) ?? plantMaterials(age < 1, object.userData.plant.fourth?.o.view)
   return object
 }
 wire('hologram', (plant, v) => { const o = typeof v === 'string' ? { look: v } : v === true ? {} : v; setHologram(plant, o.look ?? 'auto', o) })

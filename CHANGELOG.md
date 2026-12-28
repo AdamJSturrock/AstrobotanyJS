@@ -8,10 +8,15 @@ The first release.
 
 ### What it has
 
+- **8 to 32 dimensions**: `foldShape({ seed, dims })` mirrors one point through up to 32 dimensions and keeps the shadow. Four families grow on such shadows: mirror roses, fruit skeletons, coral fans and root mandalas.
+- **Crystals you can see into**: veils, needles and younger crystals inside, light bent at every facet, broken host rock and real metal. `features: { gems: false }` gives the plain look. Small crystals sit in new places.
+- **Holograms off again**: a plant with a fine surface, a crystal or a plant in four dimensions gets its own look back, not the plain one.
+- **Updates no longer break an open Studio**: what a page opened earlier still needs stays on the site for eight more publishes.
+- **Typing on a phone**: an open keyboard no longer makes the Studio think the phone was turned on its side, which closed the panel.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 60 plainest plants drawn again. `edition: 2` grows the new one; without it nothing changes.
+- **Second editions**: the 100 plainest plants drawn again. These 100 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
 - **Effects on WebGPU**: a layer made before its plants no longer stops the page.

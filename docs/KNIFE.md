@@ -35,7 +35,7 @@ c.on('give', ({ force }) => {})
 | `ends` | What a free slice does: `fall`, `roll`, `shatter`, `crumble`, `flop`, `drift`, `close` |
 | `crumbs`, `strings`, `flow` | What comes off, what holds on, what runs out |
 
-`matterOf({ texture, inside, kind, id })` picks the matter of any thing by rule: its texture words first, then what lives inside it, then its kind.
+`matterOf({ texture, inside, kind, id })` picks the matter of any thing by rule: its texture words first, then what lives inside it, then its kind. `matterFor(item)` gives a whole matter in a pantry item's own name and colours, ready for `createCutting({ matter })`; the page does the same with `?item=vegtomato/fruit/4`.
 
 ## On a phone
 

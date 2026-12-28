@@ -8,8 +8,8 @@ import { surfaceSample } from '../src/surface/sample.js'
 
 const sum = d => { const h = createHash('sha1'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'ride', 'rise', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex') }
 
-test('there are 24 surfaces, plain data, each with words of its own', () => {
-  assert.equal(SURFACE_NAMES.length, 24); assert.equal(new Set(SURFACE_NAMES.map(n => SURFACES[n].about)).size, 24)
+test('there are 28 surfaces, plain data, each with words of its own', () => {
+  assert.equal(SURFACE_NAMES.length, 28); assert.equal(new Set(SURFACE_NAMES.map(n => SURFACES[n].about)).size, 28)
   for (const n of SURFACE_NAMES) { assert.deepEqual(JSON.parse(JSON.stringify(SURFACES[n])), SURFACES[n]); assert.ok(SURFACES[SURFACES[n].fine[0]].hidden, `${n}: its close-up layer is one of the finest`) }
 })
 test('every tile repeats without a seam, is relief first, and keeps most of itself calm', () => {

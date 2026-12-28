@@ -51,6 +51,8 @@ addFeature({ id: 'glass', name: 'See-through parts', about: 'Jelly, bladders and
   carries: { ...TREE, fbx: 'full', obj: 'full', usdz: 'full', ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'pearl', name: 'Pearly sheen', about: 'Shifting colour, like the inside of a shell', group: 'look', default: true, has: d => some(d.skin, 2, 60),
   carries: { glb: ['baked', 'a metal sheen; Rich materials makes it real'], gltf: ['baked', 'a metal sheen; Rich materials makes it real'], lods: ['baked', 'a metal sheen'], kit: ['baked', 'a metal sheen; Rich materials makes it real'], fbx: ['baked', 'a metal sheen in the ORM picture and the material'], obj: ['baked', 'a metal sheen in the ORM picture and the material'], usdz: ['baked', 'a metal sheen'], ply: ['no', LONE], stl: ['no', PLAIN] } })
+addFeature({ id: 'gems', name: 'Crystals you see into', about: 'Stones: facets with an inside, rock with grain, metal that mirrors', group: 'look', default: true, has: d => !!d.gems?.length,
+  carries: Object.fromEntries(FORMATS.map(k => [k, ['no', ['stl'].includes(k) ? PLAIN : 'it is worked out on the graphics card; the colours of the facets come along']])) })
 addFeature({ id: 'finish', name: 'Rich materials', about: 'Real glass, pearl, wet shine and brighter light, for programs that know them', group: 'look',
   carries: { ...TREE, fbx: ['no', 'its materials are too old for this'], obj: ['no', 'its materials are too old for this'], usdz: ['baked', 'only the wet shine'], ply: ['no', LONE], stl: ['no', PLAIN] } })
 addFeature({ id: 'textures', name: 'Painted textures', about: 'Colour, light and shine as pictures, with a UV map', group: 'look', cost: { textures: 4 },

@@ -126,6 +126,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
     const gloss = family.ownMatter && m.skinA.slice(0, m.n * 4); weather(m, genome.world.finish, genome.height)
     if (gloss) for (let j = 1; j < gloss.length; j += 4) m.skinA[j] = gloss[j] // a soft plant's gloss says which skin is wet: see src/parts/goo-matter.js
   }
+  if (genome.edition === 2) m.seatRoots()
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
   if (genome.infused) soak(ctx, m) // an element of the alien table in it (src/elements/infuse.js)
@@ -133,7 +134,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
   growStructures(ctx, m)
   turing(ctx, m) // Turing reaction-diffusion pelt and X-ray skin pass (src/parts/turing.js)
   lifestage(ctx, m) // life stage, death, relic crust, fallen topple and GPU leaf-fall pool
-  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(worn ? { worn } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
+  const d = m.finish(); let e = Object.assign(d, { genome, water: !!ctx.water, lamp: lamp(d), vein: ctx.pal.glow, body: body(d, ctx), lenses: packLenses(d, ctx.lenses), ...(ctx.drips?.length ? { drips: ctx.drips.map(({ at, ...d }) => d) } : {}), ...(worn ? { worn } : {}), ...(m.gems ? { gems: m.gems, rims: Uint8Array.from({ length: d.count }, (_, i) => m.rims[i] ?? 0), rock: m.rock, matter: m.matter, tip: ctx.pal.tip } : {}), ...(ctx.hybridReport ? { hybridReport: ctx.hybridReport } : {}) })
   if (m.breaks?.size) e = splinter(e, [...m.breaks], { detail })
   if (leaves) e = trimLeaves(e, leaves)
   if (saw) e = sawPlant(e, { detail, ...saw })
