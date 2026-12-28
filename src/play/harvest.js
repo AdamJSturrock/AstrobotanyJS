@@ -4,6 +4,7 @@
 import { ROLE, riseFlags, rideOf } from '../motion.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 
 const { min, max, hypot, sqrt } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x))
 /** How rare a harvest can be, commonest first, and the share of all harvests of each. */
@@ -53,7 +54,7 @@ function wordFor(genome, kind) {
  * organOf (non-enumerable on the list): the organ number of every vertex, 0 for none.
  */
 export function harvestOf(d, { most = 32, min: least = 0.02 } = {}) {
-  const n = d.count, R = d.root, P = d.position, genome = d.genome, k = d.box / 32767, H = d.height, size = max(H, d.max[0] - d.min[0], d.max[2] - d.min[2])
+  const n = d.count, R = d.root, P = d.position, genome = d.genome, crop = CROP.test(rootOf(genome.family)), k = d.box / 32767, H = d.height, size = max(H, d.max[0] - d.min[0], d.max[2] - d.min[2])
   const organOf = new Uint8Array(n), none = Object.defineProperty([], 'organOf', { value: organOf }); if (!n) return none
   // Parts that share a pivot are one thing already.
   const up = [], groups = [], byPoint = new Map(), groupOf = new Int32Array(n).fill(-1), key = (x, y, z) => ((x + 32768) * 65536 + y + 32768) * 65536 + z + 32768
@@ -103,12 +104,12 @@ export function harvestOf(d, { most = 32, min: least = 0.02 } = {}) {
     const centre = [0, 1, 2].map(c => (b.lo[c] + b.hi[c]) / 2), radius = hypot(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) / 2; if (radius < size * least || !b.kin) continue
     const stone = (genome.genes?.crystal ?? 0) > 0.5 && b.gloss / b.n > 170, q = b.m, [x, y, z] = [q[0] / b.n, q[1] / b.n, q[2] / b.n], [thick, round] = bulk(q[3] / b.n - x * x, q[4] / b.n - y * y, q[5] / b.n - z * z, q[6] / b.n - x * y, q[7] / b.n - y * z, q[8] / b.n - x * z)
     // A closed, bulky thing among the leaves is a fruit or a pod, whatever the plant calls it.
-    const kind = stone ? 'crystal' : role === ROLE.LEAF && thick > 0.4 && round > 0.24 || CROP.test(genome.family) && role !== ROLE.LEAF && role !== ROLE.TUBER && thick > 0.35 ? 'fruit' : KIND[role] ?? 'growth'
+    const kind = stone ? 'crystal' : role === ROLE.LEAF && thick > 0.4 && round > 0.24 || crop && role !== ROLE.LEAF && role !== ROLE.TUBER && thick > 0.35 ? 'fruit' : KIND[role] ?? 'growth'
     const rel = radius / size, glow = b.glow / b.n / 255
     found.push({ b, role, kind, centre, radius, glow, share: b.n / n, want: WANTED[kind] * sqrt(clamp(rel / 0.2)) * (rel > 0.75 ? 0.5 : 1) * (1 + glow) })
   }
   // A plant drawn all in stems (a chilli, a ginger, a ribcage): its closed pieces that carry nothing count, such as pods and lobes.
-  if (found.length < 3 || CROP.test(genome.family) && !found.some(o => o.kind === 'fruit')) {
+  if (found.length < 3 || crop && !found.some(o => o.kind === 'fruit')) {
     const lumps = new Map()
     for (let i = 0; i < n; i++) {
       const { role } = riseFlags(d.rise?.[i * 4 + 3] ?? 0); if (groupOf[i] >= 0 || role === ROLE.ROOT || role === ROLE.FALL || (d.hyper && d.hyper[i * 4 + 3] & 3 && !d.folds)) continue // a plant that folds comes home again: its drops, buds and embers can be picked like any other's
@@ -122,16 +123,16 @@ export function harvestOf(d, { most = 32, min: least = 0.02 } = {}) {
     // On a plant that folds, what lies wholly inside a closed thing is part of it: the heart of a drop comes off with the drop.
     const inside = (h, b) => h !== b && away(h.centre, b.centre) + h.r < b.r * 0.97 && h.r < b.r * 0.9, round2 = b => b.r < size * 0.3 && max(...b.half) < min(...b.half) * 1.8
     if (list.length > 1 && list.length < 900) for (const b of list) {
-      const { centre, r: radius, at } = b; if (radius < size * max(least, 0.03) || radius > size * 0.3 || b.lo[1] < H * 0.04 && !CROP.test(genome.family)) continue; if (d.folds && list.some(o => round2(o) && inside(b, o))) continue
+      const { centre, r: radius, at } = b; if (radius < size * max(least, 0.03) || radius > size * 0.3 || b.lo[1] < H * 0.04 && !crop) continue; if (d.folds && list.some(o => round2(o) && inside(b, o))) continue
       const own = [], q = new Float64Array(9); for (let i = 0; i < n; i++) if (groupOf[i] < 0 && piece(i) === b.s) { own.push(i); const x = P[i * 3] - centre[0], y = P[i * 3 + 1] - centre[1], z = P[i * 3 + 2] - centre[2]; q[0] += x; q[1] += y; q[2] += z; q[3] += x * x; q[4] += y * y; q[5] += z * z; q[6] += x * y; q[7] += y * z; q[8] += x * z }
       if (!own.length) continue // it went with something it sits in
       const m = own.length, [thick, round] = bulk(q[3] / m - (q[0] / m) ** 2, q[4] / m - (q[1] / m) ** 2, q[5] / m - (q[2] / m) ** 2, q[6] / m - q[0] * q[1] / m / m, q[7] / m - q[1] * q[2] / m / m, q[8] / m - q[0] * q[2] / m / m), plump = thick > 0.45 && round > 0.16; if (b.lo[1] < H * 0.04 && !plump) continue
       // Something else rooted in it? Then it is a limb, and what it carries would be left hanging. A plump one is only that if what it carries is of some size.
       if (held.some(h => d.folds && h.b && plump && inside(h.b, b) ? false : plump ? h.r > radius * 0.45 && hypot(...h.p.map((v, c) => (v - centre[c]) / b.half[c])) < 0.95 && away(h.p, at) > radius * 0.25 : away(h.p, centre) < radius * 0.8 && away(h.p, at) > radius * 0.15)) continue
       // Or it holds something up at its far end.
-      if (!plump || !CROP.test(genome.family) && !d.folds) { let end = own[0], l = -1; for (const i of own) { const q = away([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], at); if (q > l) { l = q; end = i } } if (list.some(o => o !== b && o.r > radius * 0.5 && hypot(...[0, 1, 2].map(c => (P[end * 3 + c] - o.centre[c]) / o.half[c])) < 1.1)) continue }
+      if (!plump || !crop && !d.folds) { let end = own[0], l = -1; for (const i of own) { const q = away([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], at); if (q > l) { l = q; end = i } } if (list.some(o => o !== b && o.r > radius * 0.5 && hypot(...[0, 1, 2].map(c => (P[end * 3 + c] - o.centre[c]) / o.half[c])) < 1.1)) continue }
       b.kin = { p: at }; up[b.f] = b.f; for (const i of own) groupOf[i] = b.f; if (d.folds && plump) { const has = new Set(list.filter(o => inside(o, b)).map(o => o.s)); if (has.size) for (let i = 0; i < n; i++) if (groupOf[i] < 0 && has.has(piece(i))) groupOf[i] = b.f }
-      const glow = b.glow / b.n / 255, kind = plump && CROP.test(genome.family) ? 'fruit' : 'growth'; found.push({ b, role: ROLE.STEM, kind, centre, radius, glow, share: b.n / n, want: WANTED[kind] * (plump ? 1.6 : 1) * sqrt(clamp(radius / size / 0.2)) * (1 + glow) })
+      const glow = b.glow / b.n / 255, kind = plump && crop ? 'fruit' : 'growth'; found.push({ b, role: ROLE.STEM, kind, centre, radius, glow, share: b.n / n, want: WANTED[kind] * (plump ? 1.6 : 1) * sqrt(clamp(radius / size / 0.2)) * (1 + glow) })
     }
   }
   if (!found.length) return none

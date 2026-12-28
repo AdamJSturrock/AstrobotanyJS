@@ -12,11 +12,11 @@ const young = id => grow({ family: id, seed: FAMILIES.get(id).poster ?? 1 }, { d
 const far = (P, m, i) => Math.hypot(P[i * 3] - m.position[i * 3], P[i * 3 + 1] - m.position[i * 3 + 1], P[i * 3 + 2] - m.position[i * 3 + 2])
 
 test('each belongs to a family, in numbers the law knows, and no two are the same', () => {
-  const seen = new Set()
+  const seen = new Map()
   for (const id of ids) {
     assert.ok(FAMILIES.has(id), id); const [hold, ...layers] = MOVES[id]; assert.ok(hold > -1 && hold < 1 && layers.length >= 1 && layers.length <= 2, id)
     for (const l of layers) { for (const [k, v] of Object.entries(l)) assert.ok(KEYS.has(k) && Number.isFinite(v), `${id} ${k}`); assert.ok(l.rate > 0 && Number.isInteger(l.round ?? 0), id) }
-    const k = JSON.stringify(MOVES[id]); assert.ok(!seen.has(k), id); seen.add(k)
+    const k = JSON.stringify(MOVES[id]); assert.ok(!seen.has(k) || FAMILIES.get(id).was === seen.get(k) /* drawn on it first */, id); seen.set(k, id)
   }
 })
 

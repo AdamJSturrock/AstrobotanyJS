@@ -70,18 +70,18 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
  */
 export const BIG = {
   air: {
-    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'cochleaspire', 'weatherjar', 'surcondenser', 'potiongourd', 'gravitywell'],
-    near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'dmwhirl', 'dttribrachidium', 'octapod', 'sfvenomquill', 'homunculuspod'],
-    ledge: ['ribvault', 'cliffordine', 'nerveplexus', 'kinxastrolabe', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'cospenrose', 'membranekite', 'bojawtrap', 'coswormhole', 'dmcage'],
-    wall: ['gutvine', 'nebulaegg', 'kinxklein', 'octapod', 'cliffordine', 'sfwalllung'], hang: ['nerveplexus', 'alveolisac', 'nebulaegg', 'ovumclutch', 'sfvenomquill', 'bogristlefan'],
+    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'gearsun', 'brewbag', 'cochleaspire', 'weatherjar', 'coilstill', 'potiongourd', 'gravitywell'],
+    near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'dmwhirl', 'dttribrachidium', 'octapod', 'dartsphere', 'homunculuspod'],
+    ledge: ['ribvault', 'cliffordine', 'nerveplexus', 'skyring', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'impossiblewreath', 'membranekite', 'bojawtrap', 'coswormhole', 'dmcage'],
+    wall: ['gutvine', 'nebulaegg', 'kinxklein', 'octapod', 'cliffordine', 'sfwalllung'], hang: ['nerveplexus', 'alveolisac', 'nebulaegg', 'ovumclutch', 'dartsphere', 'bogristlefan'],
     floor: ['dtconophyton', 'syruplamp', 'homunculuspod', 'beckoner', 'tesseroot', 'dmwhirl'], rim: ['dmlantern', 'dmcross', 'backbone', 'kinxtensegrity', 'gravitywell', 'phasearch'],
   },
   water: {
-    hero: ['heartcage', 'spongepump', 'surgespire', 'flutedanemone', 'dtcrinoid', 'sfbulbbush', 'abyciliacrown', 'hyperleaf'],
+    hero: ['heartcage', 'spongepump', 'surgespire', 'flutedanemone', 'dtcrinoid', 'tipcone', 'abyciliacrown', 'hyperleaf'],
     near: ['anemone', 'braindome', 'discanemone', 'frothcoral', 'clamwort', 'cupcolony', 'discpolyp', 'dtarchaeocyath', 'coralbloom', 'bowlcoral', 'gyroidsponge', 'shurchin', 'shfernseam'],
-    ledge: ['staghorn', 'tubesponge', 'organpipe', 'frilledcolumn', 'foldsponge', 'nervecoral', 'dtcharnia', 'lettucecoral', 'filamentcup', 'jadefrill', 'veilcorals'],
-    wall: ['seafan', 'needlefan', 'capillaryfan', 'synapsefan', 'tallycoral', 'wireplume', 'dtdickinsonia'], hang: ['softree', 'spawncurtain', 'chalktuft', 'raftfern', 'ribbonbed'],
-    floor: ['driftcoral', 'braincoral', 'sfcovetree', 'hexacoral', 'shconch', 'shsteeple', 'shpagoda', 'furplushcoral'], rim: ['kelp', 'rufflekelp', 'sugarkelp', 'bmsargassum', 'surgespire'],
+    ledge: ['staghorn', 'tubesponge', 'organpipe', 'frilledcolumn', 'foldsponge', 'ladderhelix', 'dtcharnia', 'lettucecoral', 'filamentcup', 'jadefrill', 'veilcorals'],
+    wall: ['seafan', 'needlefan', 'arteryfan', 'synapsefan', 'tallycoral', 'wireplume', 'dtdickinsonia'], hang: ['softree', 'spawncurtain', 'chalktuft', 'raftfern', 'ribbonbed'],
+    floor: ['driftcoral', 'braincoral', 'sfcovetree', 'polypdome', 'shconch', 'shsteeple', 'shpagoda', 'furplushcoral'], rim: ['kelp', 'ripplestrap', 'sugarkelp', 'bmsargassum', 'surgespire'],
   },
 }
 /** Where each stands: ny which way the rock faces, y height, tall metres, n how many at quality 1 in a gorge 30 m long, gap between them, kinds how many kinds at the least (more on the better levels), up how far it stands up from the rock's own direction, far how deep into the gorge, tris share of the triangles. */

@@ -3,6 +3,7 @@
 // when one does. A family may say it outright: defineFamily({ ..., releases: [{ kind: 'slime', amount: 0.6 }] }), or [] for nothing.
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { FAMILY_TAGS } from '../earth/tags.js'
 import { KINDS } from './kinds.js'
 
@@ -53,12 +54,12 @@ const TURNS = { spores: { seed: 5, poison: 3, heal: 1, sleep: 1 }, puff: { seed:
  * Give it a finished genome (resolve(), or mesh data's .genome).
  */
 export function releaseOf(genome) {
-  const f = FAMILIES.get(genome.family), g = genome.genes ?? {}, stage = g.stage ?? 0.4, water = !!f?.water, out = new Map()
+  const f = FAMILIES.get(genome.family), g = genome.genes ?? {}, stage = g.stage ?? 0.4, water = !!f?.water, out = new Map(), named = [genome.family, rootOf(genome.family)].find(k => k in BY_NAME) // a drawing with a name of its own gives off what it did under the old one
   const add = r => { if (KINDS[r.kind] && r.amount > 0 && !(out.get(r.kind)?.amount >= r.amount)) out.set(r.kind, r) }
   const dead = Math.max(ramp(0.72, 0.86, stage), Math.min(1, g.fallen ?? 0) * 0.85)
   if (dead < 0.5) {
     if (f?.releases) f.releases.forEach(add)
-    else if (genome.family in BY_NAME) read(BY_NAME[genome.family]).forEach(add)
+    else if (named) read(BY_NAME[named]).forEach(add)
     else for (const t of FAMILY_TAGS[genome.family] ?? []) if (BY_TAG[t]) read(BY_TAG[t]).forEach(add)
     // What it is made of has its own say: any plant that is molten throws embers, and rime sheds ice.
     if (g.molten > 0.2) add({ kind: 'embers', amount: 0.25 + g.molten * 0.65 })
@@ -67,7 +68,7 @@ export function releaseOf(genome) {
     if (g.bubbly > 0.3) add({ kind: 'bubbles', amount: g.bubbly * (water ? 0.5 : 0.35), site: water ? 'polyps' : 'mouth' })
     if (g.wet > 0.45 && !water) add({ kind: 'slime', amount: g.wet * 0.35 })
     // Out of water a weed or a drifter has nothing to bubble in. Soap and foam do: they are named, or bubbly.
-    if (!water && !(genome.family in BY_NAME) && !f?.releases && !(g.bubbly > 0.3)) out.delete('bubbles')
+    if (!water && !named && !f?.releases && !(g.bubbly > 0.3)) out.delete('bubbles')
     // Under water nothing burns, nothing drips and no dust flies; out of it no coral spawns.
     for (const k of water ? ['embers', 'slime', 'nectar', 'glitter', 'dust', 'fluff', 'seeds', 'petals', 'scent', 'steam', 'arcs', 'puff', 'pollen', 'spores'] : ['eggs', 'milt']) out.delete(k)
     // A sprout has nothing to give yet, and an old plant gives less.

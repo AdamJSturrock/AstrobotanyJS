@@ -15,6 +15,7 @@ export const LIVE = {
   craniumcap: [0.18, { swell: 0.065, round: 4, rate: 0.14 }, { lift: 0.028, out: 0.8, rate: 0.1 }], // The plates part a little along their seams and close, as if it were thinking of hatching.
   coswormhole: [0.1, { twist: 0.17, up: 0.9, rate: 0.06 }, { swell: 0.042, up: -1.2, rate: 0.16 }], // Both chalices turn against each other, slowly.
   cosnebula: [0.1, { swell: 0.07, up: 0.9, rate: 0.11 }, { lean: 0.028, up: 1.3, out: 0.7, rate: 0.09 }], // It billows, like smoke that has decided to stay.
+  cloudflask: [0.1, { swell: 0.07, up: 0.9, rate: 0.11 }, { lean: 0.028, up: 1.3, out: 0.7, rate: 0.09 }], // It billows, like smoke that has decided to stay.
   cosringplanet: [0.1, { lift: 0.041, round: 1, rate: 0.12 }, { lean: 0.021, rate: 0.08 }], // The rings tip and right themselves on their stem.
   surbelfry: [0.1, { lean: 0.026, up: 0.2, rate: 0.34 }, { twist: 0.035, up: 0.6, rate: 0.17 }], // The tower rocks as bells rock a tower, hardly at all, and never stops.
   surhourglass: [0.08, { swell: 0.12, up: 0.95, rate: 0.13 }, { twist: 0.087, rate: 0.05 }], // The glass draws a breath at the top as the bottom lets one go.
@@ -40,6 +41,7 @@ export const LIVE = {
   veinumbrella: [0.1, { girth: 0.3, lift: 0.012, up: 2.2, rate: 0.5, sharp: 0.7 }, { lean: 0.034, up: 0.6, rate: 0.14 }], // Blood goes up it in slow swallows, and every branch gives a little as one goes by.
   kinxgothic: [0.12, { swell: 0.065, lift: 0.01, up: 0.25, rate: 0.1 }, { pulse: 0, lift: 0.0078, round: 4, rate: 0.21 }], // The vault breathes in, and the stones do not come apart.
   kinxbuttress: [0.12, { lean: 0.036, rate: 0.09 }, { swell: 0.048, round: 3, rate: 0.13 }], // It leans on each buttress in turn.
+  windowarch: [0.12, { lean: 0.036, rate: 0.09 }, { swell: 0.048, round: 3, rate: 0.13 }], // It leans on each buttress in turn.
   bmbeardmoss: [0.1, { lean: 0.03, up: -1.1, out: 0.6, rate: 0.17 }, { swell: 0.03, up: -1.8, rate: 0.23 }], // The tassels stir along their length long after there was any wind.
   bmstaghorn: [0.2, { swell: 0.055, out: 0.7, rate: 0.12 }, { lean: 0.016, up: 0.4, out: 0.8, rate: 0.19 }], // The antlers spread and draw in, tips last.
   bmscaletree: [0.1, { girth: 0.19, up: 3, rate: 0.4, sharp: 0.6 }, { lean: 0.035, up: 0.3, rate: 0.08 }], // A tremor climbs the scales to the crown.
@@ -52,6 +54,7 @@ export const LIVE = {
   kinxcathedral: [0.15, { lean: 0.033, out: 0.9, rate: 0.1 }, { swell: 0.031, up: 0.6, rate: 0.16 }], // The spires bow to each other, about once in ten seconds.
   sfprismtree: [0.15, { twist: 0.13, up: 0.35, rate: 0.06 }, { lean: 0.014, out: 0.8, rate: 0.13 }], // It turns its tips to the light, and the rainbows on the ground turn too.
   phyferrospire: [0.05, { swell: 0.09, round: 1, up: 0.5, rate: 0.28 }, { girth: 0.15, up: 3.5, rate: 0.7 }], // The spikes stand up as the field comes round, and lie down behind it.
+  polehorn: [0.05, { swell: 0.09, round: 1, up: 0.5, rate: 0.28 }, { girth: 0.15, up: 3.5, rate: 0.7 }], // The spikes stand up as the field comes round, and lie down behind it.
   bmwelwitschia: [0.06, { lift: 0.04, out: 1.2, rate: 0.09 }, { swell: 0.063, round: 2, rate: 0.12 }], // Two leaves, a thousand years old, still feel about for more desert.
   bmcaudex: [0.1, { swell: 0.075, lift: 0.01, up: 0.4, rate: 0.14 }, { lean: 0.018, up: 0.5, rate: 0.1 }], // The belly fills and empties; the crown rides on it.
   bmpricklypear: [0.14, { swell: 0.066, round: 2, up: 0.8, rate: 0.17 }, { lean: 0.024, up: 0.6, rate: 0.11 }], // The pads flex like hands in a pocket, each in its turn.
