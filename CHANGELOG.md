@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **Typing on a phone**: an open keyboard no longer makes the Studio think the phone was turned on its side, which closed the panel.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
