@@ -1,6 +1,7 @@
 // The Studio's panels, in the order they appear. To add yours: one file in studio/panels/, one addPanel() here (see registry.js).
 import { addPanel } from './registry.js'
-const from = (load, name = 'build') => (host, api) => load().then(m => m[name](host, api))
+// alive: false once another panel has taken the place while this one's code was on its way; it must not draw over that one.
+const from = (load, name = 'build') => (host, api, alive) => load().then(m => alive && !alive() ? null : m[name](host, api))
 const shape = () => import('./panels/shape.js'), look = () => import('./panels/look.js'), world = () => import('./panels/world.js'), share = () => import('./panels/share.js'), find = () => import('./panels/find.js')
 
 addPanel({ id: 'plants', group: 'find', title: 'Plants', about: 'Every family, with pictures', keywords: 'browse families species list all search trees flowers corals fungi stones', modes: 'all', build: from(() => import('./guide.js')) })

@@ -57,7 +57,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
   const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); for (const w of (await readdir(own)).filter(f => f.endsWith('worker.js'))) await build({ ...common, entryPoints: [join(own, w)], outdir: join(out, name) }) }
 }
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
-await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
+for (const to of ['elements/elements', 'examples/elements']) await cp(join(root, 'examples/elements'), join(out, to), { recursive: true }) // the pictures in the alien periodic table, for its page and for the Studio's Element panel
 
 await build({ ...common, entryPoints: { worker: join(root, 'src/world/worker.js') }, outdir: join(out, 'world') }) // grows a world's plants beside the page; src/three/world.js asks for it as ../world/worker.js, which is this place on the site too
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
