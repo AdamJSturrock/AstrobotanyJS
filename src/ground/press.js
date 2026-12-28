@@ -7,6 +7,7 @@
 // that a trodden floor does not take, the slide of what stands too steep into its lowest neighbour, a grid that stays in place as a ring, and pages that keep what has left it.
 // New here: grounds that answer each in their own way (answers.js), plates that tip, paws and pads, healing by the clock, work by blocks of 16 x 16, half floats, a wide trace of old trails, and marks that light up.
 import { ANSWERS, answerOf } from './answers.js'
+import { Tile } from './tile.js'
 
 export { ANSWERS, answerOf }
 const { abs, floor, max, min, round, sqrt, exp } = Math
@@ -18,6 +19,16 @@ const F = new Float32Array(1), I = new Uint32Array(F.buffer)
 export const half = v => { F[0] = v; const b = I[0], e = (b >>> 23 & 255) - 112; return e <= 0 ? 0 : (b >>> 16 & 0x8000) | e << 10 | b >>> 13 & 1023 }
 /** Metres that the ends of the far trace's scale stand for, down and up. */
 export const FAR_DEEP = 0.15
+
+/** Fine lines for light to run along, 512 across THREADS metres: r how near a thread is (1 on it, 0 a hand away), g how near a grain that can twinkle, b which grain, a slow clouds. Made once. */
+export const THREADS = 2.6
+let lines = null
+export function threadNoise() {
+  if (lines) return lines; const n = 512, t = new Tile(n, 'threads'), w = [t.fbm(5, 4), t.fbm(5, 4)], A = t.cells(7, { warp: w, k: 0.07 }), B2 = t.cells(19, { warp: w, k: 0.03 }), C = t.cells(47, { warp: w, k: 0.012 }), P = t.cells(64), g = t.even(t.fbm(4, 3)), g2 = t.even(t.fbm(6, 3)), d = new Uint8Array(n * n * 4), byte = x => Math.round(clamp(x) * 255)
+  // Three nets, each finer than the one before, and each let go here and there, so that lines end and fork instead of closing into cells.
+  for (let i = 0; i < n * n; i++) { const e = min(A.edge[i] / 7 + max(0, g[i] - 0.9) * 0.012, B2.edge[i] / 19 * 1.5 + max(0, g2[i] + 0.1) * 0.016, C.edge[i] / 47 * 2.4 + max(0, 0.35 - g2[i] * 0.6 + g[i] * 0.4) * 0.016); d[i * 4] = byte(1 - sqrt(clamp(e / 0.03))); d[i * 4 + 1] = byte(1 - P.d[i] * 1.6); d[i * 4 + 2] = byte(P.id[i]); d[i * 4 + 3] = byte(0.5 + g[i] * 0.17) }
+  return lines = { n, data: d }
+}
 
 // What presses: width and length in metres, then its parts in half lengths: [aside, ahead, half width, half length, corner, turned (radians), how deep].
 const T = 0.56
@@ -42,7 +53,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
   if (![256, 512, 1024].includes(res)) throw new RangeError('A press window has 256, 512 or 1024 cells each way.'); if (!(size > 0.5 && size < 100)) throw new RangeError('A press window is 0.5 to 100 metres across.'); if (typeof ground === 'string' && !ANSWERS[ground]) throw new RangeError(`Unknown ground "${ground}". Kinds: ${Object.keys(ANSWERS).join(', ')}`)
   const N = res, M = N - 1, W = N / B, WW = W * W, cell = size / N, span = cell * B, FW = FAR / 4, whereIs = typeof ground === 'function' ? ground : () => ground
   // h: metres under or over the untouched ground. pack: how trodden, or for plates how open the gap is. fresh: how lately. kind: which answer, 0 none.
-  const h = new Float32Array(N * N), pack = new Uint8Array(N * N), fresh = new Uint8Array(N * N), kind = new Uint8Array(N * N), map = new Uint16Array(N * N * 4), trace = new Uint8Array(FAR * FAR * 2), near = new Uint8Array(WW)
+  const h = new Float32Array(N * N), pack = new Uint8Array(N * N), fresh = new Uint8Array(N * N), kind = new Uint8Array(N * N), map = new Uint16Array(N * N * 4), trace = new Uint8Array(FAR * FAR * 2), near = new Uint32Array(WW / 32), cover = new Uint8Array(WW)
   for (let i = 0; i < trace.length; i += 2) trace[i] = 128
   // One number each for every block: when it was last worked on, when it wants to be again, how many ticks it still slides, whether its map is behind, whether the card's copy is.
   const last = new Float64Array(WW), due = new Float64Array(WW).fill(Infinity), slide = new Uint8Array(WW), live = new Uint8Array(WW), stale = new Uint8Array(WW), dirty = new Uint8Array(WW), farLive = new Uint8Array(FW * FW), farDirty = new Uint8Array(FW * FW)
@@ -187,15 +198,15 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
     size, res, cell, map, trace, near, stamp, step, move, at, seed, answers,
     get x() { return cx * span }, get z() { return cz * span }, get time() { return now }, get marks() { return marks }, get deep() { return deep }, get tall() { return tall },
     /** Metres across the wide trace. */ wide: cell * 4 * FAR,
-    /** For whoever draws it: takes(map rectangles, trace rectangles) -> whether `near` changed: the blocks where a look into the map is worth it, each with two round it. */
+    /** For whoever draws it: takes(map rectangles, trace rectangles) -> whether `near` changed: one bit for every block where a look into the map is worth it, with two blocks round each. */
     take(onMap, onTrace) {
-      sync(); if (anyDirty) { anyDirty = false; onMap ? gather(dirty, W, B, onMap) : dirty.fill(0) } if (anyFar) { anyFar = false; onTrace ? gather(farDirty, FW, 4, onTrace) : farDirty.fill(0) } if (!liveChanged) return false; liveChanged = false; near.fill(0); for (let s = 0; s < WW; s++) if (live[s]) { const x = s % W, z = floor(s / W); for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) near[wrap(z + b) * W + wrap(x + a)] = 255 } return true
+      sync(); if (anyDirty) { anyDirty = false; onMap ? gather(dirty, W, B, onMap) : dirty.fill(0) } if (anyFar) { anyFar = false; onTrace ? gather(farDirty, FW, 4, onTrace) : farDirty.fill(0) } if (!liveChanged) return false; liveChanged = false; cover.fill(0); for (let s = 0; s < WW; s++) if (live[s]) { const x = s % W, z = floor(s / W); for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) cover[wrap(z + b) * W + wrap(x + a)] = 1 } near.fill(0); for (let s = 0; s < WW; s++) if (cover[s]) near[s >> 5] |= 1 << (s & 31); return true
     },
     /** Untouched again, everywhere. */
     clear() { for (let s = 0; s < WW; s++) leave(s, blockX(s), blockZ(s)); book.clear(); pageKey.fill(NaN); nextPage = 0; for (let f = 0; f < farLive.length; f++) if (farLive[f]) { farLive[f] = 0; farDirty[f] = 1; anyFar = true; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) tracePut(f, i, j, 0, 0) } sliding = 0; nextDue = Infinity; marks = 0 },
     stats() { let blocks = 0, moving = 0; for (let s = 0; s < WW; s++) { blocks += live[s]; moving += slide[s] > 0 } return { marks, blocks, moving, pages: book.size, bytes: api.bytes } },
     dispose() { book.clear() },
   }
-  api.bytes = [h, pack, fresh, kind, map, trace, near, last, due, slide, live, stale, dirty, farLive, farDirty, rimAt, rimBy, pageH, pagePack, pageKind, pageAt, pageKey, lat, firm, plateKey, plateHas].reduce((s, q) => s + q.byteLength, 0)
+  api.bytes = [h, pack, fresh, kind, map, trace, near, cover, last, due, slide, live, stale, dirty, farLive, farDirty, rimAt, rimBy, pageH, pagePack, pageKind, pageAt, pageKey, lat, firm, plateKey, plateHas].reduce((s, q) => s + q.byteLength, 0)
   return api
 }
