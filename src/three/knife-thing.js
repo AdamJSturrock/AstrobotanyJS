@@ -16,11 +16,11 @@ function geometryOf(d, to, at) {
 
 /**
  * layThing(item, { grow, slice, detail, budget }) -> promise of { half, high, deep, places: [x of every cut, right to left], ends: [right end of every slice], uncut, topAt(x), deepAt(x), pair(k), shards(k, n, rng), dispose }
- * budget: triangles the board may hold in all, what is left of the thing and five slices of it. What is finer than its share is simplified as it is cut.
+ * budget: triangles the board may hold in all, what is left of the thing and as many slices as lie about at once (lying). What is finer than its share is simplified as it is cut.
  * pair(k): what is left of the k-th cut and the slice it frees. Asked for ahead and kept until taken.
  */
-export async function layThing(item, { grow, slice = 0.2, detail = 0.2, budget = Infinity, rng = Math.random } = {}) {
-  const REST = round(budget * 0.42), SLICE = round(budget * 0.112), d = await grow({ item, cuts: [], detail, most: round(budget * 0.72) }), lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const i of d.index) for (let c = 0; c < 3; c++) { const v = d.position[i * 3 + c]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) }
+export async function layThing(item, { grow, slice = 0.2, detail = 0.2, budget = Infinity, lying = 5, rng = Math.random } = {}) {
+  const REST = round(budget * 0.4), SLICE = round(budget * 0.54 / lying), d = await grow({ item, cuts: [], detail, most: round(budget * 0.72) }), lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const i of d.index) for (let c = 0; c < 3; c++) { const v = d.position[i * 3 + c]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) }
   const e = hi.map((v, i) => v - lo[i]), { x, y, z } = lieOf(e) // a long one lies down, its crown to the knife
   const along = r => { const a = r.map((v, i) => v * (v > 0 ? lo[i] : hi[i])).reduce((s, v) => s + v, 0), b = r.map((v, i) => v * (v > 0 ? hi[i] : lo[i])).reduce((s, v) => s + v, 0); return [a, b] }, X = along(x), Y = along(y), Z = along(z), size = r => max(1e-6, r[1] - r[0]), k = min(2.7 / size(X), 1.14 / size(Y), 1.5 / size(Z)), to = { x, y, z, k, o: [-(X[0] + X[1]) / 2 * k, -Y[0] * k, -(Z[0] + Z[1]) / 2 * k] }
   const half = size(X) * k / 2, high = size(Y) * k, deep = size(Z) * k, uncut = geometryOf(d, to, [])

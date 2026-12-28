@@ -29,11 +29,23 @@ await c.set(itemOf('vegtomato/fruit/4'))      // or c.set('taffy'), one of FOODS
 const c2 = createCutting({ matter: item, grow })   // grow(job): one job of src/parts/harvest-call.js, best in a worker
 ```
 
-- **Links.** `/cut/?i=family/organ/seed` opens one thing, `?surprise` any thing, `?matter=taffy` a food. The pantry's card has "Cut it slowly", and the page has "Cook with it".
+- **Links.** `/cut/?i=family/organ/seed` opens one thing, `?surprise` any thing, `?matter=taffy` a food. The pantry's card has "Cut it slowly", and the page has "Cook with your 3 slices".
 - **A slice ahead.** `layThing()` in `src/three/knife-thing.js` turns the thing so that the knife crosses its length and cuts the next slice while you are still in this one. If it is late, the edge waits over the skin.
 - **How it answers.** `wayOf(item)` in `src/knife/foods.js`: 21 foods have a way of their own (marshmallow sinks, taffy stretches, caviar pops, sherbet fizzes, a scoop curls, a waffle snaps in two). Everything else answers by what it is and how it feels, in 11 ways: crisp, juicy, stringy, crumbly, molten, waxy, grainy, silky, crystal, husk, leaf.
 - **A way** is a line of data: `answer`, `ends`, `breaks` (into how many pieces a slice goes when it lands), `close` (what the fresh face shows near by), `crumbs`, `strings`, `flow` and `sound`.
 - **Weight.** A quick hand is heavier: it dents less, sinks harder, throws more crumbs and is louder. `blade.quick` is how quick.
+- **A budget.** A thing and the slices that lie about stay under 58,000 triangles together (`budget`). What is finer is simplified as it is cut, by `lighten()`, so the caviar and the aspic fit too.
+
+## Slices go to the kitchen
+
+The link carries what you cut: which thing, across which side, and where the knife went. The [kitchen](KITCHEN.md) grows the thing again and cuts it at those very places, so the dish holds the same slices. They fall in from above.
+
+```js
+import { cutText, planesOf, readCut } from 'astrobotanyjs/knife/slices'
+c.tale                                        // { item: 'honeytap/fruit/101', axis: 'y', at: [0.0988, 0.0818, 0.0649] }, metres of the thing
+cutText(c.tale)                               // 'y.9876.8182.6488', for a link: /kitchen/?from=honeytap/fruit/101&cut=y.9876.8182.6488
+growItem(item, { cuts: planesOf(c.tale, 1) }) // the second slice again, anywhere
+```
 
 ## How it works
 
