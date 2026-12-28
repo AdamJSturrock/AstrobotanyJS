@@ -117,5 +117,10 @@ INSIDES.chambers = F => {
   for (let i = 0; i < 1500 && seeds.length < 130; i++) { const p = [rng.range(-1, 1) * shape.rMax, rng.range(shape.yLo, shape.yHi), rng.range(-1, 1) * shape.rMax]; shape.lie(...p, q0); const c = cavity(p, q0), r = U * rng.range(0.022, 0.04) * F.size; if (c > -r * 0.4 || c < -r * 1.6) continue; seeds.push({ p, r, long: 1.4, kind: 'seedlet', free: true, axis: rng.dir() }) }
   return { rind: 0.05, grid: 72, cavity, seeds, flesh(q, o) { flesh(F, q, o, T.blend(T.flesh, T.pith, 0.4), T.deep, 0.6); o.to(T.vein, 0.5 * smooth(0.25, 0.1, q.s)).glow(T.glow, 0.4 * smooth(0.2, 0.08, q.s)); rim(F, q, o, 0.6); rind(F, q, o, 0.03) }, wall(q, o) { const v = smooth(0.12, 0.02, abs(noise(q.x * 5 / U, q.y * 5 / U, q.z * 5 / U))); o.set(T.blend(T.flesh, T.pith, 0.35), 0.85, 0.55).to(T.vein, 0.6 * v).glow(T.glow, 0.16 + 0.45 * v); o.h = 0.01 * U * v; o.ao = 0.75 } }
 }
+// A drop of sap: nothing but itself, with a slow swirl in it and what rose to the top.
+INSIDES.drop = F => {
+  const { T, U, rng, shape } = F, seeds = [], q = {}; for (let i = 0; i < 160 && seeds.length < 22; i++) { const p = [rng.range(-1, 1) * shape.rMax, rng.range(F.mid - 0.1 * U, shape.yHi), rng.range(-1, 1) * shape.rMax], r = U * rng.range(0.012, 0.05); shape.lie(...p, q); if (q.e < r + 0.05 * U) continue; seeds.push({ p, r, kind: 'bubble', free: true, axis: rng.dir() }) }
+  return { rind: 0.02, seeds, flesh(q, o) { const s = 0.5 + 0.5 * sin(q.y * 9 / U + 5 * noise(q.x * 2 / U, q.y * 1.2 / U, q.z * 2 / U)); o.set(T.flesh, 0.95, 1).to(T.deep, 0.5 * s).glow(T.glow, 0.15 + 0.4 * (1 - s) * smooth(0.7, 0.1, q.s)); o.h = 0.01 * U * s }, wall(q, o) { o.set(T.flesh, 0.95, 1).glow(T.glow, 0.25) } }
+}
 /** The names added here. */
 export const HARVEST_INSIDES = ['drupe', 'pips', 'locules', 'kernel', 'rings', 'layers', 'cob', 'grains', 'scales', 'gleba', 'peas', 'rays', 'chambers']
