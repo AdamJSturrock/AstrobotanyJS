@@ -40,6 +40,7 @@ test('descriptions come after the first plant, and nothing the page does before 
   await page.words(); for (const id of ids) assert.equal(page.FAMILIES.get(id).about, whole.FAMILIES.get(id).about, id)
 })
 test('the kitchen cooks the same dish from its pieces', async () => {
+  for (const job of [{ into: 'bloodmango/fruit/7' }, { menu: true }, { order: { form: 'soup', seed: 12, from: ['vegtomato/fruit/4'] } }]) assert.deepEqual(JSON.parse(JSON.stringify(await core.orderWhenLoaded(job))), JSON.parse(JSON.stringify(dishJob(job))))
   const told = [], ask = { seed: 4, form: 'heart' }, { d } = await core.cookWhenLoaded({ ask, detail: 0.12 }, r => told.push(r)), recipe = dishJob({ order: ask }); assert.deepEqual(JSON.parse(JSON.stringify(told[0])), JSON.parse(JSON.stringify(recipe))); assert.equal(print(d), print(dishJob({ cook: recipe, detail: 0.12 })))
 })
 test('hybrids, body plans and grafts, with nothing loaded before them', async () => {

@@ -87,6 +87,8 @@ export async function cutWhenLoaded(job) {
   const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await ready(g)
   return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
 }
+/** The words of the kitchen (see load.js): its own code, and what every plant is said to be, but no plant's code. */
+export async function orderWhenLoaded(job) { await Promise.all([load(TABLE.called['src/kitchen/cook.js']), allWords()]); return dishJob(job) }
 /** A dish, once the kitchen and the plants in it are here (see load.js). Each item is grown small first: what its plant lacks is found there and not halfway through the cooking. */
 export async function cookWhenLoaded({ menu, ask, detail }, told) {
   await Promise.all([...[TABLE.called['src/kitchen/cook.js'], cutter].map(load), menu || allWords()]); if (menu) return dishJob({ menu }) // choosing what goes in reads what many plants are said to be

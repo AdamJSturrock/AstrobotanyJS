@@ -1,10 +1,10 @@
 // The door to the kitchen for a worker: functions and nothing else, so the built site can fetch the kitchen, and the plants of one dish,
 // when someone orders it (ON_CALL in tools/split.mjs).
-import { DISHES, forgetBits, growDish, itemOf, resolveDish } from './index.js'
+import { DISHES, dishesFor, forgetBits, growDish, itemOf, resolveDish } from './index.js'
 import { growItem } from '../pantry/grow.js'
-/** { menu } -> every form. { order: ask } -> the recipe. { taste: item id } -> that item, small. { cook: recipe, detail } -> the dish, with d.items: { item id: { name, cooking } }. */
-export function dishJob({ menu, order, taste, cook, detail = 0.5 }) {
-  if (menu) return DISHES; if (order !== undefined) return resolveDish(order); if (taste) return growItem(taste, { detail: 0.08 })
+/** { menu } -> every form. { order: ask } -> the recipe. { into: item id } -> the dishes it can go into. { taste: item id } -> that item, small. { cook: recipe, detail } -> the dish, with d.items: { item id: { name, cooking } }. */
+export function dishJob({ menu, into, order, taste, cook, detail = 0.5 }) {
+  if (menu) return DISHES; if (into) return dishesFor(into); if (order !== undefined) return resolveDish(order); if (taste) return growItem(taste, { detail: 0.08 })
   const d = growDish(cook, { detail }); if (d.vesselData) delete d.vesselData.vessel // it holds functions
   d.items = Object.fromEntries([...new Set(d.parts.map(p => p.item).filter(Boolean))].map(k => { const i = itemOf(k); return [k, { name: i.name, cooking: i.cooking }] })); return d
 }
