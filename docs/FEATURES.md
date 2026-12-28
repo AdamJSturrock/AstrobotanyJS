@@ -143,13 +143,13 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-4.jpg" alt="A pineapple, a cactus and a sugar cane before, and after: a loop of scales round a clear egg, a spotted knot, a dripping canopy, glowing pods"></p>
 
-The 195 plainest plants have been drawn again, and the new drawing is what grows. 39 of them really fold, carried through the fourth dimension and home again. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 147 plainest plants have been drawn again, and the new drawing is what grows; add `edition: 1` to a genome to have the old one back. Another 72 new drawings were plants in their own right, and are families of their own now, beside the ones they were first drawn on: Lacebells, Marrowlaces, Sunloops, Skyhulls. Most of them really fold, carried through the fourth dimension and home again. Details: [API](API.md#second-editions).
 
 ## Life
 
 <p align="center"><img src="media/moves.jpg" alt="Three plants at six moments: a glass coil winds, planet rings tip, lichen shelves lift in turn"></p>
 
-140 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
+149 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
 
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
 
