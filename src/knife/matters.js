@@ -96,3 +96,5 @@ export function matterOf(item = {}) {
 }
 export const MATTERS = M
 export const MATTER_IDS = Object.keys(M)
+/** The ones the page opens with: looked at closely, on both renderers. */
+export const SHOWN = ['soap', 'honeycomb', 'glass', 'jelly', 'sand', 'chocolate']
