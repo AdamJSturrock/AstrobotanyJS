@@ -7,7 +7,7 @@ import { bodyFor, growYoung, planOf } from '../src/seeds/young.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
 import { rootless } from '../src/motion.js'
-import { cardPlant, whyNotCards } from '../src/index.js'
+import { cardPlant, harvestOf, organIndex, whyNotCards } from '../src/index.js'
 import { createAffliction, networkOf } from '../src/afflict/index.js'
 import { STATES, tears } from '../tools/tears.mjs'
 
@@ -70,4 +70,9 @@ test('cards may stand for it, fire reaches all of it, and dead or fallen it is s
     const a = createAffliction(d, { kind: 'burn' }); a.start([0, d.height * 0.08, 0]); for (let i = 0; i < 900; i++) a.step(1 / 10, {}); assert.ok(a.share.burnt > 0.2, `${id}: ${a.share.burnt.toFixed(2)} of it burns`)
     for (const genes of [{ stage: 0.7 }, { stage: 0.88 }, { stage: 1 }, { fallen: 1 }]) { const x = grow({ family: id, seed: 6, edition: 2, genes }, { detail: 0.25 }), j = joins(x); assert.ok(x.position.every(Number.isFinite)); assert.ok(j.floatShare < 0.02, `${id} ${JSON.stringify(genes)}: ${j.floating} pieces float, ${j.floatShare.toFixed(3)} of it`) }
   }
+})
+
+test('the flesh ones give a player something to pick, and a drop comes off with its heart', () => {
+  for (const id of IDS.slice(12)) for (const seed of [5, 6, 7]) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.15 }), h = harvestOf(d); assert.ok(h.length >= 1, `${id} ${seed} has nothing on it`); for (const o of h) assert.ok(organIndex(d, h, o.id).length > 0, `${id} ${seed}: ${o.name} has no shape`) }
+  const d = grow({ family: 'emberpod', seed: 5, edition: 2 }, { detail: 0.15 }), h = harvestOf(d); assert.ok(h.length >= 4, `${h.length} embers`); assert.ok(h.some(o => o.share > 0), 'an ember is some of the plant')
 })
