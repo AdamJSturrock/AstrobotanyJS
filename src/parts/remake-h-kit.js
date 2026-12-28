@@ -57,6 +57,12 @@ export function twice(ctx, m, draw) {
   for (let i = a; i < b; i++) if (m.roleA[i] < 0) m.roleA[i] = 0 // a stem, or finish() may take a low flat piece for a root and give it a root's pivot
 }
 
+/** The same for a plant that goes there all of a piece: it is drawn once, and to(p) says where a point p of it goes. Nothing can part, and it costs half. */
+export function carry(ctx, m, draw, to) {
+  const a = m.n; draw(); const b = m.n, P = m.posA; let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(P[i]))
+  for (let i = a; i < b; i++) { reach(m, i, to([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), ctx.height, most * 1.015); if (m.roleA[i] < 0) m.roleA[i] = 0 }
+}
+
 // ---- Ways to stand that are not legs.
 /** A sucker: a broad soft foot pressed to the ground, its hem in frills, lit where it holds. */
 export function sucker(ctx, m, p, r, { ink, hem, glow = ctx.pal.glow, tall = 0.5, n = 9 } = {}) {
