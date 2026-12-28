@@ -99,5 +99,6 @@ test('parts stay on their bodies while flinching, no worse than the old shrink',
 test('the shader reads every touch gene', () => {
   const src = readFileSync(new URL('../src/three/material.js', import.meta.url), 'utf8')
   for (const k of TOUCH) assert.ok(src.includes(`C('${k}')`), k)
-  for (const f of FAMILIES.values()) for (const k of TOUCH) assert.ok(!f.genes[k] || f.genes[k].length === 2, `${f.id} narrows ${k}, does not redefine it`)
+  const same = { curlblue: 'coil' } // how far its coils are still rolled up is also how far it curls when touched
+  for (const f of FAMILIES.values()) for (const k of TOUCH) assert.ok(!f.genes[k] || same[f.id] === k || f.genes[k].length === 2, `${f.id} narrows ${k}, does not redefine it`)
 })

@@ -357,6 +357,10 @@ A canyon from a seed: joints and arches in the rock, moss in thousands of tufts,
 
 Below the water it is a reef: living crusts on the rock, polyps and turf thickest where you swim, about 22 kinds of our own plants, light shafts and bubbles. [Dive in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/?place=reef).
 
+<p align="center"><img src="media/dive.jpg" alt="Four views of the reef below the river: pale tube corals, an amber jelly, a purple coral on a pillar, and a giant clam holding an eye"></p>
+
+The river has a reef of its own below it. Tap **Dive** in the [gorge](https://adamjsturrock.github.io/AstrobotanyJS/gorge/), or let the flight take you through the surface; **Come up** brings you back.
+
 ## Plants that grow food
 
 <p align="center"><img src="media/food-plants.jpg" alt="Families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
