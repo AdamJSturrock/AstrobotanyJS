@@ -130,6 +130,35 @@ solid.push(feet, 0.35)   // moves the player out of any trunk
 
 With 10,000 plants, a search of half a metre took 2 to 5 microseconds in node on a busy two-core machine. API: [Forest colliders](API.md#forest-colliders).
 
+## Hold the frame rate
+
+A phone you cannot measure has to measure itself. `createGovernor` watches how long frames really take, gives up quality a step at a time when they take too long, and carefully asks for it back.
+
+```js
+import { createGovernor, showStats, surviveLoss } from 'astrobotanyjs/three'
+
+const governor = createGovernor({
+  target: 50,                                    // frames a second to hold
+  steps: [                                       // best first, with any keys you like
+    { name: 'full', pixels: 1, trees: 900 },
+    { name: 'light', pixels: 0.75, trees: 900 },
+    { name: 'least', pixels: 0.6, trees: 300 },
+  ],
+  apply: step => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * step.pixels); forest.count = step.trees },
+})
+renderer.setAnimationLoop(() => { governor.frame(); renderer.render(scene, camera) })
+```
+
+- Call `frame()` before you draw. A change of canvas size is then drawn in the same frame, so nothing flashes.
+- It judges the middle and the worst of the last two seconds. The first three seconds, a tab that was away and a shader being made do not count. While you load something, say `governor.hush(1)` each frame.
+- After each change it waits. It asks for more only after ten easy seconds, and a step that was too much is left alone for a minute or two, then twice as long each time, up to fifteen minutes.
+- A screen held at 30 frames a second by a phone saving its battery is not blamed on the picture.
+- Left out, `steps` are `GOVERNOR_STEPS`: pixels first, then shadows, moss and turf, plants and how far they stand, the ground's fine touches, and what is laid over the picture. `world.tune(step)` of a [whole world](WORLDS.md) and `gorge.tune(step)` of a [gorge](GORGE.md) take them as they are and glide there without making a shader again.
+- `showStats(governor, renderer)` gives a function to call each frame. It writes one small line along the foot of the page, good for a screenshot: frames a second, step, triangles, draws, megabytes of textures.
+- `surviveLoss(renderer, { governor, rebuild, say })`: a phone short of memory can take the graphics card away. `rebuild()` makes a new canvas, renderer and scene and answers the new renderer; the governor begins again at its lowest step, and `say(text)` tells the visitor.
+
+Options and all members: [The governor](API.md#the-governor). Both [`world.html`](../examples/world.html) and [`gorge.html`](../examples/gorge.html) use it; add `?stats` to see it work.
+
 ## Keep it smooth
 
 - Grow plants in a worker, not in the middle of a frame.

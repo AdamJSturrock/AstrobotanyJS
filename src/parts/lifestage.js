@@ -4,7 +4,8 @@ import { GENES } from '../families/registry.js'
 import { add, clamp, cross, dot, frame, GOLDEN, mad, mix, mul, norm, perp, rotate, smooth, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
-import { ROLE } from '../motion.js'
+import { ROLE, rootless } from '../motion.js'
+import { sendOff, wayOf } from '../core/foldpath.js'
 
 Object.assign(GENES, {
   stage: [0, 1, 0.4, 'Life stage', 'stage'],
@@ -87,7 +88,7 @@ function compactMesh(m) {
 }
 
 /** Drop any triangle component that became disconnected from the ground (for grounded plants) after stripping or breaking. */
-function pruneDisconnected(m) {
+function pruneDisconnected(m, adrift = false, tall = 0) {
   for (let pass = 0; pass < 4; pass++) {
     const n = m.n; if (!n) return
     const P = m.posA, used = new Uint8Array(n)
@@ -95,8 +96,8 @@ function pruneDisconnected(m) {
     let minY = 1e9, maxY = -1e9
     for (let i = 0; i < n; i++) if (used[i]) { const y = P[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y }
     if (!(maxY > -1e8)) return
-    const H = Math.max(maxY, 0.01)
-    if (minY > H * 0.03) return // rootless plant: keep intact
+    const H = Math.max(maxY, tall, 0.01)
+    if (minY > H * 0.03 && !adrift) return // rootless plant: keep intact
     const up = new Int32Array(n); for (let i = 0; i < n; i++) up[i] = i
     const find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
     const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b }
@@ -131,6 +132,8 @@ function pruneDisconnected(m) {
     }
     const grounded = new Set()
     for (let i = 0; i < n; i++) if (used[i] && P[i * 3 + 1] < H * 0.0085) grounded.add(find(i))
+    // What hovers has no ground to be joined to: what is left of it is its largest piece, and the rest has fallen.
+    if (adrift) { const size = new Map(); for (const L of [m.solid, m.veil, m.clear]) for (let t = 0; t < L.length; t += 3) { const r = find(L[t]); size.set(r, (size.get(r) ?? 0) + 1) } let best = -1, most = 0; for (const [r, k] of size) if (k > most) { most = k; best = r } grounded.clear(); grounded.add(best) }
     if (!grounded.size) return
     let dropped = false
     for (const keyL of ['solid', 'veil', 'clear']) {
@@ -279,7 +282,7 @@ function addFallingLeaves(ctx, m, fall) {
 /** Strip leaves, snap outer branches cleanly, droop & wither heads, crack and bleach skin, kill glow. */
 function applyDeath(ctx, m, old, dead, relic) {
   const rng = ctx.fork('death').rng, H = ctx.height, P = m.posA, N = m.norA, I = m.inkA, G = m.glowA, S = m.skinA, B = m.bindA, R = m.rootA
-  let removed = false
+  let removed = false; const adrift = ctx.genome.edition === 2 && rootless(ctx.g) // first editions stay as they were
   // 1. Strip foliage (veil leaf components). Leafy-only plants shrivel instead of vanishing completely.
   if (dead > 0.22 && m.veil.length >= 3) {
     const n = m.n, hasWood = m.solid.length >= m.veil.length * 0.25
@@ -371,12 +374,12 @@ function applyDeath(ctx, m, old, dead, relic) {
       }
     }
   }
-  if (removed) { pruneDisconnected(m); compactMesh(m) }
+  if (removed) { pruneDisconnected(m, adrift); compactMesh(m) }
 
   // 3. Wither and droop surviving heads/flowers/parts around their own pivots so sockets stay locked.
   // Re-fetch typed array views in case sealSolid() triggered PlantMesh.grow().
   const P2 = m.posA, N2 = m.norA, I2 = m.inkA, G2 = m.glowA, S2 = m.skinA, R2 = m.rootA
-  const n = m.n, wither = Math.max(dead, old * 0.35), o0 = rng.range(0, 99), o1 = rng.range(0, 99)
+  const n = m.n, wither = adrift ? dead : Math.max(dead, old * 0.35), /* what hovers is hung together part by part: one that droops lets go of the next */ o0 = rng.range(0, 99), o1 = rng.range(0, 99)
   if (wither > 0.05) {
     const solidV = new Uint8Array(n), movedSolid = new Uint8Array(n)
     for (let t = 0; t < m.solid.length; t++) solidV[m.solid[t]] = 1
@@ -427,7 +430,7 @@ function applyDeath(ctx, m, old, dead, relic) {
       const l = Math.hypot(acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2])
       if (l > 1e-12) { N2[i * 3] = acc[i * 3] / l; N2[i * 3 + 1] = acc[i * 3 + 1] / l; N2[i * 3 + 2] = acc[i * 3 + 2] / l }
     }
-    if (dead > 0.2) { pruneDisconnected(m); compactMesh(m) }
+    if (dead > 0.2) { pruneDisconnected(m, adrift); compactMesh(m) }
   }
   if (dead > 0.7 && ctx.lenses?.length) ctx.lenses.length = 0
 
@@ -464,7 +467,9 @@ function applyDeath(ctx, m, old, dead, relic) {
     S3[j + 1] = mix(S3[j + 1], 0.07, Math.max(old * 0.4, dead * 0.92))
     S3[j + 2] *= 1 - dead
   }
-  if (dead > 0.05) { pruneDisconnected(m); compactMesh(m) }
+  if (dead > 0.05) { pruneDisconnected(m, adrift); compactMesh(m) }
+  // A plant that folds goes less far as it dies, and a dead one stands still.
+  if (m.folds && dead > 0) for (let i = 0; i < m.n; i++) if (m.hypA[i * 5 + 4] === 2) { const D = wayOf(m, i).map(x => x * (1 - dead)); if (dead > 0.99 || !sendOff(m, i, D, H, m.foldMost)) { m.hypA.fill(0, i * 5, i * 5 + 5); for (let k = 0; k < 3; k++) m.rootA[i * 7 + k] = m.posA[i * 3 + k] } }
 }
 
 /** Crust a weathered relic husk with moss cushions, lichen rosettes, shelf brackets and small clustered fungi. */
@@ -600,6 +605,8 @@ function applyFallen(ctx, m, fallen) {
   }
   sealSolid(m, tRoots, mud)
   m.markRole(fromRoots, ROLE.STEM)
+  // A second edition is one body before it goes over, so that it is the body that comes to lie on the ground; lying down it is low, and its joints could not be judged by its height.
+  if (ctx.genome.edition === 2) { pruneDisconnected(m, true, ctx.height); compactMesh(m) }
   if (fallen > 0.05) m.rootMeta = [] // uprooted dead roots rotate solidly as part of the log
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA
 
@@ -633,6 +640,7 @@ function applyFallen(ctx, m, fallen) {
     N[p] = rn[0]; N[p + 1] = rn[1]; N[p + 2] = rn[2]
     R[j] = rr[0] + fx; R[j + 1] = rr[1]; R[j + 2] = rr[2] + fz
     R[j + 3] = ra[0]; R[j + 4] = ra[1]; R[j + 5] = ra[2]
+    if (m.folds) { const h = i * 5, A = rotate([m.hypA[h], m.hypA[h + 1], m.hypA[h + 2]], rotAx, theta); for (let k = 0; k < 3; k++) m.hypA[h + k] = A[k] } // the way it folds lies down with it
     B[i * 4] *= 1 - fallen * 0.92 // fallen log rests still on the ground
     if (rp[1] < minY) minY = rp[1]
   }
@@ -641,7 +649,7 @@ function applyFallen(ctx, m, fallen) {
     P[i * 3 + 1] += liftY
     R[i * 7 + 1] += liftY
   }
-  pruneDisconnected(m); compactMesh(m)
+  if (ctx.genome.edition !== 2) { pruneDisconnected(m); compactMesh(m) }
 }
 
 /** Run life-stage, death, relic decay, fallen topple, and GPU leaf-fall pool before m.finish(). */
