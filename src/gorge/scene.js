@@ -7,7 +7,7 @@ import { growRock } from './rock.js'
 import { createLight } from './light.js'
 import { growFillers } from './flora.js'
 import { DEEP_HABITS, HABITS, lampsOf, nearestOf, plantGorge } from './place.js'
-import { cupTuft, fanTuft, fingerTuft, mossSites, mossTuft, polypTuft } from './moss.js'
+import { cupTuft, fingerTuft, mossSites, mossTuft, polypTuft } from './moss.js'
 import { noise } from '../core/noise.js'
 import { SURFACES } from '../surface/recipes.js'
 import { tileOf } from '../surface/tile.js'
@@ -57,7 +57,7 @@ export function growCarpets(plan, rock, q, eye) {
     const wet = p => p[1] < plan.under - 0.15 ? 1 : 0, bed = (p, k) => smooth(0.16, 0.5, noise(p[0] * 0.42 + k, p[1] * 0.42, p[2] * 0.42) + 0.4 * noise(p[0] * 1.5, p[1] * 1.5 + k, p[2] * 1.5)) * wet(p), lit = n => smooth(-0.05, 0.55, n[1]), site = (n, size, cover) => mossSites(rock, { count: Math.round(full * n), eye, reach: 5.2, swell: 0.4, seed: seed + size[0] * 1e4, size, cover })
     return [{ kind: 'fingers', sites: site(1.5, [0.04, 0.13], (p, n) => bed(p, seed) * lit(n)), tuft: fingerTuft({ fingers: q.shoots > 5 ? 5 : 3, seed }), colours: [C.moss2, blend(C.leaf, C.haze, 0.18)], lit: 0.9 },
       { kind: 'cups', sites: site(0.9, [0.035, 0.1], (p, n) => bed(p, seed + 40) * (0.3 + 0.7 * lit(n))), tuft: cupTuft({ cups: q.shoots > 5 ? 2 : 1, seed }), colours: [blend(C.leaf2, C.rock, 0.45), blend(C.leaf2, [1, 0.96, 0.9], 0.45)], lit: 0.82 },
-      { kind: 'small fans', sites: site(0.7, [0.06, 0.2], (p, n) => bed(p, seed + 80) * (0.35 + 0.65 * lit(n))), tuft: fanTuft({ fans: q.shoots > 5 ? 2 : 1, seed }), colours: [blend(C.moss2, C.leaf2, 0.5), blend(C.moss, [1, 0.9, 0.8], 0.25)], lit: 0.95 }]
+{ kind: 'stars', sites: site(0.8, [0.035, 0.1], (p, n) => bed(p, seed + 80) * (0.4 + 0.6 * lit(n))), tuft: polypTuft({ polyps: q.shoots > 5 ? 2 : 1, seed }), colours: [blend(C.moss2, C.leaf2, 0.5), blend(C.moss, [1, 0.9, 0.8], 0.35)], lit: 0.9 }]
   }
   return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed, size: q.shoots > 5 ? [0.04, 0.095] : [0.045, 0.1], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 6 ? 3 : q.shoots > 5 ? 2 : 1, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
     { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 4.6, seed: seed + 1, size: [0.05, 0.115], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
@@ -94,7 +94,7 @@ export const BIG = {
 }
 /** What grows in the reef below a gorge, by the part it plays: hero (one at each stop of the flight, whole and alive), group (gardens round them), far (great shapes against open water), low (single ones on the sand), hang. Chosen for shapes one can read from far. */
 BIG.deep = {
-  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'bivalveflora', 'medusatree', 'mazevault', 'heartcage', 'sfbulbbush', 'kinxtoroidloop', 'abychandelier'],
+  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'bivalveflora', 'medusatree', 'mazevault', 'heartcage', 'sfbulbbush', 'kinxtoroidloop'],
   group: ['tubesponge', 'organpipe', 'staghorn', 'coralbloom', 'cupcolony', 'gyroidsponge', 'dtarchaeocyath', 'filamentcup', 'bmcoralline', 'bmbladderwort', 'needlefan', 'driftcoral', 'netwood', 'spongepump', 'veilcorals', 'bmsargassum', 'dtcharnia'],
   far: ['seafan', 'capillaryfan', 'softree', 'lacecrown', 'shelfreef', 'bowlcoral', 'dtconophyton', 'frilledcolumn', 'rufflekelp', 'sugarkelp'],
   low: ['braindome', 'hexacoral', 'discanemone', 'braincoral', 'dtcrinoid', 'discpolyp', 'frothcoral'], hang: ['softree', 'bmbladderwort', 'synapsefan', 'needlefan', 'bmcoralline'],
@@ -127,6 +127,8 @@ function* deepGardens(plan, rock, { quality, triangles, hero, spots, flown, plac
     const g = groups[(i * 2 + (j === 2 ? 3 : j === 3 ? 5 : j)) % groups.length], z = s.p[2] - (j === 3 ? 2.2 : q.range(-0.4, 1.4)), c = j === 2 ? [2 * plan.axis(z) - s.p[0], s.p[1] - 0.6, z] : [s.p[0] + q.range(-0.9, 0.9), s.p[1], z + (j === 1 ? 1.1 : 0)], want = Math.round([9, 13, 12, 9][j] * quality ** 0.4), near = sites.filter(o => o.n[1] > 0.05).map(o => [Math.hypot(o.p[0] - c[0], (o.p[1] - c[1]) * 0.8, o.p[2] - c[2]) * (0.75 + 0.5 * q.next()), o]).filter(o => o[0] < 2.9).sort((a, b) => a[0] - b[0]); let n = 0
     for (const [d, o] of near) { if (n >= want) break; const tall = mix(j ? 0.85 : 1.25, 0.35, clamp(d / 2.9)) * q.range(0.8, 1.15); if (flown(o.p) < 0.8 || !clear(o.p, 0.22 + tall * 0.34) || Math.hypot(o.p[0] - s.p[0], o.p[2] - s.p[2]) < 0.75) continue; stood.push(o.p); at.get(g).push({ ...o, tall, up: 0.7 }); n++ }
   }
+  // And on the walls and lips round both pools, where one goes in and comes up.
+  for (const [i, z] of plan.pools.entries()) for (const j of [0, 1]) { const g = groups[(i * 3 + j * 2 + 5) % groups.length], c = [plan.axis(z), plan.under - 2.6, z - (i ? 1.8 : 0.6)], near = sites.filter(o => o.n[1] > -0.35 && o.p[1] > plan.under - 5 && Math.abs(o.p[2] - c[2]) < 4.5).map(o => [q.next(), o]).sort((a, b) => a[0] - b[0]); let n = 0; for (const [, o] of near) { if (n >= 11) break; const tall = q.range(0.35, 0.95); if (flown(o.p) < 0.75 || !clear(o.p, 0.3 + tall * 0.4)) continue; stood.push(o.p); at.get(g).push({ ...o, tall, up: 0.35 }); n++ } }
   for (const g of groups) yield* plant(g, at.get(g))
   // Great shapes where the water opens.
   const great = sites.filter(o => o.n[1] > 0.3 && o.p[1] < 4 && flown(o.p) > 1.5 && plan.sd(o.p[0], o.p[1] + 1.5, o.p[2], false) > 0.55).map(o => [open(o.p, 1.6) + 0.25 * q.next(), o]).sort((a, b) => b[0] - a[0]), far = of('far'), big = far.map(() => []); let n = 0; for (const [, o] of great) { if (n >= far.length * 4) break; if (!clear(o.p, 2.1)) continue; stood.push(o.p); const head = plan.sd(o.p[0], o.p[1] + 2.4, o.p[2], false); big[n++ % far.length].push({ ...o, tall: q.range(2, 3.2) * (head > 0.8 ? 1 : 0.7), up: 0.9 }) } for (const [i, w] of far.entries()) yield* plant(w, big[i])
