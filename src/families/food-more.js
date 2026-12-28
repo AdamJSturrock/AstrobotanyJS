@@ -3,7 +3,7 @@ import { food } from './food.js'
 import { aspicMould, butterLily, chocolateBark, honeyTap, marshMoss, pretzelRoot } from '../parts/food-3.js'
 import { caviarGrape, meringuePeak, sherbetGeyser, sodaBulb, taffyRope, waffleComb } from '../parts/food-4.js'
 
-food('marshmoss', 'Marshmallow moss', marshMoss, ['pod', 'toasting', 'anemone', 'lattice'], { what: 'tuber', inside: 'pillow', noun: 'Marshmallow', group: 'cuttings' }, {
+food('marshmoss', 'Marshmallow moss', marshMoss, ['pod', 'toasting', 'anemone', 'lattice'], { own: false, what: 'tuber', inside: 'pillow', noun: 'Marshmallow', group: 'cuttings' }, {
   poster: 103, echo: 'anemones and cushion moss', height: [0.4, 1.6], nouns: ['mallow', 'pillow', 'tuft', 'puff', 'cushion'], flesh: { wood: 'comb', heart: 'well' },
   about: 'It keeps its water whipped into sugar foam, where the sun cannot find it, and swells until the pod splits. For each pillow that is bitten off it grows a fresh one. Over warm ground it turns them until they brown.',
   pantry: { kind: 'leaf', taste: { sweet: 1, echo: 0.3 }, texture: 'foamy', scent: 'vanilla and campfires', heat: 0.1, poison: 0, colours: { skin: '#fff3ee', flesh: '#ffd9e6', juice: '#ffb6d0' }, cooking: 'It blisters, browns and forgets its shape.' },
@@ -21,7 +21,7 @@ food('honeytap', 'Honey taps', honeyTap, ['pumps', 'sundew', 'skep', 'heart'], {
   pantry: { kind: 'sap', taste: { sweet: 1, hum: 0.3 }, texture: 'gooey', scent: 'honey left in the sun', heat: 0.15, poison: 0, colours: { skin: '#b8560a', flesh: '#ffae1a', juice: '#ffc64a' }, cooking: 'It runs, bubbles and sets like glass.' },
   genes: { honey: [0.6, 0.8], arms: [4, 8, 6, 'Taps', 'shape'], spread: [0.1, 1], run: [0.4, 0.9], signal: [0.15, 0.4], restless: [0, 0.3], shy: [0.1, 0.6] },
 })
-food('chocolatebark', 'Chocolate bark', chocolateBark, ['cone', 'husk', 'plume', 'spout'], { what: 'pod', inside: 'truffle', noun: 'Chocolate', group: 'nut' }, {
+food('chocolatebark', 'Chocolate bark', chocolateBark, ['cone', 'husk', 'plume', 'spout'], { own: false, what: 'nut', inside: 'truffle', noun: 'Chocolate', group: 'nut' }, {
   poster: 101, echo: 'pine cones, sea pens and cacao', height: [0.6, 3], nouns: ['cacao', 'square', 'slab', 'praline', 'ganache'], flesh: { wood: 'maze', heart: 'pool' },
   about: 'Its bark comes off in squares, laid like the scales of a cone. When it has grown too rich for its husk the husk splits, and what rises out of it has not set yet. In the shade it snaps; in the sun it gives up and runs.',
   pantry: { kind: 'nut', taste: { sweet: 0.8, bitter: 0.7 }, texture: 'brittle', scent: 'a shut drawer with chocolate in it', heat: 0, poison: 0, colours: { skin: '#3b190c', flesh: '#7a3f1d', juice: '#f29a1f' }, cutting: 'It snaps, and caramel comes to see who did it.', cooking: 'It melts. Do not hurry it.' },
@@ -51,13 +51,13 @@ food('caviargrape', 'Caviar grapes', caviarGrape, ['cage', 'throats', 'cascade',
   pantry: { kind: 'egg', taste: { salt: 1, umami: 0.8, glint: 0.4 }, texture: 'popping', scent: 'low tide and cucumber', heat: -0.3, poison: 0, colours: { skin: '#ff7a2a', flesh: '#ffb37a', juice: '#a8200c' }, cutting: 'They pop, one after another.', cooking: 'Never. Serve it cold.' },
   genes: { goo: [0.6, 0.75], arms: [4, 9, 6, 'Bunches', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.2, 0.5], restless: [0.2, 0.6], shy: [0.3, 1] },
 })
-food('taffyrope', 'Taffy ropes', taffyRope, ['harp', 'suckers', 'twists', 'tongues'], { what: 'stalk', inside: 'rock', noun: 'Taffy', group: 'cuttings' }, {
+food('taffyrope', 'Taffy ropes', taffyRope, ['harp', 'suckers', 'twists', 'tongues'], { own: false, what: 'stalk', inside: 'rock', noun: 'Taffy', group: 'cuttings' }, {
   poster: 104, echo: 'lianas and candle trees', height: [0.6, 2.8], nouns: ['taffy', 'cane', 'twist', 'bonbon', 'humbug'], flesh: { wood: 'nautilus', heart: 'star' },
   about: 'Its flesh never quite sets. It is pulled by the wind, by its own arms, and by its neighbours, until it is full of air and shines. Pieces that break off stick to fur, and that is all it needs.',
   pantry: { kind: 'sap', taste: { sweet: 1, glint: 0.4 }, texture: 'elastic', scent: 'peppermint and warm sugar', heat: 0, poison: 0, colours: { skin: '#ff8fc0', flesh: '#fff4ea', juice: '#86d9e8' }, cooking: 'It relaxes completely.' },
   genes: { goo: [0.65, 0.8], arms: [4, 9, 6, 'Ropes', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.35], restless: [0.3, 0.9], shy: [0.2, 0.8] },
 })
-food('wafflecomb', 'Waffle combs', waffleComb, ['fans', 'vases', 'horns', 'ramp'], { what: 'tuber', inside: 'crumb', noun: 'Waffle', group: 'grain' }, {
+food('wafflecomb', 'Waffle combs', waffleComb, ['fans', 'vases', 'horns', 'ramp'], { own: false, what: 'tuber', inside: 'crumb', noun: 'Waffle', group: 'grain' }, {
   poster: 102, echo: 'fan palms and wasp paper', height: [0.5, 1.9], nouns: ['waffle', 'wafer', 'cell', 'griddle', 'gaufre'], flesh: { wood: 'comb', heart: 'pool' },
   about: 'It grows as comb grows, a cell at a time, and the sun bakes it as it goes: into fans, into vases, into a ramp that winds up its own stem. The cells hold syrup against the winter. It has worked out that a square keeps more than anyone expects.',
   pantry: { kind: 'grain', taste: { sweet: 0.8, umami: 0.35, bitter: 0.15 }, texture: 'crisp', scent: 'batter on hot iron', heat: 0.35, poison: 0, colours: { skin: '#c46f24', flesh: '#f7e2b4', juice: '#b04c08' }, cooking: 'It crisps, and the syrup goes looking for the edge.' },
