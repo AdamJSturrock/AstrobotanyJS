@@ -41,7 +41,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     If(close.lessThan(0.99), () => { flat.assign(look(R, turned, turn(gx.xz), turn(gy.xz), 2.3)); broad.assign(look(R, xz, gx.xz, gy.xz, 13.7)) })
     If(steep.greaterThan(0.01), () => { const k = vec2(11.3, 15); sideX.assign(look(R, P.zy, gx.zy, gy.zy, k)); sideZ.assign(look(R, P.xy, gx.xy, gy.xy, k)) })
     const side = mix(sideZ, sideX, wx).toVar(), h = mix(flat.z.mul(0.5).add(a.y.mul(0.5)), side.z, steep).toVar(), feet = vec4(0).toVar() // h: how high this pixel stands among its neighbours, 0..1
-    { const q = P.xz.sub(foot.centre).div(FOOT).toVar(), e = q.abs(), inside = smoothstep(0.5, 0.42, e.x.max(e.y)).toVar(); If(inside.greaterThan(0.01), () => { feet.assign(foot.map.sample(q.add(0.5)).level(0).mul(inside).mul(steep.oneMinus())) }) }
+    if (!copies) { const q = P.xz.sub(foot.centre).div(FOOT).toVar(), e = q.abs(), inside = smoothstep(0.5, 0.42, e.x.max(e.y)).toVar(); If(inside.greaterThan(0.01), () => { feet.assign(foot.map.sample(q.add(0.5)).level(0).mul(inside).mul(steep.oneMinus())) }) }
     // The baked ground underfoot. Its colour is told as a share of its own mean, so it keeps its grain and takes the world's colours.
     const grain = vec3(1).toVar(), tilt = vec2(0).toVar(), wall = vec3(0).toVar(), feel = vec2(0.9, 1).toVar(), sun = u.sun.xz.div(u.sun.y.max(0.2)).toVar(), dark = float(0).toVar()
     const share = (q, i) => { const c = q.xyz.add(0.03).div(mean[i].add(0.03)).toVar(), l = c.dot(vec3(0.2126, 0.7152, 0.0722)).max(1e-3).toVar(); return c.div(l).min(1.8).mul(l.pow(tone[i].x).mul(tone[i].y).clamp(LOW, 2.2)) }, get = (t, i, q, dx, dy) => t.sample(q.mul(per[i])).depth(int(i)).grad(dx.mul(per[i]), dy.mul(per[i]))
