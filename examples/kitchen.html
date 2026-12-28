@@ -47,7 +47,8 @@ async function serve(want) {
   const box = new THREE.Box3(); dish.children.forEach(c => { if (c.name !== 'steam') box.expandByObject(c) }); box.getSize(size); box.getCenter(aim); aim.y *= num('rise', 0.98); canvas.classList.remove('wait'); const u = new URL(location); if (!ask.has('step')) { u.searchParams.set('seed', recipe.seed); u.searchParams.set('form', recipe.form); history.replaceState(null, '', u) } if (ask.has('make')) make()
 }
 const mark = () => { for (const b of $('forms').children) { const on = (b.dataset.form ?? '') === (course ?? ''); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest' }) } }, next = () => serve({ seed: 1 + Math.floor(Math.random() * 1e6), ...(course ? { form: course } : {}) })
-for (const [id, name] of [['', 'Surprise me'], ...Object.entries(await call({ menu: true })).map(([k, v]) => [k, v.name])]) { const b = document.createElement('button'); b.textContent = name; if (id) b.dataset.form = id; b.onclick = () => { course = id || null; next() }; $('forms').append(b) }
+const menu = await call({ menu: true }); if (course && !menu[course]) course = null // a link to a dish we do not cook gets a surprise
+for (const [id, name] of [['', 'Surprise me'], ...Object.entries(menu).map(([k, v]) => [k, v.name])]) { const b = document.createElement('button'); b.textContent = name; if (id) b.dataset.form = id; b.onclick = () => { course = id || null; next() }; $('forms').append(b) }
 $('next').onclick = next; $('make').onclick = () => making ? stop() : make()
 
 // ---- how it was made: each part comes down onto the last, in the cook's order, with a line that says what was done
