@@ -6,7 +6,7 @@ import { gorgePlan } from './plan.js'
 import { growRock } from './rock.js'
 import { createLight } from './light.js'
 import { growFillers } from './flora.js'
-import { lampsOf, plantGorge } from './place.js'
+import { lampsOf, nearestOf, plantGorge } from './place.js'
 import { mossSites, mossTuft, polypTuft } from './moss.js'
 import { noise } from '../core/noise.js'
 import { SURFACES } from '../surface/recipes.js'
@@ -15,6 +15,8 @@ import { bakeGround } from '../ground/bake.js'
 import { GROUNDS } from '../ground/kinds.js' // not ground/index.js: that knows planets, and they every plant
 import { fallSheet } from './fall.js'
 import { lessOf } from './less.js'
+import { gridOf } from './sight.js'
+import { flightOf } from './flight.js'
 
 /** What each level of quality spends. budget: triangles in one frame, the river's mirror and all; what is over it steps down to coarser meshes and cards (src/three/gorge-crowd.js). */
 export const GORGE_QUALITY = {
@@ -22,14 +24,22 @@ export const GORGE_QUALITY = {
   medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, hero: 12000, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, skin: 512, dpr: 1.5, budget: 700000 },
   high: { cell: 0.18, plants: 1.15, moss: 140000, shoots: 7, detail: 1, triangles: 4500, hero: 24000, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, skin: 512, dpr: 2, budget: 1500000 },
 }
-/** The growing itself, as a generator: it yields { genome, options } for every large plant it wants and is given back what grow() makes of it, or null. So whoever runs it may fetch a plant's code first (examples/gorge/worker.js); growGorge() in index.js grows them on the spot. */
-export function* gorgeInSteps(options = {}, say = () => {}) {
+/**
+ * The growing itself, as a generator: it yields { genome, options } for every large plant it wants and is given back what grow() makes of it, or null. So whoever runs it may fetch a plant's code first
+ * (examples/gorge/worker.js); growGorge() in index.js grows them on the spot. send, if given, gets the place as soon as one can stand in it, { first }, then large plants a few at a time, { more }, and at the end
+ * their light, { light, lamps }; the whole of it comes back in the end either way. What was sent may be handed over: it is not read again.
+ */
+export function* gorgeInSteps(options = {}, say = () => {}, send = null) {
   const q = typeof options.quality === 'object' ? options.quality : GORGE_QUALITY[options.quality] ?? GORGE_QUALITY.low, plan = gorgePlan(options); say('stone'); const rock = growRock(plan, { cell: q.cell }); say('light')
-  const grid = createLight(plan, { step: q.step }); say('plants'); const big = yield* bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles, hero: q.hero }), sets = [...plantGorge(plan, rock, growFillers(plan, { detail: q.detail }), { quality: q.plants, around: big.filter(b => b.data).map(b => ({ p: [...b.matrices.slice(12, 15)], tall: b.tall, wide: b.wide })) }), ...big], lamps = [...lampsOf(plan, sets), ...plan.vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: plan.colours.glow, power: 2.4 }))]; for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55); grid.settle(); say('moss')
-  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 0.8 : 1.6)); return d }, carpets = growCarpets(plan, rock, q, eye), skins = growSkins(plan, q.skin), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
-  const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, rock, sets, lamps: lamps.sort((a, b) => b.p[2] - a.p[2]).slice(0, q.halos), carpets, skins, light: grid.picture(), views, quality: q, axis: Float32Array.from({ length: 65 }, (_, i) => axis(4 + (-plan.long - 4) * i / 64)) }
-  if (plan.medium === 'air') { out.fall = fallSheet(plan); const P = [], D = [], I = [], z0 = 4, z1 = -plan.long + 0.6, n = Math.round((z0 - z1) / 0.45), c = Math.round((plan.W + 2.2) * 2 / 0.4); for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, x = axis(z) + (i / c - 0.5) * (plan.W + 2.2) * 2; P.push(x, 0, z); D.push(clamp(-bed(x, z) / 1.6), clamp(sd(x, 0, z, false) / 1.2 + 0.1)); if (i < c && j < n) { const a = j * (c + 1) + i; I.push(a, a + 1, a + c + 2, a, a + c + 2, a + c + 1) } } out.river = { position: Float32Array.from(P), depth: Float32Array.from(D), index: Uint32Array.from(I) } }
-  say('far'); out.less = lessOf(out, grid); return out
+  const grid = createLight(plan, { step: q.step }), spots = heroSpots(plan, rock, plan.rng('big').fork('herosites')), flight = flightOf(plan, { things: spots.map(({ p, tall }) => ({ p: [p[0], p[1] + tall * 0.5, p[2]], r: tall * 0.6, hero: true })) }), flown = nearestOf(flight.p); say('moss')
+  const small = plantGorge(plan, rock, growFillers(plan, { detail: q.detail, each: q.shoots > 5 ? 2 : 1 }), { quality: q.plants, around: spots.map(({ p, tall }) => ({ p, tall, wide: tall * 0.55 })), flown }), lampOf = (sets, vents) => [...lampsOf(plan, sets), ...vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: plan.colours.glow, power: 2.4 }))], shine = l => { for (const i of l) grid.add(i.p, i.rgb, i.power * 0.55); grid.settle(); return l.sort((a, b) => b.p[2] - a.p[2]) }, lamps = shine(lampOf(small, plan.vents))
+  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { const f = flown(p); let d = f < 3 ? f * 1.9 : 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 0.8 : 1.6)); return d }, carpets = growCarpets(plan, rock, q, eye), skins = growSkins(plan, q.skin), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
+  const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, options: { seed: plan.seed, medium: plan.medium, look: options.look, liquid: options.liquid }, rock, sets: small, lamps: lamps.slice(0, q.halos), carpets, skins, light: grid.picture(), room: gridOf(grid), flight, views, quality: q, axis: Float32Array.from({ length: 65 }, (_, i) => axis(4 + (-plan.long - 4) * i / 64)), heroes: spots.map(s => s.p) }
+  if (plan.medium === 'air') { out.fall = fallSheet(plan); const P = [], D = [], I = [], z0 = plan.back + 2.4, z1 = -plan.long + 0.6, n = Math.round((z0 - z1) / 0.45), c = Math.round((plan.W + 2.2) * 2 / 0.4); for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, x = axis(z) + (i / c - 0.5) * (plan.W + 2.2) * 2; P.push(x, 0, z); D.push(clamp(-bed(x, z) / 1.6), clamp(sd(x, 0, z, false) / 1.2 + 0.1)); if (i < c && j < n) { const a = j * (c + 1) + i; I.push(a, a + 1, a + c + 2, a, a + c + 2, a + c + 1) } } out.river = { position: Float32Array.from(P), depth: Float32Array.from(D), index: Uint32Array.from(I) } }
+  say('far'); const { less, more } = lessOf(out, grid), light = [], few = []; out.less = less; out.parts = []; send?.({ first: { ...out, parts: [] } }); say('plants')
+  const part = () => { if (!few.length) return; const p = more(few.splice(0)); if (send) send({ more: p }); out.parts.push(p) }
+  yield* bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles, hero: q.hero, spots, flown, placed(set) { few.push(set); light.push(...lampOf([set], [])); if (few.length >= (out.parts.length ? 9 : 4)) part() } }); part()
+  const late = shine([...light]).slice(0, Math.round(q.halos * 0.4)), picture = grid.picture(); if (send) { send({ light: picture, lamps: late }); return null } out.light = picture; out.lamps.push(...late); out.sets = [...small, ...out.parts.flatMap(p => p.sets)]; return out
 }
 /** The skins of the stone, as pictures that repeat: broken rock, and under water two living crusts and the coral rubble of the floor. { size, layers: RGBA8, one after another (slopes, height, light: see src/surface/tile.js), names, ground? }. */
 export function growSkins(plan, size = 256) {
@@ -99,18 +109,18 @@ export function plantsFor(options = {}) {
   for (const spot in SPOTS) { const R = { ...SPOTS[spot], ...(plan.medium === 'water' && WET[spot]) }; for (const f of drawKinds(plan, r, used, spot, R.kinds + (q.plants > 1 ? 1 : 0))) out.push(wantOf(plan, f, k++, q.triangles * R.tris, leafy(q.triangles))) } return out
 }
 /** bigPlants(plan, rock, { quality, triangles }), a generator like gorgeInSteps -> sets like plantGorge's: library plants, 14 to 20 kinds. A set with `data` is a hero: the full plant, for a renderer that can let it live. */
-export function* bigPlants(plan, rock, { quality = 1, triangles = 3200, hero = triangles * 4 } = {}) {
+export function* bigPlants(plan, rock, { quality = 1, triangles = 3200, hero = triangles * 4, spots = null, flown = () => 9, placed = () => {} } = {}) {
   const sets = [], stood = [], r = plan.rng('big'), used = new Set(), more = quality > 1 ? 1 : 0, path = Array.from({ length: 13 }, (_, i) => viewAt(plan, i / 12).eye), near = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])); return d }
   const draw = (spot, n) => drawKinds(plan, r, used, spot, n)
   const wide = d => { let w = 0; for (let i = 0; i < d.position.length; i += 3) w = Math.max(w, Math.hypot(d.position[i], d.position[i + 2])); return w }
-  const spots = heroSpots(plan, rock, r.fork('herosites')); let nth = 0; for (const family of draw('hero', spots.length)) { const k = nth++, d = yield wantOf(plan, family, k, hero, 0.55); if (!d) continue; const { p, tall, turn } = spots[k], s = Math.min(tall / d.height, 0.8 / wide(d)); stood.push(p); sets.push({ kind: family, spot: 'hero', mesh: simple(d), data: d, matrices: Float32Array.from(matrixOf([p[0], p[1] - 0.04, p[2]], [0, 1, 0], [Math.sin(turn), 0, Math.cos(turn)], s)), tints: Float32Array.of(1, 1, 1), count: 1, big: true, tall: d.height * s, wide: wide(d) * s }) }
+  spots ??= heroSpots(plan, rock, r.fork('herosites')); let nth = 0; for (const family of draw('hero', spots.length)) { const k = nth++, d = yield wantOf(plan, family, k, hero, 0.55); if (!d) continue; const { p, tall, turn } = spots[k], s = Math.min(tall / d.height, 0.8 / wide(d)); stood.push(p); sets.push({ kind: family, spot: 'hero', mesh: simple(d), data: d, matrices: Float32Array.from(matrixOf([p[0], p[1] - 0.04, p[2]], [0, 1, 0], [Math.sin(turn), 0, Math.cos(turn)], s)), tints: Float32Array.of(1, 1, 1), count: 1, big: true, tall: d.height * s, wide: wide(d) * s }); placed(sets.at(-1)) }
   const heroes = [...stood]; let k = 4; for (const spot in SPOTS) {
     const R = { ...SPOTS[spot], ...(plan.medium === 'water' && WET[spot]) }, q = r.fork(spot), kinds = draw(spot, R.kinds + more), want = Math.round(R.n * quality ** 0.7 * plan.long / 30), sites = []
-    for (const o of surfaceSites(rock, r.fork(spot + 'sites'), 900, (p, n) => n[1] > R.ny[0] && n[1] < R.ny[1] && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < 0.8 ? 0.25 + smooth(-28, -5, p[2]) : 0)) { if (sites.length >= want) break; const d = near(o.p); if (d < 1.15 || (R.path && d > R.path) || heroes.some(q => Math.hypot(q[0] - o.p[0], q[2] - o.p[2]) < (R.off ?? 1.1)) || stood.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1], q[2] - o.p[2]) < R.gap)) continue; stood.push(o.p); sites.push(o) }
+    for (const o of surfaceSites(rock, r.fork(spot + 'sites'), 900, (p, n) => n[1] > R.ny[0] && n[1] < R.ny[1] && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < 0.8 ? 0.25 + smooth(-28, -5, p[2]) : p[2] < plan.back ? 0.6 : 0)) { if (sites.length >= want + Math.ceil(want * 0.3)) break; const d = near(o.p); if (d < 1.15 || flown(o.p) < 0.75 || (R.path && d > R.path) || heroes.some(q => Math.hypot(q[0] - o.p[0], q[2] - o.p[2]) < (R.off ?? 1.1)) || stood.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1], q[2] - o.p[2]) < R.gap)) continue; stood.push(o.p); sites.push(o) }
     for (const [j, family] of kinds.entries()) {
       const mine = sites.filter((_, i) => i % kinds.length === j), d = mine.length ? yield wantOf(plan, family, k++, triangles * R.tris, leafy(triangles)) : null; if (!d) continue; const w = wide(d), M = [], T = [], mesh = simple(d); mine.length = Math.ceil(mine.length * Math.min(1, triangles * R.tris * 1.3 / mesh.triangles)) // a kind that cannot be thinned stands fewer times
-      for (const { p, n } of mine) { const a = q.range(0, 6.28), reach = near(p), t = q.range(...R.tall), s = Math.min(t / d.height, t * 0.8 / w, Math.max(0.3, reach * 0.42) / w), up = R.up < 0 ? [n[0] * 0.15, -1, n[2] * 0.15] : n.map((v, i) => v * (1 - R.up) + (i === 1 ? R.up : 0)); M.push(...matrixOf(p.map((v, i) => v - n[i] * 0.05), up, spot === 'wall' ? [n[0], 0.2, n[2]] : [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) }
-      sets.push({ kind: family, spot, mesh, matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true })
+      for (const { p, n } of mine) { const a = q.range(0, 6.28), reach = Math.min(near(p), flown(p) * 1.25), t = q.range(...R.tall), s = Math.min(t / d.height, t * 0.8 / w, Math.max(0.3, reach * 0.42) / w, Math.max(0.35, flown(p) * 0.72) / d.height), up = R.up < 0 ? [n[0] * 0.15, -1, n[2] * 0.15] : n.map((v, i) => v * (1 - R.up) + (i === 1 ? R.up : 0)); M.push(...matrixOf(p.map((v, i) => v - n[i] * 0.05), up, spot === 'wall' ? [n[0], 0.2, n[2]] : [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) }
+      sets.push({ kind: family, spot, mesh, matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true }); placed(sets.at(-1))
     }
   } return sets
 }

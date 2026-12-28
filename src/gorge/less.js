@@ -1,9 +1,9 @@
-// The same place for fewer triangles: what a gorge or reef looks like from where the visitor goes. Three means, all worked out while it grows, as plain data:
+// The same place for fewer triangles. Two means, both worked out while it grows, as plain data; what is hidden behind rock is found as you go (sight.js):
 //   fold     coarser versions of a mesh that keep its own corners, so a level is only another list of triangles over the same points
 //   cards    pictures of every kind of plant from the sides it is seen from, painted here on the processor, and of clumps of moss
-//   sight    which parts can be seen from which stretch of the path, so what an arch hides is never drawn
 // src/three/gorge-crowd.js chooses between them as you go.
 import { clamp } from '../core/math.js'
+import { createSight, gridOf } from './sight.js'
 
 /**
  * fold(mesh, [triangles, ...], { locked, ink }) -> an index for each number asked, most first. weld: points in one place count as one. Edges are folded onto one of their ends where that shows least (Garland and Heckbert's
@@ -36,19 +36,6 @@ export function fold({ position: P, index, ink = null }, targets, { locked = nul
       const round = new Set(); for (const t of at[a]) { if (dead[t]) continue; const o = t * 3; if (T[o] === b || T[o + 1] === b || T[o + 2] === b) { dead[t] = 1; alive--; continue } for (let k = 0; k < 3; k++) if (T[o + k] === a) T[o + k] = b; at[b].push(t) } for (let k = 0; k < 10; k++) Q[b * 10 + k] += Q[a * 10 + k]; at[a] = null; stamp[a]++; stamp[b]++; at[b] = at[b].filter(t => !dead[t]); for (const t of at[b]) for (let k = 0; k < 3; k++) if (T[t * 3 + k] !== b) round.add(T[t * 3 + k]); for (const i of round) offer(b, i)
     } out.push(taken())
   } return out
-}
-
-// ---------------------------------------------------------------- what can be seen from where
-/** How many stretches the path has. */
-export const STATIONS = 16
-/** sightOf(plan grid, views) -> see(x, y, z, r) -> bits, one for each stretch of the path from which a thing r metres round that point can be seen. grid: createLight()'s, whose cells know how far rock is. */
-export function sightOf(grid, views) {
-  const { d, lo, step, size: [X, Y, Z] } = grid, eyes = Array.from({ length: STATIONS }, (_, i) => views[Math.round(i / (STATIONS - 1) * (views.length - 1))].slice(0, 3)), cell = (x, y, z) => { const i = Math.floor((x - lo[0]) / step), j = Math.floor((y - lo[1]) / step), k = Math.floor((z - lo[2]) / step); return i < 0 || j < 0 || k < 0 || i >= X || j >= Y || k >= Z ? 9 : d[i + X * (j + Y * k)] }, known = new Map()
-  // A ray may graze rock by a cell: what stands on a wall has rock right behind it, and a gap narrower than a cell still lets light through.
-  const clear = (e, x, y, z, r) => { const dx = x - e[0], dy = y - e[1], dz = z - e[2], l = Math.hypot(dx, dy, dz); let deep = 0; for (let t = 0.4; t < l - r; t += step * 0.6) { const h = cell(e[0] + dx * t / l, e[1] + dy * t / l, e[2] + dz * t / l); if (h < -step * 0.55) { deep += 1; if (deep > 2) return false } } return true }
-  const from = (x, y, z, r) => { let bits = 0; for (let i = 0; i < STATIONS; i++) if (clear(eyes[i], x, y, z, r)) bits |= 1 << i; return bits }
-  const see = (x, y, z, r = 0.6) => { const k = `${Math.round(x / step)},${Math.round(y / step)},${Math.round(z / step)},${Math.round(r * 3)}`; let v = known.get(k); if (v === undefined) known.set(k, v = from(x, y, z, Math.max(r, step) + 0.3) | from(x, y + step, z, Math.max(r, step) + 0.3)); return v }
-  return { see, eyes }
 }
 
 // ---------------------------------------------------------------- pictures of plants, painted on the processor
@@ -101,27 +88,32 @@ export function atlasOf(tiles, tile) {
 
 // ---------------------------------------------------------------- the whole place
 const CHUNK = 5, ROCK = [1, 0.45, 0.22]
-/** The rock in blocks five metres wide, each at three levels over the same points: { index, blocks: [{ at, r, seen, ranges: [[from, count] x 3] }], never: [from, count] }. Points on the border of two blocks stay in every level, so no crack opens. */
-export function rockBlocks(rock, see) {
-  const { position: P, index: I } = rock, blocks = new Map(), never = [], owner = new Int32Array(rock.count).fill(-1), shared = new Uint8Array(rock.count), ids = new Map(); let next = 0
+/** One spot for every bit of a block 1.7 m wide, a hand off the stone: the corner nearest that bit's middle, and how far its others are. */
+function spotsOf(P, own, N) {
+  const by = new Map(); for (let i = 0; i < own.length; i++) { const k = `${Math.floor(P[i * 3] / 1.7)},${Math.floor(P[i * 3 + 1] / 1.7)},${Math.floor(P[i * 3 + 2] / 1.7)}`; (by.get(k) ?? by.set(k, []).get(k)).push(i) } const out = []
+  for (const l of by.values()) { const c = [0, 0, 0]; for (const i of l) for (let e = 0; e < 3; e++) c[e] += P[i * 3 + e] / l.length; let b = l[0], least = 1e9, r = 0; for (const i of l) { const d = Math.hypot(P[i * 3] - c[0], P[i * 3 + 1] - c[1], P[i * 3 + 2] - c[2]); if (d < least) { least = d; b = i } r = Math.max(r, d) } out.push(...[0, 1, 2].map(e => P[b * 3 + e] + N[own[b] * 3 + e] * 0.25), Math.min(1.2, r)) } return out
+}
+/** The rock in blocks five metres wide, each at three levels over the same points: { index, blocks: [{ at, r, spots: [x, y, z, r after another], ranges: [[from, count] x 3] }] }. spots: places on it, one of which is in sight when any of it is. Points on the border of two blocks stay in every level, so no crack opens. */
+export function rockBlocks(rock) {
+  const { position: P, index: I } = rock, blocks = new Map(), owner = new Int32Array(rock.count).fill(-1), shared = new Uint8Array(rock.count), ids = new Map(); let next = 0
   for (let t = 0; t < I.length; t += 3) {
-    const [a, b, c] = [I[t], I[t + 1], I[t + 2]], x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, y = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3, s = see(x, y, z, 0.3); if (!s) { never.push(a, b, c); continue }
-    const key = `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)},${Math.floor(z / CHUNK)}`; let k = blocks.get(key); if (!k) { blocks.set(key, k = { index: [], seen: 0 }); ids.set(k, next++) } k.index.push(a, b, c); k.seen |= s; const id = ids.get(k); for (const v of [a, b, c]) { if (owner[v] < 0) owner[v] = id; else if (owner[v] !== id) shared[v] = 1 }
+    const [a, b, c] = [I[t], I[t + 1], I[t + 2]], x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, y = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3
+    const key = `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)},${Math.floor(z / CHUNK)}`; let k = blocks.get(key); if (!k) { blocks.set(key, k = { index: [] }); ids.set(k, next++) } k.index.push(a, b, c); const id = ids.get(k); for (const v of [a, b, c]) { if (owner[v] < 0) owner[v] = id; else if (owner[v] !== id) shared[v] = 1 }
   }
-  for (const v of never) if (owner[v] >= 0) shared[v] = 1; const all = [], list = []
+  const all = [], list = []
   for (const k of blocks.values()) {
     const local = new Map(), own = [], idx = Uint32Array.from(k.index, v => { let i = local.get(v); if (i === undefined) { local.set(v, i = own.length); own.push(v) } return i }), position = new Float32Array(own.length * 3), ink = new Float32Array(own.length * 3), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; own.forEach((v, i) => { for (let e = 0; e < 3; e++) { const p = position[i * 3 + e] = P[v * 3 + e]; ink[i * 3 + e] = rock.ink[v * 3 + e]; lo[e] = Math.min(lo[e], p); hi[e] = Math.max(hi[e], p) } })
-    const n = idx.length / 3, levels = [idx, ...fold({ position, index: idx, ink }, ROCK.slice(1).map(q => Math.round(n * q)), { locked: i => shared[own[i]], weld: false })], at = lo.map((v, e) => (v + hi[e]) / 2), ranges = levels.map(l => { const from = all.length; for (const i of l) all.push(own[i]); return [from, l.length] }); list.push({ at, r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, seen: k.seen, ranges })
+    const n = idx.length / 3, levels = [idx, ...fold({ position, index: idx, ink }, ROCK.slice(1).map(q => Math.round(n * q)), { locked: i => shared[own[i]], weld: false })], at = lo.map((v, e) => (v + hi[e]) / 2), ranges = levels.map(l => { const from = all.length; for (const i of l) all.push(own[i]); return [from, l.length] }); list.push({ at, r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, spots: spotsOf(position, own, rock.normal), ranges })
   }
-  const from = all.length; for (const v of never) all.push(v); return { index: Uint32Array.from(all), blocks: list, never: [from, never.length] }
+  return { index: Uint32Array.from(all), blocks: list }
 }
 const mat3 = (M, o) => [[M[o], M[o + 1], M[o + 2]], [M[o + 4], M[o + 5], M[o + 6]], [M[o + 8], M[o + 9], M[o + 10]]], solve = ([a, b, c], v) => { const D = a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]) || 1e-9, x = cr(b, c), y = cr(c, a), z = cr(a, b); return [x, y, z].map(w => (w[0] * v[0] + w[1] * v[1] + w[2] * v[2]) / D) }
-/** Clumps of moss: the tufts sorted into handfuls that stand together, { at, way, clumps: x y z, normal, reach, first, count, seen (ten numbers each) }. */
-function clumpsOf(K, see, cell) {
+/** Clumps of moss: the tufts sorted into handfuls that stand together, { at, way, clumps: x y z, normal, reach, first, count, 0 (ten numbers each) }. */
+function clumpsOf(K, cell) {
   const { at, way, count } = K.sites, by = new Map(); for (let i = 0; i < count; i++) { const n = i * 4, a = [0, 1, 2].map(e => Math.abs(way[n + e])), axis = a[1] >= a[0] && a[1] >= a[2] ? 1 : a[0] > a[2] ? 0 : 2, k = `${Math.floor(at[n] / cell)},${Math.floor(at[n + 1] / cell)},${Math.floor(at[n + 2] / cell)},${axis * 2 + (way[n + axis] > 0 ? 1 : 0)}`; (by.get(k) ?? by.set(k, []).get(k)).push(i) }
   const A = new Float32Array(count * 4), W = new Float32Array(count * 4), C = []; let q = 0; for (const list of by.values()) {
     const p = [0, 0, 0], n = [0, 0, 0], first = q; let size = 0; for (const i of list) { for (let e = 0; e < 3; e++) { p[e] += at[i * 4 + e] / list.length; n[e] += way[i * 4 + e] } size += at[i * 4 + 3] / list.length; A.set(at.subarray(i * 4, i * 4 + 4), q * 4); W.set(way.subarray(i * 4, i * 4 + 4), q * 4); q++ }
-    let wide = 0; for (const i of list) wide += Math.hypot(at[i * 4] - p[0], at[i * 4 + 1] - p[1], at[i * 4 + 2] - p[2]) / list.length; C.push(...p, ...un(n), wide * 1.25 + size * 1.1, first, list.length, see(...p, 0.4)) }
+    let wide = 0; for (const i of list) wide += Math.hypot(at[i * 4] - p[0], at[i * 4 + 1] - p[1], at[i * 4 + 2] - p[2]) / list.length; C.push(...p, ...un(n), wide * 1.25 + size * 1.1, first, list.length, 0) }
   return { at: A, way: W, clumps: Float32Array.from(C) }
 }
 /** A handful of tufts as a mesh to be painted. Its colour is only how far up a shoot a point is; whoever draws it knows the two colours. */
@@ -130,18 +122,24 @@ function handful(tuft, lit, rnd, n = 30) {
   for (let k = 0; k < n; k++) { const a = k * 2.4 + rnd(), d = Math.sqrt((k + 0.3) / n) * 3.6, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.8 + 0.5 * rnd(), t = rnd() * 6.283, c = Math.cos(t), e = Math.sin(t), on = rnd() > lit ? 1 : 0; for (let i = 0; i < N; i++) { const j = k * N + i, P = tuft.position, q = tuft.tip[i]; o.position.set([(P[i * 3] * c - P[i * 3 + 2] * e) * s + x, P[i * 3 + 1] * s, (P[i * 3] * e + P[i * 3 + 2] * c) * s + z], j * 3); o.normal.set([0, 1, 0.2], j * 3); o.ink.fill(q, j * 3, j * 3 + 3); o.glow[j] = on * q; o.flex[j] = q } for (let i = 0; i < tuft.index.length; i++) o.index[k * tuft.index.length + i] = tuft.index[i] + k * N }
   return o
 }
+/** Points in the open to look from: along the ways a visitor goes, and strewn through the rest of the air. */
+export function eyesOf(g, grid, most = 40) { const out = [], F = g.flight, V = g.views; for (let i = 0; i < 8; i++) out.push(V[Math.round(i / 7 * (V.length - 1))].slice(0, 3)); if (F) for (let i = 0; i < 20; i++) { const o = Math.floor(i / 20 * F.count) * 3; out.push([F.p[o], F.p[o + 1], F.p[o + 2]]) } const { d, lo, step, size: [X, Y, Z] } = grid; for (let k = 1; out.length < most && k < 4000; k++) { const i = Math.floor(k * 0.7548776662 % 1 * X), j = Math.floor(k * 0.5698402910 % 1 * Y * 0.6), l = Math.floor(k * 0.3819660113 % 1 * Z); if (d[i + X * (j + Y * l)] > 1.1) out.push([lo[0] + (i + 0.5) * step, lo[1] + (j + 0.5) * step, lo[2] + (l + 0.5) * step]) } return out }
+/** lessSets(sets, sight, eyes) -> { sets: [{ levels, at, cards, first, lamp }], tiles }: coarser meshes and pictures of plants that stand somewhere, taken from where they are seen. */
+export function lessSets(list, sight, eyes, { tile = 64, ways = 6, tiles = [] } = {}) {
+  const sets = list.map(s => {
+    const m = s.mesh, P = m.position; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]) } const mid = lo.map((v, e) => (v + hi[e]) / 2), r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, at = new Float32Array(s.count * 4), from = [], few = Math.max(1, Math.ceil(s.count * eyes.length / 1400))
+    for (let i = 0; i < s.count; i++) { const o = i * 16, M = mat3(s.matrices, o), c = [0, 1, 2].map(e => s.matrices[o + 12 + e] + M[0][e] * mid[0] + M[1][e] * mid[1] + M[2][e] * mid[2]), R = r * Math.max(...M.map(v => Math.hypot(...v))); at.set([...c, R], i * 4); for (let k = i % few; k < eyes.length; k += few) { const v = [0, 1, 2].map(e => eyes[k][e] - c[e]), l = Math.hypot(...v); if (l > 2.2 && l < 22 && sight.clear(...eyes[k], ...c, Math.max(0.7, R))) from.push(un(solve(M, v))) } }
+    const n = m.triangles, levels = n > 160 ? fold(m, n > 1000 ? [Math.round(n * 0.3), Math.round(n * 0.1)] : [Math.round(n * 0.32)], { ink: m.ink }) : [], list = fewWays(from.length > 600 ? from.filter((_, i) => i % Math.ceil(from.length / 600) === 0) : from, s.count > 12 ? ways : Math.min(ways, 5)), first = tiles.length, whole = m.clear?.length ? { ...m, index: Uint32Array.from([...m.index, ...m.clear]) } : m
+    let lamp = [0, 0, 0], sum = 1e-6; const L = m.lamp ?? m.ink; for (let i = 0; i < m.count; i++) { const w = m.glow[i]; sum += w; for (let e = 0; e < 3; e++) lamp[e] += L[i * 3 + e] * w } lamp = lamp.map(v => v / sum)
+    const cards = list.map(w => { const t = paint(whole, w, tile); tiles.push(t); return { way: w, centre: t.centre, right: t.right.map(v => v * t.half[0]), up: t.up.map(v => v * t.half[1]) } }); return { levels, at, cards, first, lamp }
+  }); return { sets, tiles }
+}
 /**
- * lessOf(place, grid) -> what src/three/gorge-crowd.js draws a place with: { eyes, rock, sets: [{ levels, seen, r, ways, first tile }], carpets, atlas }. place: a grown gorge; grid: its light.
+ * lessOf(place, grid) -> { less, more }. less: what src/three/gorge-crowd.js draws the stone, the moss and the small plants with, { rock, sets, carpets, atlas }.
+ * more(sets) -> { sets, less: { sets, atlas } }: the same for plants that arrive later. place: { rock, sets, carpets, views, flight }; grid: its light.
  */
 export function lessOf(g, grid, { tile = 64, ways = 6 } = {}) {
-  const { see, eyes } = sightOf(grid, g.views), tiles = [], sets = g.sets.map(s => {
-    const m = s.mesh, P = m.position; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]) } const mid = lo.map((v, e) => (v + hi[e]) / 2), r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, at = new Float32Array(s.count * 4), seen = new Uint32Array(s.count), from = []
-    for (let i = 0; i < s.count; i++) { const o = i * 16, M = mat3(s.matrices, o), c = [0, 1, 2].map(e => s.matrices[o + 12 + e] + M[0][e] * mid[0] + M[1][e] * mid[1] + M[2][e] * mid[2]), R = r * Math.max(...M.map(v => Math.hypot(...v))); at.set([...c, R], i * 4); seen[i] = see(...c, Math.min(2.2, R)) | see(c[0] + M[1][0] * r * 0.6, c[1] + M[1][1] * r * 0.6, c[2] + M[1][2] * r * 0.6, Math.min(1.5, R)) | see(s.matrices[o + 12] + M[1][0] * 0.15, s.matrices[o + 13] + M[1][1] * 0.15, s.matrices[o + 14] + M[1][2] * 0.15, 0.7); for (let k = 0; k < STATIONS; k++) { const v = [0, 1, 2].map(e => eyes[k][e] - c[e]); if (seen[i] >> k & 1 && Math.hypot(...v) > 2.2) from.push(un(solve(M, v))) } }
-    const n = m.triangles, levels = n > 160 ? fold(m, n > 1000 ? [Math.round(n * 0.3), Math.round(n * 0.1)] : [Math.round(n * 0.32)], { ink: m.ink }) : [], list = fewWays(from.length > 600 ? from.filter((_, i) => i % Math.ceil(from.length / 600) === 0) : from, s.count > 12 ? ways : Math.min(ways, 4)), first = tiles.length, whole = m.clear?.length ? { ...m, index: Uint32Array.from([...m.index, ...m.clear]) } : m
-    let lamp = [0, 0, 0], sum = 1e-6; const L = m.lamp ?? m.ink; for (let i = 0; i < m.count; i++) { const w = m.glow[i]; sum += w; for (let e = 0; e < 3; e++) lamp[e] += L[i * 3 + e] * w } lamp = lamp.map(v => v / sum)
-    const cards = list.map(w => { const t = paint(whole, w, tile); tiles.push(t); return { way: w, centre: t.centre, right: t.right.map(v => v * t.half[0]), up: t.up.map(v => v * t.half[1]) } }); return { levels, at, seen, cards, first, lamp }
-  })
-  let x = 7; const rnd = () => { x = Math.imul(x, 1103515245) + 12345 >>> 0; return (x >>> 8 & 0xffff) / 65536 }
-  const carpets = g.carpets.map(K => { const m = handful(K.tuft, K.lit, rnd), first = tiles.length; for (const w of [[0, 0.3, 1], [1, 0.3, 0.1], [0.05, 1, 0.05]]) tiles.push(paint(m, un(w), tile)); return { ...clumpsOf(K, see, 0.36), first } })
-  return { eyes: Float32Array.from(eyes.flat()), rock: rockBlocks(g.rock, see), sets, carpets, atlas: atlasOf(tiles, tile) }
+  const sight = createSight(gridOf(grid)), eyes = eyesOf(g, grid), { sets, tiles } = lessSets(g.sets, sight, eyes, { tile, ways }); let x = 7; const rnd = () => { x = Math.imul(x, 1103515245) + 12345 >>> 0; return (x >>> 8 & 0xffff) / 65536 }
+  const carpets = g.carpets.map(K => { const m = handful(K.tuft, K.lit, rnd), first = tiles.length; for (const w of [[0, 0.3, 1], [1, 0.3, 0.1], [0.05, 1, 0.05]]) tiles.push(paint(m, un(w), tile)); return { ...clumpsOf(K, 0.36), first } })
+  return { less: { rock: rockBlocks(g.rock), sets, carpets, atlas: atlasOf(tiles, tile) }, more(list) { const l = lessSets(list, sight, eyes, { tile, ways }); return { sets: list, less: { sets: l.sets, atlas: atlasOf(l.tiles, tile) } } } }
 }

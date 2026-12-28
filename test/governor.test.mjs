@@ -54,3 +54,11 @@ test('a phone with room climbs above the plain steps, to its screen and no furth
   const cost = [26, 19, 13, 8, 7, 6, 5, 4, 3], some = run((s, i) => vsync(cost[i]), 600, { steps: a.steps, start: a.full }); assert.equal(some.g.index, 2, 'it rests on the best it can hold'); assert.ok(some.log.filter(e => e.why === 'ease' && e.index === 1).length <= 4)
   const warm = run((s, i) => vsync(cost[i] * (s > 120 ? 1.6 : 0.6)), 400, { steps: a.steps, start: a.full }); assert.ok(warm.log.some(e => e.index === 0)); assert.ok(warm.g.index >= 3, `warm, it rests at ${warm.g.index}`)
 })
+
+test('shaders are made ready one thing at a time, and the picture always finds the screen again', async () => {
+  const { createWarm } = await import('../src/three/warm.js'); let target = null, inside = 0, most = 0, shown = []
+  const renderer = { getRenderTarget: () => target, setRenderTarget: t => { target = t }, async compileAsync(m) { shown.push(m.visible); const was = target; target = 'aside'; most = Math.max(most, ++inside); await new Promise(r => setTimeout(r, 3)); inside--; target = was; if (m.bad) throw new Error('no') } }
+  const warm = createWarm(() => renderer, {}, {}), things = Array.from({ length: 5 }, (_, i) => ({ visible: false, bad: i === 2 })), got = await Promise.allSettled(things.map(warm))
+  assert.equal(most, 1); assert.deepEqual(shown, [true, true, true, true, true]); assert.ok(things.every(m => !m.visible)); assert.equal(target, null); assert.deepEqual(got.map(g => g.status), ['fulfilled', 'fulfilled', 'rejected', 'fulfilled', 'fulfilled'])
+  assert.equal(warm.steady(), false); target = 'lost'; assert.equal(warm.steady(), true); assert.equal(target, null)
+})
