@@ -28,6 +28,7 @@ import * as THREE from 'three/webgpu'
 import { color, emissive, mix, mrt, output, pass, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { MATTERS, MATTER_IDS } from '../src/knife/matters.js'
+import { createCutSound } from '../src/knife/sound.js'
 import { createCutting } from '../src/three/knife.js'
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), phone = matchMedia('(pointer: coarse)').matches, few = query.has('few')
 const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: query.has('webgl'), powerPreference: 'high-performance' }); await renderer.init(); let ratio = Math.min(devicePixelRatio, phone ? 1.5 : 2); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement)
@@ -45,6 +46,7 @@ const ordered = MATTER_IDS; for (const id of ordered) { const b = document.creat
 function choose(id, seed) { cutting.set(id, seed ?? 1 + Math.floor(Math.random() * 1e6)); dress(); const u = new URL(location); u.searchParams.set('matter', id); history.replaceState(null, '', u) }
 function dress() { const m = cutting.matter; $('name').textContent = m.name; $('say').textContent = m.say; glow.value.set(m.light); rim.color.set('#9cc4ff').lerp(new THREE.Color(m.light), 0.35); scene.environment?.dispose(); scene.environment = cutting.environment(renderer); scene.environmentIntensity = 0.85; for (const b of $('row').children) { const on = b.dataset.id === m.id; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }) } lamp.color.set(m.flow?.hot ? '#ff7a2a' : m.colours[2]) }
 dress()
+const sound = createCutSound().join(cutting); $('sound').onclick = () => { sound.on ? sound.stop() : sound.start(); $('sound').setAttribute('aria-pressed', sound.on) }; for (const k of ['give', 'slip', 'through']) cutting.on(k, e => { if (fingers.size) try { navigator.vibrate?.(k === 'through' ? 14 : 6) } catch { /* not here */ } })
 
 // ---- a finger is the hand on the knife; two fingers turn the board
 const fingers = new Map(); let pinch = null, hold = null, idle = 0; const el = renderer.domElement, world = dy => dy / innerHeight * 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(aim) / Math.cos(view.pitch)
@@ -53,7 +55,7 @@ el.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if
 for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => { fingers.delete(e.pointerId); pinch = null; hold = null; if (!fingers.size) cutting.press(null) }); el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { e.preventDefault(); view.near2 = Math.min(1.5, Math.max(0.55, view.near2 * Math.exp(e.deltaY * 0.001))) }, { passive: false })
 addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); cutting.press(cutting.blade.y - 0.09); $('hint').classList.add('off') } if (e.key === 'ArrowUp') cutting.press(null) })
 
-let last = 0, slow = 0; function tick(dt, draw = true) { cutting.update(dt); lamp.intensity = cutting.matter.flow?.hot ? 5 * cutting.flowing + 0.6 : 0; look(); if (draw) pipeline ? pipeline.render() : renderer.render(scene, camera) }
+let last = 0, slow = 0; function tick(dt, draw = true) { cutting.update(dt); sound.press(cutting.blade, cutting.matter); lamp.intensity = cutting.matter.flow?.hot ? 5 * cutting.flowing + 0.6 : 0; look(); if (draw) pipeline ? pipeline.render() : renderer.render(scene, camera) }
 const frame = t => { const ms = t - last; last = t; if (ms < 400) { if (ms > 24) slow++; if (slow > 40 && ratio > 0.8) { slow = 0; ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); size() } if (!cutting.auto && !fingers.size && (idle += ms / 1000) > 9 && !query.has('step')) cutting.auto = true } tick(Math.min(0.05, ms / 1000)); window.ready = true }
 if (!query.has('step')) renderer.setAnimationLoop(frame)
 globalThis.knife = { cutting, renderer, scene, camera, view, tick, choose, look }

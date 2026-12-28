@@ -4,7 +4,7 @@
 //   c.press(y) metres over the board, or c.press(null)      c.auto = true cuts by itself      c.update(dt) once a frame      c.set('honeycomb')
 //   c.on('give' | 'slip' | 'layer' | 'grain' | 'through' | 'touch' | 'snap' | 'land' | 'string' | 'pour', ({ force, at }) => sound)
 import * as THREE from 'three/webgpu'
-import { abs, attribute, cameraPosition, color, cos, dot, exp, float, Fn, instanceIndex, max, mix, modelWorldMatrixInverse, normalGeometry, normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, sqrt, texture3D, time, uniform, uv, varyingProperty, vec2, vec3, vec4, bumpMap } from 'three/tsl'
+import { abs, attribute, cameraPosition, color, cos, dot, exp, float, Fn, instanceIndex, max, mix, modelWorldMatrixInverse, normalGeometry, normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, sqrt, texture3D, time, transformNormalToView, uniform, uv, varyingProperty, vec2, vec3, vec4, bumpMap } from 'three/tsl'
 import { bendPoint, createBlade } from '../knife/blade.js'
 import { bodyOf } from '../knife/body.js'
 import { MATTERS } from '../knife/matters.js'
@@ -31,14 +31,14 @@ function matterMaterial(m, dim) {
     const c = cos(turn), n = sin(turn), g = normalGeometry; normalLocal.assign(vec3(g.x.mul(c).add(g.y.mul(n)), g.y.mul(c).sub(g.x.mul(n)), g.z)); const w = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.sub(p); eye.assign(vec3(w.x.mul(c).sub(w.y.mul(n)), w.x.mul(n).add(w.y.mul(c)), w.z)); return p
   })()
   const v = eye.normalize(), o = paint({ p: positionGeometry, face: face.x, e: face.y, own: face.z, n: normalGeometry, v, wet: D.x, drain: D.y, crack: D.z, H: dim.high, D: dim.deep, C, k: m.look ?? {} }), soft = float(o.soft ?? 0), wrap = smoothstep(-0.7, 1, dot(normalWorld, vec3(KEY.x, KEY.y, KEY.z))), through = pow(dot(positionViewDirection, vec3(0, 0, -1)).add(1).mul(0.5), 2)
-  mat.colorNode = o.alpha ? vec4(o.color, o.alpha) : o.color; mat.roughnessNode = o.rough; mat.metalnessNode = o.metal; mat.emissiveNode = o.glow.add(o.color.mul(soft).mul(wrap.mul(0.16).add(through.mul(0.08)))); mat.clearcoatNode = o.coat; mat.clearcoatRoughnessNode = float(0.06); if (o.bump) { mat.normalNode = bumpMap(o.bump, float(1)); mat.clearcoatNormalNode = mix(normalView, mat.normalNode, 0.35).normalize() } if (o.sheen) { mat.sheen = o.sheen; mat.sheenRoughness = 0.5 } if (seeThrough) mat.depthWrite = true
+  mat.colorNode = o.alpha ? vec4(o.color, o.alpha) : o.color; mat.roughnessNode = o.rough; mat.metalnessNode = o.metal; mat.emissiveNode = o.glow.add(o.color.mul(soft).mul(wrap.mul(0.16).add(through.mul(0.08)))); mat.clearcoatNode = o.coat; mat.clearcoatRoughnessNode = float(0.06); if (o.normal) mat.normalNode = transformNormalToView(o.normal).normalize(); else if (o.bump) { mat.normalNode = bumpMap(o.bump, float(1)); mat.clearcoatNormalNode = mix(normalView, mat.normalNode, 0.35).normalize() } if (o.sheen) { mat.sheen = o.sheen; mat.sheenRoughness = 0.5 } if (seeThrough) mat.depthWrite = true
   return mat
 }
 
 /** A softly lit studio, as reflections see it: a long window, a cold strip behind, a warm floor, all tinted a little by the matter. */
 export function cuttingRoom(renderer, light = '#ffd9b0') {
   const s = new THREE.Scene(), box = (c, k, at, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...at); m.lookAt(0, 0, 0); s.add(m) }, tint = new THREE.Color(light).lerp(new THREE.Color('#ffffff'), 0.45)
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: '#15131c', side: THREE.BackSide }))); box('#fff4e4', 11, [-4, 8, 4], [7, 4]); box('#dfe9ff', 5, [7, 5, -5], [2.2, 9]); box(tint, 5, [-9, 2.5, -4], [2, 7]); box('#ffffff', 7, [3, 7, 8], [1.6, 3]); box(tint, 0.55, [0, -7, 0], [18, 18])
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: '#15131c', side: THREE.BackSide }))); box('#fff4e4', 11, [-4, 8, 4], [7, 4]); box('#dfe9ff', 5, [7, 5, -5], [2.2, 9]); box(tint, 5, [-9, 2.5, -4], [2, 7]); box('#ffffff', 7, [3, 7, 8], [1.6, 3]); box('#fff3e6', 2.2, [9, 3.2, 4], [3, 5]); box(tint, 0.55, [0, -7, 0], [18, 18])
   const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(s, 0.02).texture; g.dispose(); return t
 }
 
@@ -73,8 +73,8 @@ class Flow {
     for (let i = 0; i <= U; i++) { const u = i / U * 2 - 1, rag = 0.5 + 0.5 * Math.sin(u * 7 + 1.3) * Math.sin(u * 3.1 + 0.4), stream = face ? 0.25 + 0.75 * Math.max(0, Math.sin(u * 11 + 0.8)) ** 1.5 : 1, reach = clamp(fall * (0.8 + 0.6 * rag) * (face ? 0.4 + 0.8 * stream : 1)), edge = Math.sqrt(Math.max(0, 1 - u * u))
       for (let j = 0; j <= W; j++) { const v = j / W; let px, py, pz, th
         if (v < 0.42) { // down the face
-          const k = v / 0.42 * reach, narrow = 1 - 0.34 * Math.sin(Math.min(1, k) * PI * 0.5) * (face ? 0.1 : 1); th = f.thick * (face ? Math.max(0, (stream - 0.55)) * 3 : 1) * (0.35 + 0.65 * edge) * (0.55 + 0.6 * Math.sin(k * PI) + 0.5 * (k > 0.8 ? (k - 0.8) * 2 : 0)) * (v < 0.02 ? 0.2 : 1); px = x + th + 0.012; py = lerp(y0 - 0.06 * H * edge * (face ? 0 : 1), 0.012, k); pz = u * half * narrow
-        } else if (reach < 0.985) { const narrow = 1 - 0.34 * Math.sin(reach * PI * 0.5) * (face ? 0.1 : 1); px = x + 0.012; py = lerp(y0 - 0.06 * H * edge * (face ? 0 : 1), 0.012, reach) - 0.004; pz = u * half * narrow
+          const k = v / 0.42 * reach, narrow = (1 - 0.34 * Math.sin(Math.min(1, k) * PI * 0.5) * (face ? 0.1 : 1)) * (face ? 1 : 0.55 + 0.45 * Math.sqrt(Math.min(1, k * 3))); th = f.thick * (face ? Math.max(0, (stream - 0.55)) * 3 : 1) * (face ? 0.35 + 0.65 * edge : edge ** 0.7) * (0.55 + 0.6 * Math.sin(k * PI) + 0.5 * (k > 0.8 ? (k - 0.8) * 2 : 0)) * (v < 0.02 ? 0.2 : 1); px = x + th + 0.006; py = lerp(y0 - 0.17 * H * u * u * (face ? 0 : 1), 0.012, k); pz = u * half * narrow
+        } else if (reach < 0.985) { const narrow = 1 - 0.34 * Math.sin(reach * PI * 0.5) * (face ? 0.1 : 1); px = x + 0.012; py = lerp(y0 - 0.17 * H * u * u * (face ? 0 : 1), 0.012, reach) - 0.004; pz = u * half * narrow
         } else { const k = (v - 0.42) / 0.58, a = u * PI * 0.5, wob = 1 + 0.16 * Math.sin(a * 5 + 1) + 0.1 * Math.sin(a * 9 + 2.2), R = pool * wob, k2 = k; th = 0.05 * H * Math.sqrt(Math.max(0, 1 - k2 * k2)) * ease(pool * 6) * f.much + 0.004; const zz = Math.sin(a) * (half * 0.66 + R * 0.9), xx = Math.cos(a) * R * 1.25; px = x + 0.012 + lerp(f.thick * 0.8 * edge * (1 - k), 0, k) + xx * k; py = th; pz = lerp(u * half * 0.66, zz, k) }
         const n = (i * (W + 1) + j) * 3; P[n] = px; P[n + 1] = py; P[n + 2] = pz; T[n / 3 * 2] = u * 0.5 + 0.5; T[n / 3 * 2 + 1] = v } }
     this.p.needsUpdate = this.t.needsUpdate = true; this.g.computeVertexNormals(); this.g.attributes.normal.needsUpdate = true
