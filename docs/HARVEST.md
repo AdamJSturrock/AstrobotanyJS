@@ -2,26 +2,26 @@
 
 [Back to the README](../README.md)
 
-Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 948 families, and the larder's 24 fruit and 16 vegetables besides.
-Everybody has a way to make more of itself; not everybody has a fruit. 396 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
+Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 1157 families, and the larder's 24 fruit and 16 vegetables besides.
+A plant that was drawn again is listed as it grows now; its first edition bears what it always did. Everybody has a way to make more of itself; not everybody has a fruit. 559 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
 
 | Class | Families |
 |---|---|
-| pod | 190 |
-| spores | 155 |
-| fruit | 142 |
-| crystals | 110 |
-| eggs | 66 |
-| cone | 60 |
+| pod | 209 |
+| spores | 197 |
+| fruit | 157 |
+| crystals | 146 |
+| eggs | 123 |
+| cone | 63 |
 | vegetable | 60 |
-| polyps | 46 |
-| seed head | 44 |
-| nut | 29 |
-| grain | 27 |
-| cuttings | 19 |
+| polyps | 57 |
+| seed head | 51 |
+| cuttings | 36 |
+| nut | 32 |
+| grain | 26 |
 
-Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outside 39.
-85 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
+Seeds inside: not a seed plant 559, many 228, few 165, one 86, seedless 78, outside 41.
+99 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
 
 ## To look at again
 
@@ -70,6 +70,92 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | knotgem | penetration twins and Borromean rings | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | gasmarble | agate marbles and Jupiter | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | stormstone | thunderstones, which were said to fall with lightning | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elsample | the element cabinet of a museum | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elbrilliant | round brilliant diamonds in a claw setting | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elemerald | step-cut emeralds and the jardin inside them | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elmarquise | boat-cut stones set as a flower | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elrose | rose-cut garnets, and beetles | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elstar | a stellated crystal, if one could grow | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elwire | native silver wire, and birds’ nests | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| ellotus | the sacred lotus, in beaten metal | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elmirror | mercury, and rain on a pond | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| ellace | iron filings round a bar magnet | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elvein | gold in quartz veins, sawn and polished | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elriven | a split geode, and pulled honey | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| elblown | glass sponges, siphonophores and soap foam | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| elneon | neon signs, and lilies | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| elplasma | plasma globes and tokamaks | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| elingots | gold bars, and balloons | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| eltwins | binary stars | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elshadow | a keyhole, and the light on the floor | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| elisotope | half-lives, stacked | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elopal | ammolite: ammonites turned to opal | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elwater | enhydro quartz with a moving bubble | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elneedle | rutile stars in quartz | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| elfrost | a superconductor floating over a magnet | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| elbowl | singing bowls and standing waves | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| eltree | the periodic table, if it had been a tree | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+
+## Deep time
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| dtcooksonia | Cooksonia, the first known plant with a stem | Spore case (spores) | gills |  | half | tag whisk-adders-tongue-ferns |
+| dtrhynia | Rhynia of the Rhynie chert | Spore case (spores) | gills |  | half | tag whisk-adders-tongue-ferns |
+| dtasteroxylon | Asteroxylon, the star-wood | Spore case (spores) | scales |  | half | tag clubmosses |
+| dtprototaxites | Prototaxites, the eight-metre fungus | Spore case (spores) | gyroid |  | across | tag brackets |
+| dtlepidodendron | Lepidodendron, the scale tree | Spore case (spores) | scales |  | half | tag clubmosses |
+| dtsigillaria | Sigillaria, the seal tree | Spore case (spores) | scales |  | half | tag clubmosses |
+| dtcalamites | Calamites, the tree-sized horsetails | Spore case (spores) | scales |  | half | tag horsetails |
+| dtarchaeopteris | Archaeopteris, the first modern tree | Fruit (drupe) | drupe | one | half | tag ginkgos-ancient-trees |
+| dtwattieza | Wattieza, the Gilboa tree | Spore case (spores) | gyroid |  | across | tag tree-ferns |
+| dtmedullosa | Medullosa, a seed fern | Spore case (spores) | gleba |  | half | tag tree-ferns |
+| dtglossopteris | Glossopteris, the tongue leaf of Gondwana | Fruit (drupe) | core | none: by shoots from its foot | half | tag ginkgos-ancient-trees |
+| dtcordaites | Cordaites, strap-leaved cousins of the conifers | Pod (horn) | embryo | few | half | tag mangroves |
+| dtcharnia | Charnia of the Ediacaran sea | Polyp (polyp) | arms |  | half | tag sea-pens-sea-lilies |
+| dtdickinsonia | Dickinsonia, the ribbed quilt | Polyp (polyp) | arms |  | half | tag plate-lettuce-corals |
+| dttribrachidium | Tribrachidium, the three-armed disc | Polyp (polyp) | arms |  | half | tag sea-anemones |
+| dtarchaeocyath | archaeocyaths, the first reef builders | Cutting (bud) | gyroid |  | across | tag sponges |
+| dtcrinoid | crinoid meadows of the Carboniferous sea | Polyp (polyp) | arms |  | half | tag sea-pens-sea-lilies |
+| dtconophyton | Conophyton, the cone stromatolite | Float (float) | arms |  | half | tag green-seaweeds |
+| dtarchaefructus | Archaefructus, one of the first flowers | Cutting (bud) | layers |  | half | tag underwater-pondweeds |
+| dtpsaronius | Psaronius, the tree fern in a mantle of roots | Spore case (spores) | gleba |  | half | tag tree-ferns |
+| dtcoalmat | the floor of a coal swamp, with Stigmaria roots | Spore case (spores) | scales |  | half | tag clubmosses |
+| dtsanmiguelia | Sanmiguelia of the Triassic | Fruit (drupe) | drupe | one | half | tag fan-palms |
+| dtwilliamsonia | Williamsonia, the flower that was not a flower | Cone (cone) | scales | many | half | tag proteas-bromeliads |
+| dtcycadeoidea | Cycadeoidea, the petrified beehive | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
+| dtequisetites | the giant horsetail reeds of the Triassic | Spore case (spores) | scales |  | half | tag horsetails |
+| dtopalwood | the petrified forest of Arizona | Cone (cone) | scales | many | half | tag araucarias-kauris |
+| dtamberwood | the amber forests of the Baltic | Cone (cone) | scales | many | half | tag pines-spruces-firs |
+| dtghostline | a family tree, with its missing links | Fruit (drupe) | drupe | one | half | tag ginkgos-ancient-trees |
+
+## Bone and shell
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| boantler | the antlers of deer, elk and moose | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bovertevine | the backbones of snakes and whales | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boribnave | a whale's ribs, and a cathedral | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| botusklily | lilies, and the tusks of elephants and boars | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| botoothdaisy | daisies, and teeth | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bofemurtree | thigh bones, and oaks | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bohipchalice | the hip bones of large animals | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bosuture | cacti, and the wandering seams between plates of bone | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bospongehead | the spongy bone inside a joint | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bowishtree | the wishbones of birds | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boknucklecane | bamboo, and the small bones of a paw | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bojawtrap | Venus flytraps, and the jaws of sharks and gharials | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bowhistlereed | the hollow wing-bones of birds, and the first flutes | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boscrimshaw | carved ivory, and the tusk of a narwhal | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bogristlefan | the wing of a skate | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bohornspiral | the horns of kudu, rams and ibex | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boshieldparasol | the shell of a tortoise | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bobaleengate | whale-jaw arches, and the combs a whale strains the sea with | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boherringfern | ferns, and the skeletons of fish | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bochimebone | hammer, anvil and stirrup: the smallest bones there are | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bowingpalm | the wing of a bat | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| bomendwood | healed bone, and pots mended with gold | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| boscuteagave | agaves, and the back of a crocodile | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
 
 ## Canopy
 
@@ -93,19 +179,19 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | parasol | umbrella thorns and parasol mushrooms | Pod (pod) | planets | few | half | tag acacias-savanna-trees |
 | weeper | willows and wisteria | Seed pod (capsule) | roe | many | across | tag willows-weepers |
 | spirewood | conifers and monkey puzzles | Cone (cone) | scales | many | half | tag pines-spruces-firs |
-| plumepalm | palms, tree ferns and cycads | Nut (coconut) | kernel | one | half | tag feather-palms |
+| plumepalm | nothing: a comb for the air | Polyp (polyp) | arms |  | half | hand |
 | bottlewood | baobabs and bottle trees | Fruit (pearpod) | drupe | one | half | tag baobabs-bottle-trees |
 | helixwood | nothing on Earth; strangler vines at most | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | wyrmroot | nothing: colossal roots with no tree | Egg (eggs) | embryo |  | half | tag organs-flesh |
-| inkpalm | traveller’s palm and fan palms | Fruit (drupe) | drupe | one | half | tag fan-palms |
-| paddlefire | bananas, heliconias and birds of paradise | Fruit (drupe) | drupe | one | half | tag tropical-tree-fruit |
+| inkpalm | a hand of cards, dealt by the wind | Float (float) | embryo |  | half | hand |
+| paddlefire | nothing: a hull with no ends | Spark (spark) | core |  | half | hand |
 | stiltcrown | screw pines and mangroves | Pod (horn) | embryo | few | half | tag mangroves |
 | conebloom | magnolias and elephant apples | Cone (cone) | scales | many | half | hand |
 | trunkfruit | cacao, jackfruit and cannonball trees | Fruit (drupe) | roe | many | across | hand, on the plant |
 | catkinwood | birches and hazels | Cone (cone) | scales | many | half | tag birches-alders-poplars |
-| wingseed | maples, sycamores and winged dipterocarps | Winged nut (key) | kernel | one | half | tag maples-sycamores-ashes |
-| fanwood | ginkgo | Fruit (drupe) | drupe | none: by shoots from its foot | half | tag ginkgos-ancient-trees |
-| wheelwood | wheel trees | Fruit (drupe) | core | few | half | tag ginkgos-ancient-trees |
+| wingseed | sycamore keys, if they had never landed | Winged nut (key) | kernel | one | half | tag maples-sycamores-ashes |
+| fanwood | organ pipes with ruffs on | Egg (eggs) | maw |  | half | hand |
+| wheelwood | nothing: a wheel without a cart | Cutting (bud) | helix |  | half | hand |
 | clubtower | the giant clubmosses of the coal age | Spore case (spores) | scales |  | half | tag clubmosses |
 | orchardball | apple, citrus and olive trees | Fruit (citrus) | prism | few | across | hand, on the plant |
 | bamboogrove | bamboo | Grain (grain) | grains | one | half | tag bamboos |
@@ -189,7 +275,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | rimewood | hoarfrost trees and rime-encrusted pines | Cone (cone) | scales | many | half | tag pines-spruces-firs |
 | oneleaf | elephant ears and giant rhubarb | Berry (berry) | roe | many | across | tag broadleaf-foliage-bushes |
 | floatstrut | nothing: a skeleton held aloft purely by tension | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
-| arilwood | yews, junipers and weeping rimu | Berry (berry) | drupe | one | half | tag yews-junipers |
+| arilwood | nothing: a ball of string with a secret | Berry (berry) | drupe | one | half | tag yews-junipers |
 | splitvine | Monstera and split-leaf Swiss-cheese climbers | Cob (cob) | cob | many | across | tag fenestrated-climbers |
 | fruitavocado | avocado | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitpeach | peach, plum and apricot | Fruit (drupe) | drupe | one | half | hand, on the plant |
@@ -205,20 +291,20 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | cosvoxel | nothing on Earth (stepped crystalline cubic voxel-cluster tree) | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | surbelltower | bellflower bronze carillon spire | Seed pod (capsule) | chambers | many | across | tag bell-flowers |
 | surpagoda | tiered cedar lantern pagoda tree | Cone (cone) | scales | many | half | tag cedars |
-| surcitadel | banyan buttress citadel tree | Fruit (fig) | comb | none: by shoots from its foot | across | tag banyans-figs |
-| surterrace | bracket-shelf terraced garden tree | Spore case (spores) | gyroid |  | across | tag brackets |
-| kinxcabletree | umbrella acacia and silk tension web | Pod (pod) | planets | few | half | tag acacias-savanna-trees |
+| surcitadel | nothing: a castle that grew | Fruit (fig) | comb | none: by shoots from its foot | across | tag banyans-figs |
+| surterrace | travertine terraces and bracket fungi | Spore case (spores) | gyroid |  | across | tag brackets |
+| kinxcabletree | a harp, and the bow of a bent tree | Pod (pod) | planets | few | half | tag acacias-savanna-trees |
 | kinxmiurafan | pleated fan palm | Fruit (drupe) | drupe | one | half | tag fan-palms |
 | kinxgothic | nothing: a rib-vaulted Gothic cathedral tree | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
-| kinxbuttress | buttressed rainforest emergent and flying arch | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
+| kinxbuttress | nothing: a cathedral window, alive | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
 | sfspiritwillow | weeping willow and glowing banyan | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
-| sfbiowheel | fan palm and parasol mushroom | Fruit (drupe) | drupe | one | half | tag fan-palms |
+| sfbiowheel | windmills | Fruit (drupe) | drupe | one | half | tag fan-palms |
 | sfsporetower | giant parasol mushroom and petrified spore tree | Spore case (spores) | gills |  | half | tag parasol-mushrooms |
 | sftelvanni | giant spiral tower mushroom and bracket spire | Spore case (spores) | gills |  | half | tag parasol-mushrooms |
 | phycoronatree | nothing: a fulgurite-glass lightning canopy tree | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | bmbeardmoss | old mans beard hanging moss | Spore case (spores) | gills |  | half | tag hanging-mosses |
 | bmstaghorn | staghorn epiphyte fern | Spore case (spores) | gleba |  | half | tag staghorn-epiphyte-ferns |
-| bmscaletree | lepidodendron prehistoric giant clubmoss scale tree | Spore case (spores) | scales |  | half | tag clubmosses |
+| bmscaletree | stockings that have slipped | Cutting (bud) | layers |  | half | hand |
 | twinpane | Swiss cheese plants and other holed climbers | Cob (cob) | cob | many | across | tag fenestrated-climbers |
 | twinyew | yews and junipers | Berry (berry) | drupe | one | half | tag yews-junipers |
 | twinlarch | larches and tamaracks | Cone (cone) | scales | many | half | tag larches |
@@ -226,6 +312,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | nailclove | cloves | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
 | macelantern | nutmeg and mace | Fruit (star) | pips | few | across | tag spice-pods-stars |
 | ambercradle | amber and the pines that made it | Cone (cone) | scales | many | half | tag pines-spruces-firs |
+| honeytree | wild bee trees and resin-weeping pines | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
 
 ## Thicket
 
@@ -281,18 +368,18 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | kinlengabeech | Lenga Beech (Nothofagus pumilio) | Nut (nut) | kernel | one | half | tag oaks-beeches |
 | kincanaryislanddatepalm | Canary Island Date Palm (Phoenix canariensis) | Nut (coconut) | kernel | one | half | tag feather-palms |
 | lasher | sundew tentacles and whip coral | Seed pod (capsule) | comb | few | across | tag sundews |
-| beetleleaf | scarab wing-cases and sensitive plants | Berry (berry) | locules | many | across | tag architectural-shrubs |
+| beetleleaf | lacquer boxes | Seed pod (capsule) | lantern | few | half | hand |
 | slagvine | strangler briars and furnace clinker slag | Fruit (fig) | comb | few | across | tag banyans-figs |
 | passiontrap | passionflowers and climbing clockvines | Spore case (spores) | gyroid |  | across | tag filmy-climbing-ferns |
 | leaftower | spiral gingers and aloes | Polyp (polyp) | arms |  | half | tag black-corals |
 | vegyam | yam | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
 | vegcassava | cassava | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
 | vegaubergine | aubergine | Vegetable (squash) | locules | many | across | hand, on the plant |
-| briarrose | wild rose bushes, sweetbriars and ramblers | Hip (hip) | locules | none: by shoots from its foot | across | tag rose-bushes |
-| waxbloom | camellias, gardenias and glossy woodland shrubs | Seed pod (capsule) | comb | few | across | tag camellias-gardenias |
-| jewelrind | pomegranates and jewel fruits | Hip (hip) | comb | few | across | tag pomegranates |
-| glimmercane | blueberries, raspberries and currants | Stalk (stalk) | helix | none: it splits underground | half | hand |
-| cherrybush | coffee and tea | Fruit (drupe) | drupe | one | half | hand, on the plant |
+| briarrose | nothing: thorns that never touch | Pod (lamp) | lantern | few | half | hand |
+| waxbloom | a stone in a pond, that very moment | Cutting (bud) | core |  | half | hand |
+| jewelrind | a full house, from the stage | Hip (hip) | roe | many | across | hand |
+| glimmercane | the northern lights | Spark (spark) | storm |  | half | hand |
+| cherrybush | nothing: a vessel that swallowed a necklace | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | vegcucumber | cucumber and courgette | Vegetable (squash) | locules | none: it splits underground | across | hand, on the plant |
 | crophops | hops vine | Cone (cone) | scales | many | half | hand, on the plant |
 | furalpaca | wind-twisted alpine tree wrapped in thick curly alpaca fleece | Cone (cone) | scales | many | half | tag alpine-krummholz |
@@ -300,8 +387,8 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | furantlervelvet | staghorn sumac and velvet-sheathed antlers | Berry (berry) | locules | many | across | tag architectural-shrubs |
 | kinxgearbush | nothing: an interlocking chitin gear shrub | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | sfwhipspiral | fiddlehead fern and sensitive plant | Spore case (spores) | gleba |  | half | tag woodland-ferns |
-| sfvenomquill | spiny globe cactus and glass sea urchin | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
-| bmharpoonsnare | sundew whip-snare and harpoon carnivore | Seed pod (capsule) | roe | many | across | tag snap-traps |
+| sfvenomquill | sea urchins, and the spirals of a sunflower | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
+| bmharpoonsnare | the glue on a stamp | Egg (eggs) | roe |  | across | hand |
 | bmwhiskfern | psilotum ancient whisk fern | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
 | twinbrew | coffee, tea and cacao | Fruit (drupe) | core | few | half | tag coffee-tea-crops |
 | aniswheel | star anise | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
@@ -309,6 +396,8 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | cardawhip | cardamom | Fruit (star) | pips | few | across | tag spice-pods-stars |
 | fusevine | long pepper and betel | Fruit (star) | pips | few | across | tag spice-pods-stars |
 | indigoline | indigo and woad | Seed pod (capsule) | roe | many | across | tag fibre-crops |
+| lathertree | whipped cream, spittlebugs and cypress topiary | Berry (berry) | locules | none: by shoots from its foot | across | tag hedges-topiary |
+| silkloom | tent caterpillars, looms and cooling towers | Egg (eggs) | arms |  | half | tag webs-whips |
 
 ## Meadow
 
@@ -317,11 +406,11 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | fruitpineapple | pineapple | Fruit (cone) | scales | none: by shoots from its foot | half | hand, on the plant |
 | fruitstrawberry | strawberry | Fruit (berry) | rays | outside | half | hand, on the plant |
 | tonguebed | liverworts and hart’s-tongue fern | Spore case (spores) | gleba |  | half | tag liverworts |
-| glassgrass | grasses and sedges | Grain (grain) | grains | one | half | tag meadow-grasses |
+| glassgrass | neon signs, and lightning in a jar | Crystal (crystal) | storm |  | half | hand |
 | pipereed | horsetails and bamboo | Spore case (spores) | scales |  | half | tag horsetails |
-| coilfern | ferns | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| coilfern | the spring out of a clock | Spore case (spores) | roe |  | across | hand |
 | cushionmoss | mosses, liverworts and lichens | Spore case (spores) | gleba |  | half | tag cushion-carpet-mosses |
-| lanternreed | cattails and papyrus | Pod (lamp) | lantern | few | half | hand |
+| lanternreed | soap bubbles on a hair | Pod (lamp) | lantern | few | half | hand |
 | silkpoppy | poppies and columbines | Seed pod (capsule) | chambers | many | across | tag poppies |
 | fractalhead | romanesco and cauliflower | Head (cabbage) | labyrinth | none: it splits underground | across | tag brassicas-heads |
 | cranebill | cranesbills and storksbills | Seed pod (capsule) | chambers | many | across | tag poppies |
@@ -330,7 +419,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | umbrellawort | liverworts | Spore case (spores) | gleba |  | half | tag liverworts |
 | glowcarpet | mosses and lichens | Spore case (spores) | gleba |  | half | tag cushion-carpet-mosses |
 | featherreed | pampas grass | Grain (grain) | grains | one | half | tag plume-saw-grasses |
-| bladefan | irises and flax | Seed pod (capsule) | chambers | many | across | tag irises |
+| bladefan | lazy tongs | Pod (lamp) | lantern | few | half | hand |
 | bubblegrass | quaking grass | Grain (grain) | grains | one | half | tag meadow-grasses |
 | corkrush | corkscrew rush | Seed head (head) | rays | outside | half | tag reeds-rushes-sedges |
 | pelt | turf; nothing: an animal’s coat, rooted | Grain (grain) | grains | one | half | tag turf-lawns |
@@ -339,19 +428,19 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | gourdfield | pumpkins, melons and squash | Vegetable (squash) | locules | many | across | hand, on the plant |
 | rootcrop | carrots, beets, radishes and onions | Root (root) | rings | none: it splits underground | across | hand, on the plant |
 | herbpot | mint, basil, lavender and rosemary | Seed head (head) | rays | outside | half | hand |
-| sawgrass | sawgrass and pampas | Grain (grain) | grains | one | half | tag plume-saw-grasses |
+| sawgrass | a belt that cuts, and a gyroscope | Grain (grain) | grains | one | half | tag plume-saw-grasses |
 | orbfield | beads, stones and seed heads | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | prismreed | basalt columns and horsetails | Spore case (spores) | scales |  | half | tag horsetails |
-| foldfern | fan palms, hornbeam buds and the ferns that unroll | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| foldfern | a map that opens with one pull | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | mobius | ribbon grasses and hart’s-tongue fern | Grain (grain) | grains | one | half | tag meadow-grasses |
 | swarmmouth | sea anemone beds and sundew lawns | Polyp (polyp) | arms |  | half | tag sea-anemones |
-| opalfern | maidenhair and ostrich ferns | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| opalfern | precious opal, and the crooks of ferns | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | ironfern | ostrich ferns and wrought-iron scrolls | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | starburst | ornamental alliums and exploding fireworks | Seed head (head) | rays | outside | half | tag pompoms |
-| sunwheel | giant sunflowers and heliotropes | Seed pod (capsule) | comb | few | across | tag rainforest-emergents |
+| sunwheel | the edge of the sun, in an eclipse | Spark (spark) | core |  | half | hand |
 | mosscarpet | cushion mosses and stonecrop mats | Spore case (spores) | gleba |  | half | hand |
-| runnerweed | strawberry runners and spider plants | Berry (berry) | rays | outside | half | tag strawberries |
-| leafhand | hostas and taro clumps | Berry (berry) | locules | many | across | tag broadleaf-foliage-bushes |
+| runnerweed | a delta, from a great height | Float (float) | world |  | half | hand |
+| leafhand | cradles | Pod (lamp) | world | few | half | hand |
 | vegpotato | potato | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
 | vegcarrot | carrot | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
 | vegbeetroot | beetroot | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
@@ -370,16 +459,16 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | vegpeapod | peapod | Vegetable (pod) | peas | few | half | hand, on the plant |
 | vegcorn | corn | Vegetable (cob) | cob | many | across | hand, on the plant |
 | vegpumpkin | pumpkin | Vegetable (squash) | locules | many | across | hand, on the plant |
-| trumpetcrown | daffodils, narcissus, snowdrops and amaryllis | Bulb (bulb) | layers | none: it splits underground | half | tag daffodils-snowdrops |
-| runnerberry | strawberries and runner berries | Berry (berry) | roe | many | across | hand, on the plant |
-| scalecrown | pineapples | Cone (cone) | scales | many | half | tag pineapples |
-| tuberlode | potatoes, yams and tubers | Tuber (tuber) | rings | none: it splits underground | across | tag potatoes-yams |
-| rufflehead | lettuces, kale, Swiss chard and bok choy | Head (cabbage) | layers | none: it splits underground | half | tag leafy-greens |
-| spearplume | asparagus and edible shoots | Stalk (stalk) | rings | none: it splits underground | across | tag asparagus-shoots |
-| emberpod | chillies and sweet peppers | Pod (pod) | core | few | half | hand, on the plant |
-| teadaisy | chamomile and herbal-tea plants | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
-| fleeceboll | cotton | Seed pod (capsule) | roe | many | across | tag cotton-bolls |
-| sweetcane | sugarcane and sweet sorghum | Stalk (stalk) | comb | none: it splits underground | across | hand |
+| trumpetcrown | a bottle with no inside | Cutting (bud) | nested |  | half | hand |
+| runnerberry | aspic, and rivers from the air | Berry (berry) | roe | many | across | hand, on the plant |
+| scalecrown | nothing: a hide with nobody in it | Cutting (bud) | scales |  | half | hand |
+| tuberlode | yeast, under a glass | Cutting (bud) | nested |  | half | hand |
+| rufflehead | a long thought in a small room | Spore case (spores) | labyrinth |  | across | hand |
+| spearplume | nothing: a wound that grew hair | Cutting (bud) | helix |  | half | hand |
+| emberpod | a coal in a wet glove | Pod (pod) | core | few | half | hand, on the plant |
+| teadaisy | a crowd that joined hands | Polyp (polyp) | arms |  | half | hand |
+| fleeceboll | dough that found the lid | Spore case (spores) | gyroid |  | across | hand |
+| sweetcane | candle wax and boiled sugar | Float (float) | embryo |  | half | hand |
 | ribbonsteppe | helical prairie grass | Grain (grain) | grains | one | half | tag meadow-grasses |
 | whiskergrass | fescue and needle grass | Grain (grain) | grains | one | half | tag meadow-grasses |
 | springblade | coiled corkscrew savanna grass | Grain (grain) | grains | one | half | tag meadow-grasses |
@@ -402,34 +491,36 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | cropsunflower | sunflower | Seed head (head) | rays | outside | half | hand, on the plant |
 | dandelionclock | dandelion clock and parachute seeds | Seed head (head) | rays | outside | half | tag pompoms |
 | gourdstar | turban squash and fluted gourds | Fruit (star) | locules | many | across | hand, on the plant |
-| ribbedmelon | cantaloupe and horned kiwano melon | Fruit (melon) | locules | many | across | hand, on the plant |
+| ribbedmelon | cantaloupes and pumpkins | Fruit (melon) | locules | many | across | hand, on the plant |
 | furangora | alpine vegetable sheep dressed in long angora silk | Berry (berry) | roe | many | across | hand |
 | furmohair | vegetable sheep cushion of tight spiralling mohair curls | Berry (berry) | roe | many | across | tag cushion-scrub |
 | furpompom | cottongrass and allium pompom bush of plush velvet puffs | Seed head (head) | rays | outside | half | tag pompoms |
 | furfoxbrush | foxtail grass and pampas plume shaped like a bushy fox tail | Grain (grain) | grains | one | half | tag plume-saw-grasses |
-| surmarimba | fern-rib marimba resonator | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| surmarimba | a marimba, and the ribs of a leaf | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | sftopiarybloom | sculpted flowering topiary bush | Berry (berry) | rays | outside | half | tag hedges-topiary |
 | phyarcfern | nothing: a herringbone Lichtenberg electric fern | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | phychladni | nothing: a standing-wave Chladni resonant plate with tuning-fork fronds | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | bmadderstongue | adders-tongue fern with beaded spore spike | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
 | bmchamomile | chamomile tea herb cushion | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
-| bmdillumbel | dill and fennel compound umbel herb | Seed head (head) | rays | outside | half | tag umbel-herbs |
-| bmsporemint | square-stemmed tiered-whorl mint herb | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
+| bmdillumbel | lace, and leaves in their second winter | Spore case (spores) | arms |  | half | hand |
+| bmsporemint | a thumb, close to | Spore case (spores) | labyrinth |  | across | hand |
 | liquoriceknot | liquorice root | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
 | carawheel | caraway, cumin and coriander | Seed head (head) | rays | outside | half | tag umbel-herbs |
 | peppercaster | poppy seed | Fruit (star) | galaxy | few | half | tag spice-pods-stars |
 | thymecarpet | creeping thyme | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
 | boragefall | borage, the starflower | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
+| slushspire | penitentes, and a drink left out in the snow | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| frostgel | glasswort and snow crystals | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 
 ## Bloom
 
 | Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
 |---|---|---|---|---|---|---|
 | fruitpassionfruit | passionfruit | Fruit (melon) | roe | many | across | hand, on the plant |
-| starbloom | daisies, lilies and passion flowers | Seed head (head) | rays | outside | half | tag daisies |
+| starbloom | the stars that glassmakers hang at midwinter | Spark (spark) | core |  | half | hand |
 | maskflower | orchids and irises | Seed pod (capsule) | gleba | few | half | tag orchids |
-| spiretower | foxgloves, lupins and delphiniums | Seed pod (capsule) | comb | few | across | tag spikes |
-| sporeglobe | alliums, dandelions and sea hollies | Seed head (head) | rays | outside | half | tag pompoms |
+| spiretower | Venus’ flower basket | Seed pod (capsule) | comb | few | across | tag spikes |
+| sporeglobe | a virus the size of a gatepost | Spore case (spores) | gleba |  | half | hand |
 | mirelotus | water lilies and lotus | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
 | crownfire | proteas, artichokes and bromeliads | Cone (cone) | scales | many | half | tag proteas-bromeliads |
 | bellvine | fuchsias and angel trumpets | Seed pod (capsule) | chambers | many | across | tag bell-flowers |
@@ -442,21 +533,21 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | klein | pitcher plants and lantern orchids | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
 | spirograph | passion flowers, asters and starburst lilies | Seed head (head) | rays | outside | half | tag daisies |
 | soapbloom | clematis and soap-bubble wands | Seed pod (capsule) | chambers | many | across | tag lilies |
-| spiralrose | garden roses, peonies and ranunculus | Hip (hip) | roe | many | across | tag roses |
+| spiralrose | spiral stairs, and the eggs of the Spanish dancer | Cutting (bud) | roll |  | across | hand |
 | jellybell | fuchsias, medusa bells and hanging lanterns | Seed pod (capsule) | chambers | many | across | tag bell-flowers |
 | eyebloom | peacock ocelli and watching blossoms | Pod (pod) | peas | few | half | tag flowering-trees |
 | orchidmask | luna moths and spurred orchids | Seed pod (capsule) | gleba | few | half | tag orchids |
-| lilytower | giant Himalayan lilies and pagoda spires | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
-| veilpoppy | Iceland poppies and crumpled silk | Seed pod (capsule) | chambers | many | across | tag poppies |
+| lilytower | nothing: a stair that breathes | Spore case (spores) | gills |  | half | hand |
+| veilpoppy | washing on a line in another gravity | Float (float) | lantern |  | half | hand |
 | fringebloom | fringed pinks and sea anemones in air | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | cupcluster | hydrangeas and nectar chalices | Berry (berry) | roe | many | across | tag flowering-shrubs |
 | prismbloom | quartz druse and cut-glass flowers | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | anemoneflower | windflowers and sea anemones | Seed head (head) | rays | outside | half | tag pompoms |
 | vegartichoke | artichoke | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
-| velvetface | pansies, sweet violets and violas | Seed pod (capsule) | comb | few | across | tag violets-pansies |
-| columnbloom | hibiscus, hollyhocks and rose mallows | Seed pod (capsule) | chambers | many | across | tag hibiscus-mallows |
-| knuckleflame | ginger, turmeric and aromatic rhizomes | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
-| chordbloom | nothing on Earth (orbital resonance rosette) | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| velvetface | foam, and the packing of oranges | Seed pod (capsule) | comb | few | across | tag violets-pansies |
+| columnbloom | bone, from the inside | Egg (eggs) | heart |  | half | hand |
+| knuckleflame | fire, if it could be touched | Spark (spark) | core |  | half | hand |
+| chordbloom | the figure Venus draws round the Earth in eight years | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | octaveharp | nothing on Earth (overtone harp plant) | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | splashbloom | nothing on Earth (iridescent liquid-glass ribbon) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | birdofparadise | bird of paradise (Strelitzia) | Cone (cone) | scales | many | half | tag proteas-bromeliads |
@@ -506,7 +597,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | flsweetpea | sweet pea | Pod (pod) | peas | few | half | tag peas |
 | flforgetmenot | forget-me-not | Seed head (head) | scales | many | half | tag umbels |
 | flbleedpoppy | oriental poppy | Seed pod (capsule) | chambers | many | across | tag poppies |
-| starfruitpod | starfruit carambola | Fruit (star) | pips | few | across | hand, on the plant |
+| starfruitpod | starfruit | Fruit (star) | pips | few | across | hand, on the plant |
 | pentabloom | star-anise and five-petalled lantern flower | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
 | furlionmane | sunflower and king protea framed in a radial lion mane | Seed head (head) | rays | outside | half | tag daisies |
 | furpeacock | pampas plume grass grown into iridescent peacock feathers | Grain (grain) | grains | one | half | tag plume-saw-grasses |
@@ -523,8 +614,10 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | sflotusvine | coiling lotus vine and passion flower | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
 | phyenneper | nothing: an iridescent Enneper minimal-surface blossom | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | phylensbloom | nothing: a ring of tilted crystal lenses focusing a central core | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
-| phycymaticfan | nothing: a fan of overlapping Chladni standing-wave discs | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| phycymaticfan | sand dancing on a drum | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | roselletea | hibiscus tea, roselle and rooibos | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
+| puddingstack | moulded jellies; jelly fungi | Spore case (spores) | labyrinth |  | across | tag jelly-fungi |
+| splashcrown | the crown a drop makes in milk; lilies | Seed pod (capsule) | roe | many | across | tag lilies |
 
 ## Dryland
 
@@ -532,17 +625,17 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 |---|---|---|---|---|---|---|
 | fruitpomegranate | pomegranate | Fruit (hip) | comb | few | across | hand, on the plant |
 | fruitdragonfruit | dragonfruit | Fruit (dragon) | galaxy | few | half | hand |
-| ribcolumn | cacti | Fruit (dragon) | galaxy | few | half | tag columnar-cacti |
+| ribcolumn | nothing: folded paper that breathes | Fruit (dragon) | galaxy | few | half | tag columnar-cacti |
 | rosette | agaves, aloes, echeverias and haworthias | Cutting (bud) | helix |  | half | tag rosette-succulents |
 | livingstone | lithops | Seed pod (capsule) | chambers | many | across | tag living-stones |
 | shardplant | nothing: half crystal, half root | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | beadweed | string-of-pearls succulents | Cutting (bud) | layers |  | half | tag trailing-bead-succulents |
-| spongecactus | night-blooming cacti | Fruit (dragon) | galaxy | few | half | tag night-climbing-cacti |
+| spongecactus | bread, and what the moth left | Cutting (bud) | gyroid |  | across | hand |
 | carrionstar | carrion flowers | Berry (berry) | maw | few | half | tag carrion-flowers |
 | combhead | teasels | Seed pod (capsule) | chambers | many | across | tag spikes |
 | strapling | welwitschia | Cone (cone) | scales | many | half | tag welwitschia-desert-straps |
 | stonebloom | lichens and resurrection plants | Spore case (spores) | roe |  | across | tag lichens |
-| razorpalm | agaves and saw palmetto | Cutting (bud) | layers |  | half | tag rosette-succulents |
+| razorpalm | camera shutters | Cutting (bud) | layers |  | half | tag rosette-succulents |
 | spinegourd | barrel cactus and puffer fish | Fruit (melon) | roe | many | across | hand, on the plant |
 | caltrop | puncture vine | Berry (berry) | rays | outside | half | tag ground-creepers |
 | dragonblood | dragon’s blood tree | Seed pod (capsule) | chambers | many | across | tag desert-rosette-trees |
@@ -574,9 +667,9 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | meteorbloom | cratered iron meteorites and flame lilies | Pod (pod) | planets | few | half | tag acacias-savanna-trees |
 | nightbloom | desert roses and queen-of-the-night | Fruit (dragon) | galaxy | few | half | tag night-climbing-cacti |
 | vegchilli | chilli | Vegetable (horn) | locules | many | across | hand, on the plant |
-| padcactus | prickly pears and bunny-ears paddle cacti | Fruit (dragon) | galaxy | few | half | hand, on the plant |
-| caudextree | jade plants, desert roses and elephant-foot caudices | Cutting (bud) | layers |  | half | tag jade-caudex-succulents |
-| crystalturf | crystal needle turf | Grain (grain) | grains | one | half | tag turf-lawns |
+| padcactus | Descartes’ kissing circles | Fruit (dragon) | galaxy | few | half | hand, on the plant |
+| caudextree | nothing: rain, kept by someone who worries | Float (float) | arms |  | half | hand |
+| crystalturf | diamond, atom by atom | Crystal (crystal) | geode |  | half | hand |
 | herbrosemary | rosemary and thyme | Seed head (head) | chambers | many | across | hand |
 | cycadcrown | cycad and sago palm | Cone (cone) | scales | many | half | hand |
 | edelweissstar | edelweiss and alpine cushion flower | Berry (berry) | roe | many | across | tag cushion-scrub |
@@ -587,14 +680,14 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | geodeegg | nothing: a cracked crystal egg clutch | Egg (eggs) | geode |  | half | hand, on the plant |
 | cactusstar | star cactus astrophytum | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
 | crystalegg | nothing: an iridescent crystalline egg cluster | Egg (eggs) | embryo |  | half | hand, on the plant |
-| flutegourd | bottle gourd and ribbed calabash | Fruit (melon) | lantern | few | half | hand, on the plant |
+| flutegourd | bottle gourds and wind chimes | Fruit (melon) | lantern | few | half | hand, on the plant |
 | stellacactus | golden barrel and star-ribbed cactus | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
 | sporegem | nothing: a solitary faceted crystal spore gem | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | furvelvetcactus | old-man columnar cactus wrapped in dense velvet plush | Fruit (dragon) | galaxy | few | half | tag columnar-cacti |
 | furfrostpelt | nothing on Earth (crystalline frost-tipped arctic pelt) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | furfleecebulb | woolly barrel cactus blanketed in curled desert fleece | Fruit (dragon) | galaxy | few | half | tag barrel-globe-cacti |
-| cosmagmavent | nothing on Earth (columnar hexagonal basalt magma-vent flora) | Crystal (crystal) | core |  | half | hand |
-| cosbasaltchimney | nothing on Earth (tiered hydrothermal black-smoker basalt chimney) | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
+| cosmagmavent | basalt columns and black smokers | Crystal (crystal) | core |  | half | hand |
+| cosbasaltchimney | black smokers on the floor of the sea | Crystal (crystal) | core |  | half | tag stone-basalt-lava |
 | coscaldera | nothing on Earth (terraced ring-dike lava-lake caldera flora) | Crystal (crystal) | core |  | half | hand |
 | coscryogeyser | nothing on Earth (frosty nitrogen cryo-geyser ice-crystal spire) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | cosfrostplume | nothing on Earth (branching permafrost & hoarfrost crystal tree) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
@@ -602,15 +695,15 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | cosmonolith | nothing on Earth (nested rotated impossible-portal monolith flora) | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | surmercury | nothing on Earth (liquid-mercury chrome flora) | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | surpipeorgan | organ-pipe basalt reed cluster | Polyp (polyp) | arms |  | half | tag organ-pipe-tube-worms |
-| kinxfloatstrut | nothing: a needle-tower of suspended bone struts | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| kinxfloatstrut | spines, and the bridges engineers build of rods and wire | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
 | kinxorigami | nothing: a Miura-fold pleated origami tower | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | kinxcathedral | nothing: a multi-spired stained-glass cathedral flora | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | sfprismtree | nothing: a refracting clear quartz-crystal tree skeleton | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | sfmandalalichen | rosette lichen and iridescent plate coral | Spore case (spores) | roe |  | across | tag lichens |
-| phyferrospire | nothing: a magnetic dipole ferrofluid spire | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| phydipolebush | nothing: a multi-pole ferrofluid magnetic thicket | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| phyferrospire | ferrofluid, which stands up in spikes near a magnet | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| phydipolebush | iron filings round a magnet | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | phyferrocrown | nothing: a Rosensweig ferrofluid caldera crown | Crystal (crystal) | geode |  | half | tag mineral-crystals |
-| phyprismaltar | nothing: a stacked multi-lens crystal optical condenser | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
+| phyprismaltar | a prism, and a burning glass | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | bmpearlvine | string-of-pearls trailing bead succulent | Cutting (bud) | helix |  | half | tag trailing-bead-succulents |
 | bmwelwitschia | welwitschia thousand-year desert strap plant | Cone (cone) | scales | many | half | tag welwitschia-desert-straps |
 | bmcaudex | desert rose caudex bottle succulent | Cutting (bud) | layers |  | half | tag jade-caudex-succulents |
@@ -625,6 +718,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | sagesmoulder | sage | Seed head (head) | chambers | many | across | tag mint-basil-culinary |
 | hennapalm | henna | Seed pod (capsule) | chambers | many | across | tag fibre-crops |
 | gelblade | aloe vera and bitter aloes | Cutting (bud) | layers |  | half | tag rosette-succulents |
+| meltglass | blown glass, and pitcher plants | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
 
 ## Reef
 
@@ -683,7 +777,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | helixshell | auger shells and turret corals | Egg (eggs) | nautilus |  | across | hand |
 | shelltotem | stacked barnacles and coral plates | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
 | bivalveflora | giant clam and reef bivalve | Egg (eggs) | roe |  | across | hand |
-| ammonitebud | nautilus and ammonite spiral shells | Egg (eggs) | nautilus |  | across | hand |
+| ammonitebud | ammonites and the nautilus | Egg (eggs) | nautilus |  | across | hand |
 | crownurchin | crown-of-thorns starfish and sea urchin | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
 | hexacoral | honeycomb brain coral and star coral | Polyp (polyp) | labyrinth |  | across | tag brain-boulder-corals |
 | furplushcoral | velvet staghorn coral and sea pen coated in plush cilia | Polyp (polyp) | arms |  | half | tag branching-corals |
@@ -702,7 +796,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | sfanchorpod | bull kelp bladder and tethered sea float | Float (float) | roe |  | across | tag giant-kelps |
 | bmblisterwrack | bladder wrack rockweed kelp | Float (float) | roe |  | across | tag wracks-rockweeds |
 | bmcoralline | coralline calcified red algae fan | Spore case (spores) | geode |  | half | tag coralline-algae |
-| bmsargassum | sargassum berry-studded gulfweed | Float (float) | embryo |  | half | tag sargassum-drifters |
+| bmsargassum | flies in amber, if they had minded less | Crystal (crystal) | arms |  | half | hand |
 | bmdulse | dulse red seaweed ribbon | Float (float) | roe |  | across | tag red-seaweeds |
 | bmsealettuce | ulva sea lettuce green seaweed | Float (float) | embryo |  | half | tag green-seaweeds |
 | bmbladderwort | aquatic bladderwort vacuum trap | Float (float) | maw |  | half | tag bladderworts |
@@ -713,6 +807,11 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | mazevault | brain corals and table corals | Polyp (polyp) | labyrinth |  | across | tag brain-boulder-corals |
 | twinwhirl | pondweeds, hornwort and water milfoil | Cutting (bud) | layers |  | half | tag underwater-pondweeds |
 | twinseam | seagrasses and eelgrass | Grain (grain) | grains | one | half | tag seagrasses |
+| medusatree | jellyfish; nothing: a tree whose leaves swim | Polyp (polyp) | arms |  | half | tag stalked-jellies-siphonophores |
+| jellygarden | comb jellies, frog spawn, and aspic | Polyp (polyp) | roe |  | across | tag stalked-jellies-siphonophores |
+| spawncurtain | toad spawn, squid eggs and beaded curtains | Polyp (polyp) | arms |  | half | tag sea-pens-sea-lilies |
+| slimereef | travertine terraces and slime sponges | Cutting (bud) | gyroid |  | across | tag sponges |
+| spongepump | barrel and vase sponges; smoke rings | Cutting (bud) | gyroid |  | across | tag sponges |
 
 ## Mire
 
@@ -736,13 +835,13 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | spawnwillow | weeping willows draped in frogspawn | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
 | crownlotus | sacred lotuses and stained-glass chalices | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
 | vegginger | ginger | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
-| wooltuft | cottongrasses and bog sedges | Seed head (head) | rays | outside | half | tag cotton-grasses |
+| wooltuft | combs, never cleaned | Seed head (head) | rays | outside | half | tag cotton-grasses |
 | veilfern | filmy waterfall ferns and twining climbing ferns | Spore case (spores) | gills |  | half | tag filmy-climbing-ferns |
 | forkwhisk | whisk ferns, adder-tongues and moonworts | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
 | starpeat | sphagnum and peat bog mosses | Spore case (spores) | gills |  | half | tag peat-sphagnum-mosses |
 | sporespike | land hornworts and Anthoceros | Spore case (spores) | helix |  | half | tag land-hornworts |
-| greaseleaf | butterworts and Pinguicula | Seed pod (capsule) | chambers | many | across | tag butterworts |
-| vaultpad | giant Victoria lily platters | Fruit (dragon) | roe | many | across | tag giant-water-platters |
+| greaseleaf | soap films in a wire frame | Spore case (spores) | gyroid |  | across | hand |
+| vaultpad | nothing: a pond on stilts of its own | Float (float) | world |  | half | hand |
 | chimegrass | hollow reed and rush | Seed head (head) | rays | outside | half | tag reeds-rushes-sedges |
 | fenplume | cottongrass and bog sedge | Seed head (head) | rays | outside | half | tag cotton-grasses |
 | vegtaro | taro and elephant ear | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
@@ -752,7 +851,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | callalily | calla lily | Cob (cob) | cob | many | across | tag arums-spaths |
 | bronchifern | bronchial air-sac fern | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | membraneveil | nothing on Earth (bioluminescent membrane curtain) | Egg (eggs) | embryo |  | half | tag organs-flesh |
-| triskelpod | nothing: a three-winged swirling triskelion pod | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| triskelpod | the three spirals cut in old stones | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | glassurchin | glass sponge and spiny sea urchin | Cutting (bud) | gyroid |  | across | tag sponges |
 | suralembic | pitcher-plant alembic flask | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
 | sursiphonflask | nothing on Earth (twin-bulb alchemical siphon flora) | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
@@ -763,7 +862,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | bmsphagnum | sphagnum peat moss bog cushion | Spore case (spores) | gleba |  | half | tag peat-sphagnum-mosses |
 | bmhornwort | hornwort bryophyte with splitting spore horns | Spore case (spores) | helix |  | half | tag land-hornworts |
 | bmliverwort | umbrella liverwort with gemma cups | Spore case (spores) | gills |  | half | tag liverworts |
-| bmcapmoss | haircap moss spore-capsule micro-forest | Spore case (spores) | gleba |  | half | tag cushion-carpet-mosses |
+| bmcapmoss | nothing: a pelt with lamps under it | Spore case (spores) | core |  | half | hand |
 | bmbutterwort | butterwort sticky-rosette carnivore | Seed pod (capsule) | roe | many | across | tag butterworts |
 | bmcorkscrew | genlisea corkscrew trap plant | Seed pod (capsule) | helix | few | half | tag corkscrew-plants |
 | bmfilmyfern | filmy lace fern with translucent fronds | Spore case (spores) | gleba |  | half | tag filmy-climbing-ferns |
@@ -777,6 +876,9 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | twinbutter | butterwort | Seed pod (capsule) | chambers | many | across | tag butterworts |
 | twingap | horsetails | Spore case (spores) | scales |  | half | tag horsetails |
 | wasabiwell | wasabi and horseradish | Root (root) | rings | none: it splits underground | across | tag gingers-turmeric |
+| tarbubbler | tar pits, and the ribs of what fell into them | Seed pod (capsule) | maw | few | half | tag pits-lures |
+| goofountain | fountains; the splash of a drop in milk | Spore case (spores) | gyroid |  | across | tag slime-moulds |
+| mucusnet | spider webs, and the mucus houses of larvaceans | Egg (eggs) | arms |  | half | tag webs-whips |
 
 ## Sky
 
@@ -784,7 +886,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 |---|---|---|---|---|---|---|
 | gutvine | dodder and strangling vines | Berry (berry) | drupe | one | half | tag stranglers-parasitic-vines |
 | wallvine | ivy and climbing figs | Berry (berry) | roe | many | across | tag ivies-wall-creepers |
-| skyvine | vines and lianas | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| skyvine | trefoil knots | Float (float) | embryo |  | half | hand |
 | driftbladder | nothing; a kelp that lives in the air | Float (float) | lantern |  | half | tag sky-drifters |
 | beardmoss | Spanish moss and old man’s beard | Spore case (spores) | gleba |  | half | tag hanging-mosses |
 | tankstar | bromeliads and air plants | Seed pod (capsule) | chambers | many | across | tag air-plants-epiphytes |
@@ -799,19 +901,20 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | prismpod | nothing: a faceted geometric seed prism | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | nebulaegg | nothing: a hovering bioluminescent nebula egg | Float (float) | lantern |  | half | tag sky-drifters |
 | coscometbloom | nothing on Earth (cryo-nucleus double-tail comet plume flora) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
-| surlyrebloom | nothing on Earth (living lyre-harp resonance flora) | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| surlyrebloom | a lyre, if one had grown | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
 | surkaleidoscope | nothing on Earth (kaleidoscope rose-window flora) | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | kinxtensegrity | nothing: a levitating tensegrity strut tower | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | kinxklein | nothing: a translucent figure-8 Klein bottle | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
-| kinxastrolabe | nothing: a botanical armillary astrolabe | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
-| phymagnetarch | nothing: a twin-pillar magnetic field-line arch | Spark (spark) | planets |  | half | tag gravity-lures |
+| kinxastrolabe | an old globe of rings that showed the sky | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| phymagnetarch | iron filings over a horseshoe magnet | Spark (spark) | planets |  | half | tag gravity-lures |
 | phycatenoid | nothing: a stacked hyperbolic catenoid soap-film chalice | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | phylightning | nothing: a fractal Lichtenberg lightning spire frozen in glass | Spark (spark) | storm |  | half | hand |
 | phyplasmabush | nothing: a dielectric-breakdown plasma discharge bush | Spark (spark) | storm |  | half | hand |
-| phyfresnel | nothing: a suspended Fresnel prism-ring crystal lens altar | Crystal (crystal) | geode |  | half | tag mineral-crystals |
+| phyfresnel | the lamp glass of a lighthouse | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | phycausticcup | nothing: a parabolic Fresnel crystal chalice focusing a light core | Crystal (crystal) | geode |  | half | tag mineral-crystals |
 | phytuningfork | nothing: a chorus of metallic tuning-fork boughs with Chladni resonators | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
 | phynodewheel | nothing: a vertical Chladni standing-wave mandala wheel | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| smokewillow | weeping willows; the smoke of a snuffed candle | Seed pod (capsule) | comb | few | across | tag willows-weepers |
 
 ## Underglow
 
@@ -820,8 +923,8 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | orbstack | grapes and sea grapes | Spore case (spores) | gleba |  | half | hand |
 | sporemother | giant puffballs | Spore case (spores) | gleba |  | half | tag puffballs |
 | heartbulb | nothing: a bulb that pumps | Egg (eggs) | heart |  | half | hand, on the plant |
-| eggbed | finger limes and frogspawn | Egg (eggs) | embryo |  | half | hand, on the plant |
-| gillcap | mushrooms | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
+| eggbed | frogspawn, and the eggs of lacewings | Egg (eggs) | embryo |  | half | hand, on the plant |
+| gillcap | the gills of a mushroom, without the mushroom | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
 | veilcage | stinkhorns and cage fungi | Spore case (spores) | gleba |  | half | tag stinkhorns |
 | brackets | shelf fungi | Spore case (spores) | gyroid |  | across | tag brackets |
 | sporelamp | puffballs, earthstars, slime moulds and bird's nest fungi | Spore case (spores) | gleba |  | half | tag puffballs |
@@ -845,20 +948,20 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | tuftglow | honey fungus and fairy inkcaps | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
 | rootlode | truffles | Tuber (tuber) | labyrinth | none: it splits underground | across | tag truffles |
 | fingerdark | dead man’s fingers and earth tongues | Spore case (spores) | gleba |  | half | tag cordyceps-clubs |
-| ringwalk | fairy rings | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
+| ringwalk | a net let down from a buoy | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
 | sailcap | parasol mushrooms | Spore case (spores) | gills |  | half | tag parasol-mushrooms |
 | starfall | devil’s fingers and earthstars | Spore case (spores) | gleba |  | half | tag stinkhorns |
 | toroid | puffballs and stinkhorn rings | Spore case (spores) | gleba |  | half | tag puffballs |
 | lunger | cobra lilies and moray eels | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
-| geodepod | agate geodes and split seed pods | Crystal (crystal) | geode |  | half | hand |
+| geodepod | agate geodes | Crystal (crystal) | geode |  | half | hand |
 | lichenrock | glacial boulders, map-lichens and desert stone-roses | Spore case (spores) | roe |  | across | tag lichens |
 | netcarpet | mycelium mats and slime moulds | Spore case (spores) | gyroid |  | across | tag slime-moulds |
 | ringfairy | fairy ring mushrooms | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
 | petalfungus | cauliflower fungus and rosette polypores | Head (cabbage) | labyrinth | none: it splits underground | across | tag brassicas-heads |
 | pathmold | plasmodial slime moulds | Spore case (spores) | gyroid |  | across | tag slime-moulds |
-| shellfan | oyster mushrooms | Spore case (spores) | gills |  | half | tag oyster-mushrooms |
+| shellfan | surf, stopped by a noise | Spore case (spores) | roe |  | across | hand |
 | rindveil | crust fungi and parchment fungi | Spore case (spores) | geode |  | half | tag crust-fungi |
-| sporeshot | pin moulds and spore cannons | Spore case (spores) | gleba |  | half | tag pin-moulds |
+| sporeshot | a bagpipe holding its breath | Spore case (spores) | roe |  | across | hand |
 | gallstar | cedar-apple rust and corn smut | Spore case (spores) | core |  | half | tag rusts-smuts |
 | bleedgill | saffron and indigo milkcaps | Spore case (spores) | gills |  | half | tag milkcaps |
 | flutesaddle | elfin saddles and false morels | Spore case (spores) | labyrinth |  | across | tag elfin-saddles |
@@ -873,7 +976,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | earfungus | wood ear & jelly ear fungus | Spore case (spores) | labyrinth |  | across | tag jelly-fungi |
 | gillfan | oyster & pleated gill fan fungus | Spore case (spores) | gills |  | half | tag oyster-mushrooms |
 | ribbongill | frilled chanterelle & red sea-lace | Spore case (spores) | gills |  | half | tag chanterelles |
-| sporeurchin | spiny puffball and earthstar | Spore case (spores) | gleba |  | half | tag puffballs |
+| sporeurchin | earthstars and puffballs | Spore case (spores) | gleba |  | half | tag puffballs |
 | lanternshell | physalis chinese lantern pod | Pod (lamp) | lantern | few | half | tag lantern-berries |
 | orbcluster | bird-nest fungus and slime-mould spheres | Spore case (spores) | roe |  | across | tag birds-nest-fungi |
 | furfiberoptic | nothing on Earth (fiber-optic light-tuft bush) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
@@ -884,18 +987,20 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | abyhuskantler | antlered cordyceps and coral club fungus | Spore case (spores) | gleba |  | half | tag cordyceps-clubs |
 | abysporehorn | cordyceps clubs and dead mans fingers on a carapace | Spore case (spores) | gleba |  | half | tag cordyceps-clubs |
 | kinxpendulum | nothing: an escapement clock-tower pendulum plant | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
-| sfshelfstair | spiral shelf bracket fungus | Spore case (spores) | gyroid |  | across | tag brackets |
+| sfshelfstair | bracket fungi | Spore case (spores) | gyroid |  | across | tag brackets |
 | sfsporeglo | slime mould and glowing puffball cluster | Spore case (spores) | gyroid |  | across | tag slime-moulds |
 | sfcrystalroot | banyan root cavern and crystal geode | Crystal (crystal) | geode |  | half | hand |
 | bmbolete | giant velvet-capped bolete mushroom | Spore case (spores) | gyroid |  | across | tag boletes |
 | bmtruffle | cracked subterranean marble truffle | Tuber (tuber) | labyrinth | none: it splits underground | across | hand |
-| bmcupfungus | scarlet elf-cup goblet fungus | Spore case (spores) | roe |  | across | tag cup-fungi |
+| bmcupfungus | nothing: a drop that was caught | Egg (eggs) | embryo |  | half | hand |
 | bmrusthorn | cedar-apple rust gall with spore horns | Spore case (spores) | core |  | half | tag rusts-smuts |
 | bmmilkcap | lactarius funnel milkcap weeping latex | Spore case (spores) | gills |  | half | tag milkcaps |
 | bmelfinsaddle | helvella fluted elfin-saddle fungus | Spore case (spores) | labyrinth |  | across | tag elfin-saddles |
 | twinpores | boletes and porcini | Spore case (spores) | gyroid |  | across | tag boletes |
 | twinvault | truffles | Tuber (tuber) | labyrinth | none: it splits underground | across | tag truffles |
 | twinink | shaggy ink caps | Spore case (spores) | gills |  | half | tag ink-caps |
+| mouldcity | slime moulds, which draw our railway maps | Spore case (spores) | gyroid |  | across | tag slime-moulds |
+| waxcathedral | candles, and the Sagrada Familia | Spore case (spores) | labyrinth |  | across | tag coral-fungi |
 
 ## Adrift
 
@@ -916,24 +1021,29 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | leafswarm | falling leaves and starling flocks | Spore case (spores) | roe |  | across | tag birds-nest-fungi |
 | volvox | colonial globe algae | Polyp (polyp) | arms |  | half | tag stalked-jellies-siphonophores |
 | trapspiral | corkscrew plants and Genlisea | Seed pod (capsule) | helix | few | half | tag corkscrew-plants |
-| bulbdrift | water hyacinths and floating bulbs | Spore case (spores) | roe |  | across | tag floating-water-ferns |
+| bulbdrift | nothing: a wreath that breathes in | Float (float) | embryo |  | half | hand |
 | zeppelincanopy | nothing on Earth (floating gas-dome garden) | Float (float) | lantern |  | half | tag sky-drifters |
 | thermalsail | nothing on Earth (soaring manta sky-leaf) | Float (float) | lantern |  | half | tag sky-drifters |
 | gyrotower | spinning double-rotor samara plant | Winged nut (key) | kernel | one | half | tag gliding-rolling-seeds |
 | petaljelly | nothing on Earth (glass orchid jellyfish) | Float (float) | lantern |  | half | tag sky-drifters |
-| maglevshard | nothing on Earth (levitating crystal halo) | Float (float) | lantern |  | half | tag sky-drifters |
+| maglevshard | nothing: crystals held by a magnet | Float (float) | lantern |  | half | tag sky-drifters |
 | sporenebuloid | nothing on Earth (buoyant spore cloud colony) | Float (float) | lantern |  | half | tag sky-drifters |
 | orbitring | nothing on Earth (nested orbital resonance rings) | Float (float) | lantern |  | half | tag sky-drifters |
 | shatterfern | nothing on Earth (floating chrome shard halo) | Float (float) | lantern |  | half | tag sky-drifters |
 | radiolaria | radiolarians and glass plankton | Spore case (spores) | roe |  | across | tag plankton-blooms |
-| diatomstar | marine diatoms | Spore case (spores) | roe |  | across | tag plankton-blooms |
-| sporesphere | nothing: a drifting polyhedral spore sphere | Float (float) | lantern |  | half | tag sky-drifters |
+| diatomstar | diatoms, the glass boxes of the sea | Spore case (spores) | roe |  | across | tag plankton-blooms |
+| sporesphere | radiolarians, the glass lanterns of the plankton | Float (float) | lantern |  | half | tag sky-drifters |
 | aetherpod | nothing: a winged hovering aether seed pod | Float (float) | lantern |  | half | tag sky-drifters |
 | abyctenophore | abyssal comb jelly ctenophore | Polyp (polyp) | arms |  | half | tag stalked-jellies-siphonophores |
 | abyprismbell | winged lobate comb jelly | Polyp (polyp) | arms |  | half | tag stalked-jellies-siphonophores |
 | abysiphon | deep-sea siphonophore colony | Polyp (polyp) | roe |  | across | tag stalked-jellies-siphonophores |
 | abynectobell | nothing on Earth (colonial nectophore jet-bell chain drifter) | Float (float) | lantern |  | half | tag sky-drifters |
 | sfwoodsprite | nothing: a floating luminous dandelion-medusa silk drifter | Float (float) | lantern |  | half | tag sky-drifters |
+| gasjelly | bladder wrack, and a bunch of balloons | Float (float) | lantern |  | half | tag sky-drifters |
+| syruplamp | glow-worm caves and chandeliers | Float (float) | lantern |  | half | tag sky-drifters |
+| cloudloaf | cumulus clouds and rain chains | Float (float) | lantern |  | half | tag sky-drifters |
+| membranekite | box kites, soap films and flying squirrels | Float (float) | lantern |  | half | tag sky-drifters |
+| dropletshoal | nothing: mercury with a mind to be one drop | Float (float) | lantern |  | half | tag sky-drifters |
 
 ## Half alive
 
@@ -963,7 +1073,7 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | lobecoat | nothing on Earth (frilled digit colony) | Egg (eggs) | embryo |  | half | tag organs-flesh |
 | mitosispod | nothing on Earth (dividing cell colony) | Egg (eggs) | embryo |  | half | tag organs-flesh |
 | cytospire | nothing on Earth (budding twin-cell tower) | Egg (eggs) | maw |  | half | tag organs-flesh |
-| chromebloom | nothing on Earth (liquid-chrome exploded shell) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| chromebloom | nothing: a shell of quicksilver, flying apart | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | nerveplexus | nothing on Earth (nervous system tree) | Egg (eggs) | embryo |  | half | tag organs-flesh |
 | vasculartree | nothing on Earth (blood vessel tree) | Egg (eggs) | embryo |  | half | tag organs-flesh |
 | alveolisac | nothing on Earth (bronchial air-sac bush) | Egg (eggs) | embryo |  | half | tag organs-flesh |
@@ -995,8 +1105,8 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | cosescherstair | nothing on Earth (continuous ascending Escher loop staircase flora) | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
 | cospulsar | nothing on Earth (magnetar dipole-arch twin-cone pulsar beacon flora) | Spark (spark) | planets |  | half | tag gravity-lures |
 | cosglitchtree | nothing on Earth (displaced prismatic scanline glitch-slice flora) | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
-| cosprismslice | nothing on Earth (spiral-galaxy spore pinwheel & crystal prism flora) | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
-| surcondenser | nothing on Earth (spiral glass condenser flora) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
+| cosprismslice | paper windmills, and a prism | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| surcondenser | the glass coil that turns steam back to water | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | surbelfry | nothing on Earth (rib-vaulted bone belfry tree) | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
 | surhourglass | nothing on Earth (waisted glass hourglass flora) | Crystal (crystal) | geode |  | half | tag ice-glass-iridescence |
 | abyribcage | nothing on Earth (ossified ribcage cradling a pulsing bioluminescent heart-fruit) | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
@@ -1006,11 +1116,11 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | abychrysalis | nothing on Earth (calcified alien chrysalis burst open by glowing spore club-towers) | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
 | kinxsilkbridge | nothing: a twin-pylon cable-stayed silk arch | Egg (eggs) | arms |  | half | tag webs-whips |
 | kinxmobius | nothing: a single-sided glowing Mobius ribbon | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
-| kinxorrery | nothing: a clockwork planetary orrery tree | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
+| kinxorrery | nothing: a clock of the planets that grew | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | sfwalllung | nothing: a symbiotic inflating fleshy gill-lung cluster | Egg (eggs) | embryo |  | half | tag organs-flesh |
 | sfwalkerhunter | nothing: a three-legged stilt-root roaming whip-carnivore | Egg (eggs) | maw |  | half | tag lungers-jaws |
-| phygyroid | nothing: a rising gyroid and Scherk minimal-surface tower | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
-| bmironjaw | venus flytrap with metallic snap jaws | Seed pod (capsule) | roe | many | across | tag snap-traps |
+| phygyroid | soap films, which always take the smallest surface | Spark (spark) | gyroid |  | across | tag impossible-surfaces |
+| bmironjaw | a loaf torn in two | Crystal (crystal) | core |  | half | hand |
 
 ## Magic
 
@@ -1041,3 +1151,127 @@ Seeds inside: not a seed plant 396, many 219, few 145, one 84, seedless 65, outs
 | firepepper | chillies, dragons and sword swallowers | Pod (horn) | locules | many | across | tag chillies-peppers |
 | featherbeet | beetroot, tethered balloons and the enormous turnip | Root (root) | rings | none: it splits underground | across | tag root-vegetables-bulbs |
 | phasecabbage | savoy cabbages and moon gardens | Head (cabbage) | layers | none: it splits underground | half | tag brassicas-heads |
+| retorttree | stills, sugar maples and strangler figs | Fruit (fig) | roe | many | across | tag banyans-figs |
+| athanor | charcoal burners' stumps, kilns and slow-burning coal seams | Fruit (pearpod) | drupe | one | half | tag baobabs-bottle-trees |
+| mercuryreed | papyrus, horsetails and spilt mercury | Seed head (head) | chambers | many | across | tag reeds-rushes-sedges |
+| salamandercactus | fire salamanders, organ-pipe cacti and brandy flames | Fruit (dragon) | galaxy | none: by shoots from its foot | half | tag columnar-cacti |
+| ouroborosvine | strangler vines, resurrection ferns and the snake that eats its tail | Berry (berry) | drupe | none: by shoots from its foot | half | tag stranglers-parasitic-vines |
+| greenlion | sunflowers, Venus flytraps and the lion that swallows the sun | Seed head (head) | rays | outside | half | tag daisies |
+| peacocktail | traveller's palms, peacocks and oil on water | Fruit (drupe) | drupe | one | half | tag fan-palms |
+| goldvine | bindweed, morning glories and base metal | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| sevenmetals | family trees, grafted apples and the planets | Nut (nut) | kernel | one | half | tag fruit-nut-trees |
+| triaprima | braided figs, salt pans and brimstone | Fruit (fig) | roe | many | across | tag banyans-figs |
+| philosophersfruit | blackthorn, pomegranates and the stone everybody looked for | Berry (berry) | roe | many | across | tag thorny-brambles |
+| vitriolfern | shield ferns and blue vitriol | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| homunculuspod | physalis lanterns, tree ferns and the little man in the flask | Pod (lamp) | lantern | few | half | tag lantern-berries |
+| dewcatcher | spiders' webs at dawn and sheets laid out in a field | Egg (eggs) | arms |  | half | tag webs-whips |
+| alembicorchid | moth orchids and copper stills | Seed pod (capsule) | gleba | few | half | tag orchids |
+| caduceus | bindweed, honeysuckle and the herald's staff | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| sandglass | bottle gourds and hour-glasses | Fruit (melon) | galaxy | few | half | tag melons-gourds |
+| cinnabarrose | damask roses, red ore and spilt mercury | Hip (hip) | locules | many | across | tag roses |
+| prismlily | Madonna lilies and cut glass | Seed pod (capsule) | chambers | many | across | tag lilies |
+| volatilebush | burning bushes, cloud forests and a pot with the lid on | Berry (berry) | locules | many | across | tag broadleaf-foliage-bushes |
+| sigillichen | map lichens, pixie cups and standing stones | Spore case (spores) | roe |  | across | tag lichens |
+| elixirspring | giant water lilies and the fountain of three waters | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
+
+## Beyond three dimensions
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| dmtree | open-grown oaks | Nut (nut) | kernel | one | half | tag oaks-beeches |
+| dmcage | trained fruit trees | Fruit (pome) | pips | few | across | tag apples-citrus-orchard |
+| dmthorn | acacias and blackthorn | Pod (pod) | peas | few | half | tag acacias-savanna-trees |
+| dmhead | pomegranates and lotus seed heads | Hip (hip) | comb | few | across | tag pomegranates |
+| dmclock | dandelion clocks | Seed head (head) | rays | outside | half | tag pompoms |
+| dmbloom | dahlias | Seed head (head) | rays | outside | half | tag pompoms |
+| dmlily | stargazer lilies | Seed pod (capsule) | chambers | many | across | tag lilies |
+| dmvine | passionflower wreaths | Pod (pod) | planets | few | half | tag lianas-jungle-vines |
+| dmhopf | alliums and agapanthus | Seed head (head) | rays | outside | half | tag umbels |
+| dmpitcher | pitcher plants | Seed pod (capsule) | chambers | many | across | tag pitcher-plants |
+| dmswell | plums and oranges | Nut (nut) | labyrinth | few | across | tag fruit-nut-trees |
+| dmfern | shuttlecock ferns | Spore case (spores) | gleba |  | half | tag woodland-ferns |
+| dmmandala | sunflowers | Seed head (head) | rays | outside | half | tag daisies |
+| dmrose | cabbage roses | Hip (hip) | locules | many | across | tag roses |
+| dmtile | houseleeks and aeoniums | Cutting (bud) | layers |  | half | tag rosette-succulents |
+| dmcactus | barrel and column cacti | Fruit (dragon) | galaxy | few | half | tag columnar-cacti |
+| dmknot | honeysuckle | Pod (pod) | planets | few | half | tag lianas-jungle-vines |
+| dmtwin | Lombardy poplars and traveller palms | Cone (cone) | scales | many | half | tag birches-alders-poplars |
+| dmring | parasol mushrooms | Spore case (spores) | gills |  | half | tag parasol-mushrooms |
+| dmcone | artichokes and pine cones | Head (cabbage) | layers | none: it splits underground | half | tag artichokes-stem-veg |
+| dmorchid | slipper orchids | Seed pod (capsule) | gleba | few | half | tag orchids |
+| dmmorel | morels and coral fungi | Spore case (spores) | comb |  | across | tag morels |
+| dmlantern | Chinese lantern plants and wisteria | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
+| dmmaze | topiary and maze hedges | Berry (berry) | roe | none: by shoots from its foot | across | tag hedges-topiary |
+| dmwhirl | pinwheel jasmine and oleander | Pod (horn) | helix | few | half | tag trumpets |
+| dmmeadow | daisies and clover | Seed head (head) | rays | outside | half | tag daisies |
+| dmcross | prickly pears and quinces | Fruit (dragon) | galaxy | few | half | tag prickly-pears |
+| dmwillow | weeping willows | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
+| forose | passion flowers | Seed head (head) | rays | outside | half | tag daisies |
+| folantern | ground cherries gone to skeleton | Pod (lamp) | lantern | few | half | tag lantern-pod-flowers |
+| fofan | sea fans | Polyp (polyp) | arms |  | half | tag sea-fans-whips |
+| fomandala | mat-forming plants with runners | Berry (berry) | locules | many | across | tag cushion-scrub |
+| fotree | strangler figs, where the trunk splits | Fruit (fig) | roe | many | across | tag banyans-figs |
+| fodrift | radiolarians and drifting jellies | Float (float) | lantern |  | half | tag sky-drifters |
+| fovine | lianas, in how it climbs | Pod (pod) | peas | few | half | tag lianas-jungle-vines |
+| fomat | giant water lily pads and cushion plants | Berry (berry) | locules | many | across | tag cushion-scrub |
+| foarch | living root bridges and strangler figs | Fruit (fig) | arms | none: by shoots from its foot | half | tag banyans-figs |
+| fostar | basket stars and feather stars | Polyp (polyp) | arms |  | half | tag sea-fans-whips |
+
+## Shells
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| shsteeple | turret shells and augers | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shtentcone | textile cone shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shconch | queen conches | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shharp | harp shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shcomb | the Venus comb murex | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shfrond | branched murex shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shpagoda | pagoda shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shstair | precious wentletraps | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shsun | star turbans and sunburst shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shear | abalones | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shnest | turban shells with young riding on them | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shfan | scallops | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shtidebowl | giant clams | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
+| shwing | angelwing clams | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shthorn | thorny oysters | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shnautilus | the chambered nautilus | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shfernseam | opal ammonites | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shcowrie | map and tiger cowries | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shtusk | tusk shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shbraid | worm shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shknot | the knotted ammonite Nipponites | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shglass | paper nautiluses | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+| shpenny | sand dollars and keyhole urchins | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
+| shurchin | the empty tests of sea urchins | Egg (eggs) | nautilus |  | across | tag reef-shell-crawlers |
+| shstack | limpets and slipper shells | Egg (eggs) | nautilus |  | across | tag bones-shells-moults |
+
+## Kitchen garden
+
+| Family | Answers to | Bears | Inside | Seeds | Best cut | Chosen by |
+|---|---|---|---|---|---|---|
+| noodlevine | dodder and spaghetti squash | Noodles (bud) | helix |  | half | itself |
+| candyfloss | cotton, cattails and spun sugar | Floss (head) | gleba | none: by runners | half | itself |
+| eggclutch | eggs, and cup fungi | Egg (eggs) | yolk |  | half | hand, on the plant |
+| breadpuff | puffballs, and a baker’s window | Loaf (tuber) | crumb | none: it splits underground | half | hand, on the plant |
+| cheesewheel | sponges and bracket fungi, and a dairy cellar | Cheese (spores) | caves |  | half | hand, on the plant |
+| dumplingbud | pitcher plants and budding cacti | Dumpling (bud) | filling |  | half | hand, on the plant |
+| sushireed | horsetails, rice, and a good knife | Roll (stalk) | roll | none: it splits underground | across | hand, on the plant |
+| popcornbush | maize, and squirting cucumbers | Popcorn (grain) | puff | none: by runners | half | hand, on the plant |
+| icecreamcone | snowdrops, and pine cones | Scoop (capsule) | ripple | none: by runners | half | hand, on the plant |
+| sausagegourd | the African sausage tree, and a smokehouse | Gourd (squash) | marbled | none: it splits underground | half | hand, on the plant |
+| doughnutfungus | fairy rings and budding yeast | Ring (bud) | jam |  | half | itself |
+| pancakelichen | shield lichens and cabbage roses | Pancake (spores) | crumb |  | half | hand, on the plant |
+| marshmoss | anemones and cushion moss | Marshmallow (tuber) | pillow | none: it splits underground | half | itself |
+| butterlily | weeping trees and buttercups | Butter (head) | churned | none: by runners | half | hand, on the plant |
+| honeytap | bottle trees and sundews | Honey (capsule) | honeyed | none: by runners | across | itself |
+| chocolatebark | pine cones, sea pens and cacao | Chocolate (nut) | truffle | none: by shoots | half | itself |
+| aspicmould | jelly fungi and copper moulds | Jelly (head) | planets | none: by runners | half | hand, on the plant |
+| pretzelroot | strangler figs and wicker | Pretzel (pod) | crumb | none: by runners | half | itself |
+| sherbetgeyser | fan worms and hot springs | Sherbet (spores) | strata |  | half | hand, on the plant |
+| caviargrape | lantern fruit and finger limes | Berries (eggs) | roe |  | across | hand, on the plant |
+| taffyrope | lianas and candle trees | Taffy (stalk) | rock | none: it splits underground | across | itself |
+| wafflecomb | fan palms and wasp paper | Waffle (tuber) | crumb | none: it splits underground | half | itself |
+| meringuepeak | sunflowers and snow fungus | Meringue (bud) | meringue |  | half | itself |
+| sodabulb | lungs, coral and pitcher plants | Soda (capsule) | bubbling | none: by runners | half | hand, on the plant |
