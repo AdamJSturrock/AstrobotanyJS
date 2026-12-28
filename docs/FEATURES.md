@@ -177,6 +177,8 @@ Wind, glow, touch, age and season are set for all plants at once through `world`
 
 <p align="center"><img src="media/worlds.jpg" alt="Six planets, six random species each: a second Earth under a blue sky, a red dwarf jungle under a red sky, a blue star meadow, a copper desert, a frosted ice moon and a lava world with embers at the feet of every plant"></p>
 
+<p align="center"><img src="media/world-shore.jpg" alt="The shore of world 16: white coral-like growth on dark ground, broken blue stones, iridescent caps and pink bells beside an amber lake"></p>
+
 A planet is a few numbers: its type (earth, jungle, ocean, desert, ice, lava, rock, gas, cloud), temperature, gravity, the temperature of its star, the elements of its ground and its air. From those the planet decides:
 
 - **Colour.** Plants show the colours their star does not feed them, from near black and plum under a red dwarf to silver and violet under a blue star. The ground adds pigments: copper greens, cobalt blues, chromium emeralds, manganese roses, iron rusts, sulphur yellows, carbon blacks. Six palettes per world keep everything on it related.
