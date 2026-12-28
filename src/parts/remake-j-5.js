@@ -1,7 +1,7 @@
 // List j, second half: a scaffold of bone, a fan of wet skins, a bladder on its roots, and floss between horns.
 import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, arc, blend, carry, chance, clamp, cos, cross, dist, dot, even, feeler, habit, hose, hypot, inks, lay, lerp, lump, mad, max, min, mix, mul, norm, round, sin, skinOf, smooth, sqrt, stiff, sub } from './remake-i-kit.js'
 import { bud, cells, dew, down, flesh, heave, lot, meat, noise, smax, vessel } from './remake-i-flesh.js'
-import { about, wear } from './remake-i-6.js'
+import { about, worn as wear } from './remake-i-6.js'
 import { roots } from './remake-j-4.js'
 
 /** Columnblooms: living bone from the inside. Struts run from knot to knot as the load asked them to, thick below and fine above, and marrow lights up in the gaps. */

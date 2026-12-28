@@ -1,5 +1,5 @@
-// List j: twenty-four more drawn again, chosen at phone size for looking like an Earth plant, like something made, or like nothing much (docs: src/families/editions.js).
-// All of them flesh: grown, wet, uneven, rooted or adrift, and no animals. Same ids, names and colours. Builds: src/parts/remake-j-*.js on remake-i-flesh.js.
+// Drawings that became families of their own (apart() in editions.js), third list, all of it flesh: grown, wet, uneven, rooted or adrift, and no animals.
+// draft: 3 marks a third drawing: a genome saved with edition: 2 grows the second one, in remake-h.js or remake-i.js. Builds: src/parts/remake-j-*.js.
 import { apart as own } from './editions.js'
 import * as A from '../parts/remake-j-1.js'
 import * as B from '../parts/remake-j-2.js'

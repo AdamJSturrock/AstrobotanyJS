@@ -1,7 +1,7 @@
 // List j, second half: wax that boils over, a small sun, a river standing up, and a tower with its gills open.
 import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, arc, blend, carry, chance, clamp, cos, cross, dist, dot, even, feeler, habit, hose, hypot, inks, lay, lerp, lump, mad, max, min, mix, mul, norm, round, sin, smooth, sqrt, sub } from './remake-i-kit.js'
 import { bud, cells, dew, down, flesh, heave, lot, meat, noise, smax, vessel } from './remake-i-flesh.js'
-import { about, wear } from './remake-i-6.js'
+import { about, worn as wear } from './remake-i-6.js'
 import { roots } from './remake-j-4.js'
 
 /** Waxblooms: warm wax that something fell into, long ago. It leapt up in a crown, threw out fingers with a drop on each, and is still deciding whether to come down. */

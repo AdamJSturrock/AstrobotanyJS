@@ -1,5 +1,5 @@
-// Second editions of twenty-four more plants whose outline an Earth gardener could have named, from gaps-*.js and biomes-atlas.js (docs: src/families/editions.js).
-// Same ids, names and colours; the bodies are knots, foams, chains, films, arcades, mobiles: rooted, moored or tethered, and no animals. Builds: src/parts/remake-i-*.js.
+// Drawings that became families of their own (apart() in editions.js), second list: knots, foams, chains, films, arcades, then flesh: rooted, moored or
+// tethered, and no animals. The older plants they were drawn on grow under their own names as before. Builds: src/parts/remake-i-*.js.
 import { apart as own } from './editions.js'
 import * as A from '../parts/remake-i-1.js'
 import * as B from '../parts/remake-i-2.js'

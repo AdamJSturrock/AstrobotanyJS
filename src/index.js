@@ -1,5 +1,5 @@
 export { FAMILIES, HABITATS, defineFamily } from './families/index.js'
-export { EDITION, REMADE, remake, editionOf } from './families/editions.js'
+export { apart, EDITION, editionOf, heirs, later, REMADE, remake, rootOf } from './families/editions.js'
 export { resolve, evolve, vary, cross, genesOf, familyOf, SKINS, PARTS } from './genome.js'
 export { grow, stock } from './grow.js'
 export { barkOf, climb, climbSurface, CLIMBERS } from './climb.js'

@@ -1,7 +1,7 @@
 // List j, third four: a skin with a pond in it, a tree in its own amber, a body that parts along a seam, and one that lets its old skins slip.
 import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, arc, blend, carry, chance, clamp, cos, cross, dist, dot, even, feeler, habit, hose, hypot, inks, lay, lerp, lump, mad, max, min, mix, mul, norm, round, sin, smooth, sqrt, sub } from './remake-i-kit.js'
 import { bud, cells, dew, down, flesh, heave, lips, lot, meat, noise, smax, smin, vessel } from './remake-i-flesh.js'
-import { about, wear } from './remake-i-6.js'
+import { about, worn as wear } from './remake-i-6.js'
 
 const roots = (L, o, k, key, H, w = 1, r = 0.07) => { for (let i = 0; i < k; i++) { const a = i / k * TAU + chance(i, key), l = H * mix(0.16, 0.32, chance(i, key + 1)) * w; L.push([[[o[0], H * 0.05, o[2]], [o[0] + cos(a) * l * 0.55, H * 0.03, o[2] + sin(a) * l * 0.55], [o[0] + cos(a + 0.6) * l, 0, o[2] + sin(a + 0.6) * l]], t => H * r * mix(1, 0.18, t)]) } }
 

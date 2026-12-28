@@ -1,5 +1,5 @@
-// Second editions of twenty-four plants whose outline an Earth gardener could have named (docs: src/families/editions.js). Same ids, names and colours;
-// the bodies are other kinds of living thing altogether: rings, knots, lattices, folded sheets, belts and colonies, moored, tethered or adrift, and no animals. Builds: src/parts/remake-h-*.js.
+// Drawings that became families of their own (apart() in editions.js), first list: rings, knots, lattices, folded sheets, belts and colonies, moored,
+// tethered or adrift, and no animals. They were drawn as second editions of older plants, which grow under their own names as before. Builds: src/parts/remake-h-*.js.
 import { apart as own } from './editions.js'
 import * as A from '../parts/remake-h-1.js'
 import * as B from '../parts/remake-h-2.js'
