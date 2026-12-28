@@ -50,7 +50,7 @@ remake('sweetcane', { echo: 'candle wax and boiled sugar', about: 'Syrup that ha
   poster: 101, build: F.sweetcane, height: [1.6, 4.6], genes: { hyper: pace(0.25, 0.5), runs: [5, 9, 7, 'Runs of syrup', 'shape'] } })
 remake('spearplume', { echo: 'nothing: a wound that grew hair', about: 'A groove runs round and round it from the ground to the tip, wet and lit. Out of the groove comes a plume of glass hairs, which comb the air and lie down again one after another.',
   poster: 101, build: F.spearplume, height: [0.8, 2.4], genes: { hyper: pace(0.3, 0.6), turns: [2.2, 3.8, 3, 'Turns of the groove', 'shape'] } })
-remake('spongecactus', { echo: 'bread, and what the moth left', about: 'It laid itself down in a coil and grew together, and then it was eaten full of holes, nobody has seen by what. There is light in the holes. Wet threads go in at one and come out at the next.',
+remake('spongecactus', { echo: 'bread, and what the moth left', about: 'It tied itself in a knot and grew together, and then it was eaten full of holes, nobody has seen by what. There is light in the holes. Wet threads go in at one and come out at the next.',
   poster: 101, build: F.spongecactus, height: [0.7, 2.6], genes: { hyper: pace(0.3, 0.6), pores: [6.5, 10, 8, 'Pores', 'shape'] } })
 remake('bmcupfungus', { echo: 'nothing: a drop that was caught', about: 'Horns of wet flesh that have caught one very large drop, and will not put it down. Something small and bright is asleep in the drop. When the horns grow tired they shift their grip, and it rocks.',
   poster: 101, build: F.bmcupfungus, height: [0.5, 1.4], genes: { hyper: pace(0.3, 0.6), horns: [3, 6, 4, 'Horns', 'shape'] } })
