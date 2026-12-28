@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>One plant, drawn alone and as a copy</title><style>body{margin:0;background:#888}canvas{display:block}</style>
+<!-- For tools/copies-check.py: a plant drawn alone (above) and as a copy in a field (below) has to look the same. ?webgl for WebGL2. -->
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.webgpu.js","three/webgpu":"../node_modules/three/build/three.webgpu.js","three/tsl":"../node_modules/three/build/three.tsl.js","three/addons/":"../node_modules/three/examples/jsm/","three/src/Three.js":"../node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { createField, createPlant } from '../src/three/index.js'
+const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: location.search.includes('webgl') }); await r.init(); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement)
+const s = new THREE.Scene(); s.background = new THREE.Color('#8a8f98'); s.add(new THREE.HemisphereLight('#ffffff', '#777766', 2.5)); const l = new THREE.DirectionalLight('#ffffff', 3); l.position.set(2, 5, 4); s.add(l)
+const list = (new URLSearchParams(location.search).get('of') ?? 'glassgrass,lichenrosette,brackets').split(','), c = new THREE.OrthographicCamera(-list.length, list.length, 2, -2, -20, 20); c.position.set(0, 0, 5)
+list.forEach((family, i) => { const one = createPlant({ family, seed: 101 }, { detail: 0.4 }); one.geometry.computeBoundingBox(); const b = one.geometry.boundingBox, k = 1.5 / Math.max(b.max.y - b.min.y, b.max.x - b.min.x), x = i * 2 - list.length + 1
+  one.scale.setScalar(k); one.position.set(x, 0.3, 0); s.add(one); s.add(createField({ family, seed: 101 }, [new THREE.Matrix4().compose(new THREE.Vector3(x, -1.7, 0), new THREE.Quaternion(), new THREE.Vector3(k, k, k))], { detail: 0.4 })) })
+globalThis.stop = () => r.setAnimationLoop(null); r.setAnimationLoop(() => { r.render(s, c); if ((globalThis.n = (globalThis.n ?? 0) + 1) > 4) window.ready = true })
+</script>
