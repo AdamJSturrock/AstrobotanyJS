@@ -5,7 +5,7 @@
     ROOT=http://localhost:5612/gorge/ SIZE=390x844 COLUMNS=6 ..."""
 import base64, os, re, sys, time
 from playwright.sync_api import sync_playwright
-here = os.path.dirname(os.path.abspath(__file__)); HOOK = re.search(r'HOOK = """(.*?)"""', open(os.path.join(here, 'webgpu-look.py')).read(), re.S).group(1).replace('\\\\', '\\')
+here = os.path.dirname(os.path.abspath(__file__)); HOOK = re.search(r'HOOK = """(.*?)"""', open(os.path.join(here, 'webgpu-look.py')).read(), re.S).group(1).replace('raf(t => { if (look.hold) return;', 'raf(function go(t) { if (look.hold) return void raf(go);')
 out, query, times = sys.argv[1], sys.argv[2], [float(t) for t in sys.argv[3].split(',')]; W, H = [int(v) for v in os.environ.get('SIZE', '390x844').split('x')]; root = os.environ.get('ROOT', f"http://localhost:{os.environ.get('PORT', '5612')}/examples/gorge.html"); os.makedirs(out, exist_ok=True); shots = []
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan,WebGPU'])
@@ -15,7 +15,7 @@ with sync_playwright() as p:
         f = pg.evaluate("t => { const g = window.gorge; window.__gpu.hold = false; g.seek(t); return window.__gpu.frames }", t); end = time.time() + 90
         pg.evaluate("() => { window.requestAnimationFrame(() => {}) }")
         while time.time() < end and pg.evaluate('window.__gpu.frames') < f + 4: pg.wait_for_timeout(300)
-        s = pg.evaluate("() => { const g = window.gorge, s = g.place.stats(), r = g.renderer.info.render; return { ...s, draws: r.drawCalls, all: r.triangles, at: window.pilot.at.slice(0, 3).map(v => +v.toFixed(1)) } }"); got = pg.evaluate("window.__gpu.read().then(r => { window.__gpu.hold = false; return r })"); name = f'{out}/{i:02d}.jpg'; open(name, 'wb').write(base64.b64decode(got['url'].split(',')[1])); shots.append(name); print(f"{t:5.1f} s at {s['at']}: {s['all']} triangles drawn, {s['draws']} draws, chosen {s['triangles']}, cards {s['cards']}, meshes {s['meshes']}", flush=True)
+        s = pg.evaluate("() => { const g = window.gorge, s = g.place.stats(), r = g.renderer.info.render; return { ...s, draws: r.drawCalls, shown: (() => { let n = 0; g.place.group.traverseVisible(o => { if (o.isMesh && (o.geometry.instanceCount ?? 1) > 0) n++ }); return n })(), all: r.triangles, at: window.pilot.at.slice(0, 3).map(v => +v.toFixed(1)) } }"); got = pg.evaluate("window.__gpu.read().then(r => { window.__gpu.hold = false; return r })"); name = f'{out}/{i:02d}.jpg'; open(name, 'wb').write(base64.b64decode(got['url'].split(',')[1])); shots.append(name); print(f"{t:5.1f} s at {s['at']}: {s['all']} triangles drawn, {s['draws']} draws of {s['shown']} meshes, chosen {s['triangles']}, cards {s['cards']}, meshes {s['meshes']}", flush=True)
     for e in pg.evaluate('window.__gpu.errors'): said.add('GPU ' + e[:300])
     for s in list(said)[:8]: print('   ' + s)
     b.close()
