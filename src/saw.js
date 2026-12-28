@@ -150,7 +150,7 @@ export function sawPlant(d, options = {}) {
   const saws = p => p.role !== ROLE.FALL && !p.four && (p.part ? p.size > big * (p.list & 2 ? 0.3 : 0.16) : p.size > big * 0.03 || p.role === ROLE.STEM || p.role === ROLE.ROOT)
   for (const p of all) { let a = false, b = false; for (const i of p.verts) if (lift[i] > 0) a = true; else b = true; p.cut = a && b && saws(p); p.over = a && !b && saws(p) }
   const up = new Int32Array(n).map((_, i) => i), whole = new Int32Array(all.length).fill(-1); for (const p of all) if (!p.cut) { whole[p.id] = p.verts[0]; for (const i of p.verts) up[i] = p.verts[0] }
-  for (let k = 0; k < I.length; k += 3) { const a = at[I[k]], b = at[I[k + 1]], c = at[I[k + 2]]; if (!all[of[a]].cut) continue; const A = lift[a] > 0, B = lift[b] > 0, C = lift[c] > 0; if (A === B) join(up, a, b); if (B === C) join(up, b, c); if (A === C) join(up, a, c) }
+  for (let k = 0; k < I.length; k += 3) { const a = at[I[k]], b = at[I[k + 1]], c = at[I[k + 2]]; if (!(all[of[a]] ?? all[of[I[k]]]).cut) continue; const A = lift[a] > 0, B = lift[b] > 0, C = lift[c] > 0; if (A === B) join(up, a, b); if (B === C) join(up, b, c); if (A === C) join(up, a, c) }
   const frag = i => find(up, at[i]), info = new Map(), meta = f => info.get(f)
   for (const p of all) if (p.role !== ROLE.FALL) for (const i of p.verts) { const f = frag(i); let m = info.get(f); if (!m) info.set(f, m = { f, p, above: p.cut ? lift[f] > 0 : p.over || null, n: 0, low: Infinity, next: [], cost: Infinity, from: null, stump: false }); m.n++; if (P[i * 3 + 1] < m.low) m.low = P[i * 3 + 1] }
   // Ways support can travel: over a surface, and from what a piece is rooted on. Gaps count squared: many small steps beat one leap.
