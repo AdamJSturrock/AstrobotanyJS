@@ -6,6 +6,7 @@ import { detailTexture, SPECK } from './detail.js'
 import { plantSurface } from './surface.js'
 import { fourthKit } from './fourth.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
+import { moving4, stirNode } from './stir.js'
 import { gusts, gustNode } from './gust-dials.js'
 import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
@@ -235,7 +236,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const stageVal = dial('stage', 0.4), fallenVal = dial('fallen', 0), deadAmt = ss(0.72, 0.86, stageVal).max(ss(0.3, 0.9, fallenVal)), aliveAmt = float(1).sub(deadAmt)
   const effAge = grown.mul(ss(0, 0.35, stageVal).mul(0.76).add(0.24)), fallAmt = dial('fall', 0).mul(deadAmt.lessThan(0.5).select(1, 0))
   const seasonProf = seasonProfNode(), seasonRust = seasonRustNode()
-  const wear = worn() // goo, jelly, fur and the rest: src/three/goo-skin.js
+  const own4 = moving4(), wear = worn() // goo, jelly, fur and the rest: src/three/goo-skin.js
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // Each copy keeps its own time: in the vertex stage directly, in the pixel stage handed down. Touch and footsteps keep the world's.
   const ownNow = copy ? world.time.add(copy.phase) : varied(v => world.time.add(v.x.mul(VARY.seconds)), world.time)
@@ -331,6 +332,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         const q = p.toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
         p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
       }
+      stirNode(own4, { at: p, rest: positionGeometry, pivot, part, height, much: aliveAmt.mul(effAge), now })
     })
     wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
     if (four) { const n4 = normalLocal.toVar(); w4.assign(four.warp(p, n4, effAge)); normalLocal.assign(n4) }
