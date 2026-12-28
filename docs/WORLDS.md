@@ -115,8 +115,9 @@ exportWorldKit(plan)   // a ZIP (world.download() makes the same beside the page
 
 | Quality | Triangles drawn | Draws |
 | --- | --- | --- |
-| `low` (what a phone starts with), upright | 177,000 to 381,000 | 62 to 84 |
-| `medium`, wide | 320,000 to 918,000 | 104 to 151 |
+| `low` (what a phone starts with), upright, six worlds | 116,000 to 285,000 | 64 to 92 |
+
+`budget` in `WORLD_QUALITY` is the most triangles all plants together may have (190,000, 480,000 and 1.4 million). Over it, the plants that show least for what they cost are drawn lighter first.
 
 The first picture needs the plan (0.2 to 0.5 s of processor time on one server core) and then under 0.05 s for the land round you; the rest of the land, the plants and the ground follow while you look. Walking costs the page about 6 ms of script a frame there. A phone's frame rate has not been measured: the page watches its own and draws fewer pixels when it falls behind.
 
