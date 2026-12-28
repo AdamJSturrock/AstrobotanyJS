@@ -392,6 +392,7 @@ const store = () => { try { localStorage.setItem('astrobotany.shelf', JSON.strin
 
 // ---- modes
 async function setMode(m, set, family) {
+  if (m === 'field' && !stage.renderer.backend.isWebGPUBackend) return say('The forest needs WebGPU, which this browser does not have. A current Chrome or Edge does.', 6000) // its plants live on the graphics card
   fruits?.leave()
   const was = mode; mode = m; document.body.dataset.mode = m
   if (m !== was && (m === 'review' || m === 'field')) deck.close()
