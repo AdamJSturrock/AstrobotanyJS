@@ -139,7 +139,9 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-The 147 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+<p align="center"><img src="media/second-editions-3.jpg" alt="Palms, a cactus and leafy trees before, and after: a feather lantern on stilts, a wheel of feet, a flying hull, a folded tower"></p>
+
+The 159 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 

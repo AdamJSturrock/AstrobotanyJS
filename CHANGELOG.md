@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **Pantry**: a picture of all 1,185 things, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
 - **Plants that grow food**: twelve new families, from noodle vines to candyfloss, with nine new insides. A gene `keeps` holds a plant's fruit open in every season.
@@ -23,7 +24,7 @@ The first release.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 147 plainest plants drawn again. These 147 names now grow a different plant from the same seed; `edition: 1` grows the old one.
+- **Second editions**: the 159 plainest plants drawn again. These 159 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
 - **Effects on WebGPU**: a layer made before its plants no longer stops the page.
