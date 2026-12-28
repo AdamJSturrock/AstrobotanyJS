@@ -34,7 +34,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
-- [The governor](#the-governor): `createGovernor`, `GOVERNOR_STEPS`, `governorLine`, `showStats`, `surviveLoss`
+- [The governor](#the-governor): `createGovernor`, `GOVERNOR_STEPS`, `governorLine`, `showStats`, `surviveLoss`, `createWarm`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
@@ -1232,6 +1232,10 @@ The same without three.js, for a server or a worker. `matrices`: one `Float32Arr
 ## The governor
 
 Holds the frame rate on a machine you do not know. [Plants in games](GAMES.md#hold-the-frame-rate) shows it at work.
+
+### `createWarm(rendererOf, camera, scene) -> warm(mesh)`
+
+Makes a mesh's shaders ready before it is shown, so nothing stutters when it appears: `await warm(mesh); mesh.visible = true`. Use it instead of calling three's `compileAsync()` for several things at once: two calls that overlap can leave the picture pointed away from the screen, which then stands still. `rendererOf` gives the renderer in use; `scene` may be a function too. Call `warm.steady()` before each frame as a safety net.
 
 ### `createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0, apply, warm = 3, look = 2, settle = 1, climb = 10, trial = 8, bar = 60, most = 900, gap = 400 }) -> governor`
 

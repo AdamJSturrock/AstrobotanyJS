@@ -57,6 +57,8 @@ intestinevine: [0.1, { girth: 0.32, up: 2.3, rate: 0.33, sharp: 0.45 }, { lean: 
 - First how high above the ground it is quite free (a share of its height; 0 for one that touches nothing; below 0, what it grows on stays still and only what stands that far out from it moves), then one or two waves. `src/moves.js` lists the words: what a wave does (`swell`, `lift`, `lean`, `twist`, `girth`, `pulse`), which way it runs (`up`, `out`, `round`) and when (`rate`, `sharp`).
 - How far a point goes depends only on where it rests, and smoothly, so what touches stays together, and nothing is stored in the mesh. `pulse` follows the skin's normal and opens a hard edge: use `girth` on stems and `swell` on bodies.
 - At time 0 the plant is exactly at rest; the movement comes in over two seconds. `src/three/stir.js` repeats the law on the graphics card: change both together.
+- The light follows: `stirNormal()` turns the normal by the slope of the law. Far copies carry the same law without `girth` and `pulse`; a card, being flat, only leans, rises and widens. A plant is baked into a card at rest.
+- Stones keep still. `WANDER` in the same file gives the light in a stone without veins a way to go: up, and out.
 - `node test/moves.test.mjs` checks that it can be seen, that it is not wild, and that nothing opens or slides apart.
 
 ## The fourth dimension
