@@ -4,7 +4,7 @@ import '../families/index.js'
 import { drawnFrom, FAMILIES } from '../families/registry.js'
 import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth } from '../core/math.js'
-import { cross, genesOf, resolve, vary } from '../genome.js'
+import { cross, familyOf, genesOf, resolve, vary } from '../genome.js'
 import { splice } from './chimera.js'
 import { grow } from '../grow.js'
 import { MATTER } from '../parts/matter.js'
@@ -64,7 +64,7 @@ function lineageOf(genome) {
 
 /** Score how well a genome (and optional grown mesh) fits a planet's pressures. Returns { score, breakdown }. */
 export function fitnessOf(genome, planet, mesh = null) {
-  const w = resolveWorld(planet), pr = pressuresOf(w), f = FAMILIES.get(genome.family), g = genome.genes ?? {}
+  const w = resolveWorld(planet), pr = pressuresOf(w), f = familyOf(genome), g = genome.genes ?? {}
   if (!f) return { score: 0.01, breakdown: { habitat: 0 } }
 
   let maxW = 0
@@ -190,7 +190,7 @@ export function genomeDistance(a, b) {
 
 /** Keep an evolved genome faithful to its family contract and its planet's physical rules. */
 function planetClean(genome, w, pr) {
-  const f = FAMILIES.get(genome.family), G = genesOf(f), genes = { ...genome.genes }
+  const f = familyOf(genome), G = genesOf(f), genes = { ...genome.genes }
   const pA = genome.hybrid?.a ? FAMILIES.get(genome.hybrid.a) : null
   const pB = genome.hybrid?.b ? FAMILIES.get(genome.hybrid.b) : null
   const isFree = f.habitat === 'adrift' || MOVE.some(k => f.genes[k]?.[1] > 0)
@@ -213,7 +213,7 @@ function planetClean(genome, w, pr) {
 function mutateForPlanet(parent, rng, w, pr, rate = 0.38) {
   const seed = rng.int(1, 9999999)
   const base = vary(parent, seed, rate * rng.range(0.6, 1.15))
-  const f = FAMILIES.get(base.family), G = genesOf(f), genes = { ...base.genes }
+  const f = familyOf(base), G = genesOf(f), genes = { ...base.genes }
   let height = base.height * Math.exp(rng.gauss() * rate * 0.42)
   const patch = { height, palette: rng.chance(0.18) ? w.palettes[rng.int(0, w.palettes.length - 1)] : base.palette, hue: Math.round(clamp((base.hue ?? 0) + rng.gauss() * 10 * rate, -18, 18)) }
 
@@ -370,6 +370,16 @@ export function evolvePlanet(planet, seed, { founders = 20, generations = 6, spe
     const [picked] = pool.splice(bestIdx, 1)
     chosen.push(picked)
     usedFamilies.add(lineageOf(picked.genome))
+  }
+
+  // Every pair of parents is a lineage of its own, so now and then a world was nearly all hybrids. At least four kinds stand in it:
+  // the least fit hybrids make room for the fittest plants of families that have none yet.
+  const kinds = () => new Set(chosen.map(x => x.genome.family)), few = Math.min(4, target)
+  for (const x of [...bestByFamily.values()].sort((a, b) => b.fitness - a.fitness)) {
+    const have = kinds(); if (have.size >= few) break
+    if (have.has(x.genome.family)) continue
+    const hybrids = chosen.filter(c => c.genome.family === 'chimera'); if (hybrids.length < 2) break
+    chosen[chosen.indexOf(hybrids.reduce((a, b) => (b.fitness < a.fitness ? b : a)))] = x
   }
 
   chosen.sort((a, b) => b.fitness - a.fitness)
