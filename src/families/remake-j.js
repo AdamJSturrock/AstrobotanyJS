@@ -12,13 +12,13 @@ remake('fleeceboll', { echo: 'dough that found the lid', about: 'Something soft 
   poster: 101, build: A.fleeceboll, height: [0.9, 2.4], genes: { hyper: pace(0.3, 0.6), meshes: [3.6, 5.4, 4.5, 'Meshes', 'shape'] } })
 remake('cherrybush', { echo: 'nothing: a vessel that swallowed a necklace', about: 'One clear vessel, looped about itself until it stood up. A row of cherries goes round and round in it, and nobody has seen one arrive. Knuckles of root have hold of it where it hangs lowest.',
   poster: 101, build: A.cherrybush, height: [1, 2.8], genes: { hyper: pace(0.3, 0.6), cherries: [12, 19, 15, 'Cherries', 'shape'] } })
-remake('jewelrind', { echo: 'a pomegranate, from the inside', about: 'A rind as thick as an arm, round rooms that opened by themselves. In every room the walls have come out in seeds, wet and lit, all looking inwards at a drop that has not made up its mind.',
+remake('jewelrind', { echo: 'a pomegranate, from the inside', about: 'A rind as thick as an arm, round rooms that opened by themselves. In every room the walls have come out in seeds, wet and lit, all leaning inwards, as if somebody in the middle were talking.',
   poster: 101, build: A.jewelrind, height: [1.2, 3.2], genes: { hyper: pace(0.25, 0.5), rooms: [5, 9, 7, 'Rooms', 'shape'] } })
 remake('glimmercane', { echo: 'the northern lights', about: 'Northern lights that took root. A curtain of thin flesh hangs upwards in folds, brighter and brighter to its hem, and rays run up through it as if somebody walked behind with a lamp.',
   poster: 101, build: A.glimmercane, height: [1, 2.8], genes: { hyper: pace(0.3, 0.6), folds: [2.6, 4.4, 3.4, 'Folds', 'shape'] } })
 remake('runnerberry', { echo: 'aspic, and rivers from the air', about: 'A hill of clear jelly, and the veins that hold it together. They run down it, forking, and on over the ground to see what there is. Berries hang in the jelly, each on a thread of its own.',
   poster: 101, build: B.runnerberry, height: [0.5, 1.4], genes: { hyper: pace(0.35, 0.7), veins: [4, 7, 5, 'Veins', 'shape'] } })
-remake('rufflehead', { echo: 'brain coral, if it hurried', about: 'A skin with one edge, and the edge will not stop growing. It doubles back and doubles back on itself, and there is light down between the folds, where it began.',
+remake('rufflehead', { echo: 'a long thought in a small room', about: 'A skin with one edge, and the edge will not stop growing. It doubles back and doubles back on itself, and there is light down between the folds, where it began.',
   poster: 101, build: B.rufflehead, height: [0.6, 1.8], genes: { hyper: pace(0.35, 0.7), ruffles: [4, 6, 5, 'Ruffles', 'shape'] } })
 remake('tuberlode', { echo: 'yeast, under a glass', about: 'It buds, and the buds bud. Every knob is a smaller one of the last, joined at the neck, and the smallest are the ones awake. When one drops off it begins again where it fell.',
   poster: 101, build: B.tuberlode, height: [0.7, 2], genes: { hyper: pace(0.3, 0.6), buds: [5, 8, 6, 'Buds to a knob', 'shape'] } })
