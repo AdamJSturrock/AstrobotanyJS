@@ -899,6 +899,20 @@ export const FAMILY_TAGS = {
   frostgel: ['ice-glass-iridescence', 'living-stones'],
   meltglass: ['pitcher-plants', 'stone-basalt-lava'],
   splashcrown: ['lilies', 'ice-glass-iridescence'],
+
+  // food.js: plants that are food
+  noodlevine: ['lianas-jungle-vines', 'squashes-gourds-veg'],
+  candyfloss: ['pompoms', 'cotton-bolls'],
+  eggclutch: ['cup-fungi', 'organs-flesh'],
+  breadpuff: ['puffballs', 'grains-cereals'],
+  cheesewheel: ['brackets', 'milkcaps'],
+  dumplingbud: ['lantern-pod-flowers', 'brassicas-heads'],
+  sushireed: ['reeds-rushes-sedges', 'green-seaweeds'],
+  popcornbush: ['grains-cereals', 'gliding-rolling-seeds'],
+  icecreamcone: ['ice-glass-iridescence', 'lilies'],
+  sausagegourd: ['squashes-gourds-veg', 'melons-gourds'],
+  doughnutfungus: ['mycelium-fairy-rings', 'brackets'],
+  pancakelichen: ['lichens', 'crust-fungi'],
   // beyond three dimensions (src/families/beyond*.js)
   dmtree: ['oaks-beeches', 'spirals-grids-tessellations'],
   dmcage: ['apples-citrus-orchard', 'polyhedra-solids'],
