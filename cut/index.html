@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#120d16">
 <!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/cut.html
      Put a finger anywhere and draw it down slowly: the blade follows. Up brings the next slice. Two fingers turn and zoom.
-     ?matter=glass opens one, &auto cuts by itself, &all shows every matter there is, &few for a weak phone, &webgl draws with WebGL2, &bloom=0 leaves the glow out. -->
+     ?matter=glass opens one, ?item=vegtomato/fruit/4 cuts a thing from the pantry (its matter, in its own colours), &auto cuts by itself (&skip=9 starts nine seconds in), &all shows every matter there is, &few for a weak phone, &webgl draws with WebGL2, &bloom=0 leaves the glow out. -->
 <style>
   :root { --ink: #fbf1e6; --dim: #c9b9b6; --line: #ffffff24; --lit: #ffcf9a } * { box-sizing: border-box; -webkit-tap-highlight-color: transparent } html, body { margin: 0; height: 100%; overflow: hidden; background: #120d16; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", Quicksand, Nunito, system-ui, sans-serif; overscroll-behavior: none; user-select: none; -webkit-user-select: none } canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block }
   header { position: fixed; left: 20px; right: 20px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); pointer-events: none; text-shadow: 0 1px 10px #000c, 0 0 26px #000a; z-index: 1 } h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em } #say { margin: 6px 0 0; max-width: 330px; color: var(--dim); font-size: 15px }
