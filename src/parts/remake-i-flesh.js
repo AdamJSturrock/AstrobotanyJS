@@ -18,7 +18,7 @@ export function flesh(ctx, m, { limbs = [], blend: k = 0.8, carve = null, field 
   // Carving ends softly at the depth where it stops being felt: a groove that went on past it would tear a hole into the hollow behind the skin.
   // Thick strands swell one another from further off: a block that left one out would end in a step.
   const reach = max(H * (0.03 + deep), S ? S.most * k * 0.7 : 0)
-  const rough = (d, x, y, z) => { if (d > most || d < -most) return d; const deepest = (d + most * 0.8) * 5, w = noise(x * f + o, y * f, z * f - o) + 0.45 * noise(x * f * 2.7 - o, y * f * 2.7, z * f * 2.7); d += uneven * H * w; if (carve) d = carve(d, x, y, z); if (deepest < d && deepest < 0) d = deepest; return d < -y ? -y : d }
+  const rough = (d, x, y, z) => { if (d > most || d < -most) return d < -y ? -y : d; const deepest = (d + most * 0.8) * 5, w = noise(x * f + o, y * f, z * f - o) + 0.45 * noise(x * f * 2.7 - o, y * f * 2.7, z * f * 2.7); d += uneven * H * w; if (carve) d = carve(d, x, y, z); if (deepest < d && deepest < 0) d = deepest; return d < -y ? -y : d }
   // Limbs, a field, or both run together; cut(d, x, y, z) then takes from it, all the way through where it likes.
   const both = field && S, body = b => { const a = !field ? b : both ? (b ? (x, y, z) => smin(field(x, y, z), b(x, y, z), H * join) : field) : field; return cut ? (x, y, z) => cut(a(x, y, z), x, y, z) : a }, all = S ? S.near(0, 0, 0, 1e9) : null, whole = body(all), dist = (x, y, z) => rough(whole(x, y, z), x, y, z), F = field && !both ? dist : null, pad = H * 0.04, solid = () => -H, spare = H * (0.07 + deep)
   // It is felt first and drawn after, so that crumbs which came loose from the body can be left out: what stays is the largest piece, and any that stands on the ground.
