@@ -41,7 +41,7 @@ export const SCEPTRE = {
 }
 
 // ---- Bismuth: hopper cubes on any axes
-const film = K => { const h0 = K.G.h, t0 = K.rng.next(), F = ramp([[0.74, 0.14, 0], [0.62, 0.19, 55], [0.5, 0.19, 105], [0.56, 0.17, 165], [0.72, 0.13, 220], [0.8, 0.13, 290], [0.74, 0.14, 360]].map(([L, C, h]) => oklch(L, C * K.ctx.once('film', r => r.pick([1, 1, 0.55, 0.2])), h0 + h * K.ctx.once('span', r => r.pick([1, 1, 0.35]))))); return t => F((((t + t0) % 1) + 1) % 1) }
+const film = K => { const h0 = K.G.h, t0 = K.rng.next(), F = ramp([[0.74, 0.14, 0], [0.62, 0.19, 55], [0.5, 0.19, 105], [0.56, 0.17, 165], [0.72, 0.13, 220], [0.8, 0.13, 290], [0.74, 0.14, 360]].map(([L, C, h]) => oklch(L * 0.72 + 0.24, C * K.ctx.once('film', r => r.pick([1, 1, 0.75, 0.55])), h0 + h * K.ctx.once('span', r => r.pick([1, 1, 0.35]))))); return t => F((((t + t0) % 1) + 1) % 1) }
 const AX = [[1, 0, 0], UP, [0, 0, 1]], turned = (a, tip = 0, about = [1, 0, 0]) => AX.map(v => rotate(rotate(v, UP, a), about, tip)), stretch = (ax, x, y, z) => [mul(ax[0], x), mul(ax[1], y), mul(ax[2], z)]
 const hop = (K, F, c, s, ax, i = 0, steps = 6) => hopperCube(K.ctx, K.m, c, ax, s, t => F(t * 0.8 + i * 0.11), { steps, lit: 0.25 + 0.7 * (K.g.seams ?? 0.5) })
 export const BISMUTH = {

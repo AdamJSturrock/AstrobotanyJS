@@ -185,7 +185,7 @@ export function sawPlant(d, options = {}) {
     const x = nodeOf(a, c), y = nodeOf(a, e); edges.push(under ? [y, x, l, of[a]] : [x, y, l, of[a]])
   }
   if (!edges.length && (free || !severed(info))) return d
-  const loops = chain(edges, big), design = anatomy(d.genome, o), cuts = []
+  const loops = chain(edges, big), flesh = FAMILIES.get(d.genome.family)?.flesh, design = anatomy(d.genome, { wood: o.wood ?? flesh?.wood, heart: o.heart ?? flesh?.heart }), cuts = []
   dress(b, d, loops, { ...o, of, big, level, slope, way, design, wantStump, wantTop, free }, cuts)
   const bodies = wantTop ? settleTops(b, d, { info, all, of, at, side, loops, frag, meta }, { ...o, big, free, both, way, mid }, cuts) : []
   Object.assign(b, { side: i => of[i] < 0 || all[of[i]].role === ROLE.FALL ? null : side(i), level: p => p[1] - level(p[0], p[2]) })

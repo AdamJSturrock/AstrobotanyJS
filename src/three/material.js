@@ -1,11 +1,12 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import { copyMatrixOf } from './instance.js'
 import * as THREE from 'three/webgpu'
-import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
 import { plantSurface } from './surface.js'
 import { fourthKit } from './fourth.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
+import { gusts, gustNode } from './gust-dials.js'
 import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
@@ -21,6 +22,7 @@ const STEPS = 24, steps = uniformArray(Array.from({ length: STEPS }, () => new T
 export function step(x, z, strength = 1) { steps.array[stepAt].set(x, z, clock.t, strength); stepAt = (stepAt + 1) % STEPS }
 /** Shared knobs. Set .value on any of them at any time. */
 export const world = {
+  /** One field of gusts through the whole scene, and whether plants made now read it: see useGusts() in gusts.js. */ gusts, breezy: false,
   /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), 
   /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), /** Strength of fine surfaces (src/surface/), on plants that wear one. */ fine: uniform(1), time: clockNode,
   /** One of VIEWS. */ view: uniform(0), /** 0 keeps wandering plants on the spot. */ free: uniform(1),
@@ -72,6 +74,8 @@ const plant = (key, fallback) => uniform(fallback).onObjectUpdate(f => factsOf(f
 /** How much of some matter a plant carries: its own fact if set, else its gene, else 0. */
 const matter = key => uniform(0).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? 0 })
 const dial = (key, fallback = 0) => uniform(fallback).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
+/** Food that keeps does not wither out of season (the gene keeps, 0 for every other plant). */
+const keeps = dial('keeps')
 const seasonFact = f => { const q = factsOf(f); if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
 const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate((f, self) => { const p = seasonFact(f); self.value.set(p.turn, p.frost, p.night, 0) })
 const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate((f, self) => { self.value.fromArray(seasonFact(f).rust) })
@@ -134,7 +138,7 @@ const leafScaleNode = r => {
 const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, isLeaf, isFruit, isTuber, isSpore, breath, beat, tempo, age, open, draw, side: across, tall: up, throb, rate, train, alive, t }) => {
   const q = p.sub(r).toVar(), h = q.dot(a).toVar()
   const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001))
-  const openRole = mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore)
+  const openRole = mix(mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore), draw, keeps)
   const stemGirth = mix(born.mul(age.mul(0.65).add(0.35)), born.mul(ss(0.32, 0.96, age).mul(0.78).add(0.22)), isTuber)
   const girth = mix(stemGirth, born.mul(openRole), part).toVar()
   const calm = float(1).sub(still), gulp = alive.mul(float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12)))))).toVar()
@@ -154,7 +158,7 @@ const underNode = ({ stem, quiet, grows, sheds, flex, birth, beat, breath, pulse
   const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001)), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
   const g = born.mul(age.mul(0.65).add(0.35)).mul(alive.mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked))).add(1)).sub(1)
   const x = t.mul(tempo).add(beat).fract(), b = alive.mul(pulse).mul(float(1).sub(quiet)).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x)))
-  const pOpen = mix(mix(open, world.seasonB.x.mul(draw), sheds), draw, grows), girth = born.mul(pOpen), gulp = alive.mul(throb).mul(0.09).mul(knocked).add(1)
+  const pOpen = mix(mix(mix(open, world.seasonB.x.mul(draw), sheds), draw, grows), draw, keeps), girth = born.mul(pOpen), gulp = alive.mul(throb).mul(0.09).mul(knocked).add(1)
   return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).mul(side).sub(1), girth.mul(gulp.add(b.mul(0.16))).mul(tall).sub(1)), vec2(g, g), stem)
 }
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
@@ -209,6 +213,7 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
  * four: fourthKit() of src/three/fourth.js, for plants that turn or are sliced in four dimensions; without it nothing here changes.
  */
 export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null, card = null, play = null, ail = null, fine = null, four = null) {
+  const breezy = world.breezy // as it is now, not when the shader is built
   const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' && !four ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = card?.ink ?? attribute('ink', 'vec4'), glow = card?.glow ?? attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4'), faced = card?.normal ?? normalView
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
@@ -289,7 +294,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       const felt = touchy ? feltNode().toVar() : vec4(0), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); if (touchy) lit.assign(felt.x)
       const leafSc = leafScaleNode(pivot).toVar()
       vLeafFade.assign(mix(float(1), leafSc, isLeaf))
-      const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), world.seasonB.y, isFruit), part).toVar()
+      const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), mix(world.seasonB.y, 1, keeps), isFruit), part).toVar()
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       const turned = (ail ? ail.shape(positionGeometry, pivot, unfold(root.w), part, skin.w) : positionGeometry).add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0))).toVar()
       const axis = unfold(root.w).toVar(), seat = acts ? acts.organ(pivot).toVar() : pivot, wide = acts ? acts.open : null; if (acts) { axis.assign(acts.look(axis)); normalLocal.assign(acts.look(normalLocal)) }
@@ -314,6 +319,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
       })
       p.addAssign(swayNode(p, ail ? ail.stiff(bind) : bind, skin.w, height, acts ? reach.mul(effAge).mul(ampScale).mul(acts.swing) : reach.mul(effAge).mul(ampScale), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
+      if (breezy) { const at = modelWorldMatrix.mul(M ? M.mul(vec4(pivot, 1)) : vec4(pivot, 1)).xyz, w = gustNode(at, world.time).toVar(), push = modelWorldMatrixInverse.mul(vec4(w.xyz, 0)).xyz.mul(modelScale.x); p.addAssign(push.mul(bind.x.mul(bind.x)).mul(height).mul(effAge).mul(0.05)); p.addAssign(axis.mul(w.w).mul(bind.z).mul(reach).mul(skin.w).mul(0.35)) } // the valley's gust, where this limb stands
       p.y.addAssign(bind.z.mul(reach).mul(effAge).mul(ampScale).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
       if (touchy) {
         // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
@@ -363,7 +369,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const rustMix = mix(turnedCol, seasonRust.mul(lum.mul(0.9).add(0.4)), world.seasonA.z.mul(vIsLeaf.mul(0.35).add(0.25)))
   const afterSpore = mix(rustMix, seasonRust.mul(0.35), spots.mul(0.55))
   // Unripe fruit shifts greenish in Bloom, then deepens vivid as it ripens in Spore.
-  const unripe = float(0.5).sub(world.seasonB.z).max(0).mul(2).mul(vIsFruit)
+  const unripe = float(0.5).sub(world.seasonB.z).max(0).mul(2).mul(vIsFruit).mul(keeps.oneMinus())
   const afterFruit = vec3(afterSpore.x.mul(float(1).sub(unripe.mul(0.35))), afterSpore.y.mul(unripe.mul(0.18).add(1)).add(unripe.mul(0.06)).min(1), afterSpore.z.mul(float(1).sub(unripe.mul(0.28))))
   // Leaves fade dry as they shrink toward their pivots in Spore/Dormant.
   const fadeDry = ss(0.45, 0.05, vLeafFade).mul(vIsLeaf).mul(world.seasonA.z.add(world.seasonA.w).saturate())
@@ -501,6 +507,6 @@ export function farMaterial(copy = null) {
 /** A stone keeps its crystals in a group called `gem` (gem.js); drawn by any other set of materials they are solid like the rest. */
 export const named = list => { list.gem = list[0]; return list }
 const sets = [], fines = [], sets4 = {}
-export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing)))
+export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing + (world.breezy ? 2 : 0)] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing)))
 /** The same three for plants that wear a fine surface, made when the first one does. */
-export const fineMaterials = (growing = false) => fines[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true)))
+export const fineMaterials = (growing = false) => fines[+growing + (world.breezy ? 2 : 0)] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true)))

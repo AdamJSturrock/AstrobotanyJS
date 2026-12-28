@@ -87,3 +87,9 @@ test('a file that does not arrive is an error that says so, and asking again wor
   assert.equal(asked.length, 4, 'it tries four times')
   down = () => false; assert.ok((await again.growWhenLoaded({ family: id, seed: 1 }, { detail: 0.1 })).d.count > 0)
 })
+
+test('a dish is cooked the same with its plants fetched one after another', async () => {
+  const { dishJob } = await import('../src/kitchen/cook.js'), ask = { seed: 7, form: 'eggs' }; let told = null
+  const { d } = await core.cookWhenLoaded({ ask, detail: 0.2 }, r => { told = r }), recipe = dishJob({ order: ask }), w = dishJob({ cook: recipe, detail: 0.2 })
+  assert.deepEqual(told, recipe); assert.deepEqual(d.parts, w.parts); assert.deepEqual(d.items, w.items); for (const k of ['position', 'normal', 'ink', 'glow', 'index']) assert.ok(d[k].length === w[k].length && d[k].every((v, i) => v === w[k][i]), `${k} differs`)
+})

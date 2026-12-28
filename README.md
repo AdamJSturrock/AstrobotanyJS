@@ -65,7 +65,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
 | **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 38 born with four to 32 | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
-| **Living ground:** 24 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
+| **Living ground:** 35 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
 | **Holograms:** any plant, stone or fruit as projected light, in 24 looks | [Hologram hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/) | [Holograms](docs/HOLOGRAMS.md) |
 | **Fields:** forests to the horizon, millions of plants | [Field](https://adamjsturrock.github.io/AstrobotanyJS/#field) | [Fields](docs/FEATURES.md#fields) |
 | **Triangle limit:** say how many triangles a plant may have | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Triangle limit](docs/FEATURES.md#triangle-limit) |
@@ -84,7 +84,9 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
 | **The slow knife:** soap that curls, honeycomb that strings, glass over a molten core; draw the blade down and feel it give | [Cut](https://adamjsturrock.github.io/AstrobotanyJS/cut/) | [Knife](docs/KNIFE.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
-| **Kitchen:** 21 kinds of alien meal, cooked from a seed out of what the plants bear, on living plates and bowls | [Kitchen](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/) | [Kitchen](docs/KITCHEN.md) |
+| **Alien gorge and reef:** a canyon thick with moss, or a dense coral reef, full of plants that notice you | [Gorge](https://adamjsturrock.github.io/AstrobotanyJS/gorge/), [Reef](https://adamjsturrock.github.io/AstrobotanyJS/gorge/?place=reef) | [Gorge](docs/GORGE.md) |
+| **Plants that grow food:** noodle vines, candyfloss, egg clutches, cheese, dumplings and more, each cut open to its own inside | [Noodle vine](https://adamjsturrock.github.io/AstrobotanyJS/#family=noodlevine&seed=3) | [Food plants](docs/FOOD-PLANTS.md) |
+| **Kitchen:** 24 kinds of alien meal, cooked from a seed out of what the plants bear, on living plates and bowls | [Kitchen](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/) | [Kitchen](docs/KITCHEN.md) |
 | **Pantry:** every fruit, vegetable, seed, egg, herb and spice, more than 3,000 of them, each with its plant | [Pantry](https://adamjsturrock.github.io/AstrobotanyJS/pantry/) | [Pantry](docs/FEATURES.md#pantry) |
 | **Pith & Fury:** a one-finger game of slicing alien fruit, with guests from any plant in every run | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |

@@ -14,6 +14,7 @@
 - [Export](EXPORT.md): Blender, Godot, Unity, Unreal Engine and files
 - [Engine plugins](ENGINES.md): plants inside Godot, Unity, Unreal and Blender, and the kit they read
 - [What comes with an export](EXPORTS.md): every feature in every format, and what is in plant.json
+- [Alien ground](GROUND.md): 35 kinds of ground, and their textures for your engine
 - [Whole worlds](WORLDS.md): land, water, sky and forests from one seed
 - [API](API.md): every function and option
 - [Examples](../examples/): whole pages to copy from
@@ -25,11 +26,13 @@
 - [Earth's plants, answered](EARTH.md): how families match plants on Earth
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
+- [Plants that are food](FOOD-PLANTS.md): noodle vines, egg clutches, cheese wheels, and what is inside them
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [The pantry](PANTRY.md): everything every plant gives, how it tastes, and the way back to its plant
 - [Vessels](VESSELS.md): 28 kinds of alien dish, and tools to eat with
 - [The kitchen](KITCHEN.md): dishes made of what the plants bear, from a seed
 - [The slow knife](KNIFE.md): matters, how each answers a slow blade, and how to use them
+- [Gorges and reefs](GORGE.md): one dense place to walk or swim through, with moss, gusts and light you can use anywhere
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
 - [Dimensions](DIMENSIONS.md): plants in four, five, six and eight dimensions, and any plant turned or sliced through a fourth
 - [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks

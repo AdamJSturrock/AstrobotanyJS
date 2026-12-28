@@ -139,7 +139,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-The 100 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 147 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
@@ -186,11 +186,13 @@ Planets can come from a game or a simulation. The format matches the planets of 
 
 <p align="center"><img src="media/ground.jpg" alt="Red alien ground with real relief, roots and glowing trees"></p>
 
-24 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
+35 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
+
+<p align="center"><img src="media/grounds.jpg" alt="Six grounds: rim pools, crystal scree, chitin plates, oil mud, coral rubble and silk over moss"></p>
 
 ## Whole worlds
 
-<p align="center"><img src="media/whole-worlds.jpg" alt="Eight worlds from eight numbers: snow and arches, a golden lake, a glowing night, a lava sea, rings across the sky"></p>
+<p align="center"><img src="media/whole-worlds.jpg" alt="Ten worlds from ten numbers: touching moons over teal jellyfish trees, a dying star, a lava field, islands in the air"></p>
 
 One number makes a planet you can walk: its star, sky, rivers, stone arches, weather and the forests that suit it. [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/). Details: [Worlds](WORLDS.md).
 
@@ -339,11 +341,27 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
 
+## The alien gorge
+
+<p align="center"><img src="media/gorge.jpg" alt="A canyon of orange moss with a waterfall, eye stalks, a black hole in bloom and caged organs beside a teal river"></p>
+
+A canyon from a seed: joints and arches in the rock, moss in thousands of tufts, one wind through everything, and 14 to 20 kinds of plant that notice you. [Walk in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/). Details: [Gorge](GORGE.md).
+
+<p align="center"><img src="media/reef.jpg" alt="An alien reef: crusted pink rock, polyps, glass flowers and a stone arch under shafts of light"></p>
+
+Below the water it is a reef: living crusts on the rock, polyps and turf thickest where you swim, about 22 kinds of our own plants, light shafts and bubbles. [Dive in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/?place=reef).
+
+## Plants that grow food
+
+<p align="center"><img src="media/food-plants.jpg" alt="Twelve families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
+
+Twelve families that are food as they stand, four ways of growing each. Cut one and it has the inside it should: yolk, crumb, caves, filling. Details: [Food plants](FOOD-PLANTS.md).
+
 ## Kitchen
 
 <p align="center"><img src="media/kitchen.jpg" alt="Alien meals: noodles coiled in a bowl, eggs that look back, jelly, a moon in a sugar cage, pancakes, dumplings"></p>
 
-Every number is a meal: 21 kinds, from noodles to pancakes, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
+Every number is a meal: 24 kinds, from noodles to sushi, burgers and cake, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
 
 ## Pantry
 

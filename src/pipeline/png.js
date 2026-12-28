@@ -82,6 +82,13 @@ function chunk(type, data) {
   return out
 }
 
+/** encodeGrey(values, width, height) -> Promise<Uint8Array>: a greyscale PNG, 8 bits deep from bytes, 16 from a Uint16Array (heights need the steps). */
+export async function encodeGrey(values, width, height) {
+  const deep = values.BYTES_PER_ELEMENT === 2 ? 2 : 1, stride = width * deep, raw = new Uint8Array((stride + 1) * height)
+  for (let y = 0, o = 0; y < height; y++) { raw[o++] = 1; let hi = 0, lo = 0; for (let x = 0; x < width; x++) { const v = values[y * width + x]; if (deep === 2) { raw[o++] = (v >> 8) - hi; hi = v >> 8 } raw[o++] = (v & 255) - lo; lo = v & 255 } }
+  return packPNG(raw, width, height, deep * 8, 0)
+}
+
 /**
  * encodePNG(rgba, width, height) -> Promise<Uint8Array>.
  * Encodes an RGBA Uint8Array (width * height * 4 bytes) as a valid 8-bit RGBA PNG using Sub filtering.
@@ -97,9 +104,12 @@ export async function encodePNG(rgba, width, height) {
       raw[rowOut + 1 + x] = (rgba[rowIn + x] - left) & 0xff
     }
   }
+  return packPNG(raw, width, height, 8, 6)
+}
+async function packPNG(raw, width, height, bits, type) {
   const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer)
   dv.setUint32(0, width); dv.setUint32(4, height)
-  ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0
+  ihdr[8] = bits; ihdr[9] = type; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0
   const idat = await zlibDeflate(raw)
   const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
   const c1 = chunk('IHDR', ihdr), c2 = chunk('IDAT', idat), c3 = chunk('IEND', new Uint8Array(0))

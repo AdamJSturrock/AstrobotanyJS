@@ -8,6 +8,11 @@ The first release.
 
 ### What it has
 
+- **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
+- **Plants that grow food**: twelve new families, from noodle vines to candyfloss, with nine new insides. A gene `keeps` holds a plant's fruit open in every season.
+- **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
+- **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
 - **The kitchen**: 21 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Try `/kitchen/`.
 - **Better stones**: 17 weaker shapes drawn again, geodes lined with real crystals, and no more straight cuts across the host rock. Rocks change shape a little.
 - **8 to 32 dimensions**: `foldShape({ seed, dims })` mirrors one point through up to 32 dimensions and keeps the shadow. Ten families grow on such shadows, from mirror roses to nested trees, chain vines and arches. `/dimensions/` has a button, 8 to 32, that invents another.
@@ -18,7 +23,7 @@ The first release.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 100 plainest plants drawn again. These 100 names now grow a different plant from the same seed; `edition: 1` grows the old one.
+- **Second editions**: the 147 plainest plants drawn again. These 147 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
 - **Effects on WebGPU**: a layer made before its plants no longer stops the page.
@@ -36,7 +41,7 @@ The first release.
 - **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
 - **Alien elements**: a periodic table of 128 with 32 exotic matters, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
 - **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
-- **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
+- **Living ground**: 35 alien grounds and root networks that carry light between plants. Try `/ground/`.
 - **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
 - **Burn, freeze, infect**: it spreads along the branches and to neighbours, and can be cured. Try `/afflict/`.
 - **Engine plugins**: Godot and Blender, run and tested; Unity and Unreal, written but not yet run in their editors. See [docs/ENGINES.md](docs/ENGINES.md).

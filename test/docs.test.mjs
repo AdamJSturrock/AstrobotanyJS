@@ -28,7 +28,7 @@ test('every link in the README and docs leads somewhere', () => {
   const bad = []; let n = 0
   for (const page of pages) for (const link of links(read(page))) {
     n++; let file = null, hash = ''
-    if (link.startsWith(site)) { const p = link.slice(site.length).replace(/#.*/, '').replace(/\/$/, ''); if (!live.has(p)) bad.push(`${page}: ${link} is not a page the site build makes`); continue }
+    if (link.startsWith(site)) { const p = link.slice(site.length).replace(/[?#].*/, '').replace(/\/$/, ''); if (!live.has(p)) bad.push(`${page}: ${link} is not a page the site build makes`); continue }
     if (repo.test(link)) [file, hash = ''] = link.replace(repo, '').split('#')
     else if (/^(https?:|mailto:)/.test(link)) continue
     else { const [p, h = ''] = link.split('#'); hash = h; file = p ? relative(root, resolve(root, dirname(page), decodeURI(p))) : page }
