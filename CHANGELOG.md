@@ -10,6 +10,7 @@ The first release.
 
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Plants that stood still now move**: 103 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another.
 - **A governor for frame rate**: `createGovernor` watches real frame times and steps the picture down, and carefully up again. The worlds, the gorge and the reef use it; add `?stats` to see it work.
 - **Ground underfoot in the worlds**: up to five real ground textures near you, blended by slope and damp, plants and stones in clusters, and shade where things meet the ground.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.

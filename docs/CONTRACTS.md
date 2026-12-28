@@ -46,6 +46,19 @@ Every vertex knows its pivot: where it grows from, swells about and closes towar
 - A long, thin part (a stalk rooted in the ground, a mast, a rib or a root built as one part) **does not beat**: a beat contracts a head like a jellyfish, but would only stretch a limb and carry whatever sits on it up and down. It still grows, throbs, closes for the season and flinches. `head(true)` on the brush makes the parts that follow beat wherever they are, `head(false)` stops them, `head(null)` leaves it to `finish()` again.
 - Check it with `node tools/tears.mjs`: it forces every motion on at full strength and reports how far touching pieces drift, for parts and for stem junctions, in each state. `tears(m).roots` keeps only the stem pairs where one piece grows out of another (one side is the first ring of its piece), which is what riding holds; the other stem contacts include crossings, a twig resting on a wall it does not grow from, which no ride can hold. A growing plant hides what is not born yet, so those pairs are left out of `growing`.
 
+## A movement of its own
+
+Breath, beat, throb and wave are for every plant. A kind that would stand still without wind can have a movement that belongs to it alone: one line in `LIVE` in `src/moves-live.js`, with a sentence that says what it does.
+
+```js
+intestinevine: [0.1, { girth: 0.32, up: 2.3, rate: 0.33, sharp: 0.45 }, { lean: 0.02, up: 1.2, rate: 0.12 }], // Peristalsis: a fat ring climbs it, and another follows.
+```
+
+- First how high above the ground it is quite free (a share of its height; 0 for one that touches nothing; below 0, what it grows on stays still and only what stands that far out from it moves), then one or two waves. `src/moves.js` lists the words: what a wave does (`swell`, `lift`, `lean`, `twist`, `girth`, `pulse`), which way it runs (`up`, `out`, `round`) and when (`rate`, `sharp`).
+- How far a point goes depends only on where it rests, and smoothly, so what touches stays together, and nothing is stored in the mesh. `pulse` follows the skin's normal and opens a hard edge: use `girth` on stems and `swell` on bodies.
+- At time 0 the plant is exactly at rest; the movement comes in over two seconds. `src/three/stir.js` repeats the law on the graphics card: change both together.
+- `node test/moves.test.mjs` checks that it can be seen, that it is not wild, and that nothing opens or slides apart.
+
 ## The fourth dimension
 
 A part can be a shape in four dimensions that turns through the fourth while the plant lives (the `hyper` gene, 0..1, how fast). We see its projection. Draw it in the part's frame with `at(frame, scale)`, so its pivot is the centre it turns about, then for each vertex:
