@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { DISHES, dishesFor, resolveDish } from '../src/kitchen/index.js'
 import { FAMILIES, growItem, itemOf, itemsEach, itemsOf, itemsWhere, ITEM_KINDS, plantOf, randomItem, resolve, TASTES, TEXTURES } from '../src/index.js'
 
 test('every family is in the pantry, each item plain data with all its facts', () => {
@@ -20,3 +21,10 @@ test('fruit, seed, leaf, flower and sap all grow and all cut', () => {
 })
 
 test('looking a few at a time finds the same things', () => { const q = { kind: 'egg', limit: 5 }; assert.deepEqual([...itemsEach(q)].filter(Boolean), itemsWhere(q)); assert.equal(itemsWhere(q).length, 5) })
+
+test('a dish and what goes into it: the same both ways', () => {
+  const cooked = new Set(), all = itemsWhere({ organ: 'fruit' }); let some = 0
+  for (const [n, i] of all.entries()) { const l = dishesFor(i); if (l.length) some++; if (i.safe === 'never') assert.equal(l.length, 0, `${i.id} is poisonous`); for (const d of l) { cooked.add(d.form); if (n % 40 === 0) assert.equal(resolveDish({ form: d.form, seed: 3, from: [i.id] }).slots[d.slot], i.id, `${i.id} in ${d.form}`) } }
+  assert.ok(some > 600, `${some} plants go into a dish`); assert.equal(cooked.size, Object.keys(DISHES).length); assert.deepEqual(dishesFor('vegtomato/seed/4'), [])
+  for (const form of Object.keys(DISHES)) for (const id of Object.values(resolveDish({ form, seed: 9 }).slots)) assert.ok(FAMILIES.has(plantOf(itemOf(id)).family))
+})
