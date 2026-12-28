@@ -11,12 +11,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font: 
 p { position: fixed; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); margin: 0; color: #fff; text-shadow: 0 1px 4px #000, 0 0 12px #0008; pointer-events: none; max-width: 60ch } p b { display: block; font-size: 18px }
 nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap }
 select, button { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151ccc; color: #fff } button:active { background: #2b3644 } button:disabled { opacity: 0.5 } select { max-width: 46vw }
-@media (max-width: 480px) { nav { gap: 6px } select, button { padding: 0 10px; font-size: 14px } select { flex: 1 1 44% } #save { flex: 1 1 100% } button { flex: 1 1 auto } }
+@media (max-width: 480px) { nav { gap: 6px } select, button { padding: 0 10px; font-size: 14px } select { flex: 1 1 44% } #save { flex: 1 1 100% } dialog button { flex: 1 1 100% } button { flex: 1 1 auto } }
+dialog { border: 1px solid #ffffff30; border-radius: 14px; background: #10151cf4; color: #fff; padding: 18px; width: min(360px, calc(100vw - 32px)); box-sizing: border-box } dialog::backdrop { background: #0008 } dialog h2 { font-size: 18px; margin: 0 0 12px } dialog label { display: block; margin: 0 0 12px } dialog select { display: block; width: 100%; max-width: none; margin-top: 4px } dialog div { display: flex; gap: 8px } dialog button { flex: 1 }
 </style>
 </head>
 <body>
 <p id="hud">Waking the ground…</p>
 <nav><select id="planet" aria-label="Planet"></select><select id="kind" aria-label="Ground"></select><button id="other">New place</button><button id="way">Walk</button><button id="night">Night</button><button id="save">Download ground textures</button></nav>
+<dialog id="files" aria-labelledby="filesTitle"><h2 id="filesTitle">Download ground textures</h2>
+<label>Which<select id="which"><option value="one">This ground</option><option value="all">All five of this place</option></select></label>
+<label>Named and packed for<select id="engine"><option value="any">Any program</option><option value="unity">Unity</option><option value="unreal">Unreal Engine</option><option value="godot">Godot</option><option value="blender">Blender</option></select></label>
+<label>Size<select id="big"><option value="512">512 pixels</option><option value="1024" selected>1024 pixels</option><option value="2048">2048 pixels (slow on a phone)</option></select></label>
+<div><button id="close">Close</button><button id="make">Download</button></div></dialog>
 <script type="module" src="ground.js"></script>
 </body>
 </html>
