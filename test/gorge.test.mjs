@@ -36,3 +36,29 @@ test('modules for any scene: moss on a mesh, gusts in plants only when asked for
   const build = mesh => { const scene = new three.Scene(), camera = new three.PerspectiveCamera(), r = new three.WebGPURenderer({ canvas: document.createElementNS() }); Object.assign(r, { hasFeature: () => false, _initialized: true, _bindings: { getSharedBindGroup: g => g } }); r.backend.device = { features: new Set(), limits: {} }; scene.add(new three.DirectionalLight(0xffffff, 3)); const n = new three.WGSLNodeBuilder(mesh, r), material = [mesh.material].flat()[0]; Object.assign(n, { scene, camera, material }); n.context.material = material; n.lightsNode = r.lighting.getNode(scene, camera); n.lightsNode.setLights(scene.children); n.build(); return n.vertexShader }
   assert.ok(build(b).length > build(a).length); assert.ok(build(moss).includes('way'))
 })
+
+test('fold: fewer triangles over the same points, points that must stay do', async () => {
+  const { fold } = await import('../src/gorge/less.js'), P = [], I = [], n = 24; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) P.push(i, Math.sin(i * 0.4) * Math.cos(j * 0.3), j); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2) }
+  const rim = i => i % (n + 1) === 0 || i % (n + 1) === n || i < n + 1 || i >= n * (n + 1), [a, b] = fold({ position: Float32Array.from(P), index: Uint32Array.from(I) }, [500, 260], { locked: rim }); assert.ok(a.length / 3 <= 500 && b.length / 3 <= 260 && b.length / 3 > 90)
+  const kept = new Set(b); for (let i = 0; i < P.length / 3; i++) if (rim(i)) assert.ok(kept.has(i), 'a point of the rim is gone'); let area = 0; for (let t = 0; t < b.length; t += 3) { const [x, y, z] = [b[t], b[t + 1], b[t + 2]].map(i => [P[i * 3], P[i * 3 + 2]]); area += ((y[1] - x[1]) * (z[0] - x[0]) - (y[0] - x[0]) * (z[1] - x[1])) / 2 } assert.ok(Math.abs(area - n * n) < 1e-6, `seen from above it still covers all, once: ${area}`)
+})
+
+test('a phone\'s gorge and reef stay within their triangles all along the path, and lose no kind of plant', async () => {
+  globalThis.self ??= globalThis; const three = await import('three/webgpu'), { createGorge } = await import('../src/three/gorge.js'), { GOVERNOR_STEPS } = await import('../src/three/governor.js')
+  for (const medium of ['air', 'water']) {
+    const grown = G.growGorge({ seed: 5, medium, quality: { ...G.GORGE_QUALITY.low, hero: 3000, triangles: 900 } }), place = createGorge(grown, { mirror: medium === 'air' }), camera = new three.PerspectiveCamera(64, 0.52, 0.06, 140), L = grown.less
+    assert.equal(L.sets.length, grown.sets.length); for (const [i, s] of L.sets.entries()) { assert.ok(s.cards.length > 0, `${grown.sets[i].kind} has no picture`); assert.ok(s.first + s.cards.length <= L.atlas.cols * L.atlas.rows) }
+    for (const [step, tall, most] of [[1, 741, 350000], [5, 465, 180000]]) { place.tune(GOVERNOR_STEPS[step], true); for (let i = 0; i <= 12; i++) { const v = place.at(i / 12); camera.position.set(...v.eye); camera.lookAt(...v.at); camera.rotateY(Math.sin(i) * 0.8); camera.updateMatrixWorld(); place.update(camera, tall); const s = place.stats(); assert.ok(s.triangles < most, `${medium}, step ${step + 1}: ${s.triangles}`); assert.ok(s.rock > 3000 && s.meshes + s.cards > 2) } }
+    place.dispose()
+  }
+})
+
+test('what hides behind rock is left out, and nothing that shows is', async () => {
+  const { sightOf, rockBlocks, STATIONS } = await import('../src/gorge/less.js'), plan = G.gorgePlan({ seed: 2, medium: 'water' }), rock = G.growRock(plan, { cell: 0.42 }), grid = G.createLight(plan, { step: 0.6 }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = G.viewAt(plan, i / 40); return [...eye, ...at] }), { see, eyes } = sightOf(grid, views), R = rockBlocks(rock, see), P = rock.position
+  const total = R.blocks.reduce((n, b) => n + b.ranges[0][1], 0) + R.never[1]; assert.equal(total, rock.index.length, 'every triangle is in one place'); assert.ok(R.never[1] > 0.05 * total, 'some of it is never seen')
+  // Straight lines from the path through the plan itself: what they hit must be in a block that is said to be seen from there.
+  let hits = 0, lost = 0; for (let k = 0; k < 6; k++) { const at = k * 3, e = eyes[at]; for (let j = 0; j < 60; j++) { const a = j * 2.4, y = 0.9 - 1.8 * (j + 0.5) / 60, r = Math.sqrt(1 - y * y), d = [Math.cos(a) * r, y, Math.sin(a) * r]; let t = 0.3, h = 1; for (let i = 0; i < 90 && h > 0.02 && t < 30; i++) { h = plan.sd(e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t); t += Math.max(0.02, h * 0.7) } if (h > 0.05) continue; hits++; if (!(see(e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t, 0.3) >> at & 1)) lost++ } }
+  assert.ok(hits > 100, `${hits} hits`); assert.ok(lost <= hits * 0.01, `${lost} of ${hits} lost`); assert.equal(eyes.length, STATIONS); void P
+})
+
+test('the plants a place will want are known before it is grown', () => { for (const medium of ['air', 'water']) { const o = { seed: 9, medium, quality: 'low' }, list = G.plantsFor(o).map(w => JSON.stringify(w)), s = G.gorgeInSteps(o); let r = s.next(); while (!r.done) { assert.ok(list.includes(JSON.stringify(r.value)), r.value.genome.family); r = s.next(null) } } })
