@@ -43,7 +43,7 @@ export const LIVE = {
   pumiceball: [0.12, { lift: 0.028, out: 1.3, rate: 0.13 }, { swell: 0.077, up: 0.8, rate: 0.17 }], // The stones settle and rise on their arch, as something hot does.
   marrowtree: [0.35, { lean: 0.041, up: 0.8, out: 0.8, rate: 0.16 }, { lift: 0.012, round: 2, rate: 0.24 }], // The lanterns nod, the bones hold still.
   lichenrosette: [0.08, { lift: 0.033, out: 1.8, rate: 0.13 }, { swell: 0.044, round: 5, rate: 0.09 }], // Its frills lift one ring at a time, from the middle out.
-  frilllichen: [0.08, { lift: 0.028, round: -4, rate: 0.19 }, { swell: 0.057, rate: 0.1 }], // A ripple runs round the frill, against the clock.
+  frilllichen: [0.08, { lift: 0.022, round: -4, rate: 0.19 }, { swell: 0.057, rate: 0.1 }], // A ripple runs round the frill, against the clock.
   kinxcathedral: [0.15, { lean: 0.033, out: 0.9, rate: 0.1 }, { swell: 0.031, up: 0.6, rate: 0.16 }], // The spires bow to each other, about once in ten seconds.
   sfprismtree: [0.15, { twist: 0.13, up: 0.35, rate: 0.06 }, { lean: 0.014, out: 0.8, rate: 0.13 }], // It turns its tips to the light, and the rainbows on the ground turn too.
   phyferrospire: [0.05, { swell: 0.09, round: 1, up: 0.5, rate: 0.28 }, { girth: 0.15, up: 3.5, rate: 0.7 }], // The spikes stand up as the field comes round, and lie down behind it.
@@ -69,7 +69,7 @@ export const LIVE = {
   argusspud: [0.1, { swell: 0.06, round: 3, up: 1.2, rate: 0.33, sharp: 0.7 }, { swell: 0.024, rate: 0.12 }], // Its eyes blink one after another round the whole of it.
 
   // ---- Meadow
-  glassgrass: [0.08, { twist: 0.16, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The coil winds itself up like a spring, lets go, and the lamp on it rides up and down.
+  glassgrass: [0.08, { twist: 0.12, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The glass winds itself up like a spring and lets go, and the lamps on it ride up and down.
   vegcabbage: [0.08, { swell: 0.055, lift: 0.014, round: 2, rate: 0.12 }, { swell: 0.03, up: 0.8, rate: 0.17 }], // It opens a leaf at a time to see what the weather is doing.
   vegcauliflower: [0.12, { lift: 0.037, out: 1.2, rate: 0.12 }, { swell: 0.069, up: 0.5, rate: 0.15 }], // The curds rise like dough, in the middle first.
   vegpumpkin: [0.1, { swell: 0.054, lift: 0.05, out: 1.1, rate: 0.13 }, { lean: 0.029, out: 0.9, rate: 0.19 }], // The pumpkins fill, the great leaves tip to make room.
