@@ -345,6 +345,10 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 A canyon from a seed: joints and arches in the rock, moss in thousands of tufts, one wind through everything, and 14 to 20 kinds of plant that notice you. [Walk in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/). Details: [Gorge](GORGE.md).
 
+<p align="center"><img src="media/reef.jpg" alt="An alien reef: crusted pink rock, polyps, glass flowers and a stone arch under shafts of light"></p>
+
+Below the water it is a reef: living crusts on the rock, polyps and turf thickest where you swim, about 22 kinds of our own plants, light shafts and bubbles. [Dive in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/?place=reef).
+
 ## Plants that grow food
 
 <p align="center"><img src="media/food-plants.jpg" alt="Twelve families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
