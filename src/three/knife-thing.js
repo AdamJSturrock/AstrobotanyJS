@@ -1,0 +1,43 @@
+// A thing from the pantry, laid on the board: turned so the knife crosses its length, sized to the board, and cut into true slices by the engine that
+// grew it, a slice ahead of the hand. grow(job) is one job of src/parts/harvest-call.js, best in a worker; everything here is in the board's own frame.
+import * as THREE from 'three/webgpu'
+const { min, max, abs, hypot, round } = Math
+
+/** Mesh data -> geometry on the board. to: the way there. at: planes x = ... whose faces are fresh. parts: which of solid, thin and glass it has. */
+function geometryOf(d, to, at) {
+  const n = d.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), F = new Float32Array(n), { x, y, z, k, o } = to, p = d.position, q = d.normal; let top = 0, low = 9, left = 9, right = -9
+  for (let i = 0; i < n; i++) { const a = i * 3; for (const [c, r] of [[0, x], [1, y], [2, z]]) { P[a + c] = (r[0] * p[a] + r[1] * p[a + 1] + r[2] * p[a + 2]) * k + o[c]; N[a + c] = r[0] * q[a] + r[1] * q[a + 1] + r[2] * q[a + 2] } }
+  const used = new Uint8Array(n); for (const i of d.index) used[i] = 1
+  for (let i = 0; i < n; i++) { if (!used[i]) continue; const a = i * 3; left = min(left, P[a]); right = max(right, P[a]); low = min(low, P[a + 1]); for (const w of at) if (abs(P[a] - w) < 0.012) { if (abs(N[a]) > 0.55) F[i] = 1; top = max(top, P[a + 1]) } }
+  const g = new THREE.BufferGeometry(), a = (name, v, s, norm) => g.setAttribute(name, new THREE.BufferAttribute(v, s, norm)); a('position', P, 3); a('normal', N, 3); a('face', F, 1); a('ink', d.ink, 4, true); a('glow', d.glow, 4, true); a('skin', d.skin, 4, true); g.setIndex(new THREE.BufferAttribute(d.index, 1))
+  const s = d.solidCount ?? d.index.length, t = d.thinCount ?? 0, c = d.glassCount ?? 0; if (s) g.addGroup(0, s, 0); if (t) g.addGroup(s, t, 1); if (c) g.addGroup(s + t, c, 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 4); return Object.assign(g, { top, low, left, right, triangles: d.index.length / 3 })
+}
+
+/**
+ * layThing(item, { grow, slice, detail, most }) -> promise of { half, high, deep, places: [x of every cut, right to left], ends: [right end of every slice], uncut, topAt(x), deepAt(x), pair(k), shards(k, n, rng), dispose }
+ * pair(k): what is left of the k-th cut and the slice it frees. Asked for ahead and kept until taken.
+ */
+export async function layThing(item, { grow, slice = 0.2, detail = 0.2, rng = Math.random } = {}) {
+  const d = await grow({ item, cuts: [], detail }), lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const i of d.index) for (let c = 0; c < 3; c++) { const v = d.position[i * 3 + c]; lo[c] = min(lo[c], v); hi[c] = max(hi[c], v) }
+  const e = hi.map((v, i) => v - lo[i]), wide = max(e[0], e[2]); let x, y, z
+  if (e[1] > wide * 1.3) { x = [0, 1, 0]; y = [-1, 0, 0]; z = [0, 0, 1] } // a long one lies down, its crown to the knife
+  else if (e[2] > e[0] * 1.15) { x = [0, 0, 1]; y = [0, 1, 0]; z = [-1, 0, 0] } else { x = [1, 0, 0]; y = [0, 1, 0]; z = [0, 0, 1] }
+  const along = r => { const a = r.map((v, i) => v * (v > 0 ? lo[i] : hi[i])).reduce((s, v) => s + v, 0), b = r.map((v, i) => v * (v > 0 ? hi[i] : lo[i])).reduce((s, v) => s + v, 0); return [a, b] }, X = along(x), Y = along(y), Z = along(z), size = r => max(1e-6, r[1] - r[0]), k = min(2.1 / size(X), 1.14 / size(Y), 1.5 / size(Z)), to = { x, y, z, k, o: [-(X[0] + X[1]) / 2 * k, -Y[0] * k, -(Z[0] + Z[1]) / 2 * k] }
+  const half = size(X) * k / 2, high = size(Y) * k, deep = size(Z) * k, uncut = geometryOf(d, to, [])
+  // How tall and how deep it is all along: leaves and stalks do not count, the knife goes through them.
+  const B = 48, tall = new Float32Array(B), far = new Float32Array(B), P = uncut.attributes.position.array, solid = d.solidCount ?? d.index.length, thin = solid + (d.thinCount ?? 0); for (let i = 0; i < d.index.length; i++) { if (i >= solid && i < thin) continue; const v = d.index[i] * 3, b = min(B - 1, max(0, Math.floor((P[v] + half) / (2 * half) * B))); tall[b] = max(tall[b], P[v + 1]); far[b] = max(far[b], abs(P[v + 2])) }
+  const read = (T, at) => { const b = min(B - 1, max(0, Math.floor((at + half) / (2 * half) * B))); return max(T[b], T[max(0, b - 1)] * 0.9, T[min(B - 1, b + 1)] * 0.9) }
+  // Where the knife goes: a cap first, which shows the inside, then slices as thick as its way says, and it stops before the other end.
+  const cap = min(half * 0.5, max(slice * 1.05, half * 0.36)), places = [half - cap], ends = [half]; while (places.at(-1) - slice > -half + max(slice * 0.8, half * 0.3) && places.length < 14) { ends.push(places.at(-1)); places.push(places.at(-1) - slice * (0.92 + 0.16 * rng())) }
+  /** A plane of the board, n.p >= w, in the item's own metres. */
+  const plane = ([a, b, c], w) => { const n = [0, 1, 2].map(i => x[i] * a + y[i] * b + z[i] * c); return [...n, (w - (a * to.o[0] + b * to.o[1] + c * to.o[2])) / k] }, right = w => plane([1, 0, 0], w), left = w => plane([-1, 0, 0], -w), made = new Map(); let gone = false
+  const slab = i => i ? [right(places[i]), left(ends[i])] : [right(places[0])]
+  const pair = i => { if (i < 0 || i >= places.length) return null; if (!made.has(i)) made.set(i, Promise.all([[left(places[i])], slab(i)].map(cuts => grow({ item, cuts, detail }))).then(([a, b]) => gone ? null : { rest: geometryOf(a, to, [places[i]]), slice: geometryOf(b, to, i ? [places[i], ends[i]] : [places[i]]), empty: b.piece?.empty || a.piece?.empty })); return made.get(i) }
+  /** The i-th slice in n pieces, broken along the board's x: nearest-point cells, each a true solid with its inside. */
+  const shards = async (i, n) => {
+    const at = places[i], H = read(tall, at), D = read(far, at), seeds = []; for (let j = 0; j < n * 40 && seeds.length < n; j++) { const s = [H * (0.12 + 0.76 * rng()), D * (1.5 * rng() - 0.75)]; if (seeds.every(q => hypot(q[0] - s[0], q[1] - s[1]) > 0.95 * Math.sqrt(H * D * 2 / n) * (1 - j / n / 40))) seeds.push(s) }
+    const all = await Promise.all(seeds.map(s => grow({ item, detail, cuts: [...slab(i), ...seeds.filter(q => q !== s).map(q => { const b = s[0] - q[0], c = s[1] - q[1], l = hypot(b, c); return plane([0, b / l, c / l], (b * (s[0] + q[0]) + c * (s[1] + q[1])) / 2 / l) })] }))); if (gone) return []
+    return all.map((d, j) => d.piece?.empty ? null : { geometry: geometryOf(d, to, [at, ends[i]]), at: seeds[j] }).filter(Boolean)
+  }
+  return { item, half, high, deep, places, ends, uncut, scale: k, topAt: at => read(tall, at), deepAt: at => read(far, at) * 2, pair, shards, take: i => made.delete(i), triangles: uncut.triangles, dispose() { gone = true; for (const p of made.values()) Promise.resolve(p).then(q => { q?.rest.dispose(); q?.slice.dispose() }, () => {}); made.clear() } }
+}
