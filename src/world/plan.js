@@ -6,7 +6,7 @@ import { PLANETS, randomPlanet, worldOf } from '../planet.js'
 import { biomesOf, sceneOf } from '../planets/index.js'
 import { climateOf } from './climate.js'
 import { Heap, makeLand } from './land.js'
-import { castSpecies, createLife, LAYERS } from './life.js'
+import { castSpecies, createLife, LAYERS, ring } from './life.js'
 import { archMesh, capMesh, columnMesh, isleMesh, ringMesh, spireMesh } from './marks.js'
 import { noise2 } from './noise2.js'
 import { estrange, repigment } from './strange.js'
@@ -124,10 +124,19 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   // The foreground: plants of the clearing on both sides of where you look, close enough to see how they are made, never on the path or in your face.
   // The strangest of the cast stand in front.
   const strangest = list => { const top = list.filter(q => q.alien > 2); return top.length ? top : list }, herbs = strangest(cast.list.filter(q => q.layer === 2 && q.role !== 'shore')), shrubs = strangest(cast.list.filter(q => q.layer === 1 && q.role !== 'shore')), reeds = strangest(cast.list.filter(q => q.role === 'shore')), staged = []
-  for (let t = 0; t < 90 && staged.length < 24; t++) {
-    const s = t & 1 ? 1 : -1, bush = staged.length % 5 === 0, d = bush ? r.range(5.5, 12) : r.range(2.6, 9), a = s * r.range(bush ? 0.2 : 0.06, bush ? 0.62 : 0.75), [x, z] = ahead(d, a), l = land.water(x, z), h = height(x, z), under = l === null ? -9 : l - h, list = under > -0.12 ? reeds : bush ? shrubs : herbs
-    if (!list.length || under > 0.35 || slope(x, z) > 0.6 || (land.inside(x, z) && land.grid(land.trail, x, z) > 0.5)) continue; const q = list[(staged.length * 7 + (s > 0 ? 0 : 1)) % list.length], f = Math.min(r.range(0.9, 1.25), 2 / q.height), R = q.radius * f; if (staged.some(p => Math.hypot(p.x - x, p.z - z) < (p.r + R) * 0.7)) continue
-    staged.push({ x, z, y: h - 0.03 - q.foot * f * 0.4, yaw: r.range(0, TAU), scale: +(q.scale * f).toFixed(3), species: q.id, r: R, foot: q.foot * f, tilt: [0, 0], vary: r.next(), age: 1, staged: true })
+  // They stand in clusters round a stone, not in a row: one near on the side with room, one across the way a little further, and so on back into the picture. Biggest in the middle, small at the rim.
+  const boulders = cast.list.filter(q => q.layer === 3), put = (q, x, z, tall, gap) => {
+    const l = land.water(x, z), h = height(x, z), f = tall / q.height, R = q.radius * f; if ((l !== null && l - h > (q.role === 'shore' ? 0.35 : 0.03)) || slope(x, z) > 0.7 || (land.inside(x, z) && land.grid(land.trail, x, z) > 0.58)) return false
+    const dx = x - first.x, dz = z - first.z, d = Math.hypot(dx, dz), across = Math.abs(-dx * Math.sin(first.yaw) + dz * Math.cos(first.yaw)); if (d < 2.4 + R || across < 0.5 + R * 0.6) return false // the way ahead stays open
+    if (staged.some(p => Math.hypot(p.x - x, p.z - z) < (p.r + R) * gap)) return false
+    staged.push({ x, z, y: h - 0.03 - q.foot * f * (q.layer === 3 ? 0.35 : 0.4), yaw: r.range(0, TAU), scale: +(q.scale * f).toFixed(3), species: q.id, r: R, foot: q.foot * f, tilt: [0, 0], vary: r.next(), age: 1, staged: true }); return true
+  }
+  for (const [i, [d, a]] of [[3.7, 0.29], [5.4, -0.27], [8, 0.25], [11, -0.24], [6, 0.72], [7, -0.8], [15, 0.2]].entries()) {
+    const [cx, cz] = ahead(d + r.range(-0.3, 0.4), a * side), l = land.water(cx, cz), wade = l !== null && l - height(cx, cz) > -0.12 && reeds.length, small = wade ? reeds.filter(q => q.layer === 2).concat(reeds).slice(0, 2) : herbs, near = i ? 1 : 0.75; if (!small.length) continue
+    if (boulders.length && !wade) put(boulders[(i + (side > 0 ? 1 : 0)) % boulders.length], cx, cz, r.range(0.55, 1.05) * near * (d > 7 ? 1.5 : 1), 0.7)
+    const hearts = wade ? small : shrubs; if (hearts.length && i !== 0) for (let t = 0; t < 8; t++) { const b = r.range(0, TAU), q = hearts[i % hearts.length], w = r.range(0.6, 1.2) * (d > 7 ? 1.3 : 1); if (put(q, cx + Math.cos(b) * w, cz + Math.sin(b) * w, Math.min(q.height, r.range(1, 1.5) * (d > 7 ? 1.4 : 1)), 0.7)) break }
+    // Two kinds to a cluster, one of them common to all, so the clusters belong together.
+    const two = [small[0], small[(1 + i) % small.length]]; for (let t = 0, n = 0; t < 40 && n < (d > 9 ? 5 : 7); t++) { const w = 0.35 + 1.45 * r.next() ** 0.8, b = r.range(0, TAU), q = two[r.chance(0.6) ? 0 : 1]; if (put(q, cx + Math.cos(b) * w, cz + Math.sin(b) * w, Math.min(q.height * 1.15, 1) * r.range(0.85, 1.1) * (1.1 - w * 0.38) * near, 0.55)) n++ }
   }
   elders.push(...staged)
   // A way out: a door that stands on a trail, a short walk from the first view, and leads to the next world.
@@ -138,6 +147,9 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   for (const m of islands) { const s = m.mesh(), q = new Rng(`grove:${seed}:${Math.round(m.x)}`), n = Math.round(m.r * 0.8); for (let i = 0; i < n; i++) { const a = q.range(0, TAU), d = m.r * 0.72 * Math.sqrt(q.next()), tall = i < n * 0.45, k = q.pick(cast.list.filter(c => c.layer === (tall ? 0 : 1) && c.role !== 'shore')), f = q.range(0.45, 0.8), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; elders.push({ x, z, y: s.top(x, z) - 0.15 - k.foot * 0.5, yaw: q.range(0, TAU), scale: k.scale * f, species: k.id, r: k.radius * f, foot: k.foot * f, tilt: [0, 0], vary: q.next(), age: 0.6, isle: true }) } }
 
   // ---------------------------------------------------------------- the ground's cover
+  const rooted = elders.filter(e => !e.isle)
+  /** Where small things gather, 0..1 (life.gather), the staged clusters and the elders among them. */
+  function gather(x, z) { let g = life.gather(x, z); const t = land.inside(x, z) ? grid(land.trail, x, z) : 0; for (const e of rooted) { const d = Math.hypot(e.x - x, e.z - z); if (d < e.foot * 1.6 + 2) g = Math.max(g, ring(Math.max(0.15, e.foot), d) * (1 - smooth(0.3, 0.75, t))) } return g }
   const shadeFar = a => 1 - 0.5 * smooth(0.4, 0.7, a) * climate.lush
   /** What the ground is made of at a point: [rock, green, sand, snow, wet, trail, cracks, light], 0..1 each; what is left over is bare soil. */
   function ground(x, z, h = height(x, z), sl = slope(x, z), fine = true) {
@@ -186,7 +198,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const syl = ['ae', 'or', 'ith', 'va', 'lu', 'ka', 'en', 'os', 'my', 'ta', 'ri', 'no', 'sha', 'el', 'du', 'zi', 'mar', 'qua', 'th', 'ul'], nr = new Rng('name:' + seed), name = Array.from({ length: nr.int(2, 3) }, () => nr.pick(syl)).join('').replace(/^./, c => c.toUpperCase()).replace(/(.)\1\1/g, '$1$1') + nr.pick(['', '', ' Minor', ' Prime', ' II', ' IV', 's Rest'])
   return {
     /** What makes this plan again, for a worker. */ kit: { seed, planet, size, detail, variety },
-    seed, name, about: scene.about, why: pigment ?? scene.why, omen: climate.omen ?? null, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
+    seed, name, about: scene.about, why: pigment ?? scene.why, omen: climate.omen ?? null, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, gather, life,
     species: cast.list, tag: cast.tag, landmarks: marks, islands, elders, trails, rivers: land.rivers, lakes: land.lakes, falls: land.falls, door, spawn, view: vantage, instances, chunk, layers: LAYERS,
     /** For rootNetwork and colliders: big stones near a place. */ rocks: [],
   }

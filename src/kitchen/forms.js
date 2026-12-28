@@ -109,7 +109,7 @@ export const FORMS = {
   },
 
   cage: {
-    name: 'Moon in a cage of sugar', course: 'dessert', where: 'dessert', vessels: ['frost', 'lotus', 'glaze', 'bubbles', 'frost'], slots: p => ({ dome: p.pick('sweet'), glaze: p.pick('juicy', { near: 'dome' }), core: p.pick('round', { apart: 'dome' }), berry: p.pick('small', { apart: 'dome' }), soil: p.pick('nut'), cold: p.pick('sweet', { apart: 'dome' }), sugar: p.pick('juicy') }),
+    name: 'Moon in a cage of sugar', course: 'dessert', where: 'dessert', vessels: ['frost', 'glaze', 'bubbles', 'frost'], slots: p => ({ dome: p.pick('sweet'), glaze: p.pick('juicy', { near: 'dome' }), core: p.pick('round', { apart: 'dome' }), berry: p.pick('small', { apart: 'dome' }), soil: p.pick('nut'), cold: p.pick('sweet', { apart: 'dome' }), sugar: p.pick('juicy') }),
     tones: { dome: 'pale', glaze: 'second', core: 'main', berry: 'second', soil: 'clay', cold: 'pale', sugar: 'main' },
     title: d => `${d.say('dome')} moon in a cage of ${d.say('sugar')}`, line: d => `It is lighter than air until you break the cage with the back of a spoon. The bars ring in a chord.`,
     build(K, d) {
