@@ -57,7 +57,7 @@ export function bearingOf({ bearing: b } = {}) {
 const larder = id => FAMILIES.get(id)?.habitat === 'larder'
 /** The donor a throw of the dice gives a plant: a larder id or a family id. The same plant, mode and number always give the same one. */
 function draw(plant, mode, n) {
-  const r = new Rng(`bearing:${plant.family}:${plant.seed}:${mode}:${n}`), host = bearsOf(plant.family), all = [...FAMILIES.values()].filter(f => f.id !== plant.family).map(f => f.id)
+  const r = new Rng(`bearing:${rootOf(plant.family)}:${plant.seed}:${mode}:${n}`), host = bearsOf(plant.family), all = [...FAMILIES.values()].filter(f => f.id !== plant.family).map(f => f.id)
   if (mode === 'wild') return r.chance(0.5) ? r.pick(all.filter(larder)) : r.pick(all.filter(id => !larder(id)))
   return r.weighted(Object.fromEntries(all.map(id => [id, larder(id) ? host.group === 'fruit' ? 0.5 : 0 : max(0, suits(plant.family, id) - 0.3) ** 2])))
 }
@@ -91,7 +91,7 @@ export function fruitOf(genome, { organ = null, data = null, seeds = null } = {}
   const plant = resolve(genome), b = bearingOf(plant), t = bearsOf(plant.family), out = { kind: 'fruit', plant, noun: t.noun, group: t.group, fruitless: t.fruitless, what: t.what, inside: t.inside, from: 'drawn', seeds: t.seeds }, count = seeds ?? b?.seeds ?? 'own', made = f => { f.seeds = count === 'own' ? f.fruitless ? 'none' : f.what === t.what && f.inside === t.inside ? t.seeds : HOLDS[f.inside] ?? 'few' : count; return f }
   if (data) grown(JSON.stringify(organ && b ? plant : plain(plant)), () => ({ d: data, organs: harvestOf(data, { most: 60 }) }))
   if (organ) Object.assign(out, { from: 'plant', organ: { at: round3(organ.at), centre: round3(organ.centre), radius: +organ.radius.toFixed(5) } })
-  if (organ && organ.kind !== 'fruit' && organ.kind !== undefined) { const like = ORGAN[organ.kind]; if (like) Object.assign(out, { what: like[0], noun: like[1], group: like[2], inside: WHATS[like[0]] && t.what !== like[0] ? new Rng(`organ:${plant.family}:${organ.kind}`).weighted(WHATS[like[0]][2]) : t.inside }) }
+  if (organ && organ.kind !== 'fruit' && organ.kind !== undefined) { const like = ORGAN[organ.kind]; if (like) Object.assign(out, { what: like[0], noun: like[1], group: like[2], inside: WHATS[like[0]] && t.what !== like[0] ? new Rng(`organ:${rootOf(plant.family)}:${organ.kind}`).weighted(WHATS[like[0]][2]) : t.inside }) }
   if (b?.none) return organ ? made(out) : { ...out, none: true }
   const from = b?.fruit ?? (b?.draw ? draw(plant, b.draw, b.n) : null)
   if (from) {
@@ -114,7 +114,7 @@ export const pickedFruit = e => fruitOf(e.plant.kind.genome, { organ: e.organ })
 /** Its seed: the one it was given, else its own. */
 export function seedFor(genome) {
   if (genome.kind === 'seed') return genome; const plant = resolve(genome), b = bearingOf(plant), own = plain(plant); if (b?.seed) return typeof b.seed === 'object' ? seedOf(b.seed.kind === 'seed' ? b.seed : b.seed) : seedOf(own, { body: b.seed })
-  if (!b?.draw) return seedOf(own); const r = new Rng(`bearing seed:${plant.family}:${plant.seed}:${b.draw}:${b.n}`); return seedOf(own, { body: b.draw === 'wild' ? r.pick(Object.keys(SEED_BODIES)) : r.weighted(seedOdds(own)) })
+  if (!b?.draw) return seedOf(own); const r = new Rng(`bearing seed:${rootOf(plant.family)}:${plant.seed}:${b.draw}:${b.n}`); return seedOf(own, { body: b.draw === 'wild' ? r.pick(Object.keys(SEED_BODIES)) : r.weighted(seedOdds(own)) })
 }
 
 // ---- A measured thing as a kind the larder can cut.
@@ -197,7 +197,7 @@ function guest(f, plant) {
   const pal = paint(typeof plant.palette === 'string' ? PALETTES[plant.palette] : plant.palette, plant.hue), k = kindOfScan(s, `${id}/organ`, t.inside, { lean: own ? null : pal.top.map((v, i) => mix(v, pal.disc[i], 0.4)) }); return mine({ ...k, frame: undefined, ...size(sizeOf(plant, t.size)) })
 }
 /** The Fruit dial's bodies, drawn once, large and fine, and measured. */
-function dialScan(plant, kind) { let s = null; grow({ ...bare(plant) }, { detail: 0.05, build(ctx) { const m = new PlantMesh(), fine = { ...ctx, k: (n, least = 3) => max(least, round(n * 3)), sides: n => max(3, round(n * 3)), detail: 1 }; m.at({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 1); FRUIT_BODIES[kind](fine, m, clamp(plant.genes.ripeness ?? 0.65), new Rng(`dial:${plant.family}:${plant.seed}`).range(0, 19)); const d = m.finish(), all = []; for (let t = 0; t < d.index.length; t += 3) all.push(t); s = scan(d, all, { up: [0, 1, 0] }) } }); return s }
+function dialScan(plant, kind) { let s = null; grow({ ...bare(plant) }, { detail: 0.05, build(ctx) { const m = new PlantMesh(), fine = { ...ctx, k: (n, least = 3) => max(least, round(n * 3)), sides: n => max(3, round(n * 3)), detail: 1 }; m.at({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 1); FRUIT_BODIES[kind](fine, m, clamp(plant.genes.ripeness ?? 0.65), new Rng(`dial:${rootOf(plant.family)}:${plant.seed}`).range(0, 19)); const d = m.finish(), all = []; for (let t = 0; t < d.index.length; t += 3) all.push(t); s = scan(d, all, { up: [0, 1, 0] }) } }); return s }
 PIECES.set('fruit', kindOf); PIECES.set('seed', kindOf)
 
 /** What fruit's colours are painted from: the host's palette, or its own. */

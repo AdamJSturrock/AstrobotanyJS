@@ -2,6 +2,7 @@
 // plant puffs, how full it is, and where each cloud drifts and lands; the graphics card draws the same bursts (src/three/fx.js).
 // Same plant, same seed, same steps: same events.
 import { Rng } from '../core/rng.js'
+import { rootOf } from '../families/editions.js'
 import { season as seasonOf } from '../motion.js'
 import { emittersOf } from './anatomy.js'
 import { KINDS, landing, settled, thrown, unitOf } from './kinds.js'
@@ -55,7 +56,7 @@ const turned = (m, v) => { if (!m) return v; const o = [0, 1, 2].map(i => m[i] *
  */
 export function createReleases({ data = null, genome = data?.genome, height = data?.height ?? 1, emitters = null, releases = releaseOf(genome), plant = null, matrix = null, seed = 0 } = {}) {
   emitters ??= data ? emittersOf(data, releases) : []
-  const rng = new Rng(`fx:${genome?.family}:${genome?.seed}:${seed}`), g = genome?.genes ?? {}, scale = matrix ? Math.hypot(matrix[0], matrix[1], matrix[2]) : 1, u = unitOf(height * scale)
+  const rng = new Rng(`fx:${rootOf(genome?.family)}:${genome?.seed}:${seed}`), g = genome?.genes ?? {}, scale = matrix ? Math.hypot(matrix[0], matrix[1], matrix[2]) : 1, u = unitOf(height * scale)
   const slots = releases.map((r, i) => ({ r, points: emitters.filter(e => e.slot === i), stock: 1, wait: rng.range(1.5, 5), next: 0, on: false, turn: rng.int(0, 99) })).filter(s => s.points.length), clouds = []
   // How far a touch closes it, and for how long: a trap shuts whatever its genes say.
   const trap = releases.some(r => r.when === 'luring'), closes = trap ? 1 : clamp((g.shut ?? 0) * 1.2 + (g.shrink ?? 0) * 0.25), reopens = Math.max(trap ? 5 : 0.5, (g.recover ?? 2) * 1.5)

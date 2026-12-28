@@ -22,7 +22,7 @@ function jump(family, seed0) {
 }
 
 test('all twenty-four have a second edition, and the first is byte for byte what it was', () => {
-  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, 1); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
+  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, REMADE.has(id) ? 1 : undefined, id); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
 })
 
 test('sound at every size, under 200,000 triangles close by and 45,000 from afar', () => {

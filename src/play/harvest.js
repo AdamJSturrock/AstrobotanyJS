@@ -42,7 +42,7 @@ const TIP = { lantern: 'lantern', anemone: 'anemone crown', sac: 'sac', cone: 'c
 /** What this species' organs of a kind are called: "Moonreed lantern". */
 function wordFor(genome, kind) {
   if (kind === 'head' && TIP[genome.tip] && !FAMILIES.get(genome.family)?.build) return TIP[genome.tip]
-  return new Rng(`organ:${genome.family}:${genome.seed}:${kind}`).pick(WORDS[kind])
+  return new Rng(`organ:${rootOf(genome.family)}:${genome.seed}:${kind}`).pick(WORDS[kind])
 }
 
 /**

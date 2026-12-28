@@ -76,7 +76,7 @@ export function releaseOf(genome) {
     for (const r of out.values()) r.amount *= KINDS[r.kind].site === 'glow' || r.kind === 'glitter' ? 1 : ripe
   }
   const rotten = Math.max(dead * (1 - 0.65 * ramp(0.88, 1, stage)), 0.35 * ramp(0.62, 0.74, stage)); if (rotten > 0.05 && !water) add({ kind: 'rot', amount: rotten * 0.7, site: 'wounds' })
-  const r = new Rng(`release:${genome.family}:${genome.seed}`)
+  const r = new Rng(`release:${rootOf(genome.family)}:${genome.seed}`)
   return [...out.values()].filter(x => x.amount > 0.04).sort((a, b) => b.amount - a.amount).slice(0, 3).map(x => {
     const K = KINDS[x.kind], foul = (FAMILY_TAGS[genome.family] ?? []).some(t => t === 'carrion-flowers' || t === 'stinkhorns')
     return { kind: x.kind, site: x.site ?? K.site, amount: Math.min(1, x.amount), season: x.season ?? K.season, when: x.when ?? K.when, stock: x.stock ?? K.stock, refill: (x.refill ?? K.refill) * r.range(0.85, 1.2), does: x.does ?? (TURNS[x.kind] ? r.weighted(TURNS[x.kind]) : K.does), ...(foul && x.kind === 'scent' ? { foul: true } : {}), ...(x.color ? { color: x.color } : {}) }

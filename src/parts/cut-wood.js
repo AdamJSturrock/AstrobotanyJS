@@ -9,6 +9,7 @@ import { clamp, mix, smooth, TAU, GOLDEN } from '../core/math.js'
 import { lin2lab, oklch } from '../core/color.js'
 import { fbm, noise } from '../core/noise.js'
 import { paint, PALETTES } from '../core/palette.js'
+import { rootOf } from '../families/editions.js'
 
 export const WOODS = ['rings', 'comb', 'maze', 'nautilus', 'citrus', 'agate']
 export const HEARTS = ['well', 'geode', 'star', 'pool', 'lotus', 'coil']
@@ -41,7 +42,7 @@ const made = new Map()
 /** The anatomy of a species: { wood, heart, sap, ..., at(x, y) }. x, y across the wood, 1 at the inner side of the bark. */
 export function anatomy(genome, { wood = null, heart = null } = {}) {
   const pal = genome.palette, key = [genome.family, genome.seed, genome.hue, typeof pal === 'string' ? pal : JSON.stringify(pal), wood, heart].join('|'), old = made.get(key); if (old) return old
-  const r = new Rng(`wood:${genome.family}:${genome.seed}`), g = genome.genes ?? {}, p = paint(typeof pal === 'string' ? PALETTES[pal] ?? PALETTES['Deep lagoon'] : pal, genome.hue)
+  const r = new Rng(`wood:${rootOf(genome.family)}:${genome.seed}`), g = genome.genes ?? {}, p = paint(typeof pal === 'string' ? PALETTES[pal] ?? PALETTES['Deep lagoon'] : pal, genome.hue)
   // Temperament leans the draw: what glows in waves gets rings and coils, what sparks gets cells, what is quiet gets agate and stars.
   const w = r.fork('wood').weighted({ rings: 1 + (g.run ?? 0) * 1.2, comb: 1 + (g.spark ?? 0) * 1.5 + (g.dots ?? 0), maze: 1 + (g.restless ?? 0) * 0.4, nautilus: 0.9 + (g.ring ?? 0), citrus: 0.95 + (g.throb ?? 0), agate: 0.75 + ((g.run ?? 0) + (g.spark ?? 0) + (g.dots ?? 0) ? 0 : 0.6) })
   const h = r.fork('heart').weighted({ well: 1 + (g.breath ?? 0), geode: 1.1, star: 1, pool: 0.9 + (g.beat ?? 0) * 0.6, lotus: 0.95, coil: 0.6 + (g.ring ?? 0) * 0.6 })

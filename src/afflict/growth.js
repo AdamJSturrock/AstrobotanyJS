@@ -5,6 +5,7 @@ import { ROLE } from '../motion.js'
 import { cross, dot, frame, len, mad, mix, norm, rotate, sub, TAU, toWorld } from '../core/math.js'
 import { noise } from '../core/noise.js'
 import { Rng } from '../core/rng.js'
+import { rootOf } from '../families/editions.js'
 import { STRAINS } from './kinds.js'
 import { LOOK, ramp } from './skin.js'
 
@@ -61,7 +62,7 @@ export function growthsOf(d, net, what, { seed = 1, rich = 1 } = {}) {
   const key = `${what}:${seed}:${rich}`; let all = made.get(d); if (!all) made.set(d, all = new Map()); if (!all.has(key)) all.set(key, grow(d, net, what, seed, rich)); return all.get(key)
 }
 function grow(d, net, what, seed, rich) {
-  const { position: P, normal: N } = d, b = new Bag(), rng = new Rng(`growths:${d.genome.family}:${d.genome.seed}:${what}:${seed}`), S = net.size, T = STRAINS[what], detail = min(1, max(0.25, sqrt(d.triangles / 60000))) * rich, sides = n => max(3, round(n * max(0.6, detail)))
+  const { position: P, normal: N } = d, b = new Bag(), rng = new Rng(`growths:${rootOf(d.genome.family)}:${d.genome.seed}:${what}:${seed}`), S = net.size, T = STRAINS[what], detail = min(1, max(0.25, sqrt(d.triangles / 60000))) * rich, sides = n => max(3, round(n * max(0.6, detail)))
   const at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], nor = i => norm([N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]), leafy = i => net.leaf[net.node[i]] > 0.5, thick = i => net.thick[net.node[i]] * S
   // Big, medium, small: a few large, then many less. Never larger than what carries it can hold.
   const sized = (i, q) => S * 0.034 * (q < 0.06 ? 1.7 : q < 0.25 ? 1.05 : 0.62) * (0.75 + 0.5 * rng.next()) * (leafy(i) ? 0.5 : min(1, 0.5 + thick(i) / S * 14))

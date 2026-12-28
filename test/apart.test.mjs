@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { drawn } from '../src/families/registry.js'
-import { bearsOf, cross, evolve, FAMILIES, grow, heirs, organsOf, readSeed, REMADE, resolve, rootOf, seedCode, tagsOf, vary } from '../src/index.js'
+import { afflict, bearsOf, cross, evolve, FAMILIES, grow, heirs, organsOf, readSeed, REMADE, resolve, rootOf, sawPlant, seedCode, tagsOf, vary } from '../src/index.js'
 
 /** New name, old name, and prints at seed 7, detail 0.2, of the old and the new drawing as they were when both stood under the old name (main at 44b97476, Node 22). */
 const ROWS = `
@@ -127,6 +127,12 @@ test('what was saved in between opens as what it was: links, codes, children', (
   // Two codes and a link as the library of 28 December 2026 wrote them.
   assert.equal(print(grow(readSeed('caltrop.5.eyJlZGl0aW9uIjoyLCJoZWlnaHQiOjAuNzUsInBhbGV0dGUiOiJUb3hpYyBsaW1lIiwiaHVlIjo0LjU2MjYyNTM5NTU2NjIyNiwiZ2VuZXMiOiJxNHJoLHF6MCw2aDhqLHB5cGUsd2MydCxuMDgyLH53aG9sZX5mNyw3dGd4LH5mbGFzaH4tcWIsMzJtNSxka3hhLDdyMCxneWNmLGpua2csY2tpeSx0MzAsaWMwLHVzMCx0MGNuLHllMXh5LHk2bTksMmVwcix-ZnJ1aXRLaW5kfmVxMCxjNTd2LGJ0bmksfnJ1bm5lcnN-NnMyLHlqeW0sbTNqMSx-YnVycnN-amosNTJnaix5NDY1In0.b42d'), { detail: 0.1 })), '5c672afae92f'); assert.equal(readSeed('caltrop.5.eyJlZGl0aW9uIjoyLCJoZWlnaHQiOjAuNzUsInBhbGV0dGUiOiJUb3hpYyBsaW1lIiwiaHVlIjo0LjU2MjYyNTM5NTU2NjIyNiwiZ2VuZXMiOiJxNHJoLHF6MCw2aDhqLHB5cGUsd2MydCxuMDgyLH53aG9sZX5mNyw3dGd4LH5mbGFzaH4tcWIsMzJtNSxka3hhLDdyMCxneWNmLGpua2csY2tpeSx0MzAsaWMwLHVzMCx0MGNuLHllMXh5LHk2bTksMmVwcix-ZnJ1aXRLaW5kfmVxMCxjNTd2LGJ0bmksfnJ1bm5lcnN-NnMyLHlqeW0sbTNqMSx-YnVycnN-amosNTJnaix5NDY1In0.b42d').family, 'thornburr')
   assert.equal(print(grow(readSeed('polybloom.5.eyJlZGl0aW9uIjoyLCJoZWlnaHQiOjAuMzUsInBhbGV0dGUiOiJNYW5nbyBzaGFkZSIsImh1ZSI6NC41MTE1MDE0Njc5NTA2NDEsImdlbmVzIjoicXoyZSw2aGRhLHB5bXEsd2M1NSxuMGJiLH5mbGFzaH4tZDksMzJjNyxka3ZnLDdyMCxneWY1LGNrZmQsdDNlbixpYzh3LHVzYmEsdDBmNSx5ZTFqNSx5Nml1LDJlOXgsNnM3c3EsYzVjcyxidDE1YSx-Zmxvd2Vyc342MXcseDIwLGVndWQsempucyJ9.tzzj'), { detail: 0.1 })), '82e637d15878'); assert.equal(readSeed('polybloom.5.eyJlZGl0aW9uIjoyLCJoZWlnaHQiOjAuMzUsInBhbGV0dGUiOiJNYW5nbyBzaGFkZSIsImh1ZSI6NC41MTE1MDE0Njc5NTA2NDEsImdlbmVzIjoicXoyZSw2aGRhLHB5bXEsd2M1NSxuMGJiLH5mbGFzaH4tZDksMzJjNyxka3ZnLDdyMCxneWY1LGNrZmQsdDNlbixpYzh3LHVzYmEsdDBmNSx5ZTFqNSx5Nml1LDJlOXgsNnM3c3EsYzVjcyxidDE1YSx-Zmxvd2Vyc342MXcseDIwLGVndWQsempucyJ9.tzzj').family, 'foldoutbloom')
+})
+test('it is cut and it sickens as it did, too: every chance is still drawn under the id its seeds were dealt under', { skip: !process.version.startsWith('v22.') }, () => {
+  const hash = (...l) => { const h = createHash('sha256'); for (const x of l) h.update(new Uint8Array(x.buffer, x.byteOffset, x.byteLength)); return h.digest('hex').slice(0, 12) }
+  for (const [id, seed, cut, ill] of [['sporeurchin', 6, '746774f1266a', '67bab3427092'], ['cosmonolith', 7, '6add5862318b', 'c00f4ec439ce']]) { // as main at b489eed3 did it
+    const d = grow({ family: id, seed, edition: 2 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); assert.equal(hash(e.position, e.ink), cut, id); assert.equal(hash(afflict(d, { kind: 'blight', amount: 0.6 }).ink), ill, id)
+  }
 })
 test('one new drawing is only there for those who ask for it', () => {
   const g = resolve({ family: 'furangora', seed: 7 }), two = resolve({ family: 'furangora', seed: 7, edition: 2 }); assert.ok(!('edition' in g)); assert.equal(two.edition, 2); assert.equal(two.family, 'furangora')

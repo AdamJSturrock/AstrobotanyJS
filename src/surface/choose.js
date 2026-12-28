@@ -1,6 +1,7 @@
 // Which surface suits a plant: read from its family's own words, its habitat and what it is made of. The same genome always gets the same suit.
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { ORGANS } from './dress.js'
 import { SURFACES } from './recipes.js'
 
@@ -25,7 +26,7 @@ const MATTER = [['molten', 'crust', 0.25], ['frost', 'frost', 0.3], ['crystal', 
 
 /** fineSurfaceOf(genome) -> { stem, leaf, flower, fruit }: names in SURFACES. A family may choose for itself: defineFamily({ ..., surface: { leaf: 'velvet' } }). */
 export function fineSurfaceOf(genome) {
-  const f = FAMILIES.get(genome.family) ?? {}, name = [f.name, f.echo].join(' ').toLowerCase(), about = [f.about, ...(f.nouns ?? [])].join(' ').toLowerCase(), r = new Rng(`surface:${genome.family}:${genome.seed}`), out = {}
+  const f = FAMILIES.get(genome.family) ?? {}, name = [f.name, f.echo].join(' ').toLowerCase(), about = [f.about, ...(f.nouns ?? [])].join(' ').toLowerCase(), r = new Rng(`surface:${rootOf(genome.family)}:${genome.seed}`), out = {}
   for (const k of ORGANS) {
     const w = { ...(PLAIN[k][f.habitat] ?? PLAIN[k].any) }; for (const [re, organ, id, much] of WORDS) if (organ === 'all' && k !== 'leaf' || organ === k) w[id] = (w[id] ?? 0) + (re.test(name) ? much * 2.6 : re.test(about) ? much * 0.9 : 0)
     for (const [gene, id, least] of MATTER) if ((genome.genes?.[gene] ?? 0) > least && k !== 'leaf') w[id] = (w[id] ?? 0) + 14 * genome.genes[gene]

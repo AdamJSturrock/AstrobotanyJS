@@ -2,6 +2,7 @@
 // leafOf(genome) -> { id, spec, why }   the same answer for the same plant, and different species of one family get different leaves.
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { LEAVES } from './library.js'
 
 // How likely each group of leaves is in each habitat. Habitats this table does not know take the first row.
@@ -13,7 +14,7 @@ const WORDS = [[/crystal|glass|gem|prism|quartz|ice|frost|snow/i, l => l.group =
   [/succulent|cactus|aloe|agave/i, l => (l.thick ?? 0) > 0.5, 4], [/oak|maple|beech|birch|elm|ash|lime|tree/i, l => l.group === 'earth', 1.6], [/kelp|weed|coral|anemone|sea/i, l => l.group === 'water', 2.5], [/moth|wing|bird|butterfly/i, l => /moth|bat|wing/.test(l.outline), 4], [/star/i, l => /star|sun|wheel|snow/.test(l.outline), 3], [/moon|spell|witch|rune|magic|lantern/i, l => l.group === 'magic', 3], [/thorn|spine|bramble/i, l => l.surface === 'prickly' || /spiny|barb/.test(l.margin?.kind), 3], [/ember|fire|lava|flame/i, l => /ember|flame|cinder|phoenix/.test(l.id), 9]]
 
 export function leafOf(genome, { seed = genome.seed } = {}) {
-  const f = FAMILIES.get(genome.family) ?? {}, g = genome.genes ?? {}, home = HOME[f.habitat] ?? HOME[''], text = [genome.family, f.name, f.echo, ...(f.nouns ?? []), f.about].join(' '), rng = new Rng(`leaf:${genome.family}:${seed}`), hits = WORDS.filter(([w]) => w.test(text)), cold = (genome.world?.finish?.frost ?? 0) + (g.frost ?? 0), hot = (g.molten ?? 0) + (genome.world?.finish?.ember ?? 0), why = [`${f.habitat ?? 'wild'} plant`]
+  const f = FAMILIES.get(genome.family) ?? {}, g = genome.genes ?? {}, home = HOME[f.habitat] ?? HOME[''], text = [genome.family, f.name, f.echo, ...(f.nouns ?? []), f.about].join(' '), rng = new Rng(`leaf:${rootOf(genome.family)}:${seed}`), hits = WORDS.filter(([w]) => w.test(text)), cold = (genome.world?.finish?.frost ?? 0) + (g.frost ?? 0), hot = (g.molten ?? 0) + (genome.world?.finish?.ember ?? 0), why = [`${f.habitat ?? 'wild'} plant`]
   let best = null
   for (const l of Object.values(LEAVES)) {
     let w = (home[l.group] ?? 0.12) * (f.water ? (l.group === 'water' ? 3 : 0.4) : 1)

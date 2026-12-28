@@ -6,6 +6,7 @@
 import { clamp, mix, smooth } from './core/math.js'
 import { Rng } from './core/rng.js'
 import { FAMILIES } from './families/registry.js'
+import { rootOf } from './families/editions.js'
 
 export const VOICE_KINDS = ['hum', 'chime', 'click', 'sing', 'bubble', 'whisper', 'purr', 'drum']
 const SAY = { hum: 'hums', chime: 'chimes', click: 'clicks', sing: 'sings', bubble: 'bubbles', whisper: 'whispers', purr: 'purrs', drum: 'drums' }
@@ -50,7 +51,7 @@ function kindsOf(g, f, water) {
  */
 export function voiceOf(genome, { stage = genome.genes?.stage ?? 0.4, season = 1, water = null, scale = scaleOf(genome) } = {}) {
   const f = FAMILIES.get(genome.hybrid && FAMILIES.has(genome.hybrid.a) ? genome.hybrid.slots?.skeleton === 'b' ? genome.hybrid.b : genome.hybrid.a : genome.family), g = genome, j = g.genes, under = water ?? !!f?.water
-  const kinds = kindsOf(g, f, under), r = new Rng(`voice:${g.family}:${g.seed}:${g.hybrid ? g.hybrid.a + g.hybrid.b : ''}`), kind = kinds[0][0], second = kinds[1][1] > 0.45 * kinds[0][1] ? kinds[1][0] : null
+  const kinds = kindsOf(g, f, under), r = new Rng(`voice:${rootOf(g.family)}:${g.seed}:${g.hybrid ? g.hybrid.a + g.hybrid.b : ''}`), kind = kinds[0][0], second = kinds[1][1] > 0.45 * kinds[0][1] ? kinds[1][0] : null
   const quick = clamp((j.tempo ?? 0.3) * 0.8 + (j.restless ?? 0.2) * 0.35), young = 1 - smooth(0.02, 0.34, stage), old = smooth(0.55, 0.8, stage), dead = smooth(0.82, 0.92, stage), s = ((season % 4) + 4) % 4
   const flush = clamp(1 - Math.min(s, 4 - s)), spore = clamp(1 - Math.abs(s - 2)), sleep = clamp(1 - Math.abs(s - 3))
   // Twice the height, a bit over half an octave down, then to the nearest note of the world's scale.
