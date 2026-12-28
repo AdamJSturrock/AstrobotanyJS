@@ -23,15 +23,18 @@ export function editionOf(family, edition = EDITION.now) {
   // Laid over property by property: on the built site a family's description may still be on its way, and is read when asked for.
   const f = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(family), ...Object.getOwnPropertyDescriptors({ ...over, edition: 2, first: family }) }); made.set(over, f); return f
 }
+/** What a plant of its own never takes from the one it was drawn on. */
+const OWN = new Set(['earth', 'bears', 'pantry', 'releases', 'poster'])
 /**
  * A new drawing as a family of its own. It was first drawn on `from`, so its seeds are dealt as they were there (`was`) and the same seed keeps its colours
  * and its height; name, nouns, habitat, tags, echo, about, genes and build are its own. draft: 3 for a third drawing: what edition: 2 of the old id
  * grew is then another one's. before: the seed that shows the old plant best, where nobody had chosen one. late: no seed and no world lands on it unasked.
  */
 export function apart(from, id, { draft = 2, before = 0, ...over }) {
-  if (before) FAMILIES.get(from).poster = before
-  const { earth, bears, pantry, releases, water, poster, ...first } = FAMILIES.get(from)
-  return defineFamily({ ...first, ...(water ? { water } : {}), poster: 101, ...over, id, late: true, was: from, ...(draft === 2 ? { heir: true } : {}) })
+  // Key by key, and never one that `over` says itself: on the split site the old plant's words are not here yet, and only looking at them would fail.
+  const old = FAMILIES.get(from), first = {}; for (const k of Object.keys(old)) if (!OWN.has(k) && !(k in over)) first[k] = old[k]
+  if (before) old.poster = before
+  return defineFamily({ ...first, poster: 101, ...over, id, late: true, was: from, ...(draft === 2 ? { heir: true } : {}) })
 }
 let known = null, size = 0
 /** Old id -> the family that now grows what edition: 2 of it grew. */

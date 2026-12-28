@@ -139,9 +139,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-<p align="center"><img src="media/second-editions-3.jpg" alt="Grasses, a poppy and a rose before, and after: nested rings, glowing knots, a crystal cell on a stalk, a spiral of blades"></p>
-
-<p align="center"><img src="media/second-editions-4.jpg" alt="A pineapple, a cactus and a sugar cane before, and after: a loop of scales round a clear egg, a spotted knot, a dripping canopy, glowing pods"></p>
+<p align="center"><img src="media/neighbours.jpg" alt="Pairs of plants: each older one, a palm, a cactus, a poppy, a rose, beside the stranger plant that was first drawn on it"></p>
 
 The 147 plainest plants have been drawn again, and the new drawing is what grows; add `edition: 1` to a genome to have the old one back. Another 72 new drawings were plants in their own right, and are families of their own now, beside the ones they were first drawn on: Lacebells, Marrowlaces, Sunloops, Skyhulls. Most of them really fold, carried through the fourth dimension and home again. Details: [API](API.md#second-editions).
 
