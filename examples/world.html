@@ -73,7 +73,7 @@ const { steps, full } = sharperSteps(quality === 'low' ? 1.5 : 2, devicePixelRat
 now = governor.step; const stats = ask.has('stats') ? showStats(governor, renderer) : null
 /** Bloom over the picture, or the picture alone. */
 function lay() { const want = (now?.post ?? 1) > 0.5; if (pipeline.shown === want) return; pipeline.shown = want; pipeline.outputNode = want ? pipeline.full : pipeline.bare; pipeline.needsUpdate = true }
-function fit() { const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, quality === 'low' ? 1.5 : 2) * (now?.pixels ?? 1); if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio); if (canvas.clientWidth !== w || canvas.clientHeight !== h || canvas.width !== Math.floor(w * ratio)) renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix() }
+function fit() { const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, Math.min(devicePixelRatio, quality === 'low' ? 1.5 : 2) * (now?.pixels ?? 1)); if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio); if (canvas.clientWidth !== w || canvas.clientHeight !== h || canvas.width !== Math.floor(w * ratio)) renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix() }
 addEventListener('resize', fit)
 
 async function open(n, { keep = false } = {}) {
