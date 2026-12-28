@@ -156,7 +156,7 @@ export function createCutting({ matter = 'soap', seed = 1, few = false, grow = g
   async function layNext(mine) {
     const i = nth; laying = blade.wait = true; cut = thing.places[i]; let p = null; try { p = await thing.pair(i) } catch (e) { console.error(e) } if (mine !== run) return; if (!p || p.empty) { nth = m.slices = 0; laying = false; say('done', 0.5); return }
     thing.take(i); free(whole); whole = { mesh: place(p.rest) }; const top = p.slice.top || thing.topAt(cut); sitTo = Math.max(0, Math.min(p.rest.low, p.slice.low)); if (blade.state === 'above') blade.high = Math.max(0.05, top - sitTo) // what stood on the part that is gone comes down to the board
-    piece = { mesh: place(p.slice), from: cut, to: Math.max(p.slice.right, cut + 0.02), thick: Math.max(0.02, p.slice.right - cut), high: top, low: p.slice.low, deep: thing.deepAt(cut), t: -1 }; first = laying = blade.wait = false; const q = piece; thing.pair(i + 1); if (m.breaks) { q.bits = thing.shards(i, m.breaks).catch(() => []); q.bits.then(l => { q.ready = l }) } begin()
+    piece = { mesh: place(p.slice), from: cut, to: thing.ends[i], thick: thing.ends[i] - cut, high: top, low: p.slice.low, deep: thing.deepAt(cut), t: -1 }; first = laying = blade.wait = false; const q = piece; thing.pair(i + 1); if (m.breaks) { q.bits = thing.shards(i, m.breaks).catch(() => []); q.bits.then(l => { q.ready = l }) } begin()
   }
   function begin() {
     go = m.flow?.from === 'core' && nth ? go : 0; pours = false; nth++; const h = thing ? H() + sitTo : body.high, d = D(); if (flow) flow.b = { high: h, deep: d }; drained = thing ? drained * 0.3 : drained
