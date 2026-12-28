@@ -86,7 +86,7 @@ export const FORMS = {
   },
 
   heart: {
-    name: 'Heart in bloom', course: 'main', where: 'slab', vessels: ['slab', 'glaze', 'orbit', 'slab'], slots: p => ({ heart: p.pick('heart'), mash: p.pick('root', { apart: 'heart' }), sauce: p.pick('juicy', { near: 'heart' }), small: p.pick('small', { apart: 'heart' }), stalk: p.pick('ringed'), leaf: p.pick('leaf'), roe: p.pick('roe') }),
+    name: 'Heart in bloom', course: 'main', where: 'slab', vessels: ['slab', 'bark', 'slab'], slots: p => ({ heart: p.pick('heart'), mash: p.pick('root', { apart: 'heart' }), sauce: p.pick('juicy', { near: 'heart' }), small: p.pick('small', { apart: 'heart' }), stalk: p.pick('ringed'), leaf: p.pick('leaf'), roe: p.pick('roe') }),
     tones: { heart: 'second', mash: 'main', sauce: 'second', small: 'main', stalk: 'accent', leaf: 'leaf', roe: 'accent' },
     title: d => `Seared ${d.say('heart')} in bloom`, line: d => `Scored and laid on hot stone, it opens by itself. The light in the middle is how you know it is done.`,
     build(K, d) {
