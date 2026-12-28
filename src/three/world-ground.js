@@ -91,7 +91,7 @@ export function liquidMaterial(air) {
     // Foam: a lace that comes and goes at the edge, and streaks where a river runs.
     const lace = texture(soft, xz.sub(go.mul(t.mul(0.8))).div(3.1)).y.mul(0.6).add(texture(soft, xz.add(wind.mul(t.mul(0.2))).div(1.3)).x.mul(0.4)).toVar(), beat = t.mul(0.7).add(texture(soft, xz.div(40)).x.mul(9)).sin().mul(0.06), edge = smoothstep(0.34, 0, depth.add(beat)).mul(L.waves > 0.3 ? 1 : 0.4), foam = smoothstep(0.62, 0.42, lace.add(edge.oneMinus().mul(0.42)).sub(running.mul(0.05))).mul(smoothstep(140, 40, far)).toVar()
     // White where it falls, and streaks of it carried on below.
-    const rush = smoothstep(0.35, 0.75, texture(soft, vec2(xz.dot(vec2(run.y.negate(), run.x)).div(2.1), xz.dot(run).sub(t.mul(5)).div(11))).y.add(steepness.mul(0.35)).sub(0.12)).mul(steepness.max(smoothstep(0.55, 1, running).mul(0.16)));
+    const rush = smoothstep(0.35, 0.75, texture(soft, vec2(xz.dot(vec2(run.y.negate(), run.x)).div(2.1), xz.dot(run).sub(t.mul(5)).div(11))).y.add(steepness.mul(0.12)).sub(0.05)).mul(steepness.mul(0.8).max(smoothstep(0.55, 1, running).mul(0.16)));
     const out = mix(body, mirror, fres).add(u.sunColor.mul(glint)); return vec4(mix(out, col(L.foam).mul(lit).mul(0.95), foam.mul(0.75).max(rush)), alpha.max(foam.mul(0.8)).max(rush).mul(smoothstep(-0.02, 0.09, depth)))
   })()
   m.colorNode = look.xyz; m.opacityNode = look.w; m.name = L.name; return m

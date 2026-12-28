@@ -103,8 +103,13 @@ exportWorldKit(plan)   // a ZIP: height.png (16 bit), height.raw, splat.png, ext
 
 ## What it costs
 
-`quality` is `'low'`, `'medium'`, `'high'` or your own numbers (`WORLD_QUALITY`). Drawn from the arrival with every plant grown, over a handful of seeds:
+`quality` is `'low'`, `'medium'`, `'high'` or your own numbers (`WORLD_QUALITY`). Drawn from the arrival with every plant grown, over a handful of seeds, with software drawing:
 
-(costs)
+| Quality | Triangles drawn | Draws |
+| --- | --- | --- |
+| `low` (what a phone starts with), upright | 177,000 to 381,000 | 81 to 84 |
+| `medium`, wide | 320,000 to 918,000 | 104 to 151 |
+
+The first picture needs the plan (0.2 to 0.5 s of processor time on one server core) and then under 0.05 s for the land round you; the rest of the land, the plants and the ground follow while you look. Walking costs the page about 6 ms of script a frame there. A phone's frame rate has not been measured: the page watches its own and draws fewer pixels when it falls behind.
 
 `node tools/world-shots.mjs` takes pictures of worlds and walks one with the thumb stick; it needs Chrome but no graphics card.
