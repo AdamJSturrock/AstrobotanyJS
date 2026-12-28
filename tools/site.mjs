@@ -54,7 +54,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
   // An example with a folder of its own (examples/<name>/): its pictures, and its worker as a second file beside the page's script.
   if (name === 'slice') await build({ ...common, entryPoints: { 'slice-worker': join(root, 'src/slice-worker.js') }, outdir: join(out, name) }) // it cuts off the main thread; the page asks for it beside itself
-  const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); for (const w of (await readdir(own)).filter(f => f.endsWith('worker.js'))) await build({ ...common, entryPoints: [join(own, w)], outdir: join(out, name), plugins: w === 'pantry-worker.js' ? [plants.worker('../studio/')] : [] }) }
+  const own = join(root, 'examples', name); if (existsSync(own)) { if (name !== 'pantry') await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); for (const w of (await readdir(own)).filter(f => f.endsWith('worker.js'))) await build({ ...common, entryPoints: [join(own, w)], outdir: join(out, name), plugins: w === 'pantry-worker.js' ? [plants.worker('../studio/')] : [] }) }
 }
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/pantry'), join(out, 'pantry/pantry'), { recursive: true }) // pictures of the things in it, at the path the page asks for

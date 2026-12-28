@@ -40,6 +40,8 @@ growItem(item, { detail: 0.4, cuts: [[1, 0, 0, 0]] })    // mesh data, cut in ha
 | `text` | words to look for in the name |
 | `limit` | the most to return (`itemsWhere` only) |
 
+The first look through the whole pantry works out about three thousand things and can take a second or more on a phone. On a page, use `itemsEach(filter)`: it gives them one at a time, and `undefined` for each that does not fit, so you can stop for a frame whenever you like.
+
 A list means any of them will do: `kind: ['herb', 'spice']`.
 
 Three of the tastes are not from here. *Hum* is felt in the teeth like a low note. *Glint* is cold and bright as light on water. *Echo* comes back a minute later.
