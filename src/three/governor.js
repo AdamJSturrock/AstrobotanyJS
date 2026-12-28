@@ -86,10 +86,10 @@ export function governorLine(governor, renderer = null) {
   const n = governor, i = renderer?.info, c = renderer?.domElement, count = x => x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : `${Math.round(x / 1000)}k`, out = [`${Math.round(n.fps)} fps, longest ${Math.round(n.longest)} ms`, `step ${n.index + 1}/${n.steps.length}${n.step.name ? ' ' + n.step.name : ''}${n.trying ? ' (trying)' : ''}${n.capped ? ' (screen at 30)' : ''}`]
   if (i) out.push(`${count(i.render.triangles)} triangles`, `${i.render.drawCalls} draws`, `${Math.round((i.memory.texturesSize ?? 0) / 1e6)} MB textures`); if (c) out.push(`${c.width}x${c.height} ${renderer.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL2'}`); if (n.losses) out.push(`graphics lost ${n.losses}x`); return out.join(' · ')
 }
-/** The same line, small, along the foot of the page. Call the answer once a frame. */
+/** The same line, small, along the foot of the page. Call the answer once a frame. How tall it is stands in the page's --stats, so what lies at the foot can move up: bottom: calc(12px + var(--stats, 0px)). */
 export function showStats(governor, renderer) {
-  const p = document.createElement('p'); p.id = 'stats'; p.style.cssText = 'position:fixed;left:0;right:0;bottom:0;margin:0;padding:2px 6px calc(2px + env(safe-area-inset-bottom));font:11px/1.35 ui-monospace,monospace;color:#fff;background:#000a;text-align:center;pointer-events:none;z-index:99'; document.body.append(p); let next = 0
-  return Object.assign((from = renderer) => { const t = performance.now(); if (t < next) return; next = t + 500; p.textContent = governorLine(governor, from) }, { element: p })
+  const p = document.createElement('p'); p.id = 'stats'; p.style.cssText = 'position:fixed;left:0;right:0;bottom:0;margin:0;padding:2px 6px calc(2px + env(safe-area-inset-bottom));font:10px/1.3 system-ui,sans-serif;color:#fff;background:#000a;text-align:center;pointer-events:none;z-index:99'; document.body.append(p); let next = 0
+  return Object.assign((from = renderer) => { const t = performance.now(); if (t < next) return; next = t + 500; p.textContent = governorLine(governor, from); document.documentElement.style.setProperty('--stats', `${p.offsetHeight}px`) }, { element: p })
 }
 
 /**
