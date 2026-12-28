@@ -26,14 +26,14 @@ const REGISTRIES = { FORMS: 'src/core/skeleton.js', STEMS: 'src/parts/stems.js',
 /** Core code imports these for effect only. What they register is fetched like any family, so in the core they are empty. */
 const LEFT_OUT = f => /^src\/families\/(?!index|registry|editions)/.test(f) || f === 'src/parts/colony.js'
 /** Files of nothing but functions that few plants call: in the core each function asks for its file. */
-const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js', 'src/leaf/call.js']
+const ON_CALL = ['src/parts/fruits-berry.js', 'src/parts/fruits-exotic.js', 'src/parts/fruits-orchard.js', 'src/parts/fruits-tropical.js', 'src/afflict/bake.js', 'src/parts/harvest-call.js', 'src/saw.js', 'src/parts/element-soak.js', 'src/leaf/call.js', 'src/kitchen/cook.js']
 const ANGULAR = 'src/parts/angular.js', js = JSON.stringify
 const quiet = { bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, logLevel: 'warning' }
 
 /** Runs the whole library and reports what is in it. */
 async function look(root) {
   const at = p => relative(root, p).replaceAll('\\', '/')
-  const whole = await build({ ...quiet, absWorkingDir: root, entryPoints: [join(root, 'src/index.js')], outdir: 'x' }), inputs = whole.metafile.inputs, files = Object.keys(inputs)
+  const whole = await build({ ...quiet, absWorkingDir: root, entryPoints: { index: join(root, 'src/index.js'), ...Object.fromEntries(ON_CALL.map((f, i) => [`call${i}`, join(root, f)])) }, outdir: 'x' }), inputs = whole.metafile.inputs, files = Object.keys(inputs)
   const traced = await build({
     ...quiet, absWorkingDir: root, platform: 'node', outdir: 'x', metafile: false,
     stdin: { resolveDir: root, contents: `import './src/index.js'\n${files.map((f, i) => `import * as m${i} from './${f}'`).join('\n')}\nexport default { ${files.map((f, i) => `${js(f)}: m${i}`)} }` },

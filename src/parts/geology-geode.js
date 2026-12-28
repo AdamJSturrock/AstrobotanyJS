@@ -1,7 +1,7 @@
 // Stones with something inside: geodes broken open, a cathedral, sawn agate and a dragon's egg.
 // The layers of a broken rim (rind, bands, then crystals that point at the middle) follow the geode of ProcThreeTree's
 // src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md. The bodies are our fields.
-import { add, asWas, blend, clamp, crackle, cross, crystal, dot, facets, chips as flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
+import { add, asWas, blend, clamp, crackle, cross, crystal, dot, facets, chips as flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
 
 /** The bands of agate of this plant, by depth 0 rind .. 1 cavity: sharp layers of a few related colours with white and dark lines between. */
 export const agate = ctx => ctx.once('agate', r => {
@@ -41,10 +41,17 @@ function brim(ctx, m, { S, c, inner, outer, r = [S, S, S] }, n, at, bands, lit, 
   const P = m.posA, v = i => [P[(from + i) * 3], P[(from + i) * 3 + 1], P[(from + i) * 3 + 2]], up = dot(cross(sub(v(NA + 1), v(NA)), sub(v(2 * NA), v(NA))), n) > 0
   for (let j = 0; j < NR + 2; j++) for (let i = 0; i < NA; i++) { const a = from + j * NA + i, b = from + j * NA + (i + 1) % NA; up ? m.quad(a, b, b + NA, a + NA) : m.quad(a, a + NA, b + NA, b) }
 }
-/** Crystals that line a hollow and point into it. */
+/** Crystals that line a hollow: they stand out of its wall side by side, points inward, great ones in the depth and ever smaller towards the rim. */
 export function lining(ctx, m, h, { n, size, look, l = [1.7, 2.6], habit = 'quartz', to = h.c, key = 'lining', up = 0 }) {
-  const rng = ctx.fork(key).rng, list = spots(rng, h, ctx.count(n), size * (ctx.detail < 0.5 ? 1.4 : 0.8), (p) => Math.abs(h.inner(...p)) < h.S * 0.04 && h.cut(...p) < -h.S * 0.03)
-  for (const e of list) { const k = size * rng.range(0.45, 1.15) * (rng.chance(0.08) ? 1.5 : 1), d = norm(add(add(norm(sub(to, e.p)), mul(rng.dir(), 0.38)), [0, up, 0])); facets(m, crystal(habit, rng, rng.range(...l)), frame(mad(e.p, d, -k * 0.6), d, rng.dir()), k, look, { bevel: ctx.detail < 0.6 ? 0 : 0.13, grain: 0, safe: !asWas(ctx) }) }
+  const rng = ctx.fork(key).rng, S = h.S, most = ctx.count(n * 2.1), coarse = ctx.detail < 0.5 ? 1.5 : 1, kind = { cube: 'corner', plate: 'spire' }[habit] ?? habit, wall = [], put = [], e = S * 0.03 // cubes show a corner, and flat plates would lie like paper
+  for (let i = 0; i < h.n; i++) { const p = [h.P[i * 3], h.P[i * 3 + 1], h.P[i * 3 + 2]]; if (Math.abs(h.inner(...p)) > S * 0.04) continue; const deep = -h.cut(...p); if (deep > S * 0.02) wall.push([p, deep]) }
+  for (let i = wall.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)), q = wall[i]; wall[i] = wall[j]; wall[j] = q }
+  // Twice round: first the great ones, then small ones into every gap they left.
+  for (const fill of ctx.detail < 0.3 ? [1] : [1, 0.5]) for (const [p, deep] of wall) {
+    if (put.length >= most) break; const t = smooth(0, S * 0.7, deep), w = size * coarse * fill * mix(0.32, 1.12, t) * rng.range(0.72, 1.18); if (put.some(o => len(sub(o.p, p)) < (o.w + w) * 0.7)) continue; put.push({ p, w })
+    const g = norm([0, 1, 2].map(k => { const a = [...p], b = [...p]; a[k] -= e; b[k] += e; return h.inner(...a) - h.inner(...b) })), d = norm(add(add(mul(g, 0.85), mul(norm(sub(to, p)), 0.3)), add(mul(rng.dir(), 0.17), [0, up, 0]))); let L = rng.range(...l) * mix(0.8, 1.15, t); while (L > 1.35 && h.cut(...mad(p, d, w * L)) > -S * 0.01) L *= 0.85
+    facets(m, crystal(kind, rng, L + 0.5), frame(mad(p, d, -w * 0.5), d, rng.dir()), w, look, { bevel: ctx.detail < 0.6 || w < size * 0.5 ? 0 : 0.11, grain: 0, safe: !asWas(ctx) })
+  }
 }
 // Which way a specimen opens: towards where it is mostly looked at from.
 const front = (rng, up, w = 0.5) => { const a = 1.05 + rng.range(-w, w), s = Math.sqrt(1 - up * up); return [Math.cos(a) * s, up, Math.sin(a) * s] }

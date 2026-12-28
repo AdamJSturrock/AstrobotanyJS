@@ -5,7 +5,8 @@
 <title>Plants in four dimensions</title>
 <!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/dimensions.html
      Pick a plant and drag the slider: the plant turns, or is sliced, through a fourth direction. Any plant of the library can do it.
-     ?webgl draws with WebGL2, ?plant=dmtwin opens one, &view=slice, &turn=90 (degrees), &slice=-1..1, &still stops the clock. -->
+     ?webgl draws with WebGL2, ?plant=dmtwin opens one, &view=slice, &turn=90 (degrees), &slice=-1..1, &still stops the clock.
+     ?fold=24 opens the third view, bodies of 8 to 32 dimensions, with &seed=7 for one of them. -->
 <style>
   :root { --ink: #f2eee6; --dim: #b9b4aa; --line: #ffffff26; --card: #0e1118e8; --lit: #8fe9ff }
   * { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0c14; color: var(--ink); font: 16px/1.45 system-ui, sans-serif } canvas { position: fixed; inset: 0; display: block; touch-action: none; outline: none }
@@ -14,6 +15,7 @@
   #why { margin: 0 0 8px; font-size: 15px; min-height: 2.9em } .row { display: flex; gap: 8px } button, select { min-height: 44px; min-width: 44px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff12; color: inherit; font: inherit; padding: 0 14px } button { cursor: pointer } button[aria-pressed=true] { background: var(--lit); color: #06222a; border-color: transparent; font-weight: 600 }
   select { flex: 1; min-width: 0; appearance: none; text-overflow: ellipsis } select option, select optgroup { color: #111 } :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px } .seg { flex: 1 }
   label.dial { display: grid; grid-template-columns: 1fr auto; font-size: 14px; color: var(--dim); margin: 6px 0 10px } label.dial output { color: var(--ink); font-variant-numeric: tabular-nums } input[type=range] { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--lit); touch-action: pan-y }
+  [hidden] { display: none !important } #dims { margin-bottom: 8px } #dims button { flex: 1; padding: 0 } #hold { flex: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none } #another { background: var(--lit); color: #06222a; border-color: transparent; font-weight: 600; flex: 1 }
   @media (min-width: 900px) { #panel { left: 24px; translate: 0 0; bottom: 24px } h1 { font-size: 34px } header { left: 28px; top: 24px } }
 </style>
 <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
@@ -22,9 +24,14 @@
 <header><h1 id="name">Plants in four dimensions</h1><p id="about">Growing the first one...</p></header>
 <section id="panel">
   <p id="why" aria-live="polite"></p>
-  <label class="dial" for="dial"><span id="what">Turned through the fourth dimension</span><output id="much" for="dial">0°</output><input id="dial" type="range" min="0" max="360" step="1" value="0"></label>
-  <div class="row" style="margin-bottom:8px"><button class="seg" id="turn" aria-pressed="true">Turn</button><button class="seg" id="slice" aria-pressed="false">Slice</button><button class="seg" id="play" aria-pressed="true">Moving</button></div>
-  <div class="row"><button id="prev" aria-label="Plant before">‹</button><select id="pick" aria-label="Choose a plant"></select><button id="next" aria-label="Next plant">›</button></div>
+  <div class="row" style="margin-bottom:8px"><button class="seg" id="turn" aria-pressed="true">Turn</button><button class="seg" id="slice" aria-pressed="false">Slice</button><button class="seg" id="fold" aria-pressed="false">8 to 32</button></div>
+  <div id="folds" hidden>
+    <div class="row" id="dims" role="group" aria-label="How many dimensions"></div>
+    <div class="row" style="margin-bottom:8px"><button id="another">Invent another</button><button id="hold">Hold front view</button></div>
+    <div class="row"><button class="seg" id="grown">Grow a plant on it</button></div>
+  </div>
+  <div id="fourth"><label class="dial" for="dial"><span id="what">Turned through the fourth dimension</span><output id="much" for="dial">0°</output><input id="dial" type="range" min="0" max="360" step="1" value="0"></label>
+  <div class="row"><button id="play" aria-pressed="true">Moving</button><button id="prev" aria-label="Plant before">‹</button><select id="pick" aria-label="Choose a plant"></select><button id="next" aria-label="Next plant">›</button></div></div>
 </section>
 <script type="module">
 const $ = id => document.getElementById(id), sorry = text => { $('about').textContent = text; $('panel').hidden = true }
@@ -34,7 +41,7 @@ else start().catch(e => { console.error(e); sorry('The 3D picture could not be s
 
 async function start() {
   const THREE = await import('three/webgpu'), { color, float, Fn, mix, positionWorld, screenUV, smoothstep, vec2, vec4 } = await import('three/tsl'), { OrbitControls } = await import('three/addons/controls/OrbitControls.js')
-  const { clock, createPlant, FAMILIES, setFourth } = await import('../src/three/index.js'), { fourthIn } = await import('../src/dim/warp.js'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches, DEG = Math.PI / 180
+  const { clock, createFold, createPlant, FAMILIES, setFourth } = await import('../src/three/index.js'), { fourthIn } = await import('../src/dim/warp.js'), { foldShape } = await import('../src/dim/fold.js'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches, DEG = Math.PI / 180
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: ask.has('webgl') || !navigator.gpu }); await renderer.init(); renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; document.body.prepend(renderer.domElement)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200), controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = false; controls.maxPolarAngle = 1.65
   scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.42)).length(); return vec4(mix(color('#27324a'), color('#070910'), smoothstep(0.02, 0.8, d)), 1) })()
@@ -44,34 +51,54 @@ async function start() {
   // Our own first, then ordinary plants that never asked for a fourth dimension.
   const own = [...FAMILIES.values()].filter(f => f.habitat === 'beyond'), plain = ['oak', 'netwood', 'orchid', 'opalfern', 'heartcage', 'sporecannon', 'kinredmaple'].filter(id => FAMILIES.has(id)).map(id => FAMILIES.get(id)), all = [...own, ...plain], G = (label, list) => { const g = document.createElement('optgroup'); g.label = label; for (const f of list) g.append(new Option(f.name, f.id)); return g }
   $('pick').append(G('Born in four dimensions or more', own), G('Ordinary plants, given a fourth', plain))
+  // Bodies of 8 to 32 dimensions: the bare thing, or a plant grown on it.
+  const SPACES = [8, 12, 16, 24, 32], GROWN = all.filter(f => f.genes?.dims).map(f => f.id); let body = null, dims = 16, kin = 1, grown = -1, hold = false, away = 0.7, ahead = 0.7
   let mesh = null, own4 = false, view = 'turn', moving = !calm && !ask.has('still'), turn = 0, slice = 0, busy = false
   const WHY = { turn: 'You are seeing a shadow. The plant turns through a direction we cannot point in; limbs shrink as they turn away, and return from the other side.', slice: 'Only the part of the plant that lies in our space shows, like a cut through a loaf. The bright edges are where it leaves.' }
-  const draw = () => { $('turn').ariaPressed = view === 'turn'; $('slice').ariaPressed = view === 'slice'; $('play').ariaPressed = moving; $('play').textContent = moving ? 'Moving' : 'Still'; $('why').textContent = WHY[view]; $('what').textContent = view === 'turn' ? 'Turned through the fourth dimension' : 'Where our space cuts it'
+  const draw = () => { $('fold').ariaPressed = view === 'fold'; $('folds').hidden = view !== 'fold'; $('fourth').hidden = view === 'fold'; for (const b of $('dims').children) b.ariaPressed = +b.value === dims; if (view === 'fold') { $('turn').ariaPressed = $('slice').ariaPressed = false; return } $('turn').ariaPressed = view === 'turn'; $('slice').ariaPressed = view === 'slice'; $('play').ariaPressed = moving; $('play').textContent = moving ? 'Moving' : 'Still'; $('why').textContent = WHY[view]; $('what').textContent = view === 'turn' ? 'Turned through the fourth dimension' : 'Where our space cuts it'
     const d = $('dial'); if (view === 'turn') { d.min = 0; d.max = 360; d.step = 1; d.value = Math.round(turn / DEG) } else { d.min = -1; d.max = 1; d.step = 0.005; d.value = slice } said() }
   const said = () => { $('much').textContent = view === 'turn' ? `${Math.round(turn / DEG) % 361}°` : slice < -0.98 || slice > 0.98 ? 'gone' : slice.toFixed(2) }
-  const put = () => { if (mesh) setFourth(mesh, { view, turn, slice, speed: 0, sweep: 0 }) }
+  const put = () => { if (mesh) setFourth(mesh, { view: view === 'slice' ? view : 'turn', turn, slice, speed: 0, sweep: 0 }) }
   // Stand where the whole plant, at its widest turn, fits between the words and the panel.
   function frame(m) {
     const q = m.userData.plant, h = q.height, wide = 2.1 * Math.max(q.hi[0], -q.lo[0], q.hi[2], -q.lo[2], q.fourth.far), tan = Math.tan(15 * DEG), side = innerWidth >= 900, top = side ? 0 : $('about').getBoundingClientRect().bottom, end = side ? innerHeight : $('panel').getBoundingClientRect().top, free = Math.max(0.25, (end - top) / innerHeight), far = Math.max(h * 1.16 / free, wide / camera.aspect) / 2 / tan
     const lift = (0.5 - (top + end) / 2 / innerHeight) * 2 * far * tan; controls.target.set(0, h * 0.5 - lift, 0); camera.position.set(0, h * 0.5 - lift + far * 0.12, far); controls.minDistance = far * 0.3; controls.maxDistance = far * 3
   }
-  async function show(id) {
+  async function show(id, on = null) {
     if (busy) return; busy = true; const f = FAMILIES.get(id); $('pick').value = id; $('name').textContent = f.name; $('about').textContent = 'Growing...'; await new Promise(r => setTimeout(r, 30))
     try {
-      own4 = f.habitat === 'beyond'; const m = createPlant({ family: id, seed: f.poster ?? 1, ...(own4 ? {} : { fourth: { amount: 0.65 } }) }, { detail: phone ? 0.5 : 0.8 }); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() } mesh = m; scene.add(m)
+      own4 = f.habitat === 'beyond'; const m = createPlant({ family: id, seed: f.poster ?? 1, ...on, ...(own4 ? {} : { fourth: { amount: 0.65 } }) }, { detail: phone ? 0.5 : 0.8 }); leave(); if (mesh) { scene.remove(mesh); mesh.geometry.dispose() } mesh = m; scene.add(m)
       const first = fourthIn({ genome: m.userData.plant.genome, body: { fourth: m.userData.plant.fourth.o } }); if (!ask.has('view')) view = first.view; turn = 0; slice = 0
       $('about').textContent = f.about; frame(m)
     } finally { busy = false } put(); draw()
   }
+  const big = n => n.length < 16 ? (+n).toLocaleString('en') : `about ${n[0]}.${n[1]} × 10${[...String(n.length - 1)].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')}`
+  /** Show the body with this number of dimensions and this seed. */
+  function invent(n, seed) {
+    dims = n; kin = seed; grown = -1; view = 'fold'; $('turn').ariaPressed = $('slice').ariaPressed = false; if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null } if (body) { scene.remove(body); body.dispose() }
+    body = createFold({ seed: `${kin}/0`, dims, rings: 3, corners: 280, edges: 400 }); scene.add(body); floor.visible = false; const s = body.shape
+    $('name').textContent = `${dims} dimensions`; $('about').textContent = `No. ${kin}. The whole body has ${big(s.whole.corners)} corners; here are ${s.points.length} of them.`; $('why').textContent = `Every bar is a true edge. Held from the front it repeats ${s.fold} times round its middle.`; $('grown').textContent = 'Grow a plant on it'; draw()
+    const side = innerWidth >= 900, top = side ? 0 : $('about').getBoundingClientRect().bottom, end = side ? innerHeight : $('panel').getBoundingClientRect().top, free = Math.max(0.25, (end - top) / innerHeight), tan = Math.tan(15 * DEG), far = Math.max(2.3 / free, 2.35 / camera.aspect) / 2 / tan, lift = (0.5 - (top + end) / 2 / innerHeight) * 2 * far * tan
+    body.position.y = 1.2; controls.target.set(0, 1.2 - lift, 0); camera.position.set(0, 1.2 - lift, far); controls.minDistance = far * 0.3; controls.maxDistance = far * 3; ahead = 0.7; if (calm || ask.has('still')) { ahead = away = 0 } body.turn(away)
+  }
+  /** Leave the bare bodies for a plant of the page. */
+  const leave = () => { if (body) { scene.remove(body); body.dispose(); body = null } floor.visible = true }
+  for (const n of SPACES) { const b = document.createElement('button'); b.value = b.textContent = n; b.setAttribute('aria-label', `${n} dimensions`); b.onclick = () => invent(n, kin); $('dims').append(b) }
+  $('fold').onclick = () => invent(dims, kin); $('another').onclick = () => { // of a few drawn, the first that repeats often: those make the clearest star
+    let n; for (let k = 0; k < 5; k++) { n = 1 + Math.floor(Math.random() * 9999); if (foldShape({ seed: `${n}/0`, dims, corners: 280, edges: 400 }).fold > 5) break } invent(dims, n) }
+  { const h = $('hold'), on = v => { hold = v; h.ariaPressed = v; if (v && grown >= 0) invent(dims, kin); if (v) { camera.position.set(0, controls.target.y, controls.getDistance()); ahead = Math.round(away / (2 * Math.PI)) * 2 * Math.PI } }; h.ariaPressed = false; h.onpointerdown = e => { try { h.setPointerCapture(e.pointerId) } catch { /* the finger is gone already */ } on(true) }; h.onpointerup = h.onpointercancel = () => on(false); h.oncontextmenu = e => e.preventDefault(); h.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); on(true) } }; h.onkeyup = h.onblur = () => { if (hold) on(false) } }
+  // The same body as each of its plants in turn. Their own dial holds the number of dimensions.
+  $('grown').onclick = async () => { const next = (grown + 1) % GROWN.length; await show(GROWN[next], { seed: kin, genes: { dims } }); grown = next; view = 'fold'; $('why').textContent = `Grown from the same number, ${kin}, in ${dims} dimensions. It turns through the fourth of them.`; $('grown').textContent = 'Another kind of plant'; draw() }
   $('dial').oninput = () => { moving = false; $('play').ariaPressed = false; $('play').textContent = 'Still'; if (view === 'turn') turn = $('dial').value * DEG; else slice = +$('dial').value; put(); said() }
-  for (const v of ['turn', 'slice']) $(v).onclick = () => { view = v; put(); draw() }
+  for (const v of ['turn', 'slice']) $(v).onclick = async () => { const was = view; view = v; if (was === 'fold' && !mesh) { await show($('pick').value); view = v } put(); draw() }
   $('play').onclick = () => { moving = !moving; draw() }; $('pick').onchange = () => show($('pick').value); const step = k => show(all[(all.findIndex(f => f.id === $('pick').value) + k + all.length) % all.length].id); $('next').onclick = () => step(1); $('prev').onclick = () => step(-1)
-  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', () => { size(); if (mesh) frame(mesh) }); size()
-  if (ask.get('view') === 'slice') view = 'slice'; const asked = ask.get('plant'); await show(FAMILIES.has(asked) ? asked : 'dmtwin'); if (ask.has('view')) view = ask.get('view') === 'slice' ? 'slice' : 'turn'; if (ask.has('turn')) turn = +ask.get('turn') * DEG; if (ask.has('slice')) slice = +ask.get('slice'); put(); draw()
+  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', () => { size(); if (mesh) frame(mesh); else if (body) invent(dims, kin) }); size()
+  if (ask.get('view') === 'slice') view = 'slice'; const asked = ask.get('plant'), given = +ask.get('fold'); if (ask.has('fold')) { $('pick').value = 'dmtwin'; invent(SPACES.includes(given) ? given : 16, Math.max(1, Math.floor(+ask.get('seed')) || 1)) } else await show(FAMILIES.has(asked) ? asked : 'dmtwin'); if (ask.has('view')) view = ask.get('view') === 'slice' ? 'slice' : 'turn'; if (ask.has('turn')) turn = +ask.get('turn') * DEG; if (ask.has('slice')) slice = +ask.get('slice'); put(); draw(); window.ready = true
   let last = 0, phase = 0; renderer.setAnimationLoop(t => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t; controls.update()
     // One turn in about eighteen seconds, or our space swept through the plant and back.
-    if (moving && mesh && document.visibilityState === 'visible') { if (view === 'turn') turn = (turn + dt * 0.35) % (Math.PI * 2); else { phase += dt * 0.3; if (own4 && mesh.userData.plant.genome.family === 'dmfern') turn = (turn + dt * 0.16) % (Math.PI * 2); else slice = Math.sin(phase) } put(); $('dial').value = view === 'turn' ? turn / DEG : slice; said() }
+    if (body) { if (!hold && moving) ahead += dt * 0.32; away += (ahead - away) * Math.min(1, dt * (hold ? 5 : 3)); body.turn(away) }
+    if (moving && mesh && document.visibilityState === 'visible') { if (view !== 'slice') turn = (turn + dt * 0.35) % (Math.PI * 2); else { phase += dt * 0.3; if (own4 && mesh.userData.plant.genome.family === 'dmfern') turn = (turn + dt * 0.16) % (Math.PI * 2); else slice = Math.sin(phase) } put(); $('dial').value = view === 'slice' ? slice : turn / DEG; said() }
     renderer.render(scene, camera)
   })
   if (ask.has('still')) clock.rate = 0; document.title = 'ready'; setTimeout(() => { document.title = 'Plants in four dimensions' }, 60000)

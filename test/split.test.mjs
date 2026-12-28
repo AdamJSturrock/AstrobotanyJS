@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { splitPlants } from '../tools/split.mjs'
 import * as whole from '../src/index.js'
+import { dishJob } from '../src/kitchen/cook.js'
 import { cutJob } from '../src/parts/harvest-call.js'
 import { Rng } from '../src/core/rng.js'
 
@@ -37,6 +38,9 @@ test('descriptions come after the first plant, and nothing the page does before 
   assert.deepEqual([...page.early], [], 'read before it came')
   assert.equal(page.FAMILIES.get(cold).about, ''); await core.growWhenLoaded({ family: cold, seed: 1 }, { detail: 0.05 }); page.tell(core.aboutOf({ family: cold })); assert.equal(page.FAMILIES.get(cold).about, whole.FAMILIES.get(cold).about, 'a plant brings its own')
   await page.words(); for (const id of ids) assert.equal(page.FAMILIES.get(id).about, whole.FAMILIES.get(id).about, id)
+})
+test('the kitchen cooks the same dish from its pieces', async () => {
+  const told = [], ask = { seed: 4, form: 'heart' }, { d } = await core.cookWhenLoaded({ ask, detail: 0.12 }, r => told.push(r)), recipe = dishJob({ order: ask }); assert.deepEqual(JSON.parse(JSON.stringify(told[0])), JSON.parse(JSON.stringify(recipe))); assert.equal(print(d), print(dishJob({ cook: recipe, detail: 0.12 })))
 })
 test('hybrids, body plans and grafts, with nothing loaded before them', async () => {
   const r = new Rng('split pairs')
