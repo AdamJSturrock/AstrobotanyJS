@@ -4,6 +4,7 @@ import { remake as again } from './editions.js'
 import * as A from '../parts/remake-i-1.js'
 import * as B from '../parts/remake-i-2.js'
 import * as C from '../parts/remake-i-3.js'
+import * as D from '../parts/remake-i-4.js'
 
 const calm = { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], frost: [0, 0], beat: [0, 0], throb: [0, 0], breath: [0, 0], run: [0.4, 0.9], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.2, 0.6], ring: [0, 0.4], restless: [0.4, 1], shy: [0.3, 1] }
 const remake = (id, over) => again(id, { ...over, genes: { ...calm, ...over.genes } }), pace = (a, b) => [a, b, (a + b) / 2, 'Pace of its folding', 'move']
@@ -26,3 +27,9 @@ remake('greaseleaf', { echo: 'soap films in a wire frame', about: 'Films of oil 
   poster: 101, build: C.greaseleaf, height: [0.6, 1.8], genes: { hyper: pace(0.3, 0.6), bands: [1.4, 3, 2.1, 'Bands of colour', 'shape'] } })
 remake('padcactus', { echo: 'Descartes’ kissing circles', about: 'Discs that touch discs. In the room between any three sits a fourth, and in the rooms it leaves sit three more, for as long as there is room. The whole of it leans out towards the sun like a sail.',
   poster: 101, build: C.padcactus, height: [0.8, 3], genes: { hyper: pace(0.3, 0.6), ribs: [10, 16, 12, 'Ribs', 'shape'] } })
+remake('arilwood', { echo: 'Hilbert’s curve, which visits every place once', about: 'One branch that never forks. It turns a corner, and another, until there is no room in the cube it has not been in. Clear cups sit on the corners, each with a lit seed in it.',
+  poster: 101, build: D.arilwood, height: [2, 7], genes: { hyper: pace(0.25, 0.5), arils: [4, 7, 5, 'Steps between cups', 'shape'] } })
+remake('teadaisy', { echo: 'daisy chains, taken at their word', about: 'Chains that stand. No link is fastened to any other, and nobody holds the top; a gold stud with white rays sits on every third. When it is warm they ring.',
+  poster: 101, build: D.teadaisy, height: [0.6, 1.8], genes: { hyper: pace(0.35, 0.7), studs: [9, 14, 11, 'Studs round a link', 'shape'] } })
+remake('caudextree', { echo: 'balloons at their moorings', about: 'A bag of something lighter than air, in a net, tied down. It keeps a small fire under its mouth, and all its weight is in the stone that reminds it where it lives.',
+  poster: 101, build: D.caudextree, height: [1, 3.6], genes: { hyper: pace(0.3, 0.6), gores: [9, 14, 11, 'Gores', 'shape'] } })
