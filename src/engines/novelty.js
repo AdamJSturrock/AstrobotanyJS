@@ -6,7 +6,7 @@ import { Rng } from '../core/rng.js'
 import { clamp, mix, smooth } from '../core/math.js'
 import { lin2lab } from '../core/color.js'
 import { inventPalette } from '../core/palette.js'
-import { cross, evolve, genesOf, PARTS, resolve, vary } from '../genome.js'
+import { cross, evolve, familyOf, genesOf, PARTS, resolve, vary } from '../genome.js'
 import { grow } from '../grow.js'
 import { MATTER } from '../parts/matter.js'
 
@@ -204,7 +204,7 @@ export function nicheOf(desc, grid = DEFAULT_GRID) {
 
 /** Keep mutated/crossed genomes valid: rooted families stay grounded and pinned genes stay inside their family bounds. */
 export function sanitizeGenome(genome) {
-  const f = FAMILIES.get(genome.family)
+  const f = familyOf(genome)
   if (!f) return genome
   const G = genesOf(f), genes = { ...genome.genes }
   const isFree = f.habitat === 'adrift' || MOVE.some(k => f.genes[k]?.[1] > 0)
@@ -239,7 +239,7 @@ export function mutateGenome(parentA, parentB, rng) {
   }
 
   // Push a few cross-cutting dials (matter, armour, angular, light, life, height, palette) to reach far corners of the grid.
-  const f = FAMILIES.get(child.family), G = genesOf(f), genes = { ...child.genes }
+  const f = familyOf(child), G = genesOf(f), genes = { ...child.genes }
   let height = child.height, palette = child.palette
   const tweaks = rng.int(1, 3)
   for (let t = 0; t < tweaks; t++) {

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { biomeAt, biomeMix, biomesOf, FAMILIES, grow, planetGroups, PLANETS, randomPlanet, sceneOf, speciesIn, speciesOf, worldOf } from '../src/index.js'
+import { biomeAt, biomeMix, biomesOf, EDITION, FAMILIES, grow, planetGroups, PLANETS, randomPlanet, sceneOf, speciesIn, speciesOf, worldOf } from '../src/index.js'
 import { hex, lin2lab } from '../src/core/color.js'
 import { Rng } from '../src/core/rng.js'
 import { PLACES } from '../src/planets/places.js'
@@ -13,12 +13,27 @@ const names = Object.keys(PLANETS), OLD = ['Second Earth', 'Red dwarf jungle', '
 const say = x => JSON.stringify(x, (k, v) => (typeof v === 'number' ? +v.toPrecision(9) : v))
 const flat = w => say({ ...w, families: [...w.families].filter(([id]) => !FAMILIES.get(id).late) }), lab = c => lin2lab(hex(c)), apart = (a, b) => Math.hypot(...lab(a).map((x, i) => x - lab(b)[i]))
 
-test('the first eleven planets, their species and planets from a seed are what they always were', () => {
+// The prints hold whole genomes, taken when every plant was its first drawing. Which edition grows is one switch, so it is turned back for them
+// here; what a second edition may not change is who lives where, and that is asked with the switch as it stands (the test after this one).
+const first = f => { const now = EDITION.now; EDITION.now = 1; try { return f() } finally { EDITION.now = now } }
+
+test('the first eleven planets, their species and planets from a seed are what they always were', () => first(() => {
   assert.deepEqual(names.slice(0, 11), OLD)
   const h = createHash('sha256'); for (const n of OLD) { const w = worldOf(PLANETS[n]); h.update(n + say(PLANETS[n]) + flat(w)); for (let s = 1; s <= 60; s++) h.update(say(speciesOf(w, s))) }
   assert.equal(h.digest('hex').slice(0, 24), 'cf4e8ec45303b02d2b65c4b1') // taken before any planet was added
   const k = createHash('sha256'); for (let s = 1; s <= 200; s++) { const p = randomPlanet(s); k.update(say(p)); if (s % 10 === 0) { const w = worldOf(p); k.update(flat(w) + say(speciesOf(w, s))) } }
   assert.equal(k.digest('hex').slice(0, 24), '295b3ef478750f8259f08073')
+}))
+test('plants drawn again live where they lived: the same planets, tables, species, seeds and colours in either edition', () => {
+  assert.equal(EDITION.now, 2); let again = 0
+  // A seed still means the same plant of the same kind; only the dials and the drawing of a remade one are new.
+  const all = () => [...OLD.map(n => PLANETS[n]), ...Array.from({ length: 20 }, (_, i) => randomPlanet(i * 10 + 10))].map(p => { const w = worldOf(p); return { planet: say(p), table: flat(w), species: Array.from({ length: 60 }, (_, i) => speciesOf(w, i + 1)) } })
+  const now = all(), was = first(all), who = g => say([g.family, g.seed, g.palette, g.hue])
+  now.forEach((a, i) => {
+    const b = was[i]; assert.equal(a.planet, b.planet); assert.equal(a.table, b.table)
+    a.species.forEach((g, j) => { const o = b.species[j]; assert.equal(who(g), who(o)); assert.ok(!('edition' in o)); if (g.edition) again++; else assert.equal(say(g), say(o), `${g.family} was not drawn again, so nothing of it changes`) })
+  })
+  assert.ok(again > 20, `only ${again} of them were drawn again`)
 })
 test('every new planet is a whole world: numbers, colours, inhabitants that exist', () => {
   assert.ok(fresh.length >= 29); assert.equal(new Set(names.map(n => PLANETS[n].seed)).size, names.length)
