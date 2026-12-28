@@ -6,7 +6,7 @@ import '../index.js' // so the families are registered
 import { attachLenses } from './lens.js'
 import { facts, toGeometry } from './plant.js'
 import { bakeImpostor, impostorMaterial, whyNotImpostor } from './impostor.js'
-import { attribute, cameraViewMatrix, cos, float, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, positionView, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, cos, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, positionView, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { noiseMaps } from './world-air.js'
 import { farMaterial, plantMaterial, world as flora } from './material.js'
 import { rand2 } from '../world/noise2.js'
@@ -20,6 +20,8 @@ const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1900, 620, 200, 420], FAR = [620
 /** Room for copies: near, middle, card. */
 const ROOM = [[80, 600, 5200], [140, 800, 2600], [420, 900, 2400], [70, 300, 1400]]
 const SQUARE = 32
+/** Clear glass writes no depth, so it has to be drawn after the water (5, world-ground.js), or a lake behind a glass plant is painted over it and only its rims are left. */
+const AFTER_WATER = 5.5
 
 /** Where a copy stands, from the two rows of numbers it brings: place and size, and its turn. */
 const rise = uniform(1).onObjectUpdate(({ object }) => object?.userData.rise ?? 1)
@@ -27,8 +29,8 @@ export function placeOf() {
   const p = attribute('stand', 'vec4'), q = attribute('spin', 'vec4'), s = p.w.mul(rise), x = q.x, y = q.y, z = q.z, w = q.w
   return mat4(vec4(y.mul(y).add(z.mul(z)).mul(-2).add(1).mul(s), x.mul(y).add(z.mul(w)).mul(2).mul(s), x.mul(z).sub(y.mul(w)).mul(2).mul(s), 0), vec4(x.mul(y).sub(z.mul(w)).mul(2).mul(s), x.mul(x).add(z.mul(z)).mul(-2).add(1).mul(s), y.mul(z).add(x.mul(w)).mul(2).mul(s), 0), vec4(x.mul(z).add(y.mul(w)).mul(2).mul(s), y.mul(z).sub(x.mul(w)).mul(2).mul(s), x.mul(x).add(y.mul(y)).mul(-2).add(1).mul(s), 0), vec4(p.xyz, 1))
 }
-/** Far plants wear the plain material, which knows nothing of thin films and would leave a shimmering plant black: its mean colour over a turn stands in for them, and no metal, as there is no sky for it to give back. */
-function filmed(m) { const skin = attribute('skin', 'vec4'), facing = normalViewGeometry.z.abs(), hue = vec3(cos(facing.mul(5.1).add(0.4)), cos(facing.mul(5.1).add(2.3)), cos(facing.mul(5.1).add(4.4))).mul(0.3).add(0.42), ink = vec4(m.colorNode), pearl = smoothstep(0.4, 0.95, skin.z).mul(0.62); m.colorNode = vec4(mix(ink.xyz, hue.mul(ink.xyz.length().mul(0.7).add(0.35)), pearl), ink.w); m.metalnessNode = skin.z.mul(0.12); return m }
+/** Far plants wear the plain material, which knows nothing of thin films and would leave a dark or grey shimmering plant black: its mean colour over a turn stands in for them, and no metal, as there is no sky for it to give back. A plant with a strong colour of its own keeps it. */
+function filmed(m) { const skin = attribute('skin', 'vec4'), facing = normalViewGeometry.z.abs(), hue = vec3(cos(facing.mul(5.1).add(0.4)), cos(facing.mul(5.1).add(2.3)), cos(facing.mul(5.1).add(4.4))).mul(0.3).add(0.42), ink = vec4(m.colorNode), most = ink.x.max(ink.y).max(ink.z), grey = smoothstep(0.6, 0.35, most.sub(ink.x.min(ink.y).min(ink.z)).div(most.max(0.01))), dim = smoothstep(0.2, 0.08, ink.xyz.length()).max(grey), pearl = smoothstep(0.4, 0.95, skin.z).mul(0.62).mul(dim); m.colorNode = vec4(mix(ink.xyz, hue.mul(ink.xyz.length().mul(0.7).add(0.35)), pearl), ink.w); m.metalnessNode = skin.z.mul(mix(0.55, 0.12, dim)); return m }
 /** Rain darkens and polishes a plant, snow settles on what faces up. Works on any of the plant materials. */
 function weathered(m, air) {
   // Darker where it leaves the ground: light does not get in between a foot and the earth.
@@ -55,7 +57,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function crowd(d, materials, room) {
     const from = d.isBufferGeometry ? d : toGeometry(d), g = new THREE.InstancedBufferGeometry(), rows = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 8), 8).setUsage(THREE.DynamicDrawUsage)
     for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setIndex(from.index); for (const q of from.groups) g.addGroup(q.start, q.count, q.materialIndex); g.setAttribute('stand', new THREE.InterleavedBufferAttribute(rows, 4, 0)); g.setAttribute('spin', new THREE.InterleavedBufferAttribute(rows, 4, 4)); g.instanceCount = 0
-    const mesh = new THREE.Mesh(g, materials); mesh.frustumCulled = false; mesh.visible = false; mesh.receiveShadow = !quality.plain; if (d.genome) mesh.userData.plant = facts(d); mesh.userData.rows = rows
+    const mesh = new THREE.Mesh(g, materials); mesh.frustumCulled = false; mesh.visible = false; mesh.receiveShadow = !quality.plain; mesh.renderOrder = AFTER_WATER; if (d.genome) mesh.userData.plant = facts(d); mesh.userData.rows = rows
     return { mesh, rows, room, count: 0, triangles: from.index.count / 3, dispose() { mesh.removeFromParent(); g.dispose() } }
   }
 
@@ -70,8 +72,8 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], high = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height), real = L === 1 || L === 2 ? spreadOr(high, near) : high
     // It stands in the plan by the height it was cast with, whatever its genes made of it; what sprawls, by its spread, or it would lie across the path.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, L < 2 ? full : light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []], stems: L === 0 ? (f => f < 0.22 ? 3 : f < 0.36 ? 2 : 1)(fullness(near)) : 1 }
-    if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); const paint = impostorMaterial(pic, copy); paint.metalnessNode = float(pic.pearl * 0.12); k.card = crowd(pic.geometry, paint, own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, L < 2 ? [full[0], full[1], light[2]] : light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), close: q.plain && near.index.length > (near.solidCount + near.thinCount) * 1.05 ? Math.min(0.8, q.near) : q.near, lists: [[], [], [], []], stems: L === 0 ? (f => f < 0.22 ? 3 : f < 0.36 ? 2 : 1)(fullness(near)) : 1 }
+    if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
   }
@@ -111,7 +113,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         for (let o = 0; o < W.length; o += ROW) {
           const k = by[W[o + 7]]; if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 4 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d), at = k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2; for (let n = 0; n < (tall > k.height * 1.6 ? 1 : k.stems); n++) k.lists[at].push([d, W, o, n]) // what fills little of its outline grows with more than one stem
+          const big = tall * lens / Math.max(0.5, d), at = k.great && (k.front ? d < FRONT * k.close && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / k.close ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2; for (let n = 0; n < (tall > k.height * 1.6 ? 1 : k.stems); n++) k.lists[at].push([d, W, o, n]) // what fills little of its outline grows with more than one stem
         }
       }
     }
