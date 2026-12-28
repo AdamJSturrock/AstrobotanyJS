@@ -18,8 +18,9 @@ const dir = mkdtempSync(join(tmpdir(), 'astro-pack-')), run = (cmd, args, cwd) =
 try {
   // npm_config_dry_run: under `npm publish --dry-run` npm hands its flag down, and pack would then write no file.
   const [pack] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--dry-run=false', '--pack-destination', dir], root)), files = pack.files.map(f => f.path)
-  for (const f of ['package.json', 'README.md', 'LICENSE', 'THIRD_PARTY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/API.md', ...Object.values(pkg.exports).filter(f => !f.includes('*')).map(f => f.slice(2)), 'src/three/index.js', 'src/three/export.js']) need(files.includes(f), `${f} is missing from the package`)
-  for (const f of files) need(/^(src\/.*\.js|docs\/API\.md|[A-Z_]+(\.md)?|package\.json)$/.test(f), `${f} should not be in the package`)
+  // The Apache text goes with src/ground/press.js, which is adapted from GroundsJS: its licence asks for it.
+  for (const f of ['package.json', 'README.md', 'LICENSE', 'THIRD_PARTY.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/API.md', ...Object.values(pkg.exports).filter(f => !f.includes('*')).map(f => f.slice(2)), 'src/three/index.js', 'src/three/export.js', 'src/ground/LICENSE-APACHE-2.0.txt']) need(files.includes(f), `${f} is missing from the package`)
+  for (const f of files) need(/^(src\/.*\.js|src\/ground\/LICENSE-APACHE-2\.0\.txt|docs\/API\.md|[A-Z_]+(\.md)?|package\.json)$/.test(f), `${f} should not be in the package`)
 
   const app = join(dir, 'app'); run('mkdir', [app]); writeFileSync(join(app, 'package.json'), '{ "private": true }')
   run('npm', ['install', '--dry-run=false', '--no-audit', '--no-fund', '--ignore-scripts', join(dir, pack.filename), `three@${three}`], app)
