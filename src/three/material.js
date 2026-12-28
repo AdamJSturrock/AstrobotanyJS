@@ -268,6 +268,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     // Footsteps are felt through the foot, by plants that sense far.
     const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
     const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
+    normalLocal.assign(normalLocal) // named here, outside every branch: three.js sets a variable up again in each scope that meets it first, and would undo the turns below
     const p = positionLocal.toVar(), acts = play?.vertex(hyper, box, height) // what this plant is doing now, and how grown this vertex's organ is
     live.assign(vec4(0, 0, 1, packed ? copy.phase : 0)) // a copy's own time rides in the free fourth place
     // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
@@ -333,7 +334,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
       }
       stirNode(own4, { at: p, rest: positionGeometry, pivot, part, height, much: aliveAmt.mul(effAge), now,
-        normal: bend => normalLocal.assign(normalLocal.sub(M && !copy ? transformNormal(bend, M).mul(bend.length()) : bend).normalize()) })
+        normal: bend => normalLocal.assign(normalLocal.sub(M && !copy ? M.mul(vec4(bend, 0)).xyz.div(M.element(0).xyz.length()) : bend).normalize()) })
     })
     wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
     if (four) { const n4 = normalLocal.toVar(); w4.assign(four.warp(p, n4, effAge)); normalLocal.assign(n4) }
