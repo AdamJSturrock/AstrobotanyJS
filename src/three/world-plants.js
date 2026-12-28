@@ -3,6 +3,7 @@
 // dozen draws however many stand in it. Which plant is drawn how is decided as you walk, by its size on screen.
 import * as THREE from 'three/webgpu'
 import '../index.js' // so the families are registered
+import { attachLenses } from './lens.js'
 import { facts, toGeometry } from './plant.js'
 import { bakeImpostor, impostorMaterial, whyNotImpostor } from './impostor.js'
 import { attribute, cameraViewMatrix, cos, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
@@ -13,9 +14,9 @@ import { LAYERS, ROW } from '../world/index.js'
 import { smooth } from '../core/math.js'
 
 // Triangles of the near and middle mesh of a tree, understorey, herb and stone; and metres each layer is drawn to, all times the quality's own numbers.
-const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 64, 64, 64]
+const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 80, 80, 64]
 /** Room for copies: near, middle, card. */
-const ROOM = [[80, 600, 5200], [140, 800, 2600], [520, 2600, 0], [70, 300, 1400]]
+const ROOM = [[80, 600, 5200], [140, 800, 2600], [420, 900, 2400], [70, 300, 1400]]
 const SQUARE = 32
 
 /** Where a copy stands, from the two rows of numbers it brings: place and size, and its turn. */
@@ -31,10 +32,10 @@ function weathered(m, air) {
 }
 
 export function createWorldPlants(plan, { renderer = null, quality, air, crew }) {
-  const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere()
+  const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), mat = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3()
   plants.name = 'plants'; rocks.name = 'rocks'; let ms = 0, grown = 0; const listeners = []
   // One set of materials for every plant of the world: they differ in numbers, not in program, so a new species costs no new shader.
-  const at = attribute('stand', 'vec4'), copy = { packed: true, matrix: placeOf(), phase: at.x.mul(0.37).add(at.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(farMaterial(copy), air)) : full
+  const foot = attribute('stand', 'vec4'), copy = { packed: true, matrix: placeOf(), phase: foot.x.mul(0.37).add(foot.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(farMaterial(copy), air)) : full
   /** Copies of one mesh in one draw. */
   function crowd(d, materials, room) {
     const from = d.isBufferGeometry ? d : toGeometry(d), g = new THREE.InstancedBufferGeometry(), rows = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 8), 8).setUsage(THREE.DynamicDrawUsage)
@@ -43,15 +44,19 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
     return { mesh, rows, room, count: 0, triangles: from.index.count / 3, dispose() { mesh.removeFromParent(); g.dispose() } }
   }
 
+  /** Black holes and lenses bend what is behind them, which takes a copy of the frame: only the nearest few plants that carry one get theirs. */
+  function holesOf(d, most) {
+    const o = new THREE.Object3D(); Object.assign(o, { isInstancedMesh: true, instanceMatrix: { array: new Float32Array(most * 16) }, count: 0, most, name: 'lenses' }); o.userData.plant = facts(d); attachLenses(o, d.lenses, Array.from({ length: most }, () => new THREE.Matrix4().makeScale(0, 0, 0))); return o
+  }
   /** What the crew is asked to grow for a species. */
   const jobOf = s => ({ job: 'plant', genome: s.genome, detail: s.layer === 0 ? 0.22 : 0.16, near: Math.round(NEAR[s.layer] * quality.mesh), middle: Math.round(MIDDLE[s.layer] * quality.mesh), great: plan.elders.some(e => e.species === s.id && !e.isle && !e.staged) ? Math.round(26000 * quality.mesh) : 0 })
   /** Takes a grown species in and makes its weights. live: it rises out of the ground instead of being there at once. */
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], real = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height)
     // It stands in the plan by the height it was cast with, whatever its genes made of it.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, 4), lists: [[], [], [], []] }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, 4), lists: [[], [], [], []] }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
-    k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) })
+    k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
   }
 
@@ -62,6 +67,13 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   /** Squares still to ask for, nearest first. */
   function missing(x, z) { const out = []; for (let L = 0; L < 4; L++) { const r = FAR[L] * quality.reach, R = Math.ceil(r / SQUARE), I = Math.floor(x / SQUARE), J = Math.floor(z / SQUARE); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const d = Math.hypot(a, b) * SQUARE; if (d < r + SQUARE && !squares.has(`${L},${I + a},${J + b}`)) out.push([d + L * 12 + (L === 0 ? 0 : 10), L, I + a, J + b]) } } return out.sort((a, b) => a[0] - b[0]) }
 
+  /** Keeps to the budget of triangles: over it, the meshes that show least for what they cost become the next lighter kind, until the rest fits. Nothing you stand close to becomes a picture. */
+  function thin(lens) {
+    let sum = 0; const list = []; for (const k of kinds) k.lists.forEach((l, w) => { const c = k.all[w]; if (!c) return; sum += l.length * c.triangles; if (w > 1 || !k.all[w + 1]) return; const saves = c.triangles - k.all[w + 1].triangles; if (saves > 60) for (const q of l) { const big = k.height * q[1][q[2] + 4] / k.s.scale * lens / Math.max(0.5, q[0]); if (w === 0 || big < 0.17) list.push([big / saves, k, w, q, saves]) } })
+    if (sum <= quality.budget) return; list.sort((a, b) => a[0] - b[0]); const moved = new Map()
+    for (const [, k, w, q, saves] of list) { if (sum <= quality.budget) break; if (w === 0 && q[0] < 3) continue; sum -= saves; const key = k.lists[w]; (moved.get(key) ?? moved.set(key, new Set()).get(key)).add(q); k.lists[w + 1].push(q) }
+    for (const k of kinds) for (let w = 0; w < 2; w++) { const gone = moved.get(k.lists[w]); if (gone) k.lists[w] = k.lists[w].filter(q => !gone.has(q)) }
+  }
   function place(camera) {
     const { x, y, z } = camera.position, by = []; for (const k of kinds) { by[k.s.id] = k; k.lists = [[], [], [], []] }
     camera.updateMatrixWorld(); proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(proj); const lens = 1 / Math.tan((camera.fov ?? 50) * Math.PI / 360) / 2.1
@@ -74,10 +86,11 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         for (let o = 0; o < W.length; o += ROW) {
           const k = by[W[o + 7]]; if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 4 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && tall > k.height * 1.6 && big > 0.16 ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? 0.1 : 0) ? 1 : 2].push([d, W, o])
+          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && tall > k.height * 1.6 && big > 0.16 ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2].push([d, W, o])
         }
       }
     }
+    thin(lens)
     for (const k of kinds) {
       const L = k.s.layer, r = FAR[L] * quality.reach
       for (let w = 0; w < 4; w++) {
@@ -87,6 +100,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
           const [d, W, o] = list[j]; let s = W[o + 4] * k.fix; if (L > 0) s *= smooth(r, r * 0.8, d) * 0.9 + 0.1; T.setFromUnitVectors(up, slant.set(-W[o + 5], 1, -W[o + 6]).normalize()); Q.setFromAxisAngle(up, W[o + 3]).premultiply(T)
           A[i] = W[o]; A[i + 1] = W[o + 1]; A[i + 2] = W[o + 2]; A[i + 3] = s; A[i + 4] = Q.x; A[i + 5] = Q.y; A[i + 6] = Q.z; A[i + 7] = Q.w
         }
+        if (k.lens && w === 0) { const near = list.map((q, j) => [q[0], j]).sort((a, b) => a[0] - b[0]).slice(0, k.lens.most), B = k.lens.instanceMatrix.array; near.forEach(([, j], n) => { const i = j * 8; mat.compose(at.set(A[i], A[i + 1], A[i + 2]), Q.set(A[i + 4], A[i + 5], A[i + 6], A[i + 7]), size.setScalar(A[i + 3])).toArray(B, n * 16) }); k.lens.count = near.length; k.lens.visible = near.length > 0 }
         c.mesh.geometry.instanceCount = c.count; c.mesh.visible = c.count > 0; if (c.count) { c.rows.clearUpdateRanges(); c.rows.addUpdateRange(0, c.count * 8); c.rows.needsUpdate = true }
       }
     }
@@ -94,7 +108,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function update(camera, dt = 0, budget = 4) {
     clock++; const { x, y, z } = camera.position, from = performance.now(); let new_ = 0; const todo = missing(x, z); for (const [, L, i, j] of todo) { if (performance.now() - from > budget) break; fill(L, i, j); new_++ }
     camera.getWorldDirection(dir); if (new_ && clock % 8 === 0 || todo.length === new_ && new_ || dirty || Math.hypot(x - last.x, z - last.z) > 1.5 || Math.abs(y - last.y) > 2 || dir.dot(last.d) < 0.992) { place(camera); last.x = x; last.z = z; last.y = y; last.d.copy(dir); dirty = false }
-    for (const k of kinds) if (k.age < 1) { k.age = Math.min(1, k.age + dt / 1.6); const e = 1 - (1 - k.age) ** 3; for (const c of k.all) if (c) c.mesh.userData.rise = 0.02 + 0.98 * e }
+    for (const k of kinds) if (k.age < 1) { k.age = Math.min(1, k.age + dt / 1.6); const e = 1 - (1 - k.age) ** 3; for (const c of k.all) if (c) c.mesh.userData.rise = 0.02 + 0.98 * e; if (k.lens) k.lens.userData.plant.age = e }
     if (squares.size > 9000) for (const [key, q] of squares) if (clock - q.used > 600) squares.delete(key)
     return todo.length - new_
   }
@@ -103,30 +117,38 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   return {
     plants, rocks, kinds, add, jobOf, crowd: (d, room) => crowd(d, light, room), update, nearest, materials: [...new Set([...full, ...light])], touch: () => { dirty = true }, on: f => { listeners.push(f); for (const k of kinds) f(k.near.mesh, k.s, k) },
     stats: () => { let triangles = 0, copies = 0, draws = 0; for (const k of kinds) k.all.forEach(c => { if (!c?.count || !c.mesh.parent?.visible) return; triangles += c.count * c.triangles; copies += c.count; draws += Math.max(1, c.mesh.geometry.groups.length) }); return { species: grown, copies, triangles, draws, ms: Math.round(ms) } },
-    dispose() { for (const k of kinds) { for (const c of k.all) c?.dispose(); k.card?.mesh.material.dispose(); k.pic?.dispose() } for (const m of new Set([...full, ...light])) m.dispose() },
+    dispose() { for (const k of kinds) { for (const c of k.all) c?.dispose(); k.card?.mesh.material.dispose(); k.pic?.dispose(); k.lens?.children.forEach(m => m.geometry.dispose()); k.lens?.removeFromParent() } for (const m of new Set([...full, ...light])) m.dispose() },
   }
 }
 
-/** One tuft: `blades` curved blades round a point, a metre tall, each of `parts` pieces. head: how much its tip swells into a bud. */
-function tuftGeometry(blades, parts, wide, head, curl) {
-  const P = [], N = [], T = [], I = []; for (let b = 0; b < blades; b++) {
-    const a = b * 2.4 + 0.6, far = 0.1 + 0.26 * (b % 3) / 2, tall = 0.62 + 0.38 * ((b * 7) % 5) / 4, bend = 0.18 + 0.34 * ((b * 5) % 4) / 3, c = Math.cos(a), s = Math.sin(a), from = P.length / 3
-    for (let i = 0; i <= parts; i++) {
-      const t = i / parts, out = far * 0.45 + bend * t * t * (1 + curl) - curl * 0.55 * t ** 5, y = tall * (t - 0.24 * bend * t * t * t), w = wide * (1 - t ** 1.7) * (0.6 + 0.4 * Math.sin(t * 2.6)) + head * smooth(0.72, 0.9, t) * smooth(1.08, 0.92, t), x = c * out, z = s * out
-      for (const k of i < parts ? [-1, 1] : [0]) { P.push(x - s * w * k, y, z + c * w * k); N.push(c * 0.35 - s * k * 0.3, 0.85, s * 0.35 + c * k * 0.3); T.push(k, t) }
-    }
-    for (let i = 0; i < parts; i++) { const q = from + i * 2; if (i < parts - 1) I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); else I.push(q, q + 1, q + 2) }
+/** What stands in for grass: blades only on Second Earth. Each world has one of the others, a metre tall and round its own foot. far: the lighter one for the ring beyond. */
+const COVERS = ['pins', 'loops', 'cups', 'curls', 'plates', 'forks']
+function tuftGeometry(kind, far = false) {
+  const P = [], N = [], T = [], I = [], TAU = Math.PI * 2, at = (x, y, z, n, k, t) => { P.push(x, y, z); N.push(...n); T.push(k, t); return P.length / 3 - 1 }
+  /** A flat ribbon along points [x, y, z], wide across (cx, cz); t runs 0 at the foot to 1. */
+  const ribbon = (pts, wide, c, s, t0 = 0, t1 = 1) => { let last = null; pts.forEach(([x, y, z], i) => { const u = i / (pts.length - 1), w = typeof wide === 'function' ? wide(u) : wide, t = t0 + (t1 - t0) * u, a = at(x - s * w, y, z + c * w, [c * 0.4 + s * 0.3, 0.8, s * 0.4 - c * 0.3], -1, t), b = at(x + s * w, y, z - c * w, [c * 0.4 - s * 0.3, 0.8, s * 0.4 + c * 0.3], 1, t); if (last) I.push(last[0], last[1], a, last[1], b, a); last = [a, b] }) }
+  const bead = (x, y, z, r) => { const v = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]].map(n => at(x + n[0] * r, y + n[1] * r * 1.15, z + n[2] * r, n, 0, n[1] < 0 ? 0.8 : 1)); for (let k = 0; k < 4; k++) { const p = v[1 + k], q = v[1 + (k + 1) % 4]; I.push(v[0], q, p, v[5], p, q) } }
+  const n = { blades: 9, pins: 7, loops: 4, cups: 4, curls: 5, plates: 6, forks: 4 }[kind], m = far ? Math.ceil(n * 0.6) : n, fat = far ? 1.7 : 1
+  for (let b = 0; b < m; b++) {
+    const a = b * 2.4 + 0.6, c = Math.cos(a), s = Math.sin(a), d = 0.08 + 0.3 * ((b * 5) % 7) / 6, tall = 0.55 + 0.45 * ((b * 7) % 5) / 4, X = c * d, Z = s * d
+    if (kind === 'blades') { const bend = 0.18 + 0.34 * ((b * 5) % 4) / 3; ribbon([0, 0.33, 0.66, 1].map(t => [c * (d * 0.4 + bend * t * t), tall * (t - 0.08 * t ** 3), s * (d * 0.4 + bend * t * t)]), u => 0.021 * fat * (1 - u ** 1.7), c, s) }
+    if (kind === 'pins') { const lean = 0.12 * (b % 3 - 1); ribbon([[X, 0, Z], [X + c * lean, tall, Z + s * lean]], 0.007 * fat, c, s, 0, 0.75); bead(X + c * lean, tall + 0.03, Z + s * lean, (0.035 + 0.03 * (b % 2)) * fat) }
+    if (kind === 'loops') { const w = 0.16 + 0.12 * (b % 3) / 2, k = far ? 4 : 8; ribbon(Array.from({ length: k + 1 }, (_, i) => { const q = i / k * Math.PI; return [X * 0.6 - s * Math.cos(q) * w, tall * 0.85 * Math.sin(q) ** 0.8, Z * 0.6 + c * Math.cos(q) * w] }), 0.02 * fat, c, s, 0, 1) }
+    if (kind === 'cups') { const h = tall * 0.62, R = 0.075 * fat, k = far ? 4 : 6, foot = at(X, 0, Z, [0, 0.4, 0], 0, 0), hole = at(X, h * 0.78, Z, [0, 1, 0], 0, 0.2), rim = Array.from({ length: k }, (_, i) => { const q = i / k * TAU; return at(X + Math.cos(q) * R, h * (1 + 0.12 * (i % 2)), Z + Math.sin(q) * R, [Math.cos(q), 0.5, Math.sin(q)], 0, 1) }); for (let i = 0; i < k; i++) { const p = rim[i], q = rim[(i + 1) % k]; I.push(foot, q, p, hole, p, q) } }
+    if (kind === 'curls') { const k = far ? 5 : 11; ribbon(Array.from({ length: k + 1 }, (_, i) => { const u = i / k, q = Math.max(0, u - 0.45) / 0.55 * 5.2, r = 0.13 * (1 - u * 0.55); return u < 0.45 ? [X, tall * 0.7 * u / 0.45, Z] : [X + c * (r - Math.cos(q) * r), tall * 0.7 + Math.sin(q) * r, Z + s * (r - Math.cos(q) * r)] }), u => 0.024 * fat * (1 - u * 0.6), c, s) }
+    if (kind === 'plates') { const h = tall * 0.5, w = 0.13 * fat, v = [[-0.35, 0], [0.35, 0], [1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55]].map(([p, q]) => at(X - s * w * p + c * 0.05 * q, h * q, Z + c * w * p + s * 0.05 * q, [c * 0.7, 0.6, s * 0.7], p, q)); I.push(v[0], v[1], v[2], v[0], v[2], v[5], v[5], v[2], v[3], v[5], v[3], v[4]) }
+    if (kind === 'forks') { ribbon([[X, 0, Z], [X, tall * 0.5, Z]], 0.016 * fat, c, s, 0, 0.5); for (const q of [-1, 1]) ribbon([[X, tall * 0.5, Z], [X - s * 0.1 * q, tall * 0.68, Z + c * 0.1 * q], [X - s * 0.11 * q, tall, Z + c * 0.11 * q]], u => 0.015 * fat * (1 - u * 0.5), c, s, 0.5, 1) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); return g
 }
 /**
- * What covers the green ground close by: tufts in the ground's own colours, thick underfoot and thinner outwards. Placed on the plan like
+ * What covers the green ground close by: pins, loops, cups, curls, plates or forks in the ground's own colours, thick underfoot and thinner outwards. Placed on the plan like
  * everything else, so they stand on the land exactly, keep off trails and beaches, and grow longer in the shade. (turf.js, the endless carpet
  * for flat fields, numbers its blades in a way that repeats west and north of the middle, so it cannot cover a world with a middle.)
  */
 export function createWorldTurf(plan, { quality, air }) {
-  const c = plan.climate.colours, { soft } = noiseMaps(), group = new THREE.Group(), pick = plan.seed % 4, curl = plan.world.surface === 'jungle' || pick === 1 ? 0.5 : 0, head = pick === 2 ? 0.05 : pick === 3 ? 0.028 : 0, thin = plan.tag === 'cold' || plan.tag === 'fire' || plan.tag === 'dry' ? 0.6 : 1, tall = 0.16 + 0.3 * plan.climate.lush; group.name = 'turf'
-  const rings = [{ cell: 0.4, from: 0, to: 9, geo: tuftGeometry(9, 3, 0.021 * thin, head, curl), wide: 1 }, { cell: 0.95, from: 8, to: 30, geo: tuftGeometry(6, 1, 0.055 * thin, 0, 0), wide: 1.5 }].map(r => ({ ...r, cell: r.cell / Math.sqrt(quality.turf), from: r.from * Math.min(1, quality.turf + 0.25), to: r.to * Math.min(1, quality.turf + 0.25) }))
+  const c = plan.climate.colours, { soft } = noiseMaps(), group = new THREE.Group(), kind = plan.omen ? COVERS[plan.land.seed % COVERS.length] : 'blades', head = kind === 'pins' || kind === 'cups', tall = 0.16 + 0.3 * plan.climate.lush; group.name = 'turf'
+  const rings = [{ cell: 0.4, from: 0, to: 9, geo: tuftGeometry(kind), wide: 1 }, { cell: 0.95, from: 8, to: 30, geo: tuftGeometry(kind, true), wide: 1.5 }].map(r => ({ ...r, cell: r.cell / Math.sqrt(quality.turf), from: r.from * Math.min(1, quality.turf + 0.25), to: r.to * Math.min(1, quality.turf + 0.25) }))
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), at = attribute('at', 'vec4'), how = attribute('how', 'vec4'), t = uv().y, col = h => { const q = new THREE.Color(h); return vec3(q.r, q.g, q.b) }
   m.positionNode = Fn(() => {
     const a = how.x, C = cos(a), S = sin(a), p = positionGeometry, x = p.x.mul(C).sub(p.z.mul(S)), z = p.x.mul(S).add(p.z.mul(C)), k = how.y, dir = vec2(cos(flora.direction), sin(flora.direction)), wave = sin(at.xz.dot(dir).mul(0.42).sub(flora.time.mul(1.7)).add(how.z.mul(2.4))).mul(0.5).add(0.5).mul(sin(flora.time.mul(3.1).add(how.z.mul(40))).mul(0.25).add(0.85)), push = t.mul(t).mul(flora.strength).mul(wave).mul(0.16)

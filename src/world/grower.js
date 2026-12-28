@@ -5,13 +5,16 @@ import { grow } from '../grow.js'
 import { bakeGround } from '../ground/bake.js'
 import { bakeLitter } from '../leaf/litter.js'
 import { shellScatter } from '../shells.js'
+import { exportWorldKit } from './export.js'
+import { createWorldPlan } from './plan.js'
 
-/** { job: 'plant', genome, detail, near, middle, great } -> { near, middle, full }: triangles each; great 0 for none. 'ground' { recipe, size }, 'litter' { genome, size, soil }, 'shell' { genome, size }. */
+/** { job: 'plant', genome, detail, near, middle, great } -> { near, middle, full }: triangles each; great 0 for none. 'ground' { recipe, size }, 'litter' { genome, size, soil }, 'shell' { genome, size }, 'kit' { plan, options } -> a promise of ZIP bytes. */
 export function work(q) {
   if (q.job === 'plant') { const raw = grow(q.genome, { detail: q.detail }), near = raw.triangles > q.near ? lighten(raw, q.near) : raw; return { raw: raw === near ? null : { top: raw.max[1] > 0.02 ? raw.max[1] : raw.height }, near, middle: lighten(near, q.middle), full: q.great ? lighten(grow(q.genome, { detail: 0.4 }), q.great) : null } }
   if (q.job === 'ground') return bakeGround(q.recipe, { size: q.size })
   if (q.job === 'litter') return bakeLitter(q.genome, { size: q.size, depth: 0.9, age: 0.4, soil: q.soil })
   if (q.job === 'shell') return shellScatter(q.genome, { size: q.size })
+  if (q.job === 'kit') return exportWorldKit(createWorldPlan(q.plan), q.options)
   throw new Error(`No job "${q.job}"`)
 }
 /** Every buffer in an answer once, to hand over instead of copying. */
@@ -20,7 +23,7 @@ export function buffersIn(o, out = new Set(), deep = 0) { if (o && typeof o === 
 /** A few workers with a queue. ask(job) -> Promise. Without workers, or when one fails to start, the page does the work itself, one job at a time. */
 export function crew(url, n = 2) {
   const hands = [], queue = []; let ids = 0, plain = !url || typeof Worker !== 'function', busy = false
-  const here = async () => { if (busy) return; busy = true; while (queue.length) { const t = queue.shift(); await new Promise(r => setTimeout(r, 12)); try { t.yes(work(t.job)) } catch (e) { t.no(e) } } busy = false }
+  const here = async () => { if (busy) return; busy = true; while (queue.length) { const t = queue.shift(); await new Promise(r => setTimeout(r, 12)); try { t.yes(await work(t.job)) } catch (e) { t.no(e) } } busy = false }
   const fail = h => { plain = true; h.w.terminate(); hands.splice(hands.indexOf(h), 1); if (h.task) queue.unshift(h.task); if (!hands.length) here() }
   const next = h => { h.task = queue.shift() ?? null; if (h.task) h.w.postMessage({ id: h.task.id, ...h.task.job }) }
   if (!plain) for (let i = 0; i < n; i++) try {
