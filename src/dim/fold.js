@@ -138,3 +138,23 @@ function draw({ seed, dims, corners, edges, faces, rings, given }) {
 }
 /** The shape's corners in our space after turning by `a` through its hidden directions: x and z change places, and more slowly y and w. At 0 it is the front view. */
 export const foldTurned = (shape, a) => shape.points.map(([x, y, z, w]) => [x * cos(a) - z * sin(a), y * cos(a * 0.38) - w * sin(a * 0.38), x * sin(a) + z * cos(a)])
+/** How far out a closed walk is in direction t (radians) of the front view: where it crosses the ray. loop: a ring of points. */
+export const foldReach = (loop, t) => { const c = cos(t), n = sin(t); for (let i = 0; i < loop.length; i++) { const p = loop[i], q = loop[(i + 1) % loop.length], u = c * p[1] - n * p[0], v = c * q[1] - n * q[0]; if (u <= 0 && v > 0) { const k = u / (u - v), d = (p[0] + (q[0] - p[0]) * k) * c + (p[1] + (q[1] - p[1]) * k) * n; if (d > 0) return d } } return 0 }
+/**
+ * foldLoops(shape, { count, gap }) -> walks round the middle that never cross themselves or each other, outermost first (the rim): each a
+ * ring of [x, y, z, w] as in shape.points, along true edges, always turning the same way. Hoops for a fruit, rings of a web. Bodies with
+ * few such walks give fewer.
+ */
+export function foldLoops(s, { count = 4, gap = 0.1 } = {}) {
+  const { blocks, fold } = s, r = new Rng(`loops/${s.seed}/${s.dims}`), far0 = foldFar(blocks, blocks.flatMap(b => Array.from({ length: b.n }, (_, i) => b.weight * cos(i * (b.type === 'A' ? TAU : PI) / b.n + b.shift - 0.0137)))), at0 = s.high.findIndex(h => h.every((v, i) => v === far0[i])), scale = hypot(...foldSee(blocks, far0).slice(0, 2)) / hypot(s.points[at0][0], s.points[at0][1]), hid = max(1e-9, ...s.high.map(h => { const q = foldSee(blocks, h); return hypot(q[2], q[3]) }))
+  const see = x => { const p = foldSee(blocks, x); return [p[0] / scale, p[1] / scale, p[2] / hid, p[3] / hid] }, angle = p => Math.atan2(p[1], p[0])
+  const good = [s.rings[0].map(i => s.points[i])], found = [], T = Array.from({ length: 24 }, (_, i) => (i + 0.37) / 24 * TAU / fold), shape = loop => T.map(t => foldReach(loop, t))
+  for (let k = 0; k < 260; k++) {
+    const t = r.next() * TAU, noise = 0.25 + 1.6 * (k / 260), x = foldFar(blocks, blocks.flatMap(b => Array.from({ length: b.n }, (_, i) => b.weight * cos(i * (b.type === 'A' ? TAU : PI) / b.n + b.shift - t) + (r.next() * 2 - 1) * noise * b.weight))), w = foldPath(blocks, x, foldTurn(blocks, x, fold)); if (w.kinds.length * fold > 72 || !w.kinds.length) continue
+    let loop = [], y = w.path.slice(0, -1); for (let q = 0; q < fold; q++) { loop.push(...y.map(see)); y = y.map(v => foldTurn(blocks, v, fold)) }
+    if (loop.every((p, i) => { const q = loop[(i + 1) % loop.length], d = Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1]); return d > 1e-6 && hypot(p[0], p[1]) > 0.12 })) { const R = shape(loop), low = min(...R), high = max(...R); if (!found.some(f => f.R.every((v, i) => abs(v - R[i]) < 1e-6))) found.push({ loop, R, low, high, mid: R.reduce((a, v) => a + v, 0) / R.length }) }
+  }
+  // From the rim inward: the next that clears the last one all the way round, and leaves room for those to come.
+  let last = shape(good[0]); for (let i = 1; i < count; i++) { const want = max(...last) * (1 - 1 / (count - i + 1)), next = found.filter(f => f.R.every((v, j) => v < last[j] - gap)).sort((a, b) => abs(a.mid - want) - abs(b.mid - want) || a.mid - b.mid)[0]; if (!next) break; good.push(next.loop); last = next.R }
+  return good
+}

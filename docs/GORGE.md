@@ -1,0 +1,65 @@
+# Gorges and reefs
+
+[← README](../README.md) · [All docs](README.md)
+
+One place, grown from one seed, dense enough to stop and look at: a river between mossy walls with falls at its end, or a reef canyon that opens on the blue. The same engine makes both. Open the [example page](../examples/gorge.html), or add `?place=reef`.
+
+## Grow one
+
+```js
+import { createGorge } from 'astrobotanyjs/three'
+import { loadGorge } from 'astrobotanyjs'
+
+const { growGorge } = await loadGorge()
+const grown = growGorge({ seed: 4, look: 'coralmoss', quality: 'low' })   // plain data: do it in a worker, it takes seconds
+const gorge = createGorge(grown)
+scene.add(gorge.group)
+camera.layers.enable(1)                                                   // small things the river does not mirror
+
+const { eye, at } = gorge.at(0)                                           // 0..1 along the path
+gorge.update(camera)                                                      // each frame
+gorge.day = 0                                                             // night
+```
+
+| Option | Meaning |
+| --- | --- |
+| `seed` | another number, another place |
+| `medium` | `'air'` a gorge, `'water'` a reef |
+| `look` | its colours. Gorges: `coralmoss`, `gildmoss`, `frostfur`, `embervein`, `acidglade`, `violetdusk`, `honeycleft`. Reefs: `sunreef`, `ventreef`. Left out, the seed picks |
+| `liquid` | what flows: any of the 16 liquids, from `water` to `lava`, `honey` or `metal` |
+| `quality` | `'low'` for phones, `'medium'`, `'high'` |
+
+What grows there comes from the library: 14 or more kinds a place, drawn by the seed from the lists in `BIG`, which are sorted by where a plant stands (beside you, on ledges, on walls, upside down under arches, on the floor, along the rim). The four largest, right where you stand, are whole living plants. The rest are drawn by the hundred, with small ones of the gorge's own between them: ears, rib cages, webbed hands, chains of cells, lungs in the wall, small eyes. None of them should remind you of a plant on Earth.
+
+They notice you. Whatever stands close leans over, opens or folds, and lights up. `gorge.notice = 0` stops that.
+
+Under water the stone wears living crusts, the floor is coral rubble, and polyps and turf take the place of moss.
+
+All light comes from a small three-dimensional picture that is worked out once, so there are no lamps and no shadow maps to pay for.
+
+## Moss on anything
+
+```js
+import { createMoss } from 'astrobotanyjs/three'
+stone.add(createMoss(stone, { count: 12000, colors: ['#3b1230', '#ff8a5c'], glow: 0.2 }))
+```
+
+It grows on what faces up. `cover(point, normal)` returning 0..1 says otherwise. The lights of your scene light it. `moss.amount` thins it at any time.
+
+## One gust through a whole scene
+
+```js
+import { useGusts, world } from 'astrobotanyjs/three'
+useGusts(true)                         // before you make plants
+world.gusts.strength.value = 0.8       // later, at any time; also dir, speed, swell
+```
+
+Every plant made after that bends to the same wave as it passes. `swell: 1` turns it into the to and fro of the sea. Off, nothing of it is built. `gustNode(point)` gives the push at a place for your own materials.
+
+## Without a browser
+
+`node tools/gorge.mjs --seed 4 --look coralmoss --out out/gorge.png` paints the same scene on the processor.
+
+## Whose ideas
+
+The moss cushions, the open joints, the gust field, the light grid, the falling sheet and the planting by ledges and pockets follow Ravine by Diffusion Studio. [Third-party code](../THIRD_PARTY.md) says which file came from where.

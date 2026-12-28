@@ -1,3 +1,4 @@
+import { editionOf } from '../src/families/editions.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -19,7 +20,7 @@ test('touch genes: one group, defaults that keep the old flinch, random species 
   // Mild unless the family pins the gene: a trap pins shut high on purpose (docs/CONTRACTS.md, Touch), and then stays inside its pin.
   for (const k of ['coil', 'shut', 'whole', 'ripple', 'memory']) {
     assert.ok(share(k) > 0.1 && share(k) < 0.5, `${k} in ${(share(k) * 100).toFixed(0)}%`)
-    let free = 0; for (const x of all) { const pin = FAMILIES.get(x.family).genes[k], v = x.genes[k]; if (pin) assert.ok(v >= pin[0] && v <= pin[1], `${x.family}: ${k} ${v} inside its pin`); else { free++; assert.ok(v <= 0.8, `${x.family}: ${k} stays mild (${v})`) } }
+    let free = 0; for (const x of all) { const pin = editionOf(FAMILIES.get(x.family)).genes[k], v = x.genes[k]; if (pin) assert.ok(v >= pin[0] && v <= pin[1], `${x.family}: ${k} ${v} inside its pin`); else { free++; assert.ok(v <= 0.8, `${x.family}: ${k} stays mild (${v})`) } }
     assert.ok(free > 250, `${k}: few families pin it, ${free} of 300 species left it to chance`)
   }
   const e = evolve(resolve({ family: 'netwood', seed: 3 }), 9, ['temper']), o = resolve({ family: 'netwood', seed: 3 }); for (const k of TOUCH) assert.equal(e.genes[k], o.genes[k], `${k} travels with the temperament`)

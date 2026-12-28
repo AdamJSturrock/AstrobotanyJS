@@ -139,7 +139,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-The 100 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 147 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
@@ -201,8 +201,9 @@ One number makes a planet you can walk: its star, sky, rivers, stone arches, wea
 Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
 
 <p align="center"><img src="media/fold.jpg" alt="Mirror roses, coral fans and root mandalas, four seeds of each, grown on shadows of 8 to 32 dimensions"></p>
+<p align="center"><img src="media/fold-2.jpg" alt="Lanterns with a lit seed, nested trees, drifters, linkvines, mats, arches and sea stars, four seeds of each"></p>
 
-Four more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
+Ten more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
 
 ## Holograms
 
@@ -337,6 +338,12 @@ createPlant({ family: 'vaultpear', seed: 101 })
 ```
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
+
+## The alien gorge
+
+<p align="center"><img src="media/gorge.jpg" alt="A canyon of orange moss with a waterfall, eye stalks, a black hole in bloom and caged organs beside a teal river"></p>
+
+A canyon from a seed: joints and arches in the rock, moss in thousands of tufts, one wind through everything, and 14 to 20 kinds of plant that notice you. [Walk in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/). Details: [Gorge](GORGE.md).
 
 ## Kitchen
 

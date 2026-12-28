@@ -18,8 +18,9 @@ import { resolve } from '../genome.js'
 import { bearsOf } from '../parts/harvest-table.js'
 import { PLANETS, worldOf } from '../planet.js'
 import { SEED_BODIES, seedBody } from '../seeds/choose.js'
-import { factsOf, KINDS } from './facts.js'
-export { colourWord, KINDS, RARITY as ITEM_RARITY, tasteLine, TASTES, TEXTURES } from './facts.js'
+import { factsOf } from './facts.js'
+export { colourWord, RARITY as ITEM_RARITY } from './facts.js'
+export { KINDS, tasteLine, TASTES, TEXTURES } from './words.js'
 
 /** What a plant's main thing counts as in a kitchen. */
 const KIND = { fruit: 'fruit', vegetable: 'vegetable', nut: 'nut', pod: 'vegetable', cone: 'spice', grain: 'grain', 'seed head': 'spice', spores: 'mushroom', eggs: 'egg', polyps: 'meat', cuttings: 'leaf', crystals: 'crystal' }, FUNGUS = /mushroom|fung|bolete|morel|truffle|puffball|bracket|stinkhorn|cap|mycel|cup|chanterelle|milk|saddle|slime|yeast/, HERB = /herb|mint|basil|sage|thyme|rosemary|lavender|dill|chamomile|tea\b|parsley|coriander|clover/, SPICE = /spice|saffron|vanilla|peppercorn|clove|cumin|cardamom|anise|cinnamon|nutmeg|mustard/
@@ -55,8 +56,10 @@ const has = (want, v) => want === undefined || want === null || [want].flat().so
 /** Does an item fit? taste, texture, colour, kind, rarity: one or a list, any of which will do; rarity: a number is "at least". safe: true for what can be eaten raw. */
 const fits = (i, q) => has(q.kind, [i.kind]) && has(q.taste, i.tastes) && has(q.texture, [i.texture]) && has(q.colour, [i.colour]) && least(q.rarity, i.rarity.tier) && (!q.safe || i.safe === 'raw') && (!q.text || `${i.name} ${i.noun} ${i.kind} ${i.family} ${FAMILIES.get(i.family).echo}`.toLowerCase().includes(q.text.toLowerCase()))
 const seedOfFamily = id => FAMILIES.get(id).poster ?? 1, sorts = q => [...FAMILIES.keys()].filter(id => has(q.family, [id]) && has(q.habitat, [FAMILIES.get(id).habitat]) && (!q.world || FAMILIES.get(id).habitat === 'larder' || livesOn(id, q.world))).flatMap(id => organsOf(id).filter(p => has(q.organ, [p.organ]) && (has(q.kind, [p.kind]) || p.kind === 'seed' && has(q.kind, ['egg']))).map(p => [id, p]))
+/** The same as itemsWhere(), one at a time: for a page that must not stop while it looks. Gives undefined for each that does not fit, so the caller can rest. */
+export function* itemsEach(q = {}) { let left = q.limit ?? Infinity; for (const [id, p] of sorts(q)) { if (left <= 0) return; const key = `${id}/${p.organ}`; let i = made.get(key); if (!i) made.set(key, i = make(resolve({ family: id, seed: seedOfFamily(id) }), p)); if (fits(i, q)) { left--; yield i } else yield undefined } }
 /** One item of every kind of plant that fits the filter; {} is the whole pantry. limit: at most so many. */
-export function itemsWhere(q = {}) { const out = [], most = q.limit ?? Infinity; for (const [id, p] of sorts(q)) { if (out.length >= most) break; const key = `${id}/${p.organ}`; let i = made.get(key); if (!i) made.set(key, i = make(resolve({ family: id, seed: seedOfFamily(id) }), p)); if (fits(i, q)) out.push(i) } return out }
+export const itemsWhere = q => [...itemsEach(q)].filter(Boolean)
 /** Any plant's thing that fits, a new one every seed and the same one for the same seed. Every family is as likely as any other. null when nothing fits. */
 export function randomItem({ seed = 1, ...q } = {}) {
   const r = new Rng(`pantry:${seed}`), all = sorts(q); if (!all.length) return null; const WORTH = { fruit: 1, seed: 0.45, leaf: 0.4, flower: 0.4, sap: 0.14 }, pick = () => { for (let i = 0; i < 40; i++) { const e = r.pick(all); if (r.next() < WORTH[e[1].organ]) return e } return r.pick(all) } // what a plant is known for comes up most

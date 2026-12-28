@@ -51,13 +51,13 @@ export const seed = () => Math.floor(Math.random() * 1e6)
 
 // Pictures drawn by tools/thumbs.mjs, listed in studio/thumbs/index.json. Only listed ones are asked for, so a part added
 // since the last drawing shows its lettered tile at once instead of a broken image. No list: try each, and keep the tile if it fails.
-const drawn = typeof document === 'undefined' ? Promise.resolve(null) : fetch('studio/thumbs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(a => Array.isArray(a) ? new Set(a) : null, () => null)
+let list = null; const drawn = () => list ??= fetch('studio/thumbs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(a => Array.isArray(a) ? new Set(a) : null, () => null)
 /** Two letters for a name: "Sea fan" SF, "Netwoods" Ne. */
 export const letters = s => { const w = pretty(s).split(' ').filter(Boolean); return !w.length ? '?' : w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : w[0][0].toUpperCase() + (w[0][1] ?? '') }
 const hue = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 /** A picture from studio/thumbs laid over a lettered tile in a colour of its own; the tile stays until the picture has come. */
 export function tile(name, label, size = {}) {
   const t = el('span', { className: 'pic', 'aria-hidden': 'true', 'data-letters': letters(label) }); t.style.setProperty('--h', hue(label))
-  drawn.then(s => { if (s && !s.has(name)) return; const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', width: size.width, height: size.height, onload: () => t.classList.add('drawn'), onerror: () => img.remove() }); img.src = `studio/thumbs/${name}.webp`; t.append(img) })
+  drawn().then(s => { if (s && !s.has(name)) return; const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', width: size.width, height: size.height, onload: () => t.classList.add('drawn'), onerror: () => img.remove() }); img.src = `studio/thumbs/${name}.webp`; t.append(img) })
   return t
 }

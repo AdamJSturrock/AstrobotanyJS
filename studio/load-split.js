@@ -75,7 +75,7 @@ export async function growWhenLoaded(genome, options) { await Promise.all(likely
 export async function cutWhenLoaded(job) {
   await load(cutter)
  
-  const g = job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; await Promise.all(likely(g).map(load))
+  const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await Promise.all(likely(g).map(load))
   return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
 }
 /** A dish, once the kitchen and the plants in it are here (see load.js). Each item is grown small first: what its plant lacks is found there and not halfway through the cooking. */
