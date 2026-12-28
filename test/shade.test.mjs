@@ -53,7 +53,8 @@ test('copies of a field beat out of step, and each comes back on its own beat', 
   assert.ok(far(A, B) > 2e-3, `two copies, two moments of the beat: ${(far(A, B) * 100).toFixed(2)}%`)
   assert.ok(far(B, at(0.4 + 1 / tempo, 0.33)) < 1e-5, 'one beat later the copy is where it was')
   assert.ok(/ownNow = copy \? world\.time\.add\(copy\.phase\) : varied\(v => world\.time\.add\(v\.x\.mul\(VARY\.seconds\)\), world\.time\)/.test(src), "the shader's copy time: a forest copy's own phase, a field copy's vary, the world's without either")
-  assert.ok(/nowLit = copy \? world\.time\.add\(varying\(copy\.phase\)\) : ownNow, now = nowLit/.test(src), 'and the motion and the light both run on it')
+  assert.ok(/nowLit = copy \? world\.time\.add\(packed \? varyingProperty\('vec4', 'vLive'\)\.w : varying\(copy\.phase\)\) : ownNow, now = nowLit/.test(src), 'and the motion and the light both run on it')
+  assert.ok(/live\.assign\(vec4\(0, 0, 1, packed \? copy\.phase : 0\)\)/.test(src), 'packed, the time is handed down in the free fourth place')
 })
 
 test('molten and frost come from the genome; glass alone gets the bright rim', () => {

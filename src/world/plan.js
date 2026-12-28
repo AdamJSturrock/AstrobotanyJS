@@ -38,18 +38,30 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const marks = [], islands = []
   const open = (x, z) => land.inside(x, z) && !wetAt(x, z) && slope(x, z) < 0.35
   const look = { green: climate.lush * 0.9, snow: climate.snow, crack: climate.glowing * 0.8 }
-  /** The best place to arrive: level, dry, near water, looking over it at something great. */
+  for (const f of [...land.falls].sort((a, b) => (b.top - b.low) - (a.top - a.low)).slice(0, 6)) marks.push({ kind: 'fall', name: 'Waterfall', x: f.x, z: f.z, y: f.low, size: (f.top - f.low) * 3, dir: f.dir, w: f.w, top: f.top, low: f.low })
+  /**
+   * The best place to arrive. A picture needs ground at your feet for plants to stand on, one great thing to walk to, a gleam of water that leads there and does not
+   * fill the frame, and layers of land behind. Three lines of sight are looked along, as wide as an upright phone sees.
+   */
   function vantage(tries, from = null) {
-    let best = null
+    let best = null; const REACH = [4, 7, 11, 16, 24, 36, 52, 75, 110, 160, 230, 330, 470, 660, 860], SIDE = [-0.24, 0, 0.24]
     for (let t = 0; t < tries; t++) {
-      const a = r.range(0, TAU), d = from ? r.range(20, 90) : r.range(0, land.sky ? 95 : half * 0.5), x = (from?.x ?? 0) + Math.cos(a) * d, z = (from?.z ?? 0) + Math.sin(a) * d; if (!open(x, z)) continue
-      const eye = height(x, z) + 2.4, sl = slope(x, z)
-      for (let k = 0; k < 16; k++) {
-        const b = k / 16 * TAU + 0.1, dx = Math.cos(b), dz = Math.sin(b); let water = 0, up = -1, far = 0, near = -1
-        for (const q of [6, 12, 20, 32, 48, 70, 100, 150, 220, 320, 450, 620, 820]) { const X = x + dx * q, Z = z + dz * q, h = Math.max(height(X, Z), land.water(X, Z) ?? -1e9), e = (h - eye) / q; if (q <= 32) near = Math.max(near, e); if (q <= 150 && wetAt(X, Z) && e >= up - 0.02) water += q < 60 ? 1 : 0.6; if (e > up) { up = e; far = q } }
-        const m = marks.reduce((s, m) => { const mx = m.x - x, mz = m.z - z, l = Math.hypot(mx, mz), c = (mx * dx + mz * dz) / l; return Math.max(s, c > 0.94 && l > 40 && l < 330 ? (m.size ?? 20) / l * 5 : 0) }, 0)
-        const score = Math.min(3, water) * 0.8 - Math.max(0, near + 0.02) * 9 + (up > 0.1 && up < 0.5 ? 1.6 : up < 0.06 ? 0 : 0.5) + (far > 200 ? 1 : far > 90 ? 0.4 : -1) + Math.min(2.4, m * 1.6) - sl * 2.5 + clamp((eye - 4) / 14) * 0.6
-        if (!best || score > best.score) best = { x, z, y: eye - 2.4, yaw: b, score }
+      const a = r.range(0, TAU), d = from ? r.range(20, 90) : r.range(0, land.sky ? 95 : half * 0.55), x = (from?.x ?? 0) + Math.cos(a) * d, z = (from?.z ?? 0) + Math.sin(a) * d; if (!open(x, z)) continue
+      const eye = height(x, z) + 1.9, sl = slope(x, z), falls = marks.filter(m => m.kind === 'fall' && Math.hypot(m.x - x, m.z - z) < 150 && Math.hypot(m.x - x, m.z - z) > 16)
+      for (let k = 0; k < 18; k++) {
+        // Sixteen ways round, and straight at a waterfall if one is near.
+        const f = k > 15 ? falls[k - 16] : null; if (k > 15 && !f) continue; const b = f ? Math.atan2(f.z - z, f.x - x) + (k & 1 ? 0.1 : -0.1) : k / 16 * TAU + 0.1; let wet = 0, floor = 0, lead = 0, wall = -1, up = -1, far = 0, folds = 0
+        for (const s of SIDE) {
+          const dx = Math.cos(b + s), dz = Math.sin(b + s); let top = -1, seen = 0
+          for (const q of REACH) {
+            const X = x + dx * q, Z = z + dz * q, l = land.water(X, Z), g = height(X, Z), h = Math.max(g, l ?? -1e9), e = (h - eye) / q, W = l !== null && l > g + 0.02; if (q <= 24) wall = Math.max(wall, e)
+            if (q <= 11) { if (W) wet++; else floor++ } else if (q <= 160 && e >= top - 0.015) { seen++; if (W) lead++ }
+            if (e > top) { if (q > 60 && e > top + 0.02) folds++; top = e; if (s === 0) { up = e; far = q } }
+          }
+        }
+        const m = marks.reduce((s, m) => { const mx = m.x - x, mz = m.z - z, l = Math.hypot(mx, mz), c = (mx * Math.cos(b) + mz * Math.sin(b)) / l; if (c < 0.955 || l < 18 || l > 330) return s; const face = m.dir ? -(m.dir[0] * mx + m.dir[1] * mz) / l : -1; return Math.max(s, m.dir ? (face < -0.2 ? 0 : Math.min(1, m.size / l * 2.2)) * 1.6 : Math.min(1, (m.size ?? 20) / l * 3)) }, 0)
+        const score = floor * 0.34 - wet * 0.75 + (lead ? 1.5 - Math.abs(lead - 5) * 0.2 : 0) - Math.max(0, wall + 0.03) * 10 + (up > 0.08 && up < 0.42 ? 1.5 : up < 0.05 ? 0 : 0.4) + Math.min(4, folds) * 0.35 + (far > 200 ? 0.9 : far > 90 ? 0.4 : -0.6) + m * 1.9 - sl * 2.5 + clamp((eye - 4) / 14) * 0.7
+        if (!best || score > best.score) best = { x, z, y: eye - 1.9, yaw: b, score }
       }
     }
     return best ?? { x: 0, z: 0, y: height(0, 0), yaw: 0, score: 0 }
@@ -66,8 +78,20 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   }
   // One or two kinds to a world, so a world is known by them: the first framed by the view, the others a walk away.
   const T0 = { mesas: { arch: 3, caps: 3, spires: 1 }, dunes: { arch: 2, caps: 2, ring: 2 }, flows: { columns: 4, spires: 2, ring: 1 }, pillars: { columns: 4, arch: 1 }, karst: { spires: 2, arch: 3 }, craters: { ring: 3, spires: 2, caps: 1 }, floes: { spires: 3, ring: 2, columns: 1 }, isles: { arch: 2, caps: 2, columns: 2, spires: 1 }, skyisles: { ring: 3, spires: 2, arch: 1 } }[climate.form] ?? { arch: 1.5, spires: 1.5, columns: 1.5, ring: 1.2, caps: 1.5 }, kinds = [r.weighted(T0), r.weighted(T0)]
-  for (let n = 0, want = r.int(1, 3); n < want; n++) { const p = spot(58 + n * 55, 170 + n * 80, n ? 1.7 : 0.4, (x, z) => far(x, z, 65) && height(x, z) > (kinds[n % 2] === 'arch' && !land.sky ? -6 : low)), m = p && GREAT[kinds[n % 2]](p); if (m) marks.push({ x: p[0], z: p[1], ...m }) }
-  if (isles) for (let i = 0, n = r.int(3, 7); i < n; i++) { const p = spot(i ? 120 : 95, 420, i < 3 ? 0.5 : 2.6, (x, z) => islands.every(q => Math.hypot(q.x - x, q.z - z) > q.r + 34)); if (!p) continue
+  /** Whether the upper half of a mark shows from where you arrive. */
+  const shows = (x, z, y) => { const d = Math.hypot(x - first.x, z - first.z), e = (y - first.y - 1.9) / d; for (let q = 8; q < d - 8; q += 7) if ((height(first.x + (x - first.x) * q / d, first.z + (z - first.z) * q / d) - first.y - 1.9) / q > e) return false; return true }
+  const side = r.sign(), clash = m => marks.some(q => Math.hypot(q.x - m.x, q.z - m.z) < ((q.r ?? 12) + (m.r ?? 20)) * 1.25)
+  for (let n = 0, want = r.int(1, 3); n < want; n++) {
+    let best = null
+    for (let t = 0; t < (n ? 6 : 26); t++) {
+      // The first stands a third in from one side, as large as makes a picture; the others are a walk away, off to the sides.
+      const p = n ? spot(120 + n * 50, 250 + n * 70, 1.9, (x, z) => far(x, z, 65) && height(x, z) > low) : (() => { const q = ahead(r.range(48, 190), side * r.range(0.03, 0.17)); return land.inside(...q) && height(...q) > (kinds[0] === 'arch' && !land.sky ? -6 : low) ? q : null })(), m = p && GREAT[kinds[n % 2]](p); if (!m) continue
+      m.x = p[0]; m.z = p[1]; const d = Math.hypot(m.x - first.x, m.z - first.z), tall = m.size / d; if (clash(m)) continue
+      const good = n ? 1 : 1 - Math.abs(tall - 0.42) * 2 + (shows(m.x, m.z, m.y + m.size * 0.55) ? 0.8 : 0) - (d < (m.r ?? m.size * 0.6) + 22 ? 2 : 0); if (!best || good > best.good) best = { good, m }; if (n) break
+    }
+    if (best && best.good > -0.6) { if (!n) best.m.first = true; marks.push(best.m) }
+  }
+  if (isles) for (let i = 0, n = r.int(3, 7); i < n; i++) { const p = spot(i ? 150 : 110, 420, i < 3 ? 0.55 : 2.6, (x, z) => islands.every(q => Math.hypot(q.x - x, q.z - z) > q.r + 34)); if (!p) continue
     const R = r.range(9, 30) * (i ? 1 : 1.3), d = Math.hypot(p[0] - first.x, p[1] - first.z), y = Math.max(height(...p) + R * 1.7 + 8, first.y + d * r.range(0.16, 0.36) + R * 0.5), s = r.int(1, 9999), m = { kind: 'isle', name: 'Floating island', x: p[0], z: p[1], y, r: R, size: R * 1.4 }; let built; m.mesh = () => built ??= isleMesh(p[0], y, p[1], R, { seed: s, ...look }); marks.push(m); islands.push(m) }
   for (const p of land.pits) marks.push({ kind: p.kind, name: p.kind === 'crater' ? 'Crater' : 'Sinkhole', x: p.x, z: p.z, y: height(p.x, p.z), r: p.r, size: p.r * 0.4 })
   land.lakes.slice().sort((a, b) => b.area - a.area).slice(0, 2).forEach(l => marks.push({ kind: 'lake', name: climate.liquid.name, x: l.x, z: l.z, y: l.level, size: 6, r: Math.sqrt(l.area / Math.PI) }))
@@ -84,17 +108,27 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
     const line = []; for (let k = to; k >= 0; k = back[k]) line.push({ x: land.at(k % T * step), z: land.at(Math.floor(k / T) * step) }); if (line.length < 3) return null; line.reverse(); line[0] = { x: ax, z: az }
     for (let n = 0; n < 5; n++) for (let i = 1; i < line.length - 1; i++) { line[i].x += (line[i - 1].x + line[i + 1].x - 2 * line[i].x) * 0.3; line[i].z += (line[i - 1].z + line[i + 1].z - 2 * line[i].z) * 0.3 }
     for (const p of line) p.y = height(p.x, p.z); for (let n = 0; n < 4; n++) for (let i = 1; i < line.length - 1; i++) line[i].y = (line[i - 1].y + line[i].y + line[i + 1].y) / 3
-    const wide = 1.5; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; land.along(a, b, 9, (k, d, t) => { const c = smooth(wide + cell * 0.75, wide * 0.3, d) * Math.min(1, i / 4); if (c > land.trail[k]) land.trail[k] = c; if (!(land.level[k] > H[k])) { let shore = -1e9; for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const q = k + v * N + u; if (land.level[q] > H[q]) shore = Math.max(shore, land.level[q]) } H[k] = Math.max(mix(H[k], mix(a.y, b.y, t), 0.55 * smooth(8, 1.5, d)), Math.min(H[k], shore + 0.15)) } }) } trails.push(line); return line
+    const wide = 1.5; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; land.along(a, b, 9, (k, d, t) => { const c = smooth(wide + cell * 0.75, wide * 0.3, d) * Math.min(1, 0.45 + i / 4); if (c > land.trail[k]) land.trail[k] = c; if (!(land.level[k] > H[k])) { let shore = -1e9; for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const q = k + v * N + u; if (land.level[q] > H[q]) shore = Math.max(shore, land.level[q]) } H[k] = Math.max(mix(H[k], mix(a.y, b.y, t), 0.55 * smooth(8, 1.5, d)), Math.min(H[k], shore + 0.15)) } }) } trails.push(line); return line
   }
-  for (const m of marks.filter(m => m.kind !== 'isle').sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z)).slice(0, 4)) if (land.inside(m.x, m.z) && Math.hypot(m.x, m.z) < half * 0.85) walk(first.x, first.z, m.x, m.z)
+  for (const m of marks.filter(m => m.kind !== 'isle').sort((a, b) => !!b.first - !!a.first || Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z)).slice(0, 4)) if (land.inside(m.x, m.z) && Math.hypot(m.x, m.z) < half * 0.85) walk(first.x, first.z, m.x, m.z)
   land.slopes()
 
   const spawn = { ...first, y: height(first.x, first.z) }, cast = castSpecies(w, climate, seed, { variety, places: written ? biomesOf(w) : null }), clearings = [{ x: spawn.x + Math.cos(spawn.yaw) * 7, z: spawn.z + Math.sin(spawn.yaw) * 7, r: 17 }, ...marks.filter(m => ['spires', 'columns', 'caps', 'ring'].includes(m.kind)).map(m => ({ x: m.x, z: m.z, r: m.r * 1.5 }))]
   const life = createLife({ land, height, slope, moisture, shoreAt, species: cast.list, lush: climate.lush, seed, clearings, islands })
   // The oldest tree of all, and the greatest stone: the same kinds as the rest, many times the size, beside the way.
   const elders = []
-  const elder = (kind, d0, d1, wide, size, name) => { const q = cast.list.find(kind), p = q && spot(d0, d1, wide, (x, z) => open(x, z) && far(x, z, 30) && land.grid(land.trail, x, z) < 0.05 && height(x, z) > 0.6); if (!p) return; const k = size / q.height * q.scale, y = height(...p) - q.foot * k * 0.4; elders.push({ x: p[0], z: p[1], y, yaw: r.range(0, TAU), scale: +k.toFixed(3), species: q.id, r: q.radius * size / q.height, foot: q.foot * size / q.height, tilt: [0, 0], vary: r.next(), age: 1 }); marks.push({ kind: q.layer === 3 ? 'great stone' : 'elder', name, x: p[0], z: p[1], y, size }) }
-  elder(q => q.role === 'canopy', 38, 85, 0.5, mix(24, 38, r.next()) * clamp(w.height, 0.8, 1.4), 'Elder tree'); elder(q => q.layer === 3, 26, 60, 0.75, mix(7, 13, r.next()), 'Great stone')
+  const elder = (kind, d0, d1, wide, size, name) => { const q = cast.list.find(kind), at = () => { for (let i = 0; i < 50; i++) { const [x, z] = ahead(r.range(d0, d1), -side * r.range(...wide)); if (land.inside(x, z) && fits(x, z)) return [x, z] } return null }, fits = (x, z) => open(x, z) && far(x, z, 30) && land.grid(land.trail, x, z) < 0.05 && height(x, z) > 0.6, p = q && at(); if (!p) return; const k = size / q.height * q.scale, y = height(...p) - q.foot * k * 0.4; elders.push({ x: p[0], z: p[1], y, yaw: r.range(0, TAU), scale: +k.toFixed(3), species: q.id, r: q.radius * size / q.height, foot: q.foot * size / q.height, tilt: [0, 0], vary: r.next(), age: 1 }); marks.push({ kind: q.layer === 3 ? 'great stone' : 'elder', name, x: p[0], z: p[1], y, size }) }
+  elder(q => q.role === 'canopy', 30, 74, [0.13, 0.42], mix(20, 34, r.next()) * clamp(w.height, 0.8, 1.4), 'Elder tree'); elder(q => q.layer === 3, 20, 48, [-0.62, -0.3], mix(4, 9, r.next()), 'Great stone')
+  // The foreground: plants of the clearing on both sides of where you look, close enough to see how they are made, never on the path or in your face.
+  const herbs = cast.list.filter(q => q.layer === 2 && q.role !== 'shore'), shrubs = cast.list.filter(q => q.layer === 1 && q.role !== 'shore'), reeds = cast.list.filter(q => q.role === 'shore'), staged = []
+  for (let t = 0; t < 90 && staged.length < 24; t++) {
+    const s = t & 1 ? 1 : -1, bush = staged.length % 5 === 0, d = bush ? r.range(5.5, 12) : r.range(2.6, 9), a = s * r.range(bush ? 0.2 : 0.06, bush ? 0.62 : 0.75), [x, z] = ahead(d, a), l = land.water(x, z), h = height(x, z), under = l === null ? -9 : l - h, list = under > -0.12 ? reeds : bush ? shrubs : herbs
+    if (!list.length || under > 0.35 || slope(x, z) > 0.6 || (land.inside(x, z) && land.grid(land.trail, x, z) > 0.5)) continue; const q = list[(staged.length * 7 + (s > 0 ? 0 : 1)) % list.length], f = Math.min(r.range(0.9, 1.25), 2 / q.height), R = q.radius * f; if (staged.some(p => Math.hypot(p.x - x, p.z - z) < (p.r + R) * 0.7)) continue
+    staged.push({ x, z, y: h - 0.03 - q.foot * f * 0.4, yaw: r.range(0, TAU), scale: +(q.scale * f).toFixed(3), species: q.id, r: R, foot: q.foot * f, tilt: [0, 0], vary: r.next(), age: 1, staged: true })
+  }
+  elders.push(...staged)
+  // A way out: a door that stands on a trail, a short walk from the first view, and leads to the next world.
+  const door = (() => { const line = trails[1] ?? trails[0]; if (!line) return null; for (const f of [0.55, 0.4, 0.7, 0.3, 0.85]) { const i = Math.round(f * (line.length - 1)), p = line[i], q = line[Math.max(0, i - 1)]; if (!p || Math.hypot(p.x - spawn.x, p.z - spawn.z) < 34 || wetAt(p.x, p.z) || slope(p.x, p.z) > 0.45 || !far(p.x, p.z, 16)) continue; return { x: p.x, z: p.z, y: height(p.x, p.z), yaw: Math.atan2(q.z - p.z, q.x - p.x), to: 1 + Math.floor(new Rng('door:' + seed).next() * 99999) } } return null })()
   // Groves on the floating islands, set on their upper side.
   for (const m of islands) { const s = m.mesh(), q = new Rng(`grove:${seed}:${Math.round(m.x)}`), n = Math.round(m.r * 0.8); for (let i = 0; i < n; i++) { const a = q.range(0, TAU), d = m.r * 0.72 * Math.sqrt(q.next()), tall = i < n * 0.45, k = q.pick(cast.list.filter(c => c.layer === (tall ? 0 : 1) && c.role !== 'shore')), f = q.range(0.45, 0.8), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; elders.push({ x, z, y: s.top(x, z) - 0.15 - k.foot * 0.5, yaw: q.range(0, TAU), scale: k.scale * f, species: k.id, r: k.radius * f, foot: k.foot * f, tilt: [0, 0], vary: q.next(), age: 0.6, isle: true }) } }
 
@@ -147,7 +181,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const syl = ['ae', 'or', 'ith', 'va', 'lu', 'ka', 'en', 'os', 'my', 'ta', 'ri', 'no', 'sha', 'el', 'du', 'zi', 'mar', 'qua', 'th', 'ul'], nr = new Rng('name:' + seed), name = Array.from({ length: nr.int(2, 3) }, () => nr.pick(syl)).join('').replace(/^./, c => c.toUpperCase()).replace(/(.)\1\1/g, '$1$1') + nr.pick(['', '', ' Minor', ' Prime', ' II', ' IV', 's Rest'])
   return {
     seed, name, about: scene.about, why: scene.why, size: land.size, cell, planet: w.planet, world: w, climate, land, height, slope, normal, moisture, temperature, ground, biome, water: land.water, trail: (x, z) => land.inside(x, z) ? grid(land.trail, x, z) : 0, light: life.light, stand: life.stand, life,
-    species: cast.list, tag: cast.tag, landmarks: marks, islands, elders, trails, rivers: land.rivers, lakes: land.lakes, spawn, view: vantage, instances, chunk, layers: LAYERS,
+    species: cast.list, tag: cast.tag, landmarks: marks, islands, elders, trails, rivers: land.rivers, lakes: land.lakes, falls: land.falls, door, spawn, view: vantage, instances, chunk, layers: LAYERS,
     /** For rootNetwork and colliders: big stones near a place. */ rocks: [],
   }
 }

@@ -14,7 +14,7 @@ import { cameraFar, cameraNear, cameraPosition, cameraWorldMatrix, cross, Discar
 import { grow } from '../index.js' // the index, so the families are registered
 import { CALM, knock, rootless, signal } from '../motion.js'
 import { facts, toGeometry } from './plant.js'
-import { clock, plantMaterial, world } from './material.js'
+import { clock, named as withGem, plantMaterial, world } from './material.js'
 import { fourthIn } from '../dim/warp.js'
 
 // ------------------------------------------------ the parts that need no graphics card
@@ -22,7 +22,7 @@ import { fourthIn } from '../dim/warp.js'
 /** Baking options when none are given. views: along each side of the atlas, so 8 is 64 pictures. tile: pixels along each picture.
  *  supersample: samples along each pixel's side. blend: 3 blends the three nearest views, 1 takes the nearest (a third of the texture
  *  reads, but it pops as you turn). edges: 'dither' cuts the outline with a fine pattern and works in any order, 'blend' is
- *  smooth but its copies must be drawn far to near, so it suits lone plants. depth: true sorts every pixel by where the plant's surface
+ *  smooth but its copies must be drawn far to near, so it suits lone plants, 'cut' is a hard, clean outline, for woods seen from afar. depth: true sorts every pixel by where the plant's surface
  *  really is, false uses the flat card (cheaper on phones, wrong where plants stand in one another). */
 export const IMPOSTOR = { views: 8, tile: 96, supersample: 3, blend: 3, edges: 'dither', depth: true, detail: 0.5 }
 
@@ -33,7 +33,7 @@ export function impostorOptions(options = {}) {
   whole('views', 3, 16); whole('tile', 32, 512); whole('supersample', 1, 4)
   if (o.tile % 16) throw new RangeError(`An impostor's tile is a multiple of 16, not ${o.tile}.`) // so its smaller copies never mix two views
   if (o.blend !== 1 && o.blend !== 3) throw new RangeError('An impostor blends 1 or 3 views.')
-  if (o.edges !== 'dither' && o.edges !== 'blend') throw new RangeError("An impostor's edges are 'dither' or 'blend'.")
+  if (!['dither', 'blend', 'cut'].includes(o.edges)) throw new RangeError("An impostor's edges are 'dither', 'blend' or 'cut'.")
   const size = o.views * o.tile; if (size * o.supersample > 8192) throw new RangeError(`These views need ${size * o.supersample} pixels in a row while baking; most graphics cards stop at 8192.`)
   return Object.assign(o, { size, bytes: Math.round(size * size * 4 * LAYERS * 4 / 3), scratch: size * o.tile * o.supersample ** 2 * 4 * (LAYERS + 1) })
 }
@@ -141,7 +141,7 @@ export function bakeImpostor(renderer, plant, options = {}) {
   if (!renderer.initialized) throw new Error('Wait for renderer.init() before baking an impostor.')
   const began = performance.now(), { views: N, tile: T, supersample: S, size } = o, k = measure(d), geometry = isMesh ? plant.geometry : toGeometry(d)
   // The parts of its life that would freeze half way are held still.
-  const body = new THREE.Mesh(geometry, cameraMaterials()); body.frustumCulled = false
+  const body = new THREE.Mesh(geometry, withGem(cameraMaterials())); body.frustumCulled = false
   body.userData.plant = { ...(own ?? facts(d)), age: 1, breath: 0, beat: 0, throb: 0, restless: 0, wave: 0, fall: 0 }
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), deep = Math.hypot(k.r, k.h), away = deep * 2, inner = T / (T - PAD * 2); scene.add(body)
   const scratch = atlasTarget(size * S, T * S, true, THREE.NearestFilter, false), target = atlasTarget(size, size, false, THREE.LinearFilter, true)
@@ -288,7 +288,7 @@ export function impostorMaterial(k, copy = null) {
   const beatOf = uniform(1).onRenderUpdate(() => { const g = { ...CALM, ...k.plant.genome.genes }, p = world.pulse.value; return 1 + (k.beat * (1 - g.throb * 0.6 + g.throb * 1.6 * knock(clock.t * g.tempo)) - 1) * p })
   m.emissiveNode = light.mul(light).mul(BRIGHT).mul(beatOf).mul(world.glow).mul(is(1).or(is(3)).select(0, 1))
 
-  if (k.edges === 'blend') { m.opacityNode = cover; m.maskNode = cover.greaterThan(0.02) } else m.maskNode = cover.greaterThan(interleavedGradientNoise(screenCoordinate.xy).clamp(0.02, 0.98))
+  if (k.edges === 'blend') { m.opacityNode = cover; m.maskNode = cover.greaterThan(0.02) } else if (k.edges === 'cut') m.maskNode = cover.greaterThan(0.4); else m.maskNode = cover.greaterThan(interleavedGradientNoise(screenCoordinate.xy).clamp(0.02, 0.98))
   // A shadow is cut from the pictures nearest the light, as deep as the plant's surface: so it starts at the foot, and the plant's far
   // side lies in its own shade. Set a little back, as a picture's depth is coarser than the shadow map.
   const shade = Fn(() => {
