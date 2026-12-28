@@ -1548,6 +1548,13 @@ Run the pages from the repository with `npm install`, then `npm run dev`, and op
 - `still4(meshData, { turn, slice, time })` gives ordinary mesh data as the plant looks at that moment.
 - `loadDimensions()` brings the mathematics: solids, tilings, turns and projections in any number of dimensions.
 
+## Dishes
+
+[The kitchen](KITCHEN.md) has every option.
+
+- `loadKitchen()` brings `resolveDish(seed)`, `growDish(recipe, { detail })`, `dishParts(mesh)`, `DISHES` and `SCHEMES`.
+- `createDish(mesh)` and `dishLight(scene, renderer, scheme)` come from `astrobotanyjs/three/kitchen`.
+
 ## Fruit you can cut open
 
 `sliceFruit(genome, { cuts, detail })` grows the part of a larder fruit in front of any planes, with real chambers and contents; `CUTS`, `INSIDE_NAMES`, `RIND_NAMES` and `PULP_NAMES` list the ways to serve it and what it can be made of. See [LARDER.md](LARDER.md).
