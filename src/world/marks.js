@@ -9,6 +9,8 @@ class Shell {
   constructor() { this.p = []; this.g = []; this.e = []; this.i = [] }
   add(x, y, z, ground, extra = [0, 0, 0, 1]) { this.p.push(x, y, z); this.g.push(...ground); this.e.push(...extra); return this.p.length / 3 - 1 }
   skin(rings, sides) { for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) { const a = j * (sides + 1) + i, b = a + 1, c = a + sides + 1, d = c + 1; this.i.push(a, b, c, b, d, c) } }
+  /** Turns every face over: outwards is the other side. */
+  turn() { for (let q = 0; q < this.i.length; q += 3) [this.i[q + 1], this.i[q + 2]] = [this.i[q + 2], this.i[q + 1]] }
   done(sides) {
     const P = new Float32Array(this.p), I = new Uint32Array(this.i), n = P.length / 3, N = new Float32Array(P.length)
     for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z } }
@@ -32,7 +34,7 @@ export function archMesh(a, b, h, thick, { seed = 1, green = 0.5, snow = 0, crac
       m.add(x + X / l2 * k * 1.12, y + Y / l2 * k, z + Z / l2 * k * 1.12, [1, on * green, 0, on * snow], [0, 0, crack * smooth(0.5, 0.1, up), mix(0.55, 1, smooth(-0.9, 0.3, Y / l2))])
     }
   }
-  m.skin(rings, sides); return m.done(sides)
+  m.skin(rings, sides); m.turn(); return m.done(sides)
 }
 
 /** An island in the air. top(x, z) gives the height of its upper side, for whatever stands there. */
@@ -76,7 +78,7 @@ export function ringMesh(x, y, z, R, thick, yaw, { seed = 1, snow = 0, green = 0
   const m = new Shell(), r = new Rng('ring:' + seed), rings = 96, sides = 20, o = r.range(0, 90), gap = r.range(0.12, 0.3), from = r.range(0.2, 0.9), c = Math.cos(yaw), s = Math.sin(yaw), cy = y + R * r.range(0.25, 0.6)
   for (let j = 0; j <= rings; j++) { const t = j / rings, a = from + gap / 2 + t * (TAU - gap), end = Math.min(1, Math.min(t, 1 - t) * 14) ** 0.5, w = thick * (0.45 + 0.55 * end) * (1 + 0.2 * fbm(t * 9, o, 0, 3)), X = Math.cos(a), Y = Math.sin(a)
     for (let i = 0; i <= sides; i++) { const q = i / sides * TAU, u = Math.cos(q), v = Math.sin(q), sq = 1 / Math.max(Math.abs(u), Math.abs(v)) ** 0.55, k = w * sq * (1 + 0.24 * fbm(X * 4 + u + o, Y * 4, v * 1.4, 4)), l = (R + u * k) * X, h = (R + u * k) * Y, d = v * k * 0.9, up = u * Y; m.add(x + c * l - s * d, cy + h, z + s * l + c * d, [1, green * smooth(0.4, 0.85, up), 0, snow * smooth(0.4, 0.9, up)], [0, 0, crack * 0.6, mix(0.6, 1, smooth(-0.8, 0.4, up))]) } }
-  m.skin(rings, sides); return m.done(sides)
+  m.skin(rings, sides); m.turn(); return m.done(sides)
 }
 /** Rocks the wind has cut thin at the foot: wide caps on narrow necks. */
 export function capMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.6, crack = 0 } = {}) {
@@ -93,7 +95,7 @@ export function capMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.6, c
 export function boulderMesh(x, y, z, R, tall, { seed = 1, snow = 0, green = 0.4, crack = 0 } = {}) {
   const m = new Shell(), r = new Rng('block:' + seed), o = r.range(0, 90), rings = 8, sides = 11, cuts = Array.from({ length: 7 }, () => { const [a, b, c] = r.dir(); return [a, b, c, r.range(0.55, 0.85)] })
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) { const p = j / rings * Math.PI, q = i / sides * TAU, a = Math.sin(p) * Math.cos(q), b = Math.cos(p), c = Math.sin(p) * Math.sin(q); let k = 1 + 0.22 * fbm(a * 1.4 + o, b * 1.4, c * 1.4, 3); for (const [u, v, w, d] of cuts) { const e = a * u + b * v + c * w; if (e > 0.05) k = Math.min(k, d / e) } const on = smooth(0.35, 0.85, b * k); m.add(x + a * k * R, y + b * k * tall, z + c * k * R, [1, on * green, 0, on * snow], [smooth(0.2, -0.6, b) * 0.8, 0, crack * 0.5, mix(0.55, 1, smooth(-0.7, 0.4, b))]) }
-  m.skin(rings, sides); for (let q = 0; q < m.i.length; q += 3) [m.i[q + 1], m.i[q + 2]] = [m.i[q + 2], m.i[q + 1]]; return m.done(sides)
+  m.skin(rings, sides); return m.done(sides)
 }
 /** Several meshes as one. */
 export function joinMeshes(parts) {

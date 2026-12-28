@@ -176,3 +176,11 @@ test('wet ground and sand fade out by themselves on level land, no straight edge
   let looked = 0, cut = 0; for (const seed of SEEDS) { const p = planOf(seed); for (const line of p.trails) for (const a of line) for (let k = 0; k < 24; k++) { const x = a.x + Math.cos(k * 2.4) * k * 0.6, z = a.z + Math.sin(k * 2.4) * k * 0.6, A = p.ground(x, z)[4]; looked++; for (const [dx, dz] of [[0.15, 0], [0, 0.15]]) if (Math.abs(p.height(x, z) - p.height(x + dx, z + dz)) < 0.04 && Math.abs(A - p.ground(x + dx, z + dz)[4]) > 0.2) cut++ } }
   assert.ok(cut < looked * 0.002, `${cut} breaks at ${looked} places`)
 })
+
+test('every great stone faces outwards: its top looks up, and no face is turned against its normals', async () => {
+  const M = await import('../src/world/marks.js'), flat = () => 0
+  for (const seed of [1, 2, 3]) for (const [name, d] of Object.entries({ arch: M.archMesh([-20, 0, 0], [20, 0, 0], 20, 3, { seed }), isle: M.isleMesh(0, 30, 0, 12, { seed }), spire: M.spireMesh(0, 0, 15, 50, flat, { seed }), columns: M.columnMesh(0, 0, 20, 25, flat, { seed }), ring: M.ringMesh(0, 0, 0, 20, 3, 0, { seed }), caps: M.capMesh(0, 0, 10, 20, flat, { seed }), boulder: M.boulderMesh(0, 0, 0, 1, 1, { seed }) })) {
+    const P = d.position, N = d.normal, I = d.index; let top = 0, against = 0; for (let i = 3; i < P.length; i += 3) if (P[i + 1] > P[top + 1]) top = i; assert.ok(N[top + 1] > 0.1, `${name} ${seed}: its highest point looks ${N[top + 1].toFixed(2)} up`)
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(e => P[b + e] - P[a + e]), v = [0, 1, 2].map(e => P[c + e] - P[a + e]), x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if ([0, 1, 2].reduce((s, e) => s + x[e] * (N[a + e] + N[b + e] + N[c + e]), 0) < 0) against++ } assert.ok(against < I.length / 3 * 0.01, `${name} ${seed}: ${against} faces against their normals`)
+  }
+})
