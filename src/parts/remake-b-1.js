@@ -8,7 +8,7 @@ export function orbitring(ctx, m) {
   const vine = ramp([shade(rich(pal.base, 0.3), 0.8), deep, rich(pal.top, 0.62, 1.2)]), skinOf = [ramp([rich(pal.glow, 0.7), mid, pale]), ramp([rich(pal.glow2, 0.7), deep, rich(pal.top, 0.68)]), ramp([rich(pal.glow, 0.6), rich(pal.glow2, 0.62), pale])]
   // The seed: a pod whose ribs have parted, wrapped in two whorls of bracts.
   const ax = norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)]), r0 = R * 0.2, f0 = frame(c, ax)
-  pod(ctx, m, c, ax, r0, r0 * 1.35, { ribs: 7, deep: 0.42, sides: 28, rows: 16, ink: ramp([rich(pal.glow, 0.72), deep, mid]), lit: 1, on: still, twist: 0.8 })
+  pod(ctx, m, c, ax, r0, r0 * 1.35, { ribs: 7, deep: 0.42, sides: 28, rows: 16, ink: ramp([rich(pal.glow, 0.72), deep, mid]), lit: 1, on: still, twist: 0.8, along: 0 })
   for (const s of [1, -1]) for (let k = 0; k < 2; k++) ring({ ...f0, o: mad(c, ax, s * r0 * 1.0), y: mul(ax, s) }, 7 - k, r0 * 0.24, 1.1 - k * 0.5, F => blade(ctx, m, F, r0 * (1.5 - k * 0.35), r0 * 0.3, { shape: OUTLINES.lance, bend: 0.9, cup: 0.5, ink: (x, v) => skinOf[1](0.25 + v * 0.7), lit: (x, v) => 0.7 * smooth(0.6, 1, v) + 0.4 * smooth(0.25, 0, abs(x)), on: still, flex: 0.1, nv: 7 }), { turn: k * 0.4 })
   // Every ring is hung in the next at two poles, and the poles walk round: that is what lets each keep its own time.
   let spin = norm(cross(ax, [0.3, 0.2, 1])), inner = r0 * 1.0, normal = ax
@@ -24,7 +24,7 @@ export function orbitring(ctx, m) {
       const swell = 0.5 + 0.5 * cos((a - heavy) * step), big = 0.32 + 0.95 * swell ** 2.2 + 0.7 * hump(((a - heavy + PI * 3) % TAU) / TAU, 0.5, 0.11), l = R * 0.058 * big * (1 + 0.15 * sin(k * 2.4)), da = l * 1.86 / q; if (a + da > end + 0.06) break
       const p = at(a + da / 2), d = norm(sub(at(a + da), at(a))), out = norm(sub(p, c)), s = rng.sign(), side = norm(add(out, mul(n, s * rng.range(0.2, 0.9))))
       if (abs(((a + da / 2 - a0 - PI) % TAU)) > 0.09) {
-        pod(ctx, m, mad(p, side, th * 0.9), norm(add(d, mul(side, 0.12))), l * 0.66, l, { ribs: l > R * 0.05 ? 6 : 5, sides: 10, rows: l > R * 0.045 ? 9 : 6, ink: look, lit: 0.7 + 0.3 * swell, on: still })
+        pod(ctx, m, mad(p, side, th * 0.9), norm(add(d, mul(side, 0.12))), l * 0.66, l, { ribs: l > R * 0.05 ? 6 : 5, sides: 10, rows: l > R * 0.045 ? 9 : 6, ink: look, lit: 0.7 + 0.3 * swell, on: still, along: 0 }) // along 0: a pod that trailed as a tip does would slide off its cord as the rings spin
         if (k % 4 === 1 && big > 0.4) { // a leaf or two at a node, blown one way
           const L = R * rng.range(0.13, 0.2) * (0.7 + 0.3 * i), y = norm(add(mul(side, 0.8), mul(d, 0.9)))
           for (const u of [1, -0.7]) blade(ctx, m, facing(p, norm(add(y, mul(n, u * 0.5))), mul(n, u)), L * (u < 0 ? 0.75 : 1), L * 0.21, { bend: 0.9, cup: 0.35, ink: (x, v) => vine(0.45 + 0.5 * v + 0.15 * abs(x)), lit: (x, v) => 0.55 * smooth(0.2, 0, abs(x)) * (1 - v) + 0.3 * smooth(0.75, 1, abs(x)), on: still, nv: 7, nu: 4, flex: 0.14, phase: chance(k, i) })
@@ -48,7 +48,7 @@ export function foldsponge(ctx, m) {
   const amp = H * 0.024; let lane = 0, into = 0
   const f = (x, y, z) => {
     if (y > H * 0.12) { let away = 1e3; for (const b of B) { const X = x - b.p[0], Z = z - b.p[2], t = X * b.q[0] + y * b.q[1] + Z * b.q[2]; away = min(away, max(hypot(X - b.q[0] * t, y - b.q[1] * t, Z - b.q[2] * t) - b.r * 1.9, t - b.h * 1.35)) } if (away > H * 0.04) return away * 0.72 }
-    let D = 1e3; const e = gy(x, y, z), ridge = smooth(0.95, 0.1, abs(e)); lane = 1 - ridge
+    let D = 1e3; const e = gy(x, y, z), ridge = smooth(1.15, 0, abs(e)); lane = 1 - ridge
     for (const b of B) {
       const X = x - b.p[0], Z = z - b.p[2], t = X * b.q[0] + y * b.q[1] + Z * b.q[2], s = hypot(X - b.q[0] * t, y - b.q[1] * t, Z - b.q[2] * t), away = max(s - b.r * 1.9, t - b.h * 1.35); if (away > H * 0.03) { D = min(D, away); continue } // far off: near enough
       const u = clamp(t / b.h, -0.1, 1.2), a = Math.atan2(Z - b.q[2] * t, X - b.q[0] * t), top = b.h * (1 + b.w * 0.3 * sin(a * b.lobes + b.o)) - 0.6 * (X * b.q[0] + Z * b.q[2] - t * (b.q[0] ** 2 + b.q[2] ** 2)) / max(0.1, hypot(b.q[0], b.q[2])), wall = b.r * 0.24
@@ -63,7 +63,7 @@ export function foldsponge(ctx, m) {
     return smin(D, base * 0.8 + max(0, q - H * 0.4) * 0.6, H * 0.05) * 0.72
   }
   const low = shade(rich(pal.base, 0.3, 1.3), 0.9), ink = ramp([low, rich(pal.stem, 0.42, 1.3), rich(pal.disc, 0.64, 1.25), rich(pal.rim, 0.84, 1.15)]), vein = rich(pal.glow, 0.72, 1.15), heart = rich(pal.throat, 0.55, 1.2)
-  const wide = H * 0.52, bod = stone(ctx, m, f, { lo: [-wide, 0, -wide], hi: [wide, H * 1.1, wide], cell: H * 0.0158, lip: 1.5, ao: 0.9, paint: (p, nn, ao, edge) => {
+  const wide = H * 0.52, bod = stone(ctx, m, f, { lo: [-wide, 0, -wide], hi: [wide, H * 1.1, wide], cell: H * 0.0142, lip: 1.5, ao: 0.9, paint: (p, nn, ao, edge) => {
     f(...p); const L = lane, hollow = into, u = p[1] / H, c = ink(clamp((1 - L) * 0.72 + 0.12 + 0.2 * u)); m.root([p[0] * 0.8, p[1], p[2] * 0.8], UP, false).bind(0.12 * u * u, 0.3)
     m.skin(0.5, 0.35).ink(blend(blend(c, heart, L * 0.75), vein, hollow * 0.45), ao * mix(1, 0.7, L)).glow(vein, clamp((L ** 3 * 0.55 * smooth(0.02, 0.25, u) + hollow * 0.55 * (0.4 + 0.6 * L))) * ctx.lit)
   } })
