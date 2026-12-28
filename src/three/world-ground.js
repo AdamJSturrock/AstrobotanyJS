@@ -67,13 +67,14 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     const leaf = smoothstep(0.95, 0.62, E.w.add(a.x.sub(0.5).mul(0.7))).mul(E.y.oneMinus()).mul(G.z.oneMinus()).add(feet.y.mul(0.3)).toVar(), leafy = cover(4, leaf).toVar(); ground.assign(mix(ground, mean[4].max(0.03), leafy.mul(0.85)))
     // A trail is the same ground, trodden: paler, its lumps worn down.
     const worn = over(E.y, 0.45, 1.4).toVar(); ground.assign(mix(ground, seenIn(c.soil).mul(1.25).add(seenIn(c.sand).mul(0.3)).mul(calmer(a.x.mul(0.35).add(0.75), 0.6)), worn.mul(0.8))); tilt.mulAssign(worn.mul(0.35).oneMinus())
-    ground.mulAssign(mix(vec3(1), grain.mul(mix(1, 0.75, worn)).add(worn.mul(0.25)), close))
+    ground.mulAssign(mix(vec3(1), grain.mul(mix(1, 0.75, worn)).add(worn.mul(0.25)).mul(1.16), close)) // a little lighter near by, for the shade its crevices take away
     const stone = over(G.x.max(steep.mul(0.9)), 0.8, 0.9).toVar(), snow = over(G.w.max(u.snowed.mul(smoothstep(0.5, 0.85, up)).mul(E.x.oneMinus())).mul(up.mul(0.35).add(0.72)), 0.75, 0.85).toVar()
     // Rock close by has its own baked ground, seen from the side where it is steep.
     if (sets) If(close.mul(on[1]).mul(stone).greaterThan(0.02), () => {
       const across = steep.greaterThan(0.35).toVar(), east = wx.greaterThan(0.5).toVar(), pick = v => across.select(east.select(vec2(v.z, v.y.negate()), vec2(v.x, v.y.negate())), v.xz), q = pick(P).toVar(), dx = pick(gx).toVar(), dy = pick(gy).toVar(), C = get(ink, 1, q, dx, dy).toVar(), t = get(bump, 1, q, dx, dy).toVar(), e = t.xy.mul(2).sub(1).toVar()
       rock.assign(mix(rock, mix(seenIn(c.rock2), seenIn(c.rock), smoothstep(0.3, 0.7, beds)).mul(share(C, 1)).mul(beds.mul(0.6).add(0.72)), close)); wall.assign(across.select(east.select(vec3(0, e.y, e.x), vec3(e.x, e.y, 0)), vec3(e.x, 0, e.y.negate())).mul(stone).mul(close)); feel.assign(mix(feel, t.zw, stone)); tilt.mulAssign(stone.oneMinus()); dark.mulAssign(stone.oneMinus())
     })
+    if (copies) rock.assign(rock.mul(1.35).add(seenIn(c.soil).mul(0.18))) // small stones are paler than the cliff they broke from, and dusty
     ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
     const wet = E.x.max(u.wet.mul(smoothstep(0.75, 0.35, h).mul(0.55).add(0.35))).mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.66, wet)); ground.mulAssign(mix(0.5, 1, E.w))
     // Up close: grains finer than the baked pictures, at two sizes, one for a stride away and one for a hand.

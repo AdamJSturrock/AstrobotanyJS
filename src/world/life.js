@@ -93,8 +93,8 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
     let g = 0.8 * smooth(0.12, 0.42, 0.6 * noise2(x / 4.3, z / 4.3, S + 60) + 0.4 * noise2(x / 1.9, z / 1.9, S + 61) + 0.25 * noise2(x / 31, z / 31, S + 62))
     for (const L of [0, 3]) { const c = LAYERS[L].cell, I = Math.floor(x / c), J = Math.floor(z / c); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const q = place(L, I + a, J + b); if (q) g = Math.max(g, ring(q.foot * (L ? 1.3 : 1.8), Math.hypot(q.x - x, q.z - z))) } }
     // A trail is lined: what feet do not reach grows thickest right beside it.
-    const t = path(x, z); g = Math.max(g, 0.8 * smooth(0.02, 0.1, t) * smooth(0.45, 0.25, t))
-    return Math.max(g, 0.85 * smooth(3.4, 0.8, Math.abs(shoreAt(x, z) - 0.9))) * (1 - smooth(0.18, 0.5, t))
+    const t = path(x, z); g = Math.max(g, 0.85 * smooth(0.02, 0.1, t) * smooth(0.68, 0.42, t))
+    return Math.max(g, 0.85 * smooth(3.4, 0.8, Math.abs(shoreAt(x, z) - 0.9))) * (1 - smooth(0.42, 0.76, t))
   }
 
   /** What would stand at a place if it had no neighbours. */

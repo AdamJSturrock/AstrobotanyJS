@@ -3,7 +3,7 @@
 const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }
 export const lumOf = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
 /** How far light and dark of a ground may stand from its mean (standard deviation over mean): least and most. LOW: nothing gets darker than this share of the mean. */
-export const SPREAD = [0.34, 0.56], LOW = 0.34
+export const SPREAD = [0.36, 0.62], LOW = 0.32
 /**
  * toneOf(baked ground) -> { mean: [r, g, b] linear, power, scale }: a spot's light over the mean, to the `power`, times `scale`, is its grain. Pits of black water between bright moss come up,
  * a ground that is nearly one colour gets more of the little it has.
@@ -19,5 +19,5 @@ export function grainOf(rgb, { mean, power, scale }) { const c = rgb.map((v, e) 
 /** A colour no darker than `least` (linear light), its hue kept. */
 export function lifted(rgb, least) { const l = lumOf(rgb); if (l >= least) return rgb; const k = Math.min(4, least / Math.max(l, 1e-4)), c = rgb.map(v => v * k), short = least - lumOf(c); return short > 0 ? c.map(v => v + short) : c }
 /** Least light of a world's soil, sand, green and rock. */
-export const LEAST = 0.05
+export const LEAST = 0.065
 export { lin as linearOf }
