@@ -6,7 +6,7 @@ import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, If, int, m
 import { chunkMesh, CHUNK, QUADS, stitch, waterMesh } from '../world/plan.js'
 import { noiseMaps } from './world-air.js'
 import { groundTextures } from './ground.js'
-import { LEAST, leastOf, lifted, LOW, toneOf } from '../ground/tone.js'
+import { HIGH, LEAST, leastOf, lifted, LOW, toneOf, WET } from '../ground/tone.js'
 
 const col = h => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b) }
 /** Metres across the picture of what touches the ground near you (world-contact.js). */
@@ -25,7 +25,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
   const blank = () => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * 4 * 4 * LAYERS.length).fill(128), 4, 4, LAYERS.length); t.needsUpdate = true; return t }, L = like?.layers ?? { on: LAYERS.map(() => uniform(0)), per: LAYERS.map(() => uniform(0.2)), mean: LAYERS.map(() => uniform(new THREE.Vector3(0.2, 0.2, 0.2))), tone: LAYERS.map(() => uniform(new THREE.Vector2(1, 1))), rise: LAYERS.map(() => uniform(0.2)), ink: sets ? texture(blank()) : null, bump: sets ? texture(blank()) : null }, { on, mean, tone, rise, ink, bump } = L, per = copies ? L.per.map(k => k.mul(STONE)) : L.per; m.layers = L
   m.lay = maps => {
     const have = LAYERS.map(k => maps[k] ?? null), one = have.find(Boolean); if (!one || !sets) return; const { colour, normal, glow } = groundTextures(have.map(q => q ?? one), { anisotropy: plain ? 4 : 8 }); glow.dispose(); ink.value.dispose(); bump.value.dispose(); ink.value = colour; bump.value = normal
-    have.forEach((q, i) => { on[i].value = q ? 1 : 0; if (!q) return; per[i].value = 1 / (q.metres ?? 4); rise[i].value = q.relief ?? 0.2; const t = toneOf(q, i === 2 ? 0.7 : undefined); mean[i].value.set(...t.mean); tone[i].value.set(t.power, t.scale) }); m.memory = colour.image.data.length * 2 * 4 / 3; m.addEventListener('dispose', () => { colour.dispose(); normal.dispose() })
+    have.forEach((q, i) => { on[i].value = q ? 1 : 0; if (!q) return; per[i].value = 1 / (q.metres ?? 4); rise[i].value = q.relief ?? 0.2; const t = toneOf(q, i === 2 ? WET : undefined); mean[i].value.set(...t.mean); tone[i].value.set(t.power, t.scale) }); m.memory = colour.image.data.length * 2 * 4 / 3; m.addEventListener('dispose', () => { colour.dispose(); normal.dispose() })
   }
   const bare = new THREE.DataTexture(new Uint8Array(4), 1, 1); bare.needsUpdate = true; /* what the finest touches of the ground may cost, 0..1 */ const fine = m.fine = like?.fine ?? uniform(1), foot = m.foot = like?.foot ?? { map: texture(bare), centre: uniform(new THREE.Vector2(1e6, 1e6)) }
   if (copies) { m.positionNode = copies.matrix.mul(vec4(positionGeometry, 1)).xyz; m.fine = null }
@@ -44,7 +44,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     if (!copies) { const q = P.xz.sub(foot.centre).div(FOOT).toVar(), e = q.abs(), inside = smoothstep(0.5, 0.42, e.x.max(e.y)).toVar(); If(inside.greaterThan(0.01), () => { feet.assign(foot.map.sample(q.add(0.5)).level(0).mul(inside).mul(steep.oneMinus())) }) }
     // The baked ground underfoot. Its colour is told as a share of its own mean, so it keeps its grain and takes the world's colours.
     const grain = vec3(1).toVar(), tilt = vec2(0).toVar(), wall = vec3(0).toVar(), feel = vec2(0.9, 1).toVar(), sun = u.sun.xz.div(u.sun.y.max(0.2)).toVar(), dark = float(0).toVar()
-    const share = (q, i) => { const c = q.xyz.add(0.03).div(mean[i].add(0.03)).toVar(), l = c.dot(vec3(0.2126, 0.7152, 0.0722)).max(1e-3).toVar(); return c.div(l).min(1.8).mul(l.pow(tone[i].x).mul(tone[i].y).clamp(LOW, 2.6)) }, get = (t, i, q, dx, dy) => t.sample(q.mul(per[i])).depth(int(i)).grad(dx.mul(per[i]), dy.mul(per[i]))
+    const share = (q, i) => { const c = q.xyz.add(0.03).div(mean[i].add(0.03)).toVar(), l = c.dot(vec3(0.2126, 0.7152, 0.0722)).max(1e-3).toVar(); return c.div(l).min(1.8).mul(l.pow(tone[i].x).mul(tone[i].y).pow(2).add(LOW * LOW).sqrt().min(HIGH)) }, get = (t, i, q, dx, dy) => t.sample(q.mul(per[i])).depth(int(i)).grad(dx.mul(per[i]), dy.mul(per[i]))
     if (sets) If(close.greaterThan(0.01), () => {
       const q = get(ink, 0, xz, gx.xz, gy.xz).toVar(), t = get(bump, 0, xz, gx.xz, gy.xz).toVar(); grain.assign(share(q, 0)); tilt.assign(t.xy.mul(2).sub(1)); feel.assign(t.zw); h.assign(mix(h, q.w, close.mul(steep.oneMinus())))
       // Small things shade what lies behind them: two looks towards the sun through the heights.
@@ -60,7 +60,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     const bed = P.y.div(19).add(b.x.mul(0.55)).add(wide.mul(0.8)).toVar(), beds = texture(soft, vec2(bed, 0.37)).x.mul(0.65).add(texture(soft, vec2(bed.mul(3.7), 0.71)).y.mul(0.45)).toVar()
     const rock = mix(seenIn(c.rock2, least), seenIn(c.rock, least), smoothstep(0.36, 0.68, beds)).mul(side.w.mul(0.75).add(0.45)).toVar(), calmer = (x, k) => mix(x, x.mul(k).add((1 - k) * 0.55), close)
     const ground = seenIn(c.soil, least).mul(mix(a.x.mul(0.7).add(flat.w.mul(0.55)).add(0.2), a.x.mul(0.3).add(0.85), close)).mul(wide.mul(0.7).add(0.65)).toVar()
-    const sand = seenIn(c.sand, least).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85)).toVar(), sandy = over(G.z, 0.5, 1.5).toVar(); sandy.assign(sandy.max(cover(2, smoothstep(0.62, 1, G.z).max(smoothstep(0.8, 1, E.x).mul(0.8))))); ground.assign(mix(ground, sand, sandy))
+    const sand = seenIn(c.sand, least).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85)).toVar(), sandy = over(G.z, 0.5, 1.5).toVar(); sandy.assign(sandy.max(cover(2, smoothstep(0.62, 1, G.z).max(smoothstep(0.5, 0.85, E.x).mul(0.92))))); ground.assign(mix(ground, sand, sandy))
     // Green in two kinds that keep to their own patches, darker where it is deep, and thick where things stand together.
     const lush = G.y.add(feet.y.mul(0.35).mul(G.y.mul(2).min(1))).clamp().toVar(), moss = mix(seenIn(c.green, least), seenIn(c.green2, least), smoothstep(0.38, 0.66, b.x.mul(0.7).add(a.x.mul(0.3)))).mul(calmer(a.y.mul(0.75).add(0.55), 0.4)).mul(wide.mul(0.5).add(0.75)).toVar()
     const mossy = over(lush, 0.7, 1.25).toVar(); mossy.assign(mix(mossy, cover(3, lush.mul(1.05).sub(a.x.oneMinus().mul(0.35))).max(over(lush, 0.7).mul(0.35)), close.mul(on[3]))); ground.assign(mix(ground, moss, mossy))

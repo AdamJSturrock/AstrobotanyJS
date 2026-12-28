@@ -2,8 +2,8 @@
 // light enough to be seen. No three.js: src/three/world-ground.js does the same in its shader, and test/world.test.mjs asks this for many worlds.
 const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }
 export const lumOf = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
-/** How far light and dark of a ground may stand from its mean (standard deviation over mean): least and most. LOW: nothing gets darker than this share of the mean. */
-export const SPREAD = [0.42, 1], LOW = 0.2
+/** How far light and dark of a ground may stand from its mean (standard deviation over mean): least and most. LOW, HIGH: nothing gets darker or lighter than these shares of the mean. WET: the most for low ground, whose growth is meant to stand out white from dark pools. */
+export const SPREAD = [0.42, 1], LOW = 0.2, HIGH = 3.6, WET = 1.3
 /**
  * toneOf(baked ground) -> { mean: [r, g, b] linear, power, scale }: a spot's light over the mean, to the `power`, times `scale`, is its grain, a third stronger than it was baked, as sunlight has it, but no stronger than `most`. Pits of black water between bright moss come up,
  * a ground that is nearly one colour gets more of the little it has.
@@ -15,7 +15,7 @@ export function toneOf({ colour }, most = SPREAD[1]) {
   return { mean, power, scale: 1 / of(power)[0] }
 }
 /** The grain at a spot: a colour near [1, 1, 1] to multiply the world's own with. */
-export function grainOf(rgb, { mean, power, scale }) { const c = rgb.map((v, e) => (v + 0.03) / (mean[e] + 0.03)), l = Math.max(1e-3, lumOf(c)), k = Math.min(2.6, Math.max(LOW, l ** power * scale)); return c.map(v => Math.min(1.8, v / l) * k) }
+export function grainOf(rgb, { mean, power, scale }) { const c = rgb.map((v, e) => (v + 0.03) / (mean[e] + 0.03)), l = Math.max(1e-3, lumOf(c)), k = Math.min(HIGH, Math.hypot(LOW, l ** power * scale)); return c.map(v => Math.min(1.8, v / l) * k) }
 /** A colour no darker than `least` (linear light), its hue kept. */
 export function lifted(rgb, least) { const l = lumOf(rgb); if (l >= least) return rgb; const k = Math.min(4, least / Math.max(l, 1e-4)), c = rgb.map(v => v * k), short = least - lumOf(c); return short > 0 ? c.map(v => v + short) : c }
 /** Least light of a world's soil, sand, green and rock. */
