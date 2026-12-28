@@ -31,8 +31,8 @@ export function growRock(plan, { cell = 0.2 } = {}) {
     moss[i] = g * (1 - sand); wet[i] = under ? 0.3 : clamp(max(smooth(0.55, 0.02, y), drip(z) * smooth(0.6, 0, abs(ny)) + 0.35 * smooth(-0.2, -0.8, ny)))
     let k = blend(c.rock, c.rock2, clamp(0.45 + 0.6 * band + 0.3 * grain)); k = blend(k, c.sand, sand * 0.9); const mo = blend(c.moss2, c.moss, clamp(0.25 + 0.75 * seam + 0.35 * noise(x * 0.8, y, z * 0.8)))
     k = blend(k, mo, moss[i] * 0.92); const dark = (1 - 0.42 * wet[i] * (1 - moss[i])) * (0.62 + 0.38 * smooth(0, 0.5, seam + (1 - moss[i]))); for (let q = 0; q < 3; q++) ink[j + q] = k[q] * dark
-    // Some seams hold light: thin glowing threads where joints run through wet rock.
-    glow[i] = (1 - moss[i]) * smooth(0.055, 0, abs(noise(x * 0.9 + 3, y * 0.9, z * 0.9))) * smooth(0.05, 0.4, noise(x * 0.23, y * 0.2, z * 0.23 + plan.seed % 13)) * smooth(0.1, 0.8, y)
+    // Where seams hold light: the thin threads themselves are drawn finer than the mesh, by whoever paints the stone.
+    glow[i] = (1 - moss[i]) * smooth(0.05, 0.4, noise(x * 0.23, y * 0.2, z * 0.23 + plan.seed % 13)) * smooth(0.1, 0.8, y)
   }
   return { position, normal, ink, moss, wet, glow, index: Uint32Array.from(m.index), count: N, triangles: m.index.length / 3 }
 }
