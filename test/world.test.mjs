@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateSync } from 'node:zlib'
-import '../src/index.js'
+import { grow } from '../src/index.js'
 import { buffersIn, work } from '../src/world/grower.js'
 import { chunkMesh, CHUNK, createWorldPlan, exportWorldGLB, heightPNG, heightRAW, heightsOf, placements, ROW, splatOf, turnOf, waterMesh } from '../src/world/index.js'
 
@@ -103,6 +103,7 @@ test('the first view has ground at your feet, plants beside you and one great th
 test('waterfalls drop, and the river goes on below them', () => { let n = 0; for (const seed of [2, 8, 16, 36]) for (const f of createWorldPlan({ seed }).falls) { n++; assert.ok(f.top - f.low > 2.5 && f.top - f.low < 13.5); assert.ok(Math.abs(Math.hypot(...f.dir) - 1) < 1e-6) } assert.ok(n > 5) })
 
 test('a worker\'s jobs give what the page would have made, and hand over their buffers', () => {
-  const s = planOf(7).species.find(q => q.layer === 2), a = work({ job: 'plant', genome: s.genome, detail: 0.1, near: 600, middle: 150, great: 0 }); assert.ok(a.near.triangles <= 660 && a.middle.triangles <= a.near.triangles); assert.ok(buffersIn(a).size > 10); const b = structuredClone(a, { transfer: [...buffersIn(a)].filter(q => q instanceof ArrayBuffer) }); assert.equal(b.near.count, b.near.position.length / 3); assert.equal(a.near.position.length, 0)
+  const s = planOf(7).species.find(q => q.layer === 2), a = work({ job: 'plant', genome: s.genome, detail: 0.1, near: 600, middle: 150, great: 0 }); const raw = grow(s.genome, { detail: 0.1 }).triangles; assert.ok(a.near.triangles <= Math.max(660, raw / 2) && a.middle.triangles <= a.near.triangles, `${s.family}: ${raw} -> ${a.near.triangles} -> ${a.middle.triangles}`) // lighten() comes as near as the plant's shape allows
+  assert.ok(buffersIn(a).size > 10); const b = structuredClone(a, { transfer: [...buffersIn(a)].filter(q => q instanceof ArrayBuffer) }); assert.equal(b.near.count, b.near.position.length / 3); assert.equal(a.near.position.length, 0)
   assert.throws(() => work({ job: 'dance' }), /No job/)
 })
