@@ -58,7 +58,7 @@ On the [example page](../examples/gorge.html) it takes off by itself after a few
 
 ## Dive into the reef below
 
-The river has two deep pools and a trench between them, and under it lies a reef of the same seed, colours and bends. Grow it after the gorge, so nobody waits for it:
+The river has two deep pools and a trench between them, and under it lies a reef of the same seed and bends, in clear blue water that keeps a little of the river's hue. A living hero stands at each stop of the flight, with gardens round it and great shapes against open water behind (`BIG.deep`). The stone keeps quiet, and its crusts wear the two hues of the gorge that stand out most against blue. Grow it after the gorge, so nobody waits for it:
 
 ```js
 import { createSurface } from 'astrobotanyjs/three'
@@ -78,7 +78,9 @@ skin.update(camera.position.y, seconds)                                // the wa
 
 Heights are measured from the river, so both share one world. Only one of the two is ever drawn: they change places while water covers the glass. Seen from below the river is a bright round window straight up, and a mirror aslant.
 
-On the example page **Dive** goes down and **Come up** brings you back, wherever you are. The flight dives once a round. **Sound** makes the river, the falls and the dull hush under water. `&dry` leaves the reef out.
+On the example page **Dive** goes down and **Come up** brings you back, wherever you are. The flight dives once a round. **Sound** makes the river, the falls and the dull hush under water. `&dry` leaves the reef out. If the reef does not fit into a device's memory, a lighter one (`quality: 'spare'`) is tried once; after that the gorge goes on alone and Dive says why.
+
+Both places together take about 55 MB of graphics memory at quality `low`. The page readies the reef a few meshes a frame, so little is handed over at once. `python3 tools/gorge-memory.py "quality=low&seed=4"` counts it, and can pretend that the card is lost (`LIMIT=42`) or refuses (`CHOKE=0.9`).
 
 ## What it costs
 
