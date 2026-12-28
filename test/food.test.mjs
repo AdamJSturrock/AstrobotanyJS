@@ -26,7 +26,7 @@ function insideOut(m) {
 }
 
 test('food families: late, told, tagged, in the pantry, four forms or more, a new one next door', () => {
-  assert.ok(IDS.length >= 12)
+  assert.ok(IDS.length === 24)
   for (const f of F) {
     assert.ok(f.late && f.ownMatter && f.about && f.echo && f.nouns.length && tagsOf(f.id).length, f.id); const forms = Object.keys(f.form); assert.ok(forms.length >= 4, f.id)
     assert.equal(resolve({ family: f.id, seed: f.poster }).form, forms[0], `${f.id}: the poster shows the first form`)
