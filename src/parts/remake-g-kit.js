@@ -26,9 +26,9 @@ export const apart = (a, b, least = 80) => { const h = angle(a), d = ((angle(b) 
 export const tones = pal => ({ wood: shades(blend(pal.stem, pal.base, 0.45), 0.16, 0.48, 1.3), leafC: shades(blend(pal.top, pal.stem, 0.3), 0.24, 0.62, 1.45), flesh: shades(blend(pal.disc, pal.glow2, 0.35), 0.3, 0.72, 1.6), glow: hue(pal.glow, 0.8, 1.45), glow2: hue(pal.glow2, 0.8, 1.45), white: blend3(hue(pal.glow2, 0.93, 0.7), [1, 1, 1], 0.4) })
 
 /** A leaf from o along y, its face towards `face`: a midrib, side veins that run to the edge, and an edge of its own colour. ink(v): its ground. */
-export function leaf(ctx, m, o, y, face, L, { wide = 0.24, shape = null, curl = 0.8, cup = 0.4, ruffle = 0.04, waves = 3, twist = 0, side = 0, ink, vein, rim = vein, glow, lit = 0.4, edge = 0, sway = 0.14, phase = 0, bind = [0, 0.3], veins = 5, nu = 6, nv = 14, skin = [0.7, 0.6, 0], role = ROLE.LEAF, root = o, stripes = 0 } = {}) {
+export function leaf(ctx, m, o, y, face, L, { wide = 0.24, shape = null, curl = 0.8, cup = 0.4, ruffle = 0.04, waves = 3, twist = 0, side = 0, ink, vein, rim = vein, glow, lit = 0.4, edge = 0, sway = 0.14, phase = 0, bind = [0, 0.3], veins = 5, nu = 6, nv = 14, skin = [0.7, 0.6, 0], role = ROLE.LEAF, root = o, axis = null, stripes = 0 } = {}) {
   const from = m.n, w = shape ?? (v => sin(PI * clamp(0.06 + 0.93 * v) ** 0.85)), pos = blade(aimed(o, y, face), L, { w: v => wide * max(0, w(v)) + 0.002, curl, cup, ruffle, waves, twist, side, phase })
-  stand(m, root, norm(y), bind); surface(m, ctx.k(nu, 2), ctx.k(nv, 4), pos, { thin: true, paint: (u, v) => {
+  stand(m, root, axis ?? norm(y), bind); surface(m, ctx.k(nu, 2), ctx.k(nv, 4), pos, { thin: true, paint: (u, v) => {
     const x = abs(u * 2 - 1), mid = hump(x, 0.16), run = stripes ? pow(0.5 + 0.5 * cos((u * 2 - 1) * stripes * PI), 6) * 0.7 : pow(0.5 + 0.5 * cos((v * veins - x * 0.8) * TAU), 8) * smooth(1, 0.5, x) * 0.8, k = clamp(max(mid, run) * (1 - 0.5 * v)), e = smooth(0.72, 1, x)
     m.flex(L * sway, v, phase).skin(...skin).ink(blend3(blend3(ink(v), vein, k * 0.75), rim, e * 0.7), mix(0.45, 1, smooth(0, 0.35, v)) * (1 - 0.12 * run)).glow(glow, clamp(lit * k + edge * e * (0.3 + 0.7 * v)) * ctx.lit)
   } }); m.markRole(from, role); return pos
