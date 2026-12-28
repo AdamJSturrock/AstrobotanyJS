@@ -6,7 +6,7 @@ import '../index.js' // so the families are registered
 import { attachLenses } from './lens.js'
 import { facts, toGeometry } from './plant.js'
 import { bakeImpostor, impostorMaterial, whyNotImpostor } from './impostor.js'
-import { attribute, cameraViewMatrix, cos, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, cos, float, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { noiseMaps } from './world-air.js'
 import { farMaterial, plantMaterial, world as flora } from './material.js'
 import { rand2 } from '../world/noise2.js'
@@ -27,6 +27,8 @@ export function placeOf() {
   const p = attribute('stand', 'vec4'), q = attribute('spin', 'vec4'), s = p.w.mul(rise), x = q.x, y = q.y, z = q.z, w = q.w
   return mat4(vec4(y.mul(y).add(z.mul(z)).mul(-2).add(1).mul(s), x.mul(y).add(z.mul(w)).mul(2).mul(s), x.mul(z).sub(y.mul(w)).mul(2).mul(s), 0), vec4(x.mul(y).sub(z.mul(w)).mul(2).mul(s), x.mul(x).add(z.mul(z)).mul(-2).add(1).mul(s), y.mul(z).add(x.mul(w)).mul(2).mul(s), 0), vec4(x.mul(z).add(y.mul(w)).mul(2).mul(s), y.mul(z).sub(x.mul(w)).mul(2).mul(s), x.mul(x).add(y.mul(y)).mul(-2).add(1).mul(s), 0), vec4(p.xyz, 1))
 }
+/** Far plants wear the plain material, which knows nothing of thin films and would leave a shimmering plant black: its mean colour over a turn stands in for them, and no metal, as there is no sky for it to give back. */
+function filmed(m) { const skin = attribute('skin', 'vec4'), facing = normalViewGeometry.z.abs(), hue = vec3(cos(facing.mul(5.1).add(0.4)), cos(facing.mul(5.1).add(2.3)), cos(facing.mul(5.1).add(4.4))).mul(0.3).add(0.42), ink = vec4(m.colorNode), pearl = smoothstep(0.4, 0.95, skin.z).mul(0.62); m.colorNode = vec4(mix(ink.xyz, hue.mul(ink.xyz.length().mul(0.7).add(0.35)), pearl), ink.w); m.metalnessNode = skin.z.mul(0.12); return m }
 /** Rain darkens and polishes a plant, snow settles on what faces up. Works on any of the plant materials. */
 function weathered(m, air) {
   // Darker where it leaves the ground: light does not get in between a foot and the earth.
@@ -41,7 +43,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), mat = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3()
   plants.name = 'plants'; rocks.name = 'rocks'; let ms = 0, grown = 0; const listeners = []
   // One set of materials for every plant of the world: they differ in numbers, not in program, so a new species costs no new shader.
-  const foot = attribute('stand', 'vec4'), copy = { packed: true, matrix: placeOf(), phase: foot.x.mul(0.37).add(foot.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(farMaterial(copy), air)) : full
+  const foot = attribute('stand', 'vec4'), copy = { packed: true, matrix: placeOf(), phase: foot.x.mul(0.37).add(foot.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(filmed(farMaterial(copy)), air)) : full
   /** Copies of one mesh in one draw. */
   function crowd(d, materials, room) {
     const from = d.isBufferGeometry ? d : toGeometry(d), g = new THREE.InstancedBufferGeometry(), rows = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 8), 8).setUsage(THREE.DynamicDrawUsage)
@@ -62,7 +64,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], high = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height), real = L === 1 || L === 2 ? spreadOr(high, near) : high
     // It stands in the plan by the height it was cast with, whatever its genes made of it; what sprawls, by its spread, or it would lie across the path.
     const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
-    if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
+    if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); const paint = impostorMaterial(pic, copy); paint.metalnessNode = float(pic.pearl * 0.12); k.card = crowd(pic.geometry, paint, own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
   }

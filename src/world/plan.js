@@ -153,9 +153,9 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const shadeFar = a => 1 - 0.5 * smooth(0.4, 0.7, a) * climate.lush
   /** What the ground is made of at a point: [rock, green, sand, snow, wet, trail, cracks, light], 0..1 each; what is left over is bare soil. */
   function ground(x, z, h = height(x, z), sl = slope(x, z), fine = true) {
-    const sh = shoreAt(x, z), n = 0.6 * noise2(x / 67, z / 67, S + 90) + 0.35 * noise2(x / 21, z / 21, S + 92), rock = smooth(0.5, 0.95, sl + n * 0.16), water = land.water(x, z), above = water === null ? 99 : h - water, trail = land.inside(x, z) ? grid(land.trail, x, z) : 0
+    const sh = shoreAt(x, z), n = 0.6 * noise2(x / 67, z / 67, S + 90) + 0.35 * noise2(x / 21, z / 21, S + 92), rock = smooth(0.5, 0.95, sl + n * 0.16), water = land.under(x, z), above = water === null ? 99 : h - water, trail = land.inside(x, z) ? grid(land.trail, x, z) : 0
     const beach = climate.liquid && !land.sky ? smooth(1.15, 0.2, above) * smooth(8, 2, sh + n * 5) * (1 - rock) : 0, dune = climate.form === 'dunes' || (climate.lush < 0.4 && climate.form !== 'flows') ? 0.75 * smooth(0.45, -0.1, n) * (1 - rock) : 0
-    const wet = water === null ? 0 : smooth(1.1, 0.05, above), lushHere = climate.lush * smooth(0.12, 0.5, moisture(x, z) + n * 0.12), green = clamp(lushHere * 1.45) * (1 - smooth(0.42, 0.85, sl + n * 0.1)) * (1 - beach) * (1 - 0.85 * trail)
+    const wet = water === null ? 0 : smooth(1.1, 0.05, above + n * 0.25) * smooth(11, 3, sh + n * 5), lushHere = climate.lush * smooth(0.12, 0.5, moisture(x, z) + n * 0.12), green = clamp(lushHere * 1.45) * (1 - smooth(0.42, 0.85, sl + n * 0.1)) * (1 - beach) * (1 - 0.85 * trail)
     const snow = climate.snow * smooth(1.05, 0.55, sl) * smooth(-0.55, 0.15, n + (h - 10) / 90) * (1 - trail * 0.5) * (above < 0.4 && !climate.liquid?.frozen ? 0 : 1), crack = climate.glowing * (climate.liquid?.kind === 'lava' ? clamp(0.35 + smooth(26, 0, sh)) : 0.5) * smooth(-0.3, 0.4, noise2(x / 90, z / 90, S + 91))
     return [rock, green, Math.max(beach, dune), snow, wet, trail, crack, fine ? mix(0.42, 1, life.light(x, z)) : shadeFar(life.stand(x, z))]
   }

@@ -18,7 +18,7 @@ import { world as flora } from './material.js'
 /** How much a world may cost. budget: triangles in all its plants at once. mesh: weight of plants close by. near: how soon the light copies take over. reach: how far plants stand. cards:
  *  size of the far pictures. split: how soon the land gets finer. shadows: 0 none, 1 near plants, 2 and further ones. turf: how thick the grass is, 0 none. */
 export const WORLD_QUALITY = {
-  low: { budget: 190000, mesh: 0.65, near: 0.8, reach: 0.6, cards: 0.85, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 0, map: 0, turf: 0.4, drops: 1500, baked: 512, effects: 'low', most: 5, lenses: 2 },
+  low: { budget: 300000, mesh: 0.85, near: 0.95, reach: 0.75, cards: 1.15, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 1, map: 1024, turf: 0.55, drops: 1500, baked: 512, effects: 'low', most: 5, lenses: 2 },
   medium: { budget: 480000, mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, views: 6, blend: 3, deep: false, plain: false, split: 1.05, levels: 6, shadows: 1, map: 1024, turf: 0.8, drops: 3000, baked: 512, effects: 'medium', most: 10, lenses: 4 },
   high: { budget: 1.4e6, mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, views: 6, blend: 3, deep: true, plain: false, split: 1.6, levels: 6, shadows: 2, map: 2048, turf: 1.3, drops: 6000, baked: 512, effects: 'high', most: 18, lenses: 8 },
 }
@@ -55,7 +55,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   const queue = life ? P.species.filter(s => s.layer === 3 ? on.rocks : on.plants).sort((a, b) => [0, 1, 3, 2].indexOf(a.layer) - [0, 1, 3, 2].indexOf(b.layer) || b.share - a.share) : [], heard = { plant: [], grown: [], door: [], ground: [] }
   const falls = on.water && P.falls.length ? createFalls(P, air, stone) : null; if (falls) land.water.add(falls.group)
   const beach = on.shells && life && on.terrain ? createBeach(P, { crowd: life.crowd, ask }) : null; if (beach) group.add(out.shells = beach.group)
-  const set = ground ?? groundSet(P.planet, { seed: P.seed }), contact = stone && land && on.terrain ? createContact(P, stone, life, built) : null, loose = on.loose && life && on.terrain && !ground ? createScatter(P, { set, life, reach: q.plain ? 10 : 16, thick: q.plain ? 1 : 1.5, room: q.plain ? 260 : 700 }) : null; if (loose) group.add(out.loose = loose.group)
+  const set = ground ?? groundSet(P.planet, { seed: P.seed }), contact = stone && land && on.terrain ? createContact(P, stone, life, built, () => loose) : null, loose = on.loose && life && on.terrain && !ground ? createScatter(P, { set, life, air, stone, sets: baked, plain: q.plain, reach: q.plain ? 10 : 16, thick: q.plain ? 1 : 1.5, room: q.plain ? 260 : 700 }) : null; if (loose) group.add(out.loose = loose.group)
   const airborne = on.effects && life ? createLifeInAir(P, life, { quality: q.effects, most: q.most }) : null; if (airborne) group.add(out.effects = airborne.object)
   const door = on.door && on.terrain ? createDoor(P, { ask, light: q.shadows > 0, onEnter: (to, e) => heard.door.forEach(f => f(to, e)) }) : null; if (door) group.add(out.door = door.group)
   /** Bakes the ground of this planet, then lays it. Leaves come from the commonest tree that has any. */
@@ -72,13 +72,13 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     for (const s of queue) ask(life.jobOf(s)).then(d => { if (!gone) arrived.push([s, d]) }, e => { pending--; console.warn(`${s.family} did not grow:`, e) })
   }
   // What a governor may take away and give back while you walk (governor.js): numbers only, so no shader is made again.
-  const dial = createTuning(['shadows', 'turf', 'plants', 'reach', 'ground', 'effects']), last = { ...dial.value }; let beat = 0
+  const dial = createTuning(['shadows', 'turf', 'plants', 'reach', 'ground', 'effects']), last = { ...dial.value }; let beat = 0, none = false
   function tuned(now = false) {
     const v = dial.value, far = Object.keys(v).some(k => Math.abs(v[k] - last[k]) > 0.05 || v[k] !== last[k] && v[k] === dial.goal[k]); if (!far && !now) return; Object.assign(last, v)
     q.budget = full.budget * v.plants; q.reach = full.reach * v.reach; life?.touch(); if (turf) turf.keep = v.turf; if (loose) loose.keep = v.turf; if (stone?.fine) stone.fine.value = v.ground; if (airborne) airborne.object.visible = v.effects > 0.05 && airborne.wanted !== false; if (wet) wet.thin(v.effects * 0.7 + 0.3)
   }
-  /** Shadows: half the size, then only of what is near, then not in every frame. */
-  function shade() { if (!full.shadows) return; const s = dial.goal.shadows, map = full.map * (s < 1 ? 0.5 : 1), e = sunLight.shadow; if (q.map !== map) { q.map = map; e.mapSize.set(map, map); life?.casts(s < 1 ? 1 : full.shadows) } e.autoUpdate = s > 0.4; if (s <= 0.4 && ++beat % 3 === 0) e.needsUpdate = true }
+  /** Shadows: half the size, then only of what is near, then not in every frame, then none. */
+  function shade() { if (!full.shadows) return; const s = dial.goal.shadows, map = full.map * (s < 1 ? 0.5 : 1), e = sunLight.shadow; if (q.map !== map) { q.map = map; e.mapSize.set(map, map); life?.casts(s < 1 ? 1 : full.shadows) } if (!s !== none) { none = !s; life?.casts(none ? 0 : 1); marks.children.forEach(o => { o.castShadow = !none }); e.needsUpdate = true } e.autoUpdate = s > 0.4; if (s && s <= 0.4 && ++beat % 3 === 0) e.needsUpdate = true }
   const arrived = [], setTime = t => { now = ((t % 1) + 1) % 1; air.setDay(now, sky.storm) }
   const world = {
     group, plan: P, parts: out, air, seed: P.seed, quality: q,

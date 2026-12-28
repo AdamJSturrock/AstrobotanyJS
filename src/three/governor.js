@@ -12,15 +12,23 @@ export const GOVERNOR_STEPS = [
   { name: 'good', pixels: 0.74, shadows: 0.5, moss: 1, turf: 1, plants: 1, reach: 1, ground: 1, effects: 1, post: 1 },
   { name: 'light', pixels: 0.7, shadows: 0.5, moss: 0.7, turf: 0.65, plants: 0.75, reach: 0.9, ground: 1, effects: 1, post: 1 },
   { name: 'lighter', pixels: 0.62, shadows: 0.25, moss: 0.5, turf: 0.45, plants: 0.55, reach: 0.78, ground: 0.4, effects: 0.5, post: 0 },
-  { name: 'least', pixels: 0.54, shadows: 0.25, moss: 0.35, turf: 0.25, plants: 0.38, reach: 0.62, ground: 0, effects: 0, post: 0 },
+  { name: 'least', pixels: 0.54, shadows: 0, moss: 0.35, turf: 0.25, plants: 0.38, reach: 0.62, ground: 0, effects: 0, post: 0 },
 ]
+
+/**
+ * Steps with more pixels than `full` on top, for a screen that has them and a machine that holds the rate with ease: 1.33, 1.67 and 2 times as many along each side. ratio: the pixel ratio
+ * of `full`; screen: the screen's own (devicePixelRatio), which is never passed. -> { steps, full }: full is the number of the step without extra.
+ */
+export function sharperSteps(ratio, screen, steps = GOVERNOR_STEPS) {
+  const room = screen / ratio, more = [['native', 2], ['sharper', 1.67], ['sharp', 1.33]].filter(([, k], i, a) => room > (a[i + 1]?.[1] ?? 1) + 0.04).map(([name, k]) => ({ ...steps[0], name, pixels: +Math.min(k, room).toFixed(3) })); return { steps: [...more, ...steps], full: more.length }
+}
 
 /**
  * createGovernor({ steps, target, start, apply }) -> governor. Call governor.frame() first thing in every frame, before you draw: when it changes the step it calls
  * apply(step, number, before) there and then, so a canvas that changes size is drawn again in the same frame and never flashes.
  *   steps: best first. target: frames a second to hold, 50. start: the step to begin on. apply: puts a step into force; called once at the start too.
  *   Seconds: warm (3) not judged after the start; look (2) how much it judges by; settle (1) not judged after a change; climb (10) of ease before it tries a better
- *   step; trial (8) that step has to prove itself; bar (60) a step that was too much is left alone, twice as long each time, up to most (900).
+ *   step, half that as long as nothing has been too much yet; trial (8) that step has to prove itself; bar (60) a step that was too much is left alone, twice as long each time, up to most (900).
  * A frame that takes longer than `gap` ms (400) is a tab that was away or a shader being made, and is passed over, unless three come in a row.
  */
 export function createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0, apply = null, warm = 3, look = 2, settle = 1, climb = 10, trial = 8, bar = 60, most = 900, gap = 400 } = {}) {
@@ -43,7 +51,9 @@ export function createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0,
     if (share(1.6) > 0.08) { calm = now; return } // it stutters: no reason to give anything up, nor to ask for more
     if (capped && median < goal && now - calm > climb * 1000) { capped = false; limit = goal }
     if (trying && now > trying) trying = 0
-    if (at > 0 && !trying && now - calm >= climb * 1000 && now >= barred[at - 1]) { trying = now + (settle + trial) * 1000; go(at - 1, 'ease') }
+    // A step on trial must do more than just hold: a machine at its limit stutters first.
+    if (trying && now - since > 3000 && (share(1.35) > 0.12 || median > goal * 0.94 && !capped)) return down()
+    if (at > 0 && !trying && now - calm >= climb * (falls.some(Boolean) ? 1 : 0.5) * 1000 && now >= barred[at - 1]) { trying = now + (settle + trial) * 1000; go(at - 1, 'ease') }
   }
   const api = {
     steps, target,

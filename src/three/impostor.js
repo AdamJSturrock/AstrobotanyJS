@@ -288,7 +288,7 @@ export function impostorMaterial(k, copy = null) {
   const beatOf = uniform(1).onRenderUpdate(() => { const g = { ...CALM, ...k.plant.genome.genes }, p = world.pulse.value; return 1 + (k.beat * (1 - g.throb * 0.6 + g.throb * 1.6 * knock(clock.t * g.tempo)) - 1) * p })
   m.emissiveNode = light.mul(light).mul(BRIGHT).mul(beatOf).mul(world.glow).mul(is(1).or(is(3)).select(0, 1))
 
-  if (k.edges === 'blend') { m.opacityNode = cover; m.maskNode = cover.greaterThan(0.02) } else if (k.edges === 'cut') m.maskNode = cover.greaterThan(0.4); else m.maskNode = cover.greaterThan(interleavedGradientNoise(screenCoordinate.xy).clamp(0.02, 0.98))
+  if (k.edges === 'blend') { m.opacityNode = cover; m.maskNode = cover.greaterThan(0.02) } else if (k.edges === 'cut') { m.maskNode = cover.greaterThan(0.24); m.alphaToCoverage = true; m.opacityNode = cover.sub(0.3).div(cover.fwidth().max(0.08)).add(0.5).clamp(0, 1) } // a hard outline, softened over one pixel where the picture has several samples to a pixel else m.maskNode = cover.greaterThan(interleavedGradientNoise(screenCoordinate.xy).clamp(0.02, 0.98))
   // A shadow is cut from the pictures nearest the light, as deep as the plant's surface: so it starts at the foot, and the plant's far
   // side lies in its own shade. Set a little back, as a picture's depth is coarser than the shadow map.
   const shade = Fn(() => {

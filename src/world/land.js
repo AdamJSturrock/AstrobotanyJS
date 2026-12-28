@@ -154,6 +154,9 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { const k = j * N + i; if (i < N - 1) D[k] = Math.min(D[k], D[k + 1] + a); if (j < N - 1) { D[k] = Math.min(D[k], D[k + N] + a); if (i) D[k] = Math.min(D[k], D[k + N - 1] + b); if (i < N - 1) D[k] = Math.min(D[k], D[k + N + 1] + b) } }
     return D
   }
+  // The water table: the level carried on under dry land, so what is wet or sandy fades out by itself and does not end where the map of the water does.
+  const table = level.slice(); for (let n = 0, open = []; n < 9; n++) { open = []; for (let k = N; k < M - N; k++) if (Number.isNaN(table[k])) { let s = 0, c = 0; for (const d of [1, -1, N, -N]) if (!Number.isNaN(table[k + d])) { s += table[k + d]; c++ } if (c) open.push(k, s / c) } for (let i = 0; i < open.length; i += 2) table[open[i]] = open[i + 1] }
+  for (let n = 0; n < 3; n++) { const old = table.slice(); for (let k = N; k < M - N; k++) if (!Number.isNaN(old[k])) { let s = old[k] * 2, c = 2; for (const d of [1, -1, N, -N]) if (!Number.isNaN(old[k + d])) { s += old[k + d]; c++ } table[k] = s / c } }
   const rocky = new Float32Array(M), trail = new Float32Array(M), shore = distances(k => level[k] > H[k])
   const slopes = () => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = (H[k + (i < N - 1 ? 1 : 0)] - H[k - (i ? 1 : 0)]) / cell / (i && i < N - 1 ? 2 : 1), z = (H[k + (j < N - 1 ? N : 0)] - H[k - (j ? N : 0)]) / cell / (j && j < N - 1 ? 2 : 1); rocky[k] = smooth(0.45, 0.95, Math.hypot(x, z)) } }; slopes()
   const small = (x, z, a) => a ? a * (fbm2(x / 13, z / 13, S + 70, 3) * 1.7 + (a > 0.5 ? (1 - Math.abs(noise2(x / 6.5, z / 6.5, S + 75))) * 0.45 - 0.2 : 0)) : 0
@@ -165,11 +168,14 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     return e > 0 ? mix(y, raw(x, z) + small(x, z, a), e) : y
   }
   /** The liquid's surface there, or null where none reaches. */
-  function water_(x, z) {
+  const water_ = (x, z) => levelIn(level, x, z)
+  /** The height water stands at, or would under the ground: null far from any. */
+  const under = (x, z) => levelIn(table, x, z)
+  function levelIn(level, x, z) {
     if (!inside(x, z)) return sea ? 0 : null
     const u = clamp((x + half) / cell, 0, N - 1.001), v = clamp((z + half) / cell, 0, N - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i; let s = 0, c = 0
     for (const [q, w] of [[k, (1 - f) * (1 - g)], [k + 1, f * (1 - g)], [k + N, (1 - f) * g], [k + N + 1, f * g]]) if (!Number.isNaN(level[q])) { s += level[q] * (w + 1e-6); c += w + 1e-6 }
     return c ? s / c : null
   }
-  return { raw, height, water: water_, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, falls, giants, pits, seed: S }
+  return { raw, height, water: water_, under, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, falls, giants, pits, seed: S }
 }
