@@ -8,6 +8,7 @@ The first release.
 
 ### What it has
 
+- **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
 - **The kitchen**: 21 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Try `/kitchen/`.
 - **Better stones**: 17 weaker shapes drawn again, geodes lined with real crystals, and no more straight cuts across the host rock. Rocks change shape a little.
 - **8 to 32 dimensions**: `foldShape({ seed, dims })` mirrors one point through up to 32 dimensions and keeps the shadow. Ten families grow on such shadows, from mirror roses to nested trees, chain vines and arches. `/dimensions/` has a button, 8 to 32, that invents another.
@@ -18,7 +19,7 @@ The first release.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 100 plainest plants drawn again. These 100 names now grow a different plant from the same seed; `edition: 1` grows the old one.
+- **Second editions**: the 147 plainest plants drawn again. These 147 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
 - **Effects on WebGPU**: a layer made before its plants no longer stops the page.

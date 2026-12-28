@@ -84,6 +84,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
 | **The slow knife:** soap that curls, honeycomb that strings, glass over a molten core; draw the blade down and feel it give | [Cut](https://adamjsturrock.github.io/AstrobotanyJS/cut/) | [Knife](docs/KNIFE.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
+| **Alien gorge:** a canyon thick with moss and living plants, with an underwater reef on its way | [Gorge](https://adamjsturrock.github.io/AstrobotanyJS/gorge/) | [Gorge](docs/GORGE.md) |
 | **Kitchen:** 21 kinds of alien meal, cooked from a seed out of what the plants bear, on living plates and bowls | [Kitchen](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/) | [Kitchen](docs/KITCHEN.md) |
 | **Pantry:** every fruit, vegetable, seed, egg, herb and spice, more than 3,000 of them, each with its plant | [Pantry](https://adamjsturrock.github.io/AstrobotanyJS/pantry/) | [Pantry](docs/FEATURES.md#pantry) |
 | **Pith & Fury:** a one-finger game of slicing alien fruit, with guests from any plant in every run | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |

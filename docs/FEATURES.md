@@ -139,7 +139,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-The 100 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 147 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
@@ -338,6 +338,12 @@ createPlant({ family: 'vaultpear', seed: 101 })
 ```
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
+
+## The alien gorge
+
+<p align="center"><img src="media/gorge.jpg" alt="A canyon of orange moss with a waterfall, eye stalks, a black hole in bloom and caged organs beside a teal river"></p>
+
+A canyon from a seed: joints and arches in the rock, moss in thousands of tufts, one wind through everything, and 14 to 20 kinds of plant that notice you. [Walk in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/). Details: [Gorge](GORGE.md).
 
 ## Kitchen
 
