@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FAMILIES, growItem, itemOf, itemsOf, itemsWhere, ITEM_KINDS, plantOf, randomItem, resolve, TASTES, TEXTURES } from '../src/index.js'
+import { FAMILIES, growItem, itemOf, itemsEach, itemsOf, itemsWhere, ITEM_KINDS, plantOf, randomItem, resolve, TASTES, TEXTURES } from '../src/index.js'
 
 test('every family is in the pantry, each item plain data with all its facts', () => {
   const all = itemsWhere(), seen = new Set(all.map(i => i.family)); for (const id of FAMILIES.keys()) assert.ok(seen.has(id), `${id} gives something`)
@@ -18,3 +18,5 @@ test('filters filter, and chance is repeatable', () => {
 test('fruit, seed, leaf, flower and sap all grow and all cut', () => {
   for (const id of ['fltulip/seed/3', 'fltulip/flower/3', 'fltulip/sap/3', 'worldonion/fruit/101', 'herbbasil/leaf/1']) { const d = growItem(id, { detail: 0.08 }), c = d.piece.middle, a = growItem(id, { detail: 0.08, cuts: [[1, 0, 0, c[0]]] }), b = growItem(id, { detail: 0.08, cuts: [[-1, 0, 0, -c[0]]] }); assert.equal(d.item.id, id); for (const e of [d, a, b]) { assert.ok(e.index.length > 60, id); assert.ok(e.position.every(Number.isFinite), id) } assert.ok(a.max[0] <= d.max[0] + 0.01 && b.min[0] >= d.min[0] - 0.01) }
 })
+
+test('looking a few at a time finds the same things', () => { const q = { kind: 'egg', limit: 5 }; assert.deepEqual([...itemsEach(q)].filter(Boolean), itemsWhere(q)); assert.equal(itemsWhere(q).length, 5) })

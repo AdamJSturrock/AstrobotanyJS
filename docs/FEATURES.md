@@ -201,8 +201,9 @@ One number makes a planet you can walk: its star, sky, rivers, stone arches, wea
 Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
 
 <p align="center"><img src="media/fold.jpg" alt="Mirror roses, coral fans and root mandalas, four seeds of each, grown on shadows of 8 to 32 dimensions"></p>
+<p align="center"><img src="media/fold-2.jpg" alt="Lanterns with a lit seed, nested trees, drifters, linkvines, mats, arches and sea stars, four seeds of each"></p>
 
-Four more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
+Ten more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
 
 ## Holograms
 
@@ -337,6 +338,12 @@ createPlant({ family: 'vaultpear', seed: 101 })
 ```
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
+
+## Kitchen
+
+<p align="center"><img src="media/kitchen.jpg" alt="Alien meals: noodles coiled in a bowl, eggs that look back, jelly, a moon in a sugar cage, pancakes, dumplings"></p>
+
+Every number is a meal: 21 kinds, from noodles to pancakes, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
 
 ## Pantry
 

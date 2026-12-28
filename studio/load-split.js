@@ -74,7 +74,7 @@ export async function growWhenLoaded(genome, options) { await Promise.all(likely
 export async function cutWhenLoaded(job) {
   await load(cutter)
  
-  const g = job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; await Promise.all(likely(g).map(load))
+  const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await Promise.all(likely(g).map(load))
   return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
 }
 export async function growing(run) { for (;;) { try { return await run() } catch (e) { if (!e?.missing) throw e; await Promise.all(e.missing.map(load)) } } }

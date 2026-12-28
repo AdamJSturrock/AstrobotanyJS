@@ -6,6 +6,7 @@ export { farMaterial, plantMaterial, plantMaterials, setNight, setSeason, step, 
 export { createLOD, PlantLOD, LEVELS } from './lod.js'
 export { bakeImpostor, createImpostor, createImpostorField, IMPOSTOR, impostorMaterial, impostorOptions, whyNotImpostor } from './impostor.js'
 export { createCards, createCardField } from './cards.js'
+export { createFold } from './fold.js'
 export { createPlantRig, createRigClip, createSkinnedInstances, createRigOverlay } from './rig.js'
 export { plantWorld, layoutWorld, layerOf } from './forest.js'
 export { plantField } from './field.js'

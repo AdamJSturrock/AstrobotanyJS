@@ -946,6 +946,12 @@ export const FAMILY_TAGS = {
   forose: ['daisies', 'polyhedra-solids'],
   folantern: ['lantern-pod-flowers', 'polyhedra-solids'],
   fofan: ['sea-fans-whips', 'polyhedra-solids'],
+  fotree: ['banyans-figs', 'polyhedra-solids'],
+  fodrift: ['sky-drifters', 'polyhedra-solids'],
+  fovine: ['lianas-jungle-vines', 'polyhedra-solids'],
+  fomat: ['cushion-scrub', 'spirals-grids-tessellations'],
+  foarch: ['banyans-figs', 'impossible-surfaces'],
+  fostar: ['sea-fans-whips', 'polyhedra-solids'],
   fomandala: ['cushion-scrub', 'spirals-grids-tessellations'],
 }
 

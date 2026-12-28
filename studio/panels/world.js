@@ -23,6 +23,7 @@ export function wind(host, api) {
 }
 export const scale = (host, api) => host.replaceChildren(toggle('A person', '1.8 m tall, standing beside it', api.person(), api.setPerson), note(`This plant is ${api.stats().height >= 1 ? api.stats().height.toFixed(1) + ' m' : Math.round(api.stats().height * 100) + ' cm'} tall.`))
 export function forest(host, api) {
+  if (!api.stage.renderer.backend.isWebGPUBackend) return void host.replaceChildren(note('A forest of a million plants needs WebGPU, which this browser does not have. A current Chrome or Edge does.'))
   const w = api.world(), on = api.mode() === 'field'
   host.replaceChildren(on ? heading('Stand') : action('forest', `Walk on ${w?.title ?? 'Second Earth'}`, 'Its plants as a forest that goes on to the horizon', () => api.setMode('field'), { className: 'action first' }), on ? chips('Stand', Object.keys(FIELD_VIEWS).map(v => [v, v === 'Walk' ? 'On the ground' : v === 'Close' ? 'Close up' : `${v} up`]), api.field().view, v => { api.field().look(v); api.refresh() }) : note('Grows a dozen kinds first, so give it a moment. Another planet gives another forest.'), on ? action('back', 'Back to the plant', null, () => api.setMode('grow')) : '')
 }
