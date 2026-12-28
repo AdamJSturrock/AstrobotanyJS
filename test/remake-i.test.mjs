@@ -12,8 +12,8 @@ import { createAffliction, networkOf } from '../src/afflict/index.js'
 import { STATES, tears } from '../tools/tears.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at ed0943b5), printed on Node 22: other versions round a sine now and then. */
-const WAS = { trumpetcrown: '6023a90f4760', velvetface: '5c12aff81010', briarrose: 'cf1421701842', greaseleaf: '651ecfa4030f', padcactus: 'fb8304490abb', scalecrown: 'ee27f42d1192', knuckleflame: '8bf5ab69cdcc', sporeshot: '84838ec92cf0', emberpod: 'd98def328d05', sweetcane: '84f7f146ee11', spearplume: '01803d26c19b', spongecactus: '5e7809aebe67', bmcupfungus: 'cbb8e0aa2227', bmdillumbel: 'e417381a1559', bmsporemint: 'e00ec8176b30', bmcapmoss: '8f0052dccf27', bmharpoonsnare: 'd4410c1afd73' }
-const IDS = 'trumpetcrown velvetface briarrose greaseleaf padcactus scalecrown knuckleflame sporeshot emberpod sweetcane spearplume spongecactus bmcupfungus bmdillumbel bmsporemint bmcapmoss bmharpoonsnare'.split(' ')
+const WAS = { trumpetcrown: '6023a90f4760', velvetface: '5c12aff81010', briarrose: 'cf1421701842', columnbloom: '38358ac6e95c', waxbloom: '0991d785a7d8', lanternreed: '49c83cd9176b', wooltuft: '95416b7bc96d', greaseleaf: '651ecfa4030f', padcactus: 'fb8304490abb', arilwood: 'ae95c4593aad', teadaisy: '958ead62dc00', caudextree: 'eac2d35dc923', scalecrown: 'ee27f42d1192', knuckleflame: '8bf5ab69cdcc', sporeshot: '84838ec92cf0', emberpod: 'd98def328d05', sweetcane: '84f7f146ee11', spearplume: '01803d26c19b', spongecactus: '5e7809aebe67', bmcupfungus: 'cbb8e0aa2227', bmdillumbel: 'e417381a1559', bmsporemint: 'e00ec8176b30', bmcapmoss: '8f0052dccf27', bmharpoonsnare: 'd4410c1afd73' }
+const IDS = 'trumpetcrown velvetface briarrose columnbloom waxbloom lanternreed wooltuft greaseleaf padcactus arilwood teadaisy caudextree scalecrown knuckleflame sporeshot emberpod sweetcane spearplume spongecactus bmcupfungus bmdillumbel bmsporemint bmcapmoss bmharpoonsnare'.split(' ')
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 /** The furthest any corner moves between two looks while a seed becomes the plant, as a share of its size then. */
 function jump(family, seed0) {
@@ -73,6 +73,6 @@ test('cards may stand for it, fire reaches all of it, and dead or fallen it is s
 })
 
 test('the flesh ones give a player something to pick, and a drop comes off with its heart', () => {
-  for (const id of IDS.slice(5)) for (const seed of [5, 6, 7]) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.15 }), h = harvestOf(d); assert.ok(h.length >= 1, `${id} ${seed} has nothing on it`); for (const o of h) assert.ok(organIndex(d, h, o.id).length > 0, `${id} ${seed}: ${o.name} has no shape`) }
+  for (const id of IDS.slice(12)) for (const seed of [5, 6, 7]) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.15 }), h = harvestOf(d); assert.ok(h.length >= 1, `${id} ${seed} has nothing on it`); for (const o of h) assert.ok(organIndex(d, h, o.id).length > 0, `${id} ${seed}: ${o.name} has no shape`) }
   const d = grow({ family: 'emberpod', seed: 5, edition: 2 }, { detail: 0.15 }), h = harvestOf(d); assert.ok(h.length >= 4, `${h.length} embers`); assert.ok(h.some(o => o.share > 0), 'an ember is some of the plant')
 })

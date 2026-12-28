@@ -12,7 +12,7 @@ const alike = (a, b) => a.count === b.count && a.index.length === b.index.length
 const sound = (d, what) => { assert.ok(d.index.length > 300, `${what} has a body`); for (let i = 0; i < d.position.length; i++) if (!Number.isFinite(d.position[i])) assert.fail(`${what}: a point that is not a number`); for (const v of d.index) if (v >= d.count) assert.fail(`${what}: an index out of range`) }
 
 test('every family bears something, and knows what it is', () => {
-  let fruitless = 0; for (const f of FAMILIES.values()) { if (f.habitat === 'larder') continue; const b = bearsOf(f.id); assert.ok(WHATS[b.what], f.id); assert.ok(INSIDES[b.inside], `${f.id}: no inside "${b.inside}"`); assert.ok(b.noun && b.group && b.seeds, f.id); if (b.fruitless) { fruitless++; assert.equal(b.seeds, 'none', f.id) } if (b.seeds === 'none') assert.ok(b.spreads, `${f.id} has no seeds and no other way`); const g = fruitOf({ family: f.id, seed: 1, genes: { fruit: 0 } }); assert.equal(g.what, bearsOf(f.id, g.plant.edition).what, `${f.id}: as it is drawn now`); assert.doesNotThrow(() => JSON.stringify(g)) }
+  let fruitless = 0; for (const f of FAMILIES.values()) { if (f.habitat === 'larder') continue; const b = bearsOf(f.id); assert.ok(WHATS[b.what], f.id); assert.ok(INSIDES[b.inside], `${f.id}: no inside "${b.inside}"`); assert.ok(b.noun && b.group && b.seeds, f.id); if (b.fruitless) { fruitless++; assert.equal(b.seeds, 'none', f.id) } if (b.seeds === 'none') assert.ok(b.spreads, `${f.id} has no seeds and no other way`); const g = fruitOf({ family: f.id, seed: 1, genes: { fruit: 0 } }); assert.equal(g.what, b.what); assert.doesNotThrow(() => JSON.stringify(g)) }
   assert.ok(fruitless > 100, 'mosses, fungi, corals and stones have no fruit')
 })
 

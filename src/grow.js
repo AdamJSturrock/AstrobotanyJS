@@ -26,6 +26,7 @@ import { hookPhyllo } from './parts/phyllo.js'
 import { growStructures } from './parts/nest.js'
 import { sawPlant, splinter, trimLeaves } from './saw.js'
 import { afflictMesh } from './afflict/bake.js'
+import { later, rootOf } from './families/editions.js'
 
 /** Vertex-level markings. c linear colour, p world point, t along the plant. */
 const MARKS = {
@@ -39,7 +40,7 @@ const blendIn = (c, to, k, dark) => [0, 1, 2].map(i => (c[i] + (to[i] - c[i]) * 
 
 /** Everything a part needs to know about the plant it is on. */
 function context(genome, family, detail, mesh) {
-  const base = new Rng(`grow:${genome.family}:${genome.seed}`), pal = paint(typeof genome.palette === 'string' ? PALETTES[genome.palette] : genome.palette, genome.hue), memo = new Map(), H = genome.height, skin = base.fork('skin')
+  const base = new Rng(`grow:${rootOf(genome.family)}:${genome.seed}`), pal = paint(typeof genome.palette === 'string' ? PALETTES[genome.palette] : genome.palette, genome.hue), memo = new Map(), H = genome.height, skin = base.fork('skin')
   const ctx = {
     genome, family, mesh, g: genome.genes, pal, detail, height: H, water: !!family.water, rng: base.fork('body'),
     /** Where the current pushes, world space. Rest poses lean this way a little. */
@@ -126,7 +127,7 @@ export function grow(partial, { detail = 1, triangles = 0, build = null, saw = n
     const gloss = family.ownMatter && m.skinA.slice(0, m.n * 4); weather(m, genome.world.finish, genome.height)
     if (gloss) for (let j = 1; j < gloss.length; j += 4) m.skinA[j] = gloss[j] // a soft plant's gloss says which skin is wet: see src/parts/goo-matter.js
   }
-  if (genome.edition === 2) m.seatRoots()
+  if (later(genome)) m.seatRoots()
   matter(ctx, m) // what it is made of: lava, frost, crystal, sheen, bubbles, wet (src/parts/matter.js). Keep it after any armour pass
   softMatter(ctx, m) // goo, jelly, fur, slime, wax, froth, silk, liquid metal, gauze, honey (src/parts/goo-matter.js)
   if (genome.infused) soak(ctx, m) // an element of the alien table in it (src/elements/infuse.js)

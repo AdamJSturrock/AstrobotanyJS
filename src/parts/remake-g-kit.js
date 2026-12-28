@@ -4,6 +4,7 @@ import { abs, add, blade, blend, blend3, clamp, cos, cross, curve, dot, exp, flo
 import { aimed, limbOf } from './remake-c-1.js'
 import { lin2lab, oklch } from '../core/color.js'
 import { ramp } from './spice-kit.js'
+import { rootOf } from '../families/editions.js'
 export * from './remake-a-kit.js'
 export { aimed, discharge, limbOf, rootage, strike } from './remake-c-1.js'
 
@@ -22,7 +23,7 @@ export const lay = (x, y, z = 0) => [ACROSS[0] * x + FRONT[0] * z, y, ACROSS[2] 
 /** 0..1 for whole i, never two alike near each other. */
 export const q0 = i => (i * 0.618034) % 1
 /** One habit of n for this plant: neighbouring seeds never grow the same one. A dial of -1 leaves it to the seed. */
-export const habitOf = (ctx, n) => (ctx.g.habit >= 0 ? floor(ctx.g.habit) : abs(floor(Number(ctx.genome.seed) || 0) + ctx.genome.family.length)) % n
+export const habitOf = (ctx, n) => (ctx.g.habit >= 0 ? floor(ctx.g.habit) : abs(floor(Number(ctx.genome.seed) || 0) + rootOf(ctx.genome.family).length)) % n
 export const low = ctx => ctx.detail < 0.4
 const angle = c => { const [, a, b] = lin2lab(c); return Math.atan2(b, a) * 180 / PI }
 /** The hue of c at lightness L with colour C of its own (OKLCH), so that a grey palette still gives a flower. */

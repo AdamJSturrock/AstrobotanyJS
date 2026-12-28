@@ -1,6 +1,7 @@
 // What the second drawings of the abstract plants share (src/families/remake-d.js): strips that stream, lumps with a skin, folded paper with
 // a thickness, small blocks, and slide(): a swing to and fro made out of the fourth dimension. The rest comes from remake-b-kit.js.
 import { abs, add, clamp, cos, cross, dot, facing, frames, lerp, mix, mul, norm, PI, round, sin, smooth, still, sub, surface, TAU, UP } from './remake-b-kit.js'
+import { rootOf } from '../families/editions.js'
 export * from './remake-b-kit.js'
 
 export const FR = [cos(1.07), 0, sin(1.07)], SIDE = [-FR[2], 0, FR[0]] // towards whoever looks at it, and along the picture
@@ -52,4 +53,4 @@ export function paper(ctx, m, V, faces, { th, front, back, lit = null, glow = ct
 }
 export const { sqrt } = Math
 /** One habit of a list for this plant, in turns: neighbouring seeds never grow the same one. */
-export const habit = (ctx, list) => list[Math.abs(Math.floor(Number(ctx.genome.seed) || 0) + ctx.genome.family.length) % list.length]
+export const habit = (ctx, list) => list[Math.abs(Math.floor(Number(ctx.genome.seed) || 0) + rootOf(ctx.genome.family).length) % list.length]

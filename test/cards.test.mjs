@@ -5,8 +5,7 @@ import { cardPlant, grow, pose, whyNotCards } from '../src/index.js'
 import { pivot, rideOf } from '../src/motion.js'
 import { render } from '../tools/raster.mjs'
 
-/** Drawn again, these two are clear flesh, which cards refuse: here they are the bushes they were. */
-const OLD = { cherrybush: 1, teadaisy: 1 }, plants = new Map(), plant = (family, seed = 3) => { const k = family + seed; if (!plants.has(k)) plants.set(k, grow({ family, seed, ...(OLD[family] && { edition: 1 }) }, { detail: 0.4 })); return plants.get(k) }
+const plants = new Map(), plant = (family, seed = 3) => { const k = family + seed; if (!plants.has(k)) plants.set(k, grow({ family, seed }, { detail: 0.4 })); return plants.get(k) }
 const bush = () => plant('emberbush')
 
 test('a card plant keeps to its triangles and stands where the plant stands', () => {
