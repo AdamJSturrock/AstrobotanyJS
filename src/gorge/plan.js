@@ -100,7 +100,7 @@ export function gorgePlan({ seed = 1, medium = 'air', look, liquid, wide = null,
 export const planOf = o => o.under ? gorgePlan({ under: gorgePlan({ ...o, under: null, medium: 'air' }) }) : gorgePlan(o)
 /** The gorge and the reef below it as one world to move in: { ...air, sd, normal, deep }, y measured from the river's surface. */
 export function joinPlans(air, deep) {
-  const L = deep.under, sd = (x, y, z, fine = true) => { if (y > -1.3) return air.sd(x, y, z, fine); const b = deep.sd(x, y + L, z, fine); if (y < -1.7) return b; const t = (y + 1.7) / 0.4; return b + (air.sd(x, y, z, fine) - b) * t }
+  const L = deep.under, sd = (x, y, z, fine = true) => { if (y > 0.35) return air.sd(x, y, z, fine); const b = deep.sd(x, y + L, z, fine); if (y < -1.7) return b; const a = air.sd(x, y, z, fine), c = min(a, b); return y < 0 ? c : c + (a - c) * y / 0.35 }
   const normal = (x, y, z, e = 0.09) => { const a = sd(x + e, y, z) - sd(x - e, y, z), b = sd(x, y + e, z) - sd(x, y - e, z), c = sd(x, y, z + e) - sd(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l] }
   return { ...air, sd, normal, deep }
 }
