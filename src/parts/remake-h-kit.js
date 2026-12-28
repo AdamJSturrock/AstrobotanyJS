@@ -48,9 +48,13 @@ const reach = (m, i, q, H, most) => {
   for (let k = 0; k < 9 && p.some((x, j) => abs(x - n[j] * l) > most); k++) l *= 0.6
   const j = i * 7, h = i * 5; for (let k = 0; k < 3; k++) { m.rootA[j + k] = p[k] - n[k] * l; m.hypA[h + k] = -n[k] * l } m.rootA[j + 6] = 0; m.hypA[h + 3] = sqrt((l + d) ** 2 - l * l); m.hypA[h + 4] = 2; m.hyped = true
 }
+/** Put everything drawn since vertex a through shape(p), a smooth map of the whole body: points, the pivots that go with them, and normals turned to suit. */
+function mould(m, a, shape) {
+  const P = m.posA, N = m.norA, R = m.rootA, e = 1e-3; for (let i = a; i < m.n; i++) { const j = i * 3, k = i * 7, p = [P[j], P[j + 1], P[j + 2]], q = shape(p), n = [N[j], N[j + 1], N[j + 2]], u = abs(n[1]) < 0.9 ? norm(cross(n, UP)) : norm(cross(n, FR)), v = cross(n, u), A = sub(shape(add(p, mul(u, e))), q), B = sub(shape(add(p, mul(v, e))), q), w = norm(cross(A, B)); for (let c = 0; c < 3; c++) { P[j + c] = q[c]; N[j + c] = w[c] } const r = shape([R[k], R[k + 1], R[k + 2]]); for (let c = 0; c < 3; c++) R[k + c] = r[c] }
+}
 /** draw(e) must lay down the same points in the same order for e = 0 and e = 1: no rng inside, only chance(). */
-export function twice(ctx, m, draw) {
-  const a = m.n; draw(0); const b = m.n, s = m.snap(); draw(1); const Q = m.posA.slice(b * 3, m.n * 3), n = m.n - b; m.rewind(s)
+export function twice(ctx, m, draw, shape = null) {
+  const a = m.n; draw(0); if (shape) mould(m, a, shape); const b = m.n, s = m.snap(); draw(1); if (shape) mould(m, b, shape); const Q = m.posA.slice(b * 3, m.n * 3), n = m.n - b; m.rewind(s)
   if (n !== b - a) throw new Error(`the two poses differ: ${b - a} and ${n} points`)
   let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(m.posA[i])) // pivots are packed in the plant's box, so none may lie outside it
   for (let i = 0; i < n; i++) reach(m, a + i, [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], ctx.height, most * 1.015)
@@ -58,8 +62,8 @@ export function twice(ctx, m, draw) {
 }
 
 /** The same for a plant that goes there all of a piece: it is drawn once, and to(p) says where a point p of it goes. Nothing can part, and it costs half. */
-export function carry(ctx, m, draw, to) {
-  const a = m.n; draw(); const b = m.n, P = m.posA; let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(P[i]))
+export function carry(ctx, m, draw, to, shape = null) {
+  const a = m.n; draw(); if (shape) mould(m, a, shape); const b = m.n, P = m.posA; let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(P[i]))
   for (let i = a; i < b; i++) { reach(m, i, to([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), ctx.height, most * 1.015); if (m.roleA[i] < 0) m.roleA[i] = 0 }
 }
 

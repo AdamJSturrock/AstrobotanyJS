@@ -1,5 +1,5 @@
 // What the second drawings of remake-i share, over remake-h-kit.js: a lit core, a cord pulled tight, and ways for a whole body to turn, sink or swell.
-import { FR, PI, TAU, UP, abs, add, blend, clamp, cos, dot, exp, hose, inks, lerp, lump, max, mix, mul, norm, sin, smooth, sub } from './remake-h-kit.js'
+import { FR, PI, SIDE, TAU, UP, abs, add, blend, carry as carried, chance, clamp, cos, hose, lerp, lump, mix, mul, sin, smooth, twice as doubled } from './remake-h-kit.js'
 export * from './remake-h-kit.js'
 
 /** What is alive in it: a small banded thing that shines. */
@@ -10,3 +10,6 @@ export const cord = (ctx, m, a, b, r, { ink, lit = 0.4, n = 8, sides = 5, on, sa
 export const wring = (a, k = () => 1, h = y => y) => p => { const y = p[1], c = cos(a(y)), s = sin(a(y)), q = k(y); return [(p[0] * c + p[2] * s) * q, h(y), (p[2] * c - p[0] * s) * q] }
 /** Colours of a film of oil, by its thickness. */
 export const oil = (pal, t) => { const k = [0, 2.1, 4.2].map(o => 0.5 + 0.5 * cos(t * TAU + o)); return blend(blend(pal.glow, pal.glow2, 0.5 + 0.5 * sin(t * 4)), k, 0.45) }
+/** Every seed has a build of its own: broad or narrow, a waist or a belly, a lean, a slow bend. much: how far it may go. The feet stay where they are on the ground. */
+const build = (ctx, much) => { const k = Number(ctx.genome.seed) || 0, H = ctx.height, r = (i, a) => (chance(k, i) * 2 - 1) * a * much, wide = 1 + r(1, 0.17), belly = r(2, 0.2), knot = 2 + 2 * chance(k, 3), lean = r(4, 0.13), away = r(5, 0.08), turn = r(6, 0.5), bend = r(7, 0.06); return p => { const y = p[1] / H, t = clamp(y, 0, 1.2), q = wide * (1 + belly * sin(t * knot) * smooth(0, 0.3, t)), a = turn * t, c = cos(a), s = sin(a), x = (p[0] * c + p[2] * s) * q, z = (p[2] * c - p[0] * s) * q; return add([x, p[1], z], add(mul(SIDE, H * (lean * t ** 1.4 + bend * sin(t * PI))), mul(FR, H * away * t ** 1.4))) } }
+export const carry = (ctx, m, draw, to, much = 1) => carried(ctx, m, draw, to, build(ctx, much)), twice = (ctx, m, draw, much = 1) => doubled(ctx, m, draw, build(ctx, much))
