@@ -98,3 +98,11 @@ export const MATTERS = M
 export const MATTER_IDS = Object.keys(M)
 /** The ones the page opens with: looked at closely, on both renderers. */
 export const SHOWN = ['soap', 'honeycomb', 'glass', 'jelly', 'sand', 'chocolate']
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hexOf = c => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')
+/** A pantry item as a thing to cut: the matter it is made of, in the item's own colours and under its own name. Hand it to createCutting({ matter }). */
+export function matterFor(item) {
+  const { id, why } = matterOf(item), m = M[id], c = item.colours; if (!c) return { ...m, item, why }
+  // Each colour of the paint keeps its own lightness and takes most of its hue from the part of the item it stands for.
+  const part = [c.flesh, c.juice, c.skin, c.flesh, c.glow], light = q => 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], colours = m.colours.map((h, i) => { const a = rgb(h), b = rgb(part[i] ?? h), k = (light(a) + 12) / (light(b) + 12); return hexOf(a.map((v, n) => v * 0.25 + b[n] * (0.45 * k + 0.3))) })
+  return { ...m, paint: m.paint ?? m.id, name: item.name, say: item.cutting ?? m.say, colours, light: c.glow ?? m.light, item, why }
+}

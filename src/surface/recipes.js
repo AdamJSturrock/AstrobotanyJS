@@ -34,6 +34,11 @@ export const SURFACES = {
   sparkice: S('clear ice with flaws and sparks at every depth', 'sparkice', { depth: 0.034, low: [0.7, 1.3, -12], high: [1.25, 0.7, 6], rough: [0.2, 0.08], keep: 0, worn: 0.15, clear: 0.8, film: 0.12, fine: ['grit', 4, 0.05], light: { core: 1, halo: 0.45, deep: 0.09, run: 0.3 } }),
   fibre: S('cords that part round knots and close again', 'fibre', { depth: 0.055, low: [0.34, 1.25, -12], high: [1.14, 0.9, 5], rough: [0.88, 0.62], keep: 0.2, worn: 0.35, fine: ['hair', 4, 0.5], light: { core: 0.5, halo: 0.25, run: 1 } }),
   sinew: S('bundles that swell and taper, banded with running light', 'sinew', { depth: 0.07, low: [0.38, 1.35, -16], high: [1.12, 0.95, 8], rough: [0.35, 0.4], wet: 0.12, worn: 0.1, clear: 0.35, fine: ['hair', 4, 0.25], light: { core: 0.35, halo: 0.3, deep: 0.01, run: 1 } }),
+  // Stone. Their light number is not light but grain: each mineral's own shade, with veins at the top (src/three/gem.js).
+  brokenstone: S('rock broken along its own planes, sharp edged, with a vein here and there', 'fracture', { depth: 0.11, low: [0.5, 1.05, 0], high: [1.15, 0.92, 0], rough: [0.95, 0.72], keep: 0.1, dust: 0.3, worn: 0.4, fine: ['grit', 5, 0.55] }),
+  bedded: S('thin beds that stand out and break back, one over another', 'bedded', { depth: 0.1, low: [0.55, 1.1, -4], high: [1.12, 0.95, 3], rough: [0.97, 0.85], keep: 0.05, dust: 0.4, worn: 0.25, fine: ['grit', 6, 0.7] }),
+  graincut: S('interlocked grains, some flat and bright, some dark', 'graincut', { depth: 0.045, low: [0.7, 1, 0], high: [1.1, 0.95, 0], rough: [0.9, 0.45], keep: 0.1, worn: 0.2, fine: ['grit', 4, 0.4] }),
+  scoria: S('cooled lava, pitted by gas and split across', 'scoria', { depth: 0.08, low: [0.45, 1.05, 0], high: [1.08, 0.95, 0], rough: [0.98, 0.8], keep: 0.1, dust: 0.25, worn: 0.3, fine: ['grit', 5, 0.6] }),
   // The three finest layers. They ride on the others and are not meant to be worn alone.
   grit: S('fine grit', 'grit', { depth: 0.022, hidden: true }), pores: S('fine pores', 'pores', { depth: 0.022, hidden: true }), hair: S('fine fibre', 'hair', { depth: 0.022, hidden: true }),
 }

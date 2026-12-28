@@ -65,7 +65,7 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
   // ---------------------------------------------------------------- the map
   const N = Math.round(size / cell) + 1, M = N * N, H = new Float32Array(M), at = i => i * cell - half
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) H[k] = raw(at(i), at(j))
-  const before = H.slice(), level = new Float32Array(M).fill(NaN), wet = new Uint8Array(M), flow = new Float32Array(M * 2), rivers = [], lakes = []
+  const before = H.slice(), level = new Float32Array(M).fill(NaN), wet = new Uint8Array(M), flow = new Float32Array(M * 2), rivers = [], lakes = [], falls = []
   const ring = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
   if (sea) for (let k = 0; k < M; k++) if (H[k] < 0) wet[k] = 1
   if (climate.liquid && !sky) water()
@@ -105,9 +105,19 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
       for (let n = 0; n < 6; n++) for (let i = line.length - 2; i > 0; i--) line[i].level = Math.min(line[i - 1].level, (line[i - 1].level + line[i].level * 2 + line[i + 1].level) / 4)
       // Where it meets a river already laid, it comes down to that river's surface over its last stretch.
       const end = line.length - 1, meet = joined.get(line[end].k); if (meet !== undefined) for (let i = Math.max(0, end - 12); i <= end; i++) line[i].level = mix(line[i].level, Math.min(line[i].level, meet), smooth(end - 12, end, i))
-      if (sea) for (const p of line) p.level = Math.max(p.level, 0); for (const p of line) if (!joined.has(p.k)) joined.set(p.k, p.level); rivers.push(line)
+      if (sea) for (const p of line) p.level = Math.max(p.level, 0); steps(line); for (const p of line) if (!joined.has(p.k)) joined.set(p.k, p.level); rivers.push(line)
     }
     carve()
+  }
+  /** Where a river comes down fast it does so in one go: it keeps the lower level for a stretch, cut into the rock, and drops to it over a lip. */
+  function steps(line) {
+    for (let i = 1; i < line.length - 3; i++) {
+      if (line[i].lake === 2 || line[i + 1].lake === 2 || line[i].w < 2) continue
+      // The longest stretch from here, up to 14 points on, that falls at least one in twelve and never crosses a lake.
+      let best = 0; for (let j = i + 2; j < Math.min(line.length, i + 15); j++) { if (line[j].lake === 2 && j < line.length - 1) break; const d = line[i].level - line[j].level; if (d > 2.6 && d < 13 && d / (j - i) > cell * 0.085) best = j } if (!best) continue
+      const top = line[i].level, low = line[best].level; for (let j = i + 1; j < best; j++) line[j].level = low + 0.004 * (best - j)
+      const a = line[i], b = line[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; falls.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, dir: [(b.x - a.x) / l, (b.z - a.z) / l], top, low: low + 0.004 * (best - i), w: (a.w + b.w) / 2 }); line[i].fall = true; i = best
+    }
   }
   function idx(x, z) { return clamp(Math.round((z + half) / cell), 0, N - 1) * N + clamp(Math.round((x + half) / cell), 0, N - 1) }
   /** Calls f(k, distance to the line, share along the piece) for grid points within `reach` of a piece of line. */
@@ -117,7 +127,7 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
   }
   function carve() {
     const near = new Float32Array(M).fill(1e9), top = new Float32Array(M), wide = new Float32Array(M)
-    for (const line of rivers) for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], reach = b.w * 3.2 + 26, l = Math.hypot(b.x - a.x, b.z - a.z) || 1; along(a, b, reach, (k, d, t) => { const w = mix(a.w, b.w, t), q = d / (w + 6); if (q < near[k]) { near[k] = q; top[k] = mix(a.level, b.level, t); wide[k] = w; flow[k * 2] = (b.x - a.x) / l; flow[k * 2 + 1] = (b.z - a.z) / l } }) }
+    for (const line of rivers) for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], reach = b.w * 3.2 + 26, l = Math.hypot(b.x - a.x, b.z - a.z) || 1; along(a, b, reach, (k, d, t) => { const w = mix(a.w, b.w, t), q = d / (w + 6); if (q < near[k]) { near[k] = q; top[k] = mix(a.level, b.level, a.fall ? smooth(0.42, 0.58, t) : t); wide[k] = w; flow[k * 2] = (b.x - a.x) / l; flow[k * 2 + 1] = (b.z - a.z) / l } }) }
     for (let k = 0; k < M; k++) if (near[k] < 1e8) {
       const w = wide[k], d = near[k] * (w + 6), y = top[k], edge = smooth(half, half - 50, Math.max(Math.abs(at(k % N)), Math.abs(at(Math.floor(k / N)))))
       if (wet[k]) { if (wet[k] === 2 && !(level[k] > y)) level[k] = Math.max(level[k] || -1e9, Math.min(y, level[k] || y)); continue }
@@ -161,5 +171,5 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     for (const [q, w] of [[k, (1 - f) * (1 - g)], [k + 1, f * (1 - g)], [k + N, (1 - f) * g], [k + N + 1, f * g]]) if (!Number.isNaN(level[q])) { s += level[q] * (w + 1e-6); c += w + 1e-6 }
     return c ? s / c : null
   }
-  return { raw, height, water: water_, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, giants, pits, seed: S }
+  return { raw, height, water: water_, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, falls, giants, pits, seed: S }
 }

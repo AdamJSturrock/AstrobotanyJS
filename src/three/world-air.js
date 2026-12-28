@@ -31,6 +31,7 @@ export function createAir(climate) {
   const k = climate.sky, u = {
     sun: uniform(V().set(0.4, 0.6, 0.3)), sunColor: uniform(C(climate.star.color)), light: uniform(1), day: uniform(1), zenith: uniform(C(k.zenith)), horizon: uniform(C(k.horizon)), glow: uniform(C(k.dusk)), dusk: uniform(0), moon: uniform(V().set(-0.4, 0.5, 0.2)),
     haze: uniform(0.002), low: uniform(0.02), base: uniform(0), clouds: uniform(k.clouds), wind: uniform(new THREE.Vector2(Math.cos(climate.wind.angle), Math.sin(climate.wind.angle))), storm: uniform(0), gloom: uniform(C(k.horizon)), time: flora.time,
+    /** How wet the ground and the plants are, and how much fresh snow lies on them, 0..1. */ wet: uniform(0), snowed: uniform(0),
   }
   /** The sky's colour in a direction, without its clouds and stars: the haze, reflections and the dome all ask this one. */
   const skyAt = Fn(([d]) => {
@@ -60,7 +61,7 @@ export function createAir(climate) {
     // By night the brightest moon takes over from the star, so shadows and shapes stay readable.
     const byMoon = h < -0.02; sunLight.position.copy(byMoon ? u.moon.value : dir).multiplyScalar(100); sunLight.color.copy(byMoon ? moonLight : u.sunColor.value); sunLight.intensity = byMoon ? 1.25 * smooth(-0.02, -0.16, h) : 3.5 * Math.max(0.55, climate.star.power ?? 1) ** 0.6 * up * (1 - storm * 0.72)
     fill.color.copy(u.zenith.value).lerp(u.horizon.value, 0.55).lerp(C('#ffffff'), 0.18 * day); fill.groundColor.copy(soil).multiplyScalar(lerp(0.12, 0.7, day)); if (climate.liquid?.kind === 'lava') fill.groundColor.lerp(C(climate.liquid.color), 0.35); fill.intensity = lerp(2.4, lerp(2.3, 0.8, k.airless), day)
-    flora.sun.value.copy(byMoon ? u.moon.value : dir); flora.glow.value = lerp(2.3, 1, day); return { height: h, day, dusk }
+    flora.sun.value.copy(byMoon ? u.moon.value : dir); flora.glow.value = lerp(1.7, 1, day); return { height: h, day, dusk }
   }
   return { uniforms: u, skyAt, fogNode, sunLight, fill, setDay, climate }
 }

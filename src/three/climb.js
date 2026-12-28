@@ -30,7 +30,7 @@ export function surfaceOf(object) {
 }
 /** The triangles of a plant's stems and roots: a vine holds bark, not leaves. */
 function bark(g) {
-  const R = g.attributes.rise, I = g.index.array, end = g.groups.find(q => q.materialIndex === 0)?.count ?? 0, out = []
+  const R = g.attributes.rise, I = g.index.array, end = g.groups.filter(q => q.materialIndex === 0 || q.materialIndex === 'gem').reduce((n, q) => n + q.count, 0), out = []
   const ok = i => { const role = riseFlags(R.data.array[i * R.data.stride + R.offset + 3]).role; return role === ROLE.STEM || role === ROLE.ROOT || role === ROLE.TUBER }
   for (let t = 0; t < end; t += 3) if (ok(I[t]) && ok(I[t + 1]) && ok(I[t + 2])) out.push(I[t], I[t + 1], I[t + 2])
   return Uint32Array.from(out)

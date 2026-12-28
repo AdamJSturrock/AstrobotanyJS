@@ -13,7 +13,7 @@ import { BEND, CROP, POSE, STUB, WAIT } from '../play/play.js'
 import { harvestLike, harvestOf, organIndex, RARITY_COLORS } from '../play/harvest.js'
 import { traitsOf } from '../play/traits.js'
 import { wire } from '../features.js'
-import { plantMaterial, world } from './material.js'
+import { named, plantMaterial, world } from './material.js'
 
 const WIDE = 128, ROW = POSE / 4, CROPS = 512 // plants, texels per plant, and organs along a texture's side
 const turn = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
@@ -81,7 +81,7 @@ export function playLayer(play, { pools = 1, bits: sparks = true, bag = null, pi
   const now = uniform(0), texel = (array, w, texels) => { const h = Math.ceil(array.length / 4 / w), full = array.length === w * h * 4 ? array : null, t = new THREE.DataTexture(full ?? new Float32Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.userData.own = !full; return t }
   let stateMap = texel(play.pose, WIDE * ROW), cropMap = texel(play.crops, CROPS), version = play.version, dirty = -1, cropDirty = -1
   const state = texture(stateMap), crop = texture(cropMap), kit = hooks(state, crop, now) // every read below refers to these two, so new arrays need only be put here
-  const materials = ['solid', 'thin', 'glass'].map(k => plantMaterial(k, false, null, null, null, kit)), kinds = new WeakMap()
+  const materials = named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, false, null, null, null, kit))), kinds = new WeakMap()
 
   // ---- Plants
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler()
