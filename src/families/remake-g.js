@@ -1,5 +1,7 @@
 // Second editions of the abstract plants that said a word (lotus, magnet, castle, cell) and did not show it (docs: src/families/editions.js).
 // Same ids and names, new drawings in src/parts/remake-g-*.js. Genes here take the place of the first edition's.
+// Most of these drawings are families of their own now (apart() in editions.js), beside the plant they were first drawn on; what is left as a second edition
+// took the place of a drawing that was plainly poorer. `edition: 2` of an old id grows what it always grew.
 import { apart as own, remake } from './editions.js'
 import * as A from '../parts/remake-g-1.js'
 import * as B from '../parts/remake-g-2.js'

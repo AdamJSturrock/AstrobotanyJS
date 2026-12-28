@@ -1,5 +1,7 @@
 // Second editions of the plants the review placed 31st to 60th from the bottom (docs: src/families/editions.js). Same ids, same names,
 // new drawings: the builds are in src/parts/remake-b-*.js. Genes here take the place of the first edition's.
+// Most of these drawings are families of their own now (apart() in editions.js), beside the plant they were first drawn on; what is left as a second edition
+// took the place of a drawing that was plainly poorer. `edition: 2` of an old id grows what it always grew.
 import { apart as own, remake as again } from './editions.js'
 import * as A from '../parts/remake-b-1.js'
 import * as B from '../parts/remake-b-2.js'

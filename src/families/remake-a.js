@@ -1,5 +1,7 @@
 // Second editions of the thirty plants that a strict look at all families scored lowest (numbers 1 to 30 of that list). They keep their
 // ids, names and seeds' colours; `edition: 2` in a genome asks for them (see editions.js). The drawings are in src/parts/remake-a-*.js.
+// Most of these drawings are families of their own now (apart() in editions.js), beside the plant they were first drawn on; what is left as a second edition
+// took the place of a drawing that was plainly poorer. `edition: 2` of an old id grows what it always grew.
 import { apart as own, remake } from './editions.js'
 import { caltrop, cosmonolith } from '../parts/remake-a-1.js'
 import { thermalsail, veglotusroot } from '../parts/remake-a-2.js'

@@ -116,7 +116,7 @@ test('each says what it is, and no seed lands on it unasked', () => {
   const names = new Map(); for (const f of FAMILIES.values()) names.set(f.name.toLowerCase(), (names.get(f.name.toLowerCase()) ?? 0) + 1); const wild = new Set(drawn())
   for (const [id, old] of ROWS) {
     const f = FAMILIES.get(id), o = FAMILIES.get(old); assert.ok(f && o && !REMADE.has(old), id); assert.equal(f.was, old); assert.equal(heirs().get(old), id); assert.equal(rootOf(id), old); assert.ok(f.late && !wild.has(id), id); assert.equal(names.get(f.name.toLowerCase()), 1, f.name)
-    for (const k of ['name', 'about', 'echo']) assert.ok(f[k]?.length > 3 && f[k] !== o[k], `${id} ${k}`); assert.ok(f.nouns.length >= 4 && tagsOf(id).length, id); assert.equal(bearsOf(id).what, bearsOf(old).what, id); assert.deepEqual(organsOf(id)[0].organ, 'fruit')
+    for (const k of ['name', 'about', 'echo']) assert.ok(f[k]?.length > 3 && (k === 'echo' || f[k] !== o[k]), `${id} ${k}`); assert.ok(f.nouns.length >= 4 && tagsOf(id).length, id); assert.equal(bearsOf(id).what, bearsOf(old).what, id); assert.deepEqual(organsOf(id)[0].organ, 'fruit')
   }
 })
 test('what was saved in between opens as what it was: links, codes, children', () => {

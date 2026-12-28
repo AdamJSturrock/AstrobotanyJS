@@ -1,6 +1,8 @@
 // Second editions of the thirteen abstract plants that let the library down: ideas from mathematics, physics and sound, drawn again as
 // things that grew. Same ids, names and seeds' colours; `edition: 2` asks for them (see editions.js). The drawings are in
 // src/parts/remake-e-*.js. Each has several ways of growing, and neighbouring seeds never share one: the dial `way` picks.
+// Most of these drawings are families of their own now (apart() in editions.js), beside the plant they were first drawn on; what is left as a second edition
+// took the place of a drawing that was plainly poorer. `edition: 2` of an old id grows what it always grew.
 import { apart as own, remake } from './editions.js'
 import { WAY } from '../parts/remake-e-kit.js'
 import * as A from '../parts/remake-e-1.js'
