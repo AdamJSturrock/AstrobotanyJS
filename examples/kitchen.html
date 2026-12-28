@@ -37,7 +37,7 @@ let pipeline = null; if (!few) { const p = pass(scene, camera, { samples: 4 }); 
 const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; if (innerWidth < innerHeight && !ask.has('plain')) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.03, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix() }; addEventListener('resize', fit); fit()
 
 // ---- cooking, off the main thread where there is one
-const waits = new Map(), worker = new Worker(new URL('../src/kitchen/worker.js', import.meta.url), { type: 'module' }), broke = e => { $('name').textContent = 'The kitchen could not open'; $('say').textContent = String(e?.message ?? 'Please reload the page.'); window.ready = true }; let turn = 0
+const waits = new Map(), worker = new Worker(new URL('./kitchen/cook.js', import.meta.url), { type: 'module' }), broke = e => { $('name').textContent = 'The kitchen could not open'; $('say').textContent = String(e?.message ?? 'Please reload the page.'); window.ready = true }; let turn = 0
 worker.onmessage = ({ data }) => { const w = waits.get(data.id); if (data.recipe) return w?.first?.(data.recipe); waits.delete(data.id); data.error ? w?.no(new Error(data.error)) : w?.yes(data.menu ?? data.d) }; worker.onerror = broke
 const call = (what, first) => new Promise((yes, no) => { const id = ++turn; waits.set(id, { yes, no, first }); worker.postMessage({ id, ...what }) })
 let dish = null, lights = null, recipe = null, data = null, making = null, course = ask.get('form'), at = 0, scheme = -1

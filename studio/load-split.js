@@ -20,6 +20,7 @@ import { called, lack, missing } from './load-miss.js'
 import { HOOKS } from '../src/genome.js'
 import { wearLeaves } from '../src/leaf/call.js'
 import { bear, cutJob, forgetFruit } from '../src/parts/harvest-call.js'
+import { dishJob, forgetDish, loose, plantsIn } from '../src/kitchen/cook.js'
 export { simplify } from '../src/ladder.js'
 
 HOOKS.leaf ??= wearLeaves // the leaf library is fetched when a plant first wears a leaf from it
@@ -76,6 +77,13 @@ export async function cutWhenLoaded(job) {
  
   const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await Promise.all(likely(g).map(load))
   return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
+}
+/** A dish, once the kitchen and the plants in it are here (see load.js). Each item is grown small first: what its plant lacks is found there and not halfway through the cooking. */
+export async function cookWhenLoaded({ menu, ask, detail }, told) {
+  await Promise.all([TABLE.called['src/kitchen/cook.js'], cutter].map(load)); if (menu) return dishJob({ menu })
+  const recipe = dishJob({ order: ask }), whole = job => { missing.clear(); let d, wrong; try { d = dishJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); forgetFruit(); forgetDish(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return d }
+  told?.(recipe); const plants = plantsIn(recipe); await Promise.all(plants.flatMap(([, g]) => likely(g)).map(load)); for (const [item] of plants) await growing(() => whole({ taste: item }))
+  const d = await growing(() => whole({ cook: recipe, detail })); return { d, buffers: loose(d) }
 }
 export async function growing(run) { for (;;) { try { return await run() } catch (e) { if (!e?.missing) throw e; await Promise.all(e.missing.map(load)) } } }
 export { attempt as grow }
