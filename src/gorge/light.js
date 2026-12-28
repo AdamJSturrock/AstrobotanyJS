@@ -16,13 +16,14 @@ export function createLight(plan, { step = 0.5 } = {}) {
   const reach = (px, py, pz, r, far, soft) => { let t = 0.35, v = 1; for (let i = 0; i < 22 && t < far; i++) { const h = tri(d, px + r[0] * t, py + r[1] * t, pz + r[2] * t); v = Math.min(v, 0.5 + h * soft / t); if (v <= 0) return 0; t += Math.max(0.3, h * 0.9) } return clamp(v) }
   const ways = [[0, 1, 0], [0.45, 0.85, 0.2], [-0.45, 0.85, -0.1], [0.1, 0.75, 0.6], [-0.1, 0.75, -0.62], [0.2, 0.4, -0.9]].map(v => { const l = Math.hypot(...v); return v.map(q => q / l) })
   for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) { const i = at3(x, y, z); if (d[i] < -step * 0.9) continue; const p = [lo[0] + (x + 0.5) * step, lo[1] + (y + 0.5) * step, lo[2] + (z + 0.5) * step]; sun[i] = reach(...p, plan.sun, 24, 5); let s = 0; for (const w of ways) s += reach(...p, w, 11, 2.2); sky[i] = s / ways.length }
-  const soft = new Float32Array(n * 3), own = new Float32Array(n * 3), open = Float32Array.from(d, v => smooth(-step * 0.7, step * 0.45, v)), c = plan.colours, N = [1, -1, X, -X, X * Y, -X * Y]
+  const soft = new Float32Array(n * 3), own = new Float32Array(n * 3), open = Float32Array.from(d, v => smooth(-step * 0.7, step * 0.45, v)), sun0 = Float32Array.from(sun), open0 = Float32Array.from(open), c = plan.colours, N = [1, -1, X, -X, X * Y, -X * Y]
   const grid = {
     size, lo, step, d, sun, sky, open, soft,
     /** Something that glows here: rgb linear. */
     add([px, py, pz], rgb, power = 1) { const x = Math.floor((px - lo[0]) / step), y = Math.floor((py - lo[1]) / step), z = Math.floor((pz - lo[2]) / step); if (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z) return; const i = at3(x, y, z) * 3; for (let k = 0; k < 3; k++) own[i + k] += rgb[k] * power },
-    /** Let it seep from cell to cell. rounds: how far; each round reaches one cell further. */
+    /** Let it seep from cell to cell. rounds: how far; each round reaches one cell further. May be called again after more was added. */
     settle({ rounds = 9, bounce = 1, skyPower = 1 } = {}) {
+      sun.set(sun0); open.set(open0)
       const rock = c.rock2.map((v, k) => (v + c.moss[k]) * 0.5), src = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const wall = smooth(step * 1.3, step * 0.2, Math.abs(d[i])), lit = sun[i] * wall * bounce * 1.15; for (let k = 0; k < 3; k++) src[i * 3 + k] = own[i * 3 + k] + lit * c.star[k] * rock[k] * 1.6 }
       let A = Float32Array.from(src), B = new Float32Array(n * 3)
       for (let q = 0; q < rounds; q++) { for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) { const i = at3(x, y, z), o = open[i]; if (o < 0.02) { B[i * 3] = B[i * 3 + 1] = B[i * 3 + 2] = 0; continue } let r = 0, g = 0, b = 0, w = 0; for (const e of N) { const j = i + e, h = open[j]; w += 0.35 + 0.65 * h; r += A[j * 3] * h; g += A[j * 3 + 1] * h; b += A[j * 3 + 2] * h } const m = 0.93 / w; B[i * 3] = src[i * 3] * 0.42 + r * m; B[i * 3 + 1] = src[i * 3 + 1] * 0.42 + g * m; B[i * 3 + 2] = src[i * 3 + 2] * 0.42 + b * m } [A, B] = [B, A] }

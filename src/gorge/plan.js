@@ -7,6 +7,8 @@ import { noise } from '../core/noise.js'
 import { blend, oklch, tune } from '../core/color.js'
 import { LIQUIDS } from '../fluids/liquids.js'
 
+/** Where the gorge closes behind the visitor, metres. */
+const BACK = 8
 const { abs, floor, hypot, max, min, sin } = Math
 const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25 }
 const cell1 = (i, s) => { let h = Math.imul(i, 374761393) + Math.imul(s, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
@@ -69,6 +71,7 @@ export function gorgePlan({ seed = 1, medium = 'air', look, liquid, wide = null,
   const sd = (x, y, z, fine = true) => {
     let d = wall(x, y, z)
     if (!wetPlace && z < -D + 5) { const u = x - endX, head = z + D + 0.8 * noise(x * 0.5, y * 0.4, s) - 0.5 * smooth(0, fallY, y) + max(0, y - fallY - 0.25 * abs(u) - 0.35) * 2.2 - 0.25 * max(0, abs(u) - 1.4); d = smin(d, head, 0.5) } // the head of the gorge, with a lip where the river falls in and a bright gap above it
+    if (z > BACK - 6) { d = smin(d, BACK + 0.9 * noise(x * 0.45 + 9, y * 0.35, s) - 0.05 * y - z, 0.9); d = max(d, 1.75 - hypot((x - axis(z)) * 0.85, (y - 0.35) * 1.15, max(0, z - BACK - 1.6))) } // behind the visitor it closes too: the river leaves by a low cave
     for (const a of arches) { if (abs(z - a.z) > 6) continue; const u = x - axis(a.z), zz = z - a.z - a.skew * u / (W * 2.4), y0 = a.y - a.sag * (u / (W * 1.35)) ** 2, thick = a.r * (1 + 0.45 * smooth(W * 0.5, W * 1.5, abs(u))); d = smin(d, hypot((y - y0) * 1.15, zz * 0.85) - thick - 0.12 * noise(x * 1.4, y * 1.4, s), 0.8) }
     for (const v of vents) { const dx = x - v.x, dz = z - v.z; if (dx * dx + dz * dz > 6 || y > v.h + 1) continue; const t = clamp((y + 1) / (v.h + 1)), rr = v.r * (1.7 - 0.95 * t) + 0.1 * sin(y * 7 + v.x), q = hypot(dx, dz) - rr, top = y - v.h, bore = 0.55 * v.r - hypot(dx, dz) ; d = smin(d, max(max(q * 0.85, top), min(bore, top + 0.7)), 0.25) }
     if (y < 3.5) for (const q of stones) { const dz = (z - q.z) / q.q[2], R = q.r + 1.2; if (abs(dz) > R) continue; const dx = (x - q.x) / q.q[0], dy = (y - q.y) / q.q[1]; if (dx * dx + dy * dy + dz * dz < R * R) d = smin(d, (hypot(dx, dy, dz) - q.r) * 0.75, 0.22) }
@@ -81,5 +84,5 @@ export function gorgePlan({ seed = 1, medium = 'air', look, liquid, wide = null,
   const fl = LIQUIDS[fluid], [l0, l1] = fl.colour.L, C = fl.colour.C, lh = L.liquidHue + spin
   const colours = { rock: f('rock'), rock2: f('rock2'), moss: f('moss'), moss2: f('moss2'), leaf: f('leaf'), leaf2: f('leaf2'), haze: f('haze'), sky: f('sky'), star: f('star'), glow: f('glow'), glow2: f('glow2'), sand: blend(f('rock2', 0.16), f('haze'), 0.35), liquid: oklch(mix(l0, l1, 0.55) * (fl.clarity > 0.6 ? 0.8 : 1), max(C[1], fl.clarity > 0.6 ? 0.1 : 0), lh), deep: oklch(mix(l0, l1, 0.2) * (fl.metal ? 0.7 : 0.36), max(C[1], 0.07), lh + 12), foam: tune(oklch(0.96, 0.03, lh)) }
   const sun = [near * r.range(0.32, 0.55), r.range(0.72, 0.86), -r.range(0.38, 0.55)], sl = hypot(...sun)
-  return { seed, medium, look: id, name: L.name, W, H, long: D, near, axis, bed, sd, wall, normal, arches, stones, vents, fallY, fallX: endX, fallWide: r.range(0.9, 1.5), level: wetPlace ? H + 3 : 0, liquid: fluid, fluid: fl, colours, sun: sun.map(v => v / sl), rng: k => new Rng(`gorge:${seed}:${k}`), lo: [-W - 6.5, wetPlace ? -8 : -1.7, -D - 2.6], hi: [W + 6.5, H, 3.2] }
+  return { seed, medium, look: id, name: L.name, W, H, long: D, near, axis, bed, sd, wall, normal, arches, stones, vents, fallY, fallX: endX, fallWide: r.range(0.9, 1.5), level: wetPlace ? H + 3 : 0, liquid: fluid, fluid: fl, colours, sun: sun.map(v => v / sl), rng: k => new Rng(`gorge:${seed}:${k}`), lo: [-W - 6.5, wetPlace ? -8 : -1.7, -D - 2.6], hi: [W + 6.5, H, BACK + 3.4], back: BACK }
 }
