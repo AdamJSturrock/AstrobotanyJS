@@ -9,6 +9,7 @@
 // The method is Ryan Brucks, "Octahedral Impostors" (shaderbits.com, 2018). ProcThreeTree's src/impostor.js and Onyro Tools'
 // recipes/impostors.js (both MIT) were read for how others solve it; no code is taken from either.
 import { copyMatrixOf } from './instance.js'
+import { moving4, stirNode } from './stir.js'
 import * as THREE from 'three/webgpu'
 import { cameraFar, cameraNear, cameraPosition, cameraWorldMatrix, cross, Discard, float, Fn, interleavedGradientNoise, ivec2, mix, modelViewMatrix, modelWorldMatrixInverse, normalView, outputStruct, positionGeometry, positionView, positionWorld, property, screenCoordinate, sin, cos, texture, textureLoad, uniform, uv, varyingProperty, vec2, vec3, vec4, viewZToLogarithmicDepth, viewZToOrthographicDepth, viewZToPerspectiveDepth, viewZToReversedOrthographicDepth, viewZToReversedPerspectiveDepth } from 'three/tsl'
 import { grow } from '../index.js' // the index, so the families are registered
@@ -142,7 +143,7 @@ export function bakeImpostor(renderer, plant, options = {}) {
   const began = performance.now(), { views: N, tile: T, supersample: S, size } = o, k = measure(d), geometry = isMesh ? plant.geometry : toGeometry(d)
   // The parts of its life that would freeze half way are held still.
   const body = new THREE.Mesh(geometry, withGem(cameraMaterials())); body.frustumCulled = false
-  body.userData.plant = { ...(own ?? facts(d)), age: 1, breath: 0, beat: 0, throb: 0, restless: 0, wave: 0, fall: 0 }
+  body.userData.plant = { ...(own ?? facts(d)), age: 1, breath: 0, beat: 0, throb: 0, restless: 0, wave: 0, fall: 0, posed: true }
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), deep = Math.hypot(k.r, k.h), away = deep * 2, inner = T / (T - PAD * 2); scene.add(body)
   const scratch = atlasTarget(size * S, T * S, true, THREE.NearestFilter, false), target = atlasTarget(size, size, false, THREE.LinearFilter, true)
   const quad = new THREE.QuadMesh(resolver(scratch, size, T, S)), c = new THREE.Vector3(...k.centre)
@@ -216,6 +217,7 @@ export function impostorMaterial(k, copy = null) {
   // plant's space turns into the camera's (for surfaces) and how far from the camera a point is.
   const P = varyingProperty('vec3', 'vCard'), E = varyingProperty('vec4', 'vEye'), [A, B, C] = ['vTurnX', 'vTurnY', 'vTurnZ'].map(n => varyingProperty('vec3', n)), far = varyingProperty('vec4', 'vFar')
 
+  const own4 = moving4(k.plant)
   /** The card's corner. */
   m.positionNode = Fn((_, builder) => {
     const M = copy ? copy.matrix.toVar() : copyMatrixOf(builder, { few: false }), into = v => { if (!M) return v; const a = M.element(0).xyz, b = M.element(1).xyz, c = M.element(2).xyz, x = cross(b, c); return vec3(x.dot(v), cross(c, a).dot(v), cross(a, b).dot(v)).div(a.dot(x)) }
@@ -230,7 +232,8 @@ export function impostorMaterial(k, copy = null) {
     const y = p.y.add(centre.y).div(k.height).clamp(0, 1), stem = y.mul(y).mul(k.height).mul(mix(0.022, 0.055, water)).mul(world.strength), t = world.time, ph = k.phase * 2, dx = cos(world.direction), dz = sin(world.direction)
     const sea = sin(t.mul(1.15).add(ph)).mul(0.75).add(sin(t.mul(0.47).add(ph * 2)).mul(0.35)), air = sin(t.mul(1.5).add(ph)).mul(0.34).add(0.42).add(sin(t.mul(3.7).add(ph * 3)).mul(0.16))
     const lean = mix(air, sea, water).mul(stem), aside = sin(t.mul(0.9).add(k.phase * 6.283)).mul(stem).mul(0.35)
-    const q = p.add(centre).add(vec3(dx.mul(lean).sub(dz.mul(aside)), 0, dz.mul(lean).add(dx.mul(aside))))
+    const o = p.add(centre), q = o.add(vec3(dx.mul(lean).sub(dz.mul(aside)), 0, dz.mul(lean).add(dx.mul(aside)))).toVar()
+    stirNode(own4, { at: q, rest: o, height: k.height, much: 1, now: copy?.phase ? t.add(copy.phase) : t, card: true })
     return M ? M.mul(vec4(q, 1)).xyz : q
   })()
   m.shadowSide = THREE.DoubleSide

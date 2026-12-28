@@ -16,9 +16,9 @@
 //   hold (of the family): how high above the ground it is quite free, in plant heights; 0 for one that touches nothing.
 //   Below 0: what it grows on stays still, and only what stands out from it moves, from that far off the axis
 
-import { LIVE } from './moves-live.js'
+import { LIVE, WANDER } from './moves-live.js'
 
-const { sin, min, max, sqrt, hypot, atan2 } = Math, TAU = 6.283, KEYS = ['swell', 'lift', 'lean', 'twist', 'up', 'out', 'round', 'rate', 'pulse', 'sharp', 'girth']
+const { sin, cos, min, max, sqrt, hypot, atan2 } = Math, TAU = 6.283, KEYS = ['swell', 'lift', 'lean', 'twist', 'up', 'out', 'round', 'rate', 'pulse', 'sharp', 'girth']
 /** Every family with a movement of its own: { id: [hold, layer, layer?] }. */
 export const MOVES = LIVE
 
@@ -46,4 +46,19 @@ export function stir(p, n, c0, q, H, t, out = [0, 0, 0]) {
     out[0] += x * swell * s + lean * tall * s - z * tw + (n ? n[0] * pulse * s : 0) + ox * g; out[1] += lift * s + (n ? n[1] * pulse * s : 0) + oy * g; out[2] += z * swell * s + lean * tall * c + x * tw + (n ? n[2] * pulse * s : 0) + oz * g }
   return out
 }
-
+/**
+ * Which way the skin at p looks once stir() has moved it: n, turned by the slope of the law. Good for the wide movements (swell, lift, lean,
+ * twist); what a limb does about its own middle and what fades in near the ground are left out, being small. Not of length one.
+ */
+export function stirNormal(p, n, q, H, t, much = 1, out = [0, 0, 0]) {
+  const x = p[0] / H, y = p[1] / H, z = p[2] / H, r = hypot(x, z), w = (q.hold > 0 ? ease(0, q.hold, y) : q.hold < 0 ? ease(-q.hold, -q.hold * 1.6, r) * ease(0, 0.25, y) : 1) * ease(0, 2, t) * much, [a, b, c] = n; out[0] = a; out[1] = b; out[2] = c; if (!(w > 0)) return out
+  const h = min(1.3, max(0, y)), k = sqrt(h), tall = h * k, turn = min(1, h * 1.4), g = atan2(z, x + 1e-6), mid = min(1, r * 5), R = max(r, 0.05)
+  for (const A of q.A) { const [swell, lift, lean, twist, up, away, round, rate, , sharp, , start] = A; if (!rate) continue
+    const f = TAU * (t * rate - h * up - r * away + start) - g * round, u = sin(f), e = 0.5 + 0.5 * u, on = (round ? mid : 1) * w, s = (u + (e ** 5 * 1.6 - 0.4 - u) * sharp) * on, ds = cos(f) * (1 + (4 * e ** 4 - 1) * sharp) * on, l = lean * c * on
+    // What the shift does along n, by where the wave stands (all) and by where the point is (the rest).
+    const all = (swell * (x * a + z * c) + lift * b + lean * tall * a + twist * turn * (x * c - z * a)) * ds + tall * l * cos(f + 1.9), side = -TAU * away * all / R, spin = -round * all / (R * R)
+    out[0] -= swell * a * s + twist * turn * c * s + x * side - z * spin; out[1] -= 1.5 * k * (lean * a * s + l * sin(f + 1.9)) - TAU * up * all; out[2] -= swell * c * s - twist * turn * a * s + z * side + x * spin }
+  return out
+}
+/** Which way the light goes in a stone that has no veins to lead it: [up, out], in its own lengths; null for a plant whose light knows the way. */
+export const wanderOf = genome => genome && Object.hasOwn(WANDER, genome.family) ? WANDER[genome.family] : null
