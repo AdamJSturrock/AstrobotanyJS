@@ -67,7 +67,7 @@ food('meringuepeak', 'Meringue peaks', meringuePeak, ['wisps', 'jaws', 'ridge', 
   poster: 123, echo: 'sea urchins and snow fungus', height: [0.4, 1.8], nouns: ['peak', 'kiss', 'pavlova', 'swirl', 'alp'], flesh: { wood: 'nautilus', heart: 'star' },
   about: 'It whips dew and sugar until they stand, one spine a morning, and the noon toasts the tips. It is mostly air and entirely bluff: the spines melt on the tongue, and the berries among them are what it wants you to find.',
   pantry: { kind: 'flower', taste: { sweet: 1, sour: 0.35 }, texture: 'brittle', scent: 'toasted sugar and snow', heat: 0, poison: 0, colours: { skin: '#fffaf2', flesh: '#fff1e6', juice: '#d3203f' }, cooking: 'The tips catch. That is the best part.' },
-  genes: { toast: [0.3, 1, 0.65, 'Toasted', 'tips'], arms: [4, 9, 6, 'Peaks', 'shape'], spread: [0.1, 1], run: [0.1, 0.4], signal: [0.1, 0.3], restless: [0, 0.25], shy: [0.2, 0.8] },
+  genes: { toast: [0.55, 1, 0.75, 'Toasted', 'tips'], arms: [4, 9, 6, 'Peaks', 'shape'], spread: [0.1, 1], run: [0.1, 0.4], signal: [0.1, 0.3], restless: [0, 0.25], shy: [0.2, 0.8] },
 })
 food('sodabulb', 'Soda bulbs', sodaBulb, ['lungs', 'traps', 'drift', 'larva'], { what: 'capsule', inside: 'bubbling', noun: 'Soda', group: 'fruit' }, {
   poster: 124, echo: 'lungs, larvae and pitcher plants', height: [0.6, 2.2], nouns: ['soda', 'fizz', 'bottle', 'bubble', 'seltzer'], flesh: { wood: 'citrus', heart: 'pool' },
