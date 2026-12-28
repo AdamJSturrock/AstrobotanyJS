@@ -55,7 +55,7 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
   return { eye, at, fov: aspect < 1 ? 64 : 47, fog: plan.medium === 'water' ? 0.03 : 0.025, shafts: plan.medium === 'water' ? 0.5 : 0.62, exposure: 0.95 }
 }
 /**
- * Library plants by the place they take: hero (three of them, right where you stand), near (beside the path), ledge, wall, hang (upside down
+ * Library plants by the place they take: hero (four of them, right where you stand), near (beside the path), ledge, wall, hang (upside down
  * from lips and arches), floor, rim. Each seed draws its own kinds from every list. The rule for this list: in grey outline nobody could
  * name an Earth plant.
  */
@@ -77,16 +77,16 @@ export const BIG = {
 }
 /** Where each stands: ny which way the rock faces, y height, tall metres, n how many at quality 1 in a gorge 30 m long, gap between them, kinds how many kinds at the least (more on the better levels), up how far it stands up from the rock's own direction, far how deep into the gorge, tris share of the triangles. */
 const SPOTS = {
-  near: { ny: [0.25, 1], y: [0.15, 4.2], tall: [0.45, 1], n: 16, gap: 0.75, kinds: 4, up: 0.8, path: 5.5, tris: 1 }, ledge: { ny: [0.45, 1], y: [0.9, 8], tall: [0.8, 1.8], n: 15, gap: 1.7, kinds: 4, up: 0.9, tris: 0.9 },
+  near: { ny: [0.2, 1], y: [0.15, 4.2], tall: [0.55, 1.15], n: 32, gap: 0.7, kinds: 4, up: 0.8, path: 5.5, tris: 1 }, ledge: { ny: [0.45, 1], y: [0.9, 8], tall: [0.8, 1.8], n: 15, gap: 1.7, kinds: 4, up: 0.9, tris: 0.9 },
   wall: { ny: [-0.35, 0.45], y: [0.8, 7], tall: [0.5, 1.15], n: 12, gap: 1.1, kinds: 2, up: 0.3, tris: 0.8 }, hang: { ny: [-1, -0.3], y: [2.6, 11], tall: [0.6, 1.5], n: 9, gap: 1.3, kinds: 2, up: -1, tris: 0.7 },
   floor: { ny: [0.5, 1], y: [0.03, 1.6], tall: [0.4, 1.1], n: 10, gap: 1.2, kinds: 2, up: 0.9, tris: 0.7 }, rim: { ny: [0.3, 1], y: [7, 12.5], tall: [2, 4], n: 7, gap: 2.4, kinds: 2, up: 1, tris: 0.8 },
 }
 const WET = { near: { y: [-7, 5.5], n: 70, path: 7, gap: 0.5, kinds: 5 }, ledge: { y: [-3, 9], n: 36, gap: 1.1 }, wall: { y: [-2, 9], n: 60, gap: 0.65, kinds: 3 }, hang: { y: [0.5, 11], n: 24, gap: 0.9 }, floor: { y: [-9, 0.8], n: 26, gap: 0.9 }, rim: { y: [-6, 11], ny: [0.4, 1], n: 12, tall: [2.4, 5] } } // the reef is fuller
-/** Three places right before the first view, one low in each corner and one a little further on that a narrow screen sees too. */
+/** Four places right before the first view: one low in each corner, and two a little further on that a narrow screen sees too. */
 function heroSpots(plan, rock, r) {
   const { eye, at } = viewAt(plan, 0), F = [0, 1, 2].map(i => at[i] - eye[i]), l = Math.hypot(...F), f = F.map(v => v / l), h = Math.hypot(f[0], f[2]), s = [-f[2] / h, 0, f[0] / h], u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]], T = Math.tan(47 * Math.PI / 360), side = -plan.near || 1, dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-  const sites = surfaceSites(rock, r, 5000, (p, n) => n[1] > 0.1 && p[2] < 0.6 && p[2] > -8 ? 1 : 0), out = []; for (const [x, y, d, tall] of [[-0.66, -0.36, 3.1, 1.15], [0.66, -0.36, 3.3, 1.15], [0.24 * side, -0.24, 5.4, 1.25]]) {
-    let best = null, least = 1e9; for (const { p, n } of sites) { if (out.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < 1.3)) continue; const q = [p[0] - eye[0], p[1] + tall * 0.5 - eye[1], p[2] - eye[2]], z = dotp(q, f); if (z < 1.8) continue; const X = dotp(q, s) / z / T / 1.6, Y = dotp(q, u) / z / T, c = (X - x) ** 2 * 4 + (Y - y) ** 2 * 1.4 + ((z - d) / 3) ** 2 + (1 - n[1]) * 0.12; if (c >= least) continue; let clear = true; for (let k = 1; k < 9 && clear; k++) clear = plan.sd(eye[0] + q[0] * k / 9, eye[1] + q[1] * k / 9, eye[2] + q[2] * k / 9, false) > 0.12; if (clear) { best = p; least = c } }
+  const sites = surfaceSites(rock, r, 5000, (p, n) => n[1] > 0.1 && p[2] < 0.6 && p[2] > -8 ? 1 : 0), out = []; for (const [x, y, d, tall] of [[-0.62, -0.34, 2.9, 1.45], [0.62, -0.34, 3.1, 1.45], [0.25 * side, -0.2, 5, 1.35], [-0.25 * side, -0.16, 5.6, 1.4]]) {
+    let best = null, least = 1e9; for (const { p, n } of sites) { if (out.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < 1.3)) continue; const q = [p[0] - eye[0], p[1] + tall * 0.5 - eye[1], p[2] - eye[2]], z = dotp(q, f); if (z < 1.8) continue; const X = dotp(q, s) / z / T / 1.6, Y = dotp(q, u) / z / T, c = (X - x) ** 2 * (Math.abs(x) < 0.4 ? 14 : 5) + (Y - y) ** 2 * 1.4 + ((z - d) / 3) ** 2 + (1 - n[1]) * 0.12; if (c >= least) continue; let clear = true; for (let k = 1; k < 9 && clear; k++) clear = plan.sd(eye[0] + q[0] * k / 9, eye[1] + q[1] * k / 9, eye[2] + q[2] * k / 9, false) > 0.12; if (clear) { best = p; least = c } }
     if (best) out.push({ p: best, tall, turn: Math.atan2(eye[0] - best[0], eye[2] - best[2]) })
   } return out
 }
@@ -96,7 +96,7 @@ export function bigPlants(plan, rock, { quality = 1, triangles = 3200, hero = tr
   const draw = (spot, n) => { const q = r.fork('kinds' + spot), kinds = lists[spot].filter(id => !used.has(id)).map(id => [q.next(), id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(k => k[1]); kinds.forEach(k => used.add(k)); return kinds }
   const make = (family, k, tris, detail) => { try { return grow({ family, seed: 1 + (plan.seed * 7 + k) % 40, palette: paletteOf(plan, k), genes: { fallen: 0, fall: 0 } }, { detail, triangles: tris }) } catch { return null } }
   const wide = d => { let w = 0; for (let i = 0; i < d.position.length; i += 3) w = Math.max(w, Math.hypot(d.position[i], d.position[i + 2])); return w }
-  const spots = heroSpots(plan, rock, r.fork('herosites')); draw('hero', spots.length).forEach((family, k) => { const d = make(family, k, hero, 0.55); if (!d) return; const { p, tall, turn } = spots[k], s = Math.min(tall / d.height, 0.62 / wide(d)); stood.push(p); sets.push({ kind: family, spot: 'hero', mesh: simple(d), data: d, matrices: Float32Array.from(matrixOf([p[0], p[1] - 0.04, p[2]], [0, 1, 0], [Math.sin(turn), 0, Math.cos(turn)], s)), tints: Float32Array.of(1, 1, 1), count: 1, big: true, tall: d.height * s, wide: wide(d) * s }) })
+  const spots = heroSpots(plan, rock, r.fork('herosites')); draw('hero', spots.length).forEach((family, k) => { const d = make(family, k, hero, 0.55); if (!d) return; const { p, tall, turn } = spots[k], s = Math.min(tall / d.height, 0.8 / wide(d)); stood.push(p); sets.push({ kind: family, spot: 'hero', mesh: simple(d), data: d, matrices: Float32Array.from(matrixOf([p[0], p[1] - 0.04, p[2]], [0, 1, 0], [Math.sin(turn), 0, Math.cos(turn)], s)), tints: Float32Array.of(1, 1, 1), count: 1, big: true, tall: d.height * s, wide: wide(d) * s }) })
   let k = 3; for (const spot in SPOTS) {
     const R = { ...SPOTS[spot], ...(plan.medium === 'water' && WET[spot]) }, q = r.fork(spot), kinds = draw(spot, R.kinds + more), want = Math.round(R.n * quality ** 0.7 * plan.long / 30), sites = []
     for (const o of surfaceSites(rock, r.fork(spot + 'sites'), 900, (p, n) => n[1] > R.ny[0] && n[1] < R.ny[1] && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < 0.8 ? 0.25 + smooth(-28, -5, p[2]) : 0)) { if (sites.length >= want) break; const d = near(o.p); if (d < 1.15 || (R.path && d > R.path) || stood.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1], q[2] - o.p[2]) < R.gap)) continue; stood.push(o.p); sites.push(o) }
