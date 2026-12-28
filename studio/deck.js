@@ -48,7 +48,8 @@ export function createDeck({ api, small, side, onRoom }) {
       f.host.scrollTop = at; if (focus >= 0) [...f.host.querySelectorAll(FOCUS)][focus]?.focus({ preventScroll: true })
     } catch (e) {
       console.error(e); if (live[f.name] !== me) return
-      f.host.replaceChildren(el('p', { className: 'hint', textContent: 'This panel did not load. Check the connection.' }), button('Try again', () => mount(f, p), { className: 'small' }))
+      // A browser does not ask twice for a script that failed, so only a fresh page helps. The address holds the plant: nothing is lost.
+      f.host.replaceChildren(el('p', { className: 'hint', textContent: navigator.onLine === false ? 'You are offline, so this panel could not be fetched.' : 'This panel could not be fetched. The Studio may have been updated while it was open.' }), button('Reload, and keep this plant', () => location.reload(), { className: 'small' }))
     } finally { if (live[f.name] === me) f.host.classList.remove('waiting') }
   }
   function fillFrame(f) {
