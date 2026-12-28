@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { cross, FAMILIES, genesOf, grow, PLANETS, pose, resolve, speciesOf, tagsOf, vary, worldOf } from '../src/index.js'
+import { cross, FAMILIES, genesOf, grow, PLANETS, pose, REMADE, resolve, speciesOf, tagsOf, vary, worldOf } from '../src/index.js'
 import { drawn, rare } from '../src/families/registry.js'
 import { SOFT } from '../src/parts/goo-matter.js'
 import { dryOf, softLight, wetOf } from '../src/parts/goo-light.js'
@@ -44,12 +44,13 @@ test('bare seeds, worlds and genomes stay as they were', () => {
 
 // The prints were taken with node 22. Another version rounds the last bit of a sine another way, so it is compared there only.
 test('plants that wear none of it are byte for byte what they were', { skip: !process.version.startsWith('v22.') }, () => {
-  // Hashes of what these grew to before soft matter came (commit 129e5a9).
+  // Hashes of what these grew to before soft matter came (commit 129e5a9). Where a family has been drawn again since, they are of its first
+  // edition, which has to be asked for: its genome then says `edition: 1`, which is taken out again before it is compared.
   const want = JSON.parse(readFileSync(new URL('./goo-before.json', import.meta.url), 'utf8'))
   for (const [k, was] of Object.entries(want)) {
-    const [family, seed, genes] = JSON.parse(k), m = grow({ family, seed, ...(genes ? { genes } : {}) }, { detail: 0.25 }), h = createHash('sha1')
+    const [family, seed, genes] = JSON.parse(k), first = REMADE.has(family) ? { edition: 1 } : {}, m = grow({ family, seed, ...first, ...(genes ? { genes } : {}) }, { detail: 0.25 }), { edition, ...genome } = m.genome, h = createHash('sha1')
     for (const a of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'ride', 'rise', 'hyper', 'index']) if (m[a]) h.update(new Uint8Array(m[a].buffer, m[a].byteOffset, m[a].byteLength))
-    h.update(JSON.stringify(m.genome)); assert.equal(h.digest('hex').slice(0, 12), was, k); assert.ok(!('drips' in m), k)
+    assert.equal(edition, first.edition, k); h.update(JSON.stringify(genome)); assert.equal(h.digest('hex').slice(0, 12), was, k); assert.ok(!('drips' in m), k)
   }
 })
 

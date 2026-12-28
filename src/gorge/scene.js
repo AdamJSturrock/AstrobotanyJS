@@ -12,7 +12,7 @@ import { lampsOf, plantGorge } from './place.js'
 import { mossSites, mossTuft } from './moss.js'
 import { fallSheet } from './fall.js'
 
-/** What each level of quality spends. low is for phones: about 450,000 triangles in view, no second look at anything small. */
+/** What each level of quality spends. low is for phones: about 830,000 triangles in the whole place, moss included, of which what lies behind you is not drawn. */
 export const GORGE_QUALITY = {
   low: { cell: 0.3, plants: 0.55, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, dpr: 1.25 },
   medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, dpr: 1.5 },
