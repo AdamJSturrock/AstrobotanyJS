@@ -4,6 +4,7 @@ import { createPlant, setAge } from '../src/three/plant.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
 import { $, button, el, icon, iconButton, put, say, seed, tile } from './dom.js'
+import { words } from './load.js'
 import { aside, growAside, growLater, growNow, growSoon } from './growers.js'
 import { createPace } from './pace.js'
 import { bare, decode, encode } from './store.js'
@@ -201,7 +202,8 @@ async function plant(genome, { frame = true, record = true, draft = false, trave
 let upNext = null, aheadTimer = 0
 const footing = () => JSON.stringify([same(G), [...pins], [...keep], W?.name, level()])
 function lookAhead() {
-  clearTimeout(aheadTimer); aheadTimer = setTimeout(() => {
+  clearTimeout(aheadTimer); aheadTimer = setTimeout(async () => {
+    await words()
     if (busy || mode !== 'grow' || document.hidden || !aside.idle) return
     const on = footing(); if (upNext?.on !== on) upNext = { on, g: resolve(rollSpecies()) }
     meshFor(upNext.g, level(), growAside).catch(() => { upNext = null })
@@ -218,7 +220,7 @@ function watchFamilies(root) {
 }
 const pinned = g => { const p = bare(g); p.genes = { ...p.genes }; for (const k of pins) { if (k in G.genes) p.genes[k] = G.genes[k]; else if (k in G) p[k] = G[k]; if (k === 'palette') p.hue = G.hue } return p }
 const inWorld = (s, part = {}) => W ? speciesOf(W, s, part) : null
-const rollSpecies = () => pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep])), newSpecies = () => { const g = upNext && upNext.on === footing() ? upNext.g : rollSpecies(); upNext = null; return plant(g) }, anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
+const rollSpecies = () => pinned(!isHybrid(G) && W && !keep.size ? inWorld(seed(), W.families.has(G.family) ? { family: G.family } : {}) : evolve(G, seed(), [...keep])), newSpecies = async () => { await words(); const g = upNext && upNext.on === footing() ? upNext.g : rollSpecies(); upNext = null; return plant(g) }, anything = () => plant(inWorld(seed()) ?? { seed: seed() }), another = () => plant(pinned(vary(G, seed())), { frame: false })
 // Back and Forward grey out when there is no plant that way.
 const syncNav = () => {
   for (const b of document.querySelectorAll('.nav-back')) b.disabled = !visited.length; for (const b of document.querySelectorAll('.nav-fwd')) b.disabled = !onward.length
@@ -247,22 +249,25 @@ const recent = (() => { try { return JSON.parse(memory.get('recent')) ?? [] } ca
 function lately() { const i = recent.findIndex(r => r.g.family === G.family && r.g.seed === G.seed); if (i >= 0) recent.splice(i, 1); recent.unshift({ g: bare(G), name: G.name.common }); recent.length = Math.min(recent.length, 24); memory.set('recent', JSON.stringify(recent)) }
 
 // ---- hybrid actions
-const spliceNow = ({ frame = false, draft = false, record = true, newSeed = false } = {}) => {
+const spliceNow = async ({ frame = false, draft = false, record = true, newSeed = false } = {}) => {
+  await words() // a parent's limbs are read from what it is said to look like
   const s = newSeed ? seed() : (G?.seed ?? seed())
   return plant(splice(hyb.a, hyb.b, s, { slots: { ...hyb.slots }, blend: hyb.blend, mode: hyb.mode }), { frame, draft, record })
 }
 async function splicePair(a, b) {
+  await words()
   if (a) hyb.a = a; else if (!isHybrid(G) && G?.family && FAMILIES.has(G.family)) hyb.a = G.family
   hyb.b = b ?? pickPartner(hyb.a)
   if (mode !== 'hybrid') { if (mode === 'review') wall.close(); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar() }
   await spliceNow({ frame: true, newSeed: true })
 }
 async function growSurprise() {
+  await words()
   if (mode !== 'hybrid') { if (mode === 'review') wall.close(); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar() }
   clearParents(); await plant(grammarPlant(seed()), { frame: true })
 }
 async function growFromName(text) {
-  const q = String(text ?? '').trim(); if (!q) return
+  const q = String(text ?? '').trim(); if (!q) return; await words()
   if (mode !== 'hybrid') { if (mode === 'review') wall.close(); mode = 'hybrid'; document.body.dataset.mode = 'hybrid'; bar() }
   const same = G?.formula?.input?.toLowerCase() === q.toLowerCase()
   clearParents(); const g = speciesFromName(q, same ? seed() : undefined); await plant(g, { frame: true }); say(`Grew ${g.name.common}`)
