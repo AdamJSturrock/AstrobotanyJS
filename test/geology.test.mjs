@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { FAMILIES, footprintOf, genesOf, grow, HABITATS, PLANETS, pose, resolve, speciesOf, splice, tagsOf, worldOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
-import { crystal, facets, HABITS, solid, stone } from '../src/parts/geology-kit.js'
+import { chips, crystal, facets, HABITS, solid, stone } from '../src/parts/geology-kit.js'
 import { gemBuffers } from '../src/gem.js'
 import { PlantMesh } from '../src/core/mesh.js'
 import { Rng } from '../src/core/rng.js'
@@ -133,4 +133,12 @@ test('a stone remembers how its crystals were cut, and only a stone does', () =>
   assert.deepEqual([...b.index].sort((a, c) => a - c), [...plain.index].sort((a, c) => a - c), 'the same triangles in another order')
   for (const [from, count, name] of b.groups) if (name === 'gem' || name === 0) for (let i = from; i < from + count; i++) assert.equal(b.data[b.index[i] * 8 + 7] !== 0, name === 'gem')
   assert.equal(gemBuffers(grow({ family: 'oak', seed: 3 }, { detail: 0.2 })), null); assert.equal(gemBuffers({ ...plain, count: n - 1 }), null, 'a mesh that was cut keeps the plain look')
+})
+
+test('the relief of broken rock has edges but never a jump, or the stone would be cut there', () => {
+  const r = new Rng(5), eps = 1e-6; for (let i = 0; i < 6000; i++) { const p = [0, 1, 2].map(() => r.range(-20, 20)), q = [...p]; p[i % 3] = Math.floor(p[i % 3]) + 0.5; q[i % 3] = p[i % 3] - eps; assert.ok(Math.abs(chips(...p) - chips(...q)) < 1e-3, `at ${p}`) }
+})
+
+test('crystals in a geode stand out of its wall and stay inside it', () => {
+  for (const seed of [1, 101]) { const d = grow({ family: 'geodeheart', seed }, { detail: 0.6 }), lone = d.gems.filter(g => g.y1 - g.y0 > 0); assert.ok(lone.length > 120, `${seed}: ${lone.length}`); assert.ok(lone.filter(g => g.hx > 4 * g.hz || g.hz > 4 * g.hx).length === 0, 'none lies there like paper') }
 })

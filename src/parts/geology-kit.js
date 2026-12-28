@@ -39,14 +39,16 @@ export function flake(x, y, z) {
   }
   return v
 }
+/** A chip bows out before it is too far off to be looked at, or the stone would be cut there. */
+const fade = d => { d = Math.abs(d) - 0.68; return d > 0 ? d * d * 42 : 0 }
 /** Chips: the same broken flats, but each runs on until it meets the next, so the stone has edges and never a step. About -1..1. */
 export function chips(x, y, z) {
   const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), k = Math.floor(z - 0.5); let v = -9
   for (let e = 0; e < 8; e++) {
     const X = i + (e & 1), Y = j + (e >> 1 & 1), Z = k + (e >> 2), q = X * 7331 + Y * 157 + Z * 4751, ex = X + 0.5 + T[q & N] * 0.32 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.32 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.32 - z
-    const w = T[q + 77 & N] * 0.4 + (ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N]) * 1.15 - (ex * ex + ey * ey + ez * ez) * 0.55; if (w > v) v = w
+    const w = T[q + 77 & N] * 0.4 + (ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N]) * 1.15 - (ex * ex + ey * ey + ez * ez) * 0.55 - fade(X + 0.5 - x) - fade(Y + 0.5 - y) - fade(Z + 0.5 - z); if (w > v) v = w
   }
-  return v * 1.25 - 0.53 // as much stands out as goes in
+  return v * 1.25 - 0.22 // as much stands out as goes in
 }
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
@@ -181,6 +183,8 @@ export const HABITS = {
   /** Dogtooth: twelve steep faces that meet in a zigzag. */
   dogtooth: (r, l) => { const up = 90 - Math.atan(1 / l) / RAD * 0.92, f = []; for (let i = 0; i < 3; i++) for (const s of [-22, 22]) f.push(...ring(1, up, Math.sin(up * RAD), 'side', 120 * i + s), ...ring(1, 180 - up, Math.sin(up * RAD), 'side', 120 * i + 60 + s)); return uneven(r, f, 0.05) },
   cube: r => uneven(r, [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(v => unit(...v, 1, 'side')), 0.14),
+  /** A cube that shows its corner. */
+  corner: r => uneven(r, [...ring(3, 54.74, 0.95, 'tip', 30), ...ring(3, 125.26, 0.95, 'side', 90)], 0.1),
   octa: r => uneven(r, [0, 1, 2, 3, 4, 5, 6, 7].map(i => unit(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, 0.62, 'side')), 0.07),
   garnet: r => uneven(r, [[1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]].map(v => unit(...v, 0.92, 'side')), 0.06),
   /** A sword: long flat lath with a chisel end. */
