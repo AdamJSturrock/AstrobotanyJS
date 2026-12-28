@@ -16,9 +16,11 @@ import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
 import { Hands, hues } from './make.js'
 import { lead, SCHEMES } from './scheme.js'
+import { VESSELS } from './vessels.js'
 export { itemOf, SCHEMES }
 export { forgetBits }
 export { COOK, cut } from './bits.js'
+export { dishParts } from './parts.js'
 
 const FORMS = { ...FIRST, ...LATE, ...MORE }
 export const DISHES = Object.fromEntries(Object.entries(FORMS).map(([id, f]) => [id, { name: f.name, course: f.course }]))
@@ -52,7 +54,8 @@ export function resolveDish(ask = 1) {
     used.add(item.family); got[name] = item; order.push(name)
   }
   const says = { say: k => say(got[k]) }, cap = s => s.replace(/^./, c => c.toUpperCase())
-  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel: { tone: r.fork('tone').weighted(TONES), ...(F.vessels ? { id: r.fork('vessel').pick(F.vessels) } : {}) }, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
+  const holds = o.vessel ?? (F.vessels ? r.fork('vessel').pick(F.vessels) : null), tone = r.fork('tone').weighted(TONES), vessel = holds ? { id: holds, name: VESSELS.find(v => v.id === holds)?.name ?? holds, tone } : { name: F.where.replace(/^./, c => c.toUpperCase()), tone } // without an id the form makes its own
+  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
 }
 /** The part a slot plays in the colours, by what it asks of the pantry. A form may say otherwise: tones: { slot: 'accent' }. */
 const TONE = { grain: 'main', juicy: 'main', root: 'main', sweet: 'main', flesh: 'second', heart: 'second', round: 'second', egg: 'main', small: 'second', roe: 'accent', hot: 'accent', ringed: 'accent', leaf: 'leaf', nut: 'main', living: 'clay' }
@@ -65,11 +68,3 @@ export function growDish(ask, { detail = 1 } = {}) {
 }
 // A dish keeps none of the moods and matters a plant draws at random: every dial at rest.
 const QUIET = { ...Object.fromEntries(Object.entries(GENES).map(([k, g]) => [k, g[2]])), iridescence: 0, restless: 0.35, shy: 0, run: 0.3, veins: 0, flash: 0 }
-/** The parts of a grown dish as mesh data of their own, sharing its numbers. */
-export function dishParts(d) {
-  const cut = (a, k, f, t) => a.subarray(f * k, t * k), ends = [0, d.solidCount, d.solidCount + (d.thinCount ?? 0), d.index.length]
-  return d.parts.map(p => { const lists = [0, 1, 2].map(j => { const out = []; for (let t = ends[j]; t < ends[j + 1]; t += 3) if (d.index[t] >= p.from && d.index[t] < p.to) out.push(d.index[t] - p.from, d.index[t + 1] - p.from, d.index[t + 2] - p.from); return out }), n = p.to - p.from, o = { ...d, count: n, parts: undefined, part: p }
-    for (const k in d) if (ArrayBuffer.isView(d[k]) && k !== 'index' && d[k].length % d.count === 0) o[k] = cut(d[k], d[k].length / d.count, p.from, p.to)
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n * 3; i++) { const v = o.position[i], k = i % 3; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
-    return Object.assign(o, { min: lo, max: hi, solidCount: lists[0].length, thinCount: lists[1].length, glassCount: lists[2].length, index: Uint32Array.from(lists.flat()), triangles: lists.flat().length / 3 }) })
-}

@@ -1,10 +1,11 @@
 // Dishes in three.js: every part of a dish a mesh of its own, broth with a depth to look into, soft steam, and the light a cook would hang
 // over the table. The food itself is src/kitchen/ (plain data, no three.js).
-//   const dish = createDish(recipe | seed | data from growDish, { detail }); scene.add(dish)      dish.userData.dish: the recipe
+//   const dish = createDish(growDish(seed)); scene.add(dish)      dish.userData.dish: the recipe. src/kitchen/worker.js cooks off the main thread
 //   dish.children[i].userData.part: { id, name, slot, item, step }      dishLight(scene, renderer, recipe) hangs the lights and the room
 import * as THREE from 'three/webgpu'
 import { attribute, cameraPosition, color, cos, float, floor, Fn, fract, Loop, max, mix, mx_noise_float, positionGeometry, positionWorld, screenUV, sin, smoothstep, time, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
-import { dishParts, growDish, SCHEMES } from '../kitchen/index.js'
+import { dishParts } from '../kitchen/parts.js'
+import { SCHEMES } from '../kitchen/scheme.js'
 import { world } from './material.js'
 import { createPlant } from './plant.js'
 
@@ -33,10 +34,11 @@ export function createSteam(list, { puffs = 9 } = {}) {
   m.colorNode = color(C(list[0].tint.map(v => Math.min(1, v * 0.55 + 0.4)))); m.opacityNode = disc.mul(smoothstep(0.3, 0.85, swirl)).mul(life).mul(o.z).mul(0.2)
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'steam'; const inv = new THREE.Quaternion(); mesh.onBeforeRender = (r, s, cam) => { mesh.getWorldQuaternion(inv).invert(); camR.value.set(1, 0, 0).applyQuaternion(cam.quaternion).applyQuaternion(inv); camU.value.set(0, 1, 0).applyQuaternion(cam.quaternion).applyQuaternion(inv) }; return mesh
 }
-/** A dish: a group with one child a part. ask: a recipe, a seed, or data already grown (in a worker). */
-export function createDish(ask, { detail = 0.6, steam = true } = {}) {
+/** A dish: a group with one child a part. d: what growDish() gave, here or in a worker. */
+export function createDish(d, { steam = true } = {}) {
+  if (!d?.parts) throw new Error('createDish() takes a grown dish: createDish(growDish(12))')
   world.detail.value = 0.22 // food is smooth: the pores and speckles of living skin stay faint
-  const d = ask?.parts ? ask : growDish(ask, { detail }), group = new THREE.Group(); group.name = d.dish.name; if (d.vesselData) { const v = createPlant(d.vesselData); v.userData.part = d.parts.find(q => q.id === 'vessel') ?? null; v.frustumCulled = false; group.add(v) }
+  const group = new THREE.Group(); group.name = d.dish.name; if (d.vesselData) { const v = createPlant(d.vesselData); v.userData.part = d.parts.find(q => q.id === 'vessel') ?? null; v.frustumCulled = false; group.add(v) }
   for (const q of dishParts(d)) { if (q.part.standin) continue; const mesh = createPlant({ ...q, genome: { ...d.genome, genes: { ...d.genome.genes, ...(q.part.life ?? {}) } } }); mesh.userData.part = q.part; mesh.frustumCulled = false; group.add(mesh) }
   for (const p of d.pools) { const b = broth(p); b.userData.part = d.parts.find(q => q.standin) ?? null; group.add(b) } if (steam && d.vapour.length) group.add(createSteam(d.vapour)); group.userData.dish = d.dish; group.userData.scheme = d.scheme; return group
 }
