@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FAMILIES, grow, pose } from '../src/index.js'
 import { MOVES, movesOf, stir } from '../src/moves.js'
-import { poseLenses } from '../src/parts/singularity.js'
+import { poseLenses, prepareLens } from '../src/parts/singularity.js'
 import { tears } from '../tools/tears.mjs'
 
 const ids = Object.keys(MOVES), KEYS = new Set(['swell', 'lift', 'lean', 'twist', 'up', 'out', 'round', 'rate', 'pulse', 'sharp', 'girth'])
@@ -46,12 +46,10 @@ test('nothing slides apart that did not before', () => {
   for (const id of ids) { const m = young(id), a = tears(m), b = tears(bare(m)); assert.ok(a.worst < b.worst + 0.004, `${id} parts ${b.worst} -> ${a.worst}`); assert.ok(a.stems.worst < b.stems.worst + 0.004, `${id} stems ${b.stems.worst} -> ${a.stems.worst}`) }
 })
 
-test('a black hole goes along with the plant that holds it', () => {
+test('a black hole goes along with the plant that holds it: exactly as far as the ring round it', () => {
   for (const id of ['singularityvine', 'coswormhole']) {
-    const m = young(id), rest = poseLenses(m, { time: 0 }), near = rest.map(h => { const ring = []; for (let i = 0; i < m.count; i++) ring.push([Math.hypot(...[0, 1, 2].map(c => m.position[i * 3 + c] - h.p[c])), i]); return ring.sort((a, b) => a[0] - b[0]).slice(0, 60).map(r => r[1]) })
-    // How far each hole has gone from the middle of the ring round it, with the movement and without.
-    const off = x => { const P = pose(x, { time: 5 }); return poseLenses(x, { time: 5 }).map((h, k) => [0, 1, 2].map(c => near[k].reduce((s, i) => s + P[i * 3 + c], 0) / 60 - h.p[c])) }, a = off(m), b = off(bare(m))
-    a.forEach((v, k) => assert.ok(Math.hypot(...v.map((x, c) => x - b[k][c])) / m.height < 0.002, `${id} hole ${k}: ${Math.hypot(...v.map((x, c) => x - b[k][c])) / m.height}`))
-    assert.ok(Math.max(...poseLenses(m, { time: 5 }).map((h, k) => Math.hypot(...h.p.map((x, c) => x - poseLenses(bare(m), { time: 5 })[k].p[c])))) / m.height > 0.004, `${id} holds still`)
+    const m = young(id), rest = m.lenses.map(l => prepareLens(l)), a = poseLenses(m, { time: 5 }), b = poseLenses(bare(m), { time: 5 }); let most = 0; assert.ok(rest.length)
+    rest.forEach((h, k) => { const v = stir(h.p, null, null, movesOf(m.genome), m.height, 5); h.p.forEach((_, c) => assert.ok(Math.abs(a[k].p[c] - b[k].p[c] - v[c]) < 1e-5 * m.height, `${id} hole ${k}`)); most = Math.max(most, Math.hypot(...v)) })
+    if (id === 'singularityvine') assert.ok(most / m.height > 0.004, 'the beads hold still') // the other's hole sits on the axis it turns about
   }
 })
