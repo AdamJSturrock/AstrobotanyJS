@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- One stone, or six, close up in the real shader, for pictures: tools/gem-shots.py drives it. ?family=swordspar&seed=1&form=fan&light=low&near=0.5&at=0,0.4,0&turn=0.5 -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stones, close up</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+<body><script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import * as L from '../src/three/index.js'
+const q = new URLSearchParams(location.search), renderer = new THREE.WebGPURenderer({ antialias: false, preserveDrawingBuffer: true }); await renderer.init()
+renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.append(renderer.domElement)
+// The Studio's own light: soft boxes baked into an environment, a warm sun and a cool rim.
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 200), sun = new THREE.DirectionalLight('#fff0dc', 2.6), rim = new THREE.DirectionalLight('#a9c4ff', 1.3), sky = new THREE.HemisphereLight('#cddcff', '#5d5044', 0.55)
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, rim, sky)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#6a625a', roughness: 0.95 })); ground.receiveShadow = true; scene.add(ground); scene.background = new THREE.Color('#77777a')
+const room = new THREE.Scene(), wall = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m) }
+room.background = new THREE.Color('#242a36'); wall('#ffe8cc', 9, 3, 5, -6, 5, 5); wall('#9fc4ff', 3, 6, 3, 7, 3, -3); wall('#ffffff', 2, 8, 2, 0, 8, 0); wall('#1a1410', 1, 20, 20, 0, -4, 0)
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.5
+const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: q.get('aa') === '0' ? 0 : 4 }); view.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new THREE.BlendMode(THREE.MaterialBlending))); pipeline.outputNode = view.getTextureNode('output').add(bloom(view.getTextureNode('emissive'), 0.3, 0.5, 0.3))
+const shown = new THREE.Group(); scene.add(shown)
+/** list: [{ family, seed, form, x, z, tall }]; at, near: where to look (in heights) and from how far; turn, up: the angle. */
+async function show({ list, at = [0, 0.5, 0], near = 2.6, turn = 0.5, up = 0.14, light = 'day', detail = 1, base = false }) {
+  for (const c of [...shown.children]) { shown.remove(c); c.geometry.dispose() }
+  let S = 1; for (const p of list) { const m = L.createPlant({ family: p.family, seed: p.seed, ...(p.form ? { form: p.form } : {}) }, { detail, features: base ? { gems: false } : undefined }); const d = m.userData.plant, tall = Math.max(d.hi[1], (d.hi[0] - d.lo[0]) * 0.8); if (p.tall) m.scale.setScalar(p.tall / tall); else S = tall; m.position.set(p.x ?? 0, 0, p.z ?? 0); shown.add(m) }
+  const night = light === 'night'; sun.intensity = night ? 0.25 : 2.6; rim.intensity = night ? 0.5 : 1.3; sky.intensity = night ? 0.12 : 0.55; scene.environmentIntensity = night ? 0.08 : 0.5; scene.background.set(night ? '#0a0c14' : '#77777a'); ground.material.color.set(night ? '#12131a' : '#6a625a')
+  const R = S * 1.5; sun.position.set(-0.62, 1.15, 0.75).multiplyScalar(R * 2); rim.position.set(1, 0.6, -1).multiplyScalar(R * 2); Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.01, far: R * 6 }); sun.shadow.camera.updateProjectionMatrix(); L.world.sun.value.copy(sun.position).normalize()
+  const t = new THREE.Vector3(...at).multiplyScalar(S); camera.position.set(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up)).multiplyScalar(near * S).add(t); camera.lookAt(t); camera.near = near * S * 0.02; camera.far = near * S * 40; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight)
+  await L.surfacesReady?.(); L.clock.rate = 0; for (let i = 0; i < 3; i++) { pipeline.render(); await new Promise(f => setTimeout(f, 30)) } return true
+}
+window.gems = { show, renderer, pipeline, shown, L, png: () => (pipeline.render(), renderer).domElement.toDataURL('image/png') }
+if (q.get('family')) { await show({ list: q.get('family').split(',').map((family, i, a) => ({ family, seed: +(q.get('seed') ?? 1), form: q.get('form') ?? undefined, x: a.length > 1 ? (i - (a.length - 1) / 2) * 1.1 : 0, tall: a.length > 1 ? 1 : 0 })), at: q.get('at')?.split(',').map(Number), near: +(q.get('near') ?? 2.6), turn: +(q.get('turn') ?? 0.5), detail: +(q.get('detail') ?? 1), light: q.get('light') ?? 'day' }); renderer.setAnimationLoop(() => pipeline.render()) }
+window.ready = true
+</script>

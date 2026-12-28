@@ -498,7 +498,9 @@ export function farMaterial(copy = null) {
   m.emissiveNode = is(1).or(is(3)).select(vec3(0), glow.xyz.mul(glow.xyz).mul(glow.w).mul(mix(1, 0.4, world.pulse)).mul(world.glow).mul(world.light).div(positionView.length().mul(0.0004).add(1)))
   return m
 }
+/** A stone keeps its crystals in a group called `gem` (gem.js); drawn by any other set of materials they are solid like the rest. */
+export const named = list => { list.gem = list[0]; return list }
 const sets = [], fines = [], sets4 = {}
-export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing] ??= ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing))
+export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing)))
 /** The same three for plants that wear a fine surface, made when the first one does. */
-export const fineMaterials = (growing = false) => fines[+growing] ??= ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true))
+export const fineMaterials = (growing = false) => fines[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true)))

@@ -2,7 +2,7 @@
 // where it grew and what happened since: each family lists its own habits in geology-forms-*.js, and the seed deals them out in turn
 // (see `turns` in src/genome.js). Here is what they share: arrangements of crystals, the rock they sit on, and rock as a field.
 import { matrix } from './geology-crystal.js'
-import { add, apron, asWas, beds, block, capsule, clamp, coatOf, cross, crystal, dot, facets, flake, frame, gemLook, gemOf, ghosts, GOLDEN, HABITS, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, UP, blend, crackle } from './geology-kit.js'
+import { add, apron, asWas, beds, block, capsule, clamp, coatOf, cross, crystal, dot, chips as flake, facets, frame, gemLook, gemOf, ghosts, GOLDEN, HABITS, hostOf, len, mad, metalOf, mix, mul, n3, norm, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, UP, blend, crackle } from './geology-kit.js'
 import { layered } from './geology-rock.js'
 
 export const at = (a, q, y = 0) => [Math.cos(a) * q, y, Math.sin(a) * q]
