@@ -1,0 +1,72 @@
+// Plants that are food: they grow noodles, eggs, bread and cheese, each for a reason of its own. The bodies are src/parts/food-1.js and on,
+// what they are made with src/parts/food-kit.js, what is inside when one is picked and cut src/parts/food-insides.js.
+// Every family has four forms or more, dealt out by seed (turns: 'forms'), so that neighbours never share an outline; genome.form names one.
+// late: they came after seeds were being shared, so a bare seed or a world's own draw never lands on them (see registry.js).
+import { defineFamily } from './registry.js'
+import { breadPuff, candyFloss, cheeseWheel, dumplingBud, eggClutch, noodleVine } from '../parts/food-1.js'
+import { doughnutFungus, iceCream, pancakeLichen, popcornBush, sausageGourd, sushiReed } from '../parts/food-2.js'
+
+/** Nothing else grows on food. */
+const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], iridescence: [0, 0], beat: [0, 0], breath: [0, 0] }
+const food = (id, name, build, forms, bears, o) => defineFamily({ id, name, habitat: 'kitchen', late: true, ownMatter: true, turns: 'forms', skins: { plain: 1 }, form: Object.fromEntries(forms.map(f => [f, 1])), bears: { own: true, seeds: 'none', ...bears }, ...o, genes: { ...BARE, goo: [0.6, 0.75], ...o.genes }, build })
+
+food('noodlevine', 'Noodle vines', noodleVine, ['nest', 'curtain', 'fork', 'worms'], { what: 'bud', inside: 'helix', noun: 'Noodles', group: 'grain' }, {
+  poster: 101, echo: 'dodder and spaghetti squash', height: [0.9, 3], nouns: ['noodle', 'vermicelli', 'tangle', 'tagliatelle', 'ravel'], flesh: { wood: 'maze', heart: 'coil' },
+  about: 'It has no leaves: it drinks light through hundreds of soft threads, and keeps them supple in a sauce of its own. They hang from a bough to dry, wind themselves on a fork, pile up in a leaf where two sticks lift them, or live in the ground and stand up to see who is there.',
+  genes: { noodle: [0.75, 1.4, 1, 'Thickness', 'shape'], fullness: [0.7, 1.25, 1, 'How many', 'shape'], arms: [1, 5, 3, 'Forks', 'shape'], spread: [0.1, 1], restless: [0.7, 1.6], run: [0.2, 0.6], signal: [0.2, 0.5], shy: [0.3, 1.2], coil: [0.2, 0.7] },
+})
+food('candyfloss', 'Candyfloss canes', candyFloss, ['cone', 'orchard', 'helter', 'thunderhead'], { what: 'head', inside: 'gleba', noun: 'Floss', group: 'seed head' }, {
+  poster: 102, echo: 'cotton, cattails and spun sugar', height: [1, 4], nouns: ['floss', 'cane', 'spun', 'candycloud', 'whisp'], flesh: { wood: 'nautilus', heart: 'star' },
+  about: 'The cane pumps hot sap to its tip and lets the wind spin it. The threads are its net: they catch the pollen that drifts by, and rain washes it down to the roots, sweet.',
+  genes: { fullness: [0.85, 1.25, 1, 'Fullness', 'tips'], arms: [3, 8, 5, 'Canes', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.2, 0.5], spark: [0.2, 0.6], restless: [0.1, 0.4], shy: [0.3, 1] },
+})
+food('eggclutch', 'Egg clutches', eggClutch, ['cups', 'nest', 'spiral', 'fried'], { what: 'eggs', inside: 'yolk', noun: 'Egg', group: 'eggs' }, {
+  poster: 103, echo: 'eggs, and cup fungi', height: [0.5, 1.9], nouns: ['clutch', 'egg', 'yolk', 'brood', 'cooper'], flesh: { wood: 'agate', heart: 'pool' },
+  about: 'It lays. No two shells of a clutch are alike, so that no thief can learn them all. Some have opened, the yolk still lit by what it was going to be; and where the sun is strong enough the leaves fry them where they lie.',
+  genes: { arms: [4, 9, 6, 'Eggs', 'shape'], spread: [0.1, 1], tipSize: [0.85, 1.2], run: [0.3, 0.8], signal: [0.15, 0.4], throb: [0, 0.3], restless: [0, 0.2], shy: [0.2, 0.8] },
+})
+food('breadpuff', 'Bread puffs', breadPuff, ['boule', 'sheaf', 'plait', 'buns'], { what: 'tuber', inside: 'crumb', noun: 'Loaf', group: 'grain' }, {
+  poster: 104, echo: 'puffballs, and a baker’s window', height: [0.5, 1.8], nouns: ['loaf', 'crust', 'boule', 'crumb', 'bun'], flesh: { wood: 'comb', heart: 'well' },
+  about: 'It eats starch and breathes out gas, and by morning it has risen. By noon the sun has baked it: the crust splits along its scores and steam comes out with the spores. What the birds leave, it sows.',
+  genes: { gauze: [0.95, 1], goo: [0, 0], rise: [0.8, 1.3, 1, 'Rise', 'shape'], arms: [3, 8, 5, 'Loaves', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], breath: [0.05, 0.25], restless: [0.1, 0.3], shy: [0.1, 0.6] },
+})
+food('cheesewheel', 'Cheese wheels', cheeseWheel, ['tower', 'shelves', 'gate', 'wedges'], { what: 'spores', inside: 'caves', noun: 'Cheese', group: 'spores' }, {
+  poster: 105, echo: 'bracket fungi, and a dairy cellar', height: [0.5, 2.2], nouns: ['wheel', 'truckle', 'rind', 'round', 'wedge'], flesh: { wood: 'comb', heart: 'well' },
+  about: 'A fungus that sets its own milk. Something in it breathes as it ripens and leaves caves with lit walls, and lodgers move into those. It gives up a wedge at a time, which is how it is carried off and planted.',
+  genes: { caves: [0.2, 1, 0.6, 'Caves', 'shape'], veins2: [0, 1, 0.4, 'Blue veins', 'shape'], arms: [3, 8, 5, 'Wheels', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.1, 0.35], restless: [0, 0.2], shy: [0, 0.5] },
+})
+food('dumplingbud', 'Dumpling buds', dumplingBud, ['steamer', 'stalks', 'crescents', 'lanterns'], { what: 'bud', inside: 'filling', noun: 'Dumpling', group: 'cuttings' }, {
+  poster: 106, echo: 'lotus buds and physalis', height: [0.6, 2.4], nouns: ['dumpling', 'parcel', 'bao', 'purse', 'pleat'], flesh: { wood: 'citrus', heart: 'lotus' },
+  about: 'Buds that never open: the skin is gathered in pleats and twisted shut over a hot supper of seeds. It steams them itself. A finder eats the dinner, drops the twist, and the twist takes root.',
+  genes: { gauze: [0.95, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], arms: [4, 10, 7, 'Buds', 'shape'], spread: [0.1, 1], run: [0.3, 0.7], signal: [0.15, 0.4], throb: [0.05, 0.3], restless: [0.1, 0.4], shy: [0.3, 1], shut: [0.1, 0.4] },
+})
+food('sushireed', 'Sushi reeds', sushiReed, ['reed', 'cones', 'fallen', 'fingers'], { what: 'stalk', inside: 'roll', noun: 'Roll', group: 'vegetable' }, {
+  poster: 107, echo: 'bamboo, rice, and a good knife', height: [0.6, 2.6], nouns: ['roll', 'maki', 'reed', 'segment', 'bento'], flesh: { wood: 'citrus', heart: 'star' },
+  about: 'A reed that packs its grain in a skin of dried sea leaf, with a picture running through it from root to tip. The picture is how its fish know it. When a joint is ripe it slides apart by itself, a slice for each.',
+  genes: { girth2: [0, 1, 0.5, 'Girth', 'shape'], arms: [3, 8, 5, 'Reeds', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.15, 0.4], restless: [0, 0.3], shy: [0.2, 0.8] },
+})
+food('popcornbush', 'Popcorn bushes', popcornBush, ['bush', 'cob', 'burst', 'globes'], { what: 'grain', inside: 'puff', noun: 'Popcorn', group: 'grain' }, {
+  poster: 108, echo: 'maize, and squirting cucumbers', height: [0.6, 2.2], nouns: ['popcorn', 'kernel', 'poppet', 'cob', 'pop'], flesh: { wood: 'comb', heart: 'geode' },
+  about: 'Its seeds are small boilers. On a hot day they go off one after another, turn inside out and jump, buttered, as far as they can. The gold ones have not gone yet.',
+  genes: { popped: [0.55, 0.95, 0.8, 'Popped', 'tips'], arms: [4, 10, 7, 'Boughs', 'shape'], spread: [0.1, 1], spark: [0.5, 1], run: [0.1, 0.4], signal: [0.3, 0.7], restless: [0.2, 0.6], throb: [0, 0.3], shy: [0.4, 1.2], snap: [0.8, 1] },
+})
+food('icecreamcone', 'Ice-cream cones', iceCream, ['scoops', 'soft', 'sundae', 'lollies'], { what: 'capsule', inside: 'ripple', noun: 'Scoop', group: 'fruit' }, {
+  poster: 109, echo: 'snowdrops, and pine cones', height: [0.5, 1.9], nouns: ['scoop', 'cone', 'gelato', 'sorbet', 'wafer'], flesh: { wood: 'nautilus', heart: 'pool' },
+  about: 'It keeps a winter of its own in every cone, a scoop for each cold night. Moths come for the frost and leave with the pollen; what they do not finish the sun does, and the drips sow it.',
+  genes: { goo: [0.6, 0.75], twist2: [0, 1, 0.5, 'Two flavours', 'tips'], arms: [2, 6, 4, 'Cones', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], restless: [0, 0.3], shy: [0.2, 0.8] },
+})
+food('sausagegourd', 'Sausage gourds', sausageGourd, ['garland', 'coil', 'bunch', 'log'], { what: 'squash', inside: 'marbled', noun: 'Gourd', group: 'vegetable' }, {
+  poster: 110, echo: 'the African sausage tree, and a smokehouse', height: [0.6, 2.4], nouns: ['gourd', 'link', 'banger', 'salami', 'string'], flesh: { wood: 'agate', heart: 'star' },
+  about: 'A gourd with flesh like flesh, marbled with seeds and a lit star down the middle. The vine ties it off in links as it grows, one for each full moon, and smokes them over its own dry leaves.',
+  genes: { gauze: [0.9, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], sear: [0.2, 1, 0.6, 'Seared', 'tips'], arms: [4, 9, 6, 'Links', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], restless: [0.1, 0.5], shy: [0.2, 0.8] },
+})
+food('doughnutfungus', 'Doughnut fungi', doughnutFungus, ['stake', 'boughs', 'hoop', 'brackets'], { what: 'spores', inside: 'jam', noun: 'Ring', group: 'spores' }, {
+  poster: 111, echo: 'fairy rings and bracket fungi', height: [0.5, 2], nouns: ['ring', 'glaze', 'hoop', 'quoit', 'torus'], flesh: { wood: 'rings', heart: 'pool' },
+  about: 'It grows in rings, for a ring has no end to start eating at. It glazes itself against the rain, and its spores are the sprinkles: they stick to whoever takes the first bite.',
+  genes: { sprinkles: [0.4, 1.4, 1, 'Sprinkles', 'cover'], arms: [4, 9, 6, 'Rings', 'shape'], spread: [0.1, 1], ring: [0.4, 1], run: [0.1, 0.5], signal: [0.2, 0.5], restless: [0, 0.2], shy: [0.1, 0.6] },
+})
+food('pancakelichen', 'Pancake lichens', pancakeLichen, ['stack', 'crepes', 'steps', 'scrolls'], { what: 'spores', inside: 'crumb', noun: 'Pancake', group: 'spores' }, {
+  poster: 112, echo: 'shield lichens, and Sunday', height: [0.4, 1.7], nouns: ['pancake', 'griddle', 'stack', 'crepe', 'flapjack'], flesh: { wood: 'rings', heart: 'pool' },
+  about: 'A lichen that adds one round a year, browned by the summer on its upper side. Its alga makes sugar all day and it has nowhere to put it, so it runs down the sides.',
+  genes: { goo: [0.7, 0.85], arms: [4, 9, 6, 'Rounds', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [-0.4, -0.12], restless: [0.1, 0.3], shy: [0.1, 0.6] },
+})
